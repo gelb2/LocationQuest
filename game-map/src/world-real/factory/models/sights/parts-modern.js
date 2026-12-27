@@ -34,15 +34,61 @@ export function opening(u0, u1, y0, y1, arch = 0, n = 8) {
 }
 
 /** 벽 한 면: 판에 구멍을 뚫고 안쪽에 유리와 살을 끼운다. 멀리서는 벽 위에 어두운 유리만 붙인다.
- *  holes = [{ u0, u1, y0, y1, arch, bars: [세로 살 수, 가로 살 수], door, far }] */
-export function wall(m, f, u0, u1, y0, y1, finish, holes = [], { depth = .25, glass = '#3c4a52', frame = '#2e3330', seed = 1, trim, sill, rim = 0 } = {}) {
+ *  holes = [{ u0, u1, y0, y1, arch, bars: [세로 살 수, 가로 살 수], door, far, blind(유리가 없는 홈), pane(문과 옆창이 함께 쓰는 유리 이름) }] */
+export function wall(m, f, u0, u1, y0, y1, finish, holes = [], { depth = .25, glass = '#3c4a52', frame = '#2e3330', seed = 1, trim, sill, rim = 0, rooms = 'quiet', back = false } = {}) {
   const inside = holes.filter(h => h.u0 > u0 + .02 && h.u1 < u1 - .02 && h.y0 >= y0 - .001 && h.y1 < y1);
   const rand = seeded(Math.abs(Math.round(seed * 131)) + 7);
-  m.plate(f, rectLoop(u0, u1, y0, y1), m.fine ? inside.map(h => opening(h.u0, h.u1, h.y0, h.y1, h.arch)) : [], 0, finish, { depth: m.fine ? depth : 0, eaves: y1, rim });
+  // 좁은 창은 같은 높이의 유리 한 장을 뚫린 벽 뒤에 댄다. 터치 화면에서도 창 사이 벽과 창줄이 모두 남는다.
+  const panes = [], grouped = new Set();
+  const byHeight = new Map();
   for (const h of inside) {
-    const lit = h.door ? -.05 : roomGlow('window', rand());
-    if (!m.fine) { if (h.far !== false) m.leaf(f, rectLoop(h.u0, h.u1, h.y0, h.y1).map(([u, y]) => [u, y, .04]), h.tone ?? glass, { rough: .2, metal: .3 }); continue; }
-    m.leaf(f, opening(h.u0, h.u1, h.y0, h.y1, h.arch).map(([u, y]) => [u, y, -depth + .02]), h.tone ?? glass, { rough: .14, metal: .3, glow: lit });
+    if (h.blind || h.far === false || h.tone || (!h.pane && (h.door || Math.min(h.u1 - h.u0, h.y1 - h.y0) >= 1.72))) continue;
+    const key = h.pane ?? (h.y0 + '/' + h.y1);
+    if (!byHeight.has(key)) byHeight.set(key, []);
+    byHeight.get(key).push(h);
+    grouped.add(h);
+  }
+  // 가운데에 큰 창이나 출입구가 있는 줄은 그 앞에서 끊는다.
+  for (const holes of byHeight.values()) {
+    let row;
+    for (const h of holes.sort((a, b) => a.u0 - b.u0)) {
+      const prev = row?.at(-1);
+      if (!prev || h.u0 - prev.u1 > 2.5 ||
+          inside.some(p => p.u0 >= prev.u1 && p.u1 <= h.u0 && p.y1 > h.y0 && p.y0 < h.y1)) {
+        row = [];
+        panes.push(row);
+      }
+      row.push(h);
+    }
+  }
+  const cuts = m.fine ? inside : [...grouped];
+  m.plate(f, rectLoop(u0, u1, y0, y1), cuts.map(h => opening(h.u0, h.u1, h.y0, h.y1, m.fine ? h.arch : 0)), 0, finish, { depth: m.fine ? depth : 0, eaves: y1, rim, back });
+  for (const row of panes) {
+    // 유리를 창틀보다 안쪽에서 넓게 물린다. 겉에서 보이는 너비와 모양은 벽의 구멍으로 정한다.
+    const lo = Math.min(...row.map(h => h.u0)), hi = Math.max(...row.map(h => h.u1));
+    const bottom = Math.min(...row.map(h => h.y0)), top = Math.max(...row.map(h => h.y1));
+    const x = (lo + hi) / 2, y = (bottom + top) / 2;
+    const rx = Math.max(1.16, (hi - lo) / 2 + .05), ry = Math.max(1.03, y - bottom + .05);
+    // 옆문이 시작되는 곳까지 유리를 넓히면 문 유리와 포개진다. 칸 사이 벽의 중앙을 넘지 않는다.
+    let left = u0 + .01, right = u1 - .01;
+    for (const h of inside) {
+      if (h.y1 <= y - ry || h.y0 >= y + ry) continue;
+      if (h.u1 <= lo) left = Math.max(left, (lo + h.u1) / 2);
+      if (h.u0 >= hi) right = Math.min(right, (hi + h.u0) / 2);
+    }
+    const start = Math.max(left, Math.min(x - rx, right - 2 * rx));
+    const low = Math.max(y0 + .01, Math.min(y - ry, y1 - 2 * ry - .01));
+    const glassBox = rectLoop(start, Math.min(right, start + 2 * rx), low, Math.min(y1 - .01, low + 2 * ry));
+    m.leaf(f, glassBox.map(([u, v]) => [u, v, m.fine ? -depth + .02 : -.128]), glass, { rough: .14, metal: .3, glow: roomGlow(rooms, rand()) });
+  }
+  for (const h of inside) {
+    if (h.blind) continue;
+    const lit = h.door ? -.05 : roomGlow(rooms, rand());
+    if (!m.fine) {
+      if (h.far !== false && !grouped.has(h)) m.leaf(f, rectLoop(h.u0, h.u1, h.y0, h.y1).map(([u, y]) => [u, y, .118]), h.tone ?? glass, { rough: .2, metal: .3, glow: lit });
+      continue;
+    }
+    if (!grouped.has(h)) m.leaf(f, opening(h.u0, h.u1, h.y0, h.y1, h.arch).map(([u, y]) => [u, y, -depth + .02]), h.tone ?? glass, { rough: .14, metal: .3, glow: lit });
     const [across, up] = h.bars ?? [1, 1], top = h.y1 - (h.arch ?? 0), t = .035, w = -depth + .06;
     for (let i = 1; i <= across; i++) { const u = h.u0 + (h.u1 - h.u0) * i / (across + 1); m.leaf(f, rectLoop(u - t, u + t, h.y0, top).map(p => [...p, w]), h.frame ?? frame, painted); }
     for (let j = 1; j <= up + (h.arch ? 1 : 0); j++) { const y = h.y0 + (top - h.y0) * j / (up + 1); m.leaf(f, rectLoop(h.u0, h.u1, y - t, y + t).map(p => [...p, w + .01]), h.frame ?? frame, painted); }
@@ -67,9 +113,39 @@ export function walls(m, ring, y0, y1, finish, { pitch = 3.2, rows = [], skip, h
     wall(m, e.f, 0, e.length, y0, y1, finish, given, { ...options, seed: (options.seed ?? 1) + e.i * 3 });
   }
 }
-/** 윤곽을 두르는 띠(처마, 줄띠, 기단): y0~y1, 벽에서 out만큼 나온다. */
-export function belt(m, ring, y0, y1, out, finish, skip) {
-  for (const e of edges(ring)) if (!skip?.(e)) m.slab(e.f, -out, e.length + out, y0, y1, 0, out, finish, m.fine ? 'ftu' : 'f');
+/** 윤곽을 두르는 띠. 이어진 두 면을 같은 거리만큼 밀고 교점에서 맞댄다. */
+export function belt(m, ring, y0, y1, out, finish, skip, deck) {
+  const sides = edges(ring, .001);
+  if (sides.length < 3) return;
+  const joints = sides.map((e, i) => {
+    const prev = sides[(i + sides.length - 1) % sides.length];
+    const [x, z] = ring[e.i];
+    if (skip?.(prev) || skip?.(e)) return null;
+    const dot = prev.nx * e.nx + prev.nz * e.nz;
+    // 좁은 안쪽 모서리에서 두 교점의 순서가 뒤집히지 않게 한다.
+    const tangent = (prev.nx * e.nz - prev.nz * e.nx) / Math.max(.001, 1 + dot);
+    const inward = e.f.ox === x && e.f.oz === z ? tangent : -tangent;
+    const width = inward > 0 ? Math.min(out, .49 * Math.min(prev.length, e.length) / inward) : out;
+    const k = width / Math.max(.1, 1 + dot);
+    return [x + (prev.nx + e.nx) * k, z + (prev.nz + e.nz) * k];
+  });
+  for (const [i, e] of sides.entries()) {
+    if (skip?.(e)) continue;
+    const a = ring[e.i], b = ring[(e.i + 1) % ring.length];
+    const end = ([x, z]) => [x + out * e.nx, z + out * e.nz];
+    const j = (i + 1) % joints.length, p = joints[i] ?? end(a), q = joints[j] ?? end(b);
+    const up = ([x, z]) => [x, y1, z], low = ([x, z]) => [x, y0, z];
+    m.poly([low(p), low(q), up(q), up(p)], finish, [e.nx, 0, e.nz], { eaves: y1 });
+    // 지붕보다 높은 난간은 안쪽에서도 보인다. 먼 모형에서도 지붕과 난간 사이를 닫는다.
+    if (deck < y1) {
+      m.poly([[a[0], deck, a[1]], [b[0], deck, b[1]], up(b), up(a)], finish, [-e.nx, 0, -e.nz]);
+    }
+    if (m.fine || deck < y1) m.poly([up(a), up(b), up(q), up(p)], finish, [0, 1, 0]);
+    if (!m.fine) continue;
+    m.poly([low(a), low(b), low(q), low(p)], finish, [0, -1, 0]);
+    if (!joints[i]) m.poly([low(a), low(p), up(p), up(a)], finish, [a[0] - b[0], 0, a[1] - b[1]]);
+    if (!joints[j]) m.poly([low(b), low(q), up(q), up(b)], finish, [b[0] - a[0], 0, b[1] - a[1]]);
+  }
 }
 
 /** 유리·금속 재질의 다각형 한 장(모형 좌표 [x, y, z]). hint는 바깥 방향. */
@@ -112,36 +188,60 @@ export function column(m, x, z, y0, y1, r, finish, { sides = 10, head = true } =
 /** 벽면 위의 세모 박공: 벽, 안쪽 새김 자리, 비탈 처마. */
 export function pediment(m, f, u0, u1, y, rise, finish, { out = .35, inner, w = 0, thick = .32 } = {}) {
   const c = (u0 + u1) / 2;
-  m.sheet(f, [[u0, y, w + .02], [u1, y, w + .02], [c, y + rise, w + .02]], finish);
+  // 양쪽 끝에서 경사 띠가 시작되는 곳까지 박공 벽을 채운다.
+  m.plate(f, [[u0 - out, y], [u1 + out, y], [c, y + rise]], [], w + .02, finish, { rim: .31, back: true });
+  if (!m.fine) {
+    m.slab(f, u0 - out, u1 + out, y - thick, y, w, w + out, finish, 'f');
+    return;
+  }
   if (inner) m.sheet(f, [[u0 + (u1 - u0) * .14, y + rise * .12, w + .05], [u1 - (u1 - u0) * .14, y + rise * .12, w + .05], [c, y + rise * .82, w + .05]], inner);
   m.slab(f, u0 - out, u1 + out, y - thick, y, w, w + out, finish, 'flrtu');
   for (const [a, b] of [[u0 - out, c], [c, u1 + out]]) {
     const ya = a === c ? y + rise : y, yb = b === c ? y + rise : y, side = [[a, ya], [b, yb]];
     m.sheet(f, [[...side[0], w + out], [...side[1], w + out], [b, yb + thick, w + out], [a, ya + thick, w + out]], finish);
+    m.sheet(f, [[a, ya, w - .3], [b, yb, w - .3], [b, yb + thick, w - .3], [a, ya + thick, w - .3]], finish, [0, 0, -1]);
+    const x = a === c ? b : a;
+    m.slab(f, x - .008, x + .008, y, y + thick, w - .3, w + out, finish, a === c ? 'r' : 'l');
     m.sheet(f, [[a, ya + thick, w - .3], [b, yb + thick, w - .3], [b, yb + thick, w + out], [a, ya + thick, w + out]], finish, [0, 1, 0]);
     m.sheet(f, [[...side[0], w], [...side[1], w], [...side[1], w + out], [...side[0], w + out]], finish, [0, -1, 0]);
   }
 }
 
 /** 네모 지붕: 모임(hip), 맞배(gable), 우진각은 run으로 마루 길이를 정한다. along = 'x' | 'z'는 마루 방향. */
-export function hipRoof(m, x0, x1, z0, z1, y, rise, color, { gable = false, material = painted, along, over = .3, end } = {}) {
+export function hipRoof(m, x0, x1, z0, z1, y, rise, color, { gable = false, material = painted, along, over = .3, end, run } = {}) {
   x0 -= over; x1 += over; z0 -= over; z1 += over;
-  const dir = along ?? (x1 - x0 >= z1 - z0 ? 'x' : 'z'), span = (dir === 'x' ? z1 - z0 : x1 - x0) / 2, in_ = gable ? 0 : Math.min(span, (dir === 'x' ? x1 - x0 : z1 - z0) / 2 - .05);
-  const cz = (z0 + z1) / 2, cx = (x0 + x1) / 2, top = y + rise;
-  if (dir === 'x') {
-    const a = [x0 + in_, top, cz], b = [x1 - in_, top, cz];
-    sheet(m, [[x0, y, z1], [x1, y, z1], b, a], color, material, [0, 1, 1]); sheet(m, [[x0, y, z0], [x1, y, z0], b, a], color, material, [0, 1, -1]);
-    for (const [x, p, s] of [[x0, a, -1], [x1, b, 1]]) { if (gable) { if (end) m.poly([[x - s * over, y, z0 + over], [x - s * over, y, z1 - over], [x - s * over, top - rise * over / span, cz]], end, [s, 0, 0]); } else sheet(m, [[x, y, z0], [x, y, z1], p], color, material, [s, 1, 0]); }
-    if (m.fine) m.parts.bar(m.place(a), m.place(b), .16, color, { sides: 5, ...material });
-  } else {
-    const a = [cx, top, z0 + in_], b = [cx, top, z1 - in_];
-    sheet(m, [[x1, y, z0], [x1, y, z1], b, a], color, material, [1, 1, 0]); sheet(m, [[x0, y, z0], [x0, y, z1], b, a], color, material, [-1, 1, 0]);
-    for (const [z, p, s] of [[z0, a, -1], [z1, b, 1]]) { if (gable) { if (end) m.poly([[x0 + over, y, z - s * over], [x1 - over, y, z - s * over], [cx, top - rise * over / span, z - s * over]], end, [0, 0, s]); } else sheet(m, [[x0, y, z], [x1, y, z], p], color, material, [0, 1, s]); }
-    if (m.fine) m.parts.bar(m.place(a), m.place(b), .16, color, { sides: 5, ...material });
+  const axis = along ?? (x1 - x0 >= z1 - z0 ? 'x' : 'z');
+  const toXYZ = axis === 'x' ? (u, v, t) => [u, v, t] : (u, v, t) => [t, v, u];
+  const [a, b, l, r] = axis === 'x' ? [x0, x1, z0, z1] : [z0, z1, x0, x1];
+  const mid = (l + r) / 2, peak = y + rise;
+  const inset = gable ? 0 : Math.min(run ?? (r - l) / 2, (b - a) / 2 - .05);
+  const left = toXYZ(a + inset, peak, mid), right = toXYZ(b - inset, peak, mid);
+  for (const [edge, sign] of [[l, -1], [r, 1]]) {
+    sheet(m, [toXYZ(a, y, edge), toXYZ(b, y, edge), right, left], color, material, toXYZ(0, 1, sign));
   }
+  for (const [u, sign, tip] of [[a, -1, left], [b, 1, right]]) {
+    if (!gable) {
+      sheet(m, [toXYZ(u, y, l), toXYZ(u, y, r), tip], color, material, toXYZ(sign, 1, 0));
+      continue;
+    }
+    // 처마가 벽 밖으로 나온 만큼 박공의 밑변도 넓어진다. 윗점은 용마루에 닿는다.
+    const wall = u - sign * over;
+    if (end) m.poly([toXYZ(wall, y, l), toXYZ(wall, y, r), toXYZ(wall, peak, mid)], end, toXYZ(sign, 0, 0));
+    if (m.fine && over > 0) for (const edge of [l, r]) {
+      const bottom = toXYZ(u, y, edge);
+      // 처마의 윗판과 아랫판을 같은 평면에 두면 검은 삼각형이 겹친다.
+      const down = p => [p[0], p[1] - .084, p[2]];
+      const foot = toXYZ(wall, y, edge);
+      sheet(m, [down(bottom), down(tip), down(toXYZ(wall, peak, mid)), down(foot)], color, material, [0, -1, 0]);
+      sheet(m, [bottom, tip, down(tip), down(bottom)], color, material, toXYZ(sign, 0, 0));
+      sheet(m, [bottom, foot, down(foot), down(bottom)], color, material, toXYZ(0, 0, edge === l ? -1 : 1));
+      m.parts.bar(m.place(bottom), m.place(tip), .08, color, { sides: 4, ...material });
+    }
+  }
+  if (m.fine) m.parts.bar(m.place(left), m.place(right), .16, color, { sides: 5, ...material });
 }
-/** 평지붕 바닥(부품 재질). ring은 [x, z] 윤곽. */
-export function cover(m, ring, y, color, finish = painted) {
+/** 평지붕 바닥(마감 벽). ring은 [x, z] 윤곽. */
+export function cover(m, ring, y, color) {
   const f = m.finish('concrete', color, .2, .25);
   m.floor(ring, y, f);
 }
@@ -154,7 +254,29 @@ export function balusters(m, f, u0, u1, y, h, finish, { pitch = .55, w0 = -.15, 
   for (let i = 0; i < n; i++) { const u = u0 + (u1 - u0) * (i + .5) / n, t = i % 8 === 0 || i === n - 1 ? .17 : .08; m.slab(f, u - t, u + t, y + h * .18, y + h * .82, w0 + .08, w1 - .08, finish, 'flr'); }
 }
 /** 벽면 앞의 계단: y0에서 y1까지 n단, w1에서 아래로 갈수록 바깥으로. */
-export function stairs(m, f, u0, u1, y0, y1, w, finish, { n = 5, tread = .34 } = {}) {
+export function stairs(m, f, u0, u1, y0, y1, w, finish, { n = 5, tread = .34, bottom = y0 } = {}) {
   const k = m.fine ? n : 1;
-  for (let i = 0; i < k; i++) m.slab(f, u0, u1, y0, y1 - (y1 - y0) * i / k, w, w + tread * n * (i + 1) / k, finish, 'flrt');
+  // 한 단을 다음 단 밑까지 겹쳐 쌓으면 옆면 두 장이 같은 자리를 차지한다.
+  const run = tread * n / k;
+  for (let i = 0; i < k; i++) m.slab(f, u0, u1, bottom, y1 - (y1 - y0) * i / k, w + run * i, w + run * (i + 1), finish, 'flrt');
+}
+
+/** 밀폐된 평지붕 동. 구멍은 확인한 면만 지정한다. */
+export function wing(m, ring, bottom, top, finish, roof, { holes, cap, lip = .3, ...details } = {}) {
+  walls(m, ring, bottom, top, finish, { ...details, holes });
+  cover(m, ring, top, roof);
+  if (cap) belt(m, ring, top - .1, top + lip, .12, cap, undefined, top);
+}
+
+/** 가로·세로 판을 엮은 옥상 채광창. 모서리는 앞 왼쪽부터 시계 방향으로 놓는다. */
+export function skylight(m, x0, x1, z0, z1, bottom, top, curb, { nx = 3, nz = 3, color = '#526269', slope = 0, frame = '#878c89' } = {}) {
+  const dw = x1 - x0, dd = z1 - z0, at = (i, j) => [x0 + dw * i, top + slope * j, z1 - dd * j];
+  m.poly([[x0, bottom, z1], [x1, bottom, z1], at(1, 0), at(0, 0)], curb, [0, 0, 1]);
+  m.poly([[x0, bottom, z0], [x1, bottom, z0], at(1, 1), at(0, 1)], curb, [0, 0, -1]);
+  for (const i of [0, 1]) m.poly([[x0 + dw * i, bottom, z0], [x0 + dw * i, bottom, z1], at(i, 0), at(i, 1)], curb, [i ? 1 : -1, 0, 0]);
+  sheet(m, [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], color, { rough: .23, metal: .3 });
+  if (!m.fine) return;
+  const rail = (a, b) => m.parts.bar(m.place(a), m.place(b), .1, frame, { sides: 4, ...metal });
+  for (let i = 0; i <= nx; i++) rail(at(i / nx, 0), at(i / nx, 1));
+  for (let j = 0; j <= nz; j++) rail(at(0, j / nz), at(1, j / nz));
 }
