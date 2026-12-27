@@ -1,18 +1,25 @@
 // 타우리 앱, WebKit, Chrome 에 똑같이 들어가는 검사 대본의 앞부분. 화면이 열리기 전에 돈다.
 (() => {
-  const begun = Date.now(), post = (body, path = '/__probe') => fetch(path, { method: 'POST', body }).catch(() => {});
+  const begun = Date.now();
+  async function post(body, path = '/__probe') {
+    const response = await fetch(path, { method: 'POST', body });
+    if (!response.ok) throw new Error(path + ' 응답 ' + response.status);
+  }
   const wait = ms => new Promise(done => setTimeout(done, ms));
   const probe = window.__probe = {
     errors: [], lost: 0, frames: undefined, mark: '', draws: 0, links: 0, wait, drawn: undefined,
     tell: (event, facts = {}) => post(JSON.stringify({ event, at: Date.now(), ...facts })),
-    ask: (command, body = '') => post(body, '/__probe/' + command),
+    async ask(command, body = '') {
+      await post(body, '/__probe/' + command);
+      if (command.startsWith('snapshot/')) await probe.tell('snapshot', { name: command.slice(9), width: innerWidth, height: innerHeight, scale: devicePixelRatio });
+    },
     async until(name, test, seconds = 90) {
       for (const end = Date.now() + seconds * 1000; Date.now() < end; await wait(50)) { const found = await test(); if (found) return found; }
       throw new Error('기다리다 멈춤: ' + name);
     },
     async run(work) {
       await probe.tell('open', { begun, path: location.pathname + location.search });
-      try { await work(probe); } catch (error) { await probe.tell('failed', { message: String(error?.stack ?? error).slice(0, 600) }); }
+      try { await work(probe); } catch (error) { await probe.tell('failed', { message: (String(error) + '\n' + (error?.stack ?? '')).slice(0, 800) }); }
       await probe.tell('done', { errors: probe.errors, lost: probe.lost });
     },
   };

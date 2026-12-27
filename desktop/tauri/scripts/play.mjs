@@ -9,10 +9,12 @@ import { launchGameChrome } from '../../../verification/cheat/chrome.mjs';
 import { nativeFrame } from '../../../verification/cheat/native-frame.mjs';
 import { sample } from './watch.mjs';
 import { checkViewport } from './viewport.mjs';
+import { snapshots } from './snapshots.mjs';
 
 const [engine, script, folder, ...options] = process.argv.slice(2), value = name => options.find(each => each.startsWith('--' + name + '='))?.split('=')[1];
 if (!['app', 'webkit', 'chrome'].includes(engine) || !/^[a-z]+$/.test(script ?? '') || !folder) throw new Error('play.mjs <app|webkit|chrome> <대본> <폴더>');
 const root = fileURLToPath(new URL('../../../', import.meta.url)), work = join(root, '.local-data/tauri'), cheat = options.includes('--cheat');
+if (engine === 'app' && existsSync(join(work, 'no-windows'))) { console.error('지금은 앱 창을 띄우지 않는다: .local-data/tauri/no-windows 가 지워진 뒤에 다시 한다.'); process.exit(75); }
 const size = value('size') ?? '1600x900', [width, height] = size.split('x').map(Number), limit = Math.min(290, Number(value('seconds') ?? 285)) * 1000;
 const out = resolve(folder, script + '-' + engine); mkdirSync(out, { recursive: true });
 const text = ['common', script].map(name => readFileSync(new URL(`../probe/${name}.js`, import.meta.url), 'utf8')).join('\n');
@@ -31,7 +33,7 @@ const compilers = async () => spawnSync('ps', ['-axo', 'time=,comm='], { encodin
 function heard(line) {
   let event; try { event = JSON.parse(line); } catch { return; }
   events.push({ ...event, seconds: +((Date.now() - began) / 1000).toFixed(2) });
-  if (event.event === 'started') pid = event.pid;
+  if (event.event === 'started' && !pid && Number.isSafeInteger(event.pid) && event.pid > 1) pid = event.pid;
   if (!['open'].includes(event.event)) console.log(engine, ((Date.now() - began) / 1000).toFixed(1), JSON.stringify(event).slice(0, 260));
   if (event.event === 'ready' || event.event === 'speed') compilers().then(seconds => events.push({ event: 'compiler', at: event.event, seconds }));
   if (/^(minute-start|minute-end|battle|aged)$/.test(event.event)) queue = queue.then(() => measure(true, event.event));
@@ -44,6 +46,9 @@ const save = join(out, 'script.js'); writeFileSync(save, text);
 if (engine === 'app') {
   const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
   if (!existsSync(app)) throw new Error('앱이 없습니다. ' + app);
+  for (const part of ['game-map/home.html', 'game-map/index.html', 'game-mode/audio/sounds.json', ...cheat ? ['game-map/cheat-wall.js'] : []]) {
+    if (!existsSync(join(app, 'Contents/Resources/web', part))) throw new Error('앱에 파일이 없습니다. ' + part);
+  }
   rmSync(log, { force: true }); writeFileSync(log, '');
   const env = { LQ_APP_SCRIPT: save, LQ_APP_PATH: first, LQ_APP_SIZE: size,
      LQ_APP_OUT: out, ...options.includes('--full') && { LQ_APP_FULL: '1' }, ...options.includes('--keep') && { LQ_APP_KEEP: '1' } };
@@ -92,9 +97,11 @@ if (engine === 'app') {
 timer = setInterval(async () => { if (busy) return; busy = true; await measure(false); busy = false; }, 2000);
 await done;
 clearInterval(timer); clearTimeout(stopped); await queue; await close();
-if (engine === 'app' && script === 'viewport') {
-  try { checkViewport(events, [width, height], options.includes('--full')); }
-  catch (error) { events.push({ event: 'failed', message: error.message }); }
+if (engine === 'app') {
+  try {
+    if (script === 'viewport') checkViewport(events, [width, height], options.includes('--full'));
+    await snapshots(events, out, began);
+  } catch (error) { events.push({ event: 'failed', message: error.message }); }
 }
 
 const mb = bytes => bytes == null ? null : Math.round(bytes / 1048576), own = ({ rows }) => rows.filter(row => !(engine !== 'app' && (row.pid === process.pid || /\/(node|ps|python3|ioreg|sysctl)$|^\(|Python$/.test(row.name))));
@@ -113,4 +120,4 @@ const failed = events.filter(({ event }) => event === 'failed'), missing = [...n
 Object.assign(result, { missing, errors: ended?.errors ?? [], lost: ended?.lost, failed: failed.map(({ message }) => message), events, series });
 writeFileSync(join(out, (value('name') ?? 'result') + '.json'), JSON.stringify(result, null, 1));
 const { events: _e, series: _s, ...short } = result; console.log(JSON.stringify(short, null, 1));
-process.exit(failed.length || !ended ? 1 : 0);
+process.exit(failed.length || !ended || result.errors.length || result.lost || missing.length ? 1 : 0);
