@@ -129,10 +129,16 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         ${waterRelief}
         ${waterWaves}
         ${waterAerial}
+        // 먼 물을 빼는 판정은 화소마다 한 번이라, 지은 조각의 바깥 변에 걸친 화소는 가까운 물이 덮지 못한 표본이 비어 흰 점으로 남는다.
+        // 높은 곳에서는 변 안쪽으로 한 화소를 더 깐다. 두 물은 높이와 색이 같다.
+        bool hanEdge(vec2 at, vec2 reach) {
+          return hanHigh > 0. && farBuilt(at) && distance(at, hanAim) <= hanOuter
+            && !(farBuilt(at + vec2(reach.x, 0.)) && farBuilt(at - vec2(reach.x, 0.)) && farBuilt(at + vec2(0., reach.y)) && farBuilt(at - vec2(0., reach.y)));
+        }
         void main() {
-          vec2 uv = hanUv(point.xz);
+          vec2 uv = hanUv(point.xz), onePixel = fwidth(point.xz);
           float cover = hanDepth(uv);
-          if (!hanShown(point.xz) || cover < .5) discard;
+          if (cover < .5 || !hanShown(point.xz) && !hanEdge(point.xz, onePixel)) discard;
           vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z)) : normalize(cameraPosition - point);
           // The same moving water from the ground and from the air. Depth and open water come from the mask around the point.
           vec2 step = 2. / vec2(textureSize(hanCover, 0));
