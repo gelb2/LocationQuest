@@ -115,7 +115,7 @@
 | 웹 워커 | 작업 스레드 | 메인 스레드와 따로 도는 브라우저 스크립트 실행 단위(Web Worker). 타일 메쉬를 여기서 만든다 | [이어진 지도](design/RENDERING-STRATEGY-CANON.md#이어진-지도) | 예 |
 | 레이어 파일 | 층(파일 뜻으로) | 구역·타일 자료를 종류별로 나눈 JSON 파일. 이름에 내용 SHA-256 앞 12자리를 담는다. 그래픽 용어가 아니다 | [지도 조각 전달](INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달) | 아니요 |
 | 구역 | 리전 | 코스의 촬영 지점을 담은 범위와 둘레 800m를 묶은 지도 자료. 2D 지도와 장소 표시에 쓴다 | [구역](design/RENDERING-STRATEGY-CANON.md#구역) | 아니요 |
-| 탭 메모리 | 없음 | 아이폰 WebKit에서 지도를 연 탭 프로세스(WebContent)의 최고 메모리. 목표는 750MB 이하다 | [메모리와 끊김](design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) | 예 |
+| 탭 메모리 | 없음 | 아이폰 WebKit에서 지도를 연 탭 프로세스(WebContent)의 최고 메모리. 목표와 설계 상한은 담당 정본에 적는다 | [메모리와 끊김](design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) | 예 |
 | 운영 DB | 프로덕션 DB | Vercel이 관리하는 Neon PostgreSQL. 마이그레이션과 코스 등록은 조정자의 맥에서 소유자 연결로 한다 | [Vercel이 관리하는 Neon](INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon) | 예 |
 | 마이그레이션 | 없음 | DB 구조를 바꾸는 번호 붙은 SQL 파일(`db/migrations`)과 그 적용. 드리즐로 적용한다 | [운영 DB 마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) | 예 |
 | 소유자 연결 | 없음 | DB 구조를 바꿀 권한이 있는 연결(`LQ_NEON_*` 변수). 마이그레이션과 코스 등록에만 쓴다 | [DB 연결과 운영 출시](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시) | 아니요 |
