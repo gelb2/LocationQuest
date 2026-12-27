@@ -103,7 +103,7 @@ function prepareCasings(run, mat, isHeavy) {
     const mesh = new THREE.Mesh(casingGeo, mat);
     mesh.castShadow = isHeavy;
     register(run, mesh);
-    return { [owner]: run, mesh, isHeavy, vel: new THREE.Vector3(), angVel: new THREE.Vector3(), radius: 0, age: 0, life: 0, bounced: false };
+    return { [owner]: run, mesh, isHeavy, vel: new THREE.Vector3(), angVel: new THREE.Vector3(), radius: 0, age: 0, life: 0, bounced: false, rest: 0 };
   }, oldest => releaseCasingAt(shellCasings.indexOf(oldest)));
 }
 
@@ -257,7 +257,7 @@ export function spawnShellCasing({ pos, vel, radius, length, mat = brassCasingMa
   m.visible = true;
   c.vel.copy(vel);
   c.angVel.set((Math.random() - 0.5) * 18, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 18);
-  c.radius = radius; c.age = 0; c.life = isHeavy ? 6.0 : 4.2; c.bounced = false;
+  c.radius = radius; c.age = 0; c.life = isHeavy ? 6.0 : 4.2; c.bounced = false; c.rest = 0;
   shellCasings.push(c);
 }
 
