@@ -13,12 +13,12 @@
 
 ## 로컬 후보 빌드
 
-이미 설치한 Gradle 8.13과 Android SDK 36을 사용한다. 기본값은 공개 배포용으로 연결되지 않은 `locationquest-preview.example`과 시험용 패키지다. 실제 주소는 Gradle `locationQuestOrigin`, 패키지는 `locationQuestApplicationId`에 지정한다.
+이미 설치한 Gradle 8.13과 Android SDK 36을 사용한다. 앱 이름과 기본 패키지는 [앱 이름](AGENTS.md#앱-이름)을 따른다. 기본 주소는 공개 배포용으로 연결되지 않은 `locationquest-preview.example`이다. 실제 주소는 Gradle `locationQuestOrigin`, 패키지는 `locationQuestApplicationId`에 지정한다.
 
 ```sh
 gradle -p android :app:assembleDebug
 node scripts/prepare-android-app-links.mjs android/app/build/outputs/apk/debug/app-debug.apk \
-  app.locationquest.preview https://locationquest-preview.example build/android-app-links/assetlinks.json
+  studio.sass.argos.seoulbreach https://locationquest-preview.example build/android-app-links/assetlinks.json
 ```
 
 도구는 `ANDROID_HOME`의 최신 Android Build Tools 경로에서 APK 검사 도구를 찾는다. 필요하면 `LOCATIONQUEST_ANDROID_BUILD_TOOLS`로 버전 경로를 지정한다. 이 명령은 공개 지문이 들어 있는 파일을 생성한다. 계정·모델 키·개인 서명 키는 검사 결과에 포함하지 않는다.

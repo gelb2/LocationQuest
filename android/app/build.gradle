@@ -13,7 +13,7 @@ if (parsedOrigin.scheme != 'https' || !parsedOrigin.host ||
 }
 
 def gamePackage = providers.gradleProperty('locationQuestApplicationId')
-    .orElse('app.locationquest.preview').get()
+    .orElse('studio.sass.argos.seoulbreach').get()
 def statements = JsonOutput.toJson([[
     relation: ['delegate_permission/common.handle_all_urls'],
     target: [namespace: 'web', site: gameOrigin]
