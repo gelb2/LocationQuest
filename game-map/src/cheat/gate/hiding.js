@@ -33,6 +33,9 @@ export function openHiding(lifetime, renderer) {
     back();
     hidden = part && rootsOf[part]();
     dimmed = part === 'effects';
+    // 묶어 그리는 잔해(wreck-acts.js)는 원래 물체의 층을 읽지 않는다. 적을 숨기면 잔해도 함께 숨는다.
+    const grouping = globalThis.__battle?.units?.grouping;
+    if (grouping) Object.assign(grouping.hidden, { enemies: part === 'enemies', wrecks: part === 'enemies' || part === 'wrecks' });
     return hideMore();
   }
   // 그림자 맵을 새로 그리는 일만 멈춘다. 앞에 그린 맵은 그대로 읽으므로 셰이더는 바뀌지 않는다.

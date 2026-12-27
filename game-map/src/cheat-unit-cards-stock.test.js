@@ -31,7 +31,7 @@ test('32기종 모두 그림을 갖고, 멀리 있는 적과 잔해의 조각이
     const plain = frame(); assert.equal(plain.after.length, plain.before.length);
     lods.ready(new Set(['wreckCard', 'foeCard'])); acts.add('wreckCard').add('foeCard'); lods.changed(); lods.told();
     const { before, after: cut } = frame(), cards = cut.filter(mesh => !before.includes(mesh)), { cards: told } = lods.told();
-    assert.deepEqual(told, { enemies: 16, wrecks: 16, without: 0 }, '모든 기종에 그림이 있다');
+    assert.deepEqual(told, { enemies: 16, wrecks: 16, without: 0, escorts: 0 }, '모든 기종에 그림이 있다');
     assert.equal(cards.length, 2, '적과 잔해가 한 묶음씩이다');
     assert.deepEqual(cards.map(({ count }) => count), [24, 24], '지상 여덟은 몸체와 포탑, 공중 여덟은 몸체만이다');
     // 남는 것은 그림자, 체력 막대, 회전 날개의 흐린 판, 분사 불꽃(원뿔), 항법등뿐이다.

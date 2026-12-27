@@ -11,12 +11,12 @@ const world = globalThis.cardWorld = {
   applyScorchedWreckMaterials({ kind, root }) { root.traverse(mesh => { if (mesh.isMesh) mesh.material = burnt[kind]; }); },
 };
 world.scene.add(world.enemyGroup);
-const stubs = { '/enemies/assets.js': ['crushedWrecks', 'enemyGroup', 'applyScorchedWreckMaterials'], '/units/index.js': ['fleet'], '/tank/hull.js': ['tankRoot'], '/battle/scene.js': ['camera', 'scene'] };
+const stubs = { '/enemies/assets.js': ['crushedWrecks', 'enemyGroup', 'applyScorchedWreckMaterials'], '/units/index.js': ['fleet'], '/escort/mesh.js': ['escortMoves'], '/tank/hull.js': ['tankRoot'], '/battle/scene.js': ['camera', 'scene'] };
 const hook = registerHooks({ resolve(id, context, next) {
-  const end = /\/cheat\/gate\/(?:lod-acts|unit-cards)\.js$/.test(context.parentURL) && Object.keys(stubs).find(each => id.endsWith(each));
+  const end = /\/cheat\/gate\/(?:lod-acts|cards|unit-cards|escort-acts)\.js$/.test(context.parentURL) && Object.keys(stubs).find(each => id.endsWith(each));
   return end ? { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stubs[end].map(name => `export const ${name} = globalThis.cardWorld.${name};`).join('')) } : next(id, context);
 } });
-const [{ openLodActs }, { edge, eyeOf, face }] = await Promise.all([import('./cheat/gate/lod-acts.js'), import('./cheat/gate/unit-cards.js')]).finally(() => hook.deregister());
+const edge = 80, [{ openLodActs }, { eyeOf, face }] = await Promise.all([import('./cheat/gate/lod-acts.js'), import('./cheat/gate/cards.js')]).finally(() => hook.deregister());
 
 const stepped = (material, ...size) => { const mesh = new T.Mesh(new T.BoxGeometry(...size), material); levelsOf.set(mesh, [mesh.geometry, new T.BoxGeometry(...size), new T.BoxGeometry(...size)]); return mesh; };
 /** 몸체, 따로 도는 포탑, 바퀴(인스턴스), 체력 막대를 가진 기종 하나. `turret` 이 없으면 비행기다. */

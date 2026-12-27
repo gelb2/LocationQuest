@@ -35,7 +35,12 @@ export function openWreckRest(shadows) {
       cast.shape = mesh.geometry;
       place.set(at);
       stir(cast);
-    } else if (!cast.still && ++cast.calm > settle) { cast.still = true; shadows.rest(mesh); }
+    } else if (!cast.still && ++cast.calm > settle) {
+      // 앞으로는 사본에 얹은 바로 그 자리에서 잰다. 포탑은 멈추기 직전까지 조금씩 기어가므로, 앞서 적은 자리로 재면 얹자마자 되돌린다.
+      cast.still = true;
+      place.set(at);
+      shadows.rest(mesh);
+    }
   }
   function release({ casts }) { for (let i = 0; i < casts.length; i++) stir(casts[i]); }
   return {
