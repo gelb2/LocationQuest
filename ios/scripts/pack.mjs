@@ -1,0 +1,84 @@
+// 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
+// 완성된 웹 빌드 여러 벌을 앱의 묶음 하나로 만든다. 내용이 같은 파일은 한 벌만 담고, 판마다 주소와 파일을 잇는 표를 적는다.
+// node ios/scripts/pack.mjs --builds=y70=폴더,h5=폴더 --files=앞서 잰 판의 파일 목록.json,… [--around=2]
+import { createHash } from 'node:crypto';
+import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+import { visitorAnswer } from '../../verification/cheat/serve.mjs';
+import { direct, options, root, web } from './local.mjs';
+
+const tileOf = path => /(?:^|\/)(-?\d+_-?\d+)(?=[/.-])/.exec(path)?.[1], big = /^\/game-map\/cities\/seoul\/(?:rest|tiles|buildings\/(?:tiles|meshes))\//;
+
+/** 앞서 잰 판이 부른 서울 조각과 그 둘레 `around` 칸. */
+export function tilesNear(asked, around) {
+  const tiles = new Set();
+  for (const path of asked) {
+    const id = path.startsWith('/game-map/cities/seoul/') && tileOf(path);
+    if (!id) continue;
+    const [x, z] = id.split('_').map(Number);
+    for (let i = -around; i <= around; i++) for (let k = -around; k <= around; k++) tiles.add((x + i) + '_' + (z + k));
+  }
+  return tiles;
+}
+/** 묶음에 넣을 파일인가. 서울의 큰 자료는 `tiles` 의 조각만 넣는다. 재질과 나머지 자료는 기기마다 고르는 꼴이 달라 모두 넣고, 광주의 지도는 부른 것만 넣는다. */
+export function wanted(at, tiles, asked) {
+  if (asked.has(at) || at.startsWith('/game-mode/')) return true;
+  const part = big.test(at) && tileOf(at);
+  return part ? tiles.has(part) : /^\/game-map\/(?:assets\/|entry\/|cities\/seoul\/|[^/]+$)/.test(at);
+}
+/** `game-mode` 는 이어 둔 폴더(심볼릭 링크)일 수 있어 따라간다. */
+export function walk(folder, tell) { for (const name of readdirSync(folder).sort()) { const path = join(folder, name), found = statSync(path); if (found.isDirectory()) walk(path, tell); else tell(path, found.size); } }
+
+/** 판마다 표를 만들고, 처음 보는 내용만 `keep(주소, 원본, 묶음 속 이름, 크기)` 로 넘긴다. */
+export function gather(builds, choose, keep) {
+  const seen = new Set(), lists = {};
+  for (const [name, folder] of Object.entries(builds)) {
+    const list = lists[name] = {};
+    for (const part of ['game-map', 'game-mode']) {
+      const base = join(folder, part);
+      if (!existsSync(base)) continue;
+      walk(base, (path, size) => {
+        const at = '/' + part + path.slice(base.length);
+        if (!choose(at)) return;
+        const file = createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 24) + extname(path);
+        list[at] = file;
+        if (!seen.has(file)) { seen.add(file); keep(at, path, file, size); }
+      });
+    }
+  }
+  return lists;
+}
+/** 판마다 담긴 서울 조각이 같은지 본다. 어느 판에는 있고 어느 판에는 없는 조각을 돌려준다. */
+export function uneven(lists) {
+  const tiles = Object.entries(lists).map(([name, list]) => [name, new Set(Object.keys(list).filter(at => /\/seoul\/tiles\//.test(at)).map(tileOf).filter(Boolean))]);
+  const all = new Set(tiles.flatMap(([, own]) => [...own]));
+  return { count: all.size, missing: tiles.flatMap(([name, own]) => [...all].filter(id => !own.has(id)).map(id => name + ' ' + id)) };
+}
+
+function pack(args) {
+  const { value } = options(args), around = Number(value('around', 2));
+  const builds = Object.fromEntries((value('builds') ?? '').split(',').filter(Boolean).map(each => { const [name, folder] = each.split('='); return [name, resolve(folder)]; }));
+  const asked = new Set((value('files') ?? '').split(',').filter(Boolean).flatMap(path => JSON.parse(readFileSync(path)))), tiles = tilesNear(asked, around);
+  if (!Object.keys(builds).length || !tiles.size) throw new Error('담을 판과 앞서 잰 판의 파일 목록이 필요합니다. --builds=이름=폴더,… --files=목록.json,…');
+  rmSync(web, { recursive: true, force: true });
+  mkdirSync(join(web, 'files'), { recursive: true }); mkdirSync(join(web, 'builds'));
+  let count = 0, bytes = 0;
+  const sizes = {}, lists = gather(builds, at => wanted(at, tiles, asked), (at, from, file, size) => { copyFileSync(from, join(web, 'files', file), constants.COPYFILE_FICLONE); count++; bytes += size; const key = at.split('/').slice(1, 5).join('/'); sizes[key] = (sizes[key] ?? 0) + size; });
+  // 홈 화면 아이콘처럼 사이트의 맨 위에 있는 파일은 모든 판이 함께 쓴다.
+  for (const at of asked) {
+    const from = join(root, 'public', at);
+    if (/^\/game-(?:map|mode)\//.test(at) || !existsSync(from) || !statSync(from).isFile()) continue;
+    const file = createHash('sha256').update(readFileSync(from)).digest('hex').slice(0, 24) + extname(from);
+    copyFileSync(from, join(web, 'files', file));
+    for (const list of Object.values(lists)) list[at] = file;
+  }
+  for (const [name, list] of Object.entries(lists)) { writeFileSync(join(web, 'builds', name + '.json'), JSON.stringify(list)); console.log(name, Object.keys(list).length + '개'); }
+  writeFileSync(join(web, 'builds.json'), JSON.stringify(Object.keys(lists)));
+  writeFileSync(join(web, 'api.json'), JSON.stringify(Object.fromEntries(['/api/visits', '/seoul-events/map.json', '/api/map/argos-copy', '/api/map/tours', '/api/map/argos-course', '/api/map/buildings/seoul/edits'].map(path => [path, visitorAnswer(path)]))));
+  copyFileSync(join(root, 'verification/cheat/pair-scene.js'), join(web, 'pair.js'));
+  const { count: laid, missing } = uneven(lists);
+  console.log(`묶은 파일 ${count}개 ${(bytes / 1048576).toFixed(0)}MB, 지도 조각 ${laid}개, 판마다 다른 조각 ${missing.length}개 ${missing.slice(0, 6).join(', ')}`);
+  for (const [key, size] of Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 10)) console.log((size / 1048576).toFixed(1).padStart(8) + 'MB ' + key);
+  if (missing.length) process.exitCode = 1;
+}
+if (direct(import.meta)) pack(process.argv.slice(2));

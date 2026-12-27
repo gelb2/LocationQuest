@@ -1,0 +1,39 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { gather, tilesNear, uneven, wanted } from '../scripts/pack.mjs';
+
+const seoul = '/game-map/cities/seoul/';
+
+test('부른 조각의 둘레만 담고, 재질과 소리는 모두 담고, 광주의 지도는 부른 것만 담는다', () => {
+  const asked = new Set([seoul + 'tiles/3_-2/ground.json', '/game-map/data/gwangju/used.json']), tiles = tilesNear(asked, 1);
+  assert.equal(tiles.size, 9);
+  assert.ok(wanted(seoul + 'rest/2_-3.json', tiles, asked));
+  assert.ok(!wanted(seoul + 'rest/9_9.json', tiles, asked));
+  assert.ok(wanted(seoul + 'far/all.json', tiles, asked));
+  assert.ok(wanted('/game-map/assets/map-abc.js', tiles, asked));
+  assert.ok(wanted('/game-mode/audio/ost/a.m4a', tiles, asked));
+  assert.ok(wanted('/game-map/data/gwangju/used.json', tiles, asked));
+  assert.ok(!wanted('/game-map/data/gwangju/other.json', tiles, asked));
+});
+
+test('내용이 같은 파일은 한 벌만 담고 판마다 표에 적으며, 이어 둔 game-mode 폴더를 따라간다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'lq-pack-'));
+  try {
+    for (const [name, code] of [['a', '1'], ['b', '2']]) { mkdirSync(join(root, name, 'game-map/assets'), { recursive: true }); writeFileSync(join(root, name, 'game-map/assets/same.js'), 'same'); writeFileSync(join(root, name, 'game-map/assets/code.js'), code); }
+    mkdirSync(join(root, 'sound')); writeFileSync(join(root, 'sound/shot.m4a'), 'boom');
+    for (const name of ['a', 'b']) symlinkSync(join(root, 'sound'), join(root, name, 'game-mode'));
+    const kept = [], lists = gather({ a: join(root, 'a'), b: join(root, 'b') }, () => true, at => kept.push(at));
+    assert.deepEqual(kept.sort(), ['/game-map/assets/code.js', '/game-map/assets/code.js', '/game-map/assets/same.js', '/game-mode/shot.m4a']);
+    assert.deepEqual(Object.keys(lists.a), Object.keys(lists.b));
+    assert.equal(lists.a['/game-map/assets/same.js'], lists.b['/game-map/assets/same.js']);
+    assert.notEqual(lists.a['/game-map/assets/code.js'], lists.b['/game-map/assets/code.js']);
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test('판마다 담긴 지도 조각이 다르면 어느 판에 무엇이 없는지 적는다', () => {
+  const list = (...ids) => Object.fromEntries(ids.map(id => [`${seoul}tiles/${id}/a.json`, 'x']));
+  assert.deepEqual(uneven({ a: list('1_1', '1_2'), b: list('1_1') }), { count: 2, missing: ['b 1_2'] });
+});

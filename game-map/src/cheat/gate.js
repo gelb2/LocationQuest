@@ -11,7 +11,9 @@ import { armory } from '../battle/armory-state.js';
 import { strikes } from '../battle/breach.js';
 import { openProbe } from '../battle/probe.js';
 import { openArms } from './gate/arms.js';
+import { openEye } from './gate/eye.js';
 import { kindNames, openFoes } from './gate/foes.js';
+import { openGround } from './gate/ground.js';
 import { openHiding } from './gate/hiding.js';
 import { openMeter } from './gate/meter.js';
 import { openStart } from './gate/opening.js';
@@ -36,7 +38,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   lifetime.defer(probe.close);
   const watch = watchBattle(lifetime, probe, () => { keep(); arms.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
   const strike = openStrikes(() => on.gauge), start = openStart({ battle, navigation, until: watch.until });
-  const hiding = openHiding(lifetime), meter = openMeter({ renderer, lifetime, dimmed: hiding.dimmed });
+  const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(), meter = openMeter({ renderer, lifetime, dimmed: hiding.dimmed });
 
   function keep() {
     if (on.scrap && armory.record.scrap < enough) { armory.record.scrap = enough; helped.scrap++; }
@@ -62,7 +64,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   }
 
   return Object.defineProperties({
-    on, cheats, canvas: renderer.domElement,
+    on, cheats, eye, canvas: renderer.domElement,
     loadout: () => ({ ...DEFAULT_LOADOUT, ...armory.record.loadout }),
     mainAuto(value) { late.mainAutoAim = value; },
     hold(value) { field.lockDrive(value); },
@@ -75,10 +77,12 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
     flying: () => projectiles.length,
     unlock() { audio.unlock(); },
     audible: () => audio.ctx?.state ?? 'none',
+    /** 화면을 숨겼을 때와 같은 길로 소리를 멈추고 되살린다. */
+    sound(on) { audio.visibility(!on); },
     state: () => ({
       clock: +field.clock.toFixed(1), position: [tankRoot.position.x, tankRoot.position.z].map(Math.round), wave: field.waves.number, alive: foes.alive(),
       gauge: Math.round(field.breach.gauge), scrap: armory.record.scrap, owned: { ...armory.record.owned }, loadout: { ...armory.record.loadout },
       escorts: (field.squad?.units ?? []).map(({ state, hp }) => ({ state, hp })), buildings: field.stats.buildings, cheats: { ...on }, helped: { ...helped },
     }),
-  }, Object.assign({}, ...[watch, arms, foes, strike, start, hiding, meter].map(Object.getOwnPropertyDescriptors)));
+  }, Object.assign({}, ...[watch, arms, foes, strike, start, hiding, meter, ground].map(Object.getOwnPropertyDescriptors)));
 }

@@ -1,0 +1,95 @@
+// 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
+// 기기와 시뮬레이터에서 앱을 깔고, 조건을 주어 돌리고, 결과를 가져온다. 기기 이름은 local.json 의 devices 에 적은 iphone, ipad 이고, 시뮬레이터는 `sim:이름`, 맥에서 도는 iPad 앱은 `mac` 이다.
+// node ios/scripts/device.mjs install <기기> | run <기기> --name=… [--build=판] [--scene=pair|stress|open] [--seconds=60] [--fell=40] | code <기기> <판> <빌드폴더> | pull <기기> <이름> | shot <기기> <그림.png> | stop <기기> | remove <기기>
+import { spawn } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { built } from './build.mjs';
+import { app, direct, local, options, over, own, run } from './local.mjs';
+import { launchOnMac } from './mac.mjs';
+
+const runs = join(own, 'runs'), control = (...args) => run('xcrun', ['devicectl', ...args]), sim = (...args) => run('xcrun', ['simctl', ...args]);
+/** 시뮬레이터면 그 번호, 아니면 undefined. 이름이 같은 것이 여럿이면 가장 새 iOS 를 고른다. */
+export function simulator(name, list = () => JSON.parse(sim('list', 'devices', 'available', '-j')).devices) {
+  if (!name.startsWith('sim:')) return undefined;
+  const wanted = name.slice(4), found = Object.entries(list()).sort(([a], [b]) => b.localeCompare(a, undefined, { numeric: true })).flatMap(([, all]) => all).filter(each => each.name === wanted || each.udid === wanted);
+  if (!found.length) throw new Error('없는 시뮬레이터 ' + wanted);
+  return found[0].udid;
+}
+export const device = name => local().devices[name] ?? name;
+/** 켜져 있지 않으면 창 없이 켠다. 켠 것이 이 대본이면 참이다. */
+export function boot(udid) {
+  if (/\(Booted\)/.test(sim('list', 'devices').split('\n').find(line => line.includes(udid)) ?? '')) return false;
+  sim('boot', udid); sim('bootstatus', udid, '-b');
+  return true;
+}
+
+export function install(name) {
+  if (name === 'mac') throw new Error('맥에는 깔지 않습니다. build.mjs --for=mac 뒤에 바로 run 이나 pair 를 실행하세요.');
+  const udid = simulator(name);
+  if (udid) { boot(udid); sim('install', udid, built('simulator')); console.log('설치함', name); return; }
+  console.log(control('device', 'install', 'app', '--device', device(name), built('device')).split('\n').filter(line => /bundleID|rror/.test(line)).join('\n'));
+}
+/** 앱을 켜고 `[끝]` 이 나올 때까지 말을 받아 적는다. `hear(줄)` 은 줄마다 불린다. 결과 두 파일을 가져와 그 자리를 돌려준다. */
+export async function launch(name, given, { wait = 420, hear = () => {}, keep = false } = {}) {
+  if (name === 'mac') return launchOnMac(given, { wait, hear });
+  const args = Object.entries(given).map(([key, value]) => `--${key}=${value}`), label = given.name ?? 'run', udid = simulator(name), lines = [];
+  mkdirSync(runs, { recursive: true });
+  const child = udid
+    ? spawn('xcrun', ['simctl', 'launch', '--console-pty', '--terminate-running-process', udid, app, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
+    : spawn('xcrun', ['devicectl', 'device', 'process', 'launch', '--console', '--terminate-existing', '--device', device(name), app, '--', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+  await new Promise(done => {
+    const end = setTimeout(() => { console.error('제한 시간을 넘김'); done(); }, wait * 1000);
+    const take = chunk => { for (const line of String(chunk).split(/\r?\n/)) if (line.trim()) { lines.push(new Date().toTimeString().slice(0, 8) + ' ' + line); hear(line); if (over(line)) { clearTimeout(end); setTimeout(done, 1500); } } };
+    child.stdout.on('data', take); child.stderr.on('data', take); child.on('exit', () => { clearTimeout(end); done(); });
+  });
+  writeFileSync(join(runs, `${name}-${label}.log`), lines.join('\n'));
+  const files = pull(name, label);
+  if (!keep) { child.kill('SIGINT'); stop(name); }
+  return files;
+}
+export function pull(name, label) {
+  const udid = simulator(name), out = {};
+  mkdirSync(runs, { recursive: true });
+  for (const [key, file] of [['told', label + '.json'], ['app', label + '-app.json']]) {
+    const to = join(runs, `${name}-${file}`);
+    rmSync(to, { force: true });
+    try {
+      if (udid) cpSync(join(sim('get_app_container', udid, app, 'data').trim(), 'Documents', file), to);
+      else control('device', 'copy', 'from', '--quiet', '--device', device(name), '--domain-type', 'appDataContainer', '--domain-identifier', app, '--source', 'Documents/' + file, '--destination', to);
+      out[key] = to;
+    } catch (error) { console.error('가져오지 못함', file, String(error.message).split('\n')[0].slice(0, 160)); }
+  }
+  return out;
+}
+/** 이 앱의 프로세스만 끈다. */
+export function stop(name) {
+  const udid = simulator(name);
+  if (udid) { try { sim('terminate', udid, app); } catch { /* 이미 꺼졌다. */ } return; }
+  const file = join(own, 'processes.json');
+  control('device', 'info', 'processes', '--quiet', '--device', device(name), '--json-output', file);
+  const mine = JSON.parse(readFileSync(file)).result.runningProcesses.filter(each => each.executable?.endsWith('/LQCheat.app/LQCheat'));
+  rmSync(file);
+  for (const { processIdentifier } of mine) control('device', 'process', 'terminate', '--quiet', '--device', device(name), '--pid', String(processIdentifier));
+}
+/** 스크립트만 새로 넣는다. 앱을 다시 깔지 않는다. */
+function code(name, build, folder) {
+  const from = join(own, 'code'), to = join(from, 'web', build, 'game-map'), map = join(resolve(folder), 'game-map'), udid = simulator(name);
+  rmSync(from, { recursive: true, force: true }); mkdirSync(join(to, 'assets'), { recursive: true });
+  for (const each of readdirSync(map)) if (/\.(?:html|js|json|css)$/.test(each)) cpSync(join(map, each), join(to, each));
+  for (const each of readdirSync(join(map, 'assets'))) if (/\.(?:js|css)$/.test(each)) cpSync(join(map, 'assets', each), join(to, 'assets', each));
+  if (udid) cpSync(join(from, 'web'), join(sim('get_app_container', udid, app, 'data').trim(), 'Documents/web'), { recursive: true });
+  else control('device', 'copy', 'to', '--quiet', '--device', device(name), '--domain-type', 'appDataContainer', '--domain-identifier', app, '--source', join(from, 'web'), '--destination', 'Documents/web', '--remove-existing-content', 'true');
+  rmSync(from, { recursive: true });
+  console.log('코드를 넣음', build);
+}
+function shot(name, to) { const udid = simulator(name); if (udid) sim('io', udid, 'screenshot', to); else control('device', 'capture', 'screenshot', '--device', device(name), '--destination', to); console.log(existsSync(to) ? statSync(to).size : '찍지 못함'); }
+function remove(name) { const udid = simulator(name); if (udid) sim('uninstall', udid, app); else control('device', 'uninstall', 'app', '--device', device(name), app); console.log('지움', name); }
+
+if (direct(import.meta)) {
+  const [task, ...rest] = process.argv.slice(2), { all: { wait = 420, ...given }, plain: [name, ...more] } = options(rest);
+  const tasks = { install, stop, remove, code, shot, pull: () => console.log(pull(name, more[0])), run: async () => console.log(await launch(name, given, { wait: Number(wait), hear: line => console.log(line.slice(0, 300)) })) };
+  if (!tasks[task] || !name) { console.error('쓸 수 있는 것: ' + Object.keys(tasks).join(' ') + ' <기기>'); process.exit(2); }
+  await tasks[task](name, ...more);
+  process.exit();
+}

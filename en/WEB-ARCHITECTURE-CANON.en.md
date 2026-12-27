@@ -282,7 +282,7 @@ Events and places to visit in Seoul's 25 districts are shown in Korean, English,
 
 ## Implementation checks
 
-`npm run check:fsd` reads static and dynamic imports and re-exports in the TypeScript source to check the simplified FSD rules and client dependencies. `npm run build` checks Next.js bundling and types. Local checks use only loopback connections, a temporary PostgreSQL instance, and test accounts. The current test courses use synthetic data.
+`npm run check:fsd` reads static and dynamic imports and re-exports in the TypeScript source to check the simplified FSD rules and client dependencies. `npm run build` checks Next.js bundling and types. Local checks use only loopback connections, a temporary PostgreSQL instance, and test accounts. The current test courses use synthetic data. The same command also checks that iOS, Android, and desktop files stay in [their own folders](AGENTS.en.md#platform-folders).
 
 `npm run check:fsd` also reads the map and game code. It fails when a new import goes against the [layers](#layers-of-the-map-and-game-code), a new circular dependency appears, or a function grows past its ceiling. Existing cases are listed, and a fixed case must also be removed from the list. After shortening a function, run `node verification/map-structure/check.mjs --tighten` to lower its ceiling.
 

@@ -3,6 +3,7 @@
 import { cheatNames, openGate, kindNames, lastLevel, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG, strikes } from './gate.js';
 import { mountPanel } from './panel.js';
 import { startFaults } from './start.js';
+import { stress } from './stress.js';
 import { sweep } from './sweep.js';
 
 const later = 'cheat-start', off = Object.fromEntries(Object.keys(cheatNames).map(name => [name, false]));
@@ -26,6 +27,15 @@ export function openCheat(game) {
     }).finally(() => { running = undefined; panel.idle(); });
     return running;
   }
+  /** 극단시험. 10초마다 받은 결과를 치트 앱에는 넘기고, 브라우저에는 콘솔로 남긴다. */
+  function runStress(wanted = {}) {
+    running ??= stress(gate, { ...wanted, told(next) {
+      page.stress = next;
+      const text = JSON.stringify(next);
+      if (globalThis.lqStressTell) globalThis.lqStressTell(text); else if (next.complete) console.log('[극단시험] ' + text);
+    } }).finally(() => { running = undefined; panel.idle(); });
+    return running;
+  }
   /** 시작 조건. 값을 모두 확인한 뒤 준 것만 바꾼다. 새로 시작하면 치트는 모두 꺼지고 `cheats` 로 준 것만 켜진다. */
   async function start(wanted = {}) {
     const faults = startFaults(wanted, { places: gate.places().map(place => place.name), cheats: Object.keys(cheatNames), slots: SLOT_IDS, weapons: SECONDARY_IDS, lastLevel });
@@ -45,10 +55,12 @@ export function openCheat(game) {
     cheats: gate.cheats,
     spawn: (kind, count, reach) => gate.spawn(kind, count, reach),
     start,
-    run, options, stop: gate.abort,
+    run, runStress, options, stop: gate.abort,
     get report() { return report; },
   };
   const waiting = sessionStorage.getItem(later);
   if (waiting) { sessionStorage.removeItem(later); void gate.until(() => true, 1).then(() => start(JSON.parse(waiting))); }
+  // 치트 앱은 켜자마자 극단시험을 시작한다. 로딩 막이 걷힌 뒤 첫 걸음을 기다린다.
+  if (globalThis.lqStress) void gate.until(() => gate.clockNow > 1, 60).then(() => runStress(globalThis.lqStress));
   lifetime.defer(() => { gate.abort(); panel.close(); if (window.__lqCheat === page) delete window.__lqCheat; });
 }

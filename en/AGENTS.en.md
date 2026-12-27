@@ -66,6 +66,12 @@
 
 Detect when an answer that ignores these conditions is about to be output. If one is output, assume that a user directive was ignored, read narrowly, implemented in a distorted way, or left undone and passed on. Inspect the implementation, find and fix the weak points again, and report.
 
+## Platform folders
+
+User directive (2026-12-27): "HeavyMach 1 splits everything under the repo into folders such as Android, iOS, and web, and splits files by module too. If iOS and web files are scattered in one folder, you are all dead."
+
+A session chose the layout below after reading HeavyMach, HeavyMach2, and MachDefense. The game itself is one web game (`game-map/`, `game-mode/`, `src/`, `public/`). [ios/](../ios/README.md), `android/`, and `desktop/` hold only that platform's project, its host code, and the scripts that call its tools. A platform folder uses finished web builds. The game and `verification/` never import from a platform folder. Do not commit copies of web builds or edit generated HTML and JS. The [platform folder check](../verification/check-platform-folders.mjs) in `npm run check:fsd` blocks misplaced files and imports in the wrong direction.
+
 ## Simulators and virtual devices (2026-12-05 user directive, based on Mac storage analysis)
 
 - Reuse existing iOS simulators and Android virtual devices. Do not create a new device for each task.
