@@ -1,19 +1,94 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 로딩에서 유닛·파편·조각을 한 번씩 그려 셰이더와 버퍼를 GPU에 올린다. 대역과 미리 엮은 표는 여기서만 갖고, 전투를 열 때 대역을 치운다.
 import * as THREE from 'three';
+import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { spare } from './cut.js';
-import { batches, camera, layer, scene, sprites } from './scene.js';
+import { separate } from './far-pose.js';
+import { farDraws } from './far-draws.js';
+import { farUnits } from './far-units.js';
+import { dropVertices } from '../webgl-resources.js';
+import { farInstances, instancePlans } from './far-instances.js';
+import { pieceGeos } from './ruin-paint.js';
+import { touch } from '../world-real/picture-size.js';
+import { batches, camera, drawn, layer, scene, sprites } from './scene.js';
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 
 /** `smoke` 는 먼지·불길·대공포·순항 미사일·쇠막대·도하(smoke.js)이고 `escort` 는 호위전차의 그림이다. 부품을 합치지 않는 검수판에는 `escort` 가 없다. */
-export function battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort, smoke: { dust, flames, flak, salvo, rods, ford }, prepare, lifetime }) {
-  let mainWarm, gunWarm, shadowWarm;
+export function battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort, smoke: { dust, flames, flak, salvo, rods, ford }, prepare, lifetime, distance }) {
+  let mainWarm, gunWarm, shadowWarm, actors;
   lifetime.defer(() => mainWarm?.dispose());
   lifetime.defer(() => gunWarm?.dispose());
   lifetime.defer(() => shadowWarm?.dispose());
   const samples = new THREE.Group(), { facades } = world.mats;
+  const far = [], debris = [];
+  if (touch && distance) {
+    actors = farUnits((data, wreck) => {
+      const geometry = new THREE.InstancedBufferGeometry();
+      if (wreck) geometry.attributes = data.joined.attributes;
+      else for (const [name, attribute] of Object.entries(data.attributes)) geometry.setAttribute(name, new THREE.BufferAttribute(attribute.array, attribute.itemSize));
+      geometry.setIndex(new THREE.BufferAttribute(wreck ? data.burnt : data.live, 1));
+      geometry.boundingSphere = new THREE.Sphere();
+      const mesh = new THREE.Mesh(dropVertices(geometry), null);
+      lifetime.defer(() => { for (const paint of [mesh.material].flat()) paint?.dispose(); geometry.dispose(); });
+      return { mesh, ids: wreck ? [new THREE.Material(), new THREE.Material()] : [new THREE.Material()] };
+    });
+    lifetime.defer(() => actors.dispose());
+    const shapes = spare(), plans = [];
+    for (const [source, kind, pages] of [[facades.at(-1), 'wall', 7], [facades.at(-1), 'detail', 5],
+      [field.trims(), 'painted', 4], [world.mats.roof, 'painted', 2], [world.mats.bridge, 'plain', 2]]) {
+      const shape = shapes.find(geometry => geometry.userData.kind === kind);
+      if (!shape || !source || source.transparent || kind === 'detail' && !source.userData.skinned) continue;
+      for (let i = 0; i < pages; i++) plans.push({ source, kind, shape });
+    }
+    const groups = instancePlans(batches.meshes(), pieceGeos);
+    if (groups.length) {
+      const pool = new ReusePool(groups.length, i => {
+        const group = groups[i], { shape, source, box, limit } = group;
+        let geometry = shape, material = source;
+        if (box) {
+          material = separate(source, new THREE.Material());
+          geometry = shape.clone();
+          geometry.setAttribute('pieceWidth', new THREE.InstancedBufferAttribute(new Float32Array(limit), 1).setUsage(THREE.DynamicDrawUsage));
+          lifetime.defer(() => { geometry.dispose(); material.dispose(); });
+        }
+        const mesh = group.mesh = new THREE.InstancedMesh(geometry, material, limit);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.boundingSphere = new THREE.Sphere();
+        lifetime.defer(() => mesh.dispose());
+        return group;
+      });
+      for (let i = 0; i < groups.length; i++) debris.push(pool.dequeue());
+      lifetime.defer(() => pool.clear());
+    }
+    if (plans.length) {
+      const limit = 4800;
+      const pool = new ReusePool(plans.length, i => {
+        const { source, shape, kind } = plans[i], geometry = new THREE.BufferGeometry();
+        for (const [name, attr] of Object.entries(shape.attributes)) {
+          if (kind === 'detail' && ['color', 'finish', 'slot'].includes(name)) continue;
+          const { itemSize, normalized } = attr, n = itemSize * limit;
+          const buffer = attr.isFloat16BufferAttribute ? new THREE.Float16BufferAttribute(n, itemSize) :
+            new THREE.BufferAttribute(new attr.array.constructor(n), itemSize, normalized);
+          geometry.setAttribute(name, buffer.setUsage(THREE.DynamicDrawUsage));
+        }
+        geometry.setAttribute('pieceNumber', new THREE.BufferAttribute(new Uint8Array(limit), 1).setUsage(THREE.DynamicDrawUsage));
+        geometry.setDrawRange(0, 0);
+        geometry.boundingSphere = new THREE.Sphere();
+        // 원본과 같은 빛·시각·가림 값을 읽되 프로그램과 행렬표는 따로 쓴다.
+        const material = separate(source, new THREE.Material());
+        const mesh = new THREE.Mesh(geometry, material);
+        lifetime.defer(() => { material.dispose(); geometry.dispose(); });
+        return { source, kind, mesh };
+      });
+      for (let i = 0; i < plans.length; i++) far.push(pool.dequeue());
+      const project = farDraws(camera, far, farInstances(debris), actors);
+      const submit = flat => distance() >= 72 ? project(flat) : flat;
+      drawn.project = submit;
+      lifetime.defer(() => { if (drawn.project === submit) drawn.project = undefined; pool.clear(); });
+    }
+  }
   return {
     stand() {
       scene.draw(samples);
@@ -46,8 +121,13 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
       mainWarm = unitWarm(renderer, world.scene, world.film.picture, camera);
       gunWarm = gunCamera.unitWarm();
       shadowWarm = shadows.warm(world.film.picture);
+      if (far.length) {
+        const entries = [...far, ...debris].map(({ mesh }) => ({ object: mesh, geometry: mesh.geometry, material: mesh.material, start: 0 }));
+        await prepare(() => mainWarm.draw(entries, true));
+        await prepare(() => mainWarm.draw(entries));
+      }
       await Promise.all([
-        units.initial(mainWarm, gunWarm, shadowWarm),
+        units.initial(mainWarm, gunWarm, shadowWarm, actors),
         warmTankShadows([tankRoot, ...weaponModules], shadowWarm, prepare),
         ford.warm(field.weave),
       ]);

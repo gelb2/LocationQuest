@@ -125,7 +125,7 @@ export function stockUnits(renderer, models, prepare) {
   const stock = sceneLifetime(), wreckFades = new Set();
   const recycle = recycleCopies(kinds, owner, enemies, crushedWrecks, concreteDebris);
   const trace = field.spawnTrace;
-  let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm;
+  let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm, distant;
   function measure(spec, stage, began) {
     longestStep = Math.max(longestStep, performance.now() - began);
     trace?.step(spec, stage, began);
@@ -212,6 +212,7 @@ export function stockUnits(renderer, models, prepare) {
         for (const way of ['in', 'out']) yield* copy.meshes(tier, full, way);
       }
     }
+    const far = distant?.stage(free[0]);
     const compiled = new Set();
     for (const [index, copy] of free.entries()) {
       const began = trace && performance.now();
@@ -226,6 +227,10 @@ export function stockUnits(renderer, models, prepare) {
     if (stopped) return;
     const wreck = free.at(-1), { root, hpGroup } = wreck.made;
     applyScorchedWreckMaterials({ root, kind: kind === 'jet' ? 'air' : kind, hpGroup });
+    if (far?.length) {
+      await submit(spec, 'farDraw', mainWarm, distant.warm(far, wreck));
+      if (stopped) return;
+    }
     await submit(spec, 'wreckDraw', mainWarm, wreck.meshes(0, true));
     if (stopped) return;
     await submit(spec, 'gunWreckDraw', gunWarm, wreck.meshes(0, true));
@@ -278,8 +283,8 @@ export function stockUnits(renderer, models, prepare) {
   };
   return {
     assembled,
-    async initial(main, gun, shadow) {
-      mainWarm = main; gunWarm = gun; shadowWarm = shadow;
+    async initial(main, gun, shadow, groups) {
+      mainWarm = main; gunWarm = gun; shadowWarm = shadow; distant = groups;
       for (const unit of await assembled) if (unit && !stopped) await warm(unit);
     },
     next(onProgress) {

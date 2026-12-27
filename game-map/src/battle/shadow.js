@@ -7,7 +7,7 @@ import { castLayer, castManyLayer, freshLayer, freshManyLayer, stillLayer, still
 /** 지도의 해 그림자 맵은 서 있는 것만 담고 카메라가 옮겨 갈 때만 다시 그린다. 움직이는 전투 물체는 그 깊이의 사본 위에 프레임마다 덧그린다.
  * 그래서 탱크가 달려도 건물·나무의 그림자를 다시 그리지 않고, 지도의 모든 재질이 같은 그림자 맵 하나로 탱크 그림자를 받는다.
  * 무너져 멈춘 조각은 사본에 한 번만 얹는다. 멈췄던 것이 사라지거나 다시 움직이면 지도의 그림자부터 새로 그린다. */
-export function unitShadows(renderer, sun, units) {
+export function unitShadows(renderer, sun, units, drawn) {
   const { shadowMap } = renderer, draw = shadowMap.render;
   const passes = [castLayer, castManyLayer].map(layer => ({ layer, material: new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, colorWrite: false }) }));
   const stills = [stillLayer, stillManyLayer], freshes = [freshLayer, freshManyLayer], waiting = [];
@@ -75,7 +75,9 @@ export function unitShadows(renderer, sun, units) {
     if (!redrawn && !stale) return;
     stale = false;
     busy = true;
-    try { compose(redrawn); } finally { busy = false; }
+    const children = scene.children;
+    scene.children = drawn?.originals ?? children;
+    try { compose(redrawn); } finally { busy = false; scene.children = children; }
   };
   return {
     warm(picture) {
