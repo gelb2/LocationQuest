@@ -1,8 +1,9 @@
 // 명령 하나로 웹 빌드 → 앱에 넣기 → 앱 만들기 → 검사를 잇는다.
-// node scripts/app.mjs [cheat|measure] [--built] [--windows]
+// node scripts/app.mjs [cheat|measure] [--built] [--windows] [--sandbox]
 //   cheat     무기를 모두 열 수 있는 치트 검증판. 이름과 저장이 정식 앱과 다르다.
 //   measure   정식 웹 파일에 검사 대본만 받는 측정판.
 //   --built   웹 빌드를 다시 하지 않고 있는 것을 쓴다.
+//   --sandbox 맥 앱 샌드박스 권한으로 임시 서명한다.
 //   --windows 윈도 설치 파일. 이 맥에서는 LQ_WINDOWS_TOOLS 가 가리키는 폴더의 cargo-xwin 과 LLVM 을 쓴다.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -17,7 +18,9 @@ import { answers, chosen, differences, place, walk } from './files.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url)), own = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2), cheat = args.includes('cheat'), measure = args.includes('measure'), windows = args.includes('--windows') || process.platform === 'win32';
-const unknown = args.filter(arg => !['cheat', 'measure', '--built', '--windows'].includes(arg));
+const sandbox = args.includes('--sandbox');
+if (sandbox && (cheat || windows || process.platform !== 'darwin')) throw new Error('샌드박스는 맥의 정식판과 측정판에서 씁니다.');
+const unknown = args.filter(arg => !['cheat', 'measure', '--built', '--windows', '--sandbox'].includes(arg));
 if (cheat && measure) throw new Error('치트판과 측정판은 따로 만듭니다.');
 if (unknown.length) throw new Error('모르는 인수 ' + unknown.join(' '));
 const source = versionOf(root), { version } = source;
@@ -55,11 +58,16 @@ const cli = join(own, 'node_modules/@tauri-apps/cli/tauri.js'), tools = process.
 if (cross && !tools) throw new Error('LQ_WINDOWS_TOOLS 에 윈도 빌드 도구 폴더를 적어야 합니다.');
 const env = { ...process.env, CARGO_TARGET_DIR: target, ...cross && { RUSTUP_HOME: join(tools, 'rustup'), CARGO_HOME: join(tools, 'cargo'), XWIN_CACHE_DIR: join(tools, 'xwin'), NSIS_PATH: join(tools, 'tools/bin'),
   PATH: [join(tools, 'tools/bin'), join(tools, 'tools/llvm/23.1.7_1/bin'), process.env.PATH].join(':') } };
+const name = 'LocationQuest' + (sandbox ? ' Sandbox' : '') + (cheat ? ' Validation' : measure ? ' Measure' : '');
+const profile = sandbox ? ['--config', JSON.stringify({
+  productName: name, identifier: 'com.gelb2.locationquest.sandbox' + (measure ? '.validation' : ''),
+  bundle: { macOS: { entitlements: 'Entitlements.plist' } },
+})] : [];
 step('앱 만들기', process.execPath, [cli, 'build', '--bundles', windows ? 'nsis' : 'app', '--config', JSON.stringify({ version }), ...cheat || measure ? ['--config', 'src-tauri/tauri.validation.conf.json', '--features', 'validation'] : [],
   ...measure ? ['--config', JSON.stringify({ productName: 'LocationQuest Measure', bundle: { resources: { '../../../.local-data/tauri/web/': 'web/', '../../../.local-data/tauri/web-validation/': null } } })] : [],
+  ...profile,
   ...cross ? ['--runner', 'cargo-xwin', '--target', 'x86_64-pc-windows-msvc', '--no-sign', '--config', '{"bundle":{"useLocalToolsDir":true}}'] : [], '--', '--locked', '-j', '4'], { cwd: own, env });
 
-const name = cheat ? 'LocationQuest Validation' : measure ? 'LocationQuest Measure' : 'LocationQuest';
 const size = path => walk(path).reduce((sum, [, file]) => sum + statSync(file).size, 0), mb = bytes => (bytes / 1e6).toFixed(1) + 'MB';
 if (windows) {
   const folder = join(target, cross ? 'x86_64-pc-windows-msvc' : '', 'release/bundle/nsis'), made = readdirSync(folder).filter(file => file.startsWith(name + '_' + version + '_') && file.endsWith('.exe'));
@@ -76,6 +84,15 @@ if (windows) {
   const written = execFileSync('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', join(app, 'Contents/Info.plist')], { encoding: 'utf8' }).trim();
   if (written !== version) throw new Error(`앱의 판 번호 ${written} 가 웹의 ${version} 와 다릅니다.`);
   step('서명 확인', 'codesign', ['--verify', '--deep', '--strict', app]);
+  if (sandbox) {
+    const entitlements = execFileSync('codesign', ['--display', '--entitlements', '-', app], { stdio: ['ignore', 'pipe', 'ignore'] });
+    const granted = JSON.parse(execFileSync('plutil', ['-convert', 'json', '-o', '-', '-'], { input: entitlements, encoding: 'utf8' }));
+    const keys = ['com.apple.security.app-sandbox', 'com.apple.security.files.user-selected.read-only'];
+    if (keys.some(key => granted[key] !== true) || Object.keys(granted).some(key => !keys.includes(key))) {
+      throw new Error('서명에 든 앱 권한이 설정과 다릅니다.');
+    }
+    console.log('임시 서명 권한', keys.join(', '));
+  }
   console.log(`웹 파일 이름과 내용의 SHA-256 ${digest}`);
   console.log(`앱 ${app}\n판 ${version}, 커밋 ${source.commit.slice(0, 9)}, 웹 파일 ${count}개 ${mb(bytes)}가 빌드와 같음, 앱 전체 ${mb(size(app))}`);
 }

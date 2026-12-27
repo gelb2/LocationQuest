@@ -61,8 +61,7 @@ fn main() {
         .setup(|app| {
             let folder = app.path().app_data_dir()?.join("progress");
             #[cfg(feature = "validation")]
-            let folder = std::env::var_os("LQ_APP_OUT")
-                .map_or(folder, |out| PathBuf::from(out).join("progress"));
+            let folder = validation::progress(app, folder)?;
             app.manage(Desktop {
                 web: app.path().resource_dir()?.join("web"),
                 progress: progress::Progress::new(folder),
@@ -91,7 +90,7 @@ fn open(app: &tauri::App) -> tauri::Result<()> {
     let game = {
         validation::started();
         game.incognito(validation::fresh())
-            .initialization_script(validation::script())
+            .initialization_script(validation::script(app))
     };
     game.build()?.set_focus()
 }

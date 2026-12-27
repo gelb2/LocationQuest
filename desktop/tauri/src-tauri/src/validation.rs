@@ -33,7 +33,24 @@ pub fn started() {
     ));
 }
 
-pub fn script() -> String {
+mod sandbox;
+
+pub fn progress(app: &tauri::App, base: PathBuf) -> std::io::Result<PathBuf> {
+    if sandbox::active(app) {
+        return sandbox::progress(app, base);
+    }
+    Ok(std::env::var_os("LQ_APP_OUT").map_or(base, |out| PathBuf::from(out).join("progress")))
+}
+
+pub fn script(app: &tauri::App) -> String {
+    if sandbox::active(app) {
+        return concat!(
+            include_str!("../../probe/common.js"),
+            "\n",
+            include_str!("../../probe/sandbox.js")
+        )
+        .to_owned();
+    }
     std::env::var("LQ_APP_SCRIPT").map_or(String::new(), |file| {
         std::fs::read_to_string(file).expect("검사 대본을 읽지 못했습니다.")
     })
@@ -71,6 +88,7 @@ pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<V
         }),
         ["", "snapshot", name] => snapshot(app, name),
         ["", "frame"] => frame(app),
+        ["", "finish"] => sandbox::finish(app),
         ["", "trace"] => {
             TRACE.store(true, Ordering::Relaxed);
             Ok(())

@@ -10,12 +10,16 @@ import { nativeFrame } from '../../../verification/cheat/native-frame.mjs';
 import { sample } from './watch.mjs';
 import { checkDesktop } from './desktop.mjs';
 import { checkViewport } from './viewport.mjs';
+import { sandboxPicture } from './sandbox.mjs';
 import { snapshots } from './snapshots.mjs';
 
 const [engine, script, folder, ...options] = process.argv.slice(2), value = name => options.find(each => each.startsWith('--' + name + '='))?.split('=')[1];
 if (!['app', 'webkit', 'chrome'].includes(engine) || !/^[a-z]+$/.test(script ?? '') || !folder) throw new Error('play.mjs <app|webkit|chrome> <대본> <폴더>');
 const root = fileURLToPath(new URL('../../../', import.meta.url)), work = join(root, '.local-data/tauri'), cheat = options.includes('--cheat');
 if (engine === 'app' && existsSync(join(work, 'no-windows'))) { console.error('지금은 앱 창을 띄우지 않는다: .local-data/tauri/no-windows 가 지워진 뒤에 다시 한다.'); process.exit(75); }
+const sandbox = script === 'sandbox';
+if (sandbox && (engine !== 'app' || cheat)) throw new Error('샌드박스용 측정판을 사용하세요.');
+const picture = sandbox ? sandboxPicture() : null;
 const size = value('size') ?? '1600x900', [width, height] = size.split('x').map(Number), limit = Math.min(290, Number(value('seconds') ?? 285)) * 1000;
 const out = resolve(folder, script + '-' + engine); mkdirSync(out, { recursive: true });
 const code = name => readFileSync(new URL(`../probe/${name}.js`, import.meta.url), 'utf8');
@@ -36,6 +40,10 @@ let queue = Promise.resolve();
 const compilers = async () => spawnSync('ps', ['-axo', 'time=,comm='], { encoding: 'utf8' }).stdout.split('\n').filter(line => /MTLCompilerService/.test(line)).reduce((sum, line) => sum + line.trim().split(/\s+/)[0].split(':').reduce((all, part) => all * 60 + Number(part), 0), 0);
 function heard(line) {
   let event; try { event = JSON.parse(line); } catch { return; }
+  if (picture && event.event === 'pixels') {
+    try { picture.take(event); } catch (error) { events.push({ event: 'failed', message: error.message }); finished(); }
+    return;
+  }
   events.push({ ...event, seconds: +((Date.now() - began) / 1000).toFixed(2) });
   if (event.event === 'started' && !pid && Number.isSafeInteger(event.pid) && event.pid > 1) pid = event.pid;
   if (!['open'].includes(event.event)) console.log(engine, ((Date.now() - began) / 1000).toFixed(1), JSON.stringify(event).slice(0, 260));
@@ -48,14 +56,14 @@ for (const signal of ['SIGTERM', 'SIGINT', 'SIGALRM']) process.once(signal, () =
 
 const save = join(out, 'script.js'); writeFileSync(save, text);
 if (engine === 'app') {
-  const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
+  const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', sandbox ? 'LocationQuest Sandbox Measure.app' : cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
   if (!existsSync(app)) throw new Error('앱이 없습니다. ' + app);
   for (const part of ['game-map/home.html', 'game-map/index.html', 'game-mode/audio/sounds.json', ...cheat ? ['game-map/cheat-wall.js'] : []]) {
     if (!existsSync(join(app, 'Contents/Resources/web', part))) throw new Error('앱에 파일이 없습니다. ' + part);
   }
   rmSync(log, { force: true }); writeFileSync(log, '');
-  const env = { LQ_APP_SCRIPT: save, LQ_APP_PATH: first, LQ_APP_SIZE: size,
-     LQ_APP_OUT: out, ...options.includes('--full') && { LQ_APP_FULL: '1' }, ...options.includes('--keep') && { LQ_APP_KEEP: '1' } };
+  const env = { ...!sandbox && { LQ_APP_SCRIPT: save, LQ_APP_OUT: out }, LQ_APP_PATH: first, LQ_APP_SIZE: size,
+     ...options.includes('--full') && { LQ_APP_FULL: '1' }, ...options.includes('--keep') && { LQ_APP_KEEP: '1' } };
   // open 으로 켜야 WebKit 도우미의 주인이 이 앱으로 적힌다.
   const open = spawn('open', ['-n', '-W', '--stdout', log, '--stderr', join(out, 'stderr.txt'), ...Object.entries(env).flatMap(([key, text]) => ['--env', key + '=' + text]), app], { stdio: 'inherit' });
   let ended = false; const gone = new Promise(ready => open.once('exit', () => { ended = true; ready(); }));
@@ -105,6 +113,7 @@ if (engine === 'app') {
   try {
     if (script === 'viewport') checkViewport(events, [width, height], options.includes('--full'));
     if (script === 'desktop') checkDesktop(events, JSON.parse(readFileSync(join(root, 'game-mode/src/ui/music-tracks.json'))), options.includes('--full'));
+    if (picture) await picture.write(events, out);
     await snapshots(events, out, began);
   } catch (error) { events.push({ event: 'failed', message: error.message }); }
 }
