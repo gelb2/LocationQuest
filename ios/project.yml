@@ -25,6 +25,8 @@ targets:
       properties:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
     configFiles:
       Debug: local.xcconfig
       Release: local.xcconfig
