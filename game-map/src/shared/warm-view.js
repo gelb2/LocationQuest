@@ -58,3 +58,14 @@ export function lookAtAll(camera, meshes) {
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
 }
+
+/** 카메라는 그대로 두고, 돌리거나 키우지 않은 메시를 옮겨 도형의 한가운데를 카메라 앞에 둔다. */
+export function standBefore(camera, mesh) {
+  mesh.position.set(0, 0, 0);
+  mesh.updateMatrixWorld();
+  const { center } = worldBall(mesh, one);
+  camera.updateMatrixWorld();
+  camera.getWorldDirection(ahead);
+  mesh.position.setFromMatrixPosition(camera.matrixWorld).addScaledVector(ahead, (camera.near + camera.far) / 2).sub(center);
+  mesh.updateMatrixWorld();
+}
