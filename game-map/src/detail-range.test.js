@@ -157,7 +157,7 @@ test('전투에서 큰 명소는 가운데가 화면을 벗어나도 끝이 보�
 });
 
 /** 곧게 선 벽들([x, z, x, z, 낮은 쪽, 높은 쪽])로 이 카메라의 가림을 다시 그린다. */
-const hide = (camera, walls) => drawBuildingCover(camera, Float64Array.from(walls.flat()), walls.length);
+const hide = (camera, walls) => drawBuildingCover(camera, Float64Array.from(walls.flatMap(wall => [0, ...wall])), walls.length * 7);
 /** 앞으로 달리는 카메라. 묶음 하나를 앞쪽 `spots` m에 세운다. */
 function road(spots, range) {
   const group = new THREE.Group(), mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Rails' }), spots.length), camera = new THREE.PerspectiveCamera(60, 2, 1, 5000);

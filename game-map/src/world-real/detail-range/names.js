@@ -14,4 +14,4 @@ export const skywardLayer = 2;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
 export const detailNames = new Set(['Park piece', 'Namsan flower beds', 'Site works', 'Site debris', 'Impostor bridge rails',
   'Building trims', 'Shop trims', 'Shop glass', 'Shop signs', 'Blade signs',
-  'Guard fences', 'Street walls', 'Rails', 'Sleepers', 'Rail fittings', 'Rail parapets', 'Bank stones', 'Shore reeds', 'Shore stones', 'Road kerbs', 'Viaduct rails', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Pilotis cars', 'Coach', 'Utility poles', 'Street signs', 'Street boxes']);
+  'Guard fences', 'Street walls', 'Rails', 'Sleepers', 'Rail fittings', 'Rail parapets', 'Bank stones', 'Shore reeds', 'Shore stones', 'Road kerbs', 'Viaduct rails', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Pilotis cars', 'Coach', 'Utility poles', 'Street signs', 'Street boxes', 'Hanok gate', 'Hanok gate boards', 'Impostor gate']);

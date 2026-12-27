@@ -6,6 +6,8 @@ import { reliefLamps, reliefShader, reliefSun, useRelief } from './relief.js';
 
 /** 가까운 땅도 이 몫의 거리부터 화소마다 서서히 옮겨 가 `plainFrom` 에서는 먼 땅의 재질과 색이 같다. 그래서 칸마다 재질이 바뀌어도 금이 서지 않는다. */
 const plainNear = .8;
+/** 옮겨 가는 두 끝의 거리를 제곱한 값. */
+const plainEnds = { value: new THREE.Vector2((plainNear * plainFrom) ** 2, plainFrom ** 2) };
 
 /** `near` holds uniforms for the fine plan and `far` for the coarse plan of the whole extent, so either can change after the first picture.
  * `bounds` 는 평면도 밖의 화소를, `waterCut` 은 물 자리의 땅을 버리는 명령(discard)을 넣는다. 둘 다 끄면 명령이 없는 셰이더다.
@@ -33,6 +35,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
     shader.uniforms.farPlan = far.plan;
     shader.uniforms.farTexel = far.planTexel;
     shader.uniforms.terrainDetail = { value: detail };
+    shader.uniforms.plainEnds = plainEnds;
     shader.uniforms.rain = wet;
     shader.uniforms.season = seasonUniform;
     shader.uniforms.turfColor = { value: turf.map };
@@ -46,6 +49,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
     shader.fragmentShader = `
       uniform sampler2D terrainControl, terrainDetail, terrainPaved, streetPlan, farControl, farPaved, farPlan;
       uniform float planTexel, farTexel, rain;
+      uniform vec2 plainEnds;
       uniform vec4 terrainArea, farArea, reliefArea;
       uniform vec2 tileShift, reliefSun;
       uniform float reliefLamps;
@@ -83,7 +87,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         ${!bank && waterCut ? 'if (layer.r > .68 && terrainHeight > .02) discard;' : ''}
 
         // 1이면 먼 땅이다. 위에서 곧게 내려다보는 지도는 늘 가까운 땅이다.
-        ${plain ? 'const float plain = 1.;' : `float plain = isOrthographic ? 0. : smoothstep(${((plainNear * plainFrom) ** 2).toFixed(1)}, ${(plainFrom ** 2).toFixed(1)}, dot(vViewPosition, vViewPosition));`}
+        ${plain ? 'const float plain = 1.;' : `float plain = isOrthographic ? 0. : smoothstep(plainEnds.x, plainEnds.y, dot(vViewPosition, vViewPosition));`}
         vec4 coverage = texture2D(terrainDetail, meters / 134.);
         vec4 terrainPatch = texture2D(terrainDetail, mat2(.83,-.54,.54,.83) * meters / 35. + coverage.rg * .14);
         // 가까운 땅만 읽는 그림은 기울기를 갈라지기 전에 재고, 먼 땅은 그 그림의 평균을 쓴다.

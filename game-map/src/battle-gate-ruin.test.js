@@ -24,7 +24,7 @@ function gate(id, name) {
   const data = readTile(id), floor = groundSampler(data.elevation), plans = hanokPlans(data, floor).filter(plan => plan.name.startsWith(name));
   const sheet = { add: () => [0, 0, 1, 1], quads: () => new THREE.PlaneGeometry() }, group = new THREE.Group();
   assembleHanok(group, plans, floor, { sheet, prints: new THREE.MeshBasicMaterial({ name: 'Print' }), solid: new THREE.MeshStandardMaterial({ name: 'Bus stops' }), boards: hanokPrints(sheet, plans) });
-  const [near, far] = group.children;
+  const near = group.children[0], far = group.getObjectByName('Impostor gate');
   return { plan: plans[0], group, near, far };
 }
 
