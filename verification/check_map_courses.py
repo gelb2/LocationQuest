@@ -94,7 +94,8 @@ def checks(request, query, web_query, origin, account, db_log):
             assert "list" not in page["versions"][1] and get(path + "?revision=1") == (200, {"revision": 1, "list": content})
             assert get(path + "?revision=9")[0] == 404 and get(path + "?revision=x")[0] == 400
         else:
-            assert page["versions"][1][key] == content
+            # 운영 화면은 만든 코스와 새 장소의 칸이 없던 저장본에 빈 칸 넷을 채워 읽는다(src/shared/argos-course/own.mjs). 공개 주소와 DB에는 채우지 않는다.
+            assert page["versions"][1][key] == {**content, "places": [], "courses": [], "hidden": [], "legs": {}}, page["versions"][1][key]
     print("저장 201, 낡은 판본 409, 공개 주소가 저장한 값을 바로 줌, 로그인·DB 조회 없음, 304, 앞 판본으로 되돌리기.")
 
     # 만든 코스와 새 장소. 이 칸을 모르던 서버는 버리고 저장해 공개 주소에서 사라진다.

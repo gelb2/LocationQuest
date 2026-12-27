@@ -194,14 +194,17 @@ class Gate(unittest.TestCase):
                 image = home / f'{engine}-{label}.jpg'
                 image.write_bytes((engine + label).encode())
                 captures.append(dict(file=image.name, sha256=digest(image)))
-            ready = [dict(error=False, inert=0, canvas=1, loaded=[[32, 32], [EFFECTS, EFFECTS]],
-                          previews=[n+.75, n+1.5, n+2.5],
-                          marks={'서울 진입 준비 완료': n+3, '서울 비행 화면 제출': n+2.75, '작전 화면 첫 그림': n+1,
-                                 '서울 비행 첫 장면': n+4, '첫 화면 준비 완료': n+5}) for n in (0, 10)]
+            ready = [dict(error=False, inert=0, canvas=1, rest=False, poster='hidden', work=['tiles', 'models', 'effects'],
+                          loaded=[[50, 50], [32, 32], [EFFECTS, EFFECTS]],
+                          previews=[.75, 1.5, 2.5],
+                          marks={'서울 진입 준비 완료': 3, '서울 비행 화면 제출': 2.75, '작전 화면 첫 그림': 1,
+                                 '서울 비행 첫 장면': 4, '첫 화면 준비 완료': 5}) for _ in range(2)]
+            ready[1].update(rest=True, poster='visible', sameCanvas=True)
+            ready[1]['marks']['첫 화면 메뉴'] = 12
             write(home / (engine + '-home.json'), dict(
                 engine=engine, chromeMuted=True, passed=True, faults=False, errors=[], ready=ready, after=[], afterTiming=[],
                 loader=dict(ms=72, full=True, choicesHidden=True, pointer=[dict(covered=True)] * 2),
-                operation=dict(reused=True, painted=1), captures=captures))
+                operation=dict(reused=True, painted=1), backAt=11, captures=captures))
             self.status['home-' + engine] = dict(status='passed', count=len(HOME_SHOTS))
             self.rows[engine] = [self.make_row(engine, name) for name in CASES]
             self.status[engine] = dict(status='passed', count=len(CASES))
@@ -304,25 +307,41 @@ class Gate(unittest.TestCase):
 
     def test_home_needs_its_own_readiness_and_pictures(self):
         path = self.out / 'home/chrome-home.json'
-        for fail in ('late', 'opened', 'reused', 'model', 'effect', 'shot', 'missing', 'duplicate', 'stale', 'early'):
+        for fail in ('late', 'opened', 'rebuilt', 'tiles', 'models', 'effects', 'shot', 'missing', 'duplicate', 'stale', 'early',
+                     'absent-map', 'empty-map', 'wrong-name', 'old-menu', 'new-canvas', 'no-poster', 'not-resting'):
             raw = path.read_text()
             data = json.loads(raw)
             if fail == 'late':
                 data['afterTiming'].append({'path': 'operation.js', 'at': 6})
             if fail == 'opened':
                 data['loader']['pointer'][0]['covered'] = False
-            if fail == 'reused':
-                data['ready'][1]['marks']['서울 비행 첫 장면'] = 4
+            if fail == 'rebuilt':
+                data['ready'][1]['marks']['서울 비행 첫 장면'] = 4.5
+            if fail == 'old-menu':
+                data['ready'][1]['marks']['첫 화면 메뉴'] = 10
+            if fail == 'new-canvas':
+                data['ready'][1]['sameCanvas'] = False
+            if fail == 'no-poster':
+                data['ready'][1]['poster'] = 'hidden'
+            if fail == 'not-resting':
+                data['ready'][1]['rest'] = False
             if fail == 'missing':
                 del data['ready'][1]['previews']
             if fail == 'duplicate':
                 data['ready'][0]['previews'][1] = data['ready'][0]['previews'][0]
             if fail == 'stale':
-                data['ready'][1]['previews'] = data['ready'][0]['previews']
+                data['ready'][1]['previews'][0] = .5
             if fail == 'early':
                 data['ready'][1]['marks']['서울 비행 화면 제출'] = 12
-            if fail in ('model', 'effect'):
-                data['ready'][0]['loaded'][int(fail == 'effect')][0] -= 1
+            if fail in ('tiles', 'models', 'effects'):
+                first = data['ready'][0]
+                first['loaded'][first['work'].index(fail)][0] -= 1
+            if fail == 'absent-map':
+                data['ready'][1]['loaded'].pop(0)
+            if fail == 'empty-map':
+                data['ready'][1]['loaded'][0] = [0, 0]
+            if fail == 'wrong-name':
+                data['ready'][1]['work'][0] = 'models'
             if fail == 'shot':
                 data['captures'].pop()
             write(path, data)

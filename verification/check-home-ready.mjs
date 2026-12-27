@@ -36,6 +36,7 @@ async function capture(name) {
   await save();
 }
 async function ready() {
+  const first = report.ready[0];
   await page.waitForFunction(() => {
     const node = document.getElementById('boot');
     return node && !node.hidden && (node.hasAttribute('data-error') || !node.hasAttribute('data-loading'));
@@ -46,9 +47,12 @@ async function ready() {
     return {
       marks, error: node.hasAttribute('data-error'), text: node.innerText,
       previews: performance.getEntriesByName('서울 비행 화면 제출').at(-1)?.detail?.frames,
+      work: [...node.querySelectorAll('progress')].map(p => p.closest('[data-work]')?.dataset.work),
       loaded: [...node.querySelectorAll('progress')].map(p => [p.value, p.max]),
       inert: node.querySelectorAll('nav[inert]').length,
       poster: getComputedStyle(node.querySelector('#boot-poster')).visibility,
+      rest: node.hasAttribute('data-rest'),
+      sameCanvas: window.firstMap === document.querySelector('#scene canvas'),
       waiting: [...document.querySelectorAll('.argos-operation')].map(dialog =>
         [dialog.open, dialog.inert, getComputedStyle(dialog).visibility, dialog.querySelector('.operation-log').textContent]),
       canvas: document.querySelectorAll('#scene canvas').length,
@@ -57,26 +61,38 @@ async function ready() {
   report.ready.push(info);
   await save();
   assert.ok(!info.error && !info.inert && info.canvas, JSON.stringify([info, report.errors]));
-  assert.equal(info.poster, 'hidden');
-  assert.deepEqual(info.waiting, [[false, true, 'hidden', '']]);
-  assert.deepEqual(info.loaded, [[32, 32], [effects, effects]]);
+  assert.equal(info.rest, Boolean(first));
+  assert.equal(info.poster, first ? 'visible' : 'hidden');
+  assert.deepEqual(info.waiting, first ? [] : [[false, true, 'hidden', '']]);
+  assert.deepEqual(info.work, ['tiles', 'models', 'effects']);
+  const mb = info.loaded[0][1];
+  assert.ok(Number.isSafeInteger(mb) && mb > 0, '지도 용량 누락');
+  assert.deepEqual(info.loaded, [[mb, mb], [32, 32], [effects, effects]]);
   assert.match(info.text, /서울 탐색/);
   assert.match(info.text, /ARGOS 투입/);
   const end = info.marks['첫 화면 준비 완료'];
-  const before = report.ready.at(-2)?.marks['첫 화면 준비 완료'] ?? 0;
   assert.equal(info.previews?.length, 3);
-  assert.ok(info.previews.every((at, i) => at > (info.previews[i - 1] ?? before) &&
+  assert.ok(info.previews.every((at, i) => at > (info.previews[i - 1] ?? 0) &&
     at <= info.marks['서울 비행 화면 제출']));
   assert.ok(info.marks['서울 비행 화면 제출'] <= info.marks['서울 진입 준비 완료']);
   for (const key of ['서울 진입 준비 완료', '작전 지도 준비 완료', '작전 화면 첫 그림', '서울 비행 첫 장면'])
     assert.ok(info.marks[key] > 0 && info.marks[key] <= end, JSON.stringify(info.marks));
-  if (report.ready.length === 1) assert.equal(info.marks['작전 화면 열기'], undefined);
+  if (!first) assert.equal(info.marks['작전 화면 열기'], undefined);
   else {
-    const last = report.ready.at(-2).marks['첫 화면 준비 완료'];
-    for (const key of ['작전 화면 첫 그림', '서울 진입 준비 완료', '서울 비행 첫 장면'])
-      assert.ok(info.marks[key] > last, JSON.stringify(info.marks));
+    // 데스크톱은 2D 뒤의 지도를 그대로 꺼낸다. 새 메뉴 표시와 기존 비행 기록을 함께 확인한다.
+    assert.ok(info.sameCanvas && report.backAt > end && info.marks['첫 화면 메뉴'] >= report.backAt);
+    assert.deepEqual(info.previews, first.previews);
+    assert.deepEqual(info.loaded, first.loaded);
+    for (const key of ['작전 화면 첫 그림', '서울 비행 화면 제출', '서울 진입 준비 완료', '서울 비행 첫 장면', '첫 화면 준비 완료'])
+      assert.equal(info.marks[key], first.marks[key], key + ' 다시 실행');
   }
   return end;
+}
+async function returnHome() {
+  report.backAt = await page.evaluate(() => performance.now());
+  await page.goBack({ waitUntil: 'commit' });
+  await page.locator('#scene[data-mode="3d"]').waitFor({ state: 'attached' });
+  await ready();
 }
 async function home() {
   await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
@@ -222,6 +238,10 @@ try {
   assert.match(report.operation.clock, /조작 입력 대기|AWAITING OPERATOR INPUT/);
   const final = page.getByRole('button', { name: '신림동 · 최종 목적지' });
   assert.match(await final.evaluate(button => getComputedStyle(button).boxShadow), /rgb\(117, 224, 210\)/);
+  // 초읽기를 멈추는 첫 누름이 경유지 글자 위여도 같은 동작으로 길이 선택돼야 한다.
+  const long = page.locator('.argos-operation [data-plan=long]');
+  await long.locator('small').click();
+  assert.equal(await long.getAttribute('aria-pressed'), 'true', '긴 길 설명을 처음 눌렀을 때 선택되지 않음');
   await page.locator('.argos-operation [data-plan=short]').click();
   const selected = await page.locator('.argos-operation [data-plan][aria-pressed=true]').evaluateAll(buttons =>
     buttons.map(n => [n.dataset.plan, getComputedStyle(n).borderTopColor]));
@@ -283,9 +303,7 @@ try {
       const requested = page.waitForRequest(manifest, { timeout: 15000 });
       await page.getByRole('button', { name: '2D 환경', exact: true }).click();
       const request = await requested;
-      await page.goBack({ waitUntil: 'commit' });
-      await ready();
-      assert.ok(await page.evaluate(() => window.firstMap === document.querySelector('#scene canvas')));
+      await returnHome();
       release();
       assert.ok((await request.response())?.ok());
       await page.goForward({ waitUntil: 'commit' });
@@ -305,9 +323,7 @@ try {
   await page.locator('#scene[data-mode="2d"]').waitFor({ state: 'attached', timeout: 90000 });
   report.stage = '2D에서 첫 화면으로 복귀';
   await save();
-  await page.goBack({ waitUntil: 'commit' });
-  await ready();
-  assert.ok(await page.evaluate(() => window.firstMap === document.querySelector('#scene canvas')));
+  await returnHome();
   await capture('재진입');
   report.stage = '첫 화면에서 2D로 복귀';
   await page.goForward({ waitUntil: 'commit' });
