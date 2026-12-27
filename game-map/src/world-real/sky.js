@@ -11,7 +11,7 @@ export const skyGradient = `
 
 export function riverSky() {
   const material = new THREE.ShaderMaterial({
-    name: 'River sky', side: THREE.BackSide,
+    side: THREE.BackSide,
     depthWrite: false,
     uniforms: {
       horizon: { value: new THREE.Color() },
