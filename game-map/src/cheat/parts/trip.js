@@ -70,7 +70,7 @@ export function openTrip(gate, { foes, wrecks: heap = 0 }) {
       const taken = gate.stopFrames(), shares = gate.shares.stop(), cut = cutLap(taken, marks);
       Object.assign(done, { metres: Math.round(done.metres), near: Math.round(done.near), far: Math.round(done.far), turned: Math.round(done.turned * 180 / Math.PI), main: tally.shots.main ?? 0, guns: { ...tally.guns }, fell: falling?.down ?? 0, collapses: tally.collapses });
       const each = n => Math.round(n / Math.max(1, herd.n) * 10) / 10;
-      return { taken, cut, shares, done, faults: lapFaults(done, { hud, broken }), foes: each(herd.foes), wrecks: each(herd.wrecks) };
+      return { began: performance.timeOrigin + began, taken, cut, shares, done, faults: lapFaults(done, { hud, broken }), foes: each(herd.foes), wrecks: each(herd.wrecks) };
     },
     close() { gate.shares.stop(); gate.shutDoors(); gate.watchGun(); gate.restore(); gate.freeGoal(); },
   };
