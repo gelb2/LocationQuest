@@ -6,9 +6,9 @@ import { far, isPoint } from '../seoul-tours/walk.mjs'
 import { courseErrors as baseErrors, courseFrom as baseFrom, defaults as base, fixed, limits as baseLimits, placeIds, planError, planIds, same, storedCourse as baseStored } from './contract.mjs'
 import { hongdaeFirst } from './order.mjs'
 
-/** `courses`와 `places`는 모두 채워도 DB의 한 판본 상한(argos 24,000바이트)에 들어가는 수다. `radiusM`은 저장소 장소의 가장 작은 값과 가장 큰 값이다.
+/** `bytes`는 DB가 받는 한 판본의 상한이다. `courses`와 `places`는 모두 채워도 거기에 들어가는 수다. `radiusM`은 저장소 장소의 가장 작은 값과 가장 큰 값이다.
  * `roadGap`은 전차가 길 끝에서 조금 덜 가거나 비켜서도 반경 안에 서도록 남기는 거리, `legM`은 이웃한 두 장소 사이의 길이 넘지 않는 미터다. */
-export const limits = { ...baseLimits, name: 20, courses: 10, places: 10, radiusM: [120, 500], scanSec: [1, 10], roadGap: 20, legM: 100_000 }
+export const limits = { ...baseLimits, name: 20, courses: 10, places: 10, radiusM: [120, 500], scanSec: [1, 10], roadGap: 20, legM: 100_000, bytes: 24_000 }
 /** 한국어 말고 이름을 적는 언어. 칸의 길이는 한국어의 두 배다. */
 export const tongues = ['en', 'ja', 'de']
 /** 게임이 장소를 쓰는 법: 멈춰 스캔, 반경을 지나가기, 물결 표식으로 지나가기. */

@@ -110,7 +110,8 @@ function open() {
 }
 
 if (configuration.get('scene') === 'illustration') await import('./illustration-main.js').then(quiet);
-else await open().catch(error => {
+// 관리 화면에 담긴 게임 코스 편집(editor=argos)은 3D 지도 대신 도로 지도를 연다.
+else await (configuration.get('editor') === 'argos' && window.top !== window ? expecting(import('./battle/course-editor.js')).then(({ openCourseEditor }) => { quiet?.(); return openCourseEditor(configuration); }) : open()).catch(error => {
   console.error(error);
   if (shouldReload(error)) return reloadInFront();
   quiet?.();

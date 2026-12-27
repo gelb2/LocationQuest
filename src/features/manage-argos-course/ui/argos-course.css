@@ -1,0 +1,10 @@
+/* The road map and the new places of the game mode course editor, on top of course-editor.css. */
+/* The save bar stays at the bottom of the window. */
+.argos-tools { scroll-margin-block-end: 96px; }
+.argos-tools:empty { display: none; }
+.argos-map { display: block; width: 100%; height: min(70vw, 460px); min-height: 300px; border: 1px solid var(--admin-soft-line); border-radius: 8px; background: #141d1b; }
+.argos-tongues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 8px; align-items: start; }
+.course-longer .course-choices { margin-block-start: 8px; }
+@media (max-width: 599px) {
+  .argos-tongues { grid-template-columns: minmax(0, 1fr); }
+}

@@ -7,6 +7,11 @@ import table from './talk-slots.json' with { type: 'json' }
 export const { slots, names, pairs } = table
 const byKey = new Map(slots.map(slot => [slot.key, slot]))
 export const slotOf = key => byKey.get(key)
+/** 운영 화면에서 더한 장소의 자리를 갈아 끼운다(own-places.mjs). */
+export function replaceSlots(before, after) {
+  for (const slot of before) { byKey.delete(slot.key); slots.splice(slots.indexOf(slot), 1) }
+  for (const slot of after) { byKey.set(slot.key, slot); slots.push(slot) }
+}
 
 export const kindLabel = { line: '읽는 줄', own: '혼잣말', talk: '대화 제목', user: '사용자 말', sys: '시스템 말', self: '이름 없는 말', other: '다른 사람 말', radio: '무전' }
 /** 모양마다 담는 줄. 게임의 표와 같다. */

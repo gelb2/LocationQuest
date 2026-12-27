@@ -14,7 +14,7 @@ export interface ArgosCourse extends Omit<typeof repository, 'plans'> {
 export interface OpenCourse { id: string; name: string; words?: Words; stops: string[] }
 export interface CourseError { field: string; message: string }
 
-export const limits: { seconds: number[]; stops: number[]; kinds: number[]; slots: number[]; health: number[]; waves: number; name: number; courses: number; places: number; radiusM: number[]; scanSec: number[]; roadGap: number; legM: number }
+export const limits: { seconds: number[]; stops: number[]; kinds: number[]; slots: number[]; health: number[]; waves: number; name: number; courses: number; places: number; radiusM: number[]; scanSec: number[]; roadGap: number; legM: number; bytes: number }
 export const tongues: Tongue[]
 export const tiers: Tier[]
 export const scanSec: number
