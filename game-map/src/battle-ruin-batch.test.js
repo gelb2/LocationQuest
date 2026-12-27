@@ -146,7 +146,7 @@ test('궤도로 민 반쪽은 거리 단계를 바꿔도 되살아나지 않고,
   const full = buildings.reduce((n, house) => n + count(house), 0);
   const original = wall.geometry.attributes.position.array, indices = wall.geometry.index.array;
   const log = [];
-  batches.shadeWith({ rest: m => log.push(m), owe: () => log.push('지우기') });
+  batches.shadeWith({ rest: m => log.push(m), clear: box => { assert.ok(box.length === 6 && box.every(Number.isFinite)); log.push('지우기'); } });
   for (let i = 0; i < data.scraps.length; i++) field.groundParts.erase(data, i);
   site.tank.position.x = b.x - 7;
   site.tank.position.z = b.z - 6;

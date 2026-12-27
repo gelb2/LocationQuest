@@ -6,6 +6,7 @@ import { castManyLayer, unitLayer } from '../shared/unit-layers.js';
 import { followSource, mirrorOf, readMirror } from '../world-real/material-mirror.js';
 import { stages, view } from './effect-view.js';
 import { movingRows } from './moving-rows.js';
+import { worldBox } from './shadow-patch.js';
 
 /** 투명도가 저마다 다른 물체(충격파, 폭격 표시)의 재질. 색과 불투명도를 인스턴스마다 읽는다. */
 function toned(like) {
@@ -126,13 +127,23 @@ function onScreen(mesh, frustum, reach) {
   return n > 0;
 }
 
+const spot = new Float64Array(6);
+/** 멈춘 묶음에서 하나가 빠졌다. 그 자리의 그림자를 지운다. */
+function uncast(shadows, { cast, geometry }, matrix) {
+  if (!cast || !shadows) return;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  shadows.clear(worldBox(spot, geometry.boundingBox, matrix));
+}
+
 // 건물이 사라져도 남는 판정 좌표와 표시용 행렬의 수명을 분리한다.
-function groundPool(capacity, setFor, bank, dispose) {
+/** `gone(묶음, 행렬)` 은 바닥에서 치운 조각의 자리를 받는다. */
+function groundPool(capacity, setFor, bank, gone, dispose) {
   function detach(slot) {
     if (!slot.owner) return;
+    gone(slot.set, slot.matrix);
     slot.owner.scraps[slot.index] = null;
     slot.set.ground.delete(slot);
-    slot.set.dirty = slot.set.lost = true;
+    slot.set.dirty = true;
     slot.owner = slot.set = null;
   }
   const matrices = new Float32Array(capacity * 16);
@@ -256,13 +267,14 @@ export function makeBatches(parent) {
     const still = Boolean(root.userData.still), parts = [];
     root.updateMatrixWorld();
     root.traverse(mesh => { if (mesh.isMesh) parts.push({ mesh, set: setFor(mesh.geometry, mesh.material, mesh.castShadow, still, Boolean(mesh.userData.color)) }); });
-    if (still) for (const { set } of parts) set.dirty = true;
+    if (still) for (const { set } of parts) { set.dirty = true; if (set.cast && !set.geometry.boundingBox) set.geometry.computeBoundingBox(); }
     roots.set(root, { root, parts, still });
   }
+  const gone = (set, matrix) => uncast(shadows, set, matrix);
   function leave(root) {
     const entry = roots.get(root);
     if (!entry) return false;
-    if (entry.still) for (const { set } of entry.parts) set.dirty = set.lost = true;
+    if (entry.still) for (const { mesh, set } of entry.parts) { set.dirty = true; gone(set, mesh.matrixWorld.elements); }
     return roots.delete(root);
   }
   // 준비한 크기를 넘으면 가장 먼저 적은 그림을 덮는다. 판정 데이터는 원본에 남는다.
@@ -324,7 +336,6 @@ export function makeBatches(parent) {
     mesh.count = n; mesh.visible = n > 0;
     if (!set.still) mesh.sent(n);
     else if (set.cast) {
-      if (set.lost) { set.lost = false; shadows?.owe(); }
       if (n) rest(mesh); else if (mesh.shade) mesh.shade.visible = false;
     }
     if (!n) return;
@@ -363,7 +374,7 @@ export function makeBatches(parent) {
     pageCounts: () => spares?.counts(),
     rubblePool(capacity, reach, bank) {
       inReach = reach;
-      return groundPool(capacity, setFor, bank, () => {
+      return groundPool(capacity, setFor, bank, gone, () => {
         if (bank) made.releaseGeometry(bank.front.geometry);
         if (inReach === reach) inReach = undefined;
       });
@@ -411,7 +422,7 @@ export function makeBatches(parent) {
     /** 움직임이 끝나 `still` 이 된 것을 옮겨 적는다. */
     settle() { for (const { root, still } of roots.values()) if (!still && root.userData.still) { roots.delete(root); enroll(root); } },
     /** 멈춘 묶음에서 부품 하나만 뺀다(잔해를 다시 밀 때). */
-    peel(root, mesh) { const parts = roots.get(root)?.parts, at = parts?.findIndex(part => part.mesh === mesh) ?? -1; if (at >= 0) { parts[at].set.dirty = parts[at].set.lost = true; parts.splice(at, 1); } },
+    peel(root, mesh) { const parts = roots.get(root)?.parts, at = parts?.findIndex(part => part.mesh === mesh) ?? -1; if (at >= 0) { const { set } = parts[at]; set.dirty = true; gone(set, mesh.matrixWorld.elements); parts.splice(at, 1); } },
     removeStill(test) { for (const root of roots.keys()) if (test(root)) leave(root); },
     /** 탐색에서는 날던 탄과 파편을 그리지 않는다. 멈춘 잔해는 그대로 둔다. */
     leave(on) { away = on; },
