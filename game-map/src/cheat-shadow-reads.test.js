@@ -179,7 +179,7 @@ test('안개는 그리는 동안만 읽지 않는 셰이더를 들고, 값은 �
 
 test('스위치 창구로 켜고 끈다. 건카메라와 그림자를 그리는 재질은 건드리지 않는다', async t => {
   const group = () => new THREE.Group(), given = globalThis.shadowReadWorld = { enemies: [], enemySharedMuzzleLight: {}, crushedWrecks: [], enemyGroup: group(), fcsLinesGroup: group(), muzzleFlashes: [], shtoraLight: {}, tankRoot: group(), batches: { sync() {} }, sprites: { sync() {} }, scene: group(), ink: { mesh: {} }, field: {}, drawn: { begin() {}, end() {} } };
-  const stubs = { '/enemies/assets.js': ['enemies', 'enemySharedMuzzleLight', 'crushedWrecks', 'enemyGroup', 'fcsLinesGroup'], '/tank/hull.js': ['muzzleFlashes', 'shtoraLight', 'tankRoot'], '/battle/scene.js': ['batches', 'sprites', 'drawn', 'scene', 'camera'], '/battle/ink.js': ['ink'], '/field/hook.js': ['field'] };
+  const stubs = { '/enemies/assets.js': ['enemies', 'enemySharedMuzzleLight', 'crushedWrecks', 'enemyGroup', 'fcsLinesGroup', 'applyScorchedWreckMaterials'], '/units/index.js': ['fleet'], '/tank/hull.js': ['muzzleFlashes', 'shtoraLight', 'tankRoot'], '/battle/scene.js': ['batches', 'sprites', 'drawn', 'scene', 'camera'], '/battle/ink.js': ['ink'], '/field/hook.js': ['field'] };
   const hook = registerHooks({
     resolve(id, context, next) { const end = context.parentURL?.includes('/cheat/gate/') && Object.keys(stubs).find(each => id.endsWith(each)); return end ? { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stubs[end].map(name => `export const ${name} = globalThis.shadowReadWorld.${name};`).join('')) } : next(id, context); },
     load(url, context, next) { const found = next(url, context); return url.endsWith('/gate/acts.js') ? { ...found, source: String(found.source).replace(/import\.meta\.glob\([^)]*\)/, '({})') } : found; },
