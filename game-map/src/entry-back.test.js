@@ -70,8 +70,8 @@ test('전투를 준비하는 쪽이 부르는 함수는 모두 있다', () => {
 });
 
 /** 진짜 작전 화면과 모드 바꾸기를 이어 투입 화면을 한 번 여닫는다. `during` 은 화면이 떠 있는 동안 할 일이다. */
-async function plan(during, intro) {
-  const calls = [], life = { signal: new AbortController().signal };
+async function plan(during, intro, calls = []) {
+  const life = { signal: new AbortController().signal };
   let modes;
   openScreen = options => during(options, modes.visits);
   const mode = { battleReady: true, clearOperationPreview: () => calls.push('미리보기 지움'),
@@ -120,15 +120,16 @@ test('투입은 무장고를 정리한 뒤에 한다', async () => {
   assert.deepEqual(calls.slice(0, 3), ['무장고 닫힘', '무장고 정리', '투입']);
 });
 
-test('출격하기를 누르면 오프닝이 덮고, 투입하지 못했거나 그 사이 뒤로 갔으면 걷는다', async () => {
-  const log = [], intro = { wake: () => log.push('깨움'), begin: () => log.push('시작'), drop: () => log.push('걷음') }, chosen = { origin: { at: [0, 0] } };
+test('출격하기를 누르면 오프닝이 덮고, 투입하지 못하면 바로, 그 사이 뒤로 갔으면 그 화면이 선 뒤에 걷는다', async () => {
+  const log = [], chosen = { origin: { at: [0, 0] } };
+  let on = false;
+  const intro = { wake: () => log.push('깨움'), begin() { on = true; log.push('시작'); }, drop() { if (on) log.push('걷음'); on = false; } };
   await plan(async ({ launch }) => { launch(); return chosen; }, intro);
   assert.deepEqual(log.splice(0), ['깨움', '시작', '걷음'], '투입하지 못했다');
-  const calls = await plan(async ({ launch }, visits) => { launch(); visits.visit(new URLSearchParams('view=2d')); return chosen; }, intro);
-  assert.deepEqual(log.splice(0), ['깨움', '시작', '걷음'], '뒤로 갔다');
-  assert.ok(!calls.includes('투입') && calls.includes('2d로 연 주소'));
+  await plan(async ({ launch }, visits) => { launch(); visits.visit(new URLSearchParams('view=2d')); return chosen; }, intro, log);
+  assert.deepEqual(log.splice(0), ['깨움', '시작', '미리보기 지움', '2D로', '화면은 2D 지도', '2d로 연 주소', '걷음'], '뒤로 갔다. 투입하지 않고 그 화면을 연 뒤에 걷는다');
   await plan(async () => undefined, intro);
-  assert.deepEqual(log, ['깨움', '걷음'], '고르지 않고 닫았다');
+  assert.deepEqual(log, ['깨움'], '고르지 않고 닫았다');
 });
 
 test('투입하지 않으면 뒤에서 만든 3D 지도를 치우고 2D 지도로 되돌린다. 다시 3D를 누르면 그 지도를 쓴다', async t => {

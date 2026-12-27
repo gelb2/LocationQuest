@@ -27,7 +27,7 @@ function takeHomePlace() {
 export function modeChanger({ battle, boot, map, plan, field, fade, intro, apart, day, button, host, cover, address, page }) {
   let switching = false, outdated = false, opening, picked = 0, going = battle;
   const home = homeScreen({ map, fade, day, prepareEntry: page.prepareEntry });
-  const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => page.rested?.());
+  const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => { intro?.drop(); page.rested?.(); });
   /** 그 주소가 첫 화면인지. 첫 화면으로 연 페이지에서는 구역만 적힌 주소도 첫 화면이다. */
   const opened = Boolean(boot), homeward = to => firstScreen(location.pathname, to) || opened && !to.has('city') && !to.has('battle');
   /** 첫 화면의 메뉴. 지도 주소로 연 페이지에는 세워 둔 지도가 있을 때만 붙인다. */
@@ -152,7 +152,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, intro, apart
       console.error(error);
     } finally {
       plan.end(map.views());
-      intro?.drop(); // 투입하지 못했거나 그 사이 뒤로 갔으면 남아 있다.
+      if (!visits.pending) intro?.drop(); // 투입하지 못했으면 남아 있다. 뒤로 갔으면 그 화면이 설 때까지 덮는다.
       const back = map.setAside();
       if (back) page.aside(back);
       visits.resume();
