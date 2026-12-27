@@ -204,6 +204,16 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 
 지도 전투의 모형 전환은 [거리 단계](../design/BATTLE-CANON.md#60프레임)를 따른다. 체력·피해·속도·사거리·맞는 반지름은 기종이 달라도 종류마다 같다. [기종 목록](src/enemies/units/index.js)의 `fleet`이 지도 전투에 나오는 기종을 정한다.
 
+### 그림자 도형
+
+유닛의 그림자는 따로 지은 도형 둘이 드리운다. 규칙과 세모의 상한은 [유닛의 그림자](../design/BATTLE-CANON.md#유닛의-그림자)에 있다. 모형을 고친 기종은 도형을 다시 짓는다. 모형과 도형의 그림자가 가까운 것 4%, 먼 것 12%보다 다르면 [시험](../game-map/src/battle-unit-shades.test.js)이 막는다.
+
+```sh
+node game-mode/tools/unit-factory/shades/make.mjs kor-k2 kor-lah   # 기종을 적지 않으면 32종을 모두 짓는다
+```
+
+도형은 `src/enemies/shades.json`에 적힌다. 꼭짓점은 1cm 정수이고 넷째 값은 함께 움직이는 무리의 번호다.
+
 <a id="광주-지도-전투"></a>
 
 ## 지도 전투

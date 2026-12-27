@@ -347,8 +347,8 @@ export function stockUnits(renderer, models, prepare) {
     /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
     drawWith(drawn, shadows) {
       drawn.placed = () => crowd.arrange(camera, shadows, field.clock);
-      shadows.before = (frame, redrawn) => crowd.shade(frame, redrawn, shadows);
-      return () => { drawn.placed = shadows.before = undefined; };
+      const close = shadows.ahead((sight, redrawn) => crowd.shade(sight, redrawn, shadows));
+      return () => { drawn.placed = undefined; close(); };
     },
     crowd, grouping: unitDraw,
     collect: recycle.collect,
