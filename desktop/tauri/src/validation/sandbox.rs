@@ -2,15 +2,15 @@
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
-use tauri::{App, AppHandle, Manager};
+use tauri::{AppHandle, Manager, Wry};
 
 struct Trial(PathBuf);
 
-pub fn active(app: &App) -> bool {
+pub fn active(app: &impl Manager<Wry>) -> bool {
     app.config().identifier.ends_with(".sandbox.validation")
 }
 
-pub fn progress(app: &App, base: PathBuf) -> io::Result<PathBuf> {
+pub fn progress(app: &impl Manager<Wry>, base: PathBuf) -> io::Result<PathBuf> {
     let inside = base
         .to_string_lossy()
         .contains(&format!("/Containers/{}/Data/", app.config().identifier));

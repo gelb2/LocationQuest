@@ -46,6 +46,7 @@ impl Progress {
 /// 앞 이름의 폴더에 있는 기록을 새 폴더에 옮겨 적고 그 수를 돌려준다. 앞 폴더는 읽기만 한다.
 /// 새 폴더에 무엇이든 있으면 하지 않는다. 다 적은 임시 폴더의 이름을 바꾸므로 중간에 꺼져도 일부만 남지 않는다.
 /// 읽지 못한 파일은 건너뛴다. 깨진 파일은 그대로 옮겨서, 게임이 찾을 때 `read` 가 보관하고 백업을 고르게 한다.
+#[cfg(desktop)]
 pub fn inherit(former: &Path, folder: &Path) -> io::Result<usize> {
     if fs::read_dir(folder).is_ok_and(|mut items| items.next().is_some()) {
         return Ok(0);
@@ -78,7 +79,7 @@ pub fn inherit(former: &Path, folder: &Path) -> io::Result<usize> {
     result.map(|()| found.len())
 }
 
-fn answer(status: StatusCode, body: Vec<u8>) -> Response<Vec<u8>> {
+pub fn answer(status: StatusCode, body: Vec<u8>) -> Response<Vec<u8>> {
     Response::builder()
         .status(status)
         .header(header::CONTENT_TYPE, "application/json")

@@ -3,13 +3,24 @@ use std::path::PathBuf;
 use tauri::http::{Method, Request, Response, StatusCode};
 use tauri::utils::config::WindowConfig;
 use tauri::webview::WebviewWindowBuilder;
-use tauri::{App, AppHandle, Manager, WebviewWindow, Wry};
+use tauri::{App, AppHandle, Builder, Manager, RunEvent, WebviewWindow, Wry};
 
 #[cfg(feature = "validation")]
 mod validation;
 
 // 앞 이름으로 깐 앱의 번들 ID. 그 저장 폴더는 읽기만 한다.
 const FORMER: &str = "com.gelb2.locationquest";
+
+pub fn builder(builder: Builder<Wry>) -> Builder<Wry> {
+    builder
+}
+
+pub fn event(_: &AppHandle, _: RunEvent) {}
+
+/// 온 차례대로 받을 요청이 없다.
+pub fn at_once(_: &AppHandle, _: &Request<Vec<u8>>) -> Option<Response<Vec<u8>>> {
+    None
+}
 
 /// 진행 기록을 둘 폴더. 앞 이름의 진행 기록을 처음 켤 때 한 번 옮겨 적는다. 옮기지 못해도 게임은 연다.
 pub fn progress(app: &App, folder: PathBuf) -> Result<PathBuf, Box<dyn std::error::Error>> {
@@ -60,16 +71,16 @@ fn fullscreen(app: &AppHandle) -> Response<Vec<u8>> {
 }
 
 /// 창을 만들기 전에 설정을 고친다.
-pub fn prepare(_app: &App, _settings: &mut WindowConfig) {
+pub fn prepare<M: Manager<Wry>>(_app: &M, _settings: &mut WindowConfig) {
     #[cfg(feature = "validation")]
     validation::prepare(_app, _settings);
 }
 
 /// 창에 이 플랫폼의 대본을 넣는다.
-pub fn dress<'a>(
-    _app: &App,
-    game: WebviewWindowBuilder<'a, Wry, App>,
-) -> WebviewWindowBuilder<'a, Wry, App> {
+pub fn dress<'a, M: Manager<Wry>>(
+    _app: &M,
+    game: WebviewWindowBuilder<'a, Wry, M>,
+) -> WebviewWindowBuilder<'a, Wry, M> {
     let game = game.initialization_script(include_str!("fullscreen.js"));
     #[cfg(feature = "validation")]
     let game = {
