@@ -213,5 +213,5 @@ export function* viaductSteps(group, data, ground, mats) {
   add(white, mats.laneWhite, 'Viaduct lanes');
   add(yellow, mats.laneYellow, 'Viaduct middle lines');
   // Handrails cannot be made out from far away: the name puts them in the small parts drawn around a close camera.
-  add(metal, mats.darkMetal, 'Guard fences', { cast: true });
+  add(metal, mats.darkMetal, 'Viaduct rails', { cast: true });
 }

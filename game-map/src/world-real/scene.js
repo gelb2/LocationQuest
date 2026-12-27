@@ -18,7 +18,7 @@ import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { closePlanWorker } from './plan-textures.js';
-import { assembleRoads } from './roads.js';
+import { assembleRoads } from './road-edges.js';
 import { modelledBlocks } from './scene/blocks.js';
 import { sceneGrowth } from './scene/growth.js';
 import { sceneHomes } from './scene/homes.js';
