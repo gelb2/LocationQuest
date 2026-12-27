@@ -563,7 +563,7 @@ Battle dust, flames and smoke are drawn straight into the main picture. There is
 
 **Each bird picks its own level, and each flock is checked against buildings.** Birds appear only on a map opened for a single district. A bird has 16 triangles down to 50 px, 12 down to 24 px, and a single plate of 4 below that. Beyond 150 m it is not sent. All three levels flap their wings. [Implementation](../../game-map/src/world-real/birds.js)
 
-**Things that follow the camera and passes that paint the screen also have finite bounds.** Snow and petals move a sphere around the 60 m box at the eye every frame. A pass that paints the screen uses a sphere of radius 2 around its own camera, the ad visibility check uses a sphere around its twelve panels, and a towed banner uses a sphere around the path it has flown.
+**Things that follow the camera and passes that paint the screen also have finite bounds.** Snow and petals fill a 60 m box around the eye, split into 7.5 m columns, and only the points in columns inside the picture are sent. Seen from above, the points spread over the whole picture, so all of them are sent. A pass that paints the screen uses a sphere of radius 2 around its own camera, the ad visibility check uses a sphere around its twelve panels, and a towed banner uses a sphere around the path it has flown.
 
 Counted on 2026-12-28 by running the game's shaders in Node. Twelve explosions went off at once within 120 m, with no buildings in the way. The picture was scaled to 1440×663. Time on a screen was not measured.
 

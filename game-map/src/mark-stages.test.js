@@ -11,6 +11,7 @@ import { makeBeacon } from './world-real/beacon.js';
 import { makeBirds } from './world-real/birds.js';
 import { makeRouteLine } from './world-real/route-line.js';
 import { openStages } from './world-real/stage-pick.js';
+import { seasonUniform } from './world-real/season.js';
 import { makeWeather } from './world-real/weather.js';
 
 const { mark, bird } = drawRules(), height = 663;
@@ -163,16 +164,48 @@ test('새는 화소로 모습을 고르고 끝을 넘으면 보내지 않으며,
   assert.ok(sizes[1] < sizes[0] && sizes[2] < sizes[1], sizes.join(' '));
 });
 
+test('눈과 꽃잎은 화면에 드는 것을 하나도 빠뜨리지 않고, 눈 뒤의 것은 보내지 않는다', () => {
+  const kept = seasonUniform.value, wrap = (value, eyeAt) => value - eyeAt + 30 - Math.floor((value - eyeAt + 30) / 60) * 60 - 30 + eyeAt, point = new THREE.Vector3();
+  // 계절마다 개수, 떨어지는 빠르기, 흔들리는 폭(weather.js 의 kinds).
+  for (const [season, count, fall, drift] of [[0, 176, .55, 1.1], [2, 86, .9, .9], [3, 1600, 1.1, .35]]) {
+    seasonUniform.value = season;
+    const air = makeWeather(), { geometry } = air.points, { position } = geometry.attributes, room = new THREE.Group();
+    room.position.set(120, 3, -45); room.add(air.points); room.updateMatrixWorld(true);
+    for (const [x, z, turn, seconds] of [[900, -300, 0, 1], [917.4, -311.2, 1.3, 7.7], [-52.1, 8.8, 2.6, 33], [3.3, 61.9, -2, 120.4]]) {
+      const camera = eye([x, 40, z], [x + Math.sin(turn) * 50, 34, z + Math.cos(turn) * 50], false), from = camera.position.clone().sub(room.position);
+      air.update(from, seconds);
+      const frustum = frustumOf(camera);
+      assert.equal(air.points.intersectsFrustum(frustum), true);
+      const sent = new Set(geometry.index.array.subarray(0, geometry.drawRange.count));
+      assert.equal(sent.size, geometry.drawRange.count, '같은 점을 두 번 보내지 않는다');
+      for (let i = 0; i < count; i++) {
+        const [px, py, pz] = [position.getX(i), position.getY(i), position.getZ(i)];
+        point.set(wrap(px * 60 + Math.sin(seconds * .7 + py * 40) * drift, from.x), wrap(py * 60 - seconds * fall * (.7 + .6 * pz), from.y), wrap(pz * 60 + Math.cos(seconds * .5 + px * 30) * drift, from.z)).add(room.position);
+        if (frustum.containsPoint(point)) assert.ok(sent.has(i), `${season} ${seconds}초 ${i}번`);
+      }
+      assert.ok(sent.size < count * .62, `${sent.size} / ${count}`);
+    }
+    air.update(new THREE.Vector3(5, 1500, 5), 2, true);
+    air.points.intersectsFrustum(frustumOf(eye([125, 1500, -40], [125, 0, -40], true)));
+    assert.equal(geometry.drawRange.count, count, '위에서 볼 때는 그림 전체에 흩어지므로 모두 보낸다');
+    air.dispose();
+  }
+  seasonUniform.value = kept;
+});
+
 test('눈과 꽃잎, 화면을 칠하는 판, 끄는 현수막은 유한한 경계로 거른다', () => {
+  const kept = seasonUniform.value;
+  seasonUniform.value = 3;
   const air = makeWeather();
   for (const [from, to, above] of [[[900, 40, -300], [950, 30, -300], false], [[0, 1500, 10], [0, 0, 0], true]]) {
     const camera = eye(from, to, above);
     camera.near = above ? 12 : .8;
     camera.updateProjectionMatrix();
-    air.update(camera.position, 1);
+    air.update(camera.position, 1, above);
     assert.ok(air.points.intersectsFrustum(frustumOf(camera)) && air.points.geometry.boundingSphere.radius < 60);
   }
   air.dispose();
+  seasonUniform.value = kept;
   assert.ok(ink.mesh.frustumCulled && ink.mesh.intersectsFrustum(frustumOf(new THREE.Camera())));
   const banner = towedBanner({ sheets: { value: null, rows: 1 }, size: [60, 15] });
   const flight = { spec: { speed: 60 }, behind(s, out, at) { out[at] = 500 - s; out[at + 1] = 200; out[at + 2] = 0; } };
