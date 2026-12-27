@@ -134,10 +134,66 @@ function westernHouse(name, outer, depth, square, ridgeLength, gableDepth) {
 }
 export const heumgyeonggak = westernHouse('heumgyeonggak', 2.26, 1.83, true, 14.4, 7.8);
 export const hamwonjeon = westernHouse('hamwonjeon', 1.97, 1.68, false, 13.8, 8);
-/** 강녕전: 정면 11칸 측면 5칸, 용마루 없는 지붕, 앞 월대. */
-export const gangnyeongjeon = building('gangnyeongjeon', { y: 1.25, rim: [1.7, 1.7, 1.7], steps: [['s', -13, 1.2, -.15], ['s', 13.4, 1.2, -.21]], beasts: 7, pitch: .56, plate: ['康寧殿', 2.7, .95],
-  levels: [ik([2.7, 3.2, 3.4, 3.4, 3.7, 4.2, 3.7, 3.4, 3.4, 3.2, 2.7], [2.4, 3.4, 3.5, 3.4, 2.4], { h: 3.9, r: .25, fill: ['ddddooodddd', 'ddsdddddsdd', 'dsdsd', 'dsdsd'], eave: 1.95, bracket: { height: .75, out: .6 } })], roof: { rise: 6.3, gableWidth: 34.5, gableDepth: 13.3, curl: .8, sweep: .45, crest: .75, bare: true }, porch: [['s', 4, 7, 2.4, 'd']],
-  more(m, y, X, Z) { const z0 = Z + 1.6, z1 = Z + 10; terrace(m, [-6.3, 7.1, z0, z1], -.8, y); stairs(m, south(z1 + .1, .4), -1.9, 1.9, y, -.35, { path: .9 }); for (const f of [east(7.2, z0 + 4.4), west(-6.4, z0 + 4.4)]) stairs(m, f, -1.1, 1.1, y, -.22, { curb: .3 }); } });
+/** 강녕전 대청. 정면에서 세 칸이 모두 보이도록 툇간과 대청 사이 문짝을 들어 올린다. */
+function openRoyalHall(m, y, Z) {
+  const wall = south(Z), end = 5.442, floor = y + .773, stone = m.finish('stone', '#beb6a3', .34, .45);
+  // 월대와 마루 사이를 받치는 돌. 양쪽 온돌방 아래의 머름과 구분한다.
+  for (const [a, b] of [[-15.754, -end], [end, 15.754]]) {
+    m.box(a, b, y, y + .542, Z - .28, Z + .331, stone, 'ftrl');
+  }
+  m.box(-end, end, y, floor - .161, Z - .304, Z + .128, stone, 'flr');
+  m.box(-end, end, floor - .161, floor, -Z + .115, Z + .187, m.finish('wood', '#704839'), 'flrtu');
+  // 열린 어칸 너머로 보이는 방의 안쪽 면을 벽과 같은 위치에 두지 않는다.
+  const inside = south(.164 - Z);
+  pane(m, inside, -end, end, floor, 5.16, 0, '#332821');
+  for (const face of [east(-end), west(end)]) pane(m, face, .14 - Z, Z - .14, floor, 5.16, 0, '#4c2820');
+  const beamZ = Z - 2.4;
+  m.box(-end, end, 4.294, 4.53, beamZ - .145, beamZ + .145, m.finish('wood', '#5e3d30'), 'fu');
+  if (!m.fine) return;
+  for (const x of [-end, -1.798, 1.798, end]) {
+    m.box(x - .334, x + .334, y, floor - .148, Z + .116, Z + .298, stone, 'flr');
+    pane(m, inside, x - .12, x + .12, floor, 5.16, .026, '#40221a');
+    pane(m, south(beamZ), x - .116, x + .116, floor, 4.294, .063, '#472019');
+  }
+  for (const x of [-3.62, 0, 3.62]) {
+    for (let i = -2; i <= 2; i++) {
+      const a = x + i * .63;
+      pane(m, inside, a - .029, a + .029, floor + .27, 4.36, .051, '#241915');
+    }
+    // 대청 위로 들어 올린 분합문과 울거미.
+    m.box(x - 1.63, x + 1.63, 4.346, 4.462, beamZ + .126, beamZ + 1.661, m.finish('wood', '#817454'), 'fu');
+    pane(m, wall, x - 1.6, x + 1.6, 4.38, 5.048, -.716, '#846d4a');
+    for (const a of [-1.23, 0, 1.23]) pane(m, wall, x + a - .043, x + a + .043, 4.381, 5.03, -.69, '#493721');
+  }
+}
+
+/** 강녕전. 앞쪽의 기둥 아홉 칸과 양옆의 툇간, 용마루 없이 이어진 곡와. */
+const royalBays = [2.66, 3.18, 3.54, 3.592, 3.644, 3.596, 3.644, 3.592, 3.54, 3.18, 2.66];
+export const gangnyeongjeon = building('gangnyeongjeon', {
+  y: .865, rim: [1.7, 1.7, 1.7], terrace: { courses: 3 },
+  beasts: 7, pitch: .417, plate: ['康寧殿', 3.058, .907, { y: 5.069, w: 1.39, rim: '#765239', ink: '#e4b75d', board: '#392220' }],
+  paint: { door: '#867559', lattice: '#8f8267', paper: '#bfb9a5', panel: '#7e704f', sillPanel: '#89694d', railHeight: 1.286 },
+  levels: [ik(royalBays, [2.4, 3.4, 3.5, 3.4, 2.4], {
+    h: 4.532, lintelH: .329, plate: .14, r: .25, fill: ['dhhhooohhhd', 'ddsdddddsdd', 'dsdsd', 'dsdsd'], eave: 2.086,
+    // 도리를 높이고 같은 만큼 처마를 내려 도리 윗면과 처마 밑이 한 평면을 이루지 않게 한다.
+    drop: .449, transom: .572, bracket: { height: .571, out: .633 },
+  })],
+  roof: { X: 20.663, Z: 10.025, rise: 7.88, gableWidth: 33.94, gableDepth: 13.3,
+    bend: 1.848, curl: 1.925, sweep: .45, crest: .649, bare: true, board: 'curved' },
+  more(m, y, X, Z) {
+    const z0 = Z + 1.9, z1 = Z + 10, front = south(z1 + .1);
+    terrace(m, [-6.62, 6.62, z0, z1], -.8, y, { courses: 3 });
+    // 정면의 세 줄 사이에만 소맷돌이 보인다.
+    const step = { count: 6, tread: .338, curb: 0 };
+    stairs(m, front, -.796, .796, y, -.35, { ...step, curb: .412 });
+    stairs(m, front, -2.789, -1.193, y, -.35, step);
+    stairs(m, front, 1.193, 2.789, y, -.35, step);
+    for (const f of [east(6.72, z0 + 4.1), west(-6.72, z0 + 4.1)]) {
+      stairs(m, f, -1.1, 1.1, y, -.23, { count: 6, curb: .3 });
+    }
+    openRoyalHall(m, y, Z);
+  },
+});
 /** 교태전: 정면 9칸 측면 4칸, 용마루 없는 지붕. */
 export const gyotaejeon = building('gyotaejeon', {
   y: 1.1, rim: [1.4, 1.7, 1.4], terrace: { courses: 3 }, beasts: 7, pitch: .52, plate: ['交泰殿', 2.5, .9],
