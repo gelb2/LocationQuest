@@ -8,6 +8,7 @@ import { exposedCoreMat, rubbleMat } from '../../../game-mode/src/world/building
 import { tier } from '../world-real/picture-size.js';
 import { spare } from './cut.js';
 import { pieceDraws } from './piece-draws.js';
+import { repeatDraw } from './repeat-draw.js';
 import { batches, camera, drawn, layer, scene, sprites } from './scene.js';
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 
@@ -119,6 +120,11 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
         warmTankShadows([tankRoot, ...weaponModules], shadowWarm, prepare),
         ford.warm(field.weave),
       ]);
+      if (!apart && tier === 'phone' && renderer.getContext && !drawn.repeat) {
+        const repeat = repeatDraw(renderer, camera, drawn);
+        drawn.repeat = repeat;
+        lifetime.defer(() => { if (drawn.repeat === repeat) drawn.repeat = undefined; repeat?.dispose(); });
+      }
     },
     clear() {
       for (const root of [...samples.children]) root.removeFromParent();

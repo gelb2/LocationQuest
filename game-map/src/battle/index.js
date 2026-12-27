@@ -55,6 +55,11 @@ function inspectDraws(inspector) {
       set(on) { if (drawn.cuts) drawn.cuts.enabled = Boolean(on); },
     },
     cutDraws: { get() { return drawn.cuts?.stats; } },
+    reuseDraw: {
+      get() { return drawn.repeat?.enabled ?? false; },
+      set(on) { if (drawn.repeat) drawn.repeat.enabled = Boolean(on); },
+    },
+    repeatStats: { get() { return drawn.repeat?.stats; } },
   });
 }
 

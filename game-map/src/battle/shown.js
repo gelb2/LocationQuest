@@ -60,6 +60,7 @@ export function flatWhileDrawing(root) {
   Object.defineProperty(root, 'children', { configurable: true, enumerable: true, get: () => picture ?? kept });
   return {
     cuts: undefined,
+    repeat: undefined,
     /** 위치 행렬을 맞춘 뒤 목록을 만든다. 그리는 동안 three.js 가 행렬을 다시 맞추지 않는다. */
     begin() {
       if (picture) return;
