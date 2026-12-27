@@ -3,7 +3,7 @@
 import { districtIds, tongues } from '../src/features/manage-sources/districts/words.mjs'
 
 const pages = new Set(tongues.flatMap(tongue => [`/${tongue}/seoul`, ...districtIds.map(id => `/${tongue}/seoul/${id}`)]))
-const lists = new Set(['/seoul-events/map.json', '/seoul-events/sitemap.xml'])
+const lists = new Set(['/seoul-events/map.json', '/seoul-events/health.json', '/seoul-events/sitemap.xml'])
 
 /** 이 주소가 자치구 화면이면 저장소의 이름이나 옮겨 갈 주소를 준다. */
 export function districtFile(pathname, languages = '') {

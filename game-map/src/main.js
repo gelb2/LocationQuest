@@ -2,6 +2,7 @@
 import { arrived, expecting, watchQuiet } from '../../game-mode/src/arrivals.js';
 import { coverLoading, firstScreen, keepLoadingScreen, mountBoot } from './boot.js';
 import { openLanguage, say } from './shared/copy/index.js';
+import { openEvents } from './shared/seoul-events.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { returnBattle } from './battle/on-page/kept.js';
 import { oneMode } from './mapped/one-mode.js';
@@ -29,6 +30,8 @@ if (boot) {
   configuration.set('city', 'seoul');
   configuration.set('region', 'yongsan');
   configuration.set('view', '3d');
+  // 행사 파일은 지도와 나란히 받는다. 막이 걷힌 뒤에는 받지 않는다.
+  boot.events = openEvents(true);
 } else if (document.body.hasAttribute('data-boot')) {
   keepLoadingScreen();
   delete document.body.dataset.boot;
@@ -63,7 +66,10 @@ function open() {
     // 첫 장면을 그리면 mapRecovery가 사라지므로 음악도 먼저 읽는다.
     const withMusic = window.top === window && !['still', 'measure', 'board'].some(name => configuration.has(name));
     const music = withMusic && takeMapMusic(history.state);
-    startMappedExplorer(configuration, boot, cover);
+    // 붙이는 일은 한가할 때 하더라도 코드는 막을 걷기 전에 다 받는다.
+    const playerCode = withMusic && import('../../game-mode/src/ui/music-player.js');
+    // 정식 사운드트랙도 그때 함께 받는다. 첫 화면은 아래의 boot.audioReady 가 기다린다.
+    startMappedExplorer(configuration, boot, cover, playerCode && playerCode.then(({ soundtrack }) => boot ? undefined : soundtrack()).catch(() => {}));
     // 지도의 pagehide가 전투 자리를 적은 뒤에 남긴다.
     if (window.top === window) addEventListener('pagehide', () => leaveState());
     if (withMusic) {
@@ -75,7 +81,7 @@ function open() {
       }, true);
       addEventListener('pagehide', () => saveMapMusic(history.state, leaving ?? snapshot()));
       const mount = async () => {
-        const { mountMusicPlayer } = await import('../../game-mode/src/ui/music-player.js');
+        const { mountMusicPlayer } = await playerCode;
         player = mountMusicPlayer(document.querySelector('.stage'), {
           collapsed: true, bounded: true, recovery: music, recoverErrors: true
         });

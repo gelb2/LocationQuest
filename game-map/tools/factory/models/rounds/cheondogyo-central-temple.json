@@ -1,0 +1,17 @@
+{ "v": 1, "model": "cheondogyo-central-temple", "rounds": [
+  { "round": 1, "fixes": [
+    {"part":"탑","seen":"없다","photo":"cd-3","from":"평지붕 상자","to":"탑 32.9m"},
+    {"part":"벽","seen":"일반 외벽 무늬다","photo":"cd-2","from":"네모 창","to":"반원창, 홍예, 흰 돌 띠"},
+    {"part":"예배당","seen":"앞채와 한 덩어리다","photo":"cd-1","from":"상자","to":"기둥 일곱, 난간, 박공지붕"}
+  ] },
+  { "round": 2, "fixes": [
+    {"part":"돔","seen":"사진보다 넓다","photo":"cd-4","from":"반폭 2.28m","to":"반폭 2.12m"},
+    {"part":"바둑판 띠","seen":"붉은 마름모가 빈틈없이 찼다","photo":"cd-2","from":"다섯 줄","to":"세 줄"},
+    {"part":"쇠등","seen":"사진보다 크다","photo":"cd-3","from":"폭 .56m","to":"폭 .48m"}
+  ] },
+  { "round": 3, "fixes": [
+    {"part":"큰 창","seen":"사진보다 낮고 깊다","photo":"cd-2","from":"깊이 .62m","to":"깊이 .5m, .1m 위로"},
+    {"part":"탑 뒷면","seen":"큰 창 아래가 비었다","photo":"서쪽 사진","from":"빈틈","to":"벽돌 벽"},
+    {"part":"돌공","seen":"어깨에 가려 보이지 않는다","photo":"cd-3","from":"벽에서 .41m 안쪽","to":".22m 안쪽"}
+  ] }
+] }

@@ -21,8 +21,8 @@ test('확인할 수 없는 날짜는 이유와 함께 버린다', () => {
 });
 
 test('연도가 빠진 날짜는 요일이 맞는 해가 하나일 때만 읽는다', () => {
-  assert.deepEqual(periodOf('06.10(수) ~ 06.14(일)', 2026), { start: '2026-06-10', end: '2026-06-14' });
-  assert.deepEqual(periodOf('11.27.(금) 19:30', 2026), { start: '2026-11-27', end: '2026-11-27' });
+  assert.deepEqual(periodOf('06.10(수) ~ 06.14(일)', 2026), { start: '2026-06-10', end: '2026-06-14', guessed: true });
+  assert.deepEqual(periodOf('11.27.(금) 19:30', 2026), { start: '2026-11-27', end: '2026-11-27', guessed: true });
   assert.deepEqual(periodOf("'26.10.31.(토) 16시", 2026), { start: '2026-10-31', end: '2026-10-31' });
   assert.equal(periodOf('6.9.(목)', 2026).reason, '날짜 없음');
 });

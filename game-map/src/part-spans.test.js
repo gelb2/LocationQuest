@@ -3,11 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { cellSpans, chooseSpans, cutOut, farRoofs, homeEnd, levelFor, packGroupSteps, packSteps, spanSender, steps, widthOf } from './world-real/part-spans.js';
+import { cellSpans, chooseSpans, cutOut, farRoofs, homeEnd, levelFor, narrowest, packGroupSteps, packSteps, spanPixels, spanSender, steps, widthOf } from './world-real/part-spans.js';
 import { makeDetailRange } from './world-real/detail-range.js';
 import { drain } from './world-real/steps.js';
 import { oldTownSteps } from './world-real/old-town.js';
 import { ownership } from './world-real/geometry.js';
+import { rankTriangles } from './world-real/span-ranks.js';
 import { mapBuffers } from './mapped/buffer-pool.js';
 
 const material = new THREE.MeshStandardMaterial();
@@ -192,6 +193,30 @@ test('멀리 있는 벽은 카메라를 등진 면을 빼고, 가깝거나 옥�
   assert.equal(spansOf(facade).sizes[0], 576, '파괴가 읽는 구간의 크기는 그대로다');
 });
 
+test('위에서 내려다보는 터치 화면에서도 1km 밖 벽의 창이 남고, 거리에서 볼 때와 데스크톱의 규칙은 그대로다', () => {
+  // 고치기 전에는 첫 화면의 태블릿과 휴대폰에서 창이 모두 빠져 건물이 흰 맨벽으로 보였다.
+  const group = new THREE.Group(), pane = new THREE.BoxGeometry(.93, 1.95, .1), shapes = [new THREE.BoxGeometry(40, 60, 20).translate(0, 30, 0)];
+  for (let i = 0; i < 20; i++) for (let k = 0; k < 14; k++) shapes.push(pane.clone().translate(i * 1.9 - 18, k * 3.9 + 5, 10.1));
+  const mesh = new THREE.Mesh(mergeGeometries(shapes.map(shape => shape.toNonIndexed())), material);
+  mesh.name = 'facade 12';
+  group.add(mesh);
+  drain(packGroupSteps(group, () => 'facade 12'));
+  const [packed] = group.children, { spans } = packed.geometry.userData, starts = new Int32Array(256), counts = new Int32Array(256);
+  const camera = new THREE.PerspectiveCamera(30, 1.4, 1, 4000), above = eye(0, 0);
+  camera.position.set(0, 600, 880); camera.lookAt(0, 30, 0); camera.updateMatrixWorld();
+  // 태블릿의 그림은 세로 1,040화소, 휴대폰은 811화소다.
+  const sent = (height, pixels) => { chooseSpans(spans, packed.matrixWorld, camera, height, starts, counts, undefined, 0, undefined, pixels); return spans.total / 3; };
+  assert.equal(narrowest(camera, true), spanPixels);
+  camera.userData.mapAerial = true;
+  assert.equal(narrowest(camera, true), 1);
+  assert.equal(narrowest(camera, false), 0);
+  assert.equal(narrowest(above, false), 0);
+  for (const height of [1040, 811]) {
+    assert.ok(sent(height, narrowest(camera, true)) > 280 * 2, `${height}화소에서 창이 남는다`);
+    assert.ok(sent(height, spanPixels) < 280, `${height}화소에서 2화소 규칙은 창을 모두 뺀다`);
+  }
+});
+
 test('방향을 나눠 담아도 가까운 건물과 그림자에서 지붕, 바닥, 벽이 빠지지 않는다', () => {
   // 고치기 전에는 60m 안에서 가는 창틀을 뺄 때 뒤에 담긴 지붕과 바닥이 모두, 벽은 4분의 1이 함께 빠졌다.
   const group = new THREE.Group();
@@ -309,22 +334,30 @@ test('거리 물건은 메시 하나에서 칸마다 켜고 끈다', () => {
   assert.equal(look(1000)[0], true);
 });
 
-test('묶다가 떠나면 빌린 배열을 모두 풀로 돌려준다', () => {
-  const most = [...packSteps([house('a', 0), house('b', 200)])].length;
-  assert.ok(most > 0);
-  for (let stop = 1; stop <= most; stop++) {
+test('묶다가 떠나면 빌린 배열을 모두 풀로 돌려준다', t => {
+  const lent = [], take = mapBuffers.array.bind(mapBuffers);
+  mapBuffers.array = (...args) => { const array = take(...args); lent.push(array); return array; };
+  t.after(() => { delete mapBuffers.array; });
+  // 쉬는 자리마다 한 번씩 떠나 본다. 돌려준 배열은 길이가 0이 된다.
+  let early = 0, late = 0;
+  for (let stop = 1; ; stop++) {
     const meshes = Array.from({ length: 3 }, (_, i) => {
       const mesh = new THREE.Mesh(new THREE.PlaneGeometry(400, 40, 90, 90).toNonIndexed().translate(i * 500, 0, 0), material);
       mesh.userData.house = 'h' + i;
       return mesh;
     });
-    const { returned } = mapBuffers.counts(), work = packSteps(meshes);
-    for (let i = 0; i <= stop; i++) assert.equal(work.next().done, false);
-    assert.equal(mapBuffers.counts().returned, returned);
+    lent.length = 0;
+    const work = packSteps(meshes);
+    let done = false;
+    for (let i = 0; i < stop && !done; i++) done = work.next().done;
+    if (done) break;
+    assert.ok(lent.every(array => array.length), '묶는 중에 배열을 돌려주었다');
+    lent.length ? late++ : early++;
     work.return();
-    assert.ok(mapBuffers.counts().returned >= returned + 4, '배열이 풀로 돌아오지 않았다');
-    assert.ok(meshes[0].geometry.attributes.position.array.length);
+    assert.ok(lent.every(array => !array.length), `${stop}번째 쉬는 자리에서 배열이 풀로 돌아오지 않았다`);
+    assert.ok(meshes.every(({ geometry }) => geometry.attributes.position.array.length));
   }
+  assert.ok(early >= 1 && late >= 20 && lent.length >= 4, `${early} ${late} ${lent.length}`);
 });
 
 test('묶는 일은 꼭짓점 2만 5천 개, 늘어놓는 일은 10만 개마다 끊는다', () => {
@@ -334,4 +367,29 @@ test('묶는 일은 꼭짓점 2만 5천 개, 늘어놓는 일은 10만 개마다
   for (const { geometry } of boxes) corners += geometry.index?.count ?? geometry.attributes.position.count;
   while (!steps.next().done) count++;
   assert.ok(corners > 2e5 && count >= Math.floor(corners / 2.6e4) + Math.floor(corners / 1.1e5) + 2, `${corners} ${count}`);
+});
+
+test('덩어리 하나가 커도 그 안에서 쉬고, 결과는 쉬지 않을 때와 같다', () => {
+  // 조각 하나의 기록물은 주인 없는 메시 하나에 삼각형이 6만 개다. 2026-12-26 에 이 하나를 통째로 묶어 37ms 를 썼다.
+  const slats = Array.from({ length: 1200 }, (_, i) => new THREE.BoxGeometry(.01 + i % 9 * .04, 1, .02 + i % 5 * .1).translate(i % 90 * 10 - 440, 30, i % 13).toNonIndexed());
+  const wall = new THREE.Mesh(mergeGeometries([new THREE.PlaneGeometry(900, 40, 150, 150).toNonIndexed(), ...slats]), material), corners = wall.geometry.attributes.position.count;
+  const work = packSteps([wall], { wide: true });
+  let count = 0, end;
+  while (!(end = work.next()).done) count++;
+  assert.ok(count >= corners / 1.2e4 * 3, `${count}`);
+  const { index, attributes, userData: { spans } } = end.value.geometry;
+  assert.equal(index.count, corners);
+  assert.equal(attributes.position.count < corners, true, '같은 꼭짓점을 합치지 않았다');
+  assert.equal(spans.count > 10, true);
+  // 삼각형마다 남는 단계는 쉬지 않고 잰 것과 같다.
+  const kept = new Uint8Array(corners / 3), all = new Uint32Array(steps + 1);
+  rankTriangles(attributes.position.array, 0, attributes.position.count, index.array, 0, corners, kept);
+  for (const level of kept) all[level]++;
+  assert.ok(all.filter(Boolean).length > 3, all.join());
+  for (let level = 0; level < steps; level++) {
+    let sent = 0, want = 0;
+    for (let g = 0; g < spans.count; g++) sent += spans.sizes[g * steps + level];
+    for (let k = level; k < steps; k++) want += all[k] * 3;
+    assert.equal(sent, want, `${level}단계`);
+  }
 });

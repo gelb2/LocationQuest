@@ -6,7 +6,7 @@ import { drain } from './steps.js';
 import { seenSun } from '../lighting.js';
 import { detailNormal } from './water-normal.js';
 import { rapidCount, waterFragment } from './water-shader.js';
-import { detailLayer, skywardLayer } from './detail-range.js';
+import { detailLayer, highAbove, skywardLayer } from './detail-range.js';
 import { isBrook, isWide, waterLevel, wideLevels, hanRiver } from '../mapped/water-level.js';
 
 /** 서울 하천의 물색을 푸른색 쪽으로 당기는 정도. 1이면 바닥의 자갈과 녹색이 전혀 비치지 않는다. */
@@ -121,7 +121,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
     uniforms:{
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.lights),
       color:{value:new THREE.Color('#3f6971')},tDiffuse:{value:null},textureMatrix:{value:new THREE.Matrix4()},
-      waterDusk:{value:0},deepRiver:{value:deepRiver ? 1 : 0},channel:{value:seoul && !deepRiver ? channelDepth : 0},mirrorFit:{value:new THREE.Vector3(0, 1, 0)},softDusk:{value:false},aerial:{value:false},timeAt:{value:0},detailScale:{value:1},flowing:{value:still ? .18 : 1},sun:{value:new THREE.Vector3()},sunColor:{value:new THREE.Color()},
+      waterDusk:{value:0},deepRiver:{value:deepRiver ? 1 : 0},channel:{value:seoul && !deepRiver ? channelDepth : 0},mirrorFit:{value:new THREE.Vector3(0, 1, 0)},softDusk:{value:false},aerial:{value:false},farWater:{value:0},timeAt:{value:0},detailScale:{value:1},flowing:{value:still ? .18 : 1},sun:{value:new THREE.Vector3()},sunColor:{value:new THREE.Color()},
       skyTop:{value:new THREE.Color()},skyLow:{value:new THREE.Color()},fogColor:{value:new THREE.Color()},fogDistance:{value:900},detailNormals:{value:null},bedColor:{value:null},materialLayers:{value:null},
       rapids: { value: Array.from({ length: rapidCount }, (_, index) => new THREE.Vector4(...(rapids[index] ?? [9e4, 9e4, 9e4, 9e4]))) },
       // limitReach shares its own end of what is drawn with these.
@@ -188,7 +188,11 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
   u.materialLayers.value = materialLayers;
   return {
     mesh,
-    tick(time, zoom, aerial = false) { u.timeAt.value = time; u.detailScale.value = zoom; u.aerial.value = aerial; },
+    /** `aerial` 은 모든 물을 위에서 본 물로 그릴 때, `height` 는 위에서 보는 자유모드의 눈 높이(m)다. 먼 강물은 한강만 있다. */
+    tick(time, zoom, aerial = false, height = 0) {
+      u.timeAt.value = time; u.detailScale.value = zoom; u.aerial.value = aerial;
+      u.farWater.value = deepRiver ? highAbove(height) : 0;
+    },
     light(profile) { lightWater(u, profile, seoul); },
   };
 }
@@ -201,5 +205,5 @@ export function lightWater(u, profile, seoul) {
   u.fogColor.value.set(profile.fog);
   u.color.value.set(profile.water);
   u.waterDusk.value = seoul ? profile.waterDusk : 0;
-  u.softDusk.value = u.waterDusk.value > 0 && !profile.sky.flight;
+  u.softDusk.value = u.waterDusk.value > 0;
 }

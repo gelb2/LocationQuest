@@ -11,7 +11,7 @@ const assets = `export const crushedWrecks = [], enemies = [], enemyGroup = null
   wreckMatHeavy = null, wreckMatLight = null, wreckScrapGeo = null`;
 const stubs = new Map([
   ['../audio/index.js', 'export const audio = { playCasingDrop() {}, playFlameBurst() {}, playImpactExplosion() {} }'],
-  ['../world/terrain.js', 'export const sampleTerrainHeight = () => 0'],
+  ['../world/terrain.js', 'export const floor = { y: 0, asked: 0 }; export const sampleTerrainHeight = () => { floor.asked++; return floor.y; }'],
   ['../tank/hull.js', 'export const tankRoot = {}'],
   ['../tank/modules.js', 'export const weaponModules = []'],
   ['../weapons/guns.js', 'export const fireSalvo = null, matchesTargetMode = null, turretModes = {}, spawnProjectile = null'],
@@ -262,6 +262,25 @@ test('씨앗을 지정하지 않은 발사는 탄피당 여섯 번만 뽑고, �
   assert.equal(shellCasings[1], last);
   fx.spawnShellCasing(shot);
   assert.equal(shellCasings.at(-1), middle);
+});
+
+test('멈춘 탄피는 바닥을 0.5초마다 한 번만 다시 보고, 얹힌 상판이 무너지면 떨어진다', async t => {
+  open(t);
+  const { stepCasings } = await import('../../game-mode/src/effects/particles.js');
+  const { floor } = await stub('../world/terrain.js'), { ready } = field;
+  field.ready = true;
+  t.after(() => { field.ready = ready; floor.y = 0; });
+  floor.y = 5;
+  fx.spawnShellCasing({ pos: new T.Vector3(0, 5.2, 0), vel: new T.Vector3(), radius: .14, length: .86, mat: brassCasingMat, isHeavy: true });
+  const [c] = shellCasings;
+  for (let i = 0; i < 60; i++) stepCasings(1 / 60);
+  assert.ok(c.rest > 0, '1초 안에 멈춘다');
+  floor.asked = 0;
+  for (let i = 0; i < 60; i++) stepCasings(1 / 60);
+  assert.ok(floor.asked <= 3, `1초에 ${floor.asked}번 물었다`);
+  floor.y = 0;
+  for (let i = 0; i < 90; i++) stepCasings(1 / 60);
+  assert.ok(c.mesh.position.y < 1, `상판이 없어진 뒤 높이 ${c.mesh.position.y}`);
 });
 
 test('등록 도중 실패하면 준비한 탄피만 빼고 기존 전투를 유지한다', t => {

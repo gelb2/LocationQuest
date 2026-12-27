@@ -5,7 +5,7 @@ import { fetchChecked, inflate, readJson } from '../mapped/load-scene.js';
 import { R11_EAC_Format, packsLetters } from '../pictures/pack.js';
 import { GeometryBatch, addBatch } from './geometry.js';
 import { cellSpans } from './part-spans.js';
-import { detailLayer } from './detail-range.js';
+import { detailLayer, highAbove } from './detail-range.js';
 import { waterAerial, waterRelief, waterSky, waterWaves } from './water-shader.js';
 import { markMoving } from './static-cache.js';
 import { lightWater } from './water.js';
@@ -57,7 +57,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
     hanCover: { value: map },
     hanArea: { value: new THREE.Vector4(bounds[0] + ox, bounds[1] + oz, bounds[2], bounds[3]) },
     farCells: { value: 0 }, farCellCorner: { value: new THREE.Vector2() }, farCellSize: { value: size },
-    hanFlight: { value: false }, hanTime: { value: 0 },
+    hanTime: { value: 0 }, hanHigh: { value: 0 },
     hanInner: { value: 0 }, hanOuter: { value: 0 }, hanAim: { value: new THREE.Vector2() },
   };
   const position = [], indices = [], stride = segments + 1;
@@ -76,19 +76,6 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setIndex(indices);
   geometry.userData.spans = cellSpans(geometry, 480);
-
-  // One surface covers the whole mask, including fragments on the edges of the source tiles.
-  const westEdge = bounds[0] + ox, eastEdge = westEdge + bounds[2], front = bounds[1] + oz, back = front + bounds[3];
-  const columns = [westEdge, 208200 - east, 208440 - east, eastEdge].filter(x => x >= westEdge && x <= eastEdge);
-  const skin = new THREE.BufferGeometry(), strip = [], faces = [];
-  for (const x of columns) {
-    const y = hanWaterY(x + east) + .07;
-    strip.push(x, y, front, x, y, back);
-    const i = strip.length / 3 - 2;
-    if (i) faces.push(i - 2, i - 1, i, i - 1, i + 1, i);
-  }
-  skin.setAttribute('position', new THREE.Float32BufferAttribute(strip, 3));
-  skin.setIndex(faces);
   const mesh = new THREE.Mesh(geometry);
   const decks = new THREE.Group(), deck = new GeometryBatch(), side = new GeometryBatch();
   for (const [col, row, y, [ring, ...holes]] of bridges) {
@@ -124,10 +111,11 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         waterDusk: { value: 0 }, softDusk: { value: false }, materialLayers: { value: mats.detail },
       },
       vertexShader: `
+        uniform float hanHigh;
         varying vec3 point;
         void main() {
           point = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, position.y - (hanHigh > 0. ? .05 : 0.), position.z, 1.);
         }`,
       fragmentShader: `
         ${visibility}
@@ -135,17 +123,22 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         varying vec3 point;
         uniform vec3 color, sun, sunColor, skyTop, skyLow;
         uniform float waterDusk;
-        uniform bool softDusk, hanFlight;
-        uniform float hanTime;
+        uniform bool softDusk;
+        uniform float hanTime, hanHigh;
         uniform sampler2D materialLayers;
         ${waterSky}
         ${waterRelief}
         ${waterWaves}
         ${waterAerial}
+        // 높은 곳에서는 조각의 변마다 1m 안쪽까지 깔아 둔다. 두 수면이 만나는 변에 하늘빛 점선이 비치지 않는다.
+        bool hanEdge(vec2 at) {
+          vec2 side = abs(fract((at - farCellCorner) / farCellSize + .5) - .5) * farCellSize;
+          return hanHigh > 0. && min(side.x, side.y) < 1.;
+        }
         void main() {
           vec2 uv = hanUv(point.xz);
           float cover = hanDepth(uv);
-          if (!hanShown(point.xz) || cover < .5) discard;
+          if (cover < .5 || !hanShown(point.xz) && !hanEdge(point.xz)) discard;
           vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z)) : normalize(cameraPosition - point);
           // The same moving water from the ground and from the air. Depth and open water come from the mask around the point.
           vec2 step = 2. / vec2(textureSize(hanCover, 0));
@@ -153,7 +146,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
                             min(hanDepth(uv + vec2(0., step.y)), hanDepth(uv - vec2(0., step.y))));
           float depth = mix(.12, 1., smoothstep(.25, .9, shore));
           vec2 relief = riverbedRelief(point.xz, smoothstep(.6, 1., shore));
-          vec3 water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, waterDusk, hanTime, depth, hanFlight || softDusk, relief);
+          vec3 water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, waterDusk, hanTime, depth, softDusk, relief, hanHigh);
           gl_FragColor = vec4(water, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -179,10 +172,9 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
   }
   return {
     group, uniforms,
-    update(target, inner, outer, shown, flight = false, seconds = 0) {
+    update(target, inner, outer, shown, seconds = 0, height = 0) {
+      uniforms.hanHigh.value = highAbove(height);
       group.visible = shown;
-      mesh.geometry = flight ? skin : geometry;
-      uniforms.hanFlight.value = flight;
       uniforms.hanTime.value = seconds;
       uniforms.hanAim.value.set(target.x, target.z);
       uniforms.hanInner.value = inner;
@@ -195,7 +187,6 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
       map.image?.close?.();
       map.dispose();
       geometry.dispose();
-      skin.dispose();
       group.traverse(object => {
         if (object !== mesh) object.geometry?.dispose();
         object.material?.dispose();

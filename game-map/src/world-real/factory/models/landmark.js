@@ -22,7 +22,10 @@ const PLAIN = { bay: 3, width: 1.7, sill: .95, head: .55 };
 /** 밤에 비는 건물: 성당·교회·절, 살창을 단 한옥과 궁궐 전각, 박물관·미술관·기념관, 이름으로만 알 수 있는 궁궐 문·사당·정자. 대학의 주년 기념관은 강의동이라 뺀다. */
 const heritage = /^(사직단|종묘|경복궁 |창덕궁 |창경궁 |경희궁 |덕수궁 )|대웅전|극락보전|판전|부군당|무후묘|대교당|총무당|순교성지|보신각|^(팔각정|석파정|황학정|용왕정|중명전|길상사|보광사|불광사|영화사|삼천사|성불사|지덕사|청권사)$/u;
 const settled = ({ type, name = '', skin }) => type === 'church' || type === 'hanok' || skin?.window === 'lattice' || heritage.test(name);
-const quiet = a => settled(a) && (a.type !== 'hanok' || a.skin?.window === 'lattice') || museum(a), museum = ({ type, name = '' }) => type === 'culture' && /박물관|미술관|기념관|역사관|전시관/u.test(name) && !/주년/u.test(name);
+const quiet = a => settled(a) && (a.type !== 'hanok' || a.skin?.window === 'lattice') || a.type === 'faith' || a.type === 'temple' || museum(a), museum = ({ type, name = '' }) => type === 'culture' && /박물관|미술관|기념관|역사관|전시관/u.test(name) && !/주년/u.test(name);
+
+/** 윤곽을 감싸는 네모의 짧은 변. */
+const middleSpan = ring => { const xs = ring.map(p => p[0]), zs = ring.map(p => p[1]); return Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)); };
 
 /** 모든 명소가 물려받는 몸: 벽, 창, 1층, 출입구, 지붕, 옥상, 간판. 종류마다 다른 것만 아래에서 바꾼다. */
 class Landmark {
@@ -281,11 +284,18 @@ class Round extends Hall {
 class Hanok extends Landmark {
   plain = true;
   body = { kind: 'stucco', color: '#eee7d8' }; base = { kind: 'stone-rough', color: '#aaa499' };
-  /** 나무 기둥과 회벽, 살창. 지붕은 윤곽을 감싸는 네모의 기와 우진각. */
-  walls() { const { m } = this, wood = '#6b4630', top = Math.max(2.6, this.H * .55); this.eave = top; for (const [i, e] of this.edges.entries()) { m.slab(e, 0, e.L, FOOT, .35, 0, .5, this.foot, 'ft'); m.slab(e, 0, e.L, .35, top, 0, 0, this.wall, 'f'); const n = Math.max(1, Math.round(e.L / 2.6)), w = e.L / n; for (let k = 0; k <= n; k++) m.bar(e, k * w, (.35 + top) / 2, .03, [.24, top - .35, .24], wood, matt); m.leaf(e, rect(0, e.L, top - .3, top, .06), wood, matt); for (let k = 0; k < n; k++) if (w > 1.4 && (e === this.front || (k + i) % 2)) { m.leaf(e, rect(k * w + .3, (k + 1) * w - .3, .6, top - .45, .05), '#efe6cf', matt); if (m.fine) for (let u = k * w + .3; u < (k + 1) * w - .25; u += .26) m.leaf(e, rect(u - .02, u + .02, .6, top - .45, .07), wood, matt); } } }
+  /** 나무 기둥과 회벽, 살창. 지붕은 윤곽을 감싸는 네모의 기와 우진각. args.hall은 절과 사당의 전각이다: 층수로 어림한 높이가 깊이에 맞지 않으면 처마와 물매를 깊이로 정한다. */
+  walls() { const { m } = this, wood = '#6b4630', span = middleSpan(this.a.ring), top = Math.max(2.6, this.H * .55, this.a.hall ? Math.min(6.4, span * .22 + 1.4) : 0); this.eave = top; if (this.a.hall) this.rise = Math.max(1.4, (span + 2.2) * .32); for (const [i, e] of this.edges.entries()) { m.slab(e, 0, e.L, FOOT, .35, 0, .5, this.foot, 'ft'); m.slab(e, 0, e.L, .35, top, 0, 0, this.wall, 'f'); const n = Math.max(1, Math.round(e.L / 2.6)), w = e.L / n; for (let k = 0; k <= n; k++) m.bar(e, k * w, (.35 + top) / 2, .03, [.24, top - .35, .24], wood, matt); m.leaf(e, rect(0, e.L, top - .3, top, .06), wood, matt); for (let k = 0; k < n; k++) if (w > 1.4 && (e === this.front || (k + i) % 2)) { m.leaf(e, rect(k * w + .3, (k + 1) * w - .3, .6, top - .45, .05), '#efe6cf', matt); if (m.fine) for (let u = k * w + .3; u < (k + 1) * w - .25; u += .26) m.leaf(e, rect(u - .02, u + .02, .6, top - .45, .07), wood, matt); } } }
   roof() {
-    const { m } = this, e = this.front, tile = m.finish('roof-tile', '#4a4f52', .2, .4), us = [], ws = []; for (const [x, z] of this.a.ring) { us.push((x - e.ox) * e.tx + (z - e.oz) * e.tz); ws.push((x - e.ox) * e.nx + (z - e.oz) * e.nz); }
-    const a = Math.min(...us) - 1.1, b = Math.max(...us) + 1.1, c = Math.min(...ws) - 1.1, d = Math.max(...ws) + 1.1, y = this.eave, h = Math.max(1.3, Math.min(this.H - y + .4, Math.min(b - a, d - c) * .36)), wide = b - a >= d - c, inset = Math.min(b - a, d - c) * .34;
+    const { m } = this, e = this.front, tile = m.finish('roof-tile', '#4a4f52', .2, .4), us = [], ws = [], r8 = this.a.ring, around = r8.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - r8[i][0], p[1] - r8[i][1]), 0);
+    // 육각·팔각 정자는 추녀가 가운데 한 점으로 모인다.
+    if (r8.length > 6 && r8.length < 11 && 4 * Math.PI * this.a.area / around ** 2 > .84) {
+      const [x, z] = this.mid, out = r8.map(([p, q]) => { const d = Math.hypot(p - x, q - z), k = (d + 1.1) / d; return [x + (p - x) * k, z + (q - z) * k]; }), peak = this.eave + Math.sqrt(this.a.area) * .32;
+      for (let i = 1; i < out.length; i++) { const [a, b] = [out[i - 1], out[i]], hint = [(a[0] + b[0]) / 2 - x, 3, (a[1] + b[1]) / 2 - z]; m.poly([[a[0], this.eave, a[1]], [b[0], this.eave, b[1]], [x, peak, z]], tile, hint); m.poly([[a[0], this.eave, a[1]], [b[0], this.eave, b[1]], [x, this.eave, z]], m.finish('wood', '#7a5238', .2, .3), [0, -1, 0]); }
+      return;
+    }
+    for (const [x, z] of this.a.ring) { us.push((x - e.ox) * e.tx + (z - e.oz) * e.tz); ws.push((x - e.ox) * e.nx + (z - e.oz) * e.nz); }
+    const a = Math.min(...us) - 1.1, b = Math.max(...us) + 1.1, c = Math.min(...ws) - 1.1, d = Math.max(...ws) + 1.1, y = this.eave, h = this.rise ?? Math.max(1.3, Math.min(this.H - y + .4, Math.min(b - a, d - c) * .36)), wide = b - a >= d - c, inset = Math.min(b - a, d - c) * .34;
     const r = wide ? [[a + inset, y + h, (c + d) / 2], [b - inset, y + h, (c + d) / 2]] : [[(a + b) / 2, y + h, c + inset], [(a + b) / 2, y + h, d - inset]], p = [[a, y, c], [b, y, c], [b, y, d], [a, y, d]];
     const sides = wide ? [[p[3], p[2], r[1], r[0], [0, .8, 1]], [p[1], p[0], r[0], r[1], [0, .8, -1]], [p[0], p[3], r[0], r[0], [-1, .8, 0]], [p[2], p[1], r[1], r[1], [1, .8, 0]]] : [[p[3], p[2], r[1], r[1], [0, .8, 1]], [p[1], p[0], r[0], r[0], [0, .8, -1]], [p[0], p[3], r[1], r[0], [-1, .8, 0]], [p[2], p[1], r[0], r[1], [1, .8, 0]]];
     for (const [s, t, u, v, out] of sides) m.sheet(e, u === v ? [s, t, u] : [s, t, u, v], tile, out); m.sheet(e, p, m.finish('wood', '#7a5238', .2, .3), [0, -1, 0]);
@@ -293,6 +303,16 @@ class Hanok extends Landmark {
   }
   rooftop() {} sign() { super.sign(this.front, this.eave - .75, .42, '#f1ead6', '#3a2a20'); }
 }
+/** 여러 층의 절: 아래층은 벽과 창이고 맨 위에 전각의 처마와 기와지붕을 얹는다. 만자나 현판은 사진으로 확인한 전용 모형에만 단다. */
+class Temple extends Hanok {
+  plain = false; body = { kind: 'stone', color: '#d3ccbd' }; base = { kind: 'stone-rough', color: '#a39c90' }; win = { bay: 3, width: 1.8, sill: .8, head: .6 }; canopy = [6, 2.6]; steps = 4; frame = '#5b4636';
+  constructor(m, a) { const e = middleSpan(a.ring), rise = Math.min(e * .32, Math.max(2.4, (a.height ?? 9) * .3)); super(m, { ...a, height: (a.height ?? 9) - rise }); this.rise = rise; this.eave = this.H; }
+  walls() { Landmark.prototype.walls.call(this); }
+  crown(e) { this.m.slab(e, 0, e.L, this.H - .7, this.H, 0, 0, this.wall, 'f'); this.m.leaf(e, rect(0, e.L, this.H - .8, this.H - .25, .06), '#7a3a2c', matt); }
+  sign() {}
+}
+/** 종교를 알 수 없거나 십자가 모형이 맞지 않는 종교 건물. 어떤 종교의 상징도 달지 않는다. */
+class Faith extends Landmark { body = { kind: 'stone', color: '#cfc7b8' }; win = { bay: 2.8, width: 1.2, sill: .7, head: .5 }; canopy = [5, 2.4]; steps = 3; board = null; ink = '#4a4138'; }
 
 class Exit extends Landmark {
   plain = true;
@@ -303,7 +323,7 @@ class Exit extends Landmark {
   feature() { const { m } = this, e = this.front, p = [e.L + .5, 1.1]; m.parts.bar(m.place(m.on(e, p[0], 0, p[1])), m.place(m.on(e, p[0], 3.6, p[1])), .06, '#4a4f52', { sides: 6, ...metal }); m.bar(e, p[0], 3.3, p[1], [.8, .8, .14], '#1f4f93', glow); }
 }
 
-export const classes = { exit: Exit, round: Round, complex: Complex, school: School, university: University, kids: Kids, apartment: Apartment, office: Office, civic: Civic, police: Police, fire: FireHouse, hospital: Hospital, church: Church, culture: Culture, station: Station, parking: Parking, retail: Retail, shops: Shops, house: House, hall: Hall, hanok: Hanok };
+export const classes = { exit: Exit, round: Round, complex: Complex, school: School, university: University, kids: Kids, apartment: Apartment, office: Office, civic: Civic, police: Police, fire: FireHouse, hospital: Hospital, church: Church, culture: Culture, station: Station, parking: Parking, retail: Retail, shops: Shops, house: House, hall: Hall, hanok: Hanok, temple: Temple, faith: Faith };
 export function landmark(lib, { args, building, ...place }) {
   if (!Object.hasOwn(classes, args?.type)) throw new Error('모르는 명소 종류: ' + args?.type);
   const ring = building.ring, area = Math.abs(ring.reduce((sum, [x, z], i) => { const [p, q] = ring[(i + 1) % ring.length]; return sum + x * q - p * z; }, 0)) / 2;

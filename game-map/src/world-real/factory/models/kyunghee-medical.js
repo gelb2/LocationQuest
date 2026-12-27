@@ -53,7 +53,7 @@ export function kyungheeMedical(lib, place = {}) {
     if (!open) wards(f, L, LOW, TOP + .9, [[.75, L - .55, 1]], 20 + i);
     else for (const [j, y] of rows.entries()) {
       m.slab(f, 0, L, y - .4, y + .95, -.25, 0, edge, 'ftu'); m.slab(f, 0, L, y + .1, y + .95, -.25, -.25, wall, 'f');
-      m.slab(f, 0, L, y - .4, y, -2, -.2, shade, 'ut');
+      m.slab(f, 0, L, y - .4, j ? y : y + .02, -2, -.25, shade, j ? 'ut' : 't');
       curtain(m, f, 0, L, y, y + STOREY - .4, -2, { bay: 1.2, row: 1.75, tones: pane, frame: '#23292d', seed: i * 12 + j, rooms: 'window' });
       if (i % 2 === 0 && m.fine) m.slab(f, L - .2, L + .2, y + .95, y + STOREY - .4, -2, -.4, wall, 'flr');
     }
@@ -84,7 +84,7 @@ export function kyungheeMedical(lib, place = {}) {
   // 5. 간판: 초록 고리와 남색 글자가 활꼴 벽을 따라 한 자씩 놓인다.
   const size = 2.3, y = TOP + 2.6, on = x => { const i = Math.min(at.length - 2, Math.max(0, cuts.findIndex(v => v > x) - 1)), a = at[i], b = at[i + 1], L = Math.hypot(b[0] - a[0], b[1] - a[1]); return [face(a[0], a[1], -(b[1] - a[1]) / L, (b[0] - a[0]) / L), (x - a[0]) / (b[0] - a[0]) * L]; };
   if (m.fine) [...'경희의료원'].forEach((char, i) => { const [f, u] = on(15.6 + i * 3.1); letters(m, f, char, u, y, .22, size, '#1f3566', { thick: .16, finish: { rough: .5, metal: .1, glow: .35 } }); });
-  const [f, u] = on(12.4), disc = (cu, cy, r, hole, color) => { for (let k = 0; k < 14; k++) { const p = k * Math.PI / 7, q = (k + 1) * Math.PI / 7, v = (r, t) => [cu + Math.cos(t) * r, cy + Math.sin(t) * r, .2]; m.leaf(f, [v(hole, p), v(r, p), v(r, q), v(hole, q)], color, matt); } };
-  disc(u - .7, y + 1.7, 1.15, .55, '#1f8a78'); disc(u + .5, y + .7, .95, 0, '#4a5f92'); disc(u - .8, y + .2, .8, 0, '#8d9dbb');
+  const [f, u] = on(12.4), disc = (cu, cy, r, hole, color, w) => { for (let k = 0; k < 14; k++) { const p = k * Math.PI / 7, q = (k + 1) * Math.PI / 7, v = (r, t) => [cu + Math.cos(t) * r, cy + Math.sin(t) * r, w]; m.leaf(f, [v(hole, p), v(r, p), v(r, q), v(hole, q)], color, matt); } };
+  disc(u - .7, y + 1.7, 1.15, .55, '#1f8a78', .2); disc(u + .5, y + .7, .95, 0, '#4a5f92', .22); disc(u - .8, y + .2, .8, 0, '#8d9dbb', .24);
   return m.build('경희의료원 본관');
 }

@@ -9,9 +9,18 @@ export function shadowArea(camera, [west, north, east, south], floor = 6) {
   const drop = Math.max(.02, -forward.y), height = Math.max(4, camera.position.y - floor);
   const toGround = height / drop;
   let reach, along;
-  if (camera.isPerspectiveCamera) {
+  if (camera.userData.seoulFlight) {
+    // 첫 화면은 멀리서 비스듬히 내려다본다. 화면 가운데의 땅을 둘러싸야 위쪽 끝까지 그림자가 든다.
+    along = toGround;
+    reach = toGround * .7;
+  } else if (camera.isPerspectiveCamera) {
     along = Math.min(toGround, 60 + height * 1.4, 260);
     reach = along * 1.05 + height * .5 + 45;
+    if (camera.userData.mapAerial) {
+      // 위에서 볼 때는 화면 가운데의 땅을 덮는다. 눈 밑을 덮으면 물러날수록 화면 위쪽에 그림자가 없다.
+      along = Math.min(toGround, 60 + height * 1.4);
+      reach = Math.max(reach, along * Math.tan(camera.fov * Math.PI / 360) * Math.hypot(camera.aspect, 1) * .92);
+    }
   } else {
     along = toGround;
     reach = Math.hypot(camera.top, camera.right) / camera.zoom * .92;

@@ -10,31 +10,17 @@
  "publishReason": "공공 자료와 OpenStreetMap이 이름·위치로 일치하는 강북구 구역 장소(두 원천 대조). 현장 확인 전",
  "places": [
   {
-   "name": "강북문화예술회관",
-   "kind": "공연장",
-   "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/638",
-   "latitude": 37.64099,
-   "longitude": 127.013878,
-   "address": "서울특별시",
-   "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
-   }
-  },
-  {
    "name": "강북솔밭국악당",
    "kind": "공연장",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/1027",
-   "latitude": 37.654697,
-   "longitude": 127.012711,
+   "record": "OA-16021/3080000-CDFE1230002020000001",
+   "latitude": 37.654678,
+   "longitude": 127.012675,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공연장 인허가 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
@@ -125,28 +111,28 @@
    "name": "근현대사기념관",
    "kind": "기념물",
    "entrance": "앞에서 전체가 보이게",
-   "record": "OA-15487/392",
-   "latitude": 37.643441,
-   "longitude": 127.002831,
+   "record": "OA-21050/027105",
+   "latitude": 37.643458,
+   "longitude": 127.002818,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울관광재단 서울 관광명소",
+    "url": "https://data.seoul.go.kr/dataList/OA-21050/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "윤극영가옥",
    "kind": "기념물",
    "entrance": "앞에서 전체가 보이게",
-   "record": "OA-15487/1053",
-   "latitude": 37.646471,
-   "longitude": 127.010882,
+   "record": "OA-15446/246",
+   "latitude": 37.646424,
+   "longitude": 127.0109,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 서울미래유산 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15446/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {

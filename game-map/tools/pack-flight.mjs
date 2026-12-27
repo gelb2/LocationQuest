@@ -1,10 +1,11 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// 빌드의 마지막 단계: 첫 화면 비행이 지나는 조각과 작전 화면에서 고르는 출발지 12곳의 조각을 조각마다 묶음 하나로 이어 붙인다.
+// 빌드의 마지막 단계: 첫 화면이 내려다보는 조각과 작전 화면에서 고르는 출발지 12곳의 조각을 조각마다 묶음 하나로 이어 붙인다.
 // flight/, starts/, wide/에 <조각>-<해시>.bin으로 적고, tiles/index.json의 flight, starts, wide에 이름을 넣는다. wide는 전투의 둘레가 넓은 데스크톱만 받는다.
+// 동네를 옮길 때 쓰는 모든 구역의 목록·고도·장소와 둘레의 목록은 lists/ 의 묶음 하나로 잇고 index.json의 lists에 이름을 넣는다.
 // 조각과 건물의 파일 이름은 같은 빌드의 목록에서 읽는다. 파일을 고치는 단계가 모두 끝난 뒤에 돌린다.
 //   node game-map/tools/pack-flight.mjs <빌드한 cities/seoul 폴더>
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
@@ -15,8 +16,23 @@ import { cityGraph, roadOrigin, routeLegs } from '../src/battle/navigation-graph
 import { partsHash } from '../src/mapped/building-settings.js';
 import { launchTiles } from '../src/world-real/launch-files.js';
 import { epsg5186, tileFrame } from '../src/mapped/tile-index.js';
-import { flightLead, flightTiles, makeFlyover } from '../src/world-real/flyover.js';
+import { flightTiles, makeFlyover } from '../src/world-real/flyover.js';
 import { tileReach } from '../src/world-real/tile-stream.js';
+
+/** 빌드가 압축한 층의 이름. 압축본이 더 큰 작은 층은 지도가 원본을 이어 부른다. */
+function layerNamed(root, plain, size) {
+  const packed = existsSync(join(root, plain + '.gz'));
+  return [packed && plain + '.gz', (!packed || readFileSync(join(root, plain + '.gz')).length > size) && plain].filter(Boolean);
+}
+
+/** 동네를 옮길 때 지도가 구역마다 먼저 읽는 파일. 지도가 부르는 이름과 같다(mapped/load-scene.js loadRegionPlaces, holdScene). */
+export function listFiles(root) {
+  const folder = join(root, 'data');
+  return (existsSync(folder) ? readdirSync(folder).sort() : []).filter(id => existsSync(join(folder, id, 'manifest.json'))).flatMap(id => {
+    const { layers } = JSON.parse(readFileSync(join(folder, id, 'manifest.json'))), ring = `rings/${id}/manifest.json`;
+    return [`data/${id}/manifest.json`, ...['elevation', 'places'].flatMap(name => layerNamed(root, `data/${id}/${layers[name].file}`, layers[name].bytes)), ...existsSync(join(root, ring)) ? [ring] : []];
+  });
+}
 
 /** 조각 하나를 여는 데 드는 파일의 이름. 지도가 부르는 이름과 같다(mapped/load-scene.js fetchPacked). */
 export function tileFiles(root, index, buildings, id) {
@@ -27,10 +43,7 @@ export function tileFiles(root, index, buildings, id) {
     for (const hash of hashes) if (hash && existsSync(join(root, `buildings/models/${hash}.json.gz`))) files.push(`buildings/models/${hash}.json.gz`);
   }
   for (const [name, [digest, size, key]] of Object.entries(index.tiles[id].layers)) {
-    const plain = `tiles/${id}/${name}-${key ? key + '.bin' : digest.slice(0, 12) + '.json'}`, packed = existsSync(join(root, plain + '.gz'));
-    if (packed) files.push(plain + '.gz');
-    // 압축본이 더 큰 작은 층은 지도가 원본을 이어 부른다.
-    if (!packed || readFileSync(join(root, plain + '.gz')).length > size) files.push(plain);
+    files.push(...layerNamed(root, `tiles/${id}/${name}-${key ? key + '.bin' : digest.slice(0, 12) + '.json'}`, size));
   }
   if (settings) files.push(settings);
   if (buildings?.meshes?.[id]) files.push(`buildings/meshes/${id}-${buildings.meshes[id]}.bin.gz`);
@@ -52,14 +65,13 @@ export function startTiles(index, net, reach = tileReach(true, { battle: true })
 export async function packFlight(root) {
   const path = join(root, 'tiles/index.json'), index = JSON.parse(readFileSync(path)), list = join(root, 'buildings/current.json');
   const buildings = existsSync(list) ? JSON.parse(readFileSync(list)) : undefined;
-  const frame = tileFrame(index, Object.keys(index.regions)[0]), flyover = makeFlyover(frame), arrivals = new Map();
+  const frame = tileFrame(index, Object.keys(index.regions)[0]), flyover = makeFlyover(frame), seen = new Set();
   // 화면 비율마다 보이는 조각이 다르면 모두 담는다.
-  for (const [width, height] of [[844, 390], [1024, 768], [1280, 720], [2560, 1080], [390, 844]]) {
+  for (const [width, height] of [[1280, 720], [1024, 768], [844, 390], [2560, 1080]]) {
     flyover.resize(width, height);
-    const { ordered, first } = flightTiles(flyover, frame);
-    ordered.forEach(([id, at], place) => { if (index.tiles[id]) arrivals.set(id, Math.min(arrivals.get(id) ?? Infinity, place < first || at <= flightLead ? 0 : at)); });
+    for (const id of flightTiles(flyover, frame)) if (index.tiles[id]) seen.add(id);
   }
-  const flying = [...arrivals].sort((a, b) => a[1] - b[1]).map(([id]) => id), filesOf = id => tileFiles(root, index, buildings, id);
+  const flying = [...seen], filesOf = id => tileFiles(root, index, buildings, id);
   const roads = join(root, 'navigation/roads.bin.gz'), net = existsSync(roads) ? cityGraph(await readRoads(new Response(readFileSync(roads)))) : undefined;
   const held = new Set(flying);
   /** 앞 묶음에 없는 조각만 담는다. `first` 는 먼저 받을 묶음의 수이고, 로딩에서 짓는 기본 출발지의 조각이다. */
@@ -69,11 +81,12 @@ export async function packFlight(root) {
     for (const id of ids) held.add(id);
     return { first: ids.filter(id => near.has(id)).length, packs: pack(root, folder, ids, filesOf) };
   }
-  // 비행에서 먼저 받을 것은 첫 시야의 조각이다.
-  const flight = { first: flying.filter(id => !arrivals.get(id)).length, packs: pack(root, 'flight', flying, filesOf) };
+  // 첫 화면에 드는 조각은 모두 로딩에서 짓는다.
+  const flight = { first: flying.length, packs: pack(root, 'flight', flying, filesOf) };
   const starts = landing('starts', true), wide = landing('wide', false);
-  writeFileSync(path, JSON.stringify({ ...index, flight, starts, wide }));
-  return { flight, starts, wide };
+  const regions = listFiles(root), lists = { first: 0, packs: pack(root, 'lists', regions.length ? ['all'] : [], () => regions).map(made => ({ ...made, tiles: [] })) };
+  writeFileSync(path, JSON.stringify({ ...index, flight, starts, wide, lists }));
+  return { flight, starts, wide, lists };
 }
 
 /** 조각마다 그 파일들을 묶음 하나로 잇는다. 조각 하나가 바뀐 배포에서는 그 묶음의 이름만 바뀐다. */
@@ -93,5 +106,5 @@ export function pack(root, folder, ids, filesOf) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) for (const { first, packs } of Object.values(await packFlight(process.argv[2]))) {
-  console.log(packs[0]?.file.split('/')[0], `묶음 ${packs.length}개, 먼저 받는 것 ${first}개`, (packs.reduce((sum, { bytes }) => sum + bytes, 0) / 1e6).toFixed(1) + 'MB');
+  if (packs.length) console.log(packs[0].file.split('/')[0], `묶음 ${packs.length}개, 먼저 받는 것 ${first}개`, (packs.reduce((sum, { bytes }) => sum + bytes, 0) / 1e6).toFixed(1) + 'MB');
 }

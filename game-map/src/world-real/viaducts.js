@@ -3,7 +3,7 @@ import { BufferAttribute } from 'three';
 import { areaIndex } from '../mapped/area-index.js';
 import { deckDepth, sections } from '../mapped/viaducts.js';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
-import { cellSpans } from './part-spans.js';
+import { cellSpanSteps } from './part-spans.js';
 
 const barrier = 1.05, slab = .35, paint = .05, walled = 3.2;
 
@@ -206,7 +206,8 @@ export function* viaductSteps(group, data, ground, mats) {
   if (built && made.railPiers !== undefined) {
     const { geometry } = built, { count } = geometry.attributes.position;
     geometry.setIndex(new BufferAttribute(Uint32Array.from({ length: count }, (_, at) => at), 1));
-    geometry.userData.spans = cellSpans(geometry);
+    yield;
+    geometry.userData.spans = yield* cellSpanSteps(geometry);
   }
   add(parapets, mats.bridge, 'Rail parapets');
   add(white, mats.laneWhite, 'Viaduct lanes');

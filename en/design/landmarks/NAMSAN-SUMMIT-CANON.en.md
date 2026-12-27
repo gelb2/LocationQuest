@@ -202,12 +202,12 @@ The Seoul tile was loaded and `draw` was run for each model. The length of `Part
 
 | Building | Close-up sheet | Triangle count (excluding sign faces) | Location image |
 | --- | --- | ---: | --- |
-| Haeoreum Theater | namsan-haeoreum.jpg | 23,196 | seoul-OA-15487-371.webp |
-| Myeongdong Theater | namsan-myeongdong.jpg | 29,180 | seoul-OA-15487-678.webp |
-| Seoul Namsan Gugakdang | namsan-gugak.jpg | 75,084 | seoul-OA-15487-159.webp |
-| Chungmu Arts Center | namsan-chungmu.jpg | 11,760 | seoul-OA-15487-355.webp |
-| National Jeongdong Theater | namsan-jeongdong.jpg | 3,614 | seoul-OA-15487-26.webp |
-| Drama Center | namsan-drama.jpg | 18,768 | seoul-OA-15487-85.webp |
+| Haeoreum Theater | namsan-haeoreum.jpg | 23,196 | seoul-OA-21052-002971.webp |
+| Myeongdong Theater | namsan-myeongdong.jpg | 29,180 | seoul-OA-16021-3010000-CDFE1230002009000001.webp |
+| Seoul Namsan Gugakdang | namsan-gugak.jpg | 75,084 | seoul-OA-16021-3010000-CDFE1230002007000001.webp |
+| Chungmu Arts Center | namsan-chungmu.jpg | 11,760 | seoul-OA-21052-002446.webp |
+| National Jeongdong Theater | namsan-jeongdong.jpg | 3,614 | seoul-OA-15446-2575.webp |
+| Drama Center | namsan-drama.jpg | 18,768 | seoul-OA-16021-3010000-CDFE1230001962000002.webp |
 
 | Three.js skill | Rules applied |
 | --- | --- |
@@ -240,7 +240,7 @@ The map and terrain rendering workers both read the [park data](../../../game-ma
 
 ## Namsangol Hanok Village
 
-The arrival point for location record OA-15487/73 is at 37.559305 degrees north and 126.99444 degrees east. The Min Family House from Gwanhun-dong, on the east side, was chosen to represent the village as a whole. The long side of the `osm/way/369965861:0` boundary facing the courtyard in tile `-12_-1` sets the roof orientation. A single rectangular roof would cover the inner courtyard. The [Min Family House](../../../game-map/src/world-real/namsangol.js) is built in three sections on the north, east, and west sides, leaving the earthen courtyard open. The shared landmark entrance is omitted when this model is present.
+The arrival point for location record OA-21050/000276 is at 37.559284 degrees north and 126.994477 degrees east. The Min Family House from Gwanhun-dong, on the east side, was chosen to represent the village as a whole. The long side of the `osm/way/369965861:0` boundary facing the courtyard in tile `-12_-1` sets the roof orientation. A single rectangular roof would cover the inner courtyard. The [Min Family House](../../../game-map/src/world-real/namsangol.js) is built in three sections on the north, east, and west sides, leaving the earthen courtyard open. The shared landmark entrance is omitted when this model is present.
 
 The [Seoul Metropolitan Government photos of the Min Family House](https://mediahub.seoul.go.kr/archives/1220104) are used to check the roof tiles, rafters and traditional lanterns under the eaves, white west wall, interior columns and wooden floor, and stone retaining walls. The [house description in the Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0024156) was also consulted. Eave heights, column spacing, door and window lattice patterns, courtyard slope, and figure placement are estimates for rendering. Each building's measured restoration scope is treated separately.
 
@@ -278,10 +278,10 @@ Footprint 11170000087930 west of N Seoul Tower overlaps the lattice tower in OSM
 
 ### Chojun Textile and Quilt Museum and Sosulguem Gallery on Namsan
 
-The model uses a cross-check of entries 286 and 1061 in Seoul’s Cultural Spaces dataset OA-15487, VWorld AL_D010_11_20261209, the building register, and road outlines. Both missions use their existing coordinates.
+The models are cross-checked against VWorld AL_D010_11_20261209, the building register, and road outlines. The quilt museum is a place from the national museum and art gallery standard dataset. Sosulguem Gallery is not in the place list. Only its model stands, at the coordinates in the [Namsan landmark list](../../../game-map/geodata/cities/seoul/landmarks/namsan.json). The Hanyangdoseong exhibition hall works the same way.
 
 - The Chojun Textile and Quilt Museum uses the angled footprint, 11.9m height, and 3 floors of the Namsan-dong Jeil Building (11140000010260). [Seoul’s official tourism photos](https://korean.visitseoul.net/museum/초전섬유퀼트박물관/KOP006463) 3588·75487·75488 show pink stone cladding and bands, two rows of large windows, small square windows, a rounded entrance canopy, a garage, and stairs. The 86° orientation toward Toegye-ro 18-gil, entrance height and detailed dimensions, and the unseen rear are estimates.
-- Sosulguem Gallery occupies the 1st floor of the Blue Building (11170000089890). The model includes the white lettering and shapes on the glass in Seoul’s featured photo 1061, along with the concrete columns, wall lights, triangular pattern, display stand, and flooring shown in the [gallery directions video](https://sosulguem.com/location). At 13 seconds, the video provides a reference for the 8 horizontal bars of the grid, one display stand, and a vase. Both VWorld and the building register list 2 floors and a height of 7.3m. The facade facing Sinheung-ro 20-gil at 56.7°, door and light fixture dimensions, display stand position, 2nd-floor cladding and windows, and rear are estimates.
+- Sosulguem Gallery occupies the 1st floor of the Blue Building (11170000089890). The model has white lettering and shapes on the glass, along with the concrete columns, wall lights, triangular pattern, display stand, and flooring shown in the [gallery directions video](https://sosulguem.com/location). At 13 seconds, the video provides a reference for the 8 horizontal bars of the grid, one display stand, and a vase. Both VWorld and the building register list 2 floors and a height of 7.3m. The facade facing Sinheung-ro 20-gil at 56.7°, lettering and shapes on the glass, door and light fixture dimensions, display stand position, 2nd-floor cladding and windows, and rear are estimates.
 
 ### Guide maps and playground equipment for two parks on Namsan
 
@@ -291,7 +291,7 @@ The guide maps put north at the top and show green spaces, roads, walking paths,
 
 ### Korea House Folk Theater
 
-Use the registered coordinates from Seoul’s Cultural Spaces dataset OA-15487/681. Seoul’s featured photo and the theater photos on the [Korea Heritage Agency’s venue rental page](https://www.kh.or.kr/cms/content/view/556) show the stage from the audience seats. For the exterior, cross-check the front and central courtyard photos from the same sources with [Korea House venues](https://www.kh.or.kr/cms/content/view/1612) and Figure 3-6 on page 39 and Figure 3-8 on page 41 of Daejeon Sejong Research Institute Policy Study 2021-16, [Traditional Food in Sejong City and Ways to Use It as Cultural Content](https://www.dji.re.kr/download.es?bid=0001&f_path=board&filename=16306421513511.pdf&filenameOrg=16.pdf#page=57). From the front courtyard, the Folk Theater is on the left and Haeringwan is in the center. Chwiseongwan is a separate building with horizontal slats around it.
+The place record comes from Seoul’s performance hall license dataset OA-16021. The theater photos on the [Korea Heritage Agency’s venue rental page](https://www.kh.or.kr/cms/content/view/556) show the stage from the audience seats. For the exterior, cross-check the front and central courtyard photos from the same sources with [Korea House venues](https://www.kh.or.kr/cms/content/view/1612) and Figure 3-6 on page 39 and Figure 3-8 on page 41 of Daejeon Sejong Research Institute Policy Study 2021-16, [Traditional Food in Sejong City and Ways to Use It as Cultural Content](https://www.dji.re.kr/download.es?bid=0001&f_path=board&filename=16306421513511.pdf&filenameOrg=16.pdf#page=57). From the front courtyard, the Folk Theater is on the left and Haeringwan is in the center. Chwiseongwan is a separate building with horizontal slats around it.
 
 In VWorld AL_D010_11_20261209, 11140000096310 contains the hanok buildings around the central courtyard and Chwiseongwan in a single footprint. The building register for 80-2 Pil-dong 2-ga lists a structure with 1 above-ground floor and a height of 6.5m and another with 4 above-ground floors and a height of 17.4m. Keep the source footprint and render the buildings separately using the bends in the outline and the site plan. The orientation of 292° toward the front courtyard, boundaries between buildings, eave heights, door and window spacing, bases, stairs, and information plaques are modeling values. The photo target is the front courtyard side of the hanok that houses the theater.
 

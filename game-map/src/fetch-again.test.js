@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { fetchAgain } from '../../game-mode/src/fetch-again.js';
+import { fetchAgain, receivedAhead } from '../../game-mode/src/fetch-again.js';
 
 function replies(t, ...list) {
   const original = globalThis.fetch;
@@ -38,4 +38,11 @@ test('화면을 떠나면 다시 받지 않는다', async t => {
   setImmediate(() => leave.abort());
   await assert.rejects(answer, { name: 'AbortError' });
   assert.equal(calls(), 1);
+});
+test('로딩에서 받아 둔 파일은 서버에 묻지 않고, 따로 정한 방식이 있으면 그것을 따른다', async () => {
+  const asked = [], fetcher = async (url, { signal, ...rest }) => { asked.push([url, rest]); return new Response('a'); };
+  await fetchAgain('/sfx/one.ogg', { fetcher });
+  receivedAhead('/sfx/one.ogg');
+  for (const [url, options] of [['/sfx/one.ogg'], ['/sfx/two.ogg'], ['/sfx/one.ogg', { cache: 'no-cache' }]]) await fetchAgain(url, { ...options, fetcher });
+  assert.deepEqual(asked, [['/sfx/one.ogg', {}], ['/sfx/one.ogg', { cache: 'force-cache' }], ['/sfx/two.ogg', {}], ['/sfx/one.ogg', { cache: 'no-cache' }]]);
 });

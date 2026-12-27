@@ -2,7 +2,7 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
-import { detailLayer } from './detail-range.js';
+import { detailLayer, highAbove } from './detail-range.js';
 import { cellSpans } from './part-spans.js';
 import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
@@ -37,7 +37,7 @@ export async function farFiles(base, { signal, fetcher = fetchAgain } = {}) {
 
 /** The city and 4 km around it at 75 m, as tools/geography/build_far_ground.py made it: heights, one picture and a box for each building.
  * `origin` is the EPSG:5186 easting and northing of the scene's origin. */
-export async function loadFarGround(base, origin, { signal, anisotropy = 4, detail, windows, han, models, flight, compress, fetcher = fetchAgain } = {}) {
+export async function loadFarGround(base, origin, { signal, anisotropy = 4, detail, windows, han, models, compress, fetcher = fetchAgain } = {}) {
   const meta = readJson(await fetchChecked(base + 'far/ground.json', fetcher, signal, 10_000));
   const { size, pitch } = meta.heights;
   if (meta.schemaVersion !== 1 || meta.projection !== 'EPSG:5186' || !(size > 2) || !(pitch > 0) || !Number.isInteger(meta.boxes?.count)) throw new Error('먼 땅 자료의 형식이 다릅니다.');
@@ -50,7 +50,7 @@ export async function loadFarGround(base, origin, { signal, anisotropy = 4, deta
   const heights = Float32Array.from(heightFile.packed ? restoreHeights(bytes) : new Uint16Array(bytes.slice().buffer), value => value / 10);
   // 터치 기기의 먼 땅 그림은 작업 스레드가 ASTC 4×4 로 담는다.
   const picture = compress ? await packedPicture(image, signal) : await createImageBitmap(new Blob([image], { type: 'image/webp' }));
-  return makeFarGround(meta, heights, picture, meta.boxes.walls ? unpackBoxes(boxBytes, meta.boxes) : readBoxes(boxBytes, meta.boxes.count), origin, { anisotropy, detail, windows, han: river, models: landmarks?.models, flight });
+  return makeFarGround(meta, heights, picture, meta.boxes.walls ? unpackBoxes(boxBytes, meta.boxes) : readBoxes(boxBytes, meta.boxes.count), origin, { anisotropy, detail, windows, han: river, models: landmarks?.models });
 }
 
 export function restoreHeights(bytes) {
@@ -87,7 +87,7 @@ function groundTextures(heights, size, picture, anisotropy) {
   return { field, map };
 }
 
-export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, han, models, flight, phone = touch } = {}) {
+export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, han, models, phone = touch } = {}) {
   const { pitch, size } = meta.heights;
   const { field, map } = groundTextures(heights, size, picture, anisotropy);
   // Scene x and z of the first height and of the picture's north-west corner.
@@ -97,10 +97,9 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     farHeights: { value: field }, farFirst: { value: first }, farCorner: { value: corner }, farSpan: { value: meta.span },
     farPitch: { value: pitch }, farSize: { value: size }, farAim: { value: new THREE.Vector2() }, farInner: { value: 800 }, farOuter: { value: 1e9 }, farDetail: { value: detail },
     farCells: { value: 0 }, farCellCorner: { value: new THREE.Vector2() }, farCellSize: { value: 960 },
-    farFlight: { value: false },
-    farLift: { value: 0 },
     ...boxTones(meta.boxes),
     farGlow: { value: 0 },
+    farLift: { value: 0 },
     ...han?.uniforms,
     farRidgeInner: { value: 800 },
   };
@@ -108,15 +107,6 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   const water = { color: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() },
     skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, waterDusk: { value: 0 }, softDusk: { value: false } };
   const material = groundPaint(map, uniforms, han, water);
-  const extent = (size - 1) * pitch, aerialSegments = Math.ceil(size / 2);
-  const aerialGround = flight ? new THREE.Mesh(
-    new THREE.PlaneGeometry(extent, extent, aerialSegments, aerialSegments).rotateX(-Math.PI / 2), material) : undefined;
-  if (aerialGround) {
-    aerialGround.name = 'Flight terrain';
-    aerialGround.position.set(first.x + extent / 2, 0, first.y + extent / 2);
-    aerialGround.layers.set(detailLayer);
-    aerialGround.frustumCulled = false;
-  }
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
   const squares = geometry.index.array.slice(), drawnFor = {};
   geometry.index.setUsage(THREE.DynamicDrawUsage);
@@ -153,12 +143,11 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   // The boxes stand in scene metres; the grid moves under them.
   const group = new THREE.Group();
   group.add(mesh, buildings, ridge, edge.mesh);
-  if (aerialGround) group.add(aerialGround);
   group.visible = false;
+  let dusk = 0;
 
   return {
     mesh: group,
-    flight: Boolean(aerialGround),
     /** Reach of the grid from where the camera looks. */
     reach: cells * pitch / 2,
     /** How far from the eye the farthest ridge is drawn, after it is drawn nearer along its sight line. */
@@ -166,15 +155,14 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     /** Drawn past `inner` metres of the aim and where a tile is not built yet (`cells`, whose north-west corner is at `corner`),
      * out to `outer` metres. On the ground it is drawn only while a tile near the camera is not built. The grid's nodes stay on the heights' nodes. */
     update(camera, target, { inner, outer = 1e9, cells, corner, size, shown, ridges = 0, battle = false }) {
-      const flight = camera.userData.seoulFlight === true;
-      const aerial = flight || (han && camera.userData.mapAerial === true);
-      uniforms.farFlight.value = flight;
+      const aerial = Boolean(han) && camera.userData.mapAerial === true;
+      // 높이 물러난 자유모드에서는 해 질 무렵 산의 그늘이 검은 구멍으로 보이지 않게 옅은 하늘빛을 더한다. 첫 화면과 땅에서 본 지도, 전투는 그대로다.
+      uniforms.farLift.value = camera.userData.mapAerial ? dusk * .45 * highAbove(camera.userData.mapHeight) : 0;
       group.visible = shown || ridges > 0;
-      mesh.visible = shown && !(flight && aerialGround);
-      if (shown && !flight) edge.update(cells, corner, size);
-      edge.mesh.visible = shown && !flight && edge.mesh.geometry.drawRange.count > 0;
+      mesh.visible = shown;
+      if (shown) edge.update(cells, corner, size);
+      edge.mesh.visible = shown && edge.mesh.geometry.drawRange.count > 0;
       buildings.visible = shown;
-      if (aerialGround) aerialGround.visible = shown && flight;
       ridge.visible = ridges > 0;
       if (!group.visible) return;
       const sx = first.x + Math.round((target.x - first.x) / pitch) * pitch;
@@ -188,7 +176,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       if (!shown && !(battle && phone)) return;
       mesh.position.set(sx, 0, sz);
       if (mesh.visible) thin(sx, sz, cells, corner[0], corner[1], size, inner, outer);
-      standing.follow(camera, target, { inner, outer, cells, corner, size, battle, flight, aerial });
+      standing.follow(camera, target, { inner, outer, cells, corner, size, battle, aerial });
       uniforms.farAim.value.set(target.x, target.z);
       uniforms.farInner.value = inner;
       uniforms.farOuter.value = outer;
@@ -199,11 +187,10 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     light(profile) {
       lightWater(water, profile, Boolean(han));
       uniforms.farGlow.value = profile.glow * .62;
-      uniforms.farLift.value = profile.sky.lift ?? 0;
+      dusk = profile.waterDusk ?? 0;
     },
     dispose() {
       for (const item of [geometry, edge.mesh.geometry, material, box, boxMaterial, ridgeGeometry, ridgeMaterial, field, map]) item.dispose();
-      aerialGround?.geometry.dispose();
       picture.close?.();
     },
   };

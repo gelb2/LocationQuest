@@ -10,10 +10,11 @@ import { runFrames } from '../mapped/frame-loop.js';
 import { say } from '../shared/copy/index.js';
 import { buildScene } from './scene.js';
 import { buildTileWorld } from './tile-world.js';
-import { closePlanWorker } from './plan-textures.js';
+import { closePlanWorker, planHelper } from './plan-textures.js';
 import { withRing } from '../mapped/load-scene.js';
 import { tileFrame } from '../mapped/tile-index.js';
 import { letLostGo, sceneLifetime, shortPasses, solidContext, useFirstVertex } from '../webgl-resources.js';
+import { detailReach } from './detail-range.js';
 import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
 import { makeFlyover, preparationQueue } from './flyover.js';
@@ -77,7 +78,7 @@ async function firstTiles({ world, heights, data, tiles, flyover, places, middle
   const at = places.modelAt(spot) ?? spot?.point;
   const center = tiles.recovery ? tiles.at : at;
   const [x, z] = start?.at ?? (kept && [kept.target[0], kept.target[2]]) ?? center ?? tiles.at ?? middle;
-  if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close : Boolean(spot)), !tiles.battle && !tiles.board);
+  if (!flyover) await world.opening(new THREE.Vector3(x, 0, z), tiles.battle || (kept ? kept.close || Math.hypot(...kept.offset) < detailReach : Boolean(spot)), !tiles.battle && !tiles.board);
   // The places' heights come from the tiles now that the ground under them has arrived.
   heights.set(data.places.landmarks);
   performance.mark('첫 조각 준비');
@@ -116,11 +117,14 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const cameras = mappedCamera(renderer.domElement, data.manifest.focus ?? data.manifest.bounds, {
       narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0), free: Boolean(tiles), board: world.board, azimuth: view.has('azimuth') ? Number(view.get('azimuth')) : undefined,
       roofAt: places.space.topAt, shot: places.shot, changed() { gate.mark(); sample.reset(); },
+      rising(share) { light.rise(share); places.leave(cameras.target); },
     });
     lifetime.defer(cameras.dispose);
     const loadingQueue = preparationQueue(flightLoading), exploringQueue = preparationQueue(flightWork, undefined, undefined, .25), playingQueue = preparationQueue(flightWork);
-    // 모드가 노는 동안에는 한 장을 오래 그린다고 준비를 더 하지 않는다. 느린 장이 더 느려진다. 나가는 동안은 사람이 기다리므로 줄이지 않는다.
-    const prepare = work => (guest?.starting || flight.waiting ? loadingQueue : guest?.now && !guest.leaving ? playingQueue : exploringQueue)(work);
+    // 지도를 가린 동안에는 한 몫(탐색의 조각은 24ms, 나머지는 10ms)을 짓고 화면 갱신을 기다리지 않는다. 기다리면 33ms 가운데 9ms를 논다.
+    const coveredQueue = preparationQueue(flightLoading, next => setTimeout(next, 1));
+    // 모드가 노는 동안에는 한 장을 오래 그린다고 준비를 더 하지 않는다. 느린 장이 더 느려진다. 나가는 동안은 멈춘 그림을 다시 그리지 않으므로(map/frames.js) 로딩만큼 일한다.
+    const prepare = work => (guest?.starting && gate.veiled ? coveredQueue : guest?.starting || guest?.leaving || flight.waiting ? loadingQueue : guest?.now && !guest.readying ? playingQueue : exploringQueue)(work);
     const boards = billboards({ renderer, world, tiles, view, signal, lifetime, prepare });
     const seen = { get flying() { return flight.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);
@@ -128,7 +132,9 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding }, warm);
     const picture = mapPicture({ renderer, world, stage, cameras, flight, gate, mode: riding, boards, sample, places, reduced, still });
     const { resize } = picture;
-    const veil = on => flight.wait(gate.veil(on));
+    // 지도가 가려진 동안에는 평면도 작업자 여럿이 조각을 나눠 그린다.
+    const help = planHelper(), veil = (on, by) => { flight.wait(gate.veil(on, by)); help(gate.veiled); };
+    lifetime.defer(() => help(false));
     guest = seat?.join({ world, prepare, ground, gate, places, flight, warm, cameras, boards, light, veil, modeChanged: picture.modeChanged, hold: picture.hold, explored: () => picture.explored });
     if (tiles?.battle && guest) {
       await guest.open(start);
@@ -195,13 +201,13 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       mode: guest?.page,
       ...exploreView({ world, ground, cameras, places, marks, light, sample, gate, street: measured('street'), given: measured('eye')?.split(',').map(Number), still }),
       /** 보이는 조각이 모두 선 뒤에 끝난다. 구역 하나만 연 지도에는 없다. */
-      whole: tiles && wholeView({ world, renderer, cameras, flight, warm, veil, schedule: loadingQueue, signal, mode: riding }),
+      whole: tiles && wholeView({ world, renderer, cameras, flight, warm, veil, schedule: coveredQueue, signal, mode: riding }),
       /** 끝내 받지 못한 조각만 지금 다시 받는다. 나아가는 상태는 `tiles.lost` 로 알린다. */
       refetchTiles: world.refetchTiles,
       snapshot() {
         const flying = flight.now;
         if (gate.suspended) return renderer.domElement;
-        if (flying) world.film.render(world.scene, flying.camera, flight.landing ? performance.now() * .001 : 0, flying.target);
+        if (flying) world.film.render(world.scene, flying.camera, performance.now() * .001, flying.target);
         else frames.redraw();
         return renderer.domElement;
       },

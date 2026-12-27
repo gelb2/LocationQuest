@@ -1,0 +1,50 @@
+{
+ "v": 1,
+ "name": "진관사 적묵당",
+ "landmark": "gupabal-jingwan-temple",
+ "building": "gis_buildings/11380000336890",
+ "facing": 330.3,
+ "floors": 1,
+ "heightM": 8,
+ "table": [
+  {
+   "part": "평면",
+   "size": "정면 3칸 11.2m, 측면 2칸 6.6m",
+   "finish": "두 단 돌기단",
+   "basis": "여름 사진 029, 겨울 사진 076",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "팔작 15.1×10.5m, 용마루 끝 7.9m",
+   "finish": "회색 기와, 붉은 합각에 초록 고리, 북동쪽 고리 안에 흰 삼보륜",
+   "basis": "여름 사진 029, 겨울 사진 076",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현판",
+   "size": "1.16×.36m 寂默堂",
+   "finish": "검은 판에 흰 글자",
+   "basis": "여름 사진 029",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "jinkwansa-jeokmukdang",
+   "at": [
+    -50.32,
+    -0.1,
+    365.45
+   ],
+   "turn": -2.6232
+  }
+ ]
+}

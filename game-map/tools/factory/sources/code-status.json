@@ -220,7 +220,7 @@
   },
   "landmark-lists": {
    "files": {
-    "never": 7,
+    "never": 6,
     "places": 2
    },
    "plan": "명단, 시설 종류, 문화재 구역, 역 이름을 명소 단계에 쓴다."
@@ -240,7 +240,7 @@
   },
   "photos": {
    "files": {
-    "never": 4
+    "never": 3
    },
    "plan": "명소 자료로 쓴다."
   },
@@ -252,13 +252,13 @@
   },
   "team-photos": {
    "files": {
-    "never": 215
+    "never": 213
    },
    "plan": "명소 자료, 같은 건물의 이전 판 비교, 사진의 출처로 쓴다."
   },
   "team-captures": {
    "files": {
-    "never": 1679
+    "never": 1583
    },
    "plan": "남산·종로·공원 작업의 이전 캡처와 받은 기록을 명소의 이전 판 비교와 출처로 쓴다."
   },
@@ -282,7 +282,7 @@
   },
   "stopped-work": {
    "files": {
-    "never": 24
+    "never": 22
    },
    "plan": "멈춘 작업의 되살리기와 자료 목록."
   },
@@ -294,7 +294,7 @@
   },
   "map-lists": {
    "files": {
-    "build": 8
+    "build": 9
    },
    "plan": "서울 명소·시설물 목록. 지도가 만드는 명소의 위치와 종류."
   },
@@ -1961,7 +1961,7 @@
    "readers": []
   },
   "cache:seoul/photos/OA-15487-1061.jpg": {
-   "group": "photos",
+   "group": "culture-spaces",
    "status": "never",
    "readers": []
   },
@@ -2853,7 +2853,7 @@
    "readers": []
   },
   "cache:seoul/seoul-open/OA-15487/서울시 문화공간 정보.csv": {
-   "group": "landmark-lists",
+   "group": "culture-spaces",
    "status": "never",
    "readers": []
   },
