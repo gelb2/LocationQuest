@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { chooseSpans, spanSender } from './world-real/part-spans.js';
 import { openStages, stageAt, stageHold } from './world-real/stage-pick.js';
 import { sameStages, stagesOf, staged, withStages } from './world-real/stage-paint.js';
+import { solidOf } from './world-real/cover-split.js';
 import { patchMaterial } from './world-real/lod.js';
 import { drawRules, fadeSeconds, pixelScale } from './shared/draw-rules.js';
 
@@ -123,6 +124,34 @@ test('한 메시의 칸을 거리마다 제 단계의 재질로 한 번씩 보�
   assert.deepEqual(wallMesh.draw(shadow), [[material.uuid, 0, 90]]);
   const plain = new THREE.MeshStandardMaterial();
   assert.deepEqual(sent(plain).draw(), [[plain.uuid, 0, 90]]);
+});
+
+test('무너지는 건물의 조각은 옅어질 수 있는 곳에 걸쳤을 때만 화소를 버리는 재질로 보낸다', () => {
+  const calls = [], material = new THREE.MeshStandardMaterial({ color: '#123456' });
+  material.customProgramCacheKey = () => 'wall|battle-cover';
+  const gl = { getExtension: () => null, drawElements() {}, drawArrays() {} }, region = { touches: (x0, y0, z0, x1) => x1 > 10 };
+  const renderer = { getContext: () => gl, info: { update() {} }, properties: { get: ({ version }) => ({ __version: version }) }, renderBufferDirect: (...sent) => calls.push(sent[3]) };
+  spanSender(renderer, undefined, region);
+  const geometry = new THREE.BoxGeometry(2, 2, 2), piece = new THREE.Mesh(geometry, material), scene = new THREE.Scene();
+  geometry.userData.cutSlot = true;
+  geometry.computeBoundingSphere();
+  const paint = (x, drawn = scene, group) => { piece.position.x = x; piece.updateMatrixWorld(true); renderer.renderBufferDirect(camera, drawn, geometry, material, piece, group); return calls.pop(); };
+  const solid = solidOf(material);
+  frame(20);
+  assert.equal(paint(0), solid);
+  assert.equal(paint(20), material);
+  assert.equal(paint(0, null), material, '그림자는 깊이 재질을 그대로 쓴다');
+  material.color.set('#654321');
+  frame(20);
+  assert.equal(paint(0).color.getHexString(), '654321', '원본의 색을 장마다 따라간다');
+  geometry.userData.cutSlot = false;
+  assert.equal(paint(0), material, '조각이 아닌 것은 cover-split.js 가 가른다');
+  assert.equal(paint(20, scene, { stage: 0, plain: true }), solid, '남은 벽은 묶음에 적힌 대로 보낸다');
+  assert.equal(paint(0, scene, { stage: 0, plain: false }), material);
+  const wall = painted(), set = stagesOf(wall), group = (stage, plain) => { renderer.renderBufferDirect(camera, scene, geometry, wall, piece, { stage, plain }); return calls.pop(); };
+  assert.equal(group(1, true), set.pick(1, 0, false));
+  assert.equal(group(1, false), set.pick(1, 0, true));
+  assert.equal(group(4, false), set.pick(1, 1));
 });
 
 test('단계의 목록을 합치면 단계 없이 고른 것과 같다', () => {

@@ -8,6 +8,7 @@ import { onPage } from '../gpu-arrays.js';
 import { touch } from './picture-size.js';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
+import { solidOf } from './cover-split.js';
 import { stagesOf } from './stage-paint.js';
 import { openStages, stageAt, stageEye, stageFrame } from './stage-pick.js';
 import { pixelScale } from '../shared/draw-rules.js';
@@ -554,13 +555,28 @@ export function spanSender(renderer, within, region) {
   // 고른 구간이 없는 메시는 재질과 빛 값도 올리지 않는다. 재질을 처음 쓰는 그림은 그대로 두어 텍스처와 셰이더를 준비한다.
   const send = renderer.renderBufferDirect, upright = new THREE.Matrix4(), owned = new WeakMap();
   const ready = material => renderer.properties.get(material).__version === material.version;
+  // 무너지는 건물의 조각은 도형의 자리를 돌려 써서 cover-split.js 의 목록에 넣지 않는다. 보낼 때마다 옅어질 수 있는 곳에 걸쳤는지 본다. 조각 수백 개가 재질 하나를 나눠 쓰므로 원본의 값은 한 장에 한 번만 읽는다.
+  const solids = new WeakMap(), sphere = new THREE.Sphere();
+  function solidFor(material) {
+    const known = solids.get(material), turn = stageFrame();
+    if (known?.turn === turn) return known.solid;
+    const solid = solidOf(material);
+    if (!known) solids.set(material, { solid, turn });
+    else { known.solid = solid; known.turn = turn; }
+    return solid;
+  }
+  function touched(object, geometry) {
+    if (!region || !geometry.boundingSphere) return true;
+    const { center: { x, y, z }, radius: r } = sphere.copy(geometry.boundingSphere).applyMatrix4(object.matrixWorld);
+    return region.touches(x - r, y - r, z - r, x + r, y + r, z + r);
+  }
   if (send) renderer.renderBufferDirect = (camera, scene, geometry, material, object, group) => {
-    // 재질을 여럿 든 메시(남은 벽)는 묶음(group)마다 단계를 적어 둔다.
+    // 재질을 여럿 든 메시(남은 벽)는 묶음(group)마다 단계와, 옅어질 수 있는 곳에 걸친 칸이 없는지(`plain`)를 적어 둔다.
     if (group?.stage) {
       const stages = stagesOf(material);
       stages.refresh(stageFrame());
-      material = stages.pick(group.stage % 3, (group.stage / 3) | 0, true);
-    }
+      material = stages.pick(group.stage % 3, (group.stage / 3) | 0, !group.plain);
+    } else if (group?.plain || scene && geometry.userData.cutSlot && !object.isInstancedMesh && !touched(object, geometry)) material = solidFor(material) ?? material;
     // 칸으로 나누지 않은 모형은 통째로 한 단계다. 넘어가는 동안에만 두 번 보낸다.
     if (alone) {
       send(camera, scene, geometry, alone < 16 ? set.pick(alone, 0, cut) : set.pick(alone & 3, 1), object, group);

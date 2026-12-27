@@ -451,6 +451,30 @@ test('가득 찬 벽 자리는 먼 건물부터 빌리고, 다가가면 같은 �
   assert.equal(field.groundParts.counts().overflow, 0);
 });
 
+test('옅어질 수 있는 곳에 걸친 칸이 있는 묶음만 화소를 버리는 재질로 보낸다', async () => {
+  const { T } = site, { blank } = await import('./battle/cut.js'), { ruinWalls, wallIndices } = await import('./battle/ruin-walls.js');
+  const face = new T.MeshBasicMaterial(), other = new T.MeshBasicMaterial(), shape = blank('wall', wallIndices / 2), depth = new T.BufferGeometry();
+  shape.boundingSphere = depth.boundingSphere = new T.Sphere();
+  for (const g of [shape, depth]) g.setIndex(new T.BufferAttribute(new Uint32Array(wallIndices), 1));
+  let west = 5;
+  const wall = new T.Mesh(shape, [face, other]), bank = ruinWalls(wall, new T.Mesh(depth, face), reach, () => ({ bounds: new T.Box3(), ball: new T.Sphere() }), { touches: (x0, y0, z0, x1) => x1 >= west });
+  assert.deepEqual(shape.groups.map(({ materialIndex, plain }) => [materialIndex, plain]), [[0, false], [0, true], [1, false], [1, true]], '로딩에서 두 재질을 모두 엮는다');
+  bank.opened();
+  const wallAt = x => ({ count: 12, first: 0, position: Float32Array.from({ length: 36 }, (_, i) => i % 3 ? i % 5 : x + i % 2), normal: new Float32Array(36), rim: new Float32Array(36), uv: new Float32Array(24) });
+  const owners = [[0, face], [6, other]].map(([x, material]) => { const owner = { cuts: [] }; bank.put(buildings[0], owner, wallAt(x), material); return owner; });
+  bank.sync();
+  const plains = () => { assert.ok(visible(wall, near)); return shape.groups.map(({ plain }) => plain); }, { version } = (plains(), shape.index);
+  assert.deepEqual(plains(), [true, false]);
+  west = 100;
+  assert.deepEqual(plains(), [true, true]);
+  west = -100;
+  assert.deepEqual(plains(), [false, false]);
+  assert.equal(shape.index.version, version, '자리만 바뀌면 색인을 다시 올리지 않는다');
+  for (const owner of owners) bank.release(owner);
+  bank.dispose();
+  face.dispose(); other.dispose();
+});
+
 test('전투를 닫으면 화면과 그림자의 버퍼를 해제하고 건물의 벽 목록도 비운다', async () => {
   const { T } = site, { blank } = await import('./battle/cut.js');
   const { ruinWalls, wallIndices } = await import('./battle/ruin-walls.js');

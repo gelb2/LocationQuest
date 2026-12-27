@@ -76,10 +76,11 @@ function include(slot, index, at, simple) {
   return at;
 }
 
-/** 장면에는 화면용 메쉬 하나와 깊이용 메쉬 하나를 건다. 같은 위치 버퍼를 읽되 색인과 그릴 범위는 서로 덮지 않는다. */
-export function ruinWalls(front, shadow, inReach, boundsOf) {
+/** 장면에는 화면용 메쉬 하나와 깊이용 메쉬 하나를 건다. 같은 위치 버퍼를 읽되 색인과 그릴 범위는 서로 덮지 않는다.
+ * `region` 은 건물이 옅어질 수 있는 곳(cover-split.js 의 `coverRegion`)이다. 거기에 걸친 칸이 없는 묶음은 화소를 버리는 명령이 없는 재질로 보낸다. */
+export function ruinWalls(front, shadow, inReach, boundsOf, region) {
   // 묶음은 재질마다 아홉이다: 단계 셋(자세함, LOD, 임포스터)마다 머무는 것, 나가는 것, 들어오는 것. `stage` 를 보고 spanSender 가 그 단계의 재질로 보낸다.
-  const styles = front.material.map((material, materialIndex) => ({ material, staged: Boolean(stagesOf(material)), parts: [], groups: Array.from({ length: 9 }, (_, stage) => ({ materialIndex, stage, start: 0, count: 3 })) }));
+  const styles = front.material.map((material, materialIndex) => ({ material, staged: Boolean(stagesOf(material)), parts: [], groups: Array.from({ length: 9 }, (_, stage) => ({ materialIndex, stage, start: 0, count: 3, plain: false })) }));
   const stages = { count: slots };
   const byMaterial = new Map(styles.map(style => [style.material, style]));
   const local = new Float32Array(wallIndices * 3);
@@ -94,7 +95,7 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
   for (const attr of [...Object.values(shape.attributes), shape.index, depth.index]) attr.range = { start: 0, count: 0 };
   depth.setAttribute('position', shape.attributes.position);
   // 로딩 첫 장에 모든 재질과 두 색인 버퍼를 올린다. 세 모서리가 모두 0번인 삼각형은 보이지 않는다.
-  for (const { groups, staged } of styles) shape.groups.push(...staged ? groups : groups.slice(0, 1));
+  for (const { groups, staged } of styles) for (const group of staged ? groups : groups.slice(0, 1)) shape.groups.push(group, ...group.stage < 3 ? [{ ...group, plain: true }] : []);
   shape.setDrawRange(0, 3);
   depth.setDrawRange(0, 3);
   front.name = 'Ruin walls';
@@ -115,6 +116,7 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
     if (warm) return true;
     const { camera, scale, rules } = stageEye(), main = ofMainEye(frustum);
     if (camera) { const { elements } = camera.matrixWorld; eye[0] = elements[12]; eye[1] = elements[13]; eye[2] = elements[14]; }
+    for (const { groups } of styles) for (let level = 0; level < 3; level++) groups[level].plain = Boolean(region);
     for (const style of styles) for (const slot of style.parts) {
       const { min, max } = slot.bounds;
       const shown = frustum.intersectsBox(slot.bounds) && inReach(slot.box) && !(main && coveredByBuildings(camera, min.x, min.y, min.z, max.x, max.y, max.z));
@@ -122,6 +124,8 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
       if (slot.shown !== shown || slot.at !== at) dirty = true;
       slot.shown = shown;
       slot.at = at;
+      const group = style.groups[at];
+      if (shown && group?.plain && region.touches(min.x, min.y, min.z, max.x, max.y, max.z)) group.plain = false;
     }
     if (!dirty) return shape.drawRange.count > 0;
     dirty = false;

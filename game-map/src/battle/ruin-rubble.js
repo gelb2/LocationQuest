@@ -18,7 +18,7 @@ import { skipId } from './skip-id.js';
 import * as THREE from './three.js';
 import { battleWork } from './work.js';
 
-export function ruinRubble(mats, paint, inReach) {
+export function ruinRubble(mats, paint, inReach, region) {
   // 개별 조각을 읽는 장면에는 절단 칸을 쓰고, 묶어 그리는 장면에는 남은 벽의 전용 칸을 둔다.
   const bank = batches.prepareWalls?.(() => {
     const shape = cuts.blank('wall', wallIndices / 2), depth = new THREE.BufferGeometry();
@@ -28,7 +28,7 @@ export function ruinRubble(mats, paint, inReach) {
     for (const geo of [shape, depth]) geo.setIndex(new THREE.BufferAttribute(new Uint32Array(wallIndices), 1).setUsage(THREE.DynamicDrawUsage));
     const materials = [...new Set(mats.facades)];
     return ruinWalls(new THREE.Mesh(shape, materials), new THREE.Mesh(depth, materials[0]), inReach,
-      () => ({ bounds: new THREE.Box3(), ball: new THREE.Sphere() }));
+      () => ({ bounds: new THREE.Box3(), ball: new THREE.Sphere() }), region);
   });
   // 잔해 벽 한 칸의 꺾은 점 셋(거리, 높이)과 삼각형 둘의 모서리.
   const bend = new Float64Array(6);

@@ -75,7 +75,7 @@ export function coverRegion() {
 }
 
 const extra = 64;
-/** 장면을 그리는 동안만 재질을 바꿔 든다. 그림이 끝나면 메시는 원래 재질을 갖는다.
+/** 장면을 그리는 동안만 재질을 바꿔 든다. 그림이 끝나면 메시는 원래 재질을 갖는다. 무너지는 건물의 조각(cutSlot)과 땅에 남은 벽은 `spanSender` 가 보낼 때 가른다.
  * `region` 은 `coverRegion`, `looking(camera)` 는 그 카메라의 그림에서 건물이 옅어지는지 답한다. `sender` 는 구간으로 나눈 메시를 보내는 `spanSender`. */
 export function coverSplit(region, looking, sender) {
   const entries = [], swapped = [], group = new THREE.Group(), empty = new THREE.BufferGeometry(), blank = new THREE.MeshBasicMaterial(), pieces = [], ball = new THREE.Sphere();
