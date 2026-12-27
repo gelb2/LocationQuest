@@ -16,8 +16,11 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 mkdirSync(out, { recursive: true });
 const { events, places = [] } = JSON.parse(readFileSync(join(made, 'seoul-events/map.json'), 'utf8'));
 
+// 운영자가 고친 목록. 처음에는 저장한 적이 없는 답이다.
+let changes = { v: 1, revision: 0, content: {} };
 const server = createServer((request, response) => {
   const path = normalize(decodeURIComponent(request.url.split('?')[0]));
+  if (path === '/api/map/sights') return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(changes));
   if (path.startsWith('/api/me/')) return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"places":[]}');
   const file = [join(root, 'public', path), join(made, path), join(made, path + '.html')].find(each => statSync(each, { throwIfNoEntry: false })?.isFile());
   if (!file) return response.writeHead(404).end();
@@ -82,7 +85,7 @@ async function map() {
   expect('고른 마크의 이름', [first.chosen, second.chosen], [first.on, second.on]);
   expect('구역의 장소 표식은 그대로다', second.pins, first.pins);
   expect('다른 행사를 골랐다', second.on !== first.on && Boolean(second.on), true);
-  expect('행사를 고른 뒤 새로 받은 목록', asked.filter(path => path.startsWith('/seoul-events')), []);
+  expect('행사를 고른 뒤 새로 받은 목록', asked.filter(path => /^\/(?:seoul-events|api\/map\/sights)/u.test(path)), []);
   await page.click('#stops .stop:not([hidden])'); await page.waitForTimeout(2000);
   await scene('구역의 장소');
   const third = await now();
@@ -112,13 +115,36 @@ async function map() {
     const seen = await page.evaluate(() => { const row = document.querySelector('.near-events .stop[aria-pressed=true]').getBoundingClientRect(), panel = document.querySelector('.near-events').closest('aside').getBoundingClientRect(), pin = document.querySelector('.sign.on svg').getBoundingClientRect(); return { row: row.top >= panel.top - 1 && row.top < panel.bottom, covered: pin.right > panel.left && pin.left < panel.right && pin.bottom > panel.top && pin.top < panel.bottom }; });
     expect(`${tone} 줄이 목록에 보이고 마크가 목록에 가리지 않는다`, seen, { row: true, covered: false });
   }
-  expect('마크를 누르는 동안 새로 받은 목록', asked.filter(path => path.startsWith('/seoul-events')), []);
+  expect('마크를 누르는 동안 새로 받은 목록', asked.filter(path => /^\/(?:seoul-events|api\/map\/sights)/u.test(path)), []);
   await context.close();
+}
+
+/** 운영 화면에서 이름과 링크를 고친 행사와 숨긴 행사를 주소로 연다. */
+async function edited() {
+  const wanted = events.find(event => /광화문/u.test(event.title.ko)) ?? events[0], away = ({ at }) => Math.hypot(at[0] - wanted.at[0], at[1] - wanted.at[1]);
+  const [hidden] = events.filter(event => event !== wanted).sort((a, b) => away(a) - away(b)), name = '운영자가 고친 이름', link = 'https://example.test/changed';
+  changes = { v: 1, revision: 1, content: { events: [{ id: wanted.id, set: { title: { ko: name, en: name, ja: name, de: name }, link } }, { id: hidden.id, hidden: true, set: {} }], places: [] } };
+  const page = await browser.newPage({ viewport: { width, height } }), asked = [];
+  watch(page);
+  page.on('request', request => asked.push(new URL(request.url()).pathname));
+  for (const [event, title, address] of [[wanted, name, link], [hidden, undefined, undefined]]) {
+    asked.length = 0;
+    await page.goto(`${origin}/game-map/index.html?city=seoul&view=3d&light=day&at=${event.at.join()}&event=${event.id}`);
+    await page.waitForFunction(() => document.querySelector('.place-name') && !document.querySelector('dialog[open]'), undefined, { timeout: 90_000 });
+    await page.waitForTimeout(3000);
+    if (!await page.evaluate(() => document.body.hasAttribute('data-places-open'))) await page.click('.place-name', { timeout: 90_000 });
+    await page.waitForFunction(() => document.querySelector('.near-events .stop'), undefined, { timeout: 90_000 });
+    const seen = await page.evaluate(() => [document.querySelector('.near-events .stop[aria-pressed=true] span:last-child')?.firstChild.textContent, document.querySelector('.near-link')?.href]);
+    expect(title ? '고친 행사' : '숨긴 행사', title ? seen : seen.slice(0, 1), title ? [title, address] : [undefined]);
+    expect('고친 목록을 받은 횟수', asked.filter(path => path === '/api/map/sights').length, 1);
+    await page.screenshot({ path: join(out, `edited-${size}-${title ? 'changed' : 'hidden'}.png`) });
+  }
+  await page.close();
 }
 
 try {
   if (only !== 'map') await pages();
-  if (only !== 'pages') await map();
+  if (only !== 'pages') { await map(); await edited(); }
 } catch (error) { wrong.push('멈춤: ' + error.message.slice(0, 500)); } finally { await browser.close(); server.close(); free(); }
 console.log(JSON.stringify({ size, seconds: Math.round((Date.now() - start) / 1000), out, errors, wrong }, null, 1));
 process.exit(errors.length || wrong.length ? 1 : 0);
