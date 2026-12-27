@@ -10,6 +10,7 @@ import { host } from './host.js';
 import { arrivalAssets } from './arrival-assets.js';
 import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
+import { asPiece } from './piece-paint.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { courseReady } from './argos-course.js';
@@ -112,7 +113,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   if (!apart) adopt(buildings.rubbleGroup);
   scene.batching = !apart;
   for (const [kind, capacity] of Object.entries(guns.projectileCapacity)) guns.projectileShape(kind).traverse(mesh => {
-    if (mesh.isMesh) { batches.share(mesh.material); batches.reserve(mesh.geometry, mesh.material, capacity); }
+    if (mesh.isMesh) { batches.share(mesh.material); asPiece(mesh.material, mesh.geometry); batches.reserve(mesh.geometry, mesh.material, capacity); }
   });
   const shots = guns.prepareProjectiles();
   lifetime.defer(shots.dispose);
@@ -123,12 +124,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const { tracks } = wireField(renderer, world, start, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;
-  for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
-  for (const each of bombParts) batches.reserve(each.geometry, each.material, bombCapacity);
+  for (const material of [effects.brassCasingMat, effects.steelCasingMat]) { asPiece(material, effects.casingGeo); for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast); }
+  for (const each of bombParts) { asPiece(each.material, each.geometry); batches.reserve(each.geometry, each.material, bombCapacity); }
   const ordnance = prepareOrdnance();
   lifetime.defer(ordnance.dispose);
-  for (const material of charredMaterials) batches.reserve(charredMaterials.scrap, material, 128);
+  for (const material of charredMaterials) { asPiece(material, charredMaterials.scrap); batches.reserve(charredMaterials.scrap, material, 128); }
   field.reservePieces(charredMaterials, lifetime); field.takeTiles();
+  batches.standPieces();
   lifetime.defer(effects.prepareBattleEffects(sprites, apart));
   const shades = contactShades();
   ownEffects(lifetime, [shades.mesh]);

@@ -83,11 +83,11 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
   const quad = rimShape(new T.InstancedBufferGeometry());
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { clock, day, sun, cloud, ...rim },
+    uniforms: { clock, day, sun, cloud, stageEdges: stages.blast.edges, ...rim },
     // from: 자리·태어난 시각, go: 속도·수명, look: 처음 크기·끝 크기·회전·농도, tint: 색·종류(1 은 불티, 0 아래는 먼지이고 작을수록 멀리 흐른다)
     vertexShader: `uniform float clock; uniform vec3 sun; attribute vec4 from, go, look, tint; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin, plain, glow;
       ${rimGlsl}
-      ${stageGlsl(stages.blast)}
+      ${stageGlsl}
       ${glowGlsl}
       void main() {
         float t = clock - from.w, u = go.w > 0. ? t / go.w : 2.;

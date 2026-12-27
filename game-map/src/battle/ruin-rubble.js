@@ -9,6 +9,7 @@ import { wallOf } from '../world-real/factory/exterior.js';
 import { isPilotis } from '../world-real/factory/pilotis.js';
 import * as cuts from './cut.js';
 import { clearedKey } from './ground.js';
+import { asPiece } from './piece-paint.js';
 import { siteMost } from './ruin-lay.js';
 import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
 import { pieceGeo, pieceGeos } from './ruin-paint.js';
@@ -162,6 +163,9 @@ export function ruinRubble(mats, paint, inReach) {
   function reserve() {
     const sites = 128, most = sites * siteMost;
     groundParts = batches.rubblePool(most, inReach, bank);
+    for (const material of paint.shards) asPiece(material, pieceGeos[0]);
+    for (const material of [rubbleMat, exposedCoreMat, bldDmgMat, winMat]) asPiece(material, debrisGeo);
+    asPiece(rebarMat, rebarGeo);
     for (const geometry of pieceGeos) for (const mat of paint.shards) batches.reserve(geometry, mat, 48, true, false, most);
     for (const cast of [true, false]) {
       // 콘크리트, 골조, 철근은 128곳이 모두 같은 재질을 쓴다. 첫 묶음 한 번에 모으고 그 이상은 공용 여분을 쓴다.

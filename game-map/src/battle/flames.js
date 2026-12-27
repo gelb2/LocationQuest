@@ -72,10 +72,10 @@ export function makeFlames(light, noise, sheet = noise && flameSheet(noise)) {
   const tall = light.rim?.tall ?? { value: 1 };
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { clock: light.clock, day: light.day, noise: { value: noise }, sheet: { value: sheet }, tall },
+    uniforms: { clock: light.clock, day: light.day, noise: { value: noise }, sheet: { value: sheet }, tall, stageEdges: stages.blast.edges },
     // from: 뿌리·태어난 시각, go: 방향·수명, look: 길이·폭·씨앗·열, tint: 그을음이나 흙의 색·무게(끝이 처지는 정도)
     vertexShader: `uniform float clock, tall; attribute vec4 from, go, look, tint; varying vec2 at, stage, cell; varying vec4 state; varying vec3 soot; varying float far;
-      ${stageGlsl(stages.blast)}
+      ${stageGlsl}
       ${sheetCellGlsl}
       void main() {
         float t = clock - from.w, u = go.w > 0. ? t / go.w : 2.;

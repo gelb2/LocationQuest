@@ -1,31 +1,32 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // 폭발, 균열, 신의 지팡이, 순항 미사일, 물보라가 함께 쓰는 눈. 거리 끝, 화면 밖, 건물에 가림의 차례로 고르고 그림 화소로 단계를 정한다. 값은 조건표에서만 읽는다.
-import { Frustum, Matrix4, Sphere } from 'three';
-import { coveredByBuildings } from '../shared/building-cover.js';
+import { Frustum, Matrix4, Sphere, Vector2 } from 'three';
+import { buildingCoverTurn, coveredByBuildings } from '../shared/building-cover.js';
 import { drawRules, hold, pixelScale } from '../shared/draw-rules.js';
 import { touch } from '../world-real/picture-size.js';
 
 const { blast, crack, enemy, rod, salvo, splash } = drawRules({ battle: true, touch });
-/** 종류마다 `once` 화소 아래는 한 번만 읽고, `plain` 화소 아래는 움직이는 결이 없는 그림이며, `end` m 밖은 보내지 않는다. */
+const edges = (once, plain) => ({ value: new Vector2(once, plain) });
+/** 종류마다 `edges` 의 앞 화소 아래는 한 번만 읽고, 뒤 화소 아래는 움직이는 결이 없는 그림이며, `end` m 밖은 보내지 않는다. `edges` 는 셰이더에 `stageEdges` 로 넘긴다. */
 export const stages = {
-  blast: { once: blast.lod.px[0], plain: blast.impostor.px, end: blast.end.m },
-  crack: { once: crack.lod.px[0], plain: crack.impostor.px, end: crack.end.m },
-  rod: { once: rod.lod.px[0], plain: rod.impostor.px, end: rod.end.m },
-  salvo: { once: salvo.lod.px[0], plain: salvo.impostor.px, end: salvo.end.m },
-  splash: { once: splash.lod.px[0], plain: splash.impostor.px, end: splash.end.m },
+  blast: { edges: edges(blast.lod.px[0], blast.impostor.px), end: blast.end.m },
+  crack: { edges: edges(crack.lod.px[0], crack.impostor.px), end: crack.end.m },
+  rod: { edges: edges(rod.lod.px[0], rod.impostor.px), end: rod.end.m },
+  salvo: { edges: edges(salvo.lod.px[0], salvo.impostor.px), end: salvo.end.m },
+  splash: { edges: edges(splash.lod.px[0], splash.impostor.px), end: splash.end.m },
   /** 유닛 밑의 접촉 그림자는 유닛과 함께 사라진다. */
   unit: { end: enemy.end.m },
 };
-const slack = 2 * hold, number = value => value.toFixed(3);
 /** 정점이 단계를 정해 화소에 넘긴다. `x` 는 여러 번 읽는 몫, `y` 는 움직이는 결의 몫이다. 여유 안에서는 두 그림을 섞어 이어 보이게 한다.
  * 0 과 1 의 바깥까지 -1~2 로 넘긴다. 1 로 묶어 넘기면 보간의 오차로 .9999 가 되어 다른 그림까지 읽는다. `tall` 은 그리는 그림의 세로 화소다. */
-export const stageGlsl = ({ once, plain }) => `vec2 stageAt(float size, float away) {
+export const stageGlsl = `uniform vec2 stageEdges;
+  vec2 stageAt(float size, float away) {
     float px = size * projectionMatrix[1][1] * .5 * tall / max(away, 1.);
-    return clamp(vec2((px - ${number(once)}) / ${number(once * slack)}, (px - ${number(plain)}) / ${number(plain * slack)}), -1., 2.);
+    return clamp((px / stageEdges - 1.) / ${(2 * hold).toFixed(3)}, -1., 2.);
   }`;
 
 const frustum = new Frustum(), matrix = new Matrix4(), planes = new Float64Array(24), others = new Float64Array(24);
-let owner, everything = false, turn = 0, scale = 1, ex = 0, ey = 0, ez = 0;
+let owner, everything = false, sight = 0, covers = -1, scale = 1, ex = 0, ey = 0, ez = 0;
 
 function pack(from, into) {
   for (let i = 0; i < 6; i++) { const { normal, constant } = from.planes[i]; into[i * 4] = normal.x; into[i * 4 + 1] = normal.y; into[i * 4 + 2] = normal.z; into[i * 4 + 3] = constant; }
@@ -43,18 +44,22 @@ export const view = {
   /** 한 장에 한 번, 카메라와 가리개가 정해진 뒤 부른다. `height` 는 그림의 세로 화소다. */
   look(camera, height) {
     camera.updateMatrixWorld();
-    owner = camera; turn++; scale = pixelScale(camera, height);
+    pack(frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth), others);
+    let same = owner === camera && covers === buildingCoverTurn();
+    for (let i = 0; i < 24; i++) if (planes[i] !== others[i]) { planes[i] = others[i]; same = false; }
+    if (!same) sight++;
+    owner = camera; covers = buildingCoverTurn(); scale = pixelScale(camera, height);
     ({ x: ex, y: ey, z: ez } = camera.position);
-    pack(frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth), planes);
   },
   /** 탐색에서는 고르지 않고 모두 보낸다. */
-  rest() { owner = undefined; },
+  rest() { owner = undefined; sight++; },
   /** 로딩의 준비 그림에서는 화면 밖의 것까지 모두 그려 셰이더를 엮는다. */
   rehearse(on) { everything = on; },
   get rehearsing() { return everything; },
-  /** 본 화면의 카메라와, `look` 을 부를 때마다 오르는 수. */
+  /** 본 화면의 카메라. */
   get camera() { return owner; },
-  get turn() { return turn; },
+  /** 카메라의 시야나 건물 가리개가 달라질 때만 오르는 수. 그대로면 멈춘 것의 답도 그대로다. */
+  get sight() { return sight; },
   /** 지금 그리는 그림이 `look` 으로 정한 본 화면인가. 그림자, 거울, 다른 카메라는 거짓이다. */
   holds(from) {
     if (!owner) return false;

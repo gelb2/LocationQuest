@@ -522,8 +522,12 @@ Battle dust, flames and smoke are drawn straight into the main picture. There is
 - The pieces of one explosion share a box that holds them until they have finished rising and growing. The box is checked against the distance limit, the edge of the screen and the buildings in front, in that order, and the explosion is not sent if any check fails. The speed of its fastest piece is passed along with the building check.
 - Only the main picture is filtered this way. The pieces that appear in shadows and in the gun camera are the same as before.
 - The 64 wall cracks are drawn as one mesh and are not sent beyond 120 m.
+- Wall debris uses the same material as a standing wall, so one pixel read pictures 17 times. Below 48 px it reads twice, once for the wall picture and once for the shadow. Below 16 px it reads only the shadow. Concrete and rebar go from 7 reads to 1, and charred scrap from 10 to 2 and then 1. A picture that is skipped is replaced by its average, and the sky light and the reflectance table are read at the vertices, so the lighting formula stays the same. With every picture set to a single color, pixels compared in Node at the same spots differ in average brightness by at most 1% for concrete, scrap and rebar and 4% for walls. The real wall pictures were not compared. [Debris material](../../game-map/src/battle/piece-paint.js)
+- Debris with more than twelve triangles, such as rebar, shell casings, bombs and projectiles, becomes a box of the same length and surface area below 16 px, drawn once per batch. The full model still casts the shadow. [Debris impostor](../../game-map/src/battle/piece-stand.js)
+- Debris that has come to rest is not sent when a building hides it. While the camera and the occluders stay the same, the previous answer is reused and no buffer is uploaded again.
+- Track marks and wakes at the ford are sent only if they still last and fall inside the picture, in the order they were made. Below 16 px the Rods from God beam uses the average of its flowing grain instead of the grain itself.
 
-[Selection](../../game-map/src/battle/effect-view.js) · [Baked flame](../../game-map/src/battle/flame-sheet.js) · [Test](../../verification/glsl/effects.test.mjs)
+[Selection](../../game-map/src/battle/effect-view.js) · [Baked flame](../../game-map/src/battle/flame-sheet.js) · [Test](../../verification/glsl/effects.test.mjs) · [Debris test](../../verification/glsl/pieces.test.mjs)
 
 Counted on 2026-12-28 by running the game's shaders in Node. Twelve explosions went off at once within 120 m, with no buildings in the way. The picture was scaled to 1440×663. Time on a screen was not measured.
 

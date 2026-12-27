@@ -29,11 +29,11 @@ export function makeFlak({ clock, day, sun, cloud, rim }) {
   const quad = rimShape(new T.InstancedBufferGeometry());
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { clock, day, sun, cloud, ...rim },
+    uniforms: { clock, day, sun, cloud, stageEdges: stages.blast.edges, ...rim },
     // from: 터진 자리·시각, go: 덩이가 벌어지는 쪽과 거리·수명, look: 끝 크기·회전·농도·불빛, tint: 색·종류(1 은 파편)
     vertexShader: `uniform float clock; uniform vec3 sun; attribute vec4 from, go, look, tint; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float worn, heat, plain, glow;
       ${rimGlsl}
-      ${stageGlsl(stages.blast)}
+      ${stageGlsl}
       ${glowGlsl}
       void main() {
         float t = clock - from.w, u = go.w > 0. ? t / go.w : 2.;

@@ -55,11 +55,11 @@ export function makeSprites() {
   // 보통 섞기와 더하기 섞기를 한 번에 그린다: 색에 불투명도를 미리 곱하고, 더하는 것은 뒤를 가리지 않는다.
   const material = new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { cloud: { value: null }, noise: { value: null }, sheet: { value: null }, sun: { value: new T.Vector3(0, 1, 0) }, day: { value: 1 }, ...rimValues(new Uint8Array(4)) },
+    uniforms: { cloud: { value: null }, noise: { value: null }, sheet: { value: null }, sun: { value: new T.Vector3(0, 1, 0) }, day: { value: 1 }, stageEdges: stages.blast.edges, ...rimValues(new Uint8Array(4)) },
     // kind: 회전·더하기인지·씨앗, go: 속도
     vertexShader: `uniform vec3 sun; attribute vec4 place, tone; attribute vec3 kind, go; varying vec2 at, along, stage, cell; varying vec4 color; varying vec3 mode; varying vec3 ray; varying float glow;
       ${rimGlsl}
-      ${stageGlsl(stages.blast)}
+      ${stageGlsl}
       ${glowGlsl}
       ${sheetCellGlsl}
       void main() {

@@ -134,7 +134,7 @@ uniform float tall;
 varying vec2 at, grain, stage;
 varying vec3 ray;
 varying float old, wide, thick, seed, rest;
-${stageGlsl(stages.salvo)}
+${stageGlsl}
 void main() {
   float row = floor(origin.w / ${interval} + .5), reach = max(1., length(tip.xyz - origin.xyz)), gap = ${stern.toFixed(2)} / reach;
   seed = fract(sin(row * 12.9898 + 4.1) * 43758.5453);
@@ -247,7 +247,7 @@ export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
     name: 'Salvo models', uniforms: { age, paint: { value: paint }, day, sun }, vertexShader: modelVertex, fragmentShader: modelFragment,
   }));
   body.name = 'Salvo models';
-  const smoke = new T.Mesh(shared(plume, ['position'], streaks), new T.ShaderMaterial({ name: 'Salvo smoke', uniforms: { age, day, sun, noise, tall }, vertexShader: smokeVertex, fragmentShader: smokeFragment, side: T.DoubleSide, forceSinglePass: true, ...layered }));
+  const smoke = new T.Mesh(shared(plume, ['position'], streaks), new T.ShaderMaterial({ name: 'Salvo smoke', uniforms: { age, day, sun, noise, tall, stageEdges: stages.salvo.edges }, vertexShader: smokeVertex, fragmentShader: smokeFragment, side: T.DoubleSide, forceSinglePass: true, ...layered }));
   smoke.name = 'Salvo smoke';
   smoke.renderOrder = 3;
   const meshes = [mesh, body, smoke];
