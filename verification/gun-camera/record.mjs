@@ -54,6 +54,7 @@ export async function sessions() {
     const viewport = new T.Vector4(0, 0, 1280, 720), scissor = new T.Vector4(0, 0, 1280, 720);
     const at = value => value === null ? '화면' : names.get(value) ?? (value.depthTexture ? '그림' : '신호');
     const state = () => `${at(target)} ${face}/${level} 창 ${vec(viewport)} 자름 ${scissorTest ? vec(scissor) : '없음'} 지움 ${self.autoClear} 차례 ${self.sortObjects} 그림자 ${self.shadowMap.needsUpdate}/${self.shadowMap.autoUpdate} 셈 ${Object.values(self.info.render)}`;
+    const lost = new T.Frustum(), look = new T.Matrix4();
     const told = (scene, camera) => {
       const seen = [];
       const walk = object => {
@@ -63,21 +64,23 @@ export async function sessions() {
           seen.push(u ? Object.entries(u).filter(([, { value }]) => typeof value !== 'object').map(([key, { value }]) => key + '=' + (typeof value === 'number' ? round(value) : value)).join()
             : `${names.get(g) ?? g.type}·${names.get(object.material) ?? object.material.type}@${[12, 13, 14].map(i => round(object.matrixWorld.elements[i]))}${object.isInstancedMesh ? '×' + object.count : ''}${object.renderOrder ? '차례' + object.renderOrder : ''}[${g.drawRange.start},${g.drawRange.count}]`);
         } else if (object.isLight) seen.push(`${object.type} ${object.color.getHexString()} ${object.intensity}`);
+        // three.js 는 카메라가 보지 않는 메시를 그리지 않는다. 셰이더를 엮을 때는 거르지 않는다.
+        if (object.isMesh && camera.isPerspectiveCamera && object.layers.test(camera.layers) && !object.intersectsFrustum(lost)) self.unseen++;
         for (const child of object.children) walk(child);
       };
-      scene.updateMatrixWorld(); walk(scene);
+      scene.updateMatrixWorld(); camera.updateMatrixWorld(); lost.setFromProjectionMatrix(look.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); walk(scene);
       const lens = camera.isPerspectiveCamera ? ` 카메라 ${vec(camera.position)} / ${camera.quaternion.toArray().map(round)} 층 ${camera.layers.mask}` : '';
       return `${seen.join(' ; ')}${lens}${scene.background ? ' 배경 ' + vec(scene.background) + ` 안개 ${scene.fog.near}~${scene.fog.far}` : ''}`;
     };
     const self = {
-      domElement: canvas, autoClear: true, sortObjects: true, shadowMap: { needsUpdate: true, autoUpdate: true }, info: { render: { calls: 9, triangles: 99, points: 3, lines: 4 } },
+      unseen: 0, domElement: canvas, autoClear: true, sortObjects: true, shadowMap: { needsUpdate: true, autoUpdate: true }, info: { render: { calls: 9, triangles: 99, points: 3, lines: 4 } },
       getSize: v => v.set(2560, 1440), getRenderTarget: () => target, getActiveCubeFace: () => face, getActiveMipmapLevel: () => level,
       getViewport: v => v.copy(viewport), getScissor: v => v.copy(scissor), getScissorTest: () => scissorTest,
       setRenderTarget(next, f = 0, l = 0) { target = next; face = f; level = l; },
       setViewport(x, y, w, h) { x.isVector4 ? viewport.copy(x) : viewport.set(x, y, w, h); }, setScissor(x, y, w, h) { x.isVector4 ? scissor.copy(x) : scissor.set(x, y, w, h); }, setScissorTest(on) { scissorTest = on; },
       initRenderTarget(t) { log.push('자리 잡기 ' + at(t)); },
       render(scene, camera) { self.info.render.calls++; self.info.render.triangles += 7; self.info.render.points += 2; self.info.render.lines += 3; log.push(`그림 ${state()} | ${told(scene, camera)}`); if (self.fail) throw new Error('그리다 멈춤'); },
-      compile(scene, camera) { log.push(`준비 ${state()} | ${told(scene, camera)}`); }, compileAsync(scene, camera) { self.compile(scene, camera); return Promise.resolve(); },
+      compile(scene, camera) { const { unseen } = self; log.push(`준비 ${state()} | ${told(scene, camera)}`); self.unseen = unseen; }, compileAsync(scene, camera) { self.compile(scene, camera); return Promise.resolve(); },
       state, put(t, f, l) { target = t; face = f; level = l; },
     };
     return self;
@@ -126,7 +129,7 @@ export async function sessions() {
     let turns = 0;
     t.renderer.put(call('앞 그림', { depthTexture: null }), 2, 1);
     await t.gun.warm(async run => { turns++; run(); t.line(`차례 ${turns}`); });
-    t.line('끝');
+    t.line(`끝, 카메라가 못 본 것 ${t.renderer.unseen}`);
   });
   await play('데우다 멈춤', { warm: false }, async t => { t.renderer.fail = true; await t.gun.warm(async run => run()).catch(error => log.push(error.message)); t.line('멈춤'); });
   await play('칸', { own: true, debug: false }, t => {

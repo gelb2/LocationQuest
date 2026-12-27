@@ -1,6 +1,7 @@
 import { fitted } from '../../../game-map/src/pictures/fitted.js';
 import { sizes, touch } from '../../../game-map/src/world-real/picture-size.js';
 import * as THREE from '../compat/three.js';
+import { fcsLine } from './fcs-line.js';
 import { flyingTurret } from './wrecks.js';
 export { crushedWrecks, wreckInventory, releaseWrecks } from './wrecks.js';
 import { late } from '../late.js';
@@ -209,12 +210,8 @@ Object.defineProperty(late, 'mainTarget', { get: () => mainTarget, set: v => { m
 export const FCS_SPECS = Object.fromEntries(Object.values(WEAPON_CATALOG).filter(w => w.mountType !== 'pod').map(w =>
   [w.id, { minRange: w.minRangeM, maxRange: w.maxRangeM, prefer: w.prefer, color: w.color, slewDeg: w.slewDeg, cd: w.fireIntervalS, indirect: w.indirect }]));
 
-function makeFcsLine(colorHex) {
-  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-  const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.62 });
-  const line = new THREE.Line(geo, mat);
-  line.visible = false;
-  line.frustumCulled = false;
+function makeFcsLine(color) {
+  const line = fcsLine(color);
   fcsLinesGroup.add(line);
   return line;
 }
