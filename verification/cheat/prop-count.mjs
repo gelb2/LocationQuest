@@ -18,7 +18,7 @@ const table = [
   ['정류장', /^(?:Bus stop|Shelter glass)/], ['담장과 옹벽', /^Street walls/], ['계단과 터널 등 시설 기록', /^(?:Street records|Tunnel|시설)/], ['연석', /^Road kerbs/], ['간판', /^(?:Shop signs|Blade signs|Wall letters)/],
   ['세운 차', /^Car paint/], ['달리는 차', /^Moving|^차/], ['다리', /^(?:Bridge|Rail contacts|Stepping|다리)/], ['고가', /^(?:Viaduct|Rail parapets|고가)/], ['육교', /^Footbridges/], ['철길', /^(?:Rail|Sleepers|철길)/],
   ['걷는 사람', /^Walkers/], ['풀', /^Close grass/], ['물가의 돌', /^Bank stones/], ['반짝이는 빛(점)', /^사람과 풀/],
-  ['옥상 물건', /^Roof props/], ['벽 물건', /^Wall props/], ['가게 테두리와 유리, 건물 장식(건물 담당)', /^(?:Shop|Building)/], ['횡단보도와 주차선', /^mat lane|^거리 물건|^세운 차/],
+  ['옥상 물건', /^(?:Roof props|Impostor roof)/], ['벽 물건', /^Wall props/], ['가게 테두리와 유리, 건물 장식(건물 담당)', /^(?:Shop|Building)/], ['횡단보도와 주차선', /^mat lane|^거리 물건|^세운 차/],
 ];
 const kindOf = mesh => { const named = mesh.name || mesh.material.name || (mesh.isLineSegments ? '전선' : mesh.userData.part); const text = named + (mesh.isInstancedMesh ? ' *' : ''); return table.find(([, test]) => test.test(text))?.[0] ?? '그 밖: ' + text; };
 
@@ -124,7 +124,8 @@ for (const [name, at] of places) {
         // 풀은 한 장에 0.8ms씩 나눠 심는다. 다 심을 때까지 돌린다.
         for (let i = 0; i < 200; i++) for (const step of tile.tick) step(20, local);
       }
-      roofs.update(camera, tank, true); props.update(camera, tank, true);
+      // 앞 시점의 단계를 잇지 않고 이 시점에서 바로 정하게 한 번 비운다.
+      for (const batch of [roofs, props]) { batch.update(camera, null); batch.update(camera, tank, true); }
       for (const { group } of [roofs, props]) group.updateMatrixWorld(true);
       count(tiles, [roofs, props], camera, row);
     }
