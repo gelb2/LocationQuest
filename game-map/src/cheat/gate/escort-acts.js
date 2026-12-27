@@ -55,7 +55,7 @@ export function openEscortActs({ acts, count, cards }) {
     for (const each of tanks) each.root.visible = each === tank;
     tank.soot = 0;
     plain.call(draw, new T.Vector3(), camera.position, 0);
-    const meshes = painted.map(({ geometry, material, receiveShadow }) => { const mesh = new T.Mesh(geometry, material); mesh.receiveShadow = receiveShadow; mesh.frustumCulled = false; mesh.layers.mask = camera.layers.mask; return mesh; });
+    const meshes = painted.map(({ geometry, material, receiveShadow }) => { const mesh = new T.Mesh(geometry, material); mesh.receiveShadow = receiveShadow; mesh.boundingSphere = new T.Sphere(centre, reach); mesh.layers.mask = camera.layers.mask; return mesh; });
     return { meshes, centre, reach, free() {
       moves.forEach((object, i) => { object.matrixWorldAutoUpdate = kept[i].auto; object.matrixWorld.copy(kept[i].at); });
       tanks.forEach(({ root }, i) => { root.visible = shown[i]; }); tank.soot = dark;

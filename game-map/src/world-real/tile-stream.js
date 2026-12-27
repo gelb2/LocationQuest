@@ -1,7 +1,8 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera, Scene } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera, Scene, Sphere } from 'three';
 import { onPage } from '../gpu-arrays.js';
 import { drawRules } from '../shared/draw-rules.js';
+import { standBefore } from '../shared/warm-view.js';
 import { touch } from './picture-size.js';
 
 /** Retain the landing site and the nearby view. Reuse a hidden, distant slot first. */
@@ -330,12 +331,11 @@ export function coversFar(tile) {
  * Send one triangle of each static mesh into a scratch target to upload the
  * real buffers. The shared map's camera, materials and visibility stay put. */
 export function surfaceUploader(renderer, makeTarget) {
-  const view = new Scene(), camera = new OrthographicCamera();
+  const view = new Scene(), camera = new OrthographicCamera(-10, 10, 10, -10);
   const material = new MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });
   const pool = [], seen = new Set();
   // 보이지 않는 재질은 그리지 않지만, three.js는 도형을 그릴 것으로 적어 두고 닫을 때 버퍼를 지운다.
   const hidden = new MeshBasicMaterial({ visible: false }), slip = new Mesh(undefined, hidden);
-  slip.frustumCulled = false;
   let output;
 
   /** `sent` 는 좌표를 이미 올려 페이지에서 지운 조각이다. 남은 색인을 올린다. */
@@ -351,14 +351,14 @@ export function surfaceUploader(renderer, makeTarget) {
         seen.add(g);
         const i = view.children.length;
         const mesh = pool[i] ??= new Mesh(g, material);
-        mesh.frustumCulled = false;
         mesh.geometry = g;
+        standBefore(camera, mesh);
         mesh.userData.count = g.drawRange.count;
         view.add(mesh);
         g.setDrawRange(g.drawRange.start, Math.min(3, g.drawRange.count));
       });
       if (!seen.size && !bin) return;
-      if (bin) { slip.geometry = bin; view.add(slip); }
+      if (bin) { slip.geometry = bin; standBefore(camera, slip); view.add(slip); }
       output ??= makeTarget();
       renderer.shadowMap.needsUpdate = false;
       renderer.setRenderTarget(output);
@@ -380,6 +380,7 @@ export function surfaceUploader(renderer, makeTarget) {
 
   // 버퍼 하나만 붙여 그리면 그 버퍼만 올라간다. 정점 세 개짜리 이 도형 하나를 계속 돌려 쓴다.
   const carrier = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)), cart = new Group();
+  carrier.boundingSphere = new Sphere(undefined, 0);
   cart.add(new Mesh(carrier, material));
   // three.js는 한 번이라도 그린 도형만 닫을 때 버퍼를 지운다. 올리기만 하고 그리지 않은 개체 묶음의 버퍼는 여기서 지운다.
   // `made` 는 여기서 만든 버퍼, `drawn` 은 three.js가 지울 버퍼, `users` 는 같은 버퍼를 쓰는 묶음의 수다.
@@ -406,7 +407,7 @@ export function surfaceUploader(renderer, makeTarget) {
     /** `group` 의 버퍼를 `share` 바이트씩 묶어 올리는 일을 `add` 에 준다. 마지막 일은 색인을 올리고 `done` 을 부른다.
      * 다 올리기 전에 조각이 닫히면 `drop` 이 이미 올린 버퍼를 지운다. 다 올린 뒤에는 개체 묶음과 그 도형이 모두 닫힐 때 지운다. */
     each(group, share, add, done) {
-      const seen = new Set(), held = new Set(), plain = new Set(), wanted = new Set(), bin = new BufferGeometry();
+      const seen = new Set(), held = new Set(), plain = new Set(), wanted = new Set(), bin = Object.assign(new BufferGeometry(), { boundingSphere: new Sphere(undefined, 0) });
       let batch = [], bytes = 0, indices = 0, open = 0, sent = false, listed = false;
       const letGo = () => {
         let i = 0;

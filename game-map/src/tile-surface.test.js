@@ -262,13 +262,14 @@ test('시야 밖 정적 지면과 도로는 중복된 버퍼를 한 번씩 전�
       target = next;
     },
     shadowMap: { needsUpdate: true },
-    render(view) {
+    render(view, camera) {
       assert.equal(target, scratch);
       assert.equal(view.children.length, 1);
       const [item] = view.children;
       assert.equal(item.geometry, geometry);
       assert.notEqual(item.material, mesh.material);
-      assert.equal(item.frustumCulled, false);
+      view.updateMatrixWorld();
+      assert.ok(item.frustumCulled && item.intersectsFrustum(new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))), '올릴 도형은 카메라 앞에 선다');
       assert.equal(item.geometry.drawRange.count, 3);
       assert.equal(mesh.parent, group);
       assert.equal(group.visible, false);

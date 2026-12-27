@@ -6,6 +6,7 @@ import { withSolid } from './cover-split.js';
 import { lastProgram, programHold, programsReady, shaderKind, standIns, unmade, withOwnShadow } from './program-ready.js';
 import { rehearseBridge, rehearseLandmarks, rehearseShadows, rehearseSites, rehearseStreet, rehearseWaterside } from './street-rehearsal.js';
 import { unitLayer } from '../shared/unit-layers.js';
+import { borrowBounds, lookAtMesh } from '../shared/warm-view.js';
 import { withStages } from './stage-paint.js';
 import { warmTurns } from './warm-turns.js';
 
@@ -67,22 +68,27 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
   function draw(mesh, { camera, view, lights }, output) {
     const target = renderer.getRenderTarget(), shadow = renderer.shadowMap, sort = renderer.sortObjects;
     const { render: drawShadow, needsUpdate: shadows } = shadow;
-    const { visible, frustumCulled, geometry: own, children } = mesh, shape = shapes?.of(mesh), geometry = shape ?? own, { start, count } = geometry.drawRange;
+    const { visible, geometry: own, children } = mesh, shape = shapes?.of(mesh), geometry = shape ?? own, { start, count } = geometry.drawRange, few = Math.min(count, 3);
     const instances = mesh.isInstancedMesh ? mesh.count : geometry.instanceCount;
+    let giveBack;
     try {
       lights.push(mesh);
       mesh.children = noChildren;
       mesh.geometry = geometry;
       mesh.visible = true;
-      mesh.frustumCulled = false;
-      geometry.setDrawRange(start, Math.min(count, 3));
+      giveBack = borrowBounds(mesh);
+      geometry.setDrawRange(start, few);
       if (mesh.isInstancedMesh) {
         // 차량과 전투 직전에 만든 묶음은 첫 화면을 갱신할 때까지 표시 수가 0이다. 그래도 하나는 그려야 GPU의 그리기 준비까지 끝난다.
         const reserved = geometry.attributes.position && mesh.instanceMatrix.count;
         mesh.count = shape || reserved || mesh.userData.reserved ? 1 : Math.min(1, instances);
       }
       else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = Math.min(1, instances);
+      const center = lookAtMesh(camera, mesh);
       if (mesh.castShadow && lamp.shadow.camera.layers.test(mesh.layers)) {
+        // 그림자는 등의 카메라로 따로 거른다. 등도 메시 앞에 세운다.
+        lamp.target.matrixWorld.setPosition(center);
+        lamp.matrixWorld.setPosition(center.x, center.y, center.z + 10);
         shadow.render = () => {
           shadow.needsUpdate = true;
           withOwnShadow(mesh, () => drawShadow.call(shadow, [lamp], mesh, camera));
@@ -101,10 +107,11 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       renderer.sortObjects = sort;
       shadow.needsUpdate = shadows;
       shadow.render = drawShadow;
-      geometry.setDrawRange(start, count);
+      // 보이는 것만 골라 보내는 메시는 그리면서 구간을 다시 정한다. 그것은 그대로 둔다.
+      if (geometry.drawRange.start === start && geometry.drawRange.count === few) geometry.setDrawRange(start, count);
       if (mesh.isInstancedMesh) mesh.count = instances;
       else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = instances;
-      mesh.frustumCulled = frustumCulled;
+      giveBack?.();
       mesh.visible = visible;
       mesh.children = children;
       mesh.geometry = own;
