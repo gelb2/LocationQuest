@@ -107,18 +107,21 @@ fn frame(app: &AppHandle) -> Result<(), String> {
     use objc2_web_kit::WKWebView;
     with_window(app, |window| {
         let (inner, outer) = (window.inner_size()?, window.outer_size()?);
+        let fullscreen = window.is_fullscreen()?;
         window.with_webview(move |view| {
             // Tauri가 메인 스레드에서 살아 있는 WKWebView를 건넨다.
             let webview = unsafe { &*view.inner().cast::<WKWebView>() };
             let (own, edge) = (webview.frame(), webview.safeAreaInsets());
+            let layout = webview.window().map(|window| window.contentLayoutRect()).unwrap_or_default();
             let parent = unsafe { webview.superview() }.map(|view| view.frame());
             say(&format!(
-                "{{\"event\":\"frame\",\"inner\":{:?},\"outer\":{:?},\"webview\":{:?},\"parent\":{:?},\"edge\":{:?}}}",
+                "{{\"event\":\"frame\",\"inner\":{:?},\"outer\":{:?},\"webview\":{:?},\"parent\":{:?},\"edge\":{:?},\"layout\":{:?},\"fullscreen\":{fullscreen}}}",
                 [inner.width, inner.height],
                 [outer.width, outer.height],
                 [own.origin.x, own.origin.y, own.size.width, own.size.height],
                 parent.map(|own| [own.origin.x, own.origin.y, own.size.width, own.size.height]).unwrap_or_default(),
-                [edge.top, edge.left, edge.bottom, edge.right]
+                [edge.top, edge.left, edge.bottom, edge.right],
+                [layout.size.width, layout.size.height]
             ));
         })
     })

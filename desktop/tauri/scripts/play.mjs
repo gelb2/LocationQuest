@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { launchGameChrome } from '../../../verification/cheat/chrome.mjs';
 import { nativeFrame } from '../../../verification/cheat/native-frame.mjs';
 import { sample } from './watch.mjs';
+import { checkViewport } from './viewport.mjs';
 
 const [engine, script, folder, ...options] = process.argv.slice(2), value = name => options.find(each => each.startsWith('--' + name + '='))?.split('=')[1];
 if (!['app', 'webkit', 'chrome'].includes(engine) || !/^[a-z]+$/.test(script ?? '') || !folder) throw new Error('play.mjs <app|webkit|chrome> <대본> <폴더>');
@@ -44,7 +45,7 @@ if (engine === 'app') {
   const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
   if (!existsSync(app)) throw new Error('앱이 없습니다. ' + app);
   rmSync(log, { force: true }); writeFileSync(log, '');
-  const env = { LQ_APP_SCRIPT: save, LQ_APP_PATH: first, LQ_APP_SIZE: options.includes('--full') ? size : `${width}x${height + 32}`, // 맥의 창 크기에는 제목 줄 32가 든다
+  const env = { LQ_APP_SCRIPT: save, LQ_APP_PATH: first, LQ_APP_SIZE: size,
      LQ_APP_OUT: out, ...options.includes('--full') && { LQ_APP_FULL: '1' }, ...options.includes('--keep') && { LQ_APP_KEEP: '1' } };
   // open 으로 켜야 WebKit 도우미의 주인이 이 앱으로 적힌다.
   const open = spawn('open', ['-n', '-W', '--stdout', log, '--stderr', join(out, 'stderr.txt'), ...Object.entries(env).flatMap(([key, text]) => ['--env', key + '=' + text]), app], { stdio: 'inherit' });
@@ -91,6 +92,10 @@ if (engine === 'app') {
 timer = setInterval(async () => { if (busy) return; busy = true; await measure(false); busy = false; }, 2000);
 await done;
 clearInterval(timer); clearTimeout(stopped); await queue; await close();
+if (engine === 'app' && script === 'viewport') {
+  try { checkViewport(events, [width, height], options.includes('--full')); }
+  catch (error) { events.push({ event: 'failed', message: error.message }); }
+}
 
 const mb = bytes => bytes == null ? null : Math.round(bytes / 1048576), own = ({ rows }) => rows.filter(row => !(engine !== 'app' && (row.pid === process.pid || /\/(node|ps|python3|ioreg|sysctl)$|^\(|Python$/.test(row.name))));
 const memory = taken => { const sum = {}; for (const row of own(taken)) sum[row.role] = (sum[row.role] ?? 0) + (row.footprintBytes ?? 0); return { ...Object.fromEntries(Object.entries(sum).map(([role, bytes]) => [role, mb(bytes)])), all: mb(Object.values(sum).reduce((a, b) => a + b, 0)) }; };
