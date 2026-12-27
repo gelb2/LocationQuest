@@ -22,7 +22,7 @@ const hook = registerHooks({
 });
 const { wireNavigation } = await import('./battle/navigation.js').finally(() => hook.deregister());
 const { plans, final } = argosPlans({ point: epsg5186 });
-const [first, hongdae] = plans[0].stops, park = plans[1].stops.at(-2);
+const [first, hongdae, daeheung] = plans[0].stops, park = plans[1].stops.at(-2);
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
 async function drive(t, stops, offset = 40) {
@@ -99,7 +99,7 @@ test('직접 몰아 필수 두 곳을 역순으로 지나고 다른 길로 신�
   assert.deepEqual(nav.stops, [first]);
   departure.printed(1);
   step(first, 18700);
-  assert.deepEqual(nav.stops, [hongdae, final]);
+  assert.deepEqual(nav.stops, [hongdae, daeheung, final]);
   assert.deepEqual(scans, [hongdae.id, first.id, final.id, first.id]);
   assert.deepEqual(loops, [1]);
 });

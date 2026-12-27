@@ -11,9 +11,15 @@ const earlyRadio = 'RADIO_SILLIM_EARLY';
 
 export function argosJourney({ ticker, state, persist, random, log, radio, chapters, reboot, euljiroReady, routePrinted }) {
   const waterSeen = new Set(), here = new Set();
-  let pendingReboot = false, lastSillim = -1, euljiroLog, euljiroRound = -1, waitingRoutes = [];
+  let pendingReboot = false, lastSillim = -1, euljiroLog, euljiroRound = -1, waitingRoutes = [], echoing;
   /** 장소의 기록을 올린다. 방송을 따로 주지 않으면 그 장소의 방송을 묶는다. */
   function block(lines, node, done, said = radio.tie(node?.radio)) { log.push(placeItem(lines, node, done, radio.cue(said))); }
+  /** 기록의 마지막 장이 닫히면 머리줄 없는 대화를 바로 잇는다. 짝인 티커는 그 대화가 닫힐 때까지 떠 있는다. */
+  function blockWithEcho(id, node) {
+    const turn = echoing = {}, said = radio.tie(node.radio), over = () => { if (echoing === turn) echoing = undefined; };
+    log.push({ ...placeItem(() => argosCopy().places[id], node, undefined, radio.cue(said && { ...said, stays: () => echoing === turn && log.talking })),
+      read: () => log.read(aside(() => argosCopy().echoes[id], { urgent: true, bare: true, read: over })) });
+  }
   function enterEuljiro(node, count) {
     here.add(euljiro);
     euljiroRound = count;
@@ -78,7 +84,7 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
       else if (phase === 'enter' || state.scanned.has(id)) return;
     } else if (!here.has(id)) {
       here.add(id);
-      block(() => argosCopy().places[id], node);
+      if (argosCopy().echoes[id]) blockWithEcho(id, node); else block(() => argosCopy().places[id], node);
     } else if (phase === 'enter' || state.scanned.has(id)) return;
     state.visited.add(id);
     if (phase === 'scanned') state.scanned.add(id);
@@ -122,6 +128,7 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
     routeSelected, place, loop, district, water,
     clear(fresh) {
       here.clear(); waterSeen.clear();
+      echoing = undefined;
       euljiroLog = undefined; waitingRoutes = [];
       pendingReboot = false; lastSillim = -1;
       if (fresh) { state.visited.clear(); state.scanned.clear(); state.empty.clear(); state.early = false; state.pendingReturn = 0; }

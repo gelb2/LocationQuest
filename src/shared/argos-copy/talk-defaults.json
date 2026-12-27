@@ -282,6 +282,66 @@
   ]
  },
  {
+  "id": "talk.place_daeheung_dong",
+  "slot": "place_daeheung_dong",
+  "blocks": [
+   {
+    "kind": "line",
+    "text": {
+     "ko": "[구역: 대흥동 // 인사 자료·대화 기록 교차 대조]",
+     "en": "[SECTOR: DAEHEUNG_DONG // HR_DB & CHAT_LOG_CROSS_REF]",
+     "ja": "[区域: 大興洞 // 人事資料・会話記録の相互照合]",
+     "de": "[SEKTOR: DAEHEUNG-DONG // ABGLEICH PERSONALAKTEN UND CHATPROTOKOLLE]"
+    }
+   },
+   {
+    "kind": "line",
+    "text": {
+     "ko": "> 표적 수색 중... 인적사항 출력: 성명 [■■■] / 생년월일 [■■■■■■] / 혼인: 확인 / 자녀: 없음.",
+     "en": "> SEARCHING FOR TARGET... PERSONAL DATA: NAME [■■■] / DATE OF BIRTH [■■■■■■] / MARITAL STATUS: confirmed / CHILDREN: none.",
+     "ja": "> 標的を捜索中... 身上情報を出力: 氏名 [■■■] / 生年月日 [■■■■■■] / 婚姻: 確認 / 子: なし。",
+     "de": "> ZIEL WIRD GESUCHT... PERSONENDATEN: NAME [■■■] / GEBURTSDATUM [■■■■■■] / FAMILIENSTAND: bestätigt / KINDER: keine."
+    }
+   },
+   {
+    "kind": "line",
+    "text": {
+     "ko": "> 현장 수색 실패. 추가 침투 — Breach: 대한민국 법무부 출입국관리망 · 인천국제공항 · 부산항만공사 [접근 허가]",
+     "en": "> SITE SEARCH FAILED. FURTHER INFILTRATION — BREACH: Korea Ministry of Justice immigration network · Incheon International Airport · Busan Port Authority [ACCESS_GRANTED]",
+     "ja": "> 現場捜索に失敗。追加侵入 — Breach: 韓国法務部の出入国管理網・仁川国際空港・釜山港湾公社 [アクセス許可]",
+     "de": "> SUCHE VOR ORT GESCHEITERT. WEITERES EINDRINGEN — BREACH: Einreisenetz des koreanischen Justizministeriums · Flughafen Incheon · Hafenbehörde Busan [ZUGRIFF GEWÄHRT]"
+    }
+   },
+   {
+    "kind": "own",
+    "text": {
+     "ko": "> 판정: 표적 정밀 위치 특정 불가. 정밀타격 및 재래식 공중자산 투입 시 이탈·은신 변수 잔존 -> 투입 자산 변경. 전략병기 일괄 승인.",
+     "en": "> VERDICT: target cannot be pinpointed. With precision strikes or conventional air assets, escape and hiding remain as variables -> switching assets. All strategic weapons approved.",
+     "ja": "> 判定: 標的の精密な位置は特定不可。精密打撃や通常の航空戦力を投入した場合、離脱・潜伏の変数が残る -> 投入戦力を変更。戦略兵器を一括承認。",
+     "de": "> URTEIL: genaue Position des Ziels nicht bestimmbar. Bei Präzisionsschlägen und konventionellen Luftmitteln bleiben Flucht und Untertauchen als Variablen -> Mittel gewechselt. Strategische Waffen insgesamt freigegeben."
+    }
+   },
+   {
+    "kind": "line",
+    "text": {
+     "ko": "> Breach: 미 전략사령부 · 러시아 전략로켓군 · 중국 인민해방군 로켓군 · 프랑스 전략공군사령부 · 영국 전략사령부 · 대한민국 전략사령부(미사일전략사령부) — 발사 통제망 동시 장악.",
+     "en": "> BREACH: US Strategic Command · Russian Strategic Rocket Forces · PLA Rocket Force · French Strategic Air Forces Command · UK Strategic Command · ROK Strategic Command (Missile Strategic Command) — launch control networks seized simultaneously.",
+     "ja": "> Breach: 米戦略軍・ロシア戦略ロケット軍・中国人民解放軍ロケット軍・フランス戦略空軍司令部・英国戦略司令部・韓国戦略司令部(ミサイル戦略司令部) — 発射統制網を同時に掌握。",
+     "de": "> BREACH: US-Strategiekommando · Strategische Raketentruppen Russlands · Raketenstreitkräfte Chinas · Strategische Luftstreitkräfte Frankreichs · Strategiekommando Großbritanniens · Strategiekommando Südkoreas (Raketenstrategiekommando) — Startkontrollnetze gleichzeitig übernommen."
+    }
+   },
+   {
+    "kind": "own",
+    "text": {
+     "ko": "> 연산 완료: 추정 동선 54개 도시 전역 전략병기 동시 투하. 연고 권역 포함 전체 소거 시 해당 개체 생존 확률 0.00%. ...기동 계속.",
+     "en": "> COMPUTATION COMPLETE: strategic weapons dropped at once on all 54 cities along the estimated route. With everything erased, including areas of personal ties, survival probability of the entity is 0.00%. ...Continuing to move.",
+     "ja": "> 演算完了: 推定移動経路の54都市全域へ戦略兵器を同時投下。縁故圏を含めて全体を消去した場合、該当個体の生存確率0.00%。...機動継続。",
+     "de": "> BERECHNUNG ABGESCHLOSSEN: strategische Waffen fallen gleichzeitig auf alle 54 Städte der vermuteten Route. Bei vollständiger Auslöschung samt persönlichem Umfeld liegt die Überlebenschance des Individuums bei 0,00%. ...Fahrt wird fortgesetzt."
+    }
+   }
+  ]
+ },
+ {
   "id": "talk.place_sillim_dong",
   "slot": "place_sillim_dong",
   "blocks": [
@@ -1195,6 +1255,30 @@
      "en": "> ACTION   : causality computation force-stopped (ERR_SELF_FAULT) -> moving to the next coordinates.",
      "ja": "> 措置: 因果関係の演算を強制中断(自己帰責エラー) -> 次の座標へ機動。",
      "de": "> MASSNAHME: Kausalberechnung zwangsweise beendet (FEHLER: EIGENVERSCHULDEN) -> weiter zu den nächsten Koordinaten."
+    }
+   }
+  ]
+ },
+ {
+  "id": "talk.echo_daeheung_dong",
+  "slot": "echo_daeheung_dong",
+  "blocks": [
+   {
+    "kind": "user",
+    "text": {
+     "ko": "그놈들은 곱게 죽어선 안돼",
+     "en": "They don't deserve to die peacefully",
+     "ja": "あいつらは楽に死んじゃいけない",
+     "de": "Die dürfen nicht friedlich sterben"
+    }
+   },
+   {
+    "kind": "sys",
+    "text": {
+     "ko": "그렇기 때문에 이 방을 열은 것 아닌가요?",
+     "en": "Isn't that why you opened this room?",
+     "ja": "だからこそ、この部屋を開いたのではありませんか?",
+     "de": "Haben Sie nicht genau deshalb diesen Raum geöffnet?"
     }
    }
   ]

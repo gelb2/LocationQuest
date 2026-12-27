@@ -74,12 +74,16 @@ function engage(mod, tgt, dt) {
   const maxStep = THREE.MathUtils.degToRad(spec.slewDeg) * dt;
   head.rotation.y += THREE.MathUtils.clamp(err * Math.min(1, dt * 10), -maxStep, maxStep);
 
-  mod.userData.fireCd = Math.max(0, (mod.userData.fireCd || 0) - dt);
+  const wait = mod.userData.fireCd || 0;
+  mod.userData.fireCd = Math.max(0, wait - dt);
   mod.userData.missileCd = Math.max(0, (mod.userData.missileCd || 0) - dt);
   if (Math.abs(err) < THREE.MathUtils.degToRad(9.5) && mod.userData.fireCd <= 0) {
     const fireMsl = (mod.userData.id === 'kashtan' && mod.userData.missileCd <= 0);
+    // 살보 사이의 0.25초는 프레임 사이에서 끝난다. 늦은 만큼 앞당겨 세어 느린 화면에서도 간격이 밀려 쌓이지 않는다.
+    const overdue = lob?.restS && wait > 0 ? dt - wait : 0;
+    mod.userData.overdueS = overdue;
     fireSingleSecondary(mod, aimPoint, fireMsl);
-    mod.userData.fireCd = spec.cd;
+    mod.userData.fireCd = spec.cd - overdue;
     if (fireMsl) mod.userData.missileCd = (mod.userData.target && mod.userData.target.isJet) ? KASHTAN_MISSILE.jetIntervalS : KASHTAN_MISSILE.intervalS;
   }
   if (!field.ready && late.showFcsLines && line) {

@@ -250,8 +250,8 @@ test('더한 문구가 없으면 방송 차례와 시간이 그대로다', async
 });
 
 test('저장소에 더한 문구는 네 언어로 있고 운영 화면 목록에 출처대로 나온다', () => {
-  assert.equal(more.length, 205);
-  assert.equal(more.filter(item => item.source === 'original').length, 121);
+  assert.equal(more.length, 207);
+  assert.equal(more.filter(item => item.source === 'original').length, 123);
   const ids = new Set(more.map(item => item.id));
   for (const id of ['c-stage-2-001', 'c-stage-3-003', 'c-radio-sillim-early-001', 'c-radio-sillim-early-002']) assert.ok(!ids.has(id), id);
   for (const id of ['c-bridge-001', 'c-bridge-002', 'c-bridge-003']) assert.ok(ids.has(id), id);

@@ -149,8 +149,10 @@ function armoryScreen() {
 // 지도에 적은 이름과 자리. 지도를 새로 칠할 때마다 비운다.
 const written = new Map();
 {
-  const { fillText, fillRect } = CanvasRenderingContext2D.prototype;
+  const { fillText, fillRect, drawImage } = CanvasRenderingContext2D.prototype;
   CanvasRenderingContext2D.prototype.fillRect = function (...at) { if (at[0] === 0 && at[1] === 0) written.set(this.canvas, []); return fillRect.apply(this, at); };
+  // 큰 지도는 미리 그린 도시 그림을 깔면서 새로 칠한다.
+  CanvasRenderingContext2D.prototype.drawImage = function (...at) { if (at[1] === 0 && at[2] === 0 && this.canvas.closest?.('#battle-navigation')) written.set(this.canvas, []); return drawImage.apply(this, at); };
   CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
     const { width } = this.measureText(text);
     written.get(this.canvas)?.push({ text, left: x - width / 2, right: x + width / 2, top: y - 6, bottom: y + 6 });
@@ -180,6 +182,21 @@ function pinsOnNames(dialog, dots) {
     if (box && Math.min(box.right, name.right) - Math.max(box.left, name.left) > .5 && Math.min(box.bottom, name.bottom) - Math.max(box.top, name.top) > .5) found.push('출발점 표식이 이름을 덮음 ' + name.text);
     for (const other of names.slice(i + 1)) if (Math.min(other.right, name.right) - Math.max(other.left, name.left) > .5 && Math.min(other.bottom, name.bottom) - Math.max(other.top, name.top) > .5) found.push(`이름끼리 겹침 ${name.text}↔${other.text}`);
   });
+  return found;
+}
+
+/** 큰 지도에 올린 긴 길의 경유지 수. */
+let onMap = 0;
+/** 전투 중 큰 지도의 이름과 번호가 서로 겹치지 않고, 번호가 모두 보이고, 경유지 글이 잘리지 않는다. */
+function namesOnMap(dialog) {
+  const map = dialog.querySelector('canvas'), found = [], drawn = written.get(map) ?? [], said = dialog.querySelector('output');
+  const numbers = drawn.filter(each => /^\d+$/.test(each.text)), { clientWidth: width, clientHeight: height } = map;
+  if (numbers.length !== onMap) found.push(`번호 ${numbers.length}/${onMap}`);
+  drawn.forEach((name, i) => {
+    if (name.left < -.5 || name.right > width + .5 || name.top < -.5 || name.bottom > height + .5) found.push('지도 밖 이름 ' + name.text);
+    for (const other of drawn.slice(i + 1)) if (Math.min(other.right, name.right) - Math.max(other.left, name.left) > .5 && Math.min(other.bottom, name.bottom) - Math.max(other.top, name.top) > .5) found.push(`이름끼리 겹침 ${name.text}↔${other.text}`);
+  });
+  if (said.scrollHeight > said.clientHeight + 1) found.push(`잘린 경유지 글 ${said.clientHeight}/${said.scrollHeight}px`);
   return found;
 }
 
@@ -457,8 +474,10 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     async heavy() { [...document.querySelectorAll('.armory-name')].at(-1).click(); await frame(); },
     async largeMap() {
       const { frame: at, argos, raster, city } = seoulMap(), { stops } = argos.plans[2], button = $('#battle-map button');
+      onMap = stops.length;
       const nav = { map: raster, grid: [0, 0], cursor: 0, stops, paths: [[stops[0].at, stops[1].at]], remaining: 1234, followingMetres: 72564, showMap() {}, preview(pins, done) { done([], 73798); } };
-      largeMap(nav, button, () => '을지로3가', () => true, { set: noop, departing: pins => pins, chosen: () => 'long' }, { map: noop }, mapPlaces(city, at, nav.grid), argos.candidates, argos, () => false);
+      const map = largeMap(nav, button, () => '을지로3가', () => true, { set: noop, departing: pins => pins, chosen: () => 'long' }, { map: noop }, mapPlaces(city, at, nav.grid), argos.candidates, argos, () => false);
+      map.current(1, '을지로3가');
       button.click(); await frame(); await frame();
     },
   };
@@ -522,7 +541,7 @@ window.sheet = () => {
     words.push({ range, owner, holder: owner.closest('button') });
   }
   const scrolls = element => { for (let up = element.parentElement; up && dialog.contains(up); up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflowY)) return up; };
-  // 출발점 이름은 열두 곳과 지도에서 누른 법정동이다. 네 언어에서 가장 긴 것을 차례로 넣어 낱말 안에서 끊기거나 칸을 넘는지 본다.
+  // 출발점 이름은 열세 곳과 지도에서 누른 법정동이다. 네 언어에서 가장 긴 것을 차례로 넣어 낱말 안에서 끊기거나 칸을 넘는지 본다.
   const start = dialog.querySelector('.operation-edit strong');
   if (start) {
     const kept = start.firstChild.data;
@@ -592,6 +611,7 @@ window.sheet = () => {
   });
   for (const dot of dots) if (dot.box.width < 8.5 || dot.box.width > 18.5 || Math.abs(dot.box.width - dot.box.height) > .5) found.push(`장소 점 ${name(dot.element)} ${Math.round(dot.box.width)}×${Math.round(dot.box.height)} (최소 ${dot.minWidth}×${dot.minHeight})`);
   found.push(...pinsOnNames(dialog, dots));
+  if (dialog.id === 'battle-navigation') found.push(...namesOnMap(dialog));
   for (const list of dialog.querySelectorAll('.operation-plans small, .operation-plans span, .operation-plans b')) if (list.scrollHeight > list.clientHeight + 1 && getComputedStyle(list).display !== 'inline' || list.getBoundingClientRect().bottom > (getComputedStyle(list).position === 'absolute' ? list.closest('.operation-plans') : list.closest('button')).getBoundingClientRect().bottom + .5) found.push('잘린 길 글 ' + list.textContent.slice(0, 30));
   const nearest = (x, y) => dots.reduce((best, dot) => Math.hypot(dot.x - x, dot.y - y) < Math.hypot(best.x - x, best.y - y) ? dot : best);
   for (const dot of dots) for (const [dx, dy] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8], [19, 0], [-19, 0], [0, 19], [0, -19]]) {

@@ -71,7 +71,7 @@ The exploration map is the battlefield. The tank drives, aims, fires, and calls 
 </tr>
 </table>
 
-- **Operation map.** Pick a starting point among twelve places in Seoul, then a route through 3, 5, or 12 stops. With no input for 10 seconds, the tank leaves Euljiro 3-ga on the medium route. After Sillim-dong, the end of the route, it returns to Euljiro 3-ga and starts the next lap.
+- **Operation map.** Pick a starting point among thirteen places in Seoul, then a route through 4, 6, or 13 stops. With no input for 10 seconds, the tank leaves Euljiro 3-ga on the medium route. After Sillim-dong, the end of the route, it returns to Euljiro 3-ga and starts the next lap.
 - **Enemies.** Waves draw on eight types each of tanks, armored vehicles, helicopters, and fighter jets.
 - **Destruction.** Shells bring buildings down, and falling aircraft wreckage destroys them too. Bridges and overpasses break, except the Han River bridges.
 - **On screen.** A minimap and gun camera, the current neighborhood, a log on the left, radio messages at the top, and speech bubbles above the tank.

@@ -61,6 +61,7 @@ function battle(storage, fresh) {
 const places = [
   ['euljiro_3ga', 'RADIO_EULJIRO_STOP', ko.places.euljiro_3ga],
   ['hongdae_daeheung', 'NEWS_HONGDAE_WIRYE', ko.places.hongdae_daeheung],
+  ['daeheung_dong', 'RADIO_DAEHEUNG_ARSENAL', ko.places.daeheung_dong],
   ['han_river_park', 'RADIO_RIVER_CROSSING', ko.places.han_river_park],
   ['sinchon_yonsei_univ', 'NEWS_EUROPE_HAMBURG', ko.places.sinchon_yonsei_univ],
   ['itaewon', 'NEWS_EAST_SEA_GANGWON', ko.places.itaewon],

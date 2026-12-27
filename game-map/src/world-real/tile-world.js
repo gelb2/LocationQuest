@@ -496,7 +496,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const flightIds = flightPacks?.flatMap(pack => pack.tiles) ?? flightSeen;
   const landingReady = id => { const tile = tiles.get(id); return Boolean(tile?.planned && tile.state === 'built' && !tile.arriving && tile.flightWarmed); };
   const keeper = landingKeeper(landingSpots(frame, flightIds, tileReach(touch, { above: true }).open), landingReady);
-  /** 비행과 출발지 12곳이 쓸 파일을 모두 받는다. 묶음이 없는 개발 서버에서는 하나씩 받는다. 운영자가 고친 건물의 파일은 묶음에 없어 따로 받는다. */
+  /** 비행과 출발지 13곳이 쓸 파일을 모두 받는다. 묶음이 없는 개발 서버에서는 하나씩 받는다. 운영자가 고친 건물의 파일은 묶음에 없어 따로 받는다. */
   async function receiveFlight({ progress } = {}) {
     const stop = shelf.watch(progress), ids = [...new Set([...flightIds, ...packs.flatMap(pack => pack.tiles)])];
     // 묶음을 끝내 못 받으면 빠진 파일을 하나씩 받는다.

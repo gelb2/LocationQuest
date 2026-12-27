@@ -77,7 +77,7 @@ export async function sessions() {
     const routes = { set(stops, plan) { wrote('시킴 목적지', stops.map(stop => stop.name || stop.at), plan); }, departing: stops => { wrote('시킴 고른 길', stops.length); return stops; }, chosen: () => active };
     let far = '서쪽동';
     const spot = (x, z) => Math.abs(x) > 1500 ? '' : x < 0 ? far : z < 0 ? '북동' : '남동';
-    const shown = largeMap(nav, button, spot, (x, z) => Math.abs(x) < 1800 && Math.abs(z) < 700, routes, contacts, [{ name: '한강', kind: 'river', x: 0, z: 400 }, { name: '국회의사당', kind: 'gate', x: -300, z: 200 }], presets, argos ? { plans, final } : undefined, argos ? id => been.has(id) : undefined);
+    const shown = largeMap(nav, button, spot, (x, z) => Math.abs(x) < 1800 && Math.abs(z) < 700, routes, contacts, [{ name: '한강', kind: 'river', x: 0, z: 400 }, { name: '국회의사당', kind: 'gate', x: -300, z: 200 }], presets, argos ? { plans, final, candidates: presets } : undefined, argos ? id => been.has(id) : undefined);
     const dialog = hud.childNodes.at(-1), sheet = dialog.querySelector('canvas'), [clear, go] = dialog.querySelectorAll('button').filter(each => ['경유지 지우기', '출발'].includes(each.dataset.say)), output = dialog.querySelector('output'), choices = dialog.querySelectorAll('.battle-route-plans button');
     // 창을 펼치면 open 이 서고, 닫으면 내려간다.
     dialog.self.showModal = () => { wrote(dialog.path(), '펼침'); dialog.self.open = true; }; dialog.self.close = () => { wrote(dialog.path(), '닫음'); dialog.self.open = false; dialog.dispatchEvent(new Event('close')); };

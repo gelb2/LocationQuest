@@ -190,7 +190,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     if (activeRadio && yields() && now() - activeRadio.at < activeRadio.end && (broadcastDue() || (!activeRadio.override && combat.urgent()))) drop();
     if (!activeRadio && !air(takeRadio())) return;
     const item = activeRadio, elapsed = now() - item.at;
-    if (elapsed >= item.end) {
+    if (elapsed >= item.end && !item.stays?.()) {
       const saveBroadcast = item.once;
       if (saveBroadcast) state.heard.add(item.slot ?? item.said ?? item.id);
       if (item.slot) remember(state.said[item.slot], item.id);

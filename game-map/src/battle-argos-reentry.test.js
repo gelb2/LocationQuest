@@ -25,7 +25,8 @@ const hook = registerHooks({
 const { mountNavigation } = await import('./battle/navigation-hud.js').finally(() => hook.deregister());
 const { routeDraft } = await import('./battle/navigation-maps/draft.js');
 
-const hongdae = 'hongdae_daeheung';
+const hongdae = 'hongdae_daeheung', daeheung = 'daeheung_dong';
+const argosOf = ({ plans, presets }) => ({ plans, candidates: presets, final: presets.find(place => place.final) });
 function mount(t) {
   const values = new Map();
   globalThis.window = new EventTarget();
@@ -54,7 +55,7 @@ function mount(t) {
 }
 
 test('중간에 경로를 바꾸고 이어서 열면 새로 길을 잡은 자리와 남은 경유지를 복원한다', t => {
-  const { position, at, hud, nav, places } = mount(t);
+  const { position, at, hud, nav } = mount(t);
   globalThis.history = { state: { argosOperation: { metres: 9999 }, keep: true }, replaceState(value) { this.state = value; } };
   t.after(() => { delete globalThis.history; });
   position.x += 900;
@@ -62,7 +63,7 @@ test('중간에 경로를 바꾸고 이어서 열면 새로 길을 잡은 자리
   const saved = readOperation(localStorage);
   assert.deepEqual(saved.origin.at, at());
   assert.equal(saved.origin.id, undefined);
-  assert.deepEqual(restoreStops(saved.stops, saved.origin, places).map(s => s.name), ['정류장', '신림동']);
+  assert.deepEqual(restoreStops(saved.stops, saved.origin, argosOf(hud)).map(s => s.name), ['정류장', '신림동']);
   assert.equal(nav.stops.length, 2);
   assert.equal(history.state.keep, true);
   assert.deepEqual(history.state.argosOperation.stops, saved.stops);
@@ -73,7 +74,7 @@ test('중간에 경로를 바꾸고 이어서 열면 새로 길을 잡은 자리
 test('큰 지도에서 고른 길은 다녀온 곳이 있어도, 전차가 어디서 어느 쪽을 보고 있어도 처음 그대로 다 나온다', t => {
   const { hud, nav, places, position, scan } = mount(t), ids = stops => stops.map(stop => stop.id), long = hud.plans[2];
   for (const { id } of long.stops) if (id !== sillim) scan(id);
-  const argos = { plans: hud.plans, final: places.get(sillim) };
+  const argos = argosOf(hud);
   const draft = routeDraft({ nav, argos, routes: globalThis.mapRoutes, isOpen: () => true, changed() {}, answered() {} });
   for (const [x, z] of [places.get(hongdae).at, places.get(euljiro).at, places.get(sillim).at]) {
     [position.x, position.z] = [x, z];
@@ -84,14 +85,14 @@ test('큰 지도에서 고른 길은 다녀온 곳이 있어도, 전차가 어�
       draft.pick(plan); draft.refresh();
       assert.deepEqual([ids(draft.stops), ids(draft.listed)], [ids(plan.stops), ids(plan.stops)], plan.id);
     }
-    assert.equal(draft.listed.length, 12);
+    assert.equal(draft.listed.length, 13);
     draft.send();
     assert.deepEqual([ids(nav.stops), hud.activePlan], [ids(long.stops), 'long']);
   }
   // 직접 찍은 곳도 빼지 않는다. 다녀온 곳을 다시 넣은 길과 지도에 찍은 자리가 그대로 남는다.
   const spot = { at: [position.x + 900, position.z], name: '정류장' };
   draft.start(); draft.clear(); draft.include(places.get(hongdae)); draft.include(spot); draft.refresh(); draft.send();
-  assert.deepEqual(nav.stops.map(stop => stop.id ?? stop.name), [hongdae, '정류장', sillim]);
+  assert.deepEqual(nav.stops.map(stop => stop.id ?? stop.name), [hongdae, daeheung, '정류장', sillim]);
   delete globalThis.mapRoutes;
 });
 
@@ -137,7 +138,7 @@ test('신림동에서 돌아갈 때 큰 지도를 열었다 닫거나 다음 길
   assert.deepEqual(nav.stops, [start]);
   const held = hud.checkpoint();
   assert.equal(held.returning, true);
-  assert.deepEqual(held.nextRound.stops, [euljiro, hongdae, sillim]);
+  assert.deepEqual(held.nextRound.stops, [euljiro, hongdae, daeheung, sillim]);
   hud.start(undefined, held);
   assert.deepEqual(nav.stops, [start]);
   scan(euljiro);
@@ -146,12 +147,12 @@ test('신림동에서 돌아갈 때 큰 지도를 열었다 닫거나 다음 길
   assert.equal(nav.canDepart(start), false);
   await new Promise(resolve => setImmediate(resolve));
   assert.ok(nav.canDepart(start));
-  assert.deepEqual(nav.onArrival(start), [first, end]);
+  assert.deepEqual(nav.onArrival(start), [first, places.get(daeheung), end]);
   assert.equal(hud.checkpoint().nextRound, undefined);
 });
 
 test('홍대 출발 뒤 다음 회차를 이어서 열면 을지로가 새 출발점이고 원래 출발점은 경유지로만 남는다', async t => {
-  const { places, position, at, nav, scan } = mount(t);
+  const { places, position, at, hud, nav, scan } = mount(t);
   const arrive = (id, detail) => window.dispatchEvent(new CustomEvent('lq:argos-' + id, { detail }));
   const last = places.get(sillim), start = places.get(euljiro);
   nav.stops = [last];
@@ -172,7 +173,7 @@ test('홍대 출발 뒤 다음 회차를 이어서 열면 을지로가 새 출�
   const saved = readOperation(localStorage);
   assert.equal(saved.origin.id, euljiro);
   assert.deepEqual(saved.origin.at, at());
-  assert.deepEqual(restoreStops(saved.stops, saved.origin, places), remaining);
+  assert.deepEqual(restoreStops(saved.stops, saved.origin, argosOf(hud)), remaining);
   assert.equal(remaining.filter(s => s.id === hongdae).length, 1);
 });
 

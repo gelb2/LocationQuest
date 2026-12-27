@@ -30,8 +30,11 @@ function parse(source) {
   return items;
 }
 
+// 대흥동의 둘은 보관본 뒤인 2026-12-27에 받은 원문이다. battle-daeheung.test.js 가 본다.
+const later = new Set(['RADIO_DAEHEUNG_ARSENAL']);
+
 test('원문 121개가 글자 그대로 한국어 판에 있고 네 언어가 모두 있다', () => {
-  const source = parse(original), added = list.filter(item => item.source === 'original');
+  const source = parse(original), added = list.filter(item => item.source === 'original' && !later.has(item.situation));
   assert.equal(source.length, 121);
   assert.equal(added.length, 121);
   for (const [i, row] of source.entries()) {
@@ -236,7 +239,7 @@ const fleet = (() => {
 
 /**
  * 80분 전투. 편성은 waveRoster, 격파 간격은 `every` 초의 0.5~1.5배, 그 밖의 사건은 아래 적은 간격이다.
- * 거점 12곳은 6.4분마다 하나, 주행은 초속 6m 로 둔다.
+ * 거점 13곳은 6.4분마다 하나, 주행은 초속 6m 로 둔다.
  */
 function play(every, seed = 20261224) {
   let state = seed;

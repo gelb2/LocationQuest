@@ -76,10 +76,10 @@
 칸 · 붙임 | 단계 0 | 119 bb9a289eaff4 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 칸 · 엶 | 단계 1 | 26 819d35b76ea8 button hidden = false / b 글 "조종" / small 글 "자동" / button hidden = false / b 글 "시점" / small 글 "초고도"
 칸 · 회차가 없는 도시의 나가기 | 단계 1 | 2 12fe819bfec5 시킴 나가기 explore explore / 시킴 나가기 home home
-칸 · 목적지 | 단계 2 | 15 49904ddc8117 b 글 "홍대·대흥" / small 글 "" / b 글 "강남 테헤란로" / small 글 "" / b 글 "신림동" / small 글 ""
+칸 · 목적지 | 단계 2 | 15 e99068374d68 b 글 "홍대입구" / small 글 "" / b 글 "강남 테헤란로" / small 글 "" / b 글 "신림동" / small 글 ""
 칸 · 두 번 누름 | 단계 2 | 0 e3b0c44298fc 
 칸 · 앞 화면에서 짚고 늦게 뗌 | 단계 2 | 0 e3b0c44298fc 
-칸 · 홍대 | 단계 3 | 6 79c7d63c3d72 시킴 목적지 [{id:p1,name:홍대·대흥}] / span hidden = true / 시킴 저장 lq.battleHint.command 1 / 나중에 250
+칸 · 홍대 | 단계 3 | 6 3b4c50f5d7b7 시킴 목적지 [{id:p1,name:홍대입구}] / span hidden = true / 시킴 저장 lq.battleHint.command 1 / 나중에 250
 칸 · 0.25초 | 단계 0 | 6 c9ad42928703 div hidden = true / 시킴 멈춤 false
 칸 · 사격 | 단계 2 | 37 411002e03157 b 글 "지상" / small 글 "" / b 글 "포탑별" / small 글 "" / b 글 "공중" / small 글 ""
 칸 · 지상 | 단계 3 | 4 c7b69031c02e 시킴 사격 ground / 나중에 250

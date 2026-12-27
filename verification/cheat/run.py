@@ -32,13 +32,9 @@ HOME_SHOTS = ('로딩', '진행', '메뉴', '작전', '탐색', '재진입')
 CASES = ('explore', 'gwangju', 'argos', 'shared', 'streets', 'rails', 'return', 'deploy', 'journal', 'journal-touch', 'loop', 'lab')
 ALL_CASES = (*CASES[:-1], 'loop-middle', 'loop-long', 'lab')
 FIRST, HONGDAE, PARK, FINAL = 'euljiro_3ga', 'hongdae_daeheung', 'han_river_park', 'sillim_dong'
-ROUTES = {
-    'loop': ('short', [FIRST, HONGDAE, FINAL]),
-    'loop-middle': ('middle', [FIRST, 'sinchon_yonsei_univ', HONGDAE, PARK, FINAL]),
-    'loop-long': ('long', [FIRST, 'anam_korea_univ', 'hoegi_kyunghee_univ', 'seongsu_dong',
-                           'gangnam_teheran', 'itaewon', 'samcheong_dong', 'sinchon_yonsei_univ',
-                           HONGDAE, 'magok_district', PARK, FINAL]),
-}
+HELD = (FIRST, HONGDAE, FINAL)
+PLANS = json.loads((ROOT / 'src/shared/argos-course/defaults.json').read_text())['plans']
+ROUTES = {'loop': ('short', PLANS['short']), 'loop-middle': ('middle', PLANS['middle']), 'loop-long': ('long', PLANS['long'])}
 LAP_STEPS = ['첫 출발', '신림동 클리어', '을지로 재출발', '다음 회차 300m 주행']
 SHOTS = {'explore': ['mix', '3d'], 'gwangju': ['view', 'drive'], 'argos': ['plan', 'view', 'drive'],
          'shared': ['map', 'battle'], 'streets': ['night'], 'rails': ['under', 'above'], 'return': ['back', 'again'],
@@ -159,7 +155,7 @@ def lap_evidence(row):
             require(all(number(p[k]) for k in ('at', 'x', 'z')) and previous < p['at'] <= s['clock']
                     and type(p['tick']) is int and last_tick < p['tick'] <= s['tick'],
                     p['id'] + ' 방문 시각·위치 누락')
-            tier = 'CORE' if p['id'] in ROUTES['loop'][1] else 'TRANSIT' if p['id'] == PARK else 'PASS_THROUGH'
+            tier = 'CORE' if p['id'] in HELD else 'TRANSIT' if p['id'] == PARK else 'PASS_THROUGH'
             require(p['tier'] == tier and p['held'] is (tier == 'CORE'), p['id'] + ' 정차·통과 불일치')
             if tier == 'CORE':
                 check_stop(p, previous, last_tick)
