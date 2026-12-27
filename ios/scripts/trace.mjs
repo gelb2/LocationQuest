@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { device, launch } from './device.mjs';
-import { direct, onMac, options, own, processes, run } from './local.mjs';
+import { direct, onMac, options, own, processes, run, trial } from './local.mjs';
 
 /** 볼 것마다 Instruments 의 틀. 실기기에서는 시스템의 웹 프로세스에 붙지 않고 모든 프로세스를 함께 기록해 그 가운데 골라 읽는다. */
 export const kinds = { cpu: 'Time Profiler', gpu: 'Metal System Trace', game: 'Game Performance', memory: 'Allocations', activity: 'Activity Monitor' };
@@ -71,7 +71,7 @@ export function hot(xml) {
 function tell(path, top) {
   const xml = path + '.xml', ms = time => (time / 1e6).toFixed(0);
   run('xcrun', ['xctrace', 'export', '--input', path, '--xpath', '/trace-toc/run[@number="1"]/data/table[@schema="time-profile"]', '--output', xml]);
-  const all = [...hot(readFileSync(xml, 'utf8'))].sort((a, b) => b[1].all - a[1].all), ours = all.filter(([name]) => /WebKit|WebContent|LQCheat/.test(name)), lines = [basename(path)];
+  const all = [...hot(readFileSync(xml, 'utf8'))].sort((a, b) => b[1].all - a[1].all), ours = all.filter(([name]) => /WebKit|WebContent/.test(name) || name.startsWith(trial.target)), lines = [basename(path)];
   rmSync(xml);
   for (const [name, { all: whole, self, total }] of ours.length ? ours : all.slice(0, 4)) {
     lines.push('', `${name}: ${ms(whole)}ms`, '| 함수 | 자신 ms | 부른 것까지 ms |', '| --- | --- | --- |');

@@ -6,9 +6,9 @@ import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSy
 import { extname, join, resolve } from 'node:path';
 import { named } from '../../scripts/app-name.mjs';
 import { visitorAnswer } from '../../verification/cheat/serve.mjs';
-import { direct, options, root, web } from './local.mjs';
+import { direct, options, root, trial, web as webOf } from './local.mjs';
 
-const nameOf = (bytes, path) => createHash('sha256').update(bytes).digest('hex').slice(0, 24) + extname(path);
+const web = webOf(trial), nameOf = (bytes, path) => createHash('sha256').update(bytes).digest('hex').slice(0, 24) + extname(path);
 const tileOf = path => /(?:^|\/)(-?\d+_-?\d+)(?=[/.-])/.exec(path)?.[1], big = /^\/game-map\/cities\/seoul\/(?:rest|tiles|buildings\/(?:tiles|meshes))\//;
 
 /** 앞서 잰 판이 부른 서울 조각과 그 둘레 `around` 칸. */
