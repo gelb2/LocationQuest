@@ -6,10 +6,11 @@ import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
 import { touch } from './picture-size.js';
+import { coveredByBuildings } from '../shared/building-cover.js';
+import { plainFrom } from './ground-surface.js';
 import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
 import { stagesOf } from './stage-paint.js';
 import { openStages, stageAt, stageEye, stageFrame } from './stage-pick.js';
-import { coveredByBuildings } from '../shared/building-cover.js';
 import { pixelScale } from '../shared/draw-rules.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
@@ -307,20 +308,21 @@ function* packedSteps(meshes, wide, facing, store, borrow) {
   return mesh;
 }
 
-/** 땅의 색인을 `cell` m 칸(보통 64m)으로 다시 늘어놓고 칸마다 상자를 적는다. 단계는 없다. 높이를 셰이더가 정하는 땅은 `heights` 로 가장 낮은 곳과 높은 곳을 준다. */
+/** 땅의 색인을 `cell` m 칸(보통 64m)으로 다시 늘어놓고 칸마다 상자를 적는다. 단계는 없다. 높이를 셰이더가 정하는 땅은 `heights` 로 가장 낮은 곳과 높은 곳을 준다.
+ * `laid` 는 메시를 눕혀 두는 물이다. 도형의 (x, y, z)가 지도의 (x, -z, 높이)이고, 상자는 눕힌 뒤의 자리로 적는다. */
 export const cellSpans = (...args) => drain(cellSpanSteps(...args));
 
-export function* cellSpanSteps({ index, attributes: { position: { array: at } } }, size = cell, heights) {
-  const { array, count } = index, lots = new Map(), keys = new Int32Array(count / 3);
+export function* cellSpanSteps({ index, attributes: { position: { array: at } } }, size = cell, heights, laid = false) {
+  const { array, count } = index, lots = new Map(), keys = new Int32Array(count / 3), axes = laid ? [0, 2, 1] : [0, 1, 2], south = laid ? -1 : 1;
   const sortOut = (i, end) => { for (; i < end; i += 3) {
-    const a = array[i] * 3, key = keys[i / 3] = Math.floor(at[a] / size) * 4096 + Math.floor(at[a + 2] / size);
+    const a = array[i] * 3, key = keys[i / 3] = Math.floor(at[a] / size) * 4096 + Math.floor(south * at[a + axes[2]] / size);
     let lot = lots.get(key);
     if (!lot) lots.set(key, lot = { size: 0, box: [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity] });
     lot.size += 3;
-    for (let k = 0; k < 3; k++) for (let axis = 0; axis < 3; axis++) { const value = at[array[i + k] * 3 + axis]; if (value < lot.box[axis]) lot.box[axis] = value; if (value > lot.box[axis + 3]) lot.box[axis + 3] = value; }
+    for (let k = 0; k < 3; k++) for (let axis = 0; axis < 3; axis++) { const value = (axis === 2 ? south : 1) * at[array[i + k] * 3 + axes[axis]]; if (value < lot.box[axis]) lot.box[axis] = value; if (value > lot.box[axis + 3]) lot.box[axis + 3] = value; }
   } };
   for (let i = 0; i < count; i += mergeStep * 3) { sortOut(i, Math.min(count, i + mergeStep * 3)); yield; }
-  const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true }, sorted = new array.constructor(count);
+  const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true, ...laid && { laid } }, sorted = new array.constructor(count);
   let from = 0, n = 0;
   if (heights) for (const { box } of lots.values()) [box[1], box[4]] = heights;
   for (const lot of lots.values()) { spans.start[n] = lot.next = from; spans.sizes[n * steps] = lot.size; spans.boxes.set(lot.box, n++ * 6); from += lot.size; }
@@ -348,14 +350,14 @@ const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tu
 /** 닫힌 벽만 담은 묶음(tile-shapes.js 의 재질 열쇠나 묶음 이름). 등진 면은 앞면이나 지붕에 가려 있다. */
 const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation|Timber halls|Fortress wall)\b/.test(key) && 'closed';
 /** 땅에 붙어 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
-const flat = new Set(['Wet banks', 'Rail bed', 'Rail contacts']);
+const flat = new Set(['Wet banks', 'Rail bed', 'Rail contacts', 'Road words', 'River shore', 'Site earth', 'Tunnel earth']);
 export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
 
 /** `group` 안에서 묶을 수 있는 메시를 재질마다 하나로 바꾼다. */
 export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
   const lots = new Map(), grounds = [];
   group.traverse(mesh => {
-    if (mesh.isMesh && flat.has(mesh.name) && !mesh.geometry.userData.spans && onPage(mesh.geometry.attributes.position)) grounds.push(mesh.geometry);
+    if (mesh.isMesh && (flat.has(mesh.name) || mesh.userData.laid) && !mesh.geometry.userData.spans && onPage(mesh.geometry.attributes.position)) grounds.push(mesh);
     const { geometry, material, position: { x, z }, rotation, scale, castShadow, receiveShadow, renderOrder, layers, parent } = mesh, family = mesh.isMesh && nameOf(mesh);
     if (!family || mesh.isInstancedMesh || mesh.isBatchedMesh || Array.isArray(material) || material.transparent || geometry.userData.spans || geometry.userData.pooled || !onPage(geometry.attributes.position)
       || x || z || rotation.x || rotation.y || rotation.z || scale.x !== 1 || scale.y !== 1 || scale.z !== 1 || geometry.drawRange.start || geometry.drawRange.count !== Infinity) return;
@@ -363,9 +365,13 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
     if (!lots.has(key)) lots.set(key, []);
     lots.get(key).push(mesh);
   });
-  for (const geometry of grounds) {
-    if (!geometry.index) geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from({ length: geometry.attributes.position.count }, (_, i) => i), 1));
-    geometry.userData.spans = yield* cellSpanSteps(geometry);
+  for (const { geometry, userData: { laid } } of grounds) {
+    if (!geometry.index) {
+      const { count } = geometry.attributes.position, array = new (count < 65535 ? Uint16Array : Uint32Array)(count);
+      for (let i = 0; i < count; i++) array[i] = i;
+      geometry.setIndex(new THREE.BufferAttribute(array, 1));
+    }
+    geometry.userData.spans = yield* cellSpanSteps(geometry, cell, undefined, laid);
     yield;
   }
   for (const meshes of lots.values()) {
@@ -406,8 +412,9 @@ export const narrowest = (camera, handheld = touch) => !handheld ? camera.isPers
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
  * 그 끝 밖을 그리는 먼 땅은 `spans.beyond` 를 켠다.
  * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js).
- * `staged` 는 { rule, lists } 다. 조건표의 한 줄 `rule` 로 구간마다 단계를 정해 `lists` 의 `단계 + 3 × (머무름 0, 나감 1, 들어옴 2)` 번째에 담는다. */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged) {
+ * `staged` 는 { rule, lists } 다. 조건표의 한 줄 `rule` 로 구간마다 단계를 정해 `lists` 의 `단계 + 3 × (머무름 0, 나감 1, 들어옴 2)` 번째에 담는다.
+ * `part` 는 땅의 메시가 맡은 칸이다: `wet` 이 참이면 물 칸, 거짓이면 마른 칸(wet-cells.js), `far` 가 참이면 통째로 `plainFrom` 보다 먼 칸, 거짓이면 나머지다. 직교 카메라에는 먼 칸이 없다. */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
   for (let i = 0; i < 6; i++) {
     const axis = i >> 1, sign = i % 2 ? -1 : 1;
@@ -422,6 +429,11 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   for (let i = 0; i < spans.count; i++) {
     if (spans.asleep?.[i]) continue;
     const b = i * 6;
+    if (part) {
+      if (Boolean(spans.wet?.[i]) !== part.wet) continue;
+      const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
+      if (Boolean(camera.isPerspectiveCamera && dx * dx + dy * dy + dz * dz >= plainFrom * plainFrom) !== part.far) continue;
+    }
     // 거르는 차례는 거리의 끝, 화면 밖, 건물에 가린 것이다. 앞의 것일수록 셈이 적다.
     if (within && !spans.beyond) {
       square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
@@ -504,7 +516,7 @@ export function spanSender(renderer, within, region) {
     else if (now.drawn) update(now.total, mode, 1);
   };
   // 고른 구간이 없는 메시는 재질과 빛 값도 올리지 않는다. 재질을 처음 쓰는 그림은 그대로 두어 텍스처와 셰이더를 준비한다.
-  const send = renderer.renderBufferDirect;
+  const send = renderer.renderBufferDirect, upright = new THREE.Matrix4(), owned = new WeakMap();
   const ready = material => renderer.properties.get(material).__version === material.version;
   if (send) renderer.renderBufferDirect = (camera, scene, geometry, material, object, group) => {
     // 재질을 여럿 든 메시(남은 벽)는 묶음(group)마다 단계를 적어 둔다.
@@ -532,12 +544,12 @@ export function spanSender(renderer, within, region) {
   };
   const choose = (mesh, camera, height, near, side) => {
     const { geometry: { userData: { spans }, drawRange }, material } = mesh;
-    // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다. 도형을 바꿔 든 메시는 구간이 없을 때도 있다.
-    if (!spans || drawRange.count !== Infinity) return;
+    // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다. 도형을 바꿔 든 메시는 구간이 없을 때도 있다. 달리며 색인을 다시 모으는 먼 땅은 모은 만큼(`spans.drawn`)을 그린다.
+    if (!spans || drawRange.count !== (spans.drawn ?? Infinity)) return;
     // 그림자는 색을 내지 않아 단계가 없다.
     set = camera.isPerspectiveCamera ? stagesOf(material) : undefined;
     if (set) { set.refresh(stageFrame()); staged.rule = ruleOf(set.kind); cut = side === 2 || side !== 1 && set.fades(material); }
-    chooseSpans(spans, mesh.matrixWorld, camera, height, lists[0].starts, lists[0].counts, near, side, region, narrowest(camera), set ? staged : undefined);
+    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, lists[0].starts, lists[0].counts, near, side, region, narrowest(camera), set ? staged : undefined, mesh.userData.groundPart);
     if (!set) { lists[0].drawn = single[0].drawn; lists[0].total = single[0].total; }
     for (const { starts, drawn } of set ? lists : single) for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     now = lists[0];
@@ -588,10 +600,14 @@ export function spanSender(renderer, within, region) {
   const after = () => { now = set = undefined; alone = 0; };
   /** 거리와 가림을 스스로 가리는 묶음(tree-patches.js)이 이번 카메라에 쓰지 않을 구간을 `spans.asleep` 에 적는다. 그림자에는 카메라를 주지 않는다. */
   const settle = (mesh, camera) => mesh.geometry.userData.spans?.pick?.(camera);
+  /** 물은 거울의 행렬과 보인 화소를 세는 일(river-sight.js)을 이미 걸어 두었다. 그 일을 먼저 하고 고른다. */
   function hang(mesh) {
-    mesh.onBeforeRender = (_, scene, camera) => { settle(mesh, camera); choose(mesh, camera, target(), within, mesh.userData.coverSide); };
+    if (!owned.has(mesh)) owned.set(mesh, ['onBeforeRender', 'onAfterRender'].map(key => Object.hasOwn(mesh, key) ? mesh[key] : undefined));
+    const [ready, done] = owned.get(mesh);
+    mesh.onBeforeRender = (_, scene, camera) => { ready?.(_, scene, camera); settle(mesh, camera); choose(mesh, camera, target(), within, mesh.userData.coverSide); };
     mesh.onBeforeShadow = (_, object, camera, shadowCamera) => { settle(mesh); choose(mesh, shadowCamera, target()); };
-    mesh.onAfterRender = mesh.onAfterShadow = after;
+    mesh.onAfterRender = done ? () => { done(); after(); } : after;
+    mesh.onAfterShadow = after;
   }
   return {
     hang,

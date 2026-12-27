@@ -12,9 +12,9 @@ import { tier, touch } from './picture-size.js';
 import { lightWater } from './water.js';
 import { boxTones, farBoxes, plainTone } from './far-boxes.js';
 import { unpackBoxes } from './far-box-file.js';
-import { groundSquares } from './far-ground-grid.js';
+import { groundSquares, heightLots, squareSpans } from './far-ground-grid.js';
 import { ridgeOuter, ringGeometry } from './far-ridges.js';
-import { boxPaint, groundPaint, ridgePaint, squeezeFrom } from './far-shaders.js';
+import { boxPaint, groundPaint, ridgePaint, sink, squeezeFrom } from './far-shaders.js';
 
 export { boxPick } from './far-boxes.js';
 export { builtAt, paintedWater, wetness } from './far-shaders.js';
@@ -88,7 +88,7 @@ function groundTextures(heights, size, picture, anisotropy) {
 }
 
 export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, windows, han, models, phone = touch } = {}) {
-  const { pitch, size } = meta.heights;
+  const { pitch, size } = meta.heights, lots = heightLots(heights, size);
   const { field, map } = groundTextures(heights, size, picture, anisotropy);
   // Scene x and z of the first height and of the picture's north-west corner.
   const first = new THREE.Vector2(meta.west - east0 + pitch / 2, north0 - meta.north + pitch / 2);
@@ -108,7 +108,9 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, waterDusk: { value: 0 }, softDusk: { value: false } };
   const material = groundPaint(map, uniforms, han, water);
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
-  const squares = geometry.index.array.slice(), drawnFor = {};
+  const squares = geometry.index.array.slice(), drawnFor = {}, spans = geometry.userData.spans = squareSpans(cells);
+  // 격자는 보는 지점을 따라다니고 높이는 셰이더가 정한다. 공이 격자와 가장 높은 산까지 담는다.
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(cells * pitch / Math.SQRT2, landHeights[1]));
   geometry.index.setUsage(THREE.DynamicDrawUsage);
   /** 지은 조각에 덮인 칸과 그리는 끝 밖의 칸을 뺀다. 거리는 100m 단위로 넉넉히 잡아 그리는 끝이 조금씩 바뀌는 동안 다시 모으지 않는다. */
   function thin(x, z, cellMask, west, north, size, inner, outer) {
@@ -117,13 +119,14 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
         drawnFor.size === size && drawnFor.inner === inner && drawnFor.outer === outer) return;
     Object.assign(drawnFor, { x, z, cells: cellMask, west, north, size, inner, outer });
     const index = geometry.index;
-    const count = groundSquares(index.array, squares, { count: cells, pitch, middle: [x, z], cells: cellMask, corner: [west, north], size, inner, outer });
+    const count = groundSquares(index.array, squares, { count: cells, pitch, middle: [x, z], cells: cellMask, corner: [west, north], size, inner, outer,
+      spans, lots, node: [Math.round((x - first.x) / pitch) - cells / 2, Math.round((z - first.y) / pitch) - cells / 2], sink });
     geometry.setDrawRange(0, count);
     index.clearUpdateRanges();
     if (count) { index.addUpdateRange(0, count); index.needsUpdate = true; }
   }
   const mesh = new THREE.Mesh(geometry, material);
-  Object.assign(mesh, { frustumCulled: false, name: 'Far ground' });
+  mesh.name = 'Far ground';
   // The river's mirror leaves out this layer.
   mesh.layers.set(detailLayer);
   const edge = farGroundEdge(first, pitch, material);
