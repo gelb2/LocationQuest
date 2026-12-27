@@ -14,15 +14,19 @@ export { glows } from './look.js';
 const byte = value => Math.round(Math.min(1, Math.max(0, value)) * 255);
 
 /** 상자 하나를 적는다. `size` 와 `at` 은 모형 좌표의 크기와 가운데(m), `paint` 는 물건마다의 색을 곱하는 것, `taper` 는 아랫면에 견준 윗면의 폭과 깊이,
- * `env` 는 하늘이 비치는 세기다(자동차 도장 1.5). */
-export function box(size, at, hex, { paint = false, taper = [1, 1], ...finish } = {}) {
+ * `env` 는 하늘이 비치는 세기다(자동차 도장 1.5). `basis` 는 기운 상자의 세 축을 담은 행렬이고, 똑바로 선 것은 비운다. */
+export function box(size, at, hex, { paint = false, taper = [1, 1], basis, ...finish } = {}) {
   const { r, g, b } = new THREE.Color(hex);
-  return Object.freeze({ size, at, tone: [r, g, b], paint, finish: new Uint32Array(new Uint8Array(finishOf(finish)).buffer)[0], taper: new Uint32Array(new Uint8Array([byte(taper[0]), byte(taper[1]), 0, 0]).buffer)[0] });
+  return Object.freeze({ size, at, tone: [r, g, b], paint, basis: basis?.elements, finish: new Uint32Array(new Uint8Array(finishOf(finish)).buffer)[0], taper: new Uint32Array(new Uint8Array([byte(taper[0]), byte(taper[1]), 0, 0]).buffer)[0] });
 }
 /** 상자들을 모두 감싼 테두리와 가장 긴 변. */
 export function boundsOf(boxes) {
   const all = new THREE.Box3(), one = new THREE.Box3(), size = new THREE.Vector3(), at = new THREE.Vector3();
-  for (const each of boxes) all.union(one.setFromCenterAndSize(at.fromArray(each.at), size.fromArray(each.size)));
+  for (const each of boxes) {
+    const [w, h, d] = each.size, m = each.basis;
+    if (m) size.set(...[0, 1, 2].map(k => Math.abs(m[k]) * w + Math.abs(m[4 + k]) * h + Math.abs(m[8 + k]) * d)); else size.set(w, h, d);
+    all.union(one.setFromCenterAndSize(at.fromArray(each.at), size));
+  }
   return all;
 }
 
@@ -49,13 +53,14 @@ class Chosen {
   }
   /** 행렬 `m` 의 `o` 번째부터 놓인 물건의 상자를 모두 적는다. `[east, south]` 는 그 행렬이 선 조각의 자리, `tint` 의 `t` 번째부터는 물건의 색이다. */
   put(boxes, m, o, [east, south], tint, t, dither) {
-    for (const { size: [w, h, d], at: [ax, ay, az], tone, paint, finish, taper } of boxes) {
+    for (const { size: [w, h, d], at: [ax, ay, az], tone, paint, finish, taper, basis: b } of boxes) {
       if (this.count === this.dither.length) this.grow();
       const slot = this.count++, { matrix, color, low, high } = this, p = slot * 16;
       for (let k = 0; k < 3; k++) {
         const x = m[o + k], y = m[o + 4 + k], z = m[o + 8 + k], middle = m[o + 12 + k] + x * ax + y * ay + z * az + (k === 0 ? east : k === 2 ? south : 0);
-        const reach = (Math.abs(x) * w + Math.abs(y) * h + Math.abs(z) * d) / 2;
-        matrix[p + k] = x * w; matrix[p + 4 + k] = y * h; matrix[p + 8 + k] = z * d; matrix[p + 12 + k] = middle;
+        const u = (b ? x * b[0] + y * b[1] + z * b[2] : x) * w, v = (b ? x * b[4] + y * b[5] + z * b[6] : y) * h, s = (b ? x * b[8] + y * b[9] + z * b[10] : z) * d;
+        const reach = (Math.abs(u) + Math.abs(v) + Math.abs(s)) / 2;
+        matrix[p + k] = u; matrix[p + 4 + k] = v; matrix[p + 8 + k] = s; matrix[p + 12 + k] = middle;
         if (middle - reach < low[k]) low[k] = middle - reach;
         if (middle + reach > high[k]) high[k] = middle + reach;
         color[slot * 3 + k] = paint && tint ? tone[k] * tint[t + k] : tone[k];

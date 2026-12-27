@@ -13,7 +13,7 @@ export function crowdWarming(crowds, moved) {
       if (!mesh.userData.make) continue;
       let made;
       for (let i = 0; i < total && !made; i++) {
-        if (!matrices[i * 16 + 15] || Math.hypot(matrices[i * 16 + 12] - x, matrices[i * 16 + 14] - z) >= to + spare) continue;
+        if (!matrices[i * 16 + 15] || Math.hypot(matrices[i * 16 + 12] - x, matrices[i * 16 + 14] - z) >= to + spare + (mesh.userData.wide ?? 0)) continue;
         build(mesh);
         // 하강 중에는 빈 형상과 같이 보이지 않아야 한다. 첫 갱신에서 실제 수를 채운다.
         mesh.count = 0;

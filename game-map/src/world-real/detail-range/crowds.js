@@ -19,7 +19,7 @@ const widest = 1337;
 /** 거리의 시설 종류와 조건표의 줄. 여기에 없는 이름은 메시에 적은 `range` 를 따른다. */
 export function streetRules(battle) {
   const rules = drawRules({ battle, touch });
-  return { 'Shore reeds': rules.streetPiece, 'Shore stones': rules.streetPiece,
+  return { 'Park piece': rules.parkPiece, 'Namsan flower beds': rules.parkPiece, 'Site works': rules.parkPiece, 'Site debris': rules.parkPiece, 'Shore reeds': rules.streetPiece, 'Shore stones': rules.streetPiece,
     'Car paint': rules.parkedCar, 'Pilotis cars': rules.parkedCar, 'Coach': rules.parkedCar, 'Bus stops': rules.busStop, 'Shelter glass': rules.busStop, 'Bus stop names': rules.busStop,
     'Street lamps': rules.lamp, 'Signal light': rules.lamp, 'Utility poles': rules.lamp, 'Street walls': rules.fence, 'Guard fences': rules.fence, 'Street boxes': rules.streetPiece, 'Bank stones': rules.streetPiece, 'Stepping stones': rules.streetPiece, 'Sleepers': rules.sleeper };
 }
@@ -35,8 +35,8 @@ const spanOf = geometry => { if (!geometry.attributes.position) return 0; geomet
 /** 점에서 상자까지의 거리. */
 const awayFrom = ({ x, y, z }, hull) => Math.hypot(Math.max(hull[0] - x, 0, x - hull[3]), Math.max(hull[1] - y, 0, y - hull[4]), Math.max(hull[2] - z, 0, z - hull[5]));
 
-/** `offset` 은 묶음이 선 조각의 자리 [동쪽, 남쪽]이다. */
-export function standingCrowds(offset = [0, 0]) {
+/** `offset` 은 묶음이 선 조각의 자리 [동쪽, 남쪽]이고, `moved` 는 다시 채우게 한다. */
+export function standingCrowds(offset = [0, 0], moved = () => {}) {
   const crowds = [], cells = new Map(), specs = new Map();
   let ruled = streetRules(false);
   const behind = coverWatch((view, { hull }) => coveredByBuildings(view, hull[0], hull[1], hull[2], hull[3], hull[4], hull[5]));
@@ -56,10 +56,10 @@ export function standingCrowds(offset = [0, 0]) {
     }
   }
   /** 한 자리에서 단계가 바뀌는 거리. 같은 자리에 선 앞 단계와 다음 단계가 이것을 함께 읽어 서로 반대 화소를 그린다. `fade` 는 안쪽 단계가 그려진 몫이다. */
-  function edgeAt(cell, x, y, z, spec) {
+  function edgeAt(cell, x, y, z, spec, wide = 0) {
     const key = x + ':' + y + ':' + z + ':' + spec.key;
     let edge = cell.known.get(key);
-    if (!edge) { cell.known.set(key, edge = { x, y, z, spec, near: undefined, fade: 0, time: undefined }); cell.edges.push(edge); cell.specs.add(spec); }
+    if (!edge) { cell.known.set(key, edge = { x, y, z, wide, spec, near: undefined, fade: 0, time: undefined }); cell.edges.push(edge); cell.specs.add(spec); }
     return edge;
   }
   function cellAt(key) {
@@ -70,8 +70,8 @@ export function standingCrowds(offset = [0, 0]) {
   }
 
   function join(mesh) {
-    const matrices = mesh.instanceMatrix.array.slice(), total = mesh.count, { far, range, only } = mesh.userData, rule = range ? undefined : ruled[mesh.name], street = Boolean(rule);
-    const bounds = far && boundsOf(far.lod.concat(far.impostor)), size = far?.size ?? (bounds ? Math.max(...bounds.getSize(new THREE.Vector3()).toArray()) : spanOf(mesh.geometry));
+    const matrices = mesh.instanceMatrix.array.slice(), total = mesh.count, { far, range, only, wide, middle } = mesh.userData, rule = range ? undefined : ruled[mesh.name], street = Boolean(rule);
+    const known = far && far.lod.concat(far.impostor), bounds = known?.length ? boundsOf(known) : undefined, size = far?.size ?? (bounds ? Math.max(...bounds.getSize(new THREE.Vector3()).toArray()) : spanOf(mesh.geometry));
     // 조건표의 종류는 모형 → 간단한 상자들 → 임포스터 상자들의 세 단계다. 상자를 적지 않은 부품은 모형의 단계에서 끝난다.
     let steps, ends;
     if (street) {
@@ -85,22 +85,26 @@ export function standingCrowds(offset = [0, 0]) {
       steps = [undefined];
       if (from > 0) ends.unshift(specOf(String(from), { metres: from }));
     }
-    const coverage = new THREE.InstancedBufferAttribute(new Float32Array(total), 1);
+    // 상자를 모형에서 구하는 것은 상자를 세울 때에도 모형이 있어야 하므로 끝에 들기 전에 만든다.
+    const derived = Boolean(far && !known.length), coverage = new THREE.InstancedBufferAttribute(new Float32Array(total), 1);
     mesh.geometry.setAttribute('lodDither', coverage);
     instanceDither(mesh.material);
     mesh.boundingSphere = new THREE.Sphere();
-    const crowd = { mesh, street, matrices, colors: mesh.instanceColor?.array.slice(), total, coverage, steps, bounds, inner: !street && range?.[0] > 0, end: ends.at(-1), first: ends[Number(!street && range?.[0] > 0)],
-      edges: Array(total), homes: Array(total), picked: new Int32Array(total), dithers: new Float32Array(total), drawn: -1, count: 0, same: true, balls: undefined, waited: Boolean(mesh.userData.make) };
+    const crowd = { mesh, street, matrices, colors: mesh.userData.colors ?? mesh.instanceColor?.array.slice(), total, coverage, steps, bounds, inner: !street && range?.[0] > 0, end: ends.at(-1), first: derived ? ends.at(-1) : ends[Number(!street && range?.[0] > 0)],
+      edges: Array(total), homes: Array(total), picked: new Int32Array(total), dithers: new Float32Array(total), drawn: -1, count: 0, same: true, balls: undefined, waited: Boolean(mesh.userData.make), derived };
+    // 계절마다 색을 다시 칠하는 것이 부른다. 색은 `userData.colors` 에 적는다.
+    if (mesh.userData.colors) mesh.userData.repainted = () => { crowd.drawn = -1; moved(); };
     const members = new Map();
     for (let i = 0; i < total; i++) {
-      const [x, y, z] = matrices.subarray(i * 16 + 12, i * 16 + 15), from = far?.middle ? bounds.getCenter(new THREE.Vector3()).applyMatrix4(place.fromArray(matrices, i * 16)) : { x, y, z };
+      const [px, py, pz] = matrices.subarray(i * 16 + 12, i * 16 + 15), from = middle || far?.middle ? (middle ? new THREE.Vector3(...middle) : bounds.getCenter(new THREE.Vector3())).applyMatrix4(place.fromArray(matrices, i * 16)) : { x: px, y: py, z: pz }, { x, y, z } = from;
       // 시설은 칸마다 함께 고르고, 명소처럼 큰 것은 한 채가 한 칸이다. 두 벌로 세운 것은 자리가 같아 한 칸에 든다.
       const cell = crowd.homes[i] = cellAt(street ? Math.floor(x / cellSize) + ':' + Math.floor(z / cellSize) : x + ':' + y + ':' + z);
       box.min.copy(from); box.max.copy(from);
+      if (wide) { box.min.addScalar(-wide); box.max.addScalar(wide); }
       widen(cell.spots, box);
       if (members.get(cell)) members.get(cell).push(i);
       else { const list = [i]; members.set(cell, list); cell.members.push({ crowd, list }); if (!bounds && crowd.waited) cell.unknown++; }
-      crowd.edges[i] = ends.map(spec => edgeAt(cell, from.x, from.y, from.z, spec));
+      crowd.edges[i] = ends.map(spec => edgeAt(cell, x, y, z, spec, wide));
       cell.quiet = false;
     }
     crowd.cells = [...members.keys()];
@@ -150,7 +154,7 @@ export function standingCrowds(offset = [0, 0]) {
         if (cell.far) continue;
         let quiet = beyond;
         for (const edge of cell.edges) {
-          const away = Math.hypot(edge.x - eye.x, edge.y - eye.y, edge.z - eye.z), first = edge.near === undefined;
+          const away = Math.max(0, Math.hypot(edge.x - eye.x, edge.y - eye.y, edge.z - eye.z) - edge.wide), first = edge.near === undefined;
           const near = away < edge.spec.metres * (first ? 1 : edge.near ? 1 + hold : 1 - hold);
           if (first || time === undefined) edge.fade = Number(near);
           else if (near === edge.near) {

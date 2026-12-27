@@ -91,6 +91,8 @@ export class Parts {
   color = [];
   finish = [];
   index = [];
+  /** 부품마다의 첫 꼭짓점. 먼 모습을 구할 때 부품을 가른다(detail-range/solids.js). */
+  starts = [];
 
   static streamed() {
     const parts = new Parts();
@@ -104,6 +106,7 @@ export class Parts {
     // 적어 두고 나중에 짓는 부품은 모양을 만드는 함수로 준다.
     if (typeof geometry === 'function') geometry = geometry();
     const start = this.position.length / 3, matrix = move?.isMatrix4 ? move : place.makeTranslation(...move ?? [0, 0, 0]), { length } = geometry.attributes.position.array;
+    this.starts.push(start);
     this.lay(geometry, 0, length, matrix.elements, turned.getNormalMatrix(matrix).elements, toneOf(hex), rough, metal, glow);
     this.join(geometry, 0, geometry.index?.array.length ?? length / 3, start, matrix.determinant() < 0 !== Boolean(flip));
     return this;
@@ -112,6 +115,7 @@ export class Parts {
   /** `add` 를 꼭짓점 오천 개마다 쉬며 한다. */
   *addSteps(geometry, matrix, hex, { rough = .62, metal = 0, glow = 0, flip } = {}) {
     const start = this.position.length / 3, { length } = geometry.attributes.position.array, count = geometry.index?.array.length ?? length / 3, turn = turned.getNormalMatrix(matrix).elements.slice(), mirrored = matrix.determinant() < 0 !== Boolean(flip);
+    this.starts.push(start);
     for (let from = 0; from < length; from += 15000) { this.lay(geometry, from, Math.min(length, from + 15000), matrix.elements, turn, toneOf(hex), rough, metal, glow); yield; }
     for (let from = 0; from < count; from += 30000) { this.join(geometry, from, Math.min(count, from + 30000), start, mirrored); yield; }
   }
@@ -137,6 +141,7 @@ export class Parts {
   /** 이미 빚은 부품을 옮겨 붙인다. */
   copy(from, [x, y, z]) {
     const start = this.position.length / 3;
+    for (const at of from.starts) this.starts.push(start + at);
     for (let i = 0; i < from.position.length; i += 3) this.position.push(from.position[i] + x, from.position[i + 1] + y, from.position[i + 2] + z);
     for (const name of ['normal', 'color', 'finish']) for (let i = 0; i < from[name].length; i += 3) this[name].push(from[name][i], from[name][i + 1], from[name][i + 2]);
     for (let i = 0; i < from.index.length; i += 3) this.index.push(start + from.index[i], start + from.index[i + 1], start + from.index[i + 2]);
@@ -146,6 +151,7 @@ export class Parts {
   /** A box of [width, height, depth] around a middle point. `soft` is how much of each edge is cut. */
   box(size, middle, hex, { soft = .008, turn: angles, ...finish } = {}) {
     const start = this.position.length / 3, cut = Math.min(soft, size[0] * .3, size[1] * .3, size[2] * .3);
+    this.starts.push(start);
     if (angles) turn.setFromEuler(new THREE.Euler(...angles));
     const { r, g, b } = toneOf(hex), rough = finish.rough ?? .62, metal = finish.metal ?? 0, glow = finish.glow ?? 0;
     const x = size[0] / 2, y = size[1] / 2, z = size[2] / 2;
@@ -201,6 +207,9 @@ export class Parts {
   }
 
   build() { return drain(this.buildSteps()); }
+
+  /** 지금까지 쌓은 배열들. 이어 붙이는 칸에 쌓은 것은 한 배열로 옮겨 준다. */
+  arrays() { return Object.fromEntries(['position', 'normal', 'color', 'finish', 'index'].map(name => [name, this[name].take?.() ?? this[name]])); }
 
   /** 큰 배열은 하나를 옮길 때마다 쉰다. */
   *buildSteps() {
@@ -262,6 +271,8 @@ export class PartsDraft {
   get color() { return this.settled.color; }
   get finish() { return this.settled.finish; }
   get index() { return this.settled.index; }
+  get starts() { return this.settled.starts; }
+  arrays() { return this.settled.arrays(); }
 
   /** 부른 때까지 적은 것만 짓는 일을 돌려준다. */
   steps() {

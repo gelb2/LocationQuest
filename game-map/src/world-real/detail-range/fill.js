@@ -21,10 +21,11 @@ export function crowdFiller({ crowds, queue, sightline, carRadius, sight, boxes,
     dither = before?.fade > 0 ? -1 - before.fade : own.fade < 1 ? 1 + own.fade : 0;
     return true;
   }
-  /** 위에서 본 지도: 명소의 마지막 단계는 어디에나, 나머지는 보는 곳 둘레에만 세운다. 시설은 화면의 화소로 단계를 고르고(`seen` 은 같은 크기로 보이는 거리), 단계를 거리로만 적은 것은 200m보다 멀리 서는 단계만 세운다. */
-  function standsBelow({ steps, street, end }, edges, step, { eye, seen }) {
+  /** 위에서 본 지도: 명소의 마지막 단계는 어디에나, 나머지는 보는 곳 둘레에만 세운다. 시설은 화면의 화소로 단계를 고르고(`seen` 은 같은 크기로 보이는 거리), 단계를 거리로만 적은 것은 200m보다 멀리 서는 단계만 세운다. 상자를 모형에서 구하는 것은 세우지 않는다. 위에서 보느라 모형을 만들지 않게 한다. */
+  function standsBelow({ steps, street, end, derived }, edges, step, { eye, seen }) {
     dither = 0;
     if (end.metres > lasting) return true;
+    if (derived) return false;
     const near = Math.hypot(edges[0].x - eye.x, edges[0].z - eye.z), last = steps.length > 1 && step === steps.length - 1;
     if (!street) return near < reach && end.metres >= 200;
     return near < (steps.length > 1 ? end.metres : reach) && (last || seen < edges[step].spec.metres) && !(step && seen < edges[step - 1].spec.metres);
@@ -41,14 +42,15 @@ export function crowdFiller({ crowds, queue, sightline, carRadius, sight, boxes,
     if (balls && !whole && !sight.ball(balls[i * 4] + offset[0], balls[i * 4 + 1], balls[i * 4 + 2] + offset[1], balls[i * 4 + 3])) return;
     for (let step = 0; step < steps.length; step++) {
       if (!(above ? standsBelow(crowd, edges[i], step, { eye, seen }) : stands(edges[i], step + Number(crowd.inner)))) continue;
-      if (steps[step]) { boxes.put(steps[step], matrices, i * 16, offset, colors, i * 3, dither); continue; }
-      if (mesh.userData.make) {
+      const far = steps[step];
+      // 상자를 모형에서 구하는 것은 모형을 만들어야 상자가 생긴다.
+      if (mesh.userData.make && (!far || crowd.derived)) {
         // 전투 중에는 한 장에 하나씩 만든다. 만들 때까지 상자로 세운다.
         if (fighting) { queue.late(mesh); waits = true; if (steps[1]) boxes.put(steps[1], matrices, i * 16, offset, colors, i * 3, dither); continue; }
         build(mesh);
       }
-      if (crowd.waited) crowds.settle(crowd);
-      pick(crowd, i);
+      if (crowd.waited && !mesh.userData.make) crowds.settle(crowd);
+      if (far) boxes.put(far, matrices, i * 16, offset, colors, i * 3, dither); else pick(crowd, i);
     }
   }
 
