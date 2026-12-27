@@ -551,6 +551,19 @@ Battle dust, flames and smoke are drawn straight into the main picture. There is
 
 [Selection](../../game-map/src/battle/effect-view.js) · [Baked flame](../../game-map/src/battle/flame-sheet.js) · [Test](../../verification/glsl/effects.test.mjs) · [Debris test](../../verification/glsl/pieces.test.mjs)
 
+**A mark that has to be read never disappears from the picture.** The walking route, the rings and light shaft over a chosen place, and the aiming rings follow the `mark` row of the [rules table](../../game-map/src/shared/draw-rules.js). In battle the route and the place mark are off, and the aiming rings exist only on the original screen (/game-mode).
+
+- The route checks its level, the edge of the picture and the buildings in front separately for each 48 m cell. Beyond 42 m it drops rows as long as both edges of the strip stay within 1.5 cm, and the impostor paints the border and the center as one strip. A curving, hilly route of 1.2 km goes from 1,696 to 372 to 92 triangles.
+- For a cell hidden by a building, only the front strip is not sent. The faint strip that shows through the building is still sent.
+- The place mark impostor draws a quad on the ground and a quad facing the viewer in one call. The rings and the shaft use the same brightness formula as the model.
+- The distance limit in the table (800 m) applies only when looking from the ground. The map seen from above has no limit.
+
+[Route](../../game-map/src/world-real/route-line.js) · [Place mark](../../game-map/src/world-real/beacon.js) · [Aiming rings](../../game-mode/src/input/aim-ring.js) · [Test](../../game-map/src/mark-stages.test.js) · [Brightness test](../../verification/glsl/marks.test.mjs)
+
+**Each bird picks its own level, and each flock is checked against buildings.** Birds appear only on a map opened for a single district. A bird has 16 triangles down to 50 px, 12 down to 24 px, and a single plate of 4 below that. Beyond 150 m it is not sent. All three levels flap their wings. [Implementation](../../game-map/src/world-real/birds.js)
+
+**Things that follow the camera and passes that paint the screen also have finite bounds.** Snow and petals move a sphere around the 60 m box at the eye every frame. A pass that paints the screen uses a sphere of radius 2 around its own camera, the ad visibility check uses a sphere around its twelve panels, and a towed banner uses a sphere around the path it has flown.
+
 Counted on 2026-12-28 by running the game's shaders in Node. Twelve explosions went off at once within 120 m, with no buildings in the way. The picture was scaled to 1440×663. Time on a screen was not measured.
 
 | Camera | Pieces sent | Vertices sent | Texture reads |
