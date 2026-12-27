@@ -322,6 +322,24 @@ The GPU of an iPhone or iPad splits the screen into small tiles, finds the front
 
 On 2026-12-24, with the same scene alternated for five rounds on an iPhone Air, removing the discard command from every material took a frame from 32.6ms to 29.2ms. On a Galaxy it went from 31ms to 28ms. The 17.5ms written earlier that day was deleted because it came from a few frames that ran fast right after the shaders were recompiled. For before and after, compile both sets in advance, alternate them, and look at the difference within a round. In headless WebKit at phone size (1440×672), the build with split materials raised the triangles drawn without the discard command from 258,000 to 481,000 per frame. Pictures (720×332) of the same moment drawn both ways, eight times each in Euljiro and Hongdae, differed by 5 pixels at most. Those are places where two faces at the same depth changed order.
 
+## What buildings hide is not sent
+
+User instruction (2026-12-28), translated:
+
+> Hard-code it into a script so that missing occlusion culling is a compile error.
+
+- Something inside the picture but wholly behind buildings, so that not one of its pixels shows, is not sent to the GPU. Enemies, wrecks, escort tanks, props, cars, trees, signs, rooftop objects, bridges and viaducts, railways, broken walls, explosions and smoke, far buildings, building cells and ground cells all call [the same function](../../game-map/src/shared/building-cover.js), `coveredByBuildings`. No kind has a calculation of its own.
+- The function answers only for the main camera. For the water mirror, the shadows and the gun camera it always answers that nothing is hidden.
+- Only drawing is left out. Targeting, radar, health bars and battle calculations stay the same. `visible` is never turned off on a hidden unit.
+- **One small depth picture answers for everything.** The walls of up to 64 buildings that take up the most of the picture are drawn into a grid of 128×64 cells, which is then halved three times. A cell is written only where one wall covers all of it, with the farthest depth inside that cell. An object is compared by the nearest depth of its box. The CPU does this for the current frame with the current camera and reads nothing back from the GPU, so nothing appears late.
+- **Each wall stays inside the real building.** A convex building uses one face joining its two ends as seen from the eye. A concave building, or one with a courtyard, uses the two long walls that face the eye. Shrinking two front walls separately leaves a gap at the corner and hides less.
+- **What never hides anything.** Buildings that were hit, pushed, tilted or lost a floor, buildings that are fading, pilotis with an open ground floor, dedicated models and hanok, and buildings of a tile whose walls are not on screen yet. The state is read in the frame that uses it. Glass walls in this map are opaque, so they do count.
+- **Margins.** A wall loses 1.5 m at both ends and at the top. The compared box grows by 1.5 m plus the distance covered in 0.05 seconds, and by two cells on screen. When the walls cover less than 15% of the picture, that frame leaves nothing out.
+
+On 2026-12-28, Node compared 448 frames: seven inner-city places and Han River Park, seven views, eight directions. Against a picture with every depth drawn, nothing with even one visible pixel was called hidden. Of the wall triangles, 17% are left out in the 9 m view and 5% in the default view (34 m); 87% and 80% are really hidden. On a Mac, choosing and drawing the walls takes 0.06 ms per frame, and comparing one object takes 0.1 µs.
+
+[Depth picture](../../game-map/src/shared/building-cover.js) · [Choosing the walls](../../game-map/src/world-real/occlusion-houses.js) · [Tests](../../game-map/src/building-cover.test.js)
+
 ## Skip ground color work that never reaches the screen
 
 On an iPhone Air, painting every material in the main pass one flat color takes a frame from 32.6 ms to 18.7 ms. Triangles and draw calls stay the same, so the difference is the color work done for each pixel. Painting only the ground flat saves 7.5 ms on Gangbyeonbuk-ro and 3.5 ms in Euljiro. The ground shader read textures about thirty times per pixel.
