@@ -282,11 +282,13 @@ const bounds = new T.Sphere();
 export function watchCuts(view) { inSight = view; }
 /** 이만큼(m) 안에서 떨리는 조각은 멈춘 것으로 본다. 그림자 지도의 한 칸은 가장 촘촘할 때도 10cm 를 넘는다. 맞은 건물의 떨림은 몇 초에 걸쳐 잦아들어, 1mm 로 재면 선 벽 60장을 매 장 그림자에 다시 그렸다. */
 const stillWithin = .03;
+/** 한 장에 살필 칸을 고르는 자리. `slots(칸의 풀)` 이 주는 것만 살핀다. 비어 있으면 모두 살핀다. */
+export const watched = { slots: undefined };
 /** 그림자를 드리우며 열두 장 동안 제자리인 조각을 멈춘 것으로 옮기고, 그 뒤에 움직이거나 사라진 조각을 되돌린다. */
 export function restCuts(shadows) {
   if (!fixed) return;
   for (let b = 0; b < fixed.length; b++) {
-    const { items } = fixed[b].pool;
+    const { pool } = fixed[b], items = watched.slots?.(pool) ?? pool.items;
     for (let i = 0; i < items.length; i++) {
       const slot = items[i], { mesh, place } = slot;
       const seen = slot.busy && slot.shell.visible && mesh.visible;
