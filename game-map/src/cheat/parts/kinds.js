@@ -108,6 +108,10 @@ const listed = [
   { id: 'contact', name: '유닛 밑의 그늘', hide: ['contact'] },
   { id: 'aims', name: '조준선', hide: ['aims'] },
   { id: 'farPaint', name: '먼 화소 칠', acts: ['farPaint'] },
+  // 1번(그림자 지도를 그리는 패스)과 다르다. 화소 셰이더가 그 지도를 읽는 횟수만 바꾼다(gate/shadow-reads.js). 셋은 하나씩 잰다.
+  { id: 'shadowRead.one', name: '그림자 읽기 4번을 1번으로 (화소 셰이더)', acts: ['shadowRead', 'shadowOne'] },
+  { id: 'shadowRead.none', name: '그림자 읽기 모두 빼기, 안개 포함 (화소 셰이더)', acts: ['shadowRead', 'shadowNone'] },
+  { id: 'shadowRead.facing', name: '해를 등진 면의 그림자 읽기 건너뛰기, 화면 같음 (화소 셰이더)', acts: ['shadowRead', 'shadowFacing'] },
   { id: 'cheap.walls', name: '벽을 한 가지 색으로', cheap: ['walls'] },
   { id: 'cheap.ground', name: '땅을 한 가지 색으로', cheap: ['ground'] },
   { id: 'cheap.water', name: '물을 한 가지 색으로', cheap: ['water'] },
