@@ -92,6 +92,7 @@ const listed = [
   { id: '5.draw', name: '적과 부서진 적 그리기만', hide: ['enemies', 'wrecks'] },
   { id: '5.foes', name: '적 그리기만', hide: ['enemies'] },
   { id: '5.wrecks', name: '부서진 적 그리기만', hide: ['wrecks'] },
+  { id: '5.wreckShadow', name: '부서진 적의 그림자만', acts: ['wreckShadow'], apart: ['wrecks'] },
   { id: '5.step', name: '적의 AI와 길찾기 계산만', acts: ['foeStep'] },
   // 켜면 멈춘 잔해의 그림자를 건물 조각처럼 사본에 한 번만 얹는다(gate/wreck-rest.js). 화면은 같다. 게임의 기본은 장마다 다시 그리는 것이다.
   { id: 'wrecks.rest', name: '멈춘 잔해의 그림자를 한 번만 그리기, 화면 같음', acts: ['wrecksRest'] },

@@ -20,8 +20,11 @@ import { openHiding } from './gate/hiding.js';
 import { openMeter } from './gate/meter.js';
 import { openStart } from './gate/opening.js';
 import { openStrikes } from './gate/strikes.js';
+import { enemies, jobsOf } from './gate/jobs.js';
 import { openSwitches } from './gate/switches.js';
+import { openShares } from './parts/shares.js';
 import { watchBattle } from './gate/watching.js';
+import { mergeParts } from './parts/merge.js';
 import { openPour } from './parts/pour.js';
 
 export { kindNames, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG, strikes };
@@ -40,12 +43,16 @@ export function openGate({ equip, battle, renderer, navigation, lifetime, unitSh
   const helped = { damage: 0, scrap: 0, gauge: 0 };
   const probe = openProbe();
   lifetime.defer(probe.close);
-  const watch = watchBattle(lifetime, probe, () => { keep(); arms.look(); fps.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
+  const watch = watchBattle(lifetime, probe, () => { keep(); arms.lookGuns(); fps.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
   const strike = openStrikes(() => on.gauge), start = openStart({ battle, navigation, until: watch.until });
-  const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(), meter = openMeter({ renderer, battle, lifetime, dimmed: hiding.dimmed, metered: () => document.body.hasAttribute('data-meter') });
+  const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(navigation), meter = openMeter({ renderer, battle, lifetime, dimmed: hiding.dimmed, metered: () => document.body.hasAttribute('data-meter') });
   const fps = openFps({ info: renderer.info, meter, rest: watch.rest, lifetime });
   // 재는 창구 위에 끼어들어야 건너뛴 그리기가 시간에 들지 않는다.
   const parts = openSwitches({ battle, renderer, navigation, lifetime, shadows: hiding.shadows, unitShade });
+  // 호위전차와 전광판은 전투를 연 뒤에 생기므로 잴 때마다 새로 찾는다.
+  let sharing;
+  const shares = { start() { sharing?.stop(); sharing = openShares(jobsOf({ battle, renderer }), { foes: enemies }); sharing.start(); }, stop() { const out = sharing?.stop(); sharing = undefined; return out; } };
+  lifetime.defer(shares.stop);
 
   function keep() {
     if (on.scrap && armory.record.scrap < enough) { armory.record.scrap = enough; helped.scrap++; }
@@ -70,12 +77,16 @@ export function openGate({ equip, battle, renderer, navigation, lifetime, unitSh
     for (const slot of SLOT_IDS) { const id = record.loadout[slot]; if (id && (used[id] = (used[id] ?? 0) + 1) > record.owned[id]) record.loadout[slot] = null; }
   }
 
-  return Object.defineProperties({
-    on, cheats, eye, fps, canvas: renderer.domElement,
+  return mergeParts({
+    on, cheats, eye, fps, shares, canvas: renderer.domElement,
     loadout: () => ({ ...DEFAULT_LOADOUT, ...armory.record.loadout }),
     mainAuto(value) { late.mainAutoAim = value; },
     /** 시점의 거리와 각을 붙든다. 걸음마다 부른다. */
-    look(dist, pitch) { late.tgtDist = dist; late.tgtPitch = pitch; },
+    look(dist, pitch, yaw) { late.tgtDist = dist; late.tgtPitch = pitch; if (yaw !== undefined) late.tgtYaw = yaw; },
+    get yaw() { return late.tgtYaw; },
+    /** 카메라가 실제로 선 거리와 방향. 목표보다 조금 늦게 따라간다. */
+    get shown() { return { dist: late.camDist, pitch: late.camPitch, yaw: late.camYaw }; },
+    /** 게임의 FPS 표시. 보이는지와 화면의 숫자다. */
     get view() { return { dist: late.tgtDist, pitch: late.tgtPitch }; },
     hold(value) { field.lockDrive(value); },
     get held() { return field.driveLocked(); },
@@ -96,5 +107,5 @@ export function openGate({ equip, battle, renderer, navigation, lifetime, unitSh
       gauge: Math.round(field.breach.gauge), scrap: armory.record.scrap, owned: { ...armory.record.owned }, loadout: { ...armory.record.loadout },
       escorts: (field.squad?.units ?? []).map(({ state, hp }) => ({ state, hp })), buildings: field.stats.buildings, cheats: { ...on }, helped: { ...helped },
     }),
-  }, Object.assign({}, ...[watch, arms, foes, strike, start, hiding, meter, ground, parts, openButtons(), openPour(lifetime)].map(Object.getOwnPropertyDescriptors)));
+  }, watch, arms, foes, strike, start, hiding, meter, ground, parts, openButtons(), openPour(lifetime));
 }

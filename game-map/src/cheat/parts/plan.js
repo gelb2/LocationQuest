@@ -45,8 +45,8 @@ export function mixes(ids, seed, { pairs = ids.length, triples = ids.length } = 
 
 const base = () => ({ kind: 'base', off: [] });
 /** 한 바퀴의 구간. 모두 켠 구간을 처음과 끝, 그 사이 `every` 구간마다 둔다. `whole` 이면 모두 끈 구간을, `adding` 이면 그 구간과 함께 모두 끄고 하나만 켠 구간을 더한다. */
-export function lap(ids, seed, { every = 8, whole = true, adding = false } = {}) {
-  const random = dice(seed ^ 0x51ed27), rows = shuffled([...ids.map(id => ({ kind: 'one', off: [id] })), ...mixes(ids, seed).map(off => ({ kind: 'mix', off })), ...adding && ids.length > 1 ? ids.map(id => ({ kind: 'add', on: id, off: ids.filter(other => other !== id) })) : []], random);
+export function lap(ids, seed, { every = 8, whole = true, adding = false, pairs, triples } = {}) {
+  const random = dice(seed ^ 0x51ed27), rows = shuffled([...ids.map(id => ({ kind: 'one', off: [id] })), ...mixes(ids, seed, { pairs, triples }).map(off => ({ kind: 'mix', off })), ...adding && ids.length > 1 ? ids.map(id => ({ kind: 'add', on: id, off: ids.filter(other => other !== id) })) : []], random);
   if ((whole || adding) && ids.length > 1) rows.splice(rows.length >> 1, 0, { kind: 'all', off: [...ids] });
   const parts = Math.max(1, Math.round(rows.length / every)), out = [base()];
   for (let i = 0; i < parts; i++) out.push(...rows.slice(Math.round(rows.length * i / parts), Math.round(rows.length * (i + 1) / parts)), base());
