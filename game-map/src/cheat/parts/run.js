@@ -11,15 +11,16 @@ import { openTrip } from './trip.js';
 /** 재는 시점. 맨 앞은 달리면서 줌과 시선, 무기와 메뉴를 정한 초에 움직이는 한 바퀴(route.js)이고 나머지는 전차를 세워 둔다. 거리와 각은 극단시험의 시점과 같다. `still` 은 장면을 만든 뒤 전투를 멈추고 잰다. 그리기는 그대로이고 전투 계산만 빠진다. */
 export const moving = '움직이는 전투';
 export const partViews = { [moving]: { dist: 100, pitch: .6 }, 기본: { dist: 34, pitch: .36 }, 탑뷰: { dist: 185, pitch: .95 }, 가까이: { dist: 9, pitch: .36 }, '낮고 멀리': { dist: 185, pitch: .12 }, 멈춤: { dist: 185, pitch: .12, still: true } };
-/** 조건의 기본값. `each` 는 한 구간을 재는 시간, `settle` 은 바꾼 뒤 버리는 시간, `extra` 는 신뢰구간이 넓은 항목을 더 재는 시간의 상한이다(초). */
-export const partDefaults = { items: thirteen, view: moving, seed: 1, each: 2, settle: .6, extra: 120, fell: 40, level: 6, escort: true, foes: 0, wrecks: 110, pour: [], whole: true, adding: false };
+/** 조건의 기본값. `rounds` 를 주면 아무것도 끄지 않고 그 수만큼만 바퀴를 달린다(시뮬레이터 판정, ios/scripts/scaled.mjs). `mix` 가 거짓이면 하나씩만 끄고 둘씩, 셋씩 끄는 바퀴는 뺀다. `each` 는 한 구간을 재는 시간, `settle` 은 바꾼 뒤 버리는 시간, `extra` 는 신뢰구간이 넓은 항목을 더 재는 시간의 상한이다(초). */
+export const partDefaults = { items: thirteen, view: moving, seed: 1, each: 2, settle: .6, extra: 120, fell: 40, level: 6, escort: true, foes: 0, wrecks: 110, pour: [], whole: true, adding: false, mix: true, rounds: 0 };
 const heatLevels = ['보통', '조금', '높음', '위험'], tenth = value => Math.round(value * 10) / 10, cent = value => Math.round(value * 100) / 100;
 
 /** 조건을 확인한다. 틀린 것의 까닭을 돌려준다. */
-export function partFaults({ items, view, dist, pitch, each, pour }, pours) {
+export function partFaults({ items, view, dist, pitch, each, pour, rounds }, pours) {
   const faults = items.filter(id => !switchOf(id)).map(id => '없는 스위치 ' + id);
   if (!faults.length) faults.push(...overlaps(items).map(pair => '같은 것을 두 번 끄는 항목 ' + pair.join('와 ')));
-  if (!items.length) faults.push('잴 항목이 없습니다');
+  if (!items.length && !rounds) faults.push('잴 항목이 없습니다');
+  if (rounds && (items.length || view !== moving || dist)) faults.push('바퀴만 달릴 때는 항목과 시점을 주지 않습니다');
   if (!partViews[view] && !(dist > 0 && pitch > 0)) faults.push('없는 시점 ' + view);
   if (!(each >= .5)) faults.push('한 구간은 0.5초 이상입니다');
   faults.push(...pour.filter(name => !pours.includes(name)).map(name => '없는 이펙트 ' + name));
@@ -28,7 +29,7 @@ export function partFaults({ items, view, dist, pitch, each, pour }, pours) {
 
 /** `told(report)` 는 10초마다 구간 사이에서 부른다. 재는 동안에는 글을 만들지 않는다. `device()` 는 앱이 넣어 준 열과 전원의 상태다. */
 export async function measureParts(gate, wanted, { told = () => {}, device = () => undefined, pours, build = {} }) {
-  const options = { ...partDefaults, ...wanted }, faults = partFaults(options, pours), { canvas } = gate, began = performance.now(), clock = () => tenth((performance.now() - began) / 1000);
+  const options = { ...partDefaults, ...wanted.rounds && { items: [] }, ...wanted }, faults = partFaults(options, pours), { canvas } = gate, began = performance.now(), clock = () => tenth((performance.now() - began) / 1000);
   const { dist, pitch, still = Boolean(options.still) } = { ...partViews[options.view], ...options.dist && { dist: options.dist, pitch: options.pitch ?? partViews[options.view]?.pitch } }, address = new URLSearchParams(location.search);
   const report = {
     ...unread, format: 'lq-frame-parts/1', complete: false, commit: build.commit ?? null, build: build.name ?? null, at: new Date().toISOString(),
@@ -73,11 +74,11 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
       switches.set(plan.off); went++;
       const programs = gate.programs().length, heat = heatNow(), at = clock();
       switches.counts();
-      const { taken, cut, shares, done, faults, foes, wrecks } = await trip.lap((name, away) => mark(`${went}/${asked}바퀴`, plan.off, name, away), { hud }), counts = switches.counts(), made = gate.programs().length - programs;
+      const { began: left, taken, cut, shares, done, faults, foes, wrecks } = await trip.lap((name, away) => mark(`${went}/${asked}바퀴`, plan.off, name, away), { hud }), counts = switches.counts(), made = gate.programs().length - programs;
       if (made > 0) faults.push('셰이더 ' + made + '개를 새로 엮음');
       if (faults.length) { (report.thrown ??= []).push({ at, off: plan.off, faults, done }); if (tries < 2) { asked++; continue; } }
       const { size } = taken, gapList = Array.from(taken.gaps.subarray(0, size), tenth), busyList = Array.from(taken.busies.subarray(0, size), tenth);
-      return { ...plan, ...faults.length && { kind: '버림', was: plan.kind }, at, ...summed(gapList, busyList), ...cut.whole, phases: cut.phases, bins: cut.bins, shares, done, foes, wrecks, heat, heatAfter: heatNow(), heatLevel: heat ? heatLevels.indexOf(heat) : undefined, counts, gaps: gapList, busies: busyList };
+      return { ...plan, ...faults.length && { kind: '버림', was: plan.kind }, at, left: Math.round(left), ...summed(gapList, busyList), ...cut.whole, phases: cut.phases, bins: cut.bins, shares, done, foes, wrecks, heat, heatAfter: heatNow(), heatLevel: heat ? heatLevels.indexOf(heat) : undefined, counts, gaps: gapList, busies: busyList };
     }
   }
   /** 끌 것을 정하고, 바뀐 직후를 버린 뒤 잰다. 그동안 셰이더를 새로 엮었으면 그 구간을 버리고 다시 잰다. */
@@ -133,7 +134,7 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
     }));
   }
   function tell(always) { if (always || performance.now() - last > 10000) { last = performance.now(); report.tookS = clock(); told(report); } }
-  async function through(plans) { for (const plan of plans) { report.now = plan.off.length ? '끔 ' + plan.off.join(' ') : '모두 켬'; tell(); report.spans.push(await measure(plan)); } }
+  async function through(plans) { for (const plan of plans) { report.now = plan.off.length ? '끔 ' + plan.off.join(' ') : '모두 켬'; tell(!report.spans.length); report.spans.push(await measure(plan)); } }
 
   /** 셰이더를 미리 엮고, 끄면 실제로 빠지는 것이 있는지 센다. 빠지는 것이 없는 항목은 재지 않고 까닭을 적는다. */
   async function rehearse() {
@@ -174,7 +175,7 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
     report.now = '미리 켜고 끄기'; tell(true);
     await rehearse();
     const ids = items.filter(item => !item.state).map(({ id }) => id);
-    if (!ids.length) throw new Error('끌 수 있는 항목이 없습니다');
+    if (!ids.length && !options.rounds) throw new Error('끌 수 있는 항목이 없습니다');
     if (roams) {
       gate.cheats({ arsenal: true }); gate.hold(false);
       trip = openTrip(gate, { foes: crowd, wrecks: options.wrecks });
@@ -185,7 +186,7 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
       if (report.warm.every(({ faults }) => faults.length)) throw new Error('준비 바퀴 셋이 모두 어긋났다: ' + report.warm.at(-1).faults.join(', '));
     }
     // 바퀴는 길어서 모두 켠 바퀴를 넷마다 끼우고, 항목이 많으면 섞는 묶음을 줄인다.
-    const many = ids.length > 6, both = laps(ids, options.seed, { whole: options.whole, adding: options.adding, ...roams && { every: 4, ...many && { pairs: Math.ceil(ids.length / 2), triples: Math.ceil(ids.length / 3) } } });
+    const many = ids.length > 6, both = options.rounds ? [Array.from({ length: options.rounds }, () => ({ kind: 'base', off: [], lap: 1 }))] : laps(ids, options.seed, { whole: options.whole, adding: options.adding, ...!options.mix && { pairs: 0, triples: 0 }, ...roams && { every: 4, ...many && options.mix && { pairs: Math.ceil(ids.length / 2), triples: Math.ceil(ids.length / 3) } } });
     asked = both.flat().length;
     for (const half of both) { await through(half); solveNow(); tell(true); }
     const until = performance.now() + options.extra * 1000;

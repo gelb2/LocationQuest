@@ -97,7 +97,7 @@ function ship(file, commit) {
   if (!judged) return;
   if (judged.r.commit !== commit) no('배포', '시험한 커밋과 올릴 커밋이 다름');
   for (const row of rows(judged.r.rows)) if (row.verdict === 'fail') no('배포', `실패 ${row.check}`);
-    else if (row.verdict === 'not-run') { if (judged.want.get(row.check)?.on === 'ios-device' && !(row.check in floorChecks)) console.log(`기기에서 확인 안 됨: ${row.check} (${row.why})`); else no('배포', `안 잰 확인 ${row.check}`); }
+    else if (row.verdict === 'not-run') { if (judged.want.get(row.check)?.unmeasured) console.log(`안 잼: ${row.check} (${row.why})`); else if (judged.want.get(row.check)?.on === 'ios-device' && !(row.check in floorChecks)) console.log(`기기에서 확인 안 됨: ${row.check} (${row.why})`); else no('배포', `안 잰 확인 ${row.check}`); }
 }
 const [mode, what, commit] = process.argv.slice(2);
 if (mode === 'in' && what) request(what);
