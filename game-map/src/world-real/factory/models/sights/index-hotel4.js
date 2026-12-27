@@ -2,9 +2,11 @@
 import { koreanaHotel } from './koreana-hotel.js';
 import { presidentHotel } from './president-hotel.js';
 import { lescapeHotel } from './lescape-hotel.js';
+import { l7Myeongdong } from './l7-myeongdong.js';
 
 export const hotel4 = {
   'koreana-hotel': koreanaHotel,
   'president-hotel': presidentHotel,
   'lescape-hotel': lescapeHotel,
+  'l7-myeongdong': l7Myeongdong,
 };
