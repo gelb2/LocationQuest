@@ -82,7 +82,7 @@ function kindsOf(battle, touch, reach) {
     escort: { ...unit, label: '호위전차', ...fight },
     container: { ...unit, label: '강하 컨테이너', ...fight },
     missile: { ...unit, label: '순항 미사일 몸체', unit: '하나', ...fight },
-    player: { label: '내 전차', lod: { px: [158] }, impostor: { px: 100 }, end: { m: none }, unit: '가린 건물을 옅게 함', ...fight },
+    player: { label: '내 전차', lod: { px: [541, 158] }, impostor: { px: 100 }, end: { m: none }, unit: '가린 건물을 옅게 함', ...fight },
 
     wall: { ...wall, label: '건물 벽' },
     roof: { ...wall, label: '건물 지붕' },

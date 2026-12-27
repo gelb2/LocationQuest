@@ -4,10 +4,9 @@ import * as T from 'three';
 import { stationUnit } from '../../../game-mode/src/enemies/station.js';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { late } from '../../../game-mode/src/late.js';
-import { armorMat, pbr, trackBandMatL, trackBandMatR } from '../../../game-mode/src/tank/materials.js';
-import { barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, podTubeCells, radarRig, rightMissilePod, shtoraHalo, tankRoot, trackShoeMesh, turretYaw, wheelMeshes } from '../../../game-mode/src/tank/hull.js';
-import { hardpoints, weaponModules } from '../../../game-mode/src/tank/modules.js';
-import { steeringPolicy } from '../../../game-mode/src/tank/steering.js';
+import { pbr } from '../../../game-mode/src/tank/materials.js';
+import { muzzleFlashes, podTubeCells, tankRoot, trackShoeMesh, wheelMeshes } from '../../../game-mode/src/tank/hull.js';
+import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { applyScorchedWreckMaterials, charredPair, charsDark, crushedWrecks, enemies, enemyGroup, releaseWrecks } from '../../../game-mode/src/enemies/assets.js';
 import { concreteDebris } from '../../../game-mode/src/world/buildings.js';
 import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
@@ -22,6 +21,8 @@ import { copyOf, levelsOf, recycleCopies } from './unit-copy.js';
 import { openUnitDraw, unitDraw } from './unit-draw.js';
 import { cardRule, openUnitCards } from './unit-cards.js';
 import { openPlayerDraw, steps } from './player-draw.js';
+import { playerNear } from './player-near.js';
+import { fuseArm, fuseHull } from './player-shape.js';
 import { pictures } from '../shared/draw-rules.js';
 import { unitShape } from './unit-draw-shape.js';
 import { returnSources } from './unit-sources.js';
@@ -36,22 +37,19 @@ const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.
 /** 그림자는 세모가 적은 도형(shadow-own.js)이 드리운다. 합치기 전에 끄면 그림자용 도형도 만들지 않는다. */
 const shadeless = root => root.traverse(object => { object.castShadow = false; });
 
-let turning, tankPaint, tankSteps;
+let turning, tankPaint, tankSteps, near;
 const moduleShapes = new Map(); // 부포 id → 처음 합친 지오메트리
-/** 부포 한 문을 전차의 재질로 합친다. 같은 부포는 합친 지오메트리를 함께 쓴다. */
+/** 부포 한 문을 전차의 재질로 합친다. 같은 부포는 합친 지오메트리를 함께 쓴다. 합친 메시로는 그림판만 찍고, 화면에는 단 부포를 한 번에 그린다(player-near.js). */
 function joinModule(module) {
-  const { id, head, spinPart, barrelGrp, barrelGrps } = module.userData;
   shadeless(module);
-  const made = fuse(module, { moves: new Set([head, spinPart, barrelGrp, ...barrelGrps ?? []].filter(Boolean)), fused: tankPaint });
-  const shapes = moduleShapes.get(id);
+  const { id } = module.userData, made = fuseArm(module, tankPaint), left = near.learn(module, made), shapes = moduleShapes.get(id);
   if (!shapes) moduleShapes.set(id, made.map(mesh => mesh.geometry));
   else made.forEach((mesh, i) => { mesh.geometry.dispose(); mesh.geometry = shapes[i]; });
   for (const mesh of made) mesh.name = 'Player ' + mesh.name;
   module.userData.unit = true;
-  module.userData.steps = steps(made);
-  return made;
+  module.userData.steps = steps(left, { shots: made });
 }
-const keepSurfaces = root => root.traverse(object => { if (object.isMesh && !object.userData.isHitProxy && !object.userData.shadowOnly) origMaterials.set(object, object.material); });
+const keepSurfaces = root => root.traverse(object => { if (object.isMesh && !object.userData.isHitProxy && !object.userData.shadowOnly && !object.userData.posed) origMaterials.set(object, object.material); });
 /** 합친 전차에 뒤에 더하는 부포. fuseTank 뒤에 부른다. */
 export function fuseModule(module) {
   joinModule(module);
@@ -60,27 +58,21 @@ export function fuseModule(module) {
 /** 전차는 모듈에 한 벌뿐이라 한 번만 합친다. 전투를 다시 만들면 합친 전차를 그대로 쓴다. */
 export function fuseTank() { return turning ??= fuseTankOnce(); }
 function fuseTankOnce() {
-  const fused = tankPaint = fusedMaterial('tank', pbr), wheels = new Map();
-  tankRoot.updateMatrixWorld(true);
+  tankPaint = fusedMaterial('tank', pbr);
   shadeless(tankRoot);
-  for (const { mesh, side, radius } of wheelMeshes) { const { y, z } = local(mesh, chassisPivot); wheels.set(mesh, { y, z, k: side / radius }); }
-  const moves = new Set([chassisPivot, turretYaw, ejectionHatchPivot, rightMissilePod, radarRig, gunPitch, ...barrels.map(barrel => barrel.grp)]);
-  const leave = new Set([trackShoeMesh, shtoraHalo, ...podTubeCells.map(cell => cell.nose), ...muzzleFlashes.map(flash => flash.mesh), ...hardpoints.map(point => point.ring), ...weaponModules]);
-  const made = fuse(tankRoot, { moves, leave, wheels, fused });
+  const made = fuseHull(tankPaint);
   for (const mesh of [...made, trackShoeMesh]) mesh.name = 'Player ' + (mesh.name || 'track shoes');
-  tankSteps = steps(made, { stays: podTubeCells.map(cell => cell.nose), first: [trackShoeMesh] });
-  for (const module of weaponModules) made.push(...joinModule(module));
+  near = playerNear({ made, paint: tankPaint });
+  tankSteps = steps(near.meshes, { levels: near.levels, shots: [...made, ...podTubeCells.map(cell => cell.nose)] });
+  for (const module of weaponModules) joinModule(module);
+  near.place();
   tankRoot.userData.unit = true;
   // 바퀴는 셰이더가 돌리므로 원본이 바퀴마다 적는 각도를 받을 자리가 필요 없다.
   wheelMeshes.length = 0;
-  const gear = made.filter(mesh => mesh.userData.rolls);
   // 표면 검수 모드(법선맵·와이어)는 합친 메쉬의 재질을 바꾼다.
   origMaterials.clear();
   for (const root of [tankRoot, ...weaponModules]) keepSurfaces(root);
-  return () => {
-    for (const mesh of gear) { mesh.instanceColor.setXYZ(0, steeringPolicy.trackDistL, steeringPolicy.trackDistR, 0); mesh.instanceColor.needsUpdate = true; }
-    for (const { mesh } of muzzleFlashes) mesh.visible = false; // 포구의 빛 공은 그리지 않는다. 불길은 flames.js 가 그린다.
-  };
+  return () => { for (const { mesh } of muzzleFlashes) mesh.visible = false; }; // 포구의 빛 공은 그리지 않는다. 불길은 flames.js 가 그린다.
 }
 
 import { subjectBounds } from './subject.js';
@@ -377,7 +369,7 @@ export function stockUnits(renderer, models, prepare) {
     player,
     /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
     drawWith(drawn, shadows) {
-      drawn.placed = () => { crowd.arrange(camera, shadows, field.clock); cards.arrange(camera, player && placePlayer); };
+      drawn.placed = () => { near?.place(); crowd.arrange(camera, shadows, field.clock); cards.arrange(camera, player && placePlayer); };
       const close = shadows.ahead((sight, redrawn) => crowd.shade(sight, redrawn, shadows));
       return () => { drawn.placed = undefined; close(); };
     },
