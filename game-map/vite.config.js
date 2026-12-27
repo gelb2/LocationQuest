@@ -9,6 +9,7 @@ import { packFlight } from './tools/pack-flight.mjs';
 import { packRest } from './tools/pack-rest.mjs';
 import { packFarPicture, packFinishes, packHanCover, packPhotos } from './tools/pack-pictures.mjs';
 import { gzipSync } from 'node:zlib';
+import { drawRules } from '../verification/draw-rules/vite.mjs';
 
 /** Each scene layer also goes out gzip-compressed beside itself, so any server sends the small file. The loader checks the unpacked bytes. */
 // 두 빌드가 겹치면 뒤의 것이 앞 빌드의 폴더를 비운다(--emptyOutDir). 같은 폴더로 나가는 빌드는 앞의 것이 끝날 때까지 기다린다.
@@ -146,4 +147,4 @@ const bootTemplate = {
   transformIndexHtml: { order: 'pre', handler: html => html.replace('<!-- boot -->', bootInTemplate()) },
 };
 
-export default { define: { __LQ_CHEAT__: String(cheat) }, plugins: [bootTemplate, lighterThree(), battleModules(), battlePrefetch(), oneAtATime(), packedLayers(), cheat && cheatWall()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
+export default { define: { __LQ_CHEAT__: String(cheat) }, plugins: [drawRules({ cheat }), bootTemplate, lighterThree(), battleModules(), battlePrefetch(), oneAtATime(), packedLayers(), cheat && cheatWall()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
