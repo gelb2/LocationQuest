@@ -11,12 +11,12 @@ import { buildingParts } from './ruin-parts.js';
 import { buildingTiers } from './ruin-tiers.js';
 import { battleWork } from './work.js';
 
-/** 전용 모형을 자를 때 한 프레임에 옮기는 꼭짓점과 쓰는 시간(ms). 7만 6천 점짜리 모형을 한 번에 자르면 맥미니의 노드에서 10~17ms가 걸렸다. */
-const perFrame = 12000, perFrameMs = 3;
+/** 전용 모형을 자를 때 한 프레임에 옮기는 꼭짓점과 쓰는 시간(ms), 나누는 프레임의 상한. 서울에서 삼각형이 가장 많은 60채를 한 번에 자르면 맥미니의 노드에서 가운데 6.1ms, 최대 22.3ms가 걸렸다. */
+const share = { vertices: 20000, ms: 3, frames: 6 };
 /** `roofs` 는 지도의 옥상 물건, `cover` 는 전차를 가리는 건물의 번호다. 지도에 없으면 비어 있다. */
 export function ruinCuts(mats, paint, roofs, cover) {
   const parted = [], swapped = new Set();   // 떼어 낸 건물, 그 가운데 합친 메쉬로 되돌려 이번 프레임 끝에 내려놓을 것
-  let cutAt = -1, pending = null, steps = null, work = null;   // 자르는 중인 건물과 그 걸음, 작업 자리
+  let cutAt = -1, pending = null, steps = null, work = null, shares = 0;   // 자르는 중인 건물과 그 걸음, 작업 자리, 나눠 자른 프레임
   const frames = ruinMounts(retire);
   const gather = buildingParts(mats, paint.trims, roofs), stack = buildingTiers(mats, paint.trims, cover);
 
@@ -42,6 +42,7 @@ export function ruinCuts(mats, paint, roofs, cover) {
     b.hue = hueOf(b.item);
     pending = b;
     steps = cutting(b, own);
+    shares = 0;
     return true;
   }
   /** 꼭짓점을 `most` 개 옮기거나 `ms` 를 넘길 때까지 자른다. 다 자르면 합친 메쉬에서 지우고 층 묶음을 세운다. */
@@ -76,10 +77,12 @@ export function ruinCuts(mats, paint, roofs, cover) {
     if (pending && pending !== b) run();
     if (pending || open(b)) run();
   }
+  /** 이번 프레임의 몫만 자른다. 마지막 프레임에는 남은 것을 모두 자른다. */
+  function runShare() { if (++shares < share.frames) run(share.vertices, share.ms); else run(); }
   /** 이번 프레임의 몫만 떼어 낸다. 전용 모형은 `advance` 가 다음 프레임에 이어서 자르고, 보통 건물은 한 번에 자른다. */
   function begin(b) {
     if (pending || !open(b)) return;
-    if (b.model?.length) run(perFrame, perFrameMs); else run();
+    if (b.model?.length) runShare(); else run();
   }
   /** 떼어 냈지만 무너지지 않고 지나친 건물을(깎인 체력은 남는다) 합친 메쉬로 되돌린다. */
   function unpart(b) {
@@ -121,7 +124,7 @@ export function ruinCuts(mats, paint, roofs, cover) {
     /** 이번 프레임에 이미 한 채를 잘랐다. */
     busy: () => cutAt === field.clock,
     /** 자르던 건물을 이어서 자른다. 없으면 깨진 단면을 하나 만든다. */
-    advance() { if (pending) run(perFrame, perFrameMs); else nextTear()?.tears.shift()(); },
+    advance() { if (pending) runShare(); else nextTear()?.tears.shift()(); },
     /** 닫히는 조각의 건물을 자르고 있었으면 그만둔다. */
     leave(tile) { if (pending?.tile === tile) drop(pending); },
     returning: b => swapped.has(b),

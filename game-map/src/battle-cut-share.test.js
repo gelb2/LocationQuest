@@ -49,8 +49,8 @@ test('전용 모형은 한 프레임에 조금씩 자르고, 다 자를 때까�
     had = bound(b);
     if (!b.group) { assert.equal(corners(), whole, '자르는 동안 합친 메쉬가 지워졌다'); assert.equal(site.shapes().used, 0, '자르는 동안 조각이 보인다'); assert.equal(b.pivot, null); }
   }
-  assert.ok(frames > 3 && frames < 40, `${frames}프레임`);
-  assert.ok(most < 20000, `한 프레임에 ${most}`);
+  assert.ok(frames > 2 && frames <= 6, `${frames}프레임`);
+  assert.ok(most < 32000, `한 프레임에 ${most}`);
   assert.equal(corners(), 0);
   const shared = site.shapes();
   assert.deepEqual([shared.used, shared.hash], [once.used, once.hash]);
@@ -88,7 +88,7 @@ test('자르는 중에 무너지면 다 자른 다음 프레임에 무너지기 
   let frames = 0;
   while (!falls.length && frames < 60) { const parted = Boolean(b.group); site.step(1); frames++; if (falls.length) assert.ok(parted, '떼어 낸 프레임에 무너졌다'); }
   assert.deepEqual(falls, [b]);
-  assert.ok(frames < 40, `${frames}프레임`);
+  assert.ok(frames <= 6, `${frames}프레임`);
   field.restoreBuildings();
 });
 
