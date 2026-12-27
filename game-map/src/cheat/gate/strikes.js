@@ -2,6 +2,7 @@
 import { field } from '../../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { strikes } from '../../battle/breach.js';
+import { blocked, press } from './buttons.js';
 
 const nearby = [];
 
@@ -32,18 +33,25 @@ export function openStrikes(charging) {
     return { ...best, buildings: most };
   }
 
-  /** 화면의 타격 단추를 누른다. 접혀 있으면 도구 단추로 먼저 편다. 지면을 고르는 타격은 `tap` 이 화면을 누른다. */
+  const keyOf = i => document.querySelectorAll('#battle-strikes button')[i];
+  /** 화면의 타격 단추를 누른다. 접혀 있으면 도구 단추로 먼저 편다. 지면을 고르는 타격은 `tap` 이 화면을 누른다.
+   * `done` 은 발동했는지, `why` 는 누르지 못했거나 눌러도 바뀌지 않은 까닭이다. */
   function push(name, tap) {
     const i = order(name), { breach } = field, keys = document.getElementById('battle-strikes');
-    if (!keys || !breach.built(i)) return false;
-    if (keys.hidden) document.querySelector('#battle-breach .breach-tool').click();
-    if (!breach.ready(i)) return false;
-    const used = field.stats.breachUsed[name];
-    keys.querySelectorAll('button')[i].click();
+    if (!keys || !breach.built(i)) return { done: false, why: '단추 없음' };
+    if (!breach.ready(i)) return { done: false, why: '' };
+    if (keys.hidden) {
+      const why = press(document.querySelector('#battle-breach .breach-tool'), () => !keys.hidden);
+      if (why) return { done: false, why: '도구: ' + why };
+    }
+    const used = field.stats.breachUsed[name], fired = () => field.stats.breachUsed[name] > used;
+    const why = press(keyOf(i), () => fired() || breach.aiming === i);
     for (let n = 0; tap && breach.aiming === i && n < 6; n++) tap(n);
     if (breach.aiming === i) breach.cancel();
-    return field.stats.breachUsed[name] > used;
+    return { done: fired(), why };
   }
+  /** 도구를 편 동안 누를 수 없는 타격 단추와 그 까닭. */
+  const lostKeys = () => strikes.map(({ name }, i) => [name, blocked(keyOf(i))]).filter(([, why]) => why);
 
-  return { strike, push, block, spoofLeft: () => field.breach.left(order('iffSpoof')) };
+  return { strike, push, lostKeys, block, spoofLeft: () => field.breach.left(order('iffSpoof')) };
 }

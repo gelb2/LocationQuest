@@ -11,6 +11,7 @@ import { armory } from '../battle/armory-state.js';
 import { strikes } from '../battle/breach.js';
 import { openProbe } from '../battle/probe.js';
 import { openArms } from './gate/arms.js';
+import { openButtons } from './gate/buttons.js';
 import { openEye } from './gate/eye.js';
 import { kindNames, openFoes } from './gate/foes.js';
 import { openGround } from './gate/ground.js';
@@ -91,5 +92,5 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
       gauge: Math.round(field.breach.gauge), scrap: armory.record.scrap, owned: { ...armory.record.owned }, loadout: { ...armory.record.loadout },
       escorts: (field.squad?.units ?? []).map(({ state, hp }) => ({ state, hp })), buildings: field.stats.buildings, cheats: { ...on }, helped: { ...helped },
     }),
-  }, Object.assign({}, ...[watch, arms, foes, strike, start, hiding, meter, ground, parts, openPour(lifetime)].map(Object.getOwnPropertyDescriptors)));
+  }, Object.assign({}, ...[watch, arms, foes, strike, start, hiding, meter, ground, parts, openButtons(), openPour(lifetime)].map(Object.getOwnPropertyDescriptors)));
 }

@@ -5,7 +5,7 @@ import { field } from '../../../../game-mode/src/field/hook.js';
 /** 읽기 창구(battle/probe.js)로 쏘고 맞히고 잡은 수, 난 소리, 콘솔 오류를 센다. `each` 는 전투 한 걸음마다 부른다. */
 export function watchBattle(lifetime, probe, each) {
   let seen = blank(), aimed = false, turns = 0;
-  const waiters = [], errors = [], base = {};
+  const waiters = [], sleepers = new Set(), errors = [], base = {};
 
   function blank() {
     return { shots: {}, direct: {}, splash: {}, damage: {}, kills: {}, sounds: {}, fired: 0, reloads: 0, ally: 0, collapses: 0, mounted: undefined, bought: undefined };
@@ -50,6 +50,18 @@ export function watchBattle(lifetime, probe, each) {
     /** 엿들은 표 그대로다. 소리는 더하지 않는다. */
     get tally() { return seen; },
     until(test, seconds) { return new Promise((resolve, reject) => waiters.push({ test, end: field.clock + seconds, resolve, reject })); },
-    abort() { for (const { reject } of waiters.splice(0)) reject(new Error('중단')); },
+    /** 벽시계로 `seconds` 초를 기다린다. 멈춘 전투에는 걸음이 오지 않아 `until` 이 끝나지 않는다. */
+    rest(seconds) {
+      return new Promise((resolve, reject) => {
+        const sleeper = { reject, timer: setTimeout(() => { sleepers.delete(sleeper); resolve(); }, seconds * 1000) };
+        sleepers.add(sleeper);
+      });
+    },
+    abort() {
+      const stopped = new Error('중단');
+      for (const { reject } of waiters.splice(0)) reject(stopped);
+      for (const { reject, timer } of sleepers) { clearTimeout(timer); reject(stopped); }
+      sleepers.clear();
+    },
   };
 }
