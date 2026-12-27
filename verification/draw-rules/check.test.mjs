@@ -112,6 +112,10 @@ test('모형에서 바로 임포스터로 가는 종류는 두 칸의 값이 같
 test('이름으로 종류를 가리고, 모르는 이름에는 답하지 않는다', () => {
   assert.equal(kindOfName('Street lamps').kind, 'lamp');
   assert.deepEqual(kindOfName('Impostor lamp near'), { kind: 'lamp', stand: true });
+  // 먼 남산에 서는 타워의 윤곽은 능선과 끝(20km)이 같고, 가까운 모형은 명소다.
+  const { kind, stand } = kindOfName('Far N Seoul Tower');
+  assert.deepEqual([kind, stand], ['ridge', true]);
+  assert.equal(kindOfName('N Seoul Tower').kind, 'landmark');
   assert.equal(kindOfName('Impostor fountain'), undefined);
   assert.equal(kindOfName('Fountain'), undefined);
   assert.equal(kindOfFile('game-map/src/world-real/fountain.js'), undefined);

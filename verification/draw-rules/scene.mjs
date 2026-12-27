@@ -26,7 +26,7 @@ export const kinds = {
   trim: { names: ['Building trims', 'Shop trims', 'Shop glass'], with: 'wall', hides: spans },
   landmark: {
     names: ['Building parts', 'Named buildings', 'Jongno named buildings', 'Seoul civic buildings', 'N Seoul Tower', 'Parts ', 'stadium', 'Bongeunsa', '동대문디자인플라자', '롯데월드타워', '캐주얼동', '원통동', '에비뉴엘동', '엔터테인먼트동', '관훈동', '삼원빌라', 'Lotte World Tower', '63 Building'],
-    stands: ['Far N Seoul Tower', 'Far Lotte World Tower'],
+    stands: ['Far Lotte World Tower'],
     from: ['ddp.js', 'lotte-tower.js', 'namsangol.js', 'gangnam-landmarks.js', 'far-landmarks.js', 'jongno/', 'street-buildings/namsan-tower.js', 'namsan-board.js', 'tile-buildings.js', 'block-rehearsal.js'].map(name => map + name),
   },
   gate: { names: ['Hanok gate', 'Gate '], by: [map + 'hanok.js'] },
@@ -63,7 +63,8 @@ export const kinds = {
     from: ['terrain-mesh.js', 'shell-geometry.js', 'road-text.js', 'street-records.js', 'namsan-fields.js', 'shore.js', 'far-ground', 'tile-world.js'].map(name => map + name).concat(game + 'world/terrain.js'),
   },
   water: { paint: true, names: ['GyeonganSurveyWater', 'Object reflections'], stands: ['Far Han River'], from: [map + 'water.js', map + 'object-reflections.js', map + 'far-han.js'] },
-  ridge: { runs: true, names: ['Far ridges'], from: [map + 'far-ridges.js'] },
+  // 그리는 끝 너머의 남산 마루에 서는 타워의 윤곽은 산줄기의 한 부분이라 능선의 끝까지 선다. 끝 안에 들면 꺼지고 명소의 모형이 선다(far-landmarks.js).
+  ridge: { runs: true, names: ['Far ridges'], stands: ['Far N Seoul Tower'], from: [map + 'far-ridges.js'] },
   mark: { paint: true, names: ['Place mark', 'Route line', 'Aim '], from: [map + 'beacon.js', map + 'route-line.js', game + 'input/pointer.js'] },
   tree: { names: ['Near tree'], stands: ['Distant trees'], from: [map + 'vegetation.js'] },
   felledTree: { names: ['Felled '], from: [battle + 'felled-trees.js'] },

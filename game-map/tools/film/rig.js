@@ -224,7 +224,7 @@ export async function open(id, { width, height, patience = 45000 } = {}) {
   const geometry = new T.Geometry();
   geometry.setAttribute('position', new T.Attribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));
   geometry.setAttribute('uv', new T.Attribute(new Float32Array([0, 0, 2, 0, 0, 2]), 2));
-  const quad = material => { const mesh = new T.Mesh(geometry, material); mesh.frustumCulled = false; mesh.layers.mask = -1; return mesh; };
+  const quad = material => { const mesh = new T.Mesh(geometry, material); mesh.layers.mask = -1; return mesh; };
   const one = new T.Target(width, height, { type: 1016, depthBuffer: false }), sum = new T.Target(width, height, size);
   const value = v => ({ value: v }), flat = { depthTest: false, depthWrite: false, vertexShader: cover };
   const add = quad(new T.Shader({ ...flat, toneMapped: false, transparent: true, blending: 5, blendEquation: 100, blendSrc: 201, blendDst: 201,
@@ -272,6 +272,13 @@ function walk(stage, now) {
   for (const e of stage.enemies) if (!e.alive && !e.logged) { e.logged = true; stage.log('kill', { enemy: e.kind }); }
 }
 
+/** 화면을 덮는 판을 카메라 10m 앞에 세워 그린다. 덮는 자리는 셰이더가 정하지만 three.js 는 놓인 자리로 화면 밖을 거른다. */
+export function cast(renderer, quad, camera) {
+  camera.updateMatrixWorld();
+  quad.position.set(0, 0, -10).applyMatrix4(camera.matrixWorld);
+  renderer.render(quad, camera);
+}
+
 /** 한 장(1/24초). `samples` 가 0 이면 걷기만 한다. 그림은 아래에서 위로 쌓인 RGBA. */
 export function frame(samples = 16) {
   const stage = window.__stage, { B, shot, W, H } = stage, { world, renderer, camera } = B, rate = shot.speed ?? 1;
@@ -306,7 +313,7 @@ export function frame(samples = 16) {
     world.film.render(world.scene, camera, stage.now * .001, target, stage.one);
     const clear = renderer.autoClear; renderer.autoClear = false;
     stage.add.material.uniforms.part.value = 1 / count;
-    renderer.setRenderTarget(stage.sum); renderer.render(stage.add, camera);
+    renderer.setRenderTarget(stage.sum); cast(renderer, stage.add, camera);
     renderer.autoClear = clear;
   }
   for (let i = 0; i < rest; i++) {
@@ -321,7 +328,7 @@ export function frame(samples = 16) {
   top.project(camera);
   (stage.anchor ??= {})[stage.frame - 1] = ahead ? [+((top.x + 1) / 2).toFixed(4), +((1 - top.y) / 2).toFixed(4)] : null;
   uniforms.seed.value = (stage.frame * .6180339) % 1; uniforms.fade.value = shot.fade?.(stage.frame / 24) ?? 1;
-  renderer.setRenderTarget(null); renderer.render(stage.last, camera);
+  renderer.setRenderTarget(null); cast(renderer, stage.last, camera);
   const gl = renderer.getContext(), pixels = new Uint8Array(W * H * 4);
   gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
   return pixels;
