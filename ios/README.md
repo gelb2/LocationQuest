@@ -69,7 +69,7 @@ node ios/scripts/device.mjs install "sim:iPad (A16)" --app
 node ios/scripts/device.mjs open "sim:iPad (A16)" --app
 ```
 
-`--app --for=archive`는 서명한 보관용 묶음 `.local-data/ios/app/SeoulBreach.xcarchive`까지 만든다. 내보내기와 올리기는 하지 않는다.
+`--app --for=archive`는 서명하지 않은 보관용 묶음 `.local-data/ios/app/SeoulBreach.xcarchive`까지 만든다. 서명하면 정식 앱의 번들 ID가 개발자 계정에 등록되고, 이것은 되돌리기 어렵다. 서명, 내보내기, 올리기는 앱스토어에 올릴 때 사용자에게 확인하고 한다.
 
 구운 앱마다 이름, 번들 ID, 판 번호, 아이폰·아이패드 겸용, 가로 두 방향, 최소 iOS 17.0을 견준다. 정식 앱에서는 웹 파일이 빌드와 같은지, 시험판의 코드와 치트가 없는지도 본다. 하나라도 다르면 실패한다.
 
@@ -91,7 +91,7 @@ node ios/scripts/device.mjs open "sim:iPad (A16)" --app
 
 ## 입력과 출력
 
-- 입력: 시험판은 웹 빌드 폴더(`game-map/`과 `game-mode/`가 든 것). 서명하는 굽기(`device`, `mac`, `archive`)와 기기는 `.local-data/ios/local.json`의 `{ "team": 팀 값, "devices": { "iphone": 번호, "ipad": 번호 } }`. 두 값은 커밋하지 않는다.
+- 입력: 시험판은 웹 빌드 폴더(`game-map/`과 `game-mode/`가 든 것). 서명하는 굽기(`device`, `mac`)와 기기는 `.local-data/ios/local.json`의 `{ "team": 팀 값, "devices": { "iphone": 번호, "ipad": 번호 } }`. 두 값은 커밋하지 않는다.
 - 출력: 시험판은 `.local-data/ios/trial`, 정식 앱은 `.local-data/ios/app`에 넣을 파일(`assets/web`), 라이브러리(`rust`), 프로젝트, 구운 앱(`derived-*`), 굽기의 기록(`build-*.log`)이 생긴다. 결과는 `.local-data/ios/runs`, 기록은 `.local-data/ios/traces`에 있다.
 - 메모리: `mac`과 시뮬레이터에서만 `pair`의 표에 함께 적는다. 실기기는 `trace.mjs record iphone --kind=activity`로 본다.
 - Instruments가 웹 화면 프로세스에 붙지 못하면 `--of=all`로 모든 프로세스를 함께 기록한다. `hot`은 그 가운데 웹 화면과 앱의 프로세스만 적는다.

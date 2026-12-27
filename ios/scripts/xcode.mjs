@@ -6,11 +6,12 @@ import { join } from 'node:path';
 import { inAqua } from '../../tauri/scripts/aqua.mjs';
 import { local, run } from './local.mjs';
 
-/** device 는 등록된 아이폰과 아이패드에 깔 것, mac 은 맥에서 iPad 앱으로 켤 것, archive 는 Xcode 의 보관용 묶음(.xcarchive)이다. unsigned 는 서명 없이 기기용으로 구워지는지만 본다. */
+/** device 는 등록된 아이폰과 아이패드에 깔 것, mac 은 맥에서 iPad 앱으로 켤 것, archive 는 Xcode 의 보관용 묶음(.xcarchive)이다. unsigned 는 기기용으로 구워지는지만 본다.
+ * archive 에는 서명하지 않는다. 서명하면 정식 앱의 번들 ID 가 개발자 계정에 등록되고, 이것은 되돌리기 어렵다. */
 export const kinds = {
   device: { signed: true, destination: 'generic/platform=iOS' },
   mac: { signed: true, destination: 'platform=macOS,arch=arm64,variant=Designed for iPad' },
-  archive: { signed: true, destination: 'generic/platform=iOS' },
+  archive: { destination: 'generic/platform=iOS' },
   simulator: { destination: 'generic/platform=iOS Simulator', simulator: true },
   unsigned: { destination: 'generic/platform=iOS' },
 };
