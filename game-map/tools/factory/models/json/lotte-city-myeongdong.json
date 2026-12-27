@@ -1,0 +1,175 @@
+{
+ "v": 1,
+ "name": "롯데시티호텔 명동",
+ "landmark": "jongno-lotte-city-hotel-myeong-dong",
+ "building": "osm/way/358300388",
+ "facing": 269.18,
+ "floors": 25,
+ "heightM": 94.95,
+ "table": [
+  {
+   "part": "저층부",
+   "size": "폭 32m, 깊이 33~35m",
+   "finish": "뒤쪽 끝이 기울어진 네 변",
+   "basis": "대장 10031100221754와 수치지도 B0010000000R78YS8",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "약 31 × 28m, 헬기장 약 11m",
+   "finish": "흰 가장자리, 회색 H 바닥과 청회색 판, 푸른 정원",
+   "basis": "브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "2층 924.5㎡, 3층 971.2㎡, 4~23층 각 747.2㎡",
+   "finish": "아래 세 층에서 꺾인 모서리와 그 위의 객실동을 나눈다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "기계실 지붕",
+   "size": "덮개 10.1 × 8.6m",
+   "finish": "H 맞은편의 짙은 판에 길고 가는 이음이 난다.",
+   "basis": "항공 사진 모서리 두 점을 옥탑 높이 97.3m에서 잰 값",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕 가장자리",
+   "size": "정면 간격 약 3.6m",
+   "finish": "회색 턱 위에 네모난 흰 판이 반복된다.",
+   "basis": "브이월드 항공 사진의 앞뒤 지붕 모서리와 둥근 코너",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "서쪽 객실동",
+   "size": "서쪽 8칸, 남쪽 4칸, 18.04~83.13m에 21줄",
+   "finish": "정면 세로 기둥과 진회색 가로 띠. 남쪽 흰 벽에는 세로 홈이 엇갈린다.",
+   "basis": "전경과 위층 사진의 창 열과 기둥 수, 대장 4~24층",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "상부",
+   "size": "83.13~87.27m 창, 그 위에 높이 약 7.68m의 틀",
+   "finish": "푸른 유리 위로 회색 가로띠가 지나간다. 영문 글씨가 흰 테두리 사이에 있다.",
+   "basis": "전경의 창과 옥상 모서리, 같은 쪽에서 본 확대 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "삼일대로 쪽",
+   "size": "저층부 약 18m, 현관 높이 5.94m, 차양 앞면 폭 12.1m, 조각상 높이 약 5.3m",
+   "finish": "3층의 좌우로 긴 창 위아래에 가로살을 겹친다. 현관 앞 철망 조각은 허리와 어깨를 굽히고 섰다. 가까이에서 파란 면과 밝은 줄을 나눠 그린다.",
+   "basis": "전경에서 낮은 부분의 양 끝과 호텔 등급 사진의 조각상과 계단",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "편의점 쪽",
+   "size": "폭 16.7m, 건물선에서 2.8~3m, 바닥에서 약 3.6m",
+   "finish": "점포와 문 위에 얇은 차양이 있다. 가로 창 사이 흰 기둥을 8칸에 걸쳐 잇는다.",
+   "basis": "수치지도 1층 별도 윤곽 48.4㎡와 출입구 낮·밤 사진, 동쪽에서 올려다본 사진",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "lotte-city-myeongdong",
+   "at": [
+    -271.09,
+    0,
+    -428.55
+   ],
+   "turn": -1.5564
+  }
+ ],
+ "ground": "조각 -12_-1의 기준 높이 25.83m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -0.36~+0.39m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10031100221754  지상 25층, 높이 94.95m",
+  "브이월드 11140000368120, 25층 94.95m, 702㎡",
+  "수치지도 B0010000000R78YS8, 1075㎡",
+  "OpenStreetMap way/358300388, 2207㎡",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=784)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1114010900100740000",
+  "서울 지도 -12_-1의 도로 면. 삼일대로는 건물 서쪽, 삼일대로12길은 남쪽, 을지로9길은 북쪽이다.",
+  "호텔 편의점 안내 https://app.lottehotel.com/myeongdong-city/ko/facilities/convenience-store-7-eleven",
+  "뒷골목에서 호텔로 드는 길과 사진 https://creatrip.com/en/blog/11731"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z19 · -12_-1",
+   "seen": "삼일대로를 아래로 돌린 사진에서 지붕이 왼쪽 위로 밀린다. 왼쪽 두 모서리가 둥글고 흰 돌출부가 이어진다. 왼쪽 H와 가운데 짙은 판이 한 줄이고 뒤에 큰 냉각기 두 대가 있다. 앞쪽에 녹지가 꺾인다."
+  },
+  {
+   "face": "서쪽 정면과 남쪽",
+   "source": "https://travel.rakuten.co.jp/HOTEL/138856/CUSTOM/SPG138856200619174118.html",
+   "seen": "푸른 조각상, 두꺼운 현관 차양과 뒤로 물러난 유리문, 남쪽 계단. 3층까지 긴 띠가 돈다.",
+   "url": "https://img.travel.rakuten.co.jp/share/image_up/138856/LARGE/440f9498cf9010133a14e3f4894a8bb2037c9d22.47.1.26.2.jpg"
+  },
+  {
+   "face": "서쪽과 남쪽 위층",
+   "source": "https://www.klook.com/en-PH/hotels/detail/275677-lotte-city-hotel-myeongdong/",
+   "seen": "정면 여덟 칸, 남쪽의 긴 세로 틈 사이 창 네 칸, 가장 높은 흰 틀. 전경과 같은 쪽에서 본 확대 사진이다.",
+   "url": "https://res.klook.com/klook-hotel/image/upload/fl_lossy.progressive%2Cw_1200%2Ch_800%2Cc_fill%2Cq_85/travelapi/13000000/12620000/12615800/12615733/667f00a8_z.jpg"
+  },
+  {
+   "face": "삼일대로 출입구",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "인사하는 사람 모양의 푸른 망과 발밑 조명, 왼쪽 유리벽과 오른쪽의 362번지, 차양 아래 원기둥과 천장등. 등급 사진.",
+   "url": "https://www.hotelrating.or.kr/api/image/10386904"
+  },
+  {
+   "face": "편의점 쪽 출입구",
+   "source": "https://www.agoda.com/lotte-city-hotel-myeongdong/hotel/seoul-kr.html",
+   "seen": "세븐일레븐과 유리문이 나란히 있고, 가는 차양 바로 위에 입체 글자가 놓인다. 위층 가로띠와 객실 창이 보인다.",
+   "url": "https://q-xx.bstatic.com/xdata/images/hotel/max1024x768/61346302.jpg?k=18a6a4bfbdd8101ebf4c93e79c737a5efa937a93472e4544bb0f403ba90d00a3&o=&s=800x"
+  },
+  {
+   "face": "삼일대로 쪽 현관 옆",
+   "source": "https://ameblo.jp/rihyong/entry-12445625909.html",
+   "seen": "밝은 날 굽혀 인사하는 조각, 흰 차양과 두 줄의 기둥, 위층 유리 난간을 확인했다.",
+   "url": "https://stat.ameba.jp/user_images/20190310/01/rihyong/29/98/j/o0607108014369240930.jpg"
+  },
+  {
+   "face": "동쪽 출입구",
+   "source": "https://creatrip.com/en/blog/11731",
+   "seen": "차양은 연회색이고 원기둥 사이에 호텔 문과 7-ELEVEN이 보인다. 길 건너 오른쪽에 시그니쳐타워가 있다.",
+   "url": "https://cf.creatrip.com/original/blog/11731/qttymwlxwq1gbo78gg114zxshu8umis5.jpg"
+  },
+  {
+   "face": "동쪽 출입구 야경",
+   "source": "https://tabimuse.com/article/b8i7a91n9",
+   "seen": "얇은 차양에 줄눈과 두 줄의 등이 있다. 글자 왼쪽에 흰 선이 돌아가는 표장이 있다.",
+   "url": "https://images.microcms-assets.io/assets/49ad43450a3a430d9787aab609e60229/094c108562fe4e9e998f943789603998/IMG_0976___optimized_1080_810.jpg?fm=webp&w=750"
+  },
+  {
+   "face": "삼일대로에서 본 골목",
+   "source": "https://www.winterfriend.com/shop_view/?idx=60",
+   "seen": "안내도의 길 이름과 세븐일레븐 위치를 맞췄다.",
+   "url": "https://cdn.imweb.me/upload/S202210276d4dcf2abc284/28528becf1b67.png"
+  },
+  {
+   "face": "북쪽 중층과 동쪽 지붕 바로 아래",
+   "seen": "사진 없음"
+  }
+ ]
+}
