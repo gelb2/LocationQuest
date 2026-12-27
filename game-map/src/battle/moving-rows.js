@@ -1,5 +1,5 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
-// 날아가는 파편, 탄, 탄피, 접촉 그림자처럼 자리를 매 장 새로 적는 묶음을 그리기 직전에 고른다.
+// 날아가는 파편, 탄, 탄피, 멈춘 잔해, 접촉 그림자처럼 자리를 줄로 적는 묶음을 그리기 직전에 고른다. 자리도 시야도 가리개도 그대로면 앞 장의 답을 쓴다.
 // 보이는 줄을 앞으로 모아 그만큼만 그린다. 나머지 줄도 뒤에 남겨 두므로, 같은 줄을 읽는 그림자는 화면 밖의 것까지 그대로 진다.
 import * as T from 'three';
 import { view } from './effect-view.js';
@@ -19,17 +19,18 @@ function swap(array, width, a, b) {
 export function movingRows(mesh, end, speed, whole = false) {
   const { instanceMatrix: places, onBeforeRender: before } = mesh, radii = new Float32Array(places.count), sphere = mesh.boundingSphere = new T.Sphere(), range = { start: 0, count: 0 }, hues = { start: 0, count: 0 };
   const box = new Float64Array(6);
-  let total = 0, seen = 0, picked = -1;
+  let total = 0, seen = 0, picked = -1, moved = false;
+  const trade = (a, b) => { swap(places.array, 16, a, b); swap(radii, 1, a, b); if (mesh.instanceColor) swap(mesh.instanceColor.array, 3, a, b); moved = true; };
   function choose(from) {
     const { array } = places;
-    let moved = false;
-    seen = 0;
+    moved = false; seen = 0;
     for (let i = 0; i < total; i++) {
       const x = array[i * 16 + 12], y = array[i * 16 + 13], z = array[i * 16 + 14], r = radii[i];
       if (!view.drawn(from, x - r, y - r, z - r, x + r, y + r, z + r, end, speed)) continue;
-      if (i !== seen) { swap(array, 16, i, seen); swap(radii, 1, i, seen); if (mesh.instanceColor) swap(mesh.instanceColor.array, 3, i, seen); moved = true; }
+      if (i !== seen) trade(i, seen);
       seen++;
     }
+    if (mesh.stand) seen = mesh.stand.split(mesh, seen, radii, trade);
     if (!moved) return;
     upload(places, total, range);
     if (mesh.instanceColor) upload(mesh.instanceColor, total, hues);
@@ -38,19 +39,19 @@ export function movingRows(mesh, end, speed, whole = false) {
     if (view.rehearsing) return true;
     if (!total || !view.drawn(from, box[0], box[1], box[2], box[3], box[4], box[5], end, speed)) return false;
     if (whole || !view.holds(from)) return true;
-    choose(from);
-    picked = view.turn;
+    if (picked !== view.sight) { choose(from); picked = view.sight; }
     return seen > 0;
   };
   // 그림자는 본 화면의 줄을 고른 뒤, 본 화면을 그리기 전에 그린다. 그래서 줄의 수는 저마다 그리기 직전에 정한다.
   mesh.onBeforeRender = function (renderer, scene, camera, geometry, material, group) {
-    if (!view.rehearsing) mesh.count = camera === view.camera && picked === view.turn ? seen : total;
+    if (!view.rehearsing) mesh.count = camera === view.camera && picked === view.sight ? seen : total;
     before.call(this, renderer, scene, camera, geometry, material, group);
   };
   /** 줄 `count` 개를 다 적은 뒤 부른다. 감싸는 네모와 공을 다시 잰다. */
   return function sent(count) {
     total = mesh.count = count;
     picked = -1;
+    mesh.stand?.rewritten(mesh);
     if (!count) return;
     const { array } = places, { geometry } = mesh, inner = geometry.boundingSphere ?? (geometry.computeBoundingSphere(), geometry.boundingSphere), reach = inner.center.length() + inner.radius;
     box[0] = box[1] = box[2] = Infinity; box[3] = box[4] = box[5] = -Infinity;

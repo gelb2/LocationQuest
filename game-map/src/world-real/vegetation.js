@@ -446,10 +446,11 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
       // The air of the season moves with the eye, once a frame for every planting of the kit.
       const air = kit.weather.points;
       if (!air.parent && group.parent) group.parent.add(air);
-      if (air.parent && kit.weatherAt !== seconds) {
+      // 움직임 줄이기에서는 시각이 늘 0이다. 그때도 상자는 눈을 따라간다.
+      if (air.parent && (kit.weatherAt !== seconds || !seconds)) {
         kit.weatherAt = seconds;
         air.parent.worldToLocal(group.localToWorld(eyeAt.copy(camera.position)));
-        kit.weather.update(eyeAt, seconds);
+        kit.weather.update(eyeAt, seconds, !camera.isPerspectiveCamera || Boolean(camera.userData.mapHigh));
       }
       near.update(camera, treeMode.value, time);
     },
