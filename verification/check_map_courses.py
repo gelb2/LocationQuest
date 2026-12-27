@@ -47,7 +47,7 @@ def checks(request, query, web_query, origin, account, db_log):
         assert post(path, body, Origin="http://outside.invalid")[0] == 403 and post(path, body, **{"Sec-Fetch-Site": "cross-site"})[0] == 403
         for wrong in ("", "{", {}, {"baseRevision": 0}, {"baseRevision": 0, key: {}}, {"baseRevision": "0", key: content}, {"baseRevision": -1, key: content}):
             assert post(path, wrong)[0] == 400, (path, wrong)
-        assert post(path, "x" * 40000)[0] == 413
+        assert post(path, "x" * 300_000)[0] == 413
         assert get(public, signed=False) == (200, {"v": 1, "revision": 0, "content": {}}), public
     assert query("SELECT count(*) FROM map_course_versions") == "0"
     print("권한과 입력: 로그인 없음 401, 다른 역할 403과 404, 다른 출처 403, 틀린 값 400, 큰 본문 413, 저장된 행 0.")
@@ -83,8 +83,23 @@ def checks(request, query, web_query, origin, account, db_log):
         assert post(path, {"baseRevision": 1, key: first}) == (201, {"revision": 2})
         assert get(public, signed=False)[1] == {"v": 1, "revision": 2, "content": first}
         status, page = get(path)
-        assert status == 200 and page["revision"] == 2 and [row["revision"] for row in page["versions"]] == [2, 1] and page["versions"][1][key] == content
+        assert status == 200 and page["revision"] == 2 and [row["revision"] for row in page["versions"]] == [2, 1]
+        # 관광코스의 판본은 고른 것 하나만 내용을 준다.
+        assert (get(path + "?revision=1")[1] if path == TOURS else page["versions"][1])[key] == content
     print("저장 201, 낡은 판본 409, 공개 주소가 저장한 값을 바로 줌, 로그인·DB 조회 없음, 304, 앞 판본으로 되돌리기.")
+
+    places = json.loads((ROOT / "src/shared/seoul-tours/links.json").read_text())[0]["stops"][:2]
+    made = {"id": "own-check01", "title": MARKUP, "intro": "", "words": {"en": {"title": "Test walk"}}, "shown": True, "from": "", "until": "", "by": "중구", "stops": places}
+    straight = {**made, "stops": [*places, {"name": "시험 자리", "at": [37.5712, 126.9769], "path": [], "metres": 640}]}
+    status, value = post(TOURS, {"baseRevision": 2, "list": {"tours": [straight]}})
+    assert status == 400 and [error["field"] for error in value["errors"]] == ["own-check01.stops"] and f"{places[1]['name']}에서 시험 자리까지" in value["errors"][0]["message"], value
+    assert post(TOURS, {"baseRevision": 2, "list": {"tours": [made, *tours["tours"][1:]], "removed": [tours["tours"][0]["id"]]}}) == (201, {"revision": 3})
+    sent = get("/api/map/tours", signed=False)[1]["content"]
+    assert sent["removed"] == [tours["tours"][0]["id"]] and len(sent["tours"]) == len(tours["tours"]) and sent["tours"][0]["stops"][1]["metres"] > 0, sent["tours"][0]
+    page = get(TOURS)[1]
+    assert page["list"]["tours"][0] == made and all("list" not in row and "content" not in row for row in page["versions"]), page["list"]["tours"][0]
+    assert get(TOURS + "?revision=99") == (404, {"code": "VERSION_NOT_FOUND"}) and get(TOURS + "?revision=x")[0] == 400 and get(TOURS + "?revision=1", signed=False)[0] == 401
+    print("관광코스: 두 곳을 그냥 이은 길 400, 만들기와 지우기 201, 공개 주소에 걷는 길이 붙음, 고른 판본 하나만 내용을 줌.")
 
     signal = {"id": str(uuid.uuid4()), "step": "open", "device": "phone", "source": "direct"}
     agent = {"User-Agent": "Mozilla/5.0 Safari"}

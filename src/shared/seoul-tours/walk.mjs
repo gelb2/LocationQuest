@@ -9,8 +9,8 @@ export const isPoint = value => Array.isArray(value) && value.length === 2 && va
 
 /** 길의 처음과 끝은 두 장소에서 `touch`, 이웃한 두 점은 `step` 안이다. 지도는 이보다 촘촘하게 보낸다. */
 const touch = 10, step = 110, points = 1000, longest = 20_000
-/** 두 장소가 `line`보다 먼데 길이 곧은 선에서 `bent`도 벗어나지 않으면 두 곳을 그냥 이은 선이다. */
-const line = 400, bent = 2
+/** 두 장소가 `line`보다 먼데 모든 점이 곧은 선에서 `bent` 안이면 두 곳을 그냥 이은 선이다. 곧은 보도를 걷는 길도 이만큼은 벗어난다. */
+const line = 500, bent = .5
 
 const wrong = '걷는 길이 온전하지 않다. 길을 다시 찾는다'
 /** @returns 저장할 수 없는 까닭. 길이 온전하면 없다. */

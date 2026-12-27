@@ -83,6 +83,8 @@ export const ui = {
   '코스 끝내기': 'Route beenden',
   '코스 진행': 'Routenfortschritt',
   '앞 장소에서 {METRES}m': '{METRES} m vom vorherigen Ort',
+  '장소: {BY}': 'Orte: {BY}',
+  '전국길관광정보표준데이터': 'Nationale Standarddaten für Wegetourismus',
   '장소: {BY} 전국길관광정보표준데이터 {DATE}': 'Orte: {BY}, Nationale Standarddaten für Wegetourismus, {DATE}',
   '장소 순서: {BY} 전국길관광정보표준데이터 {DATE}': 'Reihenfolge: {BY}, Nationale Standarddaten für Wegetourismus, {DATE}',
   '장소 순서: 전국길관광정보표준데이터': 'Reihenfolge: Nationale Standarddaten für Wegetourismus',
