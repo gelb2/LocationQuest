@@ -6,10 +6,10 @@ import { drawn } from './draw-rules/live.mjs';
 import { kinds } from './draw-rules/scene.mjs';
 import { cheatStops } from './draw-rules/stage.mjs';
 
-const given = process.argv.slice(2), only = given.filter(each => !each.startsWith('--')), value = (name, other) => given.find(each => each.startsWith(`--${name}=`))?.split('=')[1] ?? other;
-const { found, present } = await drawn({ keep: value('tile', '-7_-3').split(','), region: value('region', 'mapo') });
+const given = process.argv.slice(2), only = given.filter(each => !each.startsWith('--')), goesOn = given.includes('--list') && !cheatStops.rules, value = (name, other) => given.find(each => each.startsWith(`--${name}=`))?.split('=')[1] ?? other;
+const { found, present } = await drawn({ keep: value('tile', '-7_-3').split(','), region: value('region', 'mapo') }).catch(error => { console.error('장면을 열지 못했습니다.', error); process.exit(goesOn ? 0 : 1); });
 const rows = found.map(({ kind, label, slot, why, at, more }) => `${label ? `${label}(${kind})` : kind ?? '전체'} ${slot}: ${why}${at ? ' | ' + at : ''}${more ? ` 외 ${more}개` : ''}`).filter(row => !only.length || only.some(word => row.includes(word))).sort();
-const unseen = Object.keys(kinds).filter(kind => !present.has(kind)), goesOn = given.includes('--list') && !cheatStops.rules;
+const unseen = Object.keys(kinds).filter(kind => !present.has(kind));
 if (rows.length) console.error(rows.join('\n'));
 if (unseen.length) console.log(`이 장면에 나오지 않아 세지 못한 종류 ${unseen.length}개: ${unseen.join(', ')}`);
 console.log(rows.length ? `조건표와 어긋난 줄 ${rows.length}개. ${goesOn ? '측정용 치트빌드라 목록만 찍고 이어 갑니다.' : '모두 고쳐야 빌드합니다.'}` : '장면에 그려지는 것이 모두 조건표대로입니다.');

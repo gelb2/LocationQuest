@@ -46,7 +46,7 @@ test('앱용 웹 빌드는 정식과 치트를 나누고 앱의 이름을 적으
   const built = [], fake = (part, node, args, options) => {
     // 그리기 조건은 웹을 굽기 전에 본다.
     const [, check] = /^verification\/check-(draw-\w+)\.mjs$/.exec(args[0]) ?? [];
-    if (check) { built.push([check]); return; }
+    if (check) { built.push([check, ...args.slice(1)]); return; }
     const to = args[args.indexOf('--outDir') + 1];
     assert.ok(to.startsWith(join(root, '.local-data', 'tauri')));
     assert.equal(options.cwd, join(root, part));
@@ -62,7 +62,7 @@ test('앱용 웹 빌드는 정식과 치트를 나누고 앱의 이름을 적으
   assert.throws(() => site(root, own, true, true, fake), /다시 만드세요/);
   const cheat = site(root, own, true, false, fake);
   assert.notEqual(cheat, standard);
-  assert.deepEqual(built, [['draw-rules'], ['draw-scene'], ['game-map', '0'], ['game-mode', '0'], ['game-map', '1']]);
+  assert.deepEqual(built, [['draw-rules'], ['draw-scene'], ['game-map', '0'], ['game-mode', '0'], ['draw-rules', '--list'], ['draw-scene', '--list'], ['game-map', '1']]);
   for (const folder of [standard, cheat]) {
     for (const file of ['home.html', 'assets/boot.js']) assert.equal(readFileSync(join(folder, 'game-map', file), 'utf8'), `"${title}"`);
     assert.equal(JSON.parse(readFileSync(join(folder, 'manifest.webmanifest'), 'utf8')).name, title);
