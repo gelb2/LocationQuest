@@ -6,14 +6,7 @@ use std::sync::Mutex;
 use tauri::http::{header, Method, Request, Response, StatusCode};
 
 /// 기록마다 `이름.json` 과 바로 앞의 정상 기록 `이름.previous` 를 둔다.
-const RECORDS: [&str; 6] = [
-    "argos",
-    "armory",
-    "operation",
-    "story",
-    "journal",
-    "gauge",
-];
+const RECORDS: [&str; 6] = ["argos", "armory", "operation", "story", "journal", "gauge"];
 
 pub struct Progress(Mutex<PathBuf>);
 
@@ -360,10 +353,8 @@ mod tests {
 
     #[test]
     fn a_record_of_the_new_name_is_never_replaced() {
-        let (root, former, folder) = renamed(
-            "newer",
-            &[("argos.json", b"{}"), ("gauge.json", b"{}")],
-        );
+        let (root, former, folder) =
+            renamed("newer", &[("argos.json", b"{}"), ("gauge.json", b"{}")]);
         // 기록을 지운 것도 한 번의 저장이다. 앞 이름의 기록이 되살아나지 않는다.
         save(&folder.join("argos.json"), b"null").unwrap();
         assert_eq!(inherit(&former, &folder).unwrap(), 0);
@@ -395,7 +386,10 @@ mod tests {
         fs::create_dir(former.join("operation.json")).unwrap();
         assert_eq!(inherit(&former, &folder).unwrap(), 3);
         assert_eq!(told(&folder, "argos"), (200, br#"{"count":5}"#.to_vec()));
-        assert_eq!(told(&folder, "armory"), (200, br#"{"revision":2}"#.to_vec()));
+        assert_eq!(
+            told(&folder, "armory"),
+            (200, br#"{"revision":2}"#.to_vec())
+        );
         assert_eq!(told(&folder, "operation").0, 204);
         assert_eq!(fs::read(former.join("argos.json")).unwrap(), b"{");
         fs::remove_dir_all(root).unwrap();
