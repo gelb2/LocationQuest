@@ -5,14 +5,20 @@ import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { camera } from '../../battle/scene.js';
 import { gunDetail } from '../../battle/unit-copy.js';
 import { aside } from '../../shared/draw-counts.js';
-import { unitLevel } from '../../world-real/lod.js';
+import { lodSeconds, unitLevel } from '../../world-real/lod.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lod-acts');
 
+/** 단계를 고르는 화소에 곱하는 값. 0이면 늘 가장 단순한 단계이고, 절반이면 단계가 바뀌는 거리가 절반이 된다. */
+const shares = { wreckLowest: 0, wreckHalf: .5, foeLowest: 0, foeHalf: .5 };
+const namesOf = { wrecks: ['unitEye', 'wreckLowest', 'wreckHalf'], enemies: ['unitEye', 'foeLowest', 'foeHalf'] }, unitNames = new Set(Object.values(namesOf).flat());
+/** 단계마다 확실히 그 단계에 드는 화소. */
+const inside = [Infinity, 160, 0];
+
 /** `count(이름, 수)` 는 실제로 바뀐 수를 센다. 적의 사본은 게임이 검사용으로 내놓은 `__battle.units` 에서 읽는다. */
 export function openLodActs({ renderer: { info }, acts, count }) {
-  const units = globalThis.__battle?.units, known = new WeakMap(), burnt = new Set();
-  let restore, tally = blank(), doubled = 0;
+  const { units, field } = globalThis.__battle ?? {}, known = new WeakMap(), burnt = new Set(), steered = new Map();
+  let tally = blank(), doubled = 0, seen = 0, active = false, restore;
   function blank() { return { frames: 0, changed: { enemies: 0, wrecks: 0 }, levels: { enemies: [0, 0, 0], wrecks: [0, 0, 0] }, fades: 0, extra: 0, most: 0, calls: 0, callsMost: 0, plainCalls: 0 }; }
 
   /** 사본 하나의 단계 있는 조각들. `lead` 는 세 단계에 모두 도형이 있는 조각이라 지금 단계를 말해 준다. */
@@ -26,51 +32,71 @@ export function openLodActs({ renderer: { info }, acts, count }) {
     }
     return found;
   }
-  /** 전차에서 잰 거리와 카메라에서 잰 거리가 서로 다른 단계를 고르는 유닛의 수. */
-  function moved(scale, tank) {
-    let n = 0;
-    for (const { made: { root, spec } } of units.owner.values()) {
-      const long = scale * (spec.size?.length ?? 8), at = eye => unitLevel(1, long / Math.max(1, eye.distanceTo(root.position)));
-      if (at(tank) !== at(camera.position)) n++;
+  const levelOf = ({ lead }) => lead ? Math.max(0, lead.levels.indexOf(lead.object.geometry)) : 0;
+  function sort() { burnt.clear(); for (const { root } of crushedWrecks) burnt.add(root); }
+  const kindOf = copy => burnt.has(copy.made.root) ? 'wrecks' : 'enemies';
+  /** 이 사본의 단계를 바꾸는, 지금 켠 일의 이름. */
+  const nameOf = copy => namesOf[kindOf(copy)].find(name => acts.has(name));
+  const away = (eye, { made: { root } }) => Math.max(1, eye.distanceTo(root.position));
+  /** 게임이 고르는 화소(units.js 의 roll)와, `name` 을 켰을 때의 화소. */
+  const pixelsOf = copy => seen * (copy.made.spec.size?.length ?? 8) / away(tankRoot.position, copy);
+  const turned = (name, copy, pixels) => name === 'unitEye' ? pixels * away(tankRoot.position, copy) / away(camera.position, copy) : name ? pixels * shares[name] : pixels;
+
+  /** 켜고 끈 장에는 점묘 없이 바로 그 단계로 간다. 멈춘 전투에는 걸음이 오지 않아 점묘가 끝나지 않는다. 늦춰 부르는 시각은 점묘와 한 단계를 지키는 시간(1.25초)을 넘기는 값이다. */
+  function jump(copy, see, level) {
+    const state = partsOf(copy);
+    for (const late of [0, lodSeconds, 1.55, 1.55 + lodSeconds]) {
+      if (state.lead && !state.lead.other.visible && levelOf(state) === level) return;
+      see.call(copy, inside[level], field.clock + late);
     }
-    return n;
   }
-  /** 단계를 고르는 동안만 전차의 자리에 카메라의 자리를 넣는다. units.js 의 roll 은 전차의 자리를 거리에만 쓴다. */
-  function fromEye() {
+  /** 사본 하나를 `name` 에 맞춘다. 켜기 전의 단계를 적어 두었다가, 끄면 그 단계에서 게임이 고를 단계로 돌아간다. */
+  function turn(copy, name) {
+    const old = steered.get(copy), see = old?.see ?? copy.see, level = old?.level ?? levelOf(partsOf(copy));
+    if (old) { copy.see = see; steered.delete(copy); }
+    jump(copy, see, unitLevel(level, turned(name, copy, pixelsOf(copy))));
+    if (!name) return;
+    steered.set(copy, { name, level, see });
+    copy.see = function (pixels, time) { return see.call(this, turned(nameOf(copy), copy, pixels), time); };
+  }
+  /** 바뀐 사본만 맞춘다. 도는 동안 새로 나온 적은 나온 장에 맞추고, 부서져 종류가 바뀐 것은 게임의 점묘로 넘어간다. */
+  function align(all) {
+    sort();
+    for (const copy of units.owner.values()) {
+      const name = nameOf(copy), old = steered.get(copy);
+      if (all ? name !== old?.name : name && !old) turn(copy, name);
+    }
+    for (const [copy, { see }] of steered) if (units.owner.get(copy.made.root) !== copy) { copy.see = see; steered.delete(copy); }
+  }
+  if (units?.owner) {
     const own = Object.hasOwn(units, 'roll'), plain = units.roll;
-    units.roll = function (scale) {
-      const { position } = tankRoot, { x, y, z } = position;
-      count('unitEye', moved(scale, position));
-      position.copy(camera.position);
-      try { return plain.call(this, scale); } finally { position.set(x, y, z); }
-    };
-    return () => { if (own) units.roll = plain; else delete units.roll; };
+    units.roll = function (scale) { seen = scale; if (active) align(false); return plain.call(this, scale); };
+    restore = () => { if (own) units.roll = plain; else delete units.roll; };
   }
   return {
-    has: name => name === 'unitEye' ? Boolean(units?.owner) : undefined,
-    changed() {
-      if (acts.has('unitEye') === Boolean(restore) || !units?.owner) return;
-      if (restore) { restore(); restore = undefined; } else restore = fromEye();
-    },
+    has: name => unitNames.has(name) ? Boolean(units?.owner) : undefined,
+    changed() { active = [...unitNames].some(name => acts.has(name)); if (units?.owner && seen) align(true); },
     ready() {},
     /** 그릴 목록을 만든 뒤 부른다. */
     frame() {
       doubled = 0;
       if (!units?.owner) return;
       tally.frames++;
-      burnt.clear(); for (const { root } of crushedWrecks) burnt.add(root);
+      sort();
       for (const [root, copy] of units.owner) {
-        const state = partsOf(copy), { lead } = state, kind = burnt.has(root) ? 'wrecks' : 'enemies';
+        const state = partsOf(copy), { lead } = state, kind = kindOf(copy), name = nameOf(copy);
         if (!lead) continue;
-        const level = Math.max(0, lead.levels.indexOf(lead.object.geometry)), fading = lead.other.visible;
+        const level = levelOf(state), fading = lead.other.visible;
         if (fading && (level !== state.level || !state.fading)) tally.changed[kind]++;
         state.level = level; state.fading = fading;
         if (!root.visible) continue;
         tally.levels[kind][level]++;
         if (fading) for (const { other } of state.parts) if (other.visible) doubled++;
+        const pixels = name && pixelsOf(copy);
+        if (name && unitLevel(1, pixels) !== unitLevel(1, turned(name, copy, pixels))) count(name);
       }
     },
-    /** 그 장의 그림을 모두 그린 뒤 부른다. 드로우콜은 창구(meter.js)가 장마다 지우므로 지금까지가 한 장의 몫이다. */
+  /** 그 장의 그림을 모두 그린 뒤 부른다. 드로우콜은 창구(meter.js)가 장마다 지우므로 지금까지가 한 장의 몫이다. */
     drawn() {
       if (!units?.owner) return;
       const calls = info.render.calls + aside.calls;
@@ -87,6 +113,6 @@ export function openLodActs({ renderer: { info }, acts, count }) {
         twice: { frames: fades, meshes: share(extra, fades), most, calls: share(calls, fades), callsMost }, plain: { frames: frames - fades, calls: share(plainCalls, frames - fades) },
       };
     },
-    close() { restore?.(); restore = undefined; },
+    close() { for (const [copy, { see }] of steered) copy.see = see; steered.clear(); restore?.(); restore = undefined; },
   };
 }
