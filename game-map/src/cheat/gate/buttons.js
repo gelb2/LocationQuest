@@ -80,7 +80,5 @@ export function openButtons() {
       addEventListener('lq:next-target', listen);
       try { return press(find('#fire-pad [data-touch=target]'), () => heard); } finally { removeEventListener('lq:next-target', listen); }
     },
-    /** 건카메라가 적을 비추고 있는지. 주소에 debug 가 있을 때만 안다(gun-camera/trace.js). */
-    get gunCamera() { return Boolean(field.gun?.shown); },
   };
 }

@@ -30,13 +30,15 @@ export function openCheat(game) {
     }).finally(() => { running = undefined; panel.idle(); });
     return running;
   }
-  /** 극단시험. 10초마다 받은 결과를 치트 앱에는 넘기고, 브라우저에는 콘솔로 남긴다. */
+  /** 극단시험. 10초마다 받은 결과를 치트 앱에는 넘기고, 브라우저에는 콘솔로 남긴다. 게임의 단추를 누르는 시험이라 도는 동안에는 치트 단추와 판을 치운다. */
   function runStress(wanted = {}) {
-    running ??= stress(gate, { ...wanted, told(next) {
+    if (running) return running;
+    panel.away(true);
+    running = stress(gate, { ...wanted, told(next) {
       page.stress = next;
       const text = JSON.stringify(next);
       if (globalThis.lqStressTell) globalThis.lqStressTell(text); else if (next.complete) console.log('[극단시험] ' + text);
-    } }).finally(() => { running = undefined; panel.idle(); });
+    } }).finally(() => { running = undefined; panel.away(false); panel.idle(); });
     return running;
   }
   /** 끌 것을 정한다. 빈 목록이면 모두 되돌린다. 재는 동안에는 재는 쪽이 정하므로 받지 않는다. */

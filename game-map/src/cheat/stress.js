@@ -3,7 +3,7 @@
 import { lastLevel, SECONDARY_IDS, SLOT_IDS } from './gate.js';
 import { nearer } from './gate/eye.js';
 import { battleStats, endsOf, filledRows, judgeSections, openOverlap, openSpans, sliceStats, weighed } from './stress-judge.js';
-import { openMenus } from './stress-menus.js';
+import { menuSections, openMenus } from './stress-menus.js';
 import { floorOf } from '../../../verification/test-gate/rules.mjs';
 import { touch } from '../world-real/picture-size.js';
 
@@ -178,6 +178,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
   const watcher = new PerformanceObserver(list => { for (const { name, startTime } of list.getEntries()) if (!/^(?:blob|data):|\/__app\//.test(name)) requests.push({ at: +(startTime / 1000).toFixed(1), path: name.replace(/^\w+:\/\/[^/]+/, '').slice(0, 160) }); });
   gate.begin();
   const acts = openActs(gate, () => gate.tally, feed), look = openViews(gate, acts), extra = lessParts(gate), sections = openSpans(() => gate.frames);
+  const asked = [...(views[view] ?? wild).map(({ name }) => ({ name, kind: '시점' })), { name: gunSection, kind: '화면' }, ...menuSections];
   // 단추를 누르는 동안에는 시점을 옮기지 않는다. 메뉴 밖을 짚으면 메뉴가 닫힌다.
   let moving = false, clock = 0, stamp;
   const menus = openMenus({ gate, acts, sections, run });
@@ -197,7 +198,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
   const taken = (from, to = gate.frames) => sliceStats(gate.taken, from, to), fought = (from, to = gate.frames) => battleStats(gate.taken, sections.spans, from, to);
   function rowsNow() {
     acts.counts.escortDeploy = gate.stats.escort.sent - deployed;
-    Object.assign(report, judgeSections(gate.taken, sections.spans, floor), filledRows(acts.counts, undefined, acts), { overlap: acts.overlap.result, ...acts.found });
+    Object.assign(report, judgeSections(gate.taken, sections.spans, floor, asked), filledRows(acts.counts, undefined, acts), { overlap: acts.overlap.result, ...acts.found });
   }
   try {
     gate.unlock();

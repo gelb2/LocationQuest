@@ -119,7 +119,7 @@ test('멈춘 동안의 가벼운 장은 전투의 값에 섞지 않고, 멈추�
   assert.deepEqual(report.edges.map(({ name, max }) => [name, max]), [['멈춤 화면 여는 순간', 70], ['멈춤 화면 닫는 순간', 20]]);
   assert.ok(!report.sections.some(each => /멈춤 화면 .+ 순간/.test(each.name)));
 });
-test('누르지 못한 단추는 그 행이 실패하고, 열리지 않은 화면의 장은 구간으로 세지 않는다', async t => {
+test('누르지 못한 단추는 그 행이 실패하고, 열리지 않은 화면은 안 잼으로 맨 앞에 온다', async t => {
   page(t);
   const { gate } = battle({ broken: { 'music-shut': '가려진 단추(div)', 'archive-open': '단추 없음', iffSpoof: '눌러도 그대로' } }), report = await stress(gate, { seconds: 30 });
   const row = id => report.rows.find(each => each.id === id);
@@ -127,8 +127,20 @@ test('누르지 못한 단추는 그 행이 실패하고, 열리지 않은 화�
   assert.match(row('iffSpoof').why, /^눌러도 그대로 \d+번$/);
   assert.equal(row('iffSpoof').verdict, '실패');
   assert.equal(row('pause-shut').verdict, '통과');
-  assert.ok(!report.sections.some(each => /열람 기록/.test(each.name)));
+  const blank = ['재생기', '열람 기록'].flatMap(name => [' 여는 순간', ' 연 동안', ' 닫는 순간'].map(end => name + end));
+  assert.deepEqual(report.sections.filter(each => each.verdict === '안 잼').map(each => each.name), blank);
+  assert.deepEqual(report.sections.slice(0, blank.length).map(({ times, frames, fps }) => [times, frames, fps]), blank.map(() => [0, 0, null]));
+  assert.equal(report.slowest.verdict, '통과', '재지 못한 구간을 가장 느린 구간으로 적지 않는다');
   assert.equal(report.passed, false);
+});
+test('건카메라가 한 번도 비추지 않으면 나머지가 모두 빨라도 불합격이다', async t => {
+  page(t);
+  const { gate } = battle();
+  Object.defineProperty(gate, 'gunCamera', { value: false });
+  const report = await stress(gate, { seconds: 30 }), [first, ...rest] = report.sections;
+  assert.deepEqual([first.name, first.verdict, first.times], ['건카메라가 비춘 동안', '안 잼', 0]);
+  assert.ok(rest.every(each => each.verdict === '통과'));
+  assert.deepEqual([report.passed, report.stopped, report.missing], [false, undefined, ['건카메라가 비춘 때']]);
 });
 
 /** 단추 하나와 그 자리에서 맨 위에 보이는 것. */
