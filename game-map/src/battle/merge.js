@@ -222,8 +222,8 @@ export function* fuseSteps(root, { moves = new Set(), leave = new Set(), wheels 
       const mesh = put(ordered, fused.material, 'Fused');
       if (dark) {
         const size = list => list.reduce((sum, { geometry }) => sum + (geometry.index?.count ?? geometry.attributes.position.count), 0), split = size(own.filter(each => dark(each.material)));
-        mesh.geometry.addGroup(0, split, 0);
-        mesh.geometry.addGroup(split, mesh.geometry.index.count - split, 1);
+        // 한쪽 부품이 없으면 그 재질의 묶음도 달지 않는다. 비어 있어도 three.js 는 재질을 갈아 끼우고 드로우콜을 부른다.
+        for (const [start, count, at] of [[0, split, 0], [split, mesh.geometry.index.count - split, 1]]) if (count) mesh.geometry.addGroup(start, count, at);
         mesh.userData.charred = true;
       }
     }

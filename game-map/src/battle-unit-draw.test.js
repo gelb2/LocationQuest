@@ -154,6 +154,11 @@ test('잔해도 묶는다: 유리까지 그을린 장갑이 되고, 날아간 �
     const spans = Array.isArray(material) ? geometry.groups.map(({ start, count, materialIndex }) => [start, count, materialIndex === 0]) : [[geometry.drawRange.start, geometry.drawRange.count, material === dark || material.uuid !== assets.charredPair(kind === 'jet' ? 'air' : kind)[1].uuid]];
     for (const [start, count, black] of spans) for (let i = start; i < start + count; i += 7) assert.equal(noted(i), black);
   }
+  // 부품이 없는 재질은 묶음을 달지 않아 삼각형 없는 드로우콜이 나가지 않고, 단 묶음은 도형을 빈틈없이 채운다.
+  for (const { copy } of list) for (const { levels } of rowOf(copy).parts) for (const geometry of levels ?? []) if (geometry?.groups.length) {
+    assert.ok(geometry.groups.every(({ count }) => count > 0));
+    assert.equal(geometry.groups.reduce((sum, { count }) => sum + count, 0), geometry.drawRange.count);
+  }
   back(list);
 });
 
