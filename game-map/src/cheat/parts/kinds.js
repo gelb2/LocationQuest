@@ -2,12 +2,13 @@
 // 끄고 켤 것의 목록. 게임을 부르지 않는다. 그리는 것은 장면에 이미 적힌 이름으로 종류를 가른다.
 import { leanListed } from './lean.js';
 import { lodListed } from './lod.js';
+import { wreckListed } from './wrecks.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:kinds');
 
 /** 그리는 것의 종류. 이름은 화면에 보이는 말이다. */
 export const kinds = {
-  enemies: '적', wrecks: '부서진 적', escorts: '호위전차', tank: '내 전차', contact: '유닛 밑의 그늘', aims: '조준선',
+  enemies: '적', wrecks: '부서진 적', unitShade: '적과 부서진 적의 그림자', escorts: '호위전차', tank: '내 전차', contact: '유닛 밑의 그늘', aims: '조준선',
   dust: '먼지와 불티', grit: '알갱이', flames: '불꽃', flak: '플랙 폭발', sprites: '연기와 섬광 그림판', cracks: '바닥과 벽의 균열',
   rodCloud: '신의 지팡이 구름', rodBeam: '신의 지팡이 기둥', salvo: '순항 미사일의 불꽃과 연기', shells: '탄과 파편, 건물 잔해 조각', ford: '물 건널 때의 물결',
   walls: '건물 벽', roofs: '건물 지붕', named: '이름 있는 건물과 명소', ruins: '무너진 건물의 남은 벽',
@@ -18,6 +19,8 @@ export const kinds = {
 
 /** 전투 장면의 이름. 묶음이나 재질의 이름이 이 꼴로 시작하면 그 종류다. */
 const battleNames = [
+  // 적과 잔해를 기종별로 묶은 메시. 그림자는 둘이 한 메시라 끌 때 그리는 쪽에서 뺀다(battle/unit-draw.js 의 hidden).
+  ['enemies', /^Enemies /], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/],
   ['dust', /^Battle dust/], ['grit', /^Battle grit/], ['flames', /^Battle flames/], ['flak', /^Battle flak/], ['sprites', /^Battle sprites/], ['cracks', /^Battle crack/],
   ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows)/], ['ruins', /^(?:Ruin wall|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
 ];
@@ -74,7 +77,7 @@ const listed = [
   { id: '2', name: '후처리 / 안개·반사 / 화면 다듬기 (film.js)', acts: ['bloom', 'air', 'wet', 'finish'] },
   { id: '3', name: '건물 가림 점묘·오클루전 (occlusion.js)', acts: ['cover'] },
   { id: '4', name: '건카메라 보조 렌더 (gun-camera.js)', acts: ['gun'] },
-  { id: '5', name: '적 유닛 그리기 + AI/길찾기 (units / roads)', hide: ['enemies', 'wrecks'], acts: ['foeStep'] },
+  { id: '5', name: '적 유닛 그리기 + AI/길찾기 (units / roads)', hide: ['enemies', 'wrecks', 'unitShade'], acts: ['foeStep'] },
   { id: '6', name: '폭발·불길·먼지·잔해 (flames / dust / batch)', hide: effects, acts: ['effectSync', 'flash'] },
   { id: '7', name: '호위전차 (escort)', hide: ['escorts'], acts: ['escortStep'] },
   { id: '8', name: 'HUD / DOM 갱신', acts: ['hud'] },
@@ -89,13 +92,11 @@ const listed = [
   { id: '2.wet', name: '젖은 길의 반사', acts: ['wet'] },
   { id: '2.finish', name: '화면 다듬기(마지막 합치기를 그냥 옮기기로)', acts: ['finish'] },
   { id: '2.edges', name: '가장자리 다듬기', acts: ['edges'] },
-  { id: '5.draw', name: '적과 부서진 적 그리기만', hide: ['enemies', 'wrecks'] },
+  { id: '5.draw', name: '적과 부서진 적 그리기만', hide: ['enemies', 'wrecks', 'unitShade'] },
   { id: '5.foes', name: '적 그리기만', hide: ['enemies'] },
   { id: '5.wrecks', name: '부서진 적 그리기만', hide: ['wrecks'] },
   { id: '5.wreckShadow', name: '부서진 적의 그림자만', acts: ['wreckShadow'], apart: ['wrecks'] },
   { id: '5.step', name: '적의 AI와 길찾기 계산만', acts: ['foeStep'] },
-  // 켜면 멈춘 잔해의 그림자를 건물 조각처럼 사본에 한 번만 얹는다(gate/wreck-rest.js). 화면은 같다. 게임의 기본은 장마다 다시 그리는 것이다.
-  { id: 'wrecks.rest', name: '멈춘 잔해의 그림자를 한 번만 그리기, 화면 같음', acts: ['wrecksRest'] },
   ...effects.map(kind => ({ id: '6.' + kind, name: kinds[kind], hide: [kind], ...kind === 'rodBeam' && { acts: ['flash'] } })),
   { id: '6.muzzleSmoke', name: '주포 연기', acts: ['muzzleSmoke'], slow: true },
   { id: '6.muzzleFire', name: '주포 불꽃', acts: ['muzzleFire'], slow: true },
@@ -128,7 +129,7 @@ const listed = [
   { id: 'cheap.water', name: '물을 한 가지 색으로', cheap: ['water'] },
   // 아래는 그리는 것은 그대로 두고 셰이더 글의 한 부분만 뺀다(gate/glow-acts.js, gate/cut-acts.js). `apart` 는 함께 켜면 안 되는 종류와 일이다.
   { id: '2.reads', name: '마지막 셰이더의 번짐 읽기 16번 빼기', acts: ['glowGone'], apart: ['act glowJoined', 'act bloom', 'act finish'] },
-  { id: '2.joined', name: '번짐 네 단계를 1/4 그림에서 합쳐 한 번만 읽기', acts: ['glowJoined'], apart: ['act bloom', 'act finish'] },
+  { id: '2.joined', name: '번짐 네 단계를 1/4 그림에 모아 네 번만 읽기(줄이는 패스 셋, 더하는 패스 셋), 번짐이 조금 달라짐', acts: ['glowJoined'], apart: ['act bloom', 'act finish'] },
   { id: '10.edge', name: '땅의 버리기 가운데 평면도 밖만 빼기', acts: ['cutEdge'], apart: ['act cutBoth', 'ground'] },
   { id: '10.bare', name: '땅의 버리기 둘 다 빼기(물 자리의 땅이 보임, 재는 용도)', acts: ['cutBoth'], apart: ['ground'] },
   { id: '10.bank', name: '젖은 물가의 버리기 빼기', acts: ['cutBank'], apart: ['ground'] },
@@ -137,7 +138,7 @@ const listed = [
   { id: '12.fences', name: '담장과 옹벽의 버리기 빼기(전차를 가려도 옅어지지 않음, 재는 용도)', acts: ['cutWalls'], apart: ['props'] },
   { id: '13.farCut', name: '먼 땅과 먼 강, 먼 다리의 버리기 빼기(가까운 땅과 겹침, 재는 용도)', acts: ['cutFar'], apart: ['far'] },
   { id: '13.ridgeCut', name: '능선의 버리기 빼기(가까운 쪽이 보임, 재는 용도)', acts: ['cutRidge'], apart: ['far'] },
-  ...leanListed, ...lodListed,
+  ...leanListed, ...lodListed, ...wreckListed,
 ];
 /** 표에 적는 항목의 이름. 다음에 고칠 하나를 정하는 도구(verification/frame-parts)와 커밋 훅이 이 이름으로 읽는다. */
 const heads = ['shadow', 'film', 'occlusion', 'gun-camera', 'enemies', 'effects', 'escort', 'hud', 'walls', 'ground', 'water', 'props', 'far'];

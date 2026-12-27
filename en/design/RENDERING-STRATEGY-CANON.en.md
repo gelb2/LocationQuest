@@ -76,7 +76,7 @@ This is an absolute rule (user instruction, 2026-12-27). The user supplied the [
 | 12 Trees and street props | `props` | `world-real/{tree,street}*` |
 | 13 Sky and far background | `far` | `world-real/{sky,far}*` |
 
-Items 1 to 8 came from the user. The session added 9 to 13: an iPhone Air draws 35 frames per second in the top view even without enemies or explosions, so leaving out the base would hide the largest cause. [parts.mjs](../../verification/frame-parts/parts.mjs) holds the authoritative file list.
+Items 1 to 8 came from the user. The session added 9 to 13: an iPhone Air draws 35 frames per second in the top view even without enemies or explosions, so leaving out the base would hide the largest cause. [parts.mjs](../../verification/frame-parts/parts.mjs) holds the authoritative file list. The values measured up to 2026-12-28 and the next fixes in order are in the [frame handover record](../../records/FRAME-HANDOVER-20261228.md).
 
 **Enforcement.** The commit hook looks for a `프레임 규칙:` line in the message of any commit that changes drawing code. `항목 <name>` passes only when it matches the first-ranked item and the commit changes only that item's files. Without a table it does not pass. A revert says `되돌림 <commit>`, and a change unrelated to speed says `속도 변경 아님(reason)`. Commits that skipped the hook are checked again on push. [rule.mjs](../../verification/frame-parts/rule.mjs) Install the hook with `node verification/frame-parts/install.mjs`. Once installed, every worktree and session of this repository uses it.
 

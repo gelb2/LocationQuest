@@ -5,7 +5,7 @@ import { belt, cover, edges, holesAt, opening, wall } from './parts-modern.js';
 
 const x0 = 1.1, x1 = 5.73, z0 = -5.8, z1 = -1.12;
 const plan = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];
-const slate = '#435361', soft = '#e6e4da', bronze = '#6e5741';
+const slate = '#435361', soft = '#afada5', bronze = '#6e5741';
 
 function radials(m, f, u, y, r, w, color) {
   for (const a of [0, Math.PI / 4, Math.PI / 2, Math.PI * .75, Math.PI]) {
@@ -22,7 +22,7 @@ function doors(m, { i, length, f }, white, grey) {
   wall(m, f, 0, length, -1.35, 9.4, white, holes, { depth: .29, glass: '#293741', frame: '#34454d' });
   if (i === 0 && m.fine) m.slab(f, 4.03, 4.44, 1.21, 2.6, -.23, -.17, white, 'f');
   for (const [x, w, y, start] of centres) {
-    const r = w / 2, bar = y - r, greyBlue = m.finish('stucco', i === 0 ? '#91a9c4' : '#697e92', .13, .14);
+    const r = w / 2, bar = y - r, greyBlue = m.finish('stucco', i === 0 ? '#6d7f94' : '#627588', .13, .14);
 
     m.slab(f, x - r - .045, x + r + .045, start - .11, start + .012, -.29, .07, grey, 'flrtu');
     if (!m.fine) {
@@ -132,9 +132,10 @@ function drain(m, f, c) {
 
 export function russianLegationTower(lib, place = {}) {
   const m = new Mason(lib, place);
-  const white = m.finish('stucco', '#efede6', .37, .49), reveal = m.finish('stucco', '#d2cfc1', .42, .45);
-  const trim = m.finish('stucco', '#f7f5ed', .24, .32), grey = m.finish('stone', '#aba9a1', .49, .55);
-  const earth = m.finish('stucco', '#9c9079', .64, .39);
+  // 흰 벽은 지도의 한낮 빛에서 L7 명동 낮 사진의 흰 벽 밝기가 나오는 반사율(46%)로 칠한다. 돌림띠, 기단, 마당은 벽과의 밝기 비를 지킨다. 나머지 세 면의 문은 회벽 무늬가 푸른 회색을 지킬 수 있는 가장 어두운 값이다.
+  const white = m.finish('stucco', '#b5b4af', .37, .49), reveal = m.finish('stucco', '#9f9d92', .42, .45);
+  const trim = m.finish('stucco', '#bcbab4', .24, .32), grey = m.finish('stone', '#817f79', .49, .55);
+  const earth = m.finish('stucco', '#786f5d', .64, .39);
   m.box(0, 8.02, -.72, .07, -8.64, 0, earth);
   if (m.fine) {
     const rail = '#423e3d';
