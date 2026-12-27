@@ -87,6 +87,8 @@ async function map() {
   await scene('구역의 장소');
   const third = await now();
   expect('다른 장소를 고르면 고른 행사가 지워진다', [third.on, third.chosen, third.pins], [undefined, undefined, first.pins]);
+  // 고른 장소가 화면에 행사가 없는 자리면 누를 마크도 없다. 가장 가까운 행사로 옮겨 그 둘레의 마크를 누른다.
+  await page.evaluate(() => document.querySelector('.near-events .stop').click()); await page.waitForTimeout(4000);
   // 목록을 닫고 화면에 보이는 마크를 눌러 본다. 행사 하나와 가 볼 곳 하나다.
   for (const tone of places.length ? ['event', 'place'] : ['event']) {
     if (await page.evaluate(() => document.body.hasAttribute('data-places-open'))) { await page.click('.place-close'); await page.waitForTimeout(700); }

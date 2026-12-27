@@ -5,6 +5,7 @@ import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { OWN_LIMIT, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { ringBuffer } from './dust.js';
+import { rimGlsl, rimShape, seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 
 /** 길이는 m, 시간은 초. `size` 는 덩이 한 장의 끝 크기, `apart` 는 덩이가 가운데서 벌어지는 거리다. */
@@ -15,28 +16,26 @@ export const crowd = { reach: 7, fresh: 1.1, enough: 4, brief: .36, kept: 96 };
 export const perShot = flak.lumps * 2 + flak.sparks;
 export const most = OWN_LIMIT * perShot * Math.ceil((flak.life * 1.1 + flak.second.late) / WEAPON_CATALOG.flak20.fireIntervalS);
 
-export function makeFlak({ clock, day, sun, cloud }) {
-  const quad = new T.InstancedBufferGeometry();
-  // 구름 그림은 둥글어 네 귀퉁이가 비었다. 여덟모로 잘라 겹칠 때 칠하는 화소를 줄인다.
-  const cut = .5 * Math.tan(Math.PI / 8);
-  quad.setAttribute('position', new T.Float32BufferAttribute([-cut, -.5, 0, cut, -.5, 0, .5, -cut, 0, .5, cut, 0, cut, .5, 0, -cut, .5, 0, -.5, cut, 0, -.5, -cut, 0], 3));
-  quad.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 7]);
+export function makeFlak({ clock, day, sun, cloud, rim }) {
+  const quad = rimShape(new T.InstancedBufferGeometry());
   const rows = ringBuffer(quad, ['from', 'go', 'look', 'tint'], most);
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { clock, day, sun, cloud },
+    uniforms: { clock, day, sun, cloud, ...rim },
     // from: 터진 자리·시각, go: 덩이가 벌어지는 쪽과 거리·수명, look: 끝 크기·회전·농도·불빛, tint: 색·종류(1 은 파편)
     vertexShader: `uniform float clock; uniform vec3 sun; attribute vec4 from, go, look, tint; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float worn, heat;
+      ${rimGlsl}
       void main() {
         float t = clock - from.w, u = go.w > 0. ? t / go.w : 2.;
-        color = vec4(0.); worn = u; heat = -1.; spot = position.xy * 2.; ray = vec3(0.); at = vec2(0.);
+        color = vec4(0.); worn = u; heat = -1.; ray = vec3(0.); at = vec2(0.);
+        vec2 box = .5411961 * vec2(cos((corner + .5) * .7853982), sin((corner + .5) * .7853982)); spot = box * 2.; // 파편은 고른 여덟모다
         if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
         // 0.15초에 끝 크기의 4분의 3 남짓까지 터져 나오고, 나머지는 수명 내내 천천히 퍼진다.
         float burst = 1. - exp(-24. * t), swell = .76 * burst + .24 * (1. - (1. - u) * (1. - u));
         if (tint.w > .5) {
           vec4 eye = viewMatrix * vec4(from.xyz + go.xyz * (1. - exp(-5. * t)) - vec3(0., 5. * t * t, 0.), 1.);
           vec2 way = (viewMatrix * vec4(go.xyz, 0.)).xy; way = length(way) > .01 ? normalize(way) : vec2(1., 0.);
-          eye.xy += way * position.x * look.x * 7. * (1. - .6 * u) + vec2(-way.y, way.x) * position.y * look.x;
+          eye.xy += way * box.x * look.x * 7. * (1. - .6 * u) + vec2(-way.y, way.x) * box.y * look.x;
           heat = 1. - u;
           gl_Position = projectionMatrix * eye;
           return;
@@ -46,8 +45,10 @@ export function makeFlak({ clock, day, sun, cloud }) {
         if (shown < .01) { gl_Position = vec4(2., 2., 2., 1.); return; }
         float size = look.x * swell, turn = look.y * (1. + .04 * t), c = cos(turn), s = sin(turn), cell = floor(fract(look.y * 7.31) * 8.);
         mat2 spin = mat2(c, s, -s, c);
-        at = (position.xy + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
-        eye.xy += spin * position.xy * size;
+        vec2 edge = puffRim(cell, u * .55 + .62 * sqrt(.00266 / shown), size, -eye.z, 0.);
+        spot = edge * 2.;
+        at = (edge + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
+        eye.xy += spin * edge * size;
         vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz);
         ray = vec3(toSun.xy * spin, toSun.z);
         heat = -1. - look.w * exp(-42. * t);
@@ -71,6 +72,7 @@ export function makeFlak({ clock, day, sun, cloud }) {
         gl_FragColor = vec4((color.rgb * shade + vec3(5.5, 2., .4) * core) * a, a);
       }`,
   }));
+  if (rim) seeRim(mesh, () => rim.tall);
   mesh.name = 'Battle flak'; mesh.renderOrder = 2; mesh.frustumCulled = false; mesh.visible = false; mesh.layers.set(unitLayer);
 
   const r = Math.random;

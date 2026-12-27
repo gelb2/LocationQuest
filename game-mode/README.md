@@ -88,8 +88,8 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 
 `src/ui/music-player.js` 하나를 광주·서울 지도, 광주 전투, 게임 모드가 함께 쓴다(2026-12-20 사용자 지시). 모양·치수·동작은 sass.studio 매거진의 플레이어와 같고 색은 지도의 검정·노랑이다. 곡이 여럿이라 다음 곡 버튼을 더했다. 이 파일은 단추를 붙이고 `src/ui/music-player/`의 파일들을 잇는다. 재생 여부는 `playback.js`, 곡 목록은 `shelf.js`, 재생 위치와 길이는 `timeline.js`, 유튜브 액자는 `frame.js`에서만 바꾼다.
 
-- **곡.** `src/ui/music-tracks.json` 에 적는다. 유튜브 곡은 제목과 영상 ID를, 우리 서버의 곡은 제목과 파일 이름, 길이(초), 조각 수, 크기를 적는다. 차례는 정식 사운드트랙 네 곡, EDLISE 〈Machinery Force〉(Dust Front OST), Lofi Girl 방송이다. 처음 듣는 곡은 전투가 사운드트랙 1번, 탐색이 Lofi Girl 방송이고 고른 곡은 모드마다 따로 기억한다. 방송은 이어 듣기에서 건너뛴다. 지금 목록에는 조각으로 나눈 파일 곡이 없다.
-- **정식 사운드트랙(2026-12-26 사용자 지시).** 01 Concrete and Caliber, 02 Concrete Sentinel, 03 Piston Assembly, 04 Concrete And Steel Siege. 화면의 제목은 원본 파일에 적힌 제목 그대로이고, `ArgosOST01~04` 는 파일 이름으로만 쓴다. 납품한 M4A를 바이트 그대로 `public/audio/ost/` 에 두고 이름 뒤에 SHA-256 앞 12자리를 붙인다. 다시 인코딩하거나 자르지 않고, 음량 맞춤·페이드·곡별 보정도 하지 않는다. `gain` 을 적지 않는다.
+- **곡.** `src/ui/music-tracks.json` 에 적는다. 유튜브 곡은 제목과 영상 ID를, 우리 서버의 곡은 제목과 파일 이름, 길이(초), 조각 수, 크기를 적는다. 차례는 정식 사운드트랙 여섯 곡, EDLISE 〈Machinery Force〉(Dust Front OST), Lofi Girl 방송이다. 처음 듣는 곡은 전투가 사운드트랙 1번, 탐색이 Lofi Girl 방송이고 고른 곡은 모드마다 따로 기억한다. 방송은 이어 듣기에서 건너뛴다. 지금 목록에는 조각으로 나눈 파일 곡이 없다.
+- **정식 사운드트랙(2026-12-26, 5·6번은 2026-12-27 사용자 지시).** 01 Concrete and Caliber, 02 Concrete Sentinel, 03 Piston Assembly, 04 Concrete And Steel Siege, 05 Endless Return, 06 Twelve Minutes Remaining. 화면의 제목은 원본 파일에 적힌 제목 그대로이고, `ArgosOST01~06` 는 파일 이름으로만 쓴다. 납품한 M4A를 바이트 그대로 `public/audio/ost/` 에 두고 이름 뒤에 SHA-256 앞 12자리를 붙인다. 다시 인코딩하거나 자르지 않고, 음량 맞춤·페이드·곡별 보정도 하지 않는다. `gain` 을 적지 않는다.
 - **사운드트랙을 받는 방식(2026-12-26 사용자 지시).** 스트리밍, 서버 중계, 조각 요청을 쓰지 않는다. 첫 화면의 로딩에서 곡마다 파일 전체를 한 번 받아 브라우저 저장소(Cache Storage `lq-soundtrack`)에 넣고, 재생·탐색·반복·다시 고르기는 저장한 파일로만 한다. 주소로 바로 연 탐색과 전투도 로딩 막 안에서 받는다. 파일은 정적 배포라 서버 코드를 거치지 않고 1년 동안 다시 묻지 않는다([저장 규칙](../cloudflare/keep.mjs)). 이름이 바뀐 옛 파일은 저장소에서 지운다. 저장소를 쓸 수 없거나 넣은 파일이 남지 않는 브라우저(Safari 비공개 창)는 그 화면이 열려 있는 동안 메모리에 둔다. [받기와 저장](src/ui/soundtrack.js)
 - **직접 연결한 음악(2026-12-24 사용자 지시).** 곡 목록 맨 아래의 `파일 추가`와 `YouTube 주소`로 사용자의 곡을 기본 곡 뒤에 더한다. 더한 곡은 다음 곡 단추와 이어 듣기에 함께 들고, 목록의 ✕ 로 지운다. 주소와 파일은 로그인 없이 더한다. 내 재생목록은 [유튜브 계정 연결](#유튜브-계정-연결)로 가져온다. 검색과 API 키는 쓰지 않는다. 음량 설정은 기본 곡과 같다.
 - **기기 음악 파일.** 여러 개를 한 번에 고른다. 파일은 IndexedDB `lq-music-files`에 남아 다시 열어도 목록에 있다. 오디오 요소를 음악 전용 오디오 장치에 이어 흘려 재생하므로 긴 곡을 통째로 풀어 메모리에 두지 않는다. 효과음 장치에는 섞지 않는다. 접어도 이어진다. 저장하지 못하면 `저장하지 못했습니다`를 보이고 그 화면에서만 재생한다. 저장소가 3초 동안 답하지 않아도 저장하지 못한 것으로 넘긴다. 재생 위치를 끄는 동안 곡이 끝나면 손을 놓은 자리에서 이어 재생한다. 재생할 수 없는 파일은 `이 파일은 재생할 수 없습니다`를 보인다. 보안 정책은 지도와 게임 모드에 `media-src blob:`을 연다. [파일 저장](src/ui/user-files.mjs), [파일 재생](src/ui/local-file.js)
@@ -104,7 +104,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 - **음량 설정.** 전투는 TAB 명령의 가운데 `소리`, 탐색은 장소 이름을 눌러 연 목록의 `소리`에 있다. 터치는 기존 명령 단추 또는 장소 이름을 쓴다. 음악과 효과음은 따로 조절하고 끈다. 음악 음량은 유튜브 곡, 파일 곡, 패널의 BGM에 함께 적용한다. 탐색의 환경음과 단추 소리는 효과음 설정을 따른다. 시험실과 같은 `lq-game-mode-sound`에 네 값을 저장한다.
 - **iPhone.** Safari에서 웹 영상의 재생 크기는 기기 음량을 따른다. 게임 안의 음악 음소거와 파일 곡·패널 BGM의 음량은 게임 설정으로 조절한다. [Apple의 Safari 음량 안내](https://developer.apple.com/library/archive/documentation/AudioVideo/Conceptual/Using_HTML5_Audio_Video/Device-SpecificConsiderations/Device-SpecificConsiderations.html#//apple_ref/doc/uid/TP40009523-CH5-SW10)
 - **겹침.** 곡을 바꾸면 앞 곡의 액자나 조각을 먼저 걷어 유튜브 곡과 파일 곡이 함께 나지 않는다. 플레이어와 패널의 로파이 BGM은 한쪽을 켜면 다른 쪽을 멈춘다. 탭을 숨기면 플레이어가 멈춘다.
-- **사운드트랙 검사.** `npm run check:music` 이 Chromium과 WebKit에서 네 곡을 실제 플레이어로 틀어, 들리는 소리의 처음과 끝 3초가 파일을 푼 것과 같은지와 받은 횟수를 본다. `node verification/check-soundtrack.mjs <주소>` 는 그 주소의 게임에 새 사용자로 들어가 목록의 제목, 요청 상태, 받은 바이트, 재생 시간, 곡 전환, 되풀이해 들을 때의 요청 수를 본다. [검사](../verification/check-soundtrack.mjs)
+- **사운드트랙 검사.** `npm run check:music` 이 Chromium과 WebKit에서 여섯 곡을 실제 플레이어로 틀어, 들리는 소리의 처음과 끝 3초가 파일을 푼 것과 같은지와 받은 횟수를 본다. `node verification/check-soundtrack.mjs <주소>` 는 그 주소의 게임에 새 사용자로 들어가 목록의 제목, 요청 상태, 받은 바이트, 재생 시간, 곡 전환, 되풀이해 들을 때의 요청 수를 본다. [검사](../verification/check-soundtrack.mjs)
 - **조각 곡 검사.** 목록에 조각으로 나눈 곡이 있으면 같은 명령이 Chromium과 WebKit에서 두 형식의 이음매, 단추의 동작, 받는 파일, 곡의 최고점을 재고, 효과음 장치의 출력이 곡을 틀기 전과 표본까지 같은지 본다. [검사](../verification/check-music-file.mjs)
 - **자리.** 손잡이로 옮기고 자리·곡·접은 상태를 기억한다. 좁은 화면은 음악 단추으로 접힌 채 시작한다. 정지 그림(`still`), 측정(`measure`), 전경 판(`board`)과 다른 화면 안에 연 지도에는 두지 않는다.
 
@@ -297,6 +297,7 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 | `region=` | 서울에서 시작하는 구역. 적지 않으면 종로·광화문이다 |
 | `at=위도,경도` | 탐색에서 본 지도 중심을 전투에 넘긴다. 전투에서 탐색으로 돌아올 때는 전차 위치를 넘긴다. |
 | `seed=2` | 탱크와 적이 뽑는 난수를 씨앗에서만 뽑아 같은 전투를 다시 낸다. 시험과 프레임 측정에 쓴다. 없으면 할 때마다 다르다 |
+| `nosmoke=1` | 연기와 불길을 만들지도 그리지도 않는다. 연기가 프레임에서 차지하는 몫을 견줄 때 쓴다. 피해, 무너짐, 파편, 소리는 그대로다 |
 | 시계 | 지도의 [타임랩스](../design/LIGHTING-EFFECTS-CANON.md#타임랩스)다. 돌리면 시각이 가고 위쪽 꼭지를 누르면 시간이 흐른다. 휴대전화와 터치 태블릿에서는 작은 시계를 눌러 펼친다. 작은 시계를 끌거나 편 시계의 꼭지를 끌면 옮겨지고, 기본 자리 가까이 놓으면 돌아간다. 스페이스는 주포 그대로다 |
 | `debug` | `window.__battle` 을 연다. `__battle.field.report()` 는 집계를 준다. `parts=1` 을 붙이면 합치지 않은 원본 부품으로 그려 화소를 대조한다 |
 

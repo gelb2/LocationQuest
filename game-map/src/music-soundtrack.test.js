@@ -8,16 +8,18 @@ import { click, give, player, settle } from '../../verification/music-player/pag
 
 const tracks = JSON.parse(readFileSync(new URL('../../game-mode/src/ui/music-tracks.json', import.meta.url), 'utf8')), songs = tracks.filter(track => track.audio);
 const folder = new URL('../../game-mode/public/audio/ost/', import.meta.url), FOLDER = '/game-mode/audio/ost/';
-/** 납품한 네 파일의 지문. 다시 인코딩하거나 자르거나 음량을 고치면 달라진다. */
+/** 납품한 여섯 파일의 지문. 다시 인코딩하거나 자르거나 음량을 고치면 달라진다. */
 const delivered = [
   ['Concrete and Caliber', 'd73325321113a99fa4a643654e82febf970fa9f97e82ef4650c592fd689e7149', 179.879],
   ['Concrete Sentinel', '07b46f7951cf865df00cf086060aa23e9e3844715b36eb0121db52f55ac8c537', 179.801],
   ['Piston Assembly', 'e611232193c80215913071c5d112ac9bab4d3741a37f3d40c9f83f2093fd7df8', 179.905],
   ['Concrete And Steel Siege', '09ee3c14014df9f230b4972d297e166ce76876780d042df2ff1170150e73b5a1', 178.625],
+  ['Endless Return', '591ee3d300fd1ee5e3dc1b720fd6e9b4511594a9fe06d5166fd80f2eb83bf91a', 175.893],
+  ['Twelve Minutes Remaining', 'edfb416a74157d1aebe33a7d2348a8826285b1c8b64b8a6f48b796e4dbad3fb0', 120.685],
 ];
 
-test('사운드트랙 네 곡은 원제로 목록 맨 앞에 있고, 파일은 납품한 바이트 그대로다', () => {
-  assert.deepEqual(tracks.slice(0, 4), songs);
+test('사운드트랙 여섯 곡은 원제로 목록 맨 앞에 있고, 파일은 납품한 바이트 그대로다', () => {
+  assert.deepEqual(tracks.slice(0, delivered.length), songs);
   assert.deepEqual(songs.map(({ title, seconds }) => [title, seconds]), delivered.map(([title, , seconds]) => [title, seconds]));
   assert.deepEqual(readdirSync(folder).sort(), songs.map(song => song.audio));
   songs.forEach(({ audio }, i) => {
@@ -53,7 +55,7 @@ test('곡마다 한 번만 받고, 그 뒤로는 기기에 둔 파일을 읽는�
   assert.equal(await song.text(), FOLDER + songs[2].audio);
   // 다시 연 화면도 받지 않는다.
   await (await files()).soundtrack();
-  assert.equal(asked.length, 4);
+  assert.equal(asked.length, songs.length);
 });
 
 test('주소로 바로 연 지도와 전투도 곡을 로딩 막 안에서 받는다', async () => {
@@ -72,7 +74,7 @@ test('저장소가 막힌 기기는 화면을 닫을 때까지 메모리에 두�
   const { soundtrack, songOf } = await files();
   await soundtrack();
   await songOf(songs[0].audio); await songOf(songs[0].audio);
-  assert.equal(asked.length, 4);
+  assert.equal(asked.length, songs.length);
   await assert.rejects(songOf(songs[1].audio), /404/);
   fails.clear();
   await songOf(songs[1].audio); await songOf(songs[1].audio);
@@ -90,10 +92,10 @@ async function battle(t, given) {
 test('넣었다고 답하고 남기지 않는 저장소에서도 한 화면에서는 한 번만 받는다', async t => {
   const { asked } = device(t, { forgets: true }), { songOf, soundtrack } = await files();
   await soundtrack();
-  assert.equal(asked.length, 4);
+  assert.equal(asked.length, songs.length);
   await soundtrack();
   assert.equal(await (await songOf(songs[1].audio)).text(), FOLDER + songs[1].audio);
-  assert.equal(asked.length, 4);
+  assert.equal(asked.length, songs.length);
 });
 
 test('전투의 처음 곡은 1번이고 탐색의 처음 곡은 그대로이며, 고른 곡은 화면마다 따로 기억한다', async t => {
@@ -102,9 +104,9 @@ test('전투의 처음 곡은 1번이고 탐색의 처음 곡은 그대로이며
   assert.equal(title.textContent, 'lofi hip hop radio — Lofi Girl');
   await enter(true);
   assert.equal(title.textContent, 'Concrete and Caliber');
-  assert.deepEqual(rows().slice(0, 4).map(row => row.children[0].textContent), songs.map(song => song.title));
+  assert.deepEqual(rows().slice(0, songs.length).map(row => row.children[0].textContent), songs.map(song => song.title));
   // 공식 곡에는 지우기 단추도 유튜브 링크도 없다.
-  assert.deepEqual(rows().slice(0, 4).map(row => row.children.length), [1, 1, 1, 1]);
+  assert.deepEqual(rows().slice(0, songs.length).map(row => row.children.length), songs.map(() => 1));
   click(rows()[2].children[0]);
   press('play');
   assert.equal(title.textContent, 'Piston Assembly');
@@ -158,7 +160,7 @@ test('마지막 곡 다음에는 끝이 없는 방송을 건너뛴다', async t 
   device(t);
   const { audios, title, rows, enter, press, tell } = await battle(t);
   await enter(true);
-  click(rows()[3].children[0]);
+  click(rows()[songs.length - 1].children[0]);
   await rest();
   audios[0].dispatchEvent(new Event('ended'));
   await rest();
