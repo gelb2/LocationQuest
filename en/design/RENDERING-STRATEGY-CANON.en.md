@@ -292,6 +292,16 @@ The GPU of an iPhone or iPad splits the screen into small tiles, finds the front
 
 On 2026-12-24, with the same scene alternated for five rounds on an iPhone Air, removing the discard command from every material took a frame from 32.6ms to 29.2ms. On a Galaxy it went from 31ms to 28ms. The 17.5ms written earlier that day was deleted because it came from a few frames that ran fast right after the shaders were recompiled. For before and after, compile both sets in advance, alternate them, and look at the difference within a round. In headless WebKit at phone size (1440×672), the build with split materials raised the triangles drawn without the discard command from 258,000 to 481,000 per frame. Pictures (720×332) of the same moment drawn both ways, eight times each in Euljiro and Hongdae, differed by 5 pixels at most. Those are places where two faces at the same depth changed order.
 
+## What buildings hide is not sent
+
+User instruction (2026-12-28), translated:
+
+> Hard-code it into a script so that missing occlusion culling is a compile error.
+
+- Something inside the picture but wholly behind buildings, so that not one of its pixels shows, is not sent to the GPU. Enemies, wrecks, escort tanks, props, cars, trees, signs, rooftop objects, bridges and viaducts, railways, broken walls, explosions and smoke, far buildings, building cells and ground cells all call [the same function](../../game-map/src/shared/building-cover.js), `coveredByBuildings`. No kind has a calculation of its own.
+- The function answers only for the main camera. For the water mirror, the shadows and the gun camera it always answers that nothing is hidden.
+- Only drawing is left out. Targeting, radar, health bars and battle calculations stay the same. `visible` is never turned off on a hidden unit.
+
 ## Skip ground color work that never reaches the screen
 
 On an iPhone Air, painting every material in the main pass one flat color takes a frame from 32.6 ms to 18.7 ms. Triangles and draw calls stay the same, so the difference is the color work done for each pixel. Painting only the ground flat saves 7.5 ms on Gangbyeonbuk-ro and 3.5 ms in Euljiro. The ground shader read textures about thirty times per pixel.
