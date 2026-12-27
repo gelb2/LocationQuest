@@ -98,11 +98,12 @@ test('형상이 같아도 도장이 다르면 좌우가 다른 조각이다', ()
   assert.ok(lopsided(painted, views, cell, painted.at) > .2);
 });
 
-test('쪽은 가장 낮은 기둥에 쌓고, 자리가 없으면 주지 않는다', () => {
+test('쪽은 들어가는 가장 높은 기둥에 쌓고, 자리가 없으면 주지 않는다', () => {
   const free = columns(512, 100);
-  assert.deepEqual([free.take(60), free.take(30), free.take(40)], [{ x: 0, y: 0 }, { x: 256, y: 0 }, { x: 256, y: 30 }]);
+  assert.deepEqual([free.take(60), free.take(30), free.take(40)], [{ x: 0, y: 0 }, { x: 0, y: 60 }, { x: 256, y: 0 }]);
   assert.equal(free.full, .65);
-  assert.equal(free.take(48), undefined);
+  assert.equal(free.take(61), undefined);
+  assert.deepEqual(free.take(60), { x: 256, y: 40 }, '낮은 기둥에는 큰 쪽이 들어간다');
 });
 
 function stand({ capacity = 8, size = [512, 512], relief = true } = {}) {
@@ -122,7 +123,7 @@ test('찍은 그림은 단계마다 제자리에 올리고, 재질과 메시는 
   assert.deepEqual(sent.map(([, level]) => level), [0, 1, 2, 0, 1, 2, 0, 1]);
   await cards.shoot(shot);
   const second = sent.slice(8);
-  for (const [, level, x, y] of second.slice(0, 3)) assert.deepEqual([x, y], [256 >> level, 0]);
+  for (const [, level, x, y] of second.slice(0, 3)) assert.deepEqual([x, y], [0, cards.pieces[0].tall >> level]);
   assert.equal(cards.bytes, (512 * 512 * (1 + 1 / 4 + 1 / 16) * 2 + 256 * 256 * 1.25) * 4);
 });
 

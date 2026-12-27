@@ -5,8 +5,8 @@ import { lodSeconds, unitStage } from '../world-real/lod.js';
 /** 단계를 바꾼 뒤 이만큼(초) 지나야 다시 바꾼다. 적과 같다(unit-copy.js). */
 const rest = 1.25;
 
-/** `rule` 은 조건표의 줄, `long` 은 기체의 길이(m)다. `level` 은 지금 단계, `prior` 는 앞 단계, `blend` 는 바꾸는 정도(바꾸지 않을 때는 -1)다. */
-export function openStage(rule, long) {
+/** `rule` 은 조건표의 줄, `long` 은 기체의 길이(m), `calm` 은 바꾼 뒤 머무는 시간(초)이다. 1초에 300m를 나는 미사일은 머물지 않는다. `level` 은 지금 단계, `prior` 는 앞 단계, `blend` 는 바꾸는 정도(바꾸지 않을 때는 -1)다. */
+export function openStage(rule, long, calm = rest) {
   let since, settled = -Infinity, last;
   const self = {
     level: 0, prior: 0, blend: -1,
@@ -22,7 +22,7 @@ export function openStage(rule, long) {
         since = undefined; self.blend = -1; settled = time; done = 'end';
       }
       const next = unitStage(rule, self.level, scale * long / Math.max(1, away), away, carded);
-      if (next === self.level || !still && time - settled < rest) return done;
+      if (next === self.level || !still && time - settled < calm) return done;
       self.prior = self.level; self.level = next;
       if (still) return 'end';
       since = time; self.blend = 0;
@@ -32,4 +32,9 @@ export function openStage(rule, long) {
     renew() { since = last = undefined; settled = -Infinity; self.blend = -1; },
   };
   return self;
+}
+/** 이번 장에 이 단계의 그림판이 나타난 정도. 0 이면 그리지 않는다. 사라지는 동안은 음수다(cards/index.js 의 `cover`). `picture` 는 그림판의 단계다. */
+export function coverOf({ level, prior, blend }, picture) {
+  if (level === picture) return blend < 0 ? 1 : blend;
+  return prior === picture && blend >= 0 ? blend ? -blend : 1 : 0;
 }

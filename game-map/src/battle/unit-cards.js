@@ -8,10 +8,12 @@ import { pictures, pixelScale } from '../shared/draw-rules.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { touch } from '../world-real/picture-size.js';
 import { rules } from '../world-real/lod.js';
+import { coverOf } from './stage.js';
 import { MeshStandardMaterial } from './three.js';
 import { gunDetail } from './unit-copy.js';
 import { unitGlow } from './unit-glow.js';
 
+export { coverOf };
 const under = (object, top) => { for (let at = object; at; at = at.parent) if (at === top) return true; return false; };
 /** 따로 움직이는 조각. 포탑은 떨어져 나가거나 따로 돌고, 큰 회전 날개는 늘 돈다. 꼬리 날개와 매단 폭탄은 몸체에 함께 찍는다. */
 const moving = ['turretGrp', 'mainRotor', 'upperRotor'];
@@ -47,8 +49,8 @@ export function shotsOf(kind, made, spec, level = 2) {
   return framesOf(made).filter(({ parts }) => parts.length).map(piece => ({ part: piece.part, frame: piece.frame, ...wrecked(standing(piece, level), air ? 'air' : kind), length: spec.size.length ?? 8, sky: air, spins: piece.part.endsWith('Rotor') }));
 }
 
-/** 그림의 크기. 32기종과 호위전차, 컨테이너, 내 전차가 모두 들어간다. ASTC 를 읽지 못하면 압축하지 않으므로 칸을 줄인다: 휴대폰과 태블릿은 `plainCell`, 데스크톱은 57MB 안에 드는 `looseCell` 이다. */
-const { cell, plainCell, looseCell } = pictures.unit, width = 1024, full = 5888;
+/** 그림의 크기. 32기종과 내 전차, 호위전차, 컨테이너, 미사일이 함께 쓴다. 1024x6640 은 ASTC 로 19.97MB 다. ASTC 를 읽지 못하면 압축하지 않으므로 칸을 줄인다: 휴대폰과 태블릿은 `plainCell`, 데스크톱은 57MB 안에 드는 `looseCell` 이다. */
+const { cell, plainCell, looseCell } = pictures.unit, width = 1024, full = 6640;
 export const cardRule = () => ({ ...pictures.unit, cell: packsCards() ? cell : touch ? plainCell : looseCell });
 /** 떨어진 헬기와 전투기는 땅에서 이만큼 위에 자리를 두고 눕는다(game-mode/src/effects/falling-wrecks.js). 동체의 아래는 땅에 묻힌다. `reach` 는 땅의 기울기를 재는 거리(m)다. */
 const crashLift = .72, reach = 4;
@@ -67,14 +69,9 @@ export function bury(wreck, land) {
   root.leanX = isFallingAir ? (land(x + reach, z, y) - land(x - reach, z, y)) / (2 * reach) : -m[4] / m[5];
   root.leanZ = isFallingAir ? (land(x, z + reach, y) - land(x, z - reach, y)) / (2 * reach) : -m[6] / m[5];
 }
-/** 이번 장에 이 단계의 그림판이 나타난 정도. 0 이면 그리지 않는다. 사라지는 동안은 음수다(cards/index.js 의 `cover`). `picture` 는 그림판의 단계다. */
-export function coverOf({ level, prior, blend }, picture) {
-  if (level === picture) return blend < 0 ? 1 : blend;
-  return prior === picture && blend >= 0 ? blend ? -blend : 1 : 0;
-}
 /** 유닛의 그림판. `kinds` 는 묶어 그리는 기종들(unit-draw.js), `burning` 은 부서진 적의 목록, `land` 는 땅의 높이다. `state.on` 을 끄면 그림판을 그리지 않는다. */
 export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, land }) {
-  const rule = cardRule(), size = [width, Math.ceil(full * (rule.cell / cell) ** 2 / 256) * 256];
+  const rule = cardRule(), size = [width, Math.floor(full * (rule.cell / cell) ** 2 / 16) * 16];
   const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret player escort container missile', paint: new MeshStandardMaterial(), turn: prepare });
   const { mesh } = cards, { picture } = rules.enemy, shooting = [], inner = new T.Vector2(), eye = new T.Vector3(), group = new T.Group();
   const state = { on: true }, glows = [];
