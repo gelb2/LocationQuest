@@ -9,10 +9,12 @@ import { face, Mason } from '../mason.js';
 import { fireboxWall, haetae, relief, roundBaseStone, roundedCheek } from './stone-palace.js';
 import { HANJA } from './hanja-palace.js';
 
+// 기둥·문얼굴·합각의 석간주와 공포·창방·서까래의 녹색. 실물과 같은 구도에서 잰 값은 정본의 색 표에 있다.
+const seokganju = '#794d44', green = '#748567';
 /** 단청과 나무, 기와의 밑색. 전각마다 paint로 덮어쓴다. */
 export const PAINT = {
-  post: '#7e3428', beam: '#3f7a68', board: '#8c4030', soffit: '#6f3527', rafter: '#4a8571', tip: '#a9c4ae', flying: '#33695a', dot: '#d8d2bd',
-  arm: '#4b8a74', arm2: '#a5503a', tongue: '#5d9a84', gold: '#c9a24a', blue: '#3d5f86', white: '#dcd6c4', red: '#a33f2e',
+  post: seokganju, beam: green, board: seokganju, soffit: '#6f3527', rafter: green, tip: '#a9c4ae', flying: '#33695a', dot: '#d8d2bd',
+  arm: green, arm2: '#a5503a', tongue: '#5d9a84', gold: '#c9a24a', blue: '#3d5f86', white: '#dcd6c4', red: '#a33f2e',
   door: '#5f8873', lattice: '#77a08b', paper: '#a79f8a', panel: '#4f7a66', eave: '#54585a', disc: '#8d9291', ridge: '#5d6163', beast: '#8a877e', iron: '#3c3a36',
 };
 /** 단청을 하지 않은 집(백골집)의 나무색. */

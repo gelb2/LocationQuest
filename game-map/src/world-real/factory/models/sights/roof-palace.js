@@ -211,7 +211,7 @@ export function gables(m, R, paint, { board = 'wood', set = .3, down = 0 } = {})
       const w = s * (R.free - .06), h = paint.gableTrim ?? .5, z0 = q * R.deep(a), z1 = q * R.deep(b); flat(m, [[w, y(a) - h, z0], [w, y(b) - h, z1], [w, y(b) - .04, z1], [w, y(a) - .04, z0]], paint.post);
       if (m.fine || !R.gable) flat(m, [[w, y(a) - h, z0], [w, y(b) - h, z1], [x, y(b) - h * .8, z1], [x, y(a) - h * .8, z0]], paint.soffit);
     }
-    if (m.fine && !fin) for (let z = -R.deep(R.gable) * .85; z < R.deep(R.gable) * .86; z += .62) { const d = 1 - Math.abs(z) / R.run; if (y(d) - .5 > base) flat(m, [[x + s * .04, base, z - .05], [x + s * .04, base, z + .05], [x + s * .04, y(d) - .5, z + .05], [x + s * .04, y(d) - .5, z - .05]], paint.post); }
+    if (m.fine && !fin) for (let z = -R.deep(R.gable) * .85; z < R.deep(R.gable) * .86; z += .62) { const d = 1 - Math.abs(z) / R.run; if (y(d) - .5 > base) flat(m, [[x + s * .04, base, z - .05], [x + s * .04, base, z + .05], [x + s * .04, y(d) - .5, z + .05], [x + s * .04, y(d) - .5, z - .05]], paint.board === paint.post ? paint.soffit : paint.post); }
   }
 }
 

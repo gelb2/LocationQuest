@@ -79,7 +79,7 @@ export function injeongmun(lib, place) {
   // 『궁궐지』 창덕궁. 어칸 15자 5치, 협칸 13자 5치, 측면 13자씩, 기둥 15자 3치.
   const centre = 2.3715, side = 4.131, depth = 3.978, h = 4.6818;
   const top = hall(m, {
-    y, beasts: 5, pitch: .432, paint: { arm2: '#357759', tongue: '#34775f', beam: '#436956', dot: '#dbb780' },
+    y, beasts: 5, pitch: .432, paint: { arm2: '#357759', tongue: '#34775f', dot: '#dbb780' },
     levels: [{ bays: [[side, 2 * centre, side], [depth, depth]], exposed: true, h, r: .27, roundBase: true, fill: ['o', 'o', 'a', 'a'], eave: 2.2, drop: .24,
       bracket: { height: 1.1, out: .95, tiers: 2, bands: 'flower', spine: true, between: [[2, 3], [1, 1]] } }],
     roof: { X: 10, Z: 6.54, rise: 3.8, ridgeLength: 13.1, gableDepth: 7.0, curl: .97, sweep: .42, eagle: .93, crest: .75 },
@@ -98,7 +98,7 @@ export function injeongmun(lib, place) {
   threeGates(m, y, { half, centre, r: .3, top: h + 1.2, height, lower: .35, roundBase: true, open: 1.54, studded: true });
   for (const [a, b, count] of [[-half, -centre, 2], [-centre, centre, 3], [centre, half, 2]]) {
     const level = height + .36 - (count === 3 ? 0 : .35);
-    beam(m, south(0), a + .19, b - .19, y, y + .245, -.16, .16, '#87392f', 'fbt');
+    beam(m, south(0), a + .19, b - .19, y, y + .245, -.16, .16, PAINT.post, 'fbt');
     const sideGap = count === 3 ? .234 : .684;
     transom(m, a + sideGap, b - sideGap, y + level, { count, pitch: .407, height: h + 1.18 - level, lining: true, painted: true });
     if (m.fine && count === 2) for (const [l, r] of [[a + .23, a + sideGap], [b - sideGap, b - .23]]) {

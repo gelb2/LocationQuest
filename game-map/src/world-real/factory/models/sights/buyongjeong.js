@@ -4,7 +4,7 @@ import { Mason, face } from '../mason.js';
 import { beam, doors, flat, lintel, nested, PAINT, pane, plaque, post, stairs, terrace, wings } from './parts-palace.js';
 import { crests, eaves, finial, gables, roofShape, tiles } from './roof-palace.js';
 
-const paint = { ...PAINT, post: '#8e392a', panel: '#406c56', board: '#9e3c31', paper: '#c4cebb', door: '#346751', lattice: '#316b59', gableTrim: .204 };
+const paint = { ...PAINT, panel: '#406c56', paper: '#c4cebb', door: '#346751', lattice: '#316b59', gableTrim: .204 };
 const H = 1.129, ceiling = 3.252, ze = 3.69;
 const plan = [
   [-1.28, -3.65], [1.28, -3.65], [1.28, -1.28], [3.65, -1.28],
@@ -133,7 +133,7 @@ export function buyongjeong(lib, place) {
     // 수면의 네모 받침 위에 팔각 석주를 놓고 붉은 받침목을 마루까지 넓힌다.
     m.box(x - .435, x + .435, -1.49, -.9, z - .435, z + .435, m.finish('stone', '#bdb8ae', .3, .4));
     post(m, [x, z], -.956, .22, .328, '#b8b2a7', { top: .247, sides: 8, turn: Math.PI / 8 });
-    post(m, [x, z], .18, H - .016, .169, '#783526', { top: .508, sides: 8, turn: Math.PI / 8 });
+    post(m, [x, z], .18, H - .016, .169, paint.post, { top: .508, sides: 8, turn: Math.PI / 8 });
     stairs(m, face(sign * 4, 0, sign, 0), -.6, .6, H, .32, { count: 3, tread: .27, curb: 0 });
   }
   if (m.fine) for (const [x, z] of plan.slice(2)) {

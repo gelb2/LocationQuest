@@ -4,7 +4,7 @@ import { beam, doors, figure, flat, hall, PAINT, pane, plaque, stairs, stations,
 
 // 영화당의 앞면은 춘당대, 뒷면은 부용지 쪽이다. 가로축은 남쪽에서 북쪽, 깊이축은 연못에서 마당 쪽으로 잰다.
 const front = z => face(0, z, 0, 1), rear = z => face(0, z, 0, -1), right = x => face(x, 0, 1, 0), left = x => face(x, 0, -1, 0);
-const green = { ...PAINT, door: '#396d58', lattice: '#4c947c', gableBoard: '#be5932', gableTrim: .25, panel: '#295c4b', paper: '#938875' };
+const green = { ...PAINT, door: '#396d58', lattice: '#4c947c', gableTrim: .25, panel: '#295c4b', paper: '#938875' };
 
 /** 아래 기단과 위 기단의 돌계단 사이에 평평한 참이 있다. */
 function foundation(m, y) {

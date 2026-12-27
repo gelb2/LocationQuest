@@ -163,7 +163,7 @@ export function transom(m, a, b, y, { count = 3, rows = 1, pitch = .34, height =
 /** 판문. 문짝을 문설주에 물리고 띠쇠, 널 사이 줄과 둥근 고리를 두 짝에 각각 단다. */
 export function plankGate(m, a, b, y0, y1, z = 0, open = 0, studded = false) {
   const f = south(z), half = (b - a) / 2, h = y1 - y0, middle = (a + b) / 2;
-  const post = '#80382a', grain = '#592619', iron = '#45413a', hardware = { rough: .61, metal: .62 };
+  const post = PAINT.post, grain = '#592619', iron = '#45413a', hardware = { rough: .61, metal: .62 };
   beam(m, f, a - .05, b + .05, y1, y1 + .36, -.15, .16, open ? post : '#3f7462', 'fut');
   if (!m.fine) {
     if (!open) pane(m, f, a - .16, b + .16, y0, y1, 0, post);

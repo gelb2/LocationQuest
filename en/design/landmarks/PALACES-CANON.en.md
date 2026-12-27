@@ -8,6 +8,41 @@
 
 Names are listed in the [palace model index](../../../game-map/src/world-real/factory/models/sights/index-palace.js). One model replaces one map building. Where two sources hold the same building, the [link file](../../../game-map/tools/factory/models/links/palace.json) lists the other number under `hide`. A hanok with its own model is not drawn again as an ordinary hanok.
 
+The [map list](../../../game-map/tools/factory/models/links/palace.json) contains approved models. Attached galleries and walls need photographic evidence of their own. The [pending list](../../../game-map/tools/factory/models/links/palace-next.json) holds models awaiting comparison or review.
+
+## Red ochre and green
+
+On 27 December 2026 we sampled matching surfaces in photographs and CPU renders of the halls. Each RGB triple gives the median of each channel over the sampled area. We used granite as the neutral reference at Buyongjeong and Injeongjeon. We assessed the shaded gable at Buyongjeong separately from the sunlit gables. The camera and sunlight remained fixed between renders. Photo keys refer to each building’s comparison record.
+
+| Part | Previous base colour | New base colour |
+| --- | --- | --- |
+| Posts and door frames | `#7e3428`, gates `#80382a`, Myeongjeongjeon `#7d3a2b`, Buyongjeong `#8e392a` | `#794d44` |
+| Gable boards | `#8c4030`, Myeongjeongjeon `#773d2c`, Buyongjeong `#9e3c31`, Yeonghwadang `#be5932` | `#794d44` |
+| Lintels, brackets and rafters | `#3f7a68`, Injeongmun lintels `#436956`, brackets `#4b8a74`, rafters `#4a8571` | `#748567` |
+
+| Photo | Part | Reference RGB | Render before | Render after |
+| --- | --- | --- | --- | --- |
+| `gjm:5` | Post | 191 123 97 | 151 39 23 | 145 75 58 |
+| `k18362:0` | Post | 81 33 25 | 150 39 22 | 143 74 57 |
+| `gjj:9` | Post | 191 114 75 | 156 42 24 | 150 79 61 |
+| `sujj:5` | Post | 97 40 30 | 126 29 16 | 120 58 45 |
+| `jkj:6` | Post | 147 71 48 | 142 35 20 | 135 68 53 |
+| `injm:5` | Post | 192 126 107 | 152 40 23 | 145 76 58 |
+| `gjj:9` | Gable | 144 62 51 | 140 41 23 | 117 57 44 |
+| `sujj:5` | Gable | 123 67 61 | 159 51 29 | 136 69 53 |
+| `ghr:6` | Gable | 151 94 80 | 163 53 30 | 140 72 55 |
+| `byj:6` | Gable | 57 32 34 | 161 37 24 | 119 58 45 |
+| `gjm:5` | Lintel | 93 106 77 | 54 136 106 | 133 150 105 |
+| `injm:5` | Lintel | 155 160 130 | 51 101 71 | 119 137 94 |
+| `jkj:6` | Lintel | 46 61 40 | 12 56 47 | 46 65 46 |
+| `inj:3` | Lintel | 113 130 112 | 12 56 47 | 46 65 46 |
+| `gjm:5` | Bracket | 75 84 62 | 58 84 70 | 59 84 70 |
+| `jkj:6` | Bracket | 34 36 20 | 19 69 57 | 46 65 46 |
+| `inj:3` | Bracket | 88 88 75 | 44 67 55 | 47 66 49 |
+| `gjm:5` | Eaves | 76 81 57 | 53 82 67 | 61 82 67 |
+| `jkj:6` | Eaves | 33 38 24 | 16 56 47 | 46 65 46 |
+| `inj:3` | Eaves | 83 92 77 | 11 40 25 | 32 40 20 |
+
 ## Parts
 
 The [palace parts file](../../../game-map/src/world-real/factory/models/sights/parts-palace.js) builds each hall from its values. Stone, tiles and plaster go to the wall mesh, timber and painted work to the parts mesh, so a model is always two meshes.

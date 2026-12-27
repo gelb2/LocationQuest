@@ -9,7 +9,7 @@ const south = z => face(0, z, 0, 1), north = z => face(0, z, 0, -1);
 
 // 명정전은 닫힌 모습에서 열 쪽의 분합문을 가운데 세 칸에 달고 퇴칸마다 창 두 쪽을 단다.
 const widths = [2.949, 3.954, 4.224, 3.954, 2.949], depths = [2.86, 3.92, 2.86];
-const timber = { ...PAINT, door: '#865d42', lattice: '#c59b62', panel: '#936745', paper: '#a89b82', petals: '#d5b680', post: '#7d3a2b', beam: '#476854', arm: '#487662', arm2: '#845844', tongue: '#8b765c', board: '#773d2c', rafter: '#627954', flying: '#3c715e', dot: '#bfa779' };
+const timber = { ...PAINT, door: '#865d42', lattice: '#c59b62', panel: '#936745', paper: '#a89b82', petals: '#d5b680', beam: '#476854', arm: '#487662', arm2: '#845844', tongue: '#8b765c', rafter: '#627954', flying: '#3c715e', dot: '#bfa779' };
 
 // 궁판 사이의 가로대와 검게 칠한 경첩. 퇴칸 창 아래에는 경첩 대신 전돌이 온다.
 function hinge(m, f, y) {
