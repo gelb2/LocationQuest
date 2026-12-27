@@ -743,6 +743,11 @@ window.rects = () => {
     if (button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1) clipped.push('멈춤 화면의 단추 글 넘침 ' + button.textContent.trim());
     if (over.size) clipped.push(`멈춤 화면의 ${button.textContent.trim() || button.id} 위를 ${[...over].join('·')} 이(가) 덮음`);
   }
+  // 데스크톱에서 음악 재생기를 편 동안 타격 단추를 감춰, 도구를 눌러도 아무것도 나오지 않았다(2026-12-28).
+  if (document.body.dataset.device === 'desktop' && $('#battle-hud[data-tools]') && !shown($('#battle-command'))) {
+    const seen = [...document.querySelectorAll('.breach-keys button')].filter(shown).length;
+    if (seen !== 4) clipped.push(`도구를 폈는데 타격 단추가 ${seen}개만 보임`);
+  }
   for (const button of document.querySelectorAll('#battle-breach button')) {
     if (!shown(button)) continue;
     if (button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1) clipped.push('타격 단추 글 넘침 ' + button.textContent);

@@ -583,7 +583,7 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
 #battle-breach .breach-tool { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 60px; height: 26px; padding: 0 10px; }
 /* 글자가 바뀌어도 둘레가 움직이지 않게 칸의 크기를 정해 둔다. */
 .breach-gauge { width: 80px; height: 14px; white-space: nowrap; text-shadow: 0 1px 3px #000; }
-/* 데스크톱의 타격 단추는 음악 단추 위에 세로로 쌓는다. 음악 플레이어를 편 동안은 감춘다. */
+/* 데스크톱의 타격 단추는 음악 단추 위에 세로로 쌓는다. 편 음악 플레이어와 시계가 오른쪽으로 비킨다. */
 .breach-keys { position: absolute; left: 0; bottom: calc(var(--battle-tools-bottom) - var(--battle-bottom) + 52px); display: grid; gap: 4px; width: 184px; }
 .breach-keys button {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 44px; height: 44px; padding: 0 9px;
@@ -591,7 +591,8 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
 }
 #battle-breach b { font-weight: inherit; word-break: keep-all; }
 #battle-breach small { font-size: 11px; font-variant-numeric: tabular-nums; }
-body[data-battle]:not([data-device=phone], [data-input=touch])[data-panels~=music] .breach-keys { display: none; }
+body[data-battle][data-tools]:not([data-device=phone], [data-input=touch])[data-panels~=music] .stage > .music-space { left: calc(var(--battle-left) + 196px); }
+body[data-battle][data-tools]:not([data-device=phone], [data-input=touch])[data-panels~=music] .stage > #timeline[data-battle] { left: calc(var(--battle-left) + 512px); }
 /* 터치 화면은 도구 오른쪽에 타격 네 칸을 한 줄로 둔다. 펼치면 무전도 마지막 칸을 비킨다. 시계를 펴면 타격 단추가 숨으므로 비키지 않는다. */
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hud {
   --breach-key: 60px; --breach-gutter: 4px; --breach-label: 80px;

@@ -207,8 +207,8 @@ export function movableClock(watch, handles, inBattle, store = battleStorage()) 
     });
   }
   globalThis.addEventListener?.('resize', later);
-  // 전투 화면은 시계보다 늦게 선다. 로딩이 끝나거나 전투에 드나들면 다시 맞춘다.
-  if (globalThis.MutationObserver) new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['data-boot', 'data-battle'] });
+  // 전투 화면은 시계보다 늦게 선다. 로딩이 끝나거나 전투에 드나들거나 타격 단추를 펴고 접으면 다시 맞춘다.
+  if (globalThis.MutationObserver) new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['data-boot', 'data-battle', 'data-tools'] });
   later();
   return { settle, later, get dragging() { return Boolean(drag?.on); } };
 }
