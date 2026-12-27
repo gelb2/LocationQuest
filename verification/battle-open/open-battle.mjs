@@ -1,7 +1,8 @@
 // 정본: [공용 지도와 두 모드](../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
 // 첫 화면처럼 전투를 만들어 두고, 투입·전투·탐색·재투입·치우기를 차례로 부른다. 땅은 평평하고 건물은 없다.
 import { readFileSync } from 'node:fs';
-import { any, openPage, stands, THREE } from './open.mjs';
+import * as THREE from 'three';
+import { any, openPage, stands } from './open.mjs';
 
 // 빌드가 채우는 값이다(vite.config.js). 치트는 켜지 않는다.
 globalThis.__LQ_CHEAT__ = false;

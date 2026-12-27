@@ -1,6 +1,6 @@
 // 정본: [장면 검사](../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 여러 자리에서 센 장을 조건표와 견준다. 표의 값이 실제 메시에 닿는지 본다.
-import { Sphere } from 'three';
+import { GreaterDepth, Sphere } from 'three';
 import { hold, pixelScale, stageOf } from '../../game-map/src/shared/draw-rules.js';
 import { looksOf, valuesOf, writtenIn } from './paint.mjs';
 import { isCardName, kindOfFile, kindOfMaker, kindOfName, kinds } from './scene.mjs';
@@ -71,6 +71,8 @@ function looked(draw, kind, stand, context) {
   const { looks, ...rest } = looksOf(draw, context), card = (isCardName(kind, draw.object.name) || isCardName(kind, draw.material?.name ?? '')) && rest.card();
   return { ...rest, pieces: looks.map(look => ({ ...look, stand: stand || card && look.reads <= 1 && !look.moving, source: rest.source })) };
 }
+/** 가린 데서만 보이는 재질인가. 재질의 깊이 비교 값만 본다. */
+export const seenThrough = ({ object, material }) => (material ?? object.material)?.depthFunc === GreaterDepth;
 /** 한 장을 종류마다 모은다. `camera` 의 자리에서 잰 거리와 그 거리의 단계를 붙인다. 물체가 움직이므로 센 자리에서 바로 부른다.
  * `scene` 과 `renderer` 를 주면 `paint` 와 `runs` 인 종류의 셰이더를 돌려 본다. `shadow` 는 그림자를 그린 명령의 목록이다. */
 export function sorted(draws, { camera, height, rules, born, scene, renderer, shadow = [] }) {
@@ -83,7 +85,9 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
     const { kind } = found, stand = Boolean(found.stand), triangles = trianglesOf(draw), row = rows.get(kind) ?? { triangles: 0, pieces: [], looks: [], dead: [], away: [], sent: 0 };
     if (draw.object.isMesh && !triangles) empty.push({ kind, draw });
     row.triangles += triangles; row.sent++;
-    if (triangles > (row.most?.triangles ?? 0)) row.most = { object: draw.object, triangles };
+    const part = row[seenThrough(draw) ? 'through' : 'front'] ??= { calls: 0, triangles: 0 };
+    part.calls++; part.triangles += triangles;
+    if (triangles > (part.most?.triangles ?? 0)) part.most = { object: draw.object, triangles };
     let pieces, laid = stand;
     if (scene && (triangles || draw.object.isPoints) && (kinds[kind].paint || kinds[kind].runs)) {
       try {
@@ -217,14 +221,16 @@ function lighter(shots, rules, put) {
   }
 }
 
-/** 남은 것의 이름은 삼각형이 가장 많이 남은 메시의 것을 적는다.
- * `free` 는 아무것도 가리지 않았다고 답하게 한 장, `shut` 은 모두 가렸다고 답하게 한 장이다. 답을 쓰는 종류는 `shut` 에서 사라진다. */
+/** 화면에 한 화소도 그리지 못할 것을 보내면 에러다. `free` 는 아무것도 가리지 않았다고 답하게 한 장, `shut` 은 모두 가렸다고 답하게 한 장이다.
+ * 답을 쓰는 종류는 `shut` 에서 사라진다. 깊이를 견주지 않는 재질(depthTest 가 false)도 똑같다. 가린 데서만 보이는 재질(GreaterDepth)은 가렸을 때 보여야 하므로 여기서 견주지 않는다.
+ * 가리지 않았다는 답은 가렸다고 확신하지 못한다는 뜻이라, `free` 에서 남은 것을 잘못으로 보지 않는다.
+ * 남은 것의 이름은 삼각형이 가장 많이 남은 메시의 것을 적는다. */
 export function judgeCover({ free, shut, asked, hid }, { rules, born }) {
   if (!asked) return [{ slot: '오클루전', why: 'coveredByBuildings 를 한 번도 부르지 않습니다' }];
   const found = hid ? [] : [{ slot: '오클루전', why: `coveredByBuildings 가 ${asked}번 모두 가리지 않았다고 답합니다` }], { rows: before } = free, { rows: after } = shut;
-  for (const [kind, { triangles, most }] of after) {
-    const { fades, behind } = kinds[kind], was = before.get(kind)?.triangles ?? 0;
-    if (!fades && !behind && triangles > was * .05) found.push({ kind, label: rules[kind].label, slot: '오클루전', why: `모두 가렸다고 답해도 삼각형 ${Math.round(was)}개 가운데 ${Math.round(triangles)}개를 그대로 보냅니다`, at: most && nameOf(most.object, born) });
+  for (const [kind, { front }] of after) {
+    const { fades, behind } = kinds[kind], was = before.get(kind)?.front?.triangles ?? 0;
+    if (front && !fades && !behind && front.triangles > was * .05) found.push({ kind, label: rules[kind].label, slot: '오클루전', why: `모두 가렸다고 답해도 삼각형 ${Math.round(was)}개 가운데 ${Math.round(front.triangles)}개를 그대로 보냅니다`, at: front.most && nameOf(front.most.object, born) });
   }
   return found;
 }

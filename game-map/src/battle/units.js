@@ -368,8 +368,8 @@ export function stockUnits(renderer, models, prepare) {
         copy.see(reach / Math.max(1, away), field.clock, away);
         if (root.still) copy.wait(position, scale, reach, away);
       }
+      player?.see(camera, scale, field.clock);
     },
-    player,
     /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
     drawWith(drawn, shadows) {
       drawn.placed = () => { crowd.arrange(camera, shadows, field.clock); cards.arrange(camera, player && placePlayer); };

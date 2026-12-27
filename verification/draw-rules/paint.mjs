@@ -156,7 +156,7 @@ export function looksOf(draw, context) {
   const { object, geometry, ranges, instances } = draw, { camera } = context, run = runner(draw, context), [sx, , , , , sy] = camera.projectionMatrix.elements, points = object.isPoints, many = points || object.isInstancedMesh || geometry.isInstancedBufferGeometry;
   const total = points ? ranges.reduce((sum, [, count]) => sum + count, 0) : many ? instances : 0, faces = [];
   if (many && !points) { const [[start, count]] = ranges; for (const i of evenly(count / 3, cornersMost / 3)) faces.push([0, 1, 2].map(k => run.corner(start + i * 3 + k))); }
-  const units = points ? evenly(total, rowsMost).map(i => ({ row: 0, faces: [[i, i, i]] })) : many ? evenly(total, rowsMost).map(row => ({ row, faces })) : evenly(ranges.length, rowsMost / 4).flatMap(at => { const [start, count] = ranges[at]; return evenly(count / 3, 3).map(i => ({ row: 0, faces: [[0, 1, 2].map(k => run.corner(start + i * 3 + k))] })); });
+  const units = points ? evenly(total, rowsMost).map(i => { const at = run.corner(ranges[0][0] + i); return { row: 0, faces: [[at, at, at]] }; }) : many ? evenly(total, rowsMost).map(row => ({ row, faces })) : evenly(ranges.length, rowsMost / 4).flatMap(at => { const [start, count] = ranges[at]; return evenly(count / 3, 3).map(i => ({ row: 0, faces: [[0, 1, 2].map(k => run.corner(start + i * 3 + k))] })); });
   const eyeOf = ({ clip: [x, y, , w] }) => [x / sx, y / sy, -w], span = eyes => [0, 1, 2].map(k => { const all = eyes.map(eye => eye[k]); return [Math.min(...all), Math.max(...all)]; });
   function measure({ row, faces }) {
     const stood = new Map(); for (const at of faces.flat()) if (!stood.has(at)) stood.set(at, run.stand(row, at));
