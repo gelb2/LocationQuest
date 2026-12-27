@@ -257,8 +257,8 @@ Game mode routes and waves are edited at `/admin/argos-course`, and the list of 
 
 | Screen | Values | Range |
 | --- | --- | --- |
-| Game mode course | Starting point, automatic start | One of twelve places, 5–60 seconds, one of the three routes |
-| Game mode course | Short, medium and long routes | 3–12 places, from Euljiro 3-ga to Sillim-dong through Hongdae·Daeheung. The three routes differ |
+| Game mode course | Starting point, automatic start | One of eleven places (every place except Sillim-dong and Daeheung-dong), 5–60 seconds, one of the three routes |
+| Game mode course | Short, medium and long routes | 4–13 places, from Euljiro 3-ga to Sillim-dong through Hongdae. Daeheung-dong always comes right after Hongdae and cannot be moved or removed on its own. The three routes differ |
 | Game mode course | Two groups for difficulty 1–6 | At least one unit per group. Up to 8 tanks, 7 armored vehicles, 5 helicopters and 4 jets across both groups. 1–3 simultaneous main attacks, 50–300% health |
 | Seoul tours | Order, name, introduction, visibility, period | Name of 1–40 characters, introduction of up to 80. Start and end dates are Korean dates and are included |
 | Seoul tours | Order of places in a tour | Every place of the tour once. Places are not added or removed |

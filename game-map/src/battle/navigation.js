@@ -1,11 +1,12 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { daeheung, hongdae } from '../../../src/shared/argos-course/order.mjs';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { insidePlace, routeDeviation } from './argos-run.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { detailReach } from '../world-real/detail-range.js';
 import { battleAhead, routeTiles } from '../world-real/tile-stream.js';
 import { sampleLeg, sunkRing } from './bridge-route.js';
-import { overRing } from './navigation-graph.js';
+import { overRing } from './navigation-ring.js';
 import { roadSession } from './road-session.js';
 
 const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -162,6 +163,11 @@ export function wireNavigation({ index, region, base, city }) {
     if (passed?.length) {
       const remaining = nav.stops.filter(stop => !passed.includes(stop.id));
       if (remaining.length !== nav.stops.length) {
+        // 직접 몰아 차례를 건너뛰어도 홍대입구 다음은 대흥동이다. 건너뛴 경유지는 그 뒤에 남긴다.
+        if (passed.includes(hongdae)) {
+          const next = remaining.findIndex(stop => stop.id === daeheung);
+          if (next > 0) remaining.unshift(remaining.splice(next, 1)[0]);
+        }
         nav.stops = remaining;
         if (goal !== destination()) {
           nav.bans.length = 0; nav.glide = 0;

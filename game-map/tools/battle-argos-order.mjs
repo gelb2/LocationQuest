@@ -14,13 +14,14 @@ const points = places.map(({ coords: { lat, lng } }) => {
   return [x - west, north - y];
 });
 const distances = new Map(places.map(({ id }) => [id, new Map()]));
-for (let a = 0; a < places.length; a++) for (let b = a + 1; b < places.length; b++) {
+// 홍대입구에 들어가는 길과 나오는 길이 달라 두 방향을 따로 잰다.
+for (let a = 0; a < places.length; a++) for (let b = 0; b < places.length; b++) {
+  if (a === b) continue;
   const path = cityRoute(graph, points[a], points[b]);
   if (!path) throw new Error(places[a].id + ' → ' + places[b].id);
   let metres = 0;
   for (let i = 1; i < path.length; i++) metres += Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]);
   distances.get(places[a].id).set(places[b].id, metres);
-  distances.get(places[b].id).set(places[a].id, metres);
 }
 const order = orderByRoad(places.map(({ id }) => id), (a, b) => distances.get(a).get(b));
 writeFileSync(new URL('../src/battle/argos-long.json', import.meta.url), JSON.stringify(order, null, 2) + '\n');

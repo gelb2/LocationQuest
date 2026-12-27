@@ -99,8 +99,8 @@ test('하단 줄은 정류장 스캔 중에 현재 장소만 표시하고 같은
   assert.deepEqual(snapshot(), ['을지로3가', false, true, '', '', '']);
   show('을지로3가', '삼청동', 24, '신림동');
   assert.deepEqual(snapshot(), ['을지로3가', true, false, '삼청동', '2.4km', '최종 신림동']);
-  show('대흥동', '홍대·대흥', 0, '신림동', true);
-  assert.deepEqual(snapshot(), ['홍대·대흥', false, true, '', '', '']);
+  show('동교동', '홍대입구', 0, '신림동', true);
+  assert.deepEqual(snapshot(), ['홍대입구', false, true, '', '', '']);
   show('신림동', '신림동', 1);
   assert.deepEqual(snapshot(), ['신림동', true, true, '', '', '']);
 });

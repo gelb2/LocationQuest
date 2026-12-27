@@ -2,11 +2,13 @@
 // 운영 화면에 보일 세 길의 거리. 게임의 작전 지도가 고른 출발지에서 재는 값과 같다. 표는 game-map/tools/battle-argos-legs.mjs 가 만든다.
 import legs from './legs.json' with { type: 'json' }
 import { fixed, planIds } from './contract.mjs'
+import { hongdaeFirst } from './order.mjs'
 
 /** @param {string} origin @param {string[]} stops @returns {number} 출발지에서 신림동까지의 미터 */
 export function planMetres(origin, stops) {
   let row = legs.findIndex(([id]) => id === origin), metres = 0
-  for (const stop of [...new Set(stops)].filter(id => id !== origin && id !== fixed.final).concat(fixed.final)) {
+  const order = hongdaeFirst([...new Set(stops)].filter(id => id !== origin && id !== fixed.final), undefined, origin === fixed.scan)
+  for (const stop of [...order, fixed.final]) {
     const [length, next] = legs[row][1][stop]
     metres += length
     row = next

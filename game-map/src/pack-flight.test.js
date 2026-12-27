@@ -56,9 +56,9 @@ test('묶음에는 비행 조각의 파일이 지금 이름과 내용 그대로 
   // 첫 시야의 조각이 맨 앞이다.
   const early = flight.packs.slice(0, flight.first).flatMap(pack => pack.tiles);
   for (const id of ids) assert.ok(early.includes(id), id);
-  // 기본 출발지가 앞이고, 12곳의 자리가 모두 들어 있다.
+  // 기본 출발지가 앞이고, 13곳의 자리가 모두 들어 있다.
   const places = startTiles(index), desktop = startTiles(index, undefined, tileReach(false, { battle: true }).open), onPhone = new Set([...flight.packs, ...starts.packs].flatMap(pack => pack.tiles));
-  assert.equal(places.length, 12);
+  assert.equal(places.length, 13);
   for (const id of places.flat()) assert.ok(onPhone.has(id), id);
   // 데스크톱은 전투의 둘레가 넓다. 더 드는 조각은 데스크톱만 받는 묶음에 있다.
   assert.ok(wide.packs.length);
@@ -82,7 +82,7 @@ test('기본 경로로 출발할 때 받는 앞길의 조각도 출발지마다 
   // 동서로 곧은 길 한 줄. 출발지는 모두 이 길 위의 가장 가까운 자리에 맞춰진다.
   const nodes = Float32Array.from({ length: 402 }, (_, i) => i % 2 ? 19200 : (i >> 1) * 192), links = Int32Array.from({ length: 600 }, (_, i) => i % 3 === 2 ? 0 : Math.floor(i / 3) + i % 3);
   const net = cityGraph({ nodes, links }), bare = startTiles(index), driven = startTiles(index, net);
-  assert.equal(driven.length, 12);
+  assert.equal(driven.length, 13);
   assert.ok(driven.some((ids, i) => ids.length > bare[i].length));
   const row = id => Number(id.split('_')[1]);
   assert.ok(driven.every((ids, i) => ids.filter(id => !bare[i].includes(id)).every(id => Math.abs(row(id) - 20) <= 1)));

@@ -304,8 +304,9 @@ export function talkBubble() {
   }
   return {
     still: () => calm.matches,
-    open(label, { who: speaker, text, cursor, large }, index, total) {
+    open(label, { who: speaker, text, cursor, large, speakers }, index, total) {
       flag(root, 'data-large', Boolean(large));
+      flag(title, 'hidden', Boolean(speakers));
       // 깜박이는 마지막 밑줄은 글에서 떼어 CSS 가 찍는다.
       const lines = (cursor ? text.replace(/_$/, '') : text).split('\n');
       blink = Boolean(cursor);
@@ -327,7 +328,7 @@ export function talkBubble() {
         row.start = start;
         row.shown = 0;
         start += row.text.length + 1;
-        put(row.who, i ? '' : speaker);
+        put(row.who, speakers ? speakers[i] ?? '' : i ? '' : speaker);
         put(row.said, '');
         put(row.rest, bindWords(row.text));
       }

@@ -39,7 +39,7 @@ export async function splitPack(body, { file, progress }) {
 /** 저장소에 없는 조각 파일은 조각의 묶음에서 꺼낸다(tile-bundles.js). */
 const served = tileBundles({ fetcher: mapFetch, split: splitPack });
 
-/** 첫 화면 비행과 출발지 12곳의 조각 파일을 압축된 채 브라우저 저장소에 두고, 지도가 부르면 거기서 꺼낸다. 다시 온 방문은 받지 않는다.
+/** 첫 화면 비행과 출발지 13곳의 조각 파일을 압축된 채 브라우저 저장소에 두고, 지도가 부르면 거기서 꺼낸다. 다시 온 방문은 받지 않는다.
  * 저장소를 쓸 수 없거나 자리가 모자라면 이 페이지가 쓰는 동안만 브라우저의 Blob으로 둔다. */
 export function mapShelf({ store = globalThis.caches, fetcher = served, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
   const held = new Map(), coming = new Map(), asked = new Map(), count = { done: 0, total: 0 };
