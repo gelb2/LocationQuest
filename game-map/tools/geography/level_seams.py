@@ -11,7 +11,8 @@
 차이는 등고선에서 멀고 위성 높이와 다른 땅이 떠안는다. 이미 맞은 이웃의 변은 움직이지 않는다.
 땅이 움직이면 그 자리의 건물·나무·가로등·신호·정류장·상판도 같은 만큼 옮긴다. 한 파일에서 가장 많이 움직인 것이 MOVE보다 작으면 그 파일은 두고,
 쓰는 파일에서는 2cm부터 모두 옮긴다.
-새 파일은 내용의 해시 이름으로 쓰고 색인을 고친 뒤 옛 파일을 지운다. 좌표를 묶어 둔 층은 고친 뒤에도 묶는다. 다음에 viaducts.py --all, bridge-decks.mjs, pier-spots.mjs를 차례로 돌린다."""
+새 파일은 내용의 해시 이름으로 쓰고 색인을 고친 뒤 옛 파일을 지운다. 좌표를 묶어 둔 층은 고친 뒤에도 묶는다. 다음에 lake-levels.mjs를 돌리고,
+정본의 한강 물가 절에 적은 차례대로 viaducts.py --all부터 build-seoul-boxes.mjs --check까지 돌린다. 끝에 ads/ground-sites.mjs로 광고 자리를 다시 잰다."""
 import gzip
 import json
 import subprocess
