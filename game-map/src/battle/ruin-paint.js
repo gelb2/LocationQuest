@@ -4,6 +4,8 @@ import { Color } from 'three';
 import { bldDmgMat, exposedCoreMat, rubbleMat } from '../../../game-mode/src/world/buildings.js';
 import { facadeGrid } from '../mapped/facade-grid.js';
 import { paletteOf, styleOf } from '../world-real/factory/exterior.js';
+import { staged } from '../world-real/stage-paint.js';
+import { farColour } from '../world-real/wall-far.js';
 import { litTwin } from './merge.js';
 import { batches } from './scene.js';
 import { skipId } from './skip-id.js';
@@ -36,7 +38,8 @@ export function hueOf(item) {
   return [wall.r, wall.g, wall.b].map((value, i) => value * .45 + dust[i] * .55);
 }
 
-const rubbleColors = new Map([rubbleMat, exposedCoreMat, bldDmgMat].map(mat => [mat, mat.color.clone()]));
+// 깨진 단면과 콘크리트도 벽처럼 멀어지면 LOD 와 임포스터의 셰이더로 그린다.
+const rubbleColors = new Map([rubbleMat, exposedCoreMat, bldDmgMat].map(mat => [staged(mat, 'ruin', farColour()), mat.color.clone()]));
 
 export function ruinPaint(facades, cover) {
   // 지도의 콘크리트는 실제 동네 색에 맞춰 원본 시안보다 어둡다. 잔해도 같은 만큼 낮춘다.
@@ -49,7 +52,7 @@ export function ruinPaint(facades, cover) {
     if (shards.has(mat)) skipId();
     else shards.set(mat, litTwin(mat));
   }
-  const trims = new THREE.MeshStandardMaterial({ name: 'Battle trims', vertexColors: true, roughness: .86 });
+  const trims = staged(new THREE.MeshStandardMaterial({ name: 'Battle trims', vertexColors: true, roughness: .86 }), 'ruin', farColour());
   trims.color.setScalar(1);
   cover?.prepare([trims, rubbleMat, exposedCoreMat, bldDmgMat, ...shards.values()]);
   return {

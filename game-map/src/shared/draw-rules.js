@@ -1,6 +1,6 @@
 // 정본: [그리는 조건](../../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 장면에 놓이는 모든 종류의 LOD, 임포스터, 끝, 오클루전. 거리와 화소 숫자는 이 파일에만 적고 그리는 코드는 여기서 읽는다.
-// `px` 는 실제로 그리는 그림의 화소(CSS 화소가 아니다), `m` 은 카메라에서 잰 미터다. `px` 는 그것의 긴 변으로 잰다. `size` 가 있으면 그 길이(m)로 잰다.
+// `px` 는 실제로 그리는 그림의 화소(CSS 화소가 아니다), `m` 은 카메라에서 잰 미터다. `px` 는 그것의 긴 변으로 잰다. `size` 가 있으면 그 길이(m)로 잰다. `most` 가 있으면 크게 보여도 이 거리(m)에서는 바뀐다.
 
 /** 들고 나는 여유. 가까운 단계에 있던 것은 이만큼 더 멀어져야 바뀌고, 먼 단계에 있던 것은 이만큼 더 가까워져야 돌아온다. */
 export const hold = .075;
@@ -16,7 +16,7 @@ export const pixelsAt = (scale, size, metres) => scale * size / Math.max(1, metr
 export function nearer(edge, now, metres, scale, size) {
   const slack = now === undefined ? 0 : now ? hold : -hold;
   if (edge.m !== undefined) return metres < edge.m * (1 + slack);
-  return pixelsAt(scale, edge.size ?? size, metres) >= edge.px * (1 - slack);
+  return !(metres >= edge.most * (1 + slack)) && pixelsAt(scale, edge.size ?? size, metres) >= edge.px * (1 - slack);
 }
 
 /**
@@ -40,18 +40,23 @@ export const pictures = Object.freeze({
   ridge: Object.freeze({ rows: 20, columns: 384, sectors: 16, width: 1024, height: 2, redo: 100, blend: .5 }),
 });
 
-/** 조각과 그리는 끝(m). 조각은 `open` 안에서 짓고 `keep` 밖에서 놓으며, `draw` 밖에 선 칸은 놓지 않고 그리지만 않는다. `openAbove` 는 일반모드에서 위에서 볼 때다.
+/** 조각과 그리는 끝(m). 조각은 `open` 안에서 짓고 `keep` 밖에서 놓는다. `openAbove` 는 일반모드에서 위에서 볼 때다. `draw` 는 다리와 철길의 끝이다.
  * `fine` 은 정밀한 것의 끝, `far` 는 먼 땅과 먼 상자와 안개의 끝, `longest` 는 위에서 본 도시 한가운데의 먼 땅이다. 먼 상자는 `boxCell` m 칸으로 가른다.
  * `narrow` 는 이보다 좁은 면을 보내지 않는 화소이고 `narrowAbove` 는 일반모드에서 위에서 볼 때다.
  * `mirror` 는 물의 거울(water-mirror.js)에 그리는 것이다. `river` 와 `stream` 은 강과 하천을 비출 때 카메라에서 잰 끝(m), `tall` 은 그 끝 밖에서도 비추는 전용 모형의 높이(m), `narrow` 는 이보다 좁은 면을 빼는 거울 그림의 화소, `dry` 는 비칠 만큼 수면 위로 솟은 높이(m)다. 벽과 명소는 거울에서 0m부터 임포스터다. */
 function reaches(battle, touch) {
   return {
-    open: touch ? 308 : 574, openAbove: 574, keep: touch ? battle ? 560 : 940 : 1500, draw: touch && battle ? 392 : 560,
+    open: touch ? 308 : 574, openAbove: 574, keep: touch ? battle ? 560 : 940 : 1500, draw: 560,
     fine: 560, far: battle ? 560 : 800, longest: battle ? 560 : 1600, hazeFrom: .55, boxCell: 240, cell: 64,
     narrow: 2.9, narrowAbove: 1.43,
     mirror: Object.freeze({ river: battle ? 420 : 560, stream: battle ? 308 : 480, tall: 100, narrow: 5, dry: .3 }),
   };
 }
+
+/** 유닛이 드리우는 그림자의 도형(battle/unit-shades.js). 그림자 지도의 한 칸이 `texel` m 이하면 가까운 도형을, 그보다 크거나 유닛이 임포스터 자리에 있거나 멈춘 잔해이면 먼 도형을 드리운다.
+ * `near`, `player`, `piece` 는 적과 호위전차, 내 전차, 강하 컨테이너의 가까운 도형이 넘지 못하는 삼각형 수이고 `far` 는 먼 도형의 것이다. `nearMade` 는 지어 두는 적의 가까운 도형의 삼각형 수다.
+ * `gun` 과 `gunFar` 는 부포 한 문의, `door` 는 컨테이너 문의 몫이다. 호위전차의 부포와 컨테이너의 문은 저를 단 것의 상한 안에 든다. */
+export const shades = Object.freeze({ texel: .2, near: 600, player: 800, piece: 250, nearMade: 300, far: 48, gun: 100, gunFar: 12, door: 40 });
 
 const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { px: 13.7, size: 1 } };
 
@@ -85,7 +90,7 @@ function kindsOf(battle, touch, reach) {
     roof: { ...wall, label: '건물 지붕' },
     ruin: { ...wall, label: '무너진 벽', unit: '한 채', ...fight },
     trim: { ...wallPixels, label: '벽과 가게의 장식', end: { m: 224 }, unit: '64m 칸' },
-    landmark: { label: '명소와 전용 모형', lod: { px: [347] }, impostor: { px: 158 }, end: { m: 2100, low: 980 }, plain: { m: 126, wide: 182 }, unit: '한 채' },
+    landmark: { label: '명소와 전용 모형', lod: { px: [347], most: 140 }, impostor: { px: 158, most: 308 }, end: { m: 2100, low: 980 }, plain: { m: 126, wide: 182 }, unit: '한 채' },
     gate: { label: '성문', lod: { m: [60] }, impostor: { m: 119 }, end: { m: 2100 }, unit: '한 채' },
     parkPiece: { ...until(60, 133, '64m 칸'), label: '공원과 시설의 작은 모형' },
 
@@ -138,7 +143,7 @@ function kindsOf(battle, touch, reach) {
 function made(battle, touch) {
   const reach = Object.freeze(reaches(battle, touch)), kinds = kindsOf(battle, touch, reach), rules = { reach };
   for (const [kind, rule] of Object.entries(kinds)) {
-    const { lod, impostor, end } = rule, steps = (lod.px ?? lod.m).map(at => lod.px ? { px: at, size: lod.size } : { m: at });
+    const { lod, impostor, end } = rule, steps = (lod.px ?? lod.m).map(at => lod.px ? { px: at, size: lod.size, most: lod.most } : { m: at });
     for (const each of [lod, lod.px ?? lod.m, impostor, end, rule.plain ?? end, ...steps]) Object.freeze(each);
     rules[kind] = Object.freeze({ kind, ...rule, edges: Object.freeze([...steps, impostor, end]), picture: steps.length + 1, gone: steps.length + 2 });
   }

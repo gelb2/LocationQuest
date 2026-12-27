@@ -1,9 +1,8 @@
 // 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차) · [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // 호위전차 네 대와 강하 컨테이너 네 기를 묶어 그린다. 포탑·포신·부포처럼 따로 움직이는 무리는 물체(Object3D)로만 남기고,
-// 무리마다의 행렬을 표(poses)에 적어 버텍스 셰이더가 정점을 옮긴다. 한 대마다 끝, 화면 밖, 건물에 가림, 거리 단계의 차례로 골라 보이는 것만 그린다.
+// 무리마다의 행렬을 표(poses)에 적어 버텍스 셰이더가 정점을 옮긴다. 한 대마다 끝, 화면 밖, 건물에 가림, 거리 단계의 차례로 골라 보이는 것만 그린다. 그림자는 shadow-own.js 가 드리운다.
 import * as T from 'three';
 import { coveredByBuildings } from '../shared/building-cover.js';
-import { castLayer } from '../shared/unit-layers.js';
 import { dropVertices } from '../webgl-resources.js';
 import { rules } from '../world-real/lod.js';
 import { pbr, trackBandMatL, treadMat } from '../../../game-mode/src/tank/materials.js';
@@ -71,30 +70,26 @@ export function escortDraw({ tanks, pods, lifetime }) {
 
   // ── 재질 ── 평소와, 단계를 바꾸는 동안의 둘이다. 점묘는 화소를 버리므로 바꾸는 동안에만 쓴다.
   const paints = [own(pose(twin(fused.material), poses, 'fused', soot)), own(pose(twin(fused.material), poses, 'fused-fade', both(soot, fading)))];
-  const shade = own(pose(new T.MeshDepthMaterial({ side: T.DoubleSide, colorWrite: false }), poses, 'shadow'));
-  // 그림자 층은 장면이 정한 재질 하나로 그린다. 자세를 따르려면 이 재질을 써야 한다.
-  shade.allowOverride = false;
   const loopPath = own(new T.DataTexture(shoes.loop, shoes.loopSamples, 1, T.RGBAFormat, T.FloatType));
   loopPath.needsUpdate = true;
   const eyes = own(pose(twin(shtoraLensMat), poses, 'lens', soot));
 
   // ── 목록 ── 그릴 기체의 줄 번호를 모은 것. 같은 단계의 기체는 한 번에 그린다.
   const lists = unitLists(group, anchor, own), all = [];
-  function listOf(name, geometry, paint, capacity, layer, list = lists.make(capacity)) {
-    lists.put(list, dropVertices(geometry), 0, geometry.index.count, paint, 'Escort ' + name, layer === undefined, layer);
-    if (layer !== undefined) list.meshes.at(-1).userData.shadowOnly = true;
+  function listOf(name, geometry, paint, capacity, list = lists.make(capacity)) {
+    lists.put(list, dropVertices(geometry), 0, geometry.index.count, paint, 'Escort ' + name, true);
     all.push(list);
     return list;
   }
   const staged = (name, tiers, capacity) => tiers.map((geometry, tier) => paints.map((paint, fade) => listOf(name + ' ' + tier + (fade ? ' fade' : ''), geometry, paint, capacity)));
-  const body = staged('body', tank.body.tiers, tanks.length), bodyCast = listOf('body shadow', tank.body.cast, shade, tanks.length, castLayer);
+  const body = staged('body', tank.body.tiers, tanks.length);
   // 부포는 네 종이 저마다 한 대다. 정점의 무리 번호가 곧 표의 줄이라 첫 줄은 0이다.
-  const guns = tank.guns.map((gun, i) => gun && staged('guns ' + i, gun.tiers, 1)), gunsCast = listOf('guns shadow', tank.gunsCast, shade, 1, castLayer);
+  const guns = tank.guns.map((gun, i) => gun && staged('guns ' + i, gun.tiers, 1));
   const bands = listOf('bands', tank.bandShape, own(pose(twin(trackBandMatL), poses, 'band', both(flowing, soot))), tanks.length);
   const lenses = tank.lensTiers.map((geometry, i) => listOf('lens ' + i, geometry, eyes, tanks.length));
-  const treads = listOf('shoes', shoes.plate, own(pose(twin(treadMat), poses, 'shoes', both(plates(shoes, loopPath), soot))), 0, undefined,
+  const treads = listOf('shoes', shoes.plate, own(pose(twin(treadMat), poses, 'shoes', both(plates(shoes, loopPath), soot))), 0,
     { ...lists.make(0), place: new T.InstancedBufferAttribute(new Float32Array(tanks.length * 2), 2, false, shoes.count).setUsage(T.DynamicDrawUsage) });
-  const crate = staged('containers', pod.tiers, pods.length), crateCast = listOf('containers shadow', pod.cast, shade, pods.length, castLayer);
+  const crate = staged('containers', pod.tiers, pods.length);
   const stencil = listOf('stencil', pod.stencil, own(pose(twin(pod.stencilPaint), poses, 'stencil', soot)), pods.length);
   const lamps = escortLights({ poses, own, halo: tank.halo, ring: tank.ring, flame: pod.flame, rows: tanks.map((_, i) => i * bones + turret), podRows: pods.map((_, i) => podRow + i * 2) });
   const glow = listOf('lights', own(lamps.shape), lamps.paint, 1), [lamp] = glow.meshes;
@@ -152,8 +147,6 @@ export function escortDraw({ tanks, pods, lifetime }) {
     bounds.fill(Infinity, 0, 3); bounds.fill(-Infinity, 3);
     widen(row, bones); widen(moduleRow + i * moduleBones, moduleBones);
     if (state.level >= gone && state.blend < 0) return;
-    lists.enter(bodyCast, row, 0, bounds);
-    share(gunsCast);
     shown[i] = look(camera, pace);
     if (shown[i] !== 1) return;
     fill(body, state, row);
@@ -180,7 +173,6 @@ export function escortDraw({ tanks, pods, lifetime }) {
     bounds.fill(Infinity, 0, 3); bounds.fill(-Infinity, 3);
     widen(row, 2);
     if (state.level >= gone && state.blend < 0) return false;
-    lists.enter(crateCast, row, 0, bounds);
     if (look(camera, pace + Math.abs(vy)) !== 1) return false;
     fill(crate, state, row);
     if (shows(state, picture - 1)) lists.enter(stencil, row, 0, bounds);
@@ -226,7 +218,7 @@ export function escortDraw({ tanks, pods, lifetime }) {
       const pulse = eyes.emissiveIntensity = shtoraLensMat.emissiveIntensity;
       lamps.beam.value = .38 + (pulse - 1.26) * .36;
     },
-    /** 그릴 목록을 짜고 그림판을 유닛과 같은 드로우콜에 놓는다(unit-cards.js 의 `more`). */
+    /** 그릴 목록을 짜고 그림판을 유닛과 같은 드로우콜에 놓는다(unit-cards.js 의 `accompany`). */
     arrange(cards, camera) {
       if (warming) return;
       for (let i = 0; i < all.length; i++) lists.empty(all[i]);

@@ -7,7 +7,9 @@ import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js'
 import { signAcross, signBoards as boards, signKind, signPaint, signScale, signSheet } from './letters.js';
 import { isPilotis } from './factory/pilotis.js';
 import { interiorMaterial, roomKinds } from './shop-interior.js';
+import { staged } from './stage-paint.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
+import { farColour } from './wall-far.js';
 
 const signCell = { width: 176, height: 32, columns: 23, rows: 64 };
 const business = /근린|판매|업무|의료|숙박|위락|문화|운동|자동차/;
@@ -418,12 +420,14 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
   const loans = new Map(), borrow = signs && (name => { const loan = signs.take(name); loans.set(name, loan); return loan.material; });
   const materials = {};
   try {
-    materials.trim = new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: buildings.some(b => b.settings?.facade) ? .9 : .78, side: THREE.DoubleSide });
+    const rough = buildings.some(b => b.settings?.facade);
+    materials.trim = new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: rough ? .9 : .78, side: THREE.DoubleSide });
     materials.glass = interiorMaterial();
     materials.sign = yield* signMaterial(names, borrow);
     materials.blade = yield* bladeMaterial(blades, borrow);
     // 기둥·틀·턱이 매끈한 한 색으로 보이지 않게 거친 얼룩과 아래쪽 때를 얹는다.
-    if (buildings.some(b => b.settings?.facade)) materials.trim.onBeforeCompile = roughTrim;
+    if (rough) materials.trim.onBeforeCompile = roughTrim;
+    staged(materials.trim, 'trim', farColour(rough ? .97 : 1));
     for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
       const material = materials[name], mesh = addBatch(group, batch, material, { cast: name === 'trim' }), loan = loans.get(material.name);
       if (!mesh) { if (!loan) material.dispose(); continue; }

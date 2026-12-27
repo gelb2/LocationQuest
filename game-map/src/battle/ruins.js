@@ -213,13 +213,13 @@ export function wireRuins(renderer, world) {
     reservePieces(charred, lifetime) {
       // 가장 먼저 맡겨 잔해와 조각을 모두 거둔 뒤에 돈다.
       lifetime.defer(paint.release);
-      cuts.reserve(lifetime);
+      cuts.reserve(lifetime, world.stage);
       cuts.ahead.open(lifetime);
       field.cutsReady = cuts.ahead.ready;
       field.cutsAhead = cuts.ahead.counts;
       field.clearCuts = cuts.ahead.clear;
       field.buildingCounts = cuts.counts;
-      mountPieces(rubbleGroup, lifetime, mats.bridge);
+      mountPieces(rubbleGroup, lifetime, mats.bridge, world.stage);
       field.wallCracks.mount(rubbleGroup, lifetime);
       field.cutCounts = cutCounts;
       field.cutEvictions = cutEvictions;

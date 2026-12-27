@@ -68,7 +68,7 @@ function parted(shape) {
   }
   return made.map(order => { const each = shape.clone(); each.setIndex(order); return each; });
 }
-/** 모든 묶음의 몸체를 고르고 먼 것을 그림판으로 놓는 쪽(units.js 의 `accompany`). 묶음을 만든 뒤 한 번 연다. `picture` 는 표면 그림이다. */
+/** 모든 묶음의 몸체를 고르고 먼 것을 그림판으로 놓는 쪽(unit-cards.js 의 `accompany`). 묶음을 만든 뒤 한 번 연다. `picture` 는 표면 그림이다. */
 export function openMissiles({ picture, lifetime }) {
   const [body, burner] = parted(tiers.at(-1)), sized = new T.Matrix4().makeScale(long, long, long);
   const paints = [new MeshStandardMaterial({ map: picture, roughness: .38, metalness: .1 }), new MeshStandardMaterial({ color: 0, emissive: '#ffffff', emissiveMap: picture, emissiveIntensity: 4 })];

@@ -49,13 +49,15 @@ export function sparesOf(bones, { bones: first, links, balls }, extras) {
 /** 카메라의 여섯 평면. 공을 가리는 셈만 한다. */
 export function sightOf() {
   const frustum = new T.Frustum(), view = new T.Matrix4(), planes = new Float64Array(24);
-  function take(camera) {
+  /** `sides` 면 앞뒤 면은 보지 않는다. 물의 거울은 앞면이 수면에 맞춰 비스듬히 잘려 있어 뒷면도 기운다. */
+  function take(camera, sides) {
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     for (let i = 0; i < 6; i++) { const { normal, constant } = frustum.planes[i]; planes[i * 4] = normal.x; planes[i * 4 + 1] = normal.y; planes[i * 4 + 2] = normal.z; planes[i * 4 + 3] = constant; }
+    if (sides) for (let i = 16; i < 24; i++) planes[i] = i % 4 === 3 ? Infinity : 0;
   }
-  /** `balls` 의 `at` 부터 [x, y, z, 반지름]인 공이 화면에 드는지. 한 평면의 바깥에 통째로 있을 때만 거짓이다. `sweep` 이 있으면 공이 그 길이만큼 쓸고 간 자리로 본다. 장마다 수백 번 불러 값을 배열로 받는다. */
+  /** `balls` 의 `at` 부터 [x, y, z, 반지름]인 공이 화면에 드는지. 한 평면의 바깥에 통째로 있을 때만 거짓이다. `sweep` 이 있으면 공이 [x, y, z]만큼 쓸고 간 자리로 보고, 넷째 값만큼 넓힌다. 장마다 수백 번 불러 값을 배열로 받는다. */
   function holds(balls, at, over, sweep) {
-    const x = balls[at], y = balls[at + 1], z = balls[at + 2], r = balls[at + 3] + (over ? over[at / 4] : 0);
+    const x = balls[at], y = balls[at + 1], z = balls[at + 2], r = balls[at + 3] + (over ? over[at / 4] : 0) + (sweep ? sweep[3] : 0);
     for (let i = 0; i < 24; i += 4) {
       const near = planes[i] * x + planes[i + 1] * y + planes[i + 2] * z + planes[i + 3];
       if (near < -r && !(sweep && near + planes[i] * sweep[0] + planes[i + 1] * sweep[1] + planes[i + 2] * sweep[2] >= -r)) return false;

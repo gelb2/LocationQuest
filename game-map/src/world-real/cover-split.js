@@ -84,7 +84,7 @@ export function coverSplit(region, looking, sender) {
   if (sender) for (let i = 0; i < extra; i++) {
     const piece = new THREE.Mesh(empty, blank);
     piece.name = 'Cover piece';
-    piece.visible = piece.frustumCulled = piece.matrixAutoUpdate = piece.matrixWorldAutoUpdate = false;
+    piece.visible = piece.matrixAutoUpdate = piece.matrixWorldAutoUpdate = false;
     piece.userData.coverSide = 2;
     sender.hang(piece);
     pieces.push(piece);

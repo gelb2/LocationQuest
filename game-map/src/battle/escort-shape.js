@@ -5,7 +5,6 @@ import * as T from 'three';
 const shapes = {
   fused: { position: 3, normal: 3, uv: 2, part: 4, receives: 1 },
   paint: { position: 3, normal: 3, uv: 2 },
-  cast: { position: 3 },
 };
 /** 도형들을 하나로 잇고 정점마다 무리 번호를 적는다. `bone` 이 수면 그 도형 전체의 번호, 없으면 도형에 적힌 번호를 그대로 쓴다. */
 export function join(list, kind) {

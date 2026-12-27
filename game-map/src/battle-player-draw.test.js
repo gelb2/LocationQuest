@@ -14,7 +14,7 @@ fuseTank();
 const made = await stockAll({ list: [{ kind: 'heavy', spec: fleet.heavy[0] }], cards: true }), { player } = made, { mesh } = made.cards.cards, { array } = mesh.geometry.attributes.cardState.data;
 scene.draw(tankRoot);
 layer(tankRoot); field.ford = { phase: 0, surface: 0 };
-const undo = made.drawWith(drawn, { owe() {}, lay() {} });
+const undo = made.drawWith(drawn, { owe() {}, lay() {}, ahead: () => () => {} });
 after(() => { undo(); made.dispose(); });
 Object.assign(camera, { fov: 44, aspect: 16 / 9, near: .5, far: 9500 }); camera.updateProjectionMatrix();
 camera.position.set(0, 60, 150); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);

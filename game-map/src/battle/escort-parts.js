@@ -14,13 +14,13 @@ const loopSamples = 512;
 /** 기체의 길이(m). 단계를 고르는 화소와 그림판의 배율이 여기에서 정해진다. */
 export const tankLong = 8, podLong = 9.2;
 
-/** 한 덩이를 합쳐 단계의 도형 `tiers`, 그림자 도형 `cast`, 찍을 부품 `parts` 를 준다. `boneOf` 는 메시가 든 무리의 번호다. */
+/** 한 덩이를 합쳐 단계의 도형 `tiers`, 찍을 부품 `parts` 를 준다. `boneOf` 는 메시가 든 무리의 번호다. */
 function melt(fused, root, moves, boneOf, options) {
-  const made = fuse(root, { moves, fused, ...options }), other = made.find(mesh => mesh.material !== fused.material && mesh.material !== fused.gear), cast = [];
+  root.traverse(object => { object.castShadow = false; });
+  const made = fuse(root, { moves, fused, ...options }), other = made.find(mesh => mesh.material !== fused.material && mesh.material !== fused.gear);
   if (other) throw new Error('호위전차의 재질 하나가 합쳐지지 않았습니다: ' + other.material.type);
-  root.traverse(object => { if (object.userData.shadowOnly) cast.push({ geometry: object.geometry, bone: boneOf(object) }); });
   const parts = made.map(object => ({ object, bone: boneOf(object), levels: grains.map(grain => grain ? coarse(object.geometry, grain) : object.geometry) }));
-  return { parts, tiers: grains.map((_, tier) => join(parts.map(({ bone, levels }) => ({ geometry: levels[tier], bone })), 'fused')), cast: join(cast, 'cast') };
+  return { parts, tiers: grains.map((_, tier) => join(parts.map(({ bone, levels }) => ({ geometry: levels[tier], bone })), 'fused')) };
 }
 /** 물체 하나를 모든 단계에서 그대로 찍을 부품. */
 const whole = object => ({ object, levels: grains.map(() => object.geometry) });
@@ -81,7 +81,7 @@ export function tankParts({ tanks, fused, moduleRow, moduleBones }) {
     tank.updateShoes = () => {};
     tank.wheels.length = 0;
   });
-  return { body, guns, gunsCast: join(guns.flatMap(gun => gun ? [{ geometry: gun.cast }] : []), 'cast'), mounts, shots, bandShape, lensTiers: [lensShape, coarse(lensShape, grains[1])], halo, ring, turret, shoes: { plate, count: first.shoes.length, loop, loopSamples, totalLen } };
+  return { body, guns, mounts, shots, bandShape, lensTiers: [lensShape, coarse(lensShape, grains[1])], halo, ring, turret, shoes: { plate, count: first.shoes.length, loop, loopSamples, totalLen } };
 }
 
 /** 컨테이너는 몸통과 문이 무리 둘이다. */
@@ -91,8 +91,7 @@ export function podParts({ pods, fused }) {
   const flames = pod.nozzles.map(({ flame }) => flame), flame = { shapes: flames.map(each => settled(each, pod.root)), hue: flames[0].material.color };
   const stencil = join([{ geometry: settled(pod.stencilPlate, pod.frontDoor), bone: 1 }], 'paint'), stencilPaint = pod.stencilPlate.material;
   const hull = melt(fused, pod.root, new Set(), () => 0, { leave: new Set(flames) }), door = melt(fused, pod.frontDoor, new Set(), () => 1, { leave: new Set([pod.stencilPlate]) });
-  const both = (a, b, kind) => join([{ geometry: a }, { geometry: b }], kind);
   const shots = [shotOf('pod', pod.root, hull.parts, podLong), shotOf('door', pod.frontDoor, [...door.parts, whole(pod.stencilPlate)], podLong)];
   for (const { root, frontDoor } of pods) for (const part of [root, frontDoor]) strip(part, new Set());
-  return { tiers: grains.map((_, i) => both(hull.tiers[i], door.tiers[i], 'fused')), cast: both(hull.cast, door.cast, 'cast'), stencil, stencilPaint, flame, shots };
+  return { tiers: grains.map((_, i) => join([{ geometry: hull.tiers[i] }, { geometry: door.tiers[i] }], 'fused')), stencil, stencilPaint, flame, shots };
 }
