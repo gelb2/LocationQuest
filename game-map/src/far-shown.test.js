@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as stream from './world-real/tile-stream.js';
-import { Color, PerspectiveCamera } from 'three';
+import { Color, Matrix4, PerspectiveCamera, PlaneGeometry } from 'three';
 import { boxPick, makeFarGround, paintedWater, readBoxes, wetness } from './world-real/far-ground.js';
+import { groundSquares, heightLots, squareSpans } from './world-real/far-ground-grid.js';
+import { chooseSpans } from './world-real/part-spans.js';
 
 test('탐색에서 둘레의 조각이 다 서면 먼 땅과 상자를 끈다', () => {
   // three.js 는 visible 이 false 일 때만 건너뛴다. undefined 면 묵은 가림 값으로 계속 그린다.
@@ -332,4 +334,29 @@ test('땅에서 보면 그리는 끝 너머의 남산에 타워가 메시 하나
   }
   assert.ok(Math.abs(top - 254 - 236.7) < .1);
   assert.ok(foot < 126, '9km 밖 고리의 산꼭대기(126m)보다 아래까지 몸통이 있다');
+});
+
+test('먼 땅은 덩이마다 화면 밖과 건물 뒤를 골라 보낸다. 상자에는 셰이더가 놓는 높이가 모두 든다', () => {
+  const size = 200, pitch = 75, heights = Float32Array.from({ length: size * size }, (_, i) => Math.sin(i % size / 9) * 90 + Math.cos(Math.floor(i / size) / 7) * 60);
+  const lots = heightLots(heights, size), count = 96, plane = new PlaneGeometry(count * pitch, count * pitch, count, count).rotateX(-Math.PI / 2), all = plane.index.array.slice(), into = new Uint16Array(all.length), spans = squareSpans(count);
+  // 자료의 가장자리를 벗어난 격자도 본다.
+  for (const node of [[52, 52], [-20, 130]]) {
+    const middle = node.map(v => (v + count / 2) * pitch), used = groundSquares(into, all, { count, pitch, middle, cells: 1 << 12, corner: middle.map(v => v - 2400), size: 960, inner: 760, outer: 900, spans, lots, node, sink: 1.5 });
+    assert.equal(spans.drawn, used);
+    assert.ok(spans.count > 10 && spans.count < 64, `${spans.count}`);
+    let next = 0;
+    for (let i = 0; i < spans.count; i++) {
+      const [x0, y0, z0, x1, y1, z1] = spans.boxes.subarray(i * 6), length = spans.sizes[i * (spans.sizes.length / spans.start.length)];
+      assert.equal(spans.start[i], next); next += length;
+      for (let k = spans.start[i]; k < next; k++) {
+        const x = plane.attributes.position.getX(into[k]), z = plane.attributes.position.getZ(into[k]), at = v => Math.max(0, Math.min(size - 1, v)), y = heights[at(Math.round(z / pitch) + count / 2 + node[1]) * size + at(Math.round(x / pitch) + count / 2 + node[0])] - 1.5;
+        assert.ok(x >= x0 - .01 && x <= x1 + .01 && z >= z0 - .01 && z <= z1 + .01 && y >= y0 - .01 && y <= y1 + .01, `${i}: ${x} ${y} ${z}`);
+      }
+    }
+    assert.equal(next, used);
+  }
+  const camera = new PerspectiveCamera(44, 2, .5, 9000), starts = new Int32Array(576), counts = new Int32Array(576);
+  camera.position.set(0, 80, 0); camera.lookAt(500, 0, 0); camera.updateMatrixWorld();
+  chooseSpans(spans, new Matrix4(), camera, 400, starts, counts);
+  assert.ok(spans.total > 0 && spans.total < spans.drawn * .5, `${spans.total} / ${spans.drawn}`);
 });

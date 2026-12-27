@@ -267,9 +267,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   });
   const { onStage, everyTile } = drafts;
   // 종료 때 남은 조각의 계절 알림과 원경 나무·물결 그림도 조각 소유자가 정리한다.
-  lifetime.defer(() => {
-    for (const tile of everyTile()) for (const dispose of tile.lifetime) dispose();
-  });
+  lifetime.defer(() => { for (const tile of everyTile()) for (const dispose of tile.lifetime) dispose(); });
   const stopRequests = () => {
     for (const tile of everyTile()) {
       tile.controller.abort();
