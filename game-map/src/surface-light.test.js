@@ -9,7 +9,11 @@ test('꺼진 점조명은 모든 기기에서 표면의 빛 계산을 건너뛴�
   const now = THREE.ShaderChunk.lights_fragment_begin, points = now.slice(now.indexOf('NUM_POINT_LIGHTS > 0 ) && defined'), now.indexOf('NUM_SPOT_LIGHTS > 0 ) && defined'));
   assert.match(points, /if \( directLight\.visible \) RE_Direct\(/);
   assert.equal(now.split('if ( directLight.visible ) ').length, 2, '햇빛과 다른 조명은 그대로 계산한다');
-  assert.equal(now.replace('if ( directLight.visible ) ', ''), before.lights_fragment_begin);
+  // 꺼진 점조명은 거리와 감쇠를 셈하기 앞서 건너뛴다. 탐색에서는 점조명 다섯이 모두 꺼져 있다.
+  const gate = /if \( pointLight\.color != vec3\( 0\.0 \) \) \{\s*(getPointLightInfo\([\s\S]*?RE_Direct\([^;]*;)\s*\}/;
+  assert.match(points, gate);
+  const bare = text => text.replace(/\s+/g, ' ');
+  assert.equal(bare(now.replace(gate, '$1').replace('if ( directLight.visible ) ', '')), bare(before.lights_fragment_begin));
 });
 
 test('데스크톱은 표면의 반짝임과 하늘 반사를 원래 식으로 계산한다', () => {

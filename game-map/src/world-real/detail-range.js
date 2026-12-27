@@ -51,7 +51,7 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
   /** From above, poles and boxes are smaller than a pixel until the map is enlarged. */
   function showDetails(enlarged) {
     for (const part of squares) part.visible = enlarged;
-    for (const { mesh } of crowds.list) mesh.visible = enlarged || !tiny.has(mesh.name);
+    for (const { mesh } of crowds.list) mesh.visible = !mesh.userData.make && (enlarged || !tiny.has(mesh.name));
   }
   return {
     add,

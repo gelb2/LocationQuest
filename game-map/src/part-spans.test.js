@@ -418,3 +418,74 @@ test('덩어리 하나가 커도 그 안에서 쉬고, 결과는 쉬지 않을 �
     assert.equal(sent, want, `${level}단계`);
   }
 });
+
+test('휴대폰 전투에서 같은 시야만 다시 쓰고 이동·회전·확대·건물 가림은 즉시 반영한다', async () => {
+  const { spanView } = await import('./world-real/part-spans.js');
+  const camera = eye(0, 185), view = spanView(camera);
+  const world = new THREE.Matrix4(), { spans } = pack().packed.geometry.userData;
+  const starts = new Int32Array(100), counts = new Int32Array(100);
+  spans.asleep = new Uint8Array(spans.count);
+  let inside = true, covered = false;
+  const gate = () => inside, cover = { touches: () => covered };
+  const pick = (on, side = 0) => {
+    view.enabled = on;
+    const n = chooseSpans(spans, world, camera, 652, starts, counts, gate, side, cover);
+    return [spans.total, ...starts.subarray(0, n), ...counts.subarray(0, n)];
+  };
+  const check = (side = 0) => {
+    const before = pick(false, side);
+    assert.deepEqual(pick(true, side), before);
+    return before;
+  };
+  assert.ok(check()[0] > 0);
+  assert.deepEqual(check(), check());
+  assert.equal(view.stats.views, 1);
+  assert.equal(view.stats.reads, 3);
+  assert.equal(view.stats.shifted, 3);
+  camera.position.x += .00001; camera.updateMatrixWorld();
+  check();
+  camera.zoom = 3; camera.updateProjectionMatrix();
+  check();
+  assert.equal(view.stats.views, 3);
+  world.makeTranslation(-180, 1, 20); check();
+  world.makeRotationY(.18); check();
+  world.makeScale(-1, 1, .8); check();
+  world.identity(); check();
+  assert.equal(view.stats.shifted, 7);
+  spans.asleep.fill(1); assert.deepEqual(check(), [0]);
+  spans.asleep.fill(0); inside = false; assert.deepEqual(check(), [0]);
+  inside = true; covered = false; assert.deepEqual(check(2), [0]);
+  covered = true; assert.ok(check(2)[0] > 0); assert.deepEqual(check(1), [0]);
+  const { reads } = view.stats;
+  view.dispose();
+  assert.ok(check()[0] > 0);
+  assert.equal(view.stats.reads, reads);
+});
+
+test('붙은 방위에서 0개인 면과 아래쪽, 방위 경계, 모든 층의 그리기 구간을 보존한다', async () => {
+  const { spanView } = await import('./world-real/part-spans.js');
+  const camera = eye(0, 185), view = spanView(camera), world = new THREE.Matrix4();
+  const turns = { start: new Uint32Array(84), sizes: new Uint32Array(84), low: new Float32Array([Infinity]) };
+  let at = 0;
+  for (let i = 0; i < 84; i++) {
+    turns.start[i] = at;
+    at += turns.sizes[i] = i % 3 ? 12 : 0;
+  }
+  const spans = { boxes: [-8,-3,-10,8,12,10], count: 1, sizes: new Uint32Array(steps).fill(at), start: [0], turns };
+  const starts = new Int32Array(84), counts = new Int32Array(84);
+  const pick = (enabled, pixels) => {
+    view.enabled = enabled;
+    const n = chooseSpans(spans, world, camera, 650, starts, counts, undefined, 0, undefined, pixels);
+    return [spans.total, ...starts.subarray(0, n), ...counts.subarray(0, n)];
+  };
+  for (let i = 0; i < 72; i++) {
+    const yaw = Math.PI / 36 * i;
+    camera.position.set(Math.sin(yaw) * 185, i % 2 ? 72 : -13, Math.cos(yaw) * 185);
+    camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+    for (const width of [0, .15, .4, 1, 2, 5, 8, 20, 50]) assert.deepEqual(pick(true, width), pick(false, width));
+  }
+  assert.equal(view.stats.faces, 72 * 9);
+  view.reset();
+  assert.deepEqual(view.stats, { reads: 0, views: 0, shifted: 0, faces: 0 });
+  view.dispose();
+});

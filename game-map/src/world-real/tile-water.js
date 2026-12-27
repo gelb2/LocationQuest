@@ -2,7 +2,7 @@
 // 조각의 물과 젖은 물가, 물가의 물건과 빛.
 import * as THREE from 'three';
 import { shoreDetailSteps } from '../mapped/shore-details.js';
-import { hanRiver, isBrook, isWide } from '../mapped/water-level.js';
+import { hanRiver, isBrook, isLake, isWide } from '../mapped/water-level.js';
 import { bankJoinSteps } from './bank-join.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { shoreHighlightSteps } from './shore.js';
@@ -22,12 +22,12 @@ function shareCurrents(data) {
   if (water.length < 2) return data;
   const lines = water.flatMap(w => w.flows ?? []);
   if (!lines.length) return data;
-  const kind = w => w.sourceId === hanRiver ? 'han' : isWide(w) ? 'wide' : isBrook(w) ? 'brook' : 'river';
+  const kind = w => w.sourceId === hanRiver ? 'han' : isLake(w) ? 'lake' : isWide(w) ? 'wide' : isBrook(w) ? 'brook' : 'river';
   const supplied = new Set(water.filter(w => w.flows?.length).map(kind));
   let copy;
   for (const [i, item] of water.entries()) {
     const group = kind(item);
-    if (group === 'han' || supplied.has(group)) continue;
+    if (group === 'han' || group === 'lake' || supplied.has(group)) continue;
     supplied.add(group);
     copy ??= water.slice();
     copy[i] = { ...item, flows: lines };

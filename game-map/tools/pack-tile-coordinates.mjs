@@ -29,12 +29,14 @@ export function encodeCoordinates(raw) {
   return Buffer.concat([header, Buffer.from(text), Buffer.from(low), Buffer.from(mid), Buffer.from(high)]);
 }
 
-export function packTileCoordinates(root, onlyLayer) {
+/** `only`를 주면 그 층('조각/층')만 묶는다. */
+export function packTileCoordinates(root, onlyLayer, only) {
   const path = join(root, 'tiles/index.json'), index = JSON.parse(readFileSync(path));
   for (const [id, tile] of Object.entries(index.tiles)) {
     if (onlyLayer !== undefined && !Object.hasOwn(tile.layers, onlyLayer)) throw new Error('지도 층 누락 ' + id + '/' + onlyLayer);
     for (const [name, layer] of Object.entries(tile.layers)) {
       if (onlyLayer !== undefined && name !== onlyLayer) continue;
+      if (only && !only.includes(id + '/' + name)) continue;
       const [hash, size] = layer;
       if (name === 'elevation' || size < 8000) continue;
       const file = join(root, 'tiles', id, name + '-' + hash.slice(0, 12));

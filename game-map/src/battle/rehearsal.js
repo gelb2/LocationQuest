@@ -3,8 +3,10 @@
 import * as THREE from 'three';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { spanView } from '../world-real/part-spans.js';
+import { tier } from '../world-real/picture-size.js';
 import { spare } from './cut.js';
-import { batches, camera, layer, scene, sprites } from './scene.js';
+import { batches, camera, drawn, layer, scene, sprites } from './scene.js';
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 
 /** `smoke` 는 먼지·불길·대공포·순항 미사일·쇠막대·도하(smoke.js)이고 `escort` 는 호위전차의 그림이다. 부품을 합치지 않는 검수판에는 `escort` 가 없다. */
@@ -51,6 +53,9 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
         warmTankShadows([tankRoot, ...weaponModules], shadowWarm, prepare),
         ford.warm(field.weave),
       ]);
+      if (tier !== 'phone') return;
+      const view = drawn.view = spanView(camera);
+      lifetime.defer(() => { view.dispose(); drawn.view = undefined; });
     },
     clear() {
       for (const root of [...samples.children]) root.removeFromParent();

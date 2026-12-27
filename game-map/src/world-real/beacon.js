@@ -7,7 +7,7 @@ export function makeBeacon(scene, ground) {
   const uniforms = { seconds: { value: 0 }, tint: { value: new THREE.Color('#ffc23d') } };
   const layer = (geometry, fragment) => {
     const mesh = new THREE.Mesh(geometry, new THREE.ShaderMaterial({
-      ...keepAlpha, uniforms, side: THREE.DoubleSide,
+      name: 'Place mark', ...keepAlpha, uniforms, side: THREE.DoubleSide,
       vertexShader: 'varying vec2 at; varying vec3 face; void main() { at = uv; face = normalMatrix * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
       fragmentShader: `varying vec2 at; varying vec3 face; uniform float seconds; uniform vec3 tint; void main() { float light; ${fragment} gl_FragColor = vec4(tint * light, 1.); }`,
     }));
