@@ -526,11 +526,24 @@ export function homeEnd({ first, count }, home) {
   return end;
 }
 
+/** 떼어 낼 때 읽지 않는 속성. */
+const unread = name => name === 'coverOwner' || name === 'lift';
+/** `cutOut` 이 GPU를 기다리지 않고 읽을 수 있으면 참. 처음 물을 때 읽을 구간을 옮기기 시작한다. */
+export function cutReady({ geometry: { index, attributes, userData: { spans } } }, home, first, count) {
+  const from = spans.start[home], last = homeEnd(spans, home) - 1;
+  let ready = !index.ahead || index.ahead(from, spans.start[last] + spans.sizes[last * steps] - from);
+  for (const name in attributes) {
+    const attribute = attributes[name], { itemSize } = attribute;
+    if (!unread(name) && attribute.ahead && !attribute.ahead(first * itemSize, count * itemSize)) ready = false;
+  }
+  return ready;
+}
+
 /** 묶음에서 꼭짓점 `[first, first + count)` 를 쓰는 삼각형만 따로 떼어 낸다. 색인은 떼어 낸 꼭짓점 기준이고 마감은 세 성분으로 푼다. `wanted` 로 삼각형을 더 고른다. */
 export function cutOut(mesh, home, first, count, wanted) {
   const { geometry } = mesh, { spans } = geometry.userData, from = spans.start[home], last = homeEnd(spans, home) - 1, total = spans.start[last] + spans.sizes[last * steps] - from, index = part(geometry.index, from, total), attributes = {}, corners = [];
   for (const [name, attribute] of Object.entries(geometry.attributes)) {
-    if (name === 'coverOwner' || name === 'lift') continue;
+    if (unread(name)) continue;
     const { itemSize, normalized } = attribute, array = part(attribute, first * itemSize, count * itemSize);
     if (isHalf(attribute)) {
       const width = name === 'finish' ? 3 : itemSize, plain = new Float32Array(count * width);
