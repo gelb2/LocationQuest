@@ -20,6 +20,7 @@ import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/fact
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
 import { copyOf, levelsOf, recycleCopies } from './unit-copy.js';
 import { openUnitDraw, unitDraw } from './unit-draw.js';
+import { openUnitCards } from './unit-cards.js';
 import { unitShape } from './unit-draw-shape.js';
 import { returnSources } from './unit-sources.js';
 import { dropOnUpload, sceneLifetime } from '../webgl-resources.js';
@@ -152,6 +153,8 @@ export function stockUnits(renderer, models, prepare) {
   const capacity = { heavy: 7, light: 7, air: 8, jet: 7 };
   const crowd = openUnitDraw({ rows: Object.entries(fleet).reduce((sum, [kind, specs]) => sum + capacity[kind] * specs.length, 0), among: enemyGroup, burning: crushedWrecks, lifetime: stock });
   scene.draw(crowd.group);
+  const cards = openUnitCards({ renderer, lifetime: stock, prepare, kinds: crowd.kinds, burning: crushedWrecks, land: (x, z, y) => field.height(x, z, y) });
+  scene.draw(cards.group);
   async function assemble({ kind, spec }) {
     const requested = trace && performance.now();
     const loading = models.model(spec);
@@ -242,10 +245,14 @@ export function stockUnits(renderer, models, prepare) {
     await submit(spec, 'gunWreckDraw', gunWarm, wreck.meshes(0, true));
     if (stopped) return;
     // 묶어 그리는 메시도 로딩에서 한 번 그려 셰이더와 버퍼를 올린다.
-    const together = await prepare(() => stopped ? undefined : crowd.entries(crowd.join(spec, shape, free, charredPair(kind === 'jet' ? 'air' : kind))));
-    if (!together) return;
-    await submit(spec, 'groupDraw', mainWarm, together[0]);
+    const group = await prepare(() => stopped ? undefined : crowd.join(spec, shape, free, charredPair(kind === 'jet' ? 'air' : kind)));
+    if (!group) return;
+    const together = crowd.entries(group);
+    await submit(spec, 'groupDraw', mainWarm, [...together[0], ...cards.entries(group)]);
     await submit(spec, 'groupShadowDraw', shadowWarm, together[1]);
+    if (stopped) return;
+    // 그림판을 찍는다. 읽기와 압축은 다음 기종을 짓는 동안 이어지고, 다 끝나기를 next() 가 기다린다.
+    await prepare(() => stopped || cards.shoot(kind, spec, group));
     if (stopped) return;
     const sources = new Set();
     await submit(spec, 'wreckFadeDraw', mainWarm, wreck.wreckFades(wreckFades, sources));
@@ -303,7 +310,7 @@ export function stockUnits(renderer, models, prepare) {
       const total = kinds.size + pending.size;
       const progress = () => onProgress?.({ done: kinds.size, total });
       progress();
-      return Promise.all(Array.from({ length: models.lanes }, () => preload(progress))).finally(models.dispose);
+      return Promise.all(Array.from({ length: models.lanes }, () => preload(progress))).finally(models.dispose).then(() => stopped || cards.settled());
     },
     prioritize(entries) {
       const first = entries.filter(entry => pending.has(entry.spec.id));
@@ -346,11 +353,11 @@ export function stockUnits(renderer, models, prepare) {
     },
     /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
     drawWith(drawn, shadows) {
-      drawn.placed = () => crowd.arrange(camera, shadows, field.clock);
+      drawn.placed = () => { crowd.arrange(camera, shadows, field.clock); cards.arrange(camera); };
       shadows.before = (frame, redrawn) => crowd.shade(frame, redrawn, shadows);
       return () => { drawn.placed = shadows.before = undefined; };
     },
-    crowd, grouping: unitDraw,
+    crowd, cards, grouping: unitDraw,
     collect: recycle.collect,
     inventory: recycle.inventory,
     owner,

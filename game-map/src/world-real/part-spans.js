@@ -7,7 +7,6 @@ import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
 import { touch } from './picture-size.js';
 import { coveredByBuildings } from '../shared/building-cover.js';
-import { plainFrom } from './ground-surface.js';
 import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
 import { edgeOf, stagesOf } from './stage-paint.js';
 import { openStages, stageAt, stageEye, stageFrame, stateOf } from './stage-pick.js';
@@ -344,7 +343,7 @@ export function* cellSpanSteps({ index, attributes: { position: { array: at } } 
     for (let k = 0; k < 3; k++) for (let axis = 0; axis < 3; axis++) { const value = (axis === 2 ? south : 1) * at[array[i + k] * 3 + axes[axis]]; if (value < lot.box[axis]) lot.box[axis] = value; if (value > lot.box[axis + 3]) lot.box[axis + 3] = value; }
   } };
   for (let i = 0; i < count; i += mergeStep * 3) { sortOut(i, Math.min(count, i + mergeStep * 3)); yield; }
-  const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true, ...laid && { laid } }, sorted = new array.constructor(count);
+  const spans = { count: lots.size, start: new Uint32Array(lots.size), sizes: new Uint32Array(lots.size * steps), boxes: new Float32Array(lots.size * 6), whole: true, ...laid && { laid, kind: 'water' } }, sorted = new array.constructor(count);
   let from = 0, n = 0;
   const order = [...lots].sort(([a], [b]) => a - b);
   if (heights) for (const { box } of lots.values()) [box[1], box[4]] = heights;
@@ -449,9 +448,11 @@ export const narrowest = (camera, handheld = touch) => !handheld ? camera.isPers
  * 그 끝 밖을 그리는 먼 땅은 `spans.beyond` 를 켠다.
  * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js).
  * `staged` 는 { rule, lists } 다. 조건표의 한 줄 `rule` 로 구간마다 단계를 정해 `lists` 의 `단계 + 3 × (머무름 0, 나감 1, 들어옴 2)` 번째에 담는다.
- * `rule` 이 없으면 모두 0번에 담는다. `ring` 이 참이면 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 구간을 빼고, 원에 걸친 구간은 `lists` 의 9번에 담는다.
- * `part` 는 땅의 메시가 맡은 칸이다: `wet` 이 참이면 물 칸, 거짓이면 마른 칸(wet-cells.js), `far` 가 참이면 통째로 `plainFrom` 보다 먼 칸, 거짓이면 나머지다. 직교 카메라에는 먼 칸이 없다. */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part, ring = false) {
+ * `rule` 이 없으면 모두 0번에 담는다.
+ * `part` 는 땅의 메시가 맡은 칸이다: `wet` 이 참이면 물 칸, 거짓이면 마른 칸(wet-cells.js), `far` 가 참이면 통째로 LOD 경계보다 먼 칸, 거짓이면 나머지다. 직교 카메라에는 먼 칸이 없다.
+ * `line` 은 이 메시의 조건표 한 줄이다. 땅의 LOD 경계를 여기서 읽고, `spans.beyond` 를 켠 것은 눈에서 이 줄의 끝까지만 그린다.
+ * `ring` 이 참이면 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 구간을 빼고, 원에 걸친 구간은 `lists` 의 9번에 담는다. */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part, line, ring = false) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
   for (let i = 0; i < 6; i++) {
     const axis = i >> 1, sign = i % 2 ? -1 : 1;
@@ -463,6 +464,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single;
   if (!staged) { single[0].starts = starts; single[0].counts = counts; }
   for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
+  const plainFrom = part ? line.lod.m[0] : 0, end = spans.beyond && line ? line.end.m : Infinity;
   if (spans.beyond) within = undefined;
   for (let i = 0, flock = 0; i < many; i++) {
     if (flocks?.from[flock] === i && apart(flocks.boxes, flock++ * 6, sides, place, within, ring)) { i = flocks.to[flock - 1] - 1; continue; }
@@ -491,6 +493,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
     if (!flat) {
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
       away = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      if (away > end) continue;
     }
     // 직교 카메라(그림자)는 늘 자세한 지붕을 고른다.
     if (rough && rough.far !== (pixels > 0 && !flat && rough.error * scale < away)) continue;
@@ -520,11 +523,11 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   return lists[0].drawn;
 }
 
-/** 재질의 종류마다 읽는 조건표의 줄. 화면(전투, 일반모드, 터치)이 바뀌면 다시 적는다. */
+/** 종류마다 읽는 조건표의 줄. 벽은 재질의 종류로, 땅은 맡은 칸(`groundPart`)으로, 나머지는 구간 목록의 `spans.kind` 로 찾는다. 화면(전투, 일반모드, 터치)이 바뀌면 다시 적는다. */
 const own = { from: undefined, lines: undefined };
 function ruleOf(kind) {
   const { rules } = stageEye();
-  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ruin: rules.ruin }; }
+  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ruin: rules.ruin, ground: rules.ground, water: rules.water, ridge: rules.ridge }; }
   return own.lines[kind];
 }
 
@@ -593,7 +596,7 @@ export function spanSender(renderer, within, region) {
     if (set) { set.refresh(stageFrame()); cut = side === 2 || side !== 1 && set.fades(material); }
     staged.rule = set && ruleOf(set.kind);
     edge = mesh.userData.ringed && ringOn(camera) ? edgeOf(material, stageFrame()) : undefined;
-    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, narrowest(camera), staged, mesh.userData.groundPart, Boolean(edge));
+    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, narrowest(camera), staged, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind), Boolean(edge));
     for (const { starts, drawn } of lists) for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     now = lists[0];
   };

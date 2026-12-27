@@ -6,7 +6,7 @@ import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import * as T from 'three';
 import { makeFarGround, readBoxes } from '../../game-map/src/world-real/far-ground.js';
-import { ringGeometry } from '../../game-map/src/world-real/far-ridges.js';
+import { pictureGeometry, ringGeometry } from '../../game-map/src/world-real/far-ridges.js';
 import { resetRing, setRing } from '../../game-map/src/world-real/stand-ring.js';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 12);
@@ -83,7 +83,7 @@ export function scenes() {
     ground.dispose();
     out.push(`${name} 버림 | ${gone} ${closed}`);
   }
-  out.push(`고리 | ${shape(ringGeometry())}`);
+  out.push(`고리 | ${shape(ringGeometry())}`, `능선 임포스터 | ${shape(pictureGeometry())}`);
   return out.join('\n') + '\n';
 }
 

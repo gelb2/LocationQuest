@@ -3,7 +3,6 @@ import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
 import { detailLayer, highAbove } from './detail-range.js';
-import { cellSpans } from './part-spans.js';
 import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { packedPicture } from './packed-picture.js';
@@ -14,8 +13,8 @@ import { boxMarks, boxTones, farBoxes, plainTone } from './far-boxes.js';
 import { boxPaint } from './far-box-paint.js';
 import { unpackBoxes } from './far-box-file.js';
 import { groundSquares, heightLots, squareSpans } from './far-ground-grid.js';
-import { ridgeOuter, ringGeometry } from './far-ridges.js';
-import { groundPaint, ridgePaint, sink, squeezeFrom } from './far-shaders.js';
+import { farRidges, ridgeReach } from './far-ridges.js';
+import { groundPaint, sink } from './far-shaders.js';
 import { groundLap, standRing } from './stand-ring.js';
 import { wallCards } from './wall-cards.js';
 
@@ -24,8 +23,8 @@ export { builtAt, paintedWater, wetness } from './far-shaders.js';
 
 // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
 const cells = 96;
-// The heights come from a texture in the shader, so a square of the ridges is as tall as the city's lowest and highest ground (m).
-const landHeights = [-120, 1000];
+// The heights come from a texture in the shader, so the grid's sphere holds the city's highest ground (m).
+const tallest = 1000;
 
 /** 먼 땅의 고도, 그림, 상자 파일. 압축본은 fetchLayer 가 .gz 를 붙여 부른다. */
 const groundFiles = ({ heights, picture, boxes }) => [
@@ -101,6 +100,8 @@ const landAt = (heights, size, pitch, first) => {
 
 export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, cards, han, models } = {}) {
   const { pitch, size } = meta.heights, lots = heightLots(heights, size);
+  // 능선의 윤곽을 구하는 스레드가 쓰는 높이(0.1m). 그림에 올린 높이는 올린 뒤 비운다.
+  const tenths = Uint16Array.from(heights, value => Math.round(value * 10));
   // Scene x and z of the first height and of the picture's north-west corner.
   const first = new THREE.Vector2(meta.west - east0 + pitch / 2, north0 - meta.north + pitch / 2), land = landAt(heights, size, pitch, first);
   const { field, map } = groundTextures(heights, size, picture, anisotropy);
@@ -113,7 +114,6 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     farGlow: { value: 0 },
     farLift: { value: 0 },
     ...han?.uniforms,
-    farRidgeInner: { value: 800 },
   };
   // 그림의 물이 가까운 물과 함께 바뀌도록 같은 빛을 받는다.
   const water = { color: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() },
@@ -122,7 +122,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
   const squares = geometry.index.array.slice(), drawnFor = {}, spans = geometry.userData.spans = squareSpans(cells);
   // 격자는 보는 지점을 따라다니고 높이는 셰이더가 정한다. 공이 격자와 가장 높은 산까지 담는다.
-  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(cells * pitch / Math.SQRT2, landHeights[1]));
+  geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(cells * pitch / Math.SQRT2, tallest));
   geometry.index.setUsage(THREE.DynamicDrawUsage);
   /** 지은 조각이 제 땅을 그리는 칸과 그리는 끝 밖의 칸을 뺀다. 거리는 100m 단위로 넉넉히 잡아 그리는 끝이 조금씩 바뀌는 동안 다시 모으지 않는다. 카메라 둘레의 원을 쓰는 동안에는 원의 가운데와 반지름으로 뺀다. */
   function thin(x, z, cellMask, west, north, size, inner, outer) {
@@ -148,17 +148,13 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   // 창 그림을 함께 읽을 벽이 없는 지도(광주)는 네 배 작은 것을 굽는다. 상자는 가까이 오지 않는다.
   const ownCards = cards ? undefined : wallCards(anisotropy, 128), paints = [false, true].map(split => boxPaint(uniforms, cards ?? ownCards, split));
   const standing = farBoxes(meta, boxes, [east0, north0], models, { veil: cells * pitch / 2, land, paint: paints[0], edgePaint: paints[1], uniforms }), marks = boxMarks(standing, uniforms.farCellSize.value);
-  // The ridges past the end of what is drawn on the ground: the heights alone, no buildings and no shadows; the air pales them towards the sky.
-  const ridgeGeometry = ringGeometry(), ridgeMaterial = ridgePaint(map, uniforms, han);
-  ridgeGeometry.userData.spans = Object.assign(cellSpans(ridgeGeometry, 2400, landHeights), { beyond: true, squeezed: true });
-  const ridge = new THREE.Mesh(ridgeGeometry, ridgeMaterial);
-  Object.assign(ridge, { frustumCulled: false, name: 'Far ridges', visible: false });
-  ridge.layers.set(detailLayer);
+  const ridges = farRidges(map, uniforms, { heights: tenths, size, pitch, west: first.x, north: first.y, edge: 20, sink }, lots);
+  for (const ridge of ridges.meshes) ridge.layers.set(detailLayer);
 
   for (const each of standing.meshes) each.layers.set(detailLayer);
   // The boxes stand in scene metres; the grid moves under them.
   const group = new THREE.Group();
-  group.add(mesh, ...standing.meshes, ridge, edge.mesh);
+  group.add(mesh, ...standing.meshes, ...ridges.meshes, edge.mesh);
   group.visible = false;
   const follows = {};
   let dusk = 0;
@@ -168,35 +164,30 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     /** Reach of the grid from where the camera looks. */
     reach: cells * pitch / 2,
     /** How far from the eye the farthest ridge is drawn, after it is drawn nearer along its sight line. */
-    ridgeReach: squeezeFrom + 3000 * (1 - Math.exp(-(ridgeOuter - squeezeFrom) / 6000)),
+    ridgeReach,
     /** 조각이 따로 그리거나 무너진 건물의 상자를 숨긴다(far-boxes.js `boxMarks`). */
     marks,
     /** Drawn past `inner` metres of the aim and where a tile is not built yet (`cells`, whose north-west corner is at `corner`), out to `outer` metres.
      * On the ground the ring around the camera (stand-ring.js) takes the place of `inner`. The grid's nodes stay on the heights' nodes. */
-    update(camera, target, { inner, outer = 1e9, cells, corner, size, shown, ridges = 0 }) {
+    update(camera, target, { inner, outer = 1e9, cells, corner, size, shown, ridges: ends = 0, seconds = 0, battle = false }) {
       const aerial = Boolean(han) && camera.userData.mapAerial === true;
       // 높이 물러난 자유모드에서는 해 질 무렵 산의 그늘이 검은 구멍으로 보이지 않게 옅은 하늘빛을 더한다. 첫 화면과 땅에서 본 지도, 전투는 그대로다.
       uniforms.farLift.value = camera.userData.mapAerial ? dusk * .45 * highAbove(camera.userData.mapHeight) : 0;
-      group.visible = shown || ridges > 0;
+      group.visible = shown || ends > 0;
       mesh.visible = shown;
       if (shown) edge.update(cells, corner, size);
       edge.mesh.visible = shown && edge.mesh.geometry.drawRange.count > 0;
       for (const each of standing.meshes) each.visible = shown;
-      ridge.visible = ridges > 0;
-      if (!group.visible) return;
       const sx = first.x + Math.round((target.x - first.x) / pitch) * pitch;
       const sz = first.y + Math.round((target.z - first.y) / pitch) * pitch;
-      if (ridges > 0) {
-        ridge.position.set(sx, 0, sz);
-        uniforms.farRidgeInner.value = ridges;
-        uniforms.farAim.value.set(target.x, target.z);
-      }
+      ridges.update(camera, target, sx, sz, { from: ends, seconds, battle });
+      if (!group.visible) return;
+      uniforms.farAim.value.set(target.x, target.z);
       if (!shown) return;
       mesh.position.set(sx, 0, sz);
       thin(sx, sz, cells, corner[0], corner[1], size, inner, outer);
       Object.assign(follows, { inner, outer, cells, corner, size, aerial, ring: standRing.value.y > 0 });
       standing.follow(camera, target, follows);
-      uniforms.farAim.value.set(target.x, target.z);
       uniforms.farInner.value = inner;
       uniforms.farOuter.value = outer;
       uniforms.farCells.value = cells;
@@ -209,7 +200,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       dusk = profile.waterDusk ?? 0;
     },
     dispose() {
-      for (const item of [geometry, edge.mesh.geometry, material, standing.geometry, ...paints, ...ownCards ? [ownCards] : [], ridgeGeometry, ridgeMaterial, field, map]) item.dispose();
+      for (const item of [geometry, edge.mesh.geometry, material, standing.geometry, ...paints, ...ownCards ? [ownCards] : [], field, map, ridges]) item.dispose();
       picture.close?.();
     },
   };

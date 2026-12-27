@@ -1070,7 +1070,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** 첫 화면이 그리는 거리 안의 조각인가. 내려가는 동안 뒤로 벗어난 조각은 숨고, 숨은 조각부터 칸을 내준다. */
   const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
   /** 조각 바깥의 먼 땅과 강, 명소, 안개를 조각 둘레에 맞춘다. 탐색과 전투, 첫 화면이 함께 쓴다. `drawn` 은 조각을 그리는 끝, `ring` 은 카메라 둘레에 조각의 벽과 땅이 서는 원의 반지름, `end` 는 땅에서 볼 때 안개가 다 덮는 끝이다. */
-  function surround(camera, target, seconds, { above, end, drawn, ring = 0, cells, corner }) {
+  function surround(camera, target, seconds, { above, end, drawn, ring = 0, cells, corner, battle: fighting = false }) {
     const shown = Boolean(far), inner = drawn - groundLap;
     // 땅에서 본 모습이 위에서 본 모습으로 바뀌는 동안(mapShare)에는 먼 산줄기도 함께 그린다.
     const onGround = !above || camera.userData.mapShare !== undefined;
@@ -1078,7 +1078,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     drawBuildingCover(camera, hiders.faces, hiders.choose(camera, tiles.values(), whole, cover?.region, target, narrowest(camera), film.picture.height));
     far?.marks(tiles, battle?.fallen);
     film.reach(camera.userData.mapAerial && far ? far.reach : end, end);
-    far?.update(camera, target, { inner, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0 });
+    far?.update(camera, target, { inner, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, seconds, battle: fighting });
     // 땅에서는 안개가 옅은 데서 넘겨주므로 가까운 물이 끝나는 줄을 먼 물이 안쪽부터 받친다.
     han?.update(target, ring ? inner : drawn, above && far ? far.reach * Math.SQRT2 : end, shown, seconds, camera.userData.mapHeight);
     landmarksFar?.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown, above || !far ? 0 : end);
@@ -1477,7 +1477,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           if (far) farLoads.mend().then(whole => { if (whole && !closed) fetchFar(); });
           else fetchFar();
         }
-        surround(camera, target, reduced ? 0 : seconds, { above, end, drawn, ring, cells, corner });
+        surround(camera, target, reduced ? 0 : seconds, { above, end, drawn, ring, cells, corner, battle: Boolean(battleView) });
       }
       furnish(camera, target, seconds, reduced, battleView);
       sky.follow(camera);
