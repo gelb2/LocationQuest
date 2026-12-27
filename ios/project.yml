@@ -19,6 +19,12 @@ targets:
       - path: web
         type: folder
         buildPhase: resources
+    # 맥에서 돌 때 결과를 이 맥의 루프백 주소로 보낸다(Report/HostLink.swift).
+    info:
+      path: Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
     configFiles:
       Debug: local.xcconfig
       Release: local.xcconfig

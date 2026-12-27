@@ -11,14 +11,14 @@ final class WebFiles: NSObject, WKURLSchemeHandler {
     private(set) var asked: [[Any]] = [], missing: [String] = []
     private var live = Set<ObjectIdentifier>()
     private let queue = DispatchQueue(label: "files", qos: .userInitiated, attributes: .concurrent), began = Date()
-    private let packed = Bundle.main.bundleURL.appendingPathComponent("web"), newer = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("web")
+    private static let packed = Bundle.main.bundleURL.appendingPathComponent("web")
+    private let newer = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("web")
     /// 판마다 주소와 묶음 속 파일을 잇는 표.
     private let lists: [String: [String: String]], answers: [String: String]
     private static let types = ["html": "text/html; charset=utf-8", "js": "text/javascript", "mjs": "text/javascript", "css": "text/css", "json": "application/json", "webp": "image/webp", "png": "image/png", "jpg": "image/jpeg", "svg": "image/svg+xml", "wasm": "application/wasm", "ogg": "audio/ogg", "m4a": "audio/mp4", "mp3": "audio/mpeg", "woff2": "font/woff2", "webmanifest": "application/manifest+json"]
 
     override init() {
-        let root = packed
-        func read<Value: Decodable>(_ name: String, _ plain: Value) -> Value { (try? JSONDecoder().decode(Value.self, from: Data(contentsOf: root.appendingPathComponent(name)))) ?? plain }
+        func read<Value: Decodable>(_ name: String, _ plain: Value) -> Value { (try? JSONDecoder().decode(Value.self, from: Data(contentsOf: WebFiles.packed.appendingPathComponent(name)))) ?? plain }
         let names = read("builds.json", [String]())
         builds = names
         answers = read("api.json", [String: String]())
@@ -30,7 +30,7 @@ final class WebFiles: NSObject, WKURLSchemeHandler {
         live.insert(id)
         asked.append([(Date().timeIntervalSince(began) * 10).rounded() / 10, path])
         var places = [newer.appendingPathComponent(build + path)]
-        if let file = lists[build]?[path] { places.append(packed.appendingPathComponent("files/" + file)) }
+        if let file = lists[build]?[path] { places.append(Self.packed.appendingPathComponent("files/" + file)) }
         let answer = answers[path] ?? (path.hasPrefix("/api/me/") ? "{\"places\":[]}" : nil)
         queue.async { [self, places] in
             var data = answer.map { Data($0.utf8) }

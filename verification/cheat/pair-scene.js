@@ -49,8 +49,8 @@
     await until(() => { let left = 0; for (const b of chosen) { if (b.state !== 'ruined') left++; if (b.state === 'intact') game.damageBuilding(b, b.maxHp * 4, new tankRoot.position.constructor(b.x, b.baseY + 3, b.z)); } return !left; }, 45);
     return chosen.filter(b => b.state === 'ruined').length;
   }
-  /** `tell` 은 재는 구간이 끝날 때마다 지금까지의 결과를 받는다. */
-  pair.run = async ({ seconds = 60, settle = 12, dist = 185, pitch = .95, level = 6, fell: many = 40, drive = false }, tell) => {
+  /** `tell` 은 10초마다 지금까지의 결과를, `mark` 는 구간의 이름을 받는다. `열림` 은 전투가 열린 때이고 나머지는 그 구간을 다 잰 때다. */
+  pair.run = async ({ seconds = 60, settle = 12, dist = 185, pitch = .95, level = 6, fell: many = 40, drive = false }, tell, mark = () => {}) => {
     const told = { complete: false, seconds, scene: { dist, pitch, level, drive }, phases: [] }, say = more => tell({ ...told, ...more });
     const ready = () => window.__battle?.game && window.__battle.field.clock > 1 && document.querySelector('#overlay')?.hidden;
     if (!await until(ready, 150)) return tell({ ...told, complete: true, problem: '전투가 150초 안에 열리지 않았습니다' });
@@ -61,12 +61,13 @@
     field.restartWaves(level); late.mainAutoAim = true; hold();
     const eyes = setInterval(hold, 250);
     Object.assign(told, { canvas: [renderer.domElement.width, renderer.domElement.height], at: [tenth(tankRoot.position.x), tenth(tankRoot.position.z)] });
-    say(); await sleep(settle * 1000);
-    told.phases.push(await measure('그대로', seconds, hold, phase => say({ now: phase })));
+    mark('열림'); say(); await sleep(settle * 1000);
+    told.phases.push(await measure('그대로', seconds, hold, phase => say({ now: phase }))); mark('그대로');
     if (many) {
       told.fell = await fell(many); say(); await sleep(6000);
       told.phases.push(await measure('부순 뒤', seconds, hold, phase => say({ now: phase })));
     }
+    if (many) mark('부순 뒤');
     clearInterval(eyes);
     Object.assign(told, { complete: true, wave: field.waves.number, to: [tenth(tankRoot.position.x), tenth(tankRoot.position.z)] });
     tell(told);

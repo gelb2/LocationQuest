@@ -1,11 +1,12 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
-// 기기와 시뮬레이터에서 앱을 깔고, 조건을 주어 돌리고, 결과를 가져온다. 기기 이름은 local.json 의 devices 에 적은 iphone, ipad 이고, 시뮬레이터는 `sim:이름` 이다.
+// 기기와 시뮬레이터에서 앱을 깔고, 조건을 주어 돌리고, 결과를 가져온다. 기기 이름은 local.json 의 devices 에 적은 iphone, ipad 이고, 시뮬레이터는 `sim:이름`, 맥에서 도는 iPad 앱은 `mac` 이다.
 // node ios/scripts/device.mjs install <기기> | run <기기> --name=… [--build=판] [--scene=pair|stress|open] [--seconds=60] [--fell=40] | code <기기> <판> <빌드폴더> | pull <기기> <이름> | shot <기기> <그림.png> | stop <기기> | remove <기기>
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { built } from './build.mjs';
-import { app, direct, local, options, own, run } from './local.mjs';
+import { app, direct, local, options, over, own, run } from './local.mjs';
+import { launchOnMac } from './mac.mjs';
 
 const runs = join(own, 'runs'), control = (...args) => run('xcrun', ['devicectl', ...args]), sim = (...args) => run('xcrun', ['simctl', ...args]);
 /** 시뮬레이터면 그 번호, 아니면 undefined. 이름이 같은 것이 여럿이면 가장 새 iOS 를 고른다. */
@@ -24,12 +25,14 @@ export function boot(udid) {
 }
 
 export function install(name) {
+  if (name === 'mac') throw new Error('맥에는 깔지 않습니다. build.mjs --for=mac 뒤에 바로 run 이나 pair 를 실행하세요.');
   const udid = simulator(name);
   if (udid) { boot(udid); sim('install', udid, built('simulator')); console.log('설치함', name); return; }
   console.log(control('device', 'install', 'app', '--device', device(name), built('device')).split('\n').filter(line => /bundleID|rror/.test(line)).join('\n'));
 }
 /** 앱을 켜고 `[끝]` 이 나올 때까지 말을 받아 적는다. `hear(줄)` 은 줄마다 불린다. 결과 두 파일을 가져와 그 자리를 돌려준다. */
 export async function launch(name, given, { wait = 420, hear = () => {}, keep = false } = {}) {
+  if (name === 'mac') return launchOnMac(given, { wait, hear });
   const args = Object.entries(given).map(([key, value]) => `--${key}=${value}`), label = given.name ?? 'run', udid = simulator(name), lines = [];
   mkdirSync(runs, { recursive: true });
   const child = udid
@@ -37,7 +40,7 @@ export async function launch(name, given, { wait = 420, hear = () => {}, keep = 
     : spawn('xcrun', ['devicectl', 'device', 'process', 'launch', '--console', '--terminate-existing', '--device', device(name), app, '--', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
   await new Promise(done => {
     const end = setTimeout(() => { console.error('제한 시간을 넘김'); done(); }, wait * 1000);
-    const take = chunk => { for (const line of String(chunk).split(/\r?\n/)) if (line.trim()) { lines.push(new Date().toTimeString().slice(0, 8) + ' ' + line); hear(line); if (/^\[(?:끝|열기 실패)\]/.test(line)) { clearTimeout(end); setTimeout(done, 1500); } } };
+    const take = chunk => { for (const line of String(chunk).split(/\r?\n/)) if (line.trim()) { lines.push(new Date().toTimeString().slice(0, 8) + ' ' + line); hear(line); if (over(line)) { clearTimeout(end); setTimeout(done, 1500); } } };
     child.stdout.on('data', take); child.stderr.on('data', take); child.on('exit', () => { clearTimeout(end); done(); });
   });
   writeFileSync(join(runs, `${name}-${label}.log`), lines.join('\n'));
@@ -84,9 +87,8 @@ function shot(name, to) { const udid = simulator(name); if (udid) sim('io', udid
 function remove(name) { const udid = simulator(name); if (udid) sim('uninstall', udid, app); else control('device', 'uninstall', 'app', '--device', device(name), app); console.log('지움', name); }
 
 if (direct(import.meta)) {
-  const [task, ...rest] = process.argv.slice(2), { plain, value } = options(rest), [name, ...more] = plain;
-  const given = Object.fromEntries(rest.filter(arg => arg.startsWith('--') && !arg.startsWith('--wait=')).map(arg => { const [key, ...all] = arg.slice(2).split('='); return [key, all.join('=') || '1']; }));
-  const tasks = { install, stop, remove, code, shot, pull: () => console.log(pull(name, more[0])), run: async () => console.log(await launch(name, given, { wait: Number(value('wait', 420)), hear: line => console.log(line.slice(0, 300)) })) };
+  const [task, ...rest] = process.argv.slice(2), { all: { wait = 420, ...given }, plain: [name, ...more] } = options(rest);
+  const tasks = { install, stop, remove, code, shot, pull: () => console.log(pull(name, more[0])), run: async () => console.log(await launch(name, given, { wait: Number(wait), hear: line => console.log(line.slice(0, 300)) })) };
   if (!tasks[task] || !name) { console.error('쓸 수 있는 것: ' + Object.keys(tasks).join(' ') + ' <기기>'); process.exit(2); }
   await tasks[task](name, ...more);
   process.exit();

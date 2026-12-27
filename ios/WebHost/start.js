@@ -13,7 +13,7 @@
     window.lqStressHide = seconds => webkit.messageHandlers.hide.postMessage(seconds);
   }
   // 측정 대본(verification/cheat/pair-scene.js)은 이 글 바로 뒤에 들어온다.
-  if (scene === 'pair') addEventListener('DOMContentLoaded', () => window.lqPair.run({ seconds: number('seconds', 60), settle: number('settle', 12), dist: number('dist', 185), pitch: number('pitch', .95), level: number('level', 6), fell: number('fell', 40), drive: number('drive', 0) > 0 }, told => tell('report', JSON.stringify(told))));
+  if (scene === 'pair') addEventListener('DOMContentLoaded', () => window.lqPair.run({ seconds: number('seconds', 60), settle: number('settle', 12), dist: number('dist', 185), pitch: number('pitch', .95), level: number('level', 6), fell: number('fell', 40), drive: number('drive', 0) > 0 }, told => tell('report', JSON.stringify(told)), name => tell('구간', name)));
   if (number('ratio', 0)) Object.defineProperty(window, 'devicePixelRatio', { get: () => number('ratio', 0) });
   if (number('mute', 1)) {
     const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'destination').get, quiet = new WeakMap();

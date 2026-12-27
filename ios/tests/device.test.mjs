@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { simulator } from '../scripts/device.mjs';
-import { options } from '../scripts/local.mjs';
-import { command, processes } from '../scripts/trace.mjs';
+import { options, processes } from '../scripts/local.mjs';
+import { command } from '../scripts/trace.mjs';
 
 test('시뮬레이터는 이름이 같으면 가장 새 iOS 의 것을 고르고, 기기 이름은 그대로 둔다', () => {
   const list = () => ({ 'com.apple.CoreSimulator.SimRuntime.iOS-26-5': [{ name: 'iPad (A16)', udid: 'old' }], 'com.apple.CoreSimulator.SimRuntime.iOS-27-3': [{ name: 'iPad (A16)', udid: 'new' }] });

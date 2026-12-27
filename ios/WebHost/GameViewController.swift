@@ -5,7 +5,7 @@ import WebKit
 
 final class GameViewController: UIViewController, WKNavigationDelegate, WKScriptMessageHandler, WKScriptMessageHandlerWithReply {
     private let run: RunOptions, files = WebFiles(), report: ResultFiles
-    private var web: WKWebView!, timer: Timer?
+    private var web: WKWebView!, timer: Timer?, said = ""
 
     init(run: RunOptions) { self.run = run; report = ResultFiles(run: run); super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError() }
@@ -33,7 +33,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
             return ["build": build, "asked": files.asked, "missing": files.missing, "system": UIDevice.current.systemVersion, "processes": processes]
         }
         report.note()
-        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.report.note() }
+        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.sayProcesses(); self?.report.note() }
         web.load(URLRequest(url: URL(string: "\(WebFiles.scheme)://\(build)/game-map/index.html?\(run.query)")!))
     }
 
@@ -47,8 +47,11 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
         controller.add(self, name: "tell")
         controller.addScriptMessageHandler(self, contentWorld: .page, name: "hide")
         // 실행 조건, start.js, 묶음에 든 측정 대본(pair.js) 차례로 게임보다 먼저 돈다. 자바스크립트는 모두 파일에 있다.
-        let scripts = [Bundle.main.url(forResource: "start", withExtension: "js"), Bundle.main.bundleURL.appendingPathComponent("web/pair.js")]
-        let texts = ["window.lqRun = \(run.json); window.lqRun.build = '\(build)';"] + scripts.compactMap { $0.flatMap { try? String(contentsOf: $0, encoding: .utf8) } }
+        var texts = ["window.lqRun = \(run.json);"]
+        for name in ["start.js", "web/pair.js"] {
+            guard let text = try? String(contentsOf: Bundle.main.bundleURL.appendingPathComponent(name), encoding: .utf8) else { report.say("열기 실패", "앱에 \(name) 이 없습니다"); continue }
+            texts.append(text)
+        }
         for text in texts { controller.addUserScript(WKUserScript(source: text, injectionTime: .atDocumentStart, forMainFrameOnly: true)) }
         return setup
     }
@@ -62,7 +65,12 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let pair = message.body as? [String], pair.count == 2 else { return }
-        if pair[0] == "report" { report.report(pair[1]) } else { report.say(pair[0], pair[1]) }
+        switch pair[0] {
+        case "report": report.report(pair[1])
+        // 그리기 프로세스는 첫 그림이 나올 때 생긴다. 구간이 바뀔 때 번호를 먼저 살핀다.
+        case "구간": sayProcesses(); report.say(pair[0], pair[1])
+        default: report.say(pair[0], pair[1])
+        }
     }
 
     /// 웹 화면을 떼었다가 붙인다. 페이지는 숨었다가 돌아온 것으로 안다.
@@ -76,7 +84,15 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
         }
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { report.say("프로세스", processes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")) }
+    /// 번호가 바뀌었을 때만 말한다.
+    private func sayProcesses() {
+        let now = processes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
+        guard now != said else { return }
+        said = now
+        report.say("프로세스", now)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { sayProcesses() }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { report.say("죽음", "웹 화면의 프로세스가 끝났다") }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { report.say("열기 실패", "\(error)") }
 }

@@ -20,4 +20,10 @@ test('표는 판과 구간마다 한 줄이고, 재지 못한 판과 빠진 파�
   assert.match(text, /a 그대로 평균\(2판\): 45장/);
   assert.match(text, /빠진 파일 1개/);
   assert.match(text, /오류 1건/);
+  assert.doesNotMatch(text, /메모리/);
+});
+
+test('메모리를 잰 판은 때마다 그때의 값과 최고를 따로 적는다', () => {
+  const text = pairSheet([{ build: 'a', told: { complete: true, phases: [] }, memory: [{ mark: '열림', now: { web: 700 }, peak: { web: 900 } }] }]);
+  assert.match(text, /\| 1 \| a \| 열림 \| 700 \/ 900 \| - \/ - \|/);
 });
