@@ -1,5 +1,6 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 극단시험을 맥의 창 없는 브라우저로 돌린다. 차례와 셈은 게임 안의 stress.js 가 하고, 여기서는 열고 결과를 적는다.
+// 구간마다 세 번, 60장이 모여야 판정하므로 `--seconds` 보다 오래 돌 수 있다. 한 구간이라도 방어선 밑이면 1로 끝난다.
 // node verification/cheat/stress.mjs [--seconds=60] [--view=극단|탑뷰|기본] [--parts=smoke,words] [--each=25] [--waves-only] [--phone] [--out=폴더] [--port=4640]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
