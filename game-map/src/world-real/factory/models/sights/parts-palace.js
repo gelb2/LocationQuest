@@ -445,7 +445,7 @@ export function railing(m, f, u0, u1, y, w, paint, { h = .85, pitch = 1.1, floor
 export const stations = bays => { const half = sum(bays) / 2; let u = -half; return [u, ...bays.map(b => u += b)]; };
 
 /** 몸체 한 층: 기둥, 창방·평방, 칸마다 창호나 벽. bays = [앞면 칸, 옆면 칸], fill = 앞·뒤·오른쪽·왼쪽의 칸 글자. */
-export function storey(m, { bays, y, h, r = .28, fill = ['d', 's', 's', 's'], paint, square = false, lintelH = .42, plate = .22, base = true, roundBase = false, inset = 0, solid = false, decor = true, latticePitch, transom, sill, plaster, stone, leaves, glow }) {
+export function storey(m, { bays, y, h, r = .28, cornerRadius = r, fill = ['d', 's', 's', 's'], paint, square = false, lintelH = .42, plate = .22, base = true, roundBase = false, inset = 0, solid = false, decor = true, latticePitch, transom, sill, plaster, stone, leaves, glow }) {
   const [front, side] = bays, X = sum(front) / 2, Z = sum(side) / 2, xs = stations(front), zs = stations(side), stoneOf = m.finish('stone', '#bdb7aa', .3, .4);
   const faces = [[face(0, Z, 0, 1), xs, X], [face(0, -Z, 0, -1), xs.map(v => -v).reverse(), X], [face(X, 0, 1, 0), zs.map(v => -v).reverse(), Z], [face(-X, 0, -1, 0), zs, Z]];
   faces.forEach(([f, us, half], i) => {
@@ -476,9 +476,10 @@ export function storey(m, { bays, y, h, r = .28, fill = ['d', 's', 's', 's'], pa
     // 닫힌 벽에서는 가운데 기둥은 반 바퀴, 모서리 기둥은 3/4바퀴만 보인다.
     const partial = solid && !square && !inset, facets = nx && nz ? 6 : 4;
     const arc = partial ? { facets, turn: Math.atan2(nz, nx) - facets * Math.PI / 8 } : {};
-    post(m, p, partial && !base ? y - .32 : y, y + h, r, paint.post, { sides: square ? 4 : 8, top: r * .94, ...arc });
+    const radius = nx && nz ? cornerRadius : r;
+    post(m, p, partial && !base ? y - .32 : y, y + h, radius, paint.post, { sides: square ? 4 : 8, top: radius * .94, ...arc });
     if (base) {
-      const a = r * 1.7, b = r * 1.35;
+      const a = radius * 1.7, b = radius * 1.35;
       if (roundBase) {
         roundBaseStone(m, x, y, z, a, b, stoneOf);
         continue;

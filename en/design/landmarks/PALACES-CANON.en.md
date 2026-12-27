@@ -2,7 +2,7 @@
 
 [안내](../../../CANONICAL.md#문서-등급) · [PRD](../../../PRD.md) · English translation · [한국어 원문](../../../design/landmarks/PALACES-CANON.md)
 
-2026-12-27. Structure, dimensions and sources of the 46 dedicated models for Seoul's palaces and hanok landmarks. Where a hall has a description on the Korea Heritage Service portal, its bays, roof and brackets follow that text. Plans, terraces and roof sizes come from VWorld aerial photographs and building outlines, and ground levels from the map's elevation data.
+2026-12-27. Structure, dimensions and sources of the 47 dedicated models for Seoul's palaces and hanok landmarks. Where a hall has a description on the Korea Heritage Service portal, its bays, roof and brackets follow that text. Plans, terraces and roof sizes come from VWorld aerial photographs and building outlines, and ground levels from the map's elevation data.
 
 ## Models
 
@@ -142,6 +142,14 @@ Myeongjeongjeon and Myeongjeongmun face east. The [double galleries](https://enc
 | Myeongjeongmun | [`cg-myeongjeongmun`](../../../game-map/tools/factory/models/rounds/cg-myeongjeongmun.json) | 3 by 2 bays | hip-and-gable, double eaves, multi-cluster brackets, ridge ≈ 13.2 m | Four stone courses and eight steps either side of the central path, with flagstones to the inner court. Three pairs of plank doors with lobed openings and red bars above | 5 | 明政門 | 19.7 x 18.7 x 12.2 | 7,924 / 482 | – |
 | South gallery of Myeongjeongjeon | [`cg-myeongjeong-south`](../../../game-map/tools/factory/models/rounds/cg-myeongjeong-south.json) | Gallery south of Myeongjeongmun | gable, single eaves, Single wing brackets | Stone base and earthen floor stepping down with the court. Double gallery open to the court with red panels and a passage to the side garden | - | - | 59.3 x 140.5 x 9.4 | 15,754 / 906 | – |
 | North gallery of Myeongjeongjeon | [`cg-myeongjeong-north`](../../../game-map/tools/factory/models/rounds/cg-myeongjeong-north.json) | Gallery north of Myeongjeongmun | gable, single eaves, Single wing brackets | Stone base and earthen floor stepping down with the court. Double gallery open to the court with red panels and a passage to the side garden | - | - | 44.7 x 158.5 x 9.5 | 16,664 / 926 | – |
+
+## Deoksugung
+
+[Junghwajeon and Junghwamun](https://encykorea.aks.ac.kr/Article/E0015366) share an axis. The 1915 [Deoksugung inventory](https://dh.aks.ac.kr/hanyang2/image/2021/cha/A/03/덕수궁원안%20번역%20및%20해제%20보고서_2017.pdf#page=66) gives the floor area, column diameters and window counts for the single-storey hall rebuilt after the fire. Bay widths and heights are estimates.
+
+| Building | Model | Bays | Roof, eaves, brackets | Base, walls and doors | Roof figures | Name board | Size m (width x depth x height) | Triangles near / far | No photo |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Junghwajeon | `ds-junghwajeon` | 5 by 4 bays | hip-and-gable, double eaves, multi-cluster brackets, ridge ≈ 22.7 m | Two terraces with stairs on all four sides, paired dragons on each front ramp and stone beasts alongside. Yellow diagonal latticework with transoms over eighteen bays | 10 | 中和殿 | 44.1 x 49.6 x 17.9 | 15,498 / 798 | Pending |
 
 ## Gyeonghuigung
 

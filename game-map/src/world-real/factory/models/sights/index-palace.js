@@ -1,5 +1,6 @@
 // 정본: [궁궐과 한옥 명소 모형](../../../../../../design/landmarks/PALACES-CANON.md#모형-목록)
 // 궁궐·한옥 묶음의 모형 이름. 모형 하나가 지도 건물 하나를 대신한다.
+import { junghwajeon } from './junghwajeon.js';
 import { buyongjeong } from './buyongjeong.js';
 import { injeongEast, injeongjeon, injeongmun, injeongWest, yeonghwadang, yeongyeongdang } from './changdeokgung.js';
 import { myeongjeongjeon, myeongjeongmun, myeongjeongNorth, myeongjeongSouth } from './changgyeonggung.js';
@@ -22,4 +23,5 @@ export const palaces = {
   'cd-injeongjeon': injeongjeon, 'cd-injeongmun': injeongmun, 'cd-injeong-west': injeongWest, 'cd-injeong-east': injeongEast, 'cd-yeongyeongdang': yeongyeongdang, 'cd-yeonghwadang': yeonghwadang, 'cd-buyongjeong': buyongjeong,
   'cg-myeongjeongjeon': myeongjeongjeon, 'cg-myeongjeongmun': myeongjeongmun, 'cg-myeongjeong-south': myeongjeongSouth, 'cg-myeongjeong-north': myeongjeongNorth,
   'kh-heunghwamun': heunghwamun,
+  'ds-junghwajeon': junghwajeon,
 };
