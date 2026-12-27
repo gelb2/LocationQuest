@@ -138,7 +138,7 @@ const stands = {
   rehearseBlock: (_, { kept, packed }) => { say('거리 구획 대역', kept, packed); return { group: Object.assign(new THREE.Group(), { name: '거리 구획 대역' }), dispose: () => say('거리 구획 대역 놓기') }; },
   stopShapes: [['빈 모형', () => new THREE.BoxGeometry()]], busStopModels: [{ prepare: () => say('정류장 모형 준비') }],
   withSolid: (mesh, run) => mesh.userData.solid ? run() : undefined,
-  samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),
+  samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, *ownSteps() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),
   sheetUploader: () => ({ dispose() {}, each() {}, picture(picture, add, sent) { add({ texture: picture, bytes: 4 }); if (sent) add({ bytes: 1, run: sent }); } }),
   regionLight: () => ({ glow: 0, sun: { position: [0, 1, 0] }, pools: [] }),
   loadFarGround: async () => { say('먼 땅 요청'); return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, reach: 9000, ridgeReach: 9000 }; },
@@ -146,7 +146,7 @@ const stands = {
   farLandmarks: () => ({ group: new THREE.Group(), dispose: () => say('먼 명소 놓기'), light() {}, update() {} }),
   towerSite: [1e7, 1e7],
   loadViaducts() {}, loadTunnelPaving() {}, loadTunnelRecords() {}, loadBridges() {}, loadRoadPaving() {}, lanePavingOf() {}, markRidges() {}, publishedBuildingTiles() {},
-  hooks: { fallen: new Map(), landmark() {}, opened: tile => { put(held.battle, tile); say('전투에 알림', tile.id); }, closed: tile => { take(held.battle, tile); take(held.planted, tile); say('전투에서 뺌', tile.id); }, planted: tile => put(held.planted, tile), joined: (tile, group) => say('붙이기', tile.id, ...group.children.map(({ name }) => name).filter(Boolean)), keep() {}, ahead: () => battle.route, keepTile: tile => battle.held.has(tile.id) },
+  hooks: { fallen: new Map(), landmark() {}, *readySteps() {}, opened: tile => { put(held.battle, tile); say('전투에 알림', tile.id); }, closed: tile => { take(held.battle, tile); take(held.planted, tile); say('전투에서 뺌', tile.id); }, planted: tile => put(held.planted, tile), joined: (tile, group) => say('붙이기', tile.id, ...group.children.map(({ name }) => name).filter(Boolean)), keep() {}, ahead: () => battle.route, keepTile: tile => battle.held.has(tile.id) },
 };
 export const battle = { route: [], held: new Set() };
 const plainHooks = { ...stands.hooks };

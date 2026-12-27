@@ -2,31 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BufferAttribute, BufferGeometry, Mesh, MeshBasicMaterial } from 'three';
-import { gpuArrays, onPage, readable } from './gpu-arrays.js';
+import { blank, gpuArrays, onPage, readable } from './gpu-arrays.js';
 import { enroll, erase, putBack } from './battle/ruin-merged.js';
 import { keepOnGpuOnly } from './webgl-resources.js';
-
-/** three의 버퍼 올리기와 같은 순서로 부르는 작은 GPU. */
-function smallGpu() {
-  const kept = new Map(), bound = {}, sent = new Map();
-  const bytes = array => new Uint8Array(array.buffer, array.byteOffset, array.byteLength);
-  const gl = { ARRAY_BUFFER: 1, ELEMENT_ARRAY_BUFFER: 2, COPY_READ_BUFFER: 3, COPY_WRITE_BUFFER: 4, ARRAY_BUFFER_BINDING: 1, ELEMENT_ARRAY_BUFFER_BINDING: 2, getParameter: target => bound[target], bindBuffer(target, buffer) { bound[target] = buffer; },
-    getBufferSubData(target, from, into, at = 0, count = into.length - at) { const { BYTES_PER_ELEMENT: wide } = into; bytes(into).set(bytes(kept.get(bound[target])).subarray(from, from + count * wide), at * wide); },
-    createBuffer: () => ({}), deleteBuffer(buffer) { kept.delete(buffer); },
-    bufferData(target, size) { kept.set(bound[target], new Uint8Array(size)); },
-    bufferSubData(target, to, from, at, count) { bytes(kept.get(bound[target])).set(from.subarray(at, at + count), to); },
-    copyBufferSubData(source, target, from, to, size) { bytes(kept.get(bound[target])).set(bytes(kept.get(bound[source])).subarray(from, from + size), to); } };
-  const draw = (attribute, target = gl.ARRAY_BUFFER) => {
-    const at = sent.get(attribute);
-    if (at?.version === attribute.version) return;
-    const { array } = attribute, buffer = at?.buffer ?? {};
-    gl.bindBuffer(target, buffer);
-    kept.set(buffer, array.slice());
-    attribute.onUploadCallback();
-    sent.set(attribute, { buffer, version: attribute.version });
-  };
-  return { gl, draw, kept };
-}
+import { smallGpu, strictGpu } from '../../verification/gpu-arrays/small-gpu.mjs';
 
 function wall() {
   const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9000).map((_, i) => i), 3)).setAttribute('normal', new BufferAttribute(new Int8Array(9000).map((_, i) => i % 100), 3, true));
@@ -134,4 +113,54 @@ test('조각을 닫으면 지우기 전 값을 옮겨 둔 버퍼도 놓는다', 
   assert.equal(gpu.kept.size, buffers);
   putBack(saved);
   assert.equal(readable(position), false);
+});
+
+test('읽을 구간을 미리 옮기면 GPU가 끝난 뒤에 기다리지 않고 같은 값을 읽는다', () => {
+  const gpu = strictGpu(), arrays = gpuArrays(gpu.gl), mesh = wall(), { position, normal } = mesh.geometry.attributes, { index } = mesh.geometry;
+  keepOnGpuOnly(mesh, arrays);
+  upload(mesh, gpu);
+  const buffers = gpu.kept.size, ask = () => [position.ahead(300, 90), normal.ahead(300, 90), index.ahead(600, 30)];
+  gpu.watching = true;
+  assert.deepEqual(ask(), [false, false, false]);
+  assert.deepEqual(ask(), [false, false, false]);
+  assert.equal(gpu.syncs.size, 1, '같은 때 부탁한 것은 표시 하나를 함께 쓴다');
+  gpu.finish();
+  assert.deepEqual(ask(), [true, true, true]);
+  assert.deepEqual([...position.read(300, 90)], Array.from({ length: 90 }, (_, i) => 300 + i));
+  assert.deepEqual([...normal.read(300, 90)], Array.from({ length: 90 }, (_, i) => i));
+  assert.deepEqual([...index.read(600, 30)], Array.from({ length: 30 }, (_, i) => 600 + i));
+  assert.deepEqual([gpu.stalls.length, gpu.syncs.size, gpu.kept.size, onPage(position)], [0, 0, buffers, null]);
+  assert.equal(gpu.gl.getParameter(gpu.gl.VERTEX_ARRAY_BINDING), 'drawing');
+  // 옮겨 두지 않은 구간은 앞처럼 바로 읽는다.
+  assert.equal(position.read(0, 3)[2], 2);
+  assert.equal(gpu.stalls.length, 1);
+});
+
+test('미리 옮긴 뒤 그 자리를 지우면 새 값을 다시 옮기고, 다른 자리를 지우면 그대로 쓴다', () => {
+  const gpu = strictGpu(), arrays = gpuArrays(gpu.gl), mesh = wall(), { position } = mesh.geometry.attributes;
+  keepOnGpuOnly(mesh, arrays);
+  upload(mesh, gpu);
+  const settle = () => { position.ahead(300, 90); position.ahead(300, 90); gpu.finish(); return position.ahead(300, 90); };
+  assert.equal(settle(), true);
+  blank(position, 0, 300);
+  blank(position, 390, 30);
+  assert.equal(position.ahead(300, 90), true);
+  blank(position, 380, 5);
+  assert.equal(position.ahead(300, 90), false);
+  assert.equal(settle(), true);
+  assert.deepEqual([79, 80, 84, 85].map(i => position.read(300, 90)[i]), [379, 0, 0, 385]);
+});
+
+test('배열이 페이지에 있으면 옮기지 않고, 읽지 않은 채 닫으면 옮겨 둔 버퍼를 놓는다', () => {
+  const gpu = strictGpu(), arrays = gpuArrays(gpu.gl), mesh = wall(), { position, normal } = mesh.geometry.attributes;
+  keepOnGpuOnly(mesh, arrays);
+  assert.equal(position.ahead(0, 30), true);
+  upload(mesh, gpu);
+  const buffers = gpu.kept.size;
+  assert.equal(normal.array.length, 9000);
+  assert.equal(normal.ahead(0, 30), true);
+  assert.equal(position.ahead(0, 30), false);
+  assert.equal(gpu.kept.size, buffers + 1);
+  mesh.geometry.dispose();
+  assert.equal(gpu.kept.size, buffers);
 });

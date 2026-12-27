@@ -32,7 +32,8 @@ export function standingCrowds(fights) {
         const x = matrices[i * 16 + 12], z = matrices[i * 16 + 14];
         const key = paired ? mesh.name + ':' + x + ':' + z : mesh.id + ':' + i;
         let lod = pairs.get(key);
-        if (!lod) pairs.set(key, lod = { x, z, edge });
+        if (!lod) pairs.set(key, lod = { x, z, edge, users: [] });
+        lod.users.push(crowd);
         return lod;
       });
     }
@@ -43,11 +44,12 @@ export function standingCrowds(fights) {
     list: crowds, join,
     /** 거리 단계의 시계를 처음부터 다시 센다. */
     restart() { for (const lod of pairs.values()) lod.time = undefined; },
-    /** 전투: 바뀌는 중인 것이 있으면 참. */
+    /** 전투: 바뀌는 중인 것이 있으면 참. 옅기가 달라진 것이 든 묶음은 `stale` 로 표시해 그 묶음만 다시 채우게 한다. */
     fade(eye, time) {
       let fading = false;
       for (const lod of pairs.values()) {
-        const fade = stepLod(lod, Math.hypot(eye.x - lod.x, eye.z - lod.z), lod.edge, time);
+        const before = lod.fade, fade = stepLod(lod, Math.hypot(eye.x - lod.x, eye.z - lod.z), lod.edge, time);
+        if (fade !== before) for (const crowd of lod.users) crowd.stale = true;
         fading ||= fade !== Number(lod.near);
       }
       return fading;

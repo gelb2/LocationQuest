@@ -429,8 +429,8 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
     });
   });
 
-  let depth = 36, clearCrowns = false, fighting = false, fading = false, states;
-  const counts = new Int32Array(kinds), slots = new Int32Array(kinds), center = new THREE.Vector2();
+  let depth = 36, clearCrowns = false, fighting = false, fading = false, idle = false, states;
+  const counts = new Int32Array(kinds), slots = new Int32Array(kinds), stale = new Uint8Array(kinds), center = new THREE.Vector2();
   return {
     /** 전투에서 한 점 둘레의 나무를 쓰러뜨릴 때 그 자리를 비우고 나무의 줄을 준다. */
     fell(test, [nx, nz, near] = [0, 0, Infinity], buffer) {
@@ -486,16 +486,22 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
       const still = battle === fighting && !fading && close === nearTrees.z > 0 && (!close || Math.hypot(x - around.x, z - around.y) < (battle ? 2 : 7));
       // 전투에서는 먼 나무 그림이 가까운 나무 자리에도 그림자를 드리운다. 터치 기기는 모형의 그림자를 겹쳐 그리지 않는다.
       if (touch && battle !== fighting) for (const pool of pools) for (const mesh of pool) mesh.castShadow = !battle;
+      // 탐색은 고를 때마다, 전투는 켜지거나 나무가 달라졌을 때만 모든 수종을 다시 채운다. 그 밖의 전투에서는 옅기가 달라진 나무가 든 수종만 채운다.
+      const every = !battle || battle !== fighting || close !== nearTrees.z > 0;
       if (battle !== fighting) {
         distantDither.array.fill(0); distantDither.needsUpdate = true;
         slots.fill(0);
         if (states) for (const state of states) state.time = undefined;
+        idle = false;
       }
       fighting = battle;
       // The hand-over follows the eye every frame; the modelled trees are chosen again after it moves 7 m.
       nearTrees.set(x, z, close ? reach : -1);
       if (still) return;
       around.set(x, z);
+      // 모든 나무가 먼 그림이고 조각이 닿지 않는 곳에 있으면 바뀔 것이 없다.
+      if (idle && !every && bounds.distanceToPoint(center.set(x, z)) >= reach * 1.075) return;
+      const filled = !roomy;
       if (!roomy) {
         if (!close || bounds.distanceToPoint(center.set(x, z)) >= reach * (battle ? 1.075 : 1)) return;
         roomy = true;
@@ -509,7 +515,7 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
           }
         });
       }
-      counts.fill(0);
+      stale.fill(Number(every || filled));
       fading = false;
       let handed = false;
       if (battle) states ??= rowsOfTrees.map(() => ({ near: false, fade: 0 }));
@@ -519,16 +525,22 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
         const dx = row.x - x, dz = row.z - z, away = dx * ahead.x + dz * ahead.z;
         return away > -5 && away < depth + (clearCrowns ? row.spread : 0) && Math.abs(dx * ahead.z - dz * ahead.x) < 4 + row.spread && row.y + row.height > camera.position.y + ahead.y * away - 3;
       };
-      if (close) rowsOfTrees.forEach((row, index) => {
-        if (row.felled) return;
-        const distance = Math.hypot(row.x - x, row.z - z), state = battle && states[index];
-        const blend = battle ? stepLod(state, distance, reach, time) : 0;
-        if (battle) {
-          const share = Math.fround(-1 - blend);
+      if (battle && close) {
+        idle = true;
+        rowsOfTrees.forEach((row, index) => {
+          if (row.felled) return;
+          const state = states[index], before = state.fade, blend = stepLod(state, Math.hypot(row.x - x, row.z - z), reach, time), share = Math.fround(-1 - blend);
           if (distantDither.array[index] !== share) { distantDither.array[index] = share; handed = true; }
+          if (blend !== before) stale[row.variant] = 1;
           fading ||= blend !== Number(state.near);
-          if (blend <= 0) return;
-        } else if (distance >= reach + 8 || inSight(row)) return;
+          if (state.near || blend) idle = false;
+        });
+      }
+      for (let kind = 0; kind < kinds; kind++) if (stale[kind]) counts[kind] = 0;
+      if (close) rowsOfTrees.forEach((row, index) => {
+        if (row.felled || !stale[row.variant]) return;
+        const blend = battle ? states[index].fade : 0;
+        if (battle ? blend <= 0 : Math.hypot(row.x - x, row.z - z) >= reach + 8 || inSight(row)) return;
         const pool = pools[row.variant];
         for (const mesh of pool) {
           const { array } = mesh.instanceMatrix;
@@ -543,7 +555,7 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
         counts[row.variant]++;
       });
       if (handed) distantDither.needsUpdate = true;
-      pools.forEach((pool, kind) => pool.forEach(mesh => {
+      pools.forEach((pool, kind) => stale[kind] && pool.forEach(mesh => {
         const count = counts[kind], capacity = mesh.instanceMatrix.count;
         slots[kind] = battle && !touch ? Math.max(slots[kind], Math.min(capacity, Math.ceil(count / 8) * 8)) : count;
         mesh.count = slots[kind];

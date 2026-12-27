@@ -91,7 +91,7 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     makeDetailRange: () => ({ *addSteps() {}, update() {}, keepClear() {} }), reliefOf: () => ({ id: '그늘' }), reliefFromArrays: () => ({ id: '받은 그늘' }), useRelief() {}, dropRelief() {},
   };
 }
-const guest = seen => ({ fallen: new Map([['6_6', new Set(['무너진집'])]]), lostCars: new Map([['6_6', new Set([1])]]), landmark() {}, opened(tile) { seen.tile = tile; }, closed() {}, planted() {}, joined() {}, keep: () => true, ahead: () => [], keepTile: () => false, drive() {}, avoid: () => [0, 0, 0], cutOff: (tile, x) => +x === 200 });
+const guest = seen => ({ fallen: new Map([['6_6', new Set(['무너진집'])]]), lostCars: new Map([['6_6', new Set([1])]]), landmark() {}, *readySteps() {}, opened(tile) { seen.tile = tile; }, closed() {}, planted() {}, joined() {}, keep: () => true, ahead: () => [], keepTile: () => false, drive() {}, avoid: () => [0, 0, 0], cutOff: (tile, x) => +x === 200 });
 /** 전투 손잡이를 부른 것도 적는다. */
 async function watchedGuest(seen) { const { watched } = await import('./trace.mjs'), hooks = guest(seen); for (const key of ['landmark', 'opened', 'planted', 'keep', 'drive', 'avoid', 'cutOff']) hooks[key] = watched('전투.' + key, hooks[key]); return hooks; }
 

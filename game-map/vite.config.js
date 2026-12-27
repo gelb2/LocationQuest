@@ -1,4 +1,5 @@
 // 정본: [구역](../design/RENDERING-STRATEGY-CANON.md#구역)
+import { lighterThree } from './tools/three-frame-cost.mjs';
 import { constants, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { packTileCoordinates } from './tools/pack-tile-coordinates.mjs';
@@ -145,4 +146,4 @@ const bootTemplate = {
   transformIndexHtml: { order: 'pre', handler: html => html.replace('<!-- boot -->', bootInTemplate()) },
 };
 
-export default { define: { __LQ_CHEAT__: String(cheat) }, plugins: [bootTemplate, battleModules(), battlePrefetch(), oneAtATime(), packedLayers(), cheat && cheatWall()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
+export default { define: { __LQ_CHEAT__: String(cheat) }, plugins: [bootTemplate, lighterThree(), battleModules(), battlePrefetch(), oneAtATime(), packedLayers(), cheat && cheatWall()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
