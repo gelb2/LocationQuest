@@ -22,5 +22,10 @@ export function buildingLookup(tiles, half) {
       const tile = holder(key), item = tile && stands(tile).find(each => each.sourceId === key);
       if (item) return [item.point[0] + tile.offset[0], item.baseY + item.heightM / 2, item.point[1] + tile.offset[1]];
     },
+    /** 그 조각에서 전용 모형으로 선 건물의 자리들. 부품 모형과, 터미널이나 경기장처럼 코드로 지은 건물이다. */
+    ownModels(id) {
+      const tile = tiles.get(id), parts = tile?.partModels?.map(({ item }) => item) ?? [], coded = tile?.tops?.size ? stands(tile).filter(item => tile.tops.has(item.id)) : [];
+      return [...parts, ...coded].map(({ point: [x, z] }) => [x + tile.offset[0], z + tile.offset[1]]);
+    },
   };
 }
