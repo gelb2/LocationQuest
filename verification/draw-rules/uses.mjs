@@ -7,6 +7,12 @@ const table = 'game-map/src/shared/draw-rules.js', coverFile = 'game-map/src/sha
 const read = { lod: ['lod'], impostor: ['impostor'], end: ['end'], edges: slots, picture: ['impostor'], gone: ['end'] };
 const { SyntaxKind: Kind } = ts;
 const rulesType = { rules: true };
+/** 어느 종류인지는 모르지만 조건의 값을 읽는 식인가: `rule.end.m`, `rule[kind].lod[0].px`, 표를 부르는 파일의 `rule.edges`. 읽는 칸을 준다. */
+function plainRead(node, table) {
+  if (!ts.isPropertyAccessExpression(node) || !read[node.name.text]) return;
+  const { parent } = node, deeper = ts.isPropertyAccessExpression(parent) && parent.expression === node && ['m', 'px', 'above'].includes(parent.name.text);
+  return deeper || table && ['edges', 'picture', 'gone'].includes(node.name.text) || node.name.text === 'lod' && ts.isElementAccessExpression(parent) && parent.expression === node ? read[node.name.text] : undefined;
+}
 
 /** 이 파일의 이름이 조건표의 무엇을 가리키는지 찾는 함수를 준다. 답은 `{ rules }`, `{ kinds }`, 없음 가운데 하나다. */
 function reader({ file, source, imports }, exported, kinds) {
@@ -51,9 +57,10 @@ export function usesOf(code, names) {
   const kinds = new Set(names), exported = new Map(), files = [...code.values()].filter(({ file }) => file !== table && file !== coverFile);
   for (const each of files) reader(each, exported, kinds);
   const reads = new Map(names.map(kind => [kind, Object.fromEntries(slots.map(slot => [slot, new Set()]))])), handed = new Map(names.map(kind => [kind, new Set()]));
-  const touched = new Map(names.map(kind => [kind, new Set()])), covering = new Map(), unknown = [], readers = [];
+  const touched = new Map(names.map(kind => [kind, new Set()])), covering = new Map(), unknown = [], readers = new Map();
   for (const each of files) {
-    const { file, source, imports } = each, meaning = reader(each, exported, kinds), at = node => file + ':' + lineOf(source, node);
+    const { file, source, imports } = each, meaning = reader(each, exported, kinds), at = node => file + ':' + lineOf(source, node), knows = [...imports.values()].some(from => from.file === table);
+    const plain = which => readers.set(file, new Set([...readers.get(file) ?? [], ...which]));
     const mark = (found, which, node) => { for (const kind of found.kinds) { touched.get(kind).add(file); for (const slot of which) reads.get(kind)[slot].add(at(node)); } };
     walk(source, node => {
       if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
@@ -61,7 +68,7 @@ export function usesOf(code, names) {
         if (from?.file === coverFile && from.name === 'coveredByBuildings') covering.set(file, lineOf(source, node));
         if (from?.file === table && ['stageOf', 'nearer'].includes(from.name) && node.arguments[0]) {
           const found = meaning(node.arguments[0]);
-          if (found?.kinds) mark(found, slots, node); else if (from.name === 'stageOf') readers.push(at(node));
+          if (found?.kinds) mark(found, slots, node); else if (from.name === 'stageOf') plain(slots);
         }
       }
       if (ts.isVariableDeclaration(node) && node.initializer && ts.isObjectBindingPattern(node.name)) {
@@ -69,6 +76,8 @@ export function usesOf(code, names) {
         if (found?.kinds) for (const { propertyName, name } of node.name.elements) mark(found, read[(propertyName ?? name).text] ?? [], node);
       }
       if (ts.isElementAccessExpression(node) && meaning(node)?.unknown) unknown.push(at(node));
+      const loose = plainRead(node, knows);
+      if (loose && !meaning(node.expression)) plain(loose);
       if (!ts.isPropertyAccessExpression(node) && !ts.isIdentifier(node) && !ts.isElementAccessExpression(node)) return;
       const { parent } = node;
       if (ts.isPropertyAccessExpression(parent) && parent.name === node) return;
@@ -78,11 +87,16 @@ export function usesOf(code, names) {
       else if (ts.isCallExpression(parent) && parent.arguments.includes(node) && !(ts.isIdentifier(parent.expression) && imports.get(parent.expression.text)?.file === table) || (ts.isPropertyAssignment(parent) && parent.initializer === node) || ts.isShorthandPropertyAssignment(parent) || ts.isArrayLiteralExpression(parent) || ts.isReturnStatement(parent)
         || (ts.isBinaryExpression(parent) && parent.operatorToken.kind === Kind.EqualsToken && parent.right === node && !ts.isIdentifier(parent.left))) {
         mark(found, [], node);
-        for (const kind of found.kinds) handed.get(kind).add(at(node));
+        for (const kind of found.kinds) handed.get(kind).add(node);
       }
     });
   }
-  // 넘겨받은 것을 stageOf 로 고르는 코드가 있으면 넘긴 자리도 세 칸을 읽는 것으로 센다.
-  if (readers.length) for (const [kind, places] of handed) for (const place of places) for (const slot of slots) reads.get(kind)[slot].add(place);
+  // 넘긴 값은 같은 파일이나 import 로 바로 이어진 파일이 읽는다. 그 파일이 읽는 칸만 읽은 것으로 세고, 그 파일이 가림을 묻는 것도 이 종류의 것으로 센다.
+  const beside = new Map(files.map(({ file, imports }) => [file, new Set([file, ...[...imports.values()].map(from => from.file)])]));
+  for (const { file, imports } of files) for (const from of imports.values()) beside.get(from.file)?.add(file);
+  for (const [kind, nodes] of handed) for (const node of nodes) {
+    const source = node.getSourceFile(), file = source.fileName;
+    for (const next of beside.get(file)) for (const slot of readers.get(next) ?? []) { reads.get(kind)[slot].add(file + ':' + lineOf(source, node)); touched.get(kind).add(next); }
+  }
   return { reads, touched, covering, unknown };
 }

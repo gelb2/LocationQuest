@@ -86,7 +86,7 @@
 - 종류마다 표의 LOD, 임포스터, 끝을 읽는 코드, 임포스터 메시, `coveredByBuildings`를 부르는 코드가 있어야 한다. 표에 이름만 있으면 에러다. 종류는 `rules.enemy`처럼 글자로 적는다.
 - 메시의 이름으로 [종류](../verification/draw-rules/scene.mjs)를 가린다. 새 메시는 이름을 붙이고 조건표와 이 파일에 줄을 만든다. 종류를 모르는 메시는 에러다. 임포스터의 이름은 `Impostor <종류>`로 시작한다.
 - 조건표 밖에 적은 그리는 거리와 화소, 옮기기 전의 옛 값, 지도보다 큰 경계도 에러다.
-- 정식 빌드(`npm run build`, 클라우드플레어, 타우리의 맥·윈도·iOS)는 맨 앞에서, `vite build`는 [플러그인](../verification/draw-rules/vite.mjs)에서 이 검사를 돌린다. 측정용 치트빌드가 목록만 찍는 동안은 아래와 같다.
+- 정식 빌드(`npm run build`, 클라우드플레어, 타우리의 맥·윈도·iOS)는 맨 앞에서, `vite build`는 [플러그인](../verification/draw-rules/vite.mjs)에서 이 검사를 돌린다. 측정용 치트빌드는 빠진 종류가 남아 있는 동안 목록만 찍는다.
 
 ### 화면 밖 컬링을 끄지 않는다
 

@@ -91,6 +91,24 @@ test('거리와 화소를 다른 파일에 숫자로 적으면 에러다', t => 
 
 test('종류를 변수로 골라 읽으면 어느 값인지 알 수 없어 에러다', t => assert.deepEqual(slots(look(t, whole + '\nexport const pick = kind => rules[kind].end;')), ['종류']));
 
+test('값을 넘겨받아 고르는 파일이 따로 있어도 읽은 것으로 센다', t => {
+  const owner = cut(cut(whole, "import { coveredByBuildings } from '../shared/building-cover.js';", "import { pick } from './batch.js';\nconst lampRules = { post: rules.lamp };"), `    const stage = stageOf(rules.lamp, undefined, metres, scale);
+    near.visible = stage < rules.lamp.picture && !coveredByBuildings(camera, ...box);
+    far.visible = stage === rules.lamp.picture;`, '    pick(lampRules, near, far, camera, box, metres);');
+  const batch = body => look(t, owner, { more: { 'game-map/src/world-real/batch.js': `import { coveredByBuildings } from '../shared/building-cover.js';\nexport function pick(rules, near, far, camera, box, metres) { const rule = rules['po' + 'st']; ${body} }` } });
+  const all = 'near.visible = metres < rule.lod.m[0]; far.visible = metres > rule.impostor.m && metres < rule.end.m';
+  assert.deepEqual(batch(all + ' && !coveredByBuildings(camera, ...box);'), []);
+  assert.deepEqual(slots(batch(all + ';')), ['오클루전']);
+  // 넘기기만 하고 읽지 않는 칸은 남는다.
+  assert.deepEqual(slots(batch('near.visible = metres < rule.end.m && !coveredByBuildings(camera, ...box);')), ['LOD', '임포스터']);
+});
+
+test('모형에서 바로 임포스터로 가는 종류는 두 칸의 값이 같아 하나만 읽어도 된다', t => {
+  const only = cut(cut(whole, 'stageOf(rules.lamp, undefined, metres, scale)', 'metres < rules.lamp.impostor.m ? 0 : metres < rules.lamp.end.m ? 1 : 2'), 'rules.lamp.picture', '1');
+  assert.deepEqual(slots(look(t, only)), ['LOD']);
+  assert.deepEqual(look(t, only, { views: tables({ lod: { m: [130] } }) }), []);
+});
+
 test('이름으로 종류를 가리고, 모르는 이름에는 답하지 않는다', () => {
   assert.equal(kindOfName('Street lamps').kind, 'lamp');
   assert.deepEqual(kindOfName('Impostor lamp near'), { kind: 'lamp', stand: true });
