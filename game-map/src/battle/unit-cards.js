@@ -22,15 +22,19 @@ function framesOf(made) {
   made.root.traverse(object => { const part = gunDetail(object); if (part) parts.push(part); });
   return names.map(part => ({ part, frame: made[part], parts: parts.filter(({ object }) => under(object, made[part]) && !names.some(other => other !== part && under(object, made[other]) && under(made[other], made[part]))) }));
 }
-/** 조각을 제 좌표에 세운 메시와, 같은 메시가 잔해가 될 때 입는 재질. `level` 은 찍는 거리 단계다. */
-function standing({ frame, parts }, kind, level) {
-  const step = new T.Matrix4(), group = new T.Group();
-  const meshes = parts.map(({ object, levels }) => {
+/** 부품을 조각의 좌표에 세운 메시들. `level` 은 찍는 거리 단계다. */
+export function standing({ frame, parts }, level) {
+  const step = new T.Matrix4();
+  return parts.map(({ object, levels }) => {
     const mesh = object.clone(false);
     mesh.geometry = levels[level] ?? levels[0]; mesh.visible = true; mesh.matrixWorld.identity();
     for (let at = object; at !== frame; at = at.parent) mesh.matrixWorld.premultiply(at.matrixAutoUpdate ? step.compose(at.position, at.quaternion, at.scale) : at.matrix);
     return mesh;
-  }), own = meshes.map(({ material }) => material), spins = meshes.map(({ instanceColor }) => instanceColor);
+  });
+}
+/** 같은 메시가 잔해가 될 때 입는 재질을 함께 준다. */
+function wrecked(meshes, kind) {
+  const group = new T.Group(), own = meshes.map(({ material }) => material), spins = meshes.map(({ instanceColor }) => instanceColor);
   group.children = meshes;
   applyScorchedWreckMaterials({ kind, root: group });
   const burnt = meshes.map(({ material }) => material);
@@ -40,7 +44,7 @@ function standing({ frame, parts }, kind, level) {
 /** 사본 `made` 의 조각마다 `cards.shoot()` 에 넘길 값을 준다. 처음 자세로 서 있는 사본이어야 한다. 그림판으로 바뀌는 자리에서 보이던 모형(`level` 2)을 찍는다. */
 export function shotsOf(kind, made, spec, level = 2) {
   const air = kind === 'air' || kind === 'jet';
-  return framesOf(made).filter(({ parts }) => parts.length).map(piece => ({ part: piece.part, frame: piece.frame, ...standing(piece, air ? 'air' : kind, level), length: spec.size.length ?? 8, sky: air, spins: piece.part.endsWith('Rotor') }));
+  return framesOf(made).filter(({ parts }) => parts.length).map(piece => ({ part: piece.part, frame: piece.frame, ...wrecked(standing(piece, level), air ? 'air' : kind), length: spec.size.length ?? 8, sky: air, spins: piece.part.endsWith('Rotor') }));
 }
 
 /** 그림의 크기. 32기종과 호위전차, 컨테이너, 내 전차가 모두 들어간다. ASTC 를 읽지 못하면 압축하지 않으므로 칸을 줄인다: 휴대폰과 태블릿은 `plainCell`, 데스크톱은 57MB 안에 드는 `looseCell` 이다. */
@@ -63,10 +67,15 @@ export function bury(wreck, land) {
   root.leanX = isFallingAir ? (land(x + reach, z, y) - land(x - reach, z, y)) / (2 * reach) : -m[4] / m[5];
   root.leanZ = isFallingAir ? (land(x, z + reach, y) - land(x, z - reach, y)) / (2 * reach) : -m[6] / m[5];
 }
+/** 이번 장에 이 단계의 그림판이 나타난 정도. 0 이면 그리지 않는다. 사라지는 동안은 음수다(cards/index.js 의 `cover`). `picture` 는 그림판의 단계다. */
+export function coverOf({ level, prior, blend }, picture) {
+  if (level === picture) return blend < 0 ? 1 : blend;
+  return prior === picture && blend >= 0 ? blend ? -blend : 1 : 0;
+}
 /** 유닛의 그림판. `kinds` 는 묶어 그리는 기종들(unit-draw.js), `burning` 은 부서진 적의 목록, `land` 는 땅의 높이다. `state.on` 을 끄면 그림판을 그리지 않는다. */
 export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, land }) {
   const rule = cardRule(), size = [width, Math.ceil(full * (rule.cell / cell) ** 2 / 256) * 256];
-  const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret', paint: new MeshStandardMaterial(), turn: prepare });
+  const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret player', paint: new MeshStandardMaterial(), turn: prepare });
   const { mesh } = cards, { picture } = rules.enemy, shooting = [], inner = new T.Vector2(), eye = new T.Vector3(), group = new T.Group();
   const state = { on: true }, glows = [];
   let failed;
@@ -86,11 +95,6 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
   }
   /** 사본마다 따로 그리던 항법등과 분사 불꽃. */
   const lightsOf = ({ navStrobe, abCones }) => navStrobe ? [navStrobe] : abCones ?? [];
-  /** 이번 장에 이 단계의 그림판이 나타난 정도. 0 이면 그리지 않는다. 사라지는 동안은 음수다(cards/index.js 의 `cover`). */
-  function coverOf({ level, prior, blend }) {
-    if (level === picture) return blend < 0 ? 1 : blend;
-    return prior === picture && blend >= 0 ? blend ? -blend : 1 : 0;
-  }
   /** 조각 하나를 놓는다. 묻힌 잔해는 조각의 자리 밑에서 땅의 높이를 함께 넘긴다. */
   function place(id, matrix, cover, burnt, { floor, leanX, leanZ, position: { x, z } }) {
     if (!burnt || !(floor > -Infinity)) return cards.put(id, matrix, cover, burnt ? 1 : 0);
@@ -105,7 +109,7 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
       for (let k = 0; k < own.length; k++) own[k].grouped = alone;
       // 묶지 않기로 한 기체(`state` 0)도 모형이 없는 단계에서는 그림판이 대신 선다.
       if (copy.hidden || !shown && (state || !root.visible)) continue;
-      const cover = coverOf(copy);
+      const cover = coverOf(copy, picture);
       if (!cover) continue;
       let seen = false;
       for (let k = 0; k < pictured.length; k++) {
@@ -115,8 +119,12 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
       if (alone && seen) for (let k = 0; k < own.length; k++) if (own[k].visible) glow.glow.put(own[k], glow.grown, eye);
     }
   }
+  /** 조각을 모두 찍으면 번호의 목록을 넘긴다. 하나라도 담지 못하면 넘기지 않고 모형으로 그린다. */
+  function film(shots, done) {
+    shooting.push(Promise.all(shots.map(shot => cards.shoot(shot))).then(ids => { if (!ids.includes(undefined)) done(ids); }).catch(error => { failed ??= error; }));
+  }
   return {
-    cards, group, state,
+    cards, group, state, film,
     /** 로딩에서 셰이더를 올릴 때 그릴 것. 그림판은 첫 기종과, 불빛은 그것이 있는 첫 기종과 함께 한 번 그린다. */
     entries(kind) {
       const entry = object => ({ object, geometry: object.geometry, material: object.material, start: 0 }), before = glows.length, { made } = kind.units[0].copy;
@@ -127,11 +135,10 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
     /** 한 기종을 찍는다. 로딩에서만 부르고 기다리지 않는다. 다 찍은 기종만 그림판으로 바뀐다. `group` 은 unit-draw.js 가 묶은 기종이다. */
     shoot(kind, spec, group) {
       const { copy } = group.units[0], shots = shotsOf(kind, copy.made, spec);
-      shooting.push(Promise.all(shots.map(shot => cards.shoot(shot))).then(ids => {
-        if (ids.some(id => id === undefined)) return;
+      film(shots, ids => {
         group.pictured = ids.map((id, i) => ({ id, part: shots[i].part }));
         for (const each of group.units) each.copy.carded = true;
-      }).catch(error => { failed ??= error; }));
+      });
     },
     /** 맡긴 것을 다 찍을 때까지 기다리고 찍는 자리를 놓는다. */
     async settled() {
