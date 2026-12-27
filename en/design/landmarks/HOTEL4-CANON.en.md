@@ -51,3 +51,7 @@ The [link list](../../../game-map/tools/factory/models/links/hotel4.json) identi
 ### [RYSE, Autograph Collection](../../../game-map/tools/factory/models/json/ryse-hotel.json)
 
 20 storeys, 79.6 m. A main block about 30 m wide on Yanghwa-ro connects to a narrower south-west wing. The aerial image locates the helipad and the two plant areas. A single glass wall covers the entrance and the partial second level, which the register puts at 175.1 m². Six bays of tall windows run across three levels, then fifteen shorter rows, a shallow band and open parapet. The photograph and change in registered area at level 15 suggest a height of about 56 m for the right wing. The entrance follows the closer view with closely spaced slats and pale curved bands. No photograph of the southeast rear and northeast side of the main block, the end and rear of the white wing and the connector behind the neighbours.
+
+### [Mercure Ambassador Seoul Hongdae](../../../game-map/tools/factory/models/json/mercure-hongdae.json)
+
+18 storeys, 74 m. The VWorld footprint has about 25.6 m of frontage on Yanghwa-ro. The register and VWorld agree on 18 floors. The survey and street views add the grey wing about 8 m to the left of the upper frame. Folded fins alternate by one storey across nine glazed bays. The left edges light up. Signs sit on both sides and above the fourth-floor railing. Four front boxes and the plant room follow the aerial image. No photograph of the rear toward Hongik-ro 6-gil, the back of the grey wing and lower levels behind the right-hand neighbour.
