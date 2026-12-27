@@ -108,6 +108,7 @@ const listed = [
   { id: 'contact', name: '유닛 밑의 그늘', hide: ['contact'] },
   { id: 'aims', name: '조준선', hide: ['aims'] },
   { id: 'farPaint', name: '먼 화소 칠', acts: ['farPaint'] },
+  { id: 'precision', name: '화소 셰이더의 기본 정밀도를 mediump로', acts: ['precision'] },
   { id: 'cheap.walls', name: '벽을 한 가지 색으로', cheap: ['walls'] },
   { id: 'cheap.ground', name: '땅을 한 가지 색으로', cheap: ['ground'] },
   { id: 'cheap.water', name: '물을 한 가지 색으로', cheap: ['water'] },

@@ -4,6 +4,7 @@ import { enemies, enemySharedMuzzleLight } from '../../../../game-mode/src/enemi
 import { field } from '../../../../game-mode/src/field/hook.js';
 import { muzzleFlashes, shtoraLight } from '../../../../game-mode/src/tank/hull.js';
 import { batches, sprites } from '../../battle/scene.js';
+import { openPrecision } from './precision-acts.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:acts');
 // 운영판 h5 에는 없는 파일이다. 없으면 그 스위치는 "이 판에는 없음"이 된다.
@@ -22,6 +23,7 @@ const together = undo => { const done = undo.filter(Boolean); return done.length
 /** `count(이름, 수)` 는 실제로 멈춘 수를 센다. `acts` 는 지금 멈춘 일의 묶음이다. */
 export function openActs({ battle, renderer, navigation, shadows, acts, count }) {
   const undo = new Map(), lights = [...muzzleFlashes.map(flash => flash.light), enemySharedMuzzleLight, shtoraLight].filter(Boolean);
+  const precision = openPrecision(renderer, count);
   let cover, covered;
 
   const made = {
@@ -40,6 +42,7 @@ export function openActs({ battle, renderer, navigation, shadows, acts, count })
     ]),
     effectSync: () => together([swap(batches, 'sync', () => () => count('effectSync')), swap(sprites, 'sync', () => nothing)]),
     hud,
+    precision: precision.start,
     farPaint() { if (!farPaint?.to) return; const { to } = farPaint; farPaint.to = 0; return () => { farPaint.to = to; }; },
   };
   function styled(rows) {
@@ -86,7 +89,7 @@ export function openActs({ battle, renderer, navigation, shadows, acts, count })
       }
       return Boolean(box.value);
     },
-    close() { for (const back of undo.values()) back(); undo.clear(); for (const back of spawns.reverse()) back?.(); uncover(); },
+    close() { for (const back of undo.values()) back(); undo.clear(); precision.close(); for (const back of spawns.reverse()) back?.(); uncover(); },
   };
   function uncover() { if (cover) Object.defineProperty(cover, 'value', { configurable: true, enumerable: true, writable: true, value: covered }); cover = undefined; }
 }
