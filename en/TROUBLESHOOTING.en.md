@@ -1268,6 +1268,13 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 - **Piers standing in the road:** viaduct piers move sideways, become a single column or move to the median, and are removed where there is no room ([`dbfe0084a`](https://github.com/gelb2/LocationQuest/commit/dbfe0084a), [pier spots](../game-map/tools/geography/pier-spots.mjs)). On 2026-12-24 viaduct piers in the road went from 470 to 242, and from 25 to 12 on the operation route. 139 piers with no place found remain.
 - **Check again:** `node --test game-map/src/battle-pillar-ram.test.js`.
 
+### A tank and its shots pass through a pedestrian overpass
+
+- The [street renderer](../game-map/src/world-real/footbridges.js) drew the structure, but the [battle bridge list](../game-map/src/battle/decks.js) omitted it. Neither contact nor damage reached it.
+- Compare the underside of the deck with the surface under the tank. Check stairs and piers even where the clearance reaches 8.9m. On Seoullo 7017, inspect the railings and piers of the hit span, the adjacent spans and the road underneath.
+- Pedestrian viaduct `1422982342` enters Seoul tile `-2_-4` three times. Check the source ID and the start distance of each section. Breaking one section must leave the others intact.
+- Run `node --test game-map/src/battle-pillar-ram.test.js` to check pushing and restoration. Run `node verification/battle-decks/footbridges.mjs .local-data/footbridges.json` to check IDs and heights in both cities.
+
 ### A tunnel mouth is blocked by raised ground
 
 - **Symptom:** A wall of earth stands before a tunnel, or the road catches on a side wall.

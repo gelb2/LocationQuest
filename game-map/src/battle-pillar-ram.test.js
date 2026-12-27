@@ -427,3 +427,289 @@ test('상판에 선 등의 빛은 상판에 놓이고, 칸이 끊기면 그 칸�
   assert.deepEqual([0, 1, 2].map(i => flat(pool(i))), [[0, 0], [12.12, 20], [.12, 22.5]]);
   assert.ok(halo(0) < -1000 && halo(1) > 20 && halo(2) > 8);
 });
+
+// 같은 조각을 다시 열 때마다 실제 거리 메쉬를 다시 묶는다. 원점과 다른 곳에서 조각 좌표도 확인한다.
+const { assembleFootbridges } = await import('./world-real/footbridges.js');
+const { keepOnGpuOnly } = await import('./webgl-resources.js');
+const { packGroupSteps } = await import('./world-real/part-spans.js');
+const footOffset = [9000, -8000], [east, south] = footOffset;
+function walkway({ deckY = 5.5, wideM = 3, path = [[0, 0], [96, 0]], roads = [], rows = [{ id: 'walk', path, deckY, wideM }], bridges = [], strips = [] } = {}) {
+  const group = new Group(), terrainAt = () => 0;
+  const data = { manifest, mobility: { bridges, roads, bikePaths: [] }, surface: { water: [] }, street: { footbridges: rows, roadSurfaces: [] }, elevation: { waterY: 0 }, viaducts: { strips } };
+  assembleFootbridges(group, rows, terrainAt, undefined, true);
+  drain(packGroupSteps(group));
+  keepOnGpuOnly(group);
+  const tile = { id: 'foot', data, offset: footOffset, group: new Group().add(group), terrainAt, roadAt: terrainAt };
+  field.tiles.set(tile.id, tile);
+  field.openDecks(tile);
+  field.joinDecks(tile, group);
+  for (const child of group.children) {
+    const { geometry } = child;
+    for (const a of [...Object.values(geometry.attributes), geometry.index]) a.onUploadCallback();
+  }
+  return { tile, spans: tile.decks[0]?.spans ?? [], mesh: group.children[0], group };
+}
+
+function press(x, z, y = 0, sin = 0, cos = 1) {
+  Object.assign(tankRoot.position, { x: east + x, y, z: south + z });
+  field.tick++;
+  field.ramPiers(step, sin, cos, drive, reach);
+  return tankRoot.position;
+}
+
+test('낮은 육교는 닿은 칸만 바로 끊긴다. 상판은 밑길의 바닥이 아니다', () => {
+  battle();
+  const { tile, spans } = walkway();
+  try {
+    assert.equal(field.deckAt(east + 48, south), undefined);
+    assert.ok(field.near(east + 48, south, 2).some(b => b.isDeck), '피격을 검사하는 칸이 없다');
+    press(48, -7.5);
+    assert.deepEqual(states(spans), ['intact', 'collapsing', 'intact']);
+    settle();
+    assert.deepEqual(states(spans), ['intact', 'ruined', 'intact']);
+    assert.equal(field.slabs.length, 2);
+  } finally { field.closeDecks(tile); }
+});
+
+test('높은 육교의 밑면, 기둥, 계단과 차체의 높이를 따로 본다', () => {
+  battle();
+  for (const [x, z, y, falls] of [[48, -7.5, 0, false], [48, -7.5, .1, true], [43, -6.4, 0, true], [-18, -7, 0, true], [43, -6.4, 9.7, false]]) {
+    const { tile, spans } = walkway({ deckY: 9.7 });
+    try {
+      press(x, z, y);
+      assert.equal(spans.length, 3);
+      if (falls) for (let i = 0; i < 65; i++) press(x, z, y);
+      assert.equal(spans.some(b => b.state !== 'intact'), falls, [x, z, y].join());
+    } finally { field.closeDecks(tile); field.restoreDecks(); }
+  }
+});
+
+test('큰 육교는 차체를 밀어내고 버틴 시간과 피격 체력을 조각을 다시 열어도 기억한다', () => {
+  battle();
+  const open = () => walkway({ wideM: 6 });
+  let { tile, spans } = open();
+  try {
+    assert.equal(spans.length, 3);
+    const seconds = holdOf(32 * 6, 5.5);
+    assert.ok(seconds > 1);
+    for (let i = 0; i < 30; i++) assert.ok(press(48, -9).z <= south - 3 - reach + 1e-6);
+    field.beforeDamage(spans[0], 50);
+    spans[0].hp -= 50;
+    const full = 280 + 5.5 * 3.5;
+    assert.equal(spans[0].hp, full - 50);
+    field.closeDecks(tile);
+    ({ tile, spans } = open());
+    assert.equal(spans[0].hp, full - 50);
+    for (let i = 30; i < Math.ceil(seconds / step) - 1; i++) press(48, -9);
+    assert.deepEqual(states(spans), ['intact', 'intact', 'intact']);
+    press(48, -9);
+    assert.deepEqual(states(spans), ['intact', 'collapsing', 'intact']);
+    assert.ok(field.restoreDecks().has(tile.id));
+    field.closeDecks(tile);
+    ({ tile, spans } = open());
+    assert.deepEqual(states(spans), ['intact', 'intact', 'intact']);
+    field.beforeDamage(spans[0], 1);
+    assert.equal(spans[0].hp, full);
+  } finally { field.closeDecks(tile); }
+});
+
+test('보행교와 보행용 고가도 밑을 직접 몰아 닿으면 무너진다. 다리 위와 자동 주행은 그대로 간다', () => {
+  battle();
+  const point = x => [x * 100, -150, x * 100, 150, 550, 0];
+  const bridge = { id: 'walkway', role: 'footway', widthM: 3, ring: rectangle(0, -1.5, 32, 1.5), holes: [], point: [16, 0], deckY: 5.5 };
+  for (const opts of [{ bridges: [bridge] }, { bridges: [{ ...bridge, role: 'official_deck_outline', name: '보행자교' }] }, { strips: [{ id: 'elevated', p: [point(0), point(32)], kind: 'bridge', foot: 1 }] }]) {
+    const { tile, spans } = walkway({ rows: [], ...opts });
+    try {
+      field.driven = () => false;
+      press(16, -7.5);
+      field.driven = () => true;
+      press(16, -7.5, 5.5);
+      assert.equal(spans[0].state, 'intact');
+      press(16, -7.5);
+      assert.equal(spans[0].state, 'collapsing');
+    } finally { field.closeDecks(tile); field.restoreDecks(); }
+  }
+});
+
+test('8.9m가 비어 있으면 차체가 밀리지 않는다. 한 칸의 양쪽 기둥도 한 걸음만 센다', () => {
+  battle();
+  const { tile, spans } = walkway({ deckY: 9.7 });
+  try {
+    assert.equal(press(48, -7.5).z, south - 7.5);
+    assert.ok(spans[1], '가운데 칸에 전차와 닿을 면이 있어야 한다');
+    assert.equal(spans[1].pushed, 0);
+    assert.ok(press(48, -7.5, .01).z < south - 7.5);
+    assert.equal(spans[1].pushed, step);
+    press(48, -3, .01);
+    assert.equal(spans[1].pushed, step * 2);
+  } finally { field.closeDecks(tile); }
+});
+
+test('한 메쉬에서 끊어진 칸의 난간과 상판만 내려앉는다. 떠났다가 열면 같은 칸만 끊어져 있다', () => {
+  battle();
+  const one = walkway();
+  const vertices = o => o.mesh.geometry.attributes.position.array;
+  assert.ok(vertices(one), '처음 그린 뒤에도 끊어질 칸의 버텍스를 고칠 수 있다');
+  const before = vertices(one).slice(), count = one.mesh.geometry.index.count, [row] = one.group.userData.footbridges;
+  const verify = o => {
+    const after = vertices(o);
+    assert.equal(o.group.children.length, 1);
+    assert.equal(o.mesh.geometry.index.count, count);
+    for (const [i, { move, remove, cuts }] of row.halves.entries()) {
+      if (i < 2 || i >= 4) {
+        for (const { start, end } of [...move, ...remove]) assert.deepEqual(after.slice(start * 3, end * 3), before.slice(start * 3, end * 3));
+        continue;
+      }
+      for (const { start, end } of [...remove, ...cuts.flatMap(cut => cut.replace)]) assert.ok(after.slice(start * 3, end * 3).every(v => !v));
+      for (const { begin, end } of cuts) {
+        assert.ok(end > begin);
+        assert.ok(o.mesh.geometry.userData.spans.asleep.slice(begin, end).every(v => !v));
+      }
+      for (const { start, end } of move) for (let j = start; j < end; j++) assert.ok(after[j * 3 + 1] < 5.5, '난간이나 상판이 공중에 남았다');
+    }
+  };
+  try {
+    const target = one.spans[1];
+    target.state = 'collapsing';
+    target.fall();
+    field.updateDecks(.1);
+    assert.ok(field.near(east + 48, south, 2).every(b => b !== target), '밑길을 막지 않는다');
+    settle();
+    verify(one);
+  } finally { field.closeDecks(one.tile); }
+  assert.equal(field.slabs.length, 0);
+  const two = walkway();
+  try {
+    assert.deepEqual(states(two.spans), ['intact', 'ruined', 'intact']);
+    assert.equal(field.slabs.length, 2);
+    verify(two);
+  } finally { field.closeDecks(two.tile); }
+});
+
+test('높은 육교의 차도 안 기둥은 밑길을 막지 않는다. 차도 밖의 경계 기둥은 두 칸을 함께 받친다', () => {
+  battle();
+  const path = [[0, 0], [64, 0]], deckY = 9.8;
+  const roads = [road(30, -20, 34, 20, [[32, -20], [32, 20]])];
+  const inLane = walkway({ path, deckY, roads });
+  try {
+    assert.equal(press(32, -6.4).z, south - 6.4);
+    assert.deepEqual(states(inLane.spans), ['intact', 'intact']);
+  } finally { field.closeDecks(inLane.tile); }
+  const { tile, spans } = walkway({ path, deckY });
+  try {
+    const n = Math.ceil(holdOf(64 * 3, deckY) / step);
+    for (let i = 1; i < n; i++) press(32, -6.4);
+    assert.deepEqual(states(spans), ['intact', 'intact']);
+    press(32, -6.4);
+    assert.deepEqual(states(spans), ['collapsing', 'collapsing']);
+  } finally { field.closeDecks(tile); }
+});
+
+test('차체가 높은 계단의 아랫단에만 닿아도 밀린다. 상판 높이에서만 시야를 막는다', () => {
+  battle();
+  const { tile } = walkway({ deckY: 12 });
+  try {
+    assert.equal(field.solid(east + 48, 11.5, south), true);
+    assert.equal(field.solid(east + 48, 1, south), false);
+    assert.equal(press(-2, -6.9).z, south - 6.9);
+    assert.ok(press(-4.8, -6.9).z < south - 6.9);
+  } finally { field.closeDecks(tile); }
+});
+
+test('교각 기록이 없는 긴 보행교도 맞은 칸만 내려앉는다', () => {
+  battle();
+  const deck = { id: 'long', role: 'footway', deckY: 6, widthM: 3, ring: rectangle(0, -1.5, 96, 1.5), holes: [], point: [48, 0] };
+  const { tile, spans } = walkway({ rows: [], bridges: [deck] });
+  try {
+    assert.equal(spans.length, 3);
+    press(48, -7.5);
+    assert.deepEqual(states(spans), ['intact', 'collapsing', 'intact']);
+  } finally { field.closeDecks(tile); }
+});
+
+test('원본 번호가 같은 보행 고가가 한 조각을 여러 번 지나도 맞은 구간만 기억한다', () => {
+  battle();
+  const line = (from, z) => ({ id: 1422982342, from, kind: 'bridge', foot: 1,
+    p: [0, 3200].map(x => [x, z - 150, x, z + 150, 550, 0]) });
+  const open = () => walkway({ rows: [], strips: [line(0, 0), line(1049.3, 3200), line(1226.9, 6400)] }).tile;
+  let tile = open();
+  try {
+    const [a, b, c] = tile.decks.map(o => o.spans[0]);
+    field.beforeDamage(a, 35);
+    a.hp -= 35;
+    field.beforeDamage(c, 50);
+    c.hp -= 50;
+    press(16, 32 - 7.5);
+    assert.deepEqual(states([a, b, c]), ['intact', 'collapsing', 'intact']);
+    settle();
+    field.closeDecks(tile);
+    tile = open();
+    const spans = tile.decks.map(o => o.spans[0]);
+    assert.deepEqual(states(spans), ['intact', 'ruined', 'intact']);
+    assert.equal(spans[0].hp, a.hp);
+    assert.equal(spans[2].hp, c.hp);
+    assert.equal(field.slabs.length, 2);
+  } finally { field.closeDecks(tile); }
+});
+
+test('그림을 생략한 자동 주행에서도 높은 육교 기둥을 찾고, 직접 몰면 그 자리에서 밀린다', () => {
+  battle();
+  const terrainAt = () => 0, footbridges = [{ id: 'pier', path: [[0, 0], [96, 0]], wideM: 3, deckY: 12 }];
+  const data = { manifest, mobility: { bridges: [], roads: [], bikePaths: [] }, surface: { water: [] }, street: { footbridges }, elevation: { waterY: 0 } };
+  const tile = { id: 'vertical', data, offset: footOffset, group: new Group(), roadAt: terrainAt };
+  field.tiles.set(tile.id, tile);
+  field.openDecks(tile);
+  try {
+    assert.equal(tile.piers?.length, 10);
+    field.driven = () => false;
+    assert.equal(press(43, -6.4).z, south - 6.4);
+    assert.ok(tile.piers.every(p => p.columns[0].pushed === 0));
+    field.driven = () => true;
+    assert.ok(press(43, -6.4).z < south - 6.4);
+  } finally { field.closeDecks(tile); }
+});
+
+test('육교가 받치는 부피가 900㎥이면 1초를 버티고 그보다 작으면 바로 꺾인다', () => {
+  battle();
+  for (const deckY of [4.99, 5]) {
+    const { tile, spans } = walkway({ path: [[0, 0], [30, 0]], wideM: 6, deckY });
+    try {
+      const [b] = spans;
+      assert.ok(b);
+      for (let i = 1; i < (deckY < 5 ? 1 : 60); i++) {
+        press(15, -9);
+        assert.equal(b.state, 'intact');
+      }
+      press(15, -9);
+      assert.equal(b.hold, deckY < 5 ? 0 : 1);
+      assert.equal(b.state, 'collapsing');
+    } finally { field.closeDecks(tile); field.restoreDecks(); }
+  }
+});
+
+test('가운데가 뚫린 보행교는 빈 곳에 맞거나 걸리지 않는다. 안쪽 난간을 밀면 막힌다', () => {
+  battle();
+  const deck = { id: 'loop', role: 'footway', deckY: 6, widthM: 4, ring: rectangle(0, -12, 28, 12), holes: [rectangle(4, -8, 24, 8)], point: [14, -10] };
+  const { tile, spans } = walkway({ rows: [], bridges: [deck] });
+  try {
+    assert.equal(field.solid(east + 14, 5.8, south - 10), true);
+    assert.equal(field.solid(east + 14, 5.8, south), false);
+    assert.equal(field.deckAt(east + 14, south, 6), undefined);
+    assert.equal(press(14, 0).z, south);
+    assert.equal(spans[0].state, 'intact');
+    press(14, 2);
+    assert.equal(spans[0].state, 'collapsing');
+  } finally { field.closeDecks(tile); }
+});
+
+test('육교 밑의 땅이 30cm 높아도 8.9m가 남으면 그대로 지나고, 1cm 더 높으면 걸린다', () => {
+  battle();
+  const { tile, spans } = walkway({ deckY: 10 });
+  try {
+    assert.equal(press(48, -7.5, .3).z, south - 7.5);
+    assert.ok(spans[1], '가운데 칸에 전차와 닿을 면이 있어야 한다');
+    assert.equal(spans[1].pushed, 0);
+    assert.ok(press(48, -7.5, .31).z < south - 7.5);
+    assert.equal(spans[1].pushed, step);
+  } finally { field.closeDecks(tile); }
+});

@@ -196,6 +196,8 @@ function* packedSteps(meshes, wide, facing, borrow) {
   const position = outs.find(({ name }) => name === 'position').out;
   const loose = borrow(Uint32Array, corners), sorted = borrow(Uint32Array, corners), kept = room('kept', Uint8Array, corners / 3);
   const groups = [], owners = [], ownerBoxes = [], homes = [];
+  // 육교의 이음매를 지나는 면만 서 있는 모양과 끊긴 모양이 다르다. 예비 구간은 서 있을 때 셈에서 뺀다.
+  const reserve = pieces.length === 1 && pieces[0].geometry.userData.reserve;
   let vertex = 0, corner = 0;
   done = 0;
   for (const piece of pieces) {
@@ -223,11 +225,19 @@ function* packedSteps(meshes, wide, facing, borrow) {
       for (let t = 0; t < count; t += bulk) { merge(t, Math.min(count, t + bulk)); if (count > bulk) yield; }
     }
     if (lifts) lifts.fill(lift, first, vertex);
-    if (count > bulk) yield* rankSteps(position, first, vertex - first, loose, corner, count, kept.subarray(corner / 3), bulk);
-    else rankTriangles(position, first, vertex - first, loose, corner, count, kept.subarray(corner / 3));
+    const still = reserve?.[0]?.from ?? count, size = reserve?.[0]?.first ?? vertex - first;
+    if (still > bulk) yield* rankSteps(position, first, size, loose, corner, still, kept.subarray(corner / 3), bulk);
+    else rankTriangles(position, first, size, loose, corner, still, kept.subarray(corner / 3));
     const home = groups.length;
     if (piece.big || wide && id === undefined) {
-      for (const lot of yield* scatterSteps(position, loose, kept, corner, count)) groups.push({ ...lot, big: true, first, low: box.max.y });
+      for (const lot of yield* scatterSteps(position, loose, kept, corner, still)) groups.push({ ...lot, big: true, first, low: box.max.y });
+      if (reserve?.length) for (const [i, cut] of reserve.entries()) {
+        const size = (reserve[i + 1]?.first ?? vertex) - cut.first;
+        rankTriangles(position, cut.first, size, loose, cut.from, cut.to - cut.from, kept.subarray(cut.from / 3));
+        cut.begin = groups.length;
+        for (const lot of yield* scatterSteps(position, loose, kept, cut.from, cut.to - cut.from)) groups.push({ ...lot, big: true, first: cut.first });
+        cut.end = groups.length;
+      }
       corner += count;
     } else {
       let group = groups.at(-1);
@@ -267,6 +277,10 @@ function* packedSteps(meshes, wide, facing, borrow) {
   }
   spans.first[n] = vertex;
   if (turns) spans.turns = turns;
+  if (reserve?.length) {
+    spans.count = reserve[0].begin;
+    spans.asleep = new Uint8Array(n).fill(1, spans.count);
+  }
   mapBuffers.recycle(loose);
   const packed = new THREE.BufferGeometry();
   for (const { name, form, out } of outs) packed.setAttribute(name, attributeOf(name, form, fit(out, vertex * form.size)));
@@ -490,7 +504,7 @@ export function spanSender(renderer, within, region) {
         const spans = mesh.geometry?.userData.spans;
         if (!spans) { if (within && !far) shorten(mesh); return; }
         spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
-        const most = spans.count * (spans.turns ? turned * bands.length : 1);
+        const most = spans.start.length * (spans.turns ? turned * bands.length : 1);
         if (most > counts.length) { starts = new Int32Array(most * 2); counts = new Int32Array(most * 2); }
         hang(mesh);
       });

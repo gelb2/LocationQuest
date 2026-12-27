@@ -295,7 +295,7 @@
 장 99
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 100
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 102
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -1402,7 +1402,7 @@
 장 98
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 99
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 101
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -2510,7 +2510,7 @@
 장 100
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 101
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, false)
 장 103
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -3185,7 +3185,7 @@
 장 92
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 93
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, false)
 장 95
 · stopSubjects(<stopSiteSteps#1>, false, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -3729,7 +3729,7 @@
 장 77
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: undefined, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: undefined, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: undefined, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 78
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 80
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -4514,7 +4514,7 @@
 장 69
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 70
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 72
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -5262,7 +5262,7 @@
 장 69
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 70
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 72
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -6447,7 +6447,7 @@
 장 69
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 70
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 72
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -7220,7 +7220,7 @@
 장 99
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 100
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 102
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
