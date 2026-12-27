@@ -241,3 +241,185 @@ export function glassDoors(m, f, u0, u1, y, h, w, pairs, { tone = '#354655', ste
   }
   for (const base of [y, y + h - .13]) panel(m, f, u0, u1, base, base + .13, w + .09, steel, metal);
 }
+
+/** 오목한 평면도에 맞춰 각 벽의 가로축을 잡는다. u=0은 밖에서 보아 왼쪽 끝이다. */
+export function perimeter(path, draw) {
+  let area = 0;
+  for (let i = 0; i < path.length; i++) {
+    const [x, z] = path[i], [u, v] = path[(i + 1) % path.length];
+    area += x * v - z * u;
+  }
+  for (let i = 0; i < path.length; i++) {
+    const p = path[i], q = path[(i + 1) % path.length];
+    const [x, z] = area > 0 ? q : p, [u, v] = area > 0 ? p : q;
+    const d = Math.hypot(u - x, v - z);
+    if (d > .001) draw(face(x, z, (z - v) / d, (u - x) / d), d, i);
+  }
+}
+
+/** 평면에서 오려 낸 건물 한 단. 처마와 지면에 닿는 선의 길이를 그대로 쓴다. */
+export function storey(m, path, y0, y1, finish, roof, detail) {
+  if (roof) m.floor(path, y1, roof);
+  perimeter(path, (f, width, i) => {
+    m.slab(f, 0, width, y0, y1, 0, 0, finish, 'f');
+    if (detail) detail(f, width, i);
+  });
+}
+
+/** 지붕의 사각 개구부. 가장자리보다 낮은 뚜껑을 두른다. */
+export function roofWell(m, x, z, y, dx, dz, h, finish, cap = '#44484a') {
+  const a = x - dx / 2, b = x + dx / 2, c = z - dz / 2, d = z + dz / 2;
+  if (!m.fine) {
+    m.box(a, b, y, y + h, c, d, finish, 'fblr');
+    panelTop(m, a, b, c, d, y + h, cap);
+    return;
+  }
+  const t = Math.min(.26, dx * .1, dz * .1);
+  m.box(a, a + t, y, y + h, c, d, finish);
+  m.box(b - t, b, y, y + h, c, d, finish);
+  for (const w of [c, d - t]) m.box(a + t, b - t, y, y + h, w, w + t, finish, 'fbt');
+  panelTop(m, a + t, b - t, c + t, d - t, y + h * .37, cap);
+}
+
+function panelTop(m, a, b, c, d, y, cap) {
+  solid(m, [[a, y, c], [b, y, c], [b, y, d], [a, y, d]], cap, { rough: .47, metal: .29 }, [0, 1, 0]);
+}
+
+/** 여러 층에서 창 사이 벽이 일렬로 설 때 쓴다. 층마다 다른 창의 아래·위 높이를 지정한다.
+ *  먼 모형은 유리와 세로 벽을 위아래로 잇는다. 가로 띠와 세로 벽 사이로 창 한 칸씩 보인다. */
+export function windowBays(m, f, u0, u1, y0, y1, w, stone, rows, n, {
+  pier = .85, depth = .39, frame = '#817d73', line = .08, mullions = 1, rail = .35,
+  tones = ['#44535c', '#3b4950', '#56626b', '#33424c'], dark = -.1, lit = .31, seed = 0, sill,
+} = {}) {
+  const pitch = (u1 - u0) / n, inset = Math.min(pitch * .39, pier * .5);
+  const metal = { metal: .54, rough: .37 }, glass = { metal: .32, rough: .18, glow: dark };
+  if (!m.fine) {
+    panel(m, f, u0, u1, y0, y1, w - .2, tones[0], glass);
+    if (pier >= 1.01) for (let i = 1; i < n; i++) {
+      const x = u0 + pitch * i;
+      m.slab(f, x - inset, x + inset, y0, y1, w - .1, w - .06, stone, 'f');
+    }
+  } else {
+    // 600m에서 좁은 창을 걷어낸 뒤에도 안쪽 벽은 보인다.
+    m.slab(f, u0, u1, y0, y1, w - depth - .19, w - depth - .18, stone, 'f');
+  }
+  let ledge = y0;
+  const stoneBand = (a, b) => {
+    if (b - a < .001) return;
+    m.slab(f, u0, u1, a, b, w - depth, w, stone, m.fine ? 'ftu' : 'f');
+  };
+  for (let j = 0; j < rows.length; j++) {
+    const [a, b] = rows[j];
+    stoneBand(ledge, a);
+    ledge = b;
+    if (!m.fine) continue;
+    for (let i = 0; i <= n; i++) {
+      const x = u0 + pitch * i;
+      m.slab(f, Math.max(u0, x - inset), Math.min(u1, x + inset), a, b, w - depth, w, stone, 'flr');
+      if (i === n) break;
+      const l = x + inset, r = x + pitch - inset, z = w - depth;
+      const value = (seed + (i + 1) * 773 + (j + 1) * 479 + i * j * 331) % 997;
+      panel(m, f, l, r, a, b, z, tones[value % tones.length], value < 997 * lit ? { ...glass, glow: -.21 - value % 7 * .043 } : glass);
+      for (let k = 1; k <= mullions; k++) {
+        const u = l + (r - l) * k / (mullions + 1);
+        panel(m, f, u - line / 2, u + line / 2, a, b, z + .066, frame, metal);
+      }
+      if (rail) {
+        const h = a + (b - a) * rail;
+        panel(m, f, l, r, h - line / 2, h + line / 2, z + .09, frame, metal);
+      }
+      if (sill) m.slab(f, l - .09, r + .09, a - .11, a + .04, z, w + .12, sill, 'flrtu');
+    }
+  }
+  stoneBand(ledge, y1);
+}
+
+/** 항공사진에서 확인한 지붕 위 어두운 판. 긴 줄눈, 반사색과 가장자리까지 한 벌이다. */
+export function roofArray(m, x0, x1, z0, z1, y, across, deep, color = '#364d5d') {
+  const at = h => [[x0, h, z0], [x0, h, z1], [x1, h, z1], [x1, h, z0]];
+  const metal = { metal: .42, rough: .34 }, up = [0, 1, 0];
+  solid(m, at(y), color, metal, up);
+  if (!m.fine) return;
+  for (let i = 0; i <= across; i++) {
+    const x = x0 + (x1 - x0) * i / across;
+    ribbon(m, [x, y + .037, z0], [x, y + .037, z1], i === 0 || i === across ? .17 : .054, up, '#a3aeb2', metal);
+  }
+  for (let i = 0; i <= deep; i++) {
+    const z = z0 + (z1 - z0) * i / deep;
+    ribbon(m, [x0, y + .043, z], [x1, y + .043, z], i === 0 || i === deep ? .17 : .068, up, '#85939c', metal);
+  }
+}
+
+/** 한가람 두 미술관의 도로 쪽 돌 박공. 안쪽 창과 바깥 경사판 사이를 비운다. */
+export function gableWindow(m, f, u, stone, band, low) {
+  const high = low + 6.04, frame = { rough: .42, metal: .43 };
+  const tint = { rough: .19, metal: .39, glow: -.34 };
+  panel(m, f, u - 3.44, u + 3.44, low, low + 1.99, .23, '#374955', tint);
+  m.slab(f, u - 3.91, u + 3.91, low - .33, low, .03, 2.16, band, 'flrtu');
+  for (const s of [-1, 1]) {
+    const x = u + s * 3.48;
+    m.slab(f, x - .29, x + .29, low, low + 3.8, -.11, 2.16, stone, 'flrt');
+    const slab = [[x, low + 3.5, 0], [u, high, 0], [u, high, 2.16], [x, low + 3.5, 2.16]];
+    m.sheet(f, slab, stone, [s, 1, 0]);
+    m.sheet(f, slab.map(([x, y, w]) => [x, y - .55, w]), band, [-s, -1, 0]);
+    m.sheet(f, [[x, low + 2.94, 2.16], [u, high - .55, 2.16], [u, high, 2.16], [x, low + 3.5, 2.16]], stone, [0, 0, 1]);
+  }
+  if (!m.fine) return;
+  for (const i of [-3, -2, -1, 0, 1, 2, 3]) panel(m, f, u + i * 1.04 - .067, u + i * 1.04 + .067, low, low + 1.99, .33, '#8a9192', frame);
+  for (const y of [low + .82, low + 1.86]) panel(m, f, u - 3.47, u + 3.47, y, y + .11, .36, '#878d8d', frame);
+  for (const s of [-1, 1]) m.slab(f, u + s * 2.34 - .24, u + s * 2.34 + .24, low, low + .54, .24, 1.64, band);
+}
+
+/** 같은 자리에 이어지는 깊은 창. 세로 벽은 한 줄로, 인방과 창턱은 한 층으로 묶는다.
+ *  가까운 모형만 유리 한 장씩의 반사와 불빛, 가장자리의 그늘을 더한다. */
+export function recesses(m, f, a, b, rows, n, w, wall, {
+  clear = 1.53, depth = .4, frame = '#6a7174', tones = ['#465661', '#344955', '#485462'],
+  seed = 0, lit = .21, rail = .8, jamb = true, panes = 1, backing = true,
+} = {}) {
+  const dy = rows[0][0], high = rows[rows.length - 1][1], pitch = (b - a) / n;
+  const radius = (pitch - Math.min(pitch - .06, clear)) / 2;
+  const glass = { rough: .2, metal: .31, glow: -.13 }, metal = { rough: .4, metal: .55 };
+  const glassZ = w - depth;
+  if (backing || !m.fine) panel(m, f, a, b, dy, high, glassZ - .044, tones[0], glass);
+  // 먼 모형에서도 세로로 이어진 돌살과 가로 띠가 서로 겹쳐 창을 나눈다.
+  for (let i = 0; i <= n; i++) {
+    const x = a + i * pitch;
+    m.slab(f, Math.max(a, x - radius), Math.min(b, x + radius), dy, high, glassZ - .015, w, wall, m.fine ? 'flr' : 'f');
+  }
+  for (let j = 0; j < rows.length; j++) {
+    const [lo, hi] = rows[j];
+    if (j) m.slab(f, a, b, rows[j - 1][1], lo, glassZ - .016, w - .04, wall, m.fine ? 'ftu' : 'f');
+    if (!m.fine) continue;
+    if (jamb) {
+      panel(m, f, a, b, lo, lo + .089, glassZ + .021, frame, metal);
+      panel(m, f, a, b, hi - .117, hi, glassZ + .021, frame, metal);
+    }
+    if (rail) {
+      const y = lo + (hi - lo) * rail;
+      panel(m, f, a, b, y - .043, y + .043, glassZ + .057, frame, metal);
+    }
+    for (let i = 0; i < n; i++) {
+      const x = a + pitch * i + radius, end = a + pitch * (i + 1) - radius;
+      const k = (i * 829 + j * 541 + (j + 13) * i * 103 + seed) % 1031;
+      panel(m, f, x, end, lo, hi, glassZ, tones[k % tones.length], k < lit * 1031 ? { ...glass, glow: -.28 - k % 11 * .024 } : glass);
+      for (let l = 1; l < panes; l++) {
+        const u = x + l * (end - x) / panes;
+        panel(m, f, u - .061, u + .061, lo, hi, glassZ + .057, frame, metal);
+      }
+    }
+  }
+}
+
+/** 교체하는 포스터를 제외하고 석벽에 남는 고정 틀과 걸쇠만 놓는다. */
+export function displayFrame(m, f, a, b, y, h, w, trim) {
+  if (!m.fine) return;
+  const metal = { rough: .46, metal: .32 };
+  for (const u of [a, b]) m.slab(f, u - .055, u + .055, y, h, w, w + .126, trim, 'flrt');
+  for (const v of [y, h]) {
+    m.slab(f, a, b, v - .049, v + .049, w, w + .147, trim, 'ftu');
+    for (let i = 0; i <= 4; i++) {
+      const p = a + .22 + (b - a - .44) * i / 4;
+      panel(m, f, p - .061, p + .061, v - .101, v + .106, w + .176, '#666357', metal);
+    }
+  }
+}
