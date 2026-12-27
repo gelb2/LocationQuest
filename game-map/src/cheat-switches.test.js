@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { flatWhileDrawing } from './battle/shown.js';
 import { copyOf, levelsOf } from './battle/unit-copy.js';
+import { castLayer } from './shared/unit-layers.js';
 
 // 게임의 장면 대신 물체 몇 개만 둔다. 끄고 켜는 코드는 게임의 코드를 고치지 않으므로, 끼어든 것을 모두 되돌리는지를 본다.
 const group = () => new THREE.Group(), world = globalThis.switchWorld = {
@@ -38,7 +39,7 @@ function opened(t) {
   const sent = [], closing = [], box = { value: true }, shadows = [];
   const renderer = { properties: { get: material => ({ uniforms: material === wall.material ? { coverOn: box } : {} }) }, shadowMap: { needsUpdate: false }, info: { render: { calls: 0 } }, getRenderTarget: () => null, render() {}, renderBufferDirect: (_camera, _scene, _geometry, material, object) => { sent.push([object.name || object.userData.part, material.name]); } };
   const battle = { view: { coverCell: () => [] }, picture() {} }, plain = { ...renderer, begin: drawn.begin, picture: battle.picture, cell: battle.view.coverCell, field: { ...field } };
-  const { switches } = openSwitches({ battle, renderer, navigation: { draw() {} }, lifetime: { defer: work => closing.push(work) }, shadows: on => shadows.push(on) });
+  const { switches } = openSwitches({ battle, renderer, navigation: { draw() {} }, lifetime: { defer: work => closing.push(work) }, shadows: on => shadows.push(on), unitShade: { rest: ({ name }) => shadows.push('rest ' + name), stir: ({ name }) => shadows.push('stir ' + name) } });
   t.after(() => closing.forEach(work => work()));
   const send = object => renderer.renderBufferDirect(camera, map, object.geometry, object.material, object, null);
   /** 한 장의 그릴 목록에 든 이름. */
@@ -192,4 +193,18 @@ test('이 판에 없는 것은 없다고 답하고, 닫으면 끼어든 것을 �
   assert.deepEqual([renderer.render, renderer.renderBufferDirect, drawn.begin, battle.picture, battle.view.coverCell], [plain.render, plain.renderBufferDirect, plain.begin, plain.picture, plain.cell]);
   for (const [name, own] of Object.entries(plain.field)) assert.equal(field[name], own, name);
   assert.deepEqual([box.value, Object.hasOwn(enemies, 'forEach')], [true, false]);
+});
+test('멈춘 잔해의 그림자는 켜 둔 동안만 사본에 얹고 끄면 되돌린다', t => {
+  const { switches, shadows } = opened(t), live = switches.open(), root = world.enemyGroup.add(group()).children.at(-1), shade = mesh('그림자', root), frame = () => { drawn.begin(); drawn.end(); };
+  shade.layers.set(castLayer);
+  world.crushedWrecks.push({ root, crashed: true, age: 0, holdDur: 8 });
+  t.after(() => { world.crushedWrecks.length = 0; root.removeFromParent(); });
+  for (let i = 0; i < 20; i++) frame();
+  assert.deepEqual(shadows, []);
+  live.set(['wrecks.rest']); live.counts();
+  for (let i = 0; i < 20; i++) frame();
+  assert.deepEqual(shadows, ['rest 그림자']);
+  assert.ok(live.counts().acts.wrecksRest > 0);
+  live.set([]);
+  assert.deepEqual(shadows, ['rest 그림자', 'stir 그림자']);
 });
