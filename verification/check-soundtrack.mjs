@@ -1,7 +1,7 @@
 // 정본: [음악 플레이어](../game-mode/README.md#음악-플레이어)
 // 정식 사운드트랙을 새 사용자로 틀어 본다. 소리는 스피커로 내지 않는다.
 // 주소 없이: 실제 플레이어를 작은 화면에 올려, 들리는 소리가 납품한 파일을 푼 것과 같은지 처음과 끝까지 견준다.
-// 주소를 적으면: 그 주소의 첫 화면에서 전투에 들어가 네 곡을 목록에서 고르고, 옮기고, 되풀이하고, 다시 골라 재생 시간과 네트워크 기록을 본다.
+// 주소를 적으면: 그 주소의 첫 화면에서 전투에 들어가 여섯 곡을 목록에서 고르고, 옮기고, 되풀이하고, 다시 골라 재생 시간과 네트워크 기록을 본다.
 // 사용: node verification/check-soundtrack.mjs [주소] [chromium|webkit] [그림 폴더]
 /* global heard, mountMusicPlayer, setVolume, songContext, songElement, songLoudness, songTaps */
 import assert from 'node:assert/strict';
@@ -137,7 +137,7 @@ async function sameSound(engine) {
       }
       assert.ok(found.cut < .03, `${engine} ${song.title}: 앞이 ${found.cut}초 잘렸습니다`);
     }
-    assert.deepEqual([loaded, asked.length], [4, 4], engine + ': 받은 횟수');
+    assert.deepEqual([loaded, asked.length], [songs.length, songs.length], engine + ': 받은 횟수');
     console.log(`\n${engine}\n| 곡 | 길이(초) | 처음 3초 닮음 | 끝 3초 닮음 | 크기 차(dB, 처음과 끝의 최소·최대) | 조용한 대목의 차이(16비트 칸) |\n| --- | --- | --- | --- | --- | --- |\n` + table.map(row => `| ${row.join(' | ')} |`).join('\n'));
   } finally { await browser.close(); server.close(); rmSync(work, { recursive: true, force: true }); }
 }
@@ -177,7 +177,7 @@ async function inGame(engine) {
   try {
     // 새 사용자: 첫 로딩에서 곡마다 한 번 통째로 받는다.
     const { loading, before } = await enter();
-    assert.equal(before, 4, `${engine}: 첫 로딩에서 받은 곡 ${before}`);
+    assert.equal(before, songs.length, `${engine}: 첫 로딩에서 받은 곡 ${before}`);
     const table = [];
     for (const { path, request, at } of ost()) {
       const response = await request.response(), name = path.slice(FOLDER.length), song = songs.find(each => each.audio === name), size = original(name).length;
@@ -189,7 +189,7 @@ async function inGame(engine) {
     }
     assert.equal(await music.title(), songs[0].title);
     await music.open(true);
-    assert.deepEqual((await music.titles()).slice(0, 4), songs.map(song => song.title));
+    assert.deepEqual((await music.titles()).slice(0, songs.length), songs.map(song => song.title));
     await shot('목록');
     const mark = log.length;
     for (const [i, song] of songs.entries()) {
