@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { runChrome, ready, choose, aim, fell, save } from './browser.mjs';
 import { surfaceAt, surfaces, validate } from './materials.mjs';
+import { submitted } from './inventory.mjs';
 import { timers, sample, viewpoints } from './timers.mjs';
 
 const [run, place, variant] = process.argv.slice(2), [side, origin] = variant.split('=');
@@ -13,44 +14,6 @@ const head = '자리-' + place, store = { place, side, run, steps, groups: [], r
 const directions = 6, skip = 60, take = 160;
 const median = v => v.sort((x, y) => x - y)[v.length >> 1];
 assert.ok(steps.every((n, i) => Number.isInteger(n) && n >= 0 && (!i || steps[i - 1] < n)));
-
-// 재는 구간과 분리한다. 그리기 직전의 콜백에서 실제 화면에 낸 벽과 파편만 센다.
-async function submitted() {
-  const { scene, camera } = window.__battle;
-  const list = new Map(), original = new Map(), materials = new Set();
-  for (const b of window.__fell) {
-    const data = b.rubbleMesh?.userData;
-    if (!data) continue;
-    for (const wall of data.cuts) if (wall.isMesh) list.set(wall, 'wall');
-    for (const slot of data.scraps) if (slot?.set) {
-      list.set(slot.set.mesh, 'ground');
-      for (const page of slot.set.lent || []) if (page) list.set(page, 'ground');
-    }
-  }
-  const walls = scene.getObjectByName('Ruin walls');
-  if (walls) list.set(walls, 'wall');
-  const seen = { wall: 0, ground: 0, instances: 0, wallTriangles: 0 };
-  await new Promise(resolve => requestAnimationFrame(resolve));
-  for (const [mesh, kind] of list) {
-    const old = mesh.onBeforeRender;
-    original.set(mesh, old);
-    mesh.onBeforeRender = function (renderer, world, eye, geometry, material, group) {
-      if (eye === camera && !world.overrideMaterial) {
-        seen[kind]++;
-        if (kind === 'ground') seen.instances += mesh.count;
-        else {
-          materials.add(material);
-          seen.wallTriangles += (group?.count ?? geometry.drawRange.count) / 3;
-        }
-      }
-      return old.apply(this, arguments);
-    };
-  }
-  await new Promise(resolve => requestAnimationFrame(resolve));
-  for (const [mesh, old] of original) mesh.onBeforeRender = old;
-  const e = camera.matrixWorld.elements;
-  return { ...seen, wallMaterials: materials.size, yaw: Math.round(Math.atan2(e[8], e[10]) * 180 / Math.PI) };
-}
 
 await runChrome(origin, name, true, async (page, version) => {
   store.browser = version;

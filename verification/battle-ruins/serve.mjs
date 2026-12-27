@@ -7,26 +7,27 @@ import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { editsOf } from '../../src/shared/buildings/publish.mjs';
 import { defaultsText } from '../../scripts/argos-copy-defaults.mjs';
+import { distPath } from './folders.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 const battlePath = '/game-map/index.html?city=seoul&view=3d&battle=1&light=day';
 
 /** 지도는 각 판에서, 소리는 게임 모드의 원본 폴더에서 읽는다. */
-function fileFor(url, built) {
+function fileFor(url, built, mode) {
   if (!url.startsWith('/')) return;
   let path;
   try { path = normalize(decodeURIComponent(url.split('?')[0])); } catch { return undefined; }
   if (path.includes('\0')) return;
   if (path.startsWith('/game-map/')) return join(built, path);
-  if (path.startsWith('/game-mode/')) return join(root, 'game-mode/public', path.slice('/game-mode/'.length));
+  if (path.startsWith('/game-mode/')) return join(mode, path.slice('/game-mode/'.length));
   return join(root, 'public', path);
 }
 
-export async function serveSide(side) {
+export async function serveSide(side, folder) {
   assert.ok(['a', 'b', 'c', 'material', 'probe', 'cheat'].includes(side));
-  const built = join(root, '.local-data', side === 'cheat' ? 'cheat-build' : 'dist/' + side);
-  if (!existsSync(join(built, 'game-map/index.html'))) throw new Error('빌드를 찾지 못했습니다. ' + built);
+  const built = distPath(folder ?? join(root, '.local-data', side === 'cheat' ? 'cheat-build' : 'dist/' + side));
+  const mode = existsSync(join(built, 'game-mode/audio/sounds.json')) ? join(built, 'game-mode') : join(root, 'game-mode/public');
   const server = createServer((request, response) => {
     if (/^\/ready-[0-9]+$/.test(request.url)) {
       return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end('<title>LocationQuest 잔해 시험</title>');
@@ -41,7 +42,8 @@ export async function serveSide(side) {
       return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"v":1,"revision":0,"content":{}}');
     if (request.url === '/api/map/buildings/seoul/edits')
       return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(editsOf('seoul')));
-    const file = fileFor(request.url, built);
+    if (request.url === '/api/failures') return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{}');
+    const file = fileFor(request.url, built, mode);
     const found = file && statSync(file, { throwIfNoEntry: false });
     if (!found?.isFile()) return response.writeHead(404).end();
     const head = { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes' };

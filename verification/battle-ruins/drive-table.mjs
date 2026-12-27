@@ -26,7 +26,7 @@ export function judge(a, b, n) {
   if (n >= 100 && delta > -2 + 1e-9) return '개선 부족';
   return '통과';
 }
-function summary(groups, gpu) {
+export function summary(groups, gpu) {
   assert.equal(groups.length, 6);
   for (const group of groups) assert.ok(group.length > 0, '시야 한 방향의 자료가 없음');
   const frames = groups.flat(), stats = { frames: frames.length };
