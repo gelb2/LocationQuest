@@ -1,0 +1,60 @@
+{
+ "v": 1,
+ "name": "예술의전당 한가람디자인미술관",
+ "landmark": "gangnam-seoul-arts-center",
+ "building": "gis_buildings/11650000033180",
+ "facing": 202.97,
+ "floors": 3,
+ "heightM": 16.42,
+ "table": [
+  {
+   "part": "건물",
+   "size": "가로와 깊이 각각 약 65m",
+   "finish": "석재",
+   "basis": "조각 11650000033180",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "자료원",
+   "size": "반복 간격 약 6.3m",
+   "finish": "유리",
+   "basis": "지도 윤곽과 서울시 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "돌 탑",
+   "size": "광장 기준 약 15.5m",
+   "finish": "화강석",
+   "basis": "현관과 높이 비율",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "박공",
+   "size": "네 칸에 9m 간격",
+   "finish": "석재",
+   "basis": "항공사진",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "hangaram-design",
+   "at": [
+    -7.27,
+    0,
+    -329.84
+   ],
+   "turn": -0.400902
+  }
+ ],
+ "ground": "조각 건물의 바닥 높이에 놓는다."
+}

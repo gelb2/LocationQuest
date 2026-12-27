@@ -1,0 +1,72 @@
+{
+ "v": 1,
+ "name": "경희대학교 중앙도서관과 중앙박물관 본관",
+ "landmark": "cheongnyangni-kyung-hee-university-seoul-campus",
+ "building": "gis_buildings/11230000232290",
+ "facing": 160.55,
+ "floors": 6,
+ "heightM": 26.08,
+ "table": [
+  {
+   "part": "남쪽 동",
+   "size": "가로 약 66m",
+   "finish": "석재",
+   "basis": "도서관 연혁과 지도 윤곽",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "서쪽 날개",
+   "size": "길이 약 77m",
+   "finish": "석재와 금속",
+   "basis": "11230000232290",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "시계탑",
+   "size": "서·남쪽 창틀 여섯 줄씩",
+   "finish": "돌과 짙은 창틀",
+   "basis": "모서리에서 본 두 시계와 계단",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "출입구",
+   "size": "계단 위 약 2.6m, 아치 폭 약 3.1m",
+   "finish": "유리와 금속",
+   "basis": "서·남쪽 입구와 모서리를 네 구도로 비교",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "남관과 서관 창",
+   "size": "남관 열두 쌍과 서관 열다섯 쌍",
+   "finish": "석재와 금속 창틀",
+   "basis": "서쪽과 남쪽에서 본 사진 세 장",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "khu-library",
+   "at": [
+    -261.38,
+    -5.23,
+    126.55
+   ],
+   "turn": 0.339467,
+   "args": {
+    "unit": "library"
+   }
+  }
+ ],
+ "ground": "서쪽 현관 앞은 본관의 조각 기준보다 5.23m 낮다. 시계탑은 여기서 약 31m 위에 있다."
+}

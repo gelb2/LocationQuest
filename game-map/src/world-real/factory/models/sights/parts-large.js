@@ -423,3 +423,101 @@ export function displayFrame(m, f, a, b, y, h, w, trim) {
     }
   }
 }
+
+/** 두 처마와 용마루, 끝의 두 삼각형을 잇는다. 끝을 안으로 당기면 네 면이 모두 경사진다. */
+export function pitched(m, rect, y, top, finish, {
+  across = true, setback = 0, gable = finish, ridge = '#4a5356', seam = 0, pitch = .38,
+} = {}) {
+  const [x0, x1, z0, z1] = rect;
+  const [u0, u1, v0, v1] = across ? rect : [z0, z1, x0, x1];
+  const mid = (v0 + v1) / 2, rise = top - y;
+  const place = (u, h, v) => across ? [u, h, v] : [v, h, u];
+  const cover = { rough: .52, metal: .33 };
+  const a = place(u0 + setback, top, mid), b = place(u1 - setback, top, mid);
+  for (const side of [-1, 1]) {
+    const v = side < 0 ? v0 : v1;
+    const out = place(0, Math.abs(v - mid) / rise, side);
+    m.poly([place(u0, y, v), place(u1, y, v), b, a], finish, out);
+    const u = side < 0 ? u0 : u1, peak = side < 0 ? a : b;
+    m.poly([place(u, y, v0), place(u, y, v1), peak], gable, place(side, setback / rise, 0));
+    if (!m.fine) continue;
+    if (setback) for (const edge of [v0, v1]) strut(m, place(u, y, edge), peak, .12, ridge, cover);
+    if (!seam) continue;
+    const n = Math.ceil(Math.hypot(mid - v, rise) / pitch);
+    for (let k = 1; k < n; k++) {
+      const t = k / n, h = y + t * rise + .026, d = v + (mid - v) * t;
+      ribbon(m, place(u0 + t * setback, h, d), place(u1 - t * setback, h, d), .041, out, seam, cover);
+    }
+  }
+  if (m.fine) strut(m, a, b, .17, ridge, cover);
+}
+
+/** 양쪽 원호를 위에서 잇는 뾰족아치 창. 유리는 안으로 들이고 돌 테두리의 안쪽 면을 따로 둔다. */
+export function lancet(m, f, u, y, width, high, w, stone, {
+  rise = width * .64, lip = .115, depth = .19, n = 4, bars = 2, mullion = true,
+  frame = '#433e3b', tone = '#374455', glow = -.17, finish = { rough: .2, metal: .35, glow },
+} = {}) {
+  const r = width * .5, a = u - r, b = u + r, spring = high - rise;
+  const metal = { rough: .45, metal: .33 }, k = m.fine ? n : 1;
+  panel(m, f, a, b, y, spring, w, tone, finish);
+  const arc = (s, j, inset = 0, t = 0) => {
+    const v = j / k, h = rise + inset;
+    // 반쪽 너비와 아치의 높이로 반지름을 구한다. 아치 정상에 두 원호를 모은다.
+    const half = r + inset, radius = (h * h + half * half) / (2 * half);
+    const angle = Math.atan2(h, Math.max(.001, radius - half)) * v;
+    return [u + s * (j === k ? 0 : half - radius * (1 - Math.cos(angle))), spring + h * Math.sin(angle), w + t];
+  };
+  if (!m.fine) {
+    m.leaf(f, [[a, spring, w], [b, spring, w], [u, high, w]], tone, finish);
+    return;
+  }
+  const t = Math.min(.051, r * .081);
+  for (const s of [-1, 1]) {
+    const edge = u + s * r;
+    m.slab(f, Math.min(edge, edge + s * lip), Math.max(edge, edge + s * lip), y, spring, w - .04, w + depth, stone, 'flr');
+    panel(m, f, edge - t, edge + t, y, spring, w + .033, frame, metal);
+    for (let i = 0; i < k; i++) {
+      const first = arc(s, i), last = arc(s, i + 1), p = arc(s, i, 0, depth), q = arc(s, i + 1, 0, depth);
+      m.leaf(f, [[u, spring, w], first, last], tone, finish);
+      m.sheet(f, [first, last, q, p], stone, [-s, -.4, 0]);
+      m.sheet(f, [p, q, arc(s, i + 1, lip, depth), arc(s, i, lip, depth)], stone);
+    }
+  }
+  if (mullion) panel(m, f, u - t, u + t, y, high, w + .055, frame, metal);
+  for (let j = 1; j <= bars; j++) {
+    const h = y + (spring - y) * j / bars;
+    panel(m, f, a, b, h - t, h + t, w + .049, frame, metal);
+  }
+  m.slab(f, a - lip, b + lip, y - lip, y, w - .04, w + depth + .069, stone, 'ftu');
+}
+
+/** 돌 인방 하나에 나란히 놓은 세로창. 검은 쇠틀과 흰 창살의 폭을 따로 줄 수 있다. */
+export function sash(m, f, u, y, high, width, n, w, frame, {
+  lip = .133, depth = .167, metal = '#332d2a', tones = ['#485565', '#303d48', '#4a545c'],
+  across = 3, rows = 5, glow = -.116, bar = .026, trim = true,
+} = {}) {
+  const a = u - width / 2, b = u + width / 2, step = width / n;
+  const iron = { metal: .32, rough: .45 };
+  panel(m, f, a, b, y, high, w, tones[0], { rough: .23, metal: .26, glow });
+  const d = w + depth;
+  for (let i = 0; i <= n; i++) {
+    const x = a + step * i, h = i === 0 || i === n ? lip * .65 : lip * .5;
+    m.slab(f, x - h, x + h, y, high, w - .044, d, frame, m.fine ? 'flr' : 'f');
+    if (!m.fine || !i) continue;
+    const p = x - step + .5 * lip, q = x - .5 * lip, width = q - p;
+    panel(m, f, p, q, y, high, w + .024, tones[i % tones.length], { rough: .19, metal: .28, glow: i % 3 ? glow : glow * .62 });
+    for (let k = 0; k <= across; k++) {
+      const c = p + width * k / across, t = k === 0 || k === across ? bar * 2.1 : bar * .49;
+      panel(m, f, c - t, c + t, y, high, w + .051, metal, iron);
+    }
+    for (let k = 0; k <= rows; k++) {
+      const c = y + (high - y) * k / rows;
+      const t = k === 0 || k === rows ? bar * 2.1 : k === rows - 2 ? bar * 1.86 : bar * .49;
+      panel(m, f, p, q, c - t, c + t, w + .069, metal, iron);
+    }
+  }
+  if (!trim) return;
+  const sides = m.fine ? 'flrtu' : 'f';
+  m.slab(f, a - lip, b + lip, y - lip, y, w - .061, d + .092, frame, sides);
+  m.slab(f, a - lip, b + lip, high, high + lip, w - .061, d + .041, frame, sides);
+}
