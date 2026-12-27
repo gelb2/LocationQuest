@@ -32,7 +32,7 @@ function* wallSteps(group, tile, { shapes, mats, replaced }) {
     yield* buildingSteps(group, raised, mats, replaced, terrainAt);
     const fill = yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
     if (fill) tile.tick.push((_, camera, tank) => fill(camera, tank));
-    yield* foundationSteps(group, data.structures.buildings, terrainAt, mats.bridge, replaced);
+    yield* foundationSteps(group, raised, terrainAt, mats.bridge, replaced);
   }
 }
 

@@ -8,7 +8,9 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { fireTurretMissilePod, podTarget } from '../../../game-mode/src/weapons/guns.js';
+import { POD } from '../../../game-mode/src/weapons/catalog.js';
 import { breachTally } from './breach.js';
+import { podBurst } from './pod-burst.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { earnScrap, scrapFor } from './scrap.js';
 
@@ -149,12 +151,13 @@ export function makePilot(random) {
       field.advanceWave(tour.fight);
       field.assignAttackers();
     }
-    if (late.mainTarget && !field.obstacle && clock >= podAt && late.podMissileGauge >= 1) {
+    if (podTurn(late.podMissileGauge) && late.mainTarget && !field.obstacle && clock >= podAt) {
       const ready = podTarget();
       if (ready) fireTurretMissilePod();
-      podAt = clock + (ready ? 2.8 : .2);
+      podAt = clock + (ready ? POD.burstGapS : .2);
     }
   }
+  const podTurn = podBurst();
   late.mainAutoAim = late.gradedSteer = true;
   // 원본이 여는 순간 난수로 정한 부포의 첫 발사 시각도 씨앗에서 다시 뽑는다.
   for (const mod of weaponModules) { mod.userData.fireCd = .3 + random() * .4; mod.userData.missileCd = 1.6 + random(); }

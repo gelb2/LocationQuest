@@ -450,6 +450,10 @@
   63| <span>96 m/s</span>
   67| <span>375 RPM</span>
   71| <span>135 °/s</span>
+  74| <dd>—</dd></dl>
+  76| <button aria-pressed="false" data-roe="ground" data-say="지상" disabled="" type="button">지상</button>
+  77| <button aria-pressed="false" data-roe="air" data-say="공중" disabled="" type="button">공중</button>
+  78| <button aria-pressed="false" data-roe="both" data-say="양용" disabled="" type="button">양용</button></div></div>
   82| <button aria-pressed="true" class="armory-name" data-say="중기관총" type="button">중기관총</button>
 · 장 무기
   pulse 1600
@@ -471,9 +475,6 @@
   63| <span>34 m/s</span>
   67| <span>109 RPM</span>
   71| <span>115 °/s</span>
-  74| <dd>지상</dd></dl>
-  76| <button aria-pressed="true" data-roe="ground" data-say="지상" type="button">지상</button>
-  78| <button aria-pressed="false" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   82| <button aria-pressed="false" class="armory-name" data-say="중기관총" type="button">중기관총</button>
   87| <button aria-pressed="true" class="armory-name" data-say="유탄발사기" type="button">유탄발사기</button>
 · 장 무기
@@ -496,9 +497,6 @@
   63| <span>162 m/s</span>
   67| <span>1034 RPM</span>
   71| <span>265 °/s</span>
-  74| <dd>양용</dd></dl>
-  76| <button aria-pressed="false" data-roe="ground" data-say="지상" type="button">지상</button>
-  78| <button aria-pressed="true" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   87| <button aria-pressed="false" class="armory-name" data-say="유탄발사기" type="button">유탄발사기</button>
   92| <button aria-pressed="true" class="armory-name" data-say="C-RAM 발칸" type="button">C-RAM 발칸</button>
 · 장 무기
@@ -542,9 +540,6 @@
   63| <span>99 m/s</span>
   67| <span>1154 RPM</span>
   71| <span>155 °/s</span>
-  74| <dd>지상</dd></dl>
-  76| <button aria-pressed="true" data-roe="ground" data-say="지상" type="button">지상</button>
-  78| <button aria-pressed="false" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   97| <button aria-pressed="false" class="armory-name" data-say="카쉬탄 CIWS" type="button">카쉬탄 CIWS</button>
   102| <button aria-pressed="true" class="armory-name" data-say="화염방사기" type="button">화염방사기</button>
 · 장 무기
@@ -614,9 +609,6 @@
   63| <span>120 m/s</span>
   67| <span>250 RPM</span>
   71| <span>100 °/s</span>
-  74| <dd>양용</dd></dl>
-  76| <button aria-pressed="false" data-roe="ground" data-say="지상" type="button">지상</button>
-  78| <button aria-pressed="true" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   112| <button aria-pressed="false" class="armory-name" data-say="6연장 로켓" type="button">6연장 로켓</button>
   117| <button aria-pressed="true" class="armory-name" data-say="30mm 쌍열 기관포" type="button">30mm 쌍열 기관포</button>
 · 장 무기
@@ -640,9 +632,6 @@
   63| <span>46 m/s</span>
   67| <span>13 RPM</span>
   71| <span>60 °/s</span>
-  74| <dd>지상</dd></dl>
-  76| <button aria-pressed="true" data-roe="ground" data-say="지상" type="button">지상</button>
-  78| <button aria-pressed="false" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   117| <button aria-pressed="false" class="armory-name" data-say="30mm 쌍열 기관포" type="button">30mm 쌍열 기관포</button>
   122| <button aria-pressed="true" class="armory-name" data-say="120mm 박격포" type="button">120mm 박격포</button>
 · 장 무기
@@ -662,13 +651,10 @@
   47| <span>발당 1.8</span>
   51| <span>24</span>
   55| <span>6 m</span>
-  59| <span>10–130 m</span>
+  59| <span>10–236 m</span>
   63| <span>130 m/s</span>
   67| <span>800 RPM</span>
   71| <span>190 °/s</span>
-  74| <dd>양용</dd></dl>
-  76| <button aria-pressed="false" data-roe="ground" data-say="지상" type="button">지상</button>
-  78| <button aria-pressed="true" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   122| <button aria-pressed="false" class="armory-name" data-say="120mm 박격포" type="button">120mm 박격포</button>
   127| <button aria-pressed="true" class="armory-name" data-say="20mm 4연장 대공포" type="button">20mm 4연장 대공포</button>
 · 장 무기
@@ -746,6 +732,10 @@
   63| <span>96 m/s</span>
   67| <span>375 RPM</span>
   71| <span>135 °/s</span>
+  74| <dd>양용</dd></dl>
+  76| <button aria-pressed="false" data-roe="ground" data-say="지상" type="button">지상</button>
+  77| <button aria-pressed="false" data-roe="air" data-say="공중" type="button">공중</button>
+  78| <button aria-pressed="true" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   84| <button class="armory-action" data-say="해제" type="button">해제</button>
   89| <button class="armory-action" data-say="장착" type="button">장착</button>
   94| <button class="armory-action" data-say="장착" type="button">장착</button>
@@ -1348,7 +1338,7 @@
   47| <span>발당 1.8</span>
   51| <span>24</span>
   55| <span>6 m</span>
-  59| <span>10–130 m</span>
+  59| <span>10–236 m</span>
   63| <span>130 m/s</span>
   67| <span>800 RPM</span>
   71| <span>190 °/s</span>
@@ -1416,21 +1406,22 @@
 · agl buy
   buy agl → false
 · 누름 [data-roe="ground"]
-  setRoe agl ground → false
+  setRoe turret_front ground → true
+  apply {"turret_front":null,"turret_left":"agl","turret_rear":"cram","hull_left":null,"hull_right":"kashtan"}
 · 누름 [data-roe="air"]
-  setRoe agl air → true
+  setRoe turret_front air → true
   apply {"turret_front":null,"turret_left":"agl","turret_rear":"cram","hull_left":null,"hull_right":"kashtan"}
   74| <dd>공중</dd></dl>
   76| <button aria-pressed="false" data-roe="ground" data-say="지상" type="button">지상</button>
   77| <button aria-pressed="true" data-roe="air" data-say="공중" type="button">공중</button>
 · 누름 [data-roe="both"]
-  setRoe agl both → true
+  setRoe turret_front both → true
   apply {"turret_front":null,"turret_left":"agl","turret_rear":"cram","hull_left":null,"hull_right":"kashtan"}
   74| <dd>양용</dd></dl>
   77| <button aria-pressed="false" data-roe="air" data-say="공중" type="button">공중</button>
   78| <button aria-pressed="true" data-roe="both" data-say="양용" type="button">양용</button></div></div>
 · 누름 [data-roe="both"]
-  setRoe agl both → false
+  setRoe turret_front both → false
 · 누름 [data-slot="turret_front"]
   apply {"turret_front":null,"turret_left":"agl","turret_rear":"cram","hull_left":null,"hull_right":"kashtan"}
   42| <h3>빈 자리</h3>
@@ -1460,10 +1451,10 @@
   63| <span>34 m/s</span>
   67| <span>109 RPM</span>
   71| <span>115 °/s</span>
-  74| <dd>양용</dd></dl>
-  76| <button aria-pressed="false" data-roe="ground" data-say="지상" type="button">지상</button>
+  74| <dd>지상</dd></dl>
+  76| <button aria-pressed="true" data-roe="ground" data-say="지상" type="button">지상</button>
   77| <button aria-pressed="false" data-roe="air" data-say="공중" type="button">공중</button>
-  78| <button aria-pressed="true" data-roe="both" data-say="양용" type="button">양용</button></div></div>
+  78| <button aria-pressed="false" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   89| <button class="armory-action" data-say="해제" type="button">해제</button>
 · agl action
   unequip turret_left → true
@@ -1645,9 +1636,6 @@
   63| <span>99 m/s</span>
   67| <span>1154 RPM</span>
   71| <span>155 °/s</span>
-  74| <dd>지상</dd></dl>
-  76| <button aria-pressed="true" data-roe="ground" data-say="지상" type="button">지상</button>
-  78| <button aria-pressed="false" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   99| <button class="armory-action" data-say="장착" type="button">장착</button>
   104| <button class="armory-action" data-say="해제" type="button">해제</button>
 · losat action
@@ -1669,9 +1657,6 @@
   63| <span>96 m/s</span>
   67| <span>375 RPM</span>
   71| <span>135 °/s</span>
-  74| <dd>양용</dd></dl>
-  76| <button aria-pressed="false" data-roe="ground" data-say="지상" type="button">지상</button>
-  78| <button aria-pressed="true" data-roe="both" data-say="양용" type="button">양용</button></div></div>
   84| <button class="armory-action" data-say="해제" type="button">해제</button>
   104| <button class="armory-action" data-say="장착" type="button">장착</button>
 · 장 새 문

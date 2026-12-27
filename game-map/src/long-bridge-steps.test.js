@@ -3,6 +3,8 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { bankJoinSteps } from './world-real/bank-join.js';
 import { railContactSteps } from './world-real/bridge-contacts.js';
+import { bridgeSteps } from './world-real/bridges.js';
+import { ownership } from './world-real/geometry.js';
 
 const count = steps => { let turns = 0; while (!steps.next().done) turns++; return turns; };
 const deck = { ring: [[-450, -10], [450, -10], [450, 10], [-450, 10], [-450, -10]], holes: [], deckY: 12 };
@@ -27,4 +29,22 @@ test('한 변이 긴 물가의 둑도 그 안에서 쉰다', () => {
   assert.ok(looked > 1500);
   assert.ok(most <= 200, `한 걸음에 땅 높이를 ${most}번 읽었다`);
   assert.equal(group.children[0].name, 'Wet banks');
+});
+
+test('쉬는 사이 다른 조각을 지어도 긴 다리의 모든 꼭짓점은 그 다리의 것으로 남는다', () => {
+  const plain = new THREE.MeshBasicMaterial(), mats = { deck: plain, bridge: plain, footway: plain, darkMetal: plain }, group = new THREE.Group();
+  const ring = [[-450, -10], [450, -10], [450, 10], [-450, 10], [-450, -10]];
+  const item = { id: 'long', ring, holes: [], deckY: 12, widthM: 20, crossesWater: true, source: 'bridges' };
+  const water = [{ id: 'river', ring: [[-440, -200], [440, -200], [440, 200], [-440, 200], [-440, -200]], holes: [] }];
+  const { on } = ownership;
+  ownership.on = true;
+  let turns = 0;
+  try {
+    // 조각을 짓는 쪽은 걸음마다 주인을 비우고 시작한다(tile-world.js 의 grow).
+    for (const steps = bridgeSteps(group, [item], water, mats); ownership.id = undefined, !steps.next().done;) turns++;
+  } finally { ownership.on = on; ownership.id = undefined; }
+  assert.ok(turns > 3, `쉰 횟수 ${turns}`);
+  const owned = group.children.filter(({ geometry }) => geometry.userData.owners);
+  assert.ok(['Rail contacts', 'Bridge sides', 'Bridge footways'].every(name => owned.some(mesh => mesh.name === name)));
+  for (const { name, geometry } of owned) assert.deepEqual(geometry.userData.owners, [['long', 0, geometry.attributes.position.count]], name);
 });

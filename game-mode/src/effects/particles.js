@@ -54,6 +54,7 @@ export function stepCasings(dt) {
     if (c.age >= c.life) {
       releaseCasingAt(i); continue;
     }
+    if (c.age < c.rest) continue; // 멈춘 탄피는 0.5초마다 한 번만 바닥을 다시 본다(얹힌 상판이 무너지면 떨어진다)
     c.vel.y -= 24 * dt;
     c.mesh.position.addScaledVector(c.vel, dt);
     c.mesh.rotation.x += c.angVel.x * dt;
@@ -69,6 +70,7 @@ export function stepCasings(dt) {
         if (!c.bounced) { c.bounced = true; audio.playCasingDrop(c.isHeavy, c.mesh.position); }
       } else {
         c.vel.set(0, 0, 0); c.angVel.set(0, 0, 0);
+        c.rest = c.age + .5;
       }
     }
   }

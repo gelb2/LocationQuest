@@ -10,31 +10,17 @@
  "publishReason": "공공 자료와 OpenStreetMap이 이름·위치로 일치하는 강동구 구역 장소(두 원천 대조). 현장 확인 전",
  "places": [
   {
-   "name": "강동아트센터",
-   "kind": "공연장",
-   "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/633",
-   "latitude": 37.55122,
-   "longitude": 127.157342,
-   "address": "서울특별시",
-   "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
-   }
-  },
-  {
    "name": "호원아트홀",
    "kind": "공연장",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/751",
-   "latitude": 37.52629,
-   "longitude": 127.130305,
+   "record": "OA-16021/3240000-CDFE1230002012000001",
+   "latitude": 37.526294,
+   "longitude": 127.130327,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공연장 인허가 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
@@ -559,70 +545,70 @@
    "name": "강동구립성내도서관",
    "kind": "도서관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/87",
+   "record": "OA-15480/63",
    "latitude": 37.532846,
    "longitude": 127.133343,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공공도서관 현황정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "강동구립암사도서관",
    "kind": "도서관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/129",
+   "record": "OA-15480/1067",
    "latitude": 37.552833,
    "longitude": 127.133365,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공공도서관 현황정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "강동구립해공도서관",
    "kind": "도서관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/646",
+   "record": "OA-15480/96",
    "latitude": 37.543948,
    "longitude": 127.125538,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공공도서관 현황정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "서울특별시교육청 강동도서관",
    "kind": "도서관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/278",
-   "latitude": 37.538083,
-   "longitude": 127.143501,
+   "record": "OA-15480/24",
+   "latitude": 37.538151,
+   "longitude": 127.143487,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공공도서관 현황정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "서울특별시교육청 고덕평생학습관",
    "kind": "도서관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/706",
+   "record": "OA-15480/25",
    "latitude": 37.55612,
    "longitude": 127.158039,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공공도서관 현황정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {

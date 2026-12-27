@@ -81,14 +81,14 @@ function battle() {
 const button = (dialog, say) => dialog.all().find(node => node.dataset.say === say);
 /** `at` 은 누름을 가르는 시계다. 판이 뜬 뒤 0.35초 안의 누름은 앞 화면을 두 번 누른 것이다. */
 function panel({ returning = false, plans = [{ id: 'long', label: '긴 길' }], armory, resortie, at } = {}) {
-  const parent = new Element(), halts = [], sorties = [], leaves = [];
+  const parent = new Element(), halts = [], sorties = [], leaves = [], soons = [];
   let closeArmory;
   const navigation = { plans, activePlan: 'long', returning, nextSortie: () => ({ plan: 'short' }) };
   const debrief = mountDebrief({ parent, field, navigation, halt: on => halts.push(on),
     armory: armory ?? (() => new Promise(done => { closeArmory = done; })), resortie: resortie ?? (operation => sorties.push(operation)),
-    leave: (to, given) => leaves.push([to, given]), taps: at ? tapGuard(at) : { press() {}, changed() {}, accepts: () => true } });
+    soon: to => soons.push(to), leave: (to, given) => leaves.push([to, given]), taps: at ? tapGuard(at) : { press() {}, changed() {}, accepts: () => true } });
   const [dialog] = parent.children;
-  return { debrief, dialog, navigation, halts, sorties, leaves, closeArmory: () => closeArmory(), parent };
+  return { debrief, dialog, navigation, halts, sorties, leaves, soons, closeArmory: () => closeArmory(), parent };
 }
 const lap = () => page.dispatchEvent(Object.assign(new Event('lq:argos-loop'), { detail: { count: 1 } }));
 const tick = () => new Promise(done => setImmediate(done));
@@ -246,6 +246,23 @@ test('고른 단추를 누르면 준비하는 동안 판이 남고, 화면이 �
   debrief.dispose();
 });
 
+test('나가기의 판이 뜨면 지도에 알리고, 닫히면 거둔다. 도착의 판은 알리지 않는다', () => {
+  battle();
+  const { debrief, dialog, soons, leaves } = panel();
+  debrief.start({ fresh: true });
+  debrief.abort('explore');
+  assert.deepEqual(soons, ['explore']);
+  press(dialog, '닫기');
+  assert.deepEqual(soons, ['explore', undefined]);
+  lap();
+  assert.equal(soons.length, 2);
+  debrief.abort('explore');
+  press(dialog, '자유모드로 둘러보기');
+  leaves[0][1].over();
+  assert.deepEqual(soons.slice(2), ['explore', undefined]);
+  debrief.dispose();
+});
+
 test('판이 뜨자마자 들어온 두 번째 누름은 흘려보낸다', () => {
   battle();
   let now = 1000;
@@ -262,7 +279,7 @@ test('판이 뜨자마자 들어온 두 번째 누름은 흘려보낸다', () =>
 /** 멈춤 화면이 부른 판의 재출격 단추. 도착의 판에 있는 같은 이름의 단추는 감춰져 있다. */
 const sortie = dialog => dialog.all().findLast(node => node.dataset.say === '재출격');
 
-test('판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 붙들어 둔다', async () => {
+test('다시 투입할 판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 붙들어 둔다', async () => {
   battle();
   const { debrief, dialog, navigation } = panel();
   debrief.start({ fresh: true });
@@ -271,7 +288,10 @@ test('판이 떠 있거나 재출격을 여는 동안에만 다음 출발지를 
   assert.equal(debrief.waiting, true);
   page.dispatchEvent(new Event('lq:argos-departed'));
   assert.equal(debrief.waiting, false, '다음 회차가 달리기 시작하면 놓는다');
-  for (const exit of ['explore', 'home']) { debrief.abort(exit); assert.equal(debrief.waiting, false, '나갈 때는 다음 출발지를 짓지 않는다'); }
+  debrief.abort('home');
+  assert.equal(debrief.waiting, true, '메인화면에서 다시 투입할 출발지를 미리 짓는다');
+  debrief.abort('explore');
+  assert.equal(debrief.waiting, false, '탐색으로 나갈 때는 다음 출발지를 짓지 않는다');
   debrief.abort('resortie');
   assert.equal(debrief.waiting, true);
   button(dialog, '닫기').dispatchEvent(new Event('click'));

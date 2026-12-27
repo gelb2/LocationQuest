@@ -10,7 +10,7 @@ const found = new WeakMap();
 /** 물 면마다 그 수면의 높이를 주는 함수. `river(x, z)` 와 `han(x)` 는 조각이 강과 한강을 그리는 높이다. */
 export function levelsOf(data, river, han) {
   const still = waterLevel(data, river, han), levels = wideLevels(data);
-  return item => item.sourceId === hanRiver && han ? han
+  return item => item.mouth ? levels(item) : item.sourceId === hanRiver && han ? han
     : item.role !== 'stream' ? item.level !== undefined ? () => item.level : river
       : isWide(item) ? levels(item) : still;
 }

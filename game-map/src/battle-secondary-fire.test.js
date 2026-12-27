@@ -9,7 +9,7 @@ const { game, mode, done } = await loadGame('?battle&seed=7&debug');
 const load = path => mode(path);
 const parts = Object.assign({}, ...await Promise.all(['enemies/combat.js', 'enemies/assets.js', 'weapons/guns.js', 'weapons/added-shots.js', 'weapons/catalog.js', 'weapons/added.js', 'tank/modules.js', 'effects/spawn.js', 'input/pointer.js'].map(load)));
 done();
-const { field, late, tankRoot } = game, { applyLoadout, flameStreams, prepareBattleEffects, prepareProjectiles, projectiles, releaseFlameAt, SECONDARY_IDS, SLOT_IDS, weaponModules } = parts;
+const { field, late, tankRoot } = game, { applyLoadout, flameStreams, matchesTargetMode, OWN_LIMIT, prepareBattleEffects, prepareProjectiles, projectiles, releaseFlameAt, SECONDARY_IDS, projectileCapacity, SLOT_IDS, turretModes, WEAPON_CATALOG, weaponModules } = parts;
 prepareBattleEffects();
 prepareProjectiles();
 
@@ -39,4 +39,52 @@ for (const [name, driven, sunk] of [['자동 조종', false, 0], ['직접 조종
     if (!projectiles.length && !flameStreams.length || shots.size < SLOT_IDS.length) silent.push(`${id}: ${[...shots]}`);
   }
   assert.deepEqual(silent, []);
+});
+
+test('같은 부포를 끼운 다섯 자리가 저마다의 교전 규칙으로 겨눈다', t => {
+  const kept = { ...field }, before = { ...turretModes };
+  Object.assign(field, { ready: true, clock: 10, tick: 1, sees: () => true, driven: () => true, travelYaw: () => 0, navigation: { stops: [], paths: [] }, ford: { wet: false, phase: 0 },
+    gunShot() {}, onShot() {}, spit() {}, velocity: (e, out) => out.set(0, 0, 0), land: () => 0 });
+  t.after(() => { Object.assign(field, kept, { ready: false }); Object.assign(turretModes, before); empty(); });
+  tankRoot.position.set(0, 0, 0);
+  const wanted = { turret_front: 'air', turret_left: 'ground', turret_rear: 'air', hull_left: 'ground', hull_right: 'air' };
+  for (const id of ['hmg', 'cram', 'kashtan', 'losat']) {
+    applyLoadout(Object.fromEntries(SLOT_IDS.map(slot => [slot, id])));
+    Object.assign(turretModes, wanted);
+    tankRoot.updateMatrixWorld(true);
+    empty();
+    for (let i = 0; i < 10; i++) { const root = new T.Object3D(); root.position.set(40 * Math.sin(i), i % 2 ? 9 : 0, 40 * Math.cos(i)); late.enemies.push({ id: i + 1, kind: i % 2 ? 'air' : 'heavy', alive: true, aimY: 1.75, root }); }
+    const worn = weaponModules.filter(mod => mod.userData.slot);
+    // 탄의 자리는 다시 쓰므로 유도탄은 쏠 때마다 센다. 발사대가 표적으로 돌아가는 데 2초 넘게 걸리는 자리가 있어 8초를 본다.
+    const homing = new Set();
+    for (let i = 0; i < 240; i++) {
+      field.queue.drain(field.clock += 1 / 30);
+      stepSideGuns(1 / 30, new Map());
+      for (const shot of projectiles) if (['missile', 'losat'].includes(shot.kind)) homing.add(shot.targetMode);
+    }
+    for (const { userData } of worn) assert.ok(userData.target && matchesTargetMode(wanted[userData.slot.id], userData.target), `${id} ${userData.slot.id}`);
+    if (['kashtan', 'losat'].includes(id)) assert.deepEqual([...homing].sort(), ['air', 'ground'], id);
+  }
+});
+
+test('20mm 대공포는 카쉬탄이 닿지 않는 230m의 적을 겨누고, 탄이 그 거리까지 날아간다', t => {
+  const kept = { ...field };
+  Object.assign(field, { ready: true, clock: 10, tick: 1, sees: () => true, driven: () => true, travelYaw: () => 0, navigation: { stops: [], paths: [] }, ford: { wet: false, phase: 0 },
+    gunShot() {}, onShot() {}, spit() {}, velocity: (e, out) => out.set(0, 0, 0), land: () => 0 });
+  t.after(() => { Object.assign(field, kept, { ready: false }); empty(); });
+  tankRoot.position.set(0, 0, 0);
+  const reached = {};
+  for (const id of ['kashtan', 'flak20']) {
+    applyLoadout({ turret_front: id, turret_left: null, turret_rear: null, hull_left: null, hull_right: null });
+    tankRoot.updateMatrixWorld(true);
+    empty();
+    const root = new T.Object3D(); root.position.set(0, 40, 226); late.enemies.push({ id: 1, kind: 'air', alive: true, aimY: 0, root });
+    for (let i = 0; i < 90; i++) { field.queue.drain(field.clock += 1 / 30); stepSideGuns(1 / 30, new Map()); }
+    reached[id] = Math.max(0, ...projectiles.filter(shot => shot.kind === id).map(shot => shot.maxLife * shot.vel.length()));
+  }
+  assert.equal(reached.kashtan, 0);
+  assert.ok(reached.flak20 > 215 && reached.flak20 < 250, String(reached.flak20));
+  // 다섯 문이 가장 먼 거리로 쉬지 않고 쏴도 날아가는 탄이 준비한 자리 안이다.
+  const { maxRangeM, muzzleSpeed, fireIntervalS } = WEAPON_CATALOG.flak20;
+  assert.ok(OWN_LIMIT * Math.ceil(maxRangeM / muzzleSpeed * 1.05 / fireIntervalS) <= projectileCapacity.flak20);
 });

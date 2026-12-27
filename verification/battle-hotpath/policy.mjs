@@ -14,6 +14,7 @@ const assembly = {
   'battle/field': 'wireField',
   'battle/flak': 'makeFlak',
   'battle/flames': 'makeFlames noiseMap',
+  'battle/puff-rim': 'halved rims rimShape rimValues',
   'battle/flat-car': 'crumple',
   'battle/ford-effects': 'dropShape drainShape fordEffects fordEffects/join carEffects carEffects/make',
   'battle/ford-traces': 'traces',
@@ -21,7 +22,8 @@ const assembly = {
   'battle/gun-camera': 'openGunCamera', 'battle/gun-camera/panel': 'panel', 'battle/gun-camera/renderer-state': 'rendererState', 'battle/gun-camera/set': 'gunSet', 'battle/gun-camera/subjects': 'gunSubjects', 'battle/gun-camera/warm': 'warmGunCamera',
   'battle/gun-signal': 'gunSignal labelTexture screenMaterial',
   'battle/halts': 'wireHalts',
-  'battle/index': 'createBattle createBattle/rehearse',
+  'battle/index': 'createBattle',
+  'battle/rehearsal': 'battleRehearsal battleRehearsal/fill battleRehearsal/stand',
   'battle/lifetime': 'ownEffects',
   'battle/merge': 'fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial twin',
   'battle/roads/spots': 'spawnSpots',
@@ -93,7 +95,7 @@ const assembly = {
 };
 const cleanup = {
   'battle/batch': 'makeBatches/releaseGeometry',
-  'battle/index': 'createBattle/opened',
+  'battle/rehearsal': 'battleRehearsal/clear',
   'battle/unit-copy': 'recycleCopies/clear',
   'effects/spawn': 'finishEffects',
   'effects/debris': 'flyingDebris/prepare',

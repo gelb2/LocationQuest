@@ -33,7 +33,7 @@ test('하강 뒤에 짓는 거리 소품의 재질을 로딩에서 모두 한 �
 });
 
 test('출발지에 다리가 없어도 다리의 난간·받침·접촉 음영을 로딩에서 한 번 그릴 수 있다', () => {
-  const paint = name => Object.assign(new THREE.MeshStandardMaterial(), { name }), mats = { bridge: paint('bridge'), darkMetal: paint('darkMetal'), deck: paint('deck'), kerb: paint('kerb') };
+  const paint = name => Object.assign(new THREE.MeshStandardMaterial(), { name }), mats = { bridge: paint('bridge'), darkMetal: paint('darkMetal'), deck: paint('deck'), footway: paint('footway') };
   let gone = 0;
   for (const material of Object.values(mats)) material.addEventListener('dispose', () => gone++);
   const { group, dispose } = rehearseBridge(mats), drawn = [];

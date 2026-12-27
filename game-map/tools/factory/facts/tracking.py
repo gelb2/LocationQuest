@@ -27,7 +27,7 @@ ADOPT = {  # (fact field, source letter) -> columns of that file the adopted val
                   "roof": ["roof:shape"], "name": ["name"], "outline": ["shape"], "entrance": ["entrance"], "address": ["addr:street", "addr:housenumber"]}),
     "s": ("shops", {"name": ["건물명"], "use": ["상권업종대분류명"], "address": ["도로명주소"]}),
     "e": ("entrances", {"entrance": ["출입구 구분", "출입구 형태", "출입구 높이차이"]}),
-    "f": ("landmark-lists", {"name": ["시설명", "문화시설명", "장소명", "역사명"], "use": ["DGM_NM"]}),
+    "f": ("landmark-lists", {"name": ["시설명", "장소명", "역사명"], "use": ["DGM_NM"]}),
 }
 
 
@@ -84,7 +84,7 @@ def record(total, extra_columns):
     for rel in ("seoul-open/OA-21698/서울시 시설물 정보(공간파일).zip", "seoul-open/OA-21699/서울시 보행자 출입구 정보(공간파일).zip",
                 "seoul-open/OA-21700/서울시 차량 출입구 정보(공간파일).zip"):
         line(rel, "건물", rows(rel), rows(rel), adopted_by_group["entrances"] if "OA-21699" in rel else {"시설명": rows(rel)})
-    for rel in ("seoul-open/OA-15487/서울시 문화공간 정보.csv", "seoul-open/OA-22579/서울시 야경명소 정보.csv", "seoul-open/OA-21232/서울시 역사마스터 정보.csv",
+    for rel in ("seoul-open/OA-22579/서울시 야경명소 정보.csv", "seoul-open/OA-21232/서울시 역사마스터 정보.csv",
                 "standard/std-15013109.json", "standard/std-15017323.json", "standard/std-15021141.json",
                 "seoul-open/OA-20961/534_UQ155_도시계획시설(공공문화체육시설)_202609.zip", "seoul-open/OA-21137/544_CUL211_문화재지정구역_202609.zip",
                 "seoul-open/OA-21138/545_CUL210_문화재지정구역(선형)_202609.zip"):

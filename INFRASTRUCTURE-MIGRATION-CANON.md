@@ -240,7 +240,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 | --- | --- | --- |
 | 화면과 API | Node 함수 | Durable Object(한 개만 뜨는 서버 객체) `AppServer` 하나에서 Next.js를 돌린다. [워커 진입점](cloudflare/worker.mjs) |
 | 정적 파일·광주 지도·게임·소리 | Vercel CDN | 워커의 정적 파일. 머리글은 빌드가 [응답 헤더](next.config.mjs)와 프록시의 값으로 `_headers`에 적는다 |
-| 서울 지도 | 프록시가 r2.dev로 rewrite | 정적 파일이다. 조각·건물의 낱개 파일은 싣지 않고 조각마다 묶음 하나로 싣는다. 첫 로딩의 묶음(`flight/`, `starts/`, `wide/`)과 나머지 조각의 묶음(`rest/`), 먼 땅·길·구역 자료와 목록이다. [싣는 파일](cloudflare/keep.mjs) · [나머지 묶음](game-map/tools/pack-rest.mjs) 지도는 파일 이름으로 부르고, 브라우저가 `tiles/bundles.json`에서 그 조각의 묶음 이름을 찾아 받아 꺼낸다. [조각 묶음](game-map/src/mapped/tile-bundles.js) 정적 파일에 없는 이름만 워커가 R2 바인딩 `MAPS`로 읽는다. 앞 배포에서 연 페이지가 부르는 옛 낱개 파일과 옛 `flight/`·`starts/`·`wide/` 묶음이 여기서 나간다. `rest/`는 R2에 올리지 않으며, 옛 묶음이 없으면 지도가 낱개 파일을 받는다. 공개 개발 주소를 쓰지 않는다 |
+| 서울 지도 | 프록시가 r2.dev로 rewrite | 정적 파일이다. 조각·건물의 낱개 파일은 싣지 않고 조각마다 묶음 하나로 싣는다. 첫 로딩의 묶음(`flight/`, `starts/`, `wide/`), 모든 구역의 목록·고도·장소를 이은 묶음(`lists/`), 나머지 조각의 묶음(`rest/`), 먼 땅·길·구역 자료와 목록이다. [싣는 파일](cloudflare/keep.mjs) · [나머지 묶음](game-map/tools/pack-rest.mjs) 지도는 파일 이름으로 부르고, 브라우저가 `tiles/bundles.json`에서 그 조각의 묶음 이름을 찾아 받아 꺼낸다. [조각 묶음](game-map/src/mapped/tile-bundles.js) 정적 파일에 없는 이름만 워커가 R2 바인딩 `MAPS`로 읽는다. 앞 배포에서 연 페이지가 부르는 옛 낱개 파일과 옛 `flight/`·`starts/`·`wide/` 묶음이 여기서 나간다. `rest/`는 R2에 올리지 않으며, 옛 묶음이 없으면 지도가 낱개 파일을 받는다. 공개 개발 주소를 쓰지 않는다 |
 | 사진 저장 | Vercel Blob 비공개 | R2 바인딩 `PHOTOS`(버킷 `locationquest-evidence`). 버킷에 공개 주소를 열지 않는다. 이름은 Blob과 같은 `evidence/…`다 |
 | 사진 확인·미리보기 | sharp | Images 바인딩 `IMAGES`([사진 처리](src/shared/server/photo.mjs)). 무료 한도는 한 달 변환 5,000건이고 넘으면 과금 없이 오류(9422)로 답하며, 그 사진은 검사 대기로 남는다. 사진 한 장이 변환 2건을 쓴다 |
 | 방문자 화면과 조회 저장 | Vercel 캐시 | `AppServer`의 저장 공간([화면 저장](cloudflare/cache.mjs)). 30분이 지나면 그 요청에서 다시 만든다 |
@@ -266,7 +266,7 @@ Hobby로 바뀌거나 올리는 양이 300MB를 넘으면 순서대로 바꾼다
 2. 검사나 배포를 시작할 때 실행별 임시 폴더를 만든다. 시험 프로필, 임시 DB, 복제한 빌드, 중간 캡처는 그 안에만 둔다. 최신 검증 증거와 필요한 실패 기록, 원본과 복구 파일은 밖에 보관한다. 성공·실패·취소 모두 직접 시작한 브라우저와 서버를 종료하고 점유와 잔류를 확인한다.
 3. [배포 명령](.agents/team/ship.sh)과 [보류 해제 명령](.agents/team/unhold.sh)은 [종료 처리](.agents/team/common.sh)에서 실행별 임시 파일을 정리한다. 배포용 사본은 커밋이 기본 작업 사본 또는 해당 역할의 작업 브랜치에 남아 있고 변경·점유·별도 보관 파일이 없을 때만 제거한다. 강제 종료 잔여분은 다음 배포 시작 때 같은 조건으로 검사한다. 제거하지 못한 사본은 상위 폴더와 함께 보존한다.
 4. 작성자는 배포 중에도 쓸 수 있는 자기 작업 트리를 작업 종료 때 닫는다. 원격을 갱신하고 작업 커밋이 대상 브랜치에 포함됐는지 확인한다. 추적·미추적 변경과 무시된 파일, 다른 작업자의 사용 여부를 확인한다. 폴더 밖에서 `git worktree remove` 후 `git branch -d`로 해당 브랜치만 지운다. 원격 작업 브랜치도 같은 커밋에서 병합됐고 다른 작업자가 쓰지 않을 때만 지운다.
-5. `git status`, `git branch --no-merged develop`, `git branch --no-merged main`, `git worktree list`, `git stash list`로 잔류를 확인한다. 팀 상태 폴더의 `close.log`에 기록한 경로와 삭제 전 용량(KiB), 잔류 여부를 확인한다. 보존 사유와 다음 처리 조건을 배포 결과에 남긴다.
+5. develop에 머지한 직후와 main 배포가 끝난 직후에 [남은 것 검사](.agents/team/tools/leftovers.sh)를 돌린다. 미커밋, 보관(stash), 계획(`WORKTREE.md`) 없는 작업 사본, 원격에 없는 커밋, 머지가 끝난 작업 사본과 브랜치를 한 줄씩 출력한다. 보류 해제 명령은 하나라도 있으면 main 전에 멈추고, 배포 명령은 끝날 때 다시 출력한다. `git status`, `git branch --no-merged develop`, `git branch --no-merged main`, `git worktree list`, `git stash list`로 잔류를 확인한다. 팀 상태 폴더의 `close.log`에 기록한 경로와 삭제 전 용량(KiB), 잔류 여부를 확인한다. 보존 사유와 다음 처리 조건을 배포 결과에 남긴다.
 
 ## 로컬 산출물 보관
 

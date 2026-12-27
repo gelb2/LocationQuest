@@ -5,7 +5,7 @@ import { waitWithShelf } from '../../mapped/shelf-wait.js';
 
 /** 전투를 만들고 첫 그림까지 보이지 않는 곳에서 준비한다. `step` 은 일이 끝날 때마다 `news` 로 알리는 차례표다. */
 export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, step, news, reduced, session, flight, warm, veil }) {
-  let loading, starting = Boolean(tiles.battle), priming = false;
+  let loading, starting = Boolean(tiles.battle), priming = false, panel = false;
   const untilReady = waitWithShelf(tiles.shelf), uploads = waiting => waitForUploads(renderer.getContext(), signal, undefined, waiting);
   /** 준비한 전투의 조명을 켠 채로 부르고, 부른 뒤 바로 끈다. */
   function lit(work) {
@@ -27,10 +27,12 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
       }
     } finally { priming = false; }
   }
+  /** 지금 지도를 덮은 것. 조각을 짓는 쪽이 한 몫마다 물어 짓는 빠르기를 정한다(world-real/tile-staging.js). */
+  const covered = () => starting ? 'veil' : panel ? 'panel' : undefined;
   async function build(start, cover) {
     // 첫 화면을 거치지 않고 주소로 연 지도는 로딩 막 뒤에서 전투를 만든다. 그동안 로딩의 작업 몫을 쓴다.
-    const covered = Boolean(cover), before = starting;
-    if (covered) starting = true;
+    const veiled = Boolean(cover), before = starting;
+    if (veiled) starting = true;
     try {
       const made = await session.make(start);
       performance.mark('전투 물체 준비');
@@ -43,7 +45,7 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
         await made.prepareGpu();
         performance.mark('전투 셰이더 준비');
         news.tell();
-        if (!flight.now || covered) {
+        if (!flight.now || veiled) {
           await untilReady(progress => made.prepareEntry((key, count) => { progress(); news.tell(); cover?.count?.(key, count); }), cover?.until ?? signal);
           await uploads(news.tell);
         }
@@ -61,11 +63,28 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
     return news.hear(loading, ear);
   }
   return {
-    load, lit, uploads,
+    load, lit, uploads, covered,
+    /** 작전 화면이 지도를 덮고 있는 동안 지도를 그리지 않는다. 첫 화면의 비행은 뒤에서 이어진다. 끄면 투입하느라 멈춘 지도도 다시 그린다. */
+    hide(on) {
+      panel = on && !flight.now;
+      veil(panel, 'panel');
+      if (!on) veil(false, 'sortie');
+    },
     /** 로딩 막 뒤에서 준비하는 동안. 한 장에 더 일한다. */
     get starting() { return starting; },
     set starting(on) { starting = on; },
     get priming() { return priming; },
+    /** 투입을 준비하는 `work` 를 한다. 로딩 막이 덮었거나 멈춘 그림이 남은 지도는 그리지 않고 그 시간을 준비에 쓴다.
+     * 준비가 끝나도 그리지 않는다. 전투로 바뀌거나 투입을 그만둘 때 `hide(false)` 로 다시 그린다. 먼저 그리면 한 번도 그리지 않은 탐색을 그리느라 멈춘다. 비행하는 첫 화면은 막을 스스로 다룬다. */
+    async behind(work) {
+      if (flight.now) return work();
+      const before = starting;
+      starting = true;
+      veil(true, 'sortie');
+      try { return await work(); }
+      catch (error) { veil(false, 'sortie'); throw error; }
+      finally { starting = before; }
+    },
     /** 전투를 만드는 중이다. */
     get loading() { return Boolean(loading) && !session.prepared; },
     settled: async () => { await loading?.catch(() => {}); },
@@ -80,7 +99,7 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
         await first.prepareGpu();
         await Promise.all([
           first.prepareEntry(progress),
-          world.prepareBattleView(first.camera, first.target, prepare, progress, first.view.tank),
+          world.prepareBattleView(first.camera, first.target, prepare, progress, first.view.tank, signal, covered),
         ]);
         signal?.throwIfAborted();
         world.update(0, first.camera, reduced, first.target, false, first.view);
@@ -96,7 +115,7 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
       gatherLights(renderer, world, first.camera);
     },
     /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
-    async staged(onProgress, until, covered = Boolean(until)) {
+    async staged(onProgress, until) {
       const { prepared } = session;
       await checkedPreparation(renderer, () => untilReady(async progress => {
         const next = () => { progress(); onProgress?.(); };

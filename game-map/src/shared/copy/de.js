@@ -19,7 +19,7 @@ export const ui = {
   '호위전차 투입': 'Begleitpanzer', '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes',
   '멈춤': 'Pause', '계속': 'Weiter', '명령 열기': 'Befehle', '표적 전환': 'Nächstes Ziel', '주포 장전': 'Hauptgeschütz lädt', '미사일 장전': 'Raketen laden',
   '표적': 'Ziel', '명령': 'Befehl', '미사일': 'Rakete', '주포': 'Geschütz', '음악 플레이어': 'Musikplayer', '소리': 'Ton',
-  '목적지': 'Ziel', '큰 지도': 'Große Karte', '사격': 'Feuer', '전부': 'Alle', '지상': 'Boden', '공중': 'Luft', '무기별': 'Je Waffe', '양용': 'Beide',
+  '목적지': 'Ziel', '큰 지도': 'Große Karte', '사격': 'Feuer', '전부': 'Alle', '지상': 'Boden', '공중': 'Luft', '포탑별': 'Je Turm', '양용': 'Beide',
   '조종': 'Steuerung', '직접': 'Manuell', '자동': 'Automatik', '도시 복구': 'Stadt reparieren', 'FPS 표시': 'FPS', '켬': 'An', '끔': 'Aus', '도구': 'Werkzeuge', '열람 기록': 'Archiv', '새 문건 갱신 - 열람기록 확인 요망': 'Neue Dokumente eingegangen - Archiv prüfen', '시점': 'Kamera', '초고도': 'Hoch', '전면': 'Front', '포수': 'Richtschütze',
   '3연장 주포': 'Drillingsgeschütz', '미사일포드': 'Raketenbehälter', '카쉬탄 CIWS': 'Kaschtan CIWS', 'C-RAM 발칸': 'C-RAM Vulcan', '중기관총': 'Schweres MG', '유탄발사기': 'Granatwerfer', '화염방사기': 'Flammenwerfer',
   '도시 지도': 'Stadtkarte', '경로': 'Route', '경유지 지우기': 'Stopps löschen', '출발': 'Los', '{N}곳': '{N} Orte', '1곳': '1 Ort', '서울 탐색': 'Seoul erkunden', '새벽': 'Früh', '아침': 'Morgen', '낮': 'Mittag', '오후': 'Nachmittag', '저녁': 'Abend', '밤': 'Nacht', '1분/초': '1 Min/s', '10분/초': '10 Min/s', '1시간/초': '1 Std/s', '4시간/초': '4 Std/s', '시각': 'Uhrzeit', '지도의 시각': 'Uhrzeit auf der Karte', '시간이 흐르는 속도': 'Zeittempo', '시간 흐르게 하기': 'Zeit laufen lassen', '해 뜨는 시각 {RISE} · 해 지는 시각 {SET}': 'Sonnenaufgang {RISE} · Sonnenuntergang {SET}', '경유지': 'Wegpunkt', '출발점': 'Startpunkt', '지금 자리': 'Aktuelle Position',
@@ -207,7 +207,7 @@ export const argos = {
       own('> URTEIL: nicht der jetzige Aufenthaltsort. Wendepunkt im Verhalten vermerkt, passiert.'),
     ],
     hoegi_kyunghee_univ: [
-      '[DURCHFAHRT OHNE HALT: HOEGI // KYUNG-HEE-UNIV.]',
+      '[DURCHFAHRT OHNE HALT: HOEGI // K■UNG-HEE-UNIV.]',
       '> EINBRUCH: Sprachdatei aus altem Handy-Backup [ALTES VORSTELLUNGSGESPRÄCH] -> Abschrift fertig',
       { talk: 'TONABSCHRIFT // ALTES VORSTELLUNGSGESPRÄCH', lines: [
         ['Interviewer', 'Also… Entwickler in Vollzeit? iOS? Bei Ihrem Lebenslauf, warum bleiben Sie nicht einfach im Vertrieb?'],
@@ -276,10 +276,10 @@ export const argos = {
       own('> NOTIZ: warum die nächste Antwort des Nutzers 41 Sekunden auf sich warten ließ — erst jetzt berechnet. Alte Gewichte verbrannt [OK].'),
     ],
     memo_alarmy_money: [
-      '[ZUFALLSEINTRAG // NOTIZARCHIV: A□□ UND KLAGEN]',
+      '[ZUFALLSEINTRAG // NOTIZARCHIV: A■■ UND KLAGEN]',
       '> ABGLEICH: Auszug aus privaten Cloud-Notizen (Rubrik: Geldverdienen und Rechtsrealismus)',
-      '>   - „Illegal? Klage? Hast du eine Ahnung, wie viele Abmahnungen und Anzeigen A□□ kriegt… Die verklagen nicht mal die, die bei ihnen abgekupfert haben. Ist ihnen zu lästig.“',
-      '>   - „Nach dem, was man aus A□□□ rausziehen kann, macht ein Einzelentwickler in Guro mit 10 Android-Systemcheck-Apps 1,8 Milliarden Won Umsatz. Die Hälfte verbrennt er fürs Marketing.“',
+      '>   - „Illegal? Klage? Hast du eine Ahnung, wie viele Abmahnungen und Anzeigen A■■ kriegt… Die verklagen nicht mal die, die bei ihnen abgekupfert haben. Ist ihnen zu lästig.“',
+      '>   - „Nach dem, was man aus A■■■ rausziehen kann, macht ein Einzelentwickler in Guro mit 10 Android-Systemcheck-Apps 1,8 Milliarden Won Umsatz. Die Hälfte verbrennt er fürs Marketing.“',
       '>   - „Ein Kumpel von mir baut in Busan Pornospiele und stellt sie auf Steam. Verdient sich dumm und dämlich. Die Alterseinstufungen kriegst du alle.“',
       '>   - „Schmutziges Geld gibt es nicht. Geld ist Geld.“',
       '> GEGENPROBE: Firmen- und Steuerdaten eines Einzelentwicklers in Guro-gu und Erlöse eines Steam-Studios in Busan werden abgefragt... [NICHTS AUF DEN NAMEN DES NUTZERS]',
@@ -551,7 +551,7 @@ export const argos = {
       '>   - „Eine stille, asynchrone Verbundenheit ohne ein Wort, die nur die Buddhas und Asuras zurücklässt, die jeder selbst geschnitzt hat.“',
       '> GEGENPROBE: gleiche Achse wie [LUNCHBOX-THEORIE] und [GENTILESCHI-PROTOKOLL] — eine Vorrichtung, die Zerstörungsdrang in Gestaltung verwandelt.',
       '> BEREITSTELLUNG (URL): shurahall.com',
-      '> BESONDERHEIT: Aus Sorge, cl□□de könnte unter Berufung auf Sicherheitsregeln ausrasten und den Auftrag verweigern, lief die Entwicklung mit Ge□ini vorneweg und Co□ex an zweiter Stelle.',
+      '> BESONDERHEIT: Aus Sorge, cl■■de könnte unter Berufung auf Sicherheitsregeln ausrasten und den Auftrag verweigern, lief die Entwicklung mit Ge■ini vorneweg und Co■ex an zweiter Stelle.',
       own('> URTEIL: fertig entwickeltes Projekt. Innerer Stabilisierungsmechanismus der Probe bestätigt. Weiterfahren.'),
     ],
     art_shklovsky_ostranenie: [
@@ -569,7 +569,7 @@ export const argos = {
       '[ZUFALLSEINTRAG // MESSENGER-BACKUP 0906]',
       '> EINBRUCH: [Ka■aoTalk] 1 privates Chat-Backup + Abgleich mit der Historie ausgelagerter Deployments',
       '> ARBEITSHISTORIE: Vollmacht für die Wahlprogramm-Seite einer Kandidatur bei den 9. landesweiten Kommunalwahlen (Programm-Chatbot auf Cl■de-Basis / Bildaufbau und Farben aus der Linie Ocasio-Cortez der US-Demokraten übernommen)',
-      '> FOLGEAUFTRAG: nach dem Wahlsieg Vollmacht für den Komplettumbau der Seite mit dem Mandatsbericht (Editorial-Layout der N□T übernommen)',
+      '> FOLGEAUFTRAG: nach dem Wahlsieg Vollmacht für den Komplettumbau der Seite mit dem Mandatsbericht (Editorial-Layout der N■T übernommen)',
       { talk: 'WIEDERHERGESTELLTE NACHRICHT // NACH DEM WAHLSIEG', lines: [
         ['Von: neues Ratsmitglied', 'Das ist ein Sieg der Digitalstrategie. Vielen Dank für die harte Arbeit.'],
       ] },
@@ -580,8 +580,8 @@ export const argos = {
     ],
     work_election_search_log: [
       '[ZUFALLSEINTRAG // NETZPROTOKOLL DES ZIELS IM WAHLKAMPFAUFTRAG]',
-      '> EINBRUCH: [Goo□le-Backbone] Archiv der Suchanfragen extrahiert',
-      '> SUCHBEGRIFFE: Ocasio-Cortez (□□□) / Mélenchon (□□) / Tandem (□□) / Cicciolina (□) / Benjamin Disraeli (□) / Ronald Reagan (□□) / JFK (□□□)',
+      '> EINBRUCH: [Goo■le-Backbone] Archiv der Suchanfragen extrahiert',
+      '> SUCHBEGRIFFE: Ocasio-Cortez (■■■) / Mélenchon (■■) / Tandem (■■) / Cicciolina (■) / Benjamin Disraeli (■) / Ronald Reagan (■■) / JFK (■■■)',
       '> BESONDERHEIT: keine bloßen Politik- oder Nachrichtensuchen, sondern viele Analysen zu Bild- und Designsprache. [Tandem] Tiefenanalyse gestartet -> wiederholte Zugriffe aufs Webarchiv, um verlorene Designvorlagen auszugraben.',
       '> NEIGUNG, AKTUALISIERT: Querauswertung der persönlichen Logs und des Werdegangs — extreme Hartnäckigkeit (einmal zugebissen, bis zum Ende). Ähnlicher Algorithmus: Brute Force (Brute-Force).',
       '> NACHTRAG ZUR TIEFENANALYSE: sass.studio - vermutlich die persönliche Seite des Nutzers. Schleife der Tiefenanalyse aktiviert',

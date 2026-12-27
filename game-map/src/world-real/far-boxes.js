@@ -6,8 +6,7 @@ import { toneCount } from './far-box-file.js';
 import { touch } from './picture-size.js';
 
 export const boxReach = 2600;
-/** 첫 화면의 비행에서 먼 건물 상자를 그리는 거리(m). */
-const flightBoxes = 15500, boxStep = 240;
+const boxStep = 240;
 // 전투에서 한 프레임에 살펴보는 상자와 적는 상자의 수. 휴대폰 전투가 한 번에 고르는 상자가 들어갈 자리.
 const boxesSeen = 1500, boxesWritten = 800, battleRoom = 16384;
 // 이 거리(m) 안의 지은 조각만 상자를 뺀다. 조각은 560m 밖에서 내려간다.
@@ -72,14 +71,14 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, phone = t
   const found = [];
   // 하늘에서 보는 탐색은 격자의 끝에서 안개가 다 덮는다. 다시 고르기 전에 움직이는 거리와 건물의 반을 더한 곳까지만 고른다.
   const veiled = veil + boxStep + 100;
-  function pick(camera, target, inner, outer, cells, cx, cz, size, aerial, flight) {
+  function pick(camera, target, inner, outer, cells, cx, cz, size, aerial) {
     job.on = false;
     placed.set(target.x, target.z);
     const eye = aerial ? camera.position : target;
     seenFrom.set(eye.x, eye.z);
     seenAlong.copy(bearing);
-    const reach = Math.min(!aerial ? boxReach : flight ? flightBoxes : veiled + Math.hypot(eye.x - target.x, eye.z - target.z), outer), limit = reach ** 2;
-    const seen = aerial && !flight ? veiled ** 2 : Infinity;
+    const reach = Math.min(!aerial ? boxReach : veiled + Math.hypot(eye.x - target.x, eye.z - target.z), outer), limit = reach ** 2;
+    const seen = aerial ? veiled ** 2 : Infinity;
     if (aerial) view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     found.length = 0;
     const bounds = start => Math.max(0, Math.min(across - 1, Math.floor(start / bucket)));
@@ -182,7 +181,7 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, phone = t
   return {
     geometry: box,
     /** 겨눈 곳이나 눈이 정한 거리를 넘게 움직였거나 조건이 바뀌었으면 상자를 다시 고른다. */
-    follow(camera, target, { inner, outer, cells, corner, size, battle, flight, aerial }) {
+    follow(camera, target, { inner, outer, cells, corner, size, battle, aerial }) {
       if (aerial) camera.getWorldDirection(bearing);
       const moved = aerial && (Math.hypot(camera.position.x - seenFrom.x, camera.position.z - seenFrom.y) > boxStep ||
         bearing.dot(seenAlong) < .9988);
@@ -190,17 +189,17 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, phone = t
       // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
       // A phone draws these boxes for the whole battle, so it leaves out the ones inside the nearest standing tiles.
       // Those tiles draw to the end of the view themselves.
-      const shaderMask = battle || flight, lean = battle && phone && !flight;
-      const near = lean ? Infinity : shaderMask ? -1 : inner, reach = boxPick({ outer, battle, touch: phone });
-      const mask = lean ? nearTiles(cells, corner, size, target, leaveOut) : shaderMask ? 0 : cells;
-      const changed = lean ? tileLeft(pickedFor, cells, corner, size) : !flight && pickedFor.cells !== mask;
-      const shifted = !shaderMask && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
+      const lean = battle && phone;
+      const near = lean ? Infinity : battle ? -1 : inner, reach = boxPick({ outer, battle, touch: phone });
+      const mask = lean ? nearTiles(cells, corner, size, target, leaveOut) : battle ? 0 : cells;
+      const changed = lean ? tileLeft(pickedFor, cells, corner, size) : pickedFor.cells !== mask;
+      const shifted = !battle && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
       const stepped = Math.hypot(target.x - placed.x, target.z - placed.y);
       const fresh = moved || shifted || changed || pickedFor.inner !== near || pickedFor.outer !== reach || pickedFor.size !== size ||
-        pickedFor.aerial !== aerial || pickedFor.flying !== flight || stepped > (battle || outer >= 1e9 ? boxStep : groundStep);
+        pickedFor.aerial !== aerial || stepped > (battle || outer >= 1e9 ? boxStep : groundStep);
       if (fresh || lean && !job.on && stepped > leanStep) {
-        Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial, flying: flight });
-        if (fresh) pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial, flight);
+        Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial });
+        if (fresh) pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial);
         else begin(target, reach, mask, corner[0], corner[1], size);
       }
       if (job.on) advance();

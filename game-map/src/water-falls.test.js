@@ -96,3 +96,27 @@ test('높이 없이 오는 중앙 가드레일은 물 위에 서지 않는다', 
     assert.ok(west > 0 && east > 0);
   }
 });
+
+test('조각 변에서 끝나는 물가는 단면 밑을 벽으로 막아, 이웃 조각의 수면이 달라도 하늘이 비치지 않는다', () => {
+  // 물이 동쪽 조각 변(x = 480)까지 가는 조각.
+  const data = meeting(9, [{ id: 'high:0', role: 'surface', level: 9, ring: box(420, -40, 480, 40), holes: [] }]);
+  const points = banks(data), triangles = Array.from({ length: points.length / 3 }, (_, i) => points.slice(i * 3, i * 3 + 3));
+  const seam = triangles.filter(triangle => triangle.every(([x]) => Math.abs(x - 480) < 1));
+  for (const z of [-40, 40]) assert.ok(seam.some(triangle => triangle.every(point => Math.abs(point[2] - z) < 1) && triangle.some(point => point[1] < 9 - 3)), `z=${z} 의 단면이 열려 있다`);
+});
+
+test('골짜기를 건너는 개울 면은 가운데도 땅을 따라 내려간다', () => {
+  const data = meeting(9, [{ id: 'brook:0', role: 'stream', ring: box(-200, -4, 200, 4), holes: [] }]);
+  // x = 0 둘레 60m 는 10m 까지 내려간 골짜기, 그 밖은 60m.
+  const ground = x => Math.abs(x) < 60 ? 10 : 60;
+  data.elevation.heights = Array.from({ length: 81 * 81 }, (_, i) => ground(-480 + i % 81 * 12));
+  const points = corners(data).filter(([x]) => Math.abs(x) < 40);
+  assert.ok(points.length > 0);
+  assert.ok(points.every(([, y]) => y < 10), `${Math.max(...points.map(([, y]) => y))}m`);
+});
+
+test('조각 변에서 잘린 강은 이웃 조각의 수면이 낮아도 틈이 없게 커튼을 내린다', () => {
+  const data = meeting(9, [{ id: 'river:0', role: 'surface', ring: box(-60, 440, 60, 480), holes: [] }]);
+  const edge = corners(data).filter(([, , z]) => Math.abs(z - 480) < .01);
+  assert.ok(edge.some(([, y]) => y > 4.9) && edge.some(([, y]) => y < 4), `${edge.map(([, y]) => y)}`);
+});

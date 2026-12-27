@@ -186,7 +186,7 @@ test('강 위 도로교 절단은 투명 접지 그림자를 건너뛰고 원래
   const deck = { id: 'river', source: 'bridges', widthM: 10, deckY: 7, crossesWater: true, holes: [],
     ring: [[0, 0], [10, 0], [10, 35], [0, 35], [0, 0]] };
   const group = new Group(), cut = cutCollector(), material = new MeshBasicMaterial();
-  const mats = { deck: material, bridge: material, kerb: material, darkMetal: material };
+  const mats = { deck: material, bridge: material, footway: material, darkMetal: material };
   const original = Math.random;
   let calls = 0;
   Math.random = () => { calls++; return .28; };

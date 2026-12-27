@@ -21,7 +21,7 @@ import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
 import { openFrameMeter, chooseMeter } from '@repo/game-mode/src/ui/frame-meter.js';
 import { openBreach, strikes } from '@repo/game-map/src/battle/breach.js';
 import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
-import { DEFAULT_LOADOUT, WEAPON_CATALOG } from '@repo/game-mode/src/weapons/catalog.js';
+import { DEFAULT_LOADOUT, TURRET_IDS } from '@repo/game-mode/src/weapons/catalog.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
 import { mountDebrief } from '@repo/game-map/src/battle/debrief-panel.js';
 import { placeName, say, speak } from '@repo/game-map/src/shared/copy/index.js';
@@ -220,9 +220,9 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   const view = argosHud(() => {});
   const signal = new AbortController().signal;
   const archive = mountArchive({ state: { chapters: new Set([1]), unreadChapters: new Set([1]), unreadNews: true, reading: { chapter: 1, offset: 0 } }, unread: { seen() {} }, read() {} }, { latest: () => ['[00:00]\n기록'] }, signal, () => {});
-  const noop = () => {};
+  const noop = () => {}, loadout = { ...DEFAULT_LOADOUT };
   mountCommand({ records: { confirm: noop }, driveLocked: () => false, lockDrive: noop, navigation: { stops: [{ name: '신림동' }] } },
-    { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, countedWeapons: () => ['main', 'pod', ...Object.values(DEFAULT_LOADOUT)], weaponTargetModes: Object.fromEntries(Object.values(WEAPON_CATALOG).map(({ id }, i) => [id, ['both', 'ground', 'air'][i % 3]])),
+    { setTargetMode: noop, targetMode: () => 'both', cycleTargetMode: noop, turretWeapon: id => loadout[id] ?? id, turretModes: Object.fromEntries(TURRET_IDS.map((id, i) => [id, ['both', 'ground', 'air'][i % 3]])),
       ROE_META: { both: { label: '양용' }, ground: { label: '지상' }, air: { label: '공중' } } }, noop, noop,
     { presets: [], set: noop, open: noop, plans: [{ id: 'a', label: '신림동' }], activePlan: 'a', follow: noop }, archive.open, noop);
   // 결산 판은 가장 긴 값(긴 길, 한 시간이 넘는 회차, 세 자리 전과, 전략 타격 네 줄)으로 띄운다.
@@ -399,6 +399,17 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     // 데스크톱의 시계는 늘 펴 있다.
     async time() { if (!mouse) ($('#timeline .time-key') ?? $('#timeline .time-now')).click(); await frame(); await frame(); },
     async command() { command.open(); await frame(); },
+    // 이름이 가장 긴 부포를 다섯 자리에 끼우고, 게임에서 누르는 차례로 포탑별 목록을 연다.
+    async turrets() {
+      Object.assign(loadout, { turret_front: 'losat', turret_left: 'flak20', turret_rear: 'autocannon30', hull_left: 'losat', hull_right: 'flak20' });
+      command.open(); await frame();
+      for (const way of ['right', 'down']) {
+        // 방금 바뀐 화면에 잇따라 닿은 손가락은 게임이 흘려보낸다. 사람이 누르듯 사이를 둔다.
+        await new Promise(resolve => setTimeout(resolve, 450));
+        $(`.command-cell[data-direction=${way}]`).click(); await frame();
+      }
+      if (!$('.command-weapons')?.checkVisibility()) throw new Error('포탑별 목록이 열리지 않음');
+    },
     async pause() { $('#battle-pause').click(); await frame(); },
     // 기록은 멈춤 화면 안의 칸으로 연다. 닫으면 멈춤 화면으로 돌아온다.
     async records() {
@@ -639,10 +650,28 @@ window.rects = () => {
     add('menu-language', $('.command-language'));
     add('menu-fps', $('.command-fps'));
     add('menu-armory', $('.command-armory'));
+    add('menu-turrets', $('.command-weapons'));
     for (const button of document.querySelectorAll('.command-exits button')) add('menu-' + button.dataset.exit, button);
   }
   // 눌러야 하는 것의 크기와 판 안의 넘침.
   const small = [], clipped = coveredArrows(shown);
+  const turrets = $('.command-weapons');
+  if (shown(turrets)) {
+    const list = turrets.getBoundingClientRect();
+    if (list.left < 0 || list.top < 0 || list.right > innerWidth || list.bottom > innerHeight) clipped.push('포탑별 목록이 화면 밖으로 나감');
+    // 아이패드 크기에서 긴 무기 이름과 "양용"이 꺾여 칸 밖으로 나갔다(2026-12-26).
+    for (const row of turrets.querySelectorAll('button')) {
+      if (!shown(row)) continue;
+      const box = row.getBoundingClientRect();
+      for (const part of row.querySelectorAll('svg, b, span > span, small')) {
+        if (!shown(part)) continue;
+        const range = document.createRange(); range.selectNodeContents(part);
+        const at = part.matches('svg') ? part.getBoundingClientRect() : range.getBoundingClientRect(), text = part.textContent.trim() || '그림';
+        if (at.left < box.left - .5 || at.right > box.right + .5 || at.top < box.top - .5 || at.bottom > box.bottom + .5) clipped.push(`포탑별 목록의 칸 밖으로 나감 ${text}`);
+        if (!part.matches('svg') && at.height > parseFloat(getComputedStyle(part).fontSize) * 1.8) clipped.push(`포탑별 목록의 글이 꺾임 ${text}`);
+      }
+    }
+  }
   if (shown($('#mode-switch'))) clipped.push('탐색의 투입 단추가 전투에 보임');
   // 44px 은 손가락의 기준이다. 데스크톱에서는 시계의 단추만 잰다.
   for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-foot button, #battle-debrief button, #argos-archive header button')) {

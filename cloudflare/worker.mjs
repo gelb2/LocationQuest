@@ -4,6 +4,7 @@
 import { DurableObject } from 'cloudflare:workers'
 import app from '../.open-next/worker.js'
 import site from '../.open-next/site.json'
+import { district } from './districts.mjs'
 import { freshPage } from './fresh-page.mjs'
 import { mapFileKeeping } from './keep.mjs'
 import { mapEntry, mapPage } from '../src/shared/server/map-entry.mjs'
@@ -108,6 +109,8 @@ export default {
     if (storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, env, pathname)
     if (mapScreens.has(pathname)) return freshPage(request, await env.ASSETS.fetch(new Request(new URL(pathname === '/game-map' ? mapPage : pathname, url), request)))
     if (pathname === '/game-mode') return env.ASSETS.fetch(new Request(new URL(pathname + '/index.html', url), request))
+    const listed = await district(request, env, url, site.everyPage)
+    if (listed) return listed
     if (pathname === '/api/visits') return visit(request, env, url)
     // Next.js image conversion is off (next.config.mjs); OpenNext's own would spend the month's image allowance on anyone's request.
     const image = pathname === '/_next/image' || pathname.startsWith('/cdn-cgi/')

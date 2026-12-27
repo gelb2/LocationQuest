@@ -194,7 +194,7 @@ test('a named Seoul model within 80 m uses the tile of the model and keeps the o
 test('a nearby theatre cannot claim another venue or suppress its entrance', async () => {
   const { shotRows } = await import('../tools/shots.mjs');
   const names = new Set(shotRows().filter(row => row[2] === '공연장').map(row => row[3]));
-  for (const name of ['NOL 유니플렉스', '대학로자유극장', '대학로티오엠', '미마지아트센터 물빛극장']) assert.ok(names.has(name));
+  for (const name of ['유니플렉스', '대학로자유극장', '대학로 티오엠2관', '물빛극장']) assert.ok(names.has(name));
   const point = [0, 0], focus = { title: '대학로자유극장', kind: '공연장' };
   const neighbour = { point, name: '링크아트센터드림', kind: focus.kind, reach: 80 };
   const own = { ...neighbour, name: focus.title, origin: [1, 0] };

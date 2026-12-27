@@ -13,14 +13,14 @@
    "name": "소월아트홀",
    "kind": "공연장",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/322",
-   "latitude": 37.559307,
-   "longitude": 127.036006,
+   "record": "OA-16021/3030000-CDFE1230002005000001",
+   "latitude": 37.559365,
+   "longitude": 127.036122,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공연장 인허가 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
@@ -293,98 +293,84 @@
    "name": "서울특별시교육청 동대문도서관",
    "kind": "도서관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/197",
-   "latitude": 37.573857,
-   "longitude": 127.024185,
+   "record": "OA-15480/9",
+   "latitude": 37.573487,
+   "longitude": 127.024766,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공공도서관 현황정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "성동구립도서관",
    "kind": "도서관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/38",
-   "latitude": 37.55918,
-   "longitude": 127.034961,
+   "record": "OA-15480/26",
+   "latitude": 37.559185,
+   "longitude": 127.034964,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공공도서관 현황정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
-   "name": "성동청소년문화의집",
-   "kind": "도서관",
-   "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/866",
-   "latitude": 37.549601,
-   "longitude": 127.018993,
-   "address": "서울특별시",
-   "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
-   }
-  },
-  {
-   "name": "서울풍물시장 전통문화체험관",
+   "name": "서울풍물시장",
    "kind": "명소",
    "entrance": "앞에서 전체가 보이게",
-   "record": "OA-15487/53",
-   "latitude": 37.572713,
-   "longitude": 127.025503,
+   "record": "OA-15446/701",
+   "latitude": 37.572714,
+   "longitude": 127.025501,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 서울미래유산 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15446/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "서울약령시한의약박물관",
    "kind": "박물관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/308",
-   "latitude": 37.5806,
-   "longitude": 127.037587,
+   "record": "OA-21050/004632",
+   "latitude": 37.580529,
+   "longitude": 127.037658,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울관광재단 서울 관광명소",
+    "url": "https://data.seoul.go.kr/dataList/OA-21050/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "선농단역사문화관",
    "kind": "박물관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/700",
-   "latitude": 37.581184,
-   "longitude": 127.031888,
+   "record": "OA-22843/SE2019CM01544",
+   "latitude": 37.58102,
+   "longitude": 127.032114,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 문화재 관리 현황",
+    "url": "https://data.seoul.go.kr/dataList/OA-22843/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
-   "name": "청계천박물관 ",
+   "name": "청계천박물관",
    "kind": "박물관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/374",
-   "latitude": 37.571266,
-   "longitude": 127.035043,
+   "record": "std-15017323/청계천박물관",
+   "latitude": 37.571227,
+   "longitude": 127.035028,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "공공데이터포털 전국박물관미술관정보표준데이터",
+    "url": "https://www.data.go.kr/data/15017323/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {

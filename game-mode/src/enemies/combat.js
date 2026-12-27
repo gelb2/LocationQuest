@@ -11,7 +11,7 @@ import { FLAME_FLIGHT, KASHTAN_MISSILE, LOB, WEAPON_CATALOG } from '../weapons/c
 import { lobSeconds } from '../weapons/added-shots.js';
 import { debris } from '../world/buildings.js';
 import { brassCasingMat, flameStreams, spawnImpactExplosion, spawnShellCasing, spawnSprite, steelCasingMat, takeFlame } from '../effects/spawn.js';
-import { matchesTargetMode, spawnProjectile, weaponTargetModes } from '../weapons/guns.js';
+import { matchesTargetMode, spawnProjectile, turretModes } from '../weapons/guns.js';
 import { CRUSHER_LEVEL, FCS_SPECS, applyScorchedWreckMaterials, crushedWrecks, detachAndFlingTurret, enemies, enemyGroup, wreckMatHeavy, wreckMatLight, wreckScrapGeo } from './assets.js';
 import { addEnemyInstance } from './meshes.js';
 import { knockOut, retireHull } from './wrecks.js';
@@ -276,7 +276,7 @@ function freeBefore(rank, turretKey, roeMode, originWorld, spec, claimedCounts, 
 const fireControl = { origin: null, time: 0, min: 0, max: 0, pitchBlocked: false };
 export function pickTargetForTurret(turretKey, originWorld, currentTarget, claimedCounts, pitchBlocked = false, self) {
   const spec = FCS_SPECS[turretKey];
-  const roeMode = weaponTargetModes[turretKey] || 'both';
+  const roeMode = turretModes[self ? self.slot?.id : turretKey] || 'both';
   if (field.ready && turretKey === 'main') {
     fireControl.origin = originWorld;
     fireControl.time = field.clock;
@@ -382,7 +382,7 @@ export function fireSingleSecondary(mod, aimPointWorld, allowMissile = false, ta
       const mx = mod.userData.shotParity % 2 === 0 ? -1.02 : 1.02;
       const launchPos = _tmpLaunchPos.copy(origin).addScaledVector(right, mx).addScaledVector(up, 0.25).addScaledVector(fwd, 0.5);
       const launchVel = _tmpLaunchVel.copy(aimDir).multiplyScalar(KASHTAN_MISSILE.speed);
-      spawnProjectile({ pos: launchPos, vel: launchVel, kind: 'missile', homingTarget: tgtObj, targetMode: weaponTargetModes.kashtan });
+      spawnProjectile({ pos: launchPos, vel: launchVel, kind: 'missile', homingTarget: tgtObj, targetMode: turretModes[mod.userData.slot?.id] });
       audio.playMissileLaunch(field.shooter && launchPos);
     }
   } else if (id === 'flamer') {

@@ -63,10 +63,10 @@ test('미리 받기를 모르는 브라우저도 전투 스크립트를 받아 �
   assert.deepEqual(asked, ['/battle-prefetch.json', '/assets/a.js']);
 });
 
-test('작업 스레드의 파일은 스크립트로 열지 않고 받아만 둔다', async () => {
-  const asked = [], fetcher = async url => { asked.push(url); return new Response(url.endsWith('.json') ? '["assets/plan-worker-ab.js"]' : 'a'); };
+test('작업 스레드의 파일과 스타일은 스크립트로 열지 않고 받아만 둔다', async () => {
+  const asked = [], fetcher = async url => { asked.push(url); return new Response(url.endsWith('.json') ? '["assets/plan-worker-ab.js", "assets/battle-ab.css"]' : 'a'); };
   await receiveModules('/', { fetcher, page: { createElement: () => ({ relList: { supports: () => true } }), head: { append: () => assert.fail('스크립트로 열었다') } } });
-  assert.deepEqual(asked, ['/battle-prefetch.json', '/assets/plan-worker-ab.js']);
+  assert.deepEqual(asked, ['/battle-prefetch.json', '/assets/plan-worker-ab.js', '/assets/battle-ab.css']);
 });
 
 test('출발지의 먼 땅 파일은 지도가 여는 것과 같다', async () => {
@@ -84,10 +84,11 @@ test('2D 지도의 주소도 로딩 안에서 투입을 준비하고, 데이터 
   assert.match(prefetch, /receiveTiles\(base, index, ids,[\s\S]*?await receiveSurroundings\(base,/, '조각 말고 전투가 쓰는 파일도 받는다');
   assert.match(source, /view === '2d'\) flatOpening = openFlat\(\)/);
   assert.match(source, /if \(chrome && !apart && !fighting\) \{\s*flatSoon = true;\s*await map\.choose\('3d'\);/);
-  assert.match(source, /files: tiled \? Promise\.all\(\[prefetch\.battle\(signal\), prefetch\.ambience\(\)\]\)/);
+  assert.match(source, /files: tiled \? Promise\.all\(\[prefetch\.battle\(signal\), prefetch\.ambience\(\), spare\?\.ready\]\)/, '메인화면으로 나갈 때 뜨는 배경 그림도 첫 로딩에서 받는다');
   assert.match(prefetch, /battle\(signal\), ambience\(\)\]\)/, '배경 소리도 단추 뒤에 받지 않는다');
   const opening = read('./mapped/opening/index.js'), at = text => { assert.ok(opening.includes(text), text); return opening.indexOf(text); };
   assert.ok(at('page.coming({') < at('await page.make('), '전투 스크립트는 지도를 짓는 동안 받는다');
   assert.ok(at('await work;') < at('page.shown('), '받기를 기다린 뒤 로딩 막을 걷는다');
-  assert.match(source, /Promise\.all\(\[together\.operation, together\.files, together\.launch, together\.starts\]\)/, '전투 주소도 작전 자료를 기다린 뒤에 연다');
+  assert.match(source, /Promise\.all\(\[together\.operation, together\.files, together\.launch, together\.starts, together\.flat, music\]\)/, '전투 주소도 작전 자료를 기다린 뒤에 연다');
+  assert.match(source, /Promise\.all\(\[together\.starts, together\.flat, music\]\)/, '2D 자료와 음악 플레이어도 막을 걷기 전에 받는다');
 });

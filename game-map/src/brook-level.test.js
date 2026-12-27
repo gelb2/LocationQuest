@@ -22,7 +22,8 @@ for (const [name, path] of Object.entries(cities)) test(`${name}의 모든 조�
   for (const id of Object.keys(index.tiles)) {
     const data = tileScene(index, id, Object.fromEntries(tileLayers.map(layer => [layer, read(id, layer)])));
     // 표가 정한 호수: 이름이 같은 조각은 수면이 하나이고, 물가 땅이 30cm 넘게 잠기지 않고, 바닥이 물을 덮지 않는다.
-    const calm = data.surface.water.filter(water => water.level !== undefined);
+    // 하구(water-mouths.json)는 호수가 아니라 만나는 강으로 기운다. water-mouths.test.js 가 잰다.
+    const calm = data.surface.water.filter(water => water.level !== undefined && !water.mouth);
     if (calm.length) {
       const [ox, oz] = frame.middle(id), level = waterLevel(data, (x, z) => frame.level(x + ox, z + oz), x => hanWaterY(frame.easting(x + ox))), low = lowestWater(data, () => 99, () => 99), ground = groundSampler(data.elevation);
       for (const water of calm) {

@@ -26,7 +26,7 @@ def file_tag(group, rel):
     m = re.search(r"(N3[APL]_C\d+)\.zip$", name)
     if m:
         return m.group(1)
-    for k in ("OA-15487", "OA-22579", "OA-20961", "OA-21137", "OA-21138", "OA-21232", "OA-394", "OA-15529", "OA-21129", "OA-21135", "OA-21211", "OA-21212", "OA-15067", "OA-21208", "OA-21213", "OA-22438"):
+    for k in ("OA-22579", "OA-20961", "OA-21137", "OA-21138", "OA-21232", "OA-394", "OA-15529", "OA-21129", "OA-21135", "OA-21211", "OA-21212", "OA-15067", "OA-21208", "OA-21213", "OA-22438"):
         if f"/{k}/" in rel or rel.startswith(k):
             return k
     m = re.search(r"std-(\d+)", rel)
@@ -65,7 +65,7 @@ def main():
             m = re.search(r"(N3[APL]_C\d+)", r["why"] + " " + ref)
             if m:
                 by_tag[m.group(1)].append(e)
-            for k in ("OA-15487", "OA-22579", "OA-20961", "OA-21137", "OA-21138", "OA-21232", "OA-394", "OA-15529", "OA-21129", "OA-21135", "OA-21211", "OA-21212", "OA-21208", "OA-21213", "OA-22438"):
+            for k in ("OA-22579", "OA-20961", "OA-21137", "OA-21138", "OA-21232", "OA-394", "OA-15529", "OA-21129", "OA-21135", "OA-21211", "OA-21212", "OA-21208", "OA-21213", "OA-22438"):
                 if k in r["why"] or k == ref:
                     by_tag[k].append(e)
             for m in re.finditer(r"std-\d+", r["why"] + ref):

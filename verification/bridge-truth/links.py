@@ -9,7 +9,7 @@ ends, S = json.load(open(sys.argv[1])), pickle.load(open(sys.argv[2], 'rb'))
 tags = {p['id']: p for _, p in S['osm']}
 LONG, SLOPE = 50, .08
 # 이었더니 작전 길이 나빠진 곳. 길 번호마다 까닭을 적고 잇지 않는다.
-LEFT = {931397913: '양화대교 남쪽: 홍대→신림 길이 60초 막히고 9.0m 떨어진다', 392606190: '성동교: 회기→성수 길이 7,907m에서 7,521m로 바뀐다'}
+LEFT = {392606190: '성동교: 회기→성수 길이 7,907m에서 7,521m로 바뀐다'}
 DEFAULT = {'motorway': 3, 'trunk': 3, 'primary': 3, 'secondary': 2}
 
 

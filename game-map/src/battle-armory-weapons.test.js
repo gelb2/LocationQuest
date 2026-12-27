@@ -21,7 +21,7 @@ const combat = new Map([
   ['../world/terrain.js', data('export const sampleTerrainHeight = () => 0')],
   ['../tank/hull.js', data(`import { Group } from '${three}'; export const tankRoot = new Group();`)],
   ['../tank/modules.js', data('export const weaponModules = []')],
-  ['../weapons/guns.js', data(`import { fired } from '${log}'; export const matchesTargetMode = () => true, weaponTargetModes = {};
+  ['../weapons/guns.js', data(`import { fired } from '${log}'; export const matchesTargetMode = () => true, turretModes = {};
     export const spawnProjectile = o => fired.push([o.kind, +o.vel.length().toFixed(3), ...o.pos.toArray().map(v => +v.toFixed(3))]);`)],
   ['../world/buildings.js', data('export const debris = []')],
   ['../effects/spawn.js', data(`import { fired } from '${log}'; import { Vector3 } from '${three}';
@@ -96,8 +96,7 @@ test('탄 종류마다 중력과 수명이 그대로다', async () => {
     api.spawnProjectile({ pos: new T.Vector3(), vel: new T.Vector3(1, 0, 0), kind });
   pool.dispose();
   assert.deepEqual(shot, EXPECTED_FLIGHT);
-  assert.deepEqual([api.POD_MAX_GAUGE, api.POD_RECHARGE_RATE, api.weaponTargetModes], [4, .36, { main: 'both', pod: 'both', kashtan: 'both', cram: 'both', hmg: 'both', agl: 'ground', flamer: 'ground',
-    losat: 'ground', mlrs: 'ground', autocannon30: 'both', mortar120: 'ground', flak20: 'both' }]);
+  assert.deepEqual([api.POD_MAX_GAUGE, api.POD_RECHARGE_RATE, api.turretModes], [4, .36, { main: 'both', pod: 'both', turret_front: 'both', turret_left: 'ground', turret_rear: 'both', hull_left: 'ground', hull_right: 'both' }]);
 });
 
 test('직격 피해·살상반경·건물 피해가 그대로다', async () => {

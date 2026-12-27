@@ -1,6 +1,6 @@
 // 정본: [무장고](../../../design/BATTLE-CANON.md#무장고)
 // 무장고의 오른쪽 판: 고정 무장, 부포 자리, 무기 값, 보유 부포. 고른 자리와 보는 무기는 여기서만 바꾼다.
-import { OWN_LIMIT, SECONDARY_IDS, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
+import { OWN_LIMIT, SECONDARY_IDS, WEAPON_CATALOG, roeOf } from '../../../game-mode/src/weapons/catalog.js';
 import { say } from '../shared/copy/index.js';
 
 const fixed = ['main', 'pod'];
@@ -63,7 +63,7 @@ export function armoryPanel({ state, hardpoints, signal, show, lookFixed, lookSl
   const roeButtons = roes.map(([mode, label]) => {
     const button = word(element('button', '', find('.armory-roe')), label);
     button.dataset.roe = mode;
-    choose(button, () => { if (state.setRoe(current(), mode)) show(); });
+    choose(button, () => { if (state.setRoe(turret(), mode)) show(); });
     return { mode, label, button };
   });
   const ownedRows = SECONDARY_IDS.map(id => {
@@ -89,6 +89,8 @@ export function armoryPanel({ state, hardpoints, signal, show, lookFixed, lookSl
 
   /** 화면에 값을 보이는 무기. */
   const current = () => viewing ?? (slot ? state.record.loadout[slot] : null);
+  /** 교전 규칙을 고칠 포탑: 고른 자리, 자리를 고르지 않았으면 고른 고정 무장. */
+  const turret = () => slot ?? (fixed.includes(viewing) ? viewing : null);
   function render() {
     const { loadout, roe } = state.record;
     for (const { id, button } of fixedRows) button.setAttribute('aria-pressed', String(current() === id));
@@ -113,10 +115,11 @@ export function armoryPanel({ state, hardpoints, signal, show, lookFixed, lookSl
       delta.textContent = gap ? (gap > 0 ? '+' : '−') + Math.abs(gap) : '';
       delta.className = gap > 0 ? 'up' : gap < 0 ? 'down' : '';
     });
-    roeText.textContent = weapon ? say(roes.find(([mode]) => mode === roe[id])[1]) : '—';
+    const rule = weapon && turret() ? roeOf(roe, { [slot]: id }, turret()) : undefined;
+    roeText.textContent = rule ? say(roes.find(([mode]) => mode === rule)[1]) : '—';
     for (const { mode, button } of roeButtons) {
-      button.disabled = !weapon;
-      button.setAttribute('aria-pressed', String(Boolean(weapon) && roe[id] === mode));
+      button.disabled = !rule;
+      button.setAttribute('aria-pressed', String(rule === mode));
     }
     for (const { id: own, name, count, action, buy } of ownedRows) {
       name.setAttribute('aria-pressed', String(viewing === own));

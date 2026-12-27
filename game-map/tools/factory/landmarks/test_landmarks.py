@@ -77,6 +77,15 @@ class Helpers(unittest.TestCase):
         self.assertEqual(added_lines(p), {"x": ["foo", "baz"]})
 
 
+class PhotoAnnotations(unittest.TestCase):
+    def test_photos_are_in_the_registry_or_marked_missing(self):
+        here = Path(__file__).parent
+        listed = json.loads((here.parent / "sources/inventory.json").read_text())["files"]
+        for p in json.loads((here / "photo-annotations.json").read_text())["photos"]:
+            key = p["file"].replace(".git/team/", "team:").replace("game-map/.terrain-cache/", "cache:")
+            self.assertEqual(key in listed, "missing" not in p, p["file"])
+
+
 class OutputFormat(unittest.TestCase):
     def test_list_json_if_built(self):
         from common import OUT

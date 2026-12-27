@@ -15,6 +15,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { areaIndex, boxOf } from '../../src/mapped/area-index.js';
 import { edgeDistance, withBridges } from '../../src/mapped/bridge-grade.js';
+import { along as axisPoint, lineValue, measure } from '../../src/mapped/bridge-axis.js';
 import { deckMarks } from '../../src/mapped/deck-marks.js';
 import { parting } from '../../src/mapped/deck-roads.js';
 import { tileLayers, tileScene } from '../../src/mapped/load-tiles.js';
@@ -23,6 +24,7 @@ import { roadIsFootpath } from '../../src/mapped/road-roles.js';
 import { withTunnels } from '../../src/mapped/tunnel-mouths.js';
 import { sections, withViaducts } from '../../src/mapped/viaducts.js';
 import { settleWideWater } from '../../src/mapped/water-level.js';
+import { hanBridge, hanBridges } from '../../src/world-real/han-bridges.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
 
 const step = 3, lane = 3.2, cell = 48, grain = 4;
@@ -114,13 +116,28 @@ const along = (deck, p, d) => { const [low, high] = across(deck, p, d); return h
 /** 점 위아래에 겹친 상판을 높은 것부터 적는다. 높이가 1.2m 안에서 같으면 하나다. */
 const over = p => near(structures, p).filter(item => inBox(p, item.box) && containsPoint(item, p)).sort((a, b) => b.y - a.y).filter((item, i, all) => !i || all[i - 1].y - item.y > 1.2 || !item.strip);
 
+/** 차도의 자리를 측량한 다리(han-bridges.json)에서 점 `p`를 `d`쪽으로 지나는 차도: 점에서 오른쪽으로 잰 양옆과 차도 가운데의 점. 측량한 구간 밖이면 없다. */
+const planned = hanBridges.filter(({ roads }) => roads).map(record => {
+  const { ox, oz } = city.get(record.tile), at = measure(record, [ox, oz]), place = axisPoint(record, [ox, oz]);
+  return (p, d) => {
+    const [s, off] = at(p), turn = d[0] * record.way[0] + d[1] * record.way[1];
+    if (Math.abs(turn) < .9) return undefined;
+    const road = record.roads[turn > 0 ? 'ahead' : 'back'].find(({ line }) => s >= line[0][0] && s <= line.at(-1)[0]);
+    if (!road) return undefined;
+    const center = lineValue(road.line, s), middle = (center - off) * Math.sign(turn);
+    return Math.abs(middle) < 9 ? { low: middle - road.wide / 2, high: middle + road.wide / 2, center: place(s, center) } : undefined;
+  };
+});
+const surveyed = (p, d) => { for (const at of planned) { const found = at(p, d); if (found) return found; } };
+
 // 길을 3m마다 짚어 싣는 상판을 고른다. 겹친 상판이 여럿이면 다리 길의 층 순서와 상판의 높이 순서를 맞춘다.
 for (const way of ways) {
   const tally = new Map(), walk = [];
   for (let i = 1; i < way.path.length; i++) {
     const [a, b] = [way.path[i - 1], way.path[i]], length = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(length / step), d = [(b[0] - a[0]) / length, (b[1] - a[1]) / length];
     for (let k = 0; k < n; k++) {
-      const p = [a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n], under = over(p), order = walk.push({ p, d, length: length / n, under }) - 1;
+      // 도로망의 선은 상판과 몇 m 어긋나 있다. 월드컵대교의 북쪽으로 가는 길은 두 상판 사이의 틈에 적혀 있어, 측량한 차도의 가운데로 옮겨 짚는다.
+      const spot = [a[0] + (b[0] - a[0]) * (k + .5) / n, a[1] + (b[1] - a[1]) * (k + .5) / n], p = way.over && !way.link && surveyed(spot, d)?.center || spot, under = over(p), order = walk.push({ p, d, length: length / n, under }) - 1;
       if (!under.length) continue;
       const fit = under.filter(item => item.strip || along(item, p, d));
       let chosen;
@@ -166,6 +183,8 @@ function stretches(deck) {
   }
   for (const { found } of chains.sort((a, b) => b.found.length - a.found.length)) {
     const rows = found.map(({ p, d }) => {
+      const plan = hanBridge(deck.key) && surveyed(p, d);
+      if (plan) return { p, d, low: plan.low, high: plan.high, two: false };
       let [low, high] = across(deck, p, d);
       if (!(high - low <= deck.wide * 1.7 + 6)) return undefined;
       low += foot; high -= foot;

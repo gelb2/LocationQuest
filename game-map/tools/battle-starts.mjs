@@ -10,13 +10,13 @@ import { tileFrame } from '../src/mapped/tile-index.js';
 import { withRailDecks, withViaducts } from '../src/mapped/viaducts.js';
 
 const root = new URL('../public/cities/seoul/', import.meta.url), baked = (kind, id) => { const url = new URL(`../src/world-real/${kind}/${id}.json`, import.meta.url); return existsSync(url) ? JSON.parse(readFileSync(url)) : undefined; };
-const read = path => { const url = new URL(path, root); return JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(path + '.gz', root)))); };
+const read = (path, from = root) => { const url = new URL(path, from); return JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(path + '.gz', from)))); };
 const hanUrl = new URL('../src/battle/han.json', import.meta.url);
 export const index = read('tiles/index.json');
 const regions = JSON.parse(readFileSync(new URL('../geodata/cities/seoul/regions.json', import.meta.url)));
-/** 조각 하나의 자료. 고가가 된 길은 지면에서 빠진다. */
-export function sceneOf(id) {
-  const data = tileScene(index, id, Object.fromEntries(tileLayers.map(name => [name, read(`tiles/${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json`)])));
+/** 조각 하나의 자료. 고가가 된 길은 지면에서 빠진다. `list` 와 `from` 은 다른 폴더의 목록과 자리다. */
+export function sceneOf(id, list = index, from = root) {
+  const data = tileScene(list, id, Object.fromEntries(tileLayers.map(name => [name, read(`tiles/${id}/${name}-${list.tiles[id].layers[name][0].slice(0, 12)}.json`, from)])));
   return withViaducts(data, withRailDecks(baked('viaducts', id), baked('rail-decks', id)));
 }
 

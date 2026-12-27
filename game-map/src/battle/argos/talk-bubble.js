@@ -101,11 +101,11 @@ export function asideWidth(screenWidth, screenHeight, blocks) {
 
 /** 휴대폰에서 전차 왼쪽에 세운다. (x, y)는 전차 꼭대기, scale 은 그 자리의 1m 크기(px)다. 앉을 자리가 없으면 false 다. */
 export function seatAside(out, x, y, scale, width, height, screenWidth, screenHeight, blocks) {
-  const { log, stick } = blocks, edge = leftEdge(blocks), right = rightEdge(blocks, edge);
+  const { log, stick, tools } = blocks, edge = leftEdge(blocks), right = rightEdge(blocks, edge);
   if (right - edge < width) return false;
   const left = Math.max(edge, Math.min(right, x - aside.reach * scale) - width), turret = y + aside.drop * scale;
-  // 왼쪽 로그 아래에 선다. 조종 원판도 비킬 수 있으면 비킨다.
-  const roof = Math.max(margin, log.bottom + 4);
+  // 왼쪽 로그 아래에 선다. 음악과 시계 단추가 떠 있으면 그 아래에 서고, 조종 원판도 비킬 수 있으면 비킨다.
+  const under = tools?.bottom && left < tools.right && left + width > tools.left ? tools.bottom : 0, roof = Math.max(margin, log.bottom + 4, under + 4);
   let floor = screenHeight - margin;
   if (stick?.bottom && left < stick.right && stick.top - 4 - roof >= height) floor = stick.top - 4;
   let top = Math.max(roof, Math.min(turret - height / 2, floor - height));
@@ -193,10 +193,12 @@ export function talkBubble() {
   // 전차 옆에 세우는 폭. 0 이면 전차 위에 앉힌다. 열 때 정하고 닫힐 때까지 바꾸지 않는다. blocked 는 연 뒤에 옆자리가 막혔다는 표지다.
   let beside = 0, blocked = false, side = '';
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
-  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box(), stick: box(), gauge: box(), low: false };
+  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box(), stick: box(), gauge: box(), tools: box(), low: false };
   const pad = document.querySelectorAll('#fire-pad button');
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds'), breach: document.getElementById('battle-breach'), stick: document.getElementById('stick-base') };
-  const live = box(), own = box();
+  const live = box(), own = box(), keys = box(), hiddenKeys = box();
+  // 음악과 시계 단추는 손을 떼면 숨는다. 말풍선이 떠 있는 동안 한 번이라도 보였으면 닫힐 때까지 그 아래에 둔다.
+  let keysSeen = false;
   let width = 0, height = 0, wide = 0, tall = 0, x, y, tail, signalX, signalY;
   // 글을 바꾼 프레임에 크기를 물으면 화면 배치를 그 자리에서 다시 계산해 24ms까지 멈춘다. 배치가 끝난 뒤 불리는 관찰자에서만 잰다.
   const measured = () => { measure(); place(); };
@@ -242,7 +244,19 @@ export function talkBubble() {
     return words.top - name.top + 2 * parseFloat(getComputedStyle(ticker.lastElementChild).lineHeight);
   }
   // 플레이어와 시계는 전투보다 늦게 붙을 수 있어 잴 때마다 찾는다. 휴대전화 전투에서는 둘 가운데 하나만 편다.
-  let player, bar, phone = false;
+  let player, bar, key, phone = false;
+  function measureKeys() {
+    key ??= document.querySelector('.stage > .music-key');
+    keys.bottom = 0;
+    for (const each of [key, bar?.hasAttribute('data-open') || bar?.hasAttribute('data-moved') ? null : bar]) {
+      if (!each || each.hidden) continue;
+      const { left, right, top, bottom } = boxOf(each);
+      if (bottom <= top) continue;
+      const first = !keys.bottom;
+      keys.left = first ? left : Math.min(keys.left, left); keys.right = first ? right : Math.max(keys.right, right);
+      keys.top = first ? top : Math.min(keys.top, top); keys.bottom = Math.max(keys.bottom, bottom);
+    }
+  }
   function measurePanel() {
     if (!player && (player = document.querySelector('.music-player'))) found.push(player);
     if (!bar && (bar = document.querySelector('#timeline'))) found.push(bar);
@@ -258,10 +272,13 @@ export function talkBubble() {
     const moved = !open && Boolean(bar?.hasAttribute('data-moved') && (bar.hasAttribute('data-open') || device === 'desktop'));
     if (moved) open = bar;
     const { left, right, top, bottom } = open ? boxOf(open) : { left: 0, right: 0, top: 0, bottom: 0 };
+    measureKeys();
     Object.assign(blocks.panel, { left, right, top, bottom, video, moved: moved || open === bar && Boolean(bar?.hasAttribute('data-moved')) });
   }
   function place() {
     if (root.hidden && wifi.hidden) return;
+    if (!keysSeen && !document.body.hasAttribute('data-battle-idle')) keysSeen = true;
+    blocks.tools = keysSeen ? keys : hiddenKeys;
     const { ahead } = at, over = ahead ? (at.x + 1) * wide / 2 : wide / 2, above = ahead ? (1 - at.y) * tall / 2 : tall / 2;
     const scale = ahead ? at.scale * tall / 2 : 0;
     if (!wifi.hidden) {
@@ -280,15 +297,7 @@ export function talkBubble() {
   /** 새 말풍선이나 전파 아이콘이 뜰 때 한 번 정한다. 유튜브 영상 칸이 열려 있으면 칸을 비켜 앉는 규칙을 쓴다. */
   function choose() {
     beside = phone && !blocks.panel.video ? asideWidth(wide, tall, blocks) : 0;
-    blocked = narrow = blocks.low = false;
-    side = seat.side = beside ? 'left' : '';
-    if (side) root.dataset.aside = side; else root.removeAttribute('data-aside');
-    root.style.maxWidth = beside ? `${beside}px` : '';
-  }
-  /** 새 말풍선이나 전파 아이콘이 뜰 때 한 번 정한다. 유튜브 영상 칸이 열려 있으면 칸을 비켜 앉는 규칙을 쓴다. */
-  function choose() {
-    beside = phone && !blocks.panel.video ? asideWidth(wide, tall, blocks) : 0;
-    blocked = narrow = blocks.low = false;
+    blocked = narrow = blocks.low = keysSeen = false;
     side = seat.side = beside ? 'left' : '';
     if (side) root.dataset.aside = side; else root.removeAttribute('data-aside');
     root.style.maxWidth = beside ? `${beside}px` : '';

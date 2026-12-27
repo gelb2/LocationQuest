@@ -26,12 +26,12 @@ test('지연 발사마다 조준 좌표를 보관하고 예약한 차례대로 �
   assert.equal(field.queue.counts().active, 0);
 });
 
-test('시험실 지연 연사에서 무기별 표적을 따로 고정한다', async t => {
+test('시험실 지연 연사에서 무기마다 표적을 따로 고정한다', async t => {
   const { registerHooks } = await import('node:module');
   const { Object3D } = await import('three');
   const data = source => 'data:text/javascript,' + encodeURIComponent(source);
   const modules = data('export const weaponModules = []');
-  const guns = data('export const shots = [], spawnProjectile = ({vel}) => shots.push(vel.x), matchesTargetMode = null, weaponTargetModes = {}');
+  const guns = data('export const shots = [], spawnProjectile = ({vel}) => shots.push(vel.x), matchesTargetMode = null, turretModes = {}');
   const stubs = new Map([
     ['../tank/modules.js', modules],
     ['../weapons/guns.js', guns],
