@@ -151,7 +151,7 @@ function northFace(m, { f, length }, stone, trim, dark) {
     }
   }
   for (const u of middle) {
-    medallion(m, f, u, 23.85, trim, dark);
+    medallion(m, f, u, 23.85, trim, stone);
     for (const y of [7.39, 12.89, 17.45]) {
       m.slab(f, u - 1.51, u + 1.51, y - .49, y + .49, 0, .07, trim, 'flrtu');
       m.slab(f, u - 1.35, u + 1.35, y - .37, y + .37, .07, .13, stone, 'flrtu');
@@ -173,7 +173,6 @@ function northFace(m, { f, length }, stone, trim, dark) {
     }
   }
   letters(m, f, 'SHINSEGAE', .89, 23.61, .11, .806, '#2d2c27', { gap: .137, thick: .134, finish: metal });
-  letters(m, f, 'CHANEL', c - 1.05, 6.73, .415, .43, '#39372f', { gap: .14, finish: metal });
 }
 
 function southDoor(m, { f, length }, dark, panel) {
@@ -237,7 +236,7 @@ function westFace(m, { f, length }, stone, trim, dark) {
   if (!m.fine) return;
   for (const [i, u] of centres.entries()) {
     const w = (i === 0 || i === 3) ? .699 : 1.278;
-    medallion(m, f, u, 23.85, trim, dark);
+    medallion(m, f, u, 23.85, trim, stone);
     for (const [y, h] of [[6.39, 2.08], [12.44, .95]]) {
       m.slab(f, u - w, u + w, y, y + h, 0, .077, dark, 'flrtu');
       m.slab(f, u - w + .087, u + w - .087, y + .081, y + h - .082, .048, .105, stone, 'flrtu');

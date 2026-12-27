@@ -101,13 +101,13 @@ function rotunda(m, stone) {
   const n = m.fine ? 96 : 32;
   const ring = (r, y) => Array.from({ length: n }, (_, i) => at(r, y, i * 2 * Math.PI / n));
   const coffers = { rough: .62, glow: 1.4 };
-  hoop(m, ring(49.65, 17.31), ring(42.22, 17.03), [cx, cz], '#db9534', coffers, { up: -1 });
+  hoop(m, ring(49.65, 17.31), ring(42.22, 17.03), [cx, cz], '#b58a52', coffers, { up: -1 });
   const a0 = -17 * step, a1 = 12 * step;
   const pieces = m.fine ? 87 : 29;
   // 밤에는 투광등이 닿는 바깥 돌띠에만 옅은 난색을 더한다.
   const wash = { rough: .82, metal: .04, glow: .48 };
-  tube(m, cx, cz, 48.16, 48.16, 8.2, 11.91, '#e6b7a4', { ...wash, glow: .46 }, pieces, { a0, a1 });
-  tube(m, cx, cz, 50.27, 50.27, 4.5, 6.23, '#dcb6ab', wash, pieces, { a0, a1 });
+  tube(m, cx, cz, 48.16, 48.16, 8.2, 11.91, '#cdc4b5', { ...wash, glow: .46 }, pieces, { a0, a1 });
+  tube(m, cx, cz, 50.27, 50.27, 4.5, 6.23, '#c8bfb1', wash, pieces, { a0, a1 });
   tube(m, cx, cz, 50.27, 48.16, 6.23, 8.2, '#617580', { ...glazing, glow: -.107 }, pieces, { a0, a1, tones: ['#455764', '#516a79', '#667477'] });
   // 뒤쪽 두 탑 사이에서 처마가 뜨지 않게 무대 벽 위까지 잇는다.
   drum(m, cx, cz, 47.09, 47.09, 12.98, 17.41, stone, m.fine ? 38 : 12, { a0: a1, a1: a0 + 2 * Math.PI });
@@ -121,7 +121,7 @@ function rotunda(m, stone) {
       drum(m, x, z, .93, .99, 16.82, 17.19, stone, 12);
       const f = fronts(a, x, z);
       panel(m, f, -.34, .34, 12.1, 12.24, 1, '#f1d48a', { glow: 4.16 });
-      tube(m, x, z, .9, .84, 12.24, 16.82, '#f4c78e', { ...wash, glow: .96 }, 12, { a0: a - 1.62, a1: a + 1.62 });
+      tube(m, x, z, .9, .84, 12.24, 16.82, '#cfc4b0', { ...wash, glow: .96 }, 12, { a0: a - 1.62, a1: a + 1.62 });
       for (let k = 0; k < 4; k++) {
         const s = a + step * k / 4;
         ribbon(m, at(49.69, 17.27, s), at(42.36, 16.92, s), .22, [0, -1, 0], '#8a765e', frame);
@@ -172,7 +172,7 @@ function rotunda(m, stone) {
   for (const a of [0, -Math.PI / 2]) {
     const [x, , z] = at(47.91, 0, a);
     const n = m.fine ? 16 : 4, arc = { a0: a - Math.PI / 2, a1: a + Math.PI / 2 };
-    tube(m, x, z, 1.58, 1.58, 8.19, 11.94, '#edc0b1', wash, n, arc);
+    tube(m, x, z, 1.58, 1.58, 8.19, 11.94, '#cdc4b5', wash, n, arc);
     tube(m, x, z, 4.03, 1.58, 6.21, 8.2, '#51626b', { ...glazing, glow: -.25 }, n, arc);
     if (!m.fine) continue;
     for (let i = -3; i <= 3; i++) {
@@ -195,23 +195,23 @@ function entry(m, stone) {
   for (const [a0, a1] of [[-.98, -.29], [.29, 1.54]]) {
     const n = Math.ceil((a1 - a0) * (m.fine ? 24 : 7));
     drum(m, cx, cz, 50.27, 50.27, -9.8, -.03, stone, n, { a0, a1 });
-    tube(m, cx, cz, 50.27, 50.27, -.03, 4.52, '#e3b8a1', facade, n, { a0, a1 });
+    tube(m, cx, cz, 50.27, 50.27, -.03, 4.52, '#cac1b2', facade, n, { a0, a1 });
     for (const a of [a0, a1]) {
       const f = fronts(a);
       m.slab(f, -.24, .24, -9.8, 4.51, 44.72, 50.28, stone, 'lr');
     }
   }
   for (const [a0, a1] of [[-2.25, -2.006], [-1.135, -.979]]) {
-    tube(m, cx, cz, 50.27, 50.27, -7.89, 4.52, '#e4b6a1', facade, m.fine ? 8 : 3, { a0, a1 });
+    tube(m, cx, cz, 50.27, 50.27, -7.89, 4.52, '#cac1b2', facade, m.fine ? 8 : 3, { a0, a1 });
   }
   // 북문에서 보이는 돌띠는 음악광장 쪽보다 더 아래까지 이어진다.
   const count = m.fine ? 26 : 7;
-  tube(m, cx, cz, 50.27, 50.27, 1.26, 4.51, '#e9c4b3', facade, count, { a0: -2.006, a1: -1.135 });
+  tube(m, cx, cz, 50.27, 50.27, 1.26, 4.51, '#cdc4b5', facade, count, { a0: -2.006, a1: -1.135 });
   if (m.fine) {
     for (let i = 0; i < count; i++) {
       const a = -2.006 + .871 * i / count, b = a + .871 / count;
       for (const y of [2.33, 3.42, 4.5, 5.57]) ribbon(m, at(50.34, y, a), at(50.34, y, b), .041, [Math.sin(a), 0, Math.cos(a)], '#a89c8f', facade);
-      ribbon(m, at(50.36, 1.28, a), at(50.36, 6.21, a), .064, [Math.sin(a), 0, Math.cos(a)], '#b59781', facade);
+      ribbon(m, at(50.36, 1.28, a), at(50.36, 6.21, a), .064, [Math.sin(a), 0, Math.cos(a)], '#a59d8f', facade);
     }
   }
   for (const s of [-1, 1]) {
@@ -227,7 +227,7 @@ function entry(m, stone) {
     const [x, , z] = m.on(f, 0, 0, 46.89);
     const a = main ? -Math.PI / 2 : 0, h = 6.23;
     const count = m.fine ? 26 : 8;
-    tube(m, x, z, 8.12, 8.12, sill, h, '#e9c8b7', facade, count, { a0: a - 1.38, a1: a + 1.38, rz0: 7.63, rz1: 7.63 });
+    tube(m, x, z, 8.12, 8.12, sill, h, '#cdc4b5', facade, count, { a0: a - 1.38, a1: a + 1.38, rz0: 7.63, rz1: 7.63 });
     const p = (i, height) => {
       const y = -1.38 + 2.76 * i / count;
       return m.on(f, Math.sin(y) * 8.12, height, 46.89 + Math.cos(y) * 7.86);
@@ -239,7 +239,7 @@ function entry(m, stone) {
     const width = main ? 20.97 : 14.74;
     for (const u of main ? [-17.82, -11.9, -6.05, 0, 6.05, 11.9, 17.82] : [-6.05, 0, 6.05]) {
       const [x, , z] = m.on(f, u, floor, Math.abs(u) < 14 ? 49.14 : 46.61);
-      tube(m, x, z, .63, .63, floor, sill, '#efc393', { rough: .68, glow: .77 }, m.fine ? 16 : 5);
+      tube(m, x, z, .63, .63, floor, sill, '#cfc4b0', { rough: .68, glow: .77 }, m.fine ? 16 : 5);
       if (m.fine) {
         const stand = fronts(a, x, z);
         panel(m, stand, -.136, .136, sill - .53, sill - .22, .675, '#ffdb7c', { glow: 2.9 });
@@ -268,7 +268,7 @@ function entry(m, stone) {
   m.slab(north, -17.82, 17.82, low - .48, low, 46, front, stone, 'flrt');
   m.slab(north, -6.45, 6.45, top, top + 1.37, 47.95, 56.33, stone, 'flrtu');
   for (const u of [-17.82, 17.82]) m.slab(north, u - .19, u + .19, low, top, 44, front, stone, 'flrt');
-  panel(m, north, -6.46, 6.46, top, top + 1.37, 56.36, '#eacbbe', facade);
+  panel(m, north, -6.46, 6.46, top, top + 1.37, 56.36, '#cdc4b5', facade);
   for (const start of [-17.82, 3.06]) {
     curtain(m, north, start, start + 14.76, low, top, 61.47, {
       bay: 1.32, row: 1.47, line: .08, frame: '#a6c3be', tones: ['#719e94', '#b0caca', '#9db6a8'], finish: { ...glazing, glow: .42 },

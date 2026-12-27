@@ -379,7 +379,7 @@ function infill(m, f, u0, u1, y0, y1, w, kind, paint, o) {
     // 인정전 행각은 전돌을 낮게 쌓고 주칠 기둥 사이로 붉은 벽과 안쪽 가로대를 잇는다.
     const sill = lerp(y0, y1, .32);
     m.slab(f, u0, u1, y0, sill, w - .08, w + .115, m.finish('stone', '#918880', .42, .55), 'flrt');
-    pane(m, f, u0, u1, sill, b, w, '#c27c61');
+    pane(m, f, u0, u1, sill, b, w, '#a45f53');
     pane(m, f, u0, u1, a, b, w - .13, '#935144');
     pane(m, f, u0, u1, sill, sill + .1, w + .14, paint.post);
     pane(m, f, u0, u1, sill, sill + .1, w - .155, paint.post);

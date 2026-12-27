@@ -1,7 +1,8 @@
 // 정본: [궁궐과 한옥 명소 모형](../../../../../../design/landmarks/PALACES-CANON.md#경복궁)
 // 경복궁의 편전과 침전, 흥례문. 전각은 원점이 평면의 가운데이고, 행각은 근정전 가운데를 원점으로 하는 한 틀의 좌표로 짓는다. y 0은 건물 바닥값이다.
 import { Mason, face } from '../mason.js';
-import { balustrade, building, cloister, hall, nested, PAINT, pavilion, plaque, railing, range, stairs, terrace } from './parts-palace.js';
+import { balustrade, building, pane, cloister, hall, nested, PAINT, pavilion, plaque, railing, range, stairs, terrace } from './parts-palace.js';
+import { fireboxWall } from './stone-palace.js';
 import { libraryWall } from './library-palace.js';
 import { finial } from './roof-palace.js';
 import { plankGate, threeGates } from './gyeongbokgung.js';
@@ -67,7 +68,44 @@ function bedchamber(name, westFacing) {
   });
 }
 export const yeonsaengjeon = bedchamber('yeonsaengjeon', true);
-export const gyeongseongjeon = bedchamber('gyeongseongjeon', false);
+// 월대 앞은 장대석으로 닫고 아궁이를 방 아래의 돌 한 단으로 물린다.
+// 입구 크기는 경복궁 온돌방 조사표, 바깥의 연한 덮개와 대청의 주춧돌은 동쪽 사진을 따른다.
+function chamberStones(m, y, x, z, centres) {
+  const wall = m.finish('stone-large', '#aaa397'), stone = m.finish('stone', '#b5aea2');
+  const f = south(z + .32), top = y + .536;
+  if (m.fine) {
+    fireboxWall(m, f, -x - .213, x + .213, y, top, wall, stone, [.38, .38, centres]);
+    for (const u of centres) {
+      pane(m, f, u - .183, u + .183, y + .087, y + .449, -.131, '#827f75');
+      pane(m, f, u - .061, u + .061, y + .302, y + .334, -.12, '#3d3a36');
+    }
+    for (const u of [-x, -6.125, -3.675, -1.225, 1.225, 3.675, 6.125, x]) {
+      m.slab(f, u - .245, u + .245, y, top, -.106, .047, stone, 'flr');
+    }
+  } else m.slab(f, -x - .213, x + .213, y, top, -.11, 0, wall, 'f');
+  m.slab(f, -x - .213, x + .213, top, top + .046, -.287, .06, stone, 'flrt');
+}
+
+// 경성전. 동쪽으로 보이는 대청 두 칸만 안으로 물린다. 현판은 건물의 중심, 계단은 대청의 중심을 따른다.
+const chamberBays = [1.54, 2.45, 2.45, 2.45, 2.45, 2.45, 1.54];
+export const gyeongseongjeon = building('gyeongseongjeon', {
+  ...side, y: 1.114, rim: [1.43, 1.48, 1.45], white: true, beasts: 5, pitch: .352,
+  terrace: { courses: 2, cap: .245, courseHeight: .427 },
+  steps: [['s', -1.225, 2.382, -.019, { count: 4, tread: .353, curb: 0 }]],
+  levels: [ik(chamberBays, [1.64, 2.73, 2.73, 1.64], {
+    h: 3.406, square: true, fill: ['hhoohhd', 'dsdddsd', 'sdds', 'sdds'], eave: 1.846, drop: .495,
+    leaves: 4, transom: .412, sill: .215,
+  })],
+  porch: [['s', 2, 4, 1.64, 'd']],
+  roof: { ...side.roof, X: 10.744, Z: 6.64, rise: 3.954, bend: .581, ridgeLength: 14.435, gableDepth: 8,
+    curl: 1.113, sweep: .351, crest: .432, eagle: .722 },
+  plate: ['慶成殿', 2.013, .834, { y: 4.451, w: 1.093, ink: '#e4b75d', board: '#40261d', thick: .094 }],
+  paint: { post: '#794d44', door: '#7b7058', lattice: '#776e58', paper: '#bdbba4', panel: '#80775f', sillPanel: '#ac9b7a', railHeight: 1.049 },
+  more(m, base, half, z) {
+    veranda(m, base + .461, -3.675, 1.225, z + .246, 1.886);
+    chamberStones(m, base, half, z, [-6.74, -4.9, 2.65, 4.64, 6.58]);
+  },
+});
 
 /** 두 당 모두 동쪽 대청과 서쪽 온돌방을 둔다. 너비와 계단 중심은 항공 사진의 처마와 디딤돌에서 읽었다. */
 function smallResidence(name, front, centre, ridgeLength, gableDepth) {

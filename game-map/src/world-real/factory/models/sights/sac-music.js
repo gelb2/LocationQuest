@@ -21,9 +21,9 @@ function fan(m, stone, dark) {
     m.poly([inner(a, 11.38), inner(b, 11.38), q, p], dark, out.map(x => -x));
     const arc = (r, h0, h1, color) => solid(m, [roofline(r, aim(a), h0), roofline(r, aim(b), h0), roofline(r, aim(b), h1), roofline(r, aim(a), h1)], color, trim, out);
     arc(79.37, 31.94, 32.18, '#706b67');
-    // 야간 상향등의 푸른색이 가장자리로 갈수록 짙어진다.
+    // 벽은 한 가지 돌이고, 야간 상향등은 가장자리로 갈수록 세진다.
     const tint = Math.abs(aim(a + .5 / n)) / .433;
-    const lit = tint > .73 ? '#acb0e9' : tint > .46 ? '#b9c6e5' : '#cecfd6';
+    const lit = tint > .73 ? '#cbc0b1' : tint > .46 ? '#d2c8ba' : '#d8cfc2';
     solid(m, [roofline(79.37, aim(a), 17.49), roofline(79.37, aim(b), 17.49), roofline(79.37, aim(b), 31.94), roofline(79.37, aim(a), 31.94)], lit, { rough: .81, metal: .01, glow: .037 + .186 * tint }, out);
     if (!m.fine) continue;
     for (let j = 0; j < 10; j++) {
@@ -108,7 +108,7 @@ function lantern(m, stone) {
     const a = (2 * i / n - 1) * .434, b = a + .868 / n;
     const out = [Math.sin(a), 0, Math.cos(a)];
     const low = 12.22, top = 17.47;
-    solid(m, [at(a, low), at(b, low), at(b, top), at(a, top)], '#b4d0d9', { rough: .7, glow: .62 }, out);
+    solid(m, [at(a, low), at(b, low), at(b, top), at(a, top)], '#cfc6b8', { rough: .7, glow: .62 }, out);
     m.poly([at(a, top), at(b, top), at(b, top, 79.19), at(a, top, 79.19)], stone, [0, 1, 0]);
     solid(m, [at(a, top - .31, 83.42), at(b, top - .31, 83.42), at(b, top, 83.42), at(a, top, 83.42)], '#80a395', metal, out);
     if (m.fine) {
@@ -178,8 +178,8 @@ function foyer(m, stone) {
     const amber = { rough: .68, glow: 1.18 };
     if (m.fine) {
       const arc = { a0: a - 1.48, a1: a + 1.48 };
-      tube(m, x, z, .85, .82, 1.55, 8.43, '#f7cb89', amber, 9, arc);
-      tube(m, x, z, .83, 2.21, 8.42, 9.92, '#f6c37a', amber, 9, arc);
+      tube(m, x, z, .85, .82, 1.55, 8.43, '#cfc4b0', amber, 9, arc);
+      tube(m, x, z, .83, 2.21, 8.42, 9.92, '#cabfab', amber, 9, arc);
     }
     if (i === 5) continue;
     const f = face(0, -99.1, Math.sin(a + step / 2), Math.cos(a + step / 2));
@@ -188,7 +188,7 @@ function foyer(m, stone) {
     m.slab(f, -lobby, lobby, -4.5, 1.47, w(89.54), w(96.12), stone, 'ft');
     m.slab(f, -wall, wall, 8.42, 11.54, w(88.4), w(90.71), stone, 'fu');
     curtain(m, f, -wall, wall, 1.47, 8.43, w(90.71), { tones: blues, bay: 1.54, row: 2.5, frame: '#454845', line: .1, finish: { ...clear, glow: -.58 } });
-    panel(m, f, -wall, wall, 8.47, 10.01, w(90.71) + .08, '#ecac57', { rough: .72, glow: 1.37 });
+    panel(m, f, -wall, wall, 8.47, 10.01, w(90.71) + .08, '#b8a686', { rough: .72, glow: 1.37 });
     if (gate) {
       glassDoors(m, f, -lobby, lobby, 1.47, 2.78, w(96.12), 3, { tone: '#344849', steel: '#93b1ad', glow: -.65 });
       panel(m, f, -lobby, lobby, 4.25, 4.69, w(96.12), '#d7b877', { ...clear, glow: .87 });
@@ -198,10 +198,10 @@ function foyer(m, stone) {
     }
     const canopy = [roofline(90.71, a, 4.69), roofline(96.51, a, 4.69), roofline(96.51, a + step, 4.69), roofline(90.71, a + step, 4.69)];
     solid(m, canopy, '#567875', metal, [0, 1, 0]);
-    solid(m, canopy.map(([x, y, z]) => [x, y - .057, z]), '#e8a331', { rough: .63, glow: 1.47 }, [0, -1, 0]);
+    solid(m, canopy.map(([x, y, z]) => [x, y - .057, z]), '#a99570', { rough: .63, glow: 1.47 }, [0, -1, 0]);
     panel(m, f, -lobby, lobby, 4.56, 4.84, w(96.54), '#779991', { ...trim, glow: .25 });
     const p = roofline(90.11, a, 10.08), q = roofline(98.74, a, 10.08);
-    solid(m, [p, q, roofline(98.74, a + step, 10.08), roofline(90.11, a + step, 10.08)], '#f4b753', soffit, [0, -1, 0]);
+    solid(m, [p, q, roofline(98.74, a + step, 10.08), roofline(90.11, a + step, 10.08)], '#b29d78', soffit, [0, -1, 0]);
     if (!m.fine) continue;
     panel(m, f, -wall, wall, 6.59, 7.71, w(90.71) + .12, '#a67539', { rough: .25, metal: .27, glow: 2.4 });
     for (let j = 0; j < 5; j++) {
