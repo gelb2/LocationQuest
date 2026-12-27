@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { castManyLayer, unitLayer } from '../shared/unit-layers.js';
+import { followSource, mirrorOf, readMirror } from '../world-real/material-mirror.js';
 
 /** 투명도가 저마다 다른 물체(충격파, 폭격 표시)의 재질. 색과 불투명도를 인스턴스마다 읽는다. */
 function toned(like) {
@@ -16,15 +17,24 @@ function toned(like) {
 }
 
 // 낱개 메쉬와 인스턴스가 한 재질을 나눠 쓰면 three 가 번갈아 그릴 때마다 셰이더 설정을 다시 셈한다.
-// 묶음은 원래 재질을 비추는 자기 재질로 그린다. 색과 그림은 원래 재질의 지금 값을 그대로 읽는다.
-const grouped = new WeakMap();
+// 묶음은 원래 재질을 비추는 자기 재질로 그린다. 색과 그림은 그리기 직전에 원래 재질의 지금 값을 읽는다.
+const grouped = new WeakMap(), sources = new WeakMap();
 function groupedOf(material) {
   let own = grouped.get(material);
   if (own) return own;
-  own = Object.create(material, { _listeners: { value: {}, writable: true } });
+  own = mirrorOf(material, { id: material.id,
+    onBeforeCompile(shader, renderer) { material.onBeforeCompile(shader, renderer); },
+    customProgramCacheKey: () => material.customProgramCacheKey() });
+  if (own) { sources.set(own, material); followSource(own, material); }
+  else own = Object.create(material, { _listeners: { value: {}, writable: true } });
   grouped.set(material, own);
   material.addEventListener('dispose', () => own.dispose());
   return own;
+}
+
+function readSource(renderer, scene, camera, geometry, material) {
+  const source = sources.get(this.material);
+  if (source) readMirror(this.material, source);
 }
 
 // 남은 벽 조각은 재질별로 한 묶음을 잡는다. 넘치는 몫은 같은 크기의 여분 묶음을 빌려 그린다.
@@ -187,6 +197,7 @@ export function makeBatches(parent) {
     if (material.transparent) mesh.renderOrder = 1;
     // 인스턴스마다 자리를 적으므로 메쉬 자신은 움직이지 않는다.
     mesh.updateMatrixWorld = () => {};
+    mesh.onBeforeRender = readSource;
     mesh.layers.set(unitLayer);
     if (cast && lent && inReach) {
       const shade = mesh.shade = new T.InstancedMesh(shape, mesh.material, 0);
@@ -250,7 +261,7 @@ export function makeBatches(parent) {
     if (set.lent[page]) return set.lent[page];
     if (!spares || spares.active === spares.items.length) return set.mesh;
     const mesh = spares.dequeue(), { geometry, material, cast } = set;
-    mesh.geometry = geometry; mesh.material = groupedOf(material);
+    mesh.geometry = geometry; mesh.material = groupedOf(material); readSource.call(mesh);
     mesh.receiveShadow = !material.transparent;
     if (mesh.shade) { mesh.shade.geometry = geometry; mesh.shade.material = mesh.material; }
     else if (cast) mesh.layers.enable(castManyLayer); else mesh.layers.disable(castManyLayer);

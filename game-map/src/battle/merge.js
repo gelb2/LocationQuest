@@ -6,6 +6,7 @@ import { MeshStandardMaterial, registerLit } from './three.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { castLayer } from '../shared/unit-layers.js';
 import { dropVertices } from '../webgl-resources.js';
+import { copyMaterial } from '../world-real/material-mirror.js';
 
 const rowTexels = 4, rows = 512;
 const table = new Float32Array(rowTexels * rows * 4);
@@ -108,17 +109,13 @@ export function fusedMaterial(id, { map, normalMap, roughnessMap, metalnessMap }
 /** 같은 셰이더를 쓰는 재질 하나 더. */
 export function twin(material) {
   // This material uses the same textures, including those whose source pixels are now on the GPU.
-  const own = Object.create(material, { userData: { value: {} } }).clone();
-  own.userData = { ...material.userData };
-  own.onBeforeCompile = material.onBeforeCompile;
-  own.customProgramCacheKey = material.customProgramCacheKey;
-  return own;
+  return copyMaterial(material);
 }
 
 /** 불빛의 세기를 `from()` 재질에서 읽게 한다. 전투가 화면에 없는 탐색에서도 시각에 따라 원본과 함께 켜지고 꺼진다. */
 export const litAs = (material, from) => Object.defineProperty(material, 'emissiveIntensity', { configurable: true, get: () => from().emissiveIntensity });
 /** 원본과 함께 켜지고 꺼지는 쌍둥이. */
-export const litTwin = material => litAs(twin(material), () => material);
+export const litTwin = material => copyMaterial(material, () => material);
 
 /** 그림을 따로 쓰는 바퀴(장갑차 타이어)의 재질. */
 export function rollingMaterial(material) {

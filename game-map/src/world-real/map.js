@@ -17,6 +17,7 @@ import { letLostGo, sceneLifetime, shortPasses, solidContext, useFirstVertex } f
 import { detailReach } from './detail-range.js';
 import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
+import { readBeforeCompile } from './material-mirror.js';
 import { makeFlyover, preparationQueue } from './flyover.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { measuringHooks } from './map/bench.js';
@@ -96,6 +97,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     useFirstVertex(renderer.getContext());
     if (touch) shortPasses(renderer);
     shareFrame(renderer);
+    readBeforeCompile(renderer);
     readFormats(renderer);
     const seat = tiles && mode?.({ renderer, tiles, lifetime, signal, stage, reduced });
     setUp(renderer);

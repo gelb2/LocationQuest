@@ -196,6 +196,15 @@ On the same screen, the average over the first 0.5 s after firing the main guns 
 | Rods from God, straight into the main picture | 4.40 | 4.71 | 3.70 | 3.66 | 5.13 |
 | Rods from God, half size | 4.37 | 4.70 | 3.54 | 4.03 | 5.66 |
 
+## Material shape
+
+A material that follows another material's values is made with `mirrorOf` and reads those values with `readMirror` right before it is drawn. This covers the twins without the fading code and the materials of the instanced battle batches. [Code](../../game-map/src/world-real/material-mirror.js) · [Test](../../game-map/src/material-mirror.test.js)
+
+- Do not make a material with `Object.create(source)`. The engine then gives every such material, and its source, a shape of its own, and three.js looks up about a hundred properties per draw call the slow way. In Node on the Mac, reading one material took 8.4 µs; a material with a shared shape takes 0.14 µs, copying the values included.
+- Do not define a getter on a single material with `Object.defineProperty`. Pass the source to `copyMaterial` when a material follows its glow.
+- When three.js adds a material value, the test names what is missing. Write the name out in `common`, `standard` or `basic`.
+- `renderer.compile` does not call the hooks that run before drawing. The map copies the values of every batch material before it compiles shaders.
+
 ## Hidden pool
 
 The battle scene holds about 11,500 objects, and more than 10,000 of them are units, wreckage and rounds hidden in pools. World matrices are updated without descending into hidden objects. If a parent moved while an object was hidden, everything below it is updated when it appears again. [Code](../../game-map/src/battle/shown.js) · [Test](../../game-map/src/battle-shown.test.js)
