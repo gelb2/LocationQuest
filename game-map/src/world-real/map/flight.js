@@ -149,7 +149,7 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
       if (!warm.settling && !mode()?.priming) {
         // 막이 덮은 동안에는 끊길 화면이 없으므로 조각 하나의 셰이더를 엮는 사이에도 다른 조각을 짓는다.
         if (time === undefined) buildCovered();
-        else if (!warm.busy) world.prepareFlight(Math.min(began + 13, performance.now() + flightWork));
+        else if (!warm.busy) world.prepareFlight(Math.min(began + 13, performance.now() + (gate.veiled ? flightLoading : flightWork)));
       }
       if (locked || warm.busy || mode()?.loading) return;
       const { camera } = flyover;

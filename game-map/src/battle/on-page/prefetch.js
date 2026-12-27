@@ -4,14 +4,18 @@ import { mapPacks } from '../../mapped/map-shelf.js';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
 
 /** 투입할 때 쓸 파일을 첫 로딩에서 모두 받는다. 단추를 누른 뒤에는 새로 받지 않는다. 받지 못해도 지도는 연다. */
-export function battlePrefetch({ allowed, base, files, shelf, plan }) {
+export function battlePrefetch({ allowed, base, files, shelf, plan, intro }) {
   const untilReady = waitWithShelf(shelf);
   let modules;
   /** 배경 소리는 첫 손짓에 켜진다. 그때 스크립트를 받거나 소리를 만들지 않게 로딩에서 끝낸다. */
   const ambience = () => import('../../sound/ambience-synth.js').then(module => module.prepareAmbience()).catch(console.error);
   /** 3D와 2D 지도, 전투가 쓰는 스크립트를 모두 받는다. 못 받으면 투입할 때 다시 받는다. 개발 서버에는 파일 목록이 없다. */
   function battle(signal) {
-    if (!allowed || import.meta.env.DEV) return undefined;
+    if (!allowed) return undefined;
+    return Promise.all([scripts(signal), intro?.receive(signal)]);
+  }
+  function scripts(signal) {
+    if (import.meta.env.DEV) return undefined;
     return modules ??= untilReady(async progress => (await import('../../world-real/launch-files.js')).receiveModules(import.meta.env.BASE_URL, { signal, progress }), signal)
       .catch(error => { modules = undefined; if (!signal?.aborted) console.error(error); });
   }

@@ -1,0 +1,36 @@
+// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+/** 작전 화면에서 출격하기를 누른 뒤의 로딩 화면. 파일은 첫 로딩에서 모두 받아 두고, 받지 못했으면 앞의 로딩 막으로 투입한다. */
+export function battleOpening() {
+  let show, getting;
+  async function receive(signal) {
+    const [{ music, pictures, voices }, { openingShow }] = await Promise.all([import('./assets.js'), import('./show.js')]);
+    const get = async (url, kind) => {
+      const answer = await fetch(url, { signal });
+      if (!answer.ok) throw new Error(`오프닝 파일을 받지 못했습니다: ${answer.status} ${url}`);
+      return answer[kind]();
+    };
+    // 그림은 요소로 붙들어 둔다. 놓으면 브라우저가 버리고, 오프닝을 시작할 때 다시 받는다.
+    const held = Promise.all(pictures.map(url => new Promise((done, failed) => {
+      const image = new Image();
+      image.onload = () => done(image);
+      image.onerror = () => failed(new Error('오프닝 그림을 받지 못했습니다: ' + url));
+      image.src = url;
+    })));
+    const names = Object.keys(voices);
+    const [song, spoken, images] = await Promise.all([get(music, 'blob'), Promise.all(names.map(name => get(voices[name], 'arrayBuffer'))), held]);
+    show = openingShow({ pictures, images, files: { music: song, voices: Object.fromEntries(names.map((name, i) => [name, spoken[i]])) } });
+  }
+  return {
+    /** 첫 로딩에서 부른다. 실패하면 다음에 다시 받는다. */
+    receive: signal => getting ??= receive(signal).catch(error => { getting = undefined; if (!signal?.aborted) console.error(error); }),
+    /** 작전 화면을 여는 손짓에서 부른다. */
+    wake() { show?.wake(); },
+    begin() { show?.begin(); },
+    get on() { return Boolean(show?.on); },
+    /** 오프닝이 덮은 동안 전투를 짓는 쪽에 건네는 로딩 막. `calm` 이면 장면이 끊기지 않게 한 장에 조금씩 짓는다. */
+    cover: () => ({ calm: true, count() {}, close() {} }),
+    /** 모드가 바뀌는 `fade`(mapped/mode-fade.js) 대신, 오프닝이 덮은 투입은 검게 덮었다가 시작 지점에서 밝힌다. */
+    instead: fade => (snapshot, night, sounds, commit, ...rest) => show?.on ? show.leave(sounds, commit) : fade(snapshot, night, sounds, commit, ...rest),
+    drop() { show?.drop(); },
+  };
+}

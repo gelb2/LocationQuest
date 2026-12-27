@@ -29,8 +29,8 @@ export function operationPlan({ city, base, files, guard }) {
       return made;
     },
     release() { prepared?.releasePanel?.(); },
-    /** 화면을 닫으면 undefined 다. `map` 은 뒤에 보이는 지도, `center()` 는 처음 가운데에 둘 위도와 경도, `cancelled()` 는 뒤로 가기로 떠나는 중인지다. */
-    async choose({ center, cancelled, map, cover }) {
+    /** 화면을 닫으면 undefined 다. `map` 은 뒤에 보이는 지도, `center()` 는 처음 가운데에 둘 위도와 경도, `cancelled()` 는 뒤로 가기로 떠나는 중인지, `launch()` 는 출격하기를 누른 그 자리에서 로딩 화면을 여는 일이다. */
+    async choose({ center, cancelled, map, cover, launch }) {
       const index = await files.index();
       if (!index) throw new Error('서울 지도 조각 목록을 열지 못했습니다.');
       const { openOperation } = prepared ?? await import('../operation.js');
@@ -51,7 +51,7 @@ export function operationPlan({ city, base, files, guard }) {
         hide(false);
         try { await guard.run(() => mode.openArmory(at, waiting, life.signal)); } finally { waiting?.close(); hide(!life.signal.aborted); }
       };
-      const chosen = await openOperation({ index, city, base, prepared, cancelled, center: center(),
+      const chosen = await openOperation({ index, city, base, prepared, cancelled, launch, center: center(),
         async preview(at, progress) {
           await map.standing();
           // 데스크톱의 2D 지도는 세워 둔 3D 지도에서 준비한다. 터치 기기의 2D 지도는 투입할 때 페이지를 새로 연다.

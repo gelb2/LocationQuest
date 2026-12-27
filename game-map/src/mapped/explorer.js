@@ -25,6 +25,7 @@ import { regionFor } from './regions.js';
 import { cityFor } from './city.js';
 import { showCredit } from './credits.js';
 import { courseLink, openExplore } from '../explore/index.js';
+import { battleOpening } from '../battle/opening/index.js';
 import { battleStage } from '../battle/on-page/stage.js';
 import { keepPlace } from '../battle/on-page/keeper.js';
 import { operationPlan } from '../battle/on-page/plan.js';
@@ -84,11 +85,12 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   const status = element('walk-status'), stageNote = document.querySelector('.stage-note'), detail = element('close-view'), switcher = element('mode-switch');
   const buttons = [...document.querySelectorAll('.modes button')], still = configuration.get('still') === '1';
   const chrome = !board && window.top === window && !configuration.has('still') && configuration.get('scene') !== 'illustration' ? mountExploreChrome(stage, trail) : undefined;
-  const fade = chrome && mountModeFade(), apart = Boolean(chrome) && oneMode();
+  // 출격하기를 누른 뒤의 로딩 화면. 그 화면이 덮은 투입에는 로딩 막을 더 덮지 않는다.
+  const intro = chrome && battleOpening(), fade = chrome && intro.instead(mountModeFade()), apart = Boolean(chrome) && oneMode();
   let tabStore;
   try { tabStore = window.sessionStorage; } catch { /* 저장을 거부하면 표시 없이 연다. */ }
   // 첫 화면으로 들어온 페이지에는 로딩 막의 원본이 따로 없어 첫 화면을 다시 덮는다.
-  const loadingCover = () => boot ? boot.cover() : coverLoading(true, true);
+  const loadingCover = () => intro?.on ? intro.cover() : boot ? boot.cover() : coverLoading(true, true);
   files.index();
   const { clock: firstClock, named } = openingLight(configuration);
   const day = dayClock({ stage, light: element('light'), clock: recovery?.clock ?? firstClock, named, still, battle: fighting,
@@ -98,7 +100,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   const moving = movingCover(element('overlay'), [host, controls, document.querySelector('.modes'), switcher, element('timeline')]);
   const lostTiles = lostTilesNotice(element('overlay'), () => map.renderer?.refetchTiles?.());
   const standing = wholeWait({ away: back => modes.battle || boot?.looking || back && boot?.onScreen, cover: () => moving(() => overlay.show('3D 지도 여는 중'), files.keeping), also: () => files.keeping, uncover: overlay.hide });
-  const plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan }), spare = chrome && seoul && !boot ? spareBoot() : undefined;
+  const plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan, intro }), spare = chrome && seoul && !boot ? spareBoot() : undefined;
   // `together` 는 첫 지도를 만드는 동안 함께 받는 것, `flatSoon` 은 2D를 보이기 전에 3D를 먼저 세우는 중인지다.
   let together = {}, flatSoon = false, flatOpening;
   dress({ overlay: element('overlay'), panel: document.querySelector('.panel-foot'), stageNote, status, chrome, city });
@@ -187,7 +189,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
       address.set('view', map.mode ?? map.loading ?? '3d');
       location.assign('?' + address);
     } });
-  const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
+  const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, intro, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
     page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside, boarding: standing.hurry, boarded: () => standing.calm(map.renderer, map.signal), home() { if (spare) (boot ??= spare.mount()).choose = modes.accept; return boot; } } }), { visits } = modes;
 

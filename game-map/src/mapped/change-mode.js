@@ -22,8 +22,9 @@ function takeHomePlace() {
 
 /** 모드를 바꾼다. 지금 전투 중인지, 바꾸는 중인지와 첫 화면이 지도를 여는 약속을 혼자 들고 있다.
  * `map` 은 지도, `plan` 은 작전 화면, `field` 는 전투를 세우는 일, `address(전투, 가운데, 시각도)` 는 바꾼 뒤의 주소다. 페이지를 새로 열 때는 보던 시각도 적는다.
+ * `intro` 는 출격하기를 누른 뒤의 로딩 화면(battle/opening)이다.
  * page 는 화면이 맡는 일이다. leaving: 바꾸기 앞서 일반모드가 하던 일을 끝낸다 / rested: 바꾸기가 끝나고 더 적용할 주소가 없다 / controls: 지도 단추 / say: 상태 줄 / stopped: 투입하지 못했음을 알리고 다시 열 단추를 내는 판 / fold: 장소 판 닫기 / prefetch: 전투 스크립트 받기 / flatOpened: 2D 주소의 두 지도를 다 여는 때 / prepareEntry: 첫 화면의 준비 / home: 지도 주소로 연 페이지에 첫 화면의 메뉴를 숨긴 채 붙인다. 다른 도시면 없다 / aside: 무장고를 보고 2D 지도로 돌아왔을 때 화면을 맞춘다 / boarding·boarded: 여는 중에 고른 투입의 처음과 끝. 그동안 탐색에서 볼 조각을 기다리지 않는다 */
-export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, button, host, cover, address, page }) {
+export function modeChanger({ battle, boot, map, plan, field, fade, intro, apart, day, button, host, cover, address, page }) {
   let switching = false, outdated = false, opening, picked = 0, going = battle;
   const home = homeScreen({ map, fade, day, prepareEntry: page.prepareEntry });
   const visits = modeHistory(() => switching || plan.open || map.loading === '3d', restore, error => console.error(error), () => page.rested?.());
@@ -41,8 +42,9 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
     return await map.finished() && turn === picked && !visits.pending;
   }
   /** 받지 못한 모듈은 이 페이지에서 다시 받지 않는다. 고른 작전을 들고 새로 연다. 터치 기기는 전투를 준비하다 닫힌 탭도 새로 연다. 메뉴만 띄운 첫 화면은 새 판이 나왔어도 세워 둔 지도와 전투로 잇는다. */
+  const mustReopen = next => reopensFor({ touch: apart, next, tiled: Boolean(map.renderer?.tiled), broken: field.broken, closed: field.guard.closed, outdated: outdated && !home.resting });
   function reopens(next, fromHistory, operation, center) {
-    if (!reopensFor({ touch: apart, next, tiled: Boolean(map.renderer?.tiled), broken: field.broken, closed: field.guard.closed, outdated: outdated && !home.resting })) return false;
+    if (!mustReopen(next)) return false;
     // 나온 전투의 자리를 남기면 다음에 열 때 전투로 끌려간다.
     if (!next) field.drop();
     if (!fromHistory && !visits.moved) record(next, address(next, center, true), operation);
@@ -106,6 +108,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
       await fade(() => home.resting ? home.picture() : source?.snapshot() ?? (fromBoot ? home.picture() : undefined), !fromBoot && day.night, seconds => mixModes(mode, next, seconds),
         () => swap(next, { fromHistory, fromBoot, operation, nextAddress }), fromBoot, home.resting);
     } catch (error) {
+      intro?.drop();
       if (next) { field.broke(); map.renderer?.mode?.hideMap?.(false); }
       const back = map.rollback();
       if (back) page.controls(back);
@@ -128,12 +131,12 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
   /** 작전 화면을 열고, 고른 작전이 있으면 투입한다. `entry` 는 작전 주소로 바로 들어온 것이다. */
   async function deploy(fromBoot = false, entry = false) {
     if (plan.open || switching) return;
-    plan.begin();
+    plan.begin(); intro?.wake();
     if (fromBoot) boot.choice = undefined;
     page.prefetch();
     try {
       const operation = await plan.choose({
-        center: () => fromBoot || entry ? undefined : looking(), cancelled: () => visits.pending, cover,
+        center: () => fromBoot || entry ? undefined : looking(), cancelled: () => visits.pending, cover, launch: () => mustReopen(true) || intro?.begin(), // 페이지를 새로 열면 그 페이지의 로딩이 대신한다.
         map: { renderer: () => map.renderer, stage: () => map.views().map(({ renderer }) => renderer?.mode).find(mode => mode?.previewOperation), standing: () => fromBoot ? opening : undefined, tiled: () => map.renderer?.tiled ? undefined : map.choose('3d', Boolean(map.renderer), looking()) },
       });
       if (operation && !visits.pending) {
@@ -146,7 +149,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, apart, day, 
         reloadInFront();
         await never();
       }
-      page.say('작전 지도를 열 수 없습니다.');
+      intro?.drop(); page.say('작전 지도를 열 수 없습니다.');
       console.error(error);
     } finally {
       plan.end(map.views());

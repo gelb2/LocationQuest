@@ -77,8 +77,9 @@ test('첫 화면의 로딩, 투입, 주소로 바로 연 전투가 모두 전투
   const order = (text, ...calls) => calls.reduce((last, call) => { const next = text.indexOf(call, last); assert.ok(next >= last && next >= 0, call); return next; }, 0);
   const [entry, stage, warm, world] = await Promise.all(['battle/on-map/entry', 'battle/on-map/stage', 'battle/on-map/warm', 'world-real/tile-staging'].map(read));
   order(entry, 'await world.prepareBattlePlans(', 'await world.warmBattleScene(');
-  order(piece(stage, 'async function descend(', '\n  }\n'), 'await world.prepareBattlePlans(', 'world.warmBattleScene(', 'await flight.descend(');
-  order(piece(stage, 'session.prepared.position(start, pose)', '\n  }'), 'await descend(');
+  order(piece(stage, 'async function arrive(', '\n  }\n'), 'flight.end()', 'warmth.stand()', 'await warmth.staged(');
+  order(piece(warm, 'async staged(', '\n    },'), 'await world.prepareBattleView(', 'world.warmBattleScene(', 'world.film.render(');
+  order(piece(stage, 'session.prepared.position(start, pose)', '\n  }'), 'await arrive(', 'else await warmth.staged(');
   order(warm.slice(warm.indexOf('world.prepareBattleView(first')), 'world.prepareBattleView(', 'world.warmBattleScene(');
   order(piece(world, 'async view(', '\n    },'), 'await ground.details(', 'await ground.plans(');
 });

@@ -1,0 +1,57 @@
+// 정본: [오프닝](../../game-mode/README.md#오프닝)
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile, readdir } from 'node:fs/promises';
+import test from 'node:test';
+import { openingText } from './battle/opening/copy.js';
+import { showAt } from './battle/opening/phases.js';
+import * as timeline from './battle/opening/timeline.js';
+
+const at = path => new URL('./battle/opening/' + path, import.meta.url), read = path => readFile(at(path), 'utf8');
+const original = {
+  'audio/01_cnn_washington_en_us.mp3': '59699b06fb18412240ee033099f6879bf522364a1c8f1f73ceef7510f6893f5f', 'audio/02_cp24_toronto_1khz_sigloss.mp3': 'a703d208c99f577a115316797232118fa5b6ce5742fe2e40cd6fb288afb4c79c', 'audio/03_ard_tagesschau_de_de.mp3': 'f4b93c114151622d46ab16744bed766354a9fbf5884eb6bd112d9e62ee35d0bb',
+  'audio/04_bbc_world_shortwave_en_gb.mp3': '54e3697f7b5f03a9830574c40ce7d49e63598bf932051648f8c621eab5b8615e', 'audio/Twelve_Minutes_Remaining_Opening_94s.mp3': '5656d839f48c0939ab73d606fc1401168a1d7f64dc770b146da1e48e995a82e2',
+};
+
+test('음원 다섯 개는 받은 파일과 한 바이트도 다르지 않다', async () => {
+  assert.deepEqual((await readdir(at('audio/'))).map(name => 'audio/' + name).sort(), Object.keys(original).sort());
+  for (const [path, hash] of Object.entries(original)) assert.equal(createHash('sha256').update(await readFile(at(path))).digest('hex'), hash, path);
+});
+
+test('장면은 원본의 시간에 바뀌고 92.74초에 끝난다', () => {
+  assert.equal(timeline.T_TOTAL.toFixed(2), '92.74');
+  const seen = [], done = new Set();
+  let backdrop, spoke = [];
+  const nothing = () => {}, marks = Array.from({ length: 12 }, () => ({ classList: { add: nothing } }));
+  const it = {
+    once(key, work) { if (!done.has(key)) { done.add(key); work(); } }, fx: { hit: nothing },
+    sound: { beep: nothing, speak(name) { spoke.push([name, now]); } },
+    screen: { marks, backdrop(name) { if (name !== backdrop) seen.push([backdrop = name, now]); }, samaritan: nothing, ticker: nothing, channel: nothing, nodes: nothing, hud: nothing, panel: nothing, lost: nothing, seoul: nothing, end: nothing },
+  };
+  let now = 0;
+  for (let i = 0; i <= timeline.T_TOTAL * 100; i++) { now = i / 100; showAt(now, it); }
+  const close = (list, wanted) => { assert.deepEqual(list.map(([name]) => name), wanted.map(([name]) => name)); list.forEach(([name, t], i) => assert.ok(t >= wanted[i][1] && t - wanted[i][1] < .02, `${name} ${t}`)); };
+  const { T_CNN_START, T_THERMAL, T_CP24_START, T_ARD_START, T_ARD_RAMSTEIN, T_OVERRIDE, T_BBC_START, T_BBC_FLEET, T_BBC_FIGHTERS, T_BBC_TANKS, T_SEOUL_LOCK } = timeline;
+  close(seen, [['pentagon', T_CNN_START], ['na-thermal', T_THERMAL], ['niagara', T_CP24_START], ['ard-frankfurt', T_ARD_START], ['ard-ramstein', T_ARD_RAMSTEIN], [undefined, T_OVERRIDE],
+    ['bbc-london', T_BBC_START], ['bbc-fleet', T_BBC_FLEET], ['bbc-fighters', T_BBC_FIGHTERS], ['bbc-tanks', T_BBC_TANKS], ['seoul', T_SEOUL_LOCK]]);
+  close(spoke, [['cnn', T_CNN_START], ['cp24', T_CP24_START], ['ard', T_ARD_START], ['bbc', T_BBC_START]]);
+  assert.ok(done.has('mk_11') && done.has('end_card'));
+});
+
+test('네 언어 모두 방송 넷과 서울 열두 곳의 글이 있고, 티커에 // 설명이 없다', () => {
+  for (const tongue of ['ko', 'en', 'ja', 'de']) {
+    const text = openingText(tongue);
+    for (const part of [text.tags, text.ticker]) assert.deepEqual(Object.keys(part), ['cnn', 'cp24', 'ard', 'bbc'], tongue);
+    assert.equal(text.markers.length, 12, tongue);
+    for (const line of Object.values(text.ticker)) assert.ok(line.length > 60 && !line.includes('//'), line);
+  }
+  assert.ok(!openingText('ko').markers.some(name => /[A-Za-z]/.test(name)));
+});
+
+test('음악과 방송의 크기를 서서히 바꾸지 않는다', async () => {
+  const sound = await read('sound.js');
+  // 신호음(beep)의 꺼짐만 원본에 있다.
+  assert.equal(sound.match(/RampToValueAtTime/g).length, 1);
+  assert.ok(!/setTargetAtTime|playbackRate|BiquadFilter|Compressor/.test(sound));
+  assert.match(sound, /const MUSIC = 0\.75;/);
+});
