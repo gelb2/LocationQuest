@@ -501,8 +501,9 @@ User instruction (2026-12-28), translated:
 - **Narrow walls leave an opening.** A phone does not send faces narrower than 2 pixels on screen, so what stands behind the building shows through there. Where an outer wall less than 1.2m wide is narrower than 2 pixels at its distance, the part behind it hides nothing.
 - **What never hides anything.** Buildings that were hit, pushed, tilted or lost a floor, buildings that are fading, pilotis with an open ground floor, dedicated models and hanok, and buildings of a tile whose walls are not on screen yet. The state is read in the frame that uses it. Glass walls in this map are opaque, so they do count.
 - **Margins.** A hider loses 0.35m. The box of a still object grows by 0.3m and is not widened on screen. The box of a moving object grows by 0.3m plus the distance covered in 0.05 seconds, and by one cell on screen. A call that gives a speed is about a moving object. When the hiders cover less than 15% of the picture, that frame leaves nothing out.
+- **Frames that look down more than 40 degrees are skipped.** Only the camera's tilt is read, before any hider is chosen. At the same eight places, cameras 34, 60, 100 and 185m away tilted to 40 degrees leave out only 3–5% of the walls, 3–6% of the roofs, 3–5% of the ground and 0.1–0.4 draw calls. Choosing and drawing the hiders took 0.05–0.28 ms in those frames and now takes 0.003 ms.
 
-On 2026-12-28, Node compared 448 frames: seven inner-city places and Han River Park, seven views, eight directions. Against a phone picture (1440×663) with every depth drawn, nothing with even one visible pixel was called hidden. The table gives the share left out of what is inside the view and the drawing distance. The draw calls count only the batches of walls, roofs and ground.
+On 2026-12-28, Node compared 448 frames: seven inner-city places and Han River Park, seven views, eight directions. The views from 100m and 185m at 0.95 look down more than 40 degrees and are skipped, so the table leaves them out. Against a phone picture (1440×663) with every depth drawn, nothing with even one visible pixel was called hidden. The table gives the share left out of what is inside the view and the drawing distance. The draw calls count only the batches of walls, roofs and ground.
 
 | View | Walls | Roofs | Ground | Still wrecks | Trees | Draw calls |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
@@ -510,9 +511,8 @@ On 2026-12-28, Node compared 448 frames: seven inner-city places and Han River P
 | 34m, 0.36 | 56% | 66% | 51% | 35% | 48% | 24.3 → 19.0 |
 | 100m, 0.12 | 48% | 56% | 48% | 34% | 54% | 26.8 → 22.3 |
 | 185m, 0.12 | 26% | 31% | 27% | 30% | 31% | 29.1 → 27.3 |
-| 100m and 185m, 0.95 | 1–2% | 1% | 2% | 3–5% | 1–5% | 9.0 → 8.8, 12.6 → 12.5 |
 
-From high above, almost nothing is hidden, so this method saves nothing there. At Euljiro 3-ga on a Mac, choosing and drawing the hiders and choosing every span takes 0.48 ms per frame at 34m, 0.60 ms at 100m and 0.64 ms at 185m. That includes the 0.15–0.18 ms that choosing spans already took. Converted to an iPhone (×1.67) it is 0.80, 1.00 and 1.07 ms. Other work was running on the Mac, so the regression session measures it again. `occlusion.cull` in the cheat build turns off only this culling.
+At Euljiro 3-ga on a Mac, choosing and drawing the hiders and choosing every span takes 0.48 ms per frame at 34m, 0.60 ms at 100m and 0.64 ms at 185m. That includes the 0.15–0.18 ms that choosing spans already took. Converted to an iPhone (×1.67) it is 0.80, 1.00 and 1.07 ms. Other work was running on the Mac, so the regression session measures it again. `occlusion.cull` in the cheat build turns off only this culling.
 
 [Depth picture](../../game-map/src/shared/building-cover.js) · [Choosing the walls](../../game-map/src/world-real/occlusion-houses.js) · [Tests](../../game-map/src/building-cover.test.js)
 
