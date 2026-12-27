@@ -6,6 +6,7 @@ import { gocheokDome } from './gocheok-dome.js';
 import { someSevit } from './some-sevit.js';
 import { nationalMuseum } from './national-museum.js';
 import { warMemorial } from './war-memorial.js';
+import { sacOpera } from './sac-opera.js';
 
 export const large = {
   'national-assembly': nationalAssembly,
@@ -14,4 +15,5 @@ export const large = {
   'some-sevit': someSevit,
   'national-museum': nationalMuseum,
   'war-memorial': warMemorial,
+  'sac-opera': sacOpera,
 };
