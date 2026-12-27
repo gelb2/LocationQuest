@@ -50,11 +50,56 @@ test('전용 모형은 한 프레임에 조금씩 자르고, 다 자를 때까�
     if (!b.group) { assert.equal(corners(), whole, '자르는 동안 합친 메쉬가 지워졌다'); assert.equal(site.shapes().used, 0, '자르는 동안 조각이 보인다'); assert.equal(b.pivot, null); }
   }
   assert.ok(frames > 2 && frames <= 6, `${frames}프레임`);
-  assert.ok(most < 32000, `한 프레임에 ${most}`);
+  assert.ok(most < vertices * .55, `한 프레임에 ${most}`);
   assert.equal(corners(), 0);
   const shared = site.shapes();
   assert.deepEqual([shared.used, shared.hash], [once.used, once.hash]);
   field.restoreBuildings();
+});
+
+test('느린 기기에서도 자르는 일이 여섯 프레임에 고르게 나뉜다', t => {
+  // 삼각형을 훑을 때마다 시계가 간다. 한 번 훑는 데 맥에서는 0.1ms, 느린 기기에서는 4ms 가 걸린 것으로 본다.
+  const box = soup({ geometry: new T.BoxGeometry(30, 48, 24, 18, 18, 18).translate(0, 24, 0) }), shares = [];
+  let clock = 0, scans = 0, pace = 0;
+  t.mock.method(performance, 'now', () => clock);
+  const parts = Array.from({ length: 14 }, () => ({ material: wall, from: Object.defineProperty({ ...box }, 'first', { get() { scans++; clock += pace; return 0; } }) }));
+  for (pace of [.1, 4]) {
+    const { b } = stand(), work = [];
+    b.model = parts;
+    hurt(b);
+    for (let was = 0; !b.group && work.length < 60;) { scans = 0; site.step(1); const laid = bound(b); work.push(scans * box.count + (laid - was) * 2); was = laid; }
+    const mean = work.reduce((sum, value) => sum + value, 0) / work.length;
+    assert.ok(work.length <= 6, `${pace}ms: ${work.length}프레임`);
+    assert.ok(Math.max(...work) < mean * 1.3, `${pace}ms: 한 프레임의 일 ${work.join(' ')}`);
+    shares.push(work);
+    field.restoreBuildings();
+  }
+  assert.deepEqual(shares[1], shares[0], '기기의 빠르기에 따라 나눈 몫이 다르다');
+});
+
+test('큰 부품을 자르는 사이에 다른 파괴 계산이 자리를 찾으면 모으던 조각만 내려놓고 이어서 자른다', () => {
+  const large = [{ material: wall, from: soup({ geometry: new T.BoxGeometry(30, 48, 24, 48, 48, 48).translate(0, 24, 0) }) }], sums = [];
+  let kept = 0;
+  for (const way of ['한 번에', '끼어들어']) {
+    const { b } = stand();
+    b.model = large;
+    if (way === '한 번에') field.part(b);
+    else {
+      hurt(b);
+      for (let i = 0; !b.group && i < 60; i++) {
+        site.step(1);
+        const was = bound(b), standing = !b.group, work = battleWork();
+        assert.ok(work.mark() === 0 && work.free === work.counts().vertices);
+        assert.equal(!b.group, standing, '끼어든 계산 때문에 남은 것을 한 프레임에 다 잘랐다');
+        if (bound(b) > was) kept++;
+      }
+    }
+    sums.push(bound(b));
+    field.restoreBuildings();
+    assert.equal(borrowed(), 0, way);
+  }
+  assert.ok(kept > 0, '모으던 조각이 없었다');
+  assert.equal(sums[1], sums[0]);
 });
 
 test('작업 자리에 모은 명소 모형도 나눠 자르고, 그 사이 다른 파괴 계산이 자리를 찾으면 먼저 마친다', () => {

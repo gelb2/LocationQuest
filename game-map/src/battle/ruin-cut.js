@@ -11,22 +11,26 @@ import { buildingParts } from './ruin-parts.js';
 import { buildingTiers } from './ruin-tiers.js';
 import { battleWork } from './work.js';
 
-/** 전용 모형을 자를 때 한 프레임에 옮기는 꼭짓점과 쓰는 시간(ms), 나누는 프레임의 상한. 서울에서 삼각형이 가장 많은 60채를 한 번에 자르면 맥미니의 노드에서 가운데 6.1ms, 최대 22.3ms가 걸렸다. */
-const share = { vertices: 20000, ms: 3, frames: 6 };
+/** 전용 모형을 나눠 자르는 프레임의 상한과 한 프레임에 하는 가장 적은 일. 일은 자를 때 훑은 꼭짓점의 수로 센다(ruin-tiers.js). 20만이면 맥미니의 노드에서 2ms쯤이다.
+ * 시간으로 끊지 않는다. 느린 기기에서는 시간으로 끊은 만큼 마지막 프레임에 일이 몰린다. */
+const share = { frames: 6, least: 200000 };
+/** 명소의 꼭짓점 하나를 작업 자리에 옮겨 읽는 시간은 훑는 시간의 일곱 배다(3만 6천 개에 2.6ms). */
+const reading = 7;
 /** `roofs` 는 지도의 옥상 물건, `cover` 는 전차를 가리는 건물의 번호다. 지도에 없으면 비어 있다. */
 export function ruinCuts(mats, paint, roofs, cover) {
   const parted = [], swapped = new Set();   // 떼어 낸 건물, 그 가운데 합친 메쉬로 되돌려 이번 프레임 끝에 내려놓을 것
-  let cutAt = -1, pending = null, steps = null, work = null, shares = 0;   // 자르는 중인 건물과 그 걸음, 작업 자리, 나눠 자른 프레임
+  let cutAt = -1, pending = null, steps = null, work = null, shares = 0, left = 0;   // 자르는 중인 건물과 그 걸음, 작업 자리, 나눠 자른 프레임, 남은 일
   const frames = ruinMounts(retire);
   const gather = buildingParts(mats, paint.trims, roofs), stack = buildingTiers(mats, paint.trims, cover);
 
-  const finish = () => run();
+  /** 자르는 사이에 다른 파괴 계산이 작업 자리를 찾는다. 모으던 조각만 내려놓고, 모형을 작업 자리에 읽어 둔 명소는 끝까지 자른다. */
+  function yieldRoom() { stack.lay(); if (work.mark()) run(); }
   function* cutting(b, own) {
     const mark = work.mark(), room = work.free;
     try {
       const parts = gather(b, own, work);
-      yield room - work.free;
-      yield* stack(b, parts, work);
+      yield (room - work.free) * reading;
+      yield* stack.steps(b, parts, work);
     } finally { work.rewind(mark); }
   }
   function open(b) {
@@ -43,19 +47,21 @@ export function ruinCuts(mats, paint, roofs, cover) {
     pending = b;
     steps = cutting(b, own);
     shares = 0;
+    left = 0;
+    if (own) for (const { from, ids } of own) left += from ? stack.weigh(b, from.count) : stack.weigh(b, ids.length) + ids.length * reading;
     return true;
   }
-  /** 꼭짓점을 `most` 개 옮기거나 `ms` 를 넘길 때까지 자른다. 다 자르면 합친 메쉬에서 지우고 층 묶음을 세운다. */
-  function run(most = Infinity, ms = Infinity) {
-    const until = performance.now() + ms;
+  /** 일을 `most` 만큼 할 때까지 자른다. 다 자르면 합친 메쉬에서 지우고 층 묶음을 세운다. */
+  function run(most = Infinity) {
     cutAt = field.clock;
     work.hold(null);
-    for (let moved = 0; moved < most && performance.now() < until;) {
+    for (let spent = 0; spent < most;) {
       const { done, value } = steps.next();
       if (done) { close(pending); return; }
-      moved += value;
+      spent += value;
+      left -= value;
     }
-    if (work.mark()) work.hold(finish);
+    if (work.mark()) work.hold(yieldRoom);
   }
   function close(b) {
     const { item, tile } = b;
@@ -77,8 +83,8 @@ export function ruinCuts(mats, paint, roofs, cover) {
     if (pending && pending !== b) run();
     if (pending || open(b)) run();
   }
-  /** 이번 프레임의 몫만 자른다. 마지막 프레임에는 남은 것을 모두 자른다. */
-  function runShare() { if (++shares < share.frames) run(share.vertices, share.ms); else run(); }
+  /** 이번 프레임의 몫만 자른다. 남은 일을 남은 프레임에 고르게 나누고, 마지막 프레임에 마저 자른다. */
+  function runShare() { const rest = share.frames - shares++; run(rest > 1 ? Math.max(share.least, left / rest) : Infinity); }
   /** 이번 프레임의 몫만 떼어 낸다. 전용 모형은 `advance` 가 다음 프레임에 이어서 자르고, 보통 건물은 한 번에 자른다. */
   function begin(b) {
     if (pending || !open(b)) return;
