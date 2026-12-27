@@ -28,6 +28,13 @@ export function bend(a, b, blocked, onDeck, stays = () => true, depth = 6) {
   return second ? [...first, ...second.slice(1)] : undefined;
 }
 
+/** 두 끝을 잇는다. 가운데에 주탑이 선 상판은 `lane`(한쪽 차도의 선)을 지난다. */
+function around(from, to, lane, reach) {
+  if (!lane) return reach(from, to);
+  const way = gap(from, lane[0]) < gap(from, lane.at(-1)) ? lane : lane.toReversed(), before = reach(from, way[0]), after = before && reach(way.at(-1), to);
+  return after && [...before, ...way.slice(1, -1), ...after];
+}
+
 /** 차도 선이 없는 구간이 60m 넘게 이어지는 상판의 가운데 선. 조각 경계에서 잘린 상판은 번호로 모아 하나로 본다. */
 export function deckLines(decks, roads, blocked, stays) {
   const groups = Map.groupBy(decks.filter(deck => !deck.endpoints && deck.id), deck => deck.id.split(':')[0]), out = [];
@@ -38,7 +45,8 @@ export function deckLines(decks, roads, blocked, stays) {
     for (let i = 0; i < points.length; i++) for (let k = i + 1; k < points.length; k++) { const d = gap(points[i], points[k]); if (d > far) { far = d; a = points[i]; b = points[k]; } }
     if (!a) continue;
     const inward = d => [a[0] + (b[0] - a[0]) * d / far, a[1] + (b[1] - a[1]) * d / far];
-    const from = middle(inward(8), a, b, onDeck, 20), to = middle(inward(far - 8), a, b, onDeck, 20), line = from && to && (bend(from, to, blocked, onDeck, stays) ?? bend(from, to, blocked, onDeck));
+    const from = middle(inward(8), a, b, onDeck, 20), to = middle(inward(far - 8), a, b, onDeck, 20), reach = (p, q) => bend(p, q, blocked, onDeck, stays) ?? bend(p, q, blocked, onDeck);
+    const line = from && to && around(from, to, parts.find(part => part.lane)?.lane, reach);
     if (!line) continue;
     const widthM = Math.max(...parts.map(part => part.widthM)), beside = [...roads, ...out];
     let bare = 0, most = 0;

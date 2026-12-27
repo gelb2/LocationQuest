@@ -929,6 +929,15 @@ test('휴대폰의 말풍선은 전차 왼쪽에 서서 전차를 덮지 않고,
       assert.deepEqual(now, seat, `티커 아래 끝 ${bottom}`);
     }
   }
+  // 손을 대면 로그 밑에 음악과 시계 단추가 뜬다. 말풍선은 그 아래로 내려가고 화면을 벗어나지 않는다.
+  const tools = { left: 80, right: 182, top: 70, bottom: 118 }, low = {};
+  assert.ok(seatAside(low, 380, 57, 10.8, width, 150, 755, 297, { ...blocks, tools }));
+  assert.ok(low.top >= tools.bottom + 4 && low.top + 150 <= 297 - 4, JSON.stringify(low));
+  // 넓은 휴대폰에서는 두 단추가 오른쪽에 있어 자리가 그대로다.
+  const wideKeys = {}, plain = {};
+  seatAside(plain, 380, 57, 10.8, width, 150, 755, 297, blocks);
+  seatAside(wideKeys, 380, 57, 10.8, width, 150, 755, 297, { ...blocks, tools: { ...tools, left: 560, right: 662 } });
+  assert.deepEqual(wideKeys, plain);
   // 타격 단추를 펴거나 낮은 화면에서 플레이어를 펴면 옆자리가 없어 전차 위로 돌아간다.
   assert.equal(asideWidth(755, 297, { ...blocks, breach: { ...blocks.breach, right: 258 } }), 0);
   assert.equal(seatAside({}, 380, 57, 10.8, width, 150, 755, 297, { ...blocks, breach: { ...blocks.breach, right: 258 } }), false);

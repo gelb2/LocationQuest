@@ -29,7 +29,7 @@ function regionData(base, id) {
   const [east, north] = indexes[base].regions[id], n = id.length;
   const at = [[40 + n, 60], [-120, 30 * n], [200, -90 - n]];
   return {
-    manifest: { originWgs84: centerOf([127, 38], [east - 200000, 600000 - north]).reverse(), bounds: [-600, -600, 600, 600], revision: id + '-r1', ...n % 2 && { focus: [-300, -200, 500, 400] } },
+    manifest: { id, originWgs84: centerOf([127, 38], [east - 200000, 600000 - north]).reverse(), bounds: [-600, -600, 600, 600], revision: id + '-r1', ...n % 2 && { focus: [-300, -200, 500, 400] } },
     elevation: { cols: 3, rows: 3, pitch: 600, origin: [-600, -600], heights: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
     places: { landmarks: at.map((point, i) => ({ id: `${id}-${i}`, title: `${id} 장소 ${i}`, source: i !== 1 && '자료', point, baseY: 1, ...i === 2 && { unnamed: n % 3 === 0 } })) },
   };
@@ -65,6 +65,8 @@ const courses = [
   ['고르기', '그냥…', '주소 지도', '전환…@투입'], ['탐색', '엶!지도 만들기:파일 없음', '전환…@투입'], ['탐색', '엶!지도 만들기:형식'], ['탐색 구역', '엶!지도 만들기:그래픽 없음', '다시 열기'], ['조각 없이', '엶!구역 자료:자료', '다시 열기'], ['평면', '입체로…!평면1.destroy', '평면으로…!지도 만들기:모듈 없음'], ['탐색', '숨김@새 판', '전환…@투입', '전환…'], ['첫 화면', '저장 거부', '첫 화면 탐색…', '전환…@투입', '연결 끊김', '새로 고침'],
   // 관광코스를 보다가 장소·구역·지도·모드를 바꾼다.
   ['탐색', '위치', '코스', '코스 표식', '위치', '구역…', '코스 표식'], ['탐색', '코스', '전환…@투입', '코스 표식', '전환…', '코스', '뒤로…'], ['탐색 구역', '코스', '평면으로…', '입체로…', '코스', '코스', '주소 지도'], ['첫 화면', '첫 화면 탐색…', '코스', '뒤로…', '앞으로…', '코스', '전환…!투입@투입'], ['탐색', '코스', '장소…', '코스', '장소…', '코스', '장소…'], ['광주', '코스'],
+  // 첫 화면으로 돌아와 메뉴만 띄운 뒤에 새 판이 나와도 그 지도와 전투로 잇는다.
+  ['첫 화면', '첫 화면 탐색…', '뒤로…', '숨김@새 판', '첫 화면 투입…@투입', '뒤로…', '첫 화면 탐색…'],
 ];
 
 async function session(kind, seed, each, course) {
@@ -147,6 +149,7 @@ async function session(kind, seed, each, course) {
   kit.loadTileAreas = async base => { say('동네 이름', base); await wait(40); if (seed === 3) return null; return { cells: 1, names: ['가동', '나동', '다동'], tiles: Object.fromEntries(Object.keys(indexes[base].tiles).map((id, i) => [id, String(i % 3)])) }; };
   const cut = url => url.match(/^(.*?)data\/([^/]+)\/$/).slice(1);
   kit.loadRegionPlaces = async url => { say('구역 장소', url); await wait(20); trip('구역 장소'); return { ...regionData(...cut(url)), lite: true }; };
+  kit.holdScene = async url => { say('구역 자료 들기', url); await wait(20); return undefined; };
   kit.loadMappedScene = async url => {
     say('구역 자료', url); await wait(40); trip('구역 자료');
     const line = (a, b) => Array.from({ length: 9 }, (_, i) => [a[0] + (b[0] - a[0]) * i / 8, a[1] + (b[1] - a[1]) * i / 8]);

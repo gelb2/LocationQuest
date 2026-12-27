@@ -10,6 +10,6 @@ export default function robots(): MetadataRoute.Robots {
   const origin = webOrigin()
   return {
     rules: { userAgent: '*', allow: '/', disallow: ['/api/', '/admin', '/mcp', '/ranking'] },
-    ...(origin && { sitemap: origin + '/sitemap.xml' }),
+    ...(origin && { sitemap: [origin + '/sitemap.xml', origin + '/seoul-events/sitemap.xml'] }),
   }
 }

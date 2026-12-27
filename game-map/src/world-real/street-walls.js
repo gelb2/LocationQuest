@@ -103,8 +103,9 @@ export const assembleWalls = (...args) => drain(wallSteps(...args));
 /** Garden and retaining walls, and the stones along the low bank, where the city records their lines. `roadSurfaces` are the tile's streets.
  * With `sloped` the foot and the top of each length run with the ground, as the walls of Seoul's hillside lanes do; without it each length stands level and the wall steps.
  * A garden or retaining wall wholly inside the water of `sunk` (mapped/water-walls.js) is not drawn.
+ * With `stonesAt` a bank stone lies only where it says so, by the water (Seoul).
  * Every wall of the call is one mesh, so a tile that calls it once pays one draw call (two with its shadow) however many walls it has. */
-export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete, sloped = false, sunk }, taken) {
+export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete, sloped = false, sunk, stonesAt }, taken) {
   const carriageway = areaIndex(roadSurfaces.filter(shape => shape.role !== 'sidewalk'));
   yield;
   const lengths = [], rocks = [];
@@ -120,7 +121,7 @@ export function* wallSteps(group, rows, ground, roadSurfaces, { garden, concrete
           const x = a[0] + (b[0] - a[0]) * at / length + (b[1] - a[1]) / length * side, z = a[1] + (b[1] - a[1]) * at / length - (b[0] - a[0]) / length * side;
           // They lie at the foot of the bank, not on a street above it.
           const y = ground(x, z);
-          if (y - Math.min(ground(x - 2.5, z), ground(x + 2.5, z), ground(x, z - 2.5), ground(x, z + 2.5)) < 1.6) rocks.push([x, y, z, seed]);
+          if ((!stonesAt || stonesAt(x, z)) && y - Math.min(ground(x - 2.5, z), ground(x + 2.5, z), ground(x, z - 2.5), ground(x, z + 2.5)) < 1.6) rocks.push([x, y, z, seed]);
         }
         continue;
       }

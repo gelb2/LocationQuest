@@ -13,11 +13,13 @@ from shapely.geometry import Polygon
 from shapely import STRtree
 
 from . import grid, ngii, osm, rules, shp
+from . import parcels as lots
 from .paths import OUT
 from .register import Register
 from .vworld import FIELDS, Index, polygons, properties
 
 PATH = OUT / "replaced.json"
+VERSION = 2  # 2: 후보를 제 필지 위에서만 고른다. 앞 판의 목록에는 이웃집 윤곽이 섞여 있어 쓰지 않는다
 SHARE = 0.6
 FOOT_TO_OUTLINE = 1.14
 
@@ -103,7 +105,12 @@ def build(zone_tiles=None):
                 continue
             used = set(taken)
             for new in news:
-                region = max(geoms, key=lambda g: g.area).buffer(40)
+                # 필지를 먼저 본다. 가까운 순으로 몇 개만 고르고 필지를 나중에 보면 이웃집 윤곽이 제 필지의 윤곽을 밀어낸다.
+                home, _ = lots.boundary(pnu)
+                if home is None or home.is_empty:
+                    home = Polygon()
+                region = home
+                outer = new.get("outer_lots") or 0
                 target = new["footprint"] * FOOT_TO_OUTLINE if new["footprint"] else None
                 want = SHARE * new["floors"]
                 candidates = []
@@ -112,8 +119,8 @@ def build(zone_tiles=None):
                     g, n = n_geoms[j], n_rows[j]
                     if g is None or not g.is_valid or n["a"]["NMLY"] < want:
                         continue
-                    if any(iou_of(g, o) > .5 for o in geoms) or (n['a']['UFID'] or f"row{n['row']}") in used:
-                        continue  # the digital map's outline of the old building itself, or one an earlier new building of the parcel took
+                    if (n['a']['UFID'] or f"row{n['row']}") in used or not lots.check(pnu, g, outer)["ok"]:
+                        continue  # one an earlier new building took, or a building of another parcel; its floors already tell it from the old one
                     if target and not 0.1 <= g.area / target <= 2.2:
                         continue
                     scored.append((abs(math.log(g.area / target)) if target else 0, j))
@@ -129,7 +136,7 @@ def build(zone_tiles=None):
                     height = float(first) if first.replace(".", "").isdigit() else 0
                     if g is None or not g.is_valid or (levels < want and height < want * 3) or o['id'] in used:
                         continue
-                    if any(iou_of(g, o2) > .5 for o2 in geoms) or (target and not 0.1 <= g.area / target <= 2.2):
+                    if (target and not 0.1 <= g.area / target <= 2.2) or not lots.check(pnu, g, outer)["ok"]:
                         continue
                     scored.append((abs(math.log(g.area / target)) if target else 0, j))
                 for _, j in sorted(scored)[:2]:
@@ -147,15 +154,10 @@ def build(zone_tiles=None):
                     overlap = [o["key"] for o, g in zip(olds, geoms) if new_geom.is_valid and g.is_valid and new_geom.intersection(g).area > .2 * g.area]
                 parcels.append({"pnu": pnu, "tile": grid.tile_id(*tile), "confidence": confidence, "reasons": reasons, "old": olds,
                                 "new": {"serial": new["serial"], "approved": new["approved"], "floors": new["floors"], "height": new["height"], "footprint": new["footprint"],
-                                        "name": new["name"], "use": new["use"]},
+                                        "name": new["name"], "use": new["use"], "outerLots": outer},
                                 "outline": outline, "candidates": candidates, "nameOnOldShape": name_on_old, "oldOverlapsNewOutline": overlap})
     summary = summarize(parcels)
-    return {"v": 1, "summary": summary, "parcels": parcels}
-
-
-def iou_of(a, b):
-    inter = a.intersection(b).area
-    return inter / (a.area + b.area - inter) if inter > 0 else 0.0
+    return {"v": VERSION, "summary": summary, "parcels": parcels}
 
 
 def summarize(parcels):
@@ -190,6 +192,8 @@ def applied(tile_id, path=PATH):
         return []
     if path not in _loaded:
         data = json.loads(path.read_text())
+        if data.get("v") != VERSION:
+            raise SystemExit(f"{path.name}이 옛 규칙으로 만든 목록이다: python -m facts replaced 를 먼저 돌린다")
         by_tile = defaultdict(list)
         for p in data["parcels"]:
             if p["confidence"] == "certain" and p["outline"].get("ring"):

@@ -1,0 +1,62 @@
+// 정본: [서울 건물 자동 제작기](../README.md)
+// 명소 묶음의 목록(models/links/<묶음>.json)을 나가 있는 건물 설정에 잇는다. 구역 전체를 다시 발행하지 않고 목록에 적힌 건물만 바꾼다.
+//   type  : 나가 있는 공용 모형의 종류와 간판을 바꾼다(landmarks/faith.mjs retype).
+//   model : 전용 모형(models/json/<이름>.json)으로 바꾼다. settings가 있으면 그 설정을 덮어쓴다.
+// node game-map/tools/factory/run/link-models.mjs [묶음,묶음] [--dry]
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gunzipSync, gzipSync } from 'node:zlib';
+import { checkSettings } from '../../../../src/shared/buildings/contract.mjs';
+import { retype } from '../landmarks/faith.mjs';
+import { canonical, hash12 } from '../verify/io.mjs';
+
+const here = new URL('.', import.meta.url).pathname, read = file => JSON.parse(readFileSync(file)), unzip = file => JSON.parse(gunzipSync(readFileSync(file)));
+
+/** 목록 한 줄이 가리키는 모형 글. 공용 모형은 나가 있는 것에서 종류와 간판만 바꾼다. */
+export function modelText(row, standing, guided) {
+  if (row.model) {
+    const text = guided(row.model), made = JSON.parse(text);
+    if (made.building !== row.key) throw new Error(`${row.model}: 모형의 건물 ${made.building}이 목록의 ${row.key}와 다르다`);
+    return text;
+  }
+  const from = standing?.ops?.find(op => op.id === 'landmark')?.args.type;
+  if (from === undefined) throw new Error(`${row.key}: 바꿀 공용 모형이 없다`);
+  if (from !== row.from && from !== row.type) throw new Error(`${row.key}: 나가 있는 모형이 ${from}인데 목록에는 ${row.from}이다`);
+  return JSON.stringify(retype(standing, row));
+}
+
+/** 건물 한 채의 새 설정. 이름을 걸지 않는 모형에는 옛 간판도 남기지 않는다. */
+export const linked = (settings, row, hash) => ({ ...settings, ...(row.args?.name === '' ? { signs: [] } : {}), ...row.settings, model: { id: 'parts:' + hash } });
+
+if (process.argv[1] === new URL(import.meta.url).pathname) {
+  const [names] = process.argv.slice(2).filter(text => !text.startsWith('--')), dry = process.argv.includes('--dry');
+  const links = join(here, '../models/links'), out = join(here, '../../../public/cities/seoul/buildings'), currentFile = join(out, 'current.json'), current = read(currentFile);
+  const rows = (names?.split(',') ?? readdirSync(links).filter(name => name.endsWith('.json')).map(name => name.slice(0, -5))).flatMap(name => read(join(links, name + '.json')));
+  const tiles = Map.groupBy(rows, row => row.tile), keys = new Set(rows.map(row => row.key));
+  if (keys.size !== rows.length) throw new Error('한 건물이 두 목록에 있다: ' + rows.filter((row, i) => rows.findIndex(other => other.key === row.key) !== i).map(row => row.key).join(', '));
+  const file = (folder, name) => join(out, folder, name + '.json.gz'), changed = [];
+  for (const [id, mine] of tiles) {
+    const now = file('tiles', `${id}-${current.tiles[id]}`), body = unzip(now), before = canonical(body);
+    for (const row of mine) {
+      const settings = body.buildings[row.key];
+      if (!settings) throw new Error(`${id}: 건물 ${row.key}가 없다`);
+      const standing = settings.model && unzip(file('models', settings.model.id.slice(6))), text = modelText(row, standing, name => readFileSync(join(here, '../models/json', name + '.json'), 'utf8')), hash = hash12(text);
+      const next = linked(settings, row, hash), check = checkSettings(next);
+      if (!check.ok) throw new Error(`${row.key}: 설정 형식 오류 ${JSON.stringify(check)}`);
+      if (canonical(next) === canonical(settings)) continue;
+      changed.push(row); body.buildings[row.key] = next;
+      if (!dry && !existsSync(file('models', hash))) writeFileSync(file('models', hash), gzipSync(text, { level: 9 }));
+    }
+    const text = canonical(body);
+    if (dry || text === before) continue;
+    rmSync(now); current.tiles[id] = hash12(text); writeFileSync(file('tiles', `${id}-${current.tiles[id]}`), gzipSync(text, { level: 9 }));
+  }
+  let unused = [];
+  if (!dry && changed.length) {
+    current.revision++; writeFileSync(currentFile, JSON.stringify(current));
+    const used = new Set(Object.entries(current.tiles).flatMap(([id, hash]) => Object.values(unzip(file('tiles', `${id}-${hash}`)).buildings).flatMap(({ model }) => model ? [model.id.slice(6) + '.json.gz'] : [])));
+    unused = readdirSync(join(out, 'models')).filter(name => name.endsWith('.json.gz') && !used.has(name));
+    for (const name of unused) rmSync(join(out, 'models', name));
+  }
+  console.log(JSON.stringify({ 목록: rows.length, 바뀐건물: changed.length, 조각: new Set(changed.map(row => row.tile)).size, 지운모형: unused.length, 판: current.revision }));
+}

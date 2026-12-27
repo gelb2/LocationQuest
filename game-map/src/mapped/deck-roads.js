@@ -13,8 +13,11 @@ export const deckLanes = deck => deck.laneLines ??= deckMarks(deck.middles);
 const unpack = ([width, kind, ...at]) => ({ widthM: width / 10, oneway: kind % 2 === 1, ...kind > 1 && { elsewhere: true }, stops: [0, 0], path: Array.from({ length: at.length / 2 }, (_, i) => [at[i * 2] / 10, at[i * 2 + 1] / 10]) });
 
 /** 두 방향이 함께 지나는 상판에서 두 방향의 경계. 상판의 폭 [low, high]를 차로 수로 나눈다. 가는 방향이 오른쪽(high)이다.
- * 도로망의 선은 상판과 몇 m 어긋나 있어 선의 위치로 정하지 않는다. 차로 수가 없는 본선은 곁의 본선과 같다고 보고, 연결로는 한 차로로 센다. */
+ * 도로망의 선은 상판과 몇 m 어긋나 있어 선의 위치로 정하지 않는다. 차로 수가 없는 본선은 곁의 본선과 같다고 보고, 연결로는 한 차로로 센다(한쪽에 연결로만 있을 때). */
 export function parting(low, high, ours, theirs) {
+  const through = list => list.filter(({ link }) => !link);
+  // 양쪽에 본선이 있으면 곁에 붙는 연결로는 세지 않는다. 연결로의 차로는 바깥에 붙어 중앙선을 옮기지 않는다.
+  if (through(ours).length && through(theirs).length) [ours, theirs] = [through(ours), through(theirs)];
   const main = Math.max(0, ...[...ours, ...theirs].filter(({ link }) => !link).map(({ lanes }) => lanes)) || 3, count = list => list.reduce((sum, { lanes, link }) => sum + (lanes || (link ? 1 : main)), 0);
   const a = count(ours), b = count(theirs);
   return a && b ? low + (high - low) * b / (a + b) : (low + high) / 2;

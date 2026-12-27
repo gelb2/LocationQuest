@@ -181,6 +181,18 @@ forks.forEach(({ from, cars }, k) => test(`옆길에서 온 줄과 한 길로 �
   assert.ok(longest < 9, `${longest.toFixed(1)}초 동안 못 움직였다`);
   assert.ok(least >= 4.4, `가장 가까울 때 ${least.toFixed(1)}m`);
 }));
+// 굽은 길목을 도는 앞차와 뒤차는 앞길의 방향이 다르다. 뒤차가 앞차를 옆길에서 온 적으로 보면 길목마다 줄이 선다.
+test('굽은 길에서 앞차를 따라가는 적은 길목에서 기다리지 않는다', () => {
+  const out = [Math.sin(1.9), Math.cos(1.9)], nodes = [[0, 0]], links = [];
+  for (const [x, z] of [[0, -1], out]) for (let i = 1; i <= 30; i++) { nodes.push([x * i * 40, z * i * 40]); links.push(i === 1 ? 0 : nodes.length - 2, nodes.length - 1, 40); }
+  town({ nodes, links, tank: out.map(v => v * 180), sees: () => true });
+  field.driven = () => false;
+  for (let k = 0; k < 6; k++) enemy('heavy', 0, -8 - k * 11, 0, { speed: 1.5, standoff: 82 });
+  const p = tankRoot.position;
+  let waits = 0;
+  run(30, 20, () => { p.x += out[0] * 8.4 / 20; p.z += out[1] * 8.4 / 20; if (field.tick % 10 === 0) field.refreshRoads(1); waits += enemies.filter(e => e.nav?.gave).length; });
+  assert.equal(waits, 0);
+});
 test('다리 위의 적은 바로 아래 땅에 선 적을 앞차로 보지 않는다', () => {
   town({ ...straight, tank: [0, 190] });
   Object.assign(field, { height: (x, z, y = 0) => y > 10 ? 20 : 0 });

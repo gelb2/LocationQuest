@@ -10,20 +10,6 @@
  "publishReason": "공공 자료와 OpenStreetMap이 이름·위치로 일치하는 마포구 구역 장소(두 원천 대조). 현장 확인 전",
  "places": [
   {
-   "name": "마포문화원",
-   "kind": "공연장",
-   "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/234",
-   "latitude": 37.542234,
-   "longitude": 126.955511,
-   "address": "서울특별시",
-   "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
-   }
-  },
-  {
    "name": "DMC문화공원",
    "kind": "공원",
    "entrance": "앞에서 공원 안쪽이 보이게",
@@ -150,31 +136,17 @@
    }
   },
   {
-   "name": "한국영상자료원",
-   "kind": "도서관",
+   "name": "한국영화박물관",
+   "kind": "박물관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/380",
+   "record": "std-15017323/한국영화박물관",
    "latitude": 37.580451,
    "longitude": 126.889893,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
-   }
-  },
-  {
-   "name": "한국영화박물관",
-   "kind": "박물관",
-   "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/306",
-   "latitude": 37.580656,
-   "longitude": 126.889839,
-   "address": "서울특별시",
-   "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "공공데이터포털 전국박물관미술관정보표준데이터",
+    "url": "https://www.data.go.kr/data/15017323/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {

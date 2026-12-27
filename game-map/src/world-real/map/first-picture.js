@@ -11,10 +11,9 @@ export async function firstPicture(renderer, world, camera, output) {
     try { compiling = world.compile(camera); }
     finally { renderer.setRenderTarget(before); }
     await compiling;
-    if (camera.userData.seoulFlight) world.film.prepareExplore();
     world.beforePicture(camera);
     world.film.render(world.scene, camera, 0, camera.position, output);
-    if (!camera.userData.seoulFlight) world.film.prepareMirror();
+    world.film.prepareMirror();
   });
 }
 

@@ -14,7 +14,10 @@ import { battleWarmth } from './warm.js';
 
 /** 화면이 부르는 함수. 전투의 켜고 끄기와 투입·재출격·무장고가 여기에 모인다. */
 function controls({ renderer, world, gate, places, flight, cameras, boards, light, veil, modeChanged }, { session, starts, staging, armory, back }) {
+  /** 첫 화면의 메뉴가 선 지도를 덮는 동안 그리지 않는다. 지도와 전투는 그대로 둔다. */
+  const rest = on => veil(on, 'home');
   function setBattle(on) {
+    if (on) rest(false);
     modeChanged(on);
     boards.changeMode();
     if (on) {
@@ -27,7 +30,7 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
       battle.enter();
       gatherLights(renderer, world, battle.camera);
     } else {
-      const { eye, target } = back.view();
+      const { eye, target } = back.left();
       session.leave();
       world.releaseLaunch();
       cameras.adopt(eye, target, true);
@@ -43,7 +46,7 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     get battleReady() { return Boolean(session.prepared); },
     get recoveryStart() { return session.now?.recoveryStart; },
     get tankPoint() { return session.now?.point; },
-    setBattle, beginBattle,
+    setBattle, beginBattle, rest,
     prepareBattle: staging.prepare, stageBattle: staging.to, stageExplore: back.stage, openArmory: armory.open,
     mix(on, seconds) { session.prepared?.mix(on, seconds); },
     /** 전차 위 말풍선에 한 줄을 띄운다. */

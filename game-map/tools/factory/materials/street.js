@@ -65,8 +65,8 @@ const replaced = new Set(), faced = () => false, ground = () => 0, owner = {};
 // 필로티 건물은 벽을 둘째 층부터 올리고 1층은 pilotisSteps가 짓는다(지도 작업자와 같은 순서).
 const raised = pilotisItems(buildings);
 drain(buildingSteps(group, raised, mats, replaced));
-drain(pilotisSteps(group, raised, mats.roofTile));
-drain(foundationSteps(group, buildings, ground, mats.bridge, replaced));
+drain(pilotisSteps(group, raised, mats.roofTile, { ground }));
+drain(foundationSteps(group, raised, ground, mats.bridge, replaced));
 const roofs = makeRoofProps(), props = makeFacadeProps();
 scene.add(roofs.group, props.group);
 const lists = roofLists();

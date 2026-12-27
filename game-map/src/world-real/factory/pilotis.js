@@ -29,9 +29,12 @@ const carColors = ['#c9ccd0', '#2b2f36', '#8b1e1e', '#e9e9e5', '#3c5a7a', '#6a6f
 const reach = ([px, pz], [ax, az], [bx, bz]) => { const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(px - ax - dx * t, pz - az - dz * t); };
 const side = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
 
-/** 벽에서 안으로 0.5 m 들인 면들. 뾰족하거나 좁은 자리에서 바깥 벽까지 밀려난 면은 뺀다. */
-function innerFaces(ring) {
-  const inner = insetRing(ring, .5), faces = [];
+/** 윤곽 안이거나 벽에서 6cm 안인가. */
+const within = (ring, x, z) => containsPoint({ ring, holes: [] }, [x, z]) || ring.some((point, i) => i && reach([x, z], ring[i - 1], point) < .06);
+
+/** 벽에서 안으로 `metres` 들인 면들. 뾰족하거나 좁은 자리에서 바깥 벽까지 밀려난 면은 뺀다. */
+function innerFaces(ring, metres) {
+  const inner = insetRing(ring, metres), faces = [];
   for (let i = 1; i < inner.length; i++) {
     const a = inner[i - 1], b = inner[i];
     let clear = containsPoint({ ring, holes: [] }, a) && containsPoint({ ring, holes: [] }, b);
@@ -39,15 +42,27 @@ function innerFaces(ring) {
       const c = ring[k - 1], d = ring[k];
       clear = !(side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) && Math.min(reach(a, c, d), reach(b, c, d), reach(c, a, b), reach(d, a, b)) > .05;
     }
-    if (clear) faces.push([b, a]);
+    if (clear) faces.push([a, b]);
   }
-  return faces;
+  return { faces, whole: faces.length === inner.length - 1 };
 }
 
-/** 비워진 1층의 기둥·안쪽 벽·천장·차·현관. material은 꼭짓점 색을 읽는 재질(지도의 roofTile). */
-export function* pilotisSteps(group, buildings, material, { ground = () => 0 } = {}) {
+// 기둥과 벽의 밑은 딛는 땅보다 이만큼 더 내려간다. 그려진 땅은 잰 땅과 조금 다르다.
+const sunk = .25;
+/** 차 한 대가 덮는 땅의 높이차가 이보다 크면 세우지 않는다. 바퀴가 10cm 넘게 뜨거나 묻힌다. */
+const levelGround = .2;
+
+/** 비워진 1층의 기둥·안쪽 벽·천장·차·현관. material은 꼭짓점 색을 읽는 재질(지도의 roofTile). `ground` 가 없으면 1층 바닥이 평평하다고 본다. */
+export function* pilotisSteps(group, buildings, material, { ground } = {}) {
   const batch = new PaintedBatch({ textured: false }), concrete = batch.in(slabColor), dark = batch.in(darkColor), pale = batch.in(paleColor), door = batch.in(doorColor), frame = batch.in(frameColor);
   const cars = [];
+  /** 네 바퀴가 딛는 땅에 차를 세운다. 땅이 기울어 바퀴가 뜨거나 천장에 닿는 자리는 비운다. */
+  const park = (x, z, turn, pick, land, ceiling) => {
+    const c = Math.cos(turn), s = Math.sin(turn), wheels = [[1.35, .75], [1.35, -.75], [-1.35, .75], [-1.35, -.75]].map(([u, v]) => land(x + c * u + s * v, z - s * u + c * v));
+    const low = Math.min(...wheels), high = Math.max(...wheels);
+    if (high - low > levelGround || high + 1.8 > ceiling) return;
+    cars.push([x, (low + high) / 2, z, turn, pick % paints.length, parkedKinds[pick % parkedKinds.length] === 'suv' ? 'suv' : 'sedan']);
+  };
   for (const item of buildings) {
     if (!item.pilotis) continue;
     yield;
@@ -58,27 +73,48 @@ export function* pilotisSteps(group, buildings, material, { ground = () => 0 } =
     // 천장: 둘째 층 바닥의 밑면.
     const { points, faces } = triangulate({ ring, holes: [] });
     for (const f of faces) concrete.triangle(...f.toReversed().map(i => [points[i].x, top, points[i].y]));
-    // 기둥: 둘레를 따라 3.2 m쯤마다 0.45 m 모서리 기둥(모서리마다 하나).
+    const land = ground ?? (() => floor), ceiling = top - beamDepth, posts = [];
+    // 기둥: 둘레를 따라 3.2 m쯤마다 0.45 m 모서리 기둥. 깎은 모서리의 짧은 변에서 둘이 붙어 서지 않게 1.2 m 안에는 하나만 둔다. 밑은 네 귀가 딛는 땅까지 내린다.
     for (const wall of edges) {
       const count = Math.max(1, Math.round(wall.length / 3.2));
       // 끝 모서리의 기둥은 다음 변의 첫 기둥이 맡는다. 윗면은 천장에 붙어 보이지 않는다.
-      for (let k = 0; k < count; k++) { const u = wall.length * k / count, from = k ? u - .24 : 0; relief(concrete, wall, from, Math.min(wall.length, from + .48), floor - .2, top - beamDepth, -.46, 0, false); }
+      for (let k = 0; k < count; k++) {
+        const x = wall.x(k ? wall.length * k / count : .24, -.23), z = wall.z(k ? wall.length * k / count : .24, -.23);
+        if (posts.some(([px, pz]) => Math.hypot(px - x, pz - z) < 1.2)) continue;
+        // 뾰족한 모서리에서는 기둥의 안쪽 귀가 옆 벽 밖으로 나간다. 귀 넷이 모두 윤곽 안에 드는 자리까지 벽을 따라 옮긴다.
+        const start = k ? wall.length * k / count - .24 : 0, from = [0, .3, .6, .9].map(step => start + step).find(from => from + .3 < wall.length && [from, Math.min(wall.length, from + .48)].every(u => within(ring, wall.x(u, -.46), wall.z(u, -.46))));
+        if (from === undefined) continue;
+        const to = Math.min(wall.length, from + .48);
+        posts.push([x, z]);
+        const bottom = Math.min(...[from, to].flatMap(u => [0, -.46].map(v => land(wall.x(u, v), wall.z(u, v))))) - sunk;
+        if (bottom < ceiling - .3) relief(concrete, wall, from, to, bottom, ceiling, -.46, 0, false);
+      }
     }
     // 보의 앞면은 들어 올린 벽이 대신한다. 같은 면에 겹쳐 그리면 얼룩이 진다. 밑에서 올려다볼 때 벽 뒤가 비치지 않게 안쪽 면만 둔다.
-    for (const wall of innerFaces(ring)) concrete.walls({ ring: wall, holes: [] }, top - beamDepth, top);
+    for (const [a, b] of innerFaces(ring, .5).faces) concrete.walls({ ring: [b, a], holes: [] }, ceiling, top);
     // 안쪽 벽: 둘레에서 안으로 들어간 곳(가장 좁은 폭의 3분의 1, 최대 5 m)에 바깥을 향한 벽을 친다. 이 사이가 주차칸이다.
-    const widths = edges.map(w => w.length), depth = Math.min(5, Math.max(2.4, Math.min(...widths.filter(v => v > 3), 9) * .34));
-    const inner = insetRing(ring, depth), innerOpen = { ring: inner, holes: [] };
-    batch.in(wallColor).walls(innerOpen, floor - .2, top - beamDepth);
+    const widths = edges.map(w => w.length);
+    let depth = Math.min(5, Math.max(2.4, Math.min(...widths.filter(v => v > 3), 9) * .34));
+    // 좁거나 오목한 자리에서 반대쪽 벽 밖으로 나가면 덜 들인다. 그래도 나가는 면은 세우지 않는다.
+    let inner = innerFaces(ring, depth);
+    for (let turn = 0; turn < 2 && !inner.whole; turn++) inner = innerFaces(ring, depth *= .6);
+    const shade = batch.in(wallColor), innerEdges = [];
+    for (const [a, b] of inner.faces) {
+      const wall = wallFrame(a, b), bottom = Math.min(...[0, .25, .5, .75, 1].map(t => land(wall.x(wall.length * t, 0), wall.z(wall.length * t, 0)))) - sunk;
+      if (bottom > ceiling - .3) continue;
+      shade.walls({ ring: [a, b], holes: [] }, bottom, ceiling);
+      if (wall.length > 2) innerEdges.push(wall);
+    }
     // 공동 현관: 안쪽 벽의 가장 긴 변 가운데에 유리문 두 쪽과 틀, 작은 차양.
-    const innerEdges = [];
-    for (let i = 1; i < inner.length; i++) { const wall = wallFrame(inner[i - 1], inner[i]); if (wall.length > 2) innerEdges.push(wall); }
     const lobby = innerEdges.reduce((b, w) => w.length > (b?.length ?? 0) ? w : b, undefined);
-    if (lobby) {
-      const c = lobby.length * (.25 + seed % 40 / 100), half = .95;
-      face(door, lobby, c - half, c + half, floor + .05, floor + 2.3, .04);
-      relief(frame, lobby, c - half - .08, c - half, floor, floor + 2.4, 0, .12); relief(frame, lobby, c + half, c + half + .08, floor, floor + 2.4, 0, .12); relief(frame, lobby, c - half - .08, c + half + .08, floor + 2.3, floor + 2.4, 0, .12); relief(frame, lobby, c - .03, c + .03, floor, floor + 2.3, 0, .1);
-      relief(pale, lobby, c - 1.3, c + 1.3, top - beamDepth - .15, top - beamDepth, 0, .9);
+    const c = lobby && lobby.length * (.25 + seed % 40 / 100), half = .95, before = lobby && [-1.03, 0, 1.03].flatMap(u => [.05, .5].map(v => land(lobby.x(c + u, v), lobby.z(c + u, v)))), step = lobby && Math.max(...before);
+    // 문은 문 앞 땅에 딛고 서고 차양 밑에서 끝난다. 비탈에 묻혀 문이 설 높이가 안 되거나 문 앞이 가파르면 현관을 두지 않는다.
+    const high = lobby && step - Math.min(...before) < .3 ? Math.min(2.4, ceiling - .15 - step) : 0;
+    if (high >= 1.9) {
+      const lintel = step + high, awning = Math.min(ceiling, step + 2.7);
+      face(door, lobby, c - half, c + half, step - .3, lintel - .1, .04);
+      relief(frame, lobby, c - half - .08, c - half, step - .3, lintel, 0, .12); relief(frame, lobby, c + half, c + half + .08, step - .3, lintel, 0, .12); relief(frame, lobby, c - half - .08, c + half + .08, lintel - .1, lintel, 0, .12); relief(frame, lobby, c - .03, c + .03, step - .3, lintel - .1, 0, .1);
+      relief(pale, lobby, c - 1.3, c + 1.3, awning - .15, awning, 0, .9);
     }
     // 주차한 차: 가장 긴 바깥 변을 따라 2.6 m마다 벽을 향해 머리를 박은 차 몇 대. 차 길이는 주차칸 깊이 안에 든다.
     const longest = edges.reduce((b, w) => w.length > (b?.length ?? 0) ? w : b, undefined);
@@ -89,12 +125,12 @@ export function* pilotisSteps(group, buildings, material, { ground = () => 0 } =
       if (depth < 4.7) for (let k = 0, along = Math.floor((longest.length - 1.4) / 5.4); k < along; k++) {
         if ((seed >>> k) % 4 === 0) continue;
         const u = 1.2 + 5.4 * k + 2.5, [x, , z] = longest.at(u, floor, -(depth - .2 - 1.0)), pick = (seed + k * 7) >>> 0, [t0, , t1] = [longest.at(0, 0, 0), 0, longest.at(1, 0, 0)];
-        cars.push([x, floor, z, Math.atan2(-(t1[2] - t0[2]), t1[0] - t0[0]), pick % paints.length, parkedKinds[pick % parkedKinds.length] === 'suv' ? 'suv' : 'sedan']);
+        park(x, z, Math.atan2(-(t1[2] - t0[2]), t1[0] - t0[0]), pick, land, ceiling);
       }
       else for (let k = 0; k < slots; k++) {
         if ((seed >>> k) % 4 === 0) continue;
         const u = .9 + 2.7 * k + 1.35, [x, , z] = longest.at(u, floor, -(depth - .2 - 2.25)), pick = (seed + k * 7) >>> 0;
-        cars.push([x, floor, z, Math.atan2(out[1], -out[0]), pick % paints.length, parkedKinds[pick % parkedKinds.length] === 'suv' ? 'suv' : 'sedan']);
+        park(x, z, Math.atan2(out[1], -out[0]), pick, land, ceiling);
       }
     }
   }

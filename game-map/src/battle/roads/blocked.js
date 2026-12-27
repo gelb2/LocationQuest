@@ -68,6 +68,8 @@ export function yields(e) {
     if (nav.firing || nav.parked || nav.wait > 1.5 || nav.turn < nav.aside.length) continue;
     const q = o.root.position;
     if (Math.hypot(q.x - p.x, q.z - p.z) > 24 || Math.abs(q.y - p.y) > 4 || alongside(e.nav, nav)) continue;
+    // 굽은 길에서 내 앞길에 이미 들어선 앞차는 옆길에서 온 적이 아니다. 앞차 규칙이 줄을 세운다.
+    if (ahead(e.nav, o) && !ahead(nav, e)) continue;
     const left = later(e, o);
     if (left >= 0 && left <= room) return true;
   }

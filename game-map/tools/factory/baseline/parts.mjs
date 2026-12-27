@@ -52,7 +52,7 @@ export function countParts(data, buildings, replaced = new Set()) {
   // 벽에 매다는 부품: 건물 하나씩 같은 코드로. 창틀·띠창·지느러미를 창틀로 센다.
   for (const item of buildings) {
     const lists = drain(facadePropSteps([item], replaced, faced, { ground: () => item.baseY, built, street })), n = kind => lists[kind].length / propStride;
-    Object.assign(out.get(item.id), { windowFrame: n('frame') + n('fin') + n('band'), guard: n('guard'), rail: n('rail'), awning: n('hood'), pipe: n('pipe'), unit: n('unit') });
+    Object.assign(out.get(item.id), { windowFrame: n('frame') + n('rim') + n('fin') + n('band'), guard: n('guard'), rail: n('rail'), awning: n('hood'), pipe: n('pipe'), unit: n('unit') });
   }
 
   // 1층 가게 앞·문·간판: 타일 전체를 한 번 돌리고 걸음마다 건물에 나눈다. 건물 사이의 가림도 코드가 그대로 본다.

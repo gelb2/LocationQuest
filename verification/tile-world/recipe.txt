@@ -340,7 +340,8 @@
 · keepNamsanPlanWorker()
 장 58
 · sunkIn(<자료.surface.water>, undefined)
-· wallSteps(Group(), <자료.street.fences>, ƒ2{groundsUnderCovers#1.roadAt:2}, <자료.street.roadSurfaces>, {garden: <tileMaterials#1.gardenWall>, concrete: <tileMaterials#1.bridge>, sloped: true, sunk: <sunkIn#1>}, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
+· atWater(<자료.surface.water>, undefined)
+· wallSteps(Group(), <자료.street.fences>, ƒ2{groundsUnderCovers#1.roadAt:2}, <자료.street.roadSurfaces>, {garden: <tileMaterials#1.gardenWall>, concrete: <tileMaterials#1.bridge>, sloped: true, sunk: <sunkIn#1>, stonesAt: <atWater#1>}, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
 장 59
 · makeDetailRange#1.addSteps(Group(: wallSteps))
 · keepNamsanPlanWorker()
@@ -805,7 +806,7 @@
 장 34
 · pilotisSteps(Group(: buildingSteps), <pilotisItems#1>, <tileMaterials#1.roofTile>, {ground: <groundsUnderCovers#2.terrainAt>})
 장 35
-· foundationSteps(Group(: buildingSteps 필로티), [<보통집>], <groundsUnderCovers#2.terrainAt>, <tileMaterials#1.bridge>, 모음{'무너진집' '길위'})
+· foundationSteps(Group(: buildingSteps 필로티), <pilotisItems#1>, <groundsUnderCovers#2.terrainAt>, <tileMaterials#1.bridge>, 모음{'무너진집' '길위'})
 장 36
 · roadCoverSteps(Group(: buildingSteps 필로티 foundationSteps), <groundsUnderCovers#2.recorded#1.structures.covers>, <tileMaterials#1>, <groundsUnderCovers#2.terrainAt>, 모음{'무너진집'})
 장 37

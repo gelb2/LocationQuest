@@ -8,7 +8,8 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
   const target = new Vector3(), eye = new PerspectiveCamera(53, 1, .8, 9500), back = { eye, target };
   eye.userData.mapAerial = true;
   const { topAt } = places.space;
-  let leaving = false;
+  // `staged` 는 이번 전투에서 나갈 준비를 마친 것, `unseen` 은 준비 없이 전투를 끝내 탐색의 첫 그림이 남은 것이다.
+  let leaving = false, staged = false, unseen = false;
   /** 달리던 방향을 지키고 앞줄 지붕 위로 올린다. */
   function view() {
     const { point, camera, target: aim } = session.now;
@@ -27,15 +28,24 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
     return back;
   }
   return {
-    view,
+    /** 전투를 끄는 때의 시점. */
+    left() {
+      unseen = !staged;
+      staged = false;
+      return view();
+    },
     get leaving() { return leaving; },
-    /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
+    /** 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. 달리는 전투에서 나갈 때와, 전투를 끝낸 첫 화면에서 둘러보기를 골랐을 때 부른다. */
     async stage(progress) {
-      const battle = session.now, output = (view(), world.film.warmTarget());
+      const battle = session.now;
+      if (!battle && !unseen) return progress(1);
+      if (battle) view();
+      const output = world.film.warmTarget();
       for (const layer of [detailLayer, skywardLayer, unitLayer]) eye.layers.enable(layer);
       eye.lookAt(target);
       eye.updateMatrixWorld();
       const withoutBattle = work => {
+        if (!battle) return work();
         battle.previewLights(false);
         try { return work(); }
         finally { battle.previewLights(true); }
@@ -47,6 +57,8 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
         progress(.66);
         await prepare(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
         await uploads();
+        staged = Boolean(battle);
+        unseen = false;
       } finally { leaving = false; output.dispose(); }
       progress(1);
     },
