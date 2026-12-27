@@ -5,31 +5,31 @@ import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { camera } from '../../battle/scene.js';
 import { gunDetail } from '../../battle/unit-copy.js';
 import { aside } from '../../shared/draw-counts.js';
-import { lodSeconds, unitLevel } from '../../world-real/lod.js';
+import { drawRules } from '../../shared/draw-rules.js';
+import { lodSeconds, rules, unitStage } from '../../world-real/lod.js';
 import { openCards } from './cards.js';
 import { openEscortActs } from './escort-acts.js';
-import { farGround } from './far-ground.js';
+import { fineGround } from './far-ground.js';
 import { openFarProps, propFold } from './far-props.js';
 import { farGlass, farWalls } from './far-walls.js';
 import { openRepaint, tankAt } from './repaint.js';
 import { openSolidOrder } from './solid-order.js';
 import { treeCard, treeFar, treeFold, treeHalf } from './tree-acts.js';
 import { openUnitCards } from './unit-cards.js';
-import { wallSkip } from './wall-skip.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lod-acts');
 
 /** 단계를 고르는 화소에 곱하는 값. 0이면 늘 가장 단순한 단계이고, 절반이면 단계가 바뀌는 거리가 절반이 된다. */
 const shares = { wreckLowest: 0, wreckHalf: .5, foeLowest: 0, foeHalf: .5 };
-const namesOf = { wrecks: ['unitEye', 'wreckLowest', 'wreckHalf', 'wreckCard'], enemies: ['unitEye', 'foeLowest', 'foeHalf', 'foeCard'] }, cardNames = ['wreckCard', 'foeCard'], unitNames = new Set(Object.values(namesOf).flat());
+const namesOf = { wrecks: ['wreckLowest', 'wreckHalf', 'wreckCard'], enemies: ['foeLowest', 'foeHalf', 'foeCard'] }, cardNames = ['wreckCard', 'foeCard'], unitNames = new Set(Object.values(namesOf).flat());
 /** 단계마다 확실히 그 단계에 드는 화소. */
-const inside = [Infinity, 160, 0];
+const { edges } = drawRules({ battle: true }).enemy, inside = [Infinity, (edges[0].px + edges[1].px) / 2, 0];
 
 /** `count(이름, 수)` 는 실제로 바뀐 수를 센다. 적의 사본은 게임이 검사용으로 내놓은 `__battle.units` 에서 읽는다. */
 export function openLodActs(kit) {
   const { renderer, acts, count, root } = kit;
   // 접는 일(treeFold)은 그림의 옅기를 바꾸는 것보다 뒤에 온다.
-  const paint = openRepaint(kit, { wallFar: farWalls, wallGlass: farGlass, groundFar: farGround, wallSkip, treeHalf, treeCard, treeFar, treeFold, propHalf: propFold(object => kit.sorting.ofMap(object)) });
+  const paint = openRepaint(kit, { wallFar: farWalls, wallGlass: farGlass, groundFine: fineGround, treeHalf, treeCard, treeFar, treeFold, propHalf: propFold(object => kit.sorting.ofMap(object)) });
   const order = openSolidOrder(kit), props = openFarProps(kit), maps = [paint, order, props];
   const { info } = renderer, sheets = openCards({ renderer, root }), cards = openUnitCards(sheets), escorts = openEscortActs({ acts, count, cards: sheets });
   const { units, field } = globalThis.__battle ?? {}, known = new WeakMap(), burnt = new Set(), steered = new Map();
@@ -52,28 +52,26 @@ export function openLodActs(kit) {
   const kindOf = copy => burnt.has(copy.made.root) ? 'wrecks' : 'enemies';
   /** 이 사본의 단계를 바꾸는, 지금 켠 일의 이름. */
   const nameOf = copy => namesOf[kindOf(copy)].find(name => acts.has(name));
-  const away = (eye, { made: { root } }) => Math.max(1, eye.distanceTo(root.position));
   /** 게임이 고르는 화소(units.js 의 roll)와, `name` 을 켰을 때의 화소. */
-  const pixelsOf = copy => seen * (copy.made.spec.size?.length ?? 8) / away(tankRoot.position, copy);
-  const fromEye = (copy, pixels) => pixels * away(tankRoot.position, copy) / away(camera.position, copy);
-  const turned = (name, copy, pixels) => name === 'unitEye' ? fromEye(copy, pixels) : pixels * (shares[name] ?? 1);
+  const awayOf = ({ made: { root } }) => camera.position.distanceTo(root.position), pixelsOf = copy => seen * (copy.made.spec.size?.length ?? 8) / Math.max(1, awayOf(copy));
+  const turned = (name, pixels) => pixels * (shares[name] ?? 1);
 
-  /** 켜고 끈 장에는 점묘 없이 바로 그 단계로 간다. 멈춘 전투에는 걸음이 오지 않아 점묘가 끝나지 않는다. 늦춰 부르는 시각은 점묘와 한 단계를 지키는 시간(1.25초)을 넘기는 값이다. */
+  /** 켜고 끈 장에는 점묘 없이 바로 그 단계로 간다. 멈춘 전투에는 걸음이 오지 않아 점묘가 끝나지 않는다. 늦춰 부르는 시각은 점묘와 한 단계를 지키는 시간(1.25초)을 넘기는 값이고, 멈춘 채 여러 번 바꾸면 그만큼 더 늦춘다. */
   function jump(copy, see, level) {
     const state = partsOf(copy);
-    for (const late of [0, lodSeconds, 1.55, 1.55 + lodSeconds]) {
+    for (let i = 0; i < 24; i++) {
       if (state.lead && !state.lead.other.visible && levelOf(state) === level) return;
-      see.call(copy, inside[level], field.clock + late);
+      see.call(copy, inside[level] ?? 0, field.clock + (i >> 1) * 1.55 + (i & 1) * lodSeconds, awayOf(copy));
     }
   }
   /** 사본 하나를 `name` 에 맞춘다. 켜기 전의 단계를 적어 두었다가, 끄면 그 단계에서 게임이 고를 단계로 돌아간다. */
   function turn(copy, name) {
     const old = steered.get(copy), see = old?.see ?? copy.see, level = old?.level ?? levelOf(partsOf(copy));
     if (old) { copy.see = see; steered.delete(copy); }
-    jump(copy, see, unitLevel(level, turned(name, copy, pixelsOf(copy))));
+    jump(copy, see, unitStage(rules.enemy, level, turned(name, pixelsOf(copy)), awayOf(copy)));
     if (!name) return;
     steered.set(copy, { name, level, see });
-    copy.see = function (pixels, time) { return see.call(this, turned(nameOf(copy), copy, pixels), time); };
+    copy.see = function (pixels, time, away) { return see.call(this, turned(nameOf(copy), pixels), time, away); };
   }
   /** 바뀐 사본만 맞춘다. 도는 동안 새로 나온 적은 나온 장에 맞추고, 부서져 종류가 바뀐 것은 게임의 점묘로 넘어간다. */
   function align(all) {
@@ -111,14 +109,14 @@ export function openLodActs(kit) {
         state.level = level; state.fading = fading;
         if (!root.visible) continue;
         if (cardNames.includes(name)) {
-          const taken = cards.take(name, copy, state, fromEye(copy, pixelsOf(copy)));
+          const taken = cards.take(name, copy, state, pixelsOf(copy));
           if (taken) { tally.cards[kind]++; count(name); continue; }
           if (taken === undefined) tally.cards.without++;
         }
         tally.levels[kind][level]++;
         if (fading) for (const { other } of state.parts) if (other.visible) doubled++;
         const pixels = name && pixelsOf(copy);
-        if (name && unitLevel(1, pixels) !== unitLevel(1, turned(name, copy, pixels))) count(name);
+        if (name && unitStage(rules.enemy, 1, pixels) !== unitStage(rules.enemy, 1, turned(name, pixels))) count(name);
       }
       cards.draw(list);
     },

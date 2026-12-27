@@ -1,6 +1,7 @@
 import { villageSteps } from './namsangol.js';
 export { villagePlan } from './namsangol.js';
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { shotsIn } from '../mapped/shots.js';
 import { within } from '../mapped/stop-sites.js';
 import { frameOf } from '../mapped/frame.js';
@@ -14,6 +15,7 @@ import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
 import { coursed, green, lime, noise, red, rock, roofShape, stoneCorners, tile } from './gate-shapes.js';
 import { gateRuin } from './gate-ruin.js';
+import { CoarseParts } from './hanok-coarse.js';
 import { crowd, dress, seat } from './scenery.js';
 
 // Openings of the four gates as the city publishes them, in metres: width and height. https://www.gjcity.go.kr/tour/contents.do?mId=0101010100
@@ -227,10 +229,11 @@ function stones(parts, at, along, [low, high], { tall = .36, long = .62, colors 
   coursed(along, [low, high], { tall, long, skip, seed }, (x, end, y, next, key) => {
     const depth = out * (.45 + .75 * noise(key, 9)), cut = Math.min(.05, tall * .16);
     const outer = stoneCorners(x, end, y, next, key, tall);
-    const face = outer.map(([px, py], index) => [px + (index % 3 ? -cut : cut), py + (index > 1 ? -cut : cut)]), tone = colors[Math.floor(noise(key, 5) * colors.length)];
+    // 둘째 단계는 깎은 모를 세우지 않고 앞면을 돌의 바깥 귀까지 넓힌다.
+    const face = parts.coarse ? outer : outer.map(([px, py], index) => [px + (index % 3 ? -cut : cut), py + (index > 1 ? -cut : cut)]), tone = colors[Math.floor(noise(key, 5) * colors.length)];
     const quad = (a, b, c, d) => { for (const spot of [a, b, c, a, c, d]) positions.push(...at(...spot)); tints.push([positions.length / 3 - 6, tone]); };
     quad(...face.map(([px, py]) => [px, py, depth]));
-    for (let edge = 0; edge < 4; edge++) { const other = (edge + 1) % 4; quad([...outer[edge], 0], [...outer[other], 0], [...face[other], depth], [...face[edge], depth]); }
+    if (!parts.coarse) for (let edge = 0; edge < 4; edge++) { const other = (edge + 1) % 4; quad([...outer[edge], 0], [...outer[other], 0], [...face[other], depth], [...face[edge], depth]); }
   });
   for (const tone of colors) {
     const own = tints.filter(([, hex]) => hex === tone).flatMap(([start]) => positions.slice(start * 3, start * 3 + 18));
@@ -496,8 +499,9 @@ function gwanghwamunPavilion(parts, { pavilion: p }, top, plain = false) {
   return p.board;
 }
 
-function building(plan, slopes) {
-  const [slope] = slopes, parts = new Parts(), { kind, long, wide } = plan;
+/** 자세한 모형. `parts` 에 CoarseParts 를 주면 둘째 단계를 짓는다. 글자판의 자리(`panels`, `boardAt`)는 두 단계가 같다. */
+function building(plan, slopes, parts = new Parts()) {
+  const [slope] = slopes, { kind, long, wide } = plan;
   let boardAt;
   if (kind === '성문') {
     const top = gateBody(parts, plan);
@@ -631,11 +635,16 @@ export function assembleHanok(group, plans, ground, { sheet, prints, solid, boar
   plans.forEach((plan, index) => {
     const matrix = [seat(plan, () => plan.floor, { lift: 0 })], [x, z] = plan.point, [dx, dz] = plan.toRoad;
     const slopes = [1, -1].map(side => plan.floor - ground(x + dx * (plan.wide + 5) * side, z + dz * (plan.wide + 5) * side));
-    let built;
-    const own = () => built ??= building(plan, slopes), { board, panel } = boards[index], range = [0, 170], first = group.children.length;
-    crowd(group, () => own().parts.build(), solid, matrix, { range });
-    crowd(group, () => farBuilding(plan), solid, matrix, { range: [170, 3000] });
-    crowd(group, () => sheet.quads([...own().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...own().boardAt], run: [1, 0], size: plan.boardSize ?? (plan.squareBoard ? [1.2, 1.2] : [1.9, .71]), box: board }] : [])]), prints, matrix, { range, cast: false });
+    const { board, panel } = boards[index], { lod: { m: [near] }, impostor, end } = drawRules().gate, first = group.children.length;
+    /** 글자판의 자리. 먼저 지은 단계에서 적어 둔다. */
+    let laid;
+    const model = parts => { const { panels, boardAt } = building(plan, slopes, parts); laid ??= { panels, boardAt }; return parts; };
+    const signs = () => { if (!laid) model(new CoarseParts()); return laid; };
+    const stand = (name, make, range, material = solid, cast = true) => { crowd(group, make, material, matrix, { range, cast }); group.children.at(-1).name = name; };
+    stand('Hanok gate', () => model(new Parts()).build(), [0, near]);
+    stand('Hanok gate', () => model(new CoarseParts()).build(), [near, impostor.m]);
+    stand('Impostor gate', () => farBuilding(plan), [impostor.m, end.m]);
+    stand('Hanok gate boards', () => sheet.quads([...signs().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...signs().boardAt], run: [1, 0], size: plan.boardSize ?? (plan.squareBoard ? [1.2, 1.2] : [1.9, .71]), box: board }] : [])]), [0, impostor.m], prints, false);
     // 자료의 기록 위에 선 성문·누각은 전투가 이 모형을 잘라 무너뜨린다(battle/models.js).
     if (plan.id) for (const mesh of group.children.slice(first)) Object.assign(mesh.userData, { stands: [plan.id], placed: matrix[0] }, plan.ruin && { collapse: () => ruinPart(plan, slopes, ground, matrix[0], solid) });
   });

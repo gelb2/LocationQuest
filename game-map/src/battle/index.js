@@ -32,6 +32,7 @@ import { ink } from './ink.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import starts from './starts.json' with { type: 'json' };
 import { battleStorage } from '../shared/storage.js';
+import { pixelScale } from '../shared/draw-rules.js';
 import { armory } from './armory-state.js';
 import { battlePresence } from './presence.js';
 import { recoveryStart } from './recovery-start.js';
@@ -151,9 +152,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   world.scene.add(scene);
   lifetime.defer(() => scene.removeFromParent());
   const shadows = unitShadows(renderer, sun, scene);
-  batches.shadeWith(shadows);
-  field.shadeTrees?.(shadows);
-  lifetime.defer(() => { batches.shadeWith(null); field.shadeTrees?.(null); shadows.dispose(); });
+  batches.shadeWith(shadows); field.shadeTrees?.(shadows);
+  const closeUnits = units.drawWith?.(drawn, shadows);
+  lifetime.defer(() => { closeUnits?.(); batches.shadeWith(null); field.shadeTrees?.(null); shadows.dispose(); });
   // 탱크는 원본의 환경 맵을 비춘다. 주광 띠가 지도의 해를 향하게 돌리고, 해가 약해지면 함께 어두워진다. 1.6 은 같은 구도에서 원본과 나란히 찍어 맞춘 값이다.
   const studio = studioSky(renderer), sunSide = { x: 22, z: 18 }, tuning = { sky: 1.6 };
   // 환경 맵을 첫 그리기 뒤에 걸면 보조 카메라가 첫 등장 순간에 다른 셰이더를 엮는다.
@@ -284,7 +285,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => lockOverlay.dispose());
   const { openGunCamera } = await import('./gun-camera.js');
   signal?.throwIfAborted();
-  const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug, apart);
+  const gunCamera = openGunCamera(renderer, camera, flames.sight, sprites.sight, debug, apart);
   lifetime.defer(() => gunCamera.dispose());
   const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort: escort?.draw, smoke, prepare, lifetime });
 
@@ -306,19 +307,19 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   }
   field.shade = () => { shade = true; };
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
-  let unitScale = screenHeight() * camera.projectionMatrix.elements[5] * .5;
+  const picture = new THREE.Vector2();
   function show() {
     turnWheels();
     const at = trace && performance.now();
-    units.roll(unitScale);
+    const scale = pixelScale(camera, renderer.getDrawingBufferSize(picture).height);
+    units.roll(scale);
     trace?.cost('lod', at);
     showPad();
     shades.update(tracks);
-    escort?.draw.sync(tankRoot.position, camera.position, unitScale);
+    escort?.draw.sync(tankRoot.position, camera.position, scale);
     const syncing = trace && performance.now();
     batches.sync();
     trace?.cost('batches', syncing);
-    sprites.sync(camera);
     field.showTrees(camera);
     restCuts(shadows);
     shadows.moved();
@@ -354,7 +355,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.boards.step(dt, camera);
       salvo.update(dt);
       rods.step(dt);
-      dust.update(field.clock); flames.update(field.clock); flak.update(field.clock);
+      dust.update(field.clock);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
       field.watch();
       breach.step();
@@ -396,7 +397,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const battle = {
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step,
-    trace, drawn, picture() { if (!bay.showing) gunCamera.draw(); meter.end(); },
+    trace, drawn: smoke.chosen(drawn, camera, world.film), picture() { if (!bay.showing) gunCamera.draw(); meter.end(); },
     armory: bay,
     /** 동작 줄이기를 켠 화면에서도 무장고를 여닫는 동안은 다시 그린다. */
     get redraw() { return bay.redraw(); },
@@ -431,7 +432,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       field.steadyCamera.projectionMatrix.copy(camera.projectionMatrix);
-      unitScale = height * camera.projectionMatrix.elements[5] * .5;
     },
     position: tankSpot({ field, late, tank: tankRoot, aim: aimCamera }),
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },

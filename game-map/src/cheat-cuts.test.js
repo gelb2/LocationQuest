@@ -6,7 +6,7 @@ import './world-real/cut-away.js';
 import { cutFamily, cuts, openCutActs } from './cheat/gate/cut-acts.js';
 import { clashes, overlaps, switchOf, switches } from './cheat/parts/kinds.js';
 import { limitReach } from './world-real/draw-reach.js';
-import { groundPaint, ridgePaint } from './world-real/far-shaders.js';
+import { groundPaint } from './world-real/far-shaders.js';
 import { groundOf } from './world-real/materials.js';
 import { cameraOcclusion } from './world-real/occlusion.js';
 import { waterFragment } from './world-real/water-shader.js';
@@ -22,18 +22,19 @@ function compiled(material) {
 }
 const mesh = (name, material) => Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), material), { name });
 
-/** 게임이 만드는 차례 그대로 만든 재질. */
-function yard() {
+/** 게임이 만드는 차례 그대로 만든 재질. `tiled` 는 조각 지도의 땅이다. */
+function yard(tiled) {
   const near = () => ({ texture: box(picture), area: box(new THREE.Vector4()), paved: box(picture), plan: box(picture), planTexel: box(1) }), light = new Proxy({}, { get: () => box(0) });
-  const ground = groundOf({ groundOptions: { map: picture, normalMap: picture }, detail: picture, turf: { map: picture, normalMap: picture, roughnessMap: picture }, wet: box(0) }, near(), near());
+  const ground = groundOf({ groundOptions: { map: picture, normalMap: picture }, detail: picture, turf: { map: picture, normalMap: picture, roughnessMap: picture }, wet: box(0) }, near(), near(), undefined, undefined, { tiled });
   const bridge = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), wall = new THREE.MeshStandardMaterial({ name: 'Street walls' }), cover = cameraOcclusion(bridge);
   const water = new THREE.ShaderMaterial({ name: 'GyeonganSurveyWater', lights: true, clipping: true, uniforms: { drawEnd: box(800) }, fragmentShader: waterFragment(false) });
   const all = {
     ground: mesh('', ground.terrain), bank: mesh('Wet banks', ground.wetBank), concrete: mesh('Bridge sides', bridge), foundation: mesh('Building foundations', bridge), walls: mesh('Street walls', wall),
-    water: mesh('GyeonganSurveyWater', water), far: mesh('Far ground', groundPaint(picture, {}, false, light)), farHan: mesh('Far ground', groundPaint(picture, {}, true, light)), ridge: mesh('Far ridges', ridgePaint(picture, {}, false)),
+    water: mesh('GyeonganSurveyWater', water), far: mesh('Far ground', groundPaint(picture, {}, false, light)), farHan: mesh('Far ground', groundPaint(picture, {}, true, light)),
   };
+  if (tiled) all.solid = mesh('', ground.terrainSolid);
   const reach = limitReach(new THREE.Group());
-  for (const name of ['ground', 'bank', 'concrete', 'walls', 'water']) reach.add(all[name]);
+  for (const name of ['ground', 'bank', 'concrete', 'walls', 'water', ...tiled ? ['solid'] : []]) reach.add(all[name]);
   cover.add(all.walls);
   return all;
 }
@@ -49,7 +50,7 @@ function stage() {
 
 test('화면을 넓게 덮는 재질마다 게임이 더한 버리는 명령의 수', () => {
   const all = yard(), own = name => { const { material } = all[name], text = compiled(material).fragmentShader; return count(text) - (material.isShaderMaterial ? 0 : stock); };
-  assert.deepEqual(Object.fromEntries(Object.keys(all).map(name => [name, own(name)])), { ground: 2, bank: 1, concrete: 1, foundation: 1, walls: 2, water: 1, far: 2, farHan: 3, ridge: 1 });
+  assert.deepEqual(Object.fromEntries(Object.keys(all).map(name => [name, own(name)])), { ground: 2, bank: 1, concrete: 1, foundation: 1, walls: 2, water: 1, far: 2, farHan: 3 });
   // three.js 가 땅에 넣는 버리는 명령은 오려 내기와 자르는 면뿐이고 땅은 어느 것도 쓰지 않는다.
   const { alphaTest, alphaHash, clippingPlanes, transparent } = all.ground.material;
   assert.deepEqual([alphaTest, alphaHash, clippingPlanes, transparent], [0, false, null, false]);
@@ -59,11 +60,11 @@ test('화면을 넓게 덮는 재질마다 게임이 더한 버리는 명령의 
 test('재질과 물체로 무리를 가른다. 기초와 거리 기록물은 건드리지 않는다', () => {
   const all = yard();
   assert.deepEqual(Object.entries(all).map(([name, { material }]) => [name, cutFamily(material, all[name])]),
-    [['ground', 'ground'], ['bank', 'bank'], ['concrete', 'concrete'], ['foundation', ''], ['walls', 'walls'], ['water', 'water'], ['far', 'far'], ['farHan', 'far'], ['ridge', 'ridge']]);
+    [['ground', 'ground'], ['bank', 'bank'], ['concrete', 'concrete'], ['foundation', ''], ['walls', 'walls'], ['water', 'water'], ['far', 'far'], ['farHan', 'far']]);
   const records = mesh('Street records', all.concrete.material.clone());
   assert.deepEqual([count(compiled(records.material).fragmentShader) - stock, cutFamily(records.material, records)], [0, ''], '사본에는 가림 점묘가 따라가지 않는다');
 });
-for (const [name, object, left] of [['cutEdge', 'ground', 1], ['cutBoth', 'ground', 0], ['cutBank', 'bank', 0], ['cutConcrete', 'concrete', 0], ['cutWalls', 'walls', 0], ['cutWater', 'water', 0], ['cutFar', 'far', 0], ['cutFar', 'farHan', 0], ['cutRidge', 'ridge', 0]])
+for (const [name, object, left] of [['cutEdge', 'ground', 1], ['cutBoth', 'ground', 0], ['cutBank', 'bank', 0], ['cutConcrete', 'concrete', 0], ['cutWalls', 'walls', 0], ['cutWater', 'water', 0], ['cutFar', 'far', 0], ['cutFar', 'farHan', 0]])
   test(`${name}: ${object} 의 버리는 명령만 빠지고, 끄면 원래 재질이다`, () => {
     const all = yard(), own = all[object].material, { counts, texts, send, only, cut, renderer, renderBufferDirect } = stage();
     assert.equal(send(all[object])[0].material, own);
@@ -115,13 +116,36 @@ test('셰이더 글에서 뺄 줄을 찾지 못하면 세지 않는다', () => {
   only('cutEdge'); send(mesh('', own)); send(mesh('', own));
   assert.deepEqual(counts, {});
 });
+test('조각 지도의 땅: 물 칸의 버리는 명령만 빼고 세며, 뺄 것이 없는 재질은 원래대로 그리고 세지 않는다', () => {
+  const { ground, solid } = yard(true), { counts, texts, send, only } = stage(), sent = mesh => send(mesh)[0].material;
+  only('cutBoth');
+  // 마른 칸을 먼저 만나도 뒤에 오는 물 칸을 센다.
+  for (let i = 0; i < 3; i++) sent(solid);
+  assert.equal(sent(solid), solid.material);
+  assert.deepEqual(counts, {});
+  const twin = sent(ground);
+  assert.deepEqual([twin === ground.material, count(texts.get(twin)) - stock, counts.cutBoth], [false, 0, 1]);
+  // 조각의 땅에는 평면도 밖을 버리는 줄이 없다.
+  only('cutEdge');
+  for (const mesh of [ground, solid]) { sent(mesh); assert.equal(sent(mesh), mesh.material); }
+  assert.deepEqual(counts, { cutBoth: 1 });
+});
+test('나누기 전의 땅: 마른 칸에 물 자리를 버리는 줄을 되돌려 놓고, 이미 그 줄이 있는 물 칸은 그대로 그린다', () => {
+  const { ground, solid } = yard(true), { counts, texts, send, only } = stage(), sent = mesh => send(mesh)[0].material;
+  only('cutOld');
+  for (let i = 0; i < 3; i++) { sent(solid); sent(ground); }
+  const twin = sent(solid);
+  assert.deepEqual([twin === solid.material, count(texts.get(twin)) - stock], [false, 1]);
+  assert.equal(sent(ground), ground.material);
+  assert.deepEqual(Object.keys(counts), ['cutOld']);
+});
 test('같은 땅을 건드리는 항목은 함께 켜거나 재지 않고, 서로 다른 것은 함께 잰다', () => {
   const no = list => clashes(list.map(each => switchOf(each).id)).length;
-  for (const pair of [['10.edge', '10.bare'], ['10.edge', '10'], ['10.bare', '10.ground'], ['10.bank', '10.ground'], ['cheap.ground', '10.edge'], ['10.concrete', '10.bridges'], ['11.cut', '11'], ['11.cut', '11.water'], ['12.fences', '12.props'], ['13.farCut', '13'], ['13.ridgeCut', '13.far'],
+  for (const pair of [['10.edge', '10.bare'], ['10.old', '10.edge'], ['10.old', '10.bare'], ['10.old', '10.ground'], ['10.edge', '10'], ['10.bare', '10.ground'], ['10.bank', '10.ground'], ['cheap.ground', '10.edge'], ['10.concrete', '10.bridges'], ['11.cut', '11'], ['11.cut', '11.water'], ['12.fences', '12.props'], ['13.farCut', '13'],
     ['2.reads', '2.joined'], ['2.reads', '2.bloom'], ['2.joined', '2.bloom'], ['2.reads', '2.finish'], ['2.joined', '2.finish'], ['2.reads', '2'], ['2.joined', '2']]) {
     assert.deepEqual([no(pair), no(pair.toReversed()), overlaps(pair).length], [1, 1, 1], pair.join());
   }
-  assert.deepEqual(overlaps(['10.edge', '10.bank', '10.concrete', '11.cut', '12.fences', '13.farCut', '13.ridgeCut', '2.reads', '2.air', '2.edges', '1', '3']), []);
+  assert.deepEqual(overlaps(['10.edge', '10.bank', '10.concrete', '11.cut', '12.fences', '13.farCut', '2.reads', '2.air', '2.edges', '1', '3']), []);
   assert.deepEqual(clashes(['2', '2.bloom']), [], '예전부터 함께 켤 수 있던 것은 그대로');
   const known = new Set(Object.keys(cuts));
   assert.deepEqual(switches.flatMap(({ acts = [] }) => acts).filter(name => name.startsWith('cut')).toSorted(), [...known].toSorted());

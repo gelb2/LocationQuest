@@ -54,7 +54,7 @@ export function rehearseBlock(mats, { kept, packed } = {}) {
   assembleGreenhouses(group, plain.structures.buildings);
   assembleParking(group, plain, flat, mats.laneWhite, nobody);
   assembleWalls(group, [wall], flat, [], { garden: mats.gardenWall, concrete: mats.bridge, sloped: true }, nobody);
-  group.add(makeGroundCover(plain, flat).mesh);
+  group.add(...makeGroundCover(plain, flat).meshes);
   drain(trafficSteps(group, plain, flat));
   // 명소는 한 재질로 낱개로도, 여럿을 한 번에도 그린다. 롯데월드타워가 있는 조각이 그렇다.
   const civic = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]), hall = new Parts().box([1, 1, 1], [0, 0, 0], '#ffffff').build();

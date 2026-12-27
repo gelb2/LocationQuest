@@ -1,5 +1,5 @@
 // 정본: [기여도 분해](../../../../design/BATTLE-CANON.md#기여도-분해) · [거리별로 그리는 것](../../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
-// 전차에서 320m까지 그리는 작은 부품을 160m까지만 그린다. 합친 메시는 60m 칸으로, 여럿 세운 모형은 하나씩 뺀다.
+// 224m까지 그리는 작은 부품을 전차에서 112m까지만 그린다. 합친 메시는 60m 칸으로, 여럿 세운 모형은 하나씩 뺀다.
 import { detailLayer, detailReach } from '../../world-real/detail-range/names.js';
 import { atEnd, folded, fromTank, tankAt } from './repaint.js';
 
@@ -7,7 +7,7 @@ import { atEnd, folded, fromTank, tankAt } from './repaint.js';
 const half = detailReach / 2, step = 4;
 /** 작은 부품의 종류(parts/kinds.js). 지붕과 이름 있는 건물, 먼 땅도 같은 층에 있지만 저마다 다른 거리를 쓴다. */
 const small = new Set(['props', 'signs', 'cars', 'walls', 'bridges', 'roads', 'rails']);
-/** 벽 물건(makePropBatch)은 스스로 150m까지만 담고, 1km 넘게 보이는 명소는 늘 그린다. */
+/** 벽 물건(makePropBatch)은 스스로 105m까지만 담고, 1km 넘게 보이는 명소는 늘 그린다. */
 const ours = (object, kindOf) => object.layers.mask === 1 << detailLayer && !object.userData.reserved && !(object.userData.range?.[1] > 1000) && small.has(kindOf(object));
 
 /** 여럿 세운 모형은 꼭짓점에서 접는다. */
@@ -18,7 +18,7 @@ export function openFarProps({ renderer, acts, count, sorting }) {
   const send = renderer.renderBufferDirect, known = new WeakMap(), put = [], { value: tank } = tankAt;
   let on = false, turn = 0, x = Infinity, z = 0;
   const kindOf = object => sorting.ofMap(object);
-  /** 이 메시에서 160m보다 먼 칸의 번호. 전차가 4m 움직일 때마다 다시 고른다. */
+  /** 이 메시에서 112m보다 먼 칸의 번호. 전차가 4m 움직일 때마다 다시 고른다. */
   function beyond(object) {
     let each = known.get(object);
     if (!each) known.set(object, each = { turn: -1, far: [], ours: Boolean(object.geometry.userData.spans?.asleep && ours(object, kindOf)) });

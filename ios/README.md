@@ -13,7 +13,7 @@
 | --- | --- |
 | [host](host) | 아이폰에만 있는 러스트. 화면 설정(`screen`), 웹 화면이 꺼진 뒤 되살리기(`revive`), 시험판의 재는 기능(`validation`), 게임보다 먼저 도는 글(`start.js`) |
 | [native](native) | XcodeGen 설정, 시작 파일, 아이콘, Swift 꾸러미의 커밋(`Package.resolved`). Xcode 프로젝트는 구울 때 `.local-data/ios`에 생기고 커밋하지 않는다 |
-| [scripts](scripts) | 묶기(`pack`), 굽기(`build`, 러스트는 `rust`와 `borrow`, Xcode의 명령은 `xcode`), 깔고 돌리기(`device`, 맥에서는 `mac`), 번갈아 재기(`pair`)와 메모리(`memory`), Instruments 기록(`trace`) |
+| [scripts](scripts) | 묶기(`pack`), 굽기(`build`, 러스트는 `rust`와 `borrow`, Xcode의 명령은 `xcode`), 깔고 돌리기(`device`, 맥에서는 `mac`), 번갈아 재기(`pair`)와 메모리(`memory`), Instruments 기록(`trace`), 시뮬레이터 회차와 판정(`round`, 기록 읽기는 `scaled`) |
 | [tests](tests) | 대본과 러스트의 시험. `npm test`에 들어 있다 |
 
 재는 장면은 [pair-scene.js](../verification/cheat/pair-scene.js)와 [극단시험](../game-map/src/cheat/stress.js)을 가져다 쓴다.
@@ -33,7 +33,7 @@ cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 ## 차례
 
 ```sh
-# 1. 시험판에 넣을 빌드 두 벌을 묶는다. --files 는 앞서 잰 판이 부른 파일 목록(android/tools/stress-phone.mjs 가 남긴 *-files.json)이다.
+# 1. 시험판에 넣을 빌드 두 벌을 묶는다. --files 는 앞서 잰 판이 부른 파일 목록(android/tools/stress-phone.mjs 나 verification/cheat/stress.mjs 가 남긴 *files.json)이다. 한강 회차를 돌릴 묶음에는 stress.mjs --at=37.5284,126.9329 의 목록도 쉼표로 이어 준다.
 node ios/scripts/pack.mjs --builds=y70=빌드폴더,h5=빌드폴더 --files=목록.json --around=1
 
 # 2. 굽는다. device 는 등록된 기기에 깔 것, mac 은 맥에서 iPad 앱으로 켤 것이고 둘 다 서명한다. unsigned 는 서명 없이 기기용으로 구워지는지만 보는 것이다.
@@ -86,8 +86,28 @@ node ios/scripts/device.mjs open "sim:iPad (A16)" --app
 | `--pour=dust,flak` | 계속 넣을 이펙트: `muzzle`, `flak`, `blast`, `dust`, `grit`, `rods` | 없음 |
 | `--each=2` · `--settle=0.6` · `--extra=120` | 한 구간을 재는 시간, 버리는 시간, 더 재는 상한(초) | 2 · 0.6 · 120 |
 | `--shuffle=1` | 차례의 씨앗. 장면의 씨앗은 `--seed`다 | 1 |
+| `--mix=0` | 둘씩, 셋씩 끄는 바퀴를 뺀다 | 1 |
+| `--rounds=5` | 아무것도 끄지 않고 이 수만큼만 바퀴를 달린다. `--items`, `--view`와 함께 쓰지 않는다 | 없음 |
 | `--adding=1` | 모두 끈 장면에 하나씩 넣는 구간도 잰다 | 0 |
 | `--build` · `--commit` · `--device` | 결과에 적을 판, 커밋, 기기 종류 | 첫 판 · 없음 · 없음 |
+
+## 시뮬레이터 회차
+
+아이폰과 아이패드의 합격은 시뮬레이터 회차로, 맥의 합격은 맥 앱 회차로 정한다. 기준과 배수는 [렌더링 전략 정본](../design/RENDERING-STRATEGY-CANON.md#시뮬레이터-값을-기기-값으로-바꾸는-법)에 있다.
+
+```sh
+node ios/scripts/round.mjs "sim:iPhone Air" --build=판
+node ios/scripts/round.mjs "sim:iPad Air 13-inch (M4)" --build=판 --base=견줄판
+node ios/scripts/round.mjs "sim:iPhone Air" --build=판 --river
+node ios/scripts/round.mjs mac --build=판
+```
+
+- 측정 잠금을 잡고, 다른 무거운 일이나 다른 시뮬레이터가 있으면 재지 않고 끝낸다. 짧은 바퀴로 그림 크기, FPS 표시, 스크립트 속도, WebGL을 그린 곳을 본 뒤 잰다.
+- 추적기 없음, Time Profiler, Metal System Trace, Allocations와 Leaks를 차례로 돌리고, 항목을 하나씩 끄며 세 번을 더 돌린다. 항목은 `--items=none`으로 뺄 수 있지만 그 회차는 합격이 아니다. 도심에는 강이 없으므로 물은 `장면에 없음`으로 적고 0ms로 친다. 물의 예산은 `--river`를 준 한강 옆 회차에서 본다.
+- 맥 회차는 `node desktop/tauri/scripts/app.mjs cheat`로 구운 치트 앱을 `.local-data/mac/apps/판/`에 복사해 두고 돌린다. 켜진 시뮬레이터가 있으면 재지 않는다. 항목을 끄는 회차는 돌리지 않고 구간의 값만 맥의 예산과 견준다. macOS가 웹 프로세스에 메모리 추적기를 붙이지 못하게 하면 메모리는 `안 잼`으로 적고 프레임을 판정한다. 앱을 켜는 코드는 [mac-app.mjs](../tauri/scripts/mac-app.mjs)다.
+- `--laps=4`는 판정에 쓸 바퀴 수, `--river`는 한강공원에서 달리며 그곳의 물 예산을 쓰는 것, `--long`은 합격한 판만 추적기 없이 10분을 더 달린다.
+- 끝난 번호는 합격 0, 불합격 1, 쓰는 법이 틀림 2, 재지 못함 3이다.
+- 결과는 `.local-data/ios/rounds`의 새 폴더에 생긴다. `sheet.md`는 표, `floor-iphone.json`(한강은 `floor-iphone-river.json`, 맥은 `floor-desktop.json`)은 배포 관문에 낼 원자료, `run.json`은 명령, 끝난 번호, 커밋, 파일 해시다.
 
 ## 입력과 출력
 

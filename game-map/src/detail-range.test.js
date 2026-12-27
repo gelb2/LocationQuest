@@ -3,6 +3,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { makeDetailRange, squareSteps } from './world-real/detail-range.js';
 import { mapBuffers } from './mapped/buffer-pool.js';
+import { drawBuildingCover } from './shared/building-cover.js';
 import { crowd } from './world-real/scenery.js';
 import { assembleBusStops } from './world-real/bus-stops.js';
 import { PrintSheet } from './world-real/print-sheet.js';
@@ -37,16 +38,18 @@ test('착지할 때 쓸 정류장만 준비하고 표시 수와 거리별 버퍼
 
 test('탐색으로 돌아가기 전에 그 시점 둘레에서 보일 소품만 만든다', () => {
   const group = new THREE.Group(), material = new THREE.MeshStandardMaterial({ name: 'Bus stops' });
-  const point = x => new THREE.Matrix4().makeTranslation(x, 0, 0), build = () => new THREE.BoxGeometry();
-  crowd(group, build, material, [point(300)]);
-  crowd(group, build, material, [point(900)]);
+  const point = z => new THREE.Matrix4().makeTranslation(0, 0, z), build = () => new THREE.BoxGeometry();
+  crowd(group, build, material, [point(-200)]);
+  crowd(group, build, material, [point(-900)]);
   const details = makeDetailRange(group, { kept() {} }), [near, far] = group.children;
-  const camera = new THREE.PerspectiveCamera(), tank = new THREE.Vector3(-300, 0, 0);
-  details.update(camera, camera.position, tank, 0);
+  const camera = new THREE.PerspectiveCamera(), tank = new THREE.Vector3(0, 0, 300);
+  camera.position.copy(tank); camera.updateMatrixWorld();
+  details.update(camera, tank, tank, 0);
   assert.deepEqual([...details.prepareExplore(0, 0)], [near]);
   assert.equal(near.count, 0, '전투 화면에는 아직 나오지 않는다');
   assert.equal(far.userData.make, build);
-  details.update(camera, camera.position);
+  camera.position.set(0, 0, 0); camera.updateMatrixWorld();
+  details.update(camera, camera.position, undefined, 1);
   assert.equal(near.count, 1);
   assert.deepEqual([near.visible, far.visible], [true, false]);
 });
@@ -100,12 +103,14 @@ test('신길동 정류장 기둥 41개 중 24칸을 그릴 때 보도 18개의 �
   const sidewalk = all.children.findLast(mesh => mesh.count === 18);
   group.add(poles, sidewalk);
   const details = makeDetailRange(group, { kept() {} });
-  const camera = new THREE.PerspectiveCamera(), tank = new THREE.Vector3();
-  for (let i = 0; i < 4; i++) details.update(camera, camera.position, tank, i / 60);
+  const camera = new THREE.PerspectiveCamera();
+  let time = 0;
+  /** `x` 에서 줄지어 선 기둥 쪽을 본다. */
+  const look = x => { camera.position.set(x, 1.5, 0); camera.lookAt(x + 10, 1.5, 0); camera.updateMatrixWorld(); for (let i = 0; i < 20; i++) details.update(camera, camera.position, camera.position, time += 1 / 30); };
+  look(0);
   assert.equal(poles.count, 16);
   assert.equal(poles.geometry.index.count, 264);
-  tank.x = 52;
-  for (let i = 4; i < 24; i++) details.update(camera, camera.position, tank, i / 60);
+  look(500);
   assert.equal(poles.count, 24);
   const coverage = poles.geometry.attributes.lodDither;
   assert.ok(coverage.array.byteLength >= poles.count * Float32Array.BYTES_PER_ELEMENT);
@@ -129,7 +134,7 @@ function gateStage() {
   } };
 }
 
-test('전투에서 두 벌로 세운 명소는 한 벌만 그리고, 320m 밖에서는 먼 모형이 선다', () => {
+test('전투에서 두 벌로 세운 명소는 한 벌만 그리고, 멀리서는 먼 모형이 선다', () => {
   const { look } = gateStage();
   assert.deepEqual(look(new THREE.Vector3(0, 5, 80)), [true, false]);
   assert.deepEqual(look(new THREE.Vector3(0, 5, 250)), [false, true]);
@@ -153,21 +158,89 @@ test('전투에서 큰 명소는 가운데가 화면을 벗어나도 끝이 보�
   assert.equal(look(tank, Math.PI)[0], false);
 });
 
-test('전투로 달리는 동안 옅기가 그대로인 묶음은 다시 채우고 올리지 않는다', () => {
-  const group = new THREE.Group(), stand = (name, spots) => { const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name }), spots.length); spots.forEach((x, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 0, 0))); mesh.name = name; group.add(mesh); return mesh; };
-  const near = stand('Street lamps', [0, 20, 60]), crossing = stand('Street boxes', Array.from({ length: 40 }, (_, i) => 290 + i * 4));
-  const details = makeDetailRange(group, { kept() {} }), camera = new THREE.PerspectiveCamera(), tank = new THREE.Vector3();
+/** 곧게 선 벽들([x, z, x, z, 낮은 쪽, 높은 쪽])로 이 카메라의 가림을 다시 그린다. */
+const hide = (camera, walls) => drawBuildingCover(camera, Float64Array.from(walls.flatMap(wall => [0, ...wall])), walls.length * 7);
+/** 앞으로 달리는 카메라. 묶음 하나를 앞쪽 `spots` m에 세운다. */
+function road(spots, range) {
+  const group = new THREE.Group(), mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Rails' }), spots.length), camera = new THREE.PerspectiveCamera(60, 2, 1, 5000);
+  spots.forEach((z, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, 0, -z)));
+  mesh.name = 'Rails'; if (range) mesh.userData.range = range;
+  group.add(mesh);
+  const details = makeDetailRange(group, { kept() {} });
   let time = 0;
-  const drive = frames => { for (let i = 0; i < frames; i++) { tank.x += .4; details.update(camera, tank, tank, time += 1 / 30); } };
-  drive(20);
-  const before = [near.instanceMatrix.version, crossing.instanceMatrix.version], count = near.count;
-  drive(150);
-  assert.equal(near.instanceMatrix.version, before[0]);
-  assert.equal(near.count, count);
-  assert.ok(crossing.instanceMatrix.version > before[1] + 20, '거리의 끝을 넘는 묶음은 옅어지는 동안 다시 채운다');
-  details.take(x => x === 20);
-  drive(1);
-  assert.equal(near.instanceMatrix.version, before[0] + 1);
+  return { mesh, details, camera, at(z, frames = 1, y = 0) { camera.position.set(0, y, -z); camera.updateMatrixWorld(); for (let i = 0; i < frames; i++) details.update(camera, camera.position, camera.position, time += 1 / 30); } };
+}
+
+test('전투로 달리는 동안 고른 것과 옅기가 그대로인 묶음은 다시 올리지 않는다', () => {
+  const { mesh, details, at } = road([60, 80, 100]);
+  at(0, 20);
+  const before = mesh.instanceMatrix.version;
+  for (let z = 0; z < 50; z += .4) at(z);
+  assert.deepEqual([mesh.count, mesh.instanceMatrix.version], [3, before]);
+  details.take((x, z) => z === -80);
+  at(50);
+  assert.deepEqual([mesh.count, mesh.instanceMatrix.version], [2, before + 1]);
+});
+
+test('거리는 전차가 아니라 카메라에서 높이까지 넣어 잰다', () => {
+  const { mesh, details, camera, at } = road([100]);
+  at(0, 20);
+  assert.equal(mesh.visible, true);
+  camera.position.set(0, 300, 0); camera.lookAt(0, 0, -100); camera.updateMatrixWorld();
+  for (let i = 0; i < 20; i++) details.update(camera, new THREE.Vector3(0, 0, -100), new THREE.Vector3(0, 0, -100), 2 + i / 30);
+  assert.equal(mesh.visible, false, '전차가 바로 앞에 있어도 카메라가 멀면 그리지 않는다');
+});
+
+test('끝을 넘으면 7.5% 여유를 두고 0.25초 동안 점묘로 사라진다', () => {
+  const { mesh, at } = road([224]), cover = mesh.geometry.attributes.lodDither.array;
+  at(5, 20);
+  assert.deepEqual([mesh.count, cover[0]], [1, 0]);
+  at(-10, 1);
+  assert.equal(mesh.count, 1, '234m는 아직 여유 안이다');
+  at(-22, 4);
+  assert.ok(mesh.count === 1 && cover[0] > 1 && cover[0] < 2, '사라지는 중이다: ' + cover[0]);
+  at(-22, 10);
+  assert.equal(mesh.visible, false);
+  at(-5, 10);
+  at(10, 10);
+  assert.equal(mesh.visible, false, '되돌아올 때는 끝보다 7.5% 가까워야 나타난다');
+  at(20, 10);
+  assert.equal(mesh.visible, true);
+});
+
+test('세 단계로 세운 것은 늘 한 단계만 그리고, 바뀌는 동안 두 단계가 서로 반대 화소를 그린다', () => {
+  const group = new THREE.Group(), solid = new THREE.MeshStandardMaterial({ name: 'Bus stops' }), at = [new THREE.Matrix4()], camera = new THREE.PerspectiveCamera(60, 2, 1, 5000);
+  for (const range of [[0, 60], [60, 119], [119, 3000]]) crowd(group, () => new THREE.BoxGeometry(4, 4, 4), solid, at, { range });
+  const details = makeDetailRange(group, { kept() {} });
+  assert.equal([...details.prepareBattle(0, 0)].filter(Boolean).length, 3);
+  let time = 0, mixed = 0;
+  const seen = new Set();
+  for (let z = 10; z < 400; z += .5) {
+    camera.position.set(0, 3, z); camera.updateMatrixWorld();
+    details.update(camera, camera.position, camera.position, time += 1 / 30);
+    const drawn = group.children.flatMap((mesh, level) => mesh.visible ? [[level, mesh.geometry.attributes.lodDither.array[0]]] : []);
+    if (time < .5) continue;
+    if (drawn.length === 1) { assert.equal(drawn[0][1], 0, z + 'm'); seen.add(drawn[0][0]); continue; }
+    mixed++;
+    const [[near, inside], [far, outside]] = drawn;
+    assert.deepEqual([drawn.length, far - near, inside - 1], [2, 1, -1 - outside], z + 'm');
+  }
+  assert.deepEqual([...seen], [0, 1, 2]);
+  assert.ok(mixed >= 10 && mixed <= 20, mixed + '장 동안 섞는다');
+});
+
+test('화면 밖에 선 것과 건물에 가린 것은 보내지 않고, 경계 구는 보내는 것만 감싼다', () => {
+  const { mesh, camera, at } = road([40, 60, -80]);
+  at(0, 20);
+  assert.deepEqual([mesh.count, mesh.frustumCulled], [2, true]);
+  assert.ok(mesh.boundingSphere.radius < 12 && Math.abs(mesh.boundingSphere.center.z + 50) < 1);
+  // 20m 앞에 벽을 세운다.
+  hide(camera, [[-60, -20, 60, -20, -40, 60]]);
+  at(0, 20);
+  assert.equal(mesh.visible, false);
+  hide(camera, []);
+  at(0, 2);
+  assert.equal(mesh.count, 2, '드러나면 바로 다시 그린다');
 });
 
 test('이름판 그림을 그리다 떠나면 그리던 캔버스를 비운다', t => {

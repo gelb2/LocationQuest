@@ -1,5 +1,6 @@
 // 정본: design/landmarks/DONGDAEMUN-CANON.md — 광장·둑·앞길
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { openingLight } from '../mapped/flight-clock.js';
 import { dayTimeOf } from '../sun-path.js';
 import { Parts } from './parts.js';
@@ -296,7 +297,7 @@ function bank(west, ground, put) {
 
 export function assembleDongdaemunPlaza(group, plans, ground, solid) {
   const people = [], seen = new Set();
-  const put = (make, matrices, origin) => crowd(group, origin ? () => make().translate(-origin[0], 0, -origin[1]) : make, solid, matrices, { range: [0, 300] });
+  const put = (make, matrices, origin) => crowd(group, origin ? () => make().translate(-origin[0], 0, -origin[1]) : make, solid, matrices, { range: [0, drawRules().landmark.plain.wide] });
   for (const plan of plans) {
     if (plan.kind === '디디피') {
       apron(plan, ground, put);

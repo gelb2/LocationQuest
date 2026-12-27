@@ -5,7 +5,7 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { gpuTimes, sampleFootprints } from '../../../verification/web-instruments/system.mjs';
 
-const run = promisify(execFile), owner = fileURLToPath(new URL('./owner.py', import.meta.url));
+const run = promisify(execFile), owner = fileURLToPath(new URL('../../../tauri/scripts/owner.py', import.meta.url));
 const command = async (file, args) => (await run(file, args, { timeout: 6000, maxBuffer: 16 << 20 })).stdout;
 const seconds = time => time.split(/[-:]/).reverse().reduce((sum, part, i) => sum + Number(part) * [1, 60, 3600, 86400][i], 0);
 

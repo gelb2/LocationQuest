@@ -9,20 +9,28 @@ const room = 'vec3(.750, .667, .548) * (.20 + .26 * shade) + vec3(.065, .093, .1
 const pairs = [
   ['float bay = max(.5, vSkin.z / 20.);', `float wallFar = ${farShare}, wallFlat = 0.;\n      float bay = max(.5, vSkin.z / 20.);`],
   // 넓은 색 차이와 줄눈을 나누려고 같은 그림을 흐리게 한 번 더 읽던 것.
-  ['vec3 broad = textureGrad(finishColor, vec3(finAt, layer), dFdx(finAt) + vec2(.04, 0.), dFdy(finAt) + vec2(0., .04)).rgb, mean = max(finishMean[int(layer + .5)], vec3(.02));', `vec2 finAcross = dFdx(finAt), finDown = dFdy(finAt), wallAcross = dFdx(wallAt), wallDown = dFdy(wallAt);
+  ['vec3 broad = textureGrad(finishColor, vec3(finAt, layer), finRight + vec2(.04, 0.), finBelow + vec2(0., .04)).rgb, mean = max(finishMean[int(layer + .5)], vec3(.02));', `vec2 wallAcross = dFdx(wallAt), wallDown = dFdy(wallAt);
       wallFlat = wallFar * smoothstep(.07, .11, max(length(wallAcross), length(wallDown)));
       vec3 broad = fc.rgb, mean = max(finishMean[int(layer + .5)], vec3(.02));
-      if (wallFlat < 1.) { broad = mix(textureGrad(finishColor, vec3(finAt, layer), finAcross + vec2(.04, 0.), finDown + vec2(0., .04)).rgb, fc.rgb, wallFlat); }`],
+      if (wallFlat < 1.) { broad = mix(textureGrad(finishColor, vec3(finAt, layer), finRight + vec2(.04, 0.), finBelow + vec2(0., .04)).rgb, fc.rgb, wallFlat); }`],
   ['if (interior > 0.) {', `if (interior > 0. && wallFar >= 1.) { wallTexel.rgb = mix(wallTexel.rgb, ${room}, .56 * interior); }\n      else if (interior > 0.) {`],
   ['+ lamp * vec3(.48, .34, .16) + vec3(.06, .09, .11);', `+ lamp * vec3(.48, .34, .16) + vec3(.06, .09, .11);\n        roomLight = mix(roomLight, ${room}, wallFar);`],
-  ['float drip = smoothstep(.40, .74, run.r), wall = ', 'float wall = '],
+  ['      float drip = smoothstep(.40, .74, run.r);\n', ''],
   ['smoothstep(.5, .78, blot.r)', 'spots'], ['smoothstep(.3, .8, blot.r)', 'faded'],
-  ['smoothstep(.42, .60, texture2D(wallDetail, wallAt / 1.9).r)', 'chipped'],
+  ['vec2 chipAt = wallAt / 1.9, chipRight = dFdx(chipAt), chipBelow = dFdy(chipAt);', ''],
+  ['if (worn * nearWall > 0.) worn = worn * smoothstep(.42, .60, textureGrad(wallDetail, chipAt, chipRight, chipBelow).r) * nearWall; else worn = 0.;', 'worn *= chipped * nearWall;'],
   ['.7 * run.g;', '.7 * splash;'],
-  ['vec4 stain = texture2D(wallDetail, wallAt / vec2(31., 23.) + vRim.z * 5.);', ''], ['float grain = texture2D(wallDetail, wallAt / .55).r;', ''],
+  [`vec2 stainAt = wallAt / vec2(31., 23.) + vRim.z * 5., stainRight = dFdx(stainAt), stainBelow = dFdy(stainAt), grainAt = wallAt / .55, grainRight = dFdx(grainAt), grainBelow = dFdy(grainAt);
+      vec4 stain = vec4(0.);
+      float grain = 0.;
+      if (wall > 0.) stain = textureGrad(wallDetail, stainAt, stainRight, stainBelow);
+      if (wall * nearWall > 0.) grain = textureGrad(wallDetail, grainAt, grainRight, grainBelow).r;`, ''],
   ['smoothstep(.3, .7, stain.b)', 'tone'],
   // 얼룩 그림을 평균한 값이다: 빗물 자국, 옅은 얼룩, 바랜 얼룩, 밑동, 넓은 때, 결, 닳은 모서리.
-  ['vec4 blot = texture2D(wallDetail, wallAt / vec2(13., 9.) + vRim.z * 7.), run = texture2D(wallDetail, vec2(wallAt.x / 3.3 + vRim.z, wallAt.y / 41.));', `float drip = .319, spots = .192, faded = .372, splash = .264, tone = .494, grain = .486, chipped = 0.;
+  [`vec2 blotAt = wallAt / vec2(13., 9.) + vRim.z * 7., blotRight = dFdx(blotAt), blotBelow = dFdy(blotAt);
+      vec4 blot = vec4(0.);
+      if (wall > 0.) blot = textureGrad(wallDetail, blotAt, blotRight, blotBelow);
+      vec4 run = texture2D(wallDetail, vec2(wallAt.x / 3.3 + vRim.z, wallAt.y / 41.));`, `float drip = .319, spots = .192, faded = .372, splash = .264, tone = .494, grain = .486, chipped = 0.;
       if (wallFar < 1.) {
         vec2 tall = vec2(3.3, 41.), wide = vec2(13., 9.), broadest = vec2(31., 23.);
         vec4 blot = textureGrad(wallDetail, wallAt / wide + vRim.z * 7., wallAcross / wide, wallDown / wide), run = textureGrad(wallDetail, wallAt / tall + vec2(vRim.z, 0.), wallAcross / tall, wallDown / tall);
@@ -32,9 +40,7 @@ const pairs = [
         grain = mix(textureGrad(wallDetail, wallAt / .55, wallAcross / .55, wallDown / .55).r, grain, wallFar);
         chipped = smoothstep(.42, .60, textureGrad(wallDetail, wallAt / 1.9, wallAcross / 1.9, wallDown / 1.9).r) * (1. - wallFar);
       }`],
-  // 요철. 기울기는 갈라지기 전에 잰다.
-  ['        vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(finAt), st1 = dFdy(finAt);\n        vec3 N = ', '        vec3 N = '],
-  ['vec3 mapN = vec3((fd.rg', 'vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 st0 = dFdx(finAt), st1 = dFdy(finAt);\n        if (wallFlat < 1.) {\n        vec3 mapN = vec3((fd.rg'],
+  ['vec3 mapN = vec3((fd.rg', 'if (wallFlat < 1.) {\n        vec3 mapN = vec3((fd.rg'],
   ['smoothstep(.22, .58, roughnessFactor + .2)));', 'smoothstep(.22, .58, roughnessFactor + .2) * (1. - wallFlat)));\n        }'],
 ];
 const takes = ({ userData, isMeshStandardMaterial }) => Boolean(isMeshStandardMaterial && userData.skinned);

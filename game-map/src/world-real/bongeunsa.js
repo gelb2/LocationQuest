@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { haetaePair } from './samseong-plazas.js';
 import { frameOf } from '../mapped/frame.js';
 import { Parts } from './parts.js';
@@ -477,7 +478,7 @@ function drawBuddha(parts, plain, levels) {
 export function assembleBongeunsa(group, plan, material, roof, frame) {
   const [x, z] = plan.point;
   const matrix = [new THREE.Matrix4().makeRotationY(Math.atan2(...plan.axis)).setPosition(x, plan.floor, z)];
-  const model = plain => {
+  const { gate } = drawRules(), model = plain => {
     const parts = new Parts();
     if (plan.thing === mireuk) drawBuddha(parts, plain, plan.levels);
     else if (plan.thing === jinyeomun) {
@@ -489,7 +490,7 @@ export function assembleBongeunsa(group, plan, material, roof, frame) {
     return parts.build();
   };
   if (plan.thing === mireuk || plan.thing === jinyeomun) {
-    crowd(group, () => model(false), material, matrix, { range: [0, 170] });
-    crowd(group, () => model(true), material, matrix, { range: [170, 3000] });
-  } else crowd(group, () => model(true), material, matrix, { range: [0, 3000] });
+    crowd(group, () => model(false), material, matrix, { range: [0, gate.impostor.m] });
+    crowd(group, () => model(true), material, matrix, { range: [gate.impostor.m, gate.end.m] });
+  } else crowd(group, () => model(true), material, matrix, { range: [0, gate.end.m] });
 }

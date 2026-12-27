@@ -1,5 +1,6 @@
 // 정본: [도하](../../../design/BATTLE-CANON.md#도하)
 import * as T from 'three';
+import { pickAtDraw, stages } from './effect-view.js';
 import { dampLife } from './ford.js';
 
 export const finish = `
@@ -85,18 +86,28 @@ export function traces(uniforms, dry) {
     `,
   });
   const mesh = new T.Mesh(geo, mat);
-  mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = dry ? 7 : 8;
-  let at = 0, until = 0;
+  mesh.visible = false; mesh.renderOrder = dry ? 7 : 8;
+  // 남아 있는 자국을 모두 담는 네모. 자국 하나는 가운데에서 `half` 안에 있다.
+  const half = dry ? 2 : 7, lives = new Float32Array(count);
+  let at = 0, until = 0, now = 0;
+  pickAtDraw(mesh, stages.splash.end, 0, box => {
+    box.fill(Infinity, 0, 3); box.fill(-Infinity, 3, 6);
+    for (let i = 0; i < count; i++) {
+      if (stamps.getW(i) < 0 || now > stamps.getW(i) + lives[i]) continue;
+      for (let k = 0; k < 3; k++) { const middle = stamps.getComponent(i, k); box[k] = Math.min(box[k], middle - half); box[k + 3] = Math.max(box[k + 3], middle + half); }
+    }
+  });
   return {
     mesh,
     add(x, y, z, time, yaw, gradeX, gradeZ, life) {
       stamps.setXYZW(at, x, y, z, time);
       shapes.setXYZW(at, yaw, gradeX, gradeZ, life);
+      lives[at] = life;
       stamps.needsUpdate = shapes.needsUpdate = true;
       at = (at + 1) % count;
       until = Math.max(until, time + life);
     },
-    draw(time) { mesh.visible = time < until; },
+    draw(time) { now = time; mesh.visible = time < until; },
     dispose() { geo.dispose(); mat.dispose(); },
   };
 }

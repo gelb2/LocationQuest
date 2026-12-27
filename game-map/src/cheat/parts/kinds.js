@@ -20,7 +20,7 @@ export const kinds = {
 /** 전투 장면의 이름. 묶음이나 재질의 이름이 이 꼴로 시작하면 그 종류다. */
 const battleNames = [
   // 적과 잔해를 기종별로 묶은 메시. 그림자는 둘이 한 메시라 끌 때 그리는 쪽에서 뺀다(battle/unit-draw.js 의 hidden).
-  ['enemies', /^Enemies /], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/],
+  ['enemies', /^(Enemies |Impostor enemy)/], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/],
   ['dust', /^Battle dust/], ['grit', /^Battle grit/], ['flames', /^Battle flames/], ['flak', /^Battle flak/], ['sprites', /^Battle sprites/], ['cracks', /^Battle crack/],
   ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows)/], ['ruins', /^(?:Ruin wall|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
 ];
@@ -28,9 +28,9 @@ const battleNames = [
 const mapNames = [
   ['farHouses', /^(?:Far buildings|Far N Seoul Tower|Far Lotte World Tower|Lotte World Tower|63 Building)/],
   ['roofs', /^(?:Far tiled roofs|Tiled roofs|Roof (?:skyline|props))/],
-  ['sky', /^River sky/], ['far', /^Far /],
+  ['sky', /^Impostor sky/], ['far', /^(?:Far |Impostor ridge)/],
   ['water', /^(?:GyeonganSurveyWater|River shore|Object reflections)/],
-  ['trees', /^(?:Distant trees|Near tree|Close grass|Namsan flower beds|Season air|Weather points)/],
+  ['trees', /^(?:Distant trees|Near tree|Felled tree |Impostor felledTree|Close grass|Namsan flower beds|Season air|Weather points)/],
   ['ads', /^(?:Ground ad|Sky ad|Ad traffic|Ad sheets)/],
   ['signs', /^(?:Shop signs|Blade signs|Factory signs|Wall letters)/],
   ['cars', /^(?:Car paint|Coach|Walkers|Herons|Pilotis cars)/],
@@ -39,7 +39,7 @@ const mapNames = [
   ['rails', /^(?:Rail |Rails|Sleepers|Concrete sleepers)/],
   ['roads', /^(?:Road |Street records|Lamp pools)/],
   ['ground', /^(?:Wet banks|Bare earth|Site |Tunnel |Brook walls|Pooled ground)/],
-  ['props', /^(?:Street |Bank stones|Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark)/],
+  ['props', /^(?:Street |Impostor wire|Bank stones|Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark)/],
   ['walls', /^(?:Building (?:part walls|trims|foundations)|Wall props|Pilotis|Factory |Shop |Greenhouses|Timber halls|Fortress wall)/],
   ['named', /^(?:Named buildings|Building parts|Jongno named buildings|Seoul civic buildings|동대문디자인플라자|N Seoul Tower|Bongeunsa|관훈동|삼원빌라|stadium|Parts (?:model|wall))/],
 ];
@@ -92,6 +92,8 @@ const listed = [
   { id: '2.wet', name: '젖은 길의 반사', acts: ['wet'] },
   { id: '2.finish', name: '화면 다듬기(마지막 합치기를 그냥 옮기기로)', acts: ['finish'] },
   { id: '2.edges', name: '가장자리 다듬기', acts: ['edges'] },
+  // 3번(전차를 가린 건물을 옅게 하는 일)과 다르다. 건물에 가린 것을 빼지 않고 모두 보낸다(gate/cover-off.js). 화면은 같고, 켠 값에서 끈 값을 뺀 것이 이 컬링이 줄이는 시간이다.
+  { id: '3.cull', name: '건물에 가린 것 빼기를 멈추고 모두 보내기, 화면 같음', acts: ['coverOff'] },
   { id: '5.draw', name: '적과 부서진 적 그리기만', hide: ['enemies', 'wrecks', 'unitShade'] },
   { id: '5.foes', name: '적 그리기만', hide: ['enemies'] },
   { id: '5.wrecks', name: '부서진 적 그리기만', hide: ['wrecks'] },
@@ -132,12 +134,12 @@ const listed = [
   { id: '2.joined', name: '번짐 네 단계를 1/4 그림에 모아 네 번만 읽기(줄이는 패스 셋, 더하는 패스 셋), 번짐이 조금 달라짐', acts: ['glowJoined'], apart: ['act bloom', 'act finish'] },
   { id: '10.edge', name: '땅의 버리기 가운데 평면도 밖만 빼기', acts: ['cutEdge'], apart: ['act cutBoth', 'ground'] },
   { id: '10.bare', name: '땅의 버리기 둘 다 빼기(물 자리의 땅이 보임, 재는 용도)', acts: ['cutBoth'], apart: ['ground'] },
+  { id: '10.old', name: '물 없는 칸의 땅에도 버리기를 넣기(두 재질로 나누기 전)', acts: ['cutOld'], apart: ['act cutEdge', 'act cutBoth', 'ground'] },
   { id: '10.bank', name: '젖은 물가의 버리기 빼기', acts: ['cutBank'], apart: ['ground'] },
   { id: '10.concrete', name: '다리와 고가 콘크리트의 버리기 빼기', acts: ['cutConcrete'], apart: ['bridges'] },
   { id: '11.cut', name: '물의 버리기 빼기(먼 끝이 보임, 재는 용도)', acts: ['cutWater'], apart: ['water'] },
   { id: '12.fences', name: '담장과 옹벽의 버리기 빼기(전차를 가려도 옅어지지 않음, 재는 용도)', acts: ['cutWalls'], apart: ['props'] },
   { id: '13.farCut', name: '먼 땅과 먼 강, 먼 다리의 버리기 빼기(가까운 땅과 겹침, 재는 용도)', acts: ['cutFar'], apart: ['far'] },
-  { id: '13.ridgeCut', name: '능선의 버리기 빼기(가까운 쪽이 보임, 재는 용도)', acts: ['cutRidge'], apart: ['far'] },
   ...leanListed, ...lodListed, ...wreckListed,
 ];
 /** 표에 적는 항목의 이름. 다음에 고칠 하나를 정하는 도구(verification/frame-parts)와 커밋 훅이 이 이름으로 읽는다. */

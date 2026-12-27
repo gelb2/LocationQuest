@@ -35,7 +35,7 @@ test('스위치는 있는 종류만 끄고 번호가 겹치지 않는다', () =>
 test('코드에 적힌 물체의 이름은 모두 종류표에 있다', () => {
   // 그리지 않는 묶음, 그림자에만 쓰는 재질, 건물의 고유 이름, 도형으로 원래 메시를 찾는 조각이다.
   // 'Fused '는 적·부서진 적·호위전차·내 전차가 함께 쓰는 이름이라 붙어 있는 유닛으로 가른다(cheat-switches.test.js).
-  const known = new Set(['Fused ', 'Battle', 'Battle shadow', 'part shadow', 'Program hold', 'Environment light', 'Cover pieces', 'Cover piece', '중앙하이츠빌라 A동', 'N서울타워', 'GA타워']);
+  const known = new Set(['Fused ', 'Battle', 'Unit draws', 'Unit impostors', 'Battle shadow', 'part shadow', 'Program hold', 'Environment light', 'Cover pieces', 'Cover piece', '중앙하이츠빌라 A동', 'N서울타워', 'GA타워']);
   const read = folder => readdirSync(join(source, folder), { recursive: true }).filter(file => file.endsWith('.js') && !file.includes('.test.')).flatMap(file => [...readFileSync(join(source, folder, file), 'utf8').matchAll(/\.name = '([^']+)'/g)].map(([, name]) => name));
   const names = [...read('battle'), ...read('world-real')];
   assert.ok(names.length > 60, '이름을 읽지 못함 ' + names.length);
@@ -151,4 +151,13 @@ test('최소제곱과 t 값', () => {
   assert.deepEqual(solve([], thirteen, 'mean'), { used: 0 });
   assert.deepEqual([periodOf([[16.6, 33.3, 16.7]]), periodOf([[8.3, 8.4, 16.6]])], [1000 / 60, 1000 / 120]);
   assert.equal(keys.length, 5);
+});
+test('시뮬레이터 회차는 항목 없이 바퀴만 달리고, 항목이나 시점과 함께 주면 받지 않는다', async () => {
+  const { partDefaults, partFaults } = await import('./cheat/parts/run.js'), faults = wanted => partFaults({ ...partDefaults, ...wanted }, []);
+  assert.deepEqual(faults({ items: [], rounds: 5 }), []);
+  assert.match(faults({ items: [] }).join(), /잴 항목이 없습니다/);
+  assert.match(faults({ items: ['walls'], rounds: 5 }).join(), /항목과 시점을 주지 않습니다/);
+  assert.match(faults({ items: [], rounds: 5, view: '탑뷰' }).join(), /항목과 시점을 주지 않습니다/);
+  // 둘씩, 셋씩 끄는 바퀴를 빼면 항목마다 한 번과 모두 끈 한 번, 모두 켠 바퀴만 남는다.
+  assert.deepEqual([...new Set(laps(thirteen, 1, { every: 4, pairs: 0, triples: 0 }).flat().map(({ kind }) => kind))].sort(), ['all', 'base', 'one']);
 });
