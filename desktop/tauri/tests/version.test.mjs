@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { service, title } from '../../../scripts/app-name.mjs';
 import { site } from '../scripts/site.mjs';
 import { versionOf } from '../scripts/version.mjs';
 
@@ -26,16 +28,18 @@ test('develop 에서 나온 가지도 그 안에 든 운영 판의 번호를 받
   assert.equal(versionOf(root, 'v1.0.9^2').version, '1.0.9');
 });
 
-test('앱용 웹 빌드는 정식과 치트를 나누고 게임, 입력 코드나 잠긴 의존성이 바뀌면 다시 만든다', t => {
+test('앱용 웹 빌드는 정식과 치트를 나누고 앱의 이름을 적으며 게임, 입력 코드, 이름이나 잠긴 의존성이 바뀌면 다시 만든다', t => {
   const { root, git } = repository(t);
+  // 이름을 정하는 파일과 이름표는 저장소의 것을 그대로 넣는다.
+  const real = ['scripts/app-name.mjs', 'public/manifest.webmanifest'], repo = fileURLToPath(new URL('../../../', import.meta.url));
   const write = file => {
     mkdirSync(join(root, file, '..'), { recursive: true });
-    writeFileSync(join(root, file), file);
+    if (real.includes(file)) copyFileSync(join(repo, file), join(root, file)); else writeFileSync(join(root, file), file);
   };
   const own = join(root, 'desktop');
   git('init', '-qb', 'sample');
   const inputs = ['game-map/a.js', 'game-mode/b.js', 'src/shared/c.js', 'package-lock.json',
-    'desktop/scripts/site.mjs', 'desktop/scripts/desktop.config.mjs', 'desktop/scripts/edition.mjs', 'desktop/web/files.js'];
+    'desktop/scripts/site.mjs', 'desktop/scripts/desktop.config.mjs', 'desktop/scripts/edition.mjs', 'desktop/web/files.js', ...real];
   inputs.forEach(write);
   git('add', '--', ...inputs);
   git('commit', '-qm', '시험 준비');
@@ -44,7 +48,8 @@ test('앱용 웹 빌드는 정식과 치트를 나누고 게임, 입력 코드�
     assert.ok(to.startsWith(join(root, '.local-data', 'tauri')));
     assert.equal(options.cwd, join(root, part));
     assert.equal(node, process.execPath);
-    mkdirSync(to, { recursive: true });
+    mkdirSync(join(to, 'assets'), { recursive: true });
+    for (const file of ['home.html', 'assets/boot.js']) writeFileSync(join(to, file), `"${service}"`);
     built.push([part, options.env.LQ_CHEAT]);
   };
   const reuse = () => site(root, own, false, true, fake);
@@ -55,10 +60,16 @@ test('앱용 웹 빌드는 정식과 치트를 나누고 게임, 입력 코드�
   const cheat = site(root, own, true, false, fake);
   assert.notEqual(cheat, standard);
   assert.deepEqual(built, [['game-map', '0'], ['game-mode', '0'], ['game-map', '1']]);
+  for (const folder of [standard, cheat]) {
+    for (const file of ['home.html', 'assets/boot.js']) assert.equal(readFileSync(join(folder, 'game-map', file), 'utf8'), `"${title}"`);
+    assert.equal(JSON.parse(readFileSync(join(folder, 'manifest.webmanifest'), 'utf8')).name, title);
+  }
+  assert.equal(JSON.parse(readFileSync(join(root, 'public/manifest.webmanifest'), 'utf8')).name, service);
   for (const name of inputs) {
     writeFileSync(join(root, name), '고침');
-    assert.throws(reuse, /다시 만드세요/);
+    assert.throws(reuse, /다시 만드세요/, name);
     write(name);
+    assert.equal(reuse(), standard, name);
   }
   assert.throws(() => site(root, own, false, false, () => { throw new Error('중단'); }), /중단/);
   assert.throws(reuse, /다시 만드세요/);
