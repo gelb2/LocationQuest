@@ -13,7 +13,7 @@ globalThis.Worker = class {
   terminate() { this.ended = true; }
   async reply(run) {
     for (const job of this.jobs.splice(0)) {
-      if (job.spent) { this.spent = (this.spent ?? 0) + 1; continue; }
+      if (job.spent) continue;
       const made = run(job);
       this.onmessage({ data: structuredClone({ id: job.id, ...made }, { transfer: [made.buffer] }) });
     }
@@ -99,7 +99,7 @@ test('부순 장부터 층 묶음을 걸 때까지 화면은 모형을 읽거나
   await thread()?.reply(cutJob);
   for (let i = 0; !b.group && i < 4; i++) site.step(1);
   assert.equal(opened, 0, `화면에서 ${opened}번 잘랐다`);
-  assert.ok(b.model === undefined, '모형을 화면에서 읽었다');
+  assert.ok(!b.model?.length, '모형을 화면에서 읽었다');
   assert.equal(falls.length, 0, '떼어 낸 장에 무너졌다');
   site.step(1);
   assert.ok(falls.length === 1 && falls[0] === b);
@@ -187,6 +187,84 @@ test('맡긴 건물의 조각이 닫히거나 도시를 복구하면 온 답을 
     assert.equal(field.cutsAhead().waiting, 0, way);
     reset();
   }
+});
+
+// 7a29457e2 에는 전투를 나갈 때 놓는 길이 없어 field.clearCuts 에서 실패한다.
+test('전투를 나가면 잘라 둔 조각을 놓고, 스레드에 남은 일의 답도 버린다', async t => {
+  t.after(() => { reset(); Object.assign(site.tank.position, { x: 0, z: 0 }); });
+  const { b } = stand(hall);
+  Object.assign(site.tank.position, { x: b.x + b.w / 2 + 30, z: b.z });
+  site.step(13);
+  await thread().reply(cutJob);
+  const { buffer } = b.ahead.made;
+  assert.ok(buffer.byteLength > 1e6);
+  field.clearCuts();
+  assert.ok(!b.ahead && b.model === undefined);
+  assert.equal(field.cutsAhead().held, 0);
+  assert.equal(buffer.byteLength, 0, '자리를 바로 놓지 않았다');
+  // 무너지는 중에 나갔다. 늦게 온 답은 쌓이지 않고, 돌아오면 다시 맡겨 마저 무너진다.
+  hit(b);
+  field.clearCuts();
+  await thread().reply(cutJob);
+  assert.equal(field.cutsAhead().held, 0);
+  site.step(1);
+  assert.ok(!b.group && b.ahead, '돌아와서 다시 맡기지 않았다');
+  await thread().reply(cutJob);
+  site.step(1);
+  assert.ok(b.group);
+  assert.ok(drawn(b).every(([triangles]) => triangles > 0));
+});
+
+// 7a29457e2 는 무너진 채의 수만큼 한꺼번에 맡겨 첫 확인에서 실패한다.
+test('큰 건물 다섯 채가 한꺼번에 무너져도 세 채씩만 맡기고 모두 떼어 낸다', async t => {
+  t.after(reset);
+  const river = [sights[0][2], sights[2][2]], { find } = modelTile(site, '-19_3', item => river.includes(item.id));
+  const large = [...river.map(key => find(key)), ...[sights[1], office, hall].map(sight => stand(sight).b)], { asked } = field.cutsAhead();
+  for (const b of large) hit(b);
+  assert.equal(field.cutsAhead().asked - asked, 3);
+  const parted = new Set();
+  for (let i = 0; parted.size < 5 && i < 40; i++) {
+    await thread().reply(cutJob);
+    const { waiting, shelf } = field.cutsAhead();
+    assert.ok(waiting + shelf <= 3, `${waiting + shelf}채`);
+    site.step(1);
+    for (const b of large) if (b.group) parted.add(b);
+  }
+  assert.equal(parted.size, 5);
+  assert.equal(field.cutsAhead().held, 0);
+});
+
+// 7a29457e2 는 GPU에만 있는 배열을 바로 읽어, 휴대폰에서 페이지가 GPU를 기다린다. 첫 확인에서 실패한다.
+test('배열이 GPU에만 있으면 읽을 자리로 다 옮겨진 뒤에 넘긴다', async t => {
+  t.after(reset);
+  const { b, tile } = stand(hall), { attributes: { position } } = tile.owned.get(b.item.id)[0].mesh.geometry;
+  let moved = false;
+  position.ahead = () => moved;
+  thread().jobs.length = 0;
+  hit(b);
+  site.step(2);
+  assert.equal(thread().jobs.length, 0, '옮겨지기 전에 읽었다');
+  moved = true;
+  site.step(1);
+  assert.equal(thread().jobs.length, 1);
+  await thread().reply(cutJob);
+  site.step(1);
+  assert.ok(b.group);
+});
+
+// 옮겨지기를 기다리던 건물이 맡긴 목록에 남으면 한 번에 한 채만 미리 맡기는 규칙에 걸려 뒤의 건물을 하나도 맡기지 못한다. 7a29457e2 는 기다리지 않고 바로 넘겨 첫 확인에서 실패한다.
+test('배열이 옮겨지기 전에 전차가 지나치면 맡긴 것에서 뺀다', t => {
+  t.after(() => { reset(); Object.assign(site.tank.position, { x: 0, z: 0 }); });
+  const { b, tile } = stand(hall), near = { x: b.x + b.w / 2 + 30, z: b.z }, { attributes: { position } } = tile.owned.get(b.item.id)[0].mesh.geometry;
+  position.ahead = () => false;
+  thread().jobs.length = 0;
+  Object.assign(site.tank.position, near);
+  site.step(13);
+  assert.deepEqual([thread().jobs.length, field.cutsAhead().waiting], [0, 1]);
+  Object.assign(site.tank.position, { x: near.x + 400, z: b.z });
+  site.step(13);
+  assert.equal(field.cutsAhead().waiting, 0);
+  assert.ok(!b.ahead);
 });
 
 test('반정밀도 실수를 three.js 와 같은 값으로 적는다', async () => {

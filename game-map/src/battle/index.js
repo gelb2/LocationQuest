@@ -476,6 +476,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     dispose() {
       // 떠난 전투가 잔해의 조각을 붙들고 있으면 첫 화면이 예약한 칸이 비지 않는다.
       hooks.keepTile = undefined;
+      field.clearCuts();
       debrief.stop();
       field.boards.settle();
       bay.shut();

@@ -19,13 +19,15 @@ export function ruinCuts(mats, paint, roofs, cover) {
   const frames = ruinMounts(retire);
   const gather = buildingParts(mats, paint.trims, roofs), stack = buildingTiers(mats, paint.trims, cover), ahead = cutsAhead();
 
-  /** 한 채를 층 묶음으로 떼어 낸다. `ready` 는 작업 스레드가 미리 자른 조각이다(cut-ahead.js). 없으면 여기서 자른다. */
-  function separate(b, ready = ahead.take(b)) {
+  /** 한 채를 층 묶음으로 떼어 낸다. 작업 스레드가 자르고 있으면 서 있는 채로 두고, 부른 쪽이 다음에 다시 부른다. */
+  function separate(b) { if (!b.group && !ahead.waiting(b)) cutNow(b); }
+  /** 기다리지 않고 떼어 낸다. 작업 스레드가 미리 자른 조각이 있으면 걸고, 없으면 여기서 자른다. `sample` 은 로딩에서 데울 때 거는 상자다. */
+  function cutNow(b, sample) {
     if (b.group || b.lasting) return;
-    const own = ready ? null : modelOf(b);
+    const ready = sample ?? ahead.take(b), own = ready ? null : modelOf(b);
     // 지도가 벽을 짓지 않은 자리다. 모형의 부품이 없으면 보통 건물을 대신 세우지 않는다.
     if (!ready && b.special && !own) return;
-    if (ready && !ready.sample) { b.special = true; b.h = ready.h; b.isTall = ready.tall; }
+    if (ready && !sample) { b.special = true; b.h = ready.h; b.isTall = ready.tall; }
     cutAt = field.clock;
     const { item, tile } = b;
     b.facadeMat = paint.shardOf(item);
@@ -60,6 +62,7 @@ export function ruinCuts(mats, paint, roofs, cover) {
     for (const tier of b.tiers) { tier.grp.visible = false; tier.grp.userData.house = null; giveBack(tier.grp); }
     frames.giveBack(b);
     Object.assign(b, { stood: null, tiers: [], tears: null, group: null, pivot: null, coreMesh: null });
+    ahead.forget(b);
     swapped.delete(b);
     const at = parted.indexOf(b);
     if (at >= 0) parted.splice(at, 1);
@@ -80,7 +83,7 @@ export function ruinCuts(mats, paint, roofs, cover) {
     return soon;
   }
   return {
-    parted, separate, unpart, drop, ahead,
+    parted, separate, cutNow, unpart, drop, ahead,
     /** 이번 프레임에 이미 한 채를 잘랐다. */
     busy: () => cutAt === field.clock,
     tearNext() { nextTear()?.tears.shift()(); },
@@ -95,12 +98,12 @@ export function ruinCuts(mats, paint, roofs, cover) {
     forgetReturning() { swapped.clear(); },
     /** 건물을 처음 떼어 낼 때는 자르는 코드가 처음 돌아 다음부터의 네 배가 걸린다. 로딩에서 한 채를 떼었다가 그대로 되돌린다. */
     rehearse(b) {
-      separate(b);
+      cutNow(b);
       while (b.tears.length) b.tears.shift()();
       retire(b);
       // 미리 자른 조각을 거는 코드도 로딩에서 한 번 돌린다.
-      const ready = ahead.sample(paint.shardOf(b.item));
-      if (ready) { separate(b, ready); retire(b); }
+      const sample = ahead.sample(paint.shardOf(b.item));
+      if (sample) { cutNow(b, sample); retire(b); }
       cutAt = -1;
     },
     reserve: lifetime => frames.reserve(lifetime, drop),

@@ -43,19 +43,15 @@ export function wireRuins(renderer, world) {
     field.onCollapse(b);
   }
   const ahead = [], around = [];
-  /** 45m 안에 든 모형은 부품을 미리 읽거나 큰 것은 작업 스레드에 맡기고, 달려가는 앞 14m 안의 건물 한 채는 미리 떼어 낸다. 닿거나 무너지는 순간에 하지 않는다. */
+  /** 45m 안에 든 모형은 부품을 미리 읽고, 달려가는 앞 14m 안의 건물 한 채는 미리 떼어 낸다. 닿거나 무너지는 순간에 하지 않는다. */
   function warm() {
     if (field.tick % 12) return;
-    const { x, z } = tankRoot.position;
+    const { x, z } = tankRoot.position, way = Math.sign(late.steeringPolicy.linearVel), sin = Math.sin(tankRoot.rotation.y) * way, cos = Math.cos(tankRoot.rotation.y) * way;
+    // 큰 모형은 작업 스레드가 맡는다(cut-ahead.js). 맡은 모형은 아래에서 읽지 않는다.
     cuts.ahead.tidy(x, z);
-    const way = Math.sign(late.steeringPolicy.linearVel), sin = Math.sin(tankRoot.rotation.y) * way, cos = Math.cos(tankRoot.rotation.y) * way;
-    if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && !b.over && !b.lasting && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; if (!cuts.ahead.waiting(b)) cuts.separate(b); return; }
-    for (const b of field.near(x, z, 45, around)) {
-      if (b.isDeck || b.state !== 'intact' || b.group || b.tile.state !== 'built' || b.model !== undefined || !modelled(b)) continue;
-      if (cuts.ahead.large(b)) { if (cuts.ahead.prepare(b)) return; continue; }
-      modelOf(b);
-      if (b.model !== undefined) return;
-    }
+    for (const b of field.near(x, z, 45, around)) if (!b.isDeck && b.state === 'intact' && !b.group && b.tile.state === 'built') cuts.ahead.prepare(b);
+    if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && !b.over && !b.lasting && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; cuts.separate(b); return; }
+    for (const b of field.near(x, z, 45, around)) if (!b.isDeck && b.state === 'intact' && b.tile.state === 'built' && b.model === undefined && modelled(b)) { modelOf(b); if (b.model !== undefined) return; }
   }
 
   wireCrumble();
@@ -64,7 +60,7 @@ export function wireRuins(renderer, world) {
     // 기관포 몇 발로는 떼어 내지 않는다. 체력의 8% 가 깎일 때 층 묶음으로 바꾼다.
     beforeDamage: (b, dmg) => { if (!b.isDeck && !b.group && b.maxHp - b.hp + dmg > b.maxHp * .08) waiting.add(b); },
     /** 밀기 시작한 건물을 층 묶음으로 떼어 낸다. 따로 서야 떨린다. */
-    part: b => { if (!b.group && !cuts.ahead.waiting(b)) cuts.separate(b); },
+    part: b => { if (!b.group) cuts.separate(b); },
     /** 가까운 한 채로 자르는 코드를 로딩에서 한 번 돌린다. */
     rehearseCut(x, z) {
       const b = field.near(x, z, 80, around).find(b => !b.isDeck && !b.lasting && b.state === 'intact' && !b.group && b.tile.state === 'built' && !modelled(b));
@@ -82,7 +78,7 @@ export function wireRuins(renderer, world) {
         const ready = b.state === 'intact' && !b.group && b.tile.state !== 'gone';
         if (ready && cuts.ahead.waiting(b)) continue;
         // 따로 만든 모형은 읽는 일과 자르는 일을 다른 프레임에 한다.
-        if (ready && !cuts.ahead.large(b) && b.model === undefined && modelled(b) && modelOf(b)) return;
+        if (ready && b.model === undefined && modelled(b) && modelOf(b)) return;
         waiting.delete(b);
         if (ready) { cuts.separate(b); return; }
       }
@@ -141,7 +137,6 @@ export function wireRuins(renderer, world) {
         const standing = field.tiles.get(b.tile.id) === b.tile && b.tile.state !== 'gone';
         rubble.clear(b);
         restoreModel(b);
-        cuts.ahead.forget(b);
         cuts.drop(b);
         world.roofs?.unveil(b.tile, b.id);
         book.erase(b);
@@ -210,6 +205,7 @@ export function wireRuins(renderer, world) {
       cuts.ahead.open(lifetime);
       field.cutsReady = cuts.ahead.ready;
       field.cutsAhead = cuts.ahead.counts;
+      field.clearCuts = cuts.ahead.clear;
       field.buildingCounts = cuts.counts;
       mountPieces(rubbleGroup, lifetime, mats.bridge);
       field.wallCracks.mount(rubbleGroup, lifetime);

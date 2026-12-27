@@ -9,6 +9,9 @@ export const boxStep = 300;
 /** 모형의 `slot` 은 부품 모형의 `skin` 과 폭이 같아 같은 자리에 담는다(cut.js). */
 const seat = name => name === 'slot' ? 'skin' : name;
 
+/** 다 쓴 배열의 자리를 쓰레기 수집을 기다리지 않고 바로 놓는다. 한 채에 수 MB라 여러 채가 이어지면 스레드에 쌓인다. */
+export function release({ buffer }) { if (buffer.byteLength) buffer.transfer?.(0); }
+
 const wide = new Float32Array(1), bits = new Uint32Array(wide.buffer);
 let halves;
 /** 반정밀도 실수를 푼 값 65,536개. three.js 의 `fromHalfFloat` 과 같은 값이다. */
@@ -50,6 +53,7 @@ export function modelSoup({ first, count, index, attributes, shift }) {
       else for (let c = 0; c < size; c++) into[to + c] = array[from + c];
     }
   }
+  release(kept);
   return out;
 }
 
@@ -60,13 +64,18 @@ function writer(bytes) {
   return {
     /** 바이트 `size` 만큼의 자리. 4바이트에 맞춘다. */
     take(size) {
-      if (at + size > buffer.byteLength) { const more = new ArrayBuffer(Math.ceil((at + size) * 1.25 / 4) * 4); new Uint8Array(more).set(new Uint8Array(buffer, 0, at)); buffer = more; }
+      if (at + size > buffer.byteLength) { const more = new ArrayBuffer(Math.ceil((at + size) * 1.25 / 4) * 4), old = new Uint8Array(buffer, 0, at); new Uint8Array(more).set(old); release(old); buffer = more; }
       const from = at;
       at += Math.ceil(size / 4) * 4;
       return from;
     },
     get buffer() { return buffer; },
-    done: () => at < buffer.byteLength * .8 ? buffer.slice(0, at) : buffer,
+    done() {
+      if (at >= buffer.byteLength * .8) return buffer;
+      const kept = buffer.slice(0, at);
+      release({ buffer });
+      return kept;
+    },
   };
 }
 /** 자른 삼각형 목록 하나를 칸의 형식으로 적는다. 좌표는 층의 바닥에서 잰다. */
@@ -115,6 +124,7 @@ export function cutJob({ h, floor, tall, push, parts }) {
     for (let i = 0; i < models.length; i++) clipEach(models[i], planes, work, piece => { if (piece.count) rows.push(lay(out, piece, tier, i, foot, parts[i].paint, names[i])); });
     tier++;
   }
+  for (const model of models) for (const name in model) if (name !== 'count') release(model[name]);
   return { h, tall, tiers: tier, rows, buffer: out.done() };
 }
 
