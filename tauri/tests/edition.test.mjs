@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { appEdition } from '../scripts/edition.mjs';
 import { appFiles } from '../web/files.js';
-import { turnCity, skyAdsEnabled, youtubeItems, youtubePanel } from '../web/offline.js';
+import { byAddress, turnCity, skyAdsEnabled, youtubeItems } from '../web/offline.js';
 
 function fixture(t, debug) {
   const root = mkdtempSync(join(tmpdir(), 'lq-edition-'));
@@ -15,7 +15,7 @@ function fixture(t, debug) {
   const map = join(root, 'game-map/src'), ui = join(root, 'game-mode/src/ui');
   const plan = join(map, 'battle/operation.js'), tracks = join(ui, 'music-tracks.json');
   const sources = [join(map, 'ads/enabled.js'), join(map, 'boot-city.js'),
-    ...['youtube-panel.js', 'youtube-link.mjs', 'youtube-account.mjs'].map(name => join(ui, name)),
+    join(ui, 'youtube-link.mjs'),
     ...debug ? [] : [join(map, 'shared/storage.js'), join(map, 'battle/armory-storage.js'),
       join(map, 'battle/argos-run.js'), join(map, 'battle/operation-plan.js')], tracks];
   for (const path of [...sources, plan]) {
@@ -63,13 +63,14 @@ test('앱에 들어가는 곡은 기기에서 읽는 음원뿐이고 치트판�
   assert.match(app.resolveId('./operation-plan.js', plan), /route\.js$/);
   assert.equal(app.resolveId('./argos-run.js', battle), undefined);
   assert.equal(cheat.resolveId('./operation-plan.js', plan), undefined);
-  assert.match(app.resolveId('./youtube-account.mjs', join(ui, 'music-player.js')), /offline\.js$/);
+  assert.match(app.resolveId('../youtube-link.mjs', join(ui, 'music-player/adding.js')), /offline\.js$/);
   assert.equal(app.resolveId('./scene.js', battle), undefined);
+  assert.equal(byAddress, false);
   assert.deepEqual(youtubeItems(), []);
   assert.equal(skyAdsEnabled({ id: 'seoul', ads: true }, new URLSearchParams('ads=1')), false);
 });
 
-test('광주 선택과 영상 주소만 빼고 서울, 전투와 기기 파일 선택을 남긴다', () => {
+test('광주 선택만 빼고 서울과 전투를 남긴다', () => {
   const removed = [], nodes = [], description = {
     childNodes: nodes, removeAttribute() {}, replaceChildren() { nodes.length = 0; },
     ownerDocument: { createElement: () => ({ dataset: {} }) }, append: node => nodes.push(node),
@@ -80,8 +81,7 @@ test('광주 선택과 영상 주소만 빼고 서울, 전투와 기기 파일 �
     querySelectorAll: () => [{ textContent: '서울 탐색', dataset: { say: '서울 탐색' } }, { textContent: 'ARGOS 투입', dataset: { say: 'ARGOS 투입' } }],
   };
   turnCity(choices);
-  youtubePanel({ adding: choices });
-  assert.deepEqual(removed, ['.boot-turn', 'a[href*="city=gwangju"]', '.music-add-video', '.music-address']);
+  assert.deepEqual(removed, ['.boot-turn', 'a[href*="city=gwangju"]']);
   assert.equal(nodes.map(node => node.textContent ?? node).join(''), '서울 탐색 · ARGOS 투입');
   assert.deepEqual(nodes.filter(node => node.dataset).map(node => node.dataset.say), ['서울 탐색', 'ARGOS 투입']);
 });

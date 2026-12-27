@@ -177,7 +177,7 @@ A folder's README (for example, [scripts](scripts/README.en.md) or [migrations](
 - English translations link to the Korean original on the hierarchy line. If the number or levels of sections in a canonical spec or guide differ from the Korean, the check reports it as an English translation that has fallen behind and does not count it as a failure.
 - Documents and `game-map/geodata/*.json` contain no paths to temporary work folders slated for deletion.
 
-The [map document value check](../verification/check-map-doc-values.mjs) compares the starting time, the time the home screen takes to sweep back and forth, the wave table, the starting battle zoom, the number of stops on each Seoul route, and the cannon volume written in the canonical specs with the values in the code.
+The [map document value check](../verification/check-map-doc-values.mjs) compares the starting time, the number of home screen scenes, the time each one is swept, the curtain time, the wave table, the starting battle zoom, the number of stops on each Seoul route, and the cannon volume written in the canonical specs with the values in the code.
 
 When you create a module, add a link to its canonical spec in the entry file and add the module to the applicable requirement row in this table.
 

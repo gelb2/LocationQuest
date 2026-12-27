@@ -36,6 +36,7 @@ export function commandPainter({ hud, page: { menu, center, sound, fps, bay, foo
       cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current === option.value);
       // 만든 코스의 이름은 길 수 있어 칸 안에서 줄을 바꾼다. 그림은 저장소의 길과 같다.
       if (option.own) cell.dataset.own = ''; else if (cell.dataset.own !== undefined) delete cell.dataset.own;
+      cell.toggleAttribute('data-records', Boolean(option.records));
       cell.querySelector('use').setAttribute('href', option.own && stage !== 1 ? iconRef('route') : optionIcon(option.label));
       cell.querySelector('b').textContent = placeName(option.label);
       cell.querySelector('small').textContent = placeName(stage === 1 ? option.value() : option.detail ?? '');

@@ -31,12 +31,12 @@ __probe.run(async probe => {
   if (probe.draws === before) throw new Error('첫 화면이 멈췄습니다.');
   // measure=1은 음악 재생기를 열지 않는다. 비행 구도와 실제 전투 복귀는 각기 다른 창에서 확인한다.
   if (new URL(location.href).searchParams.get('measure') === '1') {
-    // 한 번 오갈 동안 다섯 시점의 구도를 본다. 같은 지도의 본래 검사 함수로 카메라만 고정한다.
+    // 여섯 구도를 저마다 가운데에서 본다(구도마다 40초). 같은 지도의 본래 검사 함수로 카메라만 고정한다.
     try {
-      for (const second of [0, 75, 150, 225, 300]) {
+      for (const second of [20, 60, 100, 140, 180, 220]) {
         const prior = probe.draws;
         __flightPose(second);
-        await until('시청 앞 ' + second + '초', () => probe.draws > prior, 8);
+        await until('첫 화면 ' + second + '초', () => probe.draws > prior, 8);
         await wait(450);
         const { tiles, built, made } = __view(), missing = ids.filter(id => made[id]?.state !== 'built');
         await tell('pose', { second, tiles, built, missing, extraLinks: probe.links - prepared.links, extraFiles: files.length - firstFiles });
@@ -83,13 +83,18 @@ __probe.run(async probe => {
   await until('메인화면 복귀', () => menu() && !document.body.hasAttribute('data-battle'), 45);
   const shownAt = performance.now(), rest = board().hasAttribute('data-rest');
   await wait(1800);
+  // 메뉴 뒤에서 세워 둔 지도가 다시 움직인다.
+  await until('돌아온 지도', () => board().hasAttribute('data-live'), 15);
+  const drawn = probe.draws;
+  await wait(500);
+  const moving = probe.draws > drawn;
   curtain.disconnect();
   const ended = battle.audioInventory(), same = map() === first;
-  const state = { same, rest, left, covered, elapsed: shownAt - from, extraLinks: probe.links - links, fetched: files.slice(count),
+  const state = { same, rest, left, covered, moving, elapsed: shownAt - from, extraLinks: probe.links - links, fetched: files.slice(count),
     playing: playing(), before: { peak: started.peak, played: started.played }, after: ended.active, preparations: marks('첫 화면 준비 시작').length };
   await tell('returned', state);
   await probe.ask('snapshot/returned');
-  if (!same || !rest || !left || covered || state.playing || !started.played || state.after || state.preparations !== 1 ||
+  if (!same || !rest || !left || covered || !moving || state.playing || !started.played || state.after || state.preparations !== 1 ||
     state.extraLinks || state.fetched.length) throw new Error('복귀할 때 지도, 소리 또는 로딩 상태가 다릅니다.');
   await press('#boot [data-entry=battle]');
   await press('.argos-operation[open] [data-go]:enabled');

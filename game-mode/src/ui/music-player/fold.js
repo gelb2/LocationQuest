@@ -7,11 +7,10 @@ import { OPEN } from './values.js';
 /** 휴대전화에서 영상 칸(200px)이 들어가는 화면 높이와 상자 너비, 곡 목록 두 줄까지 함께 들어가는 화면 높이. */
 const VIDEO_TALL = 344, VIDEO_WIDE = 204, LIST_TALL = 357;
 
-/** `filming` 은 지금 곡에 영상 칸이 있는지 답하고, `listed` 는 목록을 접을 때 부른다. */
-export function playerFold({ dock, key, space, list, title }, { inBattle, filming, shelf, player, place, listed }) {
+/** `filming` 은 지금 곡에 영상 칸이 있는지 답한다. */
+export function playerFold({ dock, key, space, list, title }, { inBattle, filming, shelf, player, place }) {
   function unfold(on) {
     list.hidden = !on; title.setAttribute('aria-expanded', String(on));
-    if (!on) listed();
     // 전투와 낮은 화면에는 목록과 영상 칸이 함께 들어가지 않는다. 목록을 펴는 동안에는 영상을 멈춘다.
     if (on && filming() && (inBattle() || screenHeight() < LIST_TALL)) { player.stop(); dock.dataset.covered = ''; }
     else { delete dock.dataset.covered; if (!on) player.showVideo(); }

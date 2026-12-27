@@ -80,42 +80,6 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 
 [음악 플레이어 정본](../design/BATTLE-CANON.md#음악-플레이어).
 
-### 유튜브 계정 연결
-
-[유튜브 계정 연결 정본](../design/BATTLE-CANON.md#유튜브-계정-연결).
-
-#### 켜는 순서
-
-1. [Google Cloud 콘솔](https://console.cloud.google.com/)에서 프로젝트를 만들고 `API 및 서비스 → 라이브러리`에서 `YouTube Data API v3`을 사용 설정한다.
-2. `Google 인증 플랫폼 → 브랜딩`에 앱 이름, 지원 이메일, 홈페이지, 개인정보 처리방침 주소(`https://locationquest.rainmaker8492.workers.dev/privacy`)를 넣는다. 이 화면은 운영 설정 `LOCATIONQUEST_LEGAL_PAGES=on` 일 때 열린다.
-3. `대상`에서 `외부`를 고르고, `데이터 액세스`에서 `https://www.googleapis.com/auth/youtube.readonly` 하나만 더한다.
-4. `클라이언트 → 클라이언트 만들기 → 웹 애플리케이션`. 승인된 리디렉션 URI에 `https://locationquest.rainmaker8492.workers.dev/game-map/youtube-return.html` 을 넣는다. 로컬에서 시험하면 `http://localhost:포트/game-map/youtube-return.html` 도 넣는다. 자바스크립트 원본은 비워 둔다.
-5. 만든 클라이언트 ID를 `game-mode/src/ui/youtube-account.json` 에 적고 배포한다.
-
-게시 상태에 따라 쓸 수 있는 사람이 다르다.
-
-| 상태 | 쓸 수 있는 사람 | 화면 | 근거 |
-| --- | --- | --- | --- |
-| 테스트 | 등록한 테스트 사용자 100명까지. 동의는 7일 뒤 만료 | 확인되지 않은 앱 안내 | [대상 설정](https://support.google.com/cloud/answer/15549945) |
-| 프로덕션, 심사 전 | 새 사용자 100명까지(프로젝트 전체 기간) | 확인되지 않은 앱 경고 | [확인되지 않은 앱](https://support.google.com/cloud/answer/7454865) |
-| 프로덕션, 심사 통과 | 모든 구글 계정 | 동의 화면 | [민감한 범위 심사](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification) |
-
-심사에는 도메인 소유 확인, 같은 도메인의 홈페이지와 처리방침, 동의 과정을 영어로 보여 주는 일부 공개 영상, 범위를 쓰는 이유가 들어가고 최대 10일이 걸린다.
-
-비용: YouTube Data API는 하루 10,000유닛이 무료이고 위의 조회는 한 번에 1유닛이다([할당량](https://developers.google.com/youtube/v3/determine_quota_cost)). 계정 화면을 한 번 열면 2유닛 이상을 쓴다. 한도를 넘으면 그날은 조회가 실패하고 화면에 `오늘 YouTube 조회 한도를 다 썼습니다`를 보인다. 결제 계정은 연결하지 않는다.
-
-#### Turning it on
-
-1. In the [Google Cloud console](https://console.cloud.google.com/), create a project and enable `YouTube Data API v3` under `APIs & Services → Library`.
-2. In `Google Auth Platform → Branding`, enter the app name, support email, home page and privacy policy URL (`https://locationquest.rainmaker8492.workers.dev/privacy`). That page opens when `LOCATIONQUEST_LEGAL_PAGES=on`.
-3. In `Audience` choose `External`; in `Data Access` add only `https://www.googleapis.com/auth/youtube.readonly`.
-4. `Clients → Create client → Web application`. Add `https://locationquest.rainmaker8492.workers.dev/game-map/youtube-return.html` to the authorized redirect URIs, plus `http://localhost:PORT/game-map/youtube-return.html` for local tests. Leave JavaScript origins empty.
-5. Put the client ID in `game-mode/src/ui/youtube-account.json` and deploy. No client secret is used.
-
-User limits: in `Testing`, up to 100 listed test users and consent expires after 7 days; in `In production` before verification, 100 new users in total and an unverified-app warning; after verification, any Google account. Verification needs a verified domain, a home page and privacy policy on it, an unlisted demo video of the consent flow in English and a scope justification, and takes up to 10 days.
-
-Cost: the YouTube Data API gives 10,000 free units a day and each list call costs 1 unit. Over the quota, calls fail until the next day. Do not attach a billing account.
-
 ## 시험실
 
 패널 맨 아래 `시험실 열기`, L 키, 주소 끝 `?lab` 으로 연다(`src/ui/lab.js`). 소리 이름마다 버튼이 있어 하나씩 들을 수 있고(파일이 있으면 파일, 없으면 원본 합성음이며 어느 쪽인지 표시), 주행음 3종과 BGM 켜기·끄기, 유닛 하나씩 전시(적 주력전차·장갑차·헬기·전투기, 돌려 보기)가 있다. 새 음원은 `public/audio/` 와 `sounds.json` 에 넣고, [유닛 자동기계](#유닛-자동기계)가 만든 기종은 모두 시험실에 나온다.

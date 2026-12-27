@@ -114,8 +114,26 @@ test('서 있는 지도 위에 메뉴를 띄우면 로딩 막 없이 바로 눌�
   assert.deepEqual([screen.hidden, boot.loading, menu.inert, boot.onScreen, boot.looking, screen.dataset.rest], [false, false, false, true, true, '']);
   assert.ok(f.nodes['.boot-counts'].hidden);
   assert.equal(f.click(), 1);
+  assert.ok(!('live' in screen.dataset), '지도가 다시 움직일 때까지 배경 그림을 둔다');
+  boot.live();
+  assert.deepEqual([screen.dataset.live, boot.loading, boot.still], ['', false, false], '로딩 막 없이 배경 그림만 걷는다');
   boot.leave();
   assert.ok(screen.hidden && !('rest' in screen.dataset) && !boot.looking);
+  delete screen.dataset.live;
+  boot.live();
+  assert.ok(!('live' in screen.dataset), '이미 나간 뒤에 늦게 온 그림은 버린다');
+});
+
+test('움직임 줄이기를 켰으면 메뉴 뒤의 지도를 다시 움직이지 않는다', t => {
+  assert.equal(fixture(t, true).boot.still, true);
+});
+
+test('구도 사이의 막은 불투명도만 바꾸고, 시간이 카메라의 셈과 같다', async () => {
+  const css = readFileSync(new URL('./boot.css', import.meta.url), 'utf8'), { fadeMs } = await import('./world-real/scene-tour.js');
+  const cloth = css.match(/\.scene-curtain \{([^}]*)\}/)[1];
+  assert.match(cloth, new RegExp(`transition:opacity ${fadeMs / 1000}s ease,visibility 0s ${fadeMs / 1000}s`));
+  assert.match(css, new RegExp(`\\.scene-curtain\\[data-down\\] \\{ opacity:1; visibility:visible; transition:opacity ${fadeMs / 1000}s ease \\}`));
+  assert.doesNotMatch(cloth, /filter|blur|mix-blend/);
 });
 
 test('첫 입력으로 소리를 내기 전에 바람의 표본을 만들고 다음 시간대도 재사용한다', t => {

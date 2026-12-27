@@ -18,12 +18,8 @@ export function turnCity(choices) {
   }
 }
 
-// 자체 곡 재생과 기기 파일 선택은 원래 재생기가 맡는다.
-export function youtubePanel({ adding }) {
-  adding.querySelector('.music-add-video')?.remove();
-  adding.querySelector('.music-address')?.remove();
-}
+// 자체 곡 재생과 기기 파일 선택은 원래 재생기가 맡고, 유튜브 주소 칸은 두지 않는다.
+export const byAddress = false;
 export const youtubeItems = () => [];
-export const takeReturn = () => undefined;
-export { takeReturn as parseYouTube, takeReturn as saveYouTube, takeReturn as removeYouTube, takeReturn as unlinkYouTube,
-  takeReturn as youtubeTrack, takeReturn as youtubePage };
+const nothing = () => undefined;
+export { nothing as parseYouTube, nothing as saveYouTube, nothing as removeYouTube, nothing as youtubeTrack, nothing as youtubePage };
