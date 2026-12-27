@@ -13,7 +13,7 @@ import { battleStarts } from './starts.js';
 import { battleWarmth } from './warm.js';
 
 /** 화면이 부르는 함수. 전투의 켜고 끄기와 투입·재출격·무장고가 여기에 모인다. */
-function controls({ renderer, world, gate, places, flight, cameras, boards, light, veil, modeChanged }, { session, starts, staging, armory, back }) {
+function controls({ renderer, world, gate, places, flight, cameras, boards, light, veil, modeChanged }, { session, starts, staging, armory, back, warmth }) {
   /** 첫 화면의 메뉴가 선 지도를 덮는 동안 그리지 않는다. 지도와 전투는 그대로 둔다. */
   const rest = on => veil(on, 'home');
   function setBattle(on) {
@@ -37,6 +37,7 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
       cameras.camera.layers.enable(unitLayer);
       gatherLights(renderer, world, cameras.camera);
     }
+    warmth.hide(false);
     gate.mark();
     light.relight();
   }
@@ -49,6 +50,8 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     setBattle, beginBattle, rest,
     prepareBattle: staging.prepare, stageBattle: staging.to, stageExplore: back.stage, openArmory: armory.open,
     mix(on, seconds) { session.prepared?.mix(on, seconds); },
+    /** 투입을 준비하는 동안 가린 지도. 투입하지 못했을 때 `false` 로 다시 그린다. */
+    hideMap: warmth.hide,
     /** 전차 위 말풍선에 한 줄을 띄운다. */
     notice(text) { session.now?.notice(text); },
     /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. */
@@ -92,6 +95,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
         get now() { return session.now; },
         get over() { return armory.over; },
         get starting() { return warmth.starting; },
+        get calm() { return warmth.calm; },
         /** 탐색으로 나가는 준비를 하는 중. */
         get leaving() { return back.leaving; },
         get priming() { return warmth.priming; },
@@ -108,7 +112,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
           if (tiles.operation) session.prepared.deploy(tiles.operation);
         },
         ready: () => warmth.open(session.now),
-        page: controls({ ...map, renderer }, { session, starts, staging, armory, back }),
+        page: controls({ ...map, renderer }, { session, starts, staging, armory, back, warmth }),
       };
     },
   };

@@ -133,7 +133,7 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
         draw(now);
       }
       if (!locked && !aimed && now >= nextLook) look(now);
-      if (!warm.settling && !warm.busy && !mode()?.priming) world.prepareFlight(Math.min(began + 13, performance.now() + (time === undefined ? flightLoading : flightWork)));
+      if (!warm.settling && !warm.busy && !mode()?.priming) world.prepareFlight(Math.min(began + 13, performance.now() + (time === undefined || gate.veiled ? flightLoading : flightWork)));
       if (locked || warm.busy || mode()?.loading) return;
       const { camera } = flyover;
       (warm.tile(aimed ? aimedTiles.find(waiting) : nearbyTile, camera) ?? (aimed ? undefined : warm.tile(world.nextFlightTile(), camera)))?.catch(console.error);
