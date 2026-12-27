@@ -8,6 +8,8 @@ import { shoreDetailSteps, shoreDetails } from './mapped/shore-details.js';
 import { makeShoreHighlights, shoreHighlightSteps } from './world-real/shore.js';
 import { hanRiver } from './mapped/water-level.js';
 import { makeMappedWater } from './world-real/water.js';
+import { tileWaterSteps } from './world-real/tile-water.js';
+import { sunLight } from './lighting.js';
 import { streamCells } from './world-real/water-cells.js';
 import { loadMappedScene } from './mapped/load-scene.js';
 import { keepOnGpuOnly } from './webgl-resources.js';
@@ -148,7 +150,14 @@ test('서울의 한강 밖 하천은 한강 한가운데의 물색 쪽으로 당
     assert.ok(seoul.some(([deep]) => deep === 1) && seoul.some(([deep]) => deep === 0));
     for (const [deep, channel] of seoul) assert.ok(deep ? channel === 0 : channel > .5 && channel < 1, String(channel));
   } finally { globalThis.document = document; }
-  for (const source of [waterFragment(true), waterFragment(false)]) assert.equal(source.match(/, 1\., channel\)/g).length, 2);
+  for (const source of [waterFragment(true), waterFragment(false)]) {
+    // 비행 때의 먼 물색은 유지한다. 가까운 물에서는 색만 푸르게 하고 수심은 강과 같은 식을 거친다.
+    assert.match(source, /mix\(smoothstep\(1\., 13\., shore\), 1\., channel\)/);
+    assert.doesNotMatch(source, /mix\(bankward, 1\., channel\)/);
+    assert.match(source, /exp\(-column \* 3\.6\)/);
+    assert.match(source, /float lap = shore -/);
+    assert.match(source, /wavelets\(position - run \* timeAt \* \.055, timeAt\)/);
+  }
 });
 
 test('서울의 하천은 제 높이에 놓인 거울을 읽고, 광주시의 개울은 하늘만 비춘다', () => {
@@ -181,4 +190,183 @@ test('서울의 하천은 제 높이에 놓인 거울을 읽고, 광주시의 �
       assert.equal(z0, 2000);
     }
   } finally { globalThis.document = document; }
+});
+
+// 수면을 옮기거나 물가를 좁히지 않고 얕은 곳과 깊은 곳을 한강의 거리로 환산한다.
+function channelTile(width, { seoul = true, role = 'stream', sourceId = 'streams/water/1', flow = true, first, outline, reflect = true, at = [0, 0], mats = {}, level = () => 20 } = {}) {
+  const context = { createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {}, fillRect() {}, drawImage() {} };
+  const { document } = globalThis;
+  globalThis.document = { createElement: () => ({ getContext: () => context }) };
+  try {
+    const ring = outline ?? [[-480, 0], [480, 0], [480, width], [-480, width], [-480, 0]];
+    const flows = Array.isArray(flow) ? flow : flow ? [[[-480, width / 2], [480, width / 2]]] : [];
+    const water = [{ id: 'a', sourceId, role, holes: [], wide: width >= 18, ring, flows: first ? [] : flows }];
+    if (first) water.unshift({ id: 'b', sourceId: first, role: 'stream', holes: [], flows,
+      ring: [[-50, -70], [50, -70], [50, -61], [-50, -61], [-50, -70]] });
+    const elevation = { origin: [-500, -500], pitch: 50, cols: 21, rows: 21, waterY: 20, heights: Array(441).fill(22) };
+    const data = { manifest: { originWgs84: [127, 37.5], bounds: [-480, -480, 480, 480], tile: at }, elevation, mobility: { bridges: [] }, street: { fences: [] }, surface: { riverZone: [], water } };
+    const mirror = { texture: {}, matrixFor() {}, fit: (stream, target) => target.set(4, 1, stream ? 1 : 0) };
+    const group = new Group(), tile = { offset: at.map(n => n * 960), water: () => 4, data, light: [], tick: [], lifetime: [] }, watched = [];
+    const steps = tileWaterSteps(group, tile, {
+      seoul, mirror: reflect ? mirror : undefined, level, profile: () => sunLight({ day: 361, minute: 840 }), mats,
+      keepRipples() {}, watch(mesh) { watched.push(mesh); },
+    });
+    let turns = 0;
+    while (!group.children.length) {
+      assert.equal(steps.next().done, false);
+      turns++;
+      if (!group.children.length) {
+        assert.equal(watched.length, 0);
+        assert.equal(tile.streams, undefined);
+      }
+    }
+    steps.return();
+    const mesh = group.children[0];
+    mesh.onBeforeRender();
+    return { mesh, u: mesh.material.uniforms, tile, watched, turns };
+  } finally { globalThis.document = document; }
+}
+
+test('일반 강으로 기록된 서울 하천도 제 높이에서 반사하고 한강·광주시 강의 거울은 지킨다', () => {
+  const local = channelTile(30, { role: 'surface', sourceId: 'osm/way/880952762' });
+  assert.deepEqual(local.watched, [local.mesh]);
+  assert.equal(local.mesh.userData.stream, true);
+  assert.equal(local.u.mirrorFit.value.z, 1);
+  assert.ok(!local.tile.river && local.tile.streams.every(({ level }) => Math.abs(level - 20.07) < .001));
+  for (const test of [{ sourceId: hanRiver }, { role: 'surface', seoul: false }]) {
+    const { tile, mesh, u } = channelTile(90, test);
+    assert.equal(tile.river, true);
+    assert.ok(tile.waterBoxes.length > 0 && !tile.streams);
+    assert.equal(mesh.userData.stream, false);
+    assert.equal(u.channel.value, 0);
+    assert.equal(u.mirrorFit.value.z, 0);
+  }
+});
+
+test('물 폭이 좁으면 물가부터 가운데까지 한강의 깊이와 잔물결을 보이고 포말은 제자리에 둔다', () => {
+  for (const width of [5, 12, 20, 46, 90]) {
+    const { mesh, u, tile } = channelTile(width);
+    tile.tick[0](5, { zoom: 3 });
+    const spans = u.bankWidths?.value;
+    assert.ok(spans && spans.length === 64);
+    const scale = 34 / Math.max(...spans);
+    assert.ok(Math.abs(scale - Math.max(1, 68 / width)) < .001, width + 'm ' + scale);
+    assert.equal(mesh.geometry.attributes.current.getX(0), 1);
+    assert.equal(u.flowing.value, width >= 18 ? .18 : 1);
+    assert.equal(u.timeAt.value, 5);
+    assert.equal(u.detailScale.value, 3);
+    const { position, bankDistance } = mesh.geometry.attributes;
+    let deepest = 0;
+    for (let i = 0; i < position.count; i++) {
+      if (Math.abs(position.getX(i)) >= 470) continue;
+      const z = -position.getY(i);
+      assert.ok(Math.abs(bankDistance.getX(i) - Math.min(40, z, width - z)) < .001);
+      deepest = Math.max(deepest, bankDistance.getX(i) * scale);
+    }
+    assert.ok(deepest >= 34 - .001);
+    assert.ok(tile.streams.every(({ area }) => area > 0));
+  }
+  assert.equal(channelTile(90, { flow: false }).u.flowing.value, .18);
+});
+
+test('너른 하천의 폭과 거울 높이는 여러 걸음에 나누어 계산하고 다 만든 뒤에만 그린다', () => {
+  const { turns, mesh, watched } = channelTile(90);
+  // 수위 한 번, 사각형의 두 면 한 번씩과 마지막 표시 외에 폭을 읽는 걸음이 더 있어야 한다.
+  assert.ok(turns > 4, String(turns));
+  assert.deepEqual(watched, [mesh]);
+});
+
+test('같은 조각에서 좁아지는 하천은 구간별로 폭을 재고 장막을 물 한가운데로 세지 않는다', () => {
+  const outline = [[-480, 0], [480, 0], [480, 12], [60, 12], [-60, 48], [-480, 48], [-480, 0]];
+  for (const reflect of [false, true]) {
+    const { u } = channelTile(48, { outline, reflect });
+    assert.ok(u.bankWidths);
+    const widths = u.bankWidths.value;
+    // 120m 칸의 서쪽 끝과 동쪽 끝. 좁은 하천의 양 끝에 조각 장막이 달린다.
+    assert.equal(widths[4 * 8], 24);
+    assert.equal(widths[4 * 8 + 7], 6);
+    assert.deepEqual(u.bankGrid.value.toArray(), [0, 0, 1 / 120]);
+  }
+});
+
+test('한 메시에 흐름선이 닿는 물과 고인 물이 함께 있어도 흐름선이 있는 곳에만 강의 물살을 그린다', () => {
+  const { mesh, u } = channelTile(60, { flow: [[[-480, 30], [-320, 30]]] });
+  const { position, current } = mesh.geometry.attributes;
+  const west = position.array.findIndex((x, i) => i % 3 === 0 && x < -300) / 3;
+  const east = position.array.findIndex((x, i) => i % 3 === 0 && x > 300) / 3;
+  assert.equal(current.getX(west), 1);
+  assert.equal(current.getX(east), 0);
+  assert.equal(u.flowing.value, .18);
+  for (const reflection of [true, false]) {
+    assert.match(waterFragment(reflection), /channel > 0\. && dot\(stream, stream\) > 0\. \? 1\. : flowing/);
+  }
+});
+
+test('청계천처럼 첫 개울에 조각의 흐름선이 다 들어 있으면 따로 그리는 넓은 수면도 그 선을 읽는다', () => {
+  const first = 'osm/relation/5688759', sourceId = 'streams/water/442';
+  for (const reflect of [true, false]) {
+    const { tile, mesh } = channelTile(24, { first, sourceId, reflect });
+    assert.equal(tile.data.surface.water[1].flows.length, 0);
+    assert.equal(mesh.material.uniforms.flowing.value, .18);
+    const { current } = mesh.geometry.attributes;
+    for (let i = 0; i < current.count; i++) {
+      assert.equal(current.getX(i), 1);
+      assert.equal(current.getY(i), 0);
+    }
+  }
+  const region = channelTile(24, { first, sourceId, seoul: false });
+  assert.equal(region.mesh.geometry.attributes.current.getX(0), 0);
+});
+
+test('이웃 조각이 서로 다르게 자른 물은 겹치는 구간의 양 끝과 흐름을 양쪽이 함께 쓴다', () => {
+  const outline = [[-480, 10], [480, 10], [480, 70], [-480, 70], [-480, 10]];
+  for (const vertical of [false, true]) for (const reverse of [false, true]) {
+    const mats = {}, turn = points => vertical ? points.map(([x, z]) => [z, x]) : points;
+    const along = [[-480, 0], [480, 0], [480, 50], [-480, 50], [-480, 0]];
+    const direction = vertical ? [0, 1] : [1, 0];
+    const first = () => channelTile(50, { mats, outline: turn(along), flow: [turn([[-480, 25], [480, 25]])] });
+    const next = () => channelTile(60, { mats, at: direction, outline: turn(outline), flow: false });
+    const a = reverse ? next() : first();
+    assert.ok(a.u.cutEnds);
+    assert.equal(a.u.cutEnds.value[3], 0);
+    const foreign = channelTile(50, { at: reverse ? [0, 0] : direction });
+    assert.equal(foreign.u.cutEnds.value[3], 0);
+    const b = reverse ? first() : next();
+    for (const { u } of [a, b]) {
+      assert.equal(u.cutEnds.value[3], 1);
+      assert.deepEqual(Array.from(u.bankCuts.value.slice(0, 4)), [10, 50, ...direction]);
+    }
+    const ends = reverse ? [b.u, a.u] : [a.u, b.u];
+    assert.deepEqual(Array.from(ends[0].cutEnds.value), vertical ? [0, 0, 0, 1] : [0, 0, 1, 1]);
+    assert.deepEqual(Array.from(ends[1].cutEnds.value), vertical ? [0, 1, 1, 1] : [1, 1, 1, 1]);
+    for (const dispose of b.tile.lifetime) dispose();
+    assert.equal(a.u.cutEnds.value[3], 0);
+    if (reverse) first(); else next();
+    assert.equal(a.u.cutEnds.value[3], 1);
+  }
+});
+
+test('거울에 쓸 수면 높이는 메시에서 한 번 읽는다. 물 장막과 마른 곳, 다른 조각은 빼고 7cm를 한 번 센다', () => {
+  const { tile } = channelTile(30, { role: 'surface', at: [2, -3] });
+  const [x, z] = tile.offset;
+  assert.equal(typeof tile.streamHeight, 'function');
+  for (const delta of [-479, -121, 1, 118, 479]) assert.ok(Math.abs(tile.streamHeight(x + delta, z + 15) - 20.07) < .00001);
+  for (const [dx, dz] of [[0, -40], [0, 50], [490, 15], [-490, 15]]) assert.ok(!Number.isFinite(tile.streamHeight(x + dx, z + dz)));
+  assert.equal(channelTile(30, { reflect: false }).tile.streamHeight, undefined);
+  assert.equal(channelTile(90, { sourceId: hanRiver }).tile.streamHeight, undefined);
+});
+
+test('한 칸 안에 80cm 넘는 경사가 있을 때 높은 끝의 반사를 낮은 물에 쓰지 않는다', () => {
+  const { tile, mesh } = channelTile(30, { role: 'surface', level: x => 20 + x / 2 });
+  const { position: p } = mesh.geometry.attributes;
+  let checked = 0;
+  for (let i = 0; i < p.count; i += 3) {
+    const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3;
+    const z = -(p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3;
+    if (Math.abs(x) >= 20) continue;
+    const level = mesh.position.y + (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3;
+    assert.ok(Math.abs(tile.streamHeight(x, z) - level) <= .8, x + ' / ' + z);
+    checked++;
+  }
+  assert.ok(checked > 10);
 });
