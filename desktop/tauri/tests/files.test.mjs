@@ -77,7 +77,7 @@ test('앱용 빌드의 화면과 이름표에만 앱의 이름을 적고, 웹의
   const folder = join(root, 'site'), map = join(folder, 'game-map'), read = path => readFileSync(join(root, path), 'utf8');
   mkdirSync(join(map, 'assets'), { recursive: true });
   mkdirSync(join(root, 'public'));
-  const page = `<title>${service} · 서울 탐색과 ARGOS</title><a class="brand">${service}</a><meta name="locationquest-prd">`;
+  const page = `<title>${service} · 서울 탐색과 ARGOS</title><a class="brand">${service}</a><meta name="${service.toLowerCase()}-prd">`;
   writeFileSync(join(map, 'home.html'), page);
   writeFileSync(join(map, 'assets/boot-1a2b.js'), `document.title=say("${service} · 서울 탐색과 ARGOS")`);
   writeFileSync(join(map, 'assets/other.js'), 'let a=1');

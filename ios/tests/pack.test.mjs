@@ -43,13 +43,13 @@ test('화면에 보이는 이름은 묶을 때 앱의 이름으로 바꾸고, �
   const root = mkdtempSync(join(tmpdir(), 'lq-pack-name-'));
   try {
     mkdirSync(join(root, 'game-map'));
-    writeFileSync(join(root, 'game-map/home.html'), `<h1>${service}</h1><meta name="locationquest-prd">`);
+    writeFileSync(join(root, 'game-map/home.html'), `<h1>${service}</h1><meta name="${service.toLowerCase()}-prd">`);
     writeFileSync(join(root, 'game-map/plain.js'), 'let a=1');
     writeFileSync(join(root, 'game-map/places.json'), `["${service}"]`);
     const kept = {}, { a: list } = gather({ a: root }, () => true, (at, from, file, size, text) => { kept[at] = text?.toString(); });
-    assert.deepEqual(kept, { '/game-map/home.html': `<h1>${title}</h1><meta name="locationquest-prd">`, '/game-map/places.json': undefined, '/game-map/plain.js': undefined });
+    assert.deepEqual(kept, { '/game-map/home.html': `<h1>${title}</h1><meta name="${service.toLowerCase()}-prd">`, '/game-map/places.json': undefined, '/game-map/plain.js': undefined });
     // 묶음 속 이름은 바꾼 글로 정한다. 이름이 바뀌면 묶음의 파일도 새것이 된다.
-    writeFileSync(join(root, 'game-map/home.html'), `<h1>${title}</h1><meta name="locationquest-prd">`);
+    writeFileSync(join(root, 'game-map/home.html'), `<h1>${title}</h1><meta name="${service.toLowerCase()}-prd">`);
     assert.equal(gather({ a: root }, () => true, () => {}).a['/game-map/home.html'], list['/game-map/home.html']);
   } finally { rmSync(root, { recursive: true }); }
 });
