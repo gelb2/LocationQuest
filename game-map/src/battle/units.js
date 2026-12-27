@@ -30,11 +30,15 @@ function whenShown(force) { if (this.visible && !this.still) updateShown.call(th
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
+/** 그림자는 세모가 적은 도형(shadow-own.js)이 드리운다. 합치기 전에 끄면 그림자용 도형도 만들지 않는다. */
+const shadeless = root => root.traverse(object => { object.castShadow = false; });
+
 let turning, tankPaint;
 const moduleShapes = new Map(); // 부포 id → 처음 합친 지오메트리
 /** 부포 한 문을 전차의 재질로 합친다. 같은 부포는 합친 지오메트리를 함께 쓴다. */
 function joinModule(module) {
   const { id, head, spinPart, barrelGrp, barrelGrps } = module.userData;
+  shadeless(module);
   const made = fuse(module, { moves: new Set([head, spinPart, barrelGrp, ...barrelGrps ?? []].filter(Boolean)), fused: tankPaint });
   const shapes = moduleShapes.get(id);
   if (!shapes) moduleShapes.set(id, made.map(mesh => mesh.geometry));
@@ -53,6 +57,7 @@ export function fuseTank() { return turning ??= fuseTankOnce(); }
 function fuseTankOnce() {
   const fused = tankPaint = fusedMaterial('tank', pbr), wheels = new Map();
   tankRoot.updateMatrixWorld(true);
+  shadeless(tankRoot);
   for (const { mesh, side, radius } of wheelMeshes) { const { y, z } = local(mesh, chassisPivot); wheels.set(mesh, { y, z, k: side / radius }); }
   const moves = new Set([chassisPivot, turretYaw, ejectionHatchPivot, rightMissilePod, radarRig, gunPitch, ...barrels.map(barrel => barrel.grp)]);
   const leave = new Set([trackShoeMesh, shtoraHalo, ...podTubeCells.map(cell => cell.nose), ...muzzleFlashes.map(flash => flash.mesh), ...hardpoints.map(point => point.ring), ...weaponModules]);
