@@ -57,9 +57,30 @@ export const waterWaves = `
       }
 `;
 
-/** 멀리서 본 강물. `high` 가 1이면(높이 물러난 자유모드) 모래톱과 깊은 골을 가까운 강물과 같은 셈으로 그린다. 0이면 밝기만 바꾼다. */
-export const waterAerial = `
-  vec3 aerialSurface(vec2 at, vec3 view, vec3 color, vec3 sun, vec3 sunColor, vec3 top, vec3 low, float dusk, float seconds, float depth, bool softDusk, vec2 relief, float high) {
+/** 해를 비추는 물결. 가까운 물과 먼 물이 같은 자리에서 같은 때에 반짝인다. */
+const waterFlash = `
+  // Each wavelet that faces between the eye and the sun flashes. The middle is the direction halfway between them.
+  float sunLobe(vec3 normal, vec3 middle, float rough) {
+    float lean = max(dot(normal, middle), 1e-3), lean2 = lean * lean, spread = .0018 + rough;
+    return exp((lean2 - 1.) / (lean2 * spread)) / (3.14159 * spread * lean2 * lean2);
+  }
+  // Single wavelets flash and go out. Their cells double in size with distance and hold still between.
+  float waveletFlash(vec2 at, float pixel, float seconds) {
+    float cellSize = .22 * exp2(floor(log2(max(pixel * 2.4, .22) / .22)));
+    vec2 spot = (at - vec2(.43, .42) * seconds) / cellSize;
+    float chance = randomAt(mod(floor(spot), 289.));
+    return smoothstep(.955, 1., chance) * smoothstep(.3, 1., sin(seconds * 2.6 + chance * 900.))
+      * (1. - smoothstep(.12, .5, length(fract(spot) - .5))) * (1. - smoothstep(.5, 2.5, pixel));
+  }
+  // How bright a flash is: more along the sun's path and on the faster water.
+  float flashLight(float path, float lobe, float streak) { return (path + min(lobe * .02, 1.)) * (.35 + .65 * streak) * 8.; }`;
+
+/** 멀리서 본 강물. `high` 가 1이면(높이 물러난 자유모드) 모래톱과 깊은 골, 물결의 반짝임을 가까운 강물과 같은 셈으로 그리고,
+ * 가까운 강물이 거울에서 읽는 하늘가의 색 `haze` 를 비춘다. 0이면 모래톱의 밝기만 바꾼다. */
+export const waterAerial = `${waterFlash}
+  // Seen from high above, flashes lie over the whole river and do not follow the sun's path.
+  const float highPath = .34;
+  vec3 aerialSurface(vec2 at, vec3 view, vec3 color, vec3 sun, vec3 sunColor, vec3 top, vec3 low, vec3 haze, float dusk, float seconds, float depth, bool softDusk, vec2 relief, float high) {
     float pixel = max(length(dFdx(at)), length(dFdy(at)));
     vec3 wave = waves(at, pixel, seconds);
     vec3 normal = normalize(vec3(wave.x * .38, 1., wave.y * .38));
@@ -68,10 +89,12 @@ export const waterAerial = `
     vec3 deep = color * vec3(.62,.50,.46), shallow = color * mix(vec3(1.65, 1.17, .74), vec3(1.9, 1.32, .80), high);
     vec3 bed = vec3(.18, .148, .091) * (.93 + .7 * wave.y);
     float column = depth - .66 * high * relief.x;
+    vec4 seen = vec4(pow(haze, vec3(1.25)), .86 * high);
     vec3 body = mix(shallow, deep, mix(depth, smoothstep(.25, 1., column), high)) * (1. - .3 * high * relief.y);
-    vec3 water = mix(mix(bed, body, mix(.55 + .45 * depth, 1. - exp(-column * 3.6), high)), waterSky(bounce.y, top, low), fresnel);
-    water = duskSurface(water, color, top, low, bounce.y, dusk, depth, softDusk, vec4(0.));
+    vec3 water = mix(mix(bed, body, mix(.55 + .45 * depth, 1. - exp(-column * 3.6), high)), mix(waterSky(bounce.y, top, low), seen.rgb, seen.a), fresnel);
+    water = duskSurface(water, color, top, low, bounce.y, dusk, depth, softDusk, seen);
     water *= 1. + mix(1., dusk, high) * (.25 * relief.x - .2 * relief.y);
+    if (high > 0.) water += sunColor * high * waveletFlash(at, pixel, seconds) * flashLight(highPath, sunLobe(normal, normalize(view + sun), wave.z), .5) * (softDusk ? mix(1., .45, dusk) : 1.);
     return water + sunColor * pow(max(0., dot(bounce, sun)), 110.) * (.09 + .8 * abs(wave.x));
   }`;
 
@@ -95,7 +118,7 @@ export function waterFragment(reflection) {
       uniform ivec4 cutEnds;
       uniform vec3 mirrorFit; // the height the mirror lies at, how much of it shows, and whether water off that height loses it
       uniform bool softDusk, aerial;
-      uniform float farWater;
+      uniform float high; // 0 on the ground and in battle; 1 when free exploration looks from high above
       ${waterSky}
       uniform vec4 rapids[${rapidCount}];
       uniform sampler2D tDiffuse,detailNormals,bedColor,materialLayers;
@@ -179,12 +202,12 @@ export function waterFragment(reflection) {
         vec3 eye = cameraPosition - point;
         vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)) : normalize(eye);
         // 자유모드에서 높이 물러나면 보는 곳에서 멀어질수록 far-han.js 의 먼 강물과 같은 물이 된다. 지은 조각이 끝나는 자리에서 물이 갈라지지 않는다.
-        float aloft = aerial ? 1. : farWater * smoothstep(420., 780., distance(position, drawAim.xz));
+        float aloft = aerial ? 1. : deepRiver * high * smoothstep(420., 780., distance(position, drawAim.xz));
         vec3 distant = vec3(0.);
-        if (aerial || farWater > 0.) {
+        if (aerial || deepRiver * high > 0.) {
           float depth = mix(.12, 1., mix(smoothstep(1., 13., shore), 1., channel));
           vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
-          distant = aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, waterDusk, timeAt, depth, aerial || softDusk, relief, farWater);
+          distant = aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, fogColor, waterDusk, timeAt, depth, aerial || softDusk, relief, high);
         }
         if (aloft >= 1.) {
           gl_FragColor = vec4(distant, 1.);
@@ -271,22 +294,16 @@ export function waterFragment(reflection) {
         water *= 1. + waterDusk * (.25 * relief.x - .2 * relief.y);
         float glare = softDusk ? mix(1., .45, waterDusk) : 1.;
 
-        // Sun: each wavelet that faces between the eye and the sun flashes; far off, where wavelets are smaller than a pixel,
-        // the flashes merge into a wider sheen along the sun's path.
+        // Sun: far off, where wavelets are smaller than a pixel, their flashes merge into a wider sheen along the sun's path.
         vec3 middle = normalize(view + sun);
-        float lean = max(dot(normal, middle), 1e-3), lean2 = lean * lean, spread = .0018 + rough;
-        float lobe = exp((lean2 - 1.) / (lean2 * spread)) / (3.14159 * spread * lean2 * lean2);
+        float lobe = sunLobe(normal, middle, rough);
         float glance = .02 + .98 * pow(1. - max(0., dot(view, middle)), 5.);
         water += sunColor * sunlight * lobe * glance * max(0., dot(normal, vec3(sun.x, max(sun.y, .1736), sun.z))) / (4. * max(facing, .2)) * .9 * glare;
-        // Single wavelets flash and go out, more of them toward the sun. Their cells double in size with distance and hold still between.
-        float cellSize = .22 * exp2(floor(log2(max(perPixel * 2.4, .22) / .22)));
-        vec2 spot = (position - vec2(.43, .42) * timeAt) / cellSize;
-        float chance = randomAt(mod(floor(spot), 289.));
-        float flash = smoothstep(.955, 1., chance) * smoothstep(.3, 1., sin(timeAt * 2.6 + chance * 900.))
-          * (1. - smoothstep(.12, .5, length(fract(spot) - .5))) * (1. - smoothstep(.5, 2.5, perPixel));
-        float path = isOrthographic ? .34
+        // Single wavelets flash, more of them toward the sun.
+        float path = isOrthographic ? highPath
           : pow(max(0., dot(normalize(vec3(-view.x, 1e-5, -view.z)), normalize(vec3(sun.x, 0., sun.z)))), 2.) * pow(1. - max(0., view.y), 1.5);
-        water += sunColor * sunlight * flash * (path + min(lobe * .02, 1.)) * (.35 + .65 * streak) * 8. * glare;
+        if (high > 0.) path = mix(path, highPath, high);
+        water += sunColor * sunlight * waveletFlash(position, perPixel, timeAt) * flashLight(path, lobe, streak) * glare;
 
         // Foam: torn white water, and a broken line that laps where the water meets the bank.
         float tear = mix(texture2D(materialLayers, one / 9.).r * .55 + texture2D(materialLayers, one / 3.1).g * .45, texture2D(materialLayers, two / 9.).r * .55 + texture2D(materialLayers, two / 3.1).g * .45, blend) * .8 + .18;

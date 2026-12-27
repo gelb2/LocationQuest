@@ -149,15 +149,21 @@ test('서울의 한강 밖 하천은 한강 한가운데의 물색 쪽으로 당
     const seoul = channels(han, { seoul: true, hanLevel: () => data.elevation.waterY });
     assert.ok(seoul.some(([deep]) => deep === 1) && seoul.some(([deep]) => deep === 0));
     for (const [deep, channel] of seoul) assert.ok(deep ? channel === 0 : channel > .5 && channel < 1, String(channel));
-    // 높이 물러난 자유모드에서는 한강만 먼 강물로 이어진다. 전투와 가까운 눈은 높이를 0 으로 받아 그대로다.
+    // 높이 물러난 자유모드에서만 물이 높이를 받는다. 전투와 가까운 눈은 0 이라 그대로다.
     const water = makeMappedWater(han, { reflection: false, bedColor: null, materialLayers: null, seoul: true, hanLevel: () => data.elevation.waterY });
-    const distant = (...height) => { water.tick(1, 1, false, ...height); return water.meshes.map(({ material: { uniforms } }) => [uniforms.deepRiver.value, uniforms.farWater.value]); };
+    const distant = (...height) => { water.tick(1, 1, false, ...height); return water.meshes.map(({ material: { uniforms } }) => uniforms.high.value); };
     for (const [height, share] of [[undefined, 0], [0, 0], [300, 0], [700, 1], [1100, 1]])
-      for (const [deep, far] of distant(height)) assert.equal(far, deep ? share : 0, `${height}`);
+      for (const high of distant(height)) assert.equal(high, share, `${height}`);
     water.dispose();
   } finally { globalThis.document = document; }
   for (const source of [waterFragment(true), waterFragment(false)]) {
-    assert.match(source, /aerialSurface\(position,[^;]*relief, farWater\)/, '모래톱은 자유모드의 눈 높이만큼만 가까운 물의 셈으로 옮겨 간다');
+    assert.match(source, /aerialSurface\(position,[^;]*fogColor,[^;]*relief, high\)/, '모래톱과 물에 비친 하늘은 자유모드의 눈 높이만큼만 가까운 물의 셈으로 옮겨 간다');
+    const [, distant] = source.match(/vec3 aerialSurface\([\s\S]*?\{([\s\S]*?)\n  \}/), [, main] = source.match(/void main\(\)([\s\S]*)/);
+    assert.equal(distant.match(/waveletFlash\(/g).length, 1);
+    assert.match(distant, /if \(high > 0\.\) water \+= sunColor \* high \* waveletFlash\(at, pixel, seconds\)/, '전투와 땅에서는 먼 물의 반짝임을 셈하지 않는다');
+    assert.equal(main.match(/waveletFlash\(position, perPixel, timeAt\)/g).length, 1, '가까운 물과 먼 물은 같은 자리의 같은 반짝임을 나눠 섞는다');
+    assert.match(main, /aloft = aerial \? 1\. : deepRiver \* high \* smoothstep/, '먼 강물로 이어지는 물은 한강뿐이다');
+    assert.match(main, /mix\(water, distant, aloft\)/);
     // 비행 때의 먼 물색은 유지한다. 가까운 물에서는 색만 푸르게 하고 수심은 강과 같은 식을 거친다.
     assert.match(source, /mix\(smoothstep\(1\., 13\., shore\), 1\., channel\)/);
     assert.doesNotMatch(source, /mix\(bankward, 1\., channel\)/);
