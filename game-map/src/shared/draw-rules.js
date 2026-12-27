@@ -59,7 +59,7 @@ const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { 
 function kindsOf(battle, touch, reach) {
   const unit = { lod: { px: [541, 181] }, impostor: { px: 79 }, end: { m: 560 }, unit: '한 기' };
   const wall = { ...wallPixels, end: { m: reach.open }, unit: '64m 칸' };
-  const car = { lod: { px: [50] }, impostor: { px: 24 }, end: { m: 250 }, unit: '64m 칸' };
+  const car = { lod: { px: [50] }, impostor: { px: 24 }, end: { m: battle ? 250 : 280 }, unit: '64m 칸' };
   const lamp = { lod: { m: [84] }, impostor: { m: 130 }, end: { m: 224 }, unit: '64m 칸' };
   const bridge = { lod: { m: [84] }, impostor: { m: 150 }, end: { m: reach.draw }, unit: '구간' };
   const tree = { lod: { m: [touch ? 42 : 57] }, impostor: { m: touch ? 42 : 57 }, end: { m: 560 }, unit: '64m 칸' };
@@ -85,11 +85,11 @@ function kindsOf(battle, touch, reach) {
     parkPiece: { ...until(60, 133, '64m 칸'), label: '공원과 시설의 작은 모형' },
 
     wallGuard: { ...onWall(31), label: '창 난간' },
-    wallFrame: { ...onWall(35), label: '창틀' },
+    wallFrame: { ...onWall(battle ? 35 : 49), label: '창틀' },
     wallRail: { ...onWall(63), label: '벽 난간' },
     wallHood: { ...onWall(84), label: '차양과 띠' },
     wallUnit: { ...onWall(105), label: '벽 실외기' },
-    wallPipe: { ...onWall(70), label: '벽의 관' },
+    wallPipe: { ...onWall(battle ? 70 : 105), label: '벽의 관' },
     roofRoom: { ...until(110, 220, '건물 칸'), label: '옥상 계단실과 탑' },
     roofPiece: { ...until(75, 150, '건물 칸'), label: '옥상 실외기, 물탱크, 난간' },
     roofFan: { ...until(40, 80, '건물 칸'), label: '옥상 환풍기' },
@@ -98,12 +98,12 @@ function kindsOf(battle, touch, reach) {
     parkedCar: { ...car, label: '세운 차' },
     crushedCar: { ...car, label: '부서진 차', unit: '한 대' },
     movingCar: { ...car, label: '달리는 차', lod: { px: [66] }, unit: '한 대' },
-    busStop: { label: '정류장', lod: { m: [43] }, impostor: { px: 60 }, end: { m: 130 }, unit: '64m 칸' },
+    busStop: { label: '정류장', lod: { m: [43] }, impostor: { px: 60 }, end: { m: battle ? 130 : 280 }, unit: '64m 칸' },
     lamp: { ...lamp, label: '가로등, 전신주, 신호등' },
     fallenLamp: { ...lamp, label: '넘어진 가로등과 신호등' },
     fence: { ...lamp, label: '담장' },
-    streetPiece: { ...until(55, 130, '64m 칸'), label: '소화전, 벤치, 배전함, 강가 돌' },
-    sleeper: { ...until(55, 110, '64m 칸'), label: '침목' },
+    streetPiece: { ...until(55, battle ? 130 : 224, '64m 칸'), label: '소화전, 벤치, 배전함, 강가 돌' },
+    sleeper: { ...until(55, 77, '64m 칸'), label: '침목' },
     wire: { ...until(60, 119, '64m 칸'), label: '전선' },
 
     bridge: { ...bridge, label: '다리, 고가, 육교' },
@@ -121,8 +121,8 @@ function kindsOf(battle, touch, reach) {
     rod: { ...burst, label: '신의 지팡이', unit: '하나' },
     salvo: { ...burst, label: '순항 미사일의 불꽃과 연기', unit: '하나' },
     splash: { ...burst, label: '물보라', unit: '하나' },
-    // 하늘은 카메라를 따라가 거리와 화소가 바뀌지 않는다. 카메라가 겨눈 곳에서 멀어진 거리로 가른다.
-    sky: { label: '하늘', lod: { m: [undefined] }, impostor: { m: undefined }, end: { m: none }, unit: '불투명한 것 뒤에 그려 깊이로 가림' },
+    // 하늘은 거리가 없다. 카메라가 전차(일반모드는 보는 곳)에서 물러난 거리로 가른다.
+    sky: { label: '하늘', lod: { m: [60] }, impostor: { m: 130 }, end: { m: none }, unit: '불투명한 것 뒤에 그려 깊이로 가림' },
   };
 }
 
