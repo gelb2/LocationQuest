@@ -1,6 +1,6 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 극단시험을 맥의 창 없는 브라우저로 돌린다. 차례와 셈은 게임 안의 stress.js 가 하고, 여기서는 열고 결과를 적는다.
-// node verification/cheat/stress.mjs [--seconds=60] [--view=극단|탑뷰|기본] [--parts=smoke,words] [--each=25] [--phone] [--out=폴더] [--port=4640]
+// node verification/cheat/stress.mjs [--seconds=60] [--view=극단|탑뷰|기본] [--parts=smoke,words] [--each=25] [--waves-only] [--phone] [--out=폴더] [--port=4640]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launchGameChrome } from './chrome.mjs';
@@ -8,7 +8,7 @@ import { battlePath, serveCheat } from './serve.mjs';
 import { stressSheet } from './stress-sheet.mjs';
 
 const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1];
-const wanted = { seconds: Number(value('seconds')) || 60, view: value('view') ?? '극단', parts: value('parts')?.split(',') ?? [], each: Number(value('each')) || 25 };
+const wanted = { seconds: Number(value('seconds')) || 60, view: value('view') ?? '극단', parts: value('parts')?.split(',') ?? [], each: Number(value('each')) || 25, feed: !args.includes('--waves-only') };
 const out = resolve(value('out') ?? '.local-data/stress/chrome'), phone = args.includes('--phone');
 mkdirSync(out, { recursive: true });
 

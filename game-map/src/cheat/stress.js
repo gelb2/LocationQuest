@@ -28,7 +28,7 @@ const lessParts = gate => ({
 export const partIds = ['smoke', 'words', 'escorts', 'shadows', 'guns', 'strikes', 'wrecks', 'enemies', 'sound'];
 
 /** 전투 걸음마다 할 일을 시키고 센다. */
-function openActs(gate, seen) {
+function openActs(gate, seen, feed) {
   const herd = { n: 0, foes: 0, wrecks: 0 };
   const counts = {}, next = {}, skip = {}, overlap = openOverlap(), lost = new Map(), decks = [];
   const add = (name, n = 1) => { counts[name] = (counts[name] ?? 0) + n; };
@@ -68,7 +68,7 @@ function openActs(gate, seen) {
     most = Math.max(most, alive);
     if (due('feed', now, .25)) {
       // 상한까지 채운다. 한 종류가 자리나 모형이 없으면 다음 종류로 넘긴다. 세 종류가 잇따라 막히면 다음 차례로 미룬다.
-      for (let blocked = 0; blocked < 3 && gate.alive() < full;) {
+      for (let blocked = feed ? 0 : 3; blocked < 3 && gate.alive() < full;) {
         const near = gate.close(58) < 4, kind = ['heavy', 'light', 'air'][fed++ % 3];
         if (gate.spawn(kind, 1, near && kind !== 'air' ? { near: 24, far: 54 } : { near: 30, far: 90 })) blocked = 0; else blocked++;
       }
@@ -144,17 +144,17 @@ async function hideOnce(gate, seconds) {
   return { way: host ? '화면을 떼었다 붙임' : '알림만 보냄', hidden, back, away: Math.round(performance.now() - began), clock: +(gate.clockNow - clock).toFixed(1) };
 }
 
-/** `seconds` 초를 돌린다. `parts` 를 주면 그 뒤에 하나씩 뺀 구간을 `each` 초씩 잰다. `told(report)` 는 10초마다 부른다. */
-export async function stress(gate, { seconds = 60, view = '극단', parts = [], each = 25, partView = '탑뷰', hide = true, told = () => {} } = {}) {
+/** `seconds` 초를 돌린다. `parts` 를 주면 그 뒤에 하나씩 뺀 구간을 `each` 초씩 잰다. `feed` 를 끄면 적을 더 채우지 않고 6단계 웨이브만 받는다. `told(report)` 는 10초마다 부른다. */
+export async function stress(gate, { seconds = 60, view = '극단', parts = [], each = 25, partView = '탑뷰', hide = true, feed = true, told = () => {} } = {}) {
   const { canvas } = gate, began = Date.now(), requests = [], stock = new Set();
   const report = {
-    name: '극단시험', complete: false, at: new Date().toISOString(), view, asked: seconds, windows: [], parts: [],
+    name: '극단시험', complete: false, at: new Date().toISOString(), view, feed, asked: seconds, windows: [], parts: [],
     device: { agent: navigator.userAgent, window: [innerWidth, innerHeight], screen: [screen.width, screen.height], ratio: devicePixelRatio, canvas: [canvas.width, canvas.height], cores: navigator.hardwareConcurrency, page: location.pathname + location.search },
   };
   const deployed = gate.stats.escort.sent, before = { cheats: { ...gate.on }, held: gate.held }, failures = gate.errors.length, stopped = gate.stats.errors.length;
   const watcher = new PerformanceObserver(list => { for (const { name, startTime } of list.getEntries()) if (!/^(?:blob|data):/.test(name)) requests.push({ at: +(startTime / 1000).toFixed(1), path: name.replace(/^\w+:\/\/[^/]+/, '').slice(0, 160) }); });
   gate.begin();
-  const acts = openActs(gate, () => gate.tally), look = openViews(gate, acts), extra = lessParts(gate);
+  const acts = openActs(gate, () => gate.tally, feed), look = openViews(gate, acts), extra = lessParts(gate);
   let phase = '준비', clock = 0, stamp;
   /** 게임의 걸음마다 돌린다. 시간은 벽시계로 재서 느린 기기에서도 같은 길이다. */
   function run(length, done = () => false) {
