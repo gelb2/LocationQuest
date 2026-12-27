@@ -1,4 +1,5 @@
 // 정본: [서울 관광코스](../../../QUEST-COURSE-CANON.md#서울-관광코스)
+// 코스 길 만들기 도구(tools/courses)와 운영 화면의 길 찾기(course-legs.js)가 함께 쓴다.
 // 지도 조각의 길·보도·건물·물을 한 칸 2m의 판에 칠한다. 칸의 값은 1m를 걷는 값이고 0은 지나갈 수 없는 칸이다.
 export const cell = 2;
 export const cost = { off: 25, road: 30, surface: 8, lane: 1.2, walk: 1 };

@@ -7,8 +7,8 @@ import { frame, gridAround, makeCourse, sources } from '../tools/courses/build.m
 import { linksFile, linksOf, linksText } from '../tools/courses/links.mjs';
 import { sceneOf } from '../tools/courses/scenes.mjs';
 import { containsPoint } from './mapped/polygon-coverage.js';
-import { cell, cost, paintGrid } from '../tools/courses/grid.mjs';
-import { cheapest, mainStreets, nearestWalk, smooth } from '../tools/courses/walk.mjs';
+import { cell, cost, paintGrid } from './mapped/course-grid.js';
+import { cheapest, mainStreets, nearestWalk, smooth } from './mapped/course-walk.js';
 
 const edge = (ring, [x, z]) => Math.min(...ring.slice(1).map(([bx, bz], i) => {
   const [ax, az] = ring[i], [dx, dz] = [bx - ax, bz - az], t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));

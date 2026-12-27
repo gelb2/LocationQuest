@@ -1,5 +1,5 @@
 // 정본: [서울 관광코스](../../../QUEST-COURSE-CANON.md#서울-관광코스)
-import { cell, cost } from './grid.mjs';
+import { cell, cost } from './course-grid.js';
 
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
@@ -111,4 +111,19 @@ export function smooth(grid, points) {
     out.push(points[next]); at = next;
   }
   return out;
+}
+
+/** 선이 길 밖과 차도를 지나는 미터. 산책로는 한 칸 너비로 칠하므로 옆 칸이 길이면 길 위로 본다. */
+export function strayed(grid, line) {
+  const beside = (x, z) => [-cell, 0, cell].some(dx => [-cell, 0, cell].some(dz => { const value = grid.at(x + dx, z + dz); return value > 0 && value <= cost.surface; }));
+  let off = 0, road = 0;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, az] = line[i - 1], [bx, bz] = line[i], length = Math.hypot(bx - ax, bz - az), parts = Math.max(1, Math.ceil(length));
+    for (let part = 0; part < parts; part++) {
+      const share = (part + .5) / parts, x = ax + (bx - ax) * share, z = az + (bz - az) * share, value = grid.at(x, z);
+      if (value === cost.road) road += length / parts;
+      else if ((!value || value === cost.off) && !beside(x, z)) off += length / parts;
+    }
+  }
+  return { off, road };
 }

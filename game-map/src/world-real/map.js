@@ -34,6 +34,7 @@ import { mapPicture } from './map/picture.js';
 import { mapMarks } from './map/marks.js';
 import { placeShots } from './map/places.js';
 import { measuredView } from './map/sample.js';
+import { tourEditor } from './map/tour-editor.js';
 import { exploreView } from './map/view.js';
 import { wholeView } from './map/whole-view.js';
 
@@ -177,6 +178,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       frames.grow();
     });
     if (tiles && view.get('editor') === '1') buildingEditor({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, gate, lifetime });
+    if (tiles && view.get('editor') === 'tours') tourEditor({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, origin: data.manifest.originWgs84, tiles, gate, lifetime });
     const listBuildings = () => world.buildings?.() ?? [];
     window.__buildings = listBuildings;
     lifetime.defer(() => {
