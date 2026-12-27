@@ -20,7 +20,7 @@ import { withTunnels } from '../../src/mapped/tunnel-mouths.js';
 import { sections, withViaducts } from '../../src/mapped/viaducts.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
 import { isLasting } from '../../src/battle/strip-shape.js';
-import { DROP, LEVEL, PINS } from './deck-fixes.mjs';
+import { DROP, FORKS, LEVEL, PINS } from './deck-fixes.mjs';
 import { flatParts, withLinks } from './deck-links.mjs';
 import { clearDecks, dipRoads, liftDecks, pinStrips } from './lift-decks.mjs';
 
@@ -57,7 +57,7 @@ for (const id of Object.keys(index.tiles)) {
   // 고가를 만들 때 끝을 붙인 상판 높이. 뒤에서 상판의 높이를 바꾸거나 빼도 남는다.
   tile.made = tile.decks.filter(deck => deck.official).map(({ ring, holes, box, y }) => ({ ring, holes, box, y }));
   for (const strip of data.viaducts?.strips ?? []) addStrip(tile, strip);
-  tile.roads = data.mobility.roads.filter(road => !roadIsFootpath(road)).flatMap(road => (road.centerlines ?? []).filter(line => line.length > 1).map(line => ({ line: line.map(out), half: Math.max(2.5, (road.widthM ?? 6) / 2) })));
+  tile.roads = data.mobility.roads.filter(road => !roadIsFootpath(road)).flatMap(road => (road.centerlines ?? []).filter(line => line.length > 1).map(line => ({ id: road.sourceId, line: line.map(out), half: Math.max(2.5, (road.widthM ?? 6) / 2) })));
   city.set(id, tile);
 }
 const at = ([x, z]) => city.get(Math.floor(x / size) + '_' + Math.floor(z / size));
@@ -166,13 +166,13 @@ const over = (decks, p, but) => decks.some(other => other !== but && other.y - b
 
 
 const ramps = [], left = { deck: 0, high: [], low: [], short: 0, gap: 0 }, seen = new Set(), carried = new Set();
-/** 상판 끝의 한 점에서 밖으로 난 길 `path`(1m 간격)를 상판 높이에서 땅까지 내린다. */
-function descend(deck, path, half, tile, decks, highest, cut = false) {
+/** 상판 끝의 한 점에서 밖으로 난 길 `path`(1m 간격)를 상판 높이에서 땅까지 내린다. 같은 끝에서 한 번만 내리고, 갈라지는 다른 갈래(`fork`)만 더 내린다. */
+function descend(deck, path, half, tile, decks, highest, cut = false, fork = false) {
   const from = path[0], probe = path[Math.min(2, path.length - 1)];
   if (path.length < 7) { left.short++; return; }
   if (over(decks, probe, deck)) { left.deck++; return; }
   const ground = height(probe), id = [Math.round(from[0] / 2), Math.round(from[1] / 2), Math.round(deck.y * 10)].join();
-  if (ground === undefined || seen.has(id)) return;
+  if (ground === undefined || seen.has(id) && !fork) return;
   const rise = deck.y - .04 - ground;
   if (Math.abs(rise) < least) return;
   seen.add(id);
@@ -207,11 +207,11 @@ function descend(deck, path, half, tile, decks, highest, cut = false) {
 
 /** 점에서 꺾은선(고가의 단면 가운데들)까지의 거리. */
 const off = ([x, z], rows) => Math.min(...rows.slice(1).map((b, i) => { const a = rows[i].p, dx = b.p[0] - a[0], dz = b.p[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); }));
-/** 둑(반폭 밖 비탈 `flank`m)이 지나가지 않는 차도를 1.5m 넘게 막지 않는 가장 넓은 반폭(m). */
-function room({ half, points }, near, flank = .6) {
+/** 둑(반폭 밖 비탈 `flank`m)이 지나가지 않는 차도를 1.5m 넘게 막지 않는 가장 넓은 반폭(m). 함께 내려가는 갈래(`own`)는 막는 차도가 아니다. */
+function room({ half, points }, near, own = [], flank = .6) {
   const line = points.map(([x, z, y]) => ({ p: [x, z], y }));
   let most = half;
-  for (const tile of near) for (const road of tile.roads) for (let i = 1; i < road.line.length; i++) {
+  for (const tile of near) for (const road of tile.roads) if (!own.includes(road.id)) for (let i = 1; i < road.line.length; i++) {
     const from = road.line[i - 1], to = road.line[i];
     for (const q of finely([from, to], 3)) {
       const away = off(q, line);
@@ -228,6 +228,14 @@ function room({ half, points }, near, flank = .6) {
 }
 const banks2 = [];
 let short = 0;
+/** 상판 끝에서 `way`와 함께 떠났다가 갈림길에서 갈라지는 다른 갈래들(1m 간격)과 그 반폭. */
+function forks({ at: [x, z], ways }, way, near) {
+  const turn = way.findIndex(p => Math.hypot(p[0] - x, p[1] - z) < 1), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  if (turn < 0) return [];
+  return near.flatMap(tile => tile.roads).filter(({ id }) => ways.includes(id)).flatMap(({ line }) => [line, line.toReversed()]).filter(line => far(line[0], [x, z]) < 1).map(line => finely(line, 1))
+    .filter(line => !way.some(p => far(p, line[Math.min(10, line.length - 1)]) < 2))
+    .map(line => ({ path: [...way.slice(0, turn), ...line], half: ends.find(end => far(end.in[0], line.at(-1)) < 1).wide / 2 }));
+}
 for (const end of ends) {
   const { tile, decks, deck, path, rest, half, side } = leaving(end) ?? {};
   if (!deck) continue;
@@ -238,9 +246,13 @@ for (const end of ends) {
   descend(deck, way, half, tile, decks, 16, !path);
   // 상판이 없는 다리 길과 큰 다리의 옆 갈래에 쌓은 둑은 그 밑을 지나는 차도를 막지 않는 폭으로 좁히고, 좁힐 수 없으면 쌓지 않는다.
   if (ramps.length === before || !side && (path || deck.lasting)) continue;
-  const bank = ramps.pop(), wide = room(bank, around(tile));
-  if (wide >= Math.min(2, bank.half)) { banks2.push({ ...bank, half: wide }); short++; }
-  else left.gap++;
+  const fork = FORKS.get(deck.id);
+  if (fork) for (const other of forks(fork, way, around(tile))) descend(deck, other.path, other.half, tile, decks, 16, true, true);
+  for (const bank of ramps.splice(before)) {
+    const wide = room(bank, around(tile), fork?.ways);
+    if (wide >= Math.min(2, bank.half)) { banks2.push({ ...bank, half: wide }); short++; }
+    else left.gap++;
+  }
 }
 // 도로망에 다리로 적히지 않은 낮은 상판(복개·작은 다리)은 상판을 길이 방향으로 지나는 차도를 잇는다.
 for (const tile of city.values()) {

@@ -7,18 +7,18 @@ const read = path => readFileSync(new URL('../../' + path, import.meta.url), 'ut
 const game = ['game-mode/style.css', 'game-map/src/mapped/timeline.css', 'game-mode/src/ui/music-player.css', 'game-map/src/battle/battle.css'].map(read).join('\n');
 export const cheatStyle = read('game-map/src/cheat/panel.css');
 /** 글자가 든 자리의 폭과 높이. */
-const hints = 680, tool = 170, cell = { width: 170, height: 60 }, foot = { width: 430, height: 100 }, playerHeight = 160;
+const hints = 680, tool = 170, span = 460, cell = { width: 170, height: 60 }, foot = { width: 430, height: 100 }, playerHeight = 160;
 
 const rect = (left, top, width, height) => ({ left, top, right: left + width, bottom: top + height });
 export const crossed = (a, b, gap = 0) => a.left < b.right + gap && b.left < a.right + gap && a.top < b.bottom + gap && b.top < a.bottom + gap;
 
-/** `phone` 은 휴대폰, `touch` 는 손가락 화면이다. `safe` 는 [왼쪽, 오른쪽, 아래] 안전 영역이다. `state` 는 여는 화면 하나다: tools, clock, music, list, pause. 치우지 않는 단추는 모두 돌려준다. */
-export function buttonBoxes({ width, height, phone = false, touch = true, safe = [0, 0, 0], state = '', style = cheatStyle }) {
+/** `phone` 은 휴대폰, `touch` 는 손가락 화면이다. `safe` 는 [왼쪽, 오른쪽, 아래] 안전 영역이다. `state` 는 여는 화면 하나다: tools, clock, music, list, pause. `meter` 는 FPS 표시를 켰는지다. 치트빌드는 늘 켜고 돈다. 치우지 않는 단추는 모두 돌려준다. */
+export function buttonBoxes({ width, height, phone = false, touch = true, safe = [0, 0, 0], state = '', meter = true, style = cheatStyle }) {
   const { box, length, written } = openValues(rulesOf(game + style), { width, height });
   const [left, right, bottom] = safe.map(side => side + 'px'), fingers = phone || touch;
   const html = node(undefined, 'html', { 'data-landscape': '', values: { '--safe-top': '0px', '--safe-left': left, '--safe-right': right, '--safe-bottom': bottom } });
   const body = node(html, 'body', {
-    'data-battle': 'seoul', 'data-device': phone ? 'phone' : touch ? 'tablet' : 'desktop', ...touch && { 'data-input': 'touch' }, ...state === 'tools' && { 'data-tools': '' },
+    'data-battle': 'seoul', 'data-device': phone ? 'phone' : touch ? 'tablet' : 'desktop', ...touch && { 'data-input': 'touch' }, ...meter && { 'data-meter': '' }, ...state === 'tools' && { 'data-tools': '' },
     ...state === 'clock' && { 'data-clock-open': '' }, ...['music', 'list'].includes(state) && { 'data-panels': state === 'list' ? 'music list' : 'music' }, ...state === 'pause' && { 'data-commanding': '' },
   });
   const stage = node(body, 'div', { classes: ['stage'] }), hud = node(body, 'div', { id: 'battle-hud', ...state === 'pause' && { 'data-paused': '' }, ...state === 'tools' && { 'data-tools': '' } }), shown = {};
@@ -27,13 +27,16 @@ export function buttonBoxes({ width, height, phone = false, touch = true, safe =
 
   const cheat = node(node(hud, 'div', { id: 'cheat-panel' }), 'button', { classes: ['cheat-open'] });
   put('치트', cheat, box(cheat));
+  const now = node(hud, 'div', { id: 'cheat-now' }), low = length(now, 'top'), side = width - length(now, 'right');
+  if (meter) shown['시험 줄'] = { left: side - Math.min(span, length(now, 'max-width', width)), top: low, right: side, bottom: low + length(now, 'height') };
 
   const display = node(hud, 'div', { id: 'battle-display' }), hintRow = node(display, 'div', { id: 'battle-hints' }), pause = node(hintRow, 'button', { id: 'battle-pause' }), row = box(hintRow);
   // 데스크톱의 키 안내는 음악 단추 밑까지 쌓일 수 있다.
   if (fingers) put('멈춤', pause, rect(row.left, row.top, length(pause, 'min-width'), length(pause, 'min-height'))); else put('키 안내와 멈춤', pause, { left: row.left, right: row.left + hints, bottom: row.bottom + 10, top: height - px('--battle-tools-bottom') });
-  const side = px('--battle-feed'), feeds = node(display, 'div', { id: 'battle-feeds' }), top = length(feeds, 'top'), end = width - length(feeds, 'right');
-  shown['작은 지도'] = { left: end - side, top, right: end, bottom: top + side };
-  shown['건카메라'] = { left: end - side, top: top + side + 8, right: end, bottom: top + 2 * side + 12 };
+  // 셋은 한 줄로 쌓인다. FPS 표시를 켜면 지도와 건카메라가 표시의 높이와 틈만큼 내려간다.
+  const feed = px('--battle-feed'), feeds = node(display, 'div', { id: 'battle-feeds' }), gap = length(feeds, 'gap'), end = width - length(feeds, 'right');
+  let top = length(feeds, 'top');
+  for (const [name, tall] of [...meter ? [['FPS 수치', length(node(feeds, 'output', { id: 'battle-meter' }), 'height')]] : [], ['작은 지도', feed], ['건카메라', feed]]) { shown[name] = { left: end - feed, top, right: end, bottom: top + tall }; top += tall + gap; }
 
   const breach = node(hud, 'div', { id: 'battle-breach' }), opener = node(breach, 'button', { classes: ['breach-tool'] }), at = box(breach);
   if (fingers) put('도구', breach, rect(at.left, at.top, length(opener, 'width'), length(opener, 'height') + 17)); else put('도구', breach, { left: at.left, right: at.left + tool, bottom: at.bottom, top: at.bottom - 44 });
