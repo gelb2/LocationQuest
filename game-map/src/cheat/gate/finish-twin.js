@@ -7,7 +7,7 @@ import { twinOf } from './twins.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:finish-twin');
 
-/** 고침 하나는 `{ text(글), more, before(draw, mesh), after(draw, mesh), drawn() }` 이다. `text` 는 고친 글을, `more` 는 더할 유니폼을 준다. `before` 와 `after` 는 번짐을 줄여 그리는 단계의 앞뒤에, `drawn` 은 고친 글로 그린 뒤에 부른다. */
+/** 고침 하나는 `{ text(글), more, before(draw, mesh), after(draw, mesh), drawn(원래 재질) }` 이다. `text` 는 고친 글을, `more` 는 더할 유니폼을 준다. `before` 와 `after` 는 번짐을 줄여 그리는 단계의 앞뒤에, `drawn` 은 고친 글로 그린 뒤에 부른다. */
 export function openFinishTwin(renderer) {
   const { render } = renderer, cuts = new Map(), waiting = new Map(), twins = new Map();
   function draw(material, mesh, camera) {
@@ -36,7 +36,7 @@ export function openFinishTwin(renderer) {
       if (cuts.size) {
         const { twin, lost } = twinFor(mesh.material, cuts);
         again(twin);
-        for (const [name, cut] of cuts) if (!lost.has(name)) cut.drawn();
+        for (const [name, cut] of cuts) if (!lost.has(name)) cut.drawn(mesh.material);
         return;
       }
     }
