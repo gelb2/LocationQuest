@@ -9,6 +9,7 @@ import { shotLocations, checkAim } from './cheat/tile-location.mjs';
 import { roadIsFootpath } from '../game-map/src/mapped/road-roles.js';
 import { launchGameChrome } from './cheat/chrome.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [address, folder, ...options] = process.argv.slice(2);
 const args = options.filter(option => option !== '--audible');
@@ -53,6 +54,7 @@ const browser = await launchGameChrome({ audible: options.includes('--audible'),
 const save = () => writeFile(join(folder, 'stream.json'), JSON.stringify(report, null, 1));
 async function open(label) {
   const page = await browser.newPage({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 });
+  await page.addInitScript(skipOpening);
   const error = message => {
     if (errors.length < 100) errors.push([label, message.slice(0, 350)]);
   };

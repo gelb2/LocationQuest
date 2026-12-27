@@ -8,6 +8,7 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { webkit } from 'playwright-core';
 import { launchBrowser } from './browser.mjs';
 import { holdGpu } from './cheat/gpu-lock.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const root = new URL('../', import.meta.url).pathname;
 const option = (name, value) => process.argv.find(each => each.startsWith(`--${name}=`))?.split('=')[1] ?? value;
@@ -34,6 +35,7 @@ let shots = 0;
 try {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: phone ? 2 : 1, hasTouch: phone, ...phone && engine !== 'webkit' && { isMobile: true } });
   const page = await context.newPage(), asked = [];
+  await page.addInitScript(skipOpening);
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', line => { if (line.type() === 'error' && !/Failed to load resource/u.test(line.text())) errors.push(line.text().slice(0, 300)); });
   // blob: 과 data: 주소는 네트워크로 나가지 않는다. WebKit 은 이것도 요청으로 알린다.

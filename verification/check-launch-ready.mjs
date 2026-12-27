@@ -18,6 +18,7 @@ import { battleReadyAt, brokenShader } from './launch-health.mjs';
 import { reopenInRuins } from './launch-ruins.mjs';
 import { journeys, takeJourney } from './late-requests.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, out, engine, shape, route = '중간 길', from = '첫 화면'] = process.argv.slice(2);
 if (route === '모든 길') assert.ok(existsSync(join(origin, 'game-map/index.html')), '모든 길은 빌드 폴더로 돈다');
@@ -52,6 +53,7 @@ async function visit(phone, profile) {
   const context = profile ? await openProfile(profile, options) : await browser.newContext(options);
   page = await context.newPage();
   await page.addInitScript(silence);
+  await page.addInitScript(skipOpening);
   page.on('pageerror', error => report.errors.push(String(error)));
   page.on('console', line => { if (brokenShader(line.text()) || line.type() === 'error' && !line.text().startsWith('Failed to load resource')) report.errors.push(line.text().slice(0, 400)); });
   // 로컬 서버에는 운영 API가 없다. 다른 파일을 받지 못하면 실패다.

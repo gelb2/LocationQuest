@@ -7,6 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, out, engine = 'chrome', shape = 'desktop'] = process.argv.slice(2);
 assert.ok(['chrome desktop', 'webkit phone'].includes(engine + ' ' + shape));
@@ -40,6 +41,7 @@ try {
   page.on('console', line => { if (line.type() === 'error' && !line.text().startsWith('Failed to load resource')) report.errors.push(line.text().slice(0, 500)); });
   // 로컬 서버에는 운영 API가 없다.
   page.on('response', response => { if (response.status() >= 400 && !new URL(response.url()).pathname.startsWith('/api/')) report.errors.push(response.status() + ' ' + response.url()); });
+  await page.addInitScript(skipOpening);
   await page.addInitScript(() => document.addEventListener('lq:frame-stalled', event => console.error('화면이 멈췄다', String(event.detail?.error?.stack ?? '')), true));
   const still = () => page.locator('dialog.frame-stalled').count();
   /** 조건이 될 때까지 기다리되, 화면이 멈추면 바로 끝낸다. */

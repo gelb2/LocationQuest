@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { devices, webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 /** 브라우저를 띄우고 화면 크기에 맞춘 빈 페이지를 연다. `press` 는 휴대폰에서 두드리고 데스크톱에서 누른다. */
 export async function openPage({ engine, shape, report }) {
@@ -11,6 +12,7 @@ export async function openPage({ engine, shape, report }) {
     const { defaultBrowserType, ...phone } = devices[engine === 'webkit' ? 'iPhone 15 landscape' : 'Pixel 7 landscape'];
     const context = await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' });
     const page = await context.newPage();
+    await page.addInitScript(skipOpening);
     // 맥이 바쁘면 화면이 몇 초씩 멎는다. 누름은 넉넉히 기다린다. 걸린 시간은 검사가 따로 잰다.
     page.setDefaultTimeout(60000);
     // WebKit에는 음소거 인수가 없다. 마지막 출력만 막는다.

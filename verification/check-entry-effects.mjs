@@ -6,6 +6,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { webkit } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, folder] = process.argv.slice(2);
 assert.ok(folder && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname));
@@ -24,6 +25,7 @@ for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, async () => {
 try {
   browser = await webkit.launch();
   const page = await browser.newPage({ viewport: { width: 1200, height: 790 }, deviceScaleFactor: 1 });
+  await page.addInitScript(skipOpening);
   page.on('request', request => {
     if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
       load++;

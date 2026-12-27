@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, folder] = process.argv.slice(2);
 assert.ok(folder && ['localhost', '127.0.0.1'].includes(new URL(origin).hostname));
@@ -21,6 +22,7 @@ const issues = [], states = [];
 try {
   for (const debug of [false, true]) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+    await page.addInitScript(skipOpening);
     page.on('pageerror', error => issues.push(error.message));
     page.on('console', message => {
       if (message.type() === 'error') issues.push(message.text().slice(0, 250));
@@ -46,7 +48,7 @@ try {
     if (!debug) {
       await page.waitForURL(url => url.searchParams.get('battle') === '1', { timeout: 60000 });
       const busy = await page.evaluate(() => !!document.querySelector('[data-entry=battle][aria-busy=true]'));
-      assert.ok(busy, '하강 화면이 아직 바뀌는 동안에 뒤로 가기를 눌러야 합니다.');
+      assert.ok(busy, '전투로 아직 바뀌는 동안에 뒤로 가기를 눌러야 합니다.');
       await page.goBack({ waitUntil: 'commit' });
       await menu();
       assert.equal(await page.locator('#boot[data-error]').count(), 0);

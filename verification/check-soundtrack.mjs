@@ -15,6 +15,7 @@ import { webkit } from 'playwright-core';
 import { launchBrowser, newSiteContext } from './browser.mjs';
 import { alignSound } from './music-file/align.js';
 import { songEnding, songGap } from './music-file/ending.js';
+import { skipOpening } from './skip-opening.mjs';
 
 const songs = JSON.parse(readFileSync(new URL('../game-mode/src/ui/music-tracks.json', import.meta.url), 'utf8')).filter(track => track.audio);
 const FOLDER = '/game-mode/audio/ost/', original = name => readFileSync(new URL('../game-mode/public/audio/ost/' + name, import.meta.url));
@@ -186,6 +187,7 @@ async function inGame(engine) {
   const kept = phone && await webkit.launchPersistentContext(folder, { locale: 'ko-KR', ...phoneSize }), browser = kept || await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio'] });
   const context = kept || await newSiteContext(browser, site, { viewport: { width: 1440, height: 900 } });
   const page = await context.newPage(), music = player(page), log = [], errors = [], began = Date.now(), stamp = () => ((Date.now() - began) / 1000).toFixed(1);
+  await page.addInitScript(skipOpening);
   page.on('request', request => { const { pathname, origin, protocol } = new URL(request.url()); if (protocol !== 'blob:' && origin === new URL(site).origin) log.push({ path: pathname, at: stamp(), request }); });
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(listen);

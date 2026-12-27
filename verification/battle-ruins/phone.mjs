@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
+import { skipOpening } from '../skip-opening.mjs';
 
 function mute() {
   const { connect, disconnect } = AudioNode.prototype, gains = new WeakMap();
@@ -127,6 +128,7 @@ export async function inTab(device, port, work, signal) {
     signal?.addEventListener('abort', connection.close, { once: true });
     const page = phonePage(connection.send);
     await page.addInitScript(mute);
+    await page.addInitScript(skipOpening);
     return await work(page, new URL(mark).origin);
   } finally {
     try {

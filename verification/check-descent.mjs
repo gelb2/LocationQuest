@@ -5,6 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, folder, count = '10', which = 'all', size = '1920x1080'] = process.argv.slice(2);
 const only = which === 'all' ? undefined : which;
@@ -178,6 +179,7 @@ async function run(scenario, number) {
     args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--disable-gpu-shader-disk-cache', '--lq-descent=' + process.pid] });
   try {
     page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
+    await page.addInitScript(skipOpening);
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Network.enable');
     await cdp.send('Network.clearBrowserCache');
@@ -247,9 +249,11 @@ async function run(scenario, number) {
       '메뉴를 연 뒤 첫 시야나 출발지의 지도 자료를 다시 받았습니다.');
     assert.ok(marks['서울 진입 준비 완료'] <= marks['서울 비행 첫 장면'] &&
       marks['첫 화면 준비 완료'] <= data.inputs[0][1] && marks['서울 비행 시작'] <= data.inputs[0][1]);
-    assert.ok(marks['서울 하강 시작'] >= data.inputs[0][1] && data.arrived >= marks['서울 하강 완료']);
-    const elapsed = marks['서울 하강 완료'] - marks['서울 하강 시작'];
-    assert.ok(scenario === 'explore' ? elapsed >= 2000 && elapsed <= 3000 : elapsed >= 2750);
+    // 탐색은 하늘에서 내려앉고, 전투는 오프닝이 덮은 동안 준비해 시작 지점에서 밝힌다.
+    const [left, landed] = scenario === 'explore' ? ['서울 하강 시작', '서울 하강 완료'] : ['오프닝 시작', '오프닝에서 전투로'];
+    assert.ok(marks[left] >= data.inputs[0][1] && data.arrived >= marks[landed]);
+    if (scenario === 'explore') assert.ok(marks[landed] - marks[left] >= 2000 && marks[landed] - marks[left] <= 3000);
+    else assert.equal(marks['서울 하강 시작'], undefined, '전투로 가는 길에 도시를 내려가며 보였습니다.');
     assert.ok(data.frames.at(-1)[0] >= data.arrived + 2000 && display.count && callback.count);
     assert.equal(entry.field, 'map');
     assert.equal(entry.scene, 'Battle');
@@ -263,14 +267,14 @@ async function run(scenario, number) {
     if (scenario === 'auto') assert.ok(data.confirmed - data.opened >= 10000);
     if (scenario !== 'explore') {
       const expected = scenario === 'auto' ? ['-12_-1', '-12_-2'] : ['-18_0', '-18_-1'];
-      assert.ok(marks['서울 출발지 준비 완료'] <= marks['서울 하강 시작']);
+      assert.ok(marks['서울 출발지 준비 완료'] <= marks['오프닝 뒤 준비 끝']);
       assert.ok(expected.every(id => entry.landingTiles.some(tile => tile.id === id)),
         '출발지 주변 조각이 빠졌습니다. ' + JSON.stringify(entry.landingTiles));
       assert.ok(entry.landingTiles.every(tile => tile.built && tile.warmed && tile.shown),
         '출발지 주변 조각을 표시하지 못했습니다. ' + JSON.stringify(entry.landingTiles));
       assert.ok(data.opened >= data.inputs[0][1] && marks['작전 화면 열기'] >= data.opened && marks['작전 화면 열기'] <= data.confirmed);
       assert.ok(data.dialog >= data.inputs[0][1] && data.dialog <= data.confirmed && data.confirmed <= marks['모드 전환 누름']);
-      assert.ok(data.mix.at >= marks['서울 하강 완료'] && data.mix.at <= data.arrived);
+      assert.ok(data.mix.at >= marks['오프닝 뒤 준비 끝'] && data.mix.at <= data.arrived);
       assert.ok(data.active >= data.mix.at && data.active <= data.arrived);
       assert.equal(entry.battle, 'seoul');
       assert.equal(entry.hud, true);
