@@ -211,6 +211,9 @@ The map build rewrites a few passages of three.js so that each draw call repeats
 
 - The record of a vertex buffer is kept on its attribute; the mark of the current picture and the last two vertex array objects are kept on the geometry.
 - Camera and light values are uploaded once per shader in a picture. Coming back to that shader in the same picture does not upload them again.
+- The shadow map is bound again only when the material changes. Objects that take texture units after it, and hand-written shaders, bind it every time so that the order of the units stays the same.
+- The three matrices of an object are compared, copied and recorded in one pass. The attributes recorded in a vertex array object are kept in an array, and each draw call compares that array with the geometry.
+- The scene walk asks first whether an object is a mesh.
 - The build stops when a passage is not found in exactly one place. Update this file first when three.js is upgraded.
 
 ## Hidden pool

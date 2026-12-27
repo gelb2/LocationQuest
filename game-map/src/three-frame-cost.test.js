@@ -59,6 +59,33 @@ test('도형과 재질을 치우고 다시 만들어도, 그림을 그리다 다
   same(film(THREE, 20, during), film(other, 20, during));
 });
 
+test('같은 재질을 이어 그리는 묶음 메시, 뼈대, 모양 바꿈, 직접 쓴 셰이더도 원래와 같다', async t => {
+  const other = await lighter(t), kinds = new Set();
+  const during = (place, i, three) => {
+    const { scene, camera } = place;
+    if (!i) {
+      const picture = new three.DataTexture(new Uint8Array(16).fill(90), 2, 2), standard = new three.MeshStandardMaterial({ map: picture, normalMap: picture }), box = new three.BoxGeometry(3, 3, 3), add = mesh => { mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); kinds.add(mesh.isBatchedMesh ? 'BatchedMesh' : mesh.type); return mesh; };
+      picture.needsUpdate = true;
+      for (let n = 0; n < 2; n++) {
+        const batched = add(new three.BatchedMesh(2, 48, 72, standard)), id = batched.addGeometry(box);
+        batched.addInstance(id); batched.setMatrixAt(batched.addInstance(id), new three.Matrix4().makeTranslation(n, 4, 0));
+        const bone = new three.Bone(), skin = box.clone();
+        skin.setAttribute('skinIndex', new three.BufferAttribute(new Uint16Array(96), 4)); skin.setAttribute('skinWeight', new three.BufferAttribute(new Float32Array(96).fill(.25), 4));
+        const skinned = add(new three.SkinnedMesh(skin, standard)); skinned.add(bone); skinned.bind(new three.Skeleton([bone]));
+        const bent = box.clone(); bent.morphAttributes.position = [box.attributes.position.clone()]; add(new three.Mesh(bent, standard)).morphTargetInfluences[0] = n;
+        const woven = new three.BufferGeometry(), rows = new three.InterleavedBuffer(new Float32Array(18).fill(n), 6);
+        woven.setAttribute('position', new three.InterleavedBufferAttribute(rows, 3, 0)); woven.setAttribute('normal', new three.InterleavedBufferAttribute(rows, 3, 3)); add(new three.Mesh(woven, standard));
+      }
+      const own = new three.ShaderMaterial({ lights: true, uniforms: three.UniformsUtils.merge([three.UniformsLib.lights, { tone: { value: 0 }, picture: { value: null } }]), vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: '#include <common>\n#include <lights_pars_begin>\nuniform float tone; uniform sampler2D picture;\nvoid main() { gl_FragColor = texture2D(picture, vec2(tone)) + vec4(ambientLightColor, 1.); }' });
+      own.uniforms.picture.value = picture;
+      for (let n = 0; n < 3; n++) add(new three.Mesh(box, own)).onBeforeRender = () => { own.uniforms.tone.value = n + camera.position.x; own.uniformsNeedUpdate = true; };
+    }
+  };
+  const plain = film(THREE, 9, during);
+  same(plain, film(other, 9, during));
+  assert.deepEqual([...kinds].sort(), ['BatchedMesh', 'Mesh', 'SkinnedMesh']);
+});
+
 test('한 그림에서 셰이더를 다시 고를 때 빛의 값을 되풀이해 올리지 않는다', async t => {
   const other = await lighter(t), sent = three => {
     const gl = makeGl(), place = yard(three, gl);
