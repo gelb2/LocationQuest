@@ -21,7 +21,8 @@ test('네 화면의 종류가 같고 칸의 차례가 맞는다', () => {
       assert.ok(label && unit && lod && impostor && end, kind);
       assert.equal(edges.length, gone, kind);
       assert.equal(picture, gone - 1, kind);
-      for (const edge of edges) assert.ok((edge.px ?? edge.m) > 0, kind);
+      // 0m는 처음부터 임포스터인 하늘뿐이다.
+      for (const edge of edges) assert.ok((edge.px ?? edge.m) > 0 || kind === 'sky' && edge.m === 0, kind);
     }
   }
 });
@@ -51,8 +52,11 @@ test('7.5% 안에서 흔들려도 단계가 바뀌지 않는다', () => {
   assert.equal(stageOf(streetPiece, streetPiece.picture, 55 * (1 - hold) + .1), streetPiece.picture);
 });
 
-test('위에서 보는 끝은 일반모드의 나무에만 있다', () => {
-  for (const { tree, felledTree } of views.slice(0, 2)) for (const { end } of [tree, felledTree]) assert.deepEqual(end, { m: 560, above: 1120 });
+test('위에서 보는 끝은 일반모드의 나무와 능선에만 있다', () => {
+  for (const { tree, felledTree, ridge } of views.slice(0, 2)) {
+    for (const { end } of [tree, felledTree]) assert.deepEqual(end, { m: 560, above: 1120 });
+    assert.deepEqual(ridge.end, { m: 20_000, above: 0 });
+  }
   for (const rules of views.slice(2)) for (const { kind, end } of Object.values(rules).filter(each => each.kind)) assert.equal(end.above, undefined, kind);
 });
 
@@ -66,4 +70,12 @@ test('정책의 바뀌는 자리와 같다', () => {
   assert.equal(stageOf(phone.wall, undefined, 309, iphone), phone.wall.gone);
   assert.equal(stageOf(phone.player, undefined, 185, iphone, 18), phone.player.picture);
   assert.equal(stageOf(phone.sign, undefined, 400, iphone, 2), phone.sign.gone);
+});
+
+test('먼 능선은 4km에서 임포스터로 바뀌고 20km에서 끝난다', () => {
+  for (const [at, { ridge }] of views.entries()) {
+    const battle = at > 1;
+    assert.deepEqual([ridge.from, ridge.fall], battle ? [540, 26] : [780, 33]);
+    assert.deepEqual([3999, 4001, 19_999, 20_001].map(metres => stageOf(ridge, undefined, metres)), [0, ridge.picture, ridge.picture, ridge.gone]);
+  }
 });
