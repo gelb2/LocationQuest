@@ -13,7 +13,7 @@ export function cropCells(film, list, cell) {
     const from = film.at(index), small = film.small(index), [left, low] = from;
     let x0 = cell, y0 = cell, x1 = -1, y1 = -1;
     for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
-      if (pixels[((low + y) * width + left + x) * 4 + 3] < 24) continue;
+      if (!pixels[((low + y) * width + left + x) * 4 + 3]) continue;
       if (x < x0) x0 = x; if (x > x1) x1 = x;
       if (y < y0) y0 = y; if (y > y1) y1 = y;
     }
@@ -104,7 +104,8 @@ export function layPage({ pixels, width, face }, rects, height, relief = true) {
     found[to] = 1;
     for (let c = 0; c < 4; c++) depth[to * 4 + c] = pixels[at + c];
   }
-  bleed(depth, across, height / 2, found, [0, 1, 2, 3], [128, 0, 40, 0]);
+  // 빈 곳은 가장 먼 깊이다. 기체의 옆을 지나 뒤로 들어가는 줄이 빈 곳에서 멈추지 않는다.
+  bleed(depth, across, height / 2, found, [0, 1, 2, 3], [0, 0, 40, 0]);
   return { color, surface, relief: depth };
 }
 

@@ -34,9 +34,9 @@ export function stageOf(rule, now, metres, scale, size) {
  * 가리개를 줄이는 폭과 견주는 상자를 키우는 폭(m), 견주는 상자를 화면에서 넓히는 칸, 움직이는 것에 더하는 시간(초), 이보다 적게 가리는 장은 건너뛰는 화면 몫. */
 export const cover = Object.freeze({ width: 128, height: 64, houses: 64, reach: 300, faces: 2, shrink: 1.5, grow: 1.5, texels: 2, lead: .05, least: .15 });
 
-/** 임포스터 그림의 규격. `turns` 와 `rises` 는 찍는 방향과 높이의 수, `mirrored` 는 좌우가 같은 기체가 찍는 방향의 수, `cell` 은 칸의 화소, `most` 는 상한(MB)이다. */
+/** 임포스터 그림의 규격. `turns` 와 `rises` 는 찍는 방향과 높이의 수, `mirrored` 는 좌우가 같은 기체가 찍는 방향의 수, `cell` 은 칸의 화소, `most` 는 상한(MB)이다. 압축하지 못하면 데스크톱은 `looseCell`, 휴대폰과 태블릿은 `plainCell` 로 줄인다. */
 export const pictures = Object.freeze({
-  unit: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 80, plainCell: 40, most: 20 }),
+  unit: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 80, looseCell: 72, plainCell: 40, most: 20 }),
   player: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 112 }),
   building: Object.freeze({ width: 2048, height: 1024, most: 30 }),
   prop: Object.freeze({ most: 15 }),
