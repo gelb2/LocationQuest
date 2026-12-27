@@ -170,18 +170,17 @@ test('거리 단계를 카메라에서 재는 스위치는 닫으면 게임의 �
   const root = group(), fill = new THREE.Mesh(), body = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
   levelsOf.set(body, [body.geometry, new THREE.BoxGeometry(), new THREE.BoxGeometry()]);
   root.add(body, fill);
-  const copy = copyOf({ spec: { id: 'one', size: { length: 9 } }, root, fill, fillMat: fill.material, body }, () => {}), eyes = [];
+  const copy = copyOf({ spec: { id: 'one', size: { length: 9 } }, root, fill, fillMat: fill.material, body }, () => {}), { see } = copy, level = () => levelsOf.get(body).indexOf(copy.made.body.geometry);
   copy.renew(); copy.made.root.position.set(20, 0, 0); world.enemyGroup.add(copy.made.root); world.camera.position.set(0, 185, 0);
-  const roll = () => eyes.push(world.tankRoot.position.toArray()), units = { owner: new Map([[copy.made.root, copy]]), roll };
-  globalThis.__battle = { units };
+  const field = { clock: 0 }, roll = scale => copy.see(scale * 9 / world.tankRoot.position.distanceTo(copy.made.root.position), field.clock), units = { owner: new Map([[copy.made.root, copy]]), roll };
+  globalThis.__battle = { units, field };
   t.after(() => { delete globalThis.__battle; copy.made.root.removeFromParent(); });
   const { switches, battle } = opened(t), live = switches.open(), frame = () => { units.roll(1000); drawn.begin(); drawn.end(); battle.picture(); };
-  frame(); live.set(['units.eye']); live.counts(); frame();
-  assert.deepEqual(eyes, [[0, 0, 0], [0, 185, 0]]);
+  frame(); assert.equal(level(), 0); live.set(['units.eye']); live.counts(); frame(); assert.equal(level(), 2);
   const { acts, lod } = live.counts();
-  assert.deepEqual([acts, lod.levels.enemies, lod.plain.frames, live.missing('units.eye')], [{ unitEye: 1 }, [1, 0, 0], 1, false]);
+  assert.deepEqual([acts, lod.levels.enemies, lod.plain.frames, live.missing('units.eye')], [{ unitEye: 1 }, [0, 0, 1], 1, false]);
   switches.close();
-  assert.equal(units.roll, roll);
+  assert.deepEqual([units.roll, copy.see, level()], [roll, see, 0]);
 });
 test('이 판에 없는 것은 없다고 답하고, 닫으면 끼어든 것을 모두 되돌린다', t => {
   const { switches, renderer, battle, plain, shadows, box } = opened(t), live = switches.open();
