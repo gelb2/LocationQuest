@@ -5,6 +5,7 @@ import { shotsIn } from '../mapped/shots.js';
 import { hashId } from '../mapped/spatial.js';
 import { within } from '../mapped/stop-sites.js';
 import { chiseled, seeded } from './mesh-utils.js';
+import { box } from './detail-range/boxes.js';
 import { ownership } from './geometry.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
@@ -333,6 +334,13 @@ function coach(parts, x, z, tone, turn = 0) {
     parts.box([.02, .56, 1.22], at(side * 1.245, .64, w), '#1b1d1f', { rough: .9, ...angle });
   }
 }
+
+/** 먼 버스를 대신하는 상자들. 앞은 -z 이고 가운데가 원점이다. */
+const coachFar = tone => {
+  const body = low => box([2.48, 2.96 - low, 11.2], [0, (2.96 + low) / 2, 0], '#eceeec', { rough: .35, metal: .2 }), pane = { rough: .06, metal: .7 };
+  const band = box([2.5, .34, 10.7], [0, 1.18, 0], tone, painted), sides = box([2.51, .95, 9], [0, 2.36, .7], '#5d7380', pane), front = box([2.3, 1.42, .08], [0, 2.2, -5.61], '#5d7380', pane);
+  return { lod: [box([2.3, .5, 9.6], [0, .27, 0], '#17191a', { rough: .9 }), body(.36), band, sides, front], impostor: [body(.2), band, sides, front] };
+};
 
 /** 승강장에 선 고속버스 두 대: [x, z, 띠 색, 방향]. */
 const coachesOf = ({ width, look }) => [[-width / 2 + 2.2, 6.7, '#2f8a5a', 0], [3.6, 8, look.accent, Math.PI / 2]];
@@ -677,7 +685,7 @@ export function assembleCivicFronts(group, fronts, ground, { sheet, prints, unli
       coach(parts, 0, -5.6, tone);
       const mesh = new THREE.InstancedMesh(parts.build(), solid, 1);
       mesh.setMatrixAt(0, at);
-      mesh.name = 'Coach'; mesh.userData.look = tone; mesh.userData.range = range; mesh.castShadow = mesh.receiveShadow = true;
+      mesh.name = 'Coach'; Object.assign(mesh.userData, { look: tone, far: coachFar(tone) }); mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);
     }
     // Custom shells already have glazing. Their entrance uses just the opaque inserts.

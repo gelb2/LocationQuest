@@ -40,7 +40,7 @@ export function fallenFixtures(shelf, tipping) {
     stands: mesh => standing.has(mesh.name),
     /** 새 조각의 시설이 어느 모형인지 적고, 모형의 밝기는 마지막에 본 시설을 따르게 한다. */
     know(mesh) {
-      if (!mesh.isInstancedMesh || !standing.has(mesh.name) || mesh.userData.range?.[0] >= 100) return;
+      if (!mesh.isInstancedMesh || !standing.has(mesh.name)) return;
       const key = fixtureKey(mesh.name, mesh.geometry, mesh.material), model = shelf.model(key);
       keys.set(mesh, key);
       if (model) {

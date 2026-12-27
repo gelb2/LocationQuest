@@ -23,15 +23,14 @@ function* wallSteps(group, tile, { shapes, mats, replaced }) {
   const { data, terrainAt } = tile;
   if (shapes) {
     for (const shell of shapes.shells) { group.add(shellMesh(shell, mats)); yield; }
-    if (shapes.cars?.length) { const fill = pilotisCars(group, shapes.cars); tile.tick.push((_, camera, tank) => fill(camera, tank)); yield; }
+    if (shapes.cars?.length) { pilotisCars(group, shapes.cars); yield; }
     // The meshes drop their arrays once the GPU has them; the worker's list would keep them all.
     shapes.shells = undefined;
   } else {
     // A building on pilotis has its walls raised a floor; the columns, the inner walls and the cars of the open floor come after (factory/pilotis.js, as tile-shapes.js does).
     const raised = pilotisItems(data.structures.buildings);
     yield* buildingSteps(group, raised, mats, replaced, terrainAt);
-    const fill = yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
-    if (fill) tile.tick.push((_, camera, tank) => fill(camera, tank));
+    yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
     yield* foundationSteps(group, raised, terrainAt, mats.bridge, replaced);
   }
 }
