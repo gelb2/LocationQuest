@@ -101,10 +101,10 @@ node ios/scripts/device.mjs open "sim:iPad (A16)" --app
 
 | 확인한 것 | 자리 |
 | --- | --- |
-| Xcode 프로젝트를 러스트 꾸러미 폴더 안의 `gen/apple`에 만든다. 타우리 설정에서 이 자리를 바꾸는 값을 넘기지 않는다. Xcode 프로젝트를 `ios/`에만 두는 [폴더 규칙](../AGENTS.md#플랫폼-폴더)과 어긋난다 | cargo-mobile2 [config/mod.rs 20줄](https://github.com/tauri-apps/cargo-mobile2/blob/cargo-mobile2-v0.22.5/src/apple/config/mod.rs#L20), CLI [ios/mod.rs 211~](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/mod.rs#L211-L234) |
+| Xcode 프로젝트를 러스트 꾸러미 폴더 안의 `gen/apple`에 만든다. 타우리 설정에서 이 자리를 바꾸는 값을 넘기지 않는다. Xcode 프로젝트를 `ios/`에만 두는 [폴더 규칙](../AGENTS.md#플랫폼-폴더)과 어긋난다 | cargo-mobile2 [config/mod.rs 20줄](https://github.com/tauri-apps/cargo-mobile2/blob/cargo-mobile2-v0.22.5/src/apple/config/mod.rs#L20), CLI [ios/mod.rs 211~234줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/mod.rs#L211-L234) |
 | `init`이 러스트 타깃과 xcodegen, libimobiledevice, cocoapods를 스스로 깐다. 이 앱은 뒤의 둘을 쓰지 않는다 | CLI [ios/project.rs 44~64줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/project.rs#L44-L64), cargo-mobile2 [deps/mod.rs 25~29줄](https://github.com/tauri-apps/cargo-mobile2/blob/cargo-mobile2-v0.22.5/src/apple/deps/mod.rs#L25-L29) |
 | `build`는 명령줄의 xcodebuild로 서명한다. `--no-sign`은 서명을 빼고, `--open`은 Xcode를 열어 사람에게 넘긴다 | CLI [ios/build.rs 435~466줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/build.rs#L435-L466), [356줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/build.rs#L356) |
-| 이 맥에서 명령줄의 서명은 `errSecInternalComponent`로 실패했고 같은 프로젝트를 Xcode 앱으로 구우면 성공했다 | HeavyMach 저장소의 `docs/wireless-device-workflow.md` "빌드·설치", `docs/current-status.md` |
+| HeavyMach에서 명령줄의 서명은 `errSecInternalComponent`로 실패했고 같은 프로젝트를 Xcode 앱으로 구우면 성공했다 | HeavyMach 저장소의 `docs/wireless-device-workflow.md` "빌드·설치", `docs/current-status.md` |
 
 짐작한 것이 하나 있다. `tauri ios build`를 이 맥에서 돌려 보지는 않았다. HeavyMach에서 막힌 것과 같은 도구로 서명하므로 같은 자리에서 막힌다고 보았다.
 
@@ -112,7 +112,7 @@ node ios/scripts/device.mjs open "sim:iPad (A16)" --app
 
 ## 되살리기
 
-iOS는 메모리가 모자라면 웹 화면의 프로세스를 끈다. 타우리는 꺼지자마자 다시 읽는데, 앱이 뒤에 있을 때 읽으면 곧 또 꺼진다. 정식 앱은 앞에 있으면 바로 다시 읽고, 뒤에 있으면 앞으로 돌아온 뒤에 읽는다. 1분 안에 또 꺼지면 첫 화면을 연다. 시험판은 되살리지 않고 꺼진 때를 적는다. 뒤에 있던 앱의 화면을 iOS가 버렸다가 다시 붙이면 창을 새로 만든다.
+iOS는 메모리가 모자라면 웹 화면의 프로세스를 끈다. 타우리의 기본은 꺼지자마자 다시 읽는 것이다. 정식 앱은 앞에 있을 때만 바로 다시 읽고, 뒤에서 꺼졌으면 앞으로 돌아온 뒤에 읽는다. 1분 안에 또 꺼지면 첫 화면을 연다. 시험판은 되살리지 않고 꺼진 때를 적는다. 뒤에 있던 앱의 화면을 iOS가 버렸다가 다시 붙이면 창을 새로 만든다.
 
 ## 타우리의 알려진 고장
 
