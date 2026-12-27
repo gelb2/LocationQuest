@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { containsAt } from './mapped/polygon-coverage.js';
-import { plainFrom } from './world-real/ground-surface.js';
+import { drawRules } from './shared/draw-rules.js';
 import { groundOf } from './world-real/materials.js';
 import { cellSpans, chooseSpans } from './world-real/part-spans.js';
 import { groundIn } from './world-real/shell-geometry.js';
 import { markWetCells, wetReach } from './world-real/wet-cells.js';
 
-const half = 480, texel = 2 * half / 512;
+const half = 480, texel = 2 * half / 512, { ground } = drawRules(), [plainFrom] = ground.lod.m;
 /** 조각의 땅처럼 12m 칸으로 나눈 평면과 둘레의 치마 벽. */
 function land() {
   const position = [], index = [], quad = corners => { const at = position.length / 3; for (const corner of corners) position.push(...corner); index.push(at, at + 1, at + 2, at, at + 2, at + 3); };
@@ -79,7 +79,7 @@ test('마른 칸과 물 칸, 가까운 칸과 먼 칸을 따로 고르면 빠지
   const { geometry, spans } = land(), { count, boxes } = spans, starts = new Int32Array(count), counts = new Int32Array(count), still = new THREE.Matrix4();
   const eye = (x, z, y = 40) => { const camera = new THREE.PerspectiveCamera(44, 1.8, 1, 2000); camera.position.set(x, y, z); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); return camera; };
   const above = () => { const camera = new THREE.OrthographicCamera(-300, 300, 300, -300, 1, 900); camera.position.set(0, 400, .01); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); return camera; };
-  const sent = (camera, part) => { const out = []; for (let i = chooseSpans(spans, still, camera, 1080, starts, counts, undefined, 0, undefined, 0, undefined, part) - 1; i >= 0; i--) for (let k = 0; k < counts[i]; k += 3) out.push(starts[i] + k); assert.equal(out.length * 3, spans.total); return out.sort((a, b) => a - b); };
+  const sent = (camera, part) => { const out = []; for (let i = chooseSpans(spans, still, camera, 1080, starts, counts, undefined, 0, undefined, 0, undefined, part, ground) - 1; i >= 0; i--) for (let k = 0; k < counts[i]; k += 3) out.push(starts[i] + k); assert.equal(out.length * 3, spans.total); return out.sort((a, b) => a - b); };
   const cameras = [eye(0, 700), eye(-300, 200), eye(450, -450), eye(10, 40, 12), above()], before = cameras.map(camera => sent(camera));
   /** 삼각형이 든 칸의 상자까지의 거리(m). */
   const away = ({ position: { x, y, z } }, at) => { let i = 0; while (!(at >= spans.start[i] && at < spans.start[i] + spans.sizes[i * (spans.sizes.length / count)])) i++; const b = i * 6; return Math.hypot(Math.max(boxes[b] - x, 0, x - boxes[b + 3]), Math.max(boxes[b + 1] - y, 0, y - boxes[b + 4]), Math.max(boxes[b + 2] - z, 0, z - boxes[b + 5])); };
@@ -119,7 +119,7 @@ test('조각의 마른 땅에는 버리는 명령이 없고, 물 칸은 물 자�
   // 먼 칸의 재질은 거리의 몫이 1로 굳은 것뿐이다. 가까운 재질도 그 거리에서 몫이 1이라 칸의 경계에서 색이 같다.
   const far1 = text => text.replace(/(const )?float plain = [^;]+;/, '');
   for (const [close, distant] of [[terrain, terrainPlain], [terrainSolid, terrainSolidPlain]].map(pair => pair.map(compiled))) {
-    assert.ok(close.fragmentShader.includes(`smoothstep(${((.8 * plainFrom) ** 2).toFixed(1)}, ${(plainFrom ** 2).toFixed(1)}, dot(vViewPosition, vViewPosition))`) && distant.fragmentShader.includes('const float plain = 1.;'));
+    assert.ok(close.fragmentShader.includes(`smoothstep(plainEnds.x, plainEnds.y, dot(vViewPosition, vViewPosition))`) && Math.abs(close.uniforms.plainEnds.value.y - plainFrom ** 2) < .01 && close.uniforms.plainEnds.value.x < plainFrom ** 2 && distant.fragmentShader.includes('const float plain = 1.;'));
     assert.deepEqual([far1(close.fragmentShader), close.vertexShader, Object.keys(close.uniforms)], [far1(distant.fragmentShader), distant.vertexShader, Object.keys(distant.uniforms)]);
   }
   for (const each of land) for (const key of ['map', 'normalMap', 'side', 'roughness', 'metalness', 'vertexColors', 'envMapIntensity', 'transparent', 'depthWrite', 'polygonOffset']) assert.deepEqual(each[key], terrain[key], key);
