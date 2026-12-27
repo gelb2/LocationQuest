@@ -16,12 +16,12 @@ const wing = [[1.04, -19.76], [46.49, -14.241], [49.15, -31.5], [2.35, -36.85], 
 const stair = [[-2.73, -23.76], [.23, -23.846], [.963, -28.29], [-3.25, -28.16]];
 export const footprint = [podium];
 
-const dark = '#212932', steelBlue = '#485461', name = '#f5f2dc', foot = .218;
+const dark = '#212932', silver = '#d5dcdf', name = '#f5f2dc', foot = .218;
 const low = 10.098, cap = 37.1, ballroom = 32.62;
-const pale = ['#494f58', '#475258', '#4f565c', '#424d57'];
-const sky = ['#31353a', '#3c403f', '#42454d', '#373e46'];
-const hallGlass = ['#4b5964', '#485561', '#42505d', '#495765'];
-const glass = { rough: .279, metal: .29, glow: -.17 };
+const pale = ['#adb5be', '#a7b1b9', '#b0b8c0', '#a6b0bb'];
+const sky = ['#87929f', '#9ba6b0', '#a2a9b4', '#919eac'];
+const hallGlass = ['#acb6be', '#a5b0b9', '#a1abb5', '#a8b4bb'];
+const glass = { rough: .2, metal: .255, glow: -.17 };
 const warm = { rough: .267, metal: .34, glow: 1.21 };
 
 function skyline(m, stone) {
@@ -41,11 +41,11 @@ function skyline(m, stone) {
 // 각 칸 양옆에는 좁은 창을 두고 가운데 유리의 폭을 넓힌다. 반사색이 층마다 대각선으로 바뀐다.
 function curtain(m, f) {
   if (!m.fine) {
-    glazed(m, f, 0, f.L, low, ballroom, { cols: 12, rows: 8, tones: pale, dark: sky, spandrel: 1.32 });
-    glazed(m, f, 0, f.L, ballroom, cap, { cols: 12, rows: 1, spandrel: 1.11, tones: pale });
+    glazed(m, f, 0, f.L, low, ballroom, { cols: 12, rows: 8, tones: pale, dark: sky, spandrel: 1.32, finish: glass });
+    glazed(m, f, 0, f.L, ballroom, cap, { cols: 12, rows: 1, spandrel: 1.11, tones: pale, dark: sky, finish: glass });
     for (let i = 0; i <= 12; i++) {
       const u = i * f.L / 12;
-      block(m, f, u - .064, u + .064, low, cap, 0, .113, steelBlue, steel, 'f');
+      block(m, f, u - .064, u + .064, low, cap, 0, .113, silver, steel, 'f');
     }
     return;
   }
@@ -68,16 +68,16 @@ function curtain(m, f) {
     }
   }
   for (let i = 0; i <= 48; i++) {
-    const x = size * i / 4;
-    block(m, f, x - .024, x + .024, low, ballroom, -.202, -.163, steelBlue, steel, 'flr');
+    const x = size * i / 4, half = i % 4 === 0 ? .054 : .036;
+    block(m, f, x - half, x + half, low, ballroom, -.184, -.073, silver, steel, 'flr');
   }
   for (let j = 0; j <= 8; j++) {
     const y = low + j * pitch;
-    block(m, f, 0, f.L, y - .039, y + .029, -.2, .019, '#656979', steel, 'ftu');
+    block(m, f, 0, f.L, y - .039, y + .029, -.2, .019, '#8f99a5', steel, 'ftu');
   }
-  for (const [a, b, tones] of [[ballroom, 33.88, pale], [33.88, 35.56, ['#455360', '#475361', '#4f606d']],
+  for (const [a, b, tones] of [[ballroom, 33.88, pale], [33.88, 35.56, ['#92a2b0', '#98a5b4', '#a4afbd']],
     [35.56, cap, pale]]) glazed(m, f, 0, f.L, a, b, { cols: 48, rows: 1, spandrel: 0, plane: -.153, tones,
-    frame: '#57515a', line: .044, finish: { ...glass, glow: a === 33.88 ? -.75 : -.17 }, seed: a * 2 });
+    frame: silver, line: .072, finish: { ...glass, glow: a === 33.88 ? -.75 : -.17 }, seed: a * 2 });
   block(m, f, 0, f.L, ballroom, cap, -.147, .037, '#91939b', steel, 'lr');
 }
 
@@ -114,7 +114,7 @@ function guest(m, stone, rock) {
   for (const f of [face, glassWall]) {
     plain(m, f, 0, f.L, -1.678, low, rock);
     glazed(m, f, 0, f.L, low, high, { cols: f === face ? 2 : 5, rows: 10, line: .1,
-      spandrel: 1.43, tones: sky, dark: ['#6c798c', '#60718c'], frame: '#2e3541' });
+      spandrel: 1.43, tones: sky, dark: ['#8794a1', '#8292a5'], frame: silver, finish: glass });
     if (m.fine && f === face) {
       for (let i = 0; i < 9; i++) {
         const y = low + (high - low) / 10 * i;
@@ -148,14 +148,14 @@ function flags(m, f) {
 
 function groundGlass(m, f, a, b, cols, top, plane) {
   const band = (y0, y1, rows, panes, seed) => glazed(m, f, a, b, y0, y1,
-    { cols, rows, line: .077, spandrel: 0, tones: panes, frame: dark, plane, seed,
+    { cols, rows, line: .077, spandrel: 0, tones: panes, frame: '#7f8b91', plane, seed,
       finish: { ...glass, glow: panes === hallGlass ? -.81 : -.19 } });
-  band(foot, 3.91, 2, ['#384349', '#374046', '#414748'], 219);
-  band(3.91, 5.61, 2, ['#57626c', '#54616a', '#505d69'], 102);
+  band(foot, 3.91, 2, ['#929fa4', '#87949c', '#9babae'], 219);
+  band(3.91, 5.61, 2, ['#b3c1c6', '#b9c5c9', '#aab8bf'], 102);
   band(5.61, top, 2, hallGlass, 77);
   if (m.fine) for (let i = 0; i <= cols; i++) {
     const x = a + i * (b - a) / cols;
-    block(m, f, x - .033, x + .033, foot, top, plane, plane + .107, dark, steel, 'flr');
+    block(m, f, x - .044, x + .044, foot, top, plane, plane + .107, silver, steel, 'flr');
   }
 }
 
@@ -239,7 +239,7 @@ function foyer(m, faces, rock) {
     plain(m, g, 0, g.L, -1.867, foot, rock);
     const cols = Math.max(1, Math.round(g.L / 1.044));
     glazed(m, g, 0, g.L, foot, 8.918, { cols, rows: 6, spandrel: 0, line: .094,
-      frame: '#283339', tones: ['#6a7986', '#748392', '#6e7f89', '#657486'], seed: 805 * g.L });
+      frame: silver, tones: hallGlass, finish: glass, seed: 805 * g.L });
     plain(m, g, 0, g.L, 8.918, low, rock);
   }
   wrapBand(m, bend, 8.705, 9.043, .196, m.finish('metal-cassette', '#3f4750'));
@@ -270,9 +270,9 @@ function lower(m, f, east, rock) {
   // 왼쪽 난간 뒤에 폭이 좁은 창이 서며 오른쪽 별관은 유리가 층 사이 돌띠를 감싼다.
   plain(m, f, 0, f.L, -2.21, foot, rock);
   if (east) {
-    glazed(m, f, 0, f.L, foot, 2.978, { cols: 25, rows: 2, tones: sky, spandrel: 0, line: .127, frame: dark });
+    glazed(m, f, 0, f.L, foot, 2.978, { cols: 25, rows: 2, tones: sky, spandrel: 0, line: .127, frame: silver, finish: glass });
     plain(m, f, 0, f.L, 2.978, 4.239, rock);
-    glazed(m, f, 0, f.L, 4.239, 7.86, { cols: 25, rows: 2, tones: sky, spandrel: 0, line: .127, frame: dark });
+    glazed(m, f, 0, f.L, 4.239, 7.86, { cols: 25, rows: 2, tones: sky, spandrel: 0, line: .127, frame: silver, finish: glass });
     m.slab(f, 0, f.L, 7.86, 8.85, -1.27, .041, rock, 'flu');
     return;
   }
