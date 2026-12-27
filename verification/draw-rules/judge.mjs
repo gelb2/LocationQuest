@@ -11,8 +11,10 @@ function leastMetres({ unit }, { middle: { x, y, z }, metres, size }, { position
   return Math.max(0, Math.hypot(Math.max(0, Math.hypot(x - position.x, z - position.z) - 64 * Math.SQRT2), y - position.y) - size / 2);
 }
 
-/** 메시의 종류. 이름, 재질의 이름, 부모의 이름, 만든 파일의 차례로 본다. 아무 데서도 모르면 없다. */
+/** 메시의 종류. 이름, 재질의 이름, 부모의 이름, 만든 파일의 차례로 본다. 아무 데서도 모르면 없다. 여러 물체를 모아 그리는 묶음은 `born.source` 가 주는 원래 물체로 본다. */
 export function kindOf(object, born, material) {
+  const source = born?.source?.(object);
+  if (source) return kindOf(source, born);
   const own = material?.name?.startsWith('Impostor ') && kindOfName(material.name);
   if (own) return own;
   const names = [object.name, ...[object.material].flat().map(each => each?.name), object.userData.part && 'part ' + object.userData.part];
@@ -25,6 +27,12 @@ export function kindOf(object, born, material) {
 function standsFor({ object, material }) {
   const names = [object.name, material?.name, ...[object.material].flat().map(each => each?.name)].filter(Boolean);
   return Object.keys(kinds).filter(kind => names.some(name => name.startsWith('Impostor ') ? name.split(' ').includes(kind) : kinds[kind].stands?.some(start => name.startsWith(start))));
+}
+
+/** 메시의 이름과 만든 자리. 묶음에 든 것은 원래 물체의 것을 적는다. */
+export function nameOf(object, born) {
+  const source = born?.source?.(object), mesh = source ?? object, place = born?.(mesh)?.[0];
+  return `'${mesh.name || [mesh.material].flat()[0]?.name || '이름 없음'}'${source ? ` (${object.name})` : ''}${place ? ' ' + place : ''}`;
 }
 
 /** 여러 메시로 된 유닛은 한 기의 긴 변과 거리로 단계를 고른다. 전투 무리 바로 아래의 조상이 같은 것을 한 기로 본다. */
@@ -68,7 +76,6 @@ export function sorted(draws, { camera, height, rules, born }) {
 }
 
 const placed = ({ at: { x, z }, key }) => key ?? `${x.toFixed(1)} ${z.toFixed(1)}`;
-const nameOf = (object, born) => `'${object.name || [object.material].flat()[0]?.name || '이름 없음'}'${born?.(object)?.[0] ? ' ' + born(object)[0] : ''}`;
 
 /** `shots` 는 `sorted` 의 답에 `{ name, away, camera, height, focus }` 를 더한 것의 목록이다. `away` 가 있으면 카메라를 물리며 찍은 장이고 `focus` 는 보는 곳이다. */
 export function judge(shots, { rules, born }) {

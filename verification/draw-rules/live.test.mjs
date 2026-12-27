@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
 import { drawRules } from '../../game-map/src/shared/draw-rules.js';
-import { judge, judgeCover, sorted } from './judge.mjs';
+import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
 import { makeShooter, uncullable } from './shots.mjs';
 
 const rules = drawRules({ battle: true, touch: true }), { impostor, end } = rules.lamp, focus = new Vector3();
@@ -63,6 +63,15 @@ test('이름을 모르는 메시가 월드에 들어오면 표를 거치지 않�
   const named = new Mesh(card, paint);
   named.name = 'Fountain';
   assert.equal(judge([look(lampScene(({ scene }) => scene.add(named)), 20)], { rules, born })[0].slot, '종류');
+});
+
+test('전투 묶음에 든 새 메시도 원래 물체로 가려 잡는다', () => {
+  const batch = new InstancedMesh(card, paint, 1), inner = new Mesh(card, paint), find = Object.assign(() => [], { source: object => object === batch ? inner : undefined });
+  batch.name = 'Battle batch';
+  assert.equal(kindOf(batch, born).kind, 'blast');
+  assert.equal(kindOf(batch, find), undefined);
+  inner.name = 'Fallen lamp post';
+  assert.equal(kindOf(batch, find).kind, 'fallenLamp');
 });
 
 test('화면 밖 컬링을 끄거나 경계를 무한대로 두거나 덮어쓰면 잡는다', () => {
