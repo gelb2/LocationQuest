@@ -1,5 +1,5 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
-// 먼 땅·먼 건물·능선의 재질. 높이는 셰이더가 높이 그림에서 읽고, 값(uniforms)은 far-ground.js 가 만든 하나를 셋이 함께 쓴다.
+// 먼 땅·먼 건물의 재질. 높이는 셰이더가 높이 그림에서 읽고, 값(uniforms)은 far-ground.js 가 만든 하나를 능선(far-ridge-shader.js)까지 함께 쓴다.
 import * as THREE from 'three';
 import { facadeGrid } from '../mapped/facade-grid.js';
 import wallLook from './factory/wall-look.json' with { type: 'json' };
@@ -36,7 +36,7 @@ export const builtAt = `
     return ((farCells >> (cell.y * 5 + cell.x)) & 1) == 1;
   }`;
 
-const heightAt = `
+export const heightAt = `
   uniform highp sampler2D farHeights;
   uniform vec2 farFirst;
   uniform float farPitch, farSize;
@@ -196,41 +196,4 @@ export function boxPaint(uniforms, windows) {
     `);
   };
   return boxMaterial;
-}
-
-/** 땅에서 보이는 그리는 끝 너머 능선의 재질. */
-export function ridgePaint(map, uniforms, han) {
-  const ridgeMaterial = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
-  ridgeMaterial.customProgramCacheKey = () => han ? 'far-ridge-han' : 'far-ridge';
-  ridgeMaterial.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, uniforms);
-    shader.vertexShader = `
-      ${heightAt}
-      uniform vec2 farCorner;
-      uniform float farSpan;
-      varying vec2 farWorld;
-    ` + shader.vertexShader.replace('#include <beginnormal_vertex>', `
-      farWorld = (modelMatrix * vec4(position, 1.)).xz;
-      vec2 farGrid = (farWorld - farFirst) / farPitch;
-      // Within 1.5 km of the data's edge the ground sinks to the plain, so the ring ends below the horizon in the haze.
-      float farEdge = smoothstep(0., 20., min(min(farGrid.x, farGrid.y), min(farSize - 1. - farGrid.x, farSize - 1. - farGrid.y)));
-      float farHere = farGround(farWorld) * farEdge;
-      vec3 objectNormal = normalize(vec3(farGround(farWorld - vec2(farPitch, 0.)) - farGround(farWorld + vec2(farPitch, 0.)), 2. * farPitch,
-        farGround(farWorld - vec2(0., farPitch)) - farGround(farWorld + vec2(0., farPitch))));
-      vMapUv = (farWorld - farCorner) / farSpan;
-    `).replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, farHere - ${sink.toFixed(1)}, position.z);`)
-      .replace('#include <project_vertex>', `#include <project_vertex>
-      ${drawnNearer}`);
-    shader.fragmentShader = `
-      uniform vec2 farAim;
-      uniform float farRidgeInner;
-      ${han ? hanMask : ''}
-      varying vec2 farWorld;
-    ` + shader.fragmentShader.replace('void main() {', `void main() {
-      // The tiles draw their own ground to the end of what is drawn.
-      vec2 away = abs(farWorld - farAim);
-      if (length(away) < farRidgeInner) discard;`).replace('#include <map_fragment>', `#include <map_fragment>
-      diffuseColor.rgb *= .62;`);
-  };
-  return ridgeMaterial;
 }

@@ -15,7 +15,7 @@ export function heightLots(heights, size) {
       if (value > high[lot]) high[lot] = value;
     }
   }
-  return { count, low, high };
+  return { side, count, low, high };
 }
 
 /** 한 변이 `count` 칸인 격자의 구간 목록(part-spans.js `chooseSpans`). `sort` 가 덩이마다 채운다. */
