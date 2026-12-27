@@ -10,6 +10,8 @@ export function pictureGate() {
     get closed() { return closed; },
     /** 첫 화면의 메뉴만 지도를 덮었다. 로딩 막이나 작전 화면은 없다. */
     get behindMenu() { return covers.size === 1 && covers.has('home'); },
+    /** 가려진 지도가 서기를 기다린다. 첫 화면의 메뉴나 그 위의 작전 화면이 덮은 지도는 아무도 기다리지 않는다. */
+    get awaited() { return covers.has('home') ? covers.has('cover') || covers.has('sortie') : covers.size > 0; },
     mark() { stale = true; },
     drawn(again = false) { stale = again; },
     suspend(on) { suspended = on; },

@@ -20,9 +20,9 @@ const display = `
     <div id="battle-ticker"></div>
     <div id="battle-feeds"><output id="battle-meter" aria-label="FPS" aria-live="off" hidden></output><div id="battle-map"></div><div id="battle-cam"></div></div>
     <div class="field-status"><span id="battle-round" role="status" hidden></span><div role="status"><button type="button" id="battle-unread" data-say="새 문건 갱신 - 열람기록 확인 요망" hidden></button></div><strong id="battle-helm"></strong><span id="battle-destination" hidden>
-      <span class="battle-current"><strong class="battle-prior" aria-hidden="true"></strong><strong class="battle-here"></strong></span>
-      <span class="battle-scan" data-say="· 스캔 중" hidden></span>
-      <span class="battle-next" hidden><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="battle-goal"></span><span class="battle-range"></span></span><span class="battle-final" hidden></span>
+      <span class="battle-spot"><span class="battle-current"><strong class="battle-prior" aria-hidden="true"></strong><strong class="battle-here"></strong></span>
+      <span class="battle-scan" data-say="· 스캔 중" hidden></span></span>
+      <span class="battle-way"><span class="battle-next" hidden><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M1 5h13m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="battle-goal"></span><span class="battle-range"></span></span><span class="battle-final" hidden></span></span>
     </span></div>
     <div id="battle-hints"><button type="button" id="battle-pause" data-say-label="멈춤"><kbd>ESC</kbd>${icon('pause', 'halt-stop')}${icon('resume', 'halt-go')}<b data-say="멈춤"></b></button><span id="battle-hint-command" data-hint="command"><kbd>TAB</kbd> <b data-say="명령 열기"></b></span><span id="battle-hint-target" data-hint="target"><kbd>R</kbd> <b data-say="표적 전환"></b></span></div>
     <div id="battle-ammo">

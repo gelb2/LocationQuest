@@ -2,7 +2,8 @@
 import { bindRest, bindWords } from '../../shared/copy/bind.js';
 import { boxOf, screenHeight, screenWidth } from '../../../../game-mode/src/landscape.js';
 
-const margin = 12, air = 10, tailRoom = 30;
+// lowRoom 은 휴대폰에서 타격 단추 밑에 가장 긴 장을 넓게 펼 높이(px)다.
+const margin = 12, air = 10, tailRoom = 30, lowRoom = 100;
 // 휴대폰에서 전차 옆에 세울 때 쓰는 값. reach 는 전차 꼭대기의 점에서 왼쪽 끝까지, drop 은 포탑까지의 거리(m)다. lens 는 전투를 여는 카메라에서 화면 높이 1px에 드는 1m의 크기다.
 const aside = { reach: 9.4, drop: 7.5, lens: 1 / (2 * Math.tan(22 * Math.PI / 180) * 34), sway: 2.3, least: 150, most: 240, tall: 215, corner: 16 };
 // 왼쪽 조작 가운데 말풍선이 덮지 않는 것의 오른쪽 끝. Breach 글자는 타격 단추 묶음 밖으로 나온다.
@@ -87,6 +88,23 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
   out.top = Math.round(Math.max(margin, Math.min(top, screenHeight - height - (blocks.low ? 4 : margin))));
   out.tail = Math.round(Math.max(tailRoom, Math.min(width - tailRoom, x - out.left)));
   return out;
+}
+
+/** 앉은 장이 단추나 무전에 걸리면 이 말풍선에 새로 줄 폭(px). 0 이면 그대로 둔다. 바뀐 폭으로 다시 앉힌 뒤 또 부른다.
+ * `blocks.narrow` 는 타격 단추와 발사 단추 사이의 폭으로 줄인 것이고, `blocks.low` 는 타격 단추 바로 아래에 넓게 편 것이다. */
+export function reseat({ left, top }, width, height, blocks) {
+  const { ticker, fire, breach, panel, narrow } = blocks, slot = fire.bottom && breach.bottom && breach.right < fire.left;
+  if (blocks.low || !height) return 0;
+  if (narrow) blocks.low = Boolean(breach.bottom && hits(ticker, left, top, width, height));
+  else if (hits(fire, left, top, width, height)) blocks.narrow = true;
+  else if (slot) {
+    const over = hits(breach, left, top, width, height), under = top >= breach.bottom && left < breach.right;
+    // 태블릿의 타격 단추 아래에는 목적지와 새 문건 글이 있다. 휴대폰은 편 플레이어가 말풍선을 타격 단추로 밀어 올리거나 덮는다.
+    if (!blocks.phone) blocks.narrow = over || under;
+    else if (panel?.bottom && !panel.video && panel.top - breach.bottom >= lowRoom) blocks.low = over || under && hits(panel, left, top, width, height);
+  }
+  if (blocks.low) return Math.floor(fire.left - air - breach.left);
+  return blocks.narrow && !narrow ? Math.max(200, Math.floor(fire.left - (slot ? breach.right : 0) - 2 * air)) : 0;
 }
 
 // 옆자리의 오른쪽 끝은 로그의 끝이다. 시계를 이 자리로 옮겨 폈으면 시계 앞에서 멈춘다.
@@ -187,13 +205,13 @@ export function talkBubble() {
   }
   function put(words, text) { if (words.data !== text) words.data = text; }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let count = 0, blink = false, narrow = false, fresh = true, twoLines = 0;
+  let count = 0, blink = false, fresh = true, twoLines = 0;
 
   const at = { x: 0, y: 0, ahead: false, scale: 0 }, seat = { left: 0, top: 0, tail: 0, side: '' };
   // 전차 옆에 세우는 폭. 0 이면 전차 위에 앉힌다. 열 때 정하고 닫힐 때까지 바꾸지 않는다. blocked 는 연 뒤에 옆자리가 막혔다는 표지다.
   let beside = 0, blocked = false, side = '';
   const box = () => ({ left: 0, right: 0, top: 0, bottom: 0 });
-  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box(), stick: box(), gauge: box(), tools: box(), low: false };
+  const blocks = { ticker: box(), log: box(), feeds: box(), breach: box(), fire: box(), panel: box(), stick: box(), gauge: box(), tools: box(), phone: false, narrow: false, low: false };
   const pad = document.querySelectorAll('#fire-pad button');
   const nodes = { ticker: document.getElementById('battle-ticker'), log: document.getElementById('battle-log'), feeds: document.getElementById('battle-feeds'), breach: document.getElementById('battle-breach'), stick: document.getElementById('stick-base') };
   const live = box(), own = box(), keys = box(), hiddenKeys = box();
@@ -244,7 +262,7 @@ export function talkBubble() {
     return words.top - name.top + 2 * parseFloat(getComputedStyle(ticker.lastElementChild).lineHeight);
   }
   // 플레이어와 시계는 전투보다 늦게 붙을 수 있어 잴 때마다 찾는다. 휴대전화 전투에서는 둘 가운데 하나만 편다.
-  let player, bar, key, phone = false;
+  let player, bar, key;
   function measureKeys() {
     key ??= document.querySelector('.stage > .music-key');
     keys.bottom = 0;
@@ -261,7 +279,7 @@ export function talkBubble() {
     if (!player && (player = document.querySelector('.music-player'))) found.push(player);
     if (!bar && (bar = document.querySelector('#timeline'))) found.push(bar);
     const { device } = document.body.dataset;
-    phone = device === 'phone';
+    blocks.phone = device === 'phone';
     // 영상 칸은 태블릿과 데스크톱에서도 비킨다.
     const video = Boolean(player && !player.hidden && player.dataset.video !== undefined && player.dataset.covered === undefined);
     // 영상 칸이나 편 시계 때문에 감춘 무전은 자리를 차지하지 않는다.
@@ -296,8 +314,8 @@ export function talkBubble() {
   }
   /** 새 말풍선이나 전파 아이콘이 뜰 때 한 번 정한다. 유튜브 영상 칸이 열려 있으면 칸을 비켜 앉는 규칙을 쓴다. */
   function choose() {
-    beside = phone && !blocks.panel.video ? asideWidth(wide, tall, blocks) : 0;
-    blocked = narrow = blocks.low = keysSeen = false;
+    beside = blocks.phone && !blocks.panel.video ? asideWidth(wide, tall, blocks) : 0;
+    blocked = blocks.narrow = blocks.low = keysSeen = false;
     side = seat.side = beside ? 'left' : '';
     if (side) root.dataset.aside = side; else root.removeAttribute('data-aside');
     root.style.maxWidth = beside ? `${beside}px` : '';
@@ -365,19 +383,12 @@ export function talkBubble() {
       if (root.hidden && wifi.hidden) return;
       project(at, camera, tank.x, tank.y + 11.5, tank.z);
       place();
-      // 긴 무전 아래에서 왼쪽 타격 단추와 발사 단추 사이에 들지 않으면 이 장만 그 사이의 폭으로 줄인다. 크기 관찰자 안에서 바꾸면 관찰이 되풀이된다.
-      const { fire, breach, ticker } = blocks;
       if (root.hidden || blocks.low) return;
-      // 연 뒤에 옆자리가 막히거나 화면 크기가 바뀌면 이 말풍선만 전차 위로 올린다. 크기는 관찰자 밖인 여기서 바꾼다.
+      // 연 뒤에 옆자리가 막히거나 화면 크기가 바뀌면 이 말풍선만 전차 위로 올린다. 크기는 관찰자 밖인 여기서 바꾼다. 관찰자 안에서 바꾸면 관찰이 되풀이된다.
       if (blocked) { beside = 0; blocked = false; side = seat.side = ''; root.removeAttribute('data-aside'); root.style.maxWidth = ''; return; }
       if (beside) return;
-      if (narrow) {
-        if (breach.bottom && hits(ticker, seat.left, seat.top, width, height)) { blocks.low = true; root.style.maxWidth = `${Math.floor(fire.left - air - breach.left)}px`; }
-        return;
-      }
-      if (!hits(fire, seat.left, seat.top, width, height)) return;
-      narrow = true;
-      root.style.maxWidth = `${Math.max(200, Math.floor(fire.left - (breach.bottom && breach.right < fire.left ? breach.right : 0) - 2 * air))}px`;
+      const most = reseat(seat, width, height, blocks);
+      if (most) root.style.maxWidth = `${most}px`;
     },
     dispose() { observer.disconnect(); removeEventListener('resize', measured); removeEventListener('lq:clock', measured); removeEventListener('lq:video-moved', measured); },
   };

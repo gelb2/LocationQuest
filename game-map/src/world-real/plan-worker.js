@@ -12,6 +12,7 @@ import { withRoadPaving } from '../mapped/road-paving.js';
 import { withHalls } from '../mapped/halls.js';
 import { settleWideWater } from '../mapped/water-level.js';
 import { drawPlan } from './terrain-mask.js';
+import { dropPlots } from './street-plan.js';
 import { planLevels } from './plan-levels.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { roadWords } from '../mapped/road-words.js';
@@ -48,7 +49,9 @@ async function unzip(id, gzip, models) {
 
 const early = earlySettings();
 let region;
-onmessage = ({ data: { id, settings, gzip, models, layer, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, small, spare } }) => {
+onmessage = ({ data: { id, settings, gzip, models, layer, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, small, spare, empty } }) => {
+  if (empty) dropPlots();
+  if (empty) { mapBuffers.clear(); return; }
   // 페이지에서 다 쓴 배열이 다음 조각의 요청과 함께 돌아온다.
   spare?.forEach(buffer => mapBuffers.give(buffer));
   if (settings) { early.keep(id, settings); return; }

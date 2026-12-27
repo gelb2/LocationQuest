@@ -80,6 +80,8 @@ export function drawStreetPlan(data, width, bounds = data.manifest.bounds) {
 
 const plotReaches = [15, 11.5, 8.5, 6, 4, 2.4, 1.2], [r1, r2, r3, r4, r5, r6, r7] = plotReaches.map(reach => reach * reach);
 let plots;
+/** 다음 조각까지 들고 있던 필지 배열(1024 화소에서 5MB)을 놓는다. 다음 조각이 새로 만든다. */
+export const dropPlots = () => { plots = undefined; };
 /** 화소마다 그 땅의 주인인 건물의 밝기를 적는다. 담에서 가장 좁은 폭에 든 건물이 주인이고, 같은 폭에 여럿이면 목록의 뒤에 있는 건물이다.
  * 폭마다 외곽선을 겹쳐 그으면 조각 하나에 붓질이 14,392번까지 간다. 배열에서 한 번에 셈한다. */
 export function paintPlots(ctx, buildings) {
