@@ -19,6 +19,18 @@ test('건물을 바꿔 그리는 함수는 편집기 연결부만 부르고, 연
   assert.match(calls[0], /^\s*if \(tiles && view\.get\('editor'\) === '1'\) buildingEditor\(/);
 });
 
+// 관광코스 편집 연결부가 생기기 전의 코드에는 부르는 줄이 없어 실패한다.
+test('관광코스 편집 연결부는 editor=tours 에서만 켜지고, 길 찾는 스레드는 게임의 로딩 목록에 들지 않는다', () => {
+  assert.deepEqual(using(/\btourEditor\(/), ['game-map/src/world-real/map.js', 'game-map/src/world-real/map/tour-editor.js']);
+  const calls = readFileSync(new URL('game-map/src/world-real/map.js', root), 'utf8').split('\n').filter(line => line.includes('tourEditor('));
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], /^\s*if \(tiles && view\.get\('editor'\) === 'tours'\) tourEditor\(/);
+  // vite.config.js 는 이름이 `-worker-<해시>.js` 로 끝나는 묶음을 게임의 로딩에서 미리 받는다.
+  const [thread, ...more] = using(/courseLegs\(tileFrame/);
+  assert.deepEqual([thread, more], ['game-map/src/world-real/map/tour-walks.js', []]);
+  assert.deepEqual(using(/tour-walks\.js/), ['game-map/src/world-real/map/tour-editor.js']);
+});
+
 test('바꿔 그린 적이 없으면 장마다 불러도 조각을 짓거나 바꾸거나 버리지 않는다', () => {
   const never = name => () => assert.fail(name + ' 을 불렀다');
   const tiles = new Map(), drafts = tileDrafts({ tiles, slots: [], newSlot: never('newSlot'), held: never('held'), build: never('build'), ready: never('ready'), close: never('close'), shown: never('shown') });

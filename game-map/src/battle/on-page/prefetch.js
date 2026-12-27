@@ -38,7 +38,7 @@ export function battlePrefetch({ allowed, base, files, shelf, plan, intro }) {
   }
   return {
     ambience, battle,
-    /** 출발지 12곳의 조각을 묶음으로 받아 브라우저 저장소에 둔다. 묶음이 없는 개발 서버에서는 고를 때 받는다. */
+    /** 출발지 13곳의 조각을 묶음으로 받아 브라우저 저장소에 둔다. 묶음이 없는 개발 서버에서는 고를 때 받는다. */
     async starts(signal) {
       try {
         const { packs, known } = mapPacks(await files.index());

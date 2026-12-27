@@ -1,5 +1,8 @@
 // 정본: [지도의 서울 행사](../../../design/UI-CANON.md#지도의-서울-행사)
-const address = '/seoul-events/map.json', shelfName = 'lq-events', least = 3000;
+import { publishedContent } from '../../../src/shared/published.mjs';
+import { withOverlay } from '../../../src/shared/seoul-sights/overlay.mjs';
+
+const address = '/seoul-events/map.json', changes = '/api/map/sights', shelfName = 'lq-events', least = 3000;
 
 /** 오늘의 한국 날짜. */
 export const koreanDay = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', dateStyle: 'short' }).format(now);
@@ -9,7 +12,7 @@ const placed = ({ at }) => at?.length === 2 && at.every(Number.isFinite);
 const readable = ({ received, events, places = [] }) => ({ received,
   events: events.filter(event => event.title?.ko && placed(event) && event.start && event.end), places: places.filter(place => place.name?.ko && placed(place)) });
 
-/** 행사 파일을 한 번 받는다. 받은 파일은 다음에 못 받을 때 쓰게 브라우저에 남긴다.
+/** 행사 파일과 운영자가 고친 목록을 한 번 함께 받아 합친다. 받은 행사 파일은 다음에 못 받을 때 쓰게 브라우저에 남긴다. 고친 목록은 남기지 않으며, 못 받으면 모은 자료 그대로다.
  * `arrived` 는 던지지 않는다. 못 받으면 지난번 파일(`old`)을, 그것도 없으면 빈 목록을 준다. */
 export function eventBook({ fetcher = globalThis.fetch, store = globalThis.caches, wait = least } = {}) {
   const stop = new AbortController(), begun = performance.now();
@@ -25,7 +28,8 @@ export function eventBook({ fetcher = globalThis.fetch, store = globalThis.cache
     const kept = await (await shelf)?.match(address);
     return kept ? { ...readable(await kept.json()), old: true } : { events: [], places: [] };
   }
-  const arrived = fresh().catch(before).catch(() => ({ events: [], places: [] }));
+  const collected = fresh().catch(before).catch(() => ({ events: [], places: [] }));
+  const arrived = Promise.all([collected, publishedContent(changes, { fetcher, signal: stop.signal })]).then(([book, content]) => withOverlay(book, content));
   let cutting;
   return {
     arrived,

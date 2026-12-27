@@ -19,7 +19,7 @@ Operators sign in with operator accounts. Personal records, MCP, and OAuth retai
 | `quest_publisher` | Publish reviewed previews and stop or resume issuing new assignments for those courses. Editing drafts requires the editor role. View the member list and member details. |
 | `place_admin` | Review place suggestions and register, edit, or disable public places. Upload source data files and approve or exclude place candidates. View field results and field errors. |
 | `quest_reviewer` | Review submitted photos and the supporting evidence required for review. Find past decisions and change them with a reason. View the member list and member details, and open members' photos on the photo review screen. |
-| `super_admin` | Create operator accounts, grant and revoke operator permissions, and view the records of those changes. View change and access records. Open the operations health check screen. Suspend or reinstate member access. View members' AI usage records (`/admin/ai-usage`). View visit statistics (`/admin/visits`) and edit the game mode course (`/admin/argos-course`) and the Seoul tours (`/admin/tours`). Assign the corresponding roles separately for day-to-day work on places, photos, and quests. |
+| `super_admin` | Create operator accounts, grant and revoke operator permissions, and view the records of those changes. View change and access records. Open the operations health check screen. Suspend or reinstate member access. View members' AI usage records (`/admin/ai-usage`). View visit statistics (`/admin/visits`) and edit the game mode course (`/admin/argos-course`), the Seoul tours (`/admin/tours`), and events and places (`/admin/sights`). Assign the corresponding roles separately for day-to-day work on places, photos, and quests. |
 
 Create one operator account per operator. Operator accounts are separate from anonymous participant accounts. Participant accounts receive no operator roles. Internal account IDs are preserved in participation, review, and reward history.
 
@@ -257,17 +257,36 @@ Game mode routes and waves are edited at `/admin/argos-course`, and the list of 
 
 | Screen | Values | Range |
 | --- | --- | --- |
-| Game mode course | Starting point, automatic start | One of twelve places, 5–60 seconds, one of the three routes |
-| Game mode course | Short, medium and long routes | 3–12 places, from Euljiro 3-ga to Sillim-dong through Hongdae·Daeheung. The three routes differ |
+| Game mode course | Starting point, automatic start | One of eleven places (every place except Sillim-dong and Daeheung-dong), 5–60 seconds, one of the three routes |
+| Game mode course | Short, medium and long routes | 4–13 places, from Euljiro 3-ga to Sillim-dong through Hongdae. Daeheung-dong always comes right after Hongdae and cannot be moved or removed on its own. The three routes differ |
 | Game mode course | Two groups for difficulty 1–6 | At least one unit per group. Up to 8 tanks, 7 armored vehicles, 5 helicopters and 4 jets across both groups. 1–3 simultaneous main attacks, 50–300% health |
-| Seoul tours | Order, name, introduction, visibility, period | Name of 1–40 characters, introduction of up to 80. Start and end dates are Korean dates and are included |
-| Seoul tours | Order of places in a tour | Every place of the tour once. Places are not added or removed |
+| Seoul tours | Make, delete, restore | Up to 60 tours. The 11 repository tours can be restored after deletion. A tour made here is restored after a save by loading an earlier version |
+| Seoul tours | Order, name, introduction, visibility, period, and the district of a tour made here | Name of 1–40 characters, introduction of up to 80. English, Japanese, and German fields hold twice as many and may be empty. Start and end dates are Korean dates and are included |
+| Seoul tours | Places in a tour | 2–12 places. Choose an existing place or enter a name (1–40 characters) with a latitude and longitude in Seoul. If two neighboring places have no walk between them, the list is not saved. [Walk rules](QUEST-COURSE-CANON.en.md#seoul-sightseeing-courses) |
 
 - Every save keeps a version with its author and time, and versions are never deleted. If someone else saved after the screen was opened, the save is refused with `409 COURSE_CHANGED`. The screen lists the latest 20 versions. Loading one and saving it makes a new version.
 - The version and the file in photo storage, `map-course/argos.json` or `map-course/tours.json`, change together. If the file cannot be replaced, no version is kept.
 - The game mode course screen shows the distance of all three routes and updates it whenever the starting point or a route changes. It matches the distance the operation map measures from that starting point. If the short route is longer than the medium one, or the medium one longer than the long one, a notice appears on that route and next to the save button. Saving is still allowed. [Distances](../src/shared/argos-course/lengths.mjs) · [Building the leg table](../game-map/tools/battle-argos-legs.mjs)
-- The game reads `/api/map/argos-course` and `/api/map/tours`, which return the file without sign-in or a database query and are cached for 60 seconds. They contain neither author nor time. A tour whose places were reordered also carries the walking path for that order. [Adding paths](../src/shared/seoul-tours/route.mjs)
+- The game reads `/api/map/argos-course` and `/api/map/tours`, which return the file without sign-in or a database query and are cached for 60 seconds. They contain neither author nor time. A tour with reordered, added, or removed places and a tour made here also carry their walking paths. [Adding paths](../src/shared/seoul-tours/route.mjs)
+- The Seoul tours screen reads only the number, author, and time of the versions, and fetches the content of one chosen version with `GET /api/admin/tours?revision=`. It does not read twenty versions with their paths at once.
+- The Seoul tours screen opens the 3D map in a same-origin `iframe` (`/game-map/index.html?editor=tours`). The map exchanges messages only with the same-origin window that holds it and returns the pressed position and the walks it found. The map page saves nothing. The server checks the walks in a save request again. [Map bridge](../game-map/src/world-real/map/tour-editor.js) · [Walk check](../src/shared/seoul-tours/walk.mjs)
+- Old versions are read as they are. A repository tour takes the default for a wrong field only, and a tour made here is left out by itself if its name or places are wrong.
 - The game fetches them once while loading. If nothing arrives within 3 seconds or the values are wrong, it uses the values in the code. It fetches nothing after the drop. Items added since the save take the code's values, and removed items are dropped. [Game mode values](../src/shared/argos-course/contract.mjs) · [Tour values](../src/shared/seoul-tours/contract.mjs)
+
+### Editing events and places
+
+The events and places to visit on the Seoul map in exploration mode are added, edited and hidden at `/admin/sights` (user instruction, 2026-12-27). The screen shows the [data collected every day](SOURCE-PIPELINE-CANON.en.md#collecting-district-news) together with entries operators added. Permissions, saving and versions work as for the courses above, and the versions are kept under the name `sights`. [Migration](../db/migrations/073_map_course_sights.sql) · [Screen and API](../src/features/manage-seoul-sights/) · [Ranges](../src/shared/seoul-sights/contract.mjs) · [Merging](../src/shared/seoul-sights/overlay.mjs) · [Test](../game-map/src/seoul-sights.test.js)
+
+| Entry | Fields | Range |
+| --- | --- | --- |
+| Event | Kind, name, venue, start date, end date, time, price, latitude and longitude, link | Festival, exhibition, performance or event. Name up to 300 characters, venue 200, time 100, link 500. The price is not stated, free, paid or an amount |
+| Place | Kind, name, latitude and longitude, opening hours, closing days, link | Sight, nature, culture, market or luggage storage. Name up to 300 characters, opening hours and closing days 399, link 500 |
+
+- Only a list laid over the collected data is saved. It holds edited fields, hidden entries and added entries, so edits survive the next day's collection. If an edited entry is no longer collected, the map skips it and the screen shows `지금 모은 자료에 없음` (Not in the current data). The edit is not deleted and applies again if the entry returns.
+- Fields shown in four languages, such as name and venue, can be saved with Korean only. An empty language shows the Korean text. A Korean name, a kind, a position and an event's dates are required. The position must be in Seoul and the link must start with `http` or `https`.
+- Added entries can be deleted. Collected entries can be hidden or restored to the collected values. There are no fields for descriptions or pictures.
+- One version may hold up to 200,000 bytes for events and places and for Seoul tours, and 24,000 bytes for the game mode course. Request bodies may be up to 256 KB and 32 KB. The screen shows the size to be saved, and a larger list is not saved. The list of versions reads only numbers and times, and the content is fetched for the chosen version alone.
+- The map reads `/api/map/sights`, which returns `map-course/sights.json` without sign-in or a database query. The [merging rules](design/UI-CANON.en.md#seoul-events-on-the-map) are in the UI canon. The [district pages](WEB-ARCHITECTURE-CANON.en.md#district-pages) use only the collected data, so edits do not appear there.
 
 ## Building settings
 

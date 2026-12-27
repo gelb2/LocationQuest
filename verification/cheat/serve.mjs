@@ -29,7 +29,7 @@ export function visitorAnswer(path) {
   if (path === '/api/map/argos-copy') return defaultsText();
   if (path === '/api/visits') return '{}';
   if (path === '/seoul-events/map.json') return '{"events":[],"places":[]}';
-  if (path === '/api/map/tours' || path === '/api/map/argos-course') return '{"v":1,"revision":0,"content":{}}';
+  if (['/api/map/tours', '/api/map/sights', '/api/map/argos-course'].includes(path)) return '{"v":1,"revision":0,"content":{}}';
   const [, city] = /^\/api\/map\/buildings\/([a-z]+)\/edits$/.exec(path) ?? [];
   if (city) return JSON.stringify(editsOf(city));
 }

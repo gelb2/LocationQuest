@@ -15,7 +15,7 @@ fn answer(path: &str) -> Option<&'static str> {
     Some(match path {
         "/" => "game-map/home.html",
         "/api/map/argos-copy" => "api/argos-copy.json",
-        "/api/map/tours" | "/api/map/argos-course" => "api/unpublished.json",
+        "/api/map/tours" | "/api/map/sights" | "/api/map/argos-course" => "api/unpublished.json",
         "/api/map/buildings/seoul/edits" => "api/building-edits.json",
         _ if path.starts_with("/api/me/") => "api/visitor.json",
         _ => return None,

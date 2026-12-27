@@ -14,6 +14,15 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
   let pendingReboot = false, lastSillim = -1, euljiroLog, euljiroRound = -1, waitingRoutes = [];
   /** 장소의 기록을 올린다. 방송을 따로 주지 않으면 그 장소의 방송을 묶는다. */
   function block(lines, node, done, said = radio.tie(node?.radio)) { log.push(placeItem(lines, node, done, radio.cue(said))); }
+  /** 첫 티커는 기록과 함께 연다. 마지막 티커와 기록을 모두 읽은 뒤에 두 사람의 대화가 이어진다. */
+  function blockWithEcho(id, node) {
+    const sequence = radio.sequence(node.radio, node.sequence);
+    log.push({ ...placeItem(() => argosCopy().places[id], node, undefined, sequence.cue),
+      read() {
+        sequence.logged();
+        log.read(aside(() => argosCopy().echoes[id], { urgent: true, bare: true, ready: sequence.ready, read: sequence.release }));
+      } });
+  }
   function enterEuljiro(node, count) {
     here.add(euljiro);
     euljiroRound = count;
@@ -78,7 +87,7 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
       else if (phase === 'enter' || state.scanned.has(id)) return;
     } else if (!here.has(id)) {
       here.add(id);
-      block(() => argosCopy().places[id], node);
+      if (node.sequence) blockWithEcho(id, node); else block(() => argosCopy().places[id], node);
     } else if (phase === 'enter' || state.scanned.has(id)) return;
     state.visited.add(id);
     if (phase === 'scanned') state.scanned.add(id);

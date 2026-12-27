@@ -11,9 +11,51 @@ import { alongRoute, opening, returning, washington } from './tables.js';
 // 글자를 다 찍은 방송이 머무는 가장 짧은 시간과, 한 글자마다 머무는 시간. 뉴스·장소·단계 방송은 다 읽을 때까지 둔다.
 const shortestHold = 1600, reading = { combat: 22, broadcast: 60 };
 
+function radioPages(view, now, active) {
+  /** 장마다 글을 치고 머무는 시간을 그 장의 글자 수로 정한다. 신호가 끊기는 방송은 끝 장이 잡음으로 끝난다.
+   * 적은 재생 시간은 글자 수대로 장에 나누고, 글자를 다 찍고 가장 짧게 머무는 시간보다 짧아지지 않는다. */
+  function paginate(item, pages) {
+    const { letter, glitch, noise, seconds } = item, letters = pages.reduce((sum, page) => sum + page.length, 0);
+    let start = 0, before = 0;
+    item.pages = pages.map((text, i) => {
+      const typing = text.length * letter, last = i === pages.length - 1 && noise;
+      const stay = seconds === undefined ? typing + (last || Math.max(shortestHold, text.length * (item.trigger ? reading.combat : reading.broadcast) * letterPace()))
+        : Math.max((seconds - glitch) * text.length / letters, typing + (last || shortestHold));
+      const page = { text, start };
+      // 화면은 글 전체의 55%를 친 자리에서 깨진다.
+      const broken = letters * letter * .55 - before * letter;
+      if (broken >= 0 && broken < typing) item.glitchAt = start + Math.floor(broken);
+      start += stay;
+      before += text.length;
+      return page;
+    });
+    item.page = 0;
+    item.end = start + glitch;
+  }
+  /** `typed` 만큼 지난 때의 장과 글자를 적는다. 채널 이름은 장이 넘어가도 그대로다. */
+  function type(item, typed) {
+    while (item.page < item.pages.length - 1 && typed >= item.pages[item.page + 1].start) { item.page++; item.shown = -1; }
+    const { text, start } = item.pages[item.page], chars = Math.min(text.length, 1 + Math.floor((typed - start) / item.letter));
+    if (chars !== item.shown && (item.shown < 0 || chars === text.length || now() - item.wrote >= pen)) { item.shown = chars; item.wrote = now(); view.radioText(text.slice(0, chars), '', text.slice(chars)); }
+  }
+  /** 글을 펴고, 네 줄을 넘으면 나눈 장으로 다시 맞춘다. */
+  function show(item) {
+    paginate(item, [item.text]);
+    view.radioOpen(item.channel, item.text, pages => {
+      if (active() !== item) return;
+      paginate(item, pages);
+      item.shown = -1;
+      const passed = now() - item.at;
+      type(item, item.glitch && passed >= item.glitchAt + item.glitch ? passed - item.glitch : passed);
+    });
+  }
+  return { show, type };
+}
+
 export function argosRadio({ ticker, state, persist, random, view, now, combat, log, replies }) {
   const global = [];
-  let newsStart = 0, nextNews = 0, lastGlobal = -Infinity, activeRadio, held, interrupt, silenced = false;
+  let newsStart = 0, nextNews = 0, lastGlobal = -Infinity, activeRadio, held, interrupt, series, silenced = false;
+  const { show, type } = radioPages(view, now, () => activeRadio);
   /** 상황의 묶음에서 하나를 고른다. 이미 올랐거나 이번에 나왔으면 고르지 않는다. */
   function chooseRadio(situation) {
     if (!ticker.queued.has(situation) || state.heard.has(situation) || activeRadio?.slot === situation) return;
@@ -38,11 +80,44 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
   /** 말풍선 차례가 부른다. 떠 있는 전투 무전은 닫고 들어가고, 다른 방송이 떠 있으면 말풍선도 기다린다.
    * 방송 사이의 기본 간격은 두지 않고, 운영 화면에서 적은 간격은 지킨다. */
   const cue = item => () => {
-    if ((activeRadio && !yields()) || held || combat.paired || (item.gap !== undefined && now() - lastGlobal < item.gap)) return false;
+    if (series || (activeRadio && !yields()) || held || combat.paired || (item.gap !== undefined && now() - lastGlobal < item.gap)) return false;
     if (activeRadio) drop();
     air(item);
     return true;
   };
+  /** 한 방문의 연속 방송. 매 장의 읽는 시간이 끝나야 다음 채널을 열고, 후속 대화가 닫힐 때까지 다음 방송을 기다린다. */
+  function sequence(situation, count) {
+    const visit = { entries: ticker.queued.get(situation)?.slice(0, count) ?? [], index: 0, logged: false, done: false, released: false };
+    return {
+      cue() {
+        if (series || (activeRadio && !yields()) || held || combat.paired) return false;
+        if (activeRadio) drop();
+        series = visit;
+        advance();
+        return true;
+      },
+      logged() { visit.logged = true; },
+      ready: () => visit.done,
+      release() {
+        visit.released = true;
+        if (series === visit && visit.done) series = undefined;
+      },
+    };
+  }
+  function advance() {
+    while (series.index < series.entries.length) {
+      const entry = series.entries[series.index++];
+      if (ticker.playable(entry, null) && air({ ...entry, visit: series })) return;
+    }
+    series.done = true;
+    if (series.released) series = undefined;
+  }
+  function hush() {
+    if (!series) return;
+    if (activeRadio?.visit === series) drop();
+    if (held?.visit === series) held = undefined;
+    series = undefined;
+  }
   /** 들은 기록에서 뺀다. `least` 는 묶음에 있어야 하는 문구 수다. */
   function release(slots, least = 2) {
     for (let i = 0; i < slots.length; i++) {
@@ -91,6 +166,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     // 짝 무전이 말풍선을 기다리는 동안에는 새 방송을 열지 않는다.
     if (combat.paired) return combat.takePair();
     if (held) { const item = held; held = undefined; return item; }
+    if (series) return;
     if (timely()) {
       const item = ticker.timeline[nextNews++];
       // 워싱턴은 화면이 깨진 뒤에 닫았으면 원문을 다시 들려준다.
@@ -104,43 +180,6 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     const stage = staged();
     if (stage >= 0) return global.splice(stage, 1)[0];
     return combat.takeUrgent() ?? combat.take();
-  }
-  /** 장마다 글을 치고 머무는 시간을 그 장의 글자 수로 정한다. 신호가 끊기는 방송은 끝 장이 잡음으로 끝난다.
-   * 적은 재생 시간은 글자 수대로 장에 나누고, 글자를 다 찍고 가장 짧게 머무는 시간보다 짧아지지 않는다. */
-  function paginate(item, pages) {
-    const { letter, glitch, noise, seconds } = item, letters = pages.reduce((sum, page) => sum + page.length, 0);
-    let start = 0, before = 0;
-    item.pages = pages.map((text, i) => {
-      const typing = text.length * letter, last = i === pages.length - 1 && noise;
-      const stay = seconds === undefined ? typing + (last || Math.max(shortestHold, text.length * (item.trigger ? reading.combat : reading.broadcast) * letterPace()))
-        : Math.max((seconds - glitch) * text.length / letters, typing + (last || shortestHold));
-      const page = { text, start };
-      // 화면은 글 전체의 55%를 친 자리에서 깨진다.
-      const broken = letters * letter * .55 - before * letter;
-      if (broken >= 0 && broken < typing) item.glitchAt = start + Math.floor(broken);
-      start += stay;
-      before += text.length;
-      return page;
-    });
-    item.page = 0;
-    item.end = start + glitch;
-  }
-  /** `typed` 만큼 지난 때의 장과 글자를 적는다. 채널 이름은 장이 넘어가도 그대로다. */
-  function type(item, typed) {
-    while (item.page < item.pages.length - 1 && typed >= item.pages[item.page + 1].start) { item.page++; item.shown = -1; }
-    const { text, start } = item.pages[item.page], chars = Math.min(text.length, 1 + Math.floor((typed - start) / item.letter));
-    if (chars !== item.shown && (item.shown < 0 || chars === text.length || now() - item.wrote >= pen)) { item.shown = chars; item.wrote = now(); view.radioText(text.slice(0, chars), '', text.slice(chars)); }
-  }
-  /** 글을 펴고, 네 줄을 넘으면 나눈 장으로 다시 맞춘다. */
-  function show(item) {
-    paginate(item, [item.text]);
-    view.radioOpen(item.channel, item.text, pages => {
-      if (activeRadio !== item) return;
-      paginate(item, pages);
-      item.shown = -1;
-      const passed = now() - item.at;
-      type(item, item.glitch && passed >= item.glitchAt + item.glitch ? passed - item.glitch : passed);
-    });
   }
   /** 방송 하나를 띄운다. 지금 언어에 그 문구가 없으면 띄우지 않는다. */
   function air(item) {
@@ -165,7 +204,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
   function retell() {
     const item = activeRadio, words = item && (item.words ? read(item.words) : ticker.words(item));
     if (!item) return;
-    if (!words) { drop(); return; }
+    if (!words) { drop(); if (item.visit && item.visit === series) advance(); return; }
     if (words.text === item.text) return;
     const typing = item.text.length * item.letter;
     item.channel = words.channel; item.text = words.text; item.corrupted = words.glitch; item.interrupt = words.interrupt;
@@ -191,6 +230,8 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     if (!activeRadio && !air(takeRadio())) return;
     const item = activeRadio, elapsed = now() - item.at;
     if (elapsed >= item.end) {
+      // 마지막 채널이 먼저 끝나면 기록의 마지막 장을 넘길 때까지 그대로 둔다.
+      if (item.visit && !item.visit.logged && item.visit.index === item.visit.entries.length) return;
       const saveBroadcast = item.once;
       if (saveBroadcast) state.heard.add(item.slot ?? item.said ?? item.id);
       if (item.slot) remember(state.said[item.slot], item.id);
@@ -200,6 +241,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
       activeRadio = undefined;
       view.record?.(shelfOf(item), item.channel + '\n' + item.text);
       view.radioClose();
+      if (item.visit && item.visit === series) advance();
       return;
     }
     const { glitchAt } = item;
@@ -224,7 +266,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     type(item, typed);
   }
   return {
-    queue: queueRadio, tie: tieRadio, step: stepRadio, retell,
+    queue: queueRadio, tie: tieRadio, step: stepRadio, retell, sequence, hush,
     /** 기록에 묶을 방송의 차례. 방송이 없으면 없다. */
     cue: item => item && cue(item),
     /** 이미 넘긴 조건의 방송은 들은 것으로 둔다. */
@@ -237,6 +279,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     measure(remaining) { state.routeTotalM = state.routeTravelledM + remaining; },
     drove(metres) { state.routeTravelledM += metres; },
     clear(fresh) {
+      hush();
       if (fresh) {
         state.heard.clear(); state.washingtonPending = false;
         if (activeRadio) view.radioClose();

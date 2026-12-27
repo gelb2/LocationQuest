@@ -74,7 +74,7 @@ if (engine === 'app') {
 } else {
   const web = join(work, cheat ? 'web-validation' : 'web');
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-  const answers = { '/': 'game-map/home.html', '/api/map/argos-copy': 'api/argos-copy.json', '/api/map/tours': 'api/unpublished.json', '/api/map/argos-course': 'api/unpublished.json', '/api/map/buildings/seoul/edits': 'api/building-edits.json' };
+  const answers = { '/': 'game-map/home.html', '/api/map/argos-copy': 'api/argos-copy.json', '/api/map/tours': 'api/unpublished.json', '/api/map/sights': 'api/unpublished.json', '/api/map/argos-course': 'api/unpublished.json', '/api/map/buildings/seoul/edits': 'api/building-edits.json' };
   let page;
   const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url, 'http://a'), parts = []; for await (const part of request) parts.push(part);

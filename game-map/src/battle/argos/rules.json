@@ -7,7 +7,8 @@
   "signalLostNoiseMs": 260,
   "places": [
     {"id":"euljiro_3ga","name":"을지로3가","tier":"CORE","coords":{"lat":37.5663,"lng":126.991},"scanDurationMs":4500,"radio":"RADIO_EULJIRO_STOP"},
-    {"id":"hongdae_daeheung","name":"홍대·대흥","tier":"CORE","coords":{"lat":37.5572,"lng":126.9245},"scanDurationMs":4200,"radio":"NEWS_HONGDAE_WIRYE"},
+    {"id":"hongdae_daeheung","name":"홍대입구","tier":"CORE","coords":{"lat":37.5572,"lng":126.9245},"scanDurationMs":4200,"radio":"NEWS_HONGDAE_WIRYE"},
+    {"id":"daeheung_dong","name":"대흥동","tier":"PASS_THROUGH","coords":{"lat":37.5477,"lng":126.9424},"scanDurationMs":0,"radio":"RADIO_DAEHEUNG_ARSENAL","sequence":3},
     {"id":"sillim_dong","name":"신림동","tier":"CORE","coords":{"lat":37.4842,"lng":126.9297},"scanDurationMs":6000,"radio":"RADIO_SILLIM_RESET"},
     {"id":"han_river_park","name":"한강공원","tier":"TRANSIT","coords":{"lat":37.5284,"lng":126.9329},"scanDurationMs":0,"radio":"RADIO_RIVER_CROSSING"},
     {"id":"gangnam_teheran","name":"강남 테헤란로","tier":"PASS_THROUGH","coords":{"lat":37.5007,"lng":127.0365},"scanDurationMs":0,"radio":"RADIO_GANGNAM_TEHERAN"},
@@ -85,6 +86,7 @@
   "linked": [
     {"id":"RADIO_EULJIRO_STOP","priority":2},
     {"id":"NEWS_HONGDAE_WIRYE","priority":1},
+    {"id":"RADIO_DAEHEUNG_ARSENAL","priority":1},
     {"id":"NEWS_EUROPE_HAMBURG","priority":1},
     {"id":"NEWS_EAST_SEA_GANGWON","priority":2},
     {"id":"NEWS_NSA_UTAH_BREACH","priority":2},

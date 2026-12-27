@@ -56,7 +56,7 @@ async function play(name, { saved, visits, center, armory = true, wide = false, 
   const asked = legs(first.at, plans.map(plan => plan.stops.map(stop => stop.at))), signal = new AbortController();
   const assets = { frame, argos, first, roads, raster: { image: {}, large: { 그림: '서울' }, bounds: [-9000, -9000, 9000, 9000] }, dongs: { at: (x, z) => Math.round(x / 1000) * 100 + Math.round(z / 1000), name: id => id % 2 ? '동' + id : '' }, defaults: asked, origin: asked.snapped, signal: signal.signal };
   const city = { id: 'seoul', regions: [] };
-  const line = label => { lines.push(`${name} · ${label} | ${take(/글|오류|결과|disabled|저장|도로|닫음|펼침|시계|미리/).line}`); };
+  const line = label => { lines.push(`${name} · ${label} | ${take(/글|오류|결과|disabled|저장|도로|닫음|펼침|시계|미리/).line}`.trimEnd()); };
   const settle = async () => { for (let i = 0; i < 6; i++) await null; };
   try {
     if (prepared) { try { operation.prepareOperationScreen(assets, city); } catch (error) { wrote('오류', error.message); } line('미리 그림'); }

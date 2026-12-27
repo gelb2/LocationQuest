@@ -1,6 +1,6 @@
 // 정본: [서울 관광코스 화면](../../../../design/UI-CANON.md#서울-관광코스-화면)
-import { courses, factsText } from './catalog.js';
-import { number, placeName, say } from '../../shared/copy/index.js';
+import { courses, factsText, introOf, sourceText, stopName, titleOf } from './catalog.js';
+import { number, say } from '../../shared/copy/index.js';
 import './courses.css';
 
 /** 언어를 바꾸면 `relabel` 이 다시 적는 글과 이름. */
@@ -60,12 +60,12 @@ export function makeView({ stage, session, closePlaces }) {
   }
   function fill() {
     const now = session.now();
-    title.textContent = say(listed?.title ?? '관광코스');
+    title.textContent = listed ? titleOf(listed) : say('관광코스');
     all.hidden = !listed;
     rows.replaceChildren(...listed
-      ? listed.stops.map((stop, index) => line(`${index + 1}. ${placeName(stop.name)}`, stop.metres && say('앞 장소에서 {METRES}m', { METRES: number(stop.metres) }), now?.stop === index, () => { open(false); session.go(index); }))
-      : courses.map(course => line(say(course.title), [course.intro && say(course.intro), factsText(course)].filter(Boolean).join(' · '), now?.course === course, () => { open(false); session.open(course.id); })));
-    source.textContent = listed ? say(listed.reordered ? '장소: {BY} 전국길관광정보표준데이터 {DATE}' : '장소 순서: {BY} 전국길관광정보표준데이터 {DATE}', { BY: placeName(listed.by), DATE: listed.date }) : say('장소 순서: 전국길관광정보표준데이터');
+      ? listed.stops.map((stop, index) => line(`${index + 1}. ${stopName(stop)}`, stop.metres && say('앞 장소에서 {METRES}m', { METRES: number(stop.metres) }), now?.stop === index, () => { open(false); session.go(index); }))
+      : courses.map(course => line(titleOf(course), [introOf(course), factsText(course)].filter(Boolean).join(' · '), now?.course === course, () => { open(false); session.open(course.id); })));
+    source.textContent = sourceText(listed);
   }
   function open(on, focus = false) {
     if (on) { closePlaces(); fill(); }
@@ -86,7 +86,7 @@ export function makeView({ stage, session, closePlaces }) {
     key.hidden = Boolean(now); row.hidden = !now;
     if (!now) return;
     const { course, stop } = now;
-    place.textContent = `${stop + 1}/${course.stops.length} ${placeName(course.stops[stop].name)}`;
+    place.textContent = `${stop + 1}/${course.stops.length} ${stopName(course.stops[stop])}`;
     before.disabled = stop === 0; after.disabled = stop === course.stops.length - 1;
   };
   addEventListener('lq:language', () => {

@@ -5,7 +5,8 @@ import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { createFord, dampLife, disturbedLife, fordBlend, fordDepth, fordDepthAt, fordHold, fordLean, fordPhase, fordSpeed, fordSupport, fordTilt, mayFord, restFord, trackSeats } from './battle/ford.js';
 import { decodeRoads, encodeRoads, readRoads } from './battle/navigation-data.js';
-import { cityGraph, cityRoute, overRing } from './battle/navigation-graph.js';
+import { cityGraph, cityRoute } from './battle/navigation-graph.js';
+import { overRing } from './battle/navigation-ring.js';
 import { avoidBlock, bridgePoint, clearWay, drivenTrail, nearerNode, sampleLeg, sunkRing, supportedHeight } from './battle/bridge-route.js';
 
 test('상판 모서리의 한 접점 때문에 낮은 차로 쪽으로 차체가 기울거나 떨어지지 않는다', () => {

@@ -1,4 +1,4 @@
-"""지도 코스 조절(070)과 방문 통계의 API와 화면: 최고관리자만 읽고 쓰며, 틀린 값과 다른 출처를 거부하고, 저장한 값이 게임이 읽는 주소까지
+"""지도 코스 조절(070, 073)과 방문 통계의 API와 화면: 최고관리자만 읽고 쓰며, 틀린 값과 다른 출처를 거부하고, 저장한 값이 게임이 읽는 주소까지
 가는지 본다. 일회용 DB와 로컬 저장소, 서버를 띄워 확인하고 운영 DB에는 접속하지 않는다. `python3 verification/check_map_courses.py`"""
 import copy
 import json
@@ -9,7 +9,7 @@ import uuid
 import check_argos_copy as host
 
 ROOT = Path(__file__).resolve().parent.parent
-ARGOS, TOURS = "/api/admin/argos-course", "/api/admin/tours"
+ARGOS, TOURS, SIGHTS = "/api/admin/argos-course", "/api/admin/tours", "/api/admin/sights"
 MARKUP = "<img src=x onerror=alert(1)>"
 
 
@@ -34,27 +34,28 @@ def checks(request, query, web_query, origin, account, db_log):
     argos = json.loads((ROOT / "src/shared/argos-course/defaults.json").read_text())
     tours = {"tours": [{"id": row["id"], "title": row["title"], "intro": "", "shown": True, "from": "", "until": "", "stops": row["stops"]}
                        for row in json.loads((ROOT / "src/shared/seoul-tours/tours.json").read_text())]}
-    routes = [(ARGOS, "/api/map/argos-course", "course", argos), (TOURS, "/api/map/tours", "list", tours)]
+    none = {"events": [], "places": []}
+    routes = [(ARGOS, "/api/map/argos-course", "course", argos), (TOURS, "/api/map/tours", "list", tours), (SIGHTS, "/api/map/sights", "list", none)]
     for path, _, key, content in routes:
         body = {"baseRevision": 0, key: content}
         assert get(path, signed=False)[0] == post(path, body, signed=False)[0] == 401, path
         assert get(path) == post(path, body) == (403, {"code": "SUPER_ADMIN_REQUIRED"}), path
-    pages = ("/admin/argos-course", "/admin/tours", "/admin/visits")
-    assert [get(page)[0] for page in pages] == [404] * 3
+    pages = ("/admin/argos-course", "/admin/tours", "/admin/sights", "/admin/visits")
+    assert [get(page)[0] for page in pages] == [404] * len(pages)
     query(f"INSERT INTO account_roles VALUES ('{account}', 'super_admin')")
     for path, public, key, content in routes:
         body = {"baseRevision": 0, key: content}
         assert post(path, body, Origin="http://outside.invalid")[0] == 403 and post(path, body, **{"Sec-Fetch-Site": "cross-site"})[0] == 403
         for wrong in ("", "{", {}, {"baseRevision": 0}, {"baseRevision": 0, key: {}}, {"baseRevision": "0", key: content}, {"baseRevision": -1, key: content}):
             assert post(path, wrong)[0] == 400, (path, wrong)
-        assert post(path, "x" * 40000)[0] == 413
+        assert post(path, "x" * (40000 if path == ARGOS else 270000))[0] == 413
         assert get(public, signed=False) == (200, {"v": 1, "revision": 0, "content": {}}), public
     assert query("SELECT count(*) FROM map_course_versions") == "0"
     print("권한과 입력: 로그인 없음 401, 다른 역할 403과 404, 다른 출처 403, 틀린 값 400, 큰 본문 413, 저장된 행 0.")
 
     changed = copy.deepcopy(argos)
     changed.update(origin="itaewon", autoSeconds=20)
-    changed["plans"]["short"] = ["euljiro_3ga", "itaewon", "hongdae_daeheung", "sillim_dong"]
+    changed["plans"]["short"] = ["euljiro_3ga", "itaewon", "hongdae_daeheung", "daeheung_dong", "sillim_dong"]
     changed["waves"][0]["first"] = [2, 1, 1, 0]
     listed = copy.deepcopy(tours)
     listed["tours"].reverse()
@@ -65,7 +66,12 @@ def checks(request, query, web_query, origin, account, db_log):
     bad["plans"]["short"] = ["euljiro_3ga", "sillim_dong"]
     status, value = post(ARGOS, {"baseRevision": 0, "course": bad})
     assert status == 400 and [error["field"] for error in value["errors"]] == ["plans.short"], value
-    for (path, public, key, first), content in zip(routes, (changed, listed)):
+    own = {"id": "own-checkcheck1", "own": True, "set": {"kind": "event", "title": {"ko": MARKUP}, "start": "2026-12-01", "end": "2026-12-31", "at": [37.5663, 126.9779]}}
+    edited = {"events": [own, {"id": "seoul-check", "hidden": True, "set": {"title": {"ko": "고친 이름", "en": ""}, "fee": None}}], "places": []}
+    for name, wrong in (("link", "javascript:alert(1)"), ("at", [35.1, 129.0]), ("end", "2026-02-30"), ("title", {"en": "no Korean"})):
+        status, value = post(SIGHTS, {"baseRevision": 0, "list": {"events": [{**own, "set": {**own["set"], name: wrong}}], "places": []}})
+        assert status == 400 and [error["field"] for error in value["errors"]] == [f"events.own-checkcheck1.{name}"], value
+    for (path, public, key, first), content in zip(routes, (changed, listed, edited)):
         assert post(path, {"baseRevision": 0, key: {**content, "later": 1}}) == (201, {"revision": 1}), path
         assert post(path, {"baseRevision": 0, key: content}) == (409, {"code": "COURSE_CHANGED"}), path
         start = db_log.stat().st_size
@@ -83,8 +89,26 @@ def checks(request, query, web_query, origin, account, db_log):
         assert post(path, {"baseRevision": 1, key: first}) == (201, {"revision": 2})
         assert get(public, signed=False)[1] == {"v": 1, "revision": 2, "content": first}
         status, page = get(path)
-        assert status == 200 and page["revision"] == 2 and [row["revision"] for row in page["versions"]] == [2, 1] and page["versions"][1][key] == content
+        assert status == 200 and page["revision"] == 2 and [row["revision"] for row in page["versions"]] == [2, 1]
+        if path != ARGOS:  # 큰 목록의 판본은 고른 것만 내용을 준다.
+            assert "list" not in page["versions"][1] and get(path + "?revision=1") == (200, {"revision": 1, "list": content})
+            assert get(path + "?revision=9")[0] == 404 and get(path + "?revision=x")[0] == 400
+        else:
+            assert page["versions"][1][key] == content
     print("저장 201, 낡은 판본 409, 공개 주소가 저장한 값을 바로 줌, 로그인·DB 조회 없음, 304, 앞 판본으로 되돌리기.")
+
+    places = json.loads((ROOT / "src/shared/seoul-tours/links.json").read_text())[0]["stops"][:2]
+    made = {"id": "own-check01", "title": MARKUP, "intro": "", "words": {"en": {"title": "Test walk"}}, "shown": True, "from": "", "until": "", "by": "중구", "stops": places}
+    straight = {**made, "stops": [*places, {"name": "시험 자리", "at": [37.5712, 126.9769], "path": [], "metres": 640}]}
+    status, value = post(TOURS, {"baseRevision": 2, "list": {"tours": [straight]}})
+    assert status == 400 and [error["field"] for error in value["errors"]] == ["own-check01.stops"] and f"{places[1]['name']}에서 시험 자리까지" in value["errors"][0]["message"], value
+    assert post(TOURS, {"baseRevision": 2, "list": {"tours": [made, *tours["tours"][1:]], "removed": [tours["tours"][0]["id"]]}}) == (201, {"revision": 3})
+    sent = get("/api/map/tours", signed=False)[1]["content"]
+    assert sent["removed"] == [tours["tours"][0]["id"]] and len(sent["tours"]) == len(tours["tours"]) and sent["tours"][0]["stops"][1]["metres"] > 0, sent["tours"][0]
+    page = get(TOURS)[1]
+    assert page["list"]["tours"][0] == made and all("list" not in row and "content" not in row for row in page["versions"]), page["list"]["tours"][0]
+    assert get(TOURS + "?revision=99") == (404, {"code": "VERSION_NOT_FOUND"}) and get(TOURS + "?revision=x")[0] == 400 and get(TOURS + "?revision=1", signed=False)[0] == 401
+    print("관광코스: 두 곳을 그냥 이은 길 400, 만들기와 지우기 201, 공개 주소에 걷는 길이 붙음, 고른 판본 하나만 내용을 줌.")
 
     signal = {"id": str(uuid.uuid4()), "step": "open", "device": "phone", "source": "direct"}
     agent = {"User-Agent": "Mozilla/5.0 Safari"}
@@ -109,7 +133,10 @@ def checks(request, query, web_query, origin, account, db_log):
     query(f"INSERT INTO accounts VALUES ('{other}')")
     assert web_query(f"SELECT outcome FROM save_map_course('{other}', 'argos', 2, '{{}}')").stdout.strip() == "forbidden"
     assert web_query(f"SELECT outcome FROM save_map_course('{account}', 'gwangju', 0, '{{}}')").stdout.strip() == "invalid"
-    print("DB: 웹 역할의 직접 쓰기 거절, 최고관리자가 아닌 계정과 모르는 이름의 저장 거절.")
+    for name, size, outcome in (("argos", 24100, "invalid"), ("tours", 190000, "saved"), ("sights", 190000, "saved"), ("sights", 200100, "invalid")):
+        done = web_query(f"SELECT outcome FROM save_map_course('{account}', '{name}', 2, jsonb_build_object('x', repeat('x', {size})))")
+        assert done.stdout.strip() == outcome, (name, size, done.stdout, done.stderr)
+    print("DB: 웹 역할의 직접 쓰기 거절, 최고관리자가 아닌 계정과 모르는 이름의 저장 거절, 종류마다 다른 크기 상한.")
 
 
 if __name__ == "__main__":

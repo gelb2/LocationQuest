@@ -61,6 +61,7 @@ function battle(storage, fresh) {
 const places = [
   ['euljiro_3ga', 'RADIO_EULJIRO_STOP', ko.places.euljiro_3ga],
   ['hongdae_daeheung', 'NEWS_HONGDAE_WIRYE', ko.places.hongdae_daeheung],
+  ['daeheung_dong', 'RADIO_DAEHEUNG_ARSENAL', ko.places.daeheung_dong, 3],
   ['han_river_park', 'RADIO_RIVER_CROSSING', ko.places.han_river_park],
   ['sinchon_yonsei_univ', 'NEWS_EUROPE_HAMBURG', ko.places.sinchon_yonsei_univ],
   ['itaewon', 'NEWS_EAST_SEA_GANGWON', ko.places.itaewon],
@@ -81,7 +82,7 @@ function together(f, situation, lines, label) {
   near(ticker.at, bubble.at, label);
 }
 
-for (const [id, situation, lines] of places) {
+for (const [id, situation, lines, perVisit = 1] of places) {
   test(`장소 기록과 무전이 함께 열린다: ${id} (첫 전투, 저장 뒤 다음 전투)`, () => {
     const storage = store();
     for (const [round, fresh] of [['첫 전투', true], ['다음 전투', false]]) {
@@ -93,13 +94,13 @@ for (const [id, situation, lines] of places) {
       f.place(id);
       f.until(400_000);
       together(f, situation, lines, round);
-      assert.equal(f.ticker(situation).length, f.bubble(own(lines)).length, round + ' 한쪽만 나오지 않는다');
+      assert.equal(f.ticker(situation).length, f.bubble(own(lines)).length * perVisit, round + ' 한쪽만 나오지 않는다');
     }
   });
 }
 
 test('같은 작전에서 회차가 바뀌거나 같은 곳에 다시 들어서도 말풍선마다 무전이 나온다', () => {
-  for (const [id, situation, lines] of places.filter(([id]) => id !== 'euljiro_3ga')) {
+  for (const [id, situation, lines, perVisit = 1] of places.filter(([id]) => id !== 'euljiro_3ga')) {
     const f = battle(store(), true);
     f.until(100_000);
     for (let round = 1; round <= 4; round++) {
@@ -108,8 +109,8 @@ test('같은 작전에서 회차가 바뀌거나 같은 곳에 다시 들어서�
       if (round % 2) f.place(id, 'leave'); else f.argos.loop(round);
     }
     const tickers = f.ticker(situation), bubbles = f.bubble(own(lines));
-    assert.deepEqual([tickers.length, bubbles.length], [4, 4], id);
-    for (const [i, ticker] of tickers.entries()) near(ticker.at, bubbles[i].at, id);
+    assert.deepEqual([tickers.length, bubbles.length], [4 * perVisit, 4], id);
+    for (const [i, bubble] of bubbles.entries()) near(tickers[i * perVisit].at, bubble.at, id);
   }
 });
 

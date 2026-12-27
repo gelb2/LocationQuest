@@ -31,7 +31,7 @@ function play({ name, seed, minutes, pace, heat, storage, mark, speed = 1, skip 
   argos.routeSelected({ stops: ['을지로3가', '신림동'], km: 12.3 });
   const lap = pace * minute / (stops.length + 1);
   let next = 1, at = 0;
-  const line = label => { out.push(`${name} ${label} | ${hash.digest('hex').slice(0, 12)} 난수 ${draws} 장 ${argos.state.chapters.size} 들음 ${argos.state.heard.size} 바퀴 ${argos.state.loops} 기억 ${argos.state.recalled.length} 답 ${argos.state.nameCalls} ${Object.entries(seen).map(([key, n]) => key + n).join(' ')}`); hash = createHash('sha256'); for (const key in seen) delete seen[key]; };
+  const line = label => { out.push(`${name} ${label} | ${hash.digest('hex').slice(0, 12)} 난수 ${draws} 장 ${argos.state.chapters.size} 들음 ${argos.state.heard.size} 바퀴 ${argos.state.loops} 기억 ${argos.state.recalled.length} 답 ${argos.state.nameCalls} ${Object.entries(seen).map(([key, n]) => key + n).join(' ')}`.trimEnd()); hash = createHash('sha256'); for (const key in seen) delete seen[key]; };
   for (time = 0; time <= minutes * minute; time += 50) {
     for (const each of waiting.filter(([when]) => when <= time)) { waiting.splice(waiting.indexOf(each), 1); each[1](); }
     if (time >= next * lap) {

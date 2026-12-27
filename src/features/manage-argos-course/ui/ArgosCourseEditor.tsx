@@ -1,14 +1,15 @@
 'use client'
 import { useState } from 'react'
-import { defaults, fixed, limits, placeIds, planIds } from '@/shared/argos-course/contract.mjs'
+import { defaults, fixed, limits, originIds, placeIds, planIds } from '@/shared/argos-course/contract.mjs'
 import { kilometres, planLengths } from '@/shared/argos-course/lengths.mjs'
+import { hongdaeFirst } from '@/shared/argos-course/order.mjs'
 import { CourseVersions } from '@/shared/ui/CourseVersions'
 import { useCourseSave } from '@/shared/ui/course-save'
 import '@/shared/ui/course-editor.css'
 import type { ArgosCourse, ArgosCoursePage, PlanId } from '../contract'
 
 const placeLabel: Record<string, string> = {
-  euljiro_3ga: '을지로3가', hongdae_daeheung: '홍대·대흥', sillim_dong: '신림동', han_river_park: '한강공원', gangnam_teheran: '강남 테헤란로', anam_korea_univ: '안암',
+  euljiro_3ga: '을지로3가', hongdae_daeheung: '홍대입구', daeheung_dong: '대흥동', sillim_dong: '신림동', han_river_park: '한강공원', gangnam_teheran: '강남 테헤란로', anam_korea_univ: '안암',
   sinchon_yonsei_univ: '신촌', samcheong_dong: '삼청동', seongsu_dong: '성수동', itaewon: '이태원', magok_district: '마곡', hoegi_kyunghee_univ: '회기',
 }
 const planLabel: Record<PlanId, string> = { short: '짧은 길', middle: '중간 길', long: '긴 길' }
@@ -17,17 +18,19 @@ const plans = planIds as PlanId[]
 type Wave = ArgosCourse['waves'][number]
 
 function Route({ id, stops, length, longer, wrong, onChange }: { id: PlanId; stops: string[]; length: string; longer?: string; wrong?: string; onChange: (stops: string[]) => void }) {
-  const swap = (index: number) => onChange(stops.map((stop, i) => i === index ? stops[index + 1] : i === index + 1 ? stops[index] : stop))
+  // 대흥동은 홍대입구를 따라다닌다. 나머지의 차례만 바꾸고 다시 붙인다.
+  const free = stops.filter(stop => stop !== fixed.next), end = free.length - 1
+  const swap = (index: number) => onChange(hongdaeFirst(free.map((stop, i) => i === index ? free[index + 1] : i === index + 1 ? free[index] : stop)))
   const last = stops.length - 1, left = placeIds.filter(place => !stops.includes(place))
   return <section className="admin-panel course-group" aria-label={planLabel[id]}>
     <h3>{`${planLabel[id]} · ${stops.length}곳 · ${length}`}</h3>
     {longer && <p className="course-longer">{longer}</p>}
     {wrong && <p className="course-wrong" role="alert">{wrong}</p>}
     <ol className="course-stops">{stops.map((stop, index) => {
-      const name = placeLabel[stop], held = index === 0 || index === last
+      const name = placeLabel[stop], at = free.indexOf(stop), held = at < 1 || at === end
       return <li key={stop}><span>{`${index + 1}. ${name}`}</span>{!held && <>
-        <button type="button" className="course-step" aria-label={name + ' 위로'} disabled={index === 1} onClick={() => swap(index - 1)}>↑</button>
-        <button type="button" className="course-step" aria-label={name + ' 아래로'} disabled={index === last - 1} onClick={() => swap(index)}>↓</button>
+        <button type="button" className="course-step" aria-label={name + ' 위로'} disabled={at === 1} onClick={() => swap(at - 1)}>↑</button>
+        <button type="button" className="course-step" aria-label={name + ' 아래로'} disabled={at === end - 1} onClick={() => swap(at)}>↓</button>
         {stop !== fixed.scan && <button type="button" className="course-step" aria-label={name + ' 빼기'} onClick={() => onChange(stops.filter(other => other !== stop))}>×</button>}
       </>}</li>
     })}</ol>
@@ -54,7 +57,7 @@ export function ArgosCourseEditor({ page }: { page: ArgosCoursePage }) {
     <section className="admin-panel course-group">
       <h2>출발</h2>
       <h3 id="course-origin">출발지</h3>
-      <div className="course-choices" role="group" aria-labelledby="course-origin">{placeIds.filter(place => place !== fixed.final).map(place => <button key={place} type="button"
+      <div className="course-choices" role="group" aria-labelledby="course-origin">{originIds.map(place => <button key={place} type="button"
         aria-pressed={course.origin === place} onClick={() => change({ origin: place })}>{placeLabel[place]}</button>)}</div>
       <p className="course-note">탐색에서 투입하면 지도가 보던 곳이 먼저입니다. 다음 회차는 을지로3가에서 출발합니다.</p>
       <h3 id="course-auto">입력이 없을 때 가는 길</h3>
@@ -64,7 +67,7 @@ export function ArgosCourseEditor({ page }: { page: ArgosCoursePage }) {
       {wrong('autoSeconds') && <p className="course-wrong" role="alert">{wrong('autoSeconds')}</p>}
     </section>
 
-    <div><h2>길</h2><p className="course-note">세 길은 을지로3가에서 시작해 신림동에서 끝납니다. 홍대·대흥은 필수 스캔 장소라 뺄 수 없습니다. {`거리는 ${placeLabel[course.origin]}에서 출발해 신림동까지 잰 값입니다.`}</p></div>
+    <div><h2>길</h2><p className="course-note">세 길은 을지로3가에서 시작해 신림동에서 끝납니다. 홍대입구는 필수 스캔 장소라 뺄 수 없고, 바로 다음은 언제나 대흥동입니다. {`거리는 ${placeLabel[course.origin]}에서 출발해 신림동까지 잰 값입니다.`}</p></div>
     <div className="course-routes">{plans.map((id, i) => <Route key={id} id={id} stops={course.plans[id]} length={kilometres(lengths[i].metres)} longer={longer[id]} wrong={wrong('plans.' + id)} onChange={stops => change({ plans: { ...course.plans, [id]: stops } })} />)}</div>
 
     <section className="admin-panel course-group">

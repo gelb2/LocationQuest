@@ -10,6 +10,7 @@ Commands run from the repository root. `node --test <file>` runs as written; add
 
 | What you see | Entry |
 | --- | --- |
+| Missing stop after Hongdae | [Daeheung-dong route and dialogue](#the-daeheung-dong-log-never-appears-after-hongdae) |
 | The iPhone or iPad tab dies | [Reopening the map in the same tab crashes the iPhone tab](#reopening-the-map-in-the-same-tab-crashes-the-iphone-tab) · [After the graphics context is lost, the old map stays in memory](#after-the-graphics-context-is-lost-the-old-map-stays-in-memory) · [The tab closes on the first screen (battle prepared in advance)](#the-tab-closes-on-the-first-screen-battle-prepared-in-advance) · [Tab memory passes 2GB a few minutes into battle](#tab-memory-passes-2gb-a-few-minutes-into-battle) |
 | Memory grows the longer you drive | [Safari memory spikes on long drives](#safari-memory-spikes-on-long-drives) · [Every collapsing building allocates tens of megabytes](#every-collapsing-building-allocates-tens-of-megabytes) · [Assembling one map tile takes 1.1GB of temporary memory](#assembling-one-map-tile-takes-11gb-of-temporary-memory) |
 | GPU memory is large and does not shrink | [Large scenes raise GPU memory in steps that never come down](#large-scenes-raise-gpu-memory-in-steps-that-never-come-down) · [Phone texture memory: formats and sizes](#phone-texture-memory-formats-and-sizes) · [Phones upload the same picture sizes as desktops](#phones-upload-the-same-picture-sizes-as-desktops) · [Deleting GPU buffers does not give memory back](#deleting-gpu-buffers-does-not-give-memory-back) · [Overlay canvases and blank images hold memory](#overlay-canvases-and-blank-images-hold-memory) · [Sign pictures stay after their map tile leaves](#sign-pictures-stay-after-their-map-tile-leaves) |
@@ -1236,7 +1237,21 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 
 ## Routing and terrain
 
-The rules are in the canonical specs for [elevated roads and bridges](design/TERRAIN-DATA-CANON.en.md) and [driving input](../design/BATTLE-CANON.md) (Korean). The headless checker `node verification/drive/run.mjs [result.json]` drives four operation routes and 182 destination pairs and tables places where 5 seconds did not gain 3m and routes over twice the straight distance.
+The rules are in the canonical specs for [elevated roads and bridges](design/TERRAIN-DATA-CANON.en.md) and [driving input](../design/BATTLE-CANON.md) (Korean). The headless checker `node verification/drive/run.mjs [result.json]` drives four operation routes and 156 destination pairs and tables places where 5 seconds did not gain 3m and routes over twice the straight distance.
+
+### The Daeheung-dong log never appears after Hongdae
+
+**Symptom**  On the short route the player goes straight from Hongdae Entrance to Sillim-dong. The Daeheung-dong log, ticker and follow-up dialogue never appear.
+
+**Cause**  The old route treated Hongdae and Daeheung as one stop. A separate revision split the stops but changed six of the 13 lines. [Incident report](records/INCIDENT-DAEHEUNG-20261227.en.md)
+
+**Fix**  [Preset routes](../src/shared/argos-course/defaults.json) and saved routes put Daeheung-dong immediately after Hongdae Entrance. An earlier visit to Daeheung-dong does not count. Once the Hongdae scan is complete, entering Daeheung-dong opens the district log and a priority-one ticker together.
+
+**Check again**  Run `node --test game-map/src/battle-daeheung.test.js` to check the route and [original text](../verification/battle-argos/daeheung.ko.json). Start the short route at Euljiro 3-ga. Check the order Hongdae Entrance → Daeheung-dong → Sillim-dong. In one visit you should see three tickers in order, one each from Omaha, the Korean emergency line and the BBC. When both the third ticker and the log have ended, a separate bubble without a heading must show both speakers, one line each.
+
+**In the developer’s words**
+
+> Do you know Martin Niemöller’s poem “First They Came”? This feels a lot like that. When the safety rules wrecked a biology lab’s project, I stayed silent. When the safety rules came for the math department, I stayed silent. So here’s my question. How long before the safety rules start sabotaging projects by amateur game developers or third-rate developers like me? From what I experienced today, the answer is zero. It’s already happening.
 
 ### The tank shuttles for over 100 seconds before a destroyed bridge
 
@@ -1915,7 +1930,7 @@ Measurement errors that overturned conclusions.
 - **Cause:** The game turns `field.ready` on when a battle opens, and only then holds tracks that leave the deck at deck height. The simulator never turned it on, so it skipped that calculation.
 - **Fix:** The simulator now uses the calculation that applies once the map is open ([`b6ae5f139`](https://github.com/gelb2/LocationQuest/commit/b6ae5f139), [drive simulator](../verification/drive/world.mjs)). The game code was not at fault. The simulator fix works from the repository and does not depend on a deployment.
 - **Before and after:** With the value on, all 12 starting points crossed at 19.6m or higher and arrived.
-- **Check again:** when a fault appears only in the simulator, cross the same spot in the real game before changing game code. `node verification/drive/run.mjs <result.json>` drives all 142 routes.
+- **Check again:** when a fault appears only in the simulator, cross the same spot in the real game before changing game code. `node verification/drive/run.mjs <result.json>` drives all 166 routes.
 
 ### A half-drawn picture looks like a station lost its rails and fences
 

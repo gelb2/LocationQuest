@@ -83,6 +83,8 @@ export const ui = {
   '코스 끝내기': 'End course',
   '코스 진행': 'Course progress',
   '앞 장소에서 {METRES}m': '{METRES} m from the previous place',
+  '장소: {BY}': 'Places: {BY}',
+  '전국길관광정보표준데이터': 'National Walking Tourism Standard Data',
   '장소: {BY} 전국길관광정보표준데이터 {DATE}': 'Places: {BY}, National Walking Tourism Standard Data, {DATE}',
   '장소 순서: {BY} 전국길관광정보표준데이터 {DATE}': 'Place order: {BY}, National Walking Tourism Standard Data, {DATE}',
   '장소 순서: 전국길관광정보표준데이터': 'Place order: National Walking Tourism Standard Data',
@@ -439,6 +441,5 @@ export const names = {
   '광화문광장': 'Gwanghwamun Square',
   '남산 남쪽 자락': 'Southern Foot of Namsan',
   '안암 (고려대 일대)': 'Anam (Korea University Area)',
-  '홍대입구 · 대흥': 'Hongik Univ. & Daeheung',
   '을지로 3가': 'Euljiro 3-ga',
 };

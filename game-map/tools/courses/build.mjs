@@ -5,8 +5,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { index, sceneOf } from './scenes.mjs';
 import { centerOf } from '../../src/mapped/mode-address.js';
 import { tileFrame } from '../../src/mapped/tile-index.js';
-import { cost, paintGrid } from './grid.mjs';
-import { cheapest, mainStreets, nearestWalk, smooth } from './walk.mjs';
+import { cost, paintGrid } from '../../src/mapped/course-grid.js';
+import { cheapest, mainStreets, nearestWalk, smooth } from '../../src/mapped/course-walk.js';
 
 const read = path => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 const list = new URL('../../src/explore/courses/courses.json', import.meta.url), region = 'jongno', margin = 300;
