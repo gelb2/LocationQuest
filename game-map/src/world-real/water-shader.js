@@ -1,4 +1,10 @@
+import { mirrorBand } from './mirror-choice.js';
+
 export const rapidCount = 20;
+// 조각 한 변 960m를 거울과 같은 120m 칸으로 나눈다. 한강의 수심 변화는 물가에서 34m까지다.
+export const bankSteps = 8, fullDepth = 34;
+// 서울 657개 물 조각에서 한 조각에 이웃과 겹치는 구간은 최대 26개다(-14_6).
+export const cutCount = 32;
 
 export const waterSky = `
   vec3 waterSky(float elevation, vec3 top, vec3 low) {
@@ -83,6 +89,10 @@ export function waterFragment(reflection) {
       varying vec4 reflectionUv;
       uniform vec3 color,sun,sunColor,skyTop,skyLow,fogColor;
       uniform float timeAt,fogDistance,detailScale,flowing,waterDusk,deepRiver,channel;
+      uniform vec3 bankGrid;
+      uniform vec4 bankWidths[${bankSteps * bankSteps / 4}];
+      uniform vec4 bankCuts[${cutCount}];
+      uniform ivec4 cutEnds;
       uniform vec3 mirrorFit; // the height the mirror lies at, how much of it shows, and whether water off that height loses it
       uniform bool softDusk, aerial;
       uniform float farWater;
@@ -127,11 +137,45 @@ export function waterFragment(reflection) {
         vec4 k = vec4(.12, .26, mix(.30, .46, gust), mix(.10, .36, gust));
         return vec3(a.xy * k.x + b.xy * k.y + c.xy * k.z + d.xy * k.w, dot(vec4(a.z, b.z, c.z, d.z), k * k));
       }
+      float widthAt(int x, int y) {
+        int i = y * ${bankSteps} + x;
+        return bankWidths[i / 4][i % 4];
+      }
+      // 네 칸의 반폭을 이은 뒤 한강의 물가 거리로 환산한다. 포말은 실제 거리인 shore를 쓴다.
+      float riverDistance(vec2 at, inout vec2 flow, inout float strength) {
+        if (channel == 0. || bankGrid.z == 0.) return shore;
+        vec2 local = at - bankGrid.xy;
+        vec2 p = clamp(local * bankGrid.z + ${(bankSteps - 1) * .5}, 0., ${bankSteps - 1}.);
+        ivec2 lo = ivec2(p), hi = min(lo + 1, ${bankSteps - 1});
+        vec2 f = fract(p);
+        float width = mix(mix(widthAt(lo.x, lo.y), widthAt(hi.x, lo.y), f.x),
+                          mix(widthAt(lo.x, hi.y), widthAt(hi.x, hi.y), f.x), f.y);
+        float bank = width > 0. ? shore * (${fullDepth}. / width) : shore;
+        // 조각 경계에서는 양쪽이 같은 단면을 쓴다. 수면을 나눈 한 변(8m) 안에서 안쪽 값으로 잇는다.
+        float away = ${bankSteps / 2}. / bankGrid.z - max(abs(local.x), abs(local.y));
+        if (away >= 8. || cutEnds.w == 0) return bank;
+        bool vertical = abs(local.x) > abs(local.y);
+        int side = vertical ? (local.x < 0. ? 0 : 2) : (local.y < 0. ? 1 : 3);
+        float t = vertical ? local.y : local.x;
+        ivec4 starts = ivec4(0, cutEnds.xyz);
+        for (int i = starts[side]; i < cutEnds[side]; i++) {
+          vec4 cut = bankCuts[i];
+          float inset = min(t - cut.x, cut.y - t);
+          if (inset < 0.) continue;
+          float weight = 1. - smoothstep(.0, clamp(inset, .05, 8.), away);
+          if (dot(cut.zw, cut.zw) > 0.) {
+            flow = mix(flow, cut.zw, weight);
+            strength = mix(strength, 1., weight);
+          }
+          return mix(bank, inset * max(1., ${fullDepth * 2}. / (cut.y - cut.x)), weight);
+        }
+        return bank;
+      }
       void main(){
         #include <clipping_planes_fragment>
         // Past the end of what is drawn the far ground shows the water.
         if (distance(point.xz, drawAim.xz) > drawEnd) discard;
-        vec2 position = point.xz, run = normalize(stream + vec2(1e-4));
+        vec2 position = point.xz;
         vec3 eye = cameraPosition - point;
         vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)) : normalize(eye);
         // 자유모드에서 높이 물러나면 보는 곳에서 멀어질수록 far-han.js 의 먼 강물과 같은 물이 된다. 지은 조각이 끝나는 자리에서 물이 갈라지지 않는다.
@@ -149,12 +193,20 @@ export function waterFragment(reflection) {
           return;
         }
         float perPixel = max(length(dFdx(position)), length(dFdy(position)));
+        // 한 메시 안에서도 흐름선이 닿는 하천에만 강의 물살을 쓴다.
+        float strength = channel > 0. && dot(stream, stream) > 0. ? 1. : flowing;
+        vec2 flow = stream;
+        float bank = riverDistance(position, flow, strength);
+        vec2 run = normalize(flow + vec2(1e-4));
 
         // White water below every weir, stone row and low crossing. It fades as it runs on.
         float broken = 0.;
         for (int i = 0; i < ${rapidCount}; i++) {
           vec2 a = rapids[i].xy, along = rapids[i].zw - a;
-          float part = clamp(dot(position - a, along) / dot(along, along), 0., 1.);
+          // 보와 징검다리를 다 읽은 뒤 남는 칸은 두 끝이 같다.
+          float span = dot(along, along);
+          if (span == 0.) break;
+          float part = clamp(dot(position - a, along) / span, 0., 1.);
           vec2 away = position - a - along * part;
           float down = dot(away, run), aside = length(away - run * down);
           broken = max(broken, smoothstep(-1.2, .3, down) * exp(-max(0., down) / 7.5) * (1. - smoothstep(.4, 3., aside)));
@@ -164,8 +216,8 @@ export function waterFragment(reflection) {
         float turn = timeAt * .10, first = fract(turn), second = fract(turn + .5), blend = abs(first * 2. - 1.);
         vec2 carried = run * (7. + 12. * broken), one = position - carried * first, two = position + 61. - carried * second;
         vec3 wave = wavelets(position - run * timeAt * .055, timeAt);
-        // Near the bank the water is calmer.
-        float calm = mix(.55, 1., smoothstep(.2, 6., shore)) * (1. + 2.2 * broken);
+        // 좁은 물도 가운데서는 강의 네 겹 물결을 온전히 받는다. 물결의 위치와 속도는 실제 미터를 쓴다.
+        float calm = mix(.55, 1., smoothstep(.2, 6., bank)) * (1. + 2.2 * broken);
         vec2 slope = wave.xy * calm;
         float rough = wave.z * calm * calm;
         vec3 normal = normalize(vec3(slope.x, 1., slope.y));
@@ -175,7 +227,7 @@ export function waterFragment(reflection) {
         for (int i = -3; i <= 3; i++) streak += texture2D(materialLayers, (position - run * (float(i) * 8. + timeAt * 1.1)) / 71.).r;
         // A lake's slow water has faint streaks; drawn as strongly as a river's they band the whole lake seen from above.
         // The picture of the streaks repeats every 71 m: from high above they line up into bands across the river, so they fade with the height of the eye.
-        streak = mix(.5, smoothstep(.36, .66, streak / 7.), flowing * (1. - .8 * (isOrthographic ? smoothstep(.2, .7, perPixel) : smoothstep(180., 600., eye.y))));
+        streak = mix(.5, smoothstep(.36, .66, streak / 7.), strength * (1. - .8 * (isOrthographic ? smoothstep(.2, .7, perPixel) : smoothstep(180., 600., eye.y))));
 
         vec3 bounce = reflect(-view, normal);
         float facing = max(0., dot(view, normal));
@@ -191,16 +243,14 @@ export function waterFragment(reflection) {
           vec3 mirrored = (texture2D(tDiffuse, clamp(uv, .002, .998)).rgb * 2. + texture2D(tDiffuse, clamp(uv + vec2(0., smear), .002, .998)).rgb
             + texture2D(tDiffuse, clamp(uv - vec2(0., smear * .6), .002, .998)).rgb) * .25;
           seen = vec4(pow(max(mirrored, 0.), vec3(1.25)), (isOrthographic ? .55 : .86) * (1. - .7 * smoothstep(.12, .42, length(slope)))
-            * mirrorFit.y * (1. - mirrorFit.z * smoothstep(.8, 3., abs(point.y - mirrorFit.x))));
+            * mirrorFit.y * (1. - mirrorFit.z * smoothstep(${mirrorBand}, 3., abs(point.y - mirrorFit.x))));
           sky = mix(sky, mirrored, seen.a);
         `:''}
         sky = ${reflection ? 'pow(max(sky, 0.), vec3(1.25))' : 'waterSky(bounce.y, skyTop, skyLow)'};
 
-        // Gravel shows through at the bank, then green water, then the dark of the channel.
+        // Gravel shows through at the bank and fades towards the middle.
         vec4 basin = texture2D(materialLayers, position / 77.);
-        // 서울의 하천은 좁아서 온 폭이 얕은 물(갈색 자갈과 녹색)로 나왔다. 바닥은 한강 한가운데처럼 감추고, 물가와 가운데의 깊이 차이는 푸른색의 밝기로 그린다.
-        float bankward = smoothstep(.0, 11., shore + 2.4 * (basin.r - .5)) * .62 + smoothstep(6., 34., shore) * .38;
-        float depth = mix(bankward, 1., channel);
+        float depth = smoothstep(.0, 11., bank + 2.4 * (basin.r - .5)) * .62 + smoothstep(6., 34., bank) * .38;
         vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
         // Over a sandbar the water is thinner: the bed and the green of the shallows show.
         float column = depth - .66 * relief.x;
@@ -209,9 +259,11 @@ export function waterFragment(reflection) {
         vec2 net = texture2D(detailNormals, position / 5.1 + timeAt * .03).rg + texture2D(detailNormals, position / 6.7 - timeAt * .026).gr - 1.;
         float sunlight = getShadowMask();
         bed *= .62 + .70 * sunlight * (1. + .55 * (1. - smoothstep(.0, .10, abs(net.x + net.y * .4))) * (1. - smoothstep(.05, .5, perPixel)));
-        // Shallow water over the gravel is clearer and greener; the channel is deep teal.
-        vec3 shallow = color * mix(vec3(1.9,1.32,.80), vec3(.74,1.02,1.34), channel), deep = color * mix(vec3(.62,.50,.46), vec3(.44,.50,.64), channel);
-        vec3 body = mix(shallow, deep, mix(smoothstep(.25, 1., column), smoothstep(.05, .75, bankward), channel)) * mix(.62, 1.42, streak) * (1. - .3 * relief.y);
+        // 서울 하천은 깊이를 바꾸지 않고 자갈의 밝기와 무늬를 얕은 물의 푸른빛에 비춘다.
+        vec3 blue = vec3(.74,1.02,1.34);
+        bed = mix(bed, dot(bed, vec3(.2126,.7152,.0722)) * blue, channel);
+        vec3 shallow = color * mix(vec3(1.9,1.32,.80), blue, channel), deep = color * mix(vec3(.62,.50,.46), vec3(.44,.50,.64), channel);
+        vec3 body = mix(shallow, deep, smoothstep(.25, 1., column)) * mix(.62, 1.42, streak) * (1. - .3 * relief.y);
         vec3 water = mix(bed, body, 1. - exp(-column * 3.6)) * mix(.62, 1., sunlight);
         water = mix(water, sky, clamp(fresnel, 0., .94));
         // The evening colours the water and what it mirrors. Sun, flashes and foam are added on top.

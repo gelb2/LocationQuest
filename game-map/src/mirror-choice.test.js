@@ -9,7 +9,7 @@ function watch(frames = []) {
     now += 1 / 60;
     choice.begin();
     for (const [away, area] of river ?? []) choice.river(away, area);
-    for (const [away, area, level] of stream ?? []) choice.stream(away, area, level);
+    for (const [away, area, level, range] of stream ?? []) choice.stream(away, area, level, range);
     return choice.settle(now, riverShown && Boolean(river), streamShown && Boolean(stream));
   };
   frames.forEach(step);
@@ -62,4 +62,21 @@ test('흘러내리는 하천을 따라가면 거울의 높이가 튀지 않고 �
     last = choice.level;
   }
   assert.ok(Math.abs(last - 17.2) < .1, String(last));
+});
+
+test('홍제천 한 칸에 수면과 높낮이가 큰 물가가 함께 들면 평평한 수면 쪽에 거울을 놓는다', () => {
+  // -17_-3의 촬영점이 든 120m 칸. 거리, 넓이, 수면 높이, 칸 안의 높이 차이.
+  const bed = [2.979, 3802, 20.089, .184], edges = [2.427, 3075, 19.352, 1.991];
+  for (const stream of [[bed, edges], [edges, bed]]) {
+    const { choice } = watch([{ stream }]);
+    assert.ok(Math.abs(choice.level - bed[2]) < .1, String(choice.level));
+  }
+});
+
+test('높이가 다른 두 물길이 한꺼번에 보여도 양쪽 다 반사가 사라지는 빈 높이를 쓰지 않는다', () => {
+  const main = [10, 1400, 18], other = [10, 1100, 4];
+  for (const stream of [[main, other], [other, main]]) {
+    const { choice } = watch([{ stream }]);
+    assert.equal(choice.level, 18);
+  }
 });
