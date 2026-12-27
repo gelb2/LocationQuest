@@ -146,7 +146,7 @@ export function openPlayerDraw({ tank, join, lifetime, group, cell, ford }) {
       blend.value = Math.max(0, state.blend);
       if (turn) each(turn === 'end' ? settle : begin); else if (state.blend < 0) each(follow);
     },
-    /** 그림판을 유닛과 같은 드로우콜에 놓는다(unit-cards.js 의 `more`). */
+    /** 그림판을 유닛과 같은 드로우콜에 놓는다(unit-cards.js 의 `accompany`). */
     arrange(cards, camera) {
       const cover = tankRoot.visible ? coverOf(state, picture) : 0, water = ford(), floor = water?.phase ? water.surface : -Infinity;
       let seen = false;

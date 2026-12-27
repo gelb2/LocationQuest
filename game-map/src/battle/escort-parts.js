@@ -91,8 +91,7 @@ export function podParts({ pods, fused }) {
   const flames = pod.nozzles.map(({ flame }) => flame), flame = { shapes: flames.map(each => settled(each, pod.root)), hue: flames[0].material.color };
   const stencil = join([{ geometry: settled(pod.stencilPlate, pod.frontDoor), bone: 1 }], 'paint'), stencilPaint = pod.stencilPlate.material;
   const hull = melt(fused, pod.root, new Set(), () => 0, { leave: new Set(flames) }), door = melt(fused, pod.frontDoor, new Set(), () => 1, { leave: new Set([pod.stencilPlate]) });
-  const both = (a, b, kind) => join([{ geometry: a }, { geometry: b }], kind);
   const shots = [shotOf('pod', pod.root, hull.parts, podLong), shotOf('door', pod.frontDoor, [...door.parts, whole(pod.stencilPlate)], podLong)];
   for (const { root, frontDoor } of pods) for (const part of [root, frontDoor]) strip(part, new Set());
-  return { tiers: grains.map((_, i) => both(hull.tiers[i], door.tiers[i], 'fused')), stencil, stencilPaint, flame, shots };
+  return { tiers: grains.map((_, i) => join([{ geometry: hull.tiers[i] }, { geometry: door.tiers[i] }], 'fused')), stencil, stencilPaint, flame, shots };
 }

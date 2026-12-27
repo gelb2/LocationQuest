@@ -218,7 +218,7 @@ export function escortDraw({ tanks, pods, lifetime }) {
       const pulse = eyes.emissiveIntensity = shtoraLensMat.emissiveIntensity;
       lamps.beam.value = .38 + (pulse - 1.26) * .36;
     },
-    /** 그릴 목록을 짜고 그림판을 유닛과 같은 드로우콜에 놓는다(unit-cards.js 의 `more`). */
+    /** 그릴 목록을 짜고 그림판을 유닛과 같은 드로우콜에 놓는다(unit-cards.js 의 `accompany`). */
     arrange(cards, camera) {
       if (warming) return;
       for (let i = 0; i < all.length; i++) lists.empty(all[i]);
