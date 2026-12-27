@@ -9,8 +9,8 @@
 }
 /* 일본어 한자는 일본 글꼴로 적는다. 위의 글꼴 차례로는 한국 글꼴이 먼저 잡힌다. */
 #argos-opening:lang(ja) { --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif; }
+#argos-opening * { box-sizing: border-box; margin: 0; padding: 0; }
 #argos-opening {
-  * { box-sizing: border-box; margin: 0; padding: 0; }
   #stage {
     position: relative; width: 100%; height: 100%;
     background: #050608; overflow: hidden;
