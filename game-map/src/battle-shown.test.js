@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { flatWhileDrawing, updateShown } from './battle/shown.js';
+import { mapPicture } from './world-real/map/picture.js';
 
 function pool() {
   const group = new THREE.Group(), unit = new THREE.Group(), still = new THREE.Mesh();
@@ -59,4 +60,20 @@ test('납작한 목록으로 고른 그릴 물체가 나무 전체를 훑은 것
   const seen = () => { const list = []; root.traverseVisible(object => { if (object.isMesh) list.push(object.id); }); return list; };
   const all = seen(); drawn.begin(); const flat = seen(); drawn.end();
   assert.deepEqual(flat, all);
+});
+
+test('물의 거울과 본 그림은 한 번 맞춘 행렬과 같은 목록으로 그린다', () => {
+  const scene = new THREE.Scene(), root = new THREE.Group(), drawn = flatWhileDrawing(root), body = new THREE.Mesh(), unit = new THREE.Group(), quiet = new Proxy({}, { get: () => () => {} });
+  let walked = 0;
+  const seen = [], render = name => () => { scene.updateMatrixWorld(); seen.push([name, ...root.children]); };
+  root.updateMatrixWorld = force => { if (drawn.drawing) return; walked++; updateShown.call(root, force); };
+  unit.add(body); unit.position.x = 3; root.add(unit, new THREE.Group()); scene.add(root);
+  const world = { scene, film: { render: render('그림'), picture: {} }, update: () => false, beforePicture: render('거울') }, session = { camera: {}, target: {}, drawn, picture() {} };
+  const picture = mapPicture({ renderer: {}, world, stage: {}, cameras: {}, flight: {}, gate: { drawn() {} }, mode: () => ({ now: session }), boards: quiet, sample: quiet, places: {}, reduced: false, still: false });
+  picture.draw(16, { route: quiet, beacon: quiet }, false);
+  assert.deepEqual([walked, body.matrixWorld.elements[12], drawn.drawing], [1, 3, false]);
+  assert.deepEqual(seen, [['거울', body], ['그림', body]]);
+  world.beforePicture = () => { throw new Error('거울'); };
+  assert.throws(() => picture.draw(32, { route: quiet, beacon: quiet }, false), /거울/);
+  assert.equal(drawn.drawing, false);
 });

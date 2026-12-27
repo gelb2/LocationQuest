@@ -227,7 +227,7 @@ Code that reads the `matrixWorld` of a hidden object calls `updateWorldMatrix(tr
 - **Merged meshes.** A mesh merged from unit parts stores its vertices in the anchor's coordinates and never moves by itself. It does not compute its own matrix (`matrixAutoUpdate = false`) and takes the anchor's.
 - **Parents of wall pieces.** A broken wall piece reads the world matrix of the floor that carries it. The matrices of the floor, building, battle group and scene are computed once per walk of the scene (`locate`). When every piece climbed to the top by itself, this made up about 2,450 of the 3,425 matrix computations in one Euljiro battle frame (2026-12-25, 60–64 s). Outside a walk the current position is always computed. [Test](../../game-map/src/battle-world-matrix.test.js)
 
-While a frame is drawn, the battle group's children become a flat list of the visible meshes, lights and points. The list is built once just before drawing, and the `visible` flags and parents of battle objects do not change during drawing.
+While a frame is drawn, the battle group's children become a flat list of the visible meshes, lights and points. The list is built once, before the water's mirror is drawn, and the mirror and the main picture share it. The matrices are brought up to date only then. The `visible` flags and parents of battle objects do not change during drawing. Updating the matrices separately for the mirror took 1.6 ms in each frame that drew it on the Galaxy (2026-12-27, 89 frames).
 
 ## Phone speed changes already tried
 
