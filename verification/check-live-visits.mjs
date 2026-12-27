@@ -18,11 +18,11 @@ export async function publicChecks(origin) {
   await refused('다른 사이트에서 보낸 방문 신호', 403, { method: 'POST', headers: { origin: 'https://example.com' }, body: JSON.stringify(signal) });
   await refused('모르는 값을 담은 방문 신호', 400, { method: 'POST', headers: { origin }, body: JSON.stringify({ ...signal, step: 'other' }) });
   await refused('512바이트를 넘는 방문 신호', 413, { method: 'POST', headers: { origin }, body: JSON.stringify({ ...signal, more: 'x'.repeat(600) }) });
-  for (const [name, path] of [['argos', '/api/map/argos-course'], ['tours', '/api/map/tours']]) {
+  for (const [name, path] of [['argos', '/api/map/argos-course'], ['tours', '/api/map/tours'], ['sights', '/api/map/sights']]) {
     const answer = await fetch(origin + path);
     if (!answer.ok) { wrong.push(`${path}의 답이 ${answer.status}이다`); continue; }
     const text = await answer.text();
-    // 관광코스의 길은 지도의 좌표다. 위치를 뺀 나머지를 본다.
+    // 관광코스의 길과 행사·명소의 자리는 지도의 좌표다. 위치를 뺀 나머지를 본다.
     wrong.push(...wrongCourse(name, JSON.parse(text)), ...bannedValues(text).filter(found => found !== '위치').map(found => `${path}에 ${found}이 있다`));
   }
   const screen = await fetch(origin + '/admin/visits', { redirect: 'manual' });

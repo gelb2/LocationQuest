@@ -17,7 +17,7 @@ export function makeMarkers(stage, landmarks, select, canvas = stage.querySelect
     const marker=document.createElement('button');
     marker.type='button';marker.className='real-marker';marker.tabIndex=-1;
     const label=document.createElement('span');marker.append(label);
-    written(label,()=>{const name=placeName(item.title);label.textContent=name;marker.setAttribute('aria-label',name);});
+    written(label,()=>{const name=item.named?.()??placeName(item.title);label.textContent=name;marker.setAttribute('aria-label',name);});
     overlay.append(marker);
     if(item.live)marker.classList.add('self');
     if(item.done)marker.classList.add('done');

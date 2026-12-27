@@ -1,5 +1,5 @@
 # 정본: [자치구 소식 받기](../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
-# 07:00에 공개 주소의 상태를 보고, 오늘 수집이 돌지 않았거나 끝나지 않았거나 실패했으면 실패로 끝난다. 받는 맥이 꺼져 있어도 GitHub가 저장소 주인에게 메일을 보낸다.
+# 07:00에 공개 주소의 상태와 지도가 받는 파일을 보고, 오늘 수집이 돌지 않았거나 끝나지 않았거나 실패했거나 지도의 행사나 명소가 비었으면 실패로 끝난다. 받는 맥이 꺼져 있어도 GitHub가 저장소 주인에게 메일을 보낸다.
 name: 자치구 소식 감시
 on:
   schedule:
@@ -21,5 +21,10 @@ jobs:
             test "$(jq -r ".$name.ok" health.json)" = true && continue
             case $(jq -r ".$name.code" health.json) in missing) said='안 돎';; incomplete) said='안 끝남';; *) said='실패';; esac
             echo "::error::$name $said: $(jq -r ".$name.message" health.json)"; bad=1
+          done
+          curl -fsS --retry 3 --max-time 30 "https://locationquest.rainmaker8492.workers.dev/seoul-events/map.json?at=$(date +%s)" > map.json
+          for name in events places; do
+            test "$(jq -r "(.$name // []) | length" map.json)" -gt 0 && continue
+            echo "::error::지도가 받는 파일에 $name 목록이 없거나 비었다. 예약이 쓰는 코드가 옛 것인지 schedule.sh status로 본다"; bad=1
           done
           exit $bad

@@ -1,0 +1,17 @@
+/* Rows and fields of the Seoul events and places editor, on top of course-editor.css. */
+.sight-list { display: flex; flex-direction: column; gap: 8px; padding: 0; list-style: none; }
+.sight-list > li { padding: 0; }
+.sight-list > li[data-hidden] { background: var(--admin-soft); }
+.course-editor button.sight-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; width: 100%; padding: 10px 16px; border: 0; background: none; font-weight: 400; text-align: left; }
+.sight-row > strong { overflow-wrap: anywhere; }
+.sight-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; font-size: 12px; font-weight: 700; }
+.sight-tags > span { padding: 2px 8px; border-radius: 6px; background: var(--admin-canvas); }
+.sight-form { display: flex; flex-direction: column; gap: 16px; padding: 4px 16px 16px; border-top: 1px solid var(--admin-soft-line); }
+.sight-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.sight-form :is(legend, .sight-label) { display: block; margin-bottom: 6px; padding: 0; font-size: 15px; font-weight: 700; }
+.sight-form :is(.course-wrong, .course-note) { display: block; font-weight: 400; overflow-wrap: anywhere; }
+.sight-tongues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+@media (max-width: 599px) {
+  .sight-tongues { grid-template-columns: minmax(0, 1fr); }
+  .sight-tags { margin-left: 0; }
+}

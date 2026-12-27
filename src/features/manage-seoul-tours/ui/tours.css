@@ -1,0 +1,12 @@
+/* The place picker, the map and the walks of the Seoul tours editor, on top of course-editor.css. */
+/* The save bar stays at the bottom of the window. */
+.tour-tools { scroll-margin-block-end: 96px; }
+.tour-tools:empty { display: none; }
+.tour-map { display: block; width: 100%; height: min(70vw, 460px); min-height: 300px; border: 1px solid var(--admin-soft-line); border-radius: 8px; background: #172c31; }
+.tour-spots { display: flex; flex-direction: column; gap: 10px; max-height: 320px; overflow-y: auto; padding: 10px; border: 1px solid var(--admin-soft-line); border-radius: 8px; }
+.tour-spots .course-note { margin-bottom: 4px; }
+.tour-tongues { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block: 8px; align-items: start; }
+.course-stops li > .tour-walk { flex: 1 0 100%; padding-bottom: 8px; }
+@media (max-width: 599px) {
+  .tour-tongues { grid-template-columns: minmax(0, 1fr); }
+}

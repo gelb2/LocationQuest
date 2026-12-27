@@ -72,7 +72,7 @@ const banned = [['접속 주소(IPv4)', /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\
 /** 저장하지 않기로 한 값의 이름. 찾은 값은 돌려주지 않는다. */
 export const bannedValues = text => banned.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
 
-const fields = { argos: ['origin', 'autoPlan', 'autoSeconds', 'plans', 'waves'], tours: ['tours'] };
+const fields = { argos: ['origin', 'autoPlan', 'autoSeconds', 'plans', 'waves'], tours: ['tours'], sights: ['events', 'places'] };
 /** 게임이 읽는 코스 파일에 판본과 코스 값만 있는지 본다. */
 export function wrongCourse(name, body) {
   const extra = Object.keys(body ?? {}).filter(key => !['v', 'revision', 'content'].includes(key)), inside = Object.keys(body?.content ?? {}).filter(key => !fields[name].includes(key));

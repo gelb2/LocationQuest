@@ -4,10 +4,14 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { courses, factsOf, factsText, lineOf, placesOf, samplesOf } from './explore/courses/catalog.js';
+import { courses, factsOf, factsText, introOf, lineOf, placesOf, samplesOf, sourceText, stopName, titleOf } from './explore/courses/catalog.js';
 import { makeBeat, makeSession } from './explore/courses/session.js';
 import { makeVisit } from './explore/courses/visit.js';
+import { placeName, say, speak } from './shared/copy/index.js';
+import { limits } from '../../src/shared/seoul-tours/contract.mjs';
 
+globalThis.document ??= { querySelectorAll: () => [] };
+globalThis.dispatchEvent ??= () => true;
 const root = fileURLToPath(new URL('../../', import.meta.url)), read = path => readFileSync(root + path, 'utf8');
 const sources = JSON.parse(read('game-map/geodata/cities/seoul/courses.json'));
 const metres = (a, b) => Math.hypot((a[0] - b[0]) * 111000, (a[1] - b[1]) * 111000 * Math.cos(a[0] * Math.PI / 180));
@@ -49,9 +53,30 @@ test('걷는 속도와 장소마다 더하는 시간은 광주 코스와 같다'
   assert.equal(factsText({ by: '중구', stops: [{}, { metres: 5550 }, {}, {}, {}, {}, {}, {}] }), '중구 · 8곳 · 5.5km · 1시간 45분');
 });
 
-test('표식의 번호는 가장 긴 코스의 장소 수까지 있다', () => {
+test('표식의 번호는 저장할 수 있는 장소 수까지 있다', () => {
   const css = read('game-map/src/explore/courses/courses.css');
-  for (let number = 1; number <= Math.max(...courses.map(({ stops }) => stops.length)); number++) assert.ok(css.includes(`:nth-child(${number})::after { content:'${number}' }`), String(number));
+  for (let number = 1; number <= Math.max(limits.stops, ...courses.map(({ stops }) => stops.length)); number++) assert.ok(css.includes(`:nth-child(${number})::after { content:'${number}' }`), String(number));
+});
+
+// 운영자가 만든 코스의 칸(`words`, `made`, 비운 `by`)을 모르던 코드에서는 이름이 한국어로만 나오고, 자치구를 비운 줄이 'undefined'로 시작했다.
+test('만든 코스는 적은 외국어를 먼저 쓰고, 비운 언어는 한국어나 지도의 번역을 쓴다', async () => {
+  const [{ stops }] = courses, stop = { ...stops[1], name: '시험 자리', words: { en: 'Test spot' } };
+  const made = { id: 'own-abc123', title: '시험 코스', intro: '시험 소개', words: { en: { title: 'Test walk' } }, by: '', made: true, stops: [stops[0], stop] };
+  assert.deepEqual([titleOf(made), introOf(made), stopName(stop), introOf({ intro: '' })], ['시험 코스', '시험 소개', '시험 자리', '']);
+  assert.match(factsText(made), /^2곳 · /);
+  assert.equal(sourceText(made), '장소: 전국길관광정보표준데이터 · LocationQuest');
+  assert.equal(sourceText({ ...made, stops: [stop] }), '장소: LocationQuest');
+  assert.ok(sourceText({ ...courses[0], made: true }).endsWith(courses[0].date + ' · LocationQuest'));
+  assert.ok(!sourceText(courses[0]).includes('LocationQuest'));
+  const [plain, named] = placesOf(made, (...at) => at);
+  assert.deepEqual([plain.named, named.title, named.named()], [undefined, '시험 자리', '시험 자리']);
+  try {
+    await speak('en');
+    assert.deepEqual([titleOf(made), introOf(made), stopName(stop), named.named()], ['Test walk', '시험 소개', 'Test spot', 'Test spot']);
+    assert.deepEqual([titleOf(courses[0]), stopName(stops[0])], [say(courses[0].title), placeName(stops[0].name)]);
+    await speak('ja');
+    assert.deepEqual([titleOf(made), stopName(stop)], ['시험 코스', placeName('시험 자리')]);
+  } finally { await speak('ko'); }
 });
 
 /** 시킨 일을 적기만 하는 지도. */
@@ -200,7 +225,7 @@ const calls = file => [...read(file).matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)([
 
 test('코스 모듈은 자기 폴더만 부르고, 바깥은 index.js 하나만 부른다', () => {
   const home = 'game-map/src/explore/courses/', own = scripts(home), tools = scripts('game-map/tools/courses');
-  assert.ok(tools.length >= 4);
+  assert.ok(tools.length >= 3);
   for (const file of tools) for (const to of calls(file)) assert.doesNotMatch(to, /battle|game-mode/, `${file} 가 ${to} 를 부릅니다.`);
   assert.ok(own.length >= 4);
   for (const file of own) for (const to of calls(file)) assert.ok(to.startsWith(home) || to === 'src/shared/seoul-tours/published.mjs' || to === 'game-map/src/shared/copy/index.js', `${file} 가 ${to} 를 부릅니다.`);

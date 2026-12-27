@@ -71,6 +71,7 @@ test('방문 신호와 공개 파일에 정한 칸만 받는다', () => {
   assert.equal(wrongSignal(JSON.stringify({ ...sent, source: 'https://example.com/' })).length, 1);
   assert.deepEqual(wrongCourse('argos', { v: 1, revision: 0, content: {} }), []);
   assert.equal(wrongCourse('tours', { v: 1, revision: 3, content: { tours: [] }, actorName: '운영자' }).length, 1);
+  assert.deepEqual(wrongCourse('sights', { v: 1, revision: 1, content: { events: [], places: [] } }), []);
 });
 
 test('저장하지 않기로 한 값을 화면의 글에서 찾는다', () => {

@@ -5,7 +5,7 @@ import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { centerOf } from '../../src/mapped/mode-address.js';
 import { frame, lengthOf, makeCourse, origin, sources } from './build.mjs';
-import { cheapest, mainStreets, nearestWalk, smooth } from './walk.mjs';
+import { cheapest, mainStreets, nearestWalk, smooth } from '../../src/mapped/course-walk.js';
 
 export const linksFile = new URL('../../../src/shared/seoul-tours/links.json', import.meta.url);
 const degrees = point => centerOf(origin, point).map(value => +value.toFixed(6)), place = ([lat, lon]) => frame.point(lon, lat);
