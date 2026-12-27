@@ -69,7 +69,7 @@ test('미리 하던 준비가 실패했으면 누를 때 처음부터 한다', a
 
 test('나가기를 누른 뒤에는 멈춘 전투를 다시 그리지 않는다', () => {
   const drawn = [], mode = { now: { step() {}, camera: {} }, leaving: false };
-  const frames = mapFrames({ world: { grow: () => true, nextFlightTile() {} }, tiles: {}, cameras: { flying: false }, flight: { now: undefined }, warm: { busy: false }, gate: { mark() {} }, reduced: false, marks: {},
+  const frames = mapFrames({ world: { grow: () => true, nextFlightTile() {} }, tiles: {}, cameras: { flying: false }, flight: { now: undefined }, hover: {}, warm: { busy: false }, gate: { mark() {} }, reduced: false, marks: {},
     light: {}, picture: { draw: now => drawn.push(now) }, mode: () => mode });
   frames.frame(16); mode.leaving = true; frames.frame(32); frames.frame(48); mode.leaving = false; frames.frame(64);
   assert.deepEqual(drawn, [16, 64]);

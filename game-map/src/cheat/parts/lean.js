@@ -1,0 +1,9 @@
+// 정본: [기여도 분해](../../../../design/BATTLE-CANON.md#기여도-분해)
+// 화면은 그대로 두고 일만 줄이는 스위치의 목록. 끄고 켜는 코드는 gate/lean-acts.js 가 모은다. `apart` 는 kinds.js 와 같은 뜻이다.
+(globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lean');
+
+export const leanListed = [
+  { id: 'sky.last', name: '하늘을 불투명한 것 뒤에 그리기, 화면 같음', acts: ['skyLast'], apart: ['sky'] },
+  { id: 'glow.mips', name: '번짐의 줄인 그림을 셋만 직접 그리기, 홀수 크기에서 색 끝자리가 다름', acts: ['glowMips'], apart: ['act glowGone', 'act glowJoined', 'act bloom', 'act finish'] },
+  { id: 'edges.flat', name: '가장자리 다듬기에서 평평한 화소는 네 번 덜 읽기(MSAA 없는 화면만), 색 끝자리가 다름', acts: ['edgesFlat'], apart: ['act glowGone', 'act glowJoined', 'act finish', 'act edges'] },
+];

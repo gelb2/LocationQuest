@@ -47,8 +47,8 @@ LOWEST = 3.0  # 가장 높은 곳이 지면에서 이만큼 뜨지 않는 다리
 APPROACH = 130  # 길을 넘는 짧은 다리가 높이에 이르지 못하면 이어진 길을 이만큼까지 옹벽 램프로 쓴다(m)
 WEDGE = 14  # 비스듬한 상판 끝까지 고가를 늘리는 한도(m)
 REST, STEP_UP = 20, 1.2  # 상판이 다리 길보다 이만큼(m) 일찍 끝나고, 그 끝이 땅보다 이만큼(m) 높으면 나머지를 잇는다
-# 천호대교·한남대교·노량대교의 끝. bridge-decks.mjs 가 올린 상판에서 땅까지 진입로를 놓으므로 고가로 잇지 않는다.
-SLOPED = {86099066, 86099068, 59054221, 524280032, 228476242, 1384129336}
+# 천호대교·한남대교·노량대교의 끝과 양평교 서쪽의 두 접속교(219812223, 1432508676). bridge-decks.mjs 가 상판에서 땅까지 진입로를 놓으므로 고가로 잇지 않는다.
+SLOPED = {86099066, 86099068, 59054221, 524280032, 228476242, 1384129336, 219812223, 1432508676}
 PIER, REACH = 32, 8  # 교각 간격과 자리를 옮기는 폭(m): 간격은 25~40m 안에 남는다
 DRIVE = {"motorway", "trunk", "primary", "secondary", "tertiary", "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link",
          "residential", "unclassified", "living_street", "service", "busway"}
@@ -870,6 +870,8 @@ def make(tiles, wanted):
         elif covered(line, official) >= .5:
             w["state"] = ("이미 있음", None)
             picked += beyond(w, official, tiles)
+        elif w["id"] in SLOPED:
+            w["state"] = ("이미 있음", "상판 끝에서 땅까지 내려가는 진입로")
         elif w["kind"] in FOOT:
             w["state"] = None
         elif w["tunnel"]:

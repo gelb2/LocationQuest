@@ -10,12 +10,12 @@ function flying(t, { parts, cost }) {
   t.mock.method(performance, 'now', () => clock);
   const warm = { busy: false, settling: false, tile() {} }, mode = { priming: false, loading: false };
   const world = {
-    frame: { middle: () => [0, 0], at: () => 'a', size: 750, easting: x => x, northing: z => z }, landingSpot: { x: 0, z: 0 }, aimLanding() {}, nextLandingTile: () => 'a', nextFlightTile() {}, approach: () => 'a', flightReady() {},
+    frame: { middle: () => [0, 0], at: () => 'a', size: 750, easting: x => x, northing: z => z }, aimLanding: () => ({ x: 0, z: 0 }), nextLandingTile: () => 'a', nextFlightTile() {}, approach: () => 'a', flightReady() {},
     prepareFlight(until) { calls++; assert.ok(until > clock); if (parts-- > 0) clock += cost; },
     film: { render() {} }, fly() {}, beforePicture() {}, streamFlight() {},
   };
-  const first = { camera: { position: new Vector3() }, target: new Vector3(), at() {} };
-  const flight = mapFlight({ first, tiles: { index: { tiles: { a: {} } } }, world, renderer: {}, ground: () => 0, gate: { veiled: false, stale: false, drawn() {}, mark() {} }, light: {}, mode: () => mode }, warm);
+  const first = { camera: { position: new Vector3() }, target: new Vector3(), at() {}, show() {}, count: 1, tilesOf: () => ['a'] };
+  const flight = mapFlight({ first, tiles: { index: { tiles: { a: {} } } }, world, renderer: {}, ground: () => 0, gate: { veiled: false, stale: false, drawn() {}, mark() {} }, light: {}, mode: () => mode, curtain: { lift() {}, drop() {} } }, warm);
   return { flight, warm, mode, frame() { const began = clock; calls = 0; flight.frame(clock); return { calls, spent: clock - began }; } };
 }
 

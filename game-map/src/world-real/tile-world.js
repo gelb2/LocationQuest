@@ -50,8 +50,9 @@ import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, sendSettingsSteps, slotTextures, unpackInWorker } from './plan-textures.js';
 import { packGroupSteps, spanSender } from './part-spans.js';
 import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
-import { gpuArrays, onPage } from '../gpu-arrays.js';
+import { gpuArrays } from '../gpu-arrays.js';
 import { collectionWatch } from '../collection-watch.js';
+import { bytesOf, heldBytes, tally, textureBytes } from './tile-bytes.js';
 import { tileResources } from './tile-resources.js';
 import { beginPart, dropPart, failPart, joinPart, leaveParts, settleTile } from './tile-parts.js';
 import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
@@ -880,17 +881,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   let settled = 0;
   const sheets = sheetUploader(renderer);
   lifetime.defer(sheets.dispose);
-  function bytesOf(group, includeGround) {
-    let bytes = 0;
-    const seen = new Set();
-    group.traverse(object => {
-      const { geometry } = object;
-      if (!geometry || seen.has(geometry) || geometry.userData.pooled && !includeGround) return;
-      seen.add(geometry);
-      for (const attribute of [...Object.values(geometry.attributes), geometry.index]) bytes += onPage(attribute)?.byteLength ?? 0;
-    });
-    return bytes;
-  }
   function attach(tile, group, label) {
     if (tile.streamSurface) stageSurface(tile, group, label);
     if (!group.children.length) { joinPart(tile, group); return; }
@@ -901,32 +891,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     enqueue(tile, { group, send, bytes: bytesOf(group, send) });
     tally(tile, group, label);
   }
-  /** The arrays an object keeps on the page: its geometry's, unless pooled, and its instances'. */
-  const arraysOf = object => [...Object.values(object.geometry && !object.geometry.userData.pooled ? { ...object.geometry.attributes, index: object.geometry.index } : {}), object.instanceMatrix, object.instanceColor]
-    .filter(onPage);
-  /** Adds up the bytes of the arrays under `root` by the kind `kindOf` gives each object, for measuring. */
-  function bytesByKind(root, kindOf, into = {}) {
-    const seen = new Set();
-    root.traverse(object => {
-      for (const attribute of arraysOf(object)) {
-        if (seen.has(attribute)) continue;
-        seen.add(attribute);
-        into[kindOf(object)] = (into[kindOf(object)] ?? 0) + attribute.array.byteLength;
-      }
-    });
-    return into;
-  }
-  /** What a tile's parts still keep on the page now, by mesh name. */
-  function heldBytes(tile) {
-    const pooled = tile.slot.groundMesh?.geometry;
-    return bytesByKind(tile.group, object => object.name || object.type, pooled ? { 'Pooled ground': [...Object.values(pooled.attributes), pooled.index].reduce((sum, attribute) => sum + (onPage(attribute)?.byteLength ?? 0), 0) } : {});
-  }
-  /** What each kind of part holds as it joins: the arrays that go to the GPU and the instances the page keeps. */
-  function tally(tile, group, label) {
-    tile.made = bytesByKind(group, object => object.userData.part ? label + ' ' + object.userData.part : label, tile.made);
-  }
-  // A picture with its smaller copies: a third more than its own size.
-  const textureBytes = texture => texture.image ? Math.round((texture.image.width ?? 0) * (texture.image.height ?? 0) * 4 * (texture.generateMipmaps && !texture.isDataTexture ? 4 / 3 : 1)) : 0;
   /** Lets the parts and pictures that fit this frame's share into the picture. */
   function arrive(until = Infinity) {
     uploaded = 0;
@@ -1112,8 +1076,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     landmarksFar?.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown, above || !far ? 0 : end);
     film.far(shown && above ? far.reach : 0, onGround && far ? far.ridgeReach : 0);
   }
-  /** 조각 안의 움직이는 것과 거리에 따라 바뀌는 세부, 소품, 옥상을 이 눈에 맞춘다. */
-  function furnish(camera, target, seconds, reduced = false, battleView) {
+  /** 조각 안의 움직이는 것과 거리에 따라 바뀌는 세부, 소품, 옥상을 이 눈에 맞춘다. `eye` 는 옥상 물건을 놓을 가운데다. */
+  function furnish(camera, target, seconds, reduced = false, battleView, eye = battleView?.tank ?? gaze.eye()) {
     each(tile => {
       const local = tile.camera(camera), [ox, oz] = tile.offset;
       localTarget.set(target.x - ox, target.y, target.z - oz);
@@ -1123,9 +1087,25 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     });
     if (battleView) props.update(battleView.steady, battleView.tank, true);
     else props.update(camera);
-    roofs.update(camera, battleView?.tank ?? (flying ? camera.position : gaze.eye()));
+    roofs.update(camera, eye);
     const rooftops = camera.isPerspectiveCamera && roofs.centre?.x !== Infinity && roofs.centre;
     skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
+  }
+
+  /** 높은 데서 내려다본 한 장. 비행(`flying`)과 메뉴 뒤에 세워 둔 지도가 함께 쓴다. */
+  function overlook(camera, target, seconds, landing = false) {
+    retire.advance();
+    weaveParts(camera);
+    collection.advance();
+    cameraTarget.copy(target);
+    if (flying) for (const tile of tiles.values()) tile.group.visible = tile.state === 'built' && readyToFly(tile) && inFlightReach(tile, target);
+    const { cells, corner } = builtCells(target, flightReach);
+    surround(camera, target, seconds, { above: true, end: flightReach, drawn: flightReach, shown: true, cells, corner });
+    if (!landing) furnish(camera, target, seconds, false, undefined, camera.position);
+    sky.follow(camera);
+    film.settle(ground(target.x, target.z), seconds);
+    // 하강하는 동안에는 떠날 때의 그림자를 그대로 쓴다.
+    if (!landing) lighting.follow(camera, true, true);
   }
 
   function each(fn) { for (const tile of tiles.values()) if (tile.data) fn(tile); }
@@ -1424,24 +1404,26 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     /** 첫 화면의 한 장. 그림은 탐색을 위에서 볼 때와 같고, 조각을 새로 받지 않는다. `landing` 이면 `destination` 으로 내려가는 중이다. */
     fly(camera, target, seconds = 0, landing = false, destination) {
-      retire.advance();
-      weaveParts(camera);
-      collection.advance();
       flying = true;
-      cameraTarget.copy(target);
-      for (const tile of tiles.values()) tile.group.visible = tile.state === 'built' && readyToFly(tile) && inFlightReach(tile, target);
-      const { cells, corner } = builtCells(target, flightReach);
-      surround(camera, target, seconds, { above: true, end: flightReach, drawn: flightReach, shown: true, cells, corner });
-      if (!landing) furnish(camera, target, seconds);
+      overlook(camera, target, seconds, landing);
       if (landing && destination && !retire.busy) {
         const spare = flightSpare(tiles.values(), destination, landingTile, staging.at,
           tile => !canRetireFlight(tile, target, destination, flightReach + half) || entryTiles.has(tile.id) || launchTiles.has(tile.id) || keeper.ids.includes(tile.id) || battle?.keepTile?.(tile));
         if (spare) close(spare, true);
       }
-      sky.follow(camera);
-      film.settle(ground(target.x, target.z), seconds);
-      // 하강하는 동안에는 떠날 때의 그림자를 그대로 쓴다.
-      if (!landing) lighting.follow(camera, true, true);
+    },
+    /** 메뉴 뒤에 세워 둔 지도의 한 장. 전투의 시선과 가림을 풀고 이미 연 조각만 그린다. 조각을 새로 받거나 놓지 않는다. */
+    hover(camera, target, seconds) {
+      gaze.fight(false);
+      cover?.frame(undefined, target, seconds);
+      arrive(performance.now() + 2);
+      overlook(camera, target, seconds);
+    },
+    openTiles: () => [...tiles.keys()],
+    /** 그 조각이 다 서서 위에서 내려다볼 수 있는지. */
+    standsWhole(id) {
+      const tile = tiles.get(id);
+      return Boolean(tile?.planned && tile.state === 'built' && !tile.arriving && coversFar(tile));
     },
     cover,
     /** 이 장에서 새 조각의 셰이더를 엮은 시간(ms). */

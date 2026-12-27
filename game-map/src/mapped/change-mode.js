@@ -138,7 +138,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, intro, apart
   async function deploy(fromBoot = false, entry = false) {
     if (plan.open || switching) return;
     plan.begin(); intro?.wake();
-    if (fromBoot) boot.choice = undefined;
+    if (fromBoot) { boot.choice = undefined; home.hush(); }
     page.prefetch();
     try {
       const operation = await plan.choose({
@@ -162,7 +162,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, intro, apart
       if (!visits.pending) intro?.drop(); // 투입하지 못했으면 남아 있다. 뒤로 갔으면 그 화면이 설 때까지 덮는다.
       const back = map.setAside();
       if (back) page.aside(back);
-      visits.resume();
+      home.soar(boot); visits.resume();
     }
   }
 
@@ -172,7 +172,7 @@ export function modeChanger({ battle, boot, map, plan, field, fade, intro, apart
     if (next === 'battle' && !fromHistory) { deploy(true); return; }
     if (map.loading && !await mapOpened() || switching || plan.open || !boot.onScreen) return;
     plan.release();
-    if (next === 'battle') { await change(true, true, true); return; }
+    if (next === 'battle') { home.hush(); await change(true, true, true); return; }
     switching = true; going = false;
     if (!home.resting) boot.descending(true);
     try {

@@ -62,7 +62,8 @@ async function ready() {
   await save();
   assert.ok(!info.error && !info.inert && info.canvas, JSON.stringify([info, report.errors]));
   assert.equal(info.rest, Boolean(first));
-  assert.equal(info.poster, first ? 'visible' : 'hidden');
+  // 돌아온 메뉴는 세워 둔 지도가 다시 움직이면 그림을 걷는다. returnHome 이 그때를 기다린다.
+  if (!first) assert.equal(info.poster, 'hidden');
   assert.deepEqual(info.waiting, first ? [] : [[false, true, 'hidden', '']]);
   assert.deepEqual(info.work, ['tiles', 'models', 'effects']);
   const mb = info.loaded[0][1];
@@ -93,6 +94,10 @@ async function returnHome() {
   await page.goBack({ waitUntil: 'commit' });
   await page.locator('#scene[data-mode="3d"]').waitFor({ state: 'attached' });
   await ready();
+  await page.waitForFunction(() => {
+    const node = document.getElementById('boot');
+    return node.hasAttribute('data-live') && !node.hasAttribute('data-loading') && getComputedStyle(node.querySelector('#boot-poster')).visibility === 'hidden';
+  }, null, { timeout: 15000 });
 }
 async function home() {
   await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });

@@ -33,7 +33,7 @@ async function finish(problem) {
   clearTimeout(timer); clearInterval(memoryTimer);
   let result;
   try { result = await Promise.race([page.evaluate(() => window.__lqCheat?.report), new Promise((_, no) => setTimeout(no, 5000))]); } catch { /* 탭이 멎었다 */ }
-  const whole = { engine, phone, slow, only, problem, ...result ?? { rows: told }, outside, notices, pictures, process: memory };
+  const whole = { ...result ?? { rows: told }, engine, phone, slow, only, problem: problem ?? result?.problem, outside, notices, pictures, process: memory };
   for (const row of [whole.base, ...whole.rows ?? []]) if (row) {
     const own = memory.filter(each => each.id === row.id), most = key => own.length ? Math.max(...own.map(each => each[key] ?? 0)) || null : null;
     row.process = { webMiB: most('webMiB'), gpuMiB: most('gpuMiB') };
@@ -42,7 +42,7 @@ async function finish(problem) {
   const sheet = arsenalSheet(whole);
   writeFileSync(join(out, 'result.md'), sheet);
   console.log(sheet);
-  code = !problem && !outside.length && whole.complete && !whole.stopped && (only ? whole.count.실패 === 0 && whole.rows.every(row => row.verdict !== '미검사') : whole.passed) ? 0 : 1;
+  code = !whole.problem && !outside.length && whole.complete && !whole.stopped && (only ? whole.count.실패 === 0 && whole.rows.every(row => row.verdict !== '미검사') : whole.passed) ? 0 : 1;
   await stop(code);
 }
 try {

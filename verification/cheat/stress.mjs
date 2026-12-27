@@ -20,7 +20,8 @@ let browser, page, told, code = 1;
 const stop = async status => { try { await browser?.close(); } finally { server.close(); process.exit(status); } };
 for (const [signal, status] of [['SIGINT', 130], ['SIGTERM', 143], ['SIGALRM', 142]]) process.once(signal, () => { write('중단 ' + signal); void stop(status); });
 function write(problem) {
-  const whole = { engine: 'chrome', phone, problem, ...told, missed: [...missed], outside };
+  // FPS 표시의 상태가 맨 위에 오게 게임의 결과를 먼저 편다.
+  const whole = { ...told, engine: 'chrome', phone, problem: problem ?? told?.problem, missed: [...missed], outside };
   writeFileSync(join(out, 'result.json'), JSON.stringify(whole, null, 1));
   writeFileSync(join(out, 'files.json'), JSON.stringify([...asked].sort()));
   writeFileSync(join(out, 'result.md'), stressSheet(whole));

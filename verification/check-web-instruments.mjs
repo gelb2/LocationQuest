@@ -15,6 +15,7 @@ import { webkit } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 import { watchSurface } from './cheat/route-surface.mjs';
 import { instrumentPage } from './web-instruments/preload.mjs';
+import { song } from './web-instruments/song.mjs';
 import { devTools, macMonitor } from './web-instruments/system.mjs';
 import { recorder, watch } from './web-instruments/observe.mjs';
 import { production, driver, enter, inputSequence, play, retryMusic, wait } from './web-instruments/route.mjs';
@@ -84,7 +85,7 @@ export async function run(config) {
     page.setDefaultTimeout(10000);
     if (config.engine === 'chrome' && config.full) cdp = await devTools(page);
     observer = await watch(page, config, store, monitor, cdp);
-    await page.addInitScript(instrumentPage, { full: config.full, origin: config.origin });
+    await page.addInitScript(instrumentPage, { full: config.full, origin: config.origin, videoId: song.videoId });
     await enter(page, config, log);
     if (config.music) {
       try { await play(page, log); }

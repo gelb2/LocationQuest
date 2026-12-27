@@ -1,37 +1,22 @@
 // 정본: [플랫폼 폴더](../../AGENTS.md#플랫폼-폴더) · [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 웹 파일과 러스트 라이브러리를 앱으로 묶는다. 시험판의 웹 파일은 pack.mjs 가 먼저 넣고, 정식 앱의 것은 여기서 만든다. 모두 .local-data/ios 에만 생긴다.
-// node ios/scripts/build.mjs [--for=device | mac | simulator | unsigned] [--app [--built]]
-//   --app   시험판 대신 정식 앱을 굽는다. --built 는 웹 빌드를 다시 하지 않고 있는 것을 쓴다.
-import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+// node ios/scripts/build.mjs [--for=device | mac | archive | simulator | unsigned] [--register] [--app [--built]]
+//   --register device 와 mac 에만 쓴다. 이어 둔 기기나 이 맥을 개발자 계정에 등록한다. 기기마다 처음 한 번만 붙인다.
+//   --app      시험판 대신 정식 앱을 굽는다. archive 는 정식 앱에만 쓴다. --built 는 웹 빌드를 다시 하지 않고 있는 것을 쓴다.
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { differences } from '../../tauri/scripts/files.mjs';
 import { stage, step, version as versionNow } from '../../tauri/scripts/stage.mjs';
 import { app, direct, local, options, root, run, trial, web } from './local.mjs';
 import { library } from './rust.mjs';
-import { buildIn, products, project } from './xcode.mjs';
+import { archived, bundle, derived, kinds } from './xcode.mjs';
 
-/** device 는 이어 둔 아이폰과 아이패드에 깔 것, mac 은 맥에서 iPad 앱으로 켤 것이다. 둘은 서명이 들어 Xcode 앱으로 굽는다. unsigned 는 서명 없이 기기용으로 구워지는지만 본다. */
-export const kinds = {
-  device: { signed: true },
-  mac: { signed: true },
-  simulator: { destination: 'generic/platform=iOS Simulator', simulator: true },
-  unsigned: { destination: 'generic/platform=iOS' },
-};
-const folder = (kind, edition) => kinds[kind].signed ? products(edition) : join(edition.work, 'derived-' + kind);
-
-/** 그 자리에 구워 둔 앱. */
-function apps(kind, edition) {
-  const found = [], name = edition.target + '.app';
-  const look = (at, depth) => { if (depth && existsSync(at)) for (const each of readdirSync(at)) { const path = join(at, each); if (each === name) found.push(path); else if (statSync(path).isDirectory() && !/\.(?:build|noindex|app)$/.test(each)) look(path, depth - 1); } };
-  look(folder(kind, edition), 6);
-  return found;
-}
-/** 구운 앱의 자리. device 와 mac 은 같은 자리에 구우므로 기기에 깔기 전에는 device 로 다시 굽는다. */
+const place = (kind, edition) => join(...kind === 'archive' ? [archived(edition), 'Products/Applications'] : [derived(kind, edition), 'Build/Products', kinds[kind].simulator ? 'Release-iphonesimulator' : 'Release-iphoneos'], edition.target + '.app');
+/** 구워 둔 앱의 자리. */
 export function built(kind, edition = trial) {
-  const { signed } = kinds[kind], ready = apps(kind, edition).filter(path => existsSync(join(path, signed ? '_CodeSignature' : 'Info.plist')));
-  if (!ready.length) throw new Error(`${kind} 앱이 없습니다. 먼저 build.mjs --for=${kind}${edition === app ? ' --app' : ''} 를 실행하세요.`);
-  return ready.sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)[0];
+  const path = place(kind, edition);
+  if (!existsSync(join(path, kinds[kind].signed ? '_CodeSignature' : 'Info.plist'))) throw new Error(`${kind} 앱이 없습니다. 먼저 build.mjs --for=${kind}${edition === app ? ' --app' : ''} 를 실행하세요.`);
+  return path;
 }
 
 /** 앱의 Info.plist 에서 정한 것과 다른 값. */
@@ -54,29 +39,25 @@ function inspect(path, kind, edition, version, staged) {
   if (kinds[kind].signed) step('서명 확인', 'codesign', ['--verify', '--deep', '--strict', path]);
 }
 
-function build(kind, edition, ready) {
-  const { signed, destination, simulator } = kinds[kind], { work, target, id, name } = edition, source = versionNow(), { version } = source;
+async function build(kind, edition, { ready, register }) {
+  const { signed, simulator } = kinds[kind], { work, target, id, name } = edition, source = versionNow(), { version } = source;
   const staged = edition === app ? stage({ web: web(app), source, built: ready }) : undefined;
   if (!staged && !existsSync(join(web(trial), 'builds.json'))) throw new Error('묶음이 없습니다. 먼저 pack.mjs 를 실행하세요.');
   library(edition, { simulator, validation: edition === trial, version });
 
   writeFileSync(join(work, 'local.xcconfig'), signed ? `DEVELOPMENT_TEAM = ${local().team}\n` : '');
   run('xcodegen', ['generate', '--quiet', '--spec', join(root, 'ios/native/project.yml'), '--project', work, '--project-root', work], { env: { ...process.env, LQ_IOS: join(root, 'ios'), LQ_TARGET: target, LQ_APP_ID: id, LQ_APP_NAME: name, LQ_VERSION: version } });
-  // Xcode 는 라이브러리나 웹 파일만 바뀐 것을 알아채지 못한다. 앞서 구운 앱을 지워 처음부터 묶게 한다.
-  for (const old of apps(kind, edition)) rmSync(old, { recursive: true });
-  if (signed) { if (!buildIn(kind, edition)) { process.exitCode = 1; return; } }
-  else {
-    const log = join(work, `build-${kind}.log`), { status, stdout, stderr } = spawnSync('xcodebuild', ['-project', project(edition), '-scheme', target, '-configuration', 'Release', '-destination', destination, '-derivedDataPath', folder(kind, edition), 'CODE_SIGNING_ALLOWED=NO', 'build'], { encoding: 'utf8', maxBuffer: 1 << 28 });
-    writeFileSync(log, stdout + stderr);
-    console.log(stdout.split('\n').filter(line => /error[: ]|\*\* BUILD|Undefined symbol/.test(line)).slice(-12).join('\n'));
-    if (status) { console.error('빌드 실패. 기록 ' + log); process.exitCode = 1; return; }
-  }
+  // Xcode 는 라이브러리나 웹 파일만 바뀐 것을 알아채지 못한다. 앞서 구운 것을 지워 처음부터 묶게 한다. Xcode 가 굽는 소스는 main.mm 하나다.
+  for (const old of [derived(kind, edition), ...kind === 'archive' ? [archived(edition)] : []]) rmSync(old, { recursive: true, force: true });
+  if (!await bundle(kind, edition, register)) { process.exitCode = 1; return; }
+  // 묶음을 만들며 쓴 자리에는 앱이 한 벌 더 남는다.
+  if (kind === 'archive') rmSync(derived(kind, edition), { recursive: true, force: true });
   const path = built(kind, edition);
   inspect(path, kind, edition, version, staged);
-  console.log(`${path}\n판 ${version}, 커밋 ${source.commit.slice(0, 9)}`);
+  console.log(`${kind === 'archive' ? archived(edition) : path}\n판 ${version}, 커밋 ${source.commit.slice(0, 9)}`);
 }
 if (direct(import.meta)) {
-  const { value, all } = options(process.argv.slice(2)), kind = value('for', 'device'), unknown = Object.keys(all).filter(name => !['for', 'app', 'built'].includes(name));
-  if (!kinds[kind] || unknown.length || (all.built && !all.app)) { console.error(`쓸 수 있는 것: --for=${Object.keys(kinds).join('|')} [--app [--built]]`); process.exit(2); }
-  build(kind, all.app ? app : trial, Boolean(all.built));
+  const { value, all } = options(process.argv.slice(2)), kind = value('for', 'device'), unknown = Object.keys(all).filter(name => !['for', 'register', 'app', 'built'].includes(name));
+  if (!kinds[kind] || unknown.length || (all.built && !all.app) || (all.register && !['device', 'mac'].includes(kind)) || (kind === 'archive' && !all.app)) { console.error(`쓸 수 있는 것: --for=${Object.keys(kinds).join('|')} [--register] [--app [--built]]. --register 는 device 와 mac 에, archive 는 --app 과 함께 씁니다.`); process.exit(2); }
+  await build(kind, all.app ? app : trial, { ready: Boolean(all.built), register: Boolean(all.register) });
 }

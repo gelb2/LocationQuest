@@ -1,30 +1,62 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 import { PerspectiveCamera, Vector3 } from 'three';
-import { epsg5186 } from '../mapped/tile-index.js';
 import { detailLayer, detailReach, skywardLayer } from './detail-range.js';
+import { sceneSeconds } from './scene-tour.js';
 
-const radians = Math.PI / 180, tau = 2 * Math.PI;
+const radians = Math.PI / 180;
+/** 내려다보는 카메라의 세로 화각(16:9 화면, 도). */
+const overheadFov = 30;
 
-/** 첫 화면이 내려다보는 자리. `at` 은 화면 가운데의 땅(경도, 위도, 높이 m), `yaw` 는 보는 방향(북 0, 동 90), `pitch` 는 내려다보는 각, `reach` 는 눈에서 그 땅까지의 거리(m), `fov` 는 16:9 화면의 세로 화각이다.
- * 한 번 오가는 `period` 초 동안 옆으로 `drift` m 씩 미끄러지고 `turn` 도씩 돈다. 지평선이 들지 않아 화면에는 다 지은 조각만 나온다.
- * 자리는 서울시청 앞이다. 덕수궁, 시청 신청사와 세종대로가 함께 들고 을지로 출발지와 조각을 나눠 쓴다. */
-export const openingScene = Object.freeze({ at: [126.9775, 37.5658, 35], yaw: 30, pitch: 36, reach: 850, fov: 30, drift: 220, turn: -8, period: 300 });
+/** 첫 화면이 차례로 내려다보는 구도. `at` 은 화면 가운데의 땅(경도, 위도, 높이 m), `yaw` 는 보는 방향(북 0, 동 90), `pitch` 는 내려다보는 각, `reach` 는 눈에서 그 땅까지의 거리(m)다.
+ * 한 구도를 훑는 동안 앞으로 `ahead` m, 오른쪽으로 `right` m 를 고르게 미끄러지고 `turn` 도를 돈다. 지평선이 들지 않는다.
+ * 첫 구도의 출발은 시작 그림(public/entry/seoul*.webp)을 찍은 자세와 같다. 로딩이 끝나면 그 그림과 지도를 겹쳐 바꾼다.
+ * 여섯 구도에 드는 조각은 모두 로딩에서 짓는 일곱(시청 둘레 여섯과 을지로3가 출발지의 앞길 하나) 안에 있다. 구도를 더하거나 옮기면 scene-tour.test.js 가 그 조각을 다시 센다. */
+export const openingScenes = Object.freeze([
+  { name: '서울시청과 덕수궁', at: [126.977001, 37.566267, 35], yaw: 32.5, pitch: 36, reach: 850, ahead: 40, right: -130, turn: 5 },
+  { name: '경복궁과 삼청동', at: [126.9788, 37.5789, 40], yaw: 25, pitch: 54, reach: 620, ahead: 140, right: 0, turn: 5 },
+  { name: '명동', at: [126.9852, 37.5624, 40], yaw: 60, pitch: 50, reach: 660, ahead: 40, right: 130, turn: -5 },
+  { name: '청계천과 을지로', at: [126.992, 37.5678, 35], yaw: 290, pitch: 54, reach: 620, ahead: 150, right: 20, turn: 5 },
+  { name: '경희궁과 새문안로', at: [126.9707, 37.5707, 45], yaw: 335, pitch: 52, reach: 640, ahead: 40, right: 130, turn: 5 },
+  { name: '탑골공원과 익선동', at: [126.99, 37.5728, 35], yaw: 0, pitch: 58, reach: 610, ahead: 40, right: -140, turn: 5 },
+]);
 
-export function flightPose(scene, seconds, x, z, eye, target) {
-  const sway = Math.sin(tau * seconds / scene.period), base = scene.yaw * radians, yaw = base + scene.turn * radians * sway, pitch = scene.pitch * radians;
-  target.set(x + Math.cos(base) * scene.drift * sway, scene.at[2], z + Math.sin(base) * scene.drift * sway);
-  const back = scene.reach * Math.cos(pitch);
+/** 구도를 `part`(0~1) 만큼 훑은 때의 눈과 겨눈 땅. `spot` 은 가운데 땅의 자리({ x, y, z })다. */
+export function flightPose(scene, part, spot, eye, target) {
+  const way = part - .5, base = scene.yaw * radians, yaw = base + scene.turn * radians * way, pitch = scene.pitch * radians;
+  const sine = Math.sin(base), cosine = Math.cos(base), back = scene.reach * Math.cos(pitch);
+  target.set(spot.x + (sine * scene.ahead + cosine * scene.right) * way, spot.y, spot.z + (sine * scene.right - cosine * scene.ahead) * way);
   eye.set(target.x - Math.sin(yaw) * back, target.y + scene.reach * Math.sin(pitch), target.z + Math.cos(yaw) * back);
+}
+
+/** 높은 데서 내려다보는 카메라. 그림은 탐색을 위에서 볼 때와 같다. */
+export function overheadCamera() {
+  const camera = new PerspectiveCamera(overheadFov, 16 / 9, 2, 24000), target = new Vector3();
+  Object.assign(camera.userData, { seoulFlight: true, mapAerial: true });
+  for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
+  return {
+    camera, target,
+    pose(scene, part, spot) {
+      flightPose(scene, part, spot, camera.position, target);
+      camera.lookAt(target);
+      camera.updateMatrixWorld();
+    },
+    resize(width, height) {
+      camera.aspect = width / height;
+      // 16:9보다 넓은 화면은 위아래를 줄여 옆으로 더 보이지 않게 한다.
+      camera.fov = 2 / radians * Math.atan(Math.tan(overheadFov / 2 * radians) * Math.min(1, 16 / 9 / camera.aspect));
+      camera.updateProjectionMatrix();
+    },
+  };
 }
 
 // 건물은 이 높이까지 서 있다고 본다(m). 화면 아래로 벗어난 땅에 선 건물도 지붕은 보인다.
 const standing = 160, across = [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1], down = [-1, -.6, -.2, .2, .6, 1];
 
-/** 오가는 동안 화면에 드는 조각. 가운데의 땅에서 가까운 것부터다. 모두 로딩에서 짓는다. */
-export function flightTiles(flight, frame) {
-  const { camera, target, at, scene } = flight, ids = new Set(), ray = new Vector3();
-  for (let part = 0; part < 1; part += 1 / 24) {
-    at(part * scene.period);
+/** 구도 하나를 훑는 동안 화면에 드는 조각. `pose(part)` 는 카메라를 그때로 옮긴다. */
+export function sceneTiles({ camera }, frame, pose) {
+  const ids = new Set(), ray = new Vector3();
+  for (let part = 0; part <= 1; part += 1 / 8) {
+    pose(part);
     for (const right of across) for (const up of down) {
       ray.set(right, up, .5).unproject(camera).sub(camera.position);
       if (ray.y >= 0) throw new Error('첫 화면에 지평선이 듭니다.');
@@ -34,6 +66,13 @@ export function flightTiles(flight, frame) {
       }
     }
   }
+  return ids;
+}
+
+/** 구도들을 훑는 동안 화면에 드는 조각. 첫 구도의 가운데 땅에서 가까운 것부터다. 모두 로딩에서 짓는다. */
+export function flightTiles(flight, frame) {
+  const { target, at, count, tilesOf } = flight, ids = new Set();
+  for (let which = 0; which < count; which++) for (const id of tilesOf(which)) ids.add(id);
   at(0);
   const away = id => { const [x, z] = frame.middle(id); return Math.hypot(x - target.x, z - target.z); };
   return [...ids].sort((a, b) => away(a) - away(b));
@@ -47,25 +86,20 @@ export function landingArea(frame, { x, z }) {
 /** 로딩에서 짓는 조각. 화면에 드는 조각이 먼저고 내려앉을 자리와 작전 출발지가 뒤를 잇는다. */
 export const openingTiles = (seen, destinations) => [...new Set([...seen, ...destinations])];
 
-export function makeFlyover(frame, scene = openingScene) {
-  const [x, z] = frame.point(...scene.at), camera = new PerspectiveCamera(scene.fov, 16 / 9, 2, 24000), target = new Vector3();
-  // 그림은 탐색을 위에서 볼 때와 같다.
-  Object.assign(camera.userData, { seoulFlight: true, mapAerial: true });
-  for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
+export function makeFlyover(frame, scenes = openingScenes) {
+  const overhead = overheadCamera(), { camera, target, resize } = overhead;
+  const spots = scenes.map(({ at: [lon, lat, y] }) => { const [x, z] = frame.point(lon, lat); return { x, y, z }; });
+  const show = (which, seconds) => overhead.pose(scenes[which], seconds / sceneSeconds, spots[which]);
+  /** 첫 구도부터 차례로 다 이어 본 시각(초)의 자세. */
   function at(seconds) {
-    flightPose(scene, seconds, x, z, camera.position, target);
-    camera.lookAt(target);
-    camera.updateMatrixWorld();
+    const turn = Math.floor(seconds / sceneSeconds);
+    show(turn % scenes.length, seconds - turn * sceneSeconds);
   }
   at(0);
   return {
-    camera, target, at, scene,
-    resize(width, height) {
-      camera.aspect = width / height;
-      // 16:9보다 넓은 화면은 위아래를 줄여 옆으로 더 보이지 않게 한다.
-      camera.fov = 2 / radians * Math.atan(Math.tan(scene.fov / 2 * radians) * Math.min(1, 16 / 9 / camera.aspect));
-      camera.updateProjectionMatrix();
-    },
+    camera, target, resize, at, show, count: scenes.length,
+    /** 지금 화면 크기에서 그 구도에 드는 조각. */
+    tilesOf: which => [...sceneTiles(overhead, frame, part => show(which, part * sceneSeconds))],
   };
 }
 

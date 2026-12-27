@@ -5,13 +5,14 @@ import { frameBudget } from '../frame-budget.js';
 import { pictureOf } from '../../../../game-mode/src/landscape.js';
 
 /** 화면의 크기와 땅 위에서 그리는 한 장. 비행하는 동안의 그림은 flight.js가 그린다. */
-export function mapPicture({ renderer, world, stage, cameras, flight, gate, mode, boards, sample, places, reduced, still }) {
+export function mapPicture({ renderer, world, stage, cameras, flight, hover, gate, mode, boards, sample, places, reduced, still }) {
   const size = new Vector2();
   let last = 0, late = false, explored = false;
   function resize() {
     const width = Math.max(1, stage.clientWidth), height = Math.max(1, stage.clientHeight);
     cameras.resize(width, height);
     flight.resize(width, height);
+    hover.resize(width, height);
     mode()?.resize(width, height);
     renderer.getSize(size);
     const [across, up] = pictureOf(width, height);

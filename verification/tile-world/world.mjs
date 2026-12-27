@@ -10,18 +10,30 @@ export const at = (column, row) => new THREE.Vector3((column + .5) * size, 0, (r
 const index = { schemaVersion: 1, grid: { projection: 'EPSG:5186', west: 0, north: 0, size }, regions: { here: [0, 0] },
   tiles: Object.fromEntries(Array.from({ length: side * side }, (_, i) => [(i % side) + '_' + Math.floor(i / side), { center: [127, 37], waterY: 0, level: 0, layers: {} }])) };
 
+/** 오가는 동안 화면에 드는 조각. 건물이 선 높이 160m까지 본다. flyover.js 를 여기서 부르면 흉내 낸 모듈보다 먼저 읽혀 지도까지 진짜 모듈을 쓴다. */
+function inPicture(camera, pose, period) {
+  const ids = new Set(), ray = new THREE.Vector3();
+  for (let part = 0; part < 1; part += 1 / 24) {
+    pose(part * period);
+    for (const right of [-1, -.5, 0, .5, 1]) for (const up of [-1, -.5, 0, .5, 1]) for (const height of [0, 160]) {
+      ray.set(right, up, .5).unproject(camera).sub(camera.position).multiplyScalar((height - camera.position.y) / ray.y).add(camera.position);
+      ids.add(Math.floor(ray.x / size) + '_' + Math.floor(ray.z / size));
+    }
+  }
+  return ids;
+}
 /** 첫 화면의 카메라. 한 곳을 비스듬히 내려다보며 30초마다 다른 자리를 본다. */
 export function flyOver(center = at(6, 6)) {
-  const camera = new THREE.PerspectiveCamera(30, 1.6, 2, 24000), target = new THREE.Vector3(), scene = { period: 120 };
+  const camera = new THREE.PerspectiveCamera(30, 1.6, 2, 24000), target = new THREE.Vector3(), period = 120;
   Object.assign(camera.userData, { seoulFlight: true, mapAerial: true });
   function pose(seconds) {
-    target.set(center.x + 260 * Math.sin(seconds / scene.period * 2 * Math.PI), 0, center.z);
+    target.set(center.x + 260 * Math.sin(seconds / period * 2 * Math.PI), 0, center.z);
     camera.position.set(target.x, 700, target.z + 900);
     camera.lookAt(target);
     camera.updateMatrixWorld();
   }
   pose(0);
-  return { camera, target, at: pose, scene };
+  return { camera, target, at: pose, count: 1, tilesOf: () => inPicture(camera, pose, period) };
 }
 
 const log = [], asks = new Map(), made = { slots: 0, grounds: 0, pictures: 0, lost: 0 };
@@ -222,6 +234,14 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
       frame++; flight.at(at); now += 16;
       world.fly(flight.camera, flight.target, at);
       world.prepareFlight(now + 6);
+      await settle();
+    },
+    /** 메뉴 뒤에 세워 둔 지도 한 장. 조각 하나의 가운데를 내려다본다. */
+    async hover(id) {
+      frame++; seconds += 1 / 60; now += 16;
+      world.hover(camera, at(...id.split('_').map(Number)), seconds);
+      world.grow(now + 6);
+      for (const turn of [...asks.values()]) turn.answer();
       await settle();
     },
     /** 준비 일을 차례대로 돌린다. */
