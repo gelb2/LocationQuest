@@ -5,13 +5,15 @@ import { field } from '../../../../game-mode/src/field/hook.js';
 import { late } from '../../../../game-mode/src/late.js';
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { damageBuilding } from '../../../../game-mode/src/world/buildings.js';
+import { behind } from '../../battle/camera-motion.js';
 import { camera, scene } from '../../battle/scene.js';
 
 const reach = 400, nearby = [], hit = new Vector3(), way = new Vector3();
 const frustum = new Frustum(), seen = new Matrix4();
 
 /** 다리와 육교를 맞히고, 스스로 달리게 하고, 살아 있는데 그리지 않는 유닛을 찾는다. */
-export function openGround() {
+export function openGround(navigation) {
+  let kept;
   /** 그리는 메쉬의 수. 그리는 층을 비운 것과 셀 것이 없는 묶음은 뺀다. */
   function drawnIn(root) {
     let n = 0;
@@ -44,6 +46,23 @@ export function openGround() {
       };
     },
     drive() { field.startAutomaticDrive(); },
+    /** 지금 자리와 방향. */
+    home: () => ({ at: [tankRoot.position.x, tankRoot.position.z], y: tankRoot.position.y, yaw: tankRoot.rotation.y }),
+    /** `at` 에서 400m 넘게 떨어진 가장 가까운 목적지. 바퀴마다 같은 곳으로 떠나 같은 길을 달린다. */
+    goalFrom(at) {
+      kept = { stops: field.navigation.stops.slice() };
+      const far = place => Math.hypot(place.at[0] - at[0], place.at[1] - at[1]), found = (navigation.presets ?? []).filter(place => far(place) > 400).sort((a, b) => far(a) - far(b))[0];
+      if (!found) throw new Error('400m 밖의 목적지가 없습니다');
+      return found;
+    },
+    /** 전차와 시점만 `spot` 으로 되돌리고 `goal` 로 다시 떠난다. 적과 잔해, 부순 건물, 도로의 웨이브는 그대로다. */
+    backTo(spot, goal) {
+      field.placeTank(spot); late.steeringPolicy.reset();
+      late.camTarget.copy(late.tgtLook).add(tankRoot.position);
+      late.camYaw = late.tgtYaw = behind(spot.yaw);
+      field.navigation.set([goal], false); field.startAutomaticDrive();
+    },
+    freeGoal() { if (kept) field.navigation.set(kept.stops, false); kept = undefined; },
     /** 호위전차를 모두 거둔다. 다시 부르면 처음처럼 내려온다. */
     dismiss() { field.squad?.clear(); field.escort?.stop(); },
     get speed() { return Math.abs(late.steeringPolicy.linearVel); },
