@@ -336,3 +336,24 @@
 사진 없는 면: 대웅전 서쪽(합각의 상징을 비웠다)과 뒷면의 동쪽 끝을 뺀 나머지, 법왕루 동쪽, 선불당 동쪽과 북쪽 벽, 지장전 뒤와 동쪽, 영각 뒤와 서쪽, 미륵전 뒤와 동쪽, 판전 뒤와 서쪽, 종루 뒤, 연회다원 뒤와 동쪽. 사진 없는 면은 문과 판의 자리만 두고 합각의 상징과 벽의 그림을 비웠다. 선불당 동쪽의 작은 합각 둘도 무늬가 읽히지 않아 비웠다. 주련 글, 현수막, 연등, 석탑과 석등, 종루의 나무 경사로는 넣지 않았다. 연회다원 정면에 걸렸던 옛 鐘樓 현판이 지금도 있는지는 확인하지 못해 비워 두었다. 북극보전, 영산전, 심검당, 운하당은 바깥 모습을 잴 사진이 없어 지금 모형을 그대로 둔다
 
 사진과 읽을거리: [대웅전 정면](https://commons.wikimedia.org/wiki/File:Bongeunsa_1.jpg), [대웅전 동쪽](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Bongeunsa-01.jpg), [대웅전 동쪽 벽화](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Bongeunsa-14.jpg), [법왕루 남쪽](https://commons.wikimedia.org/wiki/File:Southern_Side_of_the_Beopwangru_at_Bongeunsa.jpg), [법왕루 마당 쪽 현판](https://commons.wikimedia.org/wiki/File:Epigraph_on_the_Beopwangru_at_Bongeunsa.jpg), [법왕루 서쪽 벽](https://commons.wikimedia.org/wiki/File:Korea-Seoul-Bongeunsa-18.jpg), [선불당 서쪽](https://commons.wikimedia.org/wiki/File:20170930_홍정희_봉은사선불당_02.jpg), [선불당 남서쪽](https://commons.wikimedia.org/wiki/File:20160930_홍정희_봉은사선불당_03.jpg), [선불당 작은 합각](https://commons.wikimedia.org/wiki/File:Detail_on_the_Seonbuldang_at_Bongeunsa.jpg), [지장전](https://commons.wikimedia.org/wiki/File:The_Jijangjeon_at_Bongeunsa.jpg), [판전 남동쪽](https://commons.wikimedia.org/wiki/File:Bongeunsa_-_Seoul,_Korea.jpg), [판전 해설](https://encykorea.aks.ac.kr/Article/E0023988), [연회다원 정면](https://commons.wikimedia.org/wiki/File:Bongeun_Temple,_Seoul.jpg), [연회다원 남서쪽](https://commons.wikimedia.org/wiki/File:Bongeun_Temple,_Seoul.2.jpg), [종루](https://commons.wikimedia.org/wiki/File:Bongeunsa_Seoul_9.jpg), [영각, 미륵전, 판전, 종루(2023년)](https://mediahub.seoul.go.kr/archives/2007324), [법왕루 마당 쪽, 종루, 연회다원(2025년)](https://mediahub.seoul.go.kr/archives/2015919)
+
+## 약현성당
+
+[약현성당](../../game-map/src/world-real/factory/models/sights/yakhyeon.js)은 1892년에 중림동 언덕에 지은 벽돌 성당이다. 정면 가운데에 종탑 하나를 세우고, 양옆 벽 가운데에 박공을 얹은 현관을 하나씩 내었으며, 뒤쪽 제단은 세 면으로 꺾인다. 북동쪽 사진 셋, 남쪽 사진 하나, 뒤쪽 사진 둘에서 카메라와 치수를 함께 풀고, 부벽 간격은 하늘에서 찍은 사진과 맞추었다. 지도에는 본채와 종탑이 두 건물로 나뉘어 있어 종탑의 옛 상자를 함께 가린다.
+
+| 부위 | 크기와 수 | 마감 | 근거 |
+| --- | --- | --- | --- |
+| 종탑 아래층 | 정면에 뾰족 아치 문(폭 1.72m, 꼭대기 4.4m)과 꽃잎 살의 반달창, 그 위에 안지름 2m의 열두 잎 장미창(가운데 높이 6.95m). 옆면에는 폭 .4m의 작은 창 | 붉은 벽돌, 갈색 나무 문, 푸른 회색 유리 | 위키미디어 공용 사진 셋 |
+| 종탑 부벽 | 앞 모서리마다 둘씩. 5.3m에서 한 번 물러나고 9m에서 끝난다 | 붉은 벽돌 | 같은 사진 |
+| 종 층 | 네 면마다 두 짝 뾰족창(9.15~12.5m)에 비늘살. 위로 띠 13.2m, 검은 벽돌 받침이 이어지는 장식 띠 13.4~14.6m, 처마 15.1m | 붉은 벽돌, 검은 벽돌, 검은 비늘살 | 같은 사진, 내 손안에 서울 사진 |
+| 첨탑 | 네모 치마에서 팔각으로 바뀐다. 네 면에 박공 지붕창, 27.5m의 둥근 받침 위에 쇠 십자가 | 짙은 회색 금속 지붕, 검은 쇠 | 같은 사진 |
+| 정면 벽 | 종탑 양옆에 창 하나씩, 박공을 따라 벽돌 띠, 가로 띠 5.1m. 종탑 옆 기둥은 지붕 위 8.9m까지, 모서리 기둥은 6.7m까지 솟아 뾰족한 갓을 쓴다 | 붉은 벽돌 | 위키미디어 공용 사진 셋 |
+| 옆벽 창 | 한 면에 일곱(현관 뒤쪽 넷, 앞쪽 셋), 간격 3.01m. 폭 1.52m 높이 2.7m의 둥근 아치 안에 뾰족 머리 둘과 마름모 살. 창 위에 벽돌 눈썹띠, 창 사이에 두 단 부벽 | 짙은 갈색 창틀, 누런 살 | 내 손안에 서울 사진 셋 |
+| 옆 현관 | 폭 3.4m, 박공 5.8m. 깊이 .45m의 뾰족 아치 안에 두 짝 나무문과 꽃잎 살 반달창. 뒤쪽 옆벽에 작은 아치 창. 뒤로 한 단 높은 박공이 본채 지붕에 이어진다 | 붉은 벽돌, 옅은 나무 문, 화강석 계단 | 내 손안에 서울 사진 셋 |
+| 지붕창 | 지붕 양쪽에 둘씩. 폭 2.6m의 세모 박공과 격자창 | 짙은 나무, 금속 지붕 | 같은 사진 |
+| 제단 | 폭 2.9~3.2m의 세 면, 처마 7.9m. 면마다 폭 1.16m 높이 4.6m의 긴 아치 창에 흰 투조 판을 대었다. 양옆 창은 위에 작은 십자가와 아래로 잎과 돌 무늬, 가운데 창은 긴 십자가 | 흰 판, 검은 유리 | 내 손안에 서울 사진 둘 |
+| 뒷문 | 제단 양옆 벽에 하나씩. 폭 .92m 높이 2.2m, 활꼴 눈썹띠와 돌계단 | 나무, 화강석 | 같은 사진 |
+
+사진 없는 면: 옆 현관의 정면 쪽 옆벽(창을 두지 않았다), 종탑 남쪽의 작은 창(공용 사진에서 나무에 가려 성당 안 전시관의 축소 모형을 따랐다). 북쪽 현관 문 위의 푸른 둥근 장식과 문 옆의 글판은 일부만 보여 넣지 않았다. 뒤쪽의 흰 성상과 돌의자는 건물이 아니라 넣지 않았다
+
+사진과 읽을거리: [남쪽 옆면, 북서쪽 뒤, 첨탑, 전시관의 축소 모형](https://mediahub.seoul.go.kr/archives/2016605), [뒤쪽과 남서쪽](https://mediahub.seoul.go.kr/archives/1244113), [한국민족문화대백과사전](https://encykorea.aks.ac.kr/Article/E0028064), [종탑 사진 1](https://commons.wikimedia.org/wiki/File:%EC%95%BD%ED%98%84%EC%84%B1%EB%8B%B9_%EC%99%B8%EB%B6%80%EC%9D%98_%EB%AA%A8%EC%8A%B5.jpg), [종탑 사진 2](https://commons.wikimedia.org/wiki/File:%EC%95%BD%ED%98%84%EC%84%B1%EB%8B%B9_%EC%99%B8%EB%B6%80.jpg), [정면 문과 장미창](https://commons.wikimedia.org/wiki/File:Archdiocese_of_Seoul_Jungnim-dong_Yakhyeon_Catholic_Church.JPG)
