@@ -98,12 +98,13 @@ export function softRenderer({ note, paint = true, wide } = {}) {
       const { index, attributes: { position }, drawRange } = geometry, all = index ? index.count : position?.count ?? 0;
       now.current = { camera, geometry, material, object };
       const start = Math.max(drawRange.start, group?.start ?? 0), count = Math.min(all, drawRange.start + drawRange.count, (group?.start ?? 0) + (group?.count ?? Infinity)) - start;
+      // 칸을 고르는 쪽(part-spans.js)이 명령을 바꿔 끼운 자리는 `getContext()` 가 주는 것이다. 여기의 `gl` 을 바로 부르면 지도를 여는 대역이 그 사본을 쓸 때 메시가 통째로 나간다.
       const instances = object.isInstancedMesh ? object.count : geometry.isInstancedBufferGeometry ? Math.min(geometry.instanceCount, geometry._maxInstanceCount ?? Infinity) : 1;
       if (count > 0 && count !== Infinity && instances) {
         if (now.viewport.z !== (now.target?.width ?? now.viewport.z)) throw new Error('뷰포트가 지도의 크기와 다르다');
         if (object.isBatchedMesh) sent(Array.from({ length: object._multiDrawCount }, (_, i) => [object._multiDrawStarts[i] / bytes(), object._multiDrawCounts[i]]));
         else if (object.isInstancedMesh || geometry.isInstancedBufferGeometry) sent([[start, count]], instances);
-        else if (index) gl.drawElements(4, count, 5125, start * bytes()); else gl.drawArrays(4, start, count);
+        else if (index) renderer.getContext().drawElements(4, count, 5125, start * bytes()); else renderer.getContext().drawArrays(4, start, count);
       }
       now.current = undefined;
     },

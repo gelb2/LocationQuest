@@ -47,8 +47,8 @@ export function cardBytes(size = cardSize) {
 }
 
 /** 모든 벽이 함께 읽는 창 그림 배열. 밉맵까지 5.2MB다. */
-export function wallCards(anisotropy = 4) {
-  const texture = new THREE.DataArrayTexture(cardBytes(), cardSize, cardSize, windows.length);
+export function wallCards(anisotropy = 4, size = cardSize) {
+  const texture = new THREE.DataArrayTexture(cardBytes(size), size, size, windows.length);
   texture.userData.exact = true;
   return dropOnUpload(Object.assign(texture, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, magFilter: THREE.LinearFilter, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true, anisotropy, needsUpdate: true }));
 }

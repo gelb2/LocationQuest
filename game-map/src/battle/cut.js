@@ -2,10 +2,14 @@
 // 조각의 버퍼와 자르는 동안의 작업 자리(work.js)는 로딩 때 만들어 두고 돌려 쓴다.
 import * as T from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
+import { drawRules } from '../shared/draw-rules.js';
 import { castLayer } from '../shared/unit-layers.js';
+import { stagesOf } from '../world-real/stage-paint.js';
+import { ringSide } from '../world-real/stand-ring.js';
 import { clip, clipEach, clipRoom, clipShort, copied } from './clip.js';
 import { cutBuffers } from './cut-buffers.js';
 import { boxStep } from './cut-job.js';
+import { view } from './effect-view.js';
 import { worldBox } from './shadow-patch.js';
 import { locate } from './shown.js';
 import { battleWork, fieldNames, fields } from './work.js';
@@ -230,6 +234,27 @@ function upload(attribute, length) {
   attribute.updateRanges.push(range);
   attribute.needsUpdate = true;
 }
+const ends = drawRules({ battle: true, touch: true }), sight = new Float64Array(6);
+/** 층에 실려 떨어지는 조각의 빠르기(m/초). 가림을 견줄 때 이만큼 넓게 본다. 멈춘 조각은 넓히지 않는다. */
+const falling = 25;
+/** 조각의 상자를 지금 자리에 옮겨 세계 좌표의 네모로 적는다. */
+function boxHere({ min, max }, e) {
+  for (let axis = 0; axis < 3; axis++) {
+    const x = e[axis], y = e[axis + 4], z = e[axis + 8], middle = e[axis + 12] + (x * (min.x + max.x) + y * (min.y + max.y) + z * (min.z + max.z)) / 2;
+    const half = (Math.abs(x) * (max.x - min.x) + Math.abs(y) * (max.y - min.y) + Math.abs(z) * (max.z - min.z)) / 2;
+    sight[axis] = middle - half; sight[axis + 3] = middle + half;
+  }
+}
+/** 조각도 거리 끝, 화면 밖, 건물에 가림의 차례로 거른다. 건물의 벽은 조각의 벽이 서는 원(stand-ring.js) 안에서만 그린다. 원 밖에는 먼 상자가 선다. */
+function pickCut(slot) {
+  const { mesh } = slot, { geometry: { boundingBox } } = mesh;
+  mesh.intersectsFrustum = from => {
+    if (boundingBox.isEmpty()) return view.rehearsing;
+    boxHere(boundingBox, mesh.matrixWorld.elements);
+    if (mesh.userData.ringed && !view.rehearsing && view.holds(from) && ringSide(sight[0], sight[2], sight[3], sight[5]) === 2) return false;
+    return view.drawn(from, sight[0], sight[1], sight[2], sight[3], sight[4], sight[5], slot.end, slot.calm > 1 ? undefined : falling);
+  };
+}
 function makeCutSlot(bin) {
   const { kind, room } = bin;
   const geometry = new T.BufferGeometry();
@@ -239,7 +264,7 @@ function makeCutSlot(bin) {
     // 전용 모형의 색은 성분이 셋이거나 넷이다. 조각을 내줄 때 원래 재질에 맞는 쪽을 붙인다.
     geometry.colors = { 3: geometry.attributes.color, 4: seatFor(kind, 'color', room, 4, true) };
   }
-  geometry.userData = { kind, room, cutSlot: true };
+  geometry.userData = { kind, room, cutSlot: true, picked: true, count: 1 };
   geometry.setAttribute('coverOwner', new T.BufferAttribute(new Uint16Array(room), 1));
   geometry.setDrawRange(0, 0);
   geometry.boundingBox = new T.Box3();
@@ -250,7 +275,8 @@ function makeCutSlot(bin) {
   shell.visible = false;
   shell.matrixAutoUpdate = false;
   shell.add(mesh);
-  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, place: new Float32Array(16), laid: new Float64Array(6) };
+  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, end: ends.ruin.end.m, place: new Float32Array(16), laid: new Float64Array(6) };
+  pickCut(slot);
   // 장면에서는 같은 자리에 둔다. 층이나 교량의 변환과 가시성만 가져온다.
   shell.updateMatrixWorld = function () {
     if (!slot.busy) return;
@@ -370,6 +396,7 @@ function takeCut(kind, count, first) {
   open ??= evict(kind, count);
   const slot = open.dequeue(), { mesh } = slot;
   slot.order = ++sequence;
+  mesh.geometry.userData.stage?.seen.fill(0);
   slot.busy = true;
   slot.shell.visible = true;
   mesh.visible = true;
@@ -387,8 +414,8 @@ function takeCut(kind, count, first) {
   return mesh;
 }
 
-/** 준비와 종료에만 장면에 걸고 뗀다. */
-export function mountPieces(parent, lifetime, fallback) {
+/** 준비와 종료에만 장면에 걸고 뗀다. `stage(mesh)` 는 거리에 맞는 재질로 보내는 일을 메시에 건다(part-spans.js). */
+export function mountPieces(parent, lifetime, fallback, stage) {
   const bins = fixed;
   if (!bins) return;
   lifetime.defer(() => {
@@ -398,6 +425,8 @@ export function mountPieces(parent, lifetime, fallback) {
         unlink(slot);
         bin.pool.release(slot);
         slot.shell.removeFromParent();
+        delete slot.mesh.onBeforeRender;
+        delete slot.mesh.onAfterRender;
         slot.session = slot.fallback = slot.mesh.material = null;
       }
     }
@@ -407,6 +436,7 @@ export function mountPieces(parent, lifetime, fallback) {
     slot.session = lifetime;
     slot.fallback = fallback;
     if (!slot.busy) slot.mesh.material = fallback;
+    stage?.(slot.mesh);
     parent.add(slot.shell);
   }
 }
@@ -414,6 +444,10 @@ export function bindPiece(mesh, carrier, owner = carrier.userData) {
   const slot = slots.get(mesh);
   slot.carrier = carrier;
   slot.owner = owner;
+  // 이름을 받은 조각은 길의 시설(strips.js)이다. 길과 전용 모형의 몸은 안개가 다 덮을 때까지 서고, 보통 건물은 원 밖에서 먼 상자로 넘어간다.
+  const road = mesh.name || owner.house?.isDeck, own = owner.house?.special;
+  slot.end = (road ? ends.deck : own && stagesOf(mesh.material)?.kind === 'landmark' ? ends.landmark : ends.ruin).end.m;
+  mesh.userData.ringed = !road && !own;
   (owner.cuts ??= []).push(mesh);
 }
 export function releaseCuts(owner) {

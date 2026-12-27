@@ -1,7 +1,7 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { gone, markCovered, markStage, picture } from './mark-stage.js';
+import { gone, markCovered, markScale, markStage, picture, under } from './mark-stage.js';
 import { ofMainEye } from './stage-pick.js';
 
 const keepAlpha = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -26,8 +26,8 @@ function cardShape() {
   return card;
 }
 
-/** Marks the chosen place: rings on its ground and a shaft of light over it. */
-export function makeBeacon(scene, ground) {
+/** Marks the chosen place: rings on its ground and a shaft of light over it. `pictureTall()` is the height of the picture in pixels. */
+export function makeBeacon(scene, ground, pictureTall) {
   const uniforms = { seconds: { value: 0 }, tint: { value: new THREE.Color('#ffc23d') }, slope: { value: new THREE.Matrix4() } }, group = new THREE.Group();
   const lit = (vertexShader, light) => new THREE.ShaderMaterial({
     ...keepAlpha, uniforms, side: THREE.DoubleSide, vertexShader,
@@ -73,8 +73,8 @@ export function makeBeacon(scene, ground) {
     draw(off, camera) {
       group.visible = chosen && !off;
       if (!group.visible) return;
-      const { x, y, z } = group.position;
-      stage = markStage(stage, Math.max(0, group.position.distanceTo(camera.position) - wide), camera);
+      const { x, y, z } = group.position, below = under(camera, y);
+      stage = markStage(stage, camera, markScale(camera, pictureTall), wide * 2, Math.max(0, group.position.distanceTo(camera.position) - wide), Math.max(0, Math.hypot(x - below.x, z - below.z) - wide));
       hidden = markCovered(camera, x - wide, y - wide, z - wide, x + wide, y + tall, z + wide);
       forms.forEach((meshes, i) => { for (const mesh of meshes) mesh.visible = stage !== gone && i === Math.min(stage, picture); });
     },

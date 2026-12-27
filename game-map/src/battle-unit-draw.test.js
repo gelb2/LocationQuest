@@ -4,7 +4,8 @@ import { Session } from 'node:inspector';
 import test, { after } from 'node:test';
 import * as T from 'three';
 import { assets, fleet, game, mode, stockAll } from './battle-unit-stock.fixture.mjs';
-import { castLayer, unitLayer } from './shared/unit-layers.js';
+import { unitLayer } from './shared/unit-layers.js';
+import { openShadowSight } from './battle/shadow-sight.js';
 import { lodSeconds, rules, unitStage } from './world-real/lod.js';
 
 // 게임 모듈을 바꿔 끼운 뒤에 읽는다.
@@ -63,6 +64,7 @@ function shifted(geometry, i, row, out) {
   return out.set(t[at] * x + t[at + 1] * y + t[at + 2] * z + t[at + 3], t[at + 4] * x + t[at + 5] * y + t[at + 6] * z + t[at + 7], t[at + 8] * x + t[at + 9] * y + t[at + 10] * z + t[at + 11]).add(crowd.table.anchor);
 }
 const rowOf = copy => { for (const kind of crowd.kinds) for (const unit of kind.units) if (unit.copy === copy) return unit; };
+const rowsOf = list => Array.from({ length: list.count }, (_, i) => list.place.array[i * 2]);
 /** 묶음이 그리는 것을 (줄, 버퍼, 구간)으로 푼다. */
 function groupsOf(list, layer) {
   const found = [];
@@ -81,13 +83,12 @@ function compare(list, state) {
   together(true);
   const now = begin();
   for (const mesh of now) if (mesh.name.startsWith('Unit shadows')) assert.ok(mesh.visible);
-  crowd.shade(sun, false, shadows);
   const point = new T.Vector3(), was = new T.Vector3(), units = new Map(list.map(each => [each.unit.root, rowOf(each.copy)]));
   let parts = 0, most = 0;
-  for (const layer of [unitLayer, castLayer]) {
-    const groups = groupsOf(now, layer), left = new Set(now);
+  {
+    const groups = groupsOf(now, unitLayer), left = new Set(now);
     for (const mesh of old) {
-      if (left.has(mesh) || !mesh.layers.isEnabled(layer)) continue;
+      if (left.has(mesh) || !mesh.layers.isEnabled(unitLayer)) continue;
       let root = mesh; while (root && !units.has(root)) root = root.parent;
       if (!root) { assert.fail('어느 기체의 것인지 모르는 물체: ' + mesh.name); }
       const unit = units.get(root);
@@ -95,7 +96,7 @@ function compare(list, state) {
       const { drawRange: { start, count }, index } = mesh.geometry, own = groups.filter(each => each.row === unit.row && each.index === index && each.start <= start && each.end >= start + count);
       assert.equal(own.length, 1, `${state}: ${mesh.name} 을(를) 그리는 묶음은 하나다`);
       parts++;
-      const outgoing = mesh.userData.lodOutgoing, fading = unit.copy.blend >= 0 && layer === unitLayer;
+      const outgoing = mesh.userData.lodOutgoing, fading = unit.copy.blend >= 0;
       assert.equal(own[0].way, fading ? outgoing ? -1 : 1 : 0);
       for (let k = 0; k < 24; k++) {
         const i = index.array[start + Math.floor(k / 24 * count)];
@@ -104,12 +105,19 @@ function compare(list, state) {
       }
     }
     // 구간을 다 더하면 옛 방식의 삼각형 수와 같다. 더 그리는 것도 없다.
-    const total = groups.reduce((sum, { start, end }) => sum + end - start, 0), before = old.filter(mesh => mesh.layers.isEnabled(layer) && !left.has(mesh) && !mesh.geometry.parameters).reduce((sum, { geometry }) => sum + geometry.drawRange.count, 0);
+    const total = groups.reduce((sum, { start, end }) => sum + end - start, 0), before = old.filter(mesh => mesh.layers.isEnabled(unitLayer) && !left.has(mesh) && !mesh.geometry.parameters).reduce((sum, { geometry }) => sum + geometry.drawRange.count, 0);
     assert.equal(total, before, `${state}: 그리는 색인의 수`);
   }
   assert.ok(most < 1e-4, `${state}: 정점의 차이 ${most}`);
+  // 그림자는 저마다 한 번씩만 드리운다. 도형은 battle-unit-shades.test.js 가 본다.
+  shadeWith(sun, false);
+  const cast = [crowd.shades.near, crowd.shades.far].flatMap(rowsOf);
+  assert.deepEqual(cast.sort((a, b) => a - b), list.map(({ copy }) => rowOf(copy)).filter(({ shown, laid }) => shown && !laid).map(({ row }) => row).sort((a, b) => a - b), `${state}: 그림자를 드리우는 줄`);
   return { old, now, parts };
 }
+
+/** 해의 카메라를 정하고 그림자의 목록을 만든다. 그림자 지도의 가로는 2,048칸이다. */
+const sight = openShadowSight(), shadeWith = (from, redrawn, patch) => { sight.take(camera, from, 2048); crowd.shade(sight, redrawn, shadows, patch); };
 
 test('32기종의 모든 부품이 세 단계 모두 같은 자리에, 한 번씩 그려진다', () => {
   const list = takeAll();
@@ -173,11 +181,11 @@ test('화면 밖의 적은 묶음에 넣지 않고, 멀리 날아간 포탑이 �
   each.unit.turretGrp.matrixWorldAutoUpdate = false;
   each.unit.turretGrp.matrixWorld.makeTranslation(0, 3, 0);
   assert.ok(count() > 0);
-  crowd.shade(sun, false, shadows);
+  shadeWith(sun, false);
   const near = new T.OrthographicCamera(-20, 20, 20, -20, 1, 100);
   near.position.set(500, 50, 500); near.updateMatrixWorld();
-  crowd.shade(near);
-  assert.ok(crowd.kinds.every(({ shade }) => shade.meshes.every(mesh => !mesh.visible)), '해의 카메라 밖이면 그림자도 그리지 않는다');
+  shadeWith(near, false);
+  assert.ok(crowd.shades.all.every(({ meshes }) => meshes.every(mesh => !mesh.visible)), '해의 카메라 밖이면 그림자도 그리지 않는다');
   back(list);
 });
 
@@ -231,7 +239,7 @@ test('죽고 되살아나기를 되풀이해도 줄이 새지 않고, 그리는 
 test('끄고 켜는 도구가 적과 잔해를 따로 뺀다', () => {
   const list = takeAll();
   list.filter((_, i) => i % 2).forEach(wreck);
-  const names = () => { const now = begin(); crowd.shade(sun, false, shadows); return [groupsOf(now, unitLayer).map(({ mesh }) => mesh.name.split(' ')[0]), groupsOf(now, castLayer).length]; };
+  const names = () => { const now = begin(); shadeWith(sun, false); return [groupsOf(now, unitLayer).map(({ mesh }) => mesh.name.split(' ')[0]), crowd.shades.near.count + crowd.shades.far.count]; };
   assert.deepEqual([new Set(names()[0]), names()[1]], [new Set(['Enemies', 'Wrecks']), 32]);
   unitDraw.hidden.wrecks = true;
   assert.deepEqual([new Set(names()[0]), names()[1]], [new Set(['Enemies']), 16]);
@@ -367,7 +375,6 @@ test('묶은 잔해가 멈추면 그림자를 사본에 한 번만 얹고, 가�
     return patch;
   };
   Object.assign(shadows, { clear(box) { gone++; asked.push(box.slice()); }, lay(mesh) { mesh.geometry.laid = true; } });
-  const rowsOf = kind => Array.from({ length: kind.count }, (_, i) => kind.place.array[i * 2]);
   for (let f = 0; f < 340; f++) {
     now += dt; stepWrecks(dt); dropDebris(dt);
     if (f === 150 && wrecks[0].root) wrecks[0].root.position.x += .5;
@@ -376,14 +383,12 @@ test('묶은 잔해가 멈추면 그림자를 사본에 한 번만 얹고, 가�
     const redrawn = f === 200, box = redrawn ? undefined : asked.shift();
     if (redrawn) { asked.length = 0; copy.clear(); }
     if (box) { aim(box); for (const each of list) if (nook.containsPoint(middle(rowOf(each.copy)))) copy.delete(rowOf(each.copy).row); }
-    crowd.shade(sun, redrawn, shadows, box && patch);
+    shadeWith(sun, redrawn, box && patch);
     const moving = new Set();
-    for (const kind of crowd.kinds) {
-      if (!kind.busy) continue;
-      for (const row of rowsOf(kind.shade)) { moving.add(row); drawnEach++; }
-      for (const row of rowsOf(kind.still)) copy.set(row, poses(row));
-      for (const row of rowsOf(kind.newly)) { assert.ok(kind.newly.meshes[0].geometry.laid); copy.set(row, poses(row)); laidOnce++; }
-    }
+    const { near, far, still, newly } = crowd.shades;
+    for (const row of [...rowsOf(near), ...rowsOf(far)]) { moving.add(row); drawnEach++; }
+    for (const row of rowsOf(still)) copy.set(row, poses(row));
+    for (const row of rowsOf(newly)) { assert.ok(newly.meshes[0].geometry.laid); copy.set(row, poses(row)); laidOnce++; }
     for (const each of list) {
       const { row, shown, laid } = rowOf(each.copy);
       if (!shown) continue;
@@ -409,7 +414,7 @@ test('움직이지 않은 장의 그림자를 건너뛰는 스위치와 함께 �
   list.forEach(wreck);
   sun.updateProjectionMatrix();
   /** 그림자를 얹어야 하는 장인지. 얹는 장에는 게임처럼 목록을 고른다. */
-  const frame = () => { drawn.begin(); const same = watch.rests(sunny, scene); if (!same) crowd.shade(sun, false, shadows); drawn.end(); return !same; };
+  const frame = () => { drawn.begin(); const same = watch.rests(sunny, scene); if (!same) shadeWith(sun, false); drawn.end(); return !same; };
   for (let i = 0; i < 6; i++) frame();
   assert.ok(!frame(), '모두 멈춰 있으면 건너뛴다');
   const change = (name, run) => { run(); assert.ok(frame(), name); for (let i = 0; i < 4; i++) frame(); assert.ok(!frame(), `${name} 뒤에는 다시 건너뛴다`); };
@@ -448,10 +453,10 @@ test('멈춘 잔해만 있으면 표를 다시 올리지 않고, 프레임마다
   assert.equal(crowd.table.poses.version, version + 1);
 
   // 장마다 도는 코드가 만드는 것을 파일별로 센다. 셈하는 도중의 three.js 몫은 세지 않는다. 엔진이 코드를 다시 엮는 동안에는 수가 잠깐 객체가 되므로 세 번까지 재어 가장 작은 값을 본다.
-  const turn = count => { for (let i = 0; i < count; i++) { list[i % 32].unit.root.rotation.y += .01; crowd.arrange(camera, shadows); crowd.shade(sun, i % 60 === 0, shadows); } }, session = new Session();
+  const turn = count => { for (let i = 0; i < count; i++) { list[i % 32].unit.root.rotation.y += .01; crowd.arrange(camera, shadows); shadeWith(sun, i % 60 === 0); } }, session = new Session();
   session.connect();
   const ask = (name, options) => { let answer; session.post('HeapProfiler.' + name, options, (error, value) => { assert.ifError(error); answer = value; }); return answer; };
-  const sizeOf = ({ callFrame, selfSize, children }) => (/\/(?:unit-draw[\w-]*|unit-copy|shown)\.js$/.test(callFrame.url) ? selfSize : 0) + children.reduce((sum, child) => sum + sizeOf(child), 0);
+  const sizeOf = ({ callFrame, selfSize, children }) => (/\/(?:unit-draw[\w-]*|unit-shades|shadow-sight|unit-copy|shown)\.js$/.test(callFrame.url) ? selfSize : 0) + children.reduce((sum, child) => sum + sizeOf(child), 0);
   let own = Infinity;
   for (let round = 0; round < 3 && own >= 1; round++) {
     turn(3000);

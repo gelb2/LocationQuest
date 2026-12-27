@@ -212,10 +212,31 @@ export function keepThin(rgba, width, height) {
   return rgba;
 }
 
-/** Every level down to one texel. An opaque picture takes the finer eight-step blocks. `separate` lists the channels that may move on their own, `thin` keeps thin lines (`keepThin`) on every smaller level. */
-export function astcLevels(rgba, width, height, { srgb = false, alpha = false, separate, thin = false } = {}) {
+const facings = new Float64Array(12);
+/** `halfPicture` for a picture whose first two channels hold x and y of a normal. Four normals become the mean of those that face the same way as the middle one: their dot product is above `same`. */
+export function halfFacing(rgba, width, height, same) {
+  const w = Math.max(1, width >> 1), h = Math.max(1, height >> 1), out = halfPicture(rgba, width, height);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let mx = 0, my = 0, mz = 0, best = -Infinity, chosen = 0, sx = 0, sy = 0, sz = 0;
+    for (let i = 0; i < 4; i++) {
+      const at = (Math.min(height - 1, y * 2 + (i >> 1)) * width + Math.min(width - 1, x * 2 + (i & 1))) * 4, nx = rgba[at] / 127.5 - 1, ny = rgba[at + 1] / 127.5 - 1, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      facings[i * 3] = nx; facings[i * 3 + 1] = ny; facings[i * 3 + 2] = nz;
+      mx += nx; my += ny; mz += nz;
+    }
+    const near = i => facings[i * 3] * mx + facings[i * 3 + 1] * my + facings[i * 3 + 2] * mz;
+    for (let i = 0; i < 4; i++) { const close = near(i); if (close > best) { best = close; chosen = i; } }
+    mx = facings[chosen * 3]; my = facings[chosen * 3 + 1]; mz = facings[chosen * 3 + 2];
+    for (let i = 0; i < 4; i++) if (i === chosen || near(i) > same) { sx += facings[i * 3]; sy += facings[i * 3 + 1]; sz += facings[i * 3 + 2]; }
+    const long = Math.hypot(sx, sy, sz) || 1, to = (y * w + x) * 4;
+    out[to] = Math.round((sx / long + 1) * 127.5); out[to + 1] = Math.round((sy / long + 1) * 127.5);
+  }
+  return out;
+}
+
+/** Every level down to one texel. An opaque picture takes the finer eight-step blocks. `separate` lists the channels that may move on their own, `thin` keeps thin lines (`keepThin`) on every smaller level, `facing` halves normals (`halfFacing`). */
+export function astcLevels(rgba, width, height, { srgb = false, alpha = false, separate, thin = false, facing } = {}) {
   const mipmaps = [];
-  for (let picture = rgba, w = width, h = height; ; picture = halfPicture(picture, w, h, srgb), w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
+  for (let picture = rgba, w = width, h = height; ; picture = facing ? halfFacing(picture, w, h, facing) : halfPicture(picture, w, h, srgb), w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
     if (thin) keepThin(picture, w, h);
     mipmaps.push({ data: alpha || separate ? astcRgbaBlocks(picture, w, h, separate || undefined) : astcBlocks(picture, w, h), width: w, height: h });
     if (w === 1 && h === 1) return { width, height, mipmaps };

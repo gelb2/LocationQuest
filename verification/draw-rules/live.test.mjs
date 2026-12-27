@@ -2,7 +2,7 @@
 // 장면 검사의 판정. 작은 장면에 어긋난 것을 하나씩 넣고 그때마다 잡는지 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, GreaterDepth, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
 import { drawRules } from '../../game-map/src/shared/draw-rules.js';
 import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
 import { makeShooter, piecesOf, uncullable } from './shots.mjs';
@@ -87,6 +87,18 @@ test('가렸다는 답을 쓰지 않거나 늘 가리지 않았다고 답하면 
   assert.match(answer(lampScene(it => { it.pick = () => { it.near.visible = it.far.visible = false; }; }))[0], /그대로 보냅니다/);
   assert.match(answer(lampScene(), 10, 0)[0], /모두 가리지 않았다/);
   assert.match(answer(lampScene(), 0, 0)[0], /한 번도 부르지/);
+});
+
+test('가린 데서만 보이는 재질은 가렸을 때 남아도 되고, 깊이를 견주지 않는 재질은 보통 재질과 똑같이 본다', () => {
+  const answer = (material, sends) => {
+    const mesh = new Mesh(new PlaneGeometry(4, 4), material), scene = new Scene();
+    mesh.name = 'Street lamps'; scene.add(mesh);
+    const shot = covered => { mesh.visible = sends(covered); return look({ scene, pick() {} }, 20); };
+    return judgeCover({ free: shot(false), shut: shot(true), asked: 3, hid: 3 }, { rules, born }).map(({ why }) => why.split(' 삼각형')[0]);
+  }, always = () => true, open = covered => !covered, through = () => new MeshBasicMaterial({ depthFunc: GreaterDepth }), over = () => new MeshBasicMaterial({ depthTest: false });
+  assert.deepEqual(answer(through(), always), []);
+  assert.deepEqual(answer(over(), open), []);
+  assert.deepEqual(answer(over(), always), ['모두 가렸다고 답해도']);
 });
 
 test('인스턴스는 놓인 자리마다 거리를 잰다', () => {

@@ -83,7 +83,7 @@ function street(position) {
   sun.shadow.map.depthTexture = Object.assign(new DepthTexture(size, size, UnsignedShortType), { compareFunction: LessEqualCompare });
   depthOnly(renderer, sun.shadow.map);
   spanSender(renderer);
-  const shadows = unitShadows(renderer, sun, units), brick = new MeshStandardMaterial(), thin = new MeshStandardMaterial({ side: DoubleSide });
+  const shadows = unitShadows(renderer, sun, units, camera), brick = new MeshStandardMaterial(), thin = new MeshStandardMaterial({ side: DoubleSide });
   const stand = (geometry, material, x, y, z, layer) => { const mesh = new Mesh(geometry, material); mesh.position.set(x, y, z); if (layer === undefined) { mesh.castShadow = true; world.add(mesh); } else { mesh.layers.set(layer); units.add(mesh); } return mesh; };
   stand(new PlaneGeometry(256, 256).rotateX(-Math.PI / 2), thin, 0, 0, 0);
   const houses = [];

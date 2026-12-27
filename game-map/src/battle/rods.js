@@ -13,6 +13,7 @@ import { concreteDebris, damageBuilding, fracturedChunks } from '../../../game-m
 import { unitLayer } from '../shared/unit-layers.js';
 import { pickAtDraw, stageGlsl, stages } from './effect-view.js';
 import { rimGlsl, rimShape, seeRim } from './puff-rim.js';
+import { pickLumps } from './rod-lumps.js';
 
 /** 원문에 없는 값은 모두 여기에 둔다. 길이는 m, 시간은 초다. `flash`·`cloud`의 시각은 착탄부터 센다. */
 export const rods = {
@@ -64,6 +65,7 @@ function lumpShape() {
   return quad;
 }
 
+// 덩이의 자리, 크기, 도는 각은 rod-lumps.js 도 같은 식으로 셈해 화면에 드는 덩이를 고른다.
 const cloudVertex = `uniform float age, way; uniform vec3 spot; uniform vec3 sun; attribute vec4 look, form;
 varying vec2 at; varying vec3 ray, core; varying vec3 tone; varying float worn, hot, thin;
 ${rimGlsl}
@@ -188,6 +190,7 @@ export function makeRods({ shared, noise }) {
     mass.name = 'Rod cloud'; beam.name = 'Rod beam'; beam.renderOrder = 4;
     pickAtDraw(mass, stages.rod.end, front, box => { const { x, y, z } = spot.value, { side, below, above } = spans; box[0] = x - side; box[1] = y - below; box[2] = z - side; box[3] = x + side; box[4] = y + above; box[5] = z + side; });
     pickAtDraw(beam, stages.rod.end, rods.drop / fall, box => { const { x, y, z } = spot.value, half = spans.wide / 2, low = y + head.value; box[0] = x - half; box[1] = low; box[2] = z - half; box[3] = x + half; box[4] = low + rods.drop; box[5] = z + half; });
+    pickLumps(mass, lumpGeometry, rods, { spot, age, way: turn, rim: shared.rim });
     for (const mesh of [mass, beam]) { mesh.visible = false; mesh.layers.set(unitLayer); }
     return { mass, beam, spot, age, life, head, turn, time: 0, struck: false, white: true, hit: new Set(), list: new Array(most.buildings).fill(null), gaps: new Float32Array(most.buildings), count: 0, next: 0 };
   }
@@ -377,7 +380,7 @@ export function makeRods({ shared, noise }) {
     dispose() {
       clear();
       if (field.rods === made) field.rods = undefined;
-      for (const { mass, beam } of pool.items) { mass.material.dispose(); beam.material.dispose(); }
+      for (const { mass, beam } of pool.items) { mass.geometry.dispose(); mass.material.dispose(); beam.material.dispose(); }
       lumpGeometry.dispose(); quad.dispose(); white.geometry.dispose(); white.material.dispose();
     },
   };

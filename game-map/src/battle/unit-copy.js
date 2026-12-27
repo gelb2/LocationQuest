@@ -1,6 +1,7 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
 import { Vector3 } from 'three';
-import { lodSeconds, patchMaterial, rules, screenDither, unitStage, unitRoom } from '../world-real/lod.js';
+import { lodSeconds, rules, unitStage, unitRoom } from '../world-real/lod.js';
+import { fadePaints } from './fade-paint.js';
 
 export const levelsOf = new WeakMap();
 const detailOf = new WeakMap();
@@ -37,37 +38,12 @@ export function copyOf(unit, layer) {
     detailOf.set(object, part);
     return part;
   }), shoes = made.trackShoeMesh;
-  const blend = { value: 0 }, paints = new Map(), lists = new Map();
+  const blend = { value: 0 }, paints = fadePaints(blend), { prepare: preparePaint, of: fadePaint } = paints;
   const from = new Vector3(), lead = stepped.find(({ object }) => object.userData.charred)?.object ?? stepped[0]?.object;
   /** 부서지면 재질이 [어두운 강철, 그을린 장갑]이 된다. */
   const burnt = () => Array.isArray(lead?.material);
   let level = 0, prior = 0, since, settled = -Infinity, closed = false, slack = 0, measured = 0, carded = false, fresh = true;
-  function preparePaint(source, outgoing) {
-    if (Array.isArray(source)) {
-      if (!lists.has(source)) lists.set(source, [false, true].map(out => source.map(material => preparePaint(material, out))));
-      return lists.get(source)[Number(outgoing)];
-    }
-    let pair = paints.get(source);
-    if (!pair) {
-      pair = [false, true].map(out => {
-        const material = source.clone();
-        material.onBeforeCompile = source.onBeforeCompile;
-        material.customProgramCacheKey = () => source.customProgramCacheKey();
-        patchMaterial(material, out ? 'lod-out' : 'lod-in', shader => {
-          shader.uniforms.unitBlend = blend;
-          shader.fragmentShader = 'uniform float unitBlend;\n' + screenDither + '\n' + shader.fragmentShader.replace('#include <alphatest_fragment>',
-            '#include <alphatest_fragment>\nif (screenDither() ' + (out ? '<' : '>=') + ' unitBlend) discard;');
-        });
-        return material;
-      });
-      paints.set(source, pair);
-    }
-    return pair[Number(outgoing)];
-  }
   for (const { material } of stepped) preparePaint(material, false);
-  function fadePaint(source, outgoing) {
-    return (Array.isArray(source) ? lists : paints).get(source)[Number(outgoing)];
-  }
   function finish() {
     for (const part of stepped) {
       const { object, other, levels, material } = part;
@@ -144,9 +120,7 @@ export function copyOf(unit, layer) {
     dispose() {
       if (closed) return;
       closed = true;
-      for (const pair of paints.values()) for (const material of pair) material.dispose();
-      paints.clear();
-      lists.clear();
+      paints.dispose();
       made.fillMat.dispose();
       gear.forEach((mesh, i) => { mesh.instanceColor = spins[i]; });
       for (const { object, other } of stepped) if (other.isInstancedMesh) {

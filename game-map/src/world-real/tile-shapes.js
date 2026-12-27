@@ -38,12 +38,12 @@ function packShell(mesh) {
   const geometry = mesh.geometry;
   if (!geometry.boundingBox) geometry.computeBoundingBox();
   const { min, max } = geometry.boundingBox;
-  return { key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow,
+  return { key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow, ringed: mesh.userData.ringed,
     owners: geometry.userData.owners, ownerBoxes: geometry.userData.ownerBoxes, spans: geometry.userData.spans, arrays: arrays(mesh), box: [...min.toArray(), ...max.toArray()] };
 }
 
 export function townShells(data, terrainAt, town, packed) {
-  const group = new Group(), mats = Object.fromEntries(['hallRoof', 'hallTimber', 'fortress'].map(key => [key, { key, uuid: key }]));
+  const group = new Group(), mats = Object.fromEntries(['hallRoof', 'hallTimber', 'fortress', 'fortressCap'].map(key => [key, { key, uuid: key }]));
   drain(townSteps(group, data, terrainAt, mats, town));
   if (packed) drain(packGroupSteps(group));
   return group.children.map(packShell);

@@ -1,11 +1,14 @@
 // 정본: [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { giveFrame, orShared } from './frame-values.js';
+
+const { far, hazeFrom, longest } = drawRules().reach;
 
 /** Metres from where the camera looks to the end of what is drawn. The haze starts to thicken at `hazeFrom` of it.
  * `?reach=` overrides it for measuring. */
-export const drawReach = Number(new URLSearchParams(globalThis.location?.search).get('reach')) || 800, hazeFrom = .55;
-const longest = 1600;
+export const drawReach = Number(new URLSearchParams(globalThis.location?.search).get('reach')) || far;
+export { hazeFrom };
 
 /** The end of what is drawn around a point: as far as the scene's data reaches on every side, at least `drawReach` and at most 1,600 m.
  * Over the middle of a large region the whole region shows; near its edge the end comes in to `drawReach`. */

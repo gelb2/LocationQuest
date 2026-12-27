@@ -2,7 +2,6 @@
 // 전투를 여는 진짜 조립(game-map/src/battle/index.js 의 openBattle)을 node 에서 끝까지 부른다. 문서·그림판·소리·렌더러만 대역이고 전투의 모듈은 모두 진짜다.
 import { registerHooks } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
-import * as THREE from 'three';
 
 const src = new URL('../../game-map/src/', import.meta.url), js = text => ({ shortCircuit: true, format: 'module', source: text });
 /** 무엇을 물어도 답하는 대역. 부르면 다시 대역을 준다. */
@@ -51,4 +50,3 @@ export function openPage(search) {
     MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} unobserve() {} disconnect() {} }, fetch: async () => { throw new TypeError('끊김'); } });
   return { page, make };
 }
-export { THREE };

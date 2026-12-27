@@ -116,7 +116,7 @@ export function ruinCuts(mats, paint, roofs, cover) {
       if (sample) { cutNow(b, sample); retire(b); }
       cutAt = -1;
     },
-    reserve: lifetime => frames.reserve(lifetime, drop),
+    reserve: (lifetime, stage) => frames.reserve(lifetime, drop, stage),
     counts: frames.counts,
   };
 }

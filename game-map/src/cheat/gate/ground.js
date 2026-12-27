@@ -74,9 +74,8 @@ export function openGround(navigation) {
       // 다음 출격을 기다리는 전투기는 게임이 일부러 숨긴다(jets.js).
       const resting = e => e.jetPhase === 'delay' || e.jetPhase === 'cooldown';
       for (const e of enemies) if (e.alive && !resting(e) && frustum.containsPoint(e.root.position) && !(attached(e.root) && drawnIn(e.root))) lost.push({ id: e.id, kind: e.isJet ? 'jet' : e.kind, name: e.spec?.id, shown: e.root.visible, away: Math.round(camera.position.distanceTo(e.root.position)) });
-      const live = (field.squad?.units ?? []).filter(unit => unit.live), body = scene.children.find(child => child.name === 'Battle escorts')?.children.find(child => child.name === 'Escort body');
-      const drawn = body?.visible && body.layers.mask ? body.geometry.instanceCount : 0;
-      if (live.length && live.some(unit => frustum.containsPoint(unit.root.position)) && (drawn < live.length || live.some(unit => !unit.root.visible))) lost.push({ id: 'escort', kind: 'escort', live: live.length, drawn });
+      const live = (field.squad?.units ?? []).filter(unit => unit.live), { shown = [] } = field.escort?.draw ?? {}, drawn = live.filter(({ index }) => shown[index]).length;
+      if (live.some(({ root, index }) => frustum.containsPoint(root.position) && !(root.visible && shown[index]))) lost.push({ id: 'escort', kind: 'escort', live: live.length, drawn });
       return lost;
     },
   };

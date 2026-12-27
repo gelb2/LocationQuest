@@ -58,7 +58,7 @@ function cuts(steps, before = () => {}) {
   stockPieces();
   const scene = new Group(), after = [], names = new Map(), carriers = [], log = [], random = lucky(5), paint = new MeshStandardMaterial();
   let step = 0, made = 0;
-  const shadows = { rest: mesh => log.push(`${step} rest ${names.get(mesh)}`), stir: (mesh, casts) => log.push(`${step} stir ${names.get(mesh)} ${casts}`), owe() {} };
+  const shadows = { rest: mesh => log.push(`${step} rest ${names.get(mesh)}`), stir: (mesh, casts) => log.push(`${step} stir ${names.get(mesh)} ${casts}`), clear() {} };
   mountPieces(scene, { defer: each => after.push(each) }, new MeshBasicMaterial());
   for (; step < steps; step++) {
     before(step);

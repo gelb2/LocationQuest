@@ -69,8 +69,5 @@ export function unitPaints(poses, lifetime) {
     if (!paints) made.set(source, paints = [undefined, fading].map(fade => own(pose(twin(source), poses, `${source.customProgramCacheKey()}|unit-pose-${key}${fade ? '|fade' : ''}`, both(edit, fade)))));
     return paints;
   }
-  const shade = own(pose(new T.MeshDepthMaterial({ side: T.DoubleSide, colorWrite: false }), poses, 'unit-pose-shadow'));
-  // 그림자 층은 장면이 정한 재질 하나로 그린다. 자세를 따르려면 이 재질을 써야 한다.
-  shade.allowOverride = false;
-  return { live: source => pair(source, 'live'), wreck: ([dark, hull]) => pair(hull, 'wreck', charring(dark)), shade };
+  return { live: source => pair(source, 'live'), wreck: ([dark, hull]) => pair(hull, 'wreck', charring(dark)) };
 }

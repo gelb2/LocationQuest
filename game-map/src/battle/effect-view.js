@@ -80,6 +80,8 @@ export const view = {
     pack(from, others);
     return crosses(others, minX, minY, minZ, maxX, maxY, maxZ);
   },
+  /** 카메라 앞 1m에서 길이 1m가 차지하는 그림 화소. */
+  get scale() { return scale; },
   /** 길이 `size` m인 것이 (x, y, z)에서 차지하는 그림 화소. */
   pixels: (size, x, y, z) => owner ? scale * size / Math.max(1, Math.hypot(x - ex, y - ey, z - ez)) : Infinity,
 };

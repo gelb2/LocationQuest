@@ -1,6 +1,7 @@
 import { cameraOcclusion } from './occlusion.js';
 import { coverChooser, coverHouseSteps } from './occlusion-houses.js';
 import { drawBuildingCover } from '../shared/building-cover.js';
+import { drawRules } from '../shared/draw-rules.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { namsanExhibit } from './namsan-exhibits.js';
@@ -42,7 +43,7 @@ import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
 import { stepOn } from './steps.js';
 import { flightTiles, landingArea, openingTiles } from './flyover.js';
-import { battleAhead, canRetireFlight, coversFar, dropEarly, farCells, farShown, farTasks, fetchTileInputs, flightSpare, gapEnd, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
+import { battleAhead, canRetireFlight, coversFar, dropEarly, farCells, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, standReach, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { tileStaging } from './tile-staging.js';
 import { landingKeeper, landingSpots } from './landing-spots.js';
 import { mapPacks, mapShelf } from '../mapped/map-shelf.js';
@@ -61,6 +62,7 @@ import { beginPart, dropPart, failPart, joinPart, leaveParts, settleTile } from 
 import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
 import { samePaint } from './same-paint.js';
 import { limitReach } from './draw-reach.js';
+import { groundLap, resetRing, ringHolds, ringWidth, setRing } from './stand-ring.js';
 import { loadFarHan } from './far-han.js';
 import { farLoading } from './far-loading.js';
 import { builtAt, loadFarGround } from './far-ground.js';
@@ -118,7 +120,7 @@ export const tileSlots = touch ? 11 : 16;
 // Tiles whose square comes this near where the camera looks are built; those this near where it is heading are fetched first.
 const needed = tileReach(touch, { battle: true }).open, heading = 1.6, fetching = 3;
 const maskTexels = 512, planTexels = 1024;
-const longest = 1600, shortest = 800;
+const explored = drawRules({ touch }), fought = drawRules({ battle: true, touch }), { longest } = explored.reach;
 
 /** Copies of the camera whose position is in the metres of one tile. Directions and projections stay the camera's own; `view` is that camera itself. */
 function localCameras([x, z]) {
@@ -157,7 +159,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const frame = tileFrame(index, region), half = frame.half;
   const gaze = tileSight(half, Boolean(roams)), { inView, closeEnough } = gaze;
   const localTarget = new THREE.Vector3(), localTank = new THREE.Vector3();
-  let farSeen = -Infinity;
   const seoulCity = city?.id === 'seoul';
   // Where the summit tower stands against the frame of this view: a view that opens on the tower gets its opening and landing care.
   const [frameEast, frameNorth] = index.regions[region];
@@ -240,7 +241,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   scene.add(sky.mesh);
   sky.mesh.visible = !board;
   lifetime.defer(sky.dispose);
-  const reach = limitReach(scene);
+  const reach = limitReach(scene), whole = (list, at) => reach.holds(list, at) && ringHolds(list, at); resetRing();
   // 간판과 도로 글씨의 셰이더는 전투 로딩 때 만든다. 조각의 재질과 같은 처리를 같은 차례로 붙인다.
   const letters = letterShaders();
   reach.add(letters);
@@ -409,7 +410,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     } : {},
     async ground(parts) {
       const [ground] = await Promise.all([loadFarGround(base, index.regions[region], { signal, anisotropy, detail: mats.detail,
-        windows: seoulCity ? mats.facades[0].emissiveMap : undefined, han: parts.han, models: parts.landmarks, compress: packsColours() }), mats.packed, kit.packed]);
+        cards: mats.facades.at(-1).userData.cards, han: parts.han, models: parts.landmarks, compress: packsColours() }), mats.packed, kit.packed]);
       return ground;
     },
     accept(ground) {
@@ -646,6 +647,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     for (const { id } of halls) if (id) replaced.add(id);
     const village = oldTown?.villagePlan(data);
     const town = oldTown?.townRequest(data, terrainAt, halls, village, [...tile.unbuilt ?? [], ...partIds]);
+    tile.handed = new Set(modelledIds(data.structures.buildings, oldTown).filter(id => !town?.own.has(id)));
     yield;
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
     let shapes;
@@ -1048,35 +1050,38 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }, requestTile, performance.now(), fighting ? 1 : undefined);
   }
 
-  /** As far as built tiles reach on every side of the aim, at least 800 m and at most 1,600 m.
+  /** 안개가 다 덮는 끝: 보는 곳 둘레에 조각이 다 선 데까지이고 `reach.far` 와 `reach.longest` 사이다(shared/draw-rules.js). 전투에서는 둘이 같다.
    * Once the far ground has come it stands in for the tiles near the aim that are still being built, so they do not shorten it. */
-  function reachAt(target, covered) {
+  function reachAt(target, covered, { far: shortest, longest }) {
     let end = longest;
-    for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built' && !(covered && away < reachNow)) end = Math.min(end, away);
+    if (end > shortest) for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built' && !(covered && away < reachNow)) end = Math.min(end, away);
     return Math.max(shortest, end);
   }
 
   /** A cell replaces both the far ground and its boxes on the frame its own surface is visible.
    * Squares outside the city never have one, so the far ground stays there. */
-  const cellView = { cells: 0, corner: [0, 0], missing: false };
+  const cellView = { cells: 0, corner: [0, 0] };
   const cellStands = (x, z) => coversFar(tiles.get(frame.at(x, z)));
-  function builtCells(target, end) {
+  function builtCells(target) {
     const [mx, mz] = frame.middle(frame.at(target.x, target.z)), { corner } = cellView;
     corner[0] = mx - half - 2 * frame.size; corner[1] = mz - half - 2 * frame.size;
-    return farCells(cellView, target, frame.size, end, cellStands);
+    return farCells(cellView, frame.size, cellStands);
   }
 
   /** 첫 화면이 그리는 거리 안의 조각인가. 내려가는 동안 뒤로 벗어난 조각은 숨고, 숨은 조각부터 칸을 내준다. */
   const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
-  /** 조각 바깥의 먼 땅과 강, 명소, 안개를 조각 둘레에 맞춘다. 탐색과 전투, 첫 화면이 함께 쓴다. `drawn` 은 조각을 그리는 끝, `end` 는 땅에서 볼 때 안개가 다 덮는 끝이다. */
-  function surround(camera, target, seconds, { above, end, drawn, shown, cells, corner, battle: fighting = false }) {
+  /** 조각 바깥의 먼 땅과 강, 명소, 안개를 조각 둘레에 맞춘다. 탐색과 전투, 첫 화면이 함께 쓴다. `drawn` 은 조각을 그리는 끝, `ring` 은 카메라 둘레에 조각의 벽과 땅이 서는 원의 반지름, `end` 는 땅에서 볼 때 안개가 다 덮는 끝이다. */
+  function surround(camera, target, seconds, { above, end, drawn, ring = 0, cells, corner, battle: fighting = false }) {
+    const shown = Boolean(far), inner = drawn - groundLap;
     // 땅에서 본 모습이 위에서 본 모습으로 바뀌는 동안(mapShare)에는 먼 산줄기도 함께 그린다.
     const onGround = !above || camera.userData.mapShare !== undefined;
-    reach.aim(target, drawn);
-    drawBuildingCover(camera, hiders.faces, hiders.choose(camera, tiles.values(), reach.holds, cover?.region, target, narrowest(camera), film.picture.height));
+    reach.aim(target, drawn); setRing(camera, ringWidth(ring, camera.position.y - target.y), drawn);
+    drawBuildingCover(camera, hiders.faces, hiders.choose(camera, tiles.values(), whole, cover?.region, target, narrowest(camera), film.picture.height));
+    far?.marks(tiles, battle?.fallen);
     film.reach(camera.userData.mapAerial && far ? far.reach : end, end);
-    far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, seconds, battle: fighting });
-    han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, seconds, camera.userData.mapHeight);
+    far?.update(camera, target, { inner, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, seconds, battle: fighting });
+    // 땅에서는 안개가 옅은 데서 넘겨주므로 가까운 물이 끝나는 줄을 먼 물이 안쪽부터 받친다.
+    han?.update(target, ring ? inner : drawn, above && far ? far.reach * Math.SQRT2 : end, shown, seconds, camera.userData.mapHeight);
     landmarksFar?.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown, above || !far ? 0 : end);
     film.far(shown && above ? far.reach : 0, onGround && far ? far.ridgeReach : 0);
   }
@@ -1103,8 +1108,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     collection.advance();
     cameraTarget.copy(target);
     if (flying) for (const tile of tiles.values()) tile.group.visible = tile.state === 'built' && readyToFly(tile) && inFlightReach(tile, target);
-    const { cells, corner } = builtCells(target, flightReach);
-    surround(camera, target, seconds, { above: true, end: flightReach, drawn: flightReach, shown: true, cells, corner });
+    const { cells, corner } = builtCells(target);
+    surround(camera, target, seconds, { above: true, end: flightReach, drawn: flightReach, cells, corner });
     if (!landing) furnish(camera, target, seconds, false, undefined, camera.position);
     sky.follow(camera);
     film.settle(ground(target.x, target.z), seconds);
@@ -1156,7 +1161,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     stands: (x, z) => Boolean(tiles.get(frame.at(x, z))?.ground),
     tiled: true,
     frame,
-    mats, partsWall, props, roofs, lighting, shareTwin, inDrawReach: reach.intersects,
+    mats, partsWall, props, roofs, lighting, shareTwin, inDrawReach: reach.intersects, stage: spans.attach,
     /** 조각을 다시 짓는다(전투의 복구: 빼고 지은 건물을 되돌린다). */
     again: rebuild,
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },
@@ -1465,18 +1470,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       queuePieces();
       fines.refine(camera, target, makingNear, lastStep);
       if (!board) {
-        const end = reachAt(target, Boolean(far)), { cells, corner, missing } = builtCells(target, gapEnd(end, touch, fighting));
-        // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the air hides everything past the end,
-        // and the far ground fills every place before the end where no tile stands. Touch devices build tiles only part of the way there.
-        if (missing) farSeen = seconds;
-        const shown = farShown({ far, above, missing, battle: battleView, since: seconds - farSeen }), drawn = shown && above ? longest : end;
+        // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the walls and the ground of the tiles stand inside a ring
+        // around the camera, the boxes and the far ground stand past it, and the air hides everything past the end.
+        const rules = fighting ? fought : explored, end = reachAt(target, Boolean(far), rules.reach), { cells, corner } = builtCells(target), { drawn, ring } = standReach(rules, { far, above, end });
         // On the ground the ridges past the end stand above the haze as they do in a photograph.
         if (far === undefined) fetchFar();
         else if (farLoads.due) {
           if (far) farLoads.mend().then(whole => { if (whole && !closed) fetchFar(); });
           else fetchFar();
         }
-        surround(camera, target, reduced ? 0 : seconds, { above, end, drawn, shown, cells, corner, battle: Boolean(battleView) });
+        surround(camera, target, reduced ? 0 : seconds, { above, end, drawn, ring, cells, corner, battle: Boolean(battleView) });
       }
       furnish(camera, target, seconds, reduced, battleView);
       sky.follow(camera);

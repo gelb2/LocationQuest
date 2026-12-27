@@ -13,7 +13,7 @@ const { camera, drawn, scene } = await import('./battle/scene.js'), { unitDraw }
 const all = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec })));
 const made = await stockAll({ cards: true }), { crowd, cards } = made;
 unitDraw.wrecks = unitDraw.enemies = true;
-const shadows = { clear() {}, lay() {} }, undo = made.drawWith(drawn, shadows);
+const shadows = { clear() {}, lay() {}, ahead: () => () => {} }, undo = made.drawWith(drawn, shadows);
 after(() => { undo(); made.dispose(); });
 
 Object.assign(camera, { fov: 44, aspect: 16 / 9, near: .5, far: 9500 }); camera.updateProjectionMatrix();

@@ -118,7 +118,8 @@ test('풀 네 칸이 가득 차면 먼저 쓴 칸만 돌린다. 멈춤·정리 �
   const enemy = foe(3);
   const { salvo, fire, breach, bursts } = play(t, [enemy]);
   const meshes = salvo.meshes.slice(), geometry = meshes.map(mesh => mesh.geometry), material = meshes.map(mesh => mesh.material);
-  assert.equal(meshes.length, 12);
+  // 한 칸에 불꽃과 연기, 모형의 세 단계다.
+  assert.equal(meshes.length, 20);
   salvo.warm(true);
   assert.ok(meshes.every(m => m.visible));
   salvo.warm(false);
@@ -177,15 +178,17 @@ test('살보의 모형은 삼각형이 모두 바깥을 향하고 색 좌표가 
 
 test('네 칸의 여덟 발은 모형과 그림을 공유하고 작전이 끝나면 그림을 한 번만 지운다', t => {
   const { salvo, fire, breach, voices } = play(t, [foe(1)]);
-  const source = salvo.meshes[1], paint = source.material.uniforms.paint.value;
-  for (let i = 0; i < salvo.meshes.length; i += 3) {
-    const [ribbon, body, smoke] = salvo.meshes.slice(i, i + 3);
-    assert.equal(smoke.geometry.attributes.position, salvo.meshes[2].geometry.attributes.position);
+  const [, ...sources] = salvo.meshes.slice(0, 4), paint = sources[0].material.uniforms.paint.value;
+  for (let i = 0; i < salvo.meshes.length; i += 5) {
+    const [ribbon, ...rest] = salvo.meshes.slice(i, i + 5), smoke = rest.pop();
+    assert.equal(smoke.geometry.attributes.position, salvo.meshes[4].geometry.attributes.position);
     assert.equal(smoke.material.uniforms.age, ribbon.material.uniforms.age);
-    assert.equal(body.geometry.instanceCount, 8);
-    assert.equal(body.material.uniforms.paint.value, paint);
-    for (const a of ['position', 'normal', 'uv']) assert.equal(body.geometry.attributes[a], source.geometry.attributes[a]);
-    assert.equal(body.material.uniforms.age, ribbon.material.uniforms.age);
+    for (const [tier, body] of rest.entries()) {
+      assert.equal(body.geometry.instanceCount, 8);
+      assert.equal(body.material.uniforms.paint.value, paint);
+      for (const a of ['position', 'normal', 'uv']) assert.equal(body.geometry.attributes[a], sources[tier].geometry.attributes[a]);
+      assert.equal(body.material.uniforms.age, ribbon.material.uniforms.age);
+    }
   }
   let freed = 0;
   paint.addEventListener('dispose', () => freed++);

@@ -5,6 +5,7 @@ import { canRetireFlight, dropEarly, farTasks, fetchTileInputs, flightSpare, ope
 import { loadBuildingSettings } from './mapped/building-settings.js';
 import { tileFrame } from './mapped/tile-index.js';
 import { hooks } from './battle/hooks.js';
+import { drawRules } from './shared/draw-rules.js';
 
 const frame = { size: 960, at: (x, z) => Math.floor(x / 960) + '_' + Math.floor(z / 960) };
 const tile = (id, x, visible = false) => ({ id, offset: [x, 0], group: { visible }, flightWarmed: true });
@@ -287,12 +288,14 @@ test('주행 중에는 도로를 열 일곱 묶음을 먼저 만들고 선로와
   assert.ok(rank('here', 0, 'far 3') < rank('side', 750, 'far 3'));
 });
 
-test('터치 기기는 탐색에서 위에서 볼 때만 820m까지 열고, 전투와 투입 준비에서는 440m로 돌아간다', () => {
-  assert.deepEqual(tileReach(true, { above: true }), { open: 820, keep: 940 });
-  assert.deepEqual(tileReach(true, { above: false }), { open: 440, keep: 940 });
-  assert.deepEqual(tileReach(true, { above: true, staging: true }), { open: 440, keep: 940 }, '출발지의 조각이 쓸 칸을 넓힌 조각이 다시 채운다');
-  for (const above of [false, true]) assert.deepEqual(tileReach(true, { above, battle: true }), { open: 440, keep: 560 });
-  for (const above of [false, true]) for (const battle of [false, true]) assert.deepEqual(tileReach(false, { above, battle }), { open: 820, keep: 1500 });
+test('조각을 여는 거리는 조건표의 값이다. 터치 기기는 탐색에서 위에서 볼 때만 데스크톱만큼 연다', () => {
+  const { reach: phone } = drawRules({ touch: true }), { reach: fought } = drawRules({ touch: true, battle: true }), { reach: desk } = drawRules();
+  assert.ok(phone.open < phone.openAbove && phone.open < fought.keep && fought.keep < phone.keep && phone.keep < desk.keep);
+  assert.deepEqual(tileReach(true, { above: true }), { open: phone.openAbove, keep: phone.keep });
+  assert.deepEqual(tileReach(true, { above: false }), { open: phone.open, keep: phone.keep });
+  assert.deepEqual(tileReach(true, { above: true, staging: true }), { open: phone.open, keep: phone.keep }, '출발지의 조각이 쓸 칸을 넓힌 조각이 다시 채운다');
+  for (const above of [false, true]) assert.deepEqual(tileReach(true, { above, battle: true }), { open: fought.open, keep: fought.keep });
+  for (const above of [false, true]) for (const battle of [false, true]) assert.deepEqual(tileReach(false, { above, battle }), { open: desk.open, keep: desk.keep });
 });
 
 test('위에서 볼 때 여는 조각은 어디를 보아도 터치 기기의 칸 11개에 출발지 조각 하나까지 들어간다', () => {

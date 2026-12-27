@@ -48,7 +48,7 @@ function rootOf(parent, i) {
 }
 
 /** 단계를 정하는 일을 차례로 `[길이, (from, to) => …]` 로 내놓는다. 앞일을 끝까지 한 뒤에 다음 일을 받는다. */
-function* rankWork(position, first, count, corners, from, total, kept, store) {
+function* rankWork(position, first, count, corners, from, total, kept, sealed, store) {
   const parent = room('parent', Int32Array, count, store), triangles = total / 3;
   yield [count, meeting(position, first, count, parent, store)];
   yield [triangles, (t, end) => {
@@ -116,20 +116,20 @@ function* rankWork(position, first, count, corners, from, total, kept, store) {
       const face = faceOf[t];
       if (face < 0) { kept[t] = 0; continue; }
       const root = owner[face], s = width(root);
-      kept[t] = levelFor(narrow[root] > all[root] / 2 ? s : Math.min(s, long[face]));
+      kept[t] = levelFor(sealed || narrow[root] > all[root] / 2 ? s : Math.min(s, long[face]));
     }
   }];
 }
 
 /** 삼각형마다 몇 단계까지 남는지 `kept` 에 적는다. 붙어 있는 덩어리의 폭과, 그 안에서 방향이 같은 면의 폭 가운데 작은 쪽으로 정한다.
- * 좁은 면이 넓이의 절반을 넘는 덩어리(원기둥, 공, 기와지붕)는 면을 빼면 구멍이 나므로 덩어리의 폭만 본다. */
-export function rankTriangles(position, first, count, corners, from, total, kept) {
-  for (const [length, run] of rankWork(position, first, count, corners, from, total, kept)) run(0, length);
+ * 좁은 면이 넓이의 절반을 넘는 덩어리(원기둥, 공, 기와지붕)와 닫힌 껍질(`sealed`)은 면을 빼면 구멍이 나므로 덩어리의 폭만 본다. */
+export function rankTriangles(position, first, count, corners, from, total, kept, sealed = false) {
+  for (const [length, run] of rankWork(position, first, count, corners, from, total, kept, sealed)) run(0, length);
 }
 
 /** 같은 일을 `chunk` 개마다 쉬어 가며 한다. 삼각형이 수만 개인 덩어리 하나를 한 번에 재면 한 장을 넘긴다. `store` 는 부르는 쪽이 빌린 자리다. */
-export function* rankSteps(position, first, count, corners, from, total, kept, chunk, store) {
-  for (const [length, run] of rankWork(position, first, count, corners, from, total, kept, store)) {
+export function* rankSteps(position, first, count, corners, from, total, kept, sealed, chunk, store) {
+  for (const [length, run] of rankWork(position, first, count, corners, from, total, kept, sealed, store)) {
     for (let at = 0; at < length; at += chunk) { run(at, Math.min(length, at + chunk)); yield; }
   }
 }

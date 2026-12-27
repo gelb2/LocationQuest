@@ -16,7 +16,8 @@ const makers = {
   side: b => side(b.line, b.width, { bevel: b.bevel ?? .015 }),
   sections: (b, tier) => {
     const rings = airSections(b, tier);
-    return Object.assign(loft(rings, { crease: b.crease ?? .4, caps: b.caps }), { userData: { strips: rings[0].length, spans: rings.length - 1 } });
+    const geo = loft(rings, { crease: b.crease ?? .4, caps: b.caps });
+    return Object.assign(geo, { userData: geo.userData.grid });
   },
   foil: b => foil(b),
   box: b => box(...b.size, b.bevel ?? .015),
@@ -45,8 +46,13 @@ function slats(yard, frame, { line, y, bars = 6, r = .012, lean = 0 }, flip) {
 /** 매듭이 달린 그물: line 은 위 가장자리 [x, y, z], drop 만큼 늘어진다. */
 function net(yard, frame, { line, drop = .28, step = .11, rows = 3 }, flip) {
   const spots = []; for (let j = 0; j + 1 < line.length; j++) { const [p, q] = [line[j], line[j + 1]], n = max(1, round(hypot(q[0] - p[0], q[2] - p[2]) / step)); for (let k = 0; k < n + (j + 2 === line.length ? 1 : 0); k++) spots.push(p.map((v, i) => mix(v, q[i], k / n))); }
-  const at = (p, r) => [p[0] * flip * (1 - .03 * r), p[1] - drop * r / rows, p[2] * (1 - .012 * r)];
-  spots.forEach((p, i) => { for (let r = 0; r <= rows; r++) { if (r < rows) yard.add(rod(at(p, r), at(p, r + 1), .005, 3), 'cloth', { frame, thin: true, cast: false }); if (r && i + 1 < spots.length) yard.add(rod(at(p, r), at(spots[i + 1], r), .005, 3), 'cloth', { frame, thin: true, cast: false }); if (r) yard.add(box(.026, .026, .026, 0), 'paint', { frame, at: at(p, r), thin: true, cast: false }); } });
+  const at = (p, r) => [p[0] * flip * (1 - .03 * r), p[1] - drop * r / rows, p[2] * (1 - .012 * r)], thread = (a, b) => yard.add(rod(a, b, .005, 3), 'cloth', { frame, thin: true, cast: false });
+  if (yard.tier) { // 매듭마다 끊지 않고 곧은 실 하나로 잇는다
+    for (const p of spots) thread(at(p, 0), at(p, rows));
+    for (let r = 1; r <= rows; r++) for (let j = 0; j + 1 < line.length; j++) thread(at(line[j], r), at(line[j + 1], r));
+    return;
+  }
+  spots.forEach((p, i) => { for (let r = 0; r <= rows; r++) { if (r < rows) thread(at(p, r), at(p, r + 1)); if (r && i + 1 < spots.length) thread(at(p, r), at(spots[i + 1], r)); if (r) yard.add(box(.026, .026, .026, 0), 'paint', { frame, at: at(p, r), thin: true, cast: false }); } });
 }
 /** 옆치마: z 는 칸의 경계, low 는 칸 아래 모양(0 평평, 양수면 가운데가 그만큼 내려온 톱니), tiles 는 칸마다 붙는 네모 장갑의 가로·세로 수. */
 function skirt(yard, { x, y, z, low = 0, thick = .04, tiles, step = 0, bolts = true, lean = 0 }) {
@@ -102,7 +108,6 @@ function foil({ plan, thick, dihedral = 0 }) {
 }
 
 function place(yard, b, home) {
-  if (yard.tier < (b.minTier ?? 0) || yard.tier > (b.to ?? 2)) return;
   const frame = b.on ?? home; if (b.part) { if (!fittings[b.part]) throw new Error('모르는 부품: ' + b.part); return fittings[b.part](yard, frame, b); }
   if (!makers[b.is]) throw new Error('모르는 덩어리: ' + b.is);
   const profile = b.is === 'foil' && b.profile ? airfoil(b, yard.tier) : null;
@@ -204,7 +209,7 @@ export function formed(yard, spec) {
   } else {
     const thick = .05, ground = thick + .012, wheels = gear.wheels.map(z => ({ z, y: ground + gear.r, r: gear.r })), [idler, drive] = [gear.idler, gear.drive].map(([z, y, r]) => ({ z, y, r })), loop = trackPath([...wheels, idler, drive], gear.sag ?? .03), pitch = gear.pitch ?? .16;
     for (const s of [1, -1]) {
-      for (const w of wheels) { roadWheel(yard, { x: s * gear.x, y: w.y, z: w.z, r: gear.r, width: gear.w * .72, side: s, hole: gear.holes }); if (gear.ribs && !yard.tier) for (let i = 0; i < gear.ribs; i++) { const a = i / gear.ribs * PI * 2; yard.add(box(.03, gear.r * .5, .045, .008), 'paint', { at: [s * (gear.x + gear.w * .3), w.y + cos(a) * gear.r * .52, w.z + sin(a) * gear.r * .52], rot: [a, 0, 0], wheel: { y: w.y, z: w.z, k: 1 / gear.r, r: gear.r }, zone: 'wheel' }); } yard.add(box(.1, .13, .42, .03), 'steel', { at: [s * (gear.x - gear.w * .55), w.y + .12, w.z + .2], rot: [.5, 0, 0] }); }
+      for (const w of wheels) { roadWheel(yard, { x: s * gear.x, y: w.y, z: w.z, r: gear.r, width: gear.w * .72, side: s, hole: gear.holes }); if (gear.ribs) for (let i = 0; i < gear.ribs; i++) { const a = i / gear.ribs * PI * 2; yard.add(box(.03, gear.r * .5, .045, .008), 'paint', { at: [s * (gear.x + gear.w * .3), w.y + cos(a) * gear.r * .52, w.z + sin(a) * gear.r * .52], rot: [a, 0, 0], wheel: { y: w.y, z: w.z, k: 1 / gear.r, r: gear.r }, zone: 'wheel' }); } yard.add(box(.1, .13, .42, .03), 'steel', { at: [s * (gear.x - gear.w * .55), w.y + .12, w.z + .2], rot: [.5, 0, 0] }); }
       roadWheel(yard, { x: s * gear.x, y: idler.y, z: idler.z, r: idler.r, width: gear.w * .6, side: s }); sprocket(yard, { x: s * gear.x, y: drive.y, z: drive.z, r: drive.r, width: gear.w * .8, side: s, teeth: gear.teeth ?? 12 });
       for (const [z, y, r] of gear.rollers ?? []) yard.add(tube(r, r, gear.w * .5, yard.seg(12), 'x'), 'rubber', { at: [s * gear.x, y, z] });
     }

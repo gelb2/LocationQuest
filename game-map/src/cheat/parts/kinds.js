@@ -20,7 +20,7 @@ export const kinds = {
 /** 전투 장면의 이름. 묶음이나 재질의 이름이 이 꼴로 시작하면 그 종류다. */
 const battleNames = [
   // 적과 잔해를 기종별로 묶은 메시. 그림자는 둘이 한 메시라 끌 때 그리는 쪽에서 뺀다(battle/unit-draw.js 의 hidden).
-  ['enemies', /^(Enemies |Impostor enemy)/], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/],
+  ['enemies', /^(Enemies |Impostor enemy)/], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/], ['tank', /^(?:Player |Impostor player)/],
   ['dust', /^Battle dust/], ['grit', /^Battle grit/], ['flames', /^Battle flames/], ['flak', /^Battle flak/], ['sprites', /^Battle sprites/], ['cracks', /^Battle crack/],
   ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows|Impostor blast)/], ['ruins', /^(?:Ruin wall|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
 ];
@@ -45,7 +45,7 @@ const mapNames = [
   ['named', /^(?:Named buildings|Building parts|Jongno named buildings|Seoul civic buildings|동대문디자인플라자|N Seoul Tower|Bongeunsa|관훈동|삼원빌라|stadium|Parts (?:model|wall))/],
 ];
 /** 이름 없는 건물 조각은 `userData.part` 로 가른다. */
-const partKinds = { facade: 'walls', foundation: 'walls', fortress: 'walls', hallTimber: 'walls', roof: 'roofs', tile: 'roofs', hallRoof: 'roofs', laneWhite: 'words', laneYellow: 'words', laneBlue: 'words', lanes: 'words' };
+const partKinds = { facade: 'walls', foundation: 'walls', fortress: 'walls', hallTimber: 'walls', roof: 'roofs', tile: 'roofs', hallRoof: 'roofs', fortressCap: 'roofs', laneWhite: 'words', laneYellow: 'words', laneBlue: 'words', lanes: 'words' };
 const find = (table, name) => name ? table.find(([, test]) => test.test(name))?.[0] : undefined;
 
 /** 이름 하나로 찾은 종류. 없으면 undefined. */

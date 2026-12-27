@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { drawRules, hold } from '../shared/draw-rules.js';
+import { skywardLayer } from './detail-range/names.js';
 import { instanceDither, stepLod } from './lod.js';
 import { touch } from './picture-size.js';
 import { slopeAttribute, slopeLit } from './relief.js';
@@ -72,6 +73,8 @@ function poolOf(group, { wood, leaves }, bark, leaf, capacity) {
     const mesh = new THREE.InstancedMesh(body, material, capacity);
     mesh.name = geometry === wood ? 'Near tree trunks' : 'Near trees';
     instanceDither(material);
+    // 지붕과 같은 층에 둔다. 본 화면과 그림자는 이 층을 그리고 물의 거울은 그리지 않는다. 거울에는 먼 나무 그림이 이 자리에 선다.
+    mesh.layers.set(skywardLayer);
     mesh.count = 0;
     mesh.boundingSphere = sphere;
     mesh.frustumCulled = true;
