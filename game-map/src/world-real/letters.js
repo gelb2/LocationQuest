@@ -44,7 +44,7 @@ function letterTexture(data, width, height, format) {
 /** 간판 재질과 그 그림 자리. 조각 칸처럼 한 번 만들어 돌려 쓴다: 새 조각은 빌린 재질의 그림에 그리고, 떠난 조각은 GPU 의 그림을 놓고 돌려준다.
  * `made` 는 새로 만든 재질을 지도가 맡게 한다. */
 export function signPool(made = () => {}) {
-  const lent = new Set(), kinds = { 'Shop signs': { roughness: .62, spare: [] }, 'Blade signs': { roughness: .6, spare: [] } };
+  const lent = new Set(), kinds = { 'Shop signs': { roughness: .62, spare: [] } };
   function make(name) {
     const map = letterTexture(new Uint8Array(1), 1, 1, THREE.RedFormat);
     map.wrapS = THREE.RepeatWrapping;
@@ -87,39 +87,79 @@ function refill(map, data, width, height) {
 /** 간판 그림의 가로세로 비율. 이름판과 같다. */
 export const signScale = sizes.print;
 
-/** Paints sign boards a row at a time, as a canvas would in full colour, and keeps one byte a texel: how much of it is ink.
- * `draw(ctx, name, left)` letters a board whose ink is already the fill. Yields every row: eight of a wide sheet take 14 ms.
- * `width` and `cell` are the desktop's; the picture is `signScale` times that on each side.
+/** 간판 그림의 폭과 두 칸의 크기(데스크톱 화소). 가게 간판은 가로로 긴 칸, 돌출 간판은 세로로 긴 칸이다. */
+const sheetWide = 4096, boardCell = { width: 176, height: 32 }, bladeCell = { width: 40, height: 204 };
+const across = Math.floor(sheetWide / boardCell.width), upright = Math.floor(sheetWide / bladeCell.width), stacked = 6, band = 208;
+/** 한 조각이 담는 이름의 상한. */
+export const signMost = { boards: across * 64, blades: 125 };
+
+/** 가게 간판 `boards` 개와 돌출 간판 `blades` 개를 한 장에 놓는다. 돌출 간판은 위쪽 띠에 세우고, 띠의 남는 폭에는 가게 간판을 여섯 줄씩 채운다. 나머지 가게 간판은 그 아래에 한 줄씩 놓는다.
+ * `blocks` 는 한 걸음에 그릴 묶음이다. 칸(`cells`)의 자리는 묶음의 왼쪽 위에서 잰다. */
+export function signPlan(boards, blades) {
+  const blocks = [], places = { board: [], blade: [] }, bands = Math.ceil(blades / upright);
+  function add(kind, left, top, size, cells) {
+    const block = { left, top, width: 0, height: size.height, cells: [] };
+    for (const [x, y] of cells) {
+      const index = places[kind].push([left + x, top + y]) - 1;
+      block.cells.push({ kind, index, left: x, top: y, ...size });
+      block.width = Math.max(block.width, x + size.width); block.height = Math.max(block.height, y + size.height);
+    }
+    blocks.push(block);
+  }
+  const line = (from, to, wide) => Array.from({ length: to - from }, (_, i) => [i * wide, 0]);
+  let placed = 0;
+  for (let row = 0; row < bands; row++) {
+    const count = Math.min(upright, blades - row * upright), top = row * band, free = Math.floor((sheetWide - count * bladeCell.width) / boardCell.width), first = sheetWide - free * boardCell.width;
+    for (let from = 0; from < count; from += 25) add('blade', from * bladeCell.width, top, bladeCell, line(from, Math.min(count, from + 25), bladeCell.width));
+    for (let from = 0; from < free && placed < boards; from += 5) {
+      const wide = Math.min(5, free - from), cells = Array.from({ length: Math.min(boards - placed, wide * stacked) }, (_, i) => [i % wide * boardCell.width, Math.floor(i / wide) * boardCell.height]);
+      placed += cells.length;
+      add('board', first + from * boardCell.width, top, boardCell, cells);
+    }
+  }
+  const under = bands * band, rows = Math.ceil((boards - placed) / across);
+  for (let row = 0; row < rows; row++, placed += across) add('board', 0, under + row * boardCell.height, boardCell, line(0, Math.min(across, boards - placed), boardCell.width));
+  const height = Math.max(boardCell.height, under + rows * boardCell.height);
+  return {
+    width: sheetWide, height, blocks,
+    /** 칸의 그림 좌표: 왼쪽, 오른쪽, 아래, 위. 이웃 칸이 번지지 않게 `inset` 만큼(칸에 대한 몫) 안쪽을 읽는다. */
+    corners(kind, index, name, [aside, inside] = [.01, .05]) {
+      const [left, top] = places[kind][index], { width, height: tall } = kind === 'board' ? boardCell : bladeCell, ride = signKind(name);
+      return [signAcross((left + width * aside) / sheetWide, ride), signAcross((left + width * (1 - aside)) / sheetWide, ride), 1 - (top + tall * (1 - inside)) / height, 1 - (top + tall * inside) / height];
+    },
+  };
+}
+
+/** Paints sign boards a block at a time, as a canvas would in full colour, and keeps one byte a texel: how much of it is ink.
+ * `draw(ctx, cell)` letters a board whose ink is already the fill. Yields every block: eight rows of 23 boards take 14 ms.
+ * The sizes of `plan` are the desktop's; the picture is `signScale` times that on each side. `nameOf` gives the name of a cell.
  * `into` gives the texture that takes the picture, asked for once it is painted; without it a new one is made. */
-export function* signSheet(wide, big, names, draw, into) {
-  const { columns } = big, cell = { width: big.width * signScale, height: big.height * signScale }, width = wide * signScale;
-  const rows = Math.max(1, Math.ceil(names.length / columns)), height = rows * cell.height;
-  const data = new Uint8Array(width * height), canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = cell.height;
+export function* signSheet(plan, nameOf, draw, into) {
+  const width = plan.width * signScale, height = plan.height * signScale, data = new Uint8Array(width * height), canvas = document.createElement('canvas');
+  canvas.width = Math.max(...plan.blocks.map(block => block.width)) * signScale;
+  canvas.height = Math.max(...plan.blocks.map(block => block.height)) * signScale;
   const ctx = paper(canvas);
   ctx.scale?.(signScale, signScale);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  for (let row = 0; row < rows; row++) {
-    if (row) yield;
-    const line = names.slice(row * columns, (row + 1) * columns);
-    ctx.clearRect(0, 0, wide, big.height);
-    line.forEach((name, column) => {
-      const [board, ink] = signBoards[signKind(name)];
+  for (const [order, block] of plan.blocks.entries()) {
+    if (order) yield;
+    ctx.clearRect(0, 0, block.width, block.height);
+    for (const cell of block.cells) {
+      const [board, ink] = signBoards[signKind(nameOf(cell))];
       ctx.fillStyle = board;
-      ctx.fillRect(column * big.width, 0, big.width, big.height);
+      ctx.fillRect(cell.left, cell.top, cell.width, cell.height);
       ctx.fillStyle = ink;
-      draw(ctx, name, column * big.width);
-    });
-    const pixels = ctx.getImageData(0, 0, width, cell.height).data;
-    line.forEach((name, column) => {
-      const { channel, table } = inkTables[signKind(name)];
-      for (let y = 0; y < cell.height; y++) {
-        const from = (y * width + column * cell.width) * 4 + channel, to = (height - 1 - row * cell.height - y) * width + column * cell.width;
-        for (let x = 0; x < cell.width; x++) data[to + x] = table[pixels[from + x * 4]];
+      draw(ctx, cell);
+    }
+    const wide = block.width * signScale, pixels = ctx.getImageData(0, 0, wide, block.height * signScale).data;
+    for (const cell of block.cells) {
+      const { channel, table } = inkTables[signKind(nameOf(cell))], left = cell.left * signScale, top = cell.top * signScale, across = cell.width * signScale, down = cell.height * signScale;
+      for (let y = 0; y < down; y++) {
+        const from = ((top + y) * wide + left) * 4 + channel, to = (height - 1 - block.top * signScale - top - y) * width + block.left * signScale + left;
+        for (let x = 0; x < across; x++) data[to + x] = table[pixels[from + x * 4]];
       }
-    });
+    }
   }
   canvas.width = canvas.height = 0;
   if (into) {
