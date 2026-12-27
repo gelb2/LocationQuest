@@ -1,6 +1,6 @@
 // 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 // 작전 길 네 갈래와 목적지 이동 156쌍을 자동 주행으로 달려, 5초 동안 3m 를 줄이지 못한 자리와 곧은 거리의 두 배 넘게 도는 자리를 표로 낸다.
-// 길 142개, 1,577km를 달린다. 표는 끝에 한 번 나오고, 그 전에는 길 스무 개마다 몇 번째인지 낸다.
+// 길 166개, 1,833km를 달린다. 표는 끝에 한 번 나오고, 그 전에는 길 스무 개마다 몇 번째인지 낸다.
 //   node verification/drive/run.mjs [결과.json]
 import { writeFileSync } from 'node:fs';
 import { places, plans, routes, follow, field, navigation, roadGrid } from './world.mjs';
