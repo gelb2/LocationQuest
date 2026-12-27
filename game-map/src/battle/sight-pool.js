@@ -37,7 +37,7 @@ export function sightPool(parent, template, singles = 1024, groups = 128) {
         // 화면 밖을 거르는 공도 원래 물체의 것을 옮긴다. 아직 재지 않았거나 다른 단계의 도형을 그리면 여기서 잰다.
         if (object.boundingSphere && picture.geometry === object.geometry) picture.boundingSphere.copy(object.boundingSphere);
         else picture.computeBoundingSphere();
-      } else picture.boundingSphere = object.boundingSphere;
+      } else picture.boundingSphere = picture.geometry === object.geometry ? object.boundingSphere : undefined;
       picture.visible = true;
       return picture;
     },
