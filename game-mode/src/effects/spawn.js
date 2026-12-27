@@ -216,6 +216,7 @@ export function releaseFireAt(index) {
 }
 
 export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, grav = 0, additive = false, opacity = 0.78, useCloud = false, rotVel = 0, peakSize = null, peakT = 0.28, delay = 0, wind = null, colorEnd = null }) {
+  if (field.smokeless) return;
   const map = useCloud ? cloudTex : softTex, alpha = delay > 0 ? 0 : opacity;
   const p = session.particles.dequeue(), sp = p.sp;
   if (session.layer) {
