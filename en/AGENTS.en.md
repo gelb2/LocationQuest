@@ -74,6 +74,12 @@ Detect when an answer that ignores these conditions is about to be output. If on
 - Do not delete or reset devices created by other sessions or projects, or devices the user uses.
 - Evidence: on 2026-12-05, 35 iOS simulators took 99.2GB and 9 Android virtual devices took 48.0GB. One booted device takes 5~12GB, and macOS shows this space as system data.
 
+## Build cleanup (2026-12-28 user directive)
+
+- Keep only the newest cheat build and release build of each kind (platform, edition, app identifier). Older builds are deleted after a new build has been seen running, right after a production release, when a worktree is cleaned up, and every day at 04:30. [Build cleanup](INFRASTRUCTURE-MIGRATION-CANON.en.md#build-cleanup)
+- To keep one more for a comparison, write its path, the reason, and when to delete it in the [keep list](../scripts/clean-builds/README.md#하나를-더-남길-때).
+- When a build goes to a new place, add that place to the [table of places](../scripts/clean-builds/places.mjs). Places outside the table are not cleaned.
+
 ## Closing test browsers
 
 After the work succeeds, fails, or stops, close any Chrome or Chromium instances launched for this task through normal shutdown and check for remaining processes. Leave browsers opened by the user and processes from other sessions alone. Force-stop a recorded PID only if normal shutdown fails. [Test browser procedure](INFRASTRUCTURE-MIGRATION-CANON.en.md#browsers-used-for-checks)

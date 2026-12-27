@@ -272,6 +272,30 @@ On 2026-12-05, at the user's direction, the LocationQuest team adopted the Heavy
 
 The [test](../verification/check_team_artifacts.py) uses a disposable repository to cover success, failure, Ctrl-C, SIGTERM, leftover processes, and cleanup when the limit is exceeded. For cleanup, it checks that captures survive in directories containing source data (`.json` tiles, scripts, and captures), directories with `.keep-source`, directories with recently changed files, directories where another process has a file open, and directories that a process takes as an argument. It also checks that a build survives when a process works inside its worktree, a server listens on the role's team port from outside the worktree, a server listens on another team port from inside the worktree, or a process takes the worktree as an argument (the test shifts the ports to start at 47310). It verifies that the tool deletes only captures and step logs in other directories, records their sizes in `retention-log`, and skips files and directories that are already gone.
 
+### Build cleanup
+
+2026-12-28 user directive: "Look at HeavyMach 1 and 2 and MachDefense: the thing that throws away cheat builds and release builds, except the latest version, periodically at set points. Bring in exactly that, so the builds do not eat all the space."
+
+The session set the rules below after reading the hub's `tools/maintenance`. The [build cleanup tool](../scripts/clean-builds/README.md) goes through the main checkout and every worktree and deletes the separately baked builds (`.local-data`, the Android output, Xcode's shared folder), keeping the newest one of each kind. The retention tool above handles `.next`, game-map/dist, and `public/game-map`.
+
+- **Kind.** Builds with the same platform (web, Mac, Windows, iPhone and iPad, Android), the same edition (release or cheat), and the same app identifier are one kind. Device and simulator builds for iPhone and iPad count separately, as do an Android apk and aab. An app built under the former bundle ID counts as an older build of the new name.
+- **Newest.** The time the executable or `index.html` was written decides. A build without an executable cannot be the newest. A copy re-signed for an experiment is the newest only when there is no original.
+- **Also kept.** One web build whose game sources match the version in production, a build that a kept build uses through a link, and anything the [keep list](../scripts/clean-builds/README.md#하나를-더-남길-때) names with a path, a reason, and a time to delete it. A line past its time has no effect. The commit of a web build is read from the `commit` file in the build folder. Without one, the table shows `모름`.
+- **Skipped.** Anything changed within the past hour, open in a program, or named in a running program's command; the web builds of a worktree where a server is running; every build of a worktree where a build is running; and anything containing files tracked by Git. The tool checks again right before deleting. Afterward it compares the hash of each kept build's executable with the one from before.
+- **Places.** The tool searches only the [table of places](../scripts/clean-builds/places.mjs). Sources and originals, saved data, `.secrets`, measurements, pictures and records, tools, build caches, and Time Machine restore points are not in the table. It does not follow symbolic links. A file that a person put in a web build folder stays.
+- **Space freed.** Content shared between APFS clones is counted once, when the last clone goes. If a Time Machine restore point still holds the deleted files, the free space grows when macOS removes that point.
+- **Record.** What was deleted, what was kept, why, and the space freed go to `last.json` and `previous.json` in `<팀 상태 폴더>/clean-builds`. Only the last two cleanups that deleted something are kept.
+
+| When it deletes | Called from |
+| --- | --- |
+| After a new cheat build has been seen running | [Weapon check of the cheat build](../verification/cheat/arsenal.mjs) (`npm run check:arsenal`), [cheat build check](../verification/cheat/run.py) (`npm run check:cheat`) |
+| After a new Mac app has run its script to the end | [Desktop run check](../desktop/tauri/scripts/play.mjs) |
+| After a production release has its version tag | [Release command](../.agents/team/release.sh) |
+| When a worktree is cleaned up | The [leftover check](../.agents/team/tools/leftovers.sh) counts deletable builds as leftovers. Delete them with `npm run clean:builds -- --apply` |
+| Every day at 04:30 | [Schedule](../scripts/clean-builds/schedule.sh). The sibling games' cleanup runs at 04:00 |
+
+If a cleanup fails, the reason is printed and the result of the check or release that called it stays as it was.
+
 ### Mac Storage Guardian cleanup list
 
 On 2026-12-06, the user configured Mac Storage Guardian to delete files on this Mac periodically. The lists below show what Guardian can delete and what it must keep in LocationQuest. Guardian deletes eligible items only if they have been unchanged for more than 7 days.

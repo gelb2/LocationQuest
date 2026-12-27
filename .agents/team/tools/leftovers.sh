@@ -1,5 +1,5 @@
 #!/bin/bash
-# leftovers.sh — what a merge into develop or main, or a release, left on this Mac. Read only.
+# leftovers.sh — what a merge into develop or main, or a release, left on this Mac, older builds included. Read only.
 # Prints one line per leftover and ends with 3 when there is any, 0 when there is none.
 # [작업 종료 위생](../../../AGENTS.md#로컬-잔여물-금지-사용자-지시-2026-12-04)
 COMMON=$(git rev-parse --path-format=absolute --git-common-dir) || exit 1
@@ -37,6 +37,17 @@ while read -r BRANCH HEAD TREE; do
   remote "$HEAD" || left "브랜치 $BRANCH: 원격에 없는 커밋 $(git rev-parse --short "$HEAD")"
   [ -z "$TREE" ] && merged "$HEAD" && left "브랜치 $BRANCH: 머지가 끝났다. git branch -d"
 done < <(git for-each-ref --format='%(refname:short) %(objectname) %(worktreepath)' refs/heads)
+
+# 앞선 정식·치트 빌드도 남은 것이다. 보존 목록에 있는 것, 쓰는 중인 것, 한 시간 안에 바뀐 것은 세지 않는다.
+CLEAN="$(dirname "$0")/../../../scripts/clean-builds.mjs"
+if [ -f "$CLEAN" ]; then
+  BUILDS=$(node "$CLEAN" --left 2>&1)
+  case $? in
+    0) ;;
+    3) while read -r LINE; do left "$LINE"; done <<< "$BUILDS" ;;
+    *) echo "빌드를 살피지 못했다: $(tail -1 <<< "$BUILDS")" ;;
+  esac
+fi
 
 [ $FOUND = 0 ] && { echo "남은 것 없음"; exit 0; }
 exit 3

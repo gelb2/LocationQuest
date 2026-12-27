@@ -11,6 +11,7 @@ from pathlib import Path
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import time
 from urllib.parse import urlsplit
@@ -618,4 +619,12 @@ if __name__ == '__main__':
     def stopped(_signal, _frame):
         raise KeyboardInterrupt()
     signal.signal(signal.SIGTERM, stopped)
-    raise SystemExit(main())
+    code = main()
+    if code == 0:
+        # 새 치트 빌드가 돌아간 것을 확인했으므로 앞선 빌드를 치운다. 정리가 실패해도 검사 결과는 그대로다.
+        # 정본: [빌드 정리](../../INFRASTRUCTURE-MIGRATION-CANON.md#빌드-정리)
+        try:
+            subprocess.run(['node', str(ROOT / 'scripts/clean-builds.mjs'), '--apply', '--why=치트 빌드 검사'], stdout=sys.stderr, timeout=600, check=True)
+        except (OSError, subprocess.SubprocessError) as error:
+            print('빌드 정리를 끝내지 못했다. 검사 결과는 그대로다:', error, file=sys.stderr)
+    raise SystemExit(code)
