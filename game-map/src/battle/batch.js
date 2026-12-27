@@ -175,6 +175,9 @@ function groundPool(capacity, setFor, bank, dispose) {
   };
 }
 
+/** 한 장에 훑을 물체를 고르는 자리. `entries(맡긴 물체의 표, 묶음의 표)` 가 주는 것만 훑는다. 비어 있으면 모두 훑는다. */
+export const walked = { entries: undefined };
+
 /** `userData.still` 인 물체(잔해, 다 쓰러진 전신주)는 한 번만 적고, 더하거나 뺄 때만 다시 적는다. `userData.color` 는 인스턴스 색이다. */
 export function makeBatches(parent) {
   let sealed = false, away = false, spares, shadows, walls, inReach;
@@ -406,7 +409,7 @@ export function makeBatches(parent) {
     sync() {
       walls?.sync(shadows);
       for (const set of sets.values()) if (!set.still || set.dirty) set.n = 0;
-      for (const { root, parts, still } of roots.values()) {
+      for (const { root, parts, still } of walked.entries?.(roots, sets) ?? roots.values()) {
         if (still) { for (const { mesh, set } of parts) if (set.dirty) write(set, mesh); continue; }
         if (away || !root.visible) continue;
         root.updateMatrixWorld();
