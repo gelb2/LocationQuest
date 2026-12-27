@@ -48,7 +48,17 @@ Small awnings descend outwards on each side of the entrance. The sills and edges
 
 ## Shinsegae Department Store Main Building
 
-Use `11140000000450` to search the list. The matching footprint in tile `-13_-1` belongs to `gis_buildings/11140000004500`. 60 x 52 m, body 22.4 m, attic 26.3 m. Slanted front facing the fountain, two balconies, clock, gold cornice lighting, SHINSEGAE sign. Evidence: [front](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_in_Seoul.jpg), [at night](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_Main_Store_at_night_01.JPG). Rear: no photo.
+`gis_buildings/11140000004500` (tile `-13_-1`, list suffix 00450). The footprint spans 60.8 × 52.2 m. The street cornice rises to 25.03 m and the raised corner to 26.7 m. The [fountain view](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_in_Seoul.jpg) and [night view](https://commons.wikimedia.org/wiki/File:Shinsegae_Department_Store_Main_Store_at_night_01.JPG) show six bays to the left and five to the right. The door, clock, 新世界 plaque, curved balcony and SHINSEGAE sign face the fountain on the rounded corner. The aerial view shows a curved corner by the fountain, a pale rooftop path on the east, a dark roof and grid on the west, and two lengths of green metal with rounded bends. The [oblique view](https://heypop.kr/n/125419/) shows the side windows and roof equipment. Four rows of windows continue around the [left corner](https://cdn.4travel.jp/img/thumbnails/imk/tips_pict/11/36/72/650x450_11367279.jpg). The [main entrance](https://www.mk.co.kr/news/economy/10862792) has lamps and a metal grille. The [balcony](https://www.red-dot.org/ko/project/timeless-moment-84069) has four round columns above the clock and brackets underneath. The [alley facing The Heritage](https://ameblo.jp/takatoro/entry-12930217803.html) has a top row of windows, two vertical stacks by the street, tall piers towards the rear and ground-floor doors. No photo of the south rear wall. Horizontal metal louvres fill the upper windows.
+
+A [close view from the entrance](https://note.com/daisuke_n74/n/n76c5536432a4) shows Roman numerals on the clock and the characters 新世界 directly below. SHINSEGAE appears both at the crown and above the entrance. Octagonal floral coffers line the underside of the balcony.
+
+The lower SHINSEGAE letters are about 0.5 m tall, starting 5.74 m above the entrance floor. The plaque beneath the clock is about 2.02 m wide.
+
+The alley wall has two runs of 17.7 m and 23.3 m, each with three bays of windows along the top. Flat piers rise through three unglazed storeys toward the back. The nameplate below the clock has light lettering on a dark ground.
+
+Vertical mullions and horizontal louvers stand in front of the curved corner glazing. The mullions are about 0.94 m apart. Use two panes behind the entrance and three panes across each upper row so the doorway and all four rows of windows remain visible at 600 m on touch screens.
+
+A [view looking up from the entrance](https://note.com/daisuke_n74/n/n76c5536432a4) shows the pale grey stone fascia curving around the doorway. The shadow, joints and pier positions suggest a projection of about 0.8 m. The nine letters follow the arc. Double scroll brackets and six recessed lights sit below the fascia. The street view shows light blue-grey reflections on the display windows.
 
 ## Former Russian Legation tower
 
