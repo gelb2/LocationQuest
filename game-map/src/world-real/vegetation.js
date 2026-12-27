@@ -450,7 +450,7 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
       if (air.parent && (kit.weatherAt !== seconds || !seconds)) {
         kit.weatherAt = seconds;
         air.parent.worldToLocal(group.localToWorld(eyeAt.copy(camera.position)));
-        kit.weather.update(eyeAt, seconds);
+        kit.weather.update(eyeAt, seconds, !camera.isPerspectiveCamera || Boolean(camera.userData.mapHigh));
       }
       near.update(camera, treeMode.value, time);
     },
