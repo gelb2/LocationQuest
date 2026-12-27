@@ -34,10 +34,11 @@ const { tile } = north;
 const house = read('-12_-1');
 const areas = [north, south, house];
 const exhibits = areas.flatMap(area => area.plans.filter(p => p.exhibit));
+// 장소 목록에 없어 landmarks/namsan.json으로 서는 두 전시관도 같은 모형 검사를 받는다.
+const models = [...exhibits, ...areas.flatMap(area => area.plans.filter(p => ['한양도성 유적전시관', '소슬금 갤러리'].includes(p.name)))];
 
-test('남산 전시·공연 시설 다섯 곳은 촬영 좌표를 유지하고 공용 현관 없이 한 동씩 대체한다', () => {
-  const kinds = new Map([['한양도성 유적전시관', '명소'], ['안중근의사기념관', '박물관'],
-    ['초전섬유 퀼트박물관', '박물관'], ['소슬금 갤러리', '미술관'], ['한국의집 민속극장', '명소']]);
+test('남산 전시·공연 시설 세 곳은 촬영 좌표를 유지하고 공용 현관 없이 한 동씩 대체한다', () => {
+  const kinds = new Map([['안중근의사기념관', '박물관'], ['초전섬유 퀼트박물관', '박물관'], ['한국의집 민속극장', '명소']]);
   assert.deepEqual(exhibits.map(p => p.name).sort(), [...kinds.keys()].sort());
   for (const { tile, ground, before, plans } of areas) {
     assert.ok(!before.some(p => p.exhibit));
@@ -52,6 +53,17 @@ test('남산 전시·공연 시설 다섯 곳은 촬영 좌표를 유지하고 �
   }
 });
 
+test('장소 목록에서 빠진 두 전시관은 모형 한 동씩이 서고 공용 현관이 없다', () => {
+  assert.deepEqual(models.slice(exhibits.length).map(p => p.name).sort(), ['소슬금 갤러리', '한양도성 유적전시관']);
+  for (const { tile, ground, plans } of [north, south]) {
+    const fronts = civicPlans(tile, ground, true, plans, hanokPlans(tile, ground), villagePlan(tile));
+    for (const p of plans.filter(p => models.slice(exhibits.length).includes(p))) {
+      assert.equal(standsIn([p], tile.structures.buildings).length, 1);
+      assert.ok(!fronts.some(f => f.name === p.name));
+    }
+  }
+});
+
 test('유적전시관 인근 필지에서 층수가 기록된 한 동만 19층을 유지한다', () => {
   for (const key of ['16273', '06150', '06853', '07197', '18764']) {
     const item = tile.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000' + key + '0');
@@ -61,7 +73,7 @@ test('유적전시관 인근 필지에서 층수가 기록된 한 동만 19층�
 });
 
 function probe(name) {
-  const p = exhibits.find(item => item.name === name);
+  const p = models.find(item => item.name === name);
   const parts = new Parts();
   namsanBuildings[name].draw(parts, p.shells, areas.find(area => area.plans.includes(p)).ground);
   assert.ok(parts.position.length && parts.position.every(Number.isFinite));
@@ -83,7 +95,7 @@ test('기념관은 가로 네 칸 세로 세 칸 모두 지붕이 있다', () =>
 
 test('성벽 보호각은 관람로 위를 덮고 앞면은 열려 있다', () => {
   const distance = probe('한양도성 유적전시관');
-  const [u, v] = exhibits.find(p => p.name === '한양도성 유적전시관').axis;
+  const [u, v] = models.find(p => p.name === '한양도성 유적전시관').axis;
   assert.ok(distance(0, 5, 4, [0, 1, 0]) < 4.1);
   assert.ok(distance(0, 5, 4, [0, -1, 0]) < 4.1);
   assert.ok(distance(0, 13, 4, [-u, 0, -v]) > 8);

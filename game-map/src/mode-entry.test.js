@@ -5,7 +5,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { descentMs, flightDescent, flightPeriod, flightPose, flightTiles, makeFlyover, openingTiles, landingArea } from './world-real/flyover.js';
+import { descentMs, flightDescent, flightTiles, makeFlyover, openingScene, openingTiles, landingArea } from './world-real/flyover.js';
 import { hasMapEntry, mapEntry } from '../../src/shared/server/map-entry.mjs';
 
 const local = name => new URL(name, import.meta.url);
@@ -46,15 +46,16 @@ test('서울의 기존 도로 시작 자리 중 지도 중심과 가장 가까�
   }
 });
 
-test('8자 비행은 90초마다 같은 경로 위를 돌고 높이는 350~900m를 유지한다', () => {
-  const eye = new Vector3(), target = new Vector3(), at = [];
-  for (let seconds = 0; seconds <= flightPeriod; seconds += .25) {
-    flightPose(seconds, 0, 0, eye, target);
-    assert.ok(eye.y >= 350 && eye.y <= 900);
-    assert.ok(eye.distanceTo(target) > 900);
-    if (seconds === 0 || seconds === flightPeriod) at.push(eye.clone());
+test('첫 화면은 초속 9m보다 느리게 미끄러지고, 한 번 오가면 같은 자리로 돌아온다', () => {
+  const flight = makeFlyover(tileFrame(seoul, 'yongsan')), { camera, target } = flight, before = new Vector3(), start = camera.position.clone();
+  for (let seconds = 0; seconds <= openingScene.period; seconds += .25) {
+    before.copy(camera.position);
+    flight.at(seconds);
+    const speed = camera.position.distanceTo(before) / .25;
+    assert.ok(speed < 9 && Math.abs(camera.position.y - start.y) < 1e-6, `${seconds}초: ${speed.toFixed(2)}m/s`);
+    assert.ok(Math.abs(camera.position.distanceTo(target) - openingScene.reach) < 1e-6);
   }
-  assert.ok(Math.hypot(at[0].x - at[1].x, at[0].z - at[1].z) < 280);
+  assert.ok(camera.position.distanceTo(start) < 1e-6);
 });
 
 test('첫 화면과 직접 연 지도는 같은 문서를 쓰고 주소가 시작 모드를 정한다', () => {
@@ -80,48 +81,21 @@ test('하강은 현재 비행 시점에서 시작해 같은 카메라로 도착�
   assert.equal(camera.fov, end.fov);
 });
 
-test('첫 비행은 가까운 조각을 먼저 받고 뒤 구간 조각은 등장 순서에 맞춘다', () => {
-  const frame = tileFrame(seoul, 'yongsan');
-  for (const [width, height] of [[1920, 1080], [390, 844], [844, 390]]) {
+test('첫 화면이 오가는 동안 어느 화면 크기에서도 지평선과 도시 밖이 들지 않고, 드는 조각은 데스크톱의 칸에 출발지와 함께 다 선다', () => {
+  const frame = tileFrame(seoul, 'yongsan'), [x, z] = frame.point(126.990997, 37.566344), start = landingArea(frame, { x, z });
+  for (const [width, height] of [[1920, 1080], [2560, 1080], [1024, 768], [1180, 820], [844, 390], [390, 844]]) {
     const flight = makeFlyover(frame);
     flight.resize(width, height);
-    const { ordered: plan, first: count } = flightTiles(flight, frame);
-    const first = plan.slice(0, count);
-    assert.ok(first.every(([, seconds]) => seconds === 0));
-    assert.equal(count, width < height ? 4 : 6);
-    assert.ok(first.some(([id]) => id === frame.at(flight.target.x, flight.target.z)));
-    assert.ok(plan.some(([, seconds]) => seconds > 60));
-    assert.equal(new Set(plan.map(([id]) => id)).size, plan.length);
-    assert.deepEqual(plan.map(([, seconds]) => seconds), plan.map(([, seconds]) => seconds).sort((a, b) => a - b));
-    const distances = first.map(([id]) => {
-      const [x, z] = frame.middle(id);
-      return Math.hypot(x - flight.camera.position.x, z - flight.camera.position.z);
-    });
-    assert.deepEqual(distances, [...distances].sort((a, b) => a - b));
+    const seen = flightTiles(flight, frame);
+    assert.equal(seen[0], frame.at(flight.target.x, flight.target.z));
+    assert.deepEqual(seen.filter(id => !seoul.tiles[id]), [], width + '×' + height);
+    assert.ok(openingTiles(seen, start).length <= 16, width + '×' + height + ': ' + openingTiles(seen, start).length);
+    assert.equal(new Set(seen).size, seen.length);
   }
 });
 
-test('로딩 완료 직후부터 7초 앞까지 보이는 조각을 출발지와 함께 한 번만 준비한다', () => {
-  const frame = tileFrame(seoul, 'yongsan');
-  for (const [w, h] of [[1920, 1080], [390, 844], [844, 390]]) {
-    const flight = makeFlyover(frame);
-    flight.resize(w, h);
-    const plan = flightTiles(flight, frame);
-    const starts = ['-12_4', '-16_4', '-12_-1', '-12_4'];
-    const ready = openingTiles(plan, starts, 16);
-    const atStart = plan.ordered.filter(([, at]) => at <= 7).map(([id]) => id);
-    assert.ok(atStart.includes('-17_3') && atStart.includes('-18_3'));
-    assert.deepEqual(new Set(ready), new Set([...starts, ...atStart]));
-    assert.equal(ready.length, new Set(ready).size);
-    assert.ok(ready.length <= 16);
-    assert.deepEqual(ready.slice(0, plan.first), atStart.slice(0, plan.first));
-  }
-});
-
-test('비행 계획이 바뀌어도 미리 읽는 칸 때문에 출발지를 밀어내지 않는다', () => {
-  const plan = { first: 2, ordered: [['a', 0], ['b', 0], ['c', 4], ['d', 6], ['e', 7], ['f', 7.1]] };
-  assert.deepEqual(openingTiles(plan, ['b', 'start'], 4), ['a', 'b', 'start', 'c']);
-  assert.deepEqual(openingTiles(plan, ['b', 'start'], 8), ['a', 'b', 'start', 'c', 'd', 'e']);
+test('로딩에서 짓는 조각은 화면에 드는 것이 먼저이고 겹치면 한 번만 짓는다', () => {
+  assert.deepEqual(openingTiles(['a', 'b'], ['b', 'start']), ['a', 'b', 'start']);
 });
 
 test('하강 전에 출발점에서 보이는 거리층이 걸친 이웃 조각도 준비한다', () => {
@@ -137,12 +111,4 @@ test('하강 전에 출발점에서 보이는 거리층이 걸친 이웃 조각�
   const corner = landingArea(frame, { x: x - 480, z: z - 480 });
   assert.equal(corner[0], '-18_0');
   assert.deepEqual(new Set(corner), new Set(['-18_0', '-19_0', '-18_-1', '-19_-1']));
-  for (const [w, h] of [[1920, 1080], [390, 844], [844, 390]]) {
-    const flight = makeFlyover(frame);
-    flight.resize(w, h);
-    const plan = flightTiles(flight, frame);
-    const tiles = openingTiles(plan, ['-12_4', '-16_4', ...corner], 16);
-    assert.ok(tiles.length <= 16 && corner.every(id => tiles.includes(id)));
-    assert.ok(plan.ordered.filter(([, at]) => at <= 7).every(([id]) => tiles.includes(id)));
-  }
 });

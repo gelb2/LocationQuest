@@ -69,19 +69,15 @@
     "height": 7.3,
     "mesh": "8e50f05970eb5f0bf2bfab40d07d4791dbd980f10463991989a79f16b6f041bc",
     "provider": "sosulguem.com",
-    "photo": "OA-15487-1061.jpg",
-    "photoSha256": "391ad0960d10c81ea00e74829bae0def1a00f4a574dead367c669c9a521e0d98",
     "film": "sosul-location.mp4",
     "filmSha256": "f22b863439b23f2efb374f5e09db2fb69d024d9218df64246f07031453a4d34a",
     "comparison": "evidence/namsan-sosul-1215.webp",
     "comparisonSha256": "7074af84da193066561ef7ca00276dd77017561867254c029c73234a8fe9f181",
     "observations": [
       "갤러리 위치 영상 13초의 삼각 격자 가로대 8개와 흰 전시대 위 꽃병",
-      "서울시 문화공간 1061 사진의 유리창과 흰 글자",
       "2층 창과 후면, 반사 및 전시물 치수는 추정이다."
     ],
     "files": {
-      "public/places/seoul-OA-15487-1061.webp": "a4081686a4993c69d05cacf8a9fa17937d8ae9eda7673b0ec31750771cf365c4",
       "game-map/src/world-real/namsan-buildings.js": "c60750477e627671f94226bc043f992528ec8021c34f817c5a59f79c2766e0fd"
     }
   },
@@ -102,7 +98,7 @@
       "창과 손잡이 치수는 추정했다. 뒷면과 실내는 확인하지 못했다."
     ],
     "files": {
-      "public/places/seoul-OA-15487-286.webp": "173d0cd210b41d4037356d918c4d4d44c769493ab770166a979882cbdf3ede4e",
+      "public/places/seoul-std-15017323-----------8668caa3b6.webp": "173d0cd210b41d4037356d918c4d4d44c769493ab770166a979882cbdf3ede4e",
       "game-map/src/world-real/namsan-buildings.js": "c60750477e627671f94226bc043f992528ec8021c34f817c5a59f79c2766e0fd"
     }
   }

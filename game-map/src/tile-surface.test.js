@@ -189,9 +189,6 @@ test('원경 지면과 상자는 조각 표시와 동시에 같은 셰이더 비
   update(tile, true);
   assert.equal(farCells.value, 4);
   assert.equal(edge.visible, true);
-  camera.userData.seoulFlight = true;
-  update(tile, true);
-  assert.equal(edge.visible, false);
 });
 
 test('신대방동 동쪽 경계는 먼 지면의 격자선과 삼각형 대각선마다 나뉘고 실제 지면 쪽을 향한다', t => {
@@ -356,13 +353,11 @@ test('하강 후 조립하는 수표동은 지면·도로·교량이 준비되�
   assert.equal(revealSurface(tile), true);
   assert.equal(tile.state, 'building');
   assert.equal(coversFar(tile), true);
-  assert.equal(coversFar(tile, true), false);
   tile.group.visible = false;
   assert.equal(coversFar(tile), false);
   landTile(tile);
   assert.equal(tile.group.visible, true);
   assert.equal(coversFar(tile), true);
-  assert.equal(coversFar(tile, true), false);
 });
 
 test('비행에서 준비한 조각은 하강 직후에도 재사용하고 반납한 칸은 가리지 않는다', () => {
@@ -372,12 +367,10 @@ test('비행에서 준비한 조각은 하강 직후에도 재사용하고 반�
   assert.equal(tile.group.visible, false);
   assert.equal(coversFar(tile), false);
   tile.flightWarmed = true;
-  assert.equal(coversFar(tile, true), true);
   landTile(tile);
   assert.equal(coversFar(tile), true);
   assert.equal(tile.group.visible, true);
   tile.slot.tile = building(tile.id);
-  assert.equal(coversFar(tile, true), false);
   assert.equal(coversFar(tile), false);
 });
 

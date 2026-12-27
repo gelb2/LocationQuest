@@ -133,13 +133,13 @@ The map screen and the connected map are split into one file per task. Use the t
 
 | Task | Old name | File now | Name now |
 | --- | --- | --- | --- |
-| Whether to draw the next picture or rest | `dirty`, `suspended`, `closed`, `veiledAt`, `veil` | `world-real/map/gate.js` | `mark`, `suspend`, `close`, `veil` (delaying the flight clock is `wait` in `flight.js`) |
+| Whether to draw the next picture or rest | `dirty`, `suspended`, `closed`, `veiledAt`, `veil` | `world-real/map/gate.js` | `mark`, `suspend`, `close`, `veil` (delaying the home screen clock is `wait` in `flight.js`) |
 | One pass per screen refresh | `frame`, building in spare time | `world-real/map/frames.js` | `frame`, `spareTime` |
 | One picture on the ground, screen size | `draw`, `resize`, `applySize` | `world-real/map/picture.js` | `draw`, `resize` |
 | Time of day and light | `named`, `easedReach`, `flow`, `relight`, `balanced`, `light` | `world-real/map/light.js` | `named`, `easedReach`, `flow`, `relight`, `set`, `move` |
-| One picture of the flight and descent, landing place | `flightFocus`, `drawFlight`, `descend`, `startFlight`, `resumeFlight`, `clearOperationPreview` | `world-real/map/flight.js` | `focus`, `draw`, `descend`, `start`, `resume`, `dropAim` |
-| Preparing tiles during the flight | `warmFlightTile`, `warmFlightPart`, `prepareFlightTile`, `beforeDescent`, `finishFlightUploads` | `world-real/map/flight-tiles.js` | `tile`, `part`, `place`, `landingView`, `uploads` |
-| Preparing the opening flight, landing, and taking off again | `prepareFlightEntry`, `leaveFlight`, `enterFlight` | `world-real/map/flight-entry.js` | `prepare` (its body is `load`), `leave`, `enter` |
+| One picture of the home screen and descent, landing place | `flightFocus`, `drawFlight`, `descend`, `startFlight`, `resumeFlight`, `clearOperationPreview` | `world-real/map/flight.js` | `focus`, `draw`, `descend`, `start`, `resume`, `dropAim` |
+| Preparing the landing tiles while the home screen is up | `warmFlightTile`, `warmFlightPart`, `prepareFlightTile`, `beforeDescent`, `finishFlightUploads` | `world-real/map/flight-tiles.js` | `tile`, `part`, `place`, `landingView`, `uploads` |
+| Preparing the home screen, landing, and going back up | `prepareFlightEntry`, `leaveFlight`, `enterFlight` | `world-real/map/flight-entry.js` | `prepare` (its body is `load`), `leave`, `enter` |
 | First picture | `firstFrame`, `gatherLights` | `world-real/map/first-picture.js` | `firstPicture`, `gatherLights` |
 | Chosen place and its close view | `shifted`, `shot`, `modelAt`, `posts`, `walls`, `showAll` | `world-real/map/places.js` | `shot`, `leave` (formerly `showAll`) |
 | Pins, markers, and the walking route | `raised`, pin creation | `world-real/map/marks.js` | `raised`, `setPins`, `rest` |
@@ -268,13 +268,15 @@ Events and places to visit in Seoul's 25 districts are shown in Korean, English,
 | Address | Page |
 | --- | --- |
 | `/en/seoul` (also `ko`, `ja`, `de`) | The 25 districts and Seoul's festivals. This is the first page to show as a portfolio. `/seoul` leads to it in the browser's language. |
-| `/en/seoul/jongno` | One district: events on now, events coming up, places to visit |
-| `/seoul-events/map.json` | The event list in four languages that the map reads |
+| `/en/seoul/jongno` | One district: events on now, events coming up, cancelled or postponed events, [events in nearby districts and annual festivals](SOURCE-PIPELINE-CANON.en.md#nearby-districts-and-annual-festivals), and places to visit with their [hours](SOURCE-PIPELINE-CANON.en.md#hours-of-museums-traditional-markets-and-palaces) |
+| `/seoul-events/map.json` | Events and places to visit in four languages, read by the map. Only those with a known position are included |
+| `/seoul-events/health.json` | Whether the last collection, pages, checks and backup are complete. The GitHub watch reads it |
 | `/seoul-events/sitemap.xml` | The addresses of the 104 pages above with their language pairs |
 
 - **Made in advance.** Pages are [HTML made once a day on the Mac](../src/features/manage-sources/districts/pages.mjs), kept under `districts/` in the R2 bucket `locationquest-maps`. The [worker](../cloudflare/districts.mjs) answers with them as they are, without waking the app server or the DB. Opening a page takes one worker request and one R2 read.
 - **Readable without scripts.** All text and links are in the HTML. The script hides events that have ended by the Korean date, moves events that have begun to `On now`, and carries the chosen language to the map.
-- **Search.** Every page has a title, a description, its canonical address, and its pairs in four languages and `x-default` (English). A district page's structured data has an `Event` for each event with a known venue (dates, venue, and any price we could read) and a `TouristAttraction` for each place to visit (`Place` for luggage storage). The first page lists the addresses of the 25 districts. Descriptions leave out counts of zero. The [search check](../src/features/manage-sources/districts/search.mjs) compares the 104 pages and the sitemap with the text on the pages. The daily job runs it before uploading and adds what is wrong to the problem list on the operator screen. To check a built folder, run `node src/features/manage-sources/districts/search.mjs <folder>`.
+- **Search.** Every page has a title, a description, its canonical address, and its pairs in four languages and `x-default` (English). A district page's structured data has an `Event` for each event with a known venue (dates, venue, any price we could read, and whether it was cancelled, postponed or moved) and a `TouristAttraction` for each place to visit (coordinates and whether it is free; `Place` for luggage storage). The first page lists the addresses of the 25 districts. Descriptions leave out counts of zero. The [search check](../src/features/manage-sources/districts/search.mjs) compares the 104 pages and the sitemap with the text on the pages. The daily job runs it before uploading and adds what is wrong to the problem list on the operator screen. To check a built folder, run `node src/features/manage-sources/districts/search.mjs <folder>`.
+- **Dates.** A permanent exhibition or tour that runs for more than a year shows only its last day.
 - **Date received.** The bottom of a page always shows the day event data was last received. After more than three days a line asks readers to check the organiser's page before going.
 - **Look.** Pages use the colours and rules of the [service screens](design/UI-CANON.en.md#service-screens). They have no card boxes or pictures.
 
