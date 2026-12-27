@@ -1,6 +1,7 @@
 // 정본: [서울 4성급 호텔 모형](../../../../../../design/landmarks/HOTEL4-CANON.md#호텔별-근거)
 // 양화로 쪽 남동면. 왼쪽 큰길 모서리에서 오른쪽으로 옥상 수영장이 이어진다.
-import { Mason, front } from '../mason.js';
+import { front } from '../mason.js';
+import { PanelMason } from './parts-hotel4-metal.js';
 import { crate, deck } from '../curtain.js';
 import { block, glazed, plain, shopfront, sides, steel } from './parts-hotel.js';
 import { coolers, doors, panels, plinth, pool, rect, reveal, roof, soffit, surface, wrapBand } from './parts-hotel4.js';
@@ -12,11 +13,12 @@ const tower = [[5.34, -2.31], [51.34, -1.41], [51.79, -15.63], [38.52, -15.89], 
   [11.5, -26.48], [11.5, -22.52], [5.34, -22.52]];
 const upper = [[5.34, -2.31], [51.98, -.53], [52.41, -15.75], ...tower.slice(3)];
 export const footprint = [base];
-const podium = 14.96, wide = 21.64, lounge = 66.2, eaves = 79.54;
-const gray = '#535b67', brass = '#ae8c57', metal = '#b1b6bf', dark = '#262b36';
+const podium = 14.96, wide = 21.64, lounge = 66.2, terrace = 74.43, eaves = 79.54;
+const gray = '#535b67', brass = '#ae8c57', metal = '#e3f2ff', dark = '#262b36';
 const clear = ['#aec8dc', '#98b5ce', '#859fba', '#a1baca'];
 const night = ['#475f76', '#53687c', '#707f8c', '#3a5165'];
-const warm = { rough: .31, metal: .29, glow: 1.2 };
+const lamp = { rough: .31, metal: .29, glow: -1.2 };
+const enamel = { rough: .32, metal: .17 };
 const pane = { rough: .14, metal: .25, glow: -.21 };
 
 function topEdge(m, skin) {
@@ -30,11 +32,13 @@ function topEdge(m, skin) {
 }
 
 function sky(m, trim) {
-  const y = 78.65, concrete = m.finish('concrete', '#686c6b');
-  roof(m, upper, y, 80, trim, concrete, .4);
-  plinth(m, rect(12, 37.65, -24.5, -10.2), y, y + 1.4, trim, concrete);
-  coolers(m, 12, 35.9, -23.95, -18.65, y + 1.42, 1.75, 7);
-  coolers(m, 16, 36.65, -17.2, -12.05, y + 1.42, 1.6, 7);
+  const y = terrace - .32, service = 78.65, concrete = m.finish('concrete', '#686c6b');
+  // 20층은 하늘이 열린 수영장이다. 뒤쪽 설비만 높은 지붕 위에 놓인다.
+  roof(m, upper, eaves, 80, trim, null, .4);
+  roof(m, tower, y, terrace, trim, concrete, .22);
+  plinth(m, rect(12, 37.65, -24.5, -10.2), y, service + 1.4, trim, concrete);
+  coolers(m, 12, 35.9, -23.95, -18.65, service + 1.42, 1.75, 7);
+  coolers(m, 16, 36.65, -17.2, -12.05, service + 1.42, 1.6, 7);
   panels(m, 10.7, 17.4, -9.75, -6.85, y + .09, 6, 3, '#49565d', '#777e7d', .055, .09);
   deck(m, front, 18.15, 27.6, y + .07, -9.8, -6.6, '#525c45');
   const timber = m.finish('wood', '#ae9e82');
@@ -52,15 +56,15 @@ function windowBay(m, f, a, b, low, high, darkSide, i, j) {
   const flip = Boolean((i + j) % 2), west = !flip;
   const left = a + (west ? .62 : .29), right = b - (west ? .26 : .6);
   const y0 = low + .48, y1 = high - .36;
-  const quad = (p, q, r, t, color, finish = steel) => m.leaf(f, [p, q, r, t], color, finish);
-  const base = flip ? '#4c5864' : '#657587', surface = darkSide ? '#9eacbf' : '#d6dbe2';
+  const quad = (p, q, r, t, color, finish = enamel) => m.leaf(f, [p, q, r, t], color, finish);
+  const base = flip ? '#91a4b7' : '#98adc1', surface = darkSide ? '#bccede' : '#e8f6ff';
   const out = [[a, low, .12], [b, low, .12], [b, high, .12], [a, high, .12]];
   const accent = darkSide ? .29 : .425;
   const rim = [[left, y0, west ? accent : .065], [right, y0, flip ? accent : .065],
     [right, y1, flip ? accent : .065], [left, y1, west ? accent : .065]];
   for (let k = 0; k < 4; k++) {
     const next = (k + 1) % 4;
-    const color = k === 0 ? surface : k === 2 ? '#424a56' : (k === 1) === flip ? surface : base;
+    const color = k === 0 ? surface : k === 2 ? '#687b8d' : (k === 1) === flip ? surface : base;
     quad(out[k], out[next], rim[next], rim[k], color);
     const back = n => [rim[n][0], rim[n][1], -.09];
     const p = [rim[k], rim[next], back(next), back(k)].map(v => m.place(m.on(f, ...v)));
@@ -95,23 +99,23 @@ function frame(m, f, u, n, side, trim) {
   const outer = side ? 1 : n - 3;
   for (let i = outer; i <= (side ? 1 : n); i++) {
     const x = u + i * bay;
-    block(m, f, x - .245, x + .195, wide, lounge, .042, .431, side ? gray : '#9ba5af', steel, m.fine ? 'flr' : 'f');
+    block(m, f, x - .245, x + .195, wide, lounge, .042, .431, side ? gray : metal, enamel, m.fine ? 'flr' : 'f');
   }
   if (m.fine) {
     for (let j = 0; j <= 13; j++) {
       const y = wide + step * j;
       const w = .086;
-      block(m, f, u, f.L, y - .158, y + .058, w, .571, side ? '#4c5660' : '#b1b9c0', steel, 'ftu');
+      block(m, f, u, f.L, y - .158, y + .058, w, .571, side ? '#617484' : metal, enamel, 'ftu');
     }
   }
-  for (const [low, high, rows, tones] of [[podium, wide, 2, night], [lounge, eaves, 3, clear]]) {
+  for (const [low, high, rows, tones] of [[podium, wide, 2, night], [lounge, terrace, 2, clear]]) {
     glazed(m, f, u, f.L, low, high, { cols: n * 2, rows, frame: '#39404c', spandrel: .41, tones, seed: 82 });
     for (let i = 0; i <= n; i++) {
       const x = u + i * bay, a = Math.max(u, x - .39), b = Math.min(f.L, x + .39);
-      block(m, f, a, b, low, high, 0, .39, side ? '#6e7c87' : metal, steel, 'flr');
-      if (high === eaves && i) {
+      block(m, f, a, b, low, high === terrace ? eaves : high, 0, .39, side ? '#a0b1c2' : metal, enamel, 'flr');
+      if (high === terrace && i) {
         const l = b - .176;
-        block(m, f, l, b - .028, 74.43, eaves, .39, .459, '#ffe0ae', warm, 'f');
+        block(m, f, l, b - .028, terrace, eaves, .39, .459, '#ecf5fa', lamp, 'f');
       }
     }
   }
@@ -131,7 +135,7 @@ function frame(m, f, u, n, side, trim) {
     if (m.fine) for (const y of [21.85, 42.43]) {
       for (let i = 0; i < 6; i++) {
         const x = from + .6 + i * 2.1;
-        block(m, f, x - .17, x + .17, y - .061, y + .061, .85, .93, '#e5dda6', warm, 'ftu');
+        block(m, f, x - .17, x + .17, y - .061, y + .061, .85, .93, '#e6edf0', lamp, 'ftu');
       }
     }
   }
@@ -140,25 +144,37 @@ function frame(m, f, u, n, side, trim) {
 function retail(m, trim) {
   const faces = sides(base), f = faces[1], side = faces.at(-1);
   const ink = m.finish('metal-cassette', '#31383c');
-  const stone = m.finish('stone-large', '#d4cdbe');
-  const sill = .23, lights = '#ffdd94';
-  const glass = ['#92b3bd', '#b4afa0', '#728993', '#abc0bf'];
+  const stone = m.panel('#eff8ff', .31, .11);
+  const sill = .23, lights = '#eef5f9';
+  const glass = ['#8298a5', '#7d949f', '#8499a4', '#8097a3'];
+  const white = '#eef8ff';
   for (const i of [0, 1, faces.length - 1]) {
     const g = faces[i], cols = [1, 26][i] ?? 12;
     plain(m, g, 0, g.L, -.95, sill, ink);
-    glazed(m, g, 0, g.L, 4.11, 13.96, { cols, rows: 2, spandrel: 1.53, line: .092,
-      frame: '#272b32', fin: .094, finWide: .048, tones: glass, seed: 81, dark: ['#65737b', '#c1c5c4'] });
+    // 흰 창살 뒤로 유리, 보, 진열창을 물려 층 경계에 깊이를 준다.
+    for (const [lo, hi] of [[4.11, 9.04], [9.04, 13.96]]) {
+      glazed(m, g, 0, g.L, lo, hi, { cols, rows: 1, spandrel: 0, plane: -.32, line: .052,
+        frame: white, tones: lo < 5 ? glass : ['#546a79', '#586c77', '#536674'],
+        finish: { rough: .1, metal: .27, glow: -.69 }, seed: 81 });
+    }
+    if (m.fine) for (let k = 0; k <= cols; k++) {
+      const u = g.L * k / cols;
+      block(m, g, Math.max(0, u - .035), Math.min(g.L, u + .035), 4.11, 13.96, -.32, .043, white, enamel, k === 0 ? 'fr' : k === cols ? 'fl' : 'flr');
+    }
     plain(m, g, 0, g.L, 13.96, podium, stone);
-    if (g !== f) shopfront(m, g, 0, g.L, sill, 4.11, { bay: 2, tones: glass, plane: 0 });
+    if (g !== f) shopfront(m, g, 0, g.L, sill, 4.11, { bay: 2, tones: glass, frame: white, plane: 0 });
   }
   for (const g of faces.slice(2, -1)) plain(m, g, 0, g.L, -.95, podium, trim);
-  wrapBand(m, [side, faces[0], f], 13.94, 14.18, m.fine ? .17 : .054, ink);
+  for (const [lo, hi] of [[4.11, 5.46], [9.04, 9.86]]) {
+    wrapBand(m, [side, faces[0], f], lo, hi, .021, stone);
+  }
+  wrapBand(m, [side, faces[0], f], 13.94, 14.18, m.fine ? .17 : .054, stone);
   wrapBand(m, [side, faces[0], f], 14.78, podium, m.fine ? .29 : .066, stone);
   surface(m, base, podium, trim);
   soffit(m, tower, podium + .019, trim);
   const shops = [[0, 5.48], [5.48, 21.47], [27.23, 37.67], [37.67, f.L]];
   for (const [a, b] of shops) {
-    shopfront(m, f, a, b, sill, 4.11, { bay: 1.85, tones: glass, frame: '#46433b', plane: 0 });
+    shopfront(m, f, a, b, sill, 4.11, { bay: 1.85, tones: glass, frame: white, plane: 0 });
   }
   for (const [a, b] of [[0, 5.48], [21.47, 27.23]]) {
     for (let i = 0; i < 2; i++) {
@@ -171,19 +187,21 @@ function retail(m, trim) {
   doors(m, f, 2.71, sill, .02, 2.3, 3, { glass, trim: metal, handles: true });
   const a = 21.47, b = 27.23, u = (a + b) / 2;
   reveal(m, f, a, b, sill, 4.11, -2.46, 0, ink);
-  shopfront(m, f, a, b, sill, 4.11, { bay: .84, plane: -2.46, tones: glass });
-  doors(m, f, u, sill, -2.449, 3.42, 3.08, { glass: ['#715743', '#8b724e'], trim: brass, handles: true });
+  shopfront(m, f, a, b, sill, 4.11, { bay: .84, plane: -2.46, tones: glass, frame: white });
+  doors(m, f, u, sill, -2.449, 3.42, 3.08, { glass, trim: metal, handles: true });
   for (const x of [a + .23, b - .23]) {
     block(m, f, x - .17, x + .17, sill, 6.23, .478, .77, dark, steel, 'flr');
-    block(m, f, x - .084, x + .084, sill, 6.23, .77, .798, lights, warm, 'f');
+    block(m, f, x - .084, x + .084, sill, 6.23, .77, .798, lights, lamp, 'f');
   }
   for (const y of [4.11, 6.23]) {
     block(m, f, a, b, y, y + .214, .095, .8, brass, steel, 'flrtu');
-    block(m, f, a + .137, b - .137, y + .04, y + .174, .8, .824, lights, warm, 'f');
+    block(m, f, a + .137, b - .137, y + .04, y + .174, .8, .824, lights, lamp, 'f');
   }
   m.slab(f, a, b, -.81, sill, 0, .82, stone, 'flrt');
   if (!m.fine) return;
   // 3층 유리 안쪽은 검은 배경에 흰 상호가 놓인다.
+  block(m, f, .37, 5.87, 12.2, 13.08, -.32, .078, '#313943', steel, 'flrtu');
+  block(m, f, 40.88, 47.58, 12.31, 13.25, -.32, .078, '#35414b', steel, 'flrtu');
   wordmark(m, f, 'ACTIVE ARENA', 3.12, 12.41, .078, .397, '#e9e8de', { spacing: .113, thick: .124, depth: .043 });
   block(m, f, a, b, 6.61, 8.68, .087, .184, '#cdc9bd', steel, 'flrt');
   wordmark(m, f, 'HIT', u - 1.42, 7.19, .199, .805, '#b2282f', { spacing: .213, thick: .148 });
@@ -197,7 +215,7 @@ function retail(m, trim) {
 }
 
 export function l7Hongdae(lib, place) {
-  const m = new Mason(lib, place);
+  const m = new PanelMason(lib, place);
   const trim = m.finish('metal-cassette', '#46494d', .22, .25);
   retail(m, trim);
   const walls = sides(tower);

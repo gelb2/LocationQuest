@@ -1,6 +1,7 @@
 // 정본: [서울 4성급 호텔 모형](../../../../../../design/landmarks/HOTEL4-CANON.md#호텔별-근거)
 // 정면이 삼일대로다. 수치지도에서 잰 저층부와 각을 둥글게 깎은 객실동을 따로 쌓는다.
-import { Mason, front } from '../mason.js';
+import { front } from '../mason.js';
+import { PanelMason } from './parts-hotel4-metal.js';
 import { crate, deck } from '../curtain.js';
 import { arc, block, glazed, plain, shopfront, sides, steel, wall } from './parts-hotel.js';
 import { wordmark } from './parts-hotel4-type.js';
@@ -50,7 +51,7 @@ function crown(m, stone) {
 }
 
 // 안내판 위아래에 창이 드러난다. 흰 세로 기둥은 안내판에 가린 부분만 끊는다.
-const silver = '#d8dce0', edge = '#475b6b', glass = ['#7998b3', '#476b8a', '#2f4e6e', '#a2b5c5', '#4f6e8f'];
+const silver = '#d8dce0', edge = '#475b6b', glass = ['#97b6d3', '#6d8aaa', '#415f81', '#bdcfdf', '#7793b2'];
 function lotte(m, f, u, y, depth, size, lit = false, paint = ['#273340', '#823b3b']) {
   const opt = { depth: Math.min(.22 * size, .22), edge: '#43424a', thick: .133, spacing: .125, stretch: 1,
     finish: lit ? { glow: 2.2, rough: .35, metal: .41 } : { glow: .09, rough: .34, metal: .43 } };
@@ -69,7 +70,7 @@ function frame(m, f, a, b, cols, west, stone) {
     rows: 1, tones: glass, spandrel: 0 });
   m.slab(f, a, b, 87.27, 88.89, -.41, 0, stone, west ? 'ftu' : 'f');
   if (west) {
-    block(m, f, a, b, 87.27, 88.89, 0, .038, '#8793a4', steel, 'flrtu');
+    block(m, f, a, b, 87.27, 88.89, 0, .038, '#abbed6', steel, 'flrtu');
     for (let i = 1; i < cols; i++) {
       block(m, f, pos(i) - .64, pos(i) + .64, 87.27, 88.89, .038, .053, '#b2bcc8', steel, 'flr');
     }
@@ -106,12 +107,12 @@ function frame(m, f, a, b, cols, west, stone) {
 
 // 두 열마다 그림자가 나뉘도록 층 띠와 세로 기둥을 유리보다 앞에 놓는다.
 function rooms(m, f, a, b, cols, stone, west) {
-  const mid = '#6e8093';
+  const mid = '#95abc4';
   const pos = i => west && i > 0 ? b - (cols - i) * 3.859 : a + (b - a) * i / cols;
   for (let i = 0; i < cols; i++) {
     const lo = pos(i), hi = pos(i + 1);
     glazed(m, f, lo, hi, 18.04, 83.13, { cols: west ? 3 : 2, plane: -.24, frame: edge, line: .051, seed: i + 4,
-      rows: 21, tones: glass, spandrel: .68, dark: [mid, '#788793'], room: 3 });
+      rows: 21, tones: glass, spandrel: .68, dark: [mid, '#a1b4c8'], room: 3 });
   }
   if (m.fine) for (let j = 0; j < 21; j++) {
     const y = 18.04 + 65.09 / 21 * j;
@@ -133,13 +134,14 @@ function rooms(m, f, a, b, cols, stone, west) {
 }
 
 function facade(m, stone) {
+  const corner = m.panel('#98b7dc', .28, .35);
   const ff = sides(wing), f = ff[0], right = ff[1];
   rooms(m, f, 0, f.L, 8, stone, true);
   frame(m, f, 0, f.L, 8, true, stone);
   // 남쪽 객실 창 네 칸을 감싸는 흰 벽에 가는 세로 홈이 한 층씩 어긋난다.
   rooms(m, right, 7.52, 21.65, 4, stone, false);
   for (const [a, b] of [[0, 7.52], [21.65, right.L]]) {
-    plain(m, right, a, b, 18.04, 83.13, stone);
+    plain(m, right, a, b, 18.04, 83.13, corner);
     for (let i = 1; i < 4; i++) {
       const x = a + (b - a) * i / 4;
       if (!m.fine) {
@@ -266,14 +268,14 @@ function upperLobby(m, stone) {
 
 // 삼일대로 쪽 2층 테라스와 원기둥. 유리문은 큰 차양에서 7.52m 들어간다.
 function welcome(m, stone) {
-  const silver = m.finish('metal-cassette', '#939aa1', .34, .34);
-  const ceiling = m.finish('metal-cassette', '#d1c6ad', .69, .58);
+  const silver = m.panel('#97a6b7');
+  const ceiling = m.panel('#c8cdd2', .4, .25);
   const pavement = m.finish('stone-large', '#b9b7ae', .55, .55);
   const top = .325, x = 17.51, low = 6.26;
   const canopy = rect(x, 29.58, -8.25, -.39);
   const southwest = wall([29.58, -.39], [29.58, -8.25]);
   const side = wall([x, -.6], [x, -7.91]), more = wall([22.18, -7.91], [22.18, -17.21]);
-  const warm = ['#ad9266', '#7d6f5c', '#a89275'];
+  const foyer = ['#72838d', '#647785', '#84979e'];
   m.box(x, 27.09, -1.2, top, -17.21, .84, pavement);
   // 남측 기둥 앞 보도는 조각상 앞보다 약 14cm 높다.
   m.box(27.09, 32.15, -1.2, .467, -17.21, .84, pavement);
@@ -282,13 +284,13 @@ function welcome(m, stone) {
   m.box(29.58, 32.07, low, 7.08, -8.25, -7.82, silver, 'frtu');
   m.box(29.58, 32.07, 6.74, 7.32, -2.49, -2.09, silver, 'frtu');
   shopfront(m, side, 0, side.L, top, low, { bay: 1.04, plane: 0, bar: 2.31, frame: sill, tones: steelBlue });
-  shopfront(m, front, x, 22.18, top, low, { bay: 1.26, plane: -7.91, bar: 2.31, frame: sill, tones: warm });
-  shopfront(m, more, 0, more.L, top, low, { bay: 1.23, plane: 0, bar: 2.31, frame: sill, tones: warm });
-  doors(m, front, 20.63, top, -7.88, 2.78, 2.35, { handles: true, trim, frame: '#484c50', glass: warm });
+  shopfront(m, front, x, 22.18, top, low, { bay: 1.26, plane: -7.91, bar: 2.31, frame: sill, tones: foyer });
+  shopfront(m, more, 0, more.L, top, low, { bay: 1.23, plane: 0, bar: 2.31, frame: sill, tones: foyer });
+  doors(m, front, 20.63, top, -7.88, 2.78, 2.35, { handles: true, trim, frame: '#484c50', glass: foyer });
   m.box(22.18, 32.08, -1.2, low, -22.91, -17.21, m.finish('stone-large', '#857561'), 'fr');
   m.box(22.18, 32.08, low, 8.08, -17.21, -8.25, silver, 'fru');
-  shopfront(m, front, x, 22.18, 8.08, 11.18, { bay: 1.31, plane: -7.91, bar: 2.4, frame: sill, tones: warm });
-  shopfront(m, more, 0, more.L, 8.08, 11.18, { bay: 1.62, plane: 0, bar: 2.4, frame: sill, tones: warm });
+  shopfront(m, front, x, 22.18, 8.08, 11.18, { bay: 1.31, plane: -7.91, bar: 2.4, frame: sill, tones: foyer });
+  shopfront(m, more, 0, more.L, 8.08, 11.18, { bay: 1.62, plane: 0, bar: 2.4, frame: sill, tones: foyer });
   shopfront(m, side, 0, side.L, 8.08, 11.18, { bay: 1.03, plane: 0, bar: 2.4, frame: sill, tones: steelBlue });
   for (const [a, z] of [[23.89, -1.83], [23.89, -7.26], [31.56, -3.38], [31.56, -8.96],
     [31.56, -18.61], [31.56, -26.81]]) {
@@ -360,7 +362,7 @@ function shopEntrance(m, stone, f) {
   const foot = .139, hood = 3.707, floor = 5.985, back = -1.154;
   const pillar = '#b5aaa0', lintel = '#c6c2bc', brass = '#946152';
   const soft = ['#b4c6be', '#a0b9b2', '#9baea9', '#a4b7b1'], bright = '#fff4da';
-  const lobby = ['#607078', '#69756f', '#8f9e92', '#afa290'];
+  const lobby = ['#607078', '#69787a', '#82959a', '#71878b'];
   const on = (u, y, w) => m.place(m.on(f, u, y, w));
   // 낮은 층 유리문과 기둥 사이로 차양이 이어진다. 보도에서 보이는 문턱도 넣는다.
   m.slab(f, 0, f.L, -1.174, foot, back, .014, stone, 'ft');
@@ -369,7 +371,7 @@ function shopEntrance(m, stone, f) {
   shopfront(m, f, 0, 18.067, foot, floor, { bay: 1.316, plane: back, bar: 2.584,
     frame: '#303b3c', tones: lobby });
   shopfront(m, f, 18.067, 26.84, foot, floor, { bay: 1.079, plane: back, bar: 2.47,
-    frame: '#423937', tones: ['#9f8e6b', '#847659', '#a09e84'] });
+    frame: '#343f42', tones: ['#627879', '#637782', '#738889'] });
   plain(m, f, 26.84, f.L, foot, floor, stone, back);
   glazed(m, f, 0, f.L, floor, 11.18, { cols: 24, rows: 1, plane: 0, frame: '#556467',
     line: .059, spandrel: 1.699, dark: soft, tones: ['#b7d1d4', '#b2c6c8', '#c5dcdd'] });
@@ -457,7 +459,7 @@ function podium(m, stone) {
 }
 
 export function lotteCityMyeongdong(lib, place) {
-  const m = new Mason(lib, place), stone = m.finish('metal-cassette', '#dfe4e9', .23, .2);
+  const m = new PanelMason(lib, place), stone = m.panel('#afcef4', .28, .35);
   podium(m, stone);
   facade(m, stone);
   crown(m, stone);

@@ -1,0 +1,121 @@
+{
+ "v": 1,
+ "name": "L7 강남 바이 롯데",
+ "landmark": "seoul-l7-gangnam",
+ "building": "osm/way/804792360",
+ "facing": 159.13,
+ "floors": 27,
+ "heightM": 99.6,
+ "table": [
+  {
+   "part": "주동",
+   "size": "너비 31.7m, 깊이 28.5m, 27층",
+   "finish": "네모난 본관과 뒤가 좁아지는 별동",
+   "basis": "수치지도 B0010000000RIDLP8과 대장 10241100267354",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "헬기장 흰 원 지름 약 8m",
+   "finish": "회색 바닥과 청회색 판, 정면 위로 보이는 냉각기 세 대",
+   "basis": "브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "4~8층 각 1,278.2㎡, 9층 1,221.2㎡, 10층 806㎡, 12~26층 각 770.3㎡",
+   "finish": "사무실 위로 9층 로비, 10층 식당, 그 위에 객실이 있다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "대로 쪽 벽",
+   "size": "약 31.7m 폭, 위층 8칸 × 17줄, 로비 아래 5줄",
+   "finish": "9~10층과 2~3층은 유리벽을 두르고 아래쪽 유리에는 흰 살을 세운다.",
+   "basis": "위와 아래 사진, 층별개요",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "서쪽",
+   "size": "짙은 몸체 위에 밝은 벽, 중앙 긴 창과 양옆 창",
+   "finish": "꼭대기에는 좌우 네 개씩 창을 내고 금색 간판을 단다.",
+   "basis": "낮 사진과 등급 야경 사진에서 확인했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "1층",
+   "size": "기둥 사이 높이 약 6.4m, 검은 간판 너비 약 7.2m",
+   "finish": "문, 415가 달린 흰 기둥, 두 색 조형물과 등, 현관 앞 돌바닥을 놓는다.",
+   "basis": "실물 사진에서 간판과 현관 기둥의 모서리를 쟀다.",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "l7-gangnam",
+   "at": [
+    -412.98,
+    0,
+    -320.0
+   ],
+   "turn": 0.3643
+  }
+ ],
+ "ground": "조각 -6_6의 기준 높이 20.77m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -0.70~+0.54m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10241100267354 주건축물제1동 지상 27층, 높이 99.6m",
+  "수치지도 B0010000000RIDLP8, 27층 1387㎡",
+  "OpenStreetMap way/804792360, 27층 100m 1680㎡",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=978)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1168010500101420042",
+  "스노우폭스 가맹점 명단 44쪽 https://assa-franchise.s3.amazonaws.com/franchise_255030.pdf#page=44"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z18 · -6_6",
+   "seen": "테헤란로 쪽 높은 동에 네모난 회색 헬기장과 흰 H가 보인다. 삼면에 짙은 청회색 판을 두고 앞 모서리에 실외기 세 대가 놓인다. 뒤쪽은 별개로 높이가 낮으며 비스듬히 꺾인다."
+  },
+  {
+   "face": "테헤란로 서쪽에서 본 모서리",
+   "source": "https://m.dnews.co.kr/m_home/view.jsp?idxno=202411062202446280127",
+   "seen": "큰길 쪽 여덟 칸, 위층 열일곱 줄과 아래층 다섯 줄의 창. 서쪽 벽 중앙에 긴 창과 작은 양쪽 창이 있고 오른쪽 위에 금색 L7 HOTELS가 있다.",
+   "url": "https://image.dnews.co.kr/photo/photo/2024/11/06/202411062202446280127-2-561137.jpg"
+  },
+  {
+   "face": "서쪽 야경",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "지붕 바로 아래 구멍과 객실동 아래의 등, 두 유리층과 위쪽 간판을 확인했다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10243123"
+  },
+  {
+   "face": "테헤란로 입구와 동쪽 벽",
+   "source": "https://www.bigfang.tw/blog/post/l7-gangnam-seoul",
+   "seen": "흰 기둥 아래로 문을 들이고 붉은색과 청록색 조형물을 뒀다. 상점 쪽 유리벽과 좁은 세로판이 위쪽 두 층을 감싼다. 왼쪽 매장은 스노우폭스 가맹점 명단에 같은 도로명 주소와 1층 선릉역점으로 나온다.",
+   "url": "https://img.bigfang.tw/2024/09/1727699416-2de40e0d504f583cda7465979f958a98-768x512.jpg"
+  },
+  {
+   "face": "출입문과 기둥",
+   "source": "https://note.com/megry/n/nbaea45d85f7f",
+   "seen": "검은 판에 노란 L7 HOTELS와 작은 by LOTTE가 있다. 유리문 두 쌍과 기둥의 415를 확인했다.",
+   "url": "https://assets.st-note.com/production/uploads/images/213786973/rectangle_large_type_2_cdf6c917e5a0ad225e67795ba6894a98.jpeg?fit=bounds&height=2000&quality=85&width=2000"
+  },
+  {
+   "face": "테헤란로 반대쪽 뒷벽, 낮은 뒷동의 옆면, 맞은편 건물에 가린 동쪽 위층",
+   "seen": "사진 없음"
+  }
+ ]
+}
