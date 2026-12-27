@@ -159,6 +159,19 @@ test('로그인 정보를 읽지 못한 파일은 같은 설정으로 한 번 �
   assert.equal(listed(edition(out), 'tiles/index.json'), '{"tiles":["a","c"]}')
 })
 
+const stale = '✘ [ERROR] Failed to fetch /accounts/0/r2/buckets/maps/objects/tiles/a.json.gz - 401: Unauthorized;'
+
+test('로그인이 새로 고쳐지는 사이 401을 받은 파일은 한 번 더 올리고, 또 401이면 실패로 적는다', async () => {
+  const out = await upload({ LOGIN_ERROR: stale, LOGIN_COUNT: '1' })
+  assert.equal(out.code, 0, out.stderr)
+  assert.deepEqual(triesOf(), [2, 2])
+  const again = await upload({ LOGIN_ERROR: stale, LOGIN_COUNT: '5' })
+  assert.notEqual(again.code, 0)
+  assert.equal(edition(again), undefined)
+  assert.deepEqual(triesOf(), [2, 2])
+  assert.match(again.stderr, /401: Unauthorized.*2번 시도/u)
+})
+
 test('두 번째 로그인 실패, 권한 거부, 응답 오류를 구분하고 실패 시 판본을 넘기지 않는다', async () => {
   for (const [message, count] of [
     [nonInteractive, 2], ['✘ [ERROR] No API token found.', 2], ['Not logged in', 1], ['no credentials were found', 1],

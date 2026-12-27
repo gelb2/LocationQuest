@@ -2,11 +2,12 @@ import { applyNamsanHeights } from './namsan-heights.js';
 import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
 import { drain } from './steps.js';
 import { districtPalette, hashId } from '../mapped/spatial.js';
-import { paletteOf, wallOf } from './factory/exterior.js';
+import { bayOf, paletteOf, wallOf } from './factory/exterior.js';
 import { kindById } from './factory/window-geometry.js';
 import { drawRoof, riseOf } from './factory/roof-shapes.js';
 import { finishes } from './factory/exterior.js';
 import { offset as insetRing } from './jongno/facade-kit.js';
+import { wallFrame } from './street-buildings/exterior-geometry.js';
 import { drawGable } from './residential-roofs.js';
 import { gable, lowHome, tiledRoof } from '../mapped/roof-forms.js';
 import { ringArea } from './roof-plan.js';
@@ -19,7 +20,7 @@ const flatColors = ['#668b72', '#d5d1c4', '#98948b', '#98948b'];
 const tileTones = ['#4a545c', '#7b4b3a', '#3f5d68', '#b15741', '#904937', '#616873'];
 const tileColors = tileTones.map(hex => { const color = new Color(hex); return color.setRGB(color.r / concreteAverage.r, color.g / concreteAverage.g, color.b / concreteAverage.b); });
 import { facadeSkirt, storeys } from '../mapped/facade-grid.js';
-import { baseTop, buriedGlass, groundGlass } from './factory/base-course.js';
+import { baseTop, groundGlass, plates, shutWindows } from './factory/base-course.js';
 import { beamDepth } from './factory/pilotis.js';
 
 import outlines from './namsan-outlines.json' with { type: 'json' };
@@ -134,9 +135,15 @@ export function* buildingSteps(group, buildings, { roof, facades, roofTile }, re
       const rect = kindById(skin.exterior.window).rect, course = { base: item.baseY, height: storeys(shell).height, tone: .5, skin: [layer, 0, 20, 0], tint: [...hex, skin.tint[3]], trim: [...skin.trim.slice(0, 3), skin.trim[3]] };
       const low = baseTop(base.heightM, shell, rect), ring = insetRing(plan.ring, -.04);
       for (let i = 1; i < ring.length; i++) {
-        // 오르막 땅이 창을 자르는 벽은 기단이 1층 창을 다 막는다. 나머지 벽은 창턱까지만 두른다.
-        const wall = [ring[i - 1], ring[i]], top = buriedGlass(shell, ...wall, rect, ground) ? groundGlass(shell, rect)[1] + .1 : low;
-        wallBatches[districtPalette.length].walls({ ...item, ring: wall, holes: [] }, item.baseY - facadeSkirt, item.baseY + top, course);
+        wallBatches[districtPalette.length].walls({ ...item, ring: [ring[i - 1], ring[i]], holes: [] }, item.baseY - facadeSkirt, item.baseY + low, course);
+      }
+      // 오르막 땅에 잘린 1층 창은 그 창만 기단 마감의 판으로 막는다.
+      const top = rect ? groundGlass(shell, rect)[1] + .1 : 0;
+      for (let i = 1; top > low && i < plan.ring.length; i++) {
+        const shut = shutWindows(shell, plan.ring[i - 1], plan.ring[i], rect, bayOf(item, skin.exterior), skin.skin[3] === 1, ground);
+        if (!shut.length) continue;
+        const wall = wallFrame(plan.ring[i - 1], plan.ring[i]);
+        for (const [from, to] of plates(shut, wall.length)) wallBatches[districtPalette.length].walls({ ...item, ring: [[wall.x(from, .04), wall.z(from, .04)], [wall.x(to, .04), wall.z(to, .04)]], holes: [] }, item.baseY + low, item.baseY + top, course);
       }
     }
     // 평지붕 난간벽: 자료의 층 높이에 맞춰 낮추고(층 높이의 1/3 안), 벽과 같은 마감으로 올린다.
@@ -156,9 +163,15 @@ export function* foundationSteps(group, buildings, ground, material, replaced) {
   for (const item of buildings) {
     yield;
     ownership.id = item.id;
-    if (replaced?.has(item.id)) continue;
+    // 필로티(pilotisItems가 들어 올린 건물)는 기둥이 땅까지 내려가므로 둘레에 기초 벽을 두르지 않는다.
+    if (replaced?.has(item.id) || item.pilotis) continue;
     const top = item.baseY - facadeSkirt + .02;
-    const low = Math.min(...item.ring.map(([x, z]) => ground(x, z)));
+    // 긴 변의 가운데가 꺼진 땅도 있어 꼭짓점 사이를 1m마다 잰다.
+    let low = Infinity;
+    for (let i = 1; i < item.ring.length; i++) {
+      const [ax, az] = item.ring[i - 1], [bx, bz] = item.ring[i], steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+      for (let k = 0; k < steps; k++) low = Math.min(low, ground(ax + (bx - ax) * k / steps, az + (bz - az) * k / steps));
+    }
     if (low < top) batch.walls(facingOut(item), low - .3, top);
   }
   const mesh = addBatch(group, batch, material, { cast: true });

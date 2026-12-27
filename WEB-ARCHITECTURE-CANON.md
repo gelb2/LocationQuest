@@ -133,13 +133,13 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 
 | 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
 | --- | --- | --- | --- |
-| 다음 그림을 그릴지, 쉴지 | `dirty`, `suspended`, `closed`, `veiledAt`, `veil` | `world-real/map/gate.js` | `mark`, `suspend`, `close`, `veil`(비행 시각을 미루는 일은 `flight.js`의 `wait`) |
+| 다음 그림을 그릴지, 쉴지 | `dirty`, `suspended`, `closed`, `veiledAt`, `veil` | `world-real/map/gate.js` | `mark`, `suspend`, `close`, `veil`(첫 화면의 시각을 미루는 일은 `flight.js`의 `wait`) |
 | 화면 갱신마다 한 바퀴 | `frame`, 남는 시간에 짓기 | `world-real/map/frames.js` | `frame`, `spareTime` |
 | 땅 위의 그림 한 장, 화면 크기 | `draw`, `resize`, `applySize` | `world-real/map/picture.js` | `draw`, `resize` |
 | 비추는 시각과 빛 | `named`, `easedReach`, `flow`, `relight`, `balanced`, `light` | `world-real/map/light.js` | `named`, `easedReach`, `flow`, `relight`, `set`, `move` |
-| 비행과 하강의 한 장, 내려앉을 자리 | `flightFocus`, `drawFlight`, `descend`, `startFlight`, `resumeFlight`, `clearOperationPreview` | `world-real/map/flight.js` | `focus`, `draw`, `descend`, `start`, `resume`, `dropAim` |
-| 비행하는 동안 조각 준비 | `warmFlightTile`, `warmFlightPart`, `prepareFlightTile`, `beforeDescent`, `finishFlightUploads` | `world-real/map/flight-tiles.js` | `tile`, `part`, `place`, `landingView`, `uploads` |
-| 첫 화면 비행을 준비하고, 내려앉고, 다시 올라가기 | `prepareFlightEntry`, `leaveFlight`, `enterFlight` | `world-real/map/flight-entry.js` | `prepare`(본문은 `load`), `leave`, `enter` |
+| 첫 화면과 하강의 한 장, 내려앉을 자리 | `flightFocus`, `drawFlight`, `descend`, `startFlight`, `resumeFlight`, `clearOperationPreview` | `world-real/map/flight.js` | `focus`, `draw`, `descend`, `start`, `resume`, `dropAim` |
+| 첫 화면이 떠 있는 동안 내려앉을 자리의 조각 준비 | `warmFlightTile`, `warmFlightPart`, `prepareFlightTile`, `beforeDescent`, `finishFlightUploads` | `world-real/map/flight-tiles.js` | `tile`, `part`, `place`, `landingView`, `uploads` |
+| 첫 화면을 준비하고, 내려앉고, 다시 올라가기 | `prepareFlightEntry`, `leaveFlight`, `enterFlight` | `world-real/map/flight-entry.js` | `prepare`(본문은 `load`), `leave`, `enter` |
 | 첫 그림 | `firstFrame`, `gatherLights` | `world-real/map/first-picture.js` | `firstPicture`, `gatherLights` |
 | 고른 장소와 가까이 볼 구도 | `shifted`, `shot`, `modelAt`, `posts`, `walls`, `showAll` | `world-real/map/places.js` | `shot`, `leave`(옛 `showAll`) |
 | 핀·표지·걷는 길 | `raised`, 핀 만들기 | `world-real/map/marks.js` | `raised`, `setPins`, `rest` |
@@ -161,7 +161,7 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 | 전차를 내려놓을 자리 | `battleSite`, `previewPoint` | `battle/on-map/spots.js` | `site`, `point` |
 | 유닛 모형 | `prepareBattleModels` | `battle/on-map/models.js` | `unitModels` |
 
-**이어진 지도.** [`world-real/tile-world.js`](game-map/src/world-real/tile-world.js)에는 조각을 여닫고(`open`, `close`, `stream`), 받고(`loadEarly`, `requestTile`), 짓고(`prepare`, `nextTask`, `grow`), 붙이는(`arrive`, `join`) 일과 비행(`fly`, `warmFlight`, `reserveFlightView`)이 남아 있다. 나머지는 아래 표의 파일이 맡는다.
+**이어진 지도.** [`world-real/tile-world.js`](game-map/src/world-real/tile-world.js)에는 조각을 여닫고(`open`, `close`, `stream`), 받고(`loadEarly`, `requestTile`), 짓고(`prepare`, `nextTask`, `grow`), 붙이는(`arrive`, `join`) 일과 첫 화면(`fly`, `warmFlight`, `reserveFlightView`)이 남아 있다. 나머지는 아래 표의 파일이 맡는다.
 
 | 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
 | --- | --- | --- | --- |
@@ -259,7 +259,26 @@ Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용�
 | 내 기록, 저장된 내 정보, 미션, 휴대폰 점검, 장소 제보 | noindex. 세션이 없으면 개인 정보가 없으므로 크롤러가 noindex를 읽게 robots.txt에서 막지 않는다. | 공통 |
 | 운영 화면, API, MCP | robots.txt에서 막고 운영 화면에 noindex·nofollow | 없음 |
 
-[`/sitemap.xml`](src/app/sitemap.ts)은 첫 화면, 누구나 참가하는 코스, 사업자 정보가 있으면 처리방침과 위치 약관을 싣는다. 주소와 [`/robots.txt`](src/app/robots.ts)의 사이트맵 줄은 `LOCATIONQUEST_WEB_ORIGIN`으로 만들고, 값이 없으면 사이트맵을 비운다. 코스 목록은 방문자 조회의 30분 캐시를 함께 쓴다. 코스 그림은 [공유 그림 생성](db/places/build_share.mjs)이 코스 지도 그림과 촬영 지점 위치에서 만든다. 구조화 데이터에는 화면에 보이는 사실만 넣는다. 장소 이름은 참가하기 전 화면에 없으므로 넣지 않는다. [검사](verification/check-search-meta.mjs)
+[`/sitemap.xml`](src/app/sitemap.ts)은 첫 화면, 멈추지 않은 게임에서 누구나 참가하는 코스, 사업자 정보가 있으면 처리방침과 위치 약관을 싣는다. 주소와 [`/robots.txt`](src/app/robots.ts)의 사이트맵 줄은 `LOCATIONQUEST_WEB_ORIGIN`으로 만들고, 값이 없으면 사이트맵을 비운다. robots.txt는 [자치구 화면](#자치구-화면)의 사이트맵도 함께 적는다. 게임을 멈춘 동안 코스 화면은 noindex라 사이트맵에 싣지 않는다. 코스 목록은 방문자 조회의 30분 캐시를 함께 쓴다. 코스 그림은 [공유 그림 생성](db/places/build_share.mjs)이 코스 지도 그림과 촬영 지점 위치에서 만든다. 구조화 데이터에는 화면에 보이는 사실만 넣는다. 장소 이름은 참가하기 전 화면에 없으므로 넣지 않는다. [검사](verification/check-search-meta.mjs)
+
+## 자치구 화면
+
+서울 25개 구의 행사와 가 볼 곳을 한국어·영어·일본어·독일어로 보인다. 외국인 관광객과 포트폴리오를 보는 사람이 첫 독자다(2026-12-26 사용자 지시). 자료는 [자치구 소식 받기](SOURCE-PIPELINE-CANON.md#자치구-소식-받기)가 만든다.
+
+| 주소 | 화면 |
+| --- | --- |
+| `/en/seoul` (`ko`·`ja`·`de`도 같다) | 25개 구와 서울의 축제. 포트폴리오로 보여 줄 첫 화면이다. `/seoul`은 브라우저 언어의 이 화면으로 보낸다. |
+| `/en/seoul/jongno` | 구 하나의 지금 열리는 행사, 곧 열리는 행사, 취소되거나 미뤄진 행사, [가까운 구의 행사와 해마다 열리는 축제](SOURCE-PIPELINE-CANON.md#가까운-구와-해마다-열리는-축제), 가 볼 곳과 [여는 시간](SOURCE-PIPELINE-CANON.md#박물관과-전통시장-궁의-여는-시간) |
+| `/seoul-events/map.json` | 지도가 읽는 네 언어 행사와 가 볼 곳. 자리를 아는 것만 싣는다 |
+| `/seoul-events/health.json` | 마지막 수집·화면·점검·백업이 온전한지. 깃허브 감시가 읽는다 |
+| `/seoul-events/sitemap.xml` | 위 화면 104장의 주소와 언어 짝 |
+
+- **미리 만든다.** 화면은 [맥에서 하루 한 번 만든 HTML](src/features/manage-sources/districts/pages.mjs)이고 R2 버킷 `locationquest-maps`의 `districts/`에 있다. [워커](cloudflare/districts.mjs)가 그대로 답하며 앱 서버와 DB를 깨우지 않는다. 한 장을 열면 워커 요청 1회와 R2 읽기 1회다.
+- **스크립트 없이 읽힌다.** 글과 링크가 모두 HTML에 있다. 스크립트는 한국 날짜로 끝난 행사를 숨기고 시작한 행사를 `지금 열림`으로 옮기며, 고른 언어를 지도에 이어 준다.
+- **검색.** 화면마다 제목, 설명, 정규 주소, 네 언어와 `x-default`(영어)의 짝이 있다. 구 화면의 구조화 데이터는 여는 자리를 아는 행사의 `Event`(기간, 자리, 읽은 요금, 취소·연기·날짜 바뀜)와 가 볼 곳의 `TouristAttraction`(좌표, 무료인지. 짐 맡기는 곳은 `Place`)이다. 첫 화면에는 25개 구의 주소가 있다. 설명 글은 0건을 적지 않는다. [검색 정보 검사](src/features/manage-sources/districts/search.mjs)가 104장과 사이트맵을 화면의 글과 대조한다. 하루 작업은 올리기 전에 이 검사를 하고, 틀린 곳을 운영 화면의 문제 목록에 적는다. 만든 폴더는 `node src/features/manage-sources/districts/search.mjs <폴더>`로 본다.
+- **기간.** 한 해 넘게 이어지는 상설 전시와 해설은 끝나는 날만 적는다.
+- **받은 날.** 화면 아래에 행사 자료를 마지막으로 받은 날을 늘 보인다. 사흘이 넘으면 가기 전에 주최 쪽 안내를 확인하라는 줄을 더한다.
+- **모양.** [서비스 화면](design/UI-CANON.md#서비스-화면)의 색과 규칙을 쓴다. 카드 상자와 그림을 넣지 않는다.
 
 ## 구현 검사
 

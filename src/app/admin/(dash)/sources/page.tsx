@@ -1,8 +1,9 @@
 import Link from '@/shared/ui/Link'
 import { notFound } from 'next/navigation'
-import { SourceUploadForm } from '@/features/manage-sources'
+import { DistrictStatus, SourceUploadForm } from '@/features/manage-sources'
 import { datasets } from '@/features/manage-sources/datasets'
 import { listSnapshots, sourceAreas, sourceRoles } from '@/features/manage-sources/web.server'
+import { districtStatus } from '@/features/manage-sources/districts/status.server'
 import { readOperator, readOperatorRoles } from '@/shared/server/auth'
 
 const kst = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', dateStyle: 'medium', timeStyle: 'short' })
@@ -13,7 +14,7 @@ export default async function AdminSources() {
   const roles = await readOperatorRoles(actor.accountId)
   if (!roles.some(role => sourceRoles.includes(role))) notFound()
   const canUpload = roles.includes('place_admin')
-  const [snapshots, areaCodes] = await Promise.all([listSnapshots(), sourceAreas()])
+  const [snapshots, areaCodes, districts] = await Promise.all([listSnapshots(), sourceAreas(), districtStatus()])
   return <section className="sheet operator-sheet">
     <h1>원천 자료</h1>
     <div className="quest-workspace">
@@ -33,5 +34,6 @@ export default async function AdminSources() {
         <SourceUploadForm datasets={datasets.map(({ id, title }) => ({ id, title }))} areas={areaCodes} />
       </section>}
     </div>
+    <DistrictStatus status={districts} />
   </section>
 }

@@ -59,8 +59,9 @@ def check_tile(tile, folder, index, facts_dir):
     records = json.loads(raw)
     if records["tile"] != tile:
         raise ValueError("대조표 조각 번호 불일치 " + tile)
-    planned = {}
+    planned, joined = {}, {}
     for key, entry in records["buildings"].items():
+        joined[key] = (entry.get("x", {}).get("register") or {}).get("outerLots") or 0
         ref = entry.get("x", {}).get("replaced")
         if ref and ref.get("parcel"):
             planned[key] = ref["parcel"]
@@ -73,7 +74,7 @@ def check_tile(tile, folder, index, facts_dir):
     rows = structures(folder, index, tile)
     checked = []
     for key, pnu in sorted(planned.items()):
-        result = parcels.check(pnu, footprint(tile, rows[key])) if key in rows else {
+        result = parcels.check(pnu, footprint(tile, rows[key]), joined.get(key, 0)) if key in rows else {
             "ok": False, "reason": "not_in_map", "pnu": pnu}
         checked.append({"key": key, **result})
     return {"facts": digest(raw), "structures": index["tiles"][tile]["layers"]["structures"][0], "checks": checked}

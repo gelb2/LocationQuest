@@ -7,7 +7,7 @@ import { LOB } from './catalog.js';
 
 export const ADDED_FLIGHT = {
   losat: { grav: 0, life: 1.15 }, mlrs: { grav: -LOB.mlrs.gravity, life: 4 }, autocannon30: { grav: -2.5, life: 1.05 },
-  mortar120: { grav: -LOB.mortar120.gravity, life: 8 }, flak20: { grav: 0, life: 1.1 },
+  mortar120: { grav: -LOB.mortar120.gravity, life: 8 }, flak20: { grav: 0, life: 2 },
 };
 /** 앞을 겨누는 직사 무기. */
 export const LEADS = new Set(['cram', 'kashtan', 'hmg', 'losat', 'autocannon30', 'flak20']);

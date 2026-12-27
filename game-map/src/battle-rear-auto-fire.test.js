@@ -20,7 +20,7 @@ const combatStubs = new Map([
   ['../world/terrain.js', data('export const sampleTerrainHeight = () => 0')],
   ['../tank/hull.js', data(`import { Group } from '${three}'; export const tankRoot = new Group();`)],
   ['../tank/modules.js', data('export const weaponModules = []')],
-  ['../weapons/guns.js', data('export const spawnProjectile = null, matchesTargetMode = (mode, e) => true, weaponTargetModes = {}')],
+  ['../weapons/guns.js', data('export const spawnProjectile = null, matchesTargetMode = (mode, e) => true, turretModes = {}')],
   ['../world/buildings.js', data('export const debris = []')],
   ['../effects/spawn.js', data('export const brassCasingMat = null, flameStreams = [], spawnImpactExplosion = null, spawnShellCasing = null, spawnSprite = null, steelCasingMat = null, takeFlame = null')],
   ['./assets.js', data(`export const CRUSHER_LEVEL = 0, applyScorchedWreckMaterials = null, crushedWrecks = [], detachAndFlingTurret = null, enemies = [], enemyGroup = null, wreckMatHeavy = null, wreckMatLight = null, wreckScrapGeo = null,

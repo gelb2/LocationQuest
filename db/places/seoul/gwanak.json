@@ -13,14 +13,14 @@
    "name": "관악아트홀",
    "kind": "공연장",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/401",
-   "latitude": 37.467553,
-   "longitude": 126.944962,
+   "record": "OA-16021/3200000-CDFE1230002002000006",
+   "latitude": 37.467514,
+   "longitude": 126.944805,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공연장 인허가 정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-16021/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
@@ -517,56 +517,42 @@
    "name": "성현동작은도서관",
    "kind": "도서관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/852",
-   "latitude": 37.487313,
-   "longitude": 126.956183,
+   "record": "OA-15480/45",
+   "latitude": 37.487311,
+   "longitude": 126.956182,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
-   }
-  },
-  {
-   "name": "싱글벙글교육센터",
-   "kind": "도서관",
-   "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/582",
-   "latitude": 37.476096,
-   "longitude": 126.956288,
-   "address": "서울특별시",
-   "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울특별시 공공도서관 현황정보",
+    "url": "https://data.seoul.go.kr/dataList/OA-15480/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "서울대학교 미술관",
    "kind": "미술관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/505",
-   "latitude": 37.466543,
-   "longitude": 126.949686,
+   "record": "OA-21050/003319",
+   "latitude": 37.466439,
+   "longitude": 126.949714,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "서울관광재단 서울 관광명소",
+    "url": "https://data.seoul.go.kr/dataList/OA-21050/S/1/datasetView.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {
    "name": "호림박물관(신림본관)",
    "kind": "박물관",
    "entrance": "앞에서 건물이 보이게",
-   "record": "OA-15487/316",
+   "record": "std-15017323/호림박물관",
    "latitude": 37.480882,
    "longitude": 126.918236,
    "address": "서울특별시",
    "source": {
-    "provider": "서울특별시 문화공간 정보",
-    "url": "https://data.seoul.go.kr/dataList/OA-15487/S/1/datasetView.do",
-    "reuseScope": "공공누리 제1유형"
+    "provider": "공공데이터포털 전국박물관미술관정보표준데이터",
+    "url": "https://www.data.go.kr/data/15017323/standard.do",
+    "reuseScope": "이용허락범위 제한 없음"
    }
   },
   {

@@ -10,19 +10,18 @@ export const at = (column, row) => new THREE.Vector3((column + .5) * size, 0, (r
 const index = { schemaVersion: 1, grid: { projection: 'EPSG:5186', west: 0, north: 0, size }, regions: { here: [0, 0] },
   tiles: Object.fromEntries(Array.from({ length: side * side }, (_, i) => [(i % side) + '_' + Math.floor(i / side), { center: [127, 37], waterY: 0, level: 0, layers: {} }])) };
 
-/** 지도 위를 도는 비행. 90초에 한 바퀴다. */
-export function flyRound(center = at(6, 6), radius = 1700) {
-  const camera = new THREE.PerspectiveCamera(53, 1.6, 2, 24000), target = new THREE.Vector3();
-  camera.userData.seoulFlight = true;
+/** 첫 화면의 카메라. 한 곳을 비스듬히 내려다보며 30초마다 다른 자리를 본다. */
+export function flyOver(center = at(6, 6)) {
+  const camera = new THREE.PerspectiveCamera(30, 1.6, 2, 24000), target = new THREE.Vector3(), scene = { period: 120 };
+  Object.assign(camera.userData, { seoulFlight: true, mapAerial: true });
   function pose(seconds) {
-    const turn = seconds / 90 * 2 * Math.PI;
-    camera.position.set(center.x + radius * Math.cos(turn), 700, center.z + radius * Math.sin(turn));
-    target.set(camera.position.x - 1500 * Math.sin(turn), 0, camera.position.z + 1500 * Math.cos(turn));
+    target.set(center.x + 260 * Math.sin(seconds / scene.period * 2 * Math.PI), 0, center.z);
+    camera.position.set(target.x, 700, target.z + 900);
     camera.lookAt(target);
     camera.updateMatrixWorld();
   }
   pose(0);
-  return { camera, target, at: pose };
+  return { camera, target, at: pose, scene };
 }
 
 const log = [], asks = new Map(), made = { slots: 0, grounds: 0, pictures: 0, lost: 0 };
@@ -141,7 +140,7 @@ const stands = {
   samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),
   sheetUploader: () => ({ dispose() {}, each() {}, picture(picture, add, sent) { add({ texture: picture, bytes: 4 }); if (sent) add({ bytes: 1, run: sent }); } }),
   regionLight: () => ({ glow: 0, sun: { position: [0, 1, 0] }, pools: [] }),
-  loadFarGround: async () => { say('먼 땅 요청'); return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, reach: 9000, ridgeReach: 9000, flight: true }; },
+  loadFarGround: async () => { say('먼 땅 요청'); return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, reach: 9000, ridgeReach: 9000 }; },
   loadFarHan: async () => ({ group: new THREE.Group(), uniforms: { hanCover: { value: null }, hanArea: { value: new THREE.Vector4() } }, dispose: () => say('먼 한강 놓기'), light() {}, update() {} }),
   farLandmarks: () => ({ group: new THREE.Group(), dispose: () => say('먼 명소 놓기'), light() {}, update() {} }),
   towerSite: [1e7, 1e7],
@@ -217,11 +216,10 @@ export async function openWorld(module, { battle: roams = false, start = at(6, 6
       step = 0;
       await settle();
     },
-    /** 비행 화면 한 장. */
+    /** 첫 화면 한 장. */
     async fly(flight, at) {
       frame++; flight.at(at); now += 16;
       world.fly(flight.camera, flight.target, at);
-      world.streamFlight(at, now + 3);
       world.prepareFlight(now + 6);
       await settle();
     },

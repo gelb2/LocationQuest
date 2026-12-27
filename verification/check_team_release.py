@@ -85,7 +85,7 @@ def check_team_release():
         git("clone", "-q", str(base / "origin.git"), str(checkout), cwd=base)
         for setting in (("user.name", "fixture"), ("user.email", "fixture@example.invalid"), ("commit.gpgsign", "false")):
             git("config", "--local", *setting)
-        for path in (".gitignore", ".vercelignore", ".agents/team/release.sh", ".agents/team/common.sh", ".agents/team/unhold.sh", ".agents/team/ship.sh", ".agents/team/tools/retention.py", "db/migrations/001_start.sql"):
+        for path in (".gitignore", ".vercelignore", ".agents/team/release.sh", ".agents/team/common.sh", ".agents/team/unhold.sh", ".agents/team/ship.sh", ".agents/team/tools/retention.py", ".agents/team/tools/leftovers.sh", "db/migrations/001_start.sql"):
             write(path, (ROOT / path).read_text() if path.startswith(".") else "SELECT 1;")
         write("scripts/apply-migrations.mjs", APPLY)
         write("wrangler.jsonc", (ROOT / "wrangler.jsonc").read_text())
@@ -204,6 +204,43 @@ def check_team_release():
         develop_adds("db/migrations/005_after_secret.sql")
         code, out, calls = script("unhold.sh", "제목", extra={"LQ_FAKE_OWNER": OWNER, "LQ_FAKE_MIGRATE": "success"})
         assert code == 0 and "apply --apply lq_web_cf lq_inspector_cf 4" in calls and "main = develop" in out, out
+
+        assert "남은 것 없음" in out, out
+
+        # What a develop merge left behind stops the next release before main (2026-12-26): a worktree without a removal plan, a commit
+        # that is only on this Mac, a worktree and then a branch whose work is merged, an uncommitted change, a stash.
+        develop_adds("db/migrations/README.txt")
+        left = base / "left"
+        git("worktree", "add", "-q", "-b", "feat/left", str(left), "develop")
+
+        def stopped(reason):
+            code, out, calls = script("unhold.sh", "제목", extra={"LQ_FAKE_OWNER": OWNER, "LQ_FAKE_MIGRATE": "success"})
+            assert code == 1 and "DEPLOY STOPPED" in out and reason in out and "pr create" not in calls and DEPLOYED not in calls, out
+            return out
+
+        stopped("언제 지울지 적은 WORKTREE.md가 없다")
+        (left / "WORKTREE.md").write_text("plan")
+        (left / "work.txt").write_text("x")
+        git("add", "work.txt", cwd=left)
+        git("commit", "-qm", "work", cwd=left)
+        assert "WORKTREE.md가 없다" not in stopped("원격에 없는 커밋")
+        git("push", "-q", "origin", "HEAD:develop", cwd=left)
+        stopped("머지가 끝난 작업 사본")
+        git("worktree", "remove", "--force", str(left))
+        stopped("브랜치 feat/left: 머지가 끝났다")
+        git("branch", "-D", "feat/left")
+        (checkout / "package.json").write_text((checkout / "package.json").read_text() + "\n")
+        stopped("기본 저장소에 미커밋 1개")
+        git("stash")
+        stopped("보관(stash) 1개")
+        git("stash", "drop")
+        # A copy with a plan where somebody is working is shown and does not stop the release.
+        git("worktree", "add", "-q", "--detach", str(left), "develop")
+        (left / "WORKTREE.md").write_text("plan")
+        (left / "draft.txt").write_text("x")
+        code, out, calls = script("unhold.sh", "제목", extra={"LQ_FAKE_OWNER": OWNER, "LQ_FAKE_MIGRATE": "success"})
+        assert code == 0 and "작업 중" in out and "미커밋 1개" in out and "main = develop" in out and DEPLOYED in calls, out
+        git("worktree", "remove", "--force", str(left))
 
         # A ship runs only in a worktree of its own role.
         code, out, _ = script("ship.sh", "제목")

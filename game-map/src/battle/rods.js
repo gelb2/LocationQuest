@@ -11,6 +11,7 @@ import { late } from '../../../game-mode/src/late.js';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { concreteDebris, damageBuilding, fracturedChunks } from '../../../game-mode/src/world/buildings.js';
 import { unitLayer } from '../shared/unit-layers.js';
+import { rimGlsl, rimShape, seeRim } from './puff-rim.js';
 
 /** 원문에 없는 값은 모두 여기에 둔다. 길이는 m, 시간은 초다. `flash`·`cloud`의 시각은 착탄부터 센다. */
 export const rods = {
@@ -43,8 +44,7 @@ function lumpShape() {
   const quad = new T.InstancedBufferGeometry(), look = new Float32Array(count * 4), form = new Float32Array(count * 4);
   let state = 40127;
   const r = () => (state = state * 16807 % 2147483647) / 2147483647;
-  quad.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3));
-  quad.setIndex([0, 1, 2, 0, 2, 3]);
+  rimShape(quad);
   // look: 종류(0 갓, 1 기둥, 2 바닥)·방향·몫·깊이, form: 크기·씨앗·늦음·밝기
   for (let i = 0; i < count; i++) {
     const kind = i < lumps.cap ? 0 : i < lumps.cap + lumps.stem ? 1 : 2, part = i - (kind ? kind === 1 ? lumps.cap : lumps.cap + lumps.stem : 0);
@@ -63,6 +63,7 @@ function lumpShape() {
 
 const cloudVertex = `uniform float age, way; uniform vec3 spot; uniform vec3 sun; attribute vec4 look, form;
 varying vec2 at; varying vec3 ray, core; varying vec3 tone; varying float worn, hot, thin;
+${rimGlsl}
 void main() {
   float t = age, kind = look.x, turn = look.y, part = look.z, deep = look.w;
   vec2 side = vec2(cos(turn), sin(turn));
@@ -88,13 +89,16 @@ void main() {
   else { size *= .35 + .95 * (1. - exp(-1.5 * max(0., t))) ; p = vec3(side.x * out1, size * (.16 + .16 * deep) + .35 * t * deep, side.y * out1); gone = smoothstep(${(cloud.life * .34).toFixed(2)}, ${(cloud.life * .8).toFixed(2)}, t + form.y * 1.6); }
   p *= ${cloud.grow}; size *= ${cloud.grow};
   worn = gone;
-  float cell = floor(form.y * 7.99);
-  at = (position.xy + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
+  at = vec2(0.);
   if (t <= 0. || own <= 0. && kind > 1.5 || gone >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
   vec4 eye = viewMatrix * vec4(spot + p, 1.);
   float spin = form.y * 40. + t * (form.y - .5) * .35, c = cos(spin), s = sin(spin);
   mat2 around = mat2(c, s, -s, c);
-  eye.xy += around * position.xy * size;
+  // 픽셀 셰이더는 불투명도가 .04 를 넘지 않으면 늘 버린다. 그 값을 그림의 문턱으로 되돌린 것이다.
+  float cell = floor(form.y * 7.99);
+  vec2 edge = puffRim(cell, .15 + gone * .75, size, -eye.z, 0.);
+  at = (edge + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
+  eye.xy += around * edge * size;
   ray = normalize((viewMatrix * vec4(sun, 0.)).xyz); ray = vec3(ray.xy * around, ray.z);
   // 화구가 식는 동안 구름의 속이 안에서 밝다.
   vec3 heart = (viewMatrix * vec4(normalize(vec3(0., kind < .5 ? high : 8., 0.) * ${cloud.grow} - p + vec3(0., .01, 0.)), 0.)).xyz; core = vec3(heart.xy * around, heart.z);
@@ -162,10 +166,11 @@ export function makeRods({ shared, noise }) {
 
   function prepare() {
     const spot = { value: new T.Vector3() }, age = { value: 0 }, life = { value: 0 }, head = { value: 0 }, turn = { value: 0 };
-    const mass = new T.Mesh(lumpGeometry, new T.ShaderMaterial({ name: 'Rod cloud', uniforms: { age, spot, way: turn, sun: shared.sun, day: shared.day, cloud: shared.cloud }, vertexShader: cloudVertex, fragmentShader: cloudFragment }));
+    const mass = new T.Mesh(lumpGeometry, new T.ShaderMaterial({ name: 'Rod cloud', uniforms: { age, spot, way: turn, sun: shared.sun, day: shared.day, cloud: shared.cloud, ...shared.rim }, vertexShader: cloudVertex, fragmentShader: cloudFragment }));
     const beam = new T.Mesh(quad, new T.ShaderMaterial({ name: 'Rod beam', transparent: true, depthWrite: false, side: T.DoubleSide, forceSinglePass: true,
       blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
       uniforms: { spot, age: { value: 0 }, life, head, noise: { value: noise } }, vertexShader: beamVertex, fragmentShader: beamFragment }));
+    if (shared.rim) seeRim(mass, () => shared.rim.tall);
     mass.name = 'Rod cloud'; beam.name = 'Rod beam'; beam.renderOrder = 4;
     for (const mesh of [mass, beam]) { mesh.frustumCulled = false; mesh.visible = false; mesh.layers.set(unitLayer); }
     return { mass, beam, spot, age, life, head, turn, time: 0, struck: false, white: true, hit: new Set(), list: new Array(most.buildings).fill(null), gaps: new Float32Array(most.buildings), count: 0, next: 0 };

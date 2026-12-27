@@ -4,7 +4,7 @@ import { directions } from './model.js';
 
 const choice = (label, value, run) => ({ label, value, run });
 const fires = { up: 'both', right: 'ground', left: 'air' };
-const fireLabels = { both: '전부', ground: '지상', air: '공중', mixed: '무기별' };
+const fireLabels = { both: '전부', ground: '지상', air: '공중', mixed: '포탑별' };
 
 export function addChoices(command, { field, navigation, setTargetMode, targetMode, restore, pause, paused, archive }) {
   const { presets, set, plans } = navigation;
@@ -19,7 +19,7 @@ export function addChoices(command, { field, navigation, setTargetMode, targetMo
     label: '사격', value: () => fireLabels[targetMode()],
     choices: {
       ...Object.fromEntries(Object.entries(fires).map(([dir, mode]) => [dir, choice(fireLabels[mode], fireLabels[mode], () => setTargetMode(mode))])),
-      down: { label: '무기별', value: '무기별', list: true },
+      down: { label: '포탑별', value: '포탑별', list: true },
     },
   });
   command.add('down', {

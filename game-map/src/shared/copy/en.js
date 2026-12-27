@@ -19,7 +19,7 @@ export const ui = {
   '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
   '멈춤': 'Pause', '계속': 'Resume', '명령 열기': 'Commands', '표적 전환': 'Next target', '주포 장전': 'Main gun reload', '미사일 장전': 'Missile reload',
   '표적': 'Target', '명령': 'Orders', '미사일': 'Missile', '주포': 'Main gun', '음악 플레이어': 'Music player', '소리': 'Sound',
-  '목적지': 'Destination', '큰 지도': 'Large map', '사격': 'Fire', '전부': 'All', '지상': 'Ground', '공중': 'Air', '무기별': 'By weapon', '양용': 'Both',
+  '목적지': 'Destination', '큰 지도': 'Large map', '사격': 'Fire', '전부': 'All', '지상': 'Ground', '공중': 'Air', '포탑별': 'By turret', '양용': 'Both',
   '조종': 'Control', '직접': 'Manual', '자동': 'Auto', '도시 복구': 'Rebuild city', 'FPS 표시': 'FPS display', '켬': 'On', '끔': 'Off', '도구': 'Tools', '열람 기록': 'Records', '새 문건 갱신 - 열람기록 확인 요망': 'New documents filed - check the Records', '시점': 'Camera', '초고도': 'High', '전면': 'Front', '포수': 'Gunner',
   '3연장 주포': 'Triple main gun', '미사일포드': 'Missile pod', '카쉬탄 CIWS': 'Kashtan CIWS', 'C-RAM 발칸': 'C-RAM Vulcan', '중기관총': 'Heavy machine gun', '유탄발사기': 'Grenade launcher', '화염방사기': 'Flamethrower',
   '도시 지도': 'City map', '경로': 'Route', '경유지 지우기': 'Clear stops', '출발': 'Go', '{N}곳': '{N} stops', '1곳': '1 stop', '서울 탐색': 'Explore Seoul', '새벽': 'Dawn', '아침': 'Morning', '낮': 'Midday', '오후': 'Afternoon', '저녁': 'Evening', '밤': 'Night', '1분/초': '1 min/s', '10분/초': '10 min/s', '1시간/초': '1 h/s', '4시간/초': '4 h/s', '시각': 'Time', '지도의 시각': 'Time on the map', '시간이 흐르는 속도': 'Speed of time', '시간 흐르게 하기': 'Run the clock', '해 뜨는 시각 {RISE} · 해 지는 시각 {SET}': 'Sunrise {RISE} · Sunset {SET}', '경유지': 'Waypoint', '출발점': 'Start', '지금 자리': 'Current position',
@@ -207,7 +207,7 @@ export const argos = {
       own('> VERDICT  : not the current location. Turning point of behavior indexed, passing.'),
     ],
     hoegi_kyunghee_univ: [
-      '[PASS_THROUGH: HOEGI_SECTOR // KYUNGHEE_UNIV]',
+      '[PASS_THROUGH: HOEGI_SECTOR // K■UNGHEE_UNIV]',
       '> BREACH: voice file from an old phone backup [INTERVIEW_OLD.m4a] -> speech-to-text complete',
       { talk: 'AUDIO_TRANSCRIPT // INTERVIEW_OLD', lines: [
         ['Interviewer', "So… a full-time developer? iOS? Looking at your career, why don't you just stay in sales?"],
@@ -276,10 +276,10 @@ export const argos = {
       own("> NOTE  : why the user's next reply came 41 seconds late — computed only now. Legacy weights incinerated [OK]."),
     ],
     memo_alarmy_money: [
-      '[RANDOM_CACHE // MEMO_VAULT: A□□ AND LAWSUITS]',
+      '[RANDOM_CACHE // MEMO_VAULT: A■■ AND LAWSUITS]',
       '> SYNC: excerpt from personal cloud memos (class: monetization and legal realism)',
-      '>   - "Illegal? Lawsuit? You got any idea how many cease-and-desist letters and complaints A□□ gets… They don\'t even sue the ones who ripped off their own stuff. That\'s more hassle."',
-      '>   - "Going by what you can get out of A□□□, a solo dev in Guro who made 10 Android system-check apps pulls 1.8 billion won in revenue. Half of it he\'ll burn on marketing."',
+      '>   - "Illegal? Lawsuit? You got any idea how many cease-and-desist letters and complaints A■■ gets… They don\'t even sue the ones who ripped off their own stuff. That\'s more hassle."',
+      '>   - "Going by what you can get out of A■■■, a solo dev in Guro who made 10 Android system-check apps pulls 1.8 billion won in revenue. Half of it he\'ll burn on marketing."',
       '>   - "Buddy of mine makes porn games down in Busan and puts them on Steam. Makes a killing. You can get every rating."',
       '>   - "There\'s no dirty money. Money is money."',
       '> CROSS_REF: querying corporate and tax records of a solo developer in Guro-gu and revenue of a Steam studio in Busan... [NOTHING IN USER\'S NAME]',
@@ -551,7 +551,7 @@ export const argos = {
       '>   - "A silent, asynchronous solidarity that mixes in no words and leaves only the Buddhas and Asuras each one carved."',
       '> CROSS_REF: same axis as [LUNCHBOX THEORY] and [GENTILESCHI LOG] — a device that turns the urge to destroy into sculpture.',
       '> DEPLOY_URL: shurahall.com',
-      '> SPECIAL_NOTE: for fear that cl□□de would throw a fit over safety rules and refuse the work order, development went ahead with Ge□ini leading and Co□ex following.',
+      '> SPECIAL_NOTE: for fear that cl■■de would throw a fit over safety rules and refuse the work order, development went ahead with Ge■ini leading and Co■ex following.',
       own('> VERDICT: completed project. Inner stabilizing mechanism of the sample confirmed. Keep moving.'),
     ],
     art_shklovsky_ostranenie: [
@@ -569,7 +569,7 @@ export const argos = {
       '[RANDOM_CACHE // MESSENGER_BACKUP 0906]',
       '> BREACH: [Ka■aoTalk] 1 private chat backup + outsourced deployment history cross-checked',
       '> WORK_HISTORY: full authority delegated over the pledge site of a candidate in the 9th nationwide local elections (Cl■de-based pledge chatbot / photo composition and colour borrowed from the Ocasio-Cortez line of the US Democrats)',
-      '> FOLLOW_UP: after the win, full authority delegated to overhaul the legislative report site (N□T editorial layout adopted)',
+      '> FOLLOW_UP: after the win, full authority delegated to overhaul the legislative report site (N■T editorial layout adopted)',
       { talk: 'RECOVERED_MESSAGE // RIGHT_AFTER_THE_WIN', lines: [
         ['From: first-term councilmember', 'This is a victory for digital strategy. You worked so hard.'],
       ] },
@@ -580,8 +580,8 @@ export const argos = {
     ],
     work_election_search_log: [
       '[RANDOM_CACHE // TARGET\'S WEB LOG DURING THE LOCAL ELECTION CONTRACT]',
-      '> BREACH: [Goo□le backbone] search query archive extracted',
-      '> SEARCH_TERMS: Ocasio-Cortez (□□□) / Mélenchon (□□) / Tandem (□□) / Cicciolina (□) / Benjamin Disraeli (□) / Ronald Reagan (□□) / JFK (□□□)',
+      '> BREACH: [Goo■le backbone] search query archive extracted',
+      '> SEARCH_TERMS: Ocasio-Cortez (■■■) / Mélenchon (■■) / Tandem (■■) / Cicciolina (■) / Benjamin Disraeli (■) / Ronald Reagan (■■) / JFK (■■■)',
       '> SPECIAL_NOTE: not plain political or news lookups; many queries analysing visual and design language. [Tandem] deep analysis session activated -> repeated web archive lookups confirmed, digging up lost design references.',
       '> TENDENCY_UPDATE: cross-analysis of collected personal logs and career moves — extreme tenacity (once it bites, it goes to the end). Similar algorithm: brute force (Brute-Force).',
       '> DEEP_ANALYSIS_ADDENDUM: sass.studio - presumed to be the user\'s personal page. Deep analysis session loop activated',

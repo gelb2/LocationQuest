@@ -3,6 +3,7 @@
 import { regionAddress } from '../mapped/mode-address.js';
 import { regionMoves } from '../mapped/region-moves.js';
 import { mountCourses } from './courses/index.js';
+import { mountEvents } from './events/index.js';
 import { placeName, say as said, written } from '../shared/copy/index.js';
 import { watchArea } from './places/area.js';
 import { regionTitle } from './places/regions.js';
@@ -24,6 +25,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
   function select(index, reveal = true) {
     const { renderer, data } = map.view(), place = data?.places.landmarks[index];
     if (!renderer || !place) return;
+    events?.drop();
     // 내 위치를 켜도 보던 코스는 이어진다.
     if (!place.live) courses?.end();
     stops.pick(index);
@@ -37,6 +39,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
   const moveRegion = regionMoves({
     async load(id) {
       map.picked();
+      events?.leave();
       courses?.end();
       const { ticket } = map.view();
       return { found: await map.places(id), ticket };
@@ -62,6 +65,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     map.moveTo({ ...found, places: { ...found.places, landmarks } }, [(west + east) / 2 + dx, (north + south) / 2 + dz]);
     guide.reset();
     stops.drop(); stops.print(landmarks);
+    events?.look();
     titles.move(next);
     history.replaceState(null, '', regionAddress(location.search, id));
     // 받침이 있는 이름 뒤에는 '으로'를 붙인다. ㄹ 받침은 '로'다.
@@ -93,6 +97,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     point: (latitude, longitude) => map.frame().point(longitude, latitude),
     /** 구역의 장소를 내리고 코스의 장소를 세운다. 내 위치는 남긴다. */
     show(places, middle) {
+      events?.leave();
       const { renderer, data } = map.view();
       stops.unpick(); guide.forget();
       renderer.moveTo([...places, ...data.places.landmarks.filter(place => place.live)], middle);
@@ -107,17 +112,40 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
       renderer.restore(view);
     },
   } }) : undefined;
+  /** 서울 행사가 지도에 시키는 일. */
+  const events = chrome && city.id === 'seoul' ? mountEvents({ after: box, host, map: {
+    // 고른 자리의 조각을 기다리는 동안에도 목록을 둔다. 숨기면 목록이 짧아져 고른 줄에서 밀려난다.
+    ready: () => (!map.busy() || map.moving()) && Boolean(map.view().renderer?.tiled),
+    point: (latitude, longitude) => map.frame().point(longitude, latitude),
+    looking: () => map.view().renderer.looking(),
+    /** 고른 행사나 가 볼 곳으로 간다. 구역의 장소는 그대로 둔다. */
+    show(place) {
+      courses?.end();
+      const { renderer } = map.view();
+      stops.unpick(); guide.forget(); renderer.route();
+      place.baseY = renderer.height(...place.point);
+      renderer.focus(place); map.stand();
+      write(() => said('{NAME} 자리를 표시합니다.', { NAME: place.named() }));
+    },
+    signs: () => map.view().renderer.signs,
+    stops: () => map.view().data.places.landmarks,
+    touring: () => Boolean(courses?.open),
+    reveal: () => chrome.open(true),
+    view: () => map.view().renderer.view(),
+    restore: state => map.view().renderer.restore(state),
+  } }) : undefined;
   return {
     titles, stops, guide, select, say,
     /** 지도의 표식을 눌렀다. 코스를 보는 동안에는 코스가 받는다. */
     press(index, ...rest) { if (!courses?.pick(index)) select(index, ...rest); },
     /** 지도나 모드를 바꾸기 앞서 부른다. */
-    leave() { courses?.end(); },
+    leave() { courses?.end(); events?.leave(); },
     /** 지도나 모드를 바꾸는 일이 끝난 뒤에 부른다. */
-    rested() { courses?.look(); },
+    rested() { courses?.look(); events?.look(); },
     /** 조각 지도의 제목이 카메라를 따라가게 한다. */
     follow(rendered, signal) {
       watchArea({ areas: map.areas(), frame: map.frame, looking: rendered.looking, showing: () => map.view().renderer === rendered, outside: city.title + ' 밖', tell: titles.look, signal });
+      events?.follow(signal);
     },
   };
 }

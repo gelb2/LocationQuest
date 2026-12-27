@@ -29,7 +29,7 @@ export function kyungheeMedical(lib, place = {}) {
     m.slab(f, a - .15, b + .15, y + .68, y + .93, 0, .38, edge, 'flrtu'); for (let k = 0; k <= units * 2; k++) { const u = a + .15 + (b - a - .3) * k / (units * 2); m.slab(f, u - .12, u + .12, y + .42, y + .68, 0, .3, edge, 'flru'); }
   };
   const wards = (f, L, y0, y1, spans, seed) => {
-    pierced(m, f, 0, L, y0, y1, 0, spans.flatMap(([a, b]) => rows.map(y => [a, b, y + .95, y + 2.95])), wall, { depth: .3, tones: pane, frame: '#2c3236', bay: 1.1, row: 2, lit: .12, seed });
+    pierced(m, f, 0, L, y0, y1, 0, spans.flatMap(([a, b]) => rows.map(y => [a, b, y + .95, y + 2.95])), wall, { depth: .3, tones: pane, frame: '#2c3236', bay: 1.1, row: 2, seed });
     for (const [a, b, units] of spans) for (const y of rows) ward(f, a, b, y, units);
   };
 
@@ -38,7 +38,7 @@ export function kyungheeMedical(lib, place = {}) {
     const a = ring[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .05) return;
     const nx = (b[1] - a[1]) / L, nz = -(b[0] - a[0]) / L, o = nz * (b[0] - a[0]) - nx * (b[1] - a[1]) > 0 ? a : b, f = face(o[0], o[1], nx, nz), n = Math.max(1, Math.round(L / 5.4)), w = L / n, front = nz > .9 && L > 30;
     const holes = L < 3 ? [] : Array.from({ length: FLOORS }, (_, j) => j).flatMap(j => Array.from({ length: n }, (_, q) => [q * w + .3, (q + 1) * w - .3, j * FLOOR + (j ? 1.15 : front ? .1 : 1.1), j * FLOOR + 3.3]));
-    pierced(m, f, 0, L, FOOT, LOW, 0, holes, wall, { depth: .35, tones: pane, frame: '#20262a', bay: 1.2, row: 1.1, lit: .1, seed: i + 2 });
+    pierced(m, f, 0, L, FOOT, LOW, 0, holes, wall, { depth: .35, tones: pane, frame: '#20262a', bay: 1.2, row: 1.1, seed: i + 2 });
     if (L < 3) return;
     for (let j = 1; m.fine && j < FLOORS; j++) m.slab(f, 0, L, j * FLOOR - .1, j * FLOOR + .25, 0, .22, edge, 'flrtu');
     m.slab(f, -.4, L + .4, LOW - 1.15, LOW + .35, 0, .8, edge, 'flrtu'); m.slab(f, 0, L, LOW, LOW + .35, -.3, -.3, edge, 'f');
@@ -54,7 +54,7 @@ export function kyungheeMedical(lib, place = {}) {
     else for (const [j, y] of rows.entries()) {
       m.slab(f, 0, L, y - .4, y + .95, -.25, 0, edge, 'ftu'); m.slab(f, 0, L, y + .1, y + .95, -.25, -.25, wall, 'f');
       m.slab(f, 0, L, y - .4, y, -2, -.2, shade, 'ut');
-      curtain(m, f, 0, L, y, y + STOREY - .4, -2, { bay: 1.2, row: 1.75, tones: pane, frame: '#23292d', seed: i * 12 + j, lit: .12 });
+      curtain(m, f, 0, L, y, y + STOREY - .4, -2, { bay: 1.2, row: 1.75, tones: pane, frame: '#23292d', seed: i * 12 + j, rooms: 'window' });
       if (i % 2 === 0 && m.fine) m.slab(f, L - .2, L + .2, y + .95, y + STOREY - .4, -2, -.4, wall, 'flr');
     }
     if (open) m.slab(f, 0, L, TOP - .4, TOP + .9, -2, 0, edge, 'fu');
