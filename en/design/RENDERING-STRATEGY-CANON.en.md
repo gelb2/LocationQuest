@@ -358,10 +358,9 @@ Painting the whole main pass one flat color gave different answers depending on 
 Changes that alter the picture are marked. Read counts come from the code.
 
 1. **A twin ground material without its two `discard` commands.** The ground covers much of the screen and drops pixels outside its plan map and over water. Ground with no water inside its tile looks the same without them. [Ground shader](../../game-map/src/world-real/terrain-shader.js)
-2. **Combine the glow in a small picture first.** The final screen shader reads textures 31 times per pixel, and 16 of those are glow. Combining the four levels in a quarter-width, quarter-height picture leaves 4. Glow edges change slightly. [Screen shader](../../game-map/src/world-real/film.js)
-3. **Lower shader precision.** Every material computes at `highp`. Using `mediump` for color and roughness changes the last digits of the color.
-4. **Measure the main-pass triangle cut on an iPhone.** `perf/phone-triangles-1224` exists but was measured only on the Galaxy. Distant roof shapes change.
-5. **Read the shadow map fewer times.** It is read 4 times now. One read leaves visible steps on shadow edges.
+2. **Lower shader precision.** Every material computes at `highp`. Using `mediump` for color and roughness changes the last digits of the color.
+3. **Measure the main-pass triangle cut on an iPhone.** `perf/phone-triangles-1224` exists but was measured only on the Galaxy. Distant roof shapes change.
+4. **Read the shadow map fewer times.** It is read 4 times now. One read leaves visible steps on shadow edges.
 
 ## Shadows
 

@@ -240,19 +240,27 @@ const filmShader = `
       scene = scene * through + mistColor * (1. - through) + sunMist * phase * total.r;
     }
     #endif
-    // Four soft reads of each smaller copy hide its squares.
-    vec3 spread = vec3(0.);
-    for (int level = 0; level < 4; level++) {
-      vec2 soft = .6 / vec2(textureSize(glow, level));
-      for (int i = 0; i < 4; i++) spread += textureLod(glow, at + (vec2(i & 1, i >> 1) * 2. - 1.) * soft, float(level)).rgb;
-    }
-    scene += spread * glowAmount * .25;
+    scene += texture2D(glow, at).rgb * glowAmount;
     vec2 side = at - .5;
     if (!overview) scene *= 1. - .34 * smoothstep(.16, .62, dot(side, side) * 1.15);
     gl_FragColor = vec4(scene, 1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
     gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
+  }`;
+
+// 네 크기의 밝은 부분을 작은 그림에서 합친다. 빛의 세기는 원래처럼 안개와 반사 뒤, 색 변환 전에 적용한다.
+const spreadShader = `
+  varying vec2 at;
+  uniform sampler2D levels;
+  void main() {
+    // Four soft reads of each smaller copy hide its squares.
+    vec3 spread = vec3(0.);
+    for (int level = 0; level < 4; level++) {
+      vec2 soft = .6 / vec2(textureSize(levels, level));
+      for (int i = 0; i < 4; i++) spread += textureLod(levels, at + (vec2(i & 1, i >> 1) * 2. - 1.) * soft, float(level)).rgb;
+    }
+    gl_FragColor = vec4(spread * .25, 1.);
   }`;
 
 const shrinkShader = `
@@ -284,10 +292,10 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
   const type = ['EXT_color_buffer_float', 'EXT_color_buffer_half_float'].some(name => renderer.extensions.has(name)) ? THREE.HalfFloatType : THREE.UnsignedByteType;
   const samples = touch ? 0 : 4, picture = new THREE.WebGLRenderTarget(1, 1, { type, samples, depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType) });
   const small = () => new THREE.WebGLRenderTarget(1, 1, { type, depthBuffer: false });
-  const explore = [small(), small()], combat = [small(), small()], glow = small();
+  const explore = [small(), small()], combat = [small(), small()], levels = small(), glow = small();
   let [air, mirror] = explore, combatReady = false, primed;
-  glow.texture.generateMipmaps = true;
-  glow.texture.minFilter = THREE.LinearMipmapNearestFilter;
+  levels.texture.generateMipmaps = true;
+  levels.texture.minFilter = THREE.LinearMipmapNearestFilter;
   const value = item => ({ value: item });
   const shared = { depthMap: value(picture.depthTexture), toWorld: value(new THREE.Matrix4()), eye: value(new THREE.Vector3()), overview: value(false), hazeColor: value(new THREE.Color()), toScreen: value(new THREE.Matrix4()),
     sun: value(new THREE.Vector3()), sunMist: value(new THREE.Color()) };
@@ -298,11 +306,15 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     seconds: value(0), reach: value(230), spread: value(1), riverMist: value(0), steps: value(20), corners: value(12),
   });
   const mirrorPass = pass(mirrorShader, { ...shared, picture: value(picture.texture), detail: value(detail), skyTop: value(new THREE.Color()) }, { defines: { STEPS: 22 } });
-  const filmPass = pass(filmShader, {
+  // 번짐과 마지막 화면이 한 묶음의 그림을 쓴다. 탐색과 전투를 오갈 때 그림 주소를 한 곳만 고친다.
+  const composite = {
+    levels: value(levels.texture),
     ...shared, picture: value(picture.texture), air: value(air.texture), glow: value(glow.texture),
     mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
     airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), airClear: value(0), airFar: value(1500), glowAmount: value(.1), farEnd: value(0), ridgeEnd: value(0), mirrors: value(false), overviewCorners: value(.45),
-  }, { toneMapped: true });
+  };
+  const spread = pass(spreadShader, composite);
+  const filmPass = pass(filmShader, composite, { toneMapped: true });
   // 휴대폰과 태블릿은 화소마다 네 번 찍는 다듬기 대신 마지막 그림에서 가장자리를 다듬는다.
   if (!picture.samples) filmPass.defines.EDGES = 1;
   if (board) {
@@ -335,7 +347,10 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       shared.toScreen.value.copy(shared.toWorld.value).invert();
       draw(mirrorPass, mirror);
     }
-    if (glowing) draw(shrink, glow);
+    if (glowing) {
+      draw(shrink, levels);
+      draw(spread, glow);
+    }
     draw(filmPass, output);
   }
   /** 앞서 옮긴 화면 위에 `share` 만큼 덮어 그린다. 섞는 방식만 바꾸므로 셰이더를 다시 엮지 않는다. */
@@ -380,7 +395,8 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       [air, mirror] = battle ? combat : explore;
       filmPass.uniforms.air.value = air.texture;
       filmPass.uniforms.mirror.value = mirror.texture;
-      glow.setSize(Math.max(16, size.x >> 2), Math.max(16, size.y >> 2));
+      levels.setSize(Math.max(16, size.x >> 2), Math.max(16, size.y >> 2));
+      glow.setSize(levels.width, levels.height);
       airPass.uniforms.texel.value.set(1 / air.width, 1 / air.height);
       shrink.uniforms.texel.value.set(1 / size.x, 1 / size.y);
       filmPass.uniforms.airTexel.value.set(1 / air.width, 1 / air.height);
@@ -470,9 +486,9 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       over?.(renderer);
     },
     dispose() {
-      for (const target of [picture, ...explore, ...combat, glow]) target.dispose();
+      for (const target of [picture, ...explore, ...combat, levels, glow]) target.dispose();
       picture.depthTexture.dispose();
-      for (const material of [airPass, mirrorPass, filmPass, shrink, rawPass]) material.dispose();
+      for (const material of [airPass, mirrorPass, filmPass, shrink, spread, rawPass]) material.dispose();
       cache.dispose();
       quad.dispose();
     },
