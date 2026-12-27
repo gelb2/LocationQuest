@@ -49,7 +49,7 @@ export function movingAds({ scene, material, body, lamps }) {
   for (const [geometry, size] of [[box, adTruck.most], [faces, room]]) geometry.setAttribute('coverOwner', new THREE.InstancedBufferAttribute(new Uint16Array(size), 1));
   const make = (geometry, look, name, cast, size) => {
     const mesh = new THREE.InstancedMesh(geometry, look, size);
-    mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.castShadow = cast; mesh.receiveShadow = true;
+    mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.castShadow = cast; mesh.receiveShadow = true;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(mesh);
     return mesh;
@@ -112,8 +112,8 @@ export function movingAds({ scene, material, body, lamps }) {
           }
         }
       }
-      if (kinds[0].count || boxes.count) { boxes.count = kinds[0].count; boxes.visible = boxes.count > 0; boxes.instanceMatrix.needsUpdate = true; }
-      if (total || screens.count) { screens.count = total; screens.visible = total > 0; screens.instanceMatrix.needsUpdate = true; }
+      if (kinds[0].count || boxes.count) { boxes.count = kinds[0].count; boxes.visible = boxes.count > 0; boxes.instanceMatrix.needsUpdate = true; boxes.computeBoundingSphere(); }
+      if (total || screens.count) { screens.count = total; screens.visible = total > 0; screens.instanceMatrix.needsUpdate = true; screens.computeBoundingSphere(); }
       if (changed) paint.needsUpdate = fit.needsUpdate = true;
     },
     dispose() { scene.remove(group); for (const mesh of [boxes, screens]) mesh.dispose(); box.dispose(); faces.dispose(); },
