@@ -5,9 +5,12 @@ import { crushedWrecks, enemyGroup, fcsLinesGroup } from '../../../../game-mode/
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { ink } from '../../battle/ink.js';
 import { drawn, scene } from '../../battle/scene.js';
-import { battleKind, kindOfMap, mapKind, switchOf, union } from '../parts/kinds.js';
+import { battleKind, clashes, kindOfMap, mapKind, switchOf, union } from '../parts/kinds.js';
 import { openActs } from './acts.js';
+import { openCutActs } from './cut-acts.js';
 import { openFilmActs } from './film-acts.js';
+import { openGlowActs } from './glow-acts.js';
+import { openShadowReads } from './shadow-reads.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:switches');
 /** 싸우는 동안 생기고 사라지는 종류. 지금 장면에 없어도 이 판에 없는 것이 아니다. */
@@ -76,6 +79,9 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
     function blank() { return { frames: 0, hide: {}, acts: {}, cheap: {}, seen: {} }; }
     const add = (table, name, n = 1) => { table[name] = (table[name] ?? 0) + n; }, count = (name, n) => add(tally.acts, name, n);
     const film = openFilmActs(renderer, acts, count), doing = openActs({ battle, renderer, navigation, shadows, acts, count });
+    // 셰이더 글만 바꾸는 것은 아래의 끼어들기보다 먼저 끼어들어, 실제로 보내는 명령만 받는다.
+    const texts = [openCutActs(renderer, acts, count), openGlowActs(renderer, acts, count)];
+    const reads = openShadowReads({ renderer, acts, count, root: () => scene.parent });
     const plain = { begin: drawn.begin, picture: battle.picture, render: renderer.render, send: renderer.renderBufferDirect };
 
     // 전투의 물체: 게임이 한 장마다 새로 만드는 납작한 목록에서 뺀다. 본 그림, 거울, 유닛 그림자가 모두 이 목록을 읽고 다음 장에는 저절로 되돌아온다.
@@ -116,6 +122,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
           if (cheap.has(kind)) { add(tally.cheap, kind); material = plainOf(kind, material); }
           else if (doing.readsCover(material)) add(tally.seen, 'cover');
         }
+        reads.mark(material);
       }
       plain.send.call(renderer, camera, from, geometry, material, object, group);
     }
@@ -125,10 +132,12 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
         const pass = film.passOf(from.material);
         if (pass) add(tally.seen, pass);
         if (pass && film.handle(pass, from, camera, onScreen)) return;
+        if (pass === 'air' && reads.air(from, camera, onScreen)) return;
         if (from === ink.mesh && acts.has('hud')) return;
         return onScreen(from, camera, ...rest);
       }
       if (camera.userData.mirrored) { add(tally.seen, 'mirror'); if (acts.has('mirror')) { count('mirror'); return; } }
+      else if (!gunning) reads.before(from, camera);
       return draw(from, camera, ...rest);
     }
     function onScreen(...all) { const was = screen; screen = true; try { return plain.render.apply(renderer, all); } finally { screen = was; } }
@@ -140,16 +149,21 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
     return {
       /** 끌 것을 바꾼다. 바뀐 것만 손댄다. */
       set(ids) {
-        const next = union(ids);
+        const next = union(ids), [clash] = clashes(ids);
+        if (clash) throw new Error('함께 켤 수 없는 스위치 ' + clash.join('와 '));
         for (const name of [...acts]) if (!next.acts.has(name)) { acts.delete(name); doing.stop(name); }
         for (const name of next.acts) if (!acts.has(name)) { acts.add(name); doing.start(name); }
         const units = [...new Set([...hide, ...next.hide])].some(kind => hide.has(kind) !== next.hide.has(kind) && /^(?:enemies|wrecks|escorts|tank|shells|ruins)$/.test(kind));
         hide.clear(); for (const kind of next.hide) hide.add(kind);
         cheap.clear(); for (const kind of next.cheap) cheap.add(kind);
         film.changed();
+        for (const each of texts) each.changed();
+        reads.changed();
         // 멈춘 잔해의 그림자는 사본에 한 번만 얹는다(battle/shadow.js). 빼거나 되돌린 뒤에는 처음부터 새로 그린다.
         if (units) renderer.shadowMap.needsUpdate = true;
       },
+      /** 셰이더 글을 바꾸는 항목은 켜기 전에 미리 엮는다. 다음 그리기부터 한 번씩 엮는다. */
+      ready(ids) { const { acts: wanted } = union(ids); for (const each of texts) each.ready(wanted); },
       /** 앞서 부른 뒤로 센 것. 한 장의 평균이다. */
       counts() {
         const { frames, ...tables } = tally, share = table => Object.fromEntries(Object.entries(table).map(([name, n]) => [name, +(n / Math.max(1, frames)).toFixed(2)]));
@@ -159,15 +173,16 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       /** 장면을 다시 훑는다. 전투가 자리를 잡은 뒤에 부른다. */
       look: () => sorting.look(),
       /** 이 판에 없는 스위치인가. 끌 종류가 장면에 하나도 없고 멈출 일도 없는 것이다. */
-      missing(id) { const { hide: kindsOf = [], acts: own = [], cheap: flat = [] } = switchOf(id); return ![...kindsOf, ...flat].some(kind => passing.has(kind) || sorting.present.has(kind)) && !own.some(doing.has); },
+      missing(id) { const { hide: kindsOf = [], acts: own = [], cheap: flat = [] } = switchOf(id); return ![...kindsOf, ...flat].some(kind => passing.has(kind) || sorting.present.has(kind)) && !own.some(name => reads.has(name) ?? doing.has(name)); },
       get strays() { return Object.fromEntries([...sorting.strays].sort((a, b) => b[1] - a[1]).slice(0, 40)); },
       close() {
         this.set([]);
-        film.close(); doing.close();
+        film.close(); doing.close(); reads.close();
         for (const object of away) renew(object);
         away.clear();
         drawn.begin = plain.begin; battle.picture = plain.picture;
         Object.assign(renderer, { render: plain.render, renderBufferDirect: plain.send });
+        for (const each of texts) each.close();
         for (const material of plains.values()) material.dispose();
         renderer.shadowMap.needsUpdate = true;
       },

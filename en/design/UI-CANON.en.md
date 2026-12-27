@@ -195,10 +195,14 @@ User instruction of 2026-12-25. Browser tabs, phone home screens, and app stores
 | --- | --- | --- |
 | Home screens and app stores (48px and up) | The super-heavy tank with its triple main gun on a road in front of Seoul at dusk, the picture on the home screen. The tank uses the faces and material colors of the [game model](../../game-mode/src/tank/hull.js) | `public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png` (180px) |
 | Home screens where the device crops to a circle or rounded square | The same artwork with a smaller tank, so every pixel of it falls inside the central circle (radius 40%) | `public/icon-maskable-192.png`, `icon-maskable-512.png` |
+| Mac app (every size) | The master, fitted to Apple's margin and rounded square. The 16px and 32px sizes use the same picture | [`icon.icns`](../../tauri/src-tauri/icons/icon.icns) |
+| iPhone and iPad app (every size) | The master as it is, with no alpha channel and no cropped corners. iOS crops it | [`AppIcon.appiconset`](../../ios/native/Assets.xcassets/AppIcon.appiconset/Contents.json) |
+| Windows app | The master from 48px up, and the browser tab tank at 16~32px | [`icon.ico`](../../tauri/src-tauri/icons/icon.ico) |
 | Browser tabs (16~48px) | The tank from above on a 16-cell grid: two tracks, the hull, and three barrels | `public/icon.svg`, `favicon.ico` |
 
 - Use no lettering, real company marks, or artwork from other games. Keep the tank's shape and material colors, and set only the lighting.
 - Keep the masters in `design/app-icon/` at 1024px, as uncropped, opaque squares. The background (`background.png`) and the tank (`tank.png`) are separate files for stores that use layers.
+- User instruction of 2026-12-28: the Mac app and the iPhone and iPad app use the same icon. One run of `node scripts/app-icon/build.mjs apps` makes every Mac, Windows, iPhone, and iPad file from the master. The test and cheat apps use the same icon. The check compares the committed files with pictures made again from the master.
 - The background is a sunset view of Yeouido and the Han River (`design/app-icon/city.webp`), kept apart from the home screen picture. When the tank model or the background changes, run `node scripts/app-icon/build.mjs` and inspect the results at 16, 32, 180, 192, and 512px.
 - The game screen, home screen, and service screens point to the same files. The game and home screens also open the [manifest](../../public/manifest.webmanifest). The installed app opens in landscape. [Check](../../game-map/src/app-icon.test.js) · [Drafts and the choice](../records/APP-ICON-20261225.en.md)
 

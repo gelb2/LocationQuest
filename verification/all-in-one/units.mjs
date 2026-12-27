@@ -5,7 +5,7 @@ import { existsSync, globSync, readFileSync, rmSync, writeFileSync } from 'node:
 import { join, resolve } from 'node:path';
 
 const [out, ...asked] = process.argv.slice(2), root = resolve(import.meta.dirname, '../..');
-const all = ['game-map/src/**/*.test.js', 'game-mode/tools/unit-factory/tests/*.test.mjs', 'verification/**/*.test.mjs', 'cloudflare/*.test.mjs', 'ios/tests/*.test.mjs', 'desktop/tauri/tests/*.test.mjs', 'android/tools/*.test.mjs', 'scripts/**/*.test.mjs'];
+const all = ['game-map/src/**/*.test.js', 'game-mode/tools/unit-factory/tests/*.test.mjs', 'verification/**/*.test.mjs', 'cloudflare/*.test.mjs', 'ios/tests/*.test.mjs', 'desktop/tauri/tests/*.test.mjs', 'tauri/tests/*.test.mjs', 'android/tools/*.test.mjs', 'scripts/**/*.test.mjs'];
 const files = [...new Set((asked.length ? asked : all).flatMap(g => globSync(g, { cwd: root })))].filter(f => !f.includes('node_modules')).sort(), found = {}, codes = [];
 // 한 번에 다 띄우면 메모리가 넘친다. 예순 개씩 나눠 두 갈래로 돌린다.
 // 첫 줄에 조건을 적은 시험(서버 쪽 모듈을 읽는 것)은 그 조건으로 따로 돌린다.

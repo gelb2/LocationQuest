@@ -108,9 +108,25 @@ const listed = [
   { id: 'contact', name: '유닛 밑의 그늘', hide: ['contact'] },
   { id: 'aims', name: '조준선', hide: ['aims'] },
   { id: 'farPaint', name: '먼 화소 칠', acts: ['farPaint'] },
+  { id: 'precision', name: '화소 셰이더의 기본 정밀도를 mediump로', acts: ['precision'] },
+  // 1번(그림자 지도를 그리는 패스)과 다르다. 화소 셰이더가 그 지도를 읽는 횟수만 바꾼다(gate/shadow-reads.js). 셋은 하나씩 잰다.
+  { id: 'shadowRead.one', name: '그림자 읽기 4번을 1번으로 (화소 셰이더)', acts: ['shadowRead', 'shadowOne'] },
+  { id: 'shadowRead.none', name: '그림자 읽기 모두 빼기, 안개 포함 (화소 셰이더)', acts: ['shadowRead', 'shadowNone'] },
+  { id: 'shadowRead.facing', name: '해를 등진 면의 그림자 읽기 건너뛰기, 화면 같음 (화소 셰이더)', acts: ['shadowRead', 'shadowFacing'] },
   { id: 'cheap.walls', name: '벽을 한 가지 색으로', cheap: ['walls'] },
   { id: 'cheap.ground', name: '땅을 한 가지 색으로', cheap: ['ground'] },
   { id: 'cheap.water', name: '물을 한 가지 색으로', cheap: ['water'] },
+  // 아래는 그리는 것은 그대로 두고 셰이더 글의 한 부분만 뺀다(gate/glow-acts.js, gate/cut-acts.js). `apart` 는 함께 켜면 안 되는 종류와 일이다.
+  { id: '2.reads', name: '마지막 셰이더의 번짐 읽기 16번 빼기', acts: ['glowGone'], apart: ['act glowJoined', 'act bloom', 'act finish'] },
+  { id: '2.joined', name: '번짐 네 단계를 1/4 그림에서 합쳐 한 번만 읽기', acts: ['glowJoined'], apart: ['act bloom', 'act finish'] },
+  { id: '10.edge', name: '땅의 버리기 가운데 평면도 밖만 빼기', acts: ['cutEdge'], apart: ['act cutBoth', 'ground'] },
+  { id: '10.bare', name: '땅의 버리기 둘 다 빼기(물 자리의 땅이 보임, 재는 용도)', acts: ['cutBoth'], apart: ['ground'] },
+  { id: '10.bank', name: '젖은 물가의 버리기 빼기', acts: ['cutBank'], apart: ['ground'] },
+  { id: '10.concrete', name: '다리와 고가 콘크리트의 버리기 빼기', acts: ['cutConcrete'], apart: ['bridges'] },
+  { id: '11.cut', name: '물의 버리기 빼기(먼 끝이 보임, 재는 용도)', acts: ['cutWater'], apart: ['water'] },
+  { id: '12.fences', name: '담장과 옹벽의 버리기 빼기(전차를 가려도 옅어지지 않음, 재는 용도)', acts: ['cutWalls'], apart: ['props'] },
+  { id: '13.farCut', name: '먼 땅과 먼 강, 먼 다리의 버리기 빼기(가까운 땅과 겹침, 재는 용도)', acts: ['cutFar'], apart: ['far'] },
+  { id: '13.ridgeCut', name: '능선의 버리기 빼기(가까운 쪽이 보임, 재는 용도)', acts: ['cutRidge'], apart: ['far'] },
 ];
 /** 표에 적는 항목의 이름. 다음에 고칠 하나를 정하는 도구(verification/frame-parts)와 커밋 훅이 이 이름으로 읽는다. */
 const heads = ['shadow', 'film', 'occlusion', 'gun-camera', 'enemies', 'effects', 'escort', 'hud', 'walls', 'ground', 'water', 'props', 'far'];
@@ -127,9 +143,10 @@ export function union(ids) {
   for (const id of ids) { const each = switchOf(id); if (!each) throw new Error('없는 스위치 ' + id); for (const key of Object.keys(all)) for (const name of each[key] ?? []) all[key].add(name); }
   return all;
 }
-/** 같은 것을 두 번 끄는 항목의 짝. 함께 재면 회귀가 둘을 가르지 못한다. */
-export function overlaps(ids) {
-  const own = ids.map(id => { const { hide, acts, cheap } = union([id]); return new Set([...hide, ...cheap, ...[...acts].map(name => 'act ' + name)]); }), found = [];
-  for (let i = 0; i < ids.length; i++) for (let k = i + 1; k < ids.length; k++) if ([...own[i]].some(name => own[k].has(name))) found.push([ids[i], ids[k]]);
-  return found;
-}
+const ownOf = id => { const { hide, acts, cheap } = union([id]); return new Set([...hide, ...cheap, ...[...acts].map(name => 'act ' + name)]); };
+const pairsOf = (ids, test) => ids.flatMap((id, i) => ids.slice(i + 1).filter(other => test(id, other)).map(other => [id, other]));
+const apart = (id, other) => switchOf(id).apart?.some(name => ownOf(other).has(name));
+/** 함께 켤 수 없는 항목의 짝. 한쪽이 다른 쪽이 빼거나 바꾸는 것을 고쳐 그린다. */
+export const clashes = ids => pairsOf(ids, (id, other) => apart(id, other) || apart(other, id));
+/** 함께 재면 회귀가 둘을 가르지 못하는 항목의 짝. 같은 것을 두 번 끄거나 함께 켤 수 없는 것이다. */
+export const overlaps = ids => pairsOf(ids, (id, other) => apart(id, other) || apart(other, id) || [...ownOf(id)].some(name => ownOf(other).has(name)));

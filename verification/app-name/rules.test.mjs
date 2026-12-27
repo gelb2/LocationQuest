@@ -5,13 +5,13 @@ import { inside, judge, places } from './rules.mjs';
 
 const conf = { productName: file, mainBinaryName: file, identifier: id, app: { windows: [{ title }] } };
 const good = {
-  'desktop/tauri/src-tauri/tauri.conf.json': JSON.stringify(conf),
-  'desktop/tauri/src-tauri/tauri.validation.conf.json': '{"bundle":{}}',
-  'desktop/tauri/shell/index.html': `<title>${title}</title>\n<meta name="locationquest-prd" content="../../../PRD.md">`,
-  'desktop/tauri/src-tauri/src/main.rs': 'const FORMER: &str = "com.gelb2.locationquest";',
-  'desktop/tauri/src-tauri/Cargo.toml': 'name = "locationquest-desktop"',
+  'tauri/src-tauri/tauri.conf.json': JSON.stringify(conf),
+  'tauri/src-tauri/tauri.validation.conf.json': '{"bundle":{}}',
+  'tauri/shell/index.html': `<title>${title}</title>\n<meta name="locationquest-prd" content="../../PRD.md">`,
+  'desktop/tauri/src/mod.rs': 'const FORMER: &str = "com.gelb2.locationquest";',
   'desktop/tauri/package.json': '{ "name": "locationquest-desktop" }',
-  'desktop/tauri/scripts/edition.mjs': "name: 'locationquest-desktop',",
+  'ios/native/project.yml': '        CFBundleDisplayName: ${LQ_APP_NAME}\n        PRODUCT_BUNDLE_IDENTIFIER: ${LQ_APP_ID}\n',
+  'tauri/src-tauri/tauri.ios.conf.json': JSON.stringify({ app: { windows: [{ title }] } }),
   'ios/project.yml': '  PRODUCT_BUNDLE_IDENTIFIER: ${LQ_APP_ID}\n  INFOPLIST_KEY_CFBundleDisplayName: ${LQ_APP_NAME}\n',
   'android/app/src/main/AndroidManifest.xml': `<application android:label="${title}">`,
   'android/app/build.gradle': `gradleProperty('locationQuestOrigin')\n .orElse('https://locationquest-preview.example')\ngradleProperty('locationQuestApplicationId')\n    .orElse('${id}').get()\nnamespace 'app.locationquest.android'`,
@@ -28,12 +28,16 @@ test('모든 자리가 한 곳의 값과 같고 내부 이름만 남아 있으�
 test('밖에 보이는 자리마다 앞 이름으로 돌아가면 그 자리를 알린다', () => {
   const back = (path, from, to) => run({ ...good, [path]: good[path].replace(from, to) }).filter(error => error.startsWith(path));
   for (const [path, from, to] of [
-    ['desktop/tauri/src-tauri/tauri.conf.json', `"productName":"${file}"`, '"productName":"LocationQuest"'],
-    ['desktop/tauri/src-tauri/tauri.conf.json', `"identifier":"${id}"`, '"identifier":"com.gelb2.locationquest"'],
-    ['desktop/tauri/src-tauri/tauri.conf.json', `"title":"${title}"`, '"title":"LocationQuest"'],
-    ['desktop/tauri/src-tauri/tauri.conf.json', `"productName":"${file}"`, `"productName":"${title}"`],
-    ['desktop/tauri/src-tauri/tauri.validation.conf.json', '{', '{"identifier":"com.gelb2.locationquest.validation",'],
-    ['desktop/tauri/shell/index.html', title, 'LocationQuest'],
+    ['tauri/src-tauri/tauri.conf.json', `"productName":"${file}"`, '"productName":"LocationQuest"'],
+    ['tauri/src-tauri/tauri.conf.json', `"identifier":"${id}"`, '"identifier":"com.gelb2.locationquest"'],
+    ['tauri/src-tauri/tauri.conf.json', `"title":"${title}"`, '"title":"LocationQuest"'],
+    ['tauri/src-tauri/tauri.conf.json', `"productName":"${file}"`, `"productName":"${title}"`],
+    ['tauri/src-tauri/tauri.validation.conf.json', '{', '{"identifier":"com.gelb2.locationquest.validation",'],
+    ['tauri/shell/index.html', title, 'LocationQuest'],
+    ['tauri/src-tauri/tauri.ios.conf.json', `"title":"${title}"`, '"title":"LocationQuest"'],
+    ['tauri/src-tauri/tauri.ios.conf.json', '{', '{"identifier":"studio.sass.argos",'],
+    ['ios/native/project.yml', '${LQ_APP_ID}', 'com.gelb2.locationquest.validation'],
+    ['ios/native/project.yml', '${LQ_APP_NAME}', 'LQ 치트'],
     ['ios/project.yml', '${LQ_APP_ID}', 'com.gelb2.locationquest.validation'],
     ['ios/project.yml', '${LQ_APP_NAME}', 'LQ 치트'],
     ['android/app/src/main/AndroidManifest.xml', title, 'LocationQuest'],
@@ -44,7 +48,7 @@ test('밖에 보이는 자리마다 앞 이름으로 돌아가면 그 자리를 
 
 test('앱 폴더의 새 파일에 적은 웹 서비스의 이름과, 묶을 때 바뀌지 않는 꼴을 찾는다', () => {
   assert.match(run({ ...good, 'ios/App/About.swift': 'let name = "Location Quest"' }).join(), /About\.swift:1 앱에 웹 서비스의 이름/);
-  assert.match(run({ ...good, 'desktop/tauri/src-tauri/src/main.rs': good['desktop/tauri/src-tauri/src/main.rs'] + '\n.expect("LocationQuest 창")' }).join(), /main\.rs:2/);
+  assert.match(run({ ...good, 'desktop/tauri/src/mod.rs': good['desktop/tauri/src/mod.rs'] + '\n.expect("LocationQuest 창")' }).join(), /mod\.rs:2/);
   assert.match(run({ ...good, 'game-map/src/battle/pause.js': 'LOCATION QUEST' }).join(), /pause\.js:1 앱을 묶을 때 바뀌지 않는/);
 });
 

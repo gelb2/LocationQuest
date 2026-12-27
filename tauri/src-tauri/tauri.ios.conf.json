@@ -1,0 +1,11 @@
+{
+  "app": {
+    "windows": [
+      { "label": "main", "title": "ARGOS: Seoul Breach", "url": "game-map/home.html", "fullscreen": false, "create": false }
+    ]
+  },
+  "bundle": {
+    "resources": null,
+    "iOS": { "minimumSystemVersion": "17.0" }
+  }
+}

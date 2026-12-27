@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const rustc = join(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), 'bin/rustc'), at = path => fileURLToPath(new URL('../../' + path, import.meta.url));
+
+// 아이폰용 러스트 가운데 표준 라이브러리만 쓰는 파일의 시험을 맥에서 돌린다. 나머지는 앱을 구워 켜 보아야 안다.
+for (const file of ['ios/host/revive.rs', 'ios/host/validation/options.rs']) {
+  test(`${file} 의 러스트 시험이 통과한다`, { skip: !existsSync(rustc) && '러스트가 깔려 있지 않습니다' }, () => {
+    const folder = mkdtempSync(join(tmpdir(), 'lq-host-')), program = join(folder, 'test');
+    try {
+      const made = spawnSync(rustc, ['--test', '--edition', '2021', '-A', 'dead_code', '-o', program, at(file)], { cwd: at('tauri'), encoding: 'utf8' });
+      assert.equal(made.status, 0, made.stderr);
+      const ran = spawnSync(program, { encoding: 'utf8' });
+      assert.equal(ran.status, 0, ran.stdout);
+      assert.match(ran.stdout, /test result: ok\. [1-9]\d* passed/);
+    } finally { rmSync(folder, { recursive: true }); }
+  });
+}

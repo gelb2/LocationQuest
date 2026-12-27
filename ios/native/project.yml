@@ -1,0 +1,79 @@
+# 정본: ../../AGENTS.md 플랫폼 폴더
+# 러스트가 구운 라이브러리와 웹 파일을 아이폰·아이패드 앱으로 묶는 껍데기. 정식 앱과 시험판이 함께 쓴다.
+# 프로젝트는 `node ios/scripts/build.mjs` 가 .local-data/ios/<app|trial> 에 만들고 커밋하지 않는다. `${LQ_…}` 값도 그 대본이 넘긴다.
+# 이름(LQ_APP_NAME)과 번들 ID(LQ_APP_ID)는 scripts/app-name.mjs, 판 번호(LQ_VERSION)는 tauri/scripts/version.mjs 에서 정한다.
+name: ${LQ_TARGET}
+options:
+  deploymentTarget:
+    iOS: '17.0'
+  createIntermediateGroups: false
+targets:
+  ${LQ_TARGET}:
+    type: application
+    platform: iOS
+    sources:
+      - path: ${LQ_IOS}/native/main.mm
+      - path: ${LQ_IOS}/native/Assets.xcassets
+      # 타우리는 자원을 실행 파일 옆의 assets 에서 찾는다. 웹 파일은 그 안의 web 에 있다.
+      - path: assets
+        type: folder
+        buildPhase: resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: ${LQ_APP_NAME}
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UIRequiredDeviceCapabilities: [arm64, metal]
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIStatusBarHidden: true
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
+        # iOS 27 SDK 로 구운 앱은 장면의 설정이 여기 적혀 있어야 켜진다(tauri #15719). 클래스는 tao 가 앱을 시작할 때 만든다.
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - UISceneConfigurationName: Default Configuration
+                UISceneDelegateClassName: TaoSceneDelegate
+    configFiles:
+      Debug: local.xcconfig
+      Release: local.xcconfig
+    settings:
+      base:
+        PRODUCT_NAME: ${LQ_TARGET}
+        PRODUCT_BUNDLE_IDENTIFIER: ${LQ_APP_ID}
+        MARKETING_VERSION: ${LQ_VERSION}
+        CURRENT_PROJECT_VERSION: ${LQ_VERSION}
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: '1,2'
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ARCHS: arm64
+        ENABLE_BITCODE: NO
+        # 실행 파일이 곧 앱이어야 시작 때 표준 출력을 잡고, 묶음 검사가 실행 파일에서 글자를 찾는다.
+        ENABLE_DEBUG_DYLIB: NO
+        # 러스트 라이브러리는 기기용과 시뮬레이터용이 따로다. 나머지 둘은 그 안에 든 타우리의 Swift 코드가 쓰는 자리다.
+        LIBRARY_SEARCH_PATHS: $(inherited) $(PROJECT_DIR)/rust/$(PLATFORM_NAME) $(SDKROOT)/usr/lib/swift $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)
+        OTHER_LDFLAGS: $(inherited) -lapp
+        ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES: YES
+    dependencies:
+      - sdk: AVFAudio.framework
+      - sdk: CoreGraphics.framework
+      - sdk: Metal.framework
+      - sdk: MetalKit.framework
+      - sdk: QuartzCore.framework
+      - sdk: Security.framework
+      - sdk: UIKit.framework
+      - sdk: WebKit.framework
+schemes:
+  ${LQ_TARGET}:
+    build:
+      targets:
+        ${LQ_TARGET}: all
+    run:
+      config: Release
+    archive:
+      config: Release

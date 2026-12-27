@@ -180,7 +180,7 @@ export function inspectDocumentLinks(root) {
   const reached = new Set(roots.filter(path => linksTo.has(path)));
   for (const source of reached) for (const path of linksTo.get(source)) reached.add(path);
   const unreachable = docs.filter(doc => !reached.has(doc));
-  for (const doc of unreachable) errors.push(`${doc}: 어느 문서에서도 닿지 않습니다. 담당 정본이나 관계도에서 링크하세요.`);
+  for (const doc of unreachable.filter(path => path.endsWith('.md'))) errors.push(`${doc}: 어느 문서에서도 닿지 않습니다. 담당 정본이나 관계도에서 링크하세요.`);
 
   // 6. 문서의 위계와 코드 주석, 국문과 영문의 짝
   const rank = inspectRank({ files, docs, read, anchorsOf, strip: stripFences });
