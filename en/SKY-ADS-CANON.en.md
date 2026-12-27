@@ -10,7 +10,7 @@ Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortieâ€
 
 | Item | Specification |
 | --- | --- |
-| When enabled | Enable only on the Seoul map (`city=seoul`) when the URL includes `ads=1` or `ads` is `true` in the city config (`game-map/geodata/cities.json`). Always disable ads in Gwangju. Maps with ads disabled read only the enablement settings and fetch no ad modules, models, or images. |
+| When enabled | Enable only on the Seoul map (`city=seoul`) when the URL includes `ads=1` or `ads` is `true` in the city config (`game-map/geodata/cities.json`). Always disable ads in Gwangju. Maps with ads disabled read only the enablement settings and fetch no ad modules, models, or images. The battle script list that the first screen preloads (`battle-prefetch.json`) also leaves out the ad module. |
 | Preparation | While the map loads, prepare the model files and ad images, and compile the shaders for the carriers, ad panels, and visibility checks. Create nothing when a carrier appears, and reuse the same arrays and objects while it flies. |
 | Where it flies | In front of the viewing camera in exploration, and in front of the camera that follows the tank in battle. Launch only with a perspective camera. |
 | One at a time | Take turns between the transport plane, the airship, and the agricultural plane, one in flight at a time. Remove it once it is off the screen, then wait 1.5 seconds. |
@@ -107,7 +107,7 @@ Fit boards on buildings to the shape that the map actually builds, not to the bo
 | Board | Fitting rule |
 | --- | --- |
 | Wall screen | Place the panel 0.35m in front of the most protruding surface within its rectangle. Take the outer side of a wall from the direction in which the outline runs. Reject the position if more than 10% of the wall lies over 0.9m behind that surface, if another wall of the building stands within 6m in front, or if a shop sign or building name lies within 0.3m. Then try 1m steps up and down to 16m and shifts to both sides, then the next wall, then 0.8 and 0.6 times the size. |
-| Wrapping screen | Measure the front of each joined wall, set all pieces at the most protruding one, and widen them at the bends to close the gaps. Frame the pieces only along the top and bottom. A side frame would stick out at the bend and cover the letters. Where the map model already draws the same screen (Dong-A Ilbo building), cover it at the size and height of the model's screen given in the list. |
+| Wrapping screen | Measure the front of each joined wall, set all pieces at the most protruding one, and widen them at the bends until their ends meet. Frame the pieces only along the top and bottom and shorten the cabinet at both ends. A side frame or cabinet side would show at the bend and cover the letters. Where the map model already draws the same screen (Dong-A Ilbo building), cover it at the size and height of the model's screen given in the list. |
 | Rooftop board | Measure the roof height under the six leg ends and match the lowest one. If the heights differ by more than 0.6m or the panel, legs or braces come within 0.1m of a stair house, elevator tower, water tank or condenser, including those on an adjoining building, move the board inward (1~8m from the roof edge) or sideways. If no spot remains, leave the board out. Signs low enough to be hidden by the parapet wrap around it and stand 0.2m in front of the roof edge. If a permitted sign has no even spot, accept a difference of up to 2.5m and sink the legs on the higher side into the roof. |
 | Roof floor banner | Lay the banner 0.16m above the roof only if the roof inside the rectangle is even within 0.1m. |
 | Wall banner | Hang the banner 0.3m in front of the most protruding surface, 0.4m inside the wall corners, and outside the window positions. |
@@ -175,9 +175,9 @@ Each part is cut once per type at a base size. Sites are drawn as instances (one
 | LED display and media pole | 0.55 | 0.9 |
 | Printed billboard | 0 | 0.55 |
 | Ad column | 0 | 0.6 |
-| Shelter ad box (backlit) | 0.12 | 0.75 |
+| Shelter ad box (backlit) | 0.12 | 0.6 |
 
-The values set the emissive intensity of the ad face material (the ad image also serves as the emissive map). Lit LED displays and ad truck screens reflect only 12% of sunlight and skylight, like the black louvers on real displays, so the text reads the same on the sunlit and shaded sides. At night white stays below 1. At 1.5 the bloom spread over the background and washed out its color, leaving white text on blue at a contrast of 1.5:1. At 0.9 the contrast is 3.1:1, the same as by day.
+The values set the emissive intensity of the ad face material (the ad image also serves as the emissive map). Lit LED displays and ad truck screens reflect only 12% of sunlight and skylight, like the black louvers on real displays, so the text reads the same on the sunlit and shaded sides. At night white stays below 1. At 1.5 the bloom spread over the background and washed out its color, leaving white text on blue at a contrast of 1.5:1. At 0.9 the contrast is 3.1:1, the same as by day. Printed faces (signs, banners, ad columns, shelters, bus sides, and the towed banner and airship) reflect only 20% of direct sunlight. At full reflection a sunlit banner burns out and white text on blue sinks to a contrast of 1.5:1.
 
 ## Billboard destruction and rehanging
 

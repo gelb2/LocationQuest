@@ -3,7 +3,7 @@
 // 모형·그림·셰이더는 준비할 때 한 번 만들고, 나는 동안에는 같은 배열과 물체를 다시 쓴다.
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
-import { fitOf, nearestFormat, pictureOf, pictureUniforms, readPicture } from './art.js';
+import { fitOf, inSun, nearestFormat, pictureOf, pictureUniforms, readPicture } from './art.js';
 import { advertisers, airshipPanel, bannerPanel } from './catalog.js';
 import { towedBanner } from './cloth.js';
 import { exposureLog, limits, meets } from './exposure.js';
@@ -29,6 +29,7 @@ export function airshipSkin(sheets, [w, h] = airshipPanel) {
     shader.vertexShader = `uniform vec2 adFit; varying vec2 vArt;\n${shader.vertexShader}`.replace('#include <uv_vertex>', '#include <uv_vertex>\n  vArt = (uv - .5) * adFit + .5;');
     shader.fragmentShader = `${readPicture}\nuniform float adNumber; varying vec2 vArt;\n${shader.fragmentShader}`
       .replace('#include <map_fragment>', 'vec3 adArt = adPicture(vArt, adNumber);\n  diffuseColor.rgb *= adArt;')
+      .replace(...inSun())
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= adArt;');
   };
   return { paint, number };

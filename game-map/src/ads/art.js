@@ -47,6 +47,11 @@ export const pictureUniforms = sheets => ({
   adCells: { value: formatNames.map(name => { const [x, y, w, h] = cells[name]; return new THREE.Vector4(x / page[0], 1 - (y + h) / page[1], w / page[0], h / page[1]); }) },
 });
 
+/** 인쇄한 광고 면이 되비추는 햇빛의 몫. 다 되비추면 해를 받는 면이 하얗게 타서 밝은 바탕의 흰 글자가 묻힌다. */
+const printed = .2;
+/** 셰이더에서 빛을 모두 더한 바로 뒤에 넣는 줄. `own`: 스스로 빛나는 화면인가(1이면 줄이지 않는다). */
+export const inSun = (own = '0.') => ['#include <lights_fragment_end>', `#include <lights_fragment_end>\n  reflectedLight.directDiffuse *= mix(${printed}, 1., ${own});`];
+
 async function picture(src, signal) {
   const response = await fetchAgain(src, { signal });
   if (!response.ok) throw new Error('광고 그림을 받지 못했습니다: ' + src);

@@ -53,6 +53,18 @@ test('정류장 광고 면은 지도가 세우는 쉘터의 광고 상자에 붙
   assert.deepEqual(afloat.slice(0, 12), [], `${afloat.length}/${sites.length}면이 쉘터 없이 떠 있다`);
 });
 
+test('여러 벽을 감싼 전광판은 꺾인 모서리에서 조각의 끝이 맞닿는다', () => {
+  const pieces = readSites(file).filter(site => site.share), end = ({ at, facing, size }, side) => [at[0] + Math.cos(facing) * size[0] / 2 * side, at[2] - Math.sin(facing) * size[0] / 2 * side], open = [];
+  for (const [i, next] of pieces.entries()) {
+    const last = pieces[i - 1];
+    if (!next.share[0]) continue;
+    const [a, b] = [end(last, 1), end(next, -1)], gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (gap > .05) open.push(`${next.id} ${gap.toFixed(2)}m`);
+  }
+  assert.ok(pieces.length > 40);
+  assert.deepEqual(open, []);
+});
+
 /** 옥상 위에 서거나 깔리거나 매인 광고. */
 const onRoof = new Set(['roof-board', 'roof-screen', 'roof-floor', 'balloon']);
 
@@ -123,7 +135,10 @@ test('건물에 거는 광고판 전부가 실제로 그려지는 벽과 지붕�
         const body = wallView(shape.body, [x, z], n), rect = [-w / 2 + .05, w / 2 - .05, y - h / 2 + .05, y + h / 2 - .05];
         // 판 뒤 함체(0.31m)보다 앞에 있는 것이 없다.
         for (const [back, front] of insideOf(body, rect)) if (front > -.3 && back < 4) { say('판을 뚫거나 가림', front); break; }
-        const behind = grid(7, 5).map(([u, v]) => frontAt(body, u * w, y + v * h, 0)).sort((a, b) => a - b);
+        // 여러 벽을 감싼 조각은 꺾인 쪽 끝이 벽에서 나온 거리만큼 건물 모서리 밖으로 나가 이웃 조각과 맞닿는다. 그 몫을 뺀 폭의 뒤에 벽이 있는지 본다.
+        const out = -grid(7, 5).map(([u, v]) => frontAt(body, u * w, y + v * h, 0)).sort((a, b) => a - b)[17], past = (other, turn) => other ? Math.max(0, out * Math.tan(Math.atan2(Math.sin(other.facing - facing), Math.cos(other.facing - facing)) / 2 * turn)) : 0;
+        const beside = site.share ? list.filter(other => other.share && other.building === building && other !== site) : [], from = -w / 2 + past(beside.find(other => other.share[1] === site.share[0]), -1), to = w / 2 - past(beside.find(other => other.share[0] === site.share[1]), 1);
+        const behind = grid(7, 5).map(([u, v]) => frontAt(body, from + (u + .5) * (to - from), y + v * h, 0)).sort((a, b) => a - b);
         if (behind[3] < -1.5) say('벽에서 떨어짐', behind[3]);
         for (const [back, front] of insideOf(wallView(shape.signs, [x, z], n), rect)) if (front > -1.5 && back < 4) { say('건물 간판을 가림', front); break; }
       } else if (kind === 'roof-floor') {

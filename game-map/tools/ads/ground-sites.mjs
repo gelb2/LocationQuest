@@ -263,7 +263,8 @@ for (const pass of ['자료', '규칙']) {
         for (let k = start.corner, rest = w / 2; rest > .1; k++) { const part = Math.min(rest, at(k).length); pieces.push({ wall: at(k), from: 0, to: part }); rest -= part; }
         for (let k = start.corner - 1, rest = w / 2; rest > .1; k--) { const part = Math.min(rest, at(k).length); pieces.unshift({ wall: at(k), from: at(k).length - part, to: at(k).length }); rest -= part; }
       }
-      const bend = (p, q) => { const [a, b] = [p.wall.n, q.wall.n]; return Math.tan(Math.max(-1.2, Math.min(1.2, Math.atan2(a[1] * b[0] - a[0] * b[1], a[0] * b[0] + a[1] * b[1]))) / 2); };
+      // 폭을 늘이는 몫은 꺾인 각의 절반의 탄젠트다. 120°보다 더 꺾인 곳은 120°로 본다.
+      const bend = (p, q) => { const [a, b] = [p.wall.n, q.wall.n]; return Math.tan(Math.max(-2.1, Math.min(2.1, Math.atan2(a[1] * b[0] - a[0] * b[1], a[0] * b[0] + a[1] * b[1]))) / 2); };
       for (const by of rule.shrink) for (const low of bottom === undefined ? heights(item, h * by) : [bottom]) {
         const tall = h * by, y0 = item.baseY + low;
         if (y0 + tall > item.baseY + item.heightM + .5) continue;

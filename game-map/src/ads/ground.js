@@ -4,7 +4,7 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fitOf, nearestFormat, pictureOf, pictureUniforms, readPicture } from './art.js';
+import { fitOf, inSun, nearestFormat, pictureOf, pictureUniforms, readPicture } from './art.js';
 import { boardField, falling } from './boards.js';
 import { advertisers, adTurns } from './catalog.js';
 import { clothGeometry, hanging } from './cloth.js';
@@ -18,7 +18,7 @@ import { weaveFor } from './weave.js';
 
 // 빛: 낮에도 전광판은 스스로 빛나고, 밤에는 더 밝다. 인쇄 광고판·광고탑은 밤에 조명을 받고, 쉘터 광고 상자는 뒤에서 비춘다.
 // 밤에는 흰색이 1을 넘지 않게 한다. 넘으면 번짐이 바탕을 덮고 색이 바래 흰 글자가 밝은 바탕에 묻힌다.
-export const glow = { screen: [.55, .9], board: [0, .55], column: [0, .6], shelter: [.12, .75] };
+export const glow = { screen: [.55, .9], board: [0, .55], column: [0, .6], shelter: [.12, .6] };
 const lamps = Object.keys(glow), lit = { shelter: 'shelter', column: 'column', 'wall-cloth': 'column', balloon: 'column', 'pole-board': 'board', 'pole-board-face': 'board', 'roof-board': 'board', 'roof-floor': 'board', 'plaza-cloth': 'board' };
 /** 자리 종류마다 빛 묶음의 번호. 적지 않은 종류는 전광판이다. */
 export const lampOf = kind => lamps.indexOf(lit[kind] ?? 'screen');
@@ -68,6 +68,7 @@ ${shader.fragmentShader}`.replace('#include <map_fragment>', `vec2 ledCell = fra
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
   float adShade = mix(1., ${louvre}, vLamp.z * vLamp.y);
   material.diffuseColor *= adShade; material.diffuseContribution *= adShade; material.specularColor *= adShade; material.specularColorBlended *= adShade; material.specularF90 *= adShade;`)
+      .replace(...inSun('vLamp.z * vLamp.y'))
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= adArt * vLamp.x;');
   };
   return material;

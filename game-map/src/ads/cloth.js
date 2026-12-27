@@ -3,7 +3,7 @@
 // 1) 비행기가 끄는 현수막과 줄: 지나온 길을 따라 휘고, 뒤로 갈수록 커지는 물결이 앞에서 뒤로 흐른다.
 // 2) 건물 외벽·광장 바닥·애드벌룬의 천: 자리마다 적은 높이 아홉 개를 따라 휘고, 묶인 가장자리는 두고 가운데가 일렁인다.
 import * as THREE from 'three';
-import { pictureUniforms, readPicture } from './art.js';
+import { inSun, pictureUniforms, readPicture } from './art.js';
 import { sagOf, tow } from './flight.js';
 
 /** 넘기는 길의 점 수. 꼬리에서 현수막 끝까지를 고르게 나눈다. */
@@ -41,6 +41,7 @@ export function towedBanner({ sheets, size: [length, height], emissive = .25 }) 
     // 뒷면에서는 그림의 좌우를 바꿔 읽는다.
     shader.fragmentShader = `${readPicture}\nuniform float adNumber; varying vec2 vTow;\n${shader.fragmentShader}`
       .replace('#include <map_fragment>', 'vec3 towArt = adPicture(vec2(gl_FrontFacing ? vTow.x : 1. - vTow.x, vTow.y), adNumber);\n  diffuseColor.rgb *= towArt;')
+      .replace(...inSun())
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= towArt;');
   };
   // 줄: 꼬리에서 현수막 앞대까지 여덟 도막, 앞대의 위아래로 갈라지는 두 도막, 앞대 하나. 꼭짓점은 (꼬리에서 거리, 현수막 가운데에서 높이의 몫).

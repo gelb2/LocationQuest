@@ -167,7 +167,7 @@ test('견인 현수막: 76m 줄 끝에서 지나온 길을 따라오고, 꼭짓�
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     cloth.material.onBeforeCompile(shader);
     for (const line of [/uniform vec3 towPath\[26\]/u, /vec3 transformed = towHere/u, /objectNormal = normalize\(cross/u]) assert.match(shader.vertexShader, line);
-    for (const line of [/adPicture\(vec2\(gl_FrontFacing \? vTow\.x : 1\. - vTow\.x, vTow\.y\), adNumber\)/u, /totalEmissiveRadiance \*= towArt/u]) assert.match(shader.fragmentShader, line);
+    for (const line of [/adPicture\(vec2\(gl_FrontFacing \? vTow\.x : 1\. - vTow\.x, vTow\.y\), adNumber\)/u, /totalEmissiveRadiance \*= towArt/u, /directDiffuse \*= mix\(0\.2, 1\., 0\.\)/u]) assert.match(shader.fragmentShader, line);
     assert.equal(cloth.material.side, THREE.DoubleSide);
     let triangles = 0; for (const { geometry, isMesh } of banner.group.children) if (isMesh) triangles += geometry.index.count / 3;
     assert.ok(triangles <= 500 && banner.group.children.length === 2);
@@ -278,7 +278,7 @@ test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 
   airshipSkin(null).paint.onBeforeCompile(shader);
   assert.ok(shader.uniforms.adFit.value.x === 1 && Math.abs(shader.uniforms.adFit.value.y - formats.banner / 2.6) < 1e-9);
   assert.match(shader.vertexShader, /vArt = \(uv - \.5\) \* adFit/u);
-  for (const line of [/adPicture\(vArt, adNumber\)/u, /totalEmissiveRadiance \*= adArt/u]) assert.match(shader.fragmentShader, line);
+  for (const line of [/adPicture\(vArt, adNumber\)/u, /totalEmissiveRadiance \*= adArt/u, /directDiffuse \*= mix\(0\.2, 1\., 0\.\)/u]) assert.match(shader.fragmentShader, line);
 });
 
 test('노출: 기준을 2초 연속 채우면 한 건, 놓치면 처음부터, 토큰 하나에 한 건', () => {
@@ -438,7 +438,7 @@ test('지상 광고판 그리기: 종류마다 몸체 묶음 하나, 가장 붐�
   const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   panelMaterial(null).onBeforeCompile(shader);
   assert.match(shader.vertexShader, /vArt = vec3/u);
-  for (const line of [/adPicture\(vArt\.xy, vArt\.z\)/u, /textureGrad\(adSheets/u, /roughnessFactor = mix/u, /totalEmissiveRadiance \*= adArt/u]) assert.match(shader.fragmentShader, line);
+  for (const line of [/adPicture\(vArt\.xy, vArt\.z\)/u, /textureGrad\(adSheets/u, /roughnessFactor = mix/u, /totalEmissiveRadiance \*= adArt/u, /directDiffuse \*= mix\(0\.2, 1\., vLamp\.z \* vLamp\.y\)/u]) assert.match(shader.fragmentShader, line);
   // 천의 재질은 같은 자리에 꼭짓점 계산을 더하고, 뒷면에서 그림의 좌우를 바꾼다. 셰이더가 달라 이름도 다르다.
   const cloth = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }, fabric = panelMaterial(null, true);
   fabric.onBeforeCompile(cloth);

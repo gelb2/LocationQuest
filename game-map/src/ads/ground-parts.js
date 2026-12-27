@@ -83,8 +83,8 @@ export function boardPieces(kind, [w, h], folded = false) {
   const t = kind === 'column' ? .06 : Math.max(.12, Math.min(.3, w * .02));
   put('frame', ...frame(w, h, t, kind === 'column' ? .12 : .32, kind === 'column' ? -.04 : -.1, folded));
   if (kind === 'wall-screen') {
-    // 벽에서 0.35m 나온 함체와 벽에 박는 브래킷 네 개.
-    put('cabinet', box([w, h, .3], [0, 0, -.16]));
+    // 벽에서 0.35m 나온 함체와 벽에 박는 브래킷 네 개. 감싼 조각의 함체는 옆 조각의 화면과 겹치지 않게 양 끝을 0.15m씩 줄인다.
+    put('cabinet', box([folded ? w - .3 : w, h, .3], [0, 0, -.16]));
     for (const x of [-w / 2 + .4, w / 2 - .4]) for (const y of [-h / 2 + .3, h / 2 - .3]) put('bracket', box([.16, .16, .1], [x, y, -.33]));
   } else if (kind === 'roof-screen' || kind === 'roof-board') {
     // 옥상 바닥(판 아래 2m)에서 서는 다리와 뒤로 버티는 빗대, 가로 보.
