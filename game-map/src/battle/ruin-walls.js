@@ -1,7 +1,10 @@
 // 정본: [들이받기와 무너짐](../../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 남은 벽은 건물마다 다른 모양이다. 지을 때만 버텍스를 쓰고, 시야·거리·궤도가 바꾼 삼각형의 색인만 갈아 끼운다.
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
+import { coveredByBuildings } from '../shared/building-cover.js';
 import { castLayer, unitLayer } from '../shared/unit-layers.js';
+import { stagesOf } from '../world-real/stage-paint.js';
+import { ofMainEye, stageAt, stageEye } from '../world-real/stage-pick.js';
 
 // 한 칸은 창 16칸이다. 절단 작업 자리(work.js)의 버텍스 147,456개를 한 번에 모두 담는다.
 // 한 창의 양쪽 반을 펼친 12개는 궤도 판정에 남기고, 그림은 겹치는 모서리를 합친 6개만 쓴다.
@@ -12,7 +15,6 @@ const left = [0, 1, 2, 0, 2, 3], right = [3, 2, 4, 3, 4, 5];
 // 윗선은 왼쪽·가운데·오른쪽을 모두 남긴다. 가운데 윗점과 양쪽 아래를 이으면 움푹 팬 곳도 메우지 않는다.
 const distant = [0, 1, 2, 0, 2, 5, 5, 2, 4];
 const finish = ['skin', 'tint', 'trim'];
-const simpleAt = 120, fullAt = 100;
 
 /** 화면 밖에서 여러 번 고쳐도, 아직 올리지 않은 구간을 버리지 않는다. */
 function changed(attribute, start, end) {
@@ -76,7 +78,9 @@ function include(slot, index, at, simple) {
 
 /** 장면에는 화면용 메쉬 하나와 깊이용 메쉬 하나를 건다. 같은 위치 버퍼를 읽되 색인과 그릴 범위는 서로 덮지 않는다. */
 export function ruinWalls(front, shadow, inReach, boundsOf) {
-  const styles = front.material.map((material, materialIndex) => ({ material, parts: [], group: { materialIndex, start: 0, count: 3 } }));
+  // 묶음은 재질마다 아홉이다: 단계 셋(자세함, LOD, 임포스터)마다 머무는 것, 나가는 것, 들어오는 것. `stage` 를 보고 spanSender 가 그 단계의 재질로 보낸다.
+  const styles = front.material.map((material, materialIndex) => ({ material, staged: Boolean(stagesOf(material)), parts: [], groups: Array.from({ length: 9 }, (_, stage) => ({ materialIndex, stage, start: 0, count: 3 })) }));
+  const stages = { count: slots };
   const byMaterial = new Map(styles.map(style => [style.material, style]));
   const local = new Float32Array(wallIndices * 3);
   const shape = front.geometry, depth = shadow.geometry;
@@ -85,12 +89,12 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
   const pool = new ReusePool(slots, i => {
     const position = { array: local.subarray(i * room * 3, (i + 1) * room * 3), addUpdateRange: change, needsUpdate: false };
     const geometry = { attributes: { position }, drawRange: { count: 0 }, userData: { room } };
-    return { geometry, first: i * room / 2, ...boundsOf(), box: [0, 0, 0, 0], material: null, owner: null, shown: false, simple: false };
+    return { geometry, first: i * room / 2, ...boundsOf(), box: [0, 0, 0, 0], material: null, owner: null, shown: false, at: 0, turn: i };
   });
   for (const attr of [...Object.values(shape.attributes), shape.index, depth.index]) attr.range = { start: 0, count: 0 };
   depth.setAttribute('position', shape.attributes.position);
   // 로딩 첫 장에 모든 재질과 두 색인 버퍼를 올린다. 세 모서리가 모두 0번인 삼각형은 보이지 않는다.
-  for (const style of styles) shape.groups.push(style.group);
+  for (const { groups, staged } of styles) shape.groups.push(...staged ? groups : groups.slice(0, 1));
   shape.setDrawRange(0, 3);
   depth.setDrawRange(0, 3);
   front.name = 'Ruin walls';
@@ -100,23 +104,42 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
   shadow.layers.set(unitLayer);
   shadow.userData.shadowOnly = true;
 
+  const eye = new Float64Array(3);
+  /** 칸 하나를 이 그림에 어느 단계로 그리는지. 본 카메라에서 잰 거리로 고르므로 거울과 건카메라의 그림도 같은 단계를 쓴다. */
+  function stageFor(slot, rule, camera, scale) {
+    if (!camera) return 0;
+    const { min, max } = slot.bounds, x = Math.max(min.x - eye[0], 0, eye[0] - max.x), y = Math.max(min.y - eye[1], 0, eye[1] - max.y), z = Math.max(min.z - eye[2], 0, eye[2] - max.z);
+    return stageAt(stages, rule, slot.turn, Math.sqrt(x * x + y * y + z * z), camera, scale, 1);
+  }
   front.intersectsFrustum = frustum => {
     if (warm) return true;
-    const plane = frustum.planes[5];
+    const { camera, scale, rules } = stageEye(), main = ofMainEye(frustum);
+    if (camera) { const { elements } = camera.matrixWorld; eye[0] = elements[12]; eye[1] = elements[13]; eye[2] = elements[14]; }
     for (const style of styles) for (const slot of style.parts) {
-      const shown = frustum.intersectsBox(slot.bounds) && inReach(slot.box);
-      const simple = shown && plane.distanceToPoint(slot.ball.center) - slot.ball.radius > (slot.simple ? fullAt : simpleAt);
-      if (slot.shown !== shown || slot.simple !== simple) dirty = true;
+      const { min, max } = slot.bounds;
+      const shown = frustum.intersectsBox(slot.bounds) && inReach(slot.box) && !(main && coveredByBuildings(camera, min.x, min.y, min.z, max.x, max.y, max.z));
+      const at = shown && style.staged ? stageFor(slot, rules.ruin, camera, scale) : 0;
+      if (slot.shown !== shown || slot.at !== at) dirty = true;
       slot.shown = shown;
-      slot.simple = simple;
+      slot.at = at;
     }
     if (!dirty) return shape.drawRange.count > 0;
     dirty = false;
     let at = 0;
     shape.groups.length = 0;
-    for (const { group, parts } of styles) {
+    // 넘어가는 칸은 두 번 담는다. 자리가 모자라면 새 단계만 담는다.
+    let spare = shape.index.array.length;
+    for (const { parts } of styles) for (const slot of parts) if (slot.shown) spare -= slot.geometry.drawRange.count;
+    for (const { groups, parts } of styles) for (const group of groups) {
+      const level = group.stage % 3, way = (group.stage / 3) | 0;
       group.start = at;
-      for (const slot of parts) if (slot.shown) at = include(slot, shape.index.array, at, slot.simple);
+      for (const slot of parts) {
+        if (!slot.shown) continue;
+        const fades = slot.at >= 16 && (way < 2 ? slot.at & 3 : slot.at >> 2 & 3) === level;
+        if (!(slot.at < 16 ? !way && slot.at === level : way && fades)) continue;
+        if (way === 1 && (spare -= slot.geometry.drawRange.count) < 0) continue;
+        at = include(slot, shape.index.array, at, level > 0);
+      }
       group.count = at - group.start;
       if (group.count) shape.groups.push(group);
     }
@@ -155,7 +178,7 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
         const slot = pool.dequeue();
         slot.material = material;
         slot.owner = owner;
-        slot.simple = slot.shown = false;
+        slot.shown = false; slot.at = 0;
         write(slot, source, source.first + start, Math.min(room, source.count - start), b, shape.attributes);
         parts.push(slot);
         owner.cuts.push(slot);

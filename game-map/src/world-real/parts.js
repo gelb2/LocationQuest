@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { drain } from './steps.js';
+import { staged } from './stage-paint.js';
+import { farParts } from './wall-far.js';
 
 // A box whose edges are cut. Each corner has one vertex for each of its three faces, so light rolls over the edges.
 const corners = Array.from({ length: 24 }, (_, index) => ({ sign: [1, 2, 4].map(bit => index / 3 & bit ? 1 : -1), axis: index % 3 }));
@@ -292,6 +294,8 @@ export function joinSection(parts, section, matrix) {
 /** 마감의 네 번째 성분은 묶으면서 옮긴 높이 + 1이다(part-spans.js). 묶지 않은 모형은 비어 있어 1로 읽힌다. */
 /** 전용 모형의 불빛 값이 이보다 작은 유리는 꺼진 방이다. 꺼진 유리는 0.12와 0.15로, 켜진 창은 0.186부터 적혀 있다. 일반 건물의 꺼진 창처럼 빛을 내지 않는다. */
 export const unlitGlass = .17;
+/** 건물 한 채의 모형에 쓰는 재질. 멀어지면 LOD 와 임포스터의 셰이더로 그린다. */
+const models = new Set(['Building parts', 'Seoul civic buildings', 'Far Lotte World Tower', 'N Seoul Tower', '관훈동 민씨 가옥']);
 /** The one material of all parts. Dust gathers near the ground and paint wears unevenly. `lamp` is a tube of light above the parts: half its length, its height and its depth. */
 export function partsMaterial(name, detail, lamp) {
   const material = new THREE.MeshStandardMaterial({ name, vertexColors: true, side: THREE.DoubleSide, shadowSide: THREE.BackSide }), dusk = { value: 0 };
@@ -313,5 +317,5 @@ export function partsMaterial(name, detail, lamp) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = partFinish.y * (1. - partDust * .5);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (vec3(max(0., partFinish.z)) + partLit * vec3(5.2, 4.4, 3.2)) * partDusk + step(partUnlit, -partFinish.z) * max(0., -partFinish.z) * vec3(1., .70, .36) * partDusk;');
   };
-  return material;
+  return models.has(name) ? staged(material, 'landmark', farParts(detail, dusk, name === 'Building parts' ? unlitGlass : 0)) : material;
 }

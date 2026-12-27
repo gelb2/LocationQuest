@@ -404,7 +404,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
         landmarksFar = farLandmarks(frame, index.regions[region], mats.detail);
         landmarksFar.group.visible = false;
         landmarksFar.light(profile);
-        scene.add(landmarksFar.group);
+        scene.add(landmarksFar.group);  spans.attach(landmarksFar.group, true);
         return landmarksFar;
       }),
     } : {},
@@ -1099,7 +1099,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
 
   /** 높은 데서 내려다본 한 장. 비행(`flying`)과 메뉴 뒤에 세워 둔 지도가 함께 쓴다. */
   function overlook(camera, target, seconds, landing = false) {
-    retire.advance();
+    spans.stand(camera, { touch }); retire.advance();
     weaveParts(camera);
     collection.advance();
     cameraTarget.copy(target);
@@ -1456,7 +1456,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           landTile(tile);
         }
       }
-      cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
+      spans.stand(camera, { battle: fighting, touch }); cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
       cameraTarget.copy(target);
       // 달리는 동안에는 다 만든 부분이 여럿 기다려도 한 프레임에 이만큼만 붙인다.
       arrive(arrivedFromFlight ? performance.now() + 4 : fighting ? performance.now() + 2 : Infinity);
