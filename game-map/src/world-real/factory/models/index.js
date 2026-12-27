@@ -11,5 +11,6 @@ import { hamiltonHotel } from './hamilton-hotel.js';
 import { landmark } from './landmark.js';
 import { faithSights } from './sights/index-faith.js';
 import { modernSights } from './sights/index-modern.js';
+import { hotel4 } from './sights/index-hotel4.js';
 
-export const models = { landmark, 'peace-hall': peaceHall, 'kyunghee-medical': kyungheeMedical, 'cheongnyangni-station': cheongnyangniStation, 'sky-l65-mall': skyL65Mall, 'sky-l65-tower': skyL65Tower, 'seongbuk-library': seongbukLibrary, 'jungnang-library': jungnangLibrary, 'hamilton-hotel': hamiltonHotel, ...faithSights, ...modernSights };
+export const models = { landmark, 'peace-hall': peaceHall, 'kyunghee-medical': kyungheeMedical, 'cheongnyangni-station': cheongnyangniStation, 'sky-l65-mall': skyL65Mall, 'sky-l65-tower': skyL65Tower, 'seongbuk-library': seongbukLibrary, 'jungnang-library': jungnangLibrary, 'hamilton-hotel': hamiltonHotel, ...faithSights, ...modernSights, ...hotel4 };
