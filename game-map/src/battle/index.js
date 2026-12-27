@@ -89,11 +89,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   field.queue.clear();
   lifetime.defer(() => field.queue.clear());
   const { update } = await import('../../../game-mode/src/frame.js'), { toggleLab } = await import('../../../game-mode/src/ui/lab.js');
-  const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { stockPieces, restCuts }, { battleSmoke }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }, { battleRehearsal }] = await Promise.all([
+  const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { stockPieces, restCuts }, { battleSmoke }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }, { battleRehearsal }, { ownShades }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./contact-shades.js'), import('./tally.js'), import('./cut.js'), import('./smoke.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js'),
-    import('./rehearsal.js')]);
+    import('./rehearsal.js'), import('./shadow-own.js')]);
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   signal?.throwIfAborted();
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
@@ -151,9 +151,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   audio.fadeMode(Boolean(tiles.battle), 0);
   world.scene.add(scene);
   lifetime.defer(() => scene.removeFromParent());
-  const shadows = unitShadows(renderer, sun, scene);
+  const shadows = unitShadows(renderer, sun, scene, camera);
   batches.shadeWith(shadows); field.shadeTrees?.(shadows);
-  const closeUnits = units.drawWith?.(drawn, shadows);
+  const closeUnits = units.drawWith?.(drawn, shadows), casts = apart ? undefined : ownShades({ camera, scene, shadows, lifetime });
   lifetime.defer(() => { closeUnits?.(); batches.shadeWith(null); field.shadeTrees?.(null); shadows.dispose(); });
   // 탱크는 원본의 환경 맵을 비춘다. 주광 띠가 지도의 해를 향하게 돌리고, 해가 약해지면 함께 어두워진다. 1.6 은 같은 구도에서 원본과 나란히 찍어 맞춘 값이다.
   const studio = studioSky(renderer), sunSide = { x: 22, z: 18 }, tuning = { sky: 1.6 };
@@ -240,7 +240,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 물결과 물줄기의 크기는 포탑 고리 높이의 비율로 줄인다.
   if (squad) for (const unit of squad.units) ford.join({ root: unit.root, chassis: unit.shape.chassis, ford: unit.ford, share: unit.shape.turretYaw.position.y / turretYaw.position.y, speed: () => unit.speed, live: () => unit.live });
   if (escort) {
-    scene.draw(escort.draw.group);
+    scene.draw(escort.draw.group); casts.join(escort);
     escort.onReady = squad.onReady;
     field.squad = squad;
     lifetime.defer(() => { field.squad = undefined; });
@@ -287,7 +287,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   signal?.throwIfAborted();
   const gunCamera = openGunCamera(renderer, camera, flames.sight, sprites.sight, debug, apart);
   lifetime.defer(() => gunCamera.dispose());
-  const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort: escort?.draw, smoke, prepare, lifetime });
+  const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, casts, gunCamera, escort: escort?.draw, smoke, prepare, lifetime });
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   const clock = frameClock();
@@ -298,7 +298,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   enemyLights.add(enemySharedMuzzleLight);
   // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
   for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
-  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group] : []], [dust.mesh, dust.grit, flames.mesh, flak.mesh, sprites.mesh]);
+  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group, casts.group] : []], [dust.mesh, dust.grit, flames.mesh, flak.mesh, sprites.mesh]);
   const _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);

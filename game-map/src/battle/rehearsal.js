@@ -1,14 +1,12 @@
 // 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 로딩에서 유닛·파편·조각을 한 번씩 그려 셰이더와 버퍼를 GPU에 올린다. 대역과 미리 엮은 표는 여기서만 갖고, 전투를 열 때 대역을 치운다.
 import * as THREE from 'three';
-import { weaponModules } from '../../../game-mode/src/tank/modules.js';
-import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { spare } from './cut.js';
 import { batches, camera, layer, scene } from './scene.js';
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 
-/** `smoke` 는 먼지·불길·대공포·순항 미사일·쇠막대·도하(smoke.js)이고 `escort` 는 호위전차의 그림이다. 부품을 합치지 않는 검수판에는 `escort` 가 없다. */
-export function battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort, smoke, prepare, lifetime }) {
+/** `smoke` 는 먼지·불길·대공포·순항 미사일·쇠막대·도하(smoke.js)이고 `escort` 는 호위전차의 그림, `casts` 는 내 전차와 호위전차의 그림자(shadow-own.js)다. 부품을 합치지 않는 검수판에는 `escort` 와 `casts` 가 없다. */
+export function battleRehearsal({ renderer, world, field, units, shadows, casts, gunCamera, escort, smoke, prepare, lifetime }) {
   const { dust, ford } = smoke;
   let mainWarm, gunWarm, shadowWarm;
   lifetime.defer(() => mainWarm?.dispose());
@@ -45,7 +43,7 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
       shadowWarm = shadows.warm(world.film.picture);
       await Promise.all([
         units.initial(mainWarm, gunWarm, shadowWarm),
-        warmTankShadows([tankRoot, ...weaponModules], shadowWarm, prepare),
+        casts && warmTankShadows([casts.group], { ...shadowWarm, material: ({ material }) => material }, prepare),
         ford.warm(field.weave),
       ]);
     },

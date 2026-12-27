@@ -1,9 +1,9 @@
 // 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
 // 호위전차 네 대와 강하 컨테이너 네 기를 묶어 그린다. 포탑·포신·부포처럼 따로 움직이는 무리는 물체(Object3D)로만 남기고,
-// 무리마다의 행렬을 표(poses)에 적어 버텍스 셰이더가 정점을 옮긴다. 보이는 것이 없으면 아무것도 그리지 않는다.
+// 무리마다의 행렬을 표(poses)에 적어 버텍스 셰이더가 정점을 옮긴다. 보이는 것이 없으면 아무것도 그리지 않는다. 그림자는 shadow-own.js 가 드리운다.
 import * as T from 'three';
 import { MeshBasicMaterial } from './three.js';
-import { castLayer, unitLayer } from '../shared/unit-layers.js';
+import { unitLayer } from '../shared/unit-layers.js';
 import { fuse, fusedMaterial, twin } from './merge.js';
 import { dropVertices } from '../webgl-resources.js';
 import { unitLevel } from '../world-real/lod.js';
@@ -58,7 +58,6 @@ function soot(shader) {
 const shapes = {
   fused: { position: 3, normal: 3, uv: 2, part: 4, receives: 1 },
   paint: { position: 3, normal: 3, uv: 2 },
-  cast: { position: 3 },
 };
 /** 도형들을 하나로 잇고 정점마다 무리 번호를 적는다. `bone` 이 수면 그 도형 전체의 번호, 없으면 도형에 적힌 번호를 그대로 쓴다. */
 function join(list, kind) {
@@ -110,31 +109,27 @@ export function escortDraw({ tanks, pods, lifetime }) {
   // 여기서 이은 도형만 올린다. 이전 도형은 화면에 오르지 않는다.
   fused.lifetime = undefined;
   const material = own(pose(twin(fused.material), poses, 'fused', soot));
-  const shade = own(pose(new T.MeshDepthMaterial({ side: T.DoubleSide, colorWrite: false }), poses, 'shadow'));
-  // 그림자 층은 장면이 정한 재질 하나로 그린다. 자세를 따르려면 이 재질을 써야 한다.
-  shade.allowOverride = false;
 
   /** `bases` 는 인스턴스마다 표에서 읽기 시작할 줄이다. */
-  function put(name, geometry, paint, bases, bound, layer = unitLayer) {
+  function put(name, geometry, paint, bases, bound) {
     geometry.setAttribute('boneBase', new T.InstancedBufferAttribute(new Float32Array(bases), 1));
     geometry.instanceCount = bases.length;
     geometry.boundingSphere = bound;
     const mesh = new T.Mesh(dropVertices(own(geometry)), paint);
     mesh.name = 'Escort ' + name; mesh.visible = false;
-    mesh.receiveShadow = layer === unitLayer; mesh.userData.shadowOnly = layer !== unitLayer;
-    mesh.layers.set(layer);
+    mesh.receiveShadow = true;
+    mesh.layers.set(unitLayer);
     mesh.matrixAutoUpdate = false;
     group.add(mesh);
     meshes.push(mesh);
     return mesh;
   }
-  /** 한 덩이를 합쳐 [그릴 도형, 그림자 도형]을 준다. */
+  /** 한 덩이를 그릴 도형 하나로 합친다. */
   function melt(root, moves, boneOf, options) {
-    const made = fuse(root, { moves, fused, ...options }), other = made.find(mesh => mesh.material !== fused.material && mesh.material !== fused.gear), cast = [];
+    root.traverse(object => { object.castShadow = false; });
+    const made = fuse(root, { moves, fused, ...options }), other = made.find(mesh => mesh.material !== fused.material && mesh.material !== fused.gear);
     if (other) throw new Error('호위전차의 재질 하나가 합쳐지지 않았습니다: ' + other.material.type);
-    root.traverse(object => { if (object.userData.shadowOnly) cast.push(object); });
-    const list = meshes => meshes.map(mesh => ({ geometry: mesh.geometry, bone: boneOf(mesh) }));
-    return [join(list(made), 'fused'), join(list(cast), 'cast')];
+    return join(made.map(mesh => ({ geometry: mesh.geometry, bone: boneOf(mesh) })), 'fused');
   }
   const slots = tanks.map((_, i) => i * bones), podSlots = pods.map((_, i) => podRow + i * 2);
 
@@ -151,23 +146,23 @@ export function escortDraw({ tanks, pods, lifetime }) {
   bandShape.setAttribute('side', new T.Float32BufferAttribute(bands.flatMap(mesh => Array(mesh.geometry.attributes.position.count).fill(mesh.userData.band)), 1));
   const lensShape = join([{ geometry: settled(lens, turretYaw), bone: turret }], 'paint');
   const haloAt = local(first.halo, turretYaw), haloSize = first.halo.getWorldScale(new T.Vector3()).x, ringPart = settled(first.slotRing, turretYaw);
-  const [bodyShape, bodyShade] = melt(first.root, new Set(escortMoves.map(name => first[name])), mesh => escortMoves.indexOf(mesh.parent.name),
+  const bodyShape = melt(first.root, new Set(escortMoves.map(name => first[name])), mesh => escortMoves.indexOf(mesh.parent.name),
     { wheels, leave: new Set([first.shoeMesh, first.halo, first.flash, first.slotRing, first.slotMount, lens, ...bands]) });
-  const body = put('body', bodyShape, material, slots, tankBound), bodyCast = put('body shadow', bodyShade, shade, slots, tankBound, castLayer);
+  const body = put('body', bodyShape, material, slots, tankBound);
 
   // ── 부포 ── 네 종이 저마다 한 대이므로 한 도형에 담아 한 번 그린다. 정점의 무리 번호가 곧 표의 줄이다.
   const mounts = tanks.map(({ slotMod }) => slotMod ? [slotMod, slotMod.userData.head, slotMod.userData.spinPart, slotMod.userData.barrelGrp, ...slotMod.userData.barrelGrps ?? []].filter(Boolean) : []);
   if (mounts.some(list => list.length > moduleBones)) throw new Error('부포의 움직이는 무리가 자리보다 많습니다');
-  const armed = [], armedCast = [];
+  const armed = [];
   mounts.forEach((list, i) => {
     if (!list.length) return;
     const [mod, ...moves] = list, seat = mod.parent;
     mod.removeFromParent();
-    const [shape, cast] = melt(mod, new Set(moves), mesh => moduleRow + i * moduleBones + list.indexOf(mesh.parent));
+    const shape = melt(mod, new Set(moves), mesh => moduleRow + i * moduleBones + list.indexOf(mesh.parent));
     seat.add(mod);
-    armed.push({ geometry: shape }); armedCast.push({ geometry: cast });
+    armed.push({ geometry: shape });
   });
-  const guns = put('guns', join(armed, 'fused'), material, [0], tankBound), gunsCast = put('guns shadow', join(armedCast, 'cast'), shade, [0], tankBound, castLayer);
+  const guns = put('guns', join(armed, 'fused'), material, [0], tankBound);
 
   // ── 궤도 ── 띠는 기체마다 다르게 흐르고, 궤도판은 가까운 기체만 그린다.
   const band = put('bands', bandShape, own(pose(twin(trackBandMatL), poses, 'band', shader => {
@@ -207,9 +202,8 @@ export function escortDraw({ tanks, pods, lifetime }) {
   const [pod] = pods;
   for (const part of [pod.root, pod.frontDoor]) { part.position.set(0, 0, 0); part.rotation.set(0, 0, 0); part.updateWorldMatrix(true, true); }
   const nozzleFlames = pod.nozzles.map(({ flame }) => flame), flameParts = nozzleFlames.map(flame => settled(flame, pod.root)), stencilPart = settled(pod.stencilPlate, pod.frontDoor);
-  const [hull, hullCast] = melt(pod.root, new Set(), () => 0, { leave: new Set(nozzleFlames) }), [door, doorCast] = melt(pod.frontDoor, new Set(), () => 1, { leave: new Set([pod.stencilPlate]) });
+  const hull = melt(pod.root, new Set(), () => 0, { leave: new Set(nozzleFlames) }), door = melt(pod.frontDoor, new Set(), () => 1, { leave: new Set([pod.stencilPlate]) });
   const crate = put('containers', join([{ geometry: hull }, { geometry: door }], 'fused'), material, podSlots, podBound);
-  const crateCast = put('containers shadow', join([{ geometry: hullCast }, { geometry: doorCast }], 'cast'), shade, podSlots, podBound, castLayer);
   const stencil = put('stencil', join([{ geometry: stencilPart, bone: 1 }], 'paint'), own(pose(twin(pod.stencilPlate.material), poses, 'stencil', soot)), podSlots, podBound);
 
   // ── 빛 ── 부포 자리 고리, 붉은 후광, 노즐 불꽃을 한 번에 그린다. 색에 불투명도를 미리 곱하고, 더하는 것은 뒤를 가리지 않는다.
@@ -287,8 +281,8 @@ export function escortDraw({ tanks, pods, lifetime }) {
       if (warming) return;
       anchor.copy(origin);
       const tanksUp = enclose(tankBound, tankRoots, 14), podsUp = enclose(podBound, podRoots, 7);
-      body.visible = bodyCast.visible = guns.visible = gunsCast.visible = band.visible = eyes.visible = tanksUp;
-      crate.visible = crateCast.visible = stencil.visible = podsUp;
+      body.visible = guns.visible = band.visible = eyes.visible = tanksUp;
+      crate.visible = stencil.visible = podsUp;
       glow.visible = tanksUp || podsUp;
       shoes.visible = false;
       if (!glow.visible) return;
@@ -317,7 +311,7 @@ export function escortDraw({ tanks, pods, lifetime }) {
         if (root.visible) { root.updateWorldMatrix(false, true); write(row, root, 0, 0, 0, burn); }
         if (frontDoor.visible) { frontDoor.updateWorldMatrix(false, true); write(row + 1, frontDoor, 0, 0, 0, 0); }
       }
-      body.geometry.instanceCount = bodyCast.geometry.instanceCount = band.geometry.instanceCount = eyes.geometry.instanceCount = seen.length;
+      body.geometry.instanceCount = band.geometry.instanceCount = eyes.geometry.instanceCount = seen.length;
       shoes.visible = near > 0;
       shoes.geometry.instanceCount = near * shoeCount;
       const pulse = eyes.material.emissiveIntensity = shtoraLensMat.emissiveIntensity;
