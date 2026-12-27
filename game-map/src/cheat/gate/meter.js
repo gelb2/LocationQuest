@@ -11,12 +11,15 @@ export function openMeter({ renderer, battle, lifetime, dimmed }) {
   after.port1.onmessage = () => { if (ticket !== undefined && previous !== undefined && size && size <= samples) works[size - 1] = performance.now() - previous; };
   lifetime.defer(() => after.port1.close());
   const { info } = renderer;
+  // 건카메라는 `battle.picture` 안에서만 그린다. 거기서 그리기를 불렀으면 비춘 장이다. 주소에 debug 를 붙이지 않아도 안다.
+  let filming = false, filmed = false;
   // 화면 그리기와 호위전차 계산에 든 시간. 그리기 안에서 다시 부르는 그리기는 한 번만 센다.
   let drawing = 0, drawn = 0, squadSpent = 0;
   const plainRender = renderer.render, { squad } = field, plainSquad = squad?.step;
   renderer.render = function (...args) {
     // 신의 지팡이의 흰 섬광은 장면에 없고 다 그린 화면 위에 따로 그린다(rods.js).
     if (dimmed() && args[0].material?.name === 'Rod flash') return;
+    if (filming) filmed = true;
     const from = drawing++ ? 0 : performance.now();
     try { return plainRender.apply(this, args); } finally { if (!--drawing) drawn += performance.now() - from; }
   };
@@ -26,7 +29,7 @@ export function openMeter({ renderer, battle, lifetime, dimmed }) {
   const { step: plainStep, picture: plainPicture } = battle;
   let busy = 0, stepped;
   battle.step = function (now) { stepped = performance.now(); return plainStep.call(this, now); };
-  battle.picture = function () { try { return plainPicture.call(this); } finally { if (stepped !== undefined) busy += performance.now() - stepped; stepped = undefined; } };
+  battle.picture = function () { filming = true; filmed = false; try { return plainPicture.call(this); } finally { filming = false; if (stepped !== undefined) busy += performance.now() - stepped; stepped = undefined; } };
   lifetime.defer(() => Object.assign(battle, { step: plainStep, picture: plainPicture }));
   function sample(now) {
     // 숨은 동안의 장은 게임이 그리지 않으므로 세지 않는다.
@@ -64,6 +67,8 @@ export function openMeter({ renderer, battle, lifetime, dimmed }) {
     skipFrame() { previous = undefined; },
     /** 지금까지 잰 값. 배열은 계속 쓰므로 받은 쪽이 바로 읽는다. */
     get taken() { return { gaps, size, calls, triangles, works, draws, squads, busies }; },
+    /** 마지막 장에 건카메라가 적을 비췄는지. */
+    get gunCamera() { return filmed; },
     /** 지금까지 잰 장의 수. 한 번 재는 동안 구간을 나누는 눈금이다. */
     get frames() { return size; },
   };

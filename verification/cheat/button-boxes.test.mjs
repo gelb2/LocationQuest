@@ -1,0 +1,101 @@
+// 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
+// 치트 단추가 게임의 단추를 덮으면 극단시험도 사람도 그 단추를 누르지 못한다. 화면 크기마다 사각형으로 셈한다.
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import test from 'node:test';
+import { buttonBoxes, cheatStyle, crossed } from './button-boxes.mjs';
+import { node, openValues, rulesOf } from './css-values.mjs';
+
+const states = ['', 'tools', 'clock', 'music', 'list', 'pause'];
+const screens = [
+  ...[[1280, 720], [1280, 800], [1600, 900], [1920, 1080]].flatMap(([width, height]) => [{ name: '맥, 손가락 단추', width, height }, { name: '맥, 마우스', width, height, touch: false }]),
+  // 아이폰의 1440×663 은 그림의 크기다. 휴대폰으로 열 때와 태블릿으로 열 때를 모두 본다.
+  { name: '아이폰', width: 1440, height: 663, phone: true }, { name: '아이폰 크기의 태블릿', width: 1440, height: 663 },
+  ...[[912, 420, 68], [844, 390, 59], [740, 360, 59], [912, 310, 68]].flatMap(([width, height, side]) => [{ name: '아이폰', width, height, phone: true, safe: [side, side, 20] }, { name: '아이폰, 안전 영역 없음', width, height, phone: true }]),
+  { name: '휴대폰', width: 667, height: 375, phone: true }, { name: '휴대폰', width: 755, height: 297, phone: true },
+  ...[[1024, 768], [1080, 810], [1133, 744], [1180, 820], [1194, 834], [1366, 1024]].map(([width, height]) => ({ name: '아이패드', width, height, safe: [0, 0, 20] })),
+];
+/** 치트 단추와 겹친 게임 단추의 이름. 치워 둔 화면이면 undefined 다. */
+function under(screen, gap = 0) {
+  const { 치트: cheat, ...game } = buttonBoxes(screen);
+  return cheat && Object.keys(game).filter(name => crossed(cheat, game[name], gap));
+}
+
+for (const screen of screens) test(`치트 단추는 게임의 단추와 겹치지 않는다: ${screen.name} ${screen.width}×${screen.height}${screen.safe ? ' 안전 영역 ' + screen.safe[0] : ''}`, () => {
+  for (const state of states) {
+    const found = under({ ...screen, state }, 4), { 치트: cheat } = buttonBoxes({ ...screen, state });
+    assert.deepEqual(found ?? [], [], state);
+    // 휴대폰의 곡 목록과 멈춤 화면에서만 치운다.
+    assert.equal(cheat === undefined, Boolean(screen.phone) && ['list', 'pause'].includes(state), state);
+    if (cheat) assert.ok(cheat.left >= 0 && cheat.top >= 0 && cheat.right <= screen.width && cheat.bottom <= screen.height && cheat.right - cheat.left >= 44 && cheat.bottom - cheat.top >= 44);
+  }
+});
+test('앞의 자리였다면 1280×800 에서 멈춤 단추와 겹친다고 잡는다', () => {
+  const style = cheatStyle + '#cheat-panel button.cheat-open { top: var(--battle-dock-top); left: var(--battle-left); right: auto; }';
+  assert.deepEqual(under({ width: 1280, height: 800, style }), ['멈춤']);
+  assert.deepEqual(buttonBoxes({ width: 1280, height: 800 })['멈춤'], { left: 24, top: 372, right: 84, bottom: 416 });
+});
+test('게임의 단추를 빠뜨리지 않고 셈한다', () => {
+  const names = Object.keys(buttonBoxes({ width: 912, height: 420, phone: true, state: 'tools' }));
+  assert.deepEqual(names, ['치트', '멈춤', '작은 지도', '건카메라', '도구', '타격 1', '타격 2', '타격 3', '타격 4', '음악', '시계', '주포', '미사일', '표적', '명령', '조종 스틱']);
+});
+test('CSS 의 무게, 조건, 이어받는 값을 브라우저처럼 셈한다', () => {
+  const rules = rulesOf(`body { --a: calc(10cqw + 4px); --b: min(var(--a), 40px) } /* } */ #x { left: var(--b); width: 10px; inset: 1px 2px auto }
+    @container (orientation: landscape) and ((width < 300px) or (340px <= height < 352px)) { .y { left: 50%; } body[data-k~=two]:not([data-p=q]) .y { top: max(5px, var(--none, 7px)); } }
+    @media (prefers-reduced-motion: reduce) { #x { left: 0 } } :is(#z, .y) { bottom: 3px }`);
+  const body = node(undefined, 'body', { 'data-k': 'one two' }), each = node(body, 'i', { id: 'x', classes: ['y'] });
+  const wide = openValues(rules, { width: 500, height: 345 }), tall = openValues(rules, { width: 500, height: 360 });
+  assert.deepEqual(['left', 'top', 'right', 'width'].map(name => wide.length(each, name, 500)), [2, 1, 2, 10]);
+  assert.equal(wide.length(node(body, 'i', { classes: ['y'] }), 'left', 500), 250);
+  assert.equal(wide.length(node(body, 'i', { classes: ['y'] }), 'top'), 7);
+  assert.equal(tall.length(node(body, 'i', { classes: ['y'] }), 'left', 500), undefined);
+  assert.equal(wide.length(body, '--b'), 40);
+  assert.throws(() => openValues(rulesOf('@container style(--k: 1) { b { left: 1px } }'), { width: 1, height: 1 }), /모르는 조건/);
+});
+
+const stub = lines => ({ shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(lines) });
+/** 주어진 이름의 모듈을 바꿔 끼우고 들여온다. */
+async function loaded(path, stubs) {
+  const hook = registerHooks({ resolve(id, context, next) { const found = Object.keys(stubs).find(name => id.endsWith(name)); return found && context.parentURL?.includes('/src/cheat/') ? stub(stubs[found]) : next(id, context); } });
+  try { return await import(new URL('../../game-map/src/cheat/' + path, import.meta.url)); } finally { hook.deregister(); }
+}
+test('극단시험이 도는 동안 치트 단추를 치우고 끝나면 되돌린다', async t => {
+  const told = [], world = globalThis.cheatWorld = { told, gate: { clockNow: 0, abort() {}, until: () => new Promise(() => {}) } };
+  Object.assign(globalThis, { window: globalThis, sessionStorage: { getItem: () => null } });
+  t.after(() => { for (const name of ['cheatWorld', 'window', 'sessionStorage', '__lqCheat']) delete globalThis[name]; });
+  const { openCheat } = await loaded('index.js', {
+    './gate.js': 'export const cheatNames = {}, kindNames = {}, lastLevel = 6, SECONDARY_IDS = [], SLOT_IDS = [], WEAPON_CATALOG = {}, strikes = [], openGate = () => globalThis.cheatWorld.gate;',
+    './panel.js': 'export const mountPanel = () => ({ away: on => globalThis.cheatWorld.told.push(on ? "치움" : "되돌림"), idle() {}, close() {} });',
+    './parts/kinds.js': 'export const switches = [];', './parts/pour.js': 'export const pours = {};', './parts/run.js': 'export const measureParts = async () => {};', './start.js': 'export const startFaults = () => [];',
+    './sweep.js': 'export const sweep = async () => ({});', './stress.js': 'export const stress = () => new Promise((done, fail) => { globalThis.cheatWorld.told.push("시험"); Object.assign(globalThis.cheatWorld, { done, fail }); });',
+  });
+  openCheat({ lifetime: { defer() {} } });
+  const page = globalThis.__lqCheat, first = page.runStress();
+  assert.equal(page.runStress(), first, '도는 동안 다시 부르면 같은 시험이다');
+  assert.deepEqual(told, ['치움', '시험']);
+  world.done({});
+  await first;
+  assert.deepEqual(told, ['치움', '시험', '되돌림']);
+  const second = page.runStress();
+  world.fail(new Error('끊김'));
+  await assert.rejects(second, /끊김/);
+  assert.equal(told.at(-1), '되돌림');
+});
+test('건카메라가 비춘 장은 주소에 debug 가 없어도 안다', async t => {
+  const { openMeter } = await loaded('gate/meter.js', { 'field/hook.js': 'export const field = {};' });
+  let shown = false, sent = 0;
+  const renderer = { info: { render: {}, memory: {} }, render() { sent++; } }, battle = { step() {}, picture() { if (shown) { renderer.render({}); renderer.render({}); } } }, ends = [];
+  const meter = openMeter({ renderer, battle, lifetime: { defer: work => ends.push(work) }, dimmed: () => false });
+  t.after(() => { globalThis.cancelAnimationFrame ??= () => {}; for (const end of ends.reverse()) end(); });
+  /** 한 장. 본 그림을 그린 뒤 건카메라를 그린다. */
+  const frame = () => { renderer.render({}); battle.picture(); return meter.gunCamera; };
+  assert.equal(meter.gunCamera, false);
+  assert.equal(frame(), false, '본 그림만 그린 장');
+  shown = true;
+  assert.equal(frame(), true);
+  renderer.render({});
+  assert.equal(meter.gunCamera, true, '다음 걸음에서 읽을 때까지 남는다');
+  shown = false;
+  assert.equal(frame(), false);
+  assert.equal(sent, 6);
+});

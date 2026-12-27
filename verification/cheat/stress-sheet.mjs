@@ -9,11 +9,13 @@ const head = first => `| ${first} | 초당 | 평균 ms | p95 | 최대 | 34ms 넘
 
 export function stressSheet(run) {
   const { device = {}, overlap = {}, foes = {}, escort = {}, made = {}, memory, slowest } = run, lines = [];
+  const blank = (run.sections ?? []).filter(each => !each.times);
+  if (blank.length) lines.push(`안 잰 구간 ${blank.length}개: ${blank.map(each => each.name).join(', ')}`, '');
   if (slowest) lines.push(`가장 느린 구간: ${slowest.name} · 초당 ${slowest.fps}장(방어선 ${run.floor}) · p95 ${slowest.p95}ms · 가장 긴 장 ${slowest.max}ms · ${slowest.times}번에 ${slowest.frames}장 · ${slowest.verdict}`, '');
   lines.push(`극단시험 ${run.view ?? ''} ${run.asked ?? ''}초 · ${run.problem ?? (run.passed ? '통과' : '불합격')} · 그림 ${device.canvas?.join('×')} · 화면 ${device.window?.join('×')}@${device.ratio}`, '');
   if (run.sections?.length) {
     lines.push(`| 구간 | 종류 | 판정 | 초당 | p95 | 가장 긴 장 | 평균 ms | 장 | 번 | 드로우콜 | 삼각형 |`, '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
-    for (const each of run.sections.toSorted((a, b) => a.fps - b.fps)) lines.push(`| ${each.name} | ${each.kind} | ${each.verdict} | ${each.fps} | ${each.p95} | ${each.max} | ${each.mean} | ${each.frames} | ${each.times} | ${each.calls} | ${count(each.triangles)} |`);
+    for (const each of [...blank, ...run.sections.filter(each => each.times).toSorted((a, b) => a.fps - b.fps)]) lines.push(`| ${each.name} | ${each.kind} | ${each.verdict} | ${cell(each.fps)} | ${cell(each.p95)} | ${cell(each.max)} | ${cell(each.mean)} | ${each.frames} | ${each.times} | ${cell(each.calls)} | ${count(each.triangles)} |`);
     lines.push('');
   }
   if (run.edges?.length) lines.push(`전투를 멈추고 잇는 순간의 가장 긴 장: ${run.edges.map(each => `${each.name} ${each.max}ms(${each.times}번)`).join(', ')}`, '');

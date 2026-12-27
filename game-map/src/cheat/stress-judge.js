@@ -42,6 +42,8 @@ export function joined({ gaps, works, draws, calls, triangles }, spans) {
 
 /** 구간 하나를 판정하는 데 드는 횟수와 장 수. 모자라면 더 돌린다. */
 export const least = { times: 3, frames: 60 };
+/** 한 번도 재지 못한 구간의 판정. 표의 맨 위에 오고 통과가 될 수 없다. */
+export const unmeasured = '안 잼';
 /** 전투가 멈춘 동안의 구간. 한 장이 가벼워 전투의 값에 섞지 않는다. */
 export const stopped = '멈춤';
 /** 구간의 장 번호를 적는다. `now()` 는 지금까지 센 장 수다. 한 장이 두 구간에 들 수 있다(시점과 건카메라). `edge` 는 전투를 멈추거나 잇는 순간이라 초당 장수를 판정하지 않고 가장 긴 장만 전투 쪽에 적는다. */
@@ -75,8 +77,8 @@ export function battleStats(data, spans, from, to) {
   const found = joined(data, playing);
   return { ...found, max: found.frames ? tenth(longest.reduce((most, gap) => Math.max(most, gap), found.max)) : null };
 }
-/** 구간마다 여러 번의 장을 이어 방어선 `floor` 와 견준다. 60Hz 화면에서는 60이 천장이라 배포 관문(test-gate/rules.mjs)과 같이 한 장 16.8ms까지 받는다. `slowest` 는 장이 모자라지 않은 구간 가운데 초당 장수가 가장 적은 구간이고, `edges` 는 전투를 멈추고 잇는 순간의 가장 긴 장이다. */
-export function judgeSections(data, spans, floor) {
+/** 구간마다 여러 번의 장을 이어 방어선 `floor` 와 견준다. 60Hz 화면에서는 60이 천장이라 배포 관문(test-gate/rules.mjs)과 같이 한 장 16.8ms까지 받는다. `slowest` 는 장이 모자라지 않은 구간 가운데 초당 장수가 가장 적은 구간이고, `edges` 는 전투를 멈추고 잇는 순간의 가장 긴 장이다. `asked` 는 이 시험이 재야 하는 구간 `{ name, kind }` 의 목록이고, 한 번도 재지 못한 것은 `안 잼`으로 맨 앞에 넣는다. */
+export function judgeSections(data, spans, floor, asked = []) {
   const limit = floor === 60 ? 16.8 : 1000 / floor;
   const named = edge => Object.entries(Object.groupBy(spans.filter(span => span.edge === edge), span => span.name));
   const edges = named(true).map(([name, list]) => ({ name, times: list.length, max: joined(data, list).max }));
@@ -88,7 +90,8 @@ export function judgeSections(data, spans, floor) {
   });
   const slow = list => list.reduce((most, each) => !most || each.fps < most.fps ? each : most, undefined), enough = sections.filter(each => each.verdict !== '장 모자람');
   const found = slow(enough.length ? enough : sections);
-  return { sections, edges, slowest: found && { name: found.name, fps: found.fps, p95: found.p95, max: found.max, frames: found.frames, times: found.times, verdict: found.verdict } };
+  const seen = new Set(spans.map(span => span.name)), blank = asked.filter(({ name }) => !seen.has(name)).map(({ name, kind }) => ({ name, kind, times: 0, ...sliceStats(data, 0, 0), verdict: unmeasured }));
+  return { sections: [...blank, ...sections], edges, slowest: found && { name: found.name, fps: found.fps, p95: found.p95, max: found.max, frames: found.frames, times: found.times, verdict: found.verdict } };
 }
 
 /** 하나씩 뺀 구간을 앞뒤의 그대로인 구간과 견준다. `parts` 는 잰 차례대로다. */

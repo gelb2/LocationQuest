@@ -99,6 +99,8 @@ export function mountPanel({ gate, run, stop, turn, measure }) {
         : `${Math.min(report.rows.length + 1, expected.length)}/${expected.length} · ${report.running?.name ?? '준비'} 검사 중`);
     },
     showParts: parts.show,
+    /** 치트 단추와 판을 치우거나 되돌린다. */
+    away(on) { hud.hidden = on; },
     idle() { parts.idle(); delete runKey.dataset.running; runKey.textContent = '모두 돌리기'; refresh(); },
     close() { hud.remove(); },
   };
