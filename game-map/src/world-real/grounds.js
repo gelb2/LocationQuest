@@ -6,7 +6,7 @@ import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
 import { drain } from './steps.js';
-import { addBicycle, addPlanter, crowd, dress, seat, shaped } from './scenery.js';
+import { addBicycle, addPlanter, crowd, dress, modelled, seat, shaped } from './scenery.js';
 
 const granite = ['#b9b4a8', '#aea99d', '#c3beb2'], steel = '#3a4044', wood = '#8f6239', bronze = { rough: .45, metal: .8 }, dull = { rough: .9 };
 
@@ -164,15 +164,15 @@ function park(stoneOnly = false) {
 }
 
 /** 공원 입구는 어느 공원이나 모형이 같다. 정점이 18,237개라 달리면서 빚으면 갤럭시에서 11~17ms 멈춘다. 로딩에서 한 번 빚고(`prepare`) 조각마다 배열만 베낀다. */
-export const parkModel = shaped(() => park().build());
+export const parkModel = shaped(() => modelled(park()));
 
 export function assembleGrounds(group, plans, ground, { sheet, prints, solid, places, parks }) {
   plans.forEach((plan, index) => {
     const isPark = plan.kind === '공원', matrix = [isPark ? seat(plan, ground, { across: 3 }) : seat(plan, () => plan.floor, { lift: 0 })], { name, map } = places[index];
     if (plan.localPark) return parks.addPark(group, plan, ground, { solid, sheet, prints, name, map }, matrix[0], () => park(true));
-    crowd(group, isPark ? parkModel : () => memorial().build(), solid, matrix, { range: [0, 190] });
+    crowd(group, isPark ? parkModel : () => modelled(memorial()), solid, matrix, { name: 'Park piece', derived: true });
     crowd(group, () => sheet.quads(isPark ? [{ at: [0, 1.18, .425], run: [1, 0], size: [2.7, .675], box: name }, { at: [-3.9, 1.45, .455], run: [1, 0], size: [1.95, 1.2], box: map }]
-      : [{ at: [0, 4.2, -.545], run: [1, 0], size: [1.14, 3.7], box: name }]), prints, matrix, { range: [0, 190], cast: false });
+      : [{ at: [0, 4.2, -.545], run: [1, 0], size: [1.14, 3.7], box: name }]), prints, matrix, { name: 'Park piece', cast: false });
   });
 }
 
