@@ -39,10 +39,11 @@ function stateOf(spans) {
 }
 
 /** 구간 `i` 를 어느 단계로 그릴지 조건표의 한 줄 `rule` 로 정한다. 머물면 단계(0~2), 넘어가는 중이면 `나가는 단계 + 들어오는 단계 × 4 + 16` 을 준다. `scale` 은 1m가 1m 앞에서 차지하는 그림 화소다.
- * 본 카메라가 아닌 그림(물의 거울, 건카메라, 재질을 준비하는 그림)은 그 자리에서 고르고 아무것도 기억하지 않는다. */
+ * 본 카메라가 아닌 그림(건카메라, 재질을 준비하는 그림)은 그 자리에서 고르고 아무것도 기억하지 않는다. 물의 거울은 0m부터 임포스터다. */
 export function stageAt(spans, rule, i, metres, camera, scale, size) {
   if (stageHold.level !== undefined) return stageHold.level;
   const last = rule.picture;
+  if (camera.userData.mirror) return last;
   if (camera !== now.camera) return Math.min(last, stageOf(rule, undefined, metres, scale, size));
   const state = stateOf(spans), { frame, turn } = now, fresh = state.seen[i] + 1 < frame || state.now[i] === none;
   state.seen[i] = frame;
