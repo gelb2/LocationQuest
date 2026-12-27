@@ -1,5 +1,5 @@
 // 값(units/*.json) 하나로 게임에 서는 유닛을 만든다. 무리 이름과 움직이는 부분은 원본 유닛(meshes.js)과 같다.
-// 정본: [유닛 자동기계](../../../README.md#유닛-자동기계)
+// 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [유닛 자동기계](../../../README.md#유닛-자동기계)
 import * as THREE from '../../compat/three.js';
 import { pbr } from '../../tank/materials.js';
 import { makeEnemyMuzzleFlash } from '../assets.js';

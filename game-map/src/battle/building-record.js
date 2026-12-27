@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 조각의 건물 자료 → 전투가 쓰는 건물 기록. 체력, 떼어 낸 층, 밀린 시간, 잔해가 모두 이 기록 하나에 적힌다.
 import { boxOf } from '../mapped/area-index.js';
 import { upright } from './wall-damage.js';

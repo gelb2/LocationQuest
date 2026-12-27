@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 남은 잔해를 전차의 궤도로 갈아 가루로 만든다. 간 자리는 건물 기록의 `cleared` 에 적어 조각을 다시 열어도 비어 있다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';

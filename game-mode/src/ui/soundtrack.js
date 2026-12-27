@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../design/BATTLE-CANON.md#음악-플레이어)
 // 정식 사운드트랙의 파일. 곡마다 한 번 통째로 받아 이 기기에 두고, 그 뒤로는 둔 것만 읽는다. 서버에 조각을 달라고 하지 않는다.
 import { fetchAgain } from '../fetch-again.js';
 import tracks from './music-tracks.json' with { type: 'json' };

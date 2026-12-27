@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 삼각형 목록을 평면으로 자른다. 화면과 작업 스레드(cut-worker.js)가 같은 계산을 쓰므로 three.js 를 부르지 않는다.
 import { battleWork, fieldNames, fields } from './work.js';
 

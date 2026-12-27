@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 날아가는 탄 하나: 유도, 중력, 꼬리, 스치는 소리.
 import * as THREE from '../compat/three.js';
 import { audio } from '../audio/index.js';

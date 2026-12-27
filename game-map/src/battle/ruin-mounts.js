@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 떼어 낸 건물이 빌려 쓰는 묶음 64벌: 무리, 기우는 축, 속을 채우는 심, 층 일곱.
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { field } from '../../../game-mode/src/field/hook.js';

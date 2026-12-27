@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // node measure.mjs 이전판폴더 새판폴더 [차례] [동네] [부순집] [--check]
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';

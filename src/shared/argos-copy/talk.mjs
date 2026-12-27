@@ -1,4 +1,4 @@
-// 정본: [말풍선·로그 문구](../../../game-mode/README.md#말풍선로그-문구) · [운영 API](../../../OPERATOR-SECURITY-CANON.md#아르고스-문구)
+// 정본: [말풍선·로그 문구](../../../design/BATTLE-CANON.md#말풍선로그-문구) · [운영 API](../../../OPERATOR-SECURITY-CANON.md#아르고스-문구)
 // 말풍선, 왼쪽 로그, 브리치, 결산 판의 문구를 운영 화면과 서버가 함께 검사하는 자리. 게임은 내보낸 자료를 game-map/src/battle/copy/talks.js 로 읽는다.
 import { boolean, csvLines, csvRows, fits, isObject, languageLabel, languages, tooLong } from './contract.mjs'
 import table from './talk-slots.json' with { type: 'json' }

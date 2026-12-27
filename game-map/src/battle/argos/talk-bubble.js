@@ -1,4 +1,4 @@
-// 정본: [전차 위 말풍선](../../../../game-mode/README.md#전차-위-말풍선)
+// 정본: [전차 위 말풍선](../../../../design/BATTLE-CANON.md#전차-위-말풍선)
 import { bindRest, bindWords } from '../../shared/copy/bind.js';
 import { boxOf, screenHeight, screenWidth } from '../../../../game-mode/src/landscape.js';
 

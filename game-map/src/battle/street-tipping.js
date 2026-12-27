@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 넘어지는 중인 나무와 시설. 하나의 목록에서 뒤부터 기울이고, 땅에 닿으면 먼지를 낸다.
 import * as THREE from 'three';
 import { spawnSprite } from '../../../game-mode/src/effects/spawn.js';

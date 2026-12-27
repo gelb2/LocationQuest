@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 // 그림 열 장과 음원 다섯 개는 제미니가 만든 파일 그대로다. 다시 인코딩하지 않는다(opening.test.js 가 해시로 확인한다).
 import ard from './audio/03_ard_tagesschau_de_de.mp3';
 import bbc from './audio/04_bbc_world_shortwave_en_gb.mp3';

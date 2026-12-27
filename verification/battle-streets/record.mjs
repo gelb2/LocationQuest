@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#민간-차량)
 // 거리의 파괴(game-map/src/battle/streets.js)를 난수를 고정해 돌리고 걸음마다 값을 적는다.
 // 다시 적기: node verification/battle-streets/record.mjs
 // 조각의 시설·나무·난간, 묶음, 차체는 실제 구현을 쓴다. 소리와 불꽃은 부른 차례와 값을 적는다.

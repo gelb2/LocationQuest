@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 import assert from 'node:assert/strict';
 
 // 같은 자리를 읽는 뷰나 그림자도 버퍼별로 한 번만 등록한다. Three가 실제 전달한 구간을 센다.

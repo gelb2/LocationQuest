@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 export const idleDelay = 3000;
 export function shouldHide(elapsed, manual, pressed, hover, open, focus) {
   return elapsed >= idleDelay && !manual && !pressed && !hover && !open && !focus;

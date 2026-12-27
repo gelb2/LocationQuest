@@ -1,4 +1,4 @@
-// 정본: [지도 전투 조작](../game-mode/README.md#지도-전투-조작)
+// 정본: [명령 메뉴](../design/BATTLE-CANON.md#명령-메뉴) · 안내: [지도 전투 조작](../game-mode/README.md#지도-전투-조작)
 // npm run -s build:map 뒤 public/을 열어 둔 주소를 인수로 넣는다.
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';

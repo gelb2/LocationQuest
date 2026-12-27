@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#아르고스-기록)
 // 아르고스의 이야기를 잇는 조립. 작전의 누적(주행거리, 격파)과 읽던 자리를 갖고, 나머지는 모듈이 갖는다.
 import { argosCopy } from '../copy/argos.js';
 import { tickerPlan } from '../copy/ticker.js';

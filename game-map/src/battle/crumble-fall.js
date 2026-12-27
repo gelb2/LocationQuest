@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 떼어 낸 층 묶음이 내려앉는 동안. 무너지는 건물의 기록은 여기서만 쥐고, 다 무너지면 건물 기록의 상태를 `ruined` 로 바꾼다.
 import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';

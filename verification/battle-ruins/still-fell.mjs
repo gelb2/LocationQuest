@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 // still-fell.mjs의 여섯 방향을 유지한다. FELL=0,20,40,100,128이면 같은 전투 안에서 건물을 더 무너뜨린다.
 // FELL=0,20,40,100,128 node verification/battle-ruins/still-fell.mjs 1 을지로 a=http://127.0.0.1:포트
 import assert from 'node:assert/strict';

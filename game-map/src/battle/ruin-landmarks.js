@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 지도가 벽 대신 자기 모형을 세운 건물. 층을 나눌 높이와 부술 부품을 모형에서 읽는다. 읽은 것은 건물 기록의 `model` 에 적는다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { modelled, modelParts } from './models.js';

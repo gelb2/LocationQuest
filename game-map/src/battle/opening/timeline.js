@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 // 제미니가 만든 오프닝 v9의 시간표(초). 방송 음성의 길이와 장면이 바뀌는 때이고, 숫자는 원본 그대로다.
 export const CNN_DUR = 15.45;
 export const CP24_VOICE_DUR = 14.93;

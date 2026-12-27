@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 // 서울의 구역마다 전투를 시작할 자리를 조각 자료에서 골라 src/battle/starts.json 에 적는다. 한강을 건너는 다리의 번호도 같이 적는다.
 //   node game-map/tools/battle-starts.mjs
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 플레이어의 자리: 끌기, 방향키, 저장한 자리로 돌아가기. 지도와 전투의 자리를 따로 저장한다.
 import { boxOf, screenHeight, screenWidth } from '../../landscape.js';
 import { keep } from './keep.js';

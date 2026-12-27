@@ -1,4 +1,4 @@
-// 정본: [서울](../../game-mode/README.md#서울)
+// 정본: [서울](../../design/BATTLE-CANON.md#서울의-전투-지형)
 // 길 위의 역과 요금소가 지도에서 빠지지 않고, 밑의 길을 막지 않는지 조각 자료로 확인한다.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

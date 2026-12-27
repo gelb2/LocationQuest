@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md)
 /** 만든 전투와 지금 켠 전투를 혼자 들고 있는다. 만든 전투는 하나이고, 탐색으로 돌아가도 놓지 않는다. */
 export function battleSession({ renderer, world, tiles, models, prepare, signal, lifetime, light, flight }) {
   let now, prepared;

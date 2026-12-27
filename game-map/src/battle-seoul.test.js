@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 // 서울 전투의 시작 자리와 한강 다리 규칙을 조각 자료로 확인한다.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 // 화면의 칸을 채우는 함수. 배경의 배율과 흔들림은 오프닝 v9의 값 그대로다.
 const shots = ['pentagon', 'na-thermal', 'niagara', 'ard-frankfurt', 'ard-ramstein', 'bbc-london', 'bbc-fleet', 'bbc-fighters', 'bbc-tanks', 'seoul'];
 

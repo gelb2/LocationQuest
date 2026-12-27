@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 무너진 자리에 남는 잔해. 건물 번호를 씨앗으로 쓰므로 조각을 다시 열어도 모양이 같다. 바닥 파편의 자리는 여기서만 쥔다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { bldDmgMat, debrisGeo, exposedCoreMat, rebarGeo, rebarMat, rubbleMat, winMat } from '../../../game-mode/src/world/buildings.js';

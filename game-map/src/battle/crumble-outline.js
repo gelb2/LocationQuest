@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 건물 윤곽에서 자리를 뽑는다. 벽의 둘레와 넓이는 건물 기록에 한 번만 적는다. 상태는 없다.
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { turned } from './building-record.js';

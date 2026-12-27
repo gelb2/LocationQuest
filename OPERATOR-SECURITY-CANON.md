@@ -233,7 +233,7 @@ WHERE EXISTS (SELECT 1 FROM holders o WHERE o.account_id <> h.account_id AND o.g
 
 게임 모드의 뉴스와 무전을 고치는 화면은 `/admin/argos-copy`, 말풍선·왼쪽 로그·브리치·결산 판의 글을 고치는 화면은 `/admin/argos-copy/talk`다. 두 화면과 `/api/admin/argos-copy` 아래 주소는 모두 `super_admin`만 쓴다. 저장·지우기·올리기·승인·되돌리기·내보내기는 같은 출처의 요청만 받고, DB 함수가 `super_admin`을 다시 확인한다. [마이그레이션](db/migrations/068_argos_copy.sql) · [저장·API 검사](verification/check_argos_copy.py)
 
-- 서버는 상황 이름, 종류, 나라, 언어, 글자 수(채널 80자, 본문과 깨진 화면 문구는 [언어마다 잰 길이](game-mode/README.md#말풍선로그-문구))와 숫자 범위를 [공용 검사](src/shared/argos-copy/contract.mjs)로 본다. 운영 화면도 같은 파일의 값으로 지금 길이와 줄일 길이를 보인다. 잰 길이는 새로 적거나 고친 글에만 보고, 이미 저장한 글은 그대로 읽고 다시 저장한다.
+- 서버는 상황 이름, 종류, 나라, 언어, 글자 수(채널 80자, 본문과 깨진 화면 문구는 [언어마다 잰 길이](design/BATTLE-CANON.md#말풍선로그-문구))와 숫자 범위를 [공용 검사](src/shared/argos-copy/contract.mjs)로 본다. 운영 화면도 같은 파일의 값으로 지금 길이와 줄일 길이를 보인다. 잰 길이는 새로 적거나 고친 글에만 보고, 이미 저장한 글은 그대로 읽고 다시 저장한다.
 - 한 번에 올리는 파일은 2MB, 문구 500개까지다. 더한 문구와 고친 문구는 모두 3,000개까지다.
 - 말풍선·로그 문구는 자리 이름, 줄의 갈래와 차례, 언어마다 빠진 줄, 채워 넣는 자리, 줄 500자·이름 80자·60줄, 말풍선 제목과 왼쪽 로그, 브리치 무전의 언어마다 잰 길이, 휴대폰 말풍선 32장을 [말풍선·로그 검사](src/shared/argos-copy/talk.mjs)로 본다. 두 화면은 표와 판본, 주소를 함께 쓰고 `kind`(`ticker`, `talk`)로 목록과 파일을 나눈다.
 - [게임모드 코스](#지도-코스-조절)에서 만든 장소는 저장한 뒤 두 화면의 자리·상황 목록에 나온다. 기본 글은 비어 있고, 넣은 글만 게임에 나온다. 장소를 지우면 목록에서 빠지고 저장한 문구는 판본에 남는다. [자리 더하기](src/shared/argos-copy/own-places.mjs)

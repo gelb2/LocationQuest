@@ -1,4 +1,4 @@
-// 정본: [아르고스 문구](../../../../../game-mode/README.md#아르고스-문구)
+// 정본: [아르고스 문구](../../../../../design/BATTLE-CANON.md#아르고스-문구)
 // 원문에 더한 뉴스·무전(출처 생성)의 한국어 판. 번호와 상황은 list.json 에 있다.
 export const more = {
   'c-building-collapse-001': { channel: '한국 · 수도군단', text: '앞 건물 무너져 시야가 끊겼다. 근데 적 전차가 먼지 뚫고 바로—' },

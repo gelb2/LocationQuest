@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 곡 더하기: 기기의 파일, 유튜브 주소, 연결한 유튜브 계정의 곡. 저장소에 적고 목록에 올린다.
 import { audioFile, fileRecord, fileTrack, storeFile, storedFiles } from '../user-files.mjs';
 import { parseYouTube, saveYouTube, unlinkYouTube, youtubeTrack } from '../youtube-link.mjs';

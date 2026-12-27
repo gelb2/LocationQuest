@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../game-mode/README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../design/BATTLE-CANON.md#음악-플레이어)
 // 실제 플레이어를 붙이는 시험용 화면. 화면 요소, 소리 장치, 기기 저장소와 유튜브 응답만 대신한다.
 import { registerHooks } from 'node:module';
 

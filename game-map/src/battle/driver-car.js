@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 차 한 대의 값: 머리 방향, 난수로 뽑은 값, 상태 바꾸기.
 
 const { cos, sin } = Math;

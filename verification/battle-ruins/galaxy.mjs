@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 감독이 맥에서 실행한다. node verification/battle-ruins/galaxy.mjs 이전판폴더 후보폴더 [을지로 강남 홍대]
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';

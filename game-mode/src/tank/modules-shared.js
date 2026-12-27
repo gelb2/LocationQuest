@@ -1,4 +1,4 @@
-// 정본: [탱크와 적을 그리는 방법](../../README.md#탱크와-적을-그리는-방법)
+// 안내: [탱크와 적을 그리는 방법](../../README.md#탱크와-적을-그리는-방법)
 // 부포가 함께 쓰는 받침과 재질.
 import * as THREE from '../compat/three.js';
 import { darkSteelMat } from './materials.js';

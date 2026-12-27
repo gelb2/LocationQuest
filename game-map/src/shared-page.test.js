@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 // 지도 화면과 전투, 전차 시안은 한 페이지에 놓인다. 전투 준비는 탐색 중에 끝나고, 그때 전투의 CSS와 처리기가 함께 들어온다.
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';

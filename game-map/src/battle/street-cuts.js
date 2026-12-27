@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 조각에 합쳐진 것에서 부딪친 부분만 덜어 낸다: 심은 나무와 시설의 인스턴스, 전선, 가드레일의 삼각형.
 import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';

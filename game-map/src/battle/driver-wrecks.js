@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 길에서 사라진 차와 남은 차체. 눌린 차는 길을 막고, 터진 차체는 연기를 내다가 전차가 밟으면 납작해진다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { hooks } from './hooks.js';

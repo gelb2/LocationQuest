@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 절단 시험과 같은 전투를 열되, 장면은 실제 묶음을 사용한다. 카메라가 GPU에 보낼 범위를 확인한다.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';

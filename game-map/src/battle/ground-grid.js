@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 건물이나 다리 상판이 걸친 24m 칸만 남긴다. 같은 칸에 있는 다른 조각의 물체는 계속 찾을 수 있다.
 const side = 24;
 const keyOf = (col, row) => col * 65536 + row;

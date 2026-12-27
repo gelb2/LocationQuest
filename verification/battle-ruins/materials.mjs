@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 검사판이 실제로 남긴 벽과 외벽 파편의 재질을 대조한다. 모양과 배치의 해시는 계측 구간 밖에서 구한다.
 import assert from 'node:assert/strict';
 

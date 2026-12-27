@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 차가 타는 길 선: 길 위의 자리, 가장 가까운 자리, 나아가는 방향.
 const { hypot, max, min } = Math;
 
