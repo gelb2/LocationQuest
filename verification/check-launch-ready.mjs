@@ -1,22 +1,27 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|자동 출발|바로 열기|무너진 채 다시 열기|모든 길] [첫 화면|탐색|첫 화면에서 탐색|2D 주소|길 이름]
+// node verification/check-launch-ready.mjs <로컬 주소, 모든 길은 빌드 폴더> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|자동 출발|바로 열기|무너진 채 다시 열기|모든 길] [첫 화면|탐색|첫 화면에서 탐색|2D 주소|길 이름]
 // 첫 화면의 로딩이 끝난 뒤 투입과 출발을 눌러 전투까지 간다. 로딩 막이 다시 뜨거나, 모형·효과음·스크립트나 출발지의 지도 조각을 새로 받으면 실패한다.
 // `바로 열기`는 전투 주소로 연다. 두 길 모두 전차 둘레의 고운 평면도를 로딩에서 올렸는지도 본다. `무너진 채 다시 열기`는 건물 셋이 무너진 저장을 남기고 전투 주소를 다시 연다(launch-ruins.mjs).
-// `모든 길` 은 첫 화면·3D·2D·전투 주소에서 투입까지 가고, 나왔다가 다시 투입하고, 동네를 옮긴다(late-requests.mjs journeys). 막이 걷힌 뒤 지도 조각과 서버에 알리는 요청 말고 새로 나간 것이 있으면 실패한다. 뒤에 길 이름을 적으면 그 길만 돈다.
+// `모든 길` 은 첫 화면·3D·2D·전투 주소에서 투입까지 가고, 나왔다가 다시 투입하고, 동네를 옮긴다(late-requests.mjs journeys). 뒤에 길 이름을 적으면 그 길만 돈다. 주소 대신 빌드 폴더를 적는다. 검사가 운영과 같은 캐시 규칙으로 서버를 열고(kept-build.mjs), 막이 걷힌 뒤 지도 조각 말고 본문을 내려받은 파일이 있으면 실패한다. 임시 창은 받은 파일을 남기지 않아 길마다 새 프로필로 연다.
 // 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 3D 주소로 바로 연 서울 탐색 지도에서 시작한다. 이때 막이 걷힌 뒤 투입을 누르기 전에 둘레의 조각이나 먼 땅을 새로 받아도 실패한다. 출발지 조각은 보던 자리와 달라 세지 않는다.
 // `첫 화면에서 탐색` 은 첫 화면의 서울 탐색으로 들어간 뒤, `2D 주소` 는 2D 주소로 열어 3D 단추를 누른 뒤 투입한다. `자동 출발` 은 작전 지도를 건드리지 않고 초읽기를 기다린다. 출발지를 다 지을 때까지 작전 화면에서 기다리므로 이때도 로딩 막이 뜨면 실패한다.
 import assert from 'node:assert/strict';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { devices, webkit } from 'playwright-core';
+import { chromium, devices, webkit } from 'playwright-core';
+import { installedChrome } from './browser.mjs';
 import { launchGameChrome } from './cheat/chrome.mjs';
+import { serveKept } from './kept-build.mjs';
 import { battleReadyAt, brokenShader } from './launch-health.mjs';
 import { reopenInRuins } from './launch-ruins.mjs';
 import { journeys, takeJourney } from './late-requests.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const [origin, out, engine, shape, route = '중간 길', from = '첫 화면'] = process.argv.slice(2);
-assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
+if (route === '모든 길') assert.ok(existsSync(join(origin, 'game-map/index.html')), '모든 길은 빌드 폴더로 돈다');
+else assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
 assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길', '자동 출발', '바로 열기', '무너진 채 다시 열기', '모든 길'].includes(route) && (route !== '모든 길' ? ['첫 화면', '탐색', '첫 화면에서 탐색', '2D 주소'] : process.argv[7] ? Object.keys(journeys) : [from]).includes(from));
 const direct = from === '탐색', home = from.startsWith('첫 화면'), automatic = route === '자동 출발';
 const report = { engine, shape, route, from, errors: [], fetched: [], passed: false };
@@ -38,9 +43,13 @@ function silence() {
     return disconnect.apply(this, args);
   };
 }
+/** 받은 파일이 다음 페이지까지 남는 새 프로필. */
+const openProfile = (folder, options) => engine === 'webkit' ? webkit.launchPersistentContext(folder, options)
+  : chromium.launchPersistentContext(folder, { ...options, executablePath: installedChrome, args: ['--use-angle=metal', '--mute-audio'] });
 /** 오류와 받지 못한 파일을 적고 소리를 끈 새 방문. */
-async function visit(phone) {
-  const context = await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' });
+async function visit(phone, profile) {
+  const options = { ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' };
+  const context = profile ? await openProfile(profile, options) : await browser.newContext(options);
   page = await context.newPage();
   await page.addInitScript(silence);
   page.on('pageerror', error => report.errors.push(String(error)));
@@ -49,23 +58,28 @@ async function visit(phone) {
   page.on('response', response => { if (response.status() >= 400 && !new URL(response.url()).pathname.startsWith('/api/')) report.errors.push(response.status() + ' ' + response.url()); });
   return context;
 }
-/** 길마다 새로 온 방문으로 돌고, 막이 걷힌 뒤 나간 요청을 적는다. */
+/** 길마다 새로 온 방문으로 돌고, 막이 걷힌 뒤 내려받은 파일을 바이트와 함께 적는다. `asked` 는 그대로인지 서버에 묻기만 한 것까지 센 요청의 수다. */
 async function everyWay(phone) {
-  report.late = {};
-  for (const name of process.argv[7] ? [from] : Object.keys(journeys)) {
-    const context = await visit(phone), watch = await takeJourney(page, origin, name);
-    report.late[name] = watch.late();
-    // 아무것도 보지 못한 검사가 통과하지 않게 한다.
-    assert.ok(watch.sent.length > 50 && watch.veils.some(([, on]) => !on), name + ': 로딩을 보지 못했다');
-    await page.screenshot({ path: join(out, `${engine}-${shape}-${name}.jpg`), type: 'jpeg', quality: 84 });
-    await context.close();
-  }
+  report.late = {}; report.asked = {};
+  const server = await serveKept(origin);
+  try {
+    for (const name of process.argv[7] ? [from] : Object.keys(journeys)) {
+      const profile = await mkdtemp(join(tmpdir(), 'lq-visit-')), before = server.sent.length, context = await visit(phone, profile);
+      try {
+        const watch = await takeJourney(page, server.origin, name), served = server.sent.slice(before);
+        report.late[name] = watch.late(served); report.asked[name] = watch.late().length;
+        // 아무것도 보지 못한 검사가 통과하지 않게 한다.
+        assert.ok(served.length > 50 && watch.veils.some(([, on]) => !on), name + ': 로딩을 보지 못했다');
+        await page.screenshot({ path: join(out, `${engine}-${shape}-${name}.jpg`), type: 'jpeg', quality: 84 });
+      } finally { await context.close(); await rm(profile, { recursive: true, force: true }); }
+    }
+  } finally { await server.close(); }
   assert.deepEqual(report.errors, []);
-  assert.deepEqual(Object.entries(report.late).filter(([, late]) => late.length), [], '막이 걷힌 뒤 새 파일을 받았다');
+  assert.deepEqual(Object.entries(report.late).filter(([, late]) => late.length), [], '막이 걷힌 뒤 파일을 내려받았다');
   report.passed = true;
 }
 try {
-  browser = engine === 'webkit' ? await webkit.launch() : await launchGameChrome({ report });
+  if (route !== '모든 길') browser = engine === 'webkit' ? await webkit.launch() : await launchGameChrome({ report });
   const { defaultBrowserType, ...phone } = devices[engine === 'webkit' ? 'iPhone 15 landscape' : 'Pixel 7 landscape'];
   if (route === '모든 길') await everyWay(phone);
   else {
