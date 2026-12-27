@@ -191,13 +191,13 @@ Next.js 16 App Router와 React 19, TypeScript로 화면과 API를 한 앱에 두
 
 ```mermaid
 flowchart LR
-  User["참가자 브라우저"] --> Web["Next.js · Vercel"]
+  User["참가자 브라우저"] --> Web["Next.js · Cloudflare 워커"]
   Admin["운영자 · /admin"] --> Web
   AI["참가자 AI 앱 · OAuth · MCP"] --> Web
   Web --> DB["PostgreSQL · Neon<br/>코스 · 미션 · 판정 · 원천 판본"]
-  Web --> Blob["Vercel Blob · 비공개<br/>증빙 사진"]
-  Web --> Map["지도 번들과 광주시 조각<br/>정적 파일"]
-  Web --> R2["Cloudflare R2<br/>서울 지도 조각"]
+  Web --> Photo["Cloudflare R2 · 비공개<br/>증빙 사진"]
+  Web --> Map["지도 번들과 광주시·서울 조각<br/>정적 파일"]
+  Web --> R2["Cloudflare R2<br/>앞 배포의 서울 조각"]
 ```
 
 | 폴더 | 맡은 일 |

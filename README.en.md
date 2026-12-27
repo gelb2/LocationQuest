@@ -191,13 +191,13 @@ The UI and API share a single app built with the Next.js 16 App Router, React 19
 
 ```mermaid
 flowchart LR
-  User["Player browser"] --> Web["Next.js · Vercel"]
+  User["Player browser"] --> Web["Next.js · Cloudflare Worker"]
   Admin["Operator · /admin"] --> Web
   AI["Player AI app · OAuth · MCP"] --> Web
   Web --> DB["PostgreSQL · Neon<br/>Courses · Missions · Decisions · Source data versions"]
-  Web --> Blob["Vercel Blob · Private<br/>Evidence photos"]
-  Web --> Map["Map bundle and Gwangju tiles<br/>Static files"]
-  Web --> R2["Cloudflare R2<br/>Seoul map tiles"]
+  Web --> Photo["Cloudflare R2 · Private<br/>Evidence photos"]
+  Web --> Map["Map bundle, Gwangju and Seoul tiles<br/>Static files"]
+  Web --> R2["Cloudflare R2<br/>Seoul tiles for earlier releases"]
 ```
 
 | Folder | Responsibility |
