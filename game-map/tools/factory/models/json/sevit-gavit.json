@@ -1,0 +1,72 @@
+{
+ "v": 1,
+ "name": "세빛섬 가빛",
+ "landmark": "sangdo-some-sevit",
+ "building": "ngii/B0010000000RDOCFV",
+ "facing": 180,
+ "floors": 4,
+ "heightM": 27,
+ "table": [
+  {
+   "part": "가빛",
+   "size": "부체 4,881㎡, 27m",
+   "finish": "청록 유리, 밝은 금속",
+   "basis": "수치지도 RDOCFV, 운영사",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "출입층",
+   "size": "넓은 부체 위로 한 층 물러선다",
+   "finish": "어두운 유리와 난간",
+   "basis": "북동쪽 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "가운데 약 29m",
+   "finish": "밝은 금속, 유리",
+   "basis": "브이월드 항공사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "경관 조명",
+   "size": "세 건물에 따로 배치",
+   "finish": "자홍색 불빛과 따뜻한 실내등",
+   "basis": "운영사와 코리아넷 야간 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "테라스",
+   "size": "외곽에서 물린 곡면 벽, 옥상 사선 통로",
+   "finish": "푸른 유리와 회색 바닥",
+   "basis": "동쪽과 북쪽 위에서 본 가빛",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "some-sevit",
+   "at": [
+    400,
+    0,
+    -80
+   ],
+   "turn": 0,
+   "args": {
+    "island": "gavit"
+   }
+  }
+ ],
+ "ground": "조각 건물의 바닥 높이에 놓는다."
+}

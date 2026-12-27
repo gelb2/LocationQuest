@@ -1,0 +1,72 @@
+{
+ "v": 1,
+ "name": "세빛섬 솔빛",
+ "landmark": "sangdo-some-sevit",
+ "building": "ngii/B0010000000RDOCEU",
+ "facing": 180,
+ "floors": 2,
+ "heightM": 13,
+ "table": [
+  {
+   "part": "솔빛",
+   "size": "부체 1,271㎡, 13m",
+   "finish": "구릿빛 살과 둥근 유리",
+   "basis": "수치지도 RDOCEU, 운영사",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "세로살",
+   "size": "바닥에서 2.2m 위부터 위쪽으로 휜다",
+   "finish": "청동색 금속",
+   "basis": "북동쪽 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "13m 높이, 가운데가 열린다",
+   "finish": "흰 띠와 청동색 덮개",
+   "basis": "브이월드 항공사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "불빛",
+   "size": "기단과 처마 아래쪽",
+   "finish": "자홍색 조명 띠",
+   "basis": "야경 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상 가장자리",
+   "size": "한쪽이 열린 둥근 띠",
+   "finish": "밝은 금속, 옥상 유리",
+   "basis": "서쪽 위에서 본 솔빛",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "some-sevit",
+   "at": [
+    400,
+    0,
+    -80
+   ],
+   "turn": 0,
+   "args": {
+    "island": "solvit"
+   }
+  }
+ ],
+ "ground": "조각 건물의 바닥 높이에 놓는다."
+}

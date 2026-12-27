@@ -4,10 +4,12 @@ import { nationalAssembly } from './national-assembly.js';
 import { building63 } from './building-63.js';
 import { gocheokDome } from './gocheok-dome.js';
 import { someSevit } from './some-sevit.js';
+import { nationalMuseum } from './national-museum.js';
 
 export const large = {
   'national-assembly': nationalAssembly,
   'building-63': building63,
   'gocheok-dome': gocheokDome,
   'some-sevit': someSevit,
+  'national-museum': nationalMuseum,
 };

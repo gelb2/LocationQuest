@@ -22,5 +22,41 @@
   "photo": "ko.wikipedia 고척스카이돔 문서의 외관 사진",
   "before": "없음",
   "after": "북쪽 면"
+ },
+ {
+  "round": 3,
+  "part": "외피와 흰 막",
+  "difference": "하늘을 등진 지붕 윤곽이 각진 면으로 보이고 윗막이 중심에 맞지 않았다.",
+  "photo": "https://data.si.re.kr/photo/06G00805Db32000",
+  "before": "수치지도 외곽을 그대로 줄인 지붕",
+  "after": "빛을 받는 면의 법선을 이어 붙이고 105 × 129m 윗막을 약 20도 돌렸다.",
+  "view": "roof"
+ },
+ {
+  "round": 4,
+  "part": "글자와 계단",
+  "difference": "GOCHEOK의 아래 획이 다른 줄에 덮이고 계단의 아랫폭이 좁았다.",
+  "photo": "https://www.chosun.com/national/2021/09/06/UDQ7SSLQ4FF23PMIHIQ7NTN2XU/",
+  "before": "큰 글씨 4.3m, 윗줄 2.52m",
+  "after": "글씨를 2.28m와 1.36m로 줄여 분리했다. 계단은 아래로 갈수록 양옆으로 벌렸다.",
+  "view": "front"
+ },
+ {
+  "round": 5,
+  "part": "서쪽 유리 아치와 지붕",
+  "difference": "윗막의 골이 보이지 않고 은빛 외벽이 유리 아치를 덮었다.",
+  "photo": "https://rurubu.jp/andmore/article/21165",
+  "before": "평평한 막과 높이가 같은 아랫단",
+  "after": "흰 막을 17칸으로 접고 북쪽 지붕과 서쪽 유리 아치를 들어 올렸다.",
+  "view": "side"
+ },
+ {
+  "round": 6,
+  "part": "출입구와 유리 띠",
+  "difference": "보도에서 본 계단 옆 작은 문이 없고 유리창이 잿빛으로 보였다.",
+  "photo": "https://roadex.kr/",
+  "before": "같은 돌벽과 저채도 유리",
+  "after": "계단 왼쪽에 문을 내고 자주색 띠를 걸었다. 연한 푸른색 반사광을 유리 띠에 더했다.",
+  "view": "base"
  }
 ]

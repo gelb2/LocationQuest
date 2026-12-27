@@ -22,5 +22,50 @@
   "photo": "-",
   "before": "네 색",
   "after": "한 색"
+ },
+ {
+  "round": 3,
+  "part": "본관 곡면",
+  "difference": "아래쪽이 넓어지는 윤곽과 좁은 면의 굴곡이 약했다.",
+  "photo": "https://data.si.re.kr/photo/06t00105ba32000",
+  "before": "본관 깊이 아래 26m, 위 20.2m",
+  "after": "앞뒤 두 면을 아래에서 바깥쪽으로 벌리고 짧은 면에 세로 홈 두 개를 뒀다. 깊이는 아래 39m, 위 25.9m다.",
+  "view": "corner"
+ },
+ {
+  "round": 4,
+  "part": "가로 살과 층 띠",
+  "difference": "600m에서 금빛 벽에 층이 남지 않았다.",
+  "photo": "https://data.si.re.kr/photo/06t00105ba32000",
+  "before": "먼 모형은 층 구분이 없었다.",
+  "after": "60개 층 가로 띠를 먼 모형에도 남기고 가까운 벽은 층 중간을 한 번 더 나눴다.",
+  "view": "front"
+ },
+ {
+  "round": 5,
+  "part": "별관",
+  "difference": "2026년 별관은 흰색 곡면 유리가 길게 둘러 있다.",
+  "photo": "https://www.wilmotte.com/en/projects/centre-pompidou-x-hanwha-seoul/",
+  "before": "본관만 전용 모형으로 그렸다.",
+  "after": "아래에는 투명한 창과 현관을 두고 위에는 흰색 굽은 유리 세 단을 올렸다. 북서쪽 낮은 문과 간판 두 곳을 나눴다.",
+  "view": "base"
+ },
+ {
+  "round": 6,
+  "part": "유리 반사",
+  "difference": "비스듬한 빛에서 유리는 밝지만 정면에서는 갈색이 두드러졌다.",
+  "photo": "https://data.si.re.kr/photo/06t00105ba32000",
+  "before": "모든 층의 금속 반사율 0.8",
+  "after": "윗층으로 갈수록 금속 반사율을 0.58에서 0.30으로 줄이고 밝은 황금색을 늘렸다.",
+  "view": "front"
+ },
+ {
+  "round": 7,
+  "part": "옥상 끝",
+  "difference": "안테나가 자료에 나온 높이보다 2.5m 낮고 받침이 없었다.",
+  "photo": "https://data.si.re.kr/photo/06t00105ba32000",
+  "before": "271.5m",
+  "after": "본관 위에 받침을 놓고 끝 높이 274m를 일곱 단으로 나눴다.",
+  "view": "roof"
  }
 ]

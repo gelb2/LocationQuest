@@ -134,3 +134,110 @@ export function band(m, a, b, center, finish, { up = .1, shade } = {}) {
 
 /** 가는 강재 한 가닥. */
 export function strut(m, a, b, thick, color, look = { rough: .4, metal: .6 }) { m.parts.bar(m.place(a), m.place(b), thick, color, { sides: 4, ...look }); }
+
+/** 아래에서 위로 쌓은 고리를 한 장으로 잇는다. 첫 점을 복제하지 않아 이음선 양쪽이 같은 법선을 쓴다. */
+export function roundedSkin(m, rings, color, finish, apex) {
+  const first = rings[0], count = first.length, position = [], index = [];
+  const reverse = first.reduce((area, [x, , z], i) => {
+    const next = first[(i + 1) % count];
+    return area + x * next[2] - z * next[0];
+  }, 0) > 0;
+  for (const ring of rings) for (let i = 0; i < count; i++) {
+    position.push(...m.place(ring[reverse ? count - 1 - i : i]));
+  }
+  const tip = position.length / 3;
+  if (apex) position.push(...m.place(apex));
+  const triangle = (a, b, c) => index.push(a, b, c);
+  for (let row = 0; row < rings.length; row++) for (let i = 0; i < count; i++) {
+    const a = row * count + i, b = row * count + (i + 1) % count;
+    if (row + 1 < rings.length) {
+      triangle(a, b, b + count);
+      triangle(a, b + count, a + count);
+    } else if (apex) triangle(a, b, tip);
+  }
+  smoothSurface(m, position, index, color, finish);
+}
+
+/** 열린 지붕을 좌우로 건너는 줄끼리 잇는다. 삼각형으로 모이는 처음과 끝은 한 점만 둔다. */
+export function foldedRoof(m, rows, color, finish) {
+  const position = [], index = [];
+  let last = 0;
+  for (let k = 0; k < rows.length; k++) {
+    const row = rows[k], start = position.length / 3;
+    for (const p of row) position.push(...m.place(p));
+    if (k > 0) {
+      const count = rows[k - 1].length;
+      for (let i = 1; i < Math.max(row.length, count); i++) {
+        const a = last + i - 1, b = start + i - 1;
+        if (count === 1) index.push(last, b, b + 1);
+        else if (row.length === 1) index.push(a, start, a + 1);
+        else index.push(a, b, b + 1, a, b + 1, a + 1);
+      }
+    }
+    last = start;
+  }
+  smoothSurface(m, position, index, color, finish);
+}
+
+function smoothSurface(m, position, index, color, finish) {
+  const normal = Array(position.length).fill(0);
+  for (let t = 0; t < index.length; t += 3) {
+    const a = index[t], b = index[t + 1], c = index[t + 2];
+    const i = a * 3, j = b * 3, k = c * 3;
+    const x = position[j] - position[i], y = position[j + 1] - position[i + 1], z = position[j + 2] - position[i + 2];
+    const u = position[k] - position[i], v = position[k + 1] - position[i + 1], w = position[k + 2] - position[i + 2];
+    for (const p of [i, j, k]) {
+      normal[p] += y * w - z * v;
+      normal[p + 1] += z * u - x * w;
+      normal[p + 2] += x * v - y * u;
+    }
+  }
+  // Parts.add가 다른 부품과 같은 방법으로 법선을 단위 벡터로 만들고 재질 값을 채운다.
+  m.parts.add({ attributes: { position: { array: position }, normal: { array: normal } }, index: { array: index } }, undefined, color, finish);
+}
+
+/** 측량한 윤곽을 따라 양쪽 모서리를 두 번 깎고 같은 거리마다 곡면의 꼭짓점을 놓는다. */
+export function curvedRing(outline, count) {
+  let ring = outline;
+  for (let j = 0; j < 2; j++) {
+    const cut = [];
+    for (let i = 0; i < ring.length; i++) {
+      const [x, z] = ring[i], [u, v] = ring[(i + 1) % ring.length];
+      cut.push([x * .75 + u * .25, z * .75 + v * .25], [x * .25 + u * .75, z * .25 + v * .75]);
+    }
+    ring = cut;
+  }
+  return resample(ring, count);
+}
+
+/** 굵은 뼈대 사이의 가는 창살과 사선. 곡면에 붙은 두 점을 폭이 일정한 띠로 잇는다. */
+export function ribbon(m, a, b, width, out, color, finish) {
+  const x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2];
+  const u = y * out[2] - z * out[1], v = z * out[0] - x * out[2], w = x * out[1] - y * out[0];
+  const k = width / (2 * Math.hypot(u, v, w));
+  if (!Number.isFinite(k)) return;
+  const edge = (p, t) => [p[0] + u * t, p[1] + v * t, p[2] + w * t];
+  solid(m, [edge(a, -k), edge(b, -k), edge(b, k), edge(a, k)], color, finish, out);
+}
+
+/** 정면에서 본 직사각형 유리나 금속 한 장. */
+export function panel(m, f, u0, u1, y0, y1, w, color, look) {
+  m.leaf(f, [[u0, y0, w], [u1, y0, w], [u1, y1, w], [u0, y1, w]], color, look);
+}
+
+/** 쌍여닫이 유리문. 양쪽 세로 틀, 문지방과 손잡이를 유리보다 앞으로 내민다. */
+export function glassDoors(m, f, u0, u1, y, h, w, pairs, { tone = '#354655', steel = '#bfbdad', glow = -.32 } = {}) {
+  const metal = { metal: .6, rough: .33 };
+  panel(m, f, u0, u1, y, y + h, w, tone, { rough: .12, metal: .46, glow });
+  if (!m.fine) return;
+  const width = (u1 - u0) / (2 * pairs);
+  for (let i = 0; i <= pairs * 2; i++) {
+    const u = u0 + width * i;
+    panel(m, f, u - .057, u + .057, y, y + h, w + .05, steel, metal);
+    if (i % 2) for (const side of [-1, 1]) {
+      const x = u + side * .17;
+      panel(m, f, x - .038, x + .038, y + .78, y + 1.68, w + .14, steel, metal);
+    }
+  }
+  for (const base of [y, y + h - .13]) panel(m, f, u0, u1, base, base + .13, w + .09, steel, metal);
+}

@@ -1,0 +1,38 @@
+[
+ {
+  "round": 3,
+  "part": "세 섬의 배치",
+  "difference": "하나의 모형을 파괴하면 세 섬이 함께 사라질 수 있었다.",
+  "photo": "https://v.daum.net/v/ELsjjOXQXl",
+  "before": "대표 번호 한 곳에서 세 동을 그렸다.",
+  "after": "동마다 보유한 건물 번호와 높이, 바닥 윤곽을 따로 등록했다.",
+  "view": "roof"
+ },
+ {
+  "round": 6,
+  "part": "솔빛 난간과 살",
+  "difference": "지붕 가운데가 닫혀 보이고 가운데 세로살이 어두웠다.",
+  "photo": "https://www.somesevit.co.kr/kr/community/news/view.do?seq=259",
+  "before": "한 높이의 금속 벽",
+  "after": "청동색 살을 따라 난간을 세우고 옥상 한쪽을 열었다.",
+  "view": "corner"
+ },
+ {
+  "round": 7,
+  "part": "야간 유리벽",
+  "difference": "채빛의 넓은 벽과 교차 철골, 솔빛의 세로살에서 불빛이 중간중간 끊겼다.",
+  "photo": "https://japanese.korea.net/NewsFocus/Culture/view?articleId=190972",
+  "before": "밝은 줄과 꺼진 줄이 번갈아 섰다.",
+  "after": "세 동의 층과 세로살을 따라 빛의 간격을 달리했다. 채빛은 안쪽 유리를 연속으로 밝히고 가빛은 기울어진 유리와 난간을 구분했다.",
+  "view": "night"
+ },
+ {
+  "round": 8,
+  "part": "야간 색",
+  "difference": "빛이 있는 영역도 운영사 사진에 비해 흰색과 어두운 회색이 많이 섞였다.",
+  "photo": "https://japanese.korea.net/NewsFocus/Culture/view?articleId=190972",
+  "before": "부분적으로 불이 켜진 외벽",
+  "after": "세 동에서 자홍색 등과 사이 유리의 밝기를 올리고 옥상의 어두운 띠를 남겼다.",
+  "view": "night"
+ }
+]
