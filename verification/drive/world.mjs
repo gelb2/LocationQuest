@@ -85,8 +85,8 @@ export function routes(order, bans, breaks) {
   return paths.map((path, i) => ({ from: order[i], to: order[i + 1], points: sampleLeg((i ? [paths[i - 1].at(-1), ...path] : [from, ...path]).map(toScene)) }));
 }
 export const plans = () => {
-  const e = 'euljiro_3ga', h = 'hongdae_daeheung', s = 'sillim_dong';
-  return { '짧은 길': [e, h, s], '중간 길': [e, 'sinchon_yonsei_univ', h, 'han_river_park', s], '긴 길': longOrder, '신림동 복귀': [s, e] };
+  const { short, middle } = json('src/shared/argos-course/defaults.json').plans;
+  return { '짧은 길': short, '중간 길': middle, '긴 길': longOrder, '신림동 복귀': ['sillim_dong', 'euljiro_3ga'] };
 };
 
 // ── 전투의 땅 ──

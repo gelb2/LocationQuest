@@ -37,13 +37,25 @@
   },
   {
    "key": "place_hongdae_daeheung",
-   "label": "홍대·대흥",
+   "label": "홍대입구",
    "group": "장소와 구역",
    "when": "이 장소에 멈춰 스캔할 때",
    "where": "bubble",
    "shape": "record",
    "mode": "one",
    "situation": "NEWS_HONGDAE_WIRYE",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "place_daeheung_dong",
+   "label": "대흥동",
+   "group": "장소와 구역",
+   "when": "이 장소를 지날 때",
+   "where": "bubble",
+   "shape": "record",
+   "mode": "one",
+   "situation": "RADIO_DAEHEUNG_ARSENAL",
    "tokens": [],
    "required": []
   },
@@ -168,10 +180,22 @@
    "required": []
   },
   {
+   "key": "echo_daeheung_dong",
+   "label": "대흥동 뒤의 대화",
+   "group": "장소와 구역",
+   "when": "대흥동 기록의 마지막 장이 닫힌 직후. 짝인 티커가 그때까지 떠 있다",
+   "where": "bubble",
+   "shape": "chat",
+   "mode": "one",
+   "situation": "RADIO_DAEHEUNG_ARSENAL",
+   "tokens": [],
+   "required": []
+  },
+  {
    "key": "early",
    "label": "신림동 조기 접근",
    "group": "장소와 구역",
-   "when": "을지로3가와 홍대·대흥을 스캔하기 전에 신림동에 닿았을 때 한 번",
+   "when": "을지로3가와 홍대입구를 스캔하기 전에 신림동에 닿았을 때 한 번",
    "where": "bubble",
    "shape": "record",
    "mode": "one",

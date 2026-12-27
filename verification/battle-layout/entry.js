@@ -522,7 +522,7 @@ window.sheet = () => {
     words.push({ range, owner, holder: owner.closest('button') });
   }
   const scrolls = element => { for (let up = element.parentElement; up && dialog.contains(up); up = up.parentElement) if (/auto|scroll/.test(getComputedStyle(up).overflowY)) return up; };
-  // 출발점 이름은 열두 곳과 지도에서 누른 법정동이다. 네 언어에서 가장 긴 것을 차례로 넣어 낱말 안에서 끊기거나 칸을 넘는지 본다.
+  // 출발점 이름은 열세 곳과 지도에서 누른 법정동이다. 네 언어에서 가장 긴 것을 차례로 넣어 낱말 안에서 끊기거나 칸을 넘는지 본다.
   const start = dialog.querySelector('.operation-edit strong');
   if (start) {
     const kept = start.firstChild.data;

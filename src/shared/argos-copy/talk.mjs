@@ -11,7 +11,7 @@ export const slotOf = key => byKey.get(key)
 export const kindLabel = { line: '읽는 줄', own: '혼잣말', talk: '대화 제목', user: '사용자 말', sys: '시스템 말', self: '이름 없는 말', other: '다른 사람 말', radio: '무전' }
 /** 모양마다 담는 줄. 게임의 표와 같다. */
 export const shapes = {
-  record: ['line', 'own', 'talk', 'user', 'sys', 'self', 'other'], lines: ['line', 'own'], line: ['line', 'own'],
+  record: ['line', 'own', 'talk', 'user', 'sys', 'self', 'other'], chat: ['user', 'sys', 'self', 'other'], lines: ['line', 'own'], line: ['line', 'own'],
   sentence: ['line'], radio: ['radio'], call: ['radio'], name: ['line'],
 }
 export const single = shape => shape === 'line' || shape === 'call' || shape === 'name'
@@ -53,7 +53,7 @@ function checkBlocks(blocks, slot, fallback, current) {
   for (const [i, { kind }] of blocks.entries()) {
     const at = `${i + 1}번째 줄`
     if (!allowed.includes(kind)) errors.push(`${at}: 이 자리에는 ${allowed.map(name => kindLabel[name]).join(', ')}만 쓴다`)
-    else if (spoken.has(kind) && !open) errors.push(`${at}: 대화 앞에 대화 제목을 둔다`)
+    else if (spoken.has(kind) && !open && slot.shape !== 'chat') errors.push(`${at}: 대화 앞에 대화 제목을 둔다`)
     else if (kind === 'talk' && !spoken.has(blocks[i + 1]?.kind)) errors.push(`${at}: 대화 제목 아래에 말을 적는다`)
     open = kind === 'talk' || (open && spoken.has(kind))
   }
@@ -80,7 +80,7 @@ function checkBlocks(blocks, slot, fallback, current) {
     }
     for (const token of needed) if (!found.has(token)) errors.push(`${name}: 채워 넣는 자리 ${token} 빠짐`)
     if (slot.where !== 'bubble') continue
-    const count = talkPages(blocks, lang, { whole: slot.whole, phone: true, alone: slot.key === 'signal' }).length
+    const count = talkPages(blocks, lang, { whole: slot.whole, phone: true, alone: slot.key === 'signal', bare: slot.shape === 'chat' }).length
     if (count > talkLimits.pages) errors.push(`${name}: 휴대폰에서 말풍선이 ${count}장이다. ${talkLimits.pages}장까지 적는다`)
   }
   return errors
@@ -248,9 +248,15 @@ export function tickerPages(text, lineOf) {
 const pageRoom = (lang, phone) => (phone ? 64 : 110) / (lang === 'en' || lang === 'de' ? 0.55 : 1)
 /** 한 장에 모두 담는 벌은 휴대폰 밖에서 이만큼까지 한 장이다. 넘으면 다른 벌처럼 나눈다. */
 const wholeRooms = 4
-/** 말풍선의 장: 제목, 말하는 이, 줄과 그 줄이 혼잣말인지. */
-export function talkPages(blocks, lang, { whole = false, phone = false, alone = false } = {}) {
+const speaker = ({ kind, label }, lang) => kind === 'self' ? '' : kind === 'other' ? label?.[lang] ?? '' : names[kind][lang]
+/** 말풍선의 장: 제목, 말하는 이, 줄과 그 줄이 혼잣말인지. 머리줄 없는 대화(bare)는 줄마다 말하는 이가 있다. */
+export function talkPages(blocks, lang, { whole = false, phone = false, alone = false, bare = false } = {}) {
   const room = pageRoom(lang, phone), pages = []
+  if (bare) {
+    const said = blocks.filter(({ text }) => text[lang])
+    if (said.length && said.length <= talkLimits.rows && said.map(({ text }) => text[lang]).join('\n').length <= room)
+      return [{ title: '', who: '', rows: said.map(block => ({ text: block.text[lang], own: block.kind === 'self', who: speaker(block, lang) })) }]
+  }
   // 휴대폰에서는 한 장짜리 벌도 나눈다. 다시 받는 알림(alone)은 어디서나 한 장이다.
   whole &&= !phone || alone
   if (whole) {
@@ -262,7 +268,7 @@ export function talkPages(blocks, lang, { whole = false, phone = false, alone = 
     if (!text) continue
     if (kind === 'talk') { talk = text; open = undefined; continue }
     if (spoken.has(kind)) {
-      const who = kind === 'self' ? '' : kind === 'other' ? label?.[lang] ?? '' : names[kind][lang]
+      const who = speaker({ kind, label }, lang)
       for (const part of splitLine(text, room)) pages.push({ title: talk, who, rows: [{ text: part, own: kind === 'self' }] })
       open = undefined
       continue

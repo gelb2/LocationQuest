@@ -54,7 +54,7 @@ def checks(request, query, web_query, origin, account, db_log):
 
     changed = copy.deepcopy(argos)
     changed.update(origin="itaewon", autoSeconds=20)
-    changed["plans"]["short"] = ["euljiro_3ga", "itaewon", "hongdae_daeheung", "sillim_dong"]
+    changed["plans"]["short"] = ["euljiro_3ga", "itaewon", "hongdae_daeheung", "daeheung_dong", "sillim_dong"]
     changed["waves"][0]["first"] = [2, 1, 1, 0]
     listed = copy.deepcopy(tours)
     listed["tours"].reverse()

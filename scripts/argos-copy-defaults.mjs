@@ -38,7 +38,7 @@ function blocksOf(shape, read) {
   const line = pick => ({ kind: shape !== 'name' && shape !== 'sentence' && isOwn(pick(said.ko)) ? 'own' : 'line', text: text(pick) });
   if (!Array.isArray(said.ko)) return [line(value => value)];
   return said.ko.flatMap((one, i) => typeof one === 'string' ? [line(rows => rows[i])] : [
-    { kind: 'talk', text: text(rows => rows[i].talk) },
+    ...one.talk ? [{ kind: 'talk', text: text(rows => rows[i].talk) }] : [],
     ...one.lines.map(([who], j) => speakers.has(who) ? { kind: who, text: text(rows => rows[i].lines[j][1]) }
       : { kind: 'other', text: text(rows => rows[i].lines[j][1]), label: text(rows => rows[i].lines[j][0]) }),
   ]);
@@ -62,7 +62,7 @@ const tops = { mbt: '전차', ifv: '장갑차', heli: '헬기', jet: '전투기'
 const recons = { header: '머리줄', gap: '빠진 장의 수', action: '드론 수', report: '드론마다 감청한 곳', recovered: '드론마다 되찾은 장', verdict: '마지막 줄' };
 const [bubble, log, radioBox, panel, name] = ['bubble', 'log', 'radio', 'panel', 'name'];
 const labels = {
-  early: ['장소와 구역', '신림동 조기 접근', '을지로3가와 홍대·대흥을 스캔하기 전에 신림동에 닿았을 때 한 번', bubble, 'RADIO_SILLIM_EARLY'],
+  early: ['장소와 구역', '신림동 조기 접근', '을지로3가와 홍대입구를 스캔하기 전에 신림동에 닿았을 때 한 번', bubble, 'RADIO_SILLIM_EARLY'],
   empty: ['장소와 구역', '개인 흔적이 없는 구', '정해 둔 열세 구에 처음 들어설 때', bubble],
   water_river: ['장소와 구역', '한강 본류 도하', '한 전투에 한 번, 한강 본류에 들어갈 때', bubble, 'river'],
   water_bridge: ['장소와 구역', '한강 다리 통과', '다리마다 한 번, 한강 다리에 들어설 때', bubble, 'bridge'],
@@ -89,6 +89,10 @@ const labels = {
   who_user: ['말하는 이', '사용자', '대화의 사용자 이름', name], who_sys: ['말하는 이', '시스템', '대화의 시스템 이름', name],
 };
 for (const { id, name, radio, tier } of rules.places) labels['place_' + id] = ['장소와 구역', name, tier === 'CORE' ? '이 장소에 멈춰 스캔할 때' : '이 장소를 지날 때', bubble, radio];
+for (const id of Object.keys(ko.echoes)) {
+  const { name, radio } = rules.places.find(place => place.id === id);
+  labels['echo_' + id] = ['장소와 구역', `${name} 뒤의 대화`, `${name} 기록의 마지막 장이 닫힌 직후. 짝인 티커가 그때까지 떠 있다`, bubble, radio];
+}
 for (const [key, label] of Object.entries(recons)) labels['recon_' + key] = ['감청 드론 정찰', label, '빠진 5~7장이 있는 채 신림동 1.5km 안에 들어설 때', bubble];
 for (const [key, label] of Object.entries(strikes)) {
   labels['note_' + key] = ['브리치', label + ' 알림', '타격을 발동한 순간', bubble];

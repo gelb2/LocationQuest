@@ -81,14 +81,25 @@ assert.deepEqual(headersOf('x/tiles/index.json'), { type: 'application/json', en
 assert.deepEqual(headersOf('x/far/ground-62e77146ba26.webp').type, 'image/webp')
 assert.ok(hashed('far/boxes-8dbfe782bbe6.bin') && !hashed('data/namsan/manifest.json') && !hashed('far/ground.json'))
 
-// A dry run against a local origin that already holds the built files: every hashed file is passed over, every other would go up.
+// rest/ serves static bundles. Check those against the tile manifest separately from the files sent to the map store.
 const output = new URL('../public/', import.meta.url)
 if (existsSync(new URL('game-map/cities/seoul', output))) {
   const { createServer } = await import('node:http')
   const { statSync } = await import('node:fs')
+  const city = new URL('game-map/cities/seoul/', output)
+  const files = readdirSync(city, { recursive: true }).filter(name => statSync(new URL(name, city)).isFile())
+  const index = JSON.parse(readFileSync(new URL('tiles/index.json', city)))
+  const bundles = JSON.parse(readFileSync(new URL('tiles/bundles.json', city)))
+  assert.deepEqual(Object.keys(bundles.tiles).sort(), Object.keys(index.tiles).sort(), '조각별 묶음 누락')
+  const declared = new Set(Object.values(bundles.tiles))
+  for (const file of declared) assert.ok(statSync(new URL(file, city)).size > 0, file)
+  const rest = [...declared].filter(name => name.startsWith('rest/'))
+  assert.deepEqual(files.filter(name => name.startsWith('rest/')).sort(), rest.sort(), '정적 묶음과 목록 불일치')
+  const checked = new Set()
   const server = createServer((request, response) => {
     try {
       const file = new URL('.' + decodeURIComponent(new URL(request.url, 'http://x').pathname), output)
+      if (request.method === 'HEAD') checked.add(file.href)
       response.writeHead(200, { 'Content-Length': statSync(file).size }).end(request.method === 'HEAD' ? undefined : readFileSync(file))
     } catch { response.writeHead(404).end() }
   })
@@ -99,9 +110,11 @@ if (existsSync(new URL('game-map/cities/seoul', output))) {
     const { promisify } = await import('node:util')
     const { stdout: said } = await promisify(execFile)('node', [new URL('../scripts/upload-map-store.mjs', import.meta.url).pathname, '--dry-run', '--origin', `http://127.0.0.1:${server.address().port}`],
       { encoding: 'utf8', env: { ...process.env, LQ_WRANGLER: '/nonexistent' } })
-    const all = readdirSync(new URL('game-map/cities/seoul/', output), { recursive: true }).filter(name => statSync(new URL('game-map/cities/seoul/' + name, output)).isFile())
-    const named = all.filter(name => hashed(name)).length
-    assert.ok(said.includes(`파일 ${all.length}개 중 올림 ${all.length - named}, 이미 있음 ${named}, 실패 0`), said)
+    const storeFiles = files.filter(name => !name.startsWith('rest/'))
+    const named = storeFiles.filter(name => hashed(name))
+    assert.deepEqual(checked, new Set(named.map(name => new URL(name, city).href)), '저장소 조회 대상 불일치')
+    assert.ok(said.includes(`파일 ${storeFiles.length}개 중 올림 ${storeFiles.length - named.length}, 이미 있음 ${named.length}, 실패 0`), said)
+    console.log(`서울 지도 ${files.length}개 중 정적 전용 묶음 ${rest.length}개, 저장소 대상 ${storeFiles.length}개, 해시 조회 ${checked.size}개를 확인했습니다.`)
 
     // Real runs through a stand-in Wrangler: verification/check-map-store-upload.test.mjs.
   } finally {

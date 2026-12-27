@@ -35,7 +35,7 @@ async function play(name, { plans = true, armory = true, lab = false }, act) {
   take(/$^/);
   const line = label => lines.push(`${name} · ${label} | 단계 ${menuFile.command.stage} | ${take(/글 "|멈춤|시킴|나중|hidden|초점|가로챔|소리/, 6).line}`);
   const said = what => (...a) => wrote('시킴', what, ...a);
-  const places = ['을지로3가', '홍대·대흥', '강남 테헤란로', '신림동'].map((text, i) => ({ id: 'p' + i, name: text }));
+  const places = ['을지로3가', '홍대입구', '강남 테헤란로', '신림동'].map((text, i) => ({ id: 'p' + i, name: text }));
   const routes = [['short', '짧은 길'], ['middle', '중간 길'], ['long', '긴 길']].map(([id, label]) => ({ id, label }));
   const navigation = { presets: places, set: said('목적지'), plans: plans ? routes : undefined, activePlan: 'middle', follow: plan => { navigation.activePlan = plan.id; wrote('시킴 길', plan.id); }, open: said('큰 지도') };
   const field = { records: { setItem: said('저장') }, navigation: { stops: places }, driveLocked: () => drive, lockDrive: on => { drive = on; wrote('시킴 조종', on); } };

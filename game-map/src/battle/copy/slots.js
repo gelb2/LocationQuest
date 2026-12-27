@@ -3,11 +3,11 @@
 import { argos as korean } from '../../shared/copy/ko.js';
 
 /**
- * 모양마다 담는 줄. `record` 는 기록 줄과 대화, `lines` 는 기록 줄만, `line` 은 기록 줄 하나, `sentence` 는 이어 붙이는 문장,
+ * 모양마다 담는 줄. `record` 는 기록 줄과 대화, `chat` 은 머리줄 없는 대화, `lines` 는 기록 줄만, `line` 은 기록 줄 하나, `sentence` 는 이어 붙이는 문장,
  * `radio` 는 채널과 본문의 무전 여러 개, `call` 은 무전 하나, `name` 은 이름 하나다.
  */
 export const shapes = {
-  record: ['line', 'own', 'talk', 'user', 'sys', 'self', 'other'], lines: ['line', 'own'], line: ['line', 'own'],
+  record: ['line', 'own', 'talk', 'user', 'sys', 'self', 'other'], chat: ['user', 'sys', 'self', 'other'], lines: ['line', 'own'], line: ['line', 'own'],
   sentence: ['line'], radio: ['radio'], call: ['radio'], name: ['line'],
 };
 /** 한 줄만 담는 모양. */
@@ -23,6 +23,7 @@ const each = (group, make) => Object.keys(group).map(make);
 
 export const slots = [
   ...each(korean.places, id => at('place_' + id, ['places', id], 'record')),
+  ...each(korean.echoes, id => at('echo_' + id, ['echoes', id], 'chat')),
   at('early', ['early'], 'record'),
   at('empty', ['empty'], 'lines'),
   at('water_river', ['water', 'river'], 'record'),

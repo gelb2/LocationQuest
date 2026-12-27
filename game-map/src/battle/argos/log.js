@@ -54,7 +54,7 @@ export function argosLog(view, now, random) {
    * 차례를 기다리다 걷힌 말풍선은 적지 않는다. */
   function readAloft(item) {
     const told = teller(item.lines);
-    talk.push(() => layPages(read(item.lines), argosCopy().who, item), { recall: item.recall, urgent: item.urgent, first: item.first, wait: item.wait, read: item.read, told: item.opened ? rows => { item.opened(); told(rows); } : told, cue: item.cue });
+    talk.push(() => layPages(read(item.lines), argosCopy().who, item), { recall: item.recall, urgent: item.urgent, first: item.first, wait: item.wait, ready: item.ready, read: item.read, told: item.opened ? rows => { item.opened(); told(rows); } : told, cue: item.cue });
   }
   function teller(lines) {
     let kept, furthest = 0;
@@ -119,6 +119,7 @@ export function argosLog(view, now, random) {
     push(item) { logs.push(item); },
     /** 다음 차례로 끼운다. */
     next(item) { logs.unshift(item); },
+    /** 읽거나 차례를 기다리는 말풍선이 있다. */
     /** 함께 열린 장은 한 말풍선에 적는다. */
     unlock(number) {
       const last = logs.at(-1);

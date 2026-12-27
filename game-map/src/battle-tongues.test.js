@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
+import { daeheung } from '../../src/shared/argos-course/order.mjs';
 import { argosCopy, argosLine } from './battle/copy/argos.js';
 import { argos as ko } from './shared/copy/ko.js';
 import * as en from './shared/copy/en.js';
@@ -77,8 +78,9 @@ test('음악 플레이어가 화면에 적는 한국어 문구는 세 언어에 
 });
 
 test('규칙 자료는 사용자 원문의 장소·시간·차례와 같다', () => {
-  assert.deepEqual(rules.places.map(({ id, tier, coords }) => ({ id, tier, coords })), log.nodes.map(({ id, tier, coords }) => ({ id, tier, coords })));
-  assert.deepEqual(Object.keys(ko.places), log.nodes.map(node => node.id));
+  // 대흥동은 보관본 뒤인 2026-12-27에 받은 원문이다. battle-daeheung.test.js 가 본다.
+  assert.deepEqual(rules.places.filter(({ id }) => id !== daeheung).map(({ id, tier, coords }) => ({ id, tier, coords })), log.nodes.map(({ id, tier, coords }) => ({ id, tier, coords })));
+  assert.deepEqual(Object.keys(ko.places).filter(id => id !== daeheung), log.nodes.map(node => node.id));
   // 처음 다섯은 작전 로그 원문, 그 뒤는 더한 원문(argos-memories-11.txt)이다. 차례는 규칙의 차례와 같다.
   assert.deepEqual(Object.keys(ko.memories), rules.memories.map(node => node.id));
   assert.deepEqual(Object.keys(ko.memories).slice(0, log.randomCachePool.length), log.randomCachePool.map(node => node.id));
@@ -90,7 +92,7 @@ test('규칙 자료는 사용자 원문의 장소·시간·차례와 같다', ()
     assert.equal(Boolean(item.callsArgos), source.ticker.includes('아르고스'));
   }
   // 통과 장소 여섯의 순위는 2026-12-24 사용자 원문이다.
-  const passed = { RADIO_GANGNAM_TEHERAN: 3, RADIO_ANAM_UNIV: 3, RADIO_SAMCHEONG_CHEONGWADAE: 2, RADIO_SEONGSU_SNS_BREACH: 2, RADIO_MAGOK_RD: 3, RADIO_HOEGI_STALL: 3 };
+  const passed = { RADIO_GANGNAM_TEHERAN: 3, RADIO_ANAM_UNIV: 3, RADIO_SAMCHEONG_CHEONGWADAE: 2, RADIO_SEONGSU_SNS_BREACH: 2, RADIO_MAGOK_RD: 3, RADIO_HOEGI_STALL: 3, RADIO_DAEHEUNG_ARSENAL: 1 };
   for (const item of rules.linked) assert.equal(item.priority, passed[item.id] ?? [...radio.nodeLinkedCrises, extra.earlyRadio].find(({ id }) => id === item.id).priority);
   // 원문이 따로 없는 상황은 더한 문구가 있다.
   for (const { id } of [...rules.news, ...rules.linked, ...rules.stages]) assert.ok(ko.radio[id]?.text || more.some(item => item.situation === id), id);

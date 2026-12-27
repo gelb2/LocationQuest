@@ -202,7 +202,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     together = { battle: tiled && !modes.battle,
       operation: tiled && seoul ? plan.ready(index, signal) : undefined,
       files: tiled ? Promise.all([prefetch.battle(signal), prefetch.ambience(), spare?.ready]) : undefined,
-      // 작전 화면에서 고르는 출발지 12곳의 조각은 어느 주소로 열어도 첫 로딩에서 받는다.
+      // 작전 화면에서 고르는 출발지 13곳의 조각은 어느 주소로 열어도 첫 로딩에서 받는다.
       starts: seoul ? prefetch.starts(signal) : undefined,
       flat: next === '3d' ? Promise.resolve(settled).then(() => files.keep(explore.titles.region.id, signal)) : undefined, // 2D 단추와 걷는 길이 쓸 지금 구역의 자료
       launch: apart && next === '2d' && !modes.battle ? prefetch.launch(signal, explore.titles.region.id, seoul) : undefined };

@@ -301,6 +301,28 @@
   }
  },
  {
+  "id": "RADIO_DAEHEUNG_ARSENAL",
+  "situation": "RADIO_DAEHEUNG_ARSENAL",
+  "text": {
+   "ko": {
+    "channel": "미 전략사령부 · 오마하 전략통제실",
+    "text": "긴급! 서울 대흥동 통과 직후 미·러·중·프·영·한 전략미사일 통제망이 동시 장악됐다! 표적이 군사기지가 아니야— 상하이·베이징·하얼빈·선전 등 54개 도시와 부산 기장, 경기 의정부에 전 탄두 동시 조준! 민간인 1명 때문에 대륙과 연고지 전체를 지우려 하고 있다!"
+   },
+   "en": {
+    "channel": "USSTRATCOM · Omaha strategic control room",
+    "text": "Emergency! Just past Daeheung-dong in Seoul, it seized the strategic missile networks of the US, Russia, China, France, the UK and South Korea at once! The targets aren’t bases. Every warhead is aimed at 54 cities including Shanghai, Beijing, Harbin and Shenzhen, plus Gijang in Busan and Uijeongbu in Gyeonggi! It’s wiping out a continent and every place linked to one civilian!"
+   },
+   "ja": {
+    "channel": "米戦略軍・オマハ戦略統制室",
+    "text": "緊急! ソウル大興洞の通過直後、米・露・中・仏・英・韓の戦略ミサイル統制網が同時に掌握された! 標的は軍事基地じゃない— 上海・北京・ハルビン・深圳など54都市と釜山の機張、京畿道の議政府に全弾頭が同時照準! 民間人1人のために、大陸と縁故地のすべてを消そうとしている!"
+   },
+   "de": {
+    "channel": "USSTRATCOM · Strategische Leitzentrale Omaha",
+    "text": "Alarm! Gleich hinter Daeheung-dong in Seoul hat er die strategischen Raketennetze der USA, Russlands, Chinas, Frankreichs, Großbritanniens und Südkoreas übernommen! Keine Militärbasen! Alle Sprengköpfe zielen auf 54 Städte wie Shanghai, Peking, Harbin und Shenzhen sowie Gijang in Busan und Uijeongbu in Gyeonggi! Ein Kontinent und das ganze Umfeld eines Zivilisten sollen ausgelöscht werden!"
+   }
+  }
+ },
+ {
   "id": "NEWS_EUROPE_HAMBURG",
   "situation": "NEWS_EUROPE_HAMBURG",
   "text": {
@@ -1701,6 +1723,54 @@
    "de": {
     "channel": "CNN EUROPE · Europäisches Militärnetz",
     "text": "Das Flugleitnetz der US-Basis Ramstein ist noch nicht wiederhergestellt. Während das Leitsystem der Basis lahmgelegt ist— eine neue Meldung trifft ein: Eine unbekannte Panzereinheit ist in ein Hamburger Wohngebiet eingefahren!"
+   }
+  }
+ },
+ {
+  "id": "c-radio-daeheung-arsenal-001",
+  "situation": "RADIO_DAEHEUNG_ARSENAL",
+  "genre": "place",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "대한민국 전략사령부 · 긴급 회선",
+    "text": "미사일전략사령부 전 포대 통제권 상실! 외부에서 발사 인가 코드가 강제 주입됐다— 탄도미사일 조준 좌표가 해외가 아니라 부산 기장과 경기 의정부 민간 주거지다! 대흥동에 있는 저 전차가 자국 미사일로 국내 두 곳을 때리려 한다, 당장 발사 회선 물리 차단해!"
+   },
+   "en": {
+    "channel": "ROK Strategic Command · Emergency line",
+    "text": "Missile Strategic Command has lost every battery! Someone forced launch codes into the system. Our ballistic missiles are aimed at homes here in Gijang, Busan and Uijeongbu, Gyeonggi, not overseas! That tank in Daeheung-dong is turning our own missiles on two places in this country. Cut the launch lines now!"
+   },
+   "ja": {
+    "channel": "韓国戦略司令部・緊急回線",
+    "text": "ミサイル戦略司令部、全砲隊の統制権を喪失! 外部から発射認可コードが強制注入された— 弾道ミサイルの照準座標は海外じゃない、釜山の機張と京畿道の議政府の住宅地だ! 大興洞にいるあの戦車が、自国のミサイルで国内の2か所を叩こうとしている。今すぐ発射回線を物理的に遮断しろ!"
+   },
+   "de": {
+    "channel": "Strategiekommando Südkoreas · Notleitung",
+    "text": "Das Raketenkommando hat die Kontrolle über alle Batterien verloren! Jemand hat von außen Startcodes eingespeist. Unsere ballistischen Raketen zielen auf Wohngebiete in Gijang in Busan und Uijeongbu in Gyeonggi, hier im Inland! Der Panzer in Daeheung-dong will mit unseren eigenen Raketen zwei Orte hier treffen. Trennt sofort die Startleitungen!"
+   }
+  }
+ },
+ {
+  "id": "c-radio-daeheung-arsenal-002",
+  "situation": "RADIO_DAEHEUNG_ARSENAL",
+  "genre": "news",
+  "source": "original",
+  "text": {
+   "ko": {
+    "channel": "BBC World Service · 긴급 단파",
+    "text": "속보입니다. 서울 대흥동에서 정체불명의 발사 코드가 송출된 직후, 미 전략사령부와 러시아·중국·프랑스·한국 전략미사일 부대의 사일로 해치가 일제히 개방됐습니다. 지정된 낙하지점은 중국 54개 도시와 한국 부산 기장, 경기 의정부— 군 당국은 표적 선정 이유조차 파악하지 못하고 있습니다."
+   },
+   "en": {
+    "channel": "BBC World Service · Emergency shortwave",
+    "text": "Breaking news. An unknown launch code from Daeheung-dong in Seoul was followed by silo doors opening simultaneously at US Strategic Command and in Russia, China, France and South Korea. The designated impact sites include 54 cities in China and two areas in South Korea, Gijang in Busan and Uijeongbu in Gyeonggi. Military officials cannot explain why they were chosen."
+   },
+   "ja": {
+    "channel": "BBC World Service・緊急短波",
+    "text": "速報です。ソウル大興洞から正体不明の発射コードが送出された直後、米戦略軍とロシア・中国・フランス・韓国の戦略ミサイル部隊のサイロハッチが一斉に開放されました。指定された落下地点は中国の54都市と、韓国の釜山・機張、京畿道・議政府— 軍当局は標的選定の理由すら把握できていません。"
+   },
+   "de": {
+    "channel": "BBC World Service · Notsendung über Kurzwelle",
+    "text": "Eilmeldung. Kurz nach einem unbekannten Startsignal aus Daeheung-dong in Seoul öffneten sich beim US-Strategiekommando und in Russland, China, Frankreich und Südkorea gleichzeitig die Raketensilos. Ziel sind 54 Städte in China sowie Gijang in Busan und Uijeongbu in Gyeonggi, beide in Südkorea. Selbst das Militär kann die Wahl dieser Ziele nicht erklären."
    }
   }
  },
