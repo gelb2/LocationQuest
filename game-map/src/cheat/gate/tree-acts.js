@@ -1,14 +1,14 @@
 // 정본: [기여도 분해](../../../../design/BATTLE-CANON.md#기여도-분해) · [거리별로 그리는 것](../../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 // 나무가 칠하는 화소를 줄이는 고침 넷. 나무 한 그루에는 그림 한 장(Distant trees)이 늘 서 있고, 전차 둘레에서는 모형(Near trees, Near tree trunks)이 그 자리를 대신한다(world-real/vegetation.js).
-import { touch } from '../../world-real/picture-size.js';
+import { reach } from '../../world-real/tree-near.js';
 import { atEnd, folded, fromTank, rewrite, tankAt } from './repaint.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:tree-acts');
-/** 게임이 나무를 모형으로 그리는 거리(휴대폰과 태블릿 60m, 데스크톱 82m)의 절반. */
-const half = touch ? 30 : 41;
+/** 게임이 나무를 모형으로 그리는 거리(휴대폰과 태블릿 42m, 데스크톱 57m)의 절반. */
+const half = reach / 2;
 const picture = (_, object) => object?.name === 'Distant trees', model = object => object?.name === 'Near trees' || object?.name === 'Near tree trunks';
-/** 그림의 옅기는 -1이면 모두 보이고 -2면 모두 버린다(world-real/lod.js). 전차에서 `from` 미터보다 먼 나무의 그림을 모두 보인다. */
-const shown = from => text => text.includes('lodCover = lodDither;') ? atEnd(text, `if (${fromTank} >= ${from.toFixed(1)}) lodCover = -1.;`) : undefined;
+/** 그림의 옅기는 -1이면 모두 보이고 -2면 모두 버린다(world-real/lod.js). 전차에서 `from` 미터보다 먼 나무의 그림을 모두 보인다. 게임이 접은 그림(-2)도 그 밖에서는 펴 둔다. */
+const shown = from => text => text.includes('lodCover = lodDither;') ? atEnd(text.replace('lodDither <= -2.', () => `lodDither <= -2. && ${fromTank} < ${from.toFixed(1)}`), `if (${fromTank} >= ${from.toFixed(1)}) lodCover = -1.;`) : undefined;
 const uniforms = { cheatTank: tankAt };
 
 /** 모형을 전차에서 절반 거리까지만 그리고, 그 밖은 그림을 보인다. 경계에서는 점묘 없이 바로 바뀐다. */

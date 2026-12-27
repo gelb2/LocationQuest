@@ -102,7 +102,7 @@ export async function scenes() {
     field.enterStreets();
     const own = scene.children.filter(mesh => !before.has(mesh));
     field.shadeTrees(shade);
-    const kit = { models: skeletons.map(() => ({ wood: new T.BoxGeometry(), leaves: new T.BoxGeometry() })), barks: skeletons.map(() => new T.MeshStandardMaterial()), leaves: skeletons.map(() => new T.MeshStandardMaterial()) };
+    const kit = { models: skeletons.map(() => ({ wood: new T.BoxGeometry(), leaves: new T.BoxGeometry() })), barks: skeletons.map(() => new T.MeshStandardMaterial()), leaves: skeletons.map(() => new T.MeshStandardMaterial()), felled: new T.MeshStandardMaterial() };
     const a = street('a', [0, 0], kit), b = street('b', [960, 0], kit);
     for (const tile of [a, b]) { hooks.planted(tile); field.tiles.set(tile.id, tile); }
     const camera = new T.PerspectiveCamera(44, 2, .5, 9500);
@@ -110,7 +110,7 @@ export async function scenes() {
     function* values() {
       for (const mesh of own) {
         if (!mesh.visible) { yield 0; continue; }
-        mesh.onBeforeRender(null, null, null, mesh.geometry, mesh.material); // 묶음의 재질은 그리기 직전에 원본의 값을 옮겨 적는다
+        mesh.onBeforeRender(null, null, camera, mesh.geometry, mesh.material); // 묶음의 재질은 그리기 직전에 원본의 값을 옮겨 적는다
         yield [mesh.material.name, mesh.material.emissiveIntensity, ...mesh.position, ...mesh.quaternion, ...mesh.scale, mesh.userData.color, mesh.count];
         if (mesh.isInstancedMesh) yield [...mesh.instanceMatrix.array.subarray(0, mesh.count * 16), ...mesh.instanceColor?.array.subarray(0, mesh.count * 3) ?? []];
       }

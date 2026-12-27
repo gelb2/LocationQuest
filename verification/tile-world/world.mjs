@@ -126,7 +126,7 @@ const stands = {
   hospitalPlan() {}, gaTowerPlan() {}, namsanTowerPlan() {}, recordedWorks: () => [], shotsIn: () => [], namsanFields: () => [], namsanBoard() {},
   modelledIds: () => [], pilotisItems: list => list, undersides: () => () => undefined, shoreDetailSteps: function* () { return []; }, ownRail: () => false, inStop: () => () => false, inForecourt: () => () => false,
   besideBridge: () => () => false, onGrounds: () => () => false, inPocket: () => () => false, groundsPlanSteps: function* () { return []; }, pocketPlanSteps: function* () { return []; }, civicPlanSteps: function* () { return []; }, stopSiteSteps: function* () { return []; },
-  roadEdges: () => function* () {}, reliefOf: () => ({}), useRelief() {}, dropRelief: () => say('그늘 놓기'), reliefSun: { value: new THREE.Vector2() }, reliefLamps: { value: [] }, skylineNear: { value: new THREE.Vector3() },
+  roadEdges: () => function* () {}, reliefOf: () => ({}), useRelief() {}, dropRelief: () => say('그늘 놓기'), reliefSun: { value: new THREE.Vector2() }, reliefLamps: { value: [] }, skylineEye: { value: new THREE.Vector3() }, skylineFrom: { value: new THREE.Vector2() }, skylineClear: () => [0, 0],
   mappedWaterSteps: function* () { return { meshes: [new THREE.Mesh(new THREE.BoxGeometry(), Object.assign(material(), { uniforms: { channel: { value: 0 }, detailNormals: { value: texture('물결') } } }))], light() {}, tick() {}, dispose() {} }; },
   shoreHighlightSteps: function* () { return { mesh: new THREE.Group(), light() {}, tick() {} }; }, assembleShoreDetails() {},
   // 물가의 땅은 자리의 재질을 그대로 쓴다.
@@ -135,7 +135,7 @@ const stands = {
   buildingSteps: part('벽'), foundationSteps: part('기초', .5), pilotisSteps: function* () {}, bridgeSteps: part('다리'), supportSteps: function* () {}, viaductSteps: part('고가'), roofSkylineSteps: function* () {},
   buildingDetailSteps: part('외벽 장식', 2), busStopSteps: part('정류장', 2), fixtureSteps: part('시설', 2), wallSteps: function* () {}, railSteps: function* () {},
   recordSteps: function* () { return {}; }, streetObjectSteps: function* () { return { light() {} }; }, groundFloorSteps: function* () { return () => {}; }, facadePropSteps: function* () { return []; },
-  trafficSteps: function* () { return { light() {}, update() {}, keepClear() {} }; }, makeWalkers: () => () => {}, groundCoverSteps: function* () { return { mesh: new THREE.Group(), update() {} }; },
+  trafficSteps: function* () { return { light() {}, update() {}, keepClear() {} }; }, groundCoverSteps: function* () { return { meshes: [new THREE.Group()], update() {}, hide() {} }; },
   makeObjectReflections: () => ({ mesh: new THREE.Group(), light() {}, tick() {} }), plantSteps: function* (group) { put(held.trees, group); return { dispose: () => take(held.trees, group), update() {}, keepClear() {} }; }, crownSteps: function* () { return () => 0; }, treeRows: () => [], shadeTrees: () => [],
   roofLists: () => ({}), streetIndex: () => ({}), markMoving: object => object, tactilePrints() {}, stopPrints() {}, civicPrints() {}, crossingPrints() {}, groundsPrints() {}, pocketPrints() {},
   streetMaterials: () => ({ prints: material(), solid: { userData: { dusk: { value: 0 } } } }), stopSubjects: () => [], civicSubjects: () => [], groundsSubjects: () => [], pocketSubjects: () => [], crossingSubjects: () => [],

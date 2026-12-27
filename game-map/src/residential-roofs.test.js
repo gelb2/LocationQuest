@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { OrthographicCamera, Vector3 } from 'three';
 import { drawGable } from './world-real/residential-roofs.js';
 import { gable, lowHome } from './mapped/roof-forms.js';
-import { makeRoofProps, placeRoof, roofLists } from './world-real/roof-props.js';
+import { makeRoofProps, placeRoof, roofLists, roundWidths } from './world-real/roof-props.js';
 
 import { containsPoint } from './mapped/polygon-coverage.js';
 import { districtPalette, hashId } from './mapped/spatial.js';
@@ -42,7 +42,7 @@ test('the projected roof covers just the notched footprint with upward slopes an
 });
 
 test('four roof batches span multiple tiles and release distant and unloaded instances', () => {
-  const props = makeRoofProps(), camera = new OrthographicCamera(), centre = new Vector3();
+  const props = makeRoofProps(), camera = new OrthographicCamera(-900, 900, 900, -900, -900, 900), centre = new Vector3();
   try {
     for (const x of [0, 100, 400]) {
       const lists = roofLists();
@@ -50,11 +50,12 @@ test('four roof batches span multiple tiles and release distant and unloaded ins
       props.add(x, [x, 0], lists);
     }
     props.update(camera, centre);
-    assert.equal(props.group.children.length, 7);
-    assert.deepEqual(props.counts(), { parapet: 8, stair: 2, condenser: 6, cistern: 2, unit: 0, fan: 0, tower: 0 });
+    // 모형 일곱 종류와, 먼 것을 모두 그리는 상자 하나다. 첫 집은 모형으로, 100m 옆 집은 상자로 나온다.
+    assert.equal(props.group.children.length, 8);
+    assert.deepEqual(props.counts(), { parapet: 4, stair: 1, condenser: 3, cistern: 1, unit: 0, fan: 0, tower: 0, box: 9 });
     props.remove(0);
     props.update(camera, centre);
-    assert.equal(props.counts().parapet, 4);
+    assert.deepEqual([props.counts().parapet, props.counts().stair, props.counts().box], [0, 0, 9]);
     props.update(camera, centre.set(-500, 0, 0));
     assert.ok(Object.values(props.counts()).every(count => count === 0));
   } finally { props.dispose(); }
@@ -71,9 +72,9 @@ test('wide roofs share the positions of stair enclosures and tanks on a rotated 
   const mesh = drain(roofSkylineSteps([flat, house, { ...flat, roof: 'hanok' }, { ...flat, id: 'excluded' }], new Set(['excluded'])));
   // 상자 하나는 다섯 면이다.
   assert.equal(mesh.geometry.index.count / 30, 2);
-  const { position, seat } = mesh.geometry.attributes, points = Array.from({ length: position.count }, (_, i) => ({ u: position.getX(i), y: position.getY(i), w: position.getZ(i), seat: [seat.getX(i), seat.getY(i)] }));
+  const { position, seat } = mesh.geometry.attributes, points = Array.from({ length: position.count }, (_, i) => ({ u: position.getX(i), y: position.getY(i), w: position.getZ(i), seat: [seat.getX(i), seat.getZ(i)] }));
   // 물탱크는 계단실 위에 선다: 계단실은 바닥 꼭짓점, 물탱크는 윗면 꼭짓점으로 가린다.
-  for (const [[x, y, z, angle], deep, face] of [[lists.stair, 2.7, Math.min], [lists.cistern, 1.76, Math.max]]) {
+  for (const [[x, y, z, angle], deep, face] of [[lists.stair, 2.7, Math.min], [lists.cistern, roundWidths.cistern, Math.max]]) {
     const own = points.filter(point => Math.hypot(point.seat[0] - x, point.seat[1] - z) < .002), level = face(...own.map(point => point.y));
     if (face === Math.min) assert.ok(Math.abs(level - y) < .001);
     else assert.ok(own.some(point => Math.abs(point.y - y) < .001));

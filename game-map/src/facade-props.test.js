@@ -5,7 +5,8 @@ import test from 'node:test';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
 import { areaIndex } from './mapped/area-index.js';
 import { containsPoint } from './mapped/polygon-coverage.js';
-import { facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps, propKinds, propStride, streetIndex } from './world-real/facade-props.js';
+import { facadeEnds, facadePropSteps, gwangjuFacadeCapacity, makeFacadeProps, propStride, streetIndex } from './world-real/facade-props.js';
+import { hold } from './shared/draw-rules.js';
 import { districtPalette, buildingStyle } from './mapped/spatial.js';
 import { wallFrame } from './world-real/street-buildings/exterior-geometry.js';
 import { isTrading, streetWalls } from './world-real/ground-floor.js';
@@ -65,10 +66,10 @@ test('the props shown around a close camera stay within their reach and leave ou
   const THREE = await import('three');
   const props = makeFacadeProps(), copy = Object.fromEntries(Object.entries(placed).map(([kind, list]) => [kind, list.slice()]));
   props.add('tile', [0, 0], copy);
-  const [x, , z] = [placed.frame[0], 0, placed.frame[2]];
+  const [x, y, z] = placed.frame;
   const camera = new THREE.PerspectiveCamera(47, 1.6, .5, 2000);
-  camera.position.set(x + Math.cos(placed.frame[3]) * 20, 10, z + Math.sin(placed.frame[3]) * 20);
-  camera.lookAt(x, 8, z);
+  camera.position.set(x + Math.cos(placed.frame[3]) * 20, y + 2, z + Math.sin(placed.frame[3]) * 20);
+  camera.lookAt(x, y, z);
   camera.updateMatrixWorld();
   props.update(camera);
   const counts = props.counts();
@@ -76,10 +77,10 @@ test('the props shown around a close camera stay within their reach and leave ou
   const ahead = new THREE.Vector3();
   camera.getWorldDirection(ahead);
   props.group.children.forEach(mesh => {
-    const reach = propKinds[mesh.name.split(' ').at(-1)], m = mesh.instanceMatrix.array;
+    const reach = facadeEnds(false)[mesh.name.split(' ').at(-1)], m = mesh.instanceMatrix.array;
     for (let i = 0; i < mesh.count; i++) {
       const dx = m[i * 16 + 12] - camera.position.x, dz = m[i * 16 + 14] - camera.position.z, away = Math.hypot(dx, dz);
-      assert.ok(away <= reach + 1e-3, mesh.name);
+      assert.ok(away <= reach, mesh.name);
       assert.ok(away < 12 || (dx * ahead.x + dz * ahead.z) > 0, mesh.name);
     }
   });
@@ -95,9 +96,10 @@ test('자리를 미리 잡으면 가장 빽빽한 거리에서도 묶음을 다�
   try {
     props.add('tile', [0, 0], Object.fromEntries(Object.entries(placed).map(([kind, list]) => [kind, list.slice()])));
     let most = 0;
+    const floor = placed.frame[1];
     for (let x = -400; x <= 400; x += 80) for (let z = -400; z <= 400; z += 80) for (let turn = 0; turn < 4; turn++) {
-      centre.set(x, 5, z);
-      camera.position.set(x + Math.sin(turn * 1.57) * 35, 25, z + Math.cos(turn * 1.57) * 35);
+      centre.set(x, floor, z);
+      camera.position.set(x + Math.sin(turn * 1.57) * 12, floor + 6, z + Math.cos(turn * 1.57) * 12);
       camera.lookAt(centre); camera.updateMatrixWorld();
       props.update(camera, centre, true);
       most = Math.max(most, props.counts().frame);
@@ -107,31 +109,53 @@ test('자리를 미리 잡으면 가장 빽빽한 거리에서도 묶음을 다�
   } finally { props.dispose(); }
 });
 
-test('칸으로 나눠 훑어도 담는 벽 물건은 목록 전체를 훑을 때와 같다', async () => {
+test('화면에 드는 벽 물건은 그 거리 안에서 하나도 빠지지 않고, 거리 밖과 전차 뒤의 것은 담지 않는다', async () => {
   const THREE = await import('three');
-  const props = makeFacadeProps(gwangjuFacadeCapacity), camera = new THREE.PerspectiveCamera(50, 21 / 9, .5, 2000), centre = new THREE.Vector3(), ahead = new THREE.Vector3();
+  const props = makeFacadeProps(gwangjuFacadeCapacity), camera = new THREE.PerspectiveCamera(44, 1440 / 663, .5, 2000), centre = new THREE.Vector3(), ahead = new THREE.Vector3(), spot = new THREE.Vector3(), ball = new THREE.Sphere(), wide = new THREE.PerspectiveCamera(), frustum = new THREE.Frustum(), full = new THREE.Matrix4();
   const lists = Object.fromEntries(Object.entries(placed).map(([kind, list]) => [kind, list.slice()])), offset = [-1920, 960];
   try {
     props.add('tile', offset, Object.fromEntries(Object.entries(placed).map(([kind, list]) => [kind, list.slice()])));
-    let most = 0;
+    let most = 0, sent = 0, out = 0;
     for (let turn = 0; turn < 24; turn++) {
-      const from = turn * 997 * propStride % placed.frame.length, battle = turn % 2 === 0;
-      centre.set(placed.frame[from] + offset[0], 5, placed.frame[from + 2] + offset[1]);
-      camera.position.set(centre.x + Math.sin(turn) * 35, 25, centre.z + Math.cos(turn) * 35);
+      const from = turn * 997 * propStride % placed.frame.length, battle = turn % 2 === 0, back = 12 + turn % 5 * 9;
+      centre.set(placed.frame[from] + offset[0], placed.frame[from + 1], placed.frame[from + 2] + offset[1]);
+      camera.position.set(centre.x + Math.sin(turn) * back, centre.y + back * .4, centre.z + Math.cos(turn) * back);
       camera.lookAt(centre); camera.updateMatrixWorld(); camera.getWorldDirection(ahead);
-      props.update(camera, centre, battle);
-      const flat = Math.hypot(ahead.x, ahead.z), half = Math.atan(Math.tan(25 * Math.PI / 180) * 21 / 9) + (battle ? .58 : .45);
+      // 앞의 자리에서 넘어온 단계가 없게 비웠다가 고른다.
+      props.update(camera, null);
+      props.update(camera, battle ? centre : undefined, battle);
+      wide.copy(camera); wide.fov = 66; wide.position.addScaledVector(ahead, -14); wide.updateProjectionMatrix(); wide.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(full.multiplyMatrices(wide.projectionMatrix, wide.matrixWorldInverse));
+      const flat = Math.hypot(ahead.x, ahead.z), ends = facadeEnds(battle);
       for (const mesh of props.group.children) {
-        const kind = mesh.name.split(' ').at(-1), list = lists[kind], wanted = [], m = mesh.instanceMatrix.array, held = [];
-        for (let at = 0; at < list.length; at += propStride) {
-          const x = Math.fround(list[at] + offset[0]), z = Math.fround(list[at + 2] + offset[1]), dx = x - centre.x, dz = z - centre.z, away = Math.hypot(dx, dz);
-          if (away <= propKinds[kind] && (away <= 12 || (dx * ahead.x + dz * ahead.z) / flat / away >= Math.cos(half))) wanted.push(`${x} ${list[at + 1]} ${z}`);
+        const kind = mesh.name.split(' ').at(-1), list = lists[kind], m = mesh.instanceMatrix.array, held = new Set();
+        for (let i = 0; i < mesh.count; i++) if (m[i * 16 + 12] < 1e6) {
+          const [x, y, z] = [12, 13, 14].map(at => m[i * 16 + at]);
+          held.add(`${x} ${y} ${z}`);
+          // 긴 창턱과 관은 가운데가 멀어도 끝이 화면에 든다.
+          ball.set(spot.set(x, y, z), Math.max(2, Math.hypot(m[i * 16], m[i * 16 + 2]), m[i * 16 + 5]));
+          sent++;
+          if (!frustum.intersectsSphere(ball)) out++;
+          if (battle) { const dx = x - centre.x, dz = z - centre.z, off = Math.hypot(dx, dz); assert.ok(off <= 12.01 || (dx * ahead.x + dz * ahead.z) / flat / off > -.35, `${turn} ${kind} 전차 뒤`); }
         }
-        for (let i = 0; i < mesh.count; i++) if (m[i * 16 + 12] < 1e6) held.push(`${m[i * 16 + 12]} ${m[i * 16 + 13]} ${m[i * 16 + 14]}`);
-        assert.deepEqual(held.sort(), wanted.sort(), `${turn} ${kind}`);
-        most = Math.max(most, held.length);
+        const { min, max } = mesh.geometry.boundingBox, middle = (min.y + max.y) / 2;
+        let wanted = 0;
+        for (let at = 0; at < list.length; at += propStride) {
+          const x = Math.fround(list[at] + offset[0]), y = list[at + 1], z = Math.fround(list[at + 2] + offset[1]), away = camera.position.distanceTo(spot.set(x, y + middle * list[at + 5], z)), dx = x - centre.x, dz = z - centre.z;
+          const inside = away < ends[kind] * (1 - hold), key = `${x} ${y} ${z}`;
+          if (!inside) { assert.ok(!held.has(key), `${turn} ${kind} ${away}m`); continue; }
+          const { x: u, y: v, z: w } = spot.project(camera);
+          if (Math.abs(u) > 1 || Math.abs(v) > 1 || w > 1 || battle && Math.hypot(dx, dz) > 12 && (dx * ahead.x + dz * ahead.z) / flat / Math.hypot(dx, dz) < .3) continue;
+          assert.ok(held.has(key), `${turn} ${kind} ${away}m 화면에 드는데 빠졌다`);
+          wanted++;
+        }
+        most = Math.max(most, wanted);
+        // 경계를 채운 것에서 구한다. 화면에 드는 것을 three.js가 통째로 버리지 않는다.
+        if (mesh.count) for (let i = 0; i < mesh.count; i++) if (m[i * 16 + 12] < 1e6) assert.ok(mesh.boundingSphere.distanceToPoint(spot.set(m[i * 16 + 12], m[i * 16 + 13], m[i * 16 + 14])) <= 0, mesh.name);
+        assert.equal(mesh.frustumCulled, true);
       }
     }
-    assert.ok(most > 256, `창틀 ${most}개로는 시험하지 못한다`);
+    assert.ok(most > 200, `화면에 드는 ${most}개로는 시험하지 못한다`);
+    assert.ok(out / sent < .02, `넓힌 시야 밖의 것 ${out} / ${sent}`);
   } finally { props.dispose(); }
 });

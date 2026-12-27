@@ -3,21 +3,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { busiest, countAround, facadeSource, readSite, tilePlaces } from '../tools/facade-capacity.mjs';
 import counted from './world-real/facade-capacity.json' with { type: 'json' };
-import { facadeCapacity, propKinds } from './world-real/facade-props.js';
+import { facadeCapacity, facadeReach } from './world-real/facade-props.js';
 import { seeded } from './layout.js';
 
 const again = '건물 자료나 벽 물건 코드가 바뀌었다. node game-map/tools/facade-capacity.mjs 로 다시 세어 facade-capacity.json을 함께 커밋한다.';
 
 test('서울 벽 물건의 자리는 지금 건물 자료와 설정으로 센 값이다', () => {
   assert.equal(counted.source, facadeSource(), again);
-  assert.deepEqual(Object.keys(facadeCapacity).sort(), Object.keys(propKinds).sort());
-  for (const kind in propKinds) assert.ok(facadeCapacity[kind] >= counted.peaks[kind].count, kind);
+  assert.deepEqual(Object.keys(facadeCapacity).sort(), Object.keys(facadeReach).sort());
+  for (const kind in facadeReach) assert.ok(facadeCapacity[kind] >= counted.peaks[kind].count, kind);
 });
 
 test('종류마다 가장 빽빽한 자리를 지금 코드로 다시 놓아도 자리를 넘지 않는다', () => {
   const from = readSite(), { size } = from.index.grid, held = new Map();
   const placesOf = id => { if (!held.has(id)) held.set(id, tilePlaces(id, from)); return held.get(id); };
-  for (const [kind, reach] of Object.entries(propKinds)) {
+  for (const [kind, reach] of Object.entries(facadeReach)) {
     const { at: [x, z], count } = counted.peaks[kind], wide = reach + Math.SQRT1_2, near = [];
     for (let a = Math.round((x - wide) / size); a <= Math.round((x + wide) / size); a++) for (let b = Math.round((z - wide) / size); b <= Math.round((z + wide) / size); b++) {
       if (from.index.tiles[`${a}_${b}`]) near.push(placesOf(`${a}_${b}`)[kind]);

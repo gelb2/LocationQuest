@@ -25,6 +25,8 @@ function figure() {
     part(body, [.25, .62, .40], [0, 1.13, 0], '#fff', { paint: 1 }), part(limb, [.10, .12, .10], [0, 1.46, 0], skin), part(ball, [.20, .24, .18], [.015, 1.60, 0], skin), part(ball, [.21, .20, .20], [-.018, 1.645, 0], hair)]);
 }
 
+// 2026-12-28부터 지도는 걷는 사람을 세우지 않는다. 이 파일을 부르는 자리가 없어 빌드에 들어가지 않는다.
+// 다시 세우려면 shared/draw-rules.js에 종류를 더하고 LOD, 임포스터, 끝, 가림을 갖춘다.
 /** People on the footways. They are dressing and do not show how busy a street is. */
 /** `avoid` 는 전투를 켠 지도가 준다: 탱크가 다가오면 물러설 자리를 답한다(battle/street-avoid.js). */
 export function makeWalkers(group, data, ground, pavilion, terrain = ground, avoid) {
@@ -62,7 +64,6 @@ export function makeWalkers(group, data, ground, pavilion, terrain = ground, avo
   };
   const mesh = new THREE.InstancedMesh(figure(), material, people.length), model = new THREE.Object3D(), tint = new THREE.Color();
   people.forEach((_, index) => mesh.setColorAt(index, tint.set(clothes[index * 7 % clothes.length])));
-  mesh.frustumCulled = false;
   mesh.name = 'Walkers';
   mesh.layers.set(1);
   group.add(mesh);
@@ -88,6 +89,7 @@ export function makeWalkers(group, data, ground, pavilion, terrain = ground, avo
       mesh.setMatrixAt(index, model.matrix);
     });
     placed = true;
+    mesh.computeBoundingSphere();
     mesh.instanceMatrix.needsUpdate = true;
   };
 }

@@ -225,27 +225,6 @@ test('Namsan summit furniture and station stay within the 110k triangle limit', 
   assert.ok(parts.index.length / 3 <= 110000);
 });
 
-test('Palgakjeong visitors remain on the paved surface outside the steps', async () => {
-  const { makeWalkers } = await import('./world-real/walkers.js');
-  const { onSummitPlaza } = await import('./world-real/namsan-summit.js');
-  const group = new THREE.Group(), camera = new THREE.PerspectiveCamera();
-  const tick = makeWalkers(group, { street: { roadSurfaces: [] }, mobility: { roads: [] } }, () => -10, { point: [0, 0] }, () => 1);
-  const [people] = group.children, matrix = new THREE.Matrix4();
-  assert.equal(people.count, 10);
-  for (let second = 0; second < 60; second++) {
-    tick(second, camera);
-    for (let i = 0; i < people.count; i++) {
-      people.getMatrixAt(i, matrix);
-      const [x, y, z] = matrix.elements.slice(12);
-      assert.ok(onSummitPlaza(x, z) && Math.hypot(x, z) > 8);
-      assert.ok(Math.abs(y - 1.15) < .001);
-    }
-  }
-  people.geometry.dispose();
-  people.material.dispose();
-  people.dispose();
-});
-
 for (const decoded of [false, true]) test(`조각을 그린 뒤에도 받은 자료를 재사용한다 (${decoded ? '서버가 푼 자료' : '압축 자료'})`, async () => {
   const base = cityBase(cityAt('seoul')), index = await loadTileIndex(base, options);
   const id = '-12_-1', packedLayers = new Map(), requests = [];
