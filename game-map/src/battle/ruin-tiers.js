@@ -42,7 +42,8 @@ export function buildingTiers(mats, trims, cover) {
     return cut;
   }
 
-  return (b, parts, work) => {
+  /** 삼각형을 한 번 자를 때마다 멈추고 옮긴 꼭짓점 수를 내준다. 층 높이와 자르는 평면을 함께 쓰므로 한 채를 다 자른 뒤에 다음 채를 연다. */
+  return function* (b, parts, work) {
     const { x, z, h, item } = b, floor = storeys(item).height;
     markLevels(h, floor);
     const local = { ring: b.ring.map(([px, pz]) => [px - x, pz - z]), holes: b.holes.map(hole => hole.map(([px, pz]) => [px - x, pz - z])) };
@@ -79,12 +80,20 @@ export function buildingTiers(mats, trims, cover) {
       if (high < Infinity) { over[3] = -high; planes.push(over); }
       if (half) planes.push(half);
       still[1] = foot;
+      // 자르다 그만두어도 건 조각을 모두 돌려주도록 층을 먼저 적는다.
+      // 원본은 부서진 층의 재질을 회갈색 하나로 바꾼다. 지도의 건물은 그 건물의 벽을 그대로 둔다.
+      b.tiers.push({ grp, far: half === halves[1], localY: foot, h: Math.min(h, high) - foot, origMats: [] });
       for (let i = 0; i < parts.length; i++) {
         const { from, material } = parts[i];
-        clipEach(from, planes, work, part => eachPiece(part, material, still, mesh => {
-          bindPiece(mesh, grp);
-          cover?.add(mesh, true, b.tile, b.id);
-        }));
+        let moved = 0;
+        clipEach(from, planes, work, part => {
+          moved += part.count;
+          eachPiece(part, material, still, mesh => {
+            bindPiece(mesh, grp);
+            cover?.add(mesh, true, b.tile, b.id);
+          });
+        });
+        yield moved;
       }
       if (high < Infinity) {
         // 층이 갈라지면 보이는 슬래브 윗면.
@@ -95,8 +104,6 @@ export function buildingTiers(mats, trims, cover) {
         tear(grp, work => underside(slab(work, local, () => low + .06, undefined, half), work), foot, low);
         tear(grp, work => tornEdge(local, low, -1, b.hue, random, floor, side, undefined, work), foot, low);
       }
-      // 원본은 부서진 층의 재질을 회갈색 하나로 바꾼다. 지도의 건물은 그 건물의 벽을 그대로 둔다.
-      b.tiers.push({ grp, far: half === halves[1], localY: foot, h: Math.min(h, high) - foot, origMats: [] });
     }
   };
 }
