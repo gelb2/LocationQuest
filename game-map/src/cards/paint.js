@@ -184,7 +184,8 @@ export function cardPaint(material, { colour, surface, relief }, { shift = true,
     fragment = swap(fragment, '#include <normal_fragment_begin>', turned);
     fragment = swap(fragment, '#include <normal_fragment_maps>', '');
     fragment = swap(fragment, '#include <emissivemap_fragment>', 'totalEmissiveRadiance = cardGlow;');
-    fragment = swap(fragment, '#include <lights_fragment_begin>', swap(T.ShaderChunk.lights_fragment_begin, 'vDirectionalShadowCoord[ i ] )', '( vDirectionalShadowCoord[ i ] + vec4( cardSun.xyz * cardHigh - vec3( 0.0, 0.0, cardSun.w ), 0.0 ) ) )'));
+    // 가까운 점광은 판이 아니라 찍어 둔 면의 자리에서 받는다.
+    fragment = swap(fragment, '#include <lights_fragment_begin>', swap(swap(T.ShaderChunk.lights_fragment_begin, 'geometryPosition = - vViewPosition;', 'geometryPosition = - vViewPosition * ( 1.0 - cardHigh );'), 'vDirectionalShadowCoord[ i ] )', '( vDirectionalShadowCoord[ i ] + vec4( cardSun.xyz * cardHigh - vec3( 0.0, 0.0, cardSun.w ), 0.0 ) ) )'));
     fragment = swap(fragment, '#include <opaque_fragment>', 'outgoingLight *= cardSaid.z;\n#include <opaque_fragment>');
     shader.vertexShader = flags + vertex; shader.fragmentShader = flags + fragment;
   };
