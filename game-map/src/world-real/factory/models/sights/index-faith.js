@@ -15,6 +15,7 @@ import { youngnakChurch } from './youngnak.js';
 import { sarangBellTower, sarangChurch } from './sarang.js';
 import { saenamteo } from './saenamteo.js';
 import { jeoldusan } from './jeoldusan.js';
+import { chungdongChurch } from './chungdong.js';
 import { jogyesaDaeungjeon, jogyesaIljumun } from './jogyesa.js';
 import { myeongdongCathedral } from './myeongdong.js';
 import { orthodoxNicholas } from './orthodox.js';
@@ -36,4 +37,5 @@ export const faithSights = { 'jogyesa-daeungjeon': jogyesaDaeungjeon, 'jogyesa-i
   'sarang-church': sarangChurch, 'sarang-bell-tower': sarangBellTower,
   'saenamteo-church': saenamteo,
   'jeoldusan-shrine': jeoldusan,
+  'chungdong-first-church': chungdongChurch,
 };
