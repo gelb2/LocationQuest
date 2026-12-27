@@ -37,10 +37,10 @@ function modelOf(spec) {
   });
   return { art: { color: picture(), normal: picture(), surface: picture() }, tiers };
 }
-/** `list` 는 만들 기종의 [{ kind, spec }]. 기본은 모든 기종이다. `pass` 는 로딩에서 그려 보는 자리, `batch` 는 묶어 그릴 준비를 할지다. */
-export async function stockAll({ list = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec }))), pass = { draw: async () => {}, material: () => new T.MeshDepthMaterial() }, batch = false } = {}) {
+/** `list` 는 만들 기종의 [{ kind, spec }]. 기본은 모든 기종이다. `pass` 는 로딩에서 그려 보는 자리. */
+export async function stockAll({ list = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec }))), pass = { draw: async () => {}, material: () => new T.MeshDepthMaterial() } } = {}) {
   const models = { first: [list, []], sizes: [256, 64], lanes: 1, wave: 6, ahead() {}, dispose() {}, model: async spec => accept => accept(modelOf(spec)) };
-  const made = units.stockUnits({ initTexture() {}, extensions: { has: () => false } }, models, async step => step(), batch);
+  const made = units.stockUnits({ initTexture() {}, extensions: { has: () => false } }, models, async step => step());
   await made.initial(pass, pass, pass);
   return made;
 }

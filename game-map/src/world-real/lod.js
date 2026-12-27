@@ -4,14 +4,18 @@ import { touch } from './picture-size.js';
 
 export const lodSeconds = .25;
 export const nearLevel = (near, distance, edge) => distance < edge * (near ? 1.075 : .925);
-const { enemy: unitRule } = drawRules({ battle: true, touch }), { edges, picture, gone } = unitRule, end = edges[picture];
-/** 유닛의 단계. 0, 1, 2는 모형이고, 3은 그림판, 4는 그리지 않음이다. 그림판이 준비되지 않았으면(`carded` 가 거짓) 끝까지 모형으로 그린다. `pixels` 는 유닛의 길이가 그림에서 차지하는 화소, `away` 는 카메라에서 잰 거리(m)다. */
-export function unitLevel(level, pixels, away = 1, carded = false) {
-  const next = stageOf(unitRule, level, away, pixels * Math.max(1, away), 1);
-  return next === picture && !carded ? picture - 1 : next;
+/** 전투의 유닛이 읽는 조건. */
+export const rules = drawRules({ battle: true, touch });
+/** 유닛의 단계. 0, 1, 2는 모형이고, 3은 그림판, 4는 그리지 않음이다. 그림판이 준비되지 않았으면(`carded` 가 거짓) 끝까지 모형으로 그린다. `pixels` 는 유닛의 길이가 그림에서 차지하는 화소, `away` 는 카메라에서 잰 거리(m), `rule` 은 그 종류의 조건이다. */
+export function unitStage(rule, level, pixels, away = 1, carded = false) {
+  const next = stageOf(rule, level, away, pixels * Math.max(1, away), 1);
+  return next === rule.picture && !carded ? rule.picture - 1 : next;
 }
+/** 호위전차의 단계. */
+export const unitLevel = (level, pixels) => unitStage(rules.escort, level, pixels);
 /** 카메라가 이만큼(m) 움직이기 전에는 단계가 바뀌지 않는다. `reach` 는 1m 앞에서의 화소다. */
-export function unitRoom(level, reach, away, carded = false) {
+export function unitRoom(rule, level, reach, away, carded = false) {
+  const { edges, picture, gone } = rule, end = edges[picture];
   const nearest = level === 0 ? 0 : level === gone ? end.m * (1 - hold) : reach / (edges[level - 1].px * (1 + hold));
   const farthest = level === gone ? Infinity : level < (carded ? picture : picture - 1) ? reach / (edges[level].px * (1 - hold)) : end.m * (1 + hold);
   return Math.min(away - nearest, farthest - away);

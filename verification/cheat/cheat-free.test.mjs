@@ -62,7 +62,7 @@ const leanModules = ['parts/lean.js', 'gate/lean-acts.js', 'gate/sky-last.js',
   'gate/cloud-core.js',
   'gate/ground-dry.js', 'gate/wet-cells.js'];
 /** 적과 잔해를 그리는 방법만 바꾸는 스위치의 모듈(gate/wreck-acts.js 가 모은다). */
-const wreckModules = ['parts/wrecks.js', 'gate/wreck-acts.js', 'gate/wreck-rest.js'];
+const wreckModules = ['parts/wrecks.js', 'gate/wreck-acts.js'];
 
 // 산출물에 치트의 글이 하나도 없고 모듈 하나만 섞여 들어도 잡아야 한다. 기여도 분해의 모듈마다 부수 효과가 있는 줄로 표식을 두어 묶는 도구가 지우지 못한다.
 const partModules = ['parts/kinds.js', 'parts/plan.js', 'parts/route.js', 'parts/trip.js', 'parts/fit.js', 'parts/run.js', 'parts/pour.js', 'parts/keys.js', 'parts/precision.js', 'gate/switches.js', 'gate/acts.js', 'gate/film-acts.js', 'gate/twins.js', 'gate/cut-acts.js', 'gate/glow-acts.js', 'gate/shadow-reads.js', 'gate/precision-acts.js', 'gate/buttons.js', 'gate/fps.js', 'gate/jobs.js', 'parts/shares.js', 'parts/merge.js', 'parts/lod.js', 'gate/lod-acts.js', 'gate/unit-cards.js', 'gate/cards.js', 'gate/escort-acts.js', 'gate/repaint.js', 'gate/far-walls.js', 'gate/far-ground.js', 'gate/picking.js', 'gate/solid-order.js', 'gate/tree-acts.js', 'gate/far-props.js'];

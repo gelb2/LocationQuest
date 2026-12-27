@@ -3,9 +3,9 @@
 import * as T from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { dropVertices } from '../webgl-resources.js';
+import { mostBones } from './unit-draw-pose.js';
+import { ballsOf } from './unit-draw-sight.js';
 
-/** 한 기의 움직이는 무리는 이 수를 넘지 않는다. 자세 표의 너비가 여기에서 정해진다. */
-export const mostBones = 6;
 /** 정점의 `receives` 한 바이트: 그림자를 받는지(1), 잔해에서 어두운 강철인지(2), 잔해에서 그림자를 받지 않는지(4), 나머지는 무리의 번호다. */
 export const marks = { dark: 2, sunless: 4, bone: 8 };
 
@@ -44,22 +44,15 @@ export function* joinParts(parts, lifetime) {
   return lifetime ? dropVertices(joined) : joined;
 }
 
-const lengthOf = ({ x, y, z }) => Math.hypot(x, y, z), widest = ({ x, y, z }) => Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
-/** 무리가 어느 쪽으로 돌아도 `anchor` 의 점에서 `far` 안에 있는 것이 `root` 에서 가장 멀어지는 거리. */
-function stretch(anchor, root, far) {
-  for (let at = anchor; at !== root; at = at.parent) far = far * widest(at.scale) + lengthOf(at.position);
-  return far * widest(root.scale);
-}
-
 /** `links` 는 가까운 모형의 부품과 단계별 도형 { mesh, levels }, `dark` 는 잔해가 될 때 검은 강철이 되는 재질인지 답한다.
- * 단계마다 이은 도형과, 재질이 같은 구간의 목록을 준다. 투명한 부품은 끝에 모은다. 살아 있을 때는 묶지 않고 잔해가 되면 함께 그린다. */
+ * 단계마다 이은 도형과 재질이 같은 구간의 목록, 무리마다의 공(`balls`)과 체력 막대의 크기(`bar`)를 준다. 투명한 부품은 끝에 모은다. 살아 있을 때는 묶지 않고 잔해가 되면 함께 그린다. */
 export function* unitShape(unit, links, { dark, fused, lifetime }) {
   const bones = [...new Set(links.map(({ mesh }) => mesh.parent))], { root } = unit;
   if (bones.length > mostBones) throw new Error('움직이는 무리가 자세 표의 자리보다 많습니다: ' + bones.length);
   const paintOf = ({ material }) => material === fused.gear ? fused.material : material;
   const turn = mesh => mesh.material.transparent ? 2 : paintOf(mesh) === fused.material ? 0 : 1;
   const full = links.filter(({ mesh }) => !mesh.userData.shadowOnly).sort((a, b) => turn(a.mesh) - turn(b.mesh) || paintOf(a.mesh).id - paintOf(b.mesh).id);
-  const tiers = [];
+  const tiers = [], balls = yield* ballsOf(bones, links);
   for (let tier = 0; tier < 3; tier++) {
     const parts = full.filter(({ levels }) => levels[tier]).map(({ mesh, levels }) => ({ mesh, geometry: levels[tier], bone: bones.indexOf(mesh.parent), dark: !mesh.userData.charred && dark(mesh.material), sunless: !mesh.receiveShadow }));
     if (!parts.length) { tiers.push(undefined); continue; }
@@ -74,9 +67,8 @@ export function* unitShape(unit, links, { dark, fused, lifetime }) {
   }
   const casts = links.filter(({ mesh }) => mesh.userData.shadowOnly).map(({ mesh }) => ({ geometry: mesh.geometry, bone: bones.indexOf(mesh.parent) }));
   const cast = casts.length ? yield* joinParts(casts, lifetime) : undefined;
-  let reach = 0;
-  for (const { mesh, levels } of links) for (const geometry of levels) if (geometry) reach = Math.max(reach, stretch(mesh.parent, root, lengthOf(geometry.boundingSphere.center) + geometry.boundingSphere.radius));
   const { hpGroup } = unit;
-  if (hpGroup) for (const { position, geometry } of hpGroup.children) reach = Math.max(reach, stretch(hpGroup, root, lengthOf(position) + Math.hypot(geometry.parameters.width, geometry.parameters.height) / 2));
-  return { bones, links, tiers, cast, castCount: cast?.index.count ?? 0, reach };
+  let bar = 0;
+  if (hpGroup) for (const { position, geometry } of hpGroup.children) bar = Math.max(bar, position.length() + Math.hypot(geometry.parameters.width, geometry.parameters.height) / 2);
+  return { bones, links, tiers, cast, castCount: cast?.index.count ?? 0, balls, bar };
 }

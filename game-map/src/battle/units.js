@@ -80,7 +80,7 @@ const rolled = new Map([[factoryTireMat, tire]]);
 const parts = ['bodyPivot', 'turretGrp', 'barrelRecoilGrp', 'chinGunGrp', 'mainRotor', 'upperRotor', 'tailRotor'];
 const leaves = ['hpGroup', 'muzzleFlash', 'mgFlash', 'coaxFlash', 'trackShoeMesh', 'navStrobe'];
 
-function* template(kind, spec, fused, model, batch) {
+function* template(kind, spec, fused, model) {
   const tiers = [];
   for (let tier = 0; tier < 3; tier++) {
     const unit = model.build(() => kind === 'jet' ? buildFighterJetMesh(tier, spec) : createEnemyMesh(kind, tier, spec));
@@ -121,11 +121,11 @@ function* template(kind, spec, fused, model, batch) {
     if (!mesh.userData.shadowOnly) levelsOf.set(mesh, levels);
     links.push({ mesh, levels });
   }
-  return { unit: near, shape: batch && (yield* unitShape(near, links, { dark: charsDark, fused, lifetime: fused.lifetime })) };
+  return { unit: near, shape: yield* unitShape(near, links, { dark: charsDark, fused, lifetime: fused.lifetime }) };
 }
 
-/** `batch` 면 같은 기종을 묶어 그리는 메시도 함께 준비한다. 켜고 끄는 것은 unit-draw.js 의 unitDraw 다. */
-export function stockUnits(renderer, models, prepare, batch = false) {
+/** 기종마다 모형의 사본과, 그것을 묶어 그리는 메시(unit-draw.js)를 준비한다. */
+export function stockUnits(renderer, models, prepare) {
   const { first, sizes } = models;
   const bytes = Object.values(fleet).flat().length * (sizes[0] ** 2 + 2 * sizes[1] ** 2) * 16 / 3;
   const kinds = new Map(), owner = new Map(), pending = new Map();
@@ -150,8 +150,8 @@ export function stockUnits(renderer, models, prepare, batch = false) {
     }
   }
   const capacity = { heavy: 7, light: 7, air: 8, jet: 7 };
-  const crowd = batch ? openUnitDraw({ rows: Object.entries(fleet).reduce((sum, [kind, specs]) => sum + capacity[kind] * specs.length, 0), among: enemyGroup, burning: crushedWrecks, lifetime: stock }) : undefined;
-  if (crowd) scene.draw(crowd.group);
+  const crowd = openUnitDraw({ rows: Object.entries(fleet).reduce((sum, [kind, specs]) => sum + capacity[kind] * specs.length, 0), among: enemyGroup, burning: crushedWrecks, lifetime: stock });
+  scene.draw(crowd.group);
   async function assemble({ kind, spec }) {
     const requested = trace && performance.now();
     const loading = models.model(spec);
@@ -169,7 +169,7 @@ export function stockUnits(renderer, models, prepare, batch = false) {
     if (stopped) return;
     const at = performance.now(), { paint } = model, fused = fusedMaterial(spec.id, paint, pbr.normalMap, stock);
     measure(spec, 'fusedMaterial', at);
-    const { unit, shape } = await runSteps(template(kind, spec, fused, model, batch), spec) ?? {};
+    const { unit, shape } = await runSteps(template(kind, spec, fused, model), spec) ?? {};
     if (!unit || stopped) return;
     returnSources(model.tiers, unit.root);
     model.settle();
@@ -242,12 +242,10 @@ export function stockUnits(renderer, models, prepare, batch = false) {
     await submit(spec, 'gunWreckDraw', gunWarm, wreck.meshes(0, true));
     if (stopped) return;
     // 묶어 그리는 메시도 로딩에서 한 번 그려 셰이더와 버퍼를 올린다.
-    if (crowd) {
-      const together = await prepare(() => stopped ? undefined : crowd.entries(crowd.join(spec, shape, free, charredPair(kind === 'jet' ? 'air' : kind))));
-      if (!together) return;
-      await submit(spec, 'groupDraw', mainWarm, together[0]);
-      await submit(spec, 'groupShadowDraw', shadowWarm, together[1]);
-    }
+    const together = await prepare(() => stopped ? undefined : crowd.entries(crowd.join(spec, shape, free, charredPair(kind === 'jet' ? 'air' : kind))));
+    if (!together) return;
+    await submit(spec, 'groupDraw', mainWarm, together[0]);
+    await submit(spec, 'groupShadowDraw', shadowWarm, together[1]);
     if (stopped) return;
     const sources = new Set();
     await submit(spec, 'wreckFadeDraw', mainWarm, wreck.wreckFades(wreckFades, sources));
@@ -348,12 +346,11 @@ export function stockUnits(renderer, models, prepare, batch = false) {
     },
     /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
     drawWith(drawn, shadows) {
-      if (!crowd) return;
-      const arrange = drawn.placed = () => crowd.arrange(camera, shadows);
+      drawn.placed = () => crowd.arrange(camera, shadows, field.clock);
       shadows.before = (frame, redrawn) => crowd.shade(frame, redrawn, shadows);
-      return () => { arrange(); drawn.placed = shadows.before = undefined; };
+      return () => { drawn.placed = shadows.before = undefined; };
     },
-    crowd, grouping: crowd && unitDraw,
+    crowd, grouping: unitDraw,
     collect: recycle.collect,
     inventory: recycle.inventory,
     owner,
