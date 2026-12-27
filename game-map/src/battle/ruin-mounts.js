@@ -16,7 +16,9 @@ export function ruinMounts(evict) {
     const group = new THREE.Group(), pivot = new THREE.Group(), core = buildInternalCore(1, 36, 1);
     // 바닥 파편과 골조가 같은 상자 도형을 공유하면 가림 번호도 다른 건물로 샌다.
     const box = reserveCover(new THREE.BoxGeometry());
-    for (const piece of core.children) piece.geometry = box;
+    box.computeBoundingSphere();
+    // 심은 벽과 함께 원 밖에서 먼 상자로 넘어간다(world-real/stand-ring.js).
+    for (const piece of core.children) { piece.geometry = box; piece.userData.ringed = true; }
     group.userData.unit = true;
     group.visible = false;
     group.add(pivot);
@@ -54,8 +56,8 @@ export function ruinMounts(evict) {
     frames.release(b.frame);
     b.frame = null;
   }
-  /** 로딩 때 64벌을 잡는다. `drop` 은 전투를 닫을 때 아직 빌린 건물에게 돌려받는다. */
-  function reserve(lifetime, drop) {
+  /** 로딩 때 64벌을 잡는다. `drop` 은 전투를 닫을 때 아직 빌린 건물에게 돌려받는다. `stage(메시)` 는 심을 거리에 맞는 단계로 보내고 끝과 가림을 견주게 한다. */
+  function reserve(lifetime, drop, stage) {
     frames = new ReusePool(64, prepareFrame, frame => { if (frame.owner) evict(frame.owner); });
     lifetime.defer(() => {
       for (const frame of frames.items) {
@@ -65,7 +67,7 @@ export function ruinMounts(evict) {
       }
       frames.clear();
     });
-    for (const frame of frames.items) refBuildings.add(frame.group);
+    for (const frame of frames.items) { refBuildings.add(frame.group); stage?.(frame.core); }
   }
   return { borrow, giveBack, reserve, counts: () => frames.counts() };
 }

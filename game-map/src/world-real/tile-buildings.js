@@ -10,12 +10,15 @@ import { partsMaterial } from './parts.js';
 import { roadCoverSteps } from './road-covers.js';
 import { meshFromShell } from './shell-geometry.js';
 
+/** 먼 상자가 대신하는 벽과 지붕, 먼 땅의 그림에 든 길의 줄. */
+const handed = new Set(['facade', 'roof', 'tile', 'foundation', 'lanes', 'laneWhite', 'laneYellow', 'laneBlue']);
 /** A building mesh from the worker's arrays, with the material its key names. */
 function shellMesh(shell, mats) {
   const { key } = shell;
   const [kind, number] = key.split(' '), material = kind === 'facade' ? mats.facades[number] : { roof: mats.roof, tile: mats.roofTile, foundation: mats.bridge }[kind] ?? mats[kind];
   const mesh = meshFromShell(shell, material);
-  mesh.userData.part = kind;
+  // 원 밖은 먼 상자와 먼 땅이 맡는다(stand-ring.js).
+  Object.assign(mesh.userData, { part: kind, ringed: handed.has(kind) });
   return mesh;
 }
 

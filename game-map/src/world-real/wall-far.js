@@ -9,6 +9,10 @@ import { groundPresets } from './factory/exterior.js';
 import { finishShade, shadeScale } from './wall-cards.js';
 import { stageEdges } from './stage-paint.js';
 
+/** 때 그림(factory/texture-synth.js 의 synthesizeGrime)의 평균. `broad` 는 넓은 얼룩의 몫, `streak` 은 빗물 자국, `fine` 은 잔 얼룩, `dust` 는 먼지다. wall-far.test.js 가 그림과 대조한다. */
+export const grimeMean = { broad: .288, streak: .632, fine: .499, dust: .626 };
+/** 가게 유리 안의 방이 벽 색의 몇 배로 보이는지의 평균. */
+const roomMean = .5;
 const { size, columns, rows } = facadeGrid, f = (value, digits = 3) => { const text = value.toFixed(digits); return text.includes('.') ? text : text + '.'; };
 const list = (type, values) => `${type}[${values.length}](${values.join(', ')})`, linear = hex => `vec3(${[1, 3, 5].map(at => f((parseInt(hex.slice(at, at + 2), 16) / 255) ** 2.2, 4)).join(', ')})`;
 const number = id => windows.findIndex(kind => kind.id === id), metres = `vec2(${f(facadeGrid.width, 1)}, ${f(facadeGrid.height, 1)})`;
@@ -101,7 +105,7 @@ void main() {
 `;
 
 /** 창에 비치는 하늘과 해. 유리는 매끈해 비스듬히 볼수록 하늘이 밝게 비친다. */
-const glassLight = `
+export const glassLight = `
   if (glassShare > 0.) {
     float rise = pow(1. - min(1., facing), 5.);
     reflectedLight.indirectSpecular += vMirror * mix(1.9, 1.4, far) * (glassTint * (1. - rise) + rise) * glassShare;
@@ -250,14 +254,14 @@ const skinPaint = lod => `
 `;
 
 /** 멀어진 단계의 글을 셰이더에 넣는다. `place` 는 꼭짓점의 값, `head` 는 꼭짓점의 선언, `glass` 는 하늘이 비치는 면의 글, `polish` 는 그 면의 거칠기다. */
-function write(shader, { head = '', place = '', declared, paint, glass = '', polish = '.08', bump = .96, uniforms }) {
+export function writeFar(shader, { head = '', place = '', declared, paint, glass = '', polish = '.08', bump = .96, uniforms }) {
   Object.assign(shader.uniforms, uniforms, { stageEdges });
   shader.vertexShader = vertexHead + head + '\n' + shader.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n' + skyVertex(shader.envMapMaxLod ?? 8, glass, polish) + place);
   shader.fragmentShader = fragment(declared, paint, glass, bump);
 }
 
 /** 설정이 있는 외벽의 멀어진 단계. `cards` 는 구운 창 그림, `library` 는 마감의 그림이다. */
-export const farSkin = (cards, library) => (shader, stage) => write(shader, {
+export const farSkin = (cards, library) => (shader, stage) => writeFar(shader, {
   head: skinVertex(library.ids), place: skinPlace, declared: skinDeclared(stage === 1, library.ids.length), paint: skinPaint(stage === 1), glass: glassLight,
   uniforms: { wallCards: { value: cards }, ...stage === 1 && { finishColor: { value: library.colorArray }, finishMean: { value: library.mean } } },
 });
@@ -295,13 +299,13 @@ const plainPaint = lod => `
   totalEmissiveRadiance = ${night};
 `;
 /** 설정이 없는 외벽 12종의 멀어진 단계. 창까지 그려 둔 벽 그림을 한 번 읽고, 창의 자리는 셈으로 안다. */
-export const farPlain = detail => (shader, stage) => write(shader, {
+export const farPlain = detail => (shader, stage) => writeFar(shader, {
   head: 'attribute vec3 rim; varying float vAge;\n', place: 'vSky.w = rim.y; vAge = .80 + .34 * rim.z;',
   declared: `varying float vAge; ${stage === 1 ? 'uniform sampler2D wallDetail;' : ''}\n${noise}\n${shareOf}`, paint: plainPaint(stage === 1), glass: glassLight, uniforms: stage === 1 && { wallDetail: { value: detail } },
 });
 
 /** 칠한 평지붕의 멀어진 단계. 넓은 얼룩만 읽는다. LOD 는 가는 얼룩과 이음매를 지워 간다. */
-export const farRoof = detail => (shader, stage) => write(shader, {
+export const farRoof = detail => (shader, stage) => writeFar(shader, {
   declared: 'uniform sampler2D roofDetail;', uniforms: { roofDetail: { value: detail } }, paint: `
   #include <color_fragment>
   vec2 roofAt = vUv * 10.;
@@ -313,10 +317,53 @@ export const farRoof = detail => (shader, stage) => write(shader, {
   diffuseColor.rgb *= 1. - .22 * deep * (1. - smoothstep(.04, .30, metre)) * smoothstep(.475, .492, abs(fract(roofAt.x / 1.05) - .5));` : ''}`,
 });
 /** 기와지붕의 멀어진 단계. 기와 그림 한 장을 읽는다. 비스듬한 기와에 비치는 하늘은 꼭짓점에서 읽는다. */
-export const farTile = shader => write(shader, { declared: '', paint: '#include <map_fragment>\n#include <color_fragment>\nsheen = 0.;', polish: '.62', glass: 'reflectedLight.indirectSpecular += vMirror * .13;' });
+export const farTile = shader => writeFar(shader, { declared: '', paint: '#include <map_fragment>\n#include <color_fragment>\nsheen = 0.;', polish: '.62', glass: 'reflectedLight.indirectSpecular += vMirror * .13;' });
+
+/** 꼭짓점이나 재질의 색 하나로 칠한 것(장식, 한옥의 나무 벽, 깨진 콘크리트)과 돌 그림 한 장을 입힌 성벽의 멀어진 단계. `shade` 는 읽지 않는 얼룩의 평균 밝기다. */
+export const farColour = (shade = 1) => shader => writeFar(shader, { declared: '', bump: 1, paint: `#include <map_fragment>\n#include <color_fragment>\ndiffuseColor.rgb *= ${f(shade)};` });
+
+/** 전용 모형의 벽(factory/material-library.js)의 멀어진 단계. 마감 그림 한 장만 읽고 때, 금속, 틈의 그늘은 꼭짓점에서 평균으로 센다. LOD 는 얼룩 그림을 한 번 더 읽어 지워 간다. */
+export const farFinish = library => (shader, stage) => {
+  const ids = library.kinds.map(({ id }) => id);
+  writeFar(shader, {
+    head: `attribute vec4 slot; attribute float lift; flat varying vec4 vFinish; varying vec2 vTile; varying float vRise;
+      const vec2 finishShade[${ids.length}] = ${list('vec2', ids.map(id => `vec2(${(finishShade[id] ?? [.95, 0]).map(v => f(v)).join(', ')})`))};\n`,
+    place: 'vTile = uv; vRise = position.y - lift; vSky.w = slot.w; vFinish = vec4(slot.xyz, finishShade[int(slot.x + .5)].x);',
+    declared: `precision highp sampler2DArray; uniform sampler2DArray facadeColor; flat varying vec4 vFinish; varying vec2 vTile; varying float vRise;
+      ${stage === 1 ? `uniform sampler2D grimeMap; uniform vec2 facadeTileSize[${ids.length}];` : ''}`,
+    uniforms: { facadeColor: { value: library.colorArray }, ...stage === 1 && { grimeMap: { value: library.grime }, facadeTileSize: { value: library.tileSize } } },
+    paint: `
+  vec4 body = texture(facadeColor, vec3(vTile, floor(vFinish.x + .5)));
+  float broad = ${f(grimeMean.broad)}, streak = ${f(grimeMean.streak)};
+  ${stage === 1 ? `vec2 metres = vTile * facadeTileSize[int(vFinish.x + .5)];
+  broad = mix(broad, smoothstep(.35, .85, texture2D(grimeMap, metres / 5.3).r), deep); streak = mix(streak, texture2D(grimeMap, vec2(metres.x / 2.1, metres.y / 14.)).g, deep);` : ''}
+  float dirt = clamp(vFinish.z * (.28 * broad + .62 * streak * (exp(-vSky.w / 5.5) * 1.2 + .15) + .55 * exp(-max(vRise, 0.) / .75) * ${f(.5 + .5 * grimeMean.fine)} + .12 * ${f(grimeMean.dust)}), 0., 1.);
+  diffuseColor.rgb *= mix(body.rgb, vec3(dot(body.rgb, vec3(.3, .59, .11))), vFinish.y * .22) * mix(vec3(1.), vec3(.40, .38, .35), dirt * .9);
+  metalShare = body.a * (1. - dirt * .6);
+  skyShare = mix(1., vFinish.w, .9);`,
+  });
+};
+
+/** 가게 유리의 멀어진 단계. 유리 안의 방은 평균색 하나로, 거리와 하늘은 가까운 유리와 같은 식으로 비춘다. `dusk` 는 불이 켜진 몫이다. */
+export const farShop = dusk => shader => writeFar(shader, {
+  bump: 1, polish: '.12', uniforms: { dusk },
+  head: 'attribute vec3 room; flat varying vec3 vRoom; uniform float dusk; float pick(vec2 at) { return fract(sin(dot(at, vec2(41.3, 289.1))) * 24634.63); }\n',
+  place: `{ float seed = floor(room.x + .5), kind = floor(room.z + .5), tone = pick(vec2(seed, 3.));
+    vec3 wall = kind > .5 && kind < 1.5 ? vec3(.38, .37, .35) : tone < .3 ? vec3(.62, .55, .44) : tone < .6 ? vec3(.66, .66, .62) : tone < .8 ? vec3(.42, .32, .23) : vec3(.40, .47, .45);
+    vRoom = wall * ${f(roomMean)} * mix(.22, 1.05 * step(.16, fract(room.x * .37)), dusk) * (kind > .5 && kind < 1.5 ? .34 : 1.); }`,
+  declared: 'flat varying vec3 vRoom; uniform float dusk; float pick(vec2 at) { return fract(sin(dot(at, vec2(41.3, 289.1))) * 24634.63); }',
+  paint: `
+  float slant = pow(1. - min(1., facing), 2.2);
+  vec3 toward = inverseTransformDirection(reflect(-eyeAt, normal), viewMatrix);
+  float bearing = atan(toward.z, toward.x) * 8., roofLine = .10 + .26 * pick(vec2(floor(bearing), 3.));
+  vec3 house = mix(vec3(.13, .13, .125), vec3(.09, .06, .05), step(.7, pick(vec2(floor(bearing), 8.))));
+  vec3 street = (toward.y > roofLine ? mix(vec3(.62, .72, .78), vec3(.32, .48, .66), smoothstep(roofLine, .8, toward.y)) : house) * (1. - .86 * dusk);
+  totalEmissiveRadiance = street * (.06 + .55 * slant) + (1. - .72 * slant) * vRoom;`,
+  glass: 'reflectedLight.indirectSpecular += vMirror * (.04 + .96 * pow(1. - min(1., facing), 5.));',
+});
 
 /** 전용 모형과 명소의 멀어진 단계. 색과 마감이 꼭짓점에 있어 임포스터는 그림을 읽지 않는다. 금속과 유리가 비추는 하늘은 꼭짓점에서 읽고, LOD 는 낡은 얼룩을 지워 간다. `unlit` 보다 어두운 유리는 꺼진 방이다. */
-export const farParts = (detail, dusk, unlit) => (shader, stage) => write(shader, {
+export const farParts = (detail, dusk, unlit) => (shader, stage) => writeFar(shader, {
   head: `attribute vec4 finish; varying vec3 vPart; uniform float partUnlit;${stage === 1 ? ' varying vec3 vPlace;' : ''}\n`,
   place: `vPart = finish.xyz; if (finish.z < 0. && -finish.z < partUnlit) vPart.z = 0.;${stage === 1 ? ' vPlace = position - vec3(0., finish.w - 1., 0.);' : ''}`,
   polish: 'finish.x', bump: 1, uniforms: { partDusk: dusk, partUnlit: { value: unlit }, ...stage === 1 && { partDetail: { value: detail } } },

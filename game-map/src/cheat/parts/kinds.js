@@ -44,7 +44,7 @@ const mapNames = [
   ['named', /^(?:Named buildings|Building parts|Jongno named buildings|Seoul civic buildings|동대문디자인플라자|N Seoul Tower|Bongeunsa|관훈동|삼원빌라|stadium|Parts (?:model|wall))/],
 ];
 /** 이름 없는 건물 조각은 `userData.part` 로 가른다. */
-const partKinds = { facade: 'walls', foundation: 'walls', fortress: 'walls', hallTimber: 'walls', roof: 'roofs', tile: 'roofs', hallRoof: 'roofs', laneWhite: 'words', laneYellow: 'words', laneBlue: 'words', lanes: 'words' };
+const partKinds = { facade: 'walls', foundation: 'walls', fortress: 'walls', hallTimber: 'walls', roof: 'roofs', tile: 'roofs', hallRoof: 'roofs', fortressCap: 'roofs', laneWhite: 'words', laneYellow: 'words', laneBlue: 'words', lanes: 'words' };
 const find = (table, name) => name ? table.find(([, test]) => test.test(name))?.[0] : undefined;
 
 /** 이름 하나로 찾은 종류. 없으면 undefined. */

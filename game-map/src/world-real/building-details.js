@@ -13,7 +13,9 @@ import { PaintedBatch, addBatch, ownership } from './geometry.js';
 import { detailLayer } from './detail-range.js';
 import { patchMaterial } from './lod.js';
 import { touch } from './picture-size.js';
+import { staged } from './stage-paint.js';
 import { keepThin, markLedge } from './thin-parts.js';
+import { farColour } from './wall-far.js';
 import { packSteps } from './part-spans.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
@@ -179,7 +181,7 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover,
   }
   const prepared = group.addCutBatch && group.cutTrims;
   if (prepared) for (let i = 0; i < 4; i++) Math.random(); // 원 재질 UUID와 같은 난수 순서
-  const paint = prepared || new THREE.MeshStandardMaterial({ name: 'Building trims', vertexColors: true, roughness: .86 });
+  const paint = prepared || staged(new THREE.MeshStandardMaterial({ name: 'Building trims', vertexColors: true, roughness: .86 }), 'trim', farColour());
   const mesh = addBatch(group, trims, prepared || !thin ? paint : keepThin(paint, 'ledges'), { cast: true });
   if (mesh) mesh.name = 'Building trims';
 }

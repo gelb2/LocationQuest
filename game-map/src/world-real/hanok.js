@@ -7,8 +7,7 @@ import { within } from '../mapped/stop-sites.js';
 import { frameOf } from '../mapped/frame.js';
 import { scenePoint } from '../mapped/live-places.js';
 import { drain } from './steps.js';
-import { oldTownSteps as drawOldTown } from './old-town.js';
-export { inGate, timberMaterial, townSteps } from './old-town.js';
+import { inGate, oldTownSteps as drawOldTown, townSteps as drawTown } from './old-town.js';
 import { bongeunsaKind, bongeunsaPlan, bongeunsaShells } from './bongeunsa.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
@@ -17,6 +16,14 @@ import { coursed, green, lime, noise, red, rock, roofShape, stoneCorners, tile }
 import { gateRuin } from './gate-ruin.js';
 import { CoarseParts } from './hanok-coarse.js';
 import { crowd, dress, seat } from './scenery.js';
+import { staged } from './stage-paint.js';
+import { farColour } from './wall-far.js';
+
+export { inGate };
+/** 한옥의 나무 벽. 색은 꼭짓점에 있고, 멀어지면 벽과 같은 자리에서 LOD 와 임포스터로 바뀐다. */
+export const timberMaterial = () => staged(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide }), 'wall', farColour());
+const withTimber = mats => mats.hallTimber ? mats : { ...mats, hallTimber: timberMaterial() };
+export const townSteps = (group, data, ground, mats, town) => drawTown(group, data, ground, withTimber(mats), town);
 
 // Openings of the four gates as the city publishes them, in metres: width and height. https://www.gjcity.go.kr/tour/contents.do?mId=0101010100
 // The boards repeat what stands on the gates themselves. The north gate carries none on its outer side.
@@ -672,7 +679,7 @@ function omitTemple(data, ground, own) {
 
 export function* oldTownSteps(group, data, ground, mats, own, atGate) {
   omitTemple(data, ground, own);
-  yield* drawOldTown(group, data, ground, mats, own, atGate);
+  yield* drawOldTown(group, data, ground, withTimber(mats), own, atGate);
 }
 
 // The worker reads the original tile. Tell it which halls have their own model,

@@ -33,7 +33,7 @@ export function ofMainEye(frustum) {
   return Math.abs(normal.dot(at) + constant + camera.near) < .01 && normal.dot(ahead) < -.9999;
 }
 
-function stateOf(spans) {
+export function stateOf(spans) {
   const { count } = spans;
   return spans.stage ??= { now: new Uint8Array(count).fill(none), next: new Uint8Array(count).fill(none), turn: new Float64Array(count), seen: new Uint32Array(count) };
 }
