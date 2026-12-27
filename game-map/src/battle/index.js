@@ -318,6 +318,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     shades.update(tracks);
     escort?.draw.sync(tankRoot.position, camera.position, scale);
     const syncing = trace && performance.now();
+    field.showStreets(camera, scale);
     batches.sync();
     trace?.cost('batches', syncing);
     field.showTrees(camera);

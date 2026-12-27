@@ -113,8 +113,6 @@ export function twin(material) {
   return copyMaterial(material);
 }
 
-/** 불빛의 세기를 `from()` 재질에서 읽게 한다. 전투가 화면에 없는 탐색에서도 시각에 따라 원본과 함께 켜지고 꺼진다. */
-export const litAs = (material, from) => Object.defineProperty(material, 'emissiveIntensity', { configurable: true, get: () => from().emissiveIntensity });
 /** 원본과 함께 켜지고 꺼지는 쌍둥이. */
 export const litTwin = material => copyMaterial(material, () => material);
 

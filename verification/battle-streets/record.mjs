@@ -12,7 +12,9 @@ import { hooks } from '../../game-map/src/battle/hooks.js';
 import { sceneLifetime } from '../../game-map/src/webgl-resources.js';
 import { makeDetailRange } from '../../game-map/src/world-real/detail-range.js';
 import { bench, cabinet, hydrant, pole } from '../../game-map/src/world-real/street-fixtures.js';
-import { lampHead, lampPost, signalLight, signalPost } from '../../game-map/src/world-real/street-objects.js';
+import { fixturePaint } from '../../game-map/src/world-real/detail-range/look.js';
+import { lampModel, signalModel } from '../../game-map/src/world-real/street-objects.js';
+import { standMedians } from '../../game-map/src/world-real/street-rail-panels.js';
 import { skeletons } from '../../game-map/src/world-real/tree-model.js';
 import { makeTrees } from '../../game-map/src/world-real/vegetation.js';
 
@@ -33,8 +35,8 @@ const stub = key => 'data:text/javascript,' + encodeURIComponent(stubs.get(key))
 /** 조각 하나의 거리: 나무, 가로등, 신호등, 전신주와 전선, 상자, 세워 둔 차와 버스, 난간. */
 function street(id, offset, kit) {
   const group = new T.Group(), matrix = new T.Matrix4();
-  const stand = (name, geometry, spots, { emissive = 0, look } = {}) => {
-    const mesh = new T.InstancedMesh(geometry, new T.MeshStandardMaterial({ name, emissive }), spots.length);
+  const stand = (name, geometry, spots, { material = new T.MeshStandardMaterial({ name }), look } = {}) => {
+    const mesh = new T.InstancedMesh(geometry, material, spots.length);
     mesh.name = name;
     spots.forEach(([x, z, turn = 0], i) => mesh.setMatrixAt(i, matrix.makeRotationY(turn).setPosition(x, x / 50 + z / 90, z)));
     if (look) mesh.userData.look = look;
@@ -43,11 +45,10 @@ function street(id, offset, kit) {
     group.add(mesh);
   };
   const line = (n, x, z, step) => Array.from({ length: n }, (_, i) => [x + i * step, z, i]);
-  stand('Street posts', lampPost(), line(5, 6, 7, 14));
-  stand('Street lamps', lampHead(), line(5, 6, 7, 14), { emissive: '#ffdf9a' });
-  stand('Street posts', signalPost(), line(2, 20, -7, 30));
-  stand('Signal light', signalLight(0, true), line(2, 20, -7, 30), { emissive: '#d8352c' });
-  stand('Signal light', signalLight(2, true), line(2, 20, -7, 30), { emissive: '#25b35c' });
+  const material = fixturePaint('Street lamps');
+  stand('Street lamps', lampModel(), line(5, 6, 7, 14), { material });
+  stand('Signal light', signalModel(), line(2, 20, -7, 30), { material });
+  standMedians(group, [[[0, 3], [60, 3], [80, 9]]], (x, z) => x / 50 + z / 90, () => true, () => false, material);
   stand('Utility poles', pole(false), line(4, 0, -5, 20));
   stand('Utility poles', pole(true), line(2, 10, -5, 40));
   stand('Street boxes', bench(), line(4, 12, 4, 11)); stand('Street boxes', cabinet(), line(3, 9, -4, 17)); stand('Street boxes', hydrant(), line(3, 4, 5, 21));
@@ -55,7 +56,7 @@ function street(id, offset, kit) {
   stand('Pilotis cars', new T.BoxGeometry(), line(5, 15, -3, 12), { look: 'suv' });
   stand('Coach', new T.BoxGeometry(), [[30, -2, 1.2], [70, 1, 0]], { look: '#1d4f91' });
   const triangles = (y, n) => new T.Float32BufferAttribute(Array.from({ length: n }, (_, i) => [i * .9, y, 3 + i % 5, i * .9 + .2, y + .3, 3 + i % 5, i * .9 + .1, y + .6, 3.2 + i % 5]).flat(), 3);
-  for (const name of ['Guard fences', 'Street signs']) {
+  for (const name of ['Viaduct rails', 'Street signs']) {
     const thin = new T.Mesh(new T.BufferGeometry().setAttribute('position', triangles(1, 90)), new T.MeshStandardMaterial());
     thin.name = name;
     group.add(thin);
@@ -64,7 +65,7 @@ function street(id, offset, kit) {
   wire.name = 'Wires';
   wire.geometry.userData.runs = Array.from({ length: 4 }, (_, i) => ({ start: i * 9, count: 9, ends: [[i * 20, -5], [i * 20 + 20, -5]] }));
   group.add(wire);
-  const tile = { id, offset, group, roadAt: (x, z) => x / 50 + z / 90, thin: group.children.filter(mesh => !mesh.isInstancedMesh) };
+  const tile = { id, offset, group, roadAt: (x, z) => x / 50 + z / 90, thin: group.children.filter(mesh => !mesh.isInstancedMesh), rails: group.children.filter(({ name }) => name === 'Guard fences') };
   const rows = Array.from({ length: 130 }, (_, i) => ({ variant: i % skeletons.length, x: i / 2, y: i / 100, z: i % 3 ? 9 - i % 4 : -8 + i % 5, height: 6 + i % 3, spread: 2 + i % 2, turn: i, tint: i % 2 ? '#aabbcc' : '#102030' }));
   tile.planting = makeTrees(group, { shadowMap: {} }, rows, kit);
   tile.details = makeDetailRange(group, { kept: hooks.keep });
@@ -114,6 +115,7 @@ export async function scenes() {
         if (mesh.isInstancedMesh) yield [...mesh.instanceMatrix.array.subarray(0, mesh.count * 16), ...mesh.instanceColor?.array.subarray(0, mesh.count * 3) ?? []];
       }
       for (const tile of [a, b]) for (const mesh of tile.thin) yield [...mesh.geometry.attributes.position.array];
+      for (const tile of [a, b]) for (const { count, instanceMatrix: { array } } of tile.rails) yield [count, ...array.subarray(0, count * 16)];
       yield Object.entries(field.streetPoolCounts());
       yield [late.camShake, late.hullRock, late.steeringPolicy.pitchVel, late.steeringPolicy.rollVel];
       for (const [x, z] of [[0, 3], [20, 9], [41, -6], [200, 0]]) yield hooks.avoid(a, x, z) ?? 0;
