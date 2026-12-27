@@ -11,16 +11,17 @@ function prepare({ mesh, source, kind }) {
   const { material, geometry } = mesh, { attributes } = geometry;
   const transforms = poses();
   transforms.paint(material, source);
-  mesh.name = 'Battle pieces';
+  const core = kind === 'core';
+  mesh.name = core ? 'Battle cores' : 'Battle pieces';
   mesh.layers.set(unitLayer);
   mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = mesh.frustumCulled = false;
-  mesh.receiveShadow = true;
+  mesh.receiveShadow = !core;
   const names = Object.keys(attributes).filter(name => name !== 'pieceNumber');
-  const uploads = Object.values(attributes).map(attribute => ({ attribute, range: { start: 0, count: 0 } }));
+  const uploads = (core ? [attributes.coverOwner] : Object.values(attributes)).map(attribute => ({ attribute, range: { start: 0, count: 0 } }));
   return {
-    mesh, kind, transforms, attributes, names, uploads,
+    mesh, kind, core, transforms, attributes, names, uploads,
     last: new Array(rows), positions: new Float64Array(rows), owners: new Float64Array(rows), counts: new Uint32Array(rows),
-    limit: attributes.position.count, first: Infinity, count: 0, used: 0,
+    limit: core ? rows : attributes.position.count, first: Infinity, count: 0, used: 0,
   };
 }
 
@@ -29,6 +30,16 @@ function write(page, object, camera) {
   const { attributes, last, counts, owners, positions, names, used: start } = page;
   const index = page.count++;
   page.transforms.write(index, object, camera);
+  if (page.core) {
+    // 건물마다 한 상자를 공유하고 모든 꼭짓점이 같은 번호를 갖는다. 층이 기울 때는 행렬만 바뀐다.
+    const owner = from.coverOwner.array[0];
+    if (attributes.coverOwner.array[index] !== owner) {
+      attributes.coverOwner.array[index] = owner;
+      page.first = Math.min(index, page.first);
+    }
+    page.used = page.count;
+    return;
+  }
   page.used += length;
   if (page.first === Infinity && last[index] === geometry && counts[index] === length &&
     positions[index] === from.position.version && owners[index] === from.coverOwner.version) return;
@@ -49,7 +60,8 @@ function write(page, object, camera) {
 function finish(page) {
   const { mesh, count, used, uploads, first } = page;
   if (count < rows) page.last[count] = undefined;
-  mesh.geometry.setDrawRange(0, used);
+  if (page.core) mesh.geometry.instanceCount = count;
+  else mesh.geometry.setDrawRange(0, used);
   if (first === Infinity) return;
   for (let i = 0; i < uploads.length; i++) {
     const { attribute, range } = uploads[i];
@@ -59,6 +71,13 @@ function finish(page) {
     attribute.updateRanges.push(range);
     attribute.needsUpdate = true;
   }
+}
+
+/** ruin-mounts가 한 건물의 기둥과 층판에 붙인 단위 상자만 쓴다. */
+function coreBox(geometry) {
+  const size = geometry.parameters;
+  return geometry.type === 'BoxGeometry' && !geometry.userData.kind && size.width === 1 && size.height === 1 && size.depth === 1 &&
+    geometry.index.count === 36 && geometry.drawRange.count >= 36 && geometry.attributes.coverOwner?.array;
 }
 
 /** 준비한 칸을 넘기거나 조건이 다르면 원래 메시가 그대로 남는다. */
@@ -82,13 +101,15 @@ export function farDraws(camera, prepared, instances, units) {
       if (object.userData.charred && units?.take(object, camera, frustum)) continue;
       if (object.name === 'Battle batch' && instances?.take(object, picture, end, frustum)) continue;
       const choices = geometry?.userData.cutSlot && byMaterial.get(object.material);
-      if (choices && object.receiveShadow && !object.renderOrder && !object.children.length && object.layers.test(camera.layers) &&
-        !geometry.index && !geometry.drawRange.start && geometry.drawRange.count > 0 && object.material.visible) {
+      if (choices && !object.renderOrder && !object.children.length && object.layers.test(camera.layers) &&
+        !geometry.drawRange.start && geometry.drawRange.count > 0 && object.material.visible && object.matrixWorld.determinant() >= 0 &&
+        (geometry.index ? !object.receiveShadow && coreBox(geometry) : object.receiveShadow)) {
         if (object.frustumCulled && !frustum.intersectsObject(object)) continue;
+        const kind = geometry.index ? 'core' : geometry.userData.kind, needed = geometry.index ? 1 : geometry.drawRange.count;
         let page;
         for (let k = 0; k < choices.length; k++) {
           const next = choices[k];
-          if (next.kind === geometry.userData.kind && next.count < rows && next.used + geometry.drawRange.count <= next.limit) { page = next; break; }
+          if (next.kind === kind && next.count < rows && next.used + needed <= next.limit) { page = next; break; }
         }
         if (page) {
           if (!page.count) picture[end++] = page.mesh;

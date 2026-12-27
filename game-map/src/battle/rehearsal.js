@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { exposedCoreMat, rubbleMat } from '../../../game-mode/src/world/buildings.js';
 import { spare } from './cut.js';
-import { separate } from './far-pose.js';
+import { rows, separate } from './far-pose.js';
 import { farDraws } from './far-draws.js';
 import { farUnits } from './far-units.js';
 import { dropVertices } from '../webgl-resources.js';
@@ -42,6 +43,7 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
       if (!shape || !source || source.transparent || kind === 'detail' && !source.userData.skinned) continue;
       for (let i = 0; i < pages; i++) plans.push({ source, kind, shape });
     }
+    for (const source of [exposedCoreMat, rubbleMat, rubbleMat, rubbleMat]) plans.push({ source, kind: 'core' });
     const groups = instancePlans(batches.meshes(), pieceGeos);
     if (groups.length) {
       const pool = new ReusePool(groups.length, i => {
@@ -65,16 +67,26 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
     if (plans.length) {
       const limit = 4800;
       const pool = new ReusePool(plans.length, i => {
-        const { source, shape, kind } = plans[i], geometry = new THREE.BufferGeometry();
-        for (const [name, attr] of Object.entries(shape.attributes)) {
+        const { source, shape, kind } = plans[i];
+        const geometry = kind === 'core' ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
+        if (kind === 'core') {
+          const box = new THREE.BoxGeometry();
+          geometry.attributes = box.attributes;
+          geometry.setIndex(box.index);
+          geometry.setAttribute('pieceNumber', new THREE.InstancedBufferAttribute(Uint8Array.from({ length: rows }, (_, k) => k), 1));
+          geometry.setAttribute('coverOwner', new THREE.InstancedBufferAttribute(new Uint16Array(rows), 1).setUsage(THREE.DynamicDrawUsage));
+          geometry.instanceCount = 1;
+        } else for (const [name, attr] of Object.entries(shape.attributes)) {
           if (kind === 'detail' && ['color', 'finish', 'slot'].includes(name)) continue;
           const { itemSize, normalized } = attr, n = itemSize * limit;
           const buffer = attr.isFloat16BufferAttribute ? new THREE.Float16BufferAttribute(n, itemSize) :
             new THREE.BufferAttribute(new attr.array.constructor(n), itemSize, normalized);
           geometry.setAttribute(name, buffer.setUsage(THREE.DynamicDrawUsage));
         }
-        geometry.setAttribute('pieceNumber', new THREE.BufferAttribute(new Uint8Array(limit), 1).setUsage(THREE.DynamicDrawUsage));
-        geometry.setDrawRange(0, 0);
+        if (kind !== 'core') {
+          geometry.setAttribute('pieceNumber', new THREE.BufferAttribute(new Uint8Array(limit), 1).setUsage(THREE.DynamicDrawUsage));
+          geometry.setDrawRange(0, 0);
+        }
         geometry.boundingSphere = new THREE.Sphere();
         // 원본과 같은 빛·시각·가림 값을 읽되 프로그램과 행렬표는 따로 쓴다.
         const material = separate(source, new THREE.Material());

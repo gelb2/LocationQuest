@@ -313,3 +313,69 @@ test('잔해의 두 표면, 빠진 부품과 거리 전환 중인 개별 재질�
   assert.deepEqual(root.children, [...one.objects, ...wreck.objects.slice(0, 2)]);
   drawn.end();
 });
+
+test('뒤집힌 조각은 앞뒷면 판정이 바뀌므로 원래 그리기 순서를 지킨다', async () => {
+  const state = testScene(), { drawn, root, piece } = state;
+  const first = piece(1), second = piece(2), reflected = piece(3);
+  reflected.scale.z *= -1;
+  const [{ mesh }] = await sample(state, 1, 18);
+  drawn.begin();
+  assert.deepEqual(root.children.map(o => o.id), [mesh.id, reflected.id]);
+  assert.deepEqual(drawn.originals, [first, second, reflected]);
+  drawn.end();
+});
+
+test('기울어진 건물의 같은 층판을 모으고 가림 번호와 건물별 행렬을 원래대로 보낸다', async () => {
+  const { farDraws } = await import('./battle/far-draws.js');
+  const { rows } = await import('./battle/far-pose.js');
+  const { root, drawn, camera } = testScene();
+  const source = new T.MeshStandardMaterial();
+  function slab(x, owner) {
+    const geometry = new T.BoxGeometry();
+    geometry.userData.cutSlot = true;
+    geometry.setAttribute('coverOwner', new T.BufferAttribute(new Uint16Array(24).fill(owner), 1));
+    geometry.computeBoundingSphere();
+    const object = new T.Mesh(geometry, source);
+    object.layers.set(7);
+    object.position.set(x, 3, -2);
+    object.scale.set(6, .34, 8);
+    object.rotation.set(.1, .3, x / 17);
+    root.add(object);
+    return object;
+  }
+  const a = slab(1, 35), b = slab(3, 54), c = slab(5, 54), outside = slab(1000, 43);
+  const other = slab(7, 82), split = slab(9, 21), lit = slab(11, 78);
+  other.material = new T.MeshStandardMaterial();
+  split.geometry.setDrawRange(0, 12);
+  lit.receiveShadow = true;
+  const geometry = new T.InstancedBufferGeometry().copy(new T.BoxGeometry());
+  geometry.setAttribute('pieceNumber', new T.InstancedBufferAttribute(Uint8Array.from({ length: rows }, (_, i) => i), 1));
+  const owner = new T.InstancedBufferAttribute(new Uint16Array(rows), 1);
+  geometry.setAttribute('coverOwner', owner);
+  const mesh = new T.Mesh(geometry, source.clone());
+  drawn.project = farDraws(camera, [{ source, mesh, kind: 'core' }]);
+  drawn.begin();
+  assert.deepEqual(root.children.map(o => o.id), [mesh, other, split, lit].map(o => o.id));
+  assert.deepEqual(drawn.originals, [a, b, c, outside, other, split, lit]);
+  assert.equal(mesh.receiveShadow, false);
+  assert.equal(geometry.instanceCount, 3);
+  assert.deepEqual([...owner.array.slice(0, 3)], [35, 54, 54]);
+  const shader = { uniforms: {}, vertexShader: T.ShaderLib.standard.vertexShader };
+  mesh.material.onBeforeCompile(shader);
+  assert.deepEqual([...shader.uniforms.pieceWorld.value.slice(16, 32)], Array.from(new Float32Array(b.matrixWorld.elements)));
+  drawn.end();
+  const version = owner.version;
+  b.position.y = 4;
+  drawn.begin();
+  assert.equal(owner.version, version);
+  assert.equal(shader.uniforms.pieceWorld.value[29], 4);
+  drawn.end();
+  b.visible = false;
+  c.geometry.attributes.coverOwner.array.fill(402);
+  c.geometry.attributes.coverOwner.needsUpdate = true;
+  drawn.begin();
+  assert.equal(geometry.instanceCount, 2);
+  assert.deepEqual([...owner.array.slice(0, 2)], [35, 402]);
+  assert.deepEqual(owner.updateRanges, [{ start: 1, count: 1 }]);
+  drawn.end();
+});
