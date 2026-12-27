@@ -41,25 +41,6 @@ test('지도가 가려진 동안에는 두 작업자가 조각을 나눠 그리�
   await Promise.all(plans);
 });
 
-test('함께 일할 작업자는 휴대폰에서 하나, 코어가 여덟 개 이상인 데스크톱에서 둘까지다', async t => {
-  assert.deepEqual([helpersFor(true, 8), helpersFor(false, 2), helpersFor(false, 4), helpersFor(false, 8), helpersFor(false, 16), helpersFor(false)], [1, 1, 1, 2, 2, 1]);
-  const made = workers(t, 8), help = planHelper();
-  help(true);
-  const plans = Array.from({ length: 7 }, draw);
-  assert.deepEqual(made.map(({ jobs }) => jobs.length), [3, 2, 2]);
-  help(false);
-  for (const each of [made[1], made[2], made[0]]) while (each.jobs.length) each.answer();
-  assert.deepEqual(made.map(({ closed }) => Boolean(closed)), [false, true, true], '걷히면 첫 작업자만 남긴다');
-  await Promise.all(plans);
-});
-
-test('지도가 보이는 동안에는 작업자 하나가 차례로 그린다', async t => {
-  const made = workers(t), plans = [draw(), draw(), draw()];
-  assert.deepEqual(made.map(({ jobs }) => jobs.length), [3]);
-  for (let i = 0; i < 3; i++) made[0].answer();
-  await Promise.all(plans);
-});
-
 test('첫 화면으로 돌아온 메뉴와 그 위의 작전 화면에서는 남은 평면도를 작업자 하나로 잇고 스크립트를 다시 받지 않는다', async t => {
   const made = workers(t, 8), help = planHelper(), gate = pictureGate(), veil = (on, by) => { gate.veil(on, by); help(gate.awaited); };
   t.after(() => help(false));
@@ -77,6 +58,25 @@ test('첫 화면으로 돌아온 메뉴와 그 위의 작전 화면에서는 남
   made[1].answer();
   assert.ok(made[1].closed, '메뉴만 남으면 다시 하나로 줄인다');
   while (made[0].jobs.length) made[0].answer();
+  await Promise.all(plans);
+});
+
+test('함께 일할 작업자는 휴대폰에서 하나, 코어가 여덟 개 이상인 데스크톱에서 둘까지다', async t => {
+  assert.deepEqual([helpersFor(true, 8), helpersFor(false, 2), helpersFor(false, 4), helpersFor(false, 8), helpersFor(false, 16), helpersFor(false)], [1, 1, 1, 2, 2, 1]);
+  const made = workers(t, 8), help = planHelper();
+  help(true);
+  const plans = Array.from({ length: 7 }, draw);
+  assert.deepEqual(made.map(({ jobs }) => jobs.length), [3, 2, 2]);
+  help(false);
+  for (const each of [made[1], made[2], made[0]]) while (each.jobs.length) each.answer();
+  assert.deepEqual(made.map(({ closed }) => Boolean(closed)), [false, true, true], '걷히면 첫 작업자만 남긴다');
+  await Promise.all(plans);
+});
+
+test('지도가 보이는 동안에는 작업자 하나가 차례로 그린다', async t => {
+  const made = workers(t), plans = [draw(), draw(), draw()];
+  assert.deepEqual(made.map(({ jobs }) => jobs.length), [3]);
+  for (let i = 0; i < 3; i++) made[0].answer();
   await Promise.all(plans);
 });
 
