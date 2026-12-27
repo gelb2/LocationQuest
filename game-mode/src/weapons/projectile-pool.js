@@ -1,11 +1,17 @@
 // 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 import { ReusePool } from '../reuse-pool.js';
+import { LOB, OWN_LIMIT, WEAPON_CATALOG } from './catalog.js';
+
+// 로켓은 다섯 자리에 모두 달고 쉬지 않고 쏴도 먼저 쏜 탄이 끝까지 난다.
+// 가장 긴 비행은 사거리 끝에서 초속 72m로 멀어지는 전투기의 앞을 겨눈 7.2초다. 지상의 적에게는 길어야 4.3초다.
+const rocketFlightS = 7.2;
+const rockets = OWN_LIMIT * LOB.mlrs.shots * Math.ceil(rocketFlightS / WEAPON_CATALOG.mlrs.fireIntervalS);
 
 // 적은 최대 24기다. 수명이 1.1초인 예광탄은 적 한 기당 20발 이상을 준비한다.
 export const projectileCapacity = Object.freeze({
   main: 32, enemyShell: 64, grenade: 64, podMissile: 48,
   missile: 64, enemyRocket: 128, enemyTracer: 512, tracer: 192,
-  losat: 16, mlrs: 64, autocannon30: 96, mortar120: 24, flak20: 160,
+  losat: 16, mlrs: rockets, autocannon30: 96, mortar120: 24, flak20: 160,
 });
 
 function forget(shot) {

@@ -6,7 +6,7 @@ import { flameGlsl } from './flames.js';
 import { rimGlsl, rimShape, rimValues, seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 
-const most = 400;
+const most = 620; // effects/spawn.js가 준비하는 두 벌(보통 260, 로켓 360)
 export function makeSprites() {
   const quad = rimShape(new T.InstancedBufferGeometry());
   const place = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4), tone = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4), kind = new T.InstancedBufferAttribute(new Float32Array(most * 3), 3), go = new T.InstancedBufferAttribute(new Float32Array(most * 3), 3);

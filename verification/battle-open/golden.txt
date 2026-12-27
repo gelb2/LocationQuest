@@ -66,9 +66,9 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
-battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 64)
+battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
-battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
+battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
@@ -1123,9 +1123,9 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
-battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 64)
+battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
-battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
+battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
@@ -1743,9 +1743,9 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
-battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 64)
+battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
-battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
+battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
@@ -2430,9 +2430,9 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
-battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 64)
+battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
-battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
+battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
@@ -3516,9 +3516,9 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
-battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 64)
+battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
-battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
+battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
@@ -4294,9 +4294,9 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
-battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 64)
+battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
-battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
+battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
@@ -4998,9 +4998,9 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
-battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 64)
+battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
-battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
+battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
@@ -5614,9 +5614,9 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
-battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 64)
+battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
-battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
+battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
@@ -6060,7 +6060,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group  숨음 1
   × 704
 # 장면 Group  숨음 2
-  × 80
+  × 286
 # 장면 Group  숨음 1
   × 96
 # 장면 Group  숨음 2
@@ -6271,7 +6271,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group  숨음 1
   × 704
 # 장면 Group  숨음 2
-  × 80
+  × 286
 # 장면 Group  숨음 1
   × 96
 # 장면 Group  숨음 2
@@ -6397,7 +6397,7 @@ battle/argos/index openArgos().pause()
 # 장면 Group  숨음 1
   × 704
 # 장면 Group  숨음 2
-  × 80
+  × 286
 # 장면 Group  숨음 1
   × 96
 # 장면 Group  숨음 2

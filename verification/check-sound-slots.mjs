@@ -19,7 +19,7 @@ const guns = {
   '중기관총': { reload: .16, call: ['playHmgShot'] }, '유탄발사기': { reload: .55, call: ['playAGLShot'] },
   'C-RAM': { reload: .058, call: ['playCramFire'] }, '카쉬탄': { reload: .11, call: ['playKashtanFire'], missile: 2.4 },
   '화염방사기': { reload: .052, call: ['playFlameBurst'] }, 'LOSAT': { reload: 6, call: ['playNamed', 'LosatShot'], also: ['playNamed', 'EndcapDrop'] },
-  '6연장 로켓': { reload: 7, call: ['playNamed', 'MlrsShot'], ripple: 6 }, '30mm 쌍열 기관포': { reload: .24, call: ['playNamed', 'Autocannon30Shot'] },
+  '6연장 로켓': { reload: .85, call: ['playNamed', 'MlrsShot'], ripple: 6 }, '30mm 쌍열 기관포': { reload: .24, call: ['playNamed', 'Autocannon30Shot'] },
   '120mm 박격포': { reload: 4.5, call: ['playNamed', 'Mortar120Shot'] }, '20mm 대공포': { reload: .075, call: ['playNamed', 'Flak20Shot'] },
 };
 const five = ['중기관총', '유탄발사기', 'C-RAM', '카쉬탄', '화염방사기'], later = ['LOSAT', '6연장 로켓', '30mm 쌍열 기관포', '120mm 박격포', '20mm 대공포'];

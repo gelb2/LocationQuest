@@ -31,10 +31,10 @@ function casing(origin, right, up, fwd, [x, y, z], radius, length, mat, back, ri
   push.copy(fwd).multiplyScalar(-back - Math.random() * 1.4).addScaledVector(up, rise + Math.random() * 1.4).addScaledVector(right, out + spread(1));
   spawnShellCasing({ pos: eject, vel: push, radius, length, mat });
 }
-function smoke(at, fwd, count, speed, size, color) {
+function smoke(at, fwd, count, speed, size, color, rocket = false) {
   for (let k = 0; k < count; k++) {
     spawnSprite({ pos: spot.copy(at), vel: drift.copy(fwd).multiplyScalar(speed * (.6 + Math.random() * .6)).add(lift.set(spread(2.4), .8 + Math.random(), spread(2.4))),
-      color, size0: size * .3, size1: size, life: .7 + Math.random() * .4, drag: .9, grav: .7, opacity: .46, useCloud: true, rotVel: spread(1.6) });
+      color, size0: size * .3, size1: size, life: .7 + Math.random() * .4, drag: .9, grav: .7, opacity: .46, useCloud: true, rotVel: spread(1.6), rocket });
   }
 }
 
@@ -45,9 +45,17 @@ function lobVelocity(from, to, seconds, gravity) {
   return velocity;
 }
 
-/** 6연발 가운데 `index` 번째. 예약이 좌표를 따로 담아 둔다. */
+/** 살보를 연다. 첫 발은 바로 쏘고 나머지는 예약한다. 재장전이 끝난 때부터 세므로 `overdueS` 만큼 앞당긴다. */
+function launchSalvo(mod, goal) {
+  const data = mod.userData, { x, y, z } = goal, { shots, rippleS } = LOB.mlrs, overdueS = data.overdueS || 0;
+  data.salvoSlot = data.slot;
+  data.overdueS = 0;
+  for (let k = 1; k < shots; k++) after((k * rippleS - overdueS) * 1000, launchRocket, mod, goal, k);
+  launchRocket(mod, x, y, z, 0);
+}
+/** 6연발 가운데 `index` 번째. 예약이 좌표를 따로 담아 둔다. 그 사이 부포를 빼거나 다른 자리로 옮겼으면 쏘지 않는다. */
 function launchRocket(mod, x, y, z, index) {
-  if (!mod.userData.slot) return;
+  if (!mod.userData.slot || mod.userData.slot !== mod.userData.salvoSlot) return;
   const head = mod.userData.head, lob = LOB.mlrs;
   head.updateWorldMatrix(true, false);
   ahead.set(0, 0, 1).transformDirection(head.matrixWorld);
@@ -62,7 +70,7 @@ function launchRocket(mod, x, y, z, index) {
   spawnProjectile({ pos: muzzle, vel: lobVelocity(muzzle, aim, seconds, lob.gravity), kind: 'mlrs', life: seconds });
   spit(muzzle, ahead, .9, 0xff9f1c);
   eject.copy(muzzle).addScaledVector(ahead, -1.7);
-  smoke(eject, ahead, 2, -7, 2.2, 0x9a9da0);
+  smoke(eject, ahead, 2, -7, 2.2, 0x9a9da0, true);
   casing(flash, side, lift, ahead, [MLRS_CELLS[index][0], 1.1, .9], .095, .045, steelCasingMat, -2.2, 3.2, MLRS_CELLS[index][0] * 5);
   audio.playNamed('MlrsShot');
 }
@@ -71,7 +79,7 @@ export function fireAdded(mod, id, origin, fwd, right, up, aimDir, dist, target)
   const data = mod.userData, weapon = WEAPON_CATALOG[id], shot = data.shotParity = (data.shotParity || 0) + 1;
   const goal = target ? aim.copy(target) : aim.copy(origin).addScaledVector(aimDir, dist);
   if (id === 'mlrs') {
-    for (let k = 0; k < LOB.mlrs.shots; k++) after(k * LOB.mlrs.rippleS * 1000, launchRocket, mod, goal, k);
+    launchSalvo(mod, goal);
     return;
   }
   if (id === 'mortar120') {
@@ -127,10 +135,10 @@ export function airburst(kind, at) {
     return true;
   }
   if (kind === 'mlrs') {
-    spawnSprite({ pos: puff.copy(at), vel: rush.set(0, 0, 0), color: 0xffd08a, size0: 2.5, size1: 6, life: .16, additive: true, opacity: .95 });
-    spawnSprite({ pos: puff.copy(at), vel: rush.set(spread(1), .8, spread(1)), color: 0x55524d, size0: 2, size1: 6.5, life: 1.1, drag: .92, grav: .4, opacity: .5, useCloud: true, rotVel: spread(1.2) });
+    spawnSprite({ pos: puff.copy(at), vel: rush.set(0, 0, 0), color: 0xffd08a, size0: 2.5, size1: 6, life: .16, additive: true, opacity: .95, rocket: true });
+    spawnSprite({ pos: puff.copy(at), vel: rush.set(spread(1), .8, spread(1)), color: 0x55524d, size0: 2, size1: 6.5, life: 1.1, drag: .92, grav: .4, opacity: .5, useCloud: true, rotVel: spread(1.2), rocket: true });
     for (let k = 0; k < 7; k++) {
-      spawnSprite({ pos: puff.copy(at), vel: rush.set(spread(18), -4 - Math.random() * 14, spread(18)), color: 0xffe2a0, size0: .34, size1: .05, life: .3, drag: .94, grav: -14, additive: true, opacity: .95 });
+      spawnSprite({ pos: puff.copy(at), vel: rush.set(spread(18), -4 - Math.random() * 14, spread(18)), color: 0xffe2a0, size0: .34, size1: .05, life: .3, drag: .94, grav: -14, additive: true, opacity: .95, rocket: true });
     }
     audio.playNamed('AirburstMlrs', at);
     return true;
