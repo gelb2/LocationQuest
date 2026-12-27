@@ -16,7 +16,8 @@ import { roadIsFootpath } from '../../game-map/src/mapped/road-roles.js';
 import { epsg5186 } from '../../game-map/src/mapped/tile-index.js';
 import { withTunnels } from '../../game-map/src/mapped/tunnel-mouths.js';
 import { deckDepth, sections, withRailDecks, withViaducts } from '../../game-map/src/mapped/viaducts.js';
-import { groundsUnderCovers } from '../../game-map/src/world-real/road-covers.js';
+import { groundsUnderCoverSteps } from '../../game-map/src/world-real/road-covers.js';
+import { drain } from '../../game-map/src/world-real/steps.js';
 
 const source = name => new URL('../../game-map/src/world-real/' + name + '.json', import.meta.url);
 const read = name => existsSync(source(name)) ? JSON.parse(readFileSync(source(name))) : undefined;
@@ -35,7 +36,7 @@ export function scene(c, id) {
     withBridges(data, { ...decks[id], roads: roads[id] });
     withRoadPaving(data, surface[id]);
   }
-  return { data, ...groundsUnderCovers({}, data, seoul) };
+  return { data, ...drain(groundsUnderCoverSteps({}, data, seoul)) };
 }
 
 // 급한 굽이에서 끝점 사이의 곧은 거리와 실제 길이는 다르다. 중심선은 꺾은선 길이로 잰다.
