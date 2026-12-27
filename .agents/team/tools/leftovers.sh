@@ -38,5 +38,12 @@ while read -r BRANCH HEAD TREE; do
   [ -z "$TREE" ] && merged "$HEAD" && left "브랜치 $BRANCH: 머지가 끝났다. git branch -d"
 done < <(git for-each-ref --format='%(refname:short) %(objectname) %(worktreepath)' refs/heads)
 
+# The documents of the merged tree, and the documents its code names: integrate/* merges reach develop without ship.sh, which runs this check (2026-12-28).
+HERE=$(cd "$(dirname "$0")/../../.." && pwd -P)
+if [ -f "$HERE/verification/check-doc-links.mjs" ]; then
+  if DOCS=$(cd "$HERE" && npm run -s check:docs 2>&1); then echo "$DOCS" | grep -E '^(번역이 밀린|en/)'
+  else echo "$DOCS"; left "문서 검사에 걸린 곳. npm run check:docs"; fi
+fi
+
 [ $FOUND = 0 ] && { echo "남은 것 없음"; exit 0; }
 exit 3
