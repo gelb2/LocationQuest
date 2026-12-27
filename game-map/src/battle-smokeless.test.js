@@ -8,7 +8,7 @@ globalThis.location = { search: '?battle&nosmoke=1' };
 globalThis.document = { body: { hasAttribute: () => false } };
 const hook = registerHooks({ resolve(id, context, next) {
   if (!context.parentURL?.endsWith('/battle/smoke.js') || /(?:field\/hook|effect-view)\.js$/.test(id)) return next(id, context);
-  const names = { 'index.js': 'audio', 'spawn.js': 'spawnImpactExplosion', 'assets.js': 'enemies', 'combat.js': 'damageEnemy', 'salvo.js': 'makeSalvo', 'salvo-paint.js': 'salvoPaint', 'dust.js': 'makeDust', 'flames.js': 'makeFlames, noiseMap', 'flak.js': 'makeFlak', 'ford-effects.js': 'fordEffects', 'lifetime.js': 'ownEffects', 'rods.js': 'makeRods, rods, rodStrike' };
+  const names = { 'index.js': 'audio', 'spawn.js': 'spawnImpactExplosion', 'assets.js': 'enemies', 'combat.js': 'damageEnemy', 'salvo.js': 'makeSalvo', 'salvo-body.js': 'openMissiles', 'salvo-paint.js': 'salvoPaint', 'dust.js': 'makeDust', 'flames.js': 'makeFlames, noiseMap', 'flak.js': 'makeFlak', 'ford-effects.js': 'fordEffects', 'lifetime.js': 'ownEffects', 'rods.js': 'makeRods, rods, rodStrike' };
   return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(`export const ${names[id.split('/').at(-1)].split(', ').map(name => name + ' = null').join(', ')}`) };
 } });
 const [{ clearSmoke }, { field }] = await Promise.all([import('./battle/smoke.js'), import('../../game-mode/src/field/hook.js')]);

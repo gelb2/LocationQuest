@@ -1,0 +1,98 @@
+// 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
+// 호위전차와 강하 컨테이너의 부품을 거리 단계마다 한 도형으로 잇고, 그림판으로 찍을 조각을 세운다. 부른 뒤에는 원래 물체들에 그리는 메쉬가 남지 않는다.
+import * as T from 'three';
+import { shtoraLensMat } from '../../../game-mode/src/tank/hull.js';
+import { escortMoves } from '../../../game-mode/src/escort/mesh.js';
+import { coarse } from './coarse.js';
+import { join, settled, strip } from './escort-shape.js';
+import { fuse } from './merge.js';
+import { standing } from './unit-cards.js';
+
+/** 단계마다 한자리에 모으는 폭(m). 둘째 단계의 앞 문턱(541화소)에서 4화소, 셋째 단계의 앞 문턱(181화소)에서 2.7화소다. */
+const grains = [0, .06, .12];
+const loopSamples = 512;
+/** 기체의 길이(m). 단계를 고르는 화소와 그림판의 배율이 여기에서 정해진다. */
+export const tankLong = 8, podLong = 9.2;
+
+/** 한 덩이를 합쳐 단계의 도형 `tiers` 와 찍을 부품 `parts` 를 준다. 그림자는 shadow-own.js 의 도형이 드리우므로 합치기 전에 끈다. `boneOf` 는 메시가 든 무리의 번호다. */
+function melt(fused, root, moves, boneOf, options) {
+  root.traverse(object => { object.castShadow = false; });
+  const made = fuse(root, { moves, fused, ...options }), other = made.find(mesh => mesh.material !== fused.material && mesh.material !== fused.gear);
+  if (other) throw new Error('호위전차의 재질 하나가 합쳐지지 않았습니다: ' + other.material.type);
+  const parts = made.map(object => ({ object, bone: boneOf(object), levels: grains.map(grain => grain ? coarse(object.geometry, grain) : object.geometry) }));
+  return { parts, tiers: grains.map((_, tier) => join(parts.map(({ bone, levels }) => ({ geometry: levels[tier], bone })), 'fused')) };
+}
+/** 물체 하나를 모든 단계에서 그대로 찍을 부품. */
+const whole = object => ({ object, levels: grains.map(() => object.geometry) });
+/** `frame` 의 좌표에 부품을 세워 그림판이 찍을 조각을 만든다. 찍는 것은 그림판으로 바뀌는 자리에서 보이던 단계다. */
+function shotOf(name, frame, parts, length) {
+  const kept = parts.filter(({ levels }) => (levels.at(-1).index ?? levels.at(-1).attributes.position).count);
+  return { name, meshes: standing({ frame, parts: kept }, grains.length - 1), length };
+}
+
+/** 네 대가 같은 모양이므로 첫째 것을 합쳐 네 번 그린다. 부포는 네 종이 저마다 한 대다. `moduleRow` 는 부포의 무리가 표에서 시작하는 줄, `moduleBones` 는 한 문이 쓰는 줄의 수다. */
+export function tankParts({ tanks, fused, moduleRow, moduleBones }) {
+  const [first] = tanks, { chassis, turretYaw } = first, turret = escortMoves.indexOf('turretYaw');
+  const local = (mesh, anchor) => anchor.worldToLocal(mesh.getWorldPosition(new T.Vector3()));
+  first.root.position.set(0, 0, 0); first.root.rotation.set(0, 0, 0);
+  first.root.updateWorldMatrix(true, true);
+  const wheels = new Map(first.wheels.map(({ mesh, side, radius }) => { const { y, z } = local(mesh, chassis); return [mesh, { y, z, k: side / radius }]; }));
+  const bands = [];
+  let lens;
+  first.root.traverse(object => { if (object.userData.band) bands.push(object); if (object.material === shtoraLensMat) lens = object; });
+  const bandShape = join(bands.map(mesh => ({ geometry: settled(mesh, chassis), bone: 0 })), 'paint');
+  bandShape.setAttribute('side', new T.Float32BufferAttribute(bands.flatMap(mesh => Array(mesh.geometry.attributes.position.count).fill(mesh.userData.band)), 1));
+  const lensShape = join([{ geometry: settled(lens, turretYaw), bone: turret }], 'paint');
+  const halo = { at: local(first.halo, turretYaw), wide: first.halo.getWorldScale(new T.Vector3()).x, map: first.halo.material.map };
+  const { color, opacity } = first.slotRing.material, ring = { shape: settled(first.slotRing, turretYaw), hue: color, share: opacity };
+  const body = melt(fused, first.root, new Set(escortMoves.map(name => first[name])), mesh => escortMoves.indexOf(mesh.parent.name),
+    { wheels, leave: new Set([first.shoeMesh, first.halo, first.flash, first.slotRing, first.slotMount, lens, ...bands]) });
+
+  const mounts = tanks.map(({ slotMod }) => slotMod ? [slotMod, slotMod.userData.head, slotMod.userData.spinPart, slotMod.userData.barrelGrp, ...slotMod.userData.barrelGrps ?? []].filter(Boolean) : []);
+  if (mounts.some(list => list.length > moduleBones)) throw new Error('부포의 움직이는 무리가 자리보다 많습니다');
+  const guns = mounts.map((list, i) => {
+    if (!list.length) return;
+    const [mod, ...moves] = list, seat = mod.parent;
+    mod.removeFromParent();
+    const made = melt(fused, mod, new Set(moves), mesh => moduleRow + i * moduleBones + list.indexOf(mesh.parent));
+    seat.add(mod);
+    return made;
+  });
+
+  // 차체에는 포탑이 돌지 않는 것만, 포탑에는 첫째 부포의 받침까지 담는다. 받침은 네 종이 같다. 부포의 도는 부분만 종류마다 따로 찍는다.
+  const onChassis = ({ bone }) => bone === 0, isMount = i => ({ object }) => object.parent === mounts[i][0];
+  const shots = [
+    shotOf('chassis', chassis, [...body.parts.filter(onChassis), ...bands.map(whole)], tankLong),
+    shotOf('turret', turretYaw, [...body.parts.filter(part => !onChassis(part)), whole(lens), ...guns[0]?.parts.filter(isMount(0)) ?? []], tankLong),
+    ...guns.flatMap((gun, i) => gun ? [shotOf('gun' + i, mounts[i][1], gun.parts.filter(part => !isMount(i)(part)), tankLong)] : []),
+  ];
+
+  // 궤도 고리 한 바퀴의 자리와 기울기. 궤도판의 행렬을 프레임마다 짜지 않고 셰이더가 읽는다.
+  const { segs, totalLen } = first, loop = new Float32Array(loopSamples * 4);
+  for (let i = 0; i < loopSamples; i++) {
+    const along = i / loopSamples * totalLen, seg = segs.find(each => along >= each.start && along <= each.start + each.len) ?? segs[0], share = (along - seg.start) / (seg.len || 1);
+    loop.set([seg.a[0] + (seg.b[0] - seg.a[0]) * share, seg.a[1] + (seg.b[1] - seg.a[1]) * share, Math.cos(seg.ang), -Math.sin(seg.ang)], i * 4);
+  }
+  const still = { matrixWorld: new T.Matrix4() }, plate = join([{ geometry: settled({ geometry: first.shoeMesh.geometry, ...still }, still), bone: 0 }], 'paint');
+  plate.setAttribute('link', new T.InstancedBufferAttribute(new Float32Array(tanks.flatMap(() => first.shoes.flatMap(({ phase, side }) => [phase, side]))), 2));
+
+  tanks.forEach((tank, i) => {
+    strip(tank.root, new Set([...escortMoves.map(name => tank[name]), tank.slotMount, ...mounts[i]]));
+    tank.updateShoes = () => {};
+    tank.wheels.length = 0;
+  });
+  return { body, guns, mounts, shots, bandShape, lensTiers: [lensShape, coarse(lensShape, grains[1])], halo, ring, turret, shoes: { plate, count: first.shoes.length, loop, loopSamples, totalLen } };
+}
+
+/** 컨테이너는 몸통과 문이 무리 둘이다. */
+export function podParts({ pods, fused }) {
+  const [pod] = pods;
+  for (const part of [pod.root, pod.frontDoor]) { part.position.set(0, 0, 0); part.rotation.set(0, 0, 0); part.updateWorldMatrix(true, true); }
+  const flames = pod.nozzles.map(({ flame }) => flame), flame = { shapes: flames.map(each => settled(each, pod.root)), hue: flames[0].material.color };
+  const stencil = join([{ geometry: settled(pod.stencilPlate, pod.frontDoor), bone: 1 }], 'paint'), stencilPaint = pod.stencilPlate.material;
+  const hull = melt(fused, pod.root, new Set(), () => 0, { leave: new Set(flames) }), door = melt(fused, pod.frontDoor, new Set(), () => 1, { leave: new Set([pod.stencilPlate]) });
+  const both = (a, b, kind) => join([{ geometry: a }, { geometry: b }], kind);
+  const shots = [shotOf('pod', pod.root, hull.parts, podLong), shotOf('door', pod.frontDoor, [...door.parts, whole(pod.stencilPlate)], podLong)];
+  for (const { root, frontDoor } of pods) for (const part of [root, frontDoor]) strip(part, new Set());
+  return { tiers: grains.map((_, i) => both(hull.tiers[i], door.tiers[i], 'fused')), stencil, stencilPaint, flame, shots };
+}

@@ -31,7 +31,7 @@ export function openLodActs(kit) {
   // 접는 일(treeFold)은 그림의 옅기를 바꾸는 것보다 뒤에 온다.
   const paint = openRepaint(kit, { wallFar: farWalls, wallGlass: farGlass, groundFine: fineGround, treeHalf, treeCard, treeFar, treeFold, propHalf: propFold(object => kit.sorting.ofMap(object)) });
   const order = openSolidOrder(kit), props = openFarProps(kit), maps = [paint, order, props];
-  const { info } = renderer, sheets = openCards({ renderer, root }), cards = openUnitCards(sheets), escorts = openEscortActs({ acts, count, cards: sheets });
+  const { info } = renderer, sheets = openCards({ renderer, root }), cards = openUnitCards(sheets), escorts = openEscortActs({ acts, count });
   const { units, field } = globalThis.__battle ?? {}, known = new WeakMap(), burnt = new Set(), steered = new Map();
   let tally = blank(), doubled = 0, seen = 0, active = false, restore;
   function blank() { return { frames: 0, changed: { enemies: 0, wrecks: 0 }, levels: { enemies: [0, 0, 0], wrecks: [0, 0, 0] }, cards: { enemies: 0, wrecks: 0, without: 0 }, fades: 0, extra: 0, most: 0, calls: 0, callsMost: 0, plainCalls: 0 }; }
@@ -96,7 +96,7 @@ export function openLodActs(kit) {
     has: name => name === model ? Boolean(units?.owner) && [...units.owner.values()].some(copy => copy.carded || steered.get(copy)?.pictured) : unitNames.has(name) ? Boolean(units?.owner) : escorts.has(name) ?? paint.has(name) ?? order.has(name),
     changed() { escorts.changed(); for (const each of maps) each.changed(); for (const name of cardNames) if (acts.has(name)) shoot(name); active = [...unitNames].some(name => acts.has(name)); if (units?.owner && seen) align(true); },
     /** 임포스터의 그림은 바퀴를 시작하기 전에 찍는다. */
-    ready(wanted) { escorts.ready(wanted); for (const each of maps) each.ready(wanted); for (const name of cardNames) if (wanted.has(name)) shoot(name); },
+    ready(wanted) { for (const each of maps) each.ready(wanted); for (const name of cardNames) if (wanted.has(name)) shoot(name); },
     /** 그릴 목록을 만든 뒤 부른다. */
     frame(list) {
       doubled = 0;

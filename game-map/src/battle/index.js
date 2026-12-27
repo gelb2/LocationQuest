@@ -242,12 +242,12 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 물결과 물줄기의 크기는 포탑 고리 높이의 비율로 줄인다.
   if (squad) for (const unit of squad.units) ford.join({ root: unit.root, chassis: unit.shape.chassis, ford: unit.ford, share: unit.shape.turretYaw.position.y / turretYaw.position.y, speed: () => unit.speed, live: () => unit.live });
   if (escort) {
-    scene.draw(escort.draw.group); casts.join(escort);
-    escort.onReady = squad.onReady;
-    field.squad = squad;
+    scene.draw(escort.draw.group); casts.join(escort); units.accompany(escort.draw);
+    escort.onReady = squad.onReady; field.squad = squad;
     lifetime.defer(() => { field.squad = undefined; });
     breach.install('escortDeploy', { run: squad.deployEscort, again: true });
   }
+  units.accompany?.(smoke.missiles);
   // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
   const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement, enemies });
   lifetime.defer(() => breachHud.dispose());
@@ -318,7 +318,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     trace?.cost('lod', at);
     showPad();
     shades.update(tracks);
-    escort?.draw.sync(tankRoot.position, camera.position, scale);
+    escort?.draw.sync(tankRoot.position, camera.position, scale, field.clock);
     const syncing = trace && performance.now();
     batches.sync();
     trace?.cost('batches', syncing);

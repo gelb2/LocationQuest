@@ -136,6 +136,15 @@ function* template(kind, spec, fused, model) {
   return { unit: near, shape: yield* unitShape(near, links, { dark: charsDark, fused, lifetime: fused.lifetime }) };
 }
 
+/** 적과 같은 드로우콜에 그림판을 더 놓는 쪽들. 내 전차, 호위전차, 순항 미사일이다. `arranges` 는 처음부터 놓는 쪽의 함수다. */
+function cardGuests(cards, camera, arranges) {
+  return {
+    /** `shots`(찍을 조각), `take(번호들)`, `arrange(cards, camera)` 를 가진 쪽의 그림을 찍고, 매 장 함께 놓는다. 로딩에서만 부른다. */
+    accompany({ shots, take, arrange }) { cards.film(shots, take); arranges.push(arrange); },
+    placeOthers(into) { for (let i = 0; i < arranges.length; i++) arranges[i](into, camera); },
+  };
+}
+
 /** 기종마다 모형의 사본과, 그것을 묶어 그리는 메시(unit-draw.js)를 준비한다. */
 export function stockUnits(renderer, models, prepare) {
   const { first, sizes } = models;
@@ -315,7 +324,7 @@ export function stockUnits(renderer, models, prepare) {
       }
     }
   }
-  const placePlayer = into => player.arrange(into, camera);
+  const { accompany, placeOthers } = cardGuests(cards, camera, player ? [player.arrange] : []);
   const takeUnit = late.takeUnit = (kind, spec = specOf(kind)) => {
     const at = trace && performance.now();
     const made = recycle.take(spec);
@@ -377,11 +386,11 @@ export function stockUnits(renderer, models, prepare) {
     },
     /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
     drawWith(drawn, shadows) {
-      drawn.placed = () => { crowd.arrange(camera, shadows, field.clock); cards.arrange(camera, player && placePlayer); };
+      drawn.placed = () => { crowd.arrange(camera, shadows, field.clock); cards.arrange(camera, placeOthers); };
       const close = shadows.ahead((sight, redrawn) => crowd.shade(sight, redrawn, shadows));
       return () => { drawn.placed = undefined; close(); };
     },
-    crowd, cards, grouping: unitDraw,
+    crowd, cards, accompany, grouping: unitDraw,
     collect: recycle.collect,
     inventory: recycle.inventory,
     owner,
