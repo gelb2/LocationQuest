@@ -135,13 +135,24 @@ Antigravity set these on 2026-12-28. Times are ms converted to the device. iPhon
 | Water and mirror | not settled | 0.5 | 0.1 | 0.4 | 0.3 | 10 | 20k |
 | **One frame** | 39.90 | 20.0 | 8.7 | 11.3 | 13.5 | 360 | 700k |
 
+The four rows below change for a round next to the Han River. The river covers much of the screen, so part of the budget for buildings, roads, and trees moves to the water and its mirror. The other rows and the total for one frame stay the same (set by Antigravity, 2026-12-28).
+
+| Item next to the Han River | 40 fps budget | CPU part | GPU part | 60 fps goal | Draw calls | Triangles |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Walls and roofs | 2.4 | 0.4 | 2.0 | 1.6 | 55 | 100k |
+| Ground, roads, bridges | 1.4 | 0.3 | 1.1 | 0.9 | 30 | 70k |
+| Trees and street props | 0.6 | 0.2 | 0.4 | 0.4 | 35 | 60k |
+| Water and mirror | 1.5 | 0.3 | 1.2 | 1.0 | 55 | 110k |
+
 - **The pass line is 20 ms.** 40 fps is 25 ms, but in one phase the converted value came out 19% shorter than the iPhone's own, so the line is cut at 25 × 0.81.
 - **`Not settled` means the 95% interval crosses zero.** With all twelve items off, 16.7 ms was left. That value is held at the 60 Hz screen period, so it does not show the real amount of work. The first round measures it without waiting time.
-- **There is no separate table per phase.** The slowest phase is compared with this table. The phase with menus open must also be within 20 ms. Next to the Han River, water may use 1.5 ms while the total holds.
+- **There is no separate table per phase.** The slowest phase is compared with this table. The phase with menus open must also be within 20 ms.
 - **The Mac is measured directly.** At 1920×1080: 15.0 ms per frame, 10.0 ms on the web main thread, 7.0 ms on the WebGL thread, 9.0 ms on the GPU, 450 draw calls, and 1000k triangles. On the Mac the main thread, the WebGL thread, and the GPU overlap, so the longest of the three counts as the frame. The main thread includes time spent waiting for WebGL to answer and excludes time spent waiting for the display (session decision). The frame rate counted from the frames shown on screen must also be at least 60.
 
 - **Going over fails.** A frame over the pass line fails. An item that is over by more than the measurement wobble (the lower end of its 95% interval is above the budget) also fails, whatever the total is. If only the value is over and the lower end is within budget, it is listed as a warning. A session chose the rule for items.
 - **Exceeding the draw calls or triangles also fails.** For the frame, the count of the busiest phase is compared with the cap. For an item, the count with it off is subtracted from the count with it on. These are counts, so no allowance is made for error; the median over laps removes differences caused by the number of enemies. A value that could not be counted is `not measured` and does not pass. Cells marked `-` are not compared.
+- **Shadows are counted in two kinds of frames.** When the camera moves far enough or a building falls, the shadows of everything that stands still are redrawn at once. Such a frame may use 65 draw calls and 140k triangles; every other frame keeps the 35 and 100k of the table. The round fails when 5 or more frames in 100 are redrawn (set by Antigravity, 2026-12-28). The counts are not taken from laps with shadows off: each frame counts what is drawn into the shadow map. The Mac draws more frames than the device, which makes the share look smaller, so a lap that drew more than 40 frames per second counts as 40 (session decision).
+- **A redrawn frame must also fit in 20 ms.** The extra main-thread, WebGL, and GPU time over the six frames just before it is converted to device time and added to a frame of the slowest phase (session decision). With fewer than four such frames seen, the value is `not measured`. A round that never redraws has nothing to check.
 - **New graphics fit in what is left.** A new model, effect, or decoration spends from its item's budget. If nothing is left, reduce the same item first. Do not borrow from another item.
 - **Do not raise a budget to pass.** The numbers live in one [budget file](../../verification/test-gate/budget.mjs), read by both the check and the table.
 

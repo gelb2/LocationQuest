@@ -4,7 +4,7 @@ import test from 'node:test';
 import { Script } from 'node:vm';
 import { pageScript } from '../../tauri/scripts/mac-app.mjs';
 import { busyWith, dry, othersOn, reasons } from '../scripts/round.mjs';
-import { chipOf, costsOf, countsOf, covered, lapValue, mixing, ourChip, perFrame, rendererOf, samplesOf, sectionsOf, spanOf, weighed, windowsOf } from '../scripts/scaled.mjs';
+import { chipOf, costsOf, countsOf, covered, lapValue, mixing, ourChip, perFrame, redrawMain, redrawTook, rendererOf, samplesOf, sectionsOf, shadesOf, spanOf, weighed, windowsOf } from '../scripts/scaled.mjs';
 import { command } from '../scripts/trace.mjs';
 
 const ids = { app: 1, web: 22, gpu: 33 }, lines = text => (async function* () { yield* text.split('\n'); })();
@@ -72,3 +72,16 @@ test('항목의 드로우콜은 켠 바퀴에서 끈 바퀴를 뺀 수의 가운
   assert.equal(countsOf([one, one, one, one], []).floor.calls, 20);
 });
 test('맥 회차는 시험판의 대본을 그대로 담는다', () => { const start = readFileSync(new URL('../host/start.js', import.meta.url), 'utf8'), page = pageScript({ scene: 'parts' }, start); new Script(page); assert.ok(page.includes(start)); });
+test('그림자는 장마다 센 수를 쓰고, 다시 그린 장의 몫은 초당 40장으로 셈한다', () => {
+  const lap = (frames, redrawn, calls, most) => ({ shade: { frames, redrawn, calls, triangles: calls * 100, whole: most.map(each => ({ run: 1, calls: each, triangles: each * 1000 })) } }), told = shadesOf([lap(1800, 12, 30, [60, 70]), lap(300, 6, 32, [64]), lap(600, 0, 31, [])], 15);
+  assert.deepEqual([told.calls, told.triangles, told.whole], [31, 3100, { calls: 67, triangles: 67000 }]);
+  assert.equal(told.share, 18 / (600 + 300 + 600));
+  assert.deepEqual(shadesOf([{}, lap(9, 0, 1, [])], 15), {}, '세지 않은 판은 못 센 것으로 둔다');
+});
+test('그림자를 다시 그린 장에 더 든 ms 를 바로 앞의 여섯 장과 견줘 읽고, 네 번보다 적게 보였으면 읽지 않는다', () => {
+  const each = n => ({ run: 1, cpu: 2, before: n * 300, from: n * 300 + 60, to: n * 300 + 90 }), spans = [{ left: 1000, shade: { whole: [0, 1, 2, 3].map(each) } }], steady = Array.from({ length: 1300 }, (_, i) => [i, .5]), extra = [0, 1, 2, 3].map(n => [n * 300 + 75, 4]);
+  assert.equal(redrawMain(spans), 2);
+  assert.ok(Math.abs(redrawTook(spans, { from: 1000, to: 3000 }, weighed([...steady, ...extra])) - 4) < 1e-9);
+  assert.equal(redrawTook(spans, { from: 1100, to: 3000 }, weighed(steady)), null, '기록이 덮지 못한 장은 뺀다');
+  assert.equal(redrawMain([{ shade: { whole: [{ run: 1 }] } }]), null);
+});
