@@ -53,7 +53,7 @@ export function mapPicture({ renderer, world, stage, cameras, flight, hover, gat
       route.draw(!session);
       const near = !session && places.close && camera.isPerspectiveCamera;
       if (!session && !flight.now) marks.settle();
-      beacon.draw(session || near || still);
+      beacon.draw(session || near || still, camera);
       beacon.tick(reduced ? 1.9 : now * .001);
       sample.before();
       const trace = session?.trace;

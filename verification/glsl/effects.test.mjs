@@ -51,11 +51,20 @@ test('신의 지팡이, 순항 미사일, 물보라의 경계는 셈한 꼭짓�
   const art = made.salvo(), programs = new Map(art.meshes.map(mesh => [mesh, programOf(mesh.material)]));
   for (let i = 0; i < 8; i++) { const end = new T.Vector3(50 - i * 4, 2, 6 - i * 3); art.place(i, -60 + i * 3, 4 + i, i * 2 - 8, end); art.burst(i, end); }
   art.show(true);
-  for (let age = .02; age < 5.2; age += .23) for (const mesh of art.meshes) {
+  // 줄기마다 고르므로 하나씩만 띄워 그 줄기의 네모가 자기 꼭짓점을 담는지 본다.
+  const { origin } = art.body.geometry.attributes, births = Array.from({ length: origin.count }, (_, i) => origin.getW(i)), every = { planes: ways.map(normal => ({ normal, constant: 1e9 })) };
+  for (const only of [0, 5, 7]) for (let age = .02; age < 5.2; age += .23) for (const mesh of art.meshes) {
+    births.forEach((birth, i) => origin.setW(i, i === only || only > 4 && i === 8 + (only - 5) * 16 + 3 ? birth : 1e6));
     art.age.value = age;
+    if (mesh !== art.body && !mesh.intersectsFrustum(every)) continue;
     for (const from of [[0, 30, 90], [0, 160, 0]]) for (const point of worldOf(mesh, lens(T, from, [0, 5, 0], 90), programs.get(mesh))) assert.ok(holds(mesh, point), `${mesh.name} ${age.toFixed(2)}초 ${point.toArray()}`);
   }
+  // 앞선 줄기는 아직 날지 않은 줄기와 다 흩어진 줄기 없이, 보이는 것만 보낸다.
+  births.forEach((birth, i) => origin.setW(i, birth));
+  const sent = [.02, .5, .9, 1.6, 1.8, 4.5, 5.1, 5.6].map(age => { art.age.value = age; return [art.mesh, art.smoke].map(mesh => mesh.intersectsFrustum(every) ? mesh.geometry.instanceCount : 0); });
+  assert.deepEqual(sent, [[1, 0], [5, 5], [8, 8], [2 + 16, 8], [48, 8], [0, 7], [0, 1], [0, 0]]);
   // 자리를 옮기면 경계도 따라간다.
+  art.age.value = 1.4;
   art.move(3, new T.Vector3(400, 2, 0));
   assert.ok(holds(art.smoke, new T.Vector3(400, 2, 0)));
 
@@ -90,6 +99,20 @@ test('화면 밖, 건물 뒤, 800m 밖의 폭발은 한 줄도 보내지 않고,
   assert.deepEqual([flames.sight.visible, flames.sight.geometry.instanceCount], [true, whole[1]]);
 });
 
+test('한 폭발에서 먼저 사라진 줄이 반을 넘으면 남은 줄만 차례대로 보낸다', () => {
+  dust.update(field.clock); seed(3);
+  const camera = lens(T, [0, 5, 60], [0, 5, 0]), born = field.clock, sent = age => { made.look(camera, 663, born + age); return dust.mesh.geometry.instanceCount; };
+  const lives = [.4, 3, .4, .5, 3.1, .4, 3.2]; lives.forEach((life, i) => field.puff(i, 1, 0, 1, 0, 0, 2, 3, life, .6));
+  const rows = sent(0), each = rows / lives.length, from = dust.mesh.geometry.attributes.from.data.array, stood = count => Array.from({ length: count }, (_, i) => from[i * 16]);
+  assert.equal(each, 1);
+  const whole = stood(rows);
+  assert.equal(sent(.45), 7, '반을 넘기 전에는 다시 모으지 않는다');
+  assert.equal(sent(.55), 3);
+  assert.deepEqual(stood(3), [whole[1], whole[4], whole[6]]);
+  assert.equal(sent(3.15), 1);
+  assert.equal(sent(3.3), 0);
+});
+
 test('그림판의 그림은 보이는 것만 앞에 모으고 건카메라는 모두 그린다', () => {
   const held = [[-3, 0], [3, 0], [0, 400], [2, 420]].map(([x, z], i) => { const sprite = sprites.create(); sprites.add(sprite, false); sprites.start(sprite, null, 0x887766, .6, i % 2 === 1); sprite.position.set(x, 2, z); sprite.scale.setScalar(3); return sprite; });
   const front = lens(T, [0, 5, 60], [0, 5, 0]);
@@ -99,6 +122,13 @@ test('그림판의 그림은 보이는 것만 앞에 모으고 건카메라는 �
   made.look(front, 663);
   assert.deepEqual([sprites.mesh.visible, sprites.sight.geometry.instanceCount], [false, 2]);
   for (const sprite of held) sprites.remove(sprite);
+  // 여러 곳에 흩어진 그림 수백 장도 자기 칸만으로 고른다.
+  globalThis.lqCover = undefined;
+  const many = Array.from({ length: 600 }, (_, i) => { const sprite = sprites.create(), near = i % 10 === 0; sprites.add(sprite, false); sprites.start(sprite, null, 0x887766, .6, false); sprite.position.set(near ? i % 8 - 4 : (i % 2 ? 1 : -1) * (300 + i * 7 % 900), 2, near ? 0 : -(i * 13 % 700)); return sprite; });
+  const narrow = lens(T, [0, 5, 60], [0, 5, 0], 20);
+  made.look(narrow, 663);
+  assert.equal(sprites.mesh.geometry.instanceCount, 60);
+  for (const sprite of many) sprites.remove(sprite);
 });
 
 test('날아가는 묶음은 본 화면에 보이는 줄만 그리고 그림자는 모두 그린다', () => {
@@ -124,8 +154,8 @@ test('48화소와 16화소의 경계 앞뒤에서 불길의 빛과 덮는 넓이
   const many = 24, apart = 30;
   for (let i = 0; i < many; i++) field.flame(i * apart, 0, 0, up, 5, 2.2, 1, tone);
   field.clock += .14;
-  // 단계의 잣대는 다 자란 폭의 2.4배와 길이 가운데 긴 쪽이다. 663화소 그림의 한가운데 64화소만 그린다.
-  const program = programOf(flames.mesh.material), long = Math.max(5, 2.2 * 2.4), side = 64, fov = 2 * Math.atan(Math.tan(22 * Math.PI / 180) * side / 663) * 180 / Math.PI;
+  // 단계의 잣대는 다 자랐을 때 그리는 네모의 긴 쪽이다. 짧고 굵은 불길은 폭의 3.12배로 그린다. 663화소 그림의 한가운데 64화소만 그린다.
+  const program = programOf(flames.mesh.material), long = Math.max(5, 2.2 * 3.12), side = 64, fov = 2 * Math.atan(Math.tan(22 * Math.PI / 180) * side / 663) * 180 / Math.PI;
   function seen(pixels) {
     const away = long * side / 2 / Math.tan(fov * Math.PI / 360) / pixels, light = [0, 0, 0, 0];
     let reads = 0, started = 0;
@@ -140,7 +170,8 @@ test('48화소와 16화소의 경계 앞뒤에서 불길의 빛과 덮는 넓이
   }
   const [near, once, edge, plain] = [56, 47, 18.6, 15.5].map(seen);
   assert.deepEqual([near.per, once.per, plain.per], [2, 1, 1]);
-  for (const [a, b, name] of [[near, once, 48], [edge, plain, 16]]) for (let k = 0; k < 4; k++) assert.ok(Math.abs(b.light[k] / a.light[k] - 1) < .12, `${name}화소 ${k}: ${a.light[k]} → ${b.light[k]}`);
+  // 구운 그림은 잡음을 멀리서 읽은 그림보다 가까이서 본 그림의 빛에 가깝다.
+  for (const [a, b, name, most] of [[near, once, 48, .05], [near, plain, 16, .05], [edge, plain, 16, .15]]) for (let k = 0; k < 4; k++) assert.ok(Math.abs(b.light[k] / a.light[k] - 1) < most, `${name}화소 ${k}: ${a.light[k]} → ${b.light[k]}`);
 });
 
 test('돌 조각은 면마다 늘리지 않은 모형의 법선을 든다', () => {

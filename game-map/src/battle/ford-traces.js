@@ -1,6 +1,6 @@
 // 정본: [도하](../../../design/BATTLE-CANON.md#도하)
 import * as T from 'three';
-import { pickAtDraw, stages } from './effect-view.js';
+import { stages, view } from './effect-view.js';
 import { dampLife } from './ford.js';
 
 export const finish = `
@@ -34,11 +34,17 @@ export const depth = `
   }
 `;
 
+/** 값 넷을 옮기고 달라졌는지 답한다. */
+function put(list, to, from, at) {
+  let other = false;
+  for (let i = 0; i < 4; i++) if (list[to + i] !== from[at + i]) { list[to + i] = from[at + i]; other = true; }
+  return other;
+}
+
 export function traces(uniforms, dry) {
   const count = dry ? 64 : 24;
   const quad = new T.PlaneGeometry(1, 1), geo = new T.InstancedBufferGeometry().copy(quad);
   quad.dispose();
-  geo.instanceCount = count;
   const stamps = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(T.DynamicDrawUsage);
   const shapes = new T.InstancedBufferAttribute(new Float32Array(count * 4), 4).setUsage(T.DynamicDrawUsage);
   geo.setAttribute('stamp', stamps); geo.setAttribute('shape', shapes);
@@ -86,24 +92,31 @@ export function traces(uniforms, dry) {
     `,
   });
   const mesh = new T.Mesh(geo, mat);
-  mesh.visible = false; mesh.renderOrder = dry ? 7 : 8;
-  // 남아 있는 자국을 모두 담는 네모. 자국 하나는 가운데에서 `half` 안에 있다.
-  const half = dry ? 2 : 7, lives = new Float32Array(count);
+  mesh.name = dry ? 'Ford tracks' : 'Ford wake'; mesh.visible = false; mesh.renderOrder = dry ? 7 : 8;
+  // 자국은 줄(값 8개)로 적어 두고, 아직 남은 것 가운데 그 그림에 드는 줄만 적은 차례 그대로 모아 보낸다. 자국 하나는 가운데에서 `half` 안에 있다.
+  const width = 8, rows = new Float32Array(count * width), half = dry ? 2 : 7;
   let at = 0, until = 0, now = 0;
-  pickAtDraw(mesh, stages.splash.end, 0, box => {
-    box.fill(Infinity, 0, 3); box.fill(-Infinity, 3, 6);
-    for (let i = 0; i < count; i++) {
-      if (stamps.getW(i) < 0 || now > stamps.getW(i) + lives[i]) continue;
-      for (let k = 0; k < 3; k++) { const middle = stamps.getComponent(i, k); box[k] = Math.min(box[k], middle - half); box[k + 3] = Math.max(box[k + 3], middle + half); }
+  geo.instanceCount = 1;
+  mesh.intersectsFrustum = from => {
+    if (view.rehearsing) return true;
+    let sent = 0, other = false;
+    for (let k = 0; k < rows.length; k += width) {
+      const x = rows[k], y = rows[k + 1], z = rows[k + 2];
+      if (now >= rows[k + 3] + rows[k + 7] || !view.drawn(from, x - half, y - half, z - half, x + half, y + half, z + half, stages.splash.end, 0)) continue;
+      if (put(stamps.array, sent * 4, rows, k)) other = true;
+      if (put(shapes.array, sent * 4, rows, k + 4)) other = true;
+      sent++;
     }
-  });
+    if (other) stamps.needsUpdate = shapes.needsUpdate = true;
+    geo.instanceCount = sent;
+    return sent > 0;
+  };
   return {
     mesh,
     add(x, y, z, time, yaw, gradeX, gradeZ, life) {
-      stamps.setXYZW(at, x, y, z, time);
-      shapes.setXYZW(at, yaw, gradeX, gradeZ, life);
-      lives[at] = life;
-      stamps.needsUpdate = shapes.needsUpdate = true;
+      const k = at * width;
+      rows[k] = x; rows[k + 1] = y; rows[k + 2] = z; rows[k + 3] = time;
+      rows[k + 4] = yaw; rows[k + 5] = gradeX; rows[k + 6] = gradeZ; rows[k + 7] = life;
       at = (at + 1) % count;
       until = Math.max(until, time + life);
     },

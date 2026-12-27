@@ -51,7 +51,7 @@ test('locating on the tiled Gwangju map draws a walk with the tile road and brid
   const scene = new THREE.Scene(), line = makeRouteLine(scene, { levels: (x, z) => surface.levels(x - ox, z - oz) });
   try {
     line.show(points);
-    line.follow({ isPerspectiveCamera: false, zoom: 1 });
+    line.follow(new THREE.OrthographicCamera());
     const group = scene.children[0], vertices = group.children[0].geometry.attributes.position;
     assert.ok(group.visible && vertices.count > 0);
     assert.ok(vertices.array.some((value, i) => i % 3 === 1 && Math.abs(value - deck.deckY - .3) < .001));

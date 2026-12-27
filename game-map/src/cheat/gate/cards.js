@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { camera, scene as battleScene } from '../../battle/scene.js';
 import { unitLayer } from '../../shared/unit-layers.js';
+import { lookAtMesh } from '../../shared/warm-view.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:cards');
 /** 그림 한 벌은 여덟 방향을 세 높이에서 찍은 스물네 칸이고, 한 칸은 64화소다. 한 판에는 네 벌씩 줄을 짓는다. `bright` 는 8비트에 담는 가장 밝은 값이다. */
@@ -12,7 +13,7 @@ const edge = 80;
 /** 한 번 바꾼 것은 7.5% 넘게 벗어나야 되돌린다. `was` 는 앞 장에 그림이었는지다. */
 export const small = (was, pixels) => pixels < edge * (was ? 1.075 : .925);
 
-const right = new T.Vector3(), up = new T.Vector3(), eye = new T.Vector3(), middle = new T.Vector3(), axes = [0, 1, 2].map(() => new T.Vector3()), place = new T.Matrix4(), hue = new T.Color();
+const right = new T.Vector3(), up = new T.Vector3(), eye = new T.Vector3(), middle = new T.Vector3(), axes = [0, 1, 2].map(() => new T.Vector3()), place = new T.Matrix4(), hue = new T.Color(), card = new T.Sphere();
 /** 조각의 자리 `at` 에 둔 중심 `centre`, 반지름 `reach` 의 조각을 `from` 에서 볼 때 쓸 칸을 고르고, 눈을 바라보는 판의 행렬을 적는다. 판은 조각만큼 앞에 세워 아랫부분이 땅에 묻히지 않게 한다. */
 export function face(out, at, centre, reach, from) {
   at.extractBasis(...axes);
@@ -51,7 +52,9 @@ export function openCards({ renderer, root }) {
     material.customProgramCacheKey = () => 'lq-cheat card';
     const mesh = new T.InstancedMesh(geometry, material, capacity);
     mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(capacity * 3).fill(1), 3).setUsage(T.DynamicDrawUsage);
-    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); mesh.count = 0; mesh.frustumCulled = mesh.matrixWorldAutoUpdate = false; mesh.layers.set(unitLayer); mesh.name = 'lq-cheat cards ' + name;
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage); mesh.count = 0; mesh.matrixWorldAutoUpdate = false; mesh.layers.set(unitLayer); mesh.name = 'lq-cheat cards ' + name;
+    // 놓은 칸을 모두 감싼 공이다. 아직 놓지 않은 칸은 행렬이 0이라 원점의 한 점이다.
+    mesh.boundingSphere = new T.Sphere(undefined, 0);
     // 부모만 적어 두어 스위치가 전투의 물체로 알아보게 한다.
     mesh.parent = battleScene;
     return { mesh, corner, lines, atlas, capacity };
@@ -70,7 +73,7 @@ export function openCards({ renderer, root }) {
       const paint = new T.ShaderMaterial({ uniforms: { strip: { value: strip.texture } }, depthTest: false, depthWrite: false, blending: T.NoBlending, toneMapped: false,
         vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }',
         fragmentShader: `varying vec2 at; uniform sampler2D strip; void main() { vec4 seen = texture2D(strip, at); gl_FragColor = vec4(sqrt(clamp(seen.rgb / max(seen.a, .001) / ${bright}., 0., 1.)), seen.a); }` });
-      const film = new T.Mesh(new T.PlaneGeometry(2, 2), paint), sheet = sheetOf(name, atlas, lines, capacity); film.frustumCulled = false; film.layers.enableAll(); bake.add(film);
+      const film = new T.Mesh(new T.PlaneGeometry(2, 2), paint), sheet = sheetOf(name, atlas, lines, capacity); film.layers.enableAll(); bake.add(film);
       const { info, shadowMap } = renderer, { calls, triangles, points, lines: strokes } = info.render, { render: shade } = shadowMap, over = renderer.renderBufferDirect;
       const target = renderer.getRenderTarget(), cube = renderer.getActiveCubeFace(), mip = renderer.getActiveMipmapLevel(), clear = renderer.getClearColor(new T.Color()), alpha = renderer.getClearAlpha(), { autoClear } = renderer;
       // 서 있는 그림자 지도 밖에서 찍는다. 안에서 찍으면 그 자리 건물의 그늘이 함께 찍힌다.
@@ -92,12 +95,14 @@ export function openCards({ renderer, root }) {
               plain.call(renderer, photo, lens);
             }
             frame(atlas, page % across * wide, Math.floor(page / across) * tall, wide, tall);
+            lookAtMesh(lens, film);
             plain.call(renderer, bake, lens);
           } finally { photo.children = []; free?.(); }
           taken.push({ page, centre, reach });
         }
         // 그림을 그리는 셰이더도 본 화면과 같은 빛으로 미리 엮는다. 행렬이 모두 0이라 화소는 생기지 않는다.
         photo.children = [...lights, sheet.mesh]; sheet.mesh.count = 1;
+        lookAtMesh(lens, sheet.mesh);
         frame(strip, 0, 0, 1, 1); plain.call(renderer, photo, lens);
       } finally {
         photo.children = []; sheet.mesh.count = 0;
@@ -109,12 +114,14 @@ export function openCards({ renderer, root }) {
       sets.set(name, sheet);
       return taken;
     },
-    begin(name) { const set = sets.get(name); if (set) set.mesh.count = 0; },
+    begin(name) { const set = sets.get(name); if (set) { set.mesh.count = 0; set.mesh.boundingSphere.makeEmpty(); } },
     /** 조각 하나를 자리 `at` 에 놓는다. `shade` 는 밝기에 곱하는 값이다. */
     put(name, { page, centre, reach }, at, shade = 1) {
       const { mesh, corner, lines, capacity } = sets.get(name);
       if (mesh.count === capacity) return;
       const index = face(place, at, centre, reach, camera.position);
+      card.center.setFromMatrixPosition(place); card.radius = Math.SQRT2 * place.getMaxScaleOnAxis();
+      mesh.boundingSphere.union(card);
       mesh.setMatrixAt(mesh.count, place); mesh.setColorAt(mesh.count, hue.setScalar(shade));
       corner.setXY(mesh.count++, (page % across * sides + index % sides) / (across * sides), (Math.floor(page / across) * rises.length + Math.floor(index / sides)) / (lines * rises.length));
     },

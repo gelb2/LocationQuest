@@ -20,7 +20,7 @@ export async function effects() {
   globalThis.document ??= { createElement: () => ({ getContext: () => pen }) };
   Math.random = random;
   registerHooks({ resolve(id, context, next) {
-    if (id.endsWith('/building-cover.js')) return { shortCircuit: true, url: data('export const coveredByBuildings = (camera, ...box) => globalThis.lqCover?.(box) ?? false;') };
+    if (id.endsWith('/building-cover.js')) return { shortCircuit: true, url: data('let turn = 0; export const buildingCoverTurn = () => ++turn, coveredByBuildings = (camera, ...box) => globalThis.lqCover?.(box) ?? false;') };
     const stub = context.parentURL?.endsWith('/battle/rods.js') && stubs.get(id.split('/src/').at(-1));
     return stub ? { shortCircuit: true, url: data(stub) } : next(id, context);
   } });

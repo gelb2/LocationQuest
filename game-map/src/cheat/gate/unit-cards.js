@@ -29,15 +29,17 @@ function gather() {
 function stand(frame, parts, kind, burnt) {
   const group = new T.Group(), box = new T.Box3(), one = new T.Box3(), step = new T.Matrix4();
   for (const { object, levels } of parts) {
-    const geometry = levels[1] ?? levels[0], mesh = object.clone(false);
-    mesh.geometry = geometry; mesh.visible = true; mesh.frustumCulled = false; mesh.matrixWorld.identity();
+    const geometry = levels[1] ?? levels[0], mesh = object.clone(false), own = new T.Box3();
+    mesh.geometry = geometry; mesh.visible = true; mesh.matrixWorld.identity();
     for (let at = object; at !== frame; at = at.parent) mesh.matrixWorld.premultiply(at.matrixAutoUpdate ? step.compose(at.position, at.quaternion, at.scale) : at.matrix);
     if (!geometry.boundingBox) geometry.computeBoundingBox();
     for (let i = 0; i < (mesh.isInstancedMesh ? mesh.count : 1); i++) {
       one.copy(geometry.boundingBox);
       if (mesh.isInstancedMesh) { mesh.getMatrixAt(i, step); one.applyMatrix4(step); }
+      own.union(one);
       box.union(one.applyMatrix4(mesh.matrixWorld));
     }
+    mesh.boundingSphere = own.getBoundingSphere(new T.Sphere());
     group.add(mesh);
   }
   if (burnt) applyScorchedWreckMaterials({ kind, root: group, hpGroup: null });

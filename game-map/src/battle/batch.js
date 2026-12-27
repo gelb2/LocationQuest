@@ -6,6 +6,8 @@ import { castManyLayer, unitLayer } from '../shared/unit-layers.js';
 import { followSource, mirrorOf, readMirror } from '../world-real/material-mirror.js';
 import { stages, view } from './effect-view.js';
 import { movingRows } from './moving-rows.js';
+import { isStaged, pieceStages, seePicture } from './piece-paint.js';
+import { standPieces } from './piece-stand.js';
 import { worldBox } from './shadow-patch.js';
 
 /** 투명도가 저마다 다른 물체(충격파, 폭격 표시)의 재질. 색과 불투명도를 인스턴스마다 읽는다. */
@@ -26,8 +28,8 @@ function groupedOf(material) {
   let own = grouped.get(material);
   if (own) return own;
   own = mirrorOf(material, { id: material.id,
-    onBeforeCompile(shader, renderer) { material.onBeforeCompile(shader, renderer); },
-    customProgramCacheKey: () => material.customProgramCacheKey() });
+    onBeforeCompile(shader, renderer) { material.onBeforeCompile(shader, renderer); if (isStaged(material)) pieceStages(material, shader); },
+    customProgramCacheKey: () => material.customProgramCacheKey() + (isStaged(material) ? '|piece' : '') });
   if (own) { sources.set(own, material); followSource(own, material); }
   else own = Object.create(material, { _listeners: { value: {}, writable: true } });
   grouped.set(material, own);
@@ -38,12 +40,14 @@ function groupedOf(material) {
 function readSource(renderer, scene, camera, geometry, material) {
   const source = sources.get(this.material);
   if (source) readMirror(this.material, source);
+  // 여분 묶음을 빌려 줄 때는 재질의 값만 읽는다.
+  if (renderer) seePicture(renderer);
 }
 
 // 남은 벽 조각은 재질별로 한 묶음을 잡는다. 넘치는 몫은 같은 크기의 여분 묶음을 빌려 그린다.
 const pageSize = 256;
 
-/** 멈춘 묶음의 물체 `n`개를 모두 감싸는 공을 적는다. 화면이나 그림자 카메라 밖이면 three 가 그 묶음을 건너뛴다. */
+/** 그림자를 따로 둔 묶음의 물체 `n`개를 모두 감싸는 공과 낱개의 반지름을 적는다. */
 function enclose(mesh, n) {
   const { array } = mesh.instanceMatrix, ball = mesh.geometry.boundingSphere ?? (mesh.geometry.computeBoundingSphere(), mesh.geometry.boundingSphere);
   const reach = ball.center.length() + ball.radius;
@@ -56,7 +60,7 @@ function enclose(mesh, n) {
     let max = 0;
     for (let axis = i; axis < i + 12; axis += 4) max = Math.max(max, array[axis] ** 2 + array[axis + 1] ** 2 + array[axis + 2] ** 2);
     scale = Math.max(scale, max);
-    if (mesh.radii) mesh.radii[i / 16] = reach * Math.sqrt(max);
+    mesh.radii[i / 16] = reach * Math.sqrt(max);
   }
   const sphere = mesh.boundingSphere;
   sphere.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
@@ -85,44 +89,46 @@ function samePlanes(view, saved) {
   for (let i = 0; i < 6; i++) if (!saved.planes[i].equals(view.planes[i])) return false;
   return true;
 }
-function inside(array, radii, i, planes, reach) {
+function inside(array, radii, i, planes, reach, main) {
   const k = i * 16, x = array[k + 12], y = array[k + 13], z = array[k + 14], r = radii[i];
   for (let j = 0; j < 6; j++) {
     const { normal, constant } = planes[j];
     if (normal.x * x + normal.y * y + normal.z * z + constant < -r) return false;
   }
+  if (main && !view.sees(x - r, y - r, z - r, x + r, y + r, z + r, stages.blast.end, 0)) return false;
   if (!reach) return true;
   clipBox[0] = x - r; clipBox[1] = z - r; clipBox[2] = x + r; clipBox[3] = z + r;
   return reach(clipBox);
 }
+/** 두 줄의 자리를 바꾸는 함수. 묶음마다 하나를 만들어 두고 쓴다. */
+const trader = (mesh, { array }, radii) => (a, b) => {
+  mesh.moved = true;
+  for (let c = 0, to = b * 16, from = a * 16; c < 16; c++) { const old = array[to + c]; array[to + c] = array[from + c]; array[from + c] = old; }
+  const radius = radii[b]; radii[b] = radii[a]; radii[a] = radius;
+};
 function onScreen(mesh, frustum, reach) {
   const { boundingSphere: ball, instanceMatrix, radii } = mesh;
-  if (!frustum.intersectsSphere(ball)) { mesh.sameReach = false; mesh.count = 0; return false; }
+  const { x, y, z } = ball.center, r = ball.radius, main = view.holds(frustum), sight = main ? view.sight : -1;
+  if (!frustum.intersectsSphere(ball) || main && !view.sees(x - r, y - r, z - r, x + r, y + r, z + r, stages.blast.end, 0)) { mesh.sameReach = false; mesh.count = 0; return false; }
   // 안개 끝은 원이다. 묶음을 감싼 사각형의 네 꼭짓점이 모두 원 안이면 낱개마다 거리를 다시 재지 않는다.
-  const { x, z } = ball.center, r = ball.radius;
   const all = covers(reach, x - r, z - r) && covers(reach, x + r, z - r) &&
     covers(reach, x - r, z + r) && covers(reach, x + r, z + r);
-  if (all && mesh.sameReach && samePlanes(frustum, mesh.lastView)) return mesh.count > 0;
-  mesh.sameReach = all;
+  if (all && mesh.sameReach && mesh.sight === sight && samePlanes(frustum, mesh.lastView)) return mesh.count > 0;
+  mesh.sameReach = all; mesh.sight = sight;
   if (all) mesh.lastView.copy(frustum);
   const { array } = instanceMatrix, { planes } = frustum, test = all ? null : reach;
   // 앞에서 빠지는 것과 뒤에서 들어오는 것만 교환한다. 한 조각이 빠질 때 뒷줄 전체를 옮기지 않는다.
-  let n = 0, end = mesh.total, moved = false;
+  let n = 0, end = mesh.total;
+  mesh.moved = false;
   while (n < end) {
-    if (inside(array, radii, n, planes, test)) { n++; continue; }
-    while (--end > n && !inside(array, radii, end, planes, test)) {}
+    if (inside(array, radii, n, planes, test, main)) { n++; continue; }
+    while (--end > n && !inside(array, radii, end, planes, test, main)) {}
     if (end === n) break;
-    for (let c = 0, to = n * 16, from = end * 16; c < 16; c++) {
-      const old = array[to + c];
-      array[to + c] = array[from + c];
-      array[from + c] = old;
-    }
-    const radius = radii[n];
-    radii[n] = radii[end]; radii[end] = radius;
-    moved = true;
+    mesh.trade(n, end);
     n++;
   }
-  if (moved) upload(instanceMatrix, mesh.total);
+  if (mesh.stand && main) n = mesh.stand.split(mesh, n, radii, mesh.trade);
+  if (mesh.moved) upload(instanceMatrix, mesh.total);
   mesh.count = n;
   return n > 0;
 }
@@ -154,6 +160,7 @@ function rubbleShade(mesh, size, open) {
   shade.visible = false;
   shade.intersectsFrustum = frustum => !open() || inSun(mesh, frustum);
   mesh.radii = new Float32Array(size);
+  mesh.trade = trader(mesh, mesh.instanceMatrix, mesh.radii);
   mesh.lastView = new T.Frustum();
   return shade;
 }
@@ -218,8 +225,8 @@ function groundPool(capacity, setFor, bank, gone, dispose) {
   };
 }
 
-/** 감싸는 공이 드는 그림에만 보낸다. 로딩의 준비 그림에서는 빈 묶음도 그려 셰이더를 엮는다. */
-function pickWhole(mesh) { mesh.intersectsFrustum = frustum => view.rehearsing || frustum.intersectsSphere(mesh.boundingSphere); }
+/** 다 적은 줄 `n` 개를 고를 수 있게 감싸는 공을 다시 잰다. */
+function placed(mesh, n) { if (mesh.sent) mesh.sent(n); else { mesh.stand?.rewritten(mesh); if (n) enclose(mesh, n); } }
 
 /** 가장 빠른 것의 m/초. 그림자를 지는 것은 튄 파편이고, 나머지에는 포탄이 있다(weapons/catalog.js 의 가장 빠른 포구 속도). */
 const thrown = 40, shot = 200;
@@ -244,19 +251,18 @@ export function makeBatches(parent) {
     mesh.visible = false;
     mesh.name = 'Battle batch';
     mesh.boundingSphere = new T.Sphere();
-    mesh.receiveShadow = !material.transparent;
-    if (material.transparent) mesh.renderOrder = 1;
+    mesh.receiveShadow = !material.transparent; mesh.renderOrder = material.transparent ? 1 : 0;
     // 인스턴스마다 자리를 적으므로 메쉬 자신은 움직이지 않는다.
     mesh.updateMatrixWorld = () => {};
     mesh.onBeforeRender = readSource;
     mesh.layers.set(unitLayer);
-    if (!still) {
-      mesh.sent = movingRows(mesh, stages.blast.end, cast ? thrown : shot, material.transparent);
-      if (cast) mesh.layers.enable(castManyLayer);
-    } else if (cast && lent && inReach) {
+    if (still && cast && lent && inReach) {
       mesh.intersectsFrustum = frustum => !sealed || !inReach || onScreen(mesh, frustum, inReach);
       parent.draw(rubbleShade(mesh, size, () => sealed));
-    } else { pickWhole(mesh); if (cast) mesh.layers.enable(castManyLayer); }
+    } else {
+      mesh.sent = movingRows(mesh, stages.blast.end, still ? 0 : cast ? thrown : shot, material.transparent && material.blending !== T.AdditiveBlending);
+      if (cast) mesh.layers.enable(castManyLayer);
+    }
     parent.draw(mesh);
     return mesh;
   }
@@ -310,14 +316,14 @@ export function makeBatches(parent) {
     mesh.receiveShadow = !material.transparent;
     if (mesh.shade) { mesh.shade.geometry = geometry; mesh.shade.material = mesh.material; }
     else if (cast) mesh.layers.enable(castManyLayer); else mesh.layers.disable(castManyLayer);
-    set.lends++;
+    set.lends++; set.stand?.join(mesh);
     return set.lent[page] = mesh;
   }
   function giveBack(set, from) {
     for (let page = from; set.lends && page < set.lent.length; page++) {
       const mesh = set.lent[page];
       if (!mesh) continue;
-      mesh.visible = false; mesh.count = 0;
+      mesh.visible = false; mesh.count = 0; set.stand?.part(mesh);
       if (mesh.shade) mesh.shade.visible = false;
       spares.release(mesh);
       set.lent[page] = null;
@@ -350,18 +356,17 @@ export function makeBatches(parent) {
         lent[page].count = Math.min(pageSize, total - n - page * pageSize);
         lent[page].visible = true;
         upload(lent[page].instanceMatrix, lent[page].count);
-        enclose(lent[page], lent[page].count);
+        placed(lent[page], lent[page].count);
         if (set.cast) rest(lent[page]);
       }
     }
     mesh.count = n; mesh.visible = n > 0;
-    if (!set.still) mesh.sent(n);
-    else if (set.cast) {
+    placed(mesh, n);
+    if (set.still && set.cast) {
       if (n) rest(mesh); else if (mesh.shade) mesh.shade.visible = false;
     }
     if (!n) return;
     upload(mesh.instanceMatrix, n);
-    if (set.still) enclose(mesh, n);
     if (tones) upload(mesh.geometry.attributes.tone, n);
     if (tint) upload(mesh.instanceColor, n);
   }
@@ -392,6 +397,8 @@ export function makeBatches(parent) {
       if (!first || spares) return;
       spares = new ReusePool(size, () => build(first, pageSize));
     },
+    /** 파편의 묶음에 임포스터를 세운다. 자리와 여분을 모두 잡은 뒤, 준비 그림 앞에서 부른다. */
+    standPieces() { standPieces(sets.values(), mesh => { mesh.onBeforeRender = readSource; parent.draw(mesh); }); },
     pageCounts: () => spares?.counts(),
     rubblePool(capacity, reach, bank) {
       inReach = reach;
@@ -421,7 +428,7 @@ export function makeBatches(parent) {
         known.get(set.geometry)?.delete(set.material);
         if (set.lent) giveBack(set, 0);
         if (set.mesh.shade) { set.mesh.shade.removeFromParent(); set.mesh.shade.dispose(); }
-        set.mesh.removeFromParent();
+        set.mesh.removeFromParent(); set.stand?.dispose();
         set.mesh.dispose();
         if (set.tones) { set.mesh.geometry.dispose(); set.mesh.material.dispose(); }
       }

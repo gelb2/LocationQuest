@@ -16,7 +16,7 @@ import { stopSubjects } from './world-real/bus-stops.js';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8'), none = () => {};
 /** 진짜 mapPicture 로 지도 한 장을 그린다. `session` 은 전투, `flying` 은 첫 화면의 비행이다. */
 function drawn(marks, { session, near = false } = {}) {
-  const camera = { isPerspectiveCamera: near }, world = { film: { resize: none, render: none, picture: {} }, lower: none, update: none, beforePicture: none, wove: 0 };
+  const camera = near ? new THREE.PerspectiveCamera() : new THREE.OrthographicCamera(), world = { film: { resize: none, render: none, picture: {} }, lower: none, update: none, beforePicture: none, wove: 0 };
   mapPicture({ renderer: { getSize: none }, world, stage: { clientWidth: 0, clientHeight: 0 }, cameras: { camera, target: {}, resize: none }, flight: { resize: none }, hover: { resize: none }, gate: { mark: none, drawn: none },
     mode: () => session && { now: { camera, target: {}, drawn: { begin: none, end: none }, picture: none }, resize: none }, boards: { update: none, measure: none }, sample: { before: none, after: none }, places: { close: near }, reduced: true, still: false })
     .draw(1, { settle: none, pins: { draw: none, update: none }, ...marks }, false);
@@ -45,7 +45,7 @@ test('걷는 길은 탐색에서만 보이고, 전투 중에 새로 온 길도 �
     line.draw(false);
     assert.equal(group.visible, false, '전투');
     line.show([[0, 0], [60, 0]]);
-    line.follow({ isPerspectiveCamera: false, zoom: 1 });
+    line.follow(new THREE.OrthographicCamera());
     assert.equal(group.visible, false, '전투 중에 바뀐 길');
     line.draw(true);
     assert.equal(group.visible, true, '돌아온 탐색');
