@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { effects, lens } from './battle.mjs';
 
-const { T, view, stages } = await effects();
+const { T, view, stages, dust } = await effects();
 const { makeBatches } = await import('../../game-map/src/battle/batch.js');
 const { asPiece, dirt } = await import('../../game-map/src/battle/piece-paint.js');
 const { boxLike } = await import('../../game-map/src/battle/piece-stand.js');
@@ -112,6 +112,18 @@ test('외벽 파편의 때는 파편이 쓰는 벽 자리의 평균과 같다', 
     for (const bays of [1, 2, 3]) { let each = 0; for (let p = 0; p < 40 * bays; p++) for (let q = 0; q < 60; q++) each += shape(read(at((p + .5) / 40 * wide, (q + .5) / 60 * tall), k)); sum += each / (2400 * bays); }
     assert.ok(Math.abs(shape(means[i][k]) - sum / 3) < .012, `${i}번째 자리 ${shape(means[i][k])} ${sum / 3}`);
   });
+});
+
+test('돌 조각도 파편과 같은 단계를 거치고, 화소는 조각의 긴 변으로 잰다', () => {
+  const { material } = dust.grit, { ShaderLib } = T, shader = { uniforms: {}, vertexShader: ShaderLib.standard.vertexShader, fragmentShader: ShaderLib.standard.fragmentShader, envMapMaxLod: 6 };
+  material.onBeforeCompile(shader, {});
+  const main = shader.fragmentShader.slice(shader.fragmentShader.indexOf('void main() {')).replace('texture2D( spotLightMap[', '');
+  assert.equal(main.match(/texture(2D|Grad|Lod)?\s*\(/g), null);
+  assert.match(main, /if \(nearness\.x > 0\.\) \{\s*#include <lights_fragment_maps>/);
+  assert.match(shader.vertexShader, /nearness = stageAt\(max\(look\.x, max\(look\.y, look\.z\)\), length\(mvPosition\.xyz\)\);/);
+  assert.equal(shader.uniforms.stageEdges, stages.blast.edges);
+  dust.grit.onBeforeRender({ getRenderTarget: () => ({ height: 512 }) });
+  assert.equal(shader.uniforms.tall.value, 512);
 });
 
 test('파편의 화소는 그림을 모두 단계를 거쳐 읽고, 16화소 아래에서 남는 것은 그림자 한 번이다', () => {

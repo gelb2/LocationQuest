@@ -5,6 +5,7 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { atlas, billowPixels } from './billows.js';
 import { effectRows } from './effect-rows.js';
 import { stageGlsl, stages } from './effect-view.js';
+import { pieceStages, seePicture } from './piece-paint.js';
 import { rimGlsl, rimShape, rimValues, seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { fitted } from '../pictures/fitted.js';
@@ -159,10 +160,12 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
         vec3 transformed = gritTurn * (position * look.xyz) * (gritPart < 0. || gritPart >= 1. ? 0. : 1. - smoothstep(.62, 1., gritPart));
         transformed += vec3(from.x + go.x * gritFlown, from.y + go.y * gritFlown - ${(pull / 2).toFixed(1)} * gritFlown * gritFlown, from.z + go.z * gritFlown);`);
     shader.fragmentShader = 'varying vec3 gritTone;\n' + shader.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= gritTone;');
+    // 다른 파편과 같은 단계다. 조각의 긴 변으로 화소를 잰다.
+    pieceStages(material, shader, 'nearness = stageAt(max(look.x, max(look.y, look.z)), length(mvPosition.xyz));');
   };
   material.customProgramCacheKey = () => 'battle-grit';
   const grit = new T.Mesh(chip, material);
-  grit.name = 'Battle grit'; grit.receiveShadow = true;
+  grit.name = 'Battle grit'; grit.receiveShadow = true; grit.onBeforeRender = seePicture;
   for (const each of [mesh, grit]) { each.visible = false; each.layers.set(unitLayer); }
   const puffs = effectRows(mesh, caps.dust, puffReach, stages.blast.end), chips = effectRows(grit, caps.grit, chipReach, stages.blast.end);
 

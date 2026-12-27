@@ -1,5 +1,5 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
-// 파편과 탄피의 재질. 외벽 파편은 서 있는 벽과 같은 재질이라 화소마다 그림을 열여섯 번 넘게 읽는다. 48화소 아래에서는 벽 그림과 그림자를 한 번씩만,
+// 파편과 탄피, 돌 조각의 재질. 외벽 파편은 서 있는 벽과 같은 재질이라 화소마다 그림을 열여섯 번 넘게 읽는다. 48화소 아래에서는 벽 그림과 그림자를 한 번씩만,
 // 16화소 아래에서는 그림자만 읽는다. 읽지 않는 그림은 그 평균으로, 하늘빛과 반사 표는 꼭짓점에서 읽은 값으로 셈한다. 셈하는 식은 같아 색과 밝기가 이어진다.
 import * as T from 'three';
 import { stageGlsl, stages } from './effect-view.js';
@@ -49,12 +49,14 @@ const vertexHead = `uniform float tall, pieceLong; uniform float roughness; unif
   #endif
   ${stageGlsl}
 `;
-const vertexTail = lod => `#include <fog_vertex>
-  #ifdef USE_INSTANCING
+/** 인스턴스 묶음의 한 줄이 단계를 정하는 식. */
+const rowNearness = `#ifdef USE_INSTANCING
     nearness = stageAt(pieceLong * max(length(instanceMatrix[0].xyz), max(length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz))), length((modelViewMatrix * instanceMatrix[3]).xyz));
   #else
     nearness = vec2(2.);
-  #endif
+  #endif`;
+const vertexTail = (lod, near) => `#include <fog_vertex>
+  ${near}
   // 하늘빛과 거칠기, 비친 하늘과 반사 표의 앞값, 그림의 평균색과 반사 표의 뒷값, 불빛의 평균색.
   pieceSky = vec4(0., 0., 0., 1.); pieceGlint = vec4(0.); pieceTone = vec4(1., 1., 1., 0.); pieceEmber = vec3(1.);
   if (nearness.x < 1.) {
@@ -147,11 +149,11 @@ function shadowOnce() {
         }`);
 }
 
-/** 원래 재질의 처리를 마친 셰이더에 단계를 넣는다. */
-export function pieceStages(material, shader) {
+/** 원래 재질의 처리를 마친 셰이더에 단계를 넣는다. `near` 는 정점에서 `nearness` 를 정하는 식이다. */
+export function pieceStages(material, shader, near = rowNearness) {
   const glass = shader.fragmentShader.includes('wallDetail') ? '#define PIECE_GLASS\n' : '';
-  Object.assign(shader.uniforms, { tall, pieceLong: pieces.get(material), stageEdges: stages.blast.edges });
-  shader.vertexShader = glass + vertexHead + swap(shader.vertexShader, '#include <fog_vertex>', vertexTail((shader.envMapMaxLod ?? 8).toFixed(1)));
+  Object.assign(shader.uniforms, { tall, pieceLong: pieces.get(material) ?? { value: 1 }, stageEdges: stages.blast.edges });
+  shader.vertexShader = glass + vertexHead + swap(shader.vertexShader, '#include <fog_vertex>', vertexTail((shader.envMapMaxLod ?? 8).toFixed(1), near));
   let text = shader.fragmentShader;
   for (const name in reads) text = text.replace(`#include <${name}>`, reads[name]);
   const spots = text.split('texture2D(wallDetail, ').length - 1;

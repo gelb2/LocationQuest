@@ -51,9 +51,8 @@ export const flameGlsl = `uniform sampler2D noise;
     return vec4(tone * a, a);
   }
   vec4 flame(vec2 at, float seed, float age, float heat, vec3 soot, vec2 stage, vec2 cell) {
-    if (stage.y <= 0.) return flamePicture(at, cell, soot);
-    vec4 fire = burning(at, seed, age, heat, soot, stage.x);
-    return stage.y < 1. ? mix(flamePicture(at, cell, soot), fire, stage.y) : fire;
+    // 두 그림을 함께 읽지 않게, 여유 안에서는 불길마다 다른 자리에서 바뀐다.
+    return stage.y <= fract(seed * 91.7) ? flamePicture(at, cell, soot) : burning(at, seed, age, heat, soot, stage.x);
   }`;
 
 /** 불길 하나가 사라질 때까지 닿는 네모. 옆으로 벌어지거나 뒤로 뭉치는 것까지 뿌리를 둘러싼 공으로 잡고, 떨어져 나가는 거리와 처지는 높이를 더한다. */
@@ -79,7 +78,7 @@ export function makeFlames(light, noise, sheet = noise && flameSheet(noise)) {
       ${sheetCellGlsl}
       void main() {
         float t = clock - from.w, u = go.w > 0. ? t / go.w : 2.;
-        at = vec2(position.x, position.y * 2.); state = vec4(look.z, u, look.w, 1.); soot = tint.rgb; far = 0.; stage = vec2(2.); cell = sheetCell(u, look.z, look.w);
+        at = vec2(position.x, position.y * 2.); state = vec4(look.z, u, look.w, 1.); soot = tint.rgb; far = 0.; stage = vec2(-1.); cell = sheetCell(u, look.z, look.w);
         if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
         float grown = 1. - exp(-11. * u), size = look.x * grown / .99999;
         // 뿌리는 잠시 붙어 있다가 앞으로 떨어져 나간다.
@@ -93,7 +92,8 @@ export function makeFlames(light, noise, sheet = noise && flameSheet(noise)) {
         float wide = look.y * (.55 + .75 * grown) * (1. - .5 * end), reach = max(seen, wide * 2.4);
         vec4 eye = mix(a, b, position.x);
         eye.xy = a.xy + way * reach * (position.x * 1.04 - .03) + vec2(-way.y, way.x) * position.y * wide;
-        far = -eye.z; stage = stageAt(max(look.x, look.y * 2.4), -a.z);
+        // 다 자랐을 때 화면에서 차지하는 길이로 단계를 정한다. 시선 쪽으로 뻗는 것은 짧게 보인다.
+        far = -eye.z; stage = stageAt(max(look.x * length((viewMatrix * vec4(go.xyz, 0.)).xy), look.y * 3.12 * (1. - .5 * end)), -a.z);
         gl_Position = projectionMatrix * eye;
         eye.z = min(eye.z + min(wide, 3.), -1.); // 벽이나 땅에 잘려 곧은 선이 생기지 않게 앞으로 당긴다
         vec4 ahead = projectionMatrix * eye;

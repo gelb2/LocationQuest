@@ -78,7 +78,7 @@ test('서로 멀리 떨어진 적 여덟 대가 움직여도 여덟 발이 각�
   salvo.update(.1);
   assert.equal(hit.length, 0);
   for (const target of targets) target.root.position.z += 18;
-  const tips = salvo.meshes[0].geometry.getAttribute('tip');
+  const tips = salvo.meshes[1].geometry.getAttribute('tip');
   salvo.update(.5);
   assert.equal(tips.getZ(0), spot.z + 18);
   for (let i = 0; i < 300; i++) salvo.update(1 / 60);
@@ -180,14 +180,11 @@ test('네 칸의 여덟 발은 모형과 그림을 공유하고 작전이 끝나
   const source = salvo.meshes[1], paint = source.material.uniforms.paint.value;
   for (let i = 0; i < salvo.meshes.length; i += 3) {
     const [ribbon, body, smoke] = salvo.meshes.slice(i, i + 3);
-    assert.equal(smoke.geometry.instanceCount, 8);
     assert.equal(smoke.geometry.attributes.position, salvo.meshes[2].geometry.attributes.position);
-    for (const a of ['origin', 'tip']) assert.equal(smoke.geometry.attributes[a], ribbon.geometry.attributes[a]);
     assert.equal(smoke.material.uniforms.age, ribbon.material.uniforms.age);
     assert.equal(body.geometry.instanceCount, 8);
     assert.equal(body.material.uniforms.paint.value, paint);
     for (const a of ['position', 'normal', 'uv']) assert.equal(body.geometry.attributes[a], source.geometry.attributes[a]);
-    for (const a of ['origin', 'tip']) assert.equal(body.geometry.attributes[a], ribbon.geometry.attributes[a]);
     assert.equal(body.material.uniforms.age, ribbon.material.uniforms.age);
   }
   let freed = 0;

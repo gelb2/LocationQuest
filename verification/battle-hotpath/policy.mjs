@@ -32,7 +32,7 @@ const assembly = {
   'battle/opening/show': 'openingShow/drop openingShow/leave openingShow/once',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
   'battle/salvo': 'makeSalvo/prepare',
-  'battle/salvo-art': 'salvoArt salvoArt/shared strip',
+  'battle/salvo-art': 'pickRows pickRows/fresh salvoArt salvoArt/shared strip',
   'battle/salvo-model': 'salvoGeometry',
   'battle/salvo-paint': 'salvoPaint',
   'battle/ruin-view': 'ruinView',
