@@ -53,6 +53,11 @@ function reaches(battle, touch) {
   };
 }
 
+/** 유닛이 드리우는 그림자의 도형(battle/unit-shades.js). 그림자 지도의 한 칸이 `texel` m 이하면 가까운 도형을, 그보다 크거나 유닛이 임포스터 자리에 있거나 멈춘 잔해이면 먼 도형을 드리운다.
+ * `near`, `player`, `piece` 는 적과 호위전차, 내 전차, 강하 컨테이너의 가까운 도형이 넘지 못하는 삼각형 수이고 `far` 는 먼 도형의 것이다. `nearMade` 는 지어 두는 적의 가까운 도형의 삼각형 수다.
+ * `gun` 과 `gunFar` 는 부포 한 문의, `door` 는 컨테이너 문의 몫이다. 호위전차의 부포와 컨테이너의 문은 저를 단 것의 상한 안에 든다. */
+export const shades = Object.freeze({ texel: .2, near: 600, player: 800, piece: 250, nearMade: 300, far: 48, gun: 100, gunFar: 12, door: 40 });
+
 const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { px: 13.7, size: 1 } };
 
 /** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m, 0 이면 그리지 않음), `end.low` 는 높이 솟지 않은 명소의 끝(m), `plain` 은 부품을 덜어 낸 모형으로 바꾸는 자리(m, `wide` 는 경기장과 광장), `unit` 은 오클루전을 견주는 단위다.

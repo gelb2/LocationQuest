@@ -50,14 +50,14 @@ test('문턱의 여유 안에 있던 기체도 켜기 전의 단계로 돌아온
   tanks[1].root.position.x = 40; at.sync(); tanks[1].root.position.x = 13; at.sync(); const far = at.look(); assert.equal(shown(far).shoes, plates);
   at.set('escortCard'); at.sync(); at.set(); assert.deepEqual(at.look(), far);
 });
-test('먼 기체만 차체와 포탑의 그림으로 바꾸고, 그림자와 부포는 네 대 모두 그린다', t => {
+test('먼 기체만 차체와 포탑의 그림으로 바꾸고, 부포는 네 대 모두 그린다', t => {
   const at = opened(t, [20, 60, 120, 200]); at.sync(); const before = at.look(), pose = tanks.map(({ chassis, turretYaw }) => [chassis, turretYaw].map(({ matrixWorld }) => matrixWorld.toArray()));
   at.own.ready(new Set(['escortCard'])); assert.deepEqual(at.look(), before, '그림을 찍은 뒤에도 그리는 수가 같다');
   assert.deepEqual(tanks.map(({ chassis, turretYaw }) => [chassis, turretYaw].map(({ matrixWorld }) => matrixWorld.toArray())), pose);
   const strips = at.shots.filter(list => list.some(([material]) => material === table())); assert.equal(strips.length, 2 * 24); assert.ok(strips.every(list => list.length === 3 && list.every(([, n]) => n === 1)), '한 대의 차체, 궤도 띠, 렌즈만 찍는다');
   at.set('escortCard'); at.sync(); const { cards: [card], cards, gone: out } = at.frame(), seen = shown(at.look());
   assert.equal(cards.length, 1); assert.equal(card.count, 4); assert.deepEqual(out, []); assert.equal(at.counted.escortCard, 2); assert.equal(at.own.told(), 2);
-  assert.deepEqual([seen.body, seen.bands, seen.lens, seen['body shadow'], seen.guns], [2, 2, 2, 4, 1]);
+  assert.deepEqual([seen.body, seen.bands, seen.lens, seen.guns], [2, 2, 2, 1]);
   const placed = i => new T.Vector3().setFromMatrixPosition(new T.Matrix4().fromArray(card.instanceMatrix.array, i * 16)); assert.ok(placed(0).distanceTo(tanks[2].root.position) < 9 && placed(2).distanceTo(tanks[3].root.position) < 9);
   // 격파되면 검게 하고, 떨어져 나간 포탑은 그 자리에 그린다.
   tanks[3].soot = 1; const { turretYaw } = tanks[3]; turretYaw.matrixWorldAutoUpdate = false; turretYaw.matrixWorld.makeTranslation(190, 0, 40); at.sync(); at.frame();

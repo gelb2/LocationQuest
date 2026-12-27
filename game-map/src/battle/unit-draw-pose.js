@@ -4,7 +4,7 @@ import * as T from 'three';
 
 /** 한 기의 움직이는 무리는 이 수를 넘지 않는다. 자세 표의 너비가 여기에서 정해진다. */
 export const mostBones = 6;
-const texels = 1 + 3 * mostBones, step = 256;
+const step = 256;
 /** `object` 에서 `root` 까지 숨긴 무리가 하나도 없는지. */
 export function isUp(object, root) { while (object !== root && object.visible) object = object.parent; return object.visible; }
 
@@ -30,9 +30,9 @@ export function samePlace({ root, turret, held }, keep) {
 /** `samePlace` 가 적어 두는 자리. */
 export const placeRoom = () => new Float64Array(15);
 
-/** `ground` 는 묶음 전체의 행렬이다. 표에는 가까운 기준점에서 잰 자리를 적는다. */
-export function poseTable(rows, ground) {
-  const table = new Float32Array(rows * texels * 4), poses = new T.DataTexture(table, texels, rows, T.RGBAFormat, T.FloatType), anchor = new T.Vector3(), fresh = new Float32Array(texels * 4);
+/** `ground` 는 묶음 전체의 행렬, `most` 는 한 줄에 적는 무리의 상한이다. 표에는 가까운 기준점에서 잰 자리를 적는다. */
+export function poseTable(rows, ground, most = mostBones) {
+  const texels = 1 + 3 * most, table = new Float32Array(rows * texels * 4), poses = new T.DataTexture(table, texels, rows, T.RGBAFormat, T.FloatType), anchor = new T.Vector3(), fresh = new Float32Array(texels * 4);
   let changes = 0, placed = false;
   /** `fresh` 의 앞 `size` 칸을 줄에 옮기고 달라진 칸을 센다. 값을 함수에 하나씩 넘기면 엔진이 객체를 만든다. */
   function put(row, size) {

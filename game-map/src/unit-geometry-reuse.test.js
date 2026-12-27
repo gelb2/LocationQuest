@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BufferGeometry } from 'three';
-import { Yard, box, outlineOnly, roadWheel, sprocket, tyre } from '../../game-mode/src/enemies/factory/kit.js';
+import { Yard, box, outlineOnly, roadWheel, seenAt, sprocket, tyre } from '../../game-mode/src/enemies/factory/kit.js';
 
 // 배치 전 원형과 배치 후의 정점 배열을 따로 센다. 같은 원형도 각 부품에서 독립적으로 회전한다.
 function wheel(make, tier, side = 1) {
@@ -47,13 +47,10 @@ test('두 겹 바퀴와 구동륜의 볼트·구멍·톱니는 같은 원형을 
   assert.notDeepEqual(drive.parts[2].geo.attributes.position.array, drive.parts[15].geo.attributes.position.array);
 });
 
-test('중간·먼 모형에서 빠지는 부품은 배치 전에 제외한다', () => {
-  for (const [make, middle, far] of [[tyre, 3, 2], [roadWheel, 3, 1], [sprocket, 4, 0]]) {
-    for (const [tier, count] of [[1, middle], [2, far]]) {
-      const { parts, sources } = wheel(make, tier);
-      assert.equal(parts.length, count);
-      assert.equal(sources.length, count);
-    }
+test('중간·먼 모형에서는 가장 크게 그려질 때 3화소가 안 되는 부품만 놓기 전에 뺀다', () => {
+  // 길이 7m인 차량이 단계마다 가장 크게 그려질 때다. 타이어의 돌기와 톱니는 중간 모형에 남고 볼트는 빠진다.
+  for (const [make, middle, far] of [[tyre, 55, 3], [roadWheel, 7, 3], [sprocket, 28, 4]]) {
+    for (const [tier, pixels, count] of [[1, 541, middle], [2, 181, far]]) assert.equal(seenAt(pixels / 7, () => wheel(make, tier)).parts.length, count);
   }
 });
 
