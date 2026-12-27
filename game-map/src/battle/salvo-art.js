@@ -1,9 +1,11 @@
 // 정본: [순항 미사일 살보](../../../design/BATTLE-CANON.md#순항-미사일-살보)
-// 한 묶음은 모형 여덟 개, 배기 불꽃과 명중 불꽃, 지나간 자리의 연기를 세 번에 그린다. 셋이 같은 시간과 위치 버퍼를 쓴다.
+// 한 묶음의 모형 여덟 개, 배기 불꽃과 명중 불꽃, 지나간 자리의 연기를 그린다. 셋이 같은 시간과 두 끝의 자리를 쓴다. 모형은 거리 단계마다 묶고 먼 것은 그림판이 맡는다(salvo-body.js).
 import * as T from 'three';
 import { unitLayer } from '../shared/unit-layers.js';
+import { rules, screenDither } from '../world-real/lod.js';
 import { pickAtDraw, stageGlsl, stages } from './effect-view.js';
 import { seeRim } from './puff-rim.js';
+import { arch as lift, long, missileBodies } from './salvo-body.js';
 import { sheet } from './salvo-paint.js';
 
 export const streaks = 8;
@@ -13,8 +15,8 @@ export const travel = 1, interval = .105, spread = .52, finish = travel + (strea
 // 연기 한 줄기의 마디 수와 한 자리의 연기가 남는 시간(초). 마지막 자리가 흩어지면 칸을 돌려준다.
 const bends = 72, linger = 3.4;
 export const cleared = travel + (streaks - 1) * interval + linger;
-// 모형의 길이(m)와 몸 가운데에서 노즐까지의 거리(m)
-const long = 11, stern = long * .462;
+// 몸 가운데에서 노즐까지의 거리(m)
+const stern = long * .462;
 /** 결을 읽지 않는 가는 연기가 쓰는 결의 값. 덮는 넓이가 결을 읽은 그림과 같아지는 값이다. */
 const mean = .57;
 /** 줄기의 두 끝에서 활처럼 솟고, 바람에 밀리고, 넓어진 연기와 퍼지는 불꽃까지 닿는 거리(m): 옆, 아래, 위. */
@@ -34,19 +36,22 @@ vec3 tangentAt(float u, float arch) {
 }`;
 const modelVertex = `
 ${bandPath}
+attribute float share;
+flat varying float shown;
 varying vec2 tex;
 varying vec3 face, eye;
 varying float back;
 void main() {
   float u = (age - origin.w) / ${travel.toFixed(2)};
+  shown = share;
   if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
-  vec3 along = normalize(tangentAt(u, 9.));
+  vec3 along = normalize(tangentAt(u, ${lift.toFixed(1)}));
   vec3 across = normalize(cross(vec3(0., 1., 0.), along));
   // 날개를 조금씩 기울이며 들어온다.
   float lean = .34 * sin(origin.w * 23. + u * 3.4), c = cos(lean), s = sin(lean);
   vec3 up = cross(along, across);
   mat3 pose = mat3(across * c + up * s, up * c - across * s, along);
-  vec3 p = bandPosition(u, 9.) + pose * (position * ${long.toFixed(1)});
+  vec3 p = bandPosition(u, ${lift.toFixed(1)}) + pose * (position * ${long.toFixed(1)});
   face = pose * normal;
   tex = uv;
   back = position.z;
@@ -55,6 +60,8 @@ void main() {
 }`;
 const at = value => (value / sheet.size).toFixed(4);
 const modelFragment = `
+flat varying float shown;
+${screenDither}
 uniform sampler2D paint;
 uniform float day;
 uniform vec3 sun;
@@ -62,6 +69,8 @@ varying vec2 tex;
 varying vec3 face, eye;
 varying float back;
 void main() {
+  // 단계를 바꾸는 동안 두 단계가 화면의 점을 나눠 그린다. 음수는 나가는 단계다.
+  if (shown < 0. ? screenDither() < -shown : shown < 1. && screenDither() >= shown) discard;
   vec3 base = texture2D(paint, tex).rgb;
   vec2 fire = step(vec2(${at(sheet.fire[0] - 4)}, 1. - ${at(sheet.fire[1] + sheet.fire[3] + 4)}), tex) * step(tex, vec2(${at(sheet.fire[0] + sheet.fire[2] + 4)}, 1. - ${at(sheet.fire[1] - 4)}));
   if (fire.x * fire.y > .5) { gl_FragColor = vec4(base * 3.2, 1.); return; }
@@ -243,14 +252,13 @@ export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
   const mesh = new T.Mesh(shared(flame, ['position'], strips), new T.ShaderMaterial({ name: 'Salvo flames', uniforms: { age }, vertexShader, fragmentShader, side: T.DoubleSide, forceSinglePass: true, ...layered }));
   mesh.name = 'Salvo flames';
   mesh.renderOrder = 4;
-  const body = new T.Mesh(shared(model, ['position', 'normal', 'uv'], streaks), new T.ShaderMaterial({
+  const flight = missileBodies({ model, flame: mesh, origin, tip, age, travel, fastest, count: streaks, end: rules.missile.end.m, name: 'Salvo models', paint: new T.ShaderMaterial({
     name: 'Salvo models', uniforms: { age, paint: { value: paint }, day, sun }, vertexShader: modelVertex, fragmentShader: modelFragment,
-  }));
-  body.name = 'Salvo models';
+  }) }), bodies = flight.lists.map(({ mesh: each }) => each), [body] = bodies;
   const smoke = new T.Mesh(shared(plume, ['position'], streaks), new T.ShaderMaterial({ name: 'Salvo smoke', uniforms: { age, day, sun, noise, tall }, vertexShader: smokeVertex, fragmentShader: smokeFragment, side: T.DoubleSide, forceSinglePass: true, ...layered }));
   smoke.name = 'Salvo smoke';
   smoke.renderOrder = 3;
-  const meshes = [mesh, body, smoke];
+  const meshes = [mesh, ...bodies, smoke];
   /** 여덟 줄기의 두 끝을 모두 담은 네모. 자리가 바뀐 뒤 처음 그릴 때만 다시 잰다. */
   function reach(box) {
     if (stale) {
@@ -262,7 +270,8 @@ export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
     box.set(whole);
   }
   seeRim(smoke, () => tall);
-  for (const each of meshes) { each.layers.set(unitLayer); each.visible = false; pickAtDraw(each, stages.salvo.end, fastest, reach); }
+  for (const each of meshes) { each.layers.set(unitLayer); each.visible = false; }
+  for (const each of [mesh, smoke]) pickAtDraw(each, stages.salvo.end, fastest, reach);
   function place(i, fromX, fromY, fromZ, end) {
     const delay = i * interval;
     origin.setXYZW(i, fromX, fromY, fromZ, delay);

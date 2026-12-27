@@ -34,7 +34,7 @@ const assembly = {
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
   'battle/salvo': 'makeSalvo/prepare',
   'battle/salvo-art': 'salvoArt salvoArt/shared strip',
-  'battle/salvo-model': 'salvoGeometry',
+  'battle/salvo-body': 'missileBodies openMissiles openMissiles/free parted seamed tiersOf', 'battle/salvo-model': 'salvoGeometry',
   'battle/salvo-paint': 'salvoPaint',
   'battle/ruin-view': 'ruinView',
   'battle/ruin-mounts': 'ruinMounts/prepareFrame ruinMounts/reserve',

@@ -247,6 +247,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     lifetime.defer(() => { field.squad = undefined; });
     breach.install('escortDeploy', { run: squad.deployEscort, again: true });
   }
+  units.accompany?.(smoke.missiles);
   // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
   const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement, enemies });
   lifetime.defer(() => breachHud.dispose());

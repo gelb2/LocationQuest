@@ -5,6 +5,7 @@ import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { damageEnemy } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { makeSalvo } from './salvo.js';
+import { openMissiles } from './salvo-body.js';
 import { salvoPaint } from './salvo-paint.js';
 import { makeDust } from './dust.js';
 import { makeFlames, noiseMap } from './flames.js';
@@ -36,12 +37,13 @@ export function battleSmoke({ scene, sprites, cloud, lifetime, tank, smokeless =
   ownEffects(lifetime, [flames.mesh, flames.sight, flak.mesh], [flames.sheet]);
   lifetime.defer(sprites.share(dust.shared, noise, flames.sheet));
   scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh); scene.draw(flak.mesh);
-  const salvo = makeSalvo({
-    field, enemies, tank, damage: damageEnemy, impact: spawnImpactExplosion, paint: salvoPaint(), light: { ...dust.shared, noise: { value: noise } },
+  const picture = salvoPaint(), salvo = makeSalvo({
+    field, enemies, tank, damage: damageEnemy, impact: spawnImpactExplosion, paint: picture, light: { ...dust.shared, noise: { value: noise } },
     launch: () => audio.playNamed('SalvoRush'), burst: () => audio.playNamed('SalvoBurst'),
   });
   lifetime.defer(salvo.dispose);
-  for (const mesh of salvo.meshes) scene.draw(mesh);
+  const missiles = openMissiles({ picture, lifetime });
+  for (const mesh of new Set([...salvo.meshes, ...missiles.meshes])) scene.draw(mesh);
   const rods = makeRods({ shared: dust.shared, noise });
   lifetime.defer(rods.dispose);
   for (const mesh of rods.meshes) scene.draw(mesh);
@@ -59,7 +61,7 @@ export function battleSmoke({ scene, sprites, cloud, lifetime, tank, smokeless =
     sprites.sync(camera);
   }
   return {
-    dust, flames, flak, salvo, rods, ford, rodRules, rodStrike,
+    dust, flames, flak, salvo, missiles, rods, ford, rodRules, rodStrike,
     look,
     /** 그리기의 시작(`drawn.begin`) 바로 앞에서 고른다. 지도가 카메라와 건물 가리개를 정한 뒤이고, 멈춘 동안에도 화면의 크기에 맞춰 다시 고른다. */
     chosen: (drawn, camera, film) => ({ begin() { look(camera, film.picture.height); drawn.begin(); }, end: drawn.end }),
