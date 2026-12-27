@@ -47,6 +47,17 @@ export function openBattle(options) {
   return prepareBattleSession(lifetime => createBattle(options, lifetime), options.signal);
 }
 
+function inspectDraws(inspector) {
+  const { drawn } = inspector;
+  return Object.defineProperties(inspector, {
+    multiCuts: {
+      get() { return drawn.cuts?.enabled ?? false; },
+      set(on) { if (drawn.cuts) drawn.cuts.enabled = Boolean(on); },
+    },
+    cutDraws: { get() { return drawn.cuts?.stats; } },
+  });
+}
+
 /** 투입을 그만두거나 전투를 치우면 끊기는 신호. 첫 자료를 받는 일이 듣는다. */
 function untilClosed(signal, lifetime) {
   const arrival = new AbortController(), stop = () => arrival.abort();
@@ -150,7 +161,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   audio.fadeMode(Boolean(tiles.battle), 0);
   world.scene.add(scene);
   lifetime.defer(() => scene.removeFromParent());
-  const shadows = unitShadows(renderer, sun, scene);
+  const shadows = unitShadows(renderer, sun, scene, drawn);
   batches.shadeWith(shadows);
   field.shadeTrees?.(shadows);
   lifetime.defer(() => { batches.shadeWith(null); field.shadeTrees?.(null); shadows.dispose(); });
@@ -286,7 +297,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   signal?.throwIfAborted();
   const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug, apart);
   lifetime.defer(() => gunCamera.dispose());
-  const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort: escort?.draw, smoke, prepare, lifetime });
+  const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort: escort?.draw, smoke, prepare, lifetime, apart });
 
   // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   const clock = frameClock();
@@ -515,8 +526,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     inspector = undefined;
   });
   lifetime.defer(() => battle.dispose());
-  if (debug) window.__battle = inspector = { breach, salvo, escort, squad, drawn, mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPool }), records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
-    audioInventory: () => audio.polyphony.snapshot(), hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks };
+  if (debug) window.__battle = inspector = inspectDraws({ breach, salvo, escort, squad, drawn, mapBuffers: () => ({ page: mapBuffers.counts(), worker: workerPool }), records, wreckInventory, ordnanceInventory: ordnance.inventory, projectileInventory: shots.inventory, effectInventory: effects.effectPoolCounts,
+    audioInventory: () => audio.polyphony.snapshot(), hold(on) { held = on; }, game: { ...await import('../../../game-mode/src/enemies/meshes.js'), ...await import('../../../game-mode/src/enemies/jets.js'), ...await import('../../../game-mode/src/enemies/combat.js'), ...await import('../../../game-mode/src/enemies/assets.js'), ...await import('../../../game-mode/src/tank/hull.js'), ...guns, ...effects, ...buildings }, ...battle, cost, contacts, navigation, argosTest: argos.test, lit, tuning, reflectSky, studio, units, batches, sprites, show, late, tankRoot, field, scene, renderer, world, hooks });
   // 치트 빌드에만 남는 줄이다(vite.config.js 의 LQ_CHEAT). 운영 빌드에는 cheat 폴더가 들어가지 않는다.
   if (__LQ_CHEAT__) (await import('../cheat/index.js')).openCheat({ equip, battle, renderer, lifetime, navigation });
   return battle;

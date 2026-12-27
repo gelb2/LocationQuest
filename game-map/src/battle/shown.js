@@ -1,5 +1,6 @@
 // 정본: [숨긴 풀](../../../design/RENDERING-STRATEGY-CANON.md#숨긴-풀)
 import { Object3D } from 'three';
+import { castLayer } from '../shared/unit-layers.js';
 
 const own = Object3D.prototype.updateMatrixWorld;
 
@@ -47,7 +48,7 @@ export function locate(object) {
  * 무리는 담지 않고 그 아래의 메시·점·선·빛을 담는다. 그리는 물체의 자식은 그 물체와 함께 훑으므로 따로 담지 않는다. */
 export function flatWhileDrawing(root) {
   const kept = root.children, flat = [];
-  let count = 0, drawing = false;
+  let count = 0, picture, pieces;
   function take(children) {
     for (let i = 0; i < children.length; i++) {
       const child = children[i];
@@ -56,18 +57,24 @@ export function flatWhileDrawing(root) {
       else take(child.children);
     }
   }
-  Object.defineProperty(root, 'children', { configurable: true, enumerable: true, get: () => drawing ? flat : kept });
+  Object.defineProperty(root, 'children', { configurable: true, enumerable: true, get: () => picture ?? kept });
   return {
+    cuts: undefined,
     /** 위치 행렬을 맞춘 뒤 목록을 만든다. 그리는 동안 three.js 가 행렬을 다시 맞추지 않는다. */
     begin() {
-      if (drawing) return;
+      if (picture) return;
       root.updateMatrixWorld();
       count = 0;
       if (root.visible) take(kept);
       flat.length = count;
-      drawing = true;
+      pieces = this.cuts?.enabled ? this.cuts : undefined;
+      picture = pieces ? pieces.main(flat) : flat;
     },
-    end() { drawing = false; },
-    get drawing() { return drawing; },
+    /** 멈춘 그림자는 restCuts가 골라 둔 원본을 한 번만 그린다. */
+    shadow(camera, layer) {
+      if (pieces && picture) return layer === castLayer ? pieces.shadow(flat, camera) : flat;
+    },
+    end() { picture = pieces = undefined; },
+    get drawing() { return Boolean(picture); },
   };
 }
