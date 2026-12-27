@@ -6,10 +6,11 @@ import { test } from 'node:test';
 import * as T from 'three';
 import { copyOf, gunDetail, levelsOf } from './battle/unit-copy.js';
 
-const world = globalThis.lodWorld = { crushedWrecks: [], tankRoot: new T.Group(), camera: new T.PerspectiveCamera() };
-const stubs = { '/enemies/assets.js': ['crushedWrecks'], '/tank/hull.js': ['tankRoot'], '/battle/scene.js': ['camera'] };
+const world = globalThis.lodWorld = { crushedWrecks: [], tankRoot: new T.Group(), camera: new T.PerspectiveCamera(), scene: new T.Group(), enemyGroup: new T.Group(), fleet: { heavy: [{ id: 'one' }], jet: [{ id: 'two' }] },
+  applyScorchedWreckMaterials({ kind, root }) { root.traverse(mesh => { if (mesh.isMesh) mesh.material = burnt[kind] ??= new T.MeshStandardMaterial({ name: 'burnt ' + kind }); }); } }, burnt = {};
+const stubs = { '/enemies/assets.js': ['crushedWrecks', 'enemyGroup', 'applyScorchedWreckMaterials'], '/units/index.js': ['fleet'], '/tank/hull.js': ['tankRoot'], '/battle/scene.js': ['camera', 'scene'] };
 const hook = registerHooks({ resolve(id, context, next) {
-  const end = context.parentURL?.endsWith('/cheat/gate/lod-acts.js') && Object.keys(stubs).find(each => id.endsWith(each));
+  const end = /\/cheat\/gate\/(?:lod-acts|unit-cards)\.js$/.test(context.parentURL) && Object.keys(stubs).find(each => id.endsWith(each));
   return end ? { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stubs[end].map(name => `export const ${name} = globalThis.lodWorld.${name};`).join('')) } : next(id, context);
 } });
 const { openLodActs } = await import('./cheat/gate/lod-acts.js').finally(() => hook.deregister());
