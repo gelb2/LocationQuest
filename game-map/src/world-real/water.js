@@ -133,7 +133,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
       skyTop:{value:new THREE.Color()},skyLow:{value:new THREE.Color()},fogColor:{value:new THREE.Color()},fogDistance:{value:900},detailNormals:{value:null},bedColor:{value:null},materialLayers:{value:null},
       rapids: { value: Array.from({ length: rapidCount }, (_, index) => new THREE.Vector4(...(rapids[index] ?? [9e4, 9e4, 9e4, 9e4]))) },
       // limitReach shares its own end of what is drawn with these.
-      drawAim: { value: new THREE.Vector3() }, drawEnd: { value: 1e9 },
+      drawAim: { value: new THREE.Vector3() }, drawEnd: { value: 1e9 }, plainFrom: { value: drawRules().water.lod.m[0] },
     },
     vertexShader:`
       #include <common>

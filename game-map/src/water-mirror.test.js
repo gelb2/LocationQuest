@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
+import { drawBuildingCover } from './shared/building-cover.js';
+import { coverChooser, coverHouseSteps } from './world-real/occlusion-houses.js';
+import { drain } from './world-real/steps.js';
 import { waterMirror } from './world-real/water-mirror.js';
 import { staged } from './world-real/stage-paint.js';
 
@@ -134,5 +137,19 @@ test('같은 120m 칸에서 물높이가 다르면 보고 있는 곳의 수면�
     tiles[0].streamHeight = (x, z) => x === 0 && z === 0 ? focus : undefined;
     frame();
     assert.equal(drawn[0].y, expected);
+  }
+});
+
+test('시야에 든 물이 모두 건물에 가리면 거울을 그리지 않고, 드러난 장에 바로 그린다', () => {
+  for (const water of ['river', 'stream']) {
+    const { camera, drawn, frame } = site(around, water), chooser = coverChooser();
+    const wall = heightM => { const tile = { id: 't', offset: [0, 0], group: { visible: true }, housesGroup: { visible: true, parent: {} } }; tile.coverHouses = drain(coverHouseSteps([{ id: 'a', ring: [[-60, 60], [60, 60], [60, 72], [-60, 72], [-60, 60]], holes: [], baseY: 0, heightM, floors: 5, roof: 'flat' }], new Set(), tile.offset)); return tile; };
+    const cover = tiles => { camera.updateMatrixWorld(); drawBuildingCover(camera, chooser.faces, chooser.choose(camera, tiles, () => true)); };
+    const high = [wall(70)];
+    camera.position.set(0, 60, 200); camera.lookAt(0, 0, 0);
+    for (let i = 0; i < 8; i++) { camera.position.x += .1; cover(high); frame(); }
+    assert.equal(drawn.length, 0, water);
+    camera.position.x += .1; cover([]); frame();
+    assert.equal(drawn.length, 1, water);
   }
 });
