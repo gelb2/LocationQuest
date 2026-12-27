@@ -258,7 +258,7 @@ While a frame is drawn, the battle group's children become a flat list of the vi
 | Compare faded buildings by number instead of a texture ([`aa244e534`](https://github.com/gelb2/LocationQuest/commit/aa244e534)) | One texture read per vertex | Paused battle 25.8 → 17.0 ms; moving battle 45.8 and 40.6 → 44.4 and 41.2 frames per second | Kept, but not a speed gain |
 | Merge small map-tile draw calls | About 15 worth merging | A 0.5 ms share | Not built |
 | Cut back faces and distant-roof triangles (`perf/phone-triangles-1224`) | One distant tiled roof 190 → 38 in Euljiro; Hongdae walls 46,100 → 32,200 | 30.4 → 27.5 frames per second | Reworked and merged on 2026-12-26 ([`1ed847604`](https://github.com/gelb2/LocationQuest/commit/1ed847604)); not measured before and after on an iPhone |
-| Draw unit shadows with simpler models (`perf/unit-shadows-1224`) | Shadow triangles per ground unit 6,000–8,000 → 2,400–3,500 | Not measured | Not merged |
+| Draw unit shadows with simpler models (`perf/unit-shadows-1224`) | Shadow triangles per ground unit 6,000–8,000 → 2,400–3,500 | Not measured | Added on 2026-12-27. The gain is under 1 ms, because removing these shadows entirely saves less than that. Remove the change if it costs more than 0.5 ms |
 
 Values measured by hiding all battle text and buttons, or by hiding the gun camera panel, are not used. The hiding rule in the surviving measuring tool also hid the game canvas, and it shrank the gun camera panel to zero, which removed its 3D picture. When measuring again, keep the layout and skip only the painting (`visibility: hidden`), and check that the game canvas is still composited while the text is hidden.
 
@@ -333,7 +333,7 @@ Two of the kinds were split further in the same scene over 169 rounds. The full 
 
 - Almost all the time of the unnamed map objects is the ground.
 - Leaving out one kind of building part paints what stood behind it instead. The single values do not add up to the value of the whole batch.
-- Drawing unit shadows from simpler models (`perf/unit-shadows-1224`) is not adopted. Removing those shadows entirely does not save 1 ms.
+- Removing unit shadows entirely does not save 1 ms, so drawing them from simpler models (`perf/unit-shadows-1224`) saves less than that.
 - Drawing objects in shader order is not adopted either. GPU time rose by 1.84 ms (1.19–2.57).
 - **Drawing the ground after the other opaque surfaces is not adopted either.** At batch 7 commit `e674a8a48`, alternating both orders on a frame frozen 12 seconds into battle saves 0.59 ms (0.53–0.65) of 5.66 ms of GPU time in Euljiro and 0.48 ms (0.41–0.54) of 6.87 ms in Yeouido. An earlier run at `63a303fd1`, 60 seconds into battle, saved 1.35 ms. The cause of the difference was not isolated.
   - At equal depth, the surface drawn last is the one that shows. Changing the order therefore changes the color of pixels where a kerb and the ground overlap.
@@ -371,7 +371,7 @@ Two of the kinds were split further in the same scene over 169 rounds. The full 
 | Skip ground color that never reaches the screen ([`d528cf620`](https://github.com/gelb2/LocationQuest/commit/d528cf620)) | 43.1 → 41.2 ms, 2.3 ms within a round | 0.006–0.019% of pixels differ | Kept |
 | Skip wall finish behind glass and grime | Difference 0.0 ms | 74 of 2.2 million pixels differ | Not added |
 | Turn off the five point lights | 1.0 ms | Muzzle flashes no longer light their surroundings | Only lights that are off or out of range are skipped |
-| Shade distant pixels, walls, and ground with shorter formulas (`perf/far-paint-1224`) | Not measured | Fine patterns past 60 m become an average color | Not merged |
+| Shade distant pixels, walls, and ground with shorter formulas (`perf/far-paint-1224`) | Not measured | Fine patterns past 60 m become an average color | Added [on phones and tablets](#light-distant-pixels-with-a-short-formula) on 2026-12-27. Remove the change if it costs more than 0.5 ms |
 | Keep five dark point lights in exploration so that it shares one set of shaders with battle (`fix/thin-lines-1225`) | 14.40 → 15.42 ms (exploration, Chrome at phone size) | Same | Not added. Tab memory also grew from 1,420 to 1,633 MB. Exploration shaders are prepared while the results panel is open |
 
 Painting the whole main pass one flat color gave different answers depending on how long it was measured. Alternating briefly took 32.6 ms to 18.7 ms. After a 40-second rest and 80 seconds of continuous drawing, the last 50 seconds ran at about 23 frames per second, against 25–29 in two unchanged runs. Painting only pixels past 60 m gave 22–24. The baseline drifts, so differences within 5 frames per second are not judged. There is no evidence yet that cutting color work alone speeds up a hot iPhone.
