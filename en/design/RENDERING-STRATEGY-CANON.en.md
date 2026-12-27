@@ -96,7 +96,7 @@ This is an absolute rule (user directive, 2026-12-28). Every object placed in th
 | Kind (battle) | LOD | Impostor | Limit |
 | --- | --- | --- | --- |
 | Enemies, wrecks, escort tanks | 541, 181 px | Below 79 px | 560 m |
-| Player tank | 158 px | Below 100 px | None |
+| Player tank | 541, 158 px | Below 100 px | None |
 | Walls and roofs | 1 m below 19.5 px | 1 m below 13.7 px (60 m on iPhone) | [308 m around the camera](#the-ring-where-walls-and-ground-change-hands), distant boxes beyond |
 | Landmarks and dedicated models | 347 px, and from 140 m however large they look | Below 158 px, and from 308 m however large they look | 0.7 times the current limit |
 | Parked and moving cars | 50, 66 px | Below 24 px | 250 m |
@@ -521,6 +521,30 @@ In ground-level views, the walls, roofs and ground of the tiles stand inside a r
 - **Tiles draw to 560 m whatever the boxes cannot replace.** These are bridges, tracks, trees, dedicated models, the Seoul city wall, and near water. They end where the fog covers everything. Hanok and greenhouses change to boxes. A collapsed building has no box, and its rubble and standing remains are not drawn outside the ring.
 
 [Ring](../../game-map/src/world-real/stand-ring.js) · [Tests](../../game-map/src/far-shown.test.js)
+
+## How the player tank is drawn
+
+The limit for the player tank is 12 draw calls and 20,000 triangles. Its shape, colors, and silhouette do not change.
+
+- **Moving groups do not each get a mesh.** The hull, turret, gun cradle, three barrels, missile pod, radar, rear hatch, and the mount, head, and barrels of each secondary weapon keep only their matrices. The matrices go into one table (RGBA32F 4×43) and the shader moves the vertices. The hull groups take one draw, the five mounted weapons take one, and the track plates take one. The track belts and the red lenses keep their own meshes because their material values change every frame.
+- **The table uses tank coordinates and is uploaded only when a value changes.** Nothing is uploaded while the tank stands still and the turret does not turn.
+- **Track plate matrices are not written.** A plate moves only within one link of the loop, then returns to the start of its link, and the plate of the next link takes over that place. The shader finds the position from the rolled distance and a table of the loop.
+- **Hidden faces are removed from the shapes.** The tool draws 6,000 samples of the cameras the game allows (from 9 m, looking down at 0.05 to 1.49 rad) and of turret and weapon directions, and adds up the pixels of each triangle. It drops triangles below 60 pixels on the hull and weapons, 300 on near track plates, and 1,500 on middle track plates. One pixel is 6 mm.
+- **Edges smaller than a pixel are merged.** The surface moves away from the original by at most about one pixel at the distance where each level starts: 1.5 cm for the near model, 3.7 cm from 541 px, and 12 cm from 158 px. Flat faces keep their original normals and texture. Below 158 px the track plates are not drawn, only the belts.
+- **The three levels share one set of vertices.** Changing the level changes only the index.
+- **Weapons are joined on paused screens.** When the loading screen or the armory changes the secondary weapons, the vertices of the mounted ones are joined again. This does not happen during combat.
+- **Bake again after changing the tank or a weapon.** `node game-map/tools/player-shapes/bake.mjs` writes the [triangle lists](../../game-map/src/battle/player-shape.json). The test fails if they are out of date.
+
+| Appearance | Draw calls | Triangles |
+| --- | ---: | ---: |
+| Near model before joining | 36 | 62,994 |
+| Near model | 8 | 17,522 |
+| From 541 px | 8 | 10,604 |
+| From 158 px | 7 | 2,344 |
+
+The counts are for the first five weapons (hmg, agl, cram, kashtan, flamer). The draw calls are the hull, the weapons, the track plates, two belts, the lenses, the halo, and the flamethrower pilot flame. With the five heaviest weapons the near model has 19,819 triangles.
+
+[Drawing](../../game-map/src/battle/player-near.js) · [Reading the shapes](../../game-map/src/battle/player-shape.js) · [Pose table shader](../../game-map/src/battle/pose-paint.js) · [Levels and cards](../../game-map/src/battle/player-draw.js) · [Baking tool](../../game-map/tools/player-shapes/bake.mjs) · [Tests](../../game-map/src/battle-player-near.test.js)
 
 ## What buildings hide is not sent
 

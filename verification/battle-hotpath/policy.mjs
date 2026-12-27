@@ -59,6 +59,7 @@ const assembly = {
   'battle/subject': 'projectSubject',
   'battle/unit-copy': 'copyOf copyOf/copy',
   'battle/unit-cards': 'framesOf openUnitCards openUnitCards/glowOf openUnitCards/film openUnitCards/shoot shotsOf standing wrecked', 'battle/unit-glow': 'unitGlow',
+  'battle/player-near': 'melt playerNear playerNear/put ringPath shapesOf shoeShapes', 'battle/player-shape': 'noses', 'battle/pose-paint': 'poseSheet',
   'battle/player-draw': 'openPlayerDraw openPlayerDraw/entries openPlayerDraw/entries/rows openPlayerDraw/shots shotsOf steps', 'battle/coarse': 'coarse', 'battle/fade-paint': 'fadePaints fadePaints/prepare', 'battle/lens-sight': 'lensSight',
   'battle/unit-draw': 'openUnitDraw', 'battle/unit-draw-list': 'unitLists/make unitLists/put unitLists/stand', 'battle/unit-draw-sight': 'sightOf sparesOf', 'battle/unit-draw-bars': 'healthBars', 'battle/unit-draw-paint': 'unitPaints', 'battle/unit-draw-pose': 'poseTable', 'battle/unit-draw-shape': 'joinParts',
   'battle/unit-warm': 'unitWarm', 'battle/unit-shades': 'shadeSheet', 'battle/shadow-own': 'roomOf ownShades ownShades/arm', 'battle/shadow-sight': 'openShadowSight',

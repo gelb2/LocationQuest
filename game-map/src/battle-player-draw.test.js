@@ -1,15 +1,15 @@
 // 정본: [모든 오브젝트의 네 조건](../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
-// 내 전차가 158화소와 100화소에서 먼 모형과 그림판으로 바뀌는지, 바뀌는 동안 점을 나눠 갖고 그림자와 빛은 그대로인지 본다. 찍은 그림은 대역이다.
+// 내 전차가 541화소와 158화소에서 덜 자세한 모형으로, 100화소에서 그림판으로 바뀌는지, 바뀌는 동안 점을 나눠 갖고 그림자와 빛은 그대로인지 본다. 찍은 그림은 대역이다.
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import * as T from 'three';
 import { fleet, mode, stockAll } from './battle-unit-stock.fixture.mjs';
 import { stride } from './cards/paint.js';
-import { castManyLayer, unitLayer } from './shared/unit-layers.js';
+import { unitLayer } from './shared/unit-layers.js';
 import { lodSeconds } from './world-real/lod.js';
 
 const { fuseModule, fuseTank } = await import('./battle/units.js'), { camera, drawn, layer, scene } = await import('./battle/scene.js'), { coarse } = await import('./battle/coarse.js');
-const { shtoraHalo, tankRoot, trackShoeMesh, turretYaw } = await mode('tank/hull.js'), { createWeaponModule, weaponModules } = await mode('tank/modules.js'), { SECONDARY_IDS } = await mode('weapons/catalog.js'), { field } = await mode('field/hook.js');
+const { shtoraHalo, tankRoot } = await mode('tank/hull.js'), { createWeaponModule, weaponModules } = await mode('tank/modules.js'), { SECONDARY_IDS } = await mode('weapons/catalog.js'), { field } = await mode('field/hook.js');
 fuseTank();
 const made = await stockAll({ list: [{ kind: 'heavy', spec: fleet.heavy[0] }], cards: true }), { player } = made, { mesh } = made.cards.cards, { array } = mesh.geometry.attributes.cardState.data;
 scene.draw(tankRoot);
@@ -29,21 +29,27 @@ function frame() {
   drawn.end();
   return got;
 }
+const part = name => tankRoot.children.find(child => child.name === 'Player ' + name && !child.userData.lodOutgoing), body = part('body'), shoes = part('shoes');
 const covers = () => Array.from({ length: mesh.geometry.instanceCount }, (_, i) => array[i * stride + 25]);
 const mounted = weaponModules.filter(({ userData }) => userData.slot).length;
 
-test('158화소 아래에서는 궤도 조각을 빼고 잔 모서리를 걷은 모형을, 100화소 아래에서는 그림판을 그린다', () => {
-  for (let i = 0; i < 4; i++) see(400);
+test('541화소부터 모서리를 모은 모형을, 158화소 아래에서는 궤도판을 뺀 모형을, 100화소 아래에서는 그림판을 그린다', () => {
+  for (let i = 0; i < 4; i++) see(700);
   const near = frame();
   assert.equal(player.state.level, 0); assert.equal(near.cards, 0);
+  assert.ok(near.meshes <= 11 && near.triangles <= 20_000, `${near.meshes}콜 ${near.triangles}개`);
+  see(400); see(400); see(400);
+  const middle = frame();
+  assert.equal(player.state.level, 1);
+  assert.ok(middle.triangles < near.triangles * .75 && shoes.layers.isEnabled(unitLayer), `${near.triangles} → ${middle.triangles}`);
   see(140); see(140); see(140);
   const far = frame();
-  assert.equal(player.state.level, 1);
+  assert.equal(player.state.level, 2);
   assert.ok(far.triangles < near.triangles * .4, `${near.triangles} → ${far.triangles}`);
-  assert.ok(!trackShoeMesh.layers.isEnabled(unitLayer) && trackShoeMesh.layers.isEnabled(castManyLayer), '궤도 조각은 그림자에만 남는다');
+  assert.ok(!shoes.layers.isEnabled(unitLayer), '궤도판은 그리지 않는다');
   see(90); see(90); see(90);
   const card = frame();
-  assert.deepEqual([player.state.level, card.meshes], [2, 0]);
+  assert.deepEqual([player.state.level, card.meshes], [3, 0]);
   // 차체, 포탑, 포신, 미사일 포드, 레이더와 부포마다 받침과 머리.
   assert.equal(card.cards, 5 + mounted * 2);
   assert.ok(covers().every(cover => cover === 1));
@@ -52,27 +58,27 @@ test('158화소 아래에서는 궤도 조각을 빼고 잔 모서리를 걷은 
 });
 
 test('바뀌는 0.25초 동안 두 모습이 점을 나눠 갖고, 끝나면 제 재질로 돌아온다', () => {
-  const paint = mesh => mesh.material, turret = turretYaw.children.find(({ name }) => name === 'Player Fused');
-  for (let i = 0; i < 4; i++) see(400);
-  const own = paint(turret);
+  const paint = mesh => mesh.material;
+  for (let i = 0; i < 4; i++) see(700);
+  const own = paint(body);
   see(140); see(140, lodSeconds * .4);
-  const twins = turretYaw.children.filter(({ userData, visible }) => userData.lodOutgoing && visible);
-  assert.ok(twins.length && twins[0].geometry !== turret.geometry && paint(turret) !== own);
+  const twins = tankRoot.children.filter(({ userData, visible }) => userData.lodOutgoing && visible);
+  assert.ok(twins.length && twins[0].geometry !== body.geometry && paint(body) !== own);
   see(140);
-  assert.ok(paint(turret) === own && twins.every(({ visible }) => !visible));
+  assert.ok(paint(body) === own && twins.every(({ visible }) => !visible));
   see(90); see(90, lodSeconds * .4); frame();
-  assert.ok(covers().every(cover => Math.abs(cover - .4) < 1e-6) && turret.layers.isEnabled(unitLayer));
+  assert.ok(covers().every(cover => Math.abs(cover - .4) < 1e-6) && body.layers.isEnabled(unitLayer));
   see(90); see(140); see(140, lodSeconds * .4); frame();
   assert.ok(covers().every(cover => Math.abs(cover + .4) < 1e-6));
-  for (let i = 0; i < 4; i++) see(400);
+  for (let i = 0; i < 4; i++) see(700);
   frame();
-  assert.ok(paint(turret) === own && trackShoeMesh.layers.isEnabled(unitLayer) && shtoraHalo.layers.isEnabled(unitLayer) && !player.halo.visible);
+  assert.ok(paint(body) === own && shoes.layers.isEnabled(unitLayer) && shtoraHalo.layers.isEnabled(unitLayer) && !player.halo.visible);
 });
 
 test('시계가 멈춘 화면(무장고)에서는 가까운 모형으로 바로 바뀐다', () => {
   see(90); see(90); see(90);
-  assert.equal(player.state.level, 2);
-  see(400, 0);
+  assert.equal(player.state.level, 3);
+  see(700, 0);
   assert.equal(player.state.level, 0);
   assert.equal(frame().cards, 0);
 });
@@ -87,11 +93,11 @@ test('모든 종류의 부포를 로딩에서 찍어 두고, 물을 건너는 �
   assert.ok(Math.abs(rows[43] + camera.position.y - 1.5) < 1e-4);
   field.ford = { phase: 0, surface: 1.5 }; frame();
   assert.ok(rows[43] < -1e5);
-  see(400, 0);
+  see(700, 0);
 });
 
 test('부포의 받침은 모든 종류가 같다. 한 번만 찍어 함께 쓴다', () => {
-  const mount = ({ userData: { steps }, children }) => steps.parts.filter(({ object }) => children.includes(object)).map(({ object: { geometry: { attributes: { position } } } }) => [...position.array].map(v => v.toFixed(4)).join());
+  const mount = ({ userData: { steps }, children }) => steps.shots.filter(({ object }) => children.includes(object)).map(({ object: { geometry: { attributes: { position } } } }) => [...position.array].map(v => v.toFixed(4)).join());
   const [first, ...rest] = [...weaponModules, ...SECONDARY_IDS.filter(id => !weaponModules.some(({ userData }) => userData.id === id)).map(id => { const mod = createWeaponModule(id); fuseModule(mod); return mod; })].map(mount);
   assert.ok(first.length && rest.length === SECONDARY_IDS.length - 1);
   for (const each of rest) assert.deepEqual(each, first);
