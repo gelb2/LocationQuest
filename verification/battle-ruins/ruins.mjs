@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // ruins.mjs의 같은 집 여덟 채를 앞·직후·위·가까이에서 찍는다. 여덟 채와 눈높이를 두 판이 함께 쓴다.
 // node verification/battle-ruins/ruins.mjs 주소 a 을지로 summer [pilotis]
 import assert from 'node:assert/strict';

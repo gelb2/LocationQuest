@@ -1,4 +1,4 @@
-// 정본: [유튜브 계정 연결](../../README.md#유튜브-계정-연결)
+// 정본: [유튜브 계정 연결](../../../design/BATTLE-CANON.md#유튜브-계정-연결)
 // 구글 로그인은 페이지를 옮겼다가 돌아온다. 접근 토큰은 이 파일의 변수에만 두고 우리 서버에 보내지 않는다.
 import config from './youtube-account.json' with { type: 'json' };
 

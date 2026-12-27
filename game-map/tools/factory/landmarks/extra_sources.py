@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """등록부(sources/registry.json)에서 읽는 모듈이 landmarks인 묶음 가운데 명단 후보를 내는 원천을 열어 읽고, 파일마다 읽기 기록(Tracker)을 남긴다.
 
 수치지도 시설 16층(NAME·DIVI·TYPE), 버스 정류소 이름(정류소명), 지하철 출입구·엘리베이터(지하철역명), 공원(공원명·LABEL·DGM_NM),

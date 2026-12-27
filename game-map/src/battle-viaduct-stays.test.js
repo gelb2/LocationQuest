@@ -1,4 +1,4 @@
-// 정본: [절단 칸과 작업 자리](../../game-mode/README.md#지도-전투)
+// 정본: [절단 칸과 작업 자리](../../design/BATTLE-CANON.md)
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';

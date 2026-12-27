@@ -18,5 +18,11 @@ DB 소유자 연결로 실행하는 명령이다. 운영 DB에는 조정자의 �
 | [`check-mcp-deployment.mjs`](check-mcp-deployment.mjs) | MCP를 켠 배포의 참가자·운영 리소스와 인가 서버 검사, 시험 토큰이 있으면 참가자 도구와 진행 중 미션 읽기 | [운영 후보 검사](../USER-LLM-CANON.md#운영-후보-검사) |
 | [`build-seoul-places.py`](build-seoul-places.py) | 서울 지도 구역마다 두 원천이 일치하는 장소와 정류장만 담은 등록 파일 `db/places/seoul/<구역>.json` 만들기(2026-12-26 33구역 8,926곳). 구역이 가질 장소는 [구역별 후보](../src/features/manage-sources/seoul/zone_candidates.py)가 정한다 | [여러 지역 한 번에 등록](../QUEST-COURSE-CANON.md#여러-지역-한-번에-등록) |
 | [`upload-map-store.mjs`](upload-map-store.mjs) | `npm run build:map` 뒤 `map-store.json`의 도시 지도 파일을 Cloudflare R2 버킷에 같은 경로로 올리기(해시 이름이 이미 있으면 건너뜀, `.gz`는 gzip 인코딩, 올린 뒤 공개 주소에서 크기 확인, `--dry-run`). 릴리스 스크립트가 조정자 맥의 Wrangler OAuth 로그인으로 올린다. 동시 작업 수는 1~8개다. 비대화식 실행에서 로그인 정보를 읽지 못한 파일은 같은 설정으로 한 번 더 올린다. 4xx 응답은 다시 시도하지 않는다. 조각 목록이나 조각 파일이 없거나 확인한 수가 다르면 판본을 넘기지 않는다 | [Cloudflare R2 지도 저장소](../INFRASTRUCTURE-MIGRATION-CANON.md#cloudflare-r2-지도-저장소) |
+| [`demo-data.mjs`](demo-data.mjs) | 시연 기록 넣기와 지우기 | [운영 DB 마이그레이션](../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) · 안내: [시연 순서](../DEMO-SCRIPT.md#시연-기록-넣기와-지우기) |
+| [`argos-copy-defaults.mjs`](argos-copy-defaults.mjs) | 운영 화면이 보는 저장소 문구(`src/shared/argos-copy`)를 네 언어 판과 규칙에서 다시 만들기. DB를 읽지 않는다 | [아르고스 문구](../OPERATOR-SECURITY-CANON.md#아르고스-문구) |
+| [`seoul-tour-list.mjs`](seoul-tour-list.mjs) | 운영 화면의 관광코스 목록 `src/shared/seoul-tours/tours.json`을 지도의 코스 목록에서 만들기. DB를 읽지 않는다 | [서울 관광코스](../QUEST-COURSE-CANON.md#서울-관광코스) |
+| [`pack-deploy.mjs`](pack-deploy.mjs) | [워커 빌드](../cloudflare/build.mjs)가 광주 지도 자료의 배포용 사본을 정리할 때 쓰는 함수 | [클라우드플레어 워커](../INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커) |
+| [`app-icon/build.mjs`](app-icon/build.mjs) | 앱 아이콘 모두 만들기 | [앱 아이콘](../design/UI-CANON.md#앱-아이콘) |
+| [`app-name.mjs`](app-name.mjs) | 스토어와 앱의 이름, 번들 ID | [앱 이름](../AGENTS.md#앱-이름) |
 | [`prepare-android-app-links.mjs`](prepare-android-app-links.mjs) | APK 서명과 웹의 App Links 선언 대조 | [서명과 도메인 대조](../ANDROID-DELIVERY-CANON.md#서명과-도메인-대조) |
 | [`reset-operator-authenticator.mjs`](reset-operator-authenticator.mjs) | 혼자인 최고관리자처럼 CMS에서 해제할 사람이 없을 때 그 아이디의 인증 앱 등록을 지우고 운영 로그인을 닫는다. 기록에 DB 소유자로 남는다. 사용자가 자기 맥에서 `vercel env run -e production -- node scripts/reset-operator-authenticator.mjs admin`으로 실행한다 | [최고관리자 계정](../OPERATOR-SECURITY-CANON.md#최고관리자-계정) |

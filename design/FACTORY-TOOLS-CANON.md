@@ -63,6 +63,18 @@
 | 구역 모형 만들기 | `node game-map/tools/factory/landmarks/instances.mjs --zone <구역> --check` · [모형 기록](../game-map/tools/factory/landmarks/write-models.mjs) | 건물 명단, 외벽 설정, 전용 모형과 사진 판정 | 통과하면 `--check`를 붙여도 `landmarks/models/<구역>/`과 `landmarks/models/links-<구역>.json`을 쓴다. [연결 검사](../game-map/tools/factory/landmarks/ownership.test.mjs)에서 명소와 건물의 관계를 확인한다. |
 | 배포용 모형 확인 | `npm run build:map` · [지도 빌드](../game-map/vite.config.js) · [모형 미리 만들기](../game-map/tools/bake-landmarks.mjs) | 작업 사본의 서울 지도와 `buildings/current.json`에 연결된 모형 | 빌드 출력 `public/game-map/cities/seoul/buildings/meshes/`와 같은 빌드의 `buildings/current.json`에서 조각 번호와 모형 파일을 대조한다. |
 
+### 명소 명단과 참고자료
+
+- **명단이 먼저다.** 서울 40구역의 [명소 근거표](../records/SEOUL-SOURCES-20261212.md#랜드마크-근거)와 사용자가 준 자료에서 [명단](../game-map/tools/factory/landmarks/roster.py)을 만든다. 명단에서 빼는 일은 사용자만 정한다.
+- **만든 담당과 판정하는 담당을 나눈다.** 완성 판정에는 실물 사진과 우리 화면을 같은 방향에서 나란히 놓은 그림이 있어야 한다.
+- **받은 자료를 쓰지 않았으면 이유를 적는다.** 이유가 빈 명소는 완성이 되지 않는다.
+- **필요한 면을 먼저 적는다.** [면](../game-map/tools/factory/landmarks/faces.py)은 정면, 왼쪽, 오른쪽, 뒤, 지붕, 입구, 특징 부위다. 자료가 모자라는지는 어느 면이 비었는지로 정한다.
+- **빈 면은 정한 순서로 찾는다.** 사용자가 준 자료 → 건축물대장과 건물 윤곽·높이 → 국가유산청·서울시·시설 공식 누리집 → 설계사무소와 건축 매체 → 위키미디어 공용 같은 공개 사진 → 거리와 항공 사진 → 드론과 답사 영상이다. 한국어 이름으로 나오지 않으면 영어 이름, 옛 이름, 주소, 설계자 이름으로 다시 찾는다. [장부](../game-map/tools/factory/landmarks/ledger.py)는 앞 단계의 기록이 없으면 다음 단계의 자료를 받지 않는다.
+- **같은 건물인지 두 가지로 확인한다.** 간판, 주소, 길 모양, 옆 건물 가운데 둘이 맞은 사진만 면을 채운 것으로 센다. 고쳐 짓기 전 사진은 최근 사진과 대조해 거른다.
+- **일곱 단계를 다 찾은 기록이 있어야 `자료 없음`으로 적는다.** 그 면만 윤곽과 높이에 맞춰 만들고 기록에 추정으로 적는다. 화면에는 `미완성`이나 `추정` 표시를 넣지 않는다.
+
+2026-12-19에 정한 [서울 명소 규칙](../records/SEOUL-LANDMARK-RULES-20261219.md)에서 지금 도구가 지키는 것을 옮겼다.
+
 ## 사진 출처와 복구
 
 [사진 보관 기준](TERRAIN-DATA-CANON.md#사진과-이미지-보관) · [서울 명소 사진 출처](../SOURCE-INDEX.md#서울-명소-사진)

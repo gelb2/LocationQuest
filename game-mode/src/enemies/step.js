@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#웨이브)
 // 한 걸음의 적: 옮기고, 부품을 움직이고, 쏘게 하고, 궤도에 깔리는지 본다.
 import { field } from '../field/hook.js';
 import { late } from '../late.js';

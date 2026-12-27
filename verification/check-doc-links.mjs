@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gradeOf, inspectRank, inspectTranslations } from './doc-rank.mjs';
 import { isProjectDocument } from './document-authority.mjs';
 
 // The root references/ holds preserved copies of other repositories; a skill's references/ folder is checked.
@@ -120,10 +121,9 @@ export function inspectDocumentLinks(root) {
     }
   }
 
-  // 2. 관계도·정본·스킬·에이전트 안내에 적은 코드 경로
+  // 2. 문서에 적은 코드 경로. 지난 기록과 영문판은 쓰던 때의 경로를 둔다.
   const rootNames = new Set(files.map(path => path.split("/")[0]));
-  const canonDocs = docs.filter(path => path === 'CANONICAL.md' || path === 'AGENTS.md' || /CANON\.md$/u.test(path) ||
-    path.startsWith('design/') || path.startsWith('.agents/') || path.startsWith('.claude/') || path.endsWith('README.md'));
+  const canonDocs = docs.filter(path => path.endsWith('.md') && !path.endsWith('.en.md') && (path.endsWith('README.md') || gradeOf(read(path)) !== '기록'));
   for (const doc of canonDocs) {
     const text = stripFences(read(doc));
     for (const { 0: whole, 1: token, index } of text.matchAll(/`([^`\n]+)`/gu)) {
@@ -180,7 +180,13 @@ export function inspectDocumentLinks(root) {
   const reached = new Set(roots.filter(path => linksTo.has(path)));
   for (const source of reached) for (const path of linksTo.get(source)) reached.add(path);
   const unreachable = docs.filter(doc => !reached.has(doc));
-  return { docs: docs.length, modules: modules.length, errors, unreachable };
+  for (const doc of unreachable.filter(path => path.endsWith('.md'))) errors.push(`${doc}: 어느 문서에서도 닿지 않습니다. 담당 정본이나 관계도에서 링크하세요.`);
+
+  // 6. 문서의 위계와 코드 주석, 국문과 영문의 짝
+  const rank = inspectRank({ files, docs, read, anchorsOf, strip: stripFences });
+  const translations = inspectTranslations({ docs, read, strip: stripFences });
+  errors.push(...rank.errors, ...translations.errors);
+  return { docs: docs.length, modules: modules.length, comments: rank.comments, pairs: translations.pairs, behind: translations.behind, errors, unreachable };
 }
 
 // 기능·계층마다 담당 정본을 하나씩 가리키는 폴더
@@ -196,13 +202,13 @@ export function moduleDirectories(root, files = listFiles(root)) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const { docs, modules, errors, unreachable } = inspectDocumentLinks(resolve(process.argv[2] ?? dirname(dirname(fileURLToPath(import.meta.url)))));
-  if (unreachable.length) console.log(`시작 문서에서 연결되지 않은 문서 ${unreachable.length}편\n` + unreachable.join('\n'));
+  const { docs, modules, comments, pairs, behind, errors } = inspectDocumentLinks(resolve(process.argv[2] ?? dirname(dirname(fileURLToPath(import.meta.url)))));
+  if (behind.length) console.log(`번역이 밀린 영문판 ${behind.length}편\n` + behind.join('\n'));
   if (errors.length) {
     console.error(errors.join('\n'));
     console.error(`문서·코드 연결 오류 ${errors.length}건`);
     process.exitCode = 1;
   } else {
-    console.log(`문서 ${docs}편의 링크·코드 경로와 모듈 ${modules}곳의 담당 정본 링크를 확인했습니다.`);
+    console.log(`문서 ${docs}편의 링크·코드 경로·위계, 코드 주석의 문서 링크 ${comments}곳, 모듈 ${modules}곳의 담당 정본, 영문판 ${pairs}편의 짝을 확인했습니다.`);
   }
 }

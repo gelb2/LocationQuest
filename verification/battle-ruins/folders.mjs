@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';

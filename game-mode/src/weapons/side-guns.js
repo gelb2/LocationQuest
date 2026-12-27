@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#표적과-건카메라)
 // 부포: 자리에 단 무기마다 제 표적을 고르고 스스로 겨눠 쏜다.
 import * as THREE from '../compat/three.js';
 import { FCS_SPECS } from '../enemies/assets.js';

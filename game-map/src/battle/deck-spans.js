@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 다리를 교각 자리에서 칸으로 나눈다. 칸마다 자리·크기·체력을 갖는다.
 import { boxOf } from '../mapped/area-index.js';
 import { bridgeRails, deckThickness } from '../mapped/bridge-details.js';

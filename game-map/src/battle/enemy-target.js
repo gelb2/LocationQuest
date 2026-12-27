@@ -1,4 +1,4 @@
-// 정본: [수동 전술 지정 타격](../../../game-mode/README.md#수동-전술-지정-타격)
+// 정본: [수동 전술 지정 타격](../../../design/BATTLE-CANON.md#수동-전술-지정-타격)
 /**
  * 적이 누구를 노리는지 정하는 한 곳이다. `field.enemyTarget(kind, country, by)` 의 `kind` 는 `heavy`·`light`·`air`·`jet` 이다.
  * `by` 는 쏘는 적이다. 전투기가 등장하기 전에 들어올 길을 정할 때는 아직 없어 undefined 다.

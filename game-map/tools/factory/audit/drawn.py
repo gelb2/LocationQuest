@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """drawn.mjs가 지도 장면에서 꺼낸 삼각형으로 높이·윤곽·재질을 다시 잰다. 제작기가 적은 값은 쓰지 않는다."""
 from hashlib import sha256
 import json

@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 궤도 아래에 깔린 적: 체력이 줄고 차체가 우그러지며, 전차는 느려진다.
 import * as THREE from '../compat/three.js';
 import { audio } from '../audio/index.js';

@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 // 잡음 줄, 그래프, 번쩍임. 그리는 값은 오프닝 v9의 숫자 그대로다.
 import { ARD_DUR, BBC_DUR, T_ARD_START, T_BBC_START, T_CNN_START, T_OVERRIDE, T_SEOUL_LOCK, T_SIGNAL_LOSS } from './timeline.js';
 

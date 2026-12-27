@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#장시간-플레이-최적화-계획)
 // 문서가 시작되기 전에 설치한다. 초기화와 전투를 분리하고 전투 시간에는 계측기를 다시 끄지 않는다.
 export function installMeter() {
   let run, warm = 0, stopped = false;

@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 궤도와 바퀴가 닿는 곳의 접촉 그림자.
 import * as THREE from 'three';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';

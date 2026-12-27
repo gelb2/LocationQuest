@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 지상역의 승강장과 지붕(world-real/street-rails.js). 8m 토막마다 체력이 있어 맞은 토막만 무너진다.
 // 땅에 선 토막은 건물처럼 전차를 막고, 고가 위의 토막은 밑으로 지나간다. 받치던 상판이 끊기면 함께 떨어진다.
 import { blank } from '../gpu-arrays.js';

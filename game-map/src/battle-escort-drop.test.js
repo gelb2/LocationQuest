@@ -1,4 +1,4 @@
-// 정본: [호위전차](../../game-mode/README.md#호위전차)
+// 정본: [호위전차](../../design/BATTLE-CANON.md#호위전차)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';

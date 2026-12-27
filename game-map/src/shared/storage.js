@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 발사·피격·무전 중에는 키마다 마지막 상태만 표시한다. 직렬화도 저장 시점까지 미룬다.
 export function battleStorage(target) {
   if (target === undefined) {

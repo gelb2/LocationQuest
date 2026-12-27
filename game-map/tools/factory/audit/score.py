@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """사진으로 정답을 정한 봉인 표본으로, 헐린 건물을 놓친 비율과 멀쩡한 건물을 지운 비율을 낸다.
 
   score.py <실행 폴더> <truth.json> <sample.json> <자세한 결과를 쓸 봉인 폴더>

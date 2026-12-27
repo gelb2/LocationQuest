@@ -1,4 +1,4 @@
-// 정본: [서울 건물 자동 제작기](../README.md)
+// 안내: [서울 건물 자동 제작기](../README.md)
 // 한 구역을 일부만 다시 만들어도 이전에 발행한 다른 조각의 판정과 모형은 남긴다.
 import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, linkSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';

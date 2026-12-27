@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 한강을 건너는 다리는 부서지지 않는다(사용자 지시). 어느 다리가 한강에 걸쳤는지는 하천 기록의 한강 면으로 가리고, tools/battle-starts.mjs 가 han.json 에 적는다.
 import { areaIndex } from '../mapped/area-index.js';
 import { sections } from '../mapped/viaducts.js';

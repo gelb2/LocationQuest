@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#장시간-플레이-최적화-계획)
 // 실행 인수는 계측판 주소, 비어 있는 출력 경로, chrome 또는 webkit.
 import { launchGameChrome } from '../cheat/chrome.mjs';
 import { webkit } from 'playwright-core';

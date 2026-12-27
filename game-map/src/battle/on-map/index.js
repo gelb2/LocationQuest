@@ -1,4 +1,4 @@
-// 정본: [공용 지도와 두 모드](../../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드) · [지도 전투](../../../../game-mode/README.md#지도-전투)
+// 정본: [공용 지도와 두 모드](../../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드) · [지도 전투](../../../../design/BATTLE-CANON.md)
 import { unitLayer } from '../../shared/unit-layers.js';
 import { gatherLights } from '../../world-real/map/first-picture.js';
 import { preparationNews } from '../../world-real/preparation-news.js';

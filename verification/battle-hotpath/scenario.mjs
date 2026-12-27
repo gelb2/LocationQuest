@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#장시간-플레이-최적화-계획)
 import assert from 'node:assert/strict';
 
 // 남부순환로 출발점. 공용 지도 -18_8 조각의 봉림교 중심까지 약 84m다.

@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 집계에 사용한 원본 프레임을 동네별로 보존한다. 압축을 풀면 두 집계 대본을 다시 실행할 수 있다.
 // RESULTS=.local-data/review node verification/battle-ruins/archive.mjs
 import assert from 'node:assert/strict';

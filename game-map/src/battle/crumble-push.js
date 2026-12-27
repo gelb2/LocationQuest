@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 전차와 호위전차가 건물을 미는 걸음. 버틴 시간은 건물 기록에 쌓이고, 다 차면 무너뜨린다.
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { field } from '../../../game-mode/src/field/hook.js';

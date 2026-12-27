@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 전투 단추가 쉬는 규칙. 숨기고 깨우는 일은 두 모드가 함께 쓰는 shared/idle.js 가 한다.
 import { mountIdle as mount } from '../shared/idle.js';
 

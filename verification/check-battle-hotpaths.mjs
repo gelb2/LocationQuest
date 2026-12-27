@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../design/BATTLE-CANON.md#장시간-플레이-최적화-계획)
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { sourcePath, battlePath, inspectSource } from './battle-hotpath/scan.mjs';

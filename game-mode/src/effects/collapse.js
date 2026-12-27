@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#무너지는-순서)
 // 무너지는 건물: 맞아서 떠는 벽, 떨어지는 층, 구르는 덩어리와 부스러기.
 import * as THREE from '../compat/three.js';
 import { field } from '../field/hook.js';

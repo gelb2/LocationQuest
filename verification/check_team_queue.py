@@ -1,6 +1,6 @@
 """Ships wait in the order they were asked for, and a ship commits the folder at the moment of asking so its owner keeps working.
 Everything happens in a disposable repository with gh, npm and npx replaced by stand-ins; the release stops at a coordinator hold.
-정본: [조정자 안내](../.agents/team/COORDINATOR.md#배포-순서와-작업-폴더)"""
+안내: [조정자 안내](../.agents/team/COORDINATOR.md#배포-순서와-작업-폴더)"""
 import os
 from pathlib import Path
 import shutil

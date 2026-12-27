@@ -1,4 +1,4 @@
-// 정본: [서울 건물 자동 제작기](../../../tools/factory/README.md)
+// 안내: [서울 건물 자동 제작기](../../../tools/factory/README.md)
 // 빌드 때 미리 세운 명소 모형 묶음(조각마다 파일 하나). 브라우저가 partsModel을 부르는 대신 꼭짓점을 그대로 읽는다.
 // 값은 지도가 세워 GPU에 올리는 바이트와 같다(잃는 것 없음). 부품의 방향과 색은 지도가 쓰는 4바이트로 미리 바꾼다(smallParts).
 //   [u32 머리 길이][머리 JSON][흐름…]   머리: { v: 3, models: [{ key, sign, triangles, trees, parts?, wall? }], sizes: [흐름마다 항목 수] }

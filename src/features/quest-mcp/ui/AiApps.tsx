@@ -1,5 +1,5 @@
 'use client'
-// 정본: [연결 안내](../../../../USER-LLM-CANON.md#연결-안내) · [참가자 AI 연결 안내](../../../../AI-CONNECT-GUIDE.md)
+// 정본: [연결 안내](../../../../USER-LLM-CANON.md#연결-안내) · 안내: [참가자 AI 연결 안내](../../../../AI-CONNECT-GUIDE.md)
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { usePathname } from 'next/navigation'
 import { ButtonLink } from '@/shared/ui/ButtonLink'

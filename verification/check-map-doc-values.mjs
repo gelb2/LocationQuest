@@ -75,8 +75,8 @@ assert.equal(Number(value(battle, /짧은 효과음은 동시에 (\d+)개/u, '�
 assert.equal(Number(value(battle, /교체된 소리는 최대 (\d+)개/u, '감쇠 상한')[0]), MAX_EFFECT_SOURCES);
 assert.equal(Number(value(battle, /조절 노드를 각각 (\d+)개/u, '재사용 노드 상한')[0]), idle);
 
-const othersPercent = source => Number(value(source, /압축기 뒤에서 (\d+)%로 낸다/u, '다른 효과음의 크기')[0]);
-const percent = othersPercent(battle);
-assert.equal(othersPercent(read('../game-mode/README.md')), percent, '게임 모드 안내의 효과음 크기');
+const percents = [battle, read('../game-mode/README.md')].flatMap(source => [...source.matchAll(/압축기 뒤에서 (\d+)%로 낸다/gu)].map(match => Number(match[1])));
+assert.equal(new Set(percents).size, 1, '효과음 크기를 적은 문장이 없거나 서로 다릅니다.');
+const [percent] = percents;
 assert.equal(percent / 100, Number(value(read('../game-mode/src/audio/index.js'), /^const OTHERS = ([\d.]+);$/mu, '코드의 효과음 크기')[0]), '효과음 크기');
-console.log('시각·첫 화면이 오가는 시간·웨이브·배율·정류장·출발 시각·모형과 효과음 수·재생 상한·효과음 크기을 대조했습니다.');
+console.log('시각·첫 화면이 오가는 시간·웨이브·배율·정류장·출발 시각·모형과 효과음 수·재생 상한·효과음 크기를 대조했습니다.');

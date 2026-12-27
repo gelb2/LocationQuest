@@ -1,6 +1,6 @@
 # 납작하게 서 있던 고층 건물 205채
 
-[기록](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · [층수와 높이의 순서](../design/TERRAIN-DATA-CANON.md) · [판정 규칙](../game-map/tools/factory/facts/README.md)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-25 · [PRD](../PRD.md) · [층수와 높이의 순서](../design/TERRAIN-DATA-CANON.md) · [판정 규칙](../game-map/tools/factory/facts/README.md)
 
 서울 지도에서 5층 이상인데 층당 2m가 안 되는 건물 205채를 고쳤다. 183채는 높이, 20채는 층수, 2채는 둘 다 틀렸다. 롯데캐슬클래식 112동은 27층인데 3.6m로 서 있었다.
 

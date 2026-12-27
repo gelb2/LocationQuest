@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#표적과-건카메라)
 // 주포의 조준: 표적을 고르고, 겨눌 점을 정하고, 포탑과 포신을 정해진 속도로 돌리고, 맞으면 쏜다.
 import * as THREE from '../compat/three.js';
 import { mainFcsLine } from '../enemies/assets.js';

@@ -1,4 +1,4 @@
-// 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+// 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 // node street.mjs near <sample.json> <출력 폴더>    표본 건물마다 카카오맵 로드뷰 공개 링크를 열어 둘레의 촬영 지점을 near.json에 적는다
 // node street.mjs shoot <views.json> <출력 폴더>    정한 촬영 지점과 방향으로 열어 <건물>.png를 남긴다([{ id, panoid, pan, tilt }])
 // 로그인과 키 없이 누구나 여는 화면만 쓴다. 사진은 검수 판정에만 쓰고 저장소와 배포에 넣지 않는다.

@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 차를 움직인다. 길 선에 탄 차는 선을 따라가고, 풀린 차는 덜 위험한 방향을 골라 바퀴를 꺾는다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { headX, headZ } from './driver-car.js';

@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../game-mode/README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../design/BATTLE-CANON.md#음악-플레이어)
 /** 휴대전화 전투에서는 음악 플레이어와 시계 가운데 하나만 편다. 휴대전화와 태블릿에서 멈추거나 명령을 열면 판을 접는다. */
 export function keepOnePanel(player, body = document.body) {
   // 편 판을 body 에 적는다. 화면은 이 표지만 보고 자리를 비켜, 말풍선과 무전이 바뀔 때 다시 찾지 않는다.

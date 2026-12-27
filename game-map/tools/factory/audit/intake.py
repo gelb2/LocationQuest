@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """제작기가 모듈마다 쓴 파일을 검수용 한 폴더(실행 폴더)로 모은다. 값은 옮기기만 하고 빠진 것은 빈 채로 두어 검사가 잡게 한다."""
 from collections import Counter, defaultdict
 import gzip

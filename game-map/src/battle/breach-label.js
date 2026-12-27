@@ -1,4 +1,4 @@
-// 정본: [수동 전술 지정 타격](../../../game-mode/README.md#수동-전술-지정-타격)
+// 정본: [수동 전술 지정 타격](../../../design/BATTLE-CANON.md#수동-전술-지정-타격)
 // Breach 글자의 한 바퀴: 숫자를 찍고 점 셋을 붙인 뒤 지우고, `recharging` 을 두 번 찍고 다시 숫자를 찍는다. 100%는 가만히 둔다.
 export const typeMs = 70, holdMs = 700, dotMs = 350, gapMs = 250;
 export const word = 'recharging';

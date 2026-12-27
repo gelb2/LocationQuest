@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 가로등·신호등·전신주·거리 상자. 지도와 같은 모형을 미리 만들어 두고, 한 자리에 선 부품을 묶어 함께 넘긴다.
 import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';

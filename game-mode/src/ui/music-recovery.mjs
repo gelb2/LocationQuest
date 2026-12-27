@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../design/BATTLE-CANON.md#음악-플레이어)
 // 같은 탭의 지도 복구에서 한 번만 읽는다. 음량과 음소거는 기존 소리 설정을 쓴다.
 const key = 'lq-map-music-recovery';
 

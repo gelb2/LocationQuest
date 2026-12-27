@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 플레이어가 적는 말과 재생 단추. 음악이 들리는지를 게임 화면에 알린다.
 import { soundLevel } from '../../audio/mix.js';
 import { label, write } from './words.js';

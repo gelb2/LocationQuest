@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { Vector3 } from 'three';
 import { locate } from './shown.js';

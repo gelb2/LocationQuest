@@ -1,4 +1,4 @@
-// 정본: [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md#광고-자리-후보)
+// 기록: [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md#광고-자리-후보)
 // 지도 조각 자료에서 광고 자리 후보를 센다. 지도 화면과 같은 함수(tileScene, stopSites)로 정류장 쉘터를 고른다.
 // 사용: node research/billboard-ad-poc/slots.mjs [조각 폴더] [결과 JSON]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

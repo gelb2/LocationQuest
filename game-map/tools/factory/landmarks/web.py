@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """무료 공개 API 호출 공통부: 신원 표시 헤더, 호출 간격, 한도 초과 재시도, 호출 기록."""
 import json
 import time

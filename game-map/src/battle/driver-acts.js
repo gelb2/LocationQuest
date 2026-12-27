@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 차의 상태마다 하는 일: 달리기, 멈춤, 우회, 겁먹음, 돌진, 떨어짐.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';

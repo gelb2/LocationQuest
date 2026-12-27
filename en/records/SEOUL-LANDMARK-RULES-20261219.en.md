@@ -1,6 +1,6 @@
 # Seoul landmark rules
 
-[안내](../../CANONICAL.md#문서-등급) · [PRD](../../PRD.md) · English translation · [한국어 원문](../../records/SEOUL-LANDMARK-RULES-20261219.md) · [LQM analysis](LQM-ANALYSIS-20261219.en.md) · [Technical review of the Reddit comments](REDDIT-REVIEW-20261216.en.md)
+[안내](../../CANONICAL.md#문서-등급) · [PRD](../../PRD.md) · English translation · Current rules: [명소 명단과 참고자료](../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료) · [한국어 원문](../../records/SEOUL-LANDMARK-RULES-20261219.md) · [LQM analysis](LQM-ANALYSIS-20261219.en.md) · [Technical review of the Reddit comments](REDDIT-REVIEW-20261216.en.md)
 
 **When Seoul is rebuilt, landmarks and major buildings must not turn into generated buildings: each landmark gets a status record on the server, and the screen draws the best version made so far.** The rules below are not implemented yet.
 

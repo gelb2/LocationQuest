@@ -71,7 +71,7 @@ Show the participant interface on one phone and the operations CMS on one laptop
 
 The script adds demo records to the public courses. The course map, distance and duration, neighborhood stamps, and photo spots on the 3D map are tied to the course name. Creating a separate program with a different name would leave its course card showing only `장소 8곳` (8 locations), with no map.
 
-Run the script with a database owner connection. When the coordinator runs it on their Mac using `vercel env run -e production`, the [owner connection module](../scripts/owner-connection.mjs) selects the direct owner connection supplied by the Neon integration. If the connection uses the web runtime role (`lq_web`), the script stops with `…은 DB 소유자가 아닙니다.` (… is not the database owner.) and writes nothing. Without `--apply`, the script performs the same operations, rolls them back, and shows only the resulting counts. Run the commands from the directory linked to the Vercel project after `npm ci` completes.
+Run the script with a database owner connection. When the coordinator runs it on their Mac using `vercel env run -e production`, the [owner connection module](../scripts/owner-connection.mjs) selects the direct owner connection supplied by the Neon integration. If the connection uses the web runtime role (`lq_web_cf`), the script stops with `…은 DB 소유자가 아닙니다.` (… is not the database owner.) and writes nothing. Without `--apply`, the script performs the same operations, rolls them back, and shows only the resulting counts. Run the commands from the directory linked to the Vercel project after `npm ci` completes.
 
 ```sh
 vercel env run -e production -- node scripts/demo-data.mjs                 # Count existing demo records

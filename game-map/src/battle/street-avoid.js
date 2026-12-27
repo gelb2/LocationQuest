@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 보행자가 비켜설 자리. 우리 전차, 살아 있는 적 차량과 호위전차 둘레를 비운다.
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { enemies } from '../../../game-mode/src/enemies/assets.js';

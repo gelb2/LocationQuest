@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 음악 플레이어가 함께 쓰는 이름과 계산. 상태는 없다.
 /** 이 기기에 저장하는 이름. */
 export const PLACE = 'lq-music-position', TRACK = 'lq-music-track', BATTLE_TRACK = 'lq-music-track-battle', OPEN = 'lq-music-open', MODE = 'lq-music-mode';

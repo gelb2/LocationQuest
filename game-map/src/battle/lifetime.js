@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 import { Group } from 'three';
 import { sceneLifetime, sceneResources } from '../webgl-resources.js';
 

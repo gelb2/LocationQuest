@@ -1,4 +1,4 @@
-// 정본: [파괴](../../game-mode/README.md#파괴)
+// 정본: [파괴](../../design/BATTLE-CANON.md#파괴)
 // 지도가 건물 벽 대신 모형을 세운 자리가 맞을 때를 본다. 인스턴스로 선 명소 건물은 자기 삼각형으로 무너지고,
 // 동상 아래의 지하 전시관 '세종이야기'와 부품이 없는 자리에는 보통 건물이 나타나지 않는다.
 import assert from 'node:assert/strict';

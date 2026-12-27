@@ -1,4 +1,4 @@
-// 정본: [네 언어](../../../../../game-mode/README.md#네-언어)
+// 정본: [네 언어](../../../../../design/BATTLE-CANON.md#네-언어)
 // 탐색(일반모드)의 일본어 문구와 장소 이름. 전투 문구 파일(../ja.js)에 있는 말은 적지 않는다.
 export const ui = {
   'LocationQuest · 서울 탐색과 ARGOS': 'LocationQuest・ソウル探索とARGOS',

@@ -1,5 +1,5 @@
 #!/bin/bash
-# 정본: [음악 플레이어](../README.md#음악-플레이어)
+# 정본: [음악 플레이어](../../design/BATTLE-CANON.md#음악-플레이어)
 # 끝과 처음이 이어지는 곡(48kHz WAV)을 같은 길이의 조각으로 나눠 Ogg Opus와 AAC로 만든다.
 # 조각마다 앞뒤 0.1초를 더 담는다(src/ui/song-file.js 의 EDGE). 첫 조각의 앞은 곡의 끝, 마지막 조각의 뒤는 곡의 처음이다.
 # 쓰는 법: game-mode/tools/cut-music.sh 원본.wav ReturnVector 28

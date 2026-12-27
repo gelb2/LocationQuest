@@ -1,4 +1,4 @@
-// 정본: [탱크와 적을 그리는 방법](../game-mode/README.md#탱크와-적을-그리는-방법)
+// 안내: [탱크와 적을 그리는 방법](../game-mode/README.md#탱크와-적을-그리는-방법)
 // node verification/check-unit-reuse.mjs <로컬 주소> <기록 폴더> chrome|webkit
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';

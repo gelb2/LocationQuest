@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 눌리거나 터진 차와 버스. 원본의 차량 압사 효과로 납작해지고, 터진 차체는 그을려 남는다.
 import * as THREE from 'three';
 import { audio } from '../../../game-mode/src/audio/index.js';

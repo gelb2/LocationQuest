@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#주행-입력과-길-막힘)
 // 전차가 땅에 앉는 자세: 네 궤도 밑의 높이로 차체의 높이와 기울기를 정하고, 비탈에서 느려지고, 주포 반동에 흔들린다.
 import { sampleSurfaceHeight } from '../enemies/combat.js';
 import { field } from '../field/hook.js';

@@ -1,4 +1,4 @@
-// 정본: [지도 전투 조작](../../game-mode/README.md#지도-전투-조작)
+// 정본: [탐색과 전투를 오갈 때](../../design/BATTLE-CANON.md#탐색과-전투를-오갈-때) · 안내: [지도 전투 조작](../../game-mode/README.md#지도-전투-조작)
 import assert from 'node:assert/strict';
 import { getEventListeners } from 'node:events';
 import { readFileSync } from 'node:fs';

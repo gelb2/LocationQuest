@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../design/BATTLE-CANON.md#민간-차량)
 // 민간 차량의 운전(game-map/src/battle/drivers.js)을 바둑판 길에서 돌리고 1초마다 값을 적는다.
 // 다시 적기: node verification/battle-drivers/record.mjs
 // 길 묶음과 길 찾기는 실제 구현을 쓴다. 땅, 다리, 물은 정해 둔 식으로 답하고 눌린 차와 연기는 부른 차례와 값을 적는다.

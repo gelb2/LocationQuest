@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 기본 곡의 유튜브 액자. 유튜브 스크립트 없이 정해진 메시지를 보내 재생하고, 액자가 보내는 시각과 상태를 받는다.
 import { mix, soundLevel } from '../../audio/mix.js';
 import { HOST } from './values.js';

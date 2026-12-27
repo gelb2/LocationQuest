@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 탄이 닿은 것을 찾고 그 결과를 낸다: 우리 전차, 호위전차, 적, 건물, 광고판, 땅.
 import * as THREE from '../compat/three.js';
 import { audio } from '../audio/index.js';

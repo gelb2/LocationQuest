@@ -1,6 +1,6 @@
 import { own } from './own.js';
 import { more } from './more/ko.js';
-// 정본: [네 언어](../../../../game-mode/README.md#네-언어)
+// 정본: [네 언어](../../../../design/BATTLE-CANON.md#네-언어)
 // 한국어 판. 사용자 원문의 뜻·수치·순서를 지키고 영문 표지를 우리말로 옮겼다. 고유 이름은 그대로 둔다.
 export const argos = {
   who: { user: '사용자', sys: '시스템' },

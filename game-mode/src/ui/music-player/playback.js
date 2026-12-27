@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 재생: 틀고 멈추고 옮기고 다음 곡으로 넘긴다. 사용자가 재생을 바라는지와 재생이 막혔는지를 여기서만 바꾼다.
 import { musicErrorRecovery } from '../music-recovery.mjs';
 import { songFrame } from './frame.js';

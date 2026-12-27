@@ -88,6 +88,13 @@ The repository, its folders, and internal code names stay LocationQuest. The ser
 
 The desktop cheat and measurement builds add `.validation` to the end of the bundle ID, and the sandbox build adds `.sandbox` before it. The values are set only in [app-name.mjs](../scripts/app-name.mjs). The web and the apps share the game text, so write `LocationQuest` there. The packaging scripts replace it with the app name in the finished build. The [app name check](../verification/check-app-name.mjs) in `npm run check:fsd` fails if a value in a settings file differs or LocationQuest reappears in an app folder.
 
+## Frame rate work starts with a table (2026-12-27 user directive, absolute rule)
+
+- Do not write a single line of code meant to raise the frame rate before there is a table of what each item contributes. The order is **measure → get the ms of each item by regression → fix only the item at the top of the table → measure again**, repeated until the frame rate reaches 60. [Order of frame rate work](design/RENDERING-STRATEGY-CANON.en.md#order-of-frame-rate-work)
+- Do not ask the user which item to fix. User directive (2026-12-27): "Don't hand work back to me. Analyze it yourselves with regression." Report only the table and the results.
+- Undo any speedup that came from lowering resolution, textures, water rendering, or effects.
+- This applies to every Claude and Codex session and every sub-agent. The commit hook blocks commits that break it. A commit made with `--no-verify` is blocked when it is pushed.
+
 ## Simulators and virtual devices (2026-12-05 user directive, based on Mac storage analysis)
 
 - Reuse existing iOS simulators and Android virtual devices. Do not create a new device for each task.
@@ -98,7 +105,19 @@ The desktop cheat and measurement builds add `.validation` to the end of the bun
 
 ## Closing test browsers
 
+When the map, the game, or exploration changes, the person in charge runs the [cheat validation build](../design/BATTLE-CANON.md#치트-검증판) themselves. The default command is `npm run check:cheat`. Use `npm run check:cheat -- --all-seoul` when the Seoul map changes. Record every check that did not run or failed, fix the cause, and check again.
+
 After the work succeeds, fails, or stops, close any Chrome or Chromium instances launched for this task through normal shutdown and check for remaining processes. Leave browsers opened by the user and processes from other sessions alone. Force-stop a recorded PID only if normal shutdown fails. [Test browser procedure](INFRASTRUCTURE-MIGRATION-CANON.en.md#browsers-used-for-checks)
+
+## Closing out development and production deployments
+
+Before merging, check `.git/team/lock` and any deployment in progress. Check both in the base repository and in the external clone used for the actual deployment. If there is a lock or a development or production deployment is running, do not merge into `develop` or `main`, even for documentation-only changes. Keep the prepared branch. After the deployment finishes and the lock is released, check again right before merging. For a production deployment, also check that its version tag exists on the remote.
+
+Run the [deployment close-out procedure](INFRASTRUCTURE-MIGRATION-CANON.en.md#closing-out-development-and-production-deployments) after each development deployment and after each production deployment. First compare the deployed commit with the result of the run. Clean up your own test files and temporary copies after failures and cancellations too. Delete clean worktrees and work branches in the same task once they are merged and no longer in use. Preserve other workers' files, originals, and recovery data. Report the paths and sizes you deleted, and the paths you kept and why.
+
+When you start a deployment or a test, record the absolute path, owner, base commit, and deletion time of every independent clone, external test folder, and deployment copy created outside the repository. Independent clones do not appear in the base repository's `git worktree list`. Check this list as well when testing ends and when you close out a development or production deployment. Follow the same procedure after failures and cancellations.
+
+Stop the processes you started and confirm that no other process uses those paths. In each clone, compare the remote repository and merged commits, all local branches, linked worktrees, stashes, and uncommitted, untracked, and ignored files. Leave it alone if it is in use, belongs to someone else, or holds work that is not on the remote. Preserve originals, unique evidence, and recovery data, then delete only your own temporary copies and test files that can be recreated. For each path, record its size before deletion, whether anything remains after deletion, and why anything was kept.
 
 ## Reporting cleanup targets to Mac Storage Guardian
 
@@ -116,8 +135,10 @@ First read the task instructions, the [PRD](PRD.en.md), the relevant subordinate
 ## Ban on local leftovers (2026-12-04 user directive)
 
 - Uncommitted changes or leftover worktrees found after a merge into develop or main are marked for elimination and subject to a full code audit (2026-12-26 user directive).
-- Run `bash .agents/team/tools/leftovers.sh` right after every merge into develop and every release to main, and clean up until it prints `남은 것 없음`. While anything is left, the [release command](../.agents/team/unhold.sh) stops before main.
+- Run `bash .agents/team/tools/leftovers.sh` right after every merge into develop and every release to main, and clean up until it prints `남은 것 없음`. The command also runs the [checks that link documents and code](CANONICAL.en.md#checking-links-between-documentation-and-code). While anything is left, the [release command](../.agents/team/unhold.sh) stops before main.
 - When a leftover is found, compare the commits of that worktree and branch with the remote, check all the code changed there against develop, then clean it up and report it.
 - If a project still has local-only commits, branches, or worktrees after the develop merge, main merge, and production release are complete, audit all of its code, documentation, and branches.
 - Remove worktrees whose changes have been merged.
 - Never leave commits, branches, or worktrees only on the local machine.
+- Battle, destruction, and effect objects must come only from ReusePool.dequeue().
+- Calling new, .clone(), or scene.add/remove directly at runtime is banned.

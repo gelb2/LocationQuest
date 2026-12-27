@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """자료 파일에서 구역이나 건물에 걸리는 행을 처음부터 다시 센다. '참고할 데이터 없음'이라는 말은 이 수가 0일 때만 받는다."""
 import csv
 import io

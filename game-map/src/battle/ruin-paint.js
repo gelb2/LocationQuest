@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 파괴에 쓰는 도형과 재질: 외벽 조각의 상자, 파편용으로 나눈 외벽 재질, 깨진 단면의 재질, 잔조각의 벽 색.
 import { Color } from 'three';
 import { bldDmgMat, exposedCoreMat, rubbleMat } from '../../../game-mode/src/world/buildings.js';

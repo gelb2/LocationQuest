@@ -1,4 +1,4 @@
-// 정본: [지도 전투 조작](../../game-mode/README.md#지도-전투-조작)
+// 정본: [명령 메뉴](../../design/BATTLE-CANON.md#명령-메뉴) · 안내: [지도 전투 조작](../../game-mode/README.md#지도-전투-조작)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeCommand } from './battle/command.js';
