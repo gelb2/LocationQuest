@@ -1,5 +1,6 @@
 // 정본: [종교 건물 외관](../../../../../../design/landmarks/FAITH-CANON.md#한국정교회-성-니콜라스-대성당)
 // 한국정교회 성 니콜라스 대성당(조창한 설계, 1968): 네 팔에 활꼴 지붕을 얹은 십자 평면의 가운데에 초록 동판 돔이 선 비잔틴 성당. 앞에는 아치 셋의 현관이 있고 그 왼쪽에 종 다섯을 단 아치 종탑이 따로 선다.
+// 흰 벽은 지도의 한낮 빛에서 L7 명동 낮 사진의 흰 벽 밝기가 나오는 반사율(46%)로 칠한다. 순백으로 칠하면 저녁 해에 하얗게 번진다. 테와 모자이크는 벽과의 밝기 비를 지킨다.
 // 원점은 대조표 윤곽의 가운데이고 동쪽 정면이 +z다. 높이 0은 앞마당이다. 북동쪽 마당에서 찍은 사진 한 장에서 푼 카메라로 높이와 칸 자리를 쟀다.
 import { Mason, face } from '../mason.js';
 import { arc, circle, opening } from '../gothic.js';
@@ -9,7 +10,7 @@ const cz = -3.25, floor = .6, eave = 7.9, base = -2, S = [-1, 1], half = 5.65, a
 
 export function orthodoxNicholas(lib, options) {
   const m = new Mason(lib, options), { fine } = m, n = fine ? 14 : 5, k = fine ? 5 : 2;
-  const white = m.finish('stucco', '#fbfaf6', .3, .4), trim = m.finish('stucco', '#ffffff', .2, .25), brick = m.finish('brick', '#8f4a35', .3, .35), tile = m.finish('roof-tile', '#6a4339', .3, .4), flash = m.finish('concrete', '#8b8d8b', .3, .4), copper = m.finish('metal-cassette', '#8cb8a1', .3, .35), grey = m.finish('concrete', '#969e9b', .35, .5), step = m.finish('stone', '#9c7b66', .35, .5), red = m.finish('roof-tile', '#93493a', .3, .35);
+  const white = m.finish('stucco', '#b5b4b1', .3, .4), trim = m.finish('stucco', '#b8b8b8', .2, .25), brick = m.finish('brick', '#8f4a35', .3, .35), tile = m.finish('roof-tile', '#6a4339', .3, .4), flash = m.finish('concrete', '#8b8d8b', .3, .4), copper = m.finish('metal-cassette', '#8cb8a1', .3, .35), grey = m.finish('concrete', '#969e9b', .35, .5), step = m.finish('stone', '#9c7b66', .35, .5), red = m.finish('roof-tile', '#93493a', .3, .35);
   const glass = { rough: .22, metal: .3, glow: .1 }, matte = { rough: .9, metal: 0 }, dark = '#2b3236', leaf = (f, path, w, color = dark, finish = glass) => m.leaf(f, path.map(([u, y]) => [u, y, w]), color, finish), sheet = (f, path, w, finish, eaves = 9) => m.sheet(f, path.map(([u, y]) => [u, y, w]), finish, [0, 0, 1], { eaves });
   const rect = (a, b, y0, y1) => [[a, y0], [b, y0], [b, y1], [a, y1]], loop = p => [...p, p[0]];
   /** 반폭 h, 시작 높이 y0, 올림 rise의 활꼴. 왼쪽에서 오른쪽으로. */
@@ -20,7 +21,7 @@ export function orthodoxNicholas(lib, options) {
   /** 벽돌을 깐 아치 벽감 안에 흰 판을 세우고 위에 반원 창, 아래에 네모 창을 둔 칸. */
   const bay = (f, u) => {
     const slab = opening(u, .43, floor, 5.78, .43, fine ? 4 : 2), up = opening(u, .25, 5, 5.65, .25, 3), low = rect(u - .25, u + .25, 2.05, 3.8);
-    if (!fine) { leaf(f, opening(u, .8, floor, 6.4, .8, 2), .03, '#7d4030', matte); leaf(f, slab, .05, '#f6f5f0', matte); leaf(f, up, .07); leaf(f, low, .07); return; }
+    if (!fine) { leaf(f, opening(u, .8, floor, 6.4, .8, 2), .03, '#7d4030', matte); leaf(f, slab, .05, '#b1b0ad', matte); leaf(f, up, .07); leaf(f, low, .07); return; }
     const back = -.5, w = back + .22; sheet(f, opening(u, .8, floor, 6.4, .8, k).toReversed(), back, brick, 7.2); m.slab(f, u - .8, u + .8, floor, floor + .03, back, .012, brick, 'ft', { eaves: null });
     m.edge(f, slab, w, back, trim, false, false); m.band(f, opening(u, .27, floor, 5.62, .27, 4), w, slab, w, trim, { eaves: null }); sheet(f, opening(u, .27, floor, 5.62, .27, 4).toReversed(), w - .06, white, 6.2); leaf(f, up, w - .04); leaf(f, low, w - .04); m.slab(f, u - .27, u + .27, 3.8, 3.88, w - .06, w + .02, trim, 'fu', { eaves: null });
   };
@@ -74,8 +75,8 @@ export function orthodoxNicholas(lib, options) {
   for (const [u, h] of porch) if (fine) vault(P, arc(u, h, spring, h, 5), -.85, deep, white, -1);
   for (const u of [-3.84, -1.61, 1.61, 3.84]) { const [x, , z] = m.on(P, u, 0, 0); m.box(x - .12, x + .12, floor, spring, z - .85, z, white, fine ? 'blr' : 'fblr'); if (fine) m.slab(P, u - .12, u + .12, spring - .01, spring, deep, -.85, white, 'u'); }
   // 나무문과 그 위의 성 니콜라스 모자이크.
-  const door = face(.1, front, 0, 1), dw = fine ? -.48 : .02; leaf(door, rect(-1.2, 1.2, floor, 3.5), dw, '#8a5733', matte); leaf(door, arc(0, 1.3, 3.5, 1.3, fine ? 7 : 3), dw, '#d8c07c', { rough: .4, metal: .4, glow: .15 });
-  if (fine) { m.band(door, arc(0, 1.3, 3.5, 1.3, 7), dw + .08, arc(0, 1.3, 3.5, 1.3, 7, .24), dw + .08, m.finish('stucco', '#dccaa6', .2, .3), { eaves: null }); m.bar(door, 0, 3.5, dw + .06, [2.6, .12, .12], '#a8703f', { rough: .7 }); for (const u of [-.6, .6]) for (const [y, h] of [[1.2, .85], [2.6, 1.4]]) m.bar(door, u, y, dw + .04, [.85, h, .06], '#9c653b', { rough: .7 }); m.bar(door, 0, 2.05, dw + .05, [.05, 2.9, .06], '#53331d', { rough: .8 }); mosaic(door, dw + .02); }
+  const door = face(.1, front, 0, 1), dw = fine ? -.48 : .02; leaf(door, rect(-1.2, 1.2, floor, 3.5), dw, '#8a5733', matte); leaf(door, arc(0, 1.3, 3.5, 1.3, fine ? 7 : 3), dw, '#9b8957', { rough: .4, metal: .4, glow: .15 });
+  if (fine) { m.band(door, arc(0, 1.3, 3.5, 1.3, 7), dw + .08, arc(0, 1.3, 3.5, 1.3, 7, .24), dw + .08, m.finish('stucco', '#9e9176', .2, .3), { eaves: null }); m.bar(door, 0, 3.5, dw + .06, [2.6, .12, .12], '#a8703f', { rough: .7 }); for (const u of [-.6, .6]) for (const [y, h] of [[1.2, .85], [2.6, 1.4]]) m.bar(door, u, y, dw + .04, [.85, h, .06], '#9c653b', { rough: .7 }); m.bar(door, 0, 2.05, dw + .05, [.05, 2.9, .06], '#53331d', { rough: .8 }); mosaic(door, dw + .02); }
 
   // ── 앞마당 바닥과 계단.
   m.box(-11.2, 4.4, base, floor, front - .5, 14.4 + .55, m.finish('stone', '#a99d8e', .35, .5), 'fblrt', { eaves: null }); for (let i = 0; i < 4; i++) m.box(-11.2, 4.4, base, floor - .15 * (i + 1) + .001 * i, 14.95 + .32 * i, 14.95 + .32 * (i + 1), step, fine ? 'flrt' : 'ft', { eaves: null });
@@ -105,8 +106,8 @@ export function orthodoxNicholas(lib, options) {
   /** 금빛 바탕의 성인 반신상: 후광, 머리와 수염, 자주색 겉옷, 흰 어깨띠. 바탕의 글자는 작아서 두지 않는다. */
   function mosaic(f, w) {
     const part = (path, dy, color, d) => leaf(f, path.map(([u, y]) => [u, y + dy]), w + d, color, { rough: .5, metal: .1, glow: .1 });
-    part([[-.62, 0], [.62, 0], [.5, .38], [.2, .56], [-.2, .56], [-.5, .38]], 3.57, '#77566a', .01); part(circle(0, .78, .33, 14), 3.57, '#c9a63c', .012); part(circle(0, .78, .29, 14), 3.57, '#ecd98f', .015);
-    part(circle(0, .81, .165, 12), 3.57, '#c4bcab', .018); part([[-.12, .72], [.12, .72], [.13, .84], [.08, .91], [-.08, .91], [-.13, .84]], 3.57, '#c1936c', .021); part([[-.13, .76], [-.11, .62], [0, .53], [.11, .62], [.13, .76], [.07, .73], [-.07, .73]], 3.57, '#cfc8ba', .024);
-    for (const s of S) { part(rect(s * .055 - .022, s * .055 + .022, .8, .825), 3.57, '#3a2c22', .024); part(rect(s * .055 - .032, s * .055 + .032, .845, .857), 3.57, '#7c6650', .024); } part(rect(-.014, .014, .75, .83), 3.57, '#a3764f', .024); part(rect(-.04, .04, .712, .724), 3.57, '#8c5a48', .027); for (const s of S) { part([[s * .1, .54], [s * .24, .5], [s * .16, 0], [s * .02, 0]], 3.57, '#e6e0d0', .018); for (const y of [.36, .16]) { part(rect(s * (.06 + y * .17) - .012 + s * .03, s * (.06 + y * .17) + .012 + s * .03, y - .05, y + .05), 3.57, '#4d3a48', .021); part(rect(s * (.06 + y * .17) - .04 + s * .03, s * (.06 + y * .17) + .04 + s * .03, y - .012, y + .012), 3.57, '#4d3a48', .021); } } part(rect(.18, .42, .1, .4), 3.57, '#efe9d8', .026); part(rect(.24, .36, .17, .33), 3.57, '#5d8a72', .03);
+    part([[-.62, 0], [.62, 0], [.5, .38], [.2, .56], [-.2, .56], [-.5, .38]], 3.57, '#543b4a', .01); part(circle(0, .78, .33, 14), 3.57, '#907628', .012); part(circle(0, .78, .29, 14), 3.57, '#aa9c65', .015);
+    part(circle(0, .81, .165, 12), 3.57, '#8c867a', .018); part([[-.12, .72], [.12, .72], [.13, .84], [.08, .91], [-.08, .91], [-.13, .84]], 3.57, '#8a684c', .021); part([[-.13, .76], [-.11, .62], [0, .53], [.11, .62], [.13, .76], [.07, .73], [-.07, .73]], 3.57, '#948f85', .024);
+    for (const s of S) { part(rect(s * .055 - .022, s * .055 + .022, .8, .825), 3.57, '#271d15', .024); part(rect(s * .055 - .032, s * .055 + .032, .845, .857), 3.57, '#574737', .024); } part(rect(-.014, .014, .75, .83), 3.57, '#745336', .024); part(rect(-.04, .04, .712, .724), 3.57, '#633e31', .027); for (const s of S) { part([[s * .1, .54], [s * .24, .5], [s * .16, 0], [s * .02, 0]], 3.57, '#a5a195', .018); for (const y of [.36, .16]) { part(rect(s * (.06 + y * .17) - .012 + s * .03, s * (.06 + y * .17) + .012 + s * .03, y - .05, y + .05), 3.57, '#352731', .021); part(rect(s * (.06 + y * .17) - .04 + s * .03, s * (.06 + y * .17) + .04 + s * .03, y - .012, y + .012), 3.57, '#352731', .021); } } part(rect(.18, .42, .1, .4), 3.57, '#aca79b', .026); part(rect(.24, .36, .17, .33), 3.57, '#416250', .03);
   }
 }
