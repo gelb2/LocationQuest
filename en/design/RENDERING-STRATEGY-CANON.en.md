@@ -223,6 +223,29 @@ On 2026-12-24, from 23:46 to 23:50, each element was hidden on its own on the Ga
 
 The log is the only single element whose saving exceeded its standard error in both runs. No saving was confirmed for the others.
 
+#### Savings per kind at the highest camera
+
+On 2026-12-27, a battle at the Yongsan start point was measured in Chrome on a Galaxy S25 FE with the v1.0.72 candidate and the camera at its highest, 185 m. Each round shuffled the order and stopped drawing one kind at a time for 1.7 seconds. Two sets of kinds ran six rounds each. The unchanged frame took 28.6 ms in the first set and 30.8 ms in the second. Values are the difference from the unchanged frame of the same round, with its standard error.
+
+| Removed | Frame time saved (ms) | CPU time saved (ms) |
+| --- | --- | --- |
+| All battle objects except smoke | 10.6±1.2 | 10.2±1.0 |
+| All street objects | 5.2±1.1 | 5.3±0.7 |
+| On-screen text and buttons | 2.7±1.0 | 1.7±0.7 |
+| All smoke, flames, and mushroom clouds | 1.5±1.0 | 1.1±0.7 |
+| Building walls | 1.4±1.0 | 1.3±0.7 |
+| Shadows | -0.7±0.9 | 0.0±0.6 |
+| Enemies and escort tanks | 5.8±1.5 | 3.5±0.7 |
+| Batch of rounds, fragments, and sparks | 5.0±1.9 | 3.6±0.5 |
+| Other battle objects | 4.1±0.3 | 4.3±0.1 |
+| Street lights, traffic signals, and bus stops | 3.0±1.6 | 2.6±0.8 |
+| Player tank | 2.3±1.9 | 0.8±0.8 |
+| Cars and roads | 1.7±1.1 | 1.8±0.6 |
+| Signs and shops | 1.1±0.6 | 2.0±0.3 |
+
+- **Draw calls are the limit.** Production v1.0.71 makes 442 draw calls per frame in 12.7 ms at a camera distance of 34 m, and 747 in 20.7 ms at 185 m. Raising the camera brings more objects into view, and draw calls rise with them.
+- **Smoke costs 1.5 ms.** On the Galaxy, reduce the draw calls of units and street objects before touching smoke. The iPhone is also limited by pixels, so its smoke cost is measured separately.
+
 ### GPU time with one kind removed, on a Mac
 
 2026-12-25, develop `63a303fd1`, headless Chrome on a Mac. One moment 60 seconds into the Euljiro battle was drawn again and again at 1434×564, alternating the full frame with a frame that leaves one kind out, 111 rounds. The full frame takes 5.60 ms of CPU and 7.43 ms of GPU. Brackets hold the 95% interval.
