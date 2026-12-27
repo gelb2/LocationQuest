@@ -6,7 +6,7 @@ import { checkDesktop } from '../scripts/desktop.mjs';
 
 test('F11, Alt+Enter만 창 크기를 바꾸며 자동 반복과 응답 대기 중 중복 입력을 흘린다', async () => {
   const received = [], handlers = {};
-  runInNewContext(readFileSync(new URL('../web/fullscreen.js', import.meta.url), 'utf8'), {
+  runInNewContext(readFileSync(new URL('../src/fullscreen.js', import.meta.url), 'utf8'), {
     addEventListener(key, handler) { handlers[key] = handler; },
     async fetch(path, { method }) { received.push([path, method]); return { ok: true }; },
   });

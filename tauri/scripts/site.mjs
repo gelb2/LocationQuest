@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { named } from '../../../scripts/app-name.mjs';
+import { named } from '../../scripts/app-name.mjs';
 import { sha, siteDirectory, walk } from './files.mjs';
 
 /** 앱용 빌드의 화면과 이름표에 앱의 이름을 적는다. 공개 웹의 빌드는 건드리지 않는다. */
@@ -17,7 +17,7 @@ export function nameSite(root, folder) {
 
 export function site(root, own, cheat, built, step) {
   const folder = siteDirectory(root, cheat);
-  const config = join(own, 'scripts/desktop.config.mjs'), stamp = join(folder, 'inputs.json');
+  const config = join(own, 'scripts/site.config.mjs'), stamp = join(folder, 'inputs.json');
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
   const inputs = [config, join(own, 'scripts/site.mjs'), join(own, 'scripts/edition.mjs'), join(root, 'scripts/app-name.mjs'), join(root, 'public/manifest.webmanifest'), ...walk(join(own, 'web')).map(([, file]) => file).sort()];
   const parts = ['game-map', 'game-mode', 'src/shared', 'package-lock.json'];

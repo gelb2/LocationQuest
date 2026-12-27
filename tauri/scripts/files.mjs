@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto';
 import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
-import { service } from '../../../scripts/app-name.mjs';
+import { service } from '../../scripts/app-name.mjs';
 
 /** 서울 지도와 아르고스 전투가 쓰는 것만 넣는다. 광주 자료는 game-map 바로 아래에 있다. */
 const shared = ['icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];

@@ -1,9 +1,9 @@
-// 웹과 같은 빌드에서 데스크톱 전용 진입점만 고른다. 웹의 public 폴더에 이 결과를 쓰지 않는다.
+// 웹과 같은 빌드에서 앱 전용 진입점만 고른다. 맥, 윈도, 아이폰, 아이패드 앱이 함께 쓴다. 웹의 public 폴더에 이 결과를 쓰지 않는다.
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-export function desktopEdition(root, debug) {
+export function appEdition(root, debug) {
   const map = resolve(root, 'game-map/src'), ui = resolve(root, 'game-mode/src/ui');
   const own = fileURLToPath(new URL('../web/', import.meta.url));
   const input = new Map([
@@ -24,7 +24,7 @@ export function desktopEdition(root, debug) {
   const required = [...input.keys(), ...[...routes].map(name => resolve(dirname(plan), name)), tracks];
   const pending = new Set();
   return {
-    name: 'locationquest-desktop',
+    name: 'argos-app',
     enforce: 'pre',
     buildStart() {
       pending.clear();

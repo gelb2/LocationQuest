@@ -4,14 +4,14 @@ import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
-import { desktopEdition } from '../scripts/edition.mjs';
-import { desktopFiles } from '../web/files.js';
+import { appEdition } from '../scripts/edition.mjs';
+import { appFiles } from '../web/files.js';
 import { turnCity, skyAdsEnabled, youtubeItems, youtubePanel } from '../web/offline.js';
 
 function fixture(t, debug) {
   const root = mkdtempSync(join(tmpdir(), 'lq-edition-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const app = desktopEdition(root, debug);
+  const app = appEdition(root, debug);
   const map = join(root, 'game-map/src'), ui = join(root, 'game-mode/src/ui');
   const plan = join(map, 'battle/operation.js'), tracks = join(ui, 'music-tracks.json');
   const sources = [join(map, 'ads/enabled.js'), join(map, 'boot-city.js'),
@@ -50,21 +50,21 @@ for (const debug of [false, true]) test((debug ? '치트' : '정식') + ' 앱의
 });
 
 test('앱에 들어가는 곡은 기기에서 읽는 음원뿐이고 치트판은 웹 저장을 쓴다', () => {
-  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const root = fileURLToPath(new URL('../../', import.meta.url));
   const ui = join(root, 'game-mode/src/ui'), map = join(root, 'game-map/src');
-  const desktop = desktopEdition(root, false), cheat = desktopEdition(root, true);
-  const tracks = JSON.parse(desktop.load(join(ui, 'music-tracks.json')));
+  const app = appEdition(root, false), cheat = appEdition(root, true);
+  const tracks = JSON.parse(app.load(join(ui, 'music-tracks.json')));
   assert.ok(tracks.length && tracks.every(item => item.audio && !item.videoId));
   const battle = join(map, 'battle/index.js');
-  assert.match(desktop.resolveId('../shared/storage.js', battle), /records\.js$/);
+  assert.match(app.resolveId('../shared/storage.js', battle), /records\.js$/);
   assert.equal(cheat.resolveId('../shared/storage.js', battle), undefined);
   const plan = join(map, 'battle/operation.js');
-  assert.match(desktop.resolveId('./argos-run.js', plan), /route\.js$/);
-  assert.match(desktop.resolveId('./operation-plan.js', plan), /route\.js$/);
-  assert.equal(desktop.resolveId('./argos-run.js', battle), undefined);
+  assert.match(app.resolveId('./argos-run.js', plan), /route\.js$/);
+  assert.match(app.resolveId('./operation-plan.js', plan), /route\.js$/);
+  assert.equal(app.resolveId('./argos-run.js', battle), undefined);
   assert.equal(cheat.resolveId('./operation-plan.js', plan), undefined);
-  assert.match(desktop.resolveId('./youtube-account.mjs', join(ui, 'music-player.js')), /offline\.js$/);
-  assert.equal(desktop.resolveId('./scene.js', battle), undefined);
+  assert.match(app.resolveId('./youtube-account.mjs', join(ui, 'music-player.js')), /offline\.js$/);
+  assert.equal(app.resolveId('./scene.js', battle), undefined);
   assert.deepEqual(youtubeItems(), []);
   assert.equal(skyAdsEnabled({ id: 'seoul', ads: true }, new URLSearchParams('ads=1')), false);
 });
@@ -89,7 +89,7 @@ test('광주 선택과 영상 주소만 빼고 서울, 전투와 기기 파일 �
 test('진행과 무장고를 설정에서 나눠 저장하며 쓰기 실패를 저장 완료로 처리하지 않는다', () => {
   const sent = [], settings = new Map(), storage = new Map([['argos', '{"count":2}']]);
   const local = { getItem: key => settings.get(key), setItem: (key, value) => settings.set(key, value) };
-  const files = desktopFiles(local, (method, file, body) => {
+  const files = appFiles(local, (method, file, body) => {
     sent.push([method, file]);
     if (method === 'GET') return storage.get(file) ?? null;
     if (body === '잘못된 기록') throw new Error('저장 실패');
@@ -110,7 +110,7 @@ test('진행과 무장고를 설정에서 나눠 저장하며 쓰기 실패를 �
 
 test('방문, 경로, 이야기, 기록, 게이지와 무장고를 서로 다른 파일로 보낸다', () => {
   const sent = [];
-  const files = desktopFiles(undefined, (_, file) => sent.push(file));
+  const files = appFiles(undefined, (_, file) => sent.push(file));
   for (const key of ['lq-battle-argos', 'lq:argos-operation', 'lq:argos', 'lq:argos-journal', 'lq:breach', 'lq.armory']) {
     files.setItem(key, '{}');
   }
@@ -119,7 +119,7 @@ test('방문, 경로, 이야기, 기록, 게이지와 무장고를 서로 다른
 
 test('첫 준비에서 여섯 파일을 읽고, 실패한 읽기만 다음에 다시 시도한다', () => {
   const read = [];
-  const files = desktopFiles(undefined, (method, file) => {
+  const files = appFiles(undefined, (method, file) => {
     assert.equal(method, 'GET');
     read.push(file);
     if (read.length === 1) throw new Error('기기 기록 일시 중단');

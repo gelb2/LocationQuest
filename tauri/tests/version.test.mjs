@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { service, title } from '../../../scripts/app-name.mjs';
+import { service, title } from '../../scripts/app-name.mjs';
 import { site } from '../scripts/site.mjs';
 import { versionOf } from '../scripts/version.mjs';
 
@@ -31,15 +31,15 @@ test('develop 에서 나온 가지도 그 안에 든 운영 판의 번호를 받
 test('앱용 웹 빌드는 정식과 치트를 나누고 앱의 이름을 적으며 게임, 입력 코드, 이름이나 잠긴 의존성이 바뀌면 다시 만든다', t => {
   const { root, git } = repository(t);
   // 이름을 정하는 파일과 이름표는 저장소의 것을 그대로 넣는다.
-  const real = ['scripts/app-name.mjs', 'public/manifest.webmanifest'], repo = fileURLToPath(new URL('../../../', import.meta.url));
+  const real = ['scripts/app-name.mjs', 'public/manifest.webmanifest'], repo = fileURLToPath(new URL('../../', import.meta.url));
   const write = file => {
     mkdirSync(join(root, file, '..'), { recursive: true });
     if (real.includes(file)) copyFileSync(join(repo, file), join(root, file)); else writeFileSync(join(root, file), file);
   };
-  const own = join(root, 'desktop');
+  const own = join(root, 'tauri');
   git('init', '-qb', 'sample');
   const inputs = ['game-map/a.js', 'game-mode/b.js', 'src/shared/c.js', 'package-lock.json',
-    'desktop/scripts/site.mjs', 'desktop/scripts/desktop.config.mjs', 'desktop/scripts/edition.mjs', 'desktop/web/files.js', ...real];
+    'tauri/scripts/site.mjs', 'tauri/scripts/site.config.mjs', 'tauri/scripts/edition.mjs', 'tauri/web/files.js', ...real];
   inputs.forEach(write);
   git('add', '--', ...inputs);
   git('commit', '-qm', '시험 준비');

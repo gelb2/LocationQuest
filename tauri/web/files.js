@@ -12,7 +12,7 @@ function request(method, file, data) {
   throw new Error('진행 기록 응답 오류 ' + xhr.status);
 }
 
-export function desktopFiles(local, send = request) {
+export function appFiles(local, send = request) {
   const current = new Map();
   function store(key, data) {
     const file = files.get(key);

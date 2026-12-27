@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { service, title } from '../../../scripts/app-name.mjs';
+import { service, title } from '../../scripts/app-name.mjs';
 import { answers, chosen, differences, place, sources, unnamed } from '../scripts/files.mjs';
 import { nameSite } from '../scripts/site.mjs';
 

@@ -1,8 +1,12 @@
 [package]
-name = "locationquest-desktop"
+name = "argos"
 version = "0.1.0"
 edition = "2021"
 publish = false
+
+# 실행 파일과 이름이 같으면 윈도에서 둘의 디버그 파일이 겹친다.
+[lib]
+name = "argos_lib"
 
 [features]
 # 치트 검증판과 측정판. 정식 앱에는 넣지 않는다.

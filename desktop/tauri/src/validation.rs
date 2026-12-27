@@ -45,9 +45,9 @@ pub fn progress(app: &tauri::App, base: PathBuf) -> std::io::Result<PathBuf> {
 pub fn script(app: &tauri::App) -> String {
     if sandbox::active(app) {
         return concat!(
-            include_str!("../../probe/common.js"),
+            include_str!("../probe/common.js"),
             "\n",
-            include_str!("../../probe/sandbox.js")
+            include_str!("../probe/sandbox.js")
         )
         .to_owned();
     }
