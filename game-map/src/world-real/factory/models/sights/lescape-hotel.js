@@ -16,9 +16,12 @@ const lounge = [[.45, -40.2], [48.2, -40.45], [51.35, -66.9], [30.45, -66.75],
 const rooms = [[.5, -42.05], [48.1, -43.3], [49.3, -51.55], [49.45, -65.2], [31, -65.2],
   [30.65, -62.2], [17.5, -62.1], [17.3, -60.45], [1, -60.45]];
 
+// 마지막 창틀은 외벽 안쪽으로 35cm 들어간다. 그 뒤에 8cm 두께의 난간 벽을 남긴다.
+const parapet = .35 + .08;
+
 function officeRoof(m, stone) {
   const y = 99.9, gray = m.finish('metal-cassette', '#bfc3bf'), blue = '#415761';
-  roof(m, offices, y, 101.05, stone, m.finish('concrete', '#7a8571'));
+  roof(m, offices, y, 101.05, stone, m.finish('concrete', '#7a8571'), parapet);
   const edges = sides(offices), face = edges[0], left = edges.at(-1);
   m.slab(face, .35, face.L - .45, 101.05, 101.28, -2.5, 0, gray, 'flr');
   const n = m.fine ? 24 : 1, w = (face.L - .8) / n;
@@ -45,7 +48,7 @@ function officeRoof(m, stone) {
 
 function hotelRoof(m, stone) {
   const y = 75.25;
-  roof(m, rooms, y, 76.45, stone, m.finish('concrete', '#656246'));
+  roof(m, rooms, y, 76.45, stone, m.finish('concrete', '#656246'), parapet);
   const house = [[16.1, -52.5], [39.8, -53], [39.8, -64.6], [27.16, -64.6], [27.16, -61.62],
     [18.13, -61.62], [18.13, -57.78], [16.1, -57.78]];
   const landing = pad(m, 33, -58.58, 81, 11.2, { border: false, base: '#a7afb0', inset: true });
@@ -438,8 +441,11 @@ function eastBase(m, f, terrace, stone) {
   wordmark(m, f, '서울하늘에치과', 11.55, 13.78, .017, .8, '#5a93db',
     { spacing: .39, thick: .11, depth: .03, stretch: 1.46, far: .18 });
   wordmark(m, f, '4F', 19.36, 13.99, .018, .56, '#97b5d6', { depth: .026, far: 0 });
-  glazed(m, terrace, 0, terrace.L, 19.85, 24.75, { ...cap, cols: 17 });
-  reveal(m, terrace, 0, terrace.L, 19.85, 24.75, -.24, 0, stone, 'lrt');
+  // 지붕 아래의 오목한 창은 기둥 높이에서 끝나고, 빗면이 바깥 지붕 끝까지 닿는다.
+  const end = terrace.L;
+  glazed(m, terrace, 0, end, 19.85, 24.54, { ...cap, cols: 17 });
+  reveal(m, terrace, 0, end, 19.85, 24.75, -.24, 0, stone, 'lr');
+  m.sheet(terrace, [[0, 24.54, -.24], [end, 24.54, -.24], [end, 24.75, 0], [0, 24.75, 0]], stone, [0, -1, 0]);
   for (const x of [0, 8.15, 19.5, terrace.L - 1.08]) m.slab(terrace, x, x + 1, 19.85, 24.54, -.23, .44, red, 'flrt');
   block(m, terrace, 0, terrace.L, 23.5, 24.16, .45, .58, '#ad5234', steel, 'flrtu');
   if (!m.fine) return;

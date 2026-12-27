@@ -124,7 +124,9 @@ function entrance(m, f, stone) {
       cols: 4, rows: 1, plane: -.36, frame: '#493930', line: .104,
       tones: ['#aba9af', '#b7afa9', '#a6a9b4'], spandrel: 0, seed: j + 28,
     });
-    reveal(m, f, a, b, foot, head, back, 0, stone, lobby ? 'tu' : j === 3 ? 'ltu' : j === 6 ? 'rtu' : 'lrtu');
+    // 금속 덮개가 상점의 천장을 가리는 칸에서는 그 안쪽 돌의 밑면을 빼 둔다.
+    const edges = lobby ? 'tu' : j === 3 ? 'ltu' : j === 6 ? (m.fine ? 'ru' : 'rtu') : 'lru';
+    reveal(m, f, a, b, foot, head, back, 0, stone, edges);
     shopfront(m, f, a, b, foot, head, { plane: back, bar: 2, seed: j, bay: 1.36,
       tones: lobby ? ['#252023', '#272124', '#292327'] : undefined });
     if (lobby && m.fine) {
