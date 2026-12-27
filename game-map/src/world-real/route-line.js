@@ -9,11 +9,12 @@ import { ofMainEye } from './stage-pick.js';
 const faint = .34;
 const place = new THREE.Box3();
 
-/** 임포스터의 재질. 띠 하나가 테두리와 가운데의 색을 함께 칠한다. `through` 는 건물 뒤에 비치는 띠이고, 테두리 위에 가운데를 겹쳐 칠한 두 겹의 색을 한 번에 낸다. */
+/** 임포스터의 재질. 띠 하나가 테두리와 가운데의 색을 함께 칠한다. `through` 는 건물 뒤에 비치는 띠이고, 테두리 위에 가운데를 겹쳐 칠한 두 겹의 색을 한 번에 낸다.
+ * 가까운 모습에서는 비치는 띠의 테두리가 앞의 가운데보다 6cm 낮아 보이는 가운데에도 한 겹 덧칠된다. 앞의 띠는 그 색을 스스로 칠한다. */
 function cardPaint(through, options) {
   const paint = new THREE.MeshBasicMaterial({ name: 'Impostor mark route', side: THREE.DoubleSide, fog: false, toneMapped: false, ...options });
   const both = through ? 1 - (1 - faint) ** 2 : 1, rim = through ? faint : 1;
-  const inside = bright.clone().multiplyScalar(rim / both).add(dark.clone().multiplyScalar((both - rim) / both));
+  const inside = dark.clone().lerp(bright, through ? faint / both : 1 - faint);
   const values = { routeRim: { value: new THREE.Vector4(dark.r, dark.g, dark.b, rim) }, routeCore: { value: new THREE.Vector4(inside.r, inside.g, inside.b, both) } };
   paint.customProgramCacheKey = () => 'impostor-mark-route';
   paint.onBeforeCompile = shader => {

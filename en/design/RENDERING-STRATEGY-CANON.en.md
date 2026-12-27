@@ -555,7 +555,8 @@ Battle dust, flames and smoke are drawn straight into the main picture. There is
 **A mark that has to be read never disappears from the picture.** The walking route, the rings and light shaft over a chosen place, and the aiming rings follow the `mark` row of the [rules table](../../game-map/src/shared/draw-rules.js). In battle the route and the place mark are off, and the aiming rings exist only on the original screen (/game-mode).
 
 - The route checks its level, the edge of the picture and the buildings in front separately for each 48 m cell. Beyond 42 m it drops rows as long as both edges of the strip stay within 1.5 cm, and the impostor paints the border and the center as one strip. A curving, hilly route of 1.2 km goes from 1,696 to 372 to 92 triangles.
-- For a cell hidden by a building, only the front strip is not sent. The faint strip that shows through the building is still sent.
+- For a cell hidden by a building, only the front strip is not sent. The faint strip that shows through the building is still sent. It also has to show through trees, cars and bridges, and there is no cheap way to know that nothing is in front, so every cell in the picture is sent.
+- Up close, the dark edge of the faint strip lies 6 cm below the yellow middle in front of it, so it tints the visible middle once more at 34%. The front strip of the impostor paints that color itself, so the color stays the same when the level changes.
 - The place mark impostor draws a quad on the ground and a quad facing the viewer in one call. The rings and the shaft use the same brightness formula as the model.
 - The distance limit in the table (800 m) applies only when looking from the ground. The map seen from above has no limit.
 

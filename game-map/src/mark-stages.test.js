@@ -99,6 +99,20 @@ test('걷는 길은 멀수록 적은 삼각형으로 그리고 띠의 자리는 
   line.dispose();
 });
 
+test('걷는 길의 임포스터는 가까운 모습과 같은 색으로 칠한다', () => {
+  const { scene, line } = openLine(), layer = (card, behind) => scene.children[0].children.find(({ userData }) => userData.card === card && userData.behind === behind);
+  const { opacity: thin } = layer(false, true).material, colors = layer(false, false).geometry.attributes.color, [rim, middle] = [0, 2].map(i => new THREE.Vector3().fromBufferAttribute(colors, i)), under = new THREE.Vector3(.2, .3, .4);
+  const over = (below, color, alpha) => below.clone().lerp(color, alpha), painted = behind => {
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+    layer(true, behind).material.onBeforeCompile(shader);
+    return [shader.uniforms.routeRim.value, shader.uniforms.routeCore.value].map(({ x, y, z, w }) => [new THREE.Vector3(x, y, z), w]);
+  };
+  // 앞: 테두리는 그대로 보이고, 가운데에는 6cm 아래에 놓인 비치는 테두리가 한 겹 덧칠된다. 뒤: 테두리 위에 가운데가 겹친다.
+  const wanted = { false: [rim, over(middle, rim, thin)], true: [over(under, rim, thin), over(over(under, rim, thin), middle, thin)] };
+  for (const behind of [false, true]) painted(behind).forEach(([color, alpha], i) => assert.ok(over(under, color, alpha).distanceTo(wanted[behind][i]) < 1e-6, `${behind} ${i}`));
+  line.dispose();
+});
+
 test('건물 뒤의 길은 앞의 띠만 빼고, 비치는 띠는 남긴다', () => {
   const { scene, line } = openLine(), camera = eye([-60, 4, 0], [40, 2, 0]);
   const rows = () => Object.fromEntries([false, true].map(behind => [behind, sent(scene, camera).filter(({ userData }) => userData.behind === behind).reduce((sum, { geometry }) => sum + geometry.drawRange.count, 0)]));
@@ -171,6 +185,11 @@ test('눈과 꽃잎은 화면에 드는 것을 하나도 빠뜨리지 않고, �
     seasonUniform.value = season;
     const air = makeWeather(), { geometry } = air.points, { position } = geometry.attributes, room = new THREE.Group();
     room.position.set(120, 3, -45); room.add(air.points); room.updateMatrixWorld(true);
+    // 셰이더(weather.js)가 점을 놓는 자리.
+    const placed = (i, from, seconds) => {
+      const [px, py, pz] = [position.getX(i), position.getY(i), position.getZ(i)];
+      return point.set(wrap(px * 60 + Math.sin(seconds * .7 + py * 40) * drift, from.x), wrap(py * 60 - seconds * fall * (.7 + .6 * pz), from.y), wrap(pz * 60 + Math.cos(seconds * .5 + px * 30) * drift, from.z)).add(room.position);
+    };
     for (const [x, z, turn, seconds] of [[900, -300, 0, 1], [917.4, -311.2, 1.3, 7.7], [-52.1, 8.8, 2.6, 33], [3.3, 61.9, -2, 120.4]]) {
       const camera = eye([x, 40, z], [x + Math.sin(turn) * 50, 34, z + Math.cos(turn) * 50], false), from = camera.position.clone().sub(room.position);
       air.update(from, seconds);
@@ -179,11 +198,18 @@ test('눈과 꽃잎은 화면에 드는 것을 하나도 빠뜨리지 않고, �
       const sent = new Set(geometry.index.array.subarray(0, geometry.drawRange.count));
       assert.equal(sent.size, geometry.drawRange.count, '같은 점을 두 번 보내지 않는다');
       for (let i = 0; i < count; i++) {
-        const [px, py, pz] = [position.getX(i), position.getY(i), position.getZ(i)];
-        point.set(wrap(px * 60 + Math.sin(seconds * .7 + py * 40) * drift, from.x), wrap(py * 60 - seconds * fall * (.7 + .6 * pz), from.y), wrap(pz * 60 + Math.cos(seconds * .5 + px * 30) * drift, from.z)).add(room.position);
-        if (frustum.containsPoint(point)) assert.ok(sent.has(i), `${season} ${seconds}초 ${i}번`);
+        if (frustum.containsPoint(placed(i, from, seconds))) assert.ok(sent.has(i), `${season} ${seconds}초 ${i}번`);
       }
       assert.ok(sent.size < count * .62, `${sent.size} / ${count}`);
+    }
+    // 0.1초 사이 다섯 장에 고개를 36도씩 돌리며 걷는다. 장마다 화면에 드는 점이 모두 있어야 눈송이가 늦게 나타나지 않는다.
+    for (let shot = 0; shot < 5; shot++) {
+      const seconds = 50 + shot * .1, turn = shot * Math.PI / 5, at = [30 + shot * .5, 20, -9], camera = eye(at, [at[0] + Math.sin(turn) * 50, 17, at[2] + Math.cos(turn) * 50], false), from = camera.position.clone().sub(room.position);
+      air.update(from, seconds);
+      const frustum = frustumOf(camera);
+      air.points.intersectsFrustum(frustum);
+      const sent = new Set(geometry.index.array.subarray(0, geometry.drawRange.count));
+      for (let i = 0; i < count; i++) if (frustum.containsPoint(placed(i, from, seconds))) assert.ok(sent.has(i), `${season} 돌리는 ${shot}번째 장 ${i}번`);
     }
     air.update(new THREE.Vector3(5, 1500, 5), 2, true);
     air.points.intersectsFrustum(frustumOf(eye([125, 1500, -40], [125, 0, -40], true)));
