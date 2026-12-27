@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """자료 찾기 장부(설계 1.5, 10.3): searches.jsonl과 references.json.
 
 규칙: 면마다 1단계부터 차례로 찾고, 앞 단계(1~step-1)의 기록이 같은 명소·같은 면에 없으면 자료 등록을 거절한다(LedgerError).

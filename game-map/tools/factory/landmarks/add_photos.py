@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """다른 담당이 받아 둔 사진을 열어 본 결과와 함께 장부에 등록한다(설계 20절 6번: 같은 건물 근거 둘 이상).
 
 명세 JSON: [{"landmark", "file"(원본 경로), "faces", "step", "url", "page", "title", "credit", "takenOn", "cues", "seen", "oldLook"}]

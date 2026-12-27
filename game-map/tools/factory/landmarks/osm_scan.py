@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """OSM 서울 추출본에서 이름 있는 건물·명소 도형을 한 번 뽑아 둔다(seoul-261211.osm.pbf).
 
 뽑는 것: name이 있고 building 태그가 있는 면, 또는 name이 있고 tourism·historic·amenity(극장·예배당 등)·man_made=tower 같은 명소 태그가 있는 점·선·면.

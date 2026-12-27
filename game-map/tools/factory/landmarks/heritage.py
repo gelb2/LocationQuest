@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """국가유산청 열린 API(키 없음)에서 서울 국가유산 목록을 받아 캐시한다.
 
 목록: https://www.khs.go.kr/cha/SearchKindOpenapiList.do?ccbaCtcd=11  (국보·보물·사적·명승·국가등록·국가민속·시도지정 모두, 좌표 포함)

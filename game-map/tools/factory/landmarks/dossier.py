@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """명소·주요 건물마다 그 건물에 걸리는 모든 자료의 목록(설계 21절 3·4)을 만든다.
 
 자료 열한 가지: 대장 표제부·기본개요(register), 브이월드(vworld), 수치지도 건물층과 시설층(ngii), OSM, 상가(shops), 출입구(entrances),

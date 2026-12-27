@@ -1,4 +1,4 @@
-// 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+// 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 // node drawn.mjs <표본.json> <출력 폴더> [--public <public 폴더>] [--city <도시>]
 // 배포할 지도를 열어, 정한 건물의 원자료 윤곽 안에 실제로 그려진 삼각형을 장면에서 바로 꺼낸다. 제작기가 적은 값은 읽지 않는다.
 // 표본은 audit.py가 만든다: [{ id, lat, lon, ring: [[동, 북] …](EPSG:5186) }]. 결과는 drawn.json과 drawn.f64(삼각형 좌표: 동, 높이, 북)이다.

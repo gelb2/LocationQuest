@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """closeups.mjs의 fromList가 읽는 모양으로 명단과 사진 장부를 내보낸다(--list <폴더>/list.json 옆에 references.json 배열).
 
 list.json: 명단 항목의 배열(설계 1.5 그대로). references.json: 면을 채운 것으로 세는 자료(counts)의 배열
