@@ -1,0 +1,62 @@
+// 정본: [앱 이름](../../AGENTS.md#앱-이름)
+// 값을 적어 두는 설정 파일이 scripts/app-name.mjs 와 같은지, 앱 폴더에 웹 서비스의 이름이 다시 들어오지 않았는지 본다.
+import { file, former, id, title } from '../../scripts/app-name.mjs';
+
+const tauri = 'desktop/tauri/src-tauri/tauri.conf.json', trial = 'desktop/tauri/src-tauri/tauri.validation.conf.json';
+const gradle = 'android/app/build.gradle', xcode = 'ios/project.yml';
+const json = pick => text => pick(JSON.parse(text)), found = pattern => text => pattern.exec(text)?.[1];
+
+/** [파일, 무엇, 읽는 법, 있어야 할 값] */
+export const places = [
+  [tauri, '묶음 이름', json(conf => conf.productName), file],
+  [tauri, '실행 파일 이름', json(conf => conf.mainBinaryName), file],
+  [tauri, '번들 ID', json(conf => conf.identifier), id],
+  [tauri, '창 제목', json(conf => conf.app.windows[0].title), title],
+  // 치트판과 측정판의 이름은 desktop/tauri/scripts/app.mjs 가 넘긴다. 여기 적으면 두 곳이 된다.
+  [trial, '묶음 이름', json(conf => conf.productName), undefined],
+  [trial, '번들 ID', json(conf => conf.identifier), undefined],
+  ['desktop/tauri/shell/index.html', '빈 화면의 제목', found(/<title>([^<]*)<\/title>/), title],
+  ['desktop/tauri/src-tauri/src/main.rs', '앞 이름의 번들 ID', found(/const FORMER: &str = "([^"]*)"/), former],
+  [xcode, '번들 ID', found(/PRODUCT_BUNDLE_IDENTIFIER: (\S+)/), '${LQ_APP_ID}'],
+  [xcode, '홈 화면 이름', found(/INFOPLIST_KEY_CFBundleDisplayName: (.+)/), '${LQ_APP_NAME}'],
+  ['android/app/src/main/AndroidManifest.xml', '앱 이름', found(/android:label="([^"]*)"/), title],
+  [gradle, '패키지 이름', found(/'locationQuestApplicationId'\)\s*\.orElse\('([^']*)'\)/), id],
+  ['game-map/src/battle/opening/markup.js', '오프닝의 마지막 제목', found(/class="end-title">([^<]*)</), title.toUpperCase()],
+];
+
+/** 앱 폴더에 있어도 되는 내부 이름과 까닭. 없어진 줄이 남으면 실패한다. */
+export const inside = [
+  ['desktop/tauri/package.json', 'locationquest-desktop', 'npm 꾸러미 이름'],
+  ['desktop/tauri/src-tauri/Cargo.toml', 'locationquest-desktop', '러스트 꾸러미 이름. 실행 파일은 mainBinaryName 으로 만든다'],
+  ['desktop/tauri/scripts/edition.mjs', 'locationquest-desktop', '빌드 단계의 이름'],
+  ['desktop/tauri/shell/index.html', 'locationquest-prd', '문서 검사가 읽는 PRD 링크'],
+  ['desktop/tauri/src-tauri/src/main.rs', former, '진행 기록을 옮겨 올 앞 이름의 폴더'],
+  [gradle, 'locationQuestOrigin', '빌드할 때 넘기는 값의 이름'],
+  [gradle, 'locationQuestApplicationId', '빌드할 때 넘기는 값의 이름'],
+  [gradle, 'locationquest-preview.example', '공개되지 않은 기본 주소'],
+  [gradle, 'app.locationquest.android', '코드의 이름공간. 설치되는 이름은 applicationId 다'],
+  ['android/settings.gradle', 'LocationQuestAndroid', 'Gradle 프로젝트 이름'],
+];
+
+const app = /^(?:desktop|ios|android)\/(?!.*(?:\.(?:md|lock|png|ico|icns)|package-lock\.json)$)/, anyway = /location[ _-]?quest/i;
+// 앱을 묶을 때 바꾸는 이름은 `LocationQuest` 한 꼴뿐이다. 다른 꼴로 적으면 앱에 그대로 남는다.
+const game = /^game-(?:map|mode)\/(?:index\.html|src\/(?!.*\.test\.js$).*\.(?:m?js|json|html|inc|css))$/, apart = /LOCATION[ _-]?QUEST|[Ll]ocation[ _-]Quest/;
+
+export function judge(paths, read, { values = places, allowed = inside } = {}) {
+  const errors = [], used = new Set();
+  for (const [path, what, take, wanted] of values) {
+    const now = paths.includes(path) ? take(read(path)) : '(파일 없음)';
+    if (now !== wanted) errors.push(`${path} 의 ${what}: ${now ?? '(없음)'}. ${wanted === undefined ? '여기에는 적지 않습니다.' : `${wanted} 여야 합니다(scripts/app-name.mjs).`}`);
+  }
+  for (const path of paths) {
+    if (game.test(path)) for (const [i, line] of read(path).split('\n').entries()) if (apart.test(line)) errors.push(`${path}:${i + 1} 앱을 묶을 때 바뀌지 않는 이름입니다: ${apart.exec(line)[0]}`);
+    if (!app.test(path)) continue;
+    const words = allowed.filter(([where]) => where === path).map(([, word]) => word);
+    for (const [i, line] of read(path).split('\n').entries()) {
+      const left = words.reduce((text, word) => { if (text.includes(word)) used.add(path + ' ' + word); return text.replaceAll(word, ''); }, line);
+      if (anyway.test(left)) errors.push(`${path}:${i + 1} 앱에 웹 서비스의 이름이 있습니다: ${line.trim().slice(0, 120)}`);
+    }
+  }
+  for (const [path, word] of allowed) if (!used.has(path + ' ' + word)) errors.push(`${path} 에 ${word} 가 없습니다. 허용 목록에서 지우세요.`);
+  return errors;
+}

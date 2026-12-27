@@ -34,7 +34,7 @@
     "precheck:cheat": "npm run check:hotpaths",
     "precheck:spawn": "npm run check:hotpaths",
     "precheck:web": "npm run check:hotpaths",
-    "check:fsd": "node verification/check-fsd.mjs && node verification/map-structure/check.mjs && node verification/check-platform-folders.mjs && node --test verification/map-structure/*.test.mjs verification/platform-folders/*.test.mjs",
+    "check:fsd": "node verification/check-fsd.mjs && node verification/map-structure/check.mjs && node verification/check-platform-folders.mjs && node verification/check-app-name.mjs && node --test verification/map-structure/*.test.mjs verification/platform-folders/*.test.mjs verification/app-name/*.test.mjs",
     "check:names": "node verification/map-structure/check-names.mjs && node --test verification/map-structure/names.test.mjs verification/drive/slices.test.mjs",
     "check:leaks": "node --test verification/leaks/growth.test.mjs && node --expose-gc --max-old-space-size=900 verification/check-leaks.mjs",
     "check:cheat": "python3 verification/cheat/run.py",
