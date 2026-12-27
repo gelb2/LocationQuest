@@ -13,4 +13,10 @@ export const lodListed = [
   { id: 'escorts.lowest', name: '호위전차의 궤도판을 늘 빼고 그리기', acts: ['escortLowest'], apart: ['escorts', 'act escortHalf'] },
   { id: 'escorts.half', name: '호위전차의 궤도판을 그리는 거리를 절반으로', acts: ['escortHalf'], apart: ['escorts'] },
   { id: 'escorts.card', name: '멀리 있는 호위전차를 미리 찍은 그림 한 장으로', acts: ['escortCard'], apart: ['escorts', 'act escortLowest', 'act escortHalf'] },
+  // 아래는 60m보다 먼 화소의 셈을 줄이거나 건물에 가린 화소를 칠하지 않는 것이다(gate/repaint.js, gate/solid-order.js).
+  { id: 'walls.far', name: '60m보다 먼 벽의 때와 얼룩, 결을 읽지 않고 평균값으로', acts: ['wallFar'], apart: ['walls'] },
+  { id: 'walls.glass', name: '60m보다 먼 창에 비친 하늘을 읽지 않고 사방의 하늘빛으로', acts: ['wallGlass'], apart: ['walls'] },
+  { id: 'solid.first', name: '건물의 깊이를 먼저 적어 가려진 땅과 벽을 칠하지 않기, 화면 같음', acts: ['solidFirst'], apart: ['walls', 'roofs', 'named', 'act solidNear'] },
+  { id: 'solid.near', name: '건물을 맨 먼저, 가까운 것부터 그리기, 깊이가 같은 면은 앞뒤 차례가 바뀜', acts: ['solidNear'], apart: ['walls', 'roofs', 'named'] },
+  { id: 'ground.far', name: '60m보다 먼 땅의 가는 결과 잔디, 요철을 읽지 않고 평균값으로', acts: ['groundFar'], apart: ['ground'] },
 ];
