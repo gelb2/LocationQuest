@@ -32,6 +32,9 @@ if (!valid || (online && !ownerConnection()) || onVercel) throw new Error(usage)
 
 const folder = fileURLToPath(new URL('../db/migrations', import.meta.url));
 const LOCK = 710113629, RECORD = 'drizzle.__drizzle_migrations';
+/** 만들었다가 접어서 비워 둔 번호. 다음 파일은 이 번호를 건너뛴다. 073은 서울 장소 교체였다(2026-12-27). */
+const retired = new Set([73]);
+const after = number => retired.has(number + 1) ? after(number + 1) : number + 1;
 const migrations = await readFolder();
 
 /** The journal and its files, checked against the rules every migration follows. */
@@ -43,7 +46,7 @@ async function readFolder() {
   if (strays.length) throw new Error(`저널에 없는 파일: ${strays.join(', ')}. node scripts/new-migration.mjs로 만드세요.`);
   return Promise.all(entries.map(async (entry, index) => {
     const number = Number.parseInt(entry.tag, 10), text = await readFile(`${folder}/${entry.tag}.sql`, 'utf8');
-    const problem = entry.idx !== index || number !== index + 1 || !new RegExp(`^${String(number).padStart(3, '0')}_[a-z0-9_]+$`, 'u').test(entry.tag)
+    const problem = entry.idx !== index || number !== after(index ? Number.parseInt(entries[index - 1].tag, 10) : 0) || !new RegExp(`^${String(number).padStart(3, '0')}_[a-z0-9_]+$`, 'u').test(entry.tag)
       ? '번호는 앞 파일 다음 번호여야 합니다'
       : index && entry.when <= entries[index - 1].when ? 'when은 앞 파일보다 커야 합니다. 작으면 드리즐이 운영에서 건너뜁니다'
       : /^(BEGIN|COMMIT);/mu.test(text) ? 'BEGIN·COMMIT을 넣지 않습니다. 적용 도구가 트랜잭션 하나로 감쌉니다'
