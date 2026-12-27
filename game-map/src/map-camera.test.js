@@ -169,6 +169,20 @@ test('가까이 보기에서 끝까지 확대한 뒤에도 동네 전체까지 �
   }
 });
 
+test('위에서 보다가 사방이 막힌 골목의 자리를 주면 내려가서 멈춘다', () => {
+  // 홍제천과 청계천에서 하늘 위 구도로 되돌아가 1km 높이에 머물던 자리다.
+  const { view } = overMap(1440, { free: true, ground: () => 24, roofAt: (x, z) => Math.hypot(x, z) > 12 ? 84 : -Infinity });
+  view.reset();
+  const far = () => view.camera.position.distanceTo(view.target);
+  assert.ok(far() > 1000, `처음 ${far()}`);
+  view.restore({ close: true, target: [0, 24, 0], offset: [90, 40, 0] });
+  for (let i = 0; i < 60; i++) view.update(i * 16.7);
+  assert.ok(far() < 100, `준 뒤 ${far()}`);
+  const { x, y, z } = view.camera.position;
+  for (let i = 60; i < 90; i++) view.update(i * 16.7);
+  assert.deepEqual(view.camera.position.toArray(), [x, y, z], '카메라가 멈춰 있다');
+});
+
 test('+ 와 − 단추는 어디서나 휠처럼 거리를 바꾼다', () => {
   const { view, away, step } = amongRoofs([], [0, 40, 90]), from = away(), { zoom } = view.camera;
   view.zoom(1.2);
