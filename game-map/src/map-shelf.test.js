@@ -218,6 +218,33 @@ test('묶음을 받는 로딩에서 나머지 조각의 묶음 이름도 받아,
   assert.deepEqual(asked, [rest.file]);
 });
 
+// `more` 가 없던 때에는 묶음 목록에 없는 조각을 로딩에서 받을 길이 없고, 받아도 다음 방문이 지웠다.
+test('운영 화면에서 더한 코스의 조각은 다음 방문에 다시 받지 않고, 코스를 지우면 저장소에서 지운다', async () => {
+  const store = memory(), asked = [], rest = pack('rest/9_9-999999999999.bin', [['tiles/9_9/roads-999999999999.bin.gz', 'far']], ['9_9']);
+  const answer = async url => {
+    const name = url.replace(base, '');
+    asked.push(name);
+    if (name === 'tiles/bundles.json') return Response.json({ v: 1, tiles: { '9_9': rest.file } });
+    return new Response(name === rest.file ? rest.body : one.body);
+  };
+  /** 한 번의 방문. 더 받은 묶음을 센다. */
+  async function visit(ids) {
+    asked.length = 0;
+    const shelf = mapShelf({ store, fetcher: tileBundles({ fetcher: answer, split: splitPack }) });
+    await shelf.receive(base, [one]);
+    await shelf.more(base, ids);
+    const got = asked.filter(name => name === rest.file).length;
+    if (ids.includes('9_9')) assert.equal(await (await shelf.fetch(base + 'tiles/9_9/roads-999999999999.bin.gz')).text(), 'far');
+    return [got, store.kept.has('/cities/seoul/' + rest.file)];
+  }
+  assert.deepEqual(await visit([]), [0, false]);
+  assert.equal(store.kept.has('/cities/seoul/tiles/more.json'), false, '더한 것이 없으면 적지 않는다');
+  assert.deepEqual(await visit(['9_9', '없는 조각']), [1, true]);
+  assert.deepEqual(await visit(['9_9']), [0, true]);
+  await visit([]);
+  assert.deepEqual(await visit([]), [0, false]);
+});
+
 test('모든 구역의 목록은 어느 주소로 열어도 먼저 지을 조각 바로 뒤에 받는다', () => {
   const index = { flight: { first: 1, packs: ['f0', 'f1'] }, starts: { first: 1, packs: ['s0', 's1'] }, lists: { first: 0, packs: ['l0'] } };
   assert.deepEqual(mapPacks(index, true, false).packs, ['f0', 's0', 'l0', 'f1', 's1']);
