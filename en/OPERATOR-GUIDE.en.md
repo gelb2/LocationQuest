@@ -506,6 +506,18 @@ Sign in as a super admin and open **콘텐츠 → 게임모드 코스** (`/admin
 
 Sign in as a super admin and open **콘텐츠 → 서울 관광코스** (`/admin/tours`). Edit each tour's name, one-line introduction, visibility and start and end dates, change the order with **↑** and **↓**, and save. Empty dates mean no period. To change the order inside a tour, open **장소 순서** and use **↑** and **↓**. The walking path on the map follows. **자치구 순서로** restores the original order.
 
+## 25. Events and places
+
+Sign in as a super admin and open **콘텐츠 → 행사와 명소** (`/admin/sights`). It lists every event and place on the Seoul map in exploration mode. Search by name or venue, and filter with **행사** (events), **명소** (places), **직접 넣음** (added), **고침** (edited), **숨김** (hidden) and **지난 행사** (past events).
+
+- Edit: press a row, change the fields and press **저장** (Save). The collected value appears under each edited field. Korean alone is enough, and an empty language shows the Korean text.
+- Hide: press a row, press **숨기기** and save. **다시 보이기** shows it again.
+- Restore: press **모은 값으로 되돌리기** on an edited row and save.
+- Add: press **행사 넣기** or **명소 넣기**, then enter the kind, the Korean name, and the latitude and longitude. An event also needs its start and end dates. **지우기** deletes an added entry.
+- Return to an earlier version: press **불러오기** under **저장한 기록** and save.
+
+Before saving, **되돌리기** at the bottom discards every unsaved value. Edits remain after the daily collection. Maps opened after a save show the change within a minute.
+
 ## Test Coverage
 
 - Sign-in (username and password only, per the user’s instruction on 2026-12-06). In a disposable database, the [operator account test](../verification/check_operator_accounts.py) checks that `admin` without a password is refused (`401`, no session) → password command → sign-in → dashboard → sign-out → successful sign-in with the same password and rejection of a different password. It also checks when the password command is rejected, rejection of a new browser after incorrect passwords and sign-in from a browser that has signed in before, and denial of access to the participant API and participant registration for operator accounts. The same file checks that migration 055 transfers roles and backfills `admin`.

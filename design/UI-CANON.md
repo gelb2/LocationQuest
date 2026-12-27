@@ -107,8 +107,9 @@
 - **고르기.** 마크나 목록의 줄을 누르면 지도가 그 자리로 가고 핀의 색이 뒤바뀐다. 마크를 누르면 장소 판이 열리고 그 줄이 보인다. 고른 줄 아래에 `주최 쪽 안내`나 `장소 안내`가 나와 원래 주소를 새 창으로 연다. 전통시장처럼 원자료에 누리집이 없는 곳에는 달지 않는다. 고른 핀은 목록이 가리지 않는 쪽의 가운데에 놓는다. 땅 자료가 늦게 와 핀이 움직이면 몇 초 동안 다시 맞추고, 사람이 지도를 움직이면 그만둔다. 다른 장소나 관광코스를 고르면 고른 것을 지운다.
 - **주소.** [자치구 화면](../WEB-ARCHITECTURE-CANON.md#자치구-화면)의 `3D 지도에서 보기`는 `event=<행사>`로 이어져 지도가 열리면 그 행사를 고른다.
 - **받기.** 2026-12-27 사용자 지시에 따라 첫 화면이 지도와 나란히 한 번 받고, 막이 걷힌 뒤에는 받지 않는다. 막을 걷을 때 아직 오지 않았고 받기 시작한 지 3초가 지났으면 브라우저에 남긴 지난번 파일로 열고 목록 머리에 그 파일을 받은 날을 적는다. 지도를 바로 여는 주소는 3초까지 기다린다. 지난번 파일도 없으면 이 칸을 숨기고 지도는 그대로 연다. 네 언어가 한 파일에 있어 언어를 바꿔도 다시 받지 않는다. 2D 지도와 광주시, 전투에서는 목록과 마크가 보이지 않는다.
+- **운영자가 고친 것.** [운영 화면](../OPERATOR-SECURITY-CANON.md#행사와-명소-고치기)에서 고친 목록(`/api/map/sights`)을 행사 파일과 같은 때 한 번 받아 로딩에서 합친다. 고친 칸만 바꾸고, 숨긴 것은 빼고, 직접 넣은 것을 더한다. 고친 목록도 위의 3초 규칙으로 끊으며, 못 받으면 모은 자료 그대로 연다. 브라우저에는 남기지 않는다. 틀린 칸이 있는 항목은 그 항목만 모은 값을 쓰고, 직접 넣은 것이면 그 항목만 뺀다. 모르는 칸과 모은 자료에 없는 항목은 건너뛴다.
 
-[코드](../game-map/src/explore/events/index.js) · [마크 고르기](../game-map/src/explore/events/marks.js) · [마크 놓기](../game-map/src/world-real/signs.js) · [받기](../game-map/src/shared/seoul-events.js) · [시험](../game-map/src/explore-events.test.js)
+[코드](../game-map/src/explore/events/index.js) · [마크 고르기](../game-map/src/explore/events/marks.js) · [마크 놓기](../game-map/src/world-real/signs.js) · [받기](../game-map/src/shared/seoul-events.js) · [합치기](../src/shared/seoul-sights/overlay.mjs) · [시험](../game-map/src/explore-events.test.js) · [합치기 시험](../game-map/src/seoul-sights.test.js)
 
 ### 가로 화면
 
