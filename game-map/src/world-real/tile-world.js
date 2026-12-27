@@ -50,7 +50,7 @@ import { receiveTiles } from './launch-files.js';
 import { mappedLighting } from './lighting.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, sendSettingsSteps, slotTextures, unpackInWorker } from './plan-textures.js';
-import { packGroupSteps, spanSender } from './part-spans.js';
+import { narrowest, packGroupSteps, spanSender } from './part-spans.js';
 import { boundSteps, keepOnGpuOnly, letGo, sceneResources } from '../webgl-resources.js';
 import { gpuArrays } from '../gpu-arrays.js';
 import { collectionWatch } from '../collection-watch.js';
@@ -1072,7 +1072,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // 땅에서 본 모습이 위에서 본 모습으로 바뀌는 동안(mapShare)에는 먼 산줄기도 함께 그린다.
     const onGround = !above || camera.userData.mapShare !== undefined;
     reach.aim(target, drawn);
-    drawBuildingCover(camera, hiders.faces, hiders.choose(camera, tiles.values(), reach.holds, cover?.region));
+    drawBuildingCover(camera, hiders.faces, hiders.choose(camera, tiles.values(), reach.holds, cover?.region, target, narrowest(camera), film.picture.height));
     film.reach(camera.userData.mapAerial && far ? far.reach : end, end);
     far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, seconds, battle: fighting });
     han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, seconds, camera.userData.mapHeight);
