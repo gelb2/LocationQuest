@@ -75,7 +75,7 @@ export function coverOf({ level, prior, blend }, picture) {
 /** 유닛의 그림판. `kinds` 는 묶어 그리는 기종들(unit-draw.js), `burning` 은 부서진 적의 목록, `land` 는 땅의 높이다. `state.on` 을 끄면 그림판을 그리지 않는다. */
 export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, land }) {
   const rule = cardRule(), size = [width, Math.ceil(full * (rule.cell / cell) ** 2 / 256) * 256];
-  const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret player', paint: new MeshStandardMaterial(), turn: prepare });
+  const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret player escort container missile', paint: new MeshStandardMaterial(), turn: prepare });
   const { mesh } = cards, { picture } = rules.enemy, shooting = [], inner = new T.Vector2(), eye = new T.Vector3(), group = new T.Group();
   const state = { on: true }, glows = [];
   let failed;
