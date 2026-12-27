@@ -133,7 +133,6 @@ export function unitShadows(renderer, sun, units) {
     },
     /** 지도나 멈춘 묶음에서 그림자를 드리우던 것이 상자 [작은 x, y, z, 큰 x, y, z] 에서 사라졌다. 상자를 주지 않으면 그림자 지도를 다시 그린다. */
     clear(box) { patches.ask(box); },
-    owe() { patches.ask(); },
     /** 전투의 한 걸음마다 부른다. 그림자 지도를 다시 그려야 하면 참이다. */
     due: now => patches.due(now),
     /** 서 있는 그림자를 다시 그린 횟수. 지도 전체와 네모를 함께 센다. */

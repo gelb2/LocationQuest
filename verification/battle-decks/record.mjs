@@ -2,6 +2,7 @@
 // 다리와 고가의 파괴(game-map/src/battle/decks.js)를 난수를 고정해 돌리고 걸음마다 값을 적는다.
 // 다시 적기: node verification/battle-decks/record.mjs
 // 2026-12-27에 조각 칸을 GPU에만 두며 다시 적었다. 로딩에서 만들었다 버리던 도형 224개가 없어져 난수의 차례가 896번 밀렸다. 그만큼 난수를 더 쓰게 하고 견주면 102줄이 모두 그 전과 같다.
+// 2026-12-28에 그림자를 사라진 자리만 지우게 하며 다시 적었다. 그림자를 지우라는 부름을 빼고 견주면 102줄이 모두 그 전과 같다.
 // 다리·고가·교각의 그림, 칸 나누기, 메쉬 절단, 땅의 높이, 밀기는 실제 구현을 쓴다. 소리와 먼지는 부른 차례와 값을 적는다.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -83,7 +84,7 @@ export async function scenes() {
     line.userData.kept = true; line.computeBoundingBox();
     group.add(new T.Mesh(line, mats.darkMetal));
     const tile = { id, offset, data, group, owned: new Map() };
-    group.traverse(mesh => { for (const [owner, from, count] of mesh.geometry?.userData.owners ?? []) tile.owned.set(owner, [...tile.owned.get(owner) ?? [], { at: mesh.geometry.attributes.position, start: from, count }]); });
+    group.traverse(mesh => { for (const [owner, from, count] of mesh.geometry?.userData.owners ?? []) tile.owned.set(owner, [...tile.owned.get(owner) ?? [], { mesh, at: mesh.geometry.attributes.position, start: from, count }]); });
     return tile;
   }
   function open(id, offset, data) { const tile = build(id, offset, data); field.tiles.set(id, tile); field.openDecks(tile); field.joinDecks(tile, tile.group); return tile; }

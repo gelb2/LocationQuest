@@ -6,7 +6,7 @@ import { makeBatches } from './battle/batch.js';
 import { bindPiece, mountPieces, piece, releaseCuts, restCuts, stockPieces } from './battle/cut.js';
 import { castLayer } from './shared/unit-layers.js';
 
-const ledger = () => { const log = []; return { log, rest: mesh => log.push(['rest', mesh]), stir: (mesh, casts) => log.push(['stir', mesh, casts]), owe: () => log.push(['owe']) }; };
+const ledger = () => { const log = []; return { log, rest: mesh => log.push(['rest', mesh]), stir: (mesh, casts, box) => { assert.equal(box.length, 6); log.push(['stir', mesh, casts]); }, clear: box => log.push(['clear', ...box]) }; };
 const part = { count: 3, position: new Float32Array(9), normal: new Float32Array(9), uv: new Float32Array(6) };
 
 test('제자리에 멈춘 조각만 그림자 사본으로 옮기고, 움직이거나 사라지면 되돌린다', () => {
@@ -82,5 +82,6 @@ test('멈춘 묶음은 바뀔 때만 사본에 다시 얹고, 빠진 것이 있�
   assert.deepEqual(shadows.log.map(([name]) => name), ['rest', 'rest']);
   ground.erase(owner, 0);
   batches.sync();
-  assert.deepEqual(shadows.log.map(([name]) => name), ['rest', 'rest', 'owe', 'rest']);
+  assert.deepEqual(shadows.log.map(([name]) => name), ['rest', 'rest', 'clear', 'rest']);
+  assert.deepEqual(shadows.log[2], ['clear', -.5, -.5, -.5, .5, .5, .5]);
 });
