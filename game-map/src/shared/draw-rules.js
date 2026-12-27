@@ -1,0 +1,141 @@
+// 정본: [그리는 조건](../../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
+// 장면에 놓이는 모든 종류의 LOD, 임포스터, 끝, 오클루전. 거리와 화소 숫자는 이 파일에만 적고 그리는 코드는 여기서 읽는다.
+// `px` 는 실제로 그리는 그림의 화소(CSS 화소가 아니다), `m` 은 카메라에서 잰 미터다. `px` 는 그것의 긴 변으로 잰다. `size` 가 있으면 그 길이(m)로 잰다.
+
+/** 들고 나는 여유. 가까운 단계에 있던 것은 이만큼 더 멀어져야 바뀌고, 먼 단계에 있던 것은 이만큼 더 가까워져야 돌아온다. */
+export const hold = .075;
+/** 두 단계를 점묘로 섞어 넘기는 시간(초). */
+export const fadeSeconds = .25;
+
+/** 1m가 1m 앞에서 차지하는 그림 화소. `height` 는 그림의 세로 화소다. 아이폰 전투(세로 663, 시야각 44도)는 820, 맥(1080)은 1337이다. */
+export const pixelScale = (camera, height) => height / 2 * camera.projectionMatrix.elements[5];
+/** 길이 `size` m인 것이 `metres` 앞에서 차지하는 그림 화소. */
+export const pixelsAt = (scale, size, metres) => scale * size / Math.max(1, metres);
+
+/** 경계 `edge`({ px, size } 또는 { m })보다 가까운가. `now` 는 지금 가까운 쪽에 있는지이고, 처음 고를 때는 비운다. */
+export function nearer(edge, now, metres, scale, size) {
+  const slack = now === undefined ? 0 : now ? hold : -hold;
+  if (edge.m !== undefined) return metres < edge.m * (1 + slack);
+  return pixelsAt(scale, edge.size ?? size, metres) >= edge.px * (1 - slack);
+}
+
+/**
+ * 지금 단계 `now` 에서 다음 단계를 고른다. 처음에는 `now` 를 비운다.
+ * 0 이 가장 자세한 모형이고 LOD 경계를 하나 넘을 때마다 1 씩 는다. `rule.picture` 는 임포스터, `rule.gone` 은 그리지 않음이다.
+ * LOD와 임포스터의 경계가 같은 종류는 자세한 모형에서 바로 임포스터로 간다.
+ */
+export function stageOf(rule, now, metres, scale, size) {
+  const { edges } = rule;
+  for (let i = 0; i < edges.length; i++) if (nearer(edges[i], now === undefined ? undefined : now <= i, metres, scale, size)) return i;
+  return edges.length;
+}
+
+/** 오클루전 컬링(shared/building-cover.js)의 값. 깊이 그림의 가로와 세로, 가리개로 쓰는 건물의 수, 건물마다 그리는 앞면의 수,
+ * 가리개를 줄이는 폭과 견주는 상자를 키우는 폭(m), 견주는 상자를 화면에서 넓히는 칸, 움직이는 것에 더하는 시간(초), 이보다 적게 가리는 장은 건너뛰는 화면 몫. */
+export const cover = Object.freeze({ width: 128, height: 64, houses: 64, faces: 2, shrink: 1.5, grow: 1.5, texels: 2, lead: .05, least: .15 });
+
+/** 임포스터 그림의 규격. `turns` 와 `rises` 는 찍는 방향과 높이의 수, `mirrored` 는 좌우가 같은 기체가 찍는 방향의 수, `cell` 은 칸의 화소, `most` 는 상한(MB)이다. */
+export const pictures = Object.freeze({
+  unit: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 80, plainCell: 40, most: 20 }),
+  player: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 112 }),
+  building: Object.freeze({ width: 2048, height: 1024, most: 30 }),
+  prop: Object.freeze({ most: 15 }),
+});
+
+/** 조각과 그리는 끝(m). 조각은 `open` 안에서 짓고 `keep` 밖에서 놓으며, `draw` 밖에 선 칸은 놓지 않고 그리지만 않는다. `openAbove` 는 일반모드에서 위에서 볼 때다.
+ * `fine` 은 정밀한 것의 끝, `far` 는 먼 땅과 먼 상자와 안개의 끝, `longest` 는 위에서 본 도시 한가운데의 먼 땅이다. 먼 상자는 `boxCell` m 칸으로 가른다.
+ * `narrow` 는 이보다 좁은 면을 보내지 않는 화소이고 `narrowAbove` 는 일반모드에서 위에서 볼 때다. */
+function reaches(battle, touch) {
+  return {
+    open: touch ? 308 : 574, openAbove: 574, keep: touch ? battle ? 560 : 940 : 1500, draw: touch && battle ? 392 : 560,
+    fine: 560, far: battle ? 560 : 800, longest: battle ? 560 : 1600, hazeFrom: .55, boxCell: 240, cell: 64,
+    narrow: 2.9, narrowAbove: 1.43,
+  };
+}
+
+const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { px: 13.7, size: 1 } };
+
+/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `unit` 은 오클루전을 견주는 단위다. */
+function kindsOf(battle, touch, reach) {
+  const unit = { lod: { px: [541, 181] }, impostor: { px: 79 }, end: { m: 560 }, unit: '한 기' };
+  const wall = { ...wallPixels, end: { m: reach.open }, unit: '64m 칸' };
+  const car = { lod: { px: [50] }, impostor: { px: 24 }, end: { m: 250 }, unit: '64m 칸' };
+  const lamp = { lod: { m: [84] }, impostor: { m: 130 }, end: { m: 224 }, unit: '64m 칸' };
+  const bridge = { lod: { m: [84] }, impostor: { m: 150 }, end: { m: reach.draw }, unit: '구간' };
+  const tree = { lod: { m: [touch ? 42 : 57] }, impostor: { m: touch ? 42 : 57 }, end: { m: 560 }, unit: '64m 칸' };
+  const burst = { lod: { px: [48] }, impostor: { px: 16 }, end: { m: 800 }, unit: '폭발 하나' };
+  const until = (metres, end, where) => ({ lod: { m: [metres] }, impostor: { m: metres }, end: { m: end }, unit: where });
+  // 벽에 붙은 것은 이 거리에서 벽의 임포스터 그림에 구운 것으로 넘어간다.
+  const onWall = metres => until(metres, metres, '건물 칸');
+  return {
+    enemy: { ...unit, label: '적' },
+    wreck: { ...unit, label: '잔해' },
+    escort: { ...unit, label: '호위전차' },
+    turret: { ...unit, label: '떨어진 포탑' },
+    container: { ...unit, label: '강하 컨테이너' },
+    missile: { ...unit, label: '순항 미사일 몸체', unit: '하나' },
+    player: { label: '내 전차', lod: { px: [158] }, impostor: { px: 100 }, end: { m: none }, unit: '가린 건물을 옅게 함' },
+
+    wall: { ...wall, label: '건물 벽' },
+    roof: { ...wall, label: '건물 지붕' },
+    ruin: { ...wall, label: '무너진 벽', unit: '한 채' },
+    trim: { ...wallPixels, label: '벽과 가게의 장식', end: { m: 224 }, unit: '64m 칸' },
+    landmark: { label: '명소와 전용 모형', lod: { px: [347] }, impostor: { px: 158 }, end: { m: 2100 }, unit: '한 채' },
+    gate: { label: '성문', lod: { m: [60] }, impostor: { m: 119 }, end: { m: 2100 }, unit: '한 채' },
+    parkPiece: { ...until(60, 133, '64m 칸'), label: '공원과 시설의 작은 모형' },
+
+    wallGuard: { ...onWall(31), label: '창 난간' },
+    wallFrame: { ...onWall(35), label: '창틀' },
+    wallRail: { ...onWall(63), label: '벽 난간' },
+    wallHood: { ...onWall(84), label: '차양과 띠' },
+    wallUnit: { ...onWall(105), label: '벽 실외기' },
+    wallPipe: { ...onWall(70), label: '벽의 관' },
+    roofRoom: { ...until(110, 220, '건물 칸'), label: '옥상 계단실과 탑' },
+    roofPiece: { ...until(75, 150, '건물 칸'), label: '옥상 실외기, 물탱크, 난간' },
+    roofFan: { ...until(40, 80, '건물 칸'), label: '옥상 환풍기' },
+    sign: { label: '간판과 광고판', lod: { px: [19] }, impostor: { px: 19 }, end: { px: 6 }, unit: '건물 칸' },
+
+    parkedCar: { ...car, label: '세운 차' },
+    crushedCar: { ...car, label: '부서진 차', unit: '한 대' },
+    movingCar: { ...car, label: '달리는 차', lod: { px: [66] }, unit: '한 대' },
+    busStop: { label: '정류장', lod: { m: [43] }, impostor: { px: 60 }, end: { m: 130 }, unit: '64m 칸' },
+    lamp: { ...lamp, label: '가로등, 전신주, 신호등' },
+    fallenLamp: { ...lamp, label: '넘어진 가로등과 신호등' },
+    fence: { ...lamp, label: '담장' },
+    streetPiece: { ...until(55, 130, '64m 칸'), label: '소화전, 벤치, 배전함, 강가 돌' },
+    sleeper: { ...until(55, 110, '64m 칸'), label: '침목' },
+    wire: { ...until(60, 119, '64m 칸'), label: '전선' },
+
+    bridge: { ...bridge, label: '다리, 고가, 육교' },
+    rail: { ...bridge, label: '철길' },
+    deck: { ...bridge, label: '무너지는 다리 상판' },
+    ground: { label: '땅과 도로', lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far }, unit: '64m 칸' },
+    water: { label: '물', lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far }, unit: '64m 칸' },
+    tree: { ...tree, label: '나무' },
+    felledTree: { ...tree, label: '쓰러진 나무' },
+    grass: { label: '잔디', lod: { m: [28] }, impostor: { m: 40 }, end: { m: 40 }, unit: '64m 칸' },
+    bird: { label: '새', lod: { px: [50] }, impostor: { px: 24 }, end: { m: 150 }, unit: '한 무리' },
+
+    blast: { ...burst, label: '폭발, 연기, 불꽃, 먼지, 파편, 탄' },
+    crack: { label: '바닥과 벽의 균열', lod: { px: [48] }, impostor: { px: 16 }, end: { m: 120 }, unit: '64m 칸' },
+    rod: { ...burst, label: '신의 지팡이', unit: '하나' },
+    salvo: { ...burst, label: '순항 미사일의 불꽃과 연기', unit: '하나' },
+    splash: { ...burst, label: '물보라', unit: '하나' },
+    // 하늘은 카메라를 따라가 거리와 화소가 바뀌지 않는다. 카메라가 겨눈 곳에서 멀어진 거리로 가른다.
+    sky: { label: '하늘', lod: { m: [undefined] }, impostor: { m: undefined }, end: { m: none }, unit: '불투명한 것 뒤에 그려 깊이로 가림' },
+  };
+}
+
+function made(battle, touch) {
+  const reach = Object.freeze(reaches(battle, touch)), kinds = kindsOf(battle, touch, reach), rules = { reach };
+  for (const [kind, rule] of Object.entries(kinds)) {
+    const { lod, impostor, end } = rule, steps = (lod.px ?? lod.m).map(at => lod.px ? { px: at, size: lod.size } : { m: at });
+    for (const each of [lod, lod.px ?? lod.m, impostor, end, ...steps]) Object.freeze(each);
+    rules[kind] = Object.freeze({ kind, ...rule, edges: Object.freeze([...steps, impostor, end]), picture: steps.length + 1, gone: steps.length + 2 });
+  }
+  return Object.freeze(rules);
+}
+const views = [made(false, false), made(false, true), made(true, false), made(true, true)];
+
+/** 지금 화면의 값. 전투와 일반모드, 휴대폰·태블릿(`touch`)과 데스크톱이 저마다 한 벌이다. 종류의 이름으로 읽는다: `drawRules({ battle, touch }).enemy`. */
+export const drawRules = ({ battle = false, touch = false } = {}) => views[Number(battle) * 2 + Number(touch)];

@@ -50,6 +50,21 @@ There is no allowance for growth. The 20% per tile accepted on 2026-12-25, when 
 
 [The draw budget check](../../verification/check-draw-budget.mjs) counts what is drawn. It looks at battles in Euljiro, Hannam-dong, Gangnam Station, the Han River at Yeouido, and Gwangju from 60m and from a top view at 185m, then at Euljiro after 40 buildings have been destroyed, and at the first screen. It compares the triangles and draw calls of one frame with the record of the version in production (`production.json` in `verification/draw-budget/`). If either grows, the check lists the kinds that grew and fails. `--save` writes the record the first time, and after that it only ever moves down. As of 2026-12-28 the repository has no such record yet, and the check fails for any place without one. A release merges into main only after this check passes.
 
+### Drawing conditions
+
+User instructions (2026-12-28), translated:
+
+> Fail every object that has no impostor, right at the compile step. Fail anything without culling and LOD conditions at the compile step too, and make the culling and LOD conditions at least 30% tighter than now.
+
+> Impostor, LOD, culling: if even one object lacks them, fail it at the compile step. Hard-code it into a script.
+
+> Hard-code a script so that a missing occlusion culling is a compile error.
+
+- Every kind of thing placed in the scene has all four: LOD, impostor, frustum culling and occlusion culling. There is no field or comment for exceptions.
+- Distances and pixel sizes live only in [the rules table](../../game-map/src/shared/draw-rules.js). Drawing code reads a kind by name from `drawRules({ battle, touch })` and chooses its stage with `stageOf`. Battle and explore, handheld and desktop each have their own values.
+- Pixels are those of the picture actually drawn, and distance is measured from the camera. `pixelScale` gives how many pixels one metre covers. The margin for changing back is 7.5%, and a change takes 0.25 seconds.
+- Occlusion is tested with `coveredByBuildings` in `shared/building-cover.js`. Its values are `cover` in the same table.
+
 ### Frustum culling is never turned off
 
 User instruction (2026-12-28), translated:
