@@ -38,6 +38,8 @@ export function standingCrowds(fights) {
     }
     crowds.push(crowd);
     mesh.frustumCulled = false;
+    // 모형을 만들기 전에 그리면 빈 도형에 맞춘, 다시 쓰지 않을 셰이더를 엮는다.
+    if (mesh.userData.make) mesh.visible = false;
   }
   return {
     list: crowds, join,

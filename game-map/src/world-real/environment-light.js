@@ -92,7 +92,7 @@ export function environmentLight(renderer) {
   const picture = new THREE.WebGLRenderTarget(width, height, { depthBuffer: false });
   picture.texture.mapping = THREE.EquirectangularReflectionMapping;
   const uniforms = { roofs: { value: roofs }, sun: { value: new THREE.Vector3() }, ...Object.fromEntries(['zenith', 'horizon', 'low', 'ground', 'glow'].map(name => [name, { value: new THREE.Color() }])) };
-  const material = new THREE.ShaderMaterial({ uniforms, fragmentShader: '#include <common>\n' + fragmentShader, vertexShader: 'void main() { gl_Position = vec4(position.xy, 1., 1.); }', depthTest: false, depthWrite: false, toneMapped: false });
+  const material = new THREE.ShaderMaterial({ name: 'Environment light', uniforms, fragmentShader: '#include <common>\n' + fragmentShader, vertexShader: 'void main() { gl_Position = vec4(position.xy, 1., 1.); }', depthTest: false, depthWrite: false, toneMapped: false });
   const quad = new FullScreenQuad(material), generator = new SkyFilter(renderer);
   const colors = Object.fromEntries(Object.entries(uniforms).map(([name, { value }]) => [name, value])), around = { value: new Float32Array(27) };
   let target, beside, done = parts;
