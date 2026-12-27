@@ -83,7 +83,10 @@ export function judge(shots, { rules, born }) {
       const far = pieces.filter(({ stage }) => stage >= rule.gone), late = pieces.filter(({ stage, stand }) => !stand && stage === rule.picture);
       if (far.length) put(kind, '끝', `${name}: 끝을 넘은 ${far.length}개를 그립니다(가장 먼 것 ${Math.round(Math.max(...far.map(({ metres }) => metres)))}m)`, far[0].object);
       if (late.length) put(kind, '임포스터', `${name}: 임포스터 자리의 ${late.length}개를 모형으로 그립니다(가장 먼 것 ${Math.round(Math.max(...late.map(({ metres }) => metres)))}m)`, late[0].object);
-      const cards = new Set(pieces.filter(({ stand }) => stand).map(placed)), twice = pieces.filter(piece => !piece.stand && cards.has(placed(piece)));
+      const cards = new Map();
+      for (const card of pieces) if (card.stand) cards.set(placed(card), [...cards.get(placed(card)) ?? [], card]);
+      // 옥상 계단실 위의 물탱크처럼 같은 자리에 쌓인 것은 다른 물건이다. 가운데의 높이가 가까운 것만 같은 것으로 본다.
+      const twice = pieces.filter(piece => !piece.stand && cards.get(placed(piece))?.some(card => Math.abs(card.at.y - piece.at.y) < Math.min(card.size, piece.size) / 2));
       if (twice.length) put(kind, '두 번 그림', `${name}: 모형과 임포스터를 함께 그리는 것이 ${twice.length}개입니다`, twice[0].object);
     }
   }

@@ -74,8 +74,8 @@ export async function drawn({ keep, region = 'mapo', say = () => {} }) {
     if (why) found.push({ kind: kind ?? '모르는 메시', label: rules[kind]?.label, slot: '화면 밖 컬링', why, at: `'${object.name}' ${born(object)?.[0] ?? ''}` });
   });
   found.push(...judge(shots, { rules, born }), ...judgeCover({ free, shut, asked, hid }, { rules, born }));
-  // 만든 자리와 까닭이 같은 것은 한 줄로 모으고 수를 센다.
+  // 만든 자리와 까닭이 같은 것은 이름이 달라도 한 줄로 모으고 수를 센다.
   const rows = new Map();
-  for (const row of found) { const key = [row.kind, row.slot, row.why, row.at].join('|'), same = rows.get(key); if (same) same.more++; else rows.set(key, { ...row, more: 0 }); }
+  for (const row of found) { const key = [row.kind, row.slot, row.why, row.at?.split(' ').at(-1)].join('|'), same = rows.get(key); if (same) same.more++; else rows.set(key, { ...row, more: 0 }); }
   return { found: [...rows.values()], present, shots, rules, born, world, renderer, shooter };
 }

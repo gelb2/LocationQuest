@@ -51,6 +51,8 @@ test('임포스터가 이름만 있고 나오지 않으면 잡는다', () => {
 
 test('모형과 임포스터를 한 장에 함께 그리면 잡는다', () => assert.ok(run(it => { const { pick } = it; it.pick = metres => { pick(metres); if (metres >= impostor.m && metres < 190) it.mid.visible = true; }; }).includes('두 번 그림')));
 
+test('모형 위에 쌓인 다른 물건의 임포스터는 두 번 그린 것으로 보지 않는다', () => assert.deepEqual(run(it => { const tank = new Mesh(card, paint); tank.name = 'Impostor lamp'; tank.position.y = 2.5; tank.scale.setScalar(.5); it.scene.add(tank); const { pick } = it; it.pick = metres => { pick(metres); tank.visible = metres < end.m; }; }), []));
+
 test('삼각형 0개인 드로우콜을 잡는다', () => assert.deepEqual(run(it => { const empty = new Mesh(new PlaneGeometry(), paint); empty.name = 'Street posts'; empty.geometry.setDrawRange(0, 0); it.scene.add(empty); }), ['빈 드로우콜']));
 
 test('이름을 모르는 메시가 월드에 들어오면 표를 거치지 않아도 잡는다', () => {
