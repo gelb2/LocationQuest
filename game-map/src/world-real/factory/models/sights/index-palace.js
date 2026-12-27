@@ -6,6 +6,7 @@ import { daehanmun } from './daehanmun.js';
 import { hamnyeongjeon } from './hamnyeongjeon.js';
 import { hamnyeongGallery } from './hamnyeong-gallery.js';
 import { deokhongjeon } from './deokhongjeon.js';
+import { seogeodang } from './seogeodang.js';
 import { buyongjeong } from './buyongjeong.js';
 import { injeongEast, injeongjeon, injeongmun, injeongWest, yeonghwadang, yeongyeongdang } from './changdeokgung.js';
 import { myeongjeongjeon, myeongjeongmun, myeongjeongNorth, myeongjeongSouth } from './changgyeonggung.js';
@@ -34,4 +35,5 @@ export const palaces = {
   'ds-hamnyeongjeon': hamnyeongjeon,
   'ds-hamnyeong-gallery': hamnyeongGallery,
   'ds-deokhongjeon': deokhongjeon,
+  'ds-seogeodang': seogeodang,
 };
