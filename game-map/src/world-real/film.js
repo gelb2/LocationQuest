@@ -291,14 +291,14 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
   const value = item => ({ value: item });
   const shared = { depthMap: value(picture.depthTexture), toWorld: value(new THREE.Matrix4()), eye: value(new THREE.Vector3()), overview: value(false), hazeColor: value(new THREE.Color()), toScreen: value(new THREE.Matrix4()),
     sun: value(new THREE.Vector3()), sunMist: value(new THREE.Color()) };
-  const pass = (name, fragmentShader, uniforms, options) => new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...options });
-  const airPass = pass('Film air', airShader, {
+  const pass = (fragmentShader, uniforms, options) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...options });
+  const airPass = pass(airShader, {
     ...shared, shadowMap: value(null), shadowMatrix: value(sun.shadow.matrix), detail: value(detail), river: value(river),
     mist: value(new THREE.Vector4()), area: value(riverArea), texel: value(new THREE.Vector2()),
     seconds: value(0), reach: value(230), spread: value(1), riverMist: value(0), steps: value(20), corners: value(12),
   });
-  const mirrorPass = pass('Film mirror', mirrorShader, { ...shared, picture: value(picture.texture), detail: value(detail), skyTop: value(new THREE.Color()) }, { defines: { STEPS: 22 } });
-  const filmPass = pass('Film picture', filmShader, {
+  const mirrorPass = pass(mirrorShader, { ...shared, picture: value(picture.texture), detail: value(detail), skyTop: value(new THREE.Color()) }, { defines: { STEPS: 22 } });
+  const filmPass = pass(filmShader, {
     ...shared, picture: value(picture.texture), air: value(air.texture), glow: value(glow.texture),
     mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
     airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), airClear: value(0), airFar: value(1500), glowAmount: value(.1), farEnd: value(0), ridgeEnd: value(0), mirrors: value(false), overviewCorners: value(.45),
@@ -309,9 +309,9 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     filmPass.defines.BOARD = 1;
     filmPass.uniforms.boardBase = value(board.base);
   }
-  const shrink = pass('Film shrink', shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
+  const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
-  const rawPass = pass('Film raw', 'varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
+  const rawPass = pass('varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
   const ends = { above: drawReach, street: drawReach };
   let laid = false, settledAt = 0;
   let wet = false, plain = false, part = 2, raw = false, over;
