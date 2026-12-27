@@ -42,6 +42,7 @@ export function openFarProps({ renderer, acts, count, sorting }) {
   };
   if (send) renderer.renderBufferDirect = mine;
   return {
+    ready() {},
     changed() { on = acts.has('propHalf'); },
     frame() { if (on && Math.hypot(tank.x - x, tank.z - z) >= step) { ({ x, z } = tank); turn++; } },
     close() { on = false; if (renderer.renderBufferDirect === mine) renderer.renderBufferDirect = send; },

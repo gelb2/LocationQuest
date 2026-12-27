@@ -163,6 +163,8 @@
 | 정문 | 두 짝 나무문과 반원 모자이크. 금빛 바탕에 후광을 두른 성 니콜라스 반신상을 둔다. 모자이크 안의 글자는 작아서 넣지 않았다 | 나무, 금빛 모자이크 | 정문 사진 |
 | 종탑 | 폭 3m, 네 면 아치 꼭대기 7.8m, 붉은 작은 돔 9.3m, 종 다섯 | 흰 벽, 붉은 기와 | 서울신문, 북동쪽 사진 |
 
+흰 벽은 `#b5b4b1`(반사율 46%)로 칠한다. [L7 명동의 낮 사진](HOTEL4-CANON.md)에서 햇빛을 받은 흰 벽의 밝기로 정한 반사율이다. 북동쪽 사진은 흐린 날에 찍어 햇빛을 받은 벽의 밝기를 잴 수 없다. `#fbfaf6`으로 칠했을 때는 저녁 해를 받은 서쪽 제단과 벽이 하얗게 번졌다. 흰 테, 문 둘레와 모자이크는 벽과의 밝기 비를 지켜 함께 낮춘다.
+
 사진 없는 면: 남쪽 박공벽과 옆문(북쪽과 같게 두고 박공의 십자가는 비웠다), 서쪽 제단(창을 두지 않았다), 옆문의 문짝(안쪽 사진의 나무문과 반원 창으로 두었다), 종탑 꼭대기(나무에 가려 십자가를 두지 않았다)
 
 사진과 읽을거리: [서울신문 2007-05-30](https://m.seoul.co.kr/news/2007/05/30/20070530023003), [북동쪽 사진](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral.jpg), [정문 사진](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Front.jpg), [돔 안쪽 사진](https://commons.wikimedia.org/wiki/File:Seoul_St.Nicholas_Cathedral_Dome.jpg), [안쪽 사진](https://commons.wikimedia.org/wiki/File:St._Nicholas_Cathedral_%28Seoul%29_7.jpg)

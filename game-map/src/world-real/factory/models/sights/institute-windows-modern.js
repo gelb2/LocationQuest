@@ -5,7 +5,7 @@ import { voussoirs } from './relief-modern.js';
 
 // 창과 문이 있는 칸마다 비늘판 한 장의 끝을 자른다. 직사광을 받는 이음새와 그늘을 함께 남긴다.
 export function siding(m, f, a, b, holes, style) {
-  wall(m, f, a, b, -1.62, 10.82, style.siding, holes, { depth: .183, frame: '#f6f7f4', glass: '#869196', seed: Math.round(a + b) });
+  wall(m, f, a, b, -1.62, 10.82, style.siding, holes, { depth: .183, frame: '#c0c0be', glass: '#869196', seed: Math.round(a + b) });
   if (!m.fine) return;
   const cuts = holes.slice().sort((p, q) => p.u0 - q.u0);
   for (let y = .864; y < 10.72; y += .262) {

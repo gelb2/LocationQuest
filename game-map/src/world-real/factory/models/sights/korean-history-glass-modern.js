@@ -13,8 +13,8 @@ function fins(m, f, a, b, y, top, every, depth, pale, edge) {
 }
 
 export function veil(m, pale, strip, glass) {
-  const chalk = m.finish('panel', '#eceae2', .07, .13);
-  const frost = m.finish('panel', '#faf6ee', .044, .079);
+  const chalk = m.finish('panel', '#dcdad2', .07, .13);
+  const frost = m.finish('panel', '#e9e5dd', .044, .079);
   const top = i => 6.641 + i * 3.319;
   const north = face(0, 0, -1, 0);
   const south = face(60.356, 0, 1, 0);
