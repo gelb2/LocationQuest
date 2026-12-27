@@ -33,6 +33,7 @@ test('서명이 드는 것만 개발자 계정에 묻고, 기기는 시킬 때�
     assert.deepEqual([args.includes('-allowProvisioningUpdates'), args.includes('CODE_SIGNING_ALLOWED=NO'), args.includes('-allowProvisioningDeviceRegistration')], [Boolean(signed), !signed, false], kind);
     assert.equal(args.at(-1), kind === 'archive' ? 'archive' : 'build');
   }
+  assert.deepEqual(Object.keys(kinds).filter(kind => kinds[kind].signed), ['device', 'mac']);
   const args = command('device', trial, { destination: 'id=one', register: true });
   assert.ok(args.includes('-allowProvisioningDeviceRegistration'));
   assert.equal(args[args.indexOf('-destination') + 1], 'id=one');
