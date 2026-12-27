@@ -15,7 +15,8 @@ export type ItemState = '' | 'own' | 'edited' | 'hidden' | 'past'
 
 type Place = { group: SightGroup; id: string; entry?: SightEntry; row?: SightRow }
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
-const collected = (entry: SightEntry | undefined, field: string) => (entry as Record<string, unknown> | undefined)?.[field]
+/** 모은 자료에서 그 칸의 값. 고친 것은 보지 않는다. */
+export const collected = (entry: SightEntry | undefined, field: string): unknown => entry?.[field as keyof SightEntry]
 
 /** 칸의 지금 값. 고친 값이 없으면 모은 값이고, 둘 다 없으면 빈 글이다. */
 export function valueOf({ entry, row }: Pick<Place, 'entry' | 'row'>, field: string): unknown {
