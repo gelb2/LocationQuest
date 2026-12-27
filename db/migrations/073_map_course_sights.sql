@@ -19,7 +19,7 @@ BEGIN
   IF NOT FOUND THEN RETURN QUERY SELECT 'forbidden'::text, NULL::integer; RETURN; END IF;
   IF p_course IS NULL OR p_course NOT IN ('argos', 'tours', 'sights') OR p_base IS NULL OR p_base < 0
     OR p_content IS NULL OR jsonb_typeof(p_content) <> 'object'
-    OR octet_length(p_content::text) > CASE p_course WHEN 'argos' THEN 24000 ELSE 200000 END THEN
+    OR octet_length(p_content::text) > (CASE p_course WHEN 'argos' THEN 24000 ELSE 200000 END) THEN
     RETURN QUERY SELECT 'invalid'::text, NULL::integer; RETURN;
   END IF;
   PERFORM pg_advisory_xact_lock(hashtextextended('map-course:' || p_course, 0));
