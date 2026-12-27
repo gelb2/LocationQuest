@@ -15,8 +15,8 @@ async function openWalks({ base, index: { schemaVersion, grid, tiles, regions } 
   return walks;
 }
 
-/** 관광코스 편집 화면(editor=tours)에 담긴 지도. 누른 자리의 위도와 경도를 알리고, 더한 장소가 설 자리와 두 장소 사이의 걷는 길을 찾아 준다. 같은 출처의 바깥 화면하고만 주고받는다. */
-export function tourEditor({ canvas, world, cameras, ground, topAt, origin, tiles, gate, lifetime }) {
+/** 관광코스 편집 화면(editor=tours)에 담긴 지도. 누른 자리의 위도와 경도를 알리고, 더한 장소가 설 자리와 두 장소 사이의 걷는 길을 찾아 그려 보인다. 같은 출처의 바깥 화면하고만 주고받는다. */
+export function tourEditor({ canvas, world, cameras, ground, topAt, origin, tiles, marks, gate, lifetime }) {
   const outside = window.parent, home = location.origin, send = message => outside.postMessage(message, home);
   const ray = new Raycaster(), pointer = new Vector2();
   let picking = false, walks, closed = false;
@@ -36,16 +36,20 @@ export function tourEditor({ canvas, world, cameras, ground, topAt, origin, tile
       if (closed) thread.terminate(); else thread.postMessage(spot ? { seq, spot } : { seq, leg });
     } catch (error) { broken(error); }
   }
-  function look(at) {
+  const place = ([latitude, longitude]) => world.frame.point(longitude, latitude);
+  /** 자리 하나를 가운데에 두고 표지를 세운다. `line` 을 주면 그 길도 그린다. 출입을 막은 땅은 지도 자료에 없어 운영자가 길을 보고 가린다. */
+  function look({ at, line }) {
     if (!isAt(at)) return;
-    const point = world.frame.point(at[1], at[0]);
+    const point = place(at);
+    marks.route.show(Array.isArray(line) && line.every(isAt) ? line.map(place) : undefined);
+    marks.beacon.show(point);
     cameras.focus({ point, baseY: ground(...point) });
     gate.mark();
   }
   function receive({ origin: from, source, data }) {
     if (from !== home || source !== outside) return;
     if (data?.type === 'lq-tours/pick') pick(Boolean(data.on));
-    else if (data?.type === 'lq-tours/look') look(data.at);
+    else if (data?.type === 'lq-tours/look') look(data);
     else if (data?.type === 'lq-tours/ask') ask(data);
   }
   function press(event) {
@@ -57,6 +61,8 @@ export function tourEditor({ canvas, world, cameras, ground, topAt, origin, tile
     for (let away = 1; away < 4000; away += 1.5) {
       const { x, y, z } = ray.ray.at(away, new Vector3());
       if (y >= topAt(x, z) && y >= ground(x, z)) continue;
+      marks.beacon.show([x, z]);
+      gate.mark();
       send({ type: 'lq-tours/spot', at: centerOf(origin, [x, z]).map(value => +value.toFixed(6)) });
       pick(false);
       event.stopPropagation();

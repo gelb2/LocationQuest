@@ -27,7 +27,7 @@ export function SeoulToursEditor({ page }: { page: ToursPage }) {
   const { places, today } = page
   const [tours, setTours] = useState(() => draftsOf(page.list, places)), [gone, setGone] = useState(() => goneIn(page))
   const [walks, setWalks] = useState(() => walksIn(page.list)), [checked, setChecked] = useState(false), [note, setNote] = useState('')
-  const [adding, setAdding] = useState(''), [picking, setPicking] = useState(false), [spot, setSpot] = useState(''), [mapOn, setMapOn] = useState(false)
+  const [adding, setAdding] = useState(''), [picking, setPicking] = useState(false), [spot, setSpot] = useState(''), [mapOn, setMapOn] = useState(false), [looks, setLooks] = useState(0)
   const { busy, message, save, wrong } = useCourseSave('/api/admin/tours'), asked = useRef(new Set<string>()), tools = useRef<HTMLDivElement>(null)
   const map = useTourMap(useCallback((at: number[]) => { setSpot(at.join(', ')); setPicking(false) }, [])), { ask, pick } = map
 
@@ -47,10 +47,12 @@ export function SeoulToursEditor({ page }: { page: ToursPage }) {
     }
   }, [missing, ask])
   useEffect(() => { if (adding) tools.current?.scrollIntoView({ block: 'start' }) }, [adding])
+  useEffect(() => { if (looks) tools.current?.scrollIntoView({ block: 'end' }) }, [looks])
 
   const change = (id: string, part: Partial<Draft>) => { setTours(tours.map(tour => tour.id === id ? { ...tour, ...part } : tour)); setNote('') }
   const move = (index: number, step: -1 | 1) => setTours(tours.map((tour, i) => i === index ? tours[index + step] : i === index + step ? tours[index] : tour))
   const add = (id: string, stop: Stop) => setTours(all => all.map(tour => tour.id === id && tour.stops.length < limits.stops && !tour.stops.some(({ name }) => name === stop.name) ? { ...tour, stops: [...tour.stops, { name: stop.name, at: stop.at, ...(stop.words && { words: stop.words }) }] } : tour))
+  const show = (line: number[][]) => { setMapOn(true); setLooks(looks + 1); map.look(line[0], line) }
   const setPick = (on: boolean) => { setPicking(on); pick(on) }
   const leaveAdding = () => { setAdding(''); setPick(false) }
   function open(list: TourList, said: string) {
@@ -88,13 +90,13 @@ export function SeoulToursEditor({ page }: { page: ToursPage }) {
   return <div className="course-editor">
     <div className="course-head"><p className="course-note">{`오늘 보이는 코스 ${shown}개 · 전체 ${tours.length}개. 장소를 더하거나 빼거나 순서를 바꾸면 지도의 걷는 길도 함께 바뀝니다.`}</p>
       <button type="button" disabled={tours.length >= limits.tours} onClick={create}>코스 만들기</button></div>
-    <div ref={tools} className="course-group">
+    <div ref={tools} className="course-group tour-tools">
       {target && <AddStop key={target.id} tour={target} tours={tours} places={places} map={map} picking={picking} spot={spot} onSpot={setSpot} onPick={setPick} onAdd={stop => add(target.id, stop)} onClose={leaveAdding} />}
       {mapOn && <TourMap map={map} at={(target?.stops[0] ?? missing[0]?.[0])?.at} looking={missing.length} onReopen={() => { setPicking(false); map.reopen() }} />}
     </div>
     <ol className="course-tours">{tours.map((tour, index) => <TourCard key={tour.id} tour={tour} index={index} last={index === tours.length - 1} today={today} places={places} walks={walks} adding={adding === tour.id} wrong={wrongIn}
       onChange={part => change(tour.id, part)} onMove={step => move(index, step)} onOriginal={() => change(tour.id, { stops: originalOf(tour.id, places)?.stops ?? tour.stops })}
-      onAdd={() => adding === tour.id ? leaveAdding() : setAdding(tour.id)} onRetry={retry} onRemove={() => remove(tour)} />)}</ol>
+      onAdd={() => adding === tour.id ? leaveAdding() : setAdding(tour.id)} onRetry={retry} onShow={show} onRemove={() => remove(tour)} />)}</ol>
     {gone.length > 0 && <section className="admin-panel course-group"><h2>지운 코스</h2>
       <p className="course-note">저장하면 지도의 목록에서 빠집니다. 만든 코스는 저장하기 전까지 여기에서, 저장한 뒤에는 저장한 기록에서 되살립니다.</p>
       <ul className="course-versions">{gone.map(tour => <li key={tour.id}><span>{tour.title || '이름을 적지 않은 코스'}</span><button type="button" onClick={() => bringBack(tour)}>되살리기</button></li>)}</ul></section>}

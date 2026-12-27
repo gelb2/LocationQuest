@@ -22,11 +22,11 @@ function state(tour: Draft, today: string) {
 export interface TourCardProps {
   tour: Draft; index: number; last: boolean; today: string; places: TourPlaces[]; walks: Walks; adding: boolean
   wrong: (field: string) => string | undefined; onChange: (next: Partial<Draft>) => void; onMove: (step: -1 | 1) => void
-  onOriginal: () => void; onAdd: () => void; onRetry: (key: string) => void; onRemove: () => void
+  onOriginal: () => void; onAdd: () => void; onRetry: (key: string) => void; onShow: (line: number[][]) => void; onRemove: () => void
 }
 
 /** 코스 하나. 이름과 소개, 기간, 자치구, 장소의 순서를 고치고 장소를 뺀다. */
-export function TourCard({ tour, index, last, today, places, walks, adding, wrong, onChange, onMove, onOriginal, onAdd, onRetry, onRemove }: TourCardProps) {
+export function TourCard({ tour, index, last, today, places, walks, adding, wrong, onChange, onMove, onOriginal, onAdd, onRetry, onShow, onRemove }: TourCardProps) {
   const [unfolded, setUnfolded] = useState(!tour.stops.length)
   const own = !byOf.has(tour.id), by = byOf.get(tour.id) ?? tour.by, heading = tour.title || (own ? '새 코스' : tour.id), original = inOriginalOrder(tour, places)
   const field = (name: 'title' | 'intro' | 'from' | 'until', label: string, type: string, most?: number) => {
@@ -43,7 +43,8 @@ export function TourCard({ tour, index, last, today, places, walks, adding, wron
     if (!from || isBuilt(places, from, to)) return
     const found = walkOf(walks, from, to)
     if (!found) return <span className="course-note tour-walk" role="status">{`${from.name}에서 오는 길을 찾는 중`}</span>
-    if ('path' in found) return <span className="course-note tour-walk">{`${from.name}에서 ${found.metres.toLocaleString('ko-KR')}m`}</span>
+    if ('path' in found) return <span className="course-note tour-walk">{`${from.name}에서 ${found.metres.toLocaleString('ko-KR')}m`}{' '}
+      <button type="button" onClick={() => onShow([from.at, ...found.path, to.at])}>지도에서 길 보기</button></span>
     return <span className="course-wrong tour-walk" role="alert">{`${from.name}에서 ${to.name}까지 걷는 길을 찾지 못했습니다. ${reasons[found.reason]}`}{' '}
       <button type="button" onClick={() => onRetry(pairKey(from, to))}>다시 찾기</button></span>
   }

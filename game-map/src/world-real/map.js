@@ -178,7 +178,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       frames.grow();
     });
     if (tiles && view.get('editor') === '1') buildingEditor({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, gate, lifetime });
-    if (tiles && view.get('editor') === 'tours') tourEditor({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, origin: data.manifest.originWgs84, tiles, gate, lifetime });
+    if (tiles && view.get('editor') === 'tours') tourEditor({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, origin: data.manifest.originWgs84, tiles, marks, gate, lifetime });
     const listBuildings = () => world.buildings?.() ?? [];
     window.__buildings = listBuildings;
     lifetime.defer(() => {

@@ -504,7 +504,13 @@ Sign in as a super admin and open **콘텐츠 → 게임모드 코스** (`/admin
 
 ## 24. Seoul tours
 
-Sign in as a super admin and open **콘텐츠 → 서울 관광코스** (`/admin/tours`). Edit each tour's name, one-line introduction, visibility and start and end dates, change the order with **↑** and **↓**, and save. Empty dates mean no period. To change the order inside a tour, open **장소 순서** and use **↑** and **↓**. The walking path on the map follows. **자치구 순서로** restores the original order.
+Sign in as a super admin and open **콘텐츠 → 서울 관광코스** (`/admin/tours`). Edit each tour's name, one-line introduction, visibility and start and end dates, change the order with **↑** and **↓**, and save. Empty dates mean no period. Open **다른 언어** to enter English, Japanese, and German names and introductions; empty ones are shown in Korean.
+
+1. **Make a tour.** Press **코스 만들기** at the top. An empty tour appears first in the list and the **장소 더하기** panel opens. Enter a name and add at least two places. The district may be left empty.
+2. **Add a place.** Open **장소** in the tour and press **장소 더하기**. Press the name of an existing place to add it. For a new place, enter its name, type the latitude and longitude or press **지도에서 고르기** and then a spot on the map, and press **장소 넣기**. The place is put on the nearest walking path, and the screen says how far it moved. A tour holds up to 12 places.
+3. **Check the walk.** The map finds the walk between two newly joined places. The save button works once every walk is found. Press **지도에서 길 보기** to see it. The map tiles do not record land closed to the public. If the walk enters such land, add a place in between. If no walk is found, the names of the two places and the reason appear. Remove a place or change the order.
+4. **Reorder and remove.** Open **장소**, change the order with **↑** and **↓**, and remove a place with **빼기**. The walking path on the map follows. **자치구 순서로** restores the original places and order of a repository tour.
+5. **Delete and restore.** **지우기** moves a tour to **지운 코스** below. It leaves the map's list when you save. A repository tour can always be brought back with **되살리기**. To bring back a tour made here after saving, load an earlier version under **저장한 기록**.
 
 ## Test Coverage
 
