@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { analyse } from '../../game-map/src/cheat/parts/fit.js';
 import { fpsLine } from './fps-line.mjs';
+import { lodLines } from './lod-lines.mjs';
 
 const cell = value => value ?? '—', signed = value => value == null ? '—' : (value > 0 ? '+' : '') + value, count = value => value == null ? '—' : Math.abs(value) >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : String(value);
 const range = fit => fit ? `${signed(fit.ms)} (${fit.low} ~ ${fit.high})` : '—';
@@ -25,6 +26,7 @@ export function partsSheet(given) {
     lines.push(`| ${rank ?? '—'} | ${no} | ${name} | ${range(own)} | ${signed(delta?.mean)}${apart ? ' (식과 20% 넘게 다름)' : ''} | ${laps.map(signed).join(' / ') || '—'} | ${signed(delta?.p95)} | ${signed(delta?.cpu)} | ${cell(off?.calls)} (${signed(delta?.calls)}) | ${count(off?.triangles)} (${count(delta?.triangles)}) | ${cell(hidden)} | ${state} |`);
   const added = report.rows.filter(row => row.added);
   if (added.length) lines.push('', '| 항목 | 모두 끈 장면에 하나만 넣은 ms | 계산 | 드로우콜 | 판정 |', '| --- | --- | --- | --- | --- |', ...added.map(({ name, added: own }) => `| ${name} | ${signed(own.mean)} | ${signed(own.cpu)} | ${signed(own.calls)} | ${own.state} |`));
+  lines.push(...lodLines(report.spans ?? [], report.rows));
   lines.push('', `식: R² ${cell(fit?.r2)} · 남은 오차 ${cell(fit?.residual)}ms · 밀림 1분에 ${range(fit?.drift)}ms · 열 한 단계에 ${range(fit?.heat)}ms · 쓴 구간 ${cell(fit?.used)} · 화면 주기에 닿아 뺀 구간 ${cell(fit?.capped)}`);
   for (const { pair, ...each } of fit?.pairs ?? []) lines.push(`함께 켰을 때만 더 드는 짝: ${pair.map(id => report.rows.find(row => row.id === id)?.name ?? id).join(' + ')} ${range(each)}ms`);
   if (whole) lines.push(`모두 끔 ${cell(whole.off)}ms${whole.capped ? '(화면 주기에 닿음, 실제 몫은 이보다 크다)' : ''} · 모두 꺼서 줄어든 ${cell(whole.saved)}ms · 하나씩 끈 값의 합 ${cell(whole.singles)}ms · 식의 합 ${cell(whole.fits)}ms · 항목에 들지 않은 바탕 ${cell(whole.rest)}ms`);

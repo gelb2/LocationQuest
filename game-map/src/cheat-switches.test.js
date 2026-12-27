@@ -3,15 +3,16 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import * as THREE from 'three';
 import { flatWhileDrawing } from './battle/shown.js';
+import { copyOf, levelsOf } from './battle/unit-copy.js';
 
 // 게임의 장면 대신 물체 몇 개만 둔다. 끄고 켜는 코드는 게임의 코드를 고치지 않으므로, 끼어든 것을 모두 되돌리는지를 본다.
 const group = () => new THREE.Group(), world = globalThis.switchWorld = {
   enemies: [{ alive: true }, { alive: false }], enemySharedMuzzleLight: { intensity: 0 }, crushedWrecks: [], enemyGroup: group(), fcsLinesGroup: group(),
-  muzzleFlashes: [{ light: { intensity: 3 } }], shtoraLight: { intensity: 1 }, tankRoot: group(), batches: { sync() {} }, sprites: { sync() {} }, scene: group(), ink: { mesh: {} },
+  muzzleFlashes: [{ light: { intensity: 3 } }], shtoraLight: { intensity: 1 }, tankRoot: group(), batches: { sync() {} }, sprites: { sync() {} }, scene: group(), camera: new THREE.PerspectiveCamera(), ink: { mesh: {} },
   field: { puff: () => 'puff', flame: () => 'flame', muzzle: () => world.field.puff(0, 0, 0), refreshRoads: () => 'road', status: () => 'status' },
 };
 world.drawn = flatWhileDrawing(world.scene);
-const stubs = { '/enemies/assets.js': ['enemies', 'enemySharedMuzzleLight', 'crushedWrecks', 'enemyGroup', 'fcsLinesGroup'], '/tank/hull.js': ['muzzleFlashes', 'shtoraLight', 'tankRoot'], '/battle/scene.js': ['batches', 'sprites', 'drawn', 'scene'], '/battle/ink.js': ['ink'], '/field/hook.js': ['field'] };
+const stubs = { '/enemies/assets.js': ['enemies', 'enemySharedMuzzleLight', 'crushedWrecks', 'enemyGroup', 'fcsLinesGroup'], '/tank/hull.js': ['muzzleFlashes', 'shtoraLight', 'tankRoot'], '/battle/scene.js': ['batches', 'sprites', 'drawn', 'scene', 'camera'], '/battle/ink.js': ['ink'], '/field/hook.js': ['field'] };
 const hook = registerHooks({
   resolve(id, context, next) {
     const end = context.parentURL?.includes('/cheat/gate/') && Object.keys(stubs).find(each => id.endsWith(each));
@@ -35,7 +36,7 @@ wall.userData.part = 'facade';
 /** 새 창구 하나. `sent` 는 그리기 명령을 받은 물체와 재질이다. */
 function opened(t) {
   const sent = [], closing = [], box = { value: true }, shadows = [];
-  const renderer = { properties: { get: material => ({ uniforms: material === wall.material ? { coverOn: box } : {} }) }, shadowMap: { needsUpdate: false }, getRenderTarget: () => null, render() {}, renderBufferDirect: (_camera, _scene, _geometry, material, object) => { sent.push([object.name || object.userData.part, material.name]); } };
+  const renderer = { properties: { get: material => ({ uniforms: material === wall.material ? { coverOn: box } : {} }) }, shadowMap: { needsUpdate: false }, info: { render: { calls: 0 } }, getRenderTarget: () => null, render() {}, renderBufferDirect: (_camera, _scene, _geometry, material, object) => { sent.push([object.name || object.userData.part, material.name]); } };
   const battle = { view: { coverCell: () => [] }, picture() {} }, plain = { ...renderer, begin: drawn.begin, picture: battle.picture, cell: battle.view.coverCell, field: { ...field } };
   const { switches } = openSwitches({ battle, renderer, navigation: { draw() {} }, lifetime: { defer: work => closing.push(work) }, shadows: on => shadows.push(on) });
   t.after(() => closing.forEach(work => work()));
@@ -163,6 +164,23 @@ test('원인을 가리는 스위치는 MSAA와 그림의 화소 수만 바꾸고
   live.set(['msaa', 'ratio1']); frame();
   assert.deepEqual([steps, ratio, live.counts().acts], [[], 1, {}]);
   live.set([]);
+});
+test('거리 단계를 카메라에서 재는 스위치는 닫으면 게임의 함수로 되돌아온다', t => {
+  const root = group(), fill = new THREE.Mesh(), body = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+  levelsOf.set(body, [body.geometry, new THREE.BoxGeometry(), new THREE.BoxGeometry()]);
+  root.add(body, fill);
+  const copy = copyOf({ spec: { id: 'one', size: { length: 9 } }, root, fill, fillMat: fill.material, body }, () => {}), eyes = [];
+  copy.renew(); copy.made.root.position.set(20, 0, 0); world.enemyGroup.add(copy.made.root); world.camera.position.set(0, 185, 0);
+  const roll = () => eyes.push(world.tankRoot.position.toArray()), units = { owner: new Map([[copy.made.root, copy]]), roll };
+  globalThis.__battle = { units };
+  t.after(() => { delete globalThis.__battle; copy.made.root.removeFromParent(); });
+  const { switches, battle } = opened(t), live = switches.open(), frame = () => { units.roll(1000); drawn.begin(); drawn.end(); battle.picture(); };
+  frame(); live.set(['units.eye']); live.counts(); frame();
+  assert.deepEqual(eyes, [[0, 0, 0], [0, 185, 0]]);
+  const { acts, lod } = live.counts();
+  assert.deepEqual([acts, lod.levels.enemies, lod.plain.frames, live.missing('units.eye')], [{ unitEye: 1 }, [1, 0, 0], 1, false]);
+  switches.close();
+  assert.equal(units.roll, roll);
 });
 test('이 판에 없는 것은 없다고 답하고, 닫으면 끼어든 것을 모두 되돌린다', t => {
   const { switches, renderer, battle, plain, shadows, box } = opened(t), live = switches.open();

@@ -120,6 +120,8 @@ const listed = [
   { id: 'cheap.walls', name: '벽을 한 가지 색으로', cheap: ['walls'] },
   { id: 'cheap.ground', name: '땅을 한 가지 색으로', cheap: ['ground'] },
   { id: 'cheap.water', name: '물을 한 가지 색으로', cheap: ['water'] },
+  // 거리 단계(LOD)를 고르는 자리와 단계만 바꾼다(gate/lod-acts.js).
+  { id: 'units.eye', name: '적과 부서진 적의 LOD를 카메라와의 거리로 고르기', acts: ['unitEye'], apart: ['enemies', 'wrecks'] },
   // 아래는 그리는 것은 그대로 두고 셰이더 글의 한 부분만 뺀다(gate/glow-acts.js, gate/cut-acts.js). `apart` 는 함께 켜면 안 되는 종류와 일이다.
   { id: '2.reads', name: '마지막 셰이더의 번짐 읽기 16번 빼기', acts: ['glowGone'], apart: ['act glowJoined', 'act bloom', 'act finish'] },
   { id: '2.joined', name: '번짐 네 단계를 1/4 그림에서 합쳐 한 번만 읽기', acts: ['glowJoined'], apart: ['act bloom', 'act finish'] },

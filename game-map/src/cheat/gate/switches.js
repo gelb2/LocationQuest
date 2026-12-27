@@ -10,6 +10,7 @@ import { openActs } from './acts.js';
 import { openCutActs } from './cut-acts.js';
 import { openFilmActs } from './film-acts.js';
 import { openGlowActs } from './glow-acts.js';
+import { openLodActs } from './lod-acts.js';
 import { openShadowReads } from './shadow-reads.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:switches');
@@ -81,7 +82,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
     const film = openFilmActs(renderer, acts, count), doing = openActs({ battle, renderer, navigation, shadows, acts, count });
     // 셰이더 글만 바꾸는 것은 아래의 끼어들기보다 먼저 끼어들어, 실제로 보내는 명령만 받는다.
     const texts = [openCutActs(renderer, acts, count), openGlowActs(renderer, acts, count)];
-    const reads = openShadowReads({ renderer, acts, count, root: () => scene.parent });
+    const reads = openShadowReads({ renderer, acts, count, root: () => scene.parent }), lods = openLodActs({ info: renderer.info, acts, count });
     const plain = { begin: drawn.begin, picture: battle.picture, render: renderer.render, send: renderer.renderBufferDirect };
 
     // 전투의 물체: 게임이 한 장마다 새로 만드는 납작한 목록에서 뺀다. 본 그림, 거울, 유닛 그림자가 모두 이 목록을 읽고 다음 장에는 저절로 되돌아온다.
@@ -90,7 +91,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       plain.begin.call(drawn);
       if (again) return;
       tally.frames++;
-      doing.held();
+      doing.held(); lods.frame();
       if (acts.has('lamps')) doing.darken();
       if (!hide.size && !away.size) return;
       const list = scene.children;
@@ -142,7 +143,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       return draw(from, camera, ...rest);
     }
     function onScreen(...all) { const was = screen; screen = true; try { return plain.render.apply(renderer, all); } finally { screen = was; } }
-    function picture() { gunning = true; try { return plain.picture.call(battle); } finally { gunning = false; } }
+    function picture() { gunning = true; try { return plain.picture.call(battle); } finally { gunning = false; lods.drawn(); } }
 
     Object.assign(renderer, { render, renderBufferDirect: send });
     drawn.begin = begin; battle.picture = picture;
@@ -159,7 +160,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
         cheap.clear(); for (const kind of next.cheap) cheap.add(kind);
         film.changed();
         for (const each of texts) each.changed();
-        reads.changed();
+        reads.changed(); lods.changed();
         // 멈춘 잔해의 그림자는 사본에 한 번만 얹는다(battle/shadow.js). 빼거나 되돌린 뒤에는 처음부터 새로 그린다.
         if (units) renderer.shadowMap.needsUpdate = true;
       },
@@ -169,16 +170,16 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       counts() {
         const { frames, ...tables } = tally, share = table => Object.fromEntries(Object.entries(table).map(([name, n]) => [name, +(n / Math.max(1, frames)).toFixed(2)]));
         tally = blank();
-        return { frames, farOff: doing.farOff(), ...Object.fromEntries(Object.entries(tables).map(([name, table]) => [name, share(table)])) };
+        return { frames, farOff: doing.farOff(), lod: lods.told(), ...Object.fromEntries(Object.entries(tables).map(([name, table]) => [name, share(table)])) };
       },
       /** 장면을 다시 훑는다. 전투가 자리를 잡은 뒤에 부른다. */
       look: () => sorting.look(),
       /** 이 판에 없는 스위치인가. 끌 종류가 장면에 하나도 없고 멈출 일도 없는 것이다. */
-      missing(id) { const { hide: kindsOf = [], acts: own = [], cheap: flat = [] } = switchOf(id); return ![...kindsOf, ...flat].some(kind => passing.has(kind) || sorting.present.has(kind)) && !own.some(name => reads.has(name) ?? doing.has(name)); },
+      missing(id) { const { hide: kindsOf = [], acts: own = [], cheap: flat = [] } = switchOf(id); return ![...kindsOf, ...flat].some(kind => passing.has(kind) || sorting.present.has(kind)) && !own.some(name => reads.has(name) ?? lods.has(name) ?? doing.has(name)); },
       get strays() { return Object.fromEntries([...sorting.strays].sort((a, b) => b[1] - a[1]).slice(0, 40)); },
       close() {
         this.set([]);
-        film.close(); doing.close(); reads.close();
+        film.close(); doing.close(); reads.close(); lods.close();
         for (const object of away) renew(object);
         away.clear();
         drawn.begin = plain.begin; battle.picture = plain.picture;
