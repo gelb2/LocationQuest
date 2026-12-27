@@ -239,3 +239,15 @@ test('이웃한 두 조각에 번호를 달리해 적힌 다리는 조각 경계
       assert.ok(found.length === 1 && Math.abs(found[0] - y) < .05, `${name} ${x},${z}: ${found}`);
     }
 });
+
+test('양평교 서쪽의 두 접속교는 상판 끝에서 땅까지 이어 내려가고, 밑의 유턴 길 위에 뜬 상판이 없다', () => {
+  const [east, south] = [-21.5 * size, 2.5 * size], { roadAt } = tileGrounds(opened('-22_2')), height = (x, z) => levels([west + x, north - z]).find(level => Math.abs(level - 13.62) < .05) ?? roadAt(x - east, z - south);
+  // 도시 격자 좌표. 상판 위에서 출발해 갈림길을 지나 목동서로와 양평로로 간다.
+  const fork = [[-20340, 2188.3], [-20377.9, 2204.7]];
+  for (const way of [[...fork, [-20434.1, 2225.5]], [...fork, [-20389.6, 2219.1], [-20396.9, 2228.1]]]) {
+    const rows = way.slice(1).flatMap((b, i) => { const a = way[i], long = Math.hypot(b[0] - a[0], b[1] - a[1]); return Array.from({ length: Math.ceil(long) }, (_, k) => height(a[0] + (b[0] - a[0]) * k / long, a[1] + (b[1] - a[1]) * k / long)); });
+    assert.ok(Math.abs(rows[0] - 13.62) < .05 && rows.at(-1) < 10.3, `${rows[0]} → ${rows.at(-1)}`);
+    for (const [i, y] of rows.entries()) assert.ok(!i || Math.abs(y - rows[i - 1]) < .2, `${i}m: ${rows[i - 1]} → ${y}`);
+  }
+  for (const [x, z] of [[-20418, 2214.5], [-20415, 2221], [-20394, 2225], [-20480, 2245]]) assert.deepEqual(levels([west + x, north - z]), [], `${x},${z}`);
+});
