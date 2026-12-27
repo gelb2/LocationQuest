@@ -55,7 +55,7 @@ function reaches(battle, touch) {
 
 const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { px: 13.7, size: 1 } };
 
-/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m), `unit` 은 오클루전을 견주는 단위다. */
+/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m), `end.low` 는 높이 솟지 않은 명소의 끝(m), `plain` 은 부품을 덜어 낸 모형으로 바꾸는 자리(m, `wide` 는 경기장과 광장), `unit` 은 오클루전을 견주는 단위다. */
 function kindsOf(battle, touch, reach) {
   const unit = { lod: { px: [541, 181] }, impostor: { px: 79 }, end: { m: 560 }, unit: '한 기' };
   const wall = { ...wallPixels, end: { m: reach.open }, unit: '64m 칸' };
@@ -81,7 +81,7 @@ function kindsOf(battle, touch, reach) {
     roof: { ...wall, label: '건물 지붕' },
     ruin: { ...wall, label: '무너진 벽', unit: '한 채' },
     trim: { ...wallPixels, label: '벽과 가게의 장식', end: { m: 224 }, unit: '64m 칸' },
-    landmark: { label: '명소와 전용 모형', lod: { px: [347] }, impostor: { px: 158 }, end: { m: 2100 }, unit: '한 채' },
+    landmark: { label: '명소와 전용 모형', lod: { px: [347] }, impostor: { px: 158 }, end: { m: 2100, low: 980 }, plain: { m: 126, wide: 182 }, unit: '한 채' },
     gate: { label: '성문', lod: { m: [60] }, impostor: { m: 119 }, end: { m: 2100 }, unit: '한 채' },
     parkPiece: { ...until(60, 133, '64m 칸'), label: '공원과 시설의 작은 모형' },
 
@@ -133,7 +133,7 @@ function made(battle, touch) {
   const reach = Object.freeze(reaches(battle, touch)), kinds = kindsOf(battle, touch, reach), rules = { reach };
   for (const [kind, rule] of Object.entries(kinds)) {
     const { lod, impostor, end } = rule, steps = (lod.px ?? lod.m).map(at => lod.px ? { px: at, size: lod.size } : { m: at });
-    for (const each of [lod, lod.px ?? lod.m, impostor, end, ...steps]) Object.freeze(each);
+    for (const each of [lod, lod.px ?? lod.m, impostor, end, rule.plain ?? end, ...steps]) Object.freeze(each);
     rules[kind] = Object.freeze({ kind, ...rule, edges: Object.freeze([...steps, impostor, end]), picture: steps.length + 1, gone: steps.length + 2 });
   }
   return Object.freeze(rules);

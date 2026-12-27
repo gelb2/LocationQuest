@@ -1,6 +1,7 @@
 import { villageSteps } from './namsangol.js';
 export { villagePlan } from './namsangol.js';
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { shotsIn } from '../mapped/shots.js';
 import { within } from '../mapped/stop-sites.js';
 import { frameOf } from '../mapped/frame.js';
@@ -632,9 +633,9 @@ export function assembleHanok(group, plans, ground, { sheet, prints, solid, boar
     const matrix = [seat(plan, () => plan.floor, { lift: 0 })], [x, z] = plan.point, [dx, dz] = plan.toRoad;
     const slopes = [1, -1].map(side => plan.floor - ground(x + dx * (plan.wide + 5) * side, z + dz * (plan.wide + 5) * side));
     let built;
-    const own = () => built ??= building(plan, slopes), { board, panel } = boards[index], range = [0, 170], first = group.children.length;
+    const own = () => built ??= building(plan, slopes), { board, panel } = boards[index], { gate } = drawRules(), range = [0, gate.impostor.m], first = group.children.length;
     crowd(group, () => own().parts.build(), solid, matrix, { range });
-    crowd(group, () => farBuilding(plan), solid, matrix, { range: [170, 3000] });
+    crowd(group, () => farBuilding(plan), solid, matrix, { range: [gate.impostor.m, gate.end.m] });
     crowd(group, () => sheet.quads([...own().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...own().boardAt], run: [1, 0], size: plan.boardSize ?? (plan.squareBoard ? [1.2, 1.2] : [1.9, .71]), box: board }] : [])]), prints, matrix, { range, cast: false });
     // 자료의 기록 위에 선 성문·누각은 전투가 이 모형을 잘라 무너뜨린다(battle/models.js).
     if (plan.id) for (const mesh of group.children.slice(first)) Object.assign(mesh.userData, { stands: [plan.id], placed: matrix[0] }, plan.ruin && { collapse: () => ruinPart(plan, slopes, ground, matrix[0], solid) });

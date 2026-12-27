@@ -60,7 +60,9 @@ export async function battle(extra, walls = 16) {
   const { wallCracks } = await module('battle/wall-damage.js');
 
   const materials = new Map(), material = name => { if (!materials.has(name)) { const m = new T.MeshStandardMaterial(); m.name = name; materials.set(name, m); } return materials.get(name); };
-  const facades = Array.from({ length: walls }, (_, i) => material('facade' + i));
+  // 외벽은 게임처럼 멀어진 단계의 셰이더를 갖는다.
+  const { staged } = await module('world-real/stage-paint.js');
+  const facades = Array.from({ length: walls }, (_, i) => staged(material('facade' + i), 'wall', () => {}));
   const mats = new Proxy({ facades }, { get: (target, key) => target[key] ?? (typeof key === 'string' ? material(key) : undefined) });
 
   const effects = createHash('sha256');
