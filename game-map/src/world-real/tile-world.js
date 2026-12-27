@@ -68,7 +68,7 @@ import { compileTileScene, tileWarmth } from './tile-warm.js';
 import { standingTiles } from './warm-turns.js';
 import { civicPlanSteps, facedBy, inForecourt } from './civic.js';
 import { besideBridge, ownRail } from './crossings.js';
-import { groundsPlanSteps, onGrounds } from './grounds.js';
+import { groundsPlanSteps, onGrounds, parkModel } from './grounds.js';
 import { inPocket, pocketFloors, pocketPlanSteps } from './pocket-parks.js';
 import { preparePlanters } from './scenery.js';
 import { rehearsePrints } from './print-sheet.js';
@@ -1258,7 +1258,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     },
     async compile(camera) {
       if (surfaceBuffers) surfaceBuffers.warm();
-      if (!lettered) { lettered = true; rehearsePrints(); preparePlanters(); }
+      if (!lettered) { lettered = true; rehearsePrints(); preparePlanters(); parkModel.prepare(); }
       sky.follow(camera);
       lighting.follow(camera);
       if (!camera.userData.seoulFlight) return compileTileScene(renderer, scene, camera);
