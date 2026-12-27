@@ -17,8 +17,8 @@ export function waterMirror(gl, { mirror, tiles, reach, riverLevel }) {
   // 같은 시점에서는 거울의 그림과 그때의 투영 행렬을 함께 쓴다. 물결과 섬광은 본 그림에서 매 장 움직인다.
   const pictured = new Float32Array(16), aim = new THREE.Vector3(), groups = [], lights = [], counts = [];
   let frame = 0, renew = 0, eye, height;
-  const look = (sight, away, camera, fighting) => {
-    if (away === Infinity) { sight.away(); return false; }
+  const look = (sight, away, open, camera, fighting) => {
+    if (away === Infinity || !open) { sight.away(away < Infinity); return false; }
     return sight.seen(camera, fighting ? away : 0);
   };
   function drawNearby(renderer, scene, camera, x, y, z) {
@@ -80,7 +80,7 @@ export function waterMirror(gl, { mirror, tiles, reach, riverLevel }) {
         }
       }
       // 시야에 든 물 칸이 모두 건물에 가렸으면 시야에 물이 없을 때처럼 거울을 쉰다. 한 칸이라도 드러나는 장에 바로 다시 그린다.
-      let riverDue = look(river, riverOpen ? choice.riverAway : Infinity, camera, fighting), streamDue = look(stream, streamOpen ? choice.streamAway : Infinity, camera, fighting);
+      let riverDue = look(river, choice.riverAway, riverOpen, camera, fighting), streamDue = look(stream, choice.streamAway, streamOpen, camera, fighting);
       if (!choice.settle(performance.now() / 1000, riverOpen && river.shown, streamOpen && stream.shown, focus)) {
         renew = 0;
         return;

@@ -134,5 +134,8 @@ test('시야에 든 물이 모두 건물에 가리면 거울을 그리지 않고
     assert.equal(drawn.length, 0, water);
     camera.position.x += .1; cover([]); frame();
     assert.equal(drawn.length, 1, water);
+    // 드러난 칸에서 물의 화소는 몇 장 뒤에 나올 수 있다. 여섯 장에 한 번 그리는 거리에서도 그때까지 매 장 그린다.
+    for (let i = 0; i < 5; i++) { camera.position.x += .1; cover([]); frame(); }
+    assert.equal(drawn.length, 6, water);
   }
 });
