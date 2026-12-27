@@ -241,6 +241,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   if (squad) for (const unit of squad.units) ford.join({ root: unit.root, chassis: unit.shape.chassis, ford: unit.ford, share: unit.shape.turretYaw.position.y / turretYaw.position.y, speed: () => unit.speed, live: () => unit.live });
   if (escort) {
     scene.draw(escort.draw.group);
+    units.accompany(escort.draw);
     escort.onReady = squad.onReady;
     field.squad = squad;
     lifetime.defer(() => { field.squad = undefined; });
@@ -317,7 +318,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     trace?.cost('lod', at);
     showPad();
     shades.update(tracks);
-    escort?.draw.sync(tankRoot.position, camera.position, scale);
+    escort?.draw.sync(tankRoot.position, camera.position, scale, field.clock);
     const syncing = trace && performance.now();
     batches.sync();
     trace?.cost('batches', syncing);
