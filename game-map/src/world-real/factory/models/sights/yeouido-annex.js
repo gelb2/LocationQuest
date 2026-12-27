@@ -57,7 +57,7 @@ export function yeouidoEducationTwo(lib, options) {
     if (!fine) continue;
     const f = ends[s < 0 ? 1 : 0]; for (const z of [2.1, -2.1]) box(f, -z * s - .06, -z * s + .06, 0, CORE, 2.81, 2.81, '#33201b', 'f', dull);
     // 옥상 담의 안쪽과 밝은 두겁돌
-    for (const [a, b, c, d] of [[14.2, 25.3, 7.95, 8.2], [14.2, 25.3, -8.05, -7.8], [14.2, 14.45, -7.8, 7.95], [25.05, 25.3, 2.1, 7.95], [25.05, 25.3, -7.8, -2.1], [25.85, 26.1, -2.1, 2.1]]) m.box(...x(a, b), CORE - .5, CORE + .06, c, d, pale, 'fblrt', plain);
+    const [near, far] = s < 0 ? 'rl' : 'lr'; for (const [a, b, c, d, inside, outside] of [[14.2, 25.3, 7.95, 8.2, 'b', 'flr'], [14.2, 25.3, -8.05, -7.8, 'f', 'blr'], [14.2, 14.45, -7.8, 7.95, far, near], [25.05, 25.3, 2.1, 7.95, near + 'b', far], [25.05, 25.3, -7.8, -2.1, near + 'f', far], [25.85, 26.1, -2.1, 2.1, near, far + 'fb']]) { m.box(...x(a, b), CORE - .5, CORE + .06, c, d, pale, inside + 't', plain); m.box(...x(a, b), CORE, CORE + .06, c, d, pale, outside, plain); }
   }
   // 옥상: 두 계단탑을 잇는 낮은 지붕방, 냉각탑, 태양광판, 접시 안테나
   m.floor([[-HALF, -DEEP], [HALF, -DEEP], [HALF, DEEP], [-HALF, DEEP]], TOP - .9, green);

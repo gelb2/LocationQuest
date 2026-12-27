@@ -41,7 +41,7 @@ export function bongeunsaDaeungjeon(lib, options) {
   // 옆면과 뒷면: 세 단 벽화. 맨 위는 부처의 일생, 가운데는 눈 덮인 산, 아래는 신장이다.
   const life = scripture(['#74845c', '#97a06a', '#a89a5a', '#d6b13a', '#e4c8a0', '#d9d4c0']), snow = scripture(['#cfd4e4', '#8f97ac', '#a9b0c6', '#9a6248', '#d8b89a', '#c4cbe0']), warrior = guardian(['#8e3a3c', '#4f6a58', '#c99a72', '#c0504a']);
   const story = { type: 'panels', rows: [{ ...X, y: [.34, 1.34], hue: '#a9b2d6', frame: lilac, mark: warrior }, { ...X, y: [1.58, 2.52], hue: '#b4bacb', frame: lilac, mark: snow }, { ...X, y: [2.76, 3.7], hue: '#93995e', frame: '#a5492f', mark: life }] };
-  const gate = { type: 'panels', rows: [...[[.03, .17], [.83, .97]].flatMap(x => [[.3, 1.05], [1.2, 1.75], [1.9, 2.8]].map(y => ({ x, y, hue: '#c3c6c4', frame: '#7c2f28' }))), { x: [.19, .81], y: [.14, 2.98], hue: lilac }, { x: [.23, .77], y: [.92, 2.86], n: 2, hue: '#6b7a5c', frame: '#2c4a40', mark: slant('#27403a') }, { x: [.23, .77], y: [.2, .88], n: 2, hue: '#35483f', frame: '#2c4a40', mark: flowers('#4a6a5c', ['#8f4a40', '#7f93b4']) }, { x: [.1, .9], y: [3.2, 3.72], n: 3, hue: '#6d7568', frame: '#3a2a26', mark: flowers('#8a7a5a', ['#c9c3a8', '#a86a5a']) }] };
+  const gate = { type: 'panels', rows: [...[[.03, .17], [.83, .97]].flatMap(x => [[.3, 1.05], [1.2, 1.75], [1.9, 2.8]].map(y => ({ x, y, hue: '#c3c6c4', frame: '#7c2f28' }))), { x: [.19, .81], y: [.14, 2.98], hue: lilac, under: true }, { x: [.23, .77], y: [.92, 2.86], n: 2, hue: '#6b7a5c', frame: '#2c4a40', mark: slant('#27403a') }, { x: [.23, .77], y: [.2, .88], n: 2, hue: '#35483f', frame: '#2c4a40', mark: flowers('#4a6a5c', ['#8f4a40', '#7f93b4']) }, { x: [.1, .9], y: [3.2, 3.72], n: 3, hue: '#6d7568', frame: '#3a2a26', mark: flowers('#8a7a5a', ['#c9c3a8', '#a86a5a']) }] };
   if (!fine) { for (const d of [outer, inner, middle]) d.rows = d.rows.filter((_, i) => i !== 0 && i !== 1 && i !== 4 && i !== d.rows.length - 2); gate.rows.splice(0, 6); }
   hall(m, {
     front: [3.4, 3.5, 4.6, 3.5, 3.4], side: [3.3, 3.3, 3.3, 3.3], base: { h: 0 }, post: { tall: 3.81, r: .26, stone: .1, crown: [[.62, '#2f8576'], [.4, '#345f8c'], [.14, '#c39a50']], verse: [.3, 3.5] }, tie: 1, bracket: { steps: 3, step: .45, rise: .36, between: [2, 2, 3], sides: [2, 2], arm: [.28, .38], tongue: .08, motif: ['#a4553f', '#3f8f7c'] },
@@ -200,7 +200,7 @@ export function bongeunsaPanjeon(lib, options) {
 function parapet(at, m, path, { floor, rail, fascia, panel, hole, beam, spindle, top, gap = .56 }) {
   for (let i = 1; i < path.length; i++) {
     const [ax, az] = path[i - 1], [bx, bz] = path[i], L = Math.hypot(bx - ax, bz - az), f = face((ax + bx) / 2, (az + bz) / 2, (bz - az) / L, -(bx - ax) / L), h = L / 2, n = Math.max(1, Math.round(L / gap)), full = m.fine ? 'fbtu' : 'fb', mid = floor + (rail - floor) * .38;
-    at.box(f, -h, h, floor - fascia, floor, -.12, .06, beam, m.fine ? 'fbut' : 'fu', paint); at.box(f, -h, h, floor, mid, -.05, .02, panel, full, paint); at.box(f, -h - .05, h + .05, rail - .07, rail, -.06, .1, top, m.fine ? 'fbtulr' : 'fbt', paint);
+    at.box(f, -h, h, floor - fascia, floor, -.12, .06, beam, m.fine ? 'fbut' : 'fu', paint); at.box(f, -h, h, floor, mid, -.05, .02, panel, m.fine ? 'fbt' : 'fb', paint); at.box(f, -h - .05, h + .05, rail - .07, rail, -.06, .1, top, m.fine ? 'fbtulr' : 'fbt', paint);
     if (!m.fine) continue;
     for (let k = 0; k <= n; k++) { const u = -h + L * k / n; at.box(f, u - .045, u + .045, floor, rail - .07, 0, .1, spindle, 'flrb', paint); if (k < n) { const c = u + L / n / 2, y = (floor + mid) / 2, p = (a, b, w) => m.on(f, c + a, y + b, w); at.quad(p(-.13, .02, .025), p(0, -.07, .025), p(.13, .02, .025), p(0, .07, .025), hole, paint); } }
   }
@@ -215,7 +215,7 @@ export function bongeunsaJongnu(lib, options) {
     roof: { ...tiles, tile: '#53585b', crest: '#5f6467', kind: 'paljak', out: 1.88, rise: 1.72, drop: .42, ridge: 3.6, hip: .455, curl: .58, crestTall: .4, saddle: .32, rafter: .3, slim: .85, lap: .4, belly: true, gable: { color: '#80583a' } }, doors: [0, 0, 0, 0], color: bare,
   });
   const deck = m.finish('wood', '#7a5a42', .35, .45), stone = m.finish('stone', '#c2bfb6', .25, .4), low = -1.6, base = -.42, k = .66;
-  m.floor([[-L - k, -W - k], [L + k, -W - k], [L + k, W + k], [-L - k, W + k]], .42, deck); m.box(-L - k, L + k, .2, .22, -W - k, W + k, deck, 'u', none);
+  m.floor([[-L - k, -W - k], [L + k, -W - k], [L + k, W + k], [-L - k, W + k]], .42, deck); m.box(-L - k, L + k, .21, .22, -W - k, W + k, deck, 'u', none);
   for (const x of [-L, -1.23, 1.23, L]) for (const z of fine ? [-W, 0, W] : [-W, W]) m.box(x - .3, x + .3, base, .2, z - .3, z + .3, stone, 'fblr', none);
   m.box(-L - 1.5, L + 1.5, low, base, -W - 1.5, W + 1.5, stone, 'fblrt', none);
   const look = { floor: .5, rail: 1.02, fascia: .3, panel: wood, hole: '#2f221a', beam: '#7a5236', spindle: '#6a4630', top: '#80583a' };
@@ -245,7 +245,7 @@ export function bongeunsaYeonhoe(lib, options) {
   for (const s of [-1, 1]) { box(face(s * (a1 + a2) / 2, -1.3, 0, 1), -1.72, 1.72, 0, 2.7, -.05, 0, '#6a4a38', 'fb', paint); if (fine) for (const u of [-.8, .8]) box(face(s * (a1 + a2) / 2 + u, -1.3, 0, 1), -.7, .7, .3, 2.1, 0, .03, '#4a5a58', 'f', paint); }
   const k = .75, deck = m.finish('wood', '#7a4a3a', .3, .4), look = { floor: .02, rail: .98, fascia: .34, panel: '#3f9a74', hole: '#1f3a30', beam: '#94332a', spindle: '#7a4a38', top: '#94332a' };
   parapet(at, m, [[-a1 - k, back - k], [-a1 - k, Zf + k], [-a2 + k, Zf + k], [-a2 + k, Zm + k], [a2 - k, Zm + k], [a2 - k, Zf + k], [a1 + k, Zf + k], [a1 + k, back - k]].toReversed(), look);
-  const plate = (x0, x1, z0, z1) => { m.floor([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], .01, deck); m.box(x0, x1, -.32, -.3, z0, z1, deck, 'u', none); }; plate(-a1 - k, -a2 + k, back - k, Zf + k); plate(a2 - k, a1 + k, back - k, Zf + k); plate(-a2 + k, a2 - k, back - k, Zm + k);
+  const plate = (x0, x1, z0, z1) => { m.floor([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], .01, deck); m.box(x0, x1, -.31, -.3, z0, z1, deck, 'u', none); }; plate(-a1 - k, -a2 + k, back - k, Zf + k); plate(a2 - k, a1 + k, back - k, Zf + k); plate(-a2 + k, a2 - k, back - k, Zm + k);
   // 아래층: 흰 둥근 돌기둥과 연분홍 벽, 돌담 위의 축대
   const pier = m.finish('stone', '#dcd9cf', .15, .3), wall = m.finish('stucco', '#cdbdb2', .2, .35), rubble = m.finish('stone-rough', '#a8a294', .4, .5), cap = m.finish('stone', '#cbc7bc', .2, .35), n = fine ? 12 : 6;
   for (const [x, z] of [[-a1, Zf], [-a2, Zf], [a2, Zf], [a1, Zf], [-1.7, Zm], [1.7, Zm], ...(fine ? [[-a2, Zm], [a2, Zm]] : []), ...[-1, 1].flatMap(s => [1.09, -1.3, back].map(z => [s * a1, z]))]) turned(m, [x, z], [[.42, foot], [.38, -.34]], n, pier, none);

@@ -58,7 +58,7 @@ export function gilsangsaJijang(lib, options) {
   const grid = bars(6, 9, '#66786c', .02); for (let i = 0; i < 4; i++) for (const [y0, y1, frame] of [[1.35, 2.75, '#8b8f8c'], [mid + .2, mid + 2.45, '#a8743e']]) { const a = pier[i] + .75, b = pier[i + 1] - .75, w = (b - a) / 4, f = face(0, z, 0, 1); box(f, a - .07, b + .07, y0 - .07, y1 + .07, 0, .1, frame, 'flrtu', paint); for (let k = 0; k < 4; k++) { const u0 = a + k * w + .04, u1 = u0 + w - .08, screen = (k + i) % 4 !== 0; box(f, u0, u1, y0, y1, .1, .11, screen ? '#b7c6b8' : '#2f3a38', 'f', screen ? paint : { rough: .2, metal: .1 }); if (screen && fine) grid(at, m, f, u0, u1, y0, y1, .12); } }
   if (fine) for (let i = 0; i < 4; i++) for (const y of [2.98, mid + 2.62]) box(face((pier[i] + pier[i + 1]) / 2 - 1.1, z, 0, 1), -.09, .09, y, y + .3, .02, .2, '#26231f', 'flrtu', paint);
   const plate = (x0, x1, z0, z1, y, t) => { m.box(x0, x1, y - t, y, z0, z1, slab, 'flrb', none); m.box(x0, x1, y - t, y, z0, z1, deck, 'tu', none); m.box(x0 - .05, x1 + .05, y - .02, y + .1, z1 - .28, z1 + .05, slab, 'flrt', none); };
-  plate(-12.15, 11.85, back, 6.95, top - .02, .92); plate(-11, 9.7, z, 7.8, mid, .62); plate(9.7, 14.2, 2, 8.6, mid, .98);
+  plate(-12.15, 11.85, back, 6.95, top - .02, .88); plate(-11, 9.7, z, 7.8, mid, .62); plate(9.7, 14.2, 2, 8.6, mid, .98);
   if (fine) for (let i = 0; i < 40; i++) box(face(-11.8 + i * .6, 5, 0, 1), -.05, .05, top - 1.06, top - .94, 0, 1.7, '#a8743e', 'flru', paint);
   m.box(13.3, 14.1, -1.6, mid - .98, 7.6, 8.4, granite, 'flrb', none);
   railing(m, 11.65, 6.75, -11.95, 6.75, top + .08, slab, { ends: [1, 1] }); railing(m, 11.65, -7.2, 11.65, 6.75, top + .08, slab); railing(m, -11.95, 6.75, -11.95, -7.2, top + .08, slab);

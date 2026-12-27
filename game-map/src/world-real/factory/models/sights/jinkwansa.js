@@ -10,7 +10,7 @@ const none = { eaves: null }, paint = { rough: .7, metal: 0 };
 const jinkwan = { post: '#6f2b28', board: '#5c2523', green: '#2f6a5b', beam: '#356257', red: '#7d463a', arm: '#3c6d7f', rafter: '#2f7261', rafterEnd: '#d39a84', eave: '#1f4338', soffit: '#23493e', panel: '#24463d', door: '#3f8a72', lattice: '#8fae9f', paper: '#d5d8d2', transom: '#44528f', white: '#b9b89f', yellow: '#a58d4c' };
 const crown = [[.1, '#e6ddc8'], [.2, '#2f8f7c'], [.08, '#c9774a']], motif = ['#c4663f', '#5aa78d'];
 /** 벽에 걸린 불화의 어림: 둥근 테 안의 산수. */
-const picture = ({ quad }, m, f, x0, x1, y0, y1, w, seed) => { const p = (u, y) => m.on(f, x0 + (x1 - x0) * u, y0 + (y1 - y0) * y, w), at = .35 + Math.abs(seed % 4) * .1; for (const [a, b, h, hue] of [[0, 1, .16, '#6f7a6c'], [at - .3, at + .1, .5, '#7b817c'], [at, at + .4, .36, '#a08f78']]) quad(p(Math.max(0, a), .03), p(Math.min(1, b), .03), p(Math.min(1, b - .08), h), p(Math.max(0, a + .08), h), hue, paint); quad(p(at + .02, .1), p(at + .14, .1), p(at + .12, .55), p(at + .04, .55), '#5a4038', paint); };
+const picture = ({ quad }, m, f, x0, x1, y0, y1, w, seed) => { const p = (u, y, d) => m.on(f, x0 + (x1 - x0) * u, y0 + (y1 - y0) * y, w + d), at = .35 + Math.abs(seed % 4) * .1; for (const [a, b, h, hue, d] of [[0, 1, .16, '#6f7a6c', .008], [at - .3, at + .1, .5, '#7b817c', 0], [at, at + .4, .36, '#a08f78', .004]]) quad(p(Math.max(0, a), .03, d), p(Math.min(1, b), .03, d), p(Math.min(1, b - .08), h, d), p(Math.max(0, a + .08), h, d), hue, paint); quad(p(at + .02, .1, .012), p(at + .14, .1, .012), p(at + .12, .55, .012), p(at + .04, .55, .012), '#5a4038', paint); };
 /** 네 짝이나 두 짝의 빗살문 한 칸. */
 const doors = (leaves, over = .36, type = 'cross') => ({ type, leaves, over });
 

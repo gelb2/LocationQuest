@@ -186,7 +186,7 @@ export function sotaesanHall(lib, options) {
   const skins = [[B, C], [C, D]].map(([p, q]) => { const L = Math.hypot(q[0] - p[0], q[1] - p[1]); return [face(...p, -(q[1] - p[1]) / L, (q[0] - p[0]) / L), L]; });
   for (const [f, L] of skins) m.slab(f, 0, L, -4.5, 4, 0, 0, cream, 'f', skin);
   m.poly([[A[0], -4.5, A[1]], [19, -4.5, A[1] + 1.55], [19, 4, A[1] + 1.55], [A[0], 4, A[1]]], m.finish('stone-large', '#c99a5e', .25, .35), [.2, 0, 1], skin);
-  m.floor([A, B, C, D, [19, A[1] + 1.55]], 3.7, roof);
+  m.floor([A, B, C, D, [19, A[1] + 1.55]], 3.72, roof);
   for (const [f, L] of [[side, LONG], ...skins]) { m.slab(f, 0, L, 3.7, 4.05, -.35, .04, coping, 'ftu'); m.sheet(f, [[0, 3.7, -.35], [L, 3.7, -.35], [L, 4.05, -.35], [0, 4.05, -.35]], coping, [0, 0, -1], plain); }
   for (const d of [2, 3.9, 5.8]) { m.slab(side, .8, LONG - 1.2, 3.7, 4.55, -d - .5, -d + .5, coping, 'fblrt'); m.sheet(side, [[.8, 3.7, -d - .5], [LONG - 1.2, 3.7, -d - .5], [LONG - 1.2, 4.55, -d - .5], [.8, 4.55, -d - .5]], coping, [0, 0, -1], plain); if (d < 5) box(side, 1, LONG - 1.4, 3.7, 3.85, -d - 1.4, -d - .5, tone.slot, 't', glass); }
 
