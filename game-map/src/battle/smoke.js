@@ -27,7 +27,7 @@ export function clearSmoke({ salvo, rods }, sprites, lifetime) {
 /** 먼지, 불꽃, 살보, 신의 지팡이, 도섭 물결을 만들어 장면에 넣는다. 구름 그림과 잡음 그림은 먼지, 불꽃, 신의 지팡이와 그림판(`sprites`)이 함께 쓴다. 전투를 닫으면 모두 해제한다. */
 export function battleSmoke({ scene, sprites, cloud, lifetime, tank, smokeless = false }) {
   const dust = makeDust(cloud);
-  ownEffects(lifetime, [dust.mesh, dust.grit, ...dust.cracks], [dust.shared.cloud.value]);
+  ownEffects(lifetime, [dust.mesh, dust.grit, ...dust.cracks], [dust.shared.cloud.value, dust.shared.rim.rim.value]);
   const noise = noiseMap();
   lifetime.defer(() => noise.dispose());
   const flames = makeFlames(dust.shared, noise);
