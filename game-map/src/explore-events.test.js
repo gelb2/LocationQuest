@@ -71,7 +71,7 @@ test('지난번 파일도 없거나 저장소가 막혀 있으면 행사 없이 
 
 test('막을 걷을 때까지는 3초를 넘겨도 기다리고, 걷을 때 3초가 지났으면 바로 끊는다', async () => {
   let answer;
-  const slow = eventBook({ wait: 20, fetcher: () => new Promise(resolve => { answer = resolve; }) });
+  const slow = eventBook({ wait: 20, fetcher: async at => at === '/seoul-events/map.json' ? new Promise(resolve => { answer = resolve; }) : Response.json({}) });
   await new Promise(resolve => setTimeout(resolve, 40));
   answer(new Response(file('2026-12-26', event('늦음', [37.5, 127]))));
   assert.equal((await slow.settle()).events.length, 1);
@@ -80,6 +80,21 @@ test('막을 걷을 때까지는 3초를 넘겨도 기다리고, 걷을 때 3초
   const begun = performance.now();
   assert.deepEqual((await stuck.settle()).events, []);
   assert.ok(performance.now() - begun < 15);
+});
+
+test('운영자가 고친 목록을 함께 받아 합치고, 못 받거나 늦으면 모은 자료 그대로 연다', async () => {
+  const text = file('2026-12-27', event('가', [37.5, 127]), event('나', [37.5, 127])), content = { events: [{ id: '가', set: { title: { ko: '새 이름' } } }, { id: '나', hidden: true, set: {} }], places: [] };
+  const names = async (changes, wait) => {
+    const asked = [], store = shelf(), book = eventBook({ store, wait, fetcher: async (at, options) => { asked.push(at); return at === '/seoul-events/map.json' ? new Response(text) : changes(at, options); } });
+    const found = await (wait ? book.settle() : book.arrived);
+    assert.deepEqual(asked.sort(), ['/api/map/sights', '/seoul-events/map.json']);
+    await new Promise(setImmediate);
+    assert.deepEqual([...store.kept], [['/seoul-events/map.json', text]], '고친 목록은 브라우저에 남기지 않는다');
+    return found.events.map(({ title }) => title.ko);
+  };
+  assert.deepEqual(await names(async () => Response.json({ v: 1, revision: 3, content })), ['새 이름']);
+  for (const changes of [async () => Response.json({ v: 1, revision: 0, content: {} }), async () => new Response('', { status: 503 }), async () => new Response('{'), async () => { throw new Error('끊김'); }]) assert.deepEqual(await names(changes), ['가', '나']);
+  assert.deepEqual(await names(never, 20), ['가', '나'], '3초가 지나면 받은 행사만으로 연다');
 });
 
 test('고른 표식이 746×420 화면에서 목록 오른쪽 빈 곳에 선다', async () => {

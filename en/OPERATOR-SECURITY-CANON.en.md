@@ -19,7 +19,7 @@ Operators sign in with operator accounts. Personal records, MCP, and OAuth retai
 | `quest_publisher` | Publish reviewed previews and stop or resume issuing new assignments for those courses. Editing drafts requires the editor role. View the member list and member details. |
 | `place_admin` | Review place suggestions and register, edit, or disable public places. Upload source data files and approve or exclude place candidates. View field results and field errors. |
 | `quest_reviewer` | Review submitted photos and the supporting evidence required for review. Find past decisions and change them with a reason. View the member list and member details, and open members' photos on the photo review screen. |
-| `super_admin` | Create operator accounts, grant and revoke operator permissions, and view the records of those changes. View change and access records. Open the operations health check screen. Suspend or reinstate member access. View members' AI usage records (`/admin/ai-usage`). View visit statistics (`/admin/visits`) and edit the game mode course (`/admin/argos-course`) and the Seoul tours (`/admin/tours`). Assign the corresponding roles separately for day-to-day work on places, photos, and quests. |
+| `super_admin` | Create operator accounts, grant and revoke operator permissions, and view the records of those changes. View change and access records. Open the operations health check screen. Suspend or reinstate member access. View members' AI usage records (`/admin/ai-usage`). View visit statistics (`/admin/visits`) and edit the game mode course (`/admin/argos-course`), the Seoul tours (`/admin/tours`), and events and places (`/admin/sights`). Assign the corresponding roles separately for day-to-day work on places, photos, and quests. |
 
 Create one operator account per operator. Operator accounts are separate from anonymous participant accounts. Participant accounts receive no operator roles. Internal account IDs are preserved in participation, review, and reward history.
 
@@ -272,6 +272,21 @@ Game mode routes and waves are edited at `/admin/argos-course`, and the list of 
 - The Seoul tours screen opens the 3D map in a same-origin `iframe` (`/game-map/index.html?editor=tours`). The map exchanges messages only with the same-origin window that holds it and returns the pressed position and the walks it found. The map page saves nothing. The server checks the walks in a save request again. [Map bridge](../game-map/src/world-real/map/tour-editor.js) · [Walk check](../src/shared/seoul-tours/walk.mjs)
 - Old versions are read as they are. A repository tour takes the default for a wrong field only, and a tour made here is left out by itself if its name or places are wrong.
 - The game fetches them once while loading. If nothing arrives within 3 seconds or the values are wrong, it uses the values in the code. It fetches nothing after the drop. Items added since the save take the code's values, and removed items are dropped. [Game mode values](../src/shared/argos-course/contract.mjs) · [Tour values](../src/shared/seoul-tours/contract.mjs)
+
+### Editing events and places
+
+The events and places to visit on the Seoul map in exploration mode are added, edited and hidden at `/admin/sights` (user instruction, 2026-12-27). The screen shows the [data collected every day](SOURCE-PIPELINE-CANON.en.md#collecting-district-news) together with entries operators added. Permissions, saving and versions work as for the courses above, and the versions are kept under the name `sights`. [Migration](../db/migrations/073_map_course_sights.sql) · [Screen and API](../src/features/manage-seoul-sights/) · [Ranges](../src/shared/seoul-sights/contract.mjs) · [Merging](../src/shared/seoul-sights/overlay.mjs) · [Test](../game-map/src/seoul-sights.test.js)
+
+| Entry | Fields | Range |
+| --- | --- | --- |
+| Event | Kind, name, venue, start date, end date, time, price, latitude and longitude, link | Festival, exhibition, performance or event. Name up to 300 characters, venue 200, time 100, link 500. The price is not stated, free, paid or an amount |
+| Place | Kind, name, latitude and longitude, opening hours, closing days, link | Sight, nature, culture, market or luggage storage. Name up to 300 characters, opening hours and closing days 399, link 500 |
+
+- Only a list laid over the collected data is saved. It holds edited fields, hidden entries and added entries, so edits survive the next day's collection. If an edited entry is no longer collected, the map skips it and the screen shows `지금 모은 자료에 없음` (Not in the current data). The edit is not deleted and applies again if the entry returns.
+- Fields shown in four languages, such as name and venue, can be saved with Korean only. An empty language shows the Korean text. A Korean name, a kind, a position and an event's dates are required. The position must be in Seoul and the link must start with `http` or `https`.
+- Added entries can be deleted. Collected entries can be hidden or restored to the collected values. There are no fields for descriptions or pictures.
+- One version may hold up to 200,000 bytes for events and places and for Seoul tours, and 24,000 bytes for the game mode course. Request bodies may be up to 256 KB and 32 KB. The screen shows the size to be saved, and a larger list is not saved. The list of versions reads only numbers and times, and the content is fetched for the chosen version alone.
+- The map reads `/api/map/sights`, which returns `map-course/sights.json` without sign-in or a database query. The [merging rules](design/UI-CANON.en.md#seoul-events-on-the-map) are in the UI canon. The [district pages](WEB-ARCHITECTURE-CANON.en.md#district-pages) use only the collected data, so edits do not appear there.
 
 ## Building settings
 

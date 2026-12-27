@@ -74,7 +74,7 @@ function pack(args) {
   }
   for (const [name, list] of Object.entries(lists)) { writeFileSync(join(web, 'builds', name + '.json'), JSON.stringify(list)); console.log(name, Object.keys(list).length + '개'); }
   writeFileSync(join(web, 'builds.json'), JSON.stringify(Object.keys(lists)));
-  writeFileSync(join(web, 'api.json'), JSON.stringify(Object.fromEntries(['/api/visits', '/seoul-events/map.json', '/api/map/argos-copy', '/api/map/tours', '/api/map/argos-course', '/api/map/buildings/seoul/edits'].map(path => [path, visitorAnswer(path)]))));
+  writeFileSync(join(web, 'api.json'), JSON.stringify(Object.fromEntries(['/api/visits', '/seoul-events/map.json', '/api/map/argos-copy', '/api/map/tours', '/api/map/sights', '/api/map/argos-course', '/api/map/buildings/seoul/edits'].map(path => [path, visitorAnswer(path)]))));
   copyFileSync(join(root, 'verification/cheat/pair-scene.js'), join(web, 'pair.js'));
   const { count: laid, missing } = uneven(lists);
   console.log(`묶은 파일 ${count}개 ${(bytes / 1048576).toFixed(0)}MB, 지도 조각 ${laid}개, 판마다 다른 조각 ${missing.length}개 ${missing.slice(0, 6).join(', ')}`);
