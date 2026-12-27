@@ -15,7 +15,7 @@ const assembly = {
   'battle/field': 'wireField',
   'battle/flak': 'makeFlak',
   'battle/flames': 'makeFlames noiseMap',
-  'battle/puff-rim': 'halved rims rimShape rimValues', 'battle/effect-view': 'edges', 'battle/piece-paint': 'asPiece', 'battle/piece-stand': 'boxLike pieceStand pieceStand/dispose surfaceOf',
+  'battle/puff-rim': 'halved rims rimShape rimValues', 'battle/effect-view': 'edges', 'battle/piece-paint': 'asPiece', 'battle/piece-stand': 'boxLike pieceStand pieceStand/dispose surfaceOf', 'input/aim-ring': 'aimRing cardPaint cardPaint/card.onBeforeCompile',
   'battle/flat-car': 'crumple',
   'battle/ford-effects': 'dropShape drainShape fordEffects fordEffects/join carEffects carEffects/make',
   'battle/ford-traces': 'traces',
