@@ -1,0 +1,86 @@
+{
+ "v": 1,
+ "name": "AK타워 업무동",
+ "landmark": "hoehyeon-ak-tower",
+ "building": "osm/way/781587539",
+ "facing": 182.74,
+ "floors": 28,
+ "heightM": 101.05,
+ "table": [
+  {
+   "part": "퇴계로 A동",
+   "size": "폭 31m, 28층, 101.05m",
+   "finish": "남서 모서리가 비스듬한 업무동",
+   "basis": "대장 10031100229744, 수치지도 B0010000000R7CJRW",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "A동 옥상",
+   "size": "원형 송풍구 둘과 좁은 판 네 줄",
+   "finish": "남변의 푸른 판과 초록색 옥상 바닥",
+   "basis": "브이월드 항공 사진과 퇴계로에서 올려다본 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "A동 상층부",
+   "size": "남쪽 폭 약 25.7m",
+   "finish": "동쪽 창 두 칸과 유리 모서리가 만난다. 남벽에 높은 창 한 줄이 있다.",
+   "basis": "브이월드 항공 사진의 A동 기준점 12곳과 퇴계로에서 본 A동 창",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "ak-tower",
+   "at": [
+    -77.96,
+    0,
+    404.43
+   ],
+   "turn": -0.0478
+  }
+ ],
+ "ground": "조각 -13_-1의 기준 높이 39.99m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -2.65~+0.15m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10031100229772 B동 지상 25층, 높이 76.45m",
+  "서울시 건축물대장 표제부 OA-22424 10031100229744 A동 업무시설 28층 101.05m",
+  "수치지도 B0010000000R7CJRW A동·B0010000000R7EH7C B동",
+  "지도 조각 -13_-1의 osm/way/781587539와 osm/way/1216021749"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z19 · -13_-1",
+   "seen": "퇴계로와 비스듬한 앞동의 긴 옥상 가장자리에 푸른 판이 이어진다. 서쪽에는 원형 송풍구 둘과 좁은 판 네 줄, 가운데에는 짙은 녹색 바닥이 보인다."
+  },
+  {
+   "face": "퇴계로의 A동",
+   "source": "https://officefind.co.kr/%ED%9A%8C%ED%98%84%EB%8F%991%EA%B0%80210ak%ED%83%80%EC%9B%8C",
+   "seen": "짙은 유리벽의 왼쪽에 작은 네모 창 세 칸, 오른쪽에 두 칸과 모서리 유리 한 칸이 있다.",
+   "url": "https://officefind.co.kr/upload/file/v2_bd_img/thumb/thumb_480x360_2040889828_ojCH29Mt_acf756a4897bfdfb0d178215d9f5f36473657712_watermark.png"
+  },
+  {
+   "face": "남동쪽에서 본 업무동과 호텔",
+   "source": "https://www.bluepinrealty.co.kr/buildings/%ED%9A%8C%ED%98%84%EB%8F%991%EA%B0%80-AK%ED%83%80%EC%9B%8C-A%EB%8F%99",
+   "seen": "A동 남벽의 일반 창 24줄, 위의 긴 창과 맨 위의 빈 칸이 보인다. 모서리 유리는 동쪽으로 돌아간다. 뒤쪽 B동의 붉은 저층부와 옥상 난간, 층마다 유리창이 도는 상층 모서리가 보인다.",
+   "url": "https://www.bluepinrealty.co.kr/_next/image?q=75&url=https%3A%2F%2Fbdb-dev-bucket.s3.ap-northeast-2.amazonaws.com%2Fnotice-listings%2Fleasing%2Fimages%2F2026-12%2FGenstarmate_LM_%25EC%259E%2584%25EB%258C%2580%25EC%2595%2588%25EB%2582%25B4%25EB%25AC%25B8%2Fp021_AK%25ED%2583%2580%25EC%259B%258C_A%25EB%258F%2599%2Fbuilding_exterior%2Fp021_img001.png&w=2400"
+  },
+  {
+   "face": "동쪽에서 본 두 동과 사이 통로",
+   "source": "https://uz-property.com/tl_land/ak%ED%83%80%EC%9B%8C-a%EB%8F%99-l-%ED%9A%8C%ED%98%84%EC%97%AD-%EC%82%AC%EB%AC%B4%EC%8B%A4-%EC%9E%84%EB%8C%80/",
+   "seen": "A동 옆면의 세로 유리와 두 칸의 창, 그 위로 뚫린 틀, B동 옆면의 유리 모서리와 세 칸의 반복 창이 있다. B동 아래층에는 주황색 테두리와 황토색 벽, 흰 띠와 난간이 있고 회색 입구 위쪽 4층 유리에 치과 표지가 보인다. 퇴계로 67 B동 4층이라는 치과 안내로 서울하늘에치과 이름을 확인했다.",
+   "url": "https://uz-property.com/data/file/tl_land/236989425_496b766ca35b.jpg"
+  },
+  {
+   "face": "A동 북쪽과 서쪽 일부",
+   "seen": "사진 없음"
+  }
+ ]
+}

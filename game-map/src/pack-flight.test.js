@@ -11,8 +11,8 @@ import { epsg5186, tileFrame } from './mapped/tile-index.js';
 import { flightTiles, makeFlyover } from './world-real/flyover.js';
 import { tileReach } from './world-real/tile-stream.js';
 
-/** 묶음에 담는 차례: 구역, 목록·고도·장소, 압축본. */
-const order = name => { const [, id, file] = name.split('/'); return id + ['manifest', 'elevation', 'places'].findIndex(kind => file.startsWith(kind)) + (file.endsWith('.gz') ? 0 : 1); };
+/** 묶음에 담는 차례: 구역, 목록·고도·장소, 압축본, 둘레의 목록. */
+const order = name => { const [folder, id, file] = name.split('/'); return id + (folder === 'rings' ? 9 : ['manifest', 'elevation', 'places'].findIndex(kind => file.startsWith(kind))) + (file.endsWith('.gz') ? 0 : 1); };
 test('묶음에는 비행 조각의 파일이 지금 이름과 내용 그대로 모두 들어 있다', async t => {
   const root = mkdtempSync(join(tmpdir(), 'lq-flight-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -26,10 +26,12 @@ test('묶음에는 비행 조각의 파일이 지금 이름과 내용 그대로 
     write(`tiles/${id}/edge-${'c'.repeat(12)}.json.gz`, 'edge gz ' + id); write(`tiles/${id}/edge-${'c'.repeat(12)}.json`, '{}\n');
     if (e % 2) { meshes[id] = 'd'.repeat(12); write(`buildings/meshes/${id}-${'d'.repeat(12)}.bin.gz`, 'mesh ' + id); }
   }
-  // 동네를 옮길 때는 구역의 목록·고도·장소만 읽는다. 작은 층은 압축본이 원본보다 크다.
+  // 동네를 옮길 때는 구역의 목록·고도·장소와 둘레의 목록을 먼저 읽는다. 작은 층은 압축본이 원본보다 크다.
   for (const id of ['jongno', 'mapo']) {
     write(`data/${id}/manifest.json`, JSON.stringify({ id, layers: { elevation: { file: 'elevation-a.json', bytes: 900 }, places: { file: 'places-b.json', bytes: 3 }, structures: { file: 'structures-c.json', bytes: 9000 } } }));
     write(`data/${id}/elevation-a.json.gz`, '고도 ' + id); write(`data/${id}/places-b.json.gz`, '장소 압축 ' + id); write(`data/${id}/places-b.json`, '[]\n'); write(`data/${id}/structures-c.json.gz`, '건물 ' + id);
+    // 둘레가 없는 구역도 있다.
+    if (id === 'jongno') write(`rings/${id}/manifest.json`, JSON.stringify({ id, layers: {} }));
   }
   const index = { schemaVersion: 1, grid: { size: 960, west: east - 20 * 960, north: north + 20 * 960 }, regions: { here: [east, north] }, tiles };
   write('tiles/index.json', JSON.stringify(index)); write('buildings/current.json', JSON.stringify({ tiles: {}, meshes }));
@@ -41,7 +43,7 @@ test('묶음에는 비행 조각의 파일이 지금 이름과 내용 그대로 
   assert.equal(lists.packs.length, 1);
   const regions = new Map();
   await splitPack(new Response(readFileSync(join(root, lists.packs[0].file))).body, { file: (name, data) => { regions.set(name, Buffer.from(data).toString()); } });
-  assert.deepEqual([...regions], [...written].filter(([name]) => /^data\/.*(manifest|elevation|places)/.test(name)).sort(([a], [b]) => order(a) < order(b) ? -1 : 1), '구역마다 지도가 읽는 셋만 지금 내용 그대로 담는다');
+  assert.deepEqual([...regions], [...written].filter(([name]) => /^(data|rings)\/.*(manifest|elevation|places)/.test(name)).sort(([a], [b]) => order(a) < order(b) ? -1 : 1), '구역마다 옮길 때 먼저 읽는 것만 지금 내용 그대로 담는다');
   for (const { file, bytes, tiles: ids } of all) {
     assert.equal(ids.length, 1, '조각마다 묶음 하나');
     assert.match(file, new RegExp(`^(flight|starts|wide)/${ids[0]}-[0-9a-f]{12}\\.bin$`));
@@ -54,9 +56,9 @@ test('묶음에는 비행 조각의 파일이 지금 이름과 내용 그대로 
   // 첫 시야의 조각이 맨 앞이다.
   const early = flight.packs.slice(0, flight.first).flatMap(pack => pack.tiles);
   for (const id of ids) assert.ok(early.includes(id), id);
-  // 기본 출발지가 앞이고, 12곳의 자리가 모두 들어 있다.
+  // 기본 출발지가 앞이고, 13곳의 자리가 모두 들어 있다.
   const places = startTiles(index), desktop = startTiles(index, undefined, tileReach(false, { battle: true }).open), onPhone = new Set([...flight.packs, ...starts.packs].flatMap(pack => pack.tiles));
-  assert.equal(places.length, 12);
+  assert.equal(places.length, 13);
   for (const id of places.flat()) assert.ok(onPhone.has(id), id);
   // 데스크톱은 전투의 둘레가 넓다. 더 드는 조각은 데스크톱만 받는 묶음에 있다.
   assert.ok(wide.packs.length);
@@ -80,7 +82,7 @@ test('기본 경로로 출발할 때 받는 앞길의 조각도 출발지마다 
   // 동서로 곧은 길 한 줄. 출발지는 모두 이 길 위의 가장 가까운 자리에 맞춰진다.
   const nodes = Float32Array.from({ length: 402 }, (_, i) => i % 2 ? 19200 : (i >> 1) * 192), links = Int32Array.from({ length: 600 }, (_, i) => i % 3 === 2 ? 0 : Math.floor(i / 3) + i % 3);
   const net = cityGraph({ nodes, links }), bare = startTiles(index), driven = startTiles(index, net);
-  assert.equal(driven.length, 12);
+  assert.equal(driven.length, 13);
   assert.ok(driven.some((ids, i) => ids.length > bare[i].length));
   const row = id => Number(id.split('_')[1]);
   assert.ok(driven.every((ids, i) => ids.filter(id => !bare[i].includes(id)).every(id => Math.abs(row(id) - 20) <= 1)));

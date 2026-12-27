@@ -4,20 +4,13 @@
 import * as THREE from 'three';
 import { triangulate } from '../geometry.js';
 import { chiseled, seeded } from '../mesh-utils.js';
+import { laidSoFar, soot } from '../parts.js';
 
 const unit = new THREE.BoxGeometry(1, 1, 1), turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), size = new THREE.Vector3(), place = new THREE.Vector3();
 export const finishes = {
   stone: { rough: .86 }, concrete: { rough: .91 }, brick: { rough: .93 }, render: { rough: .88 }, tile: { rough: .55 },
   metal: { rough: .42, metal: .62 }, paint: { rough: .5, metal: .25 }, glass: { rough: .12, metal: .55 }, dark: { rough: .3, metal: .4 },
 };
-
-/** Darker towards the foot over the parts added since `from`: the lowest `reach` metres above `base` (bakeVerticalAO's curve). */
-function shade(parts, from, base, reach, bottom = .62) {
-  for (let i = from; i < parts.position.length / 3; i++) {
-    const ao = bottom + (1 - bottom) * Math.pow(Math.min(1, Math.max(0, (parts.position[i * 3 + 1] - base) / reach)), .55);
-    for (let k = 0; k < 3; k++) parts.color[i * 3 + k] *= ao;
-  }
-}
 
 /** The edges of a ring with their outward normals. */
 export function edgesOf(ring) {
@@ -48,9 +41,7 @@ export function member(parts, edge, along, out, y, [width, height, depth], hex, 
 /** A worn stone or concrete block (mesh-utils `chiseled`) on an edge's frame; Parts.add multiplies its baked foot shade. */
 export function block(parts, edge, along, out, y, [width, height, depth], hex, finish, seed = 1) {
   turn.setFromAxisAngle(up, Math.atan2(-edge.tz, edge.tx));
-  const geometry = chiseled(width, height, depth, seed);
-  parts.add(geometry, new THREE.Matrix4().compose(place.set(...onEdge(edge, along, out, y)), turn, size.set(1, 1, 1)), hex, finish);
-  geometry.dispose();
+  parts.add(() => chiseled(width, height, depth, seed), new THREE.Matrix4().compose(place.set(...onEdge(edge, along, out, y)), turn, size.set(1, 1, 1)), hex, finish);
 }
 
 /** A flat pane just in front of the wall: a window, a sign face. */
@@ -82,8 +73,8 @@ export function shell(parts, ring, bottom, top, wall, roof, wallFinish = finishe
  *   parapet     { h, color } coping; top [{ at: [u, v], size: [w, h, d], color }] plant rooms on the roof
  *   bands       [{ y, h, color, depth }] continuous bands, `walls` lists edge indices drawn plain (party walls)
  */
-export function facadeVolume(parts, volume, ground, table, seed = 1) {
-  const { ring, y, h } = volume, edges = edgesOf(ring), random = seeded(seed), from = parts.position.length / 3;
+export function* facadeSteps(parts, volume, ground, table, seed = 1) {
+  const { ring, y, h } = volume, edges = edgesOf(ring), random = seeded(seed), from = laidSoFar(parts);
   const foot = (x, z) => Math.min(y - .15, ground(x, z)), plinth = table.plinth ?? { h: 0 }, groundFloor = table.ground ?? { h: 0 };
   const parapet = table.parapet ?? { h: .9, color: table.wall }, top = y + h, body = top - parapet.h;
   const floors = Math.max(1, table.floors ?? Math.round(h / 3.4)), upper = Math.max(1, floors - (groundFloor.h ? 1 : 0)), start = y + (groundFloor.h || plinth.h || 0);
@@ -92,6 +83,7 @@ export function facadeVolume(parts, volume, ground, table, seed = 1) {
   const wallFinish = finishes[table.finish ?? 'render'];
   const front = table.frontKind && frontEdge(edges, table.facing ?? 0);
   for (const [index, edge] of edges.entries()) {
+    yield;
     const plain = table.walls?.includes(index) || edge.length < 2.4;
     const kind = edge === front ? table.frontKind : table.kind;
     if (plain) { member(parts, edge, edge.length / 2, .02, (y + top) / 2, [edge.length, top - y, .1], table.wall, wallFinish); continue; }
@@ -140,7 +132,8 @@ export function facadeVolume(parts, volume, ground, table, seed = 1) {
     const roofEdge = { a: [x, z], tx: 1, tz: 0, nx: 0, nz: 1, length: 0 };
     block(parts, roofEdge, 0, 0, top + height / 2 - .05, [w, height, d], item.color ?? '#9c9f9a', finishes.concrete, seed + 7);
   }
-  shade(parts, from, y, 5, .58);
+  // Darker towards the foot (bakeVerticalAO's curve).
+  soot(parts, from, y, 5, .58);
 }
 
 /** The flat roof of a ring at a height. */

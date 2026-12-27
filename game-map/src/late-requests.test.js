@@ -1,6 +1,10 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { serveKept } from '../../verification/kept-build.mjs';
 import { allowedLate, journeys, lateRequests } from '../../verification/late-requests.mjs';
 
 test('막이 걷힌 뒤의 요청 가운데 지도 조각과 탭 아이콘, 서버에 알리는 것만 봐준다', () => {
@@ -22,4 +26,20 @@ test('전투에서 나온 뒤 다시 투입하는 길을 전투 주소와 첫 �
     assert.deepEqual(steps.slice(-2), [['leave'], ['deploy', '다시 투입']], name);
   }
   assert.equal(Object.keys(journeys).length, 7);
+});
+
+test('검사 서버는 운영의 캐시 규칙으로 답하고 본문을 보낸 것만 적는다', async t => {
+  const folder = mkdtempSync(join(tmpdir(), 'lq-kept-')), put = (path, text) => { mkdirSync(dirname(join(folder, path)), { recursive: true }); writeFileSync(join(folder, path), text); };
+  put('game-map/home.html', '첫 화면'); put('game-map/assets/surfaces/land.ktx.gz', '땅'); put('game-map/cities/seoul/starts/1_1-0a1b2c3d4e5f.bin', '묶음');
+  const { origin, sent, close } = await serveKept(folder);
+  t.after(async () => { await close(); rmSync(folder, { recursive: true }); });
+  const ask = async (path, headers) => { const answer = await fetch(origin + path, { headers }); return [answer.status, answer.headers.get('cache-control'), answer.headers.get('etag'), await answer.text()]; };
+  const [status, keeping, etag, text] = await ask('/game-map/assets/surfaces/land.ktx.gz');
+  assert.deepEqual([status, keeping, text], [200, 'public, no-cache', '땅']);
+  assert.deepEqual((await ask('/game-map/assets/surfaces/land.ktx.gz', { 'if-none-match': etag })).filter((_, i) => i !== 2), [304, 'public, no-cache', '']);
+  assert.match((await ask('/game-map/cities/seoul/starts/1_1-0a1b2c3d4e5f.bin'))[1], /immutable/);
+  assert.match((await ask('/'))[1], /no-store/);
+  assert.equal((await ask('/game-map/none.json'))[0], 404);
+  assert.deepEqual(sent.map(({ path, bytes }) => [path, bytes]), [['/game-map/assets/surfaces/land.ktx.gz', 3], ['/game-map/cities/seoul/starts/1_1-0a1b2c3d4e5f.bin', 6], ['/', 10]]);
+  assert.deepEqual(lateRequests(sent, [[0, false]], [{ name: '투입', at: 0 }]).map(([, path, bytes]) => [path, bytes])[0], ['/game-map/assets/surfaces/land.ktx.gz', 3]);
 });

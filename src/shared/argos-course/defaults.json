@@ -3,9 +3,9 @@
   "autoPlan": "middle",
   "autoSeconds": 10,
   "plans": {
-    "short": ["euljiro_3ga", "hongdae_daeheung", "sillim_dong"],
-    "middle": ["euljiro_3ga", "sinchon_yonsei_univ", "hongdae_daeheung", "han_river_park", "sillim_dong"],
-    "long": ["euljiro_3ga", "anam_korea_univ", "hoegi_kyunghee_univ", "seongsu_dong", "gangnam_teheran", "itaewon", "samcheong_dong", "sinchon_yonsei_univ", "hongdae_daeheung", "magok_district", "han_river_park", "sillim_dong"]
+    "short": ["euljiro_3ga", "hongdae_daeheung", "daeheung_dong", "sillim_dong"],
+    "middle": ["euljiro_3ga", "sinchon_yonsei_univ", "hongdae_daeheung", "daeheung_dong", "han_river_park", "sillim_dong"],
+    "long": ["euljiro_3ga", "samcheong_dong", "anam_korea_univ", "hoegi_kyunghee_univ", "seongsu_dong", "gangnam_teheran", "itaewon", "sinchon_yonsei_univ", "hongdae_daeheung", "daeheung_dong", "han_river_park", "magok_district", "sillim_dong"]
   },
   "waves": [
     { "first": [3, 1, 1, 0], "second": [0, 3, 1, 1], "slots": 1, "health": 1 },

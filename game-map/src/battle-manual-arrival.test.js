@@ -22,7 +22,7 @@ const hook = registerHooks({
 });
 const { wireNavigation } = await import('./battle/navigation.js').finally(() => hook.deregister());
 const { plans, final } = argosPlans({ point: epsg5186 });
-const [first, hongdae] = plans[0].stops, park = plans[1].stops.at(-2);
+const [first, hongdae, daeheung] = plans[0].stops, park = plans[1].stops.at(-2);
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
 async function drive(t, stops, offset = 40) {
@@ -46,7 +46,7 @@ async function drive(t, stops, offset = 40) {
     if (type === 'loop') loops.push(detail.count);
   };
   const canFinish = () => scans.includes(first.id) && scans.includes(hongdae.id);
-  const run = argosRun([first, hongdae, park, final], undefined, send, false, canFinish);
+  const run = argosRun([first, hongdae, daeheung, park, final], undefined, send, false, canFinish);
   const departure = argosDeparture(first, () => plans[0], () => {});
   const laps = argosLaps(run, final, departure.begin, send, () => 'short', canFinish);
   nav.onStep = (stop, reached, stopped, manual) =>
@@ -99,7 +99,7 @@ test('직접 몰아 필수 두 곳을 역순으로 지나고 다른 길로 신�
   assert.deepEqual(nav.stops, [first]);
   departure.printed(1);
   step(first, 18700);
-  assert.deepEqual(nav.stops, [hongdae, final]);
+  assert.deepEqual(nav.stops, [hongdae, daeheung, final]);
   assert.deepEqual(scans, [hongdae.id, first.id, final.id, first.id]);
   assert.deepEqual(loops, [1]);
 });
@@ -226,4 +226,17 @@ test('복귀 중 경로를 다시 고르면 새 경로를 모두 출력한 뒤�
   assert.equal(departure.take(first), choice);
   departure.reselect();
   assert.equal(departure.returning, false);
+});
+
+test('직접 몰아 홍대입구를 먼저 지나면 남아 있던 경유지보다 대흥동으로 먼저 안내한다', async t => {
+  const { nav, step, scans } = await drive(t, [first, hongdae, daeheung, final]);
+  step(daeheung, 0, 0, false);
+  assert.deepEqual(scans, []);
+  step(hongdae, 200, 0, false);
+  await settle();
+  assert.deepEqual(nav.stops, [daeheung, first, final]);
+  step(daeheung, 400, 0, false);
+  await settle();
+  assert.deepEqual(nav.stops, [first, final]);
+  assert.deepEqual(scans, [hongdae.id, daeheung.id]);
 });

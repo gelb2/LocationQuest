@@ -194,6 +194,16 @@ test('keep가 붙은 건물은 윤곽도 값도 그대로다', () => {
   assert.deepEqual(item, copy);
 });
 
+test('다른 건물의 모형에 들어간 건물은 조각과 이웃 조각의 목록에서 모두 빠지고, 대표 건물이 합친 윤곽을 갖는다', () => {
+  const main = house(), side = { ...house(), sourceId: 'gis_buildings/11140000000002' }, plain = { ...house(), sourceId: 'gis_buildings/11140000000003' };
+  const outline = [[-1000, -2000], [4000, -2000], [4000, 2000], [-1000, 2000], [-1000, -2000]], entries = { [main.sourceId]: { v: 1, facts: { outline } }, [side.sourceId]: { v: 1, part: main.sourceId } };
+  const data = { structures: { buildings: [side, main, plain] }, edge: { buildings: [structuredClone(side), structuredClone(plain)] } };
+  applyBuildingSettings(data, entries);
+  assert.deepEqual(data.structures.buildings.map(item => item.sourceId), [main.sourceId, plain.sourceId]);
+  assert.deepEqual(data.edge.buildings.map(item => item.sourceId), [plain.sourceId]);
+  assert.deepEqual(main.ring, [[0, 0], [50, 0], [50, 40], [0, 40], [0, 0]]);
+});
+
 test('실제 사용 기록: 모듈을 못 불러오면 모든 건물이 일반 건물이고 fallback이 module이다', () => {
   const use = makeBuildingUse('-13_0'), items = [house(), { ...house(), sourceId: 'gis_buildings/2', overridden: true, settings: { v: 1 } }];
   use.fallbackAll(items, 'module');

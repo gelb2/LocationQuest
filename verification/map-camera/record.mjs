@@ -62,7 +62,7 @@ async function session(kind, seed, each) {
 }
 
 export async function sessions() {
-  const out = [], kept = globalThis.window; globalThis.window ??= { devicePixelRatio: 1, addEventListener() {}, removeEventListener() {} };
+  const out = [], kept = globalThis.window; globalThis.window ??= { devicePixelRatio: 1, addEventListener() {}, removeEventListener() {} }; Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720 });
   try { for (const kind in kinds) for (const seed of [1, 2, 3, 4]) await session(kind, seed, line => out.push(line)); }
   finally { if (kept === undefined) delete globalThis.window; }
   return out.join('\n') + '\n';

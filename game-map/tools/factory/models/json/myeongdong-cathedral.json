@@ -1,0 +1,68 @@
+{
+ "v": 1,
+ "name": "명동대성당",
+ "landmark": "jongno-myeongdong-cathedral",
+ "building": "gis_buildings/11140000094060",
+ "facing": -30,
+ "floors": 2,
+ "heightM": 50.3,
+ "table": [
+  {
+   "part": "평면",
+   "size": "라틴 십자, 길이 68m 익랑 폭 29m, 중랑과 측랑 여섯 칸",
+   "finish": "붉은 벽돌, 회색 벽돌 부벽",
+   "basis": "서울신문 2006-04-03, 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "종탑",
+   "size": "지붕 처마 31.9m, 첨탑 끝 46.7m, 네 모서리 닫집과 팔각 첨탑",
+   "finish": "붉은·회색 벽돌, 초록 동판",
+   "basis": "사진 md-facade·md-01",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "중랑과 측랑",
+   "size": "용마루 24.4m, 중랑 처마 20.1m, 측랑 처마 10.9m",
+   "finish": "연초록 동판 지붕",
+   "basis": "사진 md-01",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "정면 현관",
+   "size": "깊은 뾰족 아치 문 하나와 양쪽 옆문 둘",
+   "finish": "회색 벽돌 겹아치, 화강석 박공",
+   "basis": "사진 md-facade·md-2025",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "시계",
+   "size": "지름 2.1m, 정면과 양옆 세 면",
+   "finish": "흰 테, 옅은 푸른 판",
+   "basis": "사진 md-facade·md-2025·md-01",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "myeongdong-cathedral",
+   "at": [
+    -320.85,
+    0,
+    -6.63
+   ],
+   "turn": -2.618
+  }
+ ]
+}

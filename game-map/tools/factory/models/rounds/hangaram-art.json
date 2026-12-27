@@ -1,0 +1,38 @@
+[
+ {
+  "round": 1,
+  "part": "지붕과 도로 쪽 입면",
+  "difference": "직각을 이루는 긴 옥상 양쪽 위에 삼각형 창과 지붕이 다섯 개씩 이어진다.",
+  "photo": "https://data.si.re.kr/photo/06O04503Aa62000",
+  "before": "일반 외벽에서 안쪽 낮은 지붕과 솟은 창이 보이지 않았다.",
+  "after": "지도 윤곽을 따라 옥상 두 동을 이었다. 두 거리 쪽으로 삼각형 덮개와 창을 내밀었다.",
+  "view": "roof"
+ },
+ {
+  "round": 2,
+  "part": "로비 윗벽",
+  "difference": "광장 안쪽을 보는 유리 두 면이 한 단씩 뒤로 물러난다.",
+  "photo": "https://www.sac.or.kr/site/main/content/hangaramGallery",
+  "before": "유리가 꺾이는 자리와 돌 탑의 높이가 맞지 않았다.",
+  "after": "두 층의 윤곽을 따로 잡았다. 낮은 로비를 돌 탑 앞으로 내밀고 전시물을 거는 틀을 넣었다.",
+  "view": "side"
+ },
+ {
+  "round": 3,
+  "part": "유리 차양",
+  "difference": "천장 아래 삼각형 받침이 반복되고 옆 쇼윈도에는 두 줄의 흰 띠가 돈다.",
+  "photo": "https://mediahub.seoul.go.kr/archives/2000496",
+  "before": "밝은 유리와 뒷벽이 붙어 보이고 차양은 굵은 띠로 보였다.",
+  "after": "젖빛 상단과 아래 투명창을 나눴다. 높이 약 5.5m의 차양 아래에 삼각 받침을 넣고 흰 띠를 둘렀다.",
+  "view": "entrance"
+ },
+ {
+  "round": 4,
+  "part": "출입구",
+  "difference": "전당 1층 도면의 주출입구와 나머지 출입구 두 곳이 광장 안쪽에 있다.",
+  "photo": "https://www.sac.or.kr/site/main/content/hangaramGallery",
+  "before": "정면의 한 문만 구분됐고 옆쪽 출입구 자리가 불분명했다.",
+  "after": "서쪽 차양 밑과 옆 유리벽, 안쪽 전시동을 지나는 세 문을 두었다.",
+  "view": "front"
+ }
+]

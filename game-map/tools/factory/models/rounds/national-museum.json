@@ -1,0 +1,38 @@
+[
+ {
+  "round": 1,
+  "part": "열린마당",
+  "difference": "큰 지붕 아래로 반대편 하늘과 출입구가 보여야 한다.",
+  "photo": "https://www.hg-times.com/news/articleView.html?idxno=277706",
+  "before": "일반 외벽이 건물 사이를 막았다.",
+  "after": "동관과 서관 사이에 60 × 64.5m 통로를 내고 큰 지붕을 올렸다.",
+  "view": "front"
+ },
+ {
+  "round": 2,
+  "part": "극장 용",
+  "difference": "서관의 계단을 오르면 차양 아래 양쪽으로 유리문이 보인다.",
+  "photo": "https://www.ikoreanspirit.com/news/articleView.html?idxno=80110",
+  "before": "극장 출입문과 별도 표지가 없었다.",
+  "after": "사진의 여섯 칸에 맞춰 폭 14.4m 유리창과 깊이 5.7m 차양을 놓고 2025년 흰 글자를 붙였다.",
+  "view": "base"
+ },
+ {
+  "round": 3,
+  "part": "으뜸홀",
+  "difference": "열린마당 위로 나온 둥근 창 밑에서 문과 계단이 이어졌다.",
+  "photo": "https://kr.pinterest.com/pin/59180182591444355/",
+  "before": "유리벽이 곧고 계단과 맞닿지 않았다.",
+  "after": "반지름 23.32m로 휜 유리벽 밑에 문과 계단을 놓고 맞은편 도서관 쪽 창을 냈다.",
+  "view": "court"
+ },
+ {
+  "round": 4,
+  "part": "서관 창",
+  "difference": "비스듬한 벽의 흰 띠가 원경에서 끊기고 겹쳤다.",
+  "photo": "https://longblack.co/note/1834",
+  "before": "창과 돌벽이 서로 겹쳤다.",
+  "after": "돌벽을 유리창 자리만큼 뚫고 아래쪽 통로와 극장 차양 밑을 밝혔다.",
+  "view": "corner"
+ }
+]

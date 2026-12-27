@@ -1,0 +1,162 @@
+{
+ "v": 1,
+ "name": "로얄호텔서울",
+ "landmark": "jongno-way634096177",
+ "building": "gis_buildings/11140000197570",
+ "facing": 165.52,
+ "floors": 21,
+ "heightM": 89.75,
+ "table": [
+  {
+   "part": "본관",
+   "size": "폭 14.4m, 깊이 48.3m, 21층",
+   "finish": "남북으로 긴 주동",
+   "basis": "브이월드 11140000197570, 표제부 100315017",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "동편 날개",
+   "size": "깊이 32.5m, 높이 7.36m 추정",
+   "finish": "앞쪽이 좁은 저층부",
+   "basis": "브이월드 11140000070110, 건물 대조표의 상가 층수",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "기계실 길이 약 11m",
+   "finish": "녹색 방수 바닥과 원형 송풍구 두 개",
+   "basis": "브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "2층 1,306.2㎡, 3층 1,291.7㎡, 4층 942㎡, 5~21층 각 672㎡",
+   "finish": "폭이 좁은 5층 위쪽의 객실동은 약 14 × 48m다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "기계실 송풍구",
+   "size": "중심 사이 3.85m",
+   "finish": "초록색 덮개 옆에 창백한 원 둘",
+   "basis": "항공 사진의 두 중심을 높이 91.8m에서 환산했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "객실동 동쪽",
+   "size": "약 4.02m 간격 12칸, 5~20층",
+   "finish": "윗층은 식당 통유리다. 창을 세 칸으로 나누고 벽보다 뒤에 넣는다.",
+   "basis": "개수 전 사진, 층별 면적, 안내서. 가려진 아래 경계는 추정했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "명동길 벽돌벽",
+   "size": "너비 약 24.6m, 높이 7.2m",
+   "finish": "위에는 창살처럼 벽돌을 비우고 아래 띠에는 작은 틈을 엇갈려 낸다.",
+   "basis": "정면과 낮·밤 현관 사진. 벽돌 틈은 화면에서 합쳐 보이는 부분을 묶었다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현관",
+   "size": "기둥 네 개, 영문 약 7.2m",
+   "finish": "차양을 내고 검은 돌에 호텔 이름을 한 번 더 단다.",
+   "basis": "호텔업 등급결정사업 안내 사진과 현관 사진의 글자 양끝을 대조했다.",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "royal-hotel-seoul",
+   "at": [
+    -472.6,
+    0,
+    -96.08
+   ],
+   "turn": 0.2527
+  }
+ ],
+ "ground": "조각 -12_-1의 기준 높이 33.47m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -1.30~+1.25m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 100315017  지상 21층, 높이 89.75m",
+  "브이월드 11140000197570·11140000070110",
+  "수치지도 B0010000000R7AUGU, 전체 윤곽",
+  "건물 대조표 -12_-1, 동쪽 낮은 동 2층·7.36m 추정",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=374)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1114012600100060003",
+  "로얄호텔서울 안내서 2쪽 https://www.royal.co.kr/img/About_Us.pdf#page=2",
+  "매일경제의 2016년 개수 기사 https://www.mk.co.kr/news/business/7242698"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z19 · -12_-1",
+   "seen": "명동길 쪽에서 보면 왼쪽에 긴 녹색 지붕이 있고 오른쪽에는 낮고 어두운 날개가 붙는다. 건물 중간의 기계실에 둥근 송풍구 둘이 앞뒤로 서 있다. 길을 따라 긴 밝은색 차양이 보인다."
+  },
+  {
+   "face": "명동길에서 올려다본 남쪽",
+   "source": "https://www.koreanwonexchange.jp/exchange/wowpass/491/",
+   "seen": "창 없는 회곽색 끝벽 위로 유리가 이어진다. 낮은 벽은 붉은 기가 도는 벽돌, 왼쪽과 가운데로 직사각형 구멍이 든다.",
+   "url": "https://www.koreanwonexchange.jp/_astro/thumbnail.Cv1ZaNwT_FK7X2.webp"
+  },
+  {
+   "face": "개수 전의 동쪽과 남쪽",
+   "source": "https://datviettour.com.vn/tin-tuc/4-khach-san-o-seoul-duoc-lua-chon-nhieu-nhat-khi-du-lich-han-quoc",
+   "seen": "동쪽으로 네모난 창이 12칸씩 이어진다. 맨 위 식당은 어두운 테에 긴 유리가 돈다. 예전 왕관과 호텔명, 고친 저층부는 이 사진에서 따지 않았다.",
+   "url": "https://datviettour.com.vn/uploads/images/tin-tuc/cam-nang-du-lich/5-khach-san-seoul-han-quoc/Seoul-Royal-hotel-1.jpg"
+  },
+  {
+   "face": "등급 명단의 명동길 야간 현관",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "유리문 앞 사각 기둥 네 개와 벽등, 왼쪽의 계단과 주차 진입로, 오른쪽의 돌 간판을 확인했다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10406568"
+  },
+  {
+   "face": "낮에 바라본 현관",
+   "source": "https://creatrip.com/ja/blog/12108",
+   "seen": "윗부분에는 길쭉한 벽돌 틈 18줄이 있고 아래에 글자가 붙은 가는 띠가 있다. 간판은 ROYAL HOTEL SEOUL이다.",
+   "url": "https://cf.creatrip.com/original/blog/12108/om3v37knrp9601zr1p8hnkow162b9iyt.png"
+  },
+  {
+   "face": "명동길에서 본 진입로",
+   "source": "https://guides.zuzuche.com/zh-tw/c/p/10000002/t/1753334913117801/16",
+   "seen": "왼쪽 벽을 따라 나무가 서며 벽돌 벽 아래 가는 빛이 이어진다.",
+   "url": "https://poi-img.tantu.com/poi_pic/gg/1695177109990567.jpg%21large"
+  },
+  {
+   "face": "현관 정면 야간",
+   "source": "https://ameblo.jp/hanahanahana88/entry-12329650977.html",
+   "seen": "벽을 비추는 네 곳의 등과 차양 아래 조명, 좌우 기둥 사이 유리문을 확인했다.",
+   "url": "https://stat.ameba.jp/user_images/20171128/06/hanahanahana88/27/20/j/o0960072014079768600.jpg"
+  },
+  {
+   "face": "동남쪽에서 올려다본 현관",
+   "source": "https://www.tripadvisor.co.kr/Hotel_Review-g294197-d306145-Reviews-Royal_Hotel_Seoul-Seoul.html",
+   "seen": "금속판이 이어지는 천장 아래 오목한 등이 있다. 낮은 돌 간판은 윗면이 좁고, 아래에서 위로 빛이 비친다.",
+   "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/32/d7/52/7e/caption.jpg?h=1100&s=1&w=1100"
+  },
+  {
+   "face": "서쪽과 북쪽, 낮은 날개의 동쪽, 옥탑의 현재 간판",
+   "seen": "사진 없음"
+  }
+ ],
+ "includes": [
+  "gis_buildings/11140000070110"
+ ]
+}

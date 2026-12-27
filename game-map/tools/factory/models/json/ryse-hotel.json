@@ -1,0 +1,130 @@
+{
+ "v": 1,
+ "name": "라이즈 호텔",
+ "landmark": "hongdae-ryse",
+ "building": "gis_buildings/11440000544140",
+ "facing": 319.21,
+ "floors": 20,
+ "heightM": 79.6,
+ "table": [
+  {
+   "part": "주동과 뒷동",
+   "size": "전체 69.6 × 39.3m, 20층",
+   "finish": "좁은 연결부 양쪽으로 서로 다른 폭의 동",
+   "basis": "브이월드 11440000544140, 수치지도 B0010000000R9L2A9",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "주동 앞 모서리 약 9m 헬기장",
+   "finish": "회색 H와 짙은 판, 녹지, 뒷동 송풍구",
+   "basis": "브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "7~14층 각 1,195.4㎡, 15층 936.2㎡, 16~20층 각 783.8㎡",
+   "finish": "5층에 로비가 있고 15층에서 객실동의 면적이 줄기 시작한다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "양화로 쪽",
+   "size": "폭 29.6m, 여섯 칸",
+   "finish": "푸른 회색 금속판 사이에 3×4 격자창을 물리고 창 밑의 판을 비스듬히 나눈다. 첫 큰 창 아래의 금속판은 기둥보다 어둡다.",
+   "basis": "현관 아래 사진과 등급 전경 사진에서 창의 폭과 줄을 셌다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "서쪽 유리와 난간",
+   "size": "깊이 약 32m, 격자 간격 약 1.4m",
+   "finish": "가는 줄눈을 따라 하늘이 고르게 비치는 유리와 난간 위 흰 RYSE.",
+   "basis": "옥상 사진. 유리판 비율과 난간 기둥을 맞췄다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "입구",
+   "size": "층고 약 6.8m, 돌 테 폭 약 3.9m",
+   "finish": "유리문과 검은 테, 흰 글자. 실내의 주황빛은 밤에만 켠다.",
+   "basis": "전경과 현관 사진 두 장을 대조했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "오른쪽 날개",
+   "size": "흰 벽 높이 약 56m, 유리 연결동 약 53~55m",
+   "finish": "한 단 내려선 유리가 흰 돌벽에 닿는다. 연결동 유리는 이웃 칸과 같은 하늘빛이다.",
+   "basis": "대장 층별개요와 전경 사진. 오른쪽 동이 14층까지 이어진 것으로 추정했다.",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "ryse-hotel",
+   "at": [
+    -394.77,
+    0,
+    -9.65
+   ],
+   "turn": -2.4296
+  }
+ ],
+ "ground": "조각 -18_0의 기준 높이 14.66m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -0.41~+0.35m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10151100254323  지상 20층, 높이 79.6m",
+  "브이월드 11440000544140",
+  "수치지도 B0010000000R9L2A9",
+  "홍대 구역 정본, 홍대입구역 주변 건물 표",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=384)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1144012000103540005"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z18 · -18_0",
+   "seen": "양화로 쪽 왼편의 넓은 주동에 사각 헬기장, 짙은 격자판 두 곳과 녹색 바닥이 보인다. 뒤편으로 좁은 연결동이 이어지고 오른쪽 지붕에 작은 송풍구가 늘어선다."
+  },
+  {
+   "face": "양화로 맞은편",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "검은 정면의 여섯 칸에 큰 창 세 줄, 작은 창 열다섯 줄, 지붕 앞 짧은 창과 트인 줄이 있다. 오른쪽 유리벽은 흰 동과 만난다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10401677"
+  },
+  {
+   "face": "오른쪽 옥상에서 본 주동",
+   "source": "https://www.flygatwiga.com/flygatwigablog/2022/travel-tuesday-pet-friendly-bar-seoul",
+   "seen": "파랑과 회색이 비치는 유리판, 위의 검은 난간과 흰 RYSE, 안쪽 설비를 확인했다.",
+   "url": "https://images.squarespace-cdn.com/content/v1/530e0e00e4b0ea5a5444b8e9/c5f5a79e-6af6-4258-9b47-167b9bd210f4/Ryse%2Bin%2Bthe%2BEvening%2B%C2%A9Flyga%2BTwiga%E2%84%A2%2BLLC.jpg"
+  },
+  {
+   "face": "서쪽에서 본 현관",
+   "source": "https://www.tripadvisor.com/Hotel_Review-g294197-d505891-Reviews-or10-RYSE_Autograph_Collection-Seoul.html",
+   "seen": "바닥의 두 색 줄무늬, 왼쪽 돌 화단, 유리문 위 RYSE, 천장 등을 확인했다.",
+   "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/13/d6/dc/34/ryse-autograph-collection.jpg?h=-1&s=1&w=700"
+  },
+  {
+   "face": "현관 아래에서 올려다본 정면",
+   "source": "https://www.tripadvisor.com/Hotel_Review-g294197-d505891-Reviews-RYSE_Autograph_Collection-Seoul.html",
+   "seen": "창 하나가 가로 세 칸 세로 네 칸이다. 네모난 금속판 안쪽에 빗금으로 잘린 면과 어두운 테가 있다. 입구 오른쪽 옆은 벽돌 이웃 건물이다. 낮에 찍은 창 사이의 금속판 네 곳에서 7,175화소의 RGB 중앙값은 123·130·146이다. 어두운 테 안쪽으로 길 건너 건물이 비친다. 감독이 창을 제외하고 잰 세로 판과 창 아래 판의 RGB 중앙값은 각각 119·128·148과 108·117·132다.",
+   "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2e/e2/aa/b0/caption.jpg?h=1100&s=1&w=1100"
+  },
+  {
+   "face": "주동 남동쪽 뒷면과 북동쪽 옆면, 흰색 별동 뒤와 끝, 이웃 건물에 가린 연결동 아래층",
+   "seen": "사진 없음"
+  }
+ ]
+}

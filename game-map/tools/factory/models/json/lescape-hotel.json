@@ -1,0 +1,168 @@
+{
+ "v": 1,
+ "name": "레스케이프 호텔",
+ "landmark": "jongno-lescape-hotel",
+ "building": "osm/way/1216021749",
+ "facing": 182.74,
+ "floors": 25,
+ "heightM": 76.45,
+ "table": [
+  {
+   "part": "레스케이프 B동",
+   "size": "앞면 47.9m, 25층, 76.45m",
+   "finish": "남쪽 벽은 긴 직선, 북쪽 벽은 두 번 물러나는 평면",
+   "basis": "대장 10031100229772, 수치지도 B0010000000R7EH7C",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "B동 헬기장 한 변 약 11.2m",
+   "finish": "흰 H가 보이는 헬기장과 뒤쪽 설비, 남쪽 옥상 정원",
+   "basis": "브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "B동 6층 1,350.5㎡, 7층 1,148.8㎡, 8층 947㎡, 9~24층 각 911.3㎡",
+   "finish": "7층은 로비, 그 위에 객실과 25층 식당이 있다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "B동 현관",
+   "size": "현관 두 곳. 한 칸 폭 약 6.2m, 오른쪽 계단과 문지방을 합해 1.13m, 회전문 지름 약 3.48m",
+   "finish": "검은 기둥에 등, 금빛 L’ESCAPE, 천장 아래에 늘어선 수술, 계단 위의 회전문",
+   "basis": "통로에서 본 입구와 호텔 등급 사진 2장. 큰길 안쪽이라는 숙박 기록과 창 폭으로 위치를 추정하고, 지형에 맞춰 왼쪽부터 비스듬히 높였다. 통로 안에 사람이 서는 조건으로 두 장을 다시 맞춰 회전문 폭을 정했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "B동 상층부",
+   "size": "남쪽 폭 약 47.6m, 중앙 유리 폭 14.4m",
+   "finish": "동쪽 창 세 칸과 유리벽이 만난다. 남벽과 동벽에 높은 창 한 줄이 있다.",
+   "basis": "브이월드 항공 사진에서 A동 12점, B동 14점을 맞춰 구한 남쪽 벽의 위치와 칸 너비. 7층과 8층 외곽은 층별 면적으로 추정했다. 퇴계로에서 본 A동 창과 동쪽에서 본 B동 창을 각각 세었다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "동쪽 아래층",
+   "size": "B동 7층 테라스 아래 6개 층",
+   "finish": "황토색 벽을 자른 가로창과 주황색 외곽, 테라스 유리 난간, 서울하늘에치과의 파란 표지와 4F",
+   "basis": "동쪽에서 본 두 동과 퇴계로 쪽 업무동 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "통로 안쪽",
+   "size": "왼쪽 창과 난간, 오른쪽 회전문",
+   "finish": "안쪽 유리에 짙은 테두리를 두른다.",
+   "basis": "통로에서 보이는 황금색 안쪽 창과 검은 난간. 오른쪽은 호텔 정문 사진의 등과 커튼.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "모퉁이의 금색 틀",
+   "size": "높이 약 6.1m, 폭 3.54m",
+   "finish": "가로 이음이 있는 석재에 작은 금색 글자로 현관 방향을 가리킨다.",
+   "basis": "남동 모퉁이 사진과 동쪽 사진의 이어지는 판과 모서리 창",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "lescape-hotel",
+   "at": [
+    -77.96,
+    0,
+    404.43
+   ],
+   "turn": -0.0478
+  }
+ ],
+ "ground": "조각 -13_-1의 기준 높이 39.99m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -2.65~+0.15m다. 현관 앞은 서쪽에서 동쪽으로 -0.22m에서 -0.46m까지 낮아진다. 왼쪽 진입로는 -0.15m, 오른쪽 첫 계단은 -0.32m에서 시작한다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10031100229772 B동 지상 25층, 높이 76.45m",
+  "서울시 건축물대장 표제부 OA-22424 10031100229744 A동 업무시설 28층 101.05m",
+  "수치지도 B0010000000R7CJRW A동·B0010000000R7EH7C B동",
+  "지도 조각 -13_-1의 osm/way/781587539와 osm/way/1216021749",
+  "https://openab.seoul.go.kr/build/detail.do?mgmBldrgstPk=10031100229772",
+  "https://les.josunhotel.com/about/location.do?lang=ko",
+  "https://mweb.prizm.co.kr/goods/information/ticket/96046",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=1052)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1114012100102100000",
+  "https://www.tripadvisor.co.uk/Hotel_Review-g294197-d15068651-Reviews-or90-L_Escape_a_Luxury_Collection_Hotel_Seoul_Myeongdong-Seoul.html",
+  "https://www.seoulskydent.com/about/contact.html"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z19 · -13_-1",
+   "seen": "뒤쪽 호텔은 하얀 H와 기계실을 두고 남쪽에 넓은 옥상 정원을 남겼다. 남쪽 벽에 큰 사각 유리와 양옆의 반복 창이 보인다."
+  },
+  {
+   "face": "통로에서 본 레스케이프 출입구 두 곳",
+   "source": "https://www.expedia.com.hk/en/Seoul-Hotels-LEscape.h27247920.Hotel-Information",
+   "seen": "큰 검은 기둥 사이 두 곳에 L’ESCAPE가 금빛으로 쓰여 있다. 사진 왼쪽 바닥은 보도와 비슷하고, 오른쪽은 아래로 비탈진 보도에서 계단으로 올라간다. 계단 양옆에 화분이 있다. 검은 틀 위에는 회청색 유리벽과 석재 띠가 있다. 왼쪽은 안쪽으로 낮은 난간이 있고, 계단 화분은 오른쪽 출입구에만 보인다. 오른쪽 커튼을 옆으로 묶었다.",
+   "url": "https://images.trvl-media.com/lodging/28000000/27250000/27248000/27247920/e5bc21e3.jpg?impolicy=resizecrop&ra=fit&rw=598"
+  },
+  {
+   "face": "등급 사진의 오른쪽 주 출입구",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "바닥 체크 무늬 안쪽에 회전문, 양옆에 원뿔 모양 화분, 커튼, 검은 등과 가운데 펜던트가 있다. 기둥마다 홈과 옆으로 뻗은 등이 보인다. 금색 수술이 천장에서 내려온다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10243557"
+  },
+  {
+   "face": "등급 사진의 회전문과 차양",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "정면에서 양옆 등과 중앙 조명을 확인했다. 짙은 간판 바탕에 작은 마름모가 이어진다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10243556"
+  },
+  {
+   "face": "남동쪽에서 본 업무동과 호텔",
+   "source": "https://www.bluepinrealty.co.kr/buildings/%ED%9A%8C%ED%98%84%EB%8F%991%EA%B0%80-AK%ED%83%80%EC%9B%8C-A%EB%8F%99",
+   "seen": "A동 남벽의 일반 창 24줄, 위의 긴 창과 맨 위의 빈 칸이 보인다. 모서리 유리는 동쪽으로 돌아간다. 뒤쪽 B동의 붉은 저층부와 옥상 난간, 층마다 유리창이 도는 상층 모서리가 보인다.",
+   "url": "https://www.bluepinrealty.co.kr/_next/image?q=75&url=https%3A%2F%2Fbdb-dev-bucket.s3.ap-northeast-2.amazonaws.com%2Fnotice-listings%2Fleasing%2Fimages%2F2026-12%2FGenstarmate_LM_%25EC%259E%2584%25EB%258C%2580%25EC%2595%2588%25EB%2582%25B4%25EB%25AC%25B8%2Fp021_AK%25ED%2583%2580%25EC%259B%258C_A%25EB%258F%2599%2Fbuilding_exterior%2Fp021_img001.png&w=2400"
+  },
+  {
+   "face": "동쪽에서 본 두 동과 사이 통로",
+   "source": "https://uz-property.com/tl_land/ak%ED%83%80%EC%9B%8C-a%EB%8F%99-l-%ED%9A%8C%ED%98%84%EC%97%AD-%EC%82%AC%EB%AC%B4%EC%8B%A4-%EC%9E%84%EB%8C%80/",
+   "seen": "A동 옆면의 세로 유리와 두 칸의 창, 그 위로 뚫린 틀, B동 옆면의 유리 모서리와 세 칸의 반복 창이 있다. B동 아래층에는 주황색 테두리와 황토색 벽, 흰 띠와 난간이 있고 회색 입구 위쪽 4층 유리에 치과 표지가 보인다. 퇴계로 67 B동 4층이라는 치과 안내로 서울하늘에치과 이름을 확인했다.",
+   "url": "https://uz-property.com/data/file/tl_land/236989425_496b766ca35b.jpg"
+  },
+  {
+   "face": "비탈길의 현관 윗부분",
+   "source": "https://ameblo.jp/natakeyumu/entry-12800345447.html",
+   "seen": "간판 배경의 마름모 망과 검은 세로 기둥, 금색 장식 아래로 계단이 보인다.",
+   "url": "https://stat.ameba.jp/user_images/20230503/22/natakeyumu/2b/4e/j/o1080140415279110015.jpg"
+  },
+  {
+   "face": "정문 옆과 차로",
+   "source": "https://www.expedia.com/Hoehyeon-Station-Hotels.d6164136.Travel-Guide-Hotels",
+   "seen": "사진 왼쪽 통로에는 난간이 있고 오른쪽 현관의 커튼 뒤에 회전문이 보인다.",
+   "url": "https://images.trvl-media.com/lodging/28000000/27250000/27248000/27247920/e5bc21e3.jpg?h=675&impolicy=fcrop&p=1&q=medium&w=900"
+  },
+  {
+   "face": "호텔동 동남 모퉁이",
+   "source": "https://ameblo.jp/seoulfun-chika/entry-12755930348.html",
+   "seen": "바닥에 가까운 회색 돌에는 L’ESCAPE와 왼쪽 화살표가 있다. 그 위에는 유리와 붉은 판벽, 앞으로 내민 금색 창틀 두 층이 보인다.",
+   "url": "https://stat.ameba.jp/user_images/20220729/18/seoulfun-chika/71/e5/j/o1080144015153328702.jpg"
+  },
+  {
+   "face": "B동 북쪽과 서쪽, 옆 건물이 가린 저층부",
+   "seen": "사진 없음"
+  }
+ ]
+}

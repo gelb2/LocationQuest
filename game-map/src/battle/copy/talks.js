@@ -69,7 +69,7 @@ function shaped(shape, blocks, lang) {
   }
   return lines;
 }
-const blank = shape => shape === 'record' || shape === 'lines' || shape === 'radio' ? [] : '';
+const blank = shape => shape === 'record' || shape === 'chat' || shape === 'lines' || shape === 'radio' ? [] : '';
 
 // 같은 일이 잇따라 적히는 동안 문장이 바뀌면 다섯 초에 한 줄로 막아 둔 기록이 두 줄이 된다.
 const steadyMs = 5000;

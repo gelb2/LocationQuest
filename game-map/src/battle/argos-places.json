@@ -1,6 +1,7 @@
 [
   {"id": "euljiro_3ga", "name": "을지로 3가", "district": "중구", "tier": "CORE", "coords": {"lat": 37.5663, "lng": 126.991}, "radiusM": 380},
-  {"id": "hongdae_daeheung", "name": "홍대입구 · 대흥", "district": "마포구", "tier": "CORE", "coords": {"lat": 37.5572, "lng": 126.9245}, "radiusM": 480},
+  {"id": "hongdae_daeheung", "name": "홍대입구", "district": "마포구", "tier": "CORE", "coords": {"lat": 37.5572, "lng": 126.9245}, "radiusM": 480},
+  {"id": "daeheung_dong", "name": "대흥동", "district": "마포구", "tier": "PASS_THROUGH", "coords": {"lat": 37.5477, "lng": 126.9424}, "radiusM": 120},
   {"id": "sillim_dong", "name": "신림동", "district": "관악구", "tier": "CORE", "coords": {"lat": 37.4842, "lng": 126.9297}, "radiusM": 460},
   {"id": "han_river_park", "name": "한강공원 (마포·여의도 축)", "district": "영등포구", "tier": "TRANSIT", "coords": {"lat": 37.5284, "lng": 126.9329}, "radiusM": 500},
   {"id": "gangnam_teheran", "name": "강남 테헤란로", "district": "강남구", "tier": "PASS_THROUGH", "coords": {"lat": 37.5007, "lng": 127.0365}, "radiusM": 480},

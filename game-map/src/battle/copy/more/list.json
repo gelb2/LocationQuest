@@ -31,6 +31,8 @@
  {"id":"c-news-europe-hamburg-002","situation":"NEWS_EUROPE_HAMBURG","genre":"news"},
  {"id":"c-news-europe-hamburg-003","situation":"NEWS_EUROPE_HAMBURG","genre":"news"},
  {"id":"c-news-europe-hamburg-004","situation":"NEWS_EUROPE_HAMBURG","genre":"news"},
+ {"id":"c-radio-daeheung-arsenal-001","situation":"RADIO_DAEHEUNG_ARSENAL","genre":"place","source":"original"},
+ {"id":"c-radio-daeheung-arsenal-002","situation":"RADIO_DAEHEUNG_ARSENAL","genre":"news","source":"original"},
  {"id":"c-news-hongdae-wirye-001","situation":"NEWS_HONGDAE_WIRYE","genre":"place"},
  {"id":"c-news-hongdae-wirye-002","situation":"NEWS_HONGDAE_WIRYE","genre":"place"},
  {"id":"c-news-hongdae-wirye-003","situation":"NEWS_HONGDAE_WIRYE","genre":"place"},

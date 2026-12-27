@@ -1,0 +1,54 @@
+{
+ "v": 1,
+ "name": "63빌딩 남동쪽 현관",
+ "landmark": "yeouido-63-city",
+ "building": "gis_buildings/11560000071730",
+ "facing": 142.2,
+ "floors": 1,
+ "heightM": 5.2,
+ "table": [
+  {
+   "part": "차양",
+   "size": "너비 17.1m, 높이 5.2m",
+   "finish": "금속 판",
+   "basis": "지도 11560000071730과 정면 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "양옆 기둥",
+   "size": "폭 0.9m, 높이 4.68m",
+   "finish": "갈색 석재",
+   "basis": "본관 출입구 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "유리문",
+   "size": "폭 15.3m, 10칸",
+   "finish": "회색 유리와 금색 창틀",
+   "basis": "남동쪽 출입구 사진",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "building-63",
+   "at": [
+    324.94,
+    0,
+    21.16
+   ],
+   "turn": 0.659734,
+   "args": {
+    "unit": "lobby"
+   }
+  }
+ ],
+ "ground": "조각 건물의 바닥 높이에 놓는다."
+}

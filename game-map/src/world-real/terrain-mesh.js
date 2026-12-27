@@ -6,10 +6,16 @@ import { groundTextureSpan, groundTint } from './ground-surface.js';
 /** `keep` picks the 12 m cells to build, so a region and its surroundings can come one after the other. */
 export const terrainMesh = (...args) => drain(terrainSteps(...args));
 
+/** 물 안의 벽이 땅에서 얼마나 내려가 시작하는지(m). 땅은 수면보다 `over` 만큼 높다.
+ * 셰이더는 물 안의 땅을 수면 위에서만 빼는데 화소마다 한 번 정한다. 땅에서 시작한 벽은 멀리서 한 화소에 수면 위아래가 함께 들어,
+ * 빼지 않은 화소가 수면 위의 벽 색을 남긴다(조각 변의 흰 점선). 물 커튼(water-mesh.js)이 수면에서 8m 아래까지 가리므로 그 안에서 시작한다. */
+const sunkWall = over => 3 + Math.max(0, Math.min(5, over));
+
 /** `shift` is where the grid lies in the city's metres and `waterY` the level its colour is reckoned from, for a tile.
  * `skirt` hangs a wall that many metres down from the edge of the kept cells, lit as the ground at its top. The far ground past a tile
- * lies on heights 75 m apart; where it lies lower than the tile's edge the wall closes the gap the sky showed through. */
-export function* terrainSteps(grid, material, approach, clearance, keep = () => true, { shift: [sx, sz] = [0, 0], waterY = 0, skirt = 0 } = {}) {
+ * lies on heights 75 m apart; where it lies lower than the tile's edge the wall closes the gap the sky showed through.
+ * `wet` 는 물 안의 자리다. 두 끝이 물 안인 벽은 수면보다 3m 넘게 아래에서 시작한다(`sunkWall`). */
+export function* terrainSteps(grid, material, approach, clearance, keep = () => true, { shift: [sx, sz] = [0, 0], waterY = 0, skirt = 0, wet = () => false } = {}) {
   const vertices = [], uv = [], indexes = [], colors = [], edges = [];
   const vertexByGridPosition = new Map();
   const ground = clearance?.surface ?? approach?.surface ?? groundSampler(grid);
@@ -124,7 +130,9 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
     // The wall's corners are new, so the ground keeps its own directions at the edge; the wall takes them too.
     const normals = [...geometry.attributes.normal.array], first = vertices.length / 3;
     edges.forEach(([a, b], index) => {
-      for (const [corner, down] of [[a, 0], [b, 0], [a, skirt], [b, skirt]]) {
+      const place = [a, b].map(corner => vertices.slice(corner * 3, corner * 3 + 3)), sunk = place.every(([x, , z]) => wet(x, z));
+      const [startA, startB] = place.map(([, y]) => sunk ? sunkWall(y - waterY) : 0);
+      for (const [corner, down] of [[a, startA], [b, startB], [a, skirt], [b, skirt]]) {
         vertices.push(vertices[corner * 3], vertices[corner * 3 + 1] - down, vertices[corner * 3 + 2]);
         uv.push(uv[corner * 2], uv[corner * 2 + 1]);
         colors.push(colors[corner * 3], colors[corner * 3 + 1], colors[corner * 3 + 2]);

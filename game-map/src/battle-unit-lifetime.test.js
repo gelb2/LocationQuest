@@ -6,6 +6,8 @@ import { lit, MeshStandardMaterial, reflectSky } from './battle/three.js';
 import { fuse, fusedMaterial } from './battle/merge.js';
 import { copyOf, gunDetail, levelsOf, recycleCopies } from './battle/unit-copy.js';
 import { modelDelivery } from './battle/loading.js';
+import { returnSources } from './battle/unit-sources.js';
+import { mapBuffers } from './mapped/buffer-pool.js';
 import { sceneLifetime } from './webgl-resources.js';
 import { preparedModels } from '../../game-mode/src/enemies/factory/prepared.js';
 
@@ -66,6 +68,65 @@ test('같은 원본을 나눠 쓰고, 준비가 겹칠 때는 각 전투가 받�
   for (const image of Object.values(original)) assert.equal(image.calls, 1);
   assert.equal(models.get(spec), undefined);
   assert.equal(lit.size, before);
+});
+
+test('다 조립한 기종은 작업자가 보낸 정점 배열을 놓고, 그림과 재질은 계속 내준다', () => {
+  const models = preparedModels(paintSkin), spec = { id: 'heavy' }, tiers = [new Float32Array(9)], art = images();
+  const model = models.accept(spec, { art, tiers }), other = models.accept(spec, { art, tiers: [2] });
+  assert.equal(model.build(() => models.get(spec).tiers), tiers);
+  model.settle();
+  assert.equal(model.tiers, undefined);
+  assert.throws(() => model.build(() => {}), /조립을 마친/);
+  assert.equal(other.build(() => models.get(spec).tiers[0]), 2, '같은 원본을 받은 다른 전투의 배열은 그대로다');
+  other.settle();
+  assert.equal(models.get(spec).tiers, undefined);
+  assert.equal(models.get(spec).paint, model.paint);
+  model.dispose();
+  other.dispose();
+  for (const image of Object.values(art)) assert.equal(image.calls, 1);
+});
+
+test('합친 도형은 풀에서 빌린 버퍼에 써도 새 배열과 같고, 올린 뒤 풀로 돌아간다', () => {
+  const armor = new MeshStandardMaterial(), track = new MeshStandardMaterial(), root = () => {
+    const at = new T.Group();
+    for (const [x, material] of [[0, armor], [3, track], [6, armor]]) {
+      const shape = new T.TorusGeometry(1, .4, 24, 48);
+      if (x === 3) shape.deleteAttribute('uv');
+      const mesh = new T.Mesh(shape, material);
+      mesh.position.set(x, 1, 0);
+      mesh.castShadow = true;
+      at.add(mesh);
+    }
+    return at;
+  };
+  const skin = () => paintSkin({}, images()).paint, stock = sceneLifetime();
+  const plain = fuse(root(), { dark: material => material === track, fused: fusedMaterial('plain', skin()) });
+  for (let i = 0; i < 12; i++) { const dirty = mapBuffers.array(Uint8Array, 40000 << i % 4); dirty.fill(255); mapBuffers.recycle(dirty); }
+  const lent = mapBuffers.counts().reused;
+  const own = fuse(root(), { dark: material => material === track, fused: fusedMaterial('own', skin(), undefined, stock) });
+  assert.ok(mapBuffers.counts().reused > lent);
+  assert.equal(own.length, plain.length);
+  const all = geometry => [...Object.entries(geometry.attributes), ['index', geometry.index]];
+  for (const [i, mesh] of own.entries()) for (const [name, attribute] of all(mesh.geometry)) {
+    const before = name === 'index' ? plain[i].geometry.index : plain[i].geometry.attributes[name];
+    if (name !== 'part') assert.deepEqual(attribute.array, before.array, name);
+    else for (let v = 0; v < attribute.count; v++) assert.deepEqual([attribute.getY(v), attribute.getZ(v), attribute.getW(v)], [0, 0, 0]);
+  }
+  const returned = mapBuffers.counts().returned;
+  for (const { geometry } of own) for (const [, attribute] of all(geometry)) { attribute.onUploadCallback(); assert.equal(attribute.array, null); }
+  assert.ok(mapBuffers.counts().returned >= returned + 5);
+  stock.close();
+});
+
+test('조립이 끝나면 작업자가 보낸 정점 버퍼를 바로 돌려주고, 합치지 않은 궤도판의 것은 남긴다', () => {
+  const pack = count => ({ attributes: [['position', new Float32Array(count * 3), 3], ['normal', new Float32Array(count * 3), 3]], index: new Uint32Array(count) });
+  const body = pack(4000), band = pack(3000), shoe = pack(2000), far = pack(20), root = new T.Group(), kept = new T.BufferGeometry();
+  kept.setAttribute('position', new T.BufferAttribute(shoe.attributes[0][1], 3));
+  root.add(new T.Mesh(kept));
+  returnSources([{ meshes: [{ geometry: body }], shape: { bands: [band], track: { shoe } } }, { meshes: [{ geometry: far }], shape: {} }], root);
+  for (const { attributes, index } of [body, band, far]) for (const array of [...attributes.map(([, each]) => each), index]) assert.equal(array.length, 0);
+  assert.equal(shoe.attributes[0][1].length, 6000);
+  assert.equal(shoe.attributes[1][1].length, 0);
 });
 
 test('인수 전 취소, 인수 실패, 인수 뒤 중단과 재시도에서 원본을 한 번씩만 닫는다', () => {

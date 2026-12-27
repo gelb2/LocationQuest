@@ -9,7 +9,7 @@ export function measuringHooks({ stage, renderer, world, data, tiles, ground, pl
   sample.watch(measure);
   // Measuring tools read the triangles of each mesh and where the camera is from here.
   window.__scene = world.scene;
-  window.__timings = () => world.timings?.();
+  window.__timings = again => world.timings?.(again);
   window.__ads = () => boards.opened;
   // Close-up inspection (tools/closeups.mjs): a place's scene point with its ground, the camera, the lens and the picture without the air and grade.
   window.__point = (latitude, longitude) => { const [x, z] = scenePoint(data.manifest, longitude, latitude); return [x, ground(x, z), z]; };
@@ -28,7 +28,7 @@ export function measuringHooks({ stage, renderer, world, data, tiles, ground, pl
   window.__clock = setLight;
   // A camera as `view()` gives it ({ close, target, offset, zoom }), for pictures framed like another map's. `width` in metres sets the zoom from above.
   window.__look = ({ width, ...state }) => {
-    if (width) state.zoom = (cameras.camera.right - cameras.camera.left) / width;
+    if (width) state.zoom = cameras.enlargedFor(width);
     cameras.restore(state); light.relight(); gate.mark();
   };
   window.__ground = (x, z) => ground(x, z);

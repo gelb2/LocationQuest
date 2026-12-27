@@ -4,14 +4,14 @@
 
 [Canonical spec](CANONICAL.en.md#document-tiers) · [PRD LQ-05](PRD.en.md#first-trial-scope) · [Aerial ad research record](records/BILLBOARD-ADS-AERIAL-20261212.en.md) · [Ground billboard record](records/BILLBOARD-ADS-GROUND-20261213.en.md)
 
-Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortie’s airship and transport plane and a PA-25 agricultural plane, and display creative from the ad platform on the airship’s side panel and the banners towed by the planes. User concept (2026-12-12): “We already built the flight algorithms and aircraft in DuskSortie, so my idea is to bring them into this project and attach an ad panel and a banner. The ad provider doesn’t need to build the aircraft. We’ll get the ads from the ad platform.” Install billboards and digital screens along the streets, hang large banners on building walls, roofs, and plaza floors, and put LED ad boxes on some of the trucks that drive on the map. User concept: “We can maximize the impact of the ads by using existing billboards or by building new billboard and digital screen meshes from multiple mesh pieces, then texturing and placing them.”
+Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortie’s airship and transport plane and a PA-25 agricultural plane, and show ads on the airship’s side panel and the banners towed by the planes. User concept (2026-12-12): “We already built the flight algorithms and aircraft in DuskSortie, so my idea is to bring them into this project and attach an ad panel and a banner. The ad provider doesn’t need to build the aircraft. We’ll get the ads from the ad platform.” Install billboards and digital screens along the streets, hang large banners on building walls, roofs, and plaza floors, and put LED ad boxes on some of the trucks that drive on the map, and place ads on the sides of city buses. The map currently shows four demo advertisers: sass.studio, DuskSortie, Shura Shrine, and Argos. User concept: “We can maximize the impact of the ads by using existing billboards or by building new billboard and digital screen meshes from multiple mesh pieces, then texturing and placing them.”
 
 ## Aerial Ad Carriers
 
 | Item | Specification |
 | --- | --- |
-| When enabled | Enable only on the Seoul map (`city=seoul`) when the URL includes `ads=1` or `ads` is `true` in the city config (`game-map/geodata/cities.json`). Always disable ads in Gwangju. Maps with ads disabled read only the enablement settings and fetch no ad modules, models, or images. |
-| Preparation | While the map loads, prepare the model files and test creative, and compile the shaders for the carriers, ad panels, and visibility checks. Create nothing when a carrier appears, and reuse the same arrays and objects while it flies. |
+| When enabled | Enable only on the Seoul map (`city=seoul`) when the URL includes `ads=1` or `ads` is `true` in the city config (`game-map/geodata/cities.json`). Always disable ads in Gwangju. Maps with ads disabled read only the enablement settings and fetch no ad modules, models, or images. The battle script list that the first screen preloads (`battle-prefetch.json`) also leaves out the ad module. |
+| Preparation | While the map loads, prepare the model files and ad images, and compile the shaders for the carriers, ad panels, and visibility checks. Create nothing when a carrier appears, and reuse the same arrays and objects while it flies. |
 | Where it flies | In front of the viewing camera in exploration, and in front of the camera that follows the tank in battle. Launch only with a perspective camera. |
 | One at a time | Take turns between the transport plane, the airship, and the agricultural plane, one in flight at a time. Remove it once it is off the screen, then wait 1.5 seconds. |
 | Airship | DuskSortie L 30 (198m long). It crosses once, 120m in front of the camera, at 12m/s. |
@@ -70,6 +70,20 @@ The [cloth calculation](../game-map/src/ads/cloth.js) runs in the vertex shader.
 
 [Ad trucks](../game-map/src/ads/trucks.js) put an LED box (3.0×1.6m with a 2.92×1.46m screen on each side) on the bed of one in three trucks that drive on the map. They read the vehicle positions set by the traffic and battle driving calculations, so they follow the same signals and queues, and the box disappears when the truck is destroyed. Up to 24 are drawn within 300m of the camera. They do not count impressions.
 
+## City buses
+
+City buses run on the Seoul map when ads are on. With ads off, the bus model is not built, so the number of cars and the picture stay the same. The code is in [bus routes](../game-map/src/mapped/bus-routes.js), the [bus model](../game-map/src/world-real/bus-model.js), and [traffic](../game-map/src/world-real/traffic.js).
+
+| Item | Specification |
+| --- | --- |
+| Model | Low-floor bus, 11.6m long and 2.5m wide. Buses alternate between trunk-line blue and branch-line green. They carry no route numbers, company names, or logos. |
+| Roads | Only the widest roads (`primary`: Eulji-ro, Sejong-daero, Gangnam-daero). A bus drives 3.2m to the right of the center line on roads that run more than 420m from one edge of a tile to another. 288 of the 762 tiles have buses, 1,817 in all. |
+| Spacing and speed | One bus every 260m in each direction, 8.6–9.6m/s |
+| Side ads | 8×2m on each side, format `side`. Up to 32 buses within 500m of the camera. They share one batch with the truck screens, so they add no draw call. They do not count impressions. |
+| Overlap with other cars | A car that overlaps a bus is not drawn until the bus has passed. When two buses overlap, the later one is left out. |
+| Slopes | The body tilts to the road height at the front and rear wheels. |
+| Battle | The same driving calculation moves buses and cars. A crushed or destroyed bus leaves van wreckage, and its side ads disappear. |
+
 ## Ground Billboard Sites
 
 Ground billboards use the same enablement conditions as aerial ads (`ads=1` on the Seoul map or `ads` in the city config). The [site selection tool](../game-map/tools/ads/ground-sites.mjs) selects sites on every Seoul map tile and writes them to the [site file](../game-map/public/ads/seoul-ground-sites.json). The map reads only that file. When tiles change, regenerate the file with the same command (`node game-map/tools/ads/ground-sites.mjs`) in the ad site step of the [region creation procedure](agents/skills/build-locationquest-region/SKILL.en.md). Site numbers count per tile and type (`-1_3/wall-screen/2`).
@@ -78,29 +92,29 @@ User instruction (2026-12-24): "We need the locations of every advertising scree
 
 | Basis | Meaning | Faces | Source |
 | --- | --- | --- | --- |
-| `listed` | Confirmed screens and ad facilities | 276 | [Screen list](../game-map/tools/ads/seoul-real-screens.json) (location, size, source address), OpenStreetMap, media poles, Seocho-gu LED notice boards |
-| `permit` | Rooftop sign permits from district offices | 389 | [Permit list](../game-map/tools/ads/seoul-rooftop-permits.json): public data of Gangnam, Seocho, Songpa, Dongdaemun, Gwanak, Gwangjin, Dongjak, and Mapo-gu |
-| `fund` | Fund-raising billboards | 54 | Same file. Seoul sites in the public list of the Korea Out of Home Advertising Center |
-| `map` | Bus shelter ad boxes | 19,474 | The map's bus stop models |
+| `listed` | Confirmed screens and ad facilities | 271 | [Screen list](../game-map/tools/ads/seoul-real-screens.json) (location, size, source address), OpenStreetMap, media poles, Seocho-gu LED notice boards |
+| `permit` | Rooftop sign permits from district offices | 387 | [Permit list](../game-map/tools/ads/seoul-rooftop-permits.json): public data of Gangnam, Seocho, Songpa, Dongdaemun, Gwanak, Gwangjin, Dongjak, and Mapo-gu |
+| `fund` | Fund-raising billboards | 52 | Same file. Seoul sites in the public list of the Korea Out of Home Advertising Center |
+| `map` | Bus shelter ad boxes | 18,676 | The map's bus stop models |
 | `store` | One per department store (inferred) | 24 | Stores without a confirmed screen, out of 32 department stores |
 | `place` | Well-known places (inferred) | 12 | Kyobo Life Building, Korea Press Center, Chosun Ilbo, Seoul Express Bus Terminal, Lotte World Mall, IFC Mall, Wangsimni Bitplex, Times Square, Sindorim and Gangbyeon Techno Mart, Yongsan Electronics Market, shops at Konkuk University Station |
-| `rule` | Intersection walls, major-road rooftops, empty roof floors, windowless walls, piers on major roads, plazas, and retail roofs (inferred) | 9,333 | The map's buildings, roads, and traffic signals, and the uses in the building register |
+| `rule` | Intersection walls, major-road rooftops, empty roof floors, windowless walls, piers on major roads, plazas, and retail roofs (inferred) | 9,222 | The map's buildings, roads, and traffic signals, and the uses in the building register |
 
-Tool run on 2026-12-25: 29,562 faces on 762 tiles. By type: 19,474 shelter faces, 3,322 projecting screen faces (1,661 two-sided units), 3,065 wall screens, 1,396 wall banners, 1,377 roof floor banners, 389 printed rooftop signs, 145 ground banners, 124 rooftop screens, 142 ad balloons, 62 pole billboard faces (31 two-sided units), 36 media pole faces, 26 pole screen faces (13 two-sided units), and 4 ad columns.
+Tool run on 2026-12-27: 28,644 faces on 762 tiles. By type: 18,676 shelter faces, 3,298 projecting screen faces (1,649 two-sided units), 2,962 wall screens, 1,428 wall banners, 1,365 roof floor banners, 387 printed rooftop signs, 141 ground banners, 121 rooftop screens, 140 ad balloons, 60 pole billboard faces (30 two-sided units), 36 media pole faces, 26 pole screen faces (13 two-sided units), and 4 ad columns.
 
 Fit boards on buildings to the shape that the map actually builds, not to the box in the building data. The [shape tool](../game-map/tools/ads/real-shapes.mjs) calls the map's own functions to apply the building settings and to make the triangles of walls, roofs, outdoor units, awnings, shop signs, parts models, and landmark models. If a landmark model has a different outline or floor height from the building data, use the model's. Hang nothing on buildings that the map or the battle does not build: houses replaced by hanok models, platform records, and stations that pass over a road.
 
 | Board | Fitting rule |
 | --- | --- |
 | Wall screen | Place the panel 0.35m in front of the most protruding surface within its rectangle. Take the outer side of a wall from the direction in which the outline runs. Reject the position if more than 10% of the wall lies over 0.9m behind that surface, if another wall of the building stands within 6m in front, or if a shop sign or building name lies within 0.3m. Then try 1m steps up and down to 16m and shifts to both sides, then the next wall, then 0.8 and 0.6 times the size. |
-| Wrapping screen | Measure the front of each joined wall, set all pieces at the most protruding one, and widen them at the bends to close the gaps. Where the map model already draws the same screen (Dong-A Ilbo building), cover it at the size and height of the model's screen given in the list. |
+| Wrapping screen | Measure the front of each joined wall, set all pieces at the most protruding one, and widen them at the bends until their ends meet. Frame the pieces only along the top and bottom and shorten the cabinet at both ends. A side frame or cabinet side would show at the bend and cover the letters. Where the map model already draws the same screen (Dong-A Ilbo building), cover it at the size and height of the model's screen given in the list. |
 | Rooftop board | Measure the roof height under the six leg ends and match the lowest one. If the heights differ by more than 0.6m or the panel, legs or braces come within 0.1m of a stair house, elevator tower, water tank or condenser, including those on an adjoining building, move the board inward (1~8m from the roof edge) or sideways. If no spot remains, leave the board out. Signs low enough to be hidden by the parapet wrap around it and stand 0.2m in front of the roof edge. If a permitted sign has no even spot, accept a difference of up to 2.5m and sink the legs on the higher side into the roof. |
 | Roof floor banner | Lay the banner 0.16m above the roof only if the roof inside the rectangle is even within 0.1m. |
 | Wall banner | Hang the banner 0.3m in front of the most protruding surface, 0.4m inside the wall corners, and outside the window positions. |
 | Projecting screen | Mount it perpendicular to the wall on 0.4m brackets. Use only walls whose piers between windows are wider than the housing (0.36m). |
 | Ad balloon | The line ends on the roof surface. The roof within 1.2m of it is even, and nothing within 8m rises more than 6m. |
 
-The [fit test](../game-map/src/ads-fit.test.js) checks all of the more than 9,800 faces on buildings and every ground banner against the same shapes and the ground. It fails if any board is buried in or detached from its wall, covers a window or a sign, has a leg or line that floats above the roof, is a rooftop ad that [cuts through roof equipment](../game-map/tools/ads/roof-goods.mjs), or has cloth that floats above the ground. Clear space in front also accounts for buildings across the tile border.
+The [fit test](../game-map/src/ads-fit.test.js) checks all of the more than 9,700 faces on buildings and every ground banner against the same shapes and the ground. It fails if any board is buried in or detached from its wall, covers a window or a sign, has a leg or line that floats above the roof, is a rooftop ad that [cuts through roof equipment](../game-map/tools/ads/roof-goods.mjs), or has cloth that floats above the ground. Clear space in front also accounts for buildings across the tile border.
 
 For data with only an address, use the coordinates of a shop at the same address in the small-business store data. If there is no shop, use the position between the neighboring numbers on the same street. Along the river and expressways, use the center of the parcel on the cadastral map ([address matching](../game-map/tools/ads/rooftop_permits.py)). Copy only the location, the size, and the source address. Copy no business names, media names, descriptions, or images. These districts have not published a rooftop sign permit list: Jung, Jongno, Yeongdeungpo, Yongsan, Seongdong, Seodaemun, Gangseo, Yangcheon, Guro, Geumcheon, Nowon, Dobong, Gangbuk, Seongbuk, Eunpyeong, Jungnang, and Gangdong-gu.
 
@@ -111,7 +125,7 @@ For data with only an address, use the coordinates of a shop at the same address
 | 1c | Large department store screens | User concept: "Every department store must have one large advertising screen." The 8 stores with a confirmed screen use it. For the others, use the longest wall that faces the major road with clear space in front, at 0.6 times its length (8~20m wide, 16:9), with the bottom edge 8m above the base. If another wall screen is within 60m, use the next wall of the same building. If there is no other wall, use the first one. If no wall faces a major road, use a wall with more than 5m of clear space in front. |
 | 1d | OpenStreetMap ad structures | `advertising=billboard·screen·column·poster_box` in the Seoul extract (`seoul-261211.osm.pbf`) ([extraction tool](../game-map/tools/ads/osm_ads.py), [extraction results](../game-map/tools/ads/seoul-osm-ads.json)). Use the `direction` tag when present. Otherwise, face the centerline of the nearest major road (motorway, trunk, primary, secondary, or tertiary). Place an 8×4m billboard 4m above ground or an advertising column measuring 1.2×2.4m on a 0.3m base. If the ad structure lies inside a map building, find walls of that building that are at least 3m long and face the road directly (normal dot product of at least 0.6), and mount a 16:9 screen 1m above ground on the wall that fits the largest one. Set the viewing point at the end of the clear distance in front of the wall, up to 40m. |
 | 1e | Roadside ad facilities in public data | List real facilities without point coordinates in the [real facility list](../game-map/tools/ads/seoul-real-ads.json) with their start, end, count, and source. According to Gangnam-gu data, the Gangnam-daero media poles (G-LIGHT) are 18 three-sided columns along 760m between Gangnam and Sinnonhyeon stations. Divide the line between the two stations into 18 sections and place a column at the middle of each, alternating sidewalks. Snap the point to the centerline of Gangnam-daero, then place the column on the sidewalk 1.5m beyond the farthest point, perpendicular to the centerline, where the road surface ends. If a building or street stall lies within 1.2m of the column, or the column touches a roadway surface, move it to the nearest free spot up to 15m along the road in 5m steps and up to 10m inward in 0.5m steps. The face toward the roadway is reserved for media art and carries no ads. Hang ads on the two faces toward the sidewalk (±120° from the roadway face). |
-| 2 | Billboards already on the map | Front and back faces of bus shelter ad boxes (0.98×1.6m). Add only the ad panel, 4mm in front of each ad box face on the bus shelter model ([bus-stops.js](../game-map/src/world-real/bus-stops.js)). |
+| 2 | Billboards already on the map | Front and back faces of bus shelter ad boxes (0.98×1.6m). Add only the ad panel, 4mm in front of each ad box face on the bus shelter model ([bus-stops.js](../game-map/src/world-real/bus-stops.js)). Find the shelters with the same rule the Seoul map uses to place its stops (`stopSites(data, true)`). |
 | All | Sites with clear space in front | Skip the site if the panel center or any of the points 1m, 2.5m, and 5m in front of it is inside a building (shelter faces and OpenStreetMap panels). Building polygons that lie over a major road centerline, such as station and underground mall outlines, do not block the view and do not count as walls for screens. A wall screen can be at most 0.6 times as wide as the distance to its viewing point. In landscape view (1190×710, vertical field of view 47°), the screen spans a width of 1.46 times that distance, so the entire panel fits. |
 | All | Freestanding ads | Seen from above, the whole rectangle of a pole billboard, pole screen, media pole, or ad column (full panel width, both faces, service walkway) stays at least 0.3m from buildings and roadways. Buildings include those of neighboring tiles and exclude the buildings over roads that the map does not draw ([over-road.js](../game-map/src/mapped/over-road.js)). Roadways are all roads except footpaths, plus the roadway surfaces in the road register. If the rectangle touches one, move the ad to the nearest free spot: up to 90m along the road for public-fund billboards and up to 30m around the point for the others. Spots with a blocked front, on water, or touching another panel are not used. If no spot fits, leave the ad out and record it under `unplaced` or `dropped` in the site file. The site tool and the test share the [overlap calculation](../game-map/tools/ads/stand-clear.mjs). |
 | 3 | Wall screens facing intersections | Use groups of at least two traffic signal poles within 35m, and points where the centerlines of major roads with different names meet. Merge signal groups within 60m of such a point into it. For each intersection, consider walls at least 10m long on buildings at least 12m high, 12~45m from the center (12~70m where major roads meet) and facing it with a normal dot product of at least 0.6. Score = facing alignment × min(wall length, 20) / distance. Sample the line from the center to the wall every 2m and skip the wall if a taller building blocks the panel's bottom edge. Allow two screens per intersection and one per building, at least 80m from any other wall screen, including confirmed ones. Use only buildings registered as shops, offices, retail, lodging, culture, sports, broadcasting, transport, or entertainment. The panel is 16:9 with width min(12m, wall length − 2m, distance to the viewing point × 0.6), its bottom edge 5m above the base, and its top edge at least 1m below the roof. |
@@ -126,7 +140,19 @@ A roof floor faces the camera more directly than a wall once the camera looks do
 
 Record a viewing point for each site (`view`: the intersection center or a point on the major road for wall screens, the road position found by the rule above for rooftop screens, 8m in front of the ad face for media poles, and 5m in front of a shelter face). The test tool places the camera at that point.
 
-Sites excluded by the rules: 2,279 walls blocked from view at intersections, 350 walls without a position clear of signs and protrusions, 1,198 rooftops too high to count from the road, 1,020 rooftop screens whose viewing point is blocked, 1,072 shelter faces blocked in front, 30 roof floors without an empty rectangle, 365 roofs without an even spot for the legs or blocked by rooftop objects, 85 roofs without an edge facing the road, 128 windowless walls with a building or protrusion in front, 480 positions unfit for a projecting screen, and 3 roofs without an even spot for a balloon. 13 sites in the data could not be placed, and the tool prints their numbers.
+Sites excluded by the rules: 2,247 walls blocked from view at intersections, 333 walls without a position clear of signs and protrusions, 1,234 rooftops too high to count from the road, 988 rooftop screens whose viewing point is blocked, 890 shelter faces blocked in front, 32 roof floors without an empty rectangle, 360 roofs without an even spot for the legs or blocked by rooftop objects, 84 roofs without an edge facing the road, 128 windowless walls with a building or protrusion in front, 480 positions unfit for a projecting screen, and 3 roofs without an even spot for a balloon. Five sites in the data are left out because their buildings carry no ads: three confirmed screens (Koreana Hotel, Hamilton Hotel, and 152 Sejong-daero) and two permitted rooftop signs. 14 sites in the data could not be placed, and the tool prints their numbers.
+
+### Buildings without ads
+
+Keep ads off the walls and roofs of the buildings below, even where a real screen is confirmed. The site tool skips them, and the [fit test](../game-map/src/ads-fit.test.js) fails if a single face hangs on one.
+
+| Building | How it is identified |
+| --- | --- |
+| Religious buildings | The building register lists a religious use, the building name contains a church, cathedral, temple, religious hall, or shrine ([name rules](../game-map/tools/factory/landmarks/faith.mjs)), or OpenStreetMap marks the building as religious. A commercial building with a church on one floor is also skipped if its name lists the church. |
+| National heritage | Buildings linked to structures and registered heritage in the Korea Heritage Service list, buildings that contain the listed coordinates, and buildings inside designated heritage areas (OA-21138). A building that only stores artifacts such as paintings or books does not count as heritage. |
+| Dedicated models | Landmarks, palaces, early modern buildings, religious buildings, and hotels built from photos ([model list](../game-map/src/world-real/factory/models/sights/)), Hamilton Hotel, and landmarks built as a church, temple, or hanok. |
+
+Lay no ground banners inside designated heritage areas. Shelter ads on roads through those areas stay because they follow the real bus stops. The [list tool](../game-map/tools/ads/no-ads.mjs) extracts the numbers of religious and heritage buildings and the area shapes into the [list file](../game-map/tools/ads/seoul-no-ads.json). When a new region or model arrives, run this tool and then regenerate the sites.
 
 ## Ground billboard models
 
@@ -149,21 +175,21 @@ Each part is cut once per type at a base size. Sites are drawn as instances (one
 
 | Drawing | Value |
 | --- | --- |
-| Ad faces | One batch for rigid panels and one for bending cloths (up to 64), two draw calls in total. Each panel picks one layer from a 768×384 texture array (up to eight images, 12.6MB with mipmaps). |
-| Bodies | One batch per shape, up to nine. They cast shadows. Up to 270 triangles per ad face. |
-| LED pixel grid | The ad face shader draws a dark gap every 8cm. Once a gap is narrower than a screen pixel, it blends into an even darkness. |
+| Ad faces | One batch for rigid panels and one for bending cloths (up to 64), two draw calls in total. Each panel picks one image from a single [texture array](#ad-images-and-textures). |
+| Bodies | One batch per shape, ten including the pieces of wrapping screens. They cast shadows. Up to 270 triangles per ad face. |
+| LED pixel grid | The ad face shader draws a dark gap every 8cm. Once a gap is narrower than three screen pixels it starts to blend into an even darkness, and at one pixel only the even darkness is left. |
 | Drawing distance | The panel's long side × 75, from 250m to 2,500m. 900m for a 12m panel and 250m for shelter ads. |
 | Refilling the batch | Checked every 0.4 seconds, when the camera has moved 40m, a map tile has appeared, or a panel has broken or been rehung. Up to 256 faces at once. The busiest spot in Seoul has 140. |
 | Preparation | The first load prepares all models, images, sites, and shaders before the screen opens. After that, no button in exploration or battle fetches a file for ads. Deploying from exploration adds five battle lights to the scene, which recompiles every map shader, and the 9 ad shaders are recompiled with them. |
 
 | Lighting | Day | Night (when the streetlights turn on) |
 | --- | --- | --- |
-| LED display and media pole | 0.55 | 1.5 |
+| LED display and media pole | 0.55 | 0.9 |
 | Printed billboard | 0 | 0.55 |
 | Ad column | 0 | 0.6 |
-| Shelter ad box (backlit) | 0.12 | 0.9 |
+| Shelter ad box (backlit) | 0.12 | 0.6 |
 
-The values set the emissive intensity of the ad face material (the creative image also serves as the emissive map). Lit LED displays and ad truck screens reflect only 12% of sunlight and skylight, like the black louvers on real displays, so the text reads the same on the sunlit and shaded sides.
+The values set the emissive intensity of the ad face material (the ad image also serves as the emissive map). Lit LED displays and ad truck screens reflect only 12% of sunlight and skylight, like the black louvers on real displays, so the text reads the same on the sunlit and shaded sides. At night white stays below 1. At 1.5 the bloom spread over the background and washed out its color, leaving white text on blue at a contrast of 1.5:1. At 0.9 the contrast is 3.1:1, the same as by day. Printed faces (signs, banners, ad columns, shelters, bus sides, and the towed banner and airship) reflect only 20% of direct sunlight. At full reflection a sunlit banner burns out and white text on blue sinks to a contrast of 1.5:1.
 
 ## Billboard destruction and rehanging
 
@@ -217,7 +243,7 @@ Not built: arch ads would block the streets the tank drives on. Posters, flyers,
 | Towed banner | 2 draw calls (cloth and line), 500 triangles. 26 points are passed per frame |
 | Ad plane | 2 draw calls, 1,500 triangles |
 | Ad trucks | 2 draw calls (box and screens), 100 triangles per truck, up to 24 within 300m |
-| New textures | 0. Reuse the existing test creative array. |
+| New textures | 0. They share the ad image array. |
 | Extra draw calls with ads on | Up to 8 more than the first phase |
 
 **Acceptance criteria**
@@ -242,22 +268,54 @@ Values varied widely between rounds, so two places were measured six more times 
 
 Turning ads on adds 11~17 draw calls, 11MB of textures, and 10 files (2.5MB). Fewer shaders are compiled with ads on because the light is set before the ads are prepared, so the map's shaders are not compiled an extra time without the reflection image. In exploration, and in a battle opened directly, ads compile 0 shaders and fetch 0 files after the screen opens. Deploying from exploration fetches 0 ad files and recompiles 271 shaders with ads on (9 of them for ads) and 262 with ads off.
 
-## Fetching ad creatives
+## Ad images and textures
 
-[The adapter](../game-map/src/ads/catalog.js) normalizes provider responses into one format for rendering on ad surfaces (image URL, token, display dimensions). It currently serves only the repository's [test creatives](../game-map/public/ads/) and makes no calls to external ad networks.
+User instruction (2026-12-27): “Work out what each placement is, whether an LED screen, something on a wall, a bus, or something a plane can fly, then make the ads to fit and put them up.” Each advertiser has seven [formats](../game-map/src/ads/sheet.js), 28 images in all.
 
-| Display | Size | Provider image |
-| --- | --- | --- |
-| Airship side (Metamoa) | 39×15m(2.6:1) | The Metamoa face image (low-profile billboard, 2048:784) covers the surface as-is. |
-| Airship side (TargetPick) | 64×10m(6.4:1) | TargetPick native 320×50 image |
-| Plane banner | 39.6×13.2m(3:1), double-sided | The front and back images are mirrored so the same image reads correctly from either side. |
-| Ground LED display | The size in the data for confirmed screens, 16:9 for rule sites (rooftop 12×6.75m, wall-mounted sized to the wall length) | Creative slot `screen` |
-| Ground billboard, rooftop sign, and roof floor | 8×4m, 12×6m, the size in the permit data, and 8×4~16×8m for roof floors (2:1) | Creative slot `board` |
-| Shelter ad box | 0.98×1.6m(0.61:1) | Creative slot `shelter`. Same portrait orientation as the Metamoa bus stop shelter model (512:1024) |
-| Media pole sidewalk face | 1.35×2.4m(9:16) | Creative slot `pole`. Same ratio as portrait digital outdoor ads (1080×1920) |
-| Ad column | 1.2×2.4m(1:2) | Creative slot `column` |
+| Format | Source size | Placements | Desktop cell (pixels) |
+| --- | --- | --- | --- |
+| `screen` 16:9 | 1920×1080 | Wall, rooftop, and pole LED displays | 608×352 |
+| `board` 2:1 | 2048×1024 | Rooftop signs, roof floors, plaza floors, pole billboards, ad trucks | 544×352 |
+| `column` 1:2 | 1024×2048 | Wall banners, ad balloons, ad columns | 320×608 |
+| `pole` 9:16 | 1080×1920 | Projecting screens, media poles | 320×608 |
+| `shelter` 0.615:1 | 1024×1664 | Bus shelter ad boxes | 512×800 |
+| `banner` 3:1 | 2048×683 | Plane banners, airship sides, wide panels | 640×192 |
+| `side` 4:1 | 2560×640 | City bus sides, the widest panels | 1152×256 |
 
-The layout never places two copies of the same image side by side or fills unused space with the brand color. A single image would cover 41% of the display face, falling short of 1.5% of the screen. Each pass of an ad carrier shows one ad (one token). When the map opens, each ground billboard placement receives one creative (one token). Each panel uses the image closest to its aspect ratio, keeps the image's proportions, and fills the rest with the color of the image's edge.
+- **Layers and cells.** Each advertiser is one layer of the texture array. A layer is divided into seven cells, one per format. Shelter images are read from the closest distance and get the largest cell. The shader reads only inside a cell, so neighboring images do not bleed in.
+- **Sharing.** Ground billboards, cloths, trucks, buses, the airship, and towed banners share one array. Changing an ad changes only its image number and creates no texture.
+- **Fitting a panel.** Each panel uses the format closest to its aspect ratio. Panels taller than they are wide use only portrait formats (`column`, `pole`, `shelter`). The whole image is centered on the panel with no cropping or color change. Where the ratios differ, the space left takes a blurred extension of the nearest edge color: 11.5% at the top and bottom of a wall banner, 7% on an airship side. The layout never places two copies of an image side by side.
+- **Baking.** `node game-map/tools/ads/ad-sheets.mjs <image folder>` reads seven PNG files from each advertiser's folder (`sass`, `dusk`, `shura`, `argos`), checks their ratios and transparency, and bakes one single-layer WebP per device class. Files of advertisers without images stay as they are. A device downloads only the four files for its class.
+
+| | Phone | Tablet | Desktop |
+| --- | --- | --- | --- |
+| One layer | 576×704 | 864×1056 | 1152×1408 |
+| Whole array with mipmaps | 2.2MB | 4.9MB | 34.6MB |
+| Without compression | 8.7MB | 19.5MB | 34.6MB |
+
+On touch devices, a worker packs the array as ASTC 4×4 while the map loads. Desktops use uncompressed RGBA8.
+
+## Assigning advertisers to placements
+
+The [assignment rule](../game-map/src/ads/catalog.js) goes through the placement file in order, so a placement always shows the same advertiser. It makes no calls to external ad networks.
+
+- It picks the advertiser whose nearest ad within 160m is farthest away. When several advertisers have none nearby, it picks the one with the fewest ads in that format.
+- When a new placement becomes the nearest neighbor of an earlier one, the earlier advertiser is excluded. Of 28,644 faces in Seoul, none shares an advertiser with its nearest neighbor.
+- One advertiser uses every piece of a screen that wraps around several walls.
+- The airship and planes switch to the next advertiser on every pass in front of the camera. A plane that crosses twice carries the next advertiser on its way back.
+- Trucks and buses rotate through the four advertisers in batch order.
+
+| Format | Faces | sass.studio | DuskSortie | Shura Shrine | Argos |
+| --- | --- | --- | --- | --- | --- |
+| `shelter` | 18,773 | 4,690 | 4,692 | 4,704 | 4,687 |
+| `pole` | 3,342 | 835 | 835 | 833 | 839 |
+| `screen` | 3,117 | 781 | 779 | 778 | 779 |
+| `board` | 1,713 | 428 | 432 | 427 | 426 |
+| `column` | 1,584 | 395 | 401 | 392 | 396 |
+| `side` | 65 | 19 | 15 | 11 | 20 |
+| `banner` | 50 | 11 | 14 | 10 | 15 |
+
+These are the panels in the placement file (2026-12-27), counted by the format closest to each panel. Moving buses, trucks, and aerial ads are not included.
 
 ## Impression criteria
 

@@ -1,5 +1,6 @@
 // 정본: [담장과 옹벽](../../../design/RENDERING-STRATEGY-CANON.md#담장과-옹벽)
 import * as THREE from 'three';
+import { drain } from './steps.js';
 
 /** Three numbers a corner, between -1 and 1 or 0 and 1, as whole bytes with a fourth that keeps each corner on four. */
 export function bytes(values, Type = Int8Array, full = 127) {
@@ -29,4 +30,21 @@ export function smallParts(geometry) {
 }
 
 /** Numbers of few digits (texture places, finishes) in two bytes each. */
-export const halves = (values, size) => new THREE.Float16BufferAttribute(Uint16Array.from(values, THREE.DataUtils.toHalfFloat), size);
+export const halves = (values, size) => drain(halfSteps(values, size));
+
+const halfStep = 6e4;
+/** 한 번에 `halfStep` 개씩 바꾸고 쉰다. 비탈의 격자 옹벽이 많은 조각은 무늬 자리만 50만 개다. */
+export function* halfSteps(values, size) {
+  const out = new Uint16Array(values.length);
+  for (let from = 0; from < out.length; from += halfStep) {
+    if (from) yield;
+    halve(values, out, from, Math.min(out.length, from + halfStep));
+  }
+  const attribute = new THREE.Float16BufferAttribute([], size);
+  attribute.array = out;
+  attribute.count = out.length / size;
+  return attribute;
+}
+function halve(values, out, from, to) {
+  for (let at = from; at < to; at++) out[at] = THREE.DataUtils.toHalfFloat(values[at]);
+}

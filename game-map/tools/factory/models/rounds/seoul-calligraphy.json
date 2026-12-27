@@ -1,0 +1,38 @@
+[
+ {
+  "round": 1,
+  "part": "전시동과 긴 동",
+  "difference": "음악당 너머 전시동은 둥근 지붕 아래로 휜 유리벽이 보이고 오른쪽은 낮아진다.",
+  "photo": "https://mediahub.seoul.go.kr/archives/2000538",
+  "before": "지도 기본 모형에서는 두 지붕의 높이와 곡선이 구분되지 않았다.",
+  "after": "항공에서 잰 폭 16m의 원통 지붕과 낮은 사각 지붕을 잇고 접히는 벽에 세로로 긴 유리창을 냈다.",
+  "view": "side"
+ },
+ {
+  "round": 2,
+  "part": "정면의 두 줄 창",
+  "difference": "돌 탑 사이로 반원 아래의 빈자리와 굽은 두 층의 창이 보인다.",
+  "photo": "https://www.ktourmap.com/spotDetails.jsp?contentId=3058180",
+  "before": "창과 양쪽 탑이 같은 깊이로 보여 위쪽 굴곡이 약했다.",
+  "after": "유리와 석재를 원호로 이었다. 반원 안으로 벽을 물리고 하단은 유리 복도로 연결했다.",
+  "view": "front"
+ },
+ {
+  "round": 3,
+  "part": "차양과 문",
+  "difference": "영문과 한글 이름을 단 차양 밑의 출입구가 두 쌍으로 나뉜다.",
+  "photo": "https://mediahub.seoul.go.kr/archives/2000501",
+  "before": "차양 앞쪽이 모형 좌표 3.6m에서 끝나고 두 문 사이의 구분이 없었다.",
+  "after": "네 사진을 함께 대조해 앞선을 약 6.2m로 잡았다. 유리문 사이에 안내판을 세우고 양쪽 이름을 다시 배치했다.",
+  "view": "entrance"
+ },
+ {
+  "round": 4,
+  "part": "차양 밑면",
+  "difference": "왼쪽 옆면에도 박물관 이름이 있고 밑면에 검은 등 두 개와 작은 등이 보인다.",
+  "photo": "https://mediahub.seoul.go.kr/archives/1503414",
+  "before": "얇은 밑면과 테두리가 이어져 보이고 두 등이 구별되지 않았다.",
+  "after": "밑판과 검은 윗띠를 따로 두르고 작은 등을 줄지어 달았다. 바깥에 두 등과 한글 이름을 붙였다.",
+  "view": "base"
+ }
+]

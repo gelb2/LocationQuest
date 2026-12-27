@@ -37,14 +37,14 @@ export async function receiveTiles(base, index, ids, { signal, progress, fetcher
   }));
 }
 
-/** 지도와 전투가 쓰는 스크립트를 모두 받는다. 하나라도 못 받으면 실패로 끝난다. */
+/** 지도와 전투가 쓰는 스크립트와 스타일을 모두 받는다. 하나라도 못 받으면 실패로 끝난다. */
 export async function receiveModules(root, { signal, progress, fetcher = fetchAgain, page = document } = {}) {
   const answer = await fetcher(root + 'battle-prefetch.json', { signal });
   if (!answer.ok) throw new Error('전투 파일 목록을 받지 못했습니다.');
   await Promise.all((await answer.json()).map(path => expecting(new Promise((resolve, reject) => {
     const link = page.createElement('link');
-    // 작업 스레드의 파일과, 미리 받기를 모르는 브라우저(load 를 알리지 않는다)는 받아 간직하게만 한다.
-    if (/-worker-[^/]+$/.test(path) || !link.relList?.supports?.('modulepreload')) {
+    // 작업 스레드의 파일과 스타일, 그리고 미리 받기를 모르는 브라우저(load 를 알리지 않는다)는 받아 간직하게만 한다.
+    if (/-worker-[^/]+$|\.css$/.test(path) || !link.relList?.supports?.('modulepreload')) {
       fetcher(root + path, { signal }).then(file => file.arrayBuffer()).then(() => { progress?.(); resolve(); }).catch(reject);
       return;
     }

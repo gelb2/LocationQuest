@@ -179,4 +179,12 @@ test('먼 한강의 월드컵대교에도 같은 자리에 같은 주탑이 선�
   const meshes = []; far.group.traverse(mesh => { if (mesh.isMesh && mesh.geometry.attributes.position) meshes.push(mesh); });
   const near = group.children.find(mesh => mesh.material === mats.bridge && !mesh.isInstancedMesh);
   assert.ok(meshes.some(mesh => top(mesh).join(' ') === top(near).join(' ')), top(near).join(' '));
+  // 높이 물러난 자유모드에서는 지은 구역의 바깥 변 안쪽으로 먼 물을 한 화소 더 깐다. 전투와 땅에서는 깔지 않는다.
+  const { fragmentShader, uniforms } = meshes.find(({ name }) => name === 'Far Han River').material;
+  assert.match(fragmentShader, /return hanHigh > 0\. && farBuilt\(at\) && distance\(at, hanAim\) <= hanOuter\s+&& !\(farBuilt/);
+  assert.match(fragmentShader, /onePixel = fwidth\(point\.xz\)[\s\S]*!hanShown\(point\.xz\) && !hanEdge\(point\.xz, onePixel\)\) discard/);
+  for (const [height, share] of [[undefined, 0], [300, 0], [961, 1]]) {
+    far.update({ x: 0, z: 0 }, 0, 1, true, 0, height);
+    assert.equal(uniforms.hanHigh.value, share, `${height}`);
+  }
 });

@@ -28,11 +28,11 @@ for shape in phone desktop; do for from in "첫 화면" "탐색"; do
 done; done
 ```
 
-- 로딩에서 받는 파일이나 지도를 여는 순서를 고친 묶음이면, 막이 걷힌 뒤 새로 받는 파일이 없는지 두 크기에서 일곱 길을 돈다. 길 이름을 끝에 적으면 하나만 돈다.
+- 로딩에서 받는 파일이나 지도를 여는 순서를 고친 묶음이면, 막이 걷힌 뒤 내려받는 파일이 없는지 두 크기에서 일곱 길을 돈다. 검사가 빌드 폴더를 운영과 같은 캐시 규칙으로 열고 서버가 보낸 바이트를 센다. 길 이름을 끝에 적으면 하나만 돈다.
 
 ```sh
 for shape in phone desktop; do
-  node verification/check-launch-ready.mjs <로컬 주소> <기록 폴더> $([ $shape = phone ] && echo webkit || echo chrome) $shape "모든 길"
+  node verification/check-launch-ready.mjs <빌드 폴더> <기록 폴더> $([ $shape = phone ] && echo webkit || echo chrome) $shape "모든 길"
 done
 ```
 

@@ -68,7 +68,7 @@ export function makeWalkers(group, data, ground, pavilion, terrain = ground, avo
   group.add(mesh);
   let placed = false;
   return (seconds, camera) => {
-    mesh.visible = camera.isPerspectiveCamera;
+    mesh.visible = camera.isPerspectiveCamera && !camera.userData.mapHigh;
     if (!mesh.visible) return;
     time.value = seconds;
     people.forEach(({ walk: { line, marks, length, loop, plaza }, start, speed, wide }, index) => {

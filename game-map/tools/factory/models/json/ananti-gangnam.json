@@ -1,0 +1,156 @@
+{
+ "v": 1,
+ "name": "아난티 앳 강남",
+ "landmark": "seoul-ananti-gangnam",
+ "building": "gis_buildings/11680000027880",
+ "facing": 248.31,
+ "floors": 11,
+ "heightM": 59.27,
+ "table": [
+  {
+   "part": "앞채와 안마당",
+   "size": "폭 42.2m, 깊이 48.9m, 11층. 수치지도 면적 1,326.61㎡",
+   "finish": "논현로에서 호텔과 수영장을 잇는 좁은 통로를 따라 들어간다. 안마당 1층 동은 1m 떨어져 있다.",
+   "basis": "대장 10241100312283, 수치지도 B0010000000RIP7J0와 B0010000000RIOUUX",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "가운데 옥탑 약 14 × 10m",
+   "finish": "밝은색 옥탑과 양쪽의 송풍구",
+   "basis": "브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "벽과 별동",
+   "size": "아래층 골목과 상층, 안마당",
+   "finish": "붉은 벽돌, 천연석과 흰 알루미늄 루버, 수영장과 아치",
+   "basis": "공간지 설계자 설명, Ananti at Gangnam",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "1층 869.9㎡, 2층 778.5㎡, 3~11층 각 730.9㎡",
+   "finish": "아래 두 층과 같은 면적이 이어지는 위쪽 아홉 층을 나눈다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "논현로 객실 발코니",
+   "size": "가로 6칸, 3~11층의 바깥 줄눈 간격 약 5.01m",
+   "finish": "안쪽 복층창과 창문 틀, 유리 난간의 이음새 앞에 흰 알루미늄 날을 길이가 다르게 단다. 층마다 일부가 이어진다. 오른쪽 측벽의 외줄 창도 위아래가 엇갈린다.",
+   "basis": "낮 정면과 발코니 근접 사진, 등급 심사 사진과 설계자의 재료 설명",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "별동",
+   "size": "벽돌 아치 7장, 앞 기둥 간격 약 3.5m",
+   "finish": "아치 사이를 비우고 수영장과 사다리, 의자, 난간과 아래쪽 테라스의 파라솔을 놓는다.",
+   "basis": "별동 모서리와 수영장 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "논현로 아래 두 층",
+   "size": "왼쪽 주차장 입구 폭 약 9.9m와 현관까지 오르는 계단",
+   "finish": "두 줄의 흰 띠 아래에 주차장과 출입구가 있다. 식당 위에 낮은 화단을 둔다. 실내와 하얀 띠의 불빛은 밤에 보인다.",
+   "basis": "맞은편 낮 사진과 등급 심사 사진. 식당 앞 계단 깊이와 화분 수는 추정했다.",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "ananti-gangnam",
+   "at": [
+    -454.15,
+    0,
+    253.83
+   ],
+   "turn": -1.1923
+  }
+ ],
+ "ground": "조각 -8_4의 기준 높이 34.68m. 수치지도에서 본관과 수영장을 잇는 윤곽을 따라 지면은 -0.80~+2.25m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10241100312283 아난티 앳 강남 지상 11층, 높이 59.27m",
+  "수치지도 B0010000000RIP7J0, 11층 1327㎡ 및 B0010000000RIOUUX, 1층 41㎡",
+  "브이월드 옛 윤곽 11680000027880·11680000075740",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=1447)",
+  "https://vmspace.com/eng/project/project_view.html?base_seq=MjczNw%3D%3D",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1168010800100740006",
+  "https://www.skma.com/ko/projects/ananti-at-gangnam",
+  "https://ananti.kr/ko/ganm/gn0203"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z18 · -8_4",
+   "seen": "논현로 본관의 밝은 지붕 양쪽에 둥근 송풍구가 모여 있다. 가운데는 네모난 옥탑이다. 별동의 녹청색 띠는 여러 아치 아래로 이어지는 풀장이다."
+  },
+  {
+   "face": "논현로 정면과 오른쪽 측벽",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "정면 여섯 칸의 발코니. 회색 돌판과 흰 세로 난간이 층별로 어긋난다. 아래 밝은 두 띠, 둥근 기둥, 뒤로 물린 유리 출입구가 있다. 측벽 가운데 밝은 세로창 위치가 번갈아 바뀐다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10370961"
+  },
+  {
+   "face": "안마당 별동 앞과 옆",
+   "source": "https://vmspace.com/eng/report/report_view.html?base_seq=MjczNw%3D%3D",
+   "seen": "여섯 칸의 위쪽 테라스, 일곱 장의 붉은 벽돌 아치, 검은 난간과 바닥에서 올라오는 기둥.",
+   "url": "https://vmspace.com/ActiveFile/spacem.org/board_img/7246769276539ce9b29e53.jpg"
+  },
+  {
+   "face": "별동 수영장 위",
+   "source": "https://heypop.kr/place/113680/",
+   "seen": "아치를 가로질러 이어지는 수면과 옆의 벽돌 화단, 회색 바닥과 의자.",
+   "url": "https://storage.heypop.kr/assets/2024/11/12162301/%EA%B3%B5%EA%B0%84%EC%9D%B4%EB%AF%B8%EC%A7%80-4-31.jpg"
+  },
+  {
+   "face": "별동 수영장에서 본 본관 뒤",
+   "source": "https://ananti.kr/ko/ganm/gn0203",
+   "seen": "검은 창틀과 복층창, 흰 세로 난간과 석판, 가운데 밝은 계단과 긴 유리창. 앞쪽 벽돌 아치와 조명, 흰 의자.",
+   "url": "https://cdn.ananti.kr/plf/ui/img/gangnam/gn_outpool_0923.jpg"
+  },
+  {
+   "face": "논현로 건너 낮 정면",
+   "source": "https://vmspace.com/eng/project/project_view.html?base_seq=MjczNw%3D%3D",
+   "seen": "왼쪽 주차장과 바로 옆 현관 계단, 유리문, 낮은 돌벽과 화단. 돌기둥 836화소의 RGB 중앙값은 227·230·236, 아래 두 흰 띠 2,607화소는 239·243·246이다.",
+   "url": "https://vmspace.com/ActiveFile/spacem.org/board_img/4627694076539cc5f23e58.jpg"
+  },
+  {
+   "face": "왼쪽 모서리에서 본 낮 정면",
+   "source": "https://www.skma.com/project/ananti-at-gangnam",
+   "seen": "왼쪽 건물 옆으로 흰 석판과 층선 일부가 보인다.",
+   "url": "https://static.wixstatic.com/media/65070a_4f039d516b98423f8d03b3a84b318ecb~mv2.jpg/v1/fill/w_1450%2Ch_712%2Cq_90/65070a_4f039d516b98423f8d03b3a84b318ecb~mv2.jpg"
+  },
+  {
+   "face": "여섯 칸 객실층을 가까이서 본 낮 사진",
+   "source": "https://www.skma.com/project/ananti-at-gangnam",
+   "seen": "세로 날이 층마다 다르게 이어진다. 유리 난간 안쪽에 키 낮은 나무를 둔다.",
+   "url": "https://static.wixstatic.com/media/65070a_42a1be6449e14c80b567735890de3986~mv2.jpg/v1/fill/w_851%2Ch_645%2Cq_90/65070a_42a1be6449e14c80b567735890de3986~mv2.jpg"
+  },
+  {
+   "face": "발코니의 세로 날과 유리",
+   "source": "https://vmspace.com/eng/project/project_view.html?base_seq=MjczNw%3D%3D",
+   "seen": "흰 날과 가로대가 얇은 유리 난간 앞에 있다. 실내 쪽에는 짙은 테의 큰 유리창과 세로 문틀이 있다.",
+   "url": "https://vmspace.com/ActiveFile/spacem.org/board_img/21029036956539cc556a341.jpg"
+  },
+  {
+   "face": "본관의 왼쪽 옆면 중 이웃집에 가린 곳, 뒷면 맨 끝과 최상층의 세부, 별동의 골목 쪽 출입구",
+   "seen": "사진 없음"
+  }
+ ]
+}

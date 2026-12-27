@@ -3,9 +3,10 @@
 const rooms = 24, patience = 12, jump = 20;
 // 먼 강은 지평선의 가는 띠로 보인다. 물 자리에 맞춰 입히는 그림이라 몇 프레임 묵어도 어긋나지 않는다.
 const near = 40, middle = 140;
+export const farPace = 6;
 /** 가장 가까운 강이 `away`m 떨어져 있을 때 거울을 몇 프레임에 한 번 그리는지. */
-export const mirrorPace = away => away < near ? 1 : away < middle ? 3 : 6;
-/** 하천의 거울은 가까워도 두 프레임에 한 번 그린다. */
+export const mirrorPace = away => away < near ? 1 : away < middle ? 3 : farPace;
+/** 하천의 거울은 가까워도 두 프레임에 한 번 갱신할지 살핀다. */
 export const streamPace = away => Math.max(2, mirrorPace(away));
 
 /** `watch(mesh)`가 맡은 강 메시가 본 화면에 보였는지 센다. `seen(camera)`는 이번 프레임에 거울이 필요한지 답한다. */

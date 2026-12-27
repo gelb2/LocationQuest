@@ -7,6 +7,7 @@ import { hashId } from '../mapped/spatial.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
+import { drain } from './steps.js';
 import { addPlanter, crowd, dress, seat } from './scenery.js';
 
 const steel = '#3a4044', wood = '#9a6a3c', pale = '#a87644', painted = { rough: .45, metal: .3 }, grain = { rough: .65, soft: .01 };
@@ -14,28 +15,47 @@ const half = [5.2, 3.9], ring = Array.from({ length: 24 }, (_, step) => [Math.co
 // Blue, green, yellow and red: the four levels a fine dust board shows.
 const levels = ['#2f7fd1', '#3f9c4a', '#e7b62f', '#cf3f36'];
 
+/** 가장 가까운 점. 제곱으로 먼저 거르고 남은 것만 `Math.hypot` 으로 견준다. */
+function nearestOf(points, x, z) {
+  let best = points[0], away = Math.hypot(best[0] - x, best[1] - z), most = away * away * (1 + 1e-9);
+  for (let i = 1; i < points.length; i++) {
+    const dx = points[i][0] - x, dz = points[i][1] - z;
+    if (dx * dx + dz * dz > most) continue;
+    const here = Math.hypot(dx, dz);
+    if (here < away) { best = points[i]; away = here; most = away * away * (1 + 1e-9); }
+  }
+  return best;
+}
+
 /** The small parks whose record names a thing to photograph. The thing stands where nothing else does, with its front to the nearest street. */
-export function pocketPlans(data) {
+export const pocketPlans = data => drain(pocketPlanSteps(data));
+
+export function* pocketPlanSteps(data) {
   const { street, structures, surface, manifest, mobility } = data;
   const taken = areaIndex([...structures.buildings, ...street.roadSurfaces, ...surface.water]), ways = [...street.roadSurfaces, ...mobility.roads].flatMap(way => way.ring);
   // A park whose thing has no model yet (a splash pad, exercise machines, a fountain) is left as it stands, as a place with no thing named.
-  return shotsIn(manifest).filter(({ kind, thing }) => kind === '공원' && (Object.hasOwn(things, thing) || thing === '농구장')).map(({ name, thing, point: [x, z] }) => {
+  const planSteps = function* ({ name, thing, point: [x, z] }) {
     const court = thing === '농구장' && surface.green.find(shape => shape.role === 'pitch' && containsPoint({ ring: shape.ring, holes: [] }, [x, z]) || Math.hypot(shape.point[0] - x, shape.point[1] - z) < 25 && shape.role === 'pitch');
     if (court) {
       // The spot lies at one end of the recorded court. The hoop stands at the other.
       const { x: cx, z: cz, u, long, wide } = frameOf(court.ring), toSpot = Math.sign((x - cx) * u[0] + (z - cz) * u[1]) || 1;
       return { name, thing, point: [cx, cz], toRoad: u.map(value => value * toSpot), court: [long, wide], seed: 0 };
     }
-    const [nx, nz] = ways.reduce((best, spot) => Math.hypot(spot[0] - x, spot[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? spot : best), away = Math.hypot(nx - x, nz - z) || 1, toRoad = [(nx - x) / away, (nz - z) / away];
+    const [nx, nz] = nearestOf(ways, x, z), away = Math.hypot(nx - x, nz - z) || 1, toRoad = [(nx - x) / away, (nz - z) / away];
     let best, least = Infinity;
-    for (const reach of [0, 1.5, 3, 4.5, 6, 8]) for (const [dx, dz] of reach ? ring : [[0, 0]]) {
+    const look = reach => { for (const [dx, dz] of reach ? ring : [[0, 0]]) {
       const [ox, oz] = [x + dx * reach, z + dz * reach];
       let cost = reach * .5;
       for (const along of [-1, -.5, 0, .5, 1]) for (const out of [-1, 0, 1]) if (taken(ox + toRoad[1] * along * half[0] + toRoad[0] * out * half[1], oz - toRoad[0] * along * half[0] + toRoad[1] * out * half[1])) cost += 1;
       if (cost < least) [best, least] = [[ox, oz], cost];
-    }
+    } };
+    for (const reach of [0, 1.5, 3, 4.5, 6, 8]) { look(reach); yield; }
     return { name, thing, point: best, toRoad, seed: hashId(name) };
-  });
+  };
+  yield;
+  const plans = [];
+  for (const shot of shotsIn(manifest).filter(({ kind, thing }) => kind === '공원' && (Object.hasOwn(things, thing) || thing === '농구장'))) { plans.push(yield* planSteps(shot)); yield; }
+  return plans;
 }
 
 /** The floors they stand on. */

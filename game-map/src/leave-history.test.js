@@ -41,7 +41,7 @@ function tab(t, start, { apart = false, dim = false, seoul = true } = {}) {
       async choose(view) { this.mode = view; }, finished: () => new Promise(done => { opened = () => { map.loading = null; done(true); }; }) };
     const plan = { open: false, begin() { this.open = true; }, end() { this.open = false; }, release: none, index: async () => ({}), placeOf: () => [37.6, 127.1], choose: async ({ cancelled }) => cancelled() ? undefined : operation };
     const field = battleStage({ store: storage, apart, cover: none });
-    const fade = async (shot, night, mix, swap) => { one.calls.push('흰 막'); for (const step of swap() ?? []) void step; if (dim) await new Promise(done => { shut = done; }); };
+    const fade = async (shot, night, mix, swap, landing, ready) => { one.calls.push(ready ? '짧은 흰 막' : '흰 막'); for (const step of swap() ?? []) void step; if (dim) await new Promise(done => { shut = done; }); };
     const modes = modeChanger({ battle: query.has('battle'), boot, map, plan, field, fade, apart, day: {}, host: { dataset: { mode: '3d' } }, button, cover: () => { one.calls.push('덮음'); return { close: none }; },
       address: (next, center) => mapModeAddress(globalThis.location.search, 'seoul', 'jongno', next, center),
       page: { leaving: none, fold: none, controls: none, prefetch: none, prepareEntry: async () => {}, say: none, stopped: none, aside: none, home: () => seoul ? one.boot = Object.assign(screen(), { onScreen: false }) : undefined } });
@@ -106,6 +106,7 @@ test('전투에서 첫 화면으로 뒤로 가거나 메인화면으로 나가�
 test('메인화면으로 나가면 전투 주소가 남지 않고, 뒤로 가도 첫 화면이 그대로 있으며, 다시 투입된다', async t => {
   const one = tab(t, first);
   one.modes.accept('battle'); await settle();
+  assert.ok(one.calls.includes('흰 막'));
   await one.leave('home'); await settle();
   assert.deepEqual([one.at, one.line.length, one.battles()], ['/', 2, 0]);
   one.calls.length = 0;
@@ -113,6 +114,7 @@ test('메인화면으로 나가면 전투 주소가 남지 않고, 뒤로 가도
   assert.deepEqual([one.at, one.boot.onScreen, one.calls], [first, true, []], '이미 선 첫 화면을 다시 띄우지 않는다');
   one.modes.accept('battle'); await settle();
   assert.deepEqual([one.modes.battle, one.boot.onScreen, one.raised, one.line.length], [true, false, 2, 2]);
+  assert.deepEqual(one.calls.filter(each => each.endsWith('흰 막')), ['짧은 흰 막'], '세워 둔 지도로 바로 들어간다');
 });
 
 test('메인화면으로 나가면 듣던 음악을 멈추라고 바로 알리고, 자유모드로 나가면 알리지 않는다', async t => {
@@ -137,7 +139,7 @@ test('메뉴만 띄운 첫 화면에서 둘러보기를 누르면 탐색의 첫 
   await one.leave('home'); await settle();
   one.calls.length = 0;
   one.modes.accept('explore'); await settle();
-  assert.deepEqual(one.calls, ['탐색 그림', '흰 막', '다시 그림']);
+  assert.deepEqual(one.calls, ['탐색 그림', '짧은 흰 막', '다시 그림']);
   assert.deepEqual([one.boot.onScreen, one.modes.battle, one.modes.switching, one.battles(), new URLSearchParams(one.at.split('?')[1]).get('city')], [false, false, false, 0, 'seoul']);
   one.calls.length = 0;
   await one.go(-1);

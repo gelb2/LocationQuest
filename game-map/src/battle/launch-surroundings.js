@@ -1,5 +1,6 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { SoundLibrary } from '../../../game-mode/src/audio/library.js';
+import { receivedAhead } from '../../../game-mode/src/fetch-again.js';
 import { partsHash } from '../mapped/building-settings.js';
 import { readFormats } from '../pictures/pack.js';
 import { surfaceFiles } from '../surfaces.js';
@@ -42,6 +43,7 @@ export async function receiveSurroundings(base, { ids, settings, signal, progres
           const response = await fetcher(file, { signal });
           if (!response.ok) throw new Error('전투가 쓸 파일을 받지 못했습니다. ' + file);
           await response.arrayBuffer();
+          receivedAhead(file);
           progress?.();
         } catch (error) {
           signal?.throwIfAborted();

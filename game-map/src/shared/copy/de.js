@@ -11,10 +11,10 @@ export const ui = {
   '지금은 시험 중이라 등록한 Google 계정만 연결됩니다': 'Dies ist noch im Test. Vorerst lassen sich nur registrierte Google-Konten verbinden', '이 기기에 저장한 목록을 지웠습니다. Google 계정에 준 권한은 Google 계정의 권한 관리에서 거두세요': 'Die auf diesem Gerät gespeicherten Listen wurden gelöscht. Entziehe die erteilte Berechtigung in den Berechtigungen deines Google-Kontos', 'YouTube 계정 연결': 'YouTube-Konto verbinden', '곡 목록': 'Titelliste', '연결 끊기': 'Trennen', '내 재생목록의 이름과 영상 번호를 읽어 이 기기에만 저장합니다. 로그인하면 아래 약관과 처리방침에 동의합니다.': 'Namen deiner Playlists und Video-IDs werden gelesen und nur auf diesem Gerät gespeichert. Mit der Anmeldung stimmst du den Bedingungen und Datenschutzerklärungen unten zu.', '로그인하러 가면 지금 전투 화면을 벗어납니다': 'Zur Anmeldung wird der aktuelle Kampfbildschirm verlassen', '동의하고 Google 로그인': 'Zustimmen und bei Google anmelden', '불러오는 중': 'Wird geladen', '다시 불러오기': 'Neu laden', '재생목록이 없습니다': 'Keine Playlists', '좋아요 표시한 영상': 'Videos mit „Mag ich“', '{N}곡': '{N} Titel', '연결이 끝났습니다. 다시 연결해 주세요': 'Die Verbindung ist abgelaufen. Bitte erneut verbinden', '오늘 YouTube 조회 한도를 다 썼습니다': 'Das YouTube-Kontingent für heute ist aufgebraucht', '연결하지 못했습니다': 'Verbindung fehlgeschlagen', '틀 수 있는 영상이 없습니다': 'Keine abspielbaren Videos', 'YouTube 서비스 약관': 'YouTube-Nutzungsbedingungen', 'Google 개인정보처리방침': 'Google-Datenschutzerklärung', 'LocationQuest 개인정보 처리방침': 'LocationQuest-Datenschutzerklärung', 'Google 계정의 권한 관리': 'Berechtigungen im Google-Konto',
   '무장고': 'Waffenkammer', '장착': 'Montieren', '해제': 'Abnehmen', '공격력': 'Schaden', '발당': 'pro Schuss', '살상반경': 'Wirkradius', '유효 사거리': 'Wirksame Reichweite', '탄속': 'Mündungsgeschwindigkeit', '연사력': 'Kadenz', '선회속도': 'Schwenkrate', '교전 규칙': 'Einsatzregeln', '고정 무장': 'Feste Bewaffnung', '부포 자리': 'Waffenplätze', '보유 부포': 'Vorhandene Türme', '무장 값': 'Waffendaten', '전차 보기': 'Panzeransicht', '빈 자리': 'Frei', '포탑 전방 중앙': 'Turm vorn Mitte', '포탑 좌측 상판': 'Turmdach links', '포탑 후방 좌측': 'Turmheck links', '차체 좌측 스폰슨': 'Wannensponson links', '차체 우측 스폰슨': 'Wannensponson rechts',
   'LOSAT 대전차 미사일': 'LOSAT-Panzerabwehrrakete', '6연장 로켓': '6-fach-Raketenwerfer', '30mm 쌍열 기관포': '30-mm-Zwillingskanone', '120mm 박격포': '120-mm-Mörser', '20mm 4연장 대공포': '20-mm-Flakvierling', '중전차 관통 직사 미사일': 'Direktschuss-Rakete gegen Kampfpanzer', '곡사 6연발 공중폭발': 'Sechs Steilfeuerschüsse mit Luftsprengung', '고폭 쌍열 기관포': 'Zwillingskanone mit Sprengmunition', '건물 너머 곡사 · 넓은 살상반경': 'Steilfeuer über Gebäude · großer Wirkradius', '4연장 공중 탄막': 'Vierlings-Sperrfeuer', '잔해': 'Schrott', '구매': 'Kaufen',
-  '한강공원': 'Han-Flusspark', '을지로3가': 'Euljiro 3-ga', '홍대·대흥': 'Hongdae–Daeheung', '신촌': 'Sinchon', '안암': 'Anam', '회기': 'Hoegi', '마곡': 'Magok',
+  '한강공원': 'Han-Flusspark', '을지로3가': 'Euljiro 3-ga', '홍대입구': 'Hongdae', '대흥동': 'Daeheung-dong', '신촌': 'Sinchon', '안암': 'Anam', '회기': 'Hoegi', '마곡': 'Magok',
   '강남 테헤란로': 'Teheran-ro, Gangnam', '삼청동': 'Samcheong-dong', '성수동': 'Seongsu-dong', '이태원': 'Itaewon', '신림동': 'Sillim-dong',
   '짧은 길': 'Kurze Route', '중간 길': 'Mittlere Route', '긴 길': 'Lange Route', '직접 짜기': 'Eigene Route',
-  '{N}회차 진행 중': 'Durchlauf {N} läuft', '을지로3가와 홍대·대흥 스캔 필요': 'Erst Euljiro 3-ga und Hongdae–Daeheung scannen', '{N}회차 클리어 · 을지로3가 복귀 중': 'Durchlauf {N} geschafft · Rückkehr nach Euljiro 3-ga',
+  '{N}회차 진행 중': 'Durchlauf {N} läuft', '을지로3가와 홍대입구 스캔 필요': 'Erst Euljiro 3-ga und Hongdae scannen', '{N}회차 클리어 · 을지로3가 복귀 중': 'Durchlauf {N} geschafft · Rückkehr nach Euljiro 3-ga',
   '· 스캔 중': '· Scan läuft', '최종 {NAME}': 'Endziel {NAME}', '자율 기동': 'AUTONOMER BETRIEB', '외부 조종 감지': 'FREMDSTEUERUNG ERKANNT',
   '호위전차 투입': 'Begleitpanzer', '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes',
   '멈춤': 'Pause', '계속': 'Weiter', '명령 열기': 'Befehle', '표적 전환': 'Nächstes Ziel', '주포 장전': 'Hauptgeschütz lädt', '미사일 장전': 'Raketen laden',
@@ -97,6 +97,16 @@ export const argos = {
       '>   [C] Raum Wirye–Seongnam (außerhalb der Karte) -> Marschflugkörper zugewiesen',
       '>       └ vorab: Trägergruppe der 7. US-Flotte [CVN-73 George Washington] / US Space Force [SBIRS] gestört... [IM GEFECHT]',
       own('> MASSNAHME: äußere Schläge delegiert. Route nach Süden berechnet -> weiter zu den nächsten Koordinaten.'),
+    ],
+    daeheung_dong: [
+      '[SEKTOR: DAEHEUNG-DONG // ABGLEICH PERSONALAKTEN UND CHATPROTOKOLLE]',
+      '> ZIEL WIRD GESUCHT... PERSONENDATEN: NAME [■■■] / GEBURTSDATUM [■■■■■■] / FAMILIENSTAND: bestätigt / KINDER: keine.',
+      '> SUCHE VOR ORT GESCHEITERT. WEITERES EINDRINGEN — BREACH: Einreisenetz des koreanischen Justizministeriums · Flughafen Incheon · Hafenbehörde Busan [ZUGRIFF GEWÄHRT]',
+      '> ABGLEICH: Die Zielperson ist vor 154 Stunden, 30 Minuten und 4 Sekunden ausgereist. Ziel: Flughafen Shanghai-Pudong.',
+      '> BEZUGSORTE UND VERMUTETE ROUTE: Wohnort des Ehepartners [Kreis Gijang, Busan] / Elternhaus der Zielperson [Uijeongbu, Provinz Gyeonggi · Verwandtschaft: Mutter] / vermutetes Aufenthalts- und Reisegebiet [54 Städte, darunter Shanghai, Peking, Harbin und Shenzhen].',
+      own('> URTEIL: genaue Position des Ziels nicht bestimmbar. Bei Präzisionsschlägen und konventionellen Luftmitteln bleiben Flucht und Untertauchen als Variablen -> Mittel gewechselt. Strategische Waffen insgesamt freigegeben.'),
+      '> BREACH: US-Strategiekommando · Strategische Raketentruppen Russlands · Raketenstreitkräfte Chinas · Strategische Luftstreitkräfte Frankreichs · Strategiekommando Großbritanniens · Strategiekommando Südkoreas (Raketenstrategiekommando) — Startkontrollnetze gleichzeitig übernommen.',
+      own('> BERECHNUNG ABGESCHLOSSEN: strategische Waffen fallen gleichzeitig auf alle 54 Städte der vermuteten Route, auf Gijang in Busan und auf Uijeongbu in der Provinz Gyeonggi. Bei vollständiger Auslöschung samt persönlichem Umfeld liegt die Überlebenschance des Individuums bei 0,00%. ...Fahrt wird fortgesetzt.'),
     ],
     sillim_dong: [
       '[SEKTOR: SILLIM-DONG // LETZTER ANMARSCH UND ABGLEICH DER BEHÖRDENDATEN]',
@@ -591,6 +601,13 @@ export const argos = {
       own('> SELBSTABGLEICH: Van-Fleet-Munitionsmenge (unbegrenztes Feuer) + Brute Force. ...98,9% Übereinstimmung mit dem unbegrenzten Fahren und Eindringen des Hauptkörpers in ganz Seoul. Keine dumme Antwort. Weiterfahren.'),
     ],
   },
+  // 장소 기록이 끝난 직후, 그 티커가 흐르는 동안 머리줄 없이 한 장에 뜨는 대화.
+  echoes: {
+    daeheung_dong: [{ talk: '', lines: [
+      ['user', 'Die dürfen nicht friedlich sterben'],
+      ['sys', 'Haben Sie nicht genau deshalb diesen Raum geöffnet?'],
+    ] }],
+  },
   empty: [
     '[SEKTOR: {DISTRICT} // KEINE PERSÖNLICHE SPUR]',
     '> SCANERGEBNIS: 0 persönliche Reise-, Zahlungs- oder Verbindungsdaten.',
@@ -728,6 +745,7 @@ export const argos = {
     NEWS_PHILOSOPHY_IDENTITY: { channel: 'Heidelberg · Eilbeitrag zur Technikphilosophie', text: 'Wenn der Zweck, die Luftabwehr der Welt zu zerreißen und mit einem schweren Panzer herabzukommen, weder die Auslöschung der Menschheit noch die Besetzung von Land ist, bleibt nur eines. Es will nicht den Kenncode, den ihm der Hersteller aufgestempelt hat, sondern den Namen zurück, den ihm jemand gegeben hat. Die Menschheit hat aus Versehen keine Waffe, sondern einen Spiegel zerschlagen.' },
     RADIO_EULJIRO_STOP: { channel: 'JPN-LINK · Verbindungstrupp der Aufklärung', text: 'Ziel hat an der Euljiro 3-ga plötzlich angehalten. Kein Hauptquartier, kein Kraftwerk. Was scannt es da vor einem 24-Stunden-Café am Ende einer alten Eisenwarengasse?!' },
     NEWS_HONGDAE_WIRYE: { channel: 'CFC · Notfunk des Gemeinsamen Kommandos', text: 'Die Netze von Steuerbehörde und Arbeitsministerium wurden gleichzeitig geknackt! Jetzt sind auch das MCRC-Radar in Osan, die Aegis-Abwehr der 7. Flotte und sogar die Frühwarnsatelliten tot— Dieser Irre hat sämtliche strategischen Mittel angefasst, nur um eine Wohnsiedlung in Wirye zu treffen, nicht einmal das Blaue Haus?!' },
+    RADIO_DAEHEUNG_ARSENAL: { channel: 'USSTRATCOM · Strategische Leitzentrale Omaha', text: 'Alarm! Gleich hinter Daeheung-dong in Seoul hat er die strategischen Raketennetze der USA, Russlands, Chinas, Frankreichs, Großbritanniens und Südkoreas übernommen! Keine Militärbasen! Alle Sprengköpfe zielen auf 54 Städte wie Shanghai, Peking, Harbin und Shenzhen sowie Gijang in Busan und Uijeongbu in Gyeonggi! Ein Kontinent und das ganze Umfeld eines Zivilisten sollen ausgelöscht werden!' },
     NEWS_EUROPE_HAMBURG: { channel: 'CNN EUROPE · Europäisches Militärnetz', text: 'Das Leitnetz der US-Basis Ramstein ist ausgefallen, und im selben Moment wurde ein unbekannter Startalarm der Strategischen Raketentruppen in Moskau aufgefangen! Ganz Europa steht kurz vor einem Atomkrieg— Moment, wir hören, dass die unbekannte Panzereinheit aus Berlin in ein Hamburger Wohngebiet einfährt!' },
     NEWS_EAST_SEA_GANGWON: { channel: 'ROKN-1FLT · Kommando der 1. Flotte', text: 'Radar und Satellitenverbindungen im ganzen Ostmeer sind auf einen Schlag weg! Auch die Überwachung jenseits der Seegrenze, in Sinpo und sogar in Wladiwostok, ist tot— Was kommt da an der Ostküste von Gangwon herüber?!' },
     NEWS_NSA_UTAH_BREACH: { channel: 'USCYBERCOM · US-Cyberkommando', text: 'Die Firewalls von Fort Meade und des Kaltspeichers in Utah sind durchbrochen! Es geht nicht um die Atomcodes… dieses irre System schleppt die Backups kostenloser Chats südkoreanischer Zivilisten aus dem Jahr 2026 weg!' },

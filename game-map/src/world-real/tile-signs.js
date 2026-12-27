@@ -5,7 +5,7 @@ import { letGo } from '../webgl-resources.js';
 import { bandOf, busStopSteps, stopSubjects } from './bus-stops.js';
 import { assembleCivicFronts, civicPrints, civicSubjects } from './civic.js';
 import { assembleCrossings, crossingPrints, crossingSubjects } from './crossings.js';
-import { assembleFootbridges } from './footbridges.js';
+import { footbridgeSteps } from './footbridges.js';
 import { assembleGrounds, groundsPrints, groundsSubjects } from './grounds.js';
 import { assemblePocketParks, pocketPrints, pocketSubjects } from './pocket-parks.js';
 import { PrintSheet } from './print-sheet.js';
@@ -44,9 +44,10 @@ export function* tileSignSteps(group, tile, { stops, fronts, grounds, pockets, h
   yield;
   assembleCrossings(group, data, near);
   yield;
-  assembleFootbridges(group, data.street.footbridges, terrainAt, mats.detail);
+  yield* footbridgeSteps(group, data.street.footbridges, terrainAt, mats.detail, Boolean(landmark));
+  yield;
   // 다리 칸이 끊기면 사진으로 만든 난간도 그 칸만큼 지운다.
-  if (landmark) group.traverse(object => { if (object.geometry) object.geometry.userData.kept = true; });
+  if (landmark) group.traverse(object => { if (object.geometry && object.name !== 'Footbridges') object.geometry.userData.kept = true; });
   tile.light.push(() => {
     const lit = indoors(profile());
     near.prints.emissiveIntensity = lit * .75;

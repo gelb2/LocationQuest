@@ -38,13 +38,14 @@ function cord(a, b, t) {
   const from = new THREE.Vector3(...a), to = new THREE.Vector3(...b), length = from.distanceTo(to);
   return new THREE.CylinderGeometry(t / 2, t / 2, length, 3, 1, true).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), to.clone().sub(from).normalize())).translate(...from.add(to).multiplyScalar(.5).toArray());
 }
-function frame(w, h, t, depth, z) {
-  return [box([w + 2 * t, t, depth], [0, h / 2 + t / 2, z]), box([w + 2 * t, t, depth], [0, -h / 2 - t / 2, z]),
-    box([t, h, depth], [-w / 2 - t / 2, 0, z]), box([t, h, depth], [w / 2 + t / 2, 0, z])];
+/** 판을 두르는 테두리. `folded`: 위아래만 두른다. */
+function frame(w, h, t, depth, z, folded) {
+  const wide = folded ? w : w + 2 * t, rails = [box([wide, t, depth], [0, h / 2 + t / 2, z]), box([wide, t, depth], [0, -h / 2 - t / 2, z])];
+  return folded ? rails : [...rails, box([t, h, depth], [-w / 2 - t / 2, 0, z]), box([t, h, depth], [w / 2 + t / 2, 0, z])];
 }
 
-/** 자리 종류와 크기로 조각 목록을 만든다. 돌려준 조각: { piece, geometry }. piece는 pieceColor의 이름 또는 'panel'. */
-export function boardPieces(kind, [w, h]) {
+/** 자리 종류와 크기로 조각 목록을 만든다. 돌려준 조각: { piece, geometry }. piece는 pieceColor의 이름 또는 'panel'. `folded`: 여러 벽을 감싼 전광판의 조각. 옆 테두리가 있으면 꺾인 모서리에서 앞으로 튀어나와 옆 조각의 글자를 가린다. */
+export function boardPieces(kind, [w, h], folded = false) {
   const pieces = [], put = (piece, ...geometries) => geometries.forEach(geometry => pieces.push({ piece, geometry }));
   put('panel', new THREE.PlaneGeometry(w, h));
   // 정류장 상자, 두 면 판의 뒷면, 벽과 바닥의 천은 광고 면만 그린다.
@@ -80,10 +81,10 @@ export function boardPieces(kind, [w, h]) {
     return pieces;
   }
   const t = kind === 'column' ? .06 : Math.max(.12, Math.min(.3, w * .02));
-  put('frame', ...frame(w, h, t, kind === 'column' ? .12 : .32, kind === 'column' ? -.04 : -.1));
+  put('frame', ...frame(w, h, t, kind === 'column' ? .12 : .32, kind === 'column' ? -.04 : -.1, folded));
   if (kind === 'wall-screen') {
-    // 벽에서 0.35m 나온 함체와 벽에 박는 브래킷 네 개.
-    put('cabinet', box([w, h, .3], [0, 0, -.16]));
+    // 벽에서 0.35m 나온 함체와 벽에 박는 브래킷 네 개. 감싼 조각의 함체는 옆 조각의 화면과 겹치지 않게 양 끝을 0.15m씩 줄인다.
+    put('cabinet', box([folded ? w - .3 : w, h, .3], [0, 0, -.16]));
     for (const x of [-w / 2 + .4, w / 2 - .4]) for (const y of [-h / 2 + .3, h / 2 - .3]) put('bracket', box([.16, .16, .1], [x, y, -.33]));
   } else if (kind === 'roof-screen' || kind === 'roof-board') {
     // 옥상 바닥(판 아래 2m)에서 서는 다리와 뒤로 버티는 빗대, 가로 보.

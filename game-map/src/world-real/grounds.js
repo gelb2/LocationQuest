@@ -5,6 +5,7 @@ import { within } from '../mapped/stop-sites.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
+import { drain } from './steps.js';
 import { addBicycle, addPlanter, crowd, dress, seat } from './scenery.js';
 
 const granite = ['#b9b4a8', '#aea99d', '#c3beb2'], steel = '#3a4044', wood = '#8f6239', bronze = { rough: .45, metal: .8 }, dull = { rough: .9 };
@@ -28,21 +29,27 @@ function parkEntrance(origin, direction, blocked, ground) {
   }
 }
 
-export function groundsPlans(data, ground, dense = false, fronts = []) {
+export const groundsPlans = (...args) => drain(groundsPlanSteps(...args));
+
+export function* groundsPlanSteps(data, ground, dense = false, fronts = []) {
   const shots = shotsIn(data.manifest).filter(({ kind, thing }) => ['기념물', '공원', '섬'].includes(kind) && !thing);
   if (!shots.length) return [];
   const built = dense && areaIndex([...data.structures.buildings, ...data.surface.water, ...(data.edge?.buildings ?? [])]);
   const blocked = (x, z) => built(x, z) || fronts.some(front => Math.hypot(front.point[0] - x, front.point[1] - z) < 9);
   const paths = [...data.mobility.roads, ...data.mobility.bikePaths].flatMap(road => road.ring);
   // An island park carries its name on a stone like any other park.
-  return shots.map(({ kind: recorded, name, point: [x, z] }) => {
+  const planOf = ({ kind: recorded, name, point: [x, z] }) => {
     const kind = recorded === '섬' ? '공원' : recorded;
     const [px, pz] = paths.reduce((best, spot) => Math.hypot(spot[0] - x, spot[1] - z) < Math.hypot(best[0] - x, best[1] - z) ? spot : best), away = Math.hypot(px - x, pz - z);
     const toRoad = away ? [(px - x) / away, (pz - z) / away] : [0, 1];
     const entrance = dense && kind === '공원' && parkEntrance([x, z], toRoad, blocked, ground);
     const localPark = data.manifest.namsanTower && kind === '공원' && (name === '남산공원' || name === '소월길어린이공원');
     return { kind, name, point: [x, z], toRoad, floor: ground(x, z), ...entrance, localPark };
-  });
+  };
+  yield;
+  const plans = [];
+  for (const shot of shots) { plans.push(planOf(shot)); yield; }
+  return plans;
 }
 
 /** Trees do not grow through them. */

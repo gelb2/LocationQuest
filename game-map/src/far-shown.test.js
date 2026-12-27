@@ -155,6 +155,28 @@ test('하늘에서 보는 탐색과 첫 화면은 안개가 다 덮는 곳까지
   assert.deepEqual(sent(true), sent(false));
 });
 
+test('해 질 무렵 높이 물러난 자유모드만 먼 산의 그늘을 밝힌다', t => {
+  const meta = { west: 0, north: 0, span: 960, picture: { size: 2 }, heights: { size: 2, pitch: 480 }, boxes: {} };
+  const far = makeFarGround(meta, new Float32Array(4), {}, readBoxes(new Uint8Array(9), 1), [0, 0]);
+  t.after(() => far.dispose());
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {\n#include <map_fragment>\n}' };
+  far.mesh.getObjectByName('Far ground').material.onBeforeCompile(shader);
+  const camera = new PerspectiveCamera(), sky = { gradient: ['#888888', '#888888', '#cccccc'] };
+  const lift = (waterDusk, userData) => {
+    far.light({ glow: 0, water: '#1f5560', waterDusk, fog: '#cccccc', sun: { color: '#ffffff', position: [0, 1, 0] }, sky });
+    camera.userData = userData;
+    far.update(camera, { x: 0, z: 0 }, { inner: 800, cells: 0, corner: [0, 0], size: 960, shown: true });
+    return shader.uniforms.farLift.value;
+  };
+  // 셰이더에 선언하지 않은 이름을 쓰면 지도가 열리지 않는다.
+  for (const text of [shader.vertexShader, shader.fragmentShader]) for (const name of Object.keys(shader.uniforms)) {
+    if (new RegExp(`\\b${name}\\b`).test(text)) assert.match(text, new RegExp(`uniform [^;]*\\b${name}\\b`), name);
+  }
+  assert.equal(lift(1, { mapAerial: true, mapHeight: 1000 }), .45);
+  for (const [dusk, userData] of [[0, { mapAerial: true, mapHeight: 1000 }], [1, { mapAerial: true, mapHeight: 300 }], [1, { mapHeight: 1000 }], [1, {}]]) assert.equal(lift(dusk, userData), 0);
+  assert.equal(lift(1, { mapAerial: true, seoulFlight: true }), 0, '첫 화면은 그대로다');
+});
+
 /** 75m 격자 200칸의 평평한 땅. 상자는 가운데 조각에 하나, 동쪽 옆 조각에 하나다. */
 function phoneFar(t) {
   const span = 200 * 75, at = (x, z) => [x, z].flatMap(v => { const n = Math.round(v / span * 65535); return [n & 255, n >> 8]; });
@@ -263,7 +285,7 @@ test('먼 땅 그림에서 물만 물로 가려내고, 그 자리는 가까운 �
   t.after(() => far.dispose());
   const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {\n#include <map_fragment>\n#include <opaque_fragment>\n}' };
   far.mesh.getObjectByName('Far ground').material.onBeforeCompile(shader);
-  assert.match(shader.fragmentShader, /#include <opaque_fragment>[\s\S]*aerialSurface\(farWorld/);
+  assert.match(shader.fragmentShader, /#include <opaque_fragment>[\s\S]*aerialSurface\(farWorld[^;]*vec2\(0\.\), 0\.\)/, '호수는 높이에 따라 바뀌지 않는다');
   const sky = top => ({ gradient: [top, '#888888', '#cccccc'] });
   const profile = (water, top, waterDusk) => ({ glow: 0, water, waterDusk, fog: '#cccccc', sun: { color: '#ffffff', position: [0, 1, 0] }, sky: sky(top) });
   far.light(profile('#1f5560', '#4488cc', 0));

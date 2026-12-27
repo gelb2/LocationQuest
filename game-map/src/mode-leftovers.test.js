@@ -155,16 +155,20 @@ test('절반으로 줄인 그림자 지도를 원래 크기로 되돌린다', ()
   assert.deepEqual([shadow.map.width, shadow.mapSize.x], [2048, 2048]);
 });
 
-test('전투에서 이어받은 화각은 다음 구도에서 풀린다', () => {
+test('전투의 화각은 탐색에 남지 않고, 옮기는 동안 화면의 크기가 바뀌어도 튀지 않는다', () => {
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
-  const controls = mappedCamera(canvas, [-900, -900, 900, 900], { reduced: true, ground: () => 0, free: true, changed() {} });
+  const controls = mappedCamera(canvas, [-900, -900, 900, 900], { reduced: false, ground: () => 0, free: true, changed() {} });
   controls.resize(1600, 900);
   const eye = new T.PerspectiveCamera(53, 16 / 9, .8, 9500), target = new T.Vector3();
   eye.position.set(0, 240, 160);
-  controls.adopt(eye, target);
+  controls.adopt(eye, target, true);
   assert.equal(controls.camera.fov, 53);
+  // 전투를 내려놓은 다음 장에 화면의 크기를 다시 잰다.
   controls.resize(1500, 900);
   assert.equal(controls.camera.fov, 53);
+  for (let now = 0; now <= 480; now += 16) controls.update(now);
+  assert.equal(controls.camera.fov, 47);
+  controls.adopt(eye, target, true);
   controls.restore({ close: true, target: [0, 0, 0], offset: [0, 40, 60], zoom: 1 });
   assert.equal(controls.camera.fov, 47);
   controls.dispose();

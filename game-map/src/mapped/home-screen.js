@@ -52,7 +52,7 @@ export function homeScreen({ map, fade, day, prepareEntry }) {
       try {
         progress(.12);
         await mode.stageExplore(progress);
-        await fade(this.picture, day.night, () => {}, () => { mode.rest(false); boot.leave(); held = undefined; });
+        await fade(this.picture, day.night, () => {}, () => { mode.rest(false); boot.leave(); held = undefined; }, false, true);
       } finally {
         progress(0);
         link.removeAttribute('aria-busy');

@@ -1,0 +1,168 @@
+{
+  "v": 1,
+  "model": "gb-jagyeong-yard",
+  "photos": {
+    "jkj:0": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/%EA%B2%BD%EB%B3%B5%EA%B6%81_%EC%9E%90%EA%B2%BD%EC%A0%84_%EC%8B%AD%EC%9E%A5%EC%83%9D%EA%B5%B4%EB%9A%9D%28%EA%B6%81%EB%8A%A5%EC%9C%A0%EC%A0%81%EB%B3%B8%EB%B6%80%29-min.jpg/1280px-%EA%B2%BD%EB%B3%B5%EA%B6%81_%EC%9E%90%EA%B2%BD%EC%A0%84_%EC%8B%AD%EC%9E%A5%EC%83%9D%EA%B5%B4%EB%9A%9D%28%EA%B6%81%EB%8A%A5%EC%9C%A0%EC%A0%81%EB%B3%B8%EB%B6%80%29-min.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "뒤뜰로 내민 붉은 전돌 굴뚝과 사방이 짜인 선 문양, 중앙 무늬 둘레의 네모 벽돌을 봤다."
+    },
+    "jkj:2": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613935.jpg",
+      "face": [
+        "왼쪽"
+      ],
+      "seen": "주황색 벽돌 담에 위아래로 이어지는 선과 가운데 화초가 있는 그림을 살펴봤다."
+    },
+    "jkj:3": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613933.jpg",
+      "face": [
+        "왼쪽"
+      ],
+      "seen": "서쪽 담은 무늬가 끝나는 지점에서 나무를 댄 행각으로 이어진다."
+    },
+    "jkj:4": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/2021070115513901.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "뜰 서쪽과 남쪽 안쪽 행각. 회벽에 붉은 기둥과 작은 녹색 살창, 흰 처마 끝을 보았다. 청연루 동쪽으로 붉은 전돌을 쌓은 낮은 담에 초록색 문짝 한 쌍을 달았다."
+    },
+    "jkj:5": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6b/Korea-Gyeongbokgung-Jagyeongjeon-01.jpg/1280px-Korea-Gyeongbokgung-Jagyeongjeon-01.jpg",
+      "face": [
+        "왼쪽"
+      ],
+      "seen": "서쪽에 달과 매화, 화초가 들어간 밝은 판과 기하 무늬가 번갈아 이어진다."
+    },
+    "jkj:6": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613942.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "남행각 안에서 둥근 서까래가 나란히 보인다."
+    },
+    "jkj:8": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Korea-Gyeongbokgung-Jagyeongjeon-02.jpg/1280px-Korea-Gyeongbokgung-Jagyeongjeon-02.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "굴뚝의 연가 열 곳과 위쪽 벽돌 세 개, 아래에 짐승 둘. 가운데 나무와 새가 보인다."
+    },
+    "jkj:10": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/%EA%B2%BD%EB%B3%B5%EA%B6%81_%EC%9E%90%EA%B2%BD%EC%A0%84_%EC%9E%90%EA%B2%BD%EC%A0%84_%EC%A0%84%EA%B2%BD%28%EA%B6%81%EB%8A%A5%EC%9C%A0%EC%A0%81%EB%B3%B8%EB%B6%80%29-min.jpg/1280px-%EA%B2%BD%EB%B3%B5%EA%B6%81_%EC%9E%90%EA%B2%BD%EC%A0%84_%EC%9E%90%EA%B2%BD%EC%A0%84_%EC%A0%84%EA%B2%BD%28%EA%B6%81%EB%8A%A5%EC%9C%A0%EC%A0%81%EB%B3%B8%EB%B6%80%29-min.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "남행각 안쪽에서 본 서까래와 양끝 벽면."
+    },
+    "air": {
+      "source": "브이월드 항공 사진",
+      "face": [
+        "위"
+      ],
+      "seen": "ㄷ자 행각과 전각 사이 간격, 서쪽 담과 동쪽 담의 모서리, 청연루를 잇는 담 안의 작은 문과 뒤뜰의 굴뚝 자리를 대조했다.",
+      "lat": 37.580137,
+      "lon": 126.97811
+    }
+  },
+  "사진 없음": [
+    "바깥쪽"
+  ],
+  "placement": {
+    "source": "structures",
+    "at": [
+      -174.37,
+      0,
+      22.52
+    ],
+    "turn": -0.0401,
+    "footIoU": 0.3356,
+    "centreGapM": 3.72,
+    "bestIoU": 0.9034,
+    "bestGapM": 0.69,
+    "checked": "ㄷ자 행각과 전각 사이 간격, 서쪽 담과 동쪽 담의 모서리, 청연루를 잇는 담 안의 작은 문과 뒤뜰의 굴뚝 자리를 대조했다."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "fixes": [
+        {
+          "part": "샛문과 안담",
+          "seen": "청연루 동쪽에서 행각까지 낮은 담이 오른쪽으로 이어지고 가운데에 녹색 문짝이 보인다.",
+          "photo": "jkj:4",
+          "from": "청연루와 행각 사이가 비었다.",
+          "to": "돌과 붉은 전돌로 안담을 쌓고 샛문을 세웠다. 위에 작은 팔작지붕을 얹었다."
+        },
+        {
+          "part": "뒤뜰 굴뚝의 연가",
+          "seen": "기와 위에 연기를 내보내는 구멍이 열 곳 있다.",
+          "photo": "jkj:8",
+          "from": "뒤뜰로 이어지는 담과 굴뚝이 없었다.",
+          "to": "뒤뜰을 감싸는 담에서 한 단 튀어나오게 굴뚝을 쌓았다. 기와를 씌우고 연가를 열 개 올렸다.",
+          "basis": "국가유산 디지털 서비스에 나온 문화유산 높이와 폭을 따랐다. 지면 높이는 구역 고도 자료를 썼다."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "fixes": [
+        {
+          "part": "굴뚝 벽의 십장생",
+          "seen": "가운데 긴 그림에 해와 동식물이 보이고 위에 네모 셋과 아래에 둘이 있다.",
+          "photo": "jkj:0",
+          "from": "붉은 벽돌 사이에 무늬가 없었다.",
+          "to": "그림을 넣은 회벽을 밝은 색으로 구분하고 나무와 학, 해와 구름, 사슴과 거북 등을 돋을새김으로 만들었다. 위쪽에 세 장, 아래에는 두 장의 무늬 벽돌을 박았다.",
+          "basis": "한국민족문화대백과사전의 벽체와 부조 치수를 썼다. 세부 무늬는 간략히 나타냈다."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "fixes": [
+        {
+          "part": "꽃담",
+          "seen": "위아래에 같은 무늬가 길게 이어지고 복잡한 선 사이에 나뭇가지와 꽃이 보인다.",
+          "photo": "jkj:5",
+          "from": "붉은 벽돌에 띠 두 줄만 있었다.",
+          "to": "매화부터 대나무까지 그림을 일곱 곳에 배치하고 사이에 서로 다른 무늬를 넣었다.",
+          "basis": "식물의 순서는 중앙일보의 자경전 꽃담 해설에서 확인했다."
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "fixes": [
+        {
+          "part": "서행각 안쪽",
+          "seen": "붉은 판벽에 작은 창 두 칸, 문과 넓은 창 세 칸, 오른쪽 통로가 있다.",
+          "photo": "jkj:4",
+          "from": "회벽과 문이 번갈아 이어지고 끝 통로가 막혔다.",
+          "to": "서행각 안쪽을 일곱 칸으로 나누어 작은 창과 넓은 창을 달고 북쪽 한 칸은 바깥까지 통하게 했다.",
+          "basis": "안쪽 문의 크기와 열린 각도는 추정이다."
+        },
+        {
+          "part": "남행각 문 위 처마",
+          "seen": "서까래가 둥글고 끝에서 안쪽으로 여러 가지 색띠가 있다.",
+          "photo": "jkj:6",
+          "from": "서까래가 성기고 밑동과 끝이 모두 녹색이었다.",
+          "to": "가운데 두 칸 안쪽의 서까래 간격을 약 27cm로 좁혔다. 밑에 색띠를 둘렀다."
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "fixes": [
+        {
+          "part": "서쪽 꽃담의 대나무 옆",
+          "seen": "나무 사이에 안으로 감긴 모서리와 빗살이 있다.",
+          "photo": "jkj:2",
+          "from": "두 군데 모두 마름모였다.",
+          "to": "각각의 획이 꺾이는 자리와 가로 띠를 다시 맞추고 선의 색을 어둡게 했다."
+        }
+      ]
+    }
+  ]
+}

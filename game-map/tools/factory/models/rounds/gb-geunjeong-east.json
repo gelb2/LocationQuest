@@ -1,0 +1,134 @@
+{
+  "v": 1,
+  "model": "gb-geunjeong-east",
+  "photos": {
+    "k2441:2": {
+      "url": "https://devin.aks.ac.kr/image/cdfb68a9-a422-4ec0-badf-373aa0b64c5c?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "남쪽 월랑 화방벽 위의 모를 접은 살창. 바깥쪽 열은 사진 왼쪽으로 이어진다."
+    },
+    "k2441:5": {
+      "url": "https://devin.aks.ac.kr/image/90e3accd-4027-44c3-b1d3-553ec0c7a275?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "근정문에서 동쪽으로 도는 회랑의 기둥"
+    },
+    "k2441:7": {
+      "url": "https://devin.aks.ac.kr/image/f6e75218-a856-404c-a405-f6a0c77f95c6?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "일화문의 어두운 입구와 그 옆의 두 줄 전벽돌, 창 두 개"
+    },
+    "gjm:4": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Gyeongbokgung_-_panoramio_-_danmairen.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "일화문 옆의 화방벽과 단청"
+    },
+    "gjm:5": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/%EA%B2%BD%EB%B3%B5%EA%B6%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EB%B0%8F_%ED%96%89%EA%B0%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EC%A0%84%EA%B2%BD.jpg/1280px-%EA%B2%BD%EB%B3%B5%EA%B6%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EB%B0%8F_%ED%96%89%EA%B0%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EC%A0%84%EA%B2%BD.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "일화문 동쪽의 두 칸 창과 문 위의 밝은 현판"
+    },
+    "gjm:8": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Gyeongbokgung_Mar_2025_124.jpg/1280px-Gyeongbokgung_Mar_2025_124.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "흰 바탕에 검은 글씨를 쓴 일화문, 그 옆의 붉은 벽과 살창"
+    },
+    "gjm:15": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613975.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "회랑의 둥근 기둥과 뒤에 붙은 붉은 벽"
+    },
+    "gjj:2": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611716.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "일화문과 근정문 사이의 계단을 안뜰 쪽에서 본 모습"
+    },
+    "air": {
+      "source": "브이월드 항공 사진",
+      "face": [
+        "위"
+      ],
+      "seen": "동쪽 z 40에서 융문루 지붕이 바깥으로 돌출한다. 남행각은 근정문 옆으로 어도에 수직이다.",
+      "lat": 37.578674,
+      "lon": 126.977355
+    }
+  },
+  "placement": {
+    "source": "facts",
+    "at": [
+      -272.5,
+      0,
+      218.14
+    ],
+    "turn": -0.0401,
+    "footIoU": 0.8816,
+    "centreGapM": 2.34,
+    "bestIoU": 0.8865,
+    "bestGapM": 2.38,
+    "checked": "동쪽 z 40에서 융문루 지붕이 바깥으로 돌출한다. 남행각은 근정문 옆으로 어도에 수직이다."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "fixes": [
+        {
+          "part": "일화문",
+          "seen": "근정문과 일화문 사이에 화방벽이 한 칸 있다.",
+          "photo": "k2441:7",
+          "from": "첫 칸의 일화문",
+          "to": "둘째 칸에 문을 옮기고 첫 칸에는 낮은 벽을 댔다."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "fixes": [
+        {
+          "part": "일화문 현판",
+          "seen": "밝은 판에 어두운 글씨와 얇은 테가 보인다.",
+          "photo": "gjm:8",
+          "from": "녹색 테에 금빛 글씨",
+          "to": "붉은 테, 밝은 바탕과 검은 글씨로 日華門을 오른쪽부터 썼다."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "fixes": [
+        {
+          "part": "계단과 안쪽 벽",
+          "seen": "안뜰에서 근정문 쪽으로 오르는 나무 계단과 손스침이 있다.",
+          "photo": "gjm:15",
+          "from": "안뜰에 나란히 선 기둥만 있었다.",
+          "to": "근정문과 일화문 사이에 눈에 보이는 경사 구간과 손스침을 놓았다.",
+          "basis": "실록사전 근정문 항목과 국가유산청의 근정문 뒷면. 높이와 단수는 추정치다."
+        },
+        {
+          "part": "동월랑 남쪽 외벽",
+          "seen": "창 모서리가 꺾여 있고 창과 벽돌 사이에 수평 턱이 있다.",
+          "photo": "k2441:2",
+          "from": "일부 칸은 창 없는 회벽",
+          "to": "모를 접은 살창과 밝은 아랫벽에 수평 턱을 댔다."
+        }
+      ]
+    }
+  ]
+}

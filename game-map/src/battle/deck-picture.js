@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 끊긴 다리의 그림. 합친 메쉬에서 그 다리만 지우고, 지도가 그 다리를 지을 때 쓴 함수로 만든 상판·옆면·난간·차선을 칸마다 잘라 세운다.
 import { Matrix4 } from 'three';
-import { readable } from '../gpu-arrays.js';
+import { blank, readable } from '../gpu-arrays.js';
 import { boxOf } from '../mapped/area-index.js';
 import { drivingLines } from '../mapped/bridge-details.js';
 import { assembleBridges } from '../world-real/bridges.js';
@@ -15,7 +15,7 @@ import { gap } from './ground.js';
 import { battleWork } from './work.js';
 
 export function deckPicture(mats, strips) {
-  const railMatrix = new Matrix4();
+  const railMatrix = new Matrix4(), seen = new Set();
   /** 합친 메쉬에서 다리를 지우고, 같은 그림을 칸의 절반마다 나눠 세운다. */
   function split(bridge) {
     if (bridge.split) return;
@@ -36,7 +36,7 @@ export function deckPicture(mats, strips) {
       b.halves = [[b.low, middle, 1], [middle, b.high, -1]].map(([from, to, inner]) => {
         const ring = slice(b.ring, dir, from, to);
         if (!ring) return undefined;
-        const ps = ring.slice(0, -1), center = [0, 1].map(axis => ps.reduce((s, p) => s + p[axis], 0) / ps.length), half = { center, ring, holes: [], box: boxOf({ ring }), inner, half: (to - from) / 2 };
+        const ps = ring.slice(0, -1), center = [0, 1].map(axis => ps.reduce((s, p) => s + p[axis], 0) / ps.length), half = { center, ring, holes: b.holes ?? [], box: boxOf({ ring }), inner, half: (to - from) / 2 };
         const grp = strips.take(half, b);
         for (const part of parts) {
           clipEach(part.from, [[dir[0], 0, dir[1], from - (from === spans[0].low ? 1 : 0)], [-dir[0], 0, -dir[1], -to - (to === spans.at(-1).high ? 1 : 0)]], work, cut => eachPiece(cut, part.material, [center[0], deck.deckY, center[1]], mesh => bindPiece(mesh, grp)));
@@ -49,7 +49,7 @@ export function deckPicture(mats, strips) {
   }
 
   function hide({ deck, strip, tile, twins = [] }, group = tile.group) {
-    for (const { at, start, count } of (deck ? [deck.id, ...twins] : ['strip/' + strip.id]).flatMap(id => tile.owned?.get(id) ?? [])) if (at.array) { at.array.fill(0, start * 3, (start + count) * 3); at.addUpdateRange(start * 3, count * 3); at.needsUpdate = true; }
+    for (const { at, start, count } of (deck ? [deck.id, ...twins] : ['strip/' + strip.id]).flatMap(id => tile.owned?.get(id) ?? [])) blank(at, start * 3, count * 3);
     if (!deck) return field.shade();
     const [ox, oz] = tile.offset, whole = { ring: deck.ring.map(([x, z]) => [x + ox, z + oz]), holes: [], box: boxOf({ ring: deck.ring }).map((v, i) => v + (i % 2 ? oz : ox)) }, m = railMatrix;
     group.traverse(mesh => {
@@ -61,8 +61,9 @@ export function deckPicture(mats, strips) {
   }
   /** 끊긴 칸 위에 사진으로 만든 난간처럼 따로 세운 것을 지운다. */
   function clearOver(b, group = b.bridge.tile.group) {
-    const [ox, oz] = b.bridge.tile.offset, seen = new Set(), range = { ring: b.ring, holes: [], box: b.box };
+    const [ox, oz] = b.bridge.tile.offset, range = { ring: b.ring, holes: b.holes ?? [], box: b.box };
     group.traverse(mesh => {
+      if (mesh.name === 'Footbridges') return; // 이 메쉬는 자기 칸의 버텍스만 접는다.
       if (mesh.name === 'Lamp pools') {
         // 상판 바닥에 비친 등불의 빛.
         for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, railMatrix); const e = railMatrix.elements; if (Math.abs(e[13] - b.baseY - b.h) < 2 && gap(range, e[12] + ox, e[14] + oz) < .7) { mesh.setMatrixAt(i, railMatrix.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; } }
@@ -84,6 +85,7 @@ export function deckPicture(mats, strips) {
       }
       if (changed) { at.clearUpdateRanges(); at.needsUpdate = true; }
     });
+    seen.clear();
   }
   return { split, draw, hide, clearOver };
 }

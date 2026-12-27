@@ -1,7 +1,7 @@
 // 정본: [남산골한옥마을](../../../design/landmarks/NAMSAN-SUMMIT-CANON.md#남산골한옥마을)
 import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
-import { Parts, partsMaterial } from './parts.js';
+import { Parts, PartsDraft, partsMaterial } from './parts.js';
 import { addPerson } from './people.js';
 import { seat } from './scenery.js';
 
@@ -25,7 +25,7 @@ export function villagePlan(data) {
 }
 
 function wing(roof, long, wide, bays, height, gate, stair) {
-  const p = new Parts(), oak = '#70452c', dark = '#42291f', stone = '#afa292';
+  const p = new PartsDraft(new Parts()), oak = '#70452c', dark = '#42291f', stone = '#afa292';
   const width = long * 2, step = width / bays, face = wide - .68;
   p.box([width + .46, 2.1, wide * 2 + .54], [0, -.61, 0], stone);
   p.box([width + .5, .15, wide * 2 + .6], [0, .49, 0], '#c4b8a8');
@@ -70,10 +70,11 @@ function wing(roof, long, wide, bays, height, gate, stair) {
   }
   for (let i = 0; i < 3; i++) p.box([2.2, .64 - .16 * i, .38], [stair, .32 - i * .08, wide + .47 + .36 * i], stone);
   roof(p, long + .85, wide + .94, height, false, { rise: gate ? 1.05 : 1.63, curl: .34, gable: !gate, figures: false, rafters: [oak, '#cfbfa0'] });
-  return p.build();
+  return p;
 }
 
-export function assembleVillage(group, plan, detail, roof) {
+/** 채마다, 그리고 한 채를 지으면서도 쉰다. 재질을 돌려준다. */
+export function* villageSteps(group, plan, detail, roof) {
   const { at, u, v, floor } = plan;
   const material = partsMaterial('관훈동 민씨 가옥', detail, [0, -1000, 0]);
   function place(geometry, point, toRoad) {
@@ -82,9 +83,12 @@ export function assembleVillage(group, plan, detail, roof) {
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   }
-  place(wing(roof, 10.15, 4.25, 7, 3.52, false, -5.8), at(10.25, 4.34), [-v, u]);
-  place(wing(roof, 5.9, 5.18, 4, 3.37, false, 1.475), at(14.65, 14.85), [-u, -v]);
-  place(wing(roof, 10.45, 1.46, 7, 3.04, true, -5.97), at(-1.53, 5.13), [u, v]);
+  place(yield* wing(roof, 10.15, 4.25, 7, 3.52, false, -5.8).buildSteps(), at(10.25, 4.34), [-v, u]);
+  yield;
+  place(yield* wing(roof, 5.9, 5.18, 4, 3.37, false, 1.475).buildSteps(), at(14.65, 14.85), [-u, -v]);
+  yield;
+  place(yield* wing(roof, 10.45, 1.46, 7, 3.04, true, -5.97).buildSteps(), at(-1.53, 5.13), [u, v]);
+  yield;
   const court = new Parts();
   // The ground rises about 90 cm towards the south end. The packed earth
   // meets the steps at the north wall and climbs gently to the entrance.

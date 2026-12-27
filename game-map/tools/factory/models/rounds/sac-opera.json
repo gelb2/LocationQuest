@@ -1,0 +1,38 @@
+[
+ {
+  "round": 1,
+  "part": "무대탑과 지붕",
+  "difference": "원형 지붕 뒤 무대탑과 그 오른쪽의 낮은 탑이 보인다.",
+  "photo": "https://data.si.re.kr/photo/06O04503Aa62000",
+  "before": "일반 외벽에는 갓 모양 지붕과 무대탑의 높이 차가 없었다.",
+  "after": "음악광장보다 약 39.7m와 27.5m 높은 두 탑을 놓고 지름 약 103m의 처마를 둘렀다.",
+  "view": "roof"
+ },
+ {
+  "round": 2,
+  "part": "기둥 안쪽",
+  "difference": "밝은 기둥 사이로 가로 창살과 유리가 보이고 처마 아래 격자가 원을 따라 돈다.",
+  "photo": "https://mediahub.seoul.go.kr/archives/2000496",
+  "before": "기둥 사이가 검은 빈칸처럼 보였다.",
+  "after": "7.5도 간격의 열주 안에 창과 가로 살을 세우고 처마 밑에 촘촘한 받침을 넣었다.",
+  "view": "front"
+ },
+ {
+  "round": 3,
+  "part": "북쪽 유리 통로",
+  "difference": "양 끝이 기둥 안쪽에 모이고 지붕과 본관 사이에 아래층 창이 보인다.",
+  "photo": "https://www.behance.net/gallery/20976601/Seoul-Art-Center",
+  "before": "통로 폭이 53.32m이고 원형 홀 중심에서 입구까지 55.33m여서 본관을 가렸다.",
+  "after": "낮과 밤의 북문 사진에서 폭 35.64m와 거리 66.04m를 추정했다. 문턱을 음악광장보다 7.9m 낮춰 윗창을 드러냈다.",
+  "view": "entrance"
+ },
+ {
+  "round": 4,
+  "part": "북쪽 조명",
+  "difference": "밤에는 처마 밑과 낮은 통로에 연속된 밝은 줄이 보인다.",
+  "photo": "https://koreaxdrama.blogspot.com/2013/12/opera-house.html",
+  "before": "통로 양쪽이 넓은 청색 판이고 처마 밑은 창만 밝았다.",
+  "after": "통로에 금속 틀과 유리문을 두고 기둥과 받침에도 따뜻한 빛을 넣었다. 아래 외벽은 북쪽 최저 지면보다 1.2m 깊게 내렸다.",
+  "view": "night"
+ }
+]

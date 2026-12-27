@@ -1,7 +1,8 @@
 // 정본: [종로·광화문 랜드마크](../../../../design/JONGNO-LANDMARKS-CANON.md#이름-있는-건물)
 import * as THREE from 'three';
 import outlines from './outlines.json' with { type: 'json' };
-import { Parts } from '../parts.js';
+import { Parts, PartsDraft } from '../parts.js';
+import { boxOf } from '../../mapped/area-index.js';
 import { faces, flat, footing, frontOf, glass, grid, metal, offset, panel, stone, tower } from './facade-kit.js';
 import { drawKyobo } from './buildings/kyobo.js';
 import { drawKTwin } from './buildings/k-twin.js';
@@ -68,6 +69,11 @@ const centre = ring => { const open = ring.slice(0, -1); return [open.reduce((s,
 
 /** Where each named building stands in this tile, the records it replaces, and how its front faces. */
 export function buildingPlans(local, ground, records, holds) {
+  const boxes = new Map(), within = (ring, [x, z]) => {
+    let box = boxes.get(ring);
+    if (!box) boxes.set(ring, box = boxOf({ ring }));
+    return x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3] && inside(ring, x, z);
+  };
   return Object.entries(buildings).flatMap(([name, spec]) => {
     let rings, point, removed;
     if (spec.gis) {
@@ -81,7 +87,7 @@ export function buildingPlans(local, ground, records, holds) {
       if (!holds(...point)) return [];
       rings = spec.osm.map(id => outlines[id].ring.map(([x, y]) => local(x, y)));
       const ids = new Set(spec.osm.map(id => `osm/${id[0] === 'w' ? 'way' : 'relation'}/${id.slice(1)}`));
-      removed = records.filter(item => item.ring && (ids.has(item.sourceId) || spec.also?.includes(item.sourceId) || rings.some(ring => inside(ring, ...item.point))));
+      removed = records.filter(item => item.ring && (ids.has(item.sourceId) || spec.also?.includes(item.sourceId) || rings.some(ring => within(ring, item.point))));
     }
     const floor = Math.min(...rings.map(ring => footing(ring, ground))), front = frontOf(faces(rings[0]), spec.facing);
     const shells = (removed.length ? removed : [{ id: `jongno/${name}`, point }]).map(item => ({ ...item, baseY: floor, heightM: spec.height }));
@@ -94,8 +100,13 @@ export function* jongnoBuildingSteps(group, plans, ground, material) {
   for (const plan of plans) {
     const spec = buildings[plan.name], parts = Parts.streamed();
     yield;
-    spec.draw(parts, { rings: plan.rings, floor: plan.floor, top: plan.floor + spec.height, ground, spec });
-    const mesh = new THREE.Mesh(parts.build(), material);
+    const draft = new PartsDraft(parts);
+    const steps = spec.draw(draft, { rings: plan.rings, floor: plan.floor, top: plan.floor + spec.height, ground, spec });
+    if (steps?.next) yield* steps;
+    yield;
+    yield* draft.steps();
+    yield;
+    const mesh = new THREE.Mesh(yield* parts.buildSteps(), material);
     mesh.name = 'Jongno named buildings';
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);

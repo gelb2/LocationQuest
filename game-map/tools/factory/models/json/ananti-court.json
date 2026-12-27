@@ -1,0 +1,69 @@
+{
+ "v": 1,
+ "name": "아난티 앳 강남 안마당 1층 동",
+ "landmark": "seoul-ananti-court",
+ "building": "gis_buildings/11680000075740",
+ "facing": 248.31,
+ "floors": 1,
+ "heightM": 5.25,
+ "table": [
+  {
+   "part": "안마당 1층 동",
+   "size": "약 10.0 × 4.2m, 바닥 41.38㎡, 1층",
+   "finish": "본관과 떨어진 붉은 벽돌 벽과 낮은 지붕 테",
+   "basis": "수치지도 B0010000000RIOUUX, 브이월드 항공 사진, 설계자 저층부 재료 설명",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "높이 약 5.25m, 테 안쪽의 밝은 바닥",
+   "finish": "금속 마감과 얕은 턱",
+   "basis": "한 층인 수치지도와 안마당 모서리 사진에서 추정. 문 위치는 확인하지 못했다.",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "ananti-court",
+   "at": [
+    -454.15,
+    0,
+    253.83
+   ],
+   "turn": -1.1923
+  }
+ ],
+ "ground": "조각 -8_4의 이 동 중심에 가까운 지면은 35.17m다. 윤곽에서 잰 지면은 34.89~35.52m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10241100312283 아난티 앳 강남 지상 11층, 높이 59.27m",
+  "수치지도 B0010000000RIP7J0, 11층 1327㎡ 및 B0010000000RIOUUX, 1층 41㎡",
+  "브이월드 옛 윤곽 11680000027880·11680000075740",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=1447)",
+  "https://vmspace.com/eng/project/project_view.html?base_seq=MjczNw%3D%3D",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1168010800100740006",
+  "https://www.skma.com/ko/projects/ananti-at-gangnam",
+  "https://ananti.kr/ko/ganm/gn0203"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z18 · -8_4",
+   "seen": "옥외 수영장과 큰 동 사이에서 밝은 직사각형 지붕과 주위의 가는 그림자가 보인다."
+  },
+  {
+   "face": "안마당을 내려다본 모서리",
+   "source": "https://vmspace.com/eng/report/report_view.html?base_seq=MjczNw%3D%3D",
+   "seen": "가까운 쪽에 벽돌을 쌓은 낮은 벽과 어두운 띠가 일부 보인다. 붉은 벽돌의 색과 지붕 가장자리만 참고했다.",
+   "url": "https://vmspace.com/ActiveFile/spacem.org/board_img/7246769276539ce9b29e53.jpg"
+  },
+  {
+   "face": "1층 동의 출입문과 각 벽 전체",
+   "seen": "사진 없음"
+  }
+ ]
+}

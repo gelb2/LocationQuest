@@ -17,7 +17,8 @@ export function makeRouteLine(scene, surface) {
   const line = {
     /** The whole-map view needs a wider line to stay readable. */
     follow(camera) {
-      const wanted = camera.isPerspectiveCamera ? 1 : camera.zoom < 2 ? 4.2 : 2.4;
+      const { mapHeight: height = 0 } = camera.userData ?? {};
+      const wanted = camera.isPerspectiveCamera ? height > 400 ? 4.2 : height > 110 ? 2.4 : 1 : camera.zoom < 2 ? 4.2 : 2.4;
       if (wanted === scale) return;
       scale = wanted;
       line.show(shown);

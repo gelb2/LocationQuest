@@ -1,0 +1,111 @@
+{
+  "v": 1,
+  "model": "cd-injeong-east",
+  "photos": {
+    "inj:2": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/2021063008394301.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "동행각 안쪽의 기둥과 선정전 쪽 지붕"
+    },
+    "inj:5": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611750.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "마당에서 행각 안으로 지나갈 수 있게 열린 복도"
+    },
+    "inj:6": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/2021063008394300.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "동행각 기둥과 낮은 돌 주초, 안뜰 쪽 화방벽이 없이 트인 복도, 북단 붉은 벽체와 익공"
+    },
+    "injm:1": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/2021070116122602.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "남쪽 외벽에 낮은 전돌과 고르게 선 붉은 기둥"
+    },
+    "injm:3": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613984.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "남쪽 행각 바깥의 홍색 벽과 낮은 처마"
+    },
+    "injm:6": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613987.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "동남쪽 행각의 안쪽 붉은 기둥과 벽"
+    },
+    "air": {
+      "source": "브이월드 항공 사진",
+      "face": [
+        "위"
+      ],
+      "seen": "동쪽 행각의 지붕 폭이 바뀌는 곳, 북쪽 선정전 둘레와 복도각을 이은 자리를 대조했다.",
+      "lat": 37.579368,
+      "lon": 126.991641
+    }
+  },
+  "placement": {
+    "source": "facts",
+    "at": [
+      13.02,
+      0,
+      117.98
+    ],
+    "turn": 0.1117,
+    "footIoU": 0.824,
+    "centreGapM": 0.63,
+    "bestIoU": 0.828,
+    "bestGapM": 0.88,
+    "checked": "동쪽 행각의 지붕 폭이 바뀌는 곳, 북쪽 선정전 둘레와 복도각을 이은 자리를 대조했다."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "fixes": [
+        {
+          "part": "동행각 복랑",
+          "seen": "안뜰 방향의 기둥 사이가 비었다.",
+          "photo": "inj:5",
+          "from": "벽과 창을 양쪽에 둔 행각",
+          "to": "안쪽을 열고 가운데 기둥을 더했다. 두 줄 18칸에 맞춰 바깥쪽에 광범문을 냈다.",
+          "basis": "국역 궁궐지와 실록사전 광범문 항목. 궁판의 수와 열린 각도는 추정했다."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "fixes": [
+        {
+          "part": "인정문 동쪽",
+          "seen": "남쪽 앞면은 붉은 벽 아래 낮은 전돌이 보인다.",
+          "photo": "injm:1",
+          "from": "돌과 회벽이 절반씩인 벽",
+          "to": "전돌 윗선을 벽 높이의 약 3분의 1까지 낮췄다. 붉은 벽과 가로대를 넣었다."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "fixes": [
+        {
+          "part": "선정전 쪽 담",
+          "seen": "낮은 담과 기둥 사이의 사각형을 통해 마당 건너편이 보인다.",
+          "photo": "inj:6",
+          "from": "담과 문이 번갈아 막힌 벽",
+          "to": "보이는 여섯 칸에 아래는 전돌, 위에는 밖으로 통하는 구멍을 냈다.",
+          "basis": "보이는 부분의 비율을 보고 창 크기를 정했다."
+        }
+      ]
+    }
+  ]
+}

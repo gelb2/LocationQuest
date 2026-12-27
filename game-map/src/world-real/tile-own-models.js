@@ -7,7 +7,7 @@ import { ownModels } from './street-buildings/own-models.js';
 
 function* townSteps(group, tile, { oldTown, village, town, shapes, mats, profile, planDrawn }) {
   if (village) {
-    const material = oldTown.drawVillage(group, village, mats.detail);
+    const material = yield* oldTown.drawVillageSteps(group, village, mats.detail);
     tile.light.push(() => { material.userData.dusk.value = indoors(profile()); });
     yield;
   }

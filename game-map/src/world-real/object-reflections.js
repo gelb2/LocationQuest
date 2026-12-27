@@ -59,8 +59,7 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-export function makeObjectReflections(data, pixelRatio, replaced) {
-  const points = objectReflections(data, replaced);
+export function makeObjectReflections(data, pixelRatio, replaced, points = objectReflections(data, replaced)) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(points.flatMap(item => item.point), 3));
   geometry.setAttribute('surfaceNormal', new THREE.Float32BufferAttribute(points.flatMap(item => item.normal), 3));
@@ -84,7 +83,7 @@ export function makeObjectReflections(data, pixelRatio, replaced) {
   return {
     mesh,
     tick(time, camera) {
-      mesh.visible = camera.isPerspectiveCamera;
+      mesh.visible = camera.isPerspectiveCamera && !camera.userData.mapHigh;
       uniforms.time.value = time;
     },
     light(profile) {

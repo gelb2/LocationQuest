@@ -1,8 +1,8 @@
 // 평지붕 위의 물건을 어디에 얼마나 크게 놓을지 건물에서 정한다. 정본: [화면에 드는 것](../../../design/RENDERING-STRATEGY-CANON.md)
 // 가까운 인스턴스, 합친 도형, 먼 상자, 무너질 때, 광고 자리 도구가 모두 이 자리를 읽는다.
 import { Color } from 'three';
-import { containsPoint } from '../mapped/polygon-coverage.js';
-import { hashId, isTower } from '../mapped/spatial.js';
+import { containsAt } from '../mapped/polygon-coverage.js';
+import { hashId, hashMore, hashNumber, isTower } from '../mapped/spatial.js';
 import { paletteOf, presets } from './factory/exterior.js';
 import wallLook from './factory/wall-look.json' with { type: 'json' };
 
@@ -74,6 +74,20 @@ const spot = ({ x, z, t, n }, s, d) => [x + t[0] * s + n[0] * d, z + t[1] * s + 
 /** 인스턴스의 x 축이 `[x, z]` 를 보는 각도. */
 const facing = ([x, z]) => Math.atan2(x, -z);
 
+/** 네모(가운데 x, z, 축 ax·az, 반폭 w·d)의 모서리와 변의 가운데, 네모의 가운데 아홉 점이 모두 지붕 안인지. 조각마다 수만 번 물으므로 배열을 만들지 않는다. */
+function insideRoof(item, x, z, ax, az, w, d) {
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (!containsAt(item, x + ax * w * i - az * d * j, z + az * w * i + ax * d * j)) return false;
+  return true;
+}
+/** 놓은 네모 `taken` 이 모두 `radius` 밖인지. */
+function clearOf(taken, x, z, radius) {
+  for (let i = 0; i < taken.length; i++) {
+    const own = taken[i], u = own[0], v = own[1], ax = own[2][0], az = own[2][1];
+    if (!(Math.hypot(Math.max(0, Math.abs((x - u) * ax + (z - v) * az) - own[3]), Math.max(0, Math.abs((z - v) * ax - (x - u) * az) - own[4])) >= radius)) return false;
+  }
+  return true;
+}
+
 const edgeGap = .22, stairDepth = 2.4, towerDepth = 4.6;
 
 /**
@@ -83,20 +97,17 @@ const edgeGap = .22, stairDepth = 2.4, towerDepth = 4.6;
 export function planRoof(item, seed, put, { home = false, fill = true } = {}) {
   const edges = edgesOf(item.ring), area = Math.abs(ringArea(item.ring)), floors = floorsOf(item), tint = wallTint(item);
   const taken = [];
-  const inside = (x, z, [ax, az], w, d) => {
-    for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) if (!containsPoint(item, [x + ax * w * i - az * d * j, z + az * w * i + ax * d * j])) return false;
-    return true;
-  };
+  const inside = (x, z, axis, w, d) => insideRoof(item, x, z, axis[0], axis[1], w, d);
   // 놓은 것은 방향이 있는 네모(반폭 w, d)로 적고, 그 네모에서 `radius` 안에는 다시 놓지 않는다.
-  const free = (x, z, radius) => taken.every(([u, v, [ax, az], w, d]) => Math.hypot(Math.max(0, Math.abs((x - u) * ax + (z - v) * az) - w), Math.max(0, Math.abs((z - v) * ax - (x - u) * az) - d)) >= radius);
+  const free = (x, z, radius) => clearOf(taken, x, z, radius);
   const claim = (...own) => taken.push(own);
   const plan = { area, edges, housing: undefined, tint };
   if (!edges.length) return plan;
   // 입구가 있는 벽의 반대쪽을 먼저 본다. 입구를 모르면 벽을 번호로 고른다.
   const door = item.settings?.entrance?.wall, front = edges.find(({ index }) => index === door + 1) ?? edges[(seed >>> 3) % edges.length];
-  const order = [];
+  const order = [], own = hashMore(hashId(item.id), ':roof');
   for (const edge of edges) {
-    const away = -(edge.n[0] * front.n[0] + edge.n[1] * front.n[1]), chance = k => (hashId(item.id + ':roof' + edge.index + k) % 100) / 100;
+    const away = -(edge.n[0] * front.n[0] + edge.n[1] * front.n[1]), number = hashNumber(own, edge.index), chance = k => (hashMore(number, k) % 100) / 100;
     order.push({ edge, side: 1, score: away + chance('a') * .8 }, { edge, side: -1, score: away + chance('b') * .8 }, { edge, side: 0, score: away + chance('c') * .8 - .7 });
   }
   order.sort((a, b) => b.score - a.score);
@@ -104,8 +115,8 @@ export function planRoof(item, seed, put, { home = false, fill = true } = {}) {
   function against({ edge, side }, long, deep) {
     if (edge.length < long + 2 * edgeGap) return;
     const s = side === 0 ? edge.length / 2 : side > 0 ? long / 2 + edgeGap : edge.length - long / 2 - edgeGap;
-    const [x, z] = spot(edge, s, deep / 2 + edgeGap), axis = side < 0 ? edge.t.map(v => -v) : edge.t;
-    return inside(x, z, axis, long / 2, deep / 2) && free(x, z, Math.min(long, deep) / 2) ? { x, z, axis, edge, side, long, deep, s } : undefined;
+    const { t, n } = edge, back = deep / 2 + edgeGap, x = edge.x + t[0] * s + n[0] * back, z = edge.z + t[1] * s + n[1] * back, turn = side < 0 ? -1 : 1;
+    if (insideRoof(item, x, z, t[0] * turn, t[1] * turn, long / 2, deep / 2) && clearOf(taken, x, z, Math.min(long, deep) / 2)) return { x, z, axis: side < 0 ? t.map(v => -v) : t, edge, side, long, deep, s };
   }
   function stand(kind, long, deep, model, sy, apart = 0) {
     for (const choice of order) {
@@ -168,14 +179,15 @@ export function planRoof(item, seed, put, { home = false, fill = true } = {}) {
   }
 
   /** 벽 뒤에 한 줄로 `count` 개를 놓는다. 계단실이 있는 벽부터 차례로 빈자리를 찾는다. */
+  let lines;
   plan.row = (count, step, back, radius, place) => {
     let left = count;
-    const first = housing?.edge ?? order[0].edge, lines = [first, ...order.map(({ edge }) => edge).filter((edge, i, all) => edge !== first && all.indexOf(edge) === i)];
+    lines ??= [...new Set([housing?.edge ?? order[0].edge, ...order.map(({ edge }) => edge)])];
     for (const edge of lines) {
-      const reverse = housing?.side === -1 && edge === first;
+      const reverse = housing?.side === -1 && edge === lines[0], { t, n } = edge;
       for (let s = radius + .5; s <= edge.length - radius - .5 && left; s += step) {
-        const [x, z] = spot(edge, reverse ? edge.length - s : s, back);
-        if (!inside(x, z, edge.t, radius, Math.min(radius, back - .1)) || !free(x, z, radius)) continue;
+        const along = reverse ? edge.length - s : s, x = edge.x + t[0] * along + n[0] * back, z = edge.z + t[1] * along + n[1] * back;
+        if (!insideRoof(item, x, z, t[0], t[1], radius, Math.min(radius, back - .1)) || !clearOf(taken, x, z, radius)) continue;
         place(x, z, edge.inward > 0 ? edge.t : edge.t.map(v => -v), edge);
         claim(x, z, edge.t, step / 2 - radius, .2);
         left--;

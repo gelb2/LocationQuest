@@ -20,8 +20,8 @@ export function mapMarks({ stage, world, canvas, select, lifetime, heights, plac
     gate.mark();
     if (place.id !== places.active || place.live) return;
     beacon.show(place.point);
-    const { camera, target } = cameras;
-    if (Math.abs(rise) > 3 && !camera.isPerspectiveCamera && target.x === place.point[0] && target.z === place.point[1]) cameras.focus(place);
+    const { overhead, target } = cameras;
+    if (Math.abs(rise) > 3 && overhead && target.x === place.point[0] && target.z === place.point[1]) cameras.focus(place);
   }
   return {
     route, beacon, signs,

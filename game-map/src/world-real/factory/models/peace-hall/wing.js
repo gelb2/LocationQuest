@@ -38,7 +38,7 @@ export function wing(kit, s) {
     // 칸 위의 뚫린 박공.
     const g = face(s * 30.15, 0, s, 0), holes = m.fine ? [quatrefoil(u, 30.3, .5, 2, 3, Math.PI / 2), quatrefoil(u - .95, 29.75, .34, 2, 3, Math.PI / 2), quatrefoil(u + .95, 29.75, .34, 2, 3, Math.PI / 2), quatrefoil(u, 31.6, .28, 2, 3, Math.PI / 2)] : [];
     m.plate(g, [[p + .5, 28.9], [q - .5, 28.9], [u + .2, 33.6], [u - .2, 33.6]], holes, 0, trim, { depth: .32, rim: .42, back: true });
-    m.slab(g, u - .14, u + .14, 33.4, 34.3, -.3, 0, carved, 'flrt');
+    m.slab(g, u - .14, u + .14, 33.6, 34.3, -.3, 0, carved, 'flrt');
     if (m.fine) for (const t of [-1, 1]) for (const h of [.3, .55, .8]) { const x = u + t * (pitch / 2 - .5 - .2) * (1 - h) + t * .25, y = 28.9 + 4.7 * h; m.sheet(g, [[x - .16, y - .1, -.1], [x + .2, y - .1, -.1], [x + .05, y + .45, -.1]], carved); }
   }
   string(face(s * 30.0, 0, s, 0), ...[U(start), U(far)].sort((a, b) => a - b), 29.05, 0, .35, .5);

@@ -2,6 +2,7 @@
 // 다리 기둥. 버티는 시간이 다 닳으면 무너지고 받치던 칸이 내려앉는다.
 // 상판 칸과 따로 담는다: 길 찾기·사격·시야는 기둥을 보지 않고, 전차의 몸만 그려진 기둥 자리에서 걸린다.
 import { Matrix4, Vector3 } from 'three';
+import { blank } from '../gpu-arrays.js';
 import { areaIndex, boxIndex, boxOf } from '../mapped/area-index.js';
 import { deckThickness } from '../mapped/bridge-details.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
@@ -85,7 +86,7 @@ export function standingPiers() {
   /** 무너진 기둥의 그림을 지운다. 고가의 교각은 합친 메쉬의 제 구간, 나머지는 기둥과 머리보 인스턴스다. */
   function erase(pier, group = pier.tile.group) {
     if (pier.id) {
-      for (const { at, start, count } of pier.tile.owned?.get(pier.id) ?? []) if (at.array) { at.array.fill(0, start * 3, (start + count) * 3); at.addUpdateRange(start * 3, count * 3); at.needsUpdate = true; }
+      for (const { at, start, count } of pier.tile.owned?.get(pier.id) ?? []) blank(at, start * 3, count * 3);
       return;
     }
     const [ox, oz] = pier.tile.offset, m = pierMatrix, { columns } = pier, first = columns[0], last = columns.at(-1), midX = (first.x + last.x) / 2, midZ = (first.z + last.z) / 2;

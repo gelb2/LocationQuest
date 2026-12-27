@@ -1,0 +1,50 @@
+{
+ "v": 1,
+ "name": "진관사 명부전",
+ "landmark": "gupabal-11380-33799",
+ "building": "gis_buildings/11380000337990",
+ "facing": 239.6,
+ "floors": 1,
+ "heightM": 8.7,
+ "table": [
+  {
+   "part": "평면",
+   "size": "정면 3칸 9.2m(가운데 3.7m), 측면 2칸 5.7m",
+   "finish": "화강석 기단",
+   "basis": "겨울 사진 062",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "겹처마 팔작 14.5×11m, 용마루 8.3m",
+   "finish": "청록 기와",
+   "basis": "겨울 사진 062, 여름 사진 025",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현판",
+   "size": "1.3×.5m 冥府殿",
+   "finish": "검은 판에 금색 글자",
+   "basis": "여름 사진 025",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "jinkwansa-myeongbujeon",
+   "at": [
+    -35.38,
+    -0.25,
+    347.34
+   ],
+   "turn": -1.0402
+  }
+ ]
+}

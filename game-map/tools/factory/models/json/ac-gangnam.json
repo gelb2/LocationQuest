@@ -1,0 +1,105 @@
+{
+ "v": 1,
+ "name": "AC 호텔 바이 메리어트 서울 강남",
+ "landmark": "seoul-ac-gangnam",
+ "building": "ngii/B0010000000RIRI4Y",
+ "facing": 68.68,
+ "floors": 21,
+ "heightM": 69.5,
+ "table": [
+  {
+   "part": "객실동",
+   "size": "폭 35.1m, 깊이 28.2m, 21층",
+   "finish": "한쪽 모서리를 길게 깎은 벽",
+   "basis": "수치지도 B0010000000RIRI4Y, 대장 10241100210768",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "긴 날개와 짧은 날개의 교차부",
+   "finish": "회백색 기계실과 짙은 띠",
+   "basis": "브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "2층 658.4㎡, 3~20층 각 510.5㎡, 21층 264.2㎡",
+   "finish": "2층 식당 위로 18개 층에 16실씩 둔다. 검회색 돌과 밝은 가로띠가 층마다 이어진다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "출입구와 차양",
+   "size": "앞 기둥 간격 약 5.7m",
+   "finish": "차양의 얇은 유리, 테두리와 받침을 나눈다. 앞에 AC HOTEL GANGNAM을 단다. 식당 안의 조명은 밤에 켠다.",
+   "basis": "정면과 모서리 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "사람 모양 조형물",
+   "size": "세 점, 높이 약 4~5m",
+   "finish": "길 쪽 정면 왼쪽에 둘, 오른쪽에 하나가 선다.",
+   "basis": "사진 세 장의 같은 지점에서 각 조형물의 머리와 발 위치를 구했다.",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "ac-gangnam",
+   "at": [
+    116.97,
+    0,
+    165.76
+   ],
+   "turn": 1.9429
+  }
+ ],
+ "ground": "조각 -8_6의 기준 높이 41.58m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -1.21~+1.13m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 역삼동 642, 10241100210768 지상 21층, 69.5m",
+  "수치지도 B0010000000RIRI4Y, 21층 717㎡",
+  "OpenStreetMap way/1435216628, 21층",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=395)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1168010100106420000"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z18 · -8_6",
+   "seen": "두 날개가 예각으로 만난다. 좁은 날개 쪽 지붕에 밝은 사각 옥탑과 원형 송풍구들이 보이고 대각선 쪽은 긴 숯빛 띠가 보인다."
+  },
+  {
+   "face": "테헤란로25길에서 본 출입구",
+   "source": "https://www.mk.co.kr/en/culture/11966292",
+   "seen": "두 기둥의 유리 차양과 AC HOTEL GANGNAM, 세로 간판, 청록색 AC HOTELS MARRIOTT, 사람 모양 조형물 세 점과 회전문. 햇빛이 드는 정면에서 윗층 돌판 3,314화소의 RGB 중앙값은 143·141·145, 간판 왼쪽 모서리 3,500화소는 212·205·200이다. 간판 위와 오른쪽 아래 그늘진 돌 5,359화소의 RGB 중앙값은 75·73·75다.",
+   "url": "https://wimg.mk.co.kr/news/cms/202602/19/news-p.v1.20260219.f8a164114bc0405a9ede9f32a5022695_P1.jpg"
+  },
+  {
+   "face": "오른쪽 모서리 낮 사진",
+   "source": "https://sg.trip.com/hotels/seoul-hotel-detail-84931216/ac-hotel-seoul-gangnam/photo.html",
+   "seen": "가로 석재 띠, 모서리 아래 통로, 푸른 유리창, 금속 지지대와 2층 식당 위의 나무. 그늘 아래의 돌은 두 톤의 회색이고 2층 유리에는 밝은 하늘이 비친다. 현관 위 유리 1,843화소의 RGB 중앙값은 170·190·221이다.",
+   "url": "https://ak-d.tripcdn.com/images/0201a12000a9ep7ca246B.jpg"
+  },
+  {
+   "face": "해 질 무렵의 정면과 골목",
+   "source": "https://www.tripadvisor.ca/Hotel_Review-g294197-d23765730-Reviews-Ac_Hotel_Seoul_Gangnam-Seoul.html",
+   "seen": "2층 식당의 보라색 허리띠, 안으로 들어간 모서리 창과 위쪽의 각기 다른 창 크기, 조형물 사이 화단. 밤에 보이는 식당의 따뜻한 조명은 낮 유리의 색에 넣지 않는다.",
+   "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/24/45/b2/10/ac.jpg?h=-1&s=1&w=1000"
+  },
+  {
+   "face": "옆 골목 안쪽, 맞은편 업무동에 가린 벽과 뒷면, 상층 외벽 일부",
+   "seen": "사진 없음"
+  }
+ ]
+}

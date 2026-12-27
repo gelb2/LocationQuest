@@ -1,0 +1,338 @@
+{
+  "v": 1,
+  "model": "gb-geunjeongmun",
+  "photos": {
+    "k2441:0": {
+      "url": "https://devin.aks.ac.kr/image/1f6daa63-b1ec-432a-ada5-655d8caabb9f?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "앞면",
+        "왼쪽"
+      ],
+      "seen": "두 처마가 왼편 끝에서 겹친다. 주홍 기둥 사이로 판문이 보인다."
+    },
+    "k2441:3": {
+      "url": "https://devin.aks.ac.kr/image/75dcc14d-37ef-48c9-826b-e04979ef5c4a?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "앞면"
+      ],
+      "seen": "아래층 기둥 네 개와 위층 살창이 왼쪽부터 3개, 4개, 3개씩 보인다."
+    },
+    "k2441:4": {
+      "url": "https://devin.aks.ac.kr/image/dad91aff-1716-4aed-81f7-a3d7e54144db?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "앞면",
+        "세부"
+      ],
+      "seen": "가운데 통로 위로 단청한 인방과 열린 양짝 문"
+    },
+    "k2441:5": {
+      "url": "https://devin.aks.ac.kr/image/90e3accd-4027-44c3-b1d3-553ec0c7a275?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "뒷면",
+        "왼쪽"
+      ],
+      "seen": "사진 오른쪽에 보이는 서쪽 벽과 위층 살창, 마당 쪽 두 지붕"
+    },
+    "k2441:6": {
+      "url": "https://devin.aks.ac.kr/image/cf47fbfc-0ee4-462c-8693-bee5d4ec1201?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "뒷면"
+      ],
+      "seen": "위층은 현판 없이 살창이 이어지고, 아래층에는 문 세 짝 자리가 보인다."
+    },
+    "gjm:0": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613974.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "닫은 세 문과 양쪽 화방벽의 밝기 차이"
+    },
+    "gjm:1": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613976.jpg",
+      "face": [
+        "세부"
+      ],
+      "seen": "계단 옆 돌짐승의 말린 갈기와 길게 내민 발"
+    },
+    "gjm:4": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Gyeongbokgung_-_panoramio_-_danmairen.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "가운데 어도와 양쪽 계단, 세 군데 모두 열어 둔 판문"
+    },
+    "gjm:5": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/%EA%B2%BD%EB%B3%B5%EA%B6%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EB%B0%8F_%ED%96%89%EA%B0%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EC%A0%84%EA%B2%BD.jpg/1280px-%EA%B2%BD%EB%B3%B5%EA%B6%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EB%B0%8F_%ED%96%89%EA%B0%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EC%A0%84%EA%B2%BD.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "세 문과 돌계단, 붉은 테 안에 금빛 글자가 있는 현판, 옅은 회색 마루"
+    },
+    "gjm:8": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Gyeongbokgung_Mar_2025_124.jpg/1280px-Gyeongbokgung_Mar_2025_124.jpg",
+      "face": [
+        "앞면",
+        "오른쪽"
+      ],
+      "seen": "어칸이 두 협문보다 높다. 추녀 끝에는 흰 마루 위로 작은 잡상이 보인다."
+    },
+    "gjm:12": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/%EA%B2%BD%EB%B3%B5%EA%B6%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EB%B0%8F_%ED%96%89%EA%B0%81_%EA%B7%BC%EC%A0%95%EB%AC%B8%EC%97%90%EC%84%9C_%EB%B3%B8_%EA%B7%BC%EC%A0%95%EC%A0%84.jpg/1280px-%EA%B2%BD%EB%B3%B5%EA%B6%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EB%B0%8F_%ED%96%89%EA%B0%81_%EA%B7%BC%EC%A0%95%EB%AC%B8%EC%97%90%EC%84%9C_%EB%B3%B8_%EA%B7%BC%EC%A0%95%EC%A0%84.jpg",
+      "face": [
+        "앞면",
+        "세부"
+      ],
+      "seen": "어칸 위에 아홉 칸씩 두 줄의 풍혈이 있다. 두 협문에는 더 낮게 풍혈과 홍살을 댔다. 어칸 하단은 낮은 목책으로 막았다."
+    },
+    "gjm:15": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613975.jpg",
+      "face": [
+        "뒷면",
+        "오른쪽"
+      ],
+      "seen": "뒤에서 본 두 층 처마와 측면 계단, 붉은 널벽, 위층의 네모난 살창"
+    },
+    "gjj:2": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611716.jpg",
+      "face": [
+        "뒷면"
+      ],
+      "seen": "뒷면에는 현판이 없고 세 칸의 창이 있다. 문루 왼쪽에 좁은 계단이 보인다."
+    },
+    "air": {
+      "source": "브이월드 항공 사진",
+      "face": [
+        "위"
+      ],
+      "seen": "중층 우진각 용마루, 행각보다 앞으로 나온 처마, 영제교 방향의 어도를 맞췄다.",
+      "lat": 37.577728,
+      "lon": 126.976945
+    }
+  },
+  "placement": {
+    "source": "structures",
+    "at": [
+      -276.49,
+      0,
+      308.75
+    ],
+    "turn": -0.0401,
+    "footIoU": 0.7426,
+    "centreGapM": 0.08,
+    "bestIoU": 0.7426,
+    "bestGapM": 0.47,
+    "checked": "중층 우진각 용마루, 행각보다 앞으로 나온 처마, 영제교 방향의 어도를 맞췄다."
+  },
+  "camera": {
+    "match": {
+      "photo": "gjm:5",
+      "crop": [
+        66,
+        76,
+        528,
+        304
+      ],
+      "pixels": [
+        528,
+        304
+      ],
+      "coverage": [
+        0.7348,
+        0.6579
+      ],
+      "meanPerMille": 4.7097,
+      "maxPerMille": 14.5506,
+      "eye": [
+        -0.0458,
+        2.0612,
+        28.4482
+      ],
+      "look": [
+        -0.3925,
+        11.3372,
+        -20.6826
+      ],
+      "fov": 44.058,
+      "roll": 0.013,
+      "marks": [
+        "F0-0",
+        "F0-1",
+        "E00",
+        "E01",
+        "S01",
+        "E10",
+        "E11",
+        "S11",
+        "K0-0",
+        "K0-2",
+        "P00",
+        "P01"
+      ],
+      "points": [
+        [
+          -2.754,
+          0.6,
+          3.672,
+          225,
+          245.5
+        ],
+        [
+          2.754,
+          0.6,
+          3.672,
+          308,
+          246.5
+        ],
+        [
+          -11.33,
+          7.96,
+          7.22,
+          74.5,
+          118
+        ],
+        [
+          11.33,
+          7.96,
+          7.22,
+          462.5,
+          122
+        ],
+        [
+          0,
+          7.45,
+          6.77,
+          267,
+          130
+        ],
+        [
+          -11.02,
+          12.76,
+          6.7,
+          91.5,
+          46.5
+        ],
+        [
+          11.02,
+          12.76,
+          6.7,
+          446.5,
+          54
+        ],
+        [
+          0,
+          12.28,
+          6.25,
+          270,
+          59.5
+        ],
+        [
+          -4.3,
+          15.87,
+          0,
+          213,
+          49.5
+        ],
+        [
+          4.3,
+          15.87,
+          0,
+          323.5,
+          50.5
+        ],
+        [
+          -1.391,
+          10.474,
+          4.338,
+          247.5,
+          95
+        ],
+        [
+          1.391,
+          10.474,
+          4.338,
+          288.5,
+          96.5
+        ]
+      ]
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "fixes": [
+        {
+          "part": "지붕",
+          "seen": "항공 사진에서 용마루 양 끝 사이가 약 8.6m",
+          "photo": "air",
+          "from": "용마루 7.41m",
+          "to": "용마루 8.60m",
+          "basis": "브이월드 줌 19. 수평으로 잰 길이이며 추녀와 취두의 돌출부는 제외했다."
+        },
+        {
+          "part": "판문과 풍혈",
+          "seen": "어칸 통로가 협칸보다 높다. 문인방 위에 안상 구멍이 두 줄 보인다.",
+          "photo": "gjm:12",
+          "from": "세 칸의 같은 높이로 닫힌 판문",
+          "to": "가운데 4.08m, 양옆 3.43m로 열었다. 풍혈은 어칸 한 줄 9개, 양옆 8개씩으로 추정하고 어칸 앞에 낮은 목책을 세웠다.",
+          "basis": "현재 공개된 모습에 맞췄다. 옛 정면 사진은 닫힌 문짝의 구조를 확인하는 데 썼다."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "fixes": [
+        {
+          "part": "용마루와 지붕 끝",
+          "seen": "처마와 비교하면 용마루 끝 장식이 작다. 아래 처마가 내려앉고 위층 지붕 경사가 가팔라 보였다.",
+          "photo": "gjm:5",
+          "from": "윗물매 높이 5.2m, 마루 0.8m, 취두 길이 기준 1.4m",
+          "to": "윗물매 높이 3.06m, 마루 0.51m, 취두 길이 기준 0.83m. 옆면이 얇게 용마루를 감싼다.",
+          "basis": "안 가린 12점을 같은 위치에서 재니 사진 높이에 대한 평균 차이가 3.17%에서 0.47%로 줄었다."
+        },
+        {
+          "part": "현판",
+          "seen": "위층 들보 위 자주색 테 안에 금빛 글자가 오른쪽부터 있다.",
+          "photo": "gjm:8",
+          "from": "녹색 테, 기단 위 8.79m",
+          "to": "붉은 테와 짙은 갈색 바탕. 가운데를 기단 위 10.42m까지 올리고 오른쪽부터 勤政門을 썼다."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "fixes": [
+        {
+          "part": "상층 교창",
+          "seen": "어칸 네 쪽, 양옆 세 쪽이 기둥 사이에 따로 들어간다.",
+          "photo": "k2441:3",
+          "from": "가로로 긴 띠살창",
+          "to": "빗살을 낸 3·4·3쪽의 교창. 측면도 짧은 살창으로 나눴다."
+        },
+        {
+          "part": "뒤쪽",
+          "seen": "안뜰 쪽에도 같은 수의 기둥과 창이 있고 현판이 없다.",
+          "photo": "gjj:2",
+          "from": "기둥 사이가 이어진 뒷면의 창과 닫힌 통로",
+          "to": "위층의 짧은 빗살창과 열린 세 통로가 안뜰까지 이어진다."
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "fixes": [
+        {
+          "part": "판문 윗부분",
+          "seen": "붉은 궁판과 풍혈 사이에 밝은 테가 보인다.",
+          "photo": "gjm:12",
+          "from": "풍혈을 뚫은 판의 안쪽과 표면이 같은 색",
+          "to": "풍혈의 윤곽을 따라 얇은 테를 두르고 첨차 끝의 색을 나눴다."
+        }
+      ]
+    }
+  ]
+}

@@ -25,11 +25,17 @@ export function holdTarget({ orbit, overview, board, free, ground, lower, upper 
   };
 }
 
-/** 가까이 볼 때 눈이 지붕에 가리거나 땅에 묻히지 않게 한다. 축소는 언제나 물러나고, 확대는 물러나지 않는다. */
-export function clearEye({ orbit, close, ground, hidden, inside }) {
-  const reach = new THREE.Vector3(), aim = new THREE.Vector3(NaN), stood = new THREE.Vector3(), turned = new THREE.Spherical();
-  const { position } = close, blocked = () => hidden(position, orbit.target);
-  let last = Infinity, open = false, settled = false, far;
+/** 트인 자리를 찾아 물러나 보는 가장 먼 거리(m). 여기까지 막혀 있으면 어느 쪽도 트이지 않은 골목이다. */
+const lookOut = 440;
+/** 위에서 이 거리(m)보다 멀리 두고 보면 화면 가운데가 지붕에 가려도 눈을 옮기지 않는다. 끌거나 확대할 때마다 시점이 튄다. */
+const overlook = 160;
+
+/** 가까이 볼 때 눈이 지붕에 가리거나 땅에 묻히지 않게 한다. 축소는 언제나 물러나고, 확대는 물러나지 않는다. `above()` 는 위에서 보는 모습인지다. */
+export function clearEye({ orbit, close, ground, hidden, inside, above = () => false }) {
+  const reach = new THREE.Vector3(), aim = new THREE.Vector3(NaN), stood = new THREE.Vector3(), stoodAim = new THREE.Vector3(), turned = new THREE.Spherical();
+  const { position } = close, blocked = () => hidden(position, orbit.target, above() && position.distanceTo(orbit.target) > overlook);
+  const end = () => Math.min(orbit.maxDistance, Math.max(far, lookOut));
+  let last = Infinity, open = false, settled = false, zooming = false, far;
   const ways = {
     /** 똑바로 들어 올린다. 내려다보는 기울기의 한계를 넘기면 다음 장에 되돌아와 다시 막힌다. */
     lift() {
@@ -37,7 +43,7 @@ export function clearEye({ orbit, close, ground, hidden, inside }) {
       while (position.y + 1 <= top && blocked()) position.y += 1;
     },
     /** 같은 방향으로 물러나며 트인 자리를 찾는다. 목표가 건물 안이면 당길수록 벽 속이다. */
-    back() { for (let away = far; away <= orbit.maxDistance && blocked(); away += 1) position.copy(orbit.target).addScaledVector(reach, away / far); },
+    back() { for (let away = far; away <= end() && blocked(); away += 1) position.copy(orbit.target).addScaledVector(reach, away / far); },
     /** 거리는 두고 위에서 내려다보는 쪽으로 세운다. */
     stand() {
       turned.setFromVector3(reach);
@@ -53,15 +59,15 @@ export function clearEye({ orbit, close, ground, hidden, inside }) {
     pull() { for (let part = 1; part > .25 && part * far >= orbit.minDistance && blocked(); part -= .05) position.copy(orbit.target).addScaledVector(reach, part); },
     /** 어느 쪽도 트이지 않은 골목이다. 가린 채로 물러나되 건물 속은 피한다. */
     over() {
-      for (let away = far; away <= orbit.maxDistance; away += 1) if (!inside(position.copy(orbit.target).addScaledVector(reach, away / far))) break;
+      for (let away = far; away <= end(); away += 1) if (!inside(position.copy(orbit.target).addScaledVector(reach, away / far))) break;
       settled = true;
     },
     /** 마지막으로 트여 있던 자리에 선다. */
-    stay() { position.copy(stood); },
+    stay() { position.copy(stood); orbit.target.copy(stoodAim); },
   };
   /** 막혔을 때 해 볼 차례. */
   function order() {
-    const within = inside(orbit.target), same = aim.distanceToSquared(orbit.target) < 1e-6;
+    const within = inside(orbit.target), same = zooming || aim.distanceToSquared(orbit.target) < 1e-6;
     if (same && far > last + 1e-6) return within ? ['lift', 'back', 'stand', 'turn', 'over'] : ['lift', 'stand', 'turn', 'back', 'over'];
     // 확대할 때는 들어 올리지 않는다. 들어 올리면 멀어진다.
     if (same && open && far < last - 1e-6) return within ? ['stay'] : ['stand', 'pull', 'stay'];
@@ -69,13 +75,18 @@ export function clearEye({ orbit, close, ground, hidden, inside }) {
     if (same && settled && far > last - 1e-6 && !inside(position)) return ['over'];
     return within ? ['lift', 'back', 'stand', 'turn'] : ['lift', 'pull'];
   }
-  return () => {
+  function rise() {
     far = reach.copy(position).sub(orbit.target).length();
     const tries = blocked() ? order() : [];
     settled = false;
     for (const way of tries) if (blocked()) ways[way]();
     position.y = Math.max(position.y, ground(position.x, position.z) + (position.distanceTo(orbit.target) < besideReach ? 1.5 : 3));
     aim.copy(orbit.target); last = position.distanceTo(orbit.target); open = !blocked();
-    if (open) stood.copy(position);
-  };
+    if (open) { stood.copy(position); stoodAim.copy(orbit.target); }
+  }
+  /** 확대하고 축소하는 동안에는 보는 곳이 옮겨 가도 지도를 끈 것으로 세지 않는다. */
+  rise.zooming = on => { zooming = on; };
+  /** 위에서 보다가 땅의 구도로 내려온다. 위에서 트여 있던 자리는 잊는다. 남겨 두면 내려온 것을 확대로 세어 다시 하늘로 돌려보낸다. */
+  rise.forget = () => { aim.setScalar(NaN); last = Infinity; open = settled = false; };
+  return rise;
 }

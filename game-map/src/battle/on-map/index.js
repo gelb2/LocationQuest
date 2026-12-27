@@ -13,7 +13,7 @@ import { battleStarts } from './starts.js';
 import { battleWarmth } from './warm.js';
 
 /** 화면이 부르는 함수. 전투의 켜고 끄기와 투입·재출격·무장고가 여기에 모인다. */
-function controls({ renderer, world, gate, places, flight, cameras, boards, light, veil, modeChanged }, { session, starts, staging, armory, back }) {
+function controls({ renderer, world, gate, places, flight, cameras, boards, light, veil, modeChanged }, { session, starts, staging, armory, back, warmth }) {
   /** 첫 화면의 메뉴가 선 지도를 덮는 동안 그리지 않는다. 지도와 전투는 그대로 둔다. */
   const rest = on => veil(on, 'home');
   function setBattle(on) {
@@ -30,6 +30,7 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
       battle.enter();
       gatherLights(renderer, world, battle.camera);
     } else {
+      back.drop();
       const { eye, target } = back.left();
       session.leave();
       world.releaseLaunch();
@@ -37,6 +38,7 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
       cameras.camera.layers.enable(unitLayer);
       gatherLights(renderer, world, cameras.camera);
     }
+    warmth.hide(false);
     gate.mark();
     light.relight();
   }
@@ -47,19 +49,19 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     get recoveryStart() { return session.now?.recoveryStart; },
     get tankPoint() { return session.now?.point; },
     setBattle, beginBattle, rest,
-    prepareBattle: staging.prepare, stageBattle: staging.to, stageExplore: back.stage, openArmory: armory.open,
+    prepareBattle: staging.prepare, stageBattle: staging.to, stageExplore: back.stage, readyExplore: back.begin, dropExplore: back.drop, openArmory: armory.open,
     mix(on, seconds) { session.prepared?.mix(on, seconds); },
     /** 전차 위 말풍선에 한 줄을 띄운다. */
     notice(text) { session.now?.notice(text); },
-    /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. */
-    async resortie(operation) {
+    /** 결산 판의 재출격. 전투를 내려놓고 고른 자리의 조각을 만든 뒤 같은 전투를 그 작전으로 다시 켠다. `cover` 는 덮어 둔 로딩 막이다. */
+    async resortie(operation, cover) {
       if (!session.now) return;
+      back.drop();
       session.leave();
-      // 로딩 막이 덮은 동안 보이지 않는 탐색 지도를 그리지 않는다.
-      veil(true);
-      try { await staging.to(undefined, () => {}, operation); }
-      finally { veil(false); setBattle(true); beginBattle(); }
+      try { await staging.to(undefined, () => {}, operation, cover); }
+      finally { setBattle(true); beginBattle(); }
     },
+    hideMap: warmth.hide,
     /** 작전 화면에서 고른 출발지. 비행하는 동안 그 자리와 전투를 먼저 만든다. */
     previewOperation: starts.preview,
     /** 이 작전의 출발지를 다 지어 두어 막 없이 투입할 수 있는지. */
@@ -92,8 +94,9 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
         get now() { return session.now; },
         get over() { return armory.over; },
         get starting() { return warmth.starting; },
-        /** 탐색으로 나가는 준비를 하는 중. */
+        /** 탐색으로 나가기를 기다리는 중과, 결산 판 뒤에서 미리 준비하는 중. */
         get leaving() { return back.leaving; },
+        get readying() { return back.readying; },
         get priming() { return warmth.priming; },
         get loading() { return warmth.loading; },
         settled: warmth.settled,
@@ -108,7 +111,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
           if (tiles.operation) session.prepared.deploy(tiles.operation);
         },
         ready: () => warmth.open(session.now),
-        page: controls({ ...map, renderer }, { session, starts, staging, armory, back }),
+        page: controls({ ...map, renderer }, { session, starts, staging, armory, back, warmth }),
       };
     },
   };

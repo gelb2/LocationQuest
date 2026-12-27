@@ -2,6 +2,9 @@
 // 명소 묶음의 목록(models/links/<묶음>.json)을 나가 있는 건물 설정에 잇는다. 구역 전체를 다시 발행하지 않고 목록에 적힌 건물만 바꾼다.
 //   type  : 나가 있는 공용 모형의 종류와 간판을 바꾼다(landmarks/faith.mjs retype).
 //   model : 전용 모형(models/json/<이름>.json)으로 바꾼다. settings가 있으면 그 설정을 덮어쓴다.
+//   hide  : 그 모형이 함께 대신하는 옆 건물들. 옆 건물은 지도에서 빠지고, 대표 건물의 윤곽은 absorb.py가 적은 outline(합친 윤곽)이 된다.
+//   yard  : hide 가운데 건물이 아닌 마당. 지도에서만 빼고 합친 윤곽에는 넣지 않는다.
+//   foot  : 옛 건물이 헐리고 새로 지은 건물. outline이 합친 윤곽이 아니라 모형의 발자국(models/foot/<모형>.json)이라 absorb.py가 바꾸지 않는다.
 // node game-map/tools/factory/run/link-models.mjs [묶음,묶음] [--dry]
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -25,8 +28,14 @@ export function modelText(row, standing, guided) {
   return JSON.stringify(retype(standing, row));
 }
 
-/** 건물 한 채의 새 설정. 이름을 걸지 않는 모형에는 옛 간판도 남기지 않는다. */
-export const linked = (settings, row, hash) => ({ ...settings, ...(row.args?.name === '' ? { signs: [] } : {}), ...row.settings, model: { id: 'parts:' + hash } });
+/** 건물 한 채의 새 설정. 이름을 걸지 않는 모형에는 옛 간판도 남기지 않고, 지도 코드의 옛 손모형을 가리키던 keep 표시는 뗀다. */
+export function linked({ keep, ...settings }, row, hash) {
+  const outline = row.outline && { facts: { ...settings.facts, ...row.settings?.facts, outline: row.outline } };
+  return { ...settings, ...(row.args?.name === '' ? { signs: [] } : {}), ...row.settings, ...outline, model: { id: 'parts:' + hash } };
+}
+
+/** 모형 하나에 들어간 옆 건물의 설정. */
+export const absorbed = row => ({ v: 1, part: row.key });
 
 if (process.argv[1] === new URL(import.meta.url).pathname) {
   const [names] = process.argv.slice(2).filter(text => !text.startsWith('--')), dry = process.argv.includes('--dry');
@@ -43,6 +52,12 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
       const standing = settings.model && unzip(file('models', settings.model.id.slice(6))), text = modelText(row, standing, name => readFileSync(join(here, '../models/json', name + '.json'), 'utf8')), hash = hash12(text);
       const next = linked(settings, row, hash), check = checkSettings(next);
       if (!check.ok) throw new Error(`${row.key}: 설정 형식 오류 ${JSON.stringify(check)}`);
+      if (row.hide?.length && !row.outline) throw new Error(`${row.key}: 옆 건물과 합친 윤곽이 없다. run/absorb.py를 먼저 돌린다`);
+      for (const other of row.hide ?? []) {
+        if (keys.has(other)) throw new Error(`${row.key}: 숨길 건물 ${other}에도 모형을 이었다`);
+        if (!body.buildings[other]) throw new Error(`${id}: 숨길 건물 ${other}가 없다`);
+        body.buildings[other] = absorbed(row);
+      }
       if (canonical(next) === canonical(settings)) continue;
       changed.push(row); body.buildings[row.key] = next;
       if (!dry && !existsSync(file('models', hash))) writeFileSync(file('models', hash), gzipSync(text, { level: 9 }));

@@ -12,10 +12,13 @@ export function within({ point: [x, z], toRoad: [dx, dz] }, [px, pz]) {
 }
 
 /** Whether a small fixture would stand in front of a stop or inside it. */
-export const inStop = stops => point => stops.some(stop => {
-  const [along, out] = within(stop, point);
-  return Math.abs(along) < 5.4 && out > -2.4 && out < 1.6;
-});
+export const inStop = stops => ([px, pz]) => {
+  for (let i = 0; i < stops.length; i++) {
+    const { point, toRoad } = stops[i], along = (px - point[0]) * toRoad[1] - (pz - point[1]) * toRoad[0], out = (px - point[0]) * toRoad[0] + (pz - point[1]) * toRoad[1];
+    if (Math.abs(along) < 5.4 && out > -2.4 && out < 1.6) return true;
+  }
+  return false;
+};
 
 /** Where each bus stop stands: the point on the kerb before it, the way to the road and whether the footway has room for a shelter. */
 export function stopSites(data, dense) {
@@ -29,8 +32,11 @@ export function stopSites(data, dense) {
 export function* stopSiteSteps({ manifest, street, structures, mobility, vegetation, surface, edge }, dense = false) {
   // No stop stands over a brook.
   const built = areaIndex([...structures.buildings, ...(dense ? edge?.buildings ?? [] : []), ...surface?.water ?? []]);
+  yield;
   const road = areaIndex([...street.roadSurfaces.filter(shape => shape.role !== 'sidewalk'), ...mobility.roads.filter(item => !item.recorded && !roadIsFootpath(item))]);
+  yield;
   const footway = areaIndex(street.roadSurfaces.filter(shape => shape.role === 'sidewalk'));
+  yield;
   const until = (hit, [x, z], [dx, dz], most, from = 0) => {
     for (let away = from; away <= most; away += .2) if (hit(x + dx * away, z + dz * away)) return away;
   };
@@ -73,7 +79,7 @@ export function* stopSiteSteps({ manifest, street, structures, mobility, vegetat
     const [a, b] = within(other, point);
     return Math.abs(b + 1) < 1.6 && (other.roofed ? a > -4 && a < 3 : Math.abs(a) < 1);
   };
-  const siteFor = ({ id, name, number, point, toRoad, mission }) => {
+  const siteSteps = function* ({ id, name, number, point, toRoad, mission }) {
     let way = toRoad ?? nearest(road, point).way, at = point;
     if (road(...at)) {
       // The record lies on the carriageway: the stop belongs to its nearest edge.
@@ -102,8 +108,8 @@ export function* stopSiteSteps({ manifest, street, structures, mobility, vegetat
     if (dense && mission) {
       let best = Infinity, site;
       const neighbours = placed.filter(other => Math.hypot(...within(other, origin)) < 18);
-      for (let radius = 0; radius <= 60 && radius < best; radius += 1) {
-        for (const [sx, sz] of radius ? ring : [[0, 0]]) {
+      const seek = (radius, from) => {
+        for (const [sx, sz] of radius ? ring.slice(from, from + 6) : [[0, 0]]) {
           const px = origin[0] + sx * radius, pz = origin[1] + sz * radius;
           if (built(px, pz) || walled(px, pz)) continue;
           for (const dir of [way, ...ring]) {
@@ -130,7 +136,8 @@ export function* stopSiteSteps({ manifest, street, structures, mobility, vegetat
             site = { point: [px, pz], way: dir };
           }
         }
-      }
+      };
+      for (let radius = 0; radius <= 60 && radius < best; radius += 1) for (let from = 0; from < (radius ? ring.length : 1); from += 6) { seek(radius, from); yield; }
       if (site) { origin = site.point; way = site.way; }
     }
     // A shelter moves its sign 3.05 m to the left. Check the open end as well as the seats.
@@ -148,7 +155,7 @@ export function* stopSiteSteps({ manifest, street, structures, mobility, vegetat
   };
   const sites = [];
   for (const stop of stops) {
-    sites.push(siteFor(stop));
+    sites.push(yield* siteSteps(stop));
     if (dense) yield;
   }
   return sites;

@@ -18,7 +18,8 @@ export function mountModeFade() {
     veil.hidden = false;
     try { return await change(...given); } finally { veil.hidden = true; }
   };
-  async function change(snapshot, night, sound, commit, landing = false) {
+  /** `ready` 는 메뉴 뒤에 세워 둔 지도로 바로 들어가는 전환이다. 준비할 것이 없으니 밝아지고 걷히는 시간을 줄인다. */
+  async function change(snapshot, night, sound, commit, landing = false, ready = false) {
     if (reduced.matches) {
       const image = snapshot();
       const previous = image instanceof HTMLImageElement ? image.cloneNode() : document.createElement('canvas');
@@ -40,10 +41,10 @@ export function mountModeFade() {
       }
       return;
     }
-    const opacity = night ? .85 : 1;
+    const opacity = night ? .85 : 1, [rise, fall] = ready ? [200, 400] : [350, 700];
     performance.mark('모드 전환 밝아짐');
-    sound(1.05);
-    const up = veil.animate([{ opacity: 0 }, { opacity }], { duration: 350, easing: landing ? 'ease-in' : ease, fill: 'forwards' });
+    sound((rise + fall) / 1000);
+    const up = veil.animate([{ opacity: 0 }, { opacity }], { duration: rise, easing: landing ? 'ease-in' : ease, fill: 'forwards' });
     let down;
     try {
       await up.finished;
@@ -52,7 +53,7 @@ export function mountModeFade() {
       // 새 화면의 첫 그림을 그린 다음에 걷는다. 한 번은 그리고, 한 번은 그 그림이 나온 것을 기다린다.
       await round();
       await round();
-      down = veil.animate([{ opacity }, { opacity: 0 }], { duration: 700, easing: landing ? 'ease-out' : ease, fill: 'forwards' });
+      down = veil.animate([{ opacity }, { opacity: 0 }], { duration: fall, easing: landing ? 'ease-out' : ease, fill: 'forwards' });
       performance.mark('모드 전환 걷힘');
       up.cancel();
       await down.finished;

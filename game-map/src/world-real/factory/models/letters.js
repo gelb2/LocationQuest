@@ -42,11 +42,11 @@ export function strokesOf(char) {
 }
 
 /** 벽면 f의 (u, y)를 왼쪽 아래로 하는 글자 줄. size = 글자 높이, 획 굵기는 size의 thick배. 돌려주는 값은 줄의 길이. */
-export function letters(m, f, text, u, y, w, size, color, { thick = .13, gap = .12, finish = { rough: .5, metal: .2, glow: 1.2 } } = {}) {
+export function letters(m, f, text, u, y, w, size, color, { thick = .13, gap = .12, finish = { rough: .5, metal: .2, glow: 1.2 }, strokes = strokesOf } = {}) {
   let x = u;
   for (const char of text) {
     const wide = char === ' ' ? .4 : lower[char] ? lower[char][0] + .06 : latin[char] ? .72 : 1, stretch = lower[char] ? 1 : wide * .9;
-    for (const line of strokesOf(char)) for (let i = 1; i < line.length; i++) {
+    for (const line of strokes(char)) for (let i = 1; i < line.length; i++) {
       const [ax, ay] = [x + line[i - 1][0] * size * stretch, y + line[i - 1][1] * size], [bx, by] = [x + line[i][0] * size * stretch, y + line[i][1] * size], L = Math.hypot(bx - ax, by - ay) || 1, t = size * thick / 2, p = (bx - ax) / L * t, q = (by - ay) / L * t;
       m.leaf(f, [[ax - p + q, ay - q - p, w], [bx + p + q, by + q - p, w], [bx + p - q, by + q + p, w], [ax - p - q, ay - q + p, w]], color, finish);
     }

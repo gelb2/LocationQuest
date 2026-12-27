@@ -16,7 +16,8 @@ export function anything(name = '') {
   return new Proxy(function () {}, {
     get(_, key) {
       if (key === Symbol.toPrimitive) return () => 0;
-      if (key === Symbol.iterator) return [][Symbol.iterator].bind([]);
+      // 목록으로는 비었고, `yield*` 로는 쉬지 않고 무엇이든 되는 값을 돌려준다.
+      if (key === Symbol.iterator) return () => ({ next: () => ({ done: true, value: anything(name + '()') }) });
       if (key === 'then' || key === 'isObject3D' || typeof key === 'symbol') return undefined;
       if (key === 'length' || key === 'size') return 0;
       if (!held.has(key)) held.set(key, anything(name + '.' + key));

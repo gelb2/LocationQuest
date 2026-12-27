@@ -4,6 +4,7 @@ import { hashId } from '../mapped/spatial.js';
 import { paper, sizes } from './picture-size.js';
 import { calm } from './print-sheet.js';
 import { letGo } from '../webgl-resources.js';
+import { drain } from './steps.js';
 import { R11_EAC_Format, becomePacked, packLetters, packsLetters } from '../pictures/pack.js';
 
 /** Board and lettering of the painted signs. */
@@ -149,7 +150,7 @@ export function signPaint(parameters) {
 }
 
 // 도로 글자는 서울 전체에 463자이고 한 번에 보이는 조각 16칸에는 많아야 229자다. 256칸 한 장이면 모두 담는다.
-const glyphSide = 16;
+const glyphSide = 16, atOnce = 4;
 export const glyphCell = sizes.glyph;
 
 /** 도로 글자 그림 한 장과 재질 하나. 조각은 글자 칸을 빌려 uv 만 갖고, 처음 나온 글자만 그 칸에 올린다.
@@ -166,42 +167,50 @@ export function roadWordSheet(renderer) {
   const material = roadPaint(map), source = new THREE.DataTexture(null, glyphCell, glyphCell, THREE.RGFormat), at = new THREE.Vector2();
   // 빌려 간 조각이 없는 칸은 앞에서부터 다시 쓴다. 그때까지는 올린 글자를 그대로 둔다.
   const cells = new Map(), idle = new Set(Array.from({ length: glyphSide * glyphSide }, (_, index) => ({ index, users: 0, letter: undefined })));
-  function take(letters, paint) {
-    const taken = [], uv = new Map(), fresh = [];
-    for (const letter of letters) {
-      let cell = cells.get(letter);
-      if (!cell) {
-        cell = idle.values().next().value;
-        if (!cell) continue;
-        cells.delete(cell.letter);
-        cell.letter = letter;
-        cells.set(letter, cell);
-        fresh.push(cell);
-      }
-      idle.delete(cell);
-      cell.users++;
-      taken.push(cell);
-      const column = cell.index % glyphSide, row = Math.floor(cell.index / glyphSide);
-      uv.set(letter, [column / glyphSide, row / glyphSide, (column + 1) / glyphSide, (row + 1) / glyphSide]);
-    }
+  /** 그린 글자를 칸에 올린다. 줄인 그림은 마지막 글자를 올린 뒤 한 번만 만든다. */
+  function send(fresh, paint) {
     fresh.forEach((cell, order) => {
       source.image = { data: wordPixels(paint(cell.letter), glyphCell), width: glyphCell, height: glyphCell };
-      // 줄인 그림은 마지막 글자를 올린 뒤 한 번만 만든다.
       map.generateMipmaps = order === fresh.length - 1;
       try { renderer.copyTextureToTexture(source, map, null, at.set(cell.index % glyphSide * glyphCell, Math.floor(cell.index / glyphSide) * glyphCell)); }
       finally { map.generateMipmaps = true; }
     });
-    let out = false;
-    return {
-      uv,
-      release() {
-        if (out) return;
-        out = true;
-        for (const cell of taken) if (--cell.users === 0) idle.add(cell);
-      },
-    };
+    fresh.length = 0;
   }
-  return { material, map, take };
+  /** 글자 칸을 빌린다. 새 글자 `atOnce` 개마다 올리고 쉰다. 쉬는 동안 조각이 떠나면 빌린 칸을 돌려준다. */
+  function* takeSteps(letters, paint) {
+    const taken = [], uv = new Map(), fresh = [];
+    let out = false, done = false;
+    const release = () => {
+      if (out) return;
+      out = true;
+      for (const cell of taken) if (--cell.users === 0) idle.add(cell);
+    };
+    try {
+      for (const letter of letters) {
+        let cell = cells.get(letter);
+        if (!cell) {
+          cell = idle.values().next().value;
+          if (!cell) continue;
+          cells.delete(cell.letter);
+          cell.letter = letter;
+          cells.set(letter, cell);
+          fresh.push(cell);
+        }
+        idle.delete(cell);
+        cell.users++;
+        taken.push(cell);
+        const column = cell.index % glyphSide, row = Math.floor(cell.index / glyphSide);
+        uv.set(letter, [column / glyphSide, row / glyphSide, (column + 1) / glyphSide, (row + 1) / glyphSide]);
+        // 올리지 않은 칸을 남긴 채 쉬지 않는다. 그 사이 조각이 떠나면 다음 조각은 빈 칸을 이미 그린 글자로 안다.
+        if (fresh.length === atOnce) { send(fresh, paint); yield; }
+      }
+      send(fresh, paint);
+      done = true;
+    } finally { if (!done) release(); }
+    return { uv, release };
+  }
+  return { material, map, takeSteps, take: (letters, paint) => drain(takeSteps(letters, paint)) };
 }
 
 /** Words painted on a road, from the pixels of a canvas lettered in white on nothing. Two bytes a texel keep what four did:

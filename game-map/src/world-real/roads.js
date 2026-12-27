@@ -123,7 +123,11 @@ function* kerbSteps(batch, sidewalks, carriageway, crossing, door, ground, box, 
   let looked = 0;
   for (const { ring } of sidewalks) {
     if (++looked % 64 === 0) yield;
-    if (!box || nearBox(ring, box)) kerbRing(batch, ring, carriageway, crossing, door, ground, inBox);
+    if (box && !nearBox(ring, box)) continue;
+    for (let first = 1; first < ring.length; first += 200) {
+      if (first > 1) yield;
+      kerbRing(batch, ring, first, Math.min(ring.length, first + 200), carriageway, crossing, door, ground, inBox);
+    }
   }
 }
 
@@ -139,8 +143,8 @@ function nearBox(ring, box) {
 // 경계석의 단면: [차도 쪽으로 나간 거리, 올라온 높이]. 돌 하나의 두 끝에 놓는 꼭짓점 자리는 돌마다 다시 쓴다.
 const kerbProfile = [[.10, -.06], [.08, .11], [-.10, .12], [-.42, -.02]];
 const corners = kerbProfile.map(() => [[0, 0, 0], [0, 0, 0]]);
-function kerbRing(batch, ring, carriageway, crossing, door, ground, inBox) {
-  for (let index = 1; index < ring.length; index++) {
+function kerbRing(batch, ring, first, end, carriageway, crossing, door, ground, inBox) {
+  for (let index = first; index < end; index++) {
     const a = ring[index - 1], b = ring[index], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (length < .15) continue;
     const nx = (b[1] - a[1]) / length, nz = (a[0] - b[0]) / length, count = Math.ceil(length / 3);

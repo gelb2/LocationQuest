@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { onSeason, seasonUniform } from './season.js';
+import { markMoving } from './static-cache.js';
 
 /**
  * What falls through the air around the eye: cherry petals in spring, leaves in autumn, snow in winter; nothing in summer.
@@ -46,8 +47,9 @@ export function makeWeather() {
   const points = new THREE.Points(geometry, material);
   points.frustumCulled = false;
   points.name = 'Season air';
+  markMoving(points);
   // The camera of this very drawing decides, whatever the last update said.
-  points.onBeforeRender = (renderer, scene, camera) => { air.near.value = camera.isPerspectiveCamera ? 1 : 0; air.sharp.value = renderer.getPixelRatio(); renderer.getSize(picture); air.wide.value = Math.max(.4, picture.x / Math.max(1, picture.y)); material.uniformsNeedUpdate = true; };
+  points.onBeforeRender = (renderer, scene, camera) => { air.near.value = camera.isPerspectiveCamera && !camera.userData.mapHigh ? 1 : 0; air.sharp.value = renderer.getPixelRatio(); renderer.getSize(picture); air.wide.value = Math.max(.4, picture.x / Math.max(1, picture.y)); material.uniformsNeedUpdate = true; };
   const dress = season => {
     const kind = kinds[season];
     points.visible = Boolean(kind);

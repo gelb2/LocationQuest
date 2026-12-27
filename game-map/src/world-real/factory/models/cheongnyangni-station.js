@@ -75,7 +75,7 @@ export function cheongnyangniStation(lib, place = {}) {
     // 옥상: 난간, 잔디, 검은 긴 지붕, 둥근 천창, 설비.
     const inner = { color: white, bay: 3.2, row: 5 };
     box(L, R, roof - .6, roof, B, -10.6, paving, 't'); cladding(m, north(R - .9), -109.6, -19.4, roof, band, 0, inner); cladding(m, south(L + .9), 16.3, 109.6, roof, band, 0, inner); cladding(m, at(B + .7), -41.9, 43, roof, band, 0, inner);
-    deck(m, front, L, R, band, B + .6, B + 1.1, white, steel); deck(m, front, R - .9, R - .5, band, -109.6, -19.4, white, steel); deck(m, front, L + .5, L + .9, band, -109.6, -16.3, white, steel);
+    deck(m, front, -42.1, 43.2, band, B + .6, B + 1.1, white, steel); deck(m, front, R - .9, R - .5, band, -109.6, -19.4, white, steel); deck(m, front, L + .5, L + .9, band, -109.6, -16.3, white, steel);
     for (const [x0, x1, z0, z1] of [[-43, 42, -120, -86], [42, 59, -108, -42], [-58, -44, -108, -66], [-58, -44, -62, -30], [-20, 38, -56, -50], [-2, 8, -46, -22], [39, 59, -42, -24]]) box(x0, x1, roof, roof + .12, z0, z1, lawn, 't');
     crate(m, -46, 40, roof, 52.6, -81.5, -59.5, '#6f7a7c', steel, '#33393c'); parapet(m, -46, 40, -81.5, -59.5, 52.6, 53.2, .8, '#dcdedd');
     if (m.fine) for (let x = -33; x < 40; x += 12.2) m.leaf(at(-59.4), [[x, roof, 0], [x + .2, roof, 0], [x + .2, 52.6, 0], [x, 52.6, 0]], '#4e5759', steel);
@@ -100,8 +100,8 @@ export function cheongnyangniStation(lib, place = {}) {
     // 아래층은 물러나고 둥근 기둥이 선다.
     deck(m, front, x0, x1, low, z0, z1, '#c9cdcb', matt, -1); curtain(m, at(z1 - 7), x0, x1, terrace, low, 0, { bay: 1.6, row: 2.2, tones: deep, seed: 35, lit: .35 });
     curtain(m, south(x1 - 3.2), -z1 + 7, -z0, terrace, low, 0, { bay: 1.5, row: 2.2, tones: green, frame: '#b9cdc6', seed: 36, lit: .2 });
-    for (const [x, z] of [[x1 - 1.4, z1 - 2], [x0 + 2, z1 - 2], [(x0 + x1) / 2, z1 - 2], [x1 - 1.4, z1 - 9]]) bar([x, terrace, z], [x, low, z], .62, '#b9bcba', { sides: 14, rough: .5, metal: .2 });
-    crate(m, x0 - 8, x0, 22, 23, z0, -20, '#59686a'); curtain(m, at(-20), x0 - 8, x0, terrace, 22, 0, { bay: 1.6, row: 2.2, tones: green, seed: 37 });
+    for (const [x, z] of [[x1 - 1.4, z1 - 2], [x0 + 2, z1 - 2], [(x0 + x1) / 2, z1 - 2], [x1 - 1.4, z1 - 9]]) bar([x, terrace - .03, z], [x, low, z], .62, '#b9bcba', { sides: 14, rough: .5, metal: .2 });
+    crate(m, x0 - 8, x0 + .05, 22, 23, z0, -20, '#59686a'); curtain(m, at(-20), x0 - 8, x0, terrace, 22, 0, { bay: 1.6, row: 2.2, tones: green, seed: 37 });
     // 옆벽의 차양과 앞으로 나온 유리 탑 둘, 그 사이 입구.
     blades(m, s, 21, 62, [14.4, 17.1, 19.2, 21.3, 23.4], 0, 1.1, '#cfd8d5', .14);
     for (const [a, b] of [[62, 69.5], [78, 85]]) { const out = x1 + 3; curtain(m, south(out), a, b, terrace, 30.8, 0, { ...w, seed: a }); curtain(m, at(-a), x1 - .1, out, terrace, 30.8, 0, { ...w, seed: a + 1 }); curtain(m, rear(-b), -out, -x1 + .1, terrace, 30.8, 0, { ...w, seed: a + 2 }); deck(m, front, x1, out, 30.8, -b, -a, '#6d8b85'); }
@@ -116,7 +116,7 @@ export function cheongnyangniStation(lib, place = {}) {
     const p = [[78, top + .6, -84], [86, top + .6, -90], [91, top + 4, -80], [83, top + 4, -74]].map(q => m.place(q)); m.parts.flat([0, 2, 1, 0, 3, 2].flatMap(i => p[i]), '#26313a', { rough: .2, metal: .5 });
     truss(x0, x1, z0, z1, top + .6);
     // 남쪽 아래 처마.
-    crate(m, x1 - 3.2, x1 + 2.6, terrace - .1, terrace + .25, z0, z1 - 7, '#b9b6ad', matt);
+    crate(m, x1 - 3.25, x1 + 2.6, terrace - .1, terrace + .25, z0, z1 - 7.05, '#b9b6ad', matt);
   }
 
   /** 지붕틀: 유리 상자 위에서 바깥으로 기울어 올라가는 격자판, 아래를 받치는 지그재그 보. */
@@ -155,8 +155,8 @@ export function cheongnyangniStation(lib, place = {}) {
       m.slab(g, 0, L, 35.6, 37.2, -.3, 0, beige, 'f'); m.slab(back, 0, L, roof, 37.2, 0, .3, beige, 'f');
     }
     m.floor(path, roof, slab); m.slab(south(x1), -z1, -z0, foot, 37.2, -.3, 0, beige, 'f');
-    crate(m, x1, -51, roof - .8, roof, -77.7, -60, '#a9adab', matt); for (const z of [-70, -101, -22, -118]) crate(m, -68, -61, roof, roof + 3.4, z, z + 11, '#b9b5aa', matt);
-    crate(m, -67.5, -61, roof, roof + 1, -97, -77, '#4f7d75', { rough: .2, metal: .4 });
+    crate(m, x1 + .02, -51, roof - .8, roof, -77.7, -60, '#a9adab', matt); for (const z of [-70, -101, -22, -118]) crate(m, -68, -61, roof, roof + 3.4, z, z + 11, '#b9b5aa', matt);
+    crate(m, -67.5, -61, roof, roof + 1, -89.98, -77, '#4f7d75', { rough: .2, metal: .4 });
     if (m.fine) for (let i = 0; i < 46; i++) { const x = -121 + (i * 7 % 13) * 3.9, z = -118 + Math.floor(i / 13) * 24 + (i % 2) * 5.5, tone = ['#e6e7e8', '#2b2e33', '#9aa1a8', '#d8d9da', '#3c4f78'][i * 3 % 5]; crate(m, x, x + 1.85, roof + .3, roof + 1, z, z + 4.5, tone, { rough: .25, metal: .4 }); crate(m, x + .15, x + 1.7, roof + 1, roof + 1.5, z + 1.1, z + 3.6, '#23282c', { rough: .15, metal: .4 }, tone); }
   }
 
@@ -172,8 +172,8 @@ export function cheongnyangniStation(lib, place = {}) {
     ashlar(rear(aF - .4), -aR, -edge, aT, aT + 1); ashlar(at(14.5), edge, aR, aT, terrace + 1); ashlar(south(edge), -aF, -14.5, aT, terrace + 1); deck(m, front, edge, aR, 4.6, aF - 1.6, aF, '#8b857c', matt, -1);
     curtain(m, at(aF - 1.4), edge, aR - 1.6, 0, 4.6, 0, { bay: 1.35, row: 2.3, tones: deep, seed: 51, lit: .35 }); ashlar(at(aF), aR - 1.8, aR, foot, 4.6); m.leaf(north(aR - 1.8), [[aF - 1.4, 0, 0], [aF, 0, 0], [aF, 4.6, 0], [aF - 1.4, 4.6, 0]], '#a8a29b', matt);
     // 유리문과 안내판.
-    if (m.fine) { crate(m, 74.4, 77.2, 0, 2.6, aF - 1.4, aF - 1.2, '#c9b98e', { rough: .3, metal: .6 }); for (const x of [74.6, 75.95]) m.leaf(at(aF - 1.15), [[x, .1, 0], [x + 1.05, .1, 0], [x + 1.05, 2.4, 0], [x, 2.4, 0]], '#d9c88f', { rough: .2, glow: -1 }); m.leaf(at(aF - 1.15), [[74.4, 2.8, 0], [77.2, 2.8, 0], [77.2, 3.3, 0], [74.4, 3.3, 0]], '#1d2a22', { rough: .5 }); letters(m, at(aF - 1.1), 'B2F 롯데백화점', 74.6, 2.92, 0, .26, '#f2d27a'); }
-    if (m.fine) for (const [x, z] of [[71.5, 31], [75, 31], [71.5, 25], [75, 25], [78, 25], [75, 19], [45, 12], [60, 10], [63, 17], [60, 24], [64, 27], [52, 29], [58, 29.5], [47, 27]]) { const y = x > edge ? aT : terrace; bar([x, y, z], [x, y + .55, z], .75, '#7d6f62', { sides: 10, end: .85, rough: .9, metal: 0 }); bush(x, y + .4, z, 1.05); }
+    if (m.fine) { crate(m, 74.4, 77.2, 0, 2.6, aF - 1.45, aF - 1.2, '#c9b98e', { rough: .3, metal: .6 }); for (const x of [74.6, 75.95]) m.leaf(at(aF - 1.15), [[x, .1, 0], [x + 1.05, .1, 0], [x + 1.05, 2.4, 0], [x, 2.4, 0]], '#d9c88f', { rough: .2, glow: -1 }); m.leaf(at(aF - 1.15), [[74.4, 2.8, 0], [77.2, 2.8, 0], [77.2, 3.3, 0], [74.4, 3.3, 0]], '#1d2a22', { rough: .5 }); letters(m, at(aF - 1.1), 'B2F 롯데백화점', 74.6, 2.92, 0, .26, '#f2d27a'); }
+    if (m.fine) for (const [x, z] of [[71.5, 31], [75, 31], [71.5, 25], [75, 25], [78, 25], [75, 19], [45, 12], [60, 10], [63, 17], [60, 24], [64, 27], [52, 29], [58, 29.5], [47, 27]]) { const y = x > edge ? aT : terrace; bar([x, y - .03, z], [x, y + .55, z], .75, '#7d6f62', { sides: 10, end: .85, rough: .9, metal: 0 }); bush(x, y + .4, z, 1.05); }
     // 계단: 아래 폭 11.7m, 가운데 참을 두고 두 번에 오른다. 손잡이는 구간마다 나뉘고 양쪽 벽에도 있다.
     const x0 = 87, x1 = 98.6, F = 30.9, landing = 2.2, half = m.fine ? 25 : 4, rise = terrace / half / 2, run = (F - 9 - landing) / half / 2, zAt = i => F - run * i - (i > half ? landing : 0), flights = [[0, F], [half, zAt(half) - landing]];
     for (let i = 0; i < half * 2; i++) { const z = i < half ? F - run * i : F - run * i - landing, y = rise * i, back = i === half - 1 ? run + landing : run; m.poly([[x0, y, z], [x1, y, z], [x1, y + rise, z], [x0, y + rise, z]], tread, [0, 0, 1], { shade: .68 }); m.poly([[x0, y + rise, z], [x1, y + rise, z], [x1, y + rise, z - back], [x0, y + rise, z - back]], tread, [0, 1, 0]); if (m.fine) m.leaf(at(z + .01), [[x0, y + rise - .045, 0], [x1, y + rise - .045, 0], [x1, y + rise, 0], [x0, y + rise, 0]], '#b5b3ad', { rough: .8 }); }
@@ -204,7 +204,7 @@ export function cheongnyangniStation(lib, place = {}) {
     }
     // 승강기 쪽 화강석 상자와 유리 상자.
     const c0 = 99.4, c1 = 110.4, cF = 27.8, cT = 9.8, f = at(cF); ashlar(f, c0, c0 + 1.5, foot, cT); ashlar(f, c1 - 1.9, c1, foot, cT); ashlar(f, c0 + 1.5, c1 - 1.9, 6.6, cT); ashlar(south(c0 + 1.5), -cF, -cF + 2.6, foot, 6.6); ashlar(north(c1 - 1.9), cF - 2.6, cF, foot, 6.6); deck(m, front, c0 + 1.5, c1 - 1.9, 6.6, cF - 2.6, cF, '#9a958e', matt, -1); ashlar(south(c1), -cF, 20, foot, cT); ashlar(north(c0), -20, cF, foot, cT);
-    box(c0, c1, cT - .2, cT, -20, cF, paving, 't'); curtain(m, at(cF - 2.6), c0 + 1.5, c1 - 1.9, 0, 6.6, 0, { bay: 1.2, row: 1.65, tones: deep, seed: 61, lit: .3 }); if (m.fine) { const f2 = at(cF - 2.35), sign = (a, b, c, d, tone, glow = 1) => m.leaf(f2, [[a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0]], tone, { rough: .5, glow }); sign(c0 + 1.6, c0 + 4.3, 3.15, 3.75, '#2a62b8'); sign(c0 + 4.4, c0 + 5.9, 2.6, 3.1, '#2f6fc0'); letters(m, at(cF - 2.3), '타는곳 엘리베이터', c0 + 1.75, 3.3, 0, .22, '#f2f6fa'); crate(m, c0 + 1.7, c0 + 3.9, 0, 3, cF - 2.6, cF - 2.4, '#3a4143', steel); for (const x of [c0 + 1.85, c0 + 2.85]) m.leaf(f2, [[x, .1, .02], [x + .9, .1, .02], [x + .9, 2.8, .02], [x, 2.8, .02]], '#222a2b', { rough: .1, metal: .4, glow: -.6 }); }
+    box(c0, c1, cT - .2, cT, -20, cF, paving, 't'); curtain(m, at(cF - 2.6), c0 + 1.5, c1 - 1.9, 0, 6.6, 0, { bay: 1.2, row: 1.65, tones: deep, seed: 61, lit: .3 }); if (m.fine) { const f2 = at(cF - 2.35), sign = (a, b, c, d, tone, glow = 1) => m.leaf(f2, [[a, c, 0], [b, c, 0], [b, d, 0], [a, d, 0]], tone, { rough: .5, glow }); sign(c0 + 1.6, c0 + 4.3, 3.15, 3.75, '#2a62b8'); sign(c0 + 4.4, c0 + 5.9, 2.6, 3.1, '#2f6fc0'); letters(m, at(cF - 2.3), '타는곳 엘리베이터', c0 + 1.75, 3.3, 0, .22, '#f2f6fa'); crate(m, c0 + 1.7, c0 + 3.9, 0, 3, cF - 2.65, cF - 2.4, '#3a4143', steel); for (const x of [c0 + 1.85, c0 + 2.85]) m.leaf(f2, [[x, .1, .02], [x + .9, .1, .02], [x + .9, 2.8, .02], [x, 2.8, .02]], '#222a2b', { rough: .1, metal: .4, glow: -.6 }); }
     const g0 = 99.6, g1 = 108.2, gF = 26, gB = 13.5, gT = 19.6, glass = { bay: 1.23, row: 1.63, tones: clear, frame: '#6f9b94', warped: .05 };
     curtain(m, at(gF), g0, g1, cT, gT, 0, { ...glass, seed: 62, lit: .1 }); curtain(m, south(g1), -gF, -gB, cT, gT, 0, { ...glass, seed: 63 }); curtain(m, north(g0), gB, gF, cT, gT, 0, { ...glass, seed: 64 }); curtain(m, rear(gB), -g1, -g0, cT, gT, 0, { ...glass, seed: 65 }); crate(m, g0, g1, gT, gT + .15, gB, gF, '#5f938a', { rough: .15, metal: .4 });
     if (m.fine) { letters(m, at(gF), '청량리역', 101.3, 16.5, .3, 1.2, '#f6f9f9', { thick: .16 }); letters(m, at(gF), 'Cheongnyangni Station 淸凉里驛', 100.1, 15.2, .28, .56, '#f6f9f9', { gap: .04 });
@@ -218,13 +218,13 @@ export function cheongnyangniStation(lib, place = {}) {
     // 난간: 계단 옆과 승강기 상자 위, 테라스 앞, 선로 위 광장의 앞과 옆.
     for (const [a, b] of [[[110.2, cT, 27.6], [110.2, cT, 1]], [[99.2, terrace, 9], [99.2, terrace, 3]], [[111, terrace, .5], [123.8, terrace, .5]], [[86.6, terrace, 9], [79.4, terrace, 9]]]) railing(m, a, b);
     // L65 쪽에서 건너오는 돌바닥과 흰 난간벽. 사이의 빈 자리에는 아래 마당의 나무가 있다.
-    { const x0 = 124, x1 = 184, z0 = .7, z1 = 9.4; box(x0, x1, terrace - 1.2, terrace, z0, z1, paving, 'flrtb'); for (const [f, a, b] of [[at(z1), x0, x1], [north(x0), z0, z1]]) { const g = { ...f, nx: -f.nx, nz: -f.nz, tx: -f.tx, tz: -f.tz }; m.leaf(f, [[a, terrace - 1.2, 0], [b, terrace - 1.2, 0], [b, terrace + 1.15, 0], [a, terrace + 1.15, 0]], '#dcdad5', matt); m.leaf(g, [[-b, terrace, .25], [-a, terrace, .25], [-a, terrace + 1.15, .25], [-b, terrace + 1.15, .25]], '#dcdad5', matt); deck(m, f, a, b, terrace + 1.15, -.25, 0, '#c9c6c0'); } }
+    { const x0 = 124, x1 = 184, z0 = .7, z1 = 9.4; box(x0, x1, terrace - 1.2, terrace, z0, z1, paving, 'rt'); box(180.8, x1, terrace - 1.2, terrace, z0, z1, paving, 'b'); for (const [f, a, b] of [[at(z1), x0, x1], [north(x0), z0, z1]]) { const g = { ...f, nx: -f.nx, nz: -f.nz, tx: -f.tx, tz: -f.tz }; m.leaf(f, [[a, terrace - 1.2, 0], [b, terrace - 1.2, 0], [b, terrace + 1.15, 0], [a, terrace + 1.15, 0]], '#dcdad5', matt); m.leaf(g, [[-b, terrace, .25], [-a, terrace, .25], [-a, terrace + 1.15, .25], [-b, terrace + 1.15, .25]], '#dcdad5', matt); deck(m, f, a, b, terrace + 1.15, -.25, 0, '#c9c6c0'); } }
     if (m.fine) for (const [x, h] of [[106.4, 10], [107.4, 11], [108.4, 10]]) { bar([x, terrace, -5], [x, terrace + h, -5], .07, '#dfe2e2', { end: .04 }); }
     // 선로 위 광장: 판, 옆면, 기둥, 화단, 붉은 바닥.
     const D = [[96.5, -125], [137, -125], [149, -114], [149, -61], [150.2, -33], [159, -14.7], [180.8, .7], [96.5, .7]];
     m.floor(D, terrace, paving); wallAlong(D, terrace - 2.6, terrace + .12, slab); for (const k of [1, 2, 3, 4, 5]) railing(m, [D[k][0], terrace, D[k][1]], [D[k + 1][0], terrace, D[k + 1][1]], 1.2, '#aeb4b4', 2.4);
     for (let x = 108; x < 150; x += 13) for (let z = -116; z < 0; z += 16) box(x - .6, x + .6, foot - 2, terrace - 2.4, z - .6, z + .6, slab, 'fblr');
-    for (const [a, b, c, d, finish] of [[108, 118, -18, -11, shrub], [121, 131, -18, -11, shrub], [108, 118, -30, -22, lawn], [121, 131, -30, -22, lawn], [109, 124, -52, -36, shrub], [128, 140, -46, -34, lawn], [109, 124, -100, -84, shrub], [128, 140, -104, -90, lawn], [108, 118, -120, -108, lawn], [121, 131, -120, -108, shrub], [141, 149, -98, -60, shrub]]) { box(a, b, terrace, terrace + .55, c, d, finish); for (let k = 0; k < 5; k++) { const x = a + 1.5 + (b - a - 3) * (k * .37 % 1), z = c + 1.2 + (d - c - 2.4) * (k * .61 % 1); m.tree([x, terrace + .45, z], 4.5 + k * 13 % 4, k % 3 ? 1 : 0); } }
+    for (const [a, b, c, d, finish] of [[108, 118, -18, -11, shrub], [121, 131, -18, -11, shrub], [108, 118, -30, -22, lawn], [121, 131, -30, -22, lawn], [109, 124, -52, -36, shrub], [128, 140, -46, -34, lawn], [109, 124, -100, -84, shrub], [128, 140, -104, -90, lawn], [108, 118, -120, -108, lawn], [121, 131, -120, -108, shrub], [141, 148.96, -98, -60, shrub]]) { box(a, b, terrace, terrace + .55, c, d, finish); for (let k = 0; k < 5; k++) { const x = a + 1.5 + (b - a - 3) * (k * .37 % 1), z = c + 1.2 + (d - c - 2.4) * (k * .61 % 1); m.tree([x, terrace + .45, z], 4.5 + k * 13 % 4, k % 3 ? 1 : 0); } }
     box(108, 126, terrace, terrace + .06, -80, -62, m.finish('brick', '#b07a5c', .2, .3), 't');
   }
 

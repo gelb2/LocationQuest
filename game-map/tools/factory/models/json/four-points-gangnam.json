@@ -1,0 +1,136 @@
+{
+ "v": 1,
+ "name": "포포인츠 바이 쉐라톤 서울 강남",
+ "landmark": "seoul-four-points-gangnam",
+ "building": "osm/way/899216063",
+ "facing": 204.43,
+ "floors": 21,
+ "heightM": 78,
+ "table": [
+  {
+   "part": "객실동",
+   "size": "오각 평면 최대 폭 38m, 교차로 쪽 19.3m",
+   "finish": "잘린 앞끝과 비스듬한 옆벽",
+   "basis": "OSM 899216063, 대장 10241100268155와 수치지도",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "앞 면을 따라 놓은 긴 설비 띠",
+   "finish": "낮은 난간과 회색 칸",
+   "basis": "브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "3~6층 각 533.9㎡, 8~20층 각 394.6㎡, 21층 236.3㎡",
+   "finish": "1층 로비, 2층 회의실과 3층 식당을 구분한다. 7층부터 좁아진다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "뒤 물림",
+   "size": "앞면에서 깊이 약 18.9m, 13m, 8.4m",
+   "finish": "3~6층과 8~20층, 최상층의 면적 차이를 반영했다.",
+   "basis": "층별개요의 534.1㎡, 394.6㎡, 236.3㎡와 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "커튼월",
+   "size": "유리 로비 윗선 11.18m, 정면 16칸과 위층 19줄",
+   "finish": "골마다 가로대 높이를 바꾸고 세로 핀은 지붕까지 잇는다.",
+   "basis": "교차로 정면, 논현로에서 본 사진, RATIO 설명",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "상부 격자",
+   "size": "가운데 78m, 양 끝 약 84.9m",
+   "finish": "양 끝이 높은 격자 아래 왼쪽 위에 영문 간판이 있다.",
+   "basis": "건축물대장과 전경의 유리창 비례로 잰 두 높이",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "출입구",
+   "size": "도산대로 쪽 차양 앞쪽 폭 약 9.6m",
+   "finish": "유리 모서리에 금속 틀을 접고, 왼쪽에 회전문, 가운데에 203 번지판을 단 원기둥이 선다.",
+   "basis": "입구의 차양, 원기둥과 두 면의 유리 고정점",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "four-points-gangnam",
+   "at": [
+    421.23,
+    0,
+    -33.56
+   ],
+   "turn": -0.4264
+  }
+ ],
+ "ground": "조각 -9_4의 기준 높이 26.95m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -0.61~+0.80m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10241100268155  지상 21층, 높이 78m",
+  "수치지도 B0010000000RIR8O8, 21층",
+  "OpenStreetMap way/899216063, 바닥 616㎡",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=994)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1168010700105870021",
+  "설계사 RATIO — 유리 외벽과 최상층 야외 테라스 https://ratiodesign.com/project/four-points-by-sheraton-seoul/"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z18 · -9_4",
+   "seen": "두 길이 만나는 곳에서 비스듬히 자른 면을 아래로 돌렸다. 지붕 앞쪽에 네모난 설비 칸이 늘어서고, 뒤쪽에는 그보다 좁게 짙은색 띠가 이어진다."
+  },
+  {
+   "face": "교차로 정면 전경",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "교차로 면의 세로 칸 16개, 어긋난 짧은 가로대, 위로 벌어지는 양 끝과 꼭대기 격자, 유리 로비, 왼쪽 위 표장. 낮에 청동색 유리 안쪽에서 잰 261화소의 RGB 중앙값은 147·118·100이다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10323027"
+  },
+  {
+   "face": "같은 위치 저녁",
+   "source": "https://www.marriott.com/en-us/hotels/selfg-four-points-seoul-gangnam/photos/",
+   "seen": "로비의 사선과 실내 기둥, 꼭대기에서 천장 뒤로 비치는 빛을 본다.",
+   "url": "https://cache.marriott.com/is/image/marriotts7prod/selfg-exterior-evening-3068%3AWide-Ver?fit=constrain&wid=750"
+  },
+  {
+   "face": "논현로에서 올려다본 두 면",
+   "source": "https://www.dangan-lucky.com/entry/four-point-by-marriott-seoul-gangnam",
+   "seen": "청동색 유리 앞 핀이 왼쪽으로 돌아간다. 아래에는 파란 유리 8칸과 작은 사각 고정구, 회색 표지석에 FOUR POINTS BY SHERATON SEOUL, GANGNAM이 보인다.",
+   "url": "https://cdn-ak.f.st-hatena.com/images/fotolife/d/dantra/20230528/20230528211843.jpg"
+  },
+  {
+   "face": "도산대로 출입구",
+   "source": "https://www.wanted.co.kr/wd/136118",
+   "seen": "네 색의 표장 양옆에 FOUR와 POINTS, 아래 줄은 BY SHERATON이다. 회전문 오른쪽에는 203 번지판을 단 원기둥과 지하 진입로가 있다. 현관 위 푸른 유리 13,465화소의 RGB 중앙값은 122·173·205다.",
+   "url": "https://static.wanted.co.kr/images/company/37633/68yab3jdvvgebtfi__1080_790.jpg"
+  },
+  {
+   "face": "교차로 모퉁이 야간",
+   "source": "https://www.visitgangnam.net/en/places/four-points-by-sheraton-gangnam",
+   "seen": "행인 쪽 표지석과 유리 안쪽 층 높이, 실내의 반사판과 기둥을 확인했다.",
+   "url": "https://www.visitgangnam.net/images/2022/08/2-2-0e39e5a7.jpg"
+  },
+  {
+   "face": "북쪽으로 꺾이는 뒷면 두 곳과 낮은 층의 양 끝",
+   "seen": "사진 없음"
+  }
+ ]
+}

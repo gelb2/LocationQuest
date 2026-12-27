@@ -274,6 +274,22 @@ for (const [id, name] of buildings) test(`${name}: 맞으면 자기 모형의 �
   assert.ok(tile.houses.every(b => b.state === 'intact' && b.hp === b.maxHp));
 });
 
+test('성당은 전용 모형이 이어지면 그것만 서고, 이어지지 않았거나 못 받았으면 옛 모형이 선다', () => {
+  const tileData = readTile('-12_-1'), { buildings } = tileData.structures, own = buildings.find(item => item.sourceId === 'gis_buildings/11140000094060'), without = { ...own.settings, model: undefined };
+  const stood = () => {
+    const plans = seoulPlans(tileData, groundSampler(tileData.elevation)).filter(plan => plan.name === '명동대성당'), group = new THREE.Group();
+    assert.equal(plans.length, 1, '촬영 지점의 자리는 남는다');
+    assembleSeoul(group, plans, () => 0, { solid: new THREE.MeshStandardMaterial(), sheet: { quads: () => new THREE.PlaneGeometry() }, unlit: new THREE.MeshBasicMaterial() });
+    return [group.children.length, standsIn(plans, buildings).includes(own.id)];
+  };
+  own.settings = without;
+  assert.deepEqual(stood(), [1, true]);
+  own.settings = { ...without, model: { id: 'parts:0123456789ab' } };
+  assert.deepEqual(stood(), [0, false]);
+  own.modelMissing = true;
+  assert.deepEqual(stood(), [1, true]);
+});
+
 test('명소 모형의 도형이 아직 서지 않았으면 기다리고, 세운 뒤에 무너진다', () => {
   const made = landmarks('-12_-1', ['명동대성당']), { of, crashed, items, meshes } = made, b = of(items[0].id);
   damage(b, 320);

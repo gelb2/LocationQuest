@@ -1,0 +1,418 @@
+{
+  "v": 1,
+  "model": "gb-geunjeongjeon",
+  "photos": {
+    "gjm:3": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Geunjeongjeon%2C_Seoul.jpg/1280px-Geunjeongjeon%2C_Seoul.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "월대 위에 열린 문과 어두운 창호가 보인다."
+    },
+    "gjm:11": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5f/Seoul_8.jpg/1280px-Seoul_8.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "밝은 창호 여섯 짝과 붉은 기둥, 현판 아래로 짙은 청록빛 공포"
+    },
+    "gjm:12": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/85/%EA%B2%BD%EB%B3%B5%EA%B6%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EB%B0%8F_%ED%96%89%EA%B0%81_%EA%B7%BC%EC%A0%95%EB%AC%B8%EC%97%90%EC%84%9C_%EB%B3%B8_%EA%B7%BC%EC%A0%95%EC%A0%84.jpg/1280px-%EA%B2%BD%EB%B3%B5%EA%B6%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EB%B0%8F_%ED%96%89%EA%B0%81_%EA%B7%BC%EC%A0%95%EB%AC%B8%EC%97%90%EC%84%9C_%EB%B3%B8_%EA%B7%BC%EC%A0%95%EC%A0%84.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "어칸 너머의 근정전 가운데 칸이 열려 있다."
+    },
+    "gjj:15": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611709.jpg",
+      "face": [
+        "앞면",
+        "세부"
+      ],
+      "seen": "검은 판에 노란 글씨, 붉은 테, 그 아래 마름모 모양 살창이 있다."
+    },
+    "k2442:0": {
+      "url": "https://devin.aks.ac.kr/image/d16e8a88-ce7a-4ef5-8f31-d71779286d2d?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002442",
+      "face": [
+        "앞면"
+      ],
+      "seen": "입구를 가운데에 둔 월대와 사다리꼴 답도. 초록 문이 어두운 단청 아래에 있다."
+    },
+    "k2442:1": {
+      "url": "https://devin.aks.ac.kr/image/33c387ca-a81f-4db4-b6c4-19fb4d172616?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002442",
+      "face": [
+        "앞면",
+        "오른쪽"
+      ],
+      "seen": "모서리에서 본 넓은 두 겹 처마와 위층 창, 돌난간이 둘러싼 마당"
+    },
+    "k2442:2": {
+      "url": "https://devin.aks.ac.kr/image/c119f9f9-8a36-4bc9-ae73-c1ee88a965ce?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002442",
+      "face": [
+        "세부"
+      ],
+      "seen": "모서리의 여러 단 공포는 귀기둥을 따라 비스듬하게 뻗는다."
+    },
+    "k2442:3": {
+      "url": "https://devin.aks.ac.kr/image/714e92d4-de03-4d51-a839-b9edffb9e0fd?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002442",
+      "face": [
+        "앞면",
+        "세부"
+      ],
+      "seen": "붉은 단청 틀과 어두운 판에 새긴 금빛 勤政殿. 글씨 아래에 위층 창이 보인다."
+    },
+    "k2442:4": {
+      "url": "https://devin.aks.ac.kr/image/484db577-540c-4d1e-8d95-6e54e61fded8?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002442",
+      "face": [
+        "왼쪽",
+        "세부"
+      ],
+      "seen": "기둥 옆의 여러 겹 첨차와 네모난 긴 부연. 문짝 위로 교창이 있다."
+    },
+    "k2442:5": {
+      "url": "https://devin.aks.ac.kr/image/521e4dd2-7ec0-4541-8075-cf18bc9debb6?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002442",
+      "face": [
+        "세부"
+      ],
+      "seen": "윗지붕의 잡상과 두 처마 밑에 드리운 공포, 기둥 사이의 교창"
+    },
+    "k2442:6": {
+      "url": "https://devin.aks.ac.kr/image/27774a8f-f97f-4ea5-a980-09a63dbbde5d?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002442",
+      "face": [
+        "오른쪽"
+      ],
+      "seen": "옆 다섯 칸과 두 층의 비례, 붉은 기둥 양쪽에 창이 있다."
+    },
+    "k2442:7": {
+      "url": "https://devin.aks.ac.kr/image/66a00ceb-09ce-44a6-bd8a-bbb828ea0441?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002442",
+      "face": [
+        "앞면",
+        "세부"
+      ],
+      "seen": "하단과 상단 가운데에 답도가 있고 양 옆 돌난간에는 돌짐승이 있다."
+    },
+    "k2442:8": {
+      "url": "https://devin.aks.ac.kr/image/390f4941-92eb-4ffd-8850-72365adc79e1?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002442",
+      "face": [
+        "왼쪽",
+        "세부"
+      ],
+      "seen": "모서리의 넓은 난간을 받치는 연잎과 옆에 붙은 돌짐승"
+    },
+    "gjj:0": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611710.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "열린 가운데 문과 닫힌 양옆 네 칸, 높은 기단"
+    },
+    "gjj:3": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611711.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "정면에서 본 두 단 월대, 난간과 가운데 계단. 현판은 상층 중앙에 있다."
+    },
+    "gjj:4": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611701.jpg",
+      "face": [
+        "앞면",
+        "왼쪽"
+      ],
+      "seen": "남서쪽에서 본 월대와 긴 난간, 앞쪽 현판과 서쪽 처마"
+    },
+    "gjj:5": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611708.jpg",
+      "face": [
+        "오른쪽"
+      ],
+      "seen": "합각이 보이는 옆모습, 가운데 돌계단과 좌우 난간의 서수"
+    },
+    "gjj:6": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611705.jpg",
+      "face": [
+        "세부"
+      ],
+      "seen": "둥근 돌난간과 아래 받침 돌, 계단 옆의 돌짐승"
+    },
+    "gjj:7": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611713.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "기둥 너머의 중앙부가 열려 있다. 돌계단 옆은 밝은 화강석"
+    },
+    "gjj:8": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611721.jpg",
+      "face": [
+        "세부"
+      ],
+      "seen": "석계 앞의 양옆 동물 머리와 굴곡진 소맷돌"
+    },
+    "gjj:9": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611718.jpg",
+      "face": [
+        "앞면",
+        "오른쪽"
+      ],
+      "seen": "밝은 이층 지붕의 내림마루, 합각벽, 오른쪽 벽의 큰 문, 어두운 빗살"
+    },
+    "gjj:12": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/2021062917265902.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "야간 조명이 비치는 아래층 문과 외곽 지붕"
+    },
+    "gjj:13": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611715.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "정면 하부의 짙은 녹색 꽃살문과 어칸, 위층의 짧은 창, 흰 눈 위 용마루와 취두"
+    },
+    "gjj:14": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611722.jpg",
+      "face": [
+        "앞면",
+        "세부"
+      ],
+      "seen": "검은 바탕의 빽빽한 노란 글씨 세 자와 적색 꽃무늬 테"
+    },
+    "air": {
+      "source": "브이월드 항공 사진",
+      "face": [
+        "위"
+      ],
+      "seen": "남쪽이 더 긴 두 단 월대와 동서 계단, 중층 처마 모서리와 용마루를 대조했다. 높은 마루가 사진에서 북쪽으로 밀린다.",
+      "lat": 37.578506,
+      "lon": 126.976988
+    }
+  },
+  "사진 없음": [
+    "뒷면"
+  ],
+  "placement": {
+    "source": "structures",
+    "at": [
+      -272.5,
+      -0.35,
+      218.14
+    ],
+    "turn": -0.0401,
+    "footIoU": 0.3621,
+    "centreGapM": 4.3,
+    "bestIoU": 0.3621,
+    "bestGapM": 5.38,
+    "checked": "남쪽이 더 긴 두 단 월대와 동서 계단, 중층 처마 모서리와 용마루를 대조했다. 높은 마루가 사진에서 북쪽으로 밀린다."
+  },
+  "camera": {
+    "match": {
+      "photo": "gjj:13",
+      "crop": [
+        17,
+        40,
+        600,
+        360
+      ],
+      "pixels": [
+        600,
+        360
+      ],
+      "coverage": [
+        0.9158,
+        0.7347
+      ],
+      "meanPerMille": 2.9514,
+      "maxPerMille": 6.1744,
+      "eye": [
+        -0.3337,
+        1.124,
+        76.2595
+      ],
+      "look": [
+        -0.0663,
+        8.3907,
+        26.7911
+      ],
+      "fov": 24.4199,
+      "roll": -0.0062,
+      "marks": [
+        "E00",
+        "E01",
+        "S01",
+        "E10",
+        "E11",
+        "S11",
+        "K0-0",
+        "K0-2",
+        "P00",
+        "P01",
+        "첫단서쪽",
+        "첫단동쪽"
+      ],
+      "points": [
+        [
+          -20.25,
+          11.18,
+          15.75,
+          25.5,
+          165.5
+        ],
+        [
+          20.25,
+          11.18,
+          15.75,
+          575,
+          162.5
+        ],
+        [
+          0,
+          10.21,
+          15.15,
+          300,
+          178.5
+        ],
+        [
+          -19.22,
+          18.43,
+          14.1,
+          49,
+          75
+        ],
+        [
+          19.22,
+          18.43,
+          14.1,
+          549.5,
+          74
+        ],
+        [
+          0,
+          16.6,
+          13.5,
+          299,
+          101.5
+        ],
+        [
+          -11.8,
+          26.22,
+          0,
+          174.5,
+          36.5
+        ],
+        [
+          11.8,
+          26.22,
+          0,
+          421,
+          34.5
+        ],
+        [
+          -2.125,
+          15.03,
+          10.32,
+          271.5,
+          128.5
+        ],
+        [
+          2.125,
+          15.03,
+          10.32,
+          325.5,
+          128.5
+        ],
+        [
+          -3,
+          1.35,
+          32.935,
+          246.5,
+          299
+        ],
+        [
+          3,
+          1.35,
+          32.935,
+          359.5,
+          297
+        ]
+      ]
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "fixes": [
+        {
+          "part": "지붕",
+          "seen": "항공 사진에서 용마루 양 끝 사이가 약 23.6m, 합각 아래 앞뒤 거리가 약 14.7m",
+          "photo": "air",
+          "from": "용마루 21.89m, 합각 아래 앞뒤 길이 12.15m",
+          "to": "용마루 23.60m, 합각 아래 앞뒤 길이 14.70m",
+          "basis": "브이월드 줌 19. 수평으로 잰 길이이며 추녀와 취두의 돌출부는 제외했다."
+        },
+        {
+          "part": "두 겹 지붕",
+          "seen": "윗지붕의 귀는 처마 중앙보다 훨씬 높고 아래쪽 지붕은 얕다.",
+          "photo": "gjj:13",
+          "from": "윗지붕 귀 올림 1m와 아랫지붕 높이 3.3m",
+          "to": "윗지붕 귀를 1.83m 올리고 아랫지붕 높이를 2.68m로 줄였다.",
+          "basis": "사진의 처마 가운데와 양 귀, 용마루 끝을 나란히 놓고 맞춘 모형 값이다."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "fixes": [
+        {
+          "part": "근정전 현판",
+          "seen": "검은 판과 붉은 틀, 그 아래 창이 드러난다.",
+          "photo": "gjj:15",
+          "from": "위층 창을 가리는 3.4m 판",
+          "to": "위층 기둥 머리 쪽에 4.05m 너비의 검은 판을 걸고 붉은 테 안에 금빛 글자를 넣었다."
+        },
+        {
+          "part": "꽃살문",
+          "seen": "어칸은 닫힌 문짝 네 쪽이 보인다. 다른 사진에서는 가운데를 열었다.",
+          "photo": "k2442:7",
+          "from": "모든 칸의 같은 문짝 수",
+          "to": "어칸과 협칸 네 쪽, 퇴칸 세 쪽으로 나눴다. 닫힌 상태를 썼다."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "fixes": [
+        {
+          "part": "하월대의 돌계단",
+          "seen": "가운데 봉황 부조 양옆으로 일곱 단과 난간이 있다.",
+          "photo": "k2442:7",
+          "from": "안쪽 폭 7m와 아홉 단",
+          "to": "폭 약 6m인 일곱 단으로 고치고 소맷돌과 석수, 난간을 옮겼다.",
+          "basis": "정면 사진과 항공사진에서 길이를 추정했다."
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "fixes": [
+        {
+          "part": "월대 하엽",
+          "seen": "돌기둥 사이에 잎 모양 받침이 여럿 보인다.",
+          "photo": "gjj:13",
+          "from": "한 간격에 넓은 받침 하나",
+          "to": "앞쪽은 받침을 세 곳으로 늘리고 아래와 위가 벌어지는 모양을 냈다. 현판 획도 굵게 했다."
+        }
+      ]
+    }
+  ]
+}

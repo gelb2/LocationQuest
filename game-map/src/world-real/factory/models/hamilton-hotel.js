@@ -32,7 +32,8 @@ export function hamiltonHotel(lib, place = {}) {
   wall(west(0), -39, -30.7, foot, high, grid(-39, -30.7, rooms), brick, 15);
   wall(west(-1), -30.7, -19, foot, high, grid(-30.7, -19, rooms), brick, 17);
   m.floor([[-1, -30.7], [0, -30.7], [0, -39], [21, -39], [21, -37], [35, -37], [35, -33.5], [68, -33.5], [68, -19], [-1, -19]], high - .8, green);
-  for (const [a, b, c, d] of [[0, 21, -39, -38.7], [21, 35, -37, -36.7], [35, 68, -33.5, -33.2], [0, 68, -19.3, -19], [-1, -.7, -30.7, -19], [67.7, 68, -33.2, -19.3]]) m.box(a, b, high - .9, high, c, d, trim, 'fblrt');
+  // 짙은 난간 띠는 벽돌 벽보다 3cm 나온다.
+  for (const [a, b, c, d] of [[-.03, 21.03, -39.03, -38.7], [21, 35.03, -37.03, -36.7], [35, 68.03, -33.53, -33.2], [0, 68.03, -19.3, -18.97], [-1.03, -.7, -30.73, -19], [67.7, 68.03, -33.2, -19.3]]) m.box(a, b, high - .9, high, c, d, trim, 'fblrt');
   m.box(46, 52, high - .8, high + 2, -31, -25, brick, 'fblrt');
   chillers(m, 57, 64, -30, -25, high - .8, 1.2);
 
@@ -65,7 +66,7 @@ export function hamiltonHotel(lib, place = {}) {
 
   // 옥상: 데크, 수영장, 탈의실.
   m.floor([[-1, -19], [35, -19], [35, 0], [0, 0], [0, -7.5], [-1, -7.5]], lowTop - .1, pale);
-  parapet(m, 0, 35, -18.9, 0, lowTop - .1, lowTop + .9, .3, '#9a5a3e', { rough: .85 });
+  parapet(m, .02, 34.98, -18.9, -.02, lowTop - .1, lowTop + .9, .3, '#9a5a3e', { rough: .85 });
   crate(m, 3, 24, lowTop - .1, lowTop + .45, -16, -7, white, { rough: .6 }, null);
   deck(m, front, 3, 24, lowTop + .45, -7.6, -7, white); deck(m, front, 3, 24, lowTop + .45, -16, -15.4, white); deck(m, front, 3, 3.6, lowTop + .45, -15.4, -7.6, white); deck(m, front, 23.4, 24, lowTop + .45, -15.4, -7.6, white);
   deck(m, front, 3.6, 23.4, lowTop + .3, -15.4, -7.6, '#4a97c4', { rough: .1, metal: .4 });

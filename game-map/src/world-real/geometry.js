@@ -14,6 +14,32 @@ export function triangulate(item) {
   return { points,faces };
 }
 
+/** 세모 `from` 부터 `end` 앞까지의 방향을 꼭짓점마다 더한다. */
+function addFacing(normal, at, corners, from, end) {
+  for (let i = from; i < end; i += 3) {
+    const a = corners[i] * 3, b = corners[i + 1] * 3, c = corners[i + 2] * 3;
+    const cx = at[c] - at[b], cy = at[c + 1] - at[b + 1], cz = at[c + 2] - at[b + 2], ax = at[a] - at[b], ay = at[a + 1] - at[b + 1], az = at[a + 2] - at[b + 2];
+    const x = cy * az - cz * ay, y = cz * ax - cx * az, z = cx * ay - cy * ax;
+    const a0 = normal[a] + x, a1 = normal[a + 1] + y, a2 = normal[a + 2] + z, b0 = normal[b] + x, b1 = normal[b + 1] + y, b2 = normal[b + 2] + z, c0 = normal[c] + x, c1 = normal[c + 1] + y, c2 = normal[c + 2] + z;
+    normal[a] = a0; normal[a + 1] = a1; normal[a + 2] = a2;
+    normal[b] = b0; normal[b + 1] = b1; normal[b + 2] = b2;
+    normal[c] = c0; normal[c + 1] = c1; normal[c + 2] = c2;
+  }
+}
+function unitLength(normal, from, end) {
+  for (let i = from; i < end; i += 3) {
+    const x = normal[i], y = normal[i + 1], z = normal[i + 2], share = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    normal[i] = x * share; normal[i + 1] = y * share; normal[i + 2] = z * share;
+  }
+}
+/** BufferGeometry.computeVertexNormals 와 같은 셈을 세모 만 개, 꼭짓점 삼만 개마다 쉬며 한다. 색인이 있는 도형에 쓴다. */
+export function* normalSteps(geometry) {
+  const at = geometry.attributes.position.array, corners = geometry.index.array, normal = new Float32Array(at.length);
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3));
+  for (let from = 0; from < corners.length; from += 30000) { addFacing(normal, at, corners, from, Math.min(corners.length, from + 30000)); yield; }
+  for (let from = 0; from < normal.length; from += 90000) { unitLength(normal, from, Math.min(normal.length, from + 90000)); yield; }
+}
+
 /** 전투를 켠 지도만 쓴다. `on` 이면 묶음이 건물·다리마다 자기 버텍스 구간을 `userData.owners` 에 남긴다: [주인, 시작, 개수].
  * 맞은 건물 한 채를 합친 메쉬에서 지우는 데 쓴다(battle/ruins.js). 꺼져 있으면 아무것도 남기지 않는다. */
 export const ownership = { on: false, id: undefined, cutPoints: null };
