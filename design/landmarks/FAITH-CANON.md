@@ -476,3 +476,22 @@
 사진 없는 면: 제단의 북서쪽 벽, 뒷벽의 북서쪽 절반, 북서 익랑의 뒷벽. 벽돌만 두고 창과 문을 넣지 않았다. 북서쪽 옆면은 정동길 모서리에서 비스듬히 찍은 사진 한 장으로 창과 문의 자리를 맞추었고, 북서 익랑의 창 세 개는 그 사진에서 자리를 세고 크기는 남동 익랑과 같게 했다. 뒤쪽 달림채의 북서쪽 끝은 보이지 않아 용마루를 가운데 둔 대칭으로 두었다. 마당의 쇠 종탑과 소나무, 정동길의 쇠 울타리는 넣지 않았다
 
 사진과 읽을거리: [한국민족문화대백과 서울 정동교회](https://encykorea.aks.ac.kr/Article/E0050096), [위키백과 영문 Chungdong First Methodist Church](https://en.wikipedia.org/wiki/Chungdong_First_Methodist_Church), [남동쪽 마당에서 본 모습](https://commons.wikimedia.org/wiki/File:정동교회_정문방향_사진.jpg), [남동쪽에서 본 모습](https://commons.wikimedia.org/wiki/File:Chungdong_church.jpg), [종탑](https://commons.wikimedia.org/wiki/File:Jeongdong11.jpg), [정동길에서 본 정면](https://commons.wikimedia.org/wiki/File:2009년_흐린_겨울의_정동교회.jpg), [남쪽 계단에서 본 모습](https://commons.wikimedia.org/wiki/File:20160907_정동교회.jpg), [북서쪽 옆길에서 본 모습](https://commons.wikimedia.org/wiki/File:2008년_늦가을의_정동교회.jpg)
+
+## 당고개 순교성지 한옥
+
+[한옥](../../game-map/src/world-real/factory/models/sights/danggogae.js)은 기해박해 때 천주교 신자 열 명이 순교한 자리에 있다. 재개발로 2011년에 성지를 다시 지으면서 성당은 땅 밑에 두고, 그 위 잔디 마당에 한옥과 황토 담을 두었다. 한옥은 마당을 바라보는 ㄱ자 기와집이다. 마당 서쪽과 남서쪽, 안쪽 모서리, 남쪽 끝에서 찍은 사진 여섯 장의 카메라를 함께 풀어 기둥과 창, 처마와 용마루의 자리를 맞추었다.
+
+| 부위 | 크기와 수 | 마감 | 근거 |
+| --- | --- | --- | --- |
+| 칸 | 본채 앞은 세 칸, 날개채의 서쪽 끝은 한 칸, 날개채의 남쪽 옆면은 두 칸. 칸마다 가운데에 두 짝 창이 있고 양옆은 흰 벽 | 짙은 밤색 나무, 흰 벽 | 마당 서쪽 사진, 본채 앞 사진, 안쪽 모서리 사진 |
+| 창 | 세로살 열두 줄에 가로살이 위, 가운데, 아래로 모인 세살창 | 짙은 밤색 나무, 창호지 | 본채 앞 사진, 안쪽 모서리 사진 |
+| 벽의 위와 아래 | 창 위에는 크림색 벽이 한 줄, 창 밑에는 네모 구멍을 낸 머름, 그 밑에는 흰 고막이벽 | 크림색과 흰색 회벽, 밤색 나무 | 본채 앞 사진, 안쪽 모서리 사진 |
+| 툇마루 | 날개채 서쪽 끝에서 안쪽 모서리를 지나 본채 남쪽 끝 기둥까지 이어진다. 폭 .65m, 높이 기단에서 .5m | 붉은 밤색 나무 | 마당 서쪽 사진, 안쪽 모서리 사진, 본채 앞 사진 |
+| 남쪽 문 | 두 짝 널문에 가로대 두 줄과 나무 빗장 | 짙은 밤색 나무 | 남쪽 끝 사진 |
+| 서쪽 합각 | 넓은 박공널이 거의 다 덮고 가운데 아래에 작은 세모 벽이 있다. 그 벽에 나무 십자가가 있고, 널이 만나는 자리에 쇠띠 둘 | 흰 벽, 밤색 십자가 | 마당 서쪽 사진 |
+| 남쪽 합각 | 황토색 세모 벽에 둥근 흰 판 | 황토색 벽, 흰 판 | 마당 남서쪽 사진 |
+| 마루 | 기와를 겹쳐 쌓은 용마루와 내림마루, 추녀마루. 끝에는 흰 회를 바르고 짙은 기와를 세웠다 | 짙은 회색 기와, 흰 회 | 마당 서쪽 사진, 본채 앞 사진, 남쪽 끝 사진 |
+
+사진 없는 면: 북쪽 옆면과 동쪽 뒷면, 북쪽 합각. 기둥과 흰 벽만 두고 창과 문, 무늬를 넣지 않았다. 남쪽 끝의 뒤쪽 칸은 벽의 왼쪽 일부만 보여 벽만 두었다. 남쪽 합각의 둥근 판은 무늬가 읽히지 않아 비웠다. 마당 아래 성당으로 들어가는 돌탑 문과 벽돌담은 마당보다 낮은 땅에 서 있는데, 지도의 땅은 그 자리가 마당과 .5m 차이뿐이라 넣지 않았다. 마당의 흰 성모상과 황토 담도 넣지 않았다
+
+사진과 읽을거리: [코리아넷 Danggogae Martyrs’ Shrine](https://www.korea.net/NewsFocus/HonoraryReporters/view?articleId=173191), [GCatholic 당고개 순교성지](https://gcatholic.org/churches/asia-east/65261), [마당과 한옥, 2016년](https://apinoyinkorea.blogspot.com/2016/10/catholic-pilgrimage-in-seoul-danggogae.html), [남쪽 끝과 본채 앞, 2016년](https://apinoyinkorea.blogspot.com/2019/07/danggogae-martyrs-shrine-in-seoul-and.html), [한국관광공사 사진](https://ontrip.kr/en/travel-guides/details/1935817)
