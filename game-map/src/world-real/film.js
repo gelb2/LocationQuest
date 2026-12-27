@@ -299,13 +299,13 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
   const value = item => ({ value: item });
   const shared = { depthMap: value(picture.depthTexture), toWorld: value(new THREE.Matrix4()), eye: value(new THREE.Vector3()), overview: value(false), hazeColor: value(new THREE.Color()), toScreen: value(new THREE.Matrix4()),
     sun: value(new THREE.Vector3()), sunMist: value(new THREE.Color()) };
-  const pass = (fragmentShader, uniforms, options) => new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...options });
-  const airPass = pass(airShader, {
+  const pass = (name, fragmentShader, uniforms, options) => new THREE.ShaderMaterial({ name, vertexShader, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...options });
+  const airPass = pass('Film air', airShader, {
     ...shared, shadowMap: value(null), shadowMatrix: value(sun.shadow.matrix), detail: value(detail), river: value(river),
     mist: value(new THREE.Vector4()), area: value(riverArea), texel: value(new THREE.Vector2()),
     seconds: value(0), reach: value(230), spread: value(1), riverMist: value(0), steps: value(20), corners: value(12),
   });
-  const mirrorPass = pass(mirrorShader, { ...shared, picture: value(picture.texture), detail: value(detail), skyTop: value(new THREE.Color()) }, { defines: { STEPS: 22 } });
+  const mirrorPass = pass('Film mirror', mirrorShader, { ...shared, picture: value(picture.texture), detail: value(detail), skyTop: value(new THREE.Color()) }, { defines: { STEPS: 22 } });
   // 번짐과 마지막 화면이 한 묶음의 그림을 쓴다. 탐색과 전투를 오갈 때 그림 주소를 한 곳만 고친다.
   const composite = {
     levels: value(levels.texture),
@@ -313,17 +313,17 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     mistColor: value(new THREE.Color()), mirror: value(mirror.texture),
     airTexel: value(new THREE.Vector2()), aim: value(new THREE.Vector3()), forward: value(new THREE.Vector3(0, -1, 0)), reach: value(new THREE.Vector2(drawReach * hazeFrom, drawReach)), hazeFar: value(1500), airClear: value(0), airFar: value(1500), glowAmount: value(.1), farEnd: value(0), ridgeEnd: value(0), mirrors: value(false), overviewCorners: value(.45),
   };
-  const spread = pass(spreadShader, composite);
-  const filmPass = pass(filmShader, composite, { toneMapped: true });
+  const spread = pass('Film spread', spreadShader, composite);
+  const filmPass = pass('Film picture', filmShader, composite, { toneMapped: true });
   // 휴대폰과 태블릿은 화소마다 네 번 찍는 다듬기 대신 마지막 그림에서 가장자리를 다듬는다.
   if (!picture.samples) filmPass.defines.EDGES = 1;
   if (board) {
     filmPass.defines.BOARD = 1;
     filmPass.uniforms.boardBase = value(board.base);
   }
-  const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
+  const shrink = pass('Film shrink', shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
-  const rawPass = pass('varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
+  const rawPass = pass('Film raw', 'varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
   const ends = { above: drawReach, street: drawReach };
   let laid = false, settledAt = 0;
   let wet = false, plain = false, part = 2, raw = false, over;
