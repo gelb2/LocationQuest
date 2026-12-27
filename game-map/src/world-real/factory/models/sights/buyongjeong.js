@@ -4,7 +4,7 @@ import { Mason, face } from '../mason.js';
 import { beam, doors, flat, lintel, nested, PAINT, pane, plaque, post, stairs, terrace, wings } from './parts-palace.js';
 import { crests, eaves, finial, gables, roofShape, tiles } from './roof-palace.js';
 
-const paint = { ...PAINT, panel: '#406c56', paper: '#c4cebb', door: '#346751', lattice: '#316b59', gableTrim: .204 };
+const paint = { ...PAINT, panel: '#5e7870', paper: '#c4cebb', door: '#617d73', lattice: '#647f75', gableTrim: .204 };
 const H = 1.129, ceiling = 3.252, ze = 3.69;
 const plan = [
   [-1.28, -3.65], [1.28, -3.65], [1.28, -1.28], [3.65, -1.28],
@@ -60,7 +60,7 @@ function pondWindow(m, f, x, y, w) {
 
 /** 연못 쪽은 한 단 높은 계자난간, 남쪽 반 칸은 살이 교차하는 평난간이다. */
 function pavilionRail(m, f, a, b, y, pond, short) {
-  const red = '#88372c', green = '#386c56', h = pond ? .63 : .512;
+  const red = '#895f58', green = '#386c56', h = pond ? .63 : .512;
   beam(m, f, a, b, y - .208, y + .055, -.13, .36, red, 'fu');
   if (!m.fine) {
     pane(m, f, a, b, y + .055, y + h - .092, .28, red);
@@ -86,7 +86,7 @@ function pavilionRail(m, f, a, b, y, pond, short) {
       const point = (v, w) => m.on(f, x + v, y + w * (h - .07), .272 + w * .106);
       flat(m, [point(-.04, .052), point(.04, .052), point(.029, .68), point(-.029, .68)], red);
       flat(m, [point(-.03, .67), point(.03, .67), point(.089, 1), point(-.089, 1)], red);
-      pane(m, f, x - .04, x + .04, y - .207, y + .06, .372, '#9c5034');
+      pane(m, f, x - .04, x + .04, y - .207, y + .06, .372, '#8c655b');
     }
   }
   if (!short) beam(m, f, a, b, y + h * .42, y + h * .548, .239, .298, green);

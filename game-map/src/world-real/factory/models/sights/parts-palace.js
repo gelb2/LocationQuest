@@ -328,7 +328,7 @@ export function sillWindow(m, f, u0, u1, y0, a, b, w, paint, o, leaves) {
     for (let i = 0; i < count; i++) {
       const x = lerp(u0, u1, (i + .5) / count), s = (u1 - u0) / count * .315;
       pane(m, f, x - s, x + s, a + .139, sill - .18, w + .018, '#542d26');
-      pane(m, f, x - s + .027, x + s - .027, a + .163, sill - .204, w + .026, '#839d88');
+      pane(m, f, x - s + .027, x + s - .027, a + .163, sill - .204, w + .026, paint.sillPanel ?? '#839d88');
     }
     if (row) beam(m, f, row[0], row[1], sill - .121, sill, w, w + .128, paint.post, 'ft');
   }

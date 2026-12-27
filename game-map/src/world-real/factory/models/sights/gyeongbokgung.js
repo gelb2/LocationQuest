@@ -63,6 +63,7 @@ export function geunjeongjeon(lib, place) {
   const middle = 21 * 11 / 67, end = 21 * 17 / 67;
   hall(m, {
     y: c, beasts: 7, pitch: .625, lowStop: true,
+    paint: { panel: '#586260', door: '#476967', lattice: '#426665' },
     levels: [
       { bays: [[5.23, 6.36, 6.82, 6.36, 5.23], [end, middle, middle, middle, end]], h: 5.6, r: .36, solid: true, fill: ['f', 'd', 'd', 'd'], transom: 1.1, latticePitch: .295, decor: [true, 'short', 'short', 'short'], leaves: [[3, 4, 4], [3, 2, 2]], eave: 3.3, drop: .91, bracket: { height: 1.45, out: 1.35, tiers: 3, spine: true, between: [[3, 4, 4], [2, 2, 2]] }, roof: { run: 6.6, rise: 2.68, curl: .97, sweep: .6 } },
       { bays: [[3.6, 6.36, 6.82, 6.36, 3.6], [end - 1.65, middle, middle, middle, end - 1.65]], h: 2.5, r: .3, pitch: .69, solid: true, decor: 'short', fill: ['l', 'l', 'l', 'l'], leaves: [[2, 4, 4], [2, 2, 2]], eave: 3.3, bracket: { height: 1.45, out: 1.35, tiers: 3, spine: true, between: [[2, 4, 4], [1, 2, 2]] } },

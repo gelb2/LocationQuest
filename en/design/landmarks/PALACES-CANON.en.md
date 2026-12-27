@@ -43,6 +43,47 @@ On 27 December 2026 we sampled matching surfaces in photographs and CPU renders 
 | `jkj:6` | Eaves | 33 38 24 | 16 56 47 | 46 65 46 |
 | `inj:3` | Eaves | 83 92 77 | 11 40 25 | 32 40 20 |
 
+## Timber rails and stairs, door panels and lattice
+
+Nine photographs show the wooden railings, stair risers, lower door panels and lattice of four buildings. We sampled the small inserts below the windows at Jagyeongjeon separately. The stone railings at Gyeonghoeru, the green handrails at Buyongjeong, the posts and the brackets retain their colours.
+
+The table gives median RGB values from matching surfaces. In `gbg:0`, `gjj:13`, `byj:6` and `k55385:2` we scaled the channels so the median RGB values of the granite each equal their mean. The camera and light stayed fixed across each pair of renders. To account for differences in exposure, we also compared the ratios of the two smaller channel values to the largest.
+
+| Part | Previous base colour | New base colour |
+| --- | --- | --- |
+| Gyeonghoeru rail base | `#8e4a36` | `#80554c` |
+| Gyeonghoeru risers, bottom and top | `#9f4934` `#793627` | `#95655a` `#80574c` |
+| Buyongjeong rails and supports | `#88372c` `#9c5034` | `#895f58` `#8c655b` |
+| Geunjeongjeon panel, frame and lattice | `#4f7a66` `#5f8873` `#77a08b` | `#586260` `#476967` `#426665` |
+| Buyongjeong panel, frame and lattice | `#406c56` `#346751` `#316b59` | `#5e7870` `#617d73` `#647f75` |
+| Jagyeongjeon panel, frame and lattice | `#4f7a66` `#5e8365` `#77a08b` | `#647365` `#748971` `#788b79` |
+| Jagyeongjeon sill insets | `#839d88` | `#787e69` |
+
+| Photograph | Part | Reference RGB | Render before | Render after |
+| --- | --- | --- | --- | --- |
+| `ghr:8` | Balustrade | 143 79 65 | 161 64 35 | 144 80 63 |
+| `ghr:8` | Stair risers | 161 92 75 | 161 51 26 | 158 94 74 |
+| `gbg:0` | Balustrade | 156 97 94 | 170 71 39 | 154 88 69 |
+| `gbg:0` | Stair risers | 192 95 71 | 165 53 28 | 162 97 76 |
+| `ghr:9` | Balustrade | 134 92 78 | 79 25 14 | 67 33 29 |
+| `ghr:9` | Stair risers | 60 49 47 | 62 15 7 | 62 33 29 |
+| `ghr:6` | Balustrade | 201 151 119 | 160 65 36 | 146 81 64 |
+| `ghr:6` | Stair risers | 100 84 78 | 67 24 14 | 68 36 29 |
+| `byj:6` | Balustrade | 67 41 40 | 62 10 6 | 63 35 34 |
+| `byj:6` | Lower door panel | 40 56 56 | 13 45 32 | 31 54 53 |
+| `byj:6` | Lattice | 49 72 70 | 7 41 29 | 33 58 56 |
+| `k55385:2` | Balustrade | 90 59 61 | 62 10 6 | 63 35 34 |
+| `k55385:2` | Lower door panel | 31 92 90 | 13 45 32 | 31 54 53 |
+| `k55385:2` | Lattice | 54 96 89 | 7 41 29 | 33 58 56 |
+| `gjj:13` | Lower door panel | 38 55 61 | 21 56 45 | 27 37 40 |
+| `gjj:13` | Lattice | 32 48 52 | 60 88 77 | 37 54 53 |
+| `gjj:5` | Lower door panel | 61 71 68 | 51 101 76 | 62 72 69 |
+| `gjj:5` | Lattice | 72 83 74 | 125 144 119 | 100 110 97 |
+| `jkj:6` | Sill panel | 144 155 119 | 148 172 144 | 134 137 104 |
+| `jkj:6` | Lattice | 154 181 151 | 97 144 98 | 129 151 115 |
+| `jkj:6` | Shaded sill panel | 44 53 37 | 58 86 75 | 49 59 47 |
+| `jkj:6` | Shaded lattice | 45 69 53 | 31 63 44 | 46 68 54 |
+
 ## Parts
 
 The [palace parts file](../../../game-map/src/world-real/factory/models/sights/parts-palace.js) builds each hall from its values. Stone, tiles and plaster go to the wall mesh, timber and painted work to the parts mesh, so a model is always two meshes.

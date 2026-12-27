@@ -141,7 +141,7 @@ function stair(m, x, z0, z1) {
   }
   for (let i = 0; i < count; i++) {
     m.box(x - .96, x + .96, at(i + 1), at(i), step(i), step(i + 1), timber, 't');
-    pane(m, face(x, step(i + 1), 0, 1), -.96, .96, at(i + 1), at(i), 0, '#9f4934', { upper: '#793627' });
+    pane(m, face(x, step(i + 1), 0, 1), -.96, .96, at(i + 1), at(i), 0, '#95655a', { upper: '#80574c' });
   }
   flat(m, [[x - .958, deck - .28, z0], [x + .958, deck - .28, z0], [x + .958, ground - .28, z1], [x - .958, ground - .28, z1]], '#5a4032');
   for (const s of [-1, 1]) {
@@ -306,28 +306,28 @@ function perimeter(m, f, us) {
   const w = us.at(-1);
   const end = w + .56;
   // 윗마루가 기둥 밖으로 뻗은 자리. 손스침 바로 아래에 녹청색 하엽을 대고 가는 계자각을 걸친다.
-  beam(m, f, -end, end, deck - .725, deck + .08, -.12, .56, '#8e4a36', 'fut');
-  beam(m, f, -end, end, deck + .76, deck + .856, .59, .726, '#9e654a', 'fut');
+  beam(m, f, -end, end, deck - .725, deck + .08, -.12, .56, '#80554c', 'fut');
+  beam(m, f, -end, end, deck + .76, deck + .856, .59, .726, '#896151', 'fut');
   if (!m.fine) {
     const n = Math.round(w / .66);
     for (let i = 0; i <= n; i++) {
       const u = (i * 2 / n - 1) * w;
-      pane(m, f, u - .066, u + .066, deck, deck + .78, .637, '#784333');
+      pane(m, f, u - .066, u + .066, deck, deck + .78, .637, '#755046');
     }
     return;
   }
   walkway(m, f, us);
   rosettes(m, f, us);
-  pane(m, f, -end, end, deck + .12, deck + .369, .534, '#945540');
+  pane(m, f, -end, end, deck + .12, deck + .369, .534, '#84574d');
   pane(m, f, -end, end, deck + .39, deck + .615, .517, '#374935');
   for (let i = 0; i < us.length; i++) {
     const u = us[i], n = i === 0 ? 1 : Math.round((u - us[i - 1]) / .61);
-    pane(m, f, u - .25, u + .25, deck - .716, deck + .816, .575, '#793428');
+    pane(m, f, u - .25, u + .25, deck - .716, deck + .816, .575, '#764c43');
     if (!i) continue;
     for (let j = 1; j < n; j++) {
       const x = u + j / n * (us[i - 1] - u);
       const rib = (l, r, a, b, w0, w1, color) => flat(m, [[-l, a, w0], [l, a, w0], [r, b, w1], [-r, b, w1]].map(([v, y, d]) => m.on(f, x + v, deck + y, d)), color);
-      rib(.058, .046, -.68, .676, .578, .671, '#6f3e32');
+      rib(.058, .046, -.68, .676, .578, .671, '#67463f');
       rib(.061, .168, .634, .764, .688, .7, '#82a08b');
     }
   }

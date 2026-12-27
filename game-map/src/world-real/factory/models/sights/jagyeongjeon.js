@@ -10,7 +10,7 @@ const y = 1.49, porch = 4.15, bay = 2.754, step = 3.063;
 const axis = 7.6, half = step * .5, edge = axis - half, outer = axis + half;
 const left = edge - 9 * bay, centre = (left + outer) / 2, yard = edge - bay * 3.5;
 const pitch = .62, roof = { rise: 3.564, gable: .58, curl: .67, sweep: .3, crest: .62, crestWide: .38, board: 'brick', eagle: .58 };
-const paint = { paper: '#d4d1b9', door: '#5e8365', railHeight: .664 };
+const paint = { paper: '#d4d1b9', door: '#748971', lattice: '#788b79', panel: '#647365', sillPanel: '#787e69', railHeight: .664 };
 const body = { y, pitch, beasts: 4, dragon: .578, paint };
 const level = (front, side, fill, opt = {}) => ({
   bays: [front, side], h: 3.421, square: true, r: .2, leaves: 4, transom: .43, eave: 1.6, drop: .32,
@@ -96,7 +96,7 @@ function openHall(m) {
         doors(m, f, u - .347, u + .347, y + .18, y + 2.87, .038, { ...PAINT, ...paint }, { leaves: 1, sill: .16, latticePitch: .102 });
         pane(m, f, u - .347, u + .347, y + .18, y + 2.87, -.086, '#676453');
         const p = south(2.05, mid), x = .697 * s;
-        beam(m, p, x - .274, x + .274, y + 2.72, y + 2.822, 0, 2.09, PAINT.door, 'ulrf');
+        beam(m, p, x - .274, x + .274, y + 2.72, y + 2.822, 0, 2.09, paint.door, 'ulrf');
         beam(m, p, x - .217, x + .217, y + 2.707, y + 2.72, .074, 1.91, '#d6d4b6', 'u');
       } else pane(m, f, u - .347, u + .347, y + .18, y + 2.87, 0, paint.door);
     }
