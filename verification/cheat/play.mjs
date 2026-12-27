@@ -7,6 +7,7 @@ import { webkit } from 'playwright-core';
 import { launchGameChrome } from './chrome.mjs';
 import { takeSlot } from '../../game-map/tools/capture-slot.mjs';
 import { nativeFrame } from './native-frame.mjs';
+import { countNotice } from './notices.mjs';
 import { plan } from './scenarios.mjs';
 import { extraLoops } from './argos-loop.mjs';
 import { judgeMemory, routeMemory } from './route-memory.mjs';
@@ -23,7 +24,7 @@ const available = plan.flatMap(test => test.id === 'loop' ? [test, ...extraLoops
 assert.ok(ids.every(id => available.some(test => test.id === id)), '알 수 없는 검사 경로');
 const cases = available.filter(test => (ids.length ? ids.includes(test.id) : plan.includes(test))
   || allRoutes && test.conditions.route);
-const results = cases.map(({ id, title, conditions }) => ({ id, title, conditions, status: 'pending', evidence: [], captures: [], errors: [] }));
+const results = cases.map(({ id, title, conditions }) => ({ id, title, conditions, status: 'pending', evidence: [], captures: [], errors: [], notices: {} }));
 assert.ok(results.length);
 mkdirSync(out, { recursive: true });
 const log = join(out, engine + '.json');
@@ -84,14 +85,14 @@ try {
         await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
       page.setDefaultTimeout(30000);
       // 크기 관찰자의 알림은 남은 알림을 다음 장에 넘긴다는 뜻이고, 화면은 멈추지 않는다. WebKit은 이 알림을 stack이 빈 예외로 준다.
-      page.on('pageerror', e => { if (!/^ResizeObserver loop/.test(e.message)) error(e.name + ': ' + e.message + '\n' + (e.stack ?? '')); });
+      page.on('pageerror', e => { if (countNotice(row.notices, e.message)) save(); else error((e.name + ': ' + e.message + '\n' + (e.stack ?? '')).trim() + ' ' + page.url()); });
       page.on('crash', () => error('브라우저 중단'));
       page.on('response', r => {
         const url = new URL(r.url());
         if (r.status() >= 400) error(r.status() + ' ' + url.pathname);
       });
       page.on('console', m => {
-        if (m.type() === 'error' || /GL_INVALID|INVALID_OPERATION|WebGL: INVALID|context lost|셰이더 링크 오류|not big enough/i.test(m.text())) error(m.text());
+        if (m.type() === 'error' || /GL_INVALID|INVALID_OPERATION|WebGL: INVALID|context lost|셰이더 링크 오류|not big enough/i.test(m.text())) error(m.text() || '빈 콘솔 오류 ' + JSON.stringify(m.location()));
       });
       const start = async path => {
         const url = new URL(path, origin);
@@ -126,7 +127,7 @@ try {
       await context?.close().catch(error);
       row.wallMs = Date.now() - began;
       row.status = row.errors.length ? 'failed' : 'passed';
-      console.log(row.status, row.wallMs + 'ms', row.errors.slice(0, 2).map(e => e.slice(0, 170)));
+      console.log(row.status, row.wallMs + 'ms', row.errors.slice(0, 2).map(e => e.slice(0, 170)), row.notices);
       save();
     }
   }

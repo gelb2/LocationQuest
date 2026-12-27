@@ -9,6 +9,7 @@ import { launchGameChrome } from './chrome.mjs';
 import { holdGpu } from './gpu-lock.mjs';
 import { battlePath, serveCheat } from './serve.mjs';
 import { arsenalSheet } from './arsenal-sheet.mjs';
+import { countNotice } from './notices.mjs';
 
 const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1];
 const engine = args.includes('webkit') ? 'webkit' : 'chrome', only = value('only')?.split(',');
@@ -25,14 +26,14 @@ const stop = async status => { clearInterval(memoryTimer); try { await browser?.
 process.once('SIGINT', () => stop(130)); process.once('SIGTERM', () => stop(143)); process.once('SIGALRM', () => stop(142));
 const timer = setTimeout(() => { console.error('제한 시간을 넘겨 끝냅니다.'); void finish('제한 시간 초과'); }, limit);
 let page, monitor, finished = false;
-const outside = [], told = [], pictures = [], memory = [];
+const notices = {}, outside = [], told = [], pictures = [], memory = [];
 async function finish(problem) {
   if (finished) return;
   finished = true;
   clearTimeout(timer); clearInterval(memoryTimer);
   let result;
   try { result = await Promise.race([page.evaluate(() => window.__lqCheat?.report), new Promise((_, no) => setTimeout(no, 5000))]); } catch { /* 탭이 멎었다 */ }
-  const whole = { engine, phone, slow, only, problem, ...result ?? { rows: told }, outside, pictures, process: memory };
+  const whole = { engine, phone, slow, only, problem, ...result ?? { rows: told }, outside, notices, pictures, process: memory };
   for (const row of [whole.base, ...whole.rows ?? []]) if (row) {
     const own = memory.filter(each => each.id === row.id), most = key => own.length ? Math.max(...own.map(each => each[key] ?? 0)) || null : null;
     row.process = { webMiB: most('webMiB'), gpuMiB: most('gpuMiB') };
@@ -65,11 +66,13 @@ try {
     };
   });
   if (slow > 1) await (await context.newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate: slow });
-  page.on('pageerror', error => outside.push(String(error.stack ?? error).slice(0, 500)));
+  page.on('pageerror', error => { if (!countNotice(notices, error.message)) outside.push(String(error.stack || error).slice(0, 500)); });
   page.on('console', line => { const text = line.text(); if (text.startsWith('[치트 항목] ')) told.push(JSON.parse(text.slice(8))); });
   page.on('crash', () => { outside.push('탭이 죽음'); void finish('탭이 죽음'); });
   page.on('response', answer => { if (answer.status() >= 400) outside.push(answer.status() + ' ' + new URL(answer.url()).pathname); });
   const began = Date.now();
+  // 페이지가 스스로 그만둔 요청은 빼고, 연결이 끊긴 요청은 몇 초에 무엇이었는지 적는다.
+  page.on('requestfailed', request => { const why = request.failure()?.errorText ?? ''; if (!/abort|cancel/i.test(why)) outside.push(`${why} ${new URL(request.url()).pathname} ${((Date.now() - began) / 1000).toFixed(1)}초`); });
   await page.goto(`http://127.0.0.1:${port}${battlePath}&seed=2`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__lqCheat && window.__lqCheat.state().clock > 1 && document.querySelector('#overlay').hidden, null, { timeout: 120000, polling: 250 });
   console.log('전투가 열리기까지', ((Date.now() - began) / 1000).toFixed(1), '초');
