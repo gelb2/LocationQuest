@@ -38,7 +38,7 @@ test('모형으로 바뀐 나무의 그림은 게임이 화소를 모두 버리�
   const camera = new THREE.PerspectiveCamera();
   camera.position.set(0, 5, 20); camera.updateMatrixWorld();
   for (let time = 0; time < 4; time += .1) trees.update(camera, time, new THREE.Vector3(0, 0, time / 10), time);
-  assert.deepEqual([...far.geometry.attributes.lodDither.array], [-2, -1]);
+  assert.deepEqual([...far.geometry.attributes.lodDither.array], [-2, -2, -2, -2, -1, -1, -1, -1]);
 });
 test('절반 거리에서는 모형을 접고 그 자리의 그림을 모두 보인다', () => {
   const picture = treeHalf.vertex(compiled(far.material).vertexShader), models = [leaves, trunk].map(mesh => treeHalf.vertex(compiled(mesh.material).vertexShader));

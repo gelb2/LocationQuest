@@ -586,9 +586,11 @@ export function spanSender(renderer, within, region) {
   }
   const target = () => renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).height;
   const after = () => { now = set = undefined; alone = 0; };
+  /** 거리와 가림을 스스로 가리는 묶음(tree-patches.js)이 이번 카메라에 쓰지 않을 구간을 `spans.asleep` 에 적는다. 그림자에는 카메라를 주지 않는다. */
+  const settle = (mesh, camera) => mesh.geometry.userData.spans?.pick?.(camera);
   function hang(mesh) {
-    mesh.onBeforeRender = (_, scene, camera) => choose(mesh, camera, target(), within, mesh.userData.coverSide);
-    mesh.onBeforeShadow = (_, object, camera, shadowCamera) => choose(mesh, shadowCamera, target());
+    mesh.onBeforeRender = (_, scene, camera) => { settle(mesh, camera); choose(mesh, camera, target(), within, mesh.userData.coverSide); };
+    mesh.onBeforeShadow = (_, object, camera, shadowCamera) => { settle(mesh); choose(mesh, shadowCamera, target()); };
     mesh.onAfterRender = mesh.onAfterShadow = after;
   }
   return {

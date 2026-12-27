@@ -145,7 +145,8 @@ export function* modelSteps(group, { trees, cells }, far, { kit, crown, handOver
   }
   function put(i, row, cell) {
     const kind = row.variant, slot = counts[kind]++, pool = pools[kind], [trunk, leaves] = pool, { lodDither, treeSlope } = leaves.geometry.attributes;
-    for (let k = 0, from = i * 16, to = slot * 16; k < 16; k++) trunk.instanceMatrix.array[to + k] = leaves.instanceMatrix.array[to + k] = far.placing[from + k];
+    far.place(i, trunk.instanceMatrix.array, slot);
+    far.place(i, leaves.instanceMatrix.array, slot);
     lodDither.array[slot] = trunk.geometry.attributes.lodDither.array[slot] = battle ? 1 + fades[i] : 0;
     leaves.setColorAt(slot, crown(row));
     far.slope(i, treeSlope.array, slot);

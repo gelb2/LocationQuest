@@ -13,7 +13,7 @@ const uniforms = { cheatTank: tankAt };
 
 /** 모형을 전차에서 절반 거리까지만 그리고, 그 밖은 그림을 보인다. 경계에서는 점묘 없이 바로 바뀐다. */
 export const treeHalf = { uniforms, takes: (_, object) => picture(_, object) || model(object),
-  vertex: text => text.includes('treePicture') || text.includes('attribute float treeKind') ? shown(half)(text) : atEnd(text, `if (${fromTank} >= ${half.toFixed(1)}) ${folded}`) };
+  vertex: text => text.includes('attribute vec4 treeShape') ? shown(half)(text) : atEnd(text, `if (${fromTank} >= ${half.toFixed(1)}) ${folded}`) };
 /** 모형을 보내지 않고 모든 나무를 그림으로 그린다. */
 export const treeCard = { uniforms, takes: picture, skips: model, vertex: shown(0) };
 /** 모형이 자리를 다 넘겨받은 나무의 그림은 화소마다 그림을 네 번 읽고 나서 모두 버려진다. 꼭짓점에서 접어 화소를 만들지 않는다. 남는 화소는 같다. */

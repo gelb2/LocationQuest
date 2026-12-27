@@ -111,6 +111,20 @@ test('묶은 메시의 그리기 명령 하나를 고른 구간들로 바꾸고 
   assert.equal(gl.drawElements, original);
 });
 
+test('거리와 가림을 스스로 가리는 묶음은 그리기 직전에 묻고, 그림자에는 카메라를 주지 않는다', () => {
+  const sent = [], asked = [], gl = { getExtension: () => ({ multiDrawElementsWEBGL: (mode, counts, a, type, starts, b, drawn) => sent.push(counts.slice(0, drawn).reduce((sum, n) => sum + n, 0)) }), drawElements() {} };
+  const sender = spanSender({ getContext: () => gl, info: { update() {} }, getRenderTarget: () => ({ height: 520 }) }), { packed } = pack(), { spans } = packed.geometry.userData, camera = eye(0, 900);
+  spans.asleep = new Uint8Array(2);
+  spans.pick = from => { asked.push(from); spans.asleep[1] = from ? 1 : 0; };
+  sender.attach(packed);
+  packed.onBeforeRender(null, null, camera); gl.drawElements(4, 216, 5123, 0); packed.onAfterRender();
+  packed.onBeforeShadow(null, packed, null, camera); gl.drawElements(4, 216, 5123, 0); packed.onAfterShadow();
+  assert.deepEqual(asked, [camera, undefined]);
+  assert.equal(sent.length, 2);
+  assert.ok(sent[0] > 0 && sent[0] < sent[1], `화면 ${sent[0]}, 그림자 ${sent[1]}`);
+  sender.close();
+});
+
 test('그릴 구간이 없는 메시는 재질을 준비한 뒤부터 그리기를 부르지 않는다', () => {
   const seen = [], versions = new Map(), gl = { getExtension: () => null, drawElements() {} };
   const send = (camera, scene, geometry, material, object) => seen.push(object.name);
