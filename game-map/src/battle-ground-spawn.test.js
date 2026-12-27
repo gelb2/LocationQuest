@@ -38,13 +38,13 @@ function around(x) {
   return packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
 }
 
-function stage(t, { answers = () => true, road = around, houses = [] } = {}) {
+function stage(t, { answers = () => true, road = around, houses = [], decks = [] } = {}) {
   globalThis.document = { body: { hasAttribute: () => false } };
   t.after(() => { delete globalThis.document; enemies.length = 0; });
   enemies.length = 0;
   Object.assign(camera, new THREE.PerspectiveCamera(55, 1, .5, 50));
   Object.assign(tankRoot.position, { x: 0, y: 0, z: 0 });
-  const tile = x => ({ id: x, offset: [x, 0], houses, decks: [], data: { mobility: { roads: [], bridges: [] }, surface: { water: [] } } });
+  const tile = x => ({ id: x, offset: [x, 0], houses, decks, data: { mobility: { roads: [], bridges: [] }, surface: { water: [] } } });
   Object.assign(field, {
     seed: 2, clock: 0, tick: 0, stats: { noSpawn: 0 }, tour: { fight: true }, tiles: new Map([[0, tile(0)], [1, tile(3000)]]),
     travelYaw: () => 0, driven: () => false, ready2: () => true, deckAt: () => undefined, unitAvailability: undefined,
@@ -77,6 +77,14 @@ function stage(t, { answers = () => true, road = around, houses = [] } = {}) {
   return counts;
 }
 const drive = x => { tankRoot.position.x = x; field.closeRoads(); };
+
+test('다리와 고가, 보행 육교가 섞인 조각에서도 적의 길을 끝까지 모은다', t => {
+  // deck-foot.js 의 육교에는 `deck` 도 `strip` 도 없다.
+  const ring = [[0, 0], [4, 0], [4, 4], [0, 0]], span = { state: 'intact', x: 2, z: 2, d: 6, ring, rows: [{ l: [0, 0], r: [0, 4], y: 7 }, { l: [4, 0], r: [4, 4], y: 7 }] };
+  const game = stage(t, { decks: [{ foot: { id: 'walk/1' }, spans: [span] }, { deck: { id: 'bridges/1' }, spans: [span] }, { strip: { id: 'road/1' }, spans: [span] }] });
+  assert.ok(game.run(30).ground > 0);
+  assert.ok(game.requests > 0);
+});
 
 test('도로 작업 스레드가 한 번 답하지 않아도 새로 열어 지상 적을 다시 내보낸다', t => {
   const game = stage(t, { answers: request => request !== 2 });
