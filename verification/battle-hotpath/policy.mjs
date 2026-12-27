@@ -3,7 +3,7 @@
 // 새 파일과 등록 함수 안에 새로 생긴 update·spawn 등의 콜백은 자동으로 허용하지 않는다.
 const assembly = {
   'battle/arrival-cars': 'unpackCar',
-  'battle/batch': 'toned makeBatches/build',
+  'battle/batch': 'toned rubbleShade makeBatches/build',
   'battle/contacts': 'openContacts',
   'battle/crumble': 'wireCrumble',
   'battle/crumble-fall': 'buildingFalls',

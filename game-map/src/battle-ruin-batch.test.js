@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { BoxGeometry, Frustum, Matrix4, MeshStandardMaterial, Object3D, PerspectiveCamera } from 'three';
+import { BoxGeometry, Frustum, Matrix4, MeshStandardMaterial, Object3D, OrthographicCamera, PerspectiveCamera } from 'three';
 import { battle, seedRandom } from '../../verification/cut-alloc/fixture.mjs';
 import { makeBatches } from './battle/batch.js';
 import { unitLayer } from './shared/unit-layers.js';
@@ -122,8 +122,16 @@ test('한 묶음에 있는 바닥 파편도 화면과 안개 끝으로 가려 �
   assert.equal(view.count, 2, '화면에 든 조각만 보낸다');
   const depth = meshes.find(m => !m.layers.isEnabled(unitLayer) && m.visible);
   assert.ok(depth);
-  assert.equal(depth.instanceMatrix, view.instanceMatrix, '공용 행렬은 한 벌이다');
-  assert.equal(depth.count, 4, '화면에서 뺀 조각도 그림자를 드리운다');
+  // 해의 눈은 아래를 내려다본다. 그림자 지도에 드는 줄만 담고, 화면이 앞으로 모아 둔 차례는 그대로 둔다.
+  const sun = (x, z, half) => { const camera = new OrthographicCamera(-half, half, half, -half, 1, 400); camera.position.set(x, 200, z); camera.up.set(0, 0, -1); camera.lookAt(x, 0, z); camera.updateMatrixWorld(); return new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); };
+  const picked = [...view.instanceMatrix.array], sent = view.instanceMatrix.version, rows = () => Array.from({ length: depth.count }, (_, i) => depth.instanceMatrix.array[i * 16 + 14]).sort((a, b) => a - b);
+  assert.ok(seen(depth, sun(0, 0, 190)));
+  assert.deepEqual(rows(), [-5, -3, 170], '화면에서 뺀 조각도 해의 눈에 들면 그림자를 드리운다');
+  assert.ok(seen(depth, sun(1200, -2000, 190)));
+  assert.deepEqual(rows(), [-2000]);
+  assert.equal(seen(depth, sun(600, 0, 190)), false);
+  assert.equal(depth.count, 0);
+  assert.deepEqual([[...view.instanceMatrix.array], view.instanceMatrix.version, view.count], [picked, sent, 2]);
   assert.deepEqual([view.instanceMatrix.array[12], view.instanceMatrix.array[28]].sort(), [1, 2]);
   const original = view.instanceMatrix, version = original.version;
   assert.ok(visible(view, near));

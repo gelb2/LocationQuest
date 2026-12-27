@@ -73,7 +73,7 @@ function upload(attribute, n) {
   attribute.needsUpdate = true;
 }
 
-// 화면과 그림자는 인스턴스 행렬 한 벌을 공유한다. 화면은 시야에 든 앞부분을, 그림자는 전체를 읽는다.
+// 화면은 시야에 든 줄을 앞으로 모은다. `mesh.total` 은 화면 밖까지 더한 모든 줄의 수다.
 // 순서가 바뀌어도 원래 자리와 밟을 순서(owner.points, owner.scraps)는 그대로다.
 const clipBox = [0, 0, 0, 0];
 function covers(reach, x, z) {
@@ -107,7 +107,7 @@ function onScreen(mesh, frustum, reach) {
   if (all) mesh.lastView.copy(frustum);
   const { array } = instanceMatrix, { planes } = frustum, test = all ? null : reach;
   // 앞에서 빠지는 것과 뒤에서 들어오는 것만 교환한다. 한 조각이 빠질 때 뒷줄 전체를 옮기지 않는다.
-  let n = 0, end = mesh.shade.count, moved = false;
+  let n = 0, end = mesh.total, moved = false;
   while (n < end) {
     if (inside(array, radii, n, planes, test)) { n++; continue; }
     while (--end > n && !inside(array, radii, end, planes, test)) {}
@@ -122,9 +122,40 @@ function onScreen(mesh, frustum, reach) {
     moved = true;
     n++;
   }
-  if (moved) upload(instanceMatrix, mesh.shade.count);
+  if (moved) upload(instanceMatrix, mesh.total);
   mesh.count = n;
   return n > 0;
+}
+/** 그림자는 해의 눈에 드는 줄만 제 버퍼에 담아 그린다. 화면은 같은 장에서 이미 제 줄을 골랐으므로 그 차례를 바꾸지 않는다.
+ * 사본에 새로 얹거나 다시 그릴 때만 불린다. 네모만 다시 그리는 장에는 그 네모에 드는 줄만 담긴다(shadow-patch.js). */
+function inSun({ shade, total, radii, boundingSphere, instanceMatrix }, frustum) {
+  const { array } = instanceMatrix, own = shade.instanceMatrix.array, { planes } = frustum;
+  let n = 0;
+  if (frustum.intersectsSphere(boundingSphere)) for (let i = 0; i < total; i++) {
+    if (!inside(array, radii, i, planes, null)) continue;
+    for (let c = 0, to = n * 16, from = i * 16; c < 16; c++) own[to + c] = array[from + c];
+    n++;
+  }
+  shade.count = n;
+  if (n) upload(shade.instanceMatrix, n);
+  return n > 0;
+}
+/** 멈춘 잔해 묶음의 그림자. `open()` 은 준비가 끝났는지다. 준비할 때는 버퍼를 올리려고 고르지 않고 그린다. */
+function rubbleShade(mesh, size, open) {
+  const shade = mesh.shade = new T.InstancedMesh(mesh.geometry, mesh.material, size);
+  shade.name = 'Rubble shadows';
+  shade.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  shade.instanceMatrix.range = { start: 0, count: 0 };
+  shade.count = mesh.total = 0;
+  shade.boundingSphere = mesh.boundingSphere;
+  shade.updateMatrixWorld = mesh.updateMatrixWorld;
+  shade.layers.set(castManyLayer);
+  shade.userData.shadowOnly = true;
+  shade.visible = false;
+  shade.intersectsFrustum = frustum => !open() || inSun(mesh, frustum);
+  mesh.radii = new Float32Array(size);
+  mesh.lastView = new T.Frustum();
+  return shade;
 }
 
 const spot = new Float64Array(6);
@@ -223,18 +254,8 @@ export function makeBatches(parent) {
       mesh.sent = movingRows(mesh, stages.blast.end, cast ? thrown : shot, material.transparent);
       if (cast) mesh.layers.enable(castManyLayer);
     } else if (cast && lent && inReach) {
-      const shade = mesh.shade = new T.InstancedMesh(shape, mesh.material, 0);
-      shade.name = 'Rubble shadows';
-      shade.instanceMatrix = mesh.instanceMatrix;
-      shade.boundingSphere = mesh.boundingSphere;
-      shade.updateMatrixWorld = mesh.updateMatrixWorld;
-      shade.layers.set(castManyLayer);
-      shade.userData.shadowOnly = true;
-      shade.visible = false;
-      mesh.radii = new Float32Array(size);
-      mesh.lastView = new T.Frustum();
       mesh.intersectsFrustum = frustum => !sealed || !inReach || onScreen(mesh, frustum, inReach);
-      parent.draw(shade);
+      parent.draw(rubbleShade(mesh, size, () => sealed));
     } else { pickWhole(mesh); if (cast) mesh.layers.enable(castManyLayer); }
     parent.draw(mesh);
     return mesh;
@@ -310,7 +331,7 @@ export function makeBatches(parent) {
     if (tint) to.instanceColor.array.set(mesh.userData.color, index * 3);
   }
   function rest(mesh) {
-    if (mesh.shade) { mesh.shade.visible = true; mesh.shade.count = mesh.count; }
+    if (mesh.shade) { mesh.shade.visible = true; mesh.total = mesh.count; }
     shadows?.rest(mesh.shade ?? mesh);
   }
   function send(set) {

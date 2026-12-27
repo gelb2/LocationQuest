@@ -34,7 +34,7 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
         lifetime.defer(() => geometry.dispose());
       }
       layer(samples);
-      for (const mesh of batches.meshes()) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); }
+      for (const mesh of batches.meshes().flatMap(mesh => mesh.shade ? [mesh, mesh.shade] : mesh)) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); }
       smoke.rehearse(at);
       escort?.rehearse(at);
     },
