@@ -60,10 +60,10 @@ export function limitReach(root) {
     const dz = Math.max(0, bounds[1] - z, z - bounds[3]);
     return dx * dx + dz * dz <= uniforms.drawEnd.value ** 2;
   }
-  /** 가운데가 (x, z)이고 반지름이 `r` 인 것을 잘리지 않고 통째로 그리는지. */
-  function holds(x, z, r) {
-    const { x: ax, z: az } = uniforms.drawAim.value, end = uniforms.drawEnd.value - r;
-    return end > 0 && (x - ax) ** 2 + (z - az) ** 2 < end * end;
+  /** `list` 의 `at` 부터 가운데 x, z 와 반지름이 적힌 것을 잘리지 않고 통째로 그리는지. 소수를 인자로 넘기면 객체가 생길 수 있어 자리만 받는다. */
+  function holds(list, at) {
+    const { x, z } = uniforms.drawAim.value, end = uniforms.drawEnd.value - list[at + 2];
+    return end > 0 && (list[at] - x) ** 2 + (list[at + 1] - z) ** 2 < end * end;
   }
   return { aim(target, reach) { uniforms.drawAim.value.copy(target); uniforms.drawEnd.value = reach; }, add, intersects, holds };
 }
