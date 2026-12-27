@@ -148,6 +148,7 @@ flowchart TD
 | 기록 | [실행 과제](AUDIT-BACKLOG.md) · [추가 과제](AUDIT-EXPANSION.md) | 1,100개 과제의 실행 순서와 통과 조건 |
 | 기록 | [관리자 페이지 진단](records/ADMIN-AUDIT-20261224.md) · [고치기와 방문 통계 계획](records/ADMIN-PLAN-20261224.md) | 관리 화면마다 저장과 게임 반영을 확인한 결과, 게임에 넣을 diff와 무료 한도 계산 |
 | 기록 | [2026년 12월 21일 인계 진단](records/LQ-FULL-AUDIT-20261221.md) · [지도 전투 기록](records/BATTLE-DOC-AUDIT-20261221.md) · [헤비멕1 치트 빌드 조사](records/CHEAT-BUILD-SURVEY-20261224.md) · [큰 함수 나누기](records/MAP-MODULES-20261224.md) | 코드·문서 대조와 항목별 조치, 검증 범위 |
+| 기록 | [엔진 진단](records/ENGINE-DIAGNOSIS-20261227.md) | WebGPU와 유니티로 옮길 때의 플랫폼별 판정, 잔해와 연기에서 센 비용, 전환에 걸리는 시간 |
 | 기록 | [전수진단 2026-12-03](records/REPOSITORY-AUDIT-20261203.md) · [후속 기록](AUDIT-FOLLOWUP.md) · [그래픽 검사 기록](evidence/verification.md) · [서버 작업 기록](evidence/server-record.md) · [CMS 작업 기록](evidence/cms-record.md) · [CMS 납품 기능 기록](evidence/cms-delivery-record.md) | 판본별 차이, 실제 관측, 남은 검증 |
 | 기록 | [SaaS 진척](sass/PROGRESS.md) · [원문·출처](sass/SOURCES.md) | 대외 보고와 제안서에 인용할 실행 근거 |
 | 기록 | [2026-12-04 인계](records/HANDOVER-CLAUDE-20261204.md) | 그때의 판본·남은 검증. 작업 위치, Safari 직접 확인, main 판본은 현행이 아니다. 현행 작업은 [작업 진입](AGENTS.md)과 [병렬 작업 지침](.agents/team/BRIEF.md)을 따른다. |
