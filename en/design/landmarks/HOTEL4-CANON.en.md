@@ -38,7 +38,7 @@ The [map list](../../../game-map/tools/factory/models/links/hotel4.json) contain
 
 ### [Lotte City Hotel Myeongdong](../../../game-map/tools/factory/models/json/lotte-city-myeongdong.json)
 
-25 storeys, 94.95 m. The register gives a footprint of 1,052 m². The national survey at 1,075 m² fits the podium in the aerial view more closely than VWorld at 702 m² or OSM at 2,207 m². VWorld and the register agree on height and floors. The three lower floors step down to a repeated plan of 747.2 m² on levels 4–23. The roof edge alternates dark panels and pale caps about 3.6 m apart. Samil-daero is west of the hotel. The west facade has eight bays, with four bays of glass across the centre of the south wall. The 21 rows from floors 4 to 24 repeat at about 3.1 m. Blue glazing and the white LOTTE City Hotels frame rise above them. A bowing blue figure stands by the projecting entrance canopy. On the east lane, a 16.7 m canopy fronts the hotel doors and 7-Eleven. The outline follows the 48.4 m² survey feature. The low-angle photograph shows horizontal window openings between white piers over the lobby. In daylight, the west piers have a median RGB of 155, 169, 189 across 2,065 pixels. The corner panels measure 125, 142, 165 over 6,531 pixels. Smooth silver panels wrap the tower. The entrance glass reflects its surroundings by day and shows warm interior light at night. No photograph of the middle of the north elevation and the top of the east elevation.
+25 storeys, 94.95 m. The register gives a footprint of 1,052 m². The national survey at 1,075 m² fits the podium in the aerial view more closely than VWorld at 702 m² or OSM at 2,207 m². VWorld and the register agree on height and floors. The three lower floors step down to a repeated plan of 747.2 m² on levels 4–23. The roof edge alternates dark panels and pale caps about 3.6 m apart. Samil-daero is west of the hotel. The west facade has eight bays, with four bays of glass across the centre of the south wall. The 21 rows from floors 4 to 24 repeat at about 3.1 m. Blue glazing and the white LOTTE City Hotels frame rise above them. A bowing blue figure stands by the projecting entrance canopy. On the east lane, a 16.7 m canopy fronts the hotel doors and 7-Eleven. The outline follows the 48.4 m² survey feature. The low-angle photograph shows horizontal window openings between white piers over the lobby. In daylight, the west piers have a median RGB of 155, 169, 189 across 2,065 pixels. The corner panels measure 125, 142, 165 over 6,531 pixels. Smooth silver panels wrap the tower. The entrance glass reflects its surroundings by day and shows warm interior light at night. In the daylight view beside the east shop, the canopy soffit has a median RGB of 141, 126, 114 across 17,408 pixels. The fascia measures 194, 190, 190 across 4,199 pixels. The warm grey underside and silver-grey edge are separate from the tower panels. No photograph of the middle of the north elevation and the top of the east elevation.
 
 ### [Royal Hotel Seoul](../../../game-map/tools/factory/models/json/royal-hotel-seoul.json)
 
@@ -50,7 +50,7 @@ The [map list](../../../game-map/tools/factory/models/links/hotel4.json) contain
 
 ### [L7 Hongdae by Lotte](../../../game-map/tools/factory/models/json/l7-hongdae.json)
 
-20 storeys, 80 m. The Yanghwa-ro frontage spans 53 m. VWorld and the register agree on the height and storey count. The roof pool and rear equipment follow the aerial view. The pool is 15 m by 6 m inside the rim, following the dimensions reported on site. The floor count follows the register. Three shop levels stand below twelve bays. Thirteen rows of deep frames sit above a tall two-storey grid that takes in the lowest guest row. The top carries L7 HOTELS and vertical lights. The west billboard keeps its frame, without a campaign image. Across Yanghwa-ro in daylight, the silver frames measure a median RGB of 202, 211, 221 over 250 pixels. The shop fascia measures 208, 217, 222 over 252 pixels. Open bays above the pool reveal the sky. Shop lights and the lights along the top frame switch on at night. No photograph of the northwest rear, northeast side and the area behind the west billboard.
+20 storeys, 80 m. The Yanghwa-ro frontage spans 53 m. VWorld and the register agree on the height and storey count. The roof pool and rear equipment follow the aerial view. The pool is 15 m by 6 m inside the rim, following the dimensions reported on site. The floor count follows the register. Three shop levels stand below twelve bays. Thirteen rows of deep frames sit above a tall two-storey grid that takes in the lowest guest row. The top carries L7 HOTELS and vertical lights. Across Yanghwa-ro in daylight, the silver frames measure a median RGB of 202, 211, 221 over 250 pixels. The shop fascia measures 208, 217, 222 over 252 pixels. Open bays above the pool reveal the sky. Shop lights and the lights along the top frame switch on at night. The night view from the crosswalk shows a temporary billboard over the west windows. The daylight view across Yanghwa-ro and the corner view both show six unobstructed bays down to the podium. No photograph of the northwest rear and northeast side.
 
 ### [RYSE, Autograph Collection](../../../game-map/tools/factory/models/json/ryse-hotel.json)
 
@@ -82,7 +82,7 @@ The [map list](../../../game-map/tools/factory/models/links/hotel4.json) contain
 
 ### [Hotel Samjung](../../../game-map/tools/factory/models/json/samjung-hotel.json)
 
-11 storeys, 37.1 m. The register and VWorld agree on 11 floors. A long guest wing rises behind the 82 m podium. The aerial image shows a garden on the roof at the right. The guest wing meets the street at an angle of about 6.5 degrees. The entrance carries a single line of lettering. The side wall carries two. The folded glass lobby and curved canopy follow the national map and street views. Reflections run diagonally across the guest rooms. A backlit daylight view shows median RGB values of 79, 59, 52 for the stone base and 67, 73, 84 for the upper glass. Two small ventilation windows tilt out beside the entrance. No photograph of the back and right end of the guest wing or the rear of the east annex.
+11 storeys, 37.1 m. The register and VWorld agree on 11 floors. A long guest wing rises behind the 82 m podium. The aerial image shows a garden on the roof at the right. The guest wing meets the street at an angle of about 6.5 degrees. The entrance carries a single line of lettering. The side wall carries two. The folded glass lobby and curved canopy follow the national map and street views. Reflections run diagonally across the guest rooms. A backlit daylight view shows median RGB values of 79, 59, 52 for the stone base and 67, 73, 84 for the upper glass. Two small ventilation windows tilt out beside the entrance. In the backlit view from Bongeunsa-ro, the silver mullions stand out against blue-grey glass. The median RGB values are 69, 75, 85 in four upper sections (14,164 pixels) and 73, 82, 83 in three lower sections (6,091 pixels). Every fourth vertical mullion is slightly wider. No photograph of the back and right end of the guest wing or the rear of the east annex.
 
 ### [Hotel Riviera Seoul](../../../game-map/tools/factory/models/json/riviera-seoul.json)
 
@@ -99,3 +99,56 @@ The [map list](../../../game-map/tools/factory/models/links/hotel4.json) contain
 ### [Ananti at Gangnam](../../../game-map/tools/factory/models/json/ananti-gangnam.json)
 
 11 storeys, 59.27 m. The 11-storey hotel received approval in 2022. It replaces the four-storey outline. The register and national survey identify the 42.2 m Nonhyeon-ro frontage and the wing across the court. Along the six bays facing the street, white aluminium fins and screen panels change position at each level. The architect describes 5.5 m duplexes. The visible external joints are roughly 5 m apart when matched to the registered height of 59.27 m. Seven brick arches cross the pool. A passage connects the pool wing to the hotel. A separate one-storey building stands about 1 m away in the court. The stone piers in the daylight view across Nonhyeon-ro have a median RGB of 227, 230, 236. White aluminium fins stand in front of the glass balustrades. The two white bands above the entrance light up at night. No photograph of the part of the left wall behind the next building, the far end and top of the rear elevation, and the alley entrance to the annex.
+
+## Drafts outside the map
+
+The following 35 files preserve work in progress. Neither the model registry nor the map loads them. Floor counts and heights are the values used in the drafts. For sites with several towers, the table lists the tallest one. Sources include the Seoul building register (OA-22424), the national digital map and VWorld aerial views. The source IDs refer to the register or the digital map.
+
+### Eight drafts with facades
+
+The last column identifies surfaces without photo evidence.
+
+| File | Floors | Height (m) | Source ID | No photographs of |
+|---|---|---|---|---|
+| [voco Seoul Gangnam](../../../game-map/src/world-real/factory/models/sights/voco-gangnam.js) | 15 | 74.995 | 10241100306483 | the left end of the front, most of the side walls and the back street |
+| [Hotel in 9 Gangnam](../../../game-map/src/world-real/factory/models/sights/hotel-in-nine.js) | 19 | 77.6 | 10241100278343 | the back, the party wall on the right and the hidden lower part of the left wall |
+| [Shilla Stay Samsung](../../../game-map/src/world-real/factory/models/sights/shilla-stay-samsung.js) | 19 | 74.6 | 10241100288663 | the east rear, the hidden parts of the first two south levels and the inside of the passage |
+| [Hilton Garden Inn Seoul Gangnam](../../../game-map/src/world-real/factory/models/sights/hilton-garden-gangnam.js) | 18 | 79.97 | 10231100290335 | the west rear, the wall against the neighbour on the right and parts of the driveway interior |
+| [Shilla Stay Seocho](../../../game-map/src/world-real/factory/models/sights/shilla-stay-seocho.js) | 25 | 94.95 | 10231100255714 | part of the lower right wall, the Gangnam-daero 49-gil rear, the Hyoryeong-ro 77-gil side and details in the roof shadow |
+| [Orakai Cheonggyesan Hotel](../../../game-map/src/world-real/factory/models/sights/orakai-cheonggyesan.js) | 5 | 24.27 | 10231100267176 | the long elevation on Cheonggyesan-ro, the short end opposite the sign and the inner walls facing the two courts |
+| [Mercure Ambassador Seoul Dongdaemun](../../../game-map/src/world-real/factory/models/sights/mercure-dongdaemun.js) | 20 | 70 | 10031100239326 | the rear elevation and the section of the alley wing hidden from Dongho-ro |
+| [Hotel Skypark Kingstown Dongdaemun and Hyundai City Outlets](../../../game-map/src/world-real/factory/models/sights/skypark-kingstown.js) | 23 | 99.6 | 1003110997 | the north end of the west side, the foot of the north elevation and parts of the lower east side |
+
+### Twenty-seven drafts of footprints and roofs
+
+The facades, windows, entrances and signs still need checks against street-level photographs.
+
+| File | Floors | Height (m) | Source ID |
+|---|---|---|---|
+| [Seoul Garden Hotel](../../../game-map/src/world-real/factory/models/sights/seoul-garden-hotel.js) | 15 | 60.45 | 101518983 |
+| [GLAD Mapo and Hyosung Harrington Square A](../../../game-map/src/world-real/factory/models/sights/glad-mapo.js) | 24 | 109.9 | 10151100246060 |
+| [Stanford Hotel Seoul](../../../game-map/src/world-real/factory/models/sights/stanford-seoul.js) | 12 | 50.45 | 10151100201289 |
+| [GLAD Yeouido](../../../game-map/src/world-real/factory/models/sights/glad-yeouido.js) | 12 | 41.4 | 10201100218838 |
+| [Nine Tree Premier ROKAUS Hotel Seoul Yongsan](../../../game-map/src/world-real/factory/models/sights/rokaus-hotel.js) | 30 | 142.6 | 1000000000000002224405 |
+| [Four Points by Sheraton Josun, Seoul Station and Twin City Namsan](../../../game-map/src/world-real/factory/models/sights/four-points-seoul-station.js) | 30 | 119.97 | 10041100202565 |
+| [ibis Ambassador Seoul Insadong](../../../game-map/src/world-real/factory/models/sights/ibis-insadong.js) | 10 | 32.87 | 10021100195968 |
+| [Hotel PJ and Sampung Shopping Center](../../../game-map/src/world-real/factory/models/sights/hotel-pj.js) | 10 | 51.55 | 1003114413 |
+| [Fraser Place Namdaemun Seoul](../../../game-map/src/world-real/factory/models/sights/fraser-namdaemun.js) | 16 | 57.08 | 100313296 |
+| [Fraser Place Central Seoul](../../../game-map/src/world-real/factory/models/sights/fraser-central.js) | 23 | 89.6 | 1003124676 |
+| [Courtyard Seoul Namdaemun and Heungkuk Life Annex 5](../../../game-map/src/world-real/factory/models/sights/courtyard-namdaemun.js) | 20 | 79.8 | 10031100222314 |
+| [voco Seoul Myeongdong](../../../game-map/src/world-real/factory/models/sights/voco-myeongdong.js) | 19 | 70.85 | 100314242 |
+| [Four Points by Sheraton Josun, Seoul Myeongdong](../../../game-map/src/world-real/factory/models/sights/four-points-myeongdong.js) | 26 | 99 | 10031100236906 |
+| [Aloft Seoul Myeongdong](../../../game-map/src/world-real/factory/models/sights/aloft-myeongdong.js) | 20 | 87.8 | 10031100225176 |
+| [Sotetsu Hotels The Splaisir Seoul Myeongdong](../../../game-map/src/world-real/factory/models/sights/sotetsu-splaisir.js) | 17 | 54.82 | 10031100221394 |
+| [Shilla Stay Gwanghwamun and G Tower](../../../game-map/src/world-real/factory/models/sights/shilla-stay-gwanghwamun.js) | 18 | 66.9 | 10021100202897 |
+| [Orakai Daehakro Hotel](../../../game-map/src/world-real/factory/models/sights/orakai-daehakro.js) | 15 | 50 | 10021100215645 |
+| [Orakai Insadong Suites](../../../game-map/src/world-real/factory/models/sights/orakai-insadong.js) | 24 | 90.55 | 1002120662 |
+| [AMID Hotel Seoul](../../../game-map/src/world-real/factory/models/sights/amid-hotel.js) | 14 | 50.7 | 1002113136 |
+| [Courtyard Seoul Times Square and Times Square](../../../game-map/src/world-real/factory/models/sights/courtyard-times-square.js) | 20 | 94.75 | 10201100191143 |
+| [The Link Seoul, a Tribute Portfolio Hotel](../../../game-map/src/world-real/factory/models/sights/link-seoul.js) | 19 | 80.2 | 10181100190567 |
+| [Ramada Seoul Sindorim](../../../game-map/src/world-real/factory/models/sights/ramada-sindorim.js) | 14 | 70.1 | 10181100237373 |
+| [Four Points by Sheraton Seoul, Guro](../../../game-map/src/world-real/factory/models/sights/four-points-guro.js) | 15 | 58.85 | 10181100191176 |
+| [Golden Seoul Hotel](../../../game-map/src/world-real/factory/models/sights/golden-seoul.js) | 15 | 56.65 | 1017125496 |
+| [Mercure Ambassador Seoul Magok](../../../game-map/src/world-real/factory/models/sights/mercure-magok.js) | 13 | 57.842 | 1000000000000004620371 |
+| [Courtyard Seoul Botanic Park](../../../game-map/src/world-real/factory/models/sights/courtyard-botanic-park.js) | 12 | 48.5 | B0010000000R80JE8 |
+| [The Classic 500 Pentaz Executive Residence](../../../game-map/src/world-real/factory/models/sights/classic-500.js) | 50 | 181.2 | 10061100185549 |

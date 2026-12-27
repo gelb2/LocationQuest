@@ -134,7 +134,7 @@ function rooms(m, f, a, b, cols, stone, west) {
 }
 
 function facade(m, stone) {
-  const corner = m.panel('#98b7dc', .28, .35);
+  const corner = m.panel('#b8c3ce', .32, .32);
   const ff = sides(wing), f = ff[0], right = ff[1];
   rooms(m, f, 0, f.L, 8, stone, true);
   frame(m, f, 0, f.L, 8, true, stone);
@@ -268,8 +268,8 @@ function upperLobby(m, stone) {
 
 // 삼일대로 쪽 2층 테라스와 원기둥. 유리문은 큰 차양에서 7.52m 들어간다.
 function welcome(m, stone) {
-  const silver = m.panel('#97a6b7');
-  const ceiling = m.panel('#c8cdd2', .4, .25);
+  const silver = m.panel('#b9b3ac', .39, .27);
+  const ceiling = m.panel('#d1bba8', .42, .26);
   const pavement = m.finish('stone-large', '#b9b7ae', .55, .55);
   const top = .325, x = 17.51, low = 6.26;
   const canopy = rect(x, 29.58, -8.25, -.39);
@@ -386,7 +386,10 @@ function shopEntrance(m, stone, f) {
       pillar, { sides: m.fine ? 16 : 6, rough: .62 });
   }
   const hoodWall = wall([23.12, -37.85], [6.43, -37.44]);
-  m.slab(hoodWall, 0, hoodWall.L, hood, 3.987, -4.283, 0, stone, 'flrtu');
+  // 동쪽 처마는 객실동과 재료가 다르다. 앞테는 은회색이고 아래는 회갈색이다.
+  const edge = m.panel('#e2dcd6', .36, .28), soffitPanel = m.panel('#d1bba8', .42, .26);
+  m.slab(hoodWall, 0, hoodWall.L, hood, 3.987, -4.283, 0, edge, 'flrt');
+  m.slab(hoodWall, 0, hoodWall.L, hood, 3.987, -4.283, 0, soffitPanel, 'u');
   // 차양 앞의 입체 글자 아래로 뒷받침을 둔다.
   const u = 9.159;
   block(m, hoodWall, 5.973, 11.724, 3.966, 4.397, -.101, -.013, '#c5b8ae', steel, 'flrt');
@@ -459,7 +462,7 @@ function podium(m, stone) {
 }
 
 export function lotteCityMyeongdong(lib, place) {
-  const m = new PanelMason(lib, place), stone = m.panel('#afcef4', .28, .35);
+  const m = new PanelMason(lib, place), stone = m.panel('#c3ced9', .32, .32);
   podium(m, stone);
   facade(m, stone);
   crown(m, stone);
