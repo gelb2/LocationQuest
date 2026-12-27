@@ -37,9 +37,29 @@ node ios/scripts/trace.mjs record mac --build=h5 --kind=cpu --of=web --seconds=5
 node ios/scripts/trace.mjs record iphone --build=h5 --kind=cpu --seconds=50
 node ios/scripts/trace.mjs hot .local-data/ios/traces/기록.trace
 
-# 5. 끝나면 앱을 지운다.
+# 5. 무엇이 한 장의 시간을 쓰는지 나눠 잰다. 앱을 다시 깔지 않고 인자만 바꾼다.
+node ios/scripts/device.mjs run iphone --name=parts-h5 --build=h5 --scene=parts --commit=a5a781e44
+node verification/cheat/parts-sheet.mjs .local-data/ios/runs/iphone-parts-h5.json
+
+# 6. 끝나면 앱을 지운다.
 node ios/scripts/device.mjs remove iphone
 ```
+
+## 기여도 분해
+
+`--scene=parts`는 치트 빌드에서만 돈다. 앱을 켜면 스스로 장면을 만들고 [정해진 차례](../design/BATTLE-CANON.md#기여도-분해)로 끄고 켜며 잰 뒤 결과를 10초마다 적는다. 앱은 열과 저전력 모드를 10초마다, 그리고 열의 단계가 바뀔 때 페이지에 넣는다. 두 바퀴와 더 재기까지 8분쯤 걸려 기다리는 상한을 900초로 둔다.
+
+| 인자 | 뜻 | 주지 않으면 |
+| --- | --- | --- |
+| `--items=1,6.flak` | 잴 항목의 번호 | 1~13 |
+| `--view=기본` | `기본`(34m), `탑뷰`(185m), `가까이`(9m). `--dist`와 `--pitch`로 따로 정한다 | 기본 |
+| `--fell=40` | 먼저 무너뜨릴 건물 수 | 40 |
+| `--level=6` · `--escort=1` · `--foes=0` | 웨이브 단계, 호위전차, 늘 채워 둘 적의 수 | 6 · 1 · 0 |
+| `--pour=dust,flak` | 계속 넣을 이펙트: `muzzle`, `flak`, `blast`, `dust`, `grit`, `rods` | 없음 |
+| `--each=2` · `--settle=0.6` · `--extra=120` | 한 구간을 재는 시간, 버리는 시간, 더 재는 상한(초) | 2 · 0.6 · 120 |
+| `--shuffle=1` | 차례의 씨앗. 장면의 씨앗은 `--seed`다 | 1 |
+| `--adding=1` | 모두 끈 장면에 하나씩 넣는 구간도 잰다 | 0 |
+| `--build` · `--commit` · `--device` | 결과에 적을 판, 커밋, 기기 종류 | 첫 판 · 없음 · 없음 |
 
 ## 입력과 출력
 

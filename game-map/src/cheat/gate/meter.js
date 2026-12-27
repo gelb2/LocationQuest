@@ -1,10 +1,10 @@
 // 정본: [치트 검증판](../../../../design/BATTLE-CANON.md#치트-검증판)
 import { field } from '../../../../game-mode/src/field/hook.js';
 
-const samples = 32768, gaps = new Float64Array(samples), calls = new Uint32Array(samples), triangles = new Uint32Array(samples), works = new Float64Array(samples), draws = new Float64Array(samples), squads = new Float64Array(samples);
+const samples = 32768, gaps = new Float64Array(samples), calls = new Uint32Array(samples), triangles = new Uint32Array(samples), works = new Float64Array(samples), draws = new Float64Array(samples), squads = new Float64Array(samples), busies = new Float64Array(samples);
 
 /** 프레임 간격과 그리기·호위전차 계산에 든 시간, 드로우콜, 메모리를 잰다. `dimmed()` 는 효과를 화면에서 뺐는지다. */
-export function openMeter({ renderer, lifetime, dimmed }) {
+export function openMeter({ renderer, battle, lifetime, dimmed }) {
   let ticket, size = 0, previous;
   // 그리기 차례가 시작한 때부터 그 장의 스크립트가 모두 끝난 때까지. 화면 주기에 묶인 기기에서도 구간의 무게가 갈린다.
   const after = new MessageChannel();
@@ -22,12 +22,18 @@ export function openMeter({ renderer, lifetime, dimmed }) {
   };
   if (squad) squad.step = function (dt) { const from = performance.now(); try { return plainSquad.call(this, dt); } finally { squadSpent += performance.now() - from; } };
   lifetime.defer(() => { renderer.render = plainRender; if (squad) squad.step = plainSquad; });
+  // 한 장에서 전투의 걸음이 시작한 때부터 마지막 그리기를 부른 때까지. 앞 장을 기다린 시간이 들지 않아 그래픽 칩에서 막힌 장과 계산에서 막힌 장이 갈린다.
+  const { step: plainStep, picture: plainPicture } = battle;
+  let busy = 0, stepped;
+  battle.step = function (now) { stepped = performance.now(); return plainStep.call(this, now); };
+  battle.picture = function () { try { return plainPicture.call(this); } finally { if (stepped !== undefined) busy += performance.now() - stepped; stepped = undefined; } };
+  lifetime.defer(() => Object.assign(battle, { step: plainStep, picture: plainPicture }));
   function sample(now) {
     // 숨은 동안의 장은 게임이 그리지 않으므로 세지 않는다.
     if (document.hidden) previous = undefined;
-    else if (previous !== undefined && size < samples) { gaps[size] = now - previous; draws[size] = drawn; squads[size] = squadSpent; triangles[size] = info.render.triangles; calls[size++] = info.render.calls; }
+    else if (previous !== undefined && size < samples) { gaps[size] = now - previous; draws[size] = drawn; squads[size] = squadSpent; busies[size] = busy; triangles[size] = info.render.triangles; calls[size++] = info.render.calls; }
     if (!document.hidden) previous = now;
-    drawn = squadSpent = 0;
+    drawn = squadSpent = busy = 0;
     info.reset();
     after.port2.postMessage(0);
     ticket = requestAnimationFrame(sample);
@@ -42,7 +48,7 @@ export function openMeter({ renderer, lifetime, dimmed }) {
     if (ticket !== undefined) cancelAnimationFrame(ticket);
     ticket = undefined;
     info.autoReset = true;
-    return { gaps, size, calls, triangles, works, draws, squads };
+    return { gaps, size, calls, triangles, works, draws, squads, busies };
   }
   lifetime.defer(stopFrames);
   /** 지금 있는 셰이더 [번호, 재질 이름]. 로딩 뒤에 생긴 것을 이름으로 가린다. */
@@ -57,7 +63,7 @@ export function openMeter({ renderer, lifetime, dimmed }) {
     /** 화면을 숨긴 동안은 한 장으로 세지 않는다. */
     skipFrame() { previous = undefined; },
     /** 지금까지 잰 값. 배열은 계속 쓰므로 받은 쪽이 바로 읽는다. */
-    get taken() { return { gaps, size, calls, triangles, works, draws, squads }; },
+    get taken() { return { gaps, size, calls, triangles, works, draws, squads, busies }; },
     /** 지금까지 잰 장의 수. 한 번 재는 동안 구간을 나누는 눈금이다. */
     get frames() { return size; },
   };

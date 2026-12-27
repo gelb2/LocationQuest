@@ -33,7 +33,8 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
             return ["build": build, "asked": files.asked, "missing": files.missing, "system": UIDevice.current.systemVersion, "processes": processes]
         }
         report.note()
-        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.sayProcesses(); self?.report.note() }
+        timer = Timer.scheduledTimer(withTimeInterval: 10, repeats: true) { [weak self] _ in self?.sayProcesses(); self?.sayDevice(); self?.report.note() }
+        NotificationCenter.default.addObserver(self, selector: #selector(sayDevice), name: ProcessInfo.thermalStateDidChangeNotification, object: nil)
         web.load(URLRequest(url: URL(string: "\(WebFiles.scheme)://\(build)/game-map/index.html?\(run.query)")!))
     }
 
@@ -84,6 +85,14 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
         }
     }
 
+    /// 기기의 열과 전원을 페이지에 넣는다. 10초마다, 그리고 열의 단계가 바뀔 때 부른다. 알림은 다른 스레드에서도 온다.
+    @objc private func sayDevice() {
+        DispatchQueue.main.async { [self] in
+            guard let web, let data = try? JSONSerialization.data(withJSONObject: DeviceState.now(at: ProcessInfo.processInfo.systemUptime)) else { return }
+            web.evaluateJavaScript("window.lqDevice = \(String(decoding: data, as: UTF8.self)); void 0")
+        }
+    }
+
     /// 번호가 바뀌었을 때만 말한다.
     private func sayProcesses() {
         let now = processes.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: " ")
@@ -92,7 +101,7 @@ final class GameViewController: UIViewController, WKNavigationDelegate, WKScript
         report.say("프로세스", now)
     }
 
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { sayProcesses() }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { sayProcesses(); sayDevice() }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { report.say("죽음", "웹 화면의 프로세스가 끝났다") }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { report.say("열기 실패", "\(error)") }
 }
