@@ -1,5 +1,5 @@
-# 정본: ../../../design/BATTLE-CANON.md 치트 검증판
-# 아이폰·아이패드용 치트 앱. `node verification/cheat/ios/app.mjs build` 가 .local-data/ios 에 프로젝트를 만들고 굽는다.
+# 정본: ../design/BATTLE-CANON.md 치트 검증판
+# 아이폰·아이패드 공용 시험 앱. `node ios/scripts/build.mjs` 가 .local-data/ios 에 Xcode 프로젝트를 만들고 굽는다.
 name: LQCheat
 options:
   bundleIdPrefix: com.gelb2.locationquest
@@ -11,17 +11,21 @@ targets:
     type: application
     platform: iOS
     sources:
-      - path: ${LQ_IOS_SOURCES}
-      - path: ${LQ_IOS_WEB}
+      # 프로젝트가 .local-data/ios 에 생기므로 이 폴더의 자리는 build.mjs 가 넘긴다.
+      - path: ${LQ_IOS}/App
+      - path: ${LQ_IOS}/WebHost
+      - path: ${LQ_IOS}/Report
+      # 웹 빌드의 묶음. `node ios/scripts/pack.mjs` 가 만든다.
+      - path: web
         type: folder
         buildPhase: resources
     configFiles:
-      Debug: ${LQ_IOS_LOCAL}
-      Release: ${LQ_IOS_LOCAL}
+      Debug: local.xcconfig
+      Release: local.xcconfig
     settings:
       base:
         PRODUCT_NAME: LQCheat
-        PRODUCT_BUNDLE_IDENTIFIER: com.gelb2.locationquest.cheat
+        PRODUCT_BUNDLE_IDENTIFIER: com.gelb2.locationquest.validation
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: '1,2'
         SWIFT_VERSION: '5.0'

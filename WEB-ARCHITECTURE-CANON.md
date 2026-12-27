@@ -282,7 +282,7 @@ Route Handler는 Node 런타임에서 동작한다. 인증 세션에서 사용�
 
 ## 구현 검사
 
-`npm run check:fsd`는 TypeScript 소스에서 정적·동적 import와 재수출을 읽고 약식 FSD와 클라이언트 의존성을 확인한다. `npm run build`는 Next 번들과 타입을 검사한다. 로컬 검사의 접속은 루프백, 임시 PostgreSQL, 시험 계정으로 제한한다. 현행 시험 코스는 합성 자료다.
+`npm run check:fsd`는 TypeScript 소스에서 정적·동적 import와 재수출을 읽고 약식 FSD와 클라이언트 의존성을 확인한다. `npm run build`는 Next 번들과 타입을 검사한다. 로컬 검사의 접속은 루프백, 임시 PostgreSQL, 시험 계정으로 제한한다. 현행 시험 코스는 합성 자료다. 같은 명령이 iOS·Android·데스크톱 파일이 [제 폴더](AGENTS.md#플랫폼-폴더)에 있는지도 본다.
 
 `npm run check:fsd`는 지도·게임 코드도 읽는다. [층](#지도게임-코드의-층)을 거스르는 import, 순환 의존, 상한보다 길어진 함수가 새로 생기면 실패한다. 이미 있던 것은 목록에 적혀 있고, 고치면 목록에서도 지워야 통과한다. 함수를 줄인 뒤에는 `node verification/map-structure/check.mjs --tighten`으로 상한을 내린다.
 
