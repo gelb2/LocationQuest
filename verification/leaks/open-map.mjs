@@ -57,9 +57,10 @@ class PageWorker {
   removeEventListener(kind, work) { this.listeners.get(kind)?.delete(work); }
 }
 
-/** `keep` 조각만 있는 서울 지도를 연다. `fights`가 거짓이면 탐색 모드의 지도다. */
-export async function openMap({ keep, region, fights = true }) {
+/** `keep` 조각만 있는 서울 지도를 연다. `fights`가 거짓이면 탐색 모드의 지도다. `stand`는 렌더러 대역에 얹을 것이고 `gl`은 그 gl 대역에 얹을 것이다. `phone`이면 휴대폰으로 연다. */
+export async function openMap({ keep, region, fights = true, stand, gl, phone = false }) {
   const { make } = openPage(`?city=seoul&view=3d&region=${region}${fights ? '&battle=1' : ''}&debug&seed=7`);
+  if (phone) Object.assign(globalThis, { innerWidth: 844, innerHeight: 390, screen: { width: 844, height: 390 }, matchMedia: ask => ({ matches: /coarse/.test(ask), addEventListener() {}, removeEventListener() {} }) });
   // 대역은 무엇을 물어도 참으로 답한다. 전투 시험장 표시가 있으면 웨이브가 나오지 않는다.
   document.body.hasAttribute = () => false;
   Object.defineProperty(globalThis, 'Worker', { value: PageWorker, configurable: true, writable: true });
@@ -74,11 +75,12 @@ export async function openMap({ keep, region, fights = true }) {
   const [{ buildTileWorld }, { cityFor }, { sceneLifetime }, { hooks }] = await Promise.all(['world-real/tile-world.js', 'mapped/city.js', 'webgl-resources.js', 'battle/hooks.js'].map(module));
   const index = JSON.parse(readFileSync(new URL('tiles/index.json', seoul))), city = cityFor(new URLSearchParams('city=seoul'));
   index.tiles = Object.fromEntries(keep.map(id => [id, index.tiles[id]]));
+  const page = any(gl);
   const renderer = any({
     domElement: make('canvas'), coordinateSystem: THREE.WebGLCoordinateSystem, xr: { enabled: false }, properties: { has: () => false, get: () => ({}) },
     info: { render: {}, memory: {}, programs: [] }, shadowMap: { needsUpdate: false }, capabilities: { getMaxAnisotropy: () => 1, maxTextureSize: 8192 },
     getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, getClearColor: color => color, compileAsync: async () => {},
-    getPixelRatio: () => 1, initTexture() {}, copyTextureToTexture() {}, extensions: { has: () => true },
+    getPixelRatio: () => 1, initTexture() {}, copyTextureToTexture() {}, extensions: { has: () => true }, ...stand, ...gl && { getContext: () => page },
   });
   const base = '/game-map/cities/seoul/', tiles = { index, region, base, start: [0, 0, 0], city, battle: fights, battleReady: fights };
   const world = await buildTileWorld(renderer, tiles, { lifetime: sceneLifetime(), signal: new AbortController().signal, time: 'day', guest: fights ? Promise.resolve(hooks) : undefined });
@@ -113,5 +115,5 @@ export async function openMap({ keep, region, fights = true }) {
     made.opened(false);
     return made;
   }
-  return { world, hooks, module, stay, openBattle };
+  return { world, hooks, module, stay, openBattle, renderer };
 }
