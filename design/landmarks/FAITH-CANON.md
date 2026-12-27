@@ -495,3 +495,22 @@
 사진 없는 면: 북쪽 옆면과 동쪽 뒷면, 북쪽 합각. 기둥과 흰 벽만 두고 창과 문, 무늬를 넣지 않았다. 남쪽 끝의 뒤쪽 칸은 벽의 왼쪽 일부만 보여 벽만 두었다. 남쪽 합각의 둥근 판은 무늬가 읽히지 않아 비웠다. 마당 아래 성당으로 들어가는 돌탑 문과 벽돌담은 마당보다 낮은 땅에 서 있는데, 지도의 땅은 그 자리가 마당과 .5m 차이뿐이라 넣지 않았다. 마당의 흰 성모상과 황토 담도 넣지 않았다
 
 사진과 읽을거리: [코리아넷 Danggogae Martyrs’ Shrine](https://www.korea.net/NewsFocus/HonoraryReporters/view?articleId=173191), [GCatholic 당고개 순교성지](https://gcatholic.org/churches/asia-east/65261), [마당과 한옥, 2016년](https://apinoyinkorea.blogspot.com/2016/10/catholic-pilgrimage-in-seoul-danggogae.html), [남쪽 끝과 본채 앞, 2016년](https://apinoyinkorea.blogspot.com/2019/07/danggogae-martyrs-shrine-in-seoul-and.html), [한국관광공사 사진](https://ontrip.kr/en/travel-guides/details/1935817)
+
+## 국군중앙 주교좌성당
+
+[국군중앙 주교좌성당](../../game-map/src/world-real/factory/models/sights/waegogae.js)은 왜고개 성지 안에 있는 천주교 군종교구의 성당이다. 모서리 여덟이 별처럼 나온 벽돌 벽 위에 낮은 초록 지붕을 얹고, 가운데 여섯 모 등탑 위에 흰 예수상을 세웠다. 북쪽 마당에는 둥근 벽돌 탑이 선다. 군 시설이라 항공 사진이 숲 무늬로 가려져 있어, 북쪽 마당과 남쪽 성지 마당에서 찍은 사진의 카메라를 함께 풀어 어느 윤곽이 성당인지 가리고 치수를 쟀다.
+
+| 부위 | 크기와 수 | 마감 | 근거 |
+| --- | --- | --- | --- |
+| 둥근 탑 | 지름 3.5m, 높이 12m. 세로로 파인 홈 셋에 유리가 위에서부터 두 칸, 세 칸, 세 칸, 한 칸 | 짙은 벽돌, 흐린 유리와 짙은 색유리, 돌 창턱 | 북쪽 마당 사진 |
+| 좁은 창 | 뾰족한 머리의 폭 .7m 창이 벽마다 셋. 창 위에 둥근 흰 판 | .34m 들어간 유리, 돌 창턱 | 북쪽 마당 사진, 남쪽 성지 마당 사진, 관광공사 사진 |
+| 노대 | 높이 3.7m의 화강석 벽에 둥근 머리의 감실, 그 안에 아이를 안은 성모상. 위에는 네 줄 난간, 앞에는 세 단 층계 | 회색 화강석, 스테인리스 | 북쪽 마당 사진 |
+| 노대 위의 문 | 뾰족한 아치 둘이 북쪽 벽에, 둘이 북동쪽 벽에 있다. 북쪽 벽의 왼쪽 문에는 흰 둥근 틀과 부챗살, 두 짝 나무 문 | 나무, 흰 틀, 초록 유리 | 북쪽 마당 사진 |
+| 차양 | 노대 문 위로 두 벽을 따라 돈다. 탑 옆 아래층 문에는 둥근 차양 | 초록 판, 짙은 살 | 북쪽 마당 사진 |
+| 아래층 | 북서쪽 두 벽은 높이 2.9m까지 붉은 벽돌, 그 위 .6m는 밤색 띠 | 붉은 벽돌, 밤색 회벽 | 북쪽 마당 사진 |
+| 나무 널 | 남쪽 세 벽은 땅에서 1m, 동쪽 두 벽은 2.4m 위까지 가로 널을 둘렀다 | 갈색 나무 | 남쪽 성지 마당 사진, 관광공사 사진 |
+| 등탑과 예수상 | 아래가 넓은 여섯 모 등탑, 면마다 뾰족한 창 하나. 둥근 받침 위에 두 팔을 벌린 예수상 2.3m | 짙은 갈색 금속, 흰 석상 | 북쪽 마당 사진, 남쪽 성지 마당 사진 |
+
+사진 없는 면: 서쪽의 네 벽과 동쪽 사무동을 보는 벽 하나. 벽돌 벽만 두고 창과 문을 넣지 않았다. 탑과 성당 사이를 잇는 부분은 탑에 가려 벽만 두었다. 노대의 오른쪽 문과 북동쪽 벽의 문 둘은 그늘에 있어 살의 모양을 확인하지 못했다. 동쪽 벽에 붙여 지은 나무 덧집은 치수를 잴 사진이 없고, 마당의 기도처와 십자가, 현양비는 성당과 떨어진 시설이라 넣지 않았다
+
+사진과 읽을거리: [군종교구 본당 안내](https://www.gunjong.or.kr/main-parish/detail-page.asp?startRow=&idx=&ChurchMemberGrade=1&org_cd=41110002&keyword=), [군종교구 왜고개 성지](https://www.gunjong.or.kr/parish/shrine.asp), [내 손안에 서울, 2020년](https://mediahub.seoul.go.kr/archives/2000545), [GCatholic 국군중앙 주교좌성당](https://gcatholic.org/churches/asia/5110), [한국관광공사, 동쪽 벽과 언덕](https://tong.visitkorea.or.kr/cms/resource/10/3542810_image2_1.jpg), [한국관광공사, 동쪽 문](https://tong.visitkorea.or.kr/cms/resource/07/3542807_image2_1.jpg), [한국관광공사, 기도처와 남쪽 벽](https://tong.visitkorea.or.kr/cms/resource/09/3542809_image2_1.jpg)
