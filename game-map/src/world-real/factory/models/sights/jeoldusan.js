@@ -22,8 +22,8 @@ const CLIFF = [
 ];
 // 사진에 보이는 큰 덩어리와 골: 둘레의 자리, 위에서 아래로의 자리, 폭 둘, 나온 정도(m)
 const LUMPS = [[5.6, .17, .6, .11, 1.3], [4.7, .46, .55, .16, 1.4], [7.5, .3, .6, .28, 1.3], [9.1, .6, .7, .24, 1], [8.1, .68, .5, .16, .7], [6.6, .28, .28, .26, -1.2], [5.6, .45, .35, .11, -.9], [10.6, .42, .35, .4, -1.1], [5.8, .66, .4, .11, -.8]];
-// 지도의 땅 셰이더(terrain-shader.js)가 맨땅과 숲 바닥에 쓰는 값(선형)
-const SLOPE = { soil: [[.14, .122, .098], [.335, .297, .232]], gravel: [[.201, .187, .146], [.548, .475, .337]], wood: [.09, .15, .05] };
+// 선형 색. 바위는 남쪽과 한강 쪽 사진의 드러난 자리 스물넷에서 읽은 가운데 값 #896f4e, 숲 바닥은 지도의 땅 셰이더(terrain-shader.js)가 쓰는 값
+const SLOPE = { rock: [.25, .159, .076], wood: [.09, .15, .05] };
 const hue = { concrete: '#b3ac98', soffit: '#857e6f', column: '#b9b4a6', glass: '#2b3436', frame: '#dcdacf', copper: '#98cfb9', joint: '#c4bfb0', stone: '#a39d8e', rail: '#4a4d4c' };
 
 export function jeoldusan(lib, options) {
@@ -102,7 +102,7 @@ export function jeoldusan(lib, options) {
   }
   function quadFan(ring, y, color) { const p = i => [ring[i][0], y, ring[i][1]]; quad(p(0), p(1), p(2), p(3), color, matt); quad(p(0), p(3), p(4), p(5), color, matt); }
 
-  /** 잠두봉: 성당 밑의 바위 벼랑과 앞마당의 언덕. 한 장의 이어진 면이고 색은 지도의 땅 셰이더가 쓰는 흙·자갈·숲 바닥의 값이다. */
+  /** 잠두봉: 성당 밑의 바위 벼랑과 앞마당의 언덕. 한 장의 이어진 면이고 드러난 바위는 사진에서 읽은 황토빛 갈색, 비탈은 지도 숲 바닥의 색이다. */
   function hill() {
     const last = CLIFF.length - 1, bell = (u, t, [cu, ct, du, dt]) => Math.exp(-(((u - cu) / du) ** 2) - ((t - ct) / dt) ** 2), row = u => { const i = Math.min(last - 1, Math.floor(u)), s = u - i; return CLIFF[i].map((v, k) => lerp(v, CLIFF[i + 1][k], s)); };
     // t는 가장자리 0, 밑둥 1. 0보다 작으면 건물 밑으로 들어가는 윗면이다.
@@ -110,7 +110,7 @@ export function jeoldusan(lib, options) {
     const us = fine ? Array.from({ length: last * 2 + 21 }, (_, i) => i < 6 ? i / 2 : i < 36 ? 3 + (i - 6) / 3 : 13 + (i - 36) / 2).filter(u => u <= last) : CLIFF.map((_, i) => i), ts = fine ? [-1, 0, .06, .14, .23, .33, .44, .56, .69, .84, 1] : [-1, 0, .45, 1], { parts } = m, start = parts.position.length / 3;
     for (const u of us) for (const t of ts) {
       const p = spot(u, t), [a, b, c, d] = [spot(u - .3, t), spot(u + .3, t), spot(u, Math.max(-1, t - .06)), spot(u, Math.min(1, t + .06))], e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], g = [d[0] - c[0], d[1] - c[1], d[2] - c[2]]; let n = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]]; if (n[1] < 0) n = n.map(v => -v); const N = Math.hypot(...n) || 1; n = n.map(v => v / N);
-      const bare = Math.max(0, Math.min(1, row(u)[8] * (t < 0 ? 0 : Math.min(1, .35 + t * 9)) + LUMPS.reduce((v, q) => v + Math.sign(q[4]) * .75 * bell(u, t, q), 0))), grain = .5 + .28 * Math.sin(u * 5.3 + t * 9) + .22 * Math.sin(u * 2.1 - t * 21), tone = SLOPE.soil[0].map((v, k) => lerp(lerp(v, SLOPE.soil[1][k], grain), lerp(SLOPE.gravel[0][k], SLOPE.gravel[1][k], grain), .67)), color = SLOPE.wood.map((v, k) => lerp(v * (.8 + grain * .4), tone[k], bare));
+      const bare = Math.max(0, Math.min(1, row(u)[8] * (t < 0 ? 0 : Math.min(1, .35 + t * 9)) + LUMPS.reduce((v, q) => v + Math.sign(q[4]) * .75 * bell(u, t, q), 0))), grain = .5 + .28 * Math.sin(u * 5.3 + t * 9) + .22 * Math.sin(u * 2.1 - t * 21), tone = SLOPE.rock.map(v => v * (.6 + grain * .8)), color = SLOPE.wood.map((v, k) => lerp(v * (.8 + grain * .4), tone[k], bare));
       const at = m.place(p), way = [n[0] * m.cos + n[2] * m.sin, n[1], n[2] * m.cos - n[0] * m.sin]; parts.position.push(...at); parts.normal.push(...way); parts.color.push(...color); parts.finish.push(.89, 0, 0);
     }
     const w = ts.length; for (let i = 1; i < us.length; i++) for (let k = 1; k < w; k++) { const [a, b, c, d] = [start + (i - 1) * w + k - 1, start + i * w + k - 1, start + i * w + k, start + (i - 1) * w + k]; if ((i + k) % 2) parts.index.push(a, b, c, a, c, d); else parts.index.push(a, b, d, b, c, d); }
