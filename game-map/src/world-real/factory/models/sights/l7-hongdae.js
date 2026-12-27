@@ -84,7 +84,7 @@ function frame(m, f, u, n, side, trim) {
   const bay = (f.L - u) / n, step = (lounge - wide) / 13;
   if (u > 0) plain(m, f, 0, u, podium, eaves, trim);
   if (m.fine) {
-    // 서쪽은 짙은 벽과 유리 여섯 칸, 양화로는 열두 칸이다.
+    // 양화로의 열두 칸과 서쪽 여섯 칸을 저층부 바로 위까지 잇는다.
     for (let j = 0; j < 13; j++) {
       const low = wide + step * j, high = low + step;
       for (let i = 0; i < n; i++) {
@@ -127,17 +127,6 @@ function frame(m, f, u, n, side, trim) {
       thick: .164, stretch: 1.02, spacing: .144, depth: .195, edge: '#c48518',
       finish: { rough: .32, metal: .15, glow: 1.35 },
     });
-  } else {
-    const from = u + .88;
-    // 도로에서만 보이는 캠페인 이미지는 쓰지 않고 광고판의 크기와 테를 남긴다.
-    block(m, f, from - .39, 15.92, 21.75, 42.58, .045, .85, '#4d555f', steel, 'flrtu');
-    block(m, f, from - .22, 15.73, 21.98, 42.35, .85, .883, '#404d58', pane, 'f');
-    if (m.fine) for (const y of [21.85, 42.43]) {
-      for (let i = 0; i < 6; i++) {
-        const x = from + .6 + i * 2.1;
-        block(m, f, x - .17, x + .17, y - .061, y + .061, .85, .93, '#e6edf0', lamp, 'ftu');
-      }
-    }
   }
 }
 
