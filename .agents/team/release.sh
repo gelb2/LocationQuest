@@ -31,6 +31,9 @@ BUILT=$(mktemp) || exit 1
 at_exit 'rm -f "$BUILT"'
 npm run -s build:cloudflare > "$BUILT" 2>&1 || { echo "DEPLOY STOPPED before main: the worker's build failed."; tail -8 "$BUILT" | cut -c1-300; exit 1; }
 grep -a '^정적 파일' "$BUILT"
+# The game just built must not draw more triangles or draw calls than the version in production at the recorded places.
+# [새 그래픽을 넣는 조건](../../design/RENDERING-STRATEGY-CANON.md#새-그래픽을-넣는-조건)
+npm run -s check:draw-budget > "$BUILT" 2>&1 || { echo "DEPLOY STOPPED before main: the new build draws more than production, or could not be counted."; tail -40 "$BUILT" | cut -c1-300; exit 1; }
 # Deploying needs this Mac's own sign-in (wrangler login in this folder); CLOUDFLARE_API_TOKEN in the shell only reaches the map bucket.
 CF_HOME=${LQ_CLOUDFLARE_HOME:-$HOME/.local/share/locationquest-cloudflare}
 cloudflare() { env -u CLOUDFLARE_API_TOKEN -u CF_API_TOKEN HOME="$CF_HOME" XDG_CONFIG_HOME="$CF_HOME/.config" WRANGLER_HIDE_BANNER=true WRANGLER_SEND_METRICS=false CI=1 node_modules/.bin/wrangler "$@"; }
