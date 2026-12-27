@@ -6,6 +6,14 @@ import { placeName, say, stopCount } from '../../shared/copy/index.js';
 import { operationLog } from '../operation-plan.js';
 import { routeIds } from './draft.js';
 
+// 첫 pointerdown이 초읽기를 멈추면서 길 목록을 다시 그린다. 누른 글 노드를
+// 그때 바꾸면 WebKit은 같은 자리에서 손을 떼도 click을 보내지 않는다.
+function describe(node, text) {
+  if (node.textContent === text) return;
+  if (node.firstChild) node.firstChild.data = text;
+  else node.textContent = text;
+}
+
 /** `quiet()` 는 초읽기가 끝나 기록 줄에 고른 길을 적어도 되는가, `grown()` 은 기록 줄의 높이가 바뀐 뒤 할 일이다. */
 export function operationPanel({ find, draft, answers, saved, quiet, select, grown }) {
   const log = find('.operation-log'), go = find('[data-go]'), originButton = find('[data-origin]'), clear = find('[data-clear]');
@@ -53,8 +61,8 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
       for (const [i, { button, detail, list }] of choices.entries()) {
         const stops = plans[i].stops, metres = rows?.[i]?.metres;
         button.setAttribute('aria-pressed', String(i === draft.at));
-        detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중');
-        list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
+        describe(detail, Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중'));
+        describe(list, stops.map(stop => placeName(stop.name)).join(' → '));
       }
       const { landing } = answers;
       // 짓는 동안에도 누를 수 있다. 누른 것을 기억했다가 다 지으면 떠난다.
