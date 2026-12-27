@@ -43,7 +43,7 @@ function kindLacks(kind, { kinds, views, words: { texts, calls, last }, uses: { 
     if (!same.some(other => reads.get(kind)[other].size)) lack(name, '값을 읽는 코드가 없습니다');
   }
   const stand = [`Impostor ${shared ?? kind}`, ...shared ? kinds[shared].stands ?? [] : stands];
-  if (!texts.some(({ text }) => stand.some(start => text.startsWith(start)))) lack('임포스터', `'${stand[0]}'으로 시작하는 메시가 없습니다`);
+  if (!texts.some(({ text }) => stand.some(start => text.startsWith(start)) || text.startsWith('Impostor ') && text.split(' ').includes(shared ?? kind))) lack('임포스터', `'${stand[0]}'으로 시작하는 메시가 없습니다`);
   if (fades ? !calls.has(fades) : behind ? !last.has(behind) : ![...hides, ...touched.get(kind)].some(file => covering.has(file)))
     lack('오클루전', fades ? '가린 건물을 옅게 하지 않습니다' : behind ? '불투명한 것 뒤에 그리지 않습니다(renderOrder)' : '이 종류를 고르는 파일이 coveredByBuildings 를 부르지 않습니다');
   if (!lacks.length) return lacks;
