@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { atlas, billowPixels } from './billows.js';
+import { rimGlsl, rimShape, rimValues, seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { fitted } from '../pictures/fitted.js';
 import { sizes } from '../world-real/picture-size.js';
@@ -63,7 +64,7 @@ function crackPicture() {
   return new T.CanvasTexture(fitted(canvas, sizes.cloud));
 }
 
-function billows(data = billowPixels(sizes.cloud)) {
+function billows(data) {
   const { across, down } = atlas, side = Math.sqrt(data.length / 4 / across / down), width = side * across;
   const texture = new T.DataTexture(data, width, side * down);
   texture.magFilter = T.LinearFilter; texture.minFilter = T.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true;
@@ -79,22 +80,19 @@ function chunkShape() {
   return box;
 }
 
-export function makeDust(pixels) {
-  const cloud = { value: billows(pixels) }, clock = { value: 0 }, day = { value: 1 }, sun = { value: new T.Vector3(0, 1, 0) }; // day: 햇빛의 세기. 밤의 먼지는 어둡다
-  const quad = new T.InstancedBufferGeometry();
-  quad.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3));
-  quad.setIndex([0, 1, 2, 0, 2, 3]);
+export function makeDust(pixels = billowPixels(sizes.cloud)) {
+  const cloud = { value: billows(pixels) }, rim = rimValues(pixels), clock = { value: 0 }, day = { value: 1 }, sun = { value: new T.Vector3(0, 1, 0) }; // day: 햇빛의 세기. 밤의 먼지는 어둡다
+  const quad = rimShape(new T.InstancedBufferGeometry());
   const puffs = ringBuffer(quad, ['from', 'go', 'look', 'tint'], caps.dust);
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { clock, day, sun, cloud },
+    uniforms: { clock, day, sun, cloud, ...rim },
     // from: 자리·태어난 시각, go: 속도·수명, look: 처음 크기·끝 크기·회전·농도, tint: 색·종류(1 은 불티, 0 아래는 먼지이고 작을수록 멀리 흐른다)
     vertexShader: `uniform float clock; uniform vec3 sun; attribute vec4 from, go, look, tint; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin;
+      ${rimGlsl}
       void main() {
         float t = clock - from.w, u = go.w > 0. ? t / go.w : 2.;
-        fire = tint.w; worn = u; color = vec4(0.); spot = position.xy * 2.; ray = vec3(0.);
-        float cell = floor(fract(look.z * 7.31) * 8.);
-        at = (position.xy + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
+        fire = tint.w; worn = u; color = vec4(0.); spot = position.xy * 2.; ray = vec3(0.); at = vec2(0.);
         if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
         float drag = fire > .5 ? 1.7 : 1.7 + fire;
         vec3 p = from.xyz + go.xyz * (1. - exp(-drag * t)) / drag;
@@ -106,12 +104,21 @@ export function makeDust(pixels) {
           // 불티는 날아가는 쪽으로 늘인 줄기다.
           vec2 way = (viewMatrix * vec4(go.xyz * exp(-drag * t) + vec3(0., -8. * t, 0.), 0.)).xy; float fast = length(way); way = fast > .01 ? way / fast : vec2(1., 0.);
           eye.xy += way * position.x * size * (2.4 + min(9., fast * .32)) + vec2(-way.y, way.x) * position.y * size * .75;
-        } else eye.xy += spin * position.xy * size;
-        vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz);
-        ray = vec3(toSun.xy * spin, toSun.z);
+        }
         thin = look.w < .5 ? 3.2 : 1.1; // 옅은 먼지는 그림을 흐리게 읽어 덩이의 윤곽이 서지 않게 한다
         // 카메라 앞을 덮는 먼지는 옅게 해 화면을 가리지 않고, 채우는 화소도 줄인다.
         color = vec4(tint.rgb, look.w * smoothstep(0., .07, u) * (1. - u * u) * smoothstep(4., 18., -eye.z));
+        if (fire < .5) {
+          // 가장 짙은 화소도 버릴 만큼 옅은 덩이는 그리지 않는다.
+          if (color.a < .008) { gl_Position = vec4(2., 2., 2., 1.); return; }
+          // 픽셀 셰이더가 남기는 가장 옅은 불투명도(.008)를 그림의 문턱으로 되돌린 값이다.
+          float cell = floor(fract(look.z * 7.31) * 8.);
+          vec2 edge = puffRim(cell, u * .5 + .85 * sqrt(.00266 / min(1., color.a)), size, -eye.z, thin);
+          at = (edge + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
+          eye.xy += spin * edge * size;
+        }
+        vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz);
+        ray = vec3(toSun.xy * spin, toSun.z);
         gl_Position = projectionMatrix * eye;
         // 깊이만 반지름만큼 앞으로 당긴다. 벽에 걸친 먼지 판이 세모로 잘리지 않는다.
         eye.z = min(eye.z + min(size * .5, 7.), -1.);
@@ -131,7 +138,7 @@ export function makeDust(pixels) {
         gl_FragColor = vec4(color.rgb * shade * day * a, a);
       }`,
   }));
-  mesh.name = 'Battle dust'; mesh.renderOrder = 2;
+  mesh.name = 'Battle dust'; mesh.renderOrder = 2; seeRim(mesh, () => rim.tall);
 
   const box = chunkShape(), chip = new T.InstancedBufferGeometry();
   for (const name of ['position', 'normal']) chip.setAttribute(name, box.attributes[name]);
@@ -192,7 +199,7 @@ export function makeDust(pixels) {
     each.scale.setScalar(size);
   };
   return {
-    mesh, grit, cracks, shared: { clock, day, sun, cloud },
+    mesh, grit, cracks, shared: { clock, day, sun, cloud, rim },
     light(share, towards) { day.value = share; if (towards) sun.value.copy(towards); },
     update(now) { clock.value = now; puffs.send(); chips.send(); mesh.visible = puffs.alive(now); grit.visible = chips.alive(now); },
   };

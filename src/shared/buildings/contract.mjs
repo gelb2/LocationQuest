@@ -203,7 +203,7 @@ function byteLength(text) {
 export function checkSettings(settings) {
   const report = new Report();
   if (!isObject(settings)) { report.fail('', 'type'); return { ok: false, errors: report.errors }; }
-  if (!keysOf(report, '', settings, ['v', 'facts', 'facade', 'entrance', 'roof', 'trims', 'signs', 'civic', 'model'])) {
+  if (!keysOf(report, '', settings, ['v', 'facts', 'facade', 'entrance', 'roof', 'trims', 'signs', 'civic', 'model', 'part'])) {
     return { ok: false, errors: report.errors };
   }
   if (settings.v !== SETTINGS_VERSION) report.fail('v', 'version');
@@ -216,6 +216,9 @@ export function checkSettings(settings) {
   checkSigns(report, settings.signs, isObject(facts) ? facts.heightM : undefined);
   leaf(report, 'civic', settings.civic, isOneOf(['auto', 'none']));
   checkModel(report, settings.model);
+  // 다른 건물의 모형이 이 건물까지 대신한다: 지도는 이 건물을 세우지 않으므로 다른 값을 함께 적지 않는다.
+  leaf(report, 'part', settings.part, isBuildingKey, 'type');
+  if (settings.part && Object.keys(settings).some((key) => key !== 'v' && key !== 'part')) report.fail('part', 'overlap');
   if (report.errors.length === 0) {
     const text = JSON.stringify(settings);
     if (text === undefined || byteLength(text) > MAX_SETTINGS_BYTES) report.fail('', 'size');
@@ -237,7 +240,7 @@ export function assertSettings(settings) {
 
 /** 저장 형식으로 맞춘다. 키 순서 고정, wear·dirt 1/15 단위, heightM 둘째 자리, bay 0.05 단위. */
 export function normalizeSettings(settings) {
-  const ORDER = ['v', 'facts', 'facade', 'entrance', 'roof', 'trims', 'signs', 'civic', 'model'];
+  const ORDER = ['v', 'facts', 'facade', 'entrance', 'roof', 'trims', 'signs', 'civic', 'model', 'part'];
   const round = (value, unit) => (typeof value === 'number' ? Math.round(value / unit) * unit : value);
   const fix = (value, digits) => (typeof value === 'number' ? Number(value.toFixed(digits)) : value);
   const copy = JSON.parse(JSON.stringify(settings));

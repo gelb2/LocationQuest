@@ -188,7 +188,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
   u.materialLayers.value = materialLayers;
   return {
     mesh,
-    /** `aerial` 은 첫 화면의 비행, `height` 는 위에서 보는 자유모드의 눈 높이(m)다. 먼 강물은 한강만 있다. */
+    /** `aerial` 은 모든 물을 위에서 본 물로 그릴 때, `height` 는 위에서 보는 자유모드의 눈 높이(m)다. 먼 강물은 한강만 있다. */
     tick(time, zoom, aerial = false, height = 0) {
       u.timeAt.value = time; u.detailScale.value = zoom; u.aerial.value = aerial;
       u.farWater.value = deepRiver ? highAbove(height) : 0;
@@ -205,5 +205,5 @@ export function lightWater(u, profile, seoul) {
   u.fogColor.value.set(profile.fog);
   u.color.value.set(profile.water);
   u.waterDusk.value = seoul ? profile.waterDusk : 0;
-  u.softDusk.value = u.waterDusk.value > 0 && !profile.sky.flight;
+  u.softDusk.value = u.waterDusk.value > 0;
 }

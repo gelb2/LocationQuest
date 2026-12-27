@@ -1,17 +1,17 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
-import { descentMs, flightDescent, makeFlyover } from '../flyover.js';
+import { descentMs, flightDescent } from '../flyover.js';
 import { landingFocus } from '../landing-spots.js';
 
 /** 한 장에 조각을 준비하는 시간(ms). 비행을 시작하기 전에는 로딩 화면뿐이라 더 일한다. */
 export const flightWork = 4, flightLoading = 10;
-/** 내려앉을 자리를 몇 초 앞의 비행으로 정하는지. */
-const landingLead = 4;
+/** 로딩 막이 덮은 동안 한 장에 짓는 시간(ms). 남는 시간은 셰이더 준비와 화면 갱신이 쓴다. 할 일이 없으면 부름이 바로 끝나므로, 잇달아 `idle` 번 바로 끝나면 그 장은 쉰다. */
+const covered = { work: 20, quick: .5, idle: 4 };
 
-/** 서울 위를 도는 비행과 하강. 비행 카메라와 시각, 내려앉을 자리는 여기에만 있다.
- * `first`는 지도를 열 때 만든 비행(없으면 바로 탐색), `warm`은 비행 중에 만드는 조각(flight-tiles.js), `mode()`는 지도에 얹은 모드, `light`는 하강하는 동안 바꿔 갈 빛이다. */
+/** 첫 화면에서 서울을 내려다보며 천천히 미끄러지는 카메라와 하강. 그 카메라와 시각, 내려앉을 자리는 여기에만 있다.
+ * `first`는 지도를 열 때 만든 카메라(없으면 바로 탐색), `warm`은 비행 중에 만드는 조각(flight-tiles.js), `mode()`는 지도에 얹은 모드, `light`는 하강하는 동안 바꿔 갈 빛이다. */
 export function mapFlight({ first, tiles, world, renderer, ground, gate, light, mode }, warm) {
   let flyover = first, time, still = false, descent, descentLight, landing = false, locked, submitting = false;
-  let nearbyTile, scout, nextLook = 0, aimed, aimedTiles = [];
+  let nearbyTile, nextLook = 0, aimed, aimedTiles = [];
 
   function focus() {
     const point = landingFocus(flyover, world.frame, tiles.index), spot = world.landingSpot ?? world.aimLanding(point);
@@ -21,7 +21,8 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
   }
   function draw(now) {
     world.fly(flyover.camera, flyover.target, now / 1000);
-    world.film.render(world.scene, flyover.camera, 0, flyover.target);
+    world.beforePicture(flyover.camera);
+    world.film.render(world.scene, flyover.camera, now / 1000, flyover.target);
     gate.drawn();
   }
   function land(now, began) {
@@ -31,33 +32,35 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
     // The shadow map is filled again at the handoff, after the descent.
     const shadows = renderer.shadowMap.needsUpdate;
     renderer.shadowMap.needsUpdate = false;
-    world.film.render(world.scene, camera, 0, target);
+    world.beforePicture(camera);
+    world.film.render(world.scene, camera, now / 1000, target);
     renderer.shadowMap.needsUpdate = shadows;
     if (finished) { descent.done(); descent = undefined; }
   }
-  function advance(now, began) {
+  function advance(now) {
     if (time < 0) {
       time = now;
       performance.mark('서울 비행 시작');
     }
-    if (still) return;
-    const seconds = (now - time) / 1000;
-    flyover.at(seconds);
-    if (!locked && !aimed) world.streamFlight(seconds, began + 3);
+    if (!still) flyover.at((now - time) / 1000);
   }
-  /** 내려앉을 자리를 비행을 따라 옮기고, 그 조각 가운데 아직 준비하지 못한 것에 다가간다. */
+  /** 내려앉을 자리의 조각 가운데 아직 준비하지 못한 것에 다가간다. */
   function look(now) {
-    if (time > 0 && !still) {
-      // 다음 자리를 짓는 동안 비행이 나아가므로 조금 앞을 겨눈다.
-      scout ??= makeFlyover(world.frame);
-      scout.at((now - time) / 1000 + landingLead);
-      world.aimLanding(landingFocus(scout, world.frame, tiles.index));
-    }
     const near = focus(), [x, z] = world.frame.middle(world.nextLandingTile() ?? world.frame.at(near.x, near.z));
     nearbyTile = world.approach({ x, z });
     nextLook = now + 500;
   }
   const waiting = id => { const tile = world.flightReady(id); return tile && !tile.flightWarmed; };
+  /** 로딩 막 뒤에서 짓는다. 지도는 한 번 부를 때 큰 버퍼 하나까지만 올리고 가까운 소품 하나에서 멈추므로, 시간이 남으면 다시 부른다. */
+  function buildCovered() {
+    const until = performance.now() + covered.work;
+    for (let quick = 0, at = performance.now(); at < until && quick < covered.idle;) {
+      world.prepareFlight(Math.min(until, at + flightLoading));
+      const now = performance.now();
+      quick = now - at < covered.quick ? quick + 1 : 0;
+      at = now;
+    }
+  }
 
   return {
     /** 지금 나는 비행({ camera, target }). 내려앉은 뒤에는 없다. */
@@ -112,7 +115,6 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
       world.approach();
       landing = false;
       flyover.camera.userData.seoulFlight = true;
-      delete flyover.camera.userData.mapAerial;
       light.relight();
       gate.mark();
     },
@@ -121,7 +123,6 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
     descend(end, to, duration, first, landed, reach = 1) {
       const { camera, target } = flyover;
       landing = true;
-      camera.userData.mapAerial = true;
       const interpolate = flightDescent(camera, target, end, to, duration), began = descentLight?.part ?? 0;
       let start, wallStart;
       return new Promise(done => { descent = { destination: first ? undefined : to, step(now, wall) {
@@ -141,11 +142,15 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
       if (landing) return land(now, began);
       // 로딩 막이 덮은 동안에는 보이지 않는 비행을 그리지 않는다. 조각은 계속 만든다.
       if (!gate.veiled && (gate.stale || time !== undefined)) {
-        if (time !== undefined) advance(now, began);
+        if (time !== undefined) advance(now);
         draw(now);
       }
       if (!locked && !aimed && now >= nextLook) look(now);
-      if (!warm.settling && !warm.busy && !mode()?.priming) world.prepareFlight(Math.min(began + 13, performance.now() + (time === undefined ? flightLoading : flightWork)));
+      if (!warm.settling && !mode()?.priming) {
+        // 막이 덮은 동안에는 끊길 화면이 없으므로 조각 하나의 셰이더를 엮는 사이에도 다른 조각을 짓는다.
+        if (time === undefined) buildCovered();
+        else if (!warm.busy) world.prepareFlight(Math.min(began + 13, performance.now() + flightWork));
+      }
       if (locked || warm.busy || mode()?.loading) return;
       const { camera } = flyover;
       (warm.tile(aimed ? aimedTiles.find(waiting) : nearbyTile, camera) ?? (aimed ? undefined : warm.tile(world.nextFlightTile(), camera)))?.catch(console.error);

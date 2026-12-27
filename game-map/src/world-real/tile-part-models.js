@@ -31,6 +31,7 @@ export async function loadPartModels(tile, wanted, { settings, stand }) {
       tile.use.model(key, 'parts:' + partsHash(item.settings), { triangles: made.triangles });
     } catch (failure) {
       console.error(failure);
+      item.modelMissing = true;
       tile.use.fallback(key, 'parts');
     }
     if (performance.now() - since > 8) { await new Promise(resolve => setTimeout(resolve, 0)); since = performance.now(); }

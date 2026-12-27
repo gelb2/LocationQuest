@@ -22,9 +22,10 @@ const word = (made, text) => { made.dataset.say = text; made.textContent = say(t
 /**
  * `navigation` 은 코스 이름과 다음 회차의 작전을 준다. `halt(on)` 은 전투를 멈추고 잇는다. `armory()` 는 무장고를 열고 닫힐 때 끝나는 약속을 낸다.
  * `resortie(operation, failed)` 은 다음 회차를 을지로3가에서 연다. 열지 못하면 `failed()` 를 부른다.
+ * `soon(나가기)` 는 나가기의 판이 떠 전투가 멈췄음을, 값이 없으면 그 판이 닫혔음을 알린다. 지도가 누르기 전에 준비한다.
  * `leave(나가기, { control, over, failed })` 는 전투를 끝내고 나간다. 화면이 바뀌기 앞서 `over()` 를, 나가지 못하면 `failed(글)` 을 부른다.
  */
-export function mountDebrief({ parent, field, navigation, halt, armory, resortie, leave, taps = tapGuard() }) {
+export function mountDebrief({ parent, field, navigation, halt, armory, resortie, soon = () => {}, leave, taps = tapGuard() }) {
   const scope = new AbortController(), { signal } = scope;
   const tally = loopTally(field);
   const dialog = element('dialog');
@@ -95,7 +96,8 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   }
   /** 적어 둔 결산을 판에 올린다. */
   function raise() {
-    waiting = !chosen || chosen === 'resortie';
+    // 메인화면으로 나가도 다음 투입은 같은 출발지에서 한다.
+    waiting = chosen !== 'explore';
     paint();
     relabel(dialog);
     // 뒤의 화면은 이 표지를 보고 비킨다.
@@ -106,6 +108,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
       dialog.showModal();
       dialog.focus({ preventScroll: true });
       taps.changed();
+      soon(chosen);
     } else {
       dialog.show();
       // 단추에 초점이 가면 주포를 쏘는 스페이스바가 단추를 누른다.
@@ -119,7 +122,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
     dialog.removeAttribute('data-modal');
     parent.removeAttribute('data-debrief');
     if (dialog.open) dialog.close();
-    if (modal) halt(false);
+    if (modal) { soon(); halt(false); }
   }
   /** 고른 것을 여는 동안 판을 그대로 두고 다른 단추를 받지 않는다. */
   function hold(on) {
@@ -181,7 +184,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   addEventListener('lq:language', () => { paint(); relabel(dialog); }, { signal });
 
   return {
-    /** 다음 회차로 갈 판이 떠 있거나 재출격을 여는 중이다. 지도가 다음 출발지를 미리 짓는다. */
+    /** 다음 회차나 메인화면으로 갈 판이 떠 있거나 재출격을 여는 중이다. 지도가 다음 출발지를 미리 짓는다. */
     get waiting() { return waiting; },
     /** 전투를 켤 때. `saved` 가 있으면 이어 세고, `fresh` 면 새 작전이라 0부터 센다. */
     start({ saved, fresh } = {}) {

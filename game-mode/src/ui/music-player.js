@@ -21,6 +21,7 @@ import { word } from './music-player/words.js';
 import './music-player.css';
 
 export { musicId, musicNext, musicPlace, musicTime } from './music-player/values.js';
+export { soundtrack };
 
 /** `home` 은 음악 단추를 둘 요소. 좁은 화면에서는 접힌 채로 시작한다. */
 export function mountMusicPlayer(home = document.body, { collapsed = false, bounded = false, recovery, recoverErrors = false } = {}) {
@@ -64,6 +65,8 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   addEventListener('lq:language', () => { shelf.rename(); order.name(); nameList(); });
   // 게임 배경음악이 켜지면 멈춘다. 이쪽을 틀면 게임 쪽이 멈춘다(ui/panel.js).
   addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (player.busy || player.left)) player.stop(); });
+  // 첫 화면으로 나가면 멈춘다. 그 화면에는 끌 단추가 없다. 페이지를 새로 열 때도 멈춘 채로 남는다.
+  addEventListener('lq:home', () => { if (player.busy || player.left) player.stop(); });
 
   player.mixed(); shelf.mark(); timeline.show(timeline.position); face.say('idle'); order.draw();
   if (space) space.append(dock);
@@ -76,7 +79,7 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
     if (document.hidden) player.await();
     else player.start();
   }
-  // 전투의 곡은 전투를 여는 동안 받는다. 첫 화면에서 열었으면 로딩 때 이미 받았다.
+  // 곡은 로딩에서 이미 받았다. 그때 받지 못한 곡만 전투를 여는 동안 다시 받는다.
   const moved = () => { player.enter(); if (inBattle()) soundtrack(); };
   if (inBattle()) moved();
   fold.follow(moved);

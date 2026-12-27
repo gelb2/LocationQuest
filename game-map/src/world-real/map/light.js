@@ -2,12 +2,12 @@
 import { balanceMapDusk, mix, regionLight, sunLight } from '../../lighting.js';
 import { dayTimeOf } from '../../sun-path.js';
 import { lightShot, sunReach } from '../director.js';
-import { flightLight, landingLight } from '../flight-light.js';
+import { landingLight } from '../landing-light.js';
 
 /** `time` is a named light (`dawn`, `day`, `dusk`, `night`) whose sun turns to the camera, or a clock `{ day, minute }` whose sun stands where it stands over Seoul. */
 export const named = time => typeof time === 'object' ? dayTimeOf(time) : time;
 
-/** 비추는 시각을 혼자 들고 지도·광고·모드의 빛을 맞춘다. `seen`은 지금 그리는 것을 읽는 창이다: 비행(flying)과 하강하며 바뀌는 빛(descent), 모드가 얹은 장면(session), 카메라, 고른 장소, 광고. */
+/** 비추는 시각을 혼자 들고 지도·광고·모드의 빛을 맞춘다. `seen`은 지금 그리는 것을 읽는 창이다: 첫 화면(flying)과 하강하며 바뀌는 빛(descent), 모드가 얹은 장면(session), 카메라, 고른 장소, 광고. */
 export function mapLight({ renderer, world, ground, gate, seen }, start) {
   let time = start;
   // While the clock runs: whether it has moved since the last picture, and the share of sun on the close view with where it is going.
@@ -27,7 +27,7 @@ export function mapLight({ renderer, world, ground, gate, seen }, start) {
   }
   function profileOf(camera, target, moving) {
     const { flying, descent, session, places } = seen;
-    if (flying) return descent ? landingLight(flightLight(time), descent.landed(), descent.part) : flightLight(time);
+    if (flying) return descent ? landingLight(balanced(sunLight(time, { above: true })), descent.landed(), descent.part) : balanced(sunLight(time, { above: true }));
     if (camera.userData.mapAerial) {
       const high = sunLight(time, { above: true }), { mapShare: share } = camera.userData;
       // 하늘을 비추는 그림은 다 바뀐 다음 한 번 그린다.

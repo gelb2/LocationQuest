@@ -71,6 +71,8 @@ export async function player(t, { saved = {}, records = new Map(), indexedDB = d
     addEventListener() {} async resume() { this.state = 'running'; } async suspend() { this.state = 'suspended'; }
     createGain() { return { gain: { value: 1 }, connect: to => to }; }
     createMediaElementSource() { return { connect: to => to }; }
+    /** `window.leftover` 는 요소가 끝난 뒤에도 장치에 남아 나오는 소리의 크기다. 장치는 시험 사이에 하나를 계속 쓰므로 지금 시험의 값을 읽는다. */
+    createAnalyser() { return { fftSize: 2048, getFloatTimeDomainData: into => into.fill(globalThis.window.leftover ?? 0) }; }
   };
   const document = Object.assign(new EventTarget(), { hidden: false, body: new Element(), createElement(name) {
     const node = new Element();

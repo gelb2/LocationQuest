@@ -3,26 +3,24 @@
 import * as T from 'three';
 import { Color } from './three.js';
 import { flameGlsl } from './flames.js';
+import { rimGlsl, rimShape, rimValues, seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 
 const most = 400;
 export function makeSprites() {
-  const quad = new T.InstancedBufferGeometry();
-  quad.setAttribute('position', new T.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3));
-  quad.setIndex([0, 1, 2, 0, 2, 3]);
+  const quad = rimShape(new T.InstancedBufferGeometry());
   const place = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4), tone = new T.InstancedBufferAttribute(new Float32Array(most * 4), 4), kind = new T.InstancedBufferAttribute(new Float32Array(most * 3), 3), go = new T.InstancedBufferAttribute(new Float32Array(most * 3), 3);
   for (const each of [place, tone, kind, go]) each.setUsage(T.DynamicDrawUsage);
   quad.setAttribute('place', place); quad.setAttribute('tone', tone); quad.setAttribute('kind', kind); quad.setAttribute('go', go);
   // 보통 섞기와 더하기 섞기를 한 번에 그린다: 색에 불투명도를 미리 곱하고, 더하는 것은 뒤를 가리지 않는다.
   const material = new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { cloud: { value: null }, noise: { value: null }, sun: { value: new T.Vector3(0, 1, 0) }, day: { value: 1 } },
+    uniforms: { cloud: { value: null }, noise: { value: null }, sun: { value: new T.Vector3(0, 1, 0) }, day: { value: 1 }, ...rimValues(new Uint8Array(4)) },
     // kind: 회전·더하기인지·씨앗, go: 속도
     vertexShader: `uniform vec3 sun; attribute vec4 place, tone; attribute vec3 kind, go; varying vec2 at, along; varying vec4 color; varying vec2 mode; varying vec3 ray;
+      ${rimGlsl}
       void main() {
-        color = tone; mode = kind.yz; along = vec2(position.x + .5, position.y * 2.); ray = vec3(0.);
-        float cell = floor(fract(kind.z * 7.31) * 8.);
-        at = (position.xy + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
+        color = tone; mode = kind.yz; along = vec2(position.x + .5, position.y * 2.); ray = vec3(0.); at = vec2(0.);
         vec4 p = viewMatrix * vec4(place.xyz, 1.);
         if (kind.y > .5) {
           vec2 way = (viewMatrix * vec4(go, 0.)).xy; float fast = length(way);
@@ -31,7 +29,12 @@ export function makeSprites() {
           p.xy += way * position.x * max(span * clamp(fast / (length(go) + .01) * 1.3, .5, 1.), wide * 1.3) + vec2(-way.y, way.x) * position.y * wide;
         } else {
           float c = cos(kind.x), s = sin(kind.x); mat2 spin = mat2(c, s, -s, c);
-          p.xy += spin * position.xy * place.w;
+          // 픽셀 셰이더가 남기는 가장 옅은 불투명도(.006)를 그림의 문턱으로 되돌린 값이다. 그림의 어디도 넘지 못하면 그리지 않는다.
+          float cell = floor(fract(kind.z * 7.31) * 8.), need = pow(.006, 1. / (.62 + 1.25 * dot(tone.rgb, vec3(.3, .59, .11)))) / max(tone.a, .0001);
+          if (need >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
+          vec2 edge = puffRim(cell, .05 + .75 * sqrt(need / 3.01), place.w, -p.z, 1.6);
+          at = (edge + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
+          p.xy += spin * edge * place.w;
           vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz); ray = vec3(toSun.xy * spin, toSun.z);
         }
         gl_Position = projectionMatrix * p;
@@ -55,7 +58,7 @@ export function makeSprites() {
         gl_FragColor = vec4(color.rgb * mix(vec3(.42, .43, .47), vec3(1.3, 1.22, 1.08), lit) * mix(.55, 1.08, texel.b) * .8 * day * a, a);
       }`,
   });
-  const mesh = new T.Mesh(quad, material);
+  const mesh = seeRim(new T.Mesh(quad, material), () => material.uniforms.tall);
   mesh.name = 'Battle sprites';
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
@@ -160,9 +163,9 @@ export function makeSprites() {
       }
     },
     /** 뭉게구름 그림·해 방향·잡음 그림을 먼지와 함께 쓴다. */
-    share({ cloud, sun, day }, noise) {
+    share({ cloud, sun, day, rim }, noise) {
       const shared = { value: noise };
-      Object.assign(material.uniforms, { cloud, sun, day, noise: shared });
+      Object.assign(material.uniforms, { cloud, sun, day, noise: shared, ...rim });
       return () => {
         if (material.uniforms.noise === shared) Object.assign(material.uniforms, unbound);
         shared.value = null;

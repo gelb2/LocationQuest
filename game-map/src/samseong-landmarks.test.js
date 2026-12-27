@@ -67,6 +67,27 @@ test('Bongeunsa draws eleven halls, Jinyeomun, and the Mireuk Buddha', () => {
   assert.deepEqual(figures.sort(), [jinyeomun, mireuk].sort());
 });
 
+test('봉은사 전각은 전용 모형이 이어지면 그것만 서고, 이어지지 않았거나 못 받았으면 옛 모형이 선다', () => {
+  const data = readTile('-6_5'), ground = groundSampler(data.elevation), { buildings } = data.structures;
+  const own = buildings.find(({ sourceId }) => sourceId === 'gis_buildings/11680000120930'), before = own.settings;
+  const stood = () => {
+    const plans = seoulPlans(data, ground).filter(({ kind, name }) => kind === bongeunsaKind && ['대웅전', '심검당'].some(hall => name.endsWith(hall)));
+    const material = partsMaterial('Bongeunsa', undefined, [0, -1000, 0]), gone = new Set(standsIn(plans, buildings));
+    assert.equal(plans.length, 2);
+    return plans.sort((a, b) => a.name < b.name ? -1 : 1).map(plan => {
+      const group = new THREE.Group();
+      assembleSeoulBuildings(group, [plan], data.manifest, ground, material);
+      return [plan.name.slice(-3), group.children.length > 0, gone.has(plan.shells[0].id)];
+    });
+  };
+  const old = [['대웅전', true, true], ['심검당', true, true]];
+  assert.deepEqual(stood(), old);
+  own.settings = { ...before, model: { id: 'parts:0123456789ab' } };
+  assert.deepEqual(stood(), [['대웅전', false, false], ['심검당', true, true]]);
+  own.modelMissing = true;
+  assert.deepEqual(stood(), old);
+});
+
 test('the GBC site replaces the four old KEPCO buildings and every shed left inside its hoarding', () => {
   const data = readTile('-5_5'), { buildings } = data.structures;
   const plans = seoulPlans(data, groundSampler(data.elevation));
