@@ -117,16 +117,17 @@ The main hall of [Yoido Full Gospel Church](../../../game-map/src/world-real/fac
 | Plan | Worship hall 58.8m across. The outer radius of the ring building is 49.3m on the southwest, 48.8m on the north and 35.2m on the northeast. The hall wall is exposed on the southeast | Red brick | Building outline, aerial photo |
 | Heights | Ring building parapet 32.85m, dome edge 28.75m, dome top 32.3m, front tower 36.5m, cross tip 46.4m | White coping | Camera solved from the night photo, photos from across the river |
 | Dome roof | 52.4m across, radial seams, a round vent at the top | Pale green metal | Aerial photo |
-| Tall windows | Eight bays on the southwest and three on the north. Each is 6.5m wide from 7.8 to 26.8m, with a dark floor band at 14.2 to 15.8m and a small white square panel in the middle | Dark glass, brick piers | Night photo, photos from across the river |
-| Front tower | 19.3m wide and 14.8m deep. The 17.4×13.5m display recess is 2m deep. Doors at 7.4 to 11.7m | Red brick, light grey panel | Night photo, photos from across the river |
+| Tall windows | Eight bays on the southwest and three on the north. Each is 6.5m wide from 7.8 to 26.8m. Metal bars cross in diamonds in front of the glass, and one square light box sticks out of each bay at 21m | Dark glass, pale grey-green bars, brick piers | Forecourt 360-degree photo, night photo |
+| Front tower | 19.3m wide and 14.8m deep, with a front that bows out .8m at the centre. A 13.5m stone relief panel and a 3.5m red stone band sit 3.9m back, above two stone columns and glass doors | Red brick, pinkish grey stone, red granite | Forecourt 360-degree photo, photos from across the river |
 | Slots beside the tower | Twelve white slabs stacked every 1.78m (8.0 to 28.8m) | White concrete | Night photo, photos from across the river |
-| Staircase | 18m wide, rising 7.4m, with two rails | Grey stone | Forecourt photo, aerial photo |
-| Tower lettering | 여의도 순복음 교회, 18.3m wide. The middle three letters are 2.4m tall and the others about 1.5m. The English line below them is left out because its spelling could not be read | White raised letters | Night photo |
+| Staircase | 18.8m wide, rising 6m, with three rails. Stepped stone planters with low hedges on both sides | Grey stone, rough stone | Forecourt 360-degree photo, aerial photo |
+| Tower lettering | "여의도순복음교회" and "YOIDO FULL GOSPEL CHURCH" at the top, 18.5m wide. The middle three letters are 2.8m tall, the others 2m and the English line .8m. The red stone band carries the same name, one line in Korean and one in English | White raised letters, gold letters | Forecourt 360-degree photo |
 | Forecourt cross tower | 51.5m in front of the tower. 10.4m wide outside, bends at 32.9m, tips at 37.3m. Steel cross from 15.1 to 30m with its arms at 26.4m | White concrete, silver steel | Forecourt photo, photos from across the river |
+| Walkway roof | A barrel roof that turns a corner behind the left planters, 3.4m wide and 4.3m high, with a white rib every 1.4m | Teal sheet, white ribs | Forecourt 360-degree photo, aerial photo |
 
-Faces without a photo: The southeast wall of the hall and the northeast wall of the ring (plain brick without windows), and the north side of the ground floor (hidden by trees, no windows)
+Faces without a photo: The southeast wall of the hall and the northeast wall of the ring (plain brick without windows), and the north side of the ground floor (hidden by trees, no windows). The carving on the relief panel is blurred by the netting in front of it, so only the panel and the wire grid are modelled
 
-Photos and reading: [Front at night](https://commons.wikimedia.org/wiki/File:20161204_%EC%97%AC%EC%9D%98%EB%8F%84%EC%88%9C%EB%B3%B5%EC%9D%8C%EA%B5%90%ED%9A%8C.jpg), [Forecourt photo](https://commons.wikimedia.org/wiki/File:Yoido_Full_Gospel_Church_Outdoor_Cross.JPG), [Across the river, 2024](https://commons.wikimedia.org/wiki/File:Yeouido_view_20240528.jpg), [From Dangsan railway bridge](https://commons.wikimedia.org/wiki/File:%EB%8B%B9%EC%82%B0%EC%B2%A0%EA%B5%90%EC%97%90%EC%84%9C_%EC%B4%AC%EC%98%81%ED%95%9C_%EC%97%AC%EC%9D%98%EB%8F%84.jpg)
+Photos and reading: [Front at night](https://commons.wikimedia.org/wiki/File:20161204_%EC%97%AC%EC%9D%98%EB%8F%84%EC%88%9C%EB%B3%B5%EC%9D%8C%EA%B5%90%ED%9A%8C.jpg), [Forecourt photo](https://commons.wikimedia.org/wiki/File:Yoido_Full_Gospel_Church_Outdoor_Cross.JPG), [Across the river, 2024](https://commons.wikimedia.org/wiki/File:Yeouido_view_20240528.jpg), [From Dangsan railway bridge](https://commons.wikimedia.org/wiki/File:%EB%8B%B9%EC%82%B0%EC%B2%A0%EA%B5%90%EC%97%90%EC%84%9C_%EC%B4%AC%EC%98%81%ED%95%9C_%EC%97%AC%EC%9D%98%EB%8F%84.jpg), [360-degree photos on the church site](https://mv.fgtv.com/)
 
 ## Seoul Anglican Cathedral
 
@@ -555,3 +556,24 @@ Photos and reading: [Seoul Korea Temple photographs](https://churchofjesuschrist
 Faces without a photo: The northwest wall of the office block, the lowest four floors of its northeast side, the back of the round glass wall and the inner wall of the terrace below it, the north and northwest walls of the base, the two rear faces of the northeast block, and the walls of the box on the base roof. The level bars on the northwest office wall are visible at its corners, and its windows repeat the southeast side. The base, the northeast block and the roof box are plain walls with no windows or doors. Four more letters follow "원불교 서울교구청" on the hall canopy but could not be read and are left out. The shop signs on the ground floor are left out
 
 Photos and reading: [Won Buddhism News, view from the southern sky, 2019](https://www.wonnews.co.kr/news/articleView.html?idxno=204273), [Won Buddhism News, roof of the religious hall, 2019](https://www.wonnews.co.kr/news/articleView.html?idxno=204352), [Won Buddhism News, main door, 2020](https://www.wonnews.co.kr/news/articleView.html?idxno=300801), [Won Buddhism News, south street and floor counts, 2019](https://www.wonnews.co.kr/news/articleView.html?idxno=203264), [Won Buddhism News, cladding of the religious hall, 2019](https://www.wonnews.co.kr/news/articleView.html?idxno=202341), [Ticket agency, entrance to the religious hall](https://feverup.com/en/seoul/venue/won-buddhism-sotaesan-memorial-hall)
+
+## Yoido Full Gospel Church education buildings
+
+[These two buildings](../../../game-map/src/world-real/factory/models/sights/yeouido-annex.js) stand southeast of the main sanctuary. Education Building 1 has ten storeys, with strip windows running between upright red fins. Education Building 2, across the lane, has thirteen storeys with rows of square-cut windows. Neither has a cross or a bell tower. Camera positions for 360-degree photos taken at five spots on the church website were solved and matched to the map outlines to measure them.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Building 1 fins | One every 3.53m on the lane side and the river side, .34m wide, standing .7m off the wall | Red brick | Gate photo, sanctuary forecourt photo |
+| Building 1 strip windows | Between the fins on each floor, 1.32m high, with 3.34m between floors and three panes to a bay | Dark frame, glass | Gate photo, photo from Building 2, sanctuary forecourt photo |
+| Building 1 rim beam | A beam 2.35m high, a .3m gap, then a wall panel 2.2m high. On the right half of the lane side the sky shows through the gap | Red brick | Gate photo, photo from Building 2 |
+| Building 1 stair tower | 6.5m wide, 2.3m off the wall, with ten windows in front and nine narrow ones on the left side | Red brick | Gate photo |
+| Building 1 gate | A frame 7.9m wide and 6m high with eleven steps in two flights, and gold letters "교육관(Ⅰ)" and "EDUCATION BUILDING Ⅰ" | Granite, glass | Gate photo |
+| Building 2 windows | Twenty-four across the front and the back, four on each side of the end towers, in eleven rows. Each is .86m wide. The lowest three rows and the top row are about 2.5m high, the others 1.5m | Dark frame, glass | Gate photo, Vision Center roof photo, photo from Building 1 |
+| Building 2 tiled wall | An upright joint between every pair of windows and a level joint at every floor | Orange brick tile | Gate photo, Vision Center roof photo |
+| Building 2 end towers | Walls with no windows. The middle block stands .8m further out, with a dark groove where the blocks meet | Brick tile | Photo from Building 1 |
+| Building 2 lower floors | A glass wall behind columns 7.25m apart. On the lane beside the Vision Center the wall is brick up to 4.6m, with windows and air-conditioning units above | Maroon granite, glass, brick tile | Gate photo, Vision Center lane photo |
+| Building 2 gate | A white frame 16m wide and 5.6m high and a canopy with a curved front. The church emblem and the blue letters "여의도순복음교회 제2교육관" stand on the canopy | White metal panel, glass | Gate photo |
+
+Faces without a photo: The southwest and northeast end walls of Building 1, the right side of its stair tower and the walls of its roof room are plain, with no windows or doors. Only the two southwest bays of the river side of Building 1 are in a photo, from the second to the eighth floor, so the other bays and the rim beam repeat the lane side. The southeast end of Building 2 has no photo either, and its windows and tower repeat the northwest end. The shop signs on the ground floor are left out
+
+Photos and reading: [Yoido Full Gospel Church website, 360-degree photos](https://mv.fgtv.com/)
