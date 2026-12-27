@@ -35,7 +35,7 @@ export function blankSpan(item, length) {
   return [columns.wide, Math.min(length, 5 * columns.wide)];
 }
 
-export function clothSites({ id, data, shapes, rule, half, add, drop, spaced, buildingAt, builtAt, nearestRoad, wallAt, viewsOf, frontOf, screensUsed, stores, sites, terrainAt, skip }) {
+export function clothSites({ id, data, shapes, rule, half, add, drop, spaced, buildingAt, builtAt, nearestRoad, wallAt, viewsOf, frontOf, screensUsed, stores, sites, terrainAt, skip, inZone }) {
   const facingOf = n => Math.atan2(n[0], n[1]);
   /** 윤곽의 변마다: 밖에서 본 벽과, 변의 첫 점에서 잰 거리를 벽 가운데에서 오른쪽으로 잰 거리로 바꾸는 함수. */
   const edgesOf = item => item.ring.slice(1).flatMap((b, k) => {
@@ -44,7 +44,7 @@ export function clothSites({ id, data, shapes, rule, half, add, drop, spaced, bu
   });
   const onWall = ({ mid, n }, u, out) => [mid[0] + n[1] * u + n[0] * out, mid[1] - n[0] * u + n[1] * out];
   const inTile = ([x, z]) => Math.max(Math.abs(x), Math.abs(z)) < half + 12;
-  const usable = item => item.ring?.length && !shapes.absent.has(item.id) && !shapes.owned.has(item.id) && !skip.has(item.id);
+  const usable = item => item.ring?.length && !shapes.absent.has(item.id) && !shapes.owned.has(item.id) && !shapes.barred(item) && !skip.has(item.id);
 
   // 5a) 창 없는 벽의 세로 현수막: 큰 길에서 보이고 앞이 트인 벽부터.
   const blanks = [];
@@ -115,8 +115,9 @@ export function clothSites({ id, data, shapes, rule, half, add, drop, spaced, bu
   const walks = data.street.roadSurfaces.filter(shape => shape.role === 'sidewalk'), records = data.street.records ?? [];
   const off = [...carriageways(data), ...data.mobility.roads.filter(road => road.ring?.length && !road.recorded && road.role === 'steps'),
     ...(data.mobility.bridges ?? []), ...(data.mobility.bikePaths ?? []), ...data.street.crosswalks, ...(data.edge?.crosswalks ?? []), ...data.street.parkingLots, ...data.surface.water, ...data.surface.green, ...records.filter(row => row.ring && !paperOnly.has(row.role))].filter(shape => shape.ring?.length), paved = areaIndex(walks), blocked = areaIndex(off);
+  const plots = data.structures.buildings.filter(item => item.plot?.length > 2).map(item => ({ ring: item.plot, holes: [] })), onPlot = areaIndex(plots);
   /** 폭이 1m가 안 되는 차도 조각까지 막는다: 막는 면과 건물의 윤곽선이 네모를 지나는가. */
-  const edges = [...off, ...data.structures.buildings, ...(data.edge?.buildings ?? [])].map(({ ring }) => ({ ring, box: [Math.min(...ring.map(p => p[0])), Math.min(...ring.map(p => p[1])), Math.max(...ring.map(p => p[0])), Math.max(...ring.map(p => p[1]))] }));
+  const edges = [...off, ...plots, ...data.structures.buildings, ...(data.edge?.buildings ?? [])].map(({ ring }) => ({ ring, box: [Math.min(...ring.map(p => p[0])), Math.min(...ring.map(p => p[1])), Math.max(...ring.map(p => p[0])), Math.max(...ring.map(p => p[1]))] }));
   const crossed = (cx, cz, along, up, a, b) => edges.some(({ ring, box: [x0, z0, x1, z1] }) => x0 < cx + a + b && x1 > cx - a - b && z0 < cz + a + b && z1 > cz - a - b && ring.some((to, i) => {
     const from = ring[(i || ring.length) - 1], at = ([x, z]) => [(x - cx) * along[0] + (z - cz) * along[1], (x - cx) * up[0] + (z - cz) * up[1]], p = at(from), q = at(to);
     let t0 = 0, t1 = 1;
@@ -134,7 +135,7 @@ export function clothSites({ id, data, shapes, rule, half, add, drop, spaced, bu
   for (const row of records) if (/sign_post|tower|vent|subway|station_exit/u.test(row.role)) note(...row.point, 1.5);
   const lines = [...data.street.fences, ...records.filter(row => /rail|platform|footbridge|stair|slope/u.test(row.role))].filter(row => row.path);
   for (const { path } of lines) for (let i = 1; i < path.length; i++) { const [a, b] = [path[i - 1], path[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s <= long; s += 1.5) note(a[0] + (b[0] - a[0]) * s / (long || 1), a[1] + (b[1] - a[1]) * s / (long || 1), 1.2); }
-  const free = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < half - 1 && paved(x, z) && !blocked(x, z) && !builtAt(x, z) && !atStop([x, z]) && !atPocket({ x, z }) && !atGrounds({ x, z });
+  const free = (x, z) => Math.max(Math.abs(x), Math.abs(z)) < half - 1 && paved(x, z) && !blocked(x, z) && !builtAt(x, z) && !onPlot(x, z) && !atStop([x, z]) && !atPocket({ x, z }) && !atGrounds({ x, z }) && !inZone(x, z);
   const clearOf = (cx, cz, along, up, a, b) => {
     for (let i = Math.floor((cx - a - b - 2) / square); i <= Math.floor((cx + a + b + 2) / square); i++) for (let j = Math.floor((cz - a - b - 2) / square); j <= Math.floor((cz + a + b + 2) / square); j++) for (const [x, z, r] of things.get(i + ',' + j) ?? []) {
       const du = Math.max(0, Math.abs((x - cx) * along[0] + (z - cz) * along[1]) - a), dv = Math.max(0, Math.abs((x - cx) * up[0] + (z - cz) * up[1]) - b);
@@ -183,7 +184,7 @@ export function clothSites({ id, data, shapes, rule, half, add, drop, spaced, bu
   // 5d) 애드벌룬: 백화점과 큰 판매시설의 고른 옥상.
   const shops = [...stores, ...data.structures.buildings.filter(item => /판매/u.test(item.use ?? '') && item.ring?.length && area(item.ring) >= rule.balloonArea).sort((a, b) => area(b.ring) - area(a.ring))];
   for (const item of shops) {
-    if (shapes.absent.has(item.id) || item.heightM < rule.balloonHeight[0] || item.heightM > rule.balloonHeight[1] || !spaced(id, item.point, rule.balloonSpacing, site => site.kind === 'balloon')) continue;
+    if (shapes.absent.has(item.id) || shapes.barred(item) || item.heightM < rule.balloonHeight[0] || item.heightM > rule.balloonHeight[1] || !spaced(id, item.point, rule.balloonSpacing, site => site.kind === 'balloon')) continue;
     const shape = shapes.shapeOf(item), road = nearestRoad(item.point);
     if (!shape || !road) continue;
     const toRoad = [road.at[0] - item.point[0], road.at[1] - item.point[1]], long = Math.hypot(...toRoad) || 1, [w, h] = canonical.balloon;

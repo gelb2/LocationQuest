@@ -17,7 +17,7 @@ export const reachOf = ([w, h]) => Math.min(2500, Math.max(250, 75 * Math.max(w,
 const key = (x, z) => (Math.floor(x / cell) + span / 2) * span + Math.floor(z / cell) + span / 2;
 
 /**
- * `sites`: readSites의 결과. `middle(tile)`: 조각 가운데의 장면 좌표. `art(site)`: 그 자리에 걸 그림 번호.
+ * `sites`: readSites의 결과. `middle(tile)`: 조각 가운데의 장면 좌표. `art(site, i)`: 그 자리에 걸 광고주 번호. 자리 차례대로 한 번씩 부른다.
  * `strength`: 판이 버티는 건물 피해.
  */
 export function boardField(sites, middle, art, { strength = 155, falls = 32, later = false } = {}) {
@@ -31,7 +31,7 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
     const [mx, mz] = middle(site.tile);
     poseOf(site, mx, mz, pose, i * 16);
     half[i * 2] = site.size[0] / 2; half[i * 2 + 1] = site.size[1] / 2;
-    home[i] = layer[i] = art(site);
+    home[i] = layer[i] = art(site, i);
     push(cells, key(pose[i * 16 + 12], pose[i * 16 + 14]), i);
     let tile = tileNumber.get(site.tile);
     if (tile === undefined) { tileNumber.set(site.tile, tile = tileIds.length); tileIds.push(site.tile); }

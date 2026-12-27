@@ -8,11 +8,13 @@ import test from 'node:test';
 import { backGap, bladeOut, liftOf, roofFeet, boardPieces, canonical } from './ads/ground-parts.js';
 import { poseOf, readSites, tether } from './ads/sites.js';
 import { areaIndex } from './mapped/area-index.js';
+import { stopSites } from './mapped/stop-sites.js';
+import { seat } from './world-real/scenery.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
 import { blankSpan } from '../tools/ads/big-cloths.mjs';
 import { goodsAround, goodsHit } from '../tools/ads/roof-goods.mjs';
 import { boxed, buried, carriageways, drawnBuildings, footOf, hits, standsAlone } from '../tools/ads/stand-clear.mjs';
-import { frontAt, insideOf, roofAt, sceneOf, settingsOf, tileShapes, wallView } from '../tools/ads/real-shapes.mjs';
+import { designated, frontAt, insideOf, roofAt, sceneOf, settingsOf, tileShapes, wallView } from '../tools/ads/real-shapes.mjs';
 
 const root = fileURLToPath(new URL('../public/cities/seoul', import.meta.url));
 const index = JSON.parse(readFileSync(root + '/tiles/index.json', 'utf8')), settings = settingsOf(root);
@@ -35,6 +37,41 @@ test('광장의 바닥 현수막 전부가 땅 위 2~8cm에 놓이고, 차도·�
     }
   }
   assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length}/${sites.length}곳`);
+});
+
+test('정류장 광고 면은 지도가 세우는 쉘터의 광고 상자에 붙어 있다', () => {
+  // 도심 조각과 여덟 조각마다 하나. 화면이 정류장을 세우는 규칙(서울 지도는 dense)으로 쉘터를 구한다.
+  const middle = ['-9_6', '-9_7', '-10_8', '-6_7', '-8_8', '-13_-2', '-13_-1', '-17_0', '-14_0', '-18_0', '-12_-1'];
+  const tiles = new Set([...middle, ...Object.keys(index.tiles).filter((_, i) => i % 8 === 0)]), sites = readSites(file).filter(site => site.kind === 'shelter' && tiles.has(site.tile)), afloat = [];
+  assert.ok(sites.length > 1500, String(sites.length));
+  for (const [tile, list] of Object.entries(Object.groupBy(sites, site => site.tile))) {
+    const data = sceneOf(root, index, settings, tile), { roadAt } = tileGrounds(data);
+    // 상자의 두 면은 쉘터 가운데에서 가로로 1.884m와 2.056m, 차도 반대쪽으로 1.58m, 바닥에서 1.18m에 있다.
+    const faces = stopSites(data, true).filter(stop => stop.roofed).flatMap(stop => { const m = seat(stop, roadAt, { across: 1.2 }).elements; return [2.056, 1.884].map(x => [0, 1, 2].map(k => m[k] * x + m[4 + k] * 1.18 - m[8 + k] * 1.58 + m[12 + k])); });
+    for (const { id, at } of list) if (!faces.some(face => Math.hypot(...face.map((v, k) => v - at[k])) < .05)) afloat.push(id);
+  }
+  assert.deepEqual(afloat.slice(0, 12), [], `${afloat.length}/${sites.length}면이 쉘터 없이 떠 있다`);
+});
+
+test('여러 벽을 감싼 전광판은 꺾인 모서리에서 조각의 끝이 맞닿는다', () => {
+  const pieces = readSites(file).filter(site => site.share), end = ({ at, facing, size }, side) => [at[0] + Math.cos(facing) * size[0] / 2 * side, at[2] - Math.sin(facing) * size[0] / 2 * side], open = [];
+  for (const [i, next] of pieces.entries()) {
+    const last = pieces[i - 1];
+    if (!next.share[0]) continue;
+    const [a, b] = [end(last, 1), end(next, -1)], gap = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    if (gap > .05) open.push(`${next.id} ${gap.toFixed(2)}m`);
+  }
+  assert.ok(pieces.length > 40);
+  assert.deepEqual(open, []);
+});
+
+test('종교 건물, 국가유산, 사진대로 지은 명소·호텔 모형에는 광고가 없고 문화재지정구역 바닥에도 현수막이 없다', () => {
+  const { west, north, size } = index.grid, wrong = [];
+  for (const [tile, list] of Object.entries(Object.groupBy(readSites(file).filter(site => site.building || site.kind === 'plaza-cloth'), site => site.tile))) {
+    const data = sceneOf(root, index, settings, tile), shapes = tileShapes(root, data), items = new Map(data.structures.buildings.map(item => [item.id, item])), [east, south] = tile.split('_').map(Number);
+    for (const { id, building, at: [x, , z] } of list) if (building ? items.has(building) && shapes.barred(items.get(building)) : designated([west + size * (east + .5) + x, north - size * (south + .5) - z])) wrong.push(`${id} ${building ?? '지정구역'}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length}면`);
 });
 
 /** 옥상 위에 서거나 깔리거나 매인 광고. */
@@ -107,7 +144,10 @@ test('건물에 거는 광고판 전부가 실제로 그려지는 벽과 지붕�
         const body = wallView(shape.body, [x, z], n), rect = [-w / 2 + .05, w / 2 - .05, y - h / 2 + .05, y + h / 2 - .05];
         // 판 뒤 함체(0.31m)보다 앞에 있는 것이 없다.
         for (const [back, front] of insideOf(body, rect)) if (front > -.3 && back < 4) { say('판을 뚫거나 가림', front); break; }
-        const behind = grid(7, 5).map(([u, v]) => frontAt(body, u * w, y + v * h, 0)).sort((a, b) => a - b);
+        // 여러 벽을 감싼 조각은 꺾인 쪽 끝이 벽에서 나온 거리만큼 건물 모서리 밖으로 나가 이웃 조각과 맞닿는다. 그 몫을 뺀 폭의 뒤에 벽이 있는지 본다.
+        const out = -grid(7, 5).map(([u, v]) => frontAt(body, u * w, y + v * h, 0)).sort((a, b) => a - b)[17], past = (other, turn) => other ? Math.max(0, out * Math.tan(Math.atan2(Math.sin(other.facing - facing), Math.cos(other.facing - facing)) / 2 * turn)) : 0;
+        const beside = site.share ? list.filter(other => other.share && other.building === building && other !== site) : [], from = -w / 2 + past(beside.find(other => other.share[1] === site.share[0]), -1), to = w / 2 - past(beside.find(other => other.share[0] === site.share[1]), 1);
+        const behind = grid(7, 5).map(([u, v]) => frontAt(body, from + (u + .5) * (to - from), y + v * h, 0)).sort((a, b) => a - b);
         if (behind[3] < -1.5) say('벽에서 떨어짐', behind[3]);
         for (const [back, front] of insideOf(wallView(shape.signs, [x, z], n), rect)) if (front > -1.5 && back < 4) { say('건물 간판을 가림', front); break; }
       } else if (kind === 'roof-floor') {
