@@ -153,7 +153,7 @@ export function stockUnits(renderer, models, prepare) {
   const capacity = { heavy: 7, light: 7, air: 8, jet: 7 };
   const crowd = openUnitDraw({ rows: Object.entries(fleet).reduce((sum, [kind, specs]) => sum + capacity[kind] * specs.length, 0), among: enemyGroup, burning: crushedWrecks, lifetime: stock });
   scene.draw(crowd.group);
-  const cards = openUnitCards({ renderer, lifetime: stock, prepare, kinds: crowd.kinds });
+  const cards = openUnitCards({ renderer, lifetime: stock, prepare, kinds: crowd.kinds, burning: crushedWrecks, land: (x, z, y) => field.height(x, z, y) });
   scene.draw(cards.group);
   async function assemble({ kind, spec }) {
     const requested = trace && performance.now();

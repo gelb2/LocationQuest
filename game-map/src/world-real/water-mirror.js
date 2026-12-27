@@ -1,12 +1,15 @@
 // 정본: [강의 거울](../../../design/RENDERING-STRATEGY-CANON.md)
 // 그림을 그리기 전에 물의 거울을 그린다. 시야에 든 물이 없거나 모두 건물에 가렸으면 그리지 않는다.
 import * as THREE from 'three';
+import { coveredByBuildings } from '../shared/building-cover.js';
 import { mirrorChoice } from './mirror-choice.js';
 import { farPace, riverSight, streamPace } from './river-sight.js';
 
 /** 하천의 거울에는 둑과 둘레 건물이 비친다. 카메라에서 이보다 먼 조각(m)은 그리지 않는다. */
 const streamReach = 480, half = 480, later = () => {};
 const farFrom = ([x, z], eye) => Math.hypot(Math.max(0, Math.abs(x - eye.x) - half), Math.max(0, Math.abs(z - eye.z) - half)) > streamReach;
+
+const open = (camera, { min, max }) => !coveredByBuildings(camera, min.x, min.y, min.z, max.x, max.y, max.z);
 
 /** `tiles()` 는 선 조각들, `reach` 는 그 가운데가 보는 지점에서 이만큼(m) 안인 조각만 본다. `riverLevel(x, z)` 는 강의 높이다. */
 export function waterMirror(gl, { mirror, tiles, reach, riverLevel }) {
@@ -60,18 +63,25 @@ export function waterMirror(gl, { mirror, tiles, reach, riverLevel }) {
       camera.updateMatrixWorld();
       view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       choice.begin();
-      let focus;
+      let focus, riverOpen = false, streamOpen = false;
       for (const tile of tiles()) {
         if (!tile.group.visible || !tile.river && !tile.streams || Math.hypot(tile.offset[0] - x, tile.offset[1] - z) >= reach) continue;
-        if (tile.river) for (const { box, area } of tile.waterBoxes) if (view.intersectsBox(box)) choice.river(box.distanceToPoint(camera.position), area);
+        if (tile.river) for (const { box, area } of tile.waterBoxes) if (view.intersectsBox(box)) {
+          choice.river(box.distanceToPoint(camera.position), area);
+          riverOpen ||= open(camera, box);
+        }
         if (tile.streams) {
           const y = tile.streamHeight?.(x, z);
           if (Number.isFinite(y) && y < camera.position.y && view.containsPoint(aim.set(x, y, z))) focus = y;
-          for (const { box, area, level, range } of tile.streams) if (view.intersectsBox(box)) choice.stream(box.distanceToPoint(camera.position), area, level, range);
+          for (const { box, area, level, range } of tile.streams) if (view.intersectsBox(box)) {
+            choice.stream(box.distanceToPoint(camera.position), area, level, range);
+            streamOpen ||= open(camera, box);
+          }
         }
       }
-      let riverDue = look(river, choice.riverAway, camera, fighting), streamDue = look(stream, choice.streamAway, camera, fighting);
-      if (!choice.settle(performance.now() / 1000, choice.riverAway < Infinity && river.shown, choice.streamAway < Infinity && stream.shown, focus)) {
+      // 시야에 든 물 칸이 모두 건물에 가렸으면 시야에 물이 없을 때처럼 거울을 쉰다. 한 칸이라도 드러나는 장에 바로 다시 그린다.
+      let riverDue = look(river, riverOpen ? choice.riverAway : Infinity, camera, fighting), streamDue = look(stream, streamOpen ? choice.streamAway : Infinity, camera, fighting);
+      if (!choice.settle(performance.now() / 1000, riverOpen && river.shown, streamOpen && stream.shown, focus)) {
         renew = 0;
         return;
       }
