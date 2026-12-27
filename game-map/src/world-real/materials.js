@@ -147,12 +147,16 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   };
 }
 
-/** The ground and the wet bank of one plan. `near` and `far` are uniforms, so a tile's plan can change without a new material. */
-export function groundOf(shared, near, far, waterY, shift) {
-  const ground = material(shared.groundOptions), wetBank = material({ ...shared.groundOptions, side: THREE.DoubleSide });
-  composeTerrain(ground, near, shared.detail, shared.turf, { wet: shared.wet, far, waterY, shift });
-  composeTerrain(wetBank, near, shared.detail, shared.turf, { wet: shared.wet, bank: true, far, waterY, shift });
-  return { terrain: ground, wetBank };
+/** The ground and the wet bank of one plan. `near` and `far` are uniforms, so a tile's plan can change without a new material.
+ * `tiled` 는 조각의 땅이다. 꼭짓점이 모두 평면도 안이라 평면도 밖을 버리는 명령을 넣지 않는다. 물이 없는 칸(wet-cells.js)에 쓸 `terrainSolid` 와, 카메라에서 `plainFrom` 보다 먼 칸에 쓸 둘(`terrainPlain`, `terrainSolidPlain`)을 더 만든다. 넷은 유니폼을 함께 쓴다.
+ * 물가의 땅은 조각 밖으로 2.6m까지 나가서(서울 685조각 가운데 627, 광주 350조각 가운데 322) 평면도 밖을 버리는 명령을 남긴다. */
+export function groundOf(shared, near, far, waterY, shift, { tiled = false } = {}) {
+  const compose = (made, more) => { composeTerrain(made, near, shared.detail, shared.turf, { wet: shared.wet, far, waterY, shift, ...more }); return made; };
+  // 깊이가 같은 면은 재질을 만든 차례로 겹친다. 땅의 재질을 이어서 만들어 물가보다 앞에 둔다.
+  const land = more => compose(material(shared.groundOptions), more), terrain = land({ bounds: !tiled });
+  const cells = tiled && { terrainSolid: land({ bounds: false, waterCut: false }), terrainPlain: land({ bounds: false, plain: true }), terrainSolidPlain: land({ bounds: false, waterCut: false, plain: true }) };
+  const wetBank = compose(material({ ...shared.groundOptions, side: THREE.DoubleSide }), { bank: true });
+  return { terrain, ...cells, wetBank };
 }
 
 /** The materials of the tiled map. Each tile's ground comes from `groundOf` with its own plan. */

@@ -235,9 +235,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(kit.dispose);
   const world = new THREE.Group(), standing = standingTiles(world);
   scene.add(world);
-  const sky = riverSky();
+  const sky = riverSky(board ? undefined : renderer);
   scene.add(sky.mesh);
   sky.mesh.visible = !board;
+  lifetime.defer(sky.dispose);
   const reach = limitReach(scene);
   // 간판과 도로 글씨의 셰이더는 전투 로딩 때 만든다. 조각의 재질과 같은 처리를 같은 차례로 붙인다.
   const letters = letterShaders();
@@ -266,9 +267,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   });
   const { onStage, everyTile } = drafts;
   // 종료 때 남은 조각의 계절 알림과 원경 나무·물결 그림도 조각 소유자가 정리한다.
-  lifetime.defer(() => {
-    for (const tile of everyTile()) for (const dispose of tile.lifetime) dispose();
-  });
+  lifetime.defer(() => { for (const tile of everyTile()) for (const dispose of tile.lifetime) dispose(); });
   const stopRequests = () => {
     for (const tile of everyTile()) {
       tile.controller.abort();
@@ -281,11 +280,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const textures = slotTextures(maskTexels, planTexels, anisotropy), waterY = { value: 0 }, shift = { value: new THREE.Vector2() };
     const uniforms = () => ({ texture: { value: textures.texture }, area: { value: new THREE.Vector4(-half, -half, half * 2, half * 2) }, paved: { value: textures.paved }, plan: { value: textures.plan }, planTexel: { value: half * 2 / planTexels } });
     const near = uniforms(), far = uniforms();
-    const ground = groundOf(mats, near, far, waterY, shift);
-    ground.terrain.userData.extraTextures.push(textures.texture, textures.paved, textures.plan);
-    resources.useMaterials([ground.terrain, ground.wetBank]);
-    reach.add(new THREE.Mesh(undefined, ground.terrain));
-    reach.add(new THREE.Mesh(undefined, ground.wetBank));
+    const ground = groundOf(mats, near, far, waterY, shift, { tiled: true });
+    for (const [name, land] of Object.entries(ground)) if (name !== 'wetBank') land.userData.extraTextures.push(...planPictures(textures));
+    resources.useMaterials(Object.values(ground));
+    for (const material of Object.values(ground)) reach.add(new THREE.Mesh(undefined, material));
     return { textures, ground, waterY, shift, near, tile: null };
   }
   for (let index = 0; index < (board?.ids.length ?? tileSlots); index++) slots.push(makeSlot());
@@ -319,8 +317,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const signs = signPool(own), words = roadWordSheet(renderer);
   own(words.material);
   signs.fill((board?.ids.length ?? tileSlots) + 4);
-  function shareSlot({ ground: { terrain, wetBank }, textures }) {
-    own(terrain); own(wetBank);
+  function shareSlot({ ground, textures }) {
+    for (const material of Object.values(ground)) own(material);
     for (const texture of planPictures(textures)) sharedTextures.add(texture);
   }
   slots.forEach(shareSlot);
@@ -689,8 +687,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const far = [
       function* (group) {
         yield* planDrawn();
-        const terrain = shapes ? groundIn(slot, shapes.ground, shapes.groundSpans) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, tileEdge(data));
-        group.add(terrain);
+        const terrain = shapes ? groundIn(slot, shapes.ground, shapes.groundSpans) : yield* terrainSteps(data.elevation, data.surface.water.length ? slot.ground.terrain : slot.ground.terrainSolid, approach, undefined, inside, tileEdge(data));
+        group.add(terrain, ...slot.groundMeshes?.slice(1) ?? []);
         if (fields.length) group.add(fieldMesh(terrain.geometry, fields));
         // The slot's own buffers now hold the ground. The worker's arrays go, or every closure of this tile keeps them as long as it stands.
         if (shapes) shapes.ground = undefined;
@@ -787,9 +785,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function emptySlot(slot) {
     slot.tile = null;
     planPictures(slot.textures).forEach(letGo);
-    slot.groundMesh?.removeFromParent();
-    slot.groundMesh?.geometry.dispose();
-    slot.groundMesh = undefined;
+    for (const mesh of slot.groundMeshes ?? []) mesh.removeFromParent();
+    slot.groundMeshes?.[0].geometry.dispose();
+    slot.groundMeshes = undefined;
     releasePlanBuffers(slot.textures);
   }
   let lastStep = 0;
@@ -1120,7 +1118,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // Once the base layer is visible, a lamp, facade or fine texture joining must not bring back the far geometry.
   const readyToFly = tile => tile.flightWarmed === true;
 
-  const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, mats, kept: Boolean(battle), land: earth, mirror, seoul: seoulCity, street(group) {
+  const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, mats, kept: Boolean(battle), land: earth, grounds: slots[0].ground, mirror, seoul: seoulCity, street(group) {
     // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
     reach.add(group);
     cover?.add(group, false);
@@ -1515,7 +1513,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** What the tiles hold now, for measuring. */
     count: () => ({ tiles: tiles.size, built: [...tiles.values()].filter(tile => tile.state === 'built').length, slots: slots.length, props: props.counts(), propBytes: props.bytes(),
       held: Object.fromEntries([...tiles.values()].map(tile => [tile.id, heldBytes(tile)])),
-      made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(gaze.away(tile)), state: tile.state, ...tile.made, ground: tile.slot.groundMesh?.userData.bytes ?? 0 }])) }),
+      made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(gaze.away(tile)), state: tile.state, ...tile.made, ground: tile.slot.groundMeshes?.[0].userData.bytes ?? 0 }])) }),
     /** 짓는 일마다 [합(ms), 가장 긴 걸음(ms), 그 걸음의 차례, 그 조각]. */
     timings: again => readSteps(timings, again),
   };

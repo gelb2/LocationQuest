@@ -5,10 +5,12 @@ import { rehearseBlock } from './world-real/block-rehearsal.js';
 import { stopShapes } from './world-real/bus-stops.js';
 import { ownership } from './world-real/geometry.js';
 import { paintKey } from './world-real/same-paint.js';
+import { groundIn } from './world-real/shell-geometry.js';
 import { drain } from './world-real/steps.js';
 import { namsanTowerSteps } from './world-real/street-buildings/namsan-tower.js';
 import { assembleFixtures } from './world-real/street-fixtures.js';
 import { rehearseBridge, rehearseLandmarks, rehearseShadows, rehearseSites, rehearseStreet, rehearseWaterside } from './world-real/street-rehearsal.js';
+import { rehearseGround } from './world-real/tile-warm.js';
 
 const context = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 1 }) : /^create.*Gradient$/.test(String(key)) ? () => ({ addColorStop() {} }) : key === 'createImageData' || key === 'getImageData' ? (width, height) => ({ data: new Uint8ClampedArray(width * height * 4) }) : () => {}, set: () => true });
 
@@ -48,6 +50,21 @@ test('출발지에 다리가 없어도 다리의 난간·받침·접촉 음영�
   assert.equal(group.visible, false);
   dispose();
   assert.equal(gone, 0, '조각이 함께 쓰는 재질은 지우지 않는다');
+});
+
+test('출발지에 물이나 먼 칸이 없어도 땅의 재질을 모두 로딩에서 한 번 그릴 수 있다', () => {
+  const lands = Object.fromEntries(['terrain', 'terrainSolid', 'terrainPlain', 'terrainSolidPlain'].map(name => [name, new THREE.MeshStandardMaterial({ name })])), all = Object.values(lands), gone = [];
+  for (const material of all) material.addEventListener('dispose', () => gone.push('재질'));
+  const { group, dispose } = rehearseGround({ ...lands, wetBank: new THREE.MeshStandardMaterial() });
+  assert.deepEqual([group.visible, group.children.map(({ material }) => material)], [false, all]);
+  // 셰이더의 종류는 그림자와 속성으로도 갈린다. 조각의 땅과 같아야 엮어 둔 것을 쓴다.
+  const { index } = new THREE.PlaneGeometry(), arrays = { position: new Float32Array(12), normal: new Float32Array(12), uv: new Float32Array(8), color: new Float32Array(12), index: index.array };
+  const tile = groundIn({ ground: lands }, arrays, { count: 0 });
+  const looks = ({ geometry, receiveShadow, castShadow }) => [receiveShadow, castShadow, Object.entries(geometry.attributes).map(([name, { itemSize, array, normalized }]) => [name, itemSize, array.constructor, normalized])];
+  for (const mesh of group.children) assert.deepEqual(looks(mesh), looks(tile));
+  group.children[0].geometry.addEventListener('dispose', () => gone.push('도형'));
+  dispose();
+  assert.deepEqual(gone, ['도형'], '조각이 돌려 쓰는 재질은 지우지 않는다');
 });
 
 test('출발지에 공사장과 터널이 없어도 맨흙, 잔해, 터널 입구를 로딩에서 한 번 그릴 수 있다', () => {

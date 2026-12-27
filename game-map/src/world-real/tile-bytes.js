@@ -36,7 +36,7 @@ function bytesByKind(root, kindOf, into = {}) {
 
 /** What a tile's parts still keep on the page now, by mesh name. */
 export function heldBytes(tile) {
-  const pooled = tile.slot.groundMesh?.geometry;
+  const pooled = tile.slot.groundMeshes?.[0].geometry;
   return bytesByKind(tile.group, object => object.name || object.type, pooled ? { 'Pooled ground': [...Object.values(pooled.attributes), pooled.index].reduce((sum, attribute) => sum + (onPage(attribute)?.byteLength ?? 0), 0) } : {});
 }
 
