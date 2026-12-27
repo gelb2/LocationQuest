@@ -54,6 +54,13 @@ export function mountCommand(field, panel, restore, pause, navigation, archive, 
     else hold();
   }, { signal });
 
+  // 새 문건 알림은 H 키처럼 전투를 이어 가며 기록을 연다. 누른 뒤 초점이 남으면 다음 스페이스가 주포 대신 이 단추를 누른다.
+  const notice = document.getElementById('battle-unread');
+  notice?.addEventListener('click', event => {
+    if (event.detail) notice.blur();
+    archive();
+  }, { signal });
+
   const keys = commandKeys({ command, hud, sound, archive, hold, dragging: () => finger.dragging, signal });
   // 멈춤 화면 위에 뜬 결산 판을 누르는 것은 바깥을 누른 것이 아니다.
   addEventListener('pointerdown', event => {
