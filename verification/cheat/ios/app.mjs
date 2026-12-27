@@ -17,19 +17,19 @@ const device = name => local().devices[name] ?? name, control = (...args) => run
 const walk = (folder, tell) => { for (const entry of readdirSync(folder, { withFileTypes: true })) { const path = join(folder, entry.name); if (entry.isDirectory()) walk(path, tell); else tell(path); } };
 const tileOf = path => /(?:^|\/)(-?\d+_-?\d+)(?=[/.-])/.exec(path)?.[1];
 
-/** 시험에 드는 파일만 묶는다. 조각은 앞서 잰 판이 부른 것과 그 둘레 `around` 칸까지 넣는다. */
+/** 시험에 드는 파일만 묶는다. 서울의 큰 자료는 앞서 잰 판이 부른 조각과 그 둘레 `around` 칸만 넣고, 나머지 서울 자료와 재질은 기기마다 고르는 꼴이 달라 모두 넣는다. 광주의 지도는 넣지 않는다. */
 function pack() {
-  const lists = (value('files') ?? '').split(',').filter(Boolean).flatMap(path => JSON.parse(readFileSync(path))), around = Number(value('around') ?? 2), map = join(built, 'game-map');
+  const lists = (value('files') ?? '').split(',').filter(Boolean).flatMap(path => JSON.parse(readFileSync(path))), around = Number(value('around') ?? 3), map = join(built, 'game-map');
   const tiles = new Set();
-  for (const path of lists) { const id = /\/cities\/seoul\/tiles\//.test(path) && tileOf(path); if (id) { const [x, z] = id.split('_').map(Number); for (let i = -around; i <= around; i++) for (let k = -around; k <= around; k++) tiles.add((x + i) + '_' + (z + k)); } }
-  const asked = new Set(lists), folders = new Set(lists.map(path => dirname(path)));
+  for (const path of lists) { const id = path.startsWith('/game-map/cities/seoul/') && tileOf(path); if (id) { const [x, z] = id.split('_').map(Number); for (let i = -around; i <= around; i++) for (let k = -around; k <= around; k++) tiles.add((x + i) + '_' + (z + k)); } }
+  if (!tiles.size) throw new Error('앞서 잰 판의 파일 목록이 필요합니다. --files=');
+  const asked = new Set(lists);
   rmSync(web, { recursive: true, force: true });
   let count = 0, bytes = 0;
   const sizes = {}, put = (from, to) => { mkdirSync(dirname(to), { recursive: true }); cpSync(from, to, { mode: constants.COPYFILE_FICLONE }); const { size } = statSync(from); count++; bytes += size; const key = to.slice(web.length + 1).split('/').slice(0, 4).join('/'); sizes[key] = (sizes[key] ?? 0) + size; };
   walk(map, path => {
-    const at = '/game-map' + path.slice(map.length), inSeoul = at.startsWith('/game-map/cities/seoul/'), id = inSeoul && tileOf(at);
-    // 조각의 것은 둘레에 드는 조각만, 나머지는 앞서 부른 폴더의 것을 모두 넣는다. 스크립트와 첫 파일은 늘 넣는다.
-    const wanted = asked.has(at) || /^\/game-map\/(?:assets\/[^/]+\.(?:js|css)|[^/]+)$/.test(at) || (id ? tiles.has(id) : !tileOf(at) && folders.has(dirname(at)) && !/\/models$/.test(dirname(at)));
+    const at = '/game-map' + path.slice(map.length), part = /^\/game-map\/cities\/seoul\/(rest|tiles|buildings\/(?:tiles|meshes))\//.test(at) && tileOf(at);
+    const wanted = asked.has(at) || (part ? tiles.has(part) : /^\/game-map\/(?:assets\/|entry\/|cities\/seoul\/|[^/]+$)/.test(at));
     if (wanted) put(path, join(web, at));
   });
   const sound = join(root, 'game-mode/public');

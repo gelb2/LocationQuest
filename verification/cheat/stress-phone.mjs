@@ -1,6 +1,6 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // USB로 이은 안드로이드 휴대폰의 크롬에서 극단시험을 돌린다. 시험용 탭 하나만 열고, 다른 탭의 주소와 제목은 읽지 않는다. 저장은 이 주소의 것만 지운다.
-// node verification/cheat/stress-phone.mjs --name=gal-1 [--seconds=180] [--view=극단] [--parts=…] [--each=25] [--no-hide] [--port=4641] [--keep]
+// node verification/cheat/stress-phone.mjs --name=gal-1 [--seconds=180] [--view=극단] [--parts=…] [--each=25] [--no-hide] [--cool=표면온도] [--port=4641] [--keep]
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -19,7 +19,20 @@ adb('reverse', `tcp:${port}`, `tcp:${port}`); adb('forward', `tcp:${inspect}`, '
 const origin = `http://localhost:${port}`, chrome = 'com.android.chrome/com.google.android.apps.chrome.Main';
 // 이 시험의 주소로 연 탭만 고른다.
 const tabs = async () => { try { return (await (await fetch(`http://127.0.0.1:${inspect}/json`)).json()).filter(tab => tab.type === 'page' && tab.url.startsWith(origin + '/')); } catch { return []; } };
-const warmth = () => Number(/^\s*temperature: (\d+)/m.exec(adb('shell', 'dumpsys', 'battery'))?.[1]) / 10;
+/** 배터리와 표면의 온도, 발열 단계, 발열로 묶인 클록의 상한(MHz). 읽을 수 없는 값은 비운다. */
+function warmth(at = 0) {
+  const text = adb('shell', "dumpsys battery | grep -E '^ *temperature:'; dumpsys thermalservice | grep -E 'Thermal Status|mName=SKIN'; for i in 0 1 2 3 4 5 6 7 8 9; do cat /sys/devices/system/cpu/cpu$i/cpufreq/scaling_max_freq 2>/dev/null | sed 's/^/cpu /'; done; cat /sys/kernel/gpu/gpu_max_clock 2>/dev/null | sed 's/^/gpu /'");
+  const caps = [...text.matchAll(/^cpu (\d+)/gm)].map(([, khz]) => Math.round(khz / 1000)), skins = [...text.matchAll(/mValue=([\d.]+)[^\n]*mName=SKIN/g)].map(([, value]) => Number(value));
+  return { at, battery: Number(/temperature: (\d+)/.exec(text)?.[1]) / 10, skin: skins.at(-1) ?? null, status: Number(/Thermal Status: (\d+)/.exec(text)?.[1] ?? NaN), cpuMax: caps.length ? Math.max(...caps) : null, cpuCaps: [...new Set(caps)], gpuMax: Math.round(Number(/^gpu (\d+)/m.exec(text)?.[1]) / 1000) || null };
+}
+const warm = each => `배터리 ${each.battery}도 표면 ${each.skin}도 단계 ${each.status} CPU ${each.cpuMax} GPU ${each.gpuMax}`;
+const cool = Number(value('cool')) || 0;
+if (cool) {
+  // 홈 화면에서 식기를 기다린다. 화면을 끄면 잠길 수 있어 켜 둔다.
+  adb('shell', 'input', 'keyevent', 'KEYCODE_HOME');
+  for (const end = Date.now() + (Number(value('cool-wait')) || 400) * 1000; Date.now() < end;) { const now = warmth(); if (now.skin <= cool) break; await sleep(10000); }
+  console.log('식힌 뒤', warm(warmth()));
+}
 
 let [tab] = await tabs();
 if (!tab) adb('shell', 'am', 'start', '-n', chrome, '-a', 'android.intent.action.VIEW', '-d', origin + '/game-map/cheat-wall.js');
@@ -67,8 +80,8 @@ try {
   let ready;
   while (!ready && Date.now() - began < 150000) { await sleep(1000); ready = await read("Boolean(window.__lqCheat && window.__lqCheat.state().clock > 1 && document.querySelector('#overlay').hidden)"); }
   if (!ready) throw new Error('전투가 150초 안에 열리지 않았습니다');
-  heat.push([0, warmth()]);
-  console.log('열림', Math.round((Date.now() - began) / 1000) + '초', '배터리 온도', heat[0][1]);
+  heat.push(warmth());
+  console.log('열림', Math.round((Date.now() - began) / 1000) + '초', warm(heat[0]));
   await read(`void window.__lqCheat.runStress(${JSON.stringify(wanted)})`);
   const from = Date.now(), limit = (wanted.seconds + 90 + wanted.parts.length * (wanted.each * 1.6 + 20)) * 1500;
   for (let seen = 0; ;) {
@@ -76,7 +89,7 @@ try {
     const now = await read('JSON.stringify(window.__lqCheat?.stress ?? null)');
     if (now) told = JSON.parse(now) ?? told;
     const n = (told?.windows.length ?? 0) + (told?.parts.length ?? 0);
-    if (n > seen) { seen = n; heat.push([Math.round((Date.now() - from) / 1000), warmth()]); write('진행 중'); const last = told.parts.at(-1)?.frame ?? told.windows.at(-1); console.log(Math.round((Date.now() - from) / 1000) + '초', told.parts.at(-1)?.name ?? '극단', last.fps + '장', 'p95 ' + last.p95, '최대 ' + last.max, '계산 ' + last.work, '드로우콜 ' + last.calls, heat.at(-1)[1] + '도'); }
+    if (n > seen) { seen = n; heat.push(warmth(Math.round((Date.now() - from) / 1000))); write('진행 중'); const last = told.parts.at(-1)?.frame ?? told.windows.at(-1); console.log(Math.round((Date.now() - from) / 1000) + '초', told.parts.at(-1)?.name ?? '극단', last.fps + '장', 'p95 ' + last.p95, '최대 ' + last.max, '그리기 부름 ' + last.draw, '드로우콜 ' + last.calls, warm(heat.at(-1))); }
     if (told?.complete) break;
     if (Date.now() - from > limit) throw new Error('제한 시간을 넘겼습니다');
   }
