@@ -25,7 +25,7 @@ const assembly = {
   'battle/index': 'createBattle',
   'battle/rehearsal': 'battleRehearsal battleRehearsal/fill battleRehearsal/stand',
   'battle/lifetime': 'ownEffects',
-  'battle/merge': 'fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial twin',
+  'battle/merge': 'castShoes fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial thinCast twin',
   'battle/roads/spots': 'spawnSpots',
   'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage', 'battle/on-map/starts': 'battleStarts',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
