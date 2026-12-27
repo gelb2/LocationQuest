@@ -1,0 +1,201 @@
+{
+  "v": 1,
+  "model": "cg-myeongjeong-north",
+  "photos": {
+    "mjm:4": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/2021063017251409.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "오른쪽에도 붉은 벽, 가운데 가로대와 어두운 서까래가 이어진다."
+    },
+    "mjm:13": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/202106301725140a.jpg",
+      "face": [
+        "안쪽",
+        "바깥쪽"
+      ],
+      "seen": "오른쪽 행각도 바깥 마당 쪽으로 기둥 사이가 열려 있다."
+    },
+    "mjm:14": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/2022110713463001.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "왼쪽에 트인 칸이 이어지고 모서리에서 만난다."
+    },
+    "mjm:1": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/2022110713463102.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "마당 건너편까지 두 줄로 기둥이 서고 벽이 안으로 물렀다."
+    },
+    "mjm:5": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/2022110713463201.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "바깥쪽 붉은 판벽은 아래가 위보다 높다. 흰 실선 두 겹을 둘렀다."
+    },
+    "mjm:6": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613350.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "행각 안에 서면 벽 뒤로 반대편 하늘이 비치지 않는다."
+    },
+    "mjm:7": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/2022110713462902.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "기둥 뒤 벽 안쪽에도 세로 틀이 있고 긴 아래 판과 짧은 위 판이 있다."
+    },
+    "mjm:12": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613351.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "한 단 높은 초석과 직각으로 꺾이는 홑처마 회랑."
+    },
+    "mjm:0": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613347.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "북쪽도 명정문보다 낮게 붙은 판벽 행각."
+    },
+    "mjm:8": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/2022110713462600.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "반대편도 사각 판벽이 이어진다."
+    },
+    "mjm:10": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613353.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "명정문과 행각이 맞닿는 자리에 흰 벽돌과 홍살이 있다."
+    },
+    "k18362:0": {
+      "url": "https://devin.aks.ac.kr/image/527cd020-b129-44a6-bace-bd141c5245f3?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0018362",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "북쪽 기단도 한 단 내려가고 창 없이 막힌다."
+    },
+    "mjm:11": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/2022110713463100.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "마당에서 본 행각. 한가운데보다 조금 오른쪽에 열린 문과 경사판. 서쪽이 높고 동쪽은 마당과 높이 차가 작다."
+    },
+    "k18362:1": {
+      "url": "https://devin.aks.ac.kr/image/958cee38-b627-46b5-b062-d9b0f085c5e3?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0018362",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "북쪽 앞줄 원주와 원형의 주초, 부연이 없는 처마."
+    },
+    "mjj:3": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611760.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "북쪽에 한 칸씩 끊어지는 붉은 기둥 줄과 외벽"
+    },
+    "mjj:15": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/2021063016231201.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "마당에서 동쪽을 향한 북쪽 행각 안쪽"
+    },
+    "air": {
+      "source": "브이월드 항공 사진",
+      "face": [
+        "위"
+      ],
+      "seen": "홍화문 방향의 긴 행각이 명정문 앞에서 꺾이고 서북쪽 끝에서 좁은 지붕과 만난다.",
+      "lat": 37.579009,
+      "lon": 126.994836
+    }
+  },
+  "placement": {
+    "source": "facts",
+    "at": [
+      351.9,
+      0,
+      193.56
+    ],
+    "turn": 1.6232,
+    "footIoU": 0.1055,
+    "centreGapM": 62.77,
+    "bestIoU": 0.1057,
+    "bestGapM": 62.41,
+    "checked": "홍화문 방향의 긴 행각이 명정문 앞에서 꺾이고 서북쪽 끝에서 좁은 지붕과 만난다."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "fixes": [
+        {
+          "part": "홍화문 앞마당",
+          "seen": "문 양옆은 붉은 벽이 있고 홍화문으로 이어지는 마당 쪽은 트였다.",
+          "photo": "mjm:13",
+          "from": "바깥마당 두 긴 벽을 막고 전면을 흰 벽으로 채웠다.",
+          "to": "홍화문 쪽 복랑을 마당으로 열었다. 명정문 양쪽 기단은 두 건물의 지면 높이 차를 보정했다."
+        },
+        {
+          "part": "전면",
+          "seen": "명정문과 모서리 사이에 붉은 칸 여덟이 이어진다.",
+          "photo": "mjm:4",
+          "from": "문 옆에 흰 화방벽을 붙였다.",
+          "to": "반 칸에 전벽돌과 홍살을 넣고 붉은 판벽 여덟 칸을 붙였다."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "fixes": [
+        {
+          "part": "옆문",
+          "seen": "마당에서 정원으로 통하는 문이 한 칸이다.",
+          "photo": "mjm:11",
+          "from": "북쪽 담을 막았다.",
+          "to": "길이 닿는 한 칸을 트고 나머지는 붉은 판벽으로 뒀다."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "fixes": [
+        {
+          "part": "기둥과 바닥",
+          "seen": "흙바닥에 둥근 주초 세 줄, 익공과 서까래가 보인다.",
+          "photo": "mjm:6",
+          "from": "회색 석판에 네모기둥, 안쪽 처마에 평평한 판",
+          "to": "기둥을 둥글리고 황토색 바닥에 주초를 세웠다. 들보 위 서까래와 마룻대를 드러냈다."
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "fixes": [
+        {
+          "part": "판의 테",
+          "seen": "마당 쪽에서도 가는 선과 네모난 테가 보인다.",
+          "photo": "mjm:7",
+          "from": "두 줄 가로대와 세로대만 있다.",
+          "to": "앞뒤에 가는 담색 선과 진한 안쪽 판을 넣고 기단에도 가로 줄눈을 냈다."
+        }
+      ]
+    }
+  ]
+}

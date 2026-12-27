@@ -1,0 +1,104 @@
+{
+  "v": 1,
+  "model": "cd-injeong-west",
+  "photos": {
+    "inj:2": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/2021063008394301.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "서행각의 안마당 쪽 위로 나온 지붕과 벽"
+    },
+    "inj:6": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/2021063008394300.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "서행각의 처마 높이가 달라지는 부분과 마당에 면한 방의 붉은 벽"
+    },
+    "injm:1": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/2021070116122602.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "남행각의 분홍빛 바깥 벽과 아래 짙은 전돌"
+    },
+    "injm:3": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613984.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "남쪽 행각 바깥의 붉은 벽. 인정문 앞쪽에서 낮아지는 한 칸"
+    },
+    "injm:6": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613987.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "서남쪽 행각의 안쪽 붉은 기둥과 벽"
+    },
+    "air": {
+      "source": "브이월드 항공 사진",
+      "face": [
+        "위"
+      ],
+      "seen": "남행각과 직각으로 만나는 넓은 서행각, 북쪽 끝과 문 쪽 경계가 보인다.",
+      "lat": 37.579117,
+      "lon": 126.990848
+    }
+  },
+  "placement": {
+    "source": "facts",
+    "at": [
+      13.02,
+      0,
+      117.98
+    ],
+    "turn": 0.1117,
+    "footIoU": 0.8539,
+    "centreGapM": 1.63,
+    "bestIoU": 0.8601,
+    "bestGapM": 1.42,
+    "checked": "남행각과 직각으로 만나는 넓은 서행각, 북쪽 끝과 문 쪽 경계가 보인다."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "fixes": [
+        {
+          "part": "서행각 복랑",
+          "seen": "지붕 아래로 붉은 기둥이 드러나고 안뜰 쪽이 트였다.",
+          "photo": "inj:6",
+          "from": "벽과 창이 이어진 한 줄 행각",
+          "to": "안쪽을 열고 가운데 기둥을 더했다. 두 줄 19칸에 맞춰 바깥쪽에 숭범문을 냈다.",
+          "basis": "복원 뒤의 두 줄 복도와 바깥벽은 실록사전 숭범문 항목을 따랐다. 문 위치와 열린 각도는 추정했다."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "fixes": [
+        {
+          "part": "인정문 서쪽",
+          "seen": "낮은 전돌 위로 붉은 벽과 기둥이 있다.",
+          "photo": "injm:1",
+          "from": "돌과 회벽이 절반씩인 벽",
+          "to": "전돌 높이를 약 3분의 1로 줄이고 붉은 벽에 가로대를 댔다."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "fixes": [
+        {
+          "part": "서북쪽 향실",
+          "seen": "지붕이 높아지는 곳에 붉은 벽과 두 짝 문이 보인다.",
+          "photo": "inj:2",
+          "from": "끝까지 트인 복도",
+          "to": "북단 네 칸에 벽, 두 짝 문, 창 두 개를 나눠 넣었다.",
+          "basis": "문과 창의 치수는 추정했다."
+        }
+      ]
+    }
+  ]
+}
