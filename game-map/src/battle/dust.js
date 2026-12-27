@@ -1,8 +1,10 @@
 // 부서질 때의 먼지와 잔조각, 벽의 금. 로딩 때 만든 버퍼(먼지 560, 조각 1400, 금 64)를 돌려 쓴다.
-// 먼지와 조각의 움직임은 버텍스 셰이더가 시각으로 셈하고, 프로세서는 새로 생긴 것의 값만 적어 보낸다. 자리가 차면 가장 오래된 것부터 덮어쓴다.
+// 먼지와 조각의 움직임은 버텍스 셰이더가 시각으로 셈하고, 프로세서는 보이는 폭발의 값만 적어 보낸다(effect-rows.js). 자리가 차면 가장 오래된 것부터 덮어쓴다.
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { atlas, billowPixels } from './billows.js';
+import { effectRows } from './effect-rows.js';
+import { stageGlsl, stages } from './effect-view.js';
 import { rimGlsl, rimShape, rimValues, seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { fitted } from '../pictures/fitted.js';
@@ -11,38 +13,6 @@ import { wallCracks } from './wall-damage.js';
 
 export const caps = { dust: 560, grit: 1400, cracks: 64 };
 const pull = 14; // 조각이 떨어지는 가속도(m/s²). 원본 파편(24)보다 느려 쏟아지는 것이 눈에 남는다.
-
-/** 값 16개씩의 고리 버퍼. `put` 은 적고, `send` 는 새로 적은 구간만 올린다. */
-export function ringBuffer(geometry, names, most) {
-  const data = new Float32Array(most * 16);
-  const buffer = new T.InstancedInterleavedBuffer(data, 16).setUsage(T.DynamicDrawUsage);
-  names.forEach((name, i) => geometry.setAttribute(name, new T.InterleavedBufferAttribute(buffer, 4, i * 4)));
-  geometry.instanceCount = most;
-  let at = 0, first = -1, count = 0, until = -1;
-  return {
-    buffer,
-    // from, go, look, tint 순서대로 쓴다. 수명은 버퍼에 넣기 전 정밀도를 유지한다.
-    put(x, y, z, birth, vx, vy, vz, life, a, b, c, d, red, green, blue, w) {
-      const i = at * 16;
-      data[i] = x; data[i + 1] = y; data[i + 2] = z; data[i + 3] = birth;
-      data[i + 4] = vx; data[i + 5] = vy; data[i + 6] = vz; data[i + 7] = life;
-      data[i + 8] = a; data[i + 9] = b; data[i + 10] = c; data[i + 11] = d;
-      data[i + 12] = red; data[i + 13] = green; data[i + 14] = blue; data[i + 15] = w;
-      if (first < 0) first = at;
-      count++; at = (at + 1) % most;
-      until = Math.max(until, birth + life);
-    },
-    send() {
-      if (!count) return;
-      buffer.clearUpdateRanges();
-      if (count >= most) buffer.addUpdateRange(0, most * 16);
-      else { const head = Math.min(count, most - first); buffer.addUpdateRange(first * 16, head * 16); if (count > head) buffer.addUpdateRange(0, (count - head) * 16); }
-      buffer.needsUpdate = true;
-      first = -1; count = 0;
-    },
-    alive: clock => clock < until,
-  };
-}
 
 /** 가지를 친 금 한 무늬. */
 function crackPicture() {
@@ -70,29 +40,58 @@ function billows(data) {
   texture.magFilter = T.LinearFilter; texture.minFilter = T.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true;
   return texture;
 }
-/** 모서리가 어긋난 콘크리트 덩어리. */
-function chunkShape() {
-  const box = new T.BoxGeometry(1, 1, 1).toNonIndexed(), at = box.attributes.position, moved = new Map();
+/** 모서리가 어긋난 콘크리트 덩어리. 면마다 제 법선을 든다. 꼭짓점 여덟 개를 함께 쓰면 그림자를 읽는 자리가 달라져 그림자의 경계가 바뀐다. */
+export function chunkShape() {
+  const box = new T.BoxGeometry(1, 1, 1).toNonIndexed(), at = box.attributes.position, moved = new Map(), chunk = new T.InstancedBufferGeometry();
   let state = 191;
   const random = () => (state = state * 16807 % 2147483647) / 2147483647 - .5;
-  for (let i = 0; i < at.count; i++) { const key = [at.getX(i), at.getY(i), at.getZ(i)].join(); if (!moved.has(key)) moved.set(key, [random() * .24, random() * .2, random() * .24]); const [x, y, z] = moved.get(key); at.setXYZ(i, at.getX(i) + x, at.getY(i) + y, at.getZ(i) + z); }
+  for (let i = 0; i < at.count; i++) {
+    const corner = [at.getX(i), at.getY(i), at.getZ(i)], key = corner.join();
+    if (!moved.has(key)) moved.set(key, [random() * .24, random() * .2, random() * .24]);
+    const [x, y, z] = moved.get(key);
+    at.setXYZ(i, corner[0] + x, corner[1] + y, corner[2] + z);
+  }
   box.computeVertexNormals();
-  return box;
+  for (const name of ['position', 'normal']) chunk.setAttribute(name, box.attributes[name]);
+  return chunk;
+}
+
+/** 화소마다 셈하던 덩이의 빛을 꼭짓점 여덟에서 셈한 값. 결의 평균은 가장자리로 갈수록 바깥을 본다(구름 그림 여덟 칸에서 잰 기울기). `edge` 는 -.5~.5 다. */
+export const glowGlsl = 'float glowAt(vec2 edge, vec3 ray, float dark) { return smoothstep(dark, .95, dot(vec3(edge * 1.3, .88), ray)); }';
+const bound = (box, x, y, z, across, low, high, r) => {
+  box[0] = x + Math.min(0, across[0]) - r; box[1] = y + low - r; box[2] = z + Math.min(0, across[1]) - r;
+  box[3] = x + Math.max(0, across[0]) + r; box[4] = y + high + r; box[5] = z + Math.max(0, across[1]) + r;
+};
+const across = [0, 0];
+/** 먼지 한 덩이가 사라질 때까지 닿는 네모. 아래 셰이더의 움직임을 수명 끝까지 편 것이다. */
+export function puffReach(row, i, box) {
+  const vx = row[i + 4], vy = row[i + 5], vz = row[i + 6], life = row[i + 7], size = Math.max(row[i + 8], row[i + 9]), fire = row[i + 15] > .5;
+  const drag = fire ? 1.7 : 1.7 + row[i + 15], far = drag > 1e-4 ? (1 - Math.exp(-drag * life)) / drag : life;
+  across[0] = vx * far; across[1] = vz * far;
+  const up = fire ? 0 : .22 * life * life / (1 + .4 * life), down = fire ? 4 * life * life : 0, streak = fire ? size * (.5 * (2.4 + Math.min(9, (Math.hypot(vx, vy, vz) + 8 * life) * .32)) + .375) : size * .7072;
+  bound(box, row[i], row[i + 1], row[i + 2], across, Math.min(0, vy * far) - down, Math.max(0, vy * far) + up, streak + .02);
+}
+/** 잔조각이 땅에 닿아 사라질 때까지 닿는 네모. */
+export function chipReach(row, i, box) {
+  const y = row[i + 1], vx = row[i + 4], vy = row[i + 5], vz = row[i + 6], land = (vy + Math.sqrt(vy * vy + 2 * pull * Math.max(0, y - row[i + 11]))) / pull, flown = Math.max(0, Math.min(row[i + 7], land));
+  across[0] = vx * flown; across[1] = vz * flown;
+  bound(box, row[i], y, row[i + 2], across, Math.min(0, vy * flown - pull / 2 * flown * flown), vy > 0 ? vy * vy / 2 / pull : 0, Math.hypot(row[i + 8], row[i + 9], row[i + 10]) * .62 + .02);
 }
 
 export function makeDust(pixels = billowPixels(sizes.cloud)) {
   const cloud = { value: billows(pixels) }, rim = rimValues(pixels), clock = { value: 0 }, day = { value: 1 }, sun = { value: new T.Vector3(0, 1, 0) }; // day: 햇빛의 세기. 밤의 먼지는 어둡다
   const quad = rimShape(new T.InstancedBufferGeometry());
-  const puffs = ringBuffer(quad, ['from', 'go', 'look', 'tint'], caps.dust);
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
     uniforms: { clock, day, sun, cloud, ...rim },
     // from: 자리·태어난 시각, go: 속도·수명, look: 처음 크기·끝 크기·회전·농도, tint: 색·종류(1 은 불티, 0 아래는 먼지이고 작을수록 멀리 흐른다)
-    vertexShader: `uniform float clock; uniform vec3 sun; attribute vec4 from, go, look, tint; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin;
+    vertexShader: `uniform float clock; uniform vec3 sun; attribute vec4 from, go, look, tint; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin, plain, glow;
       ${rimGlsl}
+      ${stageGlsl(stages.blast)}
+      ${glowGlsl}
       void main() {
         float t = clock - from.w, u = go.w > 0. ? t / go.w : 2.;
-        fire = tint.w; worn = u; color = vec4(0.); spot = position.xy * 2.; ray = vec3(0.); at = vec2(0.);
+        fire = tint.w; worn = u; color = vec4(0.); spot = position.xy * 2.; ray = vec3(0.); at = vec2(0.); plain = 2.; glow = 1.;
         if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
         float drag = fire > .5 ? 1.7 : 1.7 + fire;
         vec3 p = from.xyz + go.xyz * (1. - exp(-drag * t)) / drag;
@@ -108,41 +107,43 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
         thin = look.w < .5 ? 3.2 : 1.1; // 옅은 먼지는 그림을 흐리게 읽어 덩이의 윤곽이 서지 않게 한다
         // 카메라 앞을 덮는 먼지는 옅게 해 화면을 가리지 않고, 채우는 화소도 줄인다.
         color = vec4(tint.rgb, look.w * smoothstep(0., .07, u) * (1. - u * u) * smoothstep(4., 18., -eye.z));
+        vec2 edge = vec2(0.);
         if (fire < .5) {
           // 가장 짙은 화소도 버릴 만큼 옅은 덩이는 그리지 않는다.
           if (color.a < .008) { gl_Position = vec4(2., 2., 2., 1.); return; }
           // 픽셀 셰이더가 남기는 가장 옅은 불투명도(.008)를 그림의 문턱으로 되돌린 값이다.
           float cell = floor(fract(look.z * 7.31) * 8.);
-          vec2 edge = puffRim(cell, u * .5 + .85 * sqrt(.00266 / min(1., color.a)), size, -eye.z, thin);
+          edge = puffRim(cell, u * .5 + .85 * sqrt(.00266 / min(1., color.a)), size, -eye.z, thin);
           at = (edge + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
           eye.xy += spin * edge * size;
+          plain = stageAt(max(look.x, look.y), -eye.z).y;
         }
         vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz);
         ray = vec3(toSun.xy * spin, toSun.z);
+        glow = glowAt(edge, ray, -.55);
         gl_Position = projectionMatrix * eye;
         // 깊이만 반지름만큼 앞으로 당긴다. 벽에 걸친 먼지 판이 세모로 잘리지 않는다.
         eye.z = min(eye.z + min(size * .5, 7.), -1.);
         vec4 ahead = projectionMatrix * eye;
         gl_Position.z = ahead.z / ahead.w * gl_Position.w;
       }`,
-    fragmentShader: `uniform sampler2D cloud; uniform float day; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin;
+    fragmentShader: `uniform sampler2D cloud; uniform float day; varying vec2 at, spot; varying vec4 color; varying vec3 ray; varying float fire, worn, thin, plain, glow;
       void main() {
         if (fire > .5) { float glow = smoothstep(1., .1, abs(spot.x)) * smoothstep(1. - .75 * abs(spot.x), .0, abs(spot.y)) * color.a; if (glow < .01) discard; gl_FragColor = vec4(color.rgb * glow, 0.); return; }
         vec4 texel = texture2D(cloud, at, thin);
         // 사라질 때는 얇은 가장자리부터 뜯긴다.
         float a = smoothstep(worn * .5, worn * .5 + .85, texel.a) * min(1., color.a);
         if (a < .008) discard;
-        vec3 face = vec3(texel.rg * 2. - 1., 0.); face.z = sqrt(max(.05, 1. - dot(face.xy, face.xy)));
-        float lit = smoothstep(-.55, .95, dot(normalize(face), ray));
+        float lit = glow;
+        // 아주 작은 덩이는 꼭짓점에서 셈한 빛을 쓴다.
+        if (plain > 0.) { vec3 face = vec3(texel.rg * 2. - 1., 0.); face.z = sqrt(max(.05, 1. - dot(face.xy, face.xy))); lit = mix(glow, smoothstep(-.55, .95, dot(normalize(face), ray)), min(1., plain)); }
         vec3 shade = mix(vec3(.36, .37, .41), vec3(1.5, 1.41, 1.25), lit) * mix(.45, 1.1, texel.b);
         gl_FragColor = vec4(color.rgb * shade * day * a, a);
       }`,
   }));
   mesh.name = 'Battle dust'; mesh.renderOrder = 2; seeRim(mesh, () => rim.tall);
 
-  const box = chunkShape(), chip = new T.InstancedBufferGeometry();
-  for (const name of ['position', 'normal']) chip.setAttribute(name, box.attributes[name]);
-  const chips = ringBuffer(chip, ['from', 'go', 'look', 'tint'], caps.grit);
+  const chip = chunkShape();
   const material = new T.MeshStandardMaterial({ name: 'Battle grit', roughness: .94 });
   material.onBeforeCompile = shader => {
     shader.uniforms.clock = clock;
@@ -162,11 +163,16 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
   material.customProgramCacheKey = () => 'battle-grit';
   const grit = new T.Mesh(chip, material);
   grit.name = 'Battle grit'; grit.receiveShadow = true;
-  for (const each of [mesh, grit]) { each.frustumCulled = false; each.visible = false; each.layers.set(unitLayer); }
+  for (const each of [mesh, grit]) { each.visible = false; each.layers.set(unitLayer); }
+  const puffs = effectRows(mesh, caps.dust, puffReach, stages.blast.end), chips = effectRows(grit, caps.grit, chipReach, stages.blast.end);
 
   const cracked = new T.MeshBasicMaterial({ name: 'Battle cracks', map: crackPicture(), transparent: true, depthWrite: false, forceSinglePass: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-  const plane = new T.PlaneGeometry(1, 1), cracks = Array.from({ length: caps.cracks }, () => { const each = new T.Mesh(plane, cracked); each.name = 'Battle crack'; each.layers.set(unitLayer); each.renderOrder = 1; return each; });
-  field.wallCracks = wallCracks(cracks);
+  const plane = new T.PlaneGeometry(1, 1), cracks = new T.InstancedMesh(plane, cracked, caps.cracks);
+  cracks.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  cracks.name = 'Battle crack'; cracks.renderOrder = 1; cracks.count = 0; cracks.layers.set(unitLayer);
+  const stand = new T.Matrix4();
+  // 자세만 맡는 물체라 장면에 넣지 않는다.
+  field.wallCracks = wallCracks(Array.from({ length: caps.cracks }, () => new T.Object3D()), cracks);
 
   const r = Math.random;
   /** 먼지 한 덩이. `tone` 은 밝기(0~1)나 색이고, `fire` 는 불티, `flow` 는 바닥으로 멀리 흐르는 정도(0~1.3)다. */
@@ -201,6 +207,10 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
   return {
     mesh, grit, cracks, shared: { clock, day, sun, cloud, rim },
     light(share, towards) { day.value = share; if (towards) sun.value.copy(towards); },
-    update(now) { clock.value = now; puffs.send(); chips.send(); mesh.visible = puffs.alive(now); grit.visible = chips.alive(now); },
+    update(now) { clock.value = now; },
+    /** 카메라가 정해진 뒤 보이는 폭발만 보낸다. */
+    look() { puffs.look(clock.value); chips.look(clock.value); },
+    rehearse(spot) { puffs.rehearse(spot); chips.rehearse(spot); cracks.setMatrixAt(0, stand.setPosition(spot)); cracks.count = 1; },
+    puffs, chips,
   };
 }

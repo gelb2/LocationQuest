@@ -4,6 +4,8 @@ import * as T from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { castManyLayer, unitLayer } from '../shared/unit-layers.js';
 import { followSource, mirrorOf, readMirror } from '../world-real/material-mirror.js';
+import { stages, view } from './effect-view.js';
+import { movingRows } from './moving-rows.js';
 
 /** 투명도가 저마다 다른 물체(충격파, 폭격 표시)의 재질. 색과 불투명도를 인스턴스마다 읽는다. */
 function toned(like) {
@@ -58,7 +60,6 @@ function enclose(mesh, n) {
   const sphere = mesh.boundingSphere;
   sphere.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   sphere.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + reach * Math.sqrt(scale);
-  mesh.frustumCulled = true;
   mesh.sameReach = false;
 }
 
@@ -175,6 +176,12 @@ function groundPool(capacity, setFor, bank, dispose) {
   };
 }
 
+/** 감싸는 공이 드는 그림에만 보낸다. 로딩의 준비 그림에서는 빈 묶음도 그려 셰이더를 엮는다. */
+function pickWhole(mesh) { mesh.intersectsFrustum = frustum => view.rehearsing || frustum.intersectsSphere(mesh.boundingSphere); }
+
+/** 가장 빠른 것의 m/초. 그림자를 지는 것은 튄 파편이고, 나머지에는 포탄이 있다(weapons/catalog.js 의 가장 빠른 포구 속도). */
+const thrown = 40, shot = 200;
+
 /** 한 장에 훑을 물체를 고르는 자리. `entries(맡긴 물체의 표, 묶음의 표)` 가 주는 것만 훑는다. 비어 있으면 모두 훑는다. */
 export const walked = { entries: undefined };
 
@@ -182,7 +189,7 @@ export const walked = { entries: undefined };
 export function makeBatches(parent) {
   let sealed = false, away = false, spares, shadows, walls, inReach;
   const known = new WeakMap(), sets = new Map(), roots = new Map(), shared = new Set();
-  function build({ geometry, material, cast, tones, tint, lent }, size) {
+  function build({ geometry, material, cast, tones, tint, lent, still }, size) {
     const shape = tones ? Object.assign(new T.BufferGeometry(), { index: geometry.index, attributes: { ...geometry.attributes }, boundingSphere: geometry.boundingSphere }) : geometry;
     const mesh = new T.InstancedMesh(shape, tones ? toned(material) : groupedOf(material), size);
     if (tones) shape.setAttribute('tone', new T.InstancedBufferAttribute(new Float32Array(size * 4), 4).setUsage(T.DynamicDrawUsage));
@@ -194,7 +201,6 @@ export function makeBatches(parent) {
     mesh.count = 0;
     mesh.visible = false;
     mesh.name = 'Battle batch';
-    mesh.frustumCulled = false;
     mesh.boundingSphere = new T.Sphere();
     mesh.receiveShadow = !material.transparent;
     if (material.transparent) mesh.renderOrder = 1;
@@ -202,7 +208,10 @@ export function makeBatches(parent) {
     mesh.updateMatrixWorld = () => {};
     mesh.onBeforeRender = readSource;
     mesh.layers.set(unitLayer);
-    if (cast && lent && inReach) {
+    if (!still) {
+      mesh.sent = movingRows(mesh, stages.blast.end, cast ? thrown : shot, material.transparent);
+      if (cast) mesh.layers.enable(castManyLayer);
+    } else if (cast && lent && inReach) {
       const shade = mesh.shade = new T.InstancedMesh(shape, mesh.material, 0);
       shade.name = 'Rubble shadows';
       shade.instanceMatrix = mesh.instanceMatrix;
@@ -215,7 +224,7 @@ export function makeBatches(parent) {
       mesh.lastView = new T.Frustum();
       mesh.intersectsFrustum = frustum => !sealed || !inReach || onScreen(mesh, frustum, inReach);
       parent.draw(shade);
-    } else if (cast) mesh.layers.enable(castManyLayer);
+    } else { pickWhole(mesh); if (cast) mesh.layers.enable(castManyLayer); }
     parent.draw(mesh);
     return mesh;
   }
@@ -312,9 +321,9 @@ export function makeBatches(parent) {
         if (set.cast) rest(lent[page]);
       }
     }
-    mesh.count = n;
-    mesh.visible = n > 0;
-    if (set.still && set.cast) {
+    mesh.count = n; mesh.visible = n > 0;
+    if (!set.still) mesh.sent(n);
+    else if (set.cast) {
       if (set.lost) { set.lost = false; shadows?.owe(); }
       if (n) rest(mesh); else if (mesh.shade) mesh.shade.visible = false;
     }

@@ -6,7 +6,10 @@ const map = 'game-map/src/world-real/', battle = 'game-map/src/battle/', game = 
 /** `names` 는 자세한 모형과 LOD, `stands` 는 임포스터의 이름이 시작하는 글자다. 'Impostor <종류>' 로 시작하는 이름은 적지 않아도 그 종류의 임포스터다.
  * `with` 는 임포스터를 따로 두지 않고 다른 종류의 임포스터 그림에 함께 굽는 종류다. `from` 은 그 종류의 메시를 만드는 파일이나 폴더다.
  * `hides` 는 그 종류를 건물에 견줘 거르는 파일이다. 종류의 값을 읽는 파일이 스스로 거르면 적지 않는다.
- * `paint` 는 LOD가 도형이 아니라 한 재질 안에서 그림을 읽는 수를 줄이는 종류다(정책 3절).
+ * `by` 는 이름보다 먼저 보는 파일이다. 다른 물건의 재질을 빌려 써서 메시의 이름이 그 재질의 이름인 것에만 적는다.
+ * `paint` 는 LOD가 도형이 아니라 한 재질 안에서 그림을 읽는 수를 줄이는 종류다(정책 3절). 셰이더를 돌려 읽는 수를 센다.
+ * `cards` 는 처음부터 판 한 장이거나 멀어지면 그림을 한 번만 읽는 판이 되는 메시의 이름이다. 이름만으로는 임포스터로 치지 않는다. 화소 하나가 그림을 한 번 넘게 읽거나 움직이는 잡음을 읽으면 모형으로 센다(paint.mjs).
+ * `runs` 는 꼭짓점의 자리를 셰이더가 정해, 셰이더를 돌려야 자리를 아는 종류다.
  * 정책이 다르게 정한 둘은 따로 본다. 내 전차는 가린 건물을 옅게 하고(`fades`), 하늘은 불투명한 것 뒤에 그려 깊이로 가린다(`behind`). */
 export const kinds = {
   enemy: { names: ['Enemies ', 'Enemy ', 'Fused', 'Skin ', 'Navigation strobe', 'Battle shadow', 'Unit shadows'], from: [game + 'enemies/', battle + 'unit-copy.js', battle + 'merge.js', battle + 'sight-pool.js'] },
@@ -19,14 +22,14 @@ export const kinds = {
 
   wall: { names: ['Facade', 'part facade', 'part foundation', 'part fortress', 'part hallTimber', 'Building part walls', 'Building foundations', 'Pilotis', 'Timber halls', 'Fortress wall', 'Greenhouses', 'Factory ', 'Cover piece', 'battle-cover'], stands: ['Far buildings'], from: [map + 'cover-split.js', map + 'greenhouses.js'], hides: spans },
   roof: { names: ['part roof', 'part tile', 'part hallRoof', 'Tiled roofs', 'Far tiled roofs'], stands: ['Far buildings'], hides: spans },
-  ruin: { names: ['Ruin ', 'Battle trims'], from: [battle + 'cut.js', battle + 'ruin-rubble.js', battle + 'rehearsal.js', game + 'world/buildings.js'] },
+  ruin: { names: ['Ruin ', 'Battle trims'], with: 'wall', from: [battle + 'cut.js', battle + 'ruin-rubble.js', battle + 'rehearsal.js', game + 'world/buildings.js'] },
   trim: { names: ['Building trims', 'Shop trims', 'Shop glass'], with: 'wall', hides: spans },
   landmark: {
     names: ['Building parts', 'Named buildings', 'Jongno named buildings', 'Seoul civic buildings', 'N Seoul Tower', 'Parts ', 'stadium', 'Bongeunsa', '동대문디자인플라자', '롯데월드타워', '캐주얼동', '원통동', '에비뉴엘동', '엔터테인먼트동', '관훈동', '삼원빌라', 'Lotte World Tower', '63 Building'],
     stands: ['Far N Seoul Tower', 'Far Lotte World Tower'],
     from: ['ddp.js', 'lotte-tower.js', 'namsangol.js', 'gangnam-landmarks.js', 'far-landmarks.js', 'jongno/', 'street-buildings/namsan-tower.js', 'namsan-board.js', 'tile-buildings.js', 'block-rehearsal.js'].map(name => map + name),
   },
-  gate: { names: ['Hanok gate', 'Gate '] },
+  gate: { names: ['Hanok gate', 'Gate '], by: [map + 'hanok.js'] },
   parkPiece: { names: ['Park piece', 'Namsan flower beds', 'Site works', 'Site debris'], from: [map + 'namsan-gardens.js', map + 'street-sites.js'] },
 
   wallGuard: { names: ['Wall props guard'], with: 'wall' },
@@ -42,11 +45,11 @@ export const kinds = {
   airship: { names: ['Sky ad '], from: [ads + 'sky.js', ads + 'models.js'] },
 
   parkedCar: { names: ['Car paint', 'Pilotis cars', 'Coach'], from: [map + 'parked-cars.js', map + 'factory/pilotis.js', map + 'civic.js'] },
-  crushedCar: { names: ['Crushed '] },
+  crushedCar: { names: ['Crushed '], by: [battle + 'crushed-cars.js'] },
   movingCar: { names: ['Moving '], from: [map + 'traffic.js'] },
   busStop: { names: ['Bus stop', 'Shelter glass'], from: [map + 'bus-stops.js', map + 'street-rehearsal.js'] },
   lamp: { names: ['Street posts', 'Street lamps', 'Signal light', 'Utility poles', 'Lamp halos', 'Lamp pools'], from: [map + 'street-objects.js', map + 'lamp-glow.js'] },
-  fallenLamp: { names: ['Fallen '], from: [battle + 'street-shelf.js'] },
+  fallenLamp: { names: ['Fallen '], by: [battle + 'street-shelf.js'] },
   fence: { names: ['Street walls', 'Guard fences', 'Brook walls'], from: [map + 'street-walls.js'] },
   streetPiece: { names: ['Street boxes', 'Bank stones', 'Stepping stones'], from: [map + 'street-fixtures.js', map + 'shore-detail.js'] },
   sleeper: { names: ['Sleepers', 'Concrete sleepers'] },
@@ -56,10 +59,11 @@ export const kinds = {
   rail: { names: ['Rail ', 'Rails'], from: [map + 'street-rails.js'] },
   deck: { names: ['Deck '] },
   ground: { paint: true,
-    names: ['Ground', 'Pooled ground', 'Wet banks', 'Bare earth', 'Site earth', 'Tunnel ', 'Road ', 'Street records', 'part lane', 'River shore'], stands: ['Far ground', 'Far ridges'],
+    names: ['Ground', 'Pooled ground', 'Wet banks', 'Bare earth', 'Site earth', 'Tunnel ', 'Road ', 'Street records', 'part lane', 'River shore'], stands: ['Far ground'],
     from: ['terrain-mesh.js', 'shell-geometry.js', 'road-text.js', 'street-records.js', 'namsan-fields.js', 'shore.js', 'far-ground', 'tile-world.js'].map(name => map + name).concat(game + 'world/terrain.js'),
   },
   water: { paint: true, names: ['GyeonganSurveyWater', 'Object reflections'], stands: ['Far Han River'], from: [map + 'water.js', map + 'object-reflections.js', map + 'far-han.js'] },
+  ridge: { runs: true, names: ['Far ridges'], from: [map + 'far-ridges.js'] },
   mark: { paint: true, names: ['Place mark', 'Route line', 'Aim '], from: [map + 'beacon.js', map + 'route-line.js', game + 'input/pointer.js'] },
   tree: { names: ['Near tree'], stands: ['Distant trees'], from: [map + 'vegetation.js'] },
   felledTree: { names: ['Felled '], from: [battle + 'felled-trees.js'] },
@@ -68,18 +72,19 @@ export const kinds = {
 
   blast: { paint: true,
     names: ['Battle dust', 'Battle grit', 'Battle flames', 'Battle flak', 'Battle sprites', 'Battle batch', 'Rubble shadows', 'Battle contact', 'Season air'],
+    cards: ['Battle dust', 'Battle flames', 'Battle flak', 'Battle sprites', 'Battle grit', 'Battle batch'],
     from: [...['batch.js', 'dust.js', 'flak.js', 'flames.js', 'sprites.js', 'contact-shades.js'].map(name => battle + name), map + 'weather.js', game + 'effects/', game + 'weapons/'],
   },
-  crack: { paint: true, names: ['Battle crack'] },
-  rod: { paint: true, names: ['Rod cloud', 'Rod beam'], from: [battle + 'rods.js'] },
-  salvo: { paint: true, names: ['Salvo flames', 'Salvo smoke'], from: [battle + 'salvo-art.js'] },
-  splash: { paint: true, names: ['Ford '], from: [battle + 'ford-effects.js', battle + 'ford-traces.js'] },
-  sky: { paint: true, names: ['Sky'], from: [map + 'sky.js'], behind: map + 'sky.js' },
+  crack: { paint: true, names: ['Battle crack'], cards: ['Battle crack'] },
+  rod: { paint: true, names: ['Rod cloud', 'Rod beam'], cards: ['Rod cloud', 'Rod beam'], from: [battle + 'rods.js'] },
+  salvo: { paint: true, names: ['Salvo flames', 'Salvo smoke'], cards: ['Salvo flames', 'Salvo smoke'], from: [battle + 'salvo-art.js'] },
+  splash: { paint: true, names: ['Ford '], cards: ['Ford '], from: [battle + 'ford-effects.js', battle + 'ford-traces.js'] },
+  sky: { names: ['Sky'], from: [map + 'sky.js'], behind: map + 'sky.js' },
 };
 
 /** 긴 글자부터 견준다. 'Bridge ' 보다 'Rail bridge' 처럼 자세한 줄이 먼저다. */
 const sorted = (...fields) => fields.flatMap(field => Object.entries(kinds).flatMap(([kind, each]) => (each[field] ?? []).map(text => ({ text, kind, stand: field === 'stands' })))).sort((a, b) => b.text.length - a.text.length);
-const named = sorted('names', 'stands'), made = sorted('from');
+const named = sorted('names', 'stands'), made = sorted('from', 'by'), first = sorted('by');
 const starting = (list, text) => list.find(each => text.startsWith(each.text));
 
 /** 이름 하나가 가리키는 종류. `stand` 는 임포스터인지다. */
@@ -89,3 +94,7 @@ export function kindOfName(name = '') {
 }
 /** 메시를 만든 파일의 종류. */
 export const kindOfFile = file => starting(made, file);
+/** 이름보다 먼저 보는 파일의 종류. 부른 쪽의 파일부터 본다. */
+export const kindOfMaker = files => { for (const file of files.toReversed()) { const found = starting(first, file); if (found) return found; } };
+/** 임포스터가 될 수 있는 판의 이름인가. 재질은 따로 본다. */
+export const isCardName = (kind, name) => kinds[kind].cards?.some(start => name.startsWith(start)) ?? false;

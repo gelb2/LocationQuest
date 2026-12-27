@@ -1,9 +1,24 @@
 // 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임) · [지도 거리 단계](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
+import { drawRules, hold, stageOf } from '../shared/draw-rules.js';
+import { touch } from './picture-size.js';
+
 export const lodSeconds = .25;
 export const nearLevel = (near, distance, edge) => distance < edge * (near ? 1.075 : .925);
-export function unitLevel(level, pixels) {
-  if (pixels >= 240 * (level === 0 ? .925 : 1.075)) return 0;
-  return pixels >= 80 * (level < 2 ? .925 : 1.075) ? 1 : 2;
+/** 전투의 유닛이 읽는 조건. */
+export const rules = drawRules({ battle: true, touch });
+/** 유닛의 단계. 0, 1, 2는 모형이고, 3은 그림판, 4는 그리지 않음이다. 그림판이 준비되지 않았으면(`carded` 가 거짓) 끝까지 모형으로 그린다. `pixels` 는 유닛의 길이가 그림에서 차지하는 화소, `away` 는 카메라에서 잰 거리(m), `rule` 은 그 종류의 조건이다. */
+export function unitStage(rule, level, pixels, away = 1, carded = false) {
+  const next = stageOf(rule, level, away, pixels * Math.max(1, away), 1);
+  return next === rule.picture && !carded ? rule.picture - 1 : next;
+}
+/** 호위전차의 단계. */
+export const unitLevel = (level, pixels) => unitStage(rules.escort, level, pixels);
+/** 카메라가 이만큼(m) 움직이기 전에는 단계가 바뀌지 않는다. `reach` 는 1m 앞에서의 화소다. */
+export function unitRoom(rule, level, reach, away, carded = false) {
+  const { edges, picture, gone } = rule, end = edges[picture];
+  const nearest = level === 0 ? 0 : level === gone ? end.m * (1 - hold) : reach / (edges[level - 1].px * (1 + hold));
+  const farthest = level === gone ? Infinity : level < (carded ? picture : picture - 1) ? reach / (edges[level].px * (1 - hold)) : end.m * (1 + hold);
+  return Math.min(away - nearest, farthest - away);
 }
 
 export function stepLod(state, distance, edge, time) {
@@ -21,17 +36,16 @@ export function stepLod(state, distance, edge, time) {
 // 화면의 같은 점을 두 단계가 서로 반대로 선택한다.
 export const screenDither = 'float screenDither() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }';
 
-let skipped;
-/** `run` 이 셰이더를 고치는 동안 `name` 처리만 건너뛴다. */
+const skipped = [];
+/** `run` 이 셰이더를 고치는 동안 `name` 처리만 건너뛴다. 안에서 다른 이름을 또 건너뛰어도 된다. */
 export function without(name, run) {
-  const before = skipped;
-  skipped = name;
-  try { return run(); } finally { skipped = before; }
+  skipped.push(name);
+  try { return run(); } finally { skipped.pop(); }
 }
 
 export function patchMaterial(material, name, edit) {
   const compile = material.onBeforeCompile, key = material.customProgramCacheKey();
-  material.onBeforeCompile = function(shader, renderer) { compile.call(this, shader, renderer); if (name !== skipped) edit(shader); };
+  material.onBeforeCompile = function(shader, renderer) { compile.call(this, shader, renderer); if (!skipped.includes(name)) edit(shader); };
   material.customProgramCacheKey = () => key + '|' + name;
   material.needsUpdate = true;
 }

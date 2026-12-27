@@ -4425,7 +4425,7 @@
 · cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 25 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 43
 · tileEdge(<자료>)
-· terrainSteps(<자료.elevation>, <groundOf#1.terrain>, <groundsUnderCoverSteps#2.approach>, undefined, ƒ2{true | true | false}, <tileEdge#1>)
+· terrainSteps(<자료.elevation>, <groundOf#1.terrainSolid>, <groundsUnderCoverSteps#2.approach>, undefined, ƒ2{true | true | false}, <tileEdge#1>)
 장 45
 · makeDetailRange#1.addSteps(Group(: 땅))
 · cameraOcclusion#1.ownSteps(Group(: 땅), <조각 building 할 일 24 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)

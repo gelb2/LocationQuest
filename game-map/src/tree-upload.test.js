@@ -33,11 +33,11 @@ function plant() {
 
 function draw(group, gpu) {
   for (const mesh of group.children) {
-    if (!mesh.isInstancedMesh || !mesh.visible || !mesh.count) continue;
+    if (!mesh.visible || mesh.count === 0) continue;
     const { lodDither, treeSlope } = mesh.geometry.attributes;
     for (const attribute of [mesh.instanceMatrix, mesh.instanceColor, lodDither, treeSlope]) if (attribute) {
       gpu.upload(attribute);
-      const n = mesh.count * attribute.itemSize;
+      const n = mesh.isInstancedMesh ? mesh.count * attribute.itemSize : attribute.array.length;
       assert.deepEqual(gpu.held.get(attribute).copy.subarray(0, n), attribute.array.subarray(0, n), `${mesh.name}: 그리는 몫이 GPU에 그대로 있다`);
     }
   }

@@ -220,7 +220,7 @@ const { gable } = await import('./mapped/roof-forms.js');
 test('남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경과 원경에서 같다', async () => {
   const { makeTrees } = await import('./world-real/vegetation.js');
   const { seasonUniform, setSeason } = await import('./world-real/season.js');
-  const { Group, PerspectiveCamera, BoxGeometry, MeshBasicMaterial } = await import('three');
+  const { DataUtils, Group, PerspectiveCamera, BoxGeometry, MeshBasicMaterial } = await import('three');
   const woods = [{ x: 21, z: 0, seed: 4, species: 1, canopy: 7 }];
   const ground = x => 200 - x * .4;
   const rows = treeRows([], woods, ground, ground);
@@ -238,8 +238,9 @@ test('남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경�
     setSeason(name);
     trees.update(camera, 1);
     const near = group.children.find(mesh => mesh.name === 'Near trees' && mesh.geometry.attributes.position === leaves.attributes.position && mesh.visible);
-    assert.equal(near.instanceColor.array[0], far.instanceColor.array[0]);
-    return far.instanceColor.array[0];
+    const picture = DataUtils.fromHalfFloat(far.geometry.attributes.color.array[0]);
+    assert.ok(Math.abs(near.instanceColor.array[0] - picture) < 1e-3);
+    return picture;
   };
   try {
     const summer = red('summer');

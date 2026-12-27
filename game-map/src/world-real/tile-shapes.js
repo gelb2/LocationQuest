@@ -14,6 +14,7 @@ import laneColors from './lane-colors.json' with { type: 'json' };
 import { tileGrounds } from './tile-grounds.js';
 import { townSteps } from './old-town.js';
 import { cellSpans, packGroupSteps } from './part-spans.js';
+import { markWetCells } from './wet-cells.js';
 
 // Metres of wall under a tile's edge, where the far ground beyond lies lower than it.
 export const tileSkirt = 30;
@@ -99,7 +100,7 @@ function shapesOf(data, replaced, town, packed) {
   assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name, userData: { thin: packed } }])));
   const shells = (packed ? packShells(meshes) : meshes).map(packShell);
   const relief = drain(reliefArrays(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps }));
-  const groundSpans = packed ? cellSpans(ground.geometry) : undefined;
+  const groundSpans = packed ? markWetCells(cellSpans(ground.geometry), data.surface.water) : undefined;
   return { ground: arrays(ground), groundSpans, shells, relief, cars, town: town && townShells(data, terrainAt, town, packed) };
 }
 

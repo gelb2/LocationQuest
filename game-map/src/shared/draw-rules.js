@@ -40,6 +40,8 @@ export const pictures = Object.freeze({
   player: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 112 }),
   building: Object.freeze({ width: 2048, height: 1024, most: 30 }),
   prop: Object.freeze({ most: 15 }),
+  /** 먼 능선. `rows` 와 `columns` 는 자세한 고리의 줄과 열, `sectors` 는 방위 칸, `width` 와 `height` 는 임포스터 자료의 칸이다. `redo` m 움직일 때마다 자료를 다시 구해 `blend` 초 동안 섞는다. */
+  ridge: Object.freeze({ rows: 20, columns: 384, sectors: 16, width: 1024, height: 2, redo: 100, blend: .5 }),
 });
 
 /** 조각과 그리는 끝(m). 조각은 `open` 안에서 짓고 `keep` 밖에서 놓으며, `draw` 밖에 선 칸은 놓지 않고 그리지만 않는다. `openAbove` 는 일반모드에서 위에서 볼 때다.
@@ -55,7 +57,9 @@ function reaches(battle, touch) {
 
 const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { px: 13.7, size: 1 } };
 
-/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m), `unit` 은 오클루전을 견주는 단위다. */
+/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m, 0 이면 그리지 않음), `end.low` 는 높이 솟지 않은 명소의 끝(m), `plain` 은 부품을 덜어 낸 모형으로 바꾸는 자리(m, `wide` 는 경기장과 광장), `unit` 은 오클루전을 견주는 단위다.
+ * 능선의 `from` 은 자세한 고리가 시작하는 자리(m), `fall` 은 카메라가 이보다 많이 내려다보면 그리지 않는 내림각(도)이다.
+ * `absent` 는 그 화면에 원래 없는 종류다. 그 화면에 그려지면 에러이고, `absent` 가 아닌데 그려지지 않으면 그것도 에러다. */
 function kindsOf(battle, touch, reach) {
   const unit = { lod: { px: [541, 181] }, impostor: { px: 79 }, end: { m: 560 }, unit: '한 기' };
   const wall = { ...wallPixels, end: { m: reach.open }, unit: '64m 칸' };
@@ -68,20 +72,22 @@ function kindsOf(battle, touch, reach) {
   const until = (metres, end, where) => ({ lod: { m: [metres] }, impostor: { m: metres }, end: { m: end }, unit: where });
   // 벽에 붙은 것은 이 거리에서 벽의 임포스터 그림에 구운 것으로 넘어간다.
   const onWall = metres => until(metres, metres, '건물 칸');
+  // 전투에서만 생기는 것과, 조각 없이 구역 하나를 연 지도(전투가 없다)에만 있는 것.
+  const fight = battle ? {} : { absent: true }, block = battle ? { absent: true } : {};
   return {
-    enemy: { ...unit, label: '적' },
-    wreck: { ...unit, label: '잔해' },
-    escort: { ...unit, label: '호위전차' },
-    turret: { ...unit, label: '떨어진 포탑' },
-    container: { ...unit, label: '강하 컨테이너' },
-    missile: { ...unit, label: '순항 미사일 몸체', unit: '하나' },
-    player: { label: '내 전차', lod: { px: [158] }, impostor: { px: 100 }, end: { m: none }, unit: '가린 건물을 옅게 함' },
+    enemy: { ...unit, label: '적', ...fight },
+    wreck: { ...unit, label: '잔해', ...fight },
+    escort: { ...unit, label: '호위전차', ...fight },
+    turret: { ...unit, label: '떨어진 포탑', ...fight },
+    container: { ...unit, label: '강하 컨테이너', ...fight },
+    missile: { ...unit, label: '순항 미사일 몸체', unit: '하나', ...fight },
+    player: { label: '내 전차', lod: { px: [158] }, impostor: { px: 100 }, end: { m: none }, unit: '가린 건물을 옅게 함', ...fight },
 
     wall: { ...wall, label: '건물 벽' },
     roof: { ...wall, label: '건물 지붕' },
-    ruin: { ...wall, label: '무너진 벽', unit: '한 채' },
+    ruin: { ...wall, label: '무너진 벽', unit: '한 채', ...fight },
     trim: { ...wallPixels, label: '벽과 가게의 장식', end: { m: 224 }, unit: '64m 칸' },
-    landmark: { label: '명소와 전용 모형', lod: { px: [347] }, impostor: { px: 158 }, end: { m: 2100 }, unit: '한 채' },
+    landmark: { label: '명소와 전용 모형', lod: { px: [347] }, impostor: { px: 158 }, end: { m: 2100, low: 980 }, plain: { m: 126, wide: 182 }, unit: '한 채' },
     gate: { label: '성문', lod: { m: [60] }, impostor: { m: 119 }, end: { m: 2100 }, unit: '한 채' },
     parkPiece: { ...until(60, 133, '64m 칸'), label: '공원과 시설의 작은 모형' },
 
@@ -98,11 +104,11 @@ function kindsOf(battle, touch, reach) {
     airship: { ...unit, label: '하늘 광고의 비행선과 비행기', end: { m: 1750 } },
 
     parkedCar: { ...car, label: '세운 차' },
-    crushedCar: { ...car, label: '부서진 차', unit: '한 대' },
+    crushedCar: { ...car, label: '부서진 차', unit: '한 대', ...fight },
     movingCar: { ...car, label: '달리는 차', lod: { px: [66] }, unit: '한 대' },
     busStop: { label: '정류장', lod: { m: [43] }, impostor: { px: 60 }, end: { m: battle ? 130 : 280 }, unit: '64m 칸' },
     lamp: { ...lamp, label: '가로등, 전신주, 신호등' },
-    fallenLamp: { ...lamp, label: '넘어진 가로등과 신호등' },
+    fallenLamp: { ...lamp, label: '넘어진 가로등과 신호등', ...fight },
     fence: { ...lamp, label: '담장' },
     streetPiece: { ...until(55, battle ? 130 : 224, '64m 칸'), label: '소화전, 벤치, 배전함, 강가 돌' },
     sleeper: { ...until(55, 77, '64m 칸'), label: '침목' },
@@ -110,22 +116,23 @@ function kindsOf(battle, touch, reach) {
 
     bridge: { ...bridge, label: '다리, 고가, 육교' },
     rail: { ...bridge, label: '철길' },
-    deck: { ...bridge, label: '무너지는 다리 상판' },
+    deck: { ...bridge, label: '무너지는 다리 상판', ...fight },
     ground: { ...ground, label: '땅과 도로' },
     water: { ...ground, label: '물' },
+    ridge: { ...until(4000, 20_000, '방위 16칸'), label: '먼 능선', ...!battle && { end: { m: 20_000, above: 0 } }, from: battle ? 540 : 780, fall: battle ? 26 : 33 },
     mark: { ...ground, label: '길 안내선, 장소 빛, 조준 고리', unit: '하나' },
     tree: { ...tree, label: '나무' },
-    felledTree: { ...tree, label: '쓰러진 나무' },
+    felledTree: { ...tree, label: '쓰러진 나무', ...fight },
     grass: { label: '잔디', lod: { m: [28] }, impostor: { m: 40 }, end: { m: 40 }, unit: '64m 칸' },
-    bird: { label: '새', lod: { px: [50] }, impostor: { px: 24 }, end: { m: 150 }, unit: '한 무리' },
+    bird: { label: '새', lod: { px: [50] }, impostor: { px: 24 }, end: { m: 150 }, unit: '한 무리', ...block },
 
     blast: { ...burst, label: '폭발, 연기, 불꽃, 먼지, 파편, 탄' },
-    crack: { label: '바닥과 벽의 균열', lod: { px: [48] }, impostor: { px: 16 }, end: { m: 120 }, unit: '64m 칸' },
-    rod: { ...burst, label: '신의 지팡이', unit: '하나' },
-    salvo: { ...burst, label: '순항 미사일의 불꽃과 연기', unit: '하나' },
-    splash: { ...burst, label: '물보라', unit: '하나' },
-    // 하늘은 거리가 없다. 카메라가 전차(일반모드는 보는 곳)에서 물러난 거리로 가른다.
-    sky: { label: '하늘', lod: { m: [60] }, impostor: { m: 130 }, end: { m: none }, unit: '불투명한 것 뒤에 그려 깊이로 가림' },
+    crack: { label: '바닥과 벽의 균열', lod: { px: [48] }, impostor: { px: 16 }, end: { m: 120 }, unit: '64m 칸', ...fight },
+    rod: { ...burst, label: '신의 지팡이', unit: '하나', ...fight },
+    salvo: { ...burst, label: '순항 미사일의 불꽃과 연기', unit: '하나', ...fight },
+    splash: { ...burst, label: '물보라', unit: '하나', ...fight },
+    // 하늘은 월드를 열 때 구름을 한 장 굽고 어느 거리에서나 그 그림만 읽는다. 0m는 처음부터 임포스터라는 뜻이다.
+    sky: { ...until(0, none, '불투명한 것 뒤에 그려 깊이로 가림'), label: '하늘' },
   };
 }
 
@@ -133,7 +140,7 @@ function made(battle, touch) {
   const reach = Object.freeze(reaches(battle, touch)), kinds = kindsOf(battle, touch, reach), rules = { reach };
   for (const [kind, rule] of Object.entries(kinds)) {
     const { lod, impostor, end } = rule, steps = (lod.px ?? lod.m).map(at => lod.px ? { px: at, size: lod.size } : { m: at });
-    for (const each of [lod, lod.px ?? lod.m, impostor, end, ...steps]) Object.freeze(each);
+    for (const each of [lod, lod.px ?? lod.m, impostor, end, rule.plain ?? end, ...steps]) Object.freeze(each);
     rules[kind] = Object.freeze({ kind, ...rule, edges: Object.freeze([...steps, impostor, end]), picture: steps.length + 1, gone: steps.length + 2 });
   }
   return Object.freeze(rules);

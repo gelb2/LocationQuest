@@ -33,10 +33,10 @@ try {
     const moved = list.filter(([mesh, before]) => before.some((value, i) => value !== mesh.instanceMatrix.array[i])).length;
     return { moved, still: list.length - moved };
   });
-  /** 보이는 전투 묶음의 인스턴스 수. 탄·파편·적은 `flying`, 멈춘 잔해는 `rubble` 이다. 잔해 묶음만 화면 밖에서 건너뛴다(batch.js). */
+  /** 보이는 전투 묶음의 인스턴스 수. 탄·파편·적은 `flying`, 멈춘 잔해는 `rubble` 이다. 움직이는 묶음에만 보낼 줄을 고르는 `sent` 가 있다(batch.js). */
   const left = () => page.evaluate(() => {
     const count = { flying: 0, rubble: 0 };
-    window.__scene.traverseVisible(mesh => { if (mesh.isInstancedMesh && mesh.name === 'Battle batch') count[mesh.frustumCulled ? 'rubble' : 'flying'] += mesh.count; });
+    window.__scene.traverseVisible(mesh => { if (mesh.isInstancedMesh && mesh.name === 'Battle batch') count[mesh.sent ? 'flying' : 'rubble'] += mesh.count; });
     return count;
   });
   const picture = () => page.evaluate(() => {
