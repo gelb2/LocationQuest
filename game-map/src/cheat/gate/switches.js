@@ -103,6 +103,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows, 
       tally.frames++;
       doing.held();
       if (acts.has('lamps')) doing.darken();
+      if (acts.has('wreckShadow')) sorting.wrecks();
       wrecks.step();
       if (hide.size || away.size) thin(scene.children);
       lods.frame(scene.children);
@@ -127,6 +128,8 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows, 
     }
     // 지도의 물체: 시야에서 고르는 일은 그대로 두고 그리기 명령만 보내지 않는다. 한 번 구워 두는 지도의 그림자에는 손대지 않는다.
     function send(camera, from, geometry, material, object, group) {
+      // 잔해의 그림자만 뺀다. 그림자의 두 패스(battle/shadow.js)는 깊이만 적는 재질로 그린다.
+      if (!screen && material.isMeshDepthMaterial && acts.has('wreckShadow') && sorting.ofMap(object) === 'battle' && sorting.ofBattle(object) === 'wrecks') { count('wreckShadow'); return; }
       if (screen || !from || material.isMeshDepthMaterial) return plain.send.call(renderer, camera, from, geometry, material, object, group);
       if (gunning) {
         add(tally.seen, 'gun');
@@ -165,7 +168,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows, 
     return {
       /** 끌 것을 바꾼다. 바뀐 것만 손댄다. */
       set(ids) {
-        const next = union(ids), [clash] = clashes(ids);
+        const next = union(ids), [clash] = clashes(ids), shade = acts.has('wreckShadow') !== next.acts.has('wreckShadow');
         if (clash) throw new Error('함께 켤 수 없는 스위치 ' + clash.join('와 '));
         for (const name of [...acts]) if (!next.acts.has(name)) { acts.delete(name); doing.stop(name); }
         for (const name of next.acts) if (!acts.has(name)) { acts.add(name); doing.start(name); }
@@ -176,7 +179,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows, 
         for (const each of texts) each.changed();
         reads.changed();
         // 멈춘 잔해의 그림자는 사본에 한 번만 얹는다(battle/shadow.js). 빼거나 되돌린 뒤에는 처음부터 새로 그린다.
-        if (units) renderer.shadowMap.needsUpdate = true;
+        if (units || shade) renderer.shadowMap.needsUpdate = true;
       },
       /** 셰이더 글을 바꾸는 항목은 켜기 전에 미리 엮는다. 다음 그리기부터 한 번씩 엮는다. */
       ready(ids) { const { acts: wanted } = union(ids); for (const each of texts) each.ready(wanted); },

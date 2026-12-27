@@ -39,8 +39,8 @@ test('묶어 그리는 코드가 있으면 켜고 끄고, 닫으면 처음 값�
   assert.equal(joined, 0);
 });
 
-test('묶어 그리기는 잔해를 빼는 것, 그림 한 장으로 바꾸는 것과 함께 켜지 않는다', () => {
+test('묶어 그리기는 잔해나 그 그림자를 빼는 것, 그림 한 장으로 바꾸는 것과 함께 켜지 않는다', () => {
   assert.deepEqual(switchOf('wrecks.batch').acts, ['wrecksBatch']);
-  for (const other of ['5.wrecks', 'wrecks.card']) assert.equal(clashes(['wrecks.batch', other]).length, 1, other);
+  for (const other of ['5.wrecks', '5.wreckShadow', 'wrecks.card']) assert.equal(clashes(['wrecks.batch', other]).length, 1, other);
   for (const other of ['wrecks.rest', 'wrecks.lowest', 'wrecks.half', 'units.eye', 'enemies.card', 'shadow.dirty']) assert.equal(clashes(['wrecks.batch', other]).length, 0, other);
 });

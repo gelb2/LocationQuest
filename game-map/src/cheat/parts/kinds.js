@@ -95,6 +95,7 @@ const listed = [
   { id: '5.draw', name: '적과 부서진 적 그리기만', hide: ['enemies', 'wrecks', 'unitShade'] },
   { id: '5.foes', name: '적 그리기만', hide: ['enemies'] },
   { id: '5.wrecks', name: '부서진 적 그리기만', hide: ['wrecks'] },
+  { id: '5.wreckShadow', name: '부서진 적의 그림자만', acts: ['wreckShadow'], apart: ['wrecks'] },
   { id: '5.step', name: '적의 AI와 길찾기 계산만', acts: ['foeStep'] },
   ...effects.map(kind => ({ id: '6.' + kind, name: kinds[kind], hide: [kind], ...kind === 'rodBeam' && { acts: ['flash'] } })),
   { id: '6.muzzleSmoke', name: '주포 연기', acts: ['muzzleSmoke'], slow: true },
