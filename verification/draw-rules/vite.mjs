@@ -1,5 +1,5 @@
 // 정본: [새 그래픽을 넣는 조건](../../design/RENDERING-STRATEGY-CANON.md#새-그래픽을-넣는-조건)
-// 그리기 조건을 어긴 코드가 있거나 장면 검사가 어긋난 것을 찾으면 vite 가 굽기를 시작하기 전에 멈춘다. npm 대본을 거치지 않고 vite build 를 바로 불러도 같다.
+// 그리기 조건을 어긴 코드가 있거나, 관문을 켠 뒤 장면 검사가 어긋난 것을 찾으면 vite 가 굽기를 시작하기 전에 멈춘다. npm 대본을 거치지 않고 vite build 를 바로 불러도 같다.
 import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { missing, told as listed } from './check.mjs';
@@ -26,7 +26,8 @@ export function drawRules({ cheat = false, scene = seeScene } = {}) {
       if (found.length) stop(told(found));
       const lacking = missing({ bans: [] });
       if (lacking.length) stop('그리는 조건이 빠져 빌드를 멈춥니다. 고친 뒤 npm run check:draw-rules 로 다시 봅니다.\n' + listed(lacking), 'rules');
-      if (!scene(cheat)) throw new Error('장면 검사가 어긋난 것을 찾아 빌드를 멈춥니다. 고친 뒤 npm run check:draw-scene 으로 다시 봅니다.');
+      // 장면 검사는 빠진 자리를 다 채워 stage.mjs 의 rules 를 true 로 바꾼 때부터 돈다.
+      if (cheatStops.rules && !scene(cheat)) throw new Error('장면 검사가 어긋난 것을 찾아 빌드를 멈춥니다. 고친 뒤 npm run check:draw-scene 으로 다시 봅니다.');
     },
     // 정해 둔 폴더 밖에서 끌어온 코드도 묶음에 들어가면 본다.
     transform(text, id) {

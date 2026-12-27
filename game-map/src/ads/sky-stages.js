@@ -1,0 +1,101 @@
+// 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건) · [하늘 광고 매체](../../../SKY-ADS-CANON.md#하늘-광고-매체)
+// 하늘 광고의 기체를 그림에서 차지하는 화소로 네 모습 가운데 하나로 그린다: 근거리 모형, 원거리 모형, 더 줄인 모형, 로딩 때 찍은 그림판.
+import * as THREE from 'three';
+import { openCards } from '../cards/index.js';
+import { packsCards } from '../pictures/pack.js';
+import { coveredByBuildings } from '../shared/building-cover.js';
+import { drawRules, fadeSeconds, nearer, pictures, pixelScale, stageOf } from '../shared/draw-rules.js';
+import { touch } from '../world-real/picture-size.js';
+import { ofMainEye } from '../world-real/stage-pick.js';
+import { coarser } from './coarse.js';
+
+const { airship } = drawRules({ touch }), { cell, looseCell, plainCell } = pictures.unit;
+const rule = () => ({ ...pictures.unit, cell: packsCards() ? cell : touch ? plainCell : looseCell });
+/** 기체의 가장 긴 변(m). */
+function longest(geometry) {
+  geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox;
+  return Math.max(max.x - min.x, max.y - min.y, max.z - min.z);
+}
+
+/** `world` 는 그림의 크기를, `group` 은 그림판을 달 무리를 준다. */
+export function skyStages({ renderer, world, group, material }) {
+  const closers = [], cards = openCards({ renderer, lifetime: { defer: run => closers.push(run) }, rule: rule(), size: [512, 1024], capacity: 1, layer: 0, name: 'Impostor airship', paint: new THREE.MeshStandardMaterial({ name: 'Impostor airship' }) });
+  const spot = new THREE.Vector3(), pull = new THREE.Matrix4(), back = new THREE.Matrix4();
+  cards.mesh.receiveShadow = false;
+  group.add(cards.mesh);
+
+  /** 기체 하나. `geometries` 는 가까운 것부터 근거리와 원거리 모형, `propeller` 는 따로 도는 날개다. 셋째 모습은 원거리 모형에서 한 화소보다 작은 것을 모아 줄인다. */
+  function craft(name, geometries, propeller) {
+    const size = longest(geometries[0]), body = new THREE.Group(), own = coarser(geometries.at(-1), size / airship.lod.px[1]);
+    const made = { body, size, propeller, hidden: false, stage: undefined, shown: 0, pieces: [], panels: [] };
+    made.forms = [...geometries, own].map(geometry => {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.name = 'Sky ad ' + name;
+      body.add(mesh);
+      return mesh;
+    });
+    body.matrixAutoUpdate = false;
+    if (propeller) { propeller.name = 'Sky ad 프로펠러'; body.add(propeller); }
+    return made;
+  }
+  /** 기체에 붙은 것이 모두 정해진 뒤 한 번 부른다. 건물에 가린 기체는 본 화면에서만 빼고, 물에 비친 그림에는 남긴다. */
+  function guard(made) {
+    made.body.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      const inView = mesh.intersectsFrustum;
+      mesh.intersectsFrustum = frustum => !(made.hidden && ofMainEye(frustum)) && inView.call(mesh, frustum);
+    });
+  }
+  /** 그림판으로 바뀌는 자리에서 보이던 모형을 찍는다. 프로펠러가 있으면 선 것과 누운 것을 한 벌씩 찍어 도는 것이 멈추지 않게 한다. */
+  async function shoot({ forms, propeller, size, pieces }) {
+    for (const turn of propeller ? [0, Math.PI / 2] : [0]) {
+      const meshes = [forms.at(-1).clone()];
+      meshes[0].matrixWorld.identity();
+      if (propeller) {
+        meshes.push(propeller.clone());
+        meshes[1].matrixWorld.makeRotationZ(turn).setPosition(propeller.position);
+      }
+      const id = await cards.shoot({ meshes, length: size, sky: true });
+      if (id === undefined) { pieces.length = 0; return; }
+      pieces.push(id);
+    }
+  }
+  /** 나는 기체를 이 눈에 맞춘다. `body.matrix` 를 적은 뒤, 그리기 전에 부른다. `dt` 는 앞 장에서 지난 시간(초)이다. */
+  function stand(made, camera, speed, dt) {
+    const { body, size, forms, propeller, pieces, panels } = made, reach = size / 2, { x, y, z } = spot.setFromMatrixPosition(body.matrix), far = spot.distanceTo(camera.position);
+    const scale = pixelScale(camera, world.film.picture.height), metres = Math.max(0, far - reach), before = made.stage;
+    // 비행선은 198m라 표의 끝(1,750m)에서도 그림판으로 바뀌는 화소보다 크다. 끝을 먼저 본다.
+    const gone = !nearer(airship.end, before === undefined ? undefined : before !== airship.gone, metres), stage = made.stage = gone ? airship.gone : Math.min(airship.picture, stageOf(airship, before, metres, scale, size));
+    const carded = stage === airship.picture && pieces.length > 0;
+    made.hidden = coveredByBuildings(camera, x - reach, y - reach, z - reach, x + reach, y + reach, z + reach, speed);
+    made.shown = carded ? Math.min(1, made.shown + dt / fadeSeconds) : Math.max(0, made.shown - dt / fadeSeconds);
+    body.visible = !gone;
+    const solid = !gone && !(carded && made.shown === 1), at = Math.min(stage, forms.length - 1);
+    forms.forEach((mesh, i) => { mesh.visible = solid && i === at; });
+    if (propeller) propeller.visible = solid;
+    cards.begin(camera, scale);
+    if (made.shown && !gone && !made.hidden) cards.put(pieces[propeller && Math.abs(Math.cos(propeller.rotation.z)) < Math.SQRT1_2 ? 1 : 0], body.matrix, carded ? made.shown : made.shown - 1 || 1);
+    cards.end();
+    // 그림판은 깊이를 기체의 앞쪽 끝까지 당겨 적는다. 옆면의 광고 판도 같은 비율로 눈 쪽으로 당기면 화면의 자리는 그대로이고 그림판에 묻히지 않는다.
+    const near = made.shown ? 1 - Math.min((reach + 2) / far, .51) : 1;
+    pull.makeScale(near, near, near).setPosition(camera.position.x * (1 - near), camera.position.y * (1 - near), camera.position.z * (1 - near));
+    pull.multiply(body.matrix).premultiply(back.copy(body.matrix).invert());
+    for (const { mesh, place } of panels) { mesh.matrix.multiplyMatrices(pull, place); mesh.matrixWorldNeedsUpdate = true; }
+  }
+  return {
+    craft, guard, shoot, stand, cards,
+    /** 옆면의 광고 판. `place` 는 기체에서의 제자리다. */
+    panel(made, mesh) {
+      mesh.updateMatrix();
+      mesh.matrixAutoUpdate = false;
+      made.panels.push({ mesh, place: mesh.matrix.clone() });
+      made.body.add(mesh);
+    },
+    /** 다 찍은 뒤 부른다. 찍는 자리를 놓는다. */
+    done: () => cards.done(),
+    /** 매체를 거뒀다. */
+    clear(made) { made.stage = undefined; made.shown = 0; cards.mesh.visible = false; },
+    dispose() { cards.mesh.removeFromParent(); for (const run of closers.toReversed()) run(); },
+  };
+}

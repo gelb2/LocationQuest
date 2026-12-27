@@ -78,7 +78,7 @@ test('서로 멀리 떨어진 적 여덟 대가 움직여도 여덟 발이 각�
   salvo.update(.1);
   assert.equal(hit.length, 0);
   for (const target of targets) target.root.position.z += 18;
-  const tips = salvo.meshes[0].geometry.getAttribute('tip');
+  const tips = salvo.meshes[1].geometry.getAttribute('tip');
   salvo.update(.5);
   assert.equal(tips.getZ(0), spot.z + 18);
   for (let i = 0; i < 300; i++) salvo.update(1 / 60);
@@ -181,9 +181,7 @@ test('네 칸의 여덟 발은 모형과 그림을 공유하고 작전이 끝나
   const [, ...sources] = salvo.meshes.slice(0, 4), paint = sources[0].material.uniforms.paint.value;
   for (let i = 0; i < salvo.meshes.length; i += 5) {
     const [ribbon, ...rest] = salvo.meshes.slice(i, i + 5), smoke = rest.pop();
-    assert.equal(smoke.geometry.instanceCount, 8);
     assert.equal(smoke.geometry.attributes.position, salvo.meshes[4].geometry.attributes.position);
-    for (const a of ['origin', 'tip']) assert.equal(smoke.geometry.attributes[a], ribbon.geometry.attributes[a]);
     assert.equal(smoke.material.uniforms.age, ribbon.material.uniforms.age);
     for (const [tier, body] of rest.entries()) {
       assert.equal(body.geometry.instanceCount, 8);

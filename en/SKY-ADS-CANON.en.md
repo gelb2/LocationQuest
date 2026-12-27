@@ -18,7 +18,8 @@ Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortie�
 | Transport plane and banner | DuskSortie C-130J (29.8m long). It crosses 110m in front of the camera at 28m/s, turns around, and crosses once more. A 76m towline behind the tail pulls a 39.6×13.2m banner. |
 | Agricultural plane and banner | Piper PA-25 Pawnee (7.55m long, 11.02m span, 2.18m high). It crosses twice, 110m in front of the camera, at 22m/s with a banner of the same size. Its propeller turns. |
 | Pause | Carriers hold their position in the battle's pause menu and operation report. They do not launch when reduced motion is on. |
-| Scene | Add carriers directly to the scene, outside the terrain tile groups. They stay in the scene when tiles close. They cast no shadows. Switch to the distant model beyond 600m. |
+| Scene | Add carriers directly to the scene, outside the terrain tile groups. They stay in the scene when tiles close. They cast no shadows. |
+| Aircraft levels | The size of the aircraft in the picture picks its level, using the `airship` row of the [rules table](../game-map/src/shared/draw-rules.js): the near model down to 541 px, the distant model down to 181 px, a model with parts smaller than a pixel merged down to 79 px, and below that a picture taken during loading. An aircraft beyond 1,750 m or fully hidden by buildings is not sent. Triangles go 5,102 → 1,758 → 949 for the airship, 3,568 → 2,184 → 1,722 for the transport and 1,228 → 892 → 754 for the crop duster; the picture card has 2. The crop duster alternates between a picture with the propeller upright and one with it level, so the propeller keeps turning. |
 
 The [Pawnee model](../game-map/src/ads/pawnee.js) is cut from published dimensions while the map loads: a cockpit raised behind the hopper, low wings braced from above, and a tailwheel. It has 1,244 triangles including the propeller.
 

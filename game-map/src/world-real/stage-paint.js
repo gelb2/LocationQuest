@@ -28,6 +28,8 @@ export function staged(material, kind, paint) {
 }
 /** `twin` 도 `material` 과 같은 단계의 재질을 쓴다. */
 export function sameStages(twin, material) { origins.set(twin, material); }
+/** 재질이 읽는 조건표의 줄 이름. 단계가 없는 재질이면 비운다. */
+export const stageKind = material => paints.get(origins.get(material) ?? material);
 
 const plainKey = key => key.replace('|' + cover, '');
 const fadeEdit = share => shader => {

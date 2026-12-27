@@ -310,9 +310,7 @@ export function stockUnits(renderer, models, prepare) {
       }
     }
   }
-  /** 적과 같은 드로우콜에 그림판을 더 놓는 쪽들. 내 전차와 호위전차다. */
-  const others = player ? [player.arrange] : [];
-  function placeOthers(into) { for (let i = 0; i < others.length; i++) others[i](into, camera); }
+  if (player) cards.accompany({ shots: [], arrange: player.arrange });
   const takeUnit = late.takeUnit = (kind, spec = specOf(kind)) => {
     const at = trace && performance.now();
     const made = recycle.take(spec);
@@ -370,17 +368,15 @@ export function stockUnits(renderer, models, prepare) {
         copy.see(reach / Math.max(1, away), field.clock, away);
         if (root.still) copy.wait(position, scale, reach, away);
       }
+      player?.see(camera, scale, field.clock);
     },
-    player,
-    /** `shots`(찍을 조각), `take(번호들)`, `arrange(cards, camera)` 를 가진 쪽의 그림을 찍고, 매 장 함께 놓는다. 로딩에서만 부른다. */
-    accompany(other) { cards.film(other.shots, other.take); others.push(other.arrange); },
     /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
     drawWith(drawn, shadows) {
-      drawn.placed = () => { crowd.arrange(camera, shadows, field.clock); cards.arrange(camera, placeOthers); };
+      drawn.placed = () => { crowd.arrange(camera, shadows, field.clock); cards.arrange(camera); };
       shadows.before = (frame, redrawn) => crowd.shade(frame, redrawn, shadows);
       return () => { drawn.placed = shadows.before = undefined; };
     },
-    crowd, cards, grouping: unitDraw,
+    crowd, cards, grouping: unitDraw, accompany: cards.accompany,
     collect: recycle.collect,
     inventory: recycle.inventory,
     owner,

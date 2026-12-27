@@ -74,7 +74,7 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
   const rule = cardRule(), size = [width, Math.floor(full * (rule.cell / cell) ** 2 / 16) * 16];
   const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret player escort container missile', paint: new MeshStandardMaterial(), turn: prepare });
   const { mesh } = cards, { picture } = rules.enemy, shooting = [], inner = new T.Vector2(), eye = new T.Vector3(), group = new T.Group();
-  const state = { on: true }, glows = [];
+  const state = { on: true }, glows = [], others = [];
   let failed;
   group.name = 'Unit impostors';
   group.add(mesh);
@@ -137,20 +137,22 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
         for (const each of group.units) each.copy.carded = true;
       });
     },
+    /** `shots`(찍을 조각), `take(번호들)`, `arrange(cards, camera)` 를 가진 쪽의 그림을 찍고, 매 장 같은 드로우콜에 함께 놓는다. 로딩에서만 부른다. 내 전차, 호위전차와 컨테이너, 미사일이다. */
+    accompany({ shots, take, arrange }) { if (shots.length) film(shots, take); others.push(arrange); },
     /** 맡긴 것을 다 찍을 때까지 기다리고 찍는 자리를 놓는다. */
     async settled() {
       await Promise.all(shooting);
       await cards.done();
       if (failed) throw failed;
     },
-    /** 그릴 기체를 다 고른 뒤 부른다(unit-draw.js 의 arrange 다음). `more` 는 같은 드로우콜에 자리를 더 적는 쪽이다. */
-    arrange(camera, more) {
+    /** 그릴 기체를 다 고른 뒤 부른다(unit-draw.js 의 arrange 다음). */
+    arrange(camera) {
       cards.begin(camera, pixelScale(camera, renderer.getDrawingBufferSize(inner).height));
       eye.setFromMatrixPosition(camera.matrixWorld);
       for (let i = 0; i < glows.length; i++) glows[i].begin();
       for (let i = 0; i < burning.length; i++) bury(burning[i], land);
       if (state.on) for (let i = 0; i < kinds.length; i++) if (kinds[i].pictured) gather(kinds[i]);
-      more?.(cards);
+      for (let i = 0; i < others.length; i++) others[i](cards, camera);
       cards.end();
       for (let i = 0; i < glows.length; i++) glows[i].end(eye, mesh.geometry.boundingSphere);
     },

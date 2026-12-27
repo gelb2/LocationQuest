@@ -70,3 +70,18 @@ test('가까운 강은 매 프레임, 먼 강은 여섯 프레임에 한 번 거
   camera.position.x += 100;
   assert.equal(frame(camera, 400), true);
 });
+
+test('건물에 가렸다가 드러난 강은 먼 강이어도 처음 열한 장을 모두 그린다. 화소가 늦게 나와도 옛 거울이 비치지 않는다', () => {
+  for (const [covered, first] of [[true, 11], [false, 2]]) {
+    const { gl, sight, camera, frame } = setup();
+    for (let i = 0; i < 30; i++) sight.away(covered);
+    const answers = Array.from({ length: 11 }, () => frame(camera, 400));
+    assert.equal(answers.filter(Boolean).length, first, String(covered));
+    assert.equal(answers[0], true);
+    const later = Array.from({ length: 60 }, () => frame(camera, 400));
+    assert.equal(later.filter(Boolean).length, 10, '그 뒤에는 거리의 차례로 돌아간다');
+    gl.passed = false;
+    for (let i = 0; i < 30; i++) frame(camera, 400);
+    assert.equal(frame(camera, 400), false);
+  }
+});

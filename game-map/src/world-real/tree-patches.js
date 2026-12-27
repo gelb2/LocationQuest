@@ -43,14 +43,17 @@ export function* cellSteps(rows) {
   return { trees, cells };
 }
 
+/** 물의 거울을 그리는 동안 참이다. 거울에는 가까운 모형(tree-near.js)이 없어 접어 둔 그림을 펴서 그린다. */
+export const treeMirror = { value: false };
 /** 나무 그림을 그리는 끝. (x, y, z)는 재는 가운데, w는 미터다. 땅에서는 카메라에서 재고, 위에서 볼 때는 화면 가운데의 땅에서 잰다. */
 export const treeEnd = { value: new THREE.Vector4(0, 0, 0, walk.tree.end.m) };
 const sight = new THREE.Frustum(), lens = new THREE.Matrix4(), box = new THREE.Box3();
 /** 이 카메라의 끝과 시야를 정한다. 위에서 보는 모습으로 바뀌는 동안(`mapShare`)에는 두 끝 사이를 옮겨 간다. */
 export function aim(camera, battle) {
-  const { elements: e } = camera.matrixWorld, { mapAerial, mapHeight, mapShare = 1 } = camera.userData, { value } = treeEnd;
-  const above = !battle && (!camera.isPerspectiveCamera || mapAerial === true) ? mapShare : 0;
-  const near = battle ? fight.tree.end.m : walk.tree.end.m;
+  const { elements: e } = camera.matrixWorld, { mapAerial, mapHeight, mapShare = 1, mirror, mirrorEnd = Infinity } = camera.userData, { value } = treeEnd;
+  treeMirror.value = Boolean(mirror);
+  const above = !battle && (!camera.isPerspectiveCamera || mapAerial === true && !mirror) ? mapShare : 0;
+  const near = Math.min(battle ? fight.tree.end.m : walk.tree.end.m, mirrorEnd);
   value.set(e[12], e[13], e[14], near);
   if (above) {
     const far = above * (mapHeight || Math.max(0, e[13])) / Math.max(.2, e[9]);

@@ -12,15 +12,19 @@ import { unitLayer } from '../shared/unit-layers.js';
 const most = 620; // effects/spawn.js가 준비하는 두 벌(보통 260, 로켓 360)
 
 /** 가까이 모인 그림을 한 폭발로 보고 보이는지 고른다. `side` m 칸마다 그 안의 그림을 모두 담는 네모 하나다. 표는 돌려 쓴다. */
-function clusters(side = 16, slots = 256) {
-  const boxes = new Float64Array(slots * 6), seen = new Uint8Array(slots), marked = new Int32Array(slots).fill(-1), used = new Int16Array(slots), fastest = new Float64Array(slots);
+function clusters(side = 16, slots = 1024) {
+  const boxes = new Float64Array(slots * 6), seen = new Uint8Array(slots), marked = new Int32Array(slots).fill(-1), used = new Int16Array(slots), fastest = new Float64Array(slots), cells = new Int32Array(slots * 3);
   let turn = 0, count = 0;
   return {
     begin() { turn++; count = 0; },
     /** 가운데 (x, y, z), 반지름 `r`, 빠르기 `speed` m/초인 그림을 넣고 칸의 번호를 준다. */
     put(x, y, z, r, speed) {
-      const slot = (Math.imul(Math.floor(x / side), 73856093) ^ Math.imul(Math.floor(y / side), 19349663) ^ Math.imul(Math.floor(z / side), 83492791)) & slots - 1, k = slot * 6;
-      if (marked[slot] !== turn) { marked[slot] = turn; used[count++] = slot; fastest[slot] = 0; boxes.fill(Infinity, k, k + 3); boxes.fill(-Infinity, k + 3, k + 6); }
+      const cx = Math.floor(x / side), cy = Math.floor(y / side), cz = Math.floor(z / side);
+      let slot = (Math.imul(cx, 73856093) ^ Math.imul(cy, 19349663) ^ Math.imul(cz, 83492791)) & slots - 1;
+      // 멀리 떨어진 칸이 같은 자리에 걸리면 다음 빈 자리를 쓴다. 함께 담으면 보이지 않는 그림까지 보낸다.
+      for (let tries = 0; tries < slots && marked[slot] === turn && (cells[slot * 3] !== cx || cells[slot * 3 + 1] !== cy || cells[slot * 3 + 2] !== cz); tries++) slot = slot + 1 & slots - 1;
+      const k = slot * 6;
+      if (marked[slot] !== turn) { marked[slot] = turn; used[count++] = slot; fastest[slot] = 0; cells[slot * 3] = cx; cells[slot * 3 + 1] = cy; cells[slot * 3 + 2] = cz; boxes.fill(Infinity, k, k + 3); boxes.fill(-Infinity, k + 3, k + 6); }
       if (x - r < boxes[k]) boxes[k] = x - r; if (y - r < boxes[k + 1]) boxes[k + 1] = y - r; if (z - r < boxes[k + 2]) boxes[k + 2] = z - r;
       if (x + r > boxes[k + 3]) boxes[k + 3] = x + r; if (y + r > boxes[k + 4]) boxes[k + 4] = y + r; if (z + r > boxes[k + 5]) boxes[k + 5] = z + r;
       if (speed > fastest[slot]) fastest[slot] = speed;
@@ -55,11 +59,11 @@ export function makeSprites() {
   // 보통 섞기와 더하기 섞기를 한 번에 그린다: 색에 불투명도를 미리 곱하고, 더하는 것은 뒤를 가리지 않는다.
   const material = new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { cloud: { value: null }, noise: { value: null }, sheet: { value: null }, sun: { value: new T.Vector3(0, 1, 0) }, day: { value: 1 }, ...rimValues(new Uint8Array(4)) },
+    uniforms: { cloud: { value: null }, noise: { value: null }, sheet: { value: null }, sun: { value: new T.Vector3(0, 1, 0) }, day: { value: 1 }, stageEdges: stages.blast.edges, ...rimValues(new Uint8Array(4)) },
     // kind: 회전·더하기인지·씨앗, go: 속도
     vertexShader: `uniform vec3 sun; attribute vec4 place, tone; attribute vec3 kind, go; varying vec2 at, along, stage, cell; varying vec4 color; varying vec3 mode; varying vec3 ray; varying float glow;
       ${rimGlsl}
-      ${stageGlsl(stages.blast)}
+      ${stageGlsl}
       ${glowGlsl}
       ${sheetCellGlsl}
       void main() {
@@ -70,8 +74,9 @@ export function makeSprites() {
           vec2 way = (viewMatrix * vec4(go, 0.)).xy; float fast = length(way);
           way = fast > .05 ? way / fast : vec2(cos(kind.x), sin(kind.x));
           float span = place.w * (1.5 + min(2.2, length(go) * .09)), wide = place.w * .72;
-          stage = stageAt(max(span, wide * 1.3), -p.z);
-          p.xy += way * position.x * max(span * clamp(fast / (length(go) + .01) * 1.3, .5, 1.), wide * 1.3) + vec2(-way.y, way.x) * position.y * wide;
+          float drawn = max(span * clamp(fast / (length(go) + .01) * 1.3, .5, 1.), wide * 1.3);
+          stage = stageAt(drawn, -p.z);
+          p.xy += way * position.x * drawn + vec2(-way.y, way.x) * position.y * wide;
         } else {
           float c = cos(kind.x), s = sin(kind.x); mat2 spin = mat2(c, s, -s, c);
           // 픽셀 셰이더가 남기는 가장 옅은 불투명도(.006)를 그림의 문턱으로 되돌린 값이다. 그림의 어디도 넘지 못하면 그리지 않는다.

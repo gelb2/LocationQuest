@@ -22,7 +22,7 @@ const battleNames = [
   // 적과 잔해를 기종별로 묶은 메시. 그림자는 둘이 한 메시라 끌 때 그리는 쪽에서 뺀다(battle/unit-draw.js 의 hidden).
   ['enemies', /^(Enemies |Impostor enemy)/], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/], ['tank', /^(?:Player |Impostor player)/],
   ['dust', /^Battle dust/], ['grit', /^Battle grit/], ['flames', /^Battle flames/], ['flak', /^Battle flak/], ['sprites', /^Battle sprites/], ['cracks', /^Battle crack/],
-  ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows)/], ['ruins', /^(?:Ruin wall|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
+  ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows|Impostor blast)/], ['ruins', /^(?:Ruin wall|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
 ];
 /** 지도의 이름. 앞의 줄이 먼저다. */
 const mapNames = [
@@ -32,15 +32,15 @@ const mapNames = [
   ['sky', /^Impostor sky/], ['ridges', /^Far ridges/], ['far', /^(?:Far |Impostor ridge)/],
   ['water', /^(?:GyeonganSurveyWater|River shore|Object reflections)/],
   ['trees', /^(?:Distant trees|Near tree|Felled tree |Impostor felledTree|Close grass|Namsan flower beds|Season air|Weather points)/],
-  ['ads', /^(?:Ground ad|Sky ad|Ad traffic|Ad sheets)/],
+  ['ads', /^(?:Ground ad|Sky ad|Impostor airship|Ad traffic|Ad sheets)/],
   ['signs', /^(?:Shop signs|Blade signs|Factory signs|Wall letters)/],
-  ['cars', /^(?:Car paint|Coach|Walkers|Herons|Pilotis cars)/],
+  ['cars', /^(?:Car paint|Coach|Walkers|Herons|Impostor bird|Pilotis cars)/],
   ['words', /^Road words/],
   ['bridges', /^(?:Bridge |Stepping stones|Viaduct |Rail parapets|Rail bridge piers|Guard fences|Footbridges)/],
   ['rails', /^(?:Rail |Rails|Sleepers|Concrete sleepers)/],
   ['roads', /^(?:Road |Street records|Lamp pools)/],
   ['ground', /^(?:Wet banks|Bare earth|Site |Tunnel |Brook walls|Pooled ground)/],
-  ['props', /^(?:Street |Impostor wire|Bank stones|Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark)/],
+  ['props', /^(?:Street |Impostor wire|Bank stones|Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark|Route line|Impostor mark)/],
   ['walls', /^(?:Building (?:part walls|trims|foundations)|Wall props|Pilotis|Factory |Shop |Greenhouses|Timber halls|Fortress wall)/],
   ['named', /^(?:Named buildings|Building parts|Jongno named buildings|Seoul civic buildings|동대문디자인플라자|N Seoul Tower|Bongeunsa|관훈동|삼원빌라|stadium|Parts (?:model|wall))/],
 ];

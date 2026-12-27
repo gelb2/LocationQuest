@@ -27,58 +27,78 @@ pictures/pack packPictures([14개 1009,1009,1009,1009,1009,1009,1009,1009], {kee
 battle/scene adopt(Group)
 원본/weapons/guns projectileShape(main)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 32)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(enemyShell)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(grenade)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(podMissile)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 48)
 원본/weapons/guns projectileShape(missile)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(enemyRocket)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 128)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 128)
 원본/weapons/guns projectileShape(enemyTracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 512)
 원본/weapons/guns projectileShape(tracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 192)
 원본/weapons/guns projectileShape(losat)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 16)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
 원본/weapons/guns projectileShape(mortar120)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CapsuleGeometry)
 battle/scene batches.reserve(CapsuleGeometry, MeshBasicMaterial, 24)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 24)
 원본/weapons/guns projectileShape(flak20)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
@@ -87,19 +107,25 @@ battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
 원본/field/hook field.prioritizeUnits = battle/units stockUnits().prioritize
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, false)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, true)
-  × 2 (2줄)
+  × 2 (3줄)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 96)
-  × 2
+  × 2 (2줄)
 원본/enemies/jets prepareOrdnance()
 battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnance().dispose)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
-  × 2
+  × 2 (2줄)
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.takeTiles()
+battle/scene batches.standPieces()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -267,8 +293,8 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  숨음 0
 # 장면 Group  숨음 6
 # 장면 Mesh Battle batch 보임 0
@@ -290,6 +316,8 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 보임 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
@@ -394,8 +422,8 @@ battle/shadow unitShadows().moved()
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  숨음 0
 # 장면 Group  숨음 6
 # 장면 Mesh Battle batch 숨음 0
@@ -417,6 +445,8 @@ battle/shadow unitShadows().moved()
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
@@ -640,8 +670,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 0
 # 장면 Group  보임 6
 # 장면 Mesh Battle batch 숨음 0
@@ -663,6 +693,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
@@ -749,8 +781,8 @@ battle/presence battlePresence().settle()
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  숨음 0
 # 장면 Group  숨음 6
 # 장면 Mesh Battle batch 숨음 0
@@ -772,6 +804,8 @@ battle/presence battlePresence().settle()
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
@@ -1110,58 +1144,78 @@ pictures/pack packPictures([14개 1009,1009,1009,1009,1009,1009,1009,1009], {kee
 battle/scene adopt(Group)
 원본/weapons/guns projectileShape(main)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 32)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(enemyShell)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(grenade)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(podMissile)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 48)
 원본/weapons/guns projectileShape(missile)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(enemyRocket)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 128)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 128)
 원본/weapons/guns projectileShape(enemyTracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 512)
 원본/weapons/guns projectileShape(tracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 192)
 원본/weapons/guns projectileShape(losat)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 16)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
 원본/weapons/guns projectileShape(mortar120)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CapsuleGeometry)
 battle/scene batches.reserve(CapsuleGeometry, MeshBasicMaterial, 24)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 24)
 원본/weapons/guns projectileShape(flak20)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
@@ -1170,19 +1224,25 @@ battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
 원본/field/hook field.prioritizeUnits = battle/units stockUnits().prioritize
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, false)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, true)
-  × 2 (2줄)
+  × 2 (3줄)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 96)
-  × 2
+  × 2 (2줄)
 원본/enemies/jets prepareOrdnance()
 battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnance().dispose)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
-  × 2
+  × 2 (2줄)
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.takeTiles()
+battle/scene batches.standPieces()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -1488,8 +1548,8 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 0
 # 장면 Group  보임 6
 # 장면 Mesh Battle batch 숨음 0
@@ -1511,6 +1571,8 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -1741,58 +1803,78 @@ pictures/pack packPictures([14개 1009,1009,1009,1009,1009,1009,1009,1009], {kee
 battle/scene adopt(Group)
 원본/weapons/guns projectileShape(main)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 32)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(enemyShell)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(grenade)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(podMissile)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 48)
 원본/weapons/guns projectileShape(missile)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(enemyRocket)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 128)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 128)
 원본/weapons/guns projectileShape(enemyTracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 512)
 원본/weapons/guns projectileShape(tracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 192)
 원본/weapons/guns projectileShape(losat)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 16)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
 원본/weapons/guns projectileShape(mortar120)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CapsuleGeometry)
 battle/scene batches.reserve(CapsuleGeometry, MeshBasicMaterial, 24)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 24)
 원본/weapons/guns projectileShape(flak20)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
@@ -1801,19 +1883,25 @@ battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7,escort:[0,0,0,0],y:0,wave:0,waves:{number:0},foes:[],ruinsName:0-3,ruinsNear:{tiles:{},models:[]},ruins:{name:0-3,tiles:{},models:[]},navigation:{deployment:{origin:…,yaw:0,plan:short,names:…,stops:…,metres:1200,fresh:true},plan:short,returning:false,completed:false,stops:[sillim_dong],scanned:[]},debrief:{distanceM:0,elapsedSec:0.05,killsByKind:{mbt:0,ifv:0,heli:0,jet:0,infantry:0},scrapEarned:0,buildingsDestroyed:0,breachUsed:{escortDeploy:0,iffSpoof:0,cruiseSalvo:0,rodsFromGod:0},breachKills:{escortDeploy:0,iffSpoof:0,cruiseSalvo:0,rodsFromGod:0}}}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
 원본/field/hook field.prioritizeUnits = battle/units stockUnits().prioritize
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, false)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, true)
-  × 2 (2줄)
+  × 2 (3줄)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 96)
-  × 2
+  × 2 (2줄)
 원본/enemies/jets prepareOrdnance()
 battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnance().dispose)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
-  × 2
+  × 2 (2줄)
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.takeTiles()
+battle/scene batches.standPieces()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -2109,8 +2197,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 0
 # 장면 Group  보임 6
 # 장면 Mesh Battle batch 숨음 0
@@ -2132,6 +2220,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -2435,58 +2525,78 @@ pictures/pack packPictures([14개 1009,1009,1009,1009,1009,1009,1009,1009], {kee
 battle/scene adopt(Group)
 원본/weapons/guns projectileShape(main)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 32)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(enemyShell)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(grenade)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(podMissile)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 48)
 원본/weapons/guns projectileShape(missile)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(enemyRocket)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 128)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 128)
 원본/weapons/guns projectileShape(enemyTracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 512)
 원본/weapons/guns projectileShape(tracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 192)
 원본/weapons/guns projectileShape(losat)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 16)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
 원본/weapons/guns projectileShape(mortar120)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CapsuleGeometry)
 battle/scene batches.reserve(CapsuleGeometry, MeshBasicMaterial, 24)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 24)
 원본/weapons/guns projectileShape(flak20)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
@@ -2495,19 +2605,25 @@ battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
 원본/field/hook field.prioritizeUnits = battle/units stockUnits().prioritize
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, false)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, true)
-  × 2 (2줄)
+  × 2 (3줄)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 96)
-  × 2
+  × 2 (2줄)
 원본/enemies/jets prepareOrdnance()
 battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnance().dispose)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
-  × 2
+  × 2 (2줄)
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.takeTiles()
+battle/scene batches.standPieces()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -2808,8 +2924,8 @@ battle/armory-state armory.flush()
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 0
 # 장면 Group  보임 6
 # 장면 Mesh Battle batch 숨음 0
@@ -2831,6 +2947,8 @@ battle/armory-state armory.flush()
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -3004,8 +3122,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 0
 # 장면 Group  숨음 6
 # 장면 Mesh Battle batch 숨음 0
@@ -3027,6 +3145,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -3319,8 +3439,8 @@ undefined
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 0
 # 장면 Group  보임 6
 # 장면 Mesh Battle batch 숨음 0
@@ -3342,6 +3462,8 @@ undefined
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -3541,58 +3663,78 @@ pictures/pack packPictures([14개 1009,1009,1009,1009,1009,1009,1009,1009], {kee
 battle/scene adopt(Group)
 원본/weapons/guns projectileShape(main)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 32)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(enemyShell)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(grenade)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(podMissile)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 48)
 원본/weapons/guns projectileShape(missile)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(enemyRocket)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 128)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 128)
 원본/weapons/guns projectileShape(enemyTracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 512)
 원본/weapons/guns projectileShape(tracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 192)
 원본/weapons/guns projectileShape(losat)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 16)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
 원본/weapons/guns projectileShape(mortar120)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CapsuleGeometry)
 battle/scene batches.reserve(CapsuleGeometry, MeshBasicMaterial, 24)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 24)
 원본/weapons/guns projectileShape(flak20)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
@@ -3601,19 +3743,25 @@ battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
 원본/field/hook field.prioritizeUnits = battle/units stockUnits().prioritize
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, false)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, true)
-  × 2 (2줄)
+  × 2 (3줄)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 96)
-  × 2
+  × 2 (2줄)
 원본/enemies/jets prepareOrdnance()
 battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnance().dispose)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
-  × 2
+  × 2 (2줄)
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.takeTiles()
+battle/scene batches.standPieces()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -4314,58 +4462,78 @@ pictures/pack packPictures([14개 1009,1009,1009,1009,1009,1009,1009,1009], {kee
 battle/scene adopt(Group)
 원본/weapons/guns projectileShape(main)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 32)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(enemyShell)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(grenade)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(podMissile)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 48)
 원본/weapons/guns projectileShape(missile)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(enemyRocket)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 128)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 128)
 원본/weapons/guns projectileShape(enemyTracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 512)
 원본/weapons/guns projectileShape(tracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 192)
 원본/weapons/guns projectileShape(losat)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 16)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
 원본/weapons/guns projectileShape(mortar120)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CapsuleGeometry)
 battle/scene batches.reserve(CapsuleGeometry, MeshBasicMaterial, 24)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 24)
 원본/weapons/guns projectileShape(flak20)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
@@ -4374,19 +4542,25 @@ battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
 원본/field/hook field.prioritizeUnits = battle/units stockUnits().prioritize
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, false)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, true)
-  × 2 (2줄)
+  × 2 (3줄)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 96)
-  × 2
+  × 2 (2줄)
 원본/enemies/jets prepareOrdnance()
 battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnance().dispose)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
-  × 2
+  × 2 (2줄)
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.takeTiles()
+battle/scene batches.standPieces()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -4793,8 +4967,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 0
 # 장면 Group  보임 6
 # 장면 Mesh Battle batch 숨음 0
@@ -4816,6 +4990,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -5023,58 +5199,78 @@ pictures/pack packPictures([14개 1009,1009,1009,1009,1009,1009,1009,1009], {kee
 battle/scene adopt(Group)
 원본/weapons/guns projectileShape(main)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 32)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(enemyShell)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(grenade)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(podMissile)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 48)
 원본/weapons/guns projectileShape(missile)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(enemyRocket)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 128)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 128)
 원본/weapons/guns projectileShape(enemyTracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 512)
 원본/weapons/guns projectileShape(tracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 192)
 원본/weapons/guns projectileShape(losat)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 16)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
 원본/weapons/guns projectileShape(mortar120)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CapsuleGeometry)
 battle/scene batches.reserve(CapsuleGeometry, MeshBasicMaterial, 24)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 24)
 원본/weapons/guns projectileShape(flak20)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
@@ -5083,19 +5279,25 @@ battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
 원본/field/hook field.prioritizeUnits = battle/units stockUnits().prioritize
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, false)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, true)
-  × 2 (2줄)
+  × 2 (3줄)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 96)
-  × 2
+  × 2 (2줄)
 원본/enemies/jets prepareOrdnance()
 battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnance().dispose)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
-  × 2
+  × 2 (2줄)
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.takeTiles()
+battle/scene batches.standPieces()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, false)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -5412,8 +5614,8 @@ battle/escort openEscort().step(0.0233)
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 0
 # 장면 Group  보임 6
 # 장면 Mesh Battle batch 숨음 0
@@ -5435,6 +5637,8 @@ battle/escort openEscort().step(0.0233)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -5646,58 +5850,78 @@ battle/scene batches.beginPreparation()
 pictures/pack packPictures([14개 1009,1009,1009,1009,1009,1009,1009,1009], {keep:true})
 원본/weapons/guns projectileShape(main)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 32)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(enemyShell)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
-  × 2 (2줄)
+  × 2 (3줄)
 원본/weapons/guns projectileShape(grenade)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(podMissile)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 48)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 48)
 원본/weapons/guns projectileShape(missile)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 64)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 64)
 원본/weapons/guns projectileShape(enemyRocket)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 128)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshBasicMaterial, 128)
 원본/weapons/guns projectileShape(enemyTracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 512)
 원본/weapons/guns projectileShape(tracer)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 192)
 원본/weapons/guns projectileShape(losat)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 16)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 16)
 원본/weapons/guns projectileShape(mlrs)
 battle/scene batches.share(MeshStandardMaterial)
+battle/piece-paint asPiece(MeshStandardMaterial, BufferGeometry)
 battle/scene batches.reserve(BufferGeometry, MeshStandardMaterial, 270)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 270)
 원본/weapons/guns projectileShape(autocannon30)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 96)
 원본/weapons/guns projectileShape(mortar120)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CapsuleGeometry)
 battle/scene batches.reserve(CapsuleGeometry, MeshBasicMaterial, 24)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 24)
 원본/weapons/guns projectileShape(flak20)
 battle/scene batches.share(MeshBasicMaterial)
+battle/piece-paint asPiece(MeshBasicMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
@@ -5706,19 +5930,25 @@ battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = undefined
 원본/field/hook field.prioritizeUnits = undefined
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, false)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 256, true)
-  × 2 (2줄)
+  × 2 (3줄)
+battle/piece-paint asPiece(MeshStandardMaterial, CylinderGeometry)
 battle/scene batches.reserve(CylinderGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, ConeGeometry)
 battle/scene batches.reserve(ConeGeometry, MeshStandardMaterial, 96)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 96)
-  × 2
+  × 2 (2줄)
 원본/enemies/jets prepareOrdnance()
 battle/lifetime prepareBattleSession#0#0.defer(원본/enemies/jets prepareOrdnance().dispose)
+battle/piece-paint asPiece(MeshStandardMaterial, BoxGeometry)
 battle/scene batches.reserve(BoxGeometry, MeshStandardMaterial, 128)
-  × 2
+  × 2 (2줄)
 원본/field/hook field.reservePieces([MeshStandardMaterial,MeshStandardMaterial], battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.takeTiles()
+battle/scene batches.standPieces()
 원본/effects/spawn prepareBattleEffects(battle/scene sprites, true)
 battle/lifetime prepareBattleSession#0#0.defer(원본/effects/spawn prepareBattleEffects())
 battle/contact-shades contactShades()
@@ -6047,8 +6277,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 288
 # 장면 Group  보임 6
 # 장면 Mesh Battle batch 숨음 0
@@ -6070,6 +6300,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -6259,8 +6491,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 288
 # 장면 Group  보임 6
 # 장면 Mesh Battle batch 숨음 0
@@ -6282,6 +6514,8 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -6392,8 +6626,8 @@ battle/argos/index openArgos().pause()
 # 장면 Group  숨음 6
 # 장면 Group  보임 1165
 # 장면 Group  보임 64
-# 장면 Mesh  숨음 0
-  × 2
+# 장면 Mesh Aim target 숨음 0
+# 장면 Mesh Aim impact 숨음 0
 # 장면 Group  보임 288
 # 장면 Group  보임 6
 # 장면 Mesh Battle batch 숨음 0
@@ -6415,6 +6649,8 @@ battle/argos/index openArgos().pause()
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
+# 장면 Mesh Impostor blast 보임 0
+  × 46
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0

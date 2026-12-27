@@ -52,6 +52,7 @@ export function effectRows(mesh, most, reach, end, sight) {
   const first = new Int32Array(most), sizes = new Int32Array(most), shown = new Uint8Array(most), box = new Float64Array(6), whole = new Float64Array(6);
   const { geometry } = mesh, list = rowList(geometry, most), ball = mesh.boundingSphere = geometry.boundingSphere = new T.Sphere();
   if (sight) { for (const name of names) sight.geometry.setAttribute(name, geometry.getAttribute(name)); sight.boundingSphere = sight.geometry.boundingSphere = new T.Sphere(); sight.geometry.instanceCount = 0; sight.visible = false; }
+  const ends = new Float64Array(most);
   let at = 0, used = 0, head = 0, groups = 0, changed = true;
   geometry.instanceCount = 0;
 
@@ -77,18 +78,26 @@ export function effectRows(mesh, most, reach, end, sight) {
   }
   /** 폭발마다 보이는지 다시 고른다. 하나라도 달라졌으면 줄을 다시 모은다. */
   function choose(now) {
+    // 한 폭발 안에서도 먼저 사라지는 줄이 있다. 보내는 줄의 반이 사라졌으면 다시 모은다.
+    let over = 0;
+    for (let i = 0, { count } = list; i < count; i++) if (ends[i] <= now) over++;
+    if (over * 2 > list.count) changed = true;
     while (groups && until[head] <= now) { if (shown[head]) changed = true; used -= sizes[head]; head = nth(1); groups--; }
     for (let i = 0; i < groups; i++) {
       const g = nth(i), k = g * 6, state = until[g] <= now ? 0 : view.sees(boxes[k], boxes[k + 1], boxes[k + 2], boxes[k + 3], boxes[k + 4], boxes[k + 5], end, fastest[g]) ? 2 : 1;
       if (state !== shown[g]) { shown[g] = state; changed = true; }
     }
   }
-  function gather(state, start) {
+  function gather(state, start, now) {
     for (let i = 0; i < groups; i++) {
       const g = nth((start + i) % groups);
       if (shown[g] !== state) continue;
       widen(whole, boxes, g * 6);
-      for (let row = first[g], stop = row + sizes[g]; row < stop; row++) list.take(data, row * width);
+      for (let row = first[g], stop = row + sizes[g]; row < stop; row++) {
+        const end = data[row * width + 3] + data[row * width + 7];
+        if (end <= now) continue;
+        ends[list.count] = end; list.take(data, row * width);
+      }
     }
   }
   return {
@@ -119,12 +128,12 @@ export function effectRows(mesh, most, reach, end, sight) {
       let start = 0;
       for (let i = 1; i < groups; i++) if (first[nth(i)] < first[nth(start)]) start = i;
       list.begin(); empty(whole);
-      gather(2, start);
+      gather(2, start, now);
       const seen = geometry.instanceCount = list.count;
       mesh.visible = seen > 0;
       if (seen) enclose(ball, whole);
       if (sight) {
-        gather(1, start);
+        gather(1, start, now);
         sight.geometry.instanceCount = list.count;
         sight.visible = list.count > 0;
         if (list.count) enclose(sight.boundingSphere, whole);

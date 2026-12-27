@@ -1,7 +1,7 @@
 // 정본: [성능 예산과 시뮬레이터 회차](../../design/RENDERING-STRATEGY-CANON.md#성능-예산과-시뮬레이터-회차)
 // 전투 한 바퀴의 여섯 구간마다 한 장의 드로우콜과 트리스를 예산의 항목으로 나눠 세고 상한과 견준다. 상한은 test-gate/budget.mjs 에만 있다.
 import { items, mac, phone, redrawn } from '../test-gate/budget.mjs';
-import { kindOf, nameOf } from './judge.mjs';
+import { kindOf, nameOf, seenThrough } from './judge.mjs';
 import { trianglesOf } from './shots.mjs';
 
 /** 예산의 항목마다 거기에 드는 종류. 그림자를 그리는 장은 무엇의 그림자든 '그림자' 한 항목이다. */
@@ -18,11 +18,11 @@ const members = {
 };
 export const itemOf = Object.fromEntries(Object.entries(members).flatMap(([item, kinds]) => kinds.map(kind => [kind, item])));
 
-/** 그림자를 넷으로 나눈 이름. 앞의 셋이 아니면 서 있는 것이다. */
-export const casts = ['내 전차와 호위전차', '적', '잔해', '서 있는 것(벽, 지붕, 나무, 소품)'];
-const castOf = { player: casts[0], escort: casts[0], container: casts[0], missile: casts[0], enemy: casts[1], wreck: casts[2] };
+/** 그림자를 넷으로 나눈 이름과 거기에 드는 항목. 나머지는 폭발과 미사일, 항목을 모르는 것이다. */
+export const casts = ['서 있는 것(벽, 지붕, 나무, 소품)', '적과 잔해', '내 전차와 호위전차', '나머지'];
+const castOf = { walls: casts[0], props: casts[0], ground: casts[0], water: casts[0], far: casts[0], enemies: casts[1], floor: casts[2], escort: casts[2] };
 /** 멈춘 유닛의 그림자를 모아 그리는 묶음(battle/unit-draw.js)은 잔해다. */
-const castFor = (object, kind) => /^Unit shadows (still|new) /.test(object.name) ? casts[2] : castOf[kind] ?? casts[3];
+const castFor = (object, kind) => /^Unit shadows (still|new) /.test(object.name) ? casts[1] : castOf[itemOf[kind]] ?? casts[3];
 
 /** 명령 하나의 항목. `step` 은 그 명령을 보낸 일(물의 거울, 화면 합치기, 건카메라)이고 `scene` 은 지도의 장면이다. */
 export function itemFor({ object, material, cast, step, root }, { scene, born }) {
@@ -34,13 +34,14 @@ export function itemFor({ object, material, cast, step, root }, { scene, born })
 }
 
 const none = () => ({ calls: 0, triangles: 0 }), put = (sum, draw) => { sum.calls++; sum.triangles += trianglesOf(draw); };
-/** 한 장의 명령을 항목마다 `{ calls, triangles }` 로 센다. 항목을 모르는 것은 'unknown' 이고 만든 자리를 함께 적는다. */
+/** 한 장의 명령을 항목마다 `{ calls, triangles }` 로 센다. 항목을 모르는 것은 'unknown' 이고 만든 자리를 함께 적는다. 가린 데서만 보이는 재질은 제 항목에 더하고 `through` 에도 한 번 더 적는다. */
 export function tally(draws, about) {
   const sums = {};
   for (const draw of draws) {
     const item = itemFor(draw, about), sum = sums[item ?? 'unknown'] ??= { ...none(), names: new Set() };
     if (item === 'shadow') continue;
     put(sum, draw);
+    if (seenThrough(draw)) put(sums.through ??= none(), draw);
     if (!item) sum.names.add(nameOf(draw.object, about.born));
   }
   delete sums.shadow;
@@ -52,7 +53,7 @@ export function shadowOf(draws, { scene, born }) {
   for (const draw of cast) {
     const group = castFor(draw.object, kindOf(draw.object, born, draw.material)?.kind), name = nameOf(draw.object, born);
     put(sum, draw); put(sum.parts[group], draw);
-    if (group === casts[3]) sum.names.set(name, (sum.names.get(name) ?? 0) + 1);
+    if (group === casts[0]) sum.names.set(name, (sum.names.get(name) ?? 0) + 1);
   }
   return sum;
 }
@@ -66,6 +67,7 @@ const meanShadow = list => ({ ...mean(list, each => each), frames: list.length, 
 export function averages(frames) {
   return [...Map.groupBy(frames, ({ phase }) => phase)].map(([phase, own]) => {
     const seen = own.filter(({ sums }) => sums), shadows = own.map(({ shadow }) => shadow), row = { phase, whole: none(), parts: {}, strange: new Set(seen.flatMap(({ sums: { unknown } }) => [...unknown?.names ?? []])), frames: own.length };
+    row.through = mean(seen, ({ sums }) => sums.through);
     row.shadow = meanShadow(shadows.filter(({ again }) => !again));
     row.again = meanShadow(shadows.filter(({ again }) => again));
     for (const { name, ids } of items) {
@@ -100,6 +102,7 @@ export function tableOf(rows, { touch }) {
   const head = ['항목(드로우콜 / 트리스 천)', '상한', ...rows.map(({ phase }) => phase)];
   const lines = [
     line('한 장', whole, row => row.whole), ...items.map(item => line(item.name, scaled(item), ({ parts }) => parts[item.name])),
+    line('그 가운데 가린 데서만 보이는 재질(GreaterDepth)', undefined, ({ through }) => through, ''),
     ...casts.map(name => line('그림자: ' + name, undefined, ({ shadow }) => shadow.parts[name], '')),
     ['그림자: 서 있는 것 가운데 드로우콜이 가장 많은 메시', '', ...rows.map(({ shadow }) => shadow.most ?? '없음')],
     line(again, scaled(redrawn), recast(each => each)), ...casts.map(name => line(`${again}: ${name}`, undefined, recast(({ parts }) => parts[name]), '')),

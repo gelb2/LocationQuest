@@ -9,9 +9,10 @@ import { towedBanner } from './cloth.js';
 import { exposureLog, limits, meets } from './exposure.js';
 import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow } from './flight.js';
 import { idPass } from './id-pass.js';
-import { readSkyModels, skyMesh } from './models.js';
+import { readSkyModels, skyShapes } from './models.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './pawnee.js';
 import { formatNames, formats } from './sheet.js';
+import { skyStages } from './sky-stages.js';
 import { weaveFor } from './weave.js';
 
 // 비행선 옆면 판의 자리: 몸통 가운데에서 옆으로 12.35m, 앞으로 12m.
@@ -50,32 +51,31 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   group.userData.moving = true;
   scene.add(group);
   group.add(banner.group);
-  const tailOf = model => model.lods[0].bounds[5], lengthOf = model => tailOf(model) - model.lods[0].bounds[2];
+  const stages = skyStages({ renderer, world, group, material });
   /** `tail`: 기체 가운데에서 견인줄을 맨 꼬리까지(m). 0이면 현수막을 끌지 않는다. */
-  function vehicle(kind, mesh, size, length, tail = 0) {
-    const body = new THREE.Group();
-    body.add(mesh);
-    body.matrixAutoUpdate = false;
-    const root = new THREE.Group();
+  function vehicle(kind, made, size, length, tail = 0) {
+    const root = new THREE.Group(), { body } = made;
     root.add(body);
     root.visible = false;
     group.add(root);
-    return { kind, root, body, size, length, tail, flight: makeFlight(craft[kind]) };
+    return { kind, root, body, made, size, length, tail, flight: makeFlight(craft[kind]) };
   }
-  const airship = vehicle('airship', skyMesh(THREE, models.airship, material), airshipPanel, lengthOf(models.airship)), transport = vehicle('transport', skyMesh(THREE, models.transport, material), bannerPanel, lengthOf(models.transport), tailOf(models.transport));
-  const plane = new THREE.Mesh(pawneeBody(), material), propeller = new THREE.Mesh(pawneePropeller(), material);
-  plane.name = 'Sky ad 농업기'; propeller.name = 'Sky ad 프로펠러';
+  const flown = ({ name, lods: [{ bounds }] }, shapes, panel, towing) => [stages.craft(name, shapes), panel, bounds[5] - bounds[2], towing ? bounds[5] : 0];
+  const airship = vehicle('airship', ...flown(models.airship, skyShapes(THREE, models.airship), airshipPanel, false));
+  const transport = vehicle('transport', ...flown(models.transport, skyShapes(THREE, models.transport), bannerPanel, true));
+  const propeller = new THREE.Mesh(pawneePropeller(), material);
   propeller.position.fromArray(hub);
-  plane.add(propeller);
-  const duster = vehicle('duster', plane, bannerPanel, pawnee.length, pawnee.tail);
+  const duster = vehicle('duster', stages.craft('농업기', [pawneeBody(), pawneeBody(true)], propeller), bannerPanel, pawnee.length, pawnee.tail);
   const airshipFace = new THREE.PlaneGeometry(...airship.size);
   for (const sign of [1, -1]) {
     const panel = new THREE.Mesh(airshipFace, skin.paint);
     panel.name = 'Sky ad airship panel';
     panel.position.set(sign * side, 0, along);
     panel.rotation.y = sign * Math.PI / 2;
-    airship.body.add(panel);
+    stages.panel(airship.made, panel);
   }
+  for (const { made } of [airship, transport, duster]) { stages.guard(made); await stages.shoot(made); }
+  await stages.done();
   await weaveFor(renderer, world.film?.picture, group, scene);
   // 판정 셰이더도 함께 엮어 첫 판정 때 멈추지 않게 한다.
   await id.weave?.();
@@ -169,7 +169,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
       screen: +result.screenShare.toFixed(4), inside: +result.creativeShare.toFixed(3), angle: Math.round(result.angleDegrees), kind: current.kind });
   }
   /** 매체를 거둔다. */
-  function clear() { current.root.visible = false; banner.group.visible = false; current = null; }
+  function clear() { stages.clear(current.made); current.root.visible = false; banner.group.visible = false; current = null; }
   const failed = error => { measuring = false; console.error(error); };
 
   return {
@@ -180,7 +180,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     update(now, camera, held) {
       const dt = lastUpdate ? Math.min(.1, (now - lastUpdate) / 1000) : 0;
       lastUpdate = now;
-      if (held) return;
+      if (held) { if (current) stages.stand(current.made, camera, 0, dt); return; }
       if (!current) {
         if (now < waitUntil || !camera.isPerspectiveCamera || camera.userData.mapHigh || !pageActive()) return;
         if (!launch(camera, now)) return;
@@ -197,6 +197,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
       if (flight.run !== before) newToken();
       if (flight.phase === 'leave' && away(camera)) { clear(); waitUntil = now + gapMs; return; }
       draw(now);
+      stages.stand(current.made, camera, flight.spec.speed, dt);
     },
     /** 그린 뒤: 200ms마다 카메라 쪽 광고 면을 지도 깊이와 견줘 노출을 센다. */
     measure(now, camera, depthTexture) {
@@ -211,6 +212,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     dispose() {
       scene.remove(group);
       group.traverse(object => { object.geometry?.dispose(); });
+      stages.dispose();
       banner.dispose();
       skin.paint.dispose(); material.dispose();
       if (!sharedId) id.dispose();

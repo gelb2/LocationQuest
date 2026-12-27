@@ -13,6 +13,7 @@ import { readSkyModels } from './ads/models.js';
 import { clothGeometry, hanging, pathPoints, towedBanner } from './ads/cloth.js';
 import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow, turnRadius } from './ads/flight.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './ads/pawnee.js';
+import { cardRenderer } from './cards.fixture.mjs';
 import { cells, formatNames, formats, page } from './ads/sheet.js';
 import { bases, flat, isCloth, isFace, poseOf, readSites, tether } from './ads/sites.js';
 import { adBus, adTruck, movingAds, truckBox, truckScreens } from './ads/trucks.js';
@@ -245,7 +246,7 @@ test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 
   const { airshipSkin, prepareSkyAds } = await import('./ads/sky.js');
   const measured = [], id = { measure: async (panels, count) => { measured.push([count, ...panels[0].size, panels[0].matrix.determinant()]); return [{ screenShare: .02, creativeShare: 1, angleDegrees: 10 }]; } };
   const scene = new THREE.Scene(), roofs = [];
-  const sky = await prepareSkyAds({ renderer: { capabilities: { getMaxAnisotropy: () => 8 } }, scene, base: '/', sheets: null, id, world: { roadAt: () => 3, topAt: (x, z) => { roofs.push(x); return -Infinity; } } });
+  const sky = await prepareSkyAds({ renderer: { ...cardRenderer(), capabilities: { getMaxAnisotropy: () => 8 } }, scene, base: '/', sheets: null, id, world: { film: { picture: { height: 1080 } }, roadAt: () => 3, topAt: (x, z) => { roofs.push(x); return -Infinity; } } });
   const camera = new THREE.PerspectiveCamera(57, .46, .8, 9500);
   camera.position.set(0, 14, 0); camera.lookAt(0, 10, -30); camera.updateMatrixWorld();
   const count = () => { let n = 0; scene.traverse(() => n++); return n; }, before = count(), kinds = new Set(), banked = new Set(), passes = [];

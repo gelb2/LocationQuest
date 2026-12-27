@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { setTimeout as rest } from 'node:timers/promises';
 import { parentPort, workerData } from 'node:worker_threads';
-import { serveFiles } from './open-map.mjs';
+import { serveFiles } from './files.mjs';
 import { openPage } from '../battle-open/open.mjs';
 
 // 유닛의 그림을 칠하는 데 이 스레드가 쓰는 시간과 메모리의 대부분이 든다. 모형만 세는 검사는 칠하지 않는다.

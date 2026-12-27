@@ -10,6 +10,14 @@ const patch = 64, metres = .75;
 const podEnds = [[2.55, .8], [-2.55, .8], [5.05, -5], [-5.05, -5]];
 const mild = new T.Color('#b5c8c6'), white = new T.Color('#edf3e9');
 
+/** 길이가 `size` m인 물의 판. 멀어서 작으면 물의 깊이를 꼭짓점에서 읽고, 더 작으면 움직이는 결 대신 결의 평균을 쓴다. 여유 안에서 섞는다. */
+const farOff = size => `near = stageAt(share * ${size.toFixed(1)}, -(viewMatrix * modelMatrix[3]).z);
+      wet = near.x < 1. ? wetness(world) : 0.;`;
+const closely = `
+  float wetHere() { return near.x <= 0. ? wet : mix(wet, wetness(world), min(1., near.x)); }
+  float fine(vec2 p) { return near.y <= 0. ? .5 : mix(.5, grain(p), min(1., near.y)); }
+`;
+
 /** 궤도 옆에서 튀는 물방울 104개의 자리. */
 function dropShape() {
   const card = new T.PlaneGeometry(1, 1), drops = new T.InstancedBufferGeometry().copy(card);
@@ -67,21 +75,23 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
   const maskOrigin = new T.Vector2(Infinity, Infinity);
   const uniforms = {
     time: { value: 0 }, flow: { value: 0 }, foam: { value: 0 }, pour: { value: 0 },
-    bottom: { value: bottom }, maskOrigin: { value: maskOrigin }, foamColor, share: { value: share }, tall: { value: 1 },
+    bottom: { value: bottom }, maskOrigin: { value: maskOrigin }, foamColor, share: { value: share }, tall: { value: 1 }, stageEdges: stages.splash.edges,
   };
 
-  function make(geo, vertexShader, fragmentShader, renderOrder) {
+  function make(name, geo, vertexShader, fragmentShader, renderOrder) {
     const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms, vertexShader, fragmentShader });
     const mesh = new T.Mesh(geo, mat);
-    mesh.renderOrder = renderOrder;
-    return mesh;
+    mesh.name = name; mesh.renderOrder = renderOrder;
+    return seeRim(mesh, () => uniforms.tall);
   }
 
-  const water = make(shapes.water ??= new T.PlaneGeometry(21, 25, 24, 30).rotateX(-Math.PI / 2).translate(0, 0, -.8), `
-    uniform float time, flow;
-    varying vec2 point, world;
-    varying float rising;
+  const water = make('Ford water', shapes.water ??= new T.PlaneGeometry(21, 25, 24, 30).rotateX(-Math.PI / 2).translate(0, 0, -.8), `
+    uniform float time, flow, share, tall;
+    varying vec2 point, world, near;
+    varying float rising, wet;
     ${noise}
+    ${depth}
+    ${stageGlsl}
     void main() {
       point = position.xz;
       vec3 p = position;
@@ -93,27 +103,29 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
       p.y += flow * (rising - .15 * trough);
       vec4 at = modelMatrix * vec4(p, 1.);
       world = at.xz;
+      ${farOff(25)}
       gl_Position = projectionMatrix * viewMatrix * at;
     }
   `, `
     uniform float time, flow, foam;
     uniform vec3 foamColor;
-    varying vec2 point, world;
-    varying float rising;
+    varying vec2 point, world, near;
+    varying float rising, wet;
     ${noise}
     ${depth}
+    ${closely}
     void main() {
-      float coverage = wetness(world);
+      float coverage = wetHere();
       float outline = dot(point / vec2(9., 10.7), point / vec2(9., 10.7));
-      float fringe = 1. - smoothstep(.3, .96, outline + .32 * grain(point * .51 + time * .3));
+      float fringe = 1. - smoothstep(.3, .96, outline + .32 * fine(point * .51 + time * .3));
       if (coverage * fringe * foam < .018) discard;
       vec2 drift = point + vec2(sin(point.y * .4 + time * .85), cos(point.x * .3 - time * .72)) * 1.6;
-      float cloud = grain(drift * .39 + time * vec2(.09,-.22));
-      float boil = grain(drift * vec2(1.6,.93) - time * vec2(.21,.34));
-      float flecks = grain(world * 5.2 + time * .27);
+      float cloud = fine(drift * .39 + time * vec2(.09,-.22));
+      float boil = fine(drift * vec2(1.6,.93) - time * vec2(.21,.34));
+      float flecks = fine(world * 5.2 + time * .27);
       float lumps = smoothstep(.29, .74, cloud * .61 + boil * .39);
       float froth = smoothstep(.59, .86, cloud * .38 + boil * .45 + flecks * .17);
-      float breakUp = smoothstep(.26, .67, grain(drift * vec2(1.19, 1.9)));
+      float breakUp = smoothstep(.26, .67, fine(drift * vec2(1.19, 1.9)));
       float crest = rising * flow * breakUp;
       float plunge = (1. - smoothstep(-9., -4., point.y)) * (1. - smoothstep(1.6, 4.6, abs(point.x)));
       vec3 muddy = mix(vec3(.25, .28, .23), vec3(.46, .34, .17), lumps);
@@ -126,12 +138,12 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
   `, 9);
 
   shapes.drops ??= dropShape();
-  const spray = make(shapes.drops, `
+  const spray = make('Ford spray', shapes.drops, `
     attribute vec4 jet;
     uniform float time, foam, flow, share, tall;
     varying vec2 drop, world;
     varying float life, near, wet;
-    ${stageGlsl(stages.splash)}
+    ${stageGlsl}
     ${depth}
     void main() {
       float age = fract(jet.w + time * (.67 + jet.z * .92));
@@ -162,27 +174,33 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
       ${finish}
     }
   `, 10);
-  seeRim(spray, () => uniforms.tall);
 
-  const runoff = make(shapes.drain ??= drainShape(), `
-    varying vec2 falling, world;
+  const runoff = make('Ford runoff', shapes.drain ??= drainShape(), `
+    uniform float share, tall;
+    varying vec2 falling, world, near;
+    varying float wet;
+    ${depth}
+    ${stageGlsl}
     void main() {
       falling = uv;
       vec4 at = modelMatrix * vec4(position, 1.);
       world = at.xz;
+      ${farOff(10.9)}
       gl_Position = projectionMatrix * viewMatrix * at;
     }
   `, `
     uniform vec3 foamColor;
     uniform float time, pour;
-    varying vec2 falling, world;
+    varying vec2 falling, world, near;
+    varying float wet;
     ${noise}
     ${depth}
+    ${closely}
     void main() {
-      float coverage = wetness(world);
+      float coverage = wetHere();
       if (coverage <= 0.) discard;
-      float strands = pow(grain(vec2(falling.x * 85., 1.5)), 2.) * smoothstep(.24, .6, grain(vec2(falling.x * 16., 3.8)));
-      float flow = grain(vec2(falling.x * 39., falling.y * 6. - time * 13.));
+      float strands = pow(fine(vec2(falling.x * 85., 1.5)), 2.) * smoothstep(.24, .6, fine(vec2(falling.x * 16., 3.8)));
+      float flow = fine(vec2(falling.x * 39., falling.y * 6. - time * 13.));
       float edges = smoothstep(0., .095, min(falling.x, 1. - falling.x));
       float base = 1. - smoothstep(.24 + .48 * flow, 1., falling.y);
       gl_FragColor = vec4(mix(vec3(.28,.28,.22), foamColor, .72 + flow * .28), coverage * pour * strands * base * edges * (.44 + .55 * flow));

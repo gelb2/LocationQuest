@@ -31,6 +31,8 @@ export const mostCloths = 64;
 /** 천이 흔들리는 폭(m). 노출을 잴 때는 천의 가장 앞보다 앞인 `lead`m 자리의 평평한 판을 쓴다. */
 export const sway = { 'wall-cloth': .1, 'plaza-cloth': 0, balloon: .25 }, lead = .3;
 const visibilityMs = 400, moved = 40;
+/** 애드벌룬이 바람에 기울어 옮겨 가는 폭과 천이 흔들리는 폭(m)을 더한 것. */
+const slack = 2.5;
 /** 켜진 전광판의 차광 갓이 햇빛과 하늘빛을 되비추는 몫. */
 const louvre = .12;
 
@@ -112,7 +114,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
   group.matrixAutoUpdate = false;
   const instanced = (geometry, paint, name, cast, room = most) => {
     const mesh = new THREE.InstancedMesh(geometry, paint, room);
-    mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+    mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.matrixAutoUpdate = false;
     mesh.castShadow = cast; mesh.receiveShadow = true;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(mesh);
@@ -161,6 +163,17 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
     const [cw, ch] = canonical[bodyOf(sites[i].kind)];
     write(body.instanceMatrix.array, bodySlots[i], from, start, w / cw, h / ch);
   }
+  /** 묶음마다 담은 판을 모두 싸는 구를 다시 잰다. 천은 셰이더가 솟게 하고 흔들므로 `rise`m 만큼 넉넉히 잡는다. */
+  function bound(rise) {
+    for (const mesh of group.children) mesh.computeBoundingSphere();
+    cloths.mesh.boundingSphere.radius += rise;
+    if (bodies.balloon) bodies.balloon.boundingSphere.radius += rise;
+  }
+  /** 떨어지는 판은 담을 때의 구를 벗어난다. 판을 싸는 구 `sphere` 까지 넓힌다. */
+  function widen(mesh, slot) {
+    mesh.getMatrixAt(slot, view);
+    mesh.boundingSphere.union(sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(view));
+  }
   /** 카메라 둘레의 판을 묶음에 다시 담는다. */
   function gather(x, z) {
     for (let k = 0; k < count; k++) slots[shown[k]] = bodySlots[shown[k]] = -1;
@@ -185,6 +198,9 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
       }
       place(i, field.pose, i * 16);
     }
+    let rise = slack;
+    for (let k = 0; k < cloths.mesh.count * 3; k++) for (const { array } of beds) rise = Math.max(rise, slack + Math.abs(array[k]));
+    bound(rise);
     for (const { mesh, sent } of sheaves) { mesh.visible = mesh.count > 0; for (const attribute of sent) attribute.needsUpdate = true; mesh.instanceMatrix.needsUpdate = true; }
     for (const body of bodyList) { body.visible = body.count > 0; body.geometry.attributes.coverOwner.needsUpdate = body.instanceMatrix.needsUpdate = true; }
     atX = x; atZ = z; seen = field.version;
@@ -288,8 +304,10 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
         field.fallPose(item, loose);
         place(item.board, loose, 0);
         const body = bodies[bodyNames[item.board]];
-        if (body) body.instanceMatrix.needsUpdate = true;
-        sheafOf(sites[item.board].kind).mesh.instanceMatrix.needsUpdate = true;
+        if (body) { body.instanceMatrix.needsUpdate = true; widen(body, bodySlots[item.board]); }
+        const { mesh } = sheafOf(sites[item.board].kind);
+        mesh.instanceMatrix.needsUpdate = true;
+        widen(mesh, slots[item.board]);
       }
     },
     /** 그린 뒤: 200ms마다 후보 판을 지도 깊이와 견줘 노출을 센다. 후보에서 빠진 판은 연속 시간을 처음부터 다시 센다. */

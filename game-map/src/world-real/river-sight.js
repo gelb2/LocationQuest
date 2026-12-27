@@ -12,7 +12,7 @@ export const streamPace = away => Math.max(2, mirrorPace(away));
 /** `watch(mesh)`가 맡은 강 메시가 본 화면에 보였는지 센다. `seen(camera)`는 이번 프레임에 거울이 필요한지 답한다. */
 export function riverSight(gl, pace = mirrorPace) {
   const queries = Array.from({ length: rooms }, () => ({ query: gl.createQuery(), busy: false }));
-  let looking, open, frame = 0, last = 0, drawn = -Infinity, x = NaN, y = NaN, z = NaN;
+  let looking, open, frame = 0, last = 0, hid = -Infinity, drawn = -Infinity, x = NaN, y = NaN, z = NaN;
   function before(renderer, scene, camera) {
     // 건카메라와 반사 그림이 그리는 강은 세지 않는다.
     if (camera !== looking) return;
@@ -47,14 +47,15 @@ export function riverSight(gl, pace = mirrorPace) {
       if (camera !== looking || !(Math.abs(at.x - x) + Math.abs(at.y - y) + Math.abs(at.z - z) < jump)) { last = frame; drawn = -Infinity; }
       looking = camera;
       x = at.x; y = at.y; z = at.z;
-      if (frame - last >= patience || frame - drawn < pace(away)) return false;
+      // 건물에 가렸다가 드러난 물은 어느 장에 화소가 나올지 모른다. 처음 몇 장은 거리에 따라 건너뛰지 않아야 옛 거울이 비치지 않는다.
+      if (frame - last >= patience || frame - hid >= patience && frame - drawn < pace(away)) return false;
       drawn = frame;
       return true;
     },
     /** 요 몇 프레임 안에 보인 화소가 있었는지. */
     get shown() { return frame - last < patience; },
-    /** 강이 시야각에 없던 동안은 답이 오지 않는다. 다시 들어온 첫 프레임부터 거울을 그린다. */
-    away() { last = ++frame; drawn = -Infinity; },
+    /** 강이 시야각에 없거나 모두 건물에 가린(`covered`) 동안은 답이 오지 않는다. 다시 드러난 첫 프레임부터 거울을 그린다. */
+    away(covered = false) { last = ++frame; hid = covered ? frame : -Infinity; drawn = -Infinity; },
     dispose() { for (const { query } of queries) gl.deleteQuery(query); },
   };
 }
