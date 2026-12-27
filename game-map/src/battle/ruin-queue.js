@@ -27,13 +27,13 @@ export function ruinQueue(cuts, topple) {
       if (hit) entry.hit.copy(hit);
       felled.push(entry);
       burst(b, hit);
-      if (!cuts.busy()) { cuts.separate(b); entry.at = field.clock; }
+      if (!cuts.ahead.waiting(b) && !cuts.busy()) { cuts.separate(b); entry.at = field.clock; }
     },
-    /** 한 프레임에 한 채를 무너뜨리고, 다음 한 채를 떼어 낸다. */
+    /** 한 프레임에 한 채를 무너뜨리고, 다음 한 채를 떼어 낸다. 작업 스레드가 자르고 있는 큰 건물은 서 있는 채로 기다린다. */
     advance() {
       for (let i = 0; i < felled.length; i++) if (felled[i].b.group && felled[i].at !== field.clock) { release(i); break; }
       if (cuts.busy()) return;
-      for (let i = 0; i < felled.length; i++) if (!felled[i].b.group) { cuts.separate(felled[i].b); felled[i].at = field.clock; break; }
+      for (let i = 0; i < felled.length; i++) if (!felled[i].b.group && !cuts.ahead.waiting(felled[i].b)) { cuts.separate(felled[i].b); felled[i].at = field.clock; break; }
     },
     /** 조각이 닫히기 전에 그 조각의 차례를 모두 치른다. */
     flush(tile) { for (let i = felled.length - 1; i >= 0; i--) if (felled[i].b.tile === tile) { cuts.separate(felled[i].b); release(i); } },

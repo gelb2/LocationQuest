@@ -526,9 +526,22 @@ export function homeEnd({ first, count }, home) {
   return end;
 }
 
+/** 그 구간들이 쓰는 색인의 처음과 길이. */
+function cornersOf({ userData: { spans } }, home) {
+  const from = spans.start[home], last = homeEnd(spans, home) - 1;
+  return [from, spans.start[last] + spans.sizes[last * steps] - from];
+}
+/** `cutOut` 이 읽는 값을 작업 스레드에 넘길 사본으로 뜬다. 풀지 않고 묶음의 형식 그대로다. `half` 는 반정밀도 실수다. */
+export function spanCopy({ geometry }, home, first, count) {
+  const [from, total] = cornersOf(geometry, home), own = (attribute, at, length) => attribute.resting ? attribute.read(at, length) : attribute.array.slice(at, at + length);
+  const attributes = Object.entries(geometry.attributes).filter(([name]) => name !== 'coverOwner' && name !== 'lift')
+    .map(([name, attribute]) => ({ name, array: own(attribute, first * attribute.itemSize, count * attribute.itemSize), size: attribute.itemSize, normalized: attribute.normalized, half: Boolean(isHalf(attribute)) }));
+  return { first, count, index: own(geometry.index, from, total), attributes };
+}
+
 /** 묶음에서 꼭짓점 `[first, first + count)` 를 쓰는 삼각형만 따로 떼어 낸다. 색인은 떼어 낸 꼭짓점 기준이고 마감은 세 성분으로 푼다. `wanted` 로 삼각형을 더 고른다. */
 export function cutOut(mesh, home, first, count, wanted) {
-  const { geometry } = mesh, { spans } = geometry.userData, from = spans.start[home], last = homeEnd(spans, home) - 1, total = spans.start[last] + spans.sizes[last * steps] - from, index = part(geometry.index, from, total), attributes = {}, corners = [];
+  const { geometry } = mesh, [from, total] = cornersOf(geometry, home), index = part(geometry.index, from, total), attributes = {}, corners = [];
   for (const [name, attribute] of Object.entries(geometry.attributes)) {
     if (name === 'coverOwner' || name === 'lift') continue;
     const { itemSize, normalized } = attribute, array = part(attribute, first * itemSize, count * itemSize);

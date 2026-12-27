@@ -160,6 +160,13 @@ export function modelParts(b, gap) {
   return parts;
 }
 
+/** 조각에 묶인 부품 모형만으로 선 건물이면 그 구간들. 그 밖의 모형이 섞였으면 아무것도 주지 않는다. `modelParts` 가 고르는 것과 같다. */
+export function wholeSpans(b, gap) {
+  const { tile, item } = b, spans = tile.partIds?.has(item.id) && tile.owned?.get(item.id)?.filter(({ mesh: { geometry } }) => geometry.userData.whole && readable(geometry.attributes.normal));
+  if (!spans?.length || spans.some(({ mesh, home }) => home === undefined || !mesh.userData.houses || !mesh.geometry.attributes.color)) return;
+  if (!standing(b).length && !houses(b, gap).length) return spans;
+}
+
 /** 서 있는 모형을 지운다. `group` 이 있으면 조각에 새로 들어온 그 무리에서만 지운다. */
 export function clearModel(b, gap, group) {
   for (const { mesh, i } of houses(b, gap, group)) { mesh.setMatrixAt(i, turn.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; }

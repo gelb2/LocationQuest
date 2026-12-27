@@ -2,6 +2,7 @@
 // 건물 한 채를 합친 메쉬에서 떼어 층 묶음으로 세우고, 지나친 건물은 되돌린다. 떼어 낸 건물의 목록과 이번 프레임에 잘랐는지는 여기서만 바꾼다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { giveBack } from './cut.js';
+import { cutsAhead } from './cut-ahead.js';
 import { clearModel, restoreModel } from './models.js';
 import { ruinMounts } from './ruin-mounts.js';
 import { modelOf } from './ruin-landmarks.js';
@@ -16,14 +17,15 @@ export function ruinCuts(mats, paint, roofs, cover) {
   const parted = [], swapped = new Set();   // 떼어 낸 건물, 그 가운데 합친 메쉬로 되돌려 이번 프레임 끝에 내려놓을 것
   let cutAt = -1;
   const frames = ruinMounts(retire);
-  const gather = buildingParts(mats, paint.trims, roofs), stack = buildingTiers(mats, paint.trims, cover);
+  const gather = buildingParts(mats, paint.trims, roofs), stack = buildingTiers(mats, paint.trims, cover), ahead = cutsAhead();
 
-  /** 한 채를 층 묶음으로 떼어 낸다. */
-  function separate(b) {
+  /** 한 채를 층 묶음으로 떼어 낸다. `ready` 는 작업 스레드가 미리 자른 조각이다(cut-ahead.js). 없으면 여기서 자른다. */
+  function separate(b, ready = ahead.take(b)) {
     if (b.group || b.lasting) return;
-    const own = modelOf(b);
+    const own = ready ? null : modelOf(b);
     // 지도가 벽을 짓지 않은 자리다. 모형의 부품이 없으면 보통 건물을 대신 세우지 않는다.
-    if (b.special && !own) return;
+    if (!ready && b.special && !own) return;
+    if (ready && !ready.sample) { b.special = true; b.h = ready.h; b.isTall = ready.tall; }
     cutAt = field.clock;
     const { item, tile } = b;
     b.facadeMat = paint.shardOf(item);
@@ -31,8 +33,9 @@ export function ruinCuts(mats, paint, roofs, cover) {
     frames.borrow(b);
     b.hue = hueOf(item);
     const work = battleWork(), mark = work.mark();
-    stack(b, gather(b, own, work), work);
+    stack(b, ready ? undefined : gather(b, own, work), work, ready);
     work.rewind(mark);
+    if (ready) ahead.spend(ready);
     field.wallCracks.open(b);
     if (b.damageStage >= 2) b.coreMesh.visible = true;
     if (b.leanAngle) b.pivot.quaternion.setFromAxisAngle(b.leanAxis, b.leanAngle);
@@ -77,7 +80,7 @@ export function ruinCuts(mats, paint, roofs, cover) {
     return soon;
   }
   return {
-    parted, separate, unpart, drop,
+    parted, separate, unpart, drop, ahead,
     /** 이번 프레임에 이미 한 채를 잘랐다. */
     busy: () => cutAt === field.clock,
     tearNext() { nextTear()?.tears.shift()(); },
@@ -95,6 +98,9 @@ export function ruinCuts(mats, paint, roofs, cover) {
       separate(b);
       while (b.tears.length) b.tears.shift()();
       retire(b);
+      // 미리 자른 조각을 거는 코드도 로딩에서 한 번 돌린다.
+      const ready = ahead.sample(paint.shardOf(b.item));
+      if (ready) { separate(b, ready); retire(b); }
       cutAt = -1;
     },
     reserve: lifetime => frames.reserve(lifetime, drop),
