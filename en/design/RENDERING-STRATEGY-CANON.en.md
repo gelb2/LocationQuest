@@ -50,6 +50,33 @@ There is no allowance for growth. The 20% per tile accepted on 2026-12-25, when 
 
 [The draw budget check](../../verification/check-draw-budget.mjs) counts what is drawn. It looks at battles in Euljiro, Hannam-dong, Gangnam Station, the Han River at Yeouido, and Gwangju from 60m and from a top view at 185m, then at Euljiro after 40 buildings have been destroyed, and at the first screen. It compares the triangles and draw calls of one frame with the record of the version in production (`production.json` in `verification/draw-budget/`). If either grows, the check lists the kinds that grew and fails. `--save` writes the record the first time, and after that it only ever moves down. As of 2026-12-28 the repository has no such record yet, and the check fails for any place without one. A release merges into main only after this check passes.
 
+### Drawing conditions
+
+User instructions (2026-12-28), translated:
+
+> Fail every object that has no impostor, right at the compile step. Fail anything without culling and LOD conditions at the compile step too, and make the culling and LOD conditions at least 30% tighter than now.
+
+> Impostor, LOD, culling: if even one object lacks them, fail it at the compile step. Hard-code it into a script.
+
+> Hard-code a script so that a missing occlusion culling is a compile error.
+
+- Every kind of thing placed in the scene has all four: LOD, impostor, frustum culling and occlusion culling. There is no field or comment for exceptions.
+- Distances and pixel sizes live only in [the rules table](../../game-map/src/shared/draw-rules.js). Drawing code reads a kind by name from `drawRules({ battle, touch })` and chooses its stage with `stageOf`. Battle and explore, handheld and desktop each have their own values.
+- Pixels are those of the picture actually drawn, and distance is measured from the camera. `pixelScale` gives how many pixels one metre covers. The margin for changing back is 7.5%, and a change takes 0.25 seconds.
+- Occlusion is tested with `coveredByBuildings` in `shared/building-cover.js`. Its values are `cover` in the same table.
+
+### Frustum culling is never turned off
+
+User instruction (2026-12-28), translated:
+
+> frustumCurred = false is absolutely forbidden. Hard-code it into a script so that it is an error at the compile step.
+
+- The only value a three.js object's `frustumCulled` may be given is the literal `true`. `false`, a variable, an expression, a copied value, `Object.assign`, `defineProperty` and bracket access are all errors. There is no field or comment for exceptions.
+- When a batch that follows the camera disappears, its `geometry.boundingSphere` is set to what it really draws instead of turning culling off. When instances move, the bounds are measured again. A post-processing quad that fills the screen gets bounds that enclose the camera.
+- [The ban check](../../verification/check-frustum-ban.mjs) reads the syntax tree of the code in `game-map`, `game-mode`, `tauri`, `desktop` and `ios`. Only test files are left out. It prints the file, line, reason and remedy, then fails. `npm run check:frustum` runs it alone.
+- The web, Cloudflare, macOS, Windows, iPhone and iPad builds all run the same check in [a Vite plugin](../../verification/draw-rules/vite.mjs), so calling `vite build` directly also stops.
+- While the remaining places are being fixed, the cheat build used for measuring prints the list and goes on. Once none remain, the check passes only after [the switch](../../verification/draw-rules/stage.mjs) is changed, and from then on the cheat build stops too.
+
 ## Order of frame rate work
 
 This is an absolute rule (user instruction, 2026-12-27). The user supplied the [original text](#received-text), asked that every session and agent working on speed be made to follow it, and then asked for autonomous, regression-style analysis. Do not ask the user to choose the item. Antigravity receives the table and the code and decides what to fix, how to fix it, and the order of the checks; the session implements and measures exactly that (user instruction, 2026-12-28). If the plan conflicts with a user constraint or a fact in the code, ask Antigravity again with the evidence.
