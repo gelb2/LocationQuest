@@ -14,6 +14,8 @@ import { amantiSeoul } from './amanti-seoul.js';
 import { l7Gangnam } from './l7-gangnam.js';
 import { ibisStylesGangnam } from './ibis-styles-gangnam.js';
 import { fourPointsGangnam } from './four-points-gangnam.js';
+import { anantiGangnam } from './ananti-gangnam.js';
+import { anantiCourt } from './ananti-court.js';
 import { elienaHotel } from './eliena-hotel.js';
 import { acGangnam } from './ac-gangnam.js';
 import { samjungHotel } from './samjung-hotel.js';
@@ -35,6 +37,8 @@ export const hotel4 = {
   'l7-gangnam': l7Gangnam,
   'ibis-styles-gangnam': ibisStylesGangnam,
   'four-points-gangnam': fourPointsGangnam,
+  'ananti-gangnam': anantiGangnam,
+  'ananti-court': anantiCourt,
   'eliena-hotel': elienaHotel,
   'ac-gangnam': acGangnam,
   'samjung-hotel': samjungHotel,
