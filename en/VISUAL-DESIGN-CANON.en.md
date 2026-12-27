@@ -10,7 +10,7 @@ The first map shows **the course of Gyeongancheon Stream, its bridges, and the m
 | --- | --- |
 | [UI](design/UI-CANON.en.md) | Route, quest, camera, results, and operations screens, responsive layouts, buttons, typography, UI states, and touch interactions |
 | [Graphics rendering](design/GRAPHICS-RENDERING-CANON.en.md) | 2D layers and pins, the Three.js camera, [lights, reflections, shadows, and particles](design/LIGHTING-EFFECTS-CANON.en.md), runtime cost on mobile, and quality checks |
-| [3D map rendering strategy](design/RENDERING-STRATEGY-CANON.en.md) | Level of detail by distance, view-frustum culling, resolution on slower devices, research findings, and experiment results |
+| [3D map rendering strategy](design/RENDERING-STRATEGY-CANON.en.md) | Level of detail by distance, view-frustum culling, resolution by device, effects on slower devices, research findings, and experiment results |
 | [3D asset creation, layering, and assembly](design/ASSET-BUILD-CANON.en.md) | Source assets and web exports for terrain, bridges, and buildings, UVs, PBR, textures, assembly, and anchors |
 | [Rigging workflow](design/RIGGING-CANON.en.md) | Pivot, shader, and skin selection, bone weights, animation clips, baking, and browser playback checks |
 | [Color palette and style](design/COLOR-TONE-CANON.en.md) | Teal water and gray-green surfaces, yellow routes and actions, status colors, contrast, and 3D color management |

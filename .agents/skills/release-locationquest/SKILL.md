@@ -20,7 +20,7 @@ git diff --stat origin/main origin/develop -- db/migrations db/runtime-grants.sq
 ```
 
 - 올릴 변경의 [관문](../../../verification/cheat/play.mjs)과 전체 시험을 통과한 커밋이 develop에 있다.
-- 빌드한 지도를 브라우저로 열어 첫 화면부터 전투까지 간다. 두 크기에서 `첫 화면`과 `탐색`(3D 주소)을 한 번씩, 네 번 모두 `passed: true`여야 한다. 전체 시험은 브라우저를 열지 않아 첫 화면이 열리지 않는 고장을 잡지 못한다. 서버는 지도와 `/game-mode/audio`를 함께 내준다. [투입 검사](../../../verification/check-launch-ready.mjs)
+- 빌드한 지도를 브라우저로 열어 첫 화면부터 전투까지 간다. 두 크기에서 `첫 화면`과 `탐색`(3D 주소)을 한 번씩, 네 번 모두 `passed: true`여야 한다. 전체 시험의 브라우저 검사는 첫 화면에서 전투까지 가지 않아 첫 화면이 열리지 않는 고장을 잡지 못한다. 서버는 지도와 `/game-mode/audio`를 함께 내준다. [투입 검사](../../../verification/check-launch-ready.mjs)
 
 ```sh
 for shape in phone desktop; do for from in "첫 화면" "탐색"; do

@@ -1,4 +1,4 @@
-// 정본: [하늘 광고와 서울 광고 메쉬 기록](../../records/BILLBOARD-ADS-AERIAL-20261212.md#측정)
+// 기록: [하늘 광고와 서울 광고 메쉬 기록](../../records/BILLBOARD-ADS-AERIAL-20261212.md#측정)
 // 실제 지도(?measure=1)에 광고 비행선·배너 견인 비행기·옥상 전광판을 띄우는 시험 코드. 운영 코드는 고치지 않는다.
 // map-probe.js의 광고판 묶음과 깊이 비교 시야 판정을 그대로 쓴다.
 import * as probe from './map-probe.js';

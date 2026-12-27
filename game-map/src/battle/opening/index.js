@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 /** 작전 화면에서 출격하기를 누른 뒤의 로딩 화면. 파일은 첫 로딩에서 모두 받아 두고, 받지 못했으면 앞의 로딩 막으로 투입한다. */
 export function battleOpening() {
   let show, getting;

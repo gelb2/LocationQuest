@@ -1,4 +1,4 @@
-// 정본: [카메라와 화면](../../../game-mode/README.md#카메라와-화면)
+// 정본: [카메라와 화면](../../../design/BATTLE-CANON.md#카메라와-화면)
 import { BufferAttribute, DataTexture, RedFormat, Vector3, Vector4 } from 'three';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { coverRegion, coverSplit } from './cover-split.js';

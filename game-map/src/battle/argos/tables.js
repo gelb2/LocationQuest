@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#아르고스-문구)
 // 규칙 파일(rules.json)에서 만든 표. 장소, 방송의 묶음, 단계의 조건, 장의 번호다.
 import rules from './rules.json' with { type: 'json' };
 import { epsg5186 } from '../../mapped/tile-index.js';

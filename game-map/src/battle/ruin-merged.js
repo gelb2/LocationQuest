@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 지도가 한 조각을 통째로 합쳐 둔 메쉬에서 건물 한 채의 구간을 찾고, 지우고, 되돌린다.
 import { blank, readable } from '../gpu-arrays.js';
 

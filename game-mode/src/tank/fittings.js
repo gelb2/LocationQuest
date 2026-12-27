@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#무장고)
 // 포탑 위에서 도는 레이더, 붉은 광학부, 탄피 뚜껑.
 import { audio } from '../audio/index.js';
 import { late } from '../late.js';

@@ -1,6 +1,6 @@
 # 서울 명소 규칙
 
-[기록](../CANONICAL.md#문서-등급) · 2026-12-19 · [PRD](../PRD.md) · [LQM 분석](LQM-ANALYSIS-20261219.md) · [레딧 댓글 기술검토](REDDIT-REVIEW-20261216.md) · [English](../en/records/SEOUL-LANDMARK-RULES-20261219.en.md)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-19 · [PRD](../PRD.md) · 현행 규칙: [명소 명단과 참고자료](../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료) · [LQM 분석](LQM-ANALYSIS-20261219.md) · [레딧 댓글 기술검토](REDDIT-REVIEW-20261216.md) · [English](../en/records/SEOUL-LANDMARK-RULES-20261219.en.md)
 
 **서울을 다시 만들 때 명소와 주요 건물이 자동 생성 건물로 바뀌지 않게, 명소마다 서버에 상태를 기록하고 화면에는 그때까지 만든 가장 좋은 모습을 그린다.** 아래 규칙은 아직 구현 전이다.
 

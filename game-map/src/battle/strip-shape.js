@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 서울 고가의 단면 목록을 칸으로 나누는 셈. 그림은 strips.js, 체력은 deck-spans.js, 낙하는 deck-fall.js 가 맡는다.
 import { boxOf } from '../mapped/area-index.js';
 import { deckDepth, sections } from '../mapped/viaducts.js';

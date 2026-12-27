@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 남은 벽은 건물마다 다른 모양이다. 지을 때만 버텍스를 쓰고, 시야·거리·궤도가 바꾼 삼각형의 색인만 갈아 끼운다.
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { castLayer, unitLayer } from '../shared/unit-layers.js';

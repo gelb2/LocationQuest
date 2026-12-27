@@ -1,4 +1,4 @@
-// 정본: [3D 지도 프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#3d-지도-프레임)
+// 안내: [3D 지도 프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#3d-지도-프레임)
 // Serves the built map and measures the 3D map in Chrome (390×844, scale 3, CPU four times slower) and in WebKit with
 // iPhone 15 settings: frame intervals while the camera comes down to the photo point, at the ground view and from above,
 // and the time of one frame with the GPU finished. Fails when a value is worse than the baseline by the allowed margin.

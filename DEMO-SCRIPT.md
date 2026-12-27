@@ -69,7 +69,7 @@
 
 시연용 프로그램을 따로 만들지 않고 공개 코스에 넣는다. 코스 지도, 거리·시간, 동네 도장, 3D 지도의 촬영 지점이 코스 이름으로 붙어 있어 이름이 다른 프로그램을 만들면 그 코스 카드에 `장소 8곳`만 나오고 지도가 빠지기 때문이다.
 
-DB 소유자 연결로 실행한다. 조정자의 맥에서 `vercel env run -e production`으로 부르면 Neon 통합이 넣은 소유자 직접 연결을 [소유자 연결 모듈](scripts/owner-connection.mjs)이 고른다. 웹 실행 역할(`lq_web`)로 연결되면 `…은 DB 소유자가 아닙니다.`로 멈추고 아무것도 쓰지 않는다. `--apply`가 없으면 같은 일을 한 뒤 되돌리고 결과 수만 보여 준다. 기준 폴더(Vercel 프로젝트에 연결된 폴더)에서 `npm ci`를 마친 뒤 실행한다.
+DB 소유자 연결로 실행한다. 조정자의 맥에서 `vercel env run -e production`으로 부르면 Neon 통합이 넣은 소유자 직접 연결을 [소유자 연결 모듈](scripts/owner-connection.mjs)이 고른다. 웹 실행 역할(`lq_web_cf`)로 연결되면 `…은 DB 소유자가 아닙니다.`로 멈추고 아무것도 쓰지 않는다. `--apply`가 없으면 같은 일을 한 뒤 되돌리고 결과 수만 보여 준다. 기준 폴더(Vercel 프로젝트에 연결된 폴더)에서 `npm ci`를 마친 뒤 실행한다.
 
 ```sh
 vercel env run -e production -- node scripts/demo-data.mjs                 # 지금 있는 시연 기록 수

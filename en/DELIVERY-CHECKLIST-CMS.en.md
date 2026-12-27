@@ -85,10 +85,10 @@ When moving to new Vercel and Neon accounts, follow steps 1~13 of [Move to new a
      to_regclass('operations_settings') IS NOT NULL AS switches,
      to_regclass('quest_course_draft_revisions') IS NOT NULL AS revisions,
      to_regprocedure('list_operator_audit(uuid,text,uuid,text,timestamptz,timestamptz,timestamptz,text,integer)') IS NOT NULL AS audit,
-     NOT has_function_privilege('lq_web', 'set_operator_password(text,text,text)', 'EXECUTE')
-       AND NOT has_function_privilege('lq_web', 'remove_operator_authenticator(text,text)', 'EXECUTE') AS owner_only,
-     NOT has_table_privilege('lq_web', 'operator_role_audit', 'INSERT') AS audit_locked,
-     NOT has_function_privilege('lq_web', 'check_place_feature(uuid,uuid,integer,text)', 'EXECUTE') AS memo_check_off,
+     NOT has_function_privilege('lq_web_cf', 'set_operator_password(text,text,text)', 'EXECUTE')
+       AND NOT has_function_privilege('lq_web_cf', 'remove_operator_authenticator(text,text)', 'EXECUTE') AS owner_only,
+     NOT has_table_privilege('lq_web_cf', 'operator_role_audit', 'INSERT') AS audit_locked,
+     NOT has_function_privilege('lq_web_cf', 'check_place_feature(uuid,uuid,integer,text)', 'EXECUTE') AS memo_check_off,
      (SELECT count(*) FROM account_roles WHERE role = 'super_admin') AS super_admins,
      (SELECT has_password FROM operator_accounts WHERE username = 'admin') AS admin_password;
    ```

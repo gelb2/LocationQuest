@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 조각마다 이미 없앤 나무와 시설의 자리. 조각을 다시 열면 그 자리의 것을 뺀다.
 import { field } from '../../../game-mode/src/field/hook.js';
 

@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#주행-입력과-길-막힘)
 // 한 걸음의 조종: 손이나 자동 조종의 뜻을 궤도 속도로 바꿔 차체를 옮기고, 벽과 물에서 멈추고, 흙먼지를 낸다.
 import * as THREE from '../compat/three.js';
 import { audio } from '../audio/index.js';

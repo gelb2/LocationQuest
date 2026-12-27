@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#아르고스-기록)
 // 이어하기에 남는 값. 칸마다 바꾸는 모듈이 하나다.
 // journey.js: visited scanned empty early loops awaitingEuljiro pendingReturn · chapters.js: chapters reconPending · radio.js: heard said washingtonPending routeTotalM routeTravelledM nextProgressNews
 // replies.js: nameCalls repliesDue · memories.js: recalled · unread.js: unreadChapters unreadNews · state.js: driven kills reading

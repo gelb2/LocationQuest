@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#아르고스-기록)
 // 아르고스의 이야기(game-map/src/battle/argos/state.js)를 난수를 고정한 작전 여러 판으로 돌리고, 화면에 낸 것과 저장한 값을 1분마다 적는다.
 // 다시 적기: node verification/battle-argos/record.mjs
 import { createHash } from 'node:crypto';

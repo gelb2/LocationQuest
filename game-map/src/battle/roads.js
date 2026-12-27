@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 적의 길과 등장, 움직임을 잇는다. 상태는 roads/ 의 모듈이 저마다 갖고, 여기서는 서로에게 필요한 함수만 건넨다.
 import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { spawnFighterJetSortie } from '../../../game-mode/src/enemies/jets.js';

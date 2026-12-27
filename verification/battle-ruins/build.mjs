@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 두 판 모두 같은 Vite 설정으로 굽는다. 이전 판은 비교할 파일만 지정한 통합 커밋에서 읽는다.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';

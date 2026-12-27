@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 모은 부품을 층 높이에서 잘라 층 묶음에 건다. 갈라진 자리의 단면은 만들 일만 `b.tears` 에 적어 두고 나중에 하나씩 만든다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { storeys } from '../mapped/facade-grid.js';

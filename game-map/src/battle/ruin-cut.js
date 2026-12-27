@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 건물 한 채를 합친 메쉬에서 떼어 층 묶음으로 세우고, 지나친 건물은 되돌린다. 떼어 낸 건물의 목록과 이번 프레임에 잘랐는지는 여기서만 바꾼다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { giveBack } from './cut.js';

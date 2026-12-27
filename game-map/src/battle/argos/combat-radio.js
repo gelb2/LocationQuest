@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#아르고스-문구)
 // 전투 무전. 상황마다 하나만 기다리고, 급한 무전끼리와 일반 무전끼리 간격을 둔다. 급한 무전은 떠 있는 일반 무전을 닫고 끼어든다.
 import rules from './rules.json' with { type: 'json' };
 import { fill } from '../../shared/copy/index.js';

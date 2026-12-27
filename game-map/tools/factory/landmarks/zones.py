@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """서울 40구역의 이름과 소유 순서.
 
 조각 범위는 seoul/places/<구역>-landmarks.json의 tiles([동 from, 동 to, 남 from, 남 to])에서 읽는다.

@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """수치지도 건물층(N3A_B0010000, 서울 96만 동)에서 이름(NAME)이나 건물 안 입주 이름(ANNO)이 있는 건물의 가운데와 층수를 한 번 뽑아 둔다.
 문화공간 점이 큰 복합 건물 안에 있을 때(예: 상봉프레미어스엠코 안의 중랑아트센터) 입주 이름으로 건물을 찾는 데 쓴다.
 사용: ngii_scan.py   → seoul/factory/landmarks/ngii-names.jsonl  {ufid, name, anno[], floors, lonlat}"""

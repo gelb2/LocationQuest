@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 부서지는 건물의 먼지·조각·금. 건물 기록을 읽어 낼 자리와 색을 정하고 field 의 puff·grain·crack 에 낸다. 이어서 새는 먼지의 우수리는 무너짐 기록 `f` 에 남긴다.
 // `share` 는 함께 무너지는 건물끼리 먼지를 나눠 갖는 몫이다. 몇 채가 무너지는지는 부르는 쪽(crumble-fall.js)이 안다.
 import { field } from '../../../game-mode/src/field/hook.js';

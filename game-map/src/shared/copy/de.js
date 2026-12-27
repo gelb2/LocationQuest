@@ -1,6 +1,6 @@
 import { own } from './own.js';
 import { more } from './more/de.js';
-// 정본: [네 언어](../../../../game-mode/README.md#네-언어)
+// 정본: [네 언어](../../../../design/BATTLE-CANON.md#네-언어)
 export const ui = {
   // 음악 플레이어
   '전체 반복': 'Alle wiederholen', '한 곡 반복': 'Einen Titel wiederholen', '목록 끝까지 한 번': 'Liste einmal abspielen', '재생을 다시 눌러 주세요': 'Drücke noch einmal auf Wiedergabe', '재생할 수 없습니다': 'Wiedergabe nicht möglich', '이 파일은 재생할 수 없습니다': 'Diese Datei kann nicht abgespielt werden', '저장하지 못했습니다': 'Speichern fehlgeschlagen',

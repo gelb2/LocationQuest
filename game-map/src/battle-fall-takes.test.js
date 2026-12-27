@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { highPose, highTake, lookPicker, lowPose, lowWaits, takeBytes, takes, turns } from './battle/fall-takes.js';

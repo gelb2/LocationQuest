@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 거리에서 쓰러지거나 눌린 것의 모형. 로딩 때 종류마다 정한 수를 만들어 장면에 등록하고, 전투 중에는 가렸다 보인다.
 import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';

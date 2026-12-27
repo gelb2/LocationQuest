@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 화염방사기의 줄기와 땅에 남은 불.
 import * as THREE from '../compat/three.js';
 import { enemies } from '../enemies/assets.js';

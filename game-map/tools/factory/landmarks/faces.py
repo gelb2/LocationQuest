@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """면 이름 바꾸기와 면별 자료 현황.
 
 필요한 면은 설계 10.3의 일곱이다: front 정면, left 좌측, right 우측, rear 뒤, roof 지붕, entrance 입구, feature 특징 부위.

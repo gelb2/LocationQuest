@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 import { addChoices } from './command/choices.js';
 import { commandFinger } from './command/finger.js';
 import { commandKeys } from './command/keys.js';

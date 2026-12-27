@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 투입할 자리에 전차를 놓고 카메라를 그 뒤에 둔다.
 import * as THREE from 'three';
 import { behind } from './camera-motion.js';

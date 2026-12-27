@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#60프레임)
 // 전투 한 걸음이 같은 난수에서 같은 값을 내는지 본다. 일부러 바꿨으면 node verification/battle-frame/record.mjs 로 다시 적는다.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';

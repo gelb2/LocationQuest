@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 곡이 끝난 뒤의 이어 듣기 방식과 그 단추.
 import { keep } from './keep.js';
 import { word } from './words.js';

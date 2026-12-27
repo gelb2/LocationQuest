@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#장시간-플레이-최적화-계획)
 // 검사기와 시험 빌드가 같은 구문 트리를 사용한다. 공용 지도는 별도 열에 함께 기록한다.
 import ts from 'typescript';
 import { relative } from 'node:path';

@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 곡 목록: 기본 곡과 직접 연결한 곡, 지금 고른 곡의 번호, 목록의 줄.
 import tracks from '../music-tracks.json' with { type: 'json' };
 import { saveYouTube, youtubeItems, youtubePage, youtubeTrack } from '../youtube-link.mjs';

@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#60프레임)
 // 전투 한 걸음(game-mode/src/frame.js)을 난수를 고정해 돌리고 걸음마다 값을 적는다.
 // 다시 적기: node verification/battle-frame/record.mjs
 // 시안 화면과 도시 지도는 여는 주소에 따라 건물과 재고를 다르게 만들어 프로세스를 나눈다.

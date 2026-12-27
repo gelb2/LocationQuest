@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 // 한국어와 영어 방송문은 오프닝 v9의 원문이다. 기계 화면의 영문(SAMARITAN, HUD, 노드 이름)은 원본처럼 모든 언어에서 같다.
 const tags = {
   ko: { cnn: 'CNN 속보', cp24: 'CP24 긴급', ard: 'ARD 특보', bbc: 'BBC 단파' },

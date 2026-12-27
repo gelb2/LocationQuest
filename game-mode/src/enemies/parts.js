@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#웨이브)
 // 적 한 기의 움직이는 부품: 바퀴, 궤도, 포탑, 회전날개, 반동, 총구 불꽃, 포연.
 import * as THREE from '../compat/three.js';
 import { spawnSprite } from '../effects/spawn.js';

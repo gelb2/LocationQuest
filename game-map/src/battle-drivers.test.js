@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../design/BATTLE-CANON.md#민간-차량)
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';

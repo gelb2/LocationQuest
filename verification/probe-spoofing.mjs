@@ -1,7 +1,7 @@
 // Location and photo spoofing tried against a disposable app, from a desk far from every place. Start .agents/team/tools/server.py first.
 // LQ_PORT=<port> [LQ_SOCK=<database socket directory>] node verification/probe-spoofing.mjs
 // Prints one line per attempt with the server's outcome: approved, held for an operator (and why) or refused.
-// 정본: [위치 조작 방어 검토](../research/SPOOFING-DEFENSE-REVIEW.md)
+// 기록: [위치 조작 방어 검토](../research/SPOOFING-DEFENSE-REVIEW.md)
 import { execFileSync } from 'node:child_process';
 import { readFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import http from 'node:http';

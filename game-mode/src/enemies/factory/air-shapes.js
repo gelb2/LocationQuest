@@ -1,4 +1,4 @@
-// 정본: [외곽선 자료](../../../README.md#외곽선-자료)
+// 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [외곽선 자료](../../../README.md#외곽선-자료)
 import { box, cable, loft, mix, rod } from './kit.js';
 
 const { abs, max, min, PI, sqrt } = Math;

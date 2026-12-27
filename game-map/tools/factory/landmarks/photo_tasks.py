@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """일반 건물의 빈 항목(층수·높이·지붕·외벽)을 사진에서 읽기 위한 사진 후보를 찾는다(설계 21.2의 ⑨ 공개·항공 사진).
 
 입력: facts가 내는 작업 목록 JSON [{"key": "gis_buildings/<14자리>", "lat": .., "lon": .., "missing": ["floors", "height", "roof", "wall"], "bearing": 방위 또는 null}]

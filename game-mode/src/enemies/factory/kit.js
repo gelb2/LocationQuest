@@ -1,5 +1,5 @@
 // 유닛 뼈대가 함께 쓰는 공작 도구와 부품. 화면(DOM)을 쓰지 않아 자동기계(node)와 게임이 같은 코드로 짓는다.
-// 정본: [유닛 자동기계](../../../README.md#유닛-자동기계)
+// 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [유닛 자동기계](../../../README.md#유닛-자동기계)
 import * as T from 'three';
 import { mergeVertices, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 

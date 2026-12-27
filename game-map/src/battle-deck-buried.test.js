@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 // 땅도 상판처럼 한 층이다. 유닛은 발 높이에서 닿는 가장 높은 층을 밟는다: 땅에 묻힌 상판으로 떨어지지 않고, 상판 밑이나 터널 안에서 땅 위로 튀어 오르지 않는다.
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';

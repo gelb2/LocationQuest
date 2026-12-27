@@ -1,4 +1,4 @@
-// 정본: [네 언어](../../../../game-mode/README.md#네-언어)
+// 정본: [네 언어](../../../../design/BATTLE-CANON.md#네-언어)
 // 제로데이 소설. zero-day.json 은 사용자가 쓴 한국어 원고라 고치지 않는다. 옮긴 판은 장과 줄이 원고와 하나씩 맞는다.
 import ko from './zero-day.json' with { type: 'json' };
 import en from './zero-day.en.json' with { type: 'json' };

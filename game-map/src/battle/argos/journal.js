@@ -1,4 +1,4 @@
-// 정본: [아르고스 기록](../../../../game-mode/README.md#아르고스-기록)
+// 정본: [아르고스 기록](../../../../design/BATTLE-CANON.md#아르고스-기록)
 
 const key = 'lq:argos-journal';
 const limits = { news: 80, radio: 80, log: 120, talk: 160 };

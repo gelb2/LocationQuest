@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#아르고스-기록)
 // 왼쪽 로그와 말풍선. 기록을 차례대로 한 벌씩 찍고, 장소와 대화는 말풍선으로 넘긴다.
 import { argosCopy, argosLine } from '../copy/argos.js';
 import { aside, later, pen, read, unlockLine } from './phrases.js';

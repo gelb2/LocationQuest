@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#아르고스-기록)
 // 길 위의 일. 장소에 들르고, 을지로3가에서 다음 바퀴의 길을 받고, 신림동에서 화면을 다시 켠다. 행정동과 물을 지난 기록도 여기서 낸다.
 import rules from './rules.json' with { type: 'json' };
 import { argosCopy, argosLine } from '../copy/argos.js';

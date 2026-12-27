@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#주행-입력과-길-막힘)
 // 굴러간 거리만큼 바퀴와 궤도 띠, 궤도 신발을 돌린다.
 import { evalPolyLoop, trackBandMaps } from './materials.js';
 import { TRACK_PITCH, shoeDummy, trackShoeInstances, trackShoeMesh, wheelMeshes } from './hull.js';

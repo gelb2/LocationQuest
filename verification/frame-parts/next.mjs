@@ -28,7 +28,8 @@ export function faults(table) {
 export function choose(table, reverted = []) {
   return table.rows.filter(row => !row.absent && row.fit.low > 0 && !reverted.includes(row.id)).sort((a, b) => b.fit.ms - a.fit.ms)[0];
 }
-export const done = table => table.baseline.p95 <= 1000 / 60;
+/** 끝났다는 판정은 아이폰에서 잰 표로만 한다. 맥의 값은 휴대폰을 대신하지 않는다. */
+export const done = table => /^(아이폰|iphone)/i.test(table.device) && table.baseline.p95 <= 1000 / 60;
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const [first, ...rest] = process.argv.slice(2), result = first === '--kept' || first === '--reverted' ? first.slice(2) : undefined;

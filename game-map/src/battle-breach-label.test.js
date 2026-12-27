@@ -1,4 +1,4 @@
-// 정본: [수동 전술 지정 타격](../../game-mode/README.md#수동-전술-지정-타격)
+// 정본: [수동 전술 지정 타격](../../design/BATTLE-CANON.md#수동-전술-지정-타격)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { breachStep, breachText, typeMs } from './battle/breach-label.js';

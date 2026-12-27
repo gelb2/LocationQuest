@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 부딪친 둘레의 나무·시설·세워 둔 차·전선·난간을 한 번에 쓰러뜨리고, 전차와 호위전차가 밟은 자리를 찾는다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';

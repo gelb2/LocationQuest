@@ -1,4 +1,4 @@
-// 정본: [수동 전술 지정 타격](../../../game-mode/README.md#수동-전술-지정-타격)
+// 정본: [수동 전술 지정 타격](../../../design/BATTLE-CANON.md#수동-전술-지정-타격)
 // 타격 단추와 숫자 키, 지면 고르기. 고르는 동안의 안내는 전차 위 말풍선이 한다(argos/log.js).
 import { Vector3 } from 'three';
 import { boxOf, screenHeight } from '../../../game-mode/src/landscape.js';

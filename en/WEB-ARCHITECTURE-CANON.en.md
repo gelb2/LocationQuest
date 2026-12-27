@@ -4,7 +4,7 @@
 
 [Canonical spec](CANONICAL.en.md#document-tiers) · [PRD LQ-05·LQ-06](PRD.en.md#first-trial-scope)
 
-**The web UI and API share one app built with Next.js App Router and TypeScript. React uses four layers based on a simplified FSD structure.** The server reads quest, submission, and review status. The browser handles only the camera, location, timers, and uploads. Location collection in the current web version is deferred. The first implementation follows the [Timed Quests and Photo Verification Implementation Canonical Spec](TIMED-QUEST-EVIDENCE-CANON.en.md). Local, Vercel, Neon, and GCP deployment is covered in the [Infrastructure and Migration Canonical Spec](INFRASTRUCTURE-MIGRATION-CANON.en.md).
+**The web UI and API share one app built with Next.js App Router and TypeScript. React uses four layers based on a simplified FSD structure.** The server reads quest, submission, and review status. The browser handles only the camera, location, timers, and uploads. The first implementation follows the [Timed Quests and Photo Verification Implementation Canonical Spec](TIMED-QUEST-EVIDENCE-CANON.en.md). Local, Cloudflare, Neon, and GCP deployment is covered in the [Infrastructure and Migration Canonical Spec](INFRASTRUCTURE-MIGRATION-CANON.en.md).
 
 The course screen shows a task the server has selected for the participant to accept or a task the participant has already accepted. When the participant clicks Accept, the server issues the task and opens the mission screen. Participant AI apps connect through the [Participant MCP](USER-LLM-CANON.en.md#scopes-and-tools). The tools for joining, creating a personal course, accepting a mission, and submitting a photo update game state through the same server functions as the game API. Participants end local test sessions from the home screen. The server clears the session cookie only on same-origin requests.
 
@@ -50,6 +50,8 @@ The names match the limit names in the code.
 | `mcp_read` | 20 per minute | Account (network for AI chat when logged out) | AI app tool calls and AI chat tools |
 | `mcp_plan` | 60 per hour | Account (network for AI chat when logged out) | `check_plan`, `create_personal_course`, and `submit_photo`, previewing and saving operator drafts, and AI chat responses |
 | `mcp_client` | 300 per hour | Network | AI app registration |
+| `mcp_document` | 60 per hour | Network | Outbound requests the server makes to read an AI app's metadata document. Documents read within the last 10 minutes and registered apps are not counted |
+| `mcp_documents` | 1,000 per hour | Global | The same requests as above |
 | `mcp_token` | 3,000 per hour | AI app (network if no app is identified) | Issuing AI connection tokens |
 | `mcp_unauthorized` | 3,000 per hour | Network | MCP requests without a token |
 
@@ -112,7 +114,7 @@ These boundaries come from the HeavyMach 1 code. Its game rules know nothing abo
 
 ### The Shared Map and the Two Modes
 
-There is one map, and exploration mode and game mode each add their own parts on top of it. The two modes do different work, so they do not call each other. The map does not call either mode.
+There is one map, and exploration mode and game mode each add their own parts on top of it. The two modes do different work, so they do not call each other. The map does not call either mode. The reasoning is in [Separating the shared map and the two modes](research/MAP-MODES-DESIGN-20261224.en.md).
 
 | Group | Work | Location | May call |
 | --- | --- | --- | --- |
@@ -244,12 +246,12 @@ The photo submission [Route Handler](../src/app/api/quests/[issueId]/submissions
 
 - **Server components** read initial state directly from server query functions. They make no HTTP requests to their own internal API. They pass DTOs to browser components after checking authorization.
 - **Client components** handle browser events where needed, as in `QuestOfferPanel`, `QuestTimer`, `CaptureAndSubmit`, and `ReviewForm`. The view model tracks capture, upload, and submission progress. The UI fetches the state again from the API to display the final result. The timer uses the server time and deadline to calculate the remaining time in the browser. It makes no per-second API calls and sends neither the location nor the remaining time. When the user returns to the screen or reconnects, the UI fetches the state if time remains. When the display reaches 0, it sends one POST to check expiration. The DB clock and stored state determine whether to transition to the expired state.
-- **Photo handling** shows each step of requesting permission, taking a photo, previewing it, uploading it directly, and finalizing the submission. When leaving or re-entering the capture screen, the UI releases the camera stream and revokes the image preview URL. After a refresh, it reloads the existing mission issuance and submission status. It keeps photos and coordinates out of persistent browser storage.
+- **Photo handling** shows each step of requesting permission, taking a photo, previewing it, uploading it to the server, and finalizing the submission. When leaving or re-entering the capture screen, the UI releases the camera stream and revokes the image preview URL. After a refresh, it reloads the existing mission issuance and submission status. It keeps photos and coordinates out of persistent browser storage.
 - **Review** shows the specified criteria, file processing status, and photo previews the reviewer is authorized to access. It shows the distance to the capture location alongside the location accuracy, using the values saved by the server. It does not classify the location by adding or subtracting the accuracy from the distance ([Decision Criteria](QUEST-SYSTEM-CANON.en.md#4-photo-location-and-deadline-checks)). The decision request includes the version of the mission issuance record that the UI loaded and the reason for the decision. If another operator has already saved a decision, the UI loads the latest state.
 
 ## Search and share previews
 
-Only the home page and courses open to everyone are available to search engines. Personal participant pages and pages that display participant names are excluded. The production URL `https://locationquest.rainmaker8492.workers.dev` has been accessible without signing in since 2026-12-06. The coordinator reported that deployment-specific URLs and previews require a Vercel login, which prevents search engines and messaging apps from reading them. On the same day, requests to the production site using the User-Agents of browsers, Googlebot, KakaoTalk, and Slack confirmed that all 18 URLs in the sitemap returned HTTP 200 and served the titles, descriptions, canonical URLs, images, and structured data listed below. [Verification record](AUDIT-FOLLOWUP.en.md#ai-app-connection-guide-and-search-and-share-previews-for-the-public-url) · [PRD LQ-05](PRD.en.md#first-trial-scope)
+Only the home page and courses open to everyone are available to search engines. Personal participant pages and pages that display participant names are excluded. The production URL `https://locationquest.rainmaker8492.workers.dev` has been accessible without signing in since 2026-12-06. On the same day, requests to the production site using the User-Agents of browsers, Googlebot, KakaoTalk, and Slack confirmed that all 18 URLs in the sitemap returned HTTP 200 and served the titles, descriptions, canonical URLs, images, and structured data listed below. [Verification record](AUDIT-FOLLOWUP.en.md#ai-app-connection-guide-and-search-and-share-previews-for-the-public-url) · [PRD LQ-05](PRD.en.md#first-trial-scope)
 
 | Page | Search | Share preview |
 | --- | --- | --- |

@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 import { BufferAttribute, BufferGeometry } from 'three';
 import { carModel } from '../world-real/car-model.js';
 import { coach, coachesOf, civicKinds } from '../world-real/civic.js';

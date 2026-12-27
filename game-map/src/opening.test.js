@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../design/BATTLE-CANON.md#오프닝)
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';

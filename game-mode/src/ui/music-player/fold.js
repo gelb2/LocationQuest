@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 플레이어를 펴고 접는 일과 곡 목록을 펴고 접는 일. 영상은 보이는 동안에만 튼다.
 import { boxOf, screenHeight } from '../../landscape.js';
 import { keep } from './keep.js';

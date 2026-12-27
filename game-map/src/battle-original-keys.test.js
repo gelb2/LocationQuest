@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 // 전차 시안의 조작판은 지도 화면과 한 페이지에 놓인다. 시안 코드가 페이지 전체에서 data-* 단추를 찾으면
 // 지도의 단추까지 묶인다. 구역 목록(data-view)을 누르면 전차 재질이 디버그용 선으로 바뀌던 고장이다.
 import assert from 'node:assert/strict';

@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md#아르고스-문구)
 // 기록 한 벌을 만드는 문구 함수.
 import { argosCopy, argosLine } from '../copy/argos.js';
 import { fill, language } from '../../shared/copy/index.js';

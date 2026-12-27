@@ -238,4 +238,3 @@ For 1,000 valid impressions, the operator receives 4,800 won at the 2027 Bronze 
 | --- | --- | --- |
 | iPhone frame rate | This round of testing covered only Mac and Galaxy devices | Measure in the simulator when adding the ad integration to the production code |
 | Map rendered using a live ad engine response | No vendor account | See the live ad delivery row in the Checks After Account Setup table |
-</content>

@@ -118,7 +118,7 @@ The code is in `source_second_source_m` in [migration 037](../db/migrations/037_
 
 ## New Version Comparison
 
-For a new file in the same dataset and region, compare it with the immediately preceding version by original ID. Follow the [Candidate fail-closed behavior](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#versions-and-hashes).
+For a new file in the same dataset and region, compare it with the immediately preceding version by original ID. The basis is the [Candidate fail-closed behavior](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#versions-and-hashes).
 
 - Parsing succeeds only if every row becomes a candidate or has exactly one exclusion reason. Failed files never become versions, so detect removals only by comparing successful versions.
 - If the previous version had at least 10 candidates and the new file has fewer than half as many, treat the file as truncated and do not save it (`SOURCE_SHRUNK`).
@@ -402,7 +402,7 @@ Event names and venues are translated into English, Japanese and German, and the
 
 ## LLM
 
-The place-candidate and course pipeline uses no LLM. Only [the names and short notes of district news](#translating-district-news) are translated by one. Rules and human choices determine place names, what to photograph, coordinates, and time limits. To use an LLM to write mission copy or stories about places later, implement all of the following requirements, then update this canonical spec and the PRD before using the LLM. Follow [Candidate's validation approach](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#4-where-the-llm-is-used-and-how-evidence-is-tracked).
+The place-candidate and course pipeline uses no LLM. Only [the names and short notes of district news](#translating-district-news) are translated by one. Rules and human choices determine place names, what to photograph, coordinates, and time limits. To use an LLM to write mission copy or stories about places later, implement all of the following requirements, then update this canonical spec and the PRD before using the LLM. The basis is [Candidate's validation approach](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#4-where-the-llm-is-used-and-how-evidence-is-tracked).
 
 - The input is an immutable bundle containing only the source version IDs and the candidates' original rows. Store the bundle hash, model, prompt version, and raw output.
 - Attach a source version ID and an excerpt of the original value to each output sentence. The server checks that the excerpt appears verbatim in the original row and that all numbers and high-risk wording appear there. It discards the output if any check fails.

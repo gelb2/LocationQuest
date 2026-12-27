@@ -1,6 +1,6 @@
 # 서울 지도에 없던 새 건물
 
-[기록](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · [고르는 규칙](../design/TERRAIN-DATA-CANON.md) · [고르는 도구](../game-map/tools/factory/run/new_buildings.py) · [새 건물 목록](../game-map/tools/factory/run/new-buildings.json)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-25 · [PRD](../PRD.md) · [고르는 규칙](../design/TERRAIN-DATA-CANON.md#땅-조각) · [고르는 도구](../game-map/tools/factory/run/new_buildings.py) · [새 건물 목록](../game-map/tools/factory/run/new-buildings.json)
 
 브이월드 건물 자료에는 헐린 옛 건물이 남아 있고 그 자리에 선 새 건물이 빠져 있다. 수치지도와 OpenStreetMap의 원래 윤곽을 서울 762조각의 지도 건물과 견줘 빠진 건물을 찾았다. 바닥 100㎡ 이상, 4층 이상만 골랐다.
 

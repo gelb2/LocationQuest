@@ -1,6 +1,6 @@
 """Find meta-copy, disclaimers, hedges, writer stance, self-justification, stock AI phrases, hype, unsupported numbers
 and report-format habits in LocationQuest documents and screen strings.
-정본: [LocationQuest 글쓰기](../.agents/skills/write-locationquest-text/SKILL.md) · [금지 표현과 바꿔 쓰기](../.agents/skills/write-locationquest-text/references/banned-phrases.md)
+안내: [LocationQuest 글쓰기](../.agents/skills/write-locationquest-text/SKILL.md) · [금지 표현과 바꿔 쓰기](../.agents/skills/write-locationquest-text/references/banned-phrases.md)
 
 python3 verification/check_writing.py            # 정본·보고 문서와 화면 문구
 python3 verification/check_writing.py FILE ...   # 지정한 파일

@@ -15,7 +15,7 @@ description: develop이나 main에 들어간 LocationQuest 코스 파일(db/plac
 vercel env run -e production -- sh -c 'PGOPTIONS="-c default_transaction_read_only=on" psql "$LQ_NEON_DATABASE_URL_UNPOOLED" -XAt -c "SELECT o.account_id, o.username FROM operator_accounts o JOIN account_roles r USING (account_id) WHERE r.role IN ('\''place_admin'\'', '\''quest_publisher'\'') GROUP BY o.account_id, o.username HAVING count(*) = 2 ORDER BY o.username"'
 ```
 
-`<계정 ID>|op-e0ec472a`처럼 한 줄에 하나씩 나온다. 여러 줄이면 코스를 등록할 담당의 계정을 고른다. 한 줄도 없으면 최고관리자가 운영 화면에서 두 역할을 가진 계정을 만든 뒤 다시 찾는다. [옮긴 뒤 운영자 계정](../../../INFRASTRUCTURE-MIGRATION-CANON.md#옮긴-뒤-운영자-계정)
+`<계정 ID>|op-e0ec472a`처럼 한 줄에 하나씩 나온다. 여러 줄이면 코스를 등록할 담당의 계정을 고른다. 한 줄도 없으면 사용자 승인을 받아 최고관리자가 `op-e0ec472a`에 두 역할을 주고, 등록이 끝나면 거둔다. [옮긴 뒤 운영자 계정](../../../INFRASTRUCTURE-MIGRATION-CANON.md#옮긴-뒤-운영자-계정)
 
 ## 1. 등록할 파일을 확인한다
 

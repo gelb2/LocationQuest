@@ -1,4 +1,4 @@
-/* 정본: [음악 플레이어](../../README.md#음악-플레이어). 치수와 배치는 sass.studio 매거진 플레이어(article-music.module.css)와 같고 색만 지도의 색이다. */
+/* 정본: [음악 플레이어](../../../design/BATTLE-CANON.md#음악-플레이어). 치수와 배치는 sass.studio 매거진 플레이어(article-music.module.css)와 같고 색만 지도의 색이다. */
 .music-player{--m-bg:#0e1416;--m-ink:#eef2ee;--m-dim:#9aaba6;--m-line:#33434a;--m-accent:#fac84d;
   position:fixed;left:24px;bottom:max(24px,var(--safe-bottom, env(safe-area-inset-bottom)));width:304px;max-width:calc(100cqw - 16px);z-index:41;box-sizing:border-box;
   border:1px solid var(--m-ink);border-top:3px solid var(--m-accent);background:var(--m-bg);color:var(--m-ink);isolation:isolate;text-align:left}

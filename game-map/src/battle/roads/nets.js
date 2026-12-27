@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md)
 // 탱크 둘레 조각의 길을 작업 스레드에 보내 잇고, 받은 도로망을 갖는다. 길 요청의 차례와 한도를 이 파일만 안다.
 import { roadIsFootpath } from '../../mapped/road-roles.js';
 import { groundUnder } from '../../mapped/way-floors.js';

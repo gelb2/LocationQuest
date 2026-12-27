@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 감독이 연결한 갤럭시에서 이번에 만든 탭 하나만 쓴다. 화면과 시스템 음량은 그대로 둔다.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';

@@ -1,4 +1,4 @@
-// 정본: [3D 지도 프레임](../../../FIELD-CHECK-GUIDE.md#3d-지도-프레임)
+// 안내: [3D 지도 프레임](../../../FIELD-CHECK-GUIDE.md#3d-지도-프레임)
 import type { Spot } from '@/entities/quest/distance'
 import { browserName } from '@/shared/browser-name'
 import type { Finding } from './ui/checks'

@@ -1,4 +1,4 @@
-// 정본: [유닛 자동기계](../../../README.md#유닛-자동기계)
+// 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [유닛 자동기계](../../../README.md#유닛-자동기계)
 /** 같은 기종의 같은 원본을 받은 전투끼리만 그림과 재질을 공유한다. */
 export function preparedModels(paint) {
   const models = new WeakMap(), images = new WeakMap();

@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 서울 지도 원래의 세계 좌표에서 먼 벽의 삼각형을 검사한다. 거리 판정에 쓰는 면만 뒤로 보낸다.
 import assert from 'node:assert/strict';
 import { Frustum } from 'three';

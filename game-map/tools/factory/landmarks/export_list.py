@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """roster.json(등급 1·2)을 설계 1.5의 list.json으로 내보낸다.
 
 한 건: id, name, names{en, old[]}, kind(building gate bridge park site statue), zone, lat, lon, keys(건물키), class(명소|주요),

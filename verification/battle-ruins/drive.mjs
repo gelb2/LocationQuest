@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // RESULTS=... node verification/battle-ruins/drive.mjs 1 을지로 a=http://127.0.0.1:포트
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';

@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 import { ReusePool } from '../reuse-pool.js';
 
 // 적 24기가 한 번에 4발씩 투하하고 양쪽으로 세 번씩 뿌리는 경우까지 준비한다.
