@@ -2,7 +2,7 @@
 // 전용 모형이 선 큰 건물을 작업 스레드에 맡겨 층마다 잘라 둔다. 화면은 모형의 배열을 넘기고, 돌아온 조각을 한 프레임에 건다(ruin-tiers.js).
 import { field } from '../../../game-mode/src/field/hook.js';
 import { storeys } from '../mapped/facade-grid.js';
-import { cutReady, spanCopy } from '../world-real/part-spans.js';
+import { spanCopy } from '../world-real/part-spans.js';
 import { modelled, wholeSpans } from './models.js';
 
 /** 묶은 꼭짓점이 이보다 적은 모형은 그 자리에서 자른다. 맥미니의 노드에서 한 채를 떼어 내는 데 1ms쯤이다. */
@@ -83,13 +83,10 @@ export function cutsAhead(start = typeof Worker === 'undefined' ? undefined : be
     counts.asked++;
     send(b);
   }
-  /** 모형의 배열을 떠서 보낸다. 배열이 GPU에만 있으면 읽을 자리로 옮기기 시작하고, 다 옮겨진 뒤에 다시 부르면 보낸다. */
+  /** 모형의 배열을 떠서 보낸다. 배열이 GPU에만 있으면 그 구간만 되읽는다. */
   function send(b) {
     const { ahead, x, z, h, tile: { offset: [ox, oz] } } = b, { id, push } = ahead, spans = spansOf(b);
     if (!spans) { asked.delete(id); ahead.failed = true; return; }
-    let still = false;
-    for (const { mesh, home, start: first, count } of spans) if (!cutReady(mesh, home, first, count)) still = true;
-    if (still) return;
     ahead.sent = true;
     ahead.materials = spans.map(({ mesh }) => mesh.material);
     const shift = [ox - x, -b.baseY, oz - z];

@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { readable } from '../gpu-arrays.js';
 import { soup, soupOf } from './cut.js';
-import { cutOut, cutReady, homeEnd, steps } from '../world-real/part-spans.js';
+import { cutOut, homeEnd, steps } from '../world-real/part-spans.js';
 
 const origin = new T.Vector3(), turn = new T.Matrix4(), hidden = new WeakMap();
 /** `b` 의 윤곽에서 `reach` 안인지 조각 좌표로 묻는다. */
@@ -90,26 +90,18 @@ function blank({ mesh, faces, was }, show) {
   index.needsUpdate = true;
 }
 
-/** 여러 채가 합쳐진 명소의 메쉬. */
-function shared(group) {
-  const meshes = [];
-  group.traverse(mesh => { const { geometry } = mesh; if (!hidden.has(mesh) && mesh.userData.house === undefined && geometry?.userData.whole && !geometry.userData.owners && !mesh.isInstancedMesh && readable(geometry.attributes.normal) && !mesh.material.transparent) meshes.push(mesh); });
-  return meshes;
-}
-/** 같은 꼭짓점을 쓰는 구간들 가운데 이 건물 곁에 걸친 것의 처음과 끝. */
-function* homesBeside(spans, b) {
-  for (let i = 0, end; i < spans.count; i = end) {
-    end = homeEnd(spans, i);
-    for (let k = i; k < end; k++) if (beside(spans.boxes, k * 6, b, eaves)) { yield [i, end]; break; }
-  }
-}
 /** 명소 모형에서 이 건물의 윤곽 안에 든 삼각형. 바닥에 깔린 것은 뺀다. */
 function* within(b, gap, group = b.tile.group) {
-  const inside = near(b, gap, eaves);
-  for (const mesh of shared(group)) {
+  const inside = near(b, gap, eaves), meshes = [];
+  group.traverse(mesh => { const { geometry } = mesh; if (!hidden.has(mesh) && mesh.userData.house === undefined && geometry?.userData.whole && !geometry.userData.owners && !mesh.isInstancedMesh && readable(geometry.attributes.normal) && !mesh.material.transparent) meshes.push(mesh); });
+  for (const mesh of meshes) {
     const { geometry } = mesh, box = geometry.boundingBox, faces = [], { px, py, pz, ox, oz } = seat(mesh, b), { spans } = geometry.userData;
     if (spans) {
-      for (const [i, end] of homesBeside(spans, b)) {
+      for (let i = 0, end; i < spans.count; i = end) {
+        end = homeEnd(spans, i);
+        let near = false;
+        for (let k = i; k < end && !near; k++) near = beside(spans.boxes, k * 6, b, eaves);
+        if (!near) continue;
         const cut = cutOut(mesh, i, spans.first[i], spans.first[end] - spans.first[i], (at, p, q, r) => {
           const x = (at[p] + at[q] + at[r]) / 3, z = (at[p + 2] + at[q + 2] + at[r + 2]) / 3;
           return Math.max(at[p + 1], at[q + 1], at[r + 1]) >= b.baseY + .4 && inside(x, z);
@@ -138,30 +130,6 @@ const seat = ({ position }, b) => ({ px: position.x, py: position.y, pz: positio
 function beside(boxes, at, b, reach) {
   const [ox, oz] = b.tile.offset;
   return boxes[at + 3] + ox >= b.box[0] - reach && boxes[at] + ox <= b.box[2] + reach && boxes[at + 5] + oz >= b.box[1] - reach && boxes[at + 2] + oz <= b.box[3] + reach;
-}
-
-/** `modelParts` 가 묶음에서 떼어 낼 자리. */
-function* readsOf(b) {
-  const { tile, item } = b, stands = standing(b);
-  if (stands.some(mesh => mesh.userData.stands)) return;
-  let own = false;
-  for (const { mesh, start, count, home } of tile.owned?.get(item.id) ?? []) if (mesh.geometry.userData.whole && readable(mesh.geometry.attributes.normal)) {
-    own = true;
-    if (home !== undefined) yield [mesh, home, start, count];
-  }
-  if (own || tile.partIds?.has(item.id) && stands.length) return;
-  for (const mesh of shared(tile.group)) {
-    const { spans } = mesh.geometry.userData;
-    if (spans) for (const [i, end] of homesBeside(spans, b)) yield [mesh, i, spans.first[i], spans.first[end] - spans.first[i]];
-  }
-}
-/** `modelParts` 가 GPU를 기다리지 않고 읽을 수 있으면 참. 휴대폰은 묶음의 배열을 GPU에만 두므로 처음 물을 때 옮기기 시작하고 몇 장 뒤에 참이 된다. 배열이 페이지에 있으면 바로 참이다. */
-export function modelReady(b) {
-  b.reads ??= [...readsOf(b)];
-  let ready = true;
-  for (const read of b.reads) if (!cutReady(...read)) ready = false;
-  if (ready) b.reads = undefined;
-  return ready;
 }
 
 /** 모형의 부품: 건물 원점 기준의 삼각형과 재질. 없으면 빈 목록이고, 명소 모형의 도형이 아직 서지 않았으면 null 이다.

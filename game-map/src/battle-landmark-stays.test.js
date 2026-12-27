@@ -54,9 +54,6 @@ const { field } = await import(url(stubs['field/hook.js']));
 const { tankRoot } = await import(url(stubs['tank/hull.js']));
 const { clearModel, landmarkRoom, modelParts, restoreModel } = await import('./battle/models.js');
 const { gpuArrays } = await import('./gpu-arrays.js');
-const { packSteps } = await import('./world-real/part-spans.js');
-const { drain } = await import('./world-real/steps.js');
-const { strictGpu } = await import('../../verification/gpu-arrays/small-gpu.mjs');
 const { makeDetailRange } = await import('./world-real/detail-range.js');
 const { recordSteps } = await import('./world-real/street-records.js');
 const { hanokPlans, hanokPrints, assembleHanok, drawVillage, villagePlan } = await import('./world-real/hanok.js');
@@ -215,51 +212,6 @@ test('휴대폰이 배열을 놓은 모형은 되읽어 자기 조각으로 무�
   assert.ok(crashed.includes(gate));
   assert.ok(globalThis.cut.has(36), '모형의 삼각형을 자르지 않았다');
   assert.ok(!globalThis.walls.includes('gate'));
-});
-
-/** 건물마다 주인이 적힌 묶음으로 선 모형 두 채. `gpu` 를 주면 배열을 그 GPU에만 둔다. */
-function pair(gpu) {
-  const item = (id, x) => ({ id, ring: [[x - 4, -4], [x + 4, -4], [x + 4, 4], [x - 4, 4], [x - 4, -4]], holes: [], heightM: 6, baseY: 0 }), group = new THREE.Group(), material = new THREE.MeshStandardMaterial();
-  const parts = ['a', 'b'].map((id, i) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(6, 5, 6, 3, 3, 3).translate(i * 20, 3, 0), material); mesh.geometry.userData.whole = true; mesh.userData.house = id; mesh.name = 'Parts model ' + id; return mesh; });
-  const packed = drain(packSteps(parts));
-  packed.geometry.userData.whole = true;
-  group.add(packed);
-  const made = battle({ items: [item('a', 0), item('b', 20)], replaced: ['a', 'b'], group });
-  field.joinRuins(made.tile, group);
-  if (gpu) { const arrays = gpuArrays(gpu.gl); for (const each of [...Object.values(packed.geometry.attributes), packed.geometry.index]) { arrays.keep(packed.geometry, each); gpu.draw(each, each === packed.geometry.index ? gpu.gl.ELEMENT_ARRAY_BUFFER : undefined); } }
-  return made;
-}
-
-test('45m 안에 든 묶음 모형은 GPU를 기다리지 않고 읽고, 읽은 부품은 페이지에서 읽은 것과 같다', () => {
-  const plain = pair(), wanted = ['a', 'b'].map(id => modelParts(plain.of(id), field.gap));
-  field.closeBuildings(plain.tile);
-  const gpu = strictGpu(), { tile, of } = pair(gpu);
-  Object.assign(tankRoot.position, { x: 10, z: 20 });
-  const step = () => { field.tick++; field.clock++; field.updateRuins(1 / 60); };
-  field.tick = 11;
-  step(); step(); step();
-  assert.deepEqual([of('a').model, of('b').model, gpu.stalls.length], [undefined, undefined, 0]);
-  gpu.finish(); step();
-  assert.equal(['a', 'b'].filter(id => of(id).model).length, 1);
-  for (let i = 0; i < 30; i++) { step(); gpu.finish(); }
-  assert.equal(gpu.stalls.length, 0);
-  assert.ok(wanted[0][0].from.position.length > 100);
-  for (const [i, id] of ['a', 'b'].entries()) assert.deepEqual(of(id).model.map(({ from }) => from), wanted[i].map(({ from }) => from));
-  field.closeBuildings(tile);
-});
-
-test('멀리서 맞은 묶음 모형도 GPU를 기다리지 않고 읽은 뒤 떼어 내고, 바로 무너지면 그 자리에서 읽는다', () => {
-  const gpu = strictGpu(), { tile, of, crashed } = pair(gpu), [a, b] = [of('a'), of('b')];
-  Object.assign(tankRoot.position, { x: 900, z: 900 });
-  damage(a, a.maxHp * .5);
-  field.tick = 1; field.updateRuins(1 / 60); field.updateRuins(1 / 60);
-  assert.ok(!a.model && !a.group);
-  for (let i = 0; i < 6; i++) { gpu.finish(); field.tick++; field.clock++; field.updateRuins(1 / 60); }
-  assert.ok(a.model && a.group);
-  assert.equal(gpu.stalls.length, 0);
-  wreck(b); run();
-  assert.ok(crashed.includes(b) && b.model && gpu.stalls.length > 0);
-  field.closeBuildings(tile);
 });
 
 test('배열을 되읽을 수 없는 모형은 서 있고 보통 건물이 서지 않는다', () => {
