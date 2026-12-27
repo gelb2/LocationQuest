@@ -19,7 +19,7 @@ export const kinds = {
 
   wall: { names: ['Facade', 'part facade', 'part foundation', 'part fortress', 'part hallTimber', 'Building part walls', 'Building foundations', 'Pilotis', 'Timber halls', 'Fortress wall', 'Greenhouses', 'Factory ', 'Cover piece', 'battle-cover'], stands: ['Far buildings'], from: [map + 'cover-split.js', map + 'greenhouses.js'], hides: spans },
   roof: { names: ['part roof', 'part tile', 'part hallRoof', 'Tiled roofs', 'Far tiled roofs'], stands: ['Far buildings'], hides: spans },
-  ruin: { names: ['Ruin ', 'Battle trims'], from: [battle + 'cut.js', battle + 'ruin-rubble.js', battle + 'rehearsal.js', game + 'world/buildings.js'] },
+  ruin: { names: ['Ruin ', 'Battle trims'], with: 'wall', from: [battle + 'cut.js', battle + 'ruin-rubble.js', battle + 'rehearsal.js', game + 'world/buildings.js'] },
   trim: { names: ['Building trims', 'Shop trims', 'Shop glass'], with: 'wall', hides: spans },
   landmark: {
     names: ['Building parts', 'Named buildings', 'Jongno named buildings', 'Seoul civic buildings', 'N Seoul Tower', 'Parts ', 'stadium', 'Bongeunsa', '동대문디자인플라자', '롯데월드타워', '캐주얼동', '원통동', '에비뉴엘동', '엔터테인먼트동', '관훈동', '삼원빌라', 'Lotte World Tower', '63 Building'],

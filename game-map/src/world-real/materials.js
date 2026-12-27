@@ -17,6 +17,8 @@ import { snowOn } from './season.js';
 import { keepThin } from './thin-parts.js';
 import { packLayers, packPictures } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
+import { staged } from './stage-paint.js';
+import { farRoof, farTile } from './wall-far.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -50,8 +52,11 @@ export function flatRoof(surface, detail) {
       diffuseColor.rgb *= 1. - .22 * nearRoof * smoothstep(.475, .492, abs(fract(roofAt.x / 1.05) - .5));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .34, pool);');
   };
-  return surface;
+  return staged(surface, 'roof', farRoof(detail));
 }
+
+/** 기와지붕. 색은 꼭짓점에 있다. */
+export const tiledRoof = concrete => snowOn(staged(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), 'roof', farTile), .8);
 
 /** Rubble laid in rough courses, five metres of it to each side of the picture. */
 function stoneWall() {
@@ -111,7 +116,7 @@ async function surfaces(renderer) {
 /** What every part of the map is made of, apart from the ground that reads a plan. `contact` is the plan the street material reads its contact shade from. */
 function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   // Every flat roof shares one material and every tiled roof another; each roof's colour is on its corners.
-  const roofTile = snowOn(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), .8);
+  const roofTile = tiledRoof(concrete);
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const detail = detailTexture(renderer);
   // 설정이 있는 서울 건물은 마감 배열 재질 하나를 쓴다. 창 종류는 꼭짓점이 고른다. 광주는 지금 12종뿐이다.
@@ -170,8 +175,8 @@ export async function tileMaterials(renderer, { finishes = false } = {}) {
   // 터치 기기의 외벽·성벽·창 그림은 첫 그림을 그리기 전에 압축한다. 기다리는 곳은 먼 땅을 읽는 자리다(tile-world.js).
   const packed = Promise.all([
     packPictures([...walls.flatMap(({ map, roughnessMap, emissiveMap }) => [map, roughnessMap, emissiveMap]), shared.fortress.map]),
-    // 창 재질의 배열은 창 그림 하나다. 마감 배열은 빌드가 미리 담았다.
-    ...[...new Set(windows.flatMap(({ userData }) => userData.extraTextures))].filter(texture => texture.isDataArrayTexture).map(pictures => packLayers(pictures, { alpha: true })),
+    // 창 재질의 배열은 창 그림 하나다. 마감 배열은 빌드가 미리 담았다. 먼 벽의 창 그림은 색이 아니라 몫을 담아 압축하지 않는다.
+    ...[...new Set(windows.flatMap(({ userData }) => userData.extraTextures))].filter(texture => texture.isDataArrayTexture && !texture.userData.exact).map(pictures => packLayers(pictures, { alpha: true })),
   ]);
   return { ...shared, finishes: library, packed, ready: Promise.resolve() };
 }

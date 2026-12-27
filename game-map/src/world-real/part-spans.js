@@ -7,6 +7,10 @@ import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
 import { touch } from './picture-size.js';
 import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
+import { stagesOf } from './stage-paint.js';
+import { openStages, stageAt, stageEye, stageFrame } from './stage-pick.js';
+import { coveredByBuildings } from '../shared/building-cover.js';
+import { pixelScale } from '../shared/draw-rules.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
 
@@ -379,6 +383,16 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
 }
 
 
+/** 구간의 자리와 개수를 담는 목록. 단계마다 머무는 것, 나가는 것, 들어오는 것을 따로 담는다. */
+const listOf = () => ({ starts: undefined, counts: undefined, drawn: 0, total: 0, end: -1 });
+const single = [listOf()];
+function put(list, from, some) {
+  if (list.end === from) list.counts[list.drawn - 1] += some;
+  else { list.starts[list.drawn] = from; list.counts[list.drawn++] = some; }
+  list.end = from + some;
+  list.total += some;
+}
+
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
 /** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 1과 2를 같은 구도로 찍어 견줬을 때 차이가 보이지 않았다. */
 export const spanPixels = 2;
@@ -391,8 +405,9 @@ export const narrowest = (camera, handheld = touch) => !handheld ? camera.isPers
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
  * 그 끝 밖을 그리는 먼 땅은 `spans.beyond` 를 켠다.
- * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js). */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels) {
+ * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js).
+ * `staged` 는 { rule, lists } 다. 조건표의 한 줄 `rule` 로 구간마다 단계를 정해 `lists` 의 `단계 + 3 × (머무름 0, 나감 1, 들어옴 2)` 번째에 담는다. */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
   for (let i = 0; i < 6; i++) {
     const axis = i >> 1, sign = i % 2 ? -1 : 1;
@@ -401,20 +416,23 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   const scale = height / 2 * camera.projectionMatrix.elements[5], eye = camera.matrixWorld.elements, place = matrixWorld.elements;
   const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { boxes, sizes, start } = spans;
   // 눈 쪽으로 당겨 그리는 산줄기는 카메라가 보는 끝보다 멀어도 보인다.
-  const sides = spans.squeezed ? 20 : 24;
-  let drawn = 0, total = 0, end = -1;
+  const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single;
+  if (!staged) { single[0].starts = starts; single[0].counts = counts; }
+  for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
   for (let i = 0; i < spans.count; i++) {
     if (spans.asleep?.[i]) continue;
     const b = i * 6;
+    // 거르는 차례는 거리의 끝, 화면 밖, 건물에 가린 것이다. 앞의 것일수록 셈이 적다.
+    if (within && !spans.beyond) {
+      square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
+      if (!within(square)) continue;
+    }
     let out = false;
     for (let p = 0; p < sides && !out; p += 4) {
       out = planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0;
     }
     if (out) continue;
-    if (within && !spans.beyond) {
-      square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
-      if (!within(square)) continue;
-    }
+    if (camera.isPerspectiveCamera && coveredByBuildings(camera, boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14])) continue;
     if (side && region.touches(boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14]) !== (side === 2)) continue;
     let away = 1;
     if (camera.isPerspectiveCamera) {
@@ -425,6 +443,9 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
     if (spans.rough && spans.rough.far !== Boolean(pixels > 0 && camera.isPerspectiveCamera && spans.rough.error * scale < away)) continue;
     const level = spans.whole ? 0 : levelFor(pixels * away / scale);
     const count = sizes[i * steps + level], { turns } = spans;
+    if (!count) continue;
+    const at = staged ? stageAt(spans, staged.rule, i, away, camera, scale, Math.max(boxes[b + 3] - boxes[b], boxes[b + 4] - boxes[b + 1], boxes[b + 5] - boxes[b + 2])) : 0;
+    const list = at < 16 ? lists[at] : lists[(at & 3) + 3], other = at < 16 ? undefined : lists[(at >> 2 & 3) + 6];
     if (turns && count >= few * 3 && camera.isPerspectiveCamera && away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away) {
       // 방위마다 상자에서 가장 앞을 보는 점의 값. 이웃한 두 방위가 모두 0보다 작으면 그 사이를 보는 벽은 모두 등지고 있다.
       for (let w = 0; w < ways; w++) { const x = compass[w * 2], z = compass[w * 2 + 1]; facingMost[w] = x * (ex - boxes[x > 0 ? b : b + 3]) + z * (ez - boxes[z > 0 ? b + 2 : b + 5]); }
@@ -433,67 +454,138 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       for (let band = 0, at = i * bands.length * turned; band <= bandOf[level]; band++) for (let w = 0; w < turned; w++, at++) {
         const some = turns.sizes[at];
         if (!some || !(faced >> w & 1)) continue;
-        if (end === turns.start[at]) counts[drawn - 1] += some;
-        else { starts[drawn] = turns.start[at]; counts[drawn++] = some; }
-        end = turns.start[at] + some;
-        total += some;
+        put(list, turns.start[at], some);
+        if (other) put(other, turns.start[at], some);
       }
       continue;
     }
-    if (!count) continue;
-    if (end === start[i]) counts[drawn - 1] += count;
-    else { starts[drawn] = start[i]; counts[drawn++] = count; }
-    end = start[i] + count;
-    total += count;
+    put(list, start[i], count);
+    if (other) put(other, start[i], count);
   }
-  spans.total = total;
-  return drawn;
+  spans.total = 0;
+  for (const { total } of lists) spans.total += total;
+  return lists[0].drawn;
 }
 
-/** 묶음 메시를 그릴 때 three.js 가 부르는 `drawElements` 한 번을 고른 구간들의 명령 하나로 바꾼다. 재질과 셰이더는 그대로다. `within` 은 화면에만 쓴다: 그림자는 그리는 끝을 보지 않는다. */
+/** 재질의 종류마다 읽는 조건표의 줄. 화면(전투, 일반모드, 터치)이 바뀌면 다시 적는다. */
+const own = { from: undefined, lines: undefined };
+function ruleOf(kind) {
+  const { rules } = stageEye();
+  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark }; }
+  return own.lines[kind];
+}
+
+/** 묶음 메시를 그릴 때 three.js 가 부르는 `drawElements` 한 번을 고른 구간들의 명령 하나로 바꾼다. 재질과 셰이더는 그대로다. `within` 은 화면에만 쓴다: 그림자는 그리는 끝을 보지 않는다.
+ * 단계가 있는 재질(stage-paint.js)이면 단계마다 한 번씩 그 단계의 재질로 보낸다. 메시를 늘리지 않고, 고르기는 메시마다 한 번이다. */
 export function spanSender(renderer, within, region) {
   const gl = renderer.getContext(), { info } = renderer, multi = gl.getExtension('WEBGL_multi_draw'), draw = gl.drawElements, plain = gl.drawArrays, update = info.update, size = new THREE.Vector2();
-  let starts = new Int32Array(256), counts = new Int32Array(256), drawn = -1, total = 0;
+  const lists = Array.from({ length: 9 }, listOf), staged = { rule: undefined, lists };
+  /** 목록 하나에 담을 수 있는 구간 수. */
+  let most = 0;
+  function widen(count) {
+    if (count <= most) return;
+    most = count * 2;
+    for (const list of lists) { list.starts = new Int32Array(most); list.counts = new Int32Array(most); }
+  }
+  widen(128);
+  // `now` 는 보내는 목록이다. 비어 있으면(`undefined`) 구간이 없는 메시라 three.js 의 명령을 그대로 보낸다. `set` 은 지금 메시의 단계별 재질이다.
+  const hidden = listOf();
+  let now, set, cut = false, alone = 0;
   gl.drawElements = function(mode, count, type, offset) {
-    if (drawn < 0) return draw.call(gl, mode, count, type, offset);
+    if (!now) return draw.call(gl, mode, count, type, offset);
+    const { drawn, starts, counts } = now;
     if (!drawn) return;
     if (multi) multi.multiDrawElementsWEBGL(mode, counts, 0, type, starts, 0, drawn);
     else for (let i = 0; i < drawn; i++) draw.call(gl, mode, counts[i], type, starts[i]);
   };
-  gl.drawArrays = function(...args) { if (drawn !== 0) plain.apply(gl, args); };
+  gl.drawArrays = function(...args) { if (!now || now.drawn) plain.apply(gl, args); };
   info.update = (count, mode, instances) => {
-    if (drawn < 0) update(count, mode, instances);
-    else if (drawn) update(total, mode, 1);
+    if (!now) update(count, mode, instances);
+    else if (now.drawn) update(now.total, mode, 1);
   };
   // 고른 구간이 없는 메시는 재질과 빛 값도 올리지 않는다. 재질을 처음 쓰는 그림은 그대로 두어 텍스처와 셰이더를 준비한다.
   const send = renderer.renderBufferDirect;
   const ready = material => renderer.properties.get(material).__version === material.version;
   if (send) renderer.renderBufferDirect = (camera, scene, geometry, material, object, group) => {
-    const empty = drawn === 0 || geometry.drawRange.count === 0 || object.isInstancedMesh && object.count === 0;
+    // 재질을 여럿 든 메시(남은 벽)는 묶음(group)마다 단계를 적어 둔다.
+    if (group?.stage) {
+      const stages = stagesOf(material);
+      stages.refresh(stageFrame());
+      material = stages.pick(group.stage % 3, (group.stage / 3) | 0, true);
+    }
+    // 칸으로 나누지 않은 모형은 통째로 한 단계다. 넘어가는 동안에만 두 번 보낸다.
+    if (alone) {
+      send(camera, scene, geometry, alone < 16 ? set.pick(alone, 0, cut) : set.pick(alone & 3, 1), object, group);
+      if (alone >= 16) send(camera, scene, geometry, set.pick(alone >> 2 & 3, 2), object, group);
+      return;
+    }
+    const empty = now && !now.drawn || geometry.drawRange.count === 0 || object.isInstancedMesh && object.count === 0;
     if (!empty || !ready(material)) send(camera, scene, geometry, material, object, group);
+    if (!set) return;
+    // 가까운 단계는 위에서 메시의 재질로 보냈다. 나머지 단계와, 넘어가는 칸의 두 모습을 보낸다.
+    const first = now, stages = set;
+    for (let at = 1; at < lists.length; at++) if (lists[at].drawn) {
+      now = lists[at];
+      send(camera, scene, geometry, stages.pick(at % 3, (at / 3) | 0, cut), object, group);
+    }
+    now = first;
   };
   const choose = (mesh, camera, height, near, side) => {
-    const { userData: { spans }, drawRange } = mesh.geometry;
+    const { geometry: { userData: { spans }, drawRange }, material } = mesh;
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다. 도형을 바꿔 든 메시는 구간이 없을 때도 있다.
     if (!spans || drawRange.count !== Infinity) return;
-    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region, narrowest(camera));
-    for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
-    total = spans.total;
+    // 그림자는 색을 내지 않아 단계가 없다.
+    set = camera.isPerspectiveCamera ? stagesOf(material) : undefined;
+    if (set) { set.refresh(stageFrame()); staged.rule = ruleOf(set.kind); cut = side === 2 || side !== 1 && set.fades(material); }
+    chooseSpans(spans, mesh.matrixWorld, camera, height, lists[0].starts, lists[0].counts, near, side, region, narrowest(camera), set ? staged : undefined);
+    if (!set) { lists[0].drawn = single[0].drawn; lists[0].total = single[0].total; }
+    for (const { starts, drawn } of set ? lists : single) for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
+    now = lists[0];
   };
-  /** 구간이 없는 메시는 통째로 그리는 끝 밖일 때만 보내지 않는다. */
-  const ball = new THREE.Sphere(), reached = new Float64Array(4);
-  function shorten(mesh) {
+  /** 구간이 없는 메시는 통째로 그리는 끝 밖이거나 건물에 가렸을 때 보내지 않는다. */
+  const ball = new THREE.Sphere(), reached = new Float64Array(4), boxOf = geometry => { geometry.computeBoundingBox(); return geometry.boundingBox; }, sphereOf = geometry => { geometry.computeBoundingSphere(); return geometry.boundingSphere; };
+  function shorten(mesh, far) {
     const { geometry, material } = mesh;
-    if (!mesh.isMesh || mesh.isInstancedMesh || mesh.isBatchedMesh || !geometry.boundingSphere || [material].flat().some(each => each.isShaderMaterial) || Object.hasOwn(mesh, 'onBeforeRender') || Object.hasOwn(mesh, 'onAfterRender')) return;
-    mesh.onBeforeRender = () => {
-      const { center: { x, z }, radius } = ball.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
+    if (!mesh.isMesh || mesh.isBatchedMesh || Object.hasOwn(mesh, 'onBeforeRender') || Object.hasOwn(mesh, 'onAfterRender')) return;
+    if (mesh.isInstancedMesh) { if (stagesOf(material)) flock(mesh); return; }
+    if (!geometry.boundingSphere || [material].flat().some(each => each.isShaderMaterial)) return;
+    const state = { count: 1 };
+    mesh.onBeforeRender = (_, scene, camera) => {
+      const { center: { x, y, z }, radius } = ball.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
       reached[0] = x - radius; reached[1] = z - radius; reached[2] = x + radius; reached[3] = z + radius;
-      if (geometry.drawRange.count === Infinity && !within(reached)) drawn = 0;
+      if (geometry.drawRange.count !== Infinity) return;
+      if (within && !far && !within(reached)) { now = hidden; return; }
+      if (!camera.isPerspectiveCamera) return;
+      if (coveredByBuildings(camera, x - radius, y - radius, z - radius, x + radius, y + radius, z + radius)) { now = hidden; return; }
+      const found = stagesOf(mesh.material);
+      if (!found) return;
+      const { elements: eye } = camera.matrixWorld;
+      standAlone(mesh, state, found, Math.hypot(x - eye[12], y - eye[13], z - eye[14]) - radius, camera);
+    };
+    mesh.onAfterRender = after;
+  }
+  /** 칸으로 나누지 않은 메시의 단계를 정한다. `metres` 는 눈에서 가장 가까운 곳까지다. */
+  function standAlone({ geometry, material }, state, found, metres, camera) {
+    const { min, max } = geometry.boundingBox ?? boxOf(geometry);
+    alone = stageAt(state, ruleOf(found.kind), 0, Math.max(0, metres), camera, pixelScale(camera, target()), Math.max(max.x - min.x, max.y - min.y, max.z - min.z));
+    if (!alone) return;
+    set = found; set.refresh(stageFrame()); cut = set.fades(material);
+  }
+  /** 여럿 세운 전용 모형은 가장 가까운 것의 단계를 함께 쓴다. 화면 밖과 가린 것은 묶음을 채우는 곳(detail-range)이 하나씩 고른다. */
+  function flock(mesh) {
+    const state = { count: 1 };
+    mesh.onBeforeRender = (_, scene, camera) => {
+      const { geometry, count, instanceMatrix: { array } } = mesh, { elements: eye } = camera.matrixWorld, { elements: place } = mesh.matrixWorld;
+      if (!camera.isPerspectiveCamera || !count || geometry.drawRange.count !== Infinity || !geometry.attributes.position) return;
+      const { radius, center } = geometry.boundingSphere ?? sphereOf(geometry), wide = center.length() + radius;
+      let least = Infinity;
+      for (let i = 0; i < count * 16; i += 16) least = Math.min(least, Math.hypot(array[i + 12] + place[12] - eye[12], array[i + 13] + place[13] - eye[13], array[i + 14] + place[14] - eye[14]));
+      standAlone(mesh, state, stagesOf(mesh.material), least - wide, camera);
     };
     mesh.onAfterRender = after;
   }
   const target = () => renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).height;
-  const after = () => { drawn = -1; };
+  const after = () => { now = set = undefined; alone = 0; };
   /** 거리와 가림을 스스로 가리는 묶음(tree-patches.js)이 이번 카메라에 쓰지 않을 구간을 `spans.asleep` 에 적는다. 그림자에는 카메라를 주지 않는다. */
   const settle = (mesh, camera) => mesh.geometry.userData.spans?.pick?.(camera);
   function hang(mesh) {
@@ -503,14 +595,15 @@ export function spanSender(renderer, within, region) {
   }
   return {
     hang,
-    /** `far` 면 구간이 있는 메시만 건다. 먼 땅의 나머지는 그리는 끝 밖에서도 보인다. */
+    /** 한 장의 시작에 부른다. 화면을 그릴 카메라와 전투인지, 터치 기기인지를 받아 단계를 고를 준비를 한다. 전투가 멈춰 있어도 넘어가던 칸이 마치도록 실제 시각을 쓴다. */
+    stand(camera, options) { openStages(camera, target(), performance.now() / 1000, options); },
+    /** `far` 는 그리는 끝 밖에서도 보이는 것(먼 땅, 먼 명소)이다. */
     attach(root, far = false) {
       root.traverse(mesh => {
         const spans = mesh.geometry?.userData.spans;
-        if (!spans) { if (within && !far) shorten(mesh); return; }
+        if (!spans) { shorten(mesh, far); return; }
         spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
-        const most = spans.start.length * (spans.turns ? turned * bands.length : 1);
-        if (most > counts.length) { starts = new Int32Array(most * 2); counts = new Int32Array(most * 2); }
+        widen(spans.start.length * (spans.turns ? turned * bands.length : 1));
         hang(mesh);
       });
     },

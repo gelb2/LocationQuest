@@ -41,7 +41,13 @@ function towerOutline(x, z, base) {
   };
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'Far N Seoul Tower';
-  mesh.frustumCulled = false;
+  // 셰이더가 눈 쪽으로 당겨 그리므로 카메라가 보는 끝보다 멀어도 보인다. 화면의 네 옆면으로만 거른다.
+  geometry.computeBoundingSphere();
+  mesh.intersectsFrustum = ({ planes }) => {
+    const { center, radius } = geometry.boundingSphere;
+    for (let i = 0; i < 4; i++) if (planes[i].distanceToPoint(center) < -radius) return false;
+    return true;
+  };
   mesh.visible = false;
   return { mesh, glow };
 }
@@ -72,6 +78,7 @@ export function farLandmarks(frame, [east, north], detail) {
   group.traverse(object => {
     object.layers.set(detailLayer);
     object.castShadow = object.receiveShadow = false;
+    if (object.isMesh && !object.isInstancedMesh) object.geometry.boundingSphere ?? object.geometry.computeBoundingSphere();
   });
   const models = [[namsan, tx, tz, 25], [lotte, ...point, 45], [yeouido, x + own63.point[0], z + own63.point[1], 20]];
   return {

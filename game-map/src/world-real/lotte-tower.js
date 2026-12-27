@@ -1,12 +1,13 @@
 // 정본: [서울 랜드마크](../../../design/TERRAIN-DATA-CANON.md#도시)
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { Parts } from './parts.js';
 import { crowd } from './scenery.js';
 import { drain } from './steps.js';
 
 export const lotteKind = '잠실롯데';
 const towerHeight = 555, towerFloors = 123, crownBase = 510;
-const towerFaces = 48, glassSteps = 32, facadeReach = 1800;
+const towerFaces = 48, glassSteps = 32;
 const glass = { rough: .16, metal: .46 };
 const steel = { rough: .32, metal: .62 };
 // The mall's scaled silver-champagne metal cladding (photograph: Lotte World Mall from Seokchon Lake), not mirror glass.
@@ -228,7 +229,7 @@ export function* lotteSteps(group, plan, ground, material) {
     addBuilding(group, towerFacade(rings, true), material, '롯데월드타워 창', x, plan.floor, z, false);
     yield;
     const matrices = [new THREE.Matrix4().makeTranslation(x, plan.floor, z)];
-    crowd(group, () => towerFacade(rings, false), material, matrices, { range: [0, facadeReach], cast: false });
+    crowd(group, () => towerFacade(rings, false), material, matrices, { range: [0, drawRules().landmark.end.m], cast: false });
   } else {
     const [e, s] = plan.anchor;
     const shift = [209200 - 210240 - e, 551040 - 546040 - s];
