@@ -1,6 +1,7 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { pictureGate } from './world-real/map/gate.js';
 import { closePlanWorker, drawTilePlan, helpersFor, planHelper } from './world-real/plan-textures.js';
 
 /** 맡긴 일을 쌓아 두고 `answer()` 할 때 답하는 작업자들. `cores` 는 기기의 코어 수다. */
@@ -56,6 +57,26 @@ test('지도가 보이는 동안에는 작업자 하나가 차례로 그린다',
   const made = workers(t), plans = [draw(), draw(), draw()];
   assert.deepEqual(made.map(({ jobs }) => jobs.length), [3]);
   for (let i = 0; i < 3; i++) made[0].answer();
+  await Promise.all(plans);
+});
+
+test('첫 화면으로 돌아온 메뉴와 그 위의 작전 화면에서는 남은 평면도를 작업자 하나로 잇고 스크립트를 다시 받지 않는다', async t => {
+  const made = workers(t, 8), help = planHelper(), gate = pictureGate(), veil = (on, by) => { gate.veil(on, by); help(gate.awaited); };
+  t.after(() => help(false));
+  const plans = [draw(), draw()];
+  veil(true, 'home');
+  plans.push(draw(), draw());
+  veil(true, 'panel');
+  plans.push(draw());
+  assert.deepEqual(made.map(({ jobs }) => jobs.length), [5]);
+  veil(false, 'panel');
+  veil(true, 'sortie');
+  plans.push(draw());
+  assert.equal(made.length, 2, '투입하며 기다리는 동안에는 나눠 그린다');
+  veil(false, 'sortie');
+  made[1].answer();
+  assert.ok(made[1].closed, '메뉴만 남으면 다시 하나로 줄인다');
+  while (made[0].jobs.length) made[0].answer();
   await Promise.all(plans);
 });
 

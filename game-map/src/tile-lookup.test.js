@@ -19,3 +19,14 @@ test('이름과 자리로 열린 조각의 건물을 찾는다', () => {
   assert.deepEqual([find.buildingPoint('나'), find.buildingPoint('없음')], [[90, 8, 0], undefined]);
   assert.deepEqual(find.buildings(), ['가의 설정']);
 });
+
+test('조각에서 전용 모형으로 선 건물의 자리를 장면의 미터로 준다', () => {
+  const plain = house('다', [1, 2]), parts = house('라', [-30, 4]), stadium = { ...house('마', [20, -8]), id: '마' };
+  const find = buildingLookup(new Map([
+    ['0_0', { id: '0_0', offset: [100, 200], partModels: [{ item: parts, made: {} }], tops: new Map([['마', 40]]), data: { structures: { buildings: [plain, parts, stadium] } } }],
+    ['1_0', { id: '1_0', offset: [1060, 200], partModels: [], tops: new Map(), data: { structures: { buildings: [plain] } } }],
+    ['2_0', { id: '2_0', offset: [2020, 200] }],
+  ]), 480);
+  assert.deepEqual(find.ownModels('0_0'), [[70, 204], [120, 192]]);
+  assert.deepEqual([find.ownModels('1_0'), find.ownModels('2_0'), find.ownModels('없음')], [[], [], []]);
+});
