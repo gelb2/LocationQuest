@@ -1,0 +1,158 @@
+{
+ "v": 1,
+ "name": "퍼시픽호텔",
+ "landmark": "jongno-pacific-hotel",
+ "building": "gis_buildings/11140000186360",
+ "facing": 16.52,
+ "floors": 8,
+ "heightM": 31.3,
+ "table": [
+  {
+   "part": "객실동",
+   "size": "최대 너비 44m, 깊이 47.1m, 8층",
+   "finish": "양쪽이 꺾인 북쪽 벽",
+   "basis": "브이월드 11140000186360, 수치지도 B0010000000R7D3VL",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "원통 지름 약 5m, 안쪽 정원 약 14 × 21m",
+   "finish": "옅은 황토색 옥탑과 녹지, 밝은 원통 두 개와 파란 원통",
+   "basis": "브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "3층 1,541.5㎡, 4층 1,305.7㎡, 6층 1,090.7㎡, 7층 621㎡, 8층 516.8㎡",
+   "finish": "면적이 크게 줄어드는 위 두 층과 아래 지붕을 구별한다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "앞채와 정원",
+   "size": "앞 처마 약 26.9m, 정원 약 19.3m",
+   "finish": "회색 격자판과 뒤로 낮아지는 두 단, 중앙의 짙은 수관",
+   "basis": "브이월드 항공 사진, 층별개요. 옥상 정원의 높이는 층별 면적과 투영 위치로 추정했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "정면 객실",
+   "size": "일곱 칸 다섯 줄, 칸 간격 약 3.55m",
+   "finish": "밤색 띠에 두 폭 유리를 넣고 연한 석재판으로 층을 가른다.",
+   "basis": "사거리 정면과 동쪽 모서리 사진. 지면에서 계단 높이를 따로 뺐다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상 간판",
+   "size": "너비 약 16m, 글자 약 12m",
+   "finish": "왼쪽에 돌벽을 더 올리고 밤색 세로살 위에 흰 PACIFIC HOTEL을 단다.",
+   "basis": "북쪽과 동쪽 거리 사진에서 흰 글자와 네 모서리를 대조했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현관과 커피점",
+   "size": "폭 약 11.9m, 차양 끝 약 7.4m",
+   "finish": "삼각형 박공 한가운데 둥근 표장과 금빛 영문, 오른쪽은 커피점이다.",
+   "basis": "호텔업 등급 사진 두 장에서 계단과 차양, 간판을 대조했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "깃대와 옆 창",
+   "size": "깃대 11개, 골목 창 여덟 곳",
+   "finish": "처마를 따라 선 깃대와 늘어진 천, 높이가 다른 창 세 줄",
+   "basis": "한국관광공사 모서리 사진과 현관 사진. 천에는 접혀서 보이는 색만 쓴다., 커피점 이름은 현장 사진과 같은 주소의 이디야 매장 안내",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "pacific-hotel",
+   "at": [
+    504.16,
+    0,
+    370.61
+   ],
+   "turn": 2.8533
+  }
+ ],
+ "ground": "조각 -13_-1의 기준 높이 44.3m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -3.04~+0.27m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 100315628  지상 8층, 높이 31.3m",
+  "브이월드 11140000186360",
+  "수치지도 B0010000000R7D3VL, 8층, 1727㎡",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=377)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1114012900100310001",
+  "커피점 주소·업체명 대조 https://dining.ayo.pe.kr/cafe/ab09bd49acd8c1b9f95f45b3d40e6c26",
+  "이디야 명동퍼시픽호텔점의 퇴계로20길 2 영업 정보 https://www.siksinhot.com/P/1896431"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z19 · -13_-1",
+   "seen": "북쪽 길 두 갈래가 만나는 지점이 정면이다. 양끝이 꺾인 앞채 왼쪽에 송풍구가 큰 원통 두 통과 파란 원통이 있다. 길고 좁은 격자 지붕 뒤로 중앙 옥상 정원과 왼쪽의 밝은 옥탑, 작은 송풍구 한 쌍이 보인다. 뒤에는 황갈색으로 긴 벽이 선다. 두 원통 옆으로 길쭉한 짙은 판과 ㄱ자로 꺾이는 흰 덮개가 보인다. 정원은 사진 가운데보다 오른쪽으로 치우친다. 왼쪽 옥탑은 뒤쪽으로 폭이 넓어진다."
+  },
+  {
+   "face": "북쪽 사거리",
+   "source": "https://4travel.jp/travelogue/10781285",
+   "seen": "왼쪽 옥탑의 흰 영문과 아래 한국어 이름, 넓은 띠창 두 줄, 위로 창 일곱 칸씩 다섯 줄이 보인다.",
+   "url": "https://cdn.4travel.jp/img/tcs/t/album/lrg/10/78/12/lrg_10781285.jpg?updated_at=1370785964"
+  },
+  {
+   "face": "동쪽 모서리에서 달려오는 길",
+   "source": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=99262",
+   "seen": "동쪽 짧은 창 여덟 곳, 정면으로 꺾이는 둥근 열주와 양끝의 금속 테가 보인다. 현관 위로 가운데가 높은 삼각형이 있다.",
+   "url": "https://tong.visitkorea.or.kr/cms/resource/58/1363558_image2_1.jpg"
+  },
+  {
+   "face": "북서쪽 길",
+   "source": "https://note.com/yzrhc/n/nea5667395fe5",
+   "seen": "고층부가 뒤로 꺾이는 오른쪽 띠와 왼쪽 옥탑 돌벽의 줄눈, 저층부 오른쪽 커피점. 일시적으로 걸린 광고는 그리지 않았다.",
+   "url": "https://assets.st-note.com/img/1730301417-lvrLJmexD15Sg6Pncq4tQNh9.jpg?width=1200"
+  },
+  {
+   "face": "현관 야간",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "계단 양옆에 조명 기둥 두 개가 선다. 차양에 원형 표장과 PACIFIC HOTEL, 오른쪽 두 면에 HOLLYS COFFEE가 있다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10240045"
+  },
+  {
+   "face": "호텔 등급 사진",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "정면 낮은 곳에 한글 퍼시픽호텔 글자와 그 왼쪽의 둥근 표장, 유리문을 확인했다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10240044"
+  },
+  {
+   "face": "정면과 현재 커피점",
+   "source": "https://www.tripadvisor.com/Hotel_Review-g294197-d455976-Reviews-Pacific_Hotel-Seoul.html",
+   "seen": "건물 한글 이름과 작은 깃발, 삼각형 간판과 EDIYA COFFEE가 한 화면에 보인다.",
+   "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/33/3e/8a/88/caption.jpg?h=1600&s=1&w=1600"
+  },
+  {
+   "face": "정면 야간",
+   "source": "https://travel.rakuten.co.jp/HOTEL/30528/30528.html",
+   "seen": "두 간판의 길이와 밝은 창, 차양 밑에서 입구로 오르는 계단이 보인다.",
+   "url": "https://trvimg.r10s.jp/share/image_up/30528/origin/8aa98b4c8ec80d720b43a599eed6b83207762dca.47.1.26.2.jpg?fit=inside%7C600%3A%2A"
+  },
+  {
+   "face": "남쪽 뒤편과 서쪽 안쪽, 동쪽 뒷부분",
+   "seen": "사진 없음"
+  }
+ ]
+}

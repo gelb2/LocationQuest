@@ -5,6 +5,7 @@ import { lescapeHotel } from './lescape-hotel.js';
 import { l7Myeongdong } from './l7-myeongdong.js';
 import { lotteCityMyeongdong } from './lotte-city-myeongdong.js';
 import { royalHotelSeoul } from './royal-hotel-seoul.js';
+import { pacificHotel } from './pacific-hotel.js';
 
 export const hotel4 = {
   'koreana-hotel': koreanaHotel,
@@ -13,4 +14,5 @@ export const hotel4 = {
   'l7-myeongdong': l7Myeongdong,
   'lotte-city-myeongdong': lotteCityMyeongdong,
   'royal-hotel-seoul': royalHotelSeoul,
+  'pacific-hotel': pacificHotel,
 };
