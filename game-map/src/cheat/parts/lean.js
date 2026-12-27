@@ -10,4 +10,5 @@ export const leanListed = [
   { id: 'idle.lists', name: '멈춘 잔해와 쓰지 않는 절단 자리를 매 장 훑지 않기, 화면 같음', acts: ['idleLists'], apart: ['act effectSync'] },
   { id: 'desk.span', name: '맥에서도 1화소보다 좁은 면을 빼기(휴대폰의 첫 화면과 같은 규칙), 가는 선이 조금 달라짐', acts: ['deskSpan'] },
   { id: 'wall.pow', name: '벽 색의 거듭제곱을 화소 대신 꼭짓점에서 셈하기, 화면 같음', acts: ['wallPow'], apart: ['walls'] },
+  { id: 'cloud.core', name: '신의 지팡이 구름의 불투명한 가운데를 깊이에 먼저 적기, 화면 같음', acts: ['cloudCore'], apart: ['rodCloud'] },
 ];
