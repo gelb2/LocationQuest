@@ -1,0 +1,124 @@
+{
+ "v": 1,
+ "name": "엘리에나 호텔",
+ "landmark": "seoul-eliena-hotel",
+ "building": "gis_buildings/11680000186050",
+ "facing": 69.03,
+ "floors": 15,
+ "heightM": 54.9,
+ "table": [
+  {
+   "part": "본관",
+   "size": "폭 30.8m, 깊이 46.1m, 15층",
+   "finish": "호텔과 안쪽 낮은 동",
+   "basis": "수치지도 B0010000000RIMS32, 대장 1024117972, OSM 1434826270",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "주차동",
+   "size": "폭 22.1m, 깊이 34.9m, 5층",
+   "finish": "한쪽이 잘린 오각형",
+   "basis": "수치지도 B0010000000RIM9HX, 브이월드 11680000199720",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "앞동 폭 30.8m, 깊이 약 19.8m, 가운데 녹색 면 약 14 × 11m",
+   "finish": "밝은 테두리와 양끝의 설비",
+   "basis": "브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "12~13층 각 567㎡, 14층 636.1㎡, 15층 86.3㎡",
+   "finish": "14층에 식당, 꼭대기에 공조기실이 있다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "논현로 정면",
+   "size": "폭 약 30.8m, 가운데 들어간 부분 21.5m",
+   "finish": "창과 금속 띠를 나누고, 다섯 줄에 안쪽 모서리와 천장을 둔다.",
+   "basis": "논현로에서 본 낮·밤 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "호텔 이름과 현관",
+   "size": "가운데 돌판 폭 약 5.3m, 아치 지름 약 2.6m",
+   "finish": "가운데 위아래 두 줄과 옆면 위의 한 줄을 나눠 단다. 아래층 금속판은 구멍 사이로 뒤쪽 벽이 드러난다.",
+   "basis": "정면과 옆면, 왼쪽 모서리의 사진",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "eliena-hotel",
+   "at": [
+    -222.54,
+    0,
+    23.48
+   ],
+   "turn": 1.9368
+  }
+ ],
+ "ground": "조각 -8_5의 기준 높이 48.55m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -2.87~+1.92m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 1024117972  지상 15층, 높이 54.9m",
+  "브이월드 11680000186050·11680000199720",
+  "수치지도 뉴힐탑호텔 B0010000000RIMS32와 뉴힐탑호텔주차빌딩 B0010000000RIM9HX",
+  "OpenStreetMap way/1434826270, 논현로 앞 15층 바닥 485㎡",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=1473)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1168010800101520000"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z18 · -8_5",
+   "seen": "논현로에서 멀어질수록 양쪽이 좁아진다. 맨 앞 옥상에 초록색 직사각형과 둥글게 꺾이는 밝은 테두리가 보인다. 뒤쪽 연회장에 어두운 덮개가 있고, 주차동은 황백색 지붕 한 귀퉁이가 비스듬하다. 주차동의 왼쪽 끝은 뒤에서 10m 정도 띄우고 긴 네모 칸이 따로 있다."
+  },
+  {
+   "face": "논현로 건너 정면",
+   "source": "https://www.iwedding.co.kr/contents/detail/43191",
+   "seen": "유리 띠와 회색 금속판이 번갈아 놓인다. 위쪽 가운데가 다섯 줄만큼 안으로 들어가고, 아래 두 줄에 유리 난간이 있다. 오른쪽 끝은 주차 진입로다. 낮에 정면 가운데의 창 사이 금속띠와 유리를 나눠 쟀다. 금속띠 1,789화소의 RGB 중앙값은 115·140·151, 유리 1,236화소는 127·152·176이다.",
+   "url": "https://iwedding.co.kr/center/pic/plaza_post/data/3530339325_jGzAY2Xl_EC9798EBA6ACEC9790EB8298EC99B8EAB480.jpg"
+  },
+  {
+   "face": "출입구 정면에서 위를 본 사진",
+   "source": "https://in.trip.com/hotels/seoul-hotel-detail-96125453/hotel-eliena-seoul-gangnam/review.html",
+   "seen": "회색 기둥, 중앙의 아치와 겹테, 두 줄의 HOTEL ELIENA, 짧은 검은 벽등, 띠마다 뚫린 무늬. 아치 옆 금속판 밝은 면 2,190화소는 RGB 중앙값이 146·144·143이다.",
+   "url": "https://ak-d.tripcdn.com/images/1mc3w12000hnhcysh0F7D.jpg"
+  },
+  {
+   "face": "입구를 왼쪽에서 본 밤 사진",
+   "source": "https://www.tripadvisor.co.kr/Hotel_Review-g294197-d3154945-Reviews-Hotel_Eliena-Seoul.html",
+   "seen": "따뜻한 금속색 글자와 벽등. 기둥 사이 금속판의 구멍으로 빛이 샌다.",
+   "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/28/55/4e/a8/645.jpg?h=-1&s=1&w=700"
+  },
+  {
+   "face": "논현로 쪽 모서리에서 옆면을 본 밤 사진",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "꼭대기 가운데 한 줄의 흰 HOTEL ELIENA와 두 개의 어두운 세로띠, 층을 두르는 금빛 윗선과 좁은 창.",
+   "url": "https://www.hotelrating.or.kr/api/image/10389216"
+  },
+  {
+   "face": "왼쪽 옆면, 큰길 반대쪽, 연회장과 주차동의 옆과 뒤, 오른쪽 저층의 이웃 집에 가린 부분",
+   "seen": "사진 없음"
+  }
+ ],
+ "includes": [
+  "gis_buildings/11680000199720"
+ ]
+}
