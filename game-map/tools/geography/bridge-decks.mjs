@@ -6,12 +6,12 @@
 // 조각마다 drop(그리지 않을 상판의 자료 번호), level(조각마다 다르게 적힌 높이를 맞추거나 큰 다리를 올린 상판 높이, m),
 // rise(고가의 차례 번호 → 단면마다 올린 값, cm),
 // ramps([반폭, x, z, 높이, x, z, 높이, …], cm)와 같은 꼴의 banks(고가 끝에 이어진 땅 위 길의 좁은 둑),
-// dips(올리지 못한 큰 다리 밑으로 낮춘 간선도로)를 적는다. 이웃 조각에 걸친 진입로는 닿는 조각에 모두 적어 경계가 맞는다.
+// arms([[외곽 x, z, …], [길 x, z, 높이, …], …], cm: 외곽이 기록된 접속교. approach-faces.json), dips(올리지 못한 큰 다리 밑으로 낮춘 간선도로)를 적는다. 이웃 조각에 걸친 진입로는 닿는 조각에 모두 적어 경계가 맞는다.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { boxOf } from '../../src/mapped/area-index.js';
-import { deckKey, edgeDistance, withBridges } from '../../src/mapped/bridge-grade.js';
+import { bakedArms, deckKey, edgeDistance, withBridges } from '../../src/mapped/bridge-grade.js';
 import { tileLayers, tileScene } from '../../src/mapped/load-tiles.js';
 import { containsPoint } from '../../src/mapped/polygon-coverage.js';
 import { roadIsFootpath } from '../../src/mapped/road-roles.js';
@@ -47,7 +47,7 @@ for (const id of Object.keys(index.tiles)) {
   // 762조각을 한꺼번에 쥔다. 상판과 길 높이에 쓰지 않는 건물·나무·가로 시설을 버리지 않으면 4GB를 쓴다. 땅 높이를 바꾸는 건물은 경기광주 터미널 하나이고 서울 조각에는 없다.
   data.structures = { buildings: [] }; data.vegetation = { trees: [] }; data.street = { roadSurfaces: data.street.roadSurfaces };
   const [east, south] = id.split('_').map(Number), out = ([x, z]) => [x + (east + .5) * size, z + (south + .5) * size];
-  const tile = { id, out, data, own: { drop: [], level: {}, ramps: [], banks: [], dips: [] } };
+  const tile = { id, out, data, own: { drop: [], level: {}, ramps: [], banks: [], arms: [], dips: [] } };
   tile.decks = data.mobility.bridges.filter(deck => !deck.stones).map(deck => {
     const spans = (deck.lanes ?? []).flatMap(([, line]) => line.length > 1 ? [[line[0], line.at(-1)]] : []), long = ([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
     const [a, b] = (spans.length ? spans : deck.ring.slice(1).map((p, at) => [deck.ring[at], p])).toSorted((p, q) => long(q) - long(p))[0];
@@ -226,8 +226,18 @@ function room({ half, points }, near, own = [], flank = .6) {
   }
   return most;
 }
-const banks2 = [];
+const banks2 = [], arms = [], faces = JSON.parse(readFileSync(new URL('./approach-faces.json', import.meta.url)));
 let short = 0;
+/** 외곽이 기록된 접속교는 외곽 전체를 길의 높이로 올린다. 함께 내려가지 않는 차도(`own`이 아닌 것)를 1.5m 넘게 덮으면 자료끼리 어긋난 것이라 멈춘다. */
+function arm(ring, runs, near, own) {
+  const cm = value => Math.round(value * 100), row = [ring.flat().map(cm), ...runs.map(({ points }) => points.flat().map(cm))], [{ box, level }] = bakedArms([row]), shape = { ring, holes: [] };
+  for (const tile of near) for (const road of tile.roads) if (!own.includes(road.id)) for (const q of finely(road.line, 1)) {
+    if (!inBox(q, box) || !containsPoint(shape, q)) continue;
+    const top = level(...q), ground = height(q);
+    if (top !== undefined && ground !== undefined && top - ground > 1.5) throw new Error(`접속교가 차도 ${road.id}를 덮는다: ${q.map(value => value.toFixed(1))} ${top.toFixed(1)}m, 땅 ${ground.toFixed(1)}m`);
+  }
+  arms.push({ box, row });
+}
 /** 상판 끝에서 `way`와 함께 떠났다가 갈림길에서 갈라지는 다른 갈래들(1m 간격)과 그 반폭. */
 function forks({ at: [x, z], ways }, way, near) {
   const turn = way.findIndex(p => Math.hypot(p[0] - x, p[1] - z) < 1), far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -248,6 +258,7 @@ for (const end of ends) {
   if (ramps.length === before || !side && (path || deck.lasting)) continue;
   const fork = FORKS.get(deck.id);
   if (fork) for (const other of forks(fork, way, around(tile))) descend(deck, other.path, other.half, tile, decks, 16, true, true);
+  if (fork && faces[deck.id]) { arm(faces[deck.id], ramps.splice(before), around(tile), fork.ways); short++; continue; }
   for (const bank of ramps.splice(before)) {
     const wide = room(bank, around(tile), fork?.ways);
     if (wide >= Math.min(2, bank.half)) { banks2.push({ ...bank, half: wide }); short++; }
@@ -308,8 +319,16 @@ for (const [key, rows, reach] of [['ramps', ramps, 9], ['banks', banks2, 3], ['d
     tile.own[key].push([cm(half), ...points.flatMap(([px, pz, y]) => [cm(px - ox), cm(pz - oz), cm(y)])]);
   }
 }
+for (const { box: [west, north, east, south], row: [ring, ...paths] } of arms) {
+  for (let x = Math.floor(west / size); x <= Math.floor(east / size); x++) for (let z = Math.floor(north / size); z <= Math.floor(south / size); z++) {
+    const tile = city.get(x + '_' + z);
+    if (!tile) continue;
+    const [ox, oz] = tile.out([0, 0]).map(cm), here = (values, each) => values.map((value, i) => i % each === 0 ? value - ox : i % each === 1 ? value - oz : value);
+    tile.own.arms.push([here(ring, 2), ...paths.map(path => here(path, 3))]);
+  }
+}
 for (const [id, { own }] of city) {
-  const row = { ...own.drop.length && { drop: own.drop }, ...Object.keys(own.level).length && { level: own.level }, ...own.rise && { rise: own.rise }, ...own.ramps.length && { ramps: own.ramps }, ...own.banks.length && { banks: own.banks }, ...own.dips.length && { dips: own.dips } };
+  const row = { ...own.drop.length && { drop: own.drop }, ...Object.keys(own.level).length && { level: own.level }, ...own.rise && { rise: own.rise }, ...own.ramps.length && { ramps: own.ramps }, ...own.banks.length && { banks: own.banks }, ...own.arms.length && { arms: own.arms }, ...own.dips.length && { dips: own.dips } };
   if (Object.keys(row).length) out[id] = row;
 }
 const path = new URL('../../src/world-real/bridges.json', import.meta.url), text = JSON.stringify(withLinks(out, index.grid)) + '\n';

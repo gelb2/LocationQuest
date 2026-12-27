@@ -1,5 +1,6 @@
 import { areaIndex } from '../mapped/area-index.js';
 import { aside } from '../mapped/aside.js';
+import { brinks } from '../mapped/bridge-grade.js';
 import { deckLanes } from '../mapped/deck-roads.js';
 import { GeometryBatch, addBatch, ownership } from './geometry.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
@@ -61,8 +62,9 @@ export function paintLine(batch, line, ground, width, dash, off) {
   }
 }
 
-/** A convex piece of painted mark (a direction arrow's shaft or head), laid on the ground facing up as paintLine's strokes do. */
-export function paintPiece(batch, points, ground) {
+/** A convex piece of painted mark (a direction arrow's shaft or head), laid on the ground facing up as paintLine's strokes do. A piece that hangs over a `brink` is left out. */
+export function paintPiece(batch, points, ground, brink) {
+  if (brink && points.some(([x, z], i) => { const [u, w] = points[(i + 1) % points.length], count = Math.ceil(Math.hypot(u - x, w - z) / fine); return Array.from({ length: count }, (_, part) => part / count).some(t => brink(x + (u - x) * t, z + (w - z) * t)); })) return;
   const area = points.reduce((sum, [x, z], i) => { const [u, w] = points[(i + 1) % points.length]; return sum + x * w - z * u; }, 0);
   const ring = (area > 0 ? points : [...points].reverse()).map(([x, z]) => [x, ground(x, z) + paintLift, z]);
   for (let i = 1; i + 1 < ring.length; i++) batch.triangle(ring[0], ring[i], ring[i + 1]);
@@ -119,14 +121,14 @@ function medianRails(metal, caps, line, ground, inBox = () => true) {
 
 /** Stones along the edge of a footway where it meets the carriageway. They stop at crossings.
  * Only the stones whose middle lies in `inBox` are made; a footway whose bounds miss `box` is passed over. Yields every few footways. */
-function* kerbSteps(batch, sidewalks, carriageway, crossing, door, ground, box, inBox) {
+function* kerbSteps(batch, sidewalks, carriageway, crossing, door, ground, box, inBox, brink) {
   let looked = 0;
   for (const { ring } of sidewalks) {
     if (++looked % 64 === 0) yield;
     if (box && !nearBox(ring, box)) continue;
     for (let first = 1; first < ring.length; first += 200) {
       if (first > 1) yield;
-      kerbRing(batch, ring, first, Math.min(ring.length, first + 200), carriageway, crossing, door, ground, inBox);
+      kerbRing(batch, ring, first, Math.min(ring.length, first + 200), carriageway, crossing, door, ground, inBox, brink);
     }
   }
 }
@@ -143,7 +145,7 @@ function nearBox(ring, box) {
 // 경계석의 단면: [차도 쪽으로 나간 거리, 올라온 높이]. 돌 하나의 두 끝에 놓는 꼭짓점 자리는 돌마다 다시 쓴다.
 const kerbProfile = [[.10, -.06], [.08, .11], [-.10, .12], [-.42, -.02]];
 const corners = kerbProfile.map(() => [[0, 0, 0], [0, 0, 0]]);
-function kerbRing(batch, ring, first, end, carriageway, crossing, door, ground, inBox) {
+function kerbRing(batch, ring, first, end, carriageway, crossing, door, ground, inBox, brink) {
   for (let index = first; index < end; index++) {
     const a = ring[index - 1], b = ring[index], length = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (length < .15) continue;
@@ -155,14 +157,14 @@ function kerbRing(batch, ring, first, end, carriageway, crossing, door, ground, 
       if (!inBox(x, z) || door(x, z)) continue;
       const side = carriageway(x + nx * .45, z + nz * .45) ? 1 : carriageway(x - nx * .45, z - nz * .45) ? -1 : 0;
       if (!side || crossing(x + nx * side * .9, z + nz * side * .9)) continue;
+      // No kerb runs down the side of a bank.
+      if (brink && [[px, pz], [x, z], [qx, qz]].some(([u, w]) => kerbProfile.some(([out]) => brink(u + nx * side * out, w + nz * side * out)))) continue;
       const first = ground(px, pz), second = ground(qx, qz);
       for (let k = 0; k < kerbProfile.length; k++) {
         const out = kerbProfile[k][0], lift = kerbProfile[k][1], p = corners[k][0], q = corners[k][1];
         p[0] = px + nx * side * out; p[1] = first + lift; p[2] = pz + nz * side * out;
         q[0] = qx + nx * side * out; q[1] = second + lift; q[2] = qz + nz * side * out;
       }
-      // No kerb runs down the side of a bank.
-      if (Math.abs(corners[0][0][1] - corners[3][0][1]) + Math.abs(corners[0][1][1] - corners[3][1][1]) > 1.1) continue;
       for (let face = 1; face < corners.length; face++) {
         const c = corners[face - 1][0], d = corners[face - 1][1], e = corners[face][0], f = corners[face][1];
         if (side > 0) { batch.triangle(c, d, e); batch.triangle(d, f, e); }
@@ -186,15 +188,15 @@ const lines = {
   yellow: ['yellow', .15], 'yellow-dashed': ['yellow', .15, [3, 8]], bus: ['blue', .2],
 };
 
-export function assembleRoadPaint(group, { mobility, street }, ground, mats) {
-  const off = street && footwayPaint(street);
+export function assembleRoadPaint(group, data, ground, mats) {
+  const { mobility, street } = data, footway = street && footwayPaint(street), brink = brinks(data, ground), off = brink ? (x, z) => footway?.(x, z) || brink(x, z) : footway;
   const [white, yellow, blue] = [mats.laneWhite, mats.laneYellow, mats.laneBlue].map(paint => new GeometryBatch({ paint })), batches = { white, yellow, blue };
   for (const road of mobility.roads) {
     for (const stretch of road.middles ?? []) markStretch({ white, yellow }, stretch, ground);
     for (const { type, points } of road.markings ?? []) {
       if (type === 'fill') {
         const middle = axis => points.reduce((sum, point) => sum + point[axis], 0) / points.length;
-        if (!off?.(middle(0), middle(1))) paintPiece(white, points, ground);
+        if (!off?.(middle(0), middle(1))) paintPiece(white, points, ground, brink);
         continue;
       }
       // Painted words come from road-text.js, which draws their letters.
@@ -212,7 +214,8 @@ export function assembleRoadPaint(group, { mobility, street }, ground, mats) {
 
 /** Kerbs and the railings between the lanes, which cannot be made out past the reach of small parts.
  * Returns steps that make those whose middle lies in a square `[x0, z0, x1, z1]` (all of them without one); a side at ±Infinity is open. */
-export function roadEdges({ mobility, street, surface }, ground) {
+export function roadEdges(data, ground) {
+  const { mobility, street, surface } = data, brink = brinks(data, ground);
   let carriageway, crossing, sidewalks, door, water;
   return function* (group, mats, box) {
     if (!sidewalks) {
@@ -230,7 +233,7 @@ export function roadEdges({ mobility, street, surface }, ground) {
     for (const road of mobility.roads) if (road.divider) medianRails(metal, caps, road.divider, ground, dry);
     for (const { role, path } of street.fences) if (role === 'median') medianRails(metal, caps, path, ground, dry);
     yield;
-    yield* kerbSteps(stones, sidewalks, carriageway, crossing, door, ground, box, inBox);
+    yield* kerbSteps(stones, sidewalks, carriageway, crossing, door, ground, box, inBox, brink);
     const edge = addBatch(group, stones, mats.kerb);
     if (edge) edge.name = 'Road kerbs';
     for (const [batch, material] of [[metal, mats.darkMetal], [caps, mats.laneYellow]]) {
