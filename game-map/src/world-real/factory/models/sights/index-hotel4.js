@@ -16,6 +16,7 @@ import { fourPointsGangnam } from './four-points-gangnam.js';
 import { elienaHotel } from './eliena-hotel.js';
 import { acGangnam } from './ac-gangnam.js';
 import { samjungHotel } from './samjung-hotel.js';
+import { rivieraSeoul } from './riviera-seoul.js';
 
 export const hotel4 = {
   'koreana-hotel': koreanaHotel,
@@ -35,4 +36,5 @@ export const hotel4 = {
   'eliena-hotel': elienaHotel,
   'ac-gangnam': acGangnam,
   'samjung-hotel': samjungHotel,
+  'riviera-seoul': rivieraSeoul,
 };
