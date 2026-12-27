@@ -105,7 +105,7 @@ This is an absolute rule (user directive, 2026-12-28). Every object placed in th
 | Sky | | From 0 m: one picture baked when the world opens | None. Drawn after opaque objects and hidden by depth |
 | Explosions, smoke, fire | One read below 48 px | Below 16 px | Size and number unchanged |
 
-Why the ridges do not end at 560 m: they are scenery like the sky, not objects in the battle area, and Bugaksan must rise above the horizon behind Gwanghwamun. All four conditions apply to them as to every other kind. Occlusion is tested for each of 16 compass sectors.
+Why the ridges do not end at 560 m: they are scenery like the sky, not objects in the battle area, and Bugaksan must rise above the horizon behind Gwanghwamun. All four conditions apply to them as to every other kind. Occlusion is tested for each of 16 compass sectors. The outline of N Seoul Tower, which stands on Namsan when the hill is past the draw distance, is part of the [ridge line](#fog-and-draw-distance) and follows the ridge end.
 
 On 2026-12-28 one lap of an Euljiro battle (20 enemies, 104 to 113 wrecks, 40 destroyed buildings) was counted in Node. In the segment with the farthest camera, 0.30 million of the 2.29 million triangles sent per frame covered more than half a pixel. Wrecks took 1,024 draw calls and 1.39 million triangles, of which 32 thousand covered more than half a pixel. With a low camera (angle 0.08 to 0.36), 74% to 92% of the triangles in building cells at seven downtown sites were completely hidden by other buildings.
 
