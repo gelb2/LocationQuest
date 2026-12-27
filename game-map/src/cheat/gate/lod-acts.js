@@ -8,6 +8,10 @@ import { aside } from '../../shared/draw-counts.js';
 import { lodSeconds, unitLevel } from '../../world-real/lod.js';
 import { openCards } from './cards.js';
 import { openEscortActs } from './escort-acts.js';
+import { farGround } from './far-ground.js';
+import { farGlass, farWalls } from './far-walls.js';
+import { openRepaint } from './repaint.js';
+import { openSolidOrder } from './solid-order.js';
 import { openUnitCards } from './unit-cards.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lod-acts');
@@ -19,7 +23,8 @@ const namesOf = { wrecks: ['unitEye', 'wreckLowest', 'wreckHalf', 'wreckCard'], 
 const inside = [Infinity, 160, 0];
 
 /** `count(이름, 수)` 는 실제로 바뀐 수를 센다. 적의 사본은 게임이 검사용으로 내놓은 `__battle.units` 에서 읽는다. */
-export function openLodActs({ renderer, acts, count, root }) {
+export function openLodActs(kit) {
+  const { renderer, acts, count, root } = kit, paint = openRepaint(kit, { wallFar: farWalls, wallGlass: farGlass, groundFar: farGround }), order = openSolidOrder(kit), maps = [paint, order];
   const { info } = renderer, sheets = openCards({ renderer, root }), cards = openUnitCards(sheets), escorts = openEscortActs({ acts, count, cards: sheets });
   const { units, field } = globalThis.__battle ?? {}, known = new WeakMap(), burnt = new Set(), steered = new Map();
   let tally = blank(), doubled = 0, seen = 0, active = false, restore;
@@ -80,14 +85,14 @@ export function openLodActs({ renderer, acts, count, root }) {
     restore = () => { if (own) units.roll = plain; else delete units.roll; };
   }
   return {
-    has: name => unitNames.has(name) ? Boolean(units?.owner) : escorts.has(name),
-    changed() { escorts.changed(); for (const name of cardNames) if (acts.has(name)) shoot(name); active = [...unitNames].some(name => acts.has(name)); if (units?.owner && seen) align(true); },
+    has: name => unitNames.has(name) ? Boolean(units?.owner) : escorts.has(name) ?? paint.has(name) ?? order.has(name),
+    changed() { escorts.changed(); for (const each of maps) each.changed(); for (const name of cardNames) if (acts.has(name)) shoot(name); active = [...unitNames].some(name => acts.has(name)); if (units?.owner && seen) align(true); },
     /** 임포스터의 그림은 바퀴를 시작하기 전에 찍는다. */
-    ready(wanted) { escorts.ready(wanted); for (const name of cardNames) if (wanted.has(name)) shoot(name); },
+    ready(wanted) { escorts.ready(wanted); for (const each of maps) each.ready(wanted); for (const name of cardNames) if (wanted.has(name)) shoot(name); },
     /** 그릴 목록을 만든 뒤 부른다. */
     frame(list) {
       doubled = 0;
-      escorts.frame(list);
+      escorts.frame(list); order.frame(list);
       if (!units?.owner) return;
       tally.frames++;
       sort(); cards.begin();
@@ -123,11 +128,12 @@ export function openLodActs({ renderer, acts, count, root }) {
       const { frames, changed, levels, cards: taken, fades, extra, most, calls, callsMost, plainCalls } = tally, share = (sum, n) => n ? Math.round(sum / n * 10) / 10 : null;
       tally = blank();
       return {
+        first: share(order.told(), frames) ?? 0,
         changed, levels: Object.fromEntries(Object.entries(levels).map(([kind, list]) => [kind, list.map(n => share(n, frames) ?? 0)])),
         cards: Object.fromEntries(Object.entries({ ...taken, escorts: escorts.told() }).map(([kind, n]) => [kind, share(n, frames) ?? 0])),
         twice: { frames: fades, meshes: share(extra, fades), most, calls: share(calls, fades), callsMost }, plain: { frames: frames - fades, calls: share(plainCalls, frames - fades) },
       };
     },
-    close() { escorts.close(); for (const [copy, { see }] of steered) copy.see = see; steered.clear(); restore?.(); restore = undefined; cards.close(); sheets.close(); },
+    close() { for (const each of maps.toReversed()) each.close(); escorts.close(); for (const [copy, { see }] of steered) copy.see = see; steered.clear(); restore?.(); restore = undefined; cards.close(); sheets.close(); },
   };
 }

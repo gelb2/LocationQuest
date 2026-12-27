@@ -5,7 +5,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
+import { farGround } from './cheat/gate/far-ground.js';
 import { openLeanActs } from './cheat/gate/lean-acts.js';
+import { openRepaint } from './cheat/gate/repaint.js';
 import { wetCells, wetReach } from './cheat/gate/wet-cells.js';
 import { clashes, overlaps, switchOf } from './cheat/parts/kinds.js';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
@@ -40,11 +42,11 @@ const eye = new THREE.PerspectiveCamera(44, 1440 / 663, 1, 2000);
 eye.position.set(0, 60, 620); eye.lookAt(0, 0, 0); eye.updateMatrixWorld();
 
 /** 구간을 고르는 게임의 코드(part-spans.js)와 치트를 이은 그리개. 보낸 재질과 삼각형을 남긴다. */
-function stage(tiles) {
+function stage(tiles, far = false) {
   const sent = [], texts = new Map(), counts = {}, acts = new Set(), scene = new THREE.Scene(), known = new WeakMap();
   const multi = { multiDrawElementsWEBGL(_mode, sizes, _a, _type, starts, _b, drawn) { for (let i = 0; i < drawn; i++) for (let k = 0; k < sizes[i]; k += 3) sent.at(-1).triangles.push(starts[i] / 4 + k); } };
   const gl = { getExtension: () => multi, drawElements() { throw new Error('구간 없이 그렸다'); }, drawArrays() {} };
-  const renderer = { info: { update() {} }, getContext: () => gl, getRenderTarget: () => ({ height: 663 }), properties: { get: material => { if (!known.has(material)) known.set(material, {}); return known.get(material); } },
+  const renderer = { info: { update() {}, render: {} }, getContext: () => gl, getRenderTarget: () => ({ height: 663 }), properties: { get: material => { if (!known.has(material)) known.set(material, {}); return known.get(material); } },
     renderBufferDirect(_camera, _from, geometry, material) {
       const key = material.customProgramCacheKey();
       if (!texts.has(key)) { const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }; material.onBeforeCompile(shader, renderer); texts.set(key, shader); }
@@ -55,9 +57,11 @@ function stage(tiles) {
   const { renderBufferDirect } = renderer, sender = spanSender(renderer), base = renderer.renderBufferDirect;
   for (const { slot } of tiles) sender.attach(slot.groundMesh);
   const lean = openLeanActs({ renderer, battle: {}, acts, count: (name, n = 1) => { counts[name] = (counts[name] ?? 0) + n; }, root: () => scene, tiles: () => tiles });
+  // 먼 땅의 식을 바꾸는 스위치(ground.far)는 이 스위치보다 나중에 열려 바깥에서 끼어든다(gate/switches.js).
+  const kit = { renderer, acts, count: (name, n = 1) => { counts[name] = (counts[name] ?? 0) + n; } }, paint = far && openRepaint(kit, { groundFar: farGround });
   return {
-    lean, counts, texts, renderer, base, renderBufferDirect,
-    turn(...names) { acts.clear(); for (const name of names) acts.add(name); lean.changed(); },
+    lean, paint, counts, texts, renderer, base, renderBufferDirect,
+    turn(...names) { acts.clear(); for (const name of names) acts.add(name); lean.changed(); paint?.changed?.(); },
     /** three.js 가 메시 하나를 그리는 차례. */
     draw({ slot: { groundMesh: mesh } }, from = scene) {
       mesh.onBeforeRender(renderer, from, eye, mesh.geometry, mesh.material, null);
@@ -122,6 +126,21 @@ test('게임이 이미 칸을 나눠 그리는 판과 그림자, 물가의 재�
   const other = tileOf([river]), second = stage([other]);
   second.turn('groundDry');
   assert.equal(second.draw(other, null)[0].material, other.slot.ground.terrain, '그림자');
+});
+test('먼 땅의 식을 바꾸는 ground.far 와 함께 켜면 두 고침이 모두 들고, 미리 엮은 뒤에는 새 셰이더가 없다', () => {
+  const tile = tileOf([river]), { lean, paint, turn, draw, counts, texts } = stage([tile], true), [off] = draw(tile);
+  for (const each of [lean, paint]) each.ready(new Set(['groundDry', 'groundFar']));
+  draw(tile);
+  const { size } = texts;
+  turn('groundDry', 'groundFar');
+  const both = draw(tile), [dry, wet] = both.map(({ key }) => texts.get(key).fragmentShader), stock = discards(THREE.ShaderLib.standard.fragmentShader);
+  assert.deepEqual([both.length, both.map(({ color, depth }) => color && depth), order(both), texts.size], [2, [true, true], order([off]), size]);
+  assert.deepEqual([dry, wet].map(text => [discards(text) - stock, text.includes('float groundFar')]), [[0, true], [2, true]]);
+  assert.ok(counts.groundDry > 0 && counts.groundFar > 0);
+  turn('groundDry');
+  assert.ok(draw(tile).every(({ key }) => !texts.get(key).fragmentShader.includes('float groundFar')));
+  assert.equal(texts.size, size);
+  paint.close(); lean.close();
 });
 test('닫으면 그리개가 처음 것으로 돌아오고, 조각의 재질을 지우면 쌍둥이도 지운다', () => {
   const [one, two] = [tileOf([river]), tileOf([])], { lean, turn, draw, renderer, base } = stage([one, two]);
