@@ -156,7 +156,7 @@ const stands = {
   samePaint: () => () => {}, cameraOcclusion: () => ({ dispose() {}, prepare() {}, *ownSteps() {}, add() {}, split() {}, release: tile => say('가림 놓기', tile.id), frame() {}, owner: () => 0 }),
   sheetUploader: () => ({ dispose() {}, each() {}, picture(picture, add, sent) { add({ texture: picture, bytes: 4 }); if (sent) add({ bytes: 1, run: sent }); } }),
   regionLight: () => ({ glow: 0, sun: { position: [0, 1, 0] }, pools: [] }),
-  loadFarGround: async () => { say('먼 땅 요청'); return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, reach: 9000, ridgeReach: 9000 }; },
+  loadFarGround: async () => { say('먼 땅 요청'); return { mesh: new THREE.Group(), dispose: () => say('먼 땅 놓기'), light() {}, update() {}, marks() {}, reach: 9000, ridgeReach: 9000 }; },
   loadFarHan: async () => ({ group: new THREE.Group(), uniforms: { hanCover: { value: null }, hanArea: { value: new THREE.Vector4() } }, dispose: () => say('먼 한강 놓기'), light() {}, update() {} }),
   farLandmarks: () => ({ group: new THREE.Group(), dispose: () => say('먼 명소 놓기'), light() {}, update() {} }),
   towerSite: [1e7, 1e7],

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Color, PerspectiveCamera } from 'three';
-import { boxOf, buildingsOf, buildSeoulBoxes } from '../tools/build-seoul-boxes.mjs';
-import { packBoxes, palette, unpackBoxes } from './world-real/far-box-file.js';
+import { buildingsOf, buildSeoulBoxes } from '../tools/build-seoul-boxes.mjs';
+import { boxOf, packBoxes, palette, unpackBoxes } from './world-real/far-box-file.js';
 import { makeFarGround, readBoxes } from './world-real/far-ground.js';
 import { farTones } from './world-real/far-tones.js';
 
@@ -96,13 +96,12 @@ test('상자는 한 번에 그리고, 색 번호 하나로 벽과 지붕의 색�
   const { bytes, ...info } = packBoxes(items), far = makeFarGround({ ...ground, boxes: info }, new Float32Array(129 ** 2), {}, unpackBoxes(bytes, info), [0, 0]);
   const mesh = far.mesh.getObjectByName('Far buildings'), camera = new PerspectiveCamera(50, 1, 1, 9000), target = { x: 5000, y: 0, z: 5000 };
   far.update(camera, target, { inner: 0, outer: 3000, cells: 0, corner: [0, 0], size: 960, shown: true });
-  const { farBox, farSide } = mesh.geometry.attributes;
-  assert.equal(mesh.geometry.instanceCount, 2);
-  assert.deepEqual([farBox.array[3], farBox.array[7]].sort((a, b) => a - b), [12, 300], '127.5m보다 높은 건물도 제 높이로 선다');
-  assert.equal(farSide.itemSize, 3);
+  const standing = mesh.geometry.userData.standing().sort((a, b) => a.height - b.height);
+  assert.deepEqual(standing.map(({ height }) => height), [12, 300], '127.5m보다 높은 건물도 제 높이로 선다');
+  assert.deepEqual([mesh.geometry.attributes.farBox.itemSize, mesh.geometry.attributes.farBox.array.BYTES_PER_ELEMENT], [3, 4], '상자 하나가 12바이트다');
   const shader = { uniforms: {}, vertexShader: 'void main() {\n#include <beginnormal_vertex>\n#include <begin_vertex>', fragmentShader: '#include <color_fragment>' };
   mesh.material.onBeforeCompile(shader);
-  const { x, y, z, w } = shader.uniforms.farWalls.value[farSide.array[2] >> 4];
+  const { x, y, z, w } = shader.uniforms.farWalls.value[standing[0].tone >> 4];
   assert.deepEqual([x, y, z, w], [.2, .1, .05, .4]);
   assert.equal(shader.uniforms.farWalls.value.length, 16);
   assert.equal(shader.uniforms.farRoofs.value.length, 16);
@@ -117,13 +116,13 @@ test('광주시의 상자는 색이 없어 전과 같은 색을 돌려 쓴다', 
 test('먼 상자의 밤 창은 상세 벽과 같은 비율, 색, 세기로 켜진다', () => {
   const ground = { west: 0, north: 0, span: 9600, picture: { size: 2 }, heights: { size: 129, pitch: 75 } };
   const { bytes, ...info } = packBoxes([{ east: 5000, north: -5000, width: 20, depth: 10, turn: 0, height: 30, wall: [.2, .1, .05], roof: [.1, .3, .1], share: .4 }]);
-  const far = makeFarGround({ ...ground, boxes: info }, new Float32Array(129 ** 2), {}, unpackBoxes(bytes, info), [0, 0], { windows: {} });
+  const far = makeFarGround({ ...ground, boxes: info }, new Float32Array(129 ** 2), {}, unpackBoxes(bytes, info), [0, 0]);
   const shader = { uniforms: {}, vertexShader: 'void main() {\n#include <beginnormal_vertex>\n#include <begin_vertex>', fragmentShader: '#include <color_fragment>\n#include <emissivemap_fragment>' };
   far.mesh.getObjectByName('Far buildings').material.onBeforeCompile(shader);
   const wall = readFileSync(new URL('./world-real/factory/facade-skin.js', import.meta.url), 'utf8'), number = (text, pattern) => Number(text.match(pattern)[1]);
   const [rooms, glass] = [/pane \* step\((\.\d+), fract\(tenant \* 7\.3\)\)/, /step\((\.\d+), room\)/].map(pattern => number(wall, pattern));
-  assert.equal(number(shader.fragmentShader, /step\((\.\d+), farRoom\) \* \.86/), rooms);
-  assert.equal(number(shader.fragmentShader, /step\((\.\d+), farRoom\) \* \(\.44/), glass);
+  assert.equal(number(shader.fragmentShader, /step\((\.\d+), tenant\) \* \.86/), rooms);
+  assert.equal(number(shader.fragmentShader, /step\((\.\d+), tenant\) \* \(\.44/), glass);
   const lamp = new Color('#fff1bf').toArray(), tint = (text, pattern) => text.match(pattern)[1].split(',').map(Number);
   const found = tint(shader.fragmentShader, /mix\(vec3\((1\.[^)]*)\)/), wanted = tint(wall, /emissive \* vec3\((1\.[^)]*)\) \* pane \* step/);
   wanted.forEach((value, i) => assert.ok(Math.abs(value * lamp[i] - found[i]) < .005));

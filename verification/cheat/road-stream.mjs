@@ -74,12 +74,13 @@ export async function nightStreets({ start, page, capture, record }) {
       const distant = (u, v) => {
         if (!active) return false;
         result.checks++;
-        const { farAim, farInner, farOuter, farCellCorner, farCellSize, farCells } = uniforms;
+        const { farAim, farInner, farOuter, farCellCorner, farCellSize, farCells, standRing } = uniforms, ring = standRing?.value;
         const distance = Math.hypot(u - farAim.value.x, v - farAim.value.y);
         if (distance > farOuter.value) return false;
         const i = Math.floor((u - farCellCorner.value.x) / farCellSize.value);
         const j = Math.floor((v - farCellCorner.value.y) / farCellSize.value);
-        return distance >= farInner.value || i < 0 || i > 4 || j < 0 || j > 4 ||
+        // 땅에서는 카메라 둘레의 원 안이 조각의 자리다(stand-ring.js).
+        return (ring?.y ? Math.hypot(u - ring.x, v - ring.z) >= ring.y : distance >= farInner.value) || i < 0 || i > 4 || j < 0 || j > 4 ||
           (farCells.value & (1 << (j * 5 + i))) === 0;
       };
       const hidden = !tile?.group.visible || tile.state !== 'built' || !tile.planned || distant(x, z);

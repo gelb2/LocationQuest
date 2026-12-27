@@ -1,6 +1,7 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshBasicMaterial, OrthographicCamera, Scene } from 'three';
 import { onPage } from '../gpu-arrays.js';
+import { drawRules } from '../shared/draw-rules.js';
 import { touch } from './picture-size.js';
 
 /** Retain the landing site and the nearby view. Reuse a hidden, distant slot first. */
@@ -94,24 +95,20 @@ export function planRetry(again) {
   };
 }
 
-/** 보는 지점의 조각을 가운데로 한 5 × 5 칸을 세어 `view` 에 적는다. `stands(x, z)` 는 칸 가운데에 화면에 선 조각이 있는지 답한다. 도시 밖에는 조각이 없다.
- * `missing` 은 그리는 끝 `end` 안에 선 조각이 없는 칸이 있는지다. 받는 거리로 정하면 그보다 멀고 그리는 끝보다 가까운 자리가 빈다. */
-export function farCells(view, target, size, end, stands) {
-  const { corner } = view, half = size / 2;
-  let cells = 0, missing = false;
-  for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) {
-    const x = corner[0] + (column + .5) * size, z = corner[1] + (row + .5) * size;
-    if (stands(x, z)) cells |= 1 << (row * 5 + column);
-    else if (Math.hypot(Math.max(0, Math.abs(x - target.x) - half), Math.max(0, Math.abs(z - target.z) - half)) < end) missing = true;
-  }
-  view.cells = cells; view.missing = missing;
+/** 보는 지점의 조각을 가운데로 한 5 × 5 칸을 세어 `view` 에 비트로 적는다. `stands(x, z)` 는 칸 가운데에 화면에 선 조각이 있는지 답한다. 도시 밖에는 조각이 없다. */
+export function farCells(view, size, stands) {
+  const { corner } = view;
+  let cells = 0;
+  for (let row = 0; row < 5; row++) for (let column = 0; column < 5; column++) if (stands(corner[0] + (column + .5) * size, corner[1] + (row + .5) * size)) cells |= 1 << (row * 5 + column);
+  view.cells = cells;
   return view;
 }
 
-/** 먼 땅과 상자, 한강, 먼 명소를 그릴지. 위에서 보거나 그리는 끝 안의 조각이 모자랄 때 그리고, 전투에서는 조각이 다 선 뒤 `since` 초를 더 둔다.
- * three.js 는 `visible` 이 거짓일 때만 건너뛰므로 늘 참이나 거짓으로 답한다. */
-export function farShown({ far, above, missing, battle, since }) {
-  return Boolean(far && (above || missing || battle && since < 1.25));
+/** 조각을 그리는 끝과 카메라 둘레의 원(stand-ring.js)의 반지름(m). 먼 땅이 왔으면 땅에서 볼 때 원 밖의 벽과 땅을 상자와 먼 땅이 맡고, 다리와 나무처럼 바꿔 줄 것이 없는 것은 안개가 다 덮는 끝(`end`)까지 조각이 그린다.
+ * 위에서 볼 때는 선 조각을 모두 그리고 원을 쓰지 않는다. 원은 그리는 끝보다 20m 안쪽이다. 그 끝은 보는 곳에서 재고 원은 카메라에서 잰다. */
+export function standReach({ reach, wall }, { far, above, end }) {
+  if (!far) return { drawn: end, ring: 0 };
+  return above ? { drawn: reach.longest, ring: 0 } : { drawn: end, ring: Math.min(wall.end.m, end - 20) };
 }
 
 /** 받는 범위를 떠난 조각을 닫는다. `slowly` 인 조각은 앞 조각의 자원을 다 비운 뒤 하나씩 닫는다. 여러 조각을 한 프레임에 닫으면 화면이 멈춘다. */
@@ -140,20 +137,14 @@ export function streamRequests(tiles, wanted, limit, open, retry, now = performa
 }
 
 /**
- * 보는 지점에서 조각을 여는 거리와 닫는 거리(m).
- * 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 전투와 땅에서 볼 때는 안개가 짙어지기 시작하는 440m까지만 열고 그 너머는 도시 전체의 먼 모습이 메운다.
- * 탐색에서 위에서 볼 때는 안개가 없어 먼 상자 건물이 그대로 보이므로 데스크톱과 같은 820m까지 연다.
+ * 보는 지점에서 조각을 여는 거리와 닫는 거리(m). 값은 조건표(shared/draw-rules.js)의 `reach` 다.
+ * 터치 기기는 탭이 쓸 수 있는 메모리가 작다. 전투와 땅에서 볼 때는 벽을 모형으로 그리는 데까지만 열고 그 너머는 도시 전체의 먼 모습이 메운다.
+ * 탐색에서 위에서 볼 때는 안개가 없어 먼 상자 건물이 그대로 보이므로 데스크톱과 같이 연다.
  * 투입을 준비하는 동안(`staging`)에는 출발지의 조각이 칸을 먼저 쓰게 넓게 열지 않는다. 이미 연 조각은 칸이 모자랄 때 먼 것부터 내준다.
  */
 export function tileReach(touch, { above = false, battle = false, staging = false } = {}) {
-  if (!touch) return { open: 820, keep: 1500 };
-  return { open: above && !battle && !staging ? 820 : 440, keep: battle ? 560 : 940 };
-}
-
-/** 이 거리 안에 서지 않은 조각이 있으면 먼 땅을 그린다. 탐색은 그리는 끝 `end` 까지 본다.
- * 전투 카메라는 아래를 보아 휴대폰이 받는 거리 너머가 거의 보이지 않으므로 받는 거리까지만 본다. */
-export function gapEnd(end, touch, battle) {
-  return touch && battle ? Math.min(end, tileReach(touch, { battle }).open) : end;
+  const { open, openAbove, keep } = drawRules({ battle, touch }).reach;
+  return { open: above && !battle && !staging ? openAbove : open, keep };
 }
 
 // Split at grid lines. A road can enter and leave a corner between two samples.
