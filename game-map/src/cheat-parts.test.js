@@ -152,3 +152,12 @@ test('최소제곱과 t 값', () => {
   assert.deepEqual([periodOf([[16.6, 33.3, 16.7]]), periodOf([[8.3, 8.4, 16.6]])], [1000 / 60, 1000 / 120]);
   assert.equal(keys.length, 5);
 });
+test('시뮬레이터 회차는 항목 없이 바퀴만 달리고, 항목이나 시점과 함께 주면 받지 않는다', async () => {
+  const { partDefaults, partFaults } = await import('./cheat/parts/run.js'), faults = wanted => partFaults({ ...partDefaults, ...wanted }, []);
+  assert.deepEqual(faults({ items: [], rounds: 5 }), []);
+  assert.match(faults({ items: [] }).join(), /잴 항목이 없습니다/);
+  assert.match(faults({ items: ['walls'], rounds: 5 }).join(), /항목과 시점을 주지 않습니다/);
+  assert.match(faults({ items: [], rounds: 5, view: '탑뷰' }).join(), /항목과 시점을 주지 않습니다/);
+  // 둘씩, 셋씩 끄는 바퀴를 빼면 항목마다 한 번과 모두 끈 한 번, 모두 켠 바퀴만 남는다.
+  assert.deepEqual([...new Set(laps(thirteen, 1, { every: 4, pairs: 0, triples: 0 }).flat().map(({ kind }) => kind))].sort(), ['all', 'base', 'one']);
+});

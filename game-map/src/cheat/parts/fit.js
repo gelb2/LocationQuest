@@ -78,7 +78,7 @@ export function findPairs(spans, ids, most = 3, beside = []) {
 }
 
 /** 앞뒤의 모두 켠 구간을 이어 `span` 을 잰 때의 값을 셈한다. */
-function litAt(lit, span, key) {
+export function litAt(lit, span, key) {
   const before = lit.filter(each => each.at <= span.at).at(-1), after = lit.find(each => each.at >= span.at), a = before ?? after, b = after ?? before;
   if (!a) return null;
   return a.at === b.at ? a[key] : a[key] + (b[key] - a[key]) * (span.at - a.at) / (b.at - a.at);
