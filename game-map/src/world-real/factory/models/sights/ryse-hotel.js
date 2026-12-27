@@ -1,6 +1,7 @@
 // 정본: [서울 4성급 호텔 모형](../../../../../../design/landmarks/HOTEL4-CANON.md#호텔별-근거)
 // 길에서 보면 낮은 이웃 건물 뒤로 거울 유리와 흰 벽이 계단처럼 만난다.
-import { Mason, front } from '../mason.js';
+import { front } from '../mason.js';
+import { PanelMason } from './parts-hotel4-metal.js';
 import { deck } from '../curtain.js';
 import { block, glazed, grid, plain, sides, steel, wall } from './parts-hotel.js';
 import { coolers, doors, joints, pad, panels, planter, plinth, rect, reveal, roof, soffit, surface } from './parts-hotel4.js';
@@ -12,15 +13,16 @@ const main = [[1.4, 0], [30.95, -.34], [29.4, -32.2], [.25, -31.5]];
 const low = [[3.03, -1.09], [30.12, -1.43], [29.2, -24.4], [29.24, -32.36], [.25, -31.5]];
 export const footprint = [base];
 
-const stone = '#34435a', edge = '#1c242a', light = '#f1f0e7', brass = '#b4986b';
+const edge = '#1c242a', light = '#f1f0e7', brass = '#b4986b';
 const ground = .23, open = 6.82, rooms = 21.88, rim = 75.36, crest = 79.6;
-const warm = { glow: 1.25, rough: .32, metal: .26 };
-const panes = ['#6686a3', '#7d91a8', '#8aa4bd', '#56748c'];
-const blue = ['#7da0c1', '#86a7c4', '#8ea6bd', '#9eb5cd'];
+const warm = { glow: -1.25, rough: .32, metal: .26 };
+const panes = ['#a6bed9', '#a3bcd6', '#acc3da', '#a2bed4'];
+const blue = ['#abc8e3', '#a9c6e2', '#abc7e4', '#a8c6e1'];
+// 현관 위로 갈수록 유리에 길 건너 건물보다 하늘이 많이 비친다.
 const day = [
-  ['#b49165', '#cb9b6c', '#85919d', '#947355'],
-  ['#d2a56f', '#e7be85', '#abbcca', '#c1966a'],
-  ['#d9c1a2', '#f3cc97', '#cad2d7', '#b9a38c'],
+  ['#5c6d78', '#566570', '#5b707b', '#61707a'],
+  ['#859bab', '#8197a8', '#8b9eac', '#869bad'],
+  ['#b2c8da', '#afc8df', '#b5cdda', '#b2c6dc'],
 ];
 
 function skyline(m, dark) {
@@ -60,20 +62,11 @@ function wing(m, rock) {
 }
 
 function mirror(m, f, y0, y1, rows, cols, seed) {
-  // 유리로 덮인 옆면은 수평 띠가 수직 줄눈보다 드물다.
-  if (!m.fine) {
-    glazed(m, f, 0, f.L, y0, y1, { cols: 1, rows: 1, spandrel: 0, tones: blue });
-    return;
-  }
-  const h = (y1 - y0) / rows;
-  for (let j = 0; j < rows; j++) {
-    const a = y0 + j * h, b = a + h;
-    const reflection = j < rows * .36 ? ['#414b53', '#4b575e', '#37404a'] : j < rows * .52 ? ['#7d8b91', '#839099', '#86939d'] : blue;
-    glazed(m, f, 0, f.L, a, b, {
-      cols, rows: 1, frame: '#313840', line: .036, spandrel: 0, seed: seed + j,
-      tones: reflection, finish: { rough: .135, metal: .37, glow: 0 },
-    });
-  }
+  // 옆면과 연결동의 하늘빛을 잇는다. 수직선은 판과 판 사이의 가는 줄눈이다.
+  glazed(m, f, 0, f.L, y0, y1, {
+    cols, rows, frame: '#394755', line: .036, spandrel: 0, seed,
+    tones: blue, finish: { rough: .11, metal: .32, glow: 0 },
+  });
 }
 
 function sideFace(m, f, dark) {
@@ -120,9 +113,9 @@ function facade(m, f, rock) {
     }
     return;
   }
-  const accent = m.finish('stone-large', '#465871', .095, .12);
-  const base = m.finish('stone-large', '#293849', .08, .11);
-  // 아래층 큰 창 주변의 돌판을 대각선으로 가르고 안팎 깊이와 색을 달리한다.
+  const accent = m.panel('#8699b6', .34, .36);
+  const base = m.panel('#697e98', .34, .36);
+  // 아래층 큰 창 주변의 금속판을 대각선으로 가르고 안팎 깊이와 색을 달리한다.
   function bay(i, j, y, end, low, high, n) {
     const a = i * size, b = a + size, l = a + 1.054, r = b - 1.054, d = -.36;
     const p = [[a, y, 0], [b, y, 0], [b, end, 0], [a, end, 0]];
@@ -221,7 +214,7 @@ function entrance(m, rock) {
     for (let row = 0; row < count; row++) {
       const y = ground + (6.46 - ground) * row / count, tones = day[m.fine ? row : 1];
       glazed(m, g, 0, g.L, y, y + (6.46 - ground) / count, { rows: 1, cols: g === f ? 19 : 15, spandrel: 0,
-        line: .071, tones, frame: '#2d2825', finish: { glow: -.95, rough: .18, metal: .31 }, seed: 98 + row });
+        line: .071, tones, frame: '#202832', finish: { glow: -.95, rough: .105, metal: .24 }, seed: 98 + row });
     }
     plain(m, g, 0, g.L, 6.46, open, rock);
   }
@@ -246,7 +239,7 @@ function entrance(m, rock) {
     for (const x of [u - 1.19, u - .19, u + 1.19]) block(m, f, x - .036, x + .036, ground + 2.41, h - .26, .457, .492, '#2c2926', steel, 'f');
     for (let i = 0; i < 11; i++) {
       const x = 1.11 + 2.48 * i;
-      block(m, f, x - .057, x + .057, open - .041, open, .55, .69, '#ffd397', warm, 'fu');
+      block(m, f, x - .057, x + .057, open - .041, open, .55, .69, '#edf0f3', warm, 'fu');
     }
   }
   wordmark(m, f, 'RYSE', a + 1.232, h + .01, m.fine ? .4 : .002, .466, light, { spacing: .114, thick: .147, depth: .161, edge: brass });
@@ -254,7 +247,7 @@ function entrance(m, rock) {
 }
 
 export function ryseHotel(lib, place) {
-  const m = new Mason(lib, place), dark = m.finish('stone-large', stone, .08, .13);
+  const m = new PanelMason(lib, place), dark = m.panel('#798da6', .34, .36);
   const [f, right, rear, left] = sides(main);
   entrance(m, dark);
   facade(m, f, dark);
