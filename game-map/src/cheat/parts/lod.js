@@ -17,6 +17,6 @@ export const lodListed = [
   { id: 'walls.far', name: '60m보다 먼 벽의 때와 얼룩, 결을 읽지 않고 평균값으로', acts: ['wallFar'], apart: ['walls'] },
   { id: 'walls.glass', name: '60m보다 먼 창에 비친 하늘을 읽지 않고 사방의 하늘빛으로', acts: ['wallGlass'], apart: ['walls'] },
   { id: 'solid.first', name: '건물의 깊이를 먼저 적어 가려진 땅과 벽을 칠하지 않기, 화면 같음', acts: ['solidFirst'], apart: ['walls', 'roofs', 'named', 'act solidNear'] },
-  { id: 'solid.near', name: '건물을 맨 먼저, 가까운 것부터 그리기, 깊이가 같은 면은 달라질 수 있음', acts: ['solidNear'], apart: ['walls', 'roofs', 'named'] },
+  { id: 'solid.near', name: '건물을 맨 먼저, 가까운 것부터 그리기, 깊이가 같은 면은 앞뒤 차례가 바뀜', acts: ['solidNear'], apart: ['walls', 'roofs', 'named'] },
   { id: 'ground.far', name: '60m보다 먼 땅의 가는 결과 잔디, 요철을 읽지 않고 평균값으로', acts: ['groundFar'], apart: ['ground'] },
 ];
