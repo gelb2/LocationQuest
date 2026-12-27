@@ -120,7 +120,7 @@ const stands = {
   makeFacadeProps: () => ({ group: new THREE.Group(), dispose() {}, update() {}, add: tile => { put(held.props, tile); say('소품', tile.id); }, remove: tile => { take(held.props, tile); say('소품 빼기', tile.id); }, counts: () => 0, bytes: () => 0 }),
   unitLayer: 7,
   mappedLighting: () => ({ sun: sunLight(), dispose() {}, follow() {}, apply() {} }),
-  makeFilm: () => ({ dispose() {}, settle() {}, light() {}, river() {}, reach() {}, far() {}, warmTarget: () => null }),
+  makeFilm: () => ({ picture: { height: 720 }, dispose() {}, settle() {}, light() {}, river() {}, reach() {}, far() {}, warmTarget: () => null }),
   signPool: () => ({ fill() {} }), roadWordSheet: () => ({ material: material() }),
   makeDetailRange: () => ({ *addSteps() {}, update() {}, *prepareBattle() {}, *prepareExplore() {}, keepClear() {} }),
   makeBuildingUse: id => ({ model() {}, drawn() {}, fallback() {}, fallbackAll() {}, list: () => stands.house === id ? [{ key: '집' }] : [] }),
