@@ -4,8 +4,8 @@
 // 틀리면 보이는 것이 사라지므로 가리개는 줄이고 물체는 키운다.
 
 /** 가림에 쓰는 값. `width` 와 `height` 는 깊이 그림의 칸 수, `houses` 는 가리개로 쓰는 덩어리 수(시점이 100m 보다 멀면 `farHouses`), `reach` 는 가리개를 찾는 거리(m), `shrink` 는 가리개를 줄이는 폭(m), `grow` 는 물체를 키우는 폭(m),
- * `texels` 는 움직이는 물체를 화면에서 넓히는 칸 수, `lead` 는 움직이는 물체를 앞서 키우는 시간(초), `least` 는 가리개가 덮은 넓이가 이보다 작은 장을 건너뛰는 몫이다. */
-export const coverRules = { width: 256, height: 128, houses: 200, farHouses: 250, reach: 300, shrink: .35, grow: .3, texels: 1, lead: .05, least: .15 };
+ * `texels` 는 움직이는 물체를 화면에서 넓히는 칸 수, `lead` 는 움직이는 물체를 앞서 키우는 시간(초), `least` 는 가리개가 덮은 넓이가 이보다 작은 장을 건너뛰는 몫, `steep` 은 카메라가 이보다 깊이 내려다보는 장을 가리개를 고르기 전에 건너뛰는 각(도)이다. */
+export const coverRules = { width: 256, height: 128, houses: 200, farHouses: 250, reach: 300, shrink: .35, grow: .3, texels: 1, lead: .05, least: .15, steep: 40 };
 
 const { width, height, houses, farHouses, grow, texels, lead, least } = coverRules;
 /** 지붕 윗면의 꼭짓점 수의 상한. 가리개 하나는 벽 몇(하나에 일곱 값)과 지붕 하나(두 값과 꼭짓점마다 두 값)다. */
@@ -30,7 +30,7 @@ function put(faces, at) {
   filled += fill(n);
   return at + (corners ? 2 + corners * 2 : 7);
 }
-let filled = 0;
+let filled = 0, held = -1;
 
 /** `poly` 의 평평한 도형을 그린다. 칸을 온전히 덮은 자리에만, 그 칸에서 가장 먼 깊이를 적는다. 새로 칠한 칸 수를 돌려준다. */
 function fill(size) {
@@ -83,6 +83,8 @@ function fill(size) {
 /** 한 장에 한 번 부른다. 카메라와 조각이 정해진 뒤, 그릴 것을 고르기 전이다. 부르는 곳은 world-real/tile-world.js 하나다.
  * `faces` 는 가리개(world-real/occlusion-houses.js)를 이어 적은 값이고 `size` 는 그 값의 수다. 0 이면 아무것도 가렸다고 하지 않는다. */
 export function drawBuildingCover(camera, faces, size) {
+  // 가리개가 없는 장에는 그림을 지우지도 않는다. 비어 있던 답이 그대로면 `turn` 도 그대로다.
+  if (!size) { if (open) turn++; open = false; held = 0; return; }
   const p = camera.projectionMatrix.elements, v = camera.matrixWorldInverse.elements;
   let moved = owner !== camera;
   for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
@@ -109,7 +111,6 @@ export function drawBuildingCover(camera, faces, size) {
   }
 }
 const kept = new Float64Array(coverSize);
-let held = -1;
 function changed(faces, size) {
   let other = held !== size;
   for (let i = 0; i < size; i++) if (kept[i] !== faces[i]) { kept[i] = faces[i]; other = true; }

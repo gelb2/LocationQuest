@@ -73,6 +73,7 @@ const assembly = {
   'enemies/factory/model': 'indexModel indexModel/compact',
   'enemies/factory/tank': 'runningGear tank tank/onGlacis',
   'enemies/factory/unit': 'bandMaterial buildUnit buildUnit/put generateTireTreadMat paintedSkin plain shoeOf texture unpack',
+  'enemies/fcs-line': 'fcsLine',
   'enemies/jets': 'buildFighterJetMesh',
   'enemies/meshes': 'healthBar',
   'enemies/ordnance': 'ordnance',
@@ -88,7 +89,7 @@ const assembly = {
   'tank/modules': 'buildAGLModule buildCRAMModule buildFlamerModule buildKashtanModule buildTwinHMGModule makePadLabel',
   'tank/modules-added': 'buildAutocannon30Module buildFlak20Module buildMLRSModule buildMortar120Module makeBoreConeGeoMLRS makeExtrudeMLRS makeHollowRingGeoMLRS makeMLRSRocket makeMuzzleBrakeAutocannon30 makePerforatedFrameMLRS',
   'tank/losat': 'buildLOSATModule', 'tank/losat/plinth': 'losatPlinth yokeCheek', 'tank/losat/frame': 'losatFrame', 'tank/losat/cells': 'chamferedTube losatCells', 'tank/losat/sight': 'losatSight', 'tank/losat/round': 'finShape makeLOSATRound',
-  'tank/modules-shared': 'makeMountBase',
+  'tank/modules-shared': 'makeMountBase', 'tank/track-bound': 'boundTrack',
   'textures/armor-pbr': 'generateArmorPBRMaps/makeTex',
   // 무장고는 로딩과 멈춘 화면에서만 문을 더 만들고 옮긴다.
   'input/pointer': 'applyLoadout follow',

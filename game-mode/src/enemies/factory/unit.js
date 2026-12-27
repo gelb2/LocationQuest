@@ -2,6 +2,7 @@
 // 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [유닛 자동기계](../../../README.md#유닛-자동기계)
 import * as THREE from '../../compat/three.js';
 import { pbr } from '../../tank/materials.js';
+import { boundTrack } from '../../tank/track-bound.js';
 import { makeEnemyMuzzleFlash } from '../assets.js';
 import { alongTrack } from './kit.js';
 import { modelParts, paintModel } from './model.js';
@@ -112,7 +113,7 @@ export function buildUnit(kind, spec, tier = 0) {
   if (yard.bands) for (const band of yard.bands) { const mesh = new THREE.Mesh(tiers ? unpack(band) : band.clone(), bandMaterial()); mesh.castShadow = mesh.receiveShadow = true; root.add(mesh); }
   if (yard.track && !tier) {
     const { track } = yard, count = Math.round(track.loop.length / track.pitch), shoes = new THREE.InstancedMesh(track.shoeGeo ??= shoeOf(track, tiers), shoeMaterial(), count * 2);
-    shoes.castShadow = false; shoes.receiveShadow = true; shoes.frustumCulled = false; unit.trackShoeMesh = shoes; unit.track = { ...track, count }; root.add(shoes); layShoes(unit.track, shoes, 0);
+    shoes.castShadow = false; shoes.receiveShadow = true; boundTrack(shoes, track.xs.map(x => ({ x, path: track.loop.path }))); unit.trackShoeMesh = shoes; unit.track = { ...track, count }; root.add(shoes); layShoes(unit.track, shoes, 0);
   }
   if (spec.kind === 'heli') { unit.barrelRecoilGrp = groups.gun; if (yard.disk) { const disk = new THREE.Mesh(new THREE.CircleGeometry(yard.disk, 40), blur); disk.rotation.x = -Math.PI / 2; disk.userData.isBlurDisk = true; groups.rotor.add(disk); } unit.navStrobe = new THREE.Mesh(strobe, strobeMat); unit.navStrobe.name = 'Navigation strobe'; unit.navStrobe.position.set(...yard.strobe); groups.body.add(unit.navStrobe); }
   if (yard.bombs) { unit.pylonBombs = yard.bombs.map((_, i) => groups['bomb' + i]); unit.burners = yard.burners; unit.shade = yard.shade; }

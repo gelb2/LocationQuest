@@ -6,7 +6,7 @@ import { coverCorners, coverRules, coverSize } from '../shared/building-cover.js
 import { facadeSkirt } from '../mapped/facade-grid.js';
 import { isPilotis } from './factory/pilotis.js';
 
-const { houses: near, farHouses: far, reach, shrink } = coverRules;
+const { houses: near, farHouses: far, reach, shrink } = coverRules, steep = Math.sin(coverRules.steep * Math.PI / 180);
 /** 시점이 이보다 멀면 가리개를 `farHouses` 까지 쓴다(m). */
 const farView = 100;
 /** 건물 이만큼마다 쉬며 적는다. */
@@ -192,6 +192,8 @@ export function coverChooser() {
       if (!camera.isPerspectiveCamera) return 0;
       camera.updateMatrixWorld();
       const e = camera.matrixWorld.elements, p = camera.projectionMatrix.elements, wide = 1 / p[0], tall = 1 / p[5], pad = Math.sqrt(1 + wide * wide), lift = Math.sqrt(1 + tall * tall);
+      // 깊이 내려다보면 건물이 뒤의 땅을 거의 가리지 않는다. 고르고 그리기 전에 카메라의 방향만 보고 끝낸다.
+      if (e[9] > steep) return 0;
       ex = e[12]; ey = e[13]; ez = e[14];
       // 1m 앞에서 좁은 화소만큼의 폭. 세로로 짧은 벽은 폭이 조금 더 좁게 셈되므로 15% 넓게 본다.
       thin[0] = (narrow * 2 / (height * p[5]) * 1.15) ** 2;

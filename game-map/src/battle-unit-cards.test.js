@@ -1,14 +1,15 @@
 // 정본: [모든 오브젝트의 네 조건](../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // 멀어서 작게 보이는 적과 잔해가 그림판 한 묶음으로 바뀌는지, 끊기거나 겹치지 않고 바뀌는지 본다. 찍은 그림은 대역이다.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test, { after } from 'node:test';
 import * as T from 'three';
 import { assets, fleet, game, mode, stockAll } from './battle-unit-stock.fixture.mjs';
-import { stride } from './cards/paint.js';
+import { leans, stride } from './cards/paint.js';
 import { unitLayer } from './shared/unit-layers.js';
 import { lodSeconds, rules } from './world-real/lod.js';
 
-const { camera, drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js');
+const { camera, drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js'), { bury, floorOf } = await import('./battle/unit-cards.js'), { crushedWrecks } = assets;
 const all = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec })));
 const made = await stockAll({ cards: true }), { crowd, cards } = made;
 unitDraw.wrecks = unitDraw.enemies = true;
@@ -71,6 +72,28 @@ test('부서진 기체는 같은 묶음에서 그을음으로 그리고, 떨어�
   unit.turretGrp.visible = false;
   assert.equal(frame().cards, before - 1);
   unit.turretGrp.visible = true;
+});
+
+test('땅에 묻힌 잔해는 땅 높이 아래를 그리지 않는다', () => {
+  const [{ unit }] = units, floors = () => Array.from({ length: mesh.geometry.instanceCount }, (_, i) => [array[i * stride + 23], array[i * stride + 43]]), eye = camera.position;
+  assert.ok((frame(), floors()).every(([, floor]) => floor === -1e9), '땅 위에 선 것');
+  const wreck = { root: unit.root, baseY: 1, isFallingAir: false, crashed: true };
+  crushedWrecks.push(wreck);
+  unit.root.position.y = .4; frame();
+  const [low, ...rest] = floors().filter(([, floor]) => floor !== -1e9);
+  assert.equal(rest.length, partsOf(units[0]) - 1);
+  assert.equal(low[0], leans(0, 0)); assert.ok(Math.abs(low[1] - (1 - eye.y)) < 1e-4);
+  crushedWrecks.pop(); unit.root.position.y = 1; unit.root.floor = -Infinity;
+  // 비탈에 선 차는 제 기울기로, 떨어진 헬기는 둘레의 땅으로 잰다.
+  const root = new T.Object3D(), lean = .3, up = new T.Vector3(-lean, 1, .1).normalize();
+  root.position.set(20, .5, -8); root.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), up); root.updateMatrixWorld();
+  bury({ ...wreck, root });
+  assert.ok(Math.abs(root.leanX - lean) < 1e-9 && Math.abs(root.leanZ + .1) < 1e-9);
+  bury({ ...wreck, root, isFallingAir: true }, (x, z) => x * .25 - z * .5);
+  assert.ok(Math.abs(root.leanX - .25) < 1e-9 && Math.abs(root.leanZ + .5) < 1e-9);
+  assert.equal(floorOf({ ...wreck, isFallingAir: true, crashed: false }), -Infinity, '떨어지는 중');
+  const falling = readFileSync(new URL('../../game-mode/src/effects/falling-wrecks.js', import.meta.url), 'utf8'), [, lift] = /w\.baseY = gy \+ ([\d.]+);/.exec(falling);
+  assert.equal(floorOf({ ...wreck, isFallingAir: true }), 1 - Number(lift));
 });
 
 test('화면 밖이거나 끝을 지난 기체는 그림판도 없다', () => {
