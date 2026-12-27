@@ -346,6 +346,7 @@ Battle dust, flames and smoke are drawn straight into the main picture. There is
 
 - The vertex shader works out how many pixels a piece covers and picks its level. Below 48 px, noise that used to be read several times is read once. Below 16 px, a flame reads one picture baked during loading for each age and heat. Within the margin around each threshold the two pictures are blended.
 - Dust, flak, the Rods from God cloud and wall cracks already read one picture once, so they have no separate levels.
+- A flying stone chip keeps a separate normal for each face, which takes 36 vertices. With eight shared vertices and normals taken from pixel derivatives the sunlight matches, but shadow edges move, because the point where the shadow is read is shifted along the vertex normal. In a comparison scene with striped shadows, 11.6% of painted pixels differed at 30 m and 11.9% at 100 m.
 - The pieces of one explosion share a box that holds them until they have finished rising and growing. The box is checked against the distance limit, the edge of the screen and the buildings in front, in that order, and the explosion is not sent if any check fails. The speed of its fastest piece is passed along with the building check.
 - Only the main picture is filtered this way. The pieces that appear in shadows and in the gun camera are the same as before.
 - The 64 wall cracks are drawn as one mesh and are not sent beyond 120 m.
@@ -356,10 +357,10 @@ Counted on 2026-12-28 by running the game's shaders in Node. Twelve explosions w
 
 | Camera | Pieces sent | Vertices sent | Texture reads |
 | --- | ---: | ---: | ---: |
-| Right behind, 9 m | 3,643 → 341 | 67,384 → 2,680 | 110,192 → 95,200 |
-| Circling, 40 m | 3,661 → 508 | 67,528 → 3,968 | 107,136 → 84,128 |
-| Low and far, 185 m | 3,694 → 1,092 | 67,792 → 8,544 | 291,568 → 257,216 |
-| Top view, 185 m | 3,694 → 819 | 67,792 → 6,408 | 144,272 → 118,960 |
+| Right behind, 9 m | 3,643 → 341 | 67,384 → 8,280 | 110,192 → 95,200 |
+| Circling, 40 m | 3,661 → 508 | 67,528 → 10,688 | 107,136 → 84,128 |
+| Low and far, 185 m | 3,694 → 1,092 | 67,792 → 21,984 | 291,568 → 257,216 |
+| Top view, 185 m | 3,694 → 819 | 67,792 → 16,488 | 144,272 → 118,960 |
 
 On an M4 Pro the smaller area did not shorten the frame. Measured on 2026-12-27 in windowless Chrome at phone size (912×420, scale 3) in the Euljiro battle, ten times each.
 

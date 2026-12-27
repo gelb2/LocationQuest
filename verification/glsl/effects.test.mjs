@@ -142,3 +142,14 @@ test('48화소와 16화소의 경계 앞뒤에서 불길의 빛과 덮는 넓이
   assert.deepEqual([near.per, once.per, plain.per], [2, 1, 1]);
   for (const [a, b, name] of [[near, once, 48], [edge, plain, 16]]) for (let k = 0; k < 4; k++) assert.ok(Math.abs(b.light[k] / a.light[k] - 1) < .12, `${name}화소 ${k}: ${a.light[k]} → ${b.light[k]}`);
 });
+
+test('돌 조각은 면마다 늘리지 않은 모형의 법선을 든다', () => {
+  // 꼭짓점을 함께 쓰면 그림자를 읽는 자리가 달라져 옛 그림과 어긋난다.
+  const { geometry, material } = dust.grit, { position, normal } = geometry.attributes, [a, b, c, way, face] = Array.from({ length: 5 }, () => new T.Vector3());
+  assert.deepEqual([position.count, normal.count, geometry.index, material.flatShading], [36, 36, null, false]);
+  for (let i = 0; i < 36; i += 3) {
+    a.fromBufferAttribute(position, i); b.fromBufferAttribute(position, i + 1); c.fromBufferAttribute(position, i + 2);
+    face.subVectors(b, a).cross(way.subVectors(c, a)).normalize();
+    for (let k = 0; k < 3; k++) assert.ok(way.fromBufferAttribute(normal, i + k).dot(face) > .999999);
+  }
+});
