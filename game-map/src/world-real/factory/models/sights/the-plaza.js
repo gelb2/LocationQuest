@@ -40,8 +40,19 @@ function rooms(m, f, cols, seed) {
   } });
 }
 
-/** 초록 타일 띠 하나: 벽에서 out만큼 나온 앞면과 윗면, 아랫면. */
-const greenBand = (m, f, y0, y1, out, back, tile) => m.slab(f, 0, f.L, y0, y1, back, out, tile, m.fine ? 'ftu' : 'fu');
+// 꺾인 띠는 바깥선과 안쪽선의 모서리를 짝지어 잇는다. 두 벽의 밑판이 꺾임에서 겹치지 않는다.
+function band(m, ring, count, low, high, depth, finish, undersideOnly = false) {
+  const inner = inset(ring, depth);
+  const at = ([x, z], y) => [x, y, z];
+  sides(ring).slice(0, count).forEach((f, i) => {
+    const surface = (y, up) => m.poly([at(inner[i], y), at(inner[i + 1], y), at(ring[i + 1], y), at(ring[i], y)], finish, [0, up, 0]);
+    if (!undersideOnly) {
+      plain(m, f, 0, f.L, low, high, finish);
+      if (m.fine) surface(high, 1);
+    }
+    surface(low, -1);
+  });
+}
 
 // 2층 벽에 난 둥근 구멍. 정면 사진에서 따라 그려 벽면 좌표로 옮겼다: [왼쪽 끝에서 m, 구멍 띠 아래에서 m].
 const holes = {
@@ -72,7 +83,7 @@ export function thePlaza(lib, place = {}) {
   const m = new Mason(lib, place), deepTone = (kind, color, wear, dirt) => ({ ...m.finish(kind, color, wear, dirt), tint: lib.tintFor(kind, color, .02, 4) });
   const tile = deepTone('mosaic', '#304d43', .1, .2), rib = deepTone('louver', '#40383b', .1, .2), dark = deepTone('metal-cassette', '#4a4a4b', .15, .25), brick = deepTone('tile', '#463d40', .15, .3), slope = m.finish('metal-roof', '#a1938a', .2, .3);
   const beige = m.finish('stucco', '#b3a998', .2, .35), ledge = m.finish('metal-cassette', '#b8b0a4', .2, .35), blank = m.finish('concrete', '#857f76', .3, .45), deck = m.finish('concrete', '#8b8b86', .3, .4), pale = m.finish('concrete', '#c4c2ba', .3, .4), warm = m.finish('stone-large', '#a2988a', .2, .3);
-  const T = sides(tower).slice(0, 6), out = inset(tower, -.45), B = sides(out).slice(0, 6), G = sides(inset(tower, .9)).slice(0, 6), C = sides(crown), edge = [...podium, [84, -12], [10, -20]], P = sides(edge).slice(0, 7), E = sides(inset(edge, -.12)).slice(0, 7), V = sides(inset(crown, 1.2)).slice(0, 5);
+  const T = sides(tower).slice(0, 6), out = inset(tower, -.45), G = sides(inset(tower, .9)).slice(0, 6), C = sides(crown), edge = [...podium, [84, -12], [10, -20]], P = sides(edge).slice(0, 7), outer = inset(edge, -.12), V = sides(inset(crown, 1.2)).slice(0, 5);
 
   // 객실 벽과 그 아래의 매끈한 띠.
   T.forEach((f, i) => { rooms(m, f, cells[i], 11 + i * 7); plain(m, f, 0, f.L, bandA[1] - .05, roomLow, beige); });
@@ -80,7 +91,7 @@ export function thePlaza(lib, place = {}) {
   sides(tower).slice(6).forEach(f => plain(m, f, 0, f.L, foot, crownHigh, blank));
 
   // 저층부: 초록 띠 둘(A, B)과 그 사이의 들어간 유리.
-  for (const f of B) { greenBand(m, f, ...bandA, 0, -1.4, tile); greenBand(m, f, ...bandB, 0, -1.4, tile); }
+  for (const [start, end] of [bandA, bandB]) band(m, out, 6, start, end, 1.4, tile);
   G.forEach((f, i) => {
     const west = i > 3, o = { spandrel: 0, seed: i + 3, room: 2 };
     if (west) glazed(m, f, 0, f.L, bandB[1], bandA[0], { ...o, bay: 1.3, rows: 1, tones: ['#b3afa6', '#aaa69d', '#bbb7ae'], frame: '#6f6b64', finish: { rough: .5, metal: .15, glow: -.3 } });
@@ -88,8 +99,9 @@ export function thePlaza(lib, place = {}) {
     glazed(m, f, 0, f.L, deckTop - .6, bandB[0], { ...o, bay: west ? 2 : 3.9, rows: 1, tones: west ? ['#5a3b33', '#4a3632', '#3a3230'] : ['#4a5256', '#3b4246', '#565e60'], frame: '#2a2727' });
   });
   // 광장 쪽으로 나온 2층과 3층 정원의 난간: 초록 띠 둘 사이에 둥근 구멍이 난 벽.
-  const kinds = ['end', 'east', 'front', 'turn', 'west'], garden = [podium[1], podium[2], podium[3], podium[4], podium[5], podium[6], podium[7], [83.03, -1.65], [64.91, -8.85], [61.03, -9.83], [6.8, -16.2], [4.3, -19.3], podium[0]];
-  E.forEach(f => { greenBand(m, f, soffit, holeLow, 0, -.6, tile); greenBand(m, f, holeHigh, deckTop, 0, -.55, tile); });
+  const kinds = ['end', 'east', 'front', 'turn', 'west'], garden = [...podium.slice(0, 7), [82.69, -2.19], ...tower.slice(1, 5).reverse()];
+  band(m, outer, 7, soffit, holeLow, .6, tile);
+  band(m, outer, 7, holeHigh, deckTop, .55, tile);
   P.forEach((f, i) => { if (i < 5) pebbles(m, f, holes[kinds[i]], beige, i === 2 ? 1.04 : 1); else plain(m, f, 0, f.L, holeLow, holeHigh, beige); });
   m.floor(garden, deckTop - .6, deck);
   if (m.fine) {
@@ -97,43 +109,47 @@ export function thePlaza(lib, place = {}) {
     for (let i = 0; i < 3; i++) for (let u = 1.6 + i * .7; u < 47; ) { const long = 1.6 + rand() * 3, a = -1.1 - i * 1.55, thick = .5 + rand() * .5, h = .35 + rand() * .55; block(m, f, u, u + long, deckTop - .6, deckTop - .6 + h, a - thick, a, ['#4f6a3c', '#5a7542', '#455e35', '#667f4b'][Math.floor(rand() * 4)], { rough: .95 }, 'flrt'); u += long + .5 + rand() * 1.8; }
   }
 
+  // 처마 천장은 초록 띠 아랫면에서 45㎜ 위에 있고, 하부 석재는 유리문과 바닥선에서 맞닿는다.
   // 1층: 처마 밑의 찻길, 초록 기둥 여섯, 안쪽 유리벽, 동쪽 벽돌 덩이, 서쪽 어두운 유리와 돌기둥.
   const L = T[2], lamp = { rough: .7, glow: -.55 };
-  for (const q of [[podium[1], podium[2], tower[2]], [podium[2], podium[3], tower[3], tower[2]], [podium[3], podium[4], tower[4], tower[3]], [podium[4], podium[5], tower[5], tower[4]]]) { const p = q.map(([x, z]) => m.place([x, soffit, z])); m.parts.flat(p.slice(2).flatMap((_, i) => [...p[0], ...p[i + 2], ...p[i + 1]]), '#cbbfa8', lamp); }
+  for (const q of [[podium[1], podium[2], tower[2]], [podium[2], podium[3], tower[3], tower[2]], [podium[3], podium[4], tower[4], tower[3]], [podium[4], podium[5], tower[5], tower[4]]]) { const p = q.map(([x, z]) => m.place([x, soffit + .045, z])); m.parts.flat(p.slice(2).flatMap((_, i) => [...p[0], ...p[i + 2], ...p[i + 1]]), '#cbbfa8', lamp); }
   if (m.fine) shopfront(m, L, 4.5, L.L, 0, soffit, { bay: 3.4, plane: -.6, door: [22, 30], seed: 5, tones: ['#5b4a38', '#6b563f', '#4d4236'], bar: 2.8 }); else m.leaf(L, rect(0, L.L, 0, soffit, -.6), '#5b4a38', { rough: .3, glow: -.6 });
-  m.sheet(L, rect(0, L.L, foot, .02, -.6), warm, [0, 0, 1]);
-  for (const [p, q] of [[[60.9, -10.4], [65.2, -9.3]], [[65.2, -9.3], [70, -4.7]]]) { const f = wall(p, q); shopfront(m, f, 0, f.L, 0, soffit, { bay: 2.4, plane: 0, seed: 8, tones: ['#5b4a38', '#4d4236'] }); m.sheet(f, rect(0, f.L, foot, .02, 0), warm, [0, 0, 1]); }
+  m.sheet(L, rect(0, L.L, foot, 0, -.6), warm, [0, 0, 1]);
+  for (const [p, q] of [[[60.9, -10.4], [65.2, -9.3]], [[65.2, -9.3], [70, -4.7]]]) { const f = wall(p, q); shopfront(m, f, 0, f.L, 0, soffit, { bay: 2.4, plane: 0, seed: 8, tones: ['#5b4a38', '#4d4236'] }); m.sheet(f, rect(0, f.L, foot, 0, 0), warm, [0, 0, 1]); }
   for (const u of [.6, 8.5, 24.5, 32.6, 40.7, 47.2]) { const p = m.on(P[2], u, 0, -1.3); m.box(p[0] - .55, p[0] + .55, foot, soffit, p[2] - .55, p[2] + .55, tile, m.fine ? 'fblr' : 'fl'); }
   const low = [[3.1, -23], [7.1, -15.4], [11.4, -14.9], [11.4, -17]]; sides(low).slice(0, 3).forEach((f, i) => { plain(m, f, 0, f.L, foot, soffit, brick); if (m.fine && i === 1) for (let u = .3; u < f.L - .2; u += .32) block(m, f, u, u + .09, .3, soffit - .2, 0, .12, '#1f1c1d', matte, 'fr'); });
-  shopfront(m, P[4], .4, P[4].L - 1.2, 0, soffit, { bay: 2.4, plane: -.9, seed: 9, tones: ['#2b3033', '#33393c', '#262a2d'], door: [6] }); m.sheet(P[4], rect(0, P[4].L, foot, .02, -.9), warm, [0, 0, 1]);
+  shopfront(m, P[4], .4, P[4].L - 1.2, 0, soffit, { bay: 2.4, plane: -.9, seed: 9, tones: ['#2b3033', '#33393c', '#262a2d'], door: [6] }); m.sheet(P[4], rect(0, P[4].L, foot, 0, -.9), warm, [0, 0, 1]);
   m.slab(P[4], P[4].L - 1.2, P[4].L, foot, soffit, -.9, 0, warm, 'fl'); for (const f of P.slice(5)) plain(m, f, 0, f.L, foot, soffit, warm);
 
   // 처마(라운지 앞 난간), 들어간 라운지 유리, 간판 띠.
-  for (const f of sides(inset(tower, -.3)).slice(0, 6)) { m.slab(f, 0, f.L, roomHigh, sill, -2.2, 0, ledge, m.fine ? 'ftu' : 'fu'); if (m.fine) for (let u = 1.3; u < f.L - .3; u += 1.3) m.leaf(f, rect(u - .015, u + .015, roomHigh, sill, .012), '#8a837a', matte); }
+  const balcony = inset(tower, -.3);
+  band(m, balcony, 6, roomHigh, sill, 2.2, ledge);
+  if (m.fine) for (const f of sides(balcony).slice(0, 6)) { for (let u = 1.3; u < f.L - .3; u += 1.3) m.leaf(f, rect(u - .015, u + .015, roomHigh, sill, .012), '#8a837a', matte); }
   V.forEach((f, i) => glazed(m, f, 0, f.L, sill, crownLow, { bay: 3.9, rows: 1, spandrel: 0, tones: ['#272c2f', '#30363a', '#22272a'], frame: '#4d483f', line: .14, seed: 21 + i, room: 1 }));
   C.slice(1, 4).forEach(f => crownWall(m, f, 0, f.L));
-  for (const f of C.slice(0, 5)) m.slab(f, 0, f.L, crownLow, crownLow + .01, -1.4, 0, dark, 'u');
+  band(m, crown, 5, crownLow, crownLow, 1.4, dark, true);
   for (const [f, a, b, s] of [[C[0], 0, C[0].L - 1.2, 'fr'], [C[4], 1.2, C[4].L, 'fl']]) { plain(m, f, 0, f.L, crownLow, crownHigh, dark); m.slab(f, a, b, sill - .1, crownLow, -1.3, 0, dark, s); }
   // 객실 벽과 끝 탑 사이를 막는 벽.
   for (const [p, q] of [[[3.4, -24.3], [6, -24.3]], [[83.2, -4.9], [86.2, -3.5]]]) { const f = wall(p, q); plain(m, f, 0, f.L, foot, 81, dark); }
   // 간판 글자는 은회색 금속이 한 자씩 띄워져 있고 뒤판에 그늘이 진다. 자리는 사진에서 잰 띠의 왼쪽 끝부터의 거리(m).
-  const sign = C[1]; if (m.fine) for (const [c, u] of [['T', 1.8], ['H', 6], ['E', 10], ['P', 16.5], ['L', 20.5], ['A', 24.5], ['Z', 28.4], ['A', 32.4]]) { letters(m, sign, c, u - .49, 79.63, .06, 1.6, '#24211d', { thick: .15, finish: matte }); letters(m, sign, c, u - .55, 79.7, .2, 1.6, '#bdbbb8', { thick: .13, finish: { rough: .45, metal: .3, glow: -1.1 } }); }
+  const sign = C[1]; if (m.fine) for (const [c, u] of [['T', 1.8], ['H', 6], ['E', 10], ['P', 16.5], ['L', 20.5], ['A', 24.5], ['Z', 28.4], ['A', 32.4]]) { letters(m, sign, c, u - .49, 79.63, .06, 1.6, '#24211d', { thick: .15, finish: matte }); letters(m, sign, c, u - .55, 79.7, .125, 1.6, '#bdbbb8', { thick: .13, finish: { rough: .45, metal: .3, glow: -1.1 } }); }
   else m.leaf(sign, rect(1.3, 33, 80.2, 80.9, .06), '#7a6d58', { rough: .5, glow: -.3 });
 
   // 양 끝의 어두운 골판 탑 셋.
-  const shaft = (ring, y0, y1, stone = rib) => { sides(ring).forEach(f => plain(m, f, 0, f.L, y0, y1, stone)); roof(m, ring, y1 - .5, y1, stone, deck, .3); };
+  const shaft = (ring, y0, y1, stone = rib) => { sides(ring).forEach(f => plain(m, f, 0, f.L, y0, y1, stone)); if (m.fine) roof(m, ring, y1 - .5, y1, stone, deck, .3); else m.floor(ring, y1, deck); };
   shaft([[0, -25.6], [3.4, -24.1], [3.7, -32], [.7, -32.1]], foot, 84.5);
   shaft([[92.7, -7.2], [95.2, -12.9], [91.9, -14.5], [89.4, -8.7]], foot, 84.8);
   shaft([[85.7, -3.3], [87.4, -2.1], [91.2, -6.5], [89.5, -7.8]], foot, 77.8);
   shaft([[86.6, -2.75], [87.4, -2.1], [91.2, -6.5], [90.3, -7.2]], 77.8, 81.4, m.finish('stucco', '#8f8a82', .2, .3));
 
   // 옥상: 헬기장, 앞이 비스듬한 기계실 지붕과 그 뒤 설비 칸, 굴뚝, 서쪽 옥상의 실외기.
-  roof(m, crown, 81.2, crownHigh, ledge, pale, .5); helipad(m, 18.9, -22.4, 81.5, 10.6, { turn: .1 });
+  roof(m, crown, 81.2, crownHigh, ledge, pale, .5); helipad(m, 18.9, -22.4, 81.2, 10.6, { turn: .1 });
   const a = [30.2, -16.4], b = [62.5, -13.1], c = [64.2, -18.5], d = [31.2, -21.5], e = [63.6, -25.4], g = [30.9, -28.2];
   m.poly([[a[0], 81.2, a[1]], [b[0], 81.2, b[1]], [c[0], ridge, c[1]], [d[0], ridge, d[1]]], slope, [0, 1, 1]);
   m.poly([[a[0], 81.2, a[1]], [d[0], ridge, d[1]], [d[0], 81.2, d[1]]], slope, [-1, 0, 0]); m.poly([[b[0], 81.2, b[1]], [c[0], ridge, c[1]], [c[0], 81.2, c[1]]], slope, [1, 0, 0]);
   for (const [p, q] of [[c, e], [e, g], [g, d]]) { const f = wall(p, q); plain(m, f, 0, f.L, 81.2, ridge - .4, dark); }
-  roof(m, [d, c, e, g], m.fine ? 83 : ridge - .5, ridge - .4, dark, deck, .4);
+  if (m.fine) roof(m, [d, c, e, g], 83, ridge - .4, dark, deck, .4);
+  else m.floor([d, c, e, g], 83, deck);
   crate(m, 53.6, 62.8, 83, 86.4, -24.9, -20.4, '#5d5a55', matte, '#6a665f'); crate(m, 57.4, 59.8, 86.4, 91.5, -24.6, -22.6, '#6b5850', matte, '#2b2725');
   if (m.fine) { chillers(m, 32.2, 37.7, -27.4, -22.6, 83, 2.9); chillers(m, 39.9, 44.4, -26.8, -21.6, 83, 2.9); chillers(m, 47.4, 52.2, -26.2, -21.2, 83, 2.9); crate(m, 10.4, 15.4, 81.2, 83.4, -30.6, -28.9, '#d5d4ce', matte); for (const [x, z] of [[67.4, -19.9], [69.9, -18.9], [76.8, -17.2]]) chillers(m, x - 1, x + 1, z - 1, z + 1, 81.2, 1.6, 2); }
   return m.build('더플라자');

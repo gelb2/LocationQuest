@@ -43,4 +43,6 @@ A 22-storey hotel standing like a folding screen on the south side of Seoul Plaz
 
 Heights and bays were measured by fitting a camera to the windows and bands in four photographs of the front. Window positions agree to about one pixel. The front-to-back position differed by up to 3 m between the map outline, the aerial photograph and the photo measurements, so the model uses a value between them.
 
-The near model has 10,982 triangles and the far model 1,406.
+The entrance soffit sits 45 mm above the bottom of the green tile band. The glass doors meet the stone at floor level. The helipad stands 5 cm above the roof deck.
+
+The near model has 10,982 triangles and the far model 1,366.
