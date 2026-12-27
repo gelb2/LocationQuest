@@ -284,6 +284,15 @@ function seatFor(kind, name, room, size, half = kind !== 'detail' && name === 'c
   if (half) { const color = new T.Float16BufferAttribute(room * size, size); color.array.fill(opaque); return color; }
   return new T.BufferAttribute(new Type(room * size), size, normalized);
 }
+/** 배열을 쥔 빈 도형. 구간을 골라 올리는 잔해 벽 묶음(ruin-walls.js)이 쓴다. */
+export function blank(kind, room) {
+  const geometry = new T.BufferGeometry();
+  for (const [name, size] of Object.entries(shapes[kind])) geometry.setAttribute(name, name === 'color' ? new T.Float16BufferAttribute(room * size, size) : new T.BufferAttribute(new (typed(name))(room * size), size, name === 'normal'));
+  geometry.attributes.color?.array.fill(T.DataUtils.toHalfFloat(1));
+  geometry.userData = { kind, room };
+  geometry.setDrawRange(0, 0);
+  return geometry;
+}
 /** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. 큰 벽과 단면은 4,200개씩 이어 담는다.
  * 개수는 을지로·홍대·신림에서 1분씩 싸우며 동시에 살아 있던 조각의 수와 크기로 정했다(2026-12-23).
  * plain 은 고가의 상판과 차선이다. 조각의 83%가 150개 이하이고, 고가가 가장 많은 조각에서 고가를 모두 한 칸씩 끊은 만큼(294·55·16칸)을 담는다. */

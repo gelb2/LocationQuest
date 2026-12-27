@@ -31,7 +31,7 @@ const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본
 export function wireRuins(renderer, world) {
   const { mats } = world, view = ruinView(tankRoot.position, world.inDrawReach), { protectedBuilding, protectedAt } = view;
   const walls = wallDamage(), paint = ruinPaint(mats.facades, world.cover);
-  const rubble = ruinRubble(mats, paint), book = ruinBook(world.props, rubble);
+  const rubble = ruinRubble(mats, paint, world.inDrawReach), book = ruinBook(world.props, rubble);
   const layer = ruinLayer(rubble, book.regrow);
   const cuts = ruinCuts(mats, paint, world.roofs, world.cover);
   const queue = ruinQueue(cuts, topple);
