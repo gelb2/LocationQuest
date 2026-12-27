@@ -1,4 +1,5 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { daeheung, hongdae } from '../../../src/shared/argos-course/order.mjs';
 import { say } from '../shared/copy/index.js';
 
 export const scanDurationMs = 3000;
@@ -8,7 +9,7 @@ export const insidePlace = (place, x, z) => Math.hypot(x - place.at[0], z - plac
 
 export function roundLabel(count, returning, completed) {
   if (!returning) return count ? say('{N}회차 진행 중', { N: count + 1 }) : '';
-  if (!completed || !count) return say('을지로3가와 홍대·대흥 스캔 필요');
+  if (!completed || !count) return say('을지로3가와 홍대입구 스캔 필요');
   return say('{N}회차 클리어 · 을지로3가 복귀 중', { N: count });
 }
 
@@ -51,7 +52,8 @@ export function argosRun(places, storage, send, reset, canFinish) {
     update(x, z, now, goal, reached, stopped, manual, returning) {
       let passed;
       for (const place of places) {
-        const state = states.get(place.id), inside = insidePlace(place, x, z);
+        // 이번 회차에 홍대입구를 마치기 전에는 대흥동에 들어서도 들른 것으로 세지 않는다.
+        const state = states.get(place.id), inside = insidePlace(place, x, z) && (place.id !== daeheung || paid.includes(hongdae));
         if (inside !== state.inside) {
           state.inside = inside; state.scanned = state.passed = false; state.since = Infinity;
           event(place, inside ? 'enter' : 'leave');

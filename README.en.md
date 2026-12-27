@@ -71,7 +71,7 @@ The exploration map is the battlefield. The tank drives, aims, fires, and calls 
 </tr>
 </table>
 
-- **Operation map.** Pick a starting point among twelve places in Seoul, then a route through 3, 5, or 12 stops. With no input for 10 seconds, the tank leaves Euljiro 3-ga on the medium route. After Sillim-dong, the end of the route, it returns to Euljiro 3-ga and starts the next lap.
+- **Operation map.** Pick a starting point among thirteen places in Seoul, then a route through 4, 6, or 13 stops. With no input for 10 seconds, the tank leaves Euljiro 3-ga on the medium route. After Sillim-dong, the end of the route, it returns to Euljiro 3-ga and starts the next lap.
 - **Enemies.** Waves draw on eight types each of tanks, armored vehicles, helicopters, and fighter jets.
 - **Destruction.** Shells bring buildings down, and falling aircraft wreckage destroys them too. Bridges and overpasses break, except the Han River bridges.
 - **On screen.** A minimap and gun camera, the current neighborhood, a log on the left, radio messages at the top, and speech bubbles above the tank.
@@ -302,6 +302,7 @@ The map data includes 523 candidate places in Namsan, but checking each building
 | Check the requirements and scope | [PRD](en/PRD.en.md) |
 | Find the canonical spec that defines the rules | [Documentation map](en/CANONICAL.en.md) |
 | Find the cause and fix of a failure | [Troubleshooting](en/TROUBLESHOOTING.en.md) |
+| Daeheung-dong route and script restoration | [Incident report](en/records/INCIDENT-DAEHEUNG-20261227.en.md) |
 | Find work orders the agent did not carry out and who refused them | [Refused work orders](en/REFUSED-WORK-ORDERS.en.md) |
 | Use the operator interface | [Operator guide](en/OPERATOR-GUIDE.en.md) |
 | Find source data providers and versions | [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Seoul data collection record](en/records/SEOUL-SOURCES-20261212.en.md) |

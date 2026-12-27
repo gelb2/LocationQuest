@@ -1,4 +1,7 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { avoidance } from './navigation-avoid.js';
+import { overRing } from './navigation-ring.js';
+
 const cell = 64;
 const key = (x, z) => Math.floor(x / cell) * 65536 + Math.floor(z / cell);
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -9,7 +12,7 @@ function projection([x, z], a, b) {
   return [a[0] + t * dx, a[1] + t * dz];
 }
 
-export function cityGraph({ nodes: coordinates, links }) {
+export function cityGraph({ nodes: coordinates, links, grid: origin }) {
   const nodes = [], grid = new Map();
   for (let i = 0; i < coordinates.length; i += 2) nodes.push([coordinates[i], coordinates[i + 1]]);
   const edges = nodes.map(() => []), all = [];
@@ -56,7 +59,7 @@ export function cityGraph({ nodes: coordinates, links }) {
       }
     }
   }
-  return { nodes, edges, entry, components };
+  return { nodes, edges, entry, components, avoid: origin && avoidance(nodes, all, origin) };
 }
 
 function heap() {
@@ -87,20 +90,6 @@ function heap() {
   };
 }
 
-/** 길 토막이 끊긴 다리 칸의 외곽 안을 지나는지 본다. 넓은 다리는 가운데에서 떨어진 차로도 함께 끊긴다. */
-export function overRing([ax, az], [bx, bz], ring) {
-  let from = false, to = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [px, pz] = ring[j], [qx, qz] = ring[i];
-    if (pz > az !== qz > az && ax < (qx - px) * (az - pz) / (qz - pz) + px) from = !from;
-    if (pz > bz !== qz > bz && bx < (qx - px) * (bz - pz) / (qz - pz) + px) to = !to;
-    const a = (bx - ax) * (pz - az) - (bz - az) * (px - ax), b = (bx - ax) * (qz - az) - (bz - az) * (qx - ax);
-    const c = (qx - px) * (az - pz) - (qz - pz) * (ax - px), d = (qx - px) * (bz - pz) - (qz - pz) * (bx - px);
-    if (a * b < 0 && c * d < 0) return true;
-  }
-  return from || to;
-}
-
 /** 작은 강은 돌아가는 길이 이보다(m) 길면 물로 건넌다. */
 export const crossing = 1500;
 /** 상판 위에서 150° 넘게 되꺾는 자리를 지날 때 길이에 더하는 값(m). 전차가 상판에서 돌아 서는 자리를 이보다 덜 돌아가는 길이 있으면 피한다. */
@@ -110,7 +99,7 @@ const onDeck = kind => kind === 1 || kind === 3;
 const turnsBack = (p, q, r) => (q[0] - p[0]) * (r[0] - q[0]) + (q[1] - p[1]) * (r[1] - q[1]) < back150 * gap(p, q) * gap(q, r);
 /** `bans` 는 피할 원 [x, z, 반지름], `breaks` 는 끊긴 다리 칸의 외곽 목록이다. */
 export function cityRoute(graph, from, to, bans = [], breaks = []) {
-  const { nodes, edges, entry, components } = graph;
+  const { nodes, edges, entry, components } = graph, extra = graph.avoid?.(from, to);
   const wet = ({ a, b, kind }) => kind === 2 || kind === 1 && breaks.some(ring => overRing(nodes[a], nodes[b], ring));
   const usable = ({ a, b }) => !bans.some(([x, z, r]) => {
     const p = [x, z];
@@ -145,7 +134,7 @@ export function cityRoute(graph, from, to, bans = [], breaks = []) {
       if (!usable(edge)) continue;
       const inWater = wet(edge), node = (edge.a === id ? edge.b : edge.a) + (inWater ? size : 0);
       const before = back.get(state), turn = before !== undefined && onDeck(edge.kind) && onDeck(came.get(state)) && turnsBack(nodes[before % size], nodes[id], nodes[node % size]);
-      const walked = cost + edge.length + (inWater && state < size ? crossing : 0) + (turn ? hairpin : 0);
+      const walked = cost + edge.length + (inWater && state < size ? crossing : 0) + (turn ? hairpin : 0) + (extra ? extra(edge) : 0);
       if (walked >= (distances.get(node) ?? Infinity)) continue;
       distances.set(node, walked); back.set(node, state); came.set(node, edge.kind); queue.push(node, walked + estimate(node));
     }

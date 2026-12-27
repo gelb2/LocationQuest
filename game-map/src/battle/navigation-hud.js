@@ -2,6 +2,7 @@
 import { argosPlans, autoPlan, sameStops, withFinal } from './argos-plans.js';
 import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, roundLabel } from './argos-run.js';
 import { euljiro } from './argos-order.js';
+import { bound, daeheung, hongdae } from '../../../src/shared/argos-course/order.mjs';
 import { packStops, saveOperation, unpackStops } from './operation-plan.js';
 import { dongTracker, loadDongs, nextDong } from './navigation-dongs.js';
 import { locationLabel } from './navigation-label.js';
@@ -20,7 +21,8 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   const nameStops = stops => { if (areas) for (const stop of stops) stop.name ||= name(...stop.at); };
   let departure, deployment, deploy, visited, storage, progress, nextRound, startPlace;
   let completed = false;
-  const withDestination = stops => argos ? withFinal(stops, argos.final) : stops;
+  // 홍대입구를 마치고 대흥동으로 가는 중이면 길을 바꿔도 대흥동부터 간다.
+  const withDestination = stops => argos ? withFinal(stops, argos, bound(nav.stops)) : stops;
   const afterReturn = order => [startPlace, ...order.filter(stop => stop.id !== euljiro)];
   /** 고른 길은 다녀온 곳이 있어도 처음 그대로 다 지난다. 복귀 중에는 을지로3가부터 센다. */
   const departing = order => argos && departure?.returning ? afterReturn(order) : order;
@@ -67,6 +69,9 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     progress = run.progress;
     const byId = new Map(presets.map(place => [place.id, place]));
     startPlace = byId.get(euljiro);
+    /** 저장한 길이 대흥동부터 적혀 있고 이번 회차에 홍대입구를 마쳤으면 대흥동부터 잇는다. */
+    const toDaeheung = stops => bound(stops) && run.progress.paid.includes(hongdae);
+    const restored = saved => { const stops = unpackStops(saved, byId, nav.grid); return withFinal(stops, argos, toDaeheung(stops)); };
     visited = id => Boolean(run.progress.visits[id]);
     deploy = operation => {
       deployment = operation;
@@ -78,8 +83,10 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
       const [x, z] = nav.grid, start = byId.get(operation.origin.id);
       const scenePoint = ([a, b]) => [a + x, b + z];
       const stops = unpackStops(operation.stops, byId, nav.grid);
-      if (start && !start.final && !stops.some(stop => stop.id === start.id)) stops.unshift({ ...start, at: scenePoint(operation.origin.at) });
-      nav.set(withFinal(stops, argos.final), false);
+      const passed = toDaeheung(stops);
+      // 대흥동에서 출발해도 홍대입구를 마쳐야 대흥동에 들른 것으로 센다.
+      if (start && !start.final && start.id !== daeheung && !stops.some(stop => stop.id === start.id)) stops.unshift({ ...start, at: scenePoint(operation.origin.at) });
+      nav.set(withFinal(stops, argos, passed), false);
       saveOperation(storage, operation);
       const { resortie, ...kept } = operation;
       if (resortie) keepAddress(kept);
@@ -101,7 +108,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     nextSortie = () => new Promise(done => {
       const plan = nextRound ?? autoPlan(argos.plans, run.progress), [x, z] = nav.grid;
       // 다른 작전처럼 출발지는 origin 에만 적는다.
-      const stops = withFinal(plan.stops, argos.final).slice(1), next = stops[0].at;
+      const stops = withFinal(plan.stops, argos).slice(1), next = stops[0].at;
       nav.preview([startPlace, ...stops], (lines, metres) => {
         const end = lines[0]?.at(-1);
         if (!end) return done(undefined);
@@ -117,8 +124,8 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
     resume = saved => {
       deployment = saved.deployment;
       activePlan = saved.plan;
-      if (saved.nextRound) nextRound = { id: saved.nextRound.id, stops: unpackStops(saved.nextRound.stops, byId, nav.grid) };
-      const stops = saved.returning ? returnToEuljiro(saved.completed) : unpackStops(saved.stops, byId, nav.grid);
+      if (saved.nextRound) nextRound = { id: saved.nextRound.id, stops: restored(saved.nextRound.stops) };
+      const stops = saved.returning ? returnToEuljiro(saved.completed) : restored(saved.stops);
       nav.set(stops, false);
       run.resume(saved.scanned, stops[0], saved.returning);
     };

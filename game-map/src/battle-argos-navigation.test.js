@@ -6,6 +6,7 @@ import source from './battle/argos-places.json' with { type: 'json' };
 import { argosPlans, autoPlan, editStops, sameStops, withFinal } from './battle/argos-plans.js';
 import { argosDeparture, argosLaps, argosRun, argosSelection, insidePlace, roundLabel, routeDeviation, scanDurationMs } from './battle/argos-run.js';
 import { euljiro, orderByRoad, sillim } from './battle/argos-order.js';
+import { daeheung, hongdae } from '../../src/shared/argos-course/order.mjs';
 import { decodeRoads } from './battle/navigation-data.js';
 import { cityGraph, cityRoute, routeToRadius } from './battle/navigation-graph.js';
 import { mapItinerary } from './battle/navigation-map-places.js';
@@ -83,16 +84,16 @@ test('필수 스캔을 마치기 전 신림동에서는 보류를 알리고 방�
 });
 
 test('장소에는 허용한 여섯 칸만 있고 서울의 세 길은 신림동에서 끝난다', () => {
-  assert.equal(source.length, 12);
+  assert.equal(source.length, 13);
   for (const row of source) assert.deepEqual(Object.keys(row), ['id', 'name', 'district', 'tier', 'coords', 'radiusM']);
   const [short, middle, long] = fixture.plans.map(plan => ids(plan.stops));
-  assert.deepEqual(short, [euljiro, 'hongdae_daeheung', sillim]);
-  assert.deepEqual(middle, [euljiro, 'sinchon_yonsei_univ', 'hongdae_daeheung', 'han_river_park', sillim]);
+  assert.deepEqual(short, [euljiro, hongdae, daeheung, sillim]);
+  assert.deepEqual(middle, [euljiro, 'sinchon_yonsei_univ', hongdae, daeheung, 'han_river_park', sillim]);
   assert.equal(long[0], euljiro);
   assert.equal(long.at(-1), sillim);
   assert.deepEqual(new Set(long), new Set(ids(fixture.candidates)));
   assert.equal(mapItinerary('동교동', fixture.plans[1].stops.slice(1), () => '다른 동', 14200, true),
-    '동교동 → 신촌 → 홍대·대흥 → 한강공원 → 신림동 14.2km');
+    '동교동 → 신촌 → 홍대입구 → 대흥동 → 한강공원 → 신림동 14.2km');
 });
 
 test('저장소의 서울 도로망에서 세 길이 이어지고 긴 길의 최적화 순서를 재현한다', () => {
@@ -103,10 +104,10 @@ test('저장소의 서울 도로망에서 세 길이 이어지고 긴 길의 최
     const [x, y] = epsg5186(lon, lat);
     return [x - west, north - y];
   } });
-  const metres = new Map();
-  const key = (a, b) => a < b ? a + '/' + b : b + '/' + a;
-  for (let i = 0; i < candidates.length; i++) for (let j = i + 1; j < candidates.length; j++) {
-    const a = candidates[i], b = candidates[j], path = cityRoute(net, a.at, b.at);
+  // 홍대입구에 들어가는 길과 나오는 길이 달라 두 방향을 따로 잰다.
+  const metres = new Map(), key = (a, b) => a + '/' + b;
+  for (const a of candidates) for (const b of candidates) if (a !== b) {
+    const path = cityRoute(net, a.at, b.at);
     assert.ok(path?.length > 1, a.name + ' → ' + b.name);
     assert.ok(Math.hypot(path.at(-1)[0] - b.at[0], path.at(-1)[1] - b.at[1]) < b.radiusM);
     metres.set(key(a.id, b.id), path.reduce((sum, p, k) => k ? sum + Math.hypot(p[0] - path[k - 1][0], p[1] - path[k - 1][1]) : sum, 0));
@@ -117,7 +118,7 @@ test('저장소의 서울 도로망에서 세 길이 이어지고 긴 길의 최
   assert.ok(lengths[0] < lengths[1] && lengths[1] < lengths[2]);
 });
 
-test('긴 길 열한 구간의 거리는 정해 둔 값과 같다', () => {
+test('긴 길 열두 구간의 거리는 정해 둔 값과 같다', () => {
   const zipped = readFileSync(new URL('../public/cities/seoul/navigation/roads.bin.gz', import.meta.url));
   const raw = decodeRoads(gunzipSync(zipped)), net = cityGraph(raw), [west, north] = raw.grid;
   const { plans } = argosPlans({ point(lon, lat) {
@@ -128,9 +129,9 @@ test('긴 길 열한 구간의 거리는 정해 둔 값과 같다', () => {
     const path = cityRoute(net, stops[i].at, stop.at);
     return Math.round(path.reduce((sum, p, k) => k ? sum + Math.hypot(p[0] - path[k - 1][0], p[1] - path[k - 1][1]) : 0, 0));
   });
+  // 홍대입구로는 대흥동과 신촌로터리~동교로터리를 비켜 들어가므로 신촌→홍대입구가 3,602m에서 4,078m로 늘었다(2026-12-27).
   // 마곡→한강공원은 안양천 물 면에서 둔치를 뺀 2026-12-26에 막혀 있던 길(OSM way 204058486 둘레)이 열려 12,311m에서 12,219m가 됐다. 그 길은 상판에서 157° 되꺾어 전차가 5.4초 서므로, 되꺾기에 100m를 더한 뒤로 92m 더 도는 길로 간다. 한강공원→신림동도 같은 까닭으로 46m 는다.
-  // 홍대→마곡은 월드컵대교 남쪽에서 연결로 597955442가 상판의 가운데 선에 이어진 2026-12-27에 12,400m에서 12,386m가 됐다.
-  const known = [6097, 2247, 7907, 7234, 7710, 7258, 8039, 3602, 12386, 12311, 7614];
+  const known = [2783, 7653, 2247, 7907, 7234, 7710, 9683, 4078, 2265, 3470, 12311, 15560];
   assert.equal(metres.length, known.length);
   metres.forEach((m, i) => assert.ok(Math.abs(m - known[i]) <= 10, `${stops[i].id} → ${stops[i + 1].id} ${known[i]}m → ${m}m`));
 });
@@ -160,16 +161,16 @@ test('지나가는 곳은 도로에서 반경에 처음 닿는 곳까지 잇는�
 });
 
 test('경유지 추가·삭제·순서 변경을 해도 신림동을 맨 뒤에 둔다', () => {
-  const { final, plans } = fixture, [a, b] = plans[0].stops;
+  const { final, plans } = fixture, [a, , b] = plans[2].stops;
   const c = { at: [3, 4], name: '직접 찍은 곳' };
-  const stops = withFinal([a, final, b, a, c], final);
+  const stops = withFinal([a, final, b, a, c], fixture);
   assert.deepEqual(stops, [a, b, c, final]);
   assert.deepEqual(editStops(stops, 0, 1), [b, a, c, final]);
   assert.deepEqual(editStops(stops, 0, 3), [b, c, a, final]);
   assert.deepEqual(editStops(stops, 1, -1), [a, c, final]);
   assert.deepEqual(editStops(stops, 2, -1, [5, 6]), [a, b, { at: [5, 6], name: '' }, final]);
   assert.equal(editStops(stops, 3, -1), stops);
-  assert.deepEqual(withFinal([], final), [final]);
+  assert.deepEqual(withFinal([], fixture), [final]);
 });
 
 test('첫 바퀴는 중간, 미방문이 남으면 가장 많은 길, 전부 다녀오면 바퀴마다 다른 길을 고른다', () => {
@@ -260,7 +261,7 @@ test('신림동 조기 진입은 고리를 늘리지 않고 최종 기록은 재
 
 test('신림동 조기 진입과 완료 뒤의 복귀를 구별하고 출발하면 다음 회차를 표시한다', () => {
   assert.equal(roundLabel(0, false, false), '');
-  assert.equal(roundLabel(1, true, false), '을지로3가와 홍대·대흥 스캔 필요');
+  assert.equal(roundLabel(1, true, false), '을지로3가와 홍대입구 스캔 필요');
   assert.equal(roundLabel(1, true, true), '1회차 클리어 · 을지로3가 복귀 중');
   assert.equal(roundLabel(1, false, true), '2회차 진행 중');
 });
@@ -299,14 +300,14 @@ test('경로를 다시 고르면 이전 계산은 무시하고 선택한 순서�
     async order => order.map(stop => stop.name || '경유지'), (type, detail) => events.push({ type, detail }));
   select(fixture.plans[1].stops);
   const discarded = requests[0].reply([], 30000);
-  const chosen = [fixture.plans[0].stops[1], { at: [0, 1], name: '' }, fixture.final];
+  const chosen = [fixture.candidates.find(({ id }) => id === hongdae), { at: [0, 1], name: '' }, fixture.final];
   select(chosen);
   chosen.shift();
   await discarded;
   assert.deepEqual(events, []);
   assert.equal(requests[1].order.length, 3);
   await requests[1].reply([], 10271);
-  assert.deepEqual(events, [{ type: 'route-selected', detail: { stops: ['홍대·대흥', '경유지', '신림동'], km: 10.3 } }]);
+  assert.deepEqual(events, [{ type: 'route-selected', detail: { stops: ['홍대입구', '경유지', '신림동'], km: 10.3 } }]);
   select(fixture.plans[2].stops);
   await requests[2].reply([], undefined);
   assert.equal(events.length, 1);

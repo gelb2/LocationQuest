@@ -75,10 +75,18 @@ export function tickerPages(text, lineOf) {
 }
 // 머리말 자리: '[...]' 한 줄. 깨진 재진입 기록은 '>' 뒤에 온다.
 const banner = line => line.startsWith('[') || /^>\s*\[[^\]]*\]$/.test(line);
+/** 제목과 장 표시 없이 말만 한 장에 담는다. `speakers` 는 줄마다 말하는 이다. 한 장을 넘으면 없다. */
+function barePage(lines, who, room) {
+  const said = layTalk(lines, who).talks.flatMap(talk => talk.lines), text = said.map(line => line.text).join('\n');
+  if (!said.length || said.length > sheet.rows || text.length > room) return;
+  return { title: '', rows: said.length, line: { who: '', tone: 'log', text, own: said.map(line => line.tone === 'self'), speakers: said.map(line => line.who) } };
+}
 /** 기록 한 벌을 말풍선 여러 장으로 나눈다. 머리줄은 제목이 되고, 머리줄이 없는 장의 제목은 그 줄이 남는 기록 갈래 이름이다.
  * 로그 줄은 세 줄까지 한 장에 모으고, 한 장을 넘는 줄은 문장 끝에서 다음 장으로 넘긴다. 줄의 순서는 그대로다. `line.own` 은 줄마다 아르고스의 혼잣말인지를 담는다.
- * `rows` 는 그 장까지 보인 기록의 줄 수다(aloftRows). `whole` 인 벌은 휴대폰 밖에서 여덟 줄과 네 장 몫의 글자까지 한 장이고, 넘으면 다른 벌처럼 나눈다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
-export function layPages(lines, who, { whole, irregular, cursor } = {}, room = sheetRoom(), phone = onPhone()) {
+ * `bare` 인 벌은 머리줄 없는 대화다. `rows` 는 그 장까지 보인 기록의 줄 수다(aloftRows). `whole` 인 벌은 휴대폰 밖에서 여덟 줄과 네 장 몫의 글자까지 한 장이고, 넘으면 다른 벌처럼 나눈다. `irregular` 는 글자를 고쳐 찍고, `cursor` 는 마지막 밑줄을 깜박인다. */
+export function layPages(lines, who, { whole, irregular, cursor, bare } = {}, room = sheetRoom(), phone = onPhone()) {
+  const plain = bare && barePage(lines, who, room);
+  if (plain) return [plain];
   // 휴대폰에서는 긴 말풍선이 전차를 덮는다. 한 장짜리 벌도 다른 기록처럼 나눈다.
   let single = whole && !phone;
   const pages = [];
@@ -228,12 +236,12 @@ export function talkTrack(view, notice, random = Math.random) {
       open();
     },
     get busy() { return Boolean(set || paused) || waiting.length > 0 || urgent.length > 0; },
-    push(pages, { recall, urgent: now, first, wait, read, told, cue } = {}) {
+    push(pages, { recall, urgent: now, first, wait, ready, read, told, cue } = {}) {
       const lay = typeof pages === 'function' ? pages : undefined;
       if (lay) pages = lay();
       // 말풍선을 지운 자리의 짝인 방송은 차례를 지켜 혼자 나간다.
       if (!pages.length && !cue) { read?.(); return; }
-      const item = { pages, lay, tongue: language(), index: recall ? -2 : 0, urgent: now, first, wait, read, told, cue };
+      const item = { pages, lay, tongue: language(), index: recall ? -2 : 0, urgent: now, first, wait, ready, read, told, cue };
       if (first) urgent.unshift(item); else (now ? urgent : waiting).push(item);
     },
     clear() { waiting.length = urgent.length = 0; standing = false; tune(-1); if (set) view.talkClose?.(); set = paused = undefined; },
@@ -250,6 +258,7 @@ export function talkTrack(view, notice, random = Math.random) {
       if (!set) {
         // 타격의 알림은 무전이 뒤따르므로 화면을 덮은 글을 다 읽은 뒤에 연다.
         if (urgent[0]?.first && held) return;
+        if (urgent[0]?.ready && (held || !urgent[0].ready())) return;
         if (urgent[0]?.wait > 0) { urgent[0].wait -= dt; return; }
         set = urgent.shift() ?? paused;
         if (!set && !held && waiting.length && (!waiting[0].cue || waiting[0].cue())) set = waiting.shift();

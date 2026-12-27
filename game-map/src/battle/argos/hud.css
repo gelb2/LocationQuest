@@ -195,7 +195,7 @@ body[data-battle][data-device=phone] #battle-ticker > :first-child { font-size: 
 .talk-title i { display: flex; flex: none; gap: 3px; margin: .3em 0 0 auto; }
 .talk-title u { width: 4px; height: .7em; border: 1px solid var(--log-ink); box-sizing: border-box; }
 .talk-title u[data-read] { background: var(--log-ink); }
-.talk-title u[hidden], .talk-row[hidden] { display: none; }
+.talk-title[hidden], .talk-title u[hidden], .talk-row[hidden] { display: none; }
 .talk-row { margin: 0; overflow-wrap: anywhere; text-wrap: pretty; }
 .talk-row b { margin-right: 8px; font-weight: 700; }
 .talk-row b:empty { display: none; }

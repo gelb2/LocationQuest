@@ -41,7 +41,7 @@ const fixture = argosPlans({ point(lon, lat) {
   const [x,z] = epsg5186(lon,lat);
   return [x-index.grid.west,index.grid.north-z];
 } });
-const hongdae = fixture.candidates.find(place => place.id === 'hongdae_daeheung');
+const [hongdae, daeheung] = ['hongdae_daeheung', 'daeheung_dong'].map(id => fixture.candidates.find(place => place.id === id));
 function storage() {
   const values = new Map();
   return { getItem: key => values.get(key), setItem: (key,value) => values.set(key,value), removeItem: key => values.delete(key) };
@@ -53,9 +53,9 @@ function cityRoads() {
   return network ??= cityGraph(decodeRoads(gunzipSync(readFileSync(file))));
 }
 
-test('열두 출발점을 도로에 맞춘 뒤 320m 이내 지도를 빠짐없이 예약한다', () => {
+test('열세 출발점을 도로에 맞춘 뒤 320m 이내 지도를 빠짐없이 예약한다', () => {
   const frame = tileFrame(index, 'yongsan');
-  assert.equal(fixture.candidates.length, 12);
+  assert.equal(fixture.candidates.length, 13);
   for (const origin of fixture.candidates) {
     const at = roadOrigin(cityRoads(), origin.at);
     const { at: [x, z] } = operationStart({ origin: { at } }, index, 'yongsan');
@@ -82,7 +82,8 @@ test('을지로와 홍대에서 시작하는 세 길의 경유지와 실제 도�
     return route.metres;
   });
   assert.notDeepEqual(trip(defaultOrigin(fixture)), trip(hongdae));
-  assert.deepEqual(operationStops([hongdae, fixture.final, hongdae], defaultOrigin(fixture), fixture.final), [hongdae, fixture.final]);
+  assert.deepEqual(operationStops([hongdae, fixture.final, hongdae], defaultOrigin(fixture), fixture), [hongdae, daeheung, fixture.final]);
+  assert.deepEqual(operationStops([hongdae, fixture.final], hongdae, fixture), [daeheung, fixture.final], '홍대입구에서 출발하면 대흥동부터 간다');
 });
 
 test('10초 전의 남은 초를 표시하고 조작 뒤 자동 출발을 멈춘다', () => {
@@ -122,10 +123,10 @@ test('이전 출발점과 경로를 읽고 처음부터를 고르면 방문만 �
   saveOperation(store, operation);
   assert.deepEqual(readOperation(store).stops, operation.stops);
   const euljiro = defaultOrigin(fixture);
-  const byId = new Map(fixture.candidates.map(stop => [stop.id, stop]));
-  const stops = restoreStops([hongdae.id, euljiro.id, hongdae.id, fixture.final.id], hongdae, byId);
+  // 대흥동이 없던 때 저장한 길에는 홍대입구 바로 다음에 대흥동이 들어간다.
+  const stops = restoreStops([hongdae.id, euljiro.id, hongdae.id, fixture.final.id], hongdae, fixture);
   const restored = presetsFromStart(fixture, hongdae, { plan: 'long', stops });
-  assert.deepEqual(restored.find(plan => plan.id === 'long').stops, [euljiro, hongdae, fixture.final]);
+  assert.deepEqual(restored.find(plan => plan.id === 'long').stops, [euljiro, hongdae, daeheung, fixture.final]);
   assert.deepEqual(restored[0].stops, presetsFromStart(fixture, hongdae)[0].stops);
   const [x,y] = operationStart(readOperation(store), index, 'namsan').at;
   assert(Number.isFinite(x) && Number.isFinite(y));
