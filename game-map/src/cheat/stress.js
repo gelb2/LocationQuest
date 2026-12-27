@@ -53,7 +53,7 @@ function openActs(gate, seen) {
     last.shots.main = shots.main; last.shots.podMissile = shots.podMissile; last.ally = ally; last.collapses = collapses;
   }
   function strike(now) {
-    if (!skip.escort && due('escort', now, gate.escorts.every(unit => unit.live) ? 4 : .5) && gate.push('escortDeploy')) { add('escortDeploy'); overlap.mark('호위전차 투입', now + 2); }
+    if (!skip.escort && due('escort', now, gate.escorts.every(unit => unit.live) ? 4 : .5) && gate.push('escortDeploy')) { overlap.mark('호위전차 투입', now + 2); }
     if (due('spoof', now, .5) && gate.push('iffSpoof')) add('iffSpoof');
     if (gate.spoofLeft() > 0) overlap.mark('피아식별 반전', now);
     if (skip.strikes) return;
@@ -64,8 +64,11 @@ function openActs(gate, seen) {
     const alive = gate.alive();
     most = Math.max(most, alive);
     if (due('feed', now, .5)) {
-      if (gate.close(58) < 4 && alive < full) gate.spawn(now % 2 < 1 ? 'light' : 'heavy', 1, { near: 24, far: 54 });
-      if (gate.alive() < full) gate.spawn(now % 2 < 1 ? 'air' : 'heavy', 1, { near: 30, far: 90 });
+      // 상한까지 채운다. 설 자리가 없으면 다음 차례로 넘긴다.
+      for (let i = 0; i < 8 && gate.alive() < full; i++) {
+        const near = gate.close(58) < 4;
+        if (!gate.spawn(near ? (i % 2 ? 'light' : 'heavy') : ['air', 'heavy', 'light'][i % 3], 1, near ? { near: 24, far: 54 } : { near: 30, far: 90 })) break;
+      }
       foes += alive; looks++;
     }
     if (alive >= 20) { if (due('wave', now, 1)) add('wave'); overlap.mark('적 스무 기', now); }
@@ -142,7 +145,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
     name: '극단시험', complete: false, at: new Date().toISOString(), view, asked: seconds, windows: [], parts: [],
     device: { agent: navigator.userAgent, window: [innerWidth, innerHeight], screen: [screen.width, screen.height], ratio: devicePixelRatio, canvas: [canvas.width, canvas.height], cores: navigator.hardwareConcurrency, page: location.pathname + location.search },
   };
-  const before = { cheats: { ...gate.on }, held: gate.held }, failures = gate.errors.length, stopped = gate.stats.errors.length;
+  const deployed = gate.stats.escort.sent, before = { cheats: { ...gate.on }, held: gate.held }, failures = gate.errors.length, stopped = gate.stats.errors.length;
   const watcher = new PerformanceObserver(list => { for (const { name, startTime } of list.getEntries()) if (!/^(?:blob|data):/.test(name)) requests.push({ at: +(startTime / 1000).toFixed(1), path: name.replace(/^\w+:\/\/[^/]+/, '').slice(0, 160) }); });
   gate.begin();
   const acts = openActs(gate, () => gate.tally), look = openViews(gate, acts), extra = lessParts(gate);
@@ -160,7 +163,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
     }, length * 3 + 5);
   }
   const taken = (from, to = gate.frames) => sliceStats(gate.taken, from, to);
-  function rowsNow() { Object.assign(report, filledRows(acts.counts), { overlap: acts.overlap.result, ...acts.found }); }
+  function rowsNow() { acts.counts.escortDeploy = gate.stats.escort.sent - deployed; Object.assign(report, filledRows(acts.counts), { overlap: acts.overlap.result, ...acts.found }); }
   try {
     gate.unlock();
     gate.cheats({ arsenal: true, scrap: true, gauge: true, harmless: false });
@@ -170,7 +173,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
     report.crowded = await run(25, () => gate.alive() >= 18 && gate.escorts.every(unit => unit.live));
     report.preparedS = +((Date.now() - began) / 1000).toFixed(1);
     for (const [id] of gate.programs()) stock.add(id);
-    const held = gate.memory(), stats = gate.stats, sent = stats.escort.sent, gone = stats.escort.lost, fallen = stats.buildings;
+    const held = gate.memory(), stats = gate.stats, gone = stats.escort.lost, fallen = stats.buildings;
     watcher.observe({ type: 'resource', buffered: false });
     phase = '극단'; look.use(view);
     gate.startFrames();
@@ -195,7 +198,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
     report.byView = Object.entries(Object.groupBy(look.frames.map(([at, name], i, all) => ({ name, from: at, to: all[i + 1]?.[0] ?? end })), row => row.name)).map(([name, spans]) => ({ name, ...joined(data, spans) }));
     const now = gate.memory();
     report.made = { geometries: now.geometries - held.geometries, textures: now.textures - held.textures, programs: gate.programs().filter(([id]) => !stock.has(id)).map(([, name]) => name) };
-    report.escort = { sent: stats.escort.sent - sent, lost: stats.escort.lost - gone }; report.buildings = stats.buildings - fallen;
+    report.escort = { sent: stats.escort.sent - deployed, lost: stats.escort.lost - gone }; report.buildings = stats.buildings - fallen;
     rowsNow();
     if (parts.length) { look.use(partView); phase = '나눠 보기'; await divide(); }
   } catch (error) {
@@ -235,7 +238,7 @@ export async function stress(gate, { seconds = 60, view = '극단', parts = [], 
   }
 }
 /** 떨어진 구간들을 이어 한 번에 셈한다. */
-function joined({ gaps, works, calls, triangles }, spans) {
-  const pick = list => Float64Array.from(spans.flatMap(({ from, to }) => [...list.subarray(from, to)])), data = { gaps: pick(gaps), works: pick(works), calls: pick(calls), triangles: pick(triangles) };
+function joined({ gaps, works, draws, calls, triangles }, spans) {
+  const pick = list => Float64Array.from(spans.flatMap(({ from, to }) => [...list.subarray(from, to)])), data = { gaps: pick(gaps), works: pick(works), draws: pick(draws), calls: pick(calls), triangles: pick(triangles) };
   return sliceStats(data, 0, data.gaps.length);
 }

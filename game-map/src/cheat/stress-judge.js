@@ -5,20 +5,21 @@ import { strikes } from '../battle/breach.js';
 
 const whole = value => Math.round(value), tenth = value => +value.toFixed(1);
 
-/** 장 [from, to) 의 요약. 초당 장수는 장 수를 그 장들이 걸린 시간으로 나눈 값이다. */
-export function sliceStats({ gaps, works, calls, triangles }, from, to) {
+/** 장 [from, to) 의 요약. 초당 장수는 장 수를 그 장들이 걸린 시간으로 나눈 값이다.
+ * `work` 는 화면 주기에서 그 장의 스크립트가 끝난 때까지라 기다린 시간이 들어 있고, `draw` 는 그리기를 부르는 데만 든 시간이다. */
+export function sliceStats({ gaps, works, draws, calls, triangles }, from, to) {
   const count = to - from;
-  if (count <= 0) return { frames: 0, seconds: 0, fps: null, mean: null, p95: null, max: null, over34: 0, over50: 0, work: null, calls: null, triangles: null };
+  if (count <= 0) return { frames: 0, seconds: 0, fps: null, mean: null, p95: null, max: null, over34: 0, over50: 0, work: null, draw: null, calls: null, triangles: null };
   const sorted = Float64Array.from(gaps.subarray ? gaps.subarray(from, to) : gaps.slice(from, to)).sort();
-  let sum = 0, over34 = 0, over50 = 0, work = 0, call = 0, shape = 0;
+  let sum = 0, over34 = 0, over50 = 0, work = 0, draw = 0, call = 0, shape = 0;
   for (let i = from; i < to; i++) {
-    sum += gaps[i]; work += works[i]; call += calls[i]; shape += triangles[i];
+    sum += gaps[i]; work += works[i]; draw += draws[i]; call += calls[i]; shape += triangles[i];
     if (gaps[i] > 34) over34++;
     if (gaps[i] > 50) over50++;
   }
   return {
     frames: count, seconds: tenth(sum / 1000), fps: tenth(1000 * count / sum), mean: tenth(sum / count), p95: tenth(sorted[Math.max(0, Math.ceil(count * .95) - 1)]), max: tenth(sorted[count - 1]),
-    over34, over50, work: tenth(work / count), calls: whole(call / count), triangles: whole(shape / count),
+    over34, over50, work: tenth(work / count), draw: tenth(draw / count), calls: whole(call / count), triangles: whole(shape / count),
   };
 }
 
@@ -40,7 +41,7 @@ export function weighed(parts) {
     const before = whole.slice(0, part.at).reverse().find(each => each.id === 'base'), after = whole.slice(part.at + 1).find(each => each.id === 'base');
     const near = [before, after].filter(Boolean), base = key => near.length ? near.reduce((sum, each) => sum + each.frame[key], 0) / near.length : null;
     const less = key => near.length ? tenth(base(key) - part.frame[key]) : null;
-    return { id: part.id, name: part.name, base: { mean: tenth(base('mean')), work: tenth(base('work')), fps: tenth(base('fps')) }, mean: part.frame.mean, fps: part.frame.fps, saved: { mean: less('mean'), work: less('work'), calls: near.length ? Math.round(base('calls') - part.frame.calls) : null } };
+    return { id: part.id, name: part.name, base: { mean: tenth(base('mean')), work: tenth(base('work')), draw: tenth(base('draw')), fps: tenth(base('fps')) }, mean: part.frame.mean, fps: part.frame.fps, saved: { mean: less('mean'), work: less('work'), draw: less('draw'), calls: near.length ? Math.round(base('calls') - part.frame.calls) : null } };
   });
 }
 

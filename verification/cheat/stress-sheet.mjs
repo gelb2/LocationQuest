@@ -4,8 +4,8 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const cell = value => value ?? '—', count = value => value == null ? '—' : value >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : String(value);
-const line = (name, each) => `| ${name} | ${cell(each?.fps)} | ${cell(each?.mean)} | ${cell(each?.p95)} | ${cell(each?.max)} | ${cell(each?.over34)} | ${cell(each?.over50)} | ${cell(each?.frames)} | ${cell(each?.work)} | ${cell(each?.calls)} | ${count(each?.triangles)} |`;
-const head = first => `| ${first} | 초당 | 평균 ms | p95 | 최대 | 34ms 넘김 | 50ms 넘김 | 장 | 계산 ms | 드로우콜 | 삼각형 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |`;
+const line = (name, each) => `| ${name} | ${cell(each?.fps)} | ${cell(each?.mean)} | ${cell(each?.p95)} | ${cell(each?.max)} | ${cell(each?.over34)} | ${cell(each?.over50)} | ${cell(each?.frames)} | ${cell(each?.work)} | ${cell(each?.draw)} | ${cell(each?.calls)} | ${count(each?.triangles)} |`;
+const head = first => `| ${first} | 초당 | 평균 ms | p95 | 최대 | 34ms 넘김 | 50ms 넘김 | 장 | 주기~계산 끝 ms | 그리기 부름 ms | 드로우콜 | 삼각형 |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |`;
 
 export function stressSheet(run) {
   const { device = {}, overlap = {}, foes = {}, escort = {}, made = {}, memory } = run, lines = [];
@@ -14,8 +14,8 @@ export function stressSheet(run) {
   for (const each of run.windows ?? []) lines.push(line(each.from + '초', each));
   if (run.byView?.length) { lines.push('', head('시점')); for (const each of run.byView) lines.push(line(each.name, each)); }
   if (run.weighed?.length) {
-    lines.push('', '| 뺀 것 | 그대로 ms | 뺀 뒤 ms | 줄어든 ms | 줄어든 계산 ms | 줄어든 드로우콜 | 초당 |', '| --- | --- | --- | --- | --- | --- | --- |');
-    for (const { name, base, mean, saved, fps } of run.weighed) lines.push(`| ${name} | ${base.mean} | ${mean} | ${saved.mean} | ${saved.work} | ${saved.calls} | ${base.fps} → ${fps} |`);
+    lines.push('', '| 뺀 것 | 그대로 ms | 뺀 뒤 ms | 줄어든 ms | 줄어든 그리기 부름 ms | 줄어든 드로우콜 | 초당 |', '| --- | --- | --- | --- | --- | --- | --- |');
+    for (const { name, base, mean, saved, fps } of run.weighed) lines.push(`| ${name} | ${base.mean} | ${mean} | ${saved.mean} | ${saved.draw} | ${saved.calls} | ${base.fps} → ${fps} |`);
   }
   lines.push('', `겹친 기능 최대 ${cell(overlap.most)}개(${overlap.at}초): ${overlap.names?.join(', ') ?? ''}`, `적 평균 ${cell(foes.mean)}기, 최대 ${cell(foes.most)}기 · 호위전차 투입 ${cell(escort.sent)}대, 잃음 ${cell(escort.lost)}대 · 무너진 건물 ${cell(run.buildings)}채 · 끊은 다리·육교 ${run.decks?.map(deck => `${deck.kind} ${deck.name}`).join(', ') || '없음'}`);
   lines.push('', '| 행 | 종류 | 횟수 | 판정 |', '| --- | --- | --- | --- |', ...(run.rows ?? []).map(row => `| ${row.name} | ${row.kind} | ${row.count} | ${row.verdict} |`));

@@ -26,6 +26,8 @@ export function fileFor(url) {
 export function visitorAnswer(path) {
   if (path.startsWith('/api/me/')) return '{"places":[]}';
   if (path === '/api/map/argos-copy') return defaultsText();
+  if (path === '/api/visits') return '{}';
+  if (path === '/seoul-events/map.json') return '{"events":[],"places":[]}';
   if (path === '/api/map/tours' || path === '/api/map/argos-course') return '{"v":1,"revision":0,"content":{}}';
   if (path === '/api/map/buildings/seoul/edits') return JSON.stringify(editsOf('seoul'));
 }

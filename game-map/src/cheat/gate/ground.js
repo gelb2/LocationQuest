@@ -7,7 +7,7 @@ import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { damageBuilding } from '../../../../game-mode/src/world/buildings.js';
 import { camera, scene } from '../../battle/scene.js';
 
-const reach = 170, nearby = [], hit = new Vector3(), way = new Vector3();
+const reach = 400, nearby = [], hit = new Vector3(), way = new Vector3();
 const frustum = new Frustum(), seen = new Matrix4();
 
 /** 다리와 육교를 맞히고, 스스로 달리게 하고, 살아 있는데 그리지 않는 유닛을 찾는다. */
@@ -43,7 +43,9 @@ export function openGround() {
     vanished() {
       const lost = [];
       frustum.setFromProjectionMatrix(seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      for (const e of enemies) if (e.alive && frustum.containsPoint(e.root.position) && !(attached(e.root) && drawnIn(e.root))) lost.push({ id: e.id, kind: e.isJet ? 'jet' : e.kind, name: e.spec?.id, shown: e.root.visible, away: Math.round(camera.position.distanceTo(e.root.position)) });
+      // 다음 출격을 기다리는 전투기는 게임이 일부러 숨긴다(jets.js).
+      const resting = e => e.jetPhase === 'delay' || e.jetPhase === 'cooldown';
+      for (const e of enemies) if (e.alive && !resting(e) && frustum.containsPoint(e.root.position) && !(attached(e.root) && drawnIn(e.root))) lost.push({ id: e.id, kind: e.isJet ? 'jet' : e.kind, name: e.spec?.id, shown: e.root.visible, away: Math.round(camera.position.distanceTo(e.root.position)) });
       const live = (field.squad?.units ?? []).filter(unit => unit.live), body = scene.children.find(child => child.name === 'Battle escorts')?.children.find(child => child.name === 'Escort body');
       const drawn = body?.visible && body.layers.mask ? body.geometry.instanceCount : 0;
       if (live.length && live.some(unit => frustum.containsPoint(unit.root.position)) && (drawn < live.length || live.some(unit => !unit.root.visible))) lost.push({ id: 'escort', kind: 'escort', live: live.length, drawn });
