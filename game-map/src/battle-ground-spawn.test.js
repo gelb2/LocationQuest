@@ -135,3 +135,15 @@ test('사본이 돌아오지 않거나 살아 남은 적이 쌓이면 공중 적
   queue.step(20, 0, () => true);
   assert.equal(queue.step(100, 4, () => true), false);
 });
+test('높은 다리 밑의 강물 위에는 나오지 않고, 물을 받치는 상판 위에는 나온다', t => {
+  // 전차가 선 자리만 땅이고 둘레는 강이다. 상판은 한 층이고 높이만 다르다.
+  const over = deckY => {
+    const counts = stage(t), deck = { deckY };
+    field.water = (x, z) => Math.hypot(x, z) > 60 ? 1 : 0;
+    field.deckAt = (x, z, y = Infinity) => deckY <= y ? deck : undefined;
+    field.height = (x, z, y = Infinity) => field.deckAt(x, z, y)?.deckY ?? 0;
+    return counts.run(20).ground;
+  };
+  assert.equal(over(20), 0);
+  assert.ok(over(1) > 0);
+});

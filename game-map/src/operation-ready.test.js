@@ -31,6 +31,6 @@ test('탐색 주소는 전투와 함께 작전 지도를 로딩에서 준비한�
   const [direct] = explorer.match(/async function prepareBattle\([\s\S]*?\n  \}/);
   assert.match(explorer, /operation: tiled && seoul \? plan\.ready\(index, signal\)/, '작전 지도는 지도를 짓는 동안 준비한다');
   assert.match(direct, /together\.operation, together\.files/);
-  assert.match(direct, /scene\.mode\?\.prepareBattle\(\)/);
+  assert.match(direct, /scene\.mode\?\.prepareBattle\(\(\) => standing\.chosen\)/);
   assert.match(source('./battle/on-page/plan.js'), /async ready\(index, signal\) \{\s+const made = await readyOperation\(/);
 });

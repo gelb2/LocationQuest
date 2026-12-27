@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { cellSpans, chooseSpans, cutOut, farRoofs, homeEnd, levelFor, packGroupSteps, packSteps, spanSender, steps, widthOf } from './world-real/part-spans.js';
+import { cellSpans, chooseSpans, cutOut, farRoofs, homeEnd, levelFor, narrowest, packGroupSteps, packSteps, spanPixels, spanSender, steps, widthOf } from './world-real/part-spans.js';
 import { makeDetailRange } from './world-real/detail-range.js';
 import { drain } from './world-real/steps.js';
 import { oldTownSteps } from './world-real/old-town.js';
@@ -191,6 +191,30 @@ test('멀리 있는 벽은 카메라를 등진 면을 빼고, 가깝거나 옥�
   const was = shapes(new THREE.BoxGeometry(20, 10, 12, 4, 4, 4).toNonIndexed().translate(30, 5, 30).attributes.position.array, Array.from({ length: 576 }, (_, i) => i));
   assert.deepEqual(shapes(facade.geometry.attributes.position.array, facade.geometry.index.array), was);
   assert.equal(spansOf(facade).sizes[0], 576, '파괴가 읽는 구간의 크기는 그대로다');
+});
+
+test('위에서 내려다보는 터치 화면에서도 1km 밖 벽의 창이 남고, 거리에서 볼 때와 데스크톱의 규칙은 그대로다', () => {
+  // 고치기 전에는 첫 화면의 태블릿과 휴대폰에서 창이 모두 빠져 건물이 흰 맨벽으로 보였다.
+  const group = new THREE.Group(), pane = new THREE.BoxGeometry(.93, 1.95, .1), shapes = [new THREE.BoxGeometry(40, 60, 20).translate(0, 30, 0)];
+  for (let i = 0; i < 20; i++) for (let k = 0; k < 14; k++) shapes.push(pane.clone().translate(i * 1.9 - 18, k * 3.9 + 5, 10.1));
+  const mesh = new THREE.Mesh(mergeGeometries(shapes.map(shape => shape.toNonIndexed())), material);
+  mesh.name = 'facade 12';
+  group.add(mesh);
+  drain(packGroupSteps(group, () => 'facade 12'));
+  const [packed] = group.children, { spans } = packed.geometry.userData, starts = new Int32Array(256), counts = new Int32Array(256);
+  const camera = new THREE.PerspectiveCamera(30, 1.4, 1, 4000), above = eye(0, 0);
+  camera.position.set(0, 600, 880); camera.lookAt(0, 30, 0); camera.updateMatrixWorld();
+  // 태블릿의 그림은 세로 1,040화소, 휴대폰은 811화소다.
+  const sent = (height, pixels) => { chooseSpans(spans, packed.matrixWorld, camera, height, starts, counts, undefined, 0, undefined, pixels); return spans.total / 3; };
+  assert.equal(narrowest(camera, true), spanPixels);
+  camera.userData.mapAerial = true;
+  assert.equal(narrowest(camera, true), 1);
+  assert.equal(narrowest(camera, false), 0);
+  assert.equal(narrowest(above, false), 0);
+  for (const height of [1040, 811]) {
+    assert.ok(sent(height, narrowest(camera, true)) > 280 * 2, `${height}화소에서 창이 남는다`);
+    assert.ok(sent(height, spanPixels) < 280, `${height}화소에서 2화소 규칙은 창을 모두 뺀다`);
+  }
 });
 
 test('방향을 나눠 담아도 가까운 건물과 그림자에서 지붕, 바닥, 벽이 빠지지 않는다', () => {

@@ -10,7 +10,7 @@ import { defaultsText } from '../../scripts/argos-copy-defaults.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 export const built = join(root, '.local-data/cheat-build');
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
+export const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 export const battlePath = '/game-map/index.html?city=seoul&view=3d&battle=1&light=day';
 
 /** 지도는 치트 빌드에서, 소리는 게임 모드의 원본 폴더에서 읽는다. */
@@ -22,19 +22,20 @@ export function fileFor(url) {
   return join(root, 'public', path);
 }
 
+/** 로컬에 없는 운영 API의 답. 로그인하지 않은 방문자이고, 운영자가 고친 문구와 배포한 변경이 없는 첫 배포 전의 답이다. */
+export function visitorAnswer(path) {
+  if (path.startsWith('/api/me/')) return '{"places":[]}';
+  if (path === '/api/map/argos-copy') return defaultsText();
+  if (path === '/api/map/tours' || path === '/api/map/argos-course') return '{"v":1,"revision":0,"content":{}}';
+  if (path === '/api/map/buildings/seoul/edits') return JSON.stringify(editsOf('seoul'));
+}
+
 export async function serveCheat({ port = 0, host = '127.0.0.1' } = {}) {
   if (!existsSync(join(built, 'game-map/index.html'))) throw new Error('치트 빌드가 없습니다. 먼저 npm run build:cheat 를 실행하세요.');
   const server = createServer((request, response) => {
     if (request.url === '/') return response.writeHead(302, { Location: battlePath }).end();
-    // 로그인하지 않은 방문자의 답이다.
-    if (request.url.startsWith('/api/me/')) return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"places":[]}');
-    // 운영자가 고친 문구가 없을 때 쓰는 기본 문구다.
-    if (request.url === '/api/map/argos-copy') return response.writeHead(200, { 'Content-Type': 'application/json' }).end(defaultsText());
-    // 로컬에는 운영자가 배포한 변경이 없다. 코스와 건물은 공개 API의 첫 배포 전 응답을 쓴다.
-    if (request.url === '/api/map/tours' || request.url === '/api/map/argos-course')
-      return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"v":1,"revision":0,"content":{}}');
-    if (request.url === '/api/map/buildings/seoul/edits')
-      return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(editsOf('seoul')));
+    const said = visitorAnswer(request.url);
+    if (said) return response.writeHead(200, { 'Content-Type': 'application/json' }).end(said);
     const file = fileFor(request.url);
     const found = file && statSync(file, { throwIfNoEntry: false });
     if (!found?.isFile()) return response.writeHead(404).end();

@@ -374,6 +374,8 @@ export function* buildingSettingsSteps(data, entries) {
       // 설정이 있는 조각에서는 설정이 없는 건물도 짧은 변을 정리한다: 새 마감의 부품이 변마다 짝을 맞춘다.
       if (!entry) { if (item.ring) settleRing(item); continue; }
       count++;
+      // 옆 건물의 전용 모형이 이 건물까지 대신한다(models/links/*.json의 hide). 그 건물의 윤곽이 이 자리를 덮는다.
+      if (entry.part) { item.part = entry.part; continue; }
       const { o, ...settings } = entry, { facts, roof } = settings;
       if (facts) {
         if (Number.isInteger(facts.floors)) { item.floors = facts.floors; item.registeredStoreys = true; }
@@ -386,12 +388,12 @@ export function* buildingSettingsSteps(data, entries) {
       item.overridden = o === 1;
     }
   }
-  // 점만 남은 건물은 그리지 않는다: 새 마감의 부품이 변을 찾지 못해 조각 전체의 벽 만들기를 멈춘다.
+  // 다른 모형에 들어간 건물과 점만 남은 건물은 그리지 않는다. 점은 새 마감의 부품이 변을 찾지 못해 조각 전체의 벽 만들기를 멈춘다.
   for (const list of lists) {
     for (let i = list.length - 1; i >= 0; i--) {
       if (batch === 128) { batch = 0; yield; }
       batch++;
-      if (pointLike(list[i].ring)) list.splice(i, 1);
+      if (list[i].part || pointLike(list[i].ring)) list.splice(i, 1);
     }
   }
   return count;

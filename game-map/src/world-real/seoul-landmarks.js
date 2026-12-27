@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { shotsIn } from '../mapped/shots.js';
 import { boxOf } from '../mapped/area-index.js';
 import { epsg5186 } from '../mapped/tile-index.js';
+import { partsHash } from '../mapped/building-settings.js';
 import { frameOf } from '../mapped/frame.js';
 import { scenePoint } from '../mapped/live-places.js';
 import { Parts } from './parts.js';
@@ -54,6 +55,9 @@ const localPoint = ({ anchor: [ox, oz] }) => (lon, lat) => {
   return [e - 210240 - ox, 551040 - n - oz];
 };
 
+/** 설정이 이름한 전용 모형을 받아 둔 건물인가. */
+const hasOwnModel = item => !!partsHash(item.settings) && !item.modelMissing;
+
 export function seoulPlans(data, ground) {
   const local = localPoint(data.manifest);
   const station = data.manifest.namsanTower && data.structures.buildings.find(b => b.sourceId === 'gis_buildings/11140000070710');
@@ -99,7 +103,10 @@ export function seoulPlans(data, ground) {
     if (kind === stadiumKind) return stadiumPlan(plan, data.structures.buildings);
     if (kind === bongeunsaKind) {
       const temple = bongeunsaPlan(plan, (lon, lat) => scenePoint(data.manifest, lon, lat), ground);
-      return temple && { ...temple, shells: bongeunsaShells(temple, data.structures.buildings) };
+      if (!temple) return temple;
+      const shells = bongeunsaShells(temple, data.structures.buildings);
+      // 설정이 전용 모형을 이름한 전각은 그 모형만 선다. 겹친 다른 기록은 계속 가린다.
+      return { ...temple, shells, modelled: shells.some(hasOwnModel) };
     }
     if (kind === civicKind && ['평화시장', '동대문종합시장', '광장시장'].includes(name)) return marketPlan(civicPlan(plan, data.structures.buildings), local, ground);
     if (kind === civicKind || kind === hongdaeGateKind) return civicPlan(plan, data.structures.buildings);
@@ -122,7 +129,8 @@ export function seoulPlans(data, ground) {
       const own = data.structures.buildings.filter(item => item.ring).map(item => [Math.hypot(item.point[0] - x, item.point[1] - z), item]).sort((a, b) => a[0] - b[0])[0]?.[1];
       if (own) {
         const frame = frameOf(own.ring), [ux, uz] = frame.u, end = side => ground(frame.x + ux * frame.long * side, frame.z + uz * frame.long * side);
-        Object.assign(plan, { point: [frame.x, frame.z], long: frame.long, wide: frame.wide, axis: end(1) < end(-1) ? [-ux, -uz] : [ux, uz], floor: Math.min(end(1), end(-1)) });
+        // 설정이 전용 모형을 이름한 건물은 그 모형이 선다. 여기서는 촬영 지점의 자리만 준다. 그 모형을 못 받았으면 여기 모형이 선다.
+        Object.assign(plan, { modelled: hasOwnModel(own), point: [frame.x, frame.z], long: frame.long, wide: frame.wide, axis: end(1) < end(-1) ? [-ux, -uz] : [ux, uz], floor: Math.min(end(1), end(-1)) });
       }
     }
     if (summitKinds.includes(kind)) return summitPlan(plan, data, ground, cable.map(([lon, lat]) => local(lon, lat)));
@@ -137,7 +145,8 @@ export function standsIn(plans, buildings) {
   const edge = (ring, x, z) => Math.min(...ring.slice(1).map(([bx, bz], at) => { const [ax, az] = ring[at], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - ax - dx * t, z - az - dz * t); }));
   // 윤곽의 상자에서 3m 넘게 떨어진 건물은 변을 하나하나 재지 않는다. 광화문은 건물 천 채에 명소 열여섯이다.
   const beside = (ring, x, z) => { const box = boxOf({ ring }, 3); return x >= box[0] && x <= box[2] && z >= box[1] && z <= box[3]; };
-  const under = ({ kind, name, point: [x, z], shells, removed }) => {
+  const under = ({ kind, name, point: [x, z], shells, removed, modelled }) => {
+    if (modelled) return (shells ?? []).filter(item => !hasOwnModel(item)).map(item => item.id);
     if (kind === samseongKind || kind === '케이블카' || jongnoKinds.includes(kind)) return removed ?? [];
     if (shells) return shells.map(item => item.id);
     if (kind === hongdaeFixtureKind || entranceKind(kind) || Object.hasOwn(dosanFronts, name)) return [];
@@ -349,6 +358,7 @@ export function* seoulBuildingSteps(group, plans, manifest, ground, material) {
   const local = localPoint(manifest);
   for (const plan of plans) {
     const { kind } = plan, first = group.children.length;
+    if (plan.modelled) continue;
     if (kind === civicKind || kind === hongdaeGateKind) yield* gangnamBuildingSteps(group, [plan], ground, local, material);
     else if (kind === '디디피') yield* ddpSteps(group, plan, ground, material);
     else if (kind === bongeunsaKind) assembleBongeunsa(group, plan, material, hanokRoof, hanokFrame);
@@ -372,7 +382,7 @@ export function assembleSeoul(group, plans, ground, { solid, sheet, unlit, seoul
   assembleDongdaemunPlaza(group, plans, ground, solid);
   for (const plan of plans) {
     const board = seoulBoards?.get(plan);
-    if (plan.shells && !board) continue;
+    if (plan.modelled || plan.shells && !board) continue;
     const [x, z] = plan.point, range = plan.kind === '케이블카' || plan.kind === samseongKind && plan.thing === 'GBC' ? [0, 3000] : [0, 900];
     // A model with an axis turns its local front (+z) along it.
     const matrix = [plan.axis ? new THREE.Matrix4().makeRotationY(Math.atan2(plan.axis[0], plan.axis[1])).setPosition(x, plan.floor, z) : new THREE.Matrix4().makeTranslation(x, plan.floor, z)];

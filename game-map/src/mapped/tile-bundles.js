@@ -98,5 +98,7 @@ export function tileBundles({ fetcher, split, limit = 8e6 }) {
     stale.add(id);
     for (const [key, bundle] of bundles) if (key.endsWith('/' + id)) drop(key, bundle);
   };
+  /** 묶음의 이름 목록을 미리 받아 둔다. 로딩이 부르면 막이 걷힌 뒤 처음 만나는 조각도 목록을 기다리지 않는다. */
+  bundled.list = listOf;
   return bundled;
 }

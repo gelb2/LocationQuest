@@ -1,92 +1,42 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
-import { Box3, CatmullRomCurve3, Frustum, Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { epsg5186 } from '../mapped/tile-index.js';
 import { detailLayer, detailReach, skywardLayer } from './detail-range.js';
 
-export const flightPeriod = 90;
-export const flightLead = 7;
-const flightCenter = [126.986, 37.525];
-const [east, north] = epsg5186(...flightCenter);
-const tau = 2 * Math.PI;
-const stops = [
-  // 63빌딩, 여의도, 북한산, N서울타워, 성수대교, 롯데월드타워, 잠실대교, 반포대교.
-  [[126.965, 37.512], [126.9402, 37.5199, 115]],
-  [[126.937, 37.513], [126.925, 37.531, 68]],
-  [[126.948, 37.542], [126.979, 37.642, 590]],
-  [[126.998, 37.527], [126.9882, 37.5512, 334]],
-  [[127.016, 37.510], [127.0352, 37.5383, 23]],
-  [[127.082, 37.532], [127.102679, 37.512554, 260]],
-  [[127.105, 37.537], [127.0916, 37.5248, 21]],
-  [[126.998, 37.527], [126.997, 37.515, 13]],
-];
-const swayAt = seconds => tau * 6 * seconds / flightPeriod + .91;
-const heightAt = seconds => 625 + 275 * Math.cos(swayAt(seconds));
-const local = ([lon, lat]) => {
-  const [x, n] = epsg5186(lon, lat);
-  return new Vector3(x - east, 0, north - n);
-};
-const route = new CatmullRomCurve3(stops.map(([eye]) => local(eye)), true, 'catmullrom', .46);
-const aim = stops.map(([, place], i) => {
-  const point = local(place).sub(route.points[i]), height = heightAt(i * flightPeriod / stops.length);
-  return [Math.atan2(point.x, point.z), Math.atan2(place[2] - height, Math.hypot(point.x, point.z))];
-});
-const turnFrom = (angle, from) => from + Math.atan2(Math.sin(angle - from), Math.cos(angle - from));
-function glide(a, b, c, d, t) {
-  return b + t * (.5 * (c - a) + t * (a - 2.5 * b + 2 * c - .5 * d + t * (.5 * (d - a) + 1.5 * (b - c))));
-}
-const at = i => aim[(i + aim.length) % aim.length];
+const radians = Math.PI / 180, tau = 2 * Math.PI;
 
-export function flightPose(seconds, x, z, eye, target) {
-  const cycle = ((seconds % flightPeriod) + flightPeriod) % flightPeriod / flightPeriod;
-  const part = cycle * aim.length, i = Math.floor(part), t = part - i;
-  const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
-  const next = turnFrom(c[0], b[0]);
-  const yaw = glide(turnFrom(a[0], b[0]), b[0], next, turnFrom(d[0], next), t);
-  const pitch = glide(a[1], b[1], c[1], d[1], t);
-  route.getPoint(cycle, eye);
-  const eastward = Math.sin(yaw), southward = Math.cos(yaw);
-  const side = 48 * Math.sin(swayAt(seconds));
-  eye.x += x + side * southward;
-  eye.y = heightAt(seconds);
-  eye.z += z - side * eastward;
-  const reach = 2350 + 90 * Math.cos(swayAt(seconds));
-  target.set(eye.x + reach * eastward, eye.y + reach * Math.tan(pitch), eye.z + reach * southward);
+/** 첫 화면이 내려다보는 자리. `at` 은 화면 가운데의 땅(경도, 위도, 높이 m), `yaw` 는 보는 방향(북 0, 동 90), `pitch` 는 내려다보는 각, `reach` 는 눈에서 그 땅까지의 거리(m), `fov` 는 16:9 화면의 세로 화각이다.
+ * 한 번 오가는 `period` 초 동안 옆으로 `drift` m 씩 미끄러지고 `turn` 도씩 돈다. 지평선이 들지 않아 화면에는 다 지은 조각만 나온다.
+ * 자리는 서울시청 앞이다. 덕수궁, 시청 신청사와 세종대로가 함께 들고 을지로 출발지와 조각을 나눠 쓴다. */
+export const openingScene = Object.freeze({ at: [126.9775, 37.5658, 35], yaw: 30, pitch: 36, reach: 850, fov: 30, drift: 220, turn: -8, period: 300 });
+
+export function flightPose(scene, seconds, x, z, eye, target) {
+  const sway = Math.sin(tau * seconds / scene.period), base = scene.yaw * radians, yaw = base + scene.turn * radians * sway, pitch = scene.pitch * radians;
+  target.set(x + Math.cos(base) * scene.drift * sway, scene.at[2], z + Math.sin(base) * scene.drift * sway);
+  const back = scene.reach * Math.cos(pitch);
+  eye.set(target.x - Math.sin(yaw) * back, target.y + scene.reach * Math.sin(pitch), target.z + Math.cos(yaw) * back);
 }
 
-/** The tiles in the order they first appear. The far layer covers the rest. */
+// 건물은 이 높이까지 서 있다고 본다(m). 화면 아래로 벗어난 땅에 선 건물도 지붕은 보인다.
+const standing = 160, across = [-1, -.75, -.5, -.25, 0, .25, .5, .75, 1], down = [-1, -.6, -.2, .2, .6, 1];
+
+/** 오가는 동안 화면에 드는 조각. 가운데의 땅에서 가까운 것부터다. 모두 로딩에서 짓는다. */
 export function flightTiles(flight, frame) {
-  const arrivals = new Map(), box = new Box3(), matrix = new Matrix4(), view = new Frustum();
-  const { camera, target, at } = flight;
-  for (let seconds = 0; seconds < flightPeriod; seconds += 1.5) {
-    at(seconds);
-    view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const part of [.45, 1]) {
-      const x = camera.position.x + (target.x - camera.position.x) * part;
-      const z = camera.position.z + (target.z - camera.position.z) * part;
-      // The opening skyline and the summit span several visible squares.
-      let count = seconds === 0 || seconds === 34.5 ? 4 : 1;
-      for (const { id } of frame.around(x, z, 680)) {
-        const [mx, mz] = frame.middle(id), { half } = frame;
-        box.min.set(mx - half, -10, mz - half);
-        box.max.set(mx + half, 550, mz + half);
-        if (!view.intersectsBox(box)) continue;
-        if (!arrivals.has(id)) arrivals.set(id, seconds);
-        if (--count === 0) break;
+  const { camera, target, at, scene } = flight, ids = new Set(), ray = new Vector3();
+  for (let part = 0; part < 1; part += 1 / 24) {
+    at(part * scene.period);
+    for (const right of across) for (const up of down) {
+      ray.set(right, up, .5).unproject(camera).sub(camera.position);
+      if (ray.y >= 0) throw new Error('첫 화면에 지평선이 듭니다.');
+      for (const height of [0, standing]) {
+        const far = (height - camera.position.y) / ray.y;
+        ids.add(frame.at(camera.position.x + ray.x * far, camera.position.z + ray.z * far));
       }
     }
   }
   at(0);
-  const distance = ([id]) => {
-    const [x, z] = frame.middle(id);
-    return (x - camera.position.x) ** 2 + (z - camera.position.z) ** 2;
-  };
-  const ordered = [...arrivals].sort((a, b) => a[1] - b[1] || (a[1] === 0 ? distance(a) - distance(b) : 0));
-  const first = Math.min(camera.aspect < 1 ? 4 : 6, ordered.length);
-  const subject = frame.at(target.x, target.z);
-  const atSubject = ordered.findIndex(([id, seconds]) => id === subject && seconds === 0);
-  // The narrow view still opens on the actual landmark.
-  if (atSubject >= first) ordered.splice(first - 1, 0, ...ordered.splice(atSubject, 1));
-  return { ordered, first };
+  const away = id => { const [x, z] = frame.middle(id); return Math.hypot(x - target.x, z - target.z); };
+  return [...ids].sort((a, b) => away(a) - away(b));
 }
 
 // 960m 조각의 경계에서 출발하면 거리층이 최대 네 조각에 걸친다.
@@ -94,36 +44,26 @@ export function landingArea(frame, { x, z }) {
   return [...new Set([frame.at(x, z), ...frame.around(x, z, detailReach).map(tile => tile.id)])];
 }
 
-// 첫 요청 묶음은 가까운 순서로 유지하고 하강 지점과 작전 출발지를 확보한다.
-export function openingTiles({ ordered, first }, destinations, slots) {
-  const ids = new Set(ordered.slice(0, first).map(([id]) => id));
-  for (const id of destinations) ids.add(id);
-  // 비행 첫 프레임의 streamFlight가 즉시 요청할 칸까지 로딩 중에 만든다.
-  for (let i = first; i < ordered.length && ids.size < slots; i++) {
-    const [id, at] = ordered[i];
-    if (at > flightLead) break;
-    ids.add(id);
-  }
-  return [...ids];
-}
+/** 로딩에서 짓는 조각. 화면에 드는 조각이 먼저고 내려앉을 자리와 작전 출발지가 뒤를 잇는다. */
+export const openingTiles = (seen, destinations) => [...new Set([...seen, ...destinations])];
 
-export function makeFlyover(frame) {
-  const [x, z] = frame.point(...flightCenter);
-  const camera = new PerspectiveCamera(53, 1, 2, 24000), target = new Vector3();
-  camera.userData.seoulFlight = true;
+export function makeFlyover(frame, scene = openingScene) {
+  const [x, z] = frame.point(...scene.at), camera = new PerspectiveCamera(scene.fov, 16 / 9, 2, 24000), target = new Vector3();
+  // 그림은 탐색을 위에서 볼 때와 같다.
+  Object.assign(camera.userData, { seoulFlight: true, mapAerial: true });
   for (const layer of [detailLayer, skywardLayer]) camera.layers.enable(layer);
   function at(seconds) {
-    flightPose(seconds, x, z, camera.position, target);
+    flightPose(scene, seconds, x, z, camera.position, target);
     camera.lookAt(target);
     camera.updateMatrixWorld();
   }
   at(0);
   return {
-    camera, target, at,
+    camera, target, at, scene,
     resize(width, height) {
-      const aspect = width / height, poster = width <= 720 && aspect < 1 ? 540 / 1170 : 1920 / 1080;
-      camera.aspect = aspect;
-      camera.fov = 360 / Math.PI * Math.atan(Math.tan(53 * Math.PI / 360) * Math.min(1, poster / aspect));
+      camera.aspect = width / height;
+      // 16:9보다 넓은 화면은 위아래를 줄여 옆으로 더 보이지 않게 한다.
+      camera.fov = 2 / radians * Math.atan(Math.tan(scene.fov / 2 * radians) * Math.min(1, 16 / 9 / camera.aspect));
       camera.updateProjectionMatrix();
     },
   };

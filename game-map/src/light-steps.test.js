@@ -1,5 +1,5 @@
 // 정본: [해의 길](../../design/LIGHTING-EFFECTS-CANON.md#해의-길)
-// 하루 1440분을 훑어 이웃한 두 분 사이에 빛이 튀지 않는지, 비행과 탐색이 서로의 빛을 남기지 않는지 본다.
+// 하루 1440분을 훑어 이웃한 두 분 사이에 빛이 튀지 않는지, 첫 화면과 탐색이 서로의 빛을 남기지 않는지 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Color, Vector3 } from 'three';
@@ -9,7 +9,7 @@ import { flightClock } from './mapped/flight-clock.js';
 import { riverSky } from './world-real/sky.js';
 import { settleMist } from './world-real/film.js';
 import { lightWater } from './world-real/water.js';
-import { flightLight, landingLight } from './world-real/flight-light.js';
+import { landingLight } from './world-real/landing-light.js';
 
 const days = [1, 80, 172, 225, 266, 355], tone = new Color();
 const luminance = hex => { tone.set(hex); return .2126 * tone.r + .7152 * tone.g + .0722 * tone.b; };
@@ -28,7 +28,7 @@ function* minutes(light) {
     }
   }
 }
-const lights = { '땅에서 본 빛': clock => sunLight(clock), '위에서 본 빛': clock => sunLight(clock, { above: true }), 비행: flightLight };
+const lights = { '땅에서 본 빛': clock => sunLight(clock), '위에서 본 빛': clock => sunLight(clock, { above: true }) };
 
 test('강의 노을은 이웃한 두 분 사이에 20분의 1 넘게 바뀌지 않는다', () => {
   for (const [name, light] of Object.entries(lights)) for (const [a, b, when] of minutes(light)) {
@@ -57,18 +57,11 @@ test('처음 여는 19:10의 땅과 위에서 본 빛은 하늘빛 세기를 그
   assert.equal(sunLight(flightClock, { above: true }).sky.intensity.toFixed(4), '1.2326');
 });
 
-test('비행과 탐색은 같은 시각에도 반사하는 하늘을 따로 그린다', () => {
-  for (const minute of [420, 780, 1150, 1230]) {
-    const clock = { day: 225, minute };
-    assert.notEqual(flightLight(clock).key, sunLight(clock, { above: true }).key);
-    assert.notEqual(flightLight(clock).key, sunLight(clock).key);
-  }
-});
-
-test('내려오는 동안 빛은 비행에서 착지한 곳의 빛까지 이어진다', () => {
+test('내려오는 동안 빛은 위에서 본 빛에서 착지한 곳의 빛까지 이어진다', () => {
   const frames = 132, ease = part => part * part * (3 - 2 * part);
   for (const minute of [420, 780, 1150, 1230]) for (const above of [true, false]) {
-    const clock = { day: 225, minute }, flight = flightLight(clock), landed = sunLight(clock, { above });
+    const clock = { day: 225, minute }, flight = sunLight(clock, { above: true }), landed = sunLight(clock, { above });
+    balanceMapDusk(flight);
     balanceMapDusk(landed);
     let before = onGround(flight);
     const whole = Math.abs(onGround(landed) - before);
@@ -82,28 +75,7 @@ test('내려오는 동안 빛은 비행에서 착지한 곳의 빛까지 이어�
     for (const key of ['exposure', 'fog', 'cloud', 'water', 'shadow', 'waterDusk']) assert.deepEqual(end[key], landed[key], key);
     assert.deepEqual(end.sun, landed.sun);
     assert.deepEqual(end.air, landed.air);
-    assert.equal(end.sky.flight, 0);
-    assert.equal(end.sky.lift, 0);
-    assert.equal(end.sky.horizon, landed.fog);
     for (const key of ['color', 'ground', 'intensity', 'reflect', 'gradient']) assert.deepEqual(end.sky[key], landed.sky[key], key);
-  }
-});
-
-test('첫 비행 19:10의 빛은 정한 값 그대로다', () => {
-  const { sky, sun, cloud, fog, exposure } = flightLight(flightClock);
-  assert.deepEqual(sky, { flight: 1, lift: 1, horizon: '#ee9861', color: '#739ddd', ground: '#777f9a', intensity: 1.22, reflect: .4, gradient: ['#264d89', '#95a5c6', '#ee9861', '#4e4962'] });
-  assert.deepEqual({ cloud, fog, exposure }, { cloud: '#e0b8a3', fog: '#a39dae', exposure: 1.07 });
-  assert.equal(sun.color, '#fbc7a0');
-  assert.equal(sun.intensity.toFixed(6), '5.577448');
-  assert.deepEqual(sun.position.map(value => value.toFixed(6)), ['-0.943040', '0.173648', '-0.283763']);
-  assert.deepEqual(sun.seen, sun.position);
-});
-
-test('한낮과 한밤의 비행은 그 시각의 지도 하늘을 난다', () => {
-  for (const minute of [600, 780, 1260, 60]) {
-    const clock = { day: 225, minute }, flight = flightLight(clock), map = sunLight(clock, { above: true });
-    assert.deepEqual(flight.sky, { ...map.sky, flight: 1, lift: 0, horizon: map.fog });
-    for (const key of ['sun', 'cloud', 'fog', 'exposure']) assert.deepEqual(flight[key], map[key], key);
   }
 });
 

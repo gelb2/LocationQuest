@@ -1,0 +1,15 @@
+{ "v": 1, "model": "salvation-army-central-hall", "rounds": [
+  { "round": 1, "fixes": [
+    {"part":"날개채","seen":"창이 두 줄이고 문이 없다","photo":"sa-4","from":"큰 창 넷","to":"좁은 창 셋과 문, 둥근 창"},
+    {"part":"간판","seen":"2019년 전 글자다","photo":"sa-5","from":"구세군중앙회관","to":"Jeongdong1928 Art Center"},
+    {"part":"높이","seen":"현관이 낮다","photo":"사진 넷","from":"박공 12.2m","to":"12.6m"}
+  ] },
+  { "round": 2, "fixes": [
+    {"part":"처마","seen":"사진보다 두껍다","photo":"sa-3","from":"수평 처마 .6m","to":"두 단 .32m"},
+    {"part":"박공 안쪽","seen":"벽돌과 처마 사이로 하늘이 샌다","photo":"sa-4","from":"틈","to":"벽돌면을 처마 뒤까지 넓힘"}
+  ] },
+  { "round": 3, "fixes": [
+    {"part":"날개채 뒤쪽","seen":"지붕 밑이 열려 있다","photo":"하늘에서 본 그림","from":"틈","to":"뒷벽을 지붕까지 올림"},
+    {"part":"작은 박공","seen":"삼각면 위로 벽돌이 비친다","photo":"sa-4","from":"틈","to":"삼각면을 넓힘"}
+  ] }
+] }
