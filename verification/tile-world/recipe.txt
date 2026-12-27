@@ -161,6 +161,7 @@
 장 31
 · makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (0 0 0))
+· coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 61 빛 1 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 32
 · makeDetailRange#1.addSteps(Group())
@@ -722,6 +723,7 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(PerspectiveCamera(), (0 0 0))
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
@@ -815,6 +817,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -908,6 +911,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -1001,6 +1005,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(PerspectiveCamera(), undefined)
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
@@ -1112,10 +1117,12 @@
 # 조각 buildingAt 2
 # 조각 bytes undefined
 # 조각 clear 3
+# 조각 coverHouses 0
 # 조각 details <makeDetailRange#1>
 # 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
+# 조각 housesGroup Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
 # 조각 lifetime 4
@@ -1333,6 +1340,7 @@
 장 31
 · makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (0 0 0))
+· coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 61 빛 1 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 32
 · makeDetailRange#1.addSteps(Group())
@@ -1895,6 +1903,7 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisSteps#1(PerspectiveCamera(), false)
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
@@ -1987,6 +1996,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisSteps#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -2079,6 +2089,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisSteps#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -2171,6 +2182,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisSteps#1(PerspectiveCamera(), undefined)
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
@@ -2281,10 +2293,12 @@
 # 조각 buildingAt 2
 # 조각 bytes undefined
 # 조각 clear 3
+# 조각 coverHouses 0
 # 조각 details <makeDetailRange#1>
 # 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
+# 조각 housesGroup Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
 # 조각 lifetime 4
@@ -2506,6 +2520,7 @@
 장 31
 · makeDetailRange(Group(), {carRadius: 2.6, kept: undefined, packed: true})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (-288 0 -288))
+· coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 장 32
 · makeDetailRange#1.addSteps(Group())
 장 33
@@ -2763,6 +2778,7 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(PerspectiveCamera(), false)
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
@@ -2827,6 +2843,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -2891,6 +2908,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -2955,6 +2973,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(PerspectiveCamera(), undefined)
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
@@ -3187,6 +3206,7 @@
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 27
 · makeDetailRange(Group(), {carRadius: 0, kept: undefined, packed: true})
+· coverHouseSteps(<자료.structures.buildings>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '못받는집' '명소' '무너진집' '기록집' '한옥' '온실'}, [4160, 4160])
 장 28
 · makeDetailRange#1.addSteps(Group())
 장 29
@@ -3423,6 +3443,7 @@
 · plantSteps#1.keepClear(undefined, false)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisSteps#1(PerspectiveCamera(), false)
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
@@ -3483,6 +3504,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisSteps#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -3543,6 +3565,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisSteps#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -3603,6 +3626,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisSteps#1(PerspectiveCamera(), undefined)
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
@@ -3771,6 +3795,7 @@
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 25
 · makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· coverHouseSteps([<보통집>], 모음{'무너진집' '길위'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 26
 · makeDetailRange#1.addSteps(Group())
@@ -4009,6 +4034,7 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(PerspectiveCamera(), false)
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
 · trafficSteps#1.update(9, PerspectiveCamera())
@@ -4053,6 +4079,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(OrthographicCamera(), undefined)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
 · trafficSteps#1.update(0, OrthographicCamera())
@@ -4097,6 +4124,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(OrthographicCamera(), undefined)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
 · trafficSteps#1.update(0, OrthographicCamera())
@@ -4141,6 +4169,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · pilotisCars#1(PerspectiveCamera(), undefined)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
 · trafficSteps#1.update(20, PerspectiveCamera())
@@ -4192,10 +4221,12 @@
 # 조각 buildingAt 2
 # 조각 bytes undefined
 # 조각 clear 3
+# 조각 coverHouses 0
 # 조각 details <makeDetailRange#1>
 # 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
+# 조각 housesGroup Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
 # 조각 lifetime 3
@@ -4392,6 +4423,7 @@
 장 41
 · makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (-288 0 -288))
+· coverHouseSteps([<보통집>], 모음{'무너진집' '길위'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 42
 · makeDetailRange#1.addSteps(Group())
@@ -4636,6 +4668,7 @@
 장 31
 · makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (-288 0 -288))
+· coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 0 주인공 2>)
 장 32
 · makeDetailRange#1.addSteps(Group())
@@ -4929,6 +4962,7 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
 · pilotisCars#1(PerspectiveCamera(), (-288 0 -288))
 · shoreHighlightSteps#1.tick(9)
@@ -4992,6 +5026,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
 · pilotisCars#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -5055,6 +5090,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
 · pilotisCars#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -5118,6 +5154,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
 · pilotisCars#1(PerspectiveCamera(), undefined)
 · shoreHighlightSteps#1.tick(20)
@@ -5199,10 +5236,12 @@
 # 조각 buildingAt 2
 # 조각 bytes undefined
 # 조각 clear 3
+# 조각 coverHouses 0
 # 조각 details <makeDetailRange#1>
 # 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
+# 조각 housesGroup Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
 # 조각 lifetime 4
@@ -5414,6 +5453,7 @@
 장 31
 · makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (-288 0 -288))
+· coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 0 주인공 2>)
 장 32
 · makeDetailRange#1.addSteps(Group())
@@ -5708,6 +5748,7 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
 · pilotisSteps#1(PerspectiveCamera(), false)
 · shoreHighlightSteps#1.tick(9)
@@ -5770,6 +5811,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
 · pilotisSteps#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -5832,6 +5874,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
 · pilotisSteps#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
@@ -5894,6 +5937,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
 · pilotisSteps#1(PerspectiveCamera(), undefined)
 · shoreHighlightSteps#1.tick(20)
@@ -5974,10 +6018,12 @@
 # 조각 buildingAt 2
 # 조각 bytes undefined
 # 조각 clear 3
+# 조각 coverHouses 0
 # 조각 details <makeDetailRange#1>
 # 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
+# 조각 housesGroup Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
 # 조각 lifetime 4
@@ -6657,6 +6703,7 @@
 장 31
 · makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (0 0 0))
+· coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 61 빛 1 때마다 0 시야 1 떠날 때 0 주인공 2>)
 장 32
 · makeDetailRange#1.addSteps(Group())
@@ -7155,6 +7202,7 @@
 장 31
 · makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (0 0 0))
+· coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 61 빛 1 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 32
 · makeDetailRange#1.addSteps(Group())
@@ -7375,6 +7423,7 @@
 장 31
 · makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (-288 0 -288))
+· coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 32
 · makeDetailRange#1.addSteps(Group())
