@@ -13,9 +13,9 @@ const lift = ([x, y, z], h) => [x, y + h, z];
  * 처마 끝에서 마루까지 높이 비율 t를 쓴다. 팔작지붕 합각 밑은 t가 .5에서 끝난다.
  * 팔작의 양쪽 면을 위로 이어 올릴 때 t가 .5를 지나면 지붕 길이가 더 줄지 않는다.
  */
-export function tileRoofer(m, y, rise, { curl = .31, wood = '#684931', edge = '#482f22', roll = '#555a62', ridge = '#585d65', paintedEdge = false } = {}) {
+export function tileRoofer(m, y, rise, { curl = .31, tile = '#545967', wood = '#684931', edge = '#482f22', roll = '#555a62', ridge = '#585d65', paintedEdge = false } = {}) {
   const { level } = roofShape(1, 1, y, { rise, curl, sweep: 3.2 });
-  const face = m.finish('roof-tile', '#545967', .32, .3);
+  const face = m.finish('roof-tile', tile, .32, .3);
   const board = paintedEdge ? 'stucco' : 'wood';
   const under = m.finish(board, wood, .3, .37), end = m.finish(board, edge, .19, .23);
   const bar = (a, b, r, col, sides) => m.parts.bar(m.place(a), m.place(b), r, col, { sides, ...dull });
