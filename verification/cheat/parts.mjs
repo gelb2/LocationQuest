@@ -26,6 +26,8 @@ try {
   const context = await browser.newContext({ viewport: phone ? { width: 912, height: 420 } : { width: 1280, height: 800 }, deviceScaleFactor: phone ? 3 : 1, hasTouch: phone, isMobile: phone, locale: 'ko-KR', serviceWorkers: 'block' });
   const page = await context.newPage();
   page.on('pageerror', error => outside.push(String(error.stack ?? error).slice(0, 400)));
+  // 정밀도 스위치가 낮춘 셰이더의 수와 잇지 못한 셰이더를 콘솔에 적는다.
+  page.on('console', message => { if (message.text().startsWith('[치트 정밀도]')) console.log(message.text()); });
   page.on('crash', () => { outside.push('탭이 죽음'); write(); void stop(1); });
   await page.addInitScript(run => { window.lqRun = run; }, { build: value('build') ?? 'chrome', commit: value('commit'), device: '맥 Chrome' });
   await page.goto(`http://127.0.0.1:${port}${battlePath}&region=yongsan&at=37.566344,126.990997&clock=14:00&seed=2`, { waitUntil: 'domcontentloaded' });
