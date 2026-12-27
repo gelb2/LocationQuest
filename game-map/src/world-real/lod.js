@@ -1,9 +1,12 @@
 // 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임) · [지도 거리 단계](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
 export const lodSeconds = .25;
 export const nearLevel = (near, distance, edge) => distance < edge * (near ? 1.075 : .925);
+/** 단계마다 화소가 [이 값 이상, 이 값 미만]이면 그 단계에 머문다. */
+export const unitSpans = [[240 * .925, Infinity], [80 * .925, 240 * 1.075], [0, 80 * 1.075]];
 export function unitLevel(level, pixels) {
-  if (pixels >= 240 * (level === 0 ? .925 : 1.075)) return 0;
-  return pixels >= 80 * (level < 2 ? .925 : 1.075) ? 1 : 2;
+  const [near, middle, far] = unitSpans;
+  if (pixels >= (level === 0 ? near[0] : middle[1])) return 0;
+  return pixels >= (level < 2 ? middle[0] : far[1]) ? 1 : 2;
 }
 
 export function stepLod(state, distance, edge, time) {

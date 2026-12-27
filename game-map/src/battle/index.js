@@ -101,7 +101,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const trace = traceSpawns(field, debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined, lifetime);
   const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart
     ? (await import('../../../game-mode/src/enemies/raw-stock.js')).rawStock(layer, (await import('./subject.js')).subjectBounds)
-    : stockUnits(renderer, models, prepare);
+    : debug ? stockUnits(renderer, models, prepare, true) : stockUnits(renderer, models, prepare); // 묶어 그리는 적은 재기 전까지 검수 주소에서만 준비한다.
   lifetime.defer(() => units.dispose?.());
   layer(scene);
   batches.beginPreparation();
