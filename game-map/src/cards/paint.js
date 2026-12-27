@@ -4,7 +4,7 @@ import * as T from 'three';
 import { screenDither } from '../world-real/lod.js';
 import { emberMost, glowMost } from './shoot.js';
 
-/** 그림판 하나가 쓰는 값. 네 개씩 묶어 셰이더에 넘긴다: 조각에서 장면으로 가는 3×4 행렬, 그림에서의 네모, 판의 자리와 반 크기(m), 찍은 방향, 상태(뒤집기, 나타난 정도, 그을음, 밝기), 앞으로 당길 거리(아래, 위)와 반지름과 그림의 단계.
+/** 그림판 하나가 쓰는 값. 네 개씩 묶어 셰이더에 넘긴다: 조각에서 장면으로 가는 3×4 행렬, 그림에서의 네모, 판의 자리와 반 크기(m), 찍은 방향, 상태(뒤집기, 나타난 정도, 그을음, 밝기), 앞으로 당길 거리(아래, 위)와 반지름, 그림의 단계와 걸음 수(`stages`).
  * 끝의 셋은 이웃한 방향의 네모, 자리와 반 크기, 찍은 방향이다. 이웃도 뒤집어 쓰는지는 뒤집기의 크기로 적는다(1 이면 같고 2 면 반대다).
  * 찍은 방향의 넷째 칸은 조각이 묻힌 땅의 면이다. `cardView.w` 는 동쪽과 남쪽으로 1m 갈 때 오르는 높이 둘(`leans` 로 묶는다), `cardViewB.w` 는 메시의 자리 밑에서 그 면의 높이다. */
 const slots = ['cardX', 'cardY', 'cardZ', 'cardRect', 'cardPlane', 'cardView', 'cardState', 'cardNear', 'cardRectB', 'cardPlaneB', 'cardViewB'];
@@ -12,8 +12,10 @@ export const stride = slots.length * 4;
 /** 땅의 기울기 둘을 수 하나로 묶는다. 저마다 ±2 안을 1/1024 로 나눈다. */
 export const leans = (x, z) => Math.round(Math.min(Math.max(x + 2, 0) * 1024, 4095)) + Math.round(Math.min(Math.max(z + 2, 0) * 1024, 4095)) * 4096;
 
+/** 그림의 단계와, 이 칸과 이웃 칸에서 깊이를 따라갈 걸음 수를 수 하나로 묶는다. */
+export const stages = (stage, own, other) => Math.min(stage, 7.9) + (own + other * 16) * 8;
 const swap = (text, from, to) => { if (!text.includes(from)) throw new Error(`three ${T.REVISION}: 그림판 셰이더에서 바꿀 부분을 찾지 못했습니다: ${from}`); return text.replace(from, () => to); };
-// cardRight.w 와 cardUp.w 는 이 칸과 이웃 칸을 뒤집어 쓰는지, cardUv.zw 는 판 위의 자리(m), cardAim.w 는 그림의 단계, cardLook.w 는 땅에서 판까지의 높이를 땅에서 눈까지의 높이로 나눈 값이다.
+// cardRight.w 와 cardUp.w 는 이 칸과 이웃 칸을 뒤집어 쓰는지, cardUv.zw 는 판 위의 자리(m), cardAim.w 는 그림의 단계, cardAimB.w 는 묶은 걸음 수, cardLook.w 는 땅에서 판까지의 높이를 땅에서 눈까지의 높이로 나눈 값이다.
 const passed = `
 flat varying vec4 cardRight, cardUp, cardFrame, cardSaid, cardAim, cardFrameB, cardBoardB, cardAimB;
 varying vec4 cardUv, cardLook, cardSun;
@@ -46,7 +48,7 @@ const place = `
 	cardUv = vec4( cardRect.xy + cardRect.zw * ( position.xy * ( 1.0 + cardWide / cardPlane.zw ) * 0.5 + 0.5 ), cardAt );
 	cardFrame = cardRect;
 	cardSaid = vec4( cardState.yzw, cardNear.z );
-	cardAim = vec4( cardView.xyz, cardNear.w ); cardFrameB = cardRectB; cardBoardB = cardPlaneB; cardAimB = cardViewB;
+	cardAim = vec4( cardView.xyz, mod( cardNear.w, 8.0 ) ); cardFrameB = cardRectB; cardBoardB = cardPlaneB; cardAimB = vec4( cardViewB.xyz, floor( cardNear.w / 8.0 ) );
 	cardLook = vec4( cardEye - vec3( cardAt, 0.0 ), 0.0 );
 	// 넓이를 그림의 좌표로 바꿔 둔다. 화소에서는 곱하기만 한다.
 	cardLook.xy *= cardRect.zw * 0.5 / cardPlane.zw;
@@ -91,7 +93,7 @@ int cardMarch( vec2 from, vec2 slide, vec4 frame, float stage, int steps, inout 
 				if ( over >= 0.0 ) { deep += rise; miss = over; }
 			}
 			vec2 spot = cardInside( from + slide * deep );
-			if ( miss < pace * 0.5 && textureLod( cardColour, spot, stage ).a >= 0.45 ) {
+			if ( miss < 0.125 && textureLod( cardColour, spot, stage ).a >= 0.45 ) {
 				// 가장 가까운 화소에 적힌 깊이와 맞아야 면이다.
 				vec2 size = vec2( textureSize( cardRelief, int( coarse ) ) );
 				at = from + slide * deep;
@@ -114,7 +116,8 @@ const look = `
 	#endif
 	#ifdef CARD_SHIFT
 		mat3 cardTurn = mat3( 1.0 );
-		int cardFound = cardMarch( cardUv.xy, cardLook.xy * cardSlope.y, cardFrame, cardAim.w, CARD_SHIFT, cardAt );
+		int cardSteps = int( cardAimB.w + 0.5 );
+		int cardFound = cardMarch( cardUv.xy, cardLook.xy * cardSlope.y, cardFrame, cardAim.w, cardSteps & 15, cardAt );
 		if ( cardFound == 0 ) discard;
 		if ( cardFound < 3 ) {
 			// 앞에 선 것의 뒤로 들어가 버렸거나 두 면의 사이를 읽은 줄만 이웃한 방향의 칸에서 한 번 더 따라간다. 이 칸에서는 보이지 않던 옆면이 거기에 찍혀 있다.
@@ -123,7 +126,7 @@ const look = `
 			vec3 cardWay = cardOther * vec3( cardLook.xy / cardDense, cardLook.z ), cardStart = cardOther * vec3( cardUv.zw, 0.0 );
 			vec2 cardTilt = vec2( - cardStart.z, cardSaid.w ) / cardWay.z;
 			cardStart.xy = cardFrameB.xy + ( cardStart.xy + cardWay.xy * cardTilt.x - cardBoardB.xy + cardBoardB.zw ) * cardDense;
-			if ( cardWay.z > 0.0 && cardMarch( cardStart.xy, cardWay.xy * cardDense * cardTilt.y, cardFrameB, cardAim.w, CARD_SHIFT * CARD_AGAIN, cardNext ) == 3 ) {
+			if ( cardWay.z > 0.0 && cardMarch( cardStart.xy, cardWay.xy * cardDense * cardTilt.y, cardFrameB, cardAim.w, cardSteps >> 4, cardNext ) == 3 ) {
 				cardTurn = cardOther; cardSlope = cardTilt; cardOwn = cardFrameB; cardAt = cardNext;
 			} else if ( cardFound < 2 ) discard;
 		}
@@ -161,12 +164,12 @@ const turned = `
 	vec3 nonPerturbedNormal = normal;
 `;
 
-/** `material` 은 빛을 받는 새 재질(전투의 MeshStandardMaterial)이다. `shift` 는 깊이를 따라가는 걸음 수(0 이면 옮기지 않는다), `again` 은 이웃한 방향에서 다시 따라갈 때 걸음을 몇 배로 잘게 나누는지, `snap` 은 화소에 적힌 깊이와 얼마까지 어긋나도 면으로 보는지(반지름에 견준 몫), `lift` 는 제 그늘에 묻히지 않게 해 쪽으로 드는 거리(m)다. */
-export function cardPaint(material, { colour, surface, relief }, { shift = 8, again = 2, snap = .06, lift = .35 } = {}) {
+/** `material` 은 빛을 받는 새 재질(전투의 MeshStandardMaterial)이다. `shift` 는 깊이를 따라가는지, `snap` 은 화소에 적힌 깊이와 얼마까지 어긋나도 면으로 보는지(반지름에 견준 몫), `lift` 는 제 그늘에 묻히지 않게 해 쪽으로 드는 거리(m)다. */
+export function cardPaint(material, { colour, surface, relief }, { shift = true, snap = .06, lift = .35 } = {}) {
   material.side = T.DoubleSide;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { cardColour: { value: colour }, cardSurface: { value: surface }, ...relief && { cardRelief: { value: relief } } });
-    const flags = `#define CARD_LIFT ${lift.toFixed(3)}\n${relief ? '#define CARD_RELIEF\n' : ''}${relief && shift ? `#define CARD_SHIFT ${shift}\n#define CARD_AGAIN ${again}\n#define CARD_SNAP ${snap.toFixed(3)}\n` : ''}`;
+    const flags = `#define CARD_LIFT ${lift.toFixed(3)}\n${relief ? '#define CARD_RELIEF\n' : ''}${relief && shift ? `#define CARD_SHIFT\n#define CARD_SNAP ${snap.toFixed(3)}\n` : ''}`;
     let { vertexShader: vertex, fragmentShader: fragment } = shader;
     vertex = swap(vertex, '#include <common>', '#include <common>\n' + head);
     vertex = swap(vertex, '#include <uv_vertex>', place);
@@ -181,11 +184,12 @@ export function cardPaint(material, { colour, surface, relief }, { shift = 8, ag
     fragment = swap(fragment, '#include <normal_fragment_begin>', turned);
     fragment = swap(fragment, '#include <normal_fragment_maps>', '');
     fragment = swap(fragment, '#include <emissivemap_fragment>', 'totalEmissiveRadiance = cardGlow;');
-    fragment = swap(fragment, '#include <lights_fragment_begin>', swap(T.ShaderChunk.lights_fragment_begin, 'vDirectionalShadowCoord[ i ] )', '( vDirectionalShadowCoord[ i ] + vec4( cardSun.xyz * cardHigh - vec3( 0.0, 0.0, cardSun.w ), 0.0 ) ) )'));
+    // 가까운 점광은 판이 아니라 찍어 둔 면의 자리에서 받는다.
+    fragment = swap(fragment, '#include <lights_fragment_begin>', swap(swap(T.ShaderChunk.lights_fragment_begin, 'geometryPosition = - vViewPosition;', 'geometryPosition = - vViewPosition * ( 1.0 - cardHigh );'), 'vDirectionalShadowCoord[ i ] )', '( vDirectionalShadowCoord[ i ] + vec4( cardSun.xyz * cardHigh - vec3( 0.0, 0.0, cardSun.w ), 0.0 ) ) )'));
     fragment = swap(fragment, '#include <opaque_fragment>', 'outgoingLight *= cardSaid.z;\n#include <opaque_fragment>');
     shader.vertexShader = flags + vertex; shader.fragmentShader = flags + fragment;
   };
-  material.customProgramCacheKey = () => `cards ${Boolean(relief)} ${shift} ${again} ${snap} ${lift}`;
+  material.customProgramCacheKey = () => `cards ${Boolean(relief)} ${shift} ${snap} ${lift}`;
   return material;
 }
 
