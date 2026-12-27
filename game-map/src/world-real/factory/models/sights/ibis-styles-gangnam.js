@@ -11,7 +11,7 @@ const main = [[0, 0], [27.9, 0], [27.9, -33.8], [8.4, -33.8],
 export const footprint = [main];
 const shade = [[-.17, .57], [27.98, 1.84], [27.98, -33.86], ...main.slice(3, 7), [-.17, -31.7]];
 const low = 8.96, line = 19.65, lodge = 45.56, stop = 48.9, top = 50.05;
-const brow = '#c5a589', night = '#252930', cream = '#eeeade', bright = '#fcf5d0';
+const brow = '#a68d64', night = '#252930', cream = '#eeeade', bright = '#fcf5d0';
 const tones = ['#424b50', '#313945', '#4b535b', '#3e4a54'];
 const lamp = { glow: -1.52, rough: .23, metal: .32 };
 const neon = { glow: 1.2, rough: .19, metal: .41 };
