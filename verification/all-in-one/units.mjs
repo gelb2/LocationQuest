@@ -8,8 +8,10 @@ const [out, ...asked] = process.argv.slice(2), root = resolve(import.meta.dirnam
 const all = ['game-map/src/**/*.test.js', 'game-mode/tools/unit-factory/tests/*.test.mjs', 'verification/**/*.test.mjs', 'cloudflare/*.test.mjs', 'ios/tests/*.test.mjs', 'desktop/tauri/tests/*.test.mjs', 'android/tools/*.test.mjs', 'scripts/**/*.test.mjs'];
 const files = [...new Set((asked.length ? asked : all).flatMap(g => globSync(g, { cwd: root })))].filter(f => !f.includes('node_modules')).sort(), found = {}, codes = [];
 // 한 번에 다 띄우면 메모리가 넘친다. 예순 개씩 나눠 두 갈래로 돌린다.
-for (let i = 0; i < files.length; i += 60) {
-  const part = `${out}.part`, { status } = spawnSync(process.execPath, ['--test', '--test-concurrency=2', `--test-reporter=${join(import.meta.dirname, 'per-file.mjs')}`, `--test-reporter-destination=${part}`, ...files.slice(i, i + 60)], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
+// 첫 줄에 조건을 적은 시험(서버 쪽 모듈을 읽는 것)은 그 조건으로 따로 돌린다.
+const server = files.filter(f => /--conditions=react-server/.test(readFileSync(join(root, f), 'utf8').split('\n', 1)[0])), plain = files.filter(f => !server.includes(f));
+for (const { list, flags } of [...Array.from({ length: Math.ceil(plain.length / 60) }, (_, i) => ({ list: plain.slice(i * 60, i * 60 + 60), flags: [] })), ...server.length ? [{ list: server, flags: ['--conditions=react-server'] }] : []]) {
+  const part = `${out}.part`, { status } = spawnSync(process.execPath, [...flags, '--test', '--test-concurrency=2', `--test-reporter=${join(import.meta.dirname, 'per-file.mjs')}`, `--test-reporter-destination=${part}`, ...list], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
   codes.push(status); if (existsSync(part)) { Object.assign(found, JSON.parse(readFileSync(part, 'utf8'))); rmSync(part); }
 }
 // 한 줄도 적히지 않은 파일은 통과로 세지 않는다.
