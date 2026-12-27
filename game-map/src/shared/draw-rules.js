@@ -36,7 +36,7 @@ export const cover = Object.freeze({ width: 128, height: 64, houses: 64, reach: 
 
 /** 임포스터 그림의 규격. `turns` 와 `rises` 는 찍는 방향과 높이의 수, `mirrored` 는 좌우가 같은 기체가 찍는 방향의 수, `cell` 은 칸의 화소, `most` 는 상한(MB)이다. 압축하지 못하면 데스크톱은 `looseCell`, 휴대폰과 태블릿은 `plainCell` 로 줄인다. */
 export const pictures = Object.freeze({
-  unit: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 80, looseCell: 72, plainCell: 40, most: 20 }),
+  unit: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 80, looseCell: 70, plainCell: 40, most: 20 }),
   player: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 112 }),
   building: Object.freeze({ width: 2048, height: 1024, most: 30 }),
   prop: Object.freeze({ most: 15 }),

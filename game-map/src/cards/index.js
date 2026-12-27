@@ -115,8 +115,8 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
       count = 0;
       lens.setFromProjectionMatrix(aim.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       eye.setFromMatrixPosition(camera.matrixWorld);
-      mesh.matrix.makeTranslation(eye.x, eye.y, eye.z);
-      mesh.matrixWorldNeedsUpdate = true;
+      // 장면의 행렬은 이미 맞춘 뒤라 여기서 바로 적는다. 메시는 옮기지 않은 무리 아래에만 둔다.
+      mesh.matrixWorld.copy(mesh.matrix.makeTranslation(eye.x, eye.y, eye.z));
       origin.copy(eye); bound.makeEmpty();
     },
     /** 조각 `id` 를 `matrix`(조각에서 장면으로)에 놓는다. 화면 밖이거나 자리가 없으면 놓지 않고 false 를 준다.

@@ -8,7 +8,7 @@ import { stride } from './cards/paint.js';
 import { unitLayer } from './shared/unit-layers.js';
 import { lodSeconds, rules } from './world-real/lod.js';
 
-const { camera, drawn } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js');
+const { camera, drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js');
 const all = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec })));
 const made = await stockAll({ cards: true }), { crowd, cards } = made;
 unitDraw.wrecks = unitDraw.enemies = true;
@@ -22,7 +22,7 @@ const units = all.map(({ kind, spec }, i) => {
   unit.root.visible = true; unit.root.position.set(i % 8 * 18 - 63, 1, Math.floor(i / 8) * 18 - 40); unit.root.rotation.y = i;
   return { kind, spec, unit, copy: made.owner.get(unit.root) };
 });
-const partsOf = ({ unit }) => ['root', 'turretGrp', 'mainRotor', 'upperRotor'].filter(name => unit[name]).length, { mesh } = cards, { array } = mesh.geometry.attributes.cardState.data;
+const partsOf = ({ unit }) => ['root', 'turretGrp', 'mainRotor', 'upperRotor'].filter(name => unit[name]).length, { mesh } = cards.cards, { array } = mesh.geometry.attributes.cardState.data;
 let time = 10;
 const see = (pixels, wait = 2) => { time += wait; for (const { copy } of units) copy.see(pixels, time, 200); };
 function frame() {
@@ -39,7 +39,7 @@ test('로딩에서 모든 기종의 몸체와 포탑과 회전 날개를 찍어 
     assert.deepEqual(pictured.map(({ part }) => part), ['root', 'turretGrp', 'mainRotor', 'upperRotor'].filter(name => copy.made[name]));
     assert.ok(pictured.every(({ id }) => Number.isInteger(id)));
   }
-  assert.ok(made.owner.values().every(({ carded }) => carded));
+  assert.ok(crowd.kinds.flatMap(({ units: copies }) => copies).every(({ copy }) => copy.carded));
 });
 
 test('79화소보다 작아지면 모형 대신 그림판을 한 번에 그리고, 바뀌는 동안에는 점을 나눠 그린다', () => {
@@ -80,4 +80,30 @@ test('화면 밖이거나 끝을 지난 기체는 그림판도 없다', () => {
   units[1].unit.root.position.x -= 5000;
   time += 2; units[2].copy.see(12, time, rules.enemy.end.m * 1.1); time += 2; units[2].copy.see(12, time, rules.enemy.end.m * 1.1);
   assert.equal(frame().cards, before - partsOf(units[2]));
+});
+
+test('항법등과 분사 불꽃은 그림판과 함께 한 번씩만 그린다', () => {
+  for (let i = 0; i < 4; i++) see(60);
+  const jets = units.filter(({ kind }) => kind === 'jet'), helis = units.filter(({ kind }) => kind === 'air');
+  for (const { unit } of helis) unit.navStrobe.visible = true;
+  helis[0].unit.navStrobe.visible = false;
+  drawn.begin();
+  const list = [...scene.children]; drawn.end();
+  const own = [...helis.map(({ unit }) => unit.navStrobe), ...jets.flatMap(({ unit }) => unit.abCones)];
+  assert.ok(own.every(object => !list.includes(object)));
+  const [lights, flames] = ['Impostor enemy lights', 'Impostor enemy flames'].map(name => list.find(object => object.name === name));
+  assert.equal(lights.count, helis.length - 1);
+  assert.equal(flames.count, jets.reduce((sum, { unit }) => sum + unit.abCones.length, 0));
+  // 모아 그린 자리와 굵기가 따로 그리던 것과 같다.
+  const matrix = new T.Matrix4(), tip = new T.Vector3(), other = new T.Vector3(), cones = jets.flatMap(({ unit }) => unit.abCones);
+  cones.forEach((cone, i) => {
+    flames.getMatrixAt(i, matrix); matrix.premultiply(flames.matrixWorld);
+    for (const at of [0, 20]) assert.ok(tip.fromBufferAttribute(flames.geometry.attributes.position, at).applyMatrix4(matrix).distanceTo(other.fromBufferAttribute(cone.geometry.attributes.position, at).applyMatrix4(cone.matrixWorld)) < 1e-3);
+  });
+  assert.ok(mesh.matrixWorld.elements[13] === camera.position.y, '그리는 장의 눈 자리에 놓는다');
+  // 가까워지면 저마다 제 것을 다시 그린다.
+  for (let i = 0; i < 4; i++) see(120);
+  drawn.begin();
+  assert.ok(own.filter(({ visible }) => visible).every(object => scene.children.includes(object))); assert.ok(!lights.visible && !flames.visible);
+  drawn.end();
 });

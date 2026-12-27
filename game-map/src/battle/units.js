@@ -154,7 +154,7 @@ export function stockUnits(renderer, models, prepare) {
   const crowd = openUnitDraw({ rows: Object.entries(fleet).reduce((sum, [kind, specs]) => sum + capacity[kind] * specs.length, 0), among: enemyGroup, burning: crushedWrecks, lifetime: stock });
   scene.draw(crowd.group);
   const cards = openUnitCards({ renderer, lifetime: stock, prepare, kinds: crowd.kinds });
-  scene.draw(cards.mesh);
+  scene.draw(cards.group);
   async function assemble({ kind, spec }) {
     const requested = trace && performance.now();
     const loading = models.model(spec);

@@ -10,6 +10,7 @@ import { touch } from '../world-real/picture-size.js';
 import { rules } from '../world-real/lod.js';
 import { MeshStandardMaterial } from './three.js';
 import { gunDetail } from './unit-copy.js';
+import { unitGlow } from './unit-glow.js';
 
 const under = (object, top) => { for (let at = object; at; at = at.parent) if (at === top) return true; return false; };
 /** 따로 움직이는 조각. 포탑은 떨어져 나가거나 따로 돌고, 큰 회전 날개는 늘 돈다. 꼬리 날개와 매단 폭탄은 몸체에 함께 찍는다. */
@@ -52,32 +53,57 @@ const most = 512;
 export function openUnitCards({ renderer, lifetime, prepare, kinds }) {
   const rule = cardRule(), size = [width, Math.ceil(full * (rule.cell / cell) ** 2 / 256) * 256];
   const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret', paint: new MeshStandardMaterial(), turn: prepare });
-  const { mesh } = cards, { picture } = rules.enemy, shooting = [], inner = new T.Vector2();
-  const state = { on: true };
+  const { mesh } = cards, { picture } = rules.enemy, shooting = [], inner = new T.Vector2(), eye = new T.Vector3(), group = new T.Group();
+  const state = { on: true }, glows = [];
   let failed;
-  lifetime.defer(() => mesh.removeFromParent());
+  group.name = 'Unit impostors';
+  group.add(mesh);
+  lifetime.defer(() => group.removeFromParent());
+  /** 항법등과 분사 불꽃은 처음 만난 기종의 것을 본으로 삼아 한 번에 모아 그린다. 기종마다 굵기만 다르다. */
+  function glowOf(name, objects, most) {
+    if (!objects.length) return;
+    let glow = glows.find(each => each.name === name);
+    const [{ geometry: { parameters: { radius } } }] = objects;
+    if (!glow) {
+      glow = { name, radius, ...unitGlow({ name, most, sample: objects[0], lifetime }) };
+      glows.push(glow); group.add(glow.mesh);
+    }
+    return { glow, grown: radius / glow.radius };
+  }
+  /** 사본마다 따로 그리던 항법등과 분사 불꽃. */
+  const lightsOf = ({ navStrobe, abCones }) => navStrobe ? [navStrobe] : abCones ?? [];
   /** 이번 장에 이 단계의 그림판이 나타난 정도. 0 이면 그리지 않는다. 사라지는 동안은 음수다(cards/index.js 의 `cover`). */
   function coverOf({ level, prior, blend }) {
     if (level === picture) return blend < 0 ? 1 : blend;
     return prior === picture && blend >= 0 ? blend ? -blend : 1 : 0;
   }
-  function gather({ units, pictured }) {
+  function gather({ units, pictured, lights, glow }) {
     for (let i = 0; i < units.length; i++) {
       const { copy, root, state, shown, burnt } = units[i], { made } = copy;
+      // 그림판만 남은 기체의 항법등과 분사 불꽃은 모아 그리므로 목록에서 뺀다(shown.js).
+      const own = lights[i], alone = copy.level === picture && copy.blend < 0;
+      for (let k = 0; k < own.length; k++) own[k].grouped = alone;
       // 묶지 않기로 한 기체(`state` 0)도 모형이 없는 단계에서는 그림판이 대신 선다.
       if (copy.hidden || !shown && (state || !root.visible)) continue;
       const cover = coverOf(copy);
       if (!cover) continue;
+      let seen = false;
       for (let k = 0; k < pictured.length; k++) {
         const { id, part } = pictured[k], frame = made[part];
-        if (frame.visible) cards.put(id, frame.matrixWorld, cover, burnt ? 1 : 0);
+        if (frame.visible) seen = cards.put(id, frame.matrixWorld, cover, burnt ? 1 : 0) || seen;
       }
+      if (alone && seen) for (let k = 0; k < own.length; k++) if (own[k].visible) glow.glow.put(own[k], glow.grown, eye);
     }
   }
   return {
-    cards, mesh, state,
-    /** 로딩에서 셰이더를 올릴 때 첫 기종과 함께 그릴 것. */
-    entries: group => group === kinds[0] ? [{ object: mesh, geometry: mesh.geometry, material: mesh.material, start: 0 }] : [],
+    cards, group, state,
+    /** 로딩에서 셰이더를 올릴 때 그릴 것. 그림판은 첫 기종과, 불빛은 그것이 있는 첫 기종과 함께 한 번 그린다. */
+    entries(kind) {
+      const entry = object => ({ object, geometry: object.geometry, material: object.material, start: 0 }), before = glows.length, { made } = kind.units[0].copy;
+      kind.lights = kind.units.map(({ copy }) => lightsOf(copy.made));
+      kind.glow = made.navStrobe ? glowOf('Impostor enemy lights', kind.lights[0], 80) : glowOf('Impostor enemy flames', kind.lights[0], 120);
+      return [...kind === kinds[0] ? [mesh] : [], ...glows.slice(before).map(({ mesh }) => mesh)].map(entry);
+    },
     /** 한 기종을 찍는다. 로딩에서만 부르고 기다리지 않는다. 다 찍은 기종만 그림판으로 바뀐다. `group` 은 unit-draw.js 가 묶은 기종이다. */
     shoot(kind, spec, group) {
       const { copy } = group.units[0], shots = shotsOf(kind, copy.made, spec);
@@ -96,9 +122,12 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds }) {
     /** 그릴 기체를 다 고른 뒤 부른다(unit-draw.js 의 arrange 다음). `more` 는 같은 드로우콜에 자리를 더 적는 쪽이다. */
     arrange(camera, more) {
       cards.begin(camera, pixelScale(camera, renderer.getDrawingBufferSize(inner).height));
+      eye.setFromMatrixPosition(camera.matrixWorld);
+      for (let i = 0; i < glows.length; i++) glows[i].begin();
       if (state.on) for (let i = 0; i < kinds.length; i++) if (kinds[i].pictured) gather(kinds[i]);
       more?.(cards);
       cards.end();
+      for (let i = 0; i < glows.length; i++) glows[i].end(eye, mesh.geometry.boundingSphere);
     },
   };
 }
