@@ -68,7 +68,7 @@ function prepare(t, batching) {
     assert.equal(field.knock, undefined);
     assert.equal(field.streetPoolCounts, undefined);
     assert.doesNotThrow(() => field.closeStreets({ id: 'a' }));
-    field.tiles.clear(); enemies.length = 0;
+    field.tiles.clear(); enemies.length = 0; field.shade = () => {};
   });
   const { tracks } = wireStreets({}, world, preparedCars(), lifetime);
   const ready = scene.children.slice(original.length);
@@ -213,6 +213,8 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   coach.material.userData.dusk = { value: .27 };
   tile.details = makeDetailRange(group, { kept: hooks.keep });
   field.tiles.set(tile.id, tile);
+  let shaded = 0;
+  field.shade = () => { shaded++; };
   field.knock(0, 0, 11, true);
   field.updateStreets(.3);
   batches.sync();
@@ -239,7 +241,7 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   field.updateStreets(1.5);
   assert.equal(field.streetPoolCounts().falling.active, 0);
   assert.ok(dust.length > 480 * 4 && dust.every(p => p.every(Number.isFinite)));
-  assert.ok(renderer.shadowMap.needsUpdate);
+  assert.ok(shaded > 0 && !renderer.shadowMap.needsUpdate, '쓰러진 자리만 지우고 지도를 통째로 다시 그리지 않는다');
   const copy = new T.Group();
   standing(copy, 'Street boxes', cabinet(), 3);
   tile.details = makeDetailRange(copy, { kept: hooks.keep });
@@ -267,12 +269,14 @@ test('쓰러진 나무는 화면에 드는 것만 그리고, 멈춘 뒤에는 �
   tile.planting = makeTrees(group, { shadowMap: {} }, rows, kit);
   hooks.planted(tile);
   field.tiles.set(tile.id, tile);
-  const rested = [], calls = { owe: 0 };
-  field.shadeTrees({ rest: mesh => rested.push(mesh), owe: () => calls.owe++ });
+  const rested = [], cleared = [], stood = [];
+  field.shade = box => stood.push(box.slice());
+  field.shadeTrees({ rest: mesh => rested.push(mesh), clear: box => cleared.push(box?.slice()) });
   field.knock(0, 0, 10); field.knock(400, 0, 10);
   field.updateStreets(.05);
   const [swinging, settled] = ready.filter(m => m.geometry === kit.models[0].wood), trunk = ready.find(m => m.name === 'Felled tree trunks'), view = ready.find(m => m.name === 'Impostor felledTree');
   assert.deepEqual([swinging.count, settled.count, rested.length], [5, 0, 0]);
+  assert.deepEqual(stood.map(([w, , , e]) => (w + e) / 2), [0, 2, 4, 400, 402], '서 있던 자리의 그림자를 한 그루씩 지운다');
   field.showTrees(eyeAt(0, 0, .5));
   assert.deepEqual([trunk.count, view.count], [3, 0], '가까운 나무는 모형이다');
   assert.equal(trunk.castShadow || view.castShadow, false);
@@ -292,14 +296,15 @@ test('쓰러진 나무는 화면에 드는 것만 그리고, 멈춘 뒤에는 �
   for (let i = 0; i < 20; i++) { field.updateStreets(1 / 30); field.showTrees(eyeAt(0, 0)); }
   assert.equal(rested.length, before);
   assert.equal(view.instanceMatrix.version, version);
-  // 같은 종류가 96그루를 넘으면 오래된 나무가 빠지므로 지도 그림자를 새로 그린다.
-  const owed = calls.owe;
+  // 같은 종류가 96그루를 넘으면 오래된 나무가 빠지므로 그 나무의 자리를 지도 그림자에서 지운다.
+  assert.equal(cleared.length, 0);
   const more = Array.from({ length: 96 }, (_, i) => ({ variant: 0, x: i / 20, y: 0, z: 200, height: 8, spread: 3, turn: 0, tint: '#ffffff' }));
   const second = { id: 'b', offset: [0, 0], group: new T.Group(), details };
   second.planting = makeTrees(second.group, { shadowMap: {} }, more, kit);
   field.tiles.set(second.id, second);
   field.knock(0, 200, 20); field.updateStreets(.05);
-  assert.ok(calls.owe > owed);
+  assert.equal(cleared.length, 5);
+  assert.ok(cleared.every(([w, , n, e, , s]) => e - w < 24 && s - n < 24 && n < 12), '빠진 나무마다 제 상자를 지운다');
   assert.deepEqual([settled.count, swinging.count], [0, 96]);
   field.restoreStreets(); field.showTrees(eyeAt(0, 0));
   assert.ok([trunk, view, swinging, settled].every(m => !m.visible));

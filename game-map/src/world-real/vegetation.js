@@ -409,23 +409,21 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
   const near = yield* modelSteps(group, planted, far, { kit, crown, handOver });
   const stopLight = lit.length && onSeason(() => { far.repaint(lit); near.again(); });
   return {
-    /** 전투에서 한 점 둘레의 나무를 쓰러뜨릴 때 그 자리를 비우고 나무의 줄을 준다. */
+    /** 전투에서 한 점 둘레의 나무를 쓰러뜨릴 때 그 자리를 비우고 나무의 줄을 준다. 그림자는 부른 쪽이 그 자리만 지운다(battle/shadow-patch.js). */
     fell(test, [nx, nz, within] = [0, 0, Infinity], buffer) {
       const felled = buffer ? undefined : [];
-      let changed = false;
       for (const cell of cells) {
         if (cell.x0 > nx + within || cell.x1 < nx - within || cell.z0 > nz + within || cell.z1 < nz - within) continue;
         for (let index = cell.from, end = index + cell.count; index < end; index++) {
           const row = trees[index];
           if (Math.abs(row.x - nx) > within || Math.abs(row.z - nz) > within || row.felled || !test(row.x, row.z)) continue;
-          row.felled = changed = true;
+          row.felled = true;
           far.bury(index);
           near.fell(index);
           if (buffer) buffer.receive(row, buffer.tint.copy(crown(row)).multiplyScalar(slopeLight(row.slope)));
           else felled.push({ ...row, color: crown(row).clone().multiplyScalar(slopeLight(row.slope)) });
         }
       }
-      if (changed) renderer.shadowMap.needsUpdate = true;
       return felled;
     },
     /** How far the eye is from what it looks at. Trees well behind that place stay. */
