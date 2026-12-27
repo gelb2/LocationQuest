@@ -9,9 +9,11 @@ import { lodSeconds, unitLevel } from '../../world-real/lod.js';
 import { openCards } from './cards.js';
 import { openEscortActs } from './escort-acts.js';
 import { farGround } from './far-ground.js';
+import { openFarProps, propFold } from './far-props.js';
 import { farGlass, farWalls } from './far-walls.js';
-import { openRepaint } from './repaint.js';
+import { openRepaint, tankAt } from './repaint.js';
 import { openSolidOrder } from './solid-order.js';
+import { treeCard, treeFar, treeFold, treeHalf } from './tree-acts.js';
 import { openUnitCards } from './unit-cards.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lod-acts');
@@ -24,7 +26,10 @@ const inside = [Infinity, 160, 0];
 
 /** `count(이름, 수)` 는 실제로 바뀐 수를 센다. 적의 사본은 게임이 검사용으로 내놓은 `__battle.units` 에서 읽는다. */
 export function openLodActs(kit) {
-  const { renderer, acts, count, root } = kit, paint = openRepaint(kit, { wallFar: farWalls, wallGlass: farGlass, groundFar: farGround }), order = openSolidOrder(kit), maps = [paint, order];
+  const { renderer, acts, count, root } = kit;
+  // 접는 일(treeFold)은 그림의 옅기를 바꾸는 것보다 뒤에 온다.
+  const paint = openRepaint(kit, { wallFar: farWalls, wallGlass: farGlass, groundFar: farGround, treeHalf, treeCard, treeFar, treeFold, propHalf: propFold(object => kit.sorting.ofMap(object)) });
+  const order = openSolidOrder(kit), props = openFarProps(kit), maps = [paint, order, props];
   const { info } = renderer, sheets = openCards({ renderer, root }), cards = openUnitCards(sheets), escorts = openEscortActs({ acts, count, cards: sheets });
   const { units, field } = globalThis.__battle ?? {}, known = new WeakMap(), burnt = new Set(), steered = new Map();
   let tally = blank(), doubled = 0, seen = 0, active = false, restore;
@@ -92,7 +97,8 @@ export function openLodActs(kit) {
     /** 그릴 목록을 만든 뒤 부른다. */
     frame(list) {
       doubled = 0;
-      escorts.frame(list); order.frame(list);
+      tankAt.value.copy(tankRoot.position);
+      escorts.frame(list); order.frame(list); props.frame();
       if (!units?.owner) return;
       tally.frames++;
       sort(); cards.begin();
