@@ -1,5 +1,5 @@
 // Playwright serializes this function. Keep the game and provider frames independent.
-export function instrumentPage({ full, origin }) {
+export function instrumentPage({ full, origin, videoId }) {
   if (window.top !== window || location.origin !== origin) return;
   const now = () => performance.now();
   const report = (kind, data) => {
@@ -170,7 +170,7 @@ export function instrumentPage({ full, origin }) {
     // Store only playback numbers, not the provider payload or identifiers.
     window.addEventListener('message', e => {
       if (e.origin !== 'https://www.youtube.com' || typeof e.data !== 'string') return;
-      const frame = document.querySelector('.music-engine iframe');
+      const frame = document.querySelector('.music-player iframe');
       if (!frame || e.source !== frame.contentWindow) return;
       try {
         const data = JSON.parse(e.data);
@@ -197,11 +197,11 @@ export function instrumentPage({ full, origin }) {
   function sample() {
     const b = window.__battle, r = b?.renderer, dock = document.querySelector('.music-player');
     const range = dock?.querySelector('.music-timeline input');
-    const iframe = dock?.querySelector('.music-engine iframe');
+    const iframe = dock?.querySelector('iframe');
     if (!iframe || iframe.contentWindow !== playerFrame) player = playerFrame = undefined;
     const music = {
       playing: dock?.dataset.playing === 'true', iframe: !!iframe,
-      machinery: dock?.querySelector('.music-title')?.textContent?.includes('Machinery Force'),
+      machinery: !!iframe?.src.includes('/embed/' + videoId),
       seconds: range ? Number(range.value) : null, generation, seek, player
     };
     const batch = gaps;

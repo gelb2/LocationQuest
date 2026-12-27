@@ -417,6 +417,23 @@ test('열람 창이 열린 동안 단축키가 뒤의 전투에 전달되지 않
   assert.deepEqual(received, ['Enter']);
 });
 
+test('뉴스가 쌓이면 알림 글과 단추의 점이 함께 켜지고, 뉴스 갈래를 열면 함께 꺼진다', async t => {
+  const { mount } = await mountBroadcast(t), made = [], create = document.createElement;
+  document.createElement = tag => { const element = create(tag); made.push(element); return element; };
+  const hud = document.getElementById('battle-hud'), notice = document.getElementById('battle-unread'), lit = [];
+  notice.hidden = true;
+  hud.toggleAttribute = (name, on) => { if (name === 'data-unread' && on !== (lit.at(-1)?.[0] ?? false)) lit.push([on, !notice.hidden]); };
+  const { app, field } = mount(false), finish = 8000 + washington.text.length * 79 + 550;
+  for (let ms = 0; ms <= finish; ms += 20) app.step(ms);
+  app.step(finish);
+  assert.deepEqual(lit, [[true, true]]);
+  app.archive();
+  assert.equal(field.readingArchive, true);
+  assert.equal(notice.hidden, false, '제로데이를 펴도 뉴스는 아직 보지 않았다');
+  made.find(element => element.dataset.section === 'news').dispatchEvent(new Event('click'));
+  assert.deepEqual(lit, [[true, true], [false, false]]);
+});
+
 test('작전 밖의 알림은 켜진 전투의 말풍선에만 뜬다', async t => {
   const { storage, events, mount } = await mountBroadcast(t), { app } = mount(false);
   const line = '탐색 지도를 열지 못했습니다. 다시 누르세요.', late = '전투를 끈 뒤의 글';

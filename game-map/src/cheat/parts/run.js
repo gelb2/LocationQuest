@@ -33,7 +33,7 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
   const report = {
     ...unread, format: 'lq-frame-parts/1', complete: false, commit: build.commit ?? null, build: build.name ?? null, at: new Date().toISOString(),
     device: { name: build.device ?? null, agent: navigator.userAgent, window: [innerWidth, innerHeight], ratio: devicePixelRatio, cores: navigator.hardwareConcurrency, page: location.pathname + location.search },
-    scene: { view: options.view, dist, pitch, still, ...options.view === moving && { legs, foes: 20 }, fell: 0, level: options.level, escort: options.escort, foes: options.foes, pour: options.pour, place: address.get('at'), clock: address.get('clock') },
+    scene: { view: options.view, dist, pitch, still, ...options.view === moving && { legs }, fell: 0, level: options.level, escort: options.escort, foes: options.foes || (options.view === moving ? 20 : 0), pour: options.pour, place: address.get('at'), clock: address.get('clock') },
     seed: { page: address.get('seed'), plan: options.seed }, picture: [canvas.width, canvas.height], options: { each: options.each, settle: options.settle, extra: options.extra },
     baseline: null, rows: [], fit: null, heat: { first: null, last: null, list: [] }, spans: [],
   };
@@ -191,7 +191,7 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
       await through(next);
       solveNow();
     }
-  } catch (error) { report.stopped = String(error?.stack ?? error).slice(0, 600); } finally {
+  } catch (error) { report.stopped = (String(error) + '\n' + (error?.stack ?? '')).slice(0, 600); } finally {
     gate.stopFrames();
     if (halted) gate.halt(false);
     if (trip) { gate.switches.open().set([]); try { trip.close(); } catch (error) { report.stopped ??= String(error); } }

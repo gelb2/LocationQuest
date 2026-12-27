@@ -13,7 +13,7 @@ function play({ gap, count = 240, work = 0 }) {
     const session = { step() { time += work; }, camera: {} }, off = { now: undefined };
     const frames = mapFrames({
       world: { grow(until, surely) { frame.build = until - frame.began; frame.surely = surely; return true; }, nextFlightTile() {}, roadPending: false },
-      tiles: {}, cameras: { flying: false }, flight: off, warm: { busy: false }, gate: { mark() {} }, reduced: false, marks: {},
+      tiles: {}, cameras: { flying: false }, flight: off, hover: off, warm: { busy: false }, gate: { mark() {} }, reduced: false, marks: {},
       light: { flowing: true, flow() { frame.light = true; } }, picture: { draw(now, marks, casting) { frame.shadow = casting; } }, mode: () => ({ now: session }),
     });
     for (let i = 0; i < count; i++) {

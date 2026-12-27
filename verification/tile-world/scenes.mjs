@@ -144,6 +144,23 @@ export const scenes = {
     return map.take();
   },
 
+  // 전투의 앞길을 더 받던 때에 첫 화면으로 돌아온다. 메뉴 뒤에서는 요청하거나 닫는 줄이 나오지 않아야 한다.
+  async '전투에서 첫 화면으로 돌아와 서 있는 조각을 내려다본다'(module) {
+    const map = await openWorld(module, { battle: true }), here = at(6, 6);
+    battle.route = ['7_6', '8_6'];
+    await run(map, here, 40, { fighting: true });
+    map.note('전투');
+    const ids = map.world.openTiles(), whole = ids.filter(map.world.standsWhole);
+    map.say('메뉴를 띄움', '열림 ' + ids.length, '다 선 것', ...whole.sort());
+    for (let i = 0; i < 120; i++) { map.look(at(...whole[i % 2].split('_').map(Number)), [0, 525, 330]); await map.hover(whole[i % 2]); }
+    map.note('메뉴 뒤 120장');
+    battle.route = [];
+    await run(map, here, 10, { fighting: true });
+    map.note('다시 투입');
+    await map.close();
+    return map.take();
+  },
+
   async '무너진 건물을 되돌리려고 조각을 다시 짓는다'(module) {
     const map = await openWorld(module, { battle: true }), here = at(6, 6);
     await run(map, here, 25, { fighting: true });

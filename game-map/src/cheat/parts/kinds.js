@@ -1,5 +1,7 @@
 // 정본: [기여도 분해](../../../../design/BATTLE-CANON.md#기여도-분해)
 // 끄고 켤 것의 목록. 게임을 부르지 않는다. 그리는 것은 장면에 이미 적힌 이름으로 종류를 가른다.
+import { leanListed } from './lean.js';
+
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:kinds');
 
 /** 그리는 것의 종류. 이름은 화면에 보이는 말이다. */
@@ -132,6 +134,7 @@ const listed = [
   { id: '12.fences', name: '담장과 옹벽의 버리기 빼기(전차를 가려도 옅어지지 않음, 재는 용도)', acts: ['cutWalls'], apart: ['props'] },
   { id: '13.farCut', name: '먼 땅과 먼 강, 먼 다리의 버리기 빼기(가까운 땅과 겹침, 재는 용도)', acts: ['cutFar'], apart: ['far'] },
   { id: '13.ridgeCut', name: '능선의 버리기 빼기(가까운 쪽이 보임, 재는 용도)', acts: ['cutRidge'], apart: ['far'] },
+  ...leanListed,
 ];
 /** 표에 적는 항목의 이름. 다음에 고칠 하나를 정하는 도구(verification/frame-parts)와 커밋 훅이 이 이름으로 읽는다. */
 const heads = ['shadow', 'film', 'occlusion', 'gun-camera', 'enemies', 'effects', 'escort', 'hud', 'walls', 'ground', 'water', 'props', 'far'];

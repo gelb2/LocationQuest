@@ -38,7 +38,7 @@ const files = {
     'game-map/src/main.js', 'game-map/src/boot.js', 'game-map/src/illustration-main.js', 'game-map/src/city-switch.js',
     'game-map/src/mapped/explorer.js', 'game-map/src/mapped/change-mode.js', 'game-map/src/mapped/overlay.js', 'game-map/src/mapped/credits.js', 'game-map/src/mapped/day-clock.js', 'game-map/src/mapped/explore-chrome.js', 'game-map/src/mapped/timeline.js', 'game-map/src/mapped/clock-place.js', 'game-map/src/mapped/region-list.js',
     'game-map/src/world-real/map.js', 'game-map/src/pixel-real/map.js',
-    'game-mode/src/main.js', 'game-mode/src/ui/music-player.js', 'game-mode/src/ui/youtube-panel.js',
+    'game-mode/src/main.js', 'game-mode/src/ui/music-player.js',
   ],
 };
 const own = new Map(Object.entries(files).flatMap(([layer, names]) => names.map(name => [name, layer])));

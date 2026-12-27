@@ -85,10 +85,24 @@ body[data-battle][data-meter] { --battle-meter: calc(var(--battle-meter-height) 
   display: block; color: #75e0d2; text-align: center;
   font: 700 clamp(12px, 2cqmin, 15px)/1.5 system-ui, sans-serif;
 }
-/* 열람 기록에서 새 문건을 볼 때까지 깜박인다. */
-#battle-unread:not([hidden]) { display: block; color: #ffa24a; text-align: center; font-weight: 700; animation: battle-unread 1.2s steps(1, end) infinite; }
+/* 열람 기록에서 새 문건을 볼 때까지 깜박인다. 누르면 전투를 이어 가며 열람 기록이 열린다. */
+#battle-unread:not([hidden]) {
+  position: relative; display: block; min-width: 0; min-height: 0; margin: 0 auto; padding: 0; border: 0; background: none;
+  color: var(--battle-orange); font: inherit; font-weight: 700; text-align: center; text-shadow: inherit; white-space: nowrap;
+  pointer-events: auto; touch-action: manipulation; cursor: pointer; transition: none; animation: battle-unread 1.2s steps(1, end) infinite;
+}
 @keyframes battle-unread { 60%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { #battle-unread:not([hidden]) { animation: none; } }
+@media (hover: hover) { #battle-unread:hover { text-decoration: underline; text-underline-offset: 3px; } }
+#battle-hud #battle-unread:active { color: inherit; }
+/* 손가락의 누르는 자리는 44px 이다. 휴대폰은 글 윗변에서 아래로 잡고, 태블릿은 아래 음악 단추와 위의 편 시계 사이에 둔다. */
+body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-unread::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 44px; }
+body[data-battle][data-input=touch]:not([data-device=phone]) #battle-unread::after { top: auto; bottom: calc(23px - 1.4 * var(--status-letter)); }
+/* 폭이 좁은 태블릿은 가장 긴 글(영어·독일어 26em, 일본어 22em)이 접힌 시계 앞에서 끝나게 글자를 줄인다. */
+body[data-battle][data-input=touch]:not([data-device=phone]) #battle-unread { font-size: min(1em, calc((100cqw - 2 * var(--battle-tools-end) - 120px) / var(--notice-length, 22))); }
+#battle-unread:is(:lang(en), :lang(de)) { --notice-length: 26; }
+/* 멈춘 동안은 전투를 끝내는 단추 줄이 이 글까지 내려온다. 글은 감추고 열람 기록 칸의 점이 알린다. */
+#battle-hud[data-paused] #battle-unread { visibility: hidden; }
 #battle-destination:not([hidden]) {
   display: flex; align-items: center; justify-content: center; gap: .42em;
   font: 600 16px/1.4 system-ui, sans-serif;
@@ -314,7 +328,7 @@ body[data-sound-open] #battle-command { opacity: 0; }
 #battle-hud[data-paused] #battle-display > * { z-index: 6; }
 #battle-hud[data-paused] #battle-map > button { pointer-events: none; }
 #battle-pause {
-  order: 1; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
+  order: 1; position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px;
   margin-block: -10px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-shadow: inherit;
   pointer-events: auto; touch-action: manipulation; cursor: pointer; transition: none;
 }
@@ -428,7 +442,8 @@ body[data-battle] #stick-knob {
   width: 42%; height: 42%; margin: -21% 0 0 -21%; background: #eef3efd9; border: 0;
 }
 body[data-battle][data-input=touch] #battle-hud .field-status {
-  font-size: clamp(12px, 2.55cqmin, 20px);
+  --status-letter: clamp(12px, 2.55cqmin, 20px);
+  font-size: var(--status-letter);
 }
 body[data-battle][data-input=touch] #battle-command {
   --command-x: clamp(105px, 15cqw, 250px);

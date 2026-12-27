@@ -5,7 +5,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { battleStart } from './battle/entry.js';
 import { centerOf, mapModeAddress, readCenter } from './mapped/mode-address.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { descentMs, flightDescent, flightTiles, makeFlyover, openingScene, openingTiles, landingArea } from './world-real/flyover.js';
+import { descentMs, flightDescent, flightTiles, makeFlyover, openingTiles, landingArea } from './world-real/flyover.js';
 import { hasMapEntry, mapEntry } from '../../src/shared/server/map-entry.mjs';
 
 const local = name => new URL(name, import.meta.url);
@@ -46,18 +46,6 @@ test('서울의 기존 도로 시작 자리 중 지도 중심과 가장 가까�
   }
 });
 
-test('첫 화면은 초속 9m보다 느리게 미끄러지고, 한 번 오가면 같은 자리로 돌아온다', () => {
-  const flight = makeFlyover(tileFrame(seoul, 'yongsan')), { camera, target } = flight, before = new Vector3(), start = camera.position.clone();
-  for (let seconds = 0; seconds <= openingScene.period; seconds += .25) {
-    before.copy(camera.position);
-    flight.at(seconds);
-    const speed = camera.position.distanceTo(before) / .25;
-    assert.ok(speed < 9 && Math.abs(camera.position.y - start.y) < 1e-6, `${seconds}초: ${speed.toFixed(2)}m/s`);
-    assert.ok(Math.abs(camera.position.distanceTo(target) - openingScene.reach) < 1e-6);
-  }
-  assert.ok(camera.position.distanceTo(start) < 1e-6);
-});
-
 test('첫 화면과 직접 연 지도는 같은 문서를 쓰고 주소가 시작 모드를 정한다', () => {
   const home = new URLSearchParams('debug'), battle = new URLSearchParams('operation=1');
   assert.equal(hasMapEntry(home), false);
@@ -81,7 +69,7 @@ test('하강은 현재 비행 시점에서 시작해 같은 카메라로 도착�
   assert.equal(camera.fov, end.fov);
 });
 
-test('첫 화면이 오가는 동안 어느 화면 크기에서도 지평선과 도시 밖이 들지 않고, 드는 조각은 데스크톱의 칸에 출발지와 함께 다 선다', () => {
+test('첫 화면이 구도를 다 훑는 동안 어느 화면 크기에서도 지평선과 도시 밖이 들지 않고, 드는 조각은 데스크톱의 칸에 출발지와 함께 다 선다', () => {
   const frame = tileFrame(seoul, 'yongsan'), [x, z] = frame.point(126.990997, 37.566344), start = landingArea(frame, { x, z });
   for (const [width, height] of [[1920, 1080], [2560, 1080], [1024, 768], [1180, 820], [844, 390], [390, 844]]) {
     const flight = makeFlyover(frame);
