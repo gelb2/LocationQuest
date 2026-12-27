@@ -386,7 +386,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   rehearsal.stand();
   // 직접 진입과 그래픽 재연결도 같은 효과음 변주를 모두 받은 뒤 연다.
   // 비행 진입은 준비 화면에서 모형과 효과음의 완료 수를 함께 표시한다.
-  await Promise.all([packed, units.assembled, !flight && whileLoading(progress => audio.lib.prepareEffects(progress), signal)]);
+  await Promise.all([packed, units.assembled, field.cutsReady, !flight && whileLoading(progress => audio.lib.prepareEffects(progress), signal)]);
   signal?.throwIfAborted();
   aimCamera();
   rehearsal.fill();
@@ -476,6 +476,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     dispose() {
       // 떠난 전투가 잔해의 조각을 붙들고 있으면 첫 화면이 예약한 칸이 비지 않는다.
       hooks.keepTile = undefined;
+      field.clearCuts();
       debrief.stop();
       field.boards.settle();
       bay.shut();

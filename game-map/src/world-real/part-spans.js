@@ -649,3 +649,12 @@ export function cutOut(mesh, home, first, count, wanted) {
   }
   return { material: mesh.material, geometry: { attributes, index: { array: corners, count: corners.length } }, triangles: corners.length / 3 };
 }
+
+/** `cutOut` 이 읽는 값을 작업 스레드에 넘길 사본으로 뜬다. 풀지 않고 묶음의 형식 그대로다. `half` 는 반정밀도 실수다. */
+export function spanCopy({ geometry }, home, first, count) {
+  const { spans } = geometry.userData, from = spans.start[home], last = homeEnd(spans, home) - 1, total = spans.start[last] + spans.sizes[last * steps] - from;
+  const own = (attribute, at, length) => attribute.resting ? attribute.read(at, length) : attribute.array.slice(at, at + length);
+  const attributes = Object.entries(geometry.attributes).filter(([name]) => !unread(name))
+    .map(([name, attribute]) => ({ name, array: own(attribute, first * attribute.itemSize, count * attribute.itemSize), size: attribute.itemSize, normalized: attribute.normalized, half: Boolean(isHalf(attribute)) }));
+  return { first, count, index: own(geometry.index, from, total), attributes };
+}
