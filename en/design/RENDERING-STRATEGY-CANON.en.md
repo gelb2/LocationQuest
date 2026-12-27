@@ -317,6 +317,23 @@ The GPU of an iPhone or iPad splits the screen into small tiles, finds the front
 
 On 2026-12-24, with the same scene alternated for five rounds on an iPhone Air, removing the discard command from every material took a frame from 32.6ms to 29.2ms. On a Galaxy it went from 31ms to 28ms. The 17.5ms written earlier that day was deleted because it came from a few frames that ran fast right after the shaders were recompiled. For before and after, compile both sets in advance, alternate them, and look at the difference within a round. In headless WebKit at phone size (1440×672), the build with split materials raised the triangles drawn without the discard command from 258,000 to 481,000 per frame. Pictures (720×332) of the same moment drawn both ways, eight times each in Euljiro and Hongdae, differed by 5 pixels at most. Those are places where two faces at the same depth changed order.
 
+## Three levels for walls and roofs
+
+Building cells and dedicated models draw one geometry with a different shader at each distance: the full material when near, then an LOD that reads fewer pictures, and far away an impostor that reads one window picture baked at load. The switching points come from `wall`, `roof`, `landmark` and `ruin` in the [rule table](../../game-map/src/shared/draw-rules.js). In iPhone battle, walls and roofs switch at 42 m and 60 m; on a Mac, at 69 m and 98 m.
+
+- **The geometry is never split.** Cells are chosen once per mesh and each level goes out in one draw call. Separate picture boards in front of the walls would add colored pixels.
+- **The window picture holds shares, not colors.** It stores how much of each pixel the wall, frame, glazing bar and glass cover. The color comes from the vertices of each wall. One set (256×256, 15 layers, 5.2 MB with mipmaps) therefore serves every building, and wall colors and window rows match the near wall. It is made once at load and nothing is downloaded.
+- **Curtains and evening lights use the same number as the near wall.** A lit window does not go out or move when the level changes.
+- **Pictures read.** The impostor reads one and the LOD two. Dedicated models keep color and finish in their vertices, so their impostor reads none. Skylight is read per vertex, sun shadow per pixel.
+- **The LOD joins the two looks.** Window depth, curtain shapes and finish patterns equal the near wall where the LOD begins and reach zero where the impostor begins.
+- **A switching cell mixes two levels by dithering for 0.25 seconds.** All cells start and end in the same 0.25-second window. The discard command is present only in cells that are switching or can fade. A cell absent from the previous frame is not mixed; its level is chosen at once.
+- **A model without cells has one level as a whole.** Standing remains of collapsed buildings read the same window picture as walls; each slot picks its level and goes into one shared index.
+- **A new wall or roof material is wrapped in `staged` with shaders for both far levels.** Brightness is matched with sun and skylight switched on separately, comparing the mean of wall and glass for each finish with the original.
+
+On 2026-12-28, counting one camera lap of the Euljiro battle in Node, walls beyond 60 m, which become impostors, cover 20.0% of the picture, or 55.6% including overdraw. In Gangnam the figures are 25.5% and 68.7%.
+
+[Level materials](../../game-map/src/world-real/stage-paint.js) · [Choosing levels](../../game-map/src/world-real/stage-pick.js) · [Far wall shaders](../../game-map/src/world-real/wall-far.js) · [Window picture](../../game-map/src/world-real/wall-cards.js) · [Tests](../../game-map/src/wall-stages.test.js) · [Picture tests](../../game-map/src/wall-cards.test.js)
+
 ## What buildings hide is not sent
 
 User instruction (2026-12-28), translated:

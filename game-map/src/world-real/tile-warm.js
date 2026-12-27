@@ -6,6 +6,7 @@ import { withSolid } from './cover-split.js';
 import { lastProgram, programHold, programsReady, shaderKind, standIns, unmade, withOwnShadow } from './program-ready.js';
 import { rehearseBridge, rehearseLandmarks, rehearseShadows, rehearseSites, rehearseStreet, rehearseWaterside } from './street-rehearsal.js';
 import { unitLayer } from '../shared/unit-layers.js';
+import { withStages } from './stage-paint.js';
 import { warmTurns } from './warm-turns.js';
 
 /** 물체를 한 번씩 작게 그려 셰이더를 미리 준비한다. 이미 그린 물체, 아직 만들지 않은 소품의 대역 도형, 준비할 때만 쓰는 그림자 등을 혼자 갖는다.
@@ -45,7 +46,7 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       mesh.children = noChildren;
       renderer.setRenderTarget(output);
       const run = () => tells ? renderer.compileAsync(mesh, camera, view) : void renderer.compile(mesh, camera, view);
-      return Promise.all([run(), withSolid(mesh, run)]);
+      return Promise.all([run(), withSolid(mesh, run), ...withStages(mesh, run)]);
     } finally {
       renderer.setRenderTarget(before);
       mesh.children = children;
@@ -81,7 +82,9 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       renderer.setRenderTarget(output);
       renderer.render(view, camera);
       shadow.render = () => {};
-      withSolid(mesh, () => renderer.render(view, camera));
+      const again = () => renderer.render(view, camera);
+      withSolid(mesh, again);
+      withStages(mesh, again);
     } finally {
       renderer.setRenderTarget(target);
       renderer.sortObjects = sort;
