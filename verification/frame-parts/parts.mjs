@@ -10,7 +10,7 @@ export const parts = [
   { id: 'escort', name: '호위전차', files: /^(game-map\/src\/battle\/escort|game-mode\/src\/escort\/)/ },
   { id: 'hud', name: 'HUD·DOM 갱신', files: /^(game-map\/src\/battle\/([\w-]*hud|argos\/)|game-mode\/src\/ui\/)/ },
   { id: 'walls', name: '건물 벽과 지붕', files: /^game-map\/src\/(world-real\/(factory\/|facade-|building|tile-building|roof-|residential-roofs|far-light|far-box|civic|old-town|[\w-]*landmarks|hanok|namsan-|shop-interior|same-paint|part-spans|parts\.)|battle\/(ruin|cut|merge|models|fallen-))/ },
-  { id: 'ground', name: '땅과 도로, 다리', files: /^game-map\/src\/world-real\/(terrain-|ground-|grounds|road|surface-|street-surface|plan-|far-ground|far-light|relief|bridge|viaduct|footbridges|route-line)/ },
+  { id: 'ground', name: '땅과 도로, 다리', files: /^game-map\/src\/world-real\/(terrain-|ground-|grounds|road|surface-|street-surface|plan-|far-ground|far-light|relief|bridge|viaduct|footbridges|route-line|part-spans)/ },
   { id: 'water', name: '물과 물의 거울', files: /^game-map\/src\/world-real\/(water|river|shore|mirror-|tile-water|far-han)/ },
   { id: 'props', name: '나무와 거리 소품', files: /^game-map\/src\/world-real\/(tree|vegetation|tile-woods|scenery|street-|facade-props|roof-props|parked-cars|signs|thin-parts|people|walkers|traffic|car-|bus-|birds|greenhouses)|^game-map\/src\/battle\/felled-trees/ },
   { id: 'far', name: '하늘과 먼 배경', files: /^game-map\/src\/world-real\/(sky|far-|weather|flight-display)/ },

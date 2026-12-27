@@ -42,7 +42,9 @@ test('오차를 넘는 것 가운데 가장 큰 항목을 고르고, 되돌린 �
   assert.equal(choose(made, ['walls']).id, 'water');
   made.rows.find(each => each.id === 'walls').fit.low = -.1;
   assert.equal(choose(made).id, 'water');
-  assert.equal(done(table({}, 16.6)), true); assert.equal(done(table({}, 16.8)), false);
+  const on = (device, p95) => done({ ...table({}, p95), device });
+  assert.equal(on('아이폰 에어', 16.6), true); assert.equal(on('아이폰 에어', 16.8), false);
+  assert.equal(on('맥 Chrome, 아이폰 값 아님', 8), false);
 });
 test('사용자가 준 파일은 제 항목에 든다', () => {
   for (const [file, id] of [['battle/shadow.js', 'shadow'], ['world-real/film.js', 'film'], ['world-real/occlusion.js', 'occlusion'], ['battle/gun-camera.js', 'gun-camera'], ['battle/units.js', 'enemies'], ['battle/roads.js', 'enemies'], ['battle/flames.js', 'effects'], ['battle/dust.js', 'effects'], ['battle/batch.js', 'effects'], ['battle/escort.js', 'escort'], ['battle/hud.js', 'hud']]) assert.ok(owners('game-map/src/' + file).includes(id), file);
