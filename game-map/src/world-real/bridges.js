@@ -5,6 +5,7 @@ import { besideDeck, bigDeck, deckRails, deckThickness, openRails, railTop } fro
 import { railContactSteps } from './bridge-contacts.js';
 import { beam, hanBridge, medianStrip, onFootway, towerAndCables } from './han-bridges.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
+import { thinInShadow } from './shadow-area.js';
 
 /** 다리의 긴 면을 자르는 길이(m). 그리는 끝을 넘은 꼭짓점이 하나라도 있으면 그 삼각형은 거의 통째로 사라진다(draw-reach.js). 한강 다리의 상판은 한 변이 1,222m다. */
 export const longestFace = 64;
@@ -23,7 +24,7 @@ export function shortened(line) {
   return out;
 }
 
-const railCell = 240;
+const railCell = 240, railName = 'Bridge rails';
 /** 긴 다리의 난간 살은 수천 개다. 240m 칸마다 묶음을 나눠 시야 밖의 칸은 그리지 않는다. */
 function boxesBetween(group, positions, material, name) {
   if (!positions.length)return;
@@ -49,6 +50,7 @@ function boxRow(group, geometry, positions, material, name) {
   });
   mesh.name=name;
   if(ownership.on)mesh.userData.rails=true;
+  if(name===railName)thinInShadow(mesh);
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
 }
 
@@ -131,5 +133,5 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
   add(sides, mats.bridge, 'Bridge sides', { cast: true });
   boxesBetween(group, curbs, mats.bridge, 'Bridge curbs');
   boxesBetween(group, stones, mats.bridge, 'Stepping stones');
-  boxesBetween(group, rails, mats.darkMetal, 'Bridge rails');
+  boxesBetween(group, rails, mats.darkMetal, railName);
 }
