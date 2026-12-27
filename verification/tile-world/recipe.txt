@@ -338,7 +338,7 @@
 · keepNamsanPlanWorker()
 장 119
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}})
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>)
 장 120
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (0 0 0))
@@ -1445,7 +1445,7 @@
 · keepNamsanPlanWorker()
 장 118
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}})
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>)
 장 119
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (0 0 0))
@@ -2553,7 +2553,7 @@
 · keepNamsanPlanWorker()
 장 120
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, undefined)
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, undefined, <skyAdsEnabled#1>)
 장 121
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
@@ -3221,7 +3221,7 @@
 · makeDetailRange#1.addSteps(Group(: 도로 글자))
 장 112
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, undefined)
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, undefined, <skyAdsEnabled#1>)
 장 113
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
@@ -3772,7 +3772,7 @@
 · keepNamsanPlanWorker()
 장 97
 · markMoving(Group())
-· trafficSteps(<markMoving#1>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}})
+· trafficSteps(<markMoving#1>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>)
 장 98
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
@@ -4641,7 +4641,7 @@
 · keepNamsanPlanWorker()
 장 125
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}})
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>)
 장 126
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
@@ -5390,7 +5390,7 @@
 · keepNamsanPlanWorker()
 장 124
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}})
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>)
 장 125
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
