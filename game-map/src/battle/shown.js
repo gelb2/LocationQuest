@@ -68,7 +68,10 @@ export function flatWhileDrawing(root) {
       flat.length = count;
       picture = this.project ? this.project(flat) : flat;
     },
-    end() { picture = undefined; },
+    end() {
+      if (picture && picture !== flat) this.project?.restore?.();
+      picture = undefined;
+    },
     get drawing() { return Boolean(picture); },
     /** 본 화면이 묶어 그려도 그림자 카메라는 모든 원본을 각자 판정한다. */
     get originals() { return picture && picture !== flat ? flat : undefined; },

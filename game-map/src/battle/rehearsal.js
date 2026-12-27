@@ -9,6 +9,7 @@ import { spare } from './cut.js';
 import { rows, separate } from './far-pose.js';
 import { farDraws } from './far-draws.js';
 import { farUnits } from './far-units.js';
+import { farStreets, streetPlans } from './far-streets.js';
 import { dropVertices } from '../webgl-resources.js';
 import { farInstances, instancePlans } from './far-instances.js';
 import { pieceGeos } from './ruin-paint.js';
@@ -44,6 +45,25 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
       for (let i = 0; i < pages; i++) plans.push({ source, kind, shape });
     }
     for (const source of [exposedCoreMat, rubbleMat, rubbleMat, rubbleMat]) plans.push({ source, kind: 'core' });
+    const roads = streetPlans(field.tiles, batches.meshes());
+    let streets;
+    if (roads.length) {
+      const limit = 512;
+      const pool = new ReusePool(roads.length, i => {
+        const { source, shape } = roads[i], geometry = shape.clone();
+        geometry.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(limit), 1).setUsage(THREE.DynamicDrawUsage));
+        geometry.setAttribute('pieceNumber', new THREE.InstancedBufferAttribute(new Uint8Array(limit), 1).setUsage(THREE.DynamicDrawUsage));
+        const material = separate(source, new THREE.Material());
+        const mesh = new THREE.InstancedMesh(geometry, material, limit);
+        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        mesh.boundingSphere = new THREE.Sphere();
+        lifetime.defer(() => { mesh.dispose(); geometry.dispose(); material.dispose(); });
+        return mesh;
+      });
+      for (const road of roads) { road.mesh = pool.dequeue(); debris.push(road); }
+      streets = field.farStreets = farStreets(roads, field.tiles);
+      lifetime.defer(() => { if (field.farStreets === streets) delete field.farStreets; pool.clear(); });
+    }
     const groups = instancePlans(batches.meshes(), pieceGeos);
     if (groups.length) {
       const pool = new ReusePool(groups.length, i => {
@@ -95,8 +115,9 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
         return { source, kind, mesh };
       });
       for (let i = 0; i < plans.length; i++) far.push(pool.dequeue());
-      const project = farDraws(camera, far, farInstances(debris), actors);
+      const project = farDraws(camera, far, farInstances(groups), actors, streets);
       const submit = flat => distance() >= 72 ? project(flat) : flat;
+      submit.restore = project.restore;
       drawn.project = submit;
       lifetime.defer(() => { if (drawn.project === submit) drawn.project = undefined; pool.clear(); });
     }

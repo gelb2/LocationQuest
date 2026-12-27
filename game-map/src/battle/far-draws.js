@@ -81,14 +81,14 @@ function coreBox(geometry) {
 }
 
 /** 준비한 칸을 넘기거나 조건이 다르면 원래 메시가 그대로 남는다. */
-export function farDraws(camera, prepared, instances, units) {
+export function farDraws(camera, prepared, instances, units, streets) {
   const pages = prepared.map(prepare), byMaterial = new Map(), picture = [];
   for (let i = 0; i < prepared.length; i++) {
     const { source } = prepared[i];
     if (!byMaterial.has(source)) byMaterial.set(source, []);
     byMaterial.get(source).push(pages[i]);
   }
-  return function project(flat) {
+  function project(flat) {
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
     for (let i = 0; i < pages.length; i++) {
       const page = pages[i];
@@ -122,7 +122,10 @@ export function farDraws(camera, prepared, instances, units) {
     instances?.finish();
     if (units) end = units.finish(picture, end, camera);
     for (let i = 0; i < pages.length; i++) if (pages[i].count) finish(pages[i]);
+    if (streets) end = streets.append(picture, end, camera, frustum);
     picture.length = end;
     return picture;
-  };
+  }
+  project.restore = streets?.restore;
+  return project;
 }
