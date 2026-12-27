@@ -34,9 +34,8 @@ export function openWallPow({ renderer, count }) {
     return known.twin;
   }
   // 그림자는 장면이 비어 있고 깊이 재질로 그린다.
-  const mine = (...given) => {
-    const [camera, from, geometry, material, object, group] = given, walls = (on || waiting) && from && material.isMeshStandardMaterial && material.userData.skinned;
-    if (!walls) return renderBufferDirect.apply(renderer, given);
+  const mine = (camera, from, geometry, material, object, group) => {
+    if (!(on || waiting) || !from || !material.isMeshStandardMaterial || !material.userData.skinned) { renderBufferDirect.call(renderer, camera, from, geometry, material, object, group); return; }
     if (on) {
       renderBufferDirect.call(renderer, camera, from, geometry, twinFor(material), object, group);
       if (!lost) count();
@@ -49,7 +48,7 @@ export function openWallPow({ renderer, count }) {
       twin.colorWrite = twin.depthWrite = false;
       renderBufferDirect.call(renderer, camera, from, geometry, twin, object, group);
     }
-    renderBufferDirect.apply(renderer, given);
+    renderBufferDirect.call(renderer, camera, from, geometry, material, object, group);
   };
   if (renderBufferDirect) renderer.renderBufferDirect = mine;
   return {

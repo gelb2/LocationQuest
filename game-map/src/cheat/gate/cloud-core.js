@@ -30,8 +30,7 @@ export function openCloudCore({ renderer, count, root }) {
     // 원래 구름의 같은 화소가 셈의 끝자리 차이로 가려지지 않게 깊이를 조금 뒤에 적는다.
     return Object.assign(known.twin, { colorWrite: false, depthWrite: on, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 });
   }
-  const mine = (...given) => {
-    const [camera, from, geometry, material, object, group] = given;
+  const mine = (camera, from, geometry, material, object, group) => {
     if (waiting && from) {
       // 타격이 시작되기 전에 아무것도 적지 않고 한 번 그려 셰이더를 엮는다.
       waiting = false;
@@ -41,7 +40,7 @@ export function openCloudCore({ renderer, count, root }) {
       const core = coreOf(material);
       if (!lost) { renderBufferDirect.call(renderer, camera, from, geometry, core, object, group); count(); }
     }
-    return renderBufferDirect.apply(renderer, given);
+    renderBufferDirect.call(renderer, camera, from, geometry, material, object, group);
   };
   if (renderBufferDirect) renderer.renderBufferDirect = mine;
   return {
