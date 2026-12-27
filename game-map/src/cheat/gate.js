@@ -32,7 +32,7 @@ export const lastLevel = 6;
 
 const enough = 1e7;
 
-export function openGate({ equip, battle, renderer, navigation, lifetime }) {
+export function openGate({ equip, battle, renderer, navigation, lifetime, unitShade }) {
   const on = { arsenal: false, scrap: false, gauge: false, harmless: false };
   const kept = { owned: undefined };
   // 치트가 실제로 한 일의 수. 치트를 모두 끈 검사에서는 셋 다 0이어야 한다.
@@ -43,7 +43,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   const strike = openStrikes(() => on.gauge), start = openStart({ battle, navigation, until: watch.until });
   const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(), meter = openMeter({ renderer, battle, lifetime, dimmed: hiding.dimmed });
   // 재는 창구 위에 끼어들어야 건너뛴 그리기가 시간에 들지 않는다.
-  const parts = openSwitches({ battle, renderer, navigation, lifetime, shadows: hiding.shadows });
+  const parts = openSwitches({ battle, renderer, navigation, lifetime, shadows: hiding.shadows, unitShade });
 
   function keep() {
     if (on.scrap && armory.record.scrap < enough) { armory.record.scrap = enough; helped.scrap++; }
