@@ -28,7 +28,7 @@ Any new or more detailed building or landmark model, wall or rooftop trim, road,
 
 There is no allowance for growth. The 20% per tile accepted on 2026-12-25, when the windows of dedicated models changed, is withdrawn.
 
-[The draw budget check](../../verification/check-draw-budget.mjs) counts what is drawn. It looks at battles in Euljiro, Hannam-dong, Gangnam Station, the Han River at Yeouido, and Gwangju from 60m and from a top view at 185m, then at Euljiro after 40 buildings have been destroyed, and at the first screen. It compares the triangles and draw calls of one frame with [the record of the version in production](../../verification/draw-budget/production.json). If either grows, the check lists the kinds that grew and fails. The record only ever moves down. A release merges into main only after this check passes.
+[The draw budget check](../../verification/check-draw-budget.mjs) counts what is drawn. It looks at battles in Euljiro, Hannam-dong, Gangnam Station, the Han River at Yeouido, and Gwangju from 60m and from a top view at 185m, then at Euljiro after 40 buildings have been destroyed, and at the first screen. It compares the triangles and draw calls of one frame with the record of the version in production (`production.json` in `verification/draw-budget/`). If either grows, the check lists the kinds that grew and fails. `--save` writes the record the first time, and after that it only ever moves down. As of 2026-12-28 the repository has no such record yet, and the check fails for any place without one. A release merges into main only after this check passes.
 
 ## Order of frame rate work
 
@@ -435,8 +435,8 @@ Painting the whole main pass one flat color gave different answers depending on 
 Changes that alter the picture are marked. Read counts come from the code.
 
 1. **A twin ground material without its two `discard` commands.** The ground covers much of the screen and drops pixels outside its plan map and over water. Ground with no water inside its tile looks the same without them. [Ground shader](../../game-map/src/world-real/terrain-shader.js)
-2. **Combine the glow in a small picture first.** The final screen shader reads textures 31 times per pixel, and 16 of those are glow. Combining the four levels in a quarter-width, quarter-height picture leaves 4. Glow edges change slightly. [Screen shader](../../game-map/src/world-real/film.js)
-3. **Lower shader precision.** Every material computes at `highp`. Using `mediump` for color and roughness changes the last digits of the color.
+2. **Combine the glow in a small picture first.** The final screen shader reads textures 31 times per pixel, and 16 of those are glow. Combining the four levels in a quarter-width, quarter-height picture leaves 4. Glow edges change slightly. It was added on 2026-12-27 and reverted. The share of this one change was not measured ([added](https://github.com/gelb2/LocationQuest/commit/df8272431) · [reverted](https://github.com/gelb2/LocationQuest/commit/9aba076c0)). [Screen shader](../../game-map/src/world-real/film.js)
+3. **Lower shader precision.** Every material computes at `highp`. Using `mediump` for color and roughness changes the last digits of the color. The WebGL translator in iPhone Safari (ANGLE's Metal output) turns `mediump` into `float` as well. This was read in the public source; the output on a device was not looked at.
 4. **Measure the main-pass triangle cut on an iPhone.** The back-face and distant-roof cuts now in use were measured only on the Galaxy. Distant roof shapes change.
 5. **Read the shadow map fewer times.** It is read 4 times now. One read leaves visible steps on shadow edges.
 

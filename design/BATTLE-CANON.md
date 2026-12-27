@@ -664,7 +664,7 @@ Chrome과 WebKit에서 [첫 화면 검사](../verification/check-home-ready.mjs)
 | 12 | 나무와 거리 소품 |
 | 13 | 하늘과 먼 배경 |
 
-결과의 줄은 차례대로 `shadow`, `film`, `occlusion`, `gun-camera`, `enemies`, `effects`, `escort`, `hud`, `walls`, `ground`, `water`, `props`, `far`라는 이름을 쓴다. 다음에 고칠 하나를 정하는 도구와 커밋 훅이 이 이름으로 읽는다. 스위치는 번호로도 이름으로도 부른다. 1~8은 사용자가 정한 항목이고 9~13은 적과 폭발이 없어도 드는 바탕이다. 이펙트 하나씩, 빛 번짐, 안개, 반사, 벽, 지붕, 땅, 도로 글자, 물, 거울, 먼 화소 칠처럼 더 잘게 나눈 항목도 번호를 주어 끈다. 벽과 땅과 물은 면을 그대로 두고 한 가지 색으로만 칠할 수도 있다. 전체 목록은 [kinds.js](../game-map/src/cheat/parts/kinds.js)에 있다.
+결과의 줄은 차례대로 `shadow`, `film`, `occlusion`, `gun-camera`, `enemies`, `effects`, `escort`, `hud`, `walls`, `ground`, `water`, `props`, `far`라는 이름을 쓴다. 다음에 고칠 하나를 정하는 도구와 커밋 훅이 이 이름으로 읽는다. 스위치는 번호로도 이름으로도 부른다. 1~8은 사용자가 정한 항목이고 9~13은 적과 폭발이 없어도 드는 바탕이다. 이펙트 하나씩, 빛 번짐, 안개, 반사, 벽, 지붕, 땅, 도로 글자, 물, 거울, 먼 화소 칠처럼 더 잘게 나눈 항목도 번호를 주어 끈다. 벽과 땅과 물에는 면을 그대로 두고 한 가지 색으로만 칠하는 스위치도 있다. 전체 목록은 [kinds.js](../game-map/src/cheat/parts/kinds.js)에 있다.
 
 **끄는 방법.** 전투의 물체는 한 장마다 새로 만드는 그릴 목록에서 빼고, 지도의 물체는 그리기 명령을 보내지 않는다. 계산은 게임이 이름으로 부르는 함수를 재는 동안만 빈 함수로 바꾼다. 물체의 값과 재질은 바꾸지 않으며 다 재면 모두 되돌린다. 재려고 불러낸 6단계 웨이브와 무너뜨린 건물은 그대로 남는다. 공용 코드에는 스위치를 위한 글을 두지 않는다. [끄고 켜기](../game-map/src/cheat/gate/switches.js) · [멈추는 일](../game-map/src/cheat/gate/acts.js) · [화면 처리](../game-map/src/cheat/gate/film-acts.js)
 
