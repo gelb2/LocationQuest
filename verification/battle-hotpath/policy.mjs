@@ -7,7 +7,7 @@ const assembly = {
   'battle/contacts': 'openContacts',
   'battle/crumble': 'wireCrumble',
   'battle/crumble-fall': 'buildingFalls',
-  'battle/cut': 'blank makeCutSlot mountPieces',
+  'battle/cut': 'makeCutSlot mountPieces seatFor', 'battle/cut-buffers': 'cutBuffers cutBuffers/attribute', 'battle/unit-sources': 'returnSources',
   'battle/decks': 'wireDecks', 'battle/deck-picture': 'deckPicture', 'battle/deck-fall': 'deckFall', 'battle/pier-stand': 'standingPiers', 'battle/pier-ram': 'pierRam',
   'battle/dust': 'billows chunkShape crackPicture makeDust ringBuffer',
   'battle/escort-draw': 'escortDraw escortDraw/local escortDraw/melt escortDraw/put join pose settled strip strip/prune',

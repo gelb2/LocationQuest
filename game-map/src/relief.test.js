@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { Session } from 'node:inspector/promises';
 import test from 'node:test';
 import { facingSun, reliefOf, reliefArrays, reliefFromArrays, reliefSun, shadeRows, slopeLight } from './world-real/relief.js';
 
@@ -53,4 +55,39 @@ test('the worker transfers the relief raster and crown lighting without copying 
   assert.deepEqual(received.texture.image, expected.texture.image);
   assert.deepEqual(received.area, expected.area);
   for (const x of [-125, -60, 0, 60, 121]) assert.deepEqual(received.crown(x, 9), expected.crown(x, 9));
+});
+
+/** 조각 하나만 한 땅(960m 안팎)과 건물 600채, 등 300개. 값은 난수가 아니라 식으로 정한다. */
+function wholeTile() {
+  const cols = 87, rows = 87, origin = [-516, -516], heights = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) heights.push(Math.sin(c * .31) * 9 + Math.cos(r * .23) * 14 + ((c * 7 + r * 13) % 5) * .4);
+  const buildings = Array.from({ length: 600 }, (_, i) => {
+    const x = -470 + (i * 37) % 940, z = -470 + (i * 61) % 940, w = 6 + i % 17, d = 8 + i % 11, lean = (i % 7) - 3;
+    return { ring: [[x, z], [x + w, z + lean], [x + w - lean, z + d], [x - lean, z + d - lean], [x, z]], baseY: 3 + i % 20, heightM: i % 40 ? 4 + i % 31 : 0 };
+  });
+  const lamps = Array.from({ length: 300 }, (_, i) => ({ point: [-480 + (i * 53) % 960, -480 + (i * 29) % 960], y: i % 9 ? undefined : 12 }));
+  return [{ heights, cols, rows, pitch: 12, origin }, { buildings, lamps }];
+}
+function made([grid, extras]) {
+  const steps = reliefArrays(grid, extras);
+  for (;;) { const step = steps.next(); if (step.done) return step.value; }
+}
+
+test('조각 하나의 기복 그림은 고치기 전 코드가 만든 것과 바이트까지 같다', () => {
+  const { bytes, slope, open } = made(wholeTile()), hash = createHash('sha256');
+  for (const array of [bytes, slope, open]) hash.update(new Uint8Array(array.buffer, array.byteOffset, array.byteLength));
+  assert.equal(hash.digest('hex').slice(0, 20), '43d7478b112d83357642');
+});
+
+test('기복 그림은 칸마다 배열을 만들지 않는다. 조각 하나에 쓰레기가 20MB를 넘지 않는다', async () => {
+  const tile = wholeTile(), session = new Session();
+  for (let i = 0; i < 3; i++) made(tile);
+  session.connect();
+  try {
+    await session.post('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true });
+    made(tile);
+    const { profile } = await session.post('HeapProfiler.stopSampling');
+    const sum = node => node.selfSize + node.children.reduce((all, child) => all + sum(child), 0), total = sum(profile.head) / 1e6;
+    assert.ok(total < 20, total.toFixed(1) + 'MB');
+  } finally { session.disconnect(); }
 });

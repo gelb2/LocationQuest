@@ -3,6 +3,7 @@
 import * as T from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { castLayer } from '../shared/unit-layers.js';
+import { cutBuffers } from './cut-buffers.js';
 import { locate } from './shown.js';
 import { battleWork, fieldNames, fields } from './work.js';
 
@@ -12,6 +13,7 @@ const shapes = {
   wall: { position: 3, normal: 4, uv: 2, rim: 3, skin: 4, tint: 4, trim: 4 },
   painted: { position: 3, normal: 4, uv: 2, color: 4 },
   plain: { position: 3, normal: 4, uv: 2 },
+  detail: { position: 3, normal: 3, uv: 2, color: 3, finish: 3, skin: 4, tint: 4, trim: 4, rim: 3 },
 };
 const typed = name => name === 'normal' ? Int8Array : name === 'skin' || name === 'tint' || name === 'trim' ? Uint8Array : Float32Array;
 
@@ -274,13 +276,13 @@ export function clipEach(from, planes, work, draw, start = 0, end = from.count) 
   work.rewind(mark);
 }
 
-function blank(kind, room) {
-  const geometry = new T.BufferGeometry();
-  for (const [name, size] of Object.entries(shapes[kind])) geometry.setAttribute(name, name === 'color' ? new T.Float16BufferAttribute(room * size, size) : new T.BufferAttribute(new (typed(name))(room * size), size, name === 'normal'));
-  geometry.attributes.color?.array.fill(T.DataUtils.toHalfFloat(1));
-  geometry.userData = { kind, room };
-  geometry.setDrawRange(0, 0);
-  return geometry;
+const opaque = T.DataUtils.toHalfFloat(1);
+/** 칸의 속성 하나. 그래픽 연결이 있으면 GPU 에만 둔다(cut-buffers.js). 잔해 벽의 자리는 전차가 밟은 칸을 지우며 되읽으므로 배열을 남긴다. */
+function seatFor(kind, name, room, size, half = kind !== 'detail' && name === 'color') {
+  const Type = half ? Uint16Array : kind === 'detail' ? Float32Array : typed(name), normalized = kind !== 'detail' && name === 'normal';
+  if (gpu && !(kind === 'wall' && name === 'position')) return gpu.attribute(Type, size, room, normalized, half ? opaque : 0);
+  if (half) { const color = new T.Float16BufferAttribute(room * size, size); color.array.fill(opaque); return color; }
+  return new T.BufferAttribute(new Type(room * size), size, normalized);
 }
 /** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. 큰 벽과 단면은 4,200개씩 이어 담는다.
  * 개수는 을지로·홍대·신림에서 1분씩 싸우며 동시에 살아 있던 조각의 수와 크기로 정했다(2026-12-23).
@@ -288,7 +290,7 @@ function blank(kind, room) {
 export const stock = [['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88], ['plain', 150, 320], ['plain', 600, 96], ['plain', 4200, 32], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40]];
 // 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
 const slots = new WeakMap();
-let fixed;
+let fixed, gpu;
 function unlink(slot) {
   if (!slot.busy) return;
   const list = slot.owner?.cuts;
@@ -304,6 +306,7 @@ function unlink(slot) {
 }
 /** 바뀐 구간 하나만 올린다. 구간 객체는 속성마다 하나를 계속 쓴다. */
 function upload(attribute, length) {
+  if (attribute.isGLBufferAttribute) { gpu.send(attribute, length); return; }
   const range = attribute.range ??= { start: 0, count: 0 };
   range.start = 0;
   range.count = length;
@@ -313,13 +316,12 @@ function upload(attribute, length) {
 }
 function makeCutSlot(bin) {
   const { kind, room } = bin;
-  const geometry = kind === 'detail' ? new T.BufferGeometry() : blank(kind, room);
+  const geometry = new T.BufferGeometry();
+  for (const [name, size] of Object.entries(shapes[kind])) geometry.setAttribute(name, seatFor(kind, name, room, size));
   if (kind === 'detail') {
-    for (const [name, size] of Object.entries({ position: 3, normal: 3, uv: 2, color: 3, finish: 3, skin: 4, tint: 4, trim: 4, rim: 3 }))
-      geometry.setAttribute(name, new T.BufferAttribute(new Float32Array(room * size), size));
     geometry.setAttribute('slot', geometry.attributes.skin);
     // 전용 모형의 색은 성분이 셋이거나 넷이다. 조각을 내줄 때 원래 재질에 맞는 쪽을 붙인다.
-    geometry.colors = { 3: geometry.attributes.color, 4: blank('painted', room).attributes.color };
+    geometry.colors = { 3: geometry.attributes.color, 4: seatFor(kind, 'color', room, 4, true) };
   }
   geometry.userData = { kind, room, cutSlot: true };
   geometry.setAttribute('coverOwner', new T.BufferAttribute(new Uint16Array(room), 1));
@@ -514,7 +516,13 @@ export function roomFor(kind, count, open = false) {
 }
 export const cutCounts = () => fixed?.map(({ kind, room, pool }) => ({ kind, room, ...pool.counts() })) ?? [];
 
-export function stockPieces() { fixed ??= fixedStock(); clipRoom(); battleWork(); }
+/** `gl` 은 지도의 그래픽 연결. 연결이 바뀌면 칸도 새로 만든다. */
+export function stockPieces(gl) {
+  if (gl && !gpu?.fits(gl)) { gpu = cutBuffers(gl, Math.max(...stock.map(([, room]) => room))); fixed = undefined; }
+  fixed ??= fixedStock();
+  clipRoom();
+  battleWork();
+}
 export const spare = () => fixed.flatMap(bin => bin.pool.items.filter(slot => !slot.busy).map(slot => slot.mesh.geometry));
 
 function partKind(part) {
@@ -572,7 +580,7 @@ export function piece(part, material, at = origin, first = true, kind = partKind
   const box = geometry.boundingBox.makeEmpty();
   for (const name in geometry.attributes) {
     if (name === 'coverOwner' || name === 'slot') continue;
-    const attribute = geometry.attributes[name], size = attribute.itemSize, { array } = attribute, from = part[name];
+    const attribute = geometry.attributes[name], size = attribute.itemSize, array = attribute.array ?? attribute.bench, from = part[name];
     if (name === 'color' && size === 4) for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = T.DataUtils.toHalfFloat(from ? from[(base + i) * 3 + c] : 1);
     else if (!from) array.fill(name === 'color' ? 1 : 0, 0, count * size);
     else if (name === 'normal' && !detail) for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = Math.round(from[(base + i) * 3 + c] * 127);
@@ -583,7 +591,11 @@ export function piece(part, material, at = origin, first = true, kind = partKind
       }
     }
     else if (!base && from.length === count * size) array.set(from);
-    else for (let i = 0, k = base * size, stop = Math.min(count * size, from.length - k); i < stop; i++) array[i] = from[k + i];
+    else {
+      const k = base * size, stop = Math.max(0, Math.min(count * size, from.length - k));
+      for (let i = 0; i < stop; i++) array[i] = from[k + i];
+      array.fill(0, stop, count * size);
+    }
     upload(attribute, count * size);
   }
   geometry.setDrawRange(0, count);

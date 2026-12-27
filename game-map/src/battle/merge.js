@@ -3,6 +3,7 @@
 // 한 재질로 그린다. 형상·법선·UV·재질 값은 원본 그대로다.
 import * as T from 'three';
 import { MeshStandardMaterial, registerLit } from './three.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 import { castLayer } from '../shared/unit-layers.js';
 import { dropVertices } from '../webgl-resources.js';
 
@@ -133,8 +134,10 @@ const inverse = new T.Matrix4(), relative = new T.Matrix4(), turn = new T.Matrix
 function geometryOf(anchor, list, { rowOf, wheels, full = true, lifetime }) {
   let vertices = 0, indices = 0;
   for (const { geometry } of list) { vertices += geometry.attributes.position.count; indices += geometry.index?.count ?? geometry.attributes.position.count; }
-  const position = new Float32Array(vertices * 3), normal = full && new Float32Array(vertices * 3), uv = full && new Float32Array(vertices * 2), part = full && new Float32Array(vertices * 4), receives = full && new Uint8Array(vertices);
-  const order = new (vertices > 65535 ? Uint32Array : Uint16Array)(indices);
+  // 올린 뒤 버리는 도형은 버퍼 풀에서 빌린다. 새로 잡으면 32기종을 조립하는 동안 버린 배열이 수거될 때까지 쌓인다.
+  const room = (Type, count) => lifetime ? mapBuffers.array(Type, count).fill(0) : new Type(count);
+  const position = room(Float32Array, vertices * 3), normal = full && room(Float32Array, vertices * 3), uv = full && room(Float32Array, vertices * 2), part = full && room(Float32Array, vertices * 4), receives = full && room(Uint8Array, vertices);
+  const order = room(vertices > 65535 ? Uint32Array : Uint16Array, indices);
   let at = 0, to = 0;
   for (const mesh of list) {
     const { geometry } = mesh, { position: p, normal: n, uv: t } = geometry.attributes, wheel = wheels?.get(mesh);
