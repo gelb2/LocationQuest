@@ -70,9 +70,25 @@ export function rimShape(geometry) {
   return geometry;
 }
 
-/** 셰이더가 읽는 값. 거리는 가로가 칸, 세로가 단계와 문턱인 그림에 담는다. `tall` 은 지금 그리는 그림의 세로 화소이고 `seeRim` 이 그릴 때마다 적는다. */
+/** 여덟모의 꼭짓점(-.5~.5). 가로가 칸과 꼭짓점, 세로가 단계와 문턱이다. 두 단계를 섞어 읽으므로 두 단계 가운데 먼 쪽을 쓴다. 가장 아래 단계는 칸 전체다.
+ * 정점은 이 표를 한 번만 읽는다. */
+export function corners(far) {
+  const cells = atlas.across * atlas.down, wide = cells * sides, table = new Float32Array(levels * steps.length * wide * 2);
+  for (let l = 0; l < levels; l++) for (let s = 0; s < steps.length; s++) for (let c = 0; c < cells; c++) {
+    const low = ((l * steps.length + s) * cells + c) * sides, high = low + steps.length * wide, reach = k => l < levels - 1 ? Math.max(far[low + k], far[high + k]) : 1;
+    for (let k = 0; k < sides; k++) {
+      // 짝수 변은 가로와 세로, 홀수 변은 모서리를 깎는 변이다. 칸 밖으로는 나가지 않는다.
+      const even = k % 2 === 0, a = even ? k : (k + 1) % sides, flat = Math.min(.5, reach(a)), beside = Math.min(.5, reach(even ? (k + 2) % sides : k - 1));
+      const [x, y] = ways[a], off = (Math.min(2 * half * reach(even ? k + 1 : k), flat + beside) - flat) * (even ? 1 : -1), at = ((l * steps.length + s) * wide + c * sides + k) * 2;
+      table[at] = x * flat - y * off; table[at + 1] = y * flat + x * off;
+    }
+  }
+  return table;
+}
+
+/** 셰이더가 읽는 값. `tall` 은 지금 그리는 그림의 세로 화소이고 `seeRim` 이 그릴 때마다 적는다. */
 export function rimValues(pixels) {
-  const { far, side } = rims(pixels), table = new T.DataTexture(far, atlas.across * atlas.down * sides / 4, levels * steps.length, T.RGBAFormat, T.FloatType);
+  const { far, side } = rims(pixels), table = new T.DataTexture(corners(far), atlas.across * atlas.down * sides, levels * steps.length, T.RGFormat, T.FloatType);
   table.needsUpdate = true;
   return { rim: { value: table }, cellSide: { value: side }, tall: { value: 1 } };
 }
@@ -84,19 +100,8 @@ export function seeRim(mesh, tall) {
 
 /** `puffRim(칸, 문턱, 판의 크기 m, 카메라까지 m, 그림을 흐리게 읽는 단계)` 는 -.5~.5 의 꼭짓점이다. */
 export const rimGlsl = `uniform highp sampler2D rim; uniform float cellSide, tall; attribute float corner;
-  // 두 단계를 섞어 읽으므로 두 단계 가운데 먼 쪽을 쓴다.
-  float rimFar(ivec2 low, ivec2 high, int k) { ivec2 on = ivec2(k / 4, 0); vec4 four = max(texelFetch(rim, low + on, 0), texelFetch(rim, high + on, 0)); int i = k - k / 4 * 4; return i == 0 ? four.x : i == 1 ? four.y : i == 2 ? four.z : four.w; }
   vec2 puffRim(float cell, float least, float size, float away, float blur) {
-    int row = least >= ${steps[3]} ? 3 : least >= ${steps[2]} ? 2 : least >= ${steps[1]} ? 1 : 0, k = int(corner + .5);
+    int row = least >= ${steps[3]} ? 3 : least >= ${steps[2]} ? 2 : least >= ${steps[1]} ? 1 : 0;
     float level = max(0., log2(cellSide / max(size * projectionMatrix[1][1] * .5 * tall / max(away, .01), .01)) + blur + .1);
-    // 짝수 변은 가로와 세로, 홀수 변은 모서리를 깎는 변이다. 칸 밖으로는 나가지 않는다.
-    bool even = k - k / 2 * 2 == 0;
-    int a = even ? k : k + 1 - (k + 1) / ${sides} * ${sides}, d = even ? k + 1 : k, other = even ? k + 2 - (k + 2) / ${sides} * ${sides} : k - 1;
-    float flat1 = .5, flat2 = .5, slant = 1.;
-    if (level < ${(levels - 1).toFixed(1)}) {
-      ivec2 low = ivec2(int(cell) * ${sides / 4}, int(level) * ${steps.length} + row), high = low + ivec2(0, ${steps.length});
-      flat1 = min(.5, rimFar(low, high, a)); flat2 = min(.5, rimFar(low, high, other)); slant = min(1.4142136 * rimFar(low, high, d), flat1 + flat2);
-    }
-    vec2 way = a == 0 ? vec2(1., 0.) : a == 2 ? vec2(0., 1.) : a == 4 ? vec2(-1., 0.) : vec2(0., -1.), along = vec2(-way.y, way.x) * (even ? 1. : -1.);
-    return way * flat1 + along * (slant - flat1);
+    return texelFetch(rim, ivec2(int(cell) * ${sides} + int(corner + .5), int(min(level, ${(levels - 1).toFixed(1)})) * ${steps.length} + row), 0).xy;
   }`;

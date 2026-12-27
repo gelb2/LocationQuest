@@ -11,7 +11,7 @@ before(async () => {
   const value = v => ({ value: v });
   clock = value(0);
   made = flak.makeFlak({ clock, day: value(1), sun: value(new Vector3(0, 1, 0)), cloud: value(null) });
-  rows = made.mesh.geometry.attributes.from.data.array;
+  rows = made.rows.data;
 });
 after(() => { made.mesh.geometry.dispose(); made.mesh.material.dispose(); delete globalThis.location; });
 
@@ -28,23 +28,23 @@ test('한 발에 검은 폭발이 두 번이고 둘째는 0.05~0.2초 뒤 4~8m �
     assert.ok(off > second.near - 1e-3 && off < second.far + 1e-3, String(off));
     assert.ok(next[8] < first[8] && next[8] > first[8] * .7);
   }
-  made.update(0);
+  made.look();
   assert.ok(made.mesh.visible);
-  clock.value = 100; made.update(100);
+  clock.value = 100; made.look();
   assert.ok(!made.mesh.visible, '다 사라지면 그리지 않는다');
 });
 
 test('다섯 문이 쉬지 않고 쏴도 먼저 나온 폭발을 덮어쓰지 않는다', async () => {
   const { OWN_LIMIT, WEAPON_CATALOG } = await import('../../game-mode/src/weapons/catalog.js');
-  const data = made.mesh.geometry.attributes.from.data, before = new Float32Array(data.array.length), at = new Vector3();
+  const data = made.rows.data, before = new Float32Array(data.length), at = new Vector3();
   const step = WEAPON_CATALOG.flak20.fireIntervalS;
   for (let i = 0; i < 200; i++) {
     clock.value = 200 + i * step;
-    before.set(data.array);
+    before.set(data);
     for (let gun = 0; gun < OWN_LIMIT; gun++) field.flak(at);
     for (let row = 0; row < flak.most; row++) {
       const k = row * 16;
-      if (before[k + 3] === data.array[k + 3]) continue;
+      if (before[k + 3] === data[k + 3]) continue;
       assert.ok(before[k + 3] + before[k + 7] <= clock.value + 1e-3, `아직 보이는 폭발을 덮어씀 ${i}발`);
     }
   }
@@ -52,7 +52,7 @@ test('다섯 문이 쉬지 않고 쏴도 먼저 나온 폭발을 덮어쓰지 �
 
 test('다섯 문이 한곳을 쏴도 겹치는 덩이가 쌓이지 않고 폭발마다 한 번은 온 크기로 번쩍인다', async () => {
   const { OWN_LIMIT, WEAPON_CATALOG } = await import('../../game-mode/src/weapons/catalog.js');
-  const data = made.mesh.geometry.attributes.from.data.array, at = new Vector3(500, 40, 500), step = WEAPON_CATALOG.flak20.fireIntervalS;
+  const data = made.rows.data, at = new Vector3(500, 40, 500), step = WEAPON_CATALOG.flak20.fireIntervalS;
   for (let i = 0; i < 40; i++) { clock.value = 400 + i * step; for (let gun = 0; gun < OWN_LIMIT; gun++) field.flak(at.set(500 + Math.random() * 3, 40, 500)); }
   let smoke = 0, bright = 0, lasting = 0;
   for (let k = 0; k < data.length; k += 16) {

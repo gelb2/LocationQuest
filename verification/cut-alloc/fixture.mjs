@@ -52,6 +52,8 @@ export function realBuildings(tile) {
 
 /** `extra` 는 지도가 전투에 주는 것(옥상 물건, 벽에 달린 것, 가림 번호)을 더하거나 바꾼다. `walls` 는 외벽 재질의 수다. */
 export async function battle(extra, walls = 16) {
+  // 금을 그리는 묶음의 대역. 기록에는 three.js 물체의 번호와 난수의 차례가 들어 있어 물체를 더 만들지 않는다.
+  const cracks = { instanceMatrix: new T.InstancedBufferAttribute(new Float32Array(64 * 16), 16), userData: {}, removeFromParent() {} };
   const { field } = await import(url(stubs.get(game + 'field/hook.js')));
   const scene = await import(url(stubs.get(game + 'world/buildings.js')));
   const { gap, wireGround } = await module('battle/ground.js');
@@ -73,7 +75,7 @@ export async function battle(extra, walls = 16) {
     land: () => 0, gap, shade() {}, layer() {}, onCollapse() {}, shock() {},
     puff: (...a) => { puffs++; feed('p', ...a); }, grain: (...a) => { grains++; feed('g', ...a); },
     crack(b, x, y, z, nx, nz, size) { feed('c', x, y, z, nx, nz, size); },
-    wallCracks: wallCracks(Array.from({ length: 64 }, () => new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial()))),
+    wallCracks: wallCracks(Array.from({ length: 64 }, () => new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial())), cracks),
     tiles: new Map(),
   });
   const world = { mats, inDrawReach: () => true, ground: () => 0, props: { drop() {} }, again() {}, ...extra };

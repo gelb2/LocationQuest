@@ -2,6 +2,8 @@
 // 한 묶음은 모형 여덟 개, 배기 불꽃과 명중 불꽃, 지나간 자리의 연기를 세 번에 그린다. 셋이 같은 시간과 위치 버퍼를 쓴다.
 import * as T from 'three';
 import { unitLayer } from '../shared/unit-layers.js';
+import { pickAtDraw, stageGlsl, stages } from './effect-view.js';
+import { seeRim } from './puff-rim.js';
 import { sheet } from './salvo-paint.js';
 
 export const streaks = 8;
@@ -13,6 +15,12 @@ const bends = 72, linger = 3.4;
 export const cleared = travel + (streaks - 1) * interval + linger;
 // 모형의 길이(m)와 몸 가운데에서 노즐까지의 거리(m)
 const long = 11, stern = long * .462;
+/** 결을 읽지 않는 가는 연기가 쓰는 결의 값. 덮는 넓이가 결을 읽은 그림과 같아지는 값이다. */
+const mean = .57;
+/** 줄기의 두 끝에서 활처럼 솟고, 바람에 밀리고, 넓어진 연기와 퍼지는 불꽃까지 닿는 거리(m): 옆, 아래, 위. */
+const spans = { side: 18, below: 9, above: 22 };
+/** 들어오는 미사일의 빠르기(m/초). 300m를 `travel` 초에 난다. */
+const fastest = 300 / travel;
 const bandPath = `
 attribute vec4 origin, tip;
 uniform float age;
@@ -122,9 +130,11 @@ void main() {
 const smokeVertex = `
 ${bandPath}
 uniform vec3 sun;
-varying vec2 at, grain;
+uniform float tall;
+varying vec2 at, grain, stage;
 varying vec3 ray;
 varying float old, wide, thick, seed, rest;
+${stageGlsl(stages.salvo)}
 void main() {
   float row = floor(origin.w / ${interval} + .5), reach = max(1., length(tip.xyz - origin.xyz)), gap = ${stern.toFixed(2)} / reach;
   seed = fract(sin(row * 12.9898 + 4.1) * 43758.5453);
@@ -142,6 +152,7 @@ void main() {
   rest = (1. - gap - u) * reach;
   wide = (.7 + 5.6 * (1. - exp(-.95 * old))) * (1. + .22 * loose * sin(along * .19 + seed * 31.));
   vec4 view = viewMatrix * vec4(p, 1.);
+  stage = stageAt(wide * 2., -view.z);
   vec3 d = mat3(viewMatrix) * way;
   vec2 tangent = d.xy * -view.z + view.xy * d.z;
   vec2 side = vec2(-tangent.y, tangent.x) / max(.0001, length(tangent));
@@ -158,16 +169,25 @@ void main() {
 const smokeFragment = `
 uniform sampler2D noise;
 uniform float day;
-varying vec2 at, grain;
+varying vec2 at, grain, stage;
 varying vec3 ray;
 varying float old, wide, thick, seed, rest;
 float lumps(vec2 p) { return texture2D(noise, p / 47. + seed).r * .68 + texture2D(noise, p / 23. - seed).g * .32; }
 void main() {
   float worn = max(0., old) / ${linger.toFixed(1)}, slow = worn * worn;
   if (worn >= 1.) discard;
-  // 식을수록 결을 더 크게 휘어 덩어리가 실오라기로 풀린다.
-  vec2 curl = texture2D(noise, grain / 61. - seed).rg - .5, p = grain + vec2(curl.y, -curl.x) * (2. + 9. * worn);
-  float here = lumps(p);
+  // 가는 줄기는 굵은 결과 잔결을 한 번에 읽고, 더 가늘면 결의 평균만 쓴다. 두 그림은 여유 안에서 섞인다.
+  float here = ${mean.toFixed(3)}, often = min(1., stage.x);
+  float fold = here;
+  vec2 p = grain;
+  if (stage.y > 0. && often < 1.) { vec3 once = texture2D(noise, grain / 47. + seed).rgb; here = mix(here, once.r * .68 + once.b * .32, min(1., stage.y)); }
+  if (often > 0.) {
+    // 식을수록 결을 더 크게 휘어 덩어리가 실오라기로 풀린다.
+    vec2 curl = texture2D(noise, grain / 61. - seed).rg - .5;
+    p += vec2(curl.y, -curl.x) * (2. + 9. * worn);
+    fold = lumps(p);
+    here = mix(here, fold, often);
+  }
   // 결의 높낮이가 가장자리를 밀고 당겨 뭉게뭉게한 윤곽을 만든다.
   // 다 지난 줄기의 끝도 같은 결로 둥글게 닫는다.
   float loose = 1. - exp(-1.6 * old), cap = max(0., 1. - rest / max(.1, wide * 1.5)) * smoothstep(0., .2, old);
@@ -179,7 +199,9 @@ void main() {
   if (a < .006) discard;
   // 원통의 둥근 면에 결의 기울기를 더해 빛을 받는다.
   float rise = 1. + 1.6 * loose * (1. - worn);
-  vec3 n = normalize(vec3((here - lumps(p + vec2(1.6, 0.))) * 2.1 * rise, at.y * .9 + (here - lumps(p + vec2(0., 1.6))) * 2.1 * rise, sqrt(max(.08, 1. - at.y * at.y))));
+  vec2 slope = vec2(0.);
+  if (often > 0.) slope = vec2(fold - lumps(p + vec2(1.6, 0.)), fold - lumps(p + vec2(0., 1.6))) * often;
+  vec3 n = normalize(vec3(slope.x * 2.1 * rise, at.y * .9 + slope.y * 2.1 * rise, sqrt(max(.08, 1. - at.y * at.y))));
   float lit = smoothstep(-.9, 1.1, dot(n, ray));
   vec3 color = vec3(.82, .83, .85) * mix(vec3(.3, .34, .42), vec3(1.3, 1.22, 1.08), lit) * mix(.72, 1.08, smoothstep(.2, .75, here)) * day * (.55 + .45 * day);
   // 막 나온 연기는 배기 불빛을 받는다.
@@ -206,7 +228,8 @@ export const salvoStrips = () => ({ flame: strip(segments), plume: strip(bends) 
 export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
   const origin = new T.InstancedBufferAttribute(new Float32Array(strips * 4), 4).setUsage(T.DynamicDrawUsage);
   const tip = new T.InstancedBufferAttribute(new Float32Array(strips * 4), 4).setUsage(T.DynamicDrawUsage);
-  const age = { value: -1 };
+  const age = { value: -1 }, tall = { value: 1 }, whole = new Float64Array(6);
+  let stale = true;
   // 모형과 그림, 띠는 네 칸이 공유한다. 줄기마다 별도 물체를 만들지 않는다.
   const shared = (source, keys, count) => {
     const each = new T.InstancedBufferGeometry();
@@ -224,20 +247,32 @@ export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
     name: 'Salvo models', uniforms: { age, paint: { value: paint }, day, sun }, vertexShader: modelVertex, fragmentShader: modelFragment,
   }));
   body.name = 'Salvo models';
-  const smoke = new T.Mesh(shared(plume, ['position'], streaks), new T.ShaderMaterial({ name: 'Salvo smoke', uniforms: { age, day, sun, noise }, vertexShader: smokeVertex, fragmentShader: smokeFragment, side: T.DoubleSide, forceSinglePass: true, ...layered }));
+  const smoke = new T.Mesh(shared(plume, ['position'], streaks), new T.ShaderMaterial({ name: 'Salvo smoke', uniforms: { age, day, sun, noise, tall }, vertexShader: smokeVertex, fragmentShader: smokeFragment, side: T.DoubleSide, forceSinglePass: true, ...layered }));
   smoke.name = 'Salvo smoke';
   smoke.renderOrder = 3;
   const meshes = [mesh, body, smoke];
-  for (const each of meshes) { each.layers.set(unitLayer); each.frustumCulled = each.visible = false; }
+  /** 여덟 줄기의 두 끝을 모두 담은 네모. 자리가 바뀐 뒤 처음 그릴 때만 다시 잰다. */
+  function reach(box) {
+    if (stale) {
+      stale = false;
+      whole.fill(Infinity, 0, 3); whole.fill(-Infinity, 3, 6);
+      for (const { array } of [origin, tip]) for (let i = 0; i < streaks; i++) for (let k = 0; k < 3; k++) { const value = array[i * 4 + k]; if (value < whole[k]) whole[k] = value; if (value > whole[k + 3]) whole[k + 3] = value; }
+      whole[0] -= spans.side; whole[1] -= spans.below; whole[2] -= spans.side; whole[3] += spans.side; whole[4] += spans.above; whole[5] += spans.side;
+    }
+    box.set(whole);
+  }
+  seeRim(smoke, () => tall);
+  for (const each of meshes) { each.layers.set(unitLayer); each.visible = false; pickAtDraw(each, stages.salvo.end, fastest, reach); }
   function place(i, fromX, fromY, fromZ, end) {
     const delay = i * interval;
     origin.setXYZW(i, fromX, fromY, fromZ, delay);
     tip.setXYZW(i, end.x, end.y, end.z, 0);
+    stale = true;
   }
   function move(i, end) {
     if (tip.getX(i) === Math.fround(end.x) && tip.getY(i) === Math.fround(end.y) && tip.getZ(i) === Math.fround(end.z)) return;
     tip.setXYZ(i, end.x, end.y, end.z);
-    tip.needsUpdate = true;
+    tip.needsUpdate = stale = true;
   }
   function burst(i, end) {
     if (i < firstBurst) return;
