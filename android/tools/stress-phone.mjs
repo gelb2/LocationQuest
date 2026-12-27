@@ -26,7 +26,7 @@ const tab = await openTab([origin], async (method, params) => {
 const { read, send } = tab;
 const before = `(${notice => { if (!notice) window.lqStressHide = seconds => new Promise(done => { window.lqBack = done; window.lqAway(String(seconds)); }); }})(${args.includes('--hide-notice')});(${quietly})()`;
 let told;
-const write = problem => { const whole = { engine: 'android', name, problem, ...told, missed: [...missed], outside, heat }; writeFileSync(join(out, name + '.json'), JSON.stringify(whole, null, 1)); writeFileSync(join(out, name + '.md'), stressSheet(whole)); writeFileSync(join(out, name + '-files.json'), JSON.stringify([...files].sort())); return whole; };
+const write = problem => { const whole = { 'FPS 표시': told?.['FPS 표시'], fps: told?.fps, engine: 'android', name, problem, ...told, missed: [...missed], outside, heat }; writeFileSync(join(out, name + '.json'), JSON.stringify(whole, null, 1)); writeFileSync(join(out, name + '.md'), stressSheet(whole)); writeFileSync(join(out, name + '-files.json'), JSON.stringify([...files].sort())); return whole; };
 async function close(code) { await tab.before(); await tab.close(args.includes('--keep')); server.close(); process.exit(code); }
 let code = 1;
 try {

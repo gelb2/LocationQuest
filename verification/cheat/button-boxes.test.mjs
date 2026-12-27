@@ -17,14 +17,20 @@ const screens = [
 ];
 /** 치트 단추와 겹친 게임 단추의 이름. 치워 둔 화면이면 undefined 다. */
 function under(screen, gap = 0) {
-  const { 치트: cheat, ...game } = buttonBoxes(screen);
+  const { 치트: cheat, '시험 줄': line, ...game } = buttonBoxes(screen);
   return cheat && Object.keys(game).filter(name => crossed(cheat, game[name], gap));
 }
 
 for (const screen of screens) test(`치트 단추는 게임의 단추와 겹치지 않는다: ${screen.name} ${screen.width}×${screen.height}${screen.safe ? ' 안전 영역 ' + screen.safe[0] : ''}`, () => {
-  for (const state of states) {
-    const found = under({ ...screen, state }, 4), { 치트: cheat } = buttonBoxes({ ...screen, state });
+  // 치트빌드는 FPS 표시를 켜고 돈다. 그 표시는 작은 지도와 건카메라를 아래로 민다. 멈춤 화면에서 끈 때도 함께 본다.
+  for (const state of states) for (const meter of [true, false]) {
+    const found = under({ ...screen, state, meter }, 4), { 치트: cheat, '시험 줄': line, ...game } = buttonBoxes({ ...screen, state, meter });
     assert.deepEqual(found ?? [], [], state);
+    if (meter) {
+      assert.deepEqual(Object.keys(game).filter(name => crossed(line, game[name])), [], '표시 위의 한 줄 ' + state);
+      assert.ok(line.top >= 0 && line.left >= 0 && line.right <= screen.width && line.bottom <= game['FPS 수치'].top, state);
+      if (cheat) assert.ok(!crossed(line, cheat), state);
+    }
     // 휴대폰의 곡 목록과 멈춤 화면에서만 치운다.
     assert.equal(cheat === undefined, Boolean(screen.phone) && ['list', 'pause'].includes(state), state);
     if (cheat) assert.ok(cheat.left >= 0 && cheat.top >= 0 && cheat.right <= screen.width && cheat.bottom <= screen.height && cheat.right - cheat.left >= 44 && cheat.bottom - cheat.top >= 44);
@@ -37,7 +43,15 @@ test('앞의 자리였다면 1280×800 에서 멈춤 단추와 겹친다고 잡�
 });
 test('게임의 단추를 빠뜨리지 않고 셈한다', () => {
   const names = Object.keys(buttonBoxes({ width: 912, height: 420, phone: true, state: 'tools' }));
-  assert.deepEqual(names, ['치트', '멈춤', '작은 지도', '건카메라', '도구', '타격 1', '타격 2', '타격 3', '타격 4', '음악', '시계', '주포', '미사일', '표적', '명령', '조종 스틱']);
+  assert.deepEqual(names, ['치트', '시험 줄', '멈춤', 'FPS 수치', '작은 지도', '건카메라', '도구', '타격 1', '타격 2', '타격 3', '타격 4', '음악', '시계', '주포', '미사일', '표적', '명령', '조종 스틱']);
+});
+test('FPS 표시를 켜면 작은 지도와 건카메라가 표시의 높이와 틈만큼 내려간다', () => {
+  for (const [screen, down] of [[{ width: 1280, height: 800 }, 64], [{ width: 912, height: 420, phone: true }, 64], [{ width: 755, height: 297, phone: true }, 54]]) {
+    const on = buttonBoxes(screen), off = buttonBoxes({ ...screen, meter: false });
+    for (const name of ['작은 지도', '건카메라']) assert.equal(on[name].top - off[name].top, down, `${name} ${screen.width}×${screen.height}`);
+    assert.equal(on['FPS 수치'].top, off['작은 지도'].top);
+    assert.ok(!('FPS 수치' in off));
+  }
 });
 test('CSS 의 무게, 조건, 이어받는 값을 브라우저처럼 셈한다', () => {
   const rules = rulesOf(`body { --a: calc(10cqw + 4px); --b: min(var(--a), 40px) } /* } */ #x { left: var(--b); width: 10px; inset: 1px 2px auto }

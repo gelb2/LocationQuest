@@ -14,6 +14,7 @@ import { openArms } from './gate/arms.js';
 import { openButtons } from './gate/buttons.js';
 import { openEye } from './gate/eye.js';
 import { kindNames, openFoes } from './gate/foes.js';
+import { openFps } from './gate/fps.js';
 import { openGround } from './gate/ground.js';
 import { openHiding } from './gate/hiding.js';
 import { openMeter } from './gate/meter.js';
@@ -39,9 +40,10 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   const helped = { damage: 0, scrap: 0, gauge: 0 };
   const probe = openProbe();
   lifetime.defer(probe.close);
-  const watch = watchBattle(lifetime, probe, () => { keep(); arms.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
+  const watch = watchBattle(lifetime, probe, () => { keep(); arms.look(); fps.look(); }), arms = openArms(equip, watch), foes = openFoes(watch);
   const strike = openStrikes(() => on.gauge), start = openStart({ battle, navigation, until: watch.until });
-  const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(), meter = openMeter({ renderer, battle, lifetime, dimmed: hiding.dimmed });
+  const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(), meter = openMeter({ renderer, battle, lifetime, dimmed: hiding.dimmed, metered: () => document.body.hasAttribute('data-meter') });
+  const fps = openFps({ info: renderer.info, meter, rest: watch.rest, lifetime });
   // 재는 창구 위에 끼어들어야 건너뛴 그리기가 시간에 들지 않는다.
   const parts = openSwitches({ battle, renderer, navigation, lifetime, shadows: hiding.shadows });
 
@@ -69,7 +71,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   }
 
   return Object.defineProperties({
-    on, cheats, eye, canvas: renderer.domElement,
+    on, cheats, eye, fps, canvas: renderer.domElement,
     loadout: () => ({ ...DEFAULT_LOADOUT, ...armory.record.loadout }),
     mainAuto(value) { late.mainAutoAim = value; },
     /** 시점의 거리와 각을 붙든다. 걸음마다 부른다. */

@@ -30,8 +30,8 @@ function lend(t, values) {
   }
 }
 
-/** 전투를 흉내 낸다. `pace(열린 화면)` 은 한 장의 시간이고, `broken` 은 듣지 않는 단추다. */
-function battle({ pace = () => 16, broken = {} } = {}) {
+/** 전투를 흉내 낸다. `pace(열린 화면)` 은 한 장의 시간이고, `broken` 은 듣지 않는 단추, `meter` 는 게임의 FPS 표시의 상태다. */
+function battle({ pace = () => 16, broken = {}, meter = '켬' } = {}) {
   const gaps = new Float64Array(32768), open = { tools: false, music: true, map: false, pause: false, archive: false }, log = [], tally = { shots: {}, guns: {}, ally: 0, collapses: 0 };
   let size = 0, running = false, goal = { dist: 34, pitch: .36, yaw: 0 }, target = 1, turns = 0;
   const frame = () => { const ms = pace(open); time += ms; if (running) gaps[size++] = ms; };
@@ -49,6 +49,11 @@ function battle({ pace = () => 16, broken = {} } = {}) {
   };
   const gate = {
     ...Object.fromEntries(['begin', 'cheats', 'hold', 'drive', 'mainAuto', 'waves', 'unlock', 'hide', 'shadows', 'words', 'sound', 'watchGun', 'watchGuns', 'mount', 'only', 'restore', 'stopFrames', 'skipFrame', 'hideMore', 'dismiss'].map(name => [name, () => {}])),
+    fps: {
+      async ready() { log.push('FPS 표시 확인'); if (meter === '꺼져 있음') throw new Error('FPS 표시가 꺼져 있음'); },
+      told: () => ({ 'FPS 표시': meter, fps: { screen: 62, ours: 62.5, pairs: 9, apart: false }, ...meter !== '켬' && { problem: 'FPS 표시가 ' + meter } }),
+      label(now) { log.push(`줄 ${now.lap} ${now.view} ${now.dist}`); }, done() { return this.told(); },
+    },
     on: {}, held: false, canvas: { width: 1, height: 1 }, errors: [], spot: [0, 0], speed: 1, clockNow: 0,
     stats: { escort: { sent: 0, lost: 0 }, errors: [], buildings: 0 }, escorts: [{ live: true, state: 'live' }],
     eye: { letGo() {}, tap() {}, aim(dist, pitch, yaw) { goal = { dist, pitch, yaw }; }, get goal() { return goal; } },
@@ -97,6 +102,22 @@ test('한 전투에서 시점과 단추를 모두 돌고, 구간마다 세 번 �
   assert.deepEqual(doors.filter(line => line.startsWith('music')).slice(0, 2), ['music 닫기', 'music 열기']);
   assert.deepEqual(open, { tools: false, music: true, map: false, pause: false, archive: false });
 });
+test('FPS 표시를 확인하기 전에는 아무것도 하지 않고, 도는 동안 꺼졌으면 모두 빨라도 불합격이다', async t => {
+  page(t);
+  const { gate, log } = battle(), report = await stress(gate, { seconds: 30 });
+  assert.deepEqual([report['FPS 표시'], report.fps.screen, report.passed], ['켬', 62, true]);
+  assert.ok(log.indexOf('FPS 표시 확인') < log.findIndex(line => /열기|escortDeploy/.test(line)));
+  const lines = log.filter(line => line.startsWith('줄 '));
+  assert.deepEqual(lines.slice(0, 4), ['줄 1 탑뷰 185', '줄 1 단추 누르기 185', '줄 1 낮고 가까이 9', '줄 1 낮고 멀리 185']);
+  assert.ok(lines.includes('줄 2 탑뷰 185'), '바퀴 번호가 오른다');
+  const off = battle({ meter: '꺼져 있음' }), none = await stress(off.gate, { seconds: 30 });
+  assert.deepEqual([none['FPS 표시'], none.problem, none.passed, none.sections, none.complete], ['꺼져 있음', 'FPS 표시가 꺼져 있음', false, undefined, true]);
+  assert.match(none.stopped, /FPS 표시가 꺼져 있음/);
+  assert.deepEqual(off.log, ['FPS 표시 확인']);
+  const lost = await stress(battle({ meter: '도는 동안 꺼짐' }).gate, { seconds: 30 });
+  assert.ok(lost.sections.every(each => each.verdict === '통과'));
+  assert.deepEqual([lost.passed, lost.problem], [false, 'FPS 표시가 도는 동안 꺼짐']);
+});
 test('한 구간만 느려도 불합격이고 그 구간이 맨 위에 온다', async t => {
   page(t);
   const { gate } = battle({ pace: open => open.map ? 30 : 16 }), report = await stress(gate, { seconds: 30 });
@@ -104,7 +125,7 @@ test('한 구간만 느려도 불합격이고 그 구간이 맨 위에 온다', 
   assert.equal(report.passed, false);
   assert.match(report.slowest.name, /^큰 지도/);
   assert.equal(report.slowest.verdict, '방어선 밑');
-  assert.equal(Object.keys(report)[1], 'slowest');
+  assert.deepEqual(Object.keys(report).slice(0, 4), ['FPS 표시', 'fps', 'name', 'slowest']);
   assert.ok(report.sections.some(each => each.name === '멈춤 화면' && each.verdict === '통과'));
 });
 test('멈춘 동안의 가벼운 장은 전투의 값에 섞지 않고, 멈추고 잇는 순간의 가장 긴 장만 전투 쪽에 적는다', async t => {
