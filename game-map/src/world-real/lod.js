@@ -1,9 +1,20 @@
 // 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임) · [지도 거리 단계](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
+import { drawRules, hold, stageOf } from '../shared/draw-rules.js';
+import { touch } from './picture-size.js';
+
 export const lodSeconds = .25;
 export const nearLevel = (near, distance, edge) => distance < edge * (near ? 1.075 : .925);
-export function unitLevel(level, pixels) {
-  if (pixels >= 240 * (level === 0 ? .925 : 1.075)) return 0;
-  return pixels >= 80 * (level < 2 ? .925 : 1.075) ? 1 : 2;
+const { enemy: unitRule } = drawRules({ battle: true, touch }), { edges, picture, gone } = unitRule, end = edges[picture];
+/** 유닛의 단계. 0, 1, 2는 모형이고, 3은 그림판, 4는 그리지 않음이다. 그림판이 준비되지 않았으면(`carded` 가 거짓) 끝까지 모형으로 그린다. `pixels` 는 유닛의 길이가 그림에서 차지하는 화소, `away` 는 카메라에서 잰 거리(m)다. */
+export function unitLevel(level, pixels, away = 1, carded = false) {
+  const next = stageOf(unitRule, level, away, pixels * Math.max(1, away), 1);
+  return next === picture && !carded ? picture - 1 : next;
+}
+/** 카메라가 이만큼(m) 움직이기 전에는 단계가 바뀌지 않는다. `reach` 는 1m 앞에서의 화소다. */
+export function unitRoom(level, reach, away, carded = false) {
+  const nearest = level === 0 ? 0 : level === gone ? end.m * (1 - hold) : reach / (edges[level - 1].px * (1 + hold));
+  const farthest = level === gone ? Infinity : level < (carded ? picture : picture - 1) ? reach / (edges[level].px * (1 - hold)) : end.m * (1 + hold);
+  return Math.min(away - nearest, farthest - away);
 }
 
 export function stepLod(state, distance, edge, time) {

@@ -32,6 +32,7 @@ import { ink } from './ink.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import starts from './starts.json' with { type: 'json' };
 import { battleStorage } from '../shared/storage.js';
+import { pixelScale } from '../shared/draw-rules.js';
 import { armory } from './armory-state.js';
 import { battlePresence } from './presence.js';
 import { recoveryStart } from './recovery-start.js';
@@ -101,7 +102,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const trace = traceSpawns(field, debug && query.get('spawnTrace') === '1' ? spawnTrace(renderer) : undefined, lifetime);
   const turnWheels = apart ? () => layer(scene) : fuseTank(), units = apart
     ? (await import('../../../game-mode/src/enemies/raw-stock.js')).rawStock(layer, (await import('./subject.js')).subjectBounds)
-    : stockUnits(renderer, models, prepare);
+    : debug ? stockUnits(renderer, models, prepare, true) : stockUnits(renderer, models, prepare); // 묶어 그리는 적은 재기 전까지 검수 주소에서만 준비한다.
   lifetime.defer(() => units.dispose?.());
   layer(scene);
   batches.beginPreparation();
@@ -306,15 +307,16 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   }
   field.shade = () => { shade = true; };
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
-  let unitScale = screenHeight() * camera.projectionMatrix.elements[5] * .5;
+  const picture = new THREE.Vector2();
   function show() {
     turnWheels();
     const at = trace && performance.now();
-    units.roll(unitScale);
+    const scale = pixelScale(camera, renderer.getDrawingBufferSize(picture).height);
+    units.roll(scale);
     trace?.cost('lod', at);
     showPad();
     shades.update(tracks);
-    escort?.draw.sync(tankRoot.position, camera.position, unitScale);
+    escort?.draw.sync(tankRoot.position, camera.position, scale);
     const syncing = trace && performance.now();
     batches.sync();
     trace?.cost('batches', syncing);
@@ -431,7 +433,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       field.steadyCamera.projectionMatrix.copy(camera.projectionMatrix);
-      unitScale = height * camera.projectionMatrix.elements[5] * .5;
     },
     position: tankSpot({ field, late, tank: tankRoot, aim: aimCamera }),
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },

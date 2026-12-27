@@ -5,12 +5,13 @@ import { escortMoves } from '../../../../game-mode/src/escort/mesh.js';
 import { screenHeight } from '../../../../game-mode/src/landscape.js';
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { camera } from '../../battle/scene.js';
+import { drawRules } from '../../shared/draw-rules.js';
 import { unitLevel } from '../../world-real/lod.js';
 import { small } from './cards.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:escort-acts');
 /** 단계를 고르는 화소에 곱하는 값. `long` 은 게임이 단계를 고를 때 쓰는 호위전차의 길이다(battle/escort-draw.js). */
-const shares = { escortLowest: 0, escortHalf: .5, escortCard: 1 }, names = Object.keys(shares), long = 8;
+const shares = { escortLowest: 0, escortHalf: .5, escortCard: 1 }, names = Object.keys(shares), long = 8, { edges } = drawRules({ battle: true }).escort;
 /** 따로 도는 두 조각과, 그 조각의 좌표에서 형상을 담는 공(m). 격파되면 포탑은 떨어져 나간다. */
 const pieces = [{ frame: 'chassis', centre: new T.Vector3(0, 1.36, .09), reach: 4.8 }, { frame: 'turretYaw', centre: new T.Vector3(.1, 2.1, 2), reach: 6.5 }];
 /** 부서진 기체를 검게 칠하는 값. 게임의 셰이더와 같다. */
@@ -34,7 +35,7 @@ export function openEscortActs({ acts, count, cards }) {
   /** 기체마다 `levels` 의 단계로 맞춘 뒤 지금 거리로 다시 고르게 한다. 멈춘 전투에는 이 부름이 오지 않아 여기서 부른다. */
   function settle() {
     const [origin, eye, scale] = args();
-    plain.call(draw, origin, { distanceTo: position => levels[tanks.findIndex(({ root }) => root.position === position)] === 0 ? 0 : scale * long / 160 }, scale);
+    plain.call(draw, origin, { distanceTo: position => levels[tanks.findIndex(({ root }) => root.position === position)] === 0 ? 0 : scale * long * 2 / (edges[0].px + edges[1].px) }, scale);
     plain.call(draw, origin, eye, scale);
   }
   function sync(origin, eye, scale) {
