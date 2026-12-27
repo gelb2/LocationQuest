@@ -22,8 +22,6 @@ test('색이 다른 두 면이 3mm 안쪽으로 포개지면 앞뒤 방향과 �
   assert.deepEqual(stackedFaces(plates([slab(1, red), slab(1.004, blue)])), []);
 });
 
-// 이 시험이 생기기 전에 만든 모형이다. 고친 것은 여기서 지운다.
-const before = new Set(['peace-hall', 'kyunghee-medical', 'cheongnyangni-station', 'sky-l65-mall', 'seongbuk-library', 'jungnang-library', 'hamilton-hotel']);
-for (const [name, make] of Object.entries(models)) if (name !== 'landmark' && !before.has(name)) test(`전용 모형 ${name}은 색이 다른 두 면을 같은 자리에 포개지 않는다`, () => {
+for (const [name, make] of Object.entries(models)) if (name !== 'landmark') test(`전용 모형 ${name}은 색이 다른 두 면을 같은 자리에 포개지 않는다`, () => {
   for (const fine of [true, false]) assert.deepEqual(stackedFaces(make(lib, { fine })).map(({ at, area, faces }) => `${fine ? '가까운' : '먼'} 모형 ${area}㎡, 자리 ${at}, 두 면 ${JSON.stringify(faces.map(face => face.map(p => p.map(v => +v.toFixed(2)))))}`), []);
 });
