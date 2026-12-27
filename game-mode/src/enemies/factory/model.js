@@ -82,6 +82,7 @@ function merged(parts, sheet, tread) {
 export function modelParts(spec, tier, sheet, yard = raise(spec.kind, spec, tier)) {
   const bins = new Map();
   for (const part of yard.parts) {
+    if (part.ink) continue;
     const w = part.wheel, tag = w ? w.y.toFixed(3) + ',' + w.z.toFixed(3) + ',' + Math.sign(part.geo.attributes.position.getX(0)) : '';
     const key = [part.frame, part.mat, part.cast, tag].join('|');
     if (!bins.has(key)) bins.set(key, { tag, parts: [] });

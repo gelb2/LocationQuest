@@ -254,76 +254,6 @@
     ],
     "details": [
       {
-        "is": "rod",
-        "from": [
-          0.7,
-          -1.2147,
-          1.9053
-        ],
-        "end": [
-          0.98,
-          -1.6287,
-          1.3041
-        ],
-        "r": 0.075,
-        "seg": 6,
-        "to": 2,
-        "minTier": 1,
-        "two": true,
-        "mat": "steel"
-      },
-      {
-        "is": "tube",
-        "r": 0.297,
-        "long": 0.27,
-        "at": [
-          1.155,
-          -1.6287,
-          1.3041
-        ],
-        "axis": "x",
-        "to": 2,
-        "minTier": 1,
-        "seg": 12,
-        "two": true,
-        "mat": "rubber"
-      },
-      {
-        "is": "rod",
-        "from": [
-          0,
-          -1.4334,
-          -6.101
-        ],
-        "end": [
-          0,
-          -1.6991,
-          -6.2434
-        ],
-        "r": 0.05,
-        "seg": 6,
-        "to": 1,
-        "minTier": 1,
-        "two": false,
-        "mat": "steel"
-      },
-      {
-        "is": "tube",
-        "r": 0.176,
-        "long": 0.13,
-        "at": [
-          0,
-          -1.6991,
-          -6.2434
-        ],
-        "axis": "x",
-        "to": 1,
-        "minTier": 1,
-        "seg": 12,
-        "two": false,
-        "mat": "rubber"
-      },
-      {
         "is": "tube",
         "r": 0.3,
         "long": 0.12,
@@ -450,43 +380,6 @@
         "loose": true
       },
       {
-        "is": "tube",
-        "r": 0.21,
-        "long": 0.19,
-        "at": [
-          0.63,
-          0.6213,
-          -0.1991
-        ],
-        "mat": "bore",
-        "axis": "z",
-        "seg": 12,
-        "two": true,
-        "to": 2,
-        "minTier": 1
-      },
-      {
-        "is": "tube",
-        "r": 0.18,
-        "long": 0.28,
-        "at": [
-          0.36,
-          0.5041,
-          -3.2371
-        ],
-        "mat": "bore",
-        "axis": "z",
-        "seg": 12,
-        "two": true,
-        "to": 2,
-        "minTier": 1,
-        "rot": [
-          60,
-          0,
-          0
-        ]
-      },
-      {
         "is": "box",
         "size": [
           0.16,
@@ -519,22 +412,6 @@
         "loose": true
       },
       {
-        "is": "tube",
-        "r": 0.2412,
-        "long": 1.4168,
-        "at": [
-          1.4,
-          -0.71,
-          -0.08
-        ],
-        "two": true,
-        "seg": 11,
-        "mat": "podMetal",
-        "to": 2,
-        "minTier": 1,
-        "loose": true
-      },
-      {
         "is": "box",
         "size": [
           0.34,
@@ -549,70 +426,6 @@
         "to": 0,
         "two": true,
         "mat": "gun",
-        "loose": true
-      },
-      {
-        "is": "tube",
-        "r": 0.085,
-        "long": 1.59,
-        "at": [
-          1.87,
-          -0.76,
-          -0.1
-        ],
-        "two": true,
-        "seg": 8,
-        "to": 1,
-        "minTier": 1,
-        "mat": "podMetal",
-        "loose": true
-      },
-      {
-        "is": "tube",
-        "r": 0.085,
-        "long": 1.59,
-        "at": [
-          1.87,
-          -0.54,
-          -0.1
-        ],
-        "two": true,
-        "seg": 8,
-        "to": 1,
-        "minTier": 1,
-        "mat": "podMetal",
-        "loose": true
-      },
-      {
-        "is": "tube",
-        "r": 0.085,
-        "long": 1.59,
-        "at": [
-          2.13,
-          -0.76,
-          -0.1
-        ],
-        "two": true,
-        "seg": 8,
-        "to": 1,
-        "minTier": 1,
-        "mat": "podMetal",
-        "loose": true
-      },
-      {
-        "is": "tube",
-        "r": 0.085,
-        "long": 1.59,
-        "at": [
-          2.13,
-          -0.54,
-          -0.1
-        ],
-        "two": true,
-        "seg": 8,
-        "to": 1,
-        "minTier": 1,
-        "mat": "podMetal",
         "loose": true
       },
       {

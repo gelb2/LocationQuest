@@ -153,13 +153,15 @@ npm run unit-factory -- status
 | `bombs` · `burners` · `shade` | 폭탄과 분리할 모양은 `bombs`의 `at`과 `parts`에 둔다. 동체 안에 있는 폭탄은 위치만 적는다. `burners`는 배기 효과의 위치와 반지름, `shade`는 그림자의 동체 폭과 날개 위치·길이다 |
 | `ground` · `lengthWithRotor` | 바퀴를 접은 전투기의 전고는 착륙 사진을 보고 잡은 지면 y부터 잰다. 로터를 돌릴 때의 전장을 제원으로 쓰는 헬기는 `lengthWithRotor`를 켠다 |
 
-공중 기종 16종은 직접 적은 외곽선으로 세운다. 미국과 영국의 AH-64E는 같은 외형과 도장을 쓰고 국가 표식만 바꾼다. Ka-52의 겹축 로터는 반대 방향으로 돈다. LAH는 꼬리 로터를 원통 안에 둔다. 타이거 HAD와 UHT는 `bodyRef`로 같은 동체를 읽는다. HAD는 지붕 조준경과 기수 포를 쓰고 UHT는 로터 기둥 조준경을 쓴다. 모든 공중 기종은 가까이·중간·멀리 세 거리 단계에서 기존 전투와 시험실 진입점을 쓴다.
+공중 기종 16종은 직접 적은 외곽선으로 세운다. 미국과 영국의 AH-64E는 같은 외형과 도장을 쓰고 국가 표식만 바꾼다. Ka-52의 겹축 로터는 반대 방향으로 돈다. LAH는 꼬리 로터를 원통 안에 둔다. 타이거 HAD와 UHT는 `bodyRef`로 같은 동체를 읽는다. HAD는 지붕 조준경과 기수 포를 쓰고 UHT는 로터 기둥 조준경을 쓴다. 모든 공중 기종은 가까이·중간·멀리 세 거리 단계에서 기존 전투와 시험실 진입점을 쓴다. 바퀴 다리, 날개 밑 무장, 흡입구, 점검구는 세 단계에 모두 있고, 화면에서 3화소가 안 되는 부품만 빠진다.
 
 헬기 유리의 아랫단과 뒤 끝단은 세 거리 단계에서, 전투기 유리는 가까운 단계에서 동체와 4cm 안에 있어야 한다. AH-1S 스키드 다리의 끝은 받침에서 2cm 안에 있어야 한다. 유리에 `frameFollow`를 적으면 그 길이(m)보다 긴 변의 가운데를 한 번 더 짚어 창틀을 유리에 붙이고, 앞뒤로 달리는 창틀의 끝을 막는다.
 
 [공중 기종 기준](../design/BATTLE-CANON.md#적-기종과-3면도) · [공중 기종 시험](tools/unit-factory/tests/air.test.mjs) · [이음 시험](tools/unit-factory/tests/air-joins.test.mjs)
 
-덩어리(`is`)는 `stack`(높이마다의 외곽선), `side`(옆 외곽선을 너비만큼 민 것), `strip`, `tiles`, `box`, `tube`, `lathe`, `ball`, `rod`, `cable`이다. 부품(`part`)은 `hatch`, `station`, `mg`, `block`, `smoke`, `antenna`, `basket`, `grille`, `lamp`, `shackle`, `slats`, `net`, `skirt`다. `mat`은 재질(`paint`·`pad`·`rubber`·`steel`·`gun`·`lens`·`cloth`), `to`는 남아 있는 마지막 거리 단계(0 가까이, 1 중간, 2 멀리), `loose`는 겹침에서 빼는 짐이다.
+덩어리(`is`)는 `stack`(높이마다의 외곽선), `side`(옆 외곽선을 너비만큼 민 것), `strip`, `tiles`, `box`, `tube`, `lathe`, `ball`, `rod`, `cable`이다. 부품(`part`)은 `hatch`, `station`, `mg`, `block`, `smoke`, `antenna`, `basket`, `grille`, `lamp`, `shackle`, `slats`, `net`, `skirt`다. `mat`은 재질(`paint`·`pad`·`rubber`·`steel`·`gun`·`lens`·`cloth`), `to`가 1 이상이면 그림자를 드리우고, `loose`는 겹침에서 빼는 짐이다.
+
+중간과 먼 모형은 자료를 따로 적지 않고 같은 자료로 짓는다. 그 모형이 가장 크게 그려질 때(중간 541화소, 먼 181화소)의 화소로 재어 가장 긴 변이 3화소가 안 되는 부품만 뺀다. 두 화소 값은 [그리는 조건표](../game-map/src/shared/draw-rules.js)에서 읽는다. 둥근 부품은 본래 모양에서 0.55화소 넘게 벗어나지 않는 만큼 나누고, 한 화소보다 얇은 판은 앞뒤 면만 둔다. [부품을 짓는 코드](src/enemies/factory/kit.js)
 
 도면을 사용한 기종은 `npm run unit-factory -- plan "KF-21" --output ./KF-21-plan.jpg`로 검사한다. 위·옆·앞에서 근거리 메시를 직교 투영한다. 도면 또는 모형 한쪽에만 들어가는 면적을 합집합으로 나눈 값이 오차다. 공통 면은 짙은 남색, 도면에만 있는 면은 주황, 모형에만 있는 면은 파랑이다. 실기 사진 세 장과 같은 방향의 모형을 아래에 놓는다. `--before`에 수정 전 기종 값 JSON을 주면 같은 도면에서 수정 전후 오차를 잰다.
 

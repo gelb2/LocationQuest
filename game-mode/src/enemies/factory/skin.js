@@ -131,6 +131,7 @@ export function paintSkin(sheet, parts, paint, marks = [], make = () => document
     c.save(); d.save(); g.save(); m.save(); for (const t of [c, d, g, m]) { t.beginPath(); t.rect(z.at[0] - 4, z.at[1] - 4, (z.hi[0] - z.lo[0]) * k + 8, (z.hi[1] - z.lo[1]) * k + 8); t.clip(); t.lineJoin = 'round'; }
     for (const { part, tris } of list) {
       if (part.skinEdges === false) continue;
+      if (part.ink) { cover(part.ink === 'skin' ? flat : [[c, css(part.ink, .7)], [g, 'rgba(255,255,255,.7)'], [m, 'rgba(0,0,0,.7)']], z, part, tris); continue; }
       if (part.wheel) { const p = part.geo.attributes.position, tag = 'w' + p.count; if (once.has(tag)) continue; once.add(tag); }
       const p = part.geo.attributes.position.array, edges = new Map(), key = q => `${round(q[0])},${round(q[1])}`;
       for (const t of tris) { const q = [0, 1, 2].map(i => P(z, [p[t * 9 + i * 3], p[t * 9 + i * 3 + 1], p[t * 9 + i * 3 + 2]], part.wheel)); for (let i = 0; i < 3; i++) { const a = q[i], b = q[(i + 1) % 3], ka = key(a), kb = key(b); if (ka === kb) continue; const id = ka < kb ? ka + '|' + kb : kb + '|' + ka; edges.has(id) ? edges.get(id)[2]++ : edges.set(id, [a, b, 1]); } }
@@ -140,7 +141,7 @@ export function paintSkin(sheet, parts, paint, marks = [], make = () => document
       let box = [1e9, 1e9, -1e9, -1e9]; for (const [a, b] of rim) box = [min(box[0], a[0], b[0]), min(box[1], a[1], b[1]), max(box[2], a[0], b[0]), max(box[3], a[1], b[1])];
       const bw = box[2] - box[0], bh = box[3] - box[1], big = min(1, max(bw, bh) / 90 * 1120 / size), u = k / 170;
       // 앞에 선 부품은 뒤에 가린 부품의 선을 덮는다.
-      for (const [t, style] of flat) { t.fillStyle = style; t.beginPath(); for (const n of tris) for (let i = 0; i < 3; i++) { const q = P(z, [p[n * 9 + i * 3], p[n * 9 + i * 3 + 1], p[n * 9 + i * 3 + 2]], part.wheel); i ? t.lineTo(q[0], q[1]) : t.moveTo(q[0], q[1]); } t.fill(); }
+      cover(flat, z, part, tris);
       if (part.plate && big > .2) { const t = roll(); c.fillStyle = t > .5 ? `rgba(255,246,222,${(.03 + (t - .5) * .2) * tone0})` : `rgba(16,12,8,${(.04 + (.5 - t) * .3) * tone0})`; c.beginPath(); for (const t of tris) { for (let i = 0; i < 3; i++) { const q = P(z, [p[t * 9 + i * 3], p[t * 9 + i * 3 + 1], p[t * 9 + i * 3 + 2]], part.wheel); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); } } c.fill(); }
       for (const [w, a] of [[46, .05], [24, .09], [11, .14], [5, .18]]) { path(c); c.lineWidth = w * u * (.35 + .65 * big); c.strokeStyle = `rgba(22,18,13,${a * (.5 + .5 * big)})`; c.stroke(); }
       path(c); c.lineWidth = 1.7 * u; c.strokeStyle = 'rgba(14,12,10,.55)'; c.stroke(); path(d); d.lineWidth = 2.4 * u; d.strokeStyle = 'rgba(70,70,70,.8)'; d.stroke(); path(g); g.lineWidth = 5 * u; g.strokeStyle = 'rgba(245,245,245,.5)'; g.stroke();
@@ -155,6 +156,11 @@ export function paintSkin(sheet, parts, paint, marks = [], make = () => document
       for (const [a, b] of rim) { const l = hypot(b[0] - a[0], b[1] - a[1]); for (let t = roll() * 60 * u; t < l; t += (8 + roll() * 60) * u / max(.1, wear)) { const x = a[0] + (b[0] - a[0]) * t / l, y = a[1] + (b[1] - a[1]) * t / l, r = (.8 + roll() * roll() * roll() * 7) * u, w = r * (1 + roll() * 3), ang = atan2(b[1] - a[1], b[0] - a[0]); const bare = roll() > .4; for (const [q, s] of [[c, bare ? 'rgba(150,148,140,.62)' : 'rgba(38,30,24,.6)'], [g, 'rgba(90,90,90,.7)'], [m, bare ? 'rgba(225,225,225,.8)' : 'rgba(90,90,90,.4)']]) { q.fillStyle = s; q.beginPath(); q.ellipse(x, y, w, r * .7, ang, 0, PI * 2); q.fill(); } } }
     }
     for (const t of [c, d, g, m]) t.restore();
+  }
+  /** 부품의 삼각형을 그림마다 한 색으로 덮는다. */
+  function cover(styles, z, { geo, wheel }, tris) {
+    const p = geo.attributes.position.array;
+    for (const [t, style] of styles) { t.fillStyle = style; t.beginPath(); for (const n of tris) for (let i = 0; i < 3; i++) { const q = P(z, [p[n * 9 + i * 3], p[n * 9 + i * 3 + 1], p[n * 9 + i * 3 + 2]], wheel); i ? t.lineTo(q[0], q[1]) : t.moveTo(q[0], q[1]); } t.fill(); }
   }
   /** 둥근 몸통에는 판의 경계 대신 정비창과 외피 이음의 가는 줄을 긋는다. */
   function seams(z, part, tris) {
@@ -177,7 +183,7 @@ export function paintSkin(sheet, parts, paint, marks = [], make = () => document
   function freeSpot(z, want, mark) {
     const key = z.key; if (!grids.has(key)) {
       const gw = Math.ceil((z.hi[0] - z.lo[0]) / cell) + 1, gh = Math.ceil((z.hi[1] - z.lo[1]) / cell) + 1, block = new Uint8Array(gw * gh), host = new Float32Array(gw * gh).fill(-1e9), view = views[z.view], list = [];
-      for (const part of parts) { if (part.zone !== z.zone || part.wheel) continue; const p = part.geo.attributes.position.array, n = part.geo.attributes.normal.array; for (let t = 0; t < p.length; t += 9) { if (view.deep([n[t], n[t + 1], n[t + 2]]) < .2) continue; const q = [0, 3, 6].map(i => [p[t + i], p[t + i + 1], p[t + i + 2]]), U = q.map(v => (view.u(v) - z.lo[0]) / cell), V = q.map(v => (view.v(v) - z.lo[1]) / cell); list.push([min(...U), max(...U), min(...V), max(...V), U, V, (view.deep(q[0]) + view.deep(q[1]) + view.deep(q[2])) / 3, part.plate && part.mat === 'paint']); } }
+      for (const part of parts) { if (part.zone !== z.zone || part.wheel || part.ink) continue; const p = part.geo.attributes.position.array, n = part.geo.attributes.normal.array; for (let t = 0; t < p.length; t += 9) { if (view.deep([n[t], n[t + 1], n[t + 2]]) < .2) continue; const q = [0, 3, 6].map(i => [p[t + i], p[t + i + 1], p[t + i + 2]]), U = q.map(v => (view.u(v) - z.lo[0]) / cell), V = q.map(v => (view.v(v) - z.lo[1]) / cell); list.push([min(...U), max(...U), min(...V), max(...V), U, V, (view.deep(q[0]) + view.deep(q[1]) + view.deep(q[2])) / 3, part.plate && part.mat === 'paint']); } }
       const inside = (U, V, x, y) => { let s = 0; for (let i = 0; i < 3; i++) { const j = (i + 1) % 3, e = (U[j] - U[i]) * (y - V[i]) - (V[j] - V[i]) * (x - U[i]); if (e > .3) s |= 1; if (e < -.3) s |= 2; } return s !== 3; };
       for (const wide of [true, false]) for (const [x0, x1, y0, y1, U, V, deep, plate] of list) { if (plate !== wide) continue; for (let y = max(0, floor(y0)); y <= min(gh - 1, y1); y++) for (let x = max(0, floor(x0)); x <= min(gw - 1, x1); x++) { if (wide && !inside(U, V, x + .5, y + .5)) continue; const i = y * gw + x; if (wide) { if (deep > host[i] + .04) host[i] = deep; } else if (deep > host[i] - .02) block[i] = 1; } }
       grids.set(key, { gw, gh, block, host });
