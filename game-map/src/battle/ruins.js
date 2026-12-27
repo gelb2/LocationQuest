@@ -85,7 +85,11 @@ export function wireRuins(renderer, world) {
       if (b.lasting) return true;
       if (b.isDeck || b.isHalt) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       // 모형이 선 자리는 부품을 읽은 뒤에 무너뜨린다. 없으면 그대로 둔다.
-      if (!b.group && modelled(b) && !modelOf(b)) return true;
+      if (!b.group && modelled(b)) {
+        const read = b.model === undefined;
+        if (!modelOf(b)) return true;
+        if (read) cuts.rest();
+      }
       if (dir?.lengthSq() > 1e-4) b.push = [dir.x, dir.z].map(value => value / Math.hypot(dir.x, dir.z));
       b.state = 'collapsing'; b.hp = 0;
       queue.enter(b, hit);

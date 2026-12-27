@@ -137,6 +137,25 @@ test('자르는 중에 무너지면 다 자른 다음 프레임에 무너지기 
   field.restoreBuildings();
 });
 
+test('맞아서 무너질 때 모형을 처음 읽은 프레임에는 자르지 않는다', () => {
+  const { tile, b } = stand();
+  tile.group.children[0].geometry.userData.whole = true;
+  tile.replaced.add(item.id);
+  field.joinRuins(tile, tile.group);
+  Object.assign(b, { special: false, model: undefined });
+  falls.length = 0;
+  field.beforeCollapse(b, new T.Vector3(1, 0, 0), new T.Vector3(b.x, 2, b.z));
+  assert.ok(b.model?.length, '모형을 읽지 않았다');
+  field.updateRuins(0);
+  assert.ok(!b.group && bound(b) === 0, '읽은 프레임에 자르기까지 했다');
+  let frames = 0;
+  while (!falls.length && frames < 60) { site.step(1); frames++; }
+  assert.deepEqual(falls, [b]);
+  assert.ok(frames <= 7, `${frames}프레임`);
+  field.restoreBuildings();
+  assert.equal(borrowed(), 0);
+});
+
 test('자르는 중에 밀면 그 자리에서 끝까지 자르고, 도시를 복구하거나 조각을 닫으면 빌린 칸을 모두 돌려준다', () => {
   for (const way of ['밀기', '복구', '닫기']) {
     const { tile, b, corners } = stand(), whole = corners();

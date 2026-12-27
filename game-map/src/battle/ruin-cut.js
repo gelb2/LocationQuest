@@ -129,6 +129,8 @@ export function ruinCuts(mats, paint, roofs, cover) {
     parted, separate, begin, unpart, drop,
     /** 이번 프레임에 이미 한 채를 잘랐다. */
     busy: () => cutAt === field.clock,
+    /** 모형을 읽은 프레임에는 자르지 않는다. 읽기와 첫 자르기가 겹치면 한 프레임이 20ms까지 길어진다. */
+    rest() { cutAt = field.clock; },
     /** 자르던 건물을 이어서 자른다. 없으면 깨진 단면을 하나 만든다. */
     advance() { if (pending) runShare(); else nextTear()?.tears.shift()(); },
     /** 닫히는 조각의 건물을 자르고 있었으면 그만둔다. */
