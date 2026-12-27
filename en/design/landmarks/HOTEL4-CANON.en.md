@@ -58,7 +58,7 @@ The [map list](../../../game-map/tools/factory/models/links/hotel4.json) contain
 
 ### [Mercure Ambassador Seoul Hongdae](../../../game-map/tools/factory/models/json/mercure-hongdae.json)
 
-18 storeys, 74 m. The VWorld footprint has about 25.6 m of frontage on Yanghwa-ro. The register and VWorld agree on 18 floors. The survey and street views add the grey wing about 8 m to the left of the upper frame. Folded fins alternate by one storey across nine glazed bays. The left edges light up. Signs sit on both sides and above the fourth-floor railing. Four front boxes and the plant room follow the aerial image. No photograph of the rear toward Hongik-ro 6-gil, the back of the grey wing and lower levels behind the right-hand neighbour.
+18 storeys, 74 m. The VWorld footprint has about 25.6 m of frontage on Yanghwa-ro. The register and VWorld agree on 18 floors. The survey and street views add the grey wing about 8 m to the left of the upper frame. Folded fins alternate by one storey across nine glazed bays. The left edges light up. Signs sit on both sides and above the fourth-floor railing. Four front boxes and the plant room follow the aerial image. The shop windows and fourth-floor lobby glass reflect the street and sky in daylight. Warm light behind the glazing appears only after dusk. No photograph of the rear toward Hongik-ro 6-gil, the back of the grey wing and lower levels behind the right-hand neighbour.
 
 ### [L7 Gangnam by Lotte](../../../game-map/tools/factory/models/json/l7-gangnam.json)
 
