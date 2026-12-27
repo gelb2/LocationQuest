@@ -78,7 +78,7 @@ The [map list](../../../game-map/tools/factory/models/links/hotel4.json) contain
 
 ### [AC Hotel by Marriott Seoul Gangnam](../../../game-map/tools/factory/models/json/ac-gangnam.json)
 
-21 storeys, 69.5 m. The register has no street address on this record. Lot 642 in Yeoksam-dong matches the 21 floors on the national map. The oblique wall is 22 m long. The entrance is on the chamfered side. A passage runs below the teal sign beside the two-storey glass corner. The two front supports of the glass canopy stand about 5.7 m apart. Two daylight views show grey cladding and lighter horizontal bands on the tower and corner. The second-floor restaurant windows reflect the sky by day and show warm interior light at night. No photograph of the inner side alley, the wall behind the neighbouring office block, the back and part of the upper elevation.
+21 storeys, 69.5 m. The register has no street address on this record. Lot 642 in Yeoksam-dong matches the 21 floors on the national map. The oblique wall is 22 m long. The entrance is on the chamfered side. A passage runs below the teal sign beside the two-storey glass corner. The two front supports of the glass canopy stand about 5.7 m apart. Two daylight views show grey cladding and lighter horizontal bands on the tower and corner. The second-floor restaurant windows reflect the sky by day and show warm interior light at night. In the daylight photo, 5,359 pixels of shaded stone above and beside the AC sign have a median RGB of 75, 73, 75. The rear wall uses the same charcoal grey. No photograph of the inner side alley, the wall behind the neighbouring office block, the back and part of the upper elevation.
 
 ### [Hotel Samjung](../../../game-map/tools/factory/models/json/samjung-hotel.json)
 

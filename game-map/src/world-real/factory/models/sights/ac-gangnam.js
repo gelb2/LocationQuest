@@ -248,7 +248,7 @@ function landscape(m, stone) {
 }
 
 export function acGangnam(lib, place) {
-  const m = new Mason(lib, place), stone = m.finish('stone-large', '#504f57', .15, .2);
+  const m = new Mason(lib, place), stone = m.finish('stone-large', '#464545', .15, .2);
   const streak = m.finish('stone-large', '#79767d', .176, .214);
   rooms(m, stone, streak);
   corner(m, stone, streak);
