@@ -48,6 +48,7 @@ import { landingKeeper, landingSpots } from './landing-spots.js';
 import { mapPacks, mapShelf } from '../mapped/map-shelf.js';
 import { receiveTiles } from './launch-files.js';
 import { mappedLighting } from './lighting.js';
+import { landingShadow } from './shadow-steps.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, sendSettingsSteps, slotTextures, unpackInWorker } from './plan-textures.js';
 import { narrowest, packGroupSteps, spanSender } from './part-spans.js';
@@ -349,7 +350,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const tile = owner(x, z);
     return tile ? tile.travelAt.levels(x - tile.offset[0], z - tile.offset[1]) : [0];
   };
-  const lighting = mappedLighting(scene, renderer, { around: () => cameraTarget }, ground);
+  const lighting = mappedLighting(scene, renderer, { around: () => cameraTarget }, ground), descent = landingShadow(lighting.sun);
   lifetime.defer(() => lighting.dispose());
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   blank.needsUpdate = true;
@@ -1448,6 +1449,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (flying) {
         flying = false;
         arrivedFromFlight = true;
+        descent.land();
         dropPrefetch(launchLoads);
         for (const tile of tiles.values()) {
           fromFlight.add(tile);
@@ -1479,7 +1481,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       furnish(camera, target, seconds, reduced, battleView);
       sky.follow(camera);
       film.settle(ground(target.x, target.z), seconds);
-      lighting.follow(camera, casting, arrivedFromFlight);
+      lighting.follow(camera, casting, descent.staged(fighting));
       return weaving.hidden > 0;
     },
     light,

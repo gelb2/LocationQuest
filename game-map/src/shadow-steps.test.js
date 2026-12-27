@@ -4,6 +4,7 @@ import test from 'node:test';
 import { PerspectiveCamera, Scene, Vector3 } from 'three';
 import { sunLight } from './lighting.js';
 import { mappedLighting } from './world-real/lighting.js';
+import { landingShadow } from './world-real/shadow-steps.js';
 
 /** 그림자 맵을 그리는 순서만 따르는 렌더러. */
 function recorder() {
@@ -40,4 +41,32 @@ test('넓은 그림자를 나눠 그리는 동안 전차 그림자를 얹는 카
     }
   }
   assert.ok(reaches.size >= 3);
+});
+
+test('하늘에서 내려온 전투는 첫 지도만 네 조각으로 나누고, 그 뒤로는 부술 때마다 한 장에 한 번만 그린다', () => {
+  const renderer = recorder(), scene = new Scene(), lighting = mappedLighting(scene, renderer, { around: () => ({ x: 0, z: 0 }) }, () => 0), descent = landingShadow(lighting.sun), { shadowMap } = renderer;
+  lighting.apply(undefined, { ...sunLight({ day: 225, minute: 800 }), key: undefined }, { wet: {}, facades: [] }, { light() {} }, { light() {} });
+  const camera = new PerspectiveCamera(44, 16 / 9, .5, 9500);
+  camera.position.set(0, 14, 32); camera.lookAt(0, 2, 0); camera.updateMatrixWorld();
+  assert.equal(descent.staged(true), false, '바로 연 전투는 나누지 않는다');
+  descent.land();
+  /** 0.2초마다 부수는 `frames` 장 가운데 서 있는 것의 그림자를 그린 장. */
+  const drew = (frames, fighting) => {
+    let whole = 0;
+    for (let i = 0; i < frames; i++) {
+      if (i % 8 === 0) shadowMap.needsUpdate = true;
+      scene.updateMatrixWorld(); lighting.follow(camera, i % 2 === 0, descent.staged(fighting)); scene.updateMatrixWorld();
+      let sent = 0; const { render } = shadowMap; Object.defineProperty(shadowMap, 'needsUpdate', { configurable: true, enumerable: true, get: () => due, set(value) { if (due && !value) sent++; due = value; } });
+      render.call(shadowMap, [lighting.sun], scene, camera);
+      if (sent) whole++;
+    }
+    return whole;
+  };
+  let due = shadowMap.needsUpdate;
+  assert.equal(drew(8, true), 4, '첫 지도는 네 조각이다');
+  drew(8, true);
+  assert.equal(drew(80, true), 10, '그 뒤로는 0.2초에 한 장이다');
+  assert.ok(drew(80, false) >= 36, '탐색은 전처럼 나눈다');
+  descent.land();
+  assert.ok(descent.staged(true), '다시 내려오면 첫 지도를 또 나눈다');
 });
