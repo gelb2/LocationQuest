@@ -537,7 +537,7 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 카메라를 185m까지 올려 적이 작게 보여도, 내 전차 가까이 있는 적과 부서진 적의 잔해는 가장 자세한 모형으로 그려진다. 아이폰 에어의 극단시험에서 "낮고 멀리"(185m)는 드로우콜 2,415회, 트리스 375만 개에 초당 18.3프레임이었다(2026-12-28).
 - **원인:** [유닛의 LOD를 고르는 `roll`](game-map/src/battle/units.js)이 카메라와의 거리 대신 내 전차와의 거리로 화면 크기를 어림한다. 카메라가 전차 바로 뒤에 있을 때는 두 거리가 비슷하고, 멀어질수록 어긋난다. 호위전차는 카메라와의 거리로 고른다.
-- **고친 것:** 2026-12-28 현재 게임에서는 고치지 않았다. 단계를 고르는 동안만 카메라의 자리를 넣는 치트 스위치 `units.eye`를 만들어 재고 있다([`24ab80a60`](https://github.com/gelb2/LocationQuest/commit/24ab80a60), [PR #991](https://github.com/gelb2/LocationQuest/pull/991)). 줄어드는 ms는 [프레임 인계](records/FRAME-HANDOVER-20261228.md#아직-재지-않은-값)의 표에 적는다.
+- **고친 것:** 2026-12-28 현재 게임에서는 고치지 않았다. 단계를 고르는 동안만 카메라의 자리를 넣는 치트 스위치 `units.eye`를 만들어 재고 있다([`24ab80a60`](https://github.com/gelb2/LocationQuest/commit/24ab80a60), [PR #991](https://github.com/gelb2/LocationQuest/pull/991)). 줄어드는 ms는 [프레임 인계](records/FRAME-HANDOVER-20261228.md#토글로-잰-값)의 표에 적는다.
 - **막는 장치:** 스위치의 시험은 `units.js`에 적힌 `roll`을 그대로 읽어 돌린다. 멀리서는 가장 단순한 단계, 9m에서는 가장 자세한 단계가 나와야 통과한다. 게임에 넣을 때는 [정본](design/BATTLE-CANON.md)의 "탱크와의 거리로 어림한" 문장을 함께 고친다.
 - **다시 확인:** `node --test game-map/src/cheat-lod.test.js`
 
@@ -2126,9 +2126,9 @@ three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 �
 
 - **증상:** 아이폰에서 줌을 9m에서 185m까지 옮기며 토글 값을 재는 시험이 17분 동안 한 바퀴도 쓰지 못하고 끝났다(2026-12-28). 카메라는 처음의 34m에서 한 번도 움직이지 않았다. 앞서 전투를 세워 두고 "낮고 멀리"(185m)로 잰 회차도 드로우콜이 353회였다. 극단시험의 같은 시점은 2,415회다.
 - **원인:** 치트의 기능을 한 객체로 합칠 때 이름이 같으면 뒤의 것이 앞의 것을 조용히 덮는다. 카메라를 옮기는 `look(거리, 각)`을 무기를 지켜보는 `look()`이 덮었다. 결과의 시점 칸에는 시킨 값이 적혀 겉으로는 멀쩡했다. 극단시험은 손가락 입력으로 시점을 옮겨 걸리지 않았다.
-- **고친 것:** 무기 쪽의 이름을 `lookGuns`로 바꿨다([`a23d37aa4`](https://github.com/gelb2/LocationQuest/commit/a23d37aa4)). 2026-12-28 현재 `perf/frame-loop-1228` 가지에 있고 develop에 합치기 전이다. develop의 기여도 분해는 어느 시점을 골라도 34m에서 잰다. 이 고장이 있는 판으로 잰 "탑뷰", "가까이", "낮고 멀리", "멈춤"의 토글 값은 쓰지 않는다.
+- **고친 것:** 무기 쪽의 이름을 `lookGuns`로 바꿨다([`a23d37aa4`](https://github.com/gelb2/LocationQuest/commit/a23d37aa4)). [PR #998](https://github.com/gelb2/LocationQuest/pull/998)로 develop에 들어갔다([`d8b8d2123`](https://github.com/gelb2/LocationQuest/commit/d8b8d2123)). 이 고장이 있는 판으로 잰 "탑뷰", "가까이", "낮고 멀리", "멈춤"의 토글 값은 쓰지 않는다.
 - **막는 장치:** 합칠 때 이름이 겹치면 치트가 열리는 자리에서 오류로 멈춘다. 바퀴마다 카메라의 가장 가까운 거리와 먼 거리, 돈 각도, 달린 거리를 적고 모자라면 그 바퀴를 버린다. 준비 바퀴 셋이 모두 모자라면 바로 끝난다.
-- **다시 확인:** 고친 가지에서 `node --test game-map/src/cheat-merge.test.js game-map/src/cheat-route.test.js`. 기기에서는 결과의 `near`가 12m 이하, `far`가 170m 이상인지 본다.
+- **다시 확인:** `node --test game-map/src/cheat-merge.test.js game-map/src/cheat-route.test.js`. 기기에서는 결과의 `near`가 12m 이하, `far`가 170m 이상인지 본다.
 
 ### FPS 표시를 끄고 잰 값이 결과에 섞인다
 
