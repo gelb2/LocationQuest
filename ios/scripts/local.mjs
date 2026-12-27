@@ -6,7 +6,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ios } from '../../scripts/app-name.mjs';
 
-export const root = fileURLToPath(new URL('../../', import.meta.url)), own = join(root, '.local-data/ios'), web = join(own, 'web'), app = ios.trial.id;
+export const root = fileURLToPath(new URL('../../', import.meta.url)), own = join(root, '.local-data/ios');
+/** 정식 앱과 시험판. `target` 은 프로젝트와 실행 파일의 이름이고, `work` 에 프로젝트와 앱에 넣을 파일, 구운 앱이 생긴다. */
+export const app = { ...ios.app, target: 'SeoulBreach', work: join(own, 'app') }, trial = { ...ios.trial, target: 'SBCheat', work: join(own, 'trial') };
+/** 앱에 넣을 웹 파일의 자리. */
+export const web = ({ work }) => join(work, 'assets/web');
 export const run = (tool, args, options = {}) => execFileSync(tool, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28, ...options });
 /** { team, devices: { iphone, ipad } } */
 export const local = () => JSON.parse(readFileSync(join(own, 'local.json')));

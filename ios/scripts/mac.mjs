@@ -1,5 +1,5 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
-// 기기용 앱을 맥에서 iPad 앱으로 켜고 결과를 받는다. 다른 앱의 저장 자리는 macOS 가 막으므로 앱이 이 맥의 루프백 주소로 결과를 보낸다(Report/HostLink.swift).
+// 기기용 앱을 맥에서 iPad 앱으로 켜고 결과를 받는다. 다른 앱의 저장 자리는 macOS 가 막으므로 앱이 이 맥의 루프백 주소로 결과를 보낸다(ios/host/validation/report.rs).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';

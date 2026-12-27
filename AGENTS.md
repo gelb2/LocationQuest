@@ -68,7 +68,7 @@
 
 사용자 지시(2026-12-27): "헤비멕1이 레포 폴더 아래에 안드로이드, ios, web 이런 식으로 파일별로 폴더들 다 나누고 모듈별로도 파일 다 나눠서 관리 해놨다. 한 폴더에 ios and web 파일들 난잡하게 널브루저 있으면 다 죽어 니들"
 
-아래 배치는 HeavyMach, HeavyMach2, MachDefense의 구조를 읽고 세션이 정했다. 게임 본체는 웹 게임(`game-map/`, `game-mode/`, `src/`, `public/`) 한 벌이다. [ios/](ios/README.md), `android/`, `desktop/`에는 그 플랫폼의 프로젝트와 연결 코드, 그 플랫폼의 도구를 부르는 대본만 둔다. 플랫폼 폴더는 완성된 웹 빌드를 가져다 쓰고, 본체와 `verification/`은 플랫폼 폴더를 부르지 않는다. 웹 빌드의 사본은 커밋하지 않고, 생성된 HTML과 JS는 고치지 않는다. 앱을 묶는 대본이 화면에 보이는 [앱 이름](#앱-이름)을 바꾸는 것만 예외다. `npm run check:fsd`의 [플랫폼 폴더 검사](verification/check-platform-folders.mjs)가 섞인 파일과 거꾸로 가는 import를 막는다.
+아래 배치는 HeavyMach, HeavyMach2, MachDefense의 구조를 읽고 세션이 정했다. 게임 본체는 웹 게임(`game-map/`, `game-mode/`, `src/`, `public/`) 한 벌이다. [ios/](ios/README.md), `android/`, `desktop/`에는 그 플랫폼의 프로젝트와 연결 코드, 그 플랫폼의 도구를 부르는 대본만 둔다. 맥, 윈도, 아이폰, 아이패드 앱은 타우리 코드 하나로 만든다. 네 앱이 함께 쓰는 러스트와 웹 연결 코드, 설정은 `tauri/`에 한 벌만 두고, 한쪽에만 있는 동작은 그 플랫폼 폴더에 둔다. `tauri/`는 `desktop/`과 `ios/`만 부르고, `tauri/`가 플랫폼 폴더를 고르는 자리는 `lib.rs`의 조건이 붙은 `mod` 줄뿐이다. 플랫폼 폴더는 완성된 웹 빌드를 가져다 쓰고, 본체와 `verification/`은 플랫폼 폴더를 부르지 않는다. 웹 빌드의 사본은 커밋하지 않고, 생성된 HTML과 JS는 고치지 않는다. 앱을 묶는 대본이 화면에 보이는 [앱 이름](#앱-이름)을 바꾸는 것만 예외다. `npm run check:fsd`의 [플랫폼 폴더 검사](verification/check-platform-folders.mjs)가 섞인 파일과 거꾸로 가는 import를 막는다.
 
 ## 앱 이름
 

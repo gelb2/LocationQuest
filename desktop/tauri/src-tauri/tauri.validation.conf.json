@@ -1,3 +1,0 @@
-{
-  "bundle": { "resources": { "../../../.local-data/tauri/web/": null, "../../../.local-data/tauri/web-validation/": "web/" } }
-}

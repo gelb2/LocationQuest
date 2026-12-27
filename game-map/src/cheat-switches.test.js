@@ -101,6 +101,20 @@ test('지도의 물체는 그리기 명령을 보내지 않고, 한 가지 색�
   live.set([]); send(wall);
   assert.deepEqual(sent, [['facade', '']]);
 });
+test('셰이더 글만 바꾸는 항목은 보낼 때만 재질을 바꾸고, 함께 켤 수 없는 것은 바꾸기 전에 거절한다', t => {
+  const { switches, sent, send, renderer, plain } = opened(t), live = switches.open(), ground = mesh('', map);
+  t.after(() => ground.removeFromParent());
+  ground.geometry.userData.pooled = true;
+  ground.material.customProgramCacheKey = () => 'far-ridge';
+  live.look(); live.counts();
+  live.set(['far.ridgeCut']); send(ground);
+  assert.deepEqual([live.counts().acts, sent.length], [{ cutRidge: 1 }, 1]);
+  assert.throws(() => live.set(['far.ridgeCut', 'far.far']), /함께 켤 수 없는 스위치 far\.ridgeCut와 far\.far/);
+  send(ground);
+  assert.deepEqual(live.counts().acts, { cutRidge: 1 }, '거절하면 앞의 상태 그대로');
+  switches.close();
+  assert.deepEqual([renderer.renderBufferDirect === plain.renderBufferDirect, renderer.render === plain.render], [true, true]);
+});
 test('적의 계산만 멈추고, 폭발이 닿은 적을 찾는 순서는 그대로 돈다', t => {
   const { switches } = opened(t), live = switches.open();
   let stepped = 0, hit = 0;

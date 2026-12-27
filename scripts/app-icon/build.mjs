@@ -1,10 +1,12 @@
 // 정본: [앱 아이콘](../../design/UI-CANON.md#앱-아이콘)
-// 앱 아이콘을 모두 만든다. 저장소 맨 위에서 `node scripts/app-icon/build.mjs`.
-// 원본은 design/app-icon 에, 웹이 쓰는 파일은 public 에 쓴다. `store <폴더>` 를 붙이면 스토어용 크기를 그 폴더에 쓴다.
+// 앱 아이콘을 모두 만든다. 저장소 맨 위에서 `node scripts/app-icon/build.mjs`. 맥에서 돌린다(iconutil).
+// 원본은 design/app-icon 에, 웹이 쓰는 파일은 public 에, 맥·윈도·아이폰·아이패드 앱이 쓰는 파일은 tauri/ 와 ios/ 에 쓴다.
+// `apps` 를 붙이면 원본을 다시 그리지 않고 앱이 쓰는 파일만 만든다. `store <폴더>` 를 붙이면 스토어용 크기를 그 폴더에 쓴다.
 import { execFileSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
+import { catalog, favicon, ico, ios, iosPicture, iosSizes, mac, macFiles, pages, plain, resized, tauri, windowPicture, windows } from './sizes.mjs'
 
 const side = 1024, source = 'design/app-icon'
 const [command, storeFolder] = process.argv.slice(2)
@@ -44,49 +46,39 @@ async function draw(size) {
 }
 
 const flat = ({ background, tank }) => sharp(background).composite([{ input: tank }]).removeAlpha().png({ compressionLevel: 9 }).toBuffer()
-/** 웹에는 색을 256가지로 줄인 것(`light`)을 보낸다. */
-const resized = (image, size, light = false) => sharp(image).resize(size, size, { kernel: 'lanczos3' }).png({ compressionLevel: 9, palette: light }).toBuffer()
-const favicon = readFileSync('scripts/app-icon/favicon.svg')
-const plain = size => sharp(favicon, { density: 72 * size / 16 }).resize(size, size).png({ compressionLevel: 9 }).toBuffer()
 
-/** PNG 여러 장을 담은 .ico. */
-function ico(images) {
-  const head = Buffer.alloc(6 + images.length * 16)
-  head.writeUInt16LE(1, 2); head.writeUInt16LE(images.length, 4)
-  let offset = head.length
-  for (const [i, { size, data }] of images.entries()) {
-    const row = 6 + i * 16
-    head[row] = head[row + 1] = size % 256
-    head.writeUInt16LE(1, row + 4); head.writeUInt16LE(32, row + 6); head.writeUInt32LE(data.length, row + 8); head.writeUInt32LE(offset, row + 12)
-    offset += data.length
-  }
-  return Buffer.concat([head, ...images.map(({ data }) => data)])
+/** 맥의 iconutil 로 묶은 .icns 를 `to` 에 쓴다. */
+async function icns(master, to) {
+  const set = to.replace(/\.icns$/, '.iconset')
+  mkdirSync(set, { recursive: true })
+  for (const [name, size] of macFiles) writeFileSync(join(set, name), await mac(master, size))
+  execFileSync('iconutil', ['-c', 'icns', set, '-o', to])
+  rmSync(set, { recursive: true })
 }
-const pages = (sizes, make) => Promise.all(sizes.map(async size => ({ size, data: await make(size) })))
+/** 맥, 윈도, 아이폰, 아이패드 앱이 쓰는 파일을 한 번에 만든다. 남아 있던 다른 그림은 지운다. */
+async function apps(master) {
+  for (const folder of [tauri, ios]) { rmSync(folder, { recursive: true, force: true }); mkdirSync(folder, { recursive: true }) }
+  writeFileSync(join(tauri, '32x32.png'), await windowPicture(master))
+  writeFileSync(join(tauri, 'icon.ico'), await windows(master))
+  await icns(master, join(tauri, 'icon.icns'))
+  writeFileSync(join(ios, 'Contents.json'), JSON.stringify(catalog, null, 2) + '\n')
+  for (const size of iosSizes) writeFileSync(join(ios, `AppIcon-${size}.png`), await iosPicture(master, size))
+}
 
 if (command === 'store') {
   if (!storeFolder) throw new Error('스토어용 파일을 쓸 폴더를 적습니다.')
   const master = readFileSync(join(source, 'master.png')), to = (...path) => join(storeFolder, ...path)
   for (const folder of ['steam', 'windows', 'mac', 'apple/layers']) mkdirSync(to(folder), { recursive: true })
-  // 작은 크기에는 단순한 그림을 쓴다.
-  const either = size => size <= 32 ? plain(size) : resized(master, size)
   writeFileSync(to('steam/community-184.jpg'), await sharp(master).resize(184, 184, { kernel: 'lanczos3' }).jpeg({ quality: 95, chromaSubsampling: '4:4:4' }).toBuffer())
   writeFileSync(to('steam/shortcut-512.png'), await resized(master, 512))
-  writeFileSync(to('windows/icon.ico'), ico(await pages([16, 24, 32, 48, 64, 128, 256], either)))
-  // 맥은 스스로 자르지 않는 자리에도 쓰이므로 애플 틀의 여백과 둥근 모서리를 넣는다.
-  const mac = async size => {
-    const body = Math.round(size * 824 / 1024), edge = (size - body) / 2, shape = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${body}" height="${body}"><rect width="${body}" height="${body}" rx="${body * .225}"/></svg>`)
-    const cut = await sharp(size <= 32 ? await plain(body) : await resized(master, body)).ensureAlpha().composite([{ input: shape, blend: 'dest-in' }]).png().toBuffer()
-    return sharp({ create: { width: size, height: size, channels: 4, background: '#0000' } }).composite([{ input: cut, left: Math.floor(edge), top: Math.floor(edge) }]).png().toBuffer()
-  }
-  const set = to('mac/LocationQuest.iconset')
-  mkdirSync(set, { recursive: true })
-  for (const size of [16, 32, 128, 256, 512]) for (const scale of [1, 2]) writeFileSync(join(set, `icon_${size}x${size}${scale > 1 ? '@2x' : ''}.png`), await mac(size * scale))
-  execFileSync('iconutil', ['-c', 'icns', set, '-o', to('mac/icon.icns')])
-  rmSync(set, { recursive: true })
+  writeFileSync(to('windows/icon.ico'), await windows(master))
+  await icns(master, to('mac/icon.icns'))
   writeFileSync(to('apple/AppIcon-1024.png'), master)
   for (const layer of ['background', 'tank']) writeFileSync(to('apple/layers', layer + '.png'), readFileSync(join(source, layer + '.png')))
   console.log('스토어용 아이콘을 만들었습니다: ' + storeFolder)
+} else if (command === 'apps') {
+  await apps(readFileSync(join(source, 'master.png')))
+  console.log('앱 아이콘을 만들었습니다: ' + [tauri, ios].join(', '))
 } else {
   const { full, masked } = await draw(side), master = await flat(full), maskable = await flat(masked)
   mkdirSync(source, { recursive: true })
@@ -98,4 +90,5 @@ if (command === 'store') {
   writeFileSync('public/apple-touch-icon.png', await resized(master, 180, true))
   writeFileSync('public/icon.svg', favicon)
   writeFileSync('public/favicon.ico', ico(await pages([16, 32, 48], plain)))
+  await apps(master)
 }
