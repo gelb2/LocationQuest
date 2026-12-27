@@ -72,6 +72,96 @@ This is an absolute rule (user directive, 2026-12-28). Every object placed in th
 
 On 2026-12-28 one lap of an Euljiro battle (20 enemies, 104 to 113 wrecks, 40 destroyed buildings) was counted in Node. In the segment with the farthest camera, 0.30 million of the 2.29 million triangles sent per frame covered more than half a pixel. Wrecks took 1,024 draw calls and 1.39 million triangles, of which 32 thousand covered more than half a pixel. With a low camera (angle 0.08 to 0.36), 74% to 92% of the triangles in building cells at seven downtown sites were completely hidden by other buildings.
 
+## Performance budget and simulator rounds
+
+Set by user directive on 2026-12-28. Decide first how much time one frame may take, then give each item its share (performance budget). Phone values come from Instruments on the iPhone Air and iPad Air simulators instead of physical devices, converted with the [device multipliers](#absolute-frame-rate-floor).
+
+> 야 헤비멕1의 테스트 절차와 대조하고, 트러블슈팅에 집어넣어. 그리고 테스트 진행하게끔 절차 수립해
+> (Compare with HeavyMach 1's test procedure, put it in troubleshooting, and set up a procedure so testing can proceed.)
+
+> 헤비멕 시리즈건 지금 내가 새로 만들라고 한 시뮬레이터 절차든 게임 개발자들이 쓰는 성능예산 개념 같다만?
+> (Both the HeavyMach series and the simulator procedure I just asked for look like the performance budget idea game developers use, don't they?)
+
+### Budget per item
+
+Antigravity set these on 2026-12-28. Times are ms converted to the device. iPhone Air and iPad Air share the table: the iPad draws 1.51 times the pixels of the iPhone and its GPU multiplier is 0.625 times as large, so its GPU load is about the same (0.94 times).
+
+| Item | iPhone Air, 2026-12-28 | 40 fps budget | CPU part | GPU part | 60 fps goal | Draw calls | Triangles |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Base (game rules, compositing, own tank) | not settled | 4.2 | 2.8 | 1.4 | 2.9 | 20 | 30k |
+| Walls and roofs | 6.10 | 3.2 | 0.5 | 2.7 | 2.1 | 80 | 150k |
+| Enemies and wrecks | 5.65 | 2.8 | 2.2 | 0.6 | 1.9 | 35 | 70k |
+| Explosions, smoke, shells, debris | 2.72 | 2.2 | 0.8 | 1.4 | 1.5 | 40 | 50k |
+| Post-processing | 3.24 | 1.9 | 0.1 | 1.8 | 1.3 | 10 | - |
+| Ground, roads, bridges | 2.24 | 1.5 | 0.3 | 1.2 | 1.0 | 40 | 90k |
+| Gun camera, hiding buildings, HUD, sound | not settled | 0.9 | 0.6 | 0.3 | 0.6 | 15 | 20k |
+| Escort tanks | 1.48 | 0.8 | 0.6 | 0.2 | 0.5 | 15 | 30k |
+| Sky and far background | 1.63 | 0.7 | 0.1 | 0.6 | 0.5 | 15 | 60k |
+| Trees and street props | not settled | 0.7 | 0.3 | 0.4 | 0.5 | 45 | 80k |
+| Shadows | not settled | 0.6 | 0.3 | 0.3 | 0.4 | 35 | 100k |
+| Water and mirror | not settled | 0.5 | 0.1 | 0.4 | 0.3 | 10 | 20k |
+| **One frame** | 39.90 | 20.0 | 8.7 | 11.3 | 13.5 | 360 | 700k |
+
+- **The pass line is 20 ms.** 40 fps is 25 ms, but in one phase the converted value came out 19% shorter than the iPhone's own, so the line is cut at 25 × 0.81.
+- **`Not settled` means the 95% interval crosses zero.** With all twelve items off, 16.7 ms was left. That value is held at the 60 Hz screen period, so it does not show the real amount of work. The first round measures it without waiting time.
+- **There is no separate table per phase.** The slowest phase is compared with this table. The phase with menus open must also be within 20 ms. Next to the Han River, water may use 1.5 ms while the total holds.
+- **The Mac is measured directly.** At 1920×1080: 15.0 ms per frame, 10.0 ms on the web main thread, 7.0 ms on the WebGL thread, 9.0 ms on the GPU, 450 draw calls, and 1000k triangles.
+
+- **Going over fails.** A frame over the pass line fails. An item that is over by more than the measurement wobble (the lower end of its 95% interval is above the budget) also fails, whatever the total is. If only the value is over and the lower end is within budget, it is listed as a warning. A session chose the rule for items.
+- **New graphics fit in what is left.** A new model, effect, or decoration spends from its item's budget. If nothing is left, reduce the same item first. Do not borrow from another item.
+- **Do not raise a budget to pass.** The numbers live in one [budget file](../../verification/test-gate/budget.mjs), read by both the check and the table.
+
+### Steps of a round
+
+```sh
+node ios/scripts/pack.mjs --builds=NAME=BUILD_FOLDER --files=list.json --around=1
+node ios/scripts/build.mjs --for=simulator
+node ios/scripts/round.mjs "sim:iPhone Air" --build=NAME
+node ios/scripts/round.mjs "sim:iPad Air 13-inch (M4)" --build=NAME
+```
+
+1. **Choose one build.** Use one committed cheat build. If several fixes are in progress, measure the merged build.
+2. **Clear the Mac.** Take the measuring lock and boot only one simulator. Do not start while a build, the full test suite, or another cheat build is running.
+3. **Check the conditions.** The [FPS display](../../design/BATTLE-CANON.md#fps-표시) is on, the picture size matches the device (iPhone Air 1440×663, iPad Air 1387×1040), scripts run at full speed, and the Mac's GPU draws WebGL. If any of these is false, do not measure.
+4. **Run the same lap.** In 15 seconds the tank drives itself while the camera zooms between 9 m and 185 m and turns once, the main gun, secondary guns, and skills fire, buildings fall, and menus open and close. The random seed is fixed. Record the first lap separately to see where it first stutters, and judge by the next four. [Timetable](../../game-map/src/cheat/parts/route.js)
+5. **Run it four times.** A control run with no profiler, Time Profiler, Metal System Trace, and Allocations with Leaks. Never mix values taken with and without a profiler.
+6. **Convert and judge.** Leave out time spent waiting for the screen or the GPU. Read game rules, draw calls, and GPU time separately, multiply each by the device multipliers, and compare every phase with the pass line. The slowest phase decides. For each item write the budget, the converted value, and the ms over. An unmeasured cell is `not measured` and does not pass.
+7. **If it is over, fix it and start again from step 1.** Begin with the item that is over by the most ms, following the [order of frame rate work](#order-of-frame-rate-work).
+8. **Finish.** Pass or fail, quit the app, shut down the simulator, and release the lock. Records go to a new folder and never overwrite old ones. Keep the command, exit code, commit, and file hashes with them.
+
+**New features and graphics state what they add.** Measure before and after with the same seed and laps, and take the added ms from that item's budget. A change without this row is not merged into develop.
+
+The Mac app follows the same steps with `mac`, without multipliers, against the 60 fps budget. Galaxy is not measured (user directive, 2026-12-27).
+
+### Compared with HeavyMach 1
+
+The source and records of all three repositories were read locally and compared with ours: HeavyMach 1's [validation results](https://github.com/gelb2/HeavyMach/blob/main/docs/public/validation.md), [Instruments round](https://github.com/gelb2/HeavyMach/blob/main/docs/instruments-validation-20261024.md), [measuring script](https://github.com/gelb2/HeavyMach/blob/main/tools/profile_apple.py), and [frame test](https://github.com/gelb2/HeavyMach/blob/main/Tests/iOS/HMFramePerformanceTests.mm), and [cheat start conditions](https://github.com/gelb2/HeavyMach/blob/main/Sources/Core/ValidationScenario.cpp), HeavyMach 2's [concurrent validation](https://github.com/gelb2/HeavyMach2/blob/main/Sources/Core/Validation/ConcurrentValidation.hpp) and [measuring script](https://github.com/gelb2/HeavyMach2/blob/main/tools/profile_hm2_apple.py), and MachDefense's [validation plan](https://github.com/gelb2/MachDefense/blob/main/docs/module-validation-plan.md).
+
+| Item | HeavyMach 1 | LocationQuest up to 2026-12-28 | Change |
+| --- | --- | --- | --- |
+| What decides a pass | p95 of frame processing time against a 16.67 ms budget. Results keep `budget_ms` and the number of frames over it | Only a minimum frame rate | A pass line and a budget per item |
+| Where it is measured | Measured and fixed on iPhone Air and iPad simulators. Physical devices are used for install and input checks and some measurements | The release gate needs values from a physical iPhone, iPad, and Galaxy | Simulator values converted with multipliers, with no waiting for devices |
+| One round | Time Profiler, Allocations with Leaks, Metal System Trace, and a control run with no profiler, four times each with the same app | One or two traces of each kind on a physical device | The same four runs in one command |
+| Scene | Title, menu, and firing with a fixed seed. 30 warm-up frames are dropped and 180 are kept | A 15-second lap of driving, zooming, turning, weapons, destruction, and menus. Only the toggle order had a fixed seed | The lap stays, and the battle's random numbers are fixed too |
+| Waiting time | Time spent waiting for the screen is taken out before comparing with the budget | The 16.7 ms left with all twelve items off was read as base work | Waiting is taken out and the base is measured again |
+| Cost of one feature | Auto-aim off and on are run with the same seed and the added p95 is recorded | Only merged builds were compared | One row of added cost per new feature |
+| First frames | The first 30 frames are left out of the verdict and recorded separately | Discarded | The first lap is recorded separately |
+| Splitting the time | Game rules and drawing are timed separately, and drawing is timed until the GPU finishes. Screen copy 0.04, final upscale 15.6, submit 2.1, wait 0.004 ms, which points to one place | Regression over 13 items plus one-off removal | The regression stays and is shown next to the budget |
+| Build to compare with | The port that runs the original, on the same simulator | The production build, alternating | No change |
+| Running at the same time | One simulator, parallel tests off | Only a measuring lock | The lock also checks the number of simulators and other jobs |
+| Cheat app | Separate bundle ID and save data, same game code | Same | No change |
+| Overlapping conditions | HeavyMach 2 runs 126 battles and screens in the same frame | The [extreme test](../../design/BATTLE-CANON.md#극단시험) overlaps everything in one battle | No change |
+| Proof of the measured app | HeavyMach 2 checks the app file's hash and that debug symbols match, and never overwrites a record | Only the commit is written | File hashes, command, and exit code are kept too |
+| Long runs | MachDefense keeps a separate 10-minute check (`run_apple_sweep.py --mode soak`). Its test plan looks at p50, p95, p99, the maximum, runs of dropped frames, and memory | Extreme test of 60 to 180 seconds | Builds that pass run 10 more minutes |
+| Weapon check | A result row for all 20 weapons. A missing row means it is not finished | [Run everything](../../design/BATTLE-CANON.md#치트-검증판) does the same | No change |
+| Failures | Kept, without changing the threshold | Same | No change |
+| Name that holds GPU time | In the Metal trace no GPU interval carried the app's name. The simulator's GPU work was recorded under `SimMetalHost`, 15,604 intervals | On devices, read under the app and the GPU process | On the simulator read `SimMetalHost`, and list screen composition (`SimRenderServer`) separately |
+| Finish | The app is closed when the check ends. Simulators are shut down before measuring the Mac | Only the app is closed | App and simulator are shut down whatever the result |
+
+None of the three repositories has a table of device multipliers. HeavyMach 1 compares the simulator's processing time directly with 16.67 ms. LocationQuest makes its own from the same build measured on the Mac and the iPhone, and from Apple's specifications.
+
+On HeavyMach 1's simulator the CPU drew OpenGL ES (Apple Software Renderer), so the final upscale was slow. LocationQuest uses WebGL. The first round's Metal trace shows whether the work lands on the Mac's GPU. If it does not, the GPU multiplier is not used.
+
 ## Order of frame rate work
 
 This is an absolute rule (user instruction, 2026-12-27). The user supplied the [original text](#received-text), asked that every session and agent working on speed be made to follow it, and then asked for autonomous, regression-style analysis. Do not ask the user to choose the item. Antigravity receives the table and the code and decides what to fix, how to fix it, and the order of the checks; the session implements and measures exactly that (user instruction, 2026-12-28). If the plan conflicts with a user constraint or a fact in the code, ask Antigravity again with the evidence.
@@ -80,7 +170,7 @@ This is an absolute rule (user instruction, 2026-12-27). The user supplied the [
 2. **Divide.** Model frame time as a base, plus milliseconds for each item that is on, plus drift from heat and time, and solve by least squares. Record milliseconds and a 95% confidence interval per item, and sort from largest to smallest. An item whose interval includes zero is not ranked. Leave out spans clipped at the display refresh.
 3. **Fix one.** `node verification/frame-parts/next.mjs <table.json>` picks the first-ranked item. Change only that item's files. Do not lower resolution, textures, water detail, or the size, count, color, or motion of effects. [Reducing graphics quality](#reducing-graphics-quality)
 4. **Measure again.** Repeat the same scene the same way and compare the pictures side by side. If it is faster and looks the same, record `next.mjs --kept`. Otherwise revert it and record `next.mjs --reverted`. Either command picks the next item.
-5. Repeat from step 1 until p95 in the judging scenes is within 16.7ms. Judge on an iPhone.
+5. Repeat from step 1 until every item is within its [budget](#budget-per-item) and the frame is within the pass line. Judge with [simulator rounds](#steps-of-a-round).
 
 | Item | Name | Where |
 | --- | --- | --- |
