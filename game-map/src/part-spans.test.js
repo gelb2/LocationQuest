@@ -13,8 +13,8 @@ import { mapBuffers } from './mapped/buffer-pool.js';
 
 const material = new THREE.MeshStandardMaterial();
 /** 큰 벽 상자 하나와 5cm 살 하나로 된 건물. */
-function house(id, x, { size = 20 } = {}) {
-  const geometry = mergeGeometries([new THREE.BoxGeometry(size, 10, 12).translate(x, 5, 0), new THREE.BoxGeometry(.05, 1, .05).translate(x, 11, 8)]);
+function house(id, x, { size = 20, tall = 10 } = {}) {
+  const geometry = mergeGeometries([new THREE.BoxGeometry(size, tall, 12).translate(x, tall / 2, 0), new THREE.BoxGeometry(.05, 1, .05).translate(x, tall + 1, 8)]);
   geometry.deleteAttribute('uv');
   geometry.userData.whole = true;
   const mesh = new THREE.Mesh(geometry, material);
@@ -30,7 +30,7 @@ const shapes = (position, index, from = 0, to = index.length) => {
 };
 const spanOf = (spans, i, level = 0) => [spans.start[i], spans.start[i] + spans.sizes[i * steps + level]];
 const pack = () => {
-  const meshes = [house('a', 0), house('b', 200), house('c', 230)], was = meshes.map(({ geometry }) => shapes(geometry.attributes.position.array, geometry.index.array));
+  const meshes = [house('a', 0), house('b', 200), house('c', 222)], was = meshes.map(({ geometry }) => shapes(geometry.attributes.position.array, geometry.index.array));
   return { meshes, was, packed: drain(packSteps(meshes)) };
 };
 function eye(x, z = 60, far = 5000) {
@@ -42,8 +42,21 @@ function eye(x, z = 60, far = 5000) {
 test('묶은 메시는 원래 삼각형을 모두 갖고, 원래 배열은 비운다', () => {
   const { meshes, was, packed } = pack(), { spans } = packed.geometry.userData;
   assert.deepEqual(shapes(packed.geometry.attributes.position.array, packed.geometry.index.array), was.flat().sort());
-  assert.equal(spans.count, 2, '64m 칸이 같은 두 채는 한 구간이다');
+  assert.equal(spans.count, 2, '32m 칸이 같은 두 채는 한 구간이다');
   for (const { geometry } of meshes) assert.ok(!geometry.attributes.position.array && !geometry.index.array, '배열을 두 벌 두지 않는다');
+});
+
+test('한 칸의 건물은 바닥에서 18m를 넘는지에 따라 두 층으로 나뉘어 상자를 따로 갖는다', () => {
+  const heights = (...meshes) => { const { spans, owners } = drain(packSteps(meshes)).geometry.userData; return { tops: Array.from({ length: spans.count }, (_, i) => spans.boxes[i * 6 + 4]).sort((a, b) => a - b), homes: owners.map((_, i) => spans.homes[i]) }; };
+  const low = () => house('low', 200), high = () => house('high', 222, { tall: 40 }), also = () => house('also', 208, { size: 8, tall: 12 });
+  const split = heights(high(), low(), also());
+  assert.equal(split.tops.length, 2); assert.ok(split.tops[0] < 14 && split.tops[1] > 40, '낮은 건물의 상자는 높은 건물의 꼭대기까지 솟지 않는다');
+  assert.equal(new Set(split.homes).size, 2);
+  assert.equal(heights(low(), also()).tops.length, 1);
+  assert.equal(heights(high()).tops.length, 1);
+  // 층은 땅의 높이가 아니라 그 칸의 가장 낮은 바닥에서 잰다.
+  const raised = [low(), also()].map(mesh => { mesh.geometry.translate(0, 90, 0); return mesh; });
+  assert.equal(heights(...raised).tops.length, 1);
 });
 
 test('단계마다 화면에서 넓은 것부터 앞에 있고, 살은 빠져도 벽은 끝까지 남는다', () => {
@@ -93,6 +106,24 @@ test('시야 밖 구간과 그리는 끝 밖 구간은 보내지 않고, 멀수�
   assert.equal(spans.total, 216, '빼는 폭이 0인 데스크톱은 멀어도 모두 보낸다');
   spans.asleep = new Uint8Array(2).fill(1);
   assert.deepEqual(pick(eye(0, 30)), [0, 0]);
+});
+
+test('무리째 건너뛰어도 고르는 구간은 하나씩 볼 때와 같다', () => {
+  const blocks = Array.from({ length: 400 }, (_, i) => { const mesh = house('b' + i, 0, { size: 12, tall: 8 + i * 7 % 40 }); mesh.geometry.translate((i % 20) * 40 - 400, 0, Math.floor(i / 20) * 40 - 400); return mesh; });
+  const packed = drain(packSteps(blocks)), { spans } = packed.geometry.userData, one = { ...spans, flocks: undefined }, { from, to, boxes } = spans.flocks;
+  assert.ok(from.length > 10 && from.length < spans.count / 4);
+  for (let k = 0; k < from.length; k++) for (let i = from[k]; i < to[k]; i++) for (let axis = 0; axis < 3; axis++) assert.ok(boxes[k * 6 + axis] <= spans.boxes[i * 6 + axis] && boxes[k * 6 + axis + 3] >= spans.boxes[i * 6 + axis + 3], '무리의 상자가 구간을 모두 감싼다');
+  const list = given => { const starts = new Int32Array(4096), counts = new Int32Array(4096); return (camera, within) => { const n = chooseSpans(given, packed.matrixWorld, camera, 520, starts, counts, within); return [n, given.total, ...starts.subarray(0, n), ...counts.subarray(0, n)]; }; };
+  const grouped = list(spans), single = list(one);
+  let less = 0;
+  for (let turn = 0; turn < 24; turn++) {
+    const camera = eye(0, 0, turn % 2 ? 5000 : 260), angle = turn / 24 * Math.PI * 2;
+    camera.position.set(turn * 9 - 100, 6 + turn * 4, turn * 5 - 60); camera.lookAt(camera.position.x + Math.sin(angle) * 50, 0, camera.position.z + Math.cos(angle) * 50); camera.updateMatrixWorld();
+    const within = turn % 3 ? ([west, north, east, south]) => Math.max(west, 0, -east) ** 2 + Math.max(north, 0, -south) ** 2 < 220 ** 2 : undefined, want = single(camera, within);
+    assert.deepEqual(grouped(camera, within), want);
+    if (want[1] < 400 * 72) less++;
+  }
+  assert.equal(less, 24, '보는 쪽마다 시야 밖이 있다');
 });
 
 test('묶은 메시의 그리기 명령 하나를 고른 구간들로 바꾸고 다른 메시는 그대로 보낸다', () => {
@@ -157,7 +188,7 @@ test('땅의 칸은 원래 삼각형을 모두 갖는다', () => {
 });
 
 test('주인 없이 조각을 가로지르는 메시는 칸으로 나누고 시야 밖 칸을 보내지 않는다', () => {
-  const group = new THREE.Group(), stairs = new THREE.Mesh(mergeGeometries([30, 230, 430].map(x => new THREE.BoxGeometry(4, 4, 4).translate(x, 2, 30))), material);
+  const group = new THREE.Group(), stairs = new THREE.Mesh(mergeGeometries([20, 230, 430].map(x => new THREE.BoxGeometry(4, 4, 4).translate(x, 2, 20))), material);
   stairs.name = 'Street records';
   const was = shapes(stairs.geometry.attributes.position.array, stairs.geometry.index.array);
   group.add(stairs);
@@ -166,7 +197,7 @@ test('주인 없이 조각을 가로지르는 메시는 칸으로 나누고 시�
   assert.equal(mesh.name, 'Street records');
   assert.deepEqual(shapes(mesh.geometry.attributes.position.array, mesh.geometry.index.array), was);
   assert.equal(spans.count, 3);
-  assert.equal(chooseSpans(spans, mesh.matrixWorld, eye(30, 60), 520, starts, counts), 1);
+  assert.equal(chooseSpans(spans, mesh.matrixWorld, eye(20, 50), 520, starts, counts), 1);
   assert.equal(spans.total, 36);
 });
 
@@ -307,7 +338,7 @@ test('묶기 둘이 번갈아 한 걸음씩 나아가도 따로 묶은 것과 �
   }
 });
 
-test('삼각형이 많은 큰 건물은 64m 칸으로 나뉘고, 무너질 때는 한 채가 모두 떼어진다', () => {
+test('삼각형이 많은 큰 건물은 칸으로 나뉘고, 무너질 때는 한 채가 모두 떼어진다', () => {
   const large = new THREE.BoxGeometry(200, 100, 12, 40, 30, 2).translate(100, 50, 0), small = house('b', 300), mesh = new THREE.Mesh(large, material);
   large.deleteAttribute('uv');
   large.userData.whole = true;
