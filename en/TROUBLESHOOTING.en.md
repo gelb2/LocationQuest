@@ -407,7 +407,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Cause:** 61% of each cloud picture is empty, but the whole quad was painted and then discarded. Puffs that had fully faded were still drawn.
 - **Fix:** During loading, the reach of the picture is measured in eight directions for each cell, and only that octagon is drawn. A fading puff shrinks its octagon, and a fully faded one is not drawn ([`a197030f8`](https://github.com/gelb2/LocationQuest/commit/a197030f8)).
 - **First wrong turn:** The margin for reading a smaller mip was added equally to the whole cell, so distant puffs painted 97% of it again. The reach is now measured separately for each mip level ([`c7324229f`](https://github.com/gelb2/LocationQuest/commit/c7324229f)).
-- **Before and after:** The painted area is 40–49% of the cell up close and 41–76% with the camera at its highest. Drawing the old and new code with the same values, at most 39 of the 3.82 million values in a 1440×664 frame differ.
+- **Before and after:** The painted area is 40–49% of the cell up close and 41–76% with the camera at its highest. Drawing the old and new code with the same values, at most 39 of the 3.82 million values in a 1440×664 frame differ. GPU time per frame did not drop on an M4 Pro ([measured values](design/RENDERING-STRATEGY-CANON.en.md#dust-overdraw)). The cost on an iPhone or a Galaxy is measured by comparing with the `nosmoke=1` address.
 - **Check again:** `node --test game-map/src/battle-puff-rim.test.js`.
 
 ### Shell casings at rest ask for the ground height every frame
