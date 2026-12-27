@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { items, phone } from './budget.mjs';
 import { floorChecks, floorOf, judgeRow } from './rules.mjs';
-import { bench, judged, judgeScaled, onDevice, scales, shortfall, slowest, spots } from './scale.mjs';
+import { bench, judged, judgeScaled, onDevice, redrawOf, scales, shortfall, slowest, spots } from './scale.mjs';
 import { addedOf, partOf, sheetOf, splitOf, spread, verdictOf } from './verdict.mjs';
 
 // 아이폰 에어에서 2026-12-28 에 잰 d8(e6dabf67d)의 모두 켠 바퀴 열여섯 번. [구간, 아이폰의 한 장 ms, 아이폰의 계산 ms, 드로우콜, 맥의 계산 ms, 맥의 GPU ms].
@@ -15,7 +15,7 @@ const between = (3.13 + 4.54) / 2, d8 = [
 // 드로우콜 하나에 WebGL 스레드가 쓴 ms. 아이폰의 다른 회차 cpu-1(7e04514ad, 열이 오른 탑뷰)에서 한 장 11.88ms, 드로우콜 2,463번이었다.
 const perCall = 11.88 / 2463, lap = d8.map(([name, , , calls, main, gpu]) => ({ name, main, webgl: calls * perCall / scales.iphone.cpu, gpu, calls, triangles: 2e6 }));
 // 같은 회차의 회귀값과 95% 구간의 아래 끝(아이폰의 ms). 나머지 항목은 예산 안으로 둔다.
-const inside = Object.fromEntries(items.flatMap(item => item.ids.map(id => [id, { ms: item.ms / item.ids.length / 2, low: 0, calls: 1, triangles: 100 }]))), fits = { ...inside, ...Object.fromEntries([['walls', 6.1, 4.71], ['enemies', 5.65, 4.23], ['film', 3.24, 1.83], ['effects', 2.72, 1.39], ['ground', 2.24, .95], ['escort', 1.48, .14], ['far', 1.63, .23]].map(([id, ms, low]) => [id, { ...inside[id], ms, low }])) };
+const inside = Object.fromEntries(items.flatMap(item => item.ids.map(id => [id, { ms: item.ms / item.ids.length / 2, low: 0, calls: 1, triangles: 100, ...id === 'shadow' && { whole: { calls: 60, triangles: 1e5 }, share: .02 } }]))), redraw = { main: 1, webgl: 1, gpu: 1 }, fits = { ...inside, ...Object.fromEntries([['walls', 6.1, 4.71], ['enemies', 5.65, 4.23], ['film', 3.24, 1.83], ['effects', 2.72, 1.39], ['ground', 2.24, .95], ['escort', 1.48, .14], ['far', 1.63, .23]].map(([id, ms, low]) => [id, { ...inside[id], ms, low }])) };
 
 test('아이폰 배수는 같은 판을 두 기기에서 잰 짝의 가장 큰 비율이고, 셈은 여섯 구간을 적은 비율보다 더 짧게 맞히지 않는다', () => {
   assert.ok(scales.iphone.cpu >= Math.max(...d8.map(([, , cpu, , main]) => cpu / main)) - .001);
@@ -29,7 +29,7 @@ test('가장 큰 것 하나만 치는 식은 같은 구간을 3분의 1 넘게 �
 });
 test('예산의 한 장은 40프레임에서 짧게 맞힌 몫을 뺀 값이다', () => assert.ok(Math.abs(phone.line - 1000 / floorOf('ios-sim') * (1 - shortfall)) < 1e-9));
 test('d8 은 불합격이고, 넘은 항목은 벽, 적과 잔해 차례다', () => {
-  const verdict = verdictOf('iphone', [lap, lap, lap, lap], fits), lines = sheetOf('iphone', verdict, { first: lap, split: splitOf([{ '그리기 명령': 5, '적의 걸음': 1, 길: 2 }]), spread: spread([16, 40, 40, 16]) }).split('\n');
+  const verdict = verdictOf('iphone', [lap, lap, lap, lap], fits, { redraw }), lines = sheetOf('iphone', verdict, { first: lap, split: splitOf([{ '그리기 명령': 5, '적의 걸음': 1, 길: 2 }]), spread: spread([16, 40, 40, 16]) }).split('\n');
   assert.equal(verdict.pass, false);
   assert.deepEqual(verdict.over.map(({ name }) => name), ['벽과 지붕', '적과 잔해']);
   assert.equal(verdict.slow[0].name, '멀리');
@@ -38,28 +38,35 @@ test('d8 은 불합격이고, 넘은 항목은 벽, 적과 잔해 차례다', ()
   assert.match(lines.find(line => line.startsWith('- 항목')), /벽과 지붕: 6\.10ms, 예산 3\.2ms보다 2\.90ms 넘음/);
   assert.ok(lines.some(line => line.startsWith('| 첫 바퀴 멀리')) && lines.some(line => /게임 규칙 3\.00ms, 그리기 명령 5\.00ms/.test(line)) && lines.some(line => /이어서 끊긴 장 2장/.test(line)));
 });
-const light = lap.map(part => ({ ...part, main: 3, webgl: 2, gpu: 2, calls: 300, triangles: 6e5 })), four = [light, light, light, light];
+const light = lap.map(part => ({ ...part, main: 3, webgl: 2, gpu: 1.5, calls: 300, triangles: 6e5 })), four = [light, light, light, light], given = { redraw };
 test('모두 예산 안이어야 합격이고, 못 잰 칸이 있으면 합격이 아니다', () => {
-  assert.equal(verdictOf('iphone', four, inside).pass, true);
-  assert.equal(verdictOf('iphone', four, fits).pass, false);
+  assert.equal(verdictOf('iphone', four, inside, given).pass, true);
+  assert.equal(verdictOf('iphone', four, fits, given).pass, false);
   const heavy = light.map((part, i) => i ? part : { ...part, calls: 400 });
-  assert.equal(verdictOf('iphone', [heavy, light, light, light], inside).pass, true, '한 바퀴만 튄 것은 가운데값에서 빠진다');
-  const many = verdictOf('iphone', [heavy, heavy, heavy, light], inside); assert.equal(many.pass, false); assert.match(sheetOf('iphone', many), /- 한 장 드로우콜: 400, 상한 360보다 40 많음/);
-  assert.equal(verdictOf('iphone', four).missing.length, items.length);
-  assert.equal(verdictOf('iphone', four.slice(1), inside).pass, false);
-  const hole = verdictOf('iphone', [light, light, light, light.map((part, i) => i ? part : { ...part, gpu: null })], inside);
+  assert.equal(verdictOf('iphone', [heavy, light, light, light], inside, given).pass, true, '한 바퀴만 튄 것은 가운데값에서 빠진다');
+  const many = verdictOf('iphone', [heavy, heavy, heavy, light], inside, given); assert.equal(many.pass, false); assert.match(sheetOf('iphone', many), /- 한 장 드로우콜: 400, 상한 360보다 40 많음/);
+  assert.equal(verdictOf('iphone', four).missing.length, items.length + 1, '항목 열둘과 그림자를 다시 그린 장의 몫');
+  assert.equal(verdictOf('iphone', four.slice(1), inside, given).pass, false);
+  const hole = verdictOf('iphone', [light, light, light, light.map((part, i) => i ? part : { ...part, gpu: null })], inside, given);
   assert.deepEqual([hole.pass, hole.missing, hole.runs], [false, ['구간 줌 미는 중'], []]);
+});
+test('그림자를 다시 그린 장도 20ms 안이어야 하고, 더 든 시간을 재지 못하면 합격이 아니다', () => {
+  const slow = verdictOf('iphone', four, inside, { redraw: { main: 2, webgl: 2, gpu: 1 } }); assert.equal(slow.pass, false); assert.match(sheetOf('iphone', slow), /- 그림자를 다시 그린 장: 가장 느린 구간에서 23\.0ms, 예산 20\.0ms보다 3\.0ms 넘음/);
+  assert.deepEqual(verdictOf('iphone', four, inside).missing, ['그림자를 다시 그린 장의 시간']);
+  assert.equal(verdictOf('iphone', four, { ...inside, shadow: { ...inside.shadow, share: 0 } }).pass, true, '한 번도 다시 그리지 않았으면 볼 것이 없다');
+  assert.equal(redrawOf(scales.iphone, { main: -1, webgl: 0, gpu: 1 }), 3.2);
+  assert.match(sheetOf('iphone', verdictOf('iphone', four, inside, given)), /100장 가운데 2\.00장\(5장보다 적어야 함\), 드로우콜 60 \/ 65, 트리스 100,000 \/ 140,000, 가장 느린 구간에서 다시 그리면 19\.7ms \/ 20\.0ms/);
 });
 test('맥에서 잰 항목의 몫을 기기의 ms 로 바꾸고, 두 판의 늘어난 ms 를 적는다', () => {
   const cost = (value, low = value) => ({ value, low }), part = partOf('iphone', { main: cost(1), webgl: cost(1), gpu: cost(1, 0) });
   assert.deepEqual([part.ms, part.low, part.cpu, part.gpu].map(n => +n.toFixed(2)), [6.54, 3.34, 3.34, 3.2]);
   assert.equal(partOf('iphone', { main: cost(1), webgl: undefined, gpu: cost(1) }), undefined);
-  const sheet = addedOf('iphone', verdictOf('iphone', four, inside), verdictOf('iphone', four, { ...inside, walls: { ms: 6.1, low: 5 } }));
+  const sheet = addedOf('iphone', verdictOf('iphone', four, inside, given), verdictOf('iphone', four, { ...inside, walls: { ms: 6.1, low: 5 } }));
   assert.match(sheet, /\| 벽과 지붕 \| 1\.60 \| 6\.10 \| \+4\.50 \|/);
 });
 test('관문은 환산값을 다시 셈하고, 소프트웨어로 그렸거나 그림 크기와 맥이 다르면 거절한다', () => {
   const runs = Array(4).fill(slowest(scales.iphone, light)), row = { check: 'floor/iphone', verdict: 'pass', value: runs[0], production: null, runs, productionRuns: [], evidence: ['one.json'], why: '' };
-  const raw = { check: row.check, verdict: 'pass', runs, productionRuns: [], parts: inside, river: false, place: spots.city, scaled: { bench, renderer: 'gpu', picture: [1440, 663], meter: true, rounds: [light, light, light, light] } };
+  const raw = { check: row.check, verdict: 'pass', runs, productionRuns: [], parts: inside, river: false, place: spots.city, scaled: { bench, renderer: 'gpu', picture: [1440, 663], meter: true, redraw, rounds: [light, light, light, light] } };
   const say = json => { const found = []; judgeRow((at, why) => found.push(why), '', row, floorChecks['floor/iphone'], () => ({ exists: true, inside: true, fresh: true, json })); return found.join(); };
   const scaled = more => say({ ...raw, scaled: { ...raw.scaled, ...more } });
   assert.equal(say(raw), '');
@@ -70,6 +77,8 @@ test('관문은 환산값을 다시 셈하고, 소프트웨어로 그렸거나 �
   assert.match(scaled({ rounds: [lap, light, light, light] }), /다시 셈한/);
   assert.match(say({ ...raw, scaled: undefined }), /구간별 값이 없음/);
   assert.match(say({ ...raw, parts: {} }), /항목을 재지 않았는데/);
+  assert.match(scaled({ redraw: { main: 3, webgl: 3, gpu: 1 } }), /다시 그린 장이 예산보다/); assert.match(scaled({ redraw: undefined }), /다시 그린 장의 시간/);
+  assert.match(say({ ...raw, parts: { ...inside, shadow: { ...inside.shadow, share: .06 } } }), /다시 그린 장 100장 가운데 장 수/);
   const none = { ms: 0, low: 0, calls: 0, triangles: 0, none: true };
   assert.equal(say({ ...raw, parts: { ...inside, water: none } }), '');
   const beside = { ...raw, check: 'floor/iphone-river', river: true, place: spots.river }, wet = json => { const found = []; judgeRow((at, why) => found.push(why), '', { ...row, check: json.check }, floorChecks['floor/iphone-river'], () => ({ exists: true, inside: true, fresh: true, json })); return found.join(); };

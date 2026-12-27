@@ -105,7 +105,7 @@ node ios/scripts/round.mjs mac --build=판
 - 측정 잠금을 잡고, 다른 무거운 일이나 다른 시뮬레이터가 있으면 재지 않고 끝낸다. 짧은 바퀴로 그림 크기, FPS 표시, 스크립트 속도, WebGL을 그린 곳을 본 뒤 잰다.
 - 추적기 없음, Time Profiler, Metal System Trace, Allocations와 Leaks를 차례로 돌리고, 항목을 하나씩 끄며 세 번을 더 돌린다. 항목은 `--items=none`으로 뺄 수 있지만 그 회차는 합격이 아니다. 도심에는 강이 없으므로 물은 `장면에 없음`으로 적고 0ms로 친다. 물의 예산은 `--river`를 준 한강 옆 회차에서 본다.
 - 맥 회차는 `node desktop/tauri/scripts/app.mjs cheat`로 구운 치트 앱을 `.local-data/mac/apps/판/`에 복사해 두고 돌린다. 켜진 시뮬레이터가 있으면 재지 않는다. 항목을 끄는 회차는 돌리지 않고 구간의 값만 맥의 예산과 견준다. macOS가 웹 프로세스에 메모리 추적기를 붙이지 못하게 하면 메모리는 `안 잼`으로 적고 프레임을 판정한다. 앱을 켜는 코드는 [mac-app.mjs](../tauri/scripts/mac-app.mjs)다.
-- `--laps=4`는 판정에 쓸 바퀴 수, `--river`는 한강공원에서 달리며 그곳의 물 예산을 쓰는 것, `--long`은 합격한 판만 추적기 없이 10분을 더 달린다.
+- `--laps=4`는 판정에 쓸 바퀴 수, `--river`는 한강공원에서 달리며 그곳의 예산표를 쓰는 것, `--long`은 합격한 판만 추적기 없이 10분을 더 달린다.
 - 끝난 번호는 합격 0, 불합격 1, 쓰는 법이 틀림 2, 재지 못함 3이다.
 - 결과는 `.local-data/ios/rounds`의 새 폴더에 생긴다. `sheet.md`는 표, `floor-iphone.json`(한강은 `floor-iphone-river.json`, 맥은 `floor-desktop.json`)은 배포 관문에 낼 원자료, `run.json`은 명령, 끝난 번호, 커밋, 파일 해시다.
 

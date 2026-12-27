@@ -4,6 +4,7 @@
 import { createReadStream, rmSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { litAt, solve } from '../../game-map/src/cheat/parts/fit.js';
+import { lead, tail } from '../../game-map/src/cheat/parts/shade.js';
 import { median } from '../../verification/test-gate/middle.mjs';
 import { run } from './local.mjs';
 import { find, tree } from './trace.mjs';
@@ -109,4 +110,20 @@ export function countsOf(reports, ids) {
   };
   return Object.fromEntries([...ids, 'floor'].map(id => [id, { calls: of(id, 'calls'), triangles: of(id, 'triangles') }]));
 }
+/** 바퀴마다 적은 `shade`(game-map/src/cheat/parts/shade.js)에서 그림자의 수를 읽는다. 그림자 맵을 그리는 동안 부른 수를 장마다 바로 센 것이라 끈 바퀴와 견주지 않는다.
+ * 나머지 장은 바퀴의 평균, 다시 그린 장은 바퀴에서 가장 많은 장을 쓰고 바퀴들의 가운데값을 낸다. 다시 그리는 때는 장의 수가 아니라 카메라가 옮겨 간 거리와 시간이 정한다.
+ * 맥은 기기보다 장을 더 많이 그려 몫이 작게 나오므로, 방어선인 초당 40장보다 많이 그린 바퀴는 40장으로 센다. */
+export function shadesOf(spans, seconds) {
+  if (!spans.length || !spans.every(({ shade }) => shade?.frames && Number.isFinite(shade.calls))) return {};
+  const peak = key => { const list = spans.filter(({ shade }) => shade.whole.length).map(({ shade }) => Math.max(...shade.whole.map(each => each[key]))); return list.length ? median(list) : 0; };
+  return { calls: median(spans.map(({ shade }) => shade.calls)), triangles: median(spans.map(({ shade }) => shade.triangles)), whole: { calls: peak('calls'), triangles: peak('triangles') }, share: spans.reduce((sum, { shade }) => sum + shade.redrawn, 0) / spans.reduce((sum, { shade }) => sum + Math.min(shade.frames, 40 * seconds), 0) };
+}
+const enough = 4, average = list => list.length >= enough ? list.reduce((sum, n) => sum + n, 0) / list.length : null;
+/** 그림자를 다시 그린 장에 한 장마다 더 든 메인 계산. */
+export const redrawMain = spans => average(spans.flatMap(({ shade }) => shade?.whole ?? []).filter(({ before }) => before !== undefined).map(({ cpu }) => cpu));
+/** 같은 장에 WebGL 스레드나 그래픽 칩이 더 쓴 ms. 앞의 여섯 장이 쓴 평균만큼을 빼고 다시 그린 장의 수로 나눈다. 일은 다음 장에서도 이어지므로 뒤의 두 장까지 본다. 네 번보다 적게 보였으면 null 이다. */
+export const redrawTook = (spans, trace, took) => average(spans.flatMap(({ left, shade }) => (shade?.whole ?? []).filter(({ before }) => before !== undefined && left + before >= trace.from).filter(({ to }) => left + to <= trace.to).map(({ run: many, before, from, to }) => {
+  const at = ms => left + ms - trace.from, usual = took(at(before), at(from)) / lead;
+  return (took(at(from), at(to)) - usual * (many + tail)) / many;
+})));
 export const lapValue = (report, time, took) => span => { const { laps, parts } = perFrame(report, time, took, [span]); if (!laps) return NaN; const frames = legsOf(report).map(([name]) => span.phases[name].frames); return legsOf(report).reduce((sum, [name], i) => sum + (parts[name] ?? 0) * frames[i], 0) / frames.reduce((sum, n) => sum + n, 0); };
