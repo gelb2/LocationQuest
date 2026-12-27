@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { service, title } from '../../scripts/app-name.mjs';
 import { gather, tilesNear, uneven, wanted } from '../scripts/pack.mjs';
 
 const seoul = '/game-map/cities/seoul/';
@@ -36,4 +37,19 @@ test('내용이 같은 파일은 한 벌만 담고 판마다 표에 적으며, �
 test('판마다 담긴 지도 조각이 다르면 어느 판에 무엇이 없는지 적는다', () => {
   const list = (...ids) => Object.fromEntries(ids.map(id => [`${seoul}tiles/${id}/a.json`, 'x']));
   assert.deepEqual(uneven({ a: list('1_1', '1_2'), b: list('1_1') }), { count: 2, missing: ['b 1_2'] });
+});
+
+test('화면에 보이는 이름은 묶을 때 앱의 이름으로 바꾸고, 바꿀 것이 없는 파일은 원본을 그대로 담는다', () => {
+  const root = mkdtempSync(join(tmpdir(), 'lq-pack-name-'));
+  try {
+    mkdirSync(join(root, 'game-map'));
+    writeFileSync(join(root, 'game-map/home.html'), `<h1>${service}</h1><meta name="${service.toLowerCase()}-prd">`);
+    writeFileSync(join(root, 'game-map/plain.js'), 'let a=1');
+    writeFileSync(join(root, 'game-map/places.json'), `["${service}"]`);
+    const kept = {}, { a: list } = gather({ a: root }, () => true, (at, from, file, size, text) => { kept[at] = text?.toString(); });
+    assert.deepEqual(kept, { '/game-map/home.html': `<h1>${title}</h1><meta name="${service.toLowerCase()}-prd">`, '/game-map/places.json': undefined, '/game-map/plain.js': undefined });
+    // 묶음 속 이름은 바꾼 글로 정한다. 이름이 바뀌면 묶음의 파일도 새것이 된다.
+    writeFileSync(join(root, 'game-map/home.html'), `<h1>${title}</h1><meta name="${service.toLowerCase()}-prd">`);
+    assert.equal(gather({ a: root }, () => true, () => {}).a['/game-map/home.html'], list['/game-map/home.html']);
+  } finally { rmSync(root, { recursive: true }); }
 });

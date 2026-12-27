@@ -1,17 +1,28 @@
 // 앱의 지도와 소리는 공개 웹과 다른 폴더에 만든다. 원래 지도 빌드가 쓰는 굽기, 압축과 검사는 그대로 쓴다.
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { named } from '../../../scripts/app-name.mjs';
 import { sha, siteDirectory, walk } from './files.mjs';
+
+/** 앱용 빌드의 화면과 이름표에 앱의 이름을 적는다. 공개 웹의 빌드는 건드리지 않는다. */
+export function nameSite(root, folder) {
+  const map = join(folder, 'game-map');
+  for (const part of ['', 'assets']) for (const file of readdirSync(join(map, part)).filter(name => /\.(?:html|js)$/.test(name))) {
+    const path = join(map, part, file), bytes = readFileSync(path), mine = named(path, bytes);
+    if (mine !== bytes) writeFileSync(path, mine);
+  }
+  writeFileSync(join(folder, 'manifest.webmanifest'), named('manifest.webmanifest', readFileSync(join(root, 'public/manifest.webmanifest'))));
+}
 
 export function site(root, own, cheat, built, step) {
   const folder = siteDirectory(root, cheat);
   const config = join(own, 'scripts/desktop.config.mjs'), stamp = join(folder, 'inputs.json');
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim();
-  const inputs = [config, join(own, 'scripts/site.mjs'), join(own, 'scripts/edition.mjs'), ...walk(join(own, 'web')).map(([, file]) => file).sort()];
+  const inputs = [config, join(own, 'scripts/site.mjs'), join(own, 'scripts/edition.mjs'), join(root, 'scripts/app-name.mjs'), join(root, 'public/manifest.webmanifest'), ...walk(join(own, 'web')).map(([, file]) => file).sort()];
   const parts = ['game-map', 'game-mode', 'src/shared', 'package-lock.json'];
   const id = JSON.stringify({ game: git('rev-parse', ...parts.map(name => 'HEAD:' + name)), cheat,
-    files: inputs.map(file => [file.slice(own.length), sha(readFileSync(file))]) });
+    files: inputs.map(file => [relative(own, file), sha(readFileSync(file))]) });
   const dirty = () => git('status', '--porcelain', '--', ...parts).length > 0;
   if (built) {
     if (dirty() || !existsSync(stamp) || readFileSync(stamp, 'utf8') !== id) {
@@ -26,6 +37,7 @@ export function site(root, own, cheat, built, step) {
     { cwd: join(root, part), env: { ...process.env, LQ_CHEAT: cheat ? '1' : '0', LQ_CODE_ONLY: '0' } });
   build('game-map', ['--config', config]);
   if (!cheat) build('game-mode', []);
+  nameSite(root, folder);
   if (!dirty()) writeFileSync(stamp, id);
   return folder;
 }

@@ -5,6 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::http::{header, Method, Request, Response, StatusCode};
 
+/// 기록마다 `이름.json` 과 바로 앞의 정상 기록 `이름.previous` 를 둔다.
+const RECORDS: [&str; 6] = ["argos", "armory", "operation", "story", "journal", "gauge"];
+
 pub struct Progress(Mutex<PathBuf>);
 
 impl Progress {
@@ -13,19 +16,14 @@ impl Progress {
     }
 
     pub fn respond(&self, request: &Request<Vec<u8>>) -> Option<Response<Vec<u8>>> {
-        let name = match request.uri().path() {
-            "/__desktop/progress/argos" => "argos.json",
-            "/__desktop/progress/armory" => "armory.json",
-            "/__desktop/progress/operation" => "operation.json",
-            "/__desktop/progress/story" => "story.json",
-            "/__desktop/progress/journal" => "journal.json",
-            "/__desktop/progress/gauge" => "gauge.json",
-            _ => return None,
-        };
+        let name = request.uri().path().strip_prefix("/__desktop/progress/")?;
+        if !RECORDS.contains(&name) {
+            return None;
+        }
         let Ok(root) = self.0.lock() else {
             return Some(answer(StatusCode::INTERNAL_SERVER_ERROR, vec![]));
         };
-        let file = root.join(name);
+        let file = root.join(format!("{name}.json"));
         let result = match *request.method() {
             Method::GET => read(&file),
             Method::POST if request.body().len() > 4 * 1024 * 1024 => {
@@ -43,6 +41,41 @@ impl Progress {
             Err(_) => answer(StatusCode::INTERNAL_SERVER_ERROR, vec![]),
         })
     }
+}
+
+/// 앞 이름의 폴더에 있는 기록을 새 폴더에 옮겨 적고 그 수를 돌려준다. 앞 폴더는 읽기만 한다.
+/// 새 폴더에 무엇이든 있으면 하지 않는다. 다 적은 임시 폴더의 이름을 바꾸므로 중간에 꺼져도 일부만 남지 않는다.
+/// 읽지 못한 파일은 건너뛴다. 깨진 파일은 그대로 옮겨서, 게임이 찾을 때 `read` 가 보관하고 백업을 고르게 한다.
+pub fn inherit(former: &Path, folder: &Path) -> io::Result<usize> {
+    if fs::read_dir(folder).is_ok_and(|mut items| items.next().is_some()) {
+        return Ok(0);
+    }
+    let found = RECORDS
+        .iter()
+        .flat_map(|name| [format!("{name}.json"), format!("{name}.previous")])
+        .filter_map(|name| {
+            let bytes = fs::read(former.join(&name)).ok()?;
+            Some((name, bytes))
+        })
+        .collect::<Vec<_>>();
+    if found.is_empty() {
+        return Ok(0);
+    }
+    let temp = folder.with_extension(format!("{}.tmp", std::process::id()));
+    let finish = || {
+        fs::create_dir_all(&temp)?;
+        for (name, bytes) in &found {
+            replace(&temp.join(name), bytes)?;
+        }
+        // 비어 있을 때만 지워진다. 그사이 기록이 생겼으면 아래의 이름 바꾸기가 실패하고 그 기록이 남는다.
+        let _ = fs::remove_dir(folder);
+        fs::rename(&temp, folder)
+    };
+    let result = finish();
+    if result.is_err() {
+        let _ = fs::remove_dir_all(&temp);
+    }
+    result.map(|()| found.len())
 }
 
 fn answer(status: StatusCode, body: Vec<u8>) -> Response<Vec<u8>> {
@@ -264,6 +297,117 @@ mod tests {
             assert_eq!(files.respond(&req).unwrap().status(), 500);
         }
         assert!(root.join("story.json").is_dir());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    /// 앞 이름의 폴더와 새 폴더가 나란히 있는 자리. 파일은 `former` 에만 적는다.
+    fn renamed(case: &str, files: &[(&str, &[u8])]) -> (PathBuf, PathBuf, PathBuf) {
+        let root = std::env::temp_dir().join(format!("lq-renamed-{case}-{}", std::process::id()));
+        let former = root.join("former/progress");
+        fs::create_dir_all(&former).unwrap();
+        for (name, bytes) in files {
+            fs::write(former.join(name), bytes).unwrap();
+        }
+        let folder = root.join("current/progress");
+        (root, former, folder)
+    }
+
+    fn told(folder: &Path, name: &str) -> (u16, Vec<u8>) {
+        let req = Request::builder()
+            .uri(format!("/__desktop/progress/{name}"))
+            .body(vec![])
+            .unwrap();
+        let answer = Progress::new(folder.to_owned()).respond(&req).unwrap();
+        (answer.status().as_u16(), answer.into_body())
+    }
+
+    #[test]
+    fn records_of_the_former_name_are_copied_once() {
+        let kept: [(&str, &[u8]); 4] = [
+            ("argos.json", br#"{"count":9}"#),
+            ("argos.previous", br#"{"count":8}"#),
+            ("armory.json", br#"{"revision":4}"#),
+            ("journal.json", b"null"),
+        ];
+        let (root, former, folder) = renamed("once", &kept);
+        fs::write(former.join("argos.json.corrupt"), b"old").unwrap();
+        assert_eq!(inherit(&former, &folder).unwrap(), 4);
+        for (name, bytes) in kept {
+            assert_eq!(fs::read(folder.join(name)).unwrap(), bytes, "{name}");
+            assert_eq!(fs::read(former.join(name)).unwrap(), bytes, "{name}");
+        }
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 4);
+        assert_eq!(fs::read_dir(root.join("current")).unwrap().count(), 1);
+        assert_eq!(told(&folder, "argos"), (200, br#"{"count":9}"#.to_vec()));
+        assert_eq!(told(&folder, "journal").0, 204);
+
+        // 새 이름으로 이어서 논 뒤에는 앞 폴더가 바뀌어도 다시 옮기지 않는다.
+        save(&folder.join("argos.json"), br#"{"count":10}"#).unwrap();
+        fs::write(former.join("argos.json"), br#"{"count":1}"#).unwrap();
+        fs::write(former.join("story.json"), b"{}").unwrap();
+        assert_eq!(inherit(&former, &folder).unwrap(), 0);
+        assert_eq!(told(&folder, "argos"), (200, br#"{"count":10}"#.to_vec()));
+        assert!(!folder.join("story.json").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_record_of_the_new_name_is_never_replaced() {
+        let (root, former, folder) =
+            renamed("newer", &[("argos.json", b"{}"), ("gauge.json", b"{}")]);
+        // 기록을 지운 것도 한 번의 저장이다. 앞 이름의 기록이 되살아나지 않는다.
+        save(&folder.join("argos.json"), b"null").unwrap();
+        assert_eq!(inherit(&former, &folder).unwrap(), 0);
+        assert_eq!(told(&folder, "argos").0, 204);
+        assert!(!folder.join("gauge.json").exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn an_empty_folder_of_the_new_name_receives_the_records() {
+        let (root, former, folder) = renamed("empty", &[("story.json", b"{}")]);
+        fs::create_dir_all(&folder).unwrap();
+        assert_eq!(inherit(&former, &folder).unwrap(), 1);
+        assert_eq!(told(&folder, "story"), (200, b"{}".to_vec()));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn broken_or_unreadable_files_do_not_stop_the_others() {
+        let (root, former, folder) = renamed(
+            "broken",
+            &[
+                ("argos.json", b"{"),
+                ("argos.previous", br#"{"count":5}"#),
+                ("armory.json", br#"{"revision":2}"#),
+            ],
+        );
+        // 폴더는 파일로 읽지 못한다. 권한이 없는 파일과 같은 길을 간다.
+        fs::create_dir(former.join("operation.json")).unwrap();
+        assert_eq!(inherit(&former, &folder).unwrap(), 3);
+        assert_eq!(told(&folder, "argos"), (200, br#"{"count":5}"#.to_vec()));
+        assert_eq!(
+            told(&folder, "armory"),
+            (200, br#"{"revision":2}"#.to_vec())
+        );
+        assert_eq!(told(&folder, "operation").0, 204);
+        assert_eq!(fs::read(former.join("argos.json")).unwrap(), b"{");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn nothing_to_copy_or_nowhere_to_write_leaves_no_trace() {
+        let (root, former, folder) = renamed("none", &[]);
+        assert_eq!(inherit(&former, &folder).unwrap(), 0);
+        assert_eq!(inherit(&root.join("missing"), &folder).unwrap(), 0);
+        assert!(!root.join("current").exists());
+
+        // 새 자리를 만들 수 없으면 오류만 돌려준다. 앞 기록은 그대로다.
+        fs::write(former.join("argos.json"), b"{}").unwrap();
+        fs::write(root.join("current"), b"file").unwrap();
+        assert!(inherit(&former, &folder).is_err());
+        assert_eq!(fs::read(former.join("argos.json")).unwrap(), b"{}");
+        assert_eq!(fs::read(root.join("current")).unwrap(), b"file");
         fs::remove_dir_all(root).unwrap();
     }
 

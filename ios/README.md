@@ -2,7 +2,7 @@
 
 [안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md) · 정본: [치트 검증판](../design/BATTLE-CANON.md#치트-검증판) · [플랫폼 폴더](../AGENTS.md#플랫폼-폴더)
 
-완성된 웹 빌드를 묶어 WKWebView로 여는 앱이다. 아이폰과 아이패드에 같은 앱을 쓴다. 게임은 웹 게임(`game-map/`, `game-mode/`)의 빌드를 그대로 쓰고, 이 폴더에는 앱을 여는 코드와 대본만 있다.
+완성된 웹 빌드를 묶어 WKWebView로 여는 앱이다. 아이폰과 아이패드에 같은 앱을 쓴다. 게임은 웹 게임(`game-map/`, `game-mode/`)의 빌드를 쓰고, 이 폴더에는 앱을 여는 코드와 대본만 있다. 홈 화면 이름은 SB 치트, 번들 ID는 `studio.sass.argos.seoulbreach.validation`이다. 묶을 때 화면에 보이는 이름을 [앱 이름](../AGENTS.md#앱-이름)으로 바꾼다.
 
 | 자리 | 하는 일 |
 | --- | --- |

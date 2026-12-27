@@ -1,12 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "LocationQuest",
+  "productName": "ARGOS Seoul Breach",
+  "mainBinaryName": "ARGOS Seoul Breach",
   "version": "0.1.0",
-  "identifier": "com.gelb2.locationquest",
+  "identifier": "studio.sass.argos.seoulbreach",
   "build": { "frontendDist": "../shell" },
   "app": {
     "windows": [
-      { "label": "main", "title": "LocationQuest", "titleBarStyle": "Transparent", "url": "game-map/home.html", "width": 1280, "height": 800, "minWidth": 960, "minHeight": 540, "fullscreen": true, "create": false }
+      { "label": "main", "title": "ARGOS: Seoul Breach", "titleBarStyle": "Transparent", "url": "game-map/home.html", "width": 1280, "height": 800, "minWidth": 960, "minHeight": 540, "fullscreen": true, "create": false }
     ],
     "security": { "capabilities": [] }
   },

@@ -54,7 +54,7 @@ import { gpuArrays, onPage } from '../gpu-arrays.js';
 import { collectionWatch } from '../collection-watch.js';
 import { tileResources } from './tile-resources.js';
 import { beginPart, dropPart, failPart, joinPart, leaveParts, settleTile } from './tile-parts.js';
-import { detailReach, makeDetailRange } from './detail-range.js';
+import { detailReach, makeDetailRange, skywardLayer } from './detail-range.js';
 import { samePaint } from './same-paint.js';
 import { limitReach } from './draw-reach.js';
 import { loadFarHan } from './far-han.js';
@@ -87,7 +87,6 @@ import { weaveQueue } from './tile-weave.js';
 import { riverSky } from './sky.js';
 import { treeKit } from './vegetation.js';
 import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, useRelief } from './relief.js';
-import { leaveMirror } from './mirror-leaves.js';
 import { sharedMirror } from './water.js';
 import { waterMirror } from './water-mirror.js';
 import { ownership } from './geometry.js';
@@ -426,7 +425,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (city && !city.far?.spanM) return farOpening = Promise.resolve();
     return farOpening = farLoads.open();
   }
-  const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.lanes, mats.deck, mats.kerb]);
+  const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.lanes, mats.deck]);
+  const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
 
   const landmarks = [];
   /** 조각 안의 좌표로 옮긴 촬영 지점. */
@@ -953,7 +953,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function join(tile, group, send, apart) {
     joinPart(tile, group);
     share(group);
-    leaveMirror(group, skyward);
+    faceSky(group);
     spans.attach(group);
     tile.group.add(group);
     reach.add(group);
