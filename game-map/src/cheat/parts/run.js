@@ -102,6 +102,7 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
   /** 셰이더를 미리 엮고, 끄면 실제로 빠지는 것이 있는지 센다. 빠지는 것이 없는 항목은 재지 않고 까닭을 적는다. */
   async function rehearse() {
     switches.look();
+    switches.ready(items.map(({ id }) => id));
     switches.counts();
     await spend(1);
     report.plain = switches.counts();

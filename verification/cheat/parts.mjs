@@ -1,6 +1,6 @@
 // 정본: [기여도 분해](../../design/BATTLE-CANON.md#기여도-분해)
 // 기여도 분해를 맥의 창 없는 브라우저로 돌린다. 차례와 끄고 켜기는 게임 안의 cheat/parts/run.js 가 하고, 여기서는 열고 결과를 적는다. 맥의 값은 아이폰과 아이패드의 값이 아니다.
-// node verification/cheat/parts.mjs [--items=1,6.flak] [--view=기본|탑뷰|가까이] [--each=2] [--extra=120] [--fell=40] [--foes=0] [--pour=dust,flak] [--shuffle=1] [--adding] [--no-escort] [--phone] [--commit=값] [--build=이름] [--out=폴더] [--port=4640]
+// node verification/cheat/parts.mjs [--items=1,6.flak] [--view=기본|탑뷰|가까이] [--each=2] [--extra=120] [--fell=40] [--foes=0] [--pour=dust,flak] [--shuffle=1] [--adding] [--no-escort] [--phone] [--at=위도,경도] [--commit=값] [--build=이름] [--out=폴더] [--port=4640]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launchGameChrome } from './chrome.mjs';
@@ -28,7 +28,7 @@ try {
   page.on('pageerror', error => outside.push(String(error.stack ?? error).slice(0, 400)));
   page.on('crash', () => { outside.push('탭이 죽음'); write(); void stop(1); });
   await page.addInitScript(run => { window.lqRun = run; }, { build: value('build') ?? 'chrome', commit: value('commit'), device: '맥 Chrome' });
-  await page.goto(`http://127.0.0.1:${port}${battlePath}&region=yongsan&at=37.566344,126.990997&clock=14:00&seed=2`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`http://127.0.0.1:${port}${battlePath}&${value('at') ? 'at=' + value('at') : 'region=yongsan&at=37.566344,126.990997'}&clock=14:00&seed=2`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__lqCheat && window.__lqCheat.state().clock > 1 && document.querySelector('#overlay').hidden, null, { timeout: 120000, polling: 250 });
   await page.evaluate(options => { void window.__lqCheat.runParts(options); }, Object.fromEntries(Object.entries(wanted).filter(([, each]) => each !== undefined)));
   // 결과를 읽는 일이 재는 구간에 끼지 않게 10초에 한 번만 읽는다.

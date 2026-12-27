@@ -109,7 +109,7 @@ async function session(kind, seed, each, course) {
   };
   // 첫 로딩에서 받는 것. 셋째 판은 서버가 답하지 못한다.
   const receive = name => async () => { say(name); await wait(30); if (seed === 3) throw new Error(name + ' 고장'); };
-  kit.mapShelf = () => ({ fetch: undefined, heard: work => work, receive: receive('묶음 받기') }); kit.mapPacks = () => ({ packs: [], known: [] });
+  kit.mapShelf = () => ({ fetch: undefined, heard: work => work, receive: receive('묶음 받기'), more: receive('더한 코스의 조각 받기') }); kit.courseTiles = async () => { say('더한 코스의 조각 고르기'); return []; }; kit.mapPacks = () => ({ packs: [], known: [] });
   kit.launchTiles = () => []; kit.receiveTiles = receive('조각 받기'); kit.receiveModules = receive('전투 스크립트 받기'); kit.receiveSurroundings = receive('둘레 파일 받기');
   kit.courseReady = async () => {};
   kit.prepareOperation = async ({ base, city, signal }) => { say('작전 자료', base, city?.id, signal); await wait(30); trip('작전 자료'); return { signal, defaults: { snapped: [900, 2700] }, releasePanel: () => say('작전 자료 놓음'), openOperation: options => kit.openOperation(options) }; };
