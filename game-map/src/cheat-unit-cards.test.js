@@ -13,7 +13,7 @@ const world = globalThis.cardWorld = {
 world.scene.add(world.enemyGroup);
 const stubs = { '/enemies/assets.js': ['crushedWrecks', 'enemyGroup', 'applyScorchedWreckMaterials'], '/units/index.js': ['fleet'], '/escort/mesh.js': ['escortMoves'], '/tank/hull.js': ['tankRoot'], '/battle/scene.js': ['camera', 'scene'] };
 const hook = registerHooks({ resolve(id, context, next) {
-  const end = /\/cheat\/gate\/(?:lod-acts|cards|unit-cards|escort-acts)\.js$/.test(context.parentURL) && Object.keys(stubs).find(each => id.endsWith(each));
+  const end = /\/cheat\/gate\/(?:lod-acts|cards|unit-cards|escort-acts|solid-order)\.js$/.test(context.parentURL) && Object.keys(stubs).find(each => id.endsWith(each));
   return end ? { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stubs[end].map(name => `export const ${name} = globalThis.cardWorld.${name};`).join('')) } : next(id, context);
 } });
 const edge = 80, [{ openLodActs }, { eyeOf, face }] = await Promise.all([import('./cheat/gate/lod-acts.js'), import('./cheat/gate/cards.js')]).finally(() => hook.deregister());
@@ -84,7 +84,7 @@ test('어느 쪽에서 보아도 그 방향에서 찍은 칸을 고르고, 판�
   assert.equal(Math.floor(face(out, place, centre, reach, above) / 8), 2); assert.ok(out.elements.every(Number.isFinite), '바로 위에서도 판이 선다');
 });
 test('그림은 켜기 전에 기종마다 한 번만 찍고, 렌더러와 원래 재질은 처음 상태로 돌아온다', t => {
-  const at = opened(t), { renderer, kinds } = at, paints = kinds.map(({ body }) => body.material);
+  const at = opened(t), { renderer, kinds } = at, { renderBufferDirect } = renderer, paints = kinds.map(({ body }) => body.material);
   at.lods.ready(new Set(['wreckCard'])); at.lods.ready(new Set(['wreckCard']));
   const strips = renderer.log.filter(({ meshes }) => meshes.some(({ material }) => Object.values(burnt).includes(material)));
   assert.equal(strips.length, 3 * 24, '탱크의 몸체와 포탑, 비행기를 스물네 방향에서 찍는다');
@@ -92,7 +92,7 @@ test('그림은 켜기 전에 기종마다 한 번만 찍고, 렌더러와 원�
   assert.ok(strips.every(({ quiet, lights }) => quiet && lights === 2), '본 화면의 빛을 쓰고 그림자 지도는 다시 그리지 않는다');
   assert.equal(new Set(strips.slice(0, 24).map(each => each.at.join())).size, 24, '방향마다 다른 칸이다');
   assert.ok(strips.every(({ meshes }) => meshes.every(({ at: place }) => place[12] > 3900)), '서 있는 그림자 밖에서 찍는다');
-  assert.deepEqual([renderer.state.target, renderer.state.colour.getHexString(), renderer.state.alpha, renderer.autoClear, renderer.shadowMap.render === renderer.shade, renderer.renderBufferDirect === renderer.send], ['screen', '123456', 1, true, true, true]);
+  assert.deepEqual([renderer.state.target, renderer.state.colour.getHexString(), renderer.state.alpha, renderer.autoClear, renderer.shadowMap.render === renderer.shade, renderer.renderBufferDirect === renderBufferDirect], ['screen', '123456', 1, true, true, true]);
   assert.deepEqual(renderer.info.render, { calls: 7, triangles: 8, points: 9, lines: 10 }, '찍은 드로우콜은 세지 않는다');
   assert.deepEqual(ids(kinds.map(({ body }) => body.material)), ids(paints));
   assert.deepEqual([at.tank, at.plane].map(({ made: { body } }) => body.material.name), ['Fused tank', 'Fused plane']);
