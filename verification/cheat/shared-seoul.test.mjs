@@ -1,9 +1,13 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { neighboursShown, verifyTileIndex } from './shared-seoul.mjs';
+import { pack } from '../../game-map/tools/pack-flight.mjs';
+import { checkTileBody, neighboursShown, verifyTileIndex } from './shared-seoul.mjs';
 
 const directory = fileURLToPath(new URL('../../game-map/public/cities/seoul/tiles/', import.meta.url));
 const published = readFileSync(directory + 'index.json');
@@ -47,4 +51,35 @@ test('맞닿은 조각이 꺼졌거나 셰이더를 기다리며 숨어 있으�
   assert.deepEqual(see([[id, tile('built', true)], ['-18_5', tile('built', true, undefined, 'far')], ['-20_6', tile('built', true)]]), [2, []]);
   assert.deepEqual(see([['-18_5', tile('built', false)], ['-20_6', tile('built', true, undefined, 'weaving')], ['-19_4', tile('built', true)]]), [3, ['-18_5', '-20_6']]);
   assert.deepEqual(see([['-18_5', tile('building', false)], ['-16_5', tile('built', false)]]), [0, []], '짓는 중인 조각과 먼 조각은 세지 않는다');
+});
+
+test('묶음의 이름과 길이·해시가 실제 파일과 같고 묶은 층은 원본과 같아야 한다', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'lq-shared-seoul-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const tiles = join(root, 'tiles');
+  mkdirSync(tiles);
+  const layer = 'tiles/street.gz', data = Buffer.from('test');
+  writeFileSync(join(root, layer), data);
+  const packs = pack(root, 'flight', [id], () => [layer]);
+  const index = edit => change((_, raw) => {
+    raw.flight = { first: 1, packs: structuredClone(packs) };
+    edit?.(raw.flight.packs[0], raw);
+  });
+  const check = edit => verifyTileIndex(published, index(edit), tiles);
+  assert.deepEqual(check().index, JSON.parse(index()));
+  for (const edit of [
+    entry => { entry.bytes++; },
+    entry => { entry.file = '../' + entry.file; },
+    entry => { entry.tiles = ['-19_6']; },
+    (entry, raw) => { raw.starts = { first: 1, packs: [entry] }; },
+    (_, raw) => { raw.unknown = '추가한 항목'; },
+  ]) assert.throws(() => check(edit), assert.AssertionError);
+  const file = join(root, packs[0].file), body = readFileSync(file);
+  const expected = { ['/game-map/cities/seoul/' + layer]: createHash('sha256').update(data).digest('hex') };
+  await checkTileBody(body, expected);
+  await assert.rejects(checkTileBody(body, { ...expected, lost: 'missing' }), /누락/);
+  body[body.length - 1] ^= 1;
+  writeFileSync(file, body);
+  assert.throws(() => check(), /조각 목록 변경/);
+  await assert.rejects(checkTileBody(body, expected), /변경/);
 });
