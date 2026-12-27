@@ -56,6 +56,8 @@ export function battleStage({ world, tiles, signal, prepare, cameras, flight, wa
       if (operation) session.prepared.deploy(operation);
       if (flown) await arrive(beat, until);
       else await warmth.staged(beat, until);
+      until.throwIfAborted();
+      await world.settleBattle();
     }), cover?.calm);
     progress(1);
   }

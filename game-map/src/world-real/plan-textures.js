@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { drawPlan, planLayout } from './terrain-mask.js';
 import { levelsOf, planLevels } from './plan-levels.js';
 import { dropOnUpload } from '../webgl-resources.js';
-import { mapBuffers, workerName } from '../mapped/buffer-pool.js';
+import { mapBuffers } from '../mapped/buffer-pool.js';
 import { roadWords } from '../mapped/road-words.js';
 import { knownWoodland, woodland } from '../mapped/woodland.js';
 import { keepCuts } from '../mapped/layer-pieces.js';
@@ -82,7 +82,7 @@ export function keepNamsanPlanWorker() {
 
 /** 작업자를 하나 만든다. 죽으면 맡았던 일을 돌려주고 `died` 를 부른다. */
 function startWorker(died) {
-  const thread = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module', name: workerName() });
+  const thread = new Worker(new URL('./plan-worker.js', import.meta.url), { type: 'module' });
   thread.onmessage = ({ data }) => {
     failures = 0;
     const job = waiting.get(data.id);
@@ -141,6 +141,12 @@ export function planHelper() {
     helping += on ? 1 : -1;
     if (!on) restHelpers();
   };
+}
+
+/** 이 스레드와 평면도 작업자들의 풀에 쌓인 빈 배열을 모두 비운다. 빌려 간 배열은 그대로 쓴다. */
+export function emptyPools() {
+  mapBuffers.clear();
+  for (const thread of [worker, ...helpers]) thread?.postMessage({ empty: true });
 }
 
 /** Lets the worker go once no plan is left to draw. */

@@ -93,3 +93,29 @@ test('압축을 풀 때 크기가 정확한 배열을 받고 잘린 자료는 �
   new DataView(wrong.buffer).setUint32(wrong.length - 4, text.length - 1, true);
   await assert.rejects(inflate(wrong));
 });
+
+test('지도의 풀은 기기와 상관없이 12MB까지, 다른 스레드로 보낼 것은 8MB까지만 쌓는다', () => {
+  mapBuffers.clear();
+  const all = Array.from({ length: 30 }, () => mapBuffers.take(2 ** 20));
+  all.forEach(buffer => mapBuffers.give(buffer));
+  assert.deepEqual([mapBuffers.held, mapBuffers.surplusHeld], [12 * 2 ** 20, 8 * 2 ** 20]);
+  mapBuffers.clear();
+  assert.deepEqual([mapBuffers.held, mapBuffers.surplusHeld, mapBuffers.free.length], [0, 0, 0]);
+});
+
+test('평면도 작업자는 비우라는 말을 받으면 제 풀을 비우고, 페이지가 보낸 넘친 버퍼는 그 뒤에도 받아 쓴다', async t => {
+  const saved = ['onmessage', 'postMessage'].map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]), answers = [];
+  t.after(() => { mapBuffers.clear(); for (const [key, was] of saved) if (was) Object.defineProperty(globalThis, key, was); else delete globalThis[key]; });
+  globalThis.onmessage = null;
+  globalThis.postMessage = data => answers.push(data);
+  await import('./world-real/plan-worker.js');
+  const send = data => globalThis.onmessage({ data }), spare = () => [new ArrayBuffer(200_000), new ArrayBuffer(300_000)];
+  mapBuffers.clear();
+  send({ id: 1, settings: {}, spare: spare() });
+  assert.equal(mapBuffers.held, 500_000);
+  send({ empty: true });
+  assert.equal(mapBuffers.held, 0);
+  send({ id: 2, settings: {}, spare: spare() });
+  assert.equal(mapBuffers.held, 500_000);
+  assert.equal(answers.length, 0);
+});
