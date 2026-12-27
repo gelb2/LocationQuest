@@ -51,18 +51,21 @@ export const waterWaves = `
       }
 `;
 
+/** 멀리서 본 강물. `high` 가 1이면(높이 물러난 자유모드) 모래톱과 깊은 골을 가까운 강물과 같은 셈으로 그린다. 0이면 밝기만 바꾼다. */
 export const waterAerial = `
-  vec3 aerialSurface(vec2 at, vec3 view, vec3 color, vec3 sun, vec3 sunColor, vec3 top, vec3 low, float dusk, float seconds, float depth, bool softDusk, vec2 relief) {
+  vec3 aerialSurface(vec2 at, vec3 view, vec3 color, vec3 sun, vec3 sunColor, vec3 top, vec3 low, float dusk, float seconds, float depth, bool softDusk, vec2 relief, float high) {
     float pixel = max(length(dFdx(at)), length(dFdy(at)));
     vec3 wave = waves(at, pixel, seconds);
     vec3 normal = normalize(vec3(wave.x * .38, 1., wave.y * .38));
     vec3 bounce = reflect(-view, normal);
     float fresnel = .03 + .92 * pow(1. - max(0., dot(view, normal)), 4.2);
-    vec3 deep = color * vec3(.62,.50,.46), shallow = color * vec3(1.65, 1.17, .74);
+    vec3 deep = color * vec3(.62,.50,.46), shallow = color * mix(vec3(1.65, 1.17, .74), vec3(1.9, 1.32, .80), high);
     vec3 bed = vec3(.18, .148, .091) * (.93 + .7 * wave.y);
-    vec3 water = mix(mix(bed, mix(shallow, deep, depth), .55 + .45 * depth), waterSky(bounce.y, top, low), fresnel);
+    float column = depth - .66 * high * relief.x;
+    vec3 body = mix(shallow, deep, mix(depth, smoothstep(.25, 1., column), high)) * (1. - .3 * high * relief.y);
+    vec3 water = mix(mix(bed, body, mix(.55 + .45 * depth, 1. - exp(-column * 3.6), high)), waterSky(bounce.y, top, low), fresnel);
     water = duskSurface(water, color, top, low, bounce.y, dusk, depth, softDusk, vec4(0.));
-    water *= 1. + .25 * relief.x - .2 * relief.y;
+    water *= 1. + mix(1., dusk, high) * (.25 * relief.x - .2 * relief.y);
     return water + sunColor * pow(max(0., dot(bounce, sun)), 110.) * (.09 + .8 * abs(wave.x));
   }`;
 
@@ -137,7 +140,7 @@ export function waterFragment(reflection) {
         if (aerial || farWater > 0.) {
           float depth = mix(.12, 1., mix(smoothstep(1., 13., shore), 1., channel));
           vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
-          distant = aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, waterDusk, timeAt, depth, aerial || softDusk, relief);
+          distant = aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, waterDusk, timeAt, depth, aerial || softDusk, relief, farWater);
         }
         if (aloft >= 1.) {
           gl_FragColor = vec4(distant, 1.);

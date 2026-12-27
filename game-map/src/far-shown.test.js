@@ -285,7 +285,7 @@ test('먼 땅 그림에서 물만 물로 가려내고, 그 자리는 가까운 �
   t.after(() => far.dispose());
   const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {\n#include <map_fragment>\n#include <opaque_fragment>\n}' };
   far.mesh.getObjectByName('Far ground').material.onBeforeCompile(shader);
-  assert.match(shader.fragmentShader, /#include <opaque_fragment>[\s\S]*aerialSurface\(farWorld/);
+  assert.match(shader.fragmentShader, /#include <opaque_fragment>[\s\S]*aerialSurface\(farWorld[^;]*vec2\(0\.\), 0\.\)/, '호수는 높이에 따라 바뀌지 않는다');
   const sky = top => ({ gradient: [top, '#888888', '#cccccc'] });
   const profile = (water, top, waterDusk) => ({ glow: 0, water, waterDusk, fog: '#cccccc', sun: { color: '#ffffff', position: [0, 1, 0] }, sky: sky(top) });
   far.light(profile('#1f5560', '#4488cc', 0));

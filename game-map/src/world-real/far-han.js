@@ -57,7 +57,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
     hanCover: { value: map },
     hanArea: { value: new THREE.Vector4(bounds[0] + ox, bounds[1] + oz, bounds[2], bounds[3]) },
     farCells: { value: 0 }, farCellCorner: { value: new THREE.Vector2() }, farCellSize: { value: size },
-    hanTime: { value: 0 }, hanLap: { value: 0 },
+    hanTime: { value: 0 }, hanHigh: { value: 0 },
     hanInner: { value: 0 }, hanOuter: { value: 0 }, hanAim: { value: new THREE.Vector2() },
   };
   const position = [], indices = [], stride = segments + 1;
@@ -111,11 +111,11 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         waterDusk: { value: 0 }, softDusk: { value: false }, materialLayers: { value: mats.detail },
       },
       vertexShader: `
-        uniform float hanLap;
+        uniform float hanHigh;
         varying vec3 point;
         void main() {
           point = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, position.y - .05 * hanLap, position.z, 1.);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, position.y - (hanHigh > 0. ? .05 : 0.), position.z, 1.);
         }`,
       fragmentShader: `
         ${visibility}
@@ -124,16 +124,16 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         uniform vec3 color, sun, sunColor, skyTop, skyLow;
         uniform float waterDusk;
         uniform bool softDusk;
-        uniform float hanTime, hanLap;
+        uniform float hanTime, hanHigh;
         uniform sampler2D materialLayers;
         ${waterSky}
         ${waterRelief}
         ${waterWaves}
         ${waterAerial}
-        // 높은 곳에서는 지은 조각 안으로 1m 겹쳐 그린다. 두 수면이 만나는 변에 하늘빛 점선이 비치지 않는다.
+        // 높은 곳에서는 조각의 변마다 1m 안쪽까지 깔아 둔다. 두 수면이 만나는 변에 하늘빛 점선이 비치지 않는다.
         bool hanEdge(vec2 at) {
-          vec2 lap = vec2(hanLap, 0.);
-          return hanLap > 0. && !(farBuilt(at + lap.xy) && farBuilt(at - lap.xy) && farBuilt(at + lap.yx) && farBuilt(at - lap.yx));
+          vec2 side = abs(fract((at - farCellCorner) / farCellSize + .5) - .5) * farCellSize;
+          return hanHigh > 0. && min(side.x, side.y) < 1.;
         }
         void main() {
           vec2 uv = hanUv(point.xz);
@@ -146,7 +146,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
                             min(hanDepth(uv + vec2(0., step.y)), hanDepth(uv - vec2(0., step.y))));
           float depth = mix(.12, 1., smoothstep(.25, .9, shore));
           vec2 relief = riverbedRelief(point.xz, smoothstep(.6, 1., shore));
-          vec3 water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, waterDusk, hanTime, depth, softDusk, relief);
+          vec3 water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, waterDusk, hanTime, depth, softDusk, relief, hanHigh);
           gl_FragColor = vec4(water, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -173,7 +173,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
   return {
     group, uniforms,
     update(target, inner, outer, shown, seconds = 0, height = 0) {
-      uniforms.hanLap.value = highAbove(height) > 0 ? 1 : 0;
+      uniforms.hanHigh.value = highAbove(height);
       group.visible = shown;
       uniforms.hanTime.value = seconds;
       uniforms.hanAim.value.set(target.x, target.z);

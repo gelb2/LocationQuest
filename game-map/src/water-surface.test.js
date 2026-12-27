@@ -154,7 +154,10 @@ test('서울의 한강 밖 하천은 한강 한가운데의 물색 쪽으로 당
       for (const [deep, far] of distant(height)) assert.equal(far, deep ? share : 0, `${height}`);
     water.dispose();
   } finally { globalThis.document = document; }
-  for (const source of [waterFragment(true), waterFragment(false)]) assert.equal(source.match(/, 1\., channel\)/g).length, 2);
+  for (const source of [waterFragment(true), waterFragment(false)]) {
+    assert.equal(source.match(/, 1\., channel\)/g).length, 2);
+    assert.match(source, /aerialSurface\(position,[^;]*relief, farWater\)/, '모래톱은 자유모드의 눈 높이만큼만 가까운 물의 셈으로 옮겨 간다');
+  }
 });
 
 test('서울의 하천은 제 높이에 놓인 거울을 읽고, 광주시의 개울은 하늘만 비춘다', () => {
