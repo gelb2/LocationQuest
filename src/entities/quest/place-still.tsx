@@ -1,11 +1,12 @@
 import type { Spot } from './distance'
 import { spotStills } from './spot-stills'
+import { spotStillsBefore } from './spot-stills-before'
 import { placeMaps } from './place-maps'
 import { placeStills } from './place-stills'
 
 function picture(place = '', spot?: Spot) {
-  const exact = spot && spotStills[spot.latitude.toFixed(6) + ',' + spot.longitude.toFixed(6) + '/' + place]
-  return exact ?? placeStills[place]
+  const key = spot && spot.latitude.toFixed(6) + ',' + spot.longitude.toFixed(6) + '/' + place
+  return (key && (spotStills[key] ?? spotStillsBefore[key])) || placeStills[place]
 }
 
 export function stillFile(place = '', spot?: Spot) {
