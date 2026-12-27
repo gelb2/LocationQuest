@@ -276,7 +276,7 @@ function shops(m, faces) {
 }
 
 export function l7Myeongdong(lib, place) {
-  const m = new Mason(lib, place), stone = m.finish('stone-large', '#dddcd6', .22, .25);
+  const m = new Mason(lib, place), stone = m.finish('stone-large', '#fcfeff', .22, .25);
   lobby(m, stone);
   soffit(m, wing, 4.9, stone);
   const walls = sides(wing), shadow = m.finish('metal-rib', '#393c42');
