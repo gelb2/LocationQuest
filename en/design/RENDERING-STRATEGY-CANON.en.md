@@ -69,6 +69,7 @@ This is an absolute rule (user directive, 2026-12-28). Every object placed in th
 | Parked and moving cars | 50, 66 px | Below 24 px | 250 m |
 | Trees | | 42 m on phones, 57 m on desktop | 560 m. Seen from above in standard mode, 1,120 m from the point being viewed |
 | Distant ridges | A ring of 20 rows × 384 columns from 540 m (780 m in standard mode) | 1024×2 data from 4,000 m | 20,000 m. Not drawn from above, or when the camera looks down more than 26° (33° in standard mode) |
+| Sky | | From 0 m: one picture baked when the world opens | None. Drawn after opaque objects and hidden by depth |
 | Explosions, smoke, fire | One read below 48 px | Below 16 px | Size and number unchanged |
 
 Why the ridges do not end at 560 m: they are scenery like the sky, not objects in the battle area, and Bugaksan must rise above the horizon behind Gwanghwamun. All four conditions apply to them as to every other kind. Occlusion is tested for each of 16 compass sectors.
@@ -85,7 +86,7 @@ User instructions (2026-12-28), translated:
 
 > Hard-code a script so that a missing occlusion culling is a compile error.
 
-- Distances and pixel sizes live only in [the rules table](../../game-map/src/shared/draw-rules.js). Drawing code reads a kind by name from `drawRules({ battle, touch })` and chooses its stage with `stageOf`. Battle and explore, handheld and desktop each have their own values.
+- Distances and pixel sizes live only in [the rules table](../../game-map/src/shared/draw-rules.js). Drawing code reads a kind by name from `drawRules({ battle, touch })` and chooses its stage with `stageOf`. Battle and explore, handheld and desktop each have their own values. A kind that never appears in a view is marked `absent` there.
 - Occlusion is tested with `coveredByBuildings` in `shared/building-cover.js`. Its values are `cover` in the same table.
 - [The condition check](../../verification/check-draw-rules.mjs) is `npm run check:draw-rules`. It reads the syntax tree of all code reached by imports from the map and battle entry files, prints one line for each missing kind or place, and fails. Words such as `npm run check:draw-rules -- tree street-rails` show only the lines that contain them.
 - Each kind needs code that reads its LOD, impostor and limit from the table, an impostor mesh, and code that calls `coveredByBuildings`. A name in the table alone is an error. Write the kind literally, as in `rules.enemy`.
