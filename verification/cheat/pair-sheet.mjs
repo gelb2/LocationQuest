@@ -3,10 +3,10 @@
 const tenth = value => +value.toFixed(1), mean = (list, key) => tenth(list.reduce((all, each) => all + each[key], 0) / list.length);
 
 export function pairSheet(runs) {
-  const lines = ['| 차례 | 판 | 구간 | 초당 | 가운데 ms | p95 | 느린 5% 평균 | 최대 | 메인 스레드 계산 ms | 그중 그리기 부름 ms | 드로우콜 | 적 | 잔해 | 새 셰이더 | 기기의 열 |', '|' + ' --- |'.repeat(15)], parts = new Map();
+  const lines = ['FPS 표시: ' + runs.map(({ build, told }, i) => `${i + 1} ${build} ${told?.['FPS 표시'] ?? '기록 없음'}`).join(' · '), '', '| 차례 | 판 | 구간 | 초당 | 가운데 ms | p95 | 느린 5% 평균 | 최대 | 메인 스레드 계산 ms | 그중 그리기 부름 ms | 드로우콜 | 적 | 잔해 | 새 셰이더 | 기기의 열 |', '|' + ' --- |'.repeat(15)], parts = new Map();
   for (const [i, { build, told, app }] of runs.entries()) {
     const heat = app?.device ?? [], warm = heat.length ? [...new Set(heat.map(each => each.heat))].join('→') + (heat.some(each => each.lowPower) ? ' 저전력' : '') : '';
-    if (!told?.phases?.length) { lines.push(`| ${i + 1} | ${build} | 재지 못함 | ${told?.problem ?? '결과가 없습니다'} |`); continue; }
+    if (!told?.phases?.length || told.problem) { lines.push(`| ${i + 1} | ${build} | 재지 못함 | ${told?.problem ?? '결과가 없습니다'} |`); continue; }
     for (const phase of told.phases) {
       lines.push(`| ${i + 1} | ${build} | ${phase.name} | ${phase.fps} | ${phase.median} | ${phase.p95} | ${phase.slow5} | ${phase.max} | ${phase.work} | ${phase.draw} | ${phase.calls} | ${phase.foes} | ${phase.wrecks} | ${phase.shaders} | ${warm} |`);
       const key = build + ' ' + phase.name;

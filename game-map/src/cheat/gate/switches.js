@@ -11,6 +11,7 @@ import { openCutActs } from './cut-acts.js';
 import { openFilmActs } from './film-acts.js';
 import { openGlowActs } from './glow-acts.js';
 import { openLeanActs } from './lean-acts.js';
+import { openLodActs } from './lod-acts.js';
 import { openShadowReads } from './shadow-reads.js';
 import { isSky } from './sky-last.js';
 
@@ -81,9 +82,15 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
     function blank() { return { frames: 0, hide: {}, acts: {}, cheap: {}, seen: {} }; }
     const add = (table, name, n = 1) => { table[name] = (table[name] ?? 0) + n; }, count = (name, n) => add(tally.acts, name, n);
     const film = openFilmActs(renderer, acts, count), doing = openActs({ battle, renderer, navigation, shadows, acts, count });
-    // 셰이더 글만 바꾸는 것은 아래의 끼어들기보다 먼저 끼어들어, 실제로 보내는 명령만 받는다.
-    const texts = [openCutActs(renderer, acts, count), openGlowActs(renderer, acts, count), openLeanActs({ renderer, battle, acts, count, root: () => scene.parent })], lean = texts.at(-1);
-    const reads = openShadowReads({ renderer, acts, count, root: () => scene.parent });
+    const kit = { renderer, battle, acts, count, sorting, root: () => scene.parent };
+    // 셰이더 글과 그리는 순서만 바꾸는 것은 아래의 끼어들기보다 먼저 끼어들어, 실제로 보내는 명령만 받는다.
+    const cuts = openCutActs(renderer, acts, count);
+    const glows = openGlowActs(renderer, acts, count);
+    const lean = openLeanActs(kit);
+    const lods = openLodActs(kit);
+    const reads = openShadowReads(kit);
+    // 뒤에 연 것이 먼저 닫힌다.
+    const texts = [cuts, glows, lean, lods];
     const plain = { begin: drawn.begin, picture: battle.picture, render: renderer.render, send: renderer.renderBufferDirect };
 
     // 전투의 물체: 게임이 한 장마다 새로 만드는 납작한 목록에서 뺀다. 본 그림, 거울, 유닛 그림자가 모두 이 목록을 읽고 다음 장에는 저절로 되돌아온다.
@@ -94,8 +101,11 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       tally.frames++;
       doing.held();
       if (acts.has('lamps')) doing.darken();
-      if (!hide.size && !away.size) return;
-      const list = scene.children;
+      if (hide.size || away.size) thin(scene.children);
+      lods.frame(scene.children);
+    }
+    /** 끈 종류를 목록에서 뺀다. */
+    function thin(list) {
       let kept = 0;
       sorting.wrecks();
       for (let i = 0; i < list.length; i++) {
@@ -144,7 +154,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       return draw(from, camera, ...rest);
     }
     function onScreen(...all) { const was = screen; screen = true; try { return plain.render.apply(renderer, all); } finally { screen = was; } }
-    function picture() { gunning = true; try { return plain.picture.call(battle); } finally { gunning = false; } }
+    function picture() { gunning = true; try { return plain.picture.call(battle); } finally { gunning = false; lods.drawn(); } }
 
     Object.assign(renderer, { render, renderBufferDirect: send });
     drawn.begin = begin; battle.picture = picture;
@@ -171,12 +181,16 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       counts() {
         const { frames, ...tables } = tally, share = table => Object.fromEntries(Object.entries(table).map(([name, n]) => [name, +(n / Math.max(1, frames)).toFixed(2)]));
         tally = blank();
-        return { frames, farOff: doing.farOff(), ...Object.fromEntries(Object.entries(tables).map(([name, table]) => [name, share(table)])) };
+        return { frames, farOff: doing.farOff(), lod: lods.told(), ...Object.fromEntries(Object.entries(tables).map(([name, table]) => [name, share(table)])) };
       },
       /** 장면을 다시 훑는다. 전투가 자리를 잡은 뒤에 부른다. */
       look: () => sorting.look(),
-      /** 이 판에 없는 스위치인가. 끌 종류가 장면에 하나도 없고 멈출 일도 없는 것이다. */
-      missing(id) { const { hide: kindsOf = [], acts: own = [], cheap: flat = [] } = switchOf(id); return ![...kindsOf, ...flat].some(kind => passing.has(kind) || sorting.present.has(kind)) && !own.some(name => reads.has(name) ?? lean.has(name) ?? doing.has(name)); },
+      /** 이 판에 없는 스위치인가. 끌 종류가 장면에 하나도 없고 멈출 일도 없는 것이다. 까닭을 따로 적은 항목(`none`)은 그 까닭을 준다. */
+      missing(id) {
+        const { hide: kindsOf = [], acts: own = [], cheap: flat = [], none } = switchOf(id);
+        const shown = [...kindsOf, ...flat].some(kind => passing.has(kind) || sorting.present.has(kind));
+        return none ?? (!shown && !own.some(name => reads.has(name) ?? lean.has(name) ?? lods.has(name) ?? doing.has(name)));
+      },
       get strays() { return Object.fromEntries([...sorting.strays].sort((a, b) => b[1] - a[1]).slice(0, 40)); },
       close() {
         this.set([]);
