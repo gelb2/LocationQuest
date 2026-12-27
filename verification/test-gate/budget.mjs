@@ -24,19 +24,24 @@ export const mac = { line: 15, main: 10, webgl: 7, gpu: 9, calls: 450, triangles
 export const riverside = { water: 1.5 };
 
 const round = n => Math.round(n * 100) / 100;
+const counted = [['calls', '드로우콜'], ['triangles', '트리스']];
 /**
- * 가장 느린 구간의 값을 예산과 견준다. `total` 은 환산한 한 장 ms, `parts` 는 항목 → { ms, low } 이고 `low` 는 95% 구간의 아래 끝이다.
+ * 가장 느린 구간의 값을 예산과 견준다. `total` 은 환산한 한 장 ms, `frame` 은 가장 많은 구간의 { calls, triangles }, `parts` 는 항목 → { ms, low, calls, triangles } 이고 `low` 는 95% 구간의 아래 끝이다.
  * 흔들림보다 크게 넘은 항목(아래 끝도 예산 위)은 불합격, 값만 넘은 항목은 경고, 없는 항목은 안 잼이다. 넘은 ms가 큰 것부터 적는다.
+ * 드로우콜과 트리스는 세는 값이라 넘으면 바로 불합격이고 `crowded` 에 적는다. 항목의 값은 켠 바퀴에서 끈 바퀴를 뺀 수다. 상한이 0인 칸(후처리의 트리스)은 정하지 않은 것이라 견주지 않는다.
  */
-export function judge({ total, parts = {}, river = false }) {
-  const over = [], warn = [], missing = [];
+export function judge({ total, frame = {}, parts = {}, river = false }) {
+  const over = [], warn = [], missing = [], crowded = [];
+  const crowd = (name, limits, found) => { for (const [key, what] of counted) { const sum = found.reduce((all, each) => all + (each?.[key] ?? NaN), 0); if (!Number.isFinite(sum)) missing.push(`${name}의 ${what}`); else if (limits[key] && sum > limits[key]) crowded.push({ name, what, budget: limits[key], count: Math.round(sum), by: Math.round(sum - limits[key]) }); } };
+  crowd('한 장', phone, [frame]);
   for (const item of items) {
     const found = item.ids.map(id => parts[id]), limit = river && item.ids.includes('water') ? riverside.water : item.ms;
     if (found.some(each => !Number.isFinite(each?.ms))) { missing.push(item.name); continue; }
     const ms = round(found.reduce((sum, each) => sum + each.ms, 0)), low = found.reduce((sum, each) => sum + (each.low ?? each.ms), 0), by = round(ms - limit);
     if (by > 0) (low > limit ? over : warn).push({ name: item.name, budget: limit, ms, by });
+    crowd(item.name, item, found);
   }
   for (const list of [over, warn]) list.sort((a, b) => b.by - a.by);
   const late = Number.isFinite(total) ? Math.max(0, round(total - phone.line)) : undefined;
-  return { ok: late === 0 && !over.length && !missing.length, late, over, warn, missing };
+  return { ok: late === 0 && !over.length && !crowded.length && !missing.length, late, over, warn, crowded, missing };
 }

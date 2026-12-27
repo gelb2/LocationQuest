@@ -3,7 +3,8 @@
 // 켜거나 재지 않는다. 회차는 round.mjs 가 돌린다.
 import { createReadStream, rmSync } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { solve } from '../../game-map/src/cheat/parts/fit.js';
+import { litAt, solve } from '../../game-map/src/cheat/parts/fit.js';
+import { median } from '../../verification/test-gate/middle.mjs';
 import { run } from './local.mjs';
 import { find, tree } from './trace.mjs';
 
@@ -83,7 +84,7 @@ export function perFrame(report, trace, took, spans = plain(report)) {
 }
 export const weighed = list => (from, to) => list.reduce((sum, [time, weight]) => time >= from && time < to ? sum + weight : sum, 0);
 /** `n` 번째 바퀴의 구간별 값. 메인 계산, 드로우콜, 삼각형은 추적기를 끈 바퀴의 것이고, `web` 과 `chip` 은 같은 차례의 바퀴를 저마다의 기록에서 읽은 것이다. */
-export const sectionsOf = (report, web, chip, n) => { const span = plain(report)[n]; return legsOf(report).map(([name]) => ({ name, main: span?.phases[name].cpu ?? null, webgl: web.parts[name], gpu: chip.parts[name], calls: span?.phases[name].calls ?? null, triangles: span?.phases[name].triangles ?? null })); };
+export const sectionsOf = (report, web, chip, n) => { const span = plain(report)[n]; return legsOf(report).map(([name]) => ({ name, main: span?.phases[name].cpu ?? null, webgl: web.parts[name], gpu: chip.parts[name], calls: span?.phases[name].calls ?? null, triangles: span?.phases[name].triangles ?? null, script: span?.phases[name].script ?? null, mean: span?.phases[name].mean ?? null })); };
 
 /** 기록 하나에서 표를 내보내 읽는다. 읽은 뒤 XML 은 지운다. */
 export async function read(trace, schema, take) {
@@ -99,5 +100,13 @@ export function costsOf(spans, ids, value) {
   const taken = spans.map(span => ({ ...span, cost: value(span) })).filter(({ cost }) => Number.isFinite(cost)), solved = solve(taken, ids, 'cost', [], false);
   const bottom = taken.filter(({ kind }) => kind === 'all').map(({ cost }) => cost), least = Math.min(...bottom);
   return { ...Object.fromEntries(ids.map(id => [id, solved.parts?.[id] && { value: solved.parts[id].value, low: solved.parts[id].low }])), floor: bottom.length ? { value: bottom.reduce((sum, n) => sum + n, 0) / bottom.length, low: least } : undefined };
+}
+/** 항목마다 켠 바퀴에서 끈 바퀴를 뺀 드로우콜과 트리스. 적의 수가 바퀴마다 달라 생기는 차이는 모든 회차의 가운데값으로 거른다. 네 번보다 적게 껐으면 못 센 것이다. `floor` 는 모두 끈 바퀴의 수다. */
+export function countsOf(reports, ids) {
+  const of = (id, key) => {
+    const list = reports.flatMap(({ spans }) => spans.filter(({ kind, off }) => id === 'floor' ? kind === 'all' : kind === 'one' && off[0] === id).map(span => id === 'floor' ? span[key] : (litAt(spans.filter(({ kind, lap }) => kind === 'base' && lap === span.lap), span, key) ?? NaN) - span[key])).filter(Number.isFinite);
+    return list.length >= 4 ? median(list) : undefined;
+  };
+  return Object.fromEntries([...ids, 'floor'].map(id => [id, { calls: of(id, 'calls'), triangles: of(id, 'triangles') }]));
 }
 export const lapValue = (report, time, took) => span => { const { laps, parts } = perFrame(report, time, took, [span]); if (!laps) return NaN; const frames = legsOf(report).map(([name]) => span.phases[name].frames); return legsOf(report).reduce((sum, [name], i) => sum + (parts[name] ?? 0) * frames[i], 0) / frames.reduce((sum, n) => sum + n, 0); };

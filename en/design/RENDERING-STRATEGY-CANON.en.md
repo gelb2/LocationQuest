@@ -29,7 +29,7 @@ The user's instruction: the absolute floor on iPhone, iPad, and Galaxy is 40 fra
 - **Measure in the cheat build.** In one battle, measure while using the top view, the close view, camera turns, menu and button presses, weapon fire, and destruction (user instruction, 2026-12-28). Judge by the slowest section. A still camera or an overall average is not a pass. [Cheat build stress test](../../verification/cheat/stress.mjs)
 - **Read the values from Instruments recordings (user instruction, 2026-12-28).** Measure iPhone and iPad in the simulator on a Mac and [convert to device values](#converting-simulator-values-to-device-values). Measure the Mac directly in the Mac app. Run a control pass without the tracer, Time Profiler, Metal System Trace, and Allocations with Leaks under the same conditions. The game runs in WebKit's web process and GPU process, not in the app process, so read those two. State the device, the build, what was being done, and the recording file with every frame rate. [Round tool](../../ios/scripts/round.mjs) · [Recording tool](../../ios/scripts/trace.mjs)
 - **A 40 reached by lowering quality is not a pass.** Discard a build that reduces resolution, textures, water detail, or the size, count, color, or motion of effects. [Reducing graphics quality](#reducing-graphics-quality)
-- **Do not release an unmeasured build.** The [release gate](../../verification/test-gate/gate.mjs) stops a build when the converted iPhone or iPad value is missing or below 40. The Galaxy floor is also 40, but Galaxy is recorded as not measured, because the user told the team not to measure it (2026-12-27).
+- **Do not release an unmeasured build.** The [release gate](../../verification/test-gate/gate.mjs) stops a build when the converted iPhone or iPad value is missing or below 40. The city center has no river, so iPhone also needs a round driven at Hangang Park (`--river`). The Galaxy floor is also 40, but Galaxy is recorded as not measured, because the user told the team not to measure it (2026-12-27).
 - 40 is the discard line. The target stays 60 on every device, and the [order of frame rate work](#order-of-frame-rate-work) continues after a build passes 40.
 
 v1.0.72, measured on 2026-12-27, ran at 37.0 frames per second on an iPhone Air after 40 buildings were destroyed, which is below the floor.
@@ -138,9 +138,10 @@ Antigravity set these on 2026-12-28. Times are ms converted to the device. iPhon
 - **The pass line is 20 ms.** 40 fps is 25 ms, but in one phase the converted value came out 19% shorter than the iPhone's own, so the line is cut at 25 × 0.81.
 - **`Not settled` means the 95% interval crosses zero.** With all twelve items off, 16.7 ms was left. That value is held at the 60 Hz screen period, so it does not show the real amount of work. The first round measures it without waiting time.
 - **There is no separate table per phase.** The slowest phase is compared with this table. The phase with menus open must also be within 20 ms. Next to the Han River, water may use 1.5 ms while the total holds.
-- **The Mac is measured directly.** At 1920×1080: 15.0 ms per frame, 10.0 ms on the web main thread, 7.0 ms on the WebGL thread, 9.0 ms on the GPU, 450 draw calls, and 1000k triangles.
+- **The Mac is measured directly.** At 1920×1080: 15.0 ms per frame, 10.0 ms on the web main thread, 7.0 ms on the WebGL thread, 9.0 ms on the GPU, 450 draw calls, and 1000k triangles. On the Mac the main thread, the WebGL thread, and the GPU overlap, so the longest of the three counts as the frame. The main thread includes time spent waiting for WebGL to answer and excludes time spent waiting for the display (session decision). The frame rate counted from the frames shown on screen must also be at least 60.
 
 - **Going over fails.** A frame over the pass line fails. An item that is over by more than the measurement wobble (the lower end of its 95% interval is above the budget) also fails, whatever the total is. If only the value is over and the lower end is within budget, it is listed as a warning. A session chose the rule for items.
+- **Exceeding the draw calls or triangles also fails.** For the frame, the count of the busiest phase is compared with the cap. For an item, the count with it off is subtracted from the count with it on. These are counts, so no allowance is made for error; the median over laps removes differences caused by the number of enemies. A value that could not be counted is `not measured` and does not pass. Cells marked `-` are not compared.
 - **New graphics fit in what is left.** A new model, effect, or decoration spends from its item's budget. If nothing is left, reduce the same item first. Do not borrow from another item.
 - **Do not raise a budget to pass.** The numbers live in one [budget file](../../verification/test-gate/budget.mjs), read by both the check and the table.
 
@@ -151,6 +152,8 @@ node ios/scripts/pack.mjs --builds=NAME=BUILD_FOLDER --files=list.json --around=
 node ios/scripts/build.mjs --for=simulator
 node ios/scripts/round.mjs "sim:iPhone Air" --build=NAME
 node ios/scripts/round.mjs "sim:iPad Air 13-inch (M4)" --build=NAME
+node ios/scripts/round.mjs "sim:iPhone Air" --build=NAME --river
+node ios/scripts/round.mjs mac --build=NAME
 ```
 
 1. **Choose one build.** Use one committed cheat build. If several fixes are in progress, measure the merged build.

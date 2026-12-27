@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { items, phone } from './budget.mjs';
 import { floorChecks, floorOf, judgeRow } from './rules.mjs';
-import { bench, judged, judgeScaled, onDevice, scales, shortfall, slowest } from './scale.mjs';
+import { bench, judged, judgeScaled, onDevice, scales, shortfall, slowest, spots } from './scale.mjs';
 import { addedOf, partOf, sheetOf, splitOf, spread, verdictOf } from './verdict.mjs';
 
 // 아이폰 에어에서 2026-12-28 에 잰 d8(e6dabf67d)의 모두 켠 바퀴 열여섯 번. [구간, 아이폰의 한 장 ms, 아이폰의 계산 ms, 드로우콜, 맥의 계산 ms, 맥의 GPU ms].
@@ -15,7 +15,7 @@ const between = (3.13 + 4.54) / 2, d8 = [
 // 드로우콜 하나에 WebGL 스레드가 쓴 ms. 아이폰의 다른 회차 cpu-1(7e04514ad, 열이 오른 탑뷰)에서 한 장 11.88ms, 드로우콜 2,463번이었다.
 const perCall = 11.88 / 2463, lap = d8.map(([name, , , calls, main, gpu]) => ({ name, main, webgl: calls * perCall / scales.iphone.cpu, gpu, calls, triangles: 2e6 }));
 // 같은 회차의 회귀값과 95% 구간의 아래 끝(아이폰의 ms). 나머지 항목은 예산 안으로 둔다.
-const inside = Object.fromEntries(items.flatMap(item => item.ids.map(id => [id, { ms: item.ms / item.ids.length / 2, low: 0 }]))), fits = { ...inside, walls: { ms: 6.1, low: 4.71 }, enemies: { ms: 5.65, low: 4.23 }, film: { ms: 3.24, low: 1.83 }, effects: { ms: 2.72, low: 1.39 }, ground: { ms: 2.24, low: .95 }, escort: { ms: 1.48, low: .14 }, far: { ms: 1.63, low: .23 } };
+const inside = Object.fromEntries(items.flatMap(item => item.ids.map(id => [id, { ms: item.ms / item.ids.length / 2, low: 0, calls: 1, triangles: 100 }]))), fits = { ...inside, ...Object.fromEntries([['walls', 6.1, 4.71], ['enemies', 5.65, 4.23], ['film', 3.24, 1.83], ['effects', 2.72, 1.39], ['ground', 2.24, .95], ['escort', 1.48, .14], ['far', 1.63, .23]].map(([id, ms, low]) => [id, { ...inside[id], ms, low }])) };
 
 test('아이폰 배수는 같은 판을 두 기기에서 잰 짝의 가장 큰 비율이고, 셈은 여섯 구간을 적은 비율보다 더 짧게 맞히지 않는다', () => {
   assert.ok(scales.iphone.cpu >= Math.max(...d8.map(([, , cpu, , main]) => cpu / main)) - .001);
@@ -34,13 +34,17 @@ test('d8 은 불합격이고, 넘은 항목은 벽, 적과 잔해 차례다', ()
   assert.deepEqual(verdict.over.map(({ name }) => name), ['벽과 지붕', '적과 잔해']);
   assert.equal(verdict.slow[0].name, '멀리');
   assert.match(lines[0], /불합격/); assert.match(lines[1], /^- 구간 멀리: 41\.\dms/);
+  assert.ok(lines.some(line => line.startsWith('- 한 장 드로우콜: 2,040, 상한 360보다')) && lines.some(line => line.startsWith('- 한 장 트리스: 2,000,000')));
   assert.match(lines.find(line => line.startsWith('- 항목')), /벽과 지붕: 6\.10ms, 예산 3\.2ms보다 2\.90ms 넘음/);
   assert.ok(lines.some(line => line.startsWith('| 첫 바퀴 멀리')) && lines.some(line => /게임 규칙 3\.00ms, 그리기 명령 5\.00ms/.test(line)) && lines.some(line => /이어서 끊긴 장 2장/.test(line)));
 });
-const light = lap.map(part => ({ ...part, main: 3, webgl: 2, gpu: 2 })), four = [light, light, light, light];
+const light = lap.map(part => ({ ...part, main: 3, webgl: 2, gpu: 2, calls: 300, triangles: 6e5 })), four = [light, light, light, light];
 test('모두 예산 안이어야 합격이고, 못 잰 칸이 있으면 합격이 아니다', () => {
   assert.equal(verdictOf('iphone', four, inside).pass, true);
   assert.equal(verdictOf('iphone', four, fits).pass, false);
+  const heavy = light.map((part, i) => i ? part : { ...part, calls: 400 });
+  assert.equal(verdictOf('iphone', [heavy, light, light, light], inside).pass, true, '한 바퀴만 튄 것은 가운데값에서 빠진다');
+  const many = verdictOf('iphone', [heavy, heavy, heavy, light], inside); assert.equal(many.pass, false); assert.match(sheetOf('iphone', many), /- 한 장 드로우콜: 400, 상한 360보다 40 많음/);
   assert.equal(verdictOf('iphone', four).missing.length, items.length);
   assert.equal(verdictOf('iphone', four.slice(1), inside).pass, false);
   const hole = verdictOf('iphone', [light, light, light, light.map((part, i) => i ? part : { ...part, gpu: null })], inside);
@@ -55,7 +59,7 @@ test('맥에서 잰 항목의 몫을 기기의 ms 로 바꾸고, 두 판의 늘�
 });
 test('관문은 환산값을 다시 셈하고, 소프트웨어로 그렸거나 그림 크기와 맥이 다르면 거절한다', () => {
   const runs = Array(4).fill(slowest(scales.iphone, light)), row = { check: 'floor/iphone', verdict: 'pass', value: runs[0], production: null, runs, productionRuns: [], evidence: ['one.json'], why: '' };
-  const raw = { check: row.check, verdict: 'pass', runs, productionRuns: [], parts: inside, scaled: { bench, renderer: 'gpu', picture: [1440, 663], meter: true, rounds: [light, light, light, light] } };
+  const raw = { check: row.check, verdict: 'pass', runs, productionRuns: [], parts: inside, river: false, place: spots.city, scaled: { bench, renderer: 'gpu', picture: [1440, 663], meter: true, rounds: [light, light, light, light] } };
   const say = json => { const found = []; judgeRow((at, why) => found.push(why), '', row, floorChecks['floor/iphone'], () => ({ exists: true, inside: true, fresh: true, json })); return found.join(); };
   const scaled = more => say({ ...raw, scaled: { ...raw.scaled, ...more } });
   assert.equal(say(raw), '');
@@ -66,9 +70,15 @@ test('관문은 환산값을 다시 셈하고, 소프트웨어로 그렸거나 �
   assert.match(scaled({ rounds: [lap, light, light, light] }), /다시 셈한/);
   assert.match(say({ ...raw, scaled: undefined }), /구간별 값이 없음/);
   assert.match(say({ ...raw, parts: {} }), /항목을 재지 않았는데/);
-  const none = { ms: 0, low: 0, none: true };
+  const none = { ms: 0, low: 0, calls: 0, triangles: 0, none: true };
   assert.equal(say({ ...raw, parts: { ...inside, water: none } }), '');
-  assert.match(say({ ...raw, river: true, parts: { ...inside, water: none } }), /물이 장면에 없음/);
+  const beside = { ...raw, check: 'floor/iphone-river', river: true, place: spots.river }, wet = json => { const found = []; judgeRow((at, why) => found.push(why), '', { ...row, check: json.check }, floorChecks['floor/iphone-river'], () => ({ exists: true, inside: true, fresh: true, json })); return found.join(); };
+  assert.equal(wet(beside), '');
+  assert.match(wet({ ...beside, parts: { ...inside, water: none } }), /물이 장면에 없음/);
+  assert.match(wet({ ...beside, place: spots.city }), /한강 옆에서 재지 않음/); assert.match(say({ ...raw, river: true, place: spots.river }), /도심에서 재지 않음/);
+  const thick = Array(4).fill(light.map(part => ({ ...part, calls: 361 }))); assert.match(scaled({ rounds: thick }), /상한을 넘었는데 통과로 적음: 한 장 드로우콜/);
+  assert.match(say({ ...raw, parts: { ...inside, walls: { ...inside.walls, triangles: 150_001 } } }), /벽과 지붕 트리스/);
+  assert.match(scaled({ rounds: Array(4).fill(light.map(({ calls, ...part }) => part)) }), /한 장의 드로우콜/);
   assert.match(say({ ...raw, parts: { ...inside, walls: none } }), /물이 아닌 항목을/);
   assert.match(say({ ...raw, parts: fits }), /예산을 넘긴 항목이 있는데 통과로 적음: 벽과 지붕, 적과 잔해/);
   const other = []; judgeScaled((at, why) => other.push(why), '', { check: 'floor/desktop' }, raw); assert.match(other.join(), /환산으로 재지 않는/);

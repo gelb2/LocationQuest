@@ -1,7 +1,7 @@
 // 정본: [성능 예산과 시뮬레이터 회차](../../design/RENDERING-STRATEGY-CANON.md#성능-예산과-시뮬레이터-회차)
 // 시뮬레이터 회차의 판정과 표. 파일을 읽지 않는 셈만 둔다. 예산은 budget.mjs, 배수는 scale.mjs 에 있고 회차는 ios/scripts/round.mjs 가 돌린다.
 import { judge, items as budgets, phone } from './budget.mjs';
-import { median } from './rules.mjs';
+import { busiest, median } from './middle.mjs';
 import { onDevice, scales, slowest } from './scale.mjs';
 
 const keys = ['main', 'webgl', 'gpu'], whole = part => keys.every(key => Number.isFinite(part?.[key]) && part[key] > 0);
@@ -22,8 +22,8 @@ export const sectionsOver = (id, laps) => (laps[0] ?? []).map(({ name }, i) => {
 export function verdictOf(id, laps, parts = {}, { river = false } = {}) {
   const sections = sectionsOver(id, laps), full = laps.length > 0 && laps.every(lap => lap.length === 6 && lap.every(whole)), missing = sections.filter(({ holes }) => holes).map(({ name }) => '구간 ' + name);
   if (laps.length < 4) missing.push(`바퀴 ${laps.length}번(네 번이 있어야 한다)`);
-  const told = judge({ total: full ? Math.max(...sections.map(({ ms }) => ms)) : undefined, parts, river });
-  return { sections, slow: sections.filter(({ over }) => over > 0).sort((a, b) => b.over - a.over), parts, over: told.over, warn: told.warn, missing: [...missing, ...told.missing], runs: full ? laps.map(lap => slowest(scales[id], lap)) : [], pass: told.ok && !missing.length };
+  const told = judge({ total: full ? Math.max(...sections.map(({ ms }) => ms)) : undefined, frame: { calls: busiest(laps, 'calls'), triangles: busiest(laps, 'triangles') }, parts, river });
+  return { sections, slow: sections.filter(({ over }) => over > 0).sort((a, b) => b.over - a.over), parts, over: told.over, warn: told.warn, crowded: told.crowded, missing: [...missing, ...told.missing], runs: full ? laps.map(lap => slowest(scales[id], lap)) : [], pass: told.ok && !missing.length };
 }
 /** 장 간격의 p50, p95, p99, 가장 긴 장, 이어서 끊긴 장의 수. `period` 는 화면 주기이고 그 1.5배를 넘으면 끊긴 장이다. 맥에서 잰 값이라 기기의 값으로 읽지 않는다. */
 export function spread(gaps, period = 1000 / 60) {
@@ -41,19 +41,20 @@ export function splitOf(shares) {
 
 const cent = (value, digits = 1) => Number.isFinite(value) ? value.toFixed(digits) : '안 잼', count = value => Number.isFinite(value) ? Math.round(value).toLocaleString('en-US') : '안 잼';
 /** 사람이 읽는 표. 넘은 것이 맨 위에 온다. `more` 는 회차에 딸린 것이다: first(첫 바퀴의 구간), split, spread, work95(바퀴마다의 p95 가운데 가장 큰 메인 계산), mixing(화면 합성의 GPU), tracing. */
-export function sheetOf(id, { sections, slow, parts, over, warn, missing, runs, pass }, { first, split, spread: gaps, work95, mixing, tracing = [] } = {}) {
+export function sheetOf(id, { sections, slow, parts, over, warn, crowded, missing, runs, pass }, { first, split, spread: gaps, work95, mixing, tracing = [] } = {}) {
   const lines = [`${scales[id].name}(시뮬레이터 환산): ${pass ? '합격' : '불합격'}${runs.length ? `, 가장 느린 구간 초당 ${cent(median(runs))}장` : ''}`];
   for (const row of slow) lines.push(`- 구간 ${row.name}: ${cent(row.ms)}ms, 예산 ${cent(phone.line)}ms보다 ${cent(row.over)}ms 넘음`);
   for (const row of over) lines.push(`- 항목 ${row.name}: ${cent(row.ms, 2)}ms, 예산 ${cent(row.budget)}ms보다 ${cent(row.by, 2)}ms 넘음`);
+  for (const row of crowded) lines.push(`- ${row.name} ${row.what}: ${count(row.count)}, 상한 ${count(row.budget)}보다 ${count(row.by)} 많음`);
   for (const row of warn) lines.push(`- 경고 ${row.name}: ${cent(row.ms, 2)}ms, 예산 ${cent(row.budget)}ms보다 ${cent(row.by, 2)}ms 크지만 잰 오차 안`);
   if (missing.length) lines.push('- 안 잼: ' + missing.join(', '));
   const line = (row, name = row.name) => `| ${name} | ${cent(row.main)} | ${cent(row.webgl)} | ${cent(row.gpu)} | ${cent(row.ms)} | ${cent(phone.line)} | ${count(row.calls)} | ${count(row.triangles)} |`;
-  lines.push('', '| 구간 | 맥 메인 ms | 맥 WebGL ms | 맥 GPU ms | 기기 한 장 ms | 예산 ms | 드로우콜 | 삼각형 |', '| --- | --- | --- | --- | --- | --- | --- | --- |', ...sections.map(row => line(row)), ...(first ? sectionsOver(id, [first]) : []).map(row => line(row, '첫 바퀴 ' + row.name)));
-  lines.push('', `드로우콜 예산 ${count(phone.calls)}번, 삼각형 예산 ${count(phone.triangles)}개`);
+  lines.push('', '| 구간 | 맥 메인 ms | 맥 WebGL ms | 맥 GPU ms | 기기 한 장 ms | 예산 ms | 드로우콜 | 트리스 |', '| --- | --- | --- | --- | --- | --- | --- | --- |', ...sections.map(row => line(row)), ...(first ? sectionsOver(id, [first]) : []).map(row => line(row, '첫 바퀴 ' + row.name)));
+  lines.push('', `드로우콜 예산 ${count(phone.calls)}번, 트리스 예산 ${count(phone.triangles)}개`);
   if (split) lines.push(`맥 메인 스레드의 한 장: 게임 규칙 ${cent(split.rules, 2)}ms, 그리기 명령 ${cent(split.draws, 2)}ms`);
   if (work95 !== undefined) lines.push(`맥 메인 스레드 계산의 p95: ${cent(work95)}ms(바퀴마다의 p95 가운데 가장 큰 값)`);
   if (mixing !== undefined) lines.push(`화면을 합치는 프로세스의 GPU: 한 장 ${cent(mixing, 2)}ms(게임의 GPU 에 넣지 않음)`);
-  lines.push('', '| 항목 | 예산 ms | 환산한 값 ms | 넘은 ms |', '| --- | --- | --- | --- |', ...budgets.map(({ name, ids, ms: limit }) => { const found = ids.map(each => parts[each]?.ms), ms = found.every(Number.isFinite) ? found.reduce((sum, each) => sum + each, 0) : null; return `| ${name} | ${cent(limit)} | ${ids.every(each => parts[each]?.none) ? '장면에 없음' : cent(ms, 2)} | ${ms === null ? '' : cent(Math.max(0, ms - limit), 2)} |`; }));
+  lines.push('', '| 항목 | 예산 ms | 환산한 값 ms | 넘은 ms | 드로우콜 / 상한 | 트리스 / 상한 |', '| --- | --- | --- | --- | --- | --- |', ...budgets.map(({ name, ids, ms: limit, ...caps }) => { const counts = key => count(ids.reduce((sum, each) => sum + (parts[each]?.[key] ?? NaN), 0)) + ' / ' + (caps[key] ? count(caps[key]) : '-'); const found = ids.map(each => parts[each]?.ms), ms = found.every(Number.isFinite) ? found.reduce((sum, each) => sum + each, 0) : null; return `| ${name} | ${cent(limit)} | ${ids.every(each => parts[each]?.none) ? '장면에 없음' : cent(ms, 2)} | ${ms === null ? '' : cent(Math.max(0, ms - limit), 2)} | ${counts('calls')} | ${counts('triangles')} |`; }));
   if (gaps) lines.push('', `맥에서 잰 장 간격 ${count(gaps.frames)}장: p50 ${cent(gaps.p50)}, p95 ${cent(gaps.p95)}, p99 ${cent(gaps.p99)}, 가장 긴 장 ${cent(gaps.max)}ms, 이어서 끊긴 장 ${gaps.streak}장`);
   if (tracing.length) lines.push('추적기를 붙였을 때 한 장의 메인 계산: ' + tracing.map(({ name, cpu }) => `${name} ${cent(cpu, 2)}ms`).join(', '));
   return lines.join('\n');

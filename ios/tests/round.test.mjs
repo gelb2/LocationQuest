@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { Script } from 'node:vm';
+import { pageScript } from '../../tauri/scripts/mac-app.mjs';
 import { busyWith, dry, othersOn, reasons } from '../scripts/round.mjs';
-import { chipOf, costsOf, covered, lapValue, mixing, ourChip, perFrame, rendererOf, samplesOf, sectionsOf, spanOf, weighed, windowsOf } from '../scripts/scaled.mjs';
+import { chipOf, costsOf, countsOf, covered, lapValue, mixing, ourChip, perFrame, rendererOf, samplesOf, sectionsOf, spanOf, weighed, windowsOf } from '../scripts/scaled.mjs';
 import { command } from '../scripts/trace.mjs';
 
 const ids = { app: 1, web: 22, gpu: 33 }, lines = text => (async function* () { yield* text.split('\n'); })();
@@ -33,7 +36,7 @@ test('바퀴가 떠난 시각으로 기록을 구간에 나누고, 기록이 덮
   const report = { scene: { legs }, spans: [span(1000), span(5000), span(9000)] }, trace = { from: 4500, to: 11000 }, steady = Array.from({ length: 6500 }, (_, i) => [i, .5]);
   const { laps, parts } = perFrame(report, trace, weighed(steady));
   assert.deepEqual([laps, parts], [1, { 멀리: 10, 가까이: 10 }]);
-  assert.deepEqual(sectionsOf(report, { parts }, { parts: {} }, 1)[0], { name: '멀리', main: 5, webgl: 10, gpu: undefined, calls: 9, triangles: 8 });
+  assert.deepEqual(sectionsOf(report, { parts }, { parts: {} }, 1)[0], { name: '멀리', main: 5, webgl: 10, gpu: undefined, calls: 9, triangles: 8, script: null, mean: null });
   assert.deepEqual(spanOf('<start-date>2026-12-28T02:52:13.206+09:00</start-date><duration>10.5</duration>'), { from: 1798393933206, to: 1798393943706 });
 });
 test('끈 바퀴에서 줄어든 ms 를 그 항목의 몫으로 읽는다', () => {
@@ -46,10 +49,11 @@ test('미리 보기에서 하나라도 다르면 재지 않을 까닭을 적는�
   assert.equal(say({}), '');
   assert.match(say({ loopMs: 3000 }), /제 속도가 아님/); assert.match(say({ picture: [1387, 1040] }), /그림 크기/); assert.match(say({ meter: undefined }), /FPS 표시/);
   assert.match(say({ renderer: 'software' }), /CPU 로 그림/); assert.match(say({ machine: { chip: 'Apple M1', gpuCores: 8 } }), /기준이 아닌 맥/);
+  const desk = { machine: { chip: 'Apple M1', gpuCores: 8 }, picture: [1920, 1080] }; assert.equal(reasons('desktop', { ...fine, ...desk }).join(), '', '맥은 배수를 쓰지 않아 맥의 종류를 가리지 않는다'); assert.match(reasons('desktop', fine).join(), /그림 크기/);
   assert.equal(reasons('ipad', { ...fine, picture: [1387, 1040] }).length, 0);
 });
 test('돌고 있는 무거운 일과 켜진 다른 시뮬레이터를 찾는다', () => {
-  const list = '  10 /usr/bin/xcodebuild -scheme A\n 11 node ios/scripts/round.mjs sim\n 12 node --test a.test.mjs\n 13 /Applications/Safari.app/Safari';
+  const list = '  10 /usr/bin/xcodebuild -scheme A\n 11 node ios/scripts/round.mjs sim\n 12 node --test a.test.mjs\n 13 /Applications/Safari.app/Safari\n 14 /bin/zsh -c source x && node --test a.test.mjs';
   assert.deepEqual(busyWith(list, []).map(each => each.split(' ')[0]), ['10', '12']);
   assert.deepEqual(busyWith(list, [10, 12]), []);
   assert.deepEqual(othersOn({ a: [{ name: 'iPhone Air', udid: 'x', state: 'Booted' }, { name: 'iPad', udid: 'y', state: 'Booted' }, { name: 'iPhone 17', udid: 'z', state: 'Shutdown' }] }, 'x'), ['iPad']);
@@ -60,3 +64,11 @@ test('도심의 물만 장면에 없다고 적고, 한강 옆이거나 한 회�
   assert.equal(dry([none, none, none], false).water.none, true);
   assert.deepEqual([dry([none, none, none], true), dry([none, some, none], false), dry([{ rows: [] }], false)], [{}, {}, {}]);
 });
+test('항목의 드로우콜은 켠 바퀴에서 끈 바퀴를 뺀 수의 가운데값이고, 네 번보다 적게 껐으면 못 센 것이다', () => {
+  const lap = (at, kind, off, calls) => ({ at, lap: 1, kind, off, calls, triangles: calls * 10 }), one = { spans: [lap(0, 'base', [], 100), lap(1, 'one', ['walls'], 70), lap(2, 'one', ['walls'], 72), lap(3, 'all', ['walls', 'film'], 20), lap(4, 'base', [], 104)] };
+  const counts = countsOf([one, one], ['walls', 'film']);
+  assert.deepEqual(counts.walls, { calls: 30.5, triangles: 305 });
+  assert.deepEqual([counts.film.calls, counts.floor.calls], [undefined, undefined]);
+  assert.equal(countsOf([one, one, one, one], []).floor.calls, 20);
+});
+test('맥 회차는 시험판의 대본을 그대로 담는다', () => { const start = readFileSync(new URL('../host/start.js', import.meta.url), 'utf8'), page = pageScript({ scene: 'parts' }, start); new Script(page); assert.ok(page.includes(start)); });

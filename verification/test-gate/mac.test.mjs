@@ -1,0 +1,29 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fpsOf, macAdded, macSheet, macVerdict, picture } from './mac.mjs';
+import { floorChecks, judgeRow } from './rules.mjs';
+
+const names = ['줌 미는 중', '멀리', '줌 당기는 중', '가까이', '도는 중', '메뉴를 연 중'], lap = more => names.map(name => ({ name, main: 6, script: 9, webgl: 5, gpu: 6, mean: 12.5, calls: 300, triangles: 6e5, ...more })), four = more => Array(4).fill(lap(more));
+// 2026-12-28 에 이 맥에서 잰 d8 의 한 바퀴(lab-m-idle-s1). [장 간격, 웹 메인, 기다림까지 든 웹 메인, 드로우콜, 트리스]. WebGL 스레드와 GPU 는 재지 않아 예산 안으로 둔다.
+const d8 = [[17.6, 8.97, 13.32, 1722, 2689662], [18.47, 9.5, 15.38, 2069, 3573048], [18.45, 8.69, 13.38, 1449, 2937006], [17.75, 7.55, 11.44, 1000, 2513936], [17.02, 8.38, 12.6, 1174, 3075400], [20.02, 9.9, 17.14, 2126, 5228302]].map(([mean, main, script, calls, triangles], i) => ({ name: names[i], mean, main, script, calls, triangles, webgl: 5, gpu: 6 }));
+
+test('맥은 배수 없이 예산과 견주고, 초당 60장과 예산을 모두 지켜야 합격이다', () => {
+  assert.equal(macVerdict(four()).pass, true);
+  for (const [more, name] of [[{ script: 15.1 }, '한 장'], [{ main: 10.1, script: 11 }, '웹 메인'], [{ webgl: 7.1 }, 'WebGL 스레드'], [{ gpu: 9.1 }, 'GPU'], [{ calls: 451 }, '드로우콜'], [{ triangles: 1_000_001 }, '트리스']]) { const told = macVerdict(four(more)); assert.equal(told.pass, false); assert.deepEqual(told.over.map(each => each.name), [name]); }
+  const slow = macVerdict(four({ mean: 16.8 })); assert.deepEqual([slow.pass, slow.over.length], [false, 0]); assert.match(macSheet(slow), /방어선 60장보다/);
+  assert.equal(macVerdict(four().slice(1)).pass, false);
+  assert.deepEqual(macVerdict([lap(), lap(), lap(), lap({ gpu: null })]).missing, names.map(name => '구간 ' + name));
+});
+test('d8 은 맥에서도 불합격이다', () => {
+  const told = macVerdict(Array(4).fill(d8)); assert.equal(fpsOf(d8), 50);
+  assert.equal(told.pass, false); assert.deepEqual(told.over.map(({ name }) => name), ['한 장', '드로우콜', '트리스']);
+  assert.match(macSheet(told, { first: d8 }), /- 드로우콜: 2,126번, 예산 450번보다 1,676번 넘음/);
+  assert.match(macAdded(macVerdict(four()), macVerdict(four({ script: 10 }))), /\| 멀리 \| 9\.0 \| 10\.0 \| 1\.0 \| 0 \| 0 \|/);
+});
+test('관문은 맥의 값을 다시 셈한다', () => {
+  const runs = Array(4).fill(80), row = { check: 'floor/desktop', verdict: 'pass', value: 80, production: null, runs, productionRuns: [], evidence: ['one.json'], why: '' }, raw = { check: row.check, verdict: 'pass', runs, productionRuns: [], direct: { renderer: 'gpu', picture, meter: true, rounds: four() } };
+  const say = json => { const found = []; judgeRow((at, why) => found.push(why), '', row, floorChecks['floor/desktop'], () => ({ exists: true, inside: true, fresh: true, json })); return found.join(); }, direct = more => say({ ...raw, direct: { ...raw.direct, ...more } });
+  assert.equal(say(raw), '');
+  assert.match(say({ ...raw, direct: undefined }), /구간별 값이 없음/); assert.match(direct({ rounds: four({ calls: 451 }) }), /통과로 적음: 드로우콜/); assert.match(direct({ rounds: four({ mean: 16 }) }), /다시 셈한/);
+  assert.match(direct({ picture: [1280, 720] }), /그림 크기/); assert.match(direct({ meter: false }), /FPS 표시/); assert.match(direct({ renderer: 'unknown' }), /그래픽 칩/); assert.match(direct({ rounds: four({ webgl: null }) }), /못 잰 칸/);
+});

@@ -14,8 +14,8 @@ export function command({ kind, of = 'web', seconds, out, target, ids }) {
   return ['xctrace', 'record', '--template', kinds[kind], ...kind === 'memory' ? ['--instrument', 'Leaks'] : [], '--output', out, '--time-limit', seconds + 's', '--no-prompt', ...target ? ['--device', target] : [], ...target || of === 'all' ? ['--all-processes'] : ['--attach', String(ids[of])]];
 }
 
-/** 판 하나를 돌리며 기록한다. 끝나면 기록과 결과 파일의 자리, 프로세스 번호를 돌려준다. `given` 은 앱에 더 줄 조건이다. */
-export async function record(name, value, given = {}) {
+/** 판 하나를 돌리며 기록한다. 끝나면 기록과 결과 파일의 자리, 프로세스 번호를 돌려준다. `given` 은 앱에 더 줄 조건, `open` 은 앱을 켜고 말을 들려주는 함수다. */
+export async function record(name, value, given = {}, open = launch) {
   const build = value('build'), kind = value('kind', 'cpu'), of = value('of', 'web'), seconds = Number(value('seconds', 50)), label = value('label', [build, kind, of].join('-')), folder = value('folder', join(own, 'traces')), out = join(folder, `${name.replace(/[^\w-]+/g, '-')}-${label}.trace`);
   if (!build || !kinds[kind]) throw new Error('판과 볼 것이 필요합니다. --build=판 --kind=' + Object.keys(kinds).join('|'));
   mkdirSync(folder, { recursive: true }); rmSync(out, { recursive: true, force: true });
@@ -24,7 +24,7 @@ export async function record(name, value, given = {}) {
   // 첫 구간 `열림` 은 전투가 열리고 장면을 세운 때다. 극단시험에는 구간이 없어 첫 보고 때 시작한다. --from=load 면 페이지가 열린 때부터 기록해 로딩을 담는다.
   // 바퀴를 도는 기여도 분해(parts)는 준비가 끝나고 첫 바퀴를 떠날 때 시작한다.
   const begin = line => value('from') === 'load' || (value('scene') === 'parts' ? /^\[구간\]/ : /^\[(?:구간|보고)\]/).test(line);
-  const files = await launch(name, { name: 'trace-' + label, build, scene: value('scene', 'pair'), seconds: Number(value('play', seconds + 10)), settle: Number(value('settle', 3)), fell: Number(value('fell', 0)), ...given }, {
+  const files = await open(name, { name: 'trace-' + label, build, scene: value('scene', 'pair'), seconds: Number(value('play', seconds + 10)), settle: Number(value('settle', 3)), fell: Number(value('fell', 0)), ...given }, {
     wait: Number(value('wait', seconds + 400)),
     hear(line) {
       if (!/^\[(?:보고|log|warn)\]/.test(line)) console.log(line.slice(0, 200));
