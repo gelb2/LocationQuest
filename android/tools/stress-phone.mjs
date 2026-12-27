@@ -1,11 +1,11 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // USB로 이은 안드로이드 휴대폰의 크롬에서 극단시험을 돌린다. 시험용 탭 하나만 열고, 다른 탭의 주소와 제목은 읽지 않는다. 저장은 이 주소의 것만 지운다.
-// node verification/cheat/stress-phone.mjs --name=gal-1 [--seconds=180] [--view=극단] [--parts=…] [--each=25] [--no-hide | --hide-notice] [--waves-only] [--cool=표면온도] [--port=4641] [--keep]
+// node android/tools/stress-phone.mjs --name=gal-1 [--seconds=180] [--view=극단] [--parts=…] [--each=25] [--no-hide | --hide-notice] [--waves-only] [--cool=표면온도] [--port=4641] [--keep]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { adb, cool, findPage, front, home, openTab, quietly, running, sleep, warm, warmth } from './phone.mjs';
-import { battlePath, serveCheat } from './serve.mjs';
-import { stressSheet } from './stress-sheet.mjs';
+import { battlePath, serveCheat } from '../../verification/cheat/serve.mjs';
+import { stressSheet } from '../../verification/cheat/stress-sheet.mjs';
 
 const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1];
 const name = value('name') ?? 'phone', out = resolve('.local-data/stress'), wanted = { seconds: Number(value('seconds')) || 180, view: value('view') ?? '극단', parts: value('parts')?.split(',') ?? [], each: Number(value('each')) || 25, partView: value('partView') ?? '탑뷰', hide: !args.includes('--no-hide'), feed: !args.includes('--waves-only') };

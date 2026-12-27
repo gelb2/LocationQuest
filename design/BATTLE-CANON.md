@@ -536,8 +536,8 @@ DuskSortie의 `656af70`은 지도 여덟 곳과 편성, GPU 작업까지 기다�
 | 실행 | 명령 |
 | --- | --- |
 | 맥 Chrome | `node verification/cheat/stress.mjs --seconds=60` |
-| USB로 이은 안드로이드 크롬 | `node verification/cheat/stress-phone.mjs --name=이름 --seconds=180` |
-| 안드로이드에서 두 빌드를 번갈아 | `node verification/cheat/phone-pair.mjs --name=이름 --a=빌드폴더 --b=빌드폴더 --order=abba --seconds=60 --cool=40` |
+| USB로 이은 안드로이드 크롬 | `node android/tools/stress-phone.mjs --name=이름 --seconds=180` |
+| 안드로이드에서 두 빌드를 번갈아 | `node android/tools/phone-pair.mjs --name=이름 --a=빌드폴더 --b=빌드폴더 --order=abba --seconds=60 --cool=40` |
 | 아이폰·아이패드 시험 앱 | [ios/README.md](../ios/README.md)의 `pack`, `build`, `device`, `pair`, `trace` |
 
 안드로이드에서는 시험용 탭 하나만 열고, 이 주소의 저장만 지운다. 숨겼다 돌아오기는 홈 화면으로 나갔다가 크롬으로 돌아오는 것이다. 10초마다 배터리와 표면의 온도, 발열 단계, 발열로 묶인 CPU와 GPU의 클록 상한을 적고, `--cool=42`를 주면 홈 화면에서 표면이 42도로 식은 뒤 시작한다. 게임의 메인 스레드가 돈 코어와 그 코어의 클록, 바빴던 비율도 함께 적는다. 홈에 나갔다 오면 안드로이드가 메인 스레드를 더 큰 코어로 옮겨 같은 장면이 빨라질 수 있다. 앞뒤를 견줄 때는 `--no-hide`로 나가지 않는 판끼리, 클록 상한과 코어가 같은지 확인하고 견준다. `--hide-notice`는 홈으로 나가지 않고 숨김 알림만 보낸다.

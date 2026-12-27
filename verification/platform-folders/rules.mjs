@@ -12,7 +12,6 @@ export const platforms = {
 export const kept = {
   'game-mode/tools/unit-factory/mask.swift': '앱이 아니라 맥에서 유닛 그림의 바탕을 오려 내는 명령줄 도구다. 모형 제작기가 부른다.',
   'verification/battle-ruins/phone.mjs': '건물 잔해 작업이 쓰는 갤럭시 측정이다. 그 작업이 합쳐지면 android/tools/ 로 옮기고 이 줄을 지운다.',
-  'verification/cheat/phone.mjs': '갤럭시에서 두 빌드를 견주는 중이다. 끝나면 stress-phone.mjs, phone-pair.mjs 와 함께 android/tools/ 로 옮기고 이 줄을 지운다.',
   'verification/platform-folders/rules.mjs': '이 검사가 찾는 낱말이 들어 있다.',
   'verification/platform-folders/rules.test.mjs': '이 검사의 시험에 찾는 낱말이 들어 있다.',
 };

@@ -1,10 +1,10 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 두 빌드를 휴대폰에서 번갈아 재며 견준다. 게임의 코드는 그대로 두고, `debug` 로 연 창구와 바깥에서 끼운 셈만 쓴다.
-// node verification/cheat/phone-pair.mjs --name=이름 --a=빌드폴더 --b=빌드폴더 [--order=abba] [--seconds=60] [--settle=12] [--dist=185] [--pitch=.95] [--level=6] [--drive] [--cool=40] [--port=4642]
+// node android/tools/phone-pair.mjs --name=이름 --a=빌드폴더 --b=빌드폴더 [--order=abba] [--seconds=60] [--settle=12] [--dist=185] [--pitch=.95] [--level=6] [--drive] [--cool=40] [--port=4642]
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { cool, findPage, openTab, quietly, running, sleep, warm, warmth } from './phone.mjs';
-import { serveCheat } from './serve.mjs';
+import { serveCheat } from '../../verification/cheat/serve.mjs';
 
 const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1], number = (name, plain) => Number(value(name) ?? plain);
 const name = value('name') ?? 'pair', out = resolve('.local-data/stress'), order = [...(value('order') ?? 'abba')], seconds = number('seconds', 60), port = number('port', 4642);
