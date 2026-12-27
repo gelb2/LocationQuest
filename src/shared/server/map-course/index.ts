@@ -1,4 +1,4 @@
-// 정본: [지도 코스 조절](../../../../OPERATOR-SECURITY-CANON.md#지도-코스-조절). 저장 함수는 db/migrations/074_map_course_sights.sql.
+// 정본: [지도 코스 조절](../../../../OPERATOR-SECURITY-CANON.md#지도-코스-조절). 저장 함수는 db/migrations/073_map_course_sights.sql.
 // 게임모드와 일반모드의 세 관리 기능이 함께 쓰는 저장과 공개. 칸의 뜻은 모르고 이름(argos, tours, sights)만 안다.
 import 'server-only'
 import { createHash } from 'node:crypto'

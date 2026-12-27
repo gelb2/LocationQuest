@@ -1,5 +1,5 @@
 -- 지도 코스의 판본에 행사와 명소의 고침 목록(sights)을 더하고 한 판본의 상한을 종류마다 둔다. 서울 관광코스(tours)와 이 목록은 200,000바이트, 게임모드 코스(argos)는 24,000바이트 그대로다.
--- 기존 행은 바꾸지 않는다. 값의 범위만 넓히므로 이전 코드와 함께 돈다. 073은 접은 변경의 번호라 비워 둔다.
+-- 기존 행은 바꾸지 않는다. 값의 범위만 넓히므로 이전 코드와 함께 돈다.
 -- 내용(content)의 칸은 src/shared/seoul-sights/contract.mjs의 형식이고, 게임은 DB가 아니라 저장소의 파일을 읽는다.
 
 ALTER TABLE map_course_versions
@@ -30,4 +30,4 @@ BEGIN
 END;
 $$;
 
-INSERT INTO schema_migrations (version) VALUES (74);
+INSERT INTO schema_migrations (version) VALUES (73);
