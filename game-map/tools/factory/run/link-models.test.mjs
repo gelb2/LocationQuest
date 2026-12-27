@@ -54,3 +54,33 @@ test('새로 지은 건물은 모형의 발자국을 윤곽으로 쓰고, 옛 �
   assert.ok(joined.length);
   assert.deepEqual(rows.filter(row => joined.includes(row.key)), []);
 });
+
+/** 윤곽 안의 점을 0.5m 간격으로 찍는다. */
+function inner(ring, test, step = .5) {
+  const [xs, zs] = [0, 1].map(k => ring.map(p => p[k])), points = [];
+  for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step) for (let z = Math.min(...zs) + step / 2; z < Math.max(...zs); z += step) if (test([x, z], ring)) points.push([x, z]);
+  return points;
+}
+const within = ([x, z], ring) => ring.reduce((odd, [ax, az], i) => { const [bx, bz] = ring[(i + 1) % ring.length]; return (az > z) !== (bz > z) && x < (bx - ax) * (z - az) / (bz - az) + ax ? !odd : odd; }, false);
+/** 가린 건물 가운데 충돌 윤곽 밖으로 1할 넘게 나간 것. 전투에서 전차가 뚫고 지나간다. 20㎡까지의 부속은 뺀다. */
+function uncovered(row, ringOf, [px, pz], outline) {
+  const mine = outline.map(([x, z]) => [px + x / 100, pz + z / 100]);
+  return row.hide.filter(key => {
+    if (row.yard?.includes(key)) return false;
+    const points = inner(ringOf(key), within), covered = points.filter(p => within(p, mine)).length;
+    return points.length * .25 > 20 && covered < points.length * .9;
+  });
+}
+
+test('모형이 가린 건물은 전투의 충돌 윤곽 안에 있다', () => {
+  const box = (x, z, w) => [[x, z], [x + w, z], [x + w, z + w], [x, z + w]], rings = { near: box(0, 0, 10), far: box(30, 0, 10), shed: box(30, 0, 4) }, own = box(-100, -100, 1200);
+  assert.deepEqual(uncovered({ hide: ['near', 'far', 'shed'] }, key => rings[key], [0, 0], own), ['far']);
+  assert.deepEqual(uncovered({ hide: ['far'], yard: ['far'] }, key => rings[key], [0, 0], own), []);
+  const loose = [];
+  for (const file of readdirSync(at('../models/links')).filter(name => name.endsWith('.json') && !name.endsWith('-next.json'))) for (const row of read('../models/links/' + file)) {
+    if (row.foot || !row.hide?.length || !row.outline) continue; // `foot` 은 헐린 옛 건물을 새 건물로 바꾼 줄이다.
+    const here = new Map(sceneOf(row.tile).structures.buildings.map(item => [item.sourceId.replace(/:0$/u, ''), item]));
+    loose.push(...uncovered(row, key => here.get(key).ring, here.get(row.key).point, row.outline).map(key => `${row.name ?? row.key}: ${key}`));
+  }
+  assert.deepEqual(loose, []);
+});
