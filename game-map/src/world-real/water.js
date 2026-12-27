@@ -83,6 +83,7 @@ export function sharedMirror(resolution) {
   const reflect = mirror.getReflectionCamera;
   mirror.getReflectionCamera = camera => {
     const reflected = reflect.call(mirror, camera);
+    reflected.userData.mirrored = true;
     reflected.layers.disable(detailLayer);
     reflected.layers.disable(skywardLayer);
     return reflected;
