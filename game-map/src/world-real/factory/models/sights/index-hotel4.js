@@ -10,6 +10,7 @@ import { pacificHotel } from './pacific-hotel.js';
 import { l7Hongdae } from './l7-hongdae.js';
 import { ryseHotel } from './ryse-hotel.js';
 import { mercureHongdae } from './mercure-hongdae.js';
+import { amantiSeoul } from './amanti-seoul.js';
 import { l7Gangnam } from './l7-gangnam.js';
 import { ibisStylesGangnam } from './ibis-styles-gangnam.js';
 import { fourPointsGangnam } from './four-points-gangnam.js';
@@ -30,6 +31,7 @@ export const hotel4 = {
   'l7-hongdae': l7Hongdae,
   'ryse-hotel': ryseHotel,
   'mercure-hongdae': mercureHongdae,
+  'amanti-seoul': amantiSeoul,
   'l7-gangnam': l7Gangnam,
   'ibis-styles-gangnam': ibisStylesGangnam,
   'four-points-gangnam': fourPointsGangnam,
