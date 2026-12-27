@@ -123,14 +123,25 @@ export function neighboursShown(id) {
 
 // Read actual responses for each navigation. Loading a second copy in the test could hide a bad URL in the game.
 async function visit({ page, start, capture, record }, path, expected, battle) {
-  const label = battle ? 'battle' : 'map', reads = [];
+  const label = battle ? 'battle' : 'map', requests = [];
+  // Chrome이 묶음의 끝에서 reader.cancel() 뒤에 응답 본문을 없앨 수 있다.
+  // 게임이 요청한 파일을 한 번만 받아 그대로 전달하고, 해당 요청의 응답이 도착할 때만 해시를 기록한다.
+  const hashes = new WeakMap();
+  const wanted = url => Object.hasOwn(expected, url.pathname) && url.origin === new URL(page.url()).origin;
+  const forward = async route => {
+    const reply = await route.fetch({ maxRedirects: 0 });
+    try {
+      hashes.set(route.request(), hash(await reply.body()));
+      await route.fulfill({ response: reply });
+    } finally {
+      await reply.dispose();
+    }
+  };
   const receive = response => {
     const url = new URL(response.url());
-    if (!Object.hasOwn(expected, url.pathname)) return;
-    reads.push(response.body().then(data => ({
-      path: url.pathname + url.search, status: response.status(), sha256: hash(data),
-    }), e => ({ path: url.pathname, error: e.message })));
+    if (wanted(url)) requests.push({ path: url.pathname + url.search, status: response.status(), sha256: hashes.get(response.request()) });
   };
+  await page.route(wanted, forward);
   page.on('response', receive);
   try {
     await start(path + (battle ? '&battle=1' : ''));
@@ -163,7 +174,6 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
       return { buildings, meshes, active };
     }, tile);
     await capture(label);
-    const requests = await Promise.all(reads);
     const drawn = { count: buildings.length, sha256: hash(JSON.stringify(buildings)) };
     record(battle ? '신길동 게임' : '신길동 탐색', { tile, requests, meshes, active, drawn, neighbours });
     assert.ok(neighbours[0], label + ' 이웃 조각이 하나도 지어지지 않음');
@@ -179,6 +189,7 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
     return drawn;
   } finally {
     page.off('response', receive);
+    await page.unroute(wanted, forward);
   }
 }
 
