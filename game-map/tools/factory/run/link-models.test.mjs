@@ -12,7 +12,8 @@ const out = '../../../public/cities/seoul/buildings/', shared = type => ({ v: 1,
 
 test('명소 묶음의 목록이 나가 있는 건물 설정에 이어져 있다', () => {
   const { tiles } = read(out + 'current.json'), open = new Map(), loose = [];
-  for (const file of readdirSync(at('../models/links')).filter(name => name.endsWith('.json'))) for (const row of read('../models/links/' + file)) {
+  // `<묶음>-next.json` 은 사진 대조를 마치지 않아 아직 잇지 않은 모형의 목록이다.
+  for (const file of readdirSync(at('../models/links')).filter(name => name.endsWith('.json') && !name.endsWith('-next.json'))) for (const row of read('../models/links/' + file)) {
     if (!open.has(row.tile)) open.set(row.tile, unzip(`${out}tiles/${row.tile}-${tiles[row.tile]}.json.gz`).buildings);
     const settings = open.get(row.tile)[row.key], model = settings?.model && unzip(`${out}models/${settings.model.id.slice(6)}.json.gz`);
     if (row.type ? model?.ops[0].args.type !== row.type || row.args?.name === '' && settings.signs?.length : model?.building !== row.key || model.ops.some(op => op.id === 'landmark')) loose.push(row.name ?? row.key);
