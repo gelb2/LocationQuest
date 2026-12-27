@@ -199,3 +199,34 @@ test('작업 스레드는 절단 칸의 크기를 나누는 상자를 적는다'
   const { boxStep } = await import('./battle/cut-job.js');
   for (const [kind, room] of cut.stock) if (kind === 'detail') assert.equal(room % boxStep, 0, String(room));
 });
+
+test('작업 스레드는 로딩에서 데운 상자를 보내고, 화면은 그것을 한 번 걸었다가 되돌린다', async t => {
+  t.after(() => { delete globalThis.self; reset(); });
+  const sent = [];
+  globalThis.self = { postMessage: (data, transfer) => sent.push(structuredClone(data, { transfer })) };
+  await import('./battle/cut-worker.js');
+  const [{ ready }] = sent.splice(0);
+  assert.ok(ready.rows.length > 0 && ready.rows.every(row => row.count > 0));
+  thread().onmessage({ data: { ready } });
+  await field.cutsReady;
+  const ring = [[0, 0], [14, 0], [14, 12], [0, 12]];
+  const { houses: [b] } = site.open('plain', [{ id: 'plain:0', ring, holes: [], heightM: 21, floors: 6, use: '공동주택', baseY: 0 }]);
+  const active = () => field.cutCounts().reduce((sum, bin) => sum + bin.active, 0), before = active(), { h, isTall } = b;
+  const hung = new Set();
+  for (const row of ready.rows) { const { count } = row; Object.defineProperty(row, 'count', { get() { hung.add(row); return count; } }); }
+  field.rehearseCut(b.x, b.z);
+  field.finishRuins();
+  assert.ok(hung.size > 0, '데운 상자를 걸지 않았다');
+  assert.ok(!b.group && b.h === h && b.isTall === isTall && b.state === 'intact');
+  assert.equal(active(), before, '칸을 돌려주지 않았다');
+  // 일을 받으면 같은 계산의 답을, 못 풀면 까닭을 보낸다.
+  const { b: big } = stand(hall);
+  hit(big);
+  const job = thread().jobs.splice(0).find(each => each.id), made = cutJob(job);
+  globalThis.self.onmessage({ data: job });
+  assert.equal(sent[0].id, job.id);
+  assert.deepEqual(sent[0].rows, made.rows);
+  assert.ok(Buffer.from(sent[0].buffer).equals(Buffer.from(made.buffer)));
+  globalThis.self.onmessage({ data: { id: 7, parts: null } });
+  assert.ok(sent[1].id === 7 && sent[1].error);
+});
