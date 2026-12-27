@@ -21,7 +21,7 @@ import index from '../../game-map/public/cities/seoul/tiles/index.json' with { t
 import manifest from '../../game-map/public/cities/seoul/buildings/current.json' with { type: 'json' };
 
 const points = { 을지로: ['yongsan', 126.990997, 37.566344], 강남: ['gangnam', 127.0276, 37.4989], 홍대: ['mapo', 126.9235, 37.5556] };
-const base = '72a056dd3cc330c71ab3d7d5f6da0c21ee8b49dc', before = process.env.RUINS_BEFORE === '1';
+const base = '56dafc852c149a4a56db1aaa3cae40f812617a86', before = process.env.RUINS_BEFORE === '1';
 const out = process.env.RESULTS || '.local-data/ruins';
 mkdirSync(out, { recursive: true });
 const read = path => JSON.parse(gunzipSync(readFileSync('game-map/public/cities/seoul/' + path)));

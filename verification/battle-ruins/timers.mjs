@@ -65,28 +65,33 @@ export async function timers(page) {
       const gl = log.gl;
       drain(gl);
       if (!log.rows) return callback(time);
-      const row = { d: 0, t: 0, p: 0 }, query = gl.createQuery(), start = performance.now();
+      const row = { d: 0, t: 0, p: 0 }, query = log.cpuOnly ? null : gl.createQuery();
+      if (!query && !log.cpuOnly) throw Error('GPU 질의를 만들 수 없음');
+      const start = performance.now();
       now = row;
-      gl.beginQuery(log.ext.TIME_ELAPSED_EXT, query);
+      log.track?.begin(row, start);
+      if (query) gl.beginQuery(log.ext.TIME_ELAPSED_EXT, query);
       try { return callback(time); }
       finally {
-        gl.endQuery(log.ext.TIME_ELAPSED_EXT);
+        if (query) gl.endQuery(log.ext.TIME_ELAPSED_EXT);
         now = undefined;
         row.w = performance.now() - start;
+        log.track?.end();
         if (row.d) {
           row.gap = start - log.last;
           log.last = start;
+          log.pose?.(row);
           log.rows.push(row);
-          log.wait.push([query, row]);
-        } else gl.deleteQuery(query);
+          if (query) log.wait.push([query, row]);
+        } else if (query) gl.deleteQuery(query);
       }
     });
   });
 }
 
 export async function sample({ skip, take }) {
-  const L = window.__still, end = performance.now() + 10000;
-  if (!L.ext || L.md) throw Error('GPU 시간 또는 일괄 그리기를 읽지 못함 ' + L.md);
+  const L = window.__still, end = performance.now() + (window.__still.phone ? 35000 : 10000);
+  if ((!L.ext && !L.cpuOnly) || L.md) throw Error('GPU 시간 또는 일괄 그리기를 읽지 못함 ' + L.md);
   L.disjoint = false;
   L.rows = [];
   while (L.rows.length < skip + take && performance.now() < end) await new Promise(resolve => setTimeout(resolve, 25));

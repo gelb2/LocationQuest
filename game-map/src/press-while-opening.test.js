@@ -24,7 +24,7 @@ function page(t, { apart, battle = false, slow = false, dim = false, still = fal
   const covers = { now: 0 }, cover = () => { covers.now++; calls.push('막'); let open = true; return { close() { if (open) { open = false; covers.now--; } } }; };
   let modes;
   const map = mapOpening({ host, onBoot: none, places: { upcoming: Promise.resolve({}), configuration: new URLSearchParams(), inCity: () => false },
-    files: { load: async () => ({ tiles: {}, regions: { jongno: [200000, 550000] }, grid: { west: 199520, north: 550480, size: 960 } }), places: async () => scene('3D'), scene: async () => scene('2D'), ring: async () => undefined, dropScene: none, dropRing: none },
+    files: { load: async () => ({ tiles: {}, regions: { jongno: [200000, 550000] }, grid: { west: 199520, north: 550480, size: 960 } }), places: async () => scene('3D'), scene: async () => scene('2D'), ring: async () => undefined, dropScene: none, dropRing: none, keep: id => calls.push('자료 ' + id) },
     page: { settled: undefined, leaving: none, refuses2d: () => false, wantsTiles: () => true, needsTiles: () => undefined, starting: next => calls.push(next + ' 여는 중'), forget: none, restored: none, coming: none, whole: (scene, signal) => new Promise(done => { waiting.push({ scene, signal, done }); if (!still) done(); }), uncover: none, goal: none, region: () => 'jongno', modules: async () => ({}), prepare: none, placed: none, sun: none, opened: none, handOver: none,
       shown: (candidate, { next }) => calls.push(next + ' 보임'), returned: none, failed: (next, failure) => calls.push('실패 화면'), ended: () => modes.visits.resume(),
       // 지도 열기를 일부러 늦춘다. 문을 열어야 다음으로 간다.
@@ -203,14 +203,15 @@ test('여는 중인 지도를 다시 고르면 새로 열지 않고 그 지도�
 });
 
 test('구를 옮기면 그 자리의 조각이 설 때까지 덮고, 그 사이 다른 구나 2D를 고르면 앞의 기다림을 그만둔다', async t => {
-  const { map, waiting, gate } = page(t, { still: true }), moved = [];
+  const { map, waiting, gate, calls } = page(t, { still: true }), moved = [];
   map.choose('3d');
   (await gate('3d')).open(); await settle();
   waiting.pop().done(); await settle();
   assert.equal(map.loading, null);
   map.renderer.moveTo = (places, at) => moved.push(at);
-  const there = { places: { landmarks: [] } };
+  const there = { manifest: { id: 'mapo' }, places: { landmarks: [] } };
   map.moveTo(there, [10, 20]); await settle();
+  assert.equal(calls.at(-1), '자료 mapo', '옮긴 구역의 2D 자료를 옮기는 막 안에서 받기 시작한다');
   assert.equal(map.loading, '3d');
   map.moveTo(there, [30, 40]); await settle();
   assert.deepEqual([moved, waiting.map(({ signal }) => signal.aborted)], [[[10, 20], [30, 40]], [true, false]]);
@@ -232,7 +233,7 @@ test('구를 옮기는 중에 투입하면 그 자리의 조각이 선 뒤에 �
   (await gate('3d')).open(); await settle();
   waiting.pop().done(); await settle();
   map.renderer.moveTo = none;
-  map.moveTo({ places: { landmarks: [] } }, [10, 20]);
+  map.moveTo({ manifest: { id: 'mapo' }, places: { landmarks: [] } }, [10, 20]);
   modes.press(true); await settle();
   depart(); await settle();
   assert.deepEqual(raised, []);

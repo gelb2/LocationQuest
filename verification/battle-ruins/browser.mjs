@@ -60,14 +60,18 @@ export async function runChrome(origin, name, timing, run) {
   }
 }
 
-export async function ready(page, origin, place, season = 'summer') {
+export async function ready(page, origin, place, season = 'summer', phone = false) {
   const [region, at] = spots[place];
-  const clock = '14:00';
-  await page.goto(`${origin}/game-map/index.html?city=seoul&view=3d&battle=1&region=${region}&at=${at}&clock=${clock}&debug&seed=2&season=${season}`, { waitUntil: 'domcontentloaded' });
-  const running = () => page.waitForFunction(() => window.__battle?.game && document.getElementById('boot')?.hidden !== false, null, { timeout: 70000 });
-  const go = page.locator('.argos-operation[open] [data-go]:enabled');
-  await Promise.race([running(), go.waitFor({ timeout: 70000 }).then(() => go.click()).catch(() => {})]);
-  await running();
+  const clock = '14:00', timeout = phone ? 150000 : 70000;
+  const url = `${origin}/game-map/index.html?city=seoul&view=3d&battle=1&region=${region}&at=${at}&clock=${clock}&debug&seed=2&season=${season}`;
+  if (phone) await page.enter(url, timeout);
+  else {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    const running = () => page.waitForFunction(() => window.__battle?.game && document.getElementById('boot')?.hidden !== false, null, { timeout });
+    const go = page.locator('.argos-operation[open] [data-go]:enabled');
+    await Promise.race([running(), go.waitFor({ timeout }).then(() => go.click()).catch(() => {})]);
+    await running();
+  }
   await page.evaluate(() => {
     const battle = window.__battle;
     battle.hold(true);
@@ -77,7 +81,7 @@ export async function ready(page, origin, place, season = 'summer') {
     battle.game.clearAllEnemies();
   });
   await pause(5000);
-  const stats = await page.evaluate(() => {
+  const stats = await page.evaluate(phone => {
     const { tankRoot, renderer, camera, field } = window.__battle, t = tankRoot.position, c = camera.position;
     const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
     const gpu = gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
@@ -85,15 +89,17 @@ export async function ready(page, origin, place, season = 'summer') {
       window.__still.gl = gl;
       window.__still.multi = gl.getExtension('WEBGL_multi_draw');
       window.__still.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      window.__still.phone = phone;
+      window.__still.cpuOnly = phone && !window.__still.ext;
     }
     return { gpu, t: t.toArray(), o: [c.x - t.x, c.y - t.y, c.z - t.z], width: innerWidth, height: innerHeight,
       dpr: devicePixelRatio, touch: navigator.maxTouchPoints, canvas: [renderer.domElement.width, renderer.domElement.height],
       fallen: Object.values(field.ruinsLeft().tiles).flat().length, errors: field.stats.errors };
-  });
-  assert.deepEqual([stats.width, stats.height], [1180, 820]);
+  }, phone);
+  if (phone) assert.ok(stats.width > 0 && stats.height > 0 && stats.dpr > 0);
+  else assert.deepEqual([stats.width, stats.height, stats.dpr], [1180, 820, 2]);
   assert.ok(stats.touch > 0);
   assert.doesNotMatch(stats.gpu, /swiftshader|software|llvmpipe/i);
-  assert.equal(stats.dpr, 2);
   assert.equal(stats.fallen, 0);
   assert.deepEqual(stats.errors, []);
   return stats;

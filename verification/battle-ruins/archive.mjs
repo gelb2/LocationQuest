@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { gzipSync, gunzipSync } from 'node:zlib';
 import { output, spots } from './browser.mjs';
 import { surfaceAt } from './materials.mjs';
+import { driveName } from './drive.mjs';
 
 const pack = process.argv.includes('--pack');
 const sets = Object.entries(spots).map(([place, [region]]) => {
@@ -32,6 +33,14 @@ for (let i = 1; i <= 12; i++) {
   for (let k = 0; k < 6; k++) materials.push([prefix, 40, k, '원본'].join('-'));
 }
 sets.push(['materials', materials]);
+for (const [place, [region]] of Object.entries(spots)) {
+  const sources = [];
+  for (let i = 1; i <= 6; i++) for (const side of ['a', 'b']) for (const n of [40, 128]) {
+    const key = driveName(place, i, side, n);
+    sources.push(key, key + '-chrome');
+  }
+  sets.push(['drive-' + region, sources]);
+}
 for (const [label, sources] of sets) {
   const file = join(import.meta.dirname, 'frames-' + label + '.json.gz');
   const source = key => join(output, key + '.json');

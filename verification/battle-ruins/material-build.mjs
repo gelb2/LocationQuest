@@ -7,7 +7,7 @@ import { resolve, relative, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'vite';
 
-const base = '72a056dd3cc330c71ab3d7d5f6da0c21ee8b49dc';
+const base = '56dafc852c149a4a56db1aaa3cae40f812617a86';
 const root = resolve(import.meta.dirname, '../..');
 const targets = /^game-map\/src\/battle\/(?:ruins|ruin-[a-z-]+|batch|cut|work)\.js$/;
 const original = (commit, file) => execFileSync('git', ['show', commit + ':' + file], { cwd: root, encoding: 'utf8' });
