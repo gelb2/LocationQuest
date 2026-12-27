@@ -83,7 +83,7 @@ async function sameSound(engine) {
     await page.waitForFunction(() => window.mountMusicPlayer);
     await page.evaluate(async () => { setVolume('music', 1); window.player = mountMusicPlayer(document.body, { bounded: true }); await player.soundtrack(); });
     if (await music.dock.isHidden()) await page.locator('.music-key').click();
-    const loaded = asked.length, table = [];
+    const loaded = asked.length, table = [], faults = [], hold = (ok, text) => { if (!ok) faults.push(text); };
     for (const [i, song] of songs.entries()) {
       await page.evaluate(() => { window.heard = []; });
       await music.pick(song.title);
@@ -131,14 +131,16 @@ async function sameSound(engine) {
       }, { name: song.audio, folder: FOLDER, skip: near[engine].skip });
       table.push([song.title, found.seconds.toFixed(3), found.head.match.toFixed(5), found.foot.match.toFixed(5), [found.head.low, found.head.high, found.foot.low, found.foot.high].map(v => v.toFixed(2)).join(' '), Math.max(found.head.quiet, found.foot.quiet).toFixed(2)]);
       for (const [part, { match, low, high, quiet }] of [['처음', found.head], ['끝', found.foot]]) {
-        assert.ok(match > near[engine].match, `${engine} ${song.title} ${part}: 들은 소리가 파일과 다릅니다 ${match}`);
-        assert.ok(quiet < near[engine].step, `${engine} ${song.title} ${part}: 조용한 대목이 16비트 ${quiet}칸만큼 다릅니다`);
-        assert.ok(Math.abs(low) < .1 && Math.abs(high) < .1, `${engine} ${song.title} ${part}: 크기가 다릅니다 ${low} ${high}dB`);
+        hold(match > near[engine].match, `${engine} ${song.title} ${part}: 들은 소리가 파일과 다릅니다 ${match}`);
+        hold(quiet < near[engine].step, `${engine} ${song.title} ${part}: 조용한 대목이 16비트 ${quiet}칸만큼 다릅니다`);
+        hold(Math.abs(low) < .1 && Math.abs(high) < .1, `${engine} ${song.title} ${part}: 크기가 다릅니다 ${low} ${high}dB`);
       }
-      assert.ok(found.cut < .03, `${engine} ${song.title}: 앞이 ${found.cut}초 잘렸습니다`);
+      hold(found.cut < .03, `${engine} ${song.title}: 앞이 ${found.cut}초 잘렸습니다`);
     }
     assert.deepEqual([loaded, asked.length], [songs.length, songs.length], engine + ': 받은 횟수');
     console.log(`\n${engine}\n| 곡 | 길이(초) | 처음 3초 닮음 | 끝 3초 닮음 | 크기 차(dB, 처음과 끝의 최소·최대) | 조용한 대목의 차이(16비트 칸) |\n| --- | --- | --- | --- | --- | --- |\n` + table.map(row => `| ${row.join(' | ')} |`).join('\n'));
+    // 한 곡이 어긋나도 끝까지 본 뒤 한꺼번에 알린다.
+    assert.deepEqual(faults, []);
   } finally { await browser.close(); server.close(); rmSync(work, { recursive: true, force: true }); }
 }
 
