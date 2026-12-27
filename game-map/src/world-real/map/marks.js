@@ -6,9 +6,9 @@ import { makeSigns } from '../signs.js';
 
 /** 지도 위의 표시: 걷는 길, 고른 장소의 표지, 장소의 핀. `heights`는 장소의 높이(place-heights.js)다. */
 export function mapMarks({ stage, world, canvas, select, lifetime, heights, places, cameras, gate }, landmarks) {
-  const route = makeRouteLine(world.scene, world.travelAt);
+  const pictureTall = () => world.film.picture.height, route = makeRouteLine(world.scene, world.travelAt, pictureTall);
   lifetime.defer(route.dispose);
-  const beacon = makeBeacon(world.scene, world.roadAt);
+  const beacon = makeBeacon(world.scene, world.roadAt, pictureTall);
   lifetime.defer(beacon.dispose);
   // 구역 하나만 연 지도에는 행사와 가 볼 곳을 세우지 않는다.
   const signs = heights && makeSigns(stage, world, gate.mark);

@@ -1,7 +1,7 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 import * as THREE from 'three';
 import { awayFrom } from './cell-sight.js';
-import { gone, markCovered, markStage, picture } from './mark-stage.js';
+import { gone, markCovered, markScale, markStage, picture, under } from './mark-stage.js';
 import { bright, core, dark, edge, routeShape, strips } from './route-shape.js';
 import { ofMainEye } from './stage-pick.js';
 
@@ -28,15 +28,15 @@ function cardPaint(through, options) {
 }
 
 /** The walk to a place, laid on the streets. Where a building hides it, a faint copy shows through.
- * `surface.levels(x, z)` lists the surfaces at a point, so the line passes under a bridge on the street below. */
-export function makeRouteLine(scene, surface) {
+ * `surface.levels(x, z)` lists the surfaces at a point, so the line passes under a bridge on the street below. `pictureTall()` is the height of the picture in pixels. */
+export function makeRouteLine(scene, surface, pictureTall) {
   const group = new THREE.Group(), seen = { depthFunc: THREE.LessEqualDepth }, through = { transparent: true, depthFunc: THREE.GreaterDepth, depthWrite: false };
   let shape = { cells: [], count: 0 }, shown, scale = 1, on = true;
   /** 한 그림에 드는 칸만 골라 번호를 적는다. 고른 것이 앞 그림과 같으면 다시 적지 않는다. */
   function chosen(mesh, frustum) {
     const { card, behind } = mesh.userData, { geometry } = mesh, main = !behind && ofMainEye(frustum), { index } = geometry;
     let fresh = false;
-    shape.cells.forEach(({ box, stage, hidden }, i) => {
+    shape.cells.forEach(({ box, stage = 0, hidden }, i) => {
       place.min.fromArray(box); place.max.fromArray(box, 3);
       const next = stage === gone || card !== (stage === picture) || hidden && main || !frustum.intersectsBox(place) ? 0 : stage + 1;
       if (mesh.picked[i] !== next) { mesh.picked[i] = next; fresh = true; }
@@ -69,7 +69,7 @@ export function makeRouteLine(scene, surface) {
     shape = routeShape(shown, surface.levels, scale);
     const { places, colors, across, cells, count } = shape;
     const position = new THREE.BufferAttribute(places, 3), color = new THREE.BufferAttribute(colors, 3), side = new THREE.BufferAttribute(across, 1);
-    for (const cell of cells) { cell.stage = 0; cell.hidden = false; }
+    for (const cell of cells) { cell.stage = undefined; cell.hidden = false; }
     for (const mesh of layers) {
       const { geometry, userData: { card } } = mesh;
       geometry.dispose();
@@ -88,9 +88,11 @@ export function makeRouteLine(scene, surface) {
       const wanted = camera.isPerspectiveCamera ? height > 400 ? 4.2 : height > 110 ? 2.4 : 1 : camera.zoom < 2 ? 4.2 : 2.4;
       if (wanted !== scale) { scale = wanted; line.show(shown); }
       if (!(shown?.length > 1)) return;
+      const pixels = markScale(camera, pictureTall);
       for (const cell of shape.cells) {
-        const { box } = cell;
-        cell.stage = markStage(cell.stage, Math.sqrt(awayFrom(camera.position, box)), camera);
+        const { box } = cell, { x, z } = under(camera, box[1]);
+        const beside = Math.hypot(Math.max(box[0] - x, 0, x - box[3]), Math.max(box[2] - z, 0, z - box[5]));
+        cell.stage = markStage(cell.stage, camera, pixels, edge * 2 * scale, Math.sqrt(awayFrom(camera.position, box)), beside);
         cell.hidden = markCovered(camera, box[0], box[1], box[2], box[3], box[4], box[5]);
       }
     },

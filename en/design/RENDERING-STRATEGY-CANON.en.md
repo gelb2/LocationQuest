@@ -554,11 +554,12 @@ Battle dust, flames and smoke are drawn straight into the main picture. There is
 
 **A mark that has to be read never disappears from the picture.** The walking route, the rings and light shaft over a chosen place, and the aiming rings follow the `mark` row of the [rules table](../../game-map/src/shared/draw-rules.js). In battle the route and the place mark are off, and the aiming rings exist only on the original screen (/game-mode).
 
-- The route checks its level, the edge of the picture and the buildings in front separately for each 48 m cell. Beyond 42 m it drops rows as long as both edges of the strip stay within 1.5 cm, and the impostor paints the border and the center as one strip. A curving, hilly route of 1.2 km goes from 1,696 to 372 to 92 triangles.
+- The route checks its level, the edge of the picture and the buildings in front separately for each 48 m cell. The level depends on how many pixels the border of the strip takes at its current width (3.5 m times 1, 2.4 or 4.2). Below 68 px it drops rows as long as both edges of the strip stay within 1.5 cm, and below 10 px the impostor paints the border and the center as one strip. On a phone that is 42 m and 287 m from the ground. From a height of 300 m the impostor starts beyond a ground radius of 620 m, and from 1,400 m it fills the picture. A curving, hilly route of 1.2 km goes from 1,696 to 372 to 94 triangles.
 - For a cell hidden by a building, only the front strip is not sent. The faint strip that shows through the building is still sent. It also has to show through trees, cars and bridges, and there is no cheap way to know that nothing is in front, so every cell in the picture is sent.
 - Up close, the dark edge of the faint strip lies 6 cm below the yellow middle in front of it, so it tints the visible middle once more at 34%. The front strip of the impostor paints that color itself, so the color stays the same when the level changes.
 - The place mark impostor draws a quad on the ground and a quad facing the viewer in one call. The rings and the shaft use the same brightness formula as the model.
-- The distance limit in the table (800 m) applies only when looking from the ground. The map seen from above has no limit.
+- The rings over a place and the aiming rings pick their level by the pixels their diameter takes.
+- The limit is 800 m when looking from the ground and, from above, 1,600 m measured on the ground from the point below the camera. A 1.2 km route stays visible when a whole neighborhood is in view.
 
 [Route](../../game-map/src/world-real/route-line.js) · [Place mark](../../game-map/src/world-real/beacon.js) · [Aiming rings](../../game-mode/src/input/aim-ring.js) · [Test](../../game-map/src/mark-stages.test.js) · [Brightness test](../../verification/glsl/marks.test.mjs)
 
