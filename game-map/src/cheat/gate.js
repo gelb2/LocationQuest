@@ -26,6 +26,7 @@ import { openShares } from './parts/shares.js';
 import { watchBattle } from './gate/watching.js';
 import { mergeParts } from './parts/merge.js';
 import { openPour } from './parts/pour.js';
+import { shaderWords } from './parts/words.js';
 
 export { kindNames, SECONDARY_IDS, SLOT_IDS, WEAPON_CATALOG, strikes };
 
@@ -78,7 +79,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime, unitSh
   }
 
   return mergeParts({
-    on, cheats, eye, fps, shares, canvas: renderer.domElement,
+    on, cheats, eye, fps, shares, shaderWords: () => shaderWords(renderer.getContext(), renderer.info.programs ?? []), canvas: renderer.domElement,
     loadout: () => ({ ...DEFAULT_LOADOUT, ...armory.record.loadout }),
     mainAuto(value) { late.mainAutoAim = value; },
     /** 시점의 거리와 각을 붙든다. 걸음마다 부른다. */

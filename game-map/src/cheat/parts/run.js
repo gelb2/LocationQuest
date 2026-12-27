@@ -206,6 +206,7 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
     gate.look(before.view.dist, before.view.pitch); gate.cheats(before.cheats); gate.hold(before.held);
     if (report.spans.length) solveNow();
     Object.assign(report, gate.fps.done());
+    try { report.shaders = gate.shaderWords(); } catch (error) { report.shaders = { none: String(error) }; }
     delete report.now;
     report.errors = gate.errors.slice(failures);
     report.complete = true;
