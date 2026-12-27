@@ -149,8 +149,9 @@ def checks(request, query, web_query, origin, account, db_log):
     query(f"INSERT INTO accounts VALUES ('{other}')")
     assert web_query(f"SELECT outcome FROM save_map_course('{other}', 'argos', 2, '{{}}')").stdout.strip() == "forbidden"
     assert web_query(f"SELECT outcome FROM save_map_course('{account}', 'gwangju', 0, '{{}}')").stdout.strip() == "invalid"
-    for name, size, outcome in (("argos", 24100, "invalid"), ("tours", 190000, "saved"), ("sights", 190000, "saved"), ("sights", 200100, "invalid")):
-        done = web_query(f"SELECT outcome FROM save_map_course('{account}', '{name}', 2, jsonb_build_object('x', repeat('x', {size})))")
+    # 기준 판본은 위에서 저장한 마지막 판본이다.
+    for name, base, size, outcome in (("argos", 4, 24100, "invalid"), ("tours", 3, 190000, "saved"), ("sights", 2, 190000, "saved"), ("sights", 3, 200100, "invalid")):
+        done = web_query(f"SELECT outcome FROM save_map_course('{account}', '{name}', {base}, jsonb_build_object('x', repeat('x', {size})))")
         assert done.stdout.strip() == outcome, (name, size, done.stdout, done.stderr)
     print("DB: 웹 역할의 직접 쓰기 거절, 최고관리자가 아닌 계정과 모르는 이름의 저장 거절, 종류마다 다른 크기 상한.")
 
