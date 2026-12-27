@@ -167,21 +167,21 @@ export function wireRuins(renderer, world) {
     /** 조각을 열기 전에 건물 기록을 `recordStep` 채마다 쉬며 만든다. 한꺼번에 만들면 휴대폰에서 20ms가 걸린다. */
     *buildingSteps(tile) {
       const { buildings, covers = [] } = tile.data.structures;
-      tile.records = new Map();
+      const ready = tile.readyHouses = new Map();
       for (const item of [...buildings, ...covers]) {
-        if (tile.records.size % recordStep === recordStep - 1) yield;
-        tile.records.set(item, record(tile, item));
+        if (ready.size % recordStep === recordStep - 1) yield;
+        ready.set(item, record(tile, item));
       }
       yield;
     },
     openBuildings(tile) {
       // 길 위에 뜬 시설(mapped/over-road.js)은 포탄만 막는다. 밑으로 전차와 적이 지나간다.
-      const { buildings, covers = [] } = tile.data.structures, overhead = new Set(covers), { records } = tile;
-      tile.records = undefined;
+      const { buildings, covers = [] } = tile.data.structures, overhead = new Set(covers), { readyHouses } = tile;
+      tile.readyHouses = undefined;
       tile.houses = [...buildings, ...covers].map(item => {
         const old = book.find(tile, item.id) ?? book.recall(tile, item);
         if (old) { old.tile = tile; if (overhead.has(item)) old.over = true; place(old); if (old.state === 'ruined') layer.open(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
-        const b = records?.get(item) ?? record(tile, item);
+        const b = readyHouses?.get(item) ?? record(tile, item);
         if (overhead.has(item)) { b.over = true; if (item.posts) keep(b); }
         if (walls.open(b)) {
           if (b.pushed || b.targetLean || b.damageStage) waiting.add(b);

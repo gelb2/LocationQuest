@@ -2,7 +2,7 @@
 // 지도가 건물 벽 대신 모형을 세운 자리가 맞을 때를 본다. 인스턴스로 선 명소 건물은 자기 삼각형으로 무너지고,
 // 동상 아래의 지하 전시관 '세종이야기'와 부품이 없는 자리에는 보통 건물이 나타나지 않는다.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
@@ -58,6 +58,7 @@ const { packSteps } = await import('./world-real/part-spans.js');
 const { drain } = await import('./world-real/steps.js');
 const { strictGpu } = await import('../../verification/gpu-arrays/small-gpu.mjs');
 const { makeDetailRange } = await import('./world-real/detail-range.js');
+const { recordSteps } = await import('./world-real/street-records.js');
 const { hanokPlans, hanokPrints, assembleHanok, drawVillage, villagePlan } = await import('./world-real/hanok.js');
 const { tileLayers, tileScene } = await import('./mapped/load-tiles.js');
 const { groundSampler } = await import('./mapped/spatial.js');
@@ -76,6 +77,18 @@ const statues = seoulPlans(data, ground).filter(({ kind }) => kind === '동상')
 const hall = data.structures.buildings.find(({ name }) => name === '세종이야기');
 const plain = data.structures.buildings.find(({ id, ring, heightM }) => id !== hall.id && ring.length === 5 && heightM <= 8);
 
+/** 지도가 `tile.records`에 적어 두는 거리 기록의 셈. */
+const tally = drain(recordSteps(new THREE.Group(), { street: { records: [] } }, {}));
+/** 지도(world-real)가 조각에 적는 이름. 전투가 같은 이름에 적으면 지도의 값이 바뀐다. */
+const mapNames = new Set(readdirSync(new URL('./world-real/', import.meta.url)).filter(name => name.endsWith('.js'))
+  .flatMap(name => [...readFileSync(new URL('./world-real/' + name, import.meta.url), 'utf8').matchAll(/\btile\.(\w+) *(?:\?\?|\|\|)?=(?![=>])/g)].map(([, key]) => key)));
+/** 지도에서 전투로 넘어온 조각처럼 지도가 적은 값을 모두 채우고, 전투가 그 이름에 적으면 멈춘다. */
+function laid(tile) {
+  const own = new Set(Object.keys(tile));
+  for (const name of mapNames) if (!own.has(name)) Object.defineProperty(tile, name, { enumerable: true, get: () => name === 'records' ? tally : undefined, set() { throw new Error(`전투가 지도의 tile.${name}에 적는다`); } });
+  return tile;
+}
+
 /** 전투 하나: 건물 기록을 연 조각과 실제 잔해·밀기 코드. */
 function battle({ items, replaced, group = new THREE.Group(), state = 'built', falls = false }) {
   for (const key of Object.keys(field)) delete field[key];
@@ -91,7 +104,7 @@ function battle({ items, replaced, group = new THREE.Group(), state = 'built', f
   field.reservePieces({}, { defer() {} });
   // game-mode 의 collapseBuilding 과 같은 순서다.
   globalThis.collapse = (b, dir, at) => { if (b && b.state === 'intact') field.beforeCollapse(b, dir, at); };
-  const tile = { id: '-13_-2', offset: [0, 0], data: { structures: { buildings: items } }, replaced: new Set(replaced), state, group, terrainAt: ground, owned: new Map() };
+  const tile = laid({ id: '-13_-2', offset: [0, 0], data: { structures: { buildings: items } }, replaced: new Set(replaced), state, group, terrainAt: ground, owned: new Map() });
   field.tiles.set(tile.id, tile);
   field.openBuildings(tile);
   const of = id => tile.houses.find(b => b.id === id);
@@ -466,13 +479,14 @@ test('건물 기록은 128채마다 쉬며 미리 만들고, 여는 순간에는
   const names = tile.houses.map(({ key, hp, x, z, yaw, box, collapseMode }) => [key, hp, x, z, yaw, box, collapseMode]);
   assert.ok(items.length > 256);
   let most = 0, seen = 0;
-  for (const _ of field.buildingSteps(tile)) { most = Math.max(most, tile.records.size - seen); seen = tile.records.size; }
+  for (const _ of field.buildingSteps(tile)) { most = Math.max(most, tile.readyHouses.size - seen); seen = tile.readyHouses.size; }
   assert.ok(most <= 128, `${most}채를 한 걸음에 만들었다`);
   assert.equal(seen, items.length);
-  const { records } = tile;
+  const { readyHouses } = tile;
   field.openBuildings(tile);
-  assert.ok(tile.houses.every(b => records.get(b.item) === b));
-  assert.equal(tile.records, undefined);
+  assert.ok(tile.houses.every(b => readyHouses.get(b.item) === b));
+  assert.equal(tile.readyHouses, undefined);
+  assert.equal(tile.records, tally, '거리 기록은 건드리지 않는다');
   assert.deepEqual(tile.houses.map(({ key, hp, x, z, yaw, box, collapseMode }) => [key, hp, x, z, yaw, box, collapseMode]), names);
 });
 
