@@ -59,6 +59,7 @@ const leanModules = ['parts/lean.js', 'gate/lean-acts.js', 'gate/sky-last.js',
   'gate/desk-span.js',
   'gate/draw-first.js',
   'gate/wall-pow.js',
+  'parts/precision-colour.js', 'gate/precision-colour-acts.js',
   'gate/cloud-core.js'];
 
 // 산출물에 치트의 글이 하나도 없고 모듈 하나만 섞여 들어도 잡아야 한다. 기여도 분해의 모듈마다 부수 효과가 있는 줄로 표식을 두어 묶는 도구가 지우지 못한다.
