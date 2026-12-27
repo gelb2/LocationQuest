@@ -2,23 +2,27 @@
 // -12_5 조각의 (400, -80)이 원점이다. 세빛섬 운영사의 부체 면적, 수치지도 세 동의 윤곽과 중심을 쓴다.
 import { Color } from 'three';
 import { Mason } from '../mason.js';
-import { band, curvedRing, drum, hoop, ribbon, roundedSkin, scaled, solid, strut } from './parts-large.js';
+import { band, curvedRing, drum, foldedRoof, hoop, ribbon, roundedSkin, scaled, solid, strut } from './parts-large.js';
 
 const gavit = [[-78, 67.2], [-76.2, 71.4], [-70.5, 75.9], [-64.9, 76.7], [-53.8, 71.1], [-53.9, 66.2], [-44.7, 63.1], [-45.1, 57.1], [-36.3, 56.6], [-36.4, 52.1], [-26.9, 48.5], [-21.1, 43.2], [-17.3, 31.5], [-15.3, 18.3], [-17.3, 17], [-15.5, 10.5], [-16.5, 7.4], [-20.6, 4.6], [-28.8, 1.1], [-35.5, 0.3], [-50.3, 4.9], [-60.8, 16.6], [-69.7, 34.5], [-77.1, 56.6]];
 const chavit = [[21.3, -41.7], [22.6, -36], [25.2, -30.3], [30.6, -26.5], [37.8, -24.9], [48.9, -26.5], [59.1, -34.4], [63.4, -39.9], [67, -48.2], [67.2, -54.8], [64.1, -61.6], [56, -66], [47.4, -67.6], [38.6, -66], [31.6, -61.8], [26.4, -55.5], [22.6, -48.3]];
 const solvit = [[-72.5, -53.6], [-70.8, -48.5], [-65.7, -44.8], [-59.6, -43.2], [-54, -43.7], [-48, -46.1], [-41.5, -52], [-39.2, -56.5], [-40.1, -60.8], [-43.4, -64.5], [-47.8, -66], [-55, -67], [-62.1, -66.3], [-68.8, -62.7], [-71.7, -58.4]];
-const silver = '#dbe4e8', steel = { rough: .32, metal: .68 }, glass = { rough: .15, metal: .51 };
-const pearl = { rough: .36, metal: .21 }, clear = { rough: .197, metal: .22 };
-// 같은 RGB가 낮의 반사색과 밤의 발광색에 쓰인다. LED가 꺼지면 어두운 틈만
-// 남도록 표면 반사색을 줄이고 그만큼 발광 배율을 높인다. 선형 색공간에서 계산한다.
-// 지도에서 색을 채널당 8비트로 묶으므로 가장 어두운 조명은 더 낮추지 않는다.
-const gain = 2;
-const tints = new Map();
-function diode(hex, ratio = gain) {
-  if (!tints.has(hex)) tints.set(hex, new Color(hex).multiplyScalar(1 / ratio));
-  return tints.get(hex);
+const silver = '#d2dce0', steel = { rough: .33, metal: .57 }, glass = { rough: .17, metal: .28 };
+const pearl = { rough: .35, metal: .24 }, clear = { rough: .18, metal: .16 };
+// 조각의 8비트 선형 색에서 자홍색의 세 단계를 보존한다. 유리 앞을 가리는
+// 색판 없이 꺼진 줄눈은 검게 남고, 솔빛은 좀 더 붉은 등이 켜진다.
+const violet = new Color(1 / 255, 0, 1 / 255), pink = new Color(2 / 255, 0, 1 / 255);
+const red = new Color(3 / 255, 0, 1 / 255), warm = new Color(3 / 255, 1 / 255, 2 / 255);
+const centerG = [-47.2, 37.7], centerC = [44.1, -46.4], centerS = [-56.15, -55.5];
+// 유리판을 걷어 내기 전과 같은 채널별 발광량이 되도록 줄눈의 면적으로 나눴다.
+// 각 조각의 색은 8비트, 밝기는 반정밀도다. 밝기는 근경과 원경을 따로 잰다.
+function lamps(power, colors = [violet, pink, warm]) {
+  return power.map((glow, i) => [colors[i], { rough: .21, metal: 0, glow }]);
 }
-const lamps = { rough: .32, metal: .28, glow: 1.4 }, rose = { rough: .24, metal: .19, glow: 13.5 * gain };
+const gavitLights = [lamps([476, 600, 504]), lamps([1220, 1446, 2365])];
+const chavitLights = [lamps([1078, 1621, 1222]), lamps([2654, 3482, 1666])];
+const solvitLights = [lamps([1073, 2386, 2187], [pink, red, warm]), lamps([966, 4540, 2333])];
+const edgeLight = { rough: .26, metal: .14, glow: 1.17 };
 const mix = (a, b, t) => a.map((x, i) => x + t * (b[i] - x));
 
 // 수면에 맞닿는 부체의 윤곽은 건물과 다르다. 항공사진의 뾰족한 두 끝과 선착장을 따라 잰다.
@@ -167,7 +171,6 @@ function deck(m, path, area, count, center) {
     }
   }
   if (m.fine) {
-    hoop(m, at(k + .001, 1.13), at(k + .001, 1.34), center, '#fbd999', lamps);
     const high = at(k - .037, 2.5), low = at(k - .037, 1.36);
     for (let i = 0; i < count; i++) {
       const j = (i + 1) % count;
@@ -177,55 +180,32 @@ function deck(m, path, area, count, center) {
       }
       const out = [low[i][0] - center[0], 0, low[i][2] - center[1]];
       for (const t of [0, .33, .67]) if (t < l || t > r) ribbon(m, mix(low[i], low[j], t), mix(high[i], high[j], t), .092, out, '#b5b1ab', steel);
-      if (i % 3 === 0 && l > 0) {
-        ribbon(m, low[i], high[i], .2, out, '#a4987f', steel);
-        const [x, y, z] = high[i];
-        ribbon(m, [x, y, z], [x, y + .65, z], .59, out, '#fff0b5', { ...lamps, glow: 5.61 });
-        const [p, , q] = mix(low[i], [center[0], 1.36, center[1]], .11);
-        ribbon(m, [x, 1.414, z], [p, 1.414, q], 1.33, [0, 1, 0], '#bea475', { rough: .63, glow: .68 });
-      }
     }
   }
   for (const l of links) if (l.from === path) footbridge(m, l);
   return (s, y) => scaled(wall, center, s, y);
 }
 
-// 낮에 보이는 유리와 밤에 켜는 세로 조명을 나눈다. 발광량은 기존 칸의 면적에 맞춘다.
-// 가장자리의 은색 살과 유리 사이에 세로 조명을 두고, 꺼진 방은 한 장의 유리로 남긴다.
-function windowLight(m, points, out, tint, light, look, sections) {
-  const [a, b, c, d] = points, fraction = .42;
-  // 600m에서 얇은 조명 띠가 걸러져도 뒤의 한 장짜리 유리는 남는다.
-  solid(m, points, tint, clear, out);
-  const r = .142 / Math.hypot(out[0], out[2]);
-  const ahead = ([x, y, z]) => [x + out[0] * r, y, z + out[2] * r];
-  const cross = t => [ahead(mix(a, b, t)), ahead(mix(d, c, t))];
-  for (let i = 0; i < sections; i++) {
-    const [u, v] = cross((i + .29) / sections), [p, q] = cross((i + .29 + fraction) / sections);
-    solid(m, [u, p, q, v], light, { ...look, glow: look.glow / fraction }, out);
-  }
-}
-
-// 세로로 긴 유리 칸. 낮에는 주변 빛을 반사하고 밤에는 방마다 다른 밝기의 경관 조명이 켜진다.
-function panes(m, a, b, c, section, bars, pink = false) {
-  for (let i = 0; i < a.length; i++) {
-    const j = (i + 1) % a.length, x = a[i][0] - c[0], z = a[i][2] - c[1], out = [x, .08, z];
-    const edge = (v, t) => mix(v[i], v[j], t);
-    for (let k = 0; k < bars; k++) {
-      const u = k / bars, v = (k + 1) / bars, pick = (i * 7 + k + section * 3) % 11;
-      const lit = section < 6 && (pink ? pick !== 8 : pick % 3 === 0 || pick < 6);
-      const base = pick === 9 ? '#92cbd1' : pink ? '#cceaea' : '#93ced9';
-      const color = lit ? (pick % 2 ? '#300929' : '#2b0624') : base;
-      const hall = !pink && (section === 0 || section === 2) && (i % 6 === 2 || pick === 7);
-      const glow = lit ? 11 + (pick % 5) * 7.45 : pick === 4 ? -.33 : .063;
-      const panel = [edge(a, u), edge(a, v), edge(b, v), edge(b, u)];
-      if (lit && !hall) windowLight(m, panel, out, base, color, { rough: .16, metal: .29, glow }, 1);
-      else solid(m, panel, hall ? '#77adbd' : base, { ...clear, glow: hall ? -.44 : glow }, out);
-      if (m.fine) {
-        const lift = (p, k) => [p[0] + (p[0] - c[0]) * k, p[1], p[2] + (p[2] - c[1]) * k];
-        ribbon(m, lift(edge(a, u), .0034), lift(edge(b, u), .0034), .117, out, '#e7edf0', pearl);
-        ribbon(m, lift(edge(a, v), .0072), lift(edge(b, v), .0072), .084, out, diode('#6a1758'), { ...rose, glow: 7.2 * gain });
-      }
-    }
+// 외피의 두 단면 사이를 따라 줄눈을 낸다. 유리의 봉합선과 금속판의 이음을
+// 함께 쓴다. 높이가 달라도 실제 줄눈 너비는 유지하고 둘레 법선 방향으로 뺀다.
+function reveal(m, a, b, c, t, width, start = 0, end = a.length, tint, finish, rise = 0) {
+  const group = c === centerC ? chavitLights : c === centerS ? solvitLights : gavitLights;
+  const row = group[m.fine ? 0 : 1];
+  const mark = (i, side) => {
+    const j = i % a.length, u = a[j], v = b[j];
+    const d = Math.hypot(v[0] - u[0], v[1] - u[1], v[2] - u[2]);
+    const [x, y, z] = mix(u, v, t + rise * (i - start) / (end - start) + side * width * .5 / d);
+    const r = (rise ? .228 : .065) / Math.hypot(x - c[0], z - c[1]);
+    return [x + (x - c[0]) * r, y, z + (z - c[1]) * r];
+  };
+  let low = mark(start, -1), high = mark(start, 1);
+  for (let i = start; i < end; i++) {
+    const p = mark(i + 1, -1), q = mark(i + 1, 1);
+    const index = (i * 7 + Math.round(t * 31)) % 10;
+    const [color, look] = row[index < 6 ? 0 : index < 9 ? 1 : 2];
+    solid(m, [low, p, q, high], tint ?? color, finish ?? look, [low[0] - c[0], 0, low[2] - c[1]]);
+    low = p;
+    high = q;
   }
 }
 
@@ -238,7 +218,7 @@ function arc(m, low, high, a, b, color, look) {
 }
 
 function mainHall(m) {
-  const c = [-47.2, 37.7], n = m.fine ? 44 : 16, at = deck(m, gavit, 4881, n, c);
+  const c = centerG, n = m.fine ? 44 : 16, at = deck(m, gavit, 4881, n, c);
   const level = (s, y, offset = 0) => at(s, y).map(([x, h, z], i) => {
     // 북쪽의 휘어진 안쪽 유리벽과 외곽 계단은 층마다 물러나는 깊이가 다르다.
     const a = Math.sin(Math.PI * Math.min(1, Math.max(0, (i / n - .548) / .158)));
@@ -252,9 +232,14 @@ function mainHall(m) {
   const terrace = m.finish('concrete', '#68695f', .25, .26);
   // 가빛은 한쪽으로 비껴 선 유리벽과 위로 넓어지는 큰 날개가 겹친다.
   const floor = (s0, s1, y0, y1, offset, j) => {
-    const top = level(s1, y1 - (m.fine ? .44 : 1.19), offset), ledge = level(s1 + .028, y1, offset);
-    // 층 사이의 얇은 금속 띠 뒤까지 유리를 올린다.
-    panes(m, level(s0, y0, offset), level(s1, y1, offset), c, j, m.fine ? 3 : 2);
+    const top = level(s1, y1 - (m.fine ? .219 : 1.055), offset), ledge = level(s1 + .028, y1, offset);
+    // 유리 한 장을 층 끝까지 이어서 세로 부재가 멀리서 벽을 가르지 않는다.
+    const foot = level(s0, y0, offset), head = level(s1, y1, offset);
+    roundedSkin(m, [foot, head], ['#225362', '#256573', '#397782'][j], clear);
+    const seams = m.fine ? 9 : 1;
+    for (let i = 0; i < seams; i++) reveal(m, foot, head, c, (i + .32) / seams, m.fine ? .141 : .44);
+    // 사진에서 층마다 한 차례 비스듬히 올라가는 얇은 띠. 시작점은 둔치 쪽이다.
+    reveal(m, foot, head, c, .012, m.fine ? .158 : .43, 0, n, '#a9c4c8', pearl, .974);
     band(m, top, ledge, c, bandColor);
     m.floor(ledge.map(([x, , z]) => [x, z]), y1, terrace);
     if (j < 2) {
@@ -265,15 +250,22 @@ function mainHall(m) {
       m.floor([...hi.slice(start, end + 1), ...top.slice(start, end + 1).reverse()].map(([x, , z]) => [x, z]), y1 + .015, terrace);
     }
     if (m.fine) {
-      hoop(m, level(s1 + .03, y1 - .29, offset), ledge, c, '#dec4ad', lamps);
-      const feet = level(s0 + .015, y0, offset);
-      for (let i = 0; i < n; i += 5) strut(m, feet[i], ledge[i], .31, silver, steel);
-    } else {
-      // 손가락으로 지도 축소 시에도 층마다 밝은 끝선과 비스듬한 기둥이 남는다.
-      const feet = level(s0 + .028, y0, offset);
-      for (let i = 0; i < n; i += 2) {
-        const [x, , z] = feet[i];
-        ribbon(m, feet[i], ledge[i], 1.19, [x - c[0], .14, z - c[1]], '#abc2cc', { ...steel, glow: .21 });
+      const lo = ledge.map(([x, y, z]) => [x, y - .09, z]);
+      hoop(m, lo, ledge, c, '#acd1d2', edgeLight);
+      // 솔빛 쪽에서 본 반원형 테라스와 양 끝의 유리 난간.
+      if (j < 2) {
+        const start = 19, end = 26, k = s1 + (j ? .039 : .114);
+        const lip = h => at(k, h);
+        const inside = head.slice(start, end + 1);
+        m.floor([...lip(y1).slice(start, end + 1), ...inside.reverse()].map(([x, , z]) => [x, z]), y1 + .042, terrace);
+        arc(m, lip(y1 - .34), lip(y1 + .04), start, end, '#8baeb0', steel);
+        arc(m, lip(y1 + .04), lip(y1 + 1.06), start, end, '#397687', glass);
+        arc(m, lip(y1 + 1.06), lip(y1 + 1.19), start, end, '#b7ced3', pearl);
+      }
+      for (let i = 0; i < n; i++) {
+        const a = foot[i], b = head[i];
+        const shift = p => [p[0] + (p[0] - c[0]) * .006, p[1], p[2] + (p[2] - c[1]) * .006];
+        ribbon(m, shift(a), shift(b), .067, [a[0] - c[0], 0, a[2] - c[1]], '#295765', steel);
       }
     }
   };
@@ -285,8 +277,10 @@ function mainHall(m) {
     const angle = i * Math.PI * 2 / n, x = r * Math.sin(angle), z = r * .84 * Math.cos(angle);
     return [-46.7 + x * .65 + z * .76, h, 30.1 - x * .76 + z * .65];
   });
-  panes(m, roof(14.1, 20.68), roof(14, 25.46), [-46.7, 30.1], 5, 1);
-  hoop(m, roof(14.1, 25.46), roof(14.24, 26.4), c, '#69858d', glass);
+  const ringBase = roof(14.1, 20.68), ringTop = roof(14, 25.46);
+  roundedSkin(m, [ringBase, ringTop], '#478090', glass);
+  if (m.fine) reveal(m, ringBase, ringTop, [-46.7, 30.1], .82, .112);
+  hoop(m, roof(14.1, 25.46), roof(14.24, 26.4), c, '#709196', glass);
   hoop(m, roof(14.24, 26.4), roof(14.24, 27), c, silver, steel);
   m.floor(roof(14.24, 27).map(([x, , z]) => [x, z]), 27, m.finish('concrete', '#737761', .33, .26));
   ribbon(m, [-55, 27.04, 34], [-38, 27.04, 26.8], 1.71, [0, 1, 0], '#d6c693', { rough: .74 });
@@ -323,191 +317,192 @@ function mainHall(m) {
       const x = -63.5 + .72 * i, z = 42.41 + 1.31 * i;
       ribbon(m, [x, 20.95, z], [x + 4.36, 20.95, z - 2.4], 1.22, [0, 1, 0], '#345360', glass);
     }
-    // 선착장 쪽 비스듬한 외곽 기둥.
-    const a = at(.84, 1.36), b = level(1.04, 21.9);
-    for (let i = 0; i < n; i += 6) strut(m, a[i], b[i], .56, silver, steel);
+    // 진입로의 두꺼운 유리 측벽은 정면 테라스 양 끝에서만 올라간다.
+    const a = level(.763, 1.36), b = level(1.04, 21.9);
+    for (const i of [15, 21, 29]) {
+      const r = i / n, j = (i + 1) % n;
+      solid(m, [a[i], a[j], b[j], b[i]], r < .5 ? '#476d79' : '#456c71', glass, [a[i][0] - c[0], .1, a[i][2] - c[1]]);
+      strut(m, a[i], b[i], .215, '#617f85', steel);
+    }
+    const cap = y => roof(14.42, y);
+    hoop(m, cap(27.03), cap(27.29), c, '#b7c5be', pearl);
+    const grass = m.finish('concrete', '#718959', .46, .13);
+    m.floor([[-56.6, 33.3], [-42.3, 21.44], [-38.81, 25.74], [-52.2, 36.13]], 27.029, grass);
+  }
+}
+
+// 채빛의 물가 잔디밭에는 둥근 야외 탁자와 낮은 의자, 끝부분에는 긴 지붕이 보인다.
+function lawn(m) {
+  const leg = m.finish('metal-cassette', '#798589', .13, .17);
+  const seats = m.finish('metal-cassette', '#dcded9', .19, .11);
+  const shade = m.finish('metal-cassette', '#795449', .28, .24);
+  const top = m.finish('stone-large', '#f2f1dc', .15, .15);
+  for (const [x, z] of [[60.37, -70.29], [63.76, -70.8], [67.19, -69.14], [70, -66.58],
+    [69.38, -62.99], [71.17, -59.92], [66.84, -65.85], [63.32, -68.24]]) {
+    drum(m, x, z, .116, .094, 1.41, 2.16, leg, 5);
+    const circle = Array.from({ length: 9 }, (_, j) => [x + .667 * Math.cos(j * .698), z + .667 * Math.sin(j * .698)]);
+    m.floor(circle, 2.18, top);
+    for (const s of [-1, 1]) {
+      const side = x + s * .927;
+      m.box(side - .25, side + .25, 1.48, 1.84, z - .24, z + .24, seats);
+      m.box(side + s * .21 - .05, side + s * .21 + .05, 1.84, 2.188, z - .24, z + .24, seats);
+    }
+  }
+  m.box(68.84, 71.9, 1.37, 3.55, -55.06, -47.61, leg);
+  m.box(68.51, 72.25, 3.55, 3.77, -55.37, -47.34, shade);
+  for (let j = 0; j < 6; j++) {
+    const z = -54.73 + j * 1.168;
+    solid(m, [[71.93, 2.15, z], [71.93, 2.15, z + 1.026], [71.93, 3.42, z + 1.026], [71.93, 3.42, z]], '#6f9ba8', glass, [1, 0, 0]);
   }
 }
 
 function latticeHall(m) {
-  const c = [44.1, -46.4], n = m.fine ? 48 : 16, at = deck(m, chavit, 3477, n, c);
-  // 채빛의 배가 부른 유리 벽과 둥글게 접혀 올라가는 은색 지붕.
-  const sections = [[.836, 1.37], [.897, 4.55], [.983, 7.8], [1, 11.26], [.959, 14.93], [.856, 17.48]];
-  const ends = i => {
-    const u = (1 + i / n) % 1;
-    return Math.abs(u - .068) <= .084 || Math.abs(u - .638) <= .087;
-  };
-  const skin = (s, y) => at(s, y).map((p, i) => {
-    const k = ends(i) ? .886 : .976;
-    return [c[0] + (p[0] - c[0]) * k, y, c[1] + (p[2] - c[1]) * k];
-  });
-  const levels = sections.map(([s, y]) => skin(s, y));
-  for (let i = 1; i < levels.length; i++) {
-    const [s, y] = sections[i];
-    panes(m, levels[i - 1], levels[i], c, i, 2, true);
+  const c = centerC, n = m.fine ? 48 : 16, at = deck(m, chavit, 3477, n, c);
+  if (m.fine) lawn(m);
+  // 채빛의 둥근 금속 외피. 정면의 짧은 쪽만 비워 두고 안쪽에 유리를 잇는다.
+  const a = Math.round(n * .54), b = Math.round(n * .69);
+  const low = at(.81, 1.37), sill = at(.881, 3.49);
+  roundedSkin(m, [low, sill], '#598391', glass);
+  const profile = [[.88, 3.49], [.973, 5.53], [1.048, 8.72], [1.053, 12.33], [.997, 15.27], [.863, 17.81]];
+  const rings = profile.map(([s, y]) => at(s, y));
+  const inset = profile.map(([s, y]) => at(s * .906, y));
+  const sector = (row, start, end) => Array.from({ length: end - start + 1 }, (_, i) => row[(i + start) % n]);
+  foldedRoof(m, rings.map(row => sector(row, b, a + n)), '#d0d7d7', { rough: .305, metal: .36 });
+  foldedRoof(m, inset.map(row => sector(row, a, b)), '#477382', glass);
+  for (let k = 1; k < rings.length; k++) {
+    const u = rings[k - 1], v = rings[k], lo = inset[k - 1], hi = inset[k];
+    for (const i of [a, b]) solid(m, [u[i], v[i], hi[i], lo[i]], silver, pearl, [u[i][0] - c[0], 0, u[i][2] - c[1]]);
+    // 가운데에서 가장 넓은 단면에 여덟 줄을 두면 판 간격은 약 45cm다.
+    const steps = m.fine ? [0, 5, 7, 8, 7, 6][k] : 1;
+    for (let j = 0; j < steps; j++) {
+      reveal(m, u, v, c, (j + .4) / steps, m.fine ? .071 : .194, b, a + n);
+    }
     if (m.fine) {
-      hoop(m, skin(s + .007, y - .2), skin(s + .007, y + .04), c, '#c7d5d7', pearl);
-      if (i === 1) hoop(m, skin(s + .02, y - 1.2), skin(s + .02, y - .21), c, '#899381', { ...glass, glow: -.82 });
+      reveal(m, u, v, c, .983, .078, b, a + n, '#f1f2ee', pearl);
+      if (k === 2 || k === 4) reveal(m, lo, hi, c, .81, .42, a, b, '#b3bdbd', pearl);
+      reveal(m, lo, hi, c, .42, .29, a, b);
     }
   }
-  const roof = [levels.at(-1), at(.74, 18.69), at(.59, 19.06), at(.42, 18.77), at(.33, 18.38)];
-  roundedSkin(m, roof, '#e7edef', pearl);
+  // 가운데가 열린 은회색 고리. 반원형 금속판이 정면 유리 위까지 돌아온다.
+  const roof = [rings.at(-1), at(.762, 18.73), at(.625, 19.18), at(.493, 19.13), at(.348, 18.63)];
+  roundedSkin(m, roof, '#d8dede', { rough: .31, metal: .41 });
+  hoop(m, at(.348, 18.63), at(.348, 17.69), c, '#838f92', steel);
+  m.floor(at(.348, 17.69).map(([x, , z]) => [x, z]), 17.69, m.finish('metal-roof', '#7296a3', .27, .2));
   if (m.fine) {
-    hoop(m, at(.811, 18.39), at(.73, 18.9), c, diode('#652256', 4.12), { ...rose, glow: 4.81 * 4.12 });
-    hoop(m, at(.84, 18.02), at(.81, 18.53), c, diode('#59344f', 4.7), { ...rose, glow: 3.54 * 4.7 });
+    for (const [s, y] of [[.762, 18.73], [.625, 19.18], [.493, 19.13], [.348, 18.63]]) {
+      hoop(m, at(s + .003, y + .027), at(s - .003, y + .068), c, '#a9b2b6', pearl);
+    }
+    arc(m, inset.at(-1), rings.at(-1), a, b, '#b1babc', steel);
+    // 잔디밭 안쪽 두 층의 현관과 넓은 층 마루. 건물 입구 쪽은 같은 폭의 간격을 남긴다.
+    const port = [at(.819, 1.385), at(.821, 5.41), at(.894, 9.27), at(.91, 12.48)];
+    for (let k = 1; k < port.length; k++) {
+      const u = port[k - 1], v = port[k];
+      arc(m, u, v, a + 1, b - 1, k === 3 ? '#466678' : '#283f4a', glass);
+      arc(m, v, v.map(([x, y, z]) => [x, y + .36, z]), a + 1, b - 1, '#a9a6a1', pearl);
+      for (let i = a + 1; i < b; i++) strut(m, u[i], v[i], .085, '#818686', steel);
+    }
+    // 맞은편 지붕 끝은 바깥으로 갈수록 벌어진다. 위에서 보이는 부챗살과 흰 테두리.
+    const near = at(.358, 19.82), middle = at(.82, 20.33), end = at(1.031, 18.44);
+    for (let i = -1; i <= 7; i++) {
+      const j = (i + n) % n, r = (j + 1) % n;
+      const x = mix(near[1], near[6], (i + 1) / 8);
+      strut(m, x, middle[j], .122, silver, pearl);
+      strut(m, middle[j], end[j], .126, silver, pearl);
+      if (i < 7) strut(m, end[j], end[r], .236, '#f2f3ec', pearl);
+      if (i === -1 || i === 7) {
+        const post = [end[j], at(1.087, 15.3)[j], at(1.093, 9.49)[j], at(.97, 1.37)[j]];
+        for (let t = 1; t < post.length; t++) strut(m, post[t - 1], post[t], .242, '#e0e7eb', pearl);
+      }
+    }
+    // 한강 쪽 얇은 난간은 사진에서 금속 외피를 따라 왼쪽으로 휘어 나온다.
+    arc(m, at(1.126, 1.38), at(1.126, 12.59), Math.round(n * .288), a - 3, '#557986', glass);
+    arc(m, at(1.126, 12.59), at(1.126, 13.15), Math.round(n * .288), a - 3, silver, pearl);
   }
-  hoop(m, at(.33, 18.38), at(.33, 17.39), c, '#414954', steel);
-  m.floor(at(.33, 17.39).map(([x, , z]) => [x, z]), 17.39, m.finish('metal-roof', '#5f7d89', .27, .2));
-  // 투명한 격자 양옆으로 밝은 띠가 흘러간다. 두꺼운 아치와 가는 대각선 살을 나눈다.
-  const ribs = [[.918, 1.38], [1.046, 5.5], [1.098, 10], [1.1, 14.2], [1.048, 17.6], [.93, 20.03], [.69, 20.82], [.38, 20.82]].map(([s, y]) => at(s, y));
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n, out = [ribs[3][i][0] - c[0], 1, ribs[3][i][2] - c[1]];
-    if (!ends(i) || !ends(j)) continue;
-    const frame = !ends(i - 1) || !ends(i + 2);
-    if (i / n > .57 && i / n < .69) {
-      const lower = skin(.99, 7.31), upper = skin(1.02, 10.32);
-      solid(m, [lower[i], lower[j], upper[j], upper[i]], '#6f8c98', { ...glass, glow: -.76 }, out);
+  // 북동쪽 잔디밭을 향하는 한 구간의 교차 격자. 두 아치 사이에서만 지붕까지 올라간다.
+  const frame = [[.922, 1.39], [1.031, 5.16], [1.089, 9.37], [1.087, 13.55],
+    [1.016, 17.72], [.88, 19.98], [.637, 20.92], [.35, 19.86]].map(([s, y]) => at(s, y));
+  for (let k = 1; k < frame.length; k++) {
+    const p = frame[k - 1], q = frame[k];
+    for (const i of [a, b]) {
+      const out = [p[i][0] - c[0], k >= 5 ? 19 : 0, p[i][2] - c[1]];
+      if (m.fine) strut(m, p[i], q[i], .365, '#f7f8f8', pearl);
+      else ribbon(m, p[i], q[i], 1.11, out, silver, pearl);
     }
-    if (m.fine) {
-      // 3개 층의 유리 뒤를 사선으로 오르는 통로.
-      for (let b = 1; b <= 3; b++) {
-        const y = (k, offset) => 2.03 + 5.34 * (b - 1) + (k / n - (k / n > .46 ? .55 : 0)) * 29.5 + offset;
-        const point = (k, off) => [ribs[1][k][0], Math.min(19.81, y(k, off)), ribs[1][k][2]];
-        solid(m, [point(i, 0), point(j, 0), point(j, .67), point(i, .67)], diode('#863764'), { ...steel, glow: 1.38 * gain }, out);
+    for (let i = a; i < b; i++) {
+      const hint = k > 5 ? [0, 1, 0] : [p[i][0] - c[0], 0, p[i][2] - c[1]];
+      const lift = t => k > 5 ? [t[0], t[1] + .087, t[2]] : t;
+      ribbon(m, lift(p[i]), lift(q[i + 1]), m.fine ? .28 : 1.075, hint, '#eff4f4', pearl);
+      ribbon(m, p[i + 1], q[i], m.fine ? .25 : 1.065, hint, '#d9e3e5', pearl);
+      if (m.fine) {
+        ribbon(m, p[i], p[i + 1], .117, hint, '#839499', steel);
+        if (i !== a) ribbon(m, p[i], q[i], .097, hint, '#abbfc3', steel);
       }
-    }
-    for (let row = 1; row < ribs.length; row++) {
-      const a = ribs[row - 1], b = ribs[row], hint = row > 5 ? [0, 1, 0] : out;
-      // 두 대각선의 교차부에서는 한 부재를 위로 올린다. 조명은 가로보 위에 단다.
-      const cap = (p, h) => row >= 6 ? [p[0], p[1] + h, p[2]] : p;
-      ribbon(m, cap(a[i], .061), cap(b[j], .061), m.fine ? .18 : 1.21, hint, '#eef4f5', { ...pearl, glow: .114 });
-      if (row >= 6 && m.fine) ribbon(m, cap(a[i], .127), cap(a[j], .127), .23, [0, 1, 0], diode('#6d1657', 8), { ...rose, glow: 4.61 * 8 });
-      ribbon(m, a[j], b[i], m.fine ? .162 : 1.13, hint, '#e5ecee', pearl);
-      if (frame || i % 3 === 0) {
-        const q = !ends(i + 2) ? j : i;
-        if (m.fine && frame) strut(m, a[q], b[q], .372, silver, { ...steel, glow: .183 });
-        else ribbon(m, cap(a[q], .171), cap(b[q], .171), m.fine ? .23 : 1.16, hint, silver, steel);
-      }
-      if (m.fine) ribbon(m, cap(a[i], .094), cap(a[j], .094), .083, hint, '#798b96', steel);
-    }
-  }
-  // 면적이 큰 두 유리벽은 끝의 철골과 높이도 곡률도 다르다.
-  const screen = [[1.025, 4.2], [1.061, 7.42], [1.069, 10.52], [1.051, 13.71], [1.021, 15.79]].map(([s, y]) => at(s, y));
-  for (const [lo, hi] of [[.166, .548], [.733, .978]]) {
-    const a = Math.ceil(lo * n), b = Math.floor(hi * n);
-    for (let k = 1; k < screen.length; k++) {
-      for (let i = a; i < b; i++) {
-        const p = screen[k - 1], q = screen[k], j = i + 1, out = [p[i][0] - c[0], .09, p[i][2] - c[1]];
-        const warm = lo > .7 && i / n > .755 && i / n < .921 && k <= 3;
-        const toned = (i + k) % 5 === 0;
-        const color = toned ? '#4a1c43' : '#310627';
-        const panel = [p[i], p[j], q[j], q[i]];
-        if (warm) solid(m, panel, '#a4c7cf', { ...clear, glow: k === 2 ? -1.21 : -.66 }, out);
-        else windowLight(m, panel, out, toned ? '#aed3d7' : '#d0e7e7', color, { rough: .167, metal: .29, glow: toned ? 5.87 : 19.8 + (i + k) % 4 * 6.42 }, m.fine ? 3 : 1);
-        if (!m.fine) {
-          const lift = u => [u[0] + .27 * out[0] / 20, u[1], u[2] + .27 * out[2] / 20];
-          ribbon(m, lift(p[i]), lift(q[i]), 1.44, out, diode('#2b032c'), { ...rose, glow: (k === 2 ? 32 : 20) * gain });
-          ribbon(m, lift(p[i]), lift(p[j]), 1.13, out, '#7e939e', { ...steel, glow: .12 });
-          continue;
-        }
-        for (const t of [0, .25, .5, .75]) {
-          const lift = u => [u[0] + .19 * out[0] / 20, u[1], u[2] + .19 * out[2] / 20];
-          const v = lift(mix(p[i], p[j], t)), w = lift(mix(q[i], q[j], t));
-          ribbon(m, v, w, .16, out, '#e9f2f1', pearl);
-          ribbon(m, lift(v), lift(w), .099, out, diode('#49013e'), { ...rose, glow: (k === 2 ? 10.3 : 6.3) * gain });
-        }
-        ribbon(m, p[i], p[j], .16, out, '#283945', steel);
-        ribbon(m, p[i], q[j], .086, out, '#738993', steel);
-      }
-    }
-    if (m.fine) {
-      for (const i of [a, b]) for (let j = 1; j < screen.length; j++) strut(m, screen[j - 1][i], screen[j][i], .26, silver, steel);
-      arc(m, at(1.018, 15.8), at(1.022, 16.15), a, b, '#92a7af', steel);
-      for (let i = a; i < b; i++) strut(m, screen[4][i], screen[4][i + 1], .173, '#cbdbdb', steel);
-      for (let i = a; i < b; i++) {
-        for (let j = 0; j < roof.length - 1; j++) {
-          const lift = p => [p[0], p[1] + .064, p[2]];
-          ribbon(m, lift(roof[j][i]), lift(roof[j + 1][i]), .083, [0, 1, 0], '#708087', steel);
-        }
-      }
-      for (const [s, y] of [[.736, 18.73], [.582, 19.1], [.429, 18.83]]) arc(m, at(s, y), at(s + .012, y), a, b, '#627a88', steel);
     }
   }
 }
 
 function smallHall(m) {
-  const c = [-56.15, -55.5], n = m.fine ? 32 : 10, at = deck(m, solvit, 1271, n, c);
-  // 솔빛의 중앙을 열어 두고, 한쪽은 베이지색 차양으로 감싼다.
-  panes(m, at(.86, 1.37), at(.994, 6.4), c, 1, m.fine ? 3 : 2, true);
-  panes(m, at(.994, 6.4), at(.908, 10.9), c, 2, m.fine ? 3 : 2, true);
-  const skin = [[.882, 2.2], [1.02, 6.25], [.93, 10.78], [.73, 12.8], [.458, 13]].map(([s, y]) => at(s, y));
-  // 솔빛의 지붕판은 금속 살 아래에 깐다. 살의 바깥 높이와 안쪽 구멍은 유지한다.
-  const under = skin.slice(2).map(ring => ring.map(([x, y, z]) => [x, y - .123, z]));
-  roundedSkin(m, under, '#ebdbc0', pearl);
-  hoop(m, at(.458, 12.877), at(.458, 5.4), c, '#493f3e', steel);
-  arc(m, at(.46, 12.69), at(.46, 13.09), 0, n, silver, steel);
-  const start = Math.round(n * .707), end = Math.round(n * 1.027);
-  const base = at(1.017, 1.37), head = at(1.017, 11.3);
-  for (let i = start; i < end; i++) {
-    const j = i % n, k = (i + 1) % n;
-    windowLight(m, [base[j], base[k], head[k], head[j]], [base[j][0] - c[0], 0, base[j][2] - c[1]], '#c0dee2', '#581634', { ...glass, glow: 7.44 }, m.fine ? 3 : 1);
-  }
-  arc(m, at(1.018, 11.19), at(1.019, 11.53), start, end, '#dfdeda', steel);
-  arc(m, at(.987, 1.4), at(1.062, 1.74), 0, n, '#4c5362', steel);
+  const c = centerS, n = m.fine ? 40 : 16, at = deck(m, solvit, 1271, n, c);
+  const a = Math.round(n * .119), b = Math.round(n * .625);
+  const wood = { rough: .56, metal: .04 };
+  const frame = [[.868, 1.38], [.89, 3.47], [1.013, 6.24], [.988, 9.02], [.917, 11.41]].map(([s, h]) => at(s, h));
+  // 솔빛 동쪽의 나무판은 위와 아래가 좁다. 북서쪽 절반은 한 장으로 휜 유리다.
+  arc(m, frame[0], frame[1], a, b, '#69838a', glass);
+  const half = rows => rows.map(r => r.slice(a, b + 1));
+  foldedRoof(m, half(frame.slice(1)), '#c79f75', wood);
   if (m.fine) {
-    hoop(m, at(.899, 2.01), at(.955, 4.22), c, '#e9d5b4', { ...pearl, glow: -.58 });
-    hoop(m, at(.954, 10.67), at(.94, 11.19), c, diode('#8c0e4d', 9.5), { ...rose, glow: 4.2 * 9.5 });
-  }
-  if (!m.fine) {
-    // 먼 거리의 솔빛. 갓을 두른 베이지색 살과 바깥쪽 유리 띠를 분리한다.
-    arc(m, at(1.03, 5.62), at(1.04, 6.79), 0, n, '#f3e2c9', { ...pearl, glow: .14 });
-    for (let i = 0; i < start; i++) {
-      const [x, , z] = skin[1][i];
-      for (let k = 1; k < skin.length; k++) {
-        const a = skin[k - 1], b = skin[k];
-        ribbon(m, a[i], b[i], 1.56, k === 4 ? [0, 1, 0] : [x - c[0], .4, z - c[1]], '#f9e5c8', pearl);
+    for (let k = 2; k < frame.length; k++) {
+      const lo = frame[k - 1], hi = frame[k];
+      for (let j = 0; j < 7; j++) {
+        const t = (j + .46) / 7;
+        reveal(m, lo, hi, c, t, .047, a, b);
+      }
+      for (let i = a; i <= b; i++) {
+        const p = lo[i], q = hi[i], d = [p[0] - c[0], 0, p[2] - c[1]];
+        const lift = v => [v[0] + d[0] * .012, v[1], v[2] + d[2] * .012];
+        ribbon(m, lift(p), lift(q), .081, d, '#af875f', wood);
       }
     }
-    return;
   }
-  for (let i = start; i < end; i++) {
-    const j = i % n;
-    strut(m, at(1.021, 1.37)[j], at(1.021, 11.35)[j], .115, silver, steel);
-  }
-  const crown = at(.536, 12.9);
-  arc(m, at(.831, 12.8), at(.831, 13.09), 2, start, silver, steel);
-  arc(m, at(.996, 11.53), at(.882, 11.27), start, end, silver, steel);
-  arc(m, at(1.041, 5.3), at(1.052, 5.6), 2, start, '#eddbba', pearl);
-  for (let i = 0; i < n; i += 2) {
-    const p = skin[2][i], q = skin[0][i];
-    if (i < start) {
-      strut(m, [p[0], 10.47, p[2]], [p[0], 10.96, p[2]], .46, diode('#9e095b'), rose);
-      strut(m, [q[0], 2.2, q[2]], [q[0], 2.61, q[2]], .41, diode('#aa1856'), rose);
+  const base = at(1.017, 1.39), top = at(1.017, 11.46);
+  const front = ring => ring.slice(b).concat(ring.slice(0, a + 1));
+  foldedRoof(m, [front(base), front(top)], '#85b9c3', clear);
+  for (const j of [a, b]) {
+    for (let i = 1; i < frame.length; i++) {
+      const point = k => [base[j][0], frame[k][j][1], base[j][2]];
+      solid(m, [point(i - 1), point(i), frame[i][j], frame[i - 1][j]], '#648896', glass, [base[j][0] - c[0], 0, base[j][2] - c[1]]);
     }
   }
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n;
-    if (i % 2 === 0) strut(m, skin[2][i], crown[i], .165, '#efe3cd', pearl);
-    if (i < start) {
-      ribbon(m, skin[0][i], skin[0][j], .26, [0, 1, 0], diode('#9e1358', 12.2), { ...rose, glow: 3.19 * 12.2 });
-      ribbon(m, skin[2][i], skin[2][j], .25, [0, 1, 0], diode('#930d56', 12), { ...rose, glow: 3.6 * 12 });
-    }
+  arc(m, at(1.023, 11.46), at(1.026, 11.68), b, a + n, silver, pearl);
+  const count = m.fine ? 10 : 2;
+  for (let i = 0; i < count; i++) reveal(m, base, top, c, (i + .34) / count, m.fine ? .117 : .469, b, a + n);
+  if (m.fine) {
+    reveal(m, base, top, c, .519, .154, b, a + n, '#9cbabe', steel);
+    for (const i of [a, b]) strut(m, base[i], top[i], .13, silver, pearl);
   }
-  for (let i = 2; i < start; i++) {
-    const a = skin[2][i], out = [a[0] - c[0], 0, a[2] - c[1]];
-    for (let j = 1; j < skin.length; j++) {
-      const p = skin[j - 1], q = skin[j], hint = j === 4 ? [0, 1, 0] : out;
-      for (let k = 0; k < 4; k++) {
-        const fin = ring => {
-          const [x, y, z] = mix(ring[i], ring[i + 1], k / 4);
-          return [x, y + (j === 4 && k % 2 ? .029 : 0), z];
-        };
-        // 솔빛의 살이 어두워지면 8비트로 담은 녹색이 0으로 깎인다.
-        // 다섯 줄마다 한 줄로 녹색을 모아 꺼졌을 때와 켜졌을 때의 평균을 맞춘다.
-        const color = (2 * i + (k - 1) / 2) % 5 === 0 ? '#86294b' : '#71073a';
-        ribbon(m, fin(p), fin(q), .501, hint, k % 2 ? diode(color, 10.4) : '#fff0d2', k % 2 ? { ...rose, glow: 8.46 * 10.4 } : { ...pearl, glow: .17 });
-      }
-    }
+  // 가운데가 열린 지붕. 안쪽 원통 벽 아래로 한 층 낮은 바닥이 보인다.
+  const rim = at(.725, 12.84), inner = at(.451, 12.87), terrace = at(.451, 8.34);
+  roundedSkin(m, [frame.at(-1), rim, inner], '#b39e8c', pearl);
+  hoop(m, inner, terrace, c, '#485966', steel);
+  m.floor(terrace.map(([x, , z]) => [x, z]), 8.34, m.finish('concrete', '#867f7a', .23, .23));
+  hoop(m, at(.452, 12.83), at(.453, 13.02), c, silver, pearl);
+  arc(m, at(1.009, 11.43), at(.75, 11.48), b, a + n, '#796c67', steel);
+  reveal(m, frame.at(-1), rim, c, .32, .148, a, b);
+  arc(m, at(.99, 1.39), at(1.02, 1.66), 0, n, '#6f777d', steel);
+  if (!m.fine) return;
+  // 실외 계단과 지붕 위의 작은 승강장.
+  const concrete = m.finish('concrete', '#c2c0b6', .19, .24);
+  m.box(-53.92, -51.03, 8.35, 13.54, -54.86, -51.93, concrete);
+  for (let i = 0; i <= 11; i++) {
+    const angle = 1.41 - .133 * i, x = Math.sin(angle), z = Math.cos(angle), h = 8.56 + i * .379;
+    const p = r => [c[0] + r * x, h, c[1] + r * z];
+    ribbon(m, p(2.3), p(5.32), .65, [0, 1, 0], '#aeb8b8', pearl);
+  }
+  hoop(m, rim, at(.725, 13.01), c, '#ebddc7', pearl);
+  for (let i = a; i <= b; i += 2) {
+    const p = frame.at(-1)[i], q = inner[i];
+    ribbon(m, [p[0], p[1] + .14, p[2]], rim[i], .119, [0, 1, 0], silver, pearl);
+    ribbon(m, rim[i], [q[0], q[1] + .14, q[2]], .118, [0, 1, 0], silver, pearl);
   }
 }
 

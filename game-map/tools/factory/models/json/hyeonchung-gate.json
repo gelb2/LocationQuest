@@ -1,0 +1,78 @@
+{
+ "v": 1,
+ "name": "국립서울현충원 현충문",
+ "landmark": "sadang-seoul-national-cemetery-memorial-gate",
+ "building": "gis_buildings/11590000110800",
+ "facing": 36.74,
+ "floors": 1,
+ "heightM": 13,
+ "table": [
+  {
+   "part": "가운데 문",
+   "size": "폭 26.4m, 깊이 약 17m",
+   "finish": "콘크리트",
+   "basis": "조각 11590000110800과 현충원 안내",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "높이 약 13m",
+   "finish": "기와",
+   "basis": "조각과 항공사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "양옆",
+   "size": "깊이 약 9.6m",
+   "finish": "기와 지붕",
+   "basis": "참배로 좌우의 짧은 용마루",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "가운데 기둥",
+   "size": "중심에서 4.37m와 8.74m",
+   "finish": "흰 콘크리트",
+   "basis": "정면 사진 세 장의 기둥 중심",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "공포",
+   "size": "가운데 13조",
+   "finish": "흰색",
+   "basis": "처마 밑 받침의 반복 간격",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "석호",
+   "size": "중심축 양옆 약 20.6m, 높이 약 1.5m",
+   "finish": "옅은 회색 돌과 네모난 대좌",
+   "basis": "국립서울현충원의 정면 사진과 측면 근접 사진",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "hyeonchung-gate",
+   "at": [
+    366.25,
+    0,
+    147.01
+   ],
+   "turn": 2.500359
+  }
+ ],
+ "ground": "조각 건물의 바닥 높이에 놓는다."
+}
