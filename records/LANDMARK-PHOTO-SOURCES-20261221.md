@@ -1,6 +1,6 @@
 # 서울 명소 사진 출처 · 2026-12-21
 
-[기록](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · [사진과 이미지 보관](../design/TERRAIN-DATA-CANON.md#사진과-이미지-보관)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-21 · [PRD](../PRD.md) · [사진과 이미지 보관](../design/TERRAIN-DATA-CANON.md#사진과-이미지-보관)
 
 사진 2,681장(5,788,444,014바이트) 가운데 2,677장의 파일 주소를 기록했다. 4장은 같은 파일을 받을 주소를 찾지 못했다. 새 폴더에 다시 받은 표본 40장의 SHA-256과 파일 크기가 전부 일치했다. [출처 목록](../game-map/tools/factory/landmarks/photo-sources.jsonl)
 

@@ -1,6 +1,6 @@
 # Modern buildings and places on the tour courses
 
-[안내](../../../CANONICAL.md#문서-등급) · [PRD](../../../PRD.md) · English translation · [Korean original](../../../design/landmarks/MODERN-CANON.md)
+[안내](../../../CANONICAL.md#문서-등급) · [PRD](../../../PRD.md) · English translation · [한국어 원문](../../../design/landmarks/MODERN-CANON.md)
 
 [Canonical spec](../../CANONICAL.en.md#document-tiers) · [PRD LQ-05](../../PRD.en.md#first-trial-scope) · [Asset production](../ASSET-BUILD-CANON.en.md)
 
