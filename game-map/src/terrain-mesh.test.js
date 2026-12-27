@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { groundSampler } from './mapped/spatial.js';
 import { terrainMesh } from './world-real/terrain-mesh.js';
+import { tileEdge, tileSkirt } from './world-real/tile-shapes.js';
 
 const size = 9, pitch = 12;
 const grid = { cols: size, rows: size, pitch, origin: [0, 0], heights: Array.from({ length: size * size }, (_, i) => (i * 37 % 11) * .7) };
@@ -38,4 +39,24 @@ test('잘게 나눈 칸과 큰 칸이 만나는 변에 틈이 없고 모든 점�
     assert.ok([0, 2].some(axis => array[a * 3 + axis] === array[b * 3 + axis] && [0, 96].includes(array[a * 3 + axis])), '안쪽 변은 두 삼각형이 함께 쓴다');
   }
   for (let i = 0; i < array.length; i += 3) assert.ok(Math.abs(array[i + 1] - mound(array[i], array[i + 2])) < 1e-4);
+});
+
+// 한강 조각의 실제 높이다. 강 안의 땅은 5.00m, 수면은 4.00m다(조각 -19_2). 물은 x 50m 서쪽이고 조각의 변에서 끝난다.
+test('물 안에서 자른 변의 벽은 수면보다 3m 넘게 아래에서 시작하고 뭍의 벽은 땅에 닿는다', () => {
+  const span = 96, level = 4, river = { ...grid, heights: grid.heights.map(() => 5) };
+  const data = {
+    manifest: { anchor: [0, 0], bounds: [0, 0, span, span] }, elevation: { ...river, waterY: level },
+    surface: { water: [{ ring: [[0, 0], [50, 0], [50, span], [0, span], [0, 0]], holes: [] }] },
+  };
+  const { geometry } = terrainMesh(data.elevation, undefined, { surface: groundSampler(river) }, undefined, () => true, tileEdge(data));
+  const { array } = geometry.attributes.position, walls = { wet: [], dry: [] };
+  for (let first = 9 * 9; first * 3 < array.length; first += 4) {
+    const [x, other] = [array[first * 3], array[first * 3 + 3]];
+    // 벽은 어느 자리에서나 같은 깊이까지 내려가 조각 밖의 낮은 땅을 가린다.
+    assert.deepEqual([array[first * 3 + 7], array[first * 3 + 10]], [5 - tileSkirt, 5 - tileSkirt]);
+    walls[Math.max(x, other) <= 48 ? 'wet' : 'dry'].push(array[first * 3 + 1], array[first * 3 + 4]);
+  }
+  assert.deepEqual([walls.wet.length, walls.dry.length], [32, 32]);
+  assert.ok(walls.wet.every(top => top < level - 2.9 && top > level - 8), '물 커튼이 닿는 8m 안에서 시작한다');
+  assert.ok(walls.dry.every(top => top === 5));
 });

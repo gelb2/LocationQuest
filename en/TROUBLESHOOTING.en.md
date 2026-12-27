@@ -1096,9 +1096,10 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 ### From high above, white dots run along the tile borders on the Han River
 
 - **Symptom:** Looking down on the Han River at 37.5390,126.9200 from 900 m, white dots line up where the tile changes.
-- **Cause:** Two neighbouring tiles divide the same side at different points, which leaves hairline cracks. The water curtain that hangs from the side stood straight, so it has no width from above.
-- **Fix:** The foot of the curtain stands 1 m out, toward the neighbouring tile ([`bfaeacd16`](https://github.com/gelb2/LocationQuest/commit/bfaeacd16)).
-- **How to check:** `node --test game-map/src/mapped.test.js game-map/src/water-falls.test.js`
+- **Cause:** The ground of a tile hangs a 30 m wall from its sides. The ground inside the river lies at 5.00 m and the water at 4.07 m, so the top 0.93 m of the wall stands above the water. The ground shader drops ground inside water only above the surface, and it decides once per pixel. From 900 m one pixel holds 5.5 m of wall. A pixel kept for what lies below the surface therefore writes the wall's color into one of its four samples above the water.
+- **What it was not:** Moving the foot of the water curtain 1 m out toward the neighbouring tile ([`bfaeacd16`](https://github.com/gelb2/LocationQuest/commit/bfaeacd16)) left the number of dots unchanged, so it was taken back. Moving the camera's near plane from 0.8 m to 40 m, which makes depth steps finer, changed nothing either.
+- **Fix:** Where both ends of a wall lie in water, the wall starts more than 3 m below the surface ([ground mesh](../game-map/src/world-real/terrain-mesh.js)). The dots went from 70 to 10 on the eastern side and from 77 to 7 on the northern side. What remains equals the sparkle of the water 20 pixels away from the side (2 to 27).
+- **How to check:** `node --test game-map/src/terrain-mesh.test.js`
 
 ### The water of Jungnangcheon and Tancheon floats above the floodplain and the ground
 

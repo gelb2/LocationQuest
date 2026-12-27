@@ -794,7 +794,8 @@
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 · makeDetailRange#1.addSteps(Group())
 장 30
-· terrainSteps(<자료.elevation>, <groundOf#1.terrain>, <groundsUnderCovers#2.approach>, undefined, ƒ2{true | true | false}, {shift: <자료.manifest.anchor>, waterY: -1, skirt: ƒ0{tileSkirt:ƒ}})
+· tileEdge(<자료>)
+· terrainSteps(<자료.elevation>, <groundOf#1.terrain>, <groundsUnderCovers#2.approach>, undefined, ƒ2{true | true | false}, <tileEdge#1>)
 장 31
 · makeDetailRange#1.addSteps(Group(: 땅))
 장 32
