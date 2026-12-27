@@ -580,11 +580,11 @@
   42| <h3>6연장 로켓</h3>
   43| <p class="armory-note">곡사 6연발 공중폭발</p>
   47| <span>발당 14</span>
-  51| <span>12</span>
+  51| <span>98.8</span>
   55| <span>11 m</span>
-  59| <span>25–150 m</span>
+  59| <span>25–260 m</span>
   63| <span>46 m/s</span>
-  67| <span>51 RPM</span>
+  67| <span>424 RPM</span>
   71| <span>75 °/s</span>
   107| <button aria-pressed="false" class="armory-name" data-say="LOSAT 대전차 미사일" type="button">LOSAT 대전차 미사일</button>
   112| <button aria-pressed="true" class="armory-name" data-say="6연장 로켓" type="button">6연장 로켓</button>
@@ -1282,11 +1282,11 @@
   42| <h3>6연장 로켓</h3>
   43| <p class="armory-note">곡사 6연발 공중폭발</p>
   47| <span>발당 14</span>
-  51| <span>12</span>
+  51| <span>98.8</span>
   55| <span>11 m</span>
-  59| <span>25–150 m</span>
+  59| <span>25–260 m</span>
   63| <span>46 m/s</span>
-  67| <span>51 RPM</span>
+  67| <span>424 RPM</span>
   71| <span>75 °/s</span>
   107| <button aria-pressed="false" class="armory-name" data-say="LOSAT 대전차 미사일" type="button">LOSAT 대전차 미사일</button>
   112| <button aria-pressed="true" class="armory-name" data-say="6연장 로켓" type="button">6연장 로켓</button>
@@ -2081,16 +2081,16 @@
   43| <p class="armory-note">곡사 6연발 공중폭발</p>
   47| <span>발당 14</span>
   48| <em class="up">+12.5</em></dd>
-  51| <span>12</span>
-  52| <em class="up">+2.6</em></dd>
+  51| <span>98.8</span>
+  52| <em class="up">+89.4</em></dd>
   55| <span>11 m</span>
   56| <em class="up">+11</em></dd>
-  59| <span>25–150 m</span>
-  60| <em class="up">+66</em></dd>
+  59| <span>25–260 m</span>
+  60| <em class="up">+176</em></dd>
   63| <span>46 m/s</span>
   64| <em class="down">−50</em></dd>
-  67| <span>51 RPM</span>
-  68| <em class="down">−324</em></dd>
+  67| <span>424 RPM</span>
+  68| <em class="up">+49</em></dd>
   71| <span>75 °/s</span>
   72| <em class="down">−60</em></dd>
   74| <dd>지상</dd></dl>

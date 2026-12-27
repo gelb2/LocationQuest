@@ -17,10 +17,13 @@ export const HITS = {
 
 /** 날아온 탄 하나가 건물과 광고판에 주는 피해. 주포는 쏜 전차의 값이 따로 있으면(호위전차) 그 값이다. */
 export const buildingDamageOf = shot => shot.kind === 'enemyShell' ? 58 : shot.kind === 'enemyRocket' ? HITS.missile.buildingDamage : (shot.kind === 'main' && shot.owner?.hits || HITS[shot.kind] || HITS.tracer).buildingDamage;
-/** 곡사탄의 비행: 중력(m/s²)과 거리에 따른 비행 시간(초). 공중폭발탄은 `burstM` 높이에서 터진다. */
+/**
+ * 곡사탄의 비행: 중력(m/s²)과 거리에 따른 비행 시간(초). 공중폭발탄은 `burstM` 높이에서 터진다.
+ * 살보는 `rippleS` 간격으로 `shots` 발을 쏘고, 마지막 발에서 `restS` 뒤에 다음 살보의 첫 발을 쏜다(2026-12-27 사용자 지시: 0.25초).
+ */
 export const LOB = {
   mortar120: { gravity: 18, baseS: 2.3, perMetreS: 1 / 110, burstM: 0 },
-  mlrs: { gravity: 18, baseS: 1.7, perMetreS: 1 / 130, burstM: 6.5, rippleS: .12, shots: 6, spreadM: 7 },
+  mlrs: { gravity: 18, baseS: 1.7, perMetreS: 1 / 130, burstM: 6.5, rippleS: .12, shots: 6, restS: .25, spreadM: 7 },
 };
 /** 화염 줄기 하나와 바닥에 남는 불(0.25초마다)의 피해. */
 export const FLAME = { light: 3.2, heavy: 1.8, air: 2.0, building: 4.5, ground: { light: 2.4, other: 1.1, reachM: 2.2 } };
@@ -52,7 +55,13 @@ const locked = item => entry({ defaultOwned: 0, ...item });
 const mainCycle = +((MAIN_SALVO.shots - 1) * MAIN_SALVO.gapS + 1 / MAIN_SALVO.recoilPerSecond).toFixed(3);
 const podInterval = +(1 / POD.rechargePerSecond).toFixed(3);
 
+const rocketCycle = +((LOB.mlrs.shots - 1) * LOB.mlrs.rippleS + LOB.mlrs.restS).toFixed(3);
+
 const kashtanReach = 205;
+// 대공포의 최대 사거리는 카쉬탄보다 15% 길다(2026-12-26 사용자 지시).
+const flakReach = Math.round(kashtanReach * 1.15);
+// 6연장 로켓은 부포 가운데 가장 멀리 쏜다(2026-12-27 사용자 지시). 두 번째로 긴 대공포의 1.1배이고, 이 배율은 세션 판단이다.
+const rocketReach = Math.round(flakReach * 1.1);
 export const WEAPON_CATALOG = {
   main: entry({
     id: 'main', name: '3연장 주포', mountType: 'main', damage: HITS.main.damage, fireIntervalS: mainCycle, ...rates(HITS.main.damage, mainCycle, MAIN_SALVO.shots),
@@ -96,10 +105,10 @@ export const WEAPON_CATALOG = {
     blastRadiusM: HITS.losat.splashRadiusM, minRangeM: 16, maxRangeM: 190, muzzleSpeed: 200, slewDeg: 70, tags: ['missile', 'antitank'],
     prefer: { heavy: 4.2, light: 0.8, air: 0.1 }, color: 0xfff1a8,
   }),
-  // 한 번에 여섯 발을 차례로 올려 보낸다.
+  // 한 번에 여섯 발을 차례로 올려 보내고 0.25초 뒤에 다시 여섯 발을 쏜다.
   mlrs: locked({
-    id: 'mlrs', note: '곡사 6연발 공중폭발', name: '6연장 로켓', defaultRoe: 'ground', indirect: true, damage: HITS.mlrs.damage, fireIntervalS: 7, ...rates(HITS.mlrs.damage, 7, LOB.mlrs.shots),
-    blastRadiusM: HITS.mlrs.splashRadiusM, minRangeM: 25, maxRangeM: 150, muzzleSpeed: 46, slewDeg: 75, tags: ['rocket', 'airburst'],
+    id: 'mlrs', note: '곡사 6연발 공중폭발', name: '6연장 로켓', defaultRoe: 'ground', indirect: true, damage: HITS.mlrs.damage, fireIntervalS: rocketCycle, ...rates(HITS.mlrs.damage, rocketCycle, LOB.mlrs.shots),
+    blastRadiusM: HITS.mlrs.splashRadiusM, minRangeM: 25, maxRangeM: rocketReach, muzzleSpeed: 46, slewDeg: 75, tags: ['rocket', 'airburst'],
     prefer: { light: 3.0, heavy: 1.2, air: 0.05 }, color: 0xff9f1c,
   }),
   autocannon30: locked({
@@ -112,10 +121,9 @@ export const WEAPON_CATALOG = {
     blastRadiusM: HITS.mortar120.splashRadiusM, minRangeM: 22, maxRangeM: 130, muzzleSpeed: 46, slewDeg: 60, tags: ['mortar'],
     prefer: { light: 2.4, heavy: 2.2, air: 0.05 }, color: 0xb5651d,
   }),
-  // 최대 사거리는 카쉬탄보다 15% 길다(2026-12-26 사용자 지시).
   flak20: locked({
     id: 'flak20', note: '4연장 공중 탄막', name: '20mm 4연장 대공포', damage: HITS.flak20.damage, fireIntervalS: .075, ...rates(HITS.flak20.damage, .075),
-    blastRadiusM: HITS.flak20.splashRadiusM, minRangeM: 10, maxRangeM: Math.round(kashtanReach * 1.15), muzzleSpeed: 130, slewDeg: 190, tags: ['gun', 'airburst', 'airdefense'],
+    blastRadiusM: HITS.flak20.splashRadiusM, minRangeM: 10, maxRangeM: flakReach, muzzleSpeed: 130, slewDeg: 190, tags: ['gun', 'airburst', 'airdefense'],
     prefer: { air: 3.6, light: 1.0, heavy: 0.2 }, color: 0x9aa5b1,
   }),
 };
