@@ -5,14 +5,14 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from verification.cheat.route_memory import memory_section
-from verification.cheat.run import (ALL_CASES, arsenal_items, BROWSERS, CASES, EFFECTS, FIRST, HOME_SHOTS, LAP_STEPS, PARK, ROOT,
+from verification.cheat.run import (ALL_CASES, arsenal_items, BROWSERS, CASES, EFFECTS, FIRST, HELD, HOME_SHOTS, LAP_STEPS, PARK, ROOT,
                                     ROUTES, SHOTS, digest, evaluate, report, run_on_server, write)
 
 
 def lap(name):
     route, order = ROUTES[name]
     following, next_order = ROUTES['loop' if route == 'long' else 'loop-long']
-    duration = dict(zip(ROUTES['loop'][1], [90, 84, 120]))  # 한 틱은 0.05초다.
+    duration = dict(zip(HELD, [90, 84, 120]))  # 한 틱은 0.05초다.
     clear = len(order) * 10
 
     def point(clock, frame, x):
@@ -26,7 +26,7 @@ def lap(name):
             path.append(FIRST)
         stops = []
         for j, key in enumerate(path):
-            core = key in ROUTES['loop'][1]
+            core = key in HELD
             tier = 'CORE' if core else 'TRANSIT' if key == PARK else 'PASS_THROUGH'
             tick = 92 if j == 0 else (j + 1) * 200 + 2
             x = 0 if key == FIRST else j * 50
@@ -396,16 +396,16 @@ class Gate(unittest.TestCase):
             ('정차 증거 누락', lambda p: p[0].pop('hold')),
             ('첫 정차 부족', lambda p: p[0]['hold'].pop(0)),
             ('홍대 정차 부족', lambda p: p[1]['hold'].pop(0)),
-            ('신림동 정차 부족', lambda p: p[2]['hold'].pop(0)),
-            ('복귀 정차 부족', lambda p: p[3]['hold'].pop(0)),
+            ('신림동 정차 부족', lambda p: p[3]['hold'].pop(0)),
+            ('복귀 정차 부족', lambda p: p[4]['hold'].pop(0)),
             ('정차 중 틱 누락', lambda p: p[0]['hold'].pop(12)),
             ('정차 중 시각 건너뜀', lambda p: p[0]['hold'][12].__setitem__(1, .62)),
             ('정차 중 순간 이동 뒤 복귀', lambda p: p[0]['hold'][12].__setitem__(2, 1)),
             ('정차 중 속도 초과', lambda p: p[0]['hold'][12].__setitem__(4, .35)),
-            ('시간을 채우기 전 스캔', lambda p: p[2].update(at=p[2]['at'] - .01)),
-            ('스캔 위치 불일치', lambda p: p[3].update(x=10)),
-            ('시간을 채운 틱 이후에도 스캔 지연', lambda p: p[2]['hold'].insert(0, [481, 23.95, 100, 0, 0])),
-            ('복귀 때 출발지 정차 재사용', lambda p: p[3].update(hold=p[0]['hold'])),
+            ('시간을 채우기 전 스캔', lambda p: p[3].update(at=p[3]['at'] - .01)),
+            ('스캔 위치 불일치', lambda p: p[4].update(x=10)),
+            ('시간을 채운 틱 이후에도 스캔 지연', lambda p: p[3]['hold'].insert(0, [681, 33.95, 150, 0, 0])),
+            ('복귀 때 출발지 정차 재사용', lambda p: p[4].update(hold=p[0]['hold'])),
         ):
             with self.subTest(name=name):
                 row = dict(id='loop', **lap('loop'))
@@ -419,8 +419,8 @@ class Gate(unittest.TestCase):
 
     def test_lap_event_clocks(self):
         from verification.cheat.run import lap_evidence
-        for name, index, at in (('신림동 스캔 전 재기동', 0, 29), ('재기동 전 회차 확정', 1, 30.5),
-                                ('을지로 정차 완료 전 길 선택', 3, 39), ('길 선택 전 출력 완료', 4, 40)):
+        for name, index, at in (('신림동 스캔 전 재기동', 0, 39), ('재기동 전 회차 확정', 1, 40.5),
+                                ('을지로 정차 완료 전 길 선택', 3, 49), ('길 선택 전 출력 완료', 4, 50)):
             with self.subTest(name=name):
                 row = dict(id='loop', **lap('loop'))
                 for step in row['evidence'][1:]:

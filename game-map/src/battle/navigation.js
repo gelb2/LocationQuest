@@ -5,7 +5,7 @@ import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { detailReach } from '../world-real/detail-range.js';
 import { battleAhead, routeTiles } from '../world-real/tile-stream.js';
 import { sampleLeg, sunkRing } from './bridge-route.js';
-import { overRing } from './navigation-graph.js';
+import { overRing } from './navigation-ring.js';
 import { roadSession } from './road-session.js';
 
 const metres = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);

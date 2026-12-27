@@ -439,6 +439,5 @@ export const names = {
   '광화문광장': 'Gwanghwamun Square',
   '남산 남쪽 자락': 'Southern Foot of Namsan',
   '안암 (고려대 일대)': 'Anam (Korea University Area)',
-  '홍대입구 · 대흥': 'Hongik Univ. & Daeheung',
   '을지로 3가': 'Euljiro 3-ga',
 };

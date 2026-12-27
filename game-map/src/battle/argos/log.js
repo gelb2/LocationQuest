@@ -119,6 +119,8 @@ export function argosLog(view, now, random) {
     push(item) { logs.push(item); },
     /** 다음 차례로 끼운다. */
     next(item) { logs.unshift(item); },
+    /** 읽거나 차례를 기다리는 말풍선이 있다. */
+    get talking() { return talk.busy; },
     /** 함께 열린 장은 한 말풍선에 적는다. */
     unlock(number) {
       const last = logs.at(-1);

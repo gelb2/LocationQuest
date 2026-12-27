@@ -38,6 +38,10 @@ test('틀린 칸을 저장하지 않고 칸 이름을 알린다', () => {
     ['plans.middle', course => { course.plans.middle.splice(1, 0, 'hongdae_daeheung'); }],
     ['plans.middle', course => { course.plans.middle.splice(1, 0, 'busan'); }],
     ['plans.middle', course => { course.plans.middle = [...course.plans.short]; }],
+    ['origin', course => { course.origin = 'daeheung_dong'; }],
+    ['plans.short', course => { course.plans.short = ['euljiro_3ga', 'hongdae_daeheung', 'itaewon', 'sillim_dong']; }],
+    ['plans.short', course => { course.plans.short = ['euljiro_3ga', 'daeheung_dong', 'hongdae_daeheung', 'sillim_dong']; }],
+    ['plans.middle', course => { course.plans.middle = ['euljiro_3ga', 'hongdae_daeheung', 'itaewon', 'daeheung_dong', 'sillim_dong']; }],
     ['waves', course => { course.waves.pop(); }],
     ['waves.0', course => { course.waves[0].first = [0, 0, 0, 0]; }], ['waves.5', course => { course.waves[5].first[0] = 5; }],
     ['waves.1', course => { course.waves[1].second[1] = -1; }], ['waves.2', course => { course.waves[2].slots = 4; }],
@@ -53,7 +57,8 @@ test('게임은 맞는 칸을 쓰고 모르거나 틀린 칸은 기본값으로 
     waves: [{ first: [1, 0, 0, 0], second: [1, 0, 0, 0], slots: 1, health: 2 }, { first: 'x' }] });
   assert.equal(mixed.origin, 'itaewon');
   assert.equal(mixed.autoSeconds, 10);
-  assert.deepEqual(mixed.plans, { ...defaults.plans, middle: ['euljiro_3ga', 'hongdae_daeheung', 'itaewon', 'sillim_dong'] });
+  // 대흥동이 없던 때 저장한 길에는 홍대입구 바로 다음에 대흥동이 들어간다.
+  assert.deepEqual(mixed.plans, { ...defaults.plans, middle: ['euljiro_3ga', 'hongdae_daeheung', 'daeheung_dong', 'itaewon', 'sillim_dong'] });
   assert.deepEqual(mixed.waves[0].first, [1, 0, 0, 0]);
   assert.deepEqual(mixed.waves.slice(1), defaults.waves.slice(1));
   assert.deepEqual(courseFrom({ plans: { middle: defaults.plans.short } }).plans, defaults.plans, '길이 서로 같으면 세 길 모두 기본값이다');
@@ -81,17 +86,18 @@ test('값을 받는 모듈은 한 번만 묻는다', async () => {
 });
 
 test('운영 화면의 길 거리가 게임의 작전 지도와 같다', () => {
-  const roads = argosRoads(), { net, stops } = roads, byId = new Map(stops.map(stop => [stop.id, stop])), ids = stops.map(stop => stop.id), final = byId.get('sillim_dong');
+  const roads = argosRoads(), { net, stops } = roads, byId = new Map(stops.map(stop => [stop.id, stop])), final = byId.get('sillim_dong');
+  const ids = stops.map(stop => stop.id), argos = { candidates: stops, final }, origins = ids.filter(id => id !== final.id);
   assert.equal(legsText(argosLegs(roads)), readFileSync(legsFile, 'utf8'), 'node game-map/tools/battle-argos-legs.mjs 로 다시 만든다');
   let seed = 7;
   const random = n => (seed = seed * 16807 % 2147483647) % n;
   const orders = Object.values(defaults.plans).map(plan => [defaults.origin, plan]);
   for (let i = 0; i < 120; i++) {
-    const rest = ids.filter(id => id !== 'euljiro_3ga' && id !== final.id).sort(() => random(2) - 0.5).slice(0, 1 + random(10));
-    orders.push([ids.filter(id => id !== final.id)[random(11)], ['euljiro_3ga', ...rest, final.id]]);
+    const rest = ids.filter(id => id !== 'euljiro_3ga' && id !== final.id).sort(() => random(2) - 0.5).slice(0, 1 + random(origins.length - 1));
+    orders.push([origins[random(origins.length)], ['euljiro_3ga', ...rest, final.id]]);
   }
   for (const [origin, plan] of orders) {
-    const from = byId.get(origin), game = routeLegs(net, roadOrigin(net, from.at), operationStops(plan.map(id => byId.get(id)), from, final).map(stopToRoad)).metres, shown = planMetres(origin, plan);
+    const from = byId.get(origin), game = routeLegs(net, roadOrigin(net, from.at), operationStops(plan.map(id => byId.get(id)), from, argos).map(stopToRoad)).metres, shown = planMetres(origin, plan);
     assert.ok(Math.abs(game - shown) < 1, `${origin} ${plan}: 게임 ${game}, 화면 ${shown}`);
   }
   assert.equal(kilometres(23456), routeDistance(23456));
@@ -99,7 +105,7 @@ test('운영 화면의 길 거리가 게임의 작전 지도와 같다', () => {
 
 test('다음 길보다 긴 길을 알린다', () => {
   assert.deepEqual(planLengths(defaults).map(({ over }) => over), [0, 0, 0]);
-  const flipped = changed(course => { course.origin = 'seongsu_dong'; course.plans.short = ['euljiro_3ga', 'hongdae_daeheung', 'itaewon', 'sillim_dong']; });
-  assert.deepEqual(planLengths(flipped).map(({ id, metres, over }) => [id, kilometres(metres), over > 0]), [['short', '35.6km', true], ['middle', '31.8km', false], ['long', '82.7km', false]]);
+  const flipped = changed(course => { course.origin = 'seongsu_dong'; course.plans.short = ['euljiro_3ga', 'hongdae_daeheung', 'daeheung_dong', 'itaewon', 'sillim_dong']; });
+  assert.deepEqual(planLengths(flipped).map(({ id, metres, over }) => [id, kilometres(metres), over > 0]), [['short', '36.9km', true], ['middle', '32.4km', false], ['long', '83.6km', false]]);
   assert.deepEqual(courseErrors(flipped), []);
 });

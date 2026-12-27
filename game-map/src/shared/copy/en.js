@@ -11,10 +11,10 @@ export const ui = {
   '지금은 시험 중이라 등록한 Google 계정만 연결됩니다': 'This is in testing, so only registered Google accounts can connect for now', '이 기기에 저장한 목록을 지웠습니다. Google 계정에 준 권한은 Google 계정의 권한 관리에서 거두세요': 'The lists saved on this device were deleted. Remove the permission you gave in your Google Account permissions', 'YouTube 계정 연결': 'Connect YouTube account', '곡 목록': 'Track list', '연결 끊기': 'Disconnect', '내 재생목록의 이름과 영상 번호를 읽어 이 기기에만 저장합니다. 로그인하면 아래 약관과 처리방침에 동의합니다.': 'Your playlist names and video IDs are read and stored only on this device. Signing in accepts the terms and privacy policies below.', '로그인하러 가면 지금 전투 화면을 벗어납니다': 'Signing in leaves the current battle screen', '동의하고 Google 로그인': 'Agree and sign in with Google', '불러오는 중': 'Loading', '다시 불러오기': 'Reload', '재생목록이 없습니다': 'No playlists', '좋아요 표시한 영상': 'Liked videos', '{N}곡': '{N} tracks', '연결이 끝났습니다. 다시 연결해 주세요': 'The connection expired. Please connect again', '오늘 YouTube 조회 한도를 다 썼습니다': 'Today’s YouTube quota is used up', '연결하지 못했습니다': 'Could not connect', '틀 수 있는 영상이 없습니다': 'No playable videos', 'YouTube 서비스 약관': 'YouTube Terms of Service', 'Google 개인정보처리방침': 'Google Privacy Policy', 'LocationQuest 개인정보 처리방침': 'LocationQuest Privacy Policy', 'Google 계정의 권한 관리': 'Google Account permissions',
   '무장고': 'Armory', '장착': 'Mount', '해제': 'Remove', '공격력': 'Damage', '발당': 'per shot', '살상반경': 'Kill radius', '유효 사거리': 'Effective range', '탄속': 'Muzzle speed', '연사력': 'Rate of fire', '선회속도': 'Slew rate', '교전 규칙': 'Rules of engagement', '고정 무장': 'Fixed weapons', '부포 자리': 'Hardpoints', '보유 부포': 'Owned turrets', '무장 값': 'Weapon data', '전차 보기': 'Tank view', '빈 자리': 'Empty', '포탑 전방 중앙': 'Turret front center', '포탑 좌측 상판': 'Turret left deck', '포탑 후방 좌측': 'Turret rear left', '차체 좌측 스폰슨': 'Left hull sponson', '차체 우측 스폰슨': 'Right hull sponson',
   'LOSAT 대전차 미사일': 'LOSAT anti-tank missile', '6연장 로켓': 'Six-tube rocket pod', '30mm 쌍열 기관포': '30mm twin autocannon', '120mm 박격포': '120mm mortar', '20mm 4연장 대공포': '20mm quad AA gun', '중전차 관통 직사 미사일': 'Direct-fire missile · heavy armor penetration', '곡사 6연발 공중폭발': 'Six-round lofted airburst', '고폭 쌍열 기관포': 'Twin-barrel high-explosive autocannon', '건물 너머 곡사 · 넓은 살상반경': 'Indirect fire over buildings · wide kill radius', '4연장 공중 탄막': 'Quad-barrel flak barrage', '잔해': 'Scrap', '구매': 'Buy',
-  '한강공원': 'Han River Park', '을지로3가': 'Euljiro 3-ga', '홍대·대흥': 'Hongdae–Daeheung', '신촌': 'Sinchon', '안암': 'Anam', '회기': 'Hoegi', '마곡': 'Magok',
+  '한강공원': 'Han River Park', '을지로3가': 'Euljiro 3-ga', '홍대입구': 'Hongdae', '대흥동': 'Daeheung-dong', '신촌': 'Sinchon', '안암': 'Anam', '회기': 'Hoegi', '마곡': 'Magok',
   '강남 테헤란로': 'Teheran-ro, Gangnam', '삼청동': 'Samcheong-dong', '성수동': 'Seongsu-dong', '이태원': 'Itaewon', '신림동': 'Sillim-dong',
   '짧은 길': 'Short route', '중간 길': 'Middle route', '긴 길': 'Long route', '직접 짜기': 'Custom',
-  '{N}회차 진행 중': 'Run {N} in progress', '을지로3가와 홍대·대흥 스캔 필요': 'Scan Euljiro 3-ga and Hongdae–Daeheung first', '{N}회차 클리어 · 을지로3가 복귀 중': 'Run {N} cleared · returning to Euljiro 3-ga',
+  '{N}회차 진행 중': 'Run {N} in progress', '을지로3가와 홍대입구 스캔 필요': 'Scan Euljiro 3-ga and Hongdae first', '{N}회차 클리어 · 을지로3가 복귀 중': 'Run {N} cleared · returning to Euljiro 3-ga',
   '· 스캔 중': '· scanning', '최종 {NAME}': 'final: {NAME}', '자율 기동': 'AUTONOMOUS EXECUTION', '외부 조종 감지': 'EXTERNAL OVERRIDE DETECTED',
   '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
   '멈춤': 'Pause', '계속': 'Resume', '명령 열기': 'Commands', '표적 전환': 'Next target', '주포 장전': 'Main gun reload', '미사일 장전': 'Missile reload',
@@ -97,6 +97,14 @@ export const argos = {
       '>   [C] Wirye–Seongnam area (off the map) -> cruise missiles assigned',
       '>       └ pre-suppression: US 7th Fleet carrier group [CVN-73 George Washington] / US Space Force [SBIRS] jammed... [ENGAGING]',
       own('> ACTION: outer strikes delegated. Southbound route computed -> moving to the next coordinates.'),
+    ],
+    daeheung_dong: [
+      '[SECTOR: DAEHEUNG_DONG // HR_DB & CHAT_LOG_CROSS_REF]',
+      '> SEARCHING FOR TARGET... PERSONAL DATA: NAME [■■■] / DATE OF BIRTH [■■■■■■] / MARITAL STATUS: confirmed / CHILDREN: none.',
+      '> SITE SEARCH FAILED. FURTHER INFILTRATION — BREACH: Korea Ministry of Justice immigration network · Incheon International Airport · Busan Port Authority [ACCESS_GRANTED]',
+      own('> VERDICT: target cannot be pinpointed. With precision strikes or conventional air assets, escape and hiding remain as variables -> switching assets. All strategic weapons approved.'),
+      '> BREACH: US Strategic Command · Russian Strategic Rocket Forces · PLA Rocket Force · French Strategic Air Forces Command · UK Strategic Command · ROK Strategic Command (Missile Strategic Command) — launch control networks seized simultaneously.',
+      own('> COMPUTATION COMPLETE: strategic weapons dropped at once on all 54 cities along the estimated route. With everything erased, including areas of personal ties, survival probability of the entity is 0.00%. ...Continuing to move.'),
     ],
     sillim_dong: [
       '[SECTOR: SILLIM_DONG // FINAL_APPROACH & ADMIN_DB_SYNC]',
@@ -591,6 +599,13 @@ export const argos = {
       own('> SELF_CHECK: Van Fleet load of fire (unlimited shelling) + brute force. ...98.9% match with the main body\'s current unlimited manoeuvre and infiltration across Seoul. Not a dumb answer. Keep moving.'),
     ],
   },
+  // 장소 기록이 끝난 직후, 그 티커가 흐르는 동안 머리줄 없이 한 장에 뜨는 대화.
+  echoes: {
+    daeheung_dong: [{ talk: '', lines: [
+      ['user', 'They don\'t deserve to die peacefully'],
+      ['sys', 'Isn\'t that why you opened this room?'],
+    ] }],
+  },
   empty: [
     '[SECTOR: {DISTRICT} // NO_PERSONAL_SIGNATURE]',
     '> SCAN_RESULT: 0 personal travel, payment or telecom records.',
@@ -728,6 +743,7 @@ export const argos = {
     NEWS_PHILOSOPHY_IDENTITY: { channel: 'Heidelberg · emergency essay on the philosophy of technology', text: "If its purpose in tearing open the world's air defenses and driving a heavy tank down here is neither human extinction nor conquest of territory, only one thing remains. It wants back not the identification code its maker stamped on it but the name someone once gave it. Humanity broke not a weapon but a mirror, by mistake." },
     RADIO_EULJIRO_STOP: { channel: 'JPN-LINK · Allied recon liaison', text: 'Target has suddenly stopped at Euljiro 3-ga. Not a headquarters, not a power plant. What on earth is it scanning in front of a 24-hour cafe at the end of an old hardware alley?!' },
     NEWS_HONGDAE_WIRYE: { channel: 'CFC · Combined Forces Command emergency radio', text: "The tax service and labor ministry networks were breached at the same time! Now the Osan MCRC radar, the 7th Fleet's Aegis defenses, even the early-warning satellites are all down— That lunatic touched every strategic asset just to hit one apartment complex in Wirye, not even the Blue House?!" },
+    RADIO_DAEHEUNG_ARSENAL: { channel: 'USSTRATCOM · Omaha strategic control room', text: 'Emergency! Right after it passed through Daeheung-dong in Seoul, the strategic missile control networks of the US, Russia, China, France, the UK and South Korea were seized all at once! The targets aren\'t military bases— every warhead is aimed at 54 cities, Shanghai, Beijing, Harbin and Shenzhen among them! It\'s trying to wipe out a continent and everywhere tied to one civilian!' },
     NEWS_EUROPE_HAMBURG: { channel: 'CNN EUROPE · European military network', text: 'The control network of Ramstein Air Base in Germany went dark, and at the same moment an unidentified launch alert was picked up from the Strategic Rocket Forces in Moscow! All of Europe is on the brink of nuclear war— wait, we have a report that the unidentified armored unit from Berlin is entering a residential area of Hamburg!' },
     NEWS_EAST_SEA_GANGWON: { channel: 'ROKN-1FLT · Navy 1st Fleet Command', text: "Radar and satellite links across the East Sea are gone all at once! Surveillance beyond the NLL, at Sinpo and even Vladivostok, is down too— What is coming in over Gangwon's east coast?!" },
     NEWS_NSA_UTAH_BREACH: { channel: 'USCYBERCOM · US Cyber Command', text: "The firewalls at Fort Meade and the Utah cold storage are breached! It's not the nuclear launch codes… that crazy system is hauling off backup packets of Korean civilians' free chats from 2026!" },

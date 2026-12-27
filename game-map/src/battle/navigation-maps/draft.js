@@ -1,5 +1,6 @@
 // 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
 // 출발하기 전에 고치는 갈 곳의 차례와 그 길. 고치지 않는 동안(live)에는 지금 달리는 길을 그대로 따른다.
+import { bound } from '../../../../src/shared/argos-course/order.mjs';
 import { editStops, withFinal } from '../argos-plans.js';
 import { visitOrder } from '../navigation-stops.js';
 
@@ -8,7 +9,8 @@ export function routeDraft({ nav, argos, routes: { set, departing, chosen: activ
   let stops = [], previewStops = [], paths = [], total, chosen, editing, request = 0;
   const order = () => argos ? stops : visitOrder(stops);
   const live = () => argos && !editing;
-  function edit(next) { stops = next; chosen = undefined; editing = true; }
+  // 대흥동으로 가는 길에서는 무엇을 고쳐도 대흥동이 먼저다.
+  function edit(next) { stops = argos ? withFinal(next, argos, bound(nav.stops)) : next; chosen = undefined; editing = true; }
   function refresh() {
     const wanted = ++request;
     paths = []; total = undefined;
@@ -46,7 +48,7 @@ export function routeDraft({ nav, argos, routes: { set, departing, chosen: activ
     drop(i) { edit(editStops(stops, i, -1)); },
     move(from, target, at) { edit(editStops(stops, from, target, at)); },
     include(stop) {
-      if (argos) { edit(withFinal([...stops, stop], argos.final)); return; }
+      if (argos) { edit([...stops, stop]); return; }
       if (!editing) { stops = []; editing = true; }
       stops.push(stop);
     },
