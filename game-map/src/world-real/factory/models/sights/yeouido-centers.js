@@ -76,7 +76,7 @@ export function yeouidoMissionCenter(lib, options) {
 function undercroft(m, { granite, smooth, box }) {
   const end = face(-37.47, 0, -1, 0), back = face(0, -24.55, 0, -1), head = 4.16, tile = m.finish('stone-large', '#b98f78', .2, .3), wall = (f, a, b, w = 0, finish = granite, side = [0, 0, 1]) => m.sheet(f, [[a, 0, w], [b, 0, w], [b, head, w], [a, head, w]], finish, side, plain);
   wall(back, -8.1, 33); m.slab(end, -24.55, -22.6, 0, head, -1.2, 0, granite, 'fr', plain); wall(back, 36.27, 37.47); wall(face(-36.27, 0, 1, 0), 22.6, 24.55); m.slab(end, -16.8, -15.8, 0, head, -1.2, 0, granite, 'flr', plain);
-  wall(end, -16.8, -4.88, -2.1, tile); wall(face(0, -16.8, 0, -1), 33, 35.37, 0, tile); wall(face(-33, 0, -1, 0), -24.55, -16.8, 0, tile); wall(face(0, -4.88, 0, -1), 35.37, 37.47, 0, tile);
+  wall(end, -16.8, -4.88, -2.1, tile); wall(face(0, -16.8, 0, -1), 33, 35.37, 0, tile); wall(face(-33, 0, -1, 0), -24.55, -16.8, 0, tile); wall(face(0, -4.88, 0, -1), 35.37, 37.47, .02, tile);
   m.sheet(end, [[-24.55, head, 0], [-4.88, head, 0], [-4.88, head, -4.47], [-24.55, head, -4.47]], smooth, [0, -1, 0], { shade: .55 }); m.sheet(end, [[-24.55, .02, 0], [-4.88, .02, 0], [-4.88, .02, -4.47], [-24.55, .02, -4.47]], smooth, [0, 1, 0], { shade: .8 });
 }
 

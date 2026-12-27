@@ -60,10 +60,10 @@ export function sarangChurch(lib, options) {
       const rows = lines.slice(1).map((y, i) => [lines[i], y]);
       for (const [a, b] of rows) {
         if (!fine) { pane([[end(a), a, z(end(a))], [x0, a, z(x0)], [x0, b, z(x0)], [end(b), b, z(end(b))]], TEAL[1], shine, [0, 0, 1]); continue; }
-        if (a >= (s < 0 ? 64 : 41)) { const from = s < 0 ? -43.9 : 49.6; pane([[end(a), a, z(end(a))], [from, a, z(from)], [from, b, z(from)], [end(b), b, z(end(b))]], glass(), shine, [0, 0, 1]); continue; }
+        const from = s < 0 ? -43.9 : 49.6, beside = s > 0 && a > 36; if (a >= (s < 0 ? 64 : 41)) { pane([[end(a), a, z(end(a))], [from, a, z(from)], [from, b, z(from)], [end(b), b, z(end(b))]], glass(), shine, [0, 0, 1]); continue; }
         // 층 하나를 아래 짙은 띠와 위의 창으로 나눈다.
-        const cut = Math.min(b, a + .8); for (const [p, q, tone] of [[a, cut, () => DEEP], [cut, b, glass]]) { let x = x0; while ((end(q) - x - bay) * s < 0) { pane([[x, p, z(x)], [x + bay, p, z(x + bay)], [x + bay, q, z(x + bay)], [x, q, z(x)]], tone(), shine, [0, 0, 1]); x += bay; } pane([[x, p, z(x)], [end(p), p, z(end(p))], [end(q), q, z(end(q))], [x, q, z(x)]], tone(), shine, [0, 0, 1]); }
-        strip(rim, a, cut, DEEP, shine, sign); strip(rim, cut, b, glass, shine, sign);
+        const cut = Math.min(b, a + .8); for (const [p, q, tone] of [[a, cut, () => DEEP], [cut, b, glass]]) { let x = beside ? from : x0; while ((end(q) - x - bay) * s < 0) { pane([[x, p, z(x)], [x + bay, p, z(x + bay)], [x + bay, q, z(x + bay)], [x, q, z(x)]], tone(), shine, [0, 0, 1]); x += bay; } pane([[x, p, z(x)], [end(p), p, z(end(p))], [end(q), q, z(end(q))], [x, q, z(x)]], tone(), shine, [0, 0, 1]); }
+        if (!beside) { strip(rim, a, cut, DEEP, shine, sign); strip(rim, cut, b, glass, shine, sign); }
       }
       const crown = s < 0 ? [topS, 71.4] : [49.8, 49.8], peak = s < 0 ? -43.9 : 49.6, last = lines.at(-1); pane([[end(last), last, z(end(last))], [peak, last, z(peak)], [peak, crown[0], z(peak)], [end(crown[1]), crown[1], z(end(crown[1]))]], fine ? glass() : TEAL[1], shine, [0, 0, 1]);
       if (!fine) { const lo = louver[0][0], hi = louver.at(-1)[0]; for (let y = lo; y < hi; y += (hi - lo) / 4) { const t = y + (hi - lo) / 9, x = read(louver, y + 2); pane([[x, y, z(x) + .5], [x0, y, z(x0) + .5], [x0, t, z(x0) + .5], [x, t, z(x) + .5]], bronze, matte, [0, 0, 1]); } strip(rim.filter((_, i) => i % 2 === 0 || i > 6), floors[0], floors.at(-1), '#5f7071', matte, sign); continue; }
@@ -111,7 +111,7 @@ export function sarangChurch(lib, options) {
   function gardens() {
     for (const [scoop, turn, rim, cove, floor, roof, z, sign] of [[SCOOP_S, TURN_S, RIM_S, COVE_S, 64.3, topS, frontS, 1], [SCOOP_N, TURN_N, RIM_N, COVE_N, 36.6, topN, () => 6, -1]]) {
       const end = cove.at(-1), path = [...scoop.map(([x]) => [x, z(x)]), ...rim.slice(1, turn.length), end], crest = [...scoop.map(([, y]) => y), ...turn.slice(1), sign > 0 ? turn[5] : roof], line = path.map((p, i) => [p, crest[i]]).filter((_, i) => fine || i % 3 === 0 || i === path.length - 1), P = line.map(l => l[0]), Y = line.map(l => l[1]);
-      strip(P, floor, Y, fine ? glass : TEAL[1], shine, sign); strip(P, floor, Y, '#6f8b92', shine, -sign); if (fine) rail(P, Y, .3, sign, -.2, .5, white, matte, 'ftb');
+      strip(P, floor, Y, fine ? glass : TEAL[1], shine, sign); if (fine) strip(P, floor, Y, '#6f8b92', shine, -sign, .03); if (fine) rail(P, Y, .3, sign, -.2, .5, white, matte, 'ftb');
       strip([end, ...rim.slice(6)], floor, roof, fine ? glass : TEAL[1], shine, sign);
       strip(thin(cove), floor, roof, fine ? glass : TEAL[1], shine, -sign); if (fine) { strip(cove, floor + 3.4, floor + 4.2, DEEP, shine, -sign, .03); rail(cove, roof - .1, .4, -sign, -.3, .5, white, matte, 'ftb'); for (let i = 0; i < cove.length * 2 - 1; i++) { const k = Math.min(cove.length - 2, i >> 1), t = i / 2 - k, h = out(cove[k], cove[k + 1], -sign), p = [lerp(cove[k][0], cove[k + 1][0], t) + h[0] * .08, lerp(cove[k][1], cove[k + 1][1], t) + h[2] * .08]; pane([[p[0] - h[2] * .07, floor, p[1] + h[0] * .07], [p[0] + h[2] * .07, floor, p[1] - h[0] * .07], [p[0] + h[2] * .07, roof, p[1] - h[0] * .07], [p[0] - h[2] * .07, roof, p[1] + h[0] * .07]], '#1c2d35', matte, h); } }
       m.floor([...P, ...thin(cove).toReversed().slice(1, -1)], floor, m.finish('concrete', '#7b7c62', .4, .5));
@@ -172,7 +172,7 @@ export function sarangBellTower(lib, options) {
     for (const [t, l, w] of [[5.4, .75, .07], [.9, 1.08, .05]]) { const c = Math.cos(t), s = Math.sin(t); leaf(f, [[-w, -.15], [w, -.15], [w, l], [-w, l]].map(([p, q]) => [p * c + q * s, 28.5 - p * s + q * c]), .55, '#26262a'); }
     for (let k = -4; k <= 4; k++) m.bar(f, k * .3, 32.1, 1.08, [.05, 1, .05], '#b9bab6', steel); m.bar(f, 0, 32.65, 1.08, [2.6, .07, .07], '#b9bab6', steel); for (const s of S) { m.bar(f, s * 1.28, 32.65, .6, [.07, .07, 1], '#b9bab6', steel); m.bar(f, s * 1.28, 32.1, .55, [.05, 1, .05], '#b9bab6', steel); }
   }
-  m.floor([[-h, -h], [h, -h], [h, h], [-h, h]], 31.6, stone); m.floor([[-h - .45, -h - .45], [h + .45, -h - .45], [h + .45, h + .45], [-h - .45, h + .45]], 36.9, stone);
+  m.floor([[-h, -h], [h, -h], [h, h], [-h, h]], 31.58, stone); m.floor([[-h - .45, -h - .45], [h + .45, -h - .45], [h + .45, h + .45], [-h - .45, h + .45]], 36.9, stone);
   turned(m, [0, 0], [[2.85, 36.9], [2.85, 37.6]], fine ? 20 : 8, stone, { eaves: null }); const dome = [[2.75, 37.5], [2.72, 38], [2.52, 38.8], [2.1, 39.6], [1.45, 40.2], [.7, 40.55], [.28, 40.65], [.28, 41], [.12, 41.2]]; spun(m, [0, 0], fine ? dome : dome.filter((_, i) => i % 2 === 0), fine ? 20 : 8, '#5fa58e', { rough: .6, metal: .15 });
   const c = face(0, 0, 0, 1); m.bar(c, 0, 43.7, 0, [.32, 5.4, .32], '#c6c9ca', steel); m.bar(c, 0, 44.75, 0, [2.8, .32, .32], '#c6c9ca', steel);
   return m.build('sarang-bell-tower');

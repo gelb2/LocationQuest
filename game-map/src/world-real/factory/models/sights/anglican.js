@@ -85,7 +85,7 @@ export function anglicanCathedral(lib, options) {
   // ── 익랑과 그 서쪽의 낮은 측랑, 끝의 박공집과 소탑 둘, 동쪽의 반원 제단.
   for (const s of S) {
     const [p, q] = s > 0 ? [half, armEnd] : [-armEnd, -half], f = face(0, cz + half, 0, 1), b = face(0, cz - half, 0, -1), end = face(s * armEnd, cz, s, 0), mid = s * 11.85;
-    wall(f, rect(p, q, 7.4, 9), fine ? Array.from({ length: 12 }, (_, i) => ({ u: s * (5.6 + i * 1.12), h: .23, y0: 8.05, top: 8.85 })) : [], 0, { finish: brick, eaves: 9, depth: .2 }); corbel(f, p, q, 9.1, 0, { drop: .3, pitch: .5, finish: brick });
+    wall(f, rect(Math.max(p, -18.7), Math.min(q, 18.7), 7.4, 9), fine ? Array.from({ length: 12 }, (_, i) => ({ u: s * (5.6 + i * 1.12), h: .23, y0: 8.05, top: 8.85 })) : [], 0, { finish: brick, eaves: 9, depth: .2 }); corbel(f, p, q, 9.1, 0, { drop: .3, pitch: .5, finish: brick });
     wall(b, [[-q, deep], [-p, deep], [-p, 9], [-q, 9]], [9.6, 17.5].map(u => ({ u: -s * u, h: 1.05, y0: -5, top: 5.65, fill: brick, lights: u > 10 ? [[0, .5, -3.1, -1.7]] : [] })), 0, { eaves: 9 }); corbel(b, -q, -p, 9.1, 0, { drop: .5, pitch: .9 });
     if (fine) for (let i = 0; i < 15; i++) { const u = -s * (4.9 + i * 1); m.band(b, arc(u, .36, 8.15, .36, 3), .02, arc(u, .36, 8.15, .36, 3, .12), .1, coping, { eaves: null }); }
     for (const k of S) sheets([[s * half, 12.25, cz], [s * (armEnd - .1), 12.25, cz], [s * (armEnd - .1), 9.1, cz + k * (half + .5)], [s * half, 9.1, cz + k * (half + .5)]], tile, [0, 1, k]); if (fine) m.box(Math.min(s * half, s * (armEnd - .2)), Math.max(s * half, s * (armEnd - .2)), 12.1, 12.45, cz - .16, cz + .16, tile, 'fbt', { eaves: null });

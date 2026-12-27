@@ -45,7 +45,7 @@ export function seoulCentralMosque(lib, options) {
   m.box(-2.1, 2.1, -3, 10.6, z0 - 1.55, z0, white, 'blrt'); if (fine) for (const y of [10, 10.35]) m.slab(face(0, z0 - 1.55, 0, -1), -2.1, 2.1, y - .05, y, 0, .06, white, 'ftu', { eaves: null });
 
   // ── 정면 문틀: 회색 돌 상자 안에 네모 창 셋과 흰 뾰족 아치 셋.
-  const gate = face(0, z1 + 1.1, 0, 1), back = -.65; m.plate(gate, rect(-portal, portal, floor, 12.45), [rect(-3.2, 3.2, floor, 10.9)], 0, grey, { depth: fine ? .65 : 0, eaves: 12.4 });
+  const gate = face(0, z1 + 1.1, 0, 1), back = -.65; m.plate(gate, rect(-portal, portal, floor - .02, 12.45), [rect(-3.2, 3.2, floor - .02, 10.9)], 0, grey, { depth: fine ? .65 : 0, eaves: 12.4 });
   for (const s of S) m.slab(face(s * portal, z1 - 1.2, s, 0), -2.3, 2.3, par - .6, 12.45, 0, 0, grey, 'f'); for (const s of S) { const f = face(s * portal, z1 + .55, s, 0); m.slab(f, -.55, .55, floor, 12.45, 0, 0, grey, 'f'); }
   m.box(-portal, portal, 12.45, 12.46, z1 - 3.5, z1 + 1.1, grey, 't'); m.slab(face(0, z1 - 3.5, 0, -1), -portal, portal, par - .6, 12.45, 0, 0, white, 'f');
   const arches = [-1.72, 0, 1.72], wide = fine ? 3.2 : 3.8; m.sheet(gate, rect(-wide, wide, 8.95, 10.9).map(([u, y]) => [u, y, back]), grey, [0, 0, 1], { eaves: 10.9 });

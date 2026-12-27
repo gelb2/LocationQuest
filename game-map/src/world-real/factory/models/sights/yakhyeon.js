@@ -16,7 +16,7 @@ export function yakhyeonCathedral(lib, options) {
   /** 두 점을 잇는 가는 살. */
   const rod = (f, [u0, y0], [u1, y1], t, w, color, finish = dark) => { const L = Math.hypot(u1 - u0, y1 - y0), a = (y1 - y0) / L * t / 2, b = (u1 - u0) / L * t / 2; leaf(f, [[u0 + a, y0 - b], [u1 + a, y1 - b], [u1 - a, y1 + b], [u0 - a, y0 + b]], w, color, finish); };
   /** 앞뒤가 모두 보이는 지붕 한 장. */
-  const both = (points, finish, hint) => { m.poly(points, finish, hint); if (fine) m.poly(points, fascia, hint.map(v => -v), plain); };
+  const both = (points, finish, hint) => { m.poly(points, finish, hint); if (fine) { const long = Math.hypot(...hint); m.poly(points.map(p => p.map((v, i) => v - hint[i] / long * .03)), fascia, hint.map(v => -v), plain); } };
   const line = (f, points, t, w, color) => { for (let i = 1; i < points.length; i++) rod(f, points[i - 1], points[i], t, w, color); };
 
   /** 창과 문 위에 한 겹 내어 쌓은 벽돌 눈썹띠. { u, h, spring, rise, foot }의 아치를 따라 두께 thick으로 돈다. */
@@ -184,7 +184,7 @@ export function yakhyeonCathedral(lib, options) {
         for (let k = 0; k < 7; k++) { const u = (k - 3) * .47; m.slab(f, u - .17, u + .17, 14.2, 14.36, .05, .17, black, 'flru', plain); m.slab(f, u - .07, u + .07, 13.8, 14.2, .05, .14, black, 'flr', plain); m.slab(f, u - .1, u + .1, 14.44, 14.55, .05, .2, trim, 'flru', plain); }
         for (const s of S) { m.slab(f, s * (h - .13) - .18, s * (h - .13) + .18, 13.72, 14.4, 0, .11, black, 'flru', plain); m.slab(f, s * (h - .1) - .13, s * (h - .1) + .13, 13.42, 13.72, 0, .09, black, 'flru', plain); }
       }
-      m.slab(f, -h - .06, h + .06, top, crown, 0, .06, brick, 'fu', { eaves: crown });
+      m.slab(f, -h - .06, h + .06, top, crown, 0, .06, brick, fine ? 'f' : 'fu', { eaves: crown });
     });
     // 앞 모서리마다 부벽 둘: 중간에서 한 번 물러나고 종 층 바닥에서 끝난다.
     for (const s of S) for (const [f, u] of [[sides[0], s * 1.8], [sides[s > 0 ? 1 : 2], -s * (tower.front - .29 - z)]]) pier(f, u, [[5.3, .58, .29], [8.96, .48, .27]]);

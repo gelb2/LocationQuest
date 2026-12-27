@@ -57,7 +57,7 @@ export function jeoldusan(lib, options) {
     for (const [x, z] of spots) { const f = face(x, z, 0, 1); box(f, -.21, .21, FOOT, LIP + .95, -.21, .21, hue.column, fine ? 'fblr' : 'flr', matt); if (fine) for (const [, low] of FLOORS) box(f, -.29, .29, low - .34, low, -.29, .29, hue.column, 'fblru', matt); }
     if (fine) for (const x of [a0, a1]) for (const z of [b0, b1]) spun(m, [x, z], [[.4, FOOT], [.4, LIP + .95]], 10, hue.column, matt);
     // 벽돌 벽을 가로지르는 콘크리트 띠와 아래층의 창
-    for (const [f, a, b] of [[face(MID, b1, 0, 1), a0 - MID, a1 - MID], [face(a1, 0, 1, 0), -b1, -b0], [face(a0, 0, -1, 0), b0, b1]]) for (const [y, h, tone] of [[18.7, .75, '#8d8371'], [16.65, .65, '#c2b89f'], [13.2, .4, '#8d8371'], [11.4, .55, '#c2b89f']]) box(f, a, b, y, y + h, 0, .07, tone, fine ? 'ftu' : 'f', matt);
+    for (const [f, a, b] of [[face(MID, b1, 0, 1), a0 - MID, a1 - MID], [face(a1, 0, 1, 0), -b1, -b0], [face(a0, 0, -1, 0), b0, b1]]) for (const [y, h, tone] of [[18.7, .75, '#8d8371'], [16.65, .65, '#c2b89f'], [13.2, .4, '#8d8371'], [11.4, .55, '#c2b89f']]) box(f, a, b, y, y + h, 0, .07, tone, !fine ? 'f' : tone === '#8d8371' ? 'fu' : 'ftu', matt);
     const front = face(MID, b1, 0, 1), panes = [[.9, 1.8], [6.4, 7.3], [8, 11.8], [13, 17.4], [18, 18.85], [23.1, 24.75]]; for (const [u0, u1] of panes) window(front, u0 - MID, u1 - MID, 9, 11.35, Math.max(1, Math.round((u1 - u0) / .95)));
     if (fine) { for (const x of [7.4, 17.4]) box(face(x, 17.6, 0, 1), -.2, .2, LIP + .62, LIP + .9, -.4, .42, hue.column, 'flrtu', matt); for (const z of [4.25, 9.25]) box(face(ROOF[1], z, 1, 0), -.2, .2, LIP + .62, LIP + .9, -.4, .42, hue.column, 'flrtu', matt); }
   }

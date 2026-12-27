@@ -21,9 +21,9 @@ export const bars = (across, down, hue, thick = .022) => ({ quad }, m, f, x0, x1
 /** 벽 한 장을 채운 신장상의 어림: 투구 쓴 얼굴, 갑옷과 치마, 휘날리는 띠. hues = [옷, 갑옷, 살빛, 띠] */
 export const guardian = ([robe, armor, skin, sash]) => ({ quad }, m, f, x0, x1, y0, y1, w, seed) => {
   const p = on(m, f, x0, x1, y0, y1, w), lean = (Math.abs(seed) % 3 - 1) * .06, slab = (a, b, c, d, y, h, hue, k) => quad(p(a, y, k), p(b, y, k), p(d, h, k), p(c, h, k), hue, paint);
-  slab(.3, .42, .36, .48, .04, .3, '#33312f', .004); slab(.56, .7, .52, .64, .04, .3, '#33312f', .004); slab(.24, .76, .36, .64, .16, .5, robe, .006); slab(.36, .64, .3 + lean, .7 + lean, .42, .74, armor, .008);
-  slab(.4 + lean, .6 + lean, .42 + lean, .58 + lean, .75, .88, skin, .01); slab(.38 + lean, .62 + lean, .46 + lean, .54 + lean, .87, .97, '#8a5a35', .012); slab(.44, .56, .46, .54, .1, .44, sash, .012);
-  for (const k of [-1, 1]) { const u = q => .5 + lean / 2 + k * q; for (const [a, b, c, d] of [[.2, .7, .36, .84], [.36, .84, .42, .6], [.42, .6, .3, .4], [.3, .4, .42, .16]]) quad(p(u(a), b, .01), p(u(a + .05), b, .01), p(u(c + .05), d, .01), p(u(c), d, .01), sash, paint); slab(u(.16) - .04, u(.16) + .04, u(.26) - .04, u(.26) + .04, .66, .52, robe, .01); }
+  slab(.3, .42, .36, .48, .04, .3, '#33312f', .004); slab(.56, .7, .52, .64, .04, .3, '#33312f', .004); slab(.24, .76, .36, .64, .16, .5, robe, .008); slab(.36, .64, .3 + lean, .7 + lean, .42, .74, armor, .012);
+  slab(.4 + lean, .6 + lean, .42 + lean, .58 + lean, .75, .88, skin, .016); slab(.38 + lean, .62 + lean, .46 + lean, .54 + lean, .87, .97, '#8a5a35', .02); slab(.44, .56, .46, .54, .1, .44, sash, .024);
+  for (const k of [-1, 1]) { const u = q => .5 + lean / 2 + k * q; for (const [a, b, c, d] of [[.2, .7, .36, .84], [.36, .84, .42, .6], [.42, .6, .3, .4], [.3, .4, .42, .16]]) quad(p(u(a), b, .016), p(u(a + .05), b, .016), p(u(c + .05), d, .016), p(u(c), d, .016), sash, paint); slab(u(.16) - .04, u(.16) + .04, u(.26) - .04, u(.26) + .04, .66, .52, robe, .02); }
 };
 
 /** 청록 문 아래 판의 연꽃: 잎 한 장과 분홍 꽃. */
