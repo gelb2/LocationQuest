@@ -151,7 +151,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   audio.fadeMode(Boolean(tiles.battle), 0);
   world.scene.add(scene);
   lifetime.defer(() => scene.removeFromParent());
-  const shadows = unitShadows(renderer, sun, scene);
+  const shadows = unitShadows(renderer, sun, scene, camera);
   batches.shadeWith(shadows); field.shadeTrees?.(shadows);
   const closeUnits = units.drawWith?.(drawn, shadows);
   lifetime.defer(() => { closeUnits?.(); batches.shadeWith(null); field.shadeTrees?.(null); shadows.dispose(); });
