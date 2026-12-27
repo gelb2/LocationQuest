@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import { Frustum, MeshStandardMaterial } from 'three';
+import { distance } from './distance.mjs';
 import { battle, seedRandom } from '../cut-alloc/fixture.mjs';
 import { tileFrame } from '../../game-map/src/mapped/tile-index.js';
 import { applyBuildingSettings } from '../../game-map/src/mapped/building-settings.js';
@@ -165,7 +166,22 @@ for (const place of [...Object.keys(points), '필로티']) test(place + ' 지도
   field.restoreBuildings();
   batches.sync();
 });
+const levels = [['동네', '건물', '창 칸', '가까이 삼각형', '멀리 삼각형', '아랫선 최대 오차 mm', '모서리 최대 오차 mm', '창 UV 최대 오차']];
+if (!before) for (const [place, [region, lng, lat]] of Object.entries(points)) test(place + ' 먼 벽', () => {
+  // 한 채씩 대조할 때 옮겼던 좌표를 실제 장면의 원점에 맞춰 부동 소수점 오차도 포함한다.
+  const [x, z] = tileFrame(index, region).point(lng, lat), shift = ([u, v]) => [u + x, v + z];
+  const source = houses(place).map(b => ({ ...b, point: shift(b.point), ring: b.ring.map(shift), holes: b.holes.map(h => h.map(shift)) }));
+  const { houses: row } = site.open(place + '-시야', source);
+  assert.equal(row.length, 128);
+  for (const b of row) fall(b);
+  batches.sync();
+  levels.push([place, row.length, ...distance(front, area)]);
+  field.restoreBuildings();
+  batches.sync();
+});
+
 test.after(() => {
+  if (levels.length === 4) writeFileSync(join(out, 'distance.tsv'), levels.map(row => row.join('\t')).join('\n') + '\n');
   const file = join(out, '건물-자리-a.json');
   if (before) writeFileSync(file, JSON.stringify(capacity));
   else if (lines.length === 5) {
