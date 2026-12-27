@@ -514,3 +514,22 @@
 사진 없는 면: 서쪽의 네 벽과 동쪽 사무동을 보는 벽 하나. 벽돌 벽만 두고 창과 문을 넣지 않았다. 탑과 성당 사이를 잇는 부분은 탑에 가려 벽만 두었다. 노대의 오른쪽 문과 북동쪽 벽의 문 둘은 그늘에 있어 살의 모양을 확인하지 못했다. 동쪽 벽에 붙여 지은 나무 덧집은 치수를 잴 사진이 없고, 마당의 기도처와 십자가, 현양비는 성당과 떨어진 시설이라 넣지 않았다
 
 사진과 읽을거리: [군종교구 본당 안내](https://www.gunjong.or.kr/main-parish/detail-page.asp?startRow=&idx=&ChurchMemberGrade=1&org_cd=41110002&keyword=), [군종교구 왜고개 성지](https://www.gunjong.or.kr/parish/shrine.asp), [내 손안에 서울, 2020년](https://mediahub.seoul.go.kr/archives/2000545), [GCatholic 국군중앙 주교좌성당](https://gcatholic.org/churches/asia/5110), [한국관광공사, 동쪽 벽과 언덕](https://tong.visitkorea.or.kr/cms/resource/10/3542810_image2_1.jpg), [한국관광공사, 동쪽 문](https://tong.visitkorea.or.kr/cms/resource/07/3542807_image2_1.jpg), [한국관광공사, 기도처와 남쪽 벽](https://tong.visitkorea.or.kr/cms/resource/09/3542809_image2_1.jpg)
+
+## 예수그리스도 후기성도 교회 서울 성전
+
+[서울 성전](../../game-map/src/world-real/factory/models/sights/lds-temple.js)은 서대문구 창천동 언덕에 있는 예수그리스도 후기성도 교회의 성전으로 1985년에 헌당했다. 화강석 벽이 앞뒤에서 V자로 모이고 흰 첨탑 여섯이 선다. 앞 첨탑 위에는 나팔을 부는 금색 천사상이 서고 십자가는 없다. 앞마당, 현관 쪽, 왼쪽에서 찍은 사진 다섯 장의 카메라를 함께 풀어 치수를 쟀다. 자료에 적힌 앞 첨탑의 높이는 34m인데, 지도 윤곽의 너비를 기준으로 사진에서 재면 천사상까지 22.5m라 사진에서 잰 값을 썼다.
+
+| 부위 | 크기와 수 | 마감 | 근거 |
+| --- | --- | --- | --- |
+| 앞 첨탑 | 위로 갈수록 좁아지는 세 단의 네모 받침. 단마다 검은 기와 띠를 두르고 그 위에 흰 첨탑 8.5m를 세웠다. 첨탑은 모서리마다 끝이 뾰족한 잎이 네 겹 | 화강석, 검은 기와, 흰 금속 | 앞마당 사진, 첨탑 사진 |
+| 천사상 | 금색 공 위에 서서 정면으로 나팔을 부는 상. 공에서 머리까지 2.6m, 왼팔은 뒤로 내렸다 | 금색 | 현관 쪽 사진, 첨탑 사진 |
+| 글자 | 받침 가운데 단의 왼쪽 면에 "예수 그리스도 / 후기성도교회 / 한국 서울 성전", 오른쪽 면에 "주님께 거룩함 / 주님의 집" | 금색 입체 글자 | 현관 쪽 사진, 첨탑 사진 |
+| 앞 V자 벽 | 얇은 세로 기둥 넷 사이에 높이 5.5m, 6.1m, 6.8m의 둥근 머리 벽감 셋. 벽 위는 비스듬한 갓돌. 왼쪽 벽의 아래에는 폭 .9m 창 둘 | 화강석, 짙은 유리 | 앞마당 사진, 왼쪽 앞 사진 |
+| 앞 끝의 유리 틈 | 두 벽이 만나는 곳을 여섯모 머리로 깎고 폭 .9m의 좁은 틈에 짙은 유리를 끼웠다 | 화강석, 검은 유리 | 현관 쪽 사진, 왼쪽 앞 사진 |
+| 왼쪽 옆벽 | 땅에서 2m 높이부터 납작한 받침이 1.2m마다 벽에서 비스듬히 나오고 그 사이를 둥근 아치로 이었다. 위에는 가로 띠 둘 | 화강석 | 왼쪽 옆 사진 |
+| 옆 첨탑 | 네 모서리에 높이 5.4m의 받침과 흰 첨탑 11m. 기와 띠는 한 줄이고 천사상은 없다 | 화강석, 검은 기와, 흰 금속 | 앞마당 사진, 왼쪽 앞 사진 |
+| 현관 | 지름 3.6m의 둥근 통 지붕이 앞으로 나오고 둥근 기둥 둘이 받친다. 앞 테두리는 화강석 판 열한 장. 문은 가로살 여섯의 유리문, 위에는 부챗살 창. 양옆은 기와를 얹은 높이 2.9m 담 | 스테인리스, 유리, 화강석 | 앞마당 사진, 현관 쪽 사진 |
+
+사진 없는 면: 뒤쪽 V자 벽과 뒤 첨탑의 받침, 뒤쪽 두 모서리 첨탑의 받침, 오른쪽 옆벽. 뒤쪽 벽에는 벽감과 창과 틈을 넣지 않았고 뒤 첨탑에는 글자와 천사상이 없다. 뒤 첨탑의 받침은 꼭대기 높이와 윤곽이 앞과 맞아 세 단으로 두었다. 오른쪽 옆벽의 받침과 아치는 왼쪽과 같게 두었다. 현관 담의 뒤쪽 두 면도 사진이 없어 담만 이었다. 앞마당의 돌 물그릇과 국기 게양대, 담의 표지판은 건물과 떨어진 시설이라 넣지 않았다
+
+사진과 읽을거리: [서울 성전 사진 모음](https://churchofjesuschristtemples.org/seoul-korea-temple/photographs/), [서울 성전 안내](https://churchofjesuschristtemples.org/seoul-korea-temple/), [영문 위키백과, 서울 성전](https://en.wikipedia.org/wiki/Seoul_Korea_Temple), [Church News, 서울 성전](https://www.thechurchnews.com/almanac/temples/seoul-korea), [앞마당 사진](https://churchofjesuschristtemples.org/assets/img/temples/seoul-korea-temple/seoul-korea-temple-63798.jpg), [현관 쪽 사진](https://churchofjesuschristtemples.org/assets/img/temples/seoul-korea-temple/seoul-korea-temple-46603.jpg), [왼쪽 앞 사진](https://churchofjesuschristtemples.org/assets/img/temples/seoul-korea-temple/seoul-korea-temple-63795.jpg), [왼쪽 옆 사진](https://churchofjesuschristtemples.org/assets/img/temples/seoul-korea-temple/seoul-korea-temple-22308.jpg), [왼쪽 앞에서 본 첨탑 사진](https://churchofjesuschristtemples.org/assets/img/temples/seoul-korea-temple/seoul-korea-temple-63796.jpg)
