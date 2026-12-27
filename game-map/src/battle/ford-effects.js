@@ -2,7 +2,9 @@
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { dampLife, disturbedLife } from './ford.js';
+import { pickAtDraw, stageGlsl, stages } from './effect-view.js';
 import { depth, finish, noise, traces } from './ford-traces.js';
+import { seeRim } from './puff-rim.js';
 
 const patch = 64, metres = .75;
 const podEnds = [[2.55, .8], [-2.55, .8], [5.05, -5], [-5.05, -5]];
@@ -19,6 +21,8 @@ function dropShape() {
   }
   drops.setAttribute('jet', new T.InstancedBufferAttribute(new Float32Array(jets), 4));
   drops.instanceCount = jets.length / 4;
+  // 옆으로 9.9m, 위로 3.4m, 앞 6.8m에서 뒤 8.6m까지 튄다.
+  drops.boundingSphere = new T.Sphere(new T.Vector3(0, 1.4, -.9), 13);
   return drops;
 }
 /** 물에서 나온 차체 옆과 뒤로 흘러내리는 물줄기. */
@@ -63,7 +67,7 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
   const maskOrigin = new T.Vector2(Infinity, Infinity);
   const uniforms = {
     time: { value: 0 }, flow: { value: 0 }, foam: { value: 0 }, pour: { value: 0 },
-    bottom: { value: bottom }, maskOrigin: { value: maskOrigin }, foamColor, share: { value: share },
+    bottom: { value: bottom }, maskOrigin: { value: maskOrigin }, foamColor, share: { value: share }, tall: { value: 1 },
   };
 
   function make(geo, vertexShader, fragmentShader, renderOrder) {
@@ -124,9 +128,11 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
   shapes.drops ??= dropShape();
   const spray = make(shapes.drops, `
     attribute vec4 jet;
-    uniform float time, foam, flow, share;
+    uniform float time, foam, flow, share, tall;
     varying vec2 drop, world;
-    varying float life;
+    varying float life, near, wet;
+    ${stageGlsl(stages.splash)}
+    ${depth}
     void main() {
       float age = fract(jet.w + time * (.67 + jet.z * .92));
       vec3 p = vec3(jet.x + sign(jet.x) * age * (1.1 + jet.z * 3.1), .1 + (3. + 7. * jet.z) * age * (1. - age) * flow, jet.y - age * (1. + jet.z * 3.));
@@ -136,6 +142,9 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
       eye.xy += corner;
       world = at.xz + corner.x * vec2(viewMatrix[0].x, viewMatrix[2].x)
                     + corner.y * vec2(viewMatrix[0].y, viewMatrix[2].y);
+      // 아주 작은 방울은 물의 깊이를 꼭짓점에서 한 번만 읽는다.
+      near = stageAt(share * .42 * (.28 + jet.z) * (.64 + age), -eye.z).y;
+      wet = near < 1. ? wetness(world) : 0.;
       life = (1. - age) * foam * flow * (.31 + .42 * jet.z);
       drop = uv * 2. - 1.;
       gl_Position = projectionMatrix * eye;
@@ -143,17 +152,17 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
   `, `
     uniform vec3 foamColor;
     varying vec2 drop, world;
-    varying float life;
+    varying float life, near, wet;
     ${depth}
     void main() {
       float feather = 1. - abs(drop.x + .33 * drop.y) * 1.1 - drop.y * drop.y;
-      float cover = wetness(world) * life * smoothstep(0., .92, feather);
+      float cover = (near <= 0. ? wet : mix(wet, wetness(world), min(1., near))) * life * smoothstep(0., .92, feather);
       if (cover < .008) discard;
       gl_FragColor = vec4(foamColor, cover);
       ${finish}
     }
   `, 10);
-  spray.frustumCulled = false;
+  seeRim(spray, () => uniforms.tall);
 
   const runoff = make(shapes.drain ??= drainShape(), `
     varying vec2 falling, world;
@@ -186,6 +195,7 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
   stream.scale.setScalar(share); runoff.scale.setScalar(share);
   root.add(stream, runoff, wake.mesh, damp.mesh);
   stream.add(water, spray);
+  for (const effect of [water, spray, runoff]) pickAtDraw(effect, stages.splash.end, 20);
   stream.visible = runoff.visible = false;
 
   let updated = -Infinity, last = 0, foam = 0, flow = 0, lastWake = -Infinity, lastMark = -Infinity, drip = -Infinity, wetBefore = false;

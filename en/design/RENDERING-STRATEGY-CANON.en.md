@@ -342,6 +342,25 @@ Battle dust, flames and smoke are drawn straight into the main picture. There is
 
 **A smoke puff paints only the octagon its picture reaches.** 61% of each cloud picture's cell is empty. During loading, the reach of the picture is measured in eight directions for every cell and every mip level, and puffs that have fully faded are not drawn. The painted area is 40–49% of the cell with a near camera and 41–76% with the camera at its highest (185 m). [Code](../../game-map/src/battle/puff-rim.js) · [Test](../../game-map/src/battle-puff-rim.test.js)
 
+**A distant explosion reads less, and one that cannot be seen is not sent.** Size, number, shape, color and motion are unchanged. The values come from `blast`, `crack`, `rod`, `salvo` and `splash` in the [rules table](../../game-map/src/shared/draw-rules.js).
+
+- The vertex shader works out how many pixels a piece covers and picks its level. Below 48 px, noise that used to be read several times is read once. Below 16 px, a flame reads one picture baked during loading for each age and heat. Within the margin around each threshold the two pictures are blended.
+- Dust, flak, the Rods from God cloud and wall cracks already read one picture once, so they have no separate levels.
+- The pieces of one explosion share a box that holds them until they have finished rising and growing. The box is checked against the distance limit, the edge of the screen and the buildings in front, in that order, and the explosion is not sent if any check fails. The speed of its fastest piece is passed along with the building check.
+- Only the main picture is filtered this way. The pieces that appear in shadows and in the gun camera are the same as before.
+- The 64 wall cracks are drawn as one mesh and are not sent beyond 120 m.
+
+[Selection](../../game-map/src/battle/effect-view.js) · [Baked flame](../../game-map/src/battle/flame-sheet.js) · [Test](../../verification/glsl/effects.test.mjs)
+
+Counted on 2026-12-28 by running the game's shaders in Node. Twelve explosions went off at once within 120 m, with no buildings in the way. The picture was scaled to 1440×663. Time on a screen was not measured.
+
+| Camera | Pieces sent | Vertices sent | Texture reads |
+| --- | ---: | ---: | ---: |
+| Right behind, 9 m | 3,643 → 341 | 67,384 → 2,680 | 110,192 → 95,200 |
+| Circling, 40 m | 3,661 → 508 | 67,528 → 3,968 | 107,136 → 84,128 |
+| Low and far, 185 m | 3,694 → 1,092 | 67,792 → 8,544 | 291,568 → 257,216 |
+| Top view, 185 m | 3,694 → 819 | 67,792 → 6,408 | 144,272 → 118,960 |
+
 On an M4 Pro the smaller area did not shorten the frame. Measured on 2026-12-27 in windowless Chrome at phone size (912×420, scale 3) in the Euljiro battle, ten times each.
 
 | GPU time per frame (ms) | Before firing | 0–0.5 s after | 0.5–1 s | 1–2 s | Longest 0.1 s |
