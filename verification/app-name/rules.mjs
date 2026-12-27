@@ -2,7 +2,7 @@
 // 값을 적어 두는 설정 파일이 scripts/app-name.mjs 와 같은지, 앱 폴더에 웹 서비스의 이름이 다시 들어오지 않았는지 본다.
 import { file, former, id, title } from '../../scripts/app-name.mjs';
 
-const tauri = 'desktop/tauri/src-tauri/tauri.conf.json', trial = 'desktop/tauri/src-tauri/tauri.validation.conf.json';
+const tauri = 'tauri/src-tauri/tauri.conf.json', trial = 'tauri/src-tauri/tauri.validation.conf.json', desk = 'desktop/tauri/src/mod.rs';
 const gradle = 'android/app/build.gradle', xcode = 'ios/project.yml';
 const json = pick => text => pick(JSON.parse(text)), found = pattern => text => pattern.exec(text)?.[1];
 
@@ -15,8 +15,8 @@ export const places = [
   // 치트판과 측정판의 이름은 desktop/tauri/scripts/app.mjs 가 넘긴다. 여기 적으면 두 곳이 된다.
   [trial, '묶음 이름', json(conf => conf.productName), undefined],
   [trial, '번들 ID', json(conf => conf.identifier), undefined],
-  ['desktop/tauri/shell/index.html', '빈 화면의 제목', found(/<title>([^<]*)<\/title>/), title],
-  ['desktop/tauri/src-tauri/src/main.rs', '앞 이름의 번들 ID', found(/const FORMER: &str = "([^"]*)"/), former],
+  ['tauri/shell/index.html', '빈 화면의 제목', found(/<title>([^<]*)<\/title>/), title],
+  [desk, '앞 이름의 번들 ID', found(/const FORMER: &str = "([^"]*)"/), former],
   [xcode, '번들 ID', found(/PRODUCT_BUNDLE_IDENTIFIER: (\S+)/), '${LQ_APP_ID}'],
   [xcode, '홈 화면 이름', found(/INFOPLIST_KEY_CFBundleDisplayName: (.+)/), '${LQ_APP_NAME}'],
   ['android/app/src/main/AndroidManifest.xml', '앱 이름', found(/android:label="([^"]*)"/), title],
@@ -27,10 +27,8 @@ export const places = [
 /** 앱 폴더에 있어도 되는 내부 이름과 까닭. 없어진 줄이 남으면 실패한다. */
 export const inside = [
   ['desktop/tauri/package.json', 'locationquest-desktop', 'npm 꾸러미 이름'],
-  ['desktop/tauri/src-tauri/Cargo.toml', 'locationquest-desktop', '러스트 꾸러미 이름. 실행 파일은 mainBinaryName 으로 만든다'],
-  ['desktop/tauri/scripts/edition.mjs', 'locationquest-desktop', '빌드 단계의 이름'],
-  ['desktop/tauri/shell/index.html', 'locationquest-prd', '문서 검사가 읽는 PRD 링크'],
-  ['desktop/tauri/src-tauri/src/main.rs', former, '진행 기록을 옮겨 올 앞 이름의 폴더'],
+  ['tauri/shell/index.html', 'locationquest-prd', '문서 검사가 읽는 PRD 링크'],
+  [desk, former, '진행 기록을 옮겨 올 앞 이름의 폴더'],
   [gradle, 'locationQuestOrigin', '빌드할 때 넘기는 값의 이름'],
   [gradle, 'locationQuestApplicationId', '빌드할 때 넘기는 값의 이름'],
   [gradle, 'locationquest-preview.example', '공개되지 않은 기본 주소'],
@@ -38,7 +36,7 @@ export const inside = [
   ['android/settings.gradle', 'LocationQuestAndroid', 'Gradle 프로젝트 이름'],
 ];
 
-const app = /^(?:desktop|ios|android)\/(?!.*(?:\.(?:md|lock|png|ico|icns)|package-lock\.json)$)/, anyway = /location[ _-]?quest/i;
+const app = /^(?:desktop|ios|android|tauri)\/(?!.*(?:\.(?:md|lock|png|ico|icns)|package-lock\.json)$)/, anyway = /location[ _-]?quest/i;
 // 앱을 묶을 때 바꾸는 이름은 `LocationQuest` 한 꼴뿐이다. 다른 꼴로 적으면 앱에 그대로 남는다.
 const game = /^game-(?:map|mode)\/(?:index\.html|src\/(?!.*\.test\.js$).*\.(?:m?js|json|html|inc|css))$/, apart = /LOCATION[ _-]?QUEST|[Ll]ocation[ _-]Quest/;
 
