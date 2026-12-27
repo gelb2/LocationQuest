@@ -153,6 +153,23 @@ test('전투에서 큰 명소는 가운데가 화면을 벗어나도 끝이 보�
   assert.equal(look(tank, Math.PI)[0], false);
 });
 
+test('전투로 달리는 동안 옅기가 그대로인 묶음은 다시 채우고 올리지 않는다', () => {
+  const group = new THREE.Group(), stand = (name, spots) => { const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name }), spots.length); spots.forEach((x, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, 0, 0))); mesh.name = name; group.add(mesh); return mesh; };
+  const near = stand('Street lamps', [0, 20, 60]), crossing = stand('Street boxes', Array.from({ length: 40 }, (_, i) => 290 + i * 4));
+  const details = makeDetailRange(group, { kept() {} }), camera = new THREE.PerspectiveCamera(), tank = new THREE.Vector3();
+  let time = 0;
+  const drive = frames => { for (let i = 0; i < frames; i++) { tank.x += .4; details.update(camera, tank, tank, time += 1 / 30); } };
+  drive(20);
+  const before = [near.instanceMatrix.version, crossing.instanceMatrix.version], count = near.count;
+  drive(150);
+  assert.equal(near.instanceMatrix.version, before[0]);
+  assert.equal(near.count, count);
+  assert.ok(crossing.instanceMatrix.version > before[1] + 20, '거리의 끝을 넘는 묶음은 옅어지는 동안 다시 채운다');
+  details.take(x => x === 20);
+  drive(1);
+  assert.equal(near.instanceMatrix.version, before[0] + 1);
+});
+
 test('이름판 그림을 그리다 떠나면 그리던 캔버스를 비운다', t => {
   const canvases = [], context = { setTransform() {}, clearRect() {}, fillRect() {} };
   globalThis.document = { createElement: () => { const canvas = { width: 0, height: 0, getContext: () => context }; canvases.push(canvas); return canvas; } };

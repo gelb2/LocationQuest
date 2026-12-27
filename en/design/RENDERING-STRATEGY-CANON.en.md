@@ -36,6 +36,8 @@ Phones and desktops use the same distances. Screen width affects only the layout
 
 Store flat-roof colors in vertices so all flat roofs render in one mesh. Render tiled roofs in one mesh as well. On 2026-12-05, draw calls in the overhead view of Gyeongancheon Stream dropped from 252 to 228, with the same visual result (average pixel difference of 0.84 from moving cars and ripples). [Buildings](../../game-map/src/world-real/buildings.js)
 
+While the tank drives in battle, only batches with an object that is fading in or out are filled again and uploaded to the GPU. The other batches are drawn from what an earlier frame uploaded. [Test](../../game-map/src/detail-range.test.js)
+
 To give windows depth, the wall material renders the glass recessed by 16cm based on the viewing angle. This adds no triangles to the building mesh. [Window material](../../game-map/src/world-real/facade-material.js)
 
 Omit details from the river's mirror reflections. On 2026-12-05, draw calls for the same views dropped from 339 to 234 at the market and from 762 to 506 in the zoomed-in terminal view.

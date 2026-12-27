@@ -76,12 +76,15 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed } = {}) {
         else if (fighting) inSight(steady, time);
         return;
       }
+      // 자리나 모형이 바뀌었거나 전투가 막 켜졌으면 모두 채운다.
+      const every = !fighting || wasBattle !== fighting || wasClose !== close || anchor.x === Infinity;
       if (wasBattle !== fighting) crowds.restart();
       wasBattle = fighting;
       wasClose = close;
       fading = fighting && crowds.fade(eye, time);
       anchor.copy(eye);
-      for (const crowd of crowds.list) fill(crowd, eye, !close, fighting);
+      // 전투에서 가까운 모형은 옅기만 보고 고른다. 옅기가 그대로인 묶음은 채운 것이 같으므로 다시 채우고 올리지 않는다. 먼 모형은 거리의 끝도 보므로 늘 채운다.
+      for (const crowd of crowds.list) if (every || crowd.stale || !crowd.near) { crowd.stale = false; fill(crowd, eye, !close, fighting); }
       if (!close) showDetails(camera.zoom > 2.2);
       else {
         for (const part of squares) {
