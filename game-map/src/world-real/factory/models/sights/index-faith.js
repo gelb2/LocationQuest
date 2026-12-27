@@ -19,6 +19,7 @@ import { chungdongChurch } from './chungdong.js';
 import { danggogaeHouse } from './danggogae.js';
 import { waegogaeChurch } from './waegogae.js';
 import { ldsTemple } from './lds-temple.js';
+import { sotaesanHall } from './sotaesan.js';
 import { jogyesaDaeungjeon, jogyesaIljumun } from './jogyesa.js';
 import { myeongdongCathedral } from './myeongdong.js';
 import { orthodoxNicholas } from './orthodox.js';
@@ -44,4 +45,5 @@ export const faithSights = { 'jogyesa-daeungjeon': jogyesaDaeungjeon, 'jogyesa-i
   'danggogae-house': danggogaeHouse,
   'waegogae-cathedral': waegogaeChurch,
   'lds-seoul-temple': ldsTemple,
+  'sotaesan-hall': sotaesanHall,
 };

@@ -533,3 +533,23 @@
 사진 없는 면: 뒤쪽 V자 벽과 뒤 첨탑의 받침, 뒤쪽 두 모서리 첨탑의 받침, 오른쪽 옆벽. 뒤쪽 벽에는 벽감과 창과 틈을 넣지 않았고 뒤 첨탑에는 글자와 천사상이 없다. 뒤 첨탑의 받침은 꼭대기 높이와 윤곽이 앞과 맞아 세 단으로 두었다. 오른쪽 옆벽의 받침과 아치는 왼쪽과 같게 두었다. 현관 담의 뒤쪽 두 면도 사진이 없어 담만 이었다. 앞마당의 돌 물그릇과 국기 게양대, 담의 표지판은 건물과 떨어진 시설이라 넣지 않았다
 
 사진과 읽을거리: [서울 성전 사진 모음](https://churchofjesuschristtemples.org/seoul-korea-temple/photographs/), [서울 성전 안내](https://churchofjesuschristtemples.org/seoul-korea-temple/), [영문 위키백과, 서울 성전](https://en.wikipedia.org/wiki/Seoul_Korea_Temple), [Church News, 서울 성전](https://www.thechurchnews.com/almanac/temples/seoul-korea), [앞마당 사진](https://churchofjesuschristtemples.org/assets/img/temples/seoul-korea-temple/seoul-korea-temple-63798.jpg), [현관 쪽 사진](https://churchofjesuschristtemples.org/assets/img/temples/seoul-korea-temple/seoul-korea-temple-46603.jpg), [왼쪽 앞 사진](https://churchofjesuschristtemples.org/assets/img/temples/seoul-korea-temple/seoul-korea-temple-63795.jpg), [왼쪽 옆 사진](https://churchofjesuschristtemples.org/assets/img/temples/seoul-korea-temple/seoul-korea-temple-22308.jpg), [왼쪽 앞에서 본 첨탑 사진](https://churchofjesuschristtemples.org/assets/img/temples/seoul-korea-temple/seoul-korea-temple-63796.jpg)
+
+## 원불교 소태산기념관
+
+[원불교 소태산기념관](../../game-map/src/world-real/factory/models/sights/sotaesan.js)은 동작구 흑석동 한강변에 있는 원불교의 건물로 2019년에 문을 열었다. 10층 업무동이 둥근 기둥 위에 뜨고, 북동쪽에는 솥 모양의 둥근 종교동이 선다. 붉은 테라코타 비탈길이 정문 앞에서 종교동 옥상 높이의 기단까지 휘어 오른다. 업무동의 앞뒤 두 면에 황금빛 일원상이 걸려 있고 십자가와 종탑은 없다. 남쪽 하늘, 정문 앞, 종교동 현관 앞, 종교동 옥상에서 찍은 사진 네 장의 카메라를 풀고 항공 사진과 맞추어 치수를 쟀다.
+
+| 부위 | 크기와 수 | 마감 | 근거 |
+| --- | --- | --- | --- |
+| 업무동 옆벽 | 남동쪽 벽. 폭 1.1m 세로 창줄 열여섯에 층마다 밝은 칸과 어두운 칸이 번갈아 온다. 그 앞에 .6m마다 가로 살 | 회갈색 판, 적갈색 테라코타 살 | 남쪽 하늘 사진, 종교동 옥상에서 찍은 사진 |
+| 업무동 앞뒤 벽 | 정문 쪽 남서면과 종교동 쪽 북동면. 층마다 어두운 유리와 연두색 띠가 돌고, 가운데에 가로 살을 단 틀이 섰다. 정문 쪽 맨 위 한 층과 뒤쪽 위 두 층은 바깥으로 트였다 | 유리, 짙은 갈색 살 | 남쪽 하늘 사진, 종교동 옥상에서 찍은 사진 |
+| 일원상 | 지름 4.3m의 둥근 고리. 정문 쪽 면과 종교동 쪽 면의 오른쪽 위에 하나씩 | 황금빛 금속 | 남쪽 하늘 사진, 종교동 옥상에서 찍은 사진 |
+| 기둥과 밑면 | 지름 1.3m의 둥근 기둥 열 개. 밑면은 땅에서 8.6m이고 뒤로 갈수록 12.5m까지 들린다 | 회색 판, 갈색 가로 골 | 남쪽 하늘 사진, 정문 앞 사진 |
+| 정문 | 지름 26.6m의 둥근 유리 벽 앞에 폭 8.4m의 차양. 앞면에 "원불교소태산기념관" | 유리, 회색 판, 짙은 글자 | 정문 앞 사진 |
+| 비탈길 | 업무동 아래를 반지름 22m로 휘어 오른다. 바깥벽에 두 줄씩 가로 골 | 붉은 테라코타, 돌바닥 | 남쪽 하늘 사진, 종교동 현관의 저녁 사진 |
+| 종교동 | 아래로 갈수록 오므라드는 둥근 벽에 마름모 판이 한 바퀴 쉰여섯 줄. 옥상 마당은 이중 담으로 둘렀다 | 회색 금속판 | 남쪽 하늘 사진, 종교동 현관의 저녁 사진 |
+| 종교동 현관 | 붉은 보 아래 폭 7m의 유리벽, 기둥 둘이 받친 차양. 차양 앞면에 "원불교 서울교구청" | 붉은 테라코타, 유리, 밝은 글자 | 종교동 현관의 저녁 사진 |
+| 북동쪽 덩어리 | 종교동 뒤에 붙은 낮은 덩어리. 남동쪽 벽에 창 둘 | 크림색 돌 | 남쪽 하늘 사진 |
+
+사진 없는 면: 업무동 북서쪽 벽, 북동쪽 면의 아래쪽 네 층, 업무동 아래 둥근 유리 벽의 뒤쪽과 테라스 안쪽 벽, 기단의 북쪽과 북서쪽 벽, 북동쪽 덩어리의 뒤쪽 두 면, 기단 옥상 상자의 벽. 업무동 북서쪽 벽의 가로 살은 모서리에서 보이고, 창은 남동쪽과 같게 두었다. 기단과 북동쪽 덩어리와 옥상 상자는 창과 문 없이 벽만 두었다. 종교동 현관의 차양에는 "원불교 서울교구청" 옆에 네 글자가 더 있으나 읽지 못해 비웠다. 1층 가게 간판은 넣지 않았다
+
+사진과 읽을거리: [원불교신문, 남쪽 하늘에서 본 전경, 2019년](https://www.wonnews.co.kr/news/articleView.html?idxno=204273), [원불교신문, 종교동 옥상, 2019년](https://www.wonnews.co.kr/news/articleView.html?idxno=204352), [원불교신문, 정문, 2020년](https://www.wonnews.co.kr/news/articleView.html?idxno=300801), [원불교신문, 남쪽 거리와 두 건물의 층수, 2019년](https://www.wonnews.co.kr/news/articleView.html?idxno=203264), [원불교신문, 종교동 외벽, 2019년](https://www.wonnews.co.kr/news/articleView.html?idxno=202341), [공연 예매처, 종교동 현관](https://feverup.com/en/seoul/venue/won-buddhism-sotaesan-memorial-hall)
