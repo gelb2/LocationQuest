@@ -1,0 +1,140 @@
+{
+  "v": 1,
+  "model": "gb-geunjeong-west",
+  "photos": {
+    "k2441:1": {
+      "url": "https://devin.aks.ac.kr/image/5b67d46b-7534-4342-9a52-3b4b2116c6a1?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "담 하단의 벽돌과 회벽 위로 난 좁은 창"
+    },
+    "k2441:5": {
+      "url": "https://devin.aks.ac.kr/image/90e3accd-4027-44c3-b1d3-553ec0c7a275?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "기둥 뒤로 낮은 나무 턱이 있고 통로가 이어진다."
+    },
+    "k2441:8": {
+      "url": "https://devin.aks.ac.kr/image/94509add-b9ac-46d0-8cbf-3de90e7b4209?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0002441",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "월화문과 양쪽 화방벽, 모를 접어 만든 살창"
+    },
+    "gjm:3": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Geunjeongjeon%2C_Seoul.jpg/1280px-Geunjeongjeon%2C_Seoul.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "근정전 앞마당에서 본 서행각의 안쪽 기둥과 누각 지붕"
+    },
+    "gjm:4": {
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Gyeongbokgung_-_panoramio_-_danmairen.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "월화문 옆 회벽과 붉은 창틀"
+    },
+    "gjm:5": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/ca/%EA%B2%BD%EB%B3%B5%EA%B6%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EB%B0%8F_%ED%96%89%EA%B0%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EC%A0%84%EA%B2%BD.jpg/1280px-%EA%B2%BD%EB%B3%B5%EA%B6%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EB%B0%8F_%ED%96%89%EA%B0%81_%EA%B7%BC%EC%A0%95%EB%AC%B8_%EC%A0%84%EA%B2%BD.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "월화문 서쪽 두 칸의 살창과 문지방"
+    },
+    "gjm:6": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Gyeongbokgung_Mar_2025_123.jpg/1280px-Gyeongbokgung_Mar_2025_123.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "영제교를 등지고 본 서쪽 남행각. 모를 접은 창이 이어지고 윗벽은 붉다."
+    },
+    "gjm:8": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Gyeongbokgung_Mar_2025_124.jpg/1280px-Gyeongbokgung_Mar_2025_124.jpg",
+      "face": [
+        "바깥쪽"
+      ],
+      "seen": "월화문 옆의 둥글게 모를 접은 살창"
+    },
+    "gjj:2": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611716.jpg",
+      "face": [
+        "안쪽"
+      ],
+      "seen": "근정문 서쪽에 붙은 월화문의 안쪽 널문"
+    },
+    "air": {
+      "source": "브이월드 항공 사진",
+      "face": [
+        "위"
+      ],
+      "seen": "남행각에서 월화문과 근정문 사이에 벽 한 칸을 둔다. 서쪽 z 40 부근 융무루 꺾임의 바깥쪽에 합각이 보인다.",
+      "lat": 37.578911,
+      "lon": 126.976648
+    }
+  },
+  "placement": {
+    "source": "facts",
+    "at": [
+      -272.5,
+      0,
+      218.14
+    ],
+    "turn": -0.0401,
+    "footIoU": 0.8731,
+    "centreGapM": 3.17,
+    "bestIoU": 0.8802,
+    "bestGapM": 3.1,
+    "checked": "남행각에서 월화문과 근정문 사이에 벽 한 칸을 둔다. 서쪽 z 40 부근 융무루 꺾임의 바깥쪽에 합각이 보인다."
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "fixes": [
+        {
+          "part": "월화문",
+          "seen": "근정문 서쪽과 월화문 사이에 좁은 화방벽이 한 칸 있다.",
+          "photo": "k2441:8",
+          "from": "첫 칸에 붙은 문",
+          "to": "둘째 칸에 문을 내고 그 옆에 한 칸짜리 화방벽을 세웠다."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "fixes": [
+        {
+          "part": "월화문 현판",
+          "seen": "기둥보다 밝은 판 위로 검은 글씨가 보인다.",
+          "photo": "gjm:5",
+          "from": "금색 글자와 검정 바탕",
+          "to": "짙은 글자와 밝은 판에 붉은 테를 둘렀다. 月華門을 오른쪽부터 썼다."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "fixes": [
+        {
+          "part": "서행각의 바깥쪽",
+          "seen": "서쪽은 직사각형 살창과 좌우 여백이 보인다.",
+          "photo": "k2441:1",
+          "from": "남쪽과 서쪽 모두 모를 접은 창",
+          "to": "서쪽 네모난 격자 살창과 안쪽 가로대를 냈다."
+        },
+        {
+          "part": "남행각의 외벽",
+          "seen": "하얀 하단 위는 붉고 창의 네 귀를 접었다.",
+          "photo": "gjm:6",
+          "from": "회벽에 그린 살창과 민벽이 번갈아 이어졌다.",
+          "to": "모가 접힌 살창을 붉은 벽에 이어 달았다."
+        }
+      ]
+    }
+  ]
+}

@@ -639,7 +639,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (oldTown) halls = oldTown.hanokPlans(data, terrainAt);
     for (const { id } of halls) if (id) replaced.add(id);
     const village = oldTown?.villagePlan(data);
-    const town = oldTown?.townRequest(data, terrainAt, halls, village, tile.unbuilt);
+    const town = oldTown?.townRequest(data, terrainAt, halls, village, [...tile.unbuilt ?? [], ...partIds]);
     yield;
     // The worker draws the plan and makes the ground and the building walls from the tile's bytes.
     let shapes;
