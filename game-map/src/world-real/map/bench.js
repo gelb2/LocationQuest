@@ -28,7 +28,7 @@ export function measuringHooks({ stage, renderer, world, data, tiles, ground, pl
   window.__clock = setLight;
   // A camera as `view()` gives it ({ close, target, offset, zoom }), for pictures framed like another map's. `width` in metres sets the zoom from above.
   window.__look = ({ width, ...state }) => {
-    if (width) state.zoom = (cameras.camera.right - cameras.camera.left) / width;
+    if (width) state.zoom = cameras.enlargedFor(width);
     cameras.restore(state); light.relight(); gate.mark();
   };
   window.__ground = (x, z) => ground(x, z);

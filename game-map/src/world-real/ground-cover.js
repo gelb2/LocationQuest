@@ -92,7 +92,7 @@ export function* groundCoverSteps(data, ground, paved = [], few) {
   return {
     mesh,
     update(camera) {
-      mesh.visible = camera.isPerspectiveCamera;
+      mesh.visible = camera.isPerspectiveCamera && !camera.userData.mapHigh;
       if (!mesh.visible) return;
       if (growing) { const until = performance.now() + few; let done; do ({ done } = growing.next()); while (!done && performance.now() < until); if (done) growing = undefined; return; }
       camera.getWorldDirection(forward).setY(0).normalize();

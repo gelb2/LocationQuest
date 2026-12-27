@@ -51,6 +51,16 @@ const restoreShader = `
     gl_FragColor = texture2D(kept, at);
   }`;
 
+// A perspective camera this high (m) over what it looks at sees no leaf move: its picture is kept as one from a parallel camera is.
+const stillFrom = 200;
+const still = camera => !camera.isPerspectiveCamera || camera.userData.mapHeight > stillFrom && camera.userData.mapShare === undefined;
+const looking = new THREE.Vector3();
+/** Metres that a pixel in the middle of the picture covers. */
+function metresPerPixel(camera, { width, height }) {
+  if (!camera.isPerspectiveCamera) return (camera.right - camera.left) / camera.zoom / width;
+  return 2 * camera.userData.mapHeight / Math.max(.2, -camera.getWorldDirection(looking).y) / camera.projectionMatrix.elements[5] / height;
+}
+
 /** From above, the map stands still while the camera does: the still part is drawn once into `kept` with its depth,
  * and each frame puts it back into `picture` and draws only what moves over it, tested against its depth. */
 export function makeStaticCache(renderer, picture, enabled = true) {
@@ -117,7 +127,7 @@ export function makeStaticCache(renderer, picture, enabled = true) {
     /** Draws `scene` into `picture` as `renderer.render` would. */
     render(scene, camera) {
       on = false;
-      if (camera.isPerspectiveCamera || !enabled) {
+      if (!still(camera) || !enabled) {
         valid = false;
         renderer.setRenderTarget(picture);
         return renderer.render(scene, camera);
@@ -140,7 +150,7 @@ export function makeStaticCache(renderer, picture, enabled = true) {
         renderer.setRenderTarget(picture);
         renderer.render(scene, camera);
         for (const root of moving) root.visible = true;
-        const u = keep.uniforms, worldPerPixel = (camera.right - camera.left) / camera.zoom / picture.width;
+        const u = keep.uniforms, worldPerPixel = metresPerPixel(camera, picture);
         u.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
         u.texel.value.set(1 / picture.width, 1 / picture.height);
         // Seams are looked for 2.4 m around, but never past 40 pixels nor short of 3.

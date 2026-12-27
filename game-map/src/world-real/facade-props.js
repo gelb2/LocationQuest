@@ -539,7 +539,7 @@ export function makePropBatch(ranges, models, casters, name, { capacity: seats =
         }
       }
     },
-    update(camera, centre = camera.isPerspectiveCamera ? camera.position : null, battle = false) {
+    update(camera, centre = camera.isPerspectiveCamera && !camera.userData.mapHigh ? camera.position : null, battle = false) {
       if (!centre || !Number.isFinite(centre.x)) { group.visible = false; anchor.set(Infinity, 0, 0); return; }
       camera.getWorldDirection(facing);
       if (battle === wasBattle && !changed && centre.distanceTo(anchor) < moved && (!covered || camera.position.distanceTo(lens) < moved) && facing.angleTo(heading) < .14) return;

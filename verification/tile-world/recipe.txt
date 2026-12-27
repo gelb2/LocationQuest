@@ -657,7 +657,7 @@
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
 · pilotisCars#1(PerspectiveCamera(), (0 0 0))
-· mappedWaterSteps#1.tick(9, 1)
+· mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, (0 0 0), 9)
 · trafficSteps#1.update(9, PerspectiveCamera())
@@ -750,7 +750,7 @@
 # 형상 경계석 보임 - 0 
 # 위에서 1
 · pilotisCars#1(OrthographicCamera(), undefined)
-· mappedWaterSteps#1.tick(0, 1)
+· mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
 · trafficSteps#1.update(0, OrthographicCamera())
@@ -843,7 +843,7 @@
 # 형상 경계석 보임 - 0 
 # 위에서 3
 · pilotisCars#1(OrthographicCamera(), undefined)
-· mappedWaterSteps#1.tick(0, 3)
+· mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
 · trafficSteps#1.update(0, OrthographicCamera())
@@ -936,7 +936,7 @@
 # 형상 경계석 보임 - 0 
 # 멀리
 · pilotisCars#1(PerspectiveCamera(), undefined)
-· mappedWaterSteps#1.tick(20, 1)
+· mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
 · trafficSteps#1.update(20, PerspectiveCamera())
@@ -1763,7 +1763,7 @@
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
 · pilotisSteps#1(PerspectiveCamera(), false)
-· mappedWaterSteps#1.tick(9, 1)
+· mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
 · trafficSteps#1.update(9, PerspectiveCamera())
@@ -1855,7 +1855,7 @@
 # 형상 경계석 보임 - 0 
 # 위에서 1
 · pilotisSteps#1(OrthographicCamera(), undefined)
-· mappedWaterSteps#1.tick(0, 1)
+· mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
 · trafficSteps#1.update(0, OrthographicCamera())
@@ -1947,7 +1947,7 @@
 # 형상 경계석 보임 - 0 
 # 위에서 3
 · pilotisSteps#1(OrthographicCamera(), undefined)
-· mappedWaterSteps#1.tick(0, 3)
+· mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
 · trafficSteps#1.update(0, OrthographicCamera())
@@ -2039,7 +2039,7 @@
 # 형상 경계석 보임 - 0 
 # 멀리
 · pilotisSteps#1(PerspectiveCamera(), undefined)
-· mappedWaterSteps#1.tick(20, 1)
+· mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
 · trafficSteps#1.update(20, PerspectiveCamera())
@@ -2631,7 +2631,7 @@
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
 · pilotisCars#1(PerspectiveCamera(), false)
-· mappedWaterSteps#1.tick(9, 1)
+· mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
 · trafficSteps#1.update(9, PerspectiveCamera())
@@ -2695,7 +2695,7 @@
 # 형상 경계석 보임 - 0 
 # 위에서 1
 · pilotisCars#1(OrthographicCamera(), undefined)
-· mappedWaterSteps#1.tick(0, 1)
+· mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
 · trafficSteps#1.update(0, OrthographicCamera())
@@ -2759,7 +2759,7 @@
 # 형상 경계석 보임 - 0 
 # 위에서 3
 · pilotisCars#1(OrthographicCamera(), undefined)
-· mappedWaterSteps#1.tick(0, 3)
+· mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
 · trafficSteps#1.update(0, OrthographicCamera())
@@ -2823,7 +2823,7 @@
 # 형상 경계석 보임 - 0 
 # 멀리
 · pilotisCars#1(PerspectiveCamera(), undefined)
-· mappedWaterSteps#1.tick(20, 1)
+· mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
 · trafficSteps#1.update(20, PerspectiveCamera())
@@ -3290,7 +3290,7 @@
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
 · pilotisSteps#1(PerspectiveCamera(), false)
-· mappedWaterSteps#1.tick(9, 1)
+· mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
 · trafficSteps#1.update(9, PerspectiveCamera())
@@ -3350,7 +3350,7 @@
 # 형상 경계석 보임 - 0 
 # 위에서 1
 · pilotisSteps#1(OrthographicCamera(), undefined)
-· mappedWaterSteps#1.tick(0, 1)
+· mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
 · trafficSteps#1.update(0, OrthographicCamera())
@@ -3410,7 +3410,7 @@
 # 형상 경계석 보임 - 0 
 # 위에서 3
 · pilotisSteps#1(OrthographicCamera(), undefined)
-· mappedWaterSteps#1.tick(0, 3)
+· mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
 · trafficSteps#1.update(0, OrthographicCamera())
@@ -3470,7 +3470,7 @@
 # 형상 경계석 보임 - 0 
 # 멀리
 · pilotisSteps#1(PerspectiveCamera(), undefined)
-· mappedWaterSteps#1.tick(20, 1)
+· mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
 · trafficSteps#1.update(20, PerspectiveCamera())
@@ -4716,7 +4716,7 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
-· mappedWaterSteps#1.tick(9, 1)
+· mappedWaterSteps#1.tick(9, 1, false, undefined)
 · pilotisCars#1(PerspectiveCamera(), (-288 0 -288))
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, (-288 0 -288), 9)
@@ -4779,7 +4779,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
-· mappedWaterSteps#1.tick(0, 1)
+· mappedWaterSteps#1.tick(0, 1, false, undefined)
 · pilotisCars#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
@@ -4842,7 +4842,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
-· mappedWaterSteps#1.tick(0, 3)
+· mappedWaterSteps#1.tick(0, 3, false, undefined)
 · pilotisCars#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
@@ -4905,7 +4905,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
-· mappedWaterSteps#1.tick(20, 1)
+· mappedWaterSteps#1.tick(20, 1, false, undefined)
 · pilotisCars#1(PerspectiveCamera(), undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
@@ -5464,7 +5464,7 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
-· mappedWaterSteps#1.tick(9, 1)
+· mappedWaterSteps#1.tick(9, 1, false, undefined)
 · pilotisSteps#1(PerspectiveCamera(), false)
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
@@ -5526,7 +5526,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
-· mappedWaterSteps#1.tick(0, 1)
+· mappedWaterSteps#1.tick(0, 1, false, undefined)
 · pilotisSteps#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
@@ -5588,7 +5588,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
-· mappedWaterSteps#1.tick(0, 3)
+· mappedWaterSteps#1.tick(0, 3, false, undefined)
 · pilotisSteps#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
@@ -5650,7 +5650,7 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
-· mappedWaterSteps#1.tick(20, 1)
+· mappedWaterSteps#1.tick(20, 1, false, undefined)
 · pilotisSteps#1(PerspectiveCamera(), undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)

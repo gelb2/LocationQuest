@@ -28,7 +28,7 @@ export function finePlans({ anisotropy, size, texels, near, inView, draw, send, 
     show(tile, tile.slot.textures, texels);
   }
   function next(camera, target, required, from) {
-    const close = camera.isPerspectiveCamera || camera.zoom > 2;
+    const close = camera.isPerspectiveCamera ? !camera.userData?.mapHigh : camera.zoom > 2;
     const at = from ?? (camera.isPerspectiveCamera ? camera.position : target);
     // The finer plan shows within about 150 m of a close camera; tiles within 200 m of it get one.
     const want = close ? near(at.x, at.z, reach + (from ? cameraBack : 0)).slice(0, slots).filter(tile => tile?.planned) : [];

@@ -1102,12 +1102,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
   /** 조각 바깥의 먼 땅과 강, 명소, 안개를 조각 둘레에 맞춘다. 탐색과 전투, 첫 화면이 함께 쓴다. `drawn` 은 조각을 그리는 끝, `end` 는 땅에서 볼 때 안개가 다 덮는 끝이다. */
   function surround(camera, target, seconds, { above, end, drawn, shown, cells, corner, battle: fighting = false }) {
+    // 땅에서 본 모습이 위에서 본 모습으로 바뀌는 동안(mapShare)에는 먼 산줄기도 함께 그린다.
+    const onGround = !above || camera.userData.mapShare !== undefined;
     reach.aim(target, drawn);
-    film.reach(camera.userData.mapAerial && far ? far.reach : end);
-    far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: above ? 0 : end - 20, battle: fighting });
-    han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, seconds);
+    film.reach(camera.userData.mapAerial && far ? far.reach : end, end);
+    far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, battle: fighting });
+    han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, seconds, camera.userData.mapHeight);
     landmarksFar?.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown, above || !far ? 0 : end);
-    film.far(shown && above ? far.reach : 0, !above && far ? far.ridgeReach : 0);
+    film.far(shown && above ? far.reach : 0, onGround && far ? far.ridgeReach : 0);
   }
   /** 조각 안의 움직이는 것과 거리에 따라 바뀌는 세부, 소품, 옥상을 이 눈에 맞춘다. */
   function furnish(camera, target, seconds, reduced = false, battleView) {
@@ -1121,7 +1123,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (battleView) props.update(battleView.steady, battleView.tank, true);
     else props.update(camera);
     roofs.update(camera, battleView?.tank ?? (flying ? camera.position : gaze.eye()));
-    const rooftops = camera.isPerspectiveCamera && roofs.centre;
+    const rooftops = camera.isPerspectiveCamera && roofs.centre?.x !== Infinity && roofs.centre;
     skylineNear.value.set(rooftops ? rooftops.x : 0, rooftops ? rooftops.z : 0, rooftops ? 315 : 0);
   }
 
