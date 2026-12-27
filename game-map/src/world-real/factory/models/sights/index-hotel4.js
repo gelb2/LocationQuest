@@ -10,6 +10,7 @@ import { pacificHotel } from './pacific-hotel.js';
 import { l7Hongdae } from './l7-hongdae.js';
 import { ryseHotel } from './ryse-hotel.js';
 import { mercureHongdae } from './mercure-hongdae.js';
+import { l7Gangnam } from './l7-gangnam.js';
 
 export const hotel4 = {
   'koreana-hotel': koreanaHotel,
@@ -23,4 +24,5 @@ export const hotel4 = {
   'l7-hongdae': l7Hongdae,
   'ryse-hotel': ryseHotel,
   'mercure-hongdae': mercureHongdae,
+  'l7-gangnam': l7Gangnam,
 };

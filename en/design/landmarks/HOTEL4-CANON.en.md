@@ -59,3 +59,7 @@ The [map list](../../../game-map/tools/factory/models/links/hotel4.json) contain
 ### [Mercure Ambassador Seoul Hongdae](../../../game-map/tools/factory/models/json/mercure-hongdae.json)
 
 18 storeys, 74 m. The VWorld footprint has about 25.6 m of frontage on Yanghwa-ro. The register and VWorld agree on 18 floors. The survey and street views add the grey wing about 8 m to the left of the upper frame. Folded fins alternate by one storey across nine glazed bays. The left edges light up. Signs sit on both sides and above the fourth-floor railing. Four front boxes and the plant room follow the aerial image. No photograph of the rear toward Hongik-ro 6-gil, the back of the grey wing and lower levels behind the right-hand neighbour.
+
+### [L7 Gangnam by Lotte](../../../game-map/tools/factory/models/json/l7-gangnam.json)
+
+27 storeys, 99.6 m. The register and national survey agree on 27 floors. The survey footprint of 1,387 m² is close to the registered 1,362 m². The helipad sits on the wing facing Teheran-ro. Seventeen rows of eight openings face Teheran-ro. Horizontal strips of glazing occupy the middle of the west elevation. A black sign, glass doors and a curved red and teal sculpture sit behind the pillars. The ninth-floor area suggests a height of about 40 m for the back wing. By day, the doors and the recessed glass wall reflect the sky and nearby buildings. Lights below the guest rooms and inside the lobby come on at night. No photograph of the rear elevation, the sides of the lower back wing and the obscured upper east elevation.
