@@ -7,7 +7,7 @@
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, join, sep } from 'node:path';
 import { dataFolder, git } from './data.mjs';
-import { cameras, compare, elsewhere, flat, hex, instant, judgeCheck, judgePromise, judgeRow, kinds, list, maybe, name, number, one, path, places, quote, rows, rowShape, shape, text, units } from './rules.mjs';
+import { cameras, compare, elsewhere, flat, floorChecks, hex, instant, judgeCheck, judgePromise, judgeRow, kinds, list, maybe, name, number, one, path, places, quote, rows, rowShape, shape, text, units } from './rules.mjs';
 
 const bad = [], no = (at, why) => { bad.push(`${at}: ${why}`); }, folder = dataFolder();
 const read = file => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch (error) { no(file, `읽을 수 없음(${error.message.slice(0, 80)})`); return null; } };
@@ -70,6 +70,7 @@ function result(file) {
   }
   if (!want.size) no('결과', '입력이 하나도 없음');
   for (const key of Object.keys(forbidden)) want.set(`forbidden/${key}`, { kind: 'rule', on: 'web', pass: { look: forbidden[key] } }); // 금지조건은 낸 입력과 상관없이 매번 모두 답한다
+  for (const [key, each] of Object.entries(floorChecks)) want.set(key, each); // 프레임 절대 방어선도 매번 잰다
   const home = realpathSync(folder) + sep + join('runs', r.commit.slice(0, 9)) + sep, began = Date.parse(r.startedAt);
   const evidence = f => {
     const at = isAbsolute(f) ? f : join(folder, f);
@@ -96,7 +97,7 @@ function ship(file, commit) {
   if (!judged) return;
   if (judged.r.commit !== commit) no('배포', '시험한 커밋과 올릴 커밋이 다름');
   for (const row of rows(judged.r.rows)) if (row.verdict === 'fail') no('배포', `실패 ${row.check}`);
-    else if (row.verdict === 'not-run') { if (judged.want.get(row.check)?.on === 'ios-device') console.log(`기기에서 확인 안 됨: ${row.check} (${row.why})`); else no('배포', `안 잰 확인 ${row.check}`); }
+    else if (row.verdict === 'not-run') { if (judged.want.get(row.check)?.on === 'ios-device' && !(row.check in floorChecks)) console.log(`기기에서 확인 안 됨: ${row.check} (${row.why})`); else no('배포', `안 잰 확인 ${row.check}`); }
 }
 const [mode, what, commit] = process.argv.slice(2);
 if (mode === 'in' && what) request(what);

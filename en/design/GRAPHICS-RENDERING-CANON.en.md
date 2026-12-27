@@ -6,6 +6,8 @@
 
 2026-12-03 · [Visual Design Canonical Spec](../VISUAL-DESIGN-CANON.en.md)
 
+**Graphics work also keeps the [absolute frame rate floor](RENDERING-STRATEGY-CANON.en.md#absolute-frame-rate-floor). A build below 40 frames per second on iPhone, iPad, or Galaxy is discarded, and a build below 60 on Mac or Windows does not pass.**
+
 **Use the original HeavyMach series as the minimum quality bar for 2D and the original OPEN CRAB as the minimum for 3D.** Build each environment and compare it with its reference. Use a rendering technique in the product only if its results have been verified and meet the applicable quality bar. The choice of rendering approach is a separate decision. Record the version of the Gyeongancheon Stream 2D map lit from the upper left as the first complete version. Continue building the 3D scene and comparing it with the original OPEN CRAB. Both scenes read the same place IDs, actual entrances, and pin states.
 
 | Approach | What to compare |

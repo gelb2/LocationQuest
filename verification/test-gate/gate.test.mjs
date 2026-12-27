@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { judgeCheck, judgePromise, judgeRow, median } from './rules.mjs';
+import { floorChecks, judgeCheck, judgePromise, judgeRow, median } from './rules.mjs';
 
 const faults = run => { const found = []; run((at, why) => found.push(why)); return found; };
 const check = (pass, more = {}) => ({ id: 'one-check', change: 'one', kind: 'frame', on: 'web', url: '/game-map/index.html', at: null, camera: 'top', steps: ['그냥 본다'], pass, ...more });
@@ -16,6 +16,17 @@ test('운영판보다 0.5ms 넘게 느려도 통과하는 조건을 받지 않�
   assert.match(faults(no => judgeCheck(no, '', check({ ...slower(0), op: '>=' })))[0], /0\.5ms/);
   assert.match(faults(no => judgeCheck(no, '', check({ ...slower(99), against: 'absolute' })))[0], /60장보다 헐거울/);
   assert.match(faults(no => judgeCheck(no, '', check({ metric: '메모리', unit: 'MB', op: '<=', value: 60, against: 'production' }, { kind: 'memory' })))[0], /20MB/);
+});
+test('휴대폰은 40장, 맥과 윈도는 60장이 방어선이다', () => {
+  const rate = value => ({ metric: '가장 느린 구간의 초당 장수', unit: '장', op: '>=', value, against: 'absolute' });
+  for (const on of ['ios-device', 'android']) { assert.deepEqual(faults(no => judgeCheck(no, '', check(rate(40), { on }))), []); assert.match(faults(no => judgeCheck(no, '', check(rate(39), { on })))[0], /40장보다 헐거울/); }
+  for (const on of ['web', 'tauri', 'ios-mac']) { assert.deepEqual(faults(no => judgeCheck(no, '', check(rate(60), { on }))), []); assert.match(faults(no => judgeCheck(no, '', check(rate(40), { on })))[0], /60장보다 헐거울/); }
+  assert.deepEqual(Object.entries(floorChecks).map(([id, c]) => [id, c.pass.value]), [['floor/iphone', 40], ['floor/ipad', 40], ['floor/galaxy', 40], ['floor/desktop', 60]]);
+  // 37장으로 잰 판을 통과라고 적으면 거절한다.
+  const id = 'floor/iphone', runs = [36.8, 37, 37, 37.2], row = verdict => ({ check: id, verdict, value: 37, production: null, runs, productionRuns: [], evidence: ['one.json'], why: '방어선 밑으로 떨어짐' });
+  const file = verdict => () => ({ exists: true, inside: true, fresh: true, json: { check: id, verdict, runs, productionRuns: [] } });
+  assert.match(faults(no => judgeRow(no, '', row('pass'), floorChecks[id], file('pass')))[0], /값으로는 fail/);
+  assert.deepEqual(faults(no => judgeRow(no, '', row('fail'), floorChecks[id], file('fail'))), []);
 });
 test('프레임을 눈으로 판정하거나 브라우저 확인을 노드로 돌리지 않는다', () => {
   assert.match(faults(no => judgeCheck(no, '', check({ look: '충분히 부드럽게 보인다고 느껴진다' })))[0], /값으로만/);

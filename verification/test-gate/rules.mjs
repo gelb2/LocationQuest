@@ -1,6 +1,11 @@
 // 테스트 담당의 입력(lq-test-request/1)과 출력(lq-test-result/1)의 형식. 파일과 git을 읽지 않는 셈만 둔다.
 export const kinds = ['unit', 'picture', 'frame', 'memory', 'network', 'sound', 'cheat'], places = ['node', 'web', 'tauri', 'ios-mac', 'ios-device', 'android'];
 export const cameras = ['top', 'default', 'any'], units = ['ms', 'MB', '장', '개', 'm', '초', '%'];
+/** 프레임 절대 방어선(사용자 지시 2026-12-28). 휴대폰과 태블릿은 40, 맥과 윈도는 60이다. [정본](../../design/RENDERING-STRATEGY-CANON.md#프레임-절대-방어선) */
+export const floorOf = on => ['ios-device', 'android'].includes(on) ? 40 : 60;
+/** 판마다 반드시 재는 기기. 치트빌드에서 모든 시점, 단추, 무기를 쓰는 동안 가장 느린 구간의 값이다. */
+export const floorChecks = Object.fromEntries([['iphone', 'ios-device'], ['ipad', 'ios-device'], ['galaxy', 'android'], ['desktop', 'tauri']].map(([id, on]) =>
+  [`floor/${id}`, { kind: 'frame', on, pass: { metric: '치트빌드 극단시험에서 가장 느린 구간의 초당 장수', unit: '장', op: '>=', value: floorOf(on), against: 'absolute' } }]));
 export const compare = { '<=': (a, b) => a <= b, '>=': (a, b) => a >= b, '==': (a, b) => a === b };
 /** 대흥동의 글과 경로는 다른 곳에서 맡는다(사용자 지시 2026-12-27). 통과, 실패, 배포를 멈추는 조건 어디에도 넣지 않는다. */
 export const elsewhere = id => /daeheung/.test(id);
@@ -29,7 +34,7 @@ export function shape(no, at, v, want) {
 
 /** 확인 하나가 헐거운 통과 조건이나 재지 못하는 조건을 내지 않았는지 본다. */
 export function judgeCheck(no, at, c) {
-  const { pass, kind, on } = c;
+  const { pass, kind, on } = c, floor = floorOf(on);
   if (on === 'node' && kind !== 'unit') no(at, 'node에서는 유닛테스트만 돈다');
   if (c.url && (!c.url.startsWith('/') || /workers\.dev|vercel\.app/.test(c.url))) no(at, '주소는 /로 시작하는 자리만 적는다(운영 주소 금지)');
   if (!pass) return;
@@ -39,8 +44,8 @@ export function judgeCheck(no, at, c) {
     return;
   }
   const { against, op, unit, value, metric } = pass, rate = unit === '장' && metric.includes('초당');
-  // 운영판에 없는 새 화면은 60장(16.8ms)으로 묻는다. 가장 긴 한 장만 50ms까지 받는다.
-  if (against === 'absolute' && kind === 'frame' && !(rate ? op === '>=' && value >= 60 : unit === 'ms' ? op !== '>=' && value <= (/가장 긴/.test(metric) ? 50 : 16.8) : value === 0)) no(at, '운영판과 견주지 않는 프레임 조건은 60장보다 헐거울 수 없음');
+  // 운영판에 없는 새 화면은 기기의 방어선으로 묻는다(맥과 윈도 60장, 휴대폰 40장). 가장 긴 한 장만 50ms까지 받는다.
+  if (against === 'absolute' && kind === 'frame' && !(rate ? op === '>=' && value >= floor : unit === 'ms' ? op !== '>=' && value <= (/가장 긴/.test(metric) ? 50 : floor === 60 ? 16.8 : 1000 / floor) : value === 0)) no(at, `운영판과 견주지 않는 프레임 조건은 ${floor}장보다 헐거울 수 없음`);
   if (against === 'production') {
     // 운영판보다 0.5ms, 20MB 넘게 나빠지는 조건은 처음부터 받지 않는다. 튀는 장도 같다.
     if (unit === 'ms' && !(op !== '>=' && value <= .5)) no(at, '운영판보다 0.5ms 넘게 느려지는 것을 통과로 둠');

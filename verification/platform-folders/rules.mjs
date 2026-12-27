@@ -11,7 +11,7 @@ export const platforms = {
   ios: { title: '아이폰·아이패드', file: /\.(?:swift|mm?|xcconfig|storyboard|xib|entitlements)$|(?:^|\/)project\.yml$|\.(?:xcodeproj|xcworkspace)\//, tool: /\b(?:devicectl|xctrace|xcodebuild|xcodegen|simctl)\b/ },
   android: { title: '안드로이드', file: /\.gradle(?:\.kts)?$|(?:^|\/)(?:AndroidManifest\.xml|gradlew(?:\.bat)?|gradle\.properties)$/, tool: /platform-tools\/adb\b|\bgradlew\b/ },
   desktop: { title: '맥·윈도', tool: /@tauri-apps\/cli|\btauri['"` ]+(?:build|dev)\b/ },
-  tauri: { title: '타우리 공용', users: ['desktop', 'ios'], file: /(?:^|\/)src-tauri\/|(?:^|\/)tauri(?:\.[\w-]+)?\.conf\.json$/, lent: /\.rs$/, tool: /\bcargo['"` ]+(?:tauri|build|rustc)\b/ },
+  tauri: { title: '타우리 공용', users: ['desktop', 'ios'], file: /(?:^|\/)src-tauri\/|(?:^|\/)tauri(?:\.[\w-]+)?\.conf\.json$/, lent: /\.rs$/, tool: /\bcargo['"`,[ ]+(?:tauri|build|rustc)\b/ },
 };
 /** 다른 폴더에 있어도 되는 파일과 그 이유. 없어졌거나 걸리지 않게 된 줄이 남으면 실패한다. */
 export const kept = {

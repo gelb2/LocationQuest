@@ -14,6 +14,25 @@ Render buildings using their actual footprints, heights based on floor counts, e
 
 The target is 60 frames per second, or 16.7ms per frame. Render the map every frame because the river, cars, and people move. On devices with Reduce Motion enabled, render only when the view changes. [Render loop](../../game-map/src/world-real/map/frames.js)
 
+### Absolute frame rate floor
+
+This is an absolute canonical rule (user instruction, 2026-12-28). It applies to all optimization and graphics work. Where another document or check sets a different limit, this section wins.
+
+The user's instruction: the absolute floor on iPhone, iPad, and Galaxy is 40 frames per second. If a build falls below 40, discard the build, re-examine the changed source, and implement it a different way.
+
+| Device | Floor | Below the floor |
+| --- | --- | --- |
+| iPhone, iPad, Galaxy | 40 frames per second (25ms per frame) | Discard the build |
+| Mac, Windows | 60 frames per second (16.7ms per frame) | Not a pass. The phone floor of 40 never applies to Mac or Windows |
+
+- **Handling a failed build.** Discard the build and do not release it. Re-examine the changed source and find what slowed it down. Do not patch up the same approach and resubmit it; implement it a different way.
+- **Measure in the cheat build.** In one battle, measure while using the top view, the close view, camera turns, menu and button presses, weapon fire, and destruction (user instruction, 2026-12-28). Judge by the slowest section. A still camera or an overall average is not a pass. [Cheat build stress test](../../verification/cheat/stress.mjs)
+- **A 40 reached by lowering quality is not a pass.** Discard a build that reduces resolution, textures, water detail, or the size, count, color, or motion of effects. [Reducing graphics quality](#reducing-graphics-quality)
+- **Do not release an unmeasured build.** The [release gate](../../verification/test-gate/gate.mjs) stops a build when the iPhone, iPad, or Galaxy value is missing or below 40.
+- 40 is the discard line. The target stays 60 on every device, and the [order of frame rate work](#order-of-frame-rate-work) continues after a build passes 40.
+
+v1.0.72, measured on 2026-12-27, ran at 37.0 frames per second on an iPhone Air after 40 buildings were destroyed, which is below the floor.
+
 ## Conditions for new graphics
 
 Any new or more detailed building or landmark model, wall or rooftop trim, road, bridge, water, unit or effect must meet all five conditions below before it is merged into develop. These were set on 2026-12-27, after the user pointed out that new models had been added without them.
