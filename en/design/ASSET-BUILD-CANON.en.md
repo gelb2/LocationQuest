@@ -32,6 +32,8 @@ The [experimental production scene](../../game-map/src/illustration/) runs from 
 
 Review the assembled scene with the fixed camera and in close-ups of the joints. Keep shared materials separate from region-specific GLBs, and compare axes, units, and pivots before and after export. Cross-check the anchors verified during entrance modeling as well.
 
+In dedicated landmark models, two faces of different colors stay at least 3 mm apart. When they share a plane, the two colors alternate on screen. The materials draw both sides, so the front and back of a thin panel need a gap as well. The [test](../../game-map/src/factory-stacked.test.js) finds overlaps larger than 0.5 m² that are visible from outside in both the near and far models, and prints the location and the corners of the two faces. Remove the hidden face; where both faces are needed, separate them by more than 4 mm.
+
 ## Texture and Material Creation
 
 **Set the base materials first, then add repeating patterns at real-world scale and place-specific finishes.** Paint, concrete, wood, and metal should each respond differently to light and reflections. Bake custom Blender procedural nodes into inputs the web renderer can reproduce. Keep the editable source files and the baked images.

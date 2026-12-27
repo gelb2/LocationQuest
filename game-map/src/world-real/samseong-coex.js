@@ -2,6 +2,7 @@
 // 코엑스 (GIS 11680000280170 39.02 m, 11680000280210 28.5 m) and 코엑스 신한카드 아티움 (GIS 11680000280220 39.9 m), from the recorded
 // outlines and photographs 08, 09, 15, 16 and 28. Divisions, colours and the gate are expression values.
 import * as THREE from 'three';
+import { laidSoFar } from './parts.js';
 import { groundShade } from './samseong-towers.js';
 
 const metal = { rough: .38, metal: .5 };
@@ -17,7 +18,7 @@ function strip(parts, edge, along, out, y, size, hex, finish) {
 /** The two convention halls: a glazed lower storey, ribbed aluminium above, a shallow vaulted roof, and the street gate. */
 export function drawCoex(parts, shells, ground, local, spec, tools) {
   const { envelope, faces, foundation, frontOf } = tools;
-  const start = parts.position.length / 3;
+  const start = laidSoFar(parts);
   for (const item of shells) {
     const y = item.baseY, top = y + item.heightM, edges = faces(item.ring);
     envelope(parts, item, foundation(item, ground), flat(top), spec.wall, spec.roof);
@@ -106,7 +107,7 @@ function vault(parts, item, top, spec) {
  * Yeongdong-daero (photograph 28). The screen shows a still of coloured blocks; it lights at dusk.
  */
 export function drawArtium(parts, [item], ground, local, spec, tools) {
-  const { envelope, faces, foundation, frontOf } = tools, y = item.baseY, top = y + item.heightM, start = parts.position.length / 3;
+  const { envelope, faces, foundation, frontOf } = tools, y = item.baseY, top = y + item.heightM, start = laidSoFar(parts);
   envelope(parts, item, foundation(item, ground), flat(top), spec.wall, spec.roof);
   const edges = faces(item.ring);
   for (const edge of edges.filter(({ length }) => length > 3)) {

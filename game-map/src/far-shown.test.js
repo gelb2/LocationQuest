@@ -133,11 +133,11 @@ test('전투에서 돌아온 탐색도 하늘에서 내려온 탐색과 같이 �
   assert.match(read('./battle/on-map/index.js'), /cameras\.adopt\(eye, target, true\);/);
 });
 
-test('하늘에서 보는 탐색은 안개가 다 덮는 곳까지만 상자와 명소를 보내고, 비행은 더 멀리 보낸다', t => {
+test('하늘에서 보는 탐색과 첫 화면은 안개가 다 덮는 곳까지만 상자와 명소를 보낸다', t => {
   const film = readFileSync(new URL('./world-real/film.js', import.meta.url), 'utf8'), world = readFileSync(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
   assert.match(film, /smoothstep\(farEnd \* \.75, farEnd, fromAim\)/);
   assert.match(world, /film\.far\(shown && above \? far\.reach : 0,/);
-  assert.match(world, /landmarksFar\.update\(target, drawn, above && far \? far\.reach \+ 100 : end,/);
+  assert.match(world, /landmarksFar\?\.update\(target, drawn, above && far \? far\.reach \+ 100 : end,/);
   const span = 400 * 75, places = [3500, 3800, 5000, 12000], n = places.length, bytes = new Uint8Array(n * 9);
   places.forEach((away, i) => { const put = (at, v) => { bytes[at] = v & 255; bytes[at + 1] = v >> 8; }; put(i * 2, Math.round((away + 2000) / span * 65535)); put(n * 2 + i * 2, 32768); bytes.set([12], n * 4 + i); bytes[n * 5 + i] = 12; bytes[n * 7 + i] = 200; });
   const meta = { west: 0, north: 0, span, picture: { size: 2 }, heights: { size: 400, pitch: 75 }, boxes: {} };
@@ -147,12 +147,34 @@ test('하늘에서 보는 탐색은 안개가 다 덮는 곳까지만 상자와 
   const camera = new PerspectiveCamera(53, 2, 1, 24000), z = span / 2, boxes = far.mesh.getObjectByName('Far buildings').geometry;
   camera.position.set(1500, 200, z); camera.lookAt(2000, 0, z); camera.updateMatrixWorld();
   const sent = flight => {
-    Object.assign(camera.userData, { mapAerial: !flight, seoulFlight: flight });
+    Object.assign(camera.userData, { mapAerial: true, seoulFlight: flight });
     far.update(camera, { x: 2000, z }, { inner: 1560, cells: 0, corner: [-400, z - 2400], size: 960, shown: true });
     return Array.from({ length: boxes.instanceCount }, (_, i) => Math.round((boxes.attributes.farBox.array[i * 4] - 2000) / 100) * 100);
   };
   assert.deepEqual(sent(false), [3500, 3800], '3,800m는 다시 고르기 전에 240m를 다가가면 옅게 보인다');
-  assert.deepEqual(sent(true), places);
+  assert.deepEqual(sent(true), sent(false));
+});
+
+test('해 질 무렵 높이 물러난 자유모드만 먼 산의 그늘을 밝힌다', t => {
+  const meta = { west: 0, north: 0, span: 960, picture: { size: 2 }, heights: { size: 2, pitch: 480 }, boxes: {} };
+  const far = makeFarGround(meta, new Float32Array(4), {}, readBoxes(new Uint8Array(9), 1), [0, 0]);
+  t.after(() => far.dispose());
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {\n#include <map_fragment>\n}' };
+  far.mesh.getObjectByName('Far ground').material.onBeforeCompile(shader);
+  const camera = new PerspectiveCamera(), sky = { gradient: ['#888888', '#888888', '#cccccc'] };
+  const lift = (waterDusk, userData) => {
+    far.light({ glow: 0, water: '#1f5560', waterDusk, fog: '#cccccc', sun: { color: '#ffffff', position: [0, 1, 0] }, sky });
+    camera.userData = userData;
+    far.update(camera, { x: 0, z: 0 }, { inner: 800, cells: 0, corner: [0, 0], size: 960, shown: true });
+    return shader.uniforms.farLift.value;
+  };
+  // 셰이더에 선언하지 않은 이름을 쓰면 지도가 열리지 않는다.
+  for (const text of [shader.vertexShader, shader.fragmentShader]) for (const name of Object.keys(shader.uniforms)) {
+    if (new RegExp(`\\b${name}\\b`).test(text)) assert.match(text, new RegExp(`uniform [^;]*\\b${name}\\b`), name);
+  }
+  assert.equal(lift(1, { mapAerial: true, mapHeight: 1000 }), .45);
+  for (const [dusk, userData] of [[0, { mapAerial: true, mapHeight: 1000 }], [1, { mapAerial: true, mapHeight: 300 }], [1, { mapHeight: 1000 }], [1, {}]]) assert.equal(lift(dusk, userData), 0);
+  assert.equal(lift(1, { mapAerial: true, seoulFlight: true }), 0, '첫 화면은 그대로다');
 });
 
 /** 75m 격자 200칸의 평평한 땅. 상자는 가운데 조각에 하나, 동쪽 옆 조각에 하나다. */
@@ -263,11 +285,51 @@ test('먼 땅 그림에서 물만 물로 가려내고, 그 자리는 가까운 �
   t.after(() => far.dispose());
   const shader = { uniforms: {}, vertexShader: '', fragmentShader: 'void main() {\n#include <map_fragment>\n#include <opaque_fragment>\n}' };
   far.mesh.getObjectByName('Far ground').material.onBeforeCompile(shader);
-  assert.match(shader.fragmentShader, /#include <opaque_fragment>[\s\S]*aerialSurface\(farWorld/);
+  assert.match(shader.fragmentShader, /#include <opaque_fragment>[\s\S]*aerialSurface\(farWorld[^;]*vec2\(0\.\), 0\.\)/, '호수는 높이에 따라 바뀌지 않는다');
   const sky = top => ({ gradient: [top, '#888888', '#cccccc'] });
   const profile = (water, top, waterDusk) => ({ glow: 0, water, waterDusk, fog: '#cccccc', sun: { color: '#ffffff', position: [0, 1, 0] }, sky: sky(top) });
   far.light(profile('#1f5560', '#4488cc', 0));
   const noon = [shader.uniforms.farWater.value.getHex(), shader.uniforms.farSkyTop.value.getHex()];
   far.light(profile('#0a1420', '#080c18', 0));
   assert.notDeepEqual([shader.uniforms.farWater.value.getHex(), shader.uniforms.farSkyTop.value.getHex()], noon);
+});
+
+test('땅에서 보면 그리는 끝 너머의 남산에 타워가 메시 하나로 서고, 가까운 모형과 겹치지 않는다', async t => {
+  const { farLandmarks } = await import('./world-real/far-landmarks.js'), { tileFrame } = await import('./mapped/tile-index.js');
+  const base = new URL('../public/cities/seoul/', import.meta.url), index = JSON.parse(readFileSync(new URL('tiles/index.json', base)));
+  const frame = tileFrame(index, 'jongno'), origin = index.regions.jongno, far = farLandmarks(frame, origin, null);
+  t.after(() => far.dispose());
+  const tower = far.group.getObjectByName('Far N Seoul Tower'), [model, x, z] = far.models[0], corner = [0, 0];
+  const look = (away, { shown = false, cells = 0, ridges = 800, outer = 800 } = {}) => {
+    const target = { x: x - away, z }, [mx, mz] = frame.middle(frame.at(target.x, z));
+    corner[0] = mx - 2400; corner[1] = mz - 2400;
+    far.update(target, outer - 40, outer, cells, corner, 960, shown, ridges);
+    return { 윤곽: far.group.visible && tower.visible, 모형: far.group.visible && model.visible };
+  };
+  assert.deepEqual(look(3000), { 윤곽: true, 모형: false });
+  assert.deepEqual(look(3000, { shown: true }), { 윤곽: true, 모형: false });
+  assert.deepEqual(look(700, { shown: true }), { 윤곽: false, 모형: true }, '조각이 서지 않은 가까운 자리는 먼 명소 모형이 선다');
+  assert.deepEqual(look(700, { cells: (1 << 25) - 1 }), { 윤곽: false, 모형: false }, '조각이 서면 조각의 모형만 선다');
+  assert.deepEqual(look(3000, { shown: true, ridges: 0, outer: 3700 }), { 윤곽: false, 모형: true }, '위에서 볼 때와 비행에서는 모형을 쓴다');
+
+  const { geometry, material, castShadow } = tower, triangles = (geometry.index?.count ?? geometry.attributes.position.count) / 3;
+  assert.ok(triangles <= 1000, triangles + '삼각형');
+  assert.equal(castShadow, false);
+  const shader = { uniforms: {}, vertexShader: 'void main() {\n#include <project_vertex>\n}', fragmentShader: '#include <emissivemap_fragment>' };
+  material.onBeforeCompile(shader);
+  assert.match(shader.vertexShader, /farLength > 6000\.0/, '산줄기와 같이 카메라의 먼 평면 안으로 당긴다');
+
+  // 산의 몸통은 실제 지형 아래에 묻힌다.
+  const meta = JSON.parse(readFileSync(new URL('far/ground.json', base))), bytes = readFileSync(new URL('far/' + meta.heights.file, base)), { size, pitch } = meta.heights;
+  const heights = new Uint16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), at = (c, r) => heights[r * size + c] / 10;
+  const ground = (east, north) => { const u = (east - meta.west) / pitch - .5, v = (meta.north - north) / pitch - .5, c = Math.floor(u), r = Math.floor(v), a = u - c, b = v - r;
+    return (at(c, r) * (1 - a) + at(c + 1, r) * a) * (1 - b) + (at(c, r + 1) * (1 - a) + at(c + 1, r + 1) * a) * b; };
+  const { position } = geometry.attributes; let top = -Infinity, foot = Infinity;
+  for (let i = 0; i < position.count; i++) {
+    const px = position.getX(i), y = position.getY(i), pz = position.getZ(i), out = Math.hypot(px - x, pz - z);
+    top = Math.max(top, y); foot = Math.min(foot, y);
+    if (out > 30) assert.ok(y < ground(origin[0] + px, origin[1] - pz) - 1.5, `${Math.round(out)}m 밖의 산이 ${Math.round(y)}m로 지형 위에 있다`);
+  }
+  assert.ok(Math.abs(top - 254 - 236.7) < .1);
+  assert.ok(foot < 126, '9km 밖 고리의 산꼭대기(126m)보다 아래까지 몸통이 있다');
 });

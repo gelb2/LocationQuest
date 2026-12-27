@@ -8,7 +8,10 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
   const target = new Vector3(), eye = new PerspectiveCamera(53, 1, .8, 9500), back = { eye, target };
   eye.userData.mapAerial = true;
   const { topAt } = places.space;
-  let leaving = false;
+  // `early` 는 결산 판이 떠 전투가 멈춘 동안 미리 하는 준비, `tell` 은 나가기를 누른 단추에 진행을 보이는 함수다.
+  // `ready` 는 탐색의 첫 그림을 준비한 시점, `unseen` 은 그 준비 없이 전투를 끝낸 것이다. 첫 화면에서 둘러보기를 고를 때 준비한다.
+  let leaving = false, early, tell, unseen = false;
+  const ready = new Vector3(NaN, NaN, NaN);
   /** 달리던 방향을 지키고 앞줄 지붕 위로 올린다. */
   function view() {
     const { point, camera, target: aim } = session.now;
@@ -26,28 +29,64 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
     eye.position.set(target.x + reach * x, target.y + above, target.z + reach * z);
     return back;
   }
+  /** 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. `until` 로 그만두면 하던 몫에서 멈춘다. */
+  async function make(until) {
+    const battle = session.now;
+    if (battle) view();
+    const output = world.film.warmTarget();
+    for (const layer of [detailLayer, skywardLayer, unitLayer]) eye.layers.enable(layer);
+    eye.lookAt(target);
+    eye.updateMatrixWorld();
+    const step = work => prepare(() => { until.throwIfAborted(); return work(); });
+    const withoutBattle = work => {
+      if (!battle) return work();
+      battle.previewLights(false);
+      try { return work(); }
+      finally { battle.previewLights(true); }
+    };
+    try {
+      const made = await world.prepareExploreDetails(eye.position, step);
+      await withoutBattle(() => world.warmExplore(eye, output, step, explored() ? made : undefined));
+      tell?.(.66);
+      await step(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
+      await uploads();
+      ready.copy(eye.position);
+      unseen = false;
+    } finally { output.dispose(); }
+  }
+  function begin() {
+    if (early || !session.now && !unseen) return;
+    const halt = new AbortController(), own = early = { halt, done: false, work: make(halt.signal).then(() => { own.done = true; }) };
+    // 누르기 전에 실패했으면 누를 때 처음부터 다시 준비한다.
+    own.work.catch(() => { if (early === own) early = undefined; });
+  }
   return {
-    view,
+    /** 전투를 끄는 때의 시점. */
+    left() {
+      view();
+      unseen = !ready.equals(eye.position);
+      return back;
+    },
+    /** 나가기를 누르고 준비가 끝나기를 기다리는 중. */
     get leaving() { return leaving; },
-    /** 달리는 동안 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. */
+    /** 나갈 준비를 하는 중. 누르기 전에 미리 하는 것도 든다. */
+    get readying() { return Boolean(early); },
+    /** 나가기의 결산 판이 떴다. 전투가 멈춰 시점이 그대로이므로 누르기 전에 준비한다. */
+    begin,
+    /** 판을 닫고 전투를 이어 간다. 시점이 달라지므로 하던 준비를 버린다. */
+    drop() {
+      early?.halt.abort(new DOMException('전투를 이어 감', 'AbortError'));
+      early = undefined;
+    },
+    /** 나가기를 눌렀거나, 전투를 끝낸 첫 화면에서 둘러보기를 골랐다. 미리 하던 준비가 있으면 이어받고, 이미 준비한 그림은 다시 만들지 않는다. */
     async stage(progress) {
-      const battle = session.now, output = (view(), world.film.warmTarget());
-      for (const layer of [detailLayer, skywardLayer, unitLayer]) eye.layers.enable(layer);
-      eye.lookAt(target);
-      eye.updateMatrixWorld();
-      const withoutBattle = work => {
-        battle.previewLights(false);
-        try { return work(); }
-        finally { battle.previewLights(true); }
-      };
+      begin();
+      if (!early) return progress(1);
+      const { work, done } = early;
+      tell = progress;
+      if (done) progress(.66);
       leaving = true;
-      try {
-        const made = await world.prepareExploreDetails(eye.position, prepare);
-        await withoutBattle(() => world.warmExplore(eye, output, prepare, explored() ? made : undefined));
-        progress(.66);
-        await prepare(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
-        await uploads();
-      } finally { leaving = false; output.dispose(); }
+      try { await work; } finally { leaving = false; early = tell = undefined; }
       progress(1);
     },
   };

@@ -1,0 +1,87 @@
+{
+ "v": 1,
+ "name": "배재학당역사박물관",
+ "landmark": "jongno-appenzeller-noble-memorial-museum",
+ "building": "gis_buildings/11140000160470",
+ "facing": 258.98,
+ "floors": 2,
+ "heightM": 15.75,
+ "table": [
+  {
+   "part": "동관",
+   "size": "24.2 × 16.8m, 처마 9.61m",
+   "finish": "붉은 벽돌, 흰 창틀과 돌 띠",
+   "basis": "위키미디어 공용 East hall of Pai Chai school.JPG",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "마루 14.7m, 지붕창 여섯과 굴뚝 네 개",
+   "finish": "어두운 함석과 벽돌",
+   "basis": "브이월드 항공 사진, 국가유산청과 서울 한양도성 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현관",
+   "size": "폭 6.6m, 기둥 여섯 개와 돌계단",
+   "finish": "밝은 박공과 목재 이름판",
+   "basis": "위키미디어 공용 East hall of Pai Chai school.JPG",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "두 박공",
+   "size": "2층 다섯 창, 다락 두 쌍",
+   "finish": "붉은 벽돌과 흰 창살",
+   "basis": "국가유산청과 서울 한양도성 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "동쪽 뒷면",
+   "size": "위아래 쌍창 다섯 쌍씩, 가운데 작은 박공",
+   "finish": "붉은 벽돌, 흰 창틀",
+   "basis": "국가유산청 2015년 배면 전경, 서울 한양도성 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "양쪽 계단",
+   "size": "각 열 단, 둥근 시작돌과 맞배지붕",
+   "finish": "화강석과 나무",
+   "basis": "국가유산청 2015년 우측면 돌계단과 측면 출입구 돌계단",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옆과 뒤 반지하 일부",
+   "size": "담이나 나무 뒤",
+   "finish": "붉은 벽돌",
+   "basis": "사진 없음",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "pai-chai-museum",
+   "at": [
+    290.11,
+    0,
+    -98.41
+   ],
+   "turn": -1.3785
+  }
+ ],
+ "ground": "지면 아래까지 벽체와 기단을 내려 경사지에서도 틈을 막는다."
+}

@@ -9,6 +9,8 @@ import { carry } from './carry.mjs';
 import { follow } from './changes.mjs';
 import { collect } from './collect.mjs';
 import { gather } from './gather.mjs';
+import { list as riverPage, hangangOf, hangangRows } from './hangang.mjs';
+import { heritage, heritageOf, list as heritageList } from './heritage.mjs';
 import { centresOf } from './nearby.mjs';
 import { build, eventTongues, placeTongues } from './pages.mjs';
 import { rowsOf, sourcesOf } from './posts.mjs';
@@ -18,7 +20,7 @@ import { address as royalPage, readRoyal, withRoyal } from './royal.mjs';
 import { healthOf, koreanDay, lastDue } from './rules.mjs';
 import { searchFaults } from './search.mjs';
 import { eventOf, placesOf, sheet } from './seoul-open.mjs';
-import { hallsOf, marketsOf, standard, withStandard } from './standard.mjs';
+import { hallsOf, marketsOf, showsOf, standard, withStandard } from './standard.mjs';
 import { openStore } from './store.mjs';
 import { translate } from './tongues.mjs';
 import { yearlyOf } from './yearly.mjs';
@@ -30,7 +32,7 @@ export const mostTexts = 200;
 export const times = { collect: { hour: 3 }, publish: { hour: 4, minute: 30 }, search: { hour: 0, weekday: 1 }, backup: { hour: 9, weekday: 0 } };
 const sheets = [['OA-15486', 1000, '서울시 문화행사 정보'], ['OA-2269', 100, '서울시 공공서비스예약'], ['OA-21050', 200, '서울시 관광명소'], ['OA-21051', 100, '서울시 자연 관광'], ['OA-21052', 100, '서울시 문화 관광']];
 /** 공공데이터포털 전국 표준데이터. 서울 행이 적힌 수보다 적으면 받지 않은 것으로 본다. */
-const standards = [['15017323', 120, '전국 박물관미술관 정보 표준데이터'], ['15012894', 140, '전국 전통시장 표준데이터']];
+const standards = [['15017323', 120, '전국 박물관미술관 정보 표준데이터'], ['15012894', 140, '전국 전통시장 표준데이터'], ['15013104', 80, '전국 문화축제 표준데이터'], ['15013106', 200, '전국 공연행사 표준데이터']];
 const nap = ms => new Promise(done => setTimeout(done, ms)), minute = 60_000;
 
 /** 안내 글 가운데 옮길 것. 주소와 글자가 없는 칸은 빼고, 화면에 싣지 않을 긴 글도 뺀다. */
@@ -71,6 +73,8 @@ export async function open(folder, options = {}) {
   const where = options.local ? { where: ['--local', '--persist-to', options.local] } : {};
   const feeds = options.feeds ?? sheets.map(([id, least, name]) => ({ id, name, list: 'https://datafile.seoul.go.kr/bigfile/iot/sheet/json/download.do?infId=' + id, read: () => sheet(id, least), save: rows => write(id + '.json', rows) })).concat(
     standards.map(([id, least, name]) => ({ id: 'std-' + id, name, list: `https://www.data.go.kr/data/${id}/standard.do`, read: () => standard(id, least), save: rows => write(`std-${id}.json`, rows) })),
+    { id: 'hangang', name: '서울특별시 미래한강본부', list: riverPage, empty: true, count: ({ events }) => events.length, read: async page => hangangRows(page, await read('hangang.json', {}), today()), save: found => write('hangang.json', found) },
+    { id: 'heritage', name: '국가유산청 행사 목록', list: heritageList, empty: true, read: () => heritage(today()), save: rows => write('heritage.json', rows) },
     { id: 'royal', name: '궁능유적본부 관람시간', list: royalPage, async read(page) { const { text, failed } = await page(royalPage); if (failed) throw new Error(failed); return readRoyal(text); }, save: rows => write('royal.json', rows) });
 
   /** 바깥의 감시가 볼 상태를 올린다. 올리지 못해도 하던 일은 간다. */
@@ -111,8 +115,9 @@ export async function open(folder, options = {}) {
     const [rows, bookings, sight, nature, culture] = await Promise.all(sheets.map(([id]) => read(id + '.json', []))), received = store.note('feed:OA-15486')?.day;
     if (!received || !rows.length || !sight.length) throw new Error('서울시 자료를 한 번도 받지 못했습니다');
     const state = { sources: Object.fromEntries(sources.map(source => [source.id, { rows: rowsOf(store, source, day) }])) };
-    const { events: found, off: called, dropped } = gather(state, rows, day, { bookings }), { events: followed, past } = follow(found, store.note('past') ?? {}, day), book = openBook(path('address-book.sqlite'));
-    const [halls, markets, royal] = await Promise.all(['std-15017323', 'std-15012894', 'royal'].map(id => read(id + '.json', [])));
+    const [halls, markets, festivals, shows, palaces, royal] = await Promise.all([...standards.map(([id]) => 'std-' + id), 'heritage', 'royal'].map(id => read(id + '.json', []))), refused = {}, drop = reason => { refused[reason] = (refused[reason] ?? 0) + 1; };
+    const river = await read('hangang.json', {}), parks = hangangOf(river, day, drop), extra = [...parks, ...heritageOf(palaces, day, drop), ...showsOf('15013104', festivals, day, drop), ...showsOf('15013106', shows, day, drop)];
+    const { events: found, off: called, dropped } = gather(state, rows, day, { bookings, extra }), { events: followed, past } = follow(found, store.note('past') ?? {}, day), book = openBook(path('address-book.sqlite'));
     // 관광 자료의 자리를 먼저 찾아야 표준데이터의 같은 곳을 알아본다. 원본 좌표가 없는 시장은 그 뒤에 찾는다.
     const spots = located(store, withStandard(located(store, withRoyal(placesOf({ sight, nature, culture }), royal, day), book), [...hallsOf(halls, day), ...marketsOf(markets)]), book);
     const kept = { events: saveEvents(store, followed, called, day), places: savePlaces(store, spots, day) };
@@ -128,9 +133,11 @@ export async function open(folder, options = {}) {
       const now = store.get('SELECT s.status, s.listed, s.message, r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? ORDER BY s.run_id DESC LIMIT 1', id), good = store.get(`SELECT r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? AND s.status = 'succeeded' ORDER BY s.run_id DESC LIMIT 1`, id);
       return [id, { fresh: good?.day, checked: now?.day, failed: now?.status === 'failed' ? now.message ?? '끝까지 읽지 못함' : undefined, listed: now?.listed ?? 0, open: Object.values(state.sources[id]?.rows ?? {}).length }];
     }));
+    // 여러 공원에서 여는 행사도 글 하나로 센다. 계절 시설은 따로 받는 안내라 목록의 수에 넣지 않는다.
+    if (record.hangang) record.hangang.open = new Set(parks.filter(event => !event.off && event.address.includes('/eventMng/')).map(({ address }) => address)).size;
     const asked = Object.values(store.note('asked') ?? {}).reduce((sum, count) => sum + count, 0);
-    const failed = Object.entries(record).filter(([, one]) => one.failed).map(([id, one]) => `${id}: ${one.failed}`);
-    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, yearly: yearly.length, places: places.length, spots: places.filter(place => place.at).length, kept, dropped, translated, sources: record, problems: [...failed, ...problems],
+    const failed = Object.entries(record).filter(([, one]) => one.failed).map(([id, one]) => `${id}: ${one.failed}`).concat((river.problems ?? []).map(line => '한강 행사 ' + line));
+    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, yearly: yearly.length, places: places.length, spots: places.filter(place => place.at).length, kept, dropped: { ...dropped, ...refused }, translated, sources: record, problems: [...failed, ...problems],
       districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])), citywide: events.filter(event => event.wide).length };
     files.set('/status.json', JSON.stringify(status));
     if (!options.dry) {

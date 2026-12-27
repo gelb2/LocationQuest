@@ -7,7 +7,7 @@ import { dropSong, songOf } from './soundtrack.js';
 /** `on`: playing·waiting·time·duration·ended·failed·blocked·interrupted 는 바뀐 상태를 받고, busy() 는 장치를 다른 곡이 쓰는지 답한다. */
 export function localFile(on) {
   // held: 요소에 걸었거나 걸려고 받는 곡(기기 파일은 Blob, 사운드트랙은 파일 이름). at: 받는 동안 기다리는 자리.
-  let ctx, out, element, url, held, at = 0, level = 0, wanted = false, sleep, gate;
+  let ctx, out, element, url, held, at = 0, level = 0, wanted = false, sleep, gate, ear, wave, tail;
 
   function wake() {
     clearTimeout(sleep);
@@ -18,14 +18,18 @@ export function localFile(on) {
       element.preload = 'metadata';
       out = ctx.createGain();
       out.gain.value = level;
-      ctx.createMediaElementSource(element).connect(out);
+      const source = ctx.createMediaElementSource(element);
+      source.connect(out);
+      ear = ctx.createAnalyser();
+      wave = new Float32Array(ear.fftSize);
+      source.connect(ear);
       out.connect(ctx.destination);
       const hear = (type, run) => element.addEventListener(type, () => { if (wanted) run(); });
-      hear('playing', () => on.playing());
+      hear('playing', () => { clearTimeout(tail); on.playing(); });
       hear('waiting', () => on.waiting());
       hear('timeupdate', () => on.time(element.currentTime));
       hear('durationchange', () => { if (Number.isFinite(element.duration)) on.duration(element.duration); });
-      hear('ended', () => on.ended());
+      hear('ended', () => drain(performance.now() + 1000));
       hear('error', fail);
       // 끝에서도 pause 가 온다. 그때는 ended 가 맡는다.
       hear('pause', () => { if (element.paused && !element.ended) on.interrupted(); });
@@ -35,11 +39,18 @@ export function localFile(on) {
     ctx.resume().catch(() => { /* 막히면 gate 가 알린다. */ });
     return true;
   }
+  /** WebKit은 곡이 끝났다고 알린 뒤에도 장치에 남은 소리를 더 낸다. 그 소리가 다 나온 뒤에 끝을 알려 맨 끝이 잘리지 않게 한다. */
+  function drain(until) {
+    ear.getFloatTimeDomainData(wave);
+    if (performance.now() < until && wave.some(value => value)) tail = setTimeout(drain, 20, until);
+    else on.ended();
+  }
   const rest = () => { clearTimeout(sleep); sleep = setTimeout(() => { if (!wanted && !on.busy()) ctx.suspend().catch(() => {}); }, 100); };
   function halt() {
     if (!wanted) return;
     wanted = false;
     clearTimeout(gate);
+    clearTimeout(tail);
     const from = url ? element.currentTime : at;
     element.pause();
     rest();
@@ -89,6 +100,7 @@ export function localFile(on) {
         if (item.blob) hang(item.blob);
       }
       wanted = true;
+      clearTimeout(tail);
       clearTimeout(gate);
       gate = setTimeout(() => { if (wanted && ctx.state !== 'running') { halt(); on.blocked(); } }, 1000);
       if (url) return begin(from);
@@ -105,6 +117,7 @@ export function localFile(on) {
     },
     seek(seconds) {
       if (!url) { at = seconds; return; }
+      clearTimeout(tail);
       element.currentTime = seconds;
       // 위치를 끄는 동안 곡이 끝나면 요소가 멈춰 있다. 놓은 자리에서 잇고, 끝에 놓았으면 끝난 것으로 알린다.
       if (wanted && element.paused) { if (seconds >= element.duration) on.ended(); else sound(); }

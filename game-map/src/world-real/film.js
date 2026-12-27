@@ -3,7 +3,6 @@ import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { drawReach, hazeFrom } from './draw-reach.js';
 import { touch } from './picture-size.js';
 import { seenSun } from '../lighting.js';
-import { skyGradient } from './sky.js';
 import { makeStaticCache } from './static-cache.js';
 import { measurePixels } from './thin-parts.js';
 
@@ -256,31 +255,6 @@ const filmShader = `
     gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.;
   }`;
 
-const flightShader = `
-  varying vec2 at;
-  uniform sampler2D picture, depthMap, glow;
-  uniform mat4 toWorld;
-  uniform vec3 eye, hazeColor, horizon, zenith, sun, sunColor;
-  uniform float flight;
-  ${skyGradient}
-  void main() {
-    vec3 color = texture2D(picture, at).rgb;
-    float depth = texture2D(depthMap, at).r;
-    if (depth < 1.) {
-      vec4 p = toWorld * vec4(vec3(at, depth) * 2. - 1., 1.);
-      vec3 ray = p.xyz / p.w - eye;
-      float away = length(ray);
-      vec3 sky = openSky(ray / away, horizon, zenith, sun, sunColor, flight);
-      float haze = 1. - exp(-max(0., away - 1300.) / 7600.);
-      color = mix(color, mix(hazeColor, sky, smoothstep(4500., 19000., away)), haze);
-      color = mix(color, sky, smoothstep(16000., 23500., away));
-    }
-    color += textureLod(glow, at, 1.5).rgb * .12;
-    gl_FragColor = vec4(color, 1.);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }`;
-
 const shrinkShader = `
   varying vec2 at;
   uniform sampler2D source;
@@ -335,12 +309,10 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     filmPass.defines.BOARD = 1;
     filmPass.uniforms.boardBase = value(board.base);
   }
-  const flightPass = pass(flightShader, {
-    ...shared, picture: value(picture.texture), glow: value(glow.texture), horizon: value(new THREE.Color()), zenith: value(new THREE.Color()), sunColor: value(new THREE.Color()), flight: value(1),
-  }, { toneMapped: true });
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
   const rawPass = pass('varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
+  const ends = { above: drawReach, street: drawReach };
   let laid = false, settledAt = 0;
   let wet = false, plain = false, part = 2, raw = false, over;
   const quad = new FullScreenQuad(), size = new THREE.Vector2();
@@ -351,6 +323,27 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     quad.material = material;
     renderer.setRenderTarget(target);
     quad.render(renderer);
+  }
+  /** 공기와 반사, 빛 번짐을 얹어 화면에 옮긴다. `above` 는 위에서 보는 모습이다. 젖은 길의 반사는 위에서 볼 때 늘 검어서 그리지 않는다. */
+  function finish(above, output, glowing = true) {
+    shared.overview.value = above;
+    const end = above ? ends.above : ends.street;
+    filmPass.uniforms.reach.value.set(end * hazeFrom, end);
+    if (!cache.on) draw(airPass, air);
+    const mirrored = filmPass.uniforms.mirrors.value = wet && !plain && !above;
+    if (mirrored) {
+      shared.toScreen.value.copy(shared.toWorld.value).invert();
+      draw(mirrorPass, mirror);
+    }
+    if (glowing) draw(shrink, glow);
+    draw(filmPass, output);
+  }
+  /** 앞서 옮긴 화면 위에 `share` 만큼 덮어 그린다. 섞는 방식만 바꾸므로 셰이더를 다시 엮지 않는다. */
+  function cover(share, work) {
+    const { autoClear } = renderer;
+    Object.assign(filmPass, { blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor, blendAlpha: share });
+    renderer.autoClear = false;
+    try { work(); } finally { renderer.autoClear = autoClear; filmPass.blending = THREE.NormalBlending; }
   }
   function fitCombat() {
     const divisor = Math.max(4, part);
@@ -403,10 +396,6 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       f.sunMist.value.set(profile.sun.color).multiplyScalar(own.sun);
       f.mistColor.value.set(own.color);
       shared.hazeColor.value.set(profile.fog);
-      flightPass.uniforms.horizon.value.set(profile.sky.horizon ?? profile.fog);
-      flightPass.uniforms.zenith.value.set(profile.sky.gradient[0]);
-      flightPass.uniforms.sunColor.value.set(profile.sun.color);
-      flightPass.uniforms.flight.value = profile.sky.flight ?? 0;
       shared.sun.value.copy(f.sun.value);
       mirrorPass.uniforms.skyTop.value.set(profile.sky.gradient[0]);
       wet = own.wet > .05;
@@ -426,7 +415,8 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       mist.value.z = settleMist(mist.value.z, ground, at - settledAt);
       settledAt = at;
     },
-    reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
+    /** 위에서 보는 모습과 땅에서 보는 모습(`street`)이 안개로 덮는 끝. 바뀌는 동안에는 두 모습을 함께 그린다. */
+    reach(end, street = end) { ends.above = end; ends.street = street; },
     /** `false` shows the picture without air, mirrors, glow and grade. */
     post(on) { raw = !on; },
     /** 다 그린 화면 위에 덧그릴 것. 전투의 적 표시와 조준 상자가 쓴다. */
@@ -434,19 +424,12 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     warmTarget() { return new THREE.WebGLRenderTarget(1, 1, { type, samples: picture.samples }); },
     /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
     far(end, ridges = 0) { filmPass.uniforms.farEnd.value = end; filmPass.uniforms.ridgeEnd.value = ridges; },
-    prepareExplore() {
-      // The opening canvas is still detached. Prime the ground view's actual targets and screen program here.
-      airPass.uniforms.shadowMap.value = sun.shadow.map.depthTexture;
-      draw(airPass, air);
-      draw(mirrorPass, mirror);
-      draw(filmPass, null);
-    },
-    /** 비행 없이 바로 연 지도에서 젖은 길의 반사를 한 번 그려 둔다. 첫 그림이 마른 시각이면 길이 젖은 시각으로 바뀔 때 셰이더를 새로 엮었다. */
+    /** 지도를 연 첫 그림에서 젖은 길의 반사를 한 번 그려 둔다. 첫 그림이 마른 시각이면 길이 젖은 시각으로 바뀔 때 셰이더를 새로 엮었다. */
     prepareMirror() {
       const before = renderer.getRenderTarget();
       try { draw(mirrorPass, mirror); } finally { renderer.setRenderTarget(before); }
     },
-    /** 전투의 첫 그림이 처음 쓰는 화면 셰이더와 버퍼를 준비한다. 비행 그림은 `over`를 그리지 않아서 여기서 한 번 그린다. */
+    /** 전투의 첫 그림이 처음 쓰는 화면 셰이더와 버퍼를 준비한다. 첫 화면의 그림에는 `over`가 없어서 여기서 한 번 그린다. */
     // 착지할 때 탐색용 버퍼를 반납하고 다시 만들지 않도록 전투 크기로 미리 그린다.
     prepareBattle() {
       renderer.getDrawingBufferSize(size);
@@ -477,29 +460,19 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       camera.updateMatrixWorld();
       shared.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
       shared.eye.value.copy(camera.position);
-      if (camera.userData.seoulFlight) {
-        draw(shrink, glow);
-        return draw(flightPass, output);
-      }
-      shared.overview.value = !camera.isPerspectiveCamera || camera.userData.mapAerial === true;
+      const above = !camera.isPerspectiveCamera || camera.userData.mapAerial === true, { mapShare: share } = camera.userData;
       airPass.uniforms.seconds.value = seconds;
       airPass.uniforms.spread.value = camera.projectionMatrix.elements[5] / 2;
       airPass.uniforms.shadowMap.value = sun.shadow.map.depthTexture;
       filmPass.uniforms.overviewCorners.value = cache.on ? 0 : .45;
-      if (!cache.on) draw(airPass, air);
-      const mirrored = filmPass.uniforms.mirrors.value = wet && !plain && camera.isPerspectiveCamera;
-      if (mirrored) {
-        shared.toScreen.value.copy(shared.toWorld.value).invert();
-        draw(mirrorPass, mirror);
-      }
-      draw(shrink, glow);
-      draw(filmPass, output);
+      finish(above && share === undefined, output);
+      if (above && share !== undefined) cover(share, () => finish(true, output, false));
       over?.(renderer);
     },
     dispose() {
       for (const target of [picture, ...explore, ...combat, glow]) target.dispose();
       picture.depthTexture.dispose();
-      for (const material of [airPass, mirrorPass, filmPass, flightPass, shrink, rawPass]) material.dispose();
+      for (const material of [airPass, mirrorPass, filmPass, shrink, rawPass]) material.dispose();
       cache.dispose();
       quad.dispose();
     },

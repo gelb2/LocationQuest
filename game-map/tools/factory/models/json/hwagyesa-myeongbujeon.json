@@ -1,0 +1,50 @@
+{
+ "v": 1,
+ "name": "화계사 명부전",
+ "landmark": null,
+ "building": "ngii/B0010000000RJ9511",
+ "facing": 193.8,
+ "floors": 1,
+ "heightM": 6,
+ "table": [
+  {
+   "part": "평면",
+   "size": "정면 3칸 8m, 측면 2칸 6.2m",
+   "finish": "돌기단",
+   "basis": "백과사전 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "맞배 9.8×8.8m, 용마루 5.8m",
+   "finish": "회색 기와, 붉은 풍판",
+   "basis": "백과사전 사진, 건물 윤곽",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현판",
+   "size": "1×.3m 冥府殿",
+   "finish": "짙은 판에 흰 글자",
+   "basis": "백과사전 사진",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "hwagyesa-myeongbujeon",
+   "at": [
+    469.6,
+    0.7,
+    -42.84
+   ],
+   "turn": -0.2409
+  }
+ ]
+}

@@ -1,0 +1,379 @@
+{
+  "v": 1,
+  "model": "cd-injeongjeon",
+  "photos": {
+    "inj:0": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/2021063008394202.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "야간에 인정문 너머로 본 인정전 황색 창호와 두 층 지붕"
+    },
+    "inj:1": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611751.jpg",
+      "face": [
+        "앞면",
+        "세부"
+      ],
+      "seen": "처마 사이 짙은 갈색 판에 붉은 테, 금빛 글자와 공포, 둥근 서까래 끝의 문양"
+    },
+    "inj:2": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/2021063008394301.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "인정전 앞의 돌바닥과 두 단 월대, 양옆 화로"
+    },
+    "inj:3": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611752.jpg",
+      "face": [
+        "오른쪽"
+      ],
+      "seen": "측면 네 칸의 창호, 붉은 합각과 두 층 추녀의 높이"
+    },
+    "inj:4": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611748.jpg",
+      "face": [
+        "세부"
+      ],
+      "seen": "내부에서 드러나는 황색 창틀과 어두운 나무바닥"
+    },
+    "inj:5": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611750.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "열린 가운데 칸과 네 칸 황색 창호, 오른쪽에 낮아지는 행각 지붕"
+    },
+    "inj:6": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/2021063008394300.jpg",
+      "face": [
+        "앞면",
+        "오른쪽"
+      ],
+      "seen": "넓은 돌기단과 동쪽 돌계단, 앞에 놓인 항아리, 창호 너머 열린 문"
+    },
+    "inj:7": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611749.jpg",
+      "face": [
+        "세부"
+      ],
+      "seen": "어좌 좌우 기둥과 밝은 빛의 상부 단청"
+    },
+    "inj:8": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/2021063008394203.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "인정문 안쪽에서 보이는 월대와 처마선"
+    },
+    "inj:10": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611747.jpg",
+      "face": [
+        "세부"
+      ],
+      "seen": "추녀 위 좁은 흰 마루와 잡상, 부연과 서까래의 두 줄"
+    },
+    "inj:13": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611746.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "어칸의 하부 두 문과 머름, 바깥 네 칸의 누런 창호"
+    },
+    "inj:14": {
+      "url": "https://www.khs.go.kr/unisearch/images/national_treasure/1611753.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "어칸을 열어 둔 모습과 돌계단, 앞쪽 장대석"
+    },
+    "injm:0": {
+      "url": "https://www.khs.go.kr/unisearch/images/treasure/1613985.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "인정문 통로 뒤의 앞면 전체와 낮은 월대"
+    },
+    "k55393:0": {
+      "url": "https://devin.aks.ac.kr/image/6c484be1-5c6c-4507-9faa-e7009bf95d17?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0055393",
+      "face": [
+        "앞면"
+      ],
+      "seen": "가운데로 통하는 앞면과 양쪽 창의 살, 정면의 겹처마"
+    },
+    "k55393:1": {
+      "url": "https://devin.aks.ac.kr/image/f6556960-40bc-4756-9fc2-2af4ba80228a?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0055393",
+      "face": [
+        "앞면"
+      ],
+      "seen": "중앙 위의 현판과 밝은 용마루, 오얏꽃, 황색 문"
+    },
+    "k55393:3": {
+      "url": "https://devin.aks.ac.kr/image/8dfe9f55-ef61-4c9a-a067-fd15c78bea30?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0055393",
+      "face": [
+        "앞면"
+      ],
+      "seen": "옛 모습에만 있는 수목과 닫은 창. 현재의 조경과 구분했다."
+    },
+    "k55393:4": {
+      "url": "https://devin.aks.ac.kr/image/c0285fab-8fce-476d-8667-18be927bffd5?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0055393",
+      "face": [
+        "앞면",
+        "왼쪽"
+      ],
+      "seen": "정면을 왼쪽에서 본 옛 사진. 서쪽 측면과 두 지붕 사이에 작은 창이 있다. 사진 속 줄과 부속 건물은 현재와 다르다."
+    },
+    "k55393:5": {
+      "url": "https://devin.aks.ac.kr/image/6b487516-cea4-4d77-b61b-a637510a06c0?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0055393",
+      "face": [
+        "뒷면"
+      ],
+      "seen": "뒤쪽 용마루에 오얏꽃이 다섯 송이다. 현판 없이 이어지는 살창과 옆면의 합각이 보인다. 사진 속 정원은 옛 모습이다."
+    },
+    "air": {
+      "source": "브이월드 항공 사진",
+      "face": [
+        "위"
+      ],
+      "seen": "하월대 좌우 끝과 중앙 계단을 기준으로 봤다. 처마보다 용마루가 북쪽으로 더 밀린다.",
+      "lat": 37.579386,
+      "lon": 126.99111
+    }
+  },
+  "placement": {
+    "source": "structures",
+    "at": [
+      13.88,
+      0,
+      117.58
+    ],
+    "turn": 0.1117,
+    "footIoU": 0.5883,
+    "centreGapM": 8,
+    "bestIoU": 0.6302,
+    "bestGapM": 5.61,
+    "checked": "하월대 좌우 끝과 중앙 계단을 기준으로 봤다. 처마보다 용마루가 북쪽으로 더 밀린다."
+  },
+  "camera": {
+    "match": {
+      "photo": "inj:2",
+      "crop": [
+        99,
+        18,
+        440,
+        256
+      ],
+      "pixels": [
+        440,
+        256
+      ],
+      "coverage": [
+        0.8795,
+        0.6113
+      ],
+      "meanPerMille": 5.7222,
+      "maxPerMille": 18.9925,
+      "eye": [
+        -0.378,
+        5.7351,
+        39.8523
+      ],
+      "look": [
+        -0.4803,
+        12.8084,
+        -9.6447
+      ],
+      "fov": 48.3146,
+      "roll": 0.0003,
+      "marks": [
+        "B00",
+        "F0-1",
+        "F0-2",
+        "B01",
+        "E00",
+        "E01",
+        "S01",
+        "E10",
+        "E11",
+        "S11",
+        "K0-0",
+        "K0-2",
+        "P00",
+        "P01"
+      ],
+      "points": [
+        [
+          -12.6,
+          1.88,
+          8.8,
+          109.5,
+          206
+        ],
+        [
+          -3.14,
+          1.88,
+          8.8,
+          195,
+          206
+        ],
+        [
+          3.14,
+          1.88,
+          8.8,
+          252,
+          206.5
+        ],
+        [
+          12.6,
+          1.88,
+          8.8,
+          338.5,
+          206
+        ],
+        [
+          -18.17,
+          9.83,
+          13.45,
+          31,
+          124.5
+        ],
+        [
+          18.17,
+          9.83,
+          13.45,
+          418,
+          124.5
+        ],
+        [
+          0,
+          8.34,
+          12.9,
+          224.5,
+          141
+        ],
+        [
+          -17.14,
+          16.38,
+          12.05,
+          55,
+          63
+        ],
+        [
+          17.14,
+          16.38,
+          12.05,
+          393.5,
+          62.5
+        ],
+        [
+          0,
+          14.62,
+          11.5,
+          224.5,
+          81.5
+        ],
+        [
+          -10.4,
+          23.01,
+          0,
+          152.5,
+          50
+        ],
+        [
+          10.4,
+          23.01,
+          0,
+          294,
+          50
+        ],
+        [
+          -1.559,
+          13.131,
+          9.128,
+          210,
+          98.5
+        ],
+        [
+          1.559,
+          13.131,
+          9.128,
+          238,
+          98.5
+        ]
+      ]
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "fixes": [
+        {
+          "part": "지붕",
+          "seen": "항공 사진에서 용마루 양 끝 사이가 약 20.8m, 합각 아래 앞뒤 거리가 약 14.2m",
+          "photo": "air",
+          "from": "용마루 18.29m, 합각 아래 앞뒤 길이 10.35m",
+          "to": "용마루 20.80m, 합각 아래 앞뒤 길이 14.20m",
+          "basis": "브이월드 줌 19. 수평으로 잰 길이이며 추녀와 취두의 돌출부는 제외했다."
+        },
+        {
+          "part": "위층 지붕",
+          "seen": "용마루가 낮고 추녀 양끝이 가운데보다 높다.",
+          "photo": "inj:2",
+          "from": "귀 올림 0.9m인 윗지붕",
+          "to": "윗지붕의 반폭을 16.59m로 잡고 귀를 1.76m 올렸다. 취두를 줄였다.",
+          "basis": "사진의 기둥 밑과 처마, 용마루, 현판 위치를 대조했다."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "fixes": [
+        {
+          "part": "정면 창과 머름",
+          "seen": "가운데 문 네 쪽과 옆 창 세 쪽씩이 보인다. 창 아래는 어두운 색이다.",
+          "photo": "inj:13",
+          "from": "칸마다 네 쪽인 누런 창",
+          "to": "양쪽 창을 각 세 쪽으로 나누고 옅은 황토색 틀과 푸른 머름으로 바꿨다."
+        },
+        {
+          "part": "인정전 현판의 위치",
+          "seen": "위층 공포 가운데에서 현판 전체가 보인다.",
+          "photo": "inj:1",
+          "from": "현판 위쪽이 부연에 가렸다.",
+          "to": "붉은 테를 두르고 현판을 35cm 낮췄다. 바깥으로 8cm 더 냈다.",
+          "basis": "처마 밑에 가리지 않게 판의 높이도 6cm 줄였다."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "fixes": [
+        {
+          "part": "창의 색과 글자 굵기",
+          "seen": "밝은 종이 바탕이 황색 틀 안에 있고 위에는 금색 글씨가 있다.",
+          "photo": "inj:2",
+          "from": "창호지가 희고 현판의 획이 가늘었다.",
+          "to": "창호지를 누런빛으로 바꾸고 머름을 어둡게 했다. 금색 획 너비를 글자 한 변의 약 11%로 늘렸다."
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "fixes": [
+        {
+          "part": "용마루 뒷면",
+          "seen": "건물 뒤에서도 용마루 위 다섯 장식이 보인다.",
+          "photo": "k55393:5",
+          "from": "앞면에만 오얏꽃이 있었다.",
+          "to": "앞뒤에 같은 간격으로 다섯 송이씩 달았다."
+        }
+      ]
+    }
+  ]
+}

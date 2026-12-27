@@ -40,7 +40,8 @@ export function tileFrame(index, region) {
   };
   /** The tile that holds a scene point, whether it exists or not. */
   const at = (x, z) => tileName(Math.floor((x + east0 - west) / size), Math.floor((north - north0 + z) / size));
-  const known = new Map(Object.entries(tiles).filter(([, entry]) => entry.level !== null && entry.level !== undefined).map(([id, entry]) => [id, entry.level]));
+  // 둘레에 강이 없는 조각의 수면은 제 못의 높이라 섞지 않는다(tools/geography/lake-levels.mjs 가 적는 `blend: false`).
+  const known = new Map(Object.entries(tiles).filter(([, entry]) => entry.level !== null && entry.level !== undefined && entry.blend !== false).map(([id, entry]) => [id, entry.level]));
   /** The level of wide water at a scene point, blended between the tiles' middles as tools/geography/tiles.py does. */
   function level(x, z) {
     const u = (x + east0 - west) / size - .5, v = (north - north0 + z) / size - .5, col = Math.floor(u), row = Math.floor(v), a = u - col, b = v - row;

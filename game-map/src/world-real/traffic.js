@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { driveRoutes } from '../mapped/drives.js';
+import { driveRouteSteps } from '../mapped/drives.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { busRoutes } from '../mapped/bus-routes.js';
 import { imageTexture } from '../surfaces.js';
@@ -61,8 +61,8 @@ export function* trafficSteps(group, data, height, battle, buses) {
     if (inWater(points, heights) > 5) return [];
     return [{ points: points.map(([x, z], index) => new THREE.Vector3(x, heights[index] + .03, z)), marks, length: marks.at(-1) }];
   };
-  const routes = driveRoutes(data).flatMap(lay);
-  yield;
+  const routes = [];
+  for (const points of yield* driveRouteSteps(data)) { routes.push(...lay(points)); yield; }
   const cars = routes.flatMap((route, lane) => {
     const count = Math.floor(route.length / gap);
     return Array.from({ length: count }, (_, index) => ({

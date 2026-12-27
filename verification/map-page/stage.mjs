@@ -78,11 +78,12 @@ const stubs = {
   frame: make(`export const shareFrame = () => kit.say('공용 값');`),
   beacon: make(`export const makeBeacon = () => kit.spy('표지');`),
   markers: make(`export const makeMarkers = (stage, places) => { kit.say('핀', places.map(p => p.id)); return kit.spy('핀'); };`),
+  signs: make(`export const makeSigns = () => kit.spy('마크');`),
   line: make(`export const makeRouteLine = () => kit.spy('길');`),
   measure: make(`export const measureRendering = (stage, renderer, name) => { kit.say('측정', name); return kit.spy('측정'); };`),
   scene: make(`export const buildScene = ${pass('buildScene')};`),
   tiles: make(`export const buildTileWorld = ${pass('buildTileWorld')};`),
-  plan: make(`export const closePlanWorker = () => kit.say('평면도 일꾼 닫음');`),
+  plan: make(`export const closePlanWorker = () => kit.say('평면도 일꾼 닫음'); export const planHelper = () => { let on = false; return next => { if (next !== on) kit.say('평면도를 둘이 그림', on = next); }; };`),
   ring: make(`export const withRing = (data, ring) => ({ ring });`),
   editor: make(`export const startEditorBridge = ${pass('editor')};`),
   allowed: make(`export const skyAdsEnabled = () => kit.ads;`),
@@ -91,7 +92,7 @@ const stubs = {
   battle: make(`export const openBattle = ${pass('openBattle')};`),
   operation: make(`export const origin = undefined;`),
 };
-const swaps = [['three', 'three'], ['/pictures/pack.js', 'pack'], ['/frame-values.js', 'frame'], ['/beacon.js', 'beacon'], ['/markers.js', 'markers'], ['/route-line.js', 'line'], ['/render-measure.js', 'measure'], ['/scene.js', 'scene'],
+const swaps = [['three', 'three'], ['/pictures/pack.js', 'pack'], ['/frame-values.js', 'frame'], ['/beacon.js', 'beacon'], ['/markers.js', 'markers'], ['/signs.js', 'signs'], ['/route-line.js', 'line'], ['/render-measure.js', 'measure'], ['/scene.js', 'scene'],
   ['/tile-world.js', 'tiles'], ['/plan-textures.js', 'plan'], ['/load-scene.js', 'ring'], ['/editor-bridge.js', 'editor'], ['/ads/enabled.js', 'allowed'], ['/ads/index.js', 'ads'], ['/unit-preparation.js', 'units'], ['/operation.js', 'operation']];
 const mine = /\/(?:world-real\/map|battle\/on-map)(?:\.js|\/)/;
 registerHooks({

@@ -15,6 +15,14 @@ const wetBlue = [.08, .30];
 export const wetness = ({ r, g, b }) => THREE.MathUtils.smoothstep((b - r) / (r + g + b + 1e-4), ...wetBlue);
 /** Past `squeezeFrom` metres a ridge vertex is drawn nearer along its own sight line, so it stays where it is on the screen inside the camera's far plane. */
 export const squeezeFrom = 6000;
+/** 6km보다 먼 정점을 같은 시선 위에서 눈 쪽으로 당긴다. `#include <project_vertex>` 뒤에 붙인다. */
+export const drawnNearer = `{
+        float farLength = length(mvPosition.xyz);
+        if (farLength > ${squeezeFrom.toFixed(1)}) {
+          mvPosition.xyz *= (${squeezeFrom.toFixed(1)} + 3000. * (1. - exp(-(farLength - ${squeezeFrom.toFixed(1)}) / 6000.))) / farLength;
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      }`;
 
 // Which of the 5 × 5 tiles around the tile under the aim are built: one bit for each, row by row from the north-west.
 export const builtAt = `
@@ -50,7 +58,6 @@ export function groundPaint(map, uniforms, han, water) {
       ${heightAt}
       uniform vec2 farCorner;
       uniform float farSpan;
-      uniform bool farFlight;
       varying vec2 farWorld;
       varying float farRegion; // -1 at the exposed edge, 0 on the terrain, 1 outside the height grid
       // At a clipped edge the height is on one triangle of the ground mesh.
@@ -75,7 +82,6 @@ export function groundPaint(map, uniforms, han, water) {
       farRegion = any(lessThan(farGrid, vec2(0.))) || any(greaterThan(farGrid, vec2(farSize - 1.))) ? 1. : (skirt ? -1. : 0.);
       float farHere = skirt ? edgeHeight(farGrid) + position.y : farHeight(farNode);
       vec2 edge = min(farGrid, farSize - 1. - farGrid);
-      if (farFlight) farHere *= smoothstep(0., 20., min(edge.x, edge.y));
       vec3 objectNormal = normalize(vec3(farHeight(farNode - ivec2(1, 0)) - farHeight(farNode + ivec2(1, 0)), 2. * farPitch,
         farHeight(farNode - ivec2(0, 1)) - farHeight(farNode + ivec2(0, 1))));
       vMapUv = (farWorld - farCorner) / farSpan;
@@ -84,9 +90,7 @@ export function groundPaint(map, uniforms, han, water) {
       ${builtAt}
       ${han ? hanMask : ''}
       uniform vec2 farAim;
-      uniform float farInner, farOuter;
-      uniform bool farFlight;
-      uniform float farLift;
+      uniform float farInner, farOuter, farLift;
       uniform sampler2D farDetail;
       uniform vec3 farWater, farSun, farSunColor, farSkyTop, farSkyLow;
       uniform float farDusk;
@@ -103,7 +107,7 @@ export function groundPaint(map, uniforms, han, water) {
       // A skirt is exactly on the shared line. Its geometry already follows the tile mask.
       if (farRegion < -.5 ? farAway >= farInner : farAway < farInner && farBuilt(farWorld)) discard;
       ${han ? 'if (hanDepth(hanUv(farWorld)) >= .5) discard;' : ''}`).replace('#include <map_fragment>', `#include <map_fragment>
-      float farWet = farFlight ? 0. : smoothstep(${wetBlue[0]}, ${wetBlue[1]}, (diffuseColor.b - diffuseColor.r) / (diffuseColor.r + diffuseColor.g + diffuseColor.b + 1e-4));
+      float farWet = smoothstep(${wetBlue[0]}, ${wetBlue[1]}, (diffuseColor.b - diffuseColor.r) / (diffuseColor.r + diffuseColor.g + diffuseColor.b + 1e-4));
       // What is left of a mixed pixel is its land, without the dark paint of the water.
       if (farWet > 0.) diffuseColor.rgb = max(diffuseColor.rgb - farWet * vec3(${new THREE.Color(paintedWater).toArray().map(v => v.toFixed(5)).join(', ')}), 0.) / max(1. - farWet, .15);
       // The picture's pixels are 18.75 m; the ground's own grain breaks them up.
@@ -112,13 +116,13 @@ export function groundPaint(map, uniforms, han, water) {
       float gray = dot(diffuseColor.rgb, vec3(.28, .64, .08));
       diffuseColor.rgb = mix(diffuseColor.rgb, gray * vec3(.97, 1., .87), green * .33) * mix(.90, .76, green);` : ''}
       diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);
-      if (farFlight) diffuseColor.rgb += farLift * vec3(.040, .047, .034);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (farFlight) totalEmissiveRadiance += diffuseColor.rgb * .33 * farLift;')
+      diffuseColor.rgb += farLift * vec3(.040, .047, .034);`)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .33 * farLift;')
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
       // Water is not lit as ground. It takes the colour the tiles' water has at this hour.
       if (farWet > 0.) {
         vec3 farView = isOrthographic ? vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z) : (vec4(vViewPosition, 0.) * viewMatrix).xyz;
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, aerialSurface(farWorld, normalize(farView), farWater, farSun, farSunColor, farSkyTop, farSkyLow, farDusk, 0., 1., farSoftDusk, vec2(0.)), farWet);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, aerialSurface(farWorld, normalize(farView), farWater, farSun, farSunColor, farSkyTop, farSkyLow, farDusk, 0., 1., farSoftDusk, vec2(0.), 0.), farWet);
       }`);
   };
   return material;
@@ -203,7 +207,6 @@ export function ridgePaint(map, uniforms, han) {
       ${heightAt}
       uniform vec2 farCorner;
       uniform float farSpan;
-      uniform bool farFlight;
       varying vec2 farWorld;
     ` + shader.vertexShader.replace('#include <beginnormal_vertex>', `
       farWorld = (modelMatrix * vec4(position, 1.)).xz;
@@ -214,26 +217,18 @@ export function ridgePaint(map, uniforms, han) {
       vec3 objectNormal = normalize(vec3(farGround(farWorld - vec2(farPitch, 0.)) - farGround(farWorld + vec2(farPitch, 0.)), 2. * farPitch,
         farGround(farWorld - vec2(0., farPitch)) - farGround(farWorld + vec2(0., farPitch))));
       vMapUv = (farWorld - farCorner) / farSpan;
-    `).replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, farHere - ${sink.toFixed(1)} - (farFlight ? 5. : 0.), position.z);`)
+    `).replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, farHere - ${sink.toFixed(1)}, position.z);`)
       .replace('#include <project_vertex>', `#include <project_vertex>
-      {
-        float farLength = length(mvPosition.xyz);
-        if (!farFlight && farLength > ${squeezeFrom.toFixed(1)}) {
-          mvPosition.xyz *= (${squeezeFrom.toFixed(1)} + 3000. * (1. - exp(-(farLength - ${squeezeFrom.toFixed(1)}) / 6000.))) / farLength;
-          gl_Position = projectionMatrix * mvPosition;
-        }
-      }`);
+      ${drawnNearer}`);
     shader.fragmentShader = `
       uniform vec2 farAim;
       uniform float farRidgeInner;
-      uniform bool farFlight;
       ${han ? hanMask : ''}
       varying vec2 farWorld;
     ` + shader.fragmentShader.replace('void main() {', `void main() {
       // The tiles draw their own ground to the end of what is drawn.
       vec2 away = abs(farWorld - farAim);
-      if ((farFlight ? max(away.x, away.y) + 80. : length(away)) < farRidgeInner) discard;
-      ${han ? 'if (farFlight && hanDepth(hanUv(farWorld)) >= .5) discard;' : ''}`).replace('#include <map_fragment>', `#include <map_fragment>
+      if (length(away) < farRidgeInner) discard;`).replace('#include <map_fragment>', `#include <map_fragment>
       diffuseColor.rgb *= .62;`);
   };
   return ridgeMaterial;

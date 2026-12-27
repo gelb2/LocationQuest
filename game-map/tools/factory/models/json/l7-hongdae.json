@@ -1,0 +1,128 @@
+{
+ "v": 1,
+ "name": "L7 홍대 바이 롯데",
+ "landmark": "hongdae-l7-hongdae",
+ "building": "gis_buildings/11440000490260",
+ "facing": 134.32,
+ "floors": 20,
+ "heightM": 80,
+ "table": [
+  {
+   "part": "객실동",
+   "size": "폭 53m, 깊이 25~27m, 20층",
+   "finish": "짙은 회색 패널과 유리",
+   "basis": "브이월드 11440000490260, 홍대 구역 정본",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "수면 15 × 6m",
+   "finish": "길가에 보이는 청록 수면과 뒤로 물린 기계실 20층 수영장 앞 세로 틀 사이는 열려 있다.",
+   "basis": "현장 기사에 나온 치수와 브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "4층 903.5㎡, 5~18층 각 912.1㎡, 19층 942.2㎡, 20층 621.4㎡",
+   "finish": "5~18층은 층마다 객실 24개다. 19층에 로비와 라운지, 20층에 수영장과 바가 있다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "양화로 객실",
+   "size": "앞 폭 약 46m, 12칸, 가로띠 13칸 높이",
+   "finish": "두 폭의 유리 창문에 밝은 은색 틀을 두른다. 아래 두 층은 긴 기둥으로 잇는다.",
+   "basis": "낮 전경과 밤 모서리 사진. 상단 로비와 수영장 둘레는 창보다 세로로 길다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "호텔 이름",
+   "size": "너비 약 14m",
+   "finish": "왼쪽 윗부분에 노란 L7 HOTELS를 단다.",
+   "basis": "그림이 바뀌는 광고판과 별개로 세 야간 사진에 보이는 글자다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "상가",
+   "size": "높이 약 15m, 불 켜진 출입구 너비 약 5.5m",
+   "finish": "세 층의 유리 뒤로 층마다 흰 띠가 보인다. 가느다란 흰 틀과 모서리 유리문, 뒤로 들어간 출입구가 있다. 실내 전등은 밤에만 켠다.",
+   "basis": "낮 사진과 횡단보도 사진에서 맞췄다.",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "l7-hongdae",
+   "at": [
+    -374.32,
+    0,
+    -101.1
+   ],
+   "turn": 0.7973
+  }
+ ],
+ "ground": "조각 -18_0의 기준 높이 13.57m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -0.15~+0.33m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10151100252663  지상 20층, 높이 80m",
+  "브이월드 11440000490260",
+  "수치지도 B0010000000R9IJKX",
+  "홍대 구역 정본, 홍대입구역 주변 건물 표",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=1014)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1144012100101600005",
+  "에너지경제신문 현장 취재(수면 크기) https://m.ekn.kr/view.php?key=374316"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z18 · -18_0",
+   "seen": "양화로 쪽에 긴 청록색 수면이 있고 왼쪽에는 흰 선으로 둘러싼 회색 판이 있다. 뒤로 두 줄의 설비와 서쪽 낮은 지붕이 보인다. 오른쪽 끝에서 기계실이 꺾인다."
+  },
+  {
+   "face": "양화로 건너 낮 전경",
+   "source": "https://newt.net/kor/mag-7438063878",
+   "seen": "유리 상가 세 층이 모서리를 돈다. 앞의 짧은 창 열두 칸과 왼쪽의 짙은 막을 확인했다. 햇빛 받은 틀 여섯 군데에서 RGB 중앙값은 202·211·221이다. 상가의 흰 띠는 208·217·222다. 옥상 세로 틀 사이가 열려 있다.",
+   "url": "https://images.microcms-assets.io/assets/14d13bd618dc45c7b684223c0ca9d033/4708152a312942bcb11955b61a266e3b/FA3E8D87-50C0-41AE-AF88-82DA33953651.jpeg"
+  },
+  {
+   "face": "서쪽 큰길 쪽에서 본 저녁",
+   "source": "https://www.tripadvisor.com/Hotels-g294197-zfn7778638-Seoul-Hotels.html",
+   "seen": "왼쪽 윗부분에 L7 HOTELS, 세로 기둥마다 흰 빛, 왼쪽으로 앞뒤 폭이 드러난다.",
+   "url": "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/2c/28/d4/cb/exterior-view.jpg?h=500&s=1&w=500"
+  },
+  {
+   "face": "큰길 모서리에서 올려다본 서쪽 면",
+   "source": "https://www.bigfang.tw/blog/post/l7-hongdae-lotte-hotel",
+   "seen": "서쪽에도 회색 틀을 비껴 놓는다. 뒷부분은 어두운 벽이다. 저층부는 투명한 유리 모서리다.",
+   "url": "https://img.bigfang.tw/2019/03/1551587382-e2c9657d1d5b5fc417bf29c581d58410.jpg"
+  },
+  {
+   "face": "맞은편 횡단보도",
+   "source": "https://th.trip.com/moments/detail/seoul-234-119685446?locale=en-TH",
+   "seen": "큰길 옆 광고판, 왼쪽 상가와 금빛 현관, 오른쪽 위의 호텔 이름을 확인했다.",
+   "url": "https://ak-d.tripcdn.com/images/1mi03224x98iudgftBE3B.jpg?proc=source%2Ftrip"
+  },
+  {
+   "face": "낮은 곳에서 본 양화로 상가",
+   "source": "https://www.dcard.tw/f/korea_travel/p/242710282",
+   "seen": "검은 창틀과 빛나는 출입구 테두리, HIT VR 간판이 보인다. 그림 광고는 사진마다 다르다.",
+   "url": "https://megapx-assets.dcard.tw/images/675c851a-6d3f-4beb-af3d-c9c3883ed839/1280.jpeg"
+  },
+  {
+   "face": "북서쪽 뒤와 북동쪽 옆면, 서쪽 광고판 안쪽",
+   "seen": "사진 없음"
+  }
+ ]
+}

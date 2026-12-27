@@ -1,0 +1,356 @@
+{
+  "v": 1,
+  "model": "kh-heunghwamun",
+  "photos": {
+    "hhmkh:2": {
+      "url": "https://www.khs.go.kr/unisearch/images/tangible_cult_prop/1636097.jpg",
+      "face": [
+        "앞면"
+      ],
+      "seen": "迎賓館 현판을 건 옛 모습. 이전 전의 공포와 마루에만 참고하고 현재의 현판과 좌우 담, 바닥 자료로 쓰지 않았다."
+    },
+    "w-kh:0": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6d/B004806_%EA%B2%BD%ED%9D%AC%EA%B6%81%ED%9D%A5%ED%99%94%EB%AC%B8%EC%A0%95%EB%A9%B4.jpg/500px-B004806_%EA%B2%BD%ED%9D%AC%EA%B6%81%ED%9D%A5%ED%99%94%EB%AC%B8%EC%A0%95%EB%A9%B4.jpg",
+      "page": "https://commons.wikimedia.org/wiki/Category:Heunghwamun",
+      "face": [
+        "앞면"
+      ],
+      "seen": "이건 전 정면. 가운데 통로 위 판문 양쪽으로 닫힌 널문의 위치와 공포 간격을 봤다. 양쪽의 옛 담은 넣지 않았다."
+    },
+    "w-kh:1": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/B004807_%EA%B2%BD%ED%9D%AC%EA%B6%81%ED%9D%A5%ED%99%94%EB%AC%B8%EB%91%90%EA%B3%B5.jpg/500px-B004807_%EA%B2%BD%ED%9D%AC%EA%B6%81%ED%9D%A5%ED%99%94%EB%AC%B8%EB%91%90%EA%B3%B5.jpg",
+      "page": "https://commons.wikimedia.org/wiki/Category:Heunghwamun",
+      "face": [
+        "위"
+      ],
+      "seen": "지붕 밑 겹처마의 서까래, 공포와 창방. 흑백 사진의 색은 따르지 않았다."
+    },
+    "w-kh:2": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/Heunghwamun.jpg/500px-Heunghwamun.jpg",
+      "page": "https://commons.wikimedia.org/wiki/Category:Heunghwamun",
+      "face": [
+        "앞면"
+      ],
+      "seen": "이건 후. 양옆 붉은 판벽과 가운데 통로 위 활 모양의 바람구멍 셋. 판문 세 쌍 모두 안으로 열렸고 앞에는 낮은 계단과 돌기단, 넓고 어두운 현판이 있다."
+    },
+    "k66072:0": {
+      "url": "https://devin.aks.ac.kr/image/0b08dfc0-261c-4fde-879c-e51df104b403?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0066072",
+      "face": [
+        "앞면"
+      ],
+      "seen": "옮겨 지은 뒤. 전면 기단은 낮고 계단이 전면을 가로지른다. 통로 셋, 기둥 앞 작은 돌 넷이다. 어칸 문인방 위에 바람구멍이 셋 보인다."
+    },
+    "k66072:1": {
+      "url": "https://devin.aks.ac.kr/image/f082277d-223b-44b7-9320-752729b05ebb?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0066072",
+      "face": [
+        "앞면"
+      ],
+      "seen": "복원 직후 정면. 예전 계단 폭이 통로 한 칸이어서 계단은 최근 사진을 따랐다. 좌우 취두는 폭이 좁고 낮다."
+    },
+    "k66072:2": {
+      "url": "https://devin.aks.ac.kr/image/7dcf5b5c-5c7a-4fb2-b9d2-2e7228dc0275?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0066072",
+      "face": [
+        "뒷면"
+      ],
+      "seen": "뒤쪽에는 현판이 없고 높이가 낮은 돌계단과 기둥 옆 작은 흰 돌 네 개가 보인다. 기둥 안쪽으로 판문을 열었다."
+    },
+    "k66072:3": {
+      "url": "https://devin.aks.ac.kr/image/c694c775-4d66-49ae-a494-d6dd7567e876?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0066072",
+      "face": [
+        "앞면",
+        "오른쪽"
+      ],
+      "seen": "정면과 오른쪽. 측면 두 칸에 짙은 붉은 아랫벽과 연한 윗판을 둘렀다. 옛 담장과 돌난간은 없다. 앞에 넓은 세 단이 있다."
+    },
+    "k66072:4": {
+      "url": "https://devin.aks.ac.kr/image/b6b454c4-8cfd-4c74-9494-b2bf6c87a839?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0066072",
+      "face": [
+        "앞면"
+      ],
+      "seen": "흑갈색 바탕에 아이보리색 글씨. 오른쪽부터 興化門. 녹색 덩굴과 붉은색, 푸른색 꽃이 테를 두른다. 위아래 창방에 두 줄의 단청."
+    },
+    "k66072:5": {
+      "url": "https://devin.aks.ac.kr/image/d3d6d20d-eb49-430c-9b9e-c64f02f145ef?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0066072",
+      "face": [
+        "위"
+      ],
+      "seen": "다포의 초록색 보 끝에 검은 판과 흰 점무늬 꽃, 붉은 줄, 흰 선. 창방 위의 무늬는 한 칸에 두 줄이다."
+    },
+    "k66072:6": {
+      "url": "https://devin.aks.ac.kr/image/39d041ff-ad4d-4baf-8f66-5fdac5b1d30d?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0066072",
+      "face": [
+        "앞면"
+      ],
+      "seen": "이건 전 사진. 좌우 담과 두 칸의 닫힌 판문은 현재 사진에 없다."
+    },
+    "k66072:7": {
+      "url": "https://devin.aks.ac.kr/image/093531cf-d280-4213-b64a-77dcc5dadd2b?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0066072",
+      "face": [
+        "위"
+      ],
+      "seen": "흑백 사진에서 기둥머리와 바깥 두 겹의 출목을 확인했다."
+    },
+    "k66072:8": {
+      "url": "https://devin.aks.ac.kr/image/ddf52b68-f3af-4439-bfbc-3ad7ef09c609?preset=orig",
+      "page": "https://encykorea.aks.ac.kr/Article/E0066072",
+      "face": [
+        "오른쪽"
+      ],
+      "seen": "예전 迎賓館으로 쓰던 시기의 우진각 옆면. 흰 현판과 난간을 현재 모습에 섞지 않았다."
+    },
+    "air": {
+      "source": "브이월드 항공 사진",
+      "face": [
+        "위"
+      ],
+      "seen": "건물 윤곽의 중심에서 정면을 아래로 두면 마루가 오른쪽으로 약 1.6m, 처마 폭 약 21.6m다. 지도와 지붕의 차이에는 촬영각이 섞인다.",
+      "lat": 37.569549,
+      "lon": 126.969662
+    }
+  },
+  "사진 없음": [
+    "왼쪽"
+  ],
+  "placement": {
+    "source": "facts",
+    "at": [
+      39.81,
+      0,
+      256.31
+    ],
+    "turn": 0.6458,
+    "footIoU": 0.6308,
+    "centreGapM": 0.55,
+    "bestIoU": 0.6308,
+    "bestGapM": 0.88,
+    "checked": "건물 윤곽의 중심에서 정면을 아래로 두면 마루가 오른쪽으로 약 1.6m, 처마 폭 약 21.6m다. 지도와 지붕의 차이에는 촬영각이 섞인다."
+  },
+  "camera": {
+    "match": {
+      "photo": "w-kh:2",
+      "crop": [
+        6,
+        43,
+        465,
+        238
+      ],
+      "pixels": [
+        465,
+        238
+      ],
+      "coverage": [
+        0.9699,
+        0.6492
+      ],
+      "meanPerMille": 8.0275,
+      "maxPerMille": 17.2747,
+      "eye": [
+        -0.2485,
+        1.33,
+        17.6041
+      ],
+      "look": [
+        0.2241,
+        14.4592,
+        -30.639
+      ],
+      "fov": 46.3857,
+      "roll": -0.0095,
+      "marks": [
+        "E00",
+        "E01",
+        "S01",
+        "K0-0",
+        "K0-2",
+        "P00",
+        "P01",
+        "D0",
+        "D1",
+        "D2",
+        "D3",
+        "U0-0",
+        "U0-1"
+      ],
+      "points": [
+        [
+          -10.14,
+          7.997,
+          6.5,
+          7.5,
+          41
+        ],
+        [
+          10.14,
+          7.997,
+          6.5,
+          458.5,
+          39.5
+        ],
+        [
+          0,
+          6.494,
+          6.12,
+          234,
+          75.5
+        ],
+        [
+          -3.73,
+          11.343,
+          0,
+          183.5,
+          47.5
+        ],
+        [
+          3.73,
+          11.343,
+          0,
+          281.5,
+          47.5
+        ],
+        [
+          -1.169,
+          5.206,
+          4.514,
+          209.5,
+          112.5
+        ],
+        [
+          1.169,
+          5.206,
+          4.514,
+          259,
+          112.5
+        ],
+        [
+          -6.55,
+          1.468,
+          4.36,
+          93.5,
+          194
+        ],
+        [
+          -2.2,
+          1.468,
+          4.36,
+          188,
+          193.5
+        ],
+        [
+          2.2,
+          1.468,
+          4.36,
+          283.5,
+          194
+        ],
+        [
+          6.55,
+          1.468,
+          4.36,
+          377,
+          191.5
+        ],
+        [
+          -2.2,
+          5.64,
+          3.36,
+          190.5,
+          110.5
+        ],
+        [
+          2.2,
+          5.64,
+          3.36,
+          278,
+          110.5
+        ]
+      ]
+    }
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "fixes": [
+        {
+          "part": "지붕",
+          "seen": "항공 사진에서 용마루 양 끝 사이가 약 7.8m",
+          "photo": "air",
+          "from": "용마루 6.32m",
+          "to": "용마루 7.80m",
+          "basis": "브이월드 줌 19. 수평으로 잰 길이이며 추녀와 취두의 돌출부는 제외했다."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "fixes": [
+        {
+          "part": "측면과 기단",
+          "seen": "측면 창이 없다. 윗판은 연한 붉은색, 아래 널은 어둡다. 앞에는 낮은 세 단이 깔려 있다.",
+          "photo": "k66072:3",
+          "from": "흰 벽과 가운데 가로대, 앞 열한 단",
+          "to": "붉은 아래 널과 연한 윗판에 테를 그렸다. 앞계단은 소맷돌 없는 넓은 세 단이다."
+        },
+        {
+          "part": "뒷면",
+          "seen": "기둥 앞에 낮은 돌 네 개, 활짝 열린 세 문과 낮은 뒤 계단이 있다.",
+          "photo": "k66072:2",
+          "from": "판문을 전부 닫고 계단 일곱 단을 뒀다.",
+          "to": "세 통로를 열었다. 기둥 앞으로 돌을 놓고 뒤 한 단을 돌길에 이었다.",
+          "basis": "지형 격자의 경사에 맞춰 돌길 끝 높이를 조정했다."
+        }
+      ]
+    },
+    {
+      "round": 3,
+      "fixes": [
+        {
+          "part": "흥화문 현판",
+          "seen": "글씨는 밝은 미색이고 테에는 붉은 꽃과 쪽빛 곁꽃, 녹색 넝쿨이 있다.",
+          "photo": "k66072:4",
+          "from": "노란 글씨와 무늬 없는 가는 테",
+          "to": "두꺼운 밝은 글씨를 검은 바탕에 썼다. 위아래 붉은 꽃 다섯 송이씩, 푸른 작은 꽃은 두 송이씩이다."
+        },
+        {
+          "part": "쇠서와 단청",
+          "seen": "공포 아랫면은 짙은 끝판과 흰 꽃심, 밝은 테가 드러난다.",
+          "photo": "k66072:5",
+          "from": "사선의 첨차와 녹색 끝면",
+          "to": "쇠서 밑에 선과 띠를 긋고 끝판에 흰 꽃심을 넣었다."
+        }
+      ]
+    },
+    {
+      "round": 4,
+      "fixes": [
+        {
+          "part": "추녀와 기둥",
+          "seen": "세 칸 너비가 비슷하고 추녀 끝이 높이 들렸다. 잡상은 일곱이다.",
+          "photo": "w-kh:2",
+          "from": "가운데 4.90m, 옆 4.10m. 추녀 끝 들림 0.75m, 잡상 다섯",
+          "to": "가운데 4.40m, 옆 4.35m. 추녀 끝 들림 약 1.50m, 잡상 일곱. 취두의 폭을 줄였다.",
+          "basis": "한국민족문화대백과사전 정면과 뒷면, 경희궁 외조 답사 기록을 대조했다."
+        }
+      ]
+    },
+    {
+      "round": 5,
+      "fixes": [
+        {
+          "part": "풍혈",
+          "seen": "가운데 문짝 위로 낮은 구멍 셋이 밝게 드러난다.",
+          "photo": "k66072:0",
+          "from": "인방 위 한 줄이 전부 열려 있다.",
+          "to": "문인방 위 판의 아랫선은 평평하고 윗선은 활 모양으로 세 곳이 뚫린다."
+        }
+      ]
+    }
+  ]
+}

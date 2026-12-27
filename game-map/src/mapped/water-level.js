@@ -2,8 +2,10 @@ import { areaIndex, boxIndex } from './area-index.js';
 import { bridgeSites } from './bridge-sites.js';
 import { recordedRoles } from './water-walls.js';
 import { groundSampler } from './spatial.js';
+import { drain } from '../world-real/steps.js';
 import lakes from './lake-levels.json' with { type: 'json' };
 import mouths from './water-mouths.json' with { type: 'json' };
+import seams from './water-seams.json' with { type: 'json' };
 
 const wall = 2.1, bank = .7, opening = 3, reach = [[10, 0], [7, 7], [0, 10], [-7, 7], [-10, 0], [-7, -7], [0, -10], [7, -7]];
 // As tools/geography/brooks.py: water wider than this lies level. A sliver smaller than `sliver` at a tile's corner follows its brook.
@@ -16,6 +18,22 @@ const mouth = 60;
 const walled = 7, open = 22;
 
 export const hanRiver = 'streams/water/434';
+
+/** 조각의 네 변(서, 북, 동, 남)에서 이웃 조각의 물과 함께 쓰는 수면. 선 하나는 `[자리, 높이, 자리, 높이, …]` 다.
+ * 조각은 저마다 제 땅만 보고 수면을 정하므로, 두 조각을 함께 열어 정한 높이(tools/geography/water-seams.mjs)를 서울의 조각이 읽는다. */
+function seamsOf({ seams: given, manifest: { id, recordedWalls } }) {
+  if (given || !recordedWalls || !id) return given ?? [];
+  const [east, south] = id.split('_').map(Number);
+  return [seams[`${east - 1}_${south}`]?.e, seams[`${east}_${south - 1}`]?.s, seams[id]?.e, seams[id]?.s];
+}
+
+/** 변 위의 자리 `at` 에서 선의 높이. 선 밖은 가까운 끝의 높이다. */
+function along(line, at) {
+  let i = 2;
+  while (i < line.length - 2 && line[i] < at) i += 2;
+  const [a, ya, b, yb] = line.length > 2 ? line.slice(i - 2, i + 2) : [line[0], line[1], line[0], line[1]];
+  return b > a ? ya + (yb - ya) * Math.max(0, Math.min(1, (at - a) / (b - a))) : ya;
+}
 
 // 조각의 한강 기록은 잠실 수중보 양쪽의 수면을 각각 4m와 9m로 둔다.
 export function hanWaterY(east) {
@@ -34,6 +52,19 @@ export function waterLevel(data, river = () => data.elevation.waterY, han = rive
   const levelOf = item => item.mouth ? wideLevels(data)(item) : item.level !== undefined ? () => item.level : item.sourceId === hanRiver ? han : river;
   const mouths = boxIndex(rivers.flatMap(item => edgesOf(item, data.manifest.bounds).map(([a, b]) => [Math.min(a[0], b[0]) - mouth, Math.min(a[1], b[1]) - mouth, Math.max(a[0], b[0]) + mouth, Math.max(a[1], b[1]) + mouth, a, b, item])));
   const walling = data.manifest.recordedWalls ? wallShare(data, sites) : () => 1;
+  const { bounds } = data.manifest, seam = seamsOf(data);
+  /** 60m 안에 있는 변마다, 가장 가까운 자리와 그 자리의 함께 쓰는 수면. */
+  function shared(x, z) {
+    const points = [];
+    seam.forEach((lines, side) => {
+      const axis = side % 2, edge = bounds?.[side], at = axis ? x : z;
+      if (lines && Math.abs((axis ? z : x) - edge) < mouth) for (const line of lines) {
+        const near = Math.max(line[0], Math.min(line.at(-2), at));
+        if (Math.abs(near - at) < mouth) points.push(axis ? [near, edge, along(line, near)] : [edge, near, along(line, near)]);
+      }
+    });
+    return points;
+  }
   const brook = (x, z) => {
     const low = Math.min(...reach.map(([dx, dz]) => ground(x + dx, z + dz)));
     let level = low - (zone(x, z) ? bank : bank + (wall - bank) * walling(x, z));
@@ -46,7 +77,17 @@ export function waterLevel(data, river = () => data.elevation.waterY, han = rive
       const distance = distanceToSegment(x, z, a, b);
       if (distance < away) [away, met] = [distance, item];
     }
-    return met ? level + Math.max(0, Math.min(levelOf(met)(x, z), low - below) - level) * (1 - away / mouth) : level;
+    if (met) level += Math.max(0, Math.min(levelOf(met)(x, z), low - below) - level) * (1 - away / mouth);
+    // 조각 변에서는 이웃 조각의 물과 같은 높이가 되고, 차이에 따라 22~60m 안쪽에서 제 높이로 돌아온다.
+    let turn = 0, weight = 0;
+    for (const [px, pz, y] of shared(x, z)) {
+      const gap = Math.hypot(px - x, pz - z), near = 1 - gap / Math.max(open, Math.min(mouth, Math.abs(y - level) * 20));
+      if (near <= 0) continue;
+      const w = near / (gap * gap + 1e-6);
+      turn += (y - level) * near * w;
+      weight += w;
+    }
+    return weight ? Math.min(level + turn / weight, low - below) : level;
   };
   const openWater = (x, z) => { const item = inRiver(x, z); return item ? levelOf(item)(x, z) : brook(x, z); };
   const wide = surface.water.filter(isWide);
@@ -96,15 +137,22 @@ function edgesOf(item, bounds) {
 /** The cells of a square grid `step` metres apart over `bounds` that lie inside any of `areas`, row by row. Edges are crossed along each row. */
 function rasterize(areas, [west, north, east, south], step) {
   const cols = Math.round((east - west) / step) + 1, rows = Math.round((south - north) / step) + 1, inside = new Uint8Array(cols * rows);
+  // The rows on the edges are read just inside, where a neighbour's outline that ends at the edge is read alike.
+  const lines = Float64Array.from({ length: rows }, (_, row) => Math.min(south - .01, Math.max(north + .01, north + row * step)));
   for (const { ring, holes } of areas) {
-    const rings = [ring, ...holes];
-    for (let row = 0; row < rows; row++) {
-      // The rows on the edges are read just inside, where a neighbour's outline that ends at the edge is read alike.
-      const z = Math.min(south - .01, Math.max(north + .01, north + row * step)), crossings = [];
-      for (const each of rings) for (let i = 1; i < each.length; i++) {
-        const [ax, az] = each[i - 1], [bx, bz] = each[i];
-        if ((az > z) !== (bz > z)) crossings.push(ax + (bx - ax) * (z - az) / (bz - az));
+    const met = new Map();
+    // 변마다 닿는 줄만 본다. 줄마다 모든 변을 보면 물가가 긴 조각에서 5ms가 걸린다.
+    for (const each of [ring, ...holes]) for (let i = 1; i < each.length; i++) {
+      const [ax, az] = each[i - 1], [bx, bz] = each[i];
+      const from = Math.max(0, Math.floor((Math.min(az, bz) - north) / step) - 1), to = Math.min(rows - 1, Math.ceil((Math.max(az, bz) - north) / step) + 1);
+      for (let row = from; row <= to; row++) {
+        const z = lines[row];
+        if ((az > z) === (bz > z)) continue;
+        const crossing = ax + (bx - ax) * (z - az) / (bz - az), here = met.get(row);
+        if (here) here.push(crossing); else met.set(row, [crossing]);
       }
+    }
+    for (const [row, crossings] of met) {
       crossings.sort((p, q) => p - q);
       for (let k = 0; k + 1 < crossings.length; k += 2) {
         const from = Math.max(0, Math.ceil((crossings[k] - west) / step - 1e-6)), to = Math.min(cols - 1, Math.floor((crossings[k + 1] - west) / step + 1e-6));
@@ -130,6 +178,7 @@ function outlines(field, cols, rows, [west, north, east, south], step) {
   const link = (a, b) => { if (key(a) !== key(b)) next.set(key(a), [a, b]); };
   for (let row = -1; row < rows; row++) for (let col = -1; col < cols; col++) {
     const nw = value(col, row) > .5, ne = value(col + 1, row) > .5, se = value(col + 1, row + 1) > .5, sw = value(col, row + 1) > .5;
+    if (nw === ne && ne === se && se === sw) continue;
     const n = () => cross(col, row, col + 1, row), e = () => cross(col + 1, row, col + 1, row + 1), s = () => cross(col, row + 1, col + 1, row + 1), w = () => cross(col, row, col, row + 1);
     // Each segment runs with the water on its right as the grid is drawn (x east, z south); the rings come out with a positive area.
     switch (nw | ne << 1 | se << 2 | sw << 3) {
@@ -186,6 +235,38 @@ function simplify(ring, tolerance) {
   return ring.filter((_, i) => keep[i]).map(([x, z]) => [Math.round(x * 100) / 100, Math.round(z * 100) / 100]);
 }
 
+/** Points within `clear` of one that is set, along lines of `count` points `next` apart. */
+function spread(from, lines, count, line, next, clear) {
+  const into = new Uint8Array(from.length), sums = new Int32Array(count + 1);
+  for (let a = 0; a < lines; a++) {
+    const first = a * line;
+    for (let b = 0; b < count; b++) sums[b + 1] = sums[b] + from[first + b * next];
+    if (!sums[count]) continue;
+    for (let b = 0; b < count; b++) into[first + b * next] = sums[Math.min(count, b + clear + 1)] - sums[Math.max(0, b - clear)] > 0 ? 1 : 0;
+  }
+  return into;
+}
+
+/** Open water of the cover, read between its 10 m cells, away from the river and brooks the map already has: `field` on the grid's points, and how many of them no outline holds. */
+function openWater(cover, grid, others, [west, north], step) {
+  const { cols, rows, inside } = grid, open = new Uint8Array(cover.rows * cover.cols);
+  for (let i = 0; i < open.length; i++) open[i] = cover.cells[i] === '7' ? 1 : 0;
+  const at = (col, row) => col >= 0 && row >= 0 && col < cover.cols && row < cover.rows ? open[row * cover.cols + col] : 0;
+  const wet = (x, z) => {
+    const u = (x - cover.origin[0]) / cover.pitch, v = (z - cover.origin[1]) / cover.pitch, c = Math.floor(u), r = Math.floor(v), a = u - c, b = v - r;
+    return at(c, r) * (1 - a) * (1 - b) + at(c + 1, r) * a * (1 - b) + at(c, r + 1) * (1 - a) * b + at(c + 1, r + 1) * a * b;
+  };
+  // Within 3 points of the other water, along the row and then along the column.
+  const near = spread(spread(others.inside, rows, cols, cols, 1, 3), cols, rows, 1, cols, 3), field = new Float32Array(cols * rows);
+  let missing = 0;
+  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
+    const index = row * cols + col, water = near[index] ? 0 : wet(west + col * step, north + row * step);
+    if (water > .5 && !inside[index]) missing++;
+    field[index] = Math.max(water, inside[index] && !others.inside[index] ? 1 : 0);
+  }
+  return { field, missing };
+}
+
 /** Marks the stream outlines wide enough to lie level: twice the area over the shore, as tools/geography/brooks.py measures,
  * where the edges the tile cut are not shore. A tile at the city's edge has its lake or river only where the city's records reach;
  * where the satellite cover (ESA WorldCover 2021, class 80) shows open water no outline holds, the tile's wide water is drawn again
@@ -213,30 +294,7 @@ export function settleWideWater(data, step = 6) {
   }
   if (cells * cover.pitch * cover.pitch < 20000) return data;
   const grid = rasterize(water, bounds, step), others = rasterize(water.filter(item => !isWide(item)), bounds, step), { cols, rows } = grid;
-  // Open water of the cover, read between its 10 m cells, away from the river and brooks the map already has.
-  const open = Uint8Array.from(cover.cells, cell => cell === '7' ? 1 : 0);
-  const at = (col, row) => col >= 0 && row >= 0 && col < cover.cols && row < cover.rows ? open[row * cover.cols + col] : 0;
-  const wet = (x, z) => {
-    const u = (x - cover.origin[0]) / cover.pitch, v = (z - cover.origin[1]) / cover.pitch, c = Math.floor(u), r = Math.floor(v), a = u - c, b = v - r;
-    return at(c, r) * (1 - a) * (1 - b) + at(c + 1, r) * a * (1 - b) + at(c, r + 1) * (1 - a) * b + at(c + 1, r + 1) * a * b;
-  };
-  // Within 3 points of the other water, along the row and then along the column.
-  const clear = 3, spread = (from, line, count, index) => {
-    const into = new Uint8Array(from.length), sums = new Int32Array(count + 1);
-    for (let a = 0; a < line; a++) {
-      for (let b = 0; b < count; b++) sums[b + 1] = sums[b] + from[index(a, b)];
-      for (let b = 0; b < count; b++) into[index(a, b)] = sums[Math.min(count, b + clear + 1)] - sums[Math.max(0, b - clear)] > 0 ? 1 : 0;
-    }
-    return into;
-  };
-  const near = spread(spread(others.inside, rows, cols, (row, col) => row * cols + col), cols, rows, (col, row) => row * cols + col);
-  const field = new Float32Array(cols * rows);
-  let missing = 0;
-  for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
-    const index = row * cols + col, water = near[index] ? 0 : wet(bounds[0] + col * step, bounds[1] + row * step);
-    if (water > .5 && !grid.inside[index]) missing++;
-    field[index] = Math.max(water, grid.inside[index] && !others.inside[index] ? 1 : 0);
-  }
+  const { field, missing } = openWater(cover, grid, others, bounds, step);
   // Fewer than 2 ha of open water the outlines leave out keeps the tile's own outlines.
   if (missing * step * step < 20000) return data;
   const wide = water.filter(isWide), rings = outlines(field, cols, rows, bounds, step);
@@ -275,16 +333,43 @@ const settled = new WeakMap();
 /** The level of each wide water: the low ground of its own shore, carried across it. Each shore point takes the lowest shore ground
  * within 300 m, and the water between them the average of these weighted by the inverse square of the distance, so a lake lies flat
  * and a river runs down with its banks without standing above them. Without shore it lies on the middle of its ground.
- * Within 120 m of the tile's edge it turns to the lowest ground where it crosses the edge, which the tile beyond reads alike. */
-export function wideLevels(data) {
+ * Within 120 m of the tile's edge it turns to the lowest ground where it crosses the edge, which the tile beyond reads alike.
+ * 서울에서 이웃 조각의 물과 수면이 어긋나는 변은 두 조각을 함께 보고 정한 높이를 쓴다(`seamsOf`). */
+export const wideLevels = data => shoreLevels(data).levels;
+
+/** 물가의 점 `from` 부터 `to` 까지, 300m 안의 물가에서 가장 낮은 땅을 `low` 에 적는다. */
+function lowestShore(samples, low, from, to) {
+  for (let at = from; at < to; at++) {
+    const [x, z, y] = samples[at];
+    let least = y;
+    for (const [sx, sz, sy] of samples) if (sy < least && (sx - x) ** 2 + (sz - z) ** 2 < 90000) least = sy;
+    low.push([x, z, least]);
+  }
+}
+/** 격자의 한 줄에 물가의 높이를 거리의 제곱으로 나눠 고르게 편다. */
+function spreadLevel(used, grid, cols, row, west, z, span) {
+  for (let col = 0; col < cols; col++) {
+    const x = west + col * span;
+    let sum = 0, weight = 0;
+    for (const [sx, sz, sy] of used) {
+      const w = 1 / ((sx - x) ** 2 + (sz - z) ** 2 + 1);
+      sum += sy * w;
+      weight += w;
+    }
+    grid[row * cols + col] = sum / weight - below;
+  }
+}
+
+function shoreLevels(data) {
   if (settled.has(data)) return settled.get(data);
-  const ground = groundSampler(data.elevation), bounds = data.manifest.bounds, made = new Map(), blend = 120;
-  const levels = item => {
+  const ground = groundSampler(data.elevation), bounds = data.manifest.bounds, made = new Map(), blend = 120, seam = seamsOf(data);
+  /** 물 하나의 높이를 셈한다. 물가가 긴 호수 하나에 9ms가 걸려 물가의 점과 격자의 줄 사이에서 쉰다. */
+  function* levelSteps(item) {
     if (made.has(item)) return made.get(item);
     const met = item.mouth && data.surface.water.find(other => other.id === item.mouth.meets);
     if (met) {
       // 만나는 강의 물가에서는 그 수면이고, `runM` 만큼 떨어지면 제 높이 `level` 이 된다.
-      const low = levels(met), edges = [met.ring, ...met.holes].flatMap(ring => ring.slice(1).map((b, index) => [ring[index], b]));
+      const low = yield* levelSteps(met), edges = [met.ring, ...met.holes].flatMap(ring => ring.slice(1).map((b, index) => [ring[index], b]));
       const sloped = (x, z) => {
         let away = item.mouth.runM;
         for (const [a, b] of edges) away = Math.min(away, distanceToSegment(x, z, a, b));
@@ -310,24 +395,16 @@ export function wideLevels(data) {
       const middle = (heights.sort((p, q) => p - q)[heights.length >> 1] ?? data.elevation.waterY) - below;
       base = () => middle;
     } else {
-      const low = samples.map(([x, z, y]) => {
-        let least = y;
-        for (const [sx, sz, sy] of samples) if (sy < least && (sx - x) ** 2 + (sz - z) ** 2 < 90000) least = sy;
-        return [x, z, least];
-      });
+      yield;
+      const low = [];
+      for (let from = 0; from < samples.length; from += 250) { lowestShore(samples, low, from, Math.min(samples.length, from + 250)); yield; }
       // The average is worked out on a grid 32 m apart over the water from at most 400 of the shore points, and read between its points.
       const used = low.filter((_, index) => index % Math.ceil(low.length / 400) === 0);
       const xs = item.ring.map(([x]) => x), zs = item.ring.map(([, z]) => z), west = Math.min(...xs), north = Math.min(...zs), span = 32;
       const cols = Math.ceil((Math.max(...xs) - west) / span) + 2, rows = Math.ceil((Math.max(...zs) - north) / span) + 2, grid = new Float32Array(cols * rows);
-      for (let row = 0; row < rows; row++) for (let col = 0; col < cols; col++) {
-        const x = west + col * span, z = north + row * span;
-        let sum = 0, weight = 0;
-        for (const [sx, sz, sy] of used) {
-          const w = 1 / ((sx - x) ** 2 + (sz - z) ** 2 + 1);
-          sum += sy * w;
-          weight += w;
-        }
-        grid[row * cols + col] = sum / weight - below;
+      for (let row = 0; row < rows; row++) {
+        spreadLevel(used, grid, cols, row, west, north + row * span, span);
+        if (row % 8 === 7) yield;
       }
       base = (x, z) => {
         const u = Math.max(0, Math.min(cols - 1.001, (x - west) / span)), v = Math.max(0, Math.min(rows - 1.001, (z - north) / span)), c = Math.floor(u), r = Math.floor(v), a = u - c, b = v - r;
@@ -346,31 +423,45 @@ export function wideLevels(data) {
       for (const run of runs) merged.length && run[0] - merged.at(-1)[1] < .5 ? merged.at(-1)[1] = Math.max(merged.at(-1)[1], run[1]) : merged.push([...run]);
       return merged.map(([from, to]) => {
         let least = Infinity;
-        for (let along = from; along <= to + 1e-6; along += Math.max(.5, Math.min(6, (to - from) / 2))) least = Math.min(least, axis ? ground(along, edge) : ground(edge, along));
-        return [from, to, least - below];
+        for (let at = from; at <= to + 1e-6; at += Math.max(.5, Math.min(6, (to - from) / 2))) least = Math.min(least, axis ? ground(at, edge) : ground(edge, at));
+        // 이웃 조각과 함께 쓰는 수면이 있으면 그 높이다. 한강의 수면은 `han` 이 정한다.
+        const lines = item.sourceId !== hanRiver && seam[side]?.filter(line => line[0] <= to && line.at(-2) >= from) || [];
+        return [from, to, at => {
+          let near = Infinity, y = least - below;
+          for (const line of lines) {
+            const gap = Math.max(0, line[0] - at, at - line.at(-2));
+            if (gap < near) [near, y] = [gap, along(line, at)];
+          }
+          return y;
+        }];
       });
     });
     const level = (x, z) => {
       let side = -1, away = blend;
       bounds.forEach((edge, index) => { const d = Math.abs((index % 2 ? z : x) - edge); if (d < away && crossings[index].length) [side, away] = [index, d]; });
       if (side < 0) return base(x, z);
-      const along = side % 2 ? x : z, run = crossings[side].reduce((best, each) => {
-        const gap = Math.max(0, each[0] - along, along - each[1]);
+      const at = side % 2 ? x : z, run = crossings[side].reduce((best, each) => {
+        const gap = Math.max(0, each[0] - at, at - each[1]);
         return gap < best[1] ? [each, gap] : best;
       }, [null, Infinity])[0], t = 1 - away / blend, smooth = t * t * (3 - 2 * t);
-      return base(x, z) + (run[2] - base(x, z)) * smooth;
+      return base(x, z) + (run[2](Math.max(run[0], Math.min(run[1], at))) - base(x, z)) * smooth;
     };
     made.set(item, level);
     return level;
-  };
-  settled.set(data, levels);
-  return levels;
+  }
+  const found = { levels: item => made.get(item) ?? drain(levelSteps(item)), levelSteps };
+  settled.set(data, found);
+  return found;
 }
 
 /** How far down the ground gives way to water: under the scene's `waterY`, and under every brook, wide water and stretch of the Han that lies lower.
  * A tile with a hill beside the Han has a `waterY` above the river, and the river bed would cover the water. */
-export function lowestWater(data, river, han) {
-  const level = waterLevel(data, river, han), levels = wideLevels(data);
+export const lowestWater = (...args) => drain(lowestWaterSteps(...args));
+
+export function* lowestWaterSteps(data, river, han) {
+  const level = waterLevel(data, river, han), { levels, levelSteps } = shoreLevels(data);
+  yield;
+  for (const item of data.surface.water) if (isWide(item)) yield* levelSteps(item);
   let low = data.elevation.waterY;
   for (const item of data.surface.water) if (item.mouth) for (const [x, z] of item.ring) low = Math.min(low, levels(item)(x, z) - .6);
   else if (item.level !== undefined) low = Math.min(low, item.level - .6);

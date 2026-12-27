@@ -2,11 +2,11 @@ import * as THREE from 'three';
 import { seenSun } from '../lighting.js';
 
 export const skyGradient = `
-  vec3 openSky(vec3 dir, vec3 horizon, vec3 zenith, vec3 sunDirection, vec3 sunColor, float flight) {
-    float high = mix(smoothstep(-.10,.58,dir.y), smoothstep(-.025,.23,dir.y), flight);
+  vec3 openSky(vec3 dir, vec3 horizon, vec3 zenith, vec3 sunDirection, vec3 sunColor) {
+    float high = smoothstep(-.10,.58,dir.y);
     float sunAim = max(0., dot(dir,sunDirection));
     return mix(horizon, zenith, high) + sunColor *
-      (pow(sunAim,5.)*mix(.16, .09, flight)*(1.-.9*high) + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
+      (pow(sunAim,5.)*.16*(1.-.9*high) + pow(sunAim,28.)*.20 + pow(sunAim,500.)*.9);
   }`;
 
 export function riverSky() {
@@ -19,7 +19,6 @@ export function riverSky() {
       sunDirection: { value: new THREE.Vector3() },
       sunColor: { value: new THREE.Color() },
       cloudLight: { value: new THREE.Color() },
-      flight: { value: 0 },
     },
     vertexShader: `
       varying vec3 direction;
@@ -31,7 +30,6 @@ export function riverSky() {
     fragmentShader: `
       varying vec3 direction;
       uniform vec3 horizon, zenith, sunDirection, sunColor, cloudLight;
-      uniform float flight;
       float hash21(vec2 p) {
         return fract(sin(dot(p, vec2(16.473, 43.159))) * 35274.815);
       }
@@ -48,7 +46,7 @@ export function riverSky() {
       ${skyGradient}
       void main() {
         vec3 dir = normalize(direction);
-        vec3 sky = openSky(dir, horizon, zenith, sunDirection, sunColor, flight);
+        vec3 sky = openSky(dir, horizon, zenith, sunDirection, sunColor);
         float sunAim = max(0.,dot(dir,sunDirection));
         // Heaped clouds: a broad shape eaten away by finer noise, lit on the side that faces the sun.
         vec2 plane = dir.xz / (max(0.,dir.y) + .14) * vec2(1.5,2.1);
@@ -72,8 +70,7 @@ export function riverSky() {
     follow(camera) { mesh.position.copy(camera.position); },
     light(p) {
       const u = material.uniforms;
-      u.flight.value = p.sky.flight ?? 0;
-      u.horizon.value.set(p.sky.horizon ?? p.fog);
+      u.horizon.value.set(p.fog);
       u.zenith.value.set(p.sky.gradient[0]);
       u.sunDirection.value.set(...seenSun(p)).normalize();
       u.sunColor.value.set(p.sun.color);
