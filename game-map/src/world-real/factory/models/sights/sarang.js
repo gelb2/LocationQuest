@@ -98,6 +98,7 @@ export function sarangChurch(lib, options) {
     // 유리 뒤로 비치는 트러스
     if (fine) for (const [y0, y1] of [[14.3, 20.6], [21.3, 25.9]]) for (let k = 0; k < 8; k++) { const [a, b] = k % 2 ? [y1, y0] : [y0, y1], p = col(k * 2)(a), q = col(k * 2 + 2)(b); pane([[p[0] - .16, p[1], -11.96], [p[0] + .16, p[1], -11.96], [q[0] + .16, q[1], -11.96], [q[0] - .16, q[1], -11.96]], '#5d7f8c', matte, [0, 0, 1]); }
     if (fine) for (let k = 0; k <= n * 2; k++) { const a = col(k / 2), [x0, y0] = a(0), [x1, y1] = a(1); for (const s of S) pane([[x0, y0, -12], [x0, y0, -11.6], [x1, y1, -11.6], [x1, y1, -12]], '#50626c', steel, [s, 0, 0]); }
+    pane([[29.4, midN, -12], [37.2, topN, -12], [37.2, topN, -9.6]], '#86a3ae', { rough: .3, metal: .25 }, [-1, 0, 0]); // 북쪽 탑의 파인 벽은 위로 갈수록 앞으로 나와 다리 앞선과 벌어진다.
     // 지붕과 두 탑의 옆면은 한 줄로 이어진 밝은 유리다.
     const top = [[-22.6, topS], [-19.1, 51.5], [-16.6, 37], [-15.9, 33], ...DECK, [31.2, 34], [33.4, 38.8], [37.2, topN]].filter((_, i) => fine || i % 3 === 0 || i === 17);
     for (let i = 1; i < top.length; i++) { const [a, b] = [top[i - 1], top[i]]; pane([[a[0], a[1], -12], [b[0], b[1], -12], [b[0], b[1], back], [a[0], a[1], back]], fine && i % 2 ? '#7d9aa6' : '#86a3ae', { rough: .3, metal: .25 }, [a[1] - b[1], b[0] - a[0], 0]); }
@@ -142,6 +143,9 @@ export function sarangChurch(lib, options) {
         if (sign > 0 && i > 1) m.poly(wall(low, base, 0), cream, h, { eaves: null }); else { pane(wall(low, base, 0), dark, shine, h); if (fine) { pane(wall(3, 3.3, .06), '#a9a497', matte, h); if (sign > 0) m.poly(wall(low, .9, .1), cream, h, { eaves: null }); } }
       }
       pane([[outer[0][0], low, outer[0][1]], [turn[0], low, turn[1]], [turn[0], base, turn[1]], [outer[0][0], base, outer[0][1]]], DEEP, shine, [-dir, 0, 0]);
+      // 물러난 벽의 끝과 뒷벽 모서리 사이, 마당 쪽 유리벽의 끝과 뒷벽 사이를 막는다. 마당 쪽은 다리 밑면에 닿는 높이까지다.
+      const p = inner.at(-1), q = rim.at(-1), end = [[p[0], low, p[1]], [q[0], low, q[1]], [q[0], base, q[1]], [p[0], base, p[1]]]; if (sign > 0) m.poly(end, cream, [-1, 0, 0], { eaves: null }); else pane(end, dark, shine, [1, 0, 0]);
+      const side = y => sign > 0 ? -22.6 + .172 * (72 - y) : lerp(25, 29.4, (y - 5) / (midN - 5)), under = sign > 0 ? 6.1 : 5.2; pane([[side(low), low, -12], [side(5), low, back], [side(under), under, back], [side(under), under, -12]], DEEP, shine, [sign, 0, 0]);
       if (fine) for (let k = 0, x = x0 + dir * 1.5; (turn[0] - x) * dir > 1; k++, x += dir * 7.6) if (sign > 0) m.slab(face(x, z(x) - 1.6, 0, 1), -.5, .5, low, base, -1.7, .9, cream, 'flr', { eaves: null }); else turned(m, [x, 4.2], [[.6, low], [.6, base]], 10, cream, { eaves: null });
     }
   }
