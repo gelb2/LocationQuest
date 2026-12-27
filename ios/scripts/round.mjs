@@ -1,7 +1,7 @@
 // 정본: [성능 예산과 시뮬레이터 회차](../../design/RENDERING-STRATEGY-CANON.md#성능-예산과-시뮬레이터-회차)
 // 회차 하나를 처음부터 끝까지 돌리고 합격인지 정한다. 아이폰과 아이패드는 시뮬레이터에서 재어 기기 값으로 바꾸고, mac 은 타우리 치트 앱에서 바로 잰다. 합격이면 0, 아니면 1, 재지 못했으면 3 으로 끝난다.
 // node ios/scripts/round.mjs "sim:iPhone Air" | mac --build=판 [--base=견줄 판] [--laps=4] [--items=1,2,… | --items=none] [--river] [--long]
-// --base 는 같은 난수와 바퀴로 앞 판도 재어 늘어난 ms 를 적는다. --river 는 한강 옆에서 달리고 그곳의 물 예산을 쓴다. --long 은 합격한 판만 추적기 없이 10분을 더 달린다.
+// --base 는 같은 난수와 바퀴로 앞 판도 재어 늘어난 ms 를 적는다. --river 는 한강 옆에서 달리고 그곳의 예산표를 쓴다. --long 은 합격한 판만 추적기 없이 10분을 더 달린다.
 import { createHash } from 'node:crypto';
 import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
@@ -16,7 +16,7 @@ import { addedOf, partOf, sheetOf, splitOf, spread, verdictOf } from '../../veri
 import { built } from './build.mjs';
 import { boot, install, launch, simulator, stop } from './device.mjs';
 import { direct, options, own, root, run, trial, web } from './local.mjs';
-import { chipOf, costsOf, countsOf, covered, lapValue, mixing, ourChip, perFrame, plain, read, rendererOf, samplesOf, sectionsOf, timeOf, weighed } from './scaled.mjs';
+import { chipOf, costsOf, countsOf, covered, lapValue, mixing, ourChip, perFrame, plain, read, redrawMain, redrawTook, rendererOf, samplesOf, sectionsOf, shadesOf, timeOf, weighed } from './scaled.mjs';
 import { record } from './trace.mjs';
 
 /** 재는 자리와 관문의 이름. 시뮬레이터는 그 기기의 값으로 바꾸고, `mac` 은 맥의 타우리 앱이다. */
@@ -43,6 +43,8 @@ export function reasons(id, { machine, loopMs, picture, meter, renderer }) {
 }
 /** 도심에는 강이 없어 물을 꺼도 빠지는 것이 없다. 세 회차 모두 그럴 때만 0ms 로 치고 `none` 을 적는다. 다른 항목이 그러면 스위치가 듣지 않은 것과 구별되지 않으므로 안 잰 것으로 둔다. */
 export const dry = (reports, river) => !river && reports.every(({ rows }) => { const row = rows.find(({ id }) => id === 'water'); return row?.absent && row.hidden === 0; }) ? { water: { ms: 0, low: 0, cpu: 0, gpu: 0, calls: 0, triangles: 0, none: true } } : {};
+/** 그림자의 수는 끈 바퀴와 견준 것 대신 장마다 바로 센 것을 쓴다. */
+const withShade = (parts, shade) => parts.shadow ? { ...parts, shadow: { ...parts.shadow, calls: undefined, triangles: undefined, ...shade } } : parts;
 class Refused extends Error {}
 const machine = () => ({ chip: run('sysctl', ['-n', 'machdep.cpu.brand_string']).trim(), cores: Number(run('sysctl', ['-n', 'hw.physicalcpu'])), gpuCores: Number(/"gpu-core-count" = (\d+)/.exec(run('ioreg', ['-rc', 'AGXAccelerator', '-d', '1']))?.[1]) });
 /** 열 분에 드는 바퀴의 수. 한 바퀴는 자리로 돌아가는 시간까지 16.4초쯤이다. */
@@ -98,7 +100,8 @@ async function round(name, value) {
     if (![none, cpu.report, gpu.report].every(({ scene }) => scene.place === place)) throw new Refused('정한 자리에서 달리지 않음: ' + none.scene.place);
     const of = (each, took, n) => { const span = plain(each.report)[n]; return span ? perFrame(each.report, each.time, took, [span]) : { parts: {} }; };
     const lap = n => sectionsOf(none, of(cpu, webOf(cpu), n), of(gpu, chipTime(gpu), n), n), rest = plain(none).slice(1);
-    return { sections: Array.from({ length: laps }, (_, i) => lap(i + 1)), first: lap(0), split: splitOf(rest.map(span => span.shares)), spread: spread(rest.flatMap(span => span.gaps)), work95: Math.max(...rest.map(span => spread(span.busies).p95)), mixing: lapValue(gpu.report, gpu.time, mixing(gpu.owners))(plain(gpu.report)[1]), meter: plain(none).every(({ done }) => done.meter), picture: none.picture, tracing: [['추적기 없음', none], ['Time Profiler', cpu.report], ['Metal System Trace', gpu.report], ['Allocations+Leaks', memory?.report]].filter(([, report]) => report).map(([called, report]) => ({ name: called, cpu: cpuOf(report) })) };
+    const judged = each => plain(each).slice(1), redraw = { main: redrawMain(judged(none)), webgl: redrawTook(judged(cpu.report), cpu.time, webOf(cpu)), gpu: redrawTook(judged(gpu.report), gpu.time, chipTime(gpu)) };
+    return { redraw, shade: shadesOf(rest, none.scene.legs.at(-1)[1]), sections: Array.from({ length: laps }, (_, i) => lap(i + 1)), first: lap(0), split: splitOf(rest.map(span => span.shares)), spread: spread(rest.flatMap(span => span.gaps)), work95: Math.max(...rest.map(span => spread(span.busies).p95)), mixing: lapValue(gpu.report, gpu.time, mixing(gpu.owners))(plain(gpu.report)[1]), meter: plain(none).every(({ done }) => done.meter), picture: none.picture, tracing: [['추적기 없음', none], ['Time Profiler', cpu.report], ['Metal System Trace', gpu.report], ['Allocations+Leaks', memory?.report]].filter(([, report]) => report).map(([called, report]) => ({ name: called, cpu: cpuOf(report) })) };
   }
   /** 한 장에 칩이 0.5ms 도 쓰지 않았으면 화면을 합치는 일만 칩이 하고 WebGL 은 CPU 가 그린 것으로 본다. */
   const lit = each => each.chip && Object.values(perFrame(each.report, each.time, chipTime(each)).parts).every(ms => ms >= .5);
@@ -128,13 +131,13 @@ async function round(name, value) {
     const look = await traced('gpu', 'look', build, { rounds: 1, escort: 0 }, 40); loops.push(...(readLoops(look.files) ?? []));
     const why = reasons(id, { machine: notes.machine = machine(), loopMs: loops[0] ?? Infinity, picture: look.report.picture, meter: plain(look.report)[0]?.done.meter, renderer: rendererOf({ soft: 0, gpuProcess: 1 }, lit(look) ? look.chip : undefined) });
     if (why.length) throw new Refused(why.join(' / '));
-    const whole = async (which, mark) => { const taken = await four(which, mark); return { taken, verdict: onDesk ? macVerdict(taken.sections) : verdictOf(id, taken.sections, await items(which, mark), { river }) }; };
+    const whole = async (which, mark) => { const taken = await four(which, mark); return { taken, verdict: onDesk ? macVerdict(taken.sections) : verdictOf(id, taken.sections, withShade(await items(which, mark), taken.shade), { river, redraw: taken.redraw }) }; };
     const before = base ? await whole(base, 'base-') : undefined, { taken: now, verdict } = await whole(build, ''), lines = [onDesk ? macSheet(verdict, now) : sheetOf(id, verdict, now)], check = 'floor/' + id + (river ? '-river' : '');
     if (!now.meter) verdict.pass = false;
     if (before) lines.push('', '견준 판 ' + base, onDesk ? macAdded(before.verdict, verdict) : addedOf(id, before.verdict, verdict));
     if (value('long') && verdict.pass) { const long = await bare('long', build, { rounds: longLaps }), all = plain(long), third = Math.floor(all.length / 3), of = spans => spread(spans.flatMap(span => span.gaps)); lines.push('', '10분 달리기(맥에서 잰 장 간격)', '| 때 | 장 | p50 | p95 | p99 | 가장 긴 장 | 이어서 끊긴 장 |', '| --- | --- | --- | --- | --- | --- | --- |', ...[['처음 3분의 1', all.slice(0, third)], ['마지막 3분의 1', all.slice(-third)], ['전체', all]].map(([called, spans]) => { const s = of(spans); return `| ${called} | ${s.frames} | ${s.p50} | ${s.p95} | ${s.p99} | ${s.max} | ${s.streak} |`; })); }
     const taken = { renderer: 'gpu', picture: now.picture, meter: now.meter, rounds: now.sections };
-    writeFileSync(join(folder, check.replace('/', '-') + '.json'), JSON.stringify({ check, verdict: verdict.runs.length && median(verdict.runs) >= (onDesk ? 60 : 40) ? 'pass' : 'fail', pass: verdict.pass, missing: verdict.missing, runs: verdict.runs, productionRuns: [], place, river, machine: notes.machine, ...onDesk ? { direct: taken } : { scaled: { bench: notes.machine, shortfall, ...taken }, parts: verdict.parts }, first: now.first, split: now.split, spread: now.spread, work95: now.work95, mixing: now.mixing, tracing: now.tracing }, null, 1));
+    writeFileSync(join(folder, check.replace('/', '-') + '.json'), JSON.stringify({ check, verdict: verdict.runs.length && median(verdict.runs) >= (onDesk ? 60 : 40) ? 'pass' : 'fail', pass: verdict.pass, missing: verdict.missing, runs: verdict.runs, productionRuns: [], place, river, machine: notes.machine, ...onDesk ? { direct: taken } : { scaled: { bench: notes.machine, shortfall, redraw: now.redraw, ...taken }, parts: verdict.parts }, first: now.first, split: now.split, spread: now.spread, work95: now.work95, mixing: now.mixing, tracing: now.tracing }, null, 1));
     writeFileSync(join(folder, 'sheet.md'), lines.join('\n') + '\n'); console.log(lines.join('\n'));
     code = verdict.pass ? 0 : 1;
   } catch (error) {

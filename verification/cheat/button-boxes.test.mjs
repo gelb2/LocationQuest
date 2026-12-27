@@ -98,7 +98,7 @@ test('극단시험이 도는 동안 치트 단추를 치우고 끝나면 되돌�
 test('건카메라가 비춘 장은 주소에 debug 가 없어도 안다', async t => {
   const { openMeter } = await loaded('gate/meter.js', { 'field/hook.js': 'export const field = {};' });
   let shown = false, sent = 0;
-  const renderer = { info: { render: {}, memory: {} }, render() { sent++; } }, battle = { step() {}, picture() { if (shown) { renderer.render({}); renderer.render({}); } } }, ends = [];
+  const renderer = { info: { render: {}, memory: {} }, shadowMap: { needsUpdate: false, render() {} }, render() { sent++; } }, battle = { step() {}, picture() { if (shown) { renderer.render({}); renderer.render({}); } } }, ends = [];
   const meter = openMeter({ renderer, battle, lifetime: { defer: work => ends.push(work) }, dimmed: () => false });
   t.after(() => { globalThis.cancelAnimationFrame ??= () => {}; for (const end of ends.reverse()) end(); });
   /** 한 장. 본 그림을 그린 뒤 건카메라를 그린다. */
