@@ -46,6 +46,13 @@
     }
     const near = [34, .36], top = [185, .95], want = name => !only || only === name;
     mark('열림'); say(); await sleep(8000);
+    // `far`면 같은 판에서 먼 화소의 짧은 식만 켬·끔·끔·켬으로 바꿔 가며 잰다. 끔은 섞기 시작하는 거리를 0으로 두는 것이라 셰이더의 갈림길은 남는다.
+    if (window.lqRun?.far) {
+      const paint = B.world.lighting.farPaint, whole = paint?.to; if (!paint) return tell({ ...told, complete: true, problem: '먼 화소의 짧은 식이 없는 판이다' });
+      told.fell = await fell(many); await sleep(6000);
+      for (const [view, at] of [['기본', near], ['탑뷰', top]]) { eye = at; await sleep(3000); for (const on of [true, false, false, true, true, false, false, true]) { paint.to = on ? whole : 0; await sleep(1500); await measure(`부순 뒤 ${view} 먼 화소 ${on ? '켬' : '끔'}`); } }
+      paint.to = whole; return tell({ ...told, complete: true });
+    }
     if (want('기본')) await measure('기본');
     if (want('탑뷰')) { eye = top; await sleep(3000); await measure('탑뷰'); eye = near; await sleep(1500); }
     if (many) { told.fell = await fell(many); say(); await sleep(6000); }
