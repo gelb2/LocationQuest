@@ -113,14 +113,14 @@ function posts(t) {
   }
   return { mesh, props, acts, counts, draw };
 }
-test('합친 소품은 160m보다 먼 칸만 보내지 않고, 게임의 잠은 그대로 둔다', t => {
+test('합친 소품은 112m보다 먼 칸만 보내지 않고, 게임의 잠은 그대로 둔다', t => {
   const at = posts(t), { asleep, boxes, count } = at.mesh.geometry.userData.spans, all = at.draw(), before = asleep.slice();
   assert.equal(all.length, 41 * 6);
   at.acts.add('propHalf'); at.props.changed();
   for (const x of [0, 100, 101]) {
     tankAt.value.set(x, 0, 0); at.props.frame();
-    const now = at.draw(), near = Array.from({ length: count }, (_, i) => i * 6).filter(b => Math.max(boxes[b] - x, 0, x - boxes[b + 3]) < 158);
-    assert.ok(now.length < all.length && now.every(spot => Math.abs(spot - x) < 160 + 62), `전차가 ${x}m`);
+    const now = at.draw(), near = Array.from({ length: count }, (_, i) => i * 6).filter(b => Math.max(boxes[b] - x, 0, x - boxes[b + 3]) < 110);
+    assert.ok(now.length < all.length && now.every(spot => Math.abs(spot - x) < 112 + 62), `전차가 ${x}m`);
     for (const b of near) assert.ok(now.includes(boxes[b]), `${boxes[b]}m에서 시작하는 칸`);
     assert.deepEqual(asleep, before);
   }
@@ -135,5 +135,5 @@ test('여럿 세운 소품은 꼭짓점에서 접고, 벽 물건과 멀리 보�
   assert.deepEqual([box('props'), box('cars', { range: [0, 120] }), box('props', { reserved: true }), box('props', { range: [190, 1e5] }), box('roofs')].map(mesh => takes(mesh.material, mesh)), [true, true, false, false, false]);
   const plain = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()); plain.name = 'props'; plain.layers.set(detailLayer);
   assert.equal(takes(plain.material, plain), false);
-  for (const { vertexShader } of [THREE.ShaderLib.standard, THREE.ShaderLib.basic]) assert.match(main(vertex(vertexShader)).trimEnd(), /#ifdef USE_INSTANCING\n {2}if \(distance\(.+cheatTank\.xz\) >= 160\.0\) gl_Position = vec4\(2\., 2\., 2\., 1\.\);\n#endif\n}$/);
+  for (const { vertexShader } of [THREE.ShaderLib.standard, THREE.ShaderLib.basic]) assert.match(main(vertex(vertexShader)).trimEnd(), /#ifdef USE_INSTANCING\n {2}if \(distance\(.+cheatTank\.xz\) >= 112\.0\) gl_Position = vec4\(2\., 2\., 2\., 1\.\);\n#endif\n}$/);
 });

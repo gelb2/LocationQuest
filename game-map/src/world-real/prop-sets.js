@@ -2,7 +2,7 @@
 // 종류마다의 인스턴스 메시와 그 버퍼. 고른 것을 적고, 점묘를 나아가게 하고, 경계 구를 채운 것에서 구한다.
 import * as THREE from 'three';
 import { fadeSeconds } from '../shared/draw-rules.js';
-import { detailLayer } from './detail-range.js';
+import { detailLayer } from './detail-range/names.js';
 import { touch } from './picture-size.js';
 import { orderThin } from './thin-parts.js';
 
