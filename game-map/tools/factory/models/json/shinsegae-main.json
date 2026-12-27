@@ -1,0 +1,96 @@
+{
+ "v": 1,
+ "name": "신세계백화점 본점 본관",
+ "landmark": "jongno-shinsegae-department-store-main-store",
+ "building": "gis_buildings/11140000004500",
+ "facing": 357.04,
+ "floors": 6,
+ "heightM": 27.48,
+ "table": [
+  {
+   "part": "본체",
+   "size": "60.8 × 52.2m, 처마 25.03m",
+   "finish": "회백색 돌, 왼쪽 진열창 여섯 칸과 오른쪽 다섯 칸",
+   "basis": "위키미디어 공용 Shinsegae Department Store in Seoul.jpg",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "분수대 쪽 둥근 모서리",
+   "size": "반지름 8.4m, 현관 유리 두 장과 위 네 줄마다 유리 세 장",
+   "finish": "굽은 발코니와 둥근 기둥 넷, 로마 숫자 시계, 新世界와 SHINSEGAE, 꽃무늬가 있는 발코니",
+   "basis": "위키미디어 공용 Shinsegae Department Store in Seoul.jpg와 레드닷 어워드 및 현관 근접 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "위층",
+   "size": "모서리 높이 26.7m, SHINSEGAE 글자 높이 1.07m",
+   "finish": "회백색 돌과 금색 금속 글자",
+   "basis": "위키미디어 공용 Shinsegae Department Store Main Store at night 01.JPG",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "서쪽 설비 높이 27.48m",
+   "finish": "녹회색 금속, 동쪽 통로",
+   "basis": "브이월드 항공 사진과 헤이팝 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옆 골목 쪽 끝",
+   "size": "창 네 줄",
+   "finish": "세로 창틀과 수평 덧살",
+   "basis": "포트래블 거리 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "서쪽 골목",
+   "size": "위층 여섯 칸과 아래 두 줄",
+   "finish": "처마 아래 유리와 세로 벽기둥",
+   "basis": "두 건물 사이의 거리 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "남쪽 뒷벽",
+   "size": "대장 외곽선",
+   "finish": "회백색 돌",
+   "basis": "사진 없음",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "1층 현관과 휜 간판 띠",
+   "size": "영문 글자 높이 약 0.5m, 띠의 돌출 폭 약 0.8m, 돌 까치발 넷과 등 여섯",
+   "finish": "회색 돌과 밝은 진열창 유리",
+   "basis": "현관에서 위를 본 사진 https://note.com/daisuke_n74/n/n76c5536432a4",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "shinsegae-main",
+   "at": [
+    125.31,
+    0,
+    224.27
+   ],
+   "turn": -3.09
+  }
+ ],
+ "ground": "지면 아래까지 벽체와 기단을 내려 경사지에서도 틈을 막는다."
+}

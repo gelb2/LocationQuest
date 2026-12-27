@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 지상역의 승강장과 지붕(world-real/street-rails.js). 8m 토막마다 체력이 있어 맞은 토막만 무너진다.
 // 땅에 선 토막은 건물처럼 전차를 막고, 고가 위의 토막은 밑으로 지나간다. 받치던 상판이 끊기면 함께 떨어진다.
+import { blank } from '../gpu-arrays.js';
 import { boxOf } from '../mapped/area-index.js';
 import { trackNames } from '../world-real/street-rails.js';
 import { gap, place, unplace } from './ground.js';
@@ -18,7 +19,7 @@ export function wireHalts(redraw) {
   const fallen = new Map(), crossed = new Set(), marks = wallDamage(), zero = new THREE.Vector3(), whole = new THREE.Group(), away = [0, 0, 0];
   /** 합친 메쉬에서 주인이 `id` 인 구간을 지운다. */
   function erase(tile, id) {
-    for (const { at, start, count } of tile.owned?.get(id) ?? []) if (at.array) { at.array.fill(0, start * 3, (start + count) * 3); at.addUpdateRange(start * 3, count * 3); at.needsUpdate = true; }
+    for (const { at, start, count } of tile.owned?.get(id) ?? []) blank(at, start * 3, count * 3);
   }
   function fall(b) {
     const { tile } = b;

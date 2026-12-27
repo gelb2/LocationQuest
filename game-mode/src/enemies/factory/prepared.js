@@ -23,10 +23,13 @@ export function preparedModels(paint) {
       // 준비가 겹쳐도 세 거리 단계가 모두 자신의 그림과 정점 배열을 사용한다.
       build(make) {
         if (!group.users.has(view)) throw new Error('이미 반납한 모형입니다.');
+        if (!view.tiers) throw new Error('이미 조립을 마친 모형입니다.');
         const before = group.current;
         group.current = view;
         try { return make(); } finally { group.current = before; }
       },
+      /** 거리 단계를 모두 조립한 뒤 부른다. 작업자가 보낸 정점 배열의 참조를 놓는다. 32기종을 두면 전투 내내 54MB다. */
+      settle() { view.tiers = this.tiers = undefined; },
       dispose() {
         if (!group.users.delete(view)) return;
         if (group.last === view) group.last = [...group.users].at(-1);

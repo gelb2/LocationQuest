@@ -2,6 +2,9 @@
 import { arrived, expect } from './arrivals.js';
 
 const waits = [250, 1000, 2500];
+const ahead = {}, addressOf = url => new URL(url, globalThis.location?.href ?? 'http://page.invalid/').href;
+/** 로딩에서 끝까지 받아 둔 파일이라고 적는다. 이 페이지가 다시 부르면 서버에 바뀌었는지 묻지 않고 브라우저에 둔 것을 쓴다. */
+export const receivedAhead = url => { ahead[addressOf(url)] = { cache: 'force-cache' }; };
 
 function pause(ms, signal) {
   return new Promise((resolve, reject) => {
@@ -29,7 +32,7 @@ export async function fetchAgain(url, options = {}) {
 }
 
 async function again(url, options) {
-  const { signal, fetcher = fetch, ...rest } = options;
+  const { signal, fetcher = fetch, ...given } = options, rest = { ...ahead[addressOf(url)], ...given };
   for (let turn = 0, stalled = false; ; turn++) {
     signal?.throwIfAborted();
     let reason;

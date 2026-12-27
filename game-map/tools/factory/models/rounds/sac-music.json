@@ -1,0 +1,38 @@
+[
+ {
+  "round": 1,
+  "part": "부채꼴 지붕",
+  "difference": "도로 쪽으로 지붕이 좁아지고 낮아진다. 바깥에 별도 처마가 있다.",
+  "photo": "https://data.si.re.kr/photo/06O04503Aa62000",
+  "before": "일반 건물 지붕에서 부채꼴 공연장과 옆동을 구별할 수 없었다.",
+  "after": "앞뒤 폭이 약 68m와 22m인 큰 지붕의 경사를 잡고 양옆 옥상에 채광부를 냈다.",
+  "view": "roof"
+ },
+ {
+  "round": 2,
+  "part": "음악광장 현관",
+  "difference": "바깥 유리 다섯 칸 양쪽에 로비 입구가 있고 윗벽 가운데에 세로창이 보인다.",
+  "photo": "https://mediahub.seoul.go.kr/archives/2000501",
+  "before": "현관이 긴 유리 한 줄로 보였고 윗창이 작았다.",
+  "after": "낮은 차양 아래 출입문 두 묶음과 유리 칸을 나눴다. 윗창과 둥근 두겁의 폭을 맞췄다.",
+  "view": "front"
+ },
+ {
+  "round": 3,
+  "part": "동쪽 모서리",
+  "difference": "처마 아래에 끝이 벌어지는 기둥과 둥근 장식 다섯 개가 있다. 모서리에서 낮은 유리 차양이 꺾인다.",
+  "photo": "https://mediahub.seoul.go.kr/archives/2000501",
+  "before": "처마 밑의 기둥 머리와 모서리 벽이 낮고 기둥 간격이 사진과 달랐다.",
+  "after": "기둥 사이를 약 11m로 맞추고 머리를 벌렸다. 돌벽 끝을 꺾어 낮은 출입구를 냈다.",
+  "view": "side"
+ },
+ {
+  "round": 4,
+  "part": "윗벽과 로비",
+  "difference": "광장에서 본 야간 조명은 윗벽 양쪽이 푸르고 입구가 노랗다.",
+  "photo": "https://www.ensembleintercontemporain.com/fr/concert/seoul-art-center-2023-04-26-19h30-seoul-art-center/",
+  "before": "처마 위쪽이 한 색이고 로비와 구분되지 않았다.",
+  "after": "둥근 윗벽 양끝에 푸른 빛을 더하고 로비의 유리와 처마 밑에 따뜻한 불을 켰다.",
+  "view": "night"
+ }
+]

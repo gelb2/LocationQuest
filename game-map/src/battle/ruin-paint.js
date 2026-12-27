@@ -6,16 +6,27 @@ import { facadeGrid } from '../mapped/facade-grid.js';
 import { paletteOf, styleOf } from '../world-real/factory/exterior.js';
 import { litTwin } from './merge.js';
 import { batches } from './scene.js';
+import { skipId } from './skip-id.js';
 import * as THREE from './three.js';
 
-/** 외벽 조각의 상자. 창 한 칸의 폭(2.4m)과 한 층의 높이가 실물 크기로 남도록 칸 수가 다른 세 가지를 둔다. */
+// 상자의 면마다 모서리 네 개를 쓴다. 창 한 칸(2.4m)·한 층의 무늬를 맞추는 UV만 폭별로 다르다.
+const box = new THREE.BoxGeometry(), { position, normal, uv } = box.attributes;
+const rim = new THREE.BufferAttribute(new Float32Array(uv.count * 3), 3);
+for (let i = 0; i < uv.count; i++) rim.setXYZ(i, 2, 2, .5);
 export const pieceGeos = [1, 2, 3].map(bays => {
-  const geometry = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), { uv } = geometry.attributes, count = uv.count, rim = new Float32Array(count * 3);
-  for (let i = 0; i < count; i++) { uv.setXY(i, uv.getX(i) * bays / facadeGrid.columns, uv.getY(i) / facadeGrid.rows); rim.set([2, 2, .5], i * 3); }
-  geometry.setAttribute('rim', new THREE.BufferAttribute(rim, 3));
+  const geometry = new THREE.BufferGeometry(), coords = new THREE.BufferAttribute(new Float32Array(uv.count * 2), 2);
+  for (let i = 0; i < uv.count; i++) coords.setXY(i, uv.getX(i) * bays / facadeGrid.columns, uv.getY(i) / facadeGrid.rows);
+  geometry.setIndex(box.index);
+  geometry.setAttribute('position', position);
+  geometry.setAttribute('normal', normal);
+  geometry.setAttribute('uv', coords);
+  geometry.setAttribute('rim', rim);
   geometry.computeBoundingSphere();
   return geometry;
 });
+// 세 폭이 상자를 함께 쓰면서 줄어든 도형 두 개의 UUID만큼 난수 차례를 넘긴다.
+skipId();
+skipId();
 export const pieceGeo = width => pieceGeos[Math.min(2, Math.max(0, Math.round(width / 2.4) - 1))];
 
 const wall = new Color(), dust = [.2, .187, .168];
@@ -32,7 +43,12 @@ export function ruinPaint(facades, cover) {
   // 이 재질들은 전투를 다시 만들어도 같은 것이다. 처음 색에서 셈해야 만들 때마다 더 어두워지지 않는다.
   for (const [mat, color] of rubbleColors) mat.color.copy(color).multiplyScalar(.5);
   // 파편은 인스턴스로 그린다. 외벽과 같은 값의 재질을 따로 두어 셰이더를 프레임마다 다시 고르지 않게 한다.
-  const shards = new Map(facades.map(mat => [mat, litTwin(mat)]));
+  // 서울의 여러 창 번호가 같은 마감 재질을 가리킨다. 같은 재질은 한 번만 복제한다.
+  const shards = new Map();
+  for (const mat of facades) {
+    if (shards.has(mat)) skipId();
+    else shards.set(mat, litTwin(mat));
+  }
   const trims = new THREE.MeshStandardMaterial({ name: 'Battle trims', vertexColors: true, roughness: .86 });
   trims.color.setScalar(1);
   cover?.prepare([trims, rubbleMat, exposedCoreMat, bldDmgMat, ...shards.values()]);

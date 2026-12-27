@@ -17,8 +17,10 @@ import { regionFiles } from './region-files.js';
 import { mapOverlay } from './overlay.js';
 import { lostTilesNotice } from './lost-tiles.js';
 import { movingCover } from './moving-cover.js';
+import { wholeWait } from './whole-wait.js';
 import { mapOpening } from './opening/index.js';
 import { nextStep } from './next-step.js';
+import { buttonStep } from '../world-real/camera/explore-zoom.js';
 import { regionFor } from './regions.js';
 import { cityFor } from './city.js';
 import { showCredit } from './credits.js';
@@ -95,6 +97,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   const overlay = mapOverlay(element('overlay'), () => modes.battle), field = battleStage({ store: tabStore, apart, cover: loadingCover });
   const moving = movingCover(element('overlay'), [host, controls, document.querySelector('.modes'), switcher, element('timeline')]);
   const lostTiles = lostTilesNotice(element('overlay'), () => map.renderer?.refetchTiles?.());
+  const standing = wholeWait({ away: back => modes.battle || boot?.looking || back && boot?.onScreen, cover: () => moving(() => overlay.show('3D 지도 여는 중'), files.keeping), also: () => files.keeping, uncover: overlay.hide });
   const plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan }), spare = chrome && seoul && !boot ? spareBoot() : undefined;
   // `together` 는 첫 지도를 만드는 동안 함께 받는 것, `flatSoon` 은 2D를 보이기 전에 3D를 먼저 세우는 중인지다.
   let together = {}, flatSoon = false, flatOpening;
@@ -150,7 +153,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
       if (explore.stops.selected >= 0) candidate.focus(landmarks[explore.stops.selected]);
       explore.stops.print(landmarks);
     },
-    shown, returned, whole,
+    shown, returned, whole: standing.whole,
     uncover() {
       overlay.hide();
       if (boot?.choice) queueMicrotask(() => modes.accept(boot.choice));
@@ -186,7 +189,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     } });
   const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, apart, day, button: switcher, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside, home() { if (spare) (boot ??= spare.mount()).choose = modes.accept; return boot; } } }), { visits } = modes;
+    page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside, boarding: standing.hurry, boarded: () => standing.calm(map.renderer, map.signal), home() { if (spare) (boot ??= spare.mount()).choose = modes.accept; return boot; } } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await Promise.all([plan.prepare(scene, { index: map.index, signal, phase: boot.phase }), prefetch.battle(signal), files.keep(explore.titles.region.id, signal)]);
@@ -208,7 +211,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   async function prepareBattle(scene, signal, left) {
     await Promise.all([
       together.operation, together.files,
-      scene.mode?.prepareBattle().catch(error => { if (!signal.aborted) { field.broke(); console.error(error); } }),
+      scene.mode?.prepareBattle(() => standing.chosen).catch(error => { if (!signal.aborted) { field.broke(); console.error(error); } }),
     ]);
     if (left()) await never();
     await Promise.all([together.starts, together.flat, music]);
@@ -264,14 +267,6 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     if (!keep) host.dataset.mode = next;
     rename();
   }
-  /** 보이는 조각이 모두 설 때까지 기다린다. 다 세우지 못해도 선 것까지로 지도를 연다. `back` 은 만들어 둔 지도라 덮은 막이 없다. 기다릴 때만 덮고, 그동안 지도와 단추를 잠근다. 옮긴 구역의 2D 자료도 이 막 안에서 받는다. */
-  async function whole(scene, signal, { back, left }) {
-    if (modes.battle || boot?.looking || back && boot?.onScreen) return;
-    try { await Promise.all([scene.whole?.(back && moving(() => overlay.show('3D 지도 여는 중'), files.keeping), signal), files.keeping]); }
-    catch (error) { if (!signal.aborted) console.error(error); }
-    if (left?.()) await never();
-    if (back && !signal.aborted) overlay.hide();
-  }
   /** 2D 뒤에 남겨 둔 3D 지도로 돌아왔다. */
   function returned({ places: { landmarks } }, keep) {
     explore.stops.clear(); explore.stops.print(landmarks);
@@ -288,6 +283,8 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     switcher.hidden = false;
     switcher.onclick = () => modes.press(seoul);
     addEventListener('lq:argos-resortie', ({ detail }) => modes.resortie(detail.operation, detail.failed));
+    // 결산 판이 떠 있는 동안 탐색의 첫 그림을 준비해, 나가기를 누른 뒤에 기다리지 않게 한다.
+    addEventListener('lq:argos-leaving', ({ detail: { to } }) => { const mode = map.renderer?.mode; if (to && to !== 'resortie') mode?.readyExplore?.(); else mode?.dropExplore?.(); });
     addEventListener('lq:argos-leave', ({ detail: { to, ...panel } }) => modes.leave(to, panel));
     addEventListener('popstate', () => {
       if (plan.open) document.querySelector('dialog.argos-operation[open]')?.close();
@@ -310,7 +307,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     flatSoon = false;
     modes.look(button.dataset.mode);
   });
-  for (const [id, press] of Object.entries({ 'zoom-in': map => map.zoom(1.2), 'zoom-out': map => map.zoom(1 / 1.2), reset: map => map.reset(), 'close-view': map => map.detailView() }))
+  for (const [id, press] of Object.entries({ 'zoom-in': map => map.zoom(buttonStep), 'zoom-out': map => map.zoom(1 / buttonStep), reset: map => map.reset(), 'close-view': map => map.detailView() }))
     element(id).addEventListener('click', () => { if (map.renderer) press(map.renderer); });
 
   if (boot) {

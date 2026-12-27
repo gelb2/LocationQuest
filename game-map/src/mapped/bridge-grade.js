@@ -1,7 +1,8 @@
 import { areaIndex, boxOf } from './area-index.js';
 import { bridgeRails } from './bridge-details.js';
-import { withDeckRoads } from './deck-roads.js';
-import { containsPoint } from './polygon-coverage.js';
+import { drain } from '../world-real/steps.js';
+import { deckRoadSteps } from './deck-roads.js';
+import { containsAt, containsPoint } from './polygon-coverage.js';
 import { roadIsFootpath } from './road-roles.js';
 
 const reach = 24, sunk = .04, tuck = 1.6, shoulder = 7;
@@ -10,27 +11,31 @@ const smooth = value => {
   return t * t * (3 - 2 * t);
 };
 
-function ringDistance(ring, x, z, nearest) {
+// 가장 가까운 변까지의 거리 제곱과 그 두 성분. 변마다 거리를 구하지 않고 제곱끼리 견준 뒤 마지막에 한 번 구한다.
+let least, leastX, leastZ;
+function nearRing(ring, x, z) {
   for (let index = 1; index < ring.length; index++) {
-    const from = ring[index - 1], ax = from[0], az = from[1], dx = ring[index][0] - ax, dz = ring[index][1] - az, length = dx * dx + dz * dz;
-    const part = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length)) : 0;
-    nearest = Math.min(nearest, Math.hypot(x - ax - part * dx, z - az - part * dz));
+    const from = ring[index - 1], to = ring[index], ax = from[0], az = from[1], dx = to[0] - ax, dz = to[1] - az, length = dx * dx + dz * dz;
+    const part = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length)) : 0, offX = x - ax - part * dx, offZ = z - az - part * dz, away = offX * offX + offZ * offZ;
+    if (away < least) { least = away; leastX = offX; leastZ = offZ; }
   }
-  return nearest;
 }
 
 // 전투 중 매 프레임 수백 번 부른다. 부를 때마다 외곽선 목록을 만들지 않는다.
 export function edgeDistance(shape, x, z) {
-  let nearest = ringDistance(shape.ring, x, z, Infinity);
-  for (let i = 0; i < shape.holes.length; i++) nearest = ringDistance(shape.holes[i], x, z, nearest);
-  return nearest;
+  least = leastX = leastZ = Infinity;
+  nearRing(shape.ring, x, z);
+  for (let i = 0; i < shape.holes.length; i++) nearRing(shape.holes[i], x, z);
+  return Math.hypot(leastX, leastZ);
 }
 
 /** 상판의 자료 번호. 국토지리정보원 교량 면은 `id`에만 있다. */
 export const deckKey = deck => deck.sourceId ?? deck.id;
 
 /** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 높이를 맞추고, 올린 다리에 이어진 고가를 함께 올리고, 차도에 선 교각을 옮기고, 진입로, 끊긴 상판 사이를 잇는 상판, 고가 끝에 이어진 길의 둑과 올리지 못한 다리 밑으로 낮춘 도로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
-export function withBridges(data, { drop = [], level = {}, rise, ramps = [], banks = [], dips = [], piers, links, roads } = {}) {
+export const withBridges = (...args) => drain(bridgeDataSteps(...args));
+
+export function* bridgeDataSteps(data, { drop = [], level = {}, rise, ramps = [], banks = [], dips = [], piers, links, roads } = {}) {
   const settle = decks => decks.filter(deck => !drop.includes(deckKey(deck))).map(deck => level[deckKey(deck)] === undefined ? deck : { ...deck, deckY: level[deckKey(deck)] });
   data.mobility.bridges = settle(data.mobility.bridges);
   if (data.edge?.bridges) data.edge.bridges = settle(data.edge.bridges);
@@ -41,7 +46,7 @@ export function withBridges(data, { drop = [], level = {}, rise, ramps = [], ban
   data.ramps = ramps;
   data.dips = dips;
   data.banks = banks;
-  return roads ? withDeckRoads(data, roads) : data;
+  return roads ? yield* deckRoadSteps(data, roads) : data;
 }
 
 /** 미리 구운 진입로(tools/geography/bridge-decks.mjs): `[반폭, x, z, 높이, …]`(cm). 거리 자료가 없는 도로와 좁은 다리도 상판 높이로 잇는다. */
@@ -74,14 +79,17 @@ function overRamps(ramps, x, z, height, sink = false) {
   let sum = 0, total = 0, most = 0;
   for (const { half, path, box, most: reach, slant } of ramps) {
     if (x < box[0] || x > box[2] || z < box[1] || z > box[3]) continue;
-    let nearest = Infinity, level = 0;
+    let nearest = Infinity, bound = Infinity, level = 0;
     for (let i = 3; i < path.length; i += 3) {
       const ax = path[i - 3], az = path[i - 2], dx = path[i] - ax, dz = path[i + 1] - az, length = dx * dx + dz * dz;
       const part = length ? ((x - ax) * dx + (z - az) * dz) / length : 0, t = part < 0 ? 0 : part > 1 ? 1 : part;
       // 진입로의 두 끝 너머로는 번지지 않는다.
       if ((i === 3 && part < -.02) || (i === path.length - 3 && part > 1.02)) continue;
-      const away = Math.hypot(x - ax - t * dx, z - az - t * dz);
-      if (away < nearest) { nearest = away; level = path[i - 1] + (path[i + 2] - path[i - 1]) * t; }
+      const offX = x - ax - t * dx, offZ = z - az - t * dz;
+      // 제곱이 뚜렷이 큰 변은 거리를 구하지 않고 지난다.
+      if (offX * offX + offZ * offZ > bound) continue;
+      const away = Math.hypot(offX, offZ);
+      if (away < nearest) { nearest = away; bound = away * away * (1 + 1e-9); level = path[i - 1] + (path[i + 2] - path[i - 1]) * t; }
     }
     if (sink && level > height) level = height;
     const slope = Math.min(reach, 1.5 + Math.abs(level - height) * slant), weight = 1 - smooth((nearest - half) / slope);
@@ -102,21 +110,29 @@ export function bridgeGrade(data) {
     const under = areaIndex([...mobility.bikePaths, ...mobility.roads.filter(roadIsFootpath)].filter(path => path.ring.some(point => containsPoint(deck, point))));
     return { deck, ends, under, box: boxOf(deck, reach) };
   });
-  const onStreet = areaIndex(street.roadSurfaces), around = [[0, 0], [2.4, 0], [-2.4, 0], [0, 2.4], [0, -2.4]];
+  const onStreet = areaIndex(street.roadSurfaces), around = [0, 0, 2.4, 0, -2.4, 0, 0, 2.4, 0, -2.4];
+  /** 점과 둘레 네 점 가운데 차도에 든 몫. */
+  const streetShare = (x, z, wide) => {
+    let on = 0;
+    for (let i = 0; i < around.length; i += 2) if (onStreet(x + around[i] * wide, z + around[i + 1] * wide)) on++;
+    return on / 5;
+  };
+  const atEnd = (ends, x, z) => { for (let i = 0; i < ends.length; i++) if (edgeDistance(ends[i], x, z) < tuck) return true; return false; };
   const rampsAt = rampsNear(ramps), dipsAt = rampsNear(dips), banksAt = rampsNear(banks);
   return {
     boxes: [...decks, ...ramps, ...banks, ...dips].map(({ box }) => box),
     over: ground => (x, z) => {
       let height = ground(x, z);
-      for (const { deck, ends, under: below, box: [west, north, east, south] } of decks) {
-        if (x < west || x > east || z < north || z > south) continue;
+      for (let i = 0; i < decks.length; i++) {
+        const { deck, ends, under: below, box } = decks[i];
+        if (x < box[0] || x > box[2] || z < box[1] || z > box[3]) continue;
         const distance = edgeDistance(deck, x, z);
         if (distance > reach) continue;
         // Under the deck the bank is kept for a short way, so no gap opens at its end.
-        const under = containsPoint(deck, [x, z]);
-        if (under && (distance > tuck || !ends.some(end => edgeDistance(end, x, z) < tuck))) continue;
+        const under = containsAt(deck, x, z);
+        if (under && (distance > tuck || !atEnd(ends, x, z))) continue;
         if (below(x, z) && !onStreet(x, z)) continue;
-        const share = around.filter(([dx, dz]) => onStreet(x + dx * (under ? 1.5 : 1), z + dz * (under ? 1.5 : 1))).length / around.length;
+        const share = streetShare(x, z, under ? 1.5 : 1);
         if (!share) continue;
         const weight = under ? 1 : smooth(share * 1.7) * (1 - smooth((distance - 1.5) / (reach - 1.5)));
         // 서울은 도로망에서 이어지는 길만 진입로로 올린다. 상판보다 훨씬 낮은 길은 다리 밑을 지난다.

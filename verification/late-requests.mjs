@@ -1,26 +1,26 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// 투입 검사의 `모든 길`이 쓴다. 로딩 막이 걷힌 뒤 처음 나간 요청을 길과 단추마다 적는다.
+// 투입 검사의 `모든 길`이 쓴다. 로딩 막이 걷힌 뒤 서버에서 내려받은 파일을 길과 단추마다 적는다. 브라우저에 둔 것을 읽은 요청은 서버가 본문을 보내지 않아 들지 않는다(kept-build.mjs).
 import assert from 'node:assert/strict';
 import { leaveBattle } from './leave-battle.mjs';
 
-/** 막이 걷힌 뒤에도 나가도 되는 요청: 달리거나 둘러보는 자리의 지도 조각(낱개와 묶음), 서버에 알리는 요청, 주소가 바뀔 때 브라우저가 스스로 다시 묻는 탭 아이콘. 출발지 묶음(`starts/`)은 로딩에서 받아야 하므로 들지 않는다. */
+/** 막이 걷힌 뒤에도 받아도 되는 것: 달리거나 둘러보는 자리의 지도 조각(낱개와 묶음), 서버에 알리는 요청, 주소가 바뀔 때 브라우저가 스스로 다시 묻는 탭 아이콘. 출발지 묶음(`starts/`)은 로딩에서 받아야 하므로 들지 않는다. */
 export const allowedLate = path => path === '/icon.svg' || path.startsWith('/api/') || /\/cities\/[a-z-]+\/(?:tiles|buildings\/meshes|flight|wide|rest)\/-?\d+_-?\d+/.test(path);
 
 /** `veils` 는 막이 덮이고 걷힌 때 [시각, 덮였는지]의 차례다. 그때 덮여 있었으면 참이다. */
 export const covered = (veils, at) => veils.findLast(([time]) => time <= at)?.[1] ?? true;
 
-/** 막이 걷힌 뒤 나간 요청을 단추마다 모은다. 옮기는 막 안에서 받아도 되는 단추(`behind`)만 덮인 동안의 요청을 뺀다. */
+/** 막이 걷힌 뒤의 것을 단추마다 모은다. `sent` 는 `{ path, at, bytes }` 이고, 옮기는 막 안에서 받아도 되는 단추(`behind`)만 덮인 동안의 것을 뺀다. */
 export function lateRequests(sent, veils, stages) {
   const found = [];
-  for (const { path, at } of sent) {
+  for (const { path, at, bytes } of sent) {
     const stage = stages.findLast(one => one.at <= at);
     if (!stage || allowedLate(path) || stage.behind && covered(veils, at)) continue;
-    found.push([stage.name, path]);
+    found.push(bytes === undefined ? [stage.name, path] : [stage.name, path, bytes]);
   }
   return found;
 }
 
-/** 페이지의 막과 요청을 본다. 여는 순서를 돌고 나서 `late()` 를 읽는다. */
+/** 페이지의 막과 요청을 본다. 여는 순서를 돌고 나서 `late()` 를 읽는다. `late(보낸 것)` 은 서버가 적은 것을, 인수가 없으면 브라우저가 부른 요청을 모두 가른다. */
 export async function watchRequests(page) {
   const sent = [], veils = [], stages = [];
   await page.exposeFunction('lqVeil', (at, on) => { veils.push([at, on]); });
@@ -51,7 +51,7 @@ export async function watchRequests(page) {
     open, veils, stages, sent,
     /** 여기부터 나간 요청은 `name` 의 것이다. 처음 여는 단계는 막이 걷힌 때부터 센다. */
     stage(name, behind = false) { stages.push({ name, at: Date.now(), behind }); },
-    late: () => lateRequests(sent, veils, stages),
+    late: (served = sent) => lateRequests(served, veils, stages),
   };
 }
 
@@ -68,7 +68,7 @@ export const journeys = {
   '동네 옮기기': async go => { await go.load('/?city=seoul&region=jongno&view=3d&'); await go.move('홍대'); await go.view('2d'); await go.view('3d'); },
 };
 
-/** 길 하나를 새 페이지에서 돌고 막이 걷힌 뒤의 요청을 돌려준다. */
+/** 길 하나를 새 페이지에서 돈다. 막이 걷힌 뒤의 것은 돌려준 값의 `late` 로 읽는다. */
 export async function takeJourney(page, origin, name) {
   const watch = await watchRequests(page), rest = () => page.waitForTimeout(idle);
   const fighting = () => page.waitForFunction(() => document.body.hasAttribute('data-battle') && window.__battle?.field.clock > 0 && !document.querySelector('.argos-operation[open]') && !document.querySelector('#mode-switch[aria-busy=true]'), null, { timeout: 90000 });

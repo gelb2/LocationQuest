@@ -33,8 +33,8 @@ export function skyL65Mall(lib, place = {}) {
 
   function mall() {
     const low = 8.4, left1 = 5, mid = 23.5, gap = 25.8, high = 37.3, S = 55;
-    // 속심과 밑바닥.
-    m.box(1, W - 1, low, mid - .2, -S + .6, -1, core, 'fblrtu'); m.box(1, 58, gap, high - .4, split, -1, core, 'fblrtu'); m.box(1, W - 1, -3, low, -S + .6, -9, core, 'fblr');
+    // 속심과 밑바닥. 처마 밑판, 오른쪽 유리와 같은 자리에 오는 면은 그리지 않는다.
+    m.box(1, W - 1, low, mid - .2, -S + .6, -1, core, 'fblrt'); m.box(1, 58, gap + .02, high - .4, split, -1, core, 'fbltu'); m.box(1, W - 1, -3, low, -S + .6, -9, core, 'fblr');
     // 아래 덩어리: 왼쪽부터 x 88까지 접힌 판, 그 아래 평판, 오른쪽 유리 상자.
     folded(front, 0, 88, 10.8, mid, 0, (u, y) => u < 84 - (mid - y) * .4);
     cladding(m, front, 0, W, low, 10.8, 0, { color: silver, bay: 1.85, row: 2.4, seam: '#a3a19b', finish: steel }); cladding(m, front, 0, 32, left1, low, 0, { color: silver, bay: 1.85, row: 1.7, seam: '#a3a19b', finish: steel }); m.leaf(front, [[32, left1, 0], [38, low, 0], [32, low, 0]], silver, steel); deck(m, front, 0, 32, left1, -9, 0, '#8b8c8a', matt, -1); cladding(m, front, 88, 90.5, 10.8, mid, 0, { color: silver, bay: 1.25, row: 4.2, finish: steel }); cladding(m, front, 103.2, W, 10.8, mid, 0, { color: silver, bay: 1.6, row: 4.2, finish: steel });
@@ -63,7 +63,7 @@ export function skyL65Mall(lib, place = {}) {
   /** 랜드마크타워: 세로 흰 날, 위아래에서 비스듬히 끝나는 굵은 날, 앞뒤를 가르는 홈, 기울어진 꼭대기. */
   function tower() {
     const x0 = -.7, x1 = x0 + towerW, z0 = back, z1 = split, storey = 3.6, top = x => 180 - (x - x0) / towerW * 11.5, body = 160, notch = [19, 23.6];
-    m.box(x0 + .5, x1 - .5, 0, body, z0 + .5, z1 - .5, core, 'fblrtu');
+    m.box(x0 + .5, x1 - .5, 0, body, z0 + .5, z1 - .5, core, 'fblru');
     // 앞뒤 벽: s가 1이면 광장 쪽, -1이면 선로 쪽.
     for (const s of [1, -1]) {
       const f = s > 0 ? at(z1) : rear(z0), U = x => s * x, y0 = s > 0 ? 23.5 : 0, span = (a, b) => [U(a), U(b)].sort((p, q) => p - q);

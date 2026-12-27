@@ -1,0 +1,70 @@
+[
+ {
+  "round": 2,
+  "part": "처마판",
+  "difference": "기둥이 얇고 넓은 처마판까지 곧게 선다. 처마 위에 창 달린 옥상층이 없다",
+  "photo": "ko.wikipedia 국회의사당 문서의 정면 사진(Korea_National_Assembly_01.jpg, Seoul-National.Assembly-02.jpg), 1975년 우표",
+  "before": "옥상층 5m",
+  "after": "삭제"
+ },
+ {
+  "round": 2,
+  "part": "기단",
+  "difference": "기단이 낮다",
+  "photo": "ko.wikipedia 국회의사당 문서의 정면 사진(Korea_National_Assembly_01.jpg, Seoul-National.Assembly-02.jpg), 1975년 우표",
+  "before": "6m",
+  "after": "3.5m"
+ },
+ {
+  "round": 2,
+  "part": "돔",
+  "difference": "작은 창이 둘러진 흰 북 위의 옅은 청록 돔, 꼭대기 장식 없음",
+  "photo": "ko.wikipedia 국회의사당 문서의 정면 사진(Korea_National_Assembly_01.jpg, Seoul-National.Assembly-02.jpg), 1975년 우표",
+  "before": "지름 64m, 짙은 청록, 장식 있음",
+  "after": "지름 51m, 옅은 청록, 장식 없음"
+ },
+ {
+  "round": 2,
+  "part": "정면 가운데",
+  "difference": "높은 청동 살창과 낮은 현관, 글자 없음",
+  "photo": "ko.wikipedia 국회의사당 문서의 정면 사진(Korea_National_Assembly_01.jpg, Seoul-National.Assembly-02.jpg), 1975년 우표",
+  "before": "문 셋과 「국회」",
+  "after": "살창과 현관"
+ },
+ {
+  "round": 3,
+  "part": "열주와 처마",
+  "difference": "정면에서 기둥이 짧고 먼 모형에서는 각이 지나치게 두드러졌다.",
+  "photo": "https://www.ohmynews.com/NWS_Web/View/img_pg.aspx?CNTN_CD=IE002290600",
+  "before": "기둥 몸통 26.5m, 밑반지름 1.7m, 먼 모형은 삼각기둥",
+  "after": "두 모형 모두 팔각기둥 24개를 두고 높이 32.5m, 밑반지름 1.91m, 정면 간격 20.1m로 맞췄다. 처마의 위아래를 꺾었다.",
+  "view": "front"
+ },
+ {
+  "round": 4,
+  "part": "돔과 발치",
+  "difference": "지붕 중심에 놓인 돔이 사진과 기록에 비해 작았다.",
+  "photo": "https://biz.chosun.com/en/en-society/2026/02/24/6U4PTMY6PJHBPDPJWIPCDUQWO4/",
+  "before": "돔 밑지름 51m",
+  "after": "밑지름 64m인 곡면을 놓고 그 아래에 세로 창을 둘렀다.",
+  "view": "corner"
+ },
+ {
+  "round": 5,
+  "part": "옆벽과 뒷벽의 유리창",
+  "difference": "멀리서 한 층의 창이 짧은 점이나 띠로 합쳐졌다.",
+  "photo": "https://issuefeed.dcinside.com/content/2200599",
+  "before": "창틀을 합친 먼 벽",
+  "after": "먼 거리에도 폭 약 1.5m, 높이 약 3.4m로 보이는 창을 양옆과 뒤까지 여섯 줄로 놓았다.",
+  "view": "back"
+ },
+ {
+  "round": 6,
+  "part": "돔 아래 벽과 살창",
+  "difference": "낮은 시점에서 돔 아래 흰색 벽이 많이 보이고 청동 살창은 어두웠다.",
+  "photo": "https://www.ohmynews.com/NWS_Web/View/img_pg.aspx?CNTN_CD=IE002290600",
+  "before": "돔 아래벽 위쪽 51.6m, 창 맨 아래 49.14m",
+  "after": "위쪽 50.56m, 창 맨 아래 47.04m로 내리고 살창에 비치는 빛을 높였다.",
+  "view": "front"
+ }
+]

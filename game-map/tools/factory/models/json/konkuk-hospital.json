@@ -1,0 +1,78 @@
+{
+ "v": 1,
+ "name": "건국대학교병원",
+ "landmark": "seongsu-konkuk-university-medical-center",
+ "building": "gis_buildings/11215000057840",
+ "facing": 200.6,
+ "floors": 13,
+ "heightM": 56.7,
+ "table": [
+  {
+   "part": "병동",
+   "size": "76.6×27.7m, 13층",
+   "finish": "흰 판과 가로창",
+   "basis": "건물대장과 건국대 전경",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옆면",
+   "size": "가운데 폭 약 14m",
+   "finish": "검은 살과 푸른 유리",
+   "basis": "도로 모서리",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "차량 통로",
+   "size": "폭 약 16m, 높이 15.4m",
+   "finish": "석재 기둥과 천장",
+   "basis": "병원 전후 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "유리동",
+   "size": "상단 29.7m와 26.6m",
+   "finish": "청회색 유리, 환기살",
+   "basis": "공용과 데일리메디",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현관",
+   "size": "전면 약 22m",
+   "finish": "대각 지지대와 유리 차양",
+   "basis": "건국대 학교법인",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "후문",
+   "size": "약 17m 높이의 네 층",
+   "finish": "흰 판, 세로창, 유리",
+   "basis": "뒤편 진입로",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "konkuk-hospital",
+   "at": [
+    428.99,
+    0,
+    -315.81
+   ],
+   "turn": -0.359538
+  }
+ ],
+ "ground": "조각 건물의 바닥 높이에 놓는다."
+}

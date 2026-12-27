@@ -1,6 +1,7 @@
 // 정본: [고가도로와 다리](../../../design/TERRAIN-DATA-CANON.md#고가도로와-다리)
-import { areaIndex, boxIndex } from './area-index.js';
+import { areaIndex, boxIndex, boxOf } from './area-index.js';
 import { containsPoint } from './polygon-coverage.js';
+import { drain } from '../world-real/steps.js';
 
 export const deckDepth = { viaduct: 1.8, bridge: .82 };
 
@@ -60,10 +61,12 @@ export function railDeckAt(made, margin = 1.5) {
 
 /** 고가 선로 밑의 역사는 상판 밑면까지만 선다. 건물 자료의 높이는 승강장 지붕까지 잰 값이다. */
 function lowerStations(buildings, rail) {
-  const under = undersides({ strips: rail });
+  const under = undersides({ strips: rail }), decks = rail.map(strip => ({ ring: sections(strip).flatMap(({ l, r }) => [l, r]) })).filter(({ ring }) => ring.length).map(deck => boxOf(deck));
   for (const item of buildings) {
     if (!item.ring) continue;
-    const xs = item.ring.map(([x]) => x), zs = item.ring.map(([, z]) => z), west = Math.min(...xs), north = Math.min(...zs), wide = Math.max(...xs) - west, deep = Math.max(...zs) - north;
+    const [west, north, east, south] = boxOf(item), wide = east - west, deep = south - north;
+    // 상판에 닿지 않는 건물 수백 채는 상자만 보고 지난다.
+    if (!decks.some(box => west <= box[2] && east >= box[0] && north <= box[3] && south >= box[1])) continue;
     if (under(west + wide / 2, north + deep / 2) === undefined && item.ring.every(([x, z]) => under(x, z) === undefined)) continue;
     let inside = 0, below = 0, low = Infinity;
     for (let i = .5; i < 8; i++) for (let k = .5; k < 8; k++) {
@@ -86,19 +89,24 @@ export const groundRoads = (roads, made) => !made ? roads : roads.filter(onGroun
 
 /** Puts a tile's viaducts in its data: the roads they carry are no longer streets of the ground, nor the flat slabs that stood for some of them,
  * and no lamp, pole or street tree grows through a deck. The page and the worker both use it. */
-export function withViaducts(data, made) {
+export const withViaducts = (...args) => drain(viaductRecordSteps(...args));
+
+export function* viaductRecordSteps(data, made) {
   if (!made) return data;
   const under = undersides(made), stays = onGround(made), rail = made.strips.filter(strip => strip.rail), fits = high => ({ point, baseY, heightM }) => { const deck = under(...point); return deck === undefined || deck > baseY + (heightM ?? high) + .4; };
   data.viaducts = made;
   data.mobility.roads = groundRoads(data.mobility.roads, made);
   data.mobility.bridges = data.mobility.bridges.filter(stays);
   if (data.edge?.bridges) data.edge.bridges = data.edge.bridges.filter(stays);
+  yield;
   data.street.lamps = data.street.lamps.filter(fits(8));
   data.street.signals = data.street.signals.filter(fits(8));
+  yield;
   data.vegetation.trees = data.vegetation.trees.filter(fits(9));
   // `noFoot`은 거리 층에 있지만 원자료로 확인되지 않아 세우지 않는 육교의 번호다(tools/geography/invented-bridges.json).
   const invented = new Set(made.noFoot);
   data.street.footbridges = [...(data.street.footbridges ?? []).filter(item => !invented.has(item.id)), ...made.footbridges];
+  yield;
   if (rail.length) lowerStations(data.structures.buildings, rail);
   return data;
 }

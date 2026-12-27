@@ -1,0 +1,17 @@
+{ "v": 1, "model": "st-nicholas-orthodox-cathedral", "rounds": [
+  { "round": 1, "fixes": [
+    {"part":"지붕","seen":"평지붕 상자다","photo":"ox-3","from":"평지붕","to":"초록 돔과 활꼴 지붕 넷"},
+    {"part":"벽","seen":"일반 외벽 무늬다","photo":"ox-3","from":"네모 창","to":"벽돌 아치 벽감과 흰 판"},
+    {"part":"종탑","seen":"없다","photo":"ox-3","from":"없음","to":"네 면 아치 종탑"}
+  ] },
+  { "round": 2, "fixes": [
+    {"part":"십자가","seen":"사진보다 크다","photo":"ox-3","from":"폭 1.3m","to":"폭 .95m"},
+    {"part":"현관 뒤 기둥","seen":"사진에 없다","photo":"ox-3","from":"기둥 두 줄","to":"앞 기둥 한 줄"},
+    {"part":"종탑 자리","seen":"사진보다 오른쪽이다","photo":"ox-3","from":"(-9, 13.2)","to":"(-8.8, 13.1), 폭 3m"}
+  ] },
+  { "round": 3, "fixes": [
+    {"part":"옆마당","seen":"바닥과 난간이 없다","photo":"ox-3","from":"없음","to":"바닥 .6m와 쇠 난간"},
+    {"part":"모자이크","seen":"얼굴이 비었다","photo":"ox-1","from":"살색 면","to":"눈썹, 눈, 수염, 어깨띠의 십자"},
+    {"part":"박공 벽감","seen":"얕다","photo":"ox-3","from":"깊이 .4m","to":"깊이 .5m"}
+  ] }
+] }

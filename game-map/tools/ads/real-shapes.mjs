@@ -9,10 +9,16 @@ import { applyBuildingSettings, markRidges, partsHash } from '../../src/mapped/b
 import { tileLayers, tileScene } from '../../src/mapped/load-tiles.js';
 import { recordedWorks } from '../../src/mapped/record-cover.js';
 import { overRoad } from '../../src/mapped/over-road.js';
+import { containsPoint } from '../../src/mapped/polygon-coverage.js';
 import { assembleBuildingDetails } from '../../src/world-real/building-details.js';
 import { assembleBuildings } from '../../src/world-real/buildings.js';
 import { facadePropSteps, streetIndex } from '../../src/world-real/facade-props.js';
 import { partsModel } from '../../src/world-real/factory/index.js';
+import { faithSights } from '../../src/world-real/factory/models/sights/index-faith.js';
+import { hotel4 } from '../../src/world-real/factory/models/sights/index-hotel4.js';
+import { large } from '../../src/world-real/factory/models/sights/index-large.js';
+import { modernSights } from '../../src/world-real/factory/models/sights/index-modern.js';
+import { palaces } from '../../src/world-real/factory/models/sights/index-palace.js';
 import { pilotisItems } from '../../src/world-real/factory/pilotis.js';
 import { assembleGroundFloors } from '../../src/world-real/ground-floor.js';
 import { hanokPlans } from '../../src/world-real/hanok.js';
@@ -52,7 +58,14 @@ class Soup {
   children = [];
 }
 
-/** 조각의 건물마다 실제로 서는 모양. `shapeOf(item)`은 `{ kind, body, signs }`(9칸마다 삼각형 하나)이고, 지도에 서지 않는 건물이면 undefined다. */
+// 광고를 걸지 않는 건물(SKY-ADS-CANON.md): 종교 건물과 국가유산(no-ads.mjs가 뽑은 목록), 사진대로 지은 명소·호텔 전용 모형, 교회·절·한옥으로 지은 명소.
+const noAds = JSON.parse(readFileSync(new URL('./seoul-no-ads.json', import.meta.url), 'utf8')), sacred = new Set([...noAds.faith, ...noAds.heritage]);
+const portraits = new Set([faithSights, modernSights, hotel4, palaces, large].flatMap(Object.keys)).add('hamilton-hotel'), solemn = new Set(['church', 'temple', 'faith', 'hanok']);
+/** 문화재지정구역 안인가. `point`는 중부원점 좌표(동, 북)다. */
+const zones = noAds.zones.flat().map(([ring, ...holes]) => ({ ring, holes, box: [0, 1].flatMap(axis => [Math.min(...ring.map(point => point[axis])), Math.max(...ring.map(point => point[axis]))]) }));
+export const designated = point => zones.some(zone => point[0] >= zone.box[0] && point[0] <= zone.box[1] && point[1] >= zone.box[2] && point[1] <= zone.box[3] && containsPoint(zone, point));
+
+/** 조각의 건물마다 실제로 서는 모양. `barred(item)`은 광고를 걸지 않는 건물인지 답한다. `shapeOf(item)`은 `{ kind, body, signs }`(9칸마다 삼각형 하나)이고, 지도에 서지 않는 건물이면 undefined다. */
 export function tileShapes(root, data) {
   const { terrainAt } = tileGrounds(data), buildings = data.structures.buildings;
   const plans = seoulPlans(data, terrainAt), owned = new Set(standsIn(plans, buildings));
@@ -62,7 +75,8 @@ export function tileShapes(root, data) {
   for (const { rings, shells, floor } of plans) if (rings && shells) for (const item of buildings.filter(({ id }) => shells.some(shell => shell.id === id))) {
     const middle = ring => [0, 1].map(k => ring.reduce((sum, point) => sum + point[k], 0) / ring.length), gap = ring => Math.hypot(middle(ring)[0] - item.point[0], middle(ring)[1] - item.point[1]);
     const ring = rings.reduce((a, b) => gap(b) < gap(a) ? b : a), [first, last] = [ring[0], ring.at(-1)];
-    Object.assign(item, { ring: Math.hypot(first[0] - last[0], first[1] - last[1]) < .01 ? ring : [...ring, first], baseY: floor });
+    // `plot`은 건물 자료의 윤곽. 땅에 까는 천은 모형과 자료의 윤곽을 모두 피한다.
+    Object.assign(item, { plot: item.ring, ring: Math.hypot(first[0] - last[0], first[1] - last[1]) < .01 ? ring : [...ring, first], baseY: floor });
   }
   const cache = new Map();
   let streets;
@@ -103,8 +117,13 @@ export function tileShapes(root, data) {
     for (const [[ax, ay, az], [bx, by, bz]] of texts) { const [a, b, c, d] = [[ax, ay, az], [bx, ay, bz], [bx, by, bz], [ax, by, az]].map(([x, y, z]) => [x, y + item.baseY, z]); soup.signs.push(...a, ...b, ...c, ...a, ...c, ...d); }
     return { kind: 'parts', body: Float32Array.from(soup.body), signs: Float32Array.from(soup.signs) };
   }
+  const bars = new Map();
   return {
     absent, owned,
+    barred(item) {
+      if (!bars.has(item.id)) { const hash = partsHash(item.settings); bars.set(item.id, sacred.has(item.sourceId) || !!hash && unpack(join(root, 'buildings/models', hash + '.json')).ops?.some(({ op, id, args }) => op === 'module' && (portraits.has(id) || solemn.has(args?.type)))); }
+      return bars.get(item.id);
+    },
     shapeOf(item) {
       if (absent.has(item.id)) return undefined;
       if (!cache.has(item.id)) { const hash = partsHash(item.settings); cache.set(item.id, owned.has(item.id) ? landmark(item) : hash ? parts(item, hash) : plain(item)); }

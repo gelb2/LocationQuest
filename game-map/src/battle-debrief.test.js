@@ -81,14 +81,14 @@ function battle() {
 const button = (dialog, say) => dialog.all().find(node => node.dataset.say === say);
 /** `at` 은 누름을 가르는 시계다. 판이 뜬 뒤 0.35초 안의 누름은 앞 화면을 두 번 누른 것이다. */
 function panel({ returning = false, plans = [{ id: 'long', label: '긴 길' }], armory, resortie, at } = {}) {
-  const parent = new Element(), halts = [], sorties = [], leaves = [];
+  const parent = new Element(), halts = [], sorties = [], leaves = [], soons = [];
   let closeArmory;
   const navigation = { plans, activePlan: 'long', returning, nextSortie: () => ({ plan: 'short' }) };
   const debrief = mountDebrief({ parent, field, navigation, halt: on => halts.push(on),
     armory: armory ?? (() => new Promise(done => { closeArmory = done; })), resortie: resortie ?? (operation => sorties.push(operation)),
-    leave: (to, given) => leaves.push([to, given]), taps: at ? tapGuard(at) : { press() {}, changed() {}, accepts: () => true } });
+    soon: to => soons.push(to), leave: (to, given) => leaves.push([to, given]), taps: at ? tapGuard(at) : { press() {}, changed() {}, accepts: () => true } });
   const [dialog] = parent.children;
-  return { debrief, dialog, navigation, halts, sorties, leaves, closeArmory: () => closeArmory(), parent };
+  return { debrief, dialog, navigation, halts, sorties, leaves, soons, closeArmory: () => closeArmory(), parent };
 }
 const lap = () => page.dispatchEvent(Object.assign(new Event('lq:argos-loop'), { detail: { count: 1 } }));
 const tick = () => new Promise(done => setImmediate(done));
@@ -243,6 +243,23 @@ test('고른 단추를 누르면 준비하는 동안 판이 남고, 화면이 �
   assert.ok(!dialog.open && halts.at(-1) === false);
   leaves[2][1].failed(missed);
   assert.ok(!dialog.open, '전투가 끝났으면 판을 띄우지 않는다');
+  debrief.dispose();
+});
+
+test('나가기의 판이 뜨면 지도에 알리고, 닫히면 거둔다. 도착의 판은 알리지 않는다', () => {
+  battle();
+  const { debrief, dialog, soons, leaves } = panel();
+  debrief.start({ fresh: true });
+  debrief.abort('explore');
+  assert.deepEqual(soons, ['explore']);
+  press(dialog, '닫기');
+  assert.deepEqual(soons, ['explore', undefined]);
+  lap();
+  assert.equal(soons.length, 2);
+  debrief.abort('explore');
+  press(dialog, '자유모드로 둘러보기');
+  leaves[0][1].over();
+  assert.deepEqual(soons.slice(2), ['explore', undefined]);
   debrief.dispose();
 });
 

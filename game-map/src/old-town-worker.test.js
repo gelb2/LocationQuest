@@ -1,5 +1,6 @@
 // 정본: [이어진 지도](../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { Group, MeshStandardMaterial } from 'three';
 import { ownership } from './world-real/geometry.js';
@@ -77,4 +78,10 @@ test('한옥 벽은 다른 부재에 늘 가려지는 면만 빼고, 기둥·보
   const bays = 3 + 2 + 3 + 2, corners = 8, middle = bays - 4;
   const triangles = 4 * 2 + corners * 10 + middle * 8 + 4 * 6 + bays * 8 + 4 * 6;
   assert.equal(position.count / 3, triangles);
+});
+
+test('전용 모형이 선 한옥은 일반 한옥으로 겹쳐 그리지 않는다', async () => {
+  assert.equal(townRequest(page, ground, [], undefined, ['over-road', 'home']).own.has('home'), true);
+  const source = await readFile(new URL('./world-real/tile-world.js', import.meta.url), 'utf8');
+  assert.match(source, /townRequest\(data, terrainAt, halls, village, \[\.\.\.tile\.unbuilt \?\? \[\], \.\.\.partIds\]\)/);
 });

@@ -1,5 +1,6 @@
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import { BufferAttribute, Color, Group } from 'three';
+import { areaIndex } from '../mapped/area-index.js';
 import { districtPalette } from '../mapped/spatial.js';
 import windows from './factory/windows.json' with { type: 'json' };
 import { pilotisItems, pilotisSteps } from './factory/pilotis.js';
@@ -16,6 +17,12 @@ import { cellSpans, packGroupSteps } from './part-spans.js';
 
 // Metres of wall under a tile's edge, where the far ground beyond lies lower than it.
 export const tileSkirt = 30;
+
+/** 조각의 땅을 자른 변에 다는 벽(`terrainSteps`). 물 안인지는 변에서 5cm 안쪽에서 본다. */
+export function tileEdge({ manifest: { anchor, bounds: [west, north, east, south] }, elevation: { waterY }, surface }) {
+  const water = areaIndex(surface.water), within = (value, low, high) => Math.max(low + .05, Math.min(high - .05, value));
+  return { shift: anchor, waterY, skirt: tileSkirt, wet: (x, z) => Boolean(water(within(x, west, east), within(z, north, south))) };
+}
 
 /** The arrays of a mesh's geometry, ready to go to the page without a copy. */
 function arrays(mesh) {
@@ -77,7 +84,7 @@ function packShells(meshes) {
 function shapesOf(data, replaced, town, packed) {
   const { approach, terrainAt, roadAt } = tileGrounds(data), [west, north, east, south] = data.manifest.bounds;
   const inside = (x, z) => x >= west && x < east && z >= north && z < south;
-  const ground = drain(terrainSteps(data.elevation, { key: 'ground' }, approach, undefined, inside, { shift: data.manifest.anchor, waterY: data.elevation.waterY, skirt: tileSkirt }));
+  const ground = drain(terrainSteps(data.elevation, { key: 'ground' }, approach, undefined, inside, tileEdge(data)));
   const meshes = [], cars = [], group = { add: mesh => meshes.push(mesh), cars };
   const key = (kind, count) => Array.from({ length: count }, (_, index) => ({ key: kind + ' ' + index }));
   const skip = new Set(replaced);

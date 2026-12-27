@@ -1,0 +1,69 @@
+{
+ "v": 1,
+ "name": "한양대학교 역사관",
+ "landmark": "seongsu-hanyang-university-seoul-campus",
+ "building": "gis_buildings/11200000510640",
+ "facing": 289.51,
+ "floors": 5,
+ "heightM": 21.08,
+ "table": [
+  {
+   "part": "역사관",
+   "size": "남북 70m",
+   "finish": "석재",
+   "basis": "한양대 역사관 기록",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "양 끝",
+   "size": "전체 폭 약 18m",
+   "finish": "마감석과 경사지붕",
+   "basis": "11200000510640",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "중간 지붕",
+   "size": "44m, 삼각 지붕창 여덟 개",
+   "finish": "녹색 지붕",
+   "basis": "브이월드와 한양대 정면",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현관",
+   "size": "기둥 여섯 개와 발코니",
+   "finish": "밝은 석재",
+   "basis": "광장과 모서리 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "원형 잔디밭",
+   "size": "현관에서 29m, 사자상 한 마리",
+   "finish": "석재와 잔디",
+   "basis": "광장과 항공사진",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "hanyang-history",
+   "at": [
+    -57.21,
+    0,
+    -166.28
+   ],
+   "turn": -1.91131
+  }
+ ],
+ "ground": "조각 건물의 바닥 높이에 놓는다."
+}

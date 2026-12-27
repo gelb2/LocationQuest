@@ -11,7 +11,7 @@ import { squareSteps } from './detail-range/squares.js';
 import { crowdWarming } from './detail-range/warm.js';
 import { drain } from './steps.js';
 
-export { detailLayer, detailNames, detailReach, skywardLayer } from './detail-range/names.js';
+export { detailHeight, detailLayer, detailNames, detailReach, highAbove, skywardLayer } from './detail-range/names.js';
 export { cutIntoSquares, squareSteps } from './detail-range/squares.js';
 
 const tiny = new Set(['Sleepers', 'Utility poles', 'Street boxes', 'Shelter glass', 'Signal light']);

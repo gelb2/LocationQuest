@@ -312,6 +312,7 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
   const shrink = pass(shrinkShader, { source: value(picture.texture), texel: value(new THREE.Vector2()) });
   // Measuring tools compare models without the air and the final grade: the picture as drawn, tone-mapped only.
   const rawPass = pass('varying vec2 at; uniform sampler2D picture; void main() { gl_FragColor = texture2D(picture, at);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}', { picture: value(picture.texture) }, { toneMapped: true });
+  const ends = { above: drawReach, street: drawReach };
   let laid = false, settledAt = 0;
   let wet = false, plain = false, part = 2, raw = false, over;
   const quad = new FullScreenQuad(), size = new THREE.Vector2();
@@ -322,6 +323,27 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     quad.material = material;
     renderer.setRenderTarget(target);
     quad.render(renderer);
+  }
+  /** 공기와 반사, 빛 번짐을 얹어 화면에 옮긴다. `above` 는 위에서 보는 모습이다. 젖은 길의 반사는 위에서 볼 때 늘 검어서 그리지 않는다. */
+  function finish(above, output, glowing = true) {
+    shared.overview.value = above;
+    const end = above ? ends.above : ends.street;
+    filmPass.uniforms.reach.value.set(end * hazeFrom, end);
+    if (!cache.on) draw(airPass, air);
+    const mirrored = filmPass.uniforms.mirrors.value = wet && !plain && !above;
+    if (mirrored) {
+      shared.toScreen.value.copy(shared.toWorld.value).invert();
+      draw(mirrorPass, mirror);
+    }
+    if (glowing) draw(shrink, glow);
+    draw(filmPass, output);
+  }
+  /** 앞서 옮긴 화면 위에 `share` 만큼 덮어 그린다. 섞는 방식만 바꾸므로 셰이더를 다시 엮지 않는다. */
+  function cover(share, work) {
+    const { autoClear } = renderer;
+    Object.assign(filmPass, { blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneMinusConstantAlphaFactor, blendAlpha: share });
+    renderer.autoClear = false;
+    try { work(); } finally { renderer.autoClear = autoClear; filmPass.blending = THREE.NormalBlending; }
   }
   function fitCombat() {
     const divisor = Math.max(4, part);
@@ -393,7 +415,8 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       mist.value.z = settleMist(mist.value.z, ground, at - settledAt);
       settledAt = at;
     },
-    reach(end) { filmPass.uniforms.reach.value.set(end * hazeFrom, end); },
+    /** 위에서 보는 모습과 땅에서 보는 모습(`street`)이 안개로 덮는 끝. 바뀌는 동안에는 두 모습을 함께 그린다. */
+    reach(end, street = end) { ends.above = end; ends.street = street; },
     /** `false` shows the picture without air, mirrors, glow and grade. */
     post(on) { raw = !on; },
     /** 다 그린 화면 위에 덧그릴 것. 전투의 적 표시와 조준 상자가 쓴다. */
@@ -437,19 +460,13 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
       camera.updateMatrixWorld();
       shared.toWorld.value.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
       shared.eye.value.copy(camera.position);
-      shared.overview.value = !camera.isPerspectiveCamera || camera.userData.mapAerial === true;
+      const above = !camera.isPerspectiveCamera || camera.userData.mapAerial === true, { mapShare: share } = camera.userData;
       airPass.uniforms.seconds.value = seconds;
       airPass.uniforms.spread.value = camera.projectionMatrix.elements[5] / 2;
       airPass.uniforms.shadowMap.value = sun.shadow.map.depthTexture;
       filmPass.uniforms.overviewCorners.value = cache.on ? 0 : .45;
-      if (!cache.on) draw(airPass, air);
-      const mirrored = filmPass.uniforms.mirrors.value = wet && !plain && camera.isPerspectiveCamera;
-      if (mirrored) {
-        shared.toScreen.value.copy(shared.toWorld.value).invert();
-        draw(mirrorPass, mirror);
-      }
-      draw(shrink, glow);
-      draw(filmPass, output);
+      finish(above && share === undefined, output);
+      if (above && share !== undefined) cover(share, () => finish(true, output, false));
       over?.(renderer);
     },
     dispose() {

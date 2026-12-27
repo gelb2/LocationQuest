@@ -7,17 +7,29 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { hashId } from '../mapped/spatial.js';
 import { wallOf } from '../world-real/factory/exterior.js';
 import { isPilotis } from '../world-real/factory/pilotis.js';
-import { bindPiece, eachPiece, releaseCuts } from './cut.js';
+import * as cuts from './cut.js';
 import { clearedKey } from './ground.js';
 import { siteMost } from './ruin-lay.js';
 import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
 import { pieceGeo, pieceGeos } from './ruin-paint.js';
+import { ruinWalls, wallIndices } from './ruin-walls.js';
 import { batches } from './scene.js';
 import { skipId } from './skip-id.js';
 import * as THREE from './three.js';
 import { battleWork } from './work.js';
 
-export function ruinRubble(mats, paint) {
+export function ruinRubble(mats, paint, inReach) {
+  // 개별 조각을 읽는 장면에는 절단 칸을 쓰고, 묶어 그리는 장면에는 남은 벽의 전용 칸을 둔다.
+  const bank = batches.prepareWalls?.(() => {
+    const shape = cuts.blank('wall', wallIndices / 2), depth = new THREE.BufferGeometry();
+    shape.setAttribute('coverOwner', new THREE.BufferAttribute(new Uint16Array(wallIndices / 2), 1));
+    shape.boundingSphere = depth.boundingSphere = new THREE.Sphere();
+    for (const attr of Object.values(shape.attributes)) attr.setUsage(THREE.DynamicDrawUsage);
+    for (const geo of [shape, depth]) geo.setIndex(new THREE.BufferAttribute(new Uint32Array(wallIndices), 1).setUsage(THREE.DynamicDrawUsage));
+    const materials = [...new Set(mats.facades)];
+    return ruinWalls(new THREE.Mesh(shape, materials), new THREE.Mesh(depth, materials[0]), inReach,
+      () => ({ bounds: new THREE.Box3(), ball: new THREE.Sphere() }));
+  });
   // 잔해 벽 한 칸의 꺾은 점 셋(거리, 높이)과 삼각형 둘의 모서리.
   const bend = new Float64Array(6);
   const helper = new THREE.Object3D();
@@ -28,7 +40,7 @@ export function ruinRubble(mats, paint) {
     if (!b.rubbleMesh) return;
     const data = b.rubbleMesh.userData;
     groundParts.clear(data);
-    releaseCuts(data);
+    if (bank) bank.release(data); else cuts.releaseCuts(data);
   }
   const spanOf = (ring, i) => Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]), baysOf = span => Math.max(1, Math.round(span / 2.4));
   /** 남은 벽의 버텍스 수. 한 칸(2.4m)에 삼각형 넷이다. 1층이 뚫린 필로티에는 남는 벽이 없다. */
@@ -87,9 +99,12 @@ export function ruinRubble(mats, paint) {
     const corners = next - wall.first;
     work.seal(wall, corners);
     at[0] = b.x; at[1] = b.baseY; at[2] = b.z;
-    if (walls) eachPiece(wall, mats.facades[style], at, mesh => {
+    if (walls && bank && corners) {
+      skipId();
+      bank.put(b, grp.userData, wall, mats.facades[style]);
+    } else if (walls && !bank) cuts.eachPiece(wall, mats.facades[style], at, mesh => {
       mesh.position.set(at[0], at[1], at[2]);
-      bindPiece(mesh, null, grp.userData);
+      cuts.bindPiece(mesh, null, grp.userData);
     }, 'wall');
     work.rewind(mark);
     if (corners) skipId();
@@ -146,18 +161,19 @@ export function ruinRubble(mats, paint) {
    */
   function reserve() {
     const sites = 128, most = sites * siteMost;
-    groundParts = batches.rubblePool(most);
+    groundParts = batches.rubblePool(most, inReach, bank);
     for (const geometry of pieceGeos) for (const mat of paint.shards) batches.reserve(geometry, mat, 48, true, false, most);
     for (const cast of [true, false]) {
-      batches.reserve(debrisGeo, rubbleMat, 512, cast, false, cast ? most : 512);
-      batches.reserve(debrisGeo, exposedCoreMat, 256, cast, false, cast ? most : 256);
+      // 콘크리트, 골조, 철근은 128곳이 모두 같은 재질을 쓴다. 첫 묶음 한 번에 모으고 그 이상은 공용 여분을 쓴다.
+      batches.reserve(debrisGeo, rubbleMat, 512, cast, false, cast ? most : 512, sites * looseChunks);
+      batches.reserve(debrisGeo, exposedCoreMat, 256, cast, false, cast ? most : 256, sites * (12 + 7));
       batches.reserve(debrisGeo, bldDmgMat, 256, cast);
       batches.reserve(debrisGeo, winMat, 64, cast);
-      batches.reserve(rebarGeo, rebarMat, 512, cast, false, cast ? most : 512);
+      batches.reserve(rebarGeo, rebarMat, 512, cast, false, cast ? most : 512, sites * ruinBars);
     }
     // 바닥 잔해 전체가 한 묶음에 몰려도 모자라지 않는 수에, 멈춘 다른 파편의 몫을 더했다.
     batches.preparePages(96);
     return groundParts;
   }
-  return { build, clear, sweep, reserve, wallSize };
+  return { build, clear, sweep, reserve, wallSize, bank };
 }

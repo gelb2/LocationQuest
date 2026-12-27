@@ -19,6 +19,7 @@ export function exploreView({ world, ground, cameras, places, marks, light, samp
     reset() {
       sample.place('전체');
       cameras.reset();
+      places.leave(cameras.target);
       light.relight();
       sample.label();
     },
@@ -38,6 +39,7 @@ export function exploreView({ world, ground, cameras, places, marks, light, samp
     view: () => cameras.state,
     restore(state) {
       cameras.restore(state);
+      if (cameras.overhead) places.leave(cameras.target);
       light.relight();
     },
     route(points) {

@@ -19,6 +19,7 @@ import { updateShown } from './shown.js';
 import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/factory/unit.js';
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
 import { copyOf, levelsOf, recycleCopies } from './unit-copy.js';
+import { returnSources } from './unit-sources.js';
 import { dropOnUpload, sceneLifetime } from '../webgl-resources.js';
 export { gunDetail } from './unit-copy.js';
 
@@ -162,6 +163,8 @@ export function stockUnits(renderer, models, prepare) {
     measure(spec, 'fusedMaterial', at);
     const unit = await runSteps(template(kind, spec, fused, model), spec);
     if (!unit || stopped) return;
+    returnSources(model.tiers, unit.root);
+    model.settle();
     const free = await runSteps((function* () {
       const copies = [];
       for (let i = 0; i < capacity[kind]; i++) {

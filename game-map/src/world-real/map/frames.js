@@ -61,7 +61,8 @@ export function mapFrames({ world, tiles, cameras, flight, warm, gate, light, pi
       // 막 뒤에서 도착하는 움직임을 다 써 버리지 않게 한다.
       else if (!gate.veiled) cameras.update(now);
       // Water, cars and people move, so every frame is drawn unless motion is reduced.
-      if (!gate.veiled && (gate.stale || !reduced || session?.redraw)) picture.draw(now, marks, casting);
+      // 나가기를 누른 뒤에는 멈춘 전투의 마지막 그림을 둔 채 그 시간을 준비에 쓴다.
+      if (!gate.veiled && !mode()?.leaving && (gate.stale || !reduced || session?.redraw)) picture.draw(now, marks, casting);
       worked = performance.now() - began;
       if ((spare.growing || tiles) && !cameras.flying && !warm.busy) spare.step(began, gap, pace);
       // 바쁜 프레임이 이어져도 조각과 거리 세부가 숨은 상태로 남지 않게 한다.

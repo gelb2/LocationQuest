@@ -1,7 +1,7 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // 빌드의 마지막 단계: 첫 화면이 내려다보는 조각과 작전 화면에서 고르는 출발지 12곳의 조각을 조각마다 묶음 하나로 이어 붙인다.
 // flight/, starts/, wide/에 <조각>-<해시>.bin으로 적고, tiles/index.json의 flight, starts, wide에 이름을 넣는다. wide는 전투의 둘레가 넓은 데스크톱만 받는다.
-// 동네를 옮길 때 쓰는 모든 구역의 목록·고도·장소는 lists/ 의 묶음 하나로 잇고 index.json의 lists에 이름을 넣는다.
+// 동네를 옮길 때 쓰는 모든 구역의 목록·고도·장소와 둘레의 목록은 lists/ 의 묶음 하나로 잇고 index.json의 lists에 이름을 넣는다.
 // 조각과 건물의 파일 이름은 같은 빌드의 목록에서 읽는다. 파일을 고치는 단계가 모두 끝난 뒤에 돌린다.
 //   node game-map/tools/pack-flight.mjs <빌드한 cities/seoul 폴더>
 import { createHash } from 'node:crypto';
@@ -25,12 +25,12 @@ function layerNamed(root, plain, size) {
   return [packed && plain + '.gz', (!packed || readFileSync(join(root, plain + '.gz')).length > size) && plain].filter(Boolean);
 }
 
-/** 조각 지도가 구역마다 읽는 파일. 지도가 부르는 이름과 같다(mapped/load-scene.js loadRegionPlaces). */
+/** 동네를 옮길 때 지도가 구역마다 먼저 읽는 파일. 지도가 부르는 이름과 같다(mapped/load-scene.js loadRegionPlaces, holdScene). */
 export function listFiles(root) {
   const folder = join(root, 'data');
   return (existsSync(folder) ? readdirSync(folder).sort() : []).filter(id => existsSync(join(folder, id, 'manifest.json'))).flatMap(id => {
-    const { layers } = JSON.parse(readFileSync(join(folder, id, 'manifest.json')));
-    return [`data/${id}/manifest.json`, ...['elevation', 'places'].flatMap(name => layerNamed(root, `data/${id}/${layers[name].file}`, layers[name].bytes))];
+    const { layers } = JSON.parse(readFileSync(join(folder, id, 'manifest.json'))), ring = `rings/${id}/manifest.json`;
+    return [`data/${id}/manifest.json`, ...['elevation', 'places'].flatMap(name => layerNamed(root, `data/${id}/${layers[name].file}`, layers[name].bytes)), ...existsSync(join(root, ring)) ? [ring] : []];
   });
 }
 

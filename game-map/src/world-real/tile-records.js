@@ -1,11 +1,11 @@
 // 정본: [웹 구조](../../../WEB-ARCHITECTURE-CANON.md)
 // 서울 조각의 자료에 고가·터널·차로·다리·건물 설정의 기록을 맞춘다. 형상을 만들기 전에 한 번 한다.
 import { buildingSettingsSteps, markRidges, withEdits } from '../mapped/building-settings.js';
-import { withBridges } from '../mapped/bridge-grade.js';
+import { bridgeDataSteps } from '../mapped/bridge-grade.js';
 import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
 import { withRoadPaving } from '../mapped/road-paving.js';
-import { withTunnels } from '../mapped/tunnel-mouths.js';
-import { withViaducts } from '../mapped/viaducts.js';
+import { tunnelRecordSteps } from '../mapped/tunnel-mouths.js';
+import { viaductRecordSteps } from '../mapped/viaducts.js';
 import { namsanTowerFrom, prepareNamsanBuildings } from './buildings.js';
 import { towerSite } from './street-buildings/namsan-tower.js';
 
@@ -14,15 +14,17 @@ export function* tileRecordSteps(tile, { files, grid, draft }) {
   const { data } = tile;
   // What the viaducts carry is taken off the ground before anything reads the streets (tools/geography/viaducts.py).
   const viaducts = files.loadViaducts(tile.id);
-  if (viaducts) withViaducts(data, viaducts);
+  if (viaducts) { yield* viaductRecordSteps(data, viaducts); yield; }
   data.tunnels = true;
   data.tunnelPaving = files.loadTunnelPaving(tile.id);
   data.tunnelRecords = files.loadTunnelRecords(tile.id);
-  withTunnels(data, data.tunnelPaving, data.tunnelRecords);
+  yield* tunnelRecordSteps(data, data.tunnelPaving, data.tunnelRecords);
+  yield;
   data.lanePaving = lanePavingOf(tile.id);
   withLanePaving(data, data.lanePaving);
   data.settledBridges = files.loadBridges(tile.id);
-  withBridges(data, data.settledBridges);
+  yield* bridgeDataSteps(data, data.settledBridges);
+  yield;
   data.roadPaving = files.loadRoadPaving(tile.id);
   withRoadPaving(data, data.roadPaving);
   // The tiles around the summit tower keep the corrections of the Namsan survey (namsan-heights, namsan-outlines) until the settings replace them.

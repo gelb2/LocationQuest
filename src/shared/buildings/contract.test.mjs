@@ -145,6 +145,13 @@ test('정의하지 않은 항목과 잘못된 모양은 거절', () => {
   assert.equal(checkSettings({ v: 1 }).ok, true);
 });
 
+test('다른 모형에 들어간 건물에는 대표 건물의 번호만 적는다', () => {
+  const part = 'gis_buildings/11140000088410';
+  assert.equal(checkSettings({ v: 1, part }).ok, true);
+  assert.deepEqual(checkSettings({ v: 1, part: '구세군' }).errors, [{ path: 'part', code: 'type' }]);
+  assert.deepEqual(checkSettings({ v: 1, part, signs: [] }).errors, [{ path: 'part', code: 'overlap' }]);
+});
+
 test('층 범위는 층수 안에서만', () => {
   const doc = (floors, to) => ({ v: 1, facts: { floors }, facade: { levels: [{ from: 1, to }] } });
   assert.equal(checkSettings(doc(4, 4)).ok, true);

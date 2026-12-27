@@ -14,6 +14,7 @@ const settling = 5;
 
 /** `rubble` 은 잔해(ruin-rubble.js), `regrow(b, walls)` 는 한 채의 잔해를 놓는 일이다. */
 export function ruinLayer(rubble, regrow) {
+  const { bank } = rubble;
   const fresh = [];   // 조각은 섰고 잔해는 아직 놓지 않은 건물
   const short = [];   // 잔해(`rubbleMesh`)나 벽(`unwalled`)의 자리를 못 받은 건물
   const away = (b, x, z) => (b.x - x) * (b.x - x) + (b.z - z) * (b.z - z);
@@ -44,13 +45,15 @@ export function ruinLayer(rubble, regrow) {
     return true;
   }
   /** 남은 벽이 들어갈 칸을 비운다. */
-  function seatWalls(x, z, b, margin = 0) {
-    const size = roomFor('wall', rubble.wallSize(b));
+  function seatWalls(x, z, b, margin = 0, falling = false) {
+    const count = rubble.wallSize(b);
+    const size = bank ? bank.slotsFor(count) : roomFor('wall', count);
     while (size > 0) {
-      if (roomFor('wall', size, true)) return true;
-      const far = farthest(x, z, size);
-      if (!far || !nearer(b, far, x, z, margin)) return false;
-      releaseCuts(far.rubbleMesh.userData);
+      if (bank ? bank.spare() >= size : roomFor('wall', size, true)) return true;
+      const far = farthest(x, z, bank ? 1 : size);
+      if (!far || !falling && !nearer(b, far, x, z, margin)) return false;
+      if (bank) bank.release(far.rubbleMesh.userData);
+      else releaseCuts(far.rubbleMesh.userData);
       far.unwalled = true;
       wait(far);
     }
@@ -67,7 +70,11 @@ export function ruinLayer(rubble, regrow) {
     open(b) { fresh.push(b); },
     /** 새로 선 조각의 잔해를 놓는다. 자리가 모자라면 (x, z)에서 가까운 것부터 놓는다. */
     lay(x, z) {
-      const easy = field.groundParts && field.groundParts.spare() >= fresh.length * siteMost && roomFor('wall', 1, true) >= fresh.length;
+      let easy = field.groundParts && field.groundParts.spare() >= fresh.length * siteMost;
+      if (easy && bank) {
+        let free = bank.spare();
+        for (const b of fresh) if ((free -= bank.slotsFor(rubble.wallSize(b))) < 0) { easy = false; break; }
+      } else if (easy) easy = roomFor('wall', 1, true) >= fresh.length;
       if (easy) for (const b of fresh) { b.unwalled = false; regrow(b, true); }
       else {
         fresh.sort((a, b) => away(a, x, z) - away(b, x, z));
@@ -77,7 +84,13 @@ export function ruinLayer(rubble, regrow) {
       fresh.length = 0;
     },
     /** 막 무너진 건물은 언제나 잔해를 받는다. */
-    fell(b) { b.unwalled = false; seat(tankRoot.position.x, tankRoot.position.z); return rubble.build(b); },
+    fell(b) {
+      const { x, z } = tankRoot.position;
+      seat(x, z);
+      b.unwalled = Boolean(bank) && !seatWalls(x, z, b, 0, true);
+      if (b.unwalled) wait(b);
+      return rubble.build(b, !b.unwalled);
+    },
     /** 달리는 동안 자리를 못 받은 건물 가운데 가까운 한 채씩 놓는다. 한 번 부를 때 한 채다. */
     tend(x, z) {
       let bare, plain;

@@ -2,6 +2,7 @@
 // 다리를 교각 자리에서 칸으로 나눈다. 칸마다 자리·크기·체력을 갖는다.
 import { boxOf } from '../mapped/area-index.js';
 import { bridgeRails, deckThickness } from '../mapped/bridge-details.js';
+import { footSpanCount, walksOver } from '../mapped/footbridges.js';
 import { rubbleMat } from '../../../game-mode/src/world/buildings.js';
 import { isLasting } from './strip-shape.js';
 import { upright } from './wall-damage.js';
@@ -38,6 +39,8 @@ export function spansOf(tile, deck, sites, fall) {
   const [ox, oz] = tile.offset, ring = deck.ring.map(([x, z]) => [x + ox, z + oz]), rails = bridgeRails(deck, tile.data.surface.water), way = [...rails].sort((a, b) => lengthOf(b) - lengthOf(a))[0];
   let dir = [1, 0];
   if (way) { const length = lengthOf(way); dir = [(way.end[0] - way.start[0]) / length, (way.end[1] - way.start[1]) / length]; }
+  const walk = !isLasting(deck) && walksOver(deck, tile.id);
+  const holes = walk ? (deck.holes ?? []).map(hole => hole.map(([x, z]) => [x + ox, z + oz])) : [];
   // 교각 자리는 지도의 pierRows 와 같다: 사진으로 확인한 다리는 기록한 칸 수, 나머지는 난간 길이의 30%와 70%.
   const site = sites.find(item => item.deck === deck), cuts = [];
   if (way && deck.crossesWater && deck.role === 'official_deck_outline' && lengthOf(way) > 18) {
@@ -45,12 +48,16 @@ export function spansOf(tile, deck, sites, fall) {
     cuts.push(...parts.map(part => from + lengthOf(way) * part));
   }
   const along = ring.map(([x, z]) => x * dir[0] + z * dir[1]), ends = [Math.min(...along), ...cuts, Math.max(...along)], out = [], bridge = { deck, tile, spans: out, split: false };
+  if (!cuts.length && walk) {
+    const [from, to] = ends, count = footSpanCount(to - from);
+    for (let i = 1; i < count; i++) ends.splice(i, 0, from + (to - from) * i / count);
+  }
   for (let i = 0; i + 1 < ends.length; i++) {
     const [low, high] = [ends[i], ends[i + 1]], part = slice(ring, dir, low, high);
     if (!part || high - low < .5) continue;
     const points = part.slice(0, -1), x = points.reduce((s, p) => s + p[0], 0) / points.length, z = points.reduce((s, p) => s + p[1], 0) / points.length;
     out.push(spanOf(bridge, deck, out.length + 1, {
-      name: deck.name ?? '이름 없는 다리', deck, deckY: deck.deckY, ring: part, holes: [], box: boxOf({ ring: part }), x, z, yaw: -Math.atan2(dir[1], dir[0]), w: high - low, d: deck.widthM, low, high, dir, baseY: deck.deckY - deckThickness, h: deckThickness,
+      name: deck.name ?? '이름 없는 다리', deck, deckY: deck.deckY, ring: part, holes: holes.map(hole => slice(hole, dir, low, high)).filter(Boolean), box: boxOf({ ring: part }), x, z, yaw: -Math.atan2(dir[1], dir[0]), w: high - low, d: deck.widthM, low, high, dir, baseY: deck.deckY - deckThickness, h: deckThickness,
     }, fall));
   }
   return bridge;

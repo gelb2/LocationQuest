@@ -3,7 +3,7 @@
 // 주소 없이: 실제 플레이어를 작은 화면에 올려, 들리는 소리가 납품한 파일을 푼 것과 같은지 처음과 끝까지 견준다.
 // 주소를 적으면: 그 주소의 첫 화면에서 전투에 들어가 여섯 곡을 목록에서 고르고, 옮기고, 되풀이하고, 다시 골라 재생 시간과 네트워크 기록을 본다.
 // 사용: node verification/check-soundtrack.mjs [주소] [chromium|webkit] [그림 폴더]
-/* global heard, soundAlign, mountMusicPlayer, setVolume, songContext, songElement, songLoudness, songTaps */
+/* global heard, soundAlign, songEnding, songGap, mountMusicPlayer, setVolume, songContext, songElement, songLoudness, songTaps */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { webkit } from 'playwright-core';
 import { launchBrowser, newSiteContext } from './browser.mjs';
 import { alignSound } from './music-file/align.js';
+import { songEnding, songGap } from './music-file/ending.js';
 
 const songs = JSON.parse(readFileSync(new URL('../game-mode/src/ui/music-tracks.json', import.meta.url), 'utf8')).filter(track => track.audio);
 const FOLDER = '/game-mode/audio/ost/', original = name => readFileSync(new URL('../game-mode/public/audio/ost/' + name, import.meta.url));
@@ -21,7 +22,8 @@ const site = process.argv.slice(2).find(each => /^https?:/u.test(each)), picked 
 const shots = process.argv.slice(2).find(each => each !== site && !picked.includes(each)), engines = picked.length ? picked : ['chromium', 'webkit'];
 // WebKit은 플레이어 없이 `<audio>`로 틀어도 시작 뒤 첫 0.25초를 파일과 다르게 풀고(셋째 곡 0.890, 넷째 곡 0.966) 1.5초까지 조금 어긋난다(넷째 곡 0.992. 2026-12-26 측정).
 // 그래서 WebKit은 0.25초 뒤부터 견준다. 크기 차의 기준은 두 브라우저가 같다.
-const near = { chromium: { match: .999, step: 1, skip: 0 }, webkit: { match: .99, step: 4, skip: 1 } };
+// `floor` 는 여운으로 세는 가장 작은 소리(16비트 칸)다. 여운 자리에서 잰 두 소리의 차이가 Chromium 0.0098칸, WebKit 0.0005칸이라 Chromium은 그 세 배로 둔다(2026-12-27 측정).
+const near = { chromium: { match: .999, step: 1, skip: 0, floor: .03 }, webkit: { match: .99, step: 4, skip: 1, floor: .01 } };
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 if (shots) mkdirSync(shots, { recursive: true });
 
@@ -80,16 +82,18 @@ async function sameSound(engine) {
     page.on('pageerror', error => console.error(engine, error.message));
     page.on('response', response => { if (response.status() >= 400) console.error(engine, response.status(), response.url()); });
     await page.addInitScript(listen);
-    await page.addInitScript(`window.soundAlign = ${alignSound}`);
+    await page.addInitScript(`window.soundAlign = ${alignSound}; window.songEnding = ${songEnding}; window.songGap = ${songGap}`);
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.waitForFunction(() => window.mountMusicPlayer);
     await page.evaluate(async () => { setVolume('music', 1); window.player = mountMusicPlayer(document.body, { bounded: true }); await player.soundtrack(); });
     if (await music.dock.isHidden()) await page.locator('.music-key').click();
-    const loaded = asked.length, table = [], faults = [], hold = (ok, text) => { if (!ok) faults.push(text); };
-    for (const [i, song] of songs.entries()) {
+    const loaded = asked.length, table = [], ends = [], faults = [], caught = ({ lost, gap }) => lost.length ? `여운 ${lost.length * 10}ms` : gap < 0 ? `다음 곡이 ${(-gap).toFixed(3)}초 먼저` : '같은 소리', hold = (ok, text) => { if (!ok) faults.push(text); };
+    /** 소리 장치의 시계가 벽시계보다 뒤진 시간(초). 녹음하는 동안 이 값이 늘었으면 그 곡만 다시 녹음한다. */
+    const clock = () => page.evaluate(() => performance.now() / 1000 - songContext.currentTime), late = [];
+    for (const [i, song] of songs.entries()) for (let turn = 1; ; turn++) {
       await page.evaluate(() => { window.heard = []; });
       await music.pick(song.title);
-      if (!i) await page.evaluate(async () => {
+      if (!i && turn === 1) await page.evaluate(async () => {
         const { tap, quiet } = songTaps.get(songContext);
         await songContext.audioWorklet.addModule('/tap.js');
         const reader = new AudioWorkletNode(songContext, 'tap');
@@ -97,23 +101,29 @@ async function sameSound(engine) {
         tap.connect(reader); reader.connect(quiet);
       });
       await music.playing(song.title);
-      if (!i) { await page.evaluate(() => { window.heard = []; }); await music.button('restart').click(); await music.playing(song.title); }
+      if (!i || turn > 1) { await page.evaluate(() => { window.heard = []; }); await music.button('restart').click(); await music.playing(song.title); }
+      const began = await clock();
       await sleep(4000);
-      await music.seek(song.seconds - 4);
+      // WebKit은 옮긴 뒤에도 옮기기 전 자리의 소리를 1.1초까지 더 낸다(2026-12-27 측정). 견줄 끝 3.25초가 모두 녹음되도록 7초 앞으로 옮긴다.
+      await music.seek(song.seconds - 7);
       const next = songs[i + 1]?.title;
-      if (next) await music.playing(next); else { await music.button('mode').click(); await sleep(5500); }
-      const found = await page.evaluate(async ({ name, folder, skip }) => {
+      // 다음 곡으로 넘어간 뒤 3초를 더 녹음해 앞 곡의 끝과 다음 곡의 1초 자리까지 담는다. WebKit에서 다음 곡의 소리는 0.4~0.6초 늦게 나왔다(2026-12-27 측정). 끝이 잘리면 그 자리에 다음 곡이 담겨 견줄 때 드러난다.
+      if (next) { await music.playing(next); await sleep(3000); } else { if (turn === 1) await music.button('mode').click(); await sleep(12000); }
+      const lag = await clock() - began;
+      if (lag > .02) { late.push(`${song.title} ${lag.toFixed(3)}초`); if (turn < 5) continue; }
+      const found = await page.evaluate(async ({ name, follower, folder, skip, floor }) => {
         const parts = heard, rate = songContext.sampleRate; window.heard = null;
         const joined = side => { const all = new Float32Array(parts.length * 128); parts.forEach((part, i) => all.set(part[side], i * 128)); return all; }, played = [joined(0), joined(1)];
-        const file = await (await caches.open('lq-soundtrack')).match(folder + name), decoded = await new OfflineAudioContext(2, 1, rate).decodeAudioData(await file.arrayBuffer()), known = [0, 1].map(side => decoded.getChannelData(Math.min(side, decoded.numberOfChannels - 1)));
+        const open = async name => { const file = await (await caches.open('lq-soundtrack')).match(folder + name), decoded = await new OfflineAudioContext(2, 1, rate).decodeAudioData(await file.arrayBuffer()); return [0, 1].map(side => decoded.getChannelData(Math.min(side, decoded.numberOfChannels - 1))); };
+        const known = await open(name), after = await open(follower);
         const win = Math.round(.25 * rate);
-        const score = (at, from, step) => { let xy = 0, xx = 0, yy = 0; for (let i = 0; i < win; i += step) { const x = played[0][at + i], y = known[0][from + i]; xy += x * y; xx += x * x; yy += y * y; } return xy / Math.sqrt(xx * yy + 1e-20); };
+        const score = (at, from, step, song = known) => { let xy = 0, xx = 0, yy = 0; for (let i = 0; i < win; i += step) { const x = played[0][at + i], y = song[0][from + i]; xy += x * y; xx += x * x; yy += y * y; } return xy / Math.sqrt(xx * yy + 1e-20); };
         /** 파일의 `from` 표본이 들은 소리의 어디에 있는가. */
-        const seek = (from, low, high) => {
+        const seek = (from, low, high, song = known) => {
           let best = -2, at = low;
-          for (let i = low; i < high; i += 3) { const s = score(i, from, 7); if (s > best) { best = s; at = i; } }
+          for (let i = low; i < high; i += 3) { const s = score(i, from, 7, song); if (s > best) { best = s; at = i; } }
           best = -2; let near = at;
-          for (let i = Math.max(low, at - 4); i <= at + 4; i++) { const s = score(i, from, 1); if (s > best) { best = s; near = i; } }
+          for (let i = Math.max(low, at - 4); i <= at + 4; i++) { const s = score(i, from, 1, song); if (s > best) { best = s; near = i; } }
           return { at: near, match: best };
         };
         /** 이어지는 구간을 0.25초씩 견준다: 닮은 정도의 가장 작은 값, 크기 차의 폭. 파형 크기가 0.001에 못 미치는 조용한 대목은 두 소리의 차이를 16비트 한 칸(1/32768)의 배수로 잰다. */
@@ -126,22 +136,43 @@ async function sameSound(engine) {
             if (Math.sqrt(yy / win) < 1e-3) { quiet = Math.max(quiet, Math.sqrt(Math.max(0, xx - 2 * xy + yy) / win) * 32768); continue; }
             match = Math.min(match, xy / Math.sqrt(xx * yy)); const gain = 10 * Math.log10(xx / yy); low = Math.min(low, gain); high = Math.max(high, gain);
           }
-          return { match, low, high, quiet, shift };
+          return { match, low, high, quiet, shift, moved, short: Math.max(0, offset + seconds * rate - played[0].length) / rate };
         };
-        // 처음 3초는 파일의 1초 자리를 찾아 맨 앞까지 되짚는다. 끝은 파일의 끝 3.25초 앞을 찾아 끝까지 간다.
+        // 처음 3초는 파일의 1초 자리를 찾아 맨 앞까지 되짚는다. 끝은 파일의 끝 3.25초 앞을 찾아 마지막 표본까지 간다.
         const one = seek(rate, 0, Math.min(played[0].length - win, 6 * rate)), start = one.at - rate, tail = known[0].length - Math.round(3.25 * rate), end = seek(tail, 3 * rate, played[0].length - win);
-        return { rate, lead: start / rate, head: follow(Math.max(0, -start), 3, Math.max(0, start), skip), foot: follow(tail, 3, end.at), seconds: decoded.duration, cut: Math.max(0, -start) / rate };
-      }, { name: song.audio, folder: FOLDER, skip: near[engine].skip });
+        const head = follow(Math.max(0, -start), 3, Math.max(0, start), skip), { moved, ...foot } = follow(tail, 3.25, end.at); delete head.moved;
+        /** 어긋났으면 0.25초마다 제자리에서 얼마나 밀렸는지 찾는다. 재생이 끊기면 그 뒤가 끊긴 만큼 늦게 나온다. */
+        const slips = (from, offset) => Array.from({ length: 12 }, (_, i) => { const own = offset + i * win, room = played[0].length - win, one = seek(from + i * win, Math.max(0, Math.min(room, own - rate / 2)), Math.max(0, Math.min(room, own + rate / 2))); return `${((one.at - own) / rate * 1000).toFixed(1)}ms(${one.match.toFixed(3)})`; });
+        if (head.match < .99) head.slips = slips(Math.max(0, -start), Math.max(0, start)); if (foot.match < .99) foot.slips = slips(tail, end.at);
+        // 곡의 끝: 다음 곡이 앞 곡의 마지막 표본보다 먼저 나왔는지와, 끝 1초의 여운이 마지막 표본까지 남았는지를 본다. 다음 곡의 자리는 그 곡의 1초 자리를 찾아 되짚는다.
+        const second = moved.map(side => side.subarray(-rate)), last = end.at + moved[0].length - rate, next = seek(rate, last + rate, played[0].length - win, after);
+        const judge = (sound, start) => ({ ...songEnding(second, sound, last, rate, floor), gap: songGap(end.at, moved[0].length, start, rate) });
+        // 이 녹음에서 끝 0.1초를 없앤 사본과 0으로 바꾼 사본도 같은 자로 잰다. 둘 다 걸려야 이 검사를 믿는다.
+        const tenth = Math.round(.1 * rate), stop = last + rate, cutOut = played.map(side => { const copy = new Float32Array(side.length); copy.set(side.subarray(0, stop - tenth)); copy.set(side.subarray(stop), stop - tenth); return copy; }), hushed = played.map(side => side.slice().fill(0, stop - tenth, stop));
+        return { rate, lead: start / rate, head, foot, seconds: known[0].length / rate, cut: Math.max(0, -start) / rate, close: { ...judge(played, next.at - rate), next: next.match }, cutOut: judge(cutOut, next.at - rate - tenth), hushed: judge(hushed, next.at - rate) };
+      }, { name: song.audio, follower: (songs[i + 1] ?? song).audio, folder: FOLDER, skip: near[engine].skip, floor: near[engine].floor });
       table.push([song.title, found.seconds.toFixed(3), found.head.match.toFixed(5), found.foot.match.toFixed(5), [found.head.low, found.head.high, found.foot.low, found.foot.high].map(v => v.toFixed(2)).join(' '), Math.max(found.head.quiet, found.foot.quiet).toFixed(2), `${found.head.shift.toFixed(2)} ${found.foot.shift.toFixed(2)}`]);
-      for (const [part, { match, low, high, quiet }] of [['처음', found.head], ['끝', found.foot]]) {
-        hold(match > near[engine].match, `${engine} ${song.title} ${part}: 들은 소리가 파일과 다릅니다 ${match}`);
+      const { close, cutOut, hushed } = found, silent = Number.isFinite(close.reverb ?? NaN) ? close.reverb : 1000;
+      ends.push([song.title, silent, close.noise.toFixed(4), close.gap.toFixed(3), caught(cutOut), caught(hushed)]);
+      hold(!close.lost.length, `${engine} ${song.title}: 여운이 빠졌습니다. 곡의 끝에서 ${close.lost.join(' ')}ms 앞`);
+      hold(!close.stray.length, `${engine} ${song.title}: 무음 자리에 다른 소리가 있습니다. 곡의 끝에서 ${close.stray.join(' ')}ms 앞`);
+      hold(close.next > .99 && close.gap > -.001, `${engine} ${song.title}: 다음 곡이 앞 곡의 끝보다 ${(-close.gap).toFixed(3)}초 먼저 나왔습니다(다음 곡 닮음 ${close.next.toFixed(3)})`);
+      // 여운이 끝 0.1초 안까지 있는 곡은 두 사본이 모두 걸려야 한다. 원본이 이미 무음이면 0으로 바꿔도 같은 소리이고, 없앤 사본은 다음 곡이 바로 이어질 때만 드러난다.
+      if (silent < 100) hold(cutOut.lost.length && hushed.lost.length, `${engine} ${song.title}: 끝 0.1초를 없앤 사본을 잡지 못했습니다`);
+      else hold(!hushed.lost.length && (cutOut.gap < 0) === (close.gap < .1), `${engine} ${song.title}: 무음을 여운으로 셌습니다`);
+      for (const [part, { match, low, high, quiet, short, slips }] of [['처음', found.head], ['끝', found.foot]]) {
+        hold(!short, `${engine} ${song.title} ${part}: 녹음이 ${short.toFixed(3)}초 모자랍니다`);
+        hold(match > near[engine].match, `${engine} ${song.title} ${part}: 들은 소리가 파일과 다릅니다 ${match}${slips ? ' 밀린 정도 ' + slips.join(' ') : ''}`);
         hold(quiet < near[engine].step, `${engine} ${song.title} ${part}: 조용한 대목이 16비트 ${quiet}칸만큼 다릅니다`);
         hold(Math.abs(low) < .1 && Math.abs(high) < .1, `${engine} ${song.title} ${part}: 크기가 다릅니다 ${low} ${high}dB`);
       }
       hold(found.cut < .03, `${engine} ${song.title}: 앞이 ${found.cut}초 잘렸습니다`);
+      break;
     }
+    if (late.length) console.log(`${engine}: 소리 장치가 밀려 다시 녹음한 곡 ${late.join(', ')}`);
     assert.deepEqual([loaded, asked.length], [songs.length, songs.length], engine + ': 받은 횟수');
     console.log(`\n${engine}\n| 곡 | 길이(초) | 처음 3초 닮음 | 끝 3초 닮음 | 크기 차(dB, 처음과 끝의 최소·최대) | 조용한 대목의 차이(16비트 칸) | 맞춘 칸(처음, 끝) |\n| --- | --- | --- | --- | --- | --- | --- |\n` + table.map(row => `| ${row.join(' | ')} |`).join('\n'));
+    console.log(`\n| 곡의 끝 | 끝의 무음(ms, 1000은 1초 이상) | 여운 자리의 가장 큰 차이(16비트 칸) | 다음 곡까지(초) | 끝 0.1초를 없앤 사본 | 0으로 바꾼 사본 |\n| --- | --- | --- | --- | --- | --- |\n` + ends.map(row => `| ${row.join(' | ')} |`).join('\n'));
     // 한 곡이 어긋나도 끝까지 본 뒤 한꺼번에 알린다.
     assert.deepEqual(faults, []);
   } finally { await browser.close(); server.close(); rmSync(work, { recursive: true, force: true }); }

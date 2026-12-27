@@ -38,13 +38,13 @@ function around(x) {
   return packNetwork({ nodes, links, spawns: roadSpawns(nodes, links) });
 }
 
-function stage(t, { answers = () => true, road = around, houses = [] } = {}) {
+function stage(t, { answers = () => true, road = around, houses = [], decks = [] } = {}) {
   globalThis.document = { body: { hasAttribute: () => false } };
   t.after(() => { delete globalThis.document; enemies.length = 0; });
   enemies.length = 0;
   Object.assign(camera, new THREE.PerspectiveCamera(55, 1, .5, 50));
   Object.assign(tankRoot.position, { x: 0, y: 0, z: 0 });
-  const tile = x => ({ id: x, offset: [x, 0], houses, decks: [], data: { mobility: { roads: [], bridges: [] }, surface: { water: [] } } });
+  const tile = x => ({ id: x, offset: [x, 0], houses, decks, data: { mobility: { roads: [], bridges: [] }, surface: { water: [] } } });
   Object.assign(field, {
     seed: 2, clock: 0, tick: 0, stats: { noSpawn: 0 }, tour: { fight: true }, tiles: new Map([[0, tile(0)], [1, tile(3000)]]),
     travelYaw: () => 0, driven: () => false, ready2: () => true, deckAt: () => undefined, unitAvailability: undefined,
@@ -77,6 +77,14 @@ function stage(t, { answers = () => true, road = around, houses = [] } = {}) {
   return counts;
 }
 const drive = x => { tankRoot.position.x = x; field.closeRoads(); };
+
+test('다리와 고가, 보행 육교가 섞인 조각에서도 적의 길을 끝까지 모은다', t => {
+  // deck-foot.js 의 육교에는 `deck` 도 `strip` 도 없다.
+  const ring = [[0, 0], [4, 0], [4, 4], [0, 0]], span = { state: 'intact', x: 2, z: 2, d: 6, ring, rows: [{ l: [0, 0], r: [0, 4], y: 7 }, { l: [4, 0], r: [4, 4], y: 7 }] };
+  const game = stage(t, { decks: [{ foot: { id: 'walk/1' }, spans: [span] }, { deck: { id: 'bridges/1' }, spans: [span] }, { strip: { id: 'road/1' }, spans: [span] }] });
+  assert.ok(game.run(30).ground > 0);
+  assert.ok(game.requests > 0);
+});
 
 test('도로 작업 스레드가 한 번 답하지 않아도 새로 열어 지상 적을 다시 내보낸다', t => {
   const game = stage(t, { answers: request => request !== 2 });
@@ -134,4 +142,16 @@ test('사본이 돌아오지 않거나 살아 남은 적이 쌓이면 공중 적
   queue.step(0, 0, () => true);
   queue.step(20, 0, () => true);
   assert.equal(queue.step(100, 4, () => true), false);
+});
+test('높은 다리 밑의 강물 위에는 나오지 않고, 물을 받치는 상판 위에는 나온다', t => {
+  // 전차가 선 자리만 땅이고 둘레는 강이다. 상판은 한 층이고 높이만 다르다.
+  const over = deckY => {
+    const counts = stage(t), deck = { deckY };
+    field.water = (x, z) => Math.hypot(x, z) > 60 ? 1 : 0;
+    field.deckAt = (x, z, y = Infinity) => deckY <= y ? deck : undefined;
+    field.height = (x, z, y = Infinity) => field.deckAt(x, z, y)?.deckY ?? 0;
+    return counts.run(20).ground;
+  };
+  assert.equal(over(20), 0);
+  assert.ok(over(1) > 0);
 });

@@ -1,0 +1,59 @@
+{
+ "v": 1,
+ "name": "조계사 일주문",
+ "landmark": "jongno-way432721256",
+ "building": "gis_buildings/11110000208090",
+ "facing": 87,
+ "floors": 1,
+ "heightM": 12.6,
+ "table": [
+  {
+   "part": "기단",
+   "size": "18 x 7.3m 높이 0.78m, 앞뒤 계단",
+   "finish": "화강석",
+   "basis": "사진 jg-gate2",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "기둥",
+   "size": "정면 3칸 15.8m, 측면 2칸, 열두 기둥(가운데 줄이 굵다), 돌 초석 1.6m",
+   "finish": "붉은 기둥",
+   "basis": "사진 jg-gate2·jg-gate3",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "지붕",
+   "size": "맞배 19.4 x 11.4m",
+   "finish": "회색 기와, 초록 단청",
+   "basis": "항공 사진, 사진 jg-gate2",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현판",
+   "size": "5.3 x 1.0m 大韓佛敎總本山曹溪寺",
+   "finish": "검은 판에 금색 글자",
+   "basis": "사진 jg-gate3",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "jogyesa-iljumun",
+   "at": [
+    225.37,
+    0,
+    -221.35
+   ],
+   "turn": 1.6232
+  }
+ ]
+}

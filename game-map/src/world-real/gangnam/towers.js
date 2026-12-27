@@ -2,6 +2,7 @@
 // The named towers of 강남역 and 신논현 drawn from their GIS outlines and register heights, with the massing, cladding and crowns of their photographs.
 // Every size that the records do not give is an expression value listed in the canon table.
 import * as THREE from 'three';
+import { laidSoFar, soot } from '../parts.js';
 
 const glass = { rough: .16, metal: .48 }, frame = { rough: .38, metal: .7 }, brick = { rough: .9 }, granite = { rough: .55, metal: .05 };
 
@@ -34,12 +35,7 @@ function clipped(ring, side) {
 }
 
 /** Darken the parts laid since `start` toward `floor`: the street's soot and the shade of the arcade. */
-function soot(parts, start, floor, reach = 9, least = .62) {
-  for (let i = start; i < parts.position.length / 3; i++) {
-    const rise = parts.position[i * 3 + 1] - floor, shade = least + (1 - least) * Math.min(1, Math.max(0, rise / reach)) ** .6;
-    for (let k = 0; k < 3; k++) parts.color[i * 3 + k] *= shade;
-  }
-}
+const streetSoot = (parts, start, floor) => soot(parts, start, floor, 9, .62, .6);
 
 /** A band around a ring: floor slabs, spandrels and cornices stand a little proud of the glass. */
 function band(parts, tools, ring, y, height, hex, finish, out = .14) {
@@ -76,7 +72,7 @@ function plinth(parts, tools, ring, floor, hex = '#8a8781') {
 
 /** 삼성전자 서초사옥, 삼성생명·삼성화재 서초타워: blocks of silver glass stacked off one another, a dark gap between them, an open crown. */
 function samsung(parts, shells, ground, local, spec, tools) {
-  const [item] = shells, floor = item.baseY, h = item.heightM, start = parts.position.length / 3;
+  const [item] = shells, floor = item.baseY, h = item.heightM, start = laidSoFar(parts);
   const edges = tools.faces(item.ring);
   let [ax, az] = mainAxis(edges);
   plinth(parts, tools, item.ring, floor);
@@ -113,7 +109,7 @@ function samsung(parts, shells, ground, local, spec, tools) {
   const front = tools.frontOf(tools.faces(body), spec.facing);
   tools.panel(parts, front, front.length / 2, floor + 4.6, front.length * .72, 9.2, '#33434d', { ...glass, glow: .5 }, { depth: .4, inset: -.3 });
   tools.panel(parts, front, front.length / 2, floor + 9.6, front.length * .6, .55, '#c9ced2', frame, { depth: 6.5, inset: .2 });
-  soot(parts, start, floor);
+  streetSoot(parts, start, floor);
 }
 
 /** A four-cornered outline whose corners step back twice: the vertical brick folds of 교보타워. `ring` runs a, b, c, d. */
@@ -144,7 +140,7 @@ function corners(ring) {
 /** 교보타워: two slab towers of dark red brick (OSM parts w304366173, w541900102), the glass block between them (w541900101) a little lower,
  *  their corners folded back, fine courses up the brick, narrow window slits and a glass lantern at the top of both ends. */
 function kyobo(parts, shells, ground, local, spec, tools) {
-  const [item] = shells, floor = item.baseY, h = item.heightM, top = floor + h, start = parts.position.length / 3;
+  const [item] = shells, floor = item.baseY, h = item.heightM, top = floor + h, start = laidSoFar(parts);
   const [south, north, middle] = spec.parts.map(ring => ring.map(([lon, lat]) => local(lon, lat)));
   plinth(parts, tools, item.ring, floor, '#7b7470');
   for (const tower of [south, north]) {
@@ -170,7 +166,7 @@ function kyobo(parts, shells, ground, local, spec, tools) {
   for (let y = floor + 6.9; y < glassTop - 2; y += 4.6) band(parts, tools, middle, y, 2.2, '#4a6470', { ...glass, glow: .45 }, -.04);
   for (let y = floor + 4.6; y < glassTop; y += 4.6) band(parts, tools, middle, y, .3, '#25292b', frame, .12);
   mullions(parts, tools, middle, floor, glassTop, 1.8, .2, '#25292b');
-  soot(parts, start, floor);
+  streetSoot(parts, start, floor);
 }
 
 export const gangnamTowers = {

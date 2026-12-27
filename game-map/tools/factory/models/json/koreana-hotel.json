@@ -1,0 +1,212 @@
+{
+ "v": 1,
+ "name": "코리아나 호텔",
+ "landmark": "jongno-hotel-koreana",
+ "building": "gis_buildings/11140000112790",
+ "facing": 89.91,
+ "floors": 24,
+ "heightM": 84,
+ "table": [
+  {
+   "part": "본관",
+   "size": "61 × 19.6m, 24층, 84m",
+   "finish": "세종대로와 평행한 긴 지붕",
+   "basis": "브이월드 11140000112790, 대장 100311544, OSM 377289798",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "북서쪽 뒤채",
+   "size": "폭 27.5m, 2층, 7.36m",
+   "finish": "북쪽 끝이 좁아지는 바닥과 짙은 지붕",
+   "basis": "브이월드 11140000185980, 수치지도 B0010000000R78QS0, 건물 대조표의 층고 추정",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상",
+   "size": "흰 덮개 약 16 × 17m, H 원 지름 8m",
+   "finish": "연회색 이음판, 녹색 바닥, 베이지 설비 구역",
+   "basis": "브이월드 항공 사진에서 지붕 너비를 61m로 환산",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "6~22층 각 1,140㎡, 23층 712.5㎡, 24층 427.6㎡",
+   "finish": "아래층 업무 공간과 10층부터의 객실을 구분한다. 24층 식당 위의 행사장은 옥상에 둔다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "뒤채 실외기",
+   "size": "폭 7.9m, 깊이 6.8m",
+   "finish": "남쪽 뒤채에 송풍구 두 개가 붙는다.",
+   "basis": "항공 사진에서 뒤채 높이 13m를 가정하고 환산한 값",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "남쪽 외벽",
+   "size": "폭 19.6m, 홈 약 2.8m, 간판 두 줄",
+   "finish": "옅은 외장판과 어두운 세로 홈, 낮에 짙은 청회색으로 보이는 입체 글자",
+   "basis": "코리아나호텔 소개 야경 사진에서 간판과 세로 홈의 폭을 남벽의 폭과 비교했다. 낮 사진의 판 14칸 중 두 칸에 맞춰 홈을 넓혔다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "세종대로 정문",
+   "size": "기둥 간격 약 6.1m, 회전문 지름 2.65m",
+   "finish": "회색 돌기둥 3개, 검은 회전문 2개, 가로로 긴 차양과 밝은 글자, K 두 개와 벽등",
+   "basis": "학술대회 숙소 사진에서 문과 기둥을 확인했다. 정면 사진에서 택시 길이를 약 4.8m로 보고 간격을 추정했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "동쪽 유리벽",
+   "size": "폭 61m, 2층 기둥 사이 유리 4칸, 위쪽 홈 길이 약 47m",
+   "finish": "낮 사진에서 회청색 유리에 짙은 가로 이음매가 보인다.",
+   "basis": "세종대로 출입구 사진과 남동쪽에서 본 사진. 남쪽 벽의 폭 19.6m와 본관 높이 84m로 홈의 양 끝을 쟀다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "서쪽·북쪽",
+   "size": "남벽 판 간격 1.4m, 위쪽 줄눈 약 3.42m 간격",
+   "finish": "모서리를 돌아가는 판과 맨 위 금속 턱",
+   "basis": "사진 없음. 남벽에서 잰 선을 돌려 이었다. 창과 간판 유무는 확인하지 못했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "1층 상점",
+   "size": "기둥 간격 6.1m, 정문 차양 폭 약 12.8m",
+   "finish": "편의점의 연두색 띠와 CU 글자, 이웃 가게의 긴 차양",
+   "basis": "세종대로의 저녁 거리 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "현관 양옆과 가운데 기둥",
+   "size": "폭 0.76m. 문턱은 모형 원점보다 0.62m 낮다.",
+   "finish": "짙은 회색 기둥을 보도의 낮은 쪽까지 내려 바닥을 받친다.",
+   "basis": "현관 확대 사진, 조각의 높이. 보도 위 2.5cm에서 벽 단면을 검사했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "옥상 표면",
+   "size": "헬기장 한 변 9.5m, 남쪽 덮개 16칸과 9칸",
+   "finish": "같은 높이에서 흰 H와 둥근 선 자리를 따로 비운다.",
+   "basis": "브이월드 항공 사진과 첫 망원 대조판. 기존 3cm 간격에서는 칠과 바닥이 겹쳐 보였다.",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "koreana-hotel",
+   "at": [
+    -292.1,
+    0,
+    432.07
+   ],
+   "turn": 1.5723
+  }
+ ],
+ "ground": "조각 -13_-2의 기준 높이 33.49m에서 세종대로 보도는 0.6~1.0m 낮다. 뒤편은 최고 0.45m 높다. 벽은 기준 아래 1.6m까지 내린다.",
+ "sources": [
+  "브이월드 GIS건물통합정보 11140000112790·11140000185980",
+  "서울시 건축물대장 표제부 OA-22424 100311544, 지상 24층, 높이 0",
+  "국토지리정보원 수치지도 B0010000000R78QS0, 뒤채 2층",
+  "OpenStreetMap way/377289798, 높이 84m",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1114010300100610001",
+  "https://www.koreanahotel.com/kr/rooms/stanquad.htm",
+  "https://www.koreanahotel.com/kr/dinning/sakae.htm",
+  "https://koreanahotel.com/kr/facilities/rooftop.htm",
+  "https://www.koreanahotel.com/kr/overview/location.htm",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=376)"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z19 · -13_-2",
+   "seen": "세종대로가 아래인 사진에서 본관 지붕은 오른쪽으로 약 15m 밀린다. 남쪽의 녹색 바닥과 흰 ㄱ자 덮개, 북쪽의 초록 직사각형과 흰 원 안의 H, 그 앞 두 줄 실외기와 끝의 둥근 송풍구가 보인다. 뒤편 남쪽에는 송풍구 둘이 있다."
+  },
+  {
+   "face": "세종대로 남동쪽에서 본 남벽과 동벽",
+   "source": "https://koreanahotel.com/en/overview/info.htm",
+   "seen": "남벽 꼭대기에 KOREANA와 HOTEL이 두 줄이다. 아래쪽 세로 홈은 간판 밑에서 끝난다. 동벽은 주변 건물이 비치는 유리로 층마다 가는 가로 이음이 있다. 꼭대기 가까이 긴 가로 홈이 있고 남쪽 끝에서 불빛이 난다.",
+   "url": "https://koreanahotel.com/en/images/overview/introduce_img03_1.jpg"
+  },
+  {
+   "face": "세종대로 남동쪽에서 올려 본 낮의 외벽",
+   "source": "https://travel.rakuten.com/usa/en-us/hotel_info_item/cnt_south_korea/sub_seoul/cty_jongno_district/dst_junggu2/34123457218111",
+   "seen": "남벽의 흰 판은 층마다 세로로 열네 칸이다. 가운데 어두운 홈을 두 세로줄로 나눴다. 위에 두 줄로 세운 글자 아래 그림자가 진다. 동벽에 하늘이 비친다.",
+   "url": "https://property-gallery.rakutentravelxchange.com/Xy4z/481KRoWQ.jpg"
+  },
+  {
+   "face": "세종대로 주 출입구",
+   "source": "https://itc100.tosok.org/general/accommodation",
+   "seen": "곧은 회색 차양 앞면은 HOTEL KOREANA 한 줄이다. 양쪽의 회전문, 가운데 기둥과 둥근 벽등, 4성 표지, 위층 흰 돌 사이의 갈색 창틀을 확인했다. 회전문 오른쪽마다 흰 테두리 안에 K가 보인다.",
+   "url": "https://itc100.tosok.org/img/web/venue/itc-hotel-koreana.jpg"
+  },
+  {
+   "face": "세종대로 주 출입구의 다른 모습",
+   "source": "https://newt.net/kor/sel/mag-0572604929",
+   "seen": "차양에 깃발이 있고 KOREANA HOTEL이라고 적혀 있다. 기둥 세 개가 같은 간격으로 서 있고 양옆에도 창이 이어진다. 사진마다 다른 간판과 장식은 학술대회 숙소 안내 사진 한 장을 기준으로 했다.",
+   "url": "https://images.microcms-assets.io/assets/14d13bd618dc45c7b684223c0ca9d033/abb818258f784f438638a08a7201864c/image25%20%281%29.jpg"
+  },
+  {
+   "face": "등급 명단에 실린 남동쪽 야경",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "남벽 위 두 줄은 밝은 청색이다. 긴 유리벽 맨 위 가로 홈의 남쪽 끝에 주황빛이 난다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10378550"
+  },
+  {
+   "face": "보도에서 본 정문",
+   "source": "https://blog.naver.com/aisama2/223795423802",
+   "seen": "두 회전문 사이의 회색 기둥, 차양 양 끝과 2층 창의 굵은 틀이 보인다. 유리의 K는 둥근 흰 테두리 안에 있다.",
+   "url": "https://mblogthumb-phinf.pstatic.net/MjAyNTAzMDdfMTAz/MDAxNzQxMzI1MDI1Mzgw.Xmyj9UgZUWPmAfedzs4BpZSfBLfDWnr33MMYUFCDnbwg.xYd0h3UtnjSi2NRbYCKH9wcxF3e_Blroyyv-RT8UHeMg.JPEG/IMG_7098.JPG?type=w800"
+  },
+  {
+   "face": "야간에 본 정문",
+   "source": "https://www.realblue.co.jp/ja/page/2303_KoreanaHotel-review",
+   "seen": "공 모양 등과 그 아래 검은 지지대가 보인다. 큰 흰 글자는 차양 위에 달리고, 그 아래 좁은 띠에 같은 이름이 작게 쓰였다.",
+   "url": "https://www.realblue.co.jp/images/2303_KoreanaHotel-review/hotel1.jpg"
+  },
+  {
+   "face": "시청 쪽 남벽",
+   "source": "https://blog.naver.com/joojoo5623/223697251640",
+   "seen": "세로로 긴 창 위의 두 줄 간판과 얇은 짙은 판 줄눈, 파인 동쪽 윗단이 보인다.",
+   "url": "https://mblogthumb-phinf.pstatic.net/MjAyNDEyMTdfMTEx/MDAxNzM0NDM2NzM0MzE5.NEs8Ocawmn1FqVLkf251qPoEk9kJkuzVFuOZKe8m3Usg.E-YahFgtBALod1-HcVkxlGgtP5Iak1nyK3zXdAgRzdwg.JPEG/20241216_134618.jpg?type=w800"
+  },
+  {
+   "face": "세종대로의 저녁 거리",
+   "source": "https://www.agoda.com/koreana-hotel/reviews/seoul-kr.html",
+   "seen": "정문 왼쪽의 바로 다음 칸에 CU가 있다. 오른쪽은 붉은 갈색 차양 아래 유리 가게가 있다. 위로는 층을 잇는 푸른 반사 유리가 올라간다.",
+   "url": "https://pix10.agoda.net/generic/51d1cd591604cdc71661f7900b64a05b.jpeg?ce=3"
+  },
+  {
+   "face": "서쪽 뒤벽과 북쪽 벽, 남쪽 아래층, 정문 오른쪽 끝과 북서쪽 뒤채 외벽",
+   "seen": "사진 없음"
+  }
+ ],
+ "includes": [
+  "gis_buildings/11140000185980"
+ ]
+}
