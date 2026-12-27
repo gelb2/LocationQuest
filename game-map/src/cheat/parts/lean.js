@@ -4,4 +4,5 @@
 
 export const leanListed = [
   { id: 'sky.last', name: '하늘을 불투명한 것 뒤에 그리기, 화면 같음', acts: ['skyLast'], apart: ['sky'] },
+  { id: 'glow.mips', name: '번짐의 줄인 그림을 셋만 직접 그리기, 홀수 크기에서 색 끝자리가 다름', acts: ['glowMips'], apart: ['act glowGone', 'act glowJoined', 'act bloom', 'act finish'] },
 ];

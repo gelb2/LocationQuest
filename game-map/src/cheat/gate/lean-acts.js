@@ -1,13 +1,15 @@
 // 정본: [기여도 분해](../../../../design/BATTLE-CANON.md#기여도-분해)
 // 화면은 그대로 두고 일만 줄이는 스위치를 모은다. 스위치 하나가 파일 하나이고, 저마다 `start()` 가 켜고 되돌리는 함수를 준다.
+import { openFinishTwin } from './finish-twin.js';
+import { openGlowMips } from './glow-mips.js';
 import { openSkyLast } from './sky-last.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lean-acts');
-const openers = { skyLast: openSkyLast };
+const openers = { skyLast: openSkyLast, glowMips: openGlowMips };
 
 /** `kit` 은 { renderer, battle, acts, count, root } 이다. `acts` 는 지금 켠 일의 묶음, `root()` 는 지도의 장면이다. */
 export function openLeanActs(kit) {
-  const { acts } = kit, undo = new Map(), made = new Map(Object.entries(openers).map(([name, open]) => [name, open({ ...kit, count: n => kit.count(name, n) })]));
+  const { acts } = kit, finish = openFinishTwin(kit.renderer), undo = new Map(), made = new Map(Object.entries(openers).map(([name, open]) => [name, open({ ...kit, finish, count: n => kit.count(name, n) })]));
   return {
     /** 이 판에서 켤 수 있는 일인가. 여기 일이 아니면 undefined. */
     has: name => made.get(name)?.has(),
@@ -21,6 +23,7 @@ export function openLeanActs(kit) {
       for (const back of [...undo.values()].reverse()) back();
       undo.clear();
       for (const each of [...made.values()].reverse()) each.close?.();
+      finish.close();
     },
   };
 }
