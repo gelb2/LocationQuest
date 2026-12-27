@@ -6,6 +6,7 @@ import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { ink } from '../../battle/ink.js';
 import { drawn, scene } from '../../battle/scene.js';
 import { battleKind, clashes, kindOfMap, mapKind, switchOf, union } from '../parts/kinds.js';
+import { openWreckRest } from './wreck-rest.js';
 import { openActs } from './acts.js';
 import { openCutActs } from './cut-acts.js';
 import { openFilmActs } from './film-acts.js';
@@ -74,7 +75,8 @@ function renew({ geometry, instanceMatrix, instanceColor }) {
 }
 
 /** 재는 동안에만 그리기에 끼어든다. `set([])` 이면 모두 켠 채로 세기만 하고, `close()` 가 모두 되돌린다. */
-export function openSwitches({ battle, renderer, navigation, lifetime, shadows }) {
+/** `unitShade` 는 움직이는 전투 물체의 그림자(battle/shadow.js)다. */
+export function openSwitches({ battle, renderer, navigation, lifetime, shadows, unitShade }) {
   let live;
   function open() {
     const sorting = openSorting(), hide = new Set(), cheap = new Set(), acts = new Set(), away = new Set(), plains = new Map();
@@ -82,6 +84,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
     function blank() { return { frames: 0, hide: {}, acts: {}, cheap: {}, seen: {} }; }
     const add = (table, name, n = 1) => { table[name] = (table[name] ?? 0) + n; }, count = (name, n) => add(tally.acts, name, n);
     const film = openFilmActs(renderer, acts, count), doing = openActs({ battle, renderer, navigation, shadows, acts, count });
+    const rests = openWreckRest(unitShade);
     const kit = { renderer, battle, acts, count, sorting, root: () => scene.parent };
     // 셰이더 글과 그리는 순서만 바꾸는 것은 아래의 끼어들기보다 먼저 끼어들어, 실제로 보내는 명령만 받는다.
     const cuts = openCutActs(renderer, acts, count);
@@ -101,6 +104,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       tally.frames++;
       doing.held();
       if (acts.has('lamps')) doing.darken();
+      if (acts.has('wrecksRest')) count('wrecksRest', rests.step());
       if (hide.size || away.size) thin(scene.children);
       lods.frame(scene.children);
     }
@@ -164,7 +168,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows }
       set(ids) {
         const next = union(ids), [clash] = clashes(ids);
         if (clash) throw new Error('함께 켤 수 없는 스위치 ' + clash.join('와 '));
-        for (const name of [...acts]) if (!next.acts.has(name)) { acts.delete(name); doing.stop(name); }
+        for (const name of [...acts]) if (!next.acts.has(name)) { acts.delete(name); doing.stop(name); if (name === 'wrecksRest') rests.close(); }
         for (const name of next.acts) if (!acts.has(name)) { acts.add(name); doing.start(name); }
         const units = [...new Set([...hide, ...next.hide])].some(kind => hide.has(kind) !== next.hide.has(kind) && /^(?:enemies|wrecks|escorts|tank|shells|ruins)$/.test(kind));
         hide.clear(); for (const kind of next.hide) hide.add(kind);
