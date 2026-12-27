@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { launchGameChrome } from '../../../verification/cheat/chrome.mjs';
 import { nativeFrame } from '../../../verification/cheat/native-frame.mjs';
 import { sample } from './watch.mjs';
+import { checkDesktop } from './desktop.mjs';
 import { checkViewport } from './viewport.mjs';
 import { snapshots } from './snapshots.mjs';
 
@@ -103,6 +104,7 @@ clearInterval(timer); clearTimeout(stopped); await queue; await close();
 if (engine === 'app') {
   try {
     if (script === 'viewport') checkViewport(events, [width, height], options.includes('--full'));
+    if (script === 'desktop') checkDesktop(events, JSON.parse(readFileSync(join(root, 'game-mode/src/ui/music-tracks.json'))), options.includes('--full'));
     await snapshots(events, out, began);
   } catch (error) { events.push({ event: 'failed', message: error.message }); }
 }

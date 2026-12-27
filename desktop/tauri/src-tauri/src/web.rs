@@ -168,9 +168,36 @@ pub fn allowed(url: &Url) -> bool {
             .any(|(key, value)| key == "city" && value == "gwangju")
 }
 
+/// 정식 앱에서는 주소로 개발·측정 창구를 열지 않는다.
+pub fn regular(url: &Url) -> bool {
+    !url.query_pairs()
+        .any(|(key, _)| matches!(key.as_ref(), "measure" | "debug" | "cheat"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn regular_only() {
+        for query in [
+            "debug",
+            "debug=0",
+            "cheat=1",
+            "city=seoul&measure=1",
+            "%64ebug",
+        ] {
+            let url = format!("tauri://localhost/game-map/home.html?{query}")
+                .parse()
+                .unwrap();
+            assert!(!regular(&url));
+        }
+        assert!(regular(
+            &"tauri://localhost/game-map/index.html?city=seoul&view=3d"
+                .parse()
+                .unwrap()
+        ));
+    }
 
     fn ask(root: &Path, method: Method, path: &str, part: Option<&str>) -> Response<Vec<u8>> {
         let mut request = Request::builder()

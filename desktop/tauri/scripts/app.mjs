@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { defaultsText } from '../../../scripts/argos-copy-defaults.mjs';
 import { editsOf } from '../../../src/shared/buildings/publish.mjs';
 import { outputs, tainted } from '../../../verification/cheat/cheat-free.mjs';
+import { site } from './site.mjs';
 import { versionOf } from './version.mjs';
 import { answers, chosen, differences, place, walk } from './files.mjs';
 
@@ -31,16 +32,19 @@ function step(name, command, rest, options = {}) {
   if (status) { console.error(name + ' 실패'); process.exit(status); }
   console.log(`  ${((Date.now() - began) / 1000).toFixed(1)}초`);
 }
-const npm = name => step(name, 'npm', ['run', '-s', name], { shell: process.platform === 'win32' });
 
-if (!args.includes('--built')) for (const name of cheat ? ['build:cheat'] : ['build:map', 'build:game-mode']) npm(name);
+const folder = site(root, own, cheat, args.includes('--built'), step);
 if (!cheat) {
-  npm('check:launch-files');
-  npm('check:cheat-free');
+  step('첫 로딩 파일 검사', process.execPath, ['verification/check-launch-files.mjs', folder]);
+  step('치트 검사', process.execPath, ['verification/cheat/cheat-free.mjs', folder]);
 }
 
 console.log('▸ 앱에 넣을 파일');
 const files = chosen(root, cheat), texts = answers({ copy: defaultsText(), edits: editsOf('seoul') }).set('source.json', JSON.stringify(source));
+const tracks = JSON.parse(readFileSync(join(root, 'game-mode/src/ui/music-tracks.json'), 'utf8')).filter(track => track.audio && !track.videoId);
+for (const { audio } of tracks) if (!files.has('game-mode/audio/ost/' + audio)) throw new Error('앱에 없는 곡 ' + audio);
+if (!tracks.length || [...files.keys()].some(name => name.startsWith('game-map/ads/') || name.startsWith('ads/'))) throw new Error('앱의 곡과 광고 확인 필요');
+console.log('  기기 곡 ' + tracks.length + '개, 광고 파일 0개');
 place(files, texts, web);
 const marked = tainted(outputs(web));
 if (!cheat && marked.length) throw new Error('정식 앱에 치트 코드가 있습니다: ' + marked.join(', '));

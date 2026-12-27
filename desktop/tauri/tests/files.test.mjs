@@ -19,20 +19,26 @@ const texts = answers({ copy: '{"a":1}', edits: { v: 1 } });
 
 test('광주 자료는 고르지 않고 치트판은 치트 빌드에서 읽는다', t => {
   const root = project(t);
-  mkdirSync(join(root, 'public/game-map/tiles'), { recursive: true });
-  writeFileSync(join(root, 'public/game-map/tiles/a.json'), 'gwangju');
+  mkdirSync(join(root, '.local-data/tauri/site/game-map/tiles'), { recursive: true });
+  writeFileSync(join(root, '.local-data/tauri/site/game-map/tiles/a.json'), 'gwangju');
+  for (const folder of ['site', 'site-validation']) {
+    const ads = join(root, '.local-data/tauri', folder, 'game-map/ads');
+    mkdirSync(ads, { recursive: true });
+    writeFileSync(join(ads, 'ad.png'), '광고');
+  }
   const files = chosen(root, false);
+  for (const cheat of [true, false]) assert.ok(![...chosen(root, cheat).keys()].some(name => name.includes('ads/')));
   assert.ok(files.has('game-map/cities/seoul/one.json') && files.has('game-mode/audio/one.json'));
   assert.ok(![...files.keys()].some(name => name.startsWith('game-map/tiles') || name.includes('cheat')));
-  assert.match(chosen(root, true).get('game-map/index.html'), /cheat-build/);
+  assert.match(chosen(root, true).get('game-map/index.html'), /site-validation/);
 });
 
 test('빌드에 없는 파일과 링크를 받지 않는다', t => {
   const root = project(t);
-  symlinkSync('/etc/hosts', join(root, 'public/game-map/assets/link'));
+  symlinkSync('/etc/hosts', join(root, '.local-data/tauri/site/game-map/assets/link'));
   assert.throws(() => chosen(root, false), /링크/);
-  rmSync(join(root, 'public/game-map/assets'), { recursive: true });
-  assert.throws(() => chosen(root, false), /웹 빌드에 없는 파일: public\/game-map\/assets/);
+  rmSync(join(root, '.local-data/tauri/site/game-map/assets'), { recursive: true });
+  assert.throws(() => chosen(root, false), /웹 빌드에 없는 파일: \.local-data\/tauri\/site\/game-map\/assets/);
 });
 
 test('앱의 파일이 바뀌거나 빠지거나 더 있으면 찾는다', t => {
@@ -57,8 +63,8 @@ test('앱의 파일이 바뀌거나 빠지거나 더 있으면 찾는다', t => 
 
 test('선택한 폴더 자체가 링크여도 앱에 넣지 않는다', t => {
   const root = project(t);
-  const assets = join(root, 'public/game-map/assets');
+  const assets = join(root, '.local-data/tauri/site/game-map/assets');
   rmSync(assets, { recursive: true });
-  symlinkSync(join(root, 'public/game-map/entry'), assets, 'dir');
+  symlinkSync(join(root, '.local-data/tauri/site/game-map/entry'), assets, 'dir');
   assert.throws(() => chosen(root, false), /링크/);
 });

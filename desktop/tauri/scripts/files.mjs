@@ -5,14 +5,16 @@ import { dirname, join, relative, sep } from 'node:path';
 
 /** 서울 지도와 아르고스 전투가 쓰는 것만 넣는다. 광주 자료는 game-map 바로 아래에 있다. */
 const shared = ['icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
-const map = ['index.html', 'home.html', 'battle-prefetch.json', 'assets', 'entry', 'ads', 'cities/seoul'];
+const map = ['index.html', 'home.html', 'battle-prefetch.json', 'assets', 'entry', 'cities/seoul'];
 
-/** 정식판은 public 에서, 치트판은 치트 빌드에서 읽는다. [앱 안 이름, 원본 경로] 를 돌려준다. */
+export const siteDirectory = (root, cheat) => join(root, '.local-data/tauri', cheat ? 'site-validation' : 'site');
+
+/** 지도는 앱용 빌드에서, 공통 아이콘은 public 에서 읽는다. [앱 안 이름, 원본 경로] 를 돌려준다. */
 export function sources(root, cheat) {
-  const from = cheat ? join(root, '.local-data/cheat-build/game-map') : join(root, 'public/game-map');
+  const built = siteDirectory(root, cheat), from = join(built, 'game-map');
   return [...shared.map(name => [name, join(root, 'public', name)]),
     ...[...map, ...cheat ? ['cheat-wall.js'] : []].map(name => ['game-map/' + name, join(from, name)]),
-    ['game-mode/audio', join(root, cheat ? 'game-mode/public/audio' : 'public/game-mode/audio')]];
+    ['game-mode/audio', cheat ? join(root, 'game-mode/public/audio') : join(built, 'game-mode/audio')]];
 }
 
 export function walk(folder, name = '') {

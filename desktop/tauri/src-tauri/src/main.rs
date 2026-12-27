@@ -1,37 +1,72 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::sync::Arc;
+use std::path::PathBuf;
 use tauri::webview::{NewWindowResponse, WebviewWindowBuilder};
 use tauri::Manager;
 
+mod progress;
 #[cfg(feature = "validation")]
 mod validation;
 mod web;
+
+struct Desktop {
+    web: PathBuf,
+    progress: progress::Progress,
+}
+
+// 앱 안 주소 중 이 명령만 기본 창의 전체 화면 상태를 바꿀 수 있다.
+fn fullscreen(app: &tauri::AppHandle) -> tauri::http::Response<Vec<u8>> {
+    use tauri::http::StatusCode;
+    let switched = app.get_webview_window("main").is_some_and(|window| {
+        window
+            .is_fullscreen()
+            .and_then(|active| window.set_fullscreen(!active))
+            .is_ok()
+    });
+    let mut response = tauri::http::Response::new(vec![]);
+    *response.status_mut() = if switched {
+        StatusCode::NO_CONTENT
+    } else {
+        StatusCode::INTERNAL_SERVER_ERROR
+    };
+    response
+}
 
 fn main() {
     tauri::Builder::default()
         // 이름이 tauri 인 처리기를 등록하면 묶인 자원 대신 이것이 앱 안 주소에 답한다.
         .register_asynchronous_uri_scheme_protocol("tauri", |context, request, responder| {
-            let root = context
-                .app_handle()
-                .state::<Arc<std::path::PathBuf>>()
-                .inner()
-                .clone();
-            #[cfg(feature = "validation")]
             let app = context.app_handle().clone();
             tauri::async_runtime::spawn_blocking(move || {
                 #[cfg(feature = "validation")]
                 if let Some(response) = validation::respond(&app, &request) {
                     return responder.respond(response);
                 }
-                let response = web::respond(&root, &request);
+                let desktop = app.state::<Desktop>();
+                let response = if request.method() == tauri::http::Method::POST
+                    && request.uri().path() == "/__desktop/fullscreen"
+                {
+                    fullscreen(&app)
+                } else {
+                    desktop
+                        .progress
+                        .respond(&request)
+                        .unwrap_or_else(|| web::respond(&desktop.web, &request))
+                };
                 #[cfg(feature = "validation")]
                 validation::watch(&request, &response);
                 responder.respond(response);
             });
         })
         .setup(|app| {
-            app.manage(Arc::new(app.path().resource_dir()?.join("web")));
+            let folder = app.path().app_data_dir()?.join("progress");
+            #[cfg(feature = "validation")]
+            let folder = std::env::var_os("LQ_APP_OUT")
+                .map_or(folder, |out| PathBuf::from(out).join("progress"));
+            app.manage(Desktop {
+                web: app.path().resource_dir()?.join("web"),
+                progress: progress::Progress::new(folder),
+            });
             open(app)?;
             Ok(())
         })
@@ -45,16 +80,18 @@ fn open(app: &tauri::App) -> tauri::Result<()> {
     #[cfg(feature = "validation")]
     validation::prepare(app, &mut settings);
     settings.focus = true;
-    #[allow(unused_mut)]
-    let mut game = WebviewWindowBuilder::from_config(app, &settings)?
+
+    let game = WebviewWindowBuilder::from_config(app, &settings)?
         .on_new_window(|_, _| NewWindowResponse::Deny)
-        .on_navigation(web::allowed);
+        .initialization_script(include_str!("../../web/fullscreen.js"))
+        .on_navigation(|url| {
+            web::allowed(url) && (cfg!(feature = "validation") || web::regular(url))
+        });
     #[cfg(feature = "validation")]
-    {
-        game = game
-            .incognito(validation::fresh())
-            .initialization_script(validation::script());
+    let game = {
         validation::started();
-    }
+        game.incognito(validation::fresh())
+            .initialization_script(validation::script())
+    };
     game.build()?.set_focus()
 }

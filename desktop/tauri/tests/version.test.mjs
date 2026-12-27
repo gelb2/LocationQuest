@@ -4,12 +4,18 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { site } from '../scripts/site.mjs';
 import { versionOf } from '../scripts/version.mjs';
 
-test('develop 에서 나온 가지도 그 안에 든 운영 판의 번호를 받는다', t => {
+function repository(t) {
   const root = mkdtempSync(join(tmpdir(), 'lq-version-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', '-c', 'tag.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args], { cwd: root, stdio: 'pipe' });
+  return { root, git };
+}
+
+test('develop 에서 나온 가지도 그 안에 든 운영 판의 번호를 받는다', t => {
+  const { root, git } = repository(t);
   const write = text => { writeFileSync(join(root, 'game-map/a.js'), text); git('add', 'game-map/a.js'); git('commit', '-qm', text); };
   git('init', '-qb', 'main'); mkdirSync(join(root, 'game-map')); write('one');
   git('switch', '-qc', 'develop');
@@ -18,4 +24,42 @@ test('develop 에서 나온 가지도 그 안에 든 운영 판의 번호를 받
   write('next');
   assert.deepEqual([versionOf(root).version, versionOf(root).changed], ['1.0.10', true]);
   assert.equal(versionOf(root, 'v1.0.9^2').version, '1.0.9');
+});
+
+test('앱용 웹 빌드는 정식과 치트를 나누고 게임, 입력 코드나 잠긴 의존성이 바뀌면 다시 만든다', t => {
+  const { root, git } = repository(t);
+  const write = file => {
+    mkdirSync(join(root, file, '..'), { recursive: true });
+    writeFileSync(join(root, file), file);
+  };
+  const own = join(root, 'desktop');
+  git('init', '-qb', 'sample');
+  const inputs = ['game-map/a.js', 'game-mode/b.js', 'src/shared/c.js', 'package-lock.json',
+    'desktop/scripts/site.mjs', 'desktop/scripts/desktop.config.mjs', 'desktop/scripts/edition.mjs', 'desktop/web/files.js'];
+  inputs.forEach(write);
+  git('add', '--', ...inputs);
+  git('commit', '-qm', '시험 준비');
+  const built = [], fake = (part, node, args, options) => {
+    const to = args[args.indexOf('--outDir') + 1];
+    assert.ok(to.startsWith(join(root, '.local-data', 'tauri')));
+    assert.equal(options.cwd, join(root, part));
+    assert.equal(node, process.execPath);
+    mkdirSync(to, { recursive: true });
+    built.push([part, options.env.LQ_CHEAT]);
+  };
+  const reuse = () => site(root, own, false, true, fake);
+  assert.throws(reuse, /다시 만드세요/);
+  const standard = site(root, own, false, false, fake);
+  assert.equal(reuse(), standard);
+  assert.throws(() => site(root, own, true, true, fake), /다시 만드세요/);
+  const cheat = site(root, own, true, false, fake);
+  assert.notEqual(cheat, standard);
+  assert.deepEqual(built, [['game-map', '0'], ['game-mode', '0'], ['game-map', '1']]);
+  for (const name of inputs) {
+    writeFileSync(join(root, name), '고침');
+    assert.throws(reuse, /다시 만드세요/);
+    write(name);
+  }
+  assert.throws(() => site(root, own, false, false, () => { throw new Error('중단'); }), /중단/);
+  assert.throws(reuse, /다시 만드세요/);
 });
