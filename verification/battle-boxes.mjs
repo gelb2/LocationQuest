@@ -3,6 +3,7 @@
 import { ui as de } from '../game-map/src/shared/copy/de.js';
 import { ui as en } from '../game-map/src/shared/copy/en.js';
 import { ui as ja } from '../game-map/src/shared/copy/ja.js';
+import { reseat, seatBubble } from '../game-map/src/battle/argos/talk-bubble.js';
 import { box, readRules, styles } from './style-boxes.mjs';
 
 const sheet = name => new URL('../' + name, import.meta.url);
@@ -13,9 +14,9 @@ const said = { ko: {}, en, ja, de };
 /** 글의 너비를 넉넉히 어림한다. 한글·가나·한자는 글자 크기만큼, 나머지는 그 0.62배다. */
 const across = (text, size) => [...text].reduce((sum, letter) => sum + (/[ᄀ-ᇿ぀-ヿ㄰-㆏㐀-鿿가-힯]/.test(letter) ? 1 : .62), 0) * size;
 
-/** 한 화면의 배치. `open` 은 편 것(`tools`·`clock`·`music`·`paused`)이고 `road` 는 목적지 줄의 폭(em)이다. */
+/** 한 화면의 배치. `open` 은 편 것(`tools`·`clock`·`music`·`paused`)을 띄어 적고 `road` 는 목적지 줄의 폭(em)이다. */
 export function layout([width, height, [left, right, bottom], device], lang, open = '', road = 22) {
-  const touch = device !== 'desktop', has = name => open === name, on = (name, held) => held ? { [name]: '' } : {};
+  const touch = device !== 'desktop', has = name => open.split(' ').includes(name), on = (name, held) => held ? { [name]: '' } : {};
   const body = box('body', { 'data-battle': 'seoul', 'data-device': device, 'data-input': touch ? 'touch' : 'pointer', ...on('data-tools', has('tools')),
     ...on('data-commanding', has('paused')), ...on('data-clock-open', has('clock')), ...has('music') ? { 'data-panels': 'music' } : {} });
   body.style = { '--safe-left': left + 'px', '--safe-right': right + 'px', '--safe-top': '0px', '--safe-bottom': bottom + 'px' };
@@ -98,7 +99,74 @@ export function layout([width, height, [left, right, bottom], device], lang, ope
   const around = { '자동 칸': cellOf('up', say('자동'))[1], '직접 칸': cellOf('down', say('직접'))[1], '소리': place(box('button.command-sound', {}, menu), { own: [across(say('소리'), letter) + 20, 44] }) };
   const foot = place(box('.command-foot', {}, menu), { own: [0, 0] }).y;
   const reach = touch && { zone: place(stick), above: +values(stick)['z-index'] > +values(status)['z-index'] };
-  return { css, boxes, status, route, seat, lines, foot, talkWide, reach, notice, writing, grip, shown, halt, cell, records, around, line12, side, touch, haltDot: dot(halt, boxes['멈춤']), cellDot: dot(cell, records) };
+  return { screen: [width, height], open, phone: device === 'phone', css, boxes, talk, status, route, seat, lines, foot, talkWide, reach, notice, writing, grip, shown, halt, cell, records, around, line12, side, touch, haltDot: dot(halt, boxes['멈춤']), cellDot: dot(cell, records) };
+}
+
+const none = { left: 0, right: 0, top: 0, bottom: 0 };
+const sides = ({ x, y, r, b }) => ({ left: x, top: y, right: r, bottom: b });
+/** 펼친 재생기의 높이. 위아래 테두리 4px, 제목 줄 44px과 그 밑줄 1px, 조작 줄 60px이다. 손가락 화면의 단추는 44px이다. */
+const player = 4 + 45 + 60;
+
+/** 말풍선이 비키는 사각형. `said` 는 왼쪽 로그의 높이, `radio` 는 무전의 높이다. */
+export function talkBlocks({ screen: [width], open, phone, css, boxes, status }, said, radio) {
+  const own = value => css.length(status, value), left = boxes['멈춤'].x, top = own('var(--battle-top)'), tools = open.split(' ').includes('tools'), log = left + own('var(--battle-log-width)');
+  const right = tools ? boxes['타격 4'].r : left + 80, feeds = sides({ ...boxes['작은 지도'], b: boxes['건카메라'].b }), dock = boxes['음악 재생기'];
+  const ticker = phone ? { left: Math.max(width / 2 - 240, Math.max(log, right) + 12), right: width - own('var(--battle-ticker-end)') } : { left: width / 2 - 240, right: width / 2 + 240 };
+  const fire = ['주포', '미사일', '표적', '명령'].map(name => boxes[name]);
+  return {
+    ticker: radio ? { ...ticker, top, bottom: top + radio } : { ...none }, log: { left, right: log, top, bottom: top + said }, feeds,
+    // 도구 단추 44px 밑에 3px 띄워 Breach 글자 14px이 있다.
+    breach: { left, top: boxes['도구'].y, right, bottom: Math.max(boxes['도구'].b + 17, tools ? boxes['타격 4'].b : 0) },
+    fire: { left: Math.min(...fire.map(each => each.x)), top: Math.min(...fire.map(each => each.y)), right: Math.max(...fire.map(each => each.r)), bottom: Math.max(...fire.map(each => each.b)) },
+    panel: phone && dock ? { ...sides(dock), top: dock.b - player } : { ...none }, phone, narrow: false, low: false,
+  };
+}
+
+/** 고정폭 글꼴(SF Mono)에서 잰 글자의 폭(em). 한글·가나·한자는 다른 글꼴로 그려진다. */
+const mono = text => [...text].reduce((sum, letter) => sum + (/[ᄀ-ᇿ　-ヿ㄰-㆏㐀-鿿가-힯＀-￯]/.test(letter) ? .87 : .62), 0);
+/** `room`(em)에 놓을 때의 줄 수. 일본어는 글자 사이에서, 나머지는 낱말 사이에서 바꾸고, 한 줄보다 긴 낱말은 글자에서 끊는다. */
+function rowsOf(text, room, lang) {
+  let rows = 1, at = 0;
+  for (const word of lang === 'ja' ? [...text] : text.split(/(\s+)/)) {
+    const wide = mono(word);
+    if (/^\s+$/.test(word) || at + wide <= room) { at += wide; continue; }
+    if (at) { rows++; at = 0; }
+    if (wide <= room) { at = wide; continue; }
+    for (const letter of word) { const each = mono(letter); if (at + each > room) { rows++; at = 0; } at += each; }
+  }
+  return rows;
+}
+const measures = new WeakMap();
+/** 말풍선의 글자 크기, 줄 높이, 여백. 화면마다 한 번만 읽는다. */
+function measureOf(view, large) {
+  if (!measures.has(view)) measures.set(view, {});
+  return measures.get(view)[large ? 'large' : 'plain'] ??= (() => {
+    const { css: { values, length, size }, talk } = view, row = box('p.talk-row', {}, large ? { ...talk, attrs: { 'data-large': '' } } : talk), head = box('.talk-title', {}, talk);
+    const [above, side, below] = values(talk).padding.split(' ').map(each => length(talk, each));
+    return { above, side, below, letters: size(row), high: +(values(row)['line-height'] ?? values(talk)['line-height']), big: size(head), tall: +values(head)['line-height'], sizes: new Map() };
+  })();
+}
+/** 말풍선 한 장의 [너비, 높이]. `most` 는 그 장에 준 폭이고 `total` 은 장 수다. */
+export function talkSize(view, page, total, most, lang) {
+  const { title, line: { text, speakers = [] } } = page, { above, side, below, letters, high, big, tall, sizes } = measureOf(view, page.large);
+  if (!sizes.has(page)) sizes.set(page, {});
+  return sizes.get(page)[total + ' ' + most] ??= (() => {
+    const marks = total ? 12 + total * 7 - 3 : 0, named = title && !speakers.length, lines = text.split('\n').map((said, i) => speakers[i] ? speakers[i] + ' ' + said : said);
+    const wide = Math.min(most, Math.ceil(Math.max(named ? mono(title) * big + marks : 0, ...lines.map(each => mono(each) * letters))) + 2 * side), room = wide - 2 * side;
+    const rows = lines.reduce((sum, each) => sum + rowsOf(each, room / letters, lang), 0);
+    return [wide, Math.ceil((named ? rowsOf(title, (room - marks) / big, lang) * big * tall + 2 : 0) + rows * letters * high + above + below)];
+  })();
+}
+
+/** 게임이 하는 대로 말풍선 한 장을 앉힌다. (x, y)는 전차 꼭대기의 화면 비율이다. 폭이 바뀌면 줄을 다시 세어 다시 앉힌다. */
+export function seatTalk(view, page, total, lang, [x, y], blocks) {
+  const [width, height] = view.screen, seat = {}, own = { ...blocks };
+  for (let most = view.talkWide; ;) {
+    const [wide, high] = talkSize(view, page, total, most, lang);
+    seatBubble(seat, x * width, y * height, wide, high, width, height, own);
+    most = reseat(seat, wide, high, own);
+    if (!most) return { x: seat.left, y: seat.top, r: seat.left + wide, b: seat.top + high, narrow: own.narrow, low: own.low };
+  }
 }
 
 // [너비, 높이, [왼쪽, 오른쪽, 아래 안전 영역], 기기]. 912×420 은 1440×663 과 비율이 같은 휴대폰이다.

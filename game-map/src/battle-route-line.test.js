@@ -7,7 +7,6 @@ import { gunzipSync } from 'node:zlib';
 import { layout, screens } from '../../verification/battle-boxes.mjs';
 import { box, overlap } from '../../verification/style-boxes.mjs';
 import { argosPlans } from './battle/argos-plans.js';
-import { seatBubble } from './battle/argos/talk-bubble.js';
 import { locationLabel, routeWidth } from './battle/navigation-label.js';
 import { placeName, say, speak } from './shared/copy/index.js';
 
@@ -78,21 +77,6 @@ test('태블릿의 상태 글은 폈을 때의 시계와 음악 재생기, 멈�
       // 끝내는 단추 두 줄(44px 둘과 사이 4px)은 멈춘 동안 보이는 상태 글 위에서 끝난다.
       const { foot, seat } = layout(screen, lang, 'paused', any);
       assert.ok(foot + 92 <= seat.y, `${at(screen, lang, 'paused')}: 단추 줄이 상태 글에 ${foot + 92 - seat.y}px 들어온다`);
-    }
-  }
-});
-
-test('세 줄짜리 말풍선과 타격 안내는 태블릿의 새 문건·조종 상태·목적지 글에 닿지 않는다', () => {
-  const none = { left: 0, right: 0, top: 0, bottom: 0 }, sides = ({ x, y, r, b }) => ({ left: x, top: y, right: r, bottom: b });
-  for (const screen of tablets.filter(([, height]) => height > 600)) for (const open of ['', 'tools']) {
-    const [width, height] = screen, { css, boxes, status, lines, talkWide } = layout(screen, 'de', open, 28), end = 24 + css.length(status, 'var(--battle-log-width)');
-    const breach = { ...sides(boxes[open ? '타격 4' : '도구']), left: 24 }, feeds = sides({ ...boxes['작은 지도'], b: boxes['건카메라'].b });
-    const fire = { left: boxes['미사일'].x, right: boxes['주포'].r, top: boxes['표적'].y, bottom: boxes['주포'].b };
-    // 전차 꼭대기는 화면 가운데보다 위에 있다.
-    for (const said of [100, 200, 300, 402]) for (const radio of [0, 110, 150]) for (const y of [.2, .3, .4, .5]) for (const x of [.4, .5, .6]) for (const tall of [60, 110, 135]) {
-      const ticker = radio ? { left: width / 2 - 240, right: width / 2 + 240, top: 24, bottom: radio } : none;
-      const seat = seatBubble({}, x * width, y * height, talkWide, tall, width, height, { ticker, log: { left: 24, right: end, top: 24, bottom: said }, feeds, breach, fire, panel: none });
-      for (const name of ['목적지', '조종 상태', '새 문건']) assert.ok(!covers({ x: seat.left, y: seat.top, r: seat.left + talkWide, b: seat.top + tall }, lines[name]), `${at(screen, 'de', open)} ${name}: 전차 ${x},${y} 말풍선 ${tall}px, 로그 ${said}px, 무전 ${radio}px`);
     }
   }
 });
