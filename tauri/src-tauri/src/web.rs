@@ -22,7 +22,7 @@ fn answer(path: &str) -> Option<&'static str> {
     })
 }
 
-fn decoded(path: &str) -> Option<String> {
+pub fn decoded(path: &str) -> Option<String> {
     let bytes = path.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut at = 0;
@@ -43,7 +43,7 @@ fn decoded(path: &str) -> Option<String> {
 }
 
 /// 주소가 가리키는 파일. 폴더 밖으로 나가는 이름은 받지 않는다.
-fn file_for(root: &Path, path: &str) -> Option<PathBuf> {
+pub fn file_for(root: &Path, path: &str) -> Option<PathBuf> {
     let path = decoded(path)?;
     let name = match answer(&path) {
         Some(name) => name,
@@ -88,7 +88,7 @@ fn range(text: Option<&str>, size: u64) -> Option<(u64, u64)> {
     (from < to).then_some((from, to))
 }
 
-fn plain(status: StatusCode) -> Response<Vec<u8>> {
+pub fn plain(status: StatusCode) -> Response<Vec<u8>> {
     let mut response = Response::new(Vec::new());
     *response.status_mut() = status;
     response
@@ -102,21 +102,26 @@ pub fn respond(root: &Path, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     if request.method() != Method::GET {
         return plain(StatusCode::METHOD_NOT_ALLOWED);
     }
-    let Some(file) = file_for(root, path) else {
-        return plain(StatusCode::NOT_FOUND);
-    };
+    match file_for(root, path) {
+        Some(file) => deliver(&file, request),
+        None => plain(StatusCode::NOT_FOUND),
+    }
+}
+
+/// 파일 하나를 요청한 만큼 준다. 화면에는 보안 정책을 붙인다.
+pub fn deliver(file: &Path, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     let wanted = request
         .headers()
         .get(header::RANGE)
         .and_then(|value| value.to_str().ok());
-    match read(&file, wanted) {
+    match read(file, wanted) {
         Ok((bytes, part)) => {
             let mut response = Response::builder()
-                .header(header::CONTENT_TYPE, kind(&file))
+                .header(header::CONTENT_TYPE, kind(file))
                 .header(header::CACHE_CONTROL, "no-cache")
                 .header(header::ACCEPT_RANGES, "bytes")
                 .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
-            if kind(&file).starts_with("text/html") {
+            if kind(file).starts_with("text/html") {
                 response = response.header(header::CONTENT_SECURITY_POLICY, POLICY);
             }
             if let Some((from, to, size)) = part {

@@ -6,10 +6,10 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::http::{Method, Request, Response, StatusCode};
 use tauri::utils::config::{WebviewUrl, WindowConfig};
-use tauri::{AppHandle, Manager, WebviewWindow};
+use tauri::{AppHandle, Manager, WebviewWindow, Wry};
 
 /// 환경 변수로 받은 주소와 크기를 창 설정에 넣는다. 정식 앱의 저장 자리를 건드리지 않게 검증판 이름일 때만 연다.
-pub fn prepare(app: &tauri::App, settings: &mut WindowConfig) {
+pub fn prepare(app: &impl Manager<Wry>, settings: &mut WindowConfig) {
     let name = &app.config().identifier;
     assert!(name.ends_with(".validation"), "검증판이 아닙니다: {name}");
     let given = |key: &str| std::env::var(key).ok();
@@ -35,14 +35,14 @@ pub fn started() {
 
 mod sandbox;
 
-pub fn progress(app: &tauri::App, base: PathBuf) -> std::io::Result<PathBuf> {
+pub fn progress(app: &impl Manager<Wry>, base: PathBuf) -> std::io::Result<PathBuf> {
     if sandbox::active(app) {
         return sandbox::progress(app, base);
     }
     Ok(std::env::var_os("LQ_APP_OUT").map_or(base, |out| PathBuf::from(out).join("progress")))
 }
 
-pub fn script(app: &tauri::App) -> String {
+pub fn script(app: &impl Manager<Wry>) -> String {
     if sandbox::active(app) {
         return concat!(
             include_str!("../probe/common.js"),

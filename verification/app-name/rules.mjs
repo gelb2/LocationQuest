@@ -2,8 +2,8 @@
 // 값을 적어 두는 설정 파일이 scripts/app-name.mjs 와 같은지, 앱 폴더에 웹 서비스의 이름이 다시 들어오지 않았는지 본다.
 import { file, former, id, title } from '../../scripts/app-name.mjs';
 
-const tauri = 'tauri/src-tauri/tauri.conf.json', trial = 'tauri/src-tauri/tauri.validation.conf.json', desk = 'desktop/tauri/src/mod.rs';
-const gradle = 'android/app/build.gradle', xcode = 'ios/project.yml';
+const tauri = 'tauri/src-tauri/tauri.conf.json', trial = 'tauri/src-tauri/tauri.validation.conf.json', phone = 'tauri/src-tauri/tauri.ios.conf.json', desk = 'desktop/tauri/src/mod.rs';
+const gradle = 'android/app/build.gradle', xcode = 'ios/native/project.yml', swift = 'ios/project.yml';
 const json = pick => text => pick(JSON.parse(text)), found = pattern => text => pattern.exec(text)?.[1];
 
 /** [파일, 무엇, 읽는 법, 있어야 할 값] */
@@ -18,7 +18,11 @@ export const places = [
   ['tauri/shell/index.html', '빈 화면의 제목', found(/<title>([^<]*)<\/title>/), title],
   [desk, '앞 이름의 번들 ID', found(/const FORMER: &str = "([^"]*)"/), former],
   [xcode, '번들 ID', found(/PRODUCT_BUNDLE_IDENTIFIER: (\S+)/), '${LQ_APP_ID}'],
-  [xcode, '홈 화면 이름', found(/INFOPLIST_KEY_CFBundleDisplayName: (.+)/), '${LQ_APP_NAME}'],
+  [xcode, '홈 화면 이름', found(/ CFBundleDisplayName: (.+)/), '${LQ_APP_NAME}'],
+  [phone, '창 제목', json(conf => conf.app.windows[0].title), title],
+  [phone, '번들 ID', json(conf => conf.identifier), undefined],
+  [swift, '번들 ID', found(/PRODUCT_BUNDLE_IDENTIFIER: (\S+)/), '${LQ_APP_ID}'],
+  [swift, '홈 화면 이름', found(/INFOPLIST_KEY_CFBundleDisplayName: (.+)/), '${LQ_APP_NAME}'],
   ['android/app/src/main/AndroidManifest.xml', '앱 이름', found(/android:label="([^"]*)"/), title],
   [gradle, '패키지 이름', found(/'locationQuestApplicationId'\)\s*\.orElse\('([^']*)'\)/), id],
   ['game-map/src/battle/opening/markup.js', '오프닝의 마지막 제목', found(/class="end-title">([^<]*)</), title.toUpperCase()],
