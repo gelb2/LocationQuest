@@ -46,7 +46,8 @@ export function deckLine({ ring, holes = [] }, joined = () => false) {
   const usual = chain.map(({ from, to }) => to - from).sort((a, b) => a - b)[chain.length >> 1];
   const corner = (list, at) => {
     const wide = list.findIndex(({ from, to }) => to - from >= usual / 2);
-    if (wide <= 0) return 0;
+    // 월드컵대교 북쪽처럼 넓은 상판에서 갈라진 좁은 상판은 모서리가 아니다. 상판 폭의 두 배보다 길게 좁으면 끝까지 둔다.
+    if (wide <= 0 || wide * fine > usual * 2) return 0;
     const across = (list[wide].from + list[wide].to) / 2, along = rows[at(wide)].at;
     return joined([along * dx - across * dz, along * dz + across * dx]) ? wide : 0;
   };

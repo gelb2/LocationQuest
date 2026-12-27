@@ -111,7 +111,8 @@ for (const way of ways) {
   if (!over || layer < 0) continue;
   const length = total(coords), start = along(coords, length / 2), decks = decksAt(...start.p).sort((a, b) => a.y - b.y);
   if (!decks.length) { if (groundAt(...start.p) !== undefined) bare.push({ way: id, at: start.p.map(Math.round), length: Math.round(length) }); continue; }
-  const from = decks[Math.min(Math.max(layer, 1), decks.length) - 1];
+  // 고가가 된 다리 길은 제 고가에서 출발한다. 밑에 다른 상판이 있으면 층 번호만으로는 그 상판을 고른다.
+  const from = decks.find(({ deck }) => deck.key === 'strip/' + id || deck.key.startsWith(`strip/part/${id}/`) || deck.key === 'strip/link/' + id) ?? decks[Math.min(Math.max(layer, 1), decks.length) - 1];
   for (const sign of [1, -1]) {
     let h = from.y, on = from.deck, line = sign > 0 ? coords : coords.toReversed(), node = sign > 0 ? last : first, current = way, at = length / 2, beyond = 0, flat = 0;
     while (true) {
