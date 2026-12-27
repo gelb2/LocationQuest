@@ -141,6 +141,29 @@ test('건물 가림은 재질이 읽는 값과 찾는 계산을 함께 끄고 �
   live.set([]);
   assert.deepEqual([box.value, battle.view.coverCell], [true, plain.cell]);
 });
+test('원인을 가리는 스위치는 MSAA와 그림의 화소 수만 바꾸고 끄면 되돌린다', t => {
+  const { switches, renderer } = opened(t), steps = [], film = { picture: { samples: 4 }, lower(step, on = true) { steps.push(step + ' ' + on); }, resize(on) { steps.push('resize ' + on); } };
+  let ratio = 1.2, flushed = 0;
+  const context = { flush() { flushed++; } };
+  Object.assign(renderer, { getPixelRatio: () => ratio, setPixelRatio(next) { ratio = next; }, getContext: () => context });
+  globalThis.__battle = { world: { film } };
+  t.after(() => { delete globalThis.__battle; });
+  const live = switches.open(), frame = () => { drawn.begin(); drawn.end(); };
+  live.set(['msaa', 'half', 'flush']); frame();
+  context.flush();
+  assert.deepEqual([steps, ratio, flushed], [['samples true', 'resize true'], .6, 0]);
+  assert.deepEqual(live.counts().acts, { msaa: 1, halfPicture: 1, flush: 1 });
+  live.set(['ratio1']);
+  assert.equal(ratio, 1);
+  live.set([]);
+  context.flush();
+  assert.deepEqual([ratio, flushed, steps.includes('samples false')], [1.2, 1, true]);
+  // 휴대폰처럼 MSAA가 없거나 배율이 이미 1이면 바꾸지 않고 세지도 않는다.
+  film.picture.samples = 0; ratio = 1; steps.length = 0; live.counts();
+  live.set(['msaa', 'ratio1']); frame();
+  assert.deepEqual([steps, ratio, live.counts().acts], [[], 1, {}]);
+  live.set([]);
+});
 test('이 판에 없는 것은 없다고 답하고, 닫으면 끼어든 것을 모두 되돌린다', t => {
   const { switches, renderer, battle, plain, shadows, box } = opened(t), live = switches.open();
   assert.deepEqual([live.missing('farPaint'), live.missing('far.sky'), live.missing('ground.words'), live.missing('enemies.wrecks')], [true, true, false, false]);
