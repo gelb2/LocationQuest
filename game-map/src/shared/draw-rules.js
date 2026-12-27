@@ -30,10 +30,6 @@ export function stageOf(rule, now, metres, scale, size) {
   return edges.length;
 }
 
-/** 오클루전 컬링(shared/building-cover.js)의 값. 깊이 그림의 가로와 세로, 가리개로 쓰는 건물의 수, 가리개를 찾는 거리(m), 건물마다 그리는 앞면의 수,
- * 가리개를 줄이는 폭과 견주는 상자를 키우는 폭(m), 견주는 상자를 화면에서 넓히는 칸, 움직이는 것에 더하는 시간(초), 이보다 적게 가리는 장은 건너뛰는 화면 몫. */
-export const cover = Object.freeze({ width: 128, height: 64, houses: 64, reach: 300, faces: 2, shrink: 1.5, grow: 1.5, texels: 2, lead: .05, least: .15 });
-
 /** 임포스터 그림의 규격. `turns` 와 `rises` 는 찍는 방향과 높이의 수, `mirrored` 는 좌우가 같은 기체가 찍는 방향의 수, `cell` 은 칸의 화소, `most` 는 상한(MB)이다. 압축하지 못하면 데스크톱은 `looseCell`, 휴대폰과 태블릿은 `plainCell` 로 줄인다. */
 export const pictures = Object.freeze({
   unit: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 80, looseCell: 70, plainCell: 40, most: 20 }),
@@ -62,23 +58,23 @@ const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { 
  * `absent` 는 그 화면에 원래 없는 종류다. 그 화면에 그려지면 에러이고, `absent` 가 아닌데 그려지지 않으면 그것도 에러다. */
 function kindsOf(battle, touch, reach) {
   const unit = { lod: { px: [541, 181] }, impostor: { px: 79 }, end: { m: 560 }, unit: '한 기' };
-  const wall = { ...wallPixels, end: { m: reach.open }, unit: '64m 칸' };
+  const wall = { ...wallPixels, end: { m: reach.open }, unit: '32m 칸' };
   const car = { lod: { px: [50] }, impostor: { px: 24 }, end: { m: battle ? 250 : 280 }, unit: '64m 칸' };
   const lamp = { lod: { m: [84] }, impostor: { m: 130 }, end: { m: 224 }, unit: '64m 칸' };
   const bridge = { lod: { m: [84] }, impostor: { m: 150 }, end: { m: reach.draw }, unit: '구간' };
   const tree = { lod: { m: [touch ? 42 : 57] }, impostor: { m: touch ? 42 : 57 }, end: battle ? { m: 560 } : { m: 560, above: 1120 }, unit: '64m 칸' };
   const burst = { lod: { px: [48] }, impostor: { px: 16 }, end: { m: 800 }, unit: '폭발 하나' };
-  const ground = { lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far }, unit: '64m 칸' };
+  const ground = { lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far }, unit: '32m 칸' };
   const until = (metres, end, where) => ({ lod: { m: [metres] }, impostor: { m: metres }, end: { m: end }, unit: where });
   // 벽에 붙은 것은 이 거리에서 벽의 임포스터 그림에 구운 것으로 넘어간다.
   const onWall = metres => until(metres, metres, '건물 칸');
-  // 전투에서만 생기는 것과, 조각 없이 구역 하나를 연 지도(전투가 없다)에만 있는 것.
+  // 전투에서만 생기는 것과, 일반모드에만 있는 것(길 안내선과 장소의 빛, 구역 하나만 연 지도의 새).
   const fight = battle ? {} : { absent: true }, block = battle ? { absent: true } : {};
   return {
     enemy: { ...unit, label: '적', ...fight },
-    wreck: { ...unit, label: '잔해', ...fight },
+    // 떨어져 나간 포탑도 잔해와 한 묶음으로 그린다(battle/unit-draw.js).
+    wreck: { ...unit, label: '잔해와 떨어진 포탑', ...fight },
     escort: { ...unit, label: '호위전차', ...fight },
-    turret: { ...unit, label: '떨어진 포탑', ...fight },
     container: { ...unit, label: '강하 컨테이너', ...fight },
     missile: { ...unit, label: '순항 미사일 몸체', unit: '하나', ...fight },
     player: { label: '내 전차', lod: { px: [158] }, impostor: { px: 100 }, end: { m: none }, unit: '가린 건물을 옅게 함', ...fight },
@@ -118,9 +114,9 @@ function kindsOf(battle, touch, reach) {
     rail: { ...bridge, label: '철길' },
     deck: { ...bridge, label: '무너지는 다리 상판', ...fight },
     ground: { ...ground, label: '땅과 도로' },
-    water: { ...ground, label: '물' },
+    water: { ...ground, label: '물', unit: '64m 칸' },
     ridge: { ...until(4000, 20_000, '방위 16칸'), label: '먼 능선', ...!battle && { end: { m: 20_000, above: 0 } }, from: battle ? 540 : 780, fall: battle ? 26 : 33 },
-    mark: { ...ground, label: '길 안내선, 장소 빛, 조준 고리', unit: '하나' },
+    mark: { ...ground, label: '길 안내선, 장소 빛, 조준 고리', unit: '하나', ...block },
     tree: { ...tree, label: '나무' },
     felledTree: { ...tree, label: '쓰러진 나무', ...fight },
     grass: { label: '잔디', lod: { m: [28] }, impostor: { m: 40 }, end: { m: 40 }, unit: '64m 칸' },
