@@ -61,12 +61,14 @@ const leanModules = ['parts/lean.js', 'gate/lean-acts.js', 'gate/sky-last.js',
   'gate/wall-pow.js',
   'gate/cloud-core.js',
   'gate/ground-dry.js', 'gate/wet-cells.js'];
+/** 적과 잔해를 그리는 방법만 바꾸는 스위치의 모듈(gate/wreck-acts.js 가 모은다). */
+const wreckModules = ['parts/wrecks.js', 'gate/wreck-acts.js', 'gate/wreck-rest.js'];
 
 // 산출물에 치트의 글이 하나도 없고 모듈 하나만 섞여 들어도 잡아야 한다. 기여도 분해의 모듈마다 부수 효과가 있는 줄로 표식을 두어 묶는 도구가 지우지 못한다.
-const partModules = ['parts/kinds.js', 'parts/plan.js', 'parts/route.js', 'parts/trip.js', 'parts/fit.js', 'parts/run.js', 'parts/pour.js', 'parts/keys.js', 'parts/precision.js', 'gate/switches.js', 'gate/acts.js', 'gate/film-acts.js', 'gate/twins.js', 'gate/cut-acts.js', 'gate/glow-acts.js', 'gate/shadow-reads.js', 'gate/precision-acts.js', 'gate/buttons.js', 'gate/fps.js', 'gate/jobs.js', 'parts/shares.js', 'parts/merge.js', 'parts/lod.js', 'gate/lod-acts.js', 'gate/unit-cards.js'];
+const partModules = ['parts/kinds.js', 'parts/plan.js', 'parts/route.js', 'parts/trip.js', 'parts/fit.js', 'parts/run.js', 'parts/pour.js', 'parts/keys.js', 'parts/precision.js', 'gate/switches.js', 'gate/acts.js', 'gate/film-acts.js', 'gate/twins.js', 'gate/cut-acts.js', 'gate/glow-acts.js', 'gate/shadow-reads.js', 'gate/precision-acts.js', 'gate/buttons.js', 'gate/fps.js', 'gate/jobs.js', 'parts/shares.js', 'parts/merge.js', 'parts/lod.js', 'gate/lod-acts.js', 'gate/unit-cards.js', 'gate/cards.js', 'gate/escort-acts.js'];
 test('기여도 분해의 모듈마다 제 이름의 표식이 있고, 표식 하나만 든 산출물도 잡는다', () => {
-  assert.deepEqual([...partModules, ...leanModules].filter(name => name.startsWith('parts/')).toSorted(), readdirSync(join(map, 'src/cheat/parts')).filter(name => name.endsWith('.js')).map(name => 'parts/' + name).toSorted(), '새 모듈은 이 목록에 넣는다');
-  for (const name of [...partModules, ...leanModules]) {
+  assert.deepEqual([...partModules, ...leanModules, ...wreckModules].filter(name => name.startsWith('parts/')).toSorted(), readdirSync(join(map, 'src/cheat/parts')).filter(name => name.endsWith('.js')).map(name => 'parts/' + name).toSorted(), '새 모듈은 이 목록에 넣는다');
+  for (const name of [...partModules, ...leanModules, ...wreckModules]) {
     const mark = `(globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:${name.split('/')[1].slice(0, -3)}');`;
     assert.ok(readFileSync(join(map, 'src/cheat', name), 'utf8').split('\n').includes(mark), name);
     // 묶는 도구는 따옴표와 이름을 바꾼다. 글자 하나만 남아도 걸린다.
