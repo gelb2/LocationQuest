@@ -35,7 +35,7 @@ test('스위치는 있는 종류만 끄고 번호가 겹치지 않는다', () =>
 test('코드에 적힌 물체의 이름은 모두 종류표에 있다', () => {
   // 그리지 않는 묶음, 그림자에만 쓰는 재질, 건물의 고유 이름, 도형으로 원래 메시를 찾는 조각이다.
   // 'Fused '는 적·부서진 적·호위전차·내 전차가 함께 쓰는 이름이라 붙어 있는 유닛으로 가른다(cheat-switches.test.js).
-  const known = new Set(['Fused ', 'Battle', 'Battle shadow', 'part shadow', 'Program hold', 'Environment light', 'Cover pieces', 'Cover piece', '중앙하이츠빌라 A동', 'N서울타워', 'GA타워']);
+  const known = new Set(['Fused ', 'Battle', 'Unit draws', 'Battle shadow', 'part shadow', 'Program hold', 'Environment light', 'Cover pieces', 'Cover piece', '중앙하이츠빌라 A동', 'N서울타워', 'GA타워']);
   const read = folder => readdirSync(join(source, folder), { recursive: true }).filter(file => file.endsWith('.js') && !file.includes('.test.')).flatMap(file => [...readFileSync(join(source, folder, file), 'utf8').matchAll(/\.name = '([^']+)'/g)].map(([, name]) => name));
   const names = [...read('battle'), ...read('world-real')];
   assert.ok(names.length > 60, '이름을 읽지 못함 ' + names.length);

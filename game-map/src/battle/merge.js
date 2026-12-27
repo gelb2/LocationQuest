@@ -39,6 +39,7 @@ function row(material, maps) {
   return at;
 }
 
+// `receives` 의 가장 작은 자리는 그림자를 받는지다. 나머지 자리는 적을 묶어 그릴 때 쓴다(unit-draw-shape.js).
 const spinHead = `
 attribute vec4 part;
 #ifdef USE_INSTANCING_COLOR
@@ -78,7 +79,7 @@ export function fusedMaterial(id, { map, normalMap, roughnessMap, metalnessMap }
 	int line = int( part.x + 0.5 );
 	partA = texelFetch( parts, ivec2( 0, line ), 0 ); partB = texelFetch( parts, ivec2( 1, line ), 0 );
 	partC = texelFetch( parts, ivec2( 2, line ), 0 ); partD = texelFetch( parts, ivec2( 3, line ), 0 );
-	receiving = receives;`);
+	receiving = mod( receives, 2.0 );`);
     const swap = (from, to) => { if (!shader.fragmentShader.includes(from)) throw new Error('합친 재질의 셰이더에서 바꿀 부분을 찾지 못했습니다: ' + from); shader.fragmentShader = shader.fragmentShader.replace(from, to); };
     const chunk = (name, edit) => swap(`#include <${name}>`, edit(T.ShaderChunk[name]));
     const take = (text, from, to) => { if (!text.includes(from)) throw new Error(`three ${T.REVISION}: ${from}`); return text.replaceAll(from, to); };
@@ -221,8 +222,8 @@ export function* fuseSteps(root, { moves = new Set(), leave = new Set(), wheels 
       const mesh = put(ordered, fused.material, 'Fused');
       if (dark) {
         const size = list => list.reduce((sum, { geometry }) => sum + (geometry.index?.count ?? geometry.attributes.position.count), 0), split = size(own.filter(each => dark(each.material)));
-        mesh.geometry.addGroup(0, split, 0);
-        mesh.geometry.addGroup(split, mesh.geometry.index.count - split, 1);
+        // 한쪽 부품이 없으면 그 재질의 묶음도 달지 않는다. 비어 있어도 three.js 는 재질을 갈아 끼우고 드로우콜을 부른다.
+        for (const [start, count, at] of [[0, split, 0], [split, mesh.geometry.index.count - split, 1]]) if (count) mesh.geometry.addGroup(start, count, at);
         mesh.userData.charred = true;
       }
     }

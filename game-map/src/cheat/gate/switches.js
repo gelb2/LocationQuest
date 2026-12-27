@@ -84,7 +84,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows, 
     function blank() { return { frames: 0, hide: {}, acts: {}, cheap: {}, seen: {} }; }
     const add = (table, name, n = 1) => { table[name] = (table[name] ?? 0) + n; }, count = (name, n) => add(tally.acts, name, n);
     const film = openFilmActs(renderer, acts, count), doing = openActs({ battle, renderer, navigation, shadows, acts, count });
-    const wrecks = openWreckActs({ acts, hide, count, unitShade });
+    const wrecks = openWreckActs({ acts, hide, count });
     const kit = { renderer, battle, acts, count, sorting, root: () => scene.parent, tiles: () => field.tiles.values() };
     // 셰이더 글과 그리는 순서만 바꾸는 것은 아래의 끼어들기보다 먼저 끼어들어, 실제로 보내는 명령만 받는다.
     const cuts = openCutActs(renderer, acts, count);

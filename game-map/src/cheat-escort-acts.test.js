@@ -33,21 +33,21 @@ function opened(t, far) {
 const shown = look => Object.fromEntries(look.map(([name, visible, n]) => [name.slice(7), visible ? n : 0]));
 
 test('궤도판을 늘 빼거나 절반 거리로 당기고, 끄면 처음 그리던 수로 돌아온다', t => {
-  const at = opened(t, [8, 20, 26, 60]); at.sync(); at.sync();
+  const at = opened(t, [4, 9, 11.5, 60]); at.sync(); at.sync();
   const before = at.look(); assert.equal(shown(before).shoes, 3 * plates);
   // 멈춘 전투처럼 게임의 부름이 없어도 바로 바뀐다.
   at.set('escortLowest'); at.frame(); assert.equal(shown(at.look()).shoes, 0); assert.equal(at.counted.escortLowest, 3);
   at.sync(); assert.equal(shown(at.look()).shoes, 0); assert.equal(shown(at.look()).body, 4, '차체는 그대로 그린다');
   at.set(); assert.deepEqual(at.look(), before);
-  at.set('escortHalf'); at.sync(); at.frame(); assert.equal(shown(at.look()).shoes, plates, '15m 안의 한 대만 남는다'); assert.equal(at.counted.escortHalf, 2);
+  at.set('escortHalf'); at.sync(); at.frame(); assert.equal(shown(at.look()).shoes, plates, '6.7m 안의 한 대만 남는다'); assert.equal(at.counted.escortHalf, 2);
   at.set(); at.sync(); assert.deepEqual(at.look(), before);
 });
 test('문턱의 여유 안에 있던 기체도 켜기 전의 단계로 돌아온다', t => {
-  const at = opened(t, [8, 25, 60, 61]); at.sync();
-  // 30m 문턱을 7.5% 안쪽에서만 넘나든다. 가까운 단계로 들어온 것은 31m 에서도 그 단계다.
-  tanks[1].root.position.x = 31; at.sync(); const near = at.look(); assert.equal(shown(near).shoes, 2 * plates);
+  const at = opened(t, [8, 11, 60, 61]); at.sync();
+  // 13.3m 문턱을 7.5% 안쪽에서만 넘나든다. 가까운 단계로 들어온 것은 14m 에서도 그 단계다.
+  tanks[1].root.position.x = 14; at.sync(); const near = at.look(); assert.equal(shown(near).shoes, 2 * plates);
   for (const name of ['escortLowest', 'escortHalf', 'escortCard']) { at.set(name); at.sync(); at.frame(); at.set(); assert.deepEqual(at.look(), near, name); at.sync(); assert.deepEqual(at.look(), near, name); }
-  tanks[1].root.position.x = 40; at.sync(); tanks[1].root.position.x = 29; at.sync(); const far = at.look(); assert.equal(shown(far).shoes, plates);
+  tanks[1].root.position.x = 40; at.sync(); tanks[1].root.position.x = 13; at.sync(); const far = at.look(); assert.equal(shown(far).shoes, plates);
   at.set('escortCard'); at.sync(); at.set(); assert.deepEqual(at.look(), far);
 });
 test('먼 기체만 차체와 포탑의 그림으로 바꾸고, 그림자와 부포는 네 대 모두 그린다', t => {

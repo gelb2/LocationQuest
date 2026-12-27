@@ -8,22 +8,25 @@ import { armorMat, pbr, trackBandMatL, trackBandMatR } from '../../../game-mode/
 import { barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, podTubeCells, radarRig, rightMissilePod, shtoraHalo, tankRoot, trackShoeMesh, turretYaw, wheelMeshes } from '../../../game-mode/src/tank/hull.js';
 import { hardpoints, weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { steeringPolicy } from '../../../game-mode/src/tank/steering.js';
-import { applyScorchedWreckMaterials, charsDark, crushedWrecks, enemies, enemyGroup, releaseWrecks } from '../../../game-mode/src/enemies/assets.js';
+import { applyScorchedWreckMaterials, charredPair, charsDark, crushedWrecks, enemies, enemyGroup, releaseWrecks } from '../../../game-mode/src/enemies/assets.js';
 import { concreteDebris } from '../../../game-mode/src/world/buildings.js';
 import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
 import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
 import { fuse, fusedMaterial, fuseSteps, rollingMaterial } from './merge.js';
-import { layer } from './scene.js';
+import { camera, layer, scene } from './scene.js';
 import { updateShown } from './shown.js';
 import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/factory/unit.js';
 import { fleet, specOf } from '../../../game-mode/src/enemies/units/index.js';
 import { copyOf, levelsOf, recycleCopies } from './unit-copy.js';
+import { openUnitDraw, unitDraw } from './unit-draw.js';
+import { unitShape } from './unit-draw-shape.js';
 import { returnSources } from './unit-sources.js';
 import { dropOnUpload, sceneLifetime } from '../webgl-resources.js';
 export { gunDetail } from './unit-copy.js';
 
-function whenShown(force) { if (this.visible) updateShown.call(this, force); }
+/** 숨긴 사본과, 묶어 그리는 멈춘 잔해(unit-draw.js)의 행렬은 맞추지 않는다. */
+function whenShown(force) { if (this.visible && !this.still) updateShown.call(this, force); }
 
 const local = (mesh, anchor, out = new T.Vector3()) => anchor.worldToLocal(mesh.getWorldPosition(out));
 
@@ -109,16 +112,19 @@ function* template(kind, spec, fused, model) {
     }
     return found;
   }
-  const others = far.map(pieces);
+  const others = far.map(pieces), links = [];
   for (const [key, mesh] of pieces(near)) {
     const [middle, small] = others.map(found => found.get(key)?.geometry ?? null);
     // 그림자는 중간 단계 외곽선을 쓴다.
-    if (mesh.userData.shadowOnly) { if (middle) mesh.geometry = middle; }
-    else levelsOf.set(mesh, [mesh.geometry, middle, small]);
+    if (mesh.userData.shadowOnly && middle) mesh.geometry = middle;
+    const levels = mesh.userData.shadowOnly ? [mesh.geometry] : [mesh.geometry, middle, small];
+    if (!mesh.userData.shadowOnly) levelsOf.set(mesh, levels);
+    links.push({ mesh, levels });
   }
-  return near;
+  return { unit: near, shape: yield* unitShape(near, links, { dark: charsDark, fused, lifetime: fused.lifetime }) };
 }
 
+/** 기종마다 모형의 사본과, 그것을 묶어 그리는 메시(unit-draw.js)를 준비한다. */
 export function stockUnits(renderer, models, prepare) {
   const { first, sizes } = models;
   const bytes = Object.values(fleet).flat().length * (sizes[0] ** 2 + 2 * sizes[1] ** 2) * 16 / 3;
@@ -144,6 +150,8 @@ export function stockUnits(renderer, models, prepare) {
     }
   }
   const capacity = { heavy: 7, light: 7, air: 8, jet: 7 };
+  const crowd = openUnitDraw({ rows: Object.entries(fleet).reduce((sum, [kind, specs]) => sum + capacity[kind] * specs.length, 0), among: enemyGroup, burning: crushedWrecks, lifetime: stock });
+  scene.draw(crowd.group);
   async function assemble({ kind, spec }) {
     const requested = trace && performance.now();
     const loading = models.model(spec);
@@ -161,7 +169,7 @@ export function stockUnits(renderer, models, prepare) {
     if (stopped) return;
     const at = performance.now(), { paint } = model, fused = fusedMaterial(spec.id, paint, pbr.normalMap, stock);
     measure(spec, 'fusedMaterial', at);
-    const unit = await runSteps(template(kind, spec, fused, model), spec);
+    const { unit, shape } = await runSteps(template(kind, spec, fused, model), spec) ?? {};
     if (!unit || stopped) return;
     returnSources(model.tiers, unit.root);
     model.settle();
@@ -177,7 +185,7 @@ export function stockUnits(renderer, models, prepare) {
       for (const map of [paint.map, paint.normalMap, paint.roughnessMap]) { renderer.initTexture(dropOnUpload(map)); yield 'texture'; }
       return copies;
     })(), spec);
-    return free && { kind, spec, free };
+    return free && { kind, spec, free, shape };
   }
   async function submit(spec, stage, pass, entries, compiled = new Set()) {
     async function render(batch) {
@@ -206,7 +214,7 @@ export function stockUnits(renderer, models, prepare) {
     }
     if (batch.length) await render(batch);
   }
-  async function warm({ kind, spec, free }) {
+  async function warm({ kind, spec, free, shape }) {
     function* main(copy, first) {
       for (let tier = 0; tier < 3; tier++) {
         // 거리별 정점은 모든 사본이 공유한다. 인스턴스 버퍼와 전환 재질은 사본마다 따로 쓴다.
@@ -232,6 +240,12 @@ export function stockUnits(renderer, models, prepare) {
     await submit(spec, 'wreckDraw', mainWarm, wreck.meshes(0, true));
     if (stopped) return;
     await submit(spec, 'gunWreckDraw', gunWarm, wreck.meshes(0, true));
+    if (stopped) return;
+    // 묶어 그리는 메시도 로딩에서 한 번 그려 셰이더와 버퍼를 올린다.
+    const together = await prepare(() => stopped ? undefined : crowd.entries(crowd.join(spec, shape, free, charredPair(kind === 'jet' ? 'air' : kind))));
+    if (!together) return;
+    await submit(spec, 'groupDraw', mainWarm, together[0]);
+    await submit(spec, 'groupShadowDraw', shadowWarm, together[1]);
     if (stopped) return;
     const sources = new Set();
     await submit(spec, 'wreckFadeDraw', mainWarm, wreck.wreckFades(wreckFades, sources));
@@ -317,14 +331,26 @@ export function stockUnits(renderer, models, prepare) {
     get longestStep() { return longestStep; },
     get bytes() { return bytes; },
     get ready() { return kinds.size; },
+    /** 거리 단계는 카메라에서 본 크기로 고른다. `scale` 은 1m 앞의 1m 가 그림에서 차지하는 화소다. 묶어 그리는 적도 여기서 정한 단계를 따르고, 쉬는 잔해는 카메라가 경계에 닿을 만큼 움직일 때까지 다시 재지 않는다. */
     roll(scale) {
       recycle.prepareOne();
+      const { position } = camera;
       for (const copy of owner.values()) {
-        copy.roll();
         const { root, spec } = copy.made;
-        copy.see(scale * (spec.size.length ?? 8) / Math.max(1, tankRoot.position.distanceTo(root.position)), field.clock);
+        if (root.still && copy.waits(position, scale)) continue;
+        copy.roll();
+        const away = position.distanceTo(root.position), reach = scale * (spec.size.length ?? 8);
+        copy.see(reach / Math.max(1, away), field.clock, away);
+        if (root.still) copy.wait(position, scale, reach, away);
       }
     },
+    /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
+    drawWith(drawn, shadows) {
+      drawn.placed = () => crowd.arrange(camera, shadows, field.clock);
+      shadows.before = (frame, redrawn) => crowd.shade(frame, redrawn, shadows);
+      return () => { drawn.placed = shadows.before = undefined; };
+    },
+    crowd, grouping: unitDraw,
     collect: recycle.collect,
     inventory: recycle.inventory,
     owner,
