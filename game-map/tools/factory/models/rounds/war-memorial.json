@@ -1,0 +1,38 @@
+[
+ {
+  "round": 1,
+  "part": "현관 앞과 회랑",
+  "difference": "일반 외벽으로는 마당 양쪽을 따라 이어지는 열주와 중앙의 둥근 홀을 알아보기 어렵다.",
+  "photo": "https://view.nate.com/travel/view/108818/",
+  "before": "본관과 회랑이 한 윤곽으로 이어져 있었다.",
+  "after": "광장 좌우로 103m씩 회랑을 놓고 북쪽 전시동에 원형 홀과 처마, 중앙 차양을 올렸다.",
+  "view": "front"
+ },
+ {
+  "round": 2,
+  "part": "중앙 계단과 창",
+  "difference": "유리문 위로 둥근 기둥과 아치창이 드러난다.",
+  "photo": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=111400",
+  "before": "돌기둥 너머 정면을 넓은 판으로 막았다.",
+  "after": "중앙 계단과 원기둥 뒤의 아치창 두 개를 열고 현관 양쪽의 16칸을 맞췄다.",
+  "view": "entrance"
+ },
+ {
+  "round": 3,
+  "part": "동쪽 회랑과 본관",
+  "difference": "기둥 사이로 건너편이 보이고 동쪽 끝에서 전시동 모서리가 둥글게 휜다.",
+  "photo": "https://commons.wikimedia.org/wiki/File:War_Memorial_of_Korea%2C_Seoul_(3)_(41088758612).jpg",
+  "before": "열주 간격이 넓고 모서리에 유리 칸이 없었다.",
+  "after": "한 줄 23칸을 28칸으로 나눴다. 남동쪽 외벽에 높이 약 18.6m의 굽은 유리창과 세로 살을 냈다.",
+  "view": "side"
+ },
+ {
+  "round": 4,
+  "part": "서쪽 회랑 끝",
+  "difference": "흰 원기둥 한 쌍 아래 물가에 네모난 통로와 난간이 보인다.",
+  "photo": "https://commons.wikimedia.org/wiki/File:War_Memorial_of_Korea_2.jpg",
+  "before": "물가 바닥 2.42m, 처마 밑 10.18m, 지붕 윗선 12.28m로 사진보다 입구가 길었다.",
+  "after": "네 구도에서 함께 잰 2.82m, 9.26m, 11.69m로 고쳤다. 두 원기둥에 띠를 두르고 석축 통로를 열었다.",
+  "view": "base"
+ }
+]
