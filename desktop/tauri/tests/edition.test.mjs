@@ -1,10 +1,53 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { desktopEdition } from '../scripts/edition.mjs';
 import { desktopFiles } from '../web/files.js';
 import { turnCity, skyAdsEnabled, youtubeItems, youtubePanel } from '../web/offline.js';
+
+function fixture(t, debug) {
+  const root = mkdtempSync(join(tmpdir(), 'lq-edition-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const app = desktopEdition(root, debug);
+  const map = join(root, 'game-map/src'), ui = join(root, 'game-mode/src/ui');
+  const plan = join(map, 'battle/operation.js'), tracks = join(ui, 'music-tracks.json');
+  const sources = [join(map, 'ads/enabled.js'), join(map, 'boot-city.js'),
+    ...['youtube-panel.js', 'youtube-link.mjs', 'youtube-account.mjs'].map(name => join(ui, name)),
+    ...debug ? [] : [join(map, 'shared/storage.js'), join(map, 'battle/armory-storage.js'),
+      join(map, 'battle/argos-run.js'), join(map, 'battle/operation-plan.js')], tracks];
+  for (const path of [...sources, plan]) {
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, path === tracks ? '[{"audio":"local.m4a"}]' : '');
+  }
+  const use = path => path === tracks ? app.load(path) : app.resolveId('./' + relative(dirname(plan), path), plan);
+  return { app, sources, plan, use };
+}
+
+test('앱이 대신 읽을 원본과 작전 지도의 파일 이름이 바뀌면 빌드 시작 때 빠진 이름을 알린다', t => {
+  const { app, sources, plan } = fixture(t, false);
+  for (const path of [...sources, plan]) {
+    renameSync(path, path + '.moved');
+    assert.throws(() => app.buildStart(), error => error.message.includes(path));
+    renameSync(path + '.moved', path);
+  }
+});
+
+for (const debug of [false, true]) test((debug ? '치트' : '정식') + ' 앱의 이번 빌드에 쓰이지 않은 대상을 하나씩 찾는다', t => {
+  const { app, sources, use } = fixture(t, debug);
+  app.buildStart();
+  sources.forEach(use);
+  app.buildEnd();
+  for (const skipped of sources) {
+    app.buildStart();
+    sources.filter(name => name !== skipped).forEach(use);
+    assert.throws(() => app.buildEnd(), error => error.message.includes(skipped));
+  }
+  app.buildStart();
+  app.buildEnd(new Error('먼저 발생한 다른 빌드 오류'));
+});
 
 test('앱에 들어가는 곡은 기기에서 읽는 음원뿐이고 치트판은 웹 저장을 쓴다', () => {
   const root = fileURLToPath(new URL('../../../', import.meta.url));

@@ -1,5 +1,5 @@
 // 웹과 같은 빌드에서 데스크톱 전용 진입점만 고른다. 웹의 public 폴더에 이 결과를 쓰지 않는다.
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -19,20 +19,37 @@ export function desktopEdition(root, debug) {
     input.set(resolve(map, 'battle/armory-storage.js'), 'records.js');
   }
   const tracks = resolve(ui, 'music-tracks.json');
+  const plan = resolve(map, 'battle/operation.js');
+  const routes = new Set(debug ? [] : ['./argos-run.js', './operation-plan.js']);
+  const required = [...input.keys(), ...[...routes].map(name => resolve(dirname(plan), name)), tracks];
+  const pending = new Set();
   return {
     name: 'locationquest-desktop',
     enforce: 'pre',
+    buildStart() {
+      pending.clear();
+      const files = [...required, ...debug ? [] : [plan, resolve(own, 'route.js')],
+        ...[...new Set(input.values())].map(name => resolve(own, name))];
+      const missing = files.filter(path => !statSync(path, { throwIfNoEntry: false })?.isFile());
+      if (missing.length) throw new Error('앱 빌드에 필요한 파일이 없습니다.\n' + missing.join('\n'));
+      for (const path of required) pending.add(path);
+    },
+    buildEnd(error) {
+      if (!error && pending.size) throw new Error('이번 앱 빌드에서 쓰이지 않은 파일입니다.\n' + [...pending].join('\n'));
+    },
     resolveId(name, importer) {
       if (!importer || !name.startsWith('.') || resolve(importer).startsWith(own)) return;
-      if (!debug && resolve(importer) === resolve(map, 'battle/operation.js') &&
-        (name === './argos-run.js' || name === './operation-plan.js')) return resolve(own, 'route.js');
-      const replacement = input.get(resolve(dirname(importer), name));
-      if (replacement) return resolve(own, replacement);
+      const path = resolve(dirname(importer), name);
+      const replacement = resolve(importer) === plan && routes.has(name) ? 'route.js' : input.get(path);
+      if (!replacement) return;
+      pending.delete(path);
+      return resolve(own, replacement);
     },
     load(id) {
       if (resolve(id) !== tracks) return;
       const local = JSON.parse(readFileSync(tracks, 'utf8')).filter(item => item.audio && !item.videoId);
       if (!local.length) throw new Error('앱에 넣을 자체 음원이 없습니다.');
+      pending.delete(tracks);
       return JSON.stringify(local);
     },
   };
