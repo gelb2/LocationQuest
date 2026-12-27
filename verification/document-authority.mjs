@@ -6,7 +6,8 @@ import { fileURLToPath } from 'node:url';
 // The root references/ holds preserved copies of other repositories; a skill's own references/ folder is a project document.
 // The root .local-data/ (ignored by git, never deployed) keeps archived evidence as it was: not project documents, and not edited to pass
 // (2026-12-13 audit H03: the main checkout failed this check on it while a clean copy passed).
-const generatedPaths = ['public/game-map', 'public/game-mode', 'android/.gradle', 'android/build', 'android/app/build', 'build', 'references', '.local-data'];
+const generatedPaths = ['public/game-map', 'public/game-mode', 'android/.gradle', 'android/build', 'android/app/build', 'build', 'references', '.local-data', '.claude/worktrees'];
+// .claude/worktrees holds other working copies of this repository: each is checked in its own folder, and a file that changes while the main checkout walks it stopped this check (2026-12-28).
 // The root WORKTREE.md is a working copy's own plan, kept out of Git: every copy that followed the rule failed this check (2026-12-28).
 const plan = 'WORKTREE.md';
 // .terrain-cache keeps downloaded source data outside Git; its pages are not project documents.

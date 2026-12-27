@@ -12,7 +12,7 @@ const range = fit => fit ? `${signed(fit.ms)} (${fit.low} ~ ${fit.high})` : '—
 /** 구간의 원자료가 있으면 순위와 회귀를 다시 푼다. 앱이 도중에 멎은 결과도 표가 된다. */
 export function solved(report) {
   if (!report.spans?.length || !report.rows?.length) return report;
-  return { ...report, ...analyse(report.spans, report.rows.map(({ id, no, name, hidden, state }) => ({ id, no, name, hidden, state: ['끄지 못함', '이 판에는 없음'].includes(state) ? state : undefined }))) };
+  return { ...report, ...analyse(report.spans, report.rows.map(({ id, no, name, hidden, state }) => ({ id, no, name, hidden, state: ['끄지 못함', '이 판에는 없음', '단계 없음'].includes(state) ? state : undefined }))) };
 }
 export function partsSheet(given) {
   const report = solved(given), { device = {}, scene = {}, seed = {}, baseline, fit, whole, heat = {} } = report, lines = [fpsLine(report), ''];

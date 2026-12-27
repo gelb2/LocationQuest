@@ -10,7 +10,7 @@ import { unitLevel } from '../../world-real/lod.js';
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lod-acts');
 
 /** `count(이름, 수)` 는 실제로 바뀐 수를 센다. 적의 사본은 게임이 검사용으로 내놓은 `__battle.units` 에서 읽는다. */
-export function openLodActs({ info, acts, count }) {
+export function openLodActs({ renderer: { info }, acts, count }) {
   const units = globalThis.__battle?.units, known = new WeakMap(), burnt = new Set();
   let restore, tally = blank(), doubled = 0;
   function blank() { return { frames: 0, changed: { enemies: 0, wrecks: 0 }, levels: { enemies: [0, 0, 0], wrecks: [0, 0, 0] }, fades: 0, extra: 0, most: 0, calls: 0, callsMost: 0, plainCalls: 0 }; }
@@ -52,6 +52,7 @@ export function openLodActs({ info, acts, count }) {
       if (acts.has('unitEye') === Boolean(restore) || !units?.owner) return;
       if (restore) { restore(); restore = undefined; } else restore = fromEye();
     },
+    ready() {},
     /** 그릴 목록을 만든 뒤 부른다. */
     frame() {
       doubled = 0;

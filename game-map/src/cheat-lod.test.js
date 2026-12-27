@@ -34,7 +34,7 @@ function opened(t) {
   world.crushedWrecks.splice(0, Infinity, { root: wreck.made.root });
   const units = { owner, ...new Function('recycle', 'owner', 'tankRoot', 'field', 'return {' + body + '}')({ prepareOne() {} }, owner, world.tankRoot, field) }, plain = units.roll;
   globalThis.__battle = { units };
-  const lods = openLodActs({ info, acts, count: (name, n = 1) => { counted[name] = (counted[name] ?? 0) + n; } });
+  const lods = openLodActs({ renderer: { info }, acts, count: (name, n = 1) => { counted[name] = (counted[name] ?? 0) + n; } });
   t.after(() => { lods.close(); delete globalThis.__battle; });
   const level = copy => { const { levels, object } = gunDetail(copy.made.body); return levels.indexOf(object.geometry); };
   return {
@@ -80,7 +80,7 @@ test('줌을 밀 때 한꺼번에 바뀐 수와, 두 벌로 그린 장과 그때
   assert.deepEqual(at.lods.told().changed, { enemies: 0, wrecks: 0 }, '읽으면 새로 센다');
 });
 test('적의 사본을 볼 수 없는 판에서는 없다고 답하고 아무것도 건드리지 않는다', () => {
-  const lods = openLodActs({ info: { render: { calls: 0 } }, acts: new Set(['unitEye']), count: assert.fail });
+  const lods = openLodActs({ renderer: { info: { render: { calls: 0 } } }, acts: new Set(['unitEye']), count: assert.fail });
   lods.changed(); lods.frame(); lods.drawn();
   assert.deepEqual([lods.has('unitEye'), lods.has('shadow')], [false, undefined]);
   lods.close();
