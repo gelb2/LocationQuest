@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { staged } from './stage-paint.js';
+import { farShop } from './wall-far.js';
 
 export const roomKinds = { shop: 0, parking: 1, hall: 2 };
 
@@ -72,5 +74,5 @@ export function interiorMaterial() {
       street *= 1. - .86 * dusk;
       totalEmissiveRadiance = street * (.06 + .55 * slant) + (1. - .72 * slant) * inside * mix(.22, 1.05 * step(.16, fract(vRoom.x * .37)), dusk) * kindGlow;`);
   };
-  return material;
+  return staged(material, 'trim', farShop(dusk));
 }

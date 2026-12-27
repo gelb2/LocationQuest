@@ -123,6 +123,7 @@ export function mergedSkinMaterial(library, detail) {
     uniforms: { windowPictures: { value: pictures } } });
   const cards = wallCards();
   material.userData.extraTextures.push(pictures, cards);
+  material.userData.cards = cards;
   return staged(material, 'wall', farSkin(cards, library));
 }
 

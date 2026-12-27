@@ -1,6 +1,6 @@
 // 정본: [묶음과 단계](../../../design/RENDERING-STRATEGY-CANON.md#묶음과-단계)
 // 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(32m 칸)마다 화면에서 큰 것부터 늘어놓아,
-// 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 터치 기기는 멀어서 2화소(위에서 볼 때는 1화소)가 안 되는 모서리와 살을 뺀다. 그런 삼각형은 뒤쪽에 있다.
+// 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 터치 기기는 멀어서 조건표의 `narrow` 화소가 안 되는 모서리와 살을 뺀다. 그런 삼각형은 뒤쪽에 있다.
 import { drain } from './steps.js';
 import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
@@ -9,9 +9,10 @@ import { touch } from './picture-size.js';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
 import { unmirrored } from './mirror-cut.js';
-import { stagesOf } from './stage-paint.js';
-import { openStages, stageAt, stageEye, stageFrame } from './stage-pick.js';
-import { pixelScale } from '../shared/draw-rules.js';
+import { edgeOf, stagesOf } from './stage-paint.js';
+import { openStages, stageAt, stageEye, stageFrame, stateOf } from './stage-pick.js';
+import { ringOn, ringSide } from './stand-ring.js';
+import { drawRules, pixelScale } from '../shared/draw-rules.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
 
@@ -132,12 +133,13 @@ function* scatterSteps(position, corners, kept, from, count, store) {
 
 /** 같은 재질의 메시들을 하나로 묶는다. 원래 도형의 배열은 비운다. 정점 2만 5천 개마다 쉬고, 혼자서 1만 2천 개를 넘는 덩어리는 그 안에서도 쉰다.
  * `wide` 면 주인이 없는 덩어리를 칸으로 나눈다: 조각 하나를 덮는 계단·옹벽·물가는 상자가 하나뿐이면 늘 시야에 걸린다.
- * `facing` 이 있으면 구간 안의 삼각형을 바라보는 쪽마다 모아, 카메라를 등진 쪽을 빼고 보낼 수 있게 한다. 옥상이 열린 외벽은 'open', 모두 닫힌 덩어리는 'closed' 다. */
-export function* packSteps(meshes, { wide = false, facing = false } = {}) {
+ * `facing` 이 있으면 구간 안의 삼각형을 바라보는 쪽마다 모아, 카메라를 등진 쪽을 빼고 보낼 수 있게 한다. 옥상이 열린 외벽은 'open', 모두 닫힌 덩어리는 'closed' 다.
+ * `sealed` 면 닫힌 껍질이다: 좁은 꺾임 면을 봉합 면으로 남겨, 벽과 벽 사이가 멀리서 벌어지지 않게 한다. */
+export function* packSteps(meshes, { wide = false, facing = false, sealed = false } = {}) {
   const borrowed = [], store = takeRooms();
   let mesh;
   try {
-    return mesh = yield* packedSteps(meshes, wide, facing, store, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
+    return mesh = yield* packedSteps(meshes, wide, facing, sealed, store, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
   } finally {
     // 묶다가 조각이 떠나면 빌린 배열을 돌려준다. 다 묶은 배열은 도형이 GPU 에 올린 뒤 돌려준다.
     if (!mesh) for (const array of borrowed) mapBuffers.recycle(array);
@@ -175,7 +177,7 @@ function fillSlots(loose, sorted, kept, lane, next, from, to) {
   }
 }
 
-function* packedSteps(meshes, wide, facing, store, borrow) {
+function* packedSteps(meshes, wide, facing, sealed, store, borrow) {
   const sources = meshes.map(mesh => mesh.geometry), pieces = [];
   let room3 = 0, corners = 0;
   for (const mesh of meshes) {
@@ -238,14 +240,14 @@ function* packedSteps(meshes, wide, facing, store, borrow) {
     }
     if (lifts) lifts.fill(lift, first, vertex);
     const still = reserve?.[0]?.from ?? count, size = reserve?.[0]?.first ?? vertex - first;
-    if (still > bulk) yield* rankSteps(position, first, size, loose, corner, still, kept.subarray(corner / 3), bulk, store);
-    else rankTriangles(position, first, size, loose, corner, still, kept.subarray(corner / 3));
+    if (still > bulk) yield* rankSteps(position, first, size, loose, corner, still, kept.subarray(corner / 3), sealed, bulk, store);
+    else rankTriangles(position, first, size, loose, corner, still, kept.subarray(corner / 3), sealed);
     const home = groups.length;
     if (piece.big || wide && id === undefined) {
       for (const lot of yield* scatterSteps(position, loose, kept, corner, still, store)) groups.push({ ...lot, big: true, first, low: box.max.y });
       if (reserve?.length) for (const [i, cut] of reserve.entries()) {
         const size = (reserve[i + 1]?.first ?? vertex) - cut.first;
-        rankTriangles(position, cut.first, size, loose, cut.from, cut.to - cut.from, kept.subarray(cut.from / 3));
+        rankTriangles(position, cut.first, size, loose, cut.from, cut.to - cut.from, kept.subarray(cut.from / 3), sealed);
         cut.begin = groups.length;
         for (const lot of yield* scatterSteps(position, loose, kept, cut.from, cut.to - cut.from, store)) groups.push({ ...lot, big: true, first: cut.first });
         cut.end = groups.length;
@@ -372,6 +374,8 @@ const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building pa
 const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tunnel steel', 'Footbridges', 'Timber halls', 'Tiled roofs', farRoofs, 'Fortress wall']);
 /** 닫힌 벽만 담은 묶음(tile-shapes.js 의 재질 열쇠나 묶음 이름). 등진 면은 앞면이나 지붕에 가려 있다. */
 const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation|Timber halls|Fortress wall)\b/.test(key) && 'closed';
+/** 건물의 닫힌 껍질: 벽, 지붕, 기와, 기단과 성벽. 창틀과 난간, 장식은 다른 묶음이라 좁으면 뺀다. */
+const sealedOf = key => /^(facade|roof|tile|foundation|Building part walls|Tiled roofs|Far tiled roofs|Fortress wall)\b/.test(key);
 /** 땅에 붙어 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
 const flat = new Set(['Wet banks', 'Rail bed', 'Rail contacts', 'Road words', 'River shore', 'Site earth', 'Tunnel earth']);
 export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
@@ -384,7 +388,7 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
     const { geometry, material, position: { x, z }, rotation, scale, castShadow, receiveShadow, renderOrder, layers, parent } = mesh, family = mesh.isMesh && nameOf(mesh);
     if (!family || mesh.isInstancedMesh || mesh.isBatchedMesh || Array.isArray(material) || material.transparent || geometry.userData.spans || geometry.userData.pooled || !onPage(geometry.attributes.position)
       || x || z || rotation.x || rotation.y || rotation.z || scale.x !== 1 || scale.y !== 1 || scale.z !== 1 || geometry.drawRange.start || geometry.drawRange.count !== Infinity) return;
-    const key = [family, material.uuid, castShadow, receiveShadow, renderOrder, layers.mask, parent.uuid, Boolean(geometry.index), Object.keys(geometry.attributes).sort()].join('|');
+    const key = [family, material.uuid, castShadow, receiveShadow, renderOrder, layers.mask, parent.uuid, Boolean(mesh.userData.ringed), Boolean(geometry.index), Object.keys(geometry.attributes).sort()].join('|');
     if (!lots.has(key)) lots.set(key, []);
     lots.get(key).push(mesh);
   });
@@ -398,13 +402,14 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
     yield;
   }
   for (const meshes of lots.values()) {
-    const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes, { wide: across.has(first.name), facing: facingOf(nameOf(first)) });
+    const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes, { wide: across.has(first.name), facing: facingOf(nameOf(first)), sealed: sealedOf(nameOf(first)) });
     mesh.name = familyOf(first.name) ?? first.name;
     // 가는 선은 1화소보다 좁아도 색으로 보인다. 시야만 거르고 단계는 쓰지 않는다.
     if (nameOf(first) === 'lanes') mesh.geometry.userData.spans = yield* cellSpanSteps(mesh.geometry);
     // 주인이 없는 지붕은 삼각형마다 칸이 정해져 두 지붕의 칸이 어긋난다. 이때는 늘 가까운 지붕을 보낸다.
     if (rough.has(mesh.name)) { const { far, error } = rough.get(mesh.name); mesh.geometry.userData.spans.rough = { far, error: mesh.geometry.userData.owners ? error : Infinity }; }
     if (house !== undefined) mesh.userData.houses = true;
+    if (first.userData.ringed) mesh.userData.ringed = true;
     parent.add(mesh);
     for (const old of meshes) old.removeFromParent();
     yield;
@@ -422,32 +427,36 @@ function put(list, from, some) {
   list.total += some;
 }
 
-/** 상자가 시야 밖이거나 그리는 끝 밖인가. `planes` 는 `chooseSpans` 가 채운다. */
-function apart(boxes, b, sides, place, within) {
-  if (within) {
+/** 상자가 시야 밖이거나 그리는 끝 밖이거나 원(stand-ring.js) 밖인가. `planes` 는 `chooseSpans` 가 채운다. */
+function apart(boxes, b, sides, place, within, ring) {
+  if (within || ring) {
     square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
-    if (!within(square)) return true;
+    if (within && !within(square) || ring && ringSide(square[0], square[1], square[2], square[3]) === 2) return true;
   }
   for (let p = 0; p < sides; p += 4) if (planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0) return true;
   return false;
 }
+/** 원에 걸친 구간의 목록 번호. */
+const rim = 9;
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
-/** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 1과 2를 같은 구도로 찍어 견줬을 때 차이가 보이지 않았다. */
-export const spanPixels = 2;
+/** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 닫힌 껍질의 좁은 꺾임 면은 남긴다(`sealedOf`). */
+export const spanPixels = drawRules().reach.narrow;
 /** 데스크톱의 화면에서 빼는 폭(화소). 0이면 빼지 않는다. 그림자 지도에는 언제나 빼지 않는다. */
 export const desk = { pixels: 0 };
 /** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다.
- * 위에서 내려다볼 때는 벽 전체가 화면에 들어 창의 줄이 건물의 모습을 정한다. 1화소까지 보내야 첫 화면에서 1km 밖의 건물이 맨벽으로 보이지 않는다. */
-export const narrowest = (camera, handheld = touch) => camera.userData.mirror ? camera.userData.mirror.narrow : !handheld ? camera.isPerspectiveCamera ? desk.pixels : 0 : camera.userData.mapAerial ? 1 : spanPixels;
+ * 위에서 내려다볼 때는 벽 전체가 화면에 들어 창의 줄이 건물의 모습을 정하므로 더 좁은 것까지 보낸다. */
+export const narrowest = (camera, handheld = touch) => camera.userData.mirror ? camera.userData.mirror.narrow : !handheld ? camera.isPerspectiveCamera ? desk.pixels : 0 : camera.userData.mapAerial ? drawRules().reach.narrowAbove : spanPixels;
 
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
  * 그 끝 밖을 그리는 먼 땅은 `spans.beyond` 를 켠다.
  * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js).
  * `staged` 는 { rule, lists } 다. 조건표의 한 줄 `rule` 로 구간마다 단계를 정해 `lists` 의 `단계 + 3 × (머무름 0, 나감 1, 들어옴 2)` 번째에 담는다.
+ * `rule` 이 없으면 모두 0번에 담는다.
  * `part` 는 땅의 메시가 맡은 칸이다: `wet` 이 참이면 물 칸, 거짓이면 마른 칸(wet-cells.js), `far` 가 참이면 통째로 LOD 경계보다 먼 칸, 거짓이면 나머지다. 직교 카메라에는 먼 칸이 없다.
- * `line` 은 이 메시의 조건표 한 줄이다. 땅의 LOD 경계를 여기서 읽고, `spans.beyond` 를 켠 것은 눈에서 이 줄의 끝까지만 그린다. */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part, line) {
+ * `line` 은 이 메시의 조건표 한 줄이다. 땅의 LOD 경계를 여기서 읽고, `spans.beyond` 를 켠 것은 눈에서 이 줄의 끝까지만 그린다.
+ * `ring` 이 참이면 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 구간을 빼고, 원에 걸친 구간은 `lists` 의 9번에 담는다. */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part, line, ring = false) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
   for (let i = 0; i < 6; i++) {
     const axis = i >> 1, sign = i % 2 ? -1 : 1;
@@ -456,13 +465,13 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   const scale = height / 2 * camera.projectionMatrix.elements[5], eye = camera.matrixWorld.elements, place = matrixWorld.elements;
   const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { count: many, boxes, sizes, start, asleep, rough, whole, turns, flocks } = spans, flat = camera.isPerspectiveCamera !== true;
   // 눈 쪽으로 당겨 그리는 산줄기는 카메라가 보는 끝보다 멀어도 보인다.
-  const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single, { mirror } = camera.userData, landmark = staged?.rule.kind === 'landmark';
+  const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single, { mirror } = camera.userData, landmark = staged?.rule?.kind === 'landmark';
   if (!staged) { single[0].starts = starts; single[0].counts = counts; }
   for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
   const plainFrom = part ? line.lod.m[0] : 0, end = spans.beyond && line ? line.end.m : Infinity;
   if (spans.beyond) within = undefined;
   for (let i = 0, flock = 0; i < many; i++) {
-    if (flocks?.from[flock] === i && apart(flocks.boxes, flock++ * 6, sides, place, within)) { i = flocks.to[flock - 1] - 1; continue; }
+    if (flocks?.from[flock] === i && apart(flocks.boxes, flock++ * 6, sides, place, within, ring)) { i = flocks.to[flock - 1] - 1; continue; }
     if (asleep?.[i]) continue;
     const b = i * 6;
     if (part) {
@@ -476,6 +485,8 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       if (!within(square)) continue;
     }
     if (mirror && unmirrored(camera, landmark, boxes[b] + place[12], boxes[b + 1] + place[13], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 4] + place[13], boxes[b + 5] + place[14])) continue;
+    const where = ring ? ringSide(boxes[b] + place[12], boxes[b + 2] + place[14], boxes[b + 3] + place[12], boxes[b + 5] + place[14]) : 0;
+    if (where === 2) continue;
     let out = false;
     for (let p = 0; p < sides && !out; p += 4) {
       out = planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0;
@@ -494,7 +505,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
     const level = whole ? 0 : levelFor(pixels * away / scale);
     const count = sizes[i * steps + level];
     if (!count) continue;
-    const at = staged ? stageAt(spans, staged.rule, i, away, camera, scale, Math.max(boxes[b + 3] - boxes[b], boxes[b + 4] - boxes[b + 1], boxes[b + 5] - boxes[b + 2])) : 0;
+    const at = where ? rim : staged?.rule ? stageAt(spans, staged.rule, i, away, camera, scale, Math.max(boxes[b + 3] - boxes[b], boxes[b + 4] - boxes[b + 1], boxes[b + 5] - boxes[b + 2])) : 0;
     const list = at < 16 ? lists[at] : lists[(at & 3) + 3], other = at < 16 ? undefined : lists[(at >> 2 & 3) + 6];
     if (turns && count >= few * 3 && !flat && away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away) {
       // 방위마다 상자에서 가장 앞을 보는 점의 값. 이웃한 두 방위가 모두 0보다 작으면 그 사이를 보는 벽은 모두 등지고 있다.
@@ -521,7 +532,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
 const own = { from: undefined, lines: undefined };
 function ruleOf(kind) {
   const { rules } = stageEye();
-  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ground: rules.ground, water: rules.water, ridge: rules.ridge }; }
+  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ruin: rules.ruin, ground: rules.ground, water: rules.water, ridge: rules.ridge }; }
   return own.lines[kind];
 }
 
@@ -529,7 +540,7 @@ function ruleOf(kind) {
  * 단계가 있는 재질(stage-paint.js)이면 단계마다 한 번씩 그 단계의 재질로 보낸다. 메시를 늘리지 않고, 고르기는 메시마다 한 번이다. */
 export function spanSender(renderer, within, region) {
   const gl = renderer.getContext(), { info } = renderer, multi = gl.getExtension('WEBGL_multi_draw'), draw = gl.drawElements, plain = gl.drawArrays, update = info.update, size = new THREE.Vector2();
-  const lists = Array.from({ length: 9 }, listOf), staged = { rule: undefined, lists };
+  const lists = Array.from({ length: rim + 1 }, listOf), staged = { rule: undefined, lists };
   /** 목록 하나에 담을 수 있는 구간 수. */
   let most = 0;
   function widen(count) {
@@ -538,9 +549,9 @@ export function spanSender(renderer, within, region) {
     for (const list of lists) { list.starts = new Int32Array(most); list.counts = new Int32Array(most); }
   }
   widen(128);
-  // `now` 는 보내는 목록이다. 비어 있으면(`undefined`) 구간이 없는 메시라 three.js 의 명령을 그대로 보낸다. `set` 은 지금 메시의 단계별 재질이다.
+  // `now` 는 보내는 목록이다. 비어 있으면(`undefined`) 구간이 없는 메시라 three.js 의 명령을 그대로 보낸다. `set` 은 지금 메시의 단계별 재질, `edge` 는 원에 걸친 칸의 재질이다.
   const hidden = listOf();
-  let now, set, cut = false, alone = 0;
+  let now, set, edge, cut = false, alone = 0;
   gl.drawElements = function(mode, count, type, offset) {
     if (!now) return draw.call(gl, mode, count, type, offset);
     const { drawn, starts, counts } = now;
@@ -564,6 +575,7 @@ export function spanSender(renderer, within, region) {
       material = stages.pick(group.stage % 3, (group.stage / 3) | 0, true);
     }
     // 칸으로 나누지 않은 모형은 통째로 한 단계다. 넘어가는 동안에만 두 번 보낸다.
+    if (alone < 0) { send(camera, scene, geometry, edge, object, group); return; }
     if (alone) {
       send(camera, scene, geometry, alone < 16 ? set.pick(alone, 0, cut) : set.pick(alone & 3, 1), object, group);
       if (alone >= 16) send(camera, scene, geometry, set.pick(alone >> 2 & 3, 2), object, group);
@@ -571,12 +583,12 @@ export function spanSender(renderer, within, region) {
     }
     const empty = now && !now.drawn || geometry.drawRange.count === 0 || object.isInstancedMesh && object.count === 0;
     if (!empty || !ready(material)) send(camera, scene, geometry, material, object, group);
-    if (!set) return;
-    // 가까운 단계는 위에서 메시의 재질로 보냈다. 나머지 단계와, 넘어가는 칸의 두 모습을 보낸다.
-    const first = now, stages = set;
+    if (!set && !edge) return;
+    // 가까운 단계는 위에서 메시의 재질로 보냈다. 나머지 단계와, 넘어가는 칸의 두 모습, 원에 걸친 칸을 보낸다.
+    const first = now, stages = set, last = edge;
     for (let at = 1; at < lists.length; at++) if (lists[at].drawn) {
       now = lists[at];
-      send(camera, scene, geometry, stages.pick(at % 3, (at / 3) | 0, cut), object, group);
+      send(camera, scene, geometry, at === rim ? last : stages.pick(at % 3, (at / 3) | 0, cut), object, group);
     }
     now = first;
   };
@@ -584,35 +596,43 @@ export function spanSender(renderer, within, region) {
     const { geometry: { userData: { spans }, drawRange }, material } = mesh;
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다. 도형을 바꿔 든 메시는 구간이 없을 때도 있다. 달리며 색인을 다시 모으는 먼 땅은 모은 만큼(`spans.drawn`)을 그린다.
     if (!spans || drawRange.count !== (spans.drawn ?? Infinity)) return;
-    // 그림자는 색을 내지 않아 단계가 없다.
+    // 그림자는 색을 내지 않아 단계가 없다. 그림자는 원으로 자르지도 않는다.
     set = camera.isPerspectiveCamera ? stagesOf(material) : undefined;
-    if (set) { set.refresh(stageFrame()); staged.rule = ruleOf(set.kind); cut = !camera.userData.mirror && (side === 2 || side !== 1 && set.fades(material)); }
-    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, lists[0].starts, lists[0].counts, near, side, region, narrowest(camera), set ? staged : undefined, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind));
-    if (!set) { lists[0].drawn = single[0].drawn; lists[0].total = single[0].total; }
-    for (const { starts, drawn } of set ? lists : single) for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
+    if (set) { set.refresh(stageFrame()); cut = !camera.userData.mirror && (side === 2 || side !== 1 && set.fades(material)); }
+    staged.rule = set && ruleOf(set.kind);
+    edge = mesh.userData.ringed && ringOn(camera) ? edgeOf(material, stageFrame()) : undefined;
+    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, narrowest(camera), staged, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind), Boolean(edge));
+    for (const { starts, drawn } of lists) for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     now = lists[0];
   };
-  /** 구간이 없는 메시는 통째로 그리는 끝 밖이거나 건물에 가렸을 때 보내지 않는다. */
+  /** 구간이 없는 메시는 통째로 그리는 끝 밖이거나 건물에 가렸을 때 보내지 않는다. 자른 조각(battle/cut.js)은 화면 밖을 거를 때 끝과 가림까지 보고, 여기서는 단계만 고른다. */
   const ball = new THREE.Sphere(), reached = new Float64Array(4), boxOf = geometry => { geometry.computeBoundingBox(); return geometry.boundingBox; }, sphereOf = geometry => { geometry.computeBoundingSphere(); return geometry.boundingSphere; };
   const tallOf = geometry => { const { min, max } = geometry.boundingBox ?? boxOf(geometry); return max.y - min.y; };
   function shorten(mesh, far) {
-    const { geometry, material } = mesh;
+    const { geometry, material } = mesh, { picked } = geometry?.userData ?? {};
     if (!mesh.isMesh || mesh.isBatchedMesh || Object.hasOwn(mesh, 'onBeforeRender') || Object.hasOwn(mesh, 'onAfterRender')) return;
     if (mesh.isInstancedMesh) { if (stagesOf(material)) flock(mesh); return; }
     if (!geometry.boundingSphere || [material].flat().some(each => each.isShaderMaterial)) return;
-    const state = { count: 1 };
+    // 돌려 쓰는 조각의 단계는 도형에 적는다. 조각을 내줄 때 cut.js 가 앞 단계를 지운다.
+    const state = picked ? geometry.userData : { count: 1 };
+    if (picked) stateOf(state);
     mesh.onBeforeRender = (_, scene, camera) => {
       const { center: { x, y, z }, radius } = ball.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
       reached[0] = x - radius; reached[1] = z - radius; reached[2] = x + radius; reached[3] = z + radius;
-      if (geometry.drawRange.count !== Infinity) return;
-      if (within && !far && !within(reached)) { now = hidden; return; }
+      if (picked ? !(geometry.drawRange.count > 3) : geometry.drawRange.count !== Infinity) return;
+      if (!picked && within && !far && !within(reached)) { now = hidden; return; }
       if (!camera.isPerspectiveCamera) return;
-      if (coveredByBuildings(camera, x - radius, y - radius, z - radius, x + radius, y + radius, z + radius)) { now = hidden; return; }
+      if (!picked && coveredByBuildings(camera, x - radius, y - radius, z - radius, x + radius, y + radius, z + radius)) { now = hidden; return; }
+      const where = mesh.userData.ringed && ringOn(camera) ? ringSide(reached[0], reached[1], reached[2], reached[3]) : 0;
+      if (where === 2) { now = hidden; return; }
+      if (where) { edge = edgeOf(mesh.material, stageFrame()); alone = -1; return; }
       const found = stagesOf(mesh.material);
       if (camera.userData.mirror && unmirrored(camera, found?.kind === 'landmark', x - radius, y + radius - tallOf(geometry), z - radius, x + radius, y + radius, z + radius)) { now = hidden; return; }
       if (!found) return;
-      const { elements: eye } = camera.matrixWorld;
-      standAlone(mesh, state, found, Math.hypot(x - eye[12], y - eye[13], z - eye[14]) - radius, camera);
+      // 한 채로 된 것은 이끄는 메시(`lead`)의 거리로 함께 바뀐다.
+      const { elements: eye } = camera.matrixWorld, { lead = mesh } = mesh.userData;
+      if (lead !== mesh) ball.copy(lead.geometry.boundingSphere).applyMatrix4(lead.matrixWorld);
+      standAlone(mesh, state, found, Math.hypot(ball.center.x - eye[12], ball.center.y - eye[13], ball.center.z - eye[14]) - ball.radius, camera);
     };
     mesh.onAfterRender = after;
   }
@@ -623,10 +643,15 @@ export function spanSender(renderer, within, region) {
     if (!alone) return;
     set = found; set.refresh(stageFrame()); cut = !camera.userData.mirror && set.fades(material);
   }
-  /** 여럿 세운 전용 모형은 가장 가까운 것의 단계를 함께 쓴다. 화면 밖과 가린 것은 묶음을 채우는 곳(detail-range)이 하나씩 고른다. */
+  /** 여럿 세운 전용 모형은 가장 가까운 것의 단계를 함께 쓴다. 화면 밖과 가린 것은 묶음을 채우는 곳(detail-range)이 하나씩 고른다. 원에서 넘겨주는 온실은 한데 모여 있어 통째로 가른다. */
   function flock(mesh) {
     const state = { count: 1 };
     mesh.onBeforeRender = (_, scene, camera) => {
+      if (mesh.userData.ringed && ringOn(camera)) {
+        const { center: { x, z }, radius } = ball.copy(mesh.boundingSphere).applyMatrix4(mesh.matrixWorld), where = ringSide(x - radius, z - radius, x + radius, z + radius);
+        if (where === 2) { now = hidden; return; }
+        if (where) { edge = edgeOf(mesh.material, stageFrame()); alone = -1; return; }
+      }
       const { geometry, count, instanceMatrix: { array } } = mesh, { elements: eye } = camera.matrixWorld, { elements: place } = mesh.matrixWorld;
       if (!camera.isPerspectiveCamera || !count || geometry.drawRange.count !== Infinity || !geometry.attributes.position) return;
       const { radius, center } = geometry.boundingSphere ?? sphereOf(geometry), wide = center.length() + radius;
@@ -637,7 +662,7 @@ export function spanSender(renderer, within, region) {
     mesh.onAfterRender = after;
   }
   const target = () => renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).height;
-  const after = () => { now = set = undefined; alone = 0; };
+  const after = () => { now = set = edge = undefined; alone = 0; };
   /** 거리와 가림을 스스로 가리는 묶음(tree-patches.js)이 이번 카메라에 쓰지 않을 구간을 `spans.asleep` 에 적는다. 그림자에는 카메라를 주지 않는다. */
   const settle = (mesh, camera) => mesh.geometry.userData.spans?.pick?.(camera);
   /** 물은 거울의 행렬과 보인 화소를 세는 일(river-sight.js)을 이미 걸어 두었다. 그 일을 먼저 하고 고른다. */

@@ -5,6 +5,7 @@ import { coveredByBuildings } from '../shared/building-cover.js';
 import { castLayer, unitLayer } from '../shared/unit-layers.js';
 import { stagesOf } from '../world-real/stage-paint.js';
 import { ofMainEye, stageAt, stageEye } from '../world-real/stage-pick.js';
+import { ringSide } from '../world-real/stand-ring.js';
 
 // 한 칸은 창 16칸이다. 절단 작업 자리(work.js)의 버텍스 147,456개를 한 번에 모두 담는다.
 // 한 창의 양쪽 반을 펼친 12개는 궤도 판정에 남기고, 그림은 겹치는 모서리를 합친 6개만 쓴다.
@@ -111,13 +112,14 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
     const { min, max } = slot.bounds, x = Math.max(min.x - eye[0], 0, eye[0] - max.x), y = Math.max(min.y - eye[1], 0, eye[1] - max.y), z = Math.max(min.z - eye[2], 0, eye[2] - max.z);
     return stageAt(stages, rule, slot.turn, Math.sqrt(x * x + y * y + z * z), camera, scale, 1);
   }
+  // 남은 벽은 조각의 벽이 서는 원(stand-ring.js) 안에서만 그린다. 원 밖에 선 상자는 무너진 건물의 것을 뺀다.
   front.intersectsFrustum = frustum => {
     if (warm) return true;
     const { camera, scale, rules } = stageEye(), main = ofMainEye(frustum);
     if (camera) { const { elements } = camera.matrixWorld; eye[0] = elements[12]; eye[1] = elements[13]; eye[2] = elements[14]; }
     for (const style of styles) for (const slot of style.parts) {
       const { min, max } = slot.bounds;
-      const shown = frustum.intersectsBox(slot.bounds) && inReach(slot.box) && !(main && coveredByBuildings(camera, min.x, min.y, min.z, max.x, max.y, max.z));
+      const shown = inReach(slot.box) && ringSide(slot.box[0], slot.box[1], slot.box[2], slot.box[3]) !== 2 && frustum.intersectsBox(slot.bounds) && !(main && coveredByBuildings(camera, min.x, min.y, min.z, max.x, max.y, max.z));
       const at = shown && style.staged ? stageFor(slot, rules.ruin, camera, scale) : 0;
       if (slot.shown !== shown || slot.at !== at) dirty = true;
       slot.shown = shown;
