@@ -44,7 +44,7 @@ export function yeouidoMissionCenter(lib, options) {
     for (const [p, q] of [[a + .08, (a + b) / 2 - .03], [(a + b) / 2 + .03, b - .08]]) box(f, p, q, y0 + .09, y0 + .38, w + .02, w + .02, low, 'f', pane);
   };
   for (const [index, [f, u0, u1, columns, e0, e1]] of WALLS.entries()) {
-    const main = !index, base = index < 2 ? 4.16 : 0, half = 1.07;
+    const main = !index, base = [0, 1, 7, 8].includes(index) ? 4.16 : 0, half = 1.07;
     if (fine) {
       // 앞면 가운데의 넓은 유리는 3층부터 11층까지 이어진다.
       if (main) { for (const [a, b, list] of [[u0, -3.46, columns.slice(0, 2)], [1.04, u1, columns.slice(2)]]) pierced(m, f, a, b, base, PEAK, list, FLOORS, half, granite, .14, window(f)); curtain(m, f, { granite, box, frame, glass, low }); }
@@ -62,6 +62,7 @@ export function yeouidoMissionCenter(lib, options) {
     for (const [i, y] of BANDS.entries()) if (fine || i % 5 === 0 || i === 2 || i === 4) roll(m, f, u0, u1, y, smooth, e0, e1);
   }
   for (const path of [[[-11.41, .15], [-11.41, 24.55], [8.1, 24.55], [8.1, -24.55], [-10.5, -24.55], [-10.5, .15]], [[-37.47, -24.55], [-37.47, -4.88], [-10.5, -4.88], [-10.5, -24.55]], [[8.1, -7.1], [8.1, 9.4], [12.56, 9.4], [12.56, 2.35], [10.44, 2.35], [10.44, -7.1]]]) m.floor(path, ROOF, green);
+  undercroft(m, { granite, smooth, box });
   // 이음 몸이 영산복지센터의 지붕보다 높이 솟은 자리
   for (const [g, a, b] of [[face(12.56, 0, 1, 0), -9.4, -2.35], [face(0, 2.35, 0, -1), -12.56, -10.44]]) { m.sheet(g, [[a, CROWN - 1, 0], [b, CROWN - 1, 0], [b, PEAK, 0], [a, PEAK, 0]], granite, [0, 0, 1], plain); m.sheet(g, [[a, ROOF, -.35], [b, ROOF, -.35], [b, PEAK, -.35], [a, PEAK, -.35]], smooth, [0, 0, -1], plain); m.sheet(g, [[a, PEAK, -.35], [b, PEAK, -.35], [b, PEAK, 0], [a, PEAK, 0]], smooth, [0, 1, 0]); }
   // 옥상: 회색 지붕방과 냉각탑 두 무리
@@ -69,6 +70,14 @@ export function yeouidoMissionCenter(lib, options) {
   const deck = face(0, 0, 0, 1); for (const u of [-9, .8]) { box(deck, u - 2.4, u + 2.4, ROOF, ROOF + 2.6, -23, -17.6, '#d5d6d0', 'fblrt', dull); if (fine) for (const a of [-1.2, 1.2]) for (const w of [-21.6, -19]) spun(m, [u + a, w], [[.95, ROOF + 2.6], [.95, ROOF + 2.9], [.75, ROOF + 2.9], [.75, ROOF + 2.65], [0, ROOF + 2.65]], 10, '#4a4e50', dull); }
   porch(m, { granite, smooth, quad, box }); if (fine) { name(m); yard(m, { smooth, quad, box, tri }); }
   welfare(m, { box, green, quad }); flush(); return m.build('yeouido-mission-center');
+}
+
+/** 뒤 날개 끝의 1층: 화강석 기둥 둘 뒤로 뒷마당까지 트인 자리. */
+function undercroft(m, { granite, smooth, box }) {
+  const end = face(-37.47, 0, -1, 0), back = face(0, -24.55, 0, -1), head = 4.16, tile = m.finish('stone-large', '#b98f78', .2, .3), wall = (f, a, b, w = 0, finish = granite, side = [0, 0, 1]) => m.sheet(f, [[a, 0, w], [b, 0, w], [b, head, w], [a, head, w]], finish, side, plain);
+  wall(back, -8.1, 33); m.slab(end, -24.55, -22.6, 0, head, -1.2, 0, granite, 'fr', plain); wall(back, 36.27, 37.47); wall(face(-36.27, 0, 1, 0), 22.6, 24.55); m.slab(end, -16.8, -15.8, 0, head, -1.2, 0, granite, 'flr', plain);
+  wall(end, -16.8, -4.88, -2.1, tile); wall(face(0, -16.8, 0, -1), 33, 35.37, 0, tile); wall(face(-33, 0, -1, 0), -24.55, -16.8, 0, tile); wall(face(0, -4.88, 0, -1), 35.37, 37.47, 0, tile);
+  m.sheet(end, [[-24.55, head, 0], [-4.88, head, 0], [-4.88, head, -4.47], [-24.55, head, -4.47]], smooth, [0, -1, 0], { shade: .55 }); m.sheet(end, [[-24.55, .02, 0], [-4.88, .02, 0], [-4.88, .02, -4.47], [-24.55, .02, -4.47]], smooth, [0, 1, 0], { shade: .8 });
 }
 
 /** 앞면 가운데의 이어진 유리: 세 쪽으로 나뉘고 층마다 여닫이 창과 층간 판이 있다. */

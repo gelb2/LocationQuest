@@ -588,6 +588,7 @@ Photos and reading: [Yoido Full Gospel Church website, 360-degree photos](https:
 | Mission Center stone bands | Six half-round bands standing .42m off the wall circle every side. The lettering sits between the lowest two | Pink granite | Mission Center gate photo, Welfare Center photos, Vision Center lane photo |
 | Mission Center entrance | A recessed porch, three piers and four steps, with gold letters "여의도순복음교회세계선교센터" and "YOIDO FULL GOSPEL CHURCH ADMINISTRATION & WORLD MISSION CENTER" | Granite, glass | Mission Center gate photo |
 | Mission Center forecourt | Planters on both sides, three flagpoles and a pear-shaped bronze sculpture with a hole in its side | Granite, bronze, metal | Mission Center gate photo, Welfare Center photos |
+| Mission Center rear wing end | The ground floor is open behind two piers through to the back yard, with a wall of large tiles 2.1m in | Granite, light brown tile | Vision Center lane photo |
 | Welfare Center front | Eleven upright strips of glass 1.24m wide from the second floor to the tenth, with a level joint at every floor | Cream tile, dark frame, glass | Welfare Center photos |
 | Welfare Center entrance | A glass wall set back 1.5m, the oval church emblem, and gold letters "여의도순복음교회 영산복지센터" and "YOIDO FULL GOSPEL CHURCH YOUNGSAN WELFARE CENTER" | Glass, concrete, teal panel | Welfare Center photos |
 | Vision Center window frames | The front has windows in six columns and five rows. Fourteen of them have a pale brick frame .24m wide, and together these form a cross | Pale brick | Vision Center gate photo |
