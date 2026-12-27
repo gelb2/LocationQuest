@@ -114,7 +114,7 @@ const collections = {
   'battle/driving': 'done', 'battle/escort-draw': 'center', 'battle/field': 'again', 'battle/ford-effects': 'wake damp',
   'battle/ground-grid': 'found', 'battle/halts': 'fallen.get(tile.id) again crossed', 'shared/idle': 'keys pointers', 'battle/lifetime': 'held',
   'battle/models': 'seen', 'battle/navigation-graph': 'cells', 'battle/navigation-maps/names': 'selected',
-  'battle/operation-plan': 'ids', 'battle/road-net': 'seen', 'battle/roads/attackers': 'attackers', 'battle/rods': 'each.hit',
+  'battle/operation-plan': 'ids', 'battle/own-places': 'broadcasts', 'battle/road-net': 'seen', 'battle/roads/attackers': 'attackers', 'battle/rods': 'each.hit',
   'battle/ruin-book': 'hooks.fallen.get(tile.id) tile.replaced', 'battle/ruin-cut': 'cover swapped', 'battle/cut-ahead': 'shelf',
   'battle/ruin-merged': 'seen', 'battle/ruin-tiers': 'cover', 'battle/ruins': 'waiting again changed',
   'battle/scene': 'adopted sprites batches', 'battle/spawn-trace': 'seen', 'battle/sprites': 'live',

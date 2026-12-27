@@ -3,24 +3,25 @@ import places from './argos-places.json' with { type: 'json' };
 import rules from './argos/rules.json' with { type: 'json' };
 import { course } from './argos-course.js';
 import { euljiro, sillim } from './argos-order.js';
+import { isOwn, openCourses } from '../../../src/shared/argos-course/own.mjs';
 import { hongdae, hongdaeFirst, partner } from '../../../src/shared/argos-course/order.mjs';
 
 const park = 'han_river_park', sinchon = 'sinchon_yonsei_univ';
 const names = { [euljiro]: '을지로3가', [hongdae]: '홍대입구', [park]: '한강공원', [sinchon]: '신촌', anam_korea_univ: '안암', hoegi_kyunghee_univ: '회기', magok_district: '마곡' };
 const scanTimes = new Map(rules.places.map(place => [place.id, place.scanDurationMs]));
-const plans = [['short', '짧은 길'], ['middle', '중간 길'], ['long', '긴 길']];
 
 export const finalColor = '#75e0d2';
 
+/** 저장소의 장소와 새 장소, 저장소의 길과 만든 코스. `own` 은 운영 화면에서 더한 것이다. */
 export function argosPlans(frame) {
-  const candidates = places.map(({ coords, ...place }) => ({
-    ...place, name: names[place.id] ?? place.name, scanDurationMs: scanTimes.get(place.id),
+  const candidates = [...places, ...course.places].map(({ coords, scanSec, ...place }) => ({
+    ...place, name: names[place.id] ?? place.name, scanDurationMs: scanTimes.get(place.id) ?? (place.tier === 'CORE' ? scanSec * 1000 : 0),
     at: frame.point(coords.lng, coords.lat), final: place.id === sillim,
   }));
   const byId = new Map(candidates.map(place => [place.id, place]));
   return {
     candidates, final: byId.get(sillim),
-    plans: plans.map(([id, label]) => ({ id, label, stops: course.plans[id].map(stop => byId.get(stop)) })),
+    plans: openCourses(course).map(({ id, name, stops }) => ({ id, label: name, own: isOwn(id), stops: stops.map(stop => byId.get(stop)) })),
   };
 }
 
