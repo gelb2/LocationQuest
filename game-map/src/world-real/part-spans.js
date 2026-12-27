@@ -6,11 +6,11 @@ import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { onPage } from '../gpu-arrays.js';
 import { touch } from './picture-size.js';
+import { coveredByBuildings } from '../shared/building-cover.js';
 import { plainFrom } from './ground-surface.js';
 import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
 import { stagesOf } from './stage-paint.js';
 import { openStages, stageAt, stageEye, stageFrame } from './stage-pick.js';
-import { coveredByBuildings } from '../shared/building-cover.js';
 import { pixelScale } from '../shared/draw-rules.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
@@ -429,15 +429,15 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   for (let i = 0; i < spans.count; i++) {
     if (spans.asleep?.[i]) continue;
     const b = i * 6;
-    // 거르는 차례는 거리의 끝, 화면 밖, 건물에 가린 것이다. 앞의 것일수록 셈이 적다.
-    if (within && !spans.beyond) {
-      square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
-      if (!within(square)) continue;
-    }
     if (part) {
       if (Boolean(spans.wet?.[i]) !== part.wet) continue;
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
       if (Boolean(camera.isPerspectiveCamera && dx * dx + dy * dy + dz * dz >= plainFrom * plainFrom) !== part.far) continue;
+    }
+    // 거르는 차례는 거리의 끝, 화면 밖, 건물에 가린 것이다. 앞의 것일수록 셈이 적다.
+    if (within && !spans.beyond) {
+      square[0] = boxes[b] + place[12]; square[1] = boxes[b + 2] + place[14]; square[2] = boxes[b + 3] + place[12]; square[3] = boxes[b + 5] + place[14];
+      if (!within(square)) continue;
     }
     let out = false;
     for (let p = 0; p < sides && !out; p += 4) {
