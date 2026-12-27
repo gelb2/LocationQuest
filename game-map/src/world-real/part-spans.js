@@ -461,12 +461,14 @@ function sunlitWays(sun, lit, open) {
  * `staged` 는 { rule, lists } 다. 조건표의 한 줄 `rule` 로 구간마다 단계를 정해 `lists` 의 `단계 + 3 × (머무름 0, 나감 1, 들어옴 2)` 번째에 담는다.
  * `part` 는 땅의 메시가 맡은 칸이다: `wet` 이 참이면 물 칸, 거짓이면 마른 칸(wet-cells.js), `far` 가 참이면 통째로 LOD 경계보다 먼 칸, 거짓이면 나머지다. 직교 카메라에는 먼 칸이 없다.
  * `line` 은 이 메시의 조건표 한 줄이다. 땅의 LOD 경계를 여기서 읽고, `spans.beyond` 를 켠 것은 눈에서 이 줄의 끝까지만 그린다.
+ * 그림자 지도의 네모 하나만 다시 그릴 때는(battle/shadow-patch.js) 카메라가 `userData.patch` 에 그 네 변을 적는다. 단계와 방향은 지도 전체의 카메라로 고르고 시야만 네모로 좁힌다.
  * `lit` 은 해의 그림자를 그릴 때만 준다: 그림자 지도에 그리는 면(three.js 의 `FrontSide`·`BackSide`·`DoubleSide`)이다. */
 export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part, line, lit) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
+  const { patch } = camera.userData;
   for (let i = 0; i < 6; i++) {
-    const axis = i >> 1, sign = i % 2 ? -1 : 1;
-    for (let k = 0; k < 4; k++) planes[i * 4 + k] = m[k * 4 + 3] + sign * m[k * 4 + axis];
+    const axis = i >> 1, sign = i % 2 ? -1 : 1, edge = patch && i < 4 ? patch[i] : 1;
+    for (let k = 0; k < 4; k++) planes[i * 4 + k] = edge * m[k * 4 + 3] + sign * m[k * 4 + axis];
   }
   const scale = height / 2 * camera.projectionMatrix.elements[5], eye = camera.matrixWorld.elements, place = matrixWorld.elements;
   const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { count: many, boxes, sizes, start, asleep, rough, whole, turns, flocks } = spans, flat = camera.isPerspectiveCamera !== true;

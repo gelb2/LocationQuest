@@ -3,7 +3,8 @@
 import { field } from '../../../game-mode/src/field/hook.js';
 import { record } from './building-record.js';
 import { hooks } from './hooks.js';
-import { erase, isShell } from './ruin-merged.js';
+import { erase, houseBox, isShell } from './ruin-merged.js';
+import { crownBox } from './shadow-patch.js';
 
 /** `props` 는 벽에 달린 것, `rubble` 은 잔해(ruin-rubble.js)다. */
 export function ruinBook(props, rubble) {
@@ -48,13 +49,16 @@ export function ruinBook(props, rubble) {
       const { tile, item } = b;
       erase(tile, item.id, mesh => !isShell(mesh), b.saved);
       if (!b.bare) strip(b);
-      if (b.special) tile.planting?.fell((px, pz) => field.gap(b, px + tile.offset[0], pz + tile.offset[1]) < .2); // 옥상 정원의 나무
+      const shaded = houseBox(b);
+      // 옥상 정원의 나무
+      if (b.special) for (const row of tile.planting?.fell((px, pz) => field.gap(b, px + tile.offset[0], pz + tile.offset[1]) < .2) ?? []) crownBox(shaded, row, tile.offset);
       tile.replaced.add(item.id);
       tile.special = undefined;
       if (!hooks.fallen.has(tile.id)) hooks.fallen.set(tile.id, new Set());
       hooks.fallen.get(tile.id).add(item.id);
       book.set(b.key, b);
-      field.shade();
+      b.shadeTurn = undefined;
+      field.shade(shaded);
     },
     /** 되돌린 건물을 지도가 다시 짓게 한다. 무너지며 적은 것만 뺀다. 모형이 선 자리의 표시를 지우면 다음에 맞을 때 보통 건물이 선다. */
     erase(b) {
@@ -71,7 +75,6 @@ export function ruinBook(props, rubble) {
       if (b.rubbleMesh || b.state !== 'ruined' || b.tile.state === 'gone') return;
       b.rubbleMesh = rubble.build(b, walls);
       rubble.sweep(b);
-      field.shade();
     },
   };
 }

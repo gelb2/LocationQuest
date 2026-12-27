@@ -14,6 +14,10 @@ import { underDeck } from './deck-gap.js';
 import { groundGrid } from './ground-grid.js';
 import { gap } from './ground.js';
 import { holdOf } from './hold.js';
+import { spanBox } from './ruin-merged.js';
+import { addBox, emptyBox } from './shadow-patch.js';
+
+const gone = new Float64Array(6);
 
 const soffit = (b, x, z) => b.topAt ? b.topAt(x, z) - b.depth : b.deckY - deckThickness;
 /** 조각의 차도. 점마다 그 위를 덮은 차도 면을 찾는다. */
@@ -109,7 +113,11 @@ export function standingPiers() {
       spawnBuildingDebris(c.x, c.baseY, c.z, c.w, c.h, c.d, 24, zero);
     }
     erase(pier);
-    field.shade();
+    // 기둥과 그 위의 머리보다.
+    emptyBox(gone);
+    if (pier.id) spanBox(gone, pier.tile, pier.id);
+    for (const { box: [w, n, e, s], baseY, top } of pier.columns) addBox(gone, w - 2, baseY - 1, n - 2, e + 2, top + 2, s + 2);
+    field.shade(gone);
     let dropped = false;
     for (const b of heldBy(pier)) if (b.state === 'intact') { dropped = true; b.state = 'collapsing'; b.fall(); }
     if (!dropped) audio.playBuildingCollapse(false);

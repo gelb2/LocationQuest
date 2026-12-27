@@ -35,7 +35,7 @@ function piece(id, offset, xs) {
 test('조각 가장자리의 상판이 끊기면 옆 조각이 그린 선로도 지우고, 다시 지은 옆 조각에서도 지운다', () => {
   const xs = [-490, -480, -470, -450, -420], own = piece('0_0', [0, 0], [300, 465, 480]), next = piece('1_0', [960, 0], xs), far = piece('3_0', [2880, 0], xs);
   field.tiles = new Map([own, next, far].map(tile => [tile.id, tile]));
-  const halts = wireHalts(() => {}), ring = [[460, -6], [492, -6], [492, 6], [460, 6], [460, -6]], b = { ring, holes: [], box: [460, -6, 492, 6], x: 476, z: 0, w: 32, d: 12, h: 1.8, baseY: 8, deckY: 10, state: 'ruined', bridge: { tile: own, strip: { rail: 1 }, split: true } };
+  const halts = wireHalts(), ring = [[460, -6], [492, -6], [492, 6], [460, 6], [460, -6]], b = { ring, holes: [], box: [460, -6, 492, 6], x: 476, z: 0, w: 32, d: 12, h: 1.8, baseY: 8, deckY: 10, state: 'ruined', bridge: { tile: own, strip: { rail: 1 }, split: true } };
   b.bridge.spans = [b];
   own.decks = [b.bridge];
   halts.under(b);

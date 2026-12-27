@@ -39,7 +39,7 @@ function packShell(mesh) {
   if (!geometry.boundingBox) geometry.computeBoundingBox();
   const { min, max } = geometry.boundingBox;
   return { key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow,
-    owners: geometry.userData.owners, spans: geometry.userData.spans, arrays: arrays(mesh), box: [...min.toArray(), ...max.toArray()] };
+    owners: geometry.userData.owners, ownerBoxes: geometry.userData.ownerBoxes, spans: geometry.userData.spans, arrays: arrays(mesh), box: [...min.toArray(), ...max.toArray()] };
 }
 
 export function townShells(data, terrainAt, town, packed) {

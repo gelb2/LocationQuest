@@ -5,6 +5,7 @@ import { coveredByBuildings } from '../shared/building-cover.js';
 import { castLayer, unitLayer } from '../shared/unit-layers.js';
 import { stagesOf } from '../world-real/stage-paint.js';
 import { ofMainEye, stageAt, stageEye } from '../world-real/stage-pick.js';
+import { addBox, emptyBox } from './shadow-patch.js';
 
 // 한 칸은 창 16칸이다. 절단 작업 자리(work.js)의 버텍스 147,456개를 한 번에 모두 담는다.
 // 한 창의 양쪽 반을 펼친 12개는 궤도 판정에 남기고, 그림은 겹치는 모서리를 합친 6개만 쓴다.
@@ -84,10 +85,16 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
   const byMaterial = new Map(styles.map(style => [style.material, style]));
   const local = new Float32Array(wallIndices * 3);
   const shape = front.geometry, depth = shadow.geometry;
-  let warm = true, dirty = true, shade = true, lost = false;
-  const change = () => { dirty = shade = lost = true; };
+  let warm = true, dirty = true, shade = true, lost = 0;
+  /** 치운 벽의 상자. 다 차면 마지막 상자에 합친다. 궤도에 밟힌 한 칸의 자리는 부순 쪽이 알린다(crumble-grind.js). */
+  const holes = Array.from({ length: 16 }, () => emptyBox(new Float64Array(6)));
+  function change({ bounds: { min, max } }, more) {
+    if (!more && lost < holes.length) emptyBox(holes[lost++]);
+    addBox(holes[lost - 1], min.x, min.y, min.z, max.x, max.y, max.z);
+    dirty = shade = true;
+  }
   const pool = new ReusePool(slots, i => {
-    const position = { array: local.subarray(i * room * 3, (i + 1) * room * 3), addUpdateRange: change, needsUpdate: false };
+    const position = { array: local.subarray(i * room * 3, (i + 1) * room * 3), addUpdateRange() { dirty = shade = true; }, needsUpdate: false };
     const geometry = { attributes: { position }, drawRange: { count: 0 }, userData: { room } };
     return { geometry, first: i * room / 2, ...boundsOf(), box: [0, 0, 0, 0], material: null, owner: null, shown: false, at: 0, turn: i };
   });
@@ -156,14 +163,14 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
     return at > 0;
   };
   function release(owner) {
-    while (owner.cuts.length) {
+    for (let more = false; owner.cuts.length; more = true) {
       const slot = owner.cuts.pop(), { parts } = byMaterial.get(slot.material);
       const at = parts.indexOf(slot);
       parts[at] = parts[parts.length - 1];
       parts.pop();
       slot.owner = slot.material = null;
+      change(slot, more);
       pool.release(slot);
-      change();
     }
   }
   return {
@@ -198,7 +205,7 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
       const sphere = shape.boundingSphere.makeEmpty();
       for (const style of styles) for (const slot of style.parts) sphere.union(slot.ball);
       front.visible = shadow.visible = pool.active > 0;
-      if (lost) { shadows?.owe(); lost = false; }
+      for (; lost; lost--) shadows?.clear(holes[lost - 1]);
       if (shadow.visible) shadows?.rest(shadow);
     },
     dispose() {
