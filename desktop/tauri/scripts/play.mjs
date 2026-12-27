@@ -24,8 +24,12 @@ const size = value('size') ?? '1600x900', [width, height] = size.split('x').map(
 const out = resolve(folder, script + '-' + engine); mkdirSync(out, { recursive: true });
 const code = name => readFileSync(new URL(`../probe/${name}.js`, import.meta.url), 'utf8');
 const ground = script === 'explore' ? (await import('../../../verification/explore-page.mjs')).bareGround : null;
-const text = [code('common'), ground ? `__probe.bareGround = ${ground};` : '', code(script)].join('\n');
-const first = cheat && script !== 'explore' ? 'game-map/index.html?city=seoul&view=3d&battle=1&light=day&seed=2' :
+const stress = script === 'stress';
+if (stress && (!cheat || options.includes('--keep'))) throw new Error('동시 시험은 새 치트 기록에서 시작합니다.');
+const scenario = value('case') ?? 'mix';
+const setup = stress ? `__probe.stress = ${JSON.stringify({ scenario, files: engine === 'app' })};` : '';
+const text = [code('common'), ground ? `__probe.bareGround = ${ground};` : setup, code(script)].join('\n');
+const first = cheat && script !== 'explore' ? 'game-map/index.html?city=seoul&view=3d&battle=1&light=day&seed=2' + (stress ? '&debug' : '') :
   script === 'explore' || script === 'home' && options.includes('--poses') ? 'game-map/home.html?debug&seed=2&measure=1' : 'game-map/home.html?debug&seed=2';
 
 const events = [], samples = [], marks = {}, began = Date.now();
@@ -48,7 +52,7 @@ function heard(line) {
   if (event.event === 'started' && !pid && Number.isSafeInteger(event.pid) && event.pid > 1) pid = event.pid;
   if (!['open'].includes(event.event)) console.log(engine, ((Date.now() - began) / 1000).toFixed(1), JSON.stringify(event).slice(0, 260));
   if (event.event === 'ready' || event.event === 'speed') compilers().then(seconds => events.push({ event: 'compiler', at: event.event, seconds }));
-  if (/^(minute-start|minute-end|battle|aged)$/.test(event.event)) queue = queue.then(() => measure(true, event.event));
+  if (/^(minute-start|minute-end|battle|aged|stress-minute-\d+)$/.test(event.event)) queue = queue.then(() => measure(true, event.event));
   if (event.event === 'done') finished();
 }
 const stopped = setTimeout(() => { events.push({ event: 'failed', message: '제한 시간' }); finished(); }, limit);

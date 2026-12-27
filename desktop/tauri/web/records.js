@@ -5,7 +5,9 @@ import { desktopFiles } from './files.js';
 
 let local;
 try { local = globalThis.localStorage; } catch { /* 이 판에서는 기기 설정만 기억하지 못한다. */ }
-const native = location.protocol === 'tauri:' || location.hostname === 'tauri.localhost';
+/* global __LQ_CHEAT__ */
+const app = location.protocol === 'tauri:' || location.hostname === 'tauri.localhost';
+const native = app && (!__LQ_CHEAT__ || globalThis.__probe?.stress?.files === true);
 export const progress = native ? desktopFiles(local) : undefined;
 progress?.prepare();
 export const battleStorage = target => records(target ?? progress);

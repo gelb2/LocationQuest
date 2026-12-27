@@ -89,6 +89,7 @@ pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<V
         ["", "snapshot", name] => snapshot(app, name),
         ["", "frame"] => frame(app),
         ["", "finish"] => sandbox::finish(app),
+        ["", "minimize-and-return"] => minimize_and_return(app),
         ["", "trace"] => {
             TRACE.store(true, Ordering::Relaxed);
             Ok(())
@@ -109,6 +110,30 @@ pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<V
         StatusCode::INTERNAL_SERVER_ERROR
     };
     Some(response)
+}
+
+// 최소화한 동안 웹뷰의 타이머도 설 수 있어 검증판의 작업 스레드가 창을 되돌린다.
+fn minimize_and_return(app: &AppHandle) -> Result<(), String> {
+    use std::{thread::sleep, time::Duration};
+    let window = app.get_webview_window("main").ok_or("창이 없습니다.")?;
+    let reached = |state| {
+        for _ in 0..60 {
+            if window.is_minimized().map_err(|e| e.to_string())? == state {
+                return Ok(());
+            }
+            sleep(Duration::from_millis(50));
+        }
+        Err(format!("최소화 상태 확인 실패 {state}"))
+    };
+    window.minimize().map_err(|e| e.to_string())?;
+    let hidden = reached(true);
+    sleep(Duration::from_millis(1500));
+    window.unminimize().map_err(|e| e.to_string())?;
+    window.set_focus().map_err(|e| e.to_string())?;
+    hidden?;
+    reached(false)?;
+    say(r#"{"event":"window-return","minimized":true,"restored":true}"#);
+    Ok(())
 }
 
 fn with_window(

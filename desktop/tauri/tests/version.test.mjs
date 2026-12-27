@@ -55,6 +55,12 @@ test('앱용 웹 빌드는 정식과 치트를 나누고 게임, 입력 코드�
   const cheat = site(root, own, true, false, fake);
   assert.notEqual(cheat, standard);
   assert.deepEqual(built, [['game-map', '0'], ['game-mode', '0'], ['game-map', '1']]);
+  assert.throws(() => site(root, own, true, true, fake, true), /다시 만드세요/);
+  site(root, own, true, false, (...args) => {
+    assert.equal(args[3].env.LQ_APP_STRESS, '1');
+    fake(...args);
+  }, true);
+  assert.throws(() => site(root, own, true, true, fake), /다시 만드세요/);
   for (const name of inputs) {
     writeFileSync(join(root, name), '고침');
     assert.throws(reuse, /다시 만드세요/);

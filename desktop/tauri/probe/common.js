@@ -7,7 +7,7 @@
   }
   const wait = ms => new Promise(done => setTimeout(done, ms));
   const probe = window.__probe = {
-    errors: [], lost: 0, frames: undefined, mark: '', draws: 0, links: 0, wait, drawn: undefined,
+    errors: [], lost: 0, frames: undefined, mark: '', draws: 0, links: 0, work: 0, wait, drawn: undefined,
     tell: (event, facts = {}) => post(JSON.stringify({ event, at: Date.now(), ...facts })),
     async ask(command, body = '') {
       await post(body, '/__probe/' + command);
@@ -63,6 +63,7 @@
     }
     const mine = row, from = performance.now(), { draws, links } = probe;
     try { return work(time); } finally {
+      if (probe.stress && probe.draws > draws) probe.work += performance.now() - from;
       if (mine) { mine[1] += performance.now() - from; mine[2] += probe.draws - draws; mine[3] += probe.links - links; }
       if (probe.drawn && probe.draws > draws) probe.drawn();
     }

@@ -1,6 +1,7 @@
 // 명령 하나로 웹 빌드 → 앱에 넣기 → 앱 만들기 → 검사를 잇는다.
 // node scripts/app.mjs [cheat|measure] [--built] [--windows] [--sandbox]
 //   cheat     무기를 모두 열 수 있는 치트 검증판. 이름과 저장이 정식 앱과 다르다.
+//   --stress  치트 검증판에서 격리된 폴더로 앱 파일 저장 시간도 잰다.
 //   measure   정식 웹 파일에 검사 대본만 받는 측정판.
 //   --built   웹 빌드를 다시 하지 않고 있는 것을 쓴다.
 //   --sandbox 맥 앱 샌드박스 권한으로 임시 서명한다.
@@ -18,9 +19,10 @@ import { answers, chosen, differences, place, walk } from './files.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url)), own = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2), cheat = args.includes('cheat'), measure = args.includes('measure'), windows = args.includes('--windows') || process.platform === 'win32';
-const sandbox = args.includes('--sandbox');
+const sandbox = args.includes('--sandbox'), stress = args.includes('--stress');
+if (stress && (!cheat || windows)) throw new Error('동시 시험은 맥 치트 앱에서만 돌립니다.');
 if (sandbox && (cheat || windows || process.platform !== 'darwin')) throw new Error('샌드박스는 맥의 정식판과 측정판에서 씁니다.');
-const unknown = args.filter(arg => !['cheat', 'measure', '--built', '--windows', '--sandbox'].includes(arg));
+const unknown = args.filter(arg => !['cheat', 'measure', '--built', '--windows', '--sandbox', '--stress'].includes(arg));
 if (cheat && measure) throw new Error('치트판과 측정판은 따로 만듭니다.');
 if (unknown.length) throw new Error('모르는 인수 ' + unknown.join(' '));
 const source = versionOf(root), { version } = source;
@@ -36,7 +38,7 @@ function step(name, command, rest, options = {}) {
   console.log(`  ${((Date.now() - began) / 1000).toFixed(1)}초`);
 }
 
-const folder = site(root, own, cheat, args.includes('--built'), step);
+const folder = site(root, own, cheat, args.includes('--built'), step, stress);
 if (!cheat) {
   step('첫 로딩 파일 검사', process.execPath, ['verification/check-launch-files.mjs', folder]);
   step('치트 검사', process.execPath, ['verification/cheat/cheat-free.mjs', folder]);
