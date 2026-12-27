@@ -5,17 +5,21 @@ import { screenDither } from '../world-real/lod.js';
 import { emberMost, glowMost } from './shoot.js';
 
 /** 그림판 하나가 쓰는 값. 네 개씩 묶어 셰이더에 넘긴다: 조각에서 장면으로 가는 3×4 행렬, 그림에서의 네모, 판의 자리와 반 크기(m), 찍은 방향, 상태(뒤집기, 나타난 정도, 그을음, 밝기), 앞으로 당길 거리(아래, 위)와 반지름과 그림의 단계.
- * 끝의 셋은 이웃한 방향의 네모, 자리와 반 크기, 찍은 방향이다. 이웃도 뒤집어 쓰는지는 뒤집기의 크기로 적는다(1 이면 같고 2 면 반대다). */
+ * 끝의 셋은 이웃한 방향의 네모, 자리와 반 크기, 찍은 방향이다. 이웃도 뒤집어 쓰는지는 뒤집기의 크기로 적는다(1 이면 같고 2 면 반대다).
+ * 찍은 방향의 넷째 칸은 조각이 묻힌 땅의 면이다. `cardView.w` 는 동쪽과 남쪽으로 1m 갈 때 오르는 높이 둘(`leans` 로 묶는다), `cardViewB.w` 는 메시의 자리 밑에서 그 면의 높이다. */
 const slots = ['cardX', 'cardY', 'cardZ', 'cardRect', 'cardPlane', 'cardView', 'cardState', 'cardNear', 'cardRectB', 'cardPlaneB', 'cardViewB'];
 export const stride = slots.length * 4;
+/** 땅의 기울기 둘을 수 하나로 묶는다. 저마다 ±2 안을 1/1024 로 나눈다. */
+export const leans = (x, z) => Math.round(Math.min(Math.max(x + 2, 0) * 1024, 4095)) + Math.round(Math.min(Math.max(z + 2, 0) * 1024, 4095)) * 4096;
 
 const swap = (text, from, to) => { if (!text.includes(from)) throw new Error(`three ${T.REVISION}: 그림판 셰이더에서 바꿀 부분을 찾지 못했습니다: ${from}`); return text.replace(from, () => to); };
-// cardRight.w 와 cardUp.w 는 이 칸과 이웃 칸을 뒤집어 쓰는지, cardUv.zw 는 판 위의 자리(m), cardLook.w 는 그림의 단계다.
+// cardRight.w 와 cardUp.w 는 이 칸과 이웃 칸을 뒤집어 쓰는지, cardUv.zw 는 판 위의 자리(m), cardAim.w 는 그림의 단계, cardLook.w 는 땅에서 판까지의 높이를 땅에서 눈까지의 높이로 나눈 값이다.
 const passed = `
 flat varying vec4 cardRight, cardUp, cardFrame, cardSaid, cardAim, cardFrameB, cardBoardB, cardAimB;
 varying vec4 cardUv, cardLook, cardSun;
 mat3 cardAxes( vec4 aim, float flip ) {
-	return mat3( vec3( aim.y * flip, 0.0, - aim.x ), vec3( - aim.z * aim.x * flip, aim.w, - aim.z * aim.y ), vec3( aim.w * aim.x * flip, aim.z, aim.w * aim.y ) );
+	float level = sqrt( max( 1.0 - aim.z * aim.z, 0.0 ) );
+	return mat3( vec3( aim.y * flip, 0.0, - aim.x ), vec3( - aim.z * aim.x * flip, level, - aim.z * aim.y ), vec3( level * aim.x * flip, aim.z, level * aim.y ) );
 }
 `;
 const head = slots.map(name => `attribute vec4 ${name};`).join('\n') + passed + `
@@ -42,16 +46,21 @@ const place = `
 	cardUv = vec4( cardRect.xy + cardRect.zw * ( position.xy * ( 1.0 + cardWide / cardPlane.zw ) * 0.5 + 0.5 ), cardAt );
 	cardFrame = cardRect;
 	cardSaid = vec4( cardState.yzw, cardNear.z );
-	cardAim = cardView; cardFrameB = cardRectB; cardBoardB = cardPlaneB; cardAimB = cardViewB;
-	cardLook = vec4( cardEye - vec3( cardAt, 0.0 ), cardNear.w );
+	cardAim = vec4( cardView.xyz, cardNear.w ); cardFrameB = cardRectB; cardBoardB = cardPlaneB; cardAimB = cardViewB;
+	cardLook = vec4( cardEye - vec3( cardAt, 0.0 ), 0.0 );
 	// 넓이를 그림의 좌표로 바꿔 둔다. 화소에서는 곱하기만 한다.
 	cardLook.xy *= cardRect.zw * 0.5 / cardPlane.zw;
 	cardRight = vec4( cardNormal( card0, card1, card2, cardAxis[ 0 ] ), cardFlip ); cardUp = vec4( cardNormal( card0, card1, card2, cardAxis[ 1 ] ), cardFlipB );
 `;
 const settle = `
+	vec3 cardRise = vec3( 2.0 - mod( cardView.w, 4096.0 ) / 1024.0, 1.0, 2.0 - floor( cardView.w / 4096.0 ) / 1024.0 );
+	cardLook.w = ( dot( cardRise, transformed ) - cardViewB.w ) / max( dot( cardRise, cameraPosition - modelMatrix[ 3 ].xyz ) - cardViewB.w, 0.01 );
 	// 판을 눈 쪽으로 당겨 깊이만 앞에 적는다. 같은 비율로 줄인 자리라 화면에서는 움직이지 않는다.
 	float cardPull = mix( cardNear.x, cardNear.y, position.y * 0.5 + 0.5 ) * cardNear.z * length( cardB );
-	gl_Position = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - min( cardPull / length( mvPosition.xyz ), 0.5 ) ), 1.0 );
+	cardPull = min( cardPull / length( mvPosition.xyz ), 0.5 );
+	// 땅속에 든 모서리는 땅 위로 나올 때까지 당긴다. 네 모서리가 땅보다 앞이면 땅이 판을 가로지르지 않는다.
+	if ( cardLook.w < 0.0 ) cardPull = max( cardPull, cardLook.w / ( cardLook.w - 1.0 ) + 0.002 );
+	gl_Position = projectionMatrix * vec4( mvPosition.xyz * ( 1.0 - cardPull ), 1.0 );
 `;
 const sun = `
 	cardSun = vec4( 0.0 );
@@ -105,7 +114,7 @@ const look = `
 	#endif
 	#ifdef CARD_SHIFT
 		mat3 cardTurn = mat3( 1.0 );
-		int cardFound = cardMarch( cardUv.xy, cardLook.xy * cardSlope.y, cardFrame, cardLook.w, CARD_SHIFT, cardAt );
+		int cardFound = cardMarch( cardUv.xy, cardLook.xy * cardSlope.y, cardFrame, cardAim.w, CARD_SHIFT, cardAt );
 		if ( cardFound == 0 ) discard;
 		if ( cardFound < 3 ) {
 			// 앞에 선 것의 뒤로 들어가 버렸거나 두 면의 사이를 읽은 줄만 이웃한 방향의 칸에서 한 번 더 따라간다. 이 칸에서는 보이지 않던 옆면이 거기에 찍혀 있다.
@@ -114,19 +123,21 @@ const look = `
 			vec3 cardWay = cardOther * vec3( cardLook.xy / cardDense, cardLook.z ), cardStart = cardOther * vec3( cardUv.zw, 0.0 );
 			vec2 cardTilt = vec2( - cardStart.z, cardSaid.w ) / cardWay.z;
 			cardStart.xy = cardFrameB.xy + ( cardStart.xy + cardWay.xy * cardTilt.x - cardBoardB.xy + cardBoardB.zw ) * cardDense;
-			if ( cardWay.z > 0.0 && cardMarch( cardStart.xy, cardWay.xy * cardDense * cardTilt.y, cardFrameB, cardLook.w, CARD_SHIFT * CARD_AGAIN, cardNext ) == 3 ) {
+			if ( cardWay.z > 0.0 && cardMarch( cardStart.xy, cardWay.xy * cardDense * cardTilt.y, cardFrameB, cardAim.w, CARD_SHIFT * CARD_AGAIN, cardNext ) == 3 ) {
 				cardTurn = cardOther; cardSlope = cardTilt; cardOwn = cardFrameB; cardAt = cardNext;
 			} else if ( cardFound < 2 ) discard;
 		}
 	#endif
 	if ( any( lessThan( cardAt, cardOwn.xy ) ) || any( greaterThan( cardAt, cardOwn.xy + cardOwn.zw ) ) ) discard;
 	#ifdef CARD_RELIEF
-		cardLow = textureLod( cardRelief, cardAt, max( cardLook.w - 1.0, 0.0 ) );
+		cardLow = textureLod( cardRelief, cardAt, max( cardAim.w - 1.0, 0.0 ) );
 		cardHigh = cardSlope.x + ( cardLow.r * 2.0 - 1.0 ) * cardSlope.y;
 	#endif
-	vec4 cardSeen = textureLod( cardColour, cardAt, cardLook.w );
+	// 판을 앞으로 당겨 그리므로 땅에 묻힌 데는 깊이로 가려지지 않는다. 눈에서 오는 줄이 땅속에서 면에 닿으면 버린다.
+	if ( cardLook.w * ( 1.0 - cardHigh ) + cardHigh < 0.0 ) discard;
+	vec4 cardSeen = textureLod( cardColour, cardAt, cardAim.w );
 	if ( cardSeen.a < 0.45 || ( cardSaid.x > 0.0 ? screenDither() >= cardSaid.x : screenDither() < - cardSaid.x ) ) discard;
-	vec4 cardFace = textureLod( cardSurface, cardAt, cardLook.w );
+	vec4 cardFace = textureLod( cardSurface, cardAt, cardAim.w );
 	vec3 cardPaint = cardSeen.rgb * cardSeen.rgb;
 	float cardBurnt = cardSaid.y;
 	#ifdef CARD_RELIEF

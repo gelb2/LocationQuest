@@ -5,7 +5,7 @@ import * as T from 'three';
 import { packCards, packsCards } from '../pictures/pack.js';
 import { halfPicture, keepThin } from '../pictures/astc-rgba.js';
 import { columns, cropCells, layPage, lopsided, pageWidth, shelve } from './page.js';
-import { cardPaint, cardShape, stride } from './paint.js';
+import { cardPaint, cardShape, leans, stride } from './paint.js';
 import { openStudio } from './shoot.js';
 import { aimOf, beside, pick, sourceOf, spans, viewsOf } from './views.js';
 
@@ -13,6 +13,8 @@ import { aimOf, beside, pick, sourceOf, spans, viewsOf } from './views.js';
 const steps = 3;
 /** 좌우의 그림이 이만큼 안에서 같으면 한쪽만 담고 뒤집어 쓴다. */
 const alike = .045;
+/** 묻히지 않은 조각의 땅은 이만큼 아래다(m). */
+const bottomless = -1e9;
 const { RGBA_ASTC_4x4_Format: astc } = T;
 
 /** 단계마다 자리만 잡은 그림. 조각을 찍을 때마다 제 쪽만 채운다. */
@@ -120,8 +122,9 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
       origin.copy(eye); bound.makeEmpty();
     },
     /** 조각 `id` 를 `matrix`(조각에서 장면으로)에 놓는다. 화면 밖이거나 자리가 없으면 놓지 않고 false 를 준다.
-     * `cover` 는 점묘로 나타난 정도(1 이면 다 보이고, 음수면 그만큼 사라졌다), `burn` 은 그을음(0~1), `shade` 는 밝기에 곱하는 값이다. */
-    put(id, matrix, cover = 1, burn = 0, shade = 1) {
+     * `cover` 는 점묘로 나타난 정도(1 이면 다 보이고, 음수면 그만큼 사라졌다), `burn` 은 그을음(0~1), `shade` 는 밝기에 곱하는 값이다.
+     * `floor` 는 조각의 자리 밑에서 땅의 높이, `leanX` 와 `leanZ` 는 동쪽과 남쪽으로 1m 갈 때 땅이 오르는 높이다. 땅 아래는 그리지 않는다. */
+    put(id, matrix, cover = 1, burn = 0, shade = 1, floor = -Infinity, leanX = 0, leanZ = 0) {
       const piece = pieces[id];
       if (!piece || count === capacity) return false;
       const { centre, reach, views, cells, dense } = piece, m = matrix.elements, grown = matrix.getMaxScaleOnAxis();
@@ -136,6 +139,8 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
       for (let i = 0; i < 12; i++) array[at + 32 + i] = cells[other + i];
       array[at + 24] = cells[from + 15] * (cells[from + 15] === cells[other + 15] ? 1 : 2); array[at + 25] = cover; array[at + 26] = burn; array[at + 27] = shade;
       for (let i = 0; i < 3; i++) array[at + 28 + i] = cells[from + 12 + i];
+      array[at + 23] = leans(leanX, leanZ);
+      array[at + 43] = floor === -Infinity ? bottomless : floor - origin.y - leanX * (m[12] - origin.x) - leanZ * (m[14] - origin.z);
       // 그림의 단계는 여기서 고른다. 화소마다 이웃과 견주면 깊이를 따라가는 동안 틀린다.
       array[at + 31] = Math.max(0, Math.log2(dense * spot.length() / (dots * grown)));
       ball.center.copy(spot);

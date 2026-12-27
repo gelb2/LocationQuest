@@ -145,6 +145,22 @@ test('좁아서 보내지 않는 벽의 자리로는 뒤가 비친다', () => {
   assert.equal(coveredByBuildings(camera, ...side), true);
 });
 
+test('40도보다 깊이 내려다보는 장에는 가리개를 고르지도 그리지도 않고, 다시 눕히면 그 장부터 답한다', () => {
+  const tile = town([wall()]), behind = [-3, 0, -73, 3, 3, -71], from = degrees => { const turn = degrees * Math.PI / 180; return eyeAt(0, 15 + Math.sin(turn) * 60, -60 + Math.cos(turn) * 60, 0, 15, -60); };
+  const low = from(38), high = from(42);
+  assert.ok(cover(low, tile) > 0);
+  assert.equal(coveredByBuildings(low, ...behind), true);
+  const turn = buildingCoverTurn();
+  assert.equal(cover(high, tile), 0);
+  assert.equal(coveredByBuildings(high, ...behind), false);
+  assert.equal(buildingCoverTurn(), turn + 1, '가린 것이 드러났다고 알린다');
+  high.position.x += 1; high.updateMatrixWorld();
+  cover(high, tile);
+  assert.equal(buildingCoverTurn(), turn + 1, '계속 비어 있으면 답이 그대로다');
+  assert.ok(cover(low, tile) > 0);
+  assert.equal(coveredByBuildings(low, ...behind), true);
+});
+
 test('100m보다 먼 시점에서는 가리개를 더 쓴다', () => {
   const tile = town(Array.from({ length: 400 }, (_, i) => house('h' + i, i % 20 * 8 - 76, -60 - Math.floor(i / 20) * 8, 7, 7, 10 + i % 30))), camera = eyeAt(0, 40, 60, 0, 0, -120);
   assert.equal(facesOf(cover(camera, tile, { target: { x: 0, y: 0, z: 0 } })).walls, coverRules.houses);

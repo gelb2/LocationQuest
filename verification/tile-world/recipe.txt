@@ -754,8 +754,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -848,8 +848,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -942,8 +942,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -1036,8 +1036,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -1936,8 +1936,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -2029,8 +2029,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -2122,8 +2122,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -2215,8 +2215,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -2816,8 +2816,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -2881,8 +2881,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -2946,8 +2946,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -3011,8 +3011,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -3482,8 +3482,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -3543,8 +3543,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -3604,8 +3604,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -3665,8 +3665,8 @@
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
 # 형상 고가 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -5019,8 +5019,8 @@
 # 형상 전용 모형 보임 - 0 
 # 형상 빛 없는 모형 보임 - 0 
 # 형상 탑 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -5083,8 +5083,8 @@
 # 형상 전용 모형 보임 - 0 
 # 형상 빛 없는 모형 보임 - 0 
 # 형상 탑 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -5147,8 +5147,8 @@
 # 형상 전용 모형 보임 - 0 
 # 형상 빛 없는 모형 보임 - 0 
 # 형상 탑 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -5211,8 +5211,8 @@
 # 형상 전용 모형 보임 - 0 
 # 형상 빛 없는 모형 보임 - 0 
 # 형상 탑 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -5807,8 +5807,8 @@
 # 형상 전용 모형 보임 - 0 
 # 형상 빛 없는 모형 보임 - 0 
 # 형상 탑 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -5870,8 +5870,8 @@
 # 형상 전용 모형 보임 - 0 
 # 형상 빛 없는 모형 보임 - 0 
 # 형상 탑 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -5933,8 +5933,8 @@
 # 형상 전용 모형 보임 - 0 
 # 형상 빛 없는 모형 보임 - 0 
 # 형상 탑 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true
@@ -5996,8 +5996,8 @@
 # 형상 전용 모형 보임 - 0 
 # 형상 빛 없는 모형 보임 - 0 
 # 형상 탑 보임 - 0 
-# 형상 강 보임 - 0 moving true
-# 형상 비치는 강 보임 - 0 readsMirror true moving true
+# 형상 강 보임 - 0 laid true moving true
+# 형상 비치는 강 보임 - 0 readsMirror true laid true moving true
 # 형상 bankJoinSteps 보임 - 0 
 # 형상 물가 보임 - 0 
 # 형상 물빛 보임 - 0 moving true

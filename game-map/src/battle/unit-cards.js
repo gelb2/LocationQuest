@@ -46,11 +46,25 @@ export function shotsOf(kind, made, spec, level = 2) {
 /** 그림의 크기. 32기종과 호위전차, 컨테이너, 내 전차가 모두 들어간다. ASTC 를 읽지 못하면 압축하지 않으므로 칸을 줄인다: 휴대폰과 태블릿은 `plainCell`, 데스크톱은 57MB 안에 드는 `looseCell` 이다. */
 const { cell, plainCell, looseCell } = pictures.unit, width = 1024, full = 5888;
 export const cardRule = () => ({ ...pictures.unit, cell: packsCards() ? cell : touch ? plainCell : looseCell });
+/** 떨어진 헬기와 전투기는 땅에서 이만큼 위에 자리를 두고 눕는다(game-mode/src/effects/falling-wrecks.js). 동체의 아래는 땅에 묻힌다. `reach` 는 땅의 기울기를 재는 거리(m)다. */
+const crashLift = .72, reach = 4;
+/** 잔해가 묻힌 땅의 높이. 떨어지는 중이거나 땅 위에 서 있으면 묻힌 데가 없다. */
+export const floorOf = ({ isFallingAir, crashed, baseY, root }) => isFallingAir ? crashed ? baseY - crashLift : -Infinity : root.position.y < baseY - .02 ? baseY : -Infinity;
 /** 한 장에 그리는 그림판의 한도. 나와 있는 기체와 잔해의 조각을 모두 센 수보다 많다. */
 const most = 512;
 
-/** 유닛의 그림판. `kinds` 는 묶어 그리는 기종들(unit-draw.js)이다. 켜고 끄는 값 `on` 은 치트 검증판이 바꾼다. */
-export function openUnitCards({ renderer, lifetime, prepare, kinds }) {
+/** 잔해가 묻힌 땅의 높이와 기울기를 `root` 에 적는다. 잔해는 제자리에서 꺼지므로 묻힐 때 한 번만 잰다. 차는 비탈을 따라 서 있던 제 기울기를 쓰고, 아무렇게나 기울어 떨어진 기체는 `land(x, z, y)` 로 둘레의 땅을 묻는다. */
+export function bury(wreck, land) {
+  const { root, isFallingAir } = wreck, floor = floorOf(wreck);
+  if (root.floor === floor) return;
+  root.floor = floor;
+  if (floor === -Infinity) return;
+  const { x, y, z } = root.position, { elements: m } = root.matrixWorld;
+  root.leanX = isFallingAir ? (land(x + reach, z, y) - land(x - reach, z, y)) / (2 * reach) : -m[4] / m[5];
+  root.leanZ = isFallingAir ? (land(x, z + reach, y) - land(x, z - reach, y)) / (2 * reach) : -m[6] / m[5];
+}
+/** 유닛의 그림판. `kinds` 는 묶어 그리는 기종들(unit-draw.js), `burning` 은 부서진 적의 목록, `land` 는 땅의 높이다. `state.on` 을 끄면 그림판을 그리지 않는다. */
+export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, land }) {
   const rule = cardRule(), size = [width, Math.ceil(full * (rule.cell / cell) ** 2 / 256) * 256];
   const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret', paint: new MeshStandardMaterial(), turn: prepare });
   const { mesh } = cards, { picture } = rules.enemy, shooting = [], inner = new T.Vector2(), eye = new T.Vector3(), group = new T.Group();
@@ -77,6 +91,12 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds }) {
     if (level === picture) return blend < 0 ? 1 : blend;
     return prior === picture && blend >= 0 ? blend ? -blend : 1 : 0;
   }
+  /** 조각 하나를 놓는다. 묻힌 잔해는 조각의 자리 밑에서 땅의 높이를 함께 넘긴다. */
+  function place(id, matrix, cover, burnt, { floor, leanX, leanZ, position: { x, z } }) {
+    if (!burnt || !(floor > -Infinity)) return cards.put(id, matrix, cover, burnt ? 1 : 0);
+    const { elements: m } = matrix;
+    return cards.put(id, matrix, cover, 1, 1, floor + leanX * (m[12] - x) + leanZ * (m[14] - z), leanX, leanZ);
+  }
   function gather({ units, pictured, lights, glow }) {
     for (let i = 0; i < units.length; i++) {
       const { copy, root, state, shown, burnt } = units[i], { made } = copy;
@@ -90,7 +110,7 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds }) {
       let seen = false;
       for (let k = 0; k < pictured.length; k++) {
         const { id, part } = pictured[k], frame = made[part];
-        if (frame.visible) seen = cards.put(id, frame.matrixWorld, cover, burnt ? 1 : 0) || seen;
+        if (frame.visible) seen = place(id, frame.matrixWorld, cover, burnt, root) || seen;
       }
       if (alone && seen) for (let k = 0; k < own.length; k++) if (own[k].visible) glow.glow.put(own[k], glow.grown, eye);
     }
@@ -124,6 +144,7 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds }) {
       cards.begin(camera, pixelScale(camera, renderer.getDrawingBufferSize(inner).height));
       eye.setFromMatrixPosition(camera.matrixWorld);
       for (let i = 0; i < glows.length; i++) glows[i].begin();
+      for (let i = 0; i < burning.length; i++) bury(burning[i], land);
       if (state.on) for (let i = 0; i < kinds.length; i++) if (kinds[i].pictured) gather(kinds[i]);
       more?.(cards);
       cards.end();
