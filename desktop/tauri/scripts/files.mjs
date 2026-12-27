@@ -2,17 +2,18 @@
 import { createHash } from 'node:crypto';
 import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
+import { service } from '../../../scripts/app-name.mjs';
 
 /** 서울 지도와 아르고스 전투가 쓰는 것만 넣는다. 광주 자료는 game-map 바로 아래에 있다. */
-const shared = ['icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
+const shared = ['icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
 const map = ['index.html', 'home.html', 'battle-prefetch.json', 'assets', 'entry', 'cities/seoul'];
 
 export const siteDirectory = (root, cheat) => join(root, '.local-data/tauri', cheat ? 'site-validation' : 'site');
 
-/** 지도는 앱용 빌드에서, 공통 아이콘은 public 에서 읽는다. [앱 안 이름, 원본 경로] 를 돌려준다. */
+/** 지도와 이름표(manifest)는 앱용 빌드에서, 공통 아이콘은 public 에서 읽는다. [앱 안 이름, 원본 경로] 를 돌려준다. */
 export function sources(root, cheat) {
   const built = siteDirectory(root, cheat), from = join(built, 'game-map');
-  return [...shared.map(name => [name, join(root, 'public', name)]),
+  return [...shared.map(name => [name, join(root, 'public', name)]), ['manifest.webmanifest', join(built, 'manifest.webmanifest')],
     ...[...map, ...cheat ? ['cheat-wall.js'] : []].map(name => ['game-map/' + name, join(from, name)]),
     ['game-mode/audio', cheat ? join(root, 'game-mode/public/audio') : join(built, 'game-mode/audio')]];
 }
@@ -47,6 +48,10 @@ export function place(files, texts, out) {
   for (const [name, path] of files) copyFileSync(path, ready(join(out, ...name.split('/'))), constants.COPYFILE_FICLONE);
   for (const [name, text] of texts) writeFileSync(ready(join(out, ...name.split('/'))), text);
 }
+
+/** 앱에 넣은 글 가운데 웹 서비스의 이름이 남은 파일. 지도 자료는 양이 많고 화면에 이름을 적지 않아 보지 않는다. */
+export const unnamed = folder => walk(folder)
+  .filter(([name, path]) => /\.(?:html|js|css|svg|webmanifest)$|^api\//.test(name) && readFileSync(path).includes(service)).map(([name]) => name);
 
 /** 파일마다 SHA-256을 견준다. 전체 해시에는 이름과 앱용으로 만든 서버 답도 넣는다. */
 export function differences(files, texts, out) {

@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { answers, chosen, differences, place, sources } from '../scripts/files.mjs';
+import { service, title } from '../../../scripts/app-name.mjs';
+import { answers, chosen, differences, place, sources, unnamed } from '../scripts/files.mjs';
+import { nameSite } from '../scripts/site.mjs';
 
 function project(t) {
   const root = mkdtempSync(join(tmpdir(), 'lq-app-'));
@@ -67,4 +69,30 @@ test('선택한 폴더 자체가 링크여도 앱에 넣지 않는다', t => {
   rmSync(assets, { recursive: true });
   symlinkSync(join(root, '.local-data/tauri/site/game-map/entry'), assets, 'dir');
   assert.throws(() => chosen(root, false), /링크/);
+});
+
+test('앱용 빌드의 화면과 이름표에만 앱의 이름을 적고, 웹의 원본은 그대로 둔다', t => {
+  const root = mkdtempSync(join(tmpdir(), 'lq-name-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const folder = join(root, 'site'), map = join(folder, 'game-map'), read = path => readFileSync(join(root, path), 'utf8');
+  mkdirSync(join(map, 'assets'), { recursive: true });
+  mkdirSync(join(root, 'public'));
+  const page = `<title>${service} · 서울 탐색과 ARGOS</title><a class="brand">${service}</a><meta name="locationquest-prd">`;
+  writeFileSync(join(map, 'home.html'), page);
+  writeFileSync(join(map, 'assets/boot-1a2b.js'), `document.title=say("${service} · 서울 탐색과 ARGOS")`);
+  writeFileSync(join(map, 'assets/other.js'), 'let a=1');
+  writeFileSync(join(root, 'public/manifest.webmanifest'), JSON.stringify({ name: service, lang: 'ko' }));
+  assert.deepEqual(unnamed(folder).sort(), ['game-map/assets/boot-1a2b.js', 'game-map/home.html']);
+  nameSite(root, folder);
+  assert.deepEqual(unnamed(folder), []);
+  assert.equal(read('site/game-map/home.html'), page.replaceAll(service, title));
+  assert.equal(read('site/game-map/assets/boot-1a2b.js'), `document.title=say("${title} · 서울 탐색과 ARGOS")`);
+  assert.equal(read('site/game-map/assets/other.js'), 'let a=1');
+  assert.deepEqual(JSON.parse(read('site/manifest.webmanifest')), { name: title, lang: 'ko' });
+  assert.equal(JSON.parse(read('public/manifest.webmanifest')).name, service);
+  // 서버 대신 답하는 글에 남아도 찾고, 지도 자료는 보지 않는다.
+  mkdirSync(join(folder, 'api')); mkdirSync(join(map, 'cities'));
+  writeFileSync(join(folder, 'api/argos-copy.json'), JSON.stringify([service]));
+  writeFileSync(join(map, 'cities/a.json'), JSON.stringify([service]));
+  assert.deepEqual(unnamed(folder), ['api/argos-copy.json']);
 });

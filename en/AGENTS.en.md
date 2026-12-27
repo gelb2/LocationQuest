@@ -70,7 +70,23 @@ Detect when an answer that ignores these conditions is about to be output. If on
 
 User directive (2026-12-27): "HeavyMach 1 splits everything under the repo into folders such as Android, iOS, and web, and splits files by module too. If iOS and web files are scattered in one folder, you are all dead."
 
-A session chose the layout below after reading HeavyMach, HeavyMach2, and MachDefense. The game itself is one web game (`game-map/`, `game-mode/`, `src/`, `public/`). [ios/](../ios/README.md), `android/`, and `desktop/` hold only that platform's project, its host code, and the scripts that call its tools. A platform folder uses finished web builds. The game and `verification/` never import from a platform folder. Do not commit copies of web builds or edit generated HTML and JS. The [platform folder check](../verification/check-platform-folders.mjs) in `npm run check:fsd` blocks misplaced files and imports in the wrong direction.
+A session chose the layout below after reading HeavyMach, HeavyMach2, and MachDefense. The game itself is one web game (`game-map/`, `game-mode/`, `src/`, `public/`). [ios/](../ios/README.md), `android/`, and `desktop/` hold only that platform's project, its host code, and the scripts that call its tools. A platform folder uses finished web builds. The game and `verification/` never import from a platform folder. Do not commit copies of web builds or edit generated HTML and JS. The only exception is the packaging scripts, which replace the visible [app name](#app-name). The [platform folder check](../verification/check-platform-folders.mjs) in `npm run check:fsd` blocks misplaced files and imports in the wrong direction.
+
+## App name
+
+User directive (2026-12-27): "Change the app name."
+
+The repository, its folders, and internal code names stay LocationQuest. The service opened at the web address is also still called LocationQuest. Stores and apps use the names below.
+
+| Place | Value |
+| --- | --- |
+| Stores, window title, name shown inside the app, Android app name | ARGOS: Seoul Breach |
+| Desktop app file and executable | ARGOS Seoul Breach |
+| iPhone and iPad home screen | Seoul Breach |
+| Bundle ID and Android package | `studio.sass.argos.seoulbreach` |
+| iPhone and iPad test app | SB 치트, `studio.sass.argos.seoulbreach.validation` |
+
+The desktop cheat and measurement builds add `.validation` to the end of the bundle ID, and the sandbox build adds `.sandbox` before it. The values are set only in [app-name.mjs](../scripts/app-name.mjs). The web and the apps share the game text, so write `LocationQuest` there. The packaging scripts replace it with the app name in the finished build. The [app name check](../verification/check-app-name.mjs) in `npm run check:fsd` fails if a value in a settings file differs or LocationQuest reappears in an app folder.
 
 ## Simulators and virtual devices (2026-12-05 user directive, based on Mac storage analysis)
 

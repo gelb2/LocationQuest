@@ -6,15 +6,16 @@
 //   --sandbox 맥 앱 샌드박스 권한으로 임시 서명한다.
 //   --windows 윈도 설치 파일. 이 맥에서는 LQ_WINDOWS_TOOLS 가 가리키는 폴더의 cargo-xwin 과 LLVM 을 쓴다.
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { desktop, file as main, service } from '../../../scripts/app-name.mjs';
 import { defaultsText } from '../../../scripts/argos-copy-defaults.mjs';
 import { editsOf } from '../../../src/shared/buildings/publish.mjs';
 import { outputs, tainted } from '../../../verification/cheat/cheat-free.mjs';
 import { site } from './site.mjs';
 import { versionOf } from './version.mjs';
-import { answers, chosen, differences, place, walk } from './files.mjs';
+import { answers, chosen, differences, place, unnamed, walk } from './files.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url)), own = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2), cheat = args.includes('cheat'), measure = args.includes('measure'), windows = args.includes('--windows') || process.platform === 'win32';
@@ -52,20 +53,22 @@ place(files, texts, web);
 const marked = tainted(outputs(web));
 if (!cheat && marked.length) throw new Error('정식 앱에 치트 코드가 있습니다: ' + marked.join(', '));
 if (cheat && !marked.length) throw new Error('치트 빌드가 아닙니다.');
+const old = unnamed(web);
+if (old.length) throw new Error(`앱에 ${service} 라는 이름이 남았습니다: ` + old.join(', '));
 console.log(`  파일 ${files.size + texts.size}개, 치트 표식 ${marked.length}개`);
 
 const cli = join(own, 'node_modules/@tauri-apps/cli/tauri.js'), tools = process.env.LQ_WINDOWS_TOOLS, cross = windows && process.platform !== 'win32';
 if (cross && !tools) throw new Error('LQ_WINDOWS_TOOLS 에 윈도 빌드 도구 폴더를 적어야 합니다.');
 const env = { ...process.env, CARGO_TARGET_DIR: target, ...cross && { RUSTUP_HOME: join(tools, 'rustup'), CARGO_HOME: join(tools, 'cargo'), XWIN_CACHE_DIR: join(tools, 'xwin'), NSIS_PATH: join(tools, 'tools/bin'),
   PATH: [join(tools, 'tools/bin'), join(tools, 'tools/llvm/23.1.7_1/bin'), process.env.PATH].join(':') } };
-const name = 'LocationQuest' + (sandbox ? ' Sandbox' : '') + (cheat ? ' Validation' : measure ? ' Measure' : '');
-const profile = sandbox ? ['--config', JSON.stringify({
-  productName: name, identifier: 'com.gelb2.locationquest.sandbox' + (measure ? '.validation' : ''),
-  bundle: { macOS: { entitlements: 'Entitlements.plist' } },
-})] : [];
-step('앱 만들기', process.execPath, [cli, 'build', '--bundles', windows ? 'nsis' : 'app', '--config', JSON.stringify({ version }), ...cheat || measure ? ['--config', 'src-tauri/tauri.validation.conf.json', '--features', 'validation'] : [],
-  ...measure ? ['--config', JSON.stringify({ productName: 'LocationQuest Measure', bundle: { resources: { '../../../.local-data/tauri/web/': 'web/', '../../../.local-data/tauri/web-validation/': null } } })] : [],
-  ...profile,
+const { name, title, id } = desktop({ sandbox, cheat, measure });
+// 파일 이름에는 쌍점을 쓰지 못한다. 맥의 메뉴에 보이는 이름은 Info.plist 에 따로 적는다.
+const shown = { CFBundleDisplayName: title, CFBundleName: title }, info = join(work, 'Info.plist');
+writeFileSync(info, '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0"><dict>' + Object.entries(shown).map(([key, text]) => `<key>${key}</key><string>${text}</string>`).join('') + '</dict></plist>\n');
+const profile = JSON.stringify({ version, productName: name, identifier: id, bundle: { macOS: { infoPlist: info, ...sandbox && { entitlements: 'Entitlements.plist' } } } });
+step('앱 만들기', process.execPath, [cli, 'build', '--bundles', windows ? 'nsis' : 'app', ...cheat || measure ? ['--config', 'src-tauri/tauri.validation.conf.json', '--features', 'validation'] : [],
+  ...measure ? ['--config', JSON.stringify({ bundle: { resources: { '../../../.local-data/tauri/web/': 'web/', '../../../.local-data/tauri/web-validation/': null } } })] : [],
+  '--config', profile,
   ...cross ? ['--runner', 'cargo-xwin', '--target', 'x86_64-pc-windows-msvc', '--no-sign', '--config', '{"bundle":{"useLocalToolsDir":true}}'] : [], '--', '--locked', '-j', '4'], { cwd: own, env });
 
 const size = path => walk(path).reduce((sum, [, file]) => sum + statSync(file).size, 0), mb = bytes => (bytes / 1e6).toFixed(1) + 'MB';
@@ -74,15 +77,17 @@ if (windows) {
   for (const file of made) console.log('설치 파일', join(folder, file), mb(statSync(join(folder, file)).size));
   if (!made.length) throw new Error('설치 파일이 없습니다.');
 } else {
-  const app = join(target, 'release/bundle/macos', name + '.app'), program = join(app, 'Contents/MacOS/locationquest-desktop');
+  const app = join(target, 'release/bundle/macos', name + '.app'), program = join(app, 'Contents/MacOS', main);
   const delivered = join(app, 'Contents/Resources/web');
   const { wrong, count, bytes, digest } = differences(files, texts, delivered);
   if (wrong.length) throw new Error('앱의 웹 파일이 빌드와 다릅니다.\n' + wrong.slice(0, 20).join('\n'));
   if (!cheat) step('앱 안 치트 검사', process.execPath, ['verification/cheat/cheat-free.mjs', delivered]);
   if (!existsSync(program)) throw new Error('실행 파일이 없습니다.');
   if (!cheat && !measure && readFileSync(program).includes('/__probe')) throw new Error('정식 앱에 검사 코드가 있습니다.');
-  const written = execFileSync('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', join(app, 'Contents/Info.plist')], { encoding: 'utf8' }).trim();
-  if (written !== version) throw new Error(`앱의 판 번호 ${written} 가 웹의 ${version} 와 다릅니다.`);
+  for (const [key, wanted] of Object.entries({ ...shown, CFBundleIdentifier: id, CFBundleShortVersionString: version })) {
+    const written = execFileSync('plutil', ['-extract', key, 'raw', join(app, 'Contents/Info.plist')], { encoding: 'utf8' }).trim();
+    if (written !== wanted) throw new Error(`앱의 ${key} 가 ${written} 입니다. ${wanted} 여야 합니다.`);
+  }
   step('서명 확인', 'codesign', ['--verify', '--deep', '--strict', app]);
   if (sandbox) {
     const entitlements = execFileSync('codesign', ['--display', '--entitlements', '-', app], { stdio: ['ignore', 'pipe', 'ignore'] });

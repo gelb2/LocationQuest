@@ -68,7 +68,23 @@
 
 사용자 지시(2026-12-27): "헤비멕1이 레포 폴더 아래에 안드로이드, ios, web 이런 식으로 파일별로 폴더들 다 나누고 모듈별로도 파일 다 나눠서 관리 해놨다. 한 폴더에 ios and web 파일들 난잡하게 널브루저 있으면 다 죽어 니들"
 
-아래 배치는 HeavyMach, HeavyMach2, MachDefense의 구조를 읽고 세션이 정했다. 게임 본체는 웹 게임(`game-map/`, `game-mode/`, `src/`, `public/`) 한 벌이다. [ios/](ios/README.md), `android/`, `desktop/`에는 그 플랫폼의 프로젝트와 연결 코드, 그 플랫폼의 도구를 부르는 대본만 둔다. 플랫폼 폴더는 완성된 웹 빌드를 가져다 쓰고, 본체와 `verification/`은 플랫폼 폴더를 부르지 않는다. 웹 빌드의 사본은 커밋하지 않고, 생성된 HTML과 JS는 고치지 않는다. `npm run check:fsd`의 [플랫폼 폴더 검사](verification/check-platform-folders.mjs)가 섞인 파일과 거꾸로 가는 import를 막는다.
+아래 배치는 HeavyMach, HeavyMach2, MachDefense의 구조를 읽고 세션이 정했다. 게임 본체는 웹 게임(`game-map/`, `game-mode/`, `src/`, `public/`) 한 벌이다. [ios/](ios/README.md), `android/`, `desktop/`에는 그 플랫폼의 프로젝트와 연결 코드, 그 플랫폼의 도구를 부르는 대본만 둔다. 플랫폼 폴더는 완성된 웹 빌드를 가져다 쓰고, 본체와 `verification/`은 플랫폼 폴더를 부르지 않는다. 웹 빌드의 사본은 커밋하지 않고, 생성된 HTML과 JS는 고치지 않는다. 앱을 묶는 대본이 화면에 보이는 [앱 이름](#앱-이름)을 바꾸는 것만 예외다. `npm run check:fsd`의 [플랫폼 폴더 검사](verification/check-platform-folders.mjs)가 섞인 파일과 거꾸로 가는 import를 막는다.
+
+## 앱 이름
+
+사용자 지시(2026-12-27): "앱 이름 변경한다."
+
+저장소와 폴더, 내부 코드명은 LocationQuest 그대로다. 웹 주소로 여는 서비스의 이름도 LocationQuest다. 스토어와 앱에는 아래 이름을 쓴다.
+
+| 자리 | 값 |
+| --- | --- |
+| 스토어, 창 제목, 앱 화면의 이름, 안드로이드 앱 이름 | ARGOS: Seoul Breach |
+| 데스크톱의 앱 파일과 실행 파일 | ARGOS Seoul Breach |
+| 아이폰·아이패드 홈 화면 | Seoul Breach |
+| 번들 ID와 안드로이드 패키지 | `studio.sass.argos.seoulbreach` |
+| 아이폰·아이패드 시험 앱 | SB 치트, `studio.sass.argos.seoulbreach.validation` |
+
+데스크톱의 치트판과 측정판은 번들 ID 끝에 `.validation`을 붙이고, 샌드박스판은 그 앞에 `.sandbox`를 붙인다. 값은 [app-name.mjs](scripts/app-name.mjs) 한 곳에서 정한다. 게임의 글은 웹과 앱이 함께 쓰므로 `LocationQuest`로 적고, 앱을 묶는 대본이 완성된 빌드에서 앱의 이름으로 바꾼다. `npm run check:fsd`의 [앱 이름 검사](verification/check-app-name.mjs)가 설정 파일의 값이 다르거나 앱 폴더에 LocationQuest가 다시 들어오면 실패한다.
 
 ## 시뮬레이터·가상 기기 작업지침 (2026-12-05 사용자 지시, Mac 저장공간 분석 근거)
 
