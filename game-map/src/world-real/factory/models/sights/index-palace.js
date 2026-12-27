@@ -9,6 +9,7 @@ import { deokhongjeon } from './deokhongjeon.js';
 import { seogeodang } from './seogeodang.js';
 import { jeukjodang } from './jeukjodang.js';
 import { junmyeongdang } from './junmyeongdang.js';
+import { jeonggwanheon } from './jeonggwanheon.js';
 import { buyongjeong } from './buyongjeong.js';
 import { injeongEast, injeongjeon, injeongmun, injeongWest, yeonghwadang, yeongyeongdang } from './changdeokgung.js';
 import { myeongjeongjeon, myeongjeongmun, myeongjeongNorth, myeongjeongSouth } from './changgyeonggung.js';
@@ -40,4 +41,5 @@ export const palaces = {
   'ds-seogeodang': seogeodang,
   'ds-jeukjodang': jeukjodang,
   'ds-junmyeongdang': junmyeongdang,
+  'ds-jeonggwanheon': jeonggwanheon,
 };
