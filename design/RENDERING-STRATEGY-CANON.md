@@ -250,6 +250,7 @@
 | 화면에 드는 쓰러진 나무만 그린다([`5d5dc1b54`](https://github.com/gelb2/LocationQuest/commit/5d5dc1b54)) | 쓰러진 나무의 트리스 45만 → 9.4만 | 쓰러진 나무 몫 4.6 → 2.5ms | 쓴다 |
 | 움직이는 유닛의 그림자를 한 번에 그린다([`293f76a10`](https://github.com/gelb2/LocationQuest/commit/293f76a10)) | 그림자 드로우콜 97.8 → 16 | 22.9 → 24.0ms | 되돌렸다([`e3afb24ab`](https://github.com/gelb2/LocationQuest/commit/e3afb24ab)) |
 | 유닛 부품을 묶어 그린다 | 맥에서 센 본 화면 드로우콜 369 → 327 | 차이 0.10±0.69ms(79쌍) | 되돌렸다([`b55e360ee`](https://github.com/gelb2/LocationQuest/commit/b55e360ee)) |
+| 185m에서 유닛·파편·건물 단면·거리 시설을 묶어 그린다([`9d3a7d377`](https://github.com/gelb2/LocationQuest/commit/9d3a7d377)) | 용산, 기울기 0.36. 같은 장면 4곳에서 각각 8구간, 진행 중 16구간을 켜고 끄며 쟀다(2026-12-27, `gal-toggle.json`) | 멈춘 장면의 계산 시간은 적 11·8·5·12기 순으로 15.8 → 15.6ms, 20.1 → 18.4ms, 19.3 → 18.7ms, 20.8 → 20.1ms. 진행 중 계산은 22.9 → 22.5ms, 프레임 간격은 24.6 → 24.3ms | 넣지 않았다. 진행 중 한 장에서 2ms가 줄지 않았다 |
 | 공용 값을 버퍼 하나로 올린다([`36858b35a`](https://github.com/gelb2/LocationQuest/commit/36858b35a)) | uniform 올리기 1,802 → 731번 | 22.3 → 22.0ms | 쓴다. 속도 때문에 고르지는 않는다 |
 | 지도 조각이 같은 재질을 나눠 쓴다([`dbc32d15f`](https://github.com/gelb2/LocationQuest/commit/dbc32d15f)) | 재질 전환 202 → 163번 | CPU 28.4 → 27.9ms | 쓴다. 속도 때문에 고르지는 않는다 |
 | 숨긴 풀의 위치 행렬을 계산하지 않는다([`cb3d58af2`](https://github.com/gelb2/LocationQuest/commit/cb3d58af2)) | 물체 1만여 개 | 앞뒤 모두 초당 41장 | 쓴다. 속도 때문에 고르지는 않는다 |
