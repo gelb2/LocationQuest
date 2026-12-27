@@ -37,7 +37,7 @@ export function* mappedWaterSteps(data, options) {
   // 서울의 하천은 제 수면에 놓인 거울을 읽는다. 광주시의 개울은 하늘만 비춘다.
   const brooklike = { reflection: false, mirror: options.seoul ? options.mirror : undefined, stream: true };
   const parts = [
-    han.length && (yield* waterSurface(data, han, { ...options, falls, normalTexture, deepRiver: true, joined: options.tiled && 8, level: x => options.hanLevel(x) - waterY })),
+    han.length && (yield* waterSurface(data, han, { ...options, falls, normalTexture, deepRiver: true, beside: data.edge?.river, joined: options.tiled && 8, level: x => options.hanLevel(x) - waterY })),
     // On a tile the river runs down with the city's level of wide water.
     river.length && (yield* waterSurface(data, river, { ...options, falls, normalTexture, joined: options.tiled && 2, level: options.riverLevel && ((x, z, item) => (item?.mouth ? levels(item)(x, z) : item?.level ?? options.riverLevel(x, z)) - waterY) })),
     lakes.length && (yield* waterSurface(data, lakes, { ...options, falls, normalTexture, ...brooklike, still: true, level: (x, z, item) => item.level - waterY })),
@@ -113,9 +113,9 @@ export function sharedMirror(resolution) {
   };
 }
 
-function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, stream = false, still = false, tiled = false, joined = false, seoul = false, deepRiver = false, falls = [] }) {
+function* waterSurface(data, polygons, { reflection, resolution, bedColor, materialLayers, normalTexture, level, mirror, stream = false, still = false, tiled = false, joined = false, seoul = false, deepRiver = false, falls = [], beside }) {
   // A piece of the Han with no waterway near it flows west, as the river does through the city.
-  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled, deepRiver ? [-1, 0] : undefined, joined, falls.filter(({ item }) => polygons.includes(item)));
+  const geometry=yield* waterGeometrySteps(polygons, 8, data.manifest.bounds, level, tiled, deepRiver ? [-1, 0] : undefined, joined, falls.filter(({ item }) => polygons.includes(item)), beside);
   const rapids = rapidLines(data).slice(0, rapidCount);
   const shader={
     name:'GyeonganSurveyWater',

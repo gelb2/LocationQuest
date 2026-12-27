@@ -1,6 +1,8 @@
 // 정본: [광원과 효과](../../design/LIGHTING-EFFECTS-CANON.md)
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { gunzipSync } from 'node:zlib';
 import { fileFetch } from './file-fetch.js';
 import { currentAt, waterGeometry } from './world-real/water-mesh.js';
 import { waterFragment } from './world-real/water-shader.js';
@@ -59,6 +61,46 @@ test('가까운 흐름선이 없는 한강은 서쪽으로 흐른다', () => {
   assert.deepEqual(near(5, 50), [0, 1]);
   assert.deepEqual(near(5000, 50), [-1, 0]);
   assert.deepEqual(currentAt([])(0, 0), [0, 0]);
+});
+
+test('물길 선에서 멀어지면 한강의 흐름은 서쪽으로 서서히 돌아간다', () => {
+  const at = currentAt([[[0, -2000], [0, 2000]]], [-1, 0]);
+  let last = at(1, 0);
+  for (let x = 2; x <= 300; x++) {
+    const next = at(x, 0);
+    assert.ok(last[0] * next[0] + last[1] * next[1] > Math.cos(5 * Math.PI / 180), `${x}m`);
+    last = next;
+  }
+  assert.deepEqual(last, [-1, 0]);
+});
+
+test('맞닿은 조각의 한강은 경계에서 같은 물가 거리와 흐름을 낸다', () => {
+  const root = new URL('../public/cities/seoul/tiles/', import.meta.url), index = JSON.parse(readFileSync(new URL('index.json', root))), half = index.grid.size / 2;
+  const read = (id, layer) => {
+    const file = new URL(`${id}/${layer}-${index.tiles[id].layers[layer][0].slice(0, 12)}.json`, root), packed = new URL(file.href + '.gz');
+    return JSON.parse(existsSync(packed) ? gunzipSync(readFileSync(packed)) : readFileSync(file)).data;
+  };
+  // 조각이 지도에서 짓는 그대로 만든다. 평면 좌표는 (x, -z)다.
+  const along = (id, axis, edge) => {
+    const water = read(id, 'surface').water.filter(item => item.sourceId === hanRiver), geo = waterGeometry(water, 8, [-half, -half, half, half], () => 0, true, [-1, 0], 8, [], read(id, 'edge').river);
+    const p = geo.getAttribute('position').array, bank = geo.getAttribute('bankDistance').array, current = geo.getAttribute('current').array, found = new Map();
+    for (let i = 0; i < bank.length; i++) if (Math.abs(p[i * 3 + axis] - edge) < .001 && Math.abs(p[i * 3 + 1 - axis]) < half && p[i * 3 + 2] === 0) found.set(p[i * 3 + 1 - axis].toFixed(1), [bank[i], current[i * 2], current[i * 2 + 1]]);
+    geo.dispose();
+    return found;
+  };
+  // 성수대교 남단(-8_2, -8_3)에서는 강둑이 두 조각의 경계를 비스듬히 넘는다. 나머지 두 곳은 고치기 전 흐름이 69도와 34도 달랐다.
+  for (const [one, other, axis] of [['-8_2', '-8_3', 1], ['-1_1', '0_1', 0], ['-6_3', '-5_3', 0]]) {
+    const near = along(one, axis, axis ? -half : half), far = along(other, axis, axis ? half : -half);
+    let compared = 0;
+    for (const [at, [bank, east, down]] of near) {
+      const across = far.get(at);
+      if (!across) continue;
+      compared++;
+      assert.ok(Math.abs(bank - across[0]) < .2, `${one} ${at} ${bank} ${across[0]}`);
+      assert.ok(east * across[1] + down * across[2] > .99, `${one} ${at}`);
+    }
+    assert.ok(compared > 10, `${one} ${compared}`);
+  }
 });
 
 test('한강 물가 반짝임은 수면과 같은 높이에 선다', () => {
