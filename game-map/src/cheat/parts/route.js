@@ -45,7 +45,7 @@ export function lapFaults(done, { hud = false, broken = 2 } = {}) {
 const mean = list => list.length ? list.reduce((sum, n) => sum + n, 0) / list.length : null, cent = n => n === null ? null : Math.round(n * 100) / 100;
 /** 장마다의 값을 구간과 0.5초 칸으로 나눈다. `marks` 는 [초, 그때까지의 장 수] 이고 `taken` 은 meter.js 의 배열이다. 칸의 평균을 다시 고르게 더하므로 느린 순간의 장이 적어도 몫이 줄지 않는다. */
 export function cutLap(taken, marks) {
-  const { gaps, busies, calls, triangles, size } = taken, bins = Array.from({ length: Math.round(lapSeconds / binSeconds) }, () => []);
+  const { gaps, busies, works, calls, triangles, size } = taken, bins = Array.from({ length: Math.round(lapSeconds / binSeconds) }, () => []);
   let k = 0;
   for (let i = 0; i < size; i++) {
     while (k + 1 < marks.length && marks[k + 1][1] <= i) k++;
@@ -53,7 +53,7 @@ export function cutLap(taken, marks) {
   }
   // 한 장이 여러 칸을 덮으면 빈 칸에는 그 앞의 장을 넣는다.
   for (let b = 1; b < bins.length; b++) if (!bins[b].length && bins[b - 1].length) bins[b] = [bins[b - 1].at(-1)];
-  const of = list => bins.map(each => mean(each.map(i => list[i]))), columns = { mean: of(gaps), cpu: of(busies), calls: of(calls), triangles: of(triangles) };
+  const of = list => bins.map(each => mean(each.map(i => list[i]))), columns = { mean: of(gaps), cpu: of(busies), script: of(works), calls: of(calls), triangles: of(triangles) };
   const over = (list, inside) => cent(mean(list.filter((value, b) => value !== null && inside(b))));
   const phases = {};
   for (const name of phaseNames) {

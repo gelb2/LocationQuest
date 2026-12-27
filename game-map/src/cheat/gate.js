@@ -20,7 +20,9 @@ import { openHiding } from './gate/hiding.js';
 import { openMeter } from './gate/meter.js';
 import { openStart } from './gate/opening.js';
 import { openStrikes } from './gate/strikes.js';
+import { enemies, jobsOf } from './gate/jobs.js';
 import { openSwitches } from './gate/switches.js';
+import { openShares } from './parts/shares.js';
 import { watchBattle } from './gate/watching.js';
 import { openPour } from './parts/pour.js';
 
@@ -46,6 +48,10 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   const fps = openFps({ info: renderer.info, meter, rest: watch.rest, lifetime });
   // 재는 창구 위에 끼어들어야 건너뛴 그리기가 시간에 들지 않는다.
   const parts = openSwitches({ battle, renderer, navigation, lifetime, shadows: hiding.shadows });
+  // 호위전차와 전광판은 전투를 연 뒤에 생기므로 잴 때마다 새로 찾는다.
+  let sharing;
+  const shares = { start() { sharing?.stop(); sharing = openShares(jobsOf({ battle, renderer }), { foes: enemies }); sharing.start(); }, stop() { const out = sharing?.stop(); sharing = undefined; return out; } };
+  lifetime.defer(shares.stop);
 
   function keep() {
     if (on.scrap && armory.record.scrap < enough) { armory.record.scrap = enough; helped.scrap++; }
@@ -71,7 +77,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   }
 
   return Object.defineProperties({
-    on, cheats, eye, fps, canvas: renderer.domElement,
+    on, cheats, eye, fps, shares, canvas: renderer.domElement,
     loadout: () => ({ ...DEFAULT_LOADOUT, ...armory.record.loadout }),
     mainAuto(value) { late.mainAutoAim = value; },
     /** 시점의 거리와 각을 붙든다. 걸음마다 부른다. */

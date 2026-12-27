@@ -29,7 +29,7 @@ test('장을 초에 맞춰 나누고, 긴 한 장이 덮은 칸에도 그 장의
   const marks = [], gaps = [], busies = [];
   // 10ms 씩 가다가 5초부터 7초까지 한 장이 걸린다.
   for (let t = 0; t < lapSeconds;) { const long = t >= 5 && t < 5.01, gap = long ? 2000 : 10; marks.push([t, gaps.length]); gaps.push(gap); busies.push(long ? 7 : 1); t = +(t + gap / 1000).toFixed(3); }
-  const taken = { gaps: Float64Array.from(gaps), busies: Float64Array.from(busies), calls: new Uint32Array(gaps.length).fill(5), triangles: new Uint32Array(gaps.length).fill(9), size: gaps.length }, { whole, phases, bins } = cutLap(taken, marks);
+  const taken = { gaps: Float64Array.from(gaps), busies: Float64Array.from(busies), works: Float64Array.from(busies, n => n + 3), calls: new Uint32Array(gaps.length).fill(5), triangles: new Uint32Array(gaps.length).fill(9), size: gaps.length }, { whole, phases, bins } = cutLap(taken, marks);
   assert.equal(bins.length, lapSeconds * 2);
   assert.deepEqual([phases.멀리.mean > 10, phases['줌 당기는 중'].mean > 10, phases.가까이.mean, whole.calls, whole.triangles], [true, true, 10, 5, 9]);
   assert.equal(bins[11], 2000);

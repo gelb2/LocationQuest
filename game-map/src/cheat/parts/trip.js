@@ -42,6 +42,7 @@ export function openTrip(gate, { foes }) {
       await gate.until(() => { gate.look(first.dist, first.pitch, yaw); if (performance.now() > next) { next = performance.now() + 250; feed(); } return performance.now() >= ready; }, settle * 3 + 5);
       const marks = [], tally = gate.begin(), herd = { n: 0, foes: 0, wrecks: 0 };
       gate.watchGuns(five);
+      gate.shares.start();
       gate.startFrames();
       const began = performance.now();
       last = gate.spot; next = 0;
@@ -61,11 +62,11 @@ export function openTrip(gate, { foes }) {
         if (now > next) { next = now + 250; feed(); falling?.again(); herd.n++; herd.foes += gate.alive(); herd.wrecks += gate.wrecks(); done.meter &&= gate.fps.told()['FPS 표시'] === '켬'; }
         return t >= lapSeconds;
       }, lapSeconds * 3 + 10);
-      const taken = gate.stopFrames(), cut = cutLap(taken, marks);
+      const taken = gate.stopFrames(), shares = gate.shares.stop(), cut = cutLap(taken, marks);
       Object.assign(done, { metres: Math.round(done.metres), near: Math.round(done.near), far: Math.round(done.far), turned: Math.round(done.turned * 180 / Math.PI), main: tally.shots.main ?? 0, guns: { ...tally.guns }, fell: falling?.down ?? 0, collapses: tally.collapses });
       const each = n => Math.round(n / Math.max(1, herd.n) * 10) / 10;
-      return { taken, cut, done, faults: lapFaults(done, { hud, broken }), foes: each(herd.foes), wrecks: each(herd.wrecks) };
+      return { taken, cut, shares, done, faults: lapFaults(done, { hud, broken }), foes: each(herd.foes), wrecks: each(herd.wrecks) };
     },
-    close() { gate.shutDoors(); gate.watchGun(); gate.restore(); gate.freeGoal(); },
+    close() { gate.shares.stop(); gate.shutDoors(); gate.watchGun(); gate.restore(); gate.freeGoal(); },
   };
 }

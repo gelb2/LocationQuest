@@ -73,11 +73,11 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
       switches.set(plan.off); went++;
       const programs = gate.programs().length, heat = heatNow(), at = clock();
       switches.counts();
-      const { taken, cut, done, faults, foes, wrecks } = await trip.lap((name, away) => mark(`${went}/${asked}바퀴`, plan.off, name, away), { hud }), counts = switches.counts(), made = gate.programs().length - programs;
+      const { taken, cut, shares, done, faults, foes, wrecks } = await trip.lap((name, away) => mark(`${went}/${asked}바퀴`, plan.off, name, away), { hud }), counts = switches.counts(), made = gate.programs().length - programs;
       if (made > 0) faults.push('셰이더 ' + made + '개를 새로 엮음');
       if (faults.length) { (report.thrown ??= []).push({ at, off: plan.off, faults, done }); if (tries < 2) { asked++; continue; } }
       const { size } = taken, gapList = Array.from(taken.gaps.subarray(0, size), tenth), busyList = Array.from(taken.busies.subarray(0, size), tenth);
-      return { ...plan, ...faults.length && { kind: '버림', was: plan.kind }, at, ...summed(gapList, busyList), ...cut.whole, phases: cut.phases, bins: cut.bins, done, foes, wrecks, heat, heatAfter: heatNow(), heatLevel: heat ? heatLevels.indexOf(heat) : undefined, counts, gaps: gapList, busies: busyList };
+      return { ...plan, ...faults.length && { kind: '버림', was: plan.kind }, at, ...summed(gapList, busyList), ...cut.whole, phases: cut.phases, bins: cut.bins, shares, done, foes, wrecks, heat, heatAfter: heatNow(), heatLevel: heat ? heatLevels.indexOf(heat) : undefined, counts, gaps: gapList, busies: busyList };
     }
   }
   /** 끌 것을 정하고, 바뀐 직후를 버린 뒤 잰다. 그동안 셰이더를 새로 엮었으면 그 구간을 버리고 다시 잰다. */
@@ -121,6 +121,10 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
     }
     Object.assign(report, { period: tenth(period), ...analyse(report.spans, items, trip ? beside : []) }, gate.fps.told());
     if (!trip) return;
+    // 계산 나누기: 모두 켠 바퀴에서 일마다 한 장에 든 ms. `기다림` 은 그 장의 스크립트가 모두 끝난 때까지에서 걸음과 그리기를 뺀 값이다. 휴대폰에서는 WebKit 이 앞선 그리기 명령을 기다리는 시간이 여기에 든다.
+    const plain = report.spans.filter(span => span.kind === 'base' && span.shares), average = pick => cent(plain.reduce((all, span) => all + (pick(span) ?? 0), 0) / Math.max(1, plain.length));
+    report.shares = Object.fromEntries([...new Set(plain.flatMap(span => Object.keys(span.shares)))].map(name => [name, average(span => span.shares[name])]).toSorted((a, b) => b[1] - a[1]));
+    report.waits = { script: average(span => span.script), counted: average(span => span.cpu), wait: average(span => span.script - span.cpu) };
     // 시점 구간마다 따로 푼다. 바퀴마다 같은 초의 값이라 시점과 사건의 차이가 들어 있지 않다.
     const ids = items.filter(item => !item.state).map(({ id }) => id), near = part => part && { ms: cent(part.value), low: cent(part.low), high: cent(part.high) };
     report.phases = Object.fromEntries(phaseNames.map(name => {
