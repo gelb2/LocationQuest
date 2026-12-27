@@ -59,8 +59,10 @@ export function* shoreHighlightSteps(data, hanLevel, riverLevel) {
         #include <colorspace_fragment>
       }`,
   });
+  const mesh=new THREE.Mesh(geo,material);
+  mesh.name='River shore';
   return {
-    mesh:new THREE.Mesh(geo,material),
+    mesh,
     light(glow){material.uniforms.tint.value.copy(byDay).lerp(byLamps,glow);},
     tick(now){material.uniforms.elapsed.value=now;},
   };

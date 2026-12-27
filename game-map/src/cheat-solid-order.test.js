@@ -70,6 +70,8 @@ function stage(t) {
     frame(eye = camera) {
       const list = [], more = [];
       solid.frame(more);
+      // three.js 는 카메라가 보지 않는 물체의 그리기 직전 처리를 부르지 않는다.
+      if (eye === camera) for (const mark of more) assert.ok(mark.frustumCulled && mark.intersectsFrustum(new T.Frustum().setFromProjectionMatrix(full.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse))));
       scene.traverseVisible(object => { if (object.isMesh) more.push(object); });
       for (const object of more) list.push({ object, geometry: object.geometry, material: object.material, groupOrder: 0, renderOrder: object.renderOrder, materialVariant: 0, id: object.id, z: object.geometry.boundingSphere?.center.clone().applyMatrix4(full.multiplyMatrices(eye.projectionMatrix, eye.matrixWorldInverse)).z ?? 0 });
       colour.fill(0); depth.fill(1); sent.length = painted.ground = painted.houses = 0;

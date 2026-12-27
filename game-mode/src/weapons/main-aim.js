@@ -3,6 +3,7 @@
 import * as THREE from '../compat/three.js';
 import { mainFcsLine } from '../enemies/assets.js';
 import { getEnemyAimPos, pickTargetForTurret } from '../enemies/combat.js';
+import { stretch } from '../enemies/fcs-line.js';
 import { field } from '../field/hook.js';
 import { aimRaycaster, aimTargetWorld, cursorNDC, lblPitchEl, slPitchEl } from '../input/pointer.js';
 import { late } from '../late.js';
@@ -125,11 +126,7 @@ function fireWhenAligned(obstacle) {
     if (mainAligned && (!field.ready || field.mainInRange || obstacle)) fireSalvo();
     if (!field.ready && late.showFcsLines) {
       const bTip = muzzle.set(0, 0, 7.98).applyMatrix4(barrels[1].grp.matrixWorld);
-      const lp = mainFcsLine.geometry.attributes.position;
-      lp.setXYZ(0, bTip.x, bTip.y, bTip.z);
-      lp.setXYZ(1, aimTargetWorld.x, aimTargetWorld.y, aimTargetWorld.z);
-      lp.needsUpdate = true;
-      mainFcsLine.visible = true;
+      stretch(mainFcsLine, bTip, aimTargetWorld);
     } else {
       mainFcsLine.visible = false;
     }

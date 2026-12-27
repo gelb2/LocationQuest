@@ -8,28 +8,27 @@ const map = 'game-map/src/world-real/', battle = 'game-map/src/battle/', game = 
  * `hides` 는 그 종류를 건물에 견줘 거르는 파일이다. 종류의 값을 읽는 파일이 스스로 거르면 적지 않는다.
  * `by` 는 이름보다 먼저 보는 파일이다. 다른 물건의 재질을 빌려 써서 메시의 이름이 그 재질의 이름인 것에만 적는다.
  * `paint` 는 LOD가 도형이 아니라 한 재질 안에서 그림을 읽는 수를 줄이는 종류다(정책 3절). 셰이더를 돌려 읽는 수를 센다.
- * `cards` 는 처음부터 판 한 장이거나 멀어지면 그림을 한 번만 읽는 판이 되는 메시의 이름이다. 이름만으로는 임포스터로 치지 않는다. 화소 하나가 그림을 한 번 넘게 읽거나 움직이는 잡음을 읽으면 모형으로 센다(paint.mjs).
+ * `cards` 는 처음부터 판 한 장이거나 멀어지면 그림을 한 번만 읽는 판이 되는 메시의 이름이다. 이름만으로는 임포스터로 치지 않는다. 판이나 땅에 누운 띠가 아니거나, 화소 하나가 그림을 한 번 넘게 읽거나, 움직이는 잡음을 읽으면 모형으로 센다(paint.mjs).
  * `runs` 는 꼭짓점의 자리를 셰이더가 정해, 셰이더를 돌려야 자리를 아는 종류다.
  * 정책이 다르게 정한 둘은 따로 본다. 내 전차는 가린 건물을 옅게 하고(`fades`), 하늘은 불투명한 것 뒤에 그려 깊이로 가린다(`behind`). */
 export const kinds = {
   enemy: { names: ['Enemies ', 'Enemy ', 'Fused', 'Skin ', 'Navigation strobe', 'Battle shadow', 'Unit shadows'], from: [game + 'enemies/', battle + 'unit-copy.js', battle + 'merge.js', battle + 'sight-pool.js'] },
-  wreck: { names: ['Wrecks ', 'Wreck '] },
+  wreck: { names: ['Wrecks ', 'Wreck ', 'Thrown turret'] },
   escort: { names: ['Escort ', 'Battle escorts', 'HT-01'], from: [game + 'escort/', battle + 'escort-draw.js'] },
-  turret: { names: ['Thrown turret'] },
   container: { names: ['Escort containers', 'Escort stencil'] },
   missile: { names: ['Salvo models'] },
   player: { names: ['Player '], from: [game + 'tank/'], fades: 'cameraOcclusion' },
 
-  wall: { names: ['Facade', 'part facade', 'part foundation', 'part fortress', 'part hallTimber', 'Building part walls', 'Building foundations', 'Pilotis', 'Timber halls', 'Fortress wall', 'Greenhouses', 'Factory ', 'Cover piece', 'battle-cover'], stands: ['Far buildings'], from: [map + 'cover-split.js', map + 'greenhouses.js'], hides: spans },
+  wall: { names: ['Facade', 'part facade', 'part foundation', 'part hallTimber', 'Building foundations', 'Pilotis', 'Timber halls', 'Greenhouses', 'Factory ', 'Cover piece', 'battle-cover'], stands: ['Far buildings'], from: [map + 'cover-split.js', map + 'greenhouses.js'], hides: spans },
   roof: { names: ['part roof', 'part tile', 'part hallRoof', 'Tiled roofs', 'Far tiled roofs'], stands: ['Far buildings'], hides: spans },
   ruin: { names: ['Ruin ', 'Battle trims'], with: 'wall', from: [battle + 'cut.js', battle + 'ruin-rubble.js', battle + 'rehearsal.js', game + 'world/buildings.js'] },
   trim: { names: ['Building trims', 'Shop trims', 'Shop glass'], with: 'wall', hides: spans },
   landmark: {
-    names: ['Building parts', 'Named buildings', 'Jongno named buildings', 'Seoul civic buildings', 'N Seoul Tower', 'Parts ', 'stadium', 'Bongeunsa', '동대문디자인플라자', '롯데월드타워', '캐주얼동', '원통동', '에비뉴엘동', '엔터테인먼트동', '관훈동', '삼원빌라', 'Lotte World Tower', '63 Building'],
-    stands: ['Far N Seoul Tower', 'Far Lotte World Tower'],
+    names: ['Building parts', 'Building part walls', 'Fortress wall', 'part fortress', 'Named buildings', 'Jongno named buildings', 'Seoul civic buildings', 'N Seoul Tower', 'Parts ', 'stadium', 'Bongeunsa', '동대문디자인플라자', '롯데월드타워', '캐주얼동', '원통동', '에비뉴엘동', '엔터테인먼트동', '관훈동', '삼원빌라', 'Lotte World Tower', '63 Building'],
+    stands: ['Far Lotte World Tower'],
     from: ['ddp.js', 'lotte-tower.js', 'namsangol.js', 'gangnam-landmarks.js', 'far-landmarks.js', 'jongno/', 'street-buildings/namsan-tower.js', 'namsan-board.js', 'tile-buildings.js', 'block-rehearsal.js'].map(name => map + name),
   },
-  gate: { names: ['Hanok gate', 'Gate '], by: [map + 'hanok.js'] },
+  gate: { names: ['Hanok gate', 'Gate '], by: [map + 'hanok.js'], hides: [map + 'detail-range.js'] },
   parkPiece: { names: ['Park piece', 'Namsan flower beds', 'Site works', 'Site debris'], from: [map + 'namsan-gardens.js', map + 'street-sites.js'] },
 
   wallGuard: { names: ['Wall props guard'], with: 'wall' },
@@ -63,8 +62,9 @@ export const kinds = {
     from: ['terrain-mesh.js', 'shell-geometry.js', 'road-text.js', 'street-records.js', 'namsan-fields.js', 'shore.js', 'far-ground', 'tile-world.js'].map(name => map + name).concat(game + 'world/terrain.js'),
   },
   water: { paint: true, names: ['GyeonganSurveyWater', 'Object reflections'], stands: ['Far Han River'], from: [map + 'water.js', map + 'object-reflections.js', map + 'far-han.js'] },
-  ridge: { runs: true, names: ['Far ridges'], from: [map + 'far-ridges.js'] },
-  mark: { paint: true, names: ['Place mark', 'Route line', 'Aim '], from: [map + 'beacon.js', map + 'route-line.js', game + 'input/pointer.js'] },
+  // 그리는 끝 너머의 남산 마루에 서는 타워의 윤곽은 산줄기의 한 부분이라 능선의 끝까지 선다. 끝 안에 들면 꺼지고 명소의 모형이 선다(far-landmarks.js).
+  ridge: { runs: true, names: ['Far ridges'], stands: ['Far N Seoul Tower'], from: [map + 'far-ridges.js'] },
+  mark: { paint: true, names: ['Place mark', 'Route line', 'Aim '], cards: ['Place mark', 'Route line', 'Aim '], from: [map + 'beacon.js', map + 'route-line.js', game + 'input/pointer.js'] },
   tree: { names: ['Near tree'], stands: ['Distant trees'], from: [map + 'vegetation.js'] },
   felledTree: { names: ['Felled '], from: [battle + 'felled-trees.js'] },
   grass: { names: ['Close grass'], with: 'ground', from: [map + 'ground-cover.js'] },
@@ -72,7 +72,7 @@ export const kinds = {
 
   blast: { paint: true,
     names: ['Battle dust', 'Battle grit', 'Battle flames', 'Battle flak', 'Battle sprites', 'Battle batch', 'Rubble shadows', 'Battle contact', 'Season air'],
-    cards: ['Battle dust', 'Battle flames', 'Battle flak', 'Battle sprites', 'Battle grit', 'Battle batch'],
+    cards: ['Battle dust', 'Battle flames', 'Battle flak', 'Battle sprites', 'Battle grit', 'Battle batch', 'Battle contact'],
     from: [...['batch.js', 'dust.js', 'flak.js', 'flames.js', 'sprites.js', 'contact-shades.js'].map(name => battle + name), map + 'weather.js', game + 'effects/', game + 'weapons/'],
   },
   crack: { paint: true, names: ['Battle crack'], cards: ['Battle crack'] },

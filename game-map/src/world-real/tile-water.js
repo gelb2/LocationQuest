@@ -219,6 +219,8 @@ export function* tileWaterSteps(group, tile, { level, mats, mirror, watch, seoul
     tile.waterBoxes = waterCells(rivers).map(([x0, z0, x1, z1]) => ({ area: (x1 - x0) * (z1 - z0), box: box([ox + x0, y - 12, oz + z0], [ox + x1, y + 12, oz + z1]) }));
     for (const mesh of water.meshes) if (mesh.userData.readsMirror) watch(mesh);
   }
+  // 물도 땅처럼 32m 칸으로 나눠, 화면 밖이거나 건물에 가린 칸은 보내지 않는다(part-spans.js).
+  for (const mesh of water.meshes) mesh.userData.laid = true;
   group.add(...water.meshes.map(markMoving));
   const relight = () => { tile.waterLight = profile(); water.light(tile.waterLight); };
   relight();

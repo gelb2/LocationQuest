@@ -9,6 +9,7 @@ export const lodListed = [
   { id: 'enemies.lowest', name: '살아 있는 적을 늘 가장 단순한 LOD로 그리기', acts: ['foeLowest'], apart: ['enemies', 'act foeHalf'] },
   { id: 'enemies.half', name: '살아 있는 적의 LOD가 바뀌는 거리를 절반으로', acts: ['foeHalf'], apart: ['enemies'] },
   { id: 'enemies.card', name: '멀리 있는 살아 있는 적을 미리 찍은 그림 한 장으로', acts: ['foeCard'], apart: ['enemies', 'act foeLowest', 'act foeHalf'] },
+  { id: 'units.model', name: '멀리 있는 적과 잔해를 그림판 대신 가장 단순한 모형으로(게임의 임포스터 끄기)', acts: ['unitModel'], apart: ['enemies', 'wrecks', 'act foeLowest', 'act foeHalf', 'act foeCard', 'act wreckLowest', 'act wreckHalf', 'act wreckCard'] },
   { id: 'escorts.lowest', name: '호위전차의 궤도판을 늘 빼고 그리기', acts: ['escortLowest'], apart: ['escorts', 'act escortHalf'] },
   { id: 'escorts.half', name: '호위전차의 궤도판을 그리는 거리를 절반으로', acts: ['escortHalf'], apart: ['escorts'] },
   { id: 'escorts.card', name: '멀리 있는 호위전차를 미리 찍은 그림 한 장으로', acts: ['escortCard'], apart: ['escorts', 'act escortLowest', 'act escortHalf'] },
