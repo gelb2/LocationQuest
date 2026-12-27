@@ -379,3 +379,22 @@ Photos and reading: [South side, northwest rear, spire, scale model in the exhib
 Faces without a photo: The rear of the west side, the north door, the west face of the wing and the back of the tower (built from the drawings). The real ground rises more than 3m to the north, but the ground in the map is flat, so the north and west doors were lowered to it. The planters, paving and lamps of the plaza are not part of the building and were left out
 
 Photos and reading: [Drawings and photos](https://www.archdaily.com/923823/saemoonan-church-seoinn-design-group-plus-lee-eunseok), [SPACE magazine](https://vmspace.com/project/project_view.html?base_seq=OTI0), [Seoul Economic Daily on the building](https://www.sedaily.com/article/12568155)
+
+## Youngnak Church, main sanctuary
+
+The [main sanctuary of Youngnak Church](../../../game-map/src/world-real/factory/models/sights/youngnak.js) is a granite church begun in 1949 and finished in May 1950. It has a cross-shaped plan under a red tile roof, with a spired bell tower at the left of the front. Positions and heights were measured with cameras solved together from a front photo and a south photo, and the windows and buttresses of the tower were read from a close-up photo.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Tower windows | Two pointed arches on each face, each with a pair of narrow openings and a round stone carved with a quatrefoil. Nine rows of stone louvers | Pale grey louvers, beige stone | Tower photo, front photo |
+| Tower buttresses | Two at each corner. They step back four times and end in a small gable. Crocketed pinnacles stand at the corners of the parapet | Granite, beige coping | Front and south photos |
+| Octagonal piers of the front | 2.6m across and 14.8m high. The buttress in front steps back three times and ends in a crocketed pinnacle | Granite | Front photo |
+| Porch | 7.9m wide, with two pointed arches (2.0m wide, 3.9m high), three buttresses and a battlemented parapet. White walls and red wooden doors inside | Granite, wood | Front photo |
+| South gable wall | 15.7m at the peak. Four pairs of round-headed windows (2.0m wide, from 1.4 to 6.6m) with a pierced stone panel in the middle of each. Three buttresses, and a polygonal pier at each end | Granite, beige stone | South photo |
+| Pattern of the south gable | Staggered stones along the gable, a row of upright stones (8.8 to 9.5m), and a circle carved with a cross | Beige stone | South photo |
+| Annex north of the front | A low gabled block with an 11m ridge and one square window in front | Granite, red tile | Front photo, aerial photo |
+| Front stairs | 19m wide, nine steps, down 1.45m from the porch floor to the east yard | Granite | Front photo |
+
+Faces without a photo: The north side and the chancel in the west. The windows and buttresses of the north arm repeat the south arm, and the circle with the cross and the stone pattern of its gable were left out. The chancel and the northwest annex follow only the roof shapes in the aerial photo and have no windows. The planting bed and cornerstone by the south wall and the lamp by the door were left out. The mission hall and the education hall have no photo of the whole building and keep the shared models
+
+Photos and reading: [Korean Wikipedia, front photo](https://ko.wikipedia.org/wiki/영락교회), [The church from the south](https://commons.wikimedia.org/wiki/File:Young_Nak_Church_2007.jpg), [Bell tower](https://commons.wikimedia.org/wiki/File:Steeple_of_Young_Nak_Church,_Seoul.jpg), [Encyclopedia of Korean Culture](https://encykorea.aks.ac.kr/Article/E0037349), [English Wikipedia](https://en.wikipedia.org/wiki/Youngnak_Presbyterian_Church)
