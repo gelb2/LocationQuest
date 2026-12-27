@@ -185,11 +185,13 @@ function pinsOnNames(dialog, dots) {
   return found;
 }
 
+/** 큰 지도에 올린 긴 길의 경유지 수. */
+let onMap = 0;
 /** 전투 중 큰 지도의 이름과 번호가 서로 겹치지 않고, 번호가 모두 보이고, 경유지 글이 잘리지 않는다. */
 function namesOnMap(dialog) {
   const map = dialog.querySelector('canvas'), found = [], drawn = written.get(map) ?? [], said = dialog.querySelector('output');
   const numbers = drawn.filter(each => /^\d+$/.test(each.text)), { clientWidth: width, clientHeight: height } = map;
-  if (numbers.length !== 13) found.push(`번호 ${numbers.length}/13`);
+  if (numbers.length !== onMap) found.push(`번호 ${numbers.length}/${onMap}`);
   drawn.forEach((name, i) => {
     if (name.left < -.5 || name.right > width + .5 || name.top < -.5 || name.bottom > height + .5) found.push('지도 밖 이름 ' + name.text);
     for (const other of drawn.slice(i + 1)) if (Math.min(other.right, name.right) - Math.max(other.left, name.left) > .5 && Math.min(other.bottom, name.bottom) - Math.max(other.top, name.top) > .5) found.push(`이름끼리 겹침 ${name.text}↔${other.text}`);
@@ -472,6 +474,7 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     async heavy() { [...document.querySelectorAll('.armory-name')].at(-1).click(); await frame(); },
     async largeMap() {
       const { frame: at, argos, raster, city } = seoulMap(), { stops } = argos.plans[2], button = $('#battle-map button');
+      onMap = stops.length;
       const nav = { map: raster, grid: [0, 0], cursor: 0, stops, paths: [[stops[0].at, stops[1].at]], remaining: 1234, followingMetres: 72564, showMap() {}, preview(pins, done) { done([], 73798); } };
       const map = largeMap(nav, button, () => '을지로3가', () => true, { set: noop, departing: pins => pins, chosen: () => 'long' }, { map: noop }, mapPlaces(city, at, nav.grid), argos.candidates, argos, () => false);
       map.current(1, '을지로3가');

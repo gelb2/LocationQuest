@@ -1,5 +1,5 @@
 // 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
-// 전투 중 큰 지도에 적은 글자와 번호, 전차 표식의 네모가 서로 겹치지 않는지 화면 크기 다섯과 언어 넷에서 잰다.
+// 전투 중 큰 지도에 적은 글자와 번호, 전차 표식의 네모가 서로 겹치지 않는지 화면 크기 일곱과 언어 넷에서 잰다.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -93,7 +93,7 @@ const numbered = seen => seen.shown.filter(each => /^\d+$/.test(each.text));
 const has = (seen, name) => seen.shown.some(each => each.text === placeName(name));
 const spot = id => argos.candidates.find(place => place.id === id).at;
 /** 전차가 서 보는 자리: 출발점, 홍대입구와 대흥동 사이, 한강 위, 신림동 앞. */
-const parked = [spot('euljiro_3ga'), spot('hongdae_daeheung').map((v, i) => (v + spot('daeheung_dong')[i]) / 2), spot('han_river_park'), [spot('sillim_dong')[0] + 300, spot('sillim_dong')[1] - 900]];
+const parked = [spot('euljiro_3ga'), frame.point(126.93345, 37.55245), spot('han_river_park'), [spot('sillim_dong')[0] + 300, spot('sillim_dong')[1] - 900]];
 
 async function everywhere(look) {
   const wrong = [];
@@ -134,9 +134,11 @@ test('전차가 있는 곳과 다음 목적지, 최종 목적지의 이름은 �
 }));
 
 test('이름이 같은 장소와 명소, 동은 한 번만 적는다', () => {
+  const names = argos.plans[2].stops.map(stop => stop.name).filter(name => ['홍대입구', '대흥동', '삼청동', '신림동'].includes(name));
+  assert.ok(names.length > 1);
   for (const size of Object.values(screens)) {
     const { shown } = open(size, argos.plans[2], parked[2]);
-    for (const name of ['홍대입구', '대흥동', '삼청동', '신림동']) assert.equal(shown.filter(each => each.text === name).length, 1, name);
+    for (const name of names) assert.equal(shown.filter(each => each.text === name).length, 1, name);
   }
 });
 
@@ -156,7 +158,7 @@ test('겹친 번호는 서로 떨어지고 원래 자리까지 선이 이어지�
   seen.canvas.dispatchEvent(Object.assign(new Event('pointerdown'), { button: 0, pointerId: 1, clientX: first.a, clientY: first.b }));
   globalThis.setTimeout = wait;
   held();
-  assert.equal(numbered({ shown: drawn.slice(drawn.findLastIndex(each => each.tank && each !== drawn.at(-1)) + 1) }).length, 12);
+  assert.equal(numbered({ shown: drawn.slice(drawn.findLastIndex(each => each.tank && each !== drawn.at(-1)) + 1) }).length, seen.stops.length - 1);
 });
 
 test('휴대폰의 전차 표식은 28px, 데스크톱과 아이패드는 44px이고, 휴대폰에서는 장소에서 22px 떨어져 눌러도 그 장소다', () => {
