@@ -30,6 +30,8 @@ export function site(root, own, cheat, built, step) {
     }
     return folder;
   }
+  // 그리기 조건을 어긴 코드가 있으면 앞의 빌드를 지우기 전에 멈춘다. 맥, 윈도, 아이폰, 아이패드의 정식 앱이 모두 이 길로 굽는다.
+  if (!cheat) step('화면 밖 컬링 검사', process.execPath, ['verification/check-frustum-ban.mjs']);
   rmSync(stamp, { force: true });
   const vite = join(root, 'node_modules/vite/bin/vite.js');
   const build = (part, extra) => step(part, process.execPath,
