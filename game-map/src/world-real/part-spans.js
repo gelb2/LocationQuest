@@ -1,6 +1,6 @@
 // 정본: [묶음과 단계](../../../design/RENDERING-STRATEGY-CANON.md#묶음과-단계)
 // 재질이 같은 건물 모형을 조각마다 메시 하나로 묶는다. 삼각형은 구간(32m 칸)마다 화면에서 큰 것부터 늘어놓아,
-// 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 터치 기기는 멀어서 2화소(위에서 볼 때는 1화소)가 안 되는 모서리와 살을 뺀다. 그런 삼각형은 뒤쪽에 있다.
+// 그릴 때 시야 안 구간의 앞부분만 한 명령으로 보낸다. 터치 기기는 멀어서 조건표의 `narrow` 화소가 안 되는 모서리와 살을 뺀다. 그런 삼각형은 뒤쪽에 있다.
 import { drain } from './steps.js';
 import * as THREE from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
@@ -11,7 +11,7 @@ import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, 
 import { edgeOf, stagesOf } from './stage-paint.js';
 import { openStages, stageAt, stageEye, stageFrame, stateOf } from './stage-pick.js';
 import { ringOn, ringSide } from './stand-ring.js';
-import { pixelScale } from '../shared/draw-rules.js';
+import { drawRules, pixelScale } from '../shared/draw-rules.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
 
@@ -132,12 +132,13 @@ function* scatterSteps(position, corners, kept, from, count, store) {
 
 /** 같은 재질의 메시들을 하나로 묶는다. 원래 도형의 배열은 비운다. 정점 2만 5천 개마다 쉬고, 혼자서 1만 2천 개를 넘는 덩어리는 그 안에서도 쉰다.
  * `wide` 면 주인이 없는 덩어리를 칸으로 나눈다: 조각 하나를 덮는 계단·옹벽·물가는 상자가 하나뿐이면 늘 시야에 걸린다.
- * `facing` 이 있으면 구간 안의 삼각형을 바라보는 쪽마다 모아, 카메라를 등진 쪽을 빼고 보낼 수 있게 한다. 옥상이 열린 외벽은 'open', 모두 닫힌 덩어리는 'closed' 다. */
-export function* packSteps(meshes, { wide = false, facing = false } = {}) {
+ * `facing` 이 있으면 구간 안의 삼각형을 바라보는 쪽마다 모아, 카메라를 등진 쪽을 빼고 보낼 수 있게 한다. 옥상이 열린 외벽은 'open', 모두 닫힌 덩어리는 'closed' 다.
+ * `sealed` 면 닫힌 껍질이다: 좁은 꺾임 면을 봉합 면으로 남겨, 벽과 벽 사이가 멀리서 벌어지지 않게 한다. */
+export function* packSteps(meshes, { wide = false, facing = false, sealed = false } = {}) {
   const borrowed = [], store = takeRooms();
   let mesh;
   try {
-    return mesh = yield* packedSteps(meshes, wide, facing, store, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
+    return mesh = yield* packedSteps(meshes, wide, facing, sealed, store, (Type, length) => { const array = mapBuffers.array(Type, length); borrowed.push(array); return array; });
   } finally {
     // 묶다가 조각이 떠나면 빌린 배열을 돌려준다. 다 묶은 배열은 도형이 GPU 에 올린 뒤 돌려준다.
     if (!mesh) for (const array of borrowed) mapBuffers.recycle(array);
@@ -175,7 +176,7 @@ function fillSlots(loose, sorted, kept, lane, next, from, to) {
   }
 }
 
-function* packedSteps(meshes, wide, facing, store, borrow) {
+function* packedSteps(meshes, wide, facing, sealed, store, borrow) {
   const sources = meshes.map(mesh => mesh.geometry), pieces = [];
   let room3 = 0, corners = 0;
   for (const mesh of meshes) {
@@ -238,14 +239,14 @@ function* packedSteps(meshes, wide, facing, store, borrow) {
     }
     if (lifts) lifts.fill(lift, first, vertex);
     const still = reserve?.[0]?.from ?? count, size = reserve?.[0]?.first ?? vertex - first;
-    if (still > bulk) yield* rankSteps(position, first, size, loose, corner, still, kept.subarray(corner / 3), bulk, store);
-    else rankTriangles(position, first, size, loose, corner, still, kept.subarray(corner / 3));
+    if (still > bulk) yield* rankSteps(position, first, size, loose, corner, still, kept.subarray(corner / 3), sealed, bulk, store);
+    else rankTriangles(position, first, size, loose, corner, still, kept.subarray(corner / 3), sealed);
     const home = groups.length;
     if (piece.big || wide && id === undefined) {
       for (const lot of yield* scatterSteps(position, loose, kept, corner, still, store)) groups.push({ ...lot, big: true, first, low: box.max.y });
       if (reserve?.length) for (const [i, cut] of reserve.entries()) {
         const size = (reserve[i + 1]?.first ?? vertex) - cut.first;
-        rankTriangles(position, cut.first, size, loose, cut.from, cut.to - cut.from, kept.subarray(cut.from / 3));
+        rankTriangles(position, cut.first, size, loose, cut.from, cut.to - cut.from, kept.subarray(cut.from / 3), sealed);
         cut.begin = groups.length;
         for (const lot of yield* scatterSteps(position, loose, kept, cut.from, cut.to - cut.from, store)) groups.push({ ...lot, big: true, first: cut.first });
         cut.end = groups.length;
@@ -372,6 +373,8 @@ const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building pa
 const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tunnel steel', 'Footbridges', 'Timber halls', 'Tiled roofs', farRoofs, 'Fortress wall']);
 /** 닫힌 벽만 담은 묶음(tile-shapes.js 의 재질 열쇠나 묶음 이름). 등진 면은 앞면이나 지붕에 가려 있다. */
 const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation|Timber halls|Fortress wall)\b/.test(key) && 'closed';
+/** 건물의 닫힌 껍질: 벽, 지붕, 기와, 기단과 성벽. 창틀과 난간, 장식은 다른 묶음이라 좁으면 뺀다. */
+const sealedOf = key => /^(facade|roof|tile|foundation|Building part walls|Tiled roofs|Far tiled roofs|Fortress wall)\b/.test(key);
 /** 땅에 붙어 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
 const flat = new Set(['Wet banks', 'Rail bed', 'Rail contacts', 'Road words', 'River shore', 'Site earth', 'Tunnel earth']);
 export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
@@ -398,7 +401,7 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
     yield;
   }
   for (const meshes of lots.values()) {
-    const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes, { wide: across.has(first.name), facing: facingOf(nameOf(first)) });
+    const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes, { wide: across.has(first.name), facing: facingOf(nameOf(first)), sealed: sealedOf(nameOf(first)) });
     mesh.name = familyOf(first.name) ?? first.name;
     // 가는 선은 1화소보다 좁아도 색으로 보인다. 시야만 거르고 단계는 쓰지 않는다.
     if (nameOf(first) === 'lanes') mesh.geometry.userData.spans = yield* cellSpanSteps(mesh.geometry);
@@ -435,13 +438,13 @@ function apart(boxes, b, sides, place, within, ring) {
 /** 원에 걸친 구간의 목록 번호. */
 const rim = 9;
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
-/** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 1과 2를 같은 구도로 찍어 견줬을 때 차이가 보이지 않았다. */
-export const spanPixels = 2;
+/** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 닫힌 껍질의 좁은 꺾임 면은 남긴다(`sealedOf`). */
+export const spanPixels = drawRules().reach.narrow;
 /** 데스크톱의 화면에서 빼는 폭(화소). 0이면 빼지 않는다. 그림자 지도에는 언제나 빼지 않는다. */
 export const desk = { pixels: 0 };
 /** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다.
- * 위에서 내려다볼 때는 벽 전체가 화면에 들어 창의 줄이 건물의 모습을 정한다. 1화소까지 보내야 첫 화면에서 1km 밖의 건물이 맨벽으로 보이지 않는다. */
-export const narrowest = (camera, handheld = touch) => !handheld ? camera.isPerspectiveCamera ? desk.pixels : 0 : camera.userData.mapAerial ? 1 : spanPixels;
+ * 위에서 내려다볼 때는 벽 전체가 화면에 들어 창의 줄이 건물의 모습을 정하므로 더 좁은 것까지 보낸다. */
+export const narrowest = (camera, handheld = touch) => !handheld ? camera.isPerspectiveCamera ? desk.pixels : 0 : camera.userData.mapAerial ? drawRules().reach.narrowAbove : spanPixels;
 
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.

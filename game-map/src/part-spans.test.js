@@ -9,6 +9,7 @@ import { drain } from './world-real/steps.js';
 import { oldTownSteps } from './world-real/old-town.js';
 import { ownership } from './world-real/geometry.js';
 import { rankTriangles } from './world-real/span-ranks.js';
+import { drawRules } from './shared/draw-rules.js';
 import { mapBuffers } from './mapped/buffer-pool.js';
 
 const material = new THREE.MeshStandardMaterial();
@@ -251,15 +252,35 @@ test('위에서 내려다보는 터치 화면에서도 1km 밖 벽의 창이 남
   camera.position.set(0, 600, 880); camera.lookAt(0, 30, 0); camera.updateMatrixWorld();
   // 태블릿의 그림은 세로 1,040화소, 휴대폰은 811화소다.
   const sent = (height, pixels) => { chooseSpans(spans, packed.matrixWorld, camera, height, starts, counts, undefined, 0, undefined, pixels); return spans.total / 3; };
+  assert.equal(spanPixels, drawRules().reach.narrow);
   assert.equal(narrowest(camera, true), spanPixels);
   camera.userData.mapAerial = true;
-  assert.equal(narrowest(camera, true), 1);
+  assert.equal(narrowest(camera, true), drawRules().reach.narrowAbove);
   assert.equal(narrowest(camera, false), 0);
   assert.equal(narrowest(above, false), 0);
   for (const height of [1040, 811]) {
     assert.ok(sent(height, narrowest(camera, true)) > 280 * 2, `${height}화소에서 창이 남는다`);
-    assert.ok(sent(height, spanPixels) < 280, `${height}화소에서 2화소 규칙은 창을 모두 뺀다`);
+    assert.ok(sent(height, spanPixels) < 280, `${height}화소에서 거리의 규칙은 창을 모두 뺀다`);
   }
+});
+
+test('닫힌 껍질의 좁은 꺾임 면은 건물이 서 있는 동안 남고, 떨어진 좁은 살은 빠진다', () => {
+  // 모서리 하나를 폭 0.2m로 비스듬히 자른 20×10×12m 건물과, 그 앞에 떨어져 선 0.2m 살 하나.
+  const plan = [[0, 0], [20, 0], [20, 10], [.15, 10], [0, 9.85]], quad = (a, b, low, high) => [[a[0], low, a[1]], [b[0], low, b[1]], [b[0], high, b[1]], [a[0], low, a[1]], [b[0], high, b[1]], [a[0], high, a[1]]];
+  const walls = plan.flatMap((at, i) => quad(at, plan[(i + 1) % plan.length], 0, 12)), fin = quad([4, 11], [4.2, 11], 0, 12);
+  const shown = (kind, away) => {
+    const group = new THREE.Group(), geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...walls, ...fin].flat(), 3));
+    geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = kind;
+    group.add(mesh);
+    drain(packGroupSteps(group, () => kind));
+    const [{ geometry: { userData: { spans } }, matrixWorld }] = group.children, starts = new Int32Array(64), counts = new Int32Array(64);
+    chooseSpans(spans, matrixWorld, eye(10, away + 10), 663, starts, counts);
+    return spans.total / 3;
+  };
+  for (const kind of ['facade 12', 'roof', 'tile', 'Building part walls']) assert.deepEqual([shown(kind, 20), shown(kind, 300)], [12, 10], kind);
+  assert.deepEqual([shown('Building parts', 20), shown('Building parts', 300)], [12, 8], '장식이 섞인 묶음은 좁은 면을 뺀다');
 });
 
 test('방향을 나눠 담아도 가까운 건물과 그림자에서 지붕, 바닥, 벽이 빠지지 않는다', () => {
