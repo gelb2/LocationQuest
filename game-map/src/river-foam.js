@@ -15,6 +15,8 @@ const streaks=Array.from({length:capacity},(_,index)=>{
 });
 
 export const foamCount=streaks.length;
+/** 거품 하나가 사라질 때까지 옮겨 가는 거리의 한도(m). */
+export const foamDrift=length*2+1;
 
 // Reuse fixed arrays. A streak moves a few units then fades before it restarts.
 export function sampleFoam(seconds,positions,alphas){

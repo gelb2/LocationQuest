@@ -7,7 +7,7 @@ import * as T from 'three';
 globalThis.location = { search: '?battle&nosmoke=1' };
 globalThis.document = { body: { hasAttribute: () => false } };
 const hook = registerHooks({ resolve(id, context, next) {
-  if (!context.parentURL?.endsWith('/battle/smoke.js') || id.endsWith('/field/hook.js')) return next(id, context);
+  if (!context.parentURL?.endsWith('/battle/smoke.js') || /(?:field\/hook|effect-view)\.js$/.test(id)) return next(id, context);
   const names = { 'index.js': 'audio', 'spawn.js': 'spawnImpactExplosion', 'assets.js': 'enemies', 'combat.js': 'damageEnemy', 'salvo.js': 'makeSalvo', 'salvo-paint.js': 'salvoPaint', 'dust.js': 'makeDust', 'flames.js': 'makeFlames, noiseMap', 'flak.js': 'makeFlak', 'ford-effects.js': 'fordEffects', 'lifetime.js': 'ownEffects', 'rods.js': 'makeRods, rods, rodStrike' };
   return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(`export const ${names[id.split('/').at(-1)].split(', ').map(name => name + ' = null').join(', ')}`) };
 } });

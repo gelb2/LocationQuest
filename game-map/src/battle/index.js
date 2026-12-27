@@ -284,7 +284,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => lockOverlay.dispose());
   const { openGunCamera } = await import('./gun-camera.js');
   signal?.throwIfAborted();
-  const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug, apart);
+  const gunCamera = openGunCamera(renderer, camera, flames.sight, sprites.sight, debug, apart);
   lifetime.defer(() => gunCamera.dispose());
   const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort: escort?.draw, smoke, prepare, lifetime });
 
@@ -318,7 +318,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     const syncing = trace && performance.now();
     batches.sync();
     trace?.cost('batches', syncing);
-    sprites.sync(camera);
     field.showTrees(camera);
     restCuts(shadows);
     shadows.moved();
@@ -354,7 +353,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.boards.step(dt, camera);
       salvo.update(dt);
       rods.step(dt);
-      dust.update(field.clock); flames.update(field.clock); flak.update(field.clock);
+      dust.update(field.clock);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
       field.watch();
       breach.step();
@@ -396,7 +395,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const battle = {
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step,
-    trace, drawn, picture() { if (!bay.showing) gunCamera.draw(); meter.end(); },
+    trace, drawn: smoke.chosen(drawn, camera, world.film), picture() { if (!bay.showing) gunCamera.draw(); meter.end(); },
     armory: bay,
     /** 동작 줄이기를 켠 화면에서도 무장고를 여닫는 동안은 다시 그린다. */
     get redraw() { return bay.redraw(); },

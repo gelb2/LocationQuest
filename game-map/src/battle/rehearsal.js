@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { spare } from './cut.js';
-import { batches, camera, layer, scene, sprites } from './scene.js';
+import { batches, camera, layer, scene } from './scene.js';
 import { unitWarm, warmTankShadows } from './unit-warm.js';
 
 /** `smoke` 는 먼지·불길·대공포·순항 미사일·쇠막대·도하(smoke.js)이고 `escort` 는 호위전차의 그림이다. 부품을 합치지 않는 검수판에는 `escort` 가 없다. */
-export function battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort, smoke: { dust, flames, flak, salvo, rods, ford }, prepare, lifetime }) {
+export function battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort, smoke, prepare, lifetime }) {
+  const { dust, ford } = smoke;
   let mainWarm, gunWarm, shadowWarm;
   lifetime.defer(() => mainWarm?.dispose());
   lifetime.defer(() => gunWarm?.dispose());
@@ -34,12 +35,8 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
       }
       layer(samples);
       for (const mesh of batches.meshes()) { mesh.visible = true; mesh.count = 1; mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(0, 0, 0)); }
-      sprites.mesh.visible = flames.mesh.visible = flak.mesh.visible = dust.mesh.visible = dust.grit.visible = true;
-      salvo.warm(true);
-      rods.warm(true);
+      smoke.rehearse(at);
       escort?.rehearse(at);
-      const mark = dust.cracks[0].clone();
-      samples.add(mark); mark.position.copy(at);
     },
     /** 전차와 첫 유닛을 화면, 포신 카메라, 그림자용으로 엮는다. */
     async weave() {
@@ -57,7 +54,8 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
       samples.removeFromParent();
       batches.rewrite();
       escort?.opened();
-      dust.update(field.clock); flames.update(field.clock); flak.update(field.clock); salvo.warm(false); rods.warm(false);
+      dust.update(field.clock); smoke.opened();
+      smoke.look(camera, world.film.picture.height);
     },
   };
 }

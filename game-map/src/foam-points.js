@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { foamCount, sampleFoam } from './river-foam.js';
+import { foamCount, foamDrift, sampleFoam } from './river-foam.js';
 
 export function makeFoamPoints(renderer){
   const geometry=new THREE.BufferGeometry();
@@ -34,7 +34,10 @@ export function makeFoamPoints(renderer){
       }`,
   });
   const object=new THREE.Points(geometry,material);
-  object.frustumCulled=false;
+  // 거품은 제자리에서 몇 m 안만 흐른다. 첫 자리에서 그만큼 넓힌 공이면 늘 모두 담는다.
+  sampleFoam(0,positions,alphas);
+  geometry.computeBoundingSphere();
+  geometry.boundingSphere.radius+=foamDrift;
   return {
     object,
     update(seconds){

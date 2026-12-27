@@ -5,6 +5,8 @@ import { enemies } from '../../../game-mode/src/enemies/assets.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { unitLayer } from '../shared/unit-layers.js';
+import { stages } from './effect-view.js';
+import { movingRows } from './moving-rows.js';
 
 /** 지도의 달리는 차가 쓰는 것과 같은 방식이다: 가장자리가 부드러운 어두운 판을 땅에 붙인다(traffic.js). */
 export function contactShades() {
@@ -15,7 +17,8 @@ export function contactShades() {
   for (let edge = 0; edge < 20; edge++) { ctx.fillStyle = `rgba(255,255,255,${edge / 110})`; ctx.beginPath(); ctx.roundRect(edge, edge, 64 - edge * 2, 64 - edge * 2, 20 - edge); ctx.fill(); }
   const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
     new THREE.MeshBasicMaterial({ color: '#0b0e11', alphaMap: new THREE.CanvasTexture(canvas), transparent: true, opacity: .8, depthWrite: false, forceSinglePass: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }), 64);
-  mesh.name = 'Battle contact'; mesh.frustumCulled = false; mesh.layers.set(unitLayer); mesh.count = 0;
+  mesh.name = 'Battle contact'; mesh.layers.set(unitLayer); mesh.count = 0;
+  const sent = movingRows(mesh, stages.unit.end, 20);
   const place = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(), basis = new THREE.Matrix4();
   /** (cx, cz) 에 방향 yaw 로 폭 w, 길이 l 의 판을 땅의 기울기에 맞춰 놓는다. */
   function put(cx, cz, yaw, w, l, near) {
@@ -37,6 +40,7 @@ export function contactShades() {
       for (const e of enemies) if (e.kind !== 'air' && e.root.parent && e.root.visible !== false && mesh.count < 63 && !e.fall) { const r = e.root.position; put(r.x, r.z, e.root.rotation.y, 4.2, 8.4, r.y); }
       field.escort?.shades(put);
       mesh.instanceMatrix.needsUpdate = true;
+      sent(mesh.count);
     },
   };
 }
