@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
 // 끊긴 다리의 그림. 합친 메쉬에서 그 다리만 지우고, 지도가 그 다리를 지을 때 쓴 함수로 만든 상판·옆면·난간·차선을 칸마다 잘라 세운다.
 import { Matrix4 } from 'three';
-import { readable } from '../gpu-arrays.js';
+import { blank, readable } from '../gpu-arrays.js';
 import { boxOf } from '../mapped/area-index.js';
 import { drivingLines } from '../mapped/bridge-details.js';
 import { assembleBridges } from '../world-real/bridges.js';
@@ -49,7 +49,7 @@ export function deckPicture(mats, strips) {
   }
 
   function hide({ deck, strip, tile, twins = [] }, group = tile.group) {
-    for (const { at, start, count } of (deck ? [deck.id, ...twins] : ['strip/' + strip.id]).flatMap(id => tile.owned?.get(id) ?? [])) if (at.array) { at.array.fill(0, start * 3, (start + count) * 3); at.addUpdateRange(start * 3, count * 3); at.needsUpdate = true; }
+    for (const { at, start, count } of (deck ? [deck.id, ...twins] : ['strip/' + strip.id]).flatMap(id => tile.owned?.get(id) ?? [])) blank(at, start * 3, count * 3);
     if (!deck) return field.shade();
     const [ox, oz] = tile.offset, whole = { ring: deck.ring.map(([x, z]) => [x + ox, z + oz]), holes: [], box: boxOf({ ring: deck.ring }).map((v, i) => v + (i % 2 ? oz : ox)) }, m = railMatrix;
     group.traverse(mesh => {
