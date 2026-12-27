@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { common, drawing, owners, parts } from './parts.mjs';
+import { common, drawing, orders, owners, parts } from './parts.mjs';
 
 /** 이 때보다 앞에 만든 커밋은 보지 않는다. */
 export const since = Date.parse('2026-12-28T00:00:00+09:00');
@@ -21,11 +21,13 @@ export function judge({ message, files, now }) {
   if (/^되돌림 [0-9a-f]{7,40}$/.test(said)) return '';
   const plain = said.match(/^속도 변경 아님\((.{6,})\)$/);
   if (plain) return aimed.test(text) ? '글에는 속도를 말하면서 "속도 변경 아님"이라고 적었습니다.' : '';
-  const id = said.match(/^항목 ([a-z-]+)$/)?.[1];
-  if (!id) return '"프레임 규칙:" 뒤에는 "항목 <이름>", "되돌림 <커밋>", "속도 변경 아님(까닭)" 가운데 하나를 적습니다.';
+  const [, order, asked] = said.match(/^지시 ([a-z-]+), 항목 ([a-z-]+)$/) ?? [], id = asked ?? said.match(/^항목 ([a-z-]+)$/)?.[1];
+  if (!id) return '"프레임 규칙:" 뒤에는 "항목 <이름>", "지시 <이름>, 항목 <이름>", "되돌림 <커밋>", "속도 변경 아님(까닭)" 가운데 하나를 적습니다.';
   if (!parts.some(part => part.id === id)) return `"${id}" 라는 항목은 없습니다. 항목: ${parts.map(part => part.id).join(', ')}`;
   if (!now) return '기여도 표가 없습니다. 표를 만들기 전에는 최적화 코드를 쓰지 않습니다.';
-  if (now.id !== id) return `지금 고칠 항목은 표의 1위 "${now.name}"(${now.id}, ${now.ms}ms)입니다. "${id}" 는 차례가 아닙니다.`;
+  if (order && !orders[order]?.open) return `"${order}" 라는 열린 지시가 없습니다.`;
+  if (order && !orders[order].items.includes(id)) return `"${id}" 는 "${order}" 지시에 든 항목이 아닙니다.`;
+  if (!order && now.id !== id) return `지금 고칠 항목은 표의 1위 "${now.name}"(${now.id}, ${now.ms}ms)입니다. "${id}" 는 차례가 아닙니다.`;
   const other = drawn.filter(file => owners(file).length && !owners(file).includes(id));
   return other.length ? `한 번에 한 항목만 고칩니다. "${id}" 밖의 파일: ${other.join(', ')}` : '';
 }
