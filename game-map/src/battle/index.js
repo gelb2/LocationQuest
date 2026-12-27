@@ -307,8 +307,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     camera.updateMatrixWorld();
   }
   // 건물이나 나무가 사라진 자리의 상자를 받아 지도의 그림자에서 그 네모만 다시 그린다. 0.2초 동안 모아서 한다.
-  field.shade = shadows.clear;
-  field.shaded = () => shadows.turns;
+  field.shade = shadows.clear; field.shaded = () => shadows.turns;
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
   const picture = new THREE.Vector2();
   function show() {

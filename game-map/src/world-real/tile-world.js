@@ -1452,9 +1452,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       gaze.fight(fighting);
       if (fighting) staging.release();
       if (flying) {
-        flying = false;
-        arrivedFromFlight = true;
-        descent.land();
+        flying = false; arrivedFromFlight = true; descent.land();
         dropPrefetch(launchLoads);
         for (const tile of tiles.values()) {
           fromFlight.add(tile);
