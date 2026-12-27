@@ -418,3 +418,23 @@ The [Seocho building of SaRang Church](../../../game-map/src/world-real/factory/
 Faces without a photo: The west side and the rear corner of the south tower. They have only storey bands and glass, with no letters and no louvers. The red mark between the Korean and English names was left out because its shape could not be read. The west and north faces of the bell tower repeat the east and south faces. The world map paving, planting beds and walls, subway entrance roofs, flags and changing banners were left out
 
 Photos and reading: [Section and aerial photo by the designer](https://archinect.com/jaelee/project/sarang-global-ministry-center), [Photo from the east, Masilground](https://anc.masilwide.com/89), [Designboom](https://www.designboom.com/architecture/beck-group-gansam-super-mega-underground-church/), [From the northeast crossing](https://commons.wikimedia.org/wiki/File:사랑의교회(AMJ).jpg), [From the southeast plaza](https://commons.wikimedia.org/wiki/File:Seocho_SaRang_Community_Church.jpg), [English Wikipedia](https://en.wikipedia.org/wiki/SaRang_Community_Church)
+
+## Saenamteo Martyrs’ Shrine, memorial church
+
+The [memorial church of the Saenamteo Martyrs’ Shrine](../../../game-map/src/world-real/factory/models/sights/saenamteo.js) is a Korean style church consecrated in 1987. It has two tiers of tiled roof raised on stone pillars, and at the northeast end three gables meet under a three-storey tower with a cross. The bays, eaves and tower were placed with cameras solved together from a distant southeast photo and photos of the east corner, the northeast forecourt and the north corner.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Bays of the lower storey | A dark brick panel with a white border in each bay. The middle bay on the southeast is a door, and the three middle bays on the northeast are the church entrance | Dark grey brick, white border | East corner photo, forecourt photo |
+| Upper windows | A low, wide lattice window 1.3m high in each bay | Dark lattice and glass | East corner photo, forecourt photo |
+| Under the eaves | Square flying rafters above round rafters, fanning out at the corners and carried by hip beams | Light brown paint, white ends | North corner photo, close gable photo |
+| Gables | 10 to 12m wide on the southeast and northeast, with white tiled walls and cream bargeboards | White tile | Close gable photo |
+| Gable emblem | A disc 1.9m across, with a red cross and grey-brown rings inside laurel branches | Stone-coloured rings, dark red | Close gable photo |
+| Railings | A cream handrail on closely set stone posts, above a white band with small red crosses | Grey stone, white band | East corner photo, north corner photo |
+| Ground floor | Stone pillars that narrow toward the top. Glass walls on the right half of the southeast side and on the northwest, and a recessed wall on the left half of the southeast side | Grey stone, dark glass | Southeast photo, east corner photo, north corner photo |
+| Northeast forecourt | 18.6m wide and 6.8m deep, with a 4.2m wide stair at each end and a landing 1.5m high | Grey stone, cream band | Solved from eight railing posts in the north corner photo |
+| Statue of Mary | A white stone figure on the forecourt, facing north with both arms held out | White stone | Forecourt photo |
+
+Faces without a photo: The southwest rear side has only the continued bays and brick panels. The southwest and northwest gables have plain white walls with no emblem, and the southwest railing band has no crosses. Pictures and banners hung on the brick panels, the stone basin and planting in the yard, and the patterns on the ground floor glass doors were left out
+
+Photos and reading: [Encyclopedia of Korean Culture (east corner photo)](https://encykorea.aks.ac.kr/Article/E0027439), [Seoul city news (north corner photo)](https://mediahub.seoul.go.kr/archives/1504534), [From the southeast](https://commons.wikimedia.org/wiki/File:Korea_Saenamteo_20140422_23_(13985727523).jpg), [From the northeast forecourt](https://commons.wikimedia.org/wiki/File:Saenamteo_shrine_Seoul.jpeg), [English Wikipedia](https://en.wikipedia.org/wiki/Saenamteo)
