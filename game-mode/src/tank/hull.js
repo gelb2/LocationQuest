@@ -3,6 +3,7 @@ import { fitted } from '../../../game-map/src/pictures/fitted.js';
 import { sizes } from '../../../game-map/src/world-real/picture-size.js';
 import { late } from '../late.js';
 import { scene } from '../scene.js';
+import { boundTrack } from './track-bound.js';
 import { appliqueMat, armorMat, darkSteelMat, glowAmberMat, glowRedMat, gunMetalMat, hydraulicMat, makeBeveledBox, makePlanExtruded, makeSideExtruded, makeStrut, normalizeWorldUVs, trackBandMatL, trackBandMatR, treadMat, trussMat } from './materials.js';
 
 
@@ -253,7 +254,8 @@ chassisPivot.add(buildAsymmetricTrackPod({ px:  5.05, pz: -1.65, isFront: false,
 export const trackShoeMesh = new THREE.InstancedMesh(makeTrackShoeGeo(), treadMat, trackShoeInstances.length);
 trackShoeMesh.castShadow = true;
 trackShoeMesh.receiveShadow = true;
-trackShoeMesh.frustumCulled = false;
+// 띠마다 첫 판만 읽어도 고리와 자리를 모두 안다.
+boundTrack(trackShoeMesh, trackShoeInstances.filter(({ phase }) => !phase).map(({ px, pz, widthX, segs }) => ({ x: px, z: pz, width: widthX, path: segs.map(({ a }) => a) })));
 chassisPivot.add(trackShoeMesh);
 export const shoeDummy = new THREE.Object3D();
 

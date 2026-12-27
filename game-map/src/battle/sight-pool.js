@@ -7,7 +7,8 @@ export function sightPool(parent, template, singles = 1024, groups = 128) {
   function prepare(many) {
     const mesh = many ? new T.InstancedMesh(template.geometry, template.material, 0)
       : new T.Mesh(template.geometry, template.material);
-    mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = mesh.frustumCulled = mesh.visible = false;
+    mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = mesh.visible = false;
+    if (many) mesh.boundingSphere = new T.Sphere();
     mesh.updateMatrixWorld = idle;
     parent.add(mesh);
     return mesh;
@@ -33,7 +34,10 @@ export function sightPool(parent, template, singles = 1024, groups = 128) {
         picture.count = object.count;
         picture.instanceMatrix = object.instanceMatrix;
         picture.instanceColor = object.instanceColor;
-      }
+        // 화면 밖을 거르는 공도 원래 물체의 것을 옮긴다. 아직 재지 않았거나 다른 단계의 도형을 그리면 여기서 잰다.
+        if (object.boundingSphere && picture.geometry === object.geometry) picture.boundingSphere.copy(object.boundingSphere);
+        else picture.computeBoundingSphere();
+      } else picture.boundingSphere = object.boundingSphere;
       picture.visible = true;
       return picture;
     },

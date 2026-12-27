@@ -73,6 +73,7 @@ const assembly = {
   'enemies/factory/model': 'indexModel indexModel/compact',
   'enemies/factory/tank': 'runningGear tank tank/onGlacis',
   'enemies/factory/unit': 'bandMaterial buildUnit buildUnit/put generateTireTreadMat paintedSkin plain shoeOf texture unpack',
+  'enemies/fcs-line': 'fcsLine',
   'enemies/jets': 'buildFighterJetMesh',
   'enemies/meshes': 'healthBar',
   'enemies/ordnance': 'ordnance',
