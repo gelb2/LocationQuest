@@ -42,12 +42,14 @@ export const pictures = Object.freeze({
 
 /** 조각과 그리는 끝(m). 조각은 `open` 안에서 짓고 `keep` 밖에서 놓으며, `draw` 밖에 선 칸은 놓지 않고 그리지만 않는다. `openAbove` 는 일반모드에서 위에서 볼 때다.
  * `fine` 은 정밀한 것의 끝, `far` 는 먼 땅과 먼 상자와 안개의 끝, `longest` 는 위에서 본 도시 한가운데의 먼 땅이다. 먼 상자는 `boxCell` m 칸으로 가른다.
- * `narrow` 는 이보다 좁은 면을 보내지 않는 화소이고 `narrowAbove` 는 일반모드에서 위에서 볼 때다. */
+ * `narrow` 는 이보다 좁은 면을 보내지 않는 화소이고 `narrowAbove` 는 일반모드에서 위에서 볼 때다.
+ * `mirror` 는 물의 거울(water-mirror.js)에 그리는 것이다. `river` 와 `stream` 은 강과 하천을 비출 때 카메라에서 잰 끝(m), `tall` 은 그 끝 밖에서도 비추는 전용 모형의 높이(m), `narrow` 는 이보다 좁은 면을 빼는 거울 그림의 화소, `dry` 는 비칠 만큼 수면 위로 솟은 높이(m)다. 벽과 명소는 거울에서 0m부터 임포스터다. */
 function reaches(battle, touch) {
   return {
     open: touch ? 308 : 574, openAbove: 574, keep: touch ? battle ? 560 : 940 : 1500, draw: touch && battle ? 392 : 560,
     fine: 560, far: battle ? 560 : 800, longest: battle ? 560 : 1600, hazeFrom: .55, boxCell: 240, cell: 64,
     narrow: 2.9, narrowAbove: 1.43,
+    mirror: Object.freeze({ river: battle ? 420 : 560, stream: battle ? 308 : 480, tall: 100, narrow: 5, dry: .3 }),
   };
 }
 
