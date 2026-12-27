@@ -11,6 +11,7 @@ import { situationOf, situations } from '../../src/shared/argos-copy/contract.mj
 import { knowPlaces } from '../../src/shared/argos-copy/own-places.mjs';
 import { applyTalk, fullTalk, slotOf, slots } from '../../src/shared/argos-copy/talk.mjs';
 import sites from './battle/argos-places.json' with { type: 'json' };
+import siteRows from '../../src/shared/argos-course/sites.json' with { type: 'json' };
 import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' };
 import { argosPlans, autoPlan } from './battle/argos-plans.js';
 import { course, courseReady } from './battle/argos-course.js';
@@ -50,6 +51,9 @@ const given = (edit = () => {}) => { const content = structuredClone({ ...base, 
 const sent = content => JSON.parse(JSON.stringify(storedCourse(content)));
 const fields = edit => courseErrors(given(edit)).map(({ field }) => field);
 
+test('운영 화면이 거리를 견주는 장소의 자리와 반경은 게임의 장소 목록과 같다', () => {
+  assert.deepEqual(siteRows, sites.map(({ id, coords, radiusM }) => ({ id, coords, radiusM })), 'src/shared/argos-course/sites.json 을 게임의 목록으로 다시 적는다');
+});
 test('앞 판본은 그대로 읽히고, 더한 것이 없으면 저장하는 모양도 앞 판본과 같다', () => {
   assert.deepEqual(courseFrom(undefined), defaults);
   assert.deepEqual(courseFrom(base), defaults);

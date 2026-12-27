@@ -1,7 +1,8 @@
 // 정본: [지도 코스 조절](../../../OPERATOR-SECURITY-CANON.md#지도-코스-조절) · [만든 코스와 새 장소](../../../design/BATTLE-CANON.md#만든-코스와-새-장소)
 // 운영자가 더한 코스와 장소. 저장소의 세 길과 웨이브(contract.mjs)에 `places`, `courses`, `hidden`, `legs` 네 칸을 얹는다.
 // 네 칸이 없던 때의 저장본은 그대로 읽히고, 네 칸을 모르는 앞 판의 게임은 저장소의 세 길만 쓴다.
-import sites from '../../../game-map/src/battle/argos-places.json' with { type: 'json' }
+// 게임의 장소 목록(game-map/src/battle/argos-places.json)에서 자리와 반경만 옮긴 것이다. 두 목록이 같은지는 game-map/src/argos-own.test.js가 본다.
+import sites from './sites.json' with { type: 'json' }
 import { far, isPoint } from '../seoul-tours/walk.mjs'
 import { courseErrors as baseErrors, courseFrom as baseFrom, defaults as base, fixed, limits as baseLimits, placeIds, planError, planIds, same, storedCourse as baseStored } from './contract.mjs'
 import { hongdaeFirst } from './order.mjs'
