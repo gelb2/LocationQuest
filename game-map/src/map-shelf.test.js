@@ -187,14 +187,18 @@ test('같은 묶음을 두 화면이 불러도 한 번만 받고, 다른 화면�
 test('첫 화면은 비행의 첫 시야와 기본 출발지를 먼저, 나머지 출발지를 맨 뒤에 받는다', () => {
   const index = { flight: { first: 2, packs: ['f0', 'f1', 'f2'] }, starts: { first: 1, packs: ['s0', 's1', 's2'] } };
   assert.deepEqual(mapPacks(index, true, false).packs, ['f0', 'f1', 's0', 'f2', 's1', 's2']);
-  assert.deepEqual(mapPacks(index, false, false), { packs: ['s0', 's1', 's2'], known: ['f0', 'f1', 'f2', 's0', 's1', 's2'] });
   assert.deepEqual(mapPacks({}, true, true), { packs: [], known: [] });
+});
+
+test('전투 주소로 바로 연 페이지도 첫 화면에 드는 조각까지 로딩에서 받아, 을지로3가에서 시청으로 달려도 새로 받지 않는다', () => {
+  const index = { flight: { first: 2, packs: ['f0', 'f1', 'f2'] }, starts: { first: 1, packs: ['s0', 's1', 's2'] } }, known = ['f0', 'f1', 'f2', 's0', 's1', 's2'];
+  assert.deepEqual(mapPacks(index, false, false), { packs: ['s0', 's1', 's2', 'f0', 'f1', 'f2'], known }, '짓는 출발지를 먼저 받는다');
 });
 
 test('데스크톱은 넓은 둘레의 묶음까지 받고, 휴대폰은 받지 않되 저장분을 지우지 않는다', () => {
   const index = { flight: { first: 1, packs: ['f0', 'f1'] }, starts: { first: 1, packs: ['s0', 's1'] }, wide: { first: 1, packs: ['w0', 'w1'] } }, known = ['f0', 'f1', 's0', 's1', 'w0', 'w1'];
   assert.deepEqual(mapPacks(index, true, true), { packs: ['f0', 's0', 'w0', 'f1', 's1', 'w1'], known });
-  assert.deepEqual(mapPacks(index, false, true).packs, ['s0', 'w0', 's1', 'w1']);
+  assert.deepEqual(mapPacks(index, false, true).packs, ['s0', 'w0', 's1', 'w1', 'f0', 'f1']);
   assert.deepEqual(mapPacks(index, true, false), { packs: ['f0', 's0', 'f1', 's1'], known });
 });
 
@@ -217,7 +221,7 @@ test('묶음을 받는 로딩에서 나머지 조각의 묶음 이름도 받아,
 test('모든 구역의 목록은 어느 주소로 열어도 먼저 지을 조각 바로 뒤에 받는다', () => {
   const index = { flight: { first: 1, packs: ['f0', 'f1'] }, starts: { first: 1, packs: ['s0', 's1'] }, lists: { first: 0, packs: ['l0'] } };
   assert.deepEqual(mapPacks(index, true, false).packs, ['f0', 's0', 'l0', 'f1', 's1']);
-  assert.deepEqual(mapPacks(index, false, false).packs, ['s0', 'l0', 's1']);
+  assert.deepEqual(mapPacks(index, false, false).packs, ['s0', 'l0', 's1', 'f0', 'f1']);
   assert.ok(mapPacks(index, false, false).known.includes('l0'), '저장분을 옛 판으로 지우지 않는다');
 });
 
