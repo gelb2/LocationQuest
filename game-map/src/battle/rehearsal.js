@@ -6,6 +6,7 @@ import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { exposedCoreMat, rubbleMat } from '../../../game-mode/src/world/buildings.js';
 import { tier } from '../world-real/picture-size.js';
+import { spanView } from '../world-real/part-spans.js';
 import { spare } from './cut.js';
 import { pieceDraws } from './piece-draws.js';
 import { repeatDraw } from './repeat-draw.js';
@@ -120,7 +121,10 @@ export function battleRehearsal({ renderer, world, field, units, shadows, gunCam
         warmTankShadows([tankRoot, ...weaponModules], shadowWarm, prepare),
         ford.warm(field.weave),
       ]);
-      if (!apart && tier === 'phone' && renderer.getContext && !drawn.repeat) {
+      if (!apart && tier === 'phone' && renderer.getContext && !drawn.spans) {
+        const spans = spanView(camera);
+        drawn.spans = spans;
+        lifetime.defer(() => { if (drawn.spans === spans) drawn.spans = undefined; spans.dispose(); });
         const repeat = repeatDraw(renderer, camera, drawn);
         drawn.repeat = repeat;
         lifetime.defer(() => { if (drawn.repeat === repeat) drawn.repeat = undefined; repeat?.dispose(); });

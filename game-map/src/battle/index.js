@@ -60,6 +60,11 @@ function inspectDraws(inspector) {
       set(on) { if (drawn.repeat) drawn.repeat.enabled = Boolean(on); },
     },
     repeatStats: { get() { return drawn.repeat?.stats; } },
+    reuseView: {
+      get() { return drawn.spans?.enabled ?? false; },
+      set(on) { if (drawn.spans) drawn.spans.enabled = Boolean(on); },
+    },
+    spanStats: { get() { return drawn.spans?.stats; } },
   });
 }
 

@@ -61,9 +61,11 @@ export function flatWhileDrawing(root) {
   return {
     cuts: undefined,
     repeat: undefined,
+    spans: undefined,
     /** 위치 행렬을 맞춘 뒤 목록을 만든다. 그리는 동안 three.js 가 행렬을 다시 맞추지 않는다. */
     begin() {
       if (picture) return;
+      this.spans?.reset();
       root.updateMatrixWorld();
       count = 0;
       if (root.visible) take(kept);
