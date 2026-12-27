@@ -32,7 +32,8 @@ export function site(root, own, cheat, built, step) {
   }
   rmSync(stamp, { force: true });
   // 그리기 조건을 어긴 코드나 장면이 있으면 굽기 전에 멈춘다. 표식을 먼저 지워, 걸린 판에서 `--built` 로 앞의 빌드를 쓰지 못하게 한다. 맥, 윈도, 아이폰, 아이패드의 정식 앱이 모두 이 길로 굽는다.
-  if (!cheat) for (const check of ['draw-rules', 'draw-scene']) step('그리는 조건 검사', process.execPath, [`verification/check-${check}.mjs`]);
+  // 측정용 치트빌드는 stage.mjs 의 `rules` 가 켜질 때까지 목록만 찍고 이어 간다.
+  for (const check of ['draw-rules', 'draw-scene']) step('그리는 조건 검사', process.execPath, [`verification/check-${check}.mjs`, ...cheat ? ['--list'] : []]);
   const vite = join(root, 'node_modules/vite/bin/vite.js');
   const build = (part, extra) => step(part, process.execPath,
     [vite, 'build', '--base', '/' + part + '/', '--outDir', join(folder, part), '--emptyOutDir', ...extra],

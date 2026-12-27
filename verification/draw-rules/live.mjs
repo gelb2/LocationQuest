@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
-const cover = globalThis.__cover = { asked: 0, hid: 0, force: undefined }, births = new WeakMap();
+const cover = globalThis.__cover = { asked: 0, hid: 0, force: undefined }, births = new WeakMap(), sources = new WeakMap();
 Error.stackTraceLimit = 30;
 globalThis.__drawn = made => births.set(made, new Error().stack.split('\n').filter(line => /\/src\//.test(line)).slice(0, 4).map(line => line.replace(/.*\/(game-(?:map|mode)\/src\/.*?:\d+):\d+\)?$/, '$1')));
 /** three.js 의 메시가 만든 자리를 적게 하고, 가림을 묻는 함수의 답을 세거나 바꿀 수 있게 한다. */
@@ -12,12 +12,15 @@ registerHooks({ load(url, context, next) {
   if (/three\/build\/three\.core\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace(/this\.is(Mesh|Line|Points|Sprite) = true;/g, '$& globalThis.__drawn?.(this);'));
   if (/\/shared\/building-cover\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('export function coveredByBuildings(', 'function reallyCovered(')
     + '\nexport function coveredByBuildings(...given) { const it = globalThis.__cover, answer = reallyCovered(...given); it.asked++; if (answer) it.hid++; return it.force ?? answer; }\n');
+  // 전투 묶음은 맡은 물체를 장면 나무에 넣지 않는다. 묶음이 나눠 쓰는 꼭짓점으로 원래 물체를 찾는다.
+  if (/\/battle\/batch\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('if (mesh.isMesh) parts.push(', 'if (mesh.isMesh) globalThis.__gathered(mesh), parts.push('));
   return next(url, context);
 } });
+globalThis.__gathered = mesh => sources.set(mesh.geometry.attributes.position, mesh);
 
-const [{ openMap }, { judge, judgeCover, kindOf, sorted }, { makeShooter, uncullable }, { boundless }] = await Promise.all([import('../leaks/open-map.mjs'), import('./judge.mjs'), import('./shots.mjs'), import('./strays.mjs')]);
+const [{ openMap }, { judge, judgeCover, kindOf, nameOf, sorted }, { makeShooter, uncullable }, { boundless }] = await Promise.all([import('../leaks/open-map.mjs'), import('./judge.mjs'), import('./shots.mjs'), import('./strays.mjs')]);
 const { Vector3 } = await import('three');
-const born = object => births.get(object), wait = ms => new Promise(done => setTimeout(done, ms));
+const born = Object.assign(object => births.get(object), { source: object => object.name === 'Battle batch' ? sources.get(object.geometry?.attributes.position) : undefined }), wait = ms => new Promise(done => setTimeout(done, ms));
 
 /** `keep` 조각에서 전투를 열고 빠진 것의 목록을 준다. */
 export async function drawn({ keep, region = 'mapo', say = () => {} }) {
@@ -70,8 +73,8 @@ export async function drawn({ keep, region = 'mapo', say = () => {} }) {
   world.scene.traverse(object => {
     if (!(object.isMesh || object.isPoints || object.isLine || object.isSprite)) return;
     const kind = kindOf(object, born)?.kind, why = uncullable(object, boundless);
-    if (kind) present.add(kind); else found.push({ kind: `모르는 메시 '${object.name}' ${born(object)?.[0] ?? ''}`, slot: '종류', why: '표에 없는 메시가 월드에 있습니다' });
-    if (why) found.push({ kind: kind ?? '모르는 메시', label: rules[kind]?.label, slot: '화면 밖 컬링', why, at: `'${object.name}' ${born(object)?.[0] ?? ''}` });
+    if (kind) present.add(kind); else found.push({ kind: '모르는 메시 ' + nameOf(object, born), slot: '종류', why: '표에 없는 메시가 월드에 있습니다' });
+    if (why) found.push({ kind: kind ?? '모르는 메시', label: rules[kind]?.label, slot: '화면 밖 컬링', why, at: nameOf(object, born) });
   });
   found.push(...judge(shots, { rules, born }), ...judgeCover({ free, shut, asked, hid }, { rules, born }));
   // 만든 자리와 까닭이 같은 것은 이름이 달라도 한 줄로 모으고 수를 센다.
