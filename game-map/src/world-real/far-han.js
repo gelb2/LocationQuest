@@ -111,17 +111,16 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         waterDusk: { value: 0 }, softDusk: { value: false }, materialLayers: { value: mats.detail },
       },
       vertexShader: `
-        uniform float hanHigh;
         varying vec3 point;
         void main() {
           point = position;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position.x, position.y - (hanHigh > 0. ? .05 : 0.), position.z, 1.);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
         }`,
       fragmentShader: `
         ${visibility}
         ${hanMask}
         varying vec3 point;
-        uniform vec3 color, sun, sunColor, skyTop, skyLow;
+        uniform vec3 color, sun, sunColor, skyTop, skyLow, fogColor;
         uniform float waterDusk;
         uniform bool softDusk;
         uniform float hanTime, hanHigh;
@@ -130,15 +129,10 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
         ${waterRelief}
         ${waterWaves}
         ${waterAerial}
-        // 높은 곳에서는 조각의 변마다 1m 안쪽까지 깔아 둔다. 두 수면이 만나는 변에 하늘빛 점선이 비치지 않는다.
-        bool hanEdge(vec2 at) {
-          vec2 side = abs(fract((at - farCellCorner) / farCellSize + .5) - .5) * farCellSize;
-          return hanHigh > 0. && min(side.x, side.y) < 1.;
-        }
         void main() {
           vec2 uv = hanUv(point.xz);
           float cover = hanDepth(uv);
-          if (cover < .5 || !hanShown(point.xz) && !hanEdge(point.xz)) discard;
+          if (!hanShown(point.xz) || cover < .5) discard;
           vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z)) : normalize(cameraPosition - point);
           // The same moving water from the ground and from the air. Depth and open water come from the mask around the point.
           vec2 step = 2. / vec2(textureSize(hanCover, 0));
@@ -146,7 +140,7 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
                             min(hanDepth(uv + vec2(0., step.y)), hanDepth(uv - vec2(0., step.y))));
           float depth = mix(.12, 1., smoothstep(.25, .9, shore));
           vec2 relief = riverbedRelief(point.xz, smoothstep(.6, 1., shore));
-          vec3 water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, waterDusk, hanTime, depth, softDusk, relief, hanHigh);
+          vec3 water = aerialSurface(point.xz, view, color, sun, sunColor, skyTop, skyLow, fogColor, waterDusk, hanTime, depth, softDusk, relief, hanHigh);
           gl_FragColor = vec4(water, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
