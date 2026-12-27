@@ -86,7 +86,7 @@ export function clearEye({ orbit, close, ground, hidden, inside, above = () => f
   }
   /** 확대하고 축소하는 동안에는 보는 곳이 옮겨 가도 지도를 끈 것으로 세지 않는다. */
   rise.zooming = on => { zooming = on; };
-  /** 새 구도를 잡는다. 앞의 구도에서 트여 있던 자리는 잊는다. 남겨 두면 위에서 골목으로 내려온 것을 확대로 세어 다시 하늘로 돌려보낸다. */
+  /** 위에서 보다가 땅의 구도로 내려온다. 위에서 트여 있던 자리는 잊는다. 남겨 두면 내려온 것을 확대로 세어 다시 하늘로 돌려보낸다. */
   rise.forget = () => { aim.setScalar(NaN); last = Infinity; open = settled = false; };
   return rise;
 }

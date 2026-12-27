@@ -106,7 +106,7 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
     land();
     zoom.stop();
     hand.stop();
-    rise.forget();
+    if (above && !high) rise.forget();
     above = high;
     handed = kind === 'taken';
     exact = kind === 'exact';
