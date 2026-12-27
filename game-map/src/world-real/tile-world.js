@@ -294,7 +294,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     for (const slot of [...slots, ...drafts.spares]) releasePlanBuffers(slot.textures);
     fines.release();
   });
-  lifetime.defer(seoulCity && (openingFlight || battleReady || roams) ? retainTilePlanWorker() : closePlanWorker);
+  lifetime.defer(openingFlight || battleReady || roams ? retainTilePlanWorker() : closePlanWorker);
   // What every tile uses stays when a tile goes.
   const { own, shareTwin, sharedTextures, release, retire } = tileResources(resources, kit, mats.finishes && facadeLibrary());
   const share = samePaint(own);

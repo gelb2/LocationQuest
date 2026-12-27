@@ -17,8 +17,9 @@ import { touch } from './picture-size.js';
 
 // `failures` 는 답을 한 번도 받지 못하고 이어서 죽은 작업자의 수다.
 let worker, asked = 0, idle, failures = 0;
-// 지도가 가려진 동안에만 함께 일하는 작업자들. 하나라도 죽으면 이 페이지에서는 더 만들지 않는다(`alone`).
-const helpers = new Set();
+// 지도가 가려진 동안에만 함께 일하는 작업자들. 첫 로딩에서 모두 띄우고, 지도가 보이면 재워 두었다가 다시 쓴다. 하나라도 죽으면 이 페이지에서는 더 만들지 않는다(`alone`).
+// 없앴다가 다시 띄우면 스크립트를 또 받는다. 받아 둔 글로 띄우는 길은 보안 정책(웹과 타우리 앱 모두 `worker-src 'self'`)이 막는다.
+const helpers = new Set(), resting = new WeakSet();
 let helping = 0, alone = false;
 /** 함께 일할 작업자의 수. 휴대폰은 메모리가 좁아 하나, 데스크톱은 코어 넷마다 하나씩 둘까지다. */
 export const helpersFor = (touch, cores = 4) => touch ? 1 : Math.min(2, Math.max(1, Math.floor(cores / 4)));
@@ -113,26 +114,42 @@ function planWorker() {
   return worker;
 }
 
-/** 조각을 맡길 작업자. 지도가 가려진 동안에는 조각을 가장 덜 맡은 쪽이고, 모두 그리는 중이면 하나를 더 만든다. */
-function tileWorker() {
-  const first = planWorker();
-  if (!first || !helping) return first;
-  const given = thread => { let count = 0; for (const { by, tile } of waiting.values()) if (tile && by === thread) count++; return count; };
-  let best = first, least = given(first);
-  for (const each of helpers) { const count = given(each); if (count < least) { best = each; least = count; } }
-  if (!least || alone || helpers.size + 1 >= planWorkers()) return best;
-  try {
+/** 작업자가 맡아 그리고 있는 조각의 수. */
+function given(thread) {
+  let count = 0;
+  for (const { by, tile } of waiting.values()) if (tile && by === thread) count++;
+  return count;
+}
+/** 함께 일할 작업자를 모두 띄운다. 전투가 있는 지도는 첫 조각을 맡길 때, 곧 첫 로딩에서 띄우므로 버튼을 누른 뒤에는 새로 받는 것이 없다. */
+function raiseHelpers() {
+  while (!alone && helpers.size + 1 < planWorkers()) try {
     const made = startWorker(() => { helpers.delete(made); alone = true; });
     helpers.add(made);
-    return made;
-  } catch { alone = true; return best; }
+  } catch { alone = true; }
 }
+/** 조각을 맡길 작업자. 지도가 가려진 동안에는 조각을 가장 덜 맡은 쪽이다. */
+function tileWorker() {
+  const first = planWorker();
+  if (first && (helping || liveMaps.size)) raiseHelpers();
+  if (!first || !helping) return first;
+  let best = first, least = given(first);
+  for (const each of helpers) { const count = given(each); if (count < least) { best = each; least = count; } }
+  resting.delete(best);
+  return best;
+}
+/** 지도가 다시 보이면 일을 마친 작업자의 빈 배열을 비우고 재운다. */
 function restHelpers() {
-  if (helping || !helpers.size) return;
-  const busy = new Set([...waiting.values()].map(({ by }) => by));
-  for (const each of helpers) if (!busy.has(each)) { each.terminate(); helpers.delete(each); }
+  if (helping) return;
+  for (const each of helpers) {
+    if (resting.has(each)) continue;
+    let busy = false;
+    for (const { by } of waiting.values()) busy ||= by === each;
+    if (busy) continue;
+    resting.add(each);
+    each.postMessage({ empty: true });
+  }
 }
-/** 지도가 가려져 기다리는 동안(`true`) 조각의 평면도를 여러 작업자가 나눠 그리게 한다. 끝나면(`false`) 첫 작업자만 남겨 메모리를 돌려준다. */
+/** 지도가 가려져 기다리는 동안(`true`) 조각의 평면도를 여러 작업자가 나눠 그리게 한다. 끝나면(`false`) 첫 작업자만 일하고 나머지는 메모리를 비우고 쉰다. */
 export function planHelper() {
   let on = false;
   return wanted => {
@@ -243,19 +260,24 @@ export function slotTextures(width, streets, anisotropy) {
   return { texture: mask(), paved: mask(), plan, width, streets };
 }
 
-/** 조각의 건물 설정을 나누어 작업자에 먼저 보내고, 평면도 요청에 실을 번호를 돌려준다. */
+/** 조각의 건물 설정을 나누어 작업자에 먼저 보내고, 평면도 요청에 실을 표(`id` 는 번호, `by` 는 받은 작업자)를 돌려준다. 설정을 받은 작업자가 그 조각을 그린다. */
 export function* sendSettingsSteps(entries) {
-  const thread = entries && planWorker();
+  const thread = entries && tileWorker();
   if (!thread) return entries;
   const id = ++asked;
   yield* settingsParts(entries, settings => thread.postMessage({ id, settings }));
-  return id;
+  return new SentSettings(id, thread, entries);
+}
+class SentSettings {
+  constructor(id, by, entries) { Object.assign(this, { id, by, entries }); }
 }
 
 /** Draws a tile's plan into its slot's textures, in the worker where it can. Resolves with the tile's woodland.
- * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. `entries` are the settings, or the number they were sent under. */
+ * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. `entries` are the settings, or what `sendSettingsSteps` gave back for them. */
 export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
-  const { width, streets } = slot, bounds = data.manifest.bounds, thread = tileWorker();
+  // 설정을 받은 작업자가 그사이 죽었으면 설정을 통째로 실어 다른 작업자에 맡긴다.
+  const sent = entries instanceof SentSettings, held = sent && (entries.by === worker || helpers.has(entries.by)), settings = held ? entries.id : sent ? entries.entries : entries;
+  const { width, streets } = slot, bounds = data.manifest.bounds, thread = held ? entries.by : tileWorker();
   // 전투가 있는 지도의 조각은 재질마다 한 번에 그리도록 작업 스레드가 묶는다.
   const packed = Boolean(owned);
   const done = result => {
@@ -289,6 +311,6 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   return new Promise((resolve, reject) => {
     waiting.set(id, { resolve, reject, namsan, by: thread, tile: true });
     const spare = mapBuffers.spare();
-    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings: entries, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving, roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned, small: touch }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
+    thread.postMessage({ id, spare, tile: { manifest: data.manifest, layers: bytes, settings, viaducts: data.viaducts, seoul: data.tunnels, paving: data.tunnelPaving, roads: data.roadPaving, packed, lanes: data.lanePaving, tunnels: data.tunnelRecords, bridges: data.settledBridges, town }, landmarks, width, streets, bounds, replaced: replaced && [...replaced], owned, small: touch }, [...Object.values(bytes).map(part => part.buffer), ...spare]);
   }).then(done, fallback);
 }

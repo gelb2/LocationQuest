@@ -2,18 +2,20 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { Object3D, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { argosPlans } from './battle/argos-plans.js';
 import { readRoads } from './battle/navigation-data.js';
 import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { defaultOrigin, operationStops, presetsFromStart, stopToRoad } from './battle/operation-plan.js';
 import { behindMenu } from './battle/on-map/rest.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { flightTiles, makeFlyover, openingScenes } from './world-real/flyover.js';
+import { flightTiles, makeFlyover, openingScenes, overheadCamera, sceneTiles } from './world-real/flyover.js';
 import { launchTiles } from './world-real/launch-files.js';
 import { mapFrames } from './world-real/map/frames.js';
+import { quarters } from './world-real/map/hover-views.js';
 import { mapHover } from './world-real/map/hover.js';
 import { fadeMs, sceneSeconds, sceneTour } from './world-real/scene-tour.js';
+import { makeStaticCache } from './world-real/static-cache.js';
 import { tileReach } from './world-real/tile-stream.js';
 
 const city = new URL('../public/cities/seoul/', import.meta.url), seoul = JSON.parse(readFileSync(new URL('tiles/index.json', city)));
@@ -121,19 +123,19 @@ test('여섯 구도에 드는 조각은 휴대폰의 첫 로딩이 짓는 일곱
 
 /** 전투를 끝낸 둘레의 조각 아홉. `calls` 는 지도에 시킨 일이다. */
 function returned({ standing = id => id !== '6_6', left = Object.assign(new PerspectiveCamera(), { userData: { mapAerial: true } }) } = {}) {
-  const calls = [], curtain = cloth(), size = 960, relights = [], poses = [];
-  const frame = { at: (x, z) => Math.floor(x / size) + '_' + Math.floor(z / size), middle: id => id.split('_').map(each => (Number(each) + .5) * size) };
-  const world = { frame, scene: {}, ground: () => 12, openTiles: () => ['5_5', '6_5', '7_5', '5_6', '6_6', '7_6', '5_7', '6_7', '7_7'], standsWhole: standing,
-    hover(camera) { calls.push('훑음'); poses.push(camera.position.clone()); }, beforePicture() { calls.push('거울'); }, film: { render() { calls.push('그림'); } } };
+  const calls = [], curtain = cloth(), size = 960, relights = [], poses = [], heights = [];
+  const frame = { size, at: (x, z) => Math.floor(x / size) + '_' + Math.floor(z / size), middle: id => id.split('_').map(each => (Number(each) + .5) * size) };
+  const world = { frame, scene: {}, ground: () => 12, openTiles: () => ['5_5', '6_5', '7_5', '5_6', '6_6', '7_6', '5_7', '6_7', '7_7'], standsWhole: standing, topAt: () => 30, wet: () => undefined, ownModels: () => [],
+    hover(camera) { calls.push('훑음'); poses.push(camera.position.clone()); heights.push(camera.userData.mapHeight); }, beforePicture() { calls.push('거울'); }, film: { render() { calls.push('그림'); } } };
   const gate = { behindMenu: true, veiled: true, marked: 0, mark() { this.marked++; }, drawn: none };
   const boards = { update: (now, camera, reduced) => calls.push('광고 ' + reduced) };
   const hover = mapHover({ world, gate, light: { relight: () => relights.push(1) }, boards, marks: { rest: none }, cameras: { target: new Vector3(6.4 * size, 0, 6.5 * size), camera: left }, curtain });
   hover.resize(1920, 1080);
-  return { calls, curtain, frame, world, gate, hover, relights, poses };
+  return { calls, curtain, frame, world, gate, hover, relights, poses, heights };
 }
 
 test('돌아온 메뉴 뒤에서는 다 선 조각만 전투를 끝낸 자리에서 가까운 것부터 훑고, 그림자까지 선 뒤에 배경 그림을 걷으라고 알린다', async () => {
-  const { hover, poses, frame, curtain, calls } = returned();
+  const { hover, poses, heights, frame, curtain, calls } = returned();
   let told;
   const start = hover.start().then(value => { told = value; });
   assert.ok(hover.now);
@@ -148,20 +150,29 @@ test('돌아온 메뉴 뒤에서는 다 선 조각만 전투를 끝낸 자리에
   assert.deepEqual(looked.slice(0, 2), ['5_6', '6_5'], '끝낸 자리의 조각(6_6)은 아직 덜 서서 건너뛴다');
   assert.equal(looked.length, 4);
   assert.ok(poses.every(({ y }) => y > 400));
+  assert.ok(heights.every((height, i) => Math.abs(height - (poses[i].y - 12)) < 1e-9), '탐색처럼 눈의 높이를 물에 알린다');
   assert.deepEqual(new Set(calls), new Set(['광고 true', '훑음', '거울', '그림']), '그리는 일만 한다');
 });
 
-test('네 방향의 구도는 어느 가로 화면에서도 조각 하나 밖으로 나가지 않는다', async () => {
+test('네 방향의 구도는 어느 가로 화면에서도 조각 하나 밖으로 나가지 않는다', () => {
+  const { frame } = returned(), overhead = overheadCamera(), [x, z] = frame.middle('6_6');
   for (const [width, height] of [[1920, 1080], [2560, 1080], [1024, 768], [844, 390]]) {
-    const only = [];
-    const { hover } = returned({ standing: id => { only.push(id); return true; } });
-    hover.resize(width, height);
-    hover.start();
-    // 가까운 차례로 여덟 곳을 묻는다. 한 곳에 드는 조각이 하나뿐이면 물은 이름이 모두 다르다.
-    for (let i = 0; i < 4; i++) hover.draw(i * 16);
-    assert.equal(only[0], '6_6', width + '×' + height);
-    assert.equal(new Set(only).size, 1, `${width}×${height}: ${[...new Set(only)]}`);
+    overhead.resize(width, height);
+    for (const scene of quarters) assert.deepEqual([...sceneTiles(overhead, frame, part => overhead.pose(scene, part, { x, y: 12, z }))], ['6_6'], `${width}×${height} ${scene.yaw}도`);
   }
+});
+
+test('늘 미끄러지는 첫 화면의 카메라는 정지 그림을 두려고 장면을 훑지 않는다', () => {
+  const scene = new Scene(), depthTexture = {}, renderer = { shadowMap: {}, setRenderTarget: none, render: none };
+  let walked = 0;
+  scene.add(Object.defineProperty(new Object3D(), 'visible', { get() { walked++; return false; } }));
+  const cache = makeStaticCache(renderer, { texture: {}, depthTexture, width: 16, height: 9 }), { camera } = overheadCamera(), free = new PerspectiveCamera();
+  camera.userData.mapHeight = free.userData.mapHeight = 526;
+  cache.render(scene, camera);
+  assert.deepEqual([walked, cache.on], [0, false]);
+  cache.render(scene, free);
+  assert.equal(walked, 1, '탐색을 위에서 볼 때는 훑는다');
+  cache.dispose();
 });
 
 test('보일 조각이 없으면 배경 그림을 그대로 두고, 준비하다 그만두면 걷지 않는다', async () => {

@@ -10,7 +10,7 @@ const world = globalThis.lodWorld = { crushedWrecks: [], tankRoot: new T.Group()
   applyScorchedWreckMaterials({ kind, root }) { root.traverse(mesh => { if (mesh.isMesh) mesh.material = burnt[kind] ??= new T.MeshStandardMaterial({ name: 'burnt ' + kind }); }); } }, burnt = {};
 const stubs = { '/enemies/assets.js': ['crushedWrecks', 'enemyGroup', 'applyScorchedWreckMaterials'], '/units/index.js': ['fleet'], '/escort/mesh.js': ['escortMoves'], '/tank/hull.js': ['tankRoot'], '/battle/scene.js': ['camera', 'scene'] };
 const hook = registerHooks({ resolve(id, context, next) {
-  const end = /\/cheat\/gate\/(?:lod-acts|cards|unit-cards|escort-acts)\.js$/.test(context.parentURL) && Object.keys(stubs).find(each => id.endsWith(each));
+  const end = /\/cheat\/gate\/(?:lod-acts|cards|unit-cards|escort-acts|solid-order)\.js$/.test(context.parentURL) && Object.keys(stubs).find(each => id.endsWith(each));
   return end ? { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stubs[end].map(name => `export const ${name} = globalThis.lodWorld.${name};`).join('')) } : next(id, context);
 } });
 const { openLodActs } = await import('./cheat/gate/lod-acts.js').finally(() => hook.deregister());

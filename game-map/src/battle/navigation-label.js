@@ -8,11 +8,16 @@ function wide(text) {
   return sum;
 }
 
+/** 두 줄로 나눈 태블릿에서 넓은 줄의 폭(em). 글자마다 어림한 폭에 화살표와 사이의 자리를 더한다. */
+export const routeWidth = (here, scan, goal, range, final) => Math.max(
+  wide(here) + (scan ? wide(scan) + .42 : 0),
+  goal ? wide(goal) + 1.6 + wide(range) + (final ? .76 * wide(final) + .72 : 0) : 0);
+
 export function locationLabel(row) {
   const here = row.querySelector('.battle-here'), prior = row.querySelector('.battle-prior');
   const next = row.querySelector('.battle-next'), goal = row.querySelector('.battle-goal'), scan = row.querySelector('.battle-scan');
   const distance = row.querySelector('.battle-range'), final = row.querySelector('.battle-final'), reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let current = '', destination = '', remaining = -1, chars = 0, enter, leave, last = '', scanning = false;
+  let current = '', destination = '', remaining = -1, chars = 0, span = 0, enter, leave, last = '', scanning = false;
 
   return (name, target, tenth, end = '', held = false) => {
     name = placeName(name); target = placeName(target); end = placeName(end);
@@ -47,5 +52,7 @@ export function locationLabel(row) {
     }
     const letters = Math.ceil(wide(name) + (target ? wide(target) + distance.textContent.length + 3 : 0) + (end ? wide(final.textContent) + 1 : 0) + (scanning ? wide(scan.textContent) + 1 : 0));
     if (letters !== chars) row.style.setProperty('--battle-location-chars', chars = letters);
+    const widest = Math.ceil(10 * routeWidth(name, scanning ? scan.textContent : '', target, distance.textContent, final.textContent)) / 10;
+    if (widest !== span) row.style.setProperty('--battle-route-width', span = widest);
   };
 }
