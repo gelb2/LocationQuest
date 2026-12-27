@@ -46,22 +46,8 @@ export function ruinMounts(evict) {
     const slabs = Math.max(2, Math.min(7, Math.floor(b.h / 4.8)));
     for (let i = 0; i < 4 + slabs; i++) skipId();
   }
-  /** 층을 다 걸기 전의 건물은 떼어 내지 않은 것으로 둔다. 합친 메쉬가 그대로 보인다. 칸이 모자랄 때 숨은 조각으로 거두지 않게 `cutting` 을 적는다(cut.js). */
-  function stow(b) {
-    b.cutting = true;
-    b.frame.group.visible = false;
-    b.group = b.pivot = b.coreMesh = null;
-  }
-  function show(b) {
-    b.cutting = false;
-    b.frame.group.visible = true;
-    b.group = b.frame.group;
-    b.pivot = b.frame.pivot;
-    b.coreMesh = b.frame.core;
-  }
   function giveBack(b) {
     if (b.frame?.owner !== b) return;
-    b.cutting = false;
     returnLean(b);
     b.frame.group.visible = false;
     b.frame.owner = null;
@@ -81,5 +67,5 @@ export function ruinMounts(evict) {
     });
     for (const frame of frames.items) refBuildings.add(frame.group);
   }
-  return { borrow, stow, show, giveBack, reserve, counts: () => frames.counts() };
+  return { borrow, giveBack, reserve, counts: () => frames.counts() };
 }

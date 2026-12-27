@@ -1046,10 +1046,11 @@ Check again: `node verification/check-descent.mjs <address> <folder>`, `npm run 
 ### Walls of a large building cut over several frames vanish and only its top floats
 
 - **Symptom:** In a pre-release build, destroying the Grand Peace Palace made its lower walls disappear at once on the fifth frame. From the sixth frame only the two tower tops hung in the air. It never reached production.
-- **Cause:** Large buildings are cut over several frames, and the cut floors stay hidden until the cut is finished. When the slots for cut pieces run short, hidden pieces are reclaimed first. Each new floor therefore reclaimed the walls of the floor just placed below it.
-- **Wrong lead:** The longest frame dropped from 17ms to 6-7ms and read as a speedup. There was less work because the walls were missing. Frame-by-frame pictures exposed it.
-- **Fix:** A building being cut is marked, and its walls are reclaimed last while it is on screen. The number of slots is unchanged. Every floor now has as many vertices as production (204,681 for the Grand Peace Palace). (148283396)
-- **Check again:** `node --test game-map/src/battle-cut-whole.test.js` destroys the National Assembly, Lotte World Mall, KBS Hall and the Grand Peace Palace with the slots full and compares the triangles of every floor.
+- **When it appeared:** After large buildings were changed to be cut over six frames instead of one. In the same build, cutting in a single frame kept the walls intact.
+- **Wrong lead:** Floors stay hidden while they are being cut, and their walls were reclaimed first when the slots for cut pieces ran short. This was taken as the cause and fixed (148283396). The piece and triangle counts of every floor became complete, but the walls still vanished on screen. Why attached pieces were not drawn was not found.
+- **Why the test missed it:** The added test counted only the triangles and bounding boxes of the attached pieces. It did not look at what was drawn, so it passed. The drop of the longest frame from 17-19ms to 6-8ms was also measured while the walls were not visible.
+- **What was done:** Cutting over several frames was removed entirely (d24e283f9, e87a1cd76, 576d74eb9, b6d4355f0, 148283396). Large buildings are cut in one go on the frame they are hit, as in v1.0.72.
+- **Check again:** After changing how buildings are cut, destroy the Grand Peace Palace (37.598697, 127.052749), capture ten frames from the hit, and look at whether every floor still shows its walls.
 
 ### Deck lanes have 3m gaps, and the lane test fails on the day another fix rebakes them
 

@@ -5,7 +5,7 @@ import * as THREE from './three.js';
 
 /** `cuts` 는 떼어 내는 쪽(ruin-cut.js), `topple` 은 떼어 낸 건물을 무너뜨리는 일이다. */
 export function ruinQueue(cuts, topple) {
-  const felled = [], spare = Array.from({ length: 32 }, () => ({ b: null, hit: new THREE.Vector3(), aimed: false }));
+  const felled = [], spare = Array.from({ length: 32 }, () => ({ b: null, hit: new THREE.Vector3(), aimed: false, at: -1 }));
   function release(index) {
     const entry = felled[index];
     for (let i = index + 1; i < felled.length; i++) felled[i - 1] = felled[i];
@@ -23,23 +23,20 @@ export function ruinQueue(cuts, topple) {
       // 이미 떼어 낸 건물은 그 자리에서 무너진다.
       if (b.group || !spare.length) { cuts.separate(b); topple(b, hit); return; }
       const entry = spare.pop();
-      entry.b = b; entry.aimed = Boolean(hit);
+      entry.b = b; entry.aimed = Boolean(hit); entry.at = -1;
       if (hit) entry.hit.copy(hit);
       felled.push(entry);
       burst(b, hit);
-      if (!cuts.busy()) cuts.begin(b);
+      if (!cuts.busy()) { cuts.separate(b); entry.at = field.clock; }
     },
-    /** 한 프레임에 한 채를 무너뜨리고, 다음 한 채를 떼어 낸다. 이번 프레임에 다 떼어 낸 건물은 다음 프레임에 무너진다. */
+    /** 한 프레임에 한 채를 무너뜨리고, 다음 한 채를 떼어 낸다. */
     advance() {
-      for (let i = 0; i < felled.length; i++) if (felled[i].b.group && felled[i].b.partedAt !== field.clock) { release(i); break; }
+      for (let i = 0; i < felled.length; i++) if (felled[i].b.group && felled[i].at !== field.clock) { release(i); break; }
       if (cuts.busy()) return;
-      for (let i = 0; i < felled.length; i++) if (!felled[i].b.group) { cuts.begin(felled[i].b); break; }
+      for (let i = 0; i < felled.length; i++) if (!felled[i].b.group) { cuts.separate(felled[i].b); felled[i].at = field.clock; break; }
     },
     /** 조각이 닫히기 전에 그 조각의 차례를 모두 치른다. */
-    flush(tile) {
-      for (let i = felled.length - 1; i >= 0; i--) if (felled[i].b.tile === tile) { cuts.separate(felled[i].b); release(i); }
-      cuts.leave(tile);
-    },
+    flush(tile) { for (let i = felled.length - 1; i >= 0; i--) if (felled[i].b.tile === tile) { cuts.separate(felled[i].b); release(i); } },
     clear() { while (felled.length) spare.push(felled.pop()); },
   };
 }

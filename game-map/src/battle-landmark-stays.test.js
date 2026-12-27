@@ -25,8 +25,7 @@ const stubs = {
     export function collapseBuilding(b, dir, at) { globalThis.collapse(b, dir, at); }`,
   './scene.js': 'export const camera = {}, batches = { rubblePool: () => ({ put() {}, erase() {}, clear() {}, spare: () => 19200, dispose() {} }), reserve() {}, preparePages() {} };',
   './cut.js': none(['bindPiece', 'cutCounts', 'cutEvictions', 'giveBack', 'mountPieces', 'releaseCuts', 'roomFor', 'watchCuts', 'eachPiece'])
-    // 부품은 `clip` 이 담지 못한다고 답해 `clipEach` 로 넘기고 거기서 꼭짓점 수를 적는다. 바닥판에는 수가 없다.
-    + 'export const clip = from => from.count ? null : {}, soup = () => ({}), cutSource = () => ({}), cutCollector = () => ({ children: [] });'
+    + 'export const clip = () => ({}), soup = () => ({}), cutSource = () => ({}), cutCollector = () => ({ children: [] });'
     + 'export const clipEach = from => { globalThis.cut.add(from.count); };',
   './torn.js': none(['brokenFloor', 'tornEdge', 'underside']),
   './work.js': 'export const battleWork = () => globalThis.work;',

@@ -47,7 +47,7 @@ export function wireRuins(renderer, world) {
   function warm() {
     if (field.tick % 12) return;
     const { x, z } = tankRoot.position, way = Math.sign(late.steeringPolicy.linearVel), sin = Math.sin(tankRoot.rotation.y) * way, cos = Math.cos(tankRoot.rotation.y) * way;
-    if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && !b.over && !b.lasting && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; cuts.begin(b); return; }
+    if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && !b.over && !b.lasting && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; cuts.separate(b); return; }
     for (const b of field.near(x, z, 45, around)) if (!b.isDeck && b.state === 'intact' && b.tile.state === 'built' && b.model === undefined && modelled(b)) { modelOf(b); if (b.model !== undefined) return; }
   }
 
@@ -66,7 +66,7 @@ export function wireRuins(renderer, world) {
     /** 한꺼번에 여러 채가 맞으면 한 프레임에 한 채씩 떼어 낸다. 무너지는 건물은 그 자리에서 떼어 낸다. */
     updateRuins(dt) {
       field.updateCrumble(dt);
-      if (!cuts.busy()) cuts.advance();
+      if (!cuts.busy()) cuts.tearNext();
       queue.advance();
       warm();
       if (field.tick % 3 === 1) layer.tend(tankRoot.position.x, tankRoot.position.z);
@@ -76,20 +76,16 @@ export function wireRuins(renderer, world) {
         // 따로 만든 모형은 읽는 일과 자르는 일을 다른 프레임에 한다.
         if (ready && b.model === undefined && modelled(b) && modelOf(b)) return;
         waiting.delete(b);
-        if (ready) { cuts.begin(b); return; }
+        if (ready) { cuts.separate(b); return; }
       }
       const returning = field.wallCracks.nextVisible(protectedBuilding);
-      if (returning) cuts.begin(returning);
+      if (returning) cuts.separate(returning);
     },
     beforeCollapse: (b, dir, hit) => {
       if (b.lasting) return true;
       if (b.isDeck || b.isHalt) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       // 모형이 선 자리는 부품을 읽은 뒤에 무너뜨린다. 없으면 그대로 둔다.
-      if (!b.group && modelled(b)) {
-        const read = b.model === undefined;
-        if (!modelOf(b)) return true;
-        if (read) cuts.rest();
-      }
+      if (!b.group && modelled(b) && !modelOf(b)) return true;
       if (dir?.lengthSq() > 1e-4) b.push = [dir.x, dir.z].map(value => value / Math.hypot(dir.x, dir.z));
       b.state = 'collapsing'; b.hp = 0;
       queue.enter(b, hit);
