@@ -577,3 +577,24 @@ Photos and reading: [Won Buddhism News, view from the southern sky, 2019](https:
 Faces without a photo: The southwest and northeast end walls of Building 1, the right side of its stair tower and the walls of its roof room are plain, with no windows or doors. Only the two southwest bays of the river side of Building 1 are in a photo, from the second to the eighth floor, so the other bays and the rim beam repeat the lane side. The southeast end of Building 2 has no photo either, and its windows and tower repeat the northwest end. The shop signs on the ground floor are left out
 
 Photos and reading: [Yoido Full Gospel Church website, 360-degree photos](https://mv.fgtv.com/)
+
+## Yoido Full Gospel Church mission and vision centers
+
+[These three buildings](../../../game-map/src/world-real/factory/models/sights/yeouido-centers.js) stand side by side along the main road. The World Mission Center, in pink granite, and the Youngsan Welfare Center, in cream tile, share one outline on the map and are built as one model. The red-brick Vision Center is a separate model. None of them has a rooftop cross or a bell tower. Camera positions for 360-degree photos taken at six spots on the church website were solved and matched to the map outlines to measure them.
+
+| Part | Size | Finish | Basis |
+| --- | --- | --- | --- |
+| Mission Center windows | Square-cut windows 2.15m wide and 2.27m high, with 3.49m between floors. A 4.5m strip of glass runs up the middle of the front from the third floor to the eleventh | Dark frame, sky-blue glass | Mission Center gate photo, Welfare Center photos |
+| Mission Center stone bands | Six half-round bands standing .42m off the wall circle every side. The lettering sits between the lowest two | Pink granite | Mission Center gate photo, Welfare Center photos, Vision Center lane photo |
+| Mission Center entrance | A recessed porch, three piers and four steps, with gold letters "여의도순복음교회세계선교센터" and "YOIDO FULL GOSPEL CHURCH ADMINISTRATION & WORLD MISSION CENTER" | Granite, glass | Mission Center gate photo |
+| Mission Center forecourt | Planters on both sides, three flagpoles and a pear-shaped bronze sculpture with a hole in its side | Granite, bronze, metal | Mission Center gate photo, Welfare Center photos |
+| Welfare Center front | Eleven upright strips of glass 1.24m wide from the second floor to the tenth, with a level joint at every floor | Cream tile, dark frame, glass | Welfare Center photos |
+| Welfare Center entrance | A glass wall set back 1.5m, the oval church emblem, and gold letters "여의도순복음교회 영산복지센터" and "YOIDO FULL GOSPEL CHURCH YOUNGSAN WELFARE CENTER" | Glass, concrete, teal panel | Welfare Center photos |
+| Vision Center window frames | The front has windows in six columns and five rows. Fourteen of them have a pale brick frame .24m wide, and together these form a cross | Pale brick | Vision Center gate photo |
+| Vision Center upper floors | Six narrow windows 5.6m high at the top. The left edge of the front wall leans out 1.4m as it rises | Red brick | Vision Center gate photo, lane photo |
+| Vision Center ground floor | A band of glass set back 1.5m behind round columns 1m across. The gate sign reads "VISION CENTER" and the lane door sign reads "여의도순복음어린이집" | Glass, granite, brick | Vision Center gate photo, lane photo |
+| Vision Center roof | A teal and sand floor with three mounds, three planters, and a brick block with brown awnings at the back | Rubber floor, red brick | Vision Center roof photo |
+
+Faces without a photo: The back of the Mission Center (northwest) and its rear right wall have no photo, so their windows and bands repeat the front of the rear wing. The sides and back of the Welfare Center, the northeast and back walls of the Vision Center and the outer wall of its top two floors on the lane side are plain, with no windows. The pattern on the small square reliefs between the stone bands could not be read, so they are blank panels. The banners and notice boards inside the porch are left out
+
+Photos and reading: [Yoido Full Gospel Church website, 360-degree photos](https://mv.fgtv.com/)

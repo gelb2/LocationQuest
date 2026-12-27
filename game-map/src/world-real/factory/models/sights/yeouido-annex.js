@@ -12,7 +12,7 @@ const range = (n, at) => Array.from({ length: n }, (_, k) => at(k));
 const wide = k => ({ strokes: char => strokesOf(char).map(line => line.map(([x, y]) => [x * k, y])), gap: .12 + k - 1 });
 
 /** 창이 뚫린 벽: 층마다 가로 띠와 창 사이 벽을 따로 쌓고 창은 depth만큼 들인다. glass(u0, u1, y0, y1, w)가 창 하나를 그린다. */
-function pierced(m, f, u0, u1, y0, y1, columns, rows, half, wall, depth, glass) {
+export function pierced(m, f, u0, u1, y0, y1, columns, rows, half, wall, depth, glass) {
   let low = y0; const band = (a, b) => m.sheet(f, [[u0, a, 0], [u1, a, 0], [u1, b, 0], [u0, b, 0]], wall, [0, 0, 1], plain);
   for (const [a, b] of rows) {
     band(low, a); low = b;
