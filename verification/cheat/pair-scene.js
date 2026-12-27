@@ -4,6 +4,9 @@
 (() => {
   const pair = window.lqPair = {}, ask = window.requestAnimationFrame.bind(window), { prototype } = WebGL2RenderingContext;
   let rows, row, seen, last, calls = 0, shaders = 0;
+  // 게임의 FPS 표시를 켠 채로만 잰다. 전투가 열리기 전에 적어야 처음부터 켜져 있다.
+  window.localStorage?.setItem('lq-battle-fps', '1');
+  const metered = () => document.querySelector('#battle-meter')?.hidden === false, dark = 'FPS 표시가 꺼져 있음';
   for (const kind of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'drawRangeElements']) { const plain = prototype[kind]; prototype[kind] = function (a, b, c, d, e, f) { calls++; return plain.call(this, a, b, c, d, e, f); }; }
   const link = prototype.linkProgram;
   prototype.linkProgram = function (program) { shaders++; return link.call(this, program); };
@@ -54,6 +57,8 @@
     const told = { complete: false, seconds, scene: { dist, pitch, level, drive }, phases: [] }, say = more => tell({ ...told, ...more });
     const ready = () => window.__battle?.game && window.__battle.field.clock > 1 && document.querySelector('#overlay')?.hidden;
     if (!await until(ready, 150)) return tell({ ...told, complete: true, problem: '전투가 150초 안에 열리지 않았습니다' });
+    if (!await until(metered, 5)) return tell({ ...told, complete: true, 'FPS 표시': '꺼져 있음', problem: dark });
+    told['FPS 표시'] = '켬';
     told.loaded = tenth(performance.now() / 1000);
     const { field, late, renderer, tankRoot } = window.__battle, hold = () => { late.tgtDist = dist; late.tgtPitch = pitch; };
     watch(renderer);
@@ -69,6 +74,7 @@
     }
     if (many) mark('부순 뒤');
     clearInterval(eyes);
+    if (!metered()) Object.assign(told, { 'FPS 표시': '도는 동안 꺼짐', problem: '도는 동안 FPS 표시가 꺼져 불합격' });
     Object.assign(told, { complete: true, wave: field.waves.number, to: [tenth(tankRoot.position.x), tenth(tankRoot.position.z)] });
     tell(told);
   };

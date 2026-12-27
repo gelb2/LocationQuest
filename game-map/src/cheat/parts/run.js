@@ -113,7 +113,8 @@ export async function measureParts(gate, wanted, { told = () => {}, device = () 
     await spend(1);
     report.plain = switches.counts();
     for (const item of items) {
-      if (switches.missing(item.id)) { item.state = '이 판에는 없음'; continue; }
+      const missing = switches.missing(item.id);
+      if (missing) { item.state = missing === true ? '이 판에는 없음' : missing; continue; }
       mark('준비', [item.id]);
       switches.set([item.id]);
       await spend(.3); switches.counts();
