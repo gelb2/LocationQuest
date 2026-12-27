@@ -5,7 +5,7 @@ import * as T from 'three';
 import { packCards, packsCards } from '../pictures/pack.js';
 import { halfPicture, keepThin } from '../pictures/astc-rgba.js';
 import { columns, cropCells, layPage, lopsided, pageWidth, shelve } from './page.js';
-import { cardPaint, cardShape, leans, stride } from './paint.js';
+import { cardPaint, cardShape, leans, stages, stride } from './paint.js';
 import { openStudio } from './shoot.js';
 import { aimOf, beside, pick, sourceOf, spans, viewsOf } from './views.js';
 
@@ -29,11 +29,11 @@ function blankPicture(width, height, count, packed) {
 /** GPU 에서 차지하는 바이트. */
 const bytesOf = ({ mipmaps }, packed) => mipmaps.reduce((sum, { width, height }) => sum + width * height * (packed ? 1 : 4), 0);
 
-/** `size` 는 그림의 가로와 세로, `capacity` 는 한 장에 그리는 그림판의 수, `name` 은 'Impostor 종류 종류' 꼴의 메시 이름(조건 검사가 읽는다), `paint` 는 빛을 받는 새 재질이다. `relief` 는 깊이·불빛·잔해의 자국을 담는 셋째 그림, `shift`, `again`, `snap`, `lift` 는 paint.js 에 적은 값이다. `turn` 은 찍는 일을 잘게 나눠 받는 로딩의 줄(battle 의 prepare)이다. */
-export function openCards({ renderer, lifetime, rule, size: [width, height], capacity, layer, name, paint, relief = true, shift, again, snap, lift, turn = work => work() }) {
+/** `size` 는 그림의 가로와 세로, `capacity` 는 한 장에 그리는 그림판의 수, `name` 은 'Impostor 종류 종류' 꼴의 메시 이름(조건 검사가 읽는다), `paint` 는 빛을 받는 새 재질이다. `relief` 는 깊이·불빛·잔해의 자국을 담는 셋째 그림, `shift`, `snap`, `lift` 는 paint.js 에 적은 값이고, `pace` 는 깊이를 따라가는 한 걸음에 옮기는 화소다. `turn` 은 찍는 일을 잘게 나눠 받는 로딩의 줄(battle 의 prepare)이다. */
+export function openCards({ renderer, lifetime, rule, size: [width, height], capacity, layer, name, paint, relief = true, shift, snap, lift, pace = 4, turn = work => work() }) {
   const packed = packsCards(), free = columns(width, height), pieces = [], own = each => { lifetime.defer(() => each.dispose()); return each; };
   const colour = own(blankPicture(width, height, steps, packed)), surface = own(blankPicture(width, height, steps, packed)), low = relief && own(blankPicture(width / 2, height / 2, steps - 1, packed));
-  const { shape, rows } = cardShape(capacity), { array } = rows, mesh = new T.Mesh(own(shape), own(cardPaint(paint, { colour, surface, relief: low }, { shift, again, snap, lift })));
+  const { shape, rows } = cardShape(capacity), { array } = rows, mesh = new T.Mesh(own(shape), own(cardPaint(paint, { colour, surface, relief: low }, { shift, snap, lift })));
   mesh.name = name; mesh.visible = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
   mesh.layers.set(layer);
   for (const each of [colour, surface, low]) if (each) renderer.initTexture(each);
@@ -61,6 +61,11 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
 
   const box = new T.Box3(), one = new T.Box3(), step = new T.Matrix4(), lens = new T.Frustum(), aim = new T.Matrix4(), ball = new T.Sphere(), eye = new T.Vector3(), spot = new T.Vector3(), near = new T.Vector3(), bound = shape.boundingSphere, origin = new T.Vector3();
   const range = { start: 0, count: 0 };
+  /** 찍은 방향 `at` 에서 `near`(조각에서 눈까지)로 비켜 본 기울기로 걸음 수를 정한다. 맨 앞에서 맨 뒤까지 옮겨 가는 화소가 적으면 덜 걷는다. */
+  function stepsOf(cells, at, wide, most) {
+    const level = cells[at + 11], cosine = (near.x * level * cells[at + 8] * cells[at + 15] + near.y * cells[at + 10] + near.z * level * cells[at + 9]) / near.length();
+    return cosine > .2 ? Math.max(2, Math.min(most, Math.ceil(Math.sqrt(Math.max(0, 1 / (cosine * cosine) - 1)) * wide / pace))) : most;
+  }
   return {
     mesh, pieces, rule,
     /** 그림이 GPU 에서 차지하는 바이트와 채운 몫. */
@@ -142,7 +147,8 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
       array[at + 23] = leans(leanX, leanZ);
       array[at + 43] = floor === -Infinity ? bottomless : floor - origin.y - leanX * (m[12] - origin.x) - leanZ * (m[14] - origin.z);
       // 그림의 단계는 여기서 고른다. 화소마다 이웃과 견주면 깊이를 따라가는 동안 틀린다.
-      array[at + 31] = Math.max(0, Math.log2(dense * spot.length() / (dots * grown)));
+      const stage = Math.max(0, Math.log2(dense * spot.length() / (dots * grown))), deep = 2 * reach * dense * 2 ** -stage;
+      array[at + 31] = stages(stage, stepsOf(cells, from, deep, 8), stepsOf(cells, other, deep, 15));
       ball.center.copy(spot);
       if (count === 1) bound.copy(ball); else bound.union(ball);
       return true;

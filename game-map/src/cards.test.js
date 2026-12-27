@@ -146,11 +146,22 @@ test('화면 안의 그림판만 적고, 묶음의 경계는 적은 것을 모�
 });
 
 test('멀어질수록 그림의 작은 단계를 고른다', async () => {
-  const { cards, shot } = stand(), id = await cards.shoot(shot), { array } = cards.mesh.geometry.attributes.cardX.data, stage = metres => { cards.begin(lookAt(0, 0, metres), 820); cards.put(id, new T.Matrix4()); return array[31]; };
+  const { cards, shot } = stand(), id = await cards.shoot(shot), { array } = cards.mesh.geometry.attributes.cardX.data, stage = metres => { cards.begin(lookAt(0, 0, metres), 820); cards.put(id, new T.Matrix4()); return array[31] % 8; };
   // 10m 기체를 80화소로 찍었다. 820 / 102.5 = 8화소/m 가 찍은 화소와 같다.
   assert.ok(Math.abs(stage(103.5) - 0) < .02);
   assert.ok(Math.abs(stage(206) - 1) < .02);
   assert.equal(stage(40), 0);
+});
+
+test('깊이를 따라가는 걸음은 옮겨 가는 화소만큼만 걷는다', async () => {
+  const { cards, shot } = stand(), id = await cards.shoot(shot), { array } = cards.mesh.geometry.attributes.cardX.data;
+  const { views, centre } = cards.pieces[id], [, , rise] = aimOf(views, 0), flat = Math.sqrt(1 - rise * rise);
+  const steps = (turn, metres) => { cards.begin(lookAt(centre.x + Math.sin(turn) * flat * metres, centre.y + rise * metres, centre.z + Math.cos(turn) * flat * metres), 820); cards.put(id, new T.Matrix4()); const both = Math.floor(array[31] / 8); return [both % 16, both >> 4]; };
+  // 찍은 방향에서 보면 옮겨 갈 것이 없고, 두 방향의 가운데(11.25도)에서 가장 많이 옮긴다.
+  const [[straight], [aside, next], [small]] = [steps(0, 103), steps(.19, 103), steps(.19, 240)];
+  assert.equal(straight, 2);
+  assert.ok(aside > straight && aside <= 8 && next >= aside && next <= 15);
+  assert.ok(small < aside, '작게 보이면 덜 걷는다');
 });
 
 test('지금 three 의 셰이더에서 바꿀 자리를 모두 찾는다', () => {
