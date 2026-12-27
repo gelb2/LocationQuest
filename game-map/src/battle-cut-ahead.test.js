@@ -234,39 +234,6 @@ test('큰 건물 다섯 채가 한꺼번에 무너져도 세 채씩만 맡기고
   assert.equal(field.cutsAhead().held, 0);
 });
 
-// 7a29457e2 는 GPU에만 있는 배열을 바로 읽어, 휴대폰에서 페이지가 GPU를 기다린다. 첫 확인에서 실패한다.
-test('배열이 GPU에만 있으면 읽을 자리로 다 옮겨진 뒤에 넘긴다', async t => {
-  t.after(reset);
-  const { b, tile } = stand(hall), { attributes: { position } } = tile.owned.get(b.item.id)[0].mesh.geometry;
-  let moved = false;
-  position.ahead = () => moved;
-  thread().jobs.length = 0;
-  hit(b);
-  site.step(2);
-  assert.equal(thread().jobs.length, 0, '옮겨지기 전에 읽었다');
-  moved = true;
-  site.step(1);
-  assert.equal(thread().jobs.length, 1);
-  await thread().reply(cutJob);
-  site.step(1);
-  assert.ok(b.group);
-});
-
-// 옮겨지기를 기다리던 건물이 맡긴 목록에 남으면 한 번에 한 채만 미리 맡기는 규칙에 걸려 뒤의 건물을 하나도 맡기지 못한다. 7a29457e2 는 기다리지 않고 바로 넘겨 첫 확인에서 실패한다.
-test('배열이 옮겨지기 전에 전차가 지나치면 맡긴 것에서 뺀다', t => {
-  t.after(() => { reset(); Object.assign(site.tank.position, { x: 0, z: 0 }); });
-  const { b, tile } = stand(hall), near = { x: b.x + b.w / 2 + 30, z: b.z }, { attributes: { position } } = tile.owned.get(b.item.id)[0].mesh.geometry;
-  position.ahead = () => false;
-  thread().jobs.length = 0;
-  Object.assign(site.tank.position, near);
-  site.step(13);
-  assert.deepEqual([thread().jobs.length, field.cutsAhead().waiting], [0, 1]);
-  Object.assign(site.tank.position, { x: near.x + 400, z: b.z });
-  site.step(13);
-  assert.equal(field.cutsAhead().waiting, 0);
-  assert.ok(!b.ahead);
-});
-
 test('반정밀도 실수를 three.js 와 같은 값으로 적는다', async () => {
   const { toHalf } = await import('./battle/cut-job.js'), { toHalfFloat } = T.DataUtils;
   for (let i = 0; i < 65536; i++) { const value = T.DataUtils.fromHalfFloat(i); if (Number.isFinite(value)) assert.equal(toHalf(value), toHalfFloat(value), String(value)); }

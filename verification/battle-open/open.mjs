@@ -46,7 +46,8 @@ export function openPage(search) {
   set({ location: { search, pathname: '/game-map/index.html', href: 'https://quest.test/game-map/index.html' + search, origin: 'https://quest.test' }, document: page, window: globalThis, history: { state: null, replaceState() {} }, localStorage: store, sessionStorage: store,
     addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, screen: { width: 1280, height: 720 }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     OffscreenCanvas: class { constructor(width, height) { Object.assign(this, { width, height }); } getContext() { return brush(this); } }, Path2D: class { moveTo() {} lineTo() {} closePath() {} arc() {} rect() {} }, CustomEvent: Event,
-    Worker: class { addEventListener() {} removeEventListener() {} postMessage() {} terminate() {} }, AudioContext: Sound, webkitAudioContext: Sound, Image: class { decode() { return Promise.resolve(); } },
+    // 스레드의 파일은 돌리지 않는다. 로딩이 답을 기다리는 자르기 스레드는 열지 못했다고 알린다.
+    Worker: class { constructor(url) { if (String(url).endsWith('/cut-worker.js')) queueMicrotask(() => this.onerror?.({})); } addEventListener() {} removeEventListener() {} postMessage() {} terminate() {} }, AudioContext: Sound, webkitAudioContext: Sound, Image: class { decode() { return Promise.resolve(); } },
     MutationObserver: class { observe() {} disconnect() {} }, ResizeObserver: class { observe() {} unobserve() {} disconnect() {} }, fetch: async () => { throw new TypeError('끊김'); } });
   return { page, make };
 }

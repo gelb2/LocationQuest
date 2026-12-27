@@ -78,7 +78,7 @@ export function cutsAhead(start = typeof Worker === 'undefined' ? undefined : be
   function ask(b) {
     const id = ++serial;
     b.model = handed;
-    b.ahead = { id, push: pushOf(b), since: undefined, sent: false, materials: undefined, made: undefined, failed: false };
+    b.ahead = { id, push: pushOf(b), since: undefined, materials: undefined, made: undefined, failed: false };
     asked.set(id, b);
     counts.asked++;
     send(b);
@@ -87,7 +87,6 @@ export function cutsAhead(start = typeof Worker === 'undefined' ? undefined : be
   function send(b) {
     const { ahead, x, z, h, tile: { offset: [ox, oz] } } = b, { id, push } = ahead, spans = spansOf(b);
     if (!spans) { asked.delete(id); ahead.failed = true; return; }
-    ahead.sent = true;
     ahead.materials = spans.map(({ mesh }) => mesh.material);
     const shift = [ox - x, -b.baseY, oz - z];
     const parts = spans.map(({ mesh, home, start: first, count }) => ({ ...spanCopy(mesh, home, first, count), shift, paint: mesh.geometry.attributes.color.itemSize }));
@@ -141,7 +140,6 @@ export function cutsAhead(start = typeof Worker === 'undefined' ? undefined : be
       const { ahead } = b;
       // 미리 맡긴 것도 기다린 시간은 처음 필요한 때부터 센다.
       ahead.since ??= field.clock;
-      if (!ahead.sent && !ahead.failed) send(b);
       return !ahead.made && !ahead.failed && field.clock - ahead.since < patience;
     },
     /** 잘라 둔 조각. 없으면 그 자리에서 자른다. */
@@ -157,10 +155,9 @@ export function cutsAhead(start = typeof Worker === 'undefined' ? undefined : be
     forget,
     /** 맡긴 일과 잘라 둔 조각을 모두 잊는다. 전투를 나갈 때 부른다. */
     clear,
-    /** 전차가 지나친 건물의 조각을 버린다. 배열이 옮겨지기를 기다리던 것은 다시 보내고, 지나쳤으면 잊는다. */
+    /** 전차가 지나친 건물의 조각을 버린다. */
     tidy(x, z) {
       for (const b of shelf) if (passed(b, x, z)) { counts.dropped++; forget(b); }
-      for (const b of asked.values()) if (!b.ahead.sent) { if (passed(b, x, z)) forget(b); else send(b); }
     },
     counts: () => ({ ...counts, waiting: asked.size, shelf: shelf.size, held }),
   };

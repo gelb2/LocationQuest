@@ -475,7 +475,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     advertise(boards) { field.boards?.use(boards); },
     dispose() {
       // 떠난 전투가 잔해의 조각을 붙들고 있으면 첫 화면이 예약한 칸이 비지 않는다.
-      hooks.keepTile = undefined;
+      Object.assign(hooks, { keepTile: undefined, ahead: undefined });
       field.clearCuts();
       debrief.stop();
       field.boards.settle();
@@ -494,7 +494,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       resetCommand();
       argos.stop();
       navigation.close();
-      hooks.ahead = undefined;
       contacts.show(false);
       spoof.stop();
       // 다음 투입에서 이어 싸울 체력. 투입 전에 거두면 앞서 적은 값을 지킨다.

@@ -55,6 +55,7 @@ const { tankRoot } = await import(url(stubs['tank/hull.js']));
 const { clearModel, landmarkRoom, modelParts, restoreModel } = await import('./battle/models.js');
 const { gpuArrays } = await import('./gpu-arrays.js');
 const { makeDetailRange } = await import('./world-real/detail-range.js');
+const { drain } = await import('./world-real/steps.js');
 const { recordSteps } = await import('./world-real/street-records.js');
 const { hanokPlans, hanokPrints, assembleHanok, drawVillage, villagePlan } = await import('./world-real/hanok.js');
 const { tileLayers, tileScene } = await import('./mapped/load-tiles.js');
