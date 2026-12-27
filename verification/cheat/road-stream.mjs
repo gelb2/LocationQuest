@@ -1,6 +1,7 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { needFps, showFps } from '../fps-meter.mjs';
 import { setClock } from '../set-clock.mjs';
 
 const source = new URL('../../game-map/public/cities/seoul/tiles/index.json', import.meta.url);
@@ -9,6 +10,7 @@ const crossed = 4;
 /** The URL requests a point in -20_4. The normal start selection puts the player in -19_5. */
 export async function nightStreets({ start, page, capture, record }) {
   const at = JSON.parse(readFileSync(source)).tiles['-20_4'].center.slice().reverse().join(',');
+  await page.addInitScript(showFps);
   await start('/game-map/index.html?city=seoul&view=3d&region=yeongdeungpo&battle=1&at=' + at + '&debug&seed=1221');
   await page.waitForFunction(() => window.__battle?.field.clock > .05, null, { timeout: 90000 });
   await setClock(page, 1259);
@@ -32,6 +34,7 @@ export async function nightStreets({ start, page, capture, record }) {
   }, crossed);
   record('작전 길에서 지날 조각', route);
   assert.equal(route.length, crossed, '작전 길에 지날 조각이 모자람');
+  await needFps(page, '재기 전');
   await page.evaluate(() => {
     const b = window.__battle, world = b.world, scene = world.scene;
     b.rate = 4;
@@ -103,6 +106,7 @@ export async function nightStreets({ start, page, capture, record }) {
   } finally {
     record('서울 야간 주행', await page.evaluate(() => window.roadCheck));
   }
+  await needFps(page, '재는 동안');
   const log = await page.evaluate(() => window.roadCheck);
   await capture('night');
   assert.ok(log.done && log.elapsed >= 315 && log.checks > 0 && log.frames > 0, '주행 또는 측정 누락');

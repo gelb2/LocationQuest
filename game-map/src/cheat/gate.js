@@ -36,7 +36,7 @@ export const lastLevel = 6;
 
 const enough = 1e7;
 
-export function openGate({ equip, battle, renderer, navigation, lifetime }) {
+export function openGate({ equip, battle, renderer, navigation, lifetime, unitShade }) {
   const on = { arsenal: false, scrap: false, gauge: false, harmless: false };
   const kept = { owned: undefined };
   // 치트가 실제로 한 일의 수. 치트를 모두 끈 검사에서는 셋 다 0이어야 한다.
@@ -48,7 +48,7 @@ export function openGate({ equip, battle, renderer, navigation, lifetime }) {
   const hiding = openHiding(lifetime, renderer), eye = openEye(renderer.domElement, lifetime), ground = openGround(navigation), meter = openMeter({ renderer, battle, lifetime, dimmed: hiding.dimmed, metered: () => document.body.hasAttribute('data-meter') });
   const fps = openFps({ info: renderer.info, meter, rest: watch.rest, lifetime });
   // 재는 창구 위에 끼어들어야 건너뛴 그리기가 시간에 들지 않는다.
-  const parts = openSwitches({ battle, renderer, navigation, lifetime, shadows: hiding.shadows });
+  const parts = openSwitches({ battle, renderer, navigation, lifetime, shadows: hiding.shadows, unitShade });
   // 호위전차와 전광판은 전투를 연 뒤에 생기므로 잴 때마다 새로 찾는다.
   let sharing;
   const shares = { start() { sharing?.stop(); sharing = openShares(jobsOf({ battle, renderer }), { foes: enemies }); sharing.start(); }, stop() { const out = sharing?.stop(); sharing = undefined; return out; } };

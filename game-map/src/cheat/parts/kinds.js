@@ -1,6 +1,7 @@
 // 정본: [기여도 분해](../../../../design/BATTLE-CANON.md#기여도-분해)
 // 끄고 켤 것의 목록. 게임을 부르지 않는다. 그리는 것은 장면에 이미 적힌 이름으로 종류를 가른다.
 import { leanListed } from './lean.js';
+import { lodListed } from './lod.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:kinds');
 
@@ -93,6 +94,8 @@ const listed = [
   { id: '5.wrecks', name: '부서진 적 그리기만', hide: ['wrecks'] },
   { id: '5.wreckShadow', name: '부서진 적의 그림자만', acts: ['wreckShadow'], apart: ['wrecks'] },
   { id: '5.step', name: '적의 AI와 길찾기 계산만', acts: ['foeStep'] },
+  // 켜면 멈춘 잔해의 그림자를 건물 조각처럼 사본에 한 번만 얹는다(gate/wreck-rest.js). 화면은 같다. 게임의 기본은 장마다 다시 그리는 것이다.
+  { id: 'wrecks.rest', name: '멈춘 잔해의 그림자를 한 번만 그리기, 화면 같음', acts: ['wrecksRest'] },
   ...effects.map(kind => ({ id: '6.' + kind, name: kinds[kind], hide: [kind], ...kind === 'rodBeam' && { acts: ['flash'] } })),
   { id: '6.muzzleSmoke', name: '주포 연기', acts: ['muzzleSmoke'], slow: true },
   { id: '6.muzzleFire', name: '주포 불꽃', acts: ['muzzleFire'], slow: true },
@@ -134,7 +137,7 @@ const listed = [
   { id: '12.fences', name: '담장과 옹벽의 버리기 빼기(전차를 가려도 옅어지지 않음, 재는 용도)', acts: ['cutWalls'], apart: ['props'] },
   { id: '13.farCut', name: '먼 땅과 먼 강, 먼 다리의 버리기 빼기(가까운 땅과 겹침, 재는 용도)', acts: ['cutFar'], apart: ['far'] },
   { id: '13.ridgeCut', name: '능선의 버리기 빼기(가까운 쪽이 보임, 재는 용도)', acts: ['cutRidge'], apart: ['far'] },
-  ...leanListed,
+  ...leanListed, ...lodListed,
 ];
 /** 표에 적는 항목의 이름. 다음에 고칠 하나를 정하는 도구(verification/frame-parts)와 커밋 훅이 이 이름으로 읽는다. */
 const heads = ['shadow', 'film', 'occlusion', 'gun-camera', 'enemies', 'effects', 'escort', 'hud', 'walls', 'ground', 'water', 'props', 'far'];

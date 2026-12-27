@@ -53,10 +53,11 @@ test('표식은 이름과 내용 양쪽에서 찾는다', () => {
 /** 화면은 그대로 두고 일만 줄이는 스위치의 모듈(gate/lean-acts.js 가 모은다). */
 const leanModules = ['parts/lean.js', 'gate/lean-acts.js', 'gate/sky-last.js',
   'gate/finish-twin.js', 'gate/glow-mips.js',
-  'gate/edges-flat.js'];
+  'gate/edges-flat.js',
+  'gate/shadow-dirty.js'];
 
 // 산출물에 치트의 글이 하나도 없고 모듈 하나만 섞여 들어도 잡아야 한다. 기여도 분해의 모듈마다 부수 효과가 있는 줄로 표식을 두어 묶는 도구가 지우지 못한다.
-const partModules = ['parts/kinds.js', 'parts/plan.js', 'parts/route.js', 'parts/trip.js', 'parts/fit.js', 'parts/run.js', 'parts/pour.js', 'parts/keys.js', 'parts/precision.js', 'gate/switches.js', 'gate/acts.js', 'gate/film-acts.js', 'gate/twins.js', 'gate/cut-acts.js', 'gate/glow-acts.js', 'gate/shadow-reads.js', 'gate/precision-acts.js', 'gate/buttons.js', 'gate/fps.js', 'gate/jobs.js', 'parts/shares.js', 'parts/merge.js'];
+const partModules = ['parts/kinds.js', 'parts/plan.js', 'parts/route.js', 'parts/trip.js', 'parts/fit.js', 'parts/run.js', 'parts/pour.js', 'parts/keys.js', 'parts/precision.js', 'gate/switches.js', 'gate/acts.js', 'gate/film-acts.js', 'gate/twins.js', 'gate/cut-acts.js', 'gate/glow-acts.js', 'gate/shadow-reads.js', 'gate/precision-acts.js', 'gate/buttons.js', 'gate/fps.js', 'gate/jobs.js', 'parts/shares.js', 'parts/merge.js', 'parts/lod.js', 'gate/lod-acts.js'];
 test('기여도 분해의 모듈마다 제 이름의 표식이 있고, 표식 하나만 든 산출물도 잡는다', () => {
   assert.deepEqual([...partModules, ...leanModules].filter(name => name.startsWith('parts/')).toSorted(), readdirSync(join(map, 'src/cheat/parts')).filter(name => name.endsWith('.js')).map(name => 'parts/' + name).toSorted(), '새 모듈은 이 목록에 넣는다');
   for (const name of [...partModules, ...leanModules]) {

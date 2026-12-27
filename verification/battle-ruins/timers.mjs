@@ -2,8 +2,11 @@
 // GPU 질의와 시점은 부분별 비교와 변경 전후 비교에 같은 것을 쓴다.
 import assert from 'node:assert/strict';
 import { read, save } from './browser.mjs';
+import { showFps } from '../fps-meter.mjs';
 
+/** 재는 판에는 게임의 FPS 표시도 함께 켠다. */
 export async function timers(page) {
+  await page.addInitScript(showFps);
   await page.addInitScript(() => {
     const log = window.__still = { rows: undefined, wait: [], allocated: {}, last: 0 };
     const proto = WebGL2RenderingContext.prototype;
@@ -90,6 +93,8 @@ export async function timers(page) {
 }
 
 export async function sample({ skip, take }) {
+  const metered = when => { if (document.querySelector('#battle-meter')?.hidden !== false) throw Error('FPS 표시가 꺼져 있음: ' + when); };
+  metered('재기 전');
   const L = window.__still, end = performance.now() + (window.__still.phone ? 35000 : 10000);
   if ((!L.ext && !L.cpuOnly) || L.md) throw Error('GPU 시간 또는 일괄 그리기를 읽지 못함 ' + L.md);
   L.disjoint = false;
@@ -99,6 +104,7 @@ export async function sample({ skip, take }) {
   L.rows = undefined;
   while (L.wait.length && performance.now() < end) await new Promise(resolve => setTimeout(resolve, 20));
   if (L.disjoint || L.wait.length) throw Error('GPU 표본을 신뢰할 수 없음');
+  metered('재는 동안');
   return rows.slice(skip, skip + take);
 }
 

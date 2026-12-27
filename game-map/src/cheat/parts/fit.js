@@ -108,7 +108,7 @@ export function analyse(spans, items, beside = []) {
   });
   const ranked = rows.filter(row => row.state === '쟀음').sort((a, b) => b.fit.ms - a.fit.ms);
   ranked.forEach((row, i) => { row.rank = i + 1; });
-  const low = ['값 없음', '가릴 수 없음', '끄지 못함', '이 판에는 없음'], rest = rows.filter(row => row.rank === null).sort((a, b) => low.indexOf(a.state) - low.indexOf(b.state) || (b.fit?.ms ?? 0) - (a.fit?.ms ?? 0));
+  const low = ['값 없음', '가릴 수 없음', '끄지 못함', '이 판에는 없음', '단계 없음'], rest = rows.filter(row => row.rank === null).sort((a, b) => low.indexOf(a.state) - low.indexOf(b.state) || (b.fit?.ms ?? 0) - (a.fit?.ms ?? 0));
   const off = mean(whole.map(span => span.mean)), sums = list => round(list.reduce((sum, each) => sum + (each ?? 0), 0));
   return {
     baseline, rows: [...ranked, ...rest],
