@@ -48,6 +48,7 @@ const assembly = {
   'battle/fallen-fixtures': 'fallenFixtures stockFixtures',
   'battle/street-tipping': 'streetTipping',
   'battle/felled-trees': 'felledTrees felledTrees/makeWoods',
+  'battle/felled-trees-view': 'felledView felledView/makeStage',
   'battle/crushed-cars': 'crushedCars',
   'battle/street-shelf': 'streetShelf streetShelf/stock',
   'battle/street-cuts': 'streetCuts',

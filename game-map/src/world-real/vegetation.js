@@ -178,6 +178,34 @@ const facing = shadow => `
   treeFadeOut = min(nearTrees.w > 0. && !treeTankLOD ? smoothstep(nearTrees.w - ${band.toFixed(2)}, nearTrees.w, distance(heart, cameraPosition)) : 1., 1. - smoothstep(treeEnd.w * ${(1 - hold).toFixed(3)}, treeEnd.w, distance(heart, treeEnd.xyz)));
   // 전투에서 모형이 다 나타난 나무의 그림은 점묘가 화소를 모두 버린다. 꼭짓점에서 접어 칠하지 않는다. 그림자는 그대로 드리운다.
   if (treeFadeOut <= 0. || lodDither <= -2.) gl_Position = vec4(2., 2., 2., 1.);`}`;
+/** 쓰러진 나무의 그림. 선 나무와 같은 그림을 화면에 비친 줄기의 방향으로 눕힌다. 줄기가 곧게 서면 위의 자리와 같다. */
+const lying = `
+  vec3 own = instanceMatrix[3].xyz;
+  float spread = length(instanceMatrix[0].xyz), tall = length(instanceMatrix[1].xyz);
+  vec3 stem = instanceMatrix[1].xyz / tall, heart = (modelMatrix * vec4(own + stem * tall * .5, 1.)).xyz;
+  vec3 toEye = isOrthographic ? vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z) : normalize(cameraPosition - heart);
+  float rise = min(abs(dot(toEye, stem)), .97), level = sqrt(1. - rise * rise);
+  vec2 along = (viewMatrix * vec4(stem, 0.)).xy;
+  along = length(along) > .001 ? normalize(along) : vec2(0., 1.);
+  treeAlong = along;
+  vec4 mvPosition = viewMatrix * vec4(heart, 1.);
+  mvPosition.xy += vec2(along.y, -along.x) * position.x * 2. * spread * ${frame.wide} + along * position.y * (${frame.tall} * tall * level + 2. * ${frame.wide} * spread * rise);
+  // 수관의 앞쪽 절반이 땅에 묻히지 않게 화면의 자리를 그대로 두고 눈 쪽으로 수관의 반지름만큼 당긴다.
+  if (!isOrthographic) mvPosition.xyz *= max(.5, 1. - spread / length(mvPosition.xyz));
+  // 그림자는 줄기 위 수관의 겉에서 읽는다.
+  transformed = vec3(instanceMatrix[0].y / spread, position.y + .5 + instanceMatrix[1].y * spread / (tall * tall), instanceMatrix[2].y / spread);
+  float row = rise < ${rows[1]} ? (rise - ${rows[0]}) / ${(rows[1] - rows[0]).toFixed(2)} : 1. + (rise - ${rows[1]}) / ${(rows[2] - rows[1]).toFixed(2)};
+  row = clamp(row, 0., 1.999);
+  float side = fract(atan(dot(toEye, instanceMatrix[0].xyz), dot(toEye, instanceMatrix[2].xyz)) / 6.2831853) * ${columns}.;
+  treeUv = vec4(position.x + .5, position.y + .5, row, side);
+  treeKindOut = treeKind;
+  float spot = placeHash(own.xz);
+  treeLeaf = mix(leafA[int(treeKind + .5)], leafB[int(treeKind + .5)], spot);
+  treeGrainOut = spot;
+  gl_Position = projectionMatrix * mvPosition;
+  // 전투의 몫은 lodDither 가 정하고, 탐색에서는 모형이 옅어지는 거리에서 나타난다.
+  treeFadeOut = min(treeTankLOD ? 1. : smoothstep(nearTrees.w - ${band.toFixed(2)}, nearTrees.w, distance(heart, cameraPosition)), 1. - smoothstep(treeEnd.w * ${(1 - hold).toFixed(3)}, treeEnd.w, distance(heart, treeEnd.xyz)));
+  if (treeFadeOut <= 0. || lodDither <= -2.) gl_Position = vec4(2., 2., 2., 1.);`;
 const farPixel = `
   // The two nearest sides and the two nearest heights are blended.
   float column = floor(treeUv.w), nextColumn = mod(column + 1., ${columns}.), sideMix = fract(treeUv.w);
@@ -189,15 +217,15 @@ const farPixel = `
     crownPicture += seen * (high == 0 ? 1. - fract(treeUv.z) : fract(treeUv.z));
   }`;
 
-function farMaterial(target, nearTrees, tankLOD, shadow, sharp) {
+function farMaterial(target, nearTrees, tankLOD, shadow, sharp, felled) {
   const material = shadow ? new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ roughness: .95, alphaTest: .36, alphaToCoverage: sharp && !touch, side: THREE.DoubleSide });
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { treePictures: { value: target }, nearTrees: { value: nearTrees }, treeTankLOD: tankLOD, treeEnd, ...palette });
     shader.vertexShader = `attribute float treeKind; varying vec4 treeUv; varying float treeKindOut; uniform vec4 nearTrees; uniform bool treeTankLOD;
-      ${shadow ? '' : `uniform vec4 treeEnd; uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${placeHash}`}
-      ` + shader.vertexShader.replace('#include <project_vertex>', facing(shadow));
+      ${shadow ? '' : `uniform vec4 treeEnd; uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${felled ? 'varying vec2 treeAlong;' : ''} ${placeHash}`}
+      ` + shader.vertexShader.replace('#include <project_vertex>', felled ? lying : facing(shadow));
     shader.fragmentShader = `varying vec4 treeUv; varying float treeKindOut; uniform sampler2D treePictures; ${handOver}
-      ${shadow ? '' : 'varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; uniform float season;'}
+      ${shadow ? '' : `varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${felled ? 'varying vec2 treeAlong;' : ''} uniform float season;`}
       ` + shader.fragmentShader.replace('#include <map_fragment>', shadow
       ? farPixel + 'if (crownPicture.a < .4) discard;'
       : farPixel + `
@@ -209,11 +237,19 @@ function farMaterial(target, nearTrees, tankLOD, shadow, sharp) {
           : treeLeaf * crownParts.r * mix(.85, 1.95, smoothstep(.15, .9, treeUv.y));
         diffuseColor = vec4(diffuseColor.rgb * (crownLeaf + vec3(.30, .25, .20) * crownParts.g), crownPicture.a);`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-        vec2 dome = (vec2(treeUv.x, treeUv.y) - vec2(.5, .56)) * vec2(1.75, 1.7);
+        vec2 dome = (vec2(treeUv.x, treeUv.y) - vec2(.5, .56)) * vec2(1.75, 1.7);${felled ? '\n        dome = vec2(treeAlong.y, -treeAlong.x) * dome.x + treeAlong * dome.y;' : ''}
         normal = normalize(vec3(dome, .52) + (viewMatrix * vec4(0., .34, 0., 0.)).xyz);
         float treeGrain = treeGrainOut - .5;
         ${shadow ? '' : crownTop + snowOn}`);
   };
+  if (felled) { material.name = 'Impostor felledTree'; material.customProgramCacheKey = () => 'felled-tree-pictures'; }
+  return material;
+}
+
+/** 쓰러진 나무 그림의 재질. `target` 은 여섯 수종의 그림이다. */
+export function felledPicture(target) {
+  const material = farMaterial(target, new THREE.Vector4(0, 0, 0, reach), treeMode, false, true, true);
+  instanceDither(material);
   return material;
 }
 
@@ -260,6 +296,7 @@ export function treeKit(renderer) {
       kit.weather.points.removeFromParent();
       kit.weather.dispose();
       for (const { wood, leaves } of models) { wood.dispose(); leaves.dispose(); }
+      kit.felled.dispose();
       drawn++;
       target.dispose();
     },
@@ -267,6 +304,8 @@ export function treeKit(renderer) {
   // One leaf and one bark material a kind, shared by every planting of the kit.
   kit.leaves = models.map((_, kind) => leafMaterial(kind, bareIn(kind, seasonUniform.value) ? twigs : pictures));
   kit.barks = models.map((_, kind) => barkMaterial(kind));
+  // 전투에서 쓰러진 나무가 멀리 있을 때의 그림(battle/felled-trees-view.js).
+  kit.felled = felledPicture(target);
   kits.add(kit);
   return kit;
 }
@@ -319,7 +358,9 @@ function barkMaterial(kind) {
   return material;
 }
 
-const sway = { value: 0 }, treeMode = { value: false };
+const sway = { value: 0 };
+/** 전투에서 참이다. 모형과 그림의 몫을 거리 대신 lodDither 로 정한다. */
+export const treeMode = { value: false };
 // A modelled tree fades out by the dither over the last metres of its reach, where its picture fades in.
 const fadeIn = 'varying float treeFadeIn;\n';
 const fadeVertex = 'uniform bool treeTankLOD;\n' + fadeIn;

@@ -615,6 +615,16 @@ Averages counted in Node on 2026-12-28 with the battle camera turned to eight di
 | Euljiro | Desktop, 34m | 9 / 8,586 / 17,172 | 4.5 / 1,303 / 2,605 | 2 / 64 / 18,688 | 2 / 60 / 17,520 |
 | Woods | Phone, 34m | 3.6 / 26,654 / 53,307 | 12.9 / 5,869 / 11,739 | 48 / 168 / 51,506 | 25.5 / 49 / 15,145 |
 | Woods | Desktop, 34m | 4 / 29,413 / 58,826 | 11.5 / 5,246 / 10,492 | 48 / 432 / 130,624 | 38.3 / 350 / 107,310 |
+- **Felled trees.** They use the distances and margins of standing trees. Within 57m from the camera to the middle of the tree (42m on touch devices) they are models. Beyond that an impostor lays the distant tree picture along the trunk as it appears on the screen. The impostors are one mesh with room for 480 trees allocated at loading, and no new picture is baked. Only trees in the view are put in, and the bounds are worked out while they are put in. A batch is not sent when every 64m cell its trees lie in is hidden by buildings. On leaving for explore mode all of them stay in both forms, and the shader chooses by the distance from the camera. Models cast the shadows. [Drawing](../../game-map/src/battle/felled-trees-view.js) · [Test](../../game-map/src/felled-trees-view.test.js)
+
+Draw calls / instances / triangles counted the same way after a 600m drive along Euljiro felled 75 street trees.
+
+| Device and view | Before | After |
+| --- | ---: | ---: |
+| Phone, 34m | 3 / 67 / 20,092 | 3 / 41 / 4,939 |
+| Phone, 185m high | 2 / 79 / 23,068 | 1 / 39 / 78 |
+| Desktop, 34m | 2.5 / 57 / 16,904 | 3 / 41 / 8,493 |
+
 - **Seasonal particles.** One batch of up to 648 points, with 1 draw call (only at close camera range in spring, fall, and winter).
 - **Changing seasons.** Only uniforms change. When entering or leaving winter, the map rebakes the distant tree texture once and redraws the shadow map once.
 
