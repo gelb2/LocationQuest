@@ -1,12 +1,14 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
-// 완성된 웹 빌드 여러 벌을 앱의 묶음 하나로 만든다. 내용이 같은 파일은 한 벌만 담고, 판마다 주소와 파일을 잇는 표를 적는다.
+// 완성된 웹 빌드 여러 벌을 앱의 묶음 하나로 만든다. 내용이 같은 파일은 한 벌만 담고, 판마다 주소와 파일을 잇는 표를 적는다. 화면에 보이는 이름은 여기서 앱의 이름으로 바꾼다.
 // node ios/scripts/pack.mjs --builds=y70=폴더,h5=폴더 --files=앞서 잰 판의 파일 목록.json,… [--around=2]
 import { createHash } from 'node:crypto';
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { named } from '../../scripts/app-name.mjs';
 import { visitorAnswer } from '../../verification/cheat/serve.mjs';
 import { direct, options, root, web } from './local.mjs';
 
+const nameOf = (bytes, path) => createHash('sha256').update(bytes).digest('hex').slice(0, 24) + extname(path);
 const tileOf = path => /(?:^|\/)(-?\d+_-?\d+)(?=[/.-])/.exec(path)?.[1], big = /^\/game-map\/cities\/seoul\/(?:rest|tiles|buildings\/(?:tiles|meshes))\//;
 
 /** 앞서 잰 판이 부른 서울 조각과 그 둘레 `around` 칸. */
@@ -29,7 +31,7 @@ export function wanted(at, tiles, asked) {
 /** `game-mode` 는 이어 둔 폴더(심볼릭 링크)일 수 있어 따라간다. */
 export function walk(folder, tell) { for (const name of readdirSync(folder).sort()) { const path = join(folder, name), found = statSync(path); if (found.isDirectory()) walk(path, tell); else tell(path, found.size); } }
 
-/** 판마다 표를 만들고, 처음 보는 내용만 `keep(주소, 원본, 묶음 속 이름, 크기)` 로 넘긴다. */
+/** 판마다 표를 만들고, 처음 보는 내용만 `keep(주소, 원본, 묶음 속 이름, 크기, 이름을 바꾼 글)` 로 넘긴다. 바꿀 이름이 없으면 끝의 값이 없다. */
 export function gather(builds, choose, keep) {
   const seen = new Set(), lists = {};
   for (const [name, folder] of Object.entries(builds)) {
@@ -40,9 +42,9 @@ export function gather(builds, choose, keep) {
       walk(base, (path, size) => {
         const at = '/' + part + path.slice(base.length);
         if (!choose(at)) return;
-        const file = createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 24) + extname(path);
+        const plain = readFileSync(path), bytes = named(at, plain), file = nameOf(bytes, path);
         list[at] = file;
-        if (!seen.has(file)) { seen.add(file); keep(at, path, file, size); }
+        if (!seen.has(file)) { seen.add(file); keep(at, path, file, size, bytes === plain ? undefined : bytes); }
       });
     }
   }
@@ -63,13 +65,13 @@ function pack(args) {
   rmSync(web, { recursive: true, force: true });
   mkdirSync(join(web, 'files'), { recursive: true }); mkdirSync(join(web, 'builds'));
   let count = 0, bytes = 0;
-  const sizes = {}, lists = gather(builds, at => wanted(at, tiles, asked), (at, from, file, size) => { copyFileSync(from, join(web, 'files', file), constants.COPYFILE_FICLONE); count++; bytes += size; const key = at.split('/').slice(1, 5).join('/'); sizes[key] = (sizes[key] ?? 0) + size; });
+  const sizes = {}, lists = gather(builds, at => wanted(at, tiles, asked), (at, from, file, size, text) => { const to = join(web, 'files', file); if (text) writeFileSync(to, text); else copyFileSync(from, to, constants.COPYFILE_FICLONE); count++; bytes += size; const key = at.split('/').slice(1, 5).join('/'); sizes[key] = (sizes[key] ?? 0) + size; });
   // 홈 화면 아이콘처럼 사이트의 맨 위에 있는 파일은 모든 판이 함께 쓴다.
   for (const at of asked) {
     const from = join(root, 'public', at);
     if (/^\/game-(?:map|mode)\//.test(at) || !existsSync(from) || !statSync(from).isFile()) continue;
-    const file = createHash('sha256').update(readFileSync(from)).digest('hex').slice(0, 24) + extname(from);
-    copyFileSync(from, join(web, 'files', file));
+    const text = named(at, readFileSync(from)), file = nameOf(text, from);
+    writeFileSync(join(web, 'files', file), text);
     for (const list of Object.values(lists)) list[at] = file;
   }
   for (const [name, list] of Object.entries(lists)) { writeFileSync(join(web, 'builds', name + '.json'), JSON.stringify(list)); console.log(name, Object.keys(list).length + '개'); }

@@ -4,6 +4,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { ios } from '../../scripts/app-name.mjs';
 import { direct, local, options, own, root, run, web } from './local.mjs';
 import { buildIn, products, project } from './xcode.mjs';
 
@@ -19,7 +20,7 @@ function build(kind) {
   const { folder, signed, destination, more } = kinds[kind];
   if (!existsSync(join(web, 'builds.json'))) throw new Error('묶음이 없습니다. 먼저 pack.mjs 를 실행하세요.');
   writeFileSync(join(own, 'local.xcconfig'), signed ? `DEVELOPMENT_TEAM = ${local().team}\n` : '');
-  run('xcodegen', ['generate', '--quiet', '--spec', join(root, 'ios/project.yml'), '--project', own, '--project-root', own], { env: { ...process.env, LQ_IOS: join(root, 'ios') } });
+  run('xcodegen', ['generate', '--quiet', '--spec', join(root, 'ios/project.yml'), '--project', own, '--project-root', own], { env: { ...process.env, LQ_IOS: join(root, 'ios'), LQ_APP_ID: ios.trial.id, LQ_APP_NAME: ios.trial.name } });
   if (signed) { if (!buildIn(kind)) process.exitCode = 1; return; }
   const log = join(own, `build-${kind}.log`), { status, stdout, stderr } = spawnSync('xcodebuild', ['-project', project, '-scheme', 'LQCheat', '-configuration', 'Release', '-destination', destination, '-derivedDataPath', folder, ...more, 'build'], { encoding: 'utf8', maxBuffer: 1 << 28 });
   writeFileSync(log, stdout + stderr);

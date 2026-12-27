@@ -66,3 +66,15 @@ test('지도 페이지의 줄 간격과 단추 모양이 오프닝에 새지 않
   const page = (await Promise.all(['style.css', 'chrome.css'].map(name => readFile(new URL('./' + name, import.meta.url), 'utf8')))).join('\n');
   for (const [, name] of (await read('parts.js')).matchAll(/classList\.toggle\('([\w-]+)'/g)) assert.ok(!new RegExp(`(^|[\\s,>{}])\\.${name}(?![\\w-])`, 'm').test(page), name);
 });
+
+test('마지막 제목은 앱의 이름이고, 휴대폰과 태블릿의 가로 화면에서 한 줄에 든다', async () => {
+  const [, title] = /class="end-title">([^<]*)</.exec(await read('markup.js'));
+  assert.equal(title, 'ARGOS: SEOUL BREACH');
+  const [, least, share, most, gap] = /\.end-title \{ font-size: clamp\((\d+)px, ([\d.]+)cqw, (\d+)px\);[^}]*letter-spacing: ([\d.]+)em;/.exec(await read('opening.css')).map(Number);
+  // 글자만의 폭(글자 크기의 배수). 애플 시스템 글꼴 Black 은 12.0, 대신 잡힐 수 있는 글꼴 가운데 가장 넓은 Arial Black 은 13.4 다.
+  // 가운데에 놓이므로 양옆에 카메라 구멍을 피할 68px 씩을 남긴다.
+  for (const [width, side] of [[667, 0], [844, 47], [956, 68], [1133, 0], [1180, 0], [1366, 0], [1920, 0]]) {
+    const size = Math.min(most, Math.max(least, width * share / 100)), wide = size * (13.4 + title.length * gap);
+    assert.ok(wide < width - 2 * side, `${width}px 화면에서 ${wide.toFixed(0)}px`);
+  }
+});

@@ -1,8 +1,8 @@
 # 정본: ../design/BATTLE-CANON.md 치트 검증판
 # 아이폰·아이패드 공용 시험 앱. `node ios/scripts/build.mjs` 가 .local-data/ios 에 Xcode 프로젝트를 만들고 굽는다.
+# 앱의 이름(LQ_APP_NAME)과 번들 ID(LQ_APP_ID)는 scripts/app-name.mjs 에서 정하고 build.mjs 가 넘긴다. LQCheat 은 프로젝트와 실행 파일의 내부 이름이다.
 name: LQCheat
 options:
-  bundleIdPrefix: com.gelb2.locationquest
   deploymentTarget:
     iOS: '17.0'
   createIntermediateGroups: false
@@ -33,12 +33,12 @@ targets:
     settings:
       base:
         PRODUCT_NAME: LQCheat
-        PRODUCT_BUNDLE_IDENTIFIER: com.gelb2.locationquest.validation
+        PRODUCT_BUNDLE_IDENTIFIER: ${LQ_APP_ID}
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: '1,2'
         SWIFT_VERSION: '5.0'
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_CFBundleDisplayName: LQ 치트
+        INFOPLIST_KEY_CFBundleDisplayName: ${LQ_APP_NAME}
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIRequiresFullScreen: YES
         INFOPLIST_KEY_UIStatusBarHidden: YES

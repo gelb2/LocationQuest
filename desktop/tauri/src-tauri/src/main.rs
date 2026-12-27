@@ -9,6 +9,9 @@ mod progress;
 mod validation;
 mod web;
 
+// 앞 이름으로 깐 앱의 번들 ID. 그 저장 폴더는 읽기만 한다.
+const FORMER: &str = "com.gelb2.locationquest";
+
 struct Desktop {
     web: PathBuf,
     progress: progress::Progress,
@@ -33,6 +36,11 @@ fn fullscreen(app: &tauri::AppHandle) -> tauri::http::Response<Vec<u8>> {
 }
 
 fn main() {
+    let mut context: tauri::Context = tauri::generate_context!();
+    // 파일 이름에는 쌍점을 쓰지 못한다. 메뉴의 앱 정보와 오류 글에는 창 제목의 이름을 쓴다.
+    let title = context.config().app.windows[0].title.clone();
+    context.package_info_mut().name = title.clone();
+
     tauri::Builder::default()
         // 이름이 tauri 인 처리기를 등록하면 묶인 자원 대신 이것이 앱 안 주소에 답한다.
         .register_asynchronous_uri_scheme_protocol("tauri", |context, request, responder| {
@@ -60,6 +68,11 @@ fn main() {
         })
         .setup(|app| {
             let folder = app.path().app_data_dir()?.join("progress");
+            // 앞 이름의 진행 기록을 처음 켤 때 한 번 옮겨 적는다. 옮기지 못해도 게임은 연다.
+            if !cfg!(feature = "validation") {
+                let former = app.path().data_dir()?.join(FORMER).join("progress");
+                let _ = progress::inherit(&former, &folder);
+            }
             #[cfg(feature = "validation")]
             let folder = validation::progress(app, folder)?;
             app.manage(Desktop {
@@ -69,8 +82,8 @@ fn main() {
             open(app)?;
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("LocationQuest 창을 열지 못했습니다.");
+        .run(context)
+        .unwrap_or_else(|error| panic!("{title} 창을 열지 못했습니다: {error}"));
 }
 
 /// 설정에 적힌 창 하나를 연다. 서울 지도 밖의 주소와 새 창은 열지 않는다.

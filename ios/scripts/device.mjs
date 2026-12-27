@@ -4,6 +4,7 @@
 import { spawn } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { named } from '../../scripts/app-name.mjs';
 import { built } from './build.mjs';
 import { app, direct, local, options, over, own, run } from './local.mjs';
 import { launchOnMac } from './mac.mjs';
@@ -76,8 +77,9 @@ export function stop(name) {
 function code(name, build, folder) {
   const from = join(own, 'code'), to = join(from, 'web', build, 'game-map'), map = join(resolve(folder), 'game-map'), udid = simulator(name);
   rmSync(from, { recursive: true, force: true }); mkdirSync(join(to, 'assets'), { recursive: true });
-  for (const each of readdirSync(map)) if (/\.(?:html|js|json|css)$/.test(each)) cpSync(join(map, each), join(to, each));
-  for (const each of readdirSync(join(map, 'assets'))) if (/\.(?:js|css)$/.test(each)) cpSync(join(map, 'assets', each), join(to, 'assets', each));
+  const put = each => writeFileSync(join(to, each), named(each, readFileSync(join(map, each))));
+  for (const each of readdirSync(map)) if (/\.(?:html|js|json|css)$/.test(each)) put(each);
+  for (const each of readdirSync(join(map, 'assets'))) if (/\.(?:js|css)$/.test(each)) put(join('assets', each));
   if (udid) cpSync(join(from, 'web'), join(sim('get_app_container', udid, app, 'data').trim(), 'Documents/web'), { recursive: true });
   else control('device', 'copy', 'to', '--quiet', '--device', device(name), '--domain-type', 'appDataContainer', '--domain-identifier', app, '--source', join(from, 'web'), '--destination', 'Documents/web', '--remove-existing-content', 'true');
   rmSync(from, { recursive: true });

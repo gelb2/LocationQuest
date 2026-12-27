@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { desktop } from '../../../scripts/app-name.mjs';
 import { launchGameChrome } from '../../../verification/cheat/chrome.mjs';
 import { nativeFrame } from '../../../verification/cheat/native-frame.mjs';
 import { sample } from './watch.mjs';
@@ -56,7 +57,7 @@ for (const signal of ['SIGTERM', 'SIGINT', 'SIGALRM']) process.once(signal, () =
 
 const save = join(out, 'script.js'); writeFileSync(save, text);
 if (engine === 'app') {
-  const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', sandbox ? 'LocationQuest Sandbox Measure.app' : cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
+  const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', desktop({ sandbox, cheat, measure: !cheat }).name + '.app'), log = join(out, 'events.ndjson');
   if (!existsSync(app)) throw new Error('앱이 없습니다. ' + app);
   for (const part of ['game-map/home.html', 'game-map/index.html', 'game-mode/audio/sounds.json', ...cheat ? ['game-map/cheat-wall.js'] : []]) {
     if (!existsSync(join(app, 'Contents/Resources/web', part))) throw new Error('앱에 파일이 없습니다. ' + part);
