@@ -1,8 +1,8 @@
 // 정본: [성능 예산과 시뮬레이터 회차](../../design/RENDERING-STRATEGY-CANON.md#성능-예산과-시뮬레이터-회차)
 // 시뮬레이터 회차의 판정과 표. 파일을 읽지 않는 셈만 둔다. 예산은 budget.mjs, 배수는 scale.mjs 에 있고 회차는 ios/scripts/round.mjs 가 돌린다.
-import { judge, items as budgets, phone } from './budget.mjs';
+import { itemsAt, judge, phone, redrawn } from './budget.mjs';
 import { busiest, median } from './middle.mjs';
-import { onDevice, scales, slowest } from './scale.mjs';
+import { onDevice, redrawOf, scales, slowest } from './scale.mjs';
 
 const keys = ['main', 'webgl', 'gpu'], whole = part => keys.every(key => Number.isFinite(part?.[key]) && part[key] > 0);
 /** 맥에서 잰 항목의 몫 셋({ value, low })을 기기의 { ms, low } 로 바꾼다. 셋은 따로 돌린 회차의 값이라 흔들린 폭을 제곱해 더한다. */
@@ -18,12 +18,12 @@ export const sectionsOver = (id, laps) => (laps[0] ?? []).map(({ name }, i) => {
   const ms = good.length ? median(good.map(part => onDevice(scales[id], part))) : null;
   return { name, ...Object.fromEntries([...keys, 'calls', 'triangles'].map(key => [key, middle(key)])), ms, over: ms === null ? null : Math.max(0, ms - phone.line), holes: each.length - good.length };
 });
-/** `laps` 는 바퀴마다 여섯 구간의 맥 값, `parts` 는 항목 → 기기의 { ms, low } 다. 못 잰 칸이 하나라도 있으면 합격이 아니다. */
-export function verdictOf(id, laps, parts = {}, { river = false } = {}) {
+/** `laps` 는 바퀴마다 여섯 구간의 맥 값, `parts` 는 항목 → 기기의 { ms, low }, `redraw` 는 그림자를 다시 그린 장에 더 든 맥의 { main, webgl, gpu } 다. 못 잰 칸이 하나라도 있으면 합격이 아니다. */
+export function verdictOf(id, laps, parts = {}, { river = false, redraw } = {}) {
   const sections = sectionsOver(id, laps), full = laps.length > 0 && laps.every(lap => lap.length === 6 && lap.every(whole)), missing = sections.filter(({ holes }) => holes).map(({ name }) => '구간 ' + name);
   if (laps.length < 4) missing.push(`바퀴 ${laps.length}번(네 번이 있어야 한다)`);
-  const told = judge({ total: full ? Math.max(...sections.map(({ ms }) => ms)) : undefined, frame: { calls: busiest(laps, 'calls'), triangles: busiest(laps, 'triangles') }, parts, river });
-  return { sections, slow: sections.filter(({ over }) => over > 0).sort((a, b) => b.over - a.over), parts, over: told.over, warn: told.warn, crowded: told.crowded, missing: [...missing, ...told.missing], runs: full ? laps.map(lap => slowest(scales[id], lap)) : [], pass: told.ok && !missing.length };
+  const told = judge({ total: full ? Math.max(...sections.map(({ ms }) => ms)) : undefined, redraw: redrawOf(scales[id], redraw), frame: { calls: busiest(laps, 'calls'), triangles: busiest(laps, 'triangles') }, parts, river });
+  return { river, spike: told.spike, sections, slow: sections.filter(({ over }) => over > 0).sort((a, b) => b.over - a.over), parts, over: told.over, warn: told.warn, crowded: told.crowded, missing: [...missing, ...told.missing], runs: full ? laps.map(lap => slowest(scales[id], lap)) : [], pass: told.ok && !missing.length };
 }
 /** 장 간격의 p50, p95, p99, 가장 긴 장, 이어서 끊긴 장의 수. `period` 는 화면 주기이고 그 1.5배를 넘으면 끊긴 장이다. 맥에서 잰 값이라 기기의 값으로 읽지 않는다. */
 export function spread(gaps, period = 1000 / 60) {
@@ -39,11 +39,12 @@ export function splitOf(shares) {
   return shares.length ? { rules: mean(each => Object.entries(each).reduce((sum, [name, ms]) => name === draws ? sum : sum + ms, 0)), draws: mean(each => each[draws] ?? 0) } : { rules: null, draws: null };
 }
 
-const cent = (value, digits = 1) => Number.isFinite(value) ? value.toFixed(digits) : '안 잼', count = value => Number.isFinite(value) ? Math.round(value).toLocaleString('en-US') : '안 잼';
+const cent = (value, digits = 1) => Number.isFinite(value) ? value.toFixed(digits) : '안 잼', count = value => Number.isFinite(value) ? (Math.abs(value) < 10 ? Math.round(value * 100) / 100 : Math.round(value)).toLocaleString('en-US') : '안 잼';
 /** 사람이 읽는 표. 넘은 것이 맨 위에 온다. `more` 는 회차에 딸린 것이다: first(첫 바퀴의 구간), split, spread, work95(바퀴마다의 p95 가운데 가장 큰 메인 계산), mixing(화면 합성의 GPU), tracing. */
-export function sheetOf(id, { sections, slow, parts, over, warn, crowded, missing, runs, pass }, { first, split, spread: gaps, work95, mixing, tracing = [] } = {}) {
+export function sheetOf(id, { river, spike, sections, slow, parts, over, warn, crowded, missing, runs, pass }, { first, split, spread: gaps, work95, mixing, tracing = [] } = {}) {
   const lines = [`${scales[id].name}(시뮬레이터 환산): ${pass ? '합격' : '불합격'}${runs.length ? `, 가장 느린 구간 초당 ${cent(median(runs))}장` : ''}`];
   for (const row of slow) lines.push(`- 구간 ${row.name}: ${cent(row.ms)}ms, 예산 ${cent(phone.line)}ms보다 ${cent(row.over)}ms 넘음`);
+  if (spike?.by > 0) lines.push(`- 그림자를 다시 그린 장: 가장 느린 구간에서 ${cent(spike.ms)}ms, 예산 ${cent(phone.line)}ms보다 ${cent(spike.by)}ms 넘음`);
   for (const row of over) lines.push(`- 항목 ${row.name}: ${cent(row.ms, 2)}ms, 예산 ${cent(row.budget)}ms보다 ${cent(row.by, 2)}ms 넘음`);
   for (const row of crowded) lines.push(`- ${row.name} ${row.what}: ${count(row.count)}, 상한 ${count(row.budget)}보다 ${count(row.by)} 많음`);
   for (const row of warn) lines.push(`- 경고 ${row.name}: ${cent(row.ms, 2)}ms, 예산 ${cent(row.budget)}ms보다 ${cent(row.by, 2)}ms 크지만 잰 오차 안`);
@@ -54,7 +55,9 @@ export function sheetOf(id, { sections, slow, parts, over, warn, crowded, missin
   if (split) lines.push(`맥 메인 스레드의 한 장: 게임 규칙 ${cent(split.rules, 2)}ms, 그리기 명령 ${cent(split.draws, 2)}ms`);
   if (work95 !== undefined) lines.push(`맥 메인 스레드 계산의 p95: ${cent(work95)}ms(바퀴마다의 p95 가운데 가장 큰 값)`);
   if (mixing !== undefined) lines.push(`화면을 합치는 프로세스의 GPU: 한 장 ${cent(mixing, 2)}ms(게임의 GPU 에 넣지 않음)`);
-  lines.push('', '| 항목 | 예산 ms | 환산한 값 ms | 넘은 ms | 드로우콜 / 상한 | 트리스 / 상한 |', '| --- | --- | --- | --- | --- | --- |', ...budgets.map(({ name, ids, ms: limit, ...caps }) => { const counts = key => count(ids.reduce((sum, each) => sum + (parts[each]?.[key] ?? NaN), 0)) + ' / ' + (caps[key] ? count(caps[key]) : '-'); const found = ids.map(each => parts[each]?.ms), ms = found.every(Number.isFinite) ? found.reduce((sum, each) => sum + each, 0) : null; return `| ${name} | ${cent(limit)} | ${ids.every(each => parts[each]?.none) ? '장면에 없음' : cent(ms, 2)} | ${ms === null ? '' : cent(Math.max(0, ms - limit), 2)} | ${counts('calls')} | ${counts('triangles')} |`; }));
+  lines.push('', '| 항목 | 예산 ms | 환산한 값 ms | 넘은 ms | 드로우콜 / 상한 | 트리스 / 상한 |', '| --- | --- | --- | --- | --- | --- |', ...itemsAt(river).map(({ name, ids, ms: limit, ...caps }) => { const counts = key => count(ids.reduce((sum, each) => sum + (parts[each]?.[key] ?? NaN), 0)) + ' / ' + (caps[key] ? count(caps[key]) : '-'); const found = ids.map(each => parts[each]?.ms), ms = found.every(Number.isFinite) ? found.reduce((sum, each) => sum + each, 0) : null; return `| ${name} | ${cent(limit)} | ${ids.every(each => parts[each]?.none) ? '장면에 없음' : cent(ms, 2)} | ${ms === null ? '' : cent(Math.max(0, ms - limit), 2)} | ${counts('calls')} | ${counts('triangles')} |`; }));
+  const { share, whole } = parts.shadow ?? {};
+  lines.push('', Number.isFinite(share) ? `서 있는 것의 그림자를 다시 그린 장: 100장 가운데 ${cent(share * 100, 2)}장(${redrawn.share * 100}장보다 적어야 함)${share > 0 ? `, 드로우콜 ${count(whole?.calls)} / ${count(redrawn.calls)}, 트리스 ${count(whole?.triangles)} / ${count(redrawn.triangles)}, 가장 느린 구간에서 다시 그리면 ${cent(spike?.ms)}ms / ${cent(phone.line)}ms` : ''}` : '서 있는 것의 그림자를 다시 그린 장: 안 잼');
   if (gaps) lines.push('', `맥에서 잰 장 간격 ${count(gaps.frames)}장: p50 ${cent(gaps.p50)}, p95 ${cent(gaps.p95)}, p99 ${cent(gaps.p99)}, 가장 긴 장 ${cent(gaps.max)}ms, 이어서 끊긴 장 ${gaps.streak}장`);
   if (tracing.length) lines.push('추적기를 붙였을 때 한 장의 메인 계산: ' + tracing.map(({ name, cpu }) => `${name} ${cent(cpu, 2)}ms`).join(', '));
   return lines.join('\n');
@@ -62,5 +65,5 @@ export function sheetOf(id, { sections, slow, parts, over, warn, crowded, missin
 /** 같은 난수, 같은 바퀴로 잰 두 판의 차이. 구간과 항목마다 늘어난 기기 ms 다. */
 export function addedOf(id, before, now) {
   const row = (name, a, b) => `| ${name} | ${cent(a, 2)} | ${cent(b, 2)} | ${Number.isFinite(a) && Number.isFinite(b) ? (b - a > 0 ? '+' : '') + cent(b - a, 2) : '안 잼'} |`;
-  return ['| 견줌 | 앞 판 ms | 이 판 ms | 늘어난 ms |', '| --- | --- | --- | --- |', ...now.sections.map((each, i) => row('구간 ' + each.name, before.sections[i]?.ms, each.ms)), ...budgets.map(({ name, ids }) => { const of = ({ parts }) => ids.reduce((sum, each) => sum + (parts[each]?.ms ?? NaN), 0); return row(name, of(before), of(now)); })].join('\n');
+  return ['| 견줌 | 앞 판 ms | 이 판 ms | 늘어난 ms |', '| --- | --- | --- | --- |', ...now.sections.map((each, i) => row('구간 ' + each.name, before.sections[i]?.ms, each.ms)), ...itemsAt(now.river).map(({ name, ids }) => { const of = ({ parts }) => ids.reduce((sum, each) => sum + (parts[each]?.ms ?? NaN), 0); return row(name, of(before), of(now)); })].join('\n');
 }

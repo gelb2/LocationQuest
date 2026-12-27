@@ -1,7 +1,7 @@
 // 정본: [시뮬레이터 값을 기기 값으로 바꾸는 법](../../design/RENDERING-STRATEGY-CANON.md#시뮬레이터-값을-기기-값으로-바꾸는-법)
 // 맥(M4 Pro)의 시뮬레이터에서 잰 한 장의 시간을 기기의 한 장으로 바꾼다. 파일을 읽지 않는 셈만 둔다.
 import { judge } from './budget.mjs';
-import { busiest } from './middle.mjs';
+import { busiest, median } from './middle.mjs';
 
 /** 배수의 기준이 되는 맥. 다른 맥에서 잰 값에는 이 배수를 쓰지 않는다. */
 export const bench = { chip: 'Apple M4 Pro', cores: 12, gpuCores: 16 };
@@ -19,6 +19,8 @@ export const shortfall = .2;
  * 열이 오른 아이폰에서는 셋이 거의 차례로 이어져, 가장 큰 것 하나가 아니라 합이 한 장의 시간과 맞는다. 메인이 WebGL 을 기다린 시간은 `webgl` 과 `gpu` 에 이미 들어 있다.
  */
 export const onDevice = ({ cpu, gpu: chip }, { main, webgl, gpu }) => cpu * (main + webgl) + chip * gpu;
+/** 그림자를 다시 그린 장에 더 든 맥의 ms 셋을 기기의 ms 로 바꾼다. 못 잰 칸이 있으면 undefined 다. 흔들려 음수로 나온 칸은 0으로 본다. */
+export const redrawOf = (scale, extra) => ['main', 'webgl', 'gpu'].every(key => Number.isFinite(extra?.[key])) ? onDevice(scale, Object.fromEntries(['main', 'webgl', 'gpu'].map(key => [key, Math.max(0, extra[key])]))) : undefined;
 /** 셈이 짧게 맞힌 만큼을 더한 한 장(ms). 판정에는 이 값만 쓴다. */
 export const judged = (scale, part) => onDevice(scale, part) / (1 - shortfall);
 const tenth = value => Math.round(value * 10) / 10, good = value => Number.isFinite(value) && value > 0;
@@ -41,10 +43,12 @@ export function judgeScaled(no, at, { check, verdict }, raw) {
   if ((raw.river === true) !== river || raw.place !== spots[river ? 'river' : 'city']) no(at, `${river ? '한강 옆' : '도심'}에서 재지 않음(${raw.place})`);
   if (scaled.rounds.length !== raw.runs?.length) no(at, '회차의 수가 다름');
   if (verdict !== 'pass') return;
-  const { over, crowded, missing } = judge({ total: 0, frame: { calls: busiest(scaled.rounds, 'calls'), triangles: busiest(scaled.rounds, 'triangles') }, parts: raw.parts, river });
+  const each = scaled.rounds.map(lap => lap.map(part => onDevice(scale, part))), worst = each[0]?.length ? Math.max(...each[0].map((_, i) => median(each.map(lap => lap[i])))) : NaN;
+  const { over, crowded, missing, spike } = judge({ total: worst, redraw: redrawOf(scale, scaled.redraw), frame: { calls: busiest(scaled.rounds, 'calls'), triangles: busiest(scaled.rounds, 'triangles') }, parts: raw.parts, river });
   if (river && raw.parts?.water?.none) no(at, '한강 옆 회차인데 물이 장면에 없음');
   if (Object.entries(raw.parts ?? {}).some(([name, part]) => part.none && name !== 'water')) no(at, '물이 아닌 항목을 장면에 없다고 적음');
   if (missing.length) no(at, `항목을 재지 않았는데 통과로 적음: ${missing.join(', ')}`);
   if (over.length) no(at, `예산을 넘긴 항목이 있는데 통과로 적음: ${over.map(({ name }) => name).join(', ')}`);
+  if (spike?.by > 0) no(at, `그림자를 다시 그린 장이 예산보다 ${spike.by}ms 긴데 통과로 적음`);
   if (crowded.length) no(at, `드로우콜이나 트리스가 상한을 넘었는데 통과로 적음: ${crowded.map(({ name, what }) => name + ' ' + what).join(', ')}`);
 }

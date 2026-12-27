@@ -1,0 +1,109 @@
+// 정본: [모든 오브젝트의 네 조건](../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
+// 멀어서 작게 보이는 적과 잔해가 그림판 한 묶음으로 바뀌는지, 끊기거나 겹치지 않고 바뀌는지 본다. 찍은 그림은 대역이다.
+import assert from 'node:assert/strict';
+import test, { after } from 'node:test';
+import * as T from 'three';
+import { assets, fleet, game, mode, stockAll } from './battle-unit-stock.fixture.mjs';
+import { stride } from './cards/paint.js';
+import { unitLayer } from './shared/unit-layers.js';
+import { lodSeconds, rules } from './world-real/lod.js';
+
+const { camera, drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js');
+const all = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec })));
+const made = await stockAll({ cards: true }), { crowd, cards } = made;
+unitDraw.wrecks = unitDraw.enemies = true;
+const shadows = { owe() {}, lay() {} }, undo = made.drawWith(drawn, shadows);
+after(() => { undo(); made.dispose(); });
+
+Object.assign(camera, { fov: 44, aspect: 16 / 9, near: .5, far: 9500 }); camera.updateProjectionMatrix();
+camera.position.set(0, 160, 220); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);
+const units = all.map(({ kind, spec }, i) => {
+  const unit = game.late.takeUnit(kind, spec);
+  unit.root.visible = true; unit.root.position.set(i % 8 * 18 - 63, 1, Math.floor(i / 8) * 18 - 40); unit.root.rotation.y = i;
+  return { kind, spec, unit, copy: made.owner.get(unit.root) };
+});
+const partsOf = ({ unit }) => ['root', 'turretGrp', 'mainRotor', 'upperRotor'].filter(name => unit[name]).length, { mesh } = cards.cards, { array } = mesh.geometry.attributes.cardState.data;
+let time = 10;
+const see = (pixels, wait = 2) => { time += wait; for (const { copy } of units) copy.see(pixels, time, 200); };
+function frame() {
+  drawn.begin();
+  const drawnUnits = crowd.group.children.filter(({ name, visible, geometry, layers }) => visible && layers.isEnabled(unitLayer) && geometry.instanceCount && name !== 'Enemies bars').length;
+  drawn.end();
+  return { models: drawnUnits, cards: mesh.visible ? mesh.geometry.instanceCount : 0 };
+}
+/** 그림판 줄마다 나타난 정도와 그을음. */
+const states = () => Array.from({ length: mesh.geometry.instanceCount }, (_, i) => [array[i * stride + 25], array[i * stride + 26]]);
+
+test('로딩에서 모든 기종의 몸체와 포탑과 회전 날개를 찍어 둔다', () => {
+  for (const { units: [{ copy }], pictured } of crowd.kinds) {
+    assert.deepEqual(pictured.map(({ part }) => part), ['root', 'turretGrp', 'mainRotor', 'upperRotor'].filter(name => copy.made[name]));
+    assert.ok(pictured.every(({ id }) => Number.isInteger(id)));
+  }
+  assert.ok(crowd.kinds.flatMap(({ units: copies }) => copies).every(({ copy }) => copy.carded));
+});
+
+test('79화소보다 작아지면 모형 대신 그림판을 한 번에 그리고, 바뀌는 동안에는 점을 나눠 그린다', () => {
+  const parts = units.reduce((sum, unit) => sum + partsOf(unit), 0);
+  for (let i = 0; i < 4; i++) see(120);
+  const near = frame();
+  assert.ok(near.models > all.length); assert.equal(near.cards, 0);
+  see(60); see(60, lodSeconds * .4);
+  const between = frame();
+  assert.ok(between.models > all.length && between.cards === parts);
+  assert.ok(states().every(([cover]) => Math.abs(cover - .4) < 1e-6));
+  see(60);
+  assert.deepEqual(frame(), { models: 0, cards: parts });
+  assert.ok(states().every(([cover, burnt]) => cover === 1 && burnt === 0));
+  // 돌아올 때는 모형이 나타나는 만큼 그림판의 점을 버린다.
+  see(120); see(120, lodSeconds * .4);
+  assert.equal(frame().cards, parts);
+  assert.ok(states().every(([cover]) => Math.abs(cover + .4) < 1e-6));
+  for (let i = 0; i < 3; i++) see(60);
+});
+
+test('부서진 기체는 같은 묶음에서 그을음으로 그리고, 떨어져 나간 포탑은 제자리에 선다', () => {
+  const [{ kind, unit }] = units, before = frame().cards;
+  assets.applyScorchedWreckMaterials({ root: unit.root, kind, hpGroup: unit.hpGroup });
+  unit.hpGroup.visible = false;
+  assert.equal(frame().cards, before);
+  assert.equal(states().filter(([, burnt]) => burnt === 1).length, partsOf(units[0]));
+  // 숨은 조각은 그리지 않는다.
+  unit.turretGrp.visible = false;
+  assert.equal(frame().cards, before - 1);
+  unit.turretGrp.visible = true;
+});
+
+test('화면 밖이거나 끝을 지난 기체는 그림판도 없다', () => {
+  const before = frame().cards;
+  units[1].unit.root.position.x += 5000;
+  assert.equal(frame().cards, before - partsOf(units[1]));
+  units[1].unit.root.position.x -= 5000;
+  time += 2; units[2].copy.see(12, time, rules.enemy.end.m * 1.1); time += 2; units[2].copy.see(12, time, rules.enemy.end.m * 1.1);
+  assert.equal(frame().cards, before - partsOf(units[2]));
+});
+
+test('항법등과 분사 불꽃은 그림판과 함께 한 번씩만 그린다', () => {
+  for (let i = 0; i < 4; i++) see(60);
+  const jets = units.filter(({ kind }) => kind === 'jet'), helis = units.filter(({ kind }) => kind === 'air');
+  for (const { unit } of helis) unit.navStrobe.visible = true;
+  helis[0].unit.navStrobe.visible = false;
+  drawn.begin();
+  const list = [...scene.children]; drawn.end();
+  const own = [...helis.map(({ unit }) => unit.navStrobe), ...jets.flatMap(({ unit }) => unit.abCones)];
+  assert.ok(own.every(object => !list.includes(object)));
+  const [lights, flames] = ['Impostor enemy lights', 'Impostor enemy flames'].map(name => list.find(object => object.name === name));
+  assert.equal(lights.count, helis.length - 1);
+  assert.equal(flames.count, jets.reduce((sum, { unit }) => sum + unit.abCones.length, 0));
+  // 모아 그린 자리와 굵기가 따로 그리던 것과 같다.
+  const matrix = new T.Matrix4(), tip = new T.Vector3(), other = new T.Vector3(), cones = jets.flatMap(({ unit }) => unit.abCones);
+  cones.forEach((cone, i) => {
+    flames.getMatrixAt(i, matrix); matrix.premultiply(flames.matrixWorld);
+    for (const at of [0, 20]) assert.ok(tip.fromBufferAttribute(flames.geometry.attributes.position, at).applyMatrix4(matrix).distanceTo(other.fromBufferAttribute(cone.geometry.attributes.position, at).applyMatrix4(cone.matrixWorld)) < 1e-3);
+  });
+  assert.ok(mesh.matrixWorld.elements[13] === camera.position.y, '그리는 장의 눈 자리에 놓는다');
+  // 가까워지면 저마다 제 것을 다시 그린다.
+  for (let i = 0; i < 4; i++) see(120);
+  drawn.begin();
+  assert.ok(own.filter(({ visible }) => visible).every(object => scene.children.includes(object))); assert.ok(!lights.visible && !flames.visible);
+  drawn.end();
+});

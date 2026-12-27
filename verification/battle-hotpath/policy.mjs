@@ -56,6 +56,7 @@ const assembly = {
   'battle/strips': 'wireStrips',
   'battle/subject': 'projectSubject',
   'battle/unit-copy': 'copyOf copyOf/copy copyOf/preparePaint',
+  'battle/unit-cards': 'framesOf openUnitCards openUnitCards/glowOf openUnitCards/shoot shotsOf standing', 'battle/unit-glow': 'unitGlow',
   'battle/unit-draw': 'openUnitDraw', 'battle/unit-draw-list': 'unitLists/make unitLists/put unitLists/stand', 'battle/unit-draw-sight': 'sightOf sparesOf', 'battle/unit-draw-bars': 'healthBars', 'battle/unit-draw-paint': 'unitPaints', 'battle/unit-draw-pose': 'poseTable', 'battle/unit-draw-shape': 'joinParts',
   'battle/unit-warm': 'unitWarm',
   'battle/units': 'local',

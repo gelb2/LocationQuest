@@ -15,10 +15,10 @@ const wetAgain = text => text.includes(wetSpot) ? text : text.replace(dryMark, d
 /** 일마다 [재질의 무리, 셰이더 글을 고치는 법]. 고치는 법이 없는 둘은 게임이 만들어 둔 쌍둥이(cover-split.js)를 쓴다. */
 export const cuts = {
   cutEdge: ['ground', text => text.replace(planEdge, '')], cutBoth: ['ground', all], cutOld: ['ground', wetAgain], cutBank: ['bank', all],
-  cutConcrete: ['concrete'], cutWalls: ['walls'], cutWater: ['water', all], cutFar: ['far', all], cutRidge: ['ridge', all],
+  cutConcrete: ['concrete'], cutWalls: ['walls'], cutWater: ['water', all], cutFar: ['far', all],
 };
 const names = Object.keys(cuts), namesOf = Map.groupBy(names, name => cuts[name][0]);
-const byKey = [['gyeongan-ground-surface', 'ground'], ['gyeongan-bank-surface', 'bank'], ['far-ground', 'far'], ['far-bridge', 'far'], ['far-ridge', 'ridge']];
+const byKey = [['gyeongan-ground-surface', 'ground'], ['gyeongan-bank-surface', 'bank'], ['far-ground', 'far'], ['far-bridge', 'far']];
 const byName = new Map([['GyeonganSurveyWater', 'water'], ['Far Han River', 'far']]);
 /** 가림 점묘가 붙었지만 게임이 쌍둥이로 바꾸지 않는 메시. 다리와 고가는 건물 기초와 재질을 함께 쓸 뿐 옅어지는 일이 없고, 담장과 옹벽은 한 묶음이라 cover-split.js 가 나누지 않는다. */
 const coveredFamily = name => name === 'Street walls' ? 'walls' : mapKind(name) === 'bridges' ? 'concrete' : '';
