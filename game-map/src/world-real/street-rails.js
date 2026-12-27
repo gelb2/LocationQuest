@@ -14,6 +14,7 @@ import { GeometryBatch, ownership } from './geometry.js';
 import { bytes, colorBytes, halfSteps } from './small-attributes.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { boxAround } from './street-records.js';
+import { hangWires } from './street-wires.js';
 import { cellSpanSteps } from './part-spans.js';
 import { drain } from './steps.js';
 
@@ -617,17 +618,9 @@ export function* railSteps(group, tally) {
       group.add(sleeper);
     }
   }
-  if (wires?.length) {
-    const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(wires, 3));
-    if (raised && ownership.on) geometry.userData.track = { start: 0, count: wires.length / 3, size: 2 };
-    const material = new THREE.LineBasicMaterial({ name: 'Rail wires', color: '#1b1d1e', transparent: true, depthWrite: false });
-    material.onBeforeCompile = shader => {
-      shader.vertexShader = 'varying float wireAway;\n' + shader.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\nwireAway = isOrthographic ? 1e3 : -mvPosition.z;');
-      shader.fragmentShader = 'varying float wireAway;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a *= .8 * (1. - smoothstep(60., 220., wireAway));\nif (gl_FragColor.a < .02) discard;');
-    };
-    material.customProgramCacheKey = () => 'rail-wires';
-    const mesh = new THREE.LineSegments(geometry, material);
-    mesh.name = trackNames.wires;
-    group.add(mesh);
-  }
+  const strings = [];
+  // 전차선은 토막마다 곧아 두 단계의 선이 같다. 먼 것은 불투명하게 그린다.
+  for (let i = 0; i < (wires?.length ?? 0); i += 6) { const cut = wires.slice(i, i + 6); strings.push({ at: [(cut[0] + cut[3]) / 2, (cut[2] + cut[5]) / 2], near: cut, far: cut }); }
+  hangWires(group, strings, { name: trackNames.wires, color: '#1b1d1e', opacity: .8, fade: [60, 220],
+    mark(geometry) { if (raised && ownership.on) geometry.userData.track = { start: 0, count: geometry.attributes.position.count, size: 2 }; } });
 }

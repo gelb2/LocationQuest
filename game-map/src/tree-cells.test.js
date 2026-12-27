@@ -110,6 +110,14 @@ test('위에서 볼 때는 보는 곳에서 끝을 재고, 옮겨 가는 동안�
   assert.equal(sent(far[0], eye.camera), 0, '보는 곳에서 끝보다 멀다');
 });
 
+test('로딩에서 한 번 그려 보는 카메라에는 멀거나 빈 묶음도 보내 GPU의 준비를 마친다', () => {
+  const { group, far, near } = plant(forest(.05)), eye = eyes(group);
+  eye.look(0, 5000, 0, 0, 0);
+  eye.camera.userData.flightPreparation = true;
+  // 준비하는 쪽이 한 그루만 그리게 해 둔다(tile-warm.js).
+  for (const mesh of [far[0], near[0]]) { mesh.count = 1; assert.equal(sent(mesh, eye.camera), 1); }
+});
+
 test('휴대폰 전투는 화면에 드는 가까운 나무만 모형으로 담고, 모형과 그림의 몫은 늘 하나가 된다', () => {
   const rows = forest(.8), { group, trees, far, near, trunks } = plant(rows), eye = eyes(group), spot = new Vector3(), ball = new Sphere();
   const where = new Map(rows.map(row => [Math.fround(row.x) + ',' + Math.fround(row.z), row])), of = (mesh, i) => where.get(mesh.instanceMatrix.array[i * 16 + 12] + ',' + mesh.instanceMatrix.array[i * 16 + 14]);

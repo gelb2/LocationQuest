@@ -75,6 +75,7 @@ function poolOf(group, { wood, leaves }, bark, leaf, capacity) {
     let count = -1;
     // 담은 나무가 선 칸이 모두 건물에 가렸으면 이번 그림에서는 보내지 않는다. 그림자는 그대로 드리운다.
     mesh.onBeforeRender = (renderer, scene, camera) => {
+      if (camera.userData.flightPreparation) return;
       const { elements: e } = group.matrixWorld, x = e[12], y = e[13], z = e[14];
       for (let i = 0; i < pool.held; i++) {
         const cell = cells[i];

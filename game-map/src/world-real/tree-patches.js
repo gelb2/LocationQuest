@@ -144,6 +144,8 @@ export function* pictureSteps(group, { trees, patches }, { material, shade, pain
     let dropped = false;
     // 그림자는 화면 밖의 나무도 드리우므로 묻지 않는다. 세 그리개는 그림자에서 이 함수를 부르지 않는다.
     mesh.onBeforeRender = (renderer, scene, camera) => {
+      // 로딩에서 한 번 그려 보는 카메라에는 그대로 보낸다. 빠지면 GPU의 준비가 첫 전투 그림으로 밀린다.
+      if (camera.userData.flightPreparation) return;
       aim(camera, far.battle);
       if (seen(patch, camera, group.matrixWorld.elements)) return;
       dropped = true;
