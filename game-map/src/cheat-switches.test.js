@@ -107,13 +107,13 @@ test('셰이더 글만 바꾸는 항목은 보낼 때만 재질을 바꾸고, �
   const { switches, sent, send, renderer, plain } = opened(t), live = switches.open(), ground = mesh('', map);
   t.after(() => ground.removeFromParent());
   ground.geometry.userData.pooled = true;
-  ground.material.customProgramCacheKey = () => 'far-ridge';
+  ground.material.customProgramCacheKey = () => 'far-ground';
   live.look(); live.counts();
-  live.set(['far.ridgeCut']); send(ground);
-  assert.deepEqual([live.counts().acts, sent.length], [{ cutRidge: 1 }, 1]);
-  assert.throws(() => live.set(['far.ridgeCut', 'far.far']), /함께 켤 수 없는 스위치 far\.ridgeCut와 far\.far/);
+  live.set(['far.farCut']); send(ground);
+  assert.deepEqual([live.counts().acts, sent.length], [{ cutFar: 1 }, 1]);
+  assert.throws(() => live.set(['far.farCut', 'far.far']), /함께 켤 수 없는 스위치 far\.farCut와 far\.far/);
   send(ground);
-  assert.deepEqual(live.counts().acts, { cutRidge: 1 }, '거절하면 앞의 상태 그대로');
+  assert.deepEqual(live.counts().acts, { cutFar: 1 }, '거절하면 앞의 상태 그대로');
   switches.close();
   assert.deepEqual([renderer.renderBufferDirect === plain.renderBufferDirect, renderer.render === plain.render], [true, true]);
 });

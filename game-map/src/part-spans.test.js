@@ -251,7 +251,7 @@ test('해의 그림자는 GPU가 버리는 쪽만 빼서, 어느 쪽에서 비�
   for (const [name, mesh, lit, less] of cases) for (const [turn, height] of [[.3, 20], [1.4, 150], [2.9, 40], [4.4, 90]]) {
     const sun = new THREE.OrthographicCamera(-130, 130, 130, -130, 1, 600), { attributes: { position }, index, userData: { spans } } = mesh.geometry;
     sun.position.set(30 + Math.cos(turn) * 100, 5 + height, 30 + Math.sin(turn) * 100); sun.lookAt(box); sun.updateMatrixWorld();
-    const drawn = chooseSpans(spans, mesh.matrixWorld, sun, 2048, starts, counts, undefined, 0, undefined, shadowPixels, undefined, undefined, lit), some = [];
+    const drawn = chooseSpans(spans, mesh.matrixWorld, sun, 2048, starts, counts, undefined, 0, undefined, shadowPixels, undefined, undefined, undefined, lit), some = [];
     for (let i = 0; i < drawn; i++) some.push(...index.array.subarray(starts[i], starts[i] + counts[i]));
     assert.equal(some.length < index.count, less, `${name}: 뺀 것이 있는가`);
     const shape = list => new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', position).setIndex(list), new THREE.MeshBasicMaterial({ side: lit })), [all, picked] = [shape([...index.array]), shape(some)];
@@ -278,7 +278,7 @@ test('그림자는 모든 기기에서 같은 텍셀 폭으로 좁은 면을 빼
   // 2,048텍셀에 260m면 한 텍셀이 12.7cm다. 5cm 살은 빠지고 벽은 남는다.
   const { packed } = pack(), { spans } = packed.geometry.userData, starts = new Int32Array(256), counts = new Int32Array(256), above = eye(0, 0);
   const thin = new THREE.OrthographicCamera(-130, 130, 130, -130, 1, 900); thin.position.set(0, 300, 1); thin.lookAt(0, 0, 0); thin.updateMatrixWorld();
-  const total = pixels => { chooseSpans(spans, packed.matrixWorld, thin, 2048, starts, counts, undefined, 0, undefined, pixels, undefined, undefined, THREE.DoubleSide); return spans.total; };
+  const total = pixels => { chooseSpans(spans, packed.matrixWorld, thin, 2048, starts, counts, undefined, 0, undefined, pixels, undefined, undefined, undefined, THREE.DoubleSide); return spans.total; };
   assert.ok(total(shadowPixels) > 0 && total(shadowPixels) < total(0));
   assert.equal(narrowest(above, false), 0, '위에서 보는 데스크톱 지도의 직교 카메라는 그대로다');
 });
@@ -353,7 +353,7 @@ test('먼 기와지붕은 가까운 지붕과 상자가 같고, 구간마다 둘
   const cast = (spans, half, lit) => {
     const sun = new THREE.OrthographicCamera(-half, half, half, -half, 1, 900);
     sun.position.set(150, 400, 200); sun.lookAt(150, 0, 0); sun.updateMatrixWorld();
-    chooseSpans(spans, near.matrixWorld, sun, 2048, starts, counts, undefined, 0, undefined, 2, undefined, undefined, lit);
+    chooseSpans(spans, near.matrixWorld, sun, 2048, starts, counts, undefined, 0, undefined, 2, undefined, undefined, undefined, lit);
     return spans.total;
   };
   assert.ok(cast(a, 400) > 0, '위에서 보는 직교 카메라에는 가까운 지붕을 보낸다');

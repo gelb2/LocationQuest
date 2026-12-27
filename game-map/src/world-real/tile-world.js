@@ -1074,7 +1074,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     reach.aim(target, drawn);
     drawBuildingCover(camera, hiders.faces, hiders.choose(camera, tiles.values(), reach.holds, cover?.region, target, narrowest(camera), film.picture.height));
     film.reach(camera.userData.mapAerial && far ? far.reach : end, end);
-    far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, battle: fighting });
+    far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, seconds, battle: fighting });
     han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, seconds, camera.userData.mapHeight);
     landmarksFar?.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown, above || !far ? 0 : end);
     film.far(shown && above ? far.reach : 0, onGround && far ? far.ridgeReach : 0);

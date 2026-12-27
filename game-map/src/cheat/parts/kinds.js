@@ -20,7 +20,7 @@ export const kinds = {
 /** 전투 장면의 이름. 묶음이나 재질의 이름이 이 꼴로 시작하면 그 종류다. */
 const battleNames = [
   // 적과 잔해를 기종별로 묶은 메시. 그림자는 둘이 한 메시라 끌 때 그리는 쪽에서 뺀다(battle/unit-draw.js 의 hidden).
-  ['enemies', /^Enemies /], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/],
+  ['enemies', /^(Enemies |Impostor enemy)/], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/],
   ['dust', /^Battle dust/], ['grit', /^Battle grit/], ['flames', /^Battle flames/], ['flak', /^Battle flak/], ['sprites', /^Battle sprites/], ['cracks', /^Battle crack/],
   ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows)/], ['ruins', /^(?:Ruin wall|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
 ];
@@ -28,7 +28,7 @@ const battleNames = [
 const mapNames = [
   ['farHouses', /^(?:Far buildings|Far N Seoul Tower|Far Lotte World Tower|Lotte World Tower|63 Building)/],
   ['roofs', /^(?:Far tiled roofs|Tiled roofs|Roof (?:skyline|props))/],
-  ['sky', /^Impostor sky/], ['far', /^Far /],
+  ['sky', /^Impostor sky/], ['far', /^(?:Far |Impostor ridge)/],
   ['water', /^(?:GyeonganSurveyWater|River shore|Object reflections)/],
   ['trees', /^(?:Distant trees|Near tree|Felled tree |Impostor felledTree|Close grass|Namsan flower beds|Season air|Weather points)/],
   ['ads', /^(?:Ground ad|Sky ad|Ad traffic|Ad sheets)/],
@@ -140,7 +140,6 @@ const listed = [
   { id: '11.cut', name: '물의 버리기 빼기(먼 끝이 보임, 재는 용도)', acts: ['cutWater'], apart: ['water'] },
   { id: '12.fences', name: '담장과 옹벽의 버리기 빼기(전차를 가려도 옅어지지 않음, 재는 용도)', acts: ['cutWalls'], apart: ['props'] },
   { id: '13.farCut', name: '먼 땅과 먼 강, 먼 다리의 버리기 빼기(가까운 땅과 겹침, 재는 용도)', acts: ['cutFar'], apart: ['far'] },
-  { id: '13.ridgeCut', name: '능선의 버리기 빼기(가까운 쪽이 보임, 재는 용도)', acts: ['cutRidge'], apart: ['far'] },
   ...leanListed, ...lodListed, ...wreckListed,
 ];
 /** 표에 적는 항목의 이름. 다음에 고칠 하나를 정하는 도구(verification/frame-parts)와 커밋 훅이 이 이름으로 읽는다. */

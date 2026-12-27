@@ -191,10 +191,32 @@ export function halfPicture(rgba, width, height, srgb) {
   return out;
 }
 
-/** Every level down to one texel. An opaque picture takes the finer eight-step blocks. `separate` lists the channels that may move on their own. */
-export function astcLevels(rgba, width, height, { srgb = false, alpha = false, separate } = {}) {
+const drawn = 115; // 알파가 이보다 옅은 텍셀은 임포스터가 그리지 않는다(cards/paint.js 의 0.45).
+/** Fills in lines thinner than one texel (gun barrels, rotor blades) so that they stay drawn when the picture shrinks. A line keeps its length and becomes one texel wide. The edges of solid shapes stay as they are. */
+export function keepThin(rgba, width, height) {
+  const alpha = new Uint8Array((width + 2) * (height + 2)), wide = width + 2;
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) alpha[(y + 1) * wide + x + 1] = rgba[(y * width + x) * 4 + 3];
+  /** `along` 은 줄이 뻗는 쪽, `over` 는 줄을 가로지르는 쪽의 걸음이다. */
+  function line(at, along, over) {
+    const own = alpha[at], left = alpha[at - over], right = alpha[at + over], back = alpha[at - along], ahead = alpha[at + along];
+    if (left >= drawn || right >= drawn || own <= left || own < right || !(back || ahead)) return false;
+    if (back && ahead) return true;
+    // 줄의 끝. 반 넘게 찬 텍셀까지만 줄로 본다. 두꺼운 것의 가장자리에 붙은 텍셀은 줄이 아니다.
+    const near = back ? at - along : at + along, most = Math.max(alpha[near], alpha[near - over], alpha[near + over]);
+    return alpha[near - over] < drawn && alpha[near + over] < drawn && own * 2 >= most;
+  }
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const at = (y + 1) * wide + x + 1, own = alpha[at];
+    if (own && own < 255 && (line(at, 1, wide) || line(at, wide, 1))) rgba[(y * width + x) * 4 + 3] = 255;
+  }
+  return rgba;
+}
+
+/** Every level down to one texel. An opaque picture takes the finer eight-step blocks. `separate` lists the channels that may move on their own, `thin` keeps thin lines (`keepThin`) on every smaller level. */
+export function astcLevels(rgba, width, height, { srgb = false, alpha = false, separate, thin = false } = {}) {
   const mipmaps = [];
   for (let picture = rgba, w = width, h = height; ; picture = halfPicture(picture, w, h, srgb), w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) {
+    if (thin) keepThin(picture, w, h);
     mipmaps.push({ data: alpha || separate ? astcRgbaBlocks(picture, w, h, separate || undefined) : astcBlocks(picture, w, h), width: w, height: h });
     if (w === 1 && h === 1) return { width, height, mipmaps };
   }

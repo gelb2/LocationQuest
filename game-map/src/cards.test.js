@@ -3,10 +3,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as T from 'three';
+import { cardRenderer, filmOf } from './cards.fixture.mjs';
 import { openCards } from './cards/index.js';
 import { columns, cropCells, layPage, lopsided, pageWidth, shelve } from './cards/page.js';
 import { cardPaint, stride } from './cards/paint.js';
-import { aimOf, axesOf, pick, sourceOf, spans, viewsOf } from './cards/views.js';
+import { aimOf, axesOf, beside, pick, sourceOf, spans, viewsOf } from './cards/views.js';
+import { halfPicture, keepThin } from './pictures/astc-rgba.js';
 import { pictures } from './shared/draw-rules.js';
 
 const rule = pictures.unit, dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
@@ -28,6 +30,27 @@ test('찍은 방향에서 보면 그 칸을 고르고, 방향 사이에서는 �
   assert.equal(pick(views, 1, -1, 0) >> 4, 0, '아래에서는 가장 낮은 줄이다');
 });
 
+test('이웃 칸은 눈이 치우친 쪽이고, 높이는 절반만 친다', () => {
+  const views = viewsOf({ turns: 16, rises: 3 }), at = (turn, rise) => { const yaw = turn * Math.PI / 180, pitch = rise * Math.PI / 180; return [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)]; };
+  const next = (turn, rise) => { const eye = at(turn, rise), own = pick(views, ...eye); return [own, beside(views, own, ...eye)]; };
+  assert.deepEqual(next(9, 12.5), [0, 1]);
+  assert.deepEqual(next(-9, 12.5), [0, 15]);
+  // 높이가 10도 어긋나고 방향이 6도 어긋나면 옆 칸, 방향이 거의 맞으면 위 칸이다.
+  assert.deepEqual(next(6, 22.5), [0, 1]);
+  assert.deepEqual(next(1, 22.5), [0, 16]);
+  // 가장 낮은 줄의 아래와 가장 높은 줄의 위에는 칸이 없다.
+  assert.deepEqual(next(1, 2), [0, 1]);
+  assert.deepEqual(next(1, 85), [32, 33]);
+});
+
+test('한 화소보다 가는 줄은 줄인 단계에서도 끊기지 않는다', () => {
+  const w = 32, h = 16, pixels = new Uint8Array(w * h * 4);
+  for (let x = 4; x < 28; x++) pixels[(7 * w + x) * 4 + 3] = 70;
+  for (const [data, wide, tall] of [[keepThin(pixels, w, h), w, h], [keepThin(halfPicture(pixels, w, h), w / 2, h / 2), w / 2, h / 2]]) {
+    for (let x = 4 * wide / w; x < 28 * wide / w; x++) assert.ok(Array.from({ length: tall }, (_, y) => data[(y * wide + x) * 4 + 3]).some(alpha => alpha >= 115), `${wide} ${x}`);
+  }
+});
+
 test('좌우가 같은 조각은 아홉 방향, 도는 날개는 네 방향만 담는다', () => {
   const views = viewsOf(rule), every = Array.from({ length: views.count }, (_, i) => i), kept = how => new Set(every.map(i => sourceOf(views, how, i)));
   assert.equal(kept({ same: true }).size, rule.mirrored * rule.rises);
@@ -38,20 +61,6 @@ test('좌우가 같은 조각은 아홉 방향, 도는 날개는 네 방향만 �
     assert.ok(Math.abs(eye[0] - (source === i ? other[0] : -other[0])) < 1e-12 && Math.abs(eye[2] - other[2]) < 1e-12);
   }
 });
-
-/** 칸마다 네모 하나를 그린 필름. `at(칸)` 이 [x, y, 폭, 높이, 색] 을 준다. */
-function filmOf(count, cell, shape, across = 9) {
-  const band = cell * 2.5, width = across * cell, pixels = new Uint8Array(width * Math.ceil(count / across) * band * 4), at = i => [i % across * cell, Math.floor(i / across) * band], small = i => [at(i)[0] / 2, at(i)[1] + cell * 2];
-  for (let i = 0; i < count; i++) {
-    const [x0, y0, w, h, colour, deep = 200] = shape(i), [left, low] = at(i), [halfLeft, halfLow] = small(i);
-    for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
-      pixels.set([...typeof colour === 'function' ? colour(x, y) : colour, 255], ((low + y) * width + left + x) * 4);
-      pixels.set([128, 128, 90, 20], ((low + cell + y) * width + left + x) * 4);
-      pixels.set([deep, 0, 40, 0], ((halfLow + (y >> 1)) * width + halfLeft + (x >> 1)) * 4);
-    }
-  }
-  return { pixels, width, face: cell, at, small };
-}
 
 test('네모만 오려 겹치지 않게 붙이고, 빈 곳은 이웃한 색으로 채운다', () => {
   const cell = 64, count = 27, film = filmOf(count, cell, i => [5 + i % 3, 7, 30 + i, 20 + i % 5, [40, 90, 160], 60 + i]), every = Array.from({ length: count }, (_, i) => i);
@@ -86,12 +95,8 @@ test('쪽은 가장 낮은 기둥에 쌓고, 자리가 없으면 주지 않는�
   assert.equal(free.take(48), undefined);
 });
 
-/** 찍는 대신 정해 둔 필름을 돌려주는 렌더러. */
 function stand({ capacity = 8, size = [512, 512], relief = true } = {}) {
-  const sent = [], gone = [];
-  const renderer = { autoClear: true, extensions: { has: () => false }, getRenderTarget: () => null, setRenderTarget() {}, getClearColor: out => out, getClearAlpha: () => 0, setClearColor() {}, clear() {}, render() {}, initTexture() {},
-    copyTextureToTexture(from, to, area, at, before, level) { sent.push([to, level, at.x, at.y, from.image.width, from.image.height]); },
-    async readRenderTargetPixelsAsync(target, x, y, w, h, out) { const rows = h / (128 * 2.5), { pixels } = filmOf(Math.min(48, rows * 9), 128, () => [44, 50, 40, 20, [90, 90, 60]]); out.set(pixels.subarray(0, out.length)); } };
+  const renderer = cardRenderer(), { sent } = renderer, gone = [];
   const cards = openCards({ renderer, lifetime: { defer: run => gone.push(run) }, rule, size, capacity, layer: 7, name: 'Impostor enemy', paint: new T.MeshStandardMaterial(), relief, shift: 8 });
   const mesh = new T.Mesh(new T.BoxGeometry(4, 2, 8), new T.MeshStandardMaterial()); mesh.matrixWorld.makeTranslation(0, 1, 0);
   return { cards, sent, gone, shot: { meshes: [mesh], burnt: [new T.MeshStandardMaterial()], length: 10 } };

@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parts as thirteen } from '../frame-parts/parts.mjs';
-import { items, judge, phone } from './budget.mjs';
+import { items, itemsAt, judge, phone, redrawn, riverside } from './budget.mjs';
 
-const sum = key => Math.round(items.reduce((all, item) => all + item[key], 0) * 10) / 10;
-const within = Object.fromEntries(items.flatMap(item => item.ids.map(id => [id, { ms: item.ms / item.ids.length, low: 0, calls: item.calls / item.ids.length, triangles: item.triangles / item.ids.length }]))), frame = { calls: phone.calls, triangles: phone.triangles };
+const sum = (list, key) => Math.round(list.reduce((all, item) => all + item[key], 0) * 10) / 10, still = { whole: { calls: 0, triangles: 0 }, share: 0 };
+const inside = list => { const parts = Object.fromEntries(list.flatMap(item => item.ids.map(id => [id, { ms: item.ms / item.ids.length, low: 0, calls: item.calls / item.ids.length, triangles: item.triangles / item.ids.length }]))); Object.assign(parts.shadow, still); return parts; }, within = inside(items), beside = inside(riverside), frame = { calls: phone.calls, triangles: phone.triangles };
 
-test('항목의 예산을 더하면 한 장의 예산과 같다', () => {
-  assert.deepEqual([sum('ms'), sum('goal'), sum('cpu'), sum('gpu'), sum('calls'), sum('triangles')], [phone.line, phone.goal, phone.cpu, phone.gpu, phone.calls, phone.triangles]);
-  for (const item of items) assert.equal(Math.round((item.cpu + item.gpu) * 10) / 10, item.ms, item.name);
+test('도심과 한강 모두 항목의 예산을 더하면 한 장의 예산과 같다', () => {
+  for (const list of [items, riverside]) assert.deepEqual(['ms', 'goal', 'cpu', 'gpu', 'calls', 'triangles'].map(key => sum(list, key)), [phone.line, phone.goal, phone.cpu, phone.gpu, phone.calls, phone.triangles]);
+  for (const item of [...items, ...riverside]) assert.equal(Math.round((item.cpu + item.gpu) * 10) / 10, item.ms, item.name);
 });
 test('기여도 분해의 열세 항목이 한 번씩 들어 있다', () => {
   assert.deepEqual(items.flatMap(item => item.ids).filter(id => id !== 'floor').sort(), thirteen.map(part => part.id).sort());
@@ -25,10 +25,24 @@ test('2026-12-28 아이폰 에어의 39.9ms는 불합격이고 넘은 항목이 
   assert.deepEqual(told.over.map(each => [each.name, each.by]), [['벽과 지붕', 2.9], ['적과 잔해', 2.85]]);
   assert.deepEqual(told.warn.map(each => each.name), ['후처리', '하늘과 먼 배경', '땅과 도로, 다리', '호위전차', '폭발·연기·탄·파편']);
 });
-test('한강 옆에서는 물만 1.5ms까지 본다', () => {
-  const wet = { ...within, water: { ...within.water, ms: 1.4, low: 1.2 } };
-  assert.equal(judge({ total: 19, frame, parts: wet }).ok, false);
-  assert.equal(judge({ total: 19, frame, parts: wet, river: true }).ok, true);
+test('한강 옆에서는 벽, 땅, 나무의 몫을 물과 거울로 옮긴 표를 쓴다', () => {
+  const row = item => [item.name, item.ms, item.cpu, item.gpu, item.goal, item.calls, item.triangles];
+  assert.deepEqual(riverside.filter((item, i) => String(row(item)) !== String(row(items[i]))).map(row), [
+    ['벽과 지붕', 2.4, .4, 2, 1.6, 55, 100_000], ['땅과 도로, 다리', 1.4, .3, 1.1, .9, 30, 70_000], ['나무와 거리 소품', .6, .2, .4, .4, 35, 60_000], ['물과 거울', 1.5, .3, 1.2, 1, 55, 110_000]]);
+  assert.deepEqual([itemsAt(true), itemsAt(false)], [riverside, items]);
+  assert.equal(judge({ total: 20, frame, parts: beside, river: true }).ok, true);
+  assert.deepEqual(judge({ total: 20, frame, parts: beside }).crowded.map(({ name }) => name), ['물과 거울', '물과 거울']);
+  assert.deepEqual(judge({ total: 20, frame, parts: within, river: true }).warn.map(({ name }) => name), ['벽과 지붕', '땅과 도로, 다리', '나무와 거리 소품'], '도심의 예산을 다 쓰면 한강에서는 넘는다');
+});
+test('그림자를 다시 그린 장은 65번, 14만 개로 따로 견주고, 100장에 5장부터 불합격이다', () => {
+  const say = (more, redraw = 1, total = 19) => judge({ total, redraw, frame, parts: { ...within, shadow: { ...within.shadow, share: .04, whole: { calls: redrawn.calls, triangles: redrawn.triangles }, ...more } } });
+  assert.equal(say({}).ok, true);
+  assert.deepEqual(say({ whole: { calls: 66, triangles: 140_001 } }).crowded.map(({ name, what, by }) => [name, what, by]), [['그림자를 다시 그린 장', '드로우콜', 1], ['그림자를 다시 그린 장', '트리스', 1]]);
+  assert.deepEqual(say({ calls: 36 }).crowded.map(({ name }) => name), ['그림자'], '나머지 장은 35번 그대로다');
+  assert.equal(say({ share: .05 }).ok, false); assert.deepEqual(say({ share: .073 }).crowded, [{ name: '그림자를 다시 그린 장', what: '100장 가운데 장 수', budget: 5, count: 7.3, by: 2.3 }]);
+  const slow = say({}, 1.5); assert.deepEqual([slow.ok, slow.late, slow.spike], [false, 0, { ms: 20.5, by: .5 }]);
+  assert.equal(say({}, null).ok, false); assert.deepEqual(judge({ total: 19, frame, parts: { ...within, shadow: { ...within.shadow, share: .04 } } }).missing, ['그림자를 다시 그린 장의 시간']);
+  assert.deepEqual(say({ share: undefined }).missing, ['그림자를 다시 그린 장의 몫']);
 });
 test('드로우콜과 트리스는 하나라도 상한을 넘으면 시간이 남아도 불합격이고, 못 세면 안 잼이다', () => {
   const say = (change, more = {}) => judge({ total: 10, frame: { ...frame, ...more }, parts: { ...within, ...change } });
