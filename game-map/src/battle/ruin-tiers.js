@@ -4,7 +4,7 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { GeometryBatch } from '../world-real/geometry.js';
-import { bindPiece, clip, clipEach, cutSource, eachPiece, soup } from './cut.js';
+import { bindPiece, clip, clipEach, cutSource, eachPiece, roomFor, soup } from './cut.js';
 import { withCutPoints as quiet } from './cut-points.js';
 import { skipId } from './skip-id.js';
 import { brokenFloor, tornEdge, underside } from './torn.js';
@@ -30,7 +30,42 @@ function markLevels(h, floor) {
   levels.push(Infinity);
 }
 
+/** 큰 부품은 원본을 꼭짓점 `reach` 개씩 훑어 자르고, 자른 것은 가장 큰 칸 `boxes` 개만큼씩 조각에 담는다. 그 사이마다 멈출 수 있다. */
+const reach = 12288, boxes = 4;
+/** 꼭짓점 하나를 조각에 담는 시간은 한 번 훑는 시간의 두 배다(맥미니의 노드에서 1ms에 5만 개와 10만 개). */
+const laying = 2;
+const tiersOf = b => { markLevels(b.h, storeys(b.item).height); return (levels.length - 1) * (b.isTall ? 1 : 2); };
+
 export function buildingTiers(mats, trims, cover) {
+  // 자르는 중인 부품의 결과. 구간마다 작업 자리에 이어 적어 두고, 다 훑으면 한꺼번에 조각으로 나눈다. 조각 수가 한 번에 자를 때와 같다.
+  const cut = { part: null, first: 0, mark: 0, b: null, grp: null, material: null, work: null };
+  const bind = mesh => { bindPiece(mesh, cut.grp); cover?.add(mesh, true, cut.b.tile, cut.b.id); };
+  const draw = part => eachPiece(part, cut.material, still, bind);
+  function clear() {
+    if (!cut.part) return;
+    cut.part.first = cut.first;
+    cut.work.rewind(cut.mark);
+    cut.part = null;
+  }
+  /** 모은 것 가운데 `most` 개를 조각에 담고 담은 수를 돌려준다. 다 담으면 작업 자리를 돌려준다. */
+  function lay(most = Infinity) {
+    const { part } = cut;
+    if (!part) return 0;
+    const all = part.count, count = Math.min(all, most);
+    part.count = count;
+    draw(part);
+    part.first += count;
+    part.count = all - count;
+    if (count === all) clear();
+    return count;
+  }
+  /** 원본의 한 구간을 잘라 모은 것 뒤에 잇는다. 작업 자리에 담기지 않으면 모은 것을 먼저 담고 그 구간은 반씩 나눠 바로 담는다. */
+  function gather(from, start, end) {
+    const { work, part } = cut, mark = work.mark(), out = clip(from, planes, work, start, end);
+    if (!out) { lay(); clipEach(from, planes, work, draw, start, end); }
+    else if (part) part.count += out.count;
+    else { cut.part = out; cut.first = out.first; cut.mark = mark; }
+  }
   /** 윤곽을 채운 바닥판을 작업 자리에 만든다. `half` 가 있으면 그쪽만 남긴다. */
   function slab(work, local, height, spacing, half) {
     const source = quiet(() => { const batch = emptyBatch(); batch.floor(local, height, spacing); return cutSource(batch, mats.bridge); });
@@ -42,7 +77,8 @@ export function buildingTiers(mats, trims, cover) {
     return cut;
   }
 
-  return (b, parts, work) => {
+  /** 층마다 부품을 자른다. 한 일을 내주며 멈춘다. 일은 훑은 꼭짓점의 수로 세고, 담은 꼭짓점은 두 배로 센다. 층 높이와 자르는 평면을 함께 쓰므로 한 채를 다 자른 뒤에 다음 채를 연다. */
+  function* stack(b, parts, work) {
     const { x, z, h, item } = b, floor = storeys(item).height;
     markLevels(h, floor);
     const local = { ring: b.ring.map(([px, pz]) => [px - x, pz - z]), holes: b.holes.map(hole => hole.map(([px, pz]) => [px - x, pz - z])) };
@@ -79,12 +115,24 @@ export function buildingTiers(mats, trims, cover) {
       if (high < Infinity) { over[3] = -high; planes.push(over); }
       if (half) planes.push(half);
       still[1] = foot;
+      // 자르다 그만두어도 건 조각을 모두 돌려주도록 층을 먼저 적는다.
+      // 원본은 부서진 층의 재질을 회갈색 하나로 바꾼다. 지도의 건물은 그 건물의 벽을 그대로 둔다.
+      b.tiers.push({ grp, far: half === halves[1], localY: foot, h: Math.min(h, high) - foot, origMats: [] });
       for (let i = 0; i < parts.length; i++) {
         const { from, material } = parts[i];
-        clipEach(from, planes, work, part => eachPiece(part, material, still, mesh => {
-          bindPiece(mesh, grp);
-          cover?.add(mesh, true, b.tile, b.id);
-        }));
+        Object.assign(cut, { b, grp, material, work });
+        let spent = 0;
+        for (let start = 0; start < from.count; start += reach) {
+          const end = Math.min(from.count, start + reach);
+          gather(from, start, end);
+          spent += end - start;
+          if (end < from.count) { yield spent; spent = 0; }
+        }
+        while (cut.part) {
+          spent += lay(roomFor('detail', Infinity) * boxes) * laying;
+          if (cut.part) { yield spent; spent = 0; }
+        }
+        yield spent;
       }
       if (high < Infinity) {
         // 층이 갈라지면 보이는 슬래브 윗면.
@@ -95,8 +143,14 @@ export function buildingTiers(mats, trims, cover) {
         tear(grp, work => underside(slab(work, local, () => low + .06, undefined, half), work), foot, low);
         tear(grp, work => tornEdge(local, low, -1, b.hue, random, floor, side, undefined, work), foot, low);
       }
-      // 원본은 부서진 층의 재질을 회갈색 하나로 바꾼다. 지도의 건물은 그 건물의 벽을 그대로 둔다.
-      b.tiers.push({ grp, far: half === halves[1], localY: foot, h: Math.min(h, high) - foot, origMats: [] });
     }
+  }
+  return {
+    /** 자르다 그만두면 모으던 것을 버린다. */
+    *steps(b, parts, work) { try { yield* stack(b, parts, work); } finally { clear(); } },
+    /** 모으던 것을 바로 조각에 담아 작업 자리를 비운다. */
+    lay,
+    /** 꼭짓점 `count` 개짜리 모형을 다 자르기까지 `steps` 가 내줄 일. 층에 걸친 삼각형이 갈라져, 담는 꼭짓점은 원본의 1.24배다(서울에서 큰 24채). */
+    weigh: (b, count) => count * (tiersOf(b) + 1.24 * laying),
   };
 }

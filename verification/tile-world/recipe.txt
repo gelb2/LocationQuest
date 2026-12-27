@@ -214,7 +214,7 @@
 장 63
 · mappedWaterSteps(<자료>, {reflection: false, mirror: <sharedMirror#1>, resolution: 640, bedColor: <tileMaterials#1.riverbed>, materialLayers: <tileMaterials#1.detail>, riverLevel: ƒ2{0}, hanLevel: ƒ1{4}, tiled: true, seoul: true})
 장 64
-· waterCells([<자료.surface.water.0>])
+· waterCells([])
 · markMoving(<mappedWaterSteps#1.meshes.0>, 0, <mappedWaterSteps#1.meshes>)
 · markMoving(<mappedWaterSteps#1.meshes.1>, 1, <mappedWaterSteps#1.meshes>)
 · mappedWaterSteps#1.light(<regionLight#1>)
@@ -295,7 +295,7 @@
 장 99
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 100
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 102
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -1072,7 +1072,6 @@
 # 조각 records undefined
 # 조각 replaced 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}
 # 조각 resumed []
-# 조각 river true
 # 조각 riverLevel 2
 # 조각 roadAt 0
 # 조각 sites undefined
@@ -1094,6 +1093,7 @@
 # 조각 walls [[[0, 0], [9, 9]]]
 # 조각 water 1
 # 조각 waterBoxes [{area: 4, box: 상자(4161 -13 4162)(4163 11 4164)}]
+# 조각 waterLight <밤 빛>
 # 조각 waterTick 0
 # 조각 wet 2
 # 닫기
@@ -1321,7 +1321,7 @@
 장 62
 · mappedWaterSteps(<자료>, {reflection: false, mirror: <sharedMirror#1>, resolution: 640, bedColor: <tileMaterials#1.riverbed>, materialLayers: <tileMaterials#1.detail>, riverLevel: ƒ2{0}, hanLevel: ƒ1{4}, tiled: true, seoul: true})
 장 63
-· waterCells([<자료.surface.water.0>])
+· waterCells([])
 · markMoving(<mappedWaterSteps#1.meshes.0>, 0, <mappedWaterSteps#1.meshes>)
 · markMoving(<mappedWaterSteps#1.meshes.1>, 1, <mappedWaterSteps#1.meshes>)
 · mappedWaterSteps#1.light(<regionLight#1>)
@@ -1402,7 +1402,7 @@
 장 98
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 99
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 101
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -2175,7 +2175,6 @@
 # 조각 records undefined
 # 조각 replaced 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}
 # 조각 resumed []
-# 조각 river true
 # 조각 riverLevel 2
 # 조각 roadAt 0
 # 조각 sites undefined
@@ -2197,6 +2196,7 @@
 # 조각 walls [[[0, 0], [9, 9]]]
 # 조각 water 1
 # 조각 waterBoxes [{area: 4, box: 상자(4161 -13 4162)(4163 11 4164)}]
+# 조각 waterLight <밤 빛>
 # 조각 waterTick 0
 # 조각 wet 2
 # 닫기
@@ -2428,7 +2428,7 @@
 장 64
 · mappedWaterSteps(<자료>, {reflection: false, mirror: <sharedMirror#1>, resolution: 640, bedColor: <tileMaterials#1.riverbed>, materialLayers: <tileMaterials#1.detail>, riverLevel: ƒ2{0}, hanLevel: ƒ1{4}, tiled: true, seoul: true})
 장 65
-· waterCells([<자료.surface.water.0>])
+· waterCells([])
 · markMoving(<mappedWaterSteps#1.meshes.0>, 0, <mappedWaterSteps#1.meshes>)
 · markMoving(<mappedWaterSteps#1.meshes.1>, 1, <mappedWaterSteps#1.meshes>)
 · mappedWaterSteps#1.light(<regionLight#1>)
@@ -2510,7 +2510,7 @@
 장 100
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 101
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, false)
 장 103
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -3185,7 +3185,7 @@
 장 92
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 93
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, false)
 장 95
 · stopSubjects(<stopSiteSteps#1>, false, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -3729,7 +3729,7 @@
 장 77
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: undefined, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: undefined, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: undefined, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 78
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 80
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -4470,7 +4470,7 @@
 장 45
 · mappedWaterSteps(<자료>, {reflection: false, mirror: <sharedMirror#1>, resolution: 640, bedColor: <tileMaterials#1.riverbed>, materialLayers: <tileMaterials#1.detail>, riverLevel: ƒ2{0}, hanLevel: ƒ1{4}, tiled: true, seoul: true})
 장 46
-· waterCells([<자료.surface.water.0>])
+· waterCells([])
 · markMoving(<mappedWaterSteps#1.meshes.0>, 0, <mappedWaterSteps#1.meshes>)
 · markMoving(<mappedWaterSteps#1.meshes.1>, 1, <mappedWaterSteps#1.meshes>)
 · mappedWaterSteps#1.light(<regionLight#1>)
@@ -4514,7 +4514,7 @@
 장 69
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 70
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 72
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -5015,7 +5015,6 @@
 # 조각 records undefined
 # 조각 replaced 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}
 # 조각 resumed []
-# 조각 river true
 # 조각 riverLevel 2
 # 조각 roadAt 0
 # 조각 sites undefined
@@ -5037,6 +5036,7 @@
 # 조각 walls [[[0, 0], [9, 9]]]
 # 조각 water 1
 # 조각 waterBoxes [{area: 4, box: 상자(4161 -13 4162)(4163 11 4164)}]
+# 조각 waterLight <밤 빛>
 # 조각 waterTick 0
 # 조각 wet 2
 # 닫기
@@ -5218,7 +5218,7 @@
 장 45
 · mappedWaterSteps(<자료>, {reflection: false, mirror: <sharedMirror#1>, resolution: 640, bedColor: <tileMaterials#1.riverbed>, materialLayers: <tileMaterials#1.detail>, riverLevel: ƒ2{0}, hanLevel: ƒ1{4}, tiled: true, seoul: true})
 장 46
-· waterCells([<자료.surface.water.0>])
+· waterCells([])
 · markMoving(<mappedWaterSteps#1.meshes.0>, 0, <mappedWaterSteps#1.meshes>)
 · markMoving(<mappedWaterSteps#1.meshes.1>, 1, <mappedWaterSteps#1.meshes>)
 · mappedWaterSteps#1.light(<regionLight#1>)
@@ -5262,7 +5262,7 @@
 장 69
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 70
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 72
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -5760,7 +5760,6 @@
 # 조각 records undefined
 # 조각 replaced 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}
 # 조각 resumed []
-# 조각 river true
 # 조각 riverLevel 2
 # 조각 roadAt 0
 # 조각 sites undefined
@@ -5782,6 +5781,7 @@
 # 조각 walls [[[0, 0], [9, 9]]]
 # 조각 water 1
 # 조각 waterBoxes [{area: 4, box: 상자(4161 -13 4162)(4163 11 4164)}]
+# 조각 waterLight <밤 빛>
 # 조각 waterTick 0
 # 조각 wet 2
 # 닫기
@@ -6411,7 +6411,7 @@
 장 45
 · mappedWaterSteps(<자료>, {reflection: false, mirror: <sharedMirror#1>, resolution: 640, bedColor: <tileMaterials#1.riverbed>, materialLayers: <tileMaterials#1.detail>, riverLevel: ƒ2{0}, hanLevel: ƒ1{4}, tiled: true, seoul: true})
 장 46
-· waterCells([<자료.surface.water.0>])
+· waterCells([])
 · markMoving(<mappedWaterSteps#1.meshes.0>, 0, <mappedWaterSteps#1.meshes>)
 · markMoving(<mappedWaterSteps#1.meshes.1>, 1, <mappedWaterSteps#1.meshes>)
 · mappedWaterSteps#1.light(<regionLight#1>)
@@ -6447,7 +6447,7 @@
 장 69
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 70
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 72
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)
@@ -7139,7 +7139,7 @@
 장 63
 · mappedWaterSteps(<자료>, {reflection: false, mirror: <sharedMirror#1>, resolution: 640, bedColor: <tileMaterials#1.riverbed>, materialLayers: <tileMaterials#1.detail>, riverLevel: ƒ2{0}, hanLevel: ƒ1{4}, tiled: true, seoul: true})
 장 64
-· waterCells([<자료.surface.water.0>])
+· waterCells([])
 · markMoving(<mappedWaterSteps#1.meshes.0>, 0, <mappedWaterSteps#1.meshes>)
 · markMoving(<mappedWaterSteps#1.meshes.1>, 1, <mappedWaterSteps#1.meshes>)
 · mappedWaterSteps#1.light(<regionLight#1>)
@@ -7220,7 +7220,7 @@
 장 99
 · assembleCrossings(Group(: busStopSteps 정문 절터 쌈지), <자료>, {parks: {addPark: ƒ0{addPark:ƒ}, parkBoard: ƒ0{parkBoard:ƒ}, playArea: ƒ0{playArea:ƒ}}, tactile: <tactilePrints#1>, pictures: <stopPrints#1>, signs: <civicPrints#1>, boards: ƒ0{ƒ}, places: <groundsPrints#1>, bridges: <crossingPrints#1>, pockets: <pocketPrints#1>, gonjiam: ƒ0{ƒ}, seoulBoards: ƒ0{ƒ}, sheet: <PrintSheet>, prints: <streetMaterials#1.prints>, solid: <streetMaterials#1.solid>})
 장 100
-· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>)
+· footbridgeSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판), <자료.street.footbridges>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.detail>, true)
 장 102
 · stopSubjects(<stopSiteSteps#1>, true, <groundsUnderCoverSteps#1.roadAt>)
 · civicSubjects(<civicPlanSteps#1>)

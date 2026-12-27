@@ -82,7 +82,7 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
-battle/cut stockPieces()
+battle/cut stockPieces(대역)
 battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:undefined,lifetime:battle/lifetime prepareBattleSession#0#0,tank:(0,0,0),smokeless:false})
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
@@ -278,7 +278,19 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 보임 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 보임 0
+# 장면 Mesh Battle batch 보임 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 보임 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 보임 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 보임 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Battle dust 보임 0
@@ -293,10 +305,18 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Group  보임 5
+# 장면 Mesh Ruin walls 보임 0
+# 장면 Mesh Ruin wall shadows 보임 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 보임 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 보임 0
+# 장면 Mesh Battle batch 보임 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 보임 0
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
@@ -378,7 +398,19 @@ battle/shadow unitShadows().moved()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Battle dust 숨음 0
@@ -393,10 +425,18 @@ battle/shadow unitShadows().moved()
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  숨음 5
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 숨음 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle contact 숨음 0
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 1
@@ -600,7 +640,19 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Battle dust 숨음 0
@@ -615,10 +667,18 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  보임 5
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 숨음 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
@@ -681,7 +741,19 @@ battle/presence battlePresence().settle()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Battle dust 숨음 0
@@ -696,10 +768,18 @@ battle/presence battlePresence().settle()
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  숨음 5
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 숨음 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle contact 숨음 0
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 1
@@ -1059,7 +1139,7 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
-battle/cut stockPieces()
+battle/cut stockPieces(대역)
 battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:undefined,lifetime:battle/lifetime prepareBattleSession#0#0,tank:(0,0,0),smokeless:false})
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
@@ -1393,7 +1473,19 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -1413,10 +1505,18 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  보임 5
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 숨음 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
@@ -1659,7 +1759,7 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
-battle/cut stockPieces()
+battle/cut stockPieces(대역)
 battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:undefined,lifetime:battle/lifetime prepareBattleSession#0#0,tank:(0,0,0),smokeless:false})
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7,escort:[0,0,0,0],y:0,wave:0,waves:{number:0},foes:[],ruinsName:0-3,ruinsNear:{tiles:{},models:[]},ruins:{name:0-3,tiles:{},models:[]},navigation:{deployment:{origin:…,yaw:0,plan:short,names:…,stops:…,metres:1200,fresh:true},plan:short,returning:false,completed:false,stops:[sillim_dong],scanned:[]},debrief:{distanceM:0,elapsedSec:0.05,killsByKind:{mbt:0,ifv:0,heli:0,jet:0,infantry:0},scrapEarned:0,buildingsDestroyed:0,breachUsed:{escortDeploy:0,iffSpoof:0,cruiseSalvo:0,rodsFromGod:0},breachKills:{escortDeploy:0,iffSpoof:0,cruiseSalvo:0,rodsFromGod:0}}}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
@@ -1984,7 +2084,19 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -2014,10 +2126,18 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  보임 5
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 숨음 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
@@ -2326,7 +2446,7 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
-battle/cut stockPieces()
+battle/cut stockPieces(대역)
 battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:undefined,lifetime:battle/lifetime prepareBattleSession#0#0,tank:(0,0,0),smokeless:false})
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
@@ -2656,7 +2776,19 @@ battle/armory-state armory.flush()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -2691,10 +2823,18 @@ battle/armory-state armory.flush()
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  보임 5
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 숨음 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
@@ -2825,7 +2965,19 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -2860,10 +3012,18 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  보임 5
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 숨음 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
@@ -3114,7 +3274,19 @@ undefined
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -3151,10 +3323,18 @@ undefined
 # 장면 Mesh Rod beam 숨음 0
   × 3 (2줄)
 # 장면 Group  보임 5
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 숨음 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
@@ -3352,7 +3532,7 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
-battle/cut stockPieces()
+battle/cut stockPieces(대역)
 battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:undefined,lifetime:battle/lifetime prepareBattleSession#0#0,tank:(0,0,0),smokeless:false})
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
@@ -4130,7 +4310,7 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
-battle/cut stockPieces()
+battle/cut stockPieces(대역)
 battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:undefined,lifetime:battle/lifetime prepareBattleSession#0#0,tank:(0,0,0),smokeless:false})
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
@@ -4568,7 +4748,19 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -4613,10 +4805,18 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  보임 5
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 숨음 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
@@ -4814,7 +5014,7 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
-battle/cut stockPieces()
+battle/cut stockPieces(대역)
 battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:undefined,lifetime:battle/lifetime prepareBattleSession#0#0,tank:(0,0,0),smokeless:false})
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = battle/units stockUnits().availability
@@ -5160,7 +5360,19 @@ battle/escort openEscort().step(0.0233)
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -5210,10 +5422,18 @@ battle/escort openEscort().step(0.0233)
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  보임 5
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 36
 # 장면 Mesh Battle batch 숨음 0
-  × 78
+  × 67
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (3줄)
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle contact 보임 0
 # 장면 Group Battle escorts 보임 11
 # 장면 Group  보임 1
@@ -5410,7 +5630,7 @@ battle/scene batches.share(MeshBasicMaterial)
 battle/scene batches.reserve(CylinderGeometry, MeshBasicMaterial, 160)
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
-battle/cut stockPieces()
+battle/cut stockPieces(대역)
 battle/smoke battleSmoke({scene:Group Battle,sprites:battle/scene sprites,cloud:undefined,lifetime:battle/lifetime prepareBattleSession#0#0,tank:(0,0,0),smokeless:false})
 battle/field wireField(대역, 대역, {at:[0,0],yaw:0,seed:7}, undefined, battle/lifetime prepareBattleSession#0#0)
 원본/field/hook field.unitAvailability = undefined
@@ -5774,7 +5994,19 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -5847,12 +6079,16 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  보임 1
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 752
 # 장면 Group  숨음 4
   × 96
 # 장면 Mesh Battle batch 숨음 0
-  × 12
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 6 (3줄)
 # 장면 Mesh  숨음 0
   × 1472
 # 장면 Mesh Battle contact 보임 0
@@ -5969,7 +6205,19 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -6042,12 +6290,16 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  보임 1
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 752
 # 장면 Group  숨음 4
   × 96
 # 장면 Mesh Battle batch 숨음 0
-  × 12
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 6 (3줄)
 # 장면 Mesh  숨음 0
   × 1472
 # 장면 Mesh Battle contact 보임 0
@@ -6079,7 +6331,19 @@ battle/argos/index openArgos().pause()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 136
+  × 21
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 4
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 11
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 96 (2줄)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
@@ -6152,12 +6416,16 @@ battle/argos/index openArgos().pause()
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
 # 장면 Group  보임 1
+# 장면 Mesh Ruin walls 숨음 0
+# 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh  숨음 0
   × 752
 # 장면 Group  숨음 4
   × 96
 # 장면 Mesh Battle batch 숨음 0
-  × 12
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 6 (3줄)
 # 장면 Mesh  숨음 0
   × 1472
 # 장면 Mesh Battle contact 보임 0
@@ -6298,7 +6566,7 @@ battle/hud openHud().destroy()
 ## 여는 도중 4번째 확인에서 그만둔다
 원본/weapons/guns prepareProjectiles()
 battle/lifetime prepareBattleSession#0#0.defer(원본/weapons/guns prepareProjectiles().dispose)
-battle/cut stockPieces()
+battle/cut stockPieces(대역)
 == 신호가 끊김
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/units stockUnits().dispose()

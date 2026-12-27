@@ -31,7 +31,7 @@ const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본
 export function wireRuins(renderer, world) {
   const { mats } = world, view = ruinView(tankRoot.position, world.inDrawReach), { protectedBuilding, protectedAt } = view;
   const walls = wallDamage(), paint = ruinPaint(mats.facades, world.cover);
-  const rubble = ruinRubble(mats, paint), book = ruinBook(world.props, rubble);
+  const rubble = ruinRubble(mats, paint, world.inDrawReach), book = ruinBook(world.props, rubble);
   const layer = ruinLayer(rubble, book.regrow);
   const cuts = ruinCuts(mats, paint, world.roofs, world.cover);
   const queue = ruinQueue(cuts, topple);
@@ -47,7 +47,7 @@ export function wireRuins(renderer, world) {
   function warm() {
     if (field.tick % 12) return;
     const { x, z } = tankRoot.position, way = Math.sign(late.steeringPolicy.linearVel), sin = Math.sin(tankRoot.rotation.y) * way, cos = Math.cos(tankRoot.rotation.y) * way;
-    if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && !b.over && !b.lasting && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; cuts.separate(b); return; }
+    if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && !b.over && !b.lasting && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; cuts.begin(b); return; }
     for (const b of field.near(x, z, 45, around)) if (!b.isDeck && b.state === 'intact' && b.tile.state === 'built' && b.model === undefined && modelled(b)) { modelOf(b); if (b.model !== undefined) return; }
   }
 
@@ -66,7 +66,7 @@ export function wireRuins(renderer, world) {
     /** 한꺼번에 여러 채가 맞으면 한 프레임에 한 채씩 떼어 낸다. 무너지는 건물은 그 자리에서 떼어 낸다. */
     updateRuins(dt) {
       field.updateCrumble(dt);
-      if (!cuts.busy()) cuts.tearNext();
+      if (!cuts.busy()) cuts.advance();
       queue.advance();
       warm();
       if (field.tick % 3 === 1) layer.tend(tankRoot.position.x, tankRoot.position.z);
@@ -76,10 +76,10 @@ export function wireRuins(renderer, world) {
         // 따로 만든 모형은 읽는 일과 자르는 일을 다른 프레임에 한다.
         if (ready && b.model === undefined && modelled(b) && modelOf(b)) return;
         waiting.delete(b);
-        if (ready) { cuts.separate(b); return; }
+        if (ready) { cuts.begin(b); return; }
       }
       const returning = field.wallCracks.nextVisible(protectedBuilding);
-      if (returning) cuts.separate(returning);
+      if (returning) cuts.begin(returning);
     },
     beforeCollapse: (b, dir, hit) => {
       if (b.lasting) return true;

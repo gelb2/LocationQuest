@@ -25,7 +25,7 @@ export function record(tile, item) {
     group: null, pivot: null, coreMesh: null, hitMeshes: [], tiers: [], isTall, isLandmark: false,
     collapseMode: h >= 40 ? 'topple' : ['cake', 'shatter', 'scatter'][Math.abs(Math.round(box.x * 5 + box.z * 3)) % 3],
     hp, maxHp: hp, damageStage: 0, state: 'intact', leanAngle: 0, targetLean: 0, leanAxis: upright,
-    shake: 0, hitCooldown: 0, smokeAcc: 0, rubbleMesh: null, craters: [], ruinH: isTall ? 1.1 : .7, pushed: 0, fellAt: -99, cleared: null, push: null,
+    shake: 0, hitCooldown: 0, smokeAcc: 0, rubbleMesh: null, partedAt: -1, craters: [], ruinH: isTall ? 1.1 : .7, pushed: 0, fellAt: -99, cleared: null, push: null,
   };
 }
 

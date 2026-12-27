@@ -27,7 +27,7 @@ function groupedOf(material) {
   return own;
 }
 
-// 멈춘 잔해의 큰 묶음은 이만큼만 제 자리를 갖고, 넘치는 몫은 공용 여분 묶음을 빌려 그린다.
+// 남은 벽 조각은 재질별로 한 묶음을 잡는다. 넘치는 몫은 같은 크기의 여분 묶음을 빌려 그린다.
 const pageSize = 256;
 
 /** 멈춘 묶음의 물체 `n`개를 모두 감싸는 공을 적는다. 화면이나 그림자 카메라 밖이면 three 가 그 묶음을 건너뛴다. */
@@ -40,24 +40,144 @@ function enclose(mesh, n) {
     if (x < x0) x0 = x; if (x > x1) x1 = x;
     if (y < y0) y0 = y; if (y > y1) y1 = y;
     if (z < z0) z0 = z; if (z > z1) z1 = z;
-    for (let axis = i; axis < i + 12; axis += 4) scale = Math.max(scale, array[axis] ** 2 + array[axis + 1] ** 2 + array[axis + 2] ** 2);
+    let max = 0;
+    for (let axis = i; axis < i + 12; axis += 4) max = Math.max(max, array[axis] ** 2 + array[axis + 1] ** 2 + array[axis + 2] ** 2);
+    scale = Math.max(scale, max);
+    if (mesh.radii) mesh.radii[i / 16] = reach * Math.sqrt(max);
   }
   const sphere = mesh.boundingSphere;
   sphere.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
   sphere.radius = Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + reach * Math.sqrt(scale);
   mesh.frustumCulled = true;
+  mesh.sameReach = false;
+}
+
+// 같은 속성은 구간 한 개를 돌려 쓴다. 프레임마다 새 구간을 잡지 않는다.
+function upload(attribute, n) {
+  const range = attribute.range;
+  range.count = n * attribute.itemSize;
+  attribute.updateRanges.length = 0;
+  attribute.updateRanges.push(range);
+  attribute.needsUpdate = true;
+}
+
+// 화면과 그림자는 인스턴스 행렬 한 벌을 공유한다. 화면은 시야에 든 앞부분을, 그림자는 전체를 읽는다.
+// 순서가 바뀌어도 원래 자리와 밟을 순서(owner.points, owner.scraps)는 그대로다.
+const clipBox = [0, 0, 0, 0];
+function covers(reach, x, z) {
+  clipBox[0] = clipBox[2] = x;
+  clipBox[1] = clipBox[3] = z;
+  return reach(clipBox);
+}
+function samePlanes(view, saved) {
+  for (let i = 0; i < 6; i++) if (!saved.planes[i].equals(view.planes[i])) return false;
+  return true;
+}
+function inside(array, radii, i, planes, reach) {
+  const k = i * 16, x = array[k + 12], y = array[k + 13], z = array[k + 14], r = radii[i];
+  for (let j = 0; j < 6; j++) {
+    const { normal, constant } = planes[j];
+    if (normal.x * x + normal.y * y + normal.z * z + constant < -r) return false;
+  }
+  if (!reach) return true;
+  clipBox[0] = x - r; clipBox[1] = z - r; clipBox[2] = x + r; clipBox[3] = z + r;
+  return reach(clipBox);
+}
+function onScreen(mesh, frustum, reach) {
+  const { boundingSphere: ball, instanceMatrix, radii } = mesh;
+  if (!frustum.intersectsSphere(ball)) { mesh.sameReach = false; mesh.count = 0; return false; }
+  // 안개 끝은 원이다. 묶음을 감싼 사각형의 네 꼭짓점이 모두 원 안이면 낱개마다 거리를 다시 재지 않는다.
+  const { x, z } = ball.center, r = ball.radius;
+  const all = covers(reach, x - r, z - r) && covers(reach, x + r, z - r) &&
+    covers(reach, x - r, z + r) && covers(reach, x + r, z + r);
+  if (all && mesh.sameReach && samePlanes(frustum, mesh.lastView)) return mesh.count > 0;
+  mesh.sameReach = all;
+  if (all) mesh.lastView.copy(frustum);
+  const { array } = instanceMatrix, { planes } = frustum, test = all ? null : reach;
+  // 앞에서 빠지는 것과 뒤에서 들어오는 것만 교환한다. 한 조각이 빠질 때 뒷줄 전체를 옮기지 않는다.
+  let n = 0, end = mesh.shade.count, moved = false;
+  while (n < end) {
+    if (inside(array, radii, n, planes, test)) { n++; continue; }
+    while (--end > n && !inside(array, radii, end, planes, test)) {}
+    if (end === n) break;
+    for (let c = 0, to = n * 16, from = end * 16; c < 16; c++) {
+      const old = array[to + c];
+      array[to + c] = array[from + c];
+      array[from + c] = old;
+    }
+    const radius = radii[n];
+    radii[n] = radii[end]; radii[end] = radius;
+    moved = true;
+    n++;
+  }
+  if (moved) upload(instanceMatrix, mesh.shade.count);
+  mesh.count = n;
+  return n > 0;
+}
+
+// 건물이 사라져도 남는 판정 좌표와 표시용 행렬의 수명을 분리한다.
+function groundPool(capacity, setFor, bank, dispose) {
+  function detach(slot) {
+    if (!slot.owner) return;
+    slot.owner.scraps[slot.index] = null;
+    slot.set.ground.delete(slot);
+    slot.set.dirty = slot.set.lost = true;
+    slot.owner = slot.set = null;
+  }
+  const matrices = new Float32Array(capacity * 16);
+  const pool = new ReusePool(capacity, i => ({
+    matrix: matrices.subarray(i * 16, i * 16 + 16), owner: null, index: -1, set: null,
+  }), detach);
+  function erase(owner, index) {
+    const slot = owner.scraps[index];
+    if (slot) { detach(slot); pool.release(slot); }
+    // false는 궤도로 밀어낸 자리, null은 표시용 행렬만 회수한 자리다.
+    owner.scraps[index] = false;
+  }
+  return {
+    put(owner, geometry, material, transform, hue) {
+      const set = setFor(geometry, material, true, true, false), slot = pool.dequeue();
+      transform.updateMatrix();
+      transform.matrix.toArray(slot.matrix);
+      slot.owner = owner;
+      slot.index = owner.scraps.length;
+      slot.set = set;
+      const { position, scale } = transform;
+      owner.points.push(position.x, position.y, position.z, Math.max(scale.x, scale.z), hue);
+      owner.scraps.push(slot);
+      set.ground.add(slot);
+      set.dirty = true;
+    },
+    erase,
+    clear(owner) {
+      for (let i = 0; i < owner.scraps.length; i++) erase(owner, i);
+      owner.scraps.length = owner.points.length = 0;
+    },
+    dispose() {
+      for (const slot of pool.items) detach(slot);
+      pool.clear();
+      dispose();
+    },
+    wallCounts: () => bank?.counts(),
+    counts: () => pool.counts(),
+    /** 비어 있는 자리의 수. */
+    spare: () => capacity - pool.active,
+  };
 }
 
 /** `userData.still` 인 물체(잔해, 다 쓰러진 전신주)는 한 번만 적고, 더하거나 뺄 때만 다시 적는다. `userData.color` 는 인스턴스 색이다. */
 export function makeBatches(parent) {
-  let sealed = false, away = false, spares, shadows;
+  let sealed = false, away = false, spares, shadows, walls, inReach;
   const known = new WeakMap(), sets = new Map(), roots = new Map(), shared = new Set();
-  function build({ geometry, material, cast, tones, tint }, size) {
+  function build({ geometry, material, cast, tones, tint, lent }, size) {
     const shape = tones ? Object.assign(new T.BufferGeometry(), { index: geometry.index, attributes: { ...geometry.attributes }, boundingSphere: geometry.boundingSphere }) : geometry;
     const mesh = new T.InstancedMesh(shape, tones ? toned(material) : groupedOf(material), size);
     if (tones) shape.setAttribute('tone', new T.InstancedBufferAttribute(new Float32Array(size * 4), 4).setUsage(T.DynamicDrawUsage));
     if (tint) mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(size * 3), 3);
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    mesh.instanceMatrix.range = { start: 0, count: 0 };
+    if (tint) mesh.instanceColor.range = { start: 0, count: 0 };
+    if (tones) shape.attributes.tone.range = { start: 0, count: 0 };
     mesh.count = 0;
     mesh.visible = false;
     mesh.name = 'Battle batch';
@@ -68,17 +188,40 @@ export function makeBatches(parent) {
     // 인스턴스마다 자리를 적으므로 메쉬 자신은 움직이지 않는다.
     mesh.updateMatrixWorld = () => {};
     mesh.layers.set(unitLayer);
-    if (cast) mesh.layers.enable(castManyLayer);
+    if (cast && lent && inReach) {
+      const shade = mesh.shade = new T.InstancedMesh(shape, mesh.material, 0);
+      shade.name = 'Rubble shadows';
+      shade.instanceMatrix = mesh.instanceMatrix;
+      shade.boundingSphere = mesh.boundingSphere;
+      shade.updateMatrixWorld = mesh.updateMatrixWorld;
+      shade.layers.set(castManyLayer);
+      shade.userData.shadowOnly = true;
+      shade.visible = false;
+      mesh.radii = new Float32Array(size);
+      mesh.lastView = new T.Frustum();
+      mesh.intersectsFrustum = frustum => !sealed || !inReach || onScreen(mesh, frustum, inReach);
+      parent.draw(shade);
+    } else if (cast) mesh.layers.enable(castManyLayer);
     parent.draw(mesh);
     return mesh;
   }
-  function setFor(geometry, material, cast, still, tint, size = 64) {
+  function setFor(geometry, material, cast, still, tint, size = 64, first = pageSize) {
     const tones = Boolean(material.isMeshBasicMaterial && material.transparent && !shared.has(material));
     const way = (cast ? 1 : 0) + (still ? 2 : 0) + (tint ? 4 : 0), quick = known.get(geometry)?.get(material)?.[way];
     if (quick) return quick;
     const key = geometry.uuid + (tones ? '|t' + material.side + material.blending : '|' + material.uuid) + '|' + way;
     if (!sets.has(key) && sealed) throw new Error('로딩에 빠진 전투 묶음 ' + material.name);
-    if (!sets.has(key)) { const set = { geometry, material, cast, tones, still, tint, n: 0, peak: 0, dirty: true, ground: still ? new Set() : null, limit: size, lent: null, lends: 0 }; const paged = still && !tones && !tint && size > 2 * pageSize; if (paged) set.lent = new Array(Math.ceil(size / pageSize) - 1).fill(null); set.mesh = build(set, paged ? pageSize : size); sets.set(key, set); }
+    if (!sets.has(key)) {
+      const set = { geometry, material, cast, tones, still, tint, n: 0, peak: 0, dirty: true, ground: still ? new Set() : null, limit: size, lent: null, lends: 0 };
+      const paged = still && !tones && !tint && size > 2 * pageSize;
+      if (paged) {
+        if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+        first = Math.min(size, Math.ceil(first / pageSize) * pageSize);
+        set.lent = new Array(Math.ceil((size - first) / pageSize)).fill(null);
+      }
+      set.mesh = build(set, paged ? first : size);
+      sets.set(key, set);
+    }
     // 탄피 하나마다 열쇠 글자를 만들지 않게 모양과 재질로 바로 찾는다.
     if (!known.has(geometry)) known.set(geometry, new WeakMap());
     const ways = known.get(geometry);
@@ -102,14 +245,15 @@ export function makeBatches(parent) {
   // 준비한 크기를 넘으면 가장 먼저 적은 그림을 덮는다. 판정 데이터는 원본에 남는다.
   /** 큰 묶음의 `index` 번째 자리를 가진 메쉬. 여분이 모두 나갔으면 제 묶음의 앞자리를 덮는다. */
   function pageOf(set, index) {
-    const page = Math.floor(index / pageSize) - 1;
+    const page = Math.floor((index - set.mesh.instanceMatrix.count) / pageSize);
     if (page < 0) return set.mesh;
     if (set.lent[page]) return set.lent[page];
     if (!spares || spares.active === spares.items.length) return set.mesh;
     const mesh = spares.dequeue(), { geometry, material, cast } = set;
     mesh.geometry = geometry; mesh.material = groupedOf(material);
     mesh.receiveShadow = !material.transparent;
-    if (cast) mesh.layers.enable(castManyLayer); else mesh.layers.disable(castManyLayer);
+    if (mesh.shade) { mesh.shade.geometry = geometry; mesh.shade.material = mesh.material; }
+    else if (cast) mesh.layers.enable(castManyLayer); else mesh.layers.disable(castManyLayer);
     set.lends++;
     return set.lent[page] = mesh;
   }
@@ -118,45 +262,48 @@ export function makeBatches(parent) {
       const mesh = set.lent[page];
       if (!mesh) continue;
       mesh.visible = false; mesh.count = 0;
+      if (mesh.shade) mesh.shade.visible = false;
       spares.release(mesh);
       set.lent[page] = null;
       set.lends--;
     }
   }
   function write(set, mesh) {
-    const { tones, tint } = set, at = set.n++ % set.limit, to = set.lent ? pageOf(set, at) : set.mesh, index = set.lent ? at % pageSize : at;
+    const { tones, tint } = set, at = set.n++ % set.limit, to = set.lent ? pageOf(set, at) : set.mesh, index = at % to.instanceMatrix.count;
     mesh.matrixWorld.toArray(to.instanceMatrix.array, index * 16);
     if (tones) { const { color, opacity } = mesh.material, { array } = to.geometry.attributes.tone, at = index * 4; array[at] = color.r; array[at + 1] = color.g; array[at + 2] = color.b; array[at + 3] = opacity; }
     if (tint) to.instanceColor.array.set(mesh.userData.color, index * 3);
   }
-  function upload(attribute, n) {
-    attribute.clearUpdateRanges();
-    attribute.addUpdateRange(0, n * attribute.itemSize);
-    attribute.needsUpdate = true;
+  function rest(mesh) {
+    if (mesh.shade) { mesh.shade.visible = true; mesh.shade.count = mesh.count; }
+    shadows?.rest(mesh.shade ?? mesh);
   }
   function send(set) {
     const { mesh, tones, tint, ground, lent, limit } = set;
     if (ground?.size) for (const slot of ground) {
       const at = set.n++ % limit;
-      if (lent) pageOf(set, at).instanceMatrix.array.set(slot.matrix, at % pageSize * 16);
-      else mesh.instanceMatrix.array.set(slot.matrix, at * 16);
+      const to = lent ? pageOf(set, at) : mesh;
+      to.instanceMatrix.array.set(slot.matrix, at % to.instanceMatrix.count * 16);
     }
     set.peak = Math.max(set.peak, set.n);
     const total = Math.min(set.n, limit), n = Math.min(total, mesh.instanceMatrix.count);
     if (lent) {
-      const pages = Math.ceil(total / pageSize) - 1;
+      const pages = Math.ceil((total - n) / pageSize);
       giveBack(set, Math.max(0, pages));
       for (let page = 0; page < pages; page++) if (lent[page]) {
-        lent[page].count = Math.min(pageSize, total - (page + 1) * pageSize);
+        lent[page].count = Math.min(pageSize, total - n - page * pageSize);
         lent[page].visible = true;
         upload(lent[page].instanceMatrix, lent[page].count);
         enclose(lent[page], lent[page].count);
-        if (set.cast) shadows?.rest(lent[page]);
+        if (set.cast) rest(lent[page]);
       }
     }
     mesh.count = n;
     mesh.visible = n > 0;
-    if (set.still && set.cast) { if (set.lost) { set.lost = false; shadows?.owe(); } if (n) shadows?.rest(mesh); }
+    if (set.still && set.cast) {
+      if (set.lost) { set.lost = false; shadows?.owe(); }
+      if (n) rest(mesh); else if (mesh.shade) mesh.shade.visible = false;
+    }
     if (!n) return;
     upload(mesh.instanceMatrix, n);
     if (set.still) enclose(mesh, n);
@@ -164,62 +311,25 @@ export function makeBatches(parent) {
     if (tint) upload(mesh.instanceColor, n);
   }
 
-  // 건물이 사라져도 남는 판정 좌표와 표시용 행렬의 수명을 분리한다.
-  function rubblePool(capacity) {
-    function detach(slot) {
-      if (!slot.owner) return;
-      slot.owner.scraps[slot.index] = null;
-      slot.set.ground.delete(slot);
-      slot.set.dirty = slot.set.lost = true;
-      slot.owner = slot.set = null;
-    }
-    const matrices = new Float32Array(capacity * 16);
-    const pool = new ReusePool(capacity, i => ({
-      matrix: matrices.subarray(i * 16, i * 16 + 16), owner: null, index: -1, set: null,
-    }), detach);
-    function erase(owner, index) {
-      const slot = owner.scraps[index];
-      if (slot) { detach(slot); pool.release(slot); }
-      // false는 궤도로 밀어낸 자리, null은 표시용 행렬만 회수한 자리다.
-      owner.scraps[index] = false;
-    }
-    return {
-      put(owner, geometry, material, transform, hue) {
-        const set = setFor(geometry, material, true, true, false), slot = pool.dequeue();
-        transform.updateMatrix();
-        transform.matrix.toArray(slot.matrix);
-        slot.owner = owner;
-        slot.index = owner.scraps.length;
-        slot.set = set;
-        const { position, scale } = transform;
-        owner.points.push(position.x, position.y, position.z, Math.max(scale.x, scale.z), hue);
-        owner.scraps.push(slot);
-        set.ground.add(slot);
-        set.dirty = true;
-      },
-      erase,
-      clear(owner) {
-        for (let i = 0; i < owner.scraps.length; i++) erase(owner, i);
-        owner.scraps.length = owner.points.length = 0;
-      },
-      dispose() { for (const slot of pool.items) detach(slot); pool.clear(); },
-      counts: () => pool.counts(),
-      /** 비어 있는 자리의 수. */
-      spare: () => capacity - pool.active,
-    };
-  }
   const made = {
     beginPreparation() { sealed = false; },
     /** 멈춘 묶음의 그림자를 맡길 곳(shadow.js). */
     shadeWith(value) { shadows = value; },
-    finishPreparation() { sealed = true; },
+    prepareWalls(create) {
+      if (sealed || walls) throw new Error('남은 벽은 준비할 때 한 번만 등록합니다');
+      walls = create();
+      parent.draw(walls.front);
+      parent.draw(walls.shadow);
+      return walls;
+    },
+    finishPreparation() { sealed = true; walls?.opened(); },
     inventory() { return { sealed, groups: sets.size, registered: roots.size, overflow: made.overflows() }; },
     /** 투명하지만 불투명도가 모두 같은 재질. 여러 개가 재질 하나를 나눠 쓴다. */
     share(material) { shared.add(material); },
     /** 로딩 때 자리를 잡아 둔다. */
-    reserve(geometry, material, size, cast = false, tint = false, stillSize = size) {
+    reserve(geometry, material, size, cast = false, tint = false, stillSize = size, first = pageSize) {
       setFor(geometry, material, cast, false, tint, size);
-      if (!material.transparent) setFor(geometry, material, cast, true, tint, stillSize);
+      if (!material.transparent) setFor(geometry, material, cast, true, tint, stillSize, first);
     },
     /** 큰 묶음들이 함께 쓸 여분 묶음을 로딩 때 만든다. */
     preparePages(size) {
@@ -228,11 +338,24 @@ export function makeBatches(parent) {
       spares = new ReusePool(size, () => build(first, pageSize));
     },
     pageCounts: () => spares?.counts(),
-    rubblePool,
+    rubblePool(capacity, reach, bank) {
+      inReach = reach;
+      return groundPool(capacity, setFor, bank, () => {
+        if (bank) made.releaseGeometry(bank.front.geometry);
+        if (inReach === reach) inReach = undefined;
+      });
+    },
     overflows: () => [...sets.values()].filter(s => s.peak > s.limit)
       .map(s => ({ material: s.material.name, size: s.limit, peak: s.peak, still: s.still })),
     /** 원형의 소유자가 자기 루트를 모두 반납한 뒤 부른다. 원래 도형과 재질은 호출자가 정리한다. `drawn` 은 도형이나 재질이다. */
     releaseGeometry(drawn) {
+      if (walls && drawn === walls.front.geometry) {
+        walls.front.removeFromParent();
+        walls.shadow.removeFromParent();
+        walls.dispose();
+        walls = undefined;
+        return true;
+      }
       const uses = set => set.geometry === drawn || set.material === drawn;
       for (const { parts } of roots.values()) for (const part of parts) if (uses(part.set)) return false;
       for (const set of sets.values()) if (uses(set) && set.ground?.size) return false;
@@ -242,6 +365,7 @@ export function makeBatches(parent) {
         sets.delete(key);
         known.get(set.geometry)?.delete(set.material);
         if (set.lent) giveBack(set, 0);
+        if (set.mesh.shade) { set.mesh.shade.removeFromParent(); set.mesh.shade.dispose(); }
         set.mesh.removeFromParent();
         set.mesh.dispose();
         if (set.tones) { set.mesh.geometry.dispose(); set.mesh.material.dispose(); }
@@ -253,7 +377,10 @@ export function makeBatches(parent) {
       if (!made.releaseGeometry(material)) return false;
       // 쉬는 여분 묶음도 마지막에 빌려 준 재질을 붙든다.
       const other = sets.values().next().value;
-      if (spares && other) for (const mesh of spares.items) if (mesh.material === grouped.get(material)) mesh.material = groupedOf(other.material);
+      if (spares && other) for (const mesh of spares.items) if (mesh.material === grouped.get(material)) {
+        mesh.material = groupedOf(other.material);
+        if (mesh.shade) mesh.shade.material = mesh.material;
+      }
       return true;
     },
     add: enroll, remove: leave,
@@ -266,6 +393,7 @@ export function makeBatches(parent) {
     /** 탐색에서는 날던 탄과 파편을 그리지 않는다. 멈춘 잔해는 그대로 둔다. */
     leave(on) { away = on; },
     sync() {
+      walls?.sync(shadows);
       for (const set of sets.values()) if (!set.still || set.dirty) set.n = 0;
       for (const { root, parts, still } of roots.values()) {
         if (still) { for (const { mesh, set } of parts) if (set.dirty) write(set, mesh); continue; }
@@ -278,7 +406,7 @@ export function makeBatches(parent) {
     meshes: () => [...sets.values()].map(set => set.mesh).concat(spares?.items ?? []),
     /** 셰이더를 준비하려고 켠 묶음을 모두 끄고, 그 전에 놓은 잔해는 다음 `sync` 에서 다시 적게 한다. */
     rewrite() {
-      for (const mesh of made.meshes()) { mesh.visible = false; mesh.count = 0; }
+      for (const mesh of made.meshes()) { mesh.visible = false; mesh.count = 0; if (mesh.shade) mesh.shade.visible = false; }
       for (const set of sets.values()) set.dirty = true;
     },
     count: () => [...sets.values()].filter(set => set.n).length,

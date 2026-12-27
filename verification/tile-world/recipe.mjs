@@ -75,7 +75,7 @@ function kitchen({ worker, bare, broken, until = () => {} }, kept) {
     partsMaterial: label => { const made = new THREE.MeshBasicMaterial({ name: label }); made.userData.dusk = { value: 0 }; return made; },
     assembleRoadPaint: puts('차선'), assembleGreenhouses: puts('온실'), ownModels: () => bare ? [] : [{ draw: puts('전용 모형', lit()) }, { draw: puts('빛 없는 모형') }],
     namsanTowerSteps: function* (group) { const mesh = shape('탑'); group.add(mesh); yield; return { material: mesh.material }; }, namsanTowerSubject: () => ({ id: '탑 주인공' }),
-    mappedWaterSteps: function* () { yield; const still = shape('강'), mirrored = shape('비치는 강'); mirrored.userData.readsMirror = true; for (const mesh of [still, mirrored]) mesh.material.uniforms = { detailNormals: { value: ripples } }; return { meshes: [still, mirrored], light() {}, tick() {}, dispose() {} }; },
+    mappedWaterSteps: function* () { yield; const still = shape('강'), mirrored = shape('비치는 강'); mirrored.userData.readsMirror = true; for (const mesh of [still, mirrored]) mesh.material.uniforms = { channel: { value: 0 }, detailNormals: { value: ripples } }; return { meshes: [still, mirrored], light() {}, tick() {}, dispose() {} }; },
     waterCells: () => [[1, 2, 3, 4]], sharedMirror: () => ({ dispose() {}, take() {} }), riverSight: () => ({ watch() {}, away() {}, seen: () => false, dispose() {} }),
     assembleShoreDetails: puts('물가'), shoreHighlightSteps: function* () { return { mesh: shape('물빛'), light() {}, tick() {} }; },
     plantSteps: function* (group) { group.add(shape('나무')); yield; return { dispose() {}, update() {}, keepClear() {} }; }, crownSteps: function* () { yield; return () => 8; }, plantBeds: puts('화단'), shadeRows() {},

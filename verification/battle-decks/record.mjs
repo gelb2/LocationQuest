@@ -1,6 +1,7 @@
 // 정본: [다리 기둥 밀기](../../design/BATTLE-CANON.md#다리-기둥-밀기)
 // 다리와 고가의 파괴(game-map/src/battle/decks.js)를 난수를 고정해 돌리고 걸음마다 값을 적는다.
 // 다시 적기: node verification/battle-decks/record.mjs
+// 2026-12-27에 조각 칸을 GPU에만 두며 다시 적었다. 로딩에서 만들었다 버리던 도형 224개가 없어져 난수의 차례가 896번 밀렸다. 그만큼 난수를 더 쓰게 하고 견주면 102줄이 모두 그 전과 같다.
 // 다리·고가·교각의 그림, 칸 나누기, 메쉬 절단, 땅의 높이, 밀기는 실제 구현을 쓴다. 소리와 먼지는 부른 차례와 값을 적는다.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -108,7 +109,7 @@ export async function scenes() {
     hash.update(JSON.stringify(calls));
     const seen = {}, states = tiles.map(({ decks = [] }) => decks.map(({ spans }) => spans.map(b => b.state[0]).join('')).join('/')).join(' ');
     for (const [call] of calls) seen[call] = (seen[call] ?? 0) + 1;
-    out.push(`${name} | ${hash.digest('hex').slice(0, 12)} 난수 ${draws} 칸 ${states} 디딤 ${field.slabs.length} 부름 ${Object.entries(seen).map(([k, n]) => k + n).join(' ')}`);
+    out.push(`${name} | ${hash.digest('hex').slice(0, 12)} 난수 ${draws} 칸 ${states} 디딤 ${field.slabs.length} 부름 ${Object.entries(seen).map(([k, n]) => k + n).join(' ')}`.trimEnd());
   };
   const settle = (name, n = 90) => { for (let i = 1; i <= n; i++) { field.tick++; field.clock += step; field.updateDecks(step); if (i % 10 === 0) mark(`${name} ${i}`); } };
   /** 전차를 기둥 서쪽에 대고 동쪽으로 민다. */

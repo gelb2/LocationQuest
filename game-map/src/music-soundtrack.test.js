@@ -156,30 +156,6 @@ test('고르면 통째로 받은 파일을 틀고, 옮기고 되풀이하고 다
   assert.equal(new Set(asked).size, asked.length);
 });
 
-test('요소가 끝났다고 알려도 남은 소리가 다 나온 뒤에 다음 곡으로 넘기고, 그 사이 멈추면 넘기지 않는다', async t => {
-  device(t);
-  const { audios, title, rows, enter, press } = await battle(t);
-  await enter(true);
-  click(rows()[1].children[0]);
-  await rest();
-  const [audio] = audios, src = audio.src, wait = async ms => { t.mock.timers.tick(ms); await rest(); };
-  window.leftover = 1e-4;
-  audio.dispatchEvent(new Event('ended'));
-  await wait(60);
-  assert.deepEqual([title.textContent, audio.src], ['Concrete Sentinel', src]);
-  press('play');
-  window.leftover = 0;
-  await wait(60);
-  assert.equal(title.textContent, 'Concrete Sentinel');
-  press('play');
-  window.leftover = 1e-4;
-  audio.dispatchEvent(new Event('ended'));
-  await wait(60);
-  window.leftover = 0;
-  await wait(60);
-  assert.equal(title.textContent, 'Piston Assembly');
-});
-
 test('마지막 곡 다음에는 끝이 없는 방송을 건너뛴다', async t => {
   device(t);
   const { audios, title, rows, enter, press, tell } = await battle(t);

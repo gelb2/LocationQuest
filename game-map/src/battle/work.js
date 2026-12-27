@@ -19,7 +19,7 @@ export function soupWork(vertices, records = 512) {
     for (const name of fieldNames) record[name] = undefined;
     return record;
   });
-  let depth = 0, used = 0, peak = 0, short = 0;
+  let depth = 0, used = 0, peak = 0, short = 0, holder = null;
   function fail(count) {
     short++;
     throw new RangeError(`절단 작업 자리 부족 ${used}+${count}/${vertices}, 기록 ${depth}/${records}`);
@@ -45,6 +45,9 @@ export function soupWork(vertices, records = 512) {
       if (used > peak) peak = used;
     },
     mark: () => depth,
+    /** 기록을 쥔 채 프레임을 넘기는 일이 적어 둔다. 다른 계산이 자리를 찾으면 `finish` 로 그 일을 먼저 마친다. */
+    hold(finish) { holder = finish; },
+    settle() { const finish = holder; holder = null; finish?.(); },
     rewind(mark) {
       while (depth > mark) {
         const record = borrowed[--depth];
@@ -57,6 +60,6 @@ export function soupWork(vertices, records = 512) {
 }
 
 let shared;
-/** 지도 전투가 함께 쓰는 자리. 파괴 계산은 동기식이라 겹치지 않는다. */
-export function battleWork() { return shared ??= soupWork(vertexRoom); }
+/** 지도 전투가 함께 쓰는 자리. 여러 프레임에 나눠 자르던 건물이 자리를 쥐고 있으면 마저 자른 뒤에 준다. */
+export function battleWork() { shared ??= soupWork(vertexRoom); shared.settle(); return shared; }
 export const vertexRoom = 147456;   // 서울 조각의 큰 건물 716채를 잰 최고는 119,856개다

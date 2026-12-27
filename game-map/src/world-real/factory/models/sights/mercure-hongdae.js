@@ -207,7 +207,10 @@ function plant(m, stone) {
 }
 
 const shopGlass = ['#4a4b52', '#5a666e', '#50565e', '#526578'];
-const amber = ['#ac854c', '#a47842', '#6f5644', '#70593c'];
+const lobbyGlass = {
+  tones: ['#647785', '#657985', '#607484', '#637583'],
+  finish: { rough: .105, metal: .24, glow: -.79 },
+};
 function shop(m, f, cols) {
   const start = [floor, 5.47, 10.87, shops];
   for (let j = 0; j < 3; j++) {
@@ -217,7 +220,7 @@ function shop(m, f, cols) {
       const h = j ? y + 3.23 : 3.5;
       glazed(m, f, 0, f.L, k ? h : y, k ? top - .844 : h, {
         cols, rows: 1, spandrel: 0, line, seed: 139 + k * 3 + j,
-        tones: (k && j) || j === 2 ? amber : shopGlass, frame: '#2f3034',
+        ...((k && j) || j === 2 ? lobbyGlass : { tones: shopGlass }), frame: '#2f3034',
       });
     }
     block(m, f, 0, f.L, top - .844, top, -.017, .046, '#313540', steel, 'f');
@@ -233,7 +236,7 @@ function lounge(m, f, d, dark) {
   for (let i = 0; i < line.length - 1; i++) {
     const a = line[i], b = line[i + 1];
     if (i % 2) {
-      glazed(m, f, a, b, shops, edge, { cols: 5, rows: 2, line: .125, spandrel: 0, frame: black, tones: amber, plane: d });
+      glazed(m, f, a, b, shops, edge, { cols: 5, rows: 2, line: .125, spandrel: 0, frame: black, ...lobbyGlass, plane: d });
       if (m.fine) block(m, f, a, b, edge - .131, edge, d + .02, d + .18, '#ffdf9a', neon, 'fu');
     } else {
       m.slab(f, a, b, shops, edge, d, d + .23, dark, 'flr');

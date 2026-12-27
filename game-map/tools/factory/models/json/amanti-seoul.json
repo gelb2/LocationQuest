@@ -1,0 +1,135 @@
+{
+ "v": 1,
+ "name": "아만티 호텔 서울",
+ "landmark": "seoul-amanti-hotel",
+ "building": "gis_buildings/11440000387820",
+ "facing": 46.41,
+ "floors": 14,
+ "heightM": 58.76,
+ "table": [
+  {
+   "part": "두 동",
+   "size": "전체 52.2 × 28.2m, 14층",
+   "finish": "서로 엇갈린 평면",
+   "basis": "브이월드 11440000387820, 표제부 10151100239854",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "수영장",
+   "size": "수면 14 × 7m",
+   "finish": "밝은 데크, 연푸른 물",
+   "basis": "아만티호텔의 야외 수영장 안내와 브이월드 항공 사진",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "층별 면적",
+   "size": "2층 915.5㎡, 3층 505.5㎡, 5~13층 각 573.1㎡, 14층 435.1㎡",
+   "finish": "연회장 위로 3~4층 부대시설과 5층부터의 객실을 나눈다.",
+   "basis": "건축물대장 층별개요. 면적은 외벽 위치를 대조할 때 쓴다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "전면",
+   "size": "45.1m, 높이 58.76m, 객실 창 11칸 × 10줄",
+   "finish": "가운데 창 폭 약 2.5m. 양쪽 끝은 폭을 줄인다.",
+   "basis": "등급 사진에서 오른쪽 옆면과 대조했다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "아래층",
+   "size": "긴 창 아홉 칸, 중앙 큰 유리창, 두꺼운 현관 테, 위에 작은 창 16개와 다섯 묶음의 통창",
+   "finish": "왼쪽에는 회전문, 오른쪽에는 한 쌍의 유리문을 둔다. 화분 두 점과 현관 위 글자, 상가의 돌출 간판을 나눈다. 실내 불빛은 밤에 켠다.",
+   "basis": "정면과 입구를 내려다본 사진을 함께 봤다.",
+   "ops": [
+    0
+   ]
+  },
+  {
+   "part": "뒤쪽",
+   "size": "낮은 동 윗선 약 17.6m, 유리 지붕 약 29 × 6.7m",
+   "finish": "금색 상표와 주차장 안내 글자를 달고 객실동 뒤쪽은 창을 안으로 물린다.",
+   "basis": "차량 진입로 사진과 수치지도, 항공 사진을 겹쳤다. 건물과 겹치는 지붕 22.10㎡는 한 번만 센다.",
+   "ops": [
+    0
+   ]
+  }
+ ],
+ "ops": [
+  {
+   "op": "module",
+   "id": "amanti-seoul",
+   "at": [
+    367.15,
+    0,
+    -278.65
+   ],
+   "turn": 2.3316
+  }
+ ],
+ "ground": "조각 -19_0의 기준 높이 11.57m. 외곽을 따라 3m 이내 간격으로 읽은 지면은 이 기준에서 -0.16~+0.29m다.",
+ "sources": [
+  "서울시 건축물대장 표제부 OA-22424 10151100239854  지상 14층, 높이 58.76m",
+  "브이월드 11440000387820",
+  "수치지도 B0010000000R9I7OP",
+  "등급 명단 https://www.hotelrating.or.kr/hotel (hotelSno=837)",
+  "건축물대장 층별개요(헤이집) https://heyzip.kr/building/1144012000104470001",
+  "아만티호텔 야외 수영장 https://www.hotelamanti.com/view/viewLink.do?page=mobile%2FKOR%2Ffacilities%2Furban",
+  "수치지도 B0010000000R9I7PQ 아만티호텔서울지하주차장출입구 196.2㎡, 1층",
+  "수치지도 B0010000000R9I7PQ 주차장 유리 지붕 196.20㎡"
+ ],
+ "photos": [
+  {
+   "face": "옥상",
+   "source": "브이월드 항공 사진 z18 · -19_0",
+   "seen": "큰길을 향한 긴 동 양쪽 끝은 녹색이고 그 사이에 세 칸의 짙은 네모가 있다. 안쪽 낮은 동은 오른쪽으로 물러나며 베이지색 바닥 위로 길쭉한 푸른 직사각형 수면이 보인다."
+  },
+  {
+   "face": "월드컵북로 건너편",
+   "source": "https://www.hotelrating.or.kr/hotel",
+   "seen": "위층의 가로 열한 칸, 세로 열 줄, 오른쪽 끝 작은 창과 옆면 빛나는 세로창이 보인다. 정면 오른쪽과 측면 위에 AMANTI가 있다.",
+   "url": "https://www.hotelrating.or.kr/api/image/10360297"
+  },
+  {
+   "face": "입구와 오른쪽 벽",
+   "source": "https://www.tw.kayak.com/%E9%A6%96%E7%88%BE-%E9%A3%AF%E5%BA%97-%E5%AE%89%E9%A6%AC%E7%B7%B9%E9%A6%96%E7%88%BE%E9%A3%AF%E5%BA%97.2623403.ksp",
+   "seen": "감실 아홉 칸과 실내 불빛이 비치는 큰 창, 겹쳐 들어간 현관 돌문, 위쪽 작은 창 열여섯 칸과 통유리 다섯 무리, 보도의 나무와 바닥 등을 확인했다.",
+   "url": "https://www.tw.kayak.com/rimg/himg/a1/73/65/onda_me-2623403-3bbc7c-999278.jpg?crop=true&height=607&width=836"
+  },
+  {
+   "face": "뒤쪽 진입로",
+   "source": "https://m.idsn.co.kr/news/view/179524243891949",
+   "seen": "금색 AMANTI HOTEL SEOUL과 줄무늬 표장, 열린 주차장과 유리 지붕의 OUT P IN, 위층 여섯 칸의 창, 한 줄의 돌출창, 옥상 아래가 뚫린 틀을 확인했다. 뒤쪽 돌벽의 낮 사진 25,542화소에서 RGB 중앙값은 188·177·167이다.",
+   "url": "https://idsn.co.kr/news/data/20210313/p179524243891949_808.jpg"
+  },
+  {
+   "face": "낮에 본 정문",
+   "source": "https://tour.interpark.com/freeya/ThemeView.aspx?seq=11777",
+   "seen": "밝은 네모난 돌문 아래에 AMANTI HOTEL SEOUL, 왼쪽 회전문과 오른쪽 여닫이문, 양옆 화분이 있다. 밝은 벽 6,670화소의 RGB 중앙값은 227·226·232다.",
+   "url": "https://tourimage.interpark.com/BBS/Tour/FckUpload/201707/6363492882443736850.jpg"
+  },
+  {
+   "face": "뒤쪽 주차장 입구",
+   "source": "https://www.makemywedding-pc.co.kr/company/detail?no=1279",
+   "seen": "낮은 석재 벽에 금속 표장과 AMANTI, HOTEL SEOUL 두 줄이 있다. 유리 지붕 아래에 주차장 출입로가 보인다.",
+   "url": "https://www.makemywedding-pc.co.kr/_next/image?q=75&url=https%3A%2F%2Fmakemywedding.s3.ap-northeast-2.amazonaws.com%2Fcontructor%2F2023%2F05%2F17%2F10232c0e-a5ba-47d6-8187-71ba438ebd53.jpeg&w=1080"
+  },
+  {
+   "face": "월드컵북로 쪽 상가",
+   "source": "https://tour.interpark.com/freeya/ThemeView.aspx?seq=12107",
+   "seen": "아래층 유리 위로 넓은 갈색 판이 튀어나오고 맨 오른쪽에는 간격이 큰 통창과 정문이 보인다. 낮 외벽 8,137화소의 RGB 중앙값은 243·240·233이다.",
+   "url": "https://tourimage.interpark.com/BBS/Tour/FckUpload/201803/6365553020104096500.jpg"
+  },
+  {
+   "face": "왼쪽 좁은 벽, 수영장 뒤에 가린 객실 아래쪽, 주차장 안쪽",
+   "seen": "사진 없음"
+  }
+ ]
+}

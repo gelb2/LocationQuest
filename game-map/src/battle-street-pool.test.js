@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import * as T from 'three';
 import { carKinds, packCars } from './battle/arrival-cars.js';
 import { crumple, ways } from './battle/flat-car.js';
@@ -74,6 +76,26 @@ function prepare(t, batching) {
   const close = () => { for (const method of forbidden) method.mock.restore(); lifetime.close(); };
   return { ready, tracks, close };
 }
+
+test('구긴 차체는 GPU에 올린 뒤 정점 배열을 하나도 쥐지 않고, 그 뒤에도 눌린 차를 놓는다', async t => {
+  setFlagsFromString('--expose-gc');
+  const collect = runInNewContext('gc'), transfer = [];
+  const own = structuredClone(packCars(transfer), { transfer }), held = own.flat(2).map(([, array]) => new WeakRef(array)), kinds = own.length;
+  assert.ok(held.length >= 48);
+  const before = cars;
+  cars = own;
+  const { ready } = prepare(t, true);
+  cars = before;
+  own.length = 0;
+  const flat = new Set(ready.map(mesh => mesh.geometry).filter(geometry => geometry.userData.pooled));
+  assert.equal(flat.size, kinds * ways.length);
+  for (const { attributes } of flat) for (const attribute of Object.values(attributes)) attribute.onUploadCallback();
+  await new Promise(resolve => setImmediate(resolve));
+  collect();
+  assert.equal(held.filter(ref => ref.deref()).length, 0);
+  const wreck = field.flattenCar(car(4), { mine: false });
+  assert.ok(wreck.visible && flat.has(wreck.geometry) && wreck.geometry.boundingSphere.radius > 1);
+});
 
 const car = x => ({ x, y: 3, z: 5, yaw: 0, pitch: 0, kind: 'sedan', color: 1 });
 test('입력 모형을 바꾸지 않고 기존 12개 차량 파괴 결과의 정점, 법선, 색과 마감이 동일하다', () => {
