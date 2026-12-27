@@ -3360,54 +3360,37 @@
 엮기 빈 모형/3/Infinity/0/0/true/true 빛 1 그림 필름 true
 엮기 가림/24/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 가림/24/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 그리기 조각 묶음/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 빈 모형/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 가림/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 가림/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 이름 없음/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 이름 없음/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 여덟 개 끝
+엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 정류장/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 시설/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 정류장/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 시설/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-여덟 개 끝
-엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 여덟 개 끝
 엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
@@ -3462,6 +3445,27 @@
 여덟 개 끝
 엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+여덟 개 끝
+엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 여덟 개 끝
@@ -3482,50 +3486,34 @@
 엮기 그림자/24/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 묶음/24/Infinity/5/0/true/true 빛 1 그림 필름 true
 엮기 빈 모형/3/Infinity/0/0/true/true 빛 1 그림 필름 true
+엮기 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
 그리기 상자/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 같은 상자/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 그림자/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그림자 그림자 1 1 9 true
 그리기 묶음/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 빈 모형/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 이름 없음/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 이름 없음/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 정류장/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 시설/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 정류장/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 시설/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
@@ -3578,6 +3566,26 @@
 엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
@@ -3598,9 +3606,9 @@
 설정 놓기 7_7
 거리 구획 대역 놓기
 엮기 빈 모형/3/Infinity/0/0/true/true 빛 1 그림 필름 true
+엮기 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
 그림자 대역 놓기
 명소 대역 놓기
 물가와 선로 대역 놓기
@@ -3761,54 +3769,37 @@
 엮기(기다리지 않음) 빈 모형/3/Infinity/0/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 가림/24/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 가림/24/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 그리기 조각 묶음/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 빈 모형/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 가림/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 가림/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 이름 없음/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 이름 없음/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 여덟 개 끝
+엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 정류장/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 시설/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 정류장/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 시설/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-여덟 개 끝
-엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 여덟 개 끝
 엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
@@ -3863,6 +3854,27 @@
 여덟 개 끝
 엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+여덟 개 끝
+엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 여덟 개 끝
@@ -3883,50 +3895,34 @@
 엮기(기다리지 않음) 그림자/24/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 묶음/24/Infinity/5/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 빈 모형/3/Infinity/0/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
 그리기 상자/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 같은 상자/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 그림자/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그림자 그림자 1 1 9 true
 그리기 묶음/24/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 빈 모형/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 이름 없음/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 이름 없음/3/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 정류장/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 시설/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 정류장/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 시설/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
-그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
@@ -3979,6 +3975,26 @@
 엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 벽/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 기초/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
+그리기 고가/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
+그리기 땅/183334/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 벽/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 기초/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
 그리기 다리/25000/3/1/0/true/false 빛 1 그림 필름 차례 true 그림자 false
@@ -3999,9 +4015,9 @@
 설정 놓기 7_7
 거리 구획 대역 놓기
 엮기(기다리지 않음) 빈 모형/3/Infinity/0/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
+엮기(기다리지 않음) 이름 없음/3/Infinity/1/0/true/true 빛 1 그림 필름 true
 엮기(기다리지 않음) 다리/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 고가/25000/Infinity/1/0/true/true 빛 1 그림 필름 true
-엮기(기다리지 않음) 땅/183334/Infinity/1/0/true/true 빛 1 그림 필름 true
 그림자 대역 놓기
 명소 대역 놓기
 물가와 선로 대역 놓기

@@ -391,8 +391,9 @@ export const narrowest = (camera, handheld = touch) => !handheld ? camera.isPers
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
  * 그 끝 밖을 그리는 먼 땅은 `spans.beyond` 를 켠다.
- * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js). */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels) {
+ * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js).
+ * `wetSide` 가 1 이면 땅의 마른 칸만, 2 면 물 칸만 담는다(wet-cells.js). */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, wetSide = 0) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
   for (let i = 0; i < 6; i++) {
     const axis = i >> 1, sign = i % 2 ? -1 : 1;
@@ -404,7 +405,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   const sides = spans.squeezed ? 20 : 24;
   let drawn = 0, total = 0, end = -1;
   for (let i = 0; i < spans.count; i++) {
-    if (spans.asleep?.[i]) continue;
+    if (spans.asleep?.[i] || wetSide && spans.wet && Boolean(spans.wet[i]) !== (wetSide === 2)) continue;
     const b = i * 6;
     let out = false;
     for (let p = 0; p < sides && !out; p += 4) {
@@ -476,7 +477,7 @@ export function spanSender(renderer, within, region) {
     const { userData: { spans }, drawRange } = mesh.geometry;
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다. 도형을 바꿔 든 메시는 구간이 없을 때도 있다.
     if (!spans || drawRange.count !== Infinity) return;
-    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region, narrowest(camera));
+    drawn = chooseSpans(spans, mesh.matrixWorld, camera, height, starts, counts, near, side, region, narrowest(camera), mesh.userData.wetSide);
     for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     total = spans.total;
   };

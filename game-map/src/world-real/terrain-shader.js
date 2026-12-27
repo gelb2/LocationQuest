@@ -4,10 +4,12 @@ import { groundTextureSpan } from './ground-surface.js';
 import { pavingColors } from './street-surface.js';
 import { reliefLamps, reliefShader, reliefSun, useRelief } from './relief.js';
 
-/** `near` holds uniforms for the fine plan and `far` for the coarse plan of the whole extent, so either can change after the first picture. */
-export function composeTerrain(material, near, detail, turf, { wet, bank = false, far, waterY = { value: 0 }, shift = { value: new THREE.Vector2() } }) {
+/** `near` holds uniforms for the fine plan and `far` for the coarse plan of the whole extent, so either can change after the first picture.
+ * `bounds` 는 평면도 밖의 화소를, `waterCut` 은 물 자리의 땅을 버리는 명령(discard)을 넣는다. 둘 다 끄면 명령이 없는 셰이더다. */
+export function composeTerrain(material, near, detail, turf, { wet, bank = false, far, waterY = { value: 0 }, shift = { value: new THREE.Vector2() }, bounds = true, waterCut = true }) {
   material.userData.extraTextures = [detail, ...Object.values(turf)];
-  material.customProgramCacheKey = () => bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface';
+  const key = (bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface') + (bounds ? '' : '|inside') + (bank || waterCut ? '' : '|dry');
+  material.customProgramCacheKey = () => key;
   material.onBeforeCompile = shader => {
     useRelief(near);
     shader.uniforms.terrainRelief = near.relief;
@@ -62,9 +64,9 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         vec2 local = vMapUv * ${groundTextureSpan.toFixed(1)}, meters = local + tileShift;
         vec2 controlUv = (local - terrainArea.xy) / terrainArea.zw, farUv = (local - farArea.xy) / farArea.zw;
         ${reliefShader}
-        // 변에 걸친 화소는 가운데가 삼각형 밖이라 좌표가 한 화소까지 넘친다. 여기서 버리면 조각 사이로 배경이 비쳐 흰 줄이 선다.
+        ${bounds ? `// 변에 걸친 화소는 가운데가 삼각형 밖이라 좌표가 한 화소까지 넘친다. 여기서 버리면 조각 사이로 배경이 비쳐 흰 줄이 선다.
         vec2 spill = fwidth(farUv);
-        if (any(lessThan(farUv, -spill)) || any(greaterThan(farUv, 1. + spill))) discard;
+        if (any(lessThan(farUv, -spill)) || any(greaterThan(farUv, 1. + spill))) discard;` : ''}
         // The fine plan near the region fades into the coarse one over its last few metres.
         vec2 inside = min(controlUv, 1. - controlUv) * terrainArea.zw;
         float fine = smoothstep(0., 12., min(inside.x, inside.y));
@@ -74,7 +76,7 @@ export function composeTerrain(material, near, detail, turf, { wet, bank = false
         vec4 layer = planned(farControl, terrainControl, farUv, controlUv, farStep, nearStep, fine, 1.);
         vec4 yard = planned(farPaved, terrainPaved, farUv, controlUv, farStep, nearStep, fine, 1.);
         float paved = yard.r;
-        ${bank ? '' : 'if (layer.r > .68 && terrainHeight > .02) discard;'}
+        ${!bank && waterCut ? 'if (layer.r > .68 && terrainHeight > .02) discard;' : ''}
 
         vec4 coverage = texture2D(terrainDetail, meters / 134.);
         vec4 terrainPatch = texture2D(terrainDetail, mat2(.83,-.54,.54,.83) * meters / 35. + coverage.rg * .14);

@@ -6,16 +6,15 @@ import { openDrawFirst } from './draw-first.js';
 import { openEdgesFlat } from './edges-flat.js';
 import { openFinishTwin } from './finish-twin.js';
 import { openGlowMips } from './glow-mips.js';
-import { openGroundDry } from './ground-dry.js';
 import { openIdleLists } from './idle-lists.js';
 import { openShadowDirty } from './shadow-dirty.js';
 import { openSkyLast } from './sky-last.js';
 import { openWallPow } from './wall-pow.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lean-acts');
-const openers = { skyLast: openSkyLast, glowMips: openGlowMips, edgesFlat: openEdgesFlat, shadowDirty: openShadowDirty, idleLists: openIdleLists, deskSpan: openDeskSpan, drawFirst: openDrawFirst, wallPow: openWallPow, cloudCore: openCloudCore, groundDry: openGroundDry };
+const openers = { skyLast: openSkyLast, glowMips: openGlowMips, edgesFlat: openEdgesFlat, shadowDirty: openShadowDirty, idleLists: openIdleLists, deskSpan: openDeskSpan, drawFirst: openDrawFirst, wallPow: openWallPow, cloudCore: openCloudCore };
 
-/** `kit` 은 { renderer, battle, acts, count, root, tiles } 이다. `acts` 는 지금 켠 일의 묶음, `root()` 는 지도의 장면, `tiles()` 는 서 있는 조각이다. */
+/** `kit` 은 { renderer, battle, acts, count, root } 이다. `acts` 는 지금 켠 일의 묶음, `root()` 는 지도의 장면이다. */
 export function openLeanActs(kit) {
   const { acts } = kit, finish = openFinishTwin(kit.renderer), undo = new Map(), made = new Map(Object.entries(openers).map(([name, open]) => [name, open({ ...kit, finish, count: n => kit.count(name, n) })]));
   return {

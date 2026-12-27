@@ -276,11 +276,10 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const textures = slotTextures(maskTexels, planTexels, anisotropy), waterY = { value: 0 }, shift = { value: new THREE.Vector2() };
     const uniforms = () => ({ texture: { value: textures.texture }, area: { value: new THREE.Vector4(-half, -half, half * 2, half * 2) }, paved: { value: textures.paved }, plan: { value: textures.plan }, planTexel: { value: half * 2 / planTexels } });
     const near = uniforms(), far = uniforms();
-    const ground = groundOf(mats, near, far, waterY, shift);
-    ground.terrain.userData.extraTextures.push(textures.texture, textures.paved, textures.plan);
-    resources.useMaterials([ground.terrain, ground.wetBank]);
-    reach.add(new THREE.Mesh(undefined, ground.terrain));
-    reach.add(new THREE.Mesh(undefined, ground.wetBank));
+    const ground = groundOf(mats, near, far, waterY, shift, { tiled: true });
+    for (const land of [ground.terrain, ground.terrainSolid]) land.userData.extraTextures.push(...planPictures(textures));
+    resources.useMaterials(Object.values(ground));
+    for (const material of Object.values(ground)) reach.add(new THREE.Mesh(undefined, material));
     return { textures, ground, waterY, shift, near, tile: null };
   }
   for (let index = 0; index < (board?.ids.length ?? tileSlots); index++) slots.push(makeSlot());
@@ -314,8 +313,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const signs = signPool(own), words = roadWordSheet(renderer);
   own(words.material);
   signs.fill((board?.ids.length ?? tileSlots) + 4);
-  function shareSlot({ ground: { terrain, wetBank }, textures }) {
-    own(terrain); own(wetBank);
+  function shareSlot({ ground, textures }) {
+    for (const material of Object.values(ground)) own(material);
     for (const texture of planPictures(textures)) sharedTextures.add(texture);
   }
   slots.forEach(shareSlot);
@@ -684,8 +683,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const far = [
       function* (group) {
         yield* planDrawn();
-        const terrain = shapes ? groundIn(slot, shapes.ground, shapes.groundSpans) : yield* terrainSteps(data.elevation, slot.ground.terrain, approach, undefined, inside, tileEdge(data));
-        group.add(terrain);
+        const terrain = shapes ? groundIn(slot, shapes.ground, shapes.groundSpans) : yield* terrainSteps(data.elevation, data.surface.water.length ? slot.ground.terrain : slot.ground.terrainSolid, approach, undefined, inside, tileEdge(data));
+        group.add(...[terrain, slot.groundWetMesh].filter(Boolean));
         if (fields.length) group.add(fieldMesh(terrain.geometry, fields));
         // The slot's own buffers now hold the ground. The worker's arrays go, or every closure of this tile keeps them as long as it stands.
         if (shapes) shapes.ground = undefined;
@@ -782,9 +781,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   function emptySlot(slot) {
     slot.tile = null;
     planPictures(slot.textures).forEach(letGo);
-    slot.groundMesh?.removeFromParent();
+    for (const mesh of [slot.groundMesh, slot.groundWetMesh]) mesh?.removeFromParent();
     slot.groundMesh?.geometry.dispose();
-    slot.groundMesh = undefined;
+    slot.groundMesh = slot.groundWetMesh = undefined;
     releasePlanBuffers(slot.textures);
   }
 
@@ -1115,7 +1114,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // Once the base layer is visible, a lamp, facade or fine texture joining must not bring back the far geometry.
   const readyToFly = tile => tile.flightWarmed === true;
 
-  const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, mats, kept: Boolean(battle), land: earth, mirror, seoul: seoulCity, street(group) {
+  const warmth = tileWarmth({ renderer, scene, standing, sunLayers: lighting.sun.shadow.camera.layers.mask, lifetime, mats, kept: Boolean(battle), land: earth, grounds: slots[0].ground, mirror, seoul: seoulCity, street(group) {
     // 조각이 붙을 때와 같은 차례로 재질을 고친다. 차례가 다르면 셰이더의 열쇠가 달라 쓰지 못한다.
     reach.add(group);
     cover?.add(group, false);

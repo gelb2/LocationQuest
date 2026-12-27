@@ -12,5 +12,4 @@ export const leanListed = [
   { id: 'draw.first', name: '그림을 먼저 보내고 전투를 그 뒤에 셈하기, 화면이 한 장 늦음', acts: ['drawFirst'] },
   { id: 'wall.pow', name: '벽 색의 거듭제곱을 화소 대신 꼭짓점에서 셈하기, 화면 같음', acts: ['wallPow'], apart: ['walls'] },
   { id: 'cloud.core', name: '신의 지팡이 구름의 불투명한 가운데를 깊이에 먼저 적기, 화면 같음', acts: ['cloudCore'], apart: ['rodCloud'] },
-  { id: 'ground.dry', name: '물에서 8m 넘게 떨어진 땅을 화소를 버리는 명령 없이 그리기, 화면 같음', acts: ['groundDry'], apart: ['ground', 'act cutEdge', 'act cutBoth'] },
 ];

@@ -79,6 +79,9 @@ const stands = {
   house: undefined,
   /** 개울이 흐르는 조각. 자리를 세는 시험만 쓴다. */
   stream: undefined,
+  /** 작업자가 만든 땅. `shapes(조각)` 이 모양을, `groundIn` 이 메시를 준다. 땅을 붙이고 떼는 시험만 쓴다. */
+  land: undefined,
+  groundIn: (...given) => stands.land.groundIn(...given),
   withEdits: (entries, draft) => { if (draft) say('시험 설정', JSON.stringify(draft)); return entries; },
   loadTile(base, { tiles }, id, { signal }) {
     say('요청', id);
@@ -101,10 +104,10 @@ const stands = {
   releasePlanBuffers: ({ n }) => say('평면도 버퍼 놓기', n),
   planPictures: ({ texture: a, paved, plan }) => [a, paved, plan],
   sendSettingsSteps: function* (entries) { return entries; },
-  drawTilePlan: async (textures, { id }) => { say('평면도', id, textures.n); drawn.set(textures, id); return { woods: [], shapes: undefined, roadWords: [] }; },
+  drawTilePlan: async (textures, { id }) => { say('평면도', id, textures.n); drawn.set(textures, id); return { woods: [], shapes: stands.land?.shapes(id), roadWords: [] }; },
   groundOf: () => {
     made.grounds++;
-    const ground = { terrain: Object.assign(material(), { userData: { extraTextures: [] } }), wetBank: material() };
+    const land = () => Object.assign(material(), { userData: { extraTextures: [] } }), ground = { terrain: land(), terrainSolid: land(), wetBank: material() };
     for (const each of Object.values(ground)) each.addEventListener('dispose', () => made.lost++);
     return ground;
   },
@@ -190,9 +193,9 @@ function drawingRenderer(tells) {
 }
 
 /** 지도를 열고 다루는 손잡이를 준다. */
-export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing, city = { id: 'seoul', far: { spanM: 1 } }, guest = plainHooks, reflection = false, only, trace } = {}) {
+export async function openWorld(module, { battle: roams = false, start = at(6, 6), flight, drawing, city = { id: 'seoul', far: { spanM: 1 } }, guest = plainHooks, reflection = false, only, trace, land } = {}) {
   const { buildTileWorld } = await import(module);
-  log.length = 0; asks.clear(); made.slots = made.grounds = made.pictures = made.lost = 0; for (const list of Object.values(held)) list.length = 0; now = 1000; frame = noted = step = 0; stopTrace(); stands.prompt = false; stands.house = stands.stream = undefined; battle.route = []; battle.held.clear();
+  log.length = 0; asks.clear(); made.slots = made.grounds = made.pictures = made.lost = 0; for (const list of Object.values(held)) list.length = 0; now = 1000; frame = noted = step = 0; stopTrace(); stands.prompt = false; stands.house = stands.stream = undefined; stands.land = land; battle.route = []; battle.held.clear();
   for (const key of Object.keys(stands.hooks)) delete stands.hooks[key];
   Object.assign(stands.hooks, guest);
   const cleanup = [], leaving = new AbortController();

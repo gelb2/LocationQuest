@@ -132,6 +132,7 @@ const listed = [
   { id: '2.joined', name: '번짐 네 단계를 1/4 그림에 모아 네 번만 읽기(줄이는 패스 셋, 더하는 패스 셋), 번짐이 조금 달라짐', acts: ['glowJoined'], apart: ['act bloom', 'act finish'] },
   { id: '10.edge', name: '땅의 버리기 가운데 평면도 밖만 빼기', acts: ['cutEdge'], apart: ['act cutBoth', 'ground'] },
   { id: '10.bare', name: '땅의 버리기 둘 다 빼기(물 자리의 땅이 보임, 재는 용도)', acts: ['cutBoth'], apart: ['ground'] },
+  { id: '10.old', name: '물 없는 칸의 땅에도 버리기를 넣기(두 재질로 나누기 전)', acts: ['cutOld'], apart: ['act cutEdge', 'act cutBoth', 'ground'] },
   { id: '10.bank', name: '젖은 물가의 버리기 빼기', acts: ['cutBank'], apart: ['ground'] },
   { id: '10.concrete', name: '다리와 고가 콘크리트의 버리기 빼기', acts: ['cutConcrete'], apart: ['bridges'] },
   { id: '11.cut', name: '물의 버리기 빼기(먼 끝이 보임, 재는 용도)', acts: ['cutWater'], apart: ['water'] },

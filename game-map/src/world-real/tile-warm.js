@@ -8,9 +8,19 @@ import { rehearseBridge, rehearseLandmarks, rehearseShadows, rehearseSites, rehe
 import { unitLayer } from '../shared/unit-layers.js';
 import { warmTurns } from './warm-turns.js';
 
+/** 조각의 땅 재질 둘. 물 칸의 재질은 물이 있는 조각에서만, 마른 칸의 재질은 물에 다 덮이지 않은 조각에서만 쓰여 출발지에 한쪽이 없을 수 있다. 재질은 조각이 돌려 쓰므로 지우지 않는다. */
+export function rehearseGround({ terrain, terrainSolid }) {
+  const group = new THREE.Group(), geometry = new THREE.BufferGeometry();
+  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));
+  geometry.setIndex([0, 1, 2]);
+  group.add(...[terrain, terrainSolid].map(material => Object.assign(new THREE.Mesh(geometry, material), { receiveShadow: true })));
+  group.visible = false;
+  return { group, dispose: () => geometry.dispose() };
+}
+
 /** 물체를 한 번씩 작게 그려 셰이더를 미리 준비한다. 이미 그린 물체, 아직 만들지 않은 소품의 대역 도형, 준비할 때만 쓰는 그림자 등을 혼자 갖는다.
- * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `land` 는 땅의 재질, `mirror` 는 강 거울, `street(group)` 는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 명소, 그림자용 셰이더, 거리 한 구획의 대역을 장면에 넣는 일이다. `seoul` 이면 N서울타워의 대역도 둔다. */
-export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, land, mirror, kept, street, seoul }) {
+ * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `land` 는 맨흙의 재질, `grounds` 는 조각의 땅 재질(materials.js `groundOf`), `mirror` 는 강 거울, `street(group)` 는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 명소, 그림자용 셰이더, 거리 한 구획의 대역을 장면에 넣는 일이다. `seoul` 이면 N서울타워의 대역도 둔다. */
+export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, land, grounds, mirror, kept, street, seoul }) {
   const lamp = new THREE.DirectionalLight();
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(1);
@@ -129,12 +139,12 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
     },
     /** 전투를 준비한 뒤 엮인 셰이더도 붙든다. */
     keep: camera => held.keep(camera, scene),
-    /** 전투에 나오는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 그림자용 셰이더, 거리 한 구획의 대역을 한 번 만들어 둔다. */
+    /** 전투에 나오는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 땅, 그림자용 셰이더, 거리 한 구획의 대역을 한 번 만들어 둔다. */
     rehearse() {
       if (shapes) return;
       shapes = standIns(stopShapes);
       for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats), rehearseSites({ land, concrete: mats.bridge, detail: mats.detail }),
-        rehearseWaterside({ mirror, riverbed: mats.riverbed, detail: mats.detail, kept, packed: true }), ...(seoul ? [rehearseLandmarks(mats.detail)] : []), rehearseShadows(), rehearseBlock(mats, { kept, packed: true })]) {
+        rehearseWaterside({ mirror, riverbed: mats.riverbed, detail: mats.detail, kept, packed: true }), ...(seoul ? [rehearseLandmarks(mats.detail)] : []), rehearseGround(grounds), rehearseShadows(), rehearseBlock(mats, { kept, packed: true })]) {
         lifetime.defer(dispose);
         street(group);
       }

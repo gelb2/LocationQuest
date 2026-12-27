@@ -22,18 +22,19 @@ function compiled(material) {
 }
 const mesh = (name, material) => Object.assign(new THREE.Mesh(new THREE.BufferGeometry(), material), { name });
 
-/** 게임이 만드는 차례 그대로 만든 재질. */
-function yard() {
+/** 게임이 만드는 차례 그대로 만든 재질. `tiled` 는 조각 지도의 땅이다. */
+function yard(tiled) {
   const near = () => ({ texture: box(picture), area: box(new THREE.Vector4()), paved: box(picture), plan: box(picture), planTexel: box(1) }), light = new Proxy({}, { get: () => box(0) });
-  const ground = groundOf({ groundOptions: { map: picture, normalMap: picture }, detail: picture, turf: { map: picture, normalMap: picture, roughnessMap: picture }, wet: box(0) }, near(), near());
+  const ground = groundOf({ groundOptions: { map: picture, normalMap: picture }, detail: picture, turf: { map: picture, normalMap: picture, roughnessMap: picture }, wet: box(0) }, near(), near(), undefined, undefined, { tiled });
   const bridge = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide }), wall = new THREE.MeshStandardMaterial({ name: 'Street walls' }), cover = cameraOcclusion(bridge);
   const water = new THREE.ShaderMaterial({ name: 'GyeonganSurveyWater', lights: true, clipping: true, uniforms: { drawEnd: box(800) }, fragmentShader: waterFragment(false) });
   const all = {
     ground: mesh('', ground.terrain), bank: mesh('Wet banks', ground.wetBank), concrete: mesh('Bridge sides', bridge), foundation: mesh('Building foundations', bridge), walls: mesh('Street walls', wall),
     water: mesh('GyeonganSurveyWater', water), far: mesh('Far ground', groundPaint(picture, {}, false, light)), farHan: mesh('Far ground', groundPaint(picture, {}, true, light)), ridge: mesh('Far ridges', ridgePaint(picture, {}, false)),
   };
+  if (tiled) all.solid = mesh('', ground.terrainSolid);
   const reach = limitReach(new THREE.Group());
-  for (const name of ['ground', 'bank', 'concrete', 'walls', 'water']) reach.add(all[name]);
+  for (const name of ['ground', 'bank', 'concrete', 'walls', 'water', ...tiled ? ['solid'] : []]) reach.add(all[name]);
   cover.add(all.walls);
   return all;
 }
@@ -115,9 +116,32 @@ test('셰이더 글에서 뺄 줄을 찾지 못하면 세지 않는다', () => {
   only('cutEdge'); send(mesh('', own)); send(mesh('', own));
   assert.deepEqual(counts, {});
 });
+test('조각 지도의 땅: 물 칸의 버리는 명령만 빼고 세며, 뺄 것이 없는 재질은 원래대로 그리고 세지 않는다', () => {
+  const { ground, solid } = yard(true), { counts, texts, send, only } = stage(), sent = mesh => send(mesh)[0].material;
+  only('cutBoth');
+  // 마른 칸을 먼저 만나도 뒤에 오는 물 칸을 센다.
+  for (let i = 0; i < 3; i++) sent(solid);
+  assert.equal(sent(solid), solid.material);
+  assert.deepEqual(counts, {});
+  const twin = sent(ground);
+  assert.deepEqual([twin === ground.material, count(texts.get(twin)) - stock, counts.cutBoth], [false, 0, 1]);
+  // 조각의 땅에는 평면도 밖을 버리는 줄이 없다.
+  only('cutEdge');
+  for (const mesh of [ground, solid]) { sent(mesh); assert.equal(sent(mesh), mesh.material); }
+  assert.deepEqual(counts, { cutBoth: 1 });
+});
+test('나누기 전의 땅: 마른 칸에 물 자리를 버리는 줄을 되돌려 놓고, 이미 그 줄이 있는 물 칸은 그대로 그린다', () => {
+  const { ground, solid } = yard(true), { counts, texts, send, only } = stage(), sent = mesh => send(mesh)[0].material;
+  only('cutOld');
+  for (let i = 0; i < 3; i++) { sent(solid); sent(ground); }
+  const twin = sent(solid);
+  assert.deepEqual([twin === solid.material, count(texts.get(twin)) - stock], [false, 1]);
+  assert.equal(sent(ground), ground.material);
+  assert.deepEqual(Object.keys(counts), ['cutOld']);
+});
 test('같은 땅을 건드리는 항목은 함께 켜거나 재지 않고, 서로 다른 것은 함께 잰다', () => {
   const no = list => clashes(list.map(each => switchOf(each).id)).length;
-  for (const pair of [['10.edge', '10.bare'], ['10.edge', '10'], ['10.bare', '10.ground'], ['10.bank', '10.ground'], ['cheap.ground', '10.edge'], ['10.concrete', '10.bridges'], ['11.cut', '11'], ['11.cut', '11.water'], ['12.fences', '12.props'], ['13.farCut', '13'], ['13.ridgeCut', '13.far'],
+  for (const pair of [['10.edge', '10.bare'], ['10.old', '10.edge'], ['10.old', '10.bare'], ['10.old', '10.ground'], ['10.edge', '10'], ['10.bare', '10.ground'], ['10.bank', '10.ground'], ['cheap.ground', '10.edge'], ['10.concrete', '10.bridges'], ['11.cut', '11'], ['11.cut', '11.water'], ['12.fences', '12.props'], ['13.farCut', '13'], ['13.ridgeCut', '13.far'],
     ['2.reads', '2.joined'], ['2.reads', '2.bloom'], ['2.joined', '2.bloom'], ['2.reads', '2.finish'], ['2.joined', '2.finish'], ['2.reads', '2'], ['2.joined', '2']]) {
     assert.deepEqual([no(pair), no(pair.toReversed()), overlaps(pair).length], [1, 1, 1], pair.join());
   }
