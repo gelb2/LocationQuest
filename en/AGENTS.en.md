@@ -94,6 +94,7 @@ The desktop cheat and measurement builds add `.validation` to the end of the bun
 - Do not write a single line of code meant to raise the frame rate before there is a table of what each item contributes. The order is **measure → get the ms of each item by regression → fix only the item at the top of the table → measure again**, repeated until the frame rate reaches 60. [Order of frame rate work](design/RENDERING-STRATEGY-CANON.en.md#order-of-frame-rate-work)
 - Do not ask the user which item to fix. User directive (2026-12-27): "Don't hand work back to me. Analyze it yourselves with regression." Report only the table and the results.
 - Antigravity (`agy`) decides what to fix, how to fix it, and the order of the checks (user directive, 2026-12-28). Sessions implement exactly that and read the values from Instruments recordings.
+- **Every object has LOD, an impostor, off-screen culling, and occlusion culling (user directive, 2026-12-28).** If one is missing, the build fails. `frustumCulled` is only ever the literal `true`, with no exceptions. [Four conditions](design/RENDERING-STRATEGY-CANON.en.md#four-conditions-for-every-object)
 - Undo any speedup that came from lowering resolution, textures, water rendering, or effects.
 - This applies to every Claude and Codex session and every sub-agent. The commit hook blocks commits that break it. A commit made with `--no-verify` is blocked when it is pushed.
 
