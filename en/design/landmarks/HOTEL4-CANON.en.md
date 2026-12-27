@@ -8,7 +8,7 @@
 
 ## Dimensions and photographs
 
-The [link list](../../../game-map/tools/factory/models/links/hotel4.json) identifies each building. When one building spans several records, the first model includes the other wings and replaces their separate walls and signs. Heights start at the building datum. Roof equipment positions account for the displacement of the roof relative to the base in VWorld aerial photographs. Unseen walls have no inferred windows or lettering.
+The [map list](../../../game-map/tools/factory/models/links/hotel4.json) contains only buildings approved in the photograph review. Keep the [buildings under review](../../../game-map/tools/factory/models/links/hotel4-next.json) off the map. Sample sunlit walls and window frames in daylight photographs. Interior lights behind glass turn on only at night. When one building spans several records, the first model includes the other wings and replaces their separate walls and signs. Heights start at the building datum. Roof equipment positions account for the displacement of the roof relative to the base in VWorld aerial photographs. Unseen walls have no inferred windows or lettering.
 
 [Shared hotel parts](../../../game-map/src/world-real/factory/models/sights/parts-hotel.js) provide windows, roofs and canopies. [Four-star hotel parts](../../../game-map/src/world-real/factory/models/sights/parts-hotel4.js) include plant room covers, fan grilles, bands that wrap around corners and rooftop pools. Each hotel has its own plan and elevations.
 
