@@ -8,6 +8,8 @@ export function pictureGate() {
     get suspended() { return suspended; },
     get veiled() { return veiledAt !== undefined; },
     get closed() { return closed; },
+    /** 첫 화면의 메뉴만 지도를 덮었다. 로딩 막이나 작전 화면은 없다. */
+    get behindMenu() { return covers.size === 1 && covers.has('home'); },
     mark() { stale = true; },
     drawn(again = false) { stale = again; },
     suspend(on) { suspended = on; },

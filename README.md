@@ -48,7 +48,7 @@
 
 ## 첫 화면
 
-[첫 화면](https://locationquest.rainmaker8492.workers.dev/)은 서울시청 앞을 비스듬히 내려다보는 3D 지도 위에 `서울 탐색`과 `ARGOS 투입`을 띄운다. 카메라는 5분에 한 번 천천히 오가며 서울광장과 시청, 덕수궁, 세종대로를 노을빛 속에 비춘다.
+[첫 화면](https://locationquest.rainmaker8492.workers.dev/)은 노을빛 서울을 내려다보는 3D 지도 위에 `서울 탐색`과 `ARGOS 투입`을 띄운다. 카메라는 시청과 덕수궁, 경복궁, 명동, 청계천, 경희궁, 탑골공원 위를 40초씩 천천히 훑고, 어두운 막으로 덮었다 걷으며 다음 곳으로 넘어간다.
 
 <img src="records/screens-20261224/home.jpg" alt="노을빛 서울시청과 덕수궁 위에 서울 탐색과 ARGOS 투입이 놓인 첫 화면" width="860">
 

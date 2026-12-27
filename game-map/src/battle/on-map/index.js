@@ -5,6 +5,7 @@ import { preparationNews } from '../../world-real/preparation-news.js';
 import { armoryOnMap } from './armory.js';
 import { battleRider } from './entry.js';
 import { returnToExplore } from './leave.js';
+import { behindMenu } from './rest.js';
 import { unitModels } from './models.js';
 import { battleSession } from './session.js';
 import { battleSpots } from './spots.js';
@@ -13,11 +14,10 @@ import { battleStarts } from './starts.js';
 import { battleWarmth } from './warm.js';
 
 /** 화면이 부르는 함수. 전투의 켜고 끄기와 투입·재출격·무장고가 여기에 모인다. */
-function controls({ renderer, world, gate, places, flight, cameras, boards, light, veil, modeChanged }, { session, starts, staging, armory, back, warmth }) {
-  /** 첫 화면의 메뉴가 선 지도를 덮는 동안 그리지 않는다. 지도와 전투는 그대로 둔다. */
-  const rest = on => veil(on, 'home');
+function controls({ renderer, world, gate, places, flight, hover, cameras, boards, light, veil, modeChanged }, { session, starts, staging, armory, back, warmth }) {
+  const menu = behindMenu({ hover, veil, back });
   function setBattle(on) {
-    if (on) rest(false);
+    if (on) menu.rest(false);
     modeChanged(on);
     boards.changeMode();
     if (on) {
@@ -48,7 +48,7 @@ function controls({ renderer, world, gate, places, flight, cameras, boards, ligh
     get battleReady() { return Boolean(session.prepared); },
     get recoveryStart() { return session.now?.recoveryStart; },
     get tankPoint() { return session.now?.point; },
-    setBattle, beginBattle, rest,
+    setBattle, beginBattle, ...menu,
     prepareBattle: staging.prepare, stageBattle: staging.to, stageExplore: back.stage, readyExplore: back.begin, dropExplore: back.drop, openArmory: armory.open,
     mix(on, seconds) { session.prepared?.mix(on, seconds); },
     /** 전차 위 말풍선에 한 줄을 띄운다. */
