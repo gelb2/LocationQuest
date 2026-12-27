@@ -88,8 +88,8 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
     mesh.setColorAt(0, paints[0]);
     mesh.count = own.length;
     mesh.name = kind === 'bus' ? busName : kind === 'truck' ? truckName : material.name;
-    // 옆면 광고는 그리지 않는 트럭과 버스까지 같은 차례로 읽는다. 그리지 않는 차는 크기가 0이다.
-    if (kind === 'truck' || kind === 'bus') Object.assign(mesh.userData, { places: new Float32Array(own.length * 16), tile: data.manifest.tile });
+    // 옆면 광고는 그리지 않는 트럭과 버스까지 같은 차례로 읽는다. 그리지 않는 차는 크기가 0이다. `ads` 는 차마다 광고의 단계와 바뀐 때(초)다(ads/board-view.js).
+    if (kind === 'truck' || kind === 'bus') Object.assign(mesh.userData, { places: new Float32Array(own.length * 16), ads: { step: new Int8Array(own.length).fill(-1), since: new Float64Array(own.length) }, tile: data.manifest.tile });
     return { mesh, dithers, far: kind === 'bus' ? busFar : carFar[kind], holds: new Int32Array(mesh.count || 1).fill(-1), next: 0, painted: false, faded: false, cars: own.map(([, index]) => index) };
   });
   instanceDither(material);

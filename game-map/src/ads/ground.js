@@ -1,17 +1,16 @@
 // 정본: [지상 광고판 모형](../../../SKY-ADS-CANON.md#지상-광고판-모형)
-// 서울 지도의 지상 광고판과 전광판을 인스턴스 묶음으로 그린다. 단단한 광고 면이 묶음 하나, 휘는 천이 묶음 하나, 몸체는 종류마다 묶음 하나다.
-// 카메라 둘레의 판만 묶음에 담는다. 밤(가로등이 켜질 때)에는 전광판과 쉘터 광고가 빛난다. 노출은 하늘 광고와 같은 판정·같은 기준으로 센다.
+// 서울 지도의 지상 광고판과 전광판. 묶음은 board-sheaves.js 가 만들고 고른다. 밤(가로등이 켜질 때)에는 전광판과 쉘터 광고가 빛난다. 노출은 하늘 광고와 같은 판정·같은 기준으로 센다.
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { fitOf, inSun, nearestFormat, pictureOf, pictureUniforms, readPicture } from './art.js';
-import { boardField, falling } from './boards.js';
+import { inSun, nearestFormat, pictureUniforms, readPicture } from './art.js';
+import { boardSheaves, lead } from './board-sheaves.js';
+import { boardField } from './boards.js';
 import { advertisers, adTurns } from './catalog.js';
-import { clothGeometry, hanging } from './cloth.js';
+import { hanging } from './cloth.js';
 import { limits } from './exposure.js';
-import { boardPieces, canonical, ledPitch, pieceColor, screens } from './ground-parts.js';
+import { ledPitch } from './ground-parts.js';
 import { maxPanels } from './id-pass.js';
-import { formatNames, formats } from './sheet.js';
+import { formatNames } from './sheet.js';
 import { isCloth, readTile } from './sites.js';
 import { movingAds } from './trucks.js';
 import { weaveFor } from './weave.js';
@@ -22,14 +21,6 @@ export const glow = { screen: [.55, .9], board: [0, .55], column: [0, .6], shelt
 const lamps = Object.keys(glow), lit = { shelter: 'shelter', column: 'column', 'wall-cloth': 'column', balloon: 'column', 'pole-board': 'board', 'pole-board-face': 'board', 'roof-board': 'board', 'roof-floor': 'board', 'plaza-cloth': 'board' };
 /** 자리 종류마다 빛 묶음의 번호. 적지 않은 종류는 전광판이다. */
 export const lampOf = kind => lamps.indexOf(lit[kind] ?? 'screen');
-/** 같은 모양의 몸체를 함께 쓰는 종류. */
-export const bodyOf = kind => ({ 'roof-board': 'roof-screen', 'pole-board': 'pole-screen', 'pole-board-face': 'pole-screen-face' })[kind] ?? kind;
-/** 한 번에 담는 판의 수. 서울에서 가장 붐비는 자리의 판은 140면이다. */
-export const most = 256;
-/** 한 번에 담는 천의 수. */
-export const mostCloths = 64;
-/** 천이 흔들리는 폭(m). 노출을 잴 때는 천의 가장 앞보다 앞인 `lead`m 자리의 평평한 판을 쓴다. */
-export const sway = { 'wall-cloth': .1, 'plaza-cloth': 0, balloon: .25 }, lead = .3;
 const visibilityMs = 400, moved = 40;
 /** 켜진 전광판의 차광 갓이 햇빛과 하늘빛을 되비추는 몫. */
 const louvre = .12;
@@ -74,24 +65,6 @@ ${shader.fragmentShader}`.replace('#include <map_fragment>', `vec2 ledCell = fra
   return material;
 }
 
-/** 종류 하나의 몸체(광고 면 말고 전부)를 기준 크기로 깎아 한 도형으로 합친다. `folded`: 여러 벽을 감싼 전광판의 조각. */
-export function bodyGeometry(kind, folded = false) {
-  const color = new THREE.Color(), parts = [];
-  for (const { piece, geometry } of boardPieces(kind, canonical[kind], folded)) {
-    if (piece === 'panel') { geometry.dispose(); continue; }
-    const flat = geometry.index ? geometry.toNonIndexed() : geometry, count = flat.attributes.position.count, colors = new Float32Array(count * 3);
-    if (flat !== geometry) geometry.dispose();
-    color.set(pieceColor[piece]);
-    for (let i = 0; i < count; i++) color.toArray(colors, i * 3);
-    flat.deleteAttribute('uv');
-    flat.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    parts.push(flat);
-  }
-  const merged = parts.length ? mergeGeometries(parts) : undefined;
-  for (const part of parts) part.dispose();
-  return merged;
-}
-
 /** 지도를 여는 동안 자리·그림·셰이더를 준비한다. `slice`: 일을 나눠 맡길 차례(비행 화면 뒤에서 준비할 때 프레임을 지킨다). */
 export async function prepareGroundAds({ renderer, scene, base, world, sheets, signal, id, log, slice = async work => work() }) {
   const response = await fetchAgain(base + 'ads/seoul-ground-sites.json', { signal });
@@ -110,85 +83,20 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
   const group = new THREE.Group(), material = panelMaterial(sheets), fabric = panelMaterial(sheets, true), bodyMaterial = new THREE.MeshStandardMaterial({ name: 'Ground ad bodies', vertexColors: true, roughness: .55, metalness: .35 });
   group.name = 'Ground ads';
   group.matrixAutoUpdate = false;
-  const instanced = (geometry, paint, name, cast, room = most) => {
-    const mesh = new THREE.InstancedMesh(geometry, paint, room);
-    mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
-    mesh.castShadow = cast; mesh.receiveShadow = true;
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    group.add(mesh);
-    return mesh;
-  };
   // 전차를 가리는 건물이 옅어지면 거기 달린 판도 함께 옅어진다.
   world.cover?.prepare([material, fabric, bodyMaterial]);
-  const column = (geometry, name, width, room, Kind = Float32Array) => { const attribute = new THREE.InstancedBufferAttribute(new Kind(room * width), width).setUsage(THREE.DynamicDrawUsage); geometry.setAttribute(name, attribute); return attribute; };
-  /** 광고 면 묶음 하나: 메쉬와 자리마다의 값(그림·그림 좌표·옅어지는 번호). */
-  function sheaf(geometry, paint, name, room) {
-    const columns = { paint: column(geometry, 'aPanel', 4, room), fit: column(geometry, 'aFit', 4, room), owner: column(geometry, 'coverOwner', 1, room, Uint16Array) };
-    return { mesh: instanced(geometry, paint, name, false, room), room, columns, sent: Object.values(columns) };
-  }
-  const flats = sheaf(new THREE.PlaneGeometry(1, 1), material, 'Ground ad panels', most), sheet = clothGeometry(), cloths = sheaf(sheet, fabric, 'Ground ad cloths', mostCloths), sheaves = [flats, cloths];
-  // 천마다 높이 아홉과 흔들리는 폭·차례·양옆이 풀려 있는가.
-  const beds = [0, 1, 2].map(row => column(sheet, 'aBed' + row, 3, mostCloths)), swaying = column(sheet, 'aSway', 3, mostCloths);
-  cloths.sent.push(...beds, swaying);
-  const sheafOf = kind => isCloth(kind) ? cloths : flats, bodies = {}, bodyList = [], folds = 'folded ', bodyNames = sites.map(site => (site.share ? folds : '') + bodyOf(site.kind));
-  for (const name of new Set(bodyNames)) {
-    const geometry = await slice(() => bodyGeometry(name.replace(folds, ''), name.startsWith(folds)));
-    if (geometry) column(geometry, 'coverOwner', 1, most, Uint16Array);
-    if (geometry) bodyList.push(bodies[name] = instanced(geometry, bodyMaterial, 'Ground ad ' + name, true));
-  }
+  const sheaves = await boardSheaves({ group, material, fabric, bodyMaterial, sites, field, shapes, wide, lampOf, world, slice });
   scene.add(group);
-  const traffic = movingAds({ scene, material, body: bodyMaterial, lamps: { truck: lamps.indexOf('screen'), bus: lamps.indexOf('board') } });
+  const traffic = movingAds({ scene, cards: world.moving, material, body: bodyMaterial, lamps: { truck: lamps.indexOf('screen'), bus: lamps.indexOf('board') } });
   for (const made of [group, traffic.group]) await weaveFor(renderer, world.film?.picture, made, scene);
 
-  const shown = new Int32Array(most), slots = new Int32Array(sites.length).fill(-1), bodySlots = new Int32Array(sites.length).fill(-1), ready = new Uint8Array(middles.length), standing = new Array(middles.length);
-  const loose = new Float32Array(16), frustum = new THREE.Frustum(), view = new THREE.Matrix4(), toCamera = new THREE.Vector3(), sphere = new THREE.Sphere();
+  const { shown } = sheaves, ready = new Uint8Array(middles.length), standing = new Array(middles.length);
+  const frustum = new THREE.Frustum(), view = new THREE.Matrix4(), toCamera = new THREE.Vector3(), sphere = new THREE.Sphere();
   // 판정에 넘기는 판은 열두 자리를 다시 쓴다.
   const watched = Array.from({ length: maxPanels }, () => ({ board: -1, weight: 0, matrix: new THREE.Matrix4(), size: [0, 0] }));
-  const afloat = new Int32Array(mostCloths);
-  let floating = 0, seconds = 0, lastUpdate = 0, count = 0, lastVisibility = -Infinity, lastMeasure = 0, measuring = false, watching = 0, seen = -1, atX = Infinity, atZ = Infinity;
+  let fresh = false, seconds = 0, lastUpdate = 0, lastVisibility = -Infinity, lastMeasure = 0, measuring = false, watching = 0, seen = -1, atX = Infinity, atZ = Infinity;
   const pageActive = () => document.visibilityState === 'visible' && (typeof document.hasFocus !== 'function' || document.hasFocus());
 
-  /** 판 행렬 `from[start..]`에 가로·세로를 곱해 묶음의 `slot`번에 쓴다. */
-  function write(array, slot, from, start, sx, sy) {
-    const at = slot * 16;
-    for (let k = 0; k < 4; k++) { array[at + k] = from[start + k] * sx; array[at + 4 + k] = from[start + 4 + k] * sy; array[at + 8 + k] = from[start + 8 + k]; array[at + 12 + k] = from[start + 12 + k]; }
-  }
-  function place(i, from, start) {
-    const [w, h] = sites[i].size, slot = slots[i], body = bodies[bodyNames[i]];
-    if (slot < 0) return;
-    write(sheafOf(sites[i].kind).mesh.instanceMatrix.array, slot, from, start, w, h);
-    if (!body) return;
-    const [cw, ch] = canonical[bodyOf(sites[i].kind)];
-    write(body.instanceMatrix.array, bodySlots[i], from, start, w / cw, h / ch);
-  }
-  /** 카메라 둘레의 판을 묶음에 다시 담는다. */
-  function gather(x, z) {
-    for (let k = 0; k < count; k++) slots[shown[k]] = bodySlots[shown[k]] = -1;
-    for (const { mesh } of sheaves) mesh.count = 0;
-    for (const body of bodyList) body.count = 0;
-    floating = 0;
-    count = field.around(x, z, ready, shown);
-    for (let k = 0; k < count; k++) {
-      const i = shown[k], site = sites[i], { mesh, room, columns } = sheafOf(site.kind), body = bodies[bodyNames[i]], shape = shapes[i];
-      if (mesh.count === room) { field.over++; continue; }
-      const slot = slots[i] = mesh.count++, at = slot * 4;
-      const owner = world.coverOwner?.(site.tile, site.building) ?? 0;
-      columns.owner.array[slot] = owner;
-      if (body) { body.geometry.attributes.coverOwner.array[body.count] = owner; bodySlots[i] = body.count++; }
-      const [fx, fy] = fitOf(wide(site), formats[formatNames[shape]]), from = site.share ? site.share[0] : 0, to = site.share ? site.share[1] : 1, paint = columns.paint.array, fit = columns.fit.array;
-      paint[at] = pictureOf(field.layer[i], shape); paint[at + 1] = lampOf(site.kind); paint[at + 2] = field.state[i] === falling ? 0 : 1; paint[at + 3] = screens.has(site.kind) ? 1 : 0;
-      fit[at] = (to - from) * fx; fit[at + 1] = (from - .5) * fx + .5; fit[at + 2] = fy; fit[at + 3] = .5 - .5 * fy;
-      if (mesh === cloths.mesh) {
-        for (let n = 0; n < 9; n++) beds[Math.floor(n / 3)].array[slot * 3 + n % 3] = site.bed ? site.bed[n] : 0;
-        swaying.array[slot * 3] = sway[site.kind]; swaying.array[slot * 3 + 1] = i % 13; swaying.array[slot * 3 + 2] = site.kind === 'balloon' ? 1 : 0;
-        if (site.kind === 'balloon') afloat[floating++] = i;
-      }
-      place(i, field.pose, i * 16);
-    }
-    for (const { mesh, sent } of sheaves) { mesh.visible = mesh.count > 0; for (const attribute of sent) attribute.needsUpdate = true; mesh.instanceMatrix.needsUpdate = true; }
-    for (const body of bodyList) { body.visible = body.count > 0; body.geometry.attributes.coverOwner.needsUpdate = body.instanceMatrix.needsUpdate = true; }
-    atX = x; atZ = z; seen = field.version;
-  }
   /** 지도 조각이 들어섰는지 다시 본다. 이어진 지도는 들어선 조각에서만 그 조각의 자리를 돌려준다. 바뀐 조각이 있으면 참. */
   function look(x, z) {
     let changed = false;
@@ -208,7 +116,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
     frustum.setFromProjectionMatrix(view);
     const { x, y, z } = camera.position, facingLeast = Math.cos(THREE.MathUtils.degToRad(limits.angle + 10)), tall = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), square = 1.21 / (tall * tall * camera.aspect * limits.screen);
     let found = 0;
-    for (let k = 0; k < count; k++) {
+    for (let k = 0, { count } = sheaves; k < count; k++) {
       const i = shown[k], p = i * 16, [w, h] = sites[i].size, { pose } = field;
       if (field.state[i] || field.counted(i)) continue;
       toCamera.set(x - pose[p + 12], y - pose[p + 13], z - pose[p + 14]);
@@ -258,7 +166,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
     field, sites: sites.length, log: log.entries,
     get busy() { return measuring; },
     get shown() { return field.tileIds.filter((_, k) => ready[k]); },
-    get drawn() { return { panels: flats.mesh.count, cloths: cloths.mesh.count, ...traffic.drawn, over: field.over, bodies: Object.fromEntries(Object.entries(bodies).map(([kind, mesh]) => [kind, mesh.count])) }; },
+    get drawn() { return { ...sheaves.drawn, ...traffic.drawn }; },
     get watched() { const now = performance.now(); return watched.slice(0, watching).map(({ board: i }) => ({ site: sites[i].id, kind: sites[i].kind, token: field.token(i), best: field.held(i, now), done: field.counted(i) })); },
     /** 판 하나의 world 행렬·크기(시험 도구가 카메라를 판 앞에 세울 때 쓴다). */
     board(siteId) { const i = sites.findIndex(site => site.id === siteId); return i < 0 ? undefined : { matrix: [...field.pose.subarray(i * 16, i * 16 + 16)], size: sites[i].size, state: field.state[i] }; },
@@ -269,28 +177,19 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
       lastUpdate = now;
       seconds = (seconds + dt) % 3600;
       fabric.userData.time.value = seconds;
-      const { x, z } = camera.position;
+      const { x, z } = camera.position, time = now / 1000;
       if (now - lastVisibility >= visibilityMs) {
         lastVisibility = now;
-        if (look(x, z) || Math.hypot(x - atX, z - atZ) > moved) gather(x, z);
+        if (look(x, z) || Math.hypot(x - atX, z - atZ) > moved) fresh = true;
         traffic.look();
       }
-      traffic.update(camera.position);
-      if (seen !== field.version) gather(x, z);
-      if (floating && dt) {
-        for (let k = 0; k < floating; k++) if (field.sway(afloat[k], seconds)) place(afloat[k], field.pose, afloat[k] * 16);
-        cloths.mesh.instanceMatrix.needsUpdate = bodies.balloon.instanceMatrix.needsUpdate = true;
-      }
-      if (!field.active.length) return;
-      for (let k = 0; k < field.active.length; k++) {
-        const item = field.active[k];
-        if (slots[item.board] < 0) continue;
-        field.fallPose(item, loose);
-        place(item.board, loose, 0);
-        const body = bodies[bodyNames[item.board]];
-        if (body) body.instanceMatrix.needsUpdate = true;
-        sheafOf(sites[item.board].kind).mesh.instanceMatrix.needsUpdate = true;
-      }
+      traffic.update(camera, time);
+      if (seen !== field.version) fresh = true;
+      if (fresh) { sheaves.gather(x, z, ready); atX = x; atZ = z; seen = field.version; }
+      sheaves.update(camera, time, fresh);
+      fresh = false;
+      if (dt) sheaves.sway(seconds);
+      for (let k = 0; k < field.active.length; k++) sheaves.fall(field.active[k]);
     },
     /** 그린 뒤: 200ms마다 후보 판을 지도 깊이와 견줘 노출을 센다. 후보에서 빠진 판은 연속 시간을 처음부터 다시 센다. */
     measure(now, camera, depthTexture) {
@@ -307,8 +206,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
     dispose() {
       scene.remove(group);
       traffic.dispose();
-      for (const { mesh } of sheaves) { mesh.geometry.dispose(); mesh.dispose(); }
-      for (const body of bodyList) { body.geometry.dispose(); body.dispose(); }
+      sheaves.dispose();
       material.dispose(); fabric.dispose(); bodyMaterial.dispose();
     },
   };

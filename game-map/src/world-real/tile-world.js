@@ -251,7 +251,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   cover?.prepare([roofs.material]);
   const props = makeFacadeProps(city?.id === 'seoul' ? facadeCapacity : gwangjuFacadeCapacity);
   // 먼 차, 가로등, 정류장, 담장은 조각을 가리지 않고 상자 묶음 하나에 그린다.
-  const boxes = streetBoxes(streetCards, { room: 8192 }), moving = streetBoxes(movingCards, { moving: true, room: 2048 });
+  const boxes = streetBoxes(streetCards, { room: 4096 }), moving = streetBoxes(movingCards, { moving: true, room: 1024 });
   scene.add(...[roofs, props, boxes, moving].map(({ group }) => group));
   lifetime.defer(() => { for (const each of [roofs, props, boxes, moving]) each.dispose(); });
   const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
