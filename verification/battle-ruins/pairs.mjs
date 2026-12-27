@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // RESULTS=.local-data/photos node verification/battle-ruins/pairs.mjs 을지로-외벽-summer 강남-필로티-summer
 // 원본 두 장을 자르지 않는다. 왼쪽이 변경 전, 오른쪽이 변경 후다.
 import { writeFileSync, mkdirSync } from 'node:fs';

@@ -7,7 +7,7 @@
 ## 지금 상태
 
 - 2026-12-06 운영 DB를 Vercel이 관리하는 Neon으로 옮기고 코스 17개와 장소를 등록 전용 익명 계정 하나로 다시 등록했다. 같은 날 마이그레이션 055로 운영자 계정을 참가자 계정과 나눴다. 조정자가 같은 날 22시대에 읽기 전용 세션으로 조회한 운영 DB는 PostgreSQL 18.7, 판본 55이고 운영자 계정은 둘이다. `admin`(최고관리자, 비밀번호 아직 없음)과 `op-e0ec472a`(장소 관리자·퀘스트 게시자, 055가 등록 계정에서 옮긴 계정, 비밀번호 없음)다. 참가자 계정에 남은 운영 역할은 0개다. `op-e0ec472a`의 처리는 [옮겨 온 계정](OPERATOR-SECURITY-CANON.md#옮겨-온-계정)에 있다. 같은 날 cms 배포가 056을 적용했고(릴리스 출력 `production database at 56`), 로그인을 아이디·비밀번호만으로 바꾼 배포(PR #347·#348)가 057을 넣었다. 조정자가 그 뒤 운영 로그인 화면에 인증 앱 칸이 없는 것을 확인했다. 2026-12-07 cms 배포(PR #405·#406, AI 사용 기록)의 릴리스 출력은 `production database at 61`이다.
-- 이 문서의 화면은 맥미니의 일회용 PostgreSQL과 로컬 운영 빌드에서 확인했다. 운영 주소에서는 아직 운영자가 로그인한 적이 없어 운영 화면 안쪽을 연 적이 없다. 2026-12-06 문서 분석이 로그인 없이 연 운영 주소는 `/admin`이 307로 `/admin/login`에 보내고, `/admin/login`이 200(운영자 전용 문구, 검색 제외), `/mcp`가 404였다. 같은 날 `/api/health`는 `{"database":true,"storage":true,"schema":true,"photos":true}`였다. 배포마다 바뀌는 주소와 미리보기는 Vercel 로그인으로 막혀 있다(조정자 기록).
+- 이 문서의 화면은 맥미니의 일회용 PostgreSQL과 로컬 운영 빌드에서 확인했다. 운영 주소에서는 아직 운영자가 로그인한 적이 없어 운영 화면 안쪽을 연 적이 없다. 2026-12-06 문서 분석이 로그인 없이 연 운영 주소는 `/admin`이 307로 `/admin/login`에 보내고, `/admin/login`이 200(운영자 전용 문구, 검색 제외), `/mcp`가 404였다. 같은 날 `/api/health`는 `{"database":true,"storage":true,"schema":true,"photos":true}`였다.
 - 각 화면의 확인 근거는 두 가지다. [운영자 안내서](OPERATOR-GUIDE.md)의 캡처(2026-12-05·06, 휴대폰 390px·데스크톱 1280px)와, 배포마다 `npm run check:web`이 실행하는 [인수 시험](verification/check_cms_acceptance.py)·기능별 검사다.
 
 ## 준비물
@@ -16,7 +16,7 @@
 
 | 준비 | 명령 · 확인 |
 | --- | --- |
-| Node.js 22 | 저장소의 `package.json`이 `"node": "22.x"`를 요구하고 Vercel 함수도 Node.js 22다. `node --version`이 `v22`로 시작해야 한다. |
+| Node.js 22 | 저장소의 `package.json`이 `"node": "22.x"`를 요구한다. `node --version`이 `v22`로 시작해야 한다. |
 | 저장소 | `git clone git@github.com:gelb2/LocationQuest.git` 뒤 그 폴더에서 `npm ci` |
 | Vercel CLI 로그인과 프로젝트 연결 | `npm install -g vercel`, `vercel login`, 저장소 폴더에서 `vercel link`로 프로젝트 `locationquest`를 고른다(팀이 여럿이면 `--scope <팀>`). 연결 파일 `.vercel/`은 Git이 무시한다. 운영 명령은 `vercel env run -e production -- …`으로 운영 변수를 받는다. |
 | PostgreSQL 18 도구 | Homebrew로 `brew install postgresql@18`. 운영 DB가 PostgreSQL 18.7이라 `pg_dump`·`pg_restore`·`psql`은 `/opt/homebrew/opt/postgresql@18/bin`의 것을 쓴다. 다른 주 판본은 판본이 달라 멈춘다. |
@@ -45,8 +45,8 @@
 
 | 상황 | 먼저 할 일 | 알릴 곳 |
 | --- | --- | --- |
-| 참가자 화면이 열리지 않거나 사진이 접수되지 않는다 | `https://locationquest.rainmaker8492.workers.dev/api/health`의 네 값을 본다. `database`·`storage`가 `false`이면 [Vercel 상태](https://www.vercel-status.com)와 [Neon 상태](https://neonstatus.com)를 본다. 배포 직후 생겼으면 [되돌리기](#배포와-되돌리기)를 한다. 계속 받으면 안 되면 위 표대로 새 발급을 멈춘다. | 최고관리자 → 배포 권한이 있는 사람 |
-| 참가자 정보나 사진이 서비스 밖에서 발견됐다 | 새 발급과 장소 제보를 멈춘다. 노출된 비밀값은 Vercel 프로젝트 설정에서 바꾼 뒤 다시 배포한다. `변경·접속 기록`에서 그 기간의 운영 화면 열기와 로그인 실패를 거른다. | 최고관리자 → 서비스 운영 책임자 |
+| 참가자 화면이 열리지 않거나 사진이 접수되지 않는다 | `https://locationquest.rainmaker8492.workers.dev/api/health`의 네 값을 본다. `database`·`storage`가 `false`이면 [Cloudflare 상태](https://www.cloudflarestatus.com)와 [Neon 상태](https://neonstatus.com)를 본다. 배포 직후 생겼으면 [되돌리기](#배포와-되돌리기)를 한다. 계속 받으면 안 되면 위 표대로 새 발급을 멈춘다. | 최고관리자 → 배포 권한이 있는 사람 |
+| 참가자 정보나 사진이 서비스 밖에서 발견됐다 | 새 발급과 장소 제보를 멈춘다. 노출된 비밀값은 `npx wrangler secret put <이름>`으로 워커에서 바꾼다. `변경·접속 기록`에서 그 기간의 운영 화면 열기와 로그인 실패를 거른다. | 최고관리자 → 서비스 운영 책임자 |
 | `변경·접속 기록`에 본인이 하지 않은 운영 로그인·변경이 있다 | 최고관리자가 그 계정의 역할을 모두 철회한다. DB 소유자가 비밀번호 명령으로 새 비밀번호를 정한다(그 계정의 로그인이 모두 닫힌다). | 최고관리자 |
 
 알릴 사람의 이름과 연락처는 인수 때 고객 팀이 이 표에 적는다. Vercel·Neon 지원 요청은 각 대시보드의 도움말에서 프로젝트 소유 계정으로 한다.
@@ -62,7 +62,7 @@
 | 사진 백업 | 운영: `vercel env run -e production -- node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>`. 로컬: `DATABASE_URL=<DB 소유자의 직접 연결> LOCATIONQUEST_LOCAL_FILES=<사진 폴더> node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>` | 참가자 사진과 현장 확인 사진(`place_feature_checks`)의 원본·미리보기를 함께 센다. 로컬(토큰 대신 `LOCATIONQUEST_LOCAL_FILES`)에서 사진이 없는 DB로 `{"copied":0,"kept":0,"missing":0,"changed":0}`. 사진이 있는 경우는 아래 연습과 [사진 복원 시험](verification/check_evidence_snapshot.py)이 본다. |
 | 사진 되돌리기 | 같은 변수로 `node scripts/copy-evidence.mjs restore <백업 폴더의 절대 경로>` | 위와 같은 실행에서 같은 결과. |
 | 복원한 로컬 사진 폴더 대조 | `DATABASE_URL=… LOCATIONQUEST_LOCAL_FILES=<절대 경로> node scripts/check-evidence-integrity.mjs` | `"examined":0`, `"fieldChecks":0`, `"issues":[]`. 현장 확인 사진도 검사하고 `fieldChecks`에 센다. 200건씩 검사하고 다음은 출력의 `nextAfter`를 `--after`로 넘긴다. |
-| 새 DB로 복원 | 새 DB에 실행 역할 두 개를 만들고 `DATABASE_URL=<새 DB 소유자의 직접 연결> npm run db:migrate -- 0` 뒤 `DATABASE_URL=<같은 연결> python3 scripts/backup-database.py --into <파일.dump>`. 순서는 [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기)의 2·3·8~10이다. | 같은 날 `check-web.py` 웹 시험의 [계정 이전 연습](verification/check_account_move.py)이 같은 명령으로 빈 새 DB와 새 사진 폴더에 옮겨 행·제약·인덱스·함수, 실행 역할 권한, 드리즐 기록, 사진 109개의 해시가 같았다. 쓰기를 멈춘 시간 1.8초. |
+| 새 DB로 복원 | 새 DB에 실행 역할 두 개를 만들고 `DATABASE_URL=<새 DB 소유자의 직접 연결> node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf 0` 뒤 `DATABASE_URL=<같은 연결> python3 scripts/backup-database.py --into <파일.dump>`. 순서는 [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기)의 2·3·8~10이다. | 같은 날 `check-web.py` 웹 시험의 [계정 이전 연습](verification/check_account_move.py)이 같은 명령으로 빈 새 DB와 새 사진 폴더에 옮겨 행·제약·인덱스·함수, 실행 역할 권한, 드리즐 기록, 사진 109개의 해시가 같았다. 쓰기를 멈춘 시간 1.8초. |
 
 장애로 운영 DB를 백업에서 되돌릴 때는 위 `새 DB로 복원`(계정 이전 경로) 대신 [로컬 사진 백업과 복원](INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)의 복원 순서를 따른다. 빈 새 DB에 `backup-database.py --restore`로 넣고, 드리즐 기록이 없는 백업이면 기준선을 쓴 뒤, 실행 역할과 실행 권한을 적용하고 `apply-migrations.mjs --check`로 확인한다.
 
@@ -86,8 +86,8 @@ vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web
 
 1. 배포할 판을 받는다: `git switch main && git pull`, `npm ci`.
 2. 일회용 DB 시험: `npm run check:web`. PostgreSQL 18 도구가 필요하고, 2026-12-06 server가 맥미니에서 잰 시간은 165초였다.
-3. 지금 운영 판본을 읽는다: `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`. 남은 파일(`pending`)이 있으면 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <읽은 판본>`으로 먼저 적용한다. 하나라도 실패하면 모두 되돌아가고 운영 코드는 그대로다.
-4. 배포: `npm run build:cloudflare` 뒤 `npx wrangler deploy --var LQ_MAP_EDITION:<지도 판본>`. 처음 한 번 `npx wrangler login`이 필요하다. 출력의 `Current Version ID`를 적어 둔다.
+3. `npm run build:cloudflare`와 `npm run check:draw-budget`이 통과하면 `node scripts/upload-map-store.mjs`를 실행하고 마지막 줄 `LQ_MAP_EDITION=<지도 판본>`을 적어 둔다. 지금 운영 판본을 읽는다: `vercel env run -e production -- node scripts/apply-migrations.mjs --check lq_web_cf lq_inspector_cf`. 남은 파일(`pending`)이 있으면 `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <읽은 판본>`으로 먼저 적용한다. 하나라도 실패하면 모두 되돌아가고 운영 코드는 그대로다.
+4. 배포: `npx wrangler deploy --var LQ_MAP_EDITION:<지도 판본>`. 처음 한 번 `npx wrangler login`이 필요하다. 출력의 `Current Version ID`를 적어 둔다.
 5. 확인: `/api/health`의 네 값이 모두 `true`이고, 최고관리자가 `운영 점검`에서 `확인할 것이 없습니다.`(SNS 로그인을 쓰지 않으면 그 줄만 `참고`)를 본다.
 
 배포 뒤 문제가 생기면 워커의 앞 판으로 되돌린다.
@@ -126,6 +126,6 @@ vercel env run -e production -- node scripts/set-operator-password.mjs <아이�
 
 | 구분 | 서비스 |
 | --- | --- |
-| 계정이 있는 서비스 | Vercel(웹·사진 저장소 Blob, 예약 작업 없음) · Neon(PostgreSQL, Vercel 통합) · GitHub(코드 저장소) |
+| 계정이 있는 서비스 | Cloudflare(웹 워커, 지도와 사진의 R2) · Vercel(옛 주소 넘기기, Neon 통합의 소유자 연결 변수) · Neon(PostgreSQL) · GitHub(코드 저장소) |
 | 원천 자료를 받는 곳 | 공공데이터포털 · V-World(국토교통부 공간정보) |
 | 등록했을 때만 | SNS 로그인 공급자(Google 또는 카카오) · 직접 산 도메인의 등록 기관 |

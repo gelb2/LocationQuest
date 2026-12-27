@@ -1,4 +1,4 @@
-// 정본: [파괴](../../game-mode/README.md#파괴)
+// 정본: [파괴](../../design/BATTLE-CANON.md#파괴)
 // 무너진 자리에 남는 벽과 파편이 서 있던 외벽의 마감을 잇는지, 필로티의 1층에 없던 벽을 세우지 않는지 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';

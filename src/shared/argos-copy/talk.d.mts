@@ -16,6 +16,7 @@ export const slots: Slot[]
 export const pairs: Record<string, string>
 export const names: Record<'user' | 'sys' | 'log', Record<Lang, string>>
 export function slotOf(key: string | null | undefined): Slot | undefined
+export function replaceSlots(before: Slot[], after: Slot[]): void
 export const kindLabel: Record<Kind, string>
 export const shapes: Record<Shape, Kind[]>
 export function single(shape: Shape): boolean

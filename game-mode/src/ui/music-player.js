@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../design/BATTLE-CANON.md#음악-플레이어)
 // 정식 사운드트랙(soundtrack.js, local-file.js), 유튜브 곡, 조각으로 나눈 곡(song-file.js)을 트는 작은 플레이어. 모양과 동작은 sass.studio 매거진의 플레이어와 같고 색만 다르다. 지도와 게임 모드가 이 파일 하나를 쓴다.
 // 화면과 단추는 모두 같다. 곡을 바꿀 때 앞 곡의 액자나 조각을 걷어 함께 울리지 않는다.
 // 유튜브 스크립트를 받지 않는다: 액자(iframe)에 정해진 메시지를 보내 재생하고, 액자가 보내는 시각과 상태를 받는다. 액자는 플레이어를 조작하거나 재생하던 곡을 복구할 때 만든다.
@@ -67,6 +67,12 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (player.busy || player.left)) player.stop(); });
   // 첫 화면으로 나가면 멈춘다. 그 화면에는 끌 단추가 없다. 페이지를 새로 열 때도 멈춘 채로 남는다.
   addEventListener('lq:home', () => { if (player.busy || player.left) player.stop(); });
+  // 투입하는 로딩 화면에는 그 화면의 음악이 있다. 듣던 곡은 멈췄다가 전투가 열리면 이어서 튼다.
+  let paused = false;
+  addEventListener('lq:opening', ({ detail }) => {
+    if (detail.on) { paused = player.busy; if (paused) player.stop(); }
+    else if (paused) { paused = false; player.start(); }
+  });
 
   player.mixed(); shelf.mark(); timeline.show(timeline.position); face.say('idle'); order.draw();
   if (space) space.append(dock);

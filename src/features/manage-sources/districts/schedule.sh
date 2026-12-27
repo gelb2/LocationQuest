@@ -47,6 +47,10 @@ case ${1:-} in
     print "03:00 수집, 04:30 화면, 06:00 되살리기, 07:00 점검, 월 00:00 검색 점검, 일 09:00 백업. 기록: $home/<일>.log" ;;
   remove) drop; print "예약을 뺐다. 받은 자료는 $home 에 남아 있다" ;;
   run) copy; shift; name=${1:?할 일을 적으세요}; shift; node --no-warnings $home/code/daily.mjs $name $home/data "$@" ;;
-  status) for name in ${(k)at}; do print "$name: $(launchctl print $me/$base.$name 2>/dev/null | grep -E 'last exit|runs' | tr -s '\t\n' ' ' || true)"; tail -n 2 $home/$name.log 2>/dev/null || true; done ;;
+  status)
+    # 예약은 설치할 때 복사한 코드로 돈다. 저장소를 고친 뒤 다시 설치하지 않으면 옛 코드가 화면을 만든다.
+    old=(); for file in $here/*.mjs $here/sources.json; do [[ $file == *.test.mjs ]] || cmp -s $file $home/code/${file:t} || old+=${file:t}; done
+    (( $#old )) && print "예약이 쓰는 코드가 이 저장소와 다르다. schedule.sh install로 다시 설치한다: $old" || print "예약이 쓰는 코드는 이 저장소와 같다"
+    for name in ${(k)at}; do print "$name: $(launchctl print $me/$base.$name 2>/dev/null | grep -E 'last exit|runs' | tr -s '\t\n' ' ' || true)"; tail -n 2 $home/$name.log 2>/dev/null || true; done ;;
   *) print -u2 "사용: schedule.sh install | remove | run <일> | status"; exit 2 ;;
 esac

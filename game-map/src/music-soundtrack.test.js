@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../game-mode/README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../design/BATTLE-CANON.md#음악-플레이어)
 // 정식 사운드트랙(사용자 지시 2026-12-26): 납품한 파일 그대로, 곡마다 한 번만 받아 기기에 두고 통째로 튼다.
 import test from 'node:test';
 import assert from 'node:assert/strict';

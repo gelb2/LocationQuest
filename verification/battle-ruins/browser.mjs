@@ -1,9 +1,10 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // GPU 시간과 사진 모두 창 없는 Chrome에서 같은 자리와 건물 번호를 쓴다.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
+import { skipOpening } from '../skip-opening.mjs';
 
 export const spots = {
   을지로: ['yongsan', '37.566344,126.990997'],
@@ -71,7 +72,7 @@ export async function ready(page, origin, place, season = 'summer', phone = fals
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     const running = () => page.waitForFunction(() => window.__battle?.game && document.getElementById('boot')?.hidden !== false, null, { timeout });
     const go = page.locator('.argos-operation[open] [data-go]:enabled');
-    await Promise.race([running(), go.waitFor({ timeout }).then(() => go.click()).catch(() => {})]);
+    await Promise.race([running(), go.waitFor({ timeout }).then(() => page.evaluate(skipOpening)).then(() => go.click()).catch(() => {})]);
     await running();
   }
   await page.evaluate(() => {

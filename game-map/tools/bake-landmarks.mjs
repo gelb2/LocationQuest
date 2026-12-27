@@ -1,4 +1,4 @@
-// 정본: [서울 건물 자동 제작기](./factory/README.md)
+// 안내: [서울 건물 자동 제작기](./factory/README.md)
 // 빌드의 한 단계: 건물 설정이 부품 모형(parts:<해시>)을 부르는 조각마다 모형을 미리 세워 buildings/meshes/<조각>-<해시>.bin.gz에 적고, current.json의 meshes에 이름을 넣는다.
 // 지도는 이 파일을 받으면 모형을 새로 세우지 않는다(src/world-real/factory/baked.js). 입력과 코드가 같은 조각은 앞 빌드가 만든 것을 game-map/.bake에서 다시 쓴다.
 //   node game-map/tools/bake-landmarks.mjs <빌드한 cities/seoul 폴더>

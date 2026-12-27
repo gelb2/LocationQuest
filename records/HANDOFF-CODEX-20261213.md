@@ -1,6 +1,6 @@
 # 인계와 진행 상태 (2026-12-13)
 
-[기록](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md) · [구역 절차](../.agents/skills/build-locationquest-region/SKILL.md) · [Codex Astra 진단](../../docs/audits/locationquest-20261213/REPORT.md)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-13 · [LocationQuest PRD](../PRD.md) · [구역 절차](../.agents/skills/build-locationquest-region/SKILL.md) · [Codex Astra 진단](../../docs/audits/locationquest-20261213/REPORT.md)
 
 기준: develop `3087e8a9`(진단 시점), 갱신 2026-12-13 07:30 KST. 링크는 저장소 루트 `/Users/sokol/Git/ProjectGameDev-Hub/LocationQuest` 기준이다.
 

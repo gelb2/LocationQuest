@@ -68,8 +68,8 @@ export function mapLight({ renderer, world, ground, gate, seen }, start) {
       relight(share < 1);
       gate.mark();
     },
-    /** 하늘에서 내려앉은 자리의 빛. 탐색은 위에서 보는 빛, 모드는 제 장면의 빛이다. */
-    landed: { explore: () => balanced(sunLight(time, { above: true })), session: () => balanced(above()) },
+    /** 하늘에서 탐색으로 내려앉은 자리의 빛. */
+    landed: () => balanced(sunLight(time, { above: true })),
     set(next) { time = next; relight(); gate.mark(); },
     /** The clock moved a little: the next picture takes the new light, without opening the shot again. */
     move(next) { time = next; flowing = true; movedAt = performance.now(); },

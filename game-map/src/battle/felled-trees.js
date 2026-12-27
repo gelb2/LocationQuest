@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 쓰러진 나무 480그루: 넘어지는 자리, 화면에 드는 것만 담은 그림, 지도에 맡기는 그림자.
 import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';

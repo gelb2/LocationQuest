@@ -1,0 +1,14 @@
+/* 정본: [지도 코스 조절](../../../OPERATOR-SECURITY-CANON.md#지도-코스-조절) */
+/* 관리 화면에 담긴 게임 코스의 도로 지도. 색과 점은 작전 지도(operation.css)와 같다. */
+.course-map { position: fixed; inset: 0; overflow: hidden; background: #141d1b; color: #e1e9df; font: 600 12px/1.35 system-ui, sans-serif; }
+.course-map canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.course-map[data-picking] canvas { cursor: crosshair; }
+.course-map [hidden] { display: none !important; }
+.course-map-pins { position: absolute; inset: 0; pointer-events: none; }
+.course-map-pins > i { position: absolute; translate: -50% -50%; font-style: normal; }
+.course-dot { width: var(--dot, 18px); height: var(--dot, 18px); box-sizing: border-box; border: 2px solid #192622; border-radius: 50%; background: #ffad66; }
+.course-ring { box-sizing: border-box; border: 2px solid #82e4d1; border-radius: 50%; background: #82e4d126; }
+.course-pin { padding: 2px 7px; background: #0b1311; border: 1px solid #82e4d1; color: #d7fff5; white-space: nowrap; }
+.course-cross { width: 28px; height: 28px; background: linear-gradient(#fff4dc, #fff4dc) center / 2px 100% no-repeat, linear-gradient(#fff4dc, #fff4dc) center / 100% 2px no-repeat; }
+.course-map-zoom { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; }
+.course-map-zoom button { width: 44px; height: 44px; border: 1px solid #e9f0eb52; border-radius: 10px; background: #0b1311; color: inherit; font: 700 18px system-ui, sans-serif; cursor: pointer; }

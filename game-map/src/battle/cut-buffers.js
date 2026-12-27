@@ -37,5 +37,11 @@ export function cutBuffers(gl, longest) {
       gl.bindBuffer(gl.ARRAY_BUFFER, attribute.buffer);
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, attribute.bench, 0, length);
     },
+    /** 이미 칸의 형식으로 적힌 `bytes` 의 `from` 부터 `size` 바이트를 그대로 올린다. */
+    place(attribute, bytes, from, size) {
+      if (!open) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, attribute.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, bytes, from, size);
+    },
   };
 }

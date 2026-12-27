@@ -1,4 +1,4 @@
-// 정본: [네 언어](../../../../../game-mode/README.md#네-언어)
+// 정본: [네 언어](../../../../../design/BATTLE-CANON.md#네-언어)
 // 탐색(일반모드)의 영어 문구와 장소 이름. 전투 문구 파일(../en.js)에 있는 말은 적지 않는다.
 export const ui = {
   'LocationQuest · 서울 탐색과 ARGOS': 'LocationQuest · Explore Seoul & ARGOS',
@@ -83,6 +83,8 @@ export const ui = {
   '코스 끝내기': 'End course',
   '코스 진행': 'Course progress',
   '앞 장소에서 {METRES}m': '{METRES} m from the previous place',
+  '장소: {BY}': 'Places: {BY}',
+  '전국길관광정보표준데이터': 'National Walking Tourism Standard Data',
   '장소: {BY} 전국길관광정보표준데이터 {DATE}': 'Places: {BY}, National Walking Tourism Standard Data, {DATE}',
   '장소 순서: {BY} 전국길관광정보표준데이터 {DATE}': 'Place order: {BY}, National Walking Tourism Standard Data, {DATE}',
   '장소 순서: 전국길관광정보표준데이터': 'Place order: National Walking Tourism Standard Data',

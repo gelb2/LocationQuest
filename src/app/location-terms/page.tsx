@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation'
 import { connection } from 'next/server'
 import { legalDraft, serviceProvider } from '@/shared/server/provider'
 
-// 정본: [개인정보와 위치정보](../../../PRIVACY-CANON.md) · [위치 약관 초안](../../../PRIVACY-TERMS-DRAFT.md#위치기반서비스-이용약관)
+// 정본: [개인정보와 위치정보](../../../PRIVACY-CANON.md) · 안내: [위치 약관 초안](../../../PRIVACY-TERMS-DRAFT.md#위치기반서비스-이용약관)
 export async function generateMetadata(): Promise<Metadata> {
   await connection()
   return { title: '위치기반서비스 이용약관', description: 'LocationQuest가 사진을 낼 때 받는 위치 정보의 이용 목적과 보관 기간입니다.', ...!serviceProvider() && { robots: { index: false } } }

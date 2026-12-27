@@ -4,7 +4,7 @@
 //   node game-map/tools/geography/pier-spots.mjs          (bridge-decks.mjs를 돌린 다음에)
 //   node game-map/tools/geography/pier-spots.mjs --rail   (rail_decks.py를 돌린 다음에. 고가 선로의 교각만 rail-decks에 고쳐 쓴다)
 //
-// 읽는 자료: 서울 지도 조각, 고가도로 목록, bridges.json. 쓰는 곳: bridges.json의 조각별 piers(고가 교각 번호 → [x, z, 윗면, 방향], cm와 도).
+// 읽는 자료: 서울 지도 조각, 고가도로 목록, bridges.json. 쓰는 곳: bridges.json의 조각별 piers(고가 교각 번호 → [x, z, 윗면, 방향], cm와 도)와 linkPiers(긴 이음 상판의 교각, 고가 교각과 같은 꼴).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { areaIndex, boxOf } from '../../src/mapped/area-index.js';
@@ -151,6 +151,20 @@ function pierSpots(data, made, rise, pierced) {
   return { piers: out, count };
 }
 
+/** 난간과 교각을 세우는 긴 이음(deck-links.mjs). */
+const longLinks = (links = []) => links.filter(strip => strip.p.some(row => row[5] === 0));
+/** 긴 이음 밑에 32m 간격으로 놓는 교각의 첫 자리: [x, z, 윗면, 방향, 폭](cm, 도). */
+function linkPiers(strip) {
+  const rows = sections(strip).map(({ l, r, y }) => ({ mid: [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2], y, across: [r[0] - l[0], r[1] - l[1]] })), run = [0];
+  rows.slice(1).forEach((row, i) => run.push(run[i] + Math.hypot(row.mid[0] - rows[i].mid[0], row.mid[1] - rows[i].mid[1])));
+  const long = run.at(-1), count = Math.max(1, Math.round(long / 32));
+  return Array.from({ length: count - 1 }, (_, k) => {
+    const s = long * (k + 1) / count, i = Math.max(1, run.findIndex(at => at >= s)), a = rows[i - 1], b = rows[i], t = (s - run[i - 1]) / (run[i] - run[i - 1] || 1), mix = (p, q) => p + (q - p) * t;
+    const across = [mix(a.across[0], b.across[0]), mix(a.across[1], b.across[1])], turn = ((Math.atan2(across[1], across[0]) * 180 / Math.PI % 180) + 180) % 180;
+    return [Math.round(mix(a.mid[0], b.mid[0]) * 100), Math.round(mix(a.mid[1], b.mid[1]) * 100), Math.round((mix(a.y, b.y) - deckDepth[strip.kind]) * 100), Math.round(turn * 10) / 10, Math.round(Math.hypot(...across) * 100)];
+  });
+}
+
 const real = new URL('../../src/world-real/', import.meta.url), tiles = new URL('../../public/cities/seoul/tiles/', import.meta.url);
 const json = url => JSON.parse(readFileSync(url)), index = json(new URL('index.json', tiles)), size = index.grid.size;
 const read = (id, name) => {
@@ -167,7 +181,9 @@ for (const id of Object.keys(index.tiles)) {
   const viaducts = made(id);
   if (viaducts) withViaducts(data, viaducts);
   withTunnels(data, paving[id], tunnels[id]);
-  const { piers, ...row } = bridges[id] ?? {};
+  // 762조각을 한꺼번에 쥔다. 교각의 자리에 쓰지 않는 나무·가로 시설과 건물의 외곽 밖의 값을 버린다.
+  data.structures = { buildings: data.structures.buildings.map(({ ring, holes, id }) => ({ ring, holes, id })) }; data.vegetation = { trees: [] }; data.street = { roadSurfaces: data.street.roadSurfaces };
+  const { piers, linkPiers, ...row } = bridges[id] ?? {};
   withBridges(data, row);
   const [east, south] = id.split('_').map(Number), origin = [(east + .5) * size, (south + .5) * size], out = ([x, z]) => [x + origin[0], z + origin[1]];
   const shapes = data.mobility.bridges.filter(deck => !deck.stones).map(deck => ({ ring: deck.ring.map(out), holes: (deck.holes ?? []).map(hole => hole.map(out)), y: deck.deckY }));
@@ -177,18 +193,26 @@ for (const id of Object.keys(index.tiles)) {
   }
   city.set(id, { id, data, origin, rise: row.rise, decks: shapes.map(shape => ({ ...shape, box: boxOf(shape, 1) })), ground: tileGrounds(data).roadAt });
 }
-const total = { raised: 0, moved: 0, removed: 0, gates: 0, left: 0 };
+const total = { links: 0, raised: 0, moved: 0, removed: 0, gates: 0, left: 0 };
 for (const tile of city.values()) {
-  if (!rail && bridges[tile.id]) delete bridges[tile.id].piers;
-  const viaducts = rail ? baked('rail-decks', tile.id) : made(tile.id);
-  if (!viaducts) continue;
+  if (!rail && bridges[tile.id]) { delete bridges[tile.id].piers; delete bridges[tile.id].linkPiers; }
+  const viaducts = rail ? baked('rail-decks', tile.id) : made(tile.id), long = rail ? [] : longLinks(bridges[tile.id]?.links);
+  if (!viaducts && !long.length) continue;
   const [east, south] = tile.id.split('_').map(Number), [ox, oz] = tile.origin;
   const decks = [-1, 0, 1].flatMap(x => [-1, 0, 1].flatMap(z => city.get((east + x) + '_' + (south + z))?.decks ?? []));
   const pierced = (x, z, top) => { const p = [x + ox, z + oz]; return decks.some(deck => deck.y < top - 3 && p[0] >= deck.box[0] && p[0] <= deck.box[2] && p[1] >= deck.box[1] && p[1] <= deck.box[3] && containsPoint(deck, p) && deck.y > tile.ground(x, z) + 2); };
+  if (long.length) {
+    const first = long.flatMap(linkPiers), { piers, count } = pierSpots(tile.data, { strips: long, piers: first }, undefined, pierced);
+    // 땅에 닿은 끝에서는 기둥이 설 틈이 없다.
+    bridges[tile.id].linkPiers = first.flatMap((row, i) => { const fix = piers[i], [x, z, top, turn, cap = 0, single = 0] = fix || row; return fix === 0 || top / 100 - tile.ground(x / 100, z / 100) < 1.5 ? [] : [[x, z, top, turn, row[4], ...fix ? [cap, single] : []]]; });
+    total.links += bridges[tile.id].linkPiers.length;
+    for (const key in count) total[key] += count[key];
+  }
+  if (!viaducts) continue;
   const spots = pierSpots(tile.data, viaducts, rail ? undefined : tile.rise, pierced);
   if (rail) writeFileSync(new URL(`rail-decks/${tile.id}.json`, real), JSON.stringify({ ...viaducts, piers: viaducts.piers.flatMap((row, i) => spots.piers[i] === 0 ? [] : [spots.piers[i] ? [...spots.piers[i].slice(0, 4), row[4], ...spots.piers[i].slice(4)] : row]) }));
   else if (Object.keys(spots.piers).length) (bridges[tile.id] ??= {}).piers = spots.piers;
-  for (const key in total) total[key] += spots.count[key];
+  for (const key in spots.count) total[key] += spots.count[key];
 }
 if (!rail) writeFileSync(new URL('bridges.json', real), JSON.stringify(bridges) + '\n');
-console.log(`교각: 올린 상판까지 ${total.raised}개를 올리고, 차도·아래층 상판에서 ${total.moved}개를 옮기고 ${total.removed}개를 뺐다. 차도 양옆에 두 기둥으로 세운 것 ${total.gates}개. 남은 것 ${total.left}개.`);
+console.log(`교각: 올린 상판까지 ${total.raised}개를 올리고, 차도·아래층 상판에서 ${total.moved}개를 옮기고 ${total.removed}개를 뺐다. 차도 양옆에 두 기둥으로 세운 것 ${total.gates}개. 남은 것 ${total.left}개. 이음 상판의 교각 ${total.links}개.`);

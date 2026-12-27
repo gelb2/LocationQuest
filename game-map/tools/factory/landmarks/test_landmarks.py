@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """명단·장부·면 판정 시험. 실행: PYTHONPATH=. python -m unittest test_landmarks -v (네트워크를 쓰지 않는다)"""
 import json
 import tempfile

@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // GPU 질의와 시점은 부분별 비교와 변경 전후 비교에 같은 것을 쓴다.
 import assert from 'node:assert/strict';
 import { read, save } from './browser.mjs';

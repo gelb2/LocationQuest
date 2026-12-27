@@ -112,24 +112,26 @@ export function liftDecks(tiles, { height, lasting, whole, links, roofs, banks =
 /**
  * 고가를 만들 때 끝을 붙인 상판(`tile.made`)의 높이가 그 뒤에 바뀌었거나 그 상판을 뺐으면, 그 자리를 덮는 남은 상판의 높이에 고가 끝을 맞춘다.
  * 이어진 고가도 함께 150m(높이 차가 크면 6% 경사가 되는 거리)에 걸쳐 원래 높이로 내린다.
+ * `pins`는 상판에 닿지 않고 끝나 높이를 따로 적은 고가 끝이다(deck-fixes.mjs).
  */
-export function pinStrips(tiles, { height }) {
+export function pinStrips(tiles, { height, pins = new Map() }) {
   const covers = (deck, p, near) => p[0] >= deck.box[0] - near && p[0] <= deck.box[2] + near && p[1] >= deck.box[1] - near && p[1] <= deck.box[3] + near && (containsPoint(deck, p) || edgeDistance(deck, ...p) < near);
   const made = tiles.flatMap(tile => tile.made), kept = tiles.flatMap(tile => tile.decks.filter(deck => deck.official));
   const strips = tiles.flatMap(tile => (tile.data.viaducts?.strips ?? []).map((strip, index) => {
     const lifted = tile.own.rise?.[index];
     const rows = sections(strip).map(({ l, r, y }, at) => { const a = tile.out(l), b = tile.out(r); return { p: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], y, now: y + (lifted?.[at] ?? 0) / 100 }; });
-    return { tile, index, rows };
+    return { tile, index, rows, id: String(strip.id) };
   }));
   const ends = strip => [strip.rows[0], strip.rows.at(-1)], more = new Map();
   for (const strip of strips) for (const end of ends(strip)) {
-    const held = made.some(deck => Math.abs(deck.y - end.y) < .6 && covers(deck, end.p, 6));
+    const pin = pins.get(strip.id), told = pin && gapOf(pin.at, end.p) < 3 ? pin.top : undefined;
+    const held = told === undefined && made.some(deck => Math.abs(deck.y - end.y) < .6 && covers(deck, end.p, 6));
     // 큰 다리의 상판 안에서 끊긴 고가는 그 상판에서 갈라진 길이다. 다른 고가가 그 자리를 이어받으면 아니다.
     const over = kept.filter(deck => held ? covers(deck, end.p, 4) : deck.lasting && Math.abs(deck.y - end.now) < 4 && covers(deck, end.p, 0));
-    if (!held && strips.some(other => other !== strip && other.rows.slice(1, -1).some(row => Math.hypot(row.p[0] - end.p[0], row.p[1] - end.p[1]) < 4 && Math.abs(row.now - end.now) < 1.5))) continue;
+    if (told === undefined && !held && strips.some(other => other !== strip && other.rows.slice(1, -1).some(row => Math.hypot(row.p[0] - end.p[0], row.p[1] - end.p[1]) < 4 && Math.abs(row.now - end.now) < 1.5))) continue;
     // 붙인 높이의 상판이 그대로 있으면 둔다.
-    if (!over.length || over.some(deck => Math.abs(deck.y - end.now) < 1)) continue;
-    const top = Math.min(...over.map(deck => deck.y)), delta = top - end.y;
+    if (told === undefined && (!over.length || over.some(deck => Math.abs(deck.y - end.now) < 1))) continue;
+    const top = told ?? Math.min(...over.map(deck => deck.y)), delta = top - end.y;
     // 상판이 고가보다 낮게 맞춰졌으면 12m까지 고가 끝을 내린다.
     if (Math.abs(top - end.now) < 1 || delta > 20 || delta < -12) continue;
     const spread = Math.max(150, delta * 1.5 / .06), reached = [strip], queue = [strip];

@@ -1,4 +1,4 @@
-// 정본: [수동 전술 지정 타격](../../../game-mode/README.md#수동-전술-지정-타격)
+// 정본: [수동 전술 지정 타격](../../../design/BATTLE-CANON.md#수동-전술-지정-타격)
 // 피아식별 반전. 전투기가 고르는 목표만 전차에서 적 지상군으로 바꾼다. 폭탄과 예광탄, 피해는 원본 그대로다.
 import { argosCopy } from './copy/argos.js';
 import { lands } from './copy/ticker.js';

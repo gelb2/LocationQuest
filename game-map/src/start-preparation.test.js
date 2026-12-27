@@ -92,18 +92,14 @@ test('투입은 같은 자리를 짓던 일을 이어받고, 다른 자리면 �
   const here = { at: [1, 2] }, there = { at: [3, 4] };
   queue.begin(here);
   await settle();
-  assert.equal(queue.done(here), false);
   const same = queue.take({ at: [1, 2] });
   end();
   assert.equal(await same, true);
-  assert.equal(queue.done(here), true);
-  assert.equal(queue.done(there), false);
   assert.deepEqual(log, ['1,2 시작', '1,2 끝'], '같은 자리를 새로 시작하지 않는다');
 
   const dropped = assert.rejects(queue.begin(here), { name: 'AbortError' });
   await settle();
   assert.equal(await queue.take(there), false);
   assert.deepEqual(log.slice(2), ['1,2 시작', '1,2 거둠'], '거둔 뒤에야 넘긴다');
-  assert.equal(queue.done(here), false);
   await dropped;
 });

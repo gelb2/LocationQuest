@@ -71,3 +71,6 @@ export function courseFrom(content) {
   course.waves = course.waves.map((wave, i) => waveError(given.waves?.[i]) ? wave : given.waves[i])
   return courseErrors(course).length ? { ...course, plans: structuredClone(defaults.plans) } : course
 }
+
+/** 더한 코스와 장소의 검사(own.mjs)가 함께 쓴다. */
+export { planError, same }

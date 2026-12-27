@@ -1,4 +1,4 @@
-// 정본: [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md#실제-지도-측정)
+// 기록: [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md#실제-지도-측정)
 // 로컬 지도 빌드(public/game-map)를 열고 정류장 쉘터 광고 면에 소재를 올려 광고판 0·3·10개의 프레임·드로우콜·메모리를 잰다.
 // 사용: LQ_PORT=43950 LQ_MAP_PORT=43951 node research/billboard-ad-poc/map-measure.mjs <결과 폴더> [mac|emulator] [CPU 감속 배율]
 import { execFileSync } from 'node:child_process';

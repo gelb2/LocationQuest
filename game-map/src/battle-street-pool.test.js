@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md)
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
@@ -226,9 +226,10 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   assert.equal(counts['flat sedan 1'].active, 2);
   assert.equal(counts['flat coach #1d4f91 0'].active, 1);
   assert.equal(ready.find(m => m.material.name === 'Crushed coach' && m.visible).material.userData.dusk.value, .27);
-  assert.equal(ready.find(m => m.material.name === 'Street lamps' && m.visible).material.emissiveIntensity, .81);
+  const drawnLamp = () => { const mesh = ready.find(m => m.material.name === 'Street lamps' && m.visible); mesh.onBeforeRender(); return mesh.material.emissiveIntensity; };
+  assert.equal(drawnLamp(), .81);
   lamp.material.emissiveIntensity = .2;
-  assert.equal(ready.find(m => m.material.name === 'Street lamps' && m.visible).material.emissiveIntensity, .2, '쓰러진 가로등이 시각을 따르지 않는다');
+  assert.equal(drawnLamp(), .2, '쓰러진 가로등이 시각을 따르지 않는다');
   lamp.material.emissiveIntensity = .81;
   const cars = ready.find(m => m.material.name === 'Crushed paint' && m.visible);
   assert.deepEqual(Array.from(cars.instanceColor.array.slice(0, 6)), [1, 0, 0, 0, 1, 0]);

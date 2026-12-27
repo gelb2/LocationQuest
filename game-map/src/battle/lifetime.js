@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 import { Group } from 'three';
 import { sceneLifetime, sceneResources } from '../webgl-resources.js';
 
@@ -22,7 +22,7 @@ export async function prepareBattleSession(build, signal) {
 // 전투가 열리기 전에는 지도가 조각을 보관한다. 종료 후에도 이전 지도에 붙은
 // 콜백을 부르면 닫힌 작업자와 지오메트리를 다시 쓰게 된다.
 export function ownTileHooks(lifetime, hooks, field) {
-  const names = ['opened', 'closed', 'joined', 'planted', 'keep', 'keepTile', 'cutOff', 'drive', 'avoid', 'ahead', 'standby'];
+  const names = ['readySteps', 'opened', 'closed', 'joined', 'planted', 'keep', 'keepTile', 'cutOff', 'drive', 'avoid', 'ahead', 'standby'];
   const before = names.map(name => hooks[name]);
   const tiles = field.tiles;
   lifetime.defer(() => {

@@ -1,4 +1,4 @@
-// 정본: [아르고스 기록](../../../../game-mode/README.md#아르고스-기록)
+// 정본: [아르고스 기록](../../../../design/BATTLE-CANON.md#아르고스-기록)
 // 아직 열어 보지 않은 새 문건. 새로 열린 제로데이 장과 새로 쌓인 뉴스다. 하나라도 있으면 상태 글 위에 알림을 띄운다.
 
 export function unreadRecords(state, persist, view) {

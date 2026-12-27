@@ -181,6 +181,26 @@ test('메뉴만 띄운 동안 지도가 끊겨 새로 만들었으면 세워 둔
   assert.deepEqual([one.calls, one.boot.onScreen, one.modes.switching], [['하강'], false, false]);
 });
 
+test('비행이 뜬 첫 화면에서 뒤로 가서 탐색에 오면 비행이 그 주소의 자리에 내려앉는다', async t => {
+  const one = tab(t, first), landed = [];
+  const watch = () => {
+    one.map.frame = () => ({ point: (lng, lat) => [lng, lat] });
+    const leave = one.map.renderer.leaveFlight;
+    one.map.renderer.leaveFlight = async point => { landed.push(point); await leave(); };
+  };
+  watch();
+  one.map.renderer.flyingOver = true;
+  one.modes.accept('explore'); await settle();
+  const kept = one.at;
+  await one.press();
+  one.map.renderer.mode.battleReady = false; // 세워 둔 지도가 없어 비행으로 돌아간다
+  await one.leave('home'); await settle();
+  await one.go(-1);
+  assert.deepEqual([one.at, one.boot.onScreen, one.modes.battle], [kept, false, false]);
+  // `서울 탐색` 단추는 비행 모서리에 내려앉고, 뒤로 가기는 주소의 `at`(위도, 경도)에 내려앉는다.
+  assert.deepEqual(landed, [undefined, [127, 37.5]]);
+});
+
 test('지도 주소로 연 페이지도 메인화면으로 나가면 새로 열지 않고 메뉴를 띄우며, 거기서 다시 투입되고 뒤로 가면 투입 전의 탐색이다', async t => {
   const start = explore.replace('/?', '/game-map/index.html?');
   const one = tab(t, start);

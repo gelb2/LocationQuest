@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 로딩에서 유닛·파편·조각을 한 번씩 그려 셰이더와 버퍼를 GPU에 올린다. 대역과 미리 엮은 표는 여기서만 갖고, 전투를 열 때 대역을 치운다.
 import * as THREE from 'three';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';

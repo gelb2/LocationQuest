@@ -65,14 +65,18 @@ test('전차가 나무 사이를 달릴 때 그리는 나무만 올리고, 그�
   assert.ok(rows.some(row => row.felled));
 });
 
-test('가까운 나무가 그대로면 먼 나무의 몫을 다시 올리지 않는다', () => {
+test('가까운 나무가 그대로면 가까운 나무도 먼 나무의 몫도 다시 올리지 않는다', () => {
   const { group, trees } = plant(), camera = new PerspectiveCamera(), tank = new Vector3(600, 0, 0);
   trees.update(camera, 0, tank, 0);
   const near = group.getObjectByName('Near trees'), { lodDither } = group.getObjectByName('Distant trees').geometry.attributes;
   const { count } = near, { version } = lodDither, filled = near.instanceMatrix.version;
   tank.z = 2.1;
   trees.update(camera, 1, tank, 1);
-  assert.ok(near.instanceMatrix.version > filled, '자리가 바뀌어 가까운 나무를 다시 고른다');
+  assert.equal(near.instanceMatrix.version, filled);
   assert.equal(near.count, count);
   assert.equal(lodDither.version, version);
+  tank.x += 6;
+  trees.update(camera, 1.1, tank, 1.1);
+  trees.update(camera, 1.2, tank, 1.2);
+  assert.ok(near.instanceMatrix.version > filled && lodDither.version > version, '나무가 거리의 끝을 넘으면 둘 다 올린다');
 });

@@ -1,8 +1,8 @@
-// 정본: [파괴](../../game-mode/README.md#파괴)
+// 정본: [파괴](../../design/BATTLE-CANON.md#파괴)
 // 지도가 건물 벽 대신 모형을 세운 자리가 맞을 때를 본다. 인스턴스로 선 명소 건물은 자기 삼각형으로 무너지고,
 // 동상 아래의 지하 전시관 '세종이야기'와 부품이 없는 자리에는 보통 건물이 나타나지 않는다.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
@@ -24,7 +24,7 @@ const stubs = {
     export const buildInternalCore = (w, h, d, core) => core ?? new T.Group();
     export function collapseBuilding(b, dir, at) { globalThis.collapse(b, dir, at); }`,
   './scene.js': 'export const camera = {}, batches = { rubblePool: () => ({ put() {}, erase() {}, clear() {}, spare: () => 19200, dispose() {} }), reserve() {}, preparePages() {} };',
-  './cut.js': none(['bindPiece', 'cutCounts', 'cutEvictions', 'giveBack', 'mountPieces', 'releaseCuts', 'roomFor', 'watchCuts', 'eachPiece'])
+  './cut.js': none(['bindPiece', 'cutCounts', 'cutEvictions', 'giveBack', 'mountPieces', 'releaseCuts', 'roomFor', 'watchCuts', 'eachPiece', 'eachReady'])
     + 'export const clip = () => ({}), soup = () => ({}), cutSource = () => ({}), cutCollector = () => ({ children: [] });'
     + 'export const clipEach = from => { globalThis.cut.add(from.count); };',
   './torn.js': none(['brokenFloor', 'tornEdge', 'underside']),
@@ -48,12 +48,15 @@ globalThis.work = battleWork();
 const { wireRuins } = await import('./battle/ruins.js');
 const { wireGround } = await import('./battle/ground.js');
 const { hooks } = await import('./battle/hooks.js');
+const { raise } = await import('./battle/ruin-landmarks.js');
 fixture.deregister();
 const { field } = await import(url(stubs['field/hook.js']));
 const { tankRoot } = await import(url(stubs['tank/hull.js']));
 const { clearModel, landmarkRoom, modelParts, restoreModel } = await import('./battle/models.js');
 const { gpuArrays } = await import('./gpu-arrays.js');
 const { makeDetailRange } = await import('./world-real/detail-range.js');
+const { drain } = await import('./world-real/steps.js');
+const { recordSteps } = await import('./world-real/street-records.js');
 const { hanokPlans, hanokPrints, assembleHanok, drawVillage, villagePlan } = await import('./world-real/hanok.js');
 const { tileLayers, tileScene } = await import('./mapped/load-tiles.js');
 const { groundSampler } = await import('./mapped/spatial.js');
@@ -72,6 +75,18 @@ const statues = seoulPlans(data, ground).filter(({ kind }) => kind === '동상')
 const hall = data.structures.buildings.find(({ name }) => name === '세종이야기');
 const plain = data.structures.buildings.find(({ id, ring, heightM }) => id !== hall.id && ring.length === 5 && heightM <= 8);
 
+/** 지도가 `tile.records`에 적어 두는 거리 기록의 셈. */
+const tally = drain(recordSteps(new THREE.Group(), { street: { records: [] } }, {}));
+/** 지도(world-real)가 조각에 적는 이름. 전투가 같은 이름에 적으면 지도의 값이 바뀐다. */
+const mapNames = new Set(readdirSync(new URL('./world-real/', import.meta.url)).filter(name => name.endsWith('.js'))
+  .flatMap(name => [...readFileSync(new URL('./world-real/' + name, import.meta.url), 'utf8').matchAll(/\btile\.(\w+) *(?:\?\?|\|\|)?=(?![=>])/g)].map(([, key]) => key)));
+/** 지도에서 전투로 넘어온 조각처럼 지도가 적은 값을 모두 채우고, 전투가 그 이름에 적으면 멈춘다. */
+function laid(tile) {
+  const own = new Set(Object.keys(tile));
+  for (const name of mapNames) if (!own.has(name)) Object.defineProperty(tile, name, { enumerable: true, get: () => name === 'records' ? tally : undefined, set() { throw new Error(`전투가 지도의 tile.${name}에 적는다`); } });
+  return tile;
+}
+
 /** 전투 하나: 건물 기록을 연 조각과 실제 잔해·밀기 코드. */
 function battle({ items, replaced, group = new THREE.Group(), state = 'built', falls = false }) {
   for (const key of Object.keys(field)) delete field[key];
@@ -87,7 +102,7 @@ function battle({ items, replaced, group = new THREE.Group(), state = 'built', f
   field.reservePieces({}, { defer() {} });
   // game-mode 의 collapseBuilding 과 같은 순서다.
   globalThis.collapse = (b, dir, at) => { if (b && b.state === 'intact') field.beforeCollapse(b, dir, at); };
-  const tile = { id: '-13_-2', offset: [0, 0], data: { structures: { buildings: items } }, replaced: new Set(replaced), state, group, terrainAt: ground, owned: new Map() };
+  const tile = laid({ id: '-13_-2', offset: [0, 0], data: { structures: { buildings: items } }, replaced: new Set(replaced), state, group, terrainAt: ground, owned: new Map() });
   field.tiles.set(tile.id, tile);
   field.openBuildings(tile);
   const of = id => tile.houses.find(b => b.id === id);
@@ -410,4 +425,47 @@ test('전투를 다시 만들어도 잔해의 색은 처음 만든 때와 같다
   assert.ok(first.every(color => color > 0 && color < 0xffffff));
   battle({ items: [plain], replaced: [] });
   assert.deepEqual(colors(), first);
+});
+
+test('건물 기록은 128채마다 쉬며 미리 만들고, 여는 순간에는 만든 것을 그대로 쓴다', () => {
+  const items = data.structures.buildings, { tile } = battle({ items, replaced: [] });
+  const names = tile.houses.map(({ key, hp, x, z, yaw, box, collapseMode }) => [key, hp, x, z, yaw, box, collapseMode]);
+  assert.ok(items.length > 256);
+  let most = 0, seen = 0;
+  for (const _ of field.buildingSteps(tile)) { most = Math.max(most, tile.readyHouses.size - seen); seen = tile.readyHouses.size; }
+  assert.ok(most <= 128, `${most}채를 한 걸음에 만들었다`);
+  assert.equal(seen, items.length);
+  const { readyHouses } = tile;
+  field.openBuildings(tile);
+  assert.ok(tile.houses.every(b => readyHouses.get(b.item) === b));
+  assert.equal(tile.readyHouses, undefined);
+  assert.equal(tile.records, tally, '거리 기록은 건드리지 않는다');
+  assert.deepEqual(tile.houses.map(({ key, hp, x, z, yaw, box, collapseMode }) => [key, hp, x, z, yaw, box, collapseMode]), names);
+});
+
+test('명소 모형의 높이는 6m 안에서 가장 가까운 건물에 맞추고, 상자가 먼 건물은 윤곽까지 재지 않는다', () => {
+  let seed = 11; const roll = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const { tile } = battle({ items: [], replaced: [] }), { gap } = field;
+  let asked = 0, plainly = 0;
+  for (let round = 0; round < 60; round++) {
+    const rows = Array.from({ length: 40 }, (_, i) => {
+      const x = roll() * 160, z = roll() * 160, w = 4 + roll() * 20, d = 4 + roll() * 20, turn = roll() * 3, cos = Math.cos(turn), sin = Math.sin(turn);
+      const ring = [[0, 0], [w, 0], [w, d], [0, d], [0, 0]].map(([u, v]) => [x + u * cos - v * sin, z + u * sin + v * cos]), xs = ring.map(p => p[0]), zs = ring.map(p => p[1]);
+      return { id: i, ring, holes: [], box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], baseY: 0, h: 5, state: 'intact' };
+    });
+    const spots = Array.from({ length: 30 }, () => [roll() * 170, roll() * 170, 6 + roll() * 60]), wanted = rows.map(() => 5);
+    for (const [x, z, top] of spots) {
+      const [near] = rows.filter(b => gap(b, x, z) < 6).sort((p, q) => gap(p, x, z) - gap(q, x, z));
+      plainly += rows.length;
+      if (near && top > wanted[near.id]) wanted[near.id] = top;
+    }
+    const group = new THREE.Group();
+    for (const [x, z, top] of spots) { const mesh = new THREE.Mesh(new THREE.BufferGeometry()); mesh.geometry.boundingBox = new THREE.Box3(new THREE.Vector3(x - 1, 0, z - 1), new THREE.Vector3(x + 1, top, z + 1)); mesh.geometry.userData.whole = true; group.add(mesh); }
+    tile.houses = rows; tile.special = { houses: rows, count: rows.length, size: tile.replaced.size, list: rows };
+    field.gap = (...given) => { asked++; return gap(...given); };
+    raise(tile, group);
+    field.gap = gap;
+    assert.deepEqual(rows.map(b => b.h), wanted);
+  }
+  assert.ok(asked < plainly / 8, `${asked}번 쟀다`);
 });

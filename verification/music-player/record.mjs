@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../game-mode/README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../design/BATTLE-CANON.md#음악-플레이어)
 // 음악 플레이어(game-mode/src/ui/music-player.js)를 가짜 문서 위에 붙이고, 누름·유튜브 액자의 말·소리 장치의 말·시간마다 화면에 적은 것과 시킨 것을 적는다.
 // 손으로 짠 판 뒤에 씨앗을 고정한 무작위 판을 이어 돌린다. 다시 적기: node verification/music-player/record.mjs
 import { writeFileSync } from 'node:fs';

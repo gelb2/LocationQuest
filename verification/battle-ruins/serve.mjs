@@ -37,8 +37,8 @@ export async function serveSide(side, folder) {
     if (request.url.startsWith('/api/me/')) return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"places":[]}');
     // 운영자가 고친 문구가 없을 때 쓰는 기본 문구다.
     if (request.url === '/api/map/argos-copy') return response.writeHead(200, { 'Content-Type': 'application/json' }).end(defaultsText());
-    // 로컬에는 운영자가 배포한 변경이 없다. 코스와 건물은 공개 API의 첫 배포 전 응답을 쓴다.
-    if (request.url === '/api/map/tours' || request.url === '/api/map/argos-course')
+    // 로컬에는 운영자가 배포한 변경이 없다. 코스와 행사·명소, 건물은 공개 API의 첫 배포 전 응답을 쓴다.
+    if (['/api/map/tours', '/api/map/sights', '/api/map/argos-course'].includes(request.url))
       return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"v":1,"revision":0,"content":{}}');
     if (request.url === '/api/map/buildings/seoul/edits')
       return response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(editsOf('seoul')));

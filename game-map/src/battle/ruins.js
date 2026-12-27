@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 지도의 건물이 맞고 무너지는 자리. 조각이 설 때 건물마다 윤곽과 높이만 적어 두고, 처음 맞은 한 채를 합친 메쉬에서 지워 같은 모양의 층 묶음으로 바꾼다.
 // 층 묶음은 지도가 그 건물을 지을 때 쓴 함수·재질로 만든 벽과 지붕을 층 높이에서 자른 것이다. 붕괴 네 방식과 체력 식은 원본 코드(game-mode/src/world/buildings.js)가 맡는다.
 // 전투가 부르는 이름은 여기서만 field 에 적는다. 떼어 낸 목록은 ruin-cut, 무너질 차례는 ruin-queue, 무너진 기록은 ruin-book, 바닥 파편은 ruin-rubble 이 쥔다.
@@ -26,6 +26,7 @@ import { camera } from './scene.js';
 import { setLean, wallDamage } from './wall-damage.js';
 import { battleWork } from './work.js';
 
+const recordStep = 128;
 const chunkLimit = 260; // 가라앉은 파편을 이만큼만 남긴다. 원본은 건물 18채라 제한이 없다.
 
 export function wireRuins(renderer, world) {
@@ -47,6 +48,9 @@ export function wireRuins(renderer, world) {
   function warm() {
     if (field.tick % 12) return;
     const { x, z } = tankRoot.position, way = Math.sign(late.steeringPolicy.linearVel), sin = Math.sin(tankRoot.rotation.y) * way, cos = Math.cos(tankRoot.rotation.y) * way;
+    // 큰 모형은 작업 스레드가 맡는다(cut-ahead.js). 맡은 모형은 아래에서 읽지 않는다.
+    cuts.ahead.tidy(x, z);
+    for (const b of field.near(x, z, 45, around)) if (!b.isDeck && b.state === 'intact' && !b.group && b.tile.state === 'built') cuts.ahead.prepare(b);
     if (way) for (const b of field.near(x + sin * 10, z + cos * 10, 5, ahead)) if (!b.isDeck && !b.over && !b.lasting && b.state === 'intact' && !b.group && field.gap(b, x + sin * 11, z + cos * 11) < 3) { b.push ??= [sin, cos]; cuts.separate(b); return; }
     for (const b of field.near(x, z, 45, around)) if (!b.isDeck && b.state === 'intact' && b.tile.state === 'built' && b.model === undefined && modelled(b)) { modelOf(b); if (b.model !== undefined) return; }
   }
@@ -73,19 +77,20 @@ export function wireRuins(renderer, world) {
       if (cuts.busy()) return;
       for (const b of waiting) {
         const ready = b.state === 'intact' && !b.group && b.tile.state !== 'gone';
+        if (ready && cuts.ahead.waiting(b)) continue;
         // 따로 만든 모형은 읽는 일과 자르는 일을 다른 프레임에 한다.
         if (ready && b.model === undefined && modelled(b) && modelOf(b)) return;
         waiting.delete(b);
         if (ready) { cuts.separate(b); return; }
       }
       const returning = field.wallCracks.nextVisible(protectedBuilding);
-      if (returning) cuts.separate(returning);
+      if (returning) { if (cuts.ahead.waiting(returning)) waiting.add(returning); else cuts.separate(returning); }
     },
     beforeCollapse: (b, dir, hit) => {
       if (b.lasting) return true;
       if (b.isDeck || b.isHalt) { b.state = 'collapsing'; b.fall(dir, hit); return true; }
       // 모형이 선 자리는 부품을 읽은 뒤에 무너뜨린다. 없으면 그대로 둔다.
-      if (!b.group && modelled(b) && !modelOf(b)) return true;
+      if (!b.group && modelled(b) && !cuts.ahead.large(b) && !modelOf(b)) return true;
       if (dir?.lengthSq() > 1e-4) b.push = [dir.x, dir.z].map(value => value / Math.hypot(dir.x, dir.z));
       b.state = 'collapsing'; b.hp = 0;
       queue.enter(b, hit);
@@ -160,13 +165,24 @@ export function wireRuins(renderer, world) {
         if (b.special) clearModel(b, field.gap, group);
       }
     },
+    /** 조각을 열기 전에 건물 기록을 `recordStep` 채마다 쉬며 만든다. 한꺼번에 만들면 휴대폰에서 20ms가 걸린다. */
+    *buildingSteps(tile) {
+      const { buildings, covers = [] } = tile.data.structures;
+      const ready = tile.readyHouses = new Map();
+      for (const item of [...buildings, ...covers]) {
+        if (ready.size % recordStep === recordStep - 1) yield;
+        ready.set(item, record(tile, item));
+      }
+      yield;
+    },
     openBuildings(tile) {
       // 길 위에 뜬 시설(mapped/over-road.js)은 포탄만 막는다. 밑으로 전차와 적이 지나간다.
-      const { buildings, covers = [] } = tile.data.structures, overhead = new Set(covers);
+      const { buildings, covers = [] } = tile.data.structures, overhead = new Set(covers), { readyHouses } = tile;
+      tile.readyHouses = undefined;
       tile.houses = [...buildings, ...covers].map(item => {
         const old = book.find(tile, item.id) ?? book.recall(tile, item);
         if (old) { old.tile = tile; if (overhead.has(item)) old.over = true; place(old); if (old.state === 'ruined') layer.open(old); if (old.special) { erase(tile, item.id, () => true); clearModel(old, field.gap); } return old; }
-        const b = record(tile, item);
+        const b = readyHouses?.get(item) ?? record(tile, item);
         if (overhead.has(item)) { b.over = true; if (item.posts) keep(b); }
         if (walls.open(b)) {
           if (b.pushed || b.targetLean || b.damageStage) waiting.add(b);
@@ -182,6 +198,7 @@ export function wireRuins(renderer, world) {
       for (const b of tile.houses ?? []) {
         unplace(b);
         waiting.delete(b);
+        cuts.ahead.forget(b);
         field.wallCracks.forget(b);
         if (b.state === 'collapsing') field.endFall(b);
         if (b.state === 'ruined') { rubble.clear(b); cuts.drop(b); book.shelve(b); }
@@ -197,6 +214,10 @@ export function wireRuins(renderer, world) {
       // 가장 먼저 맡겨 잔해와 조각을 모두 거둔 뒤에 돈다.
       lifetime.defer(paint.release);
       cuts.reserve(lifetime);
+      cuts.ahead.open(lifetime);
+      field.cutsReady = cuts.ahead.ready;
+      field.cutsAhead = cuts.ahead.counts;
+      field.clearCuts = cuts.ahead.clear;
       field.buildingCounts = cuts.counts;
       mountPieces(rubbleGroup, lifetime, mats.bridge);
       field.wallCracks.mount(rubbleGroup, lifetime);

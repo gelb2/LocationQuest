@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """원자료를 처음부터 다시 읽는다. 제작기와 tools/geography의 코드는 부르지 않는다(같은 실수를 두 번 통과시키지 않으려고 따로 쓴다)."""
 from collections import defaultdict
 import codecs

@@ -1,4 +1,4 @@
-// 정본: [사운드트랙 검사](../../game-mode/README.md#음악-플레이어)
+// 정본: [사운드트랙 검사](../../design/BATTLE-CANON.md#음악-플레이어)
 // 사운드트랙 검사는 표본 한 칸보다 작은 어긋남만 맞춘다. 음색, 크기, 빠르기, 끊김이 달라진 소리는 그대로 걸린다.
 import test from 'node:test';
 import assert from 'node:assert/strict';

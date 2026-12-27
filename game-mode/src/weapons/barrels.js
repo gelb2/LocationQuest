@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#표적과-건카메라)
 // 주포의 반동과 총구 불꽃, 미사일 포드의 충전.
 import { late } from '../late.js';
 import { barrels, muzzleFlashes, rightMissilePod } from '../tank/hull.js';

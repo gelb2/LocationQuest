@@ -1,4 +1,4 @@
-// 정본: [민간 차량](../../../game-mode/README.md#민간-차량)
+// 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
 // 막힌 길을 돌아가는 길 찾기와 길 선으로 돌아오기. 한 걸음에 한 대만 길을 찾는다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';

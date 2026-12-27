@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """명소의 빈 면을 설계 10.3의 일곱 단계 순서로 찾는다. 단계마다 검색어와 결과를 searches.jsonl에, 찾은 자료를 references.json에 적는다.
 
 1 사용자 자료   seoul/user/<명소>/ 폴더, 팀 보관 사진(photo-annotations.json: 직접 열어 면을 적은 것), 정본·근접 목록에 적힌 사진 주소(공용 파일은 되받는다)

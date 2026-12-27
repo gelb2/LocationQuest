@@ -5,6 +5,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { desktop } from '../../../scripts/app-name.mjs';
 import { launchGameChrome } from '../../../verification/cheat/chrome.mjs';
 import { nativeFrame } from '../../../verification/cheat/native-frame.mjs';
 import { sample } from './watch.mjs';
@@ -56,7 +57,7 @@ for (const signal of ['SIGTERM', 'SIGINT', 'SIGALRM']) process.once(signal, () =
 
 const save = join(out, 'script.js'); writeFileSync(save, text);
 if (engine === 'app') {
-  const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', sandbox ? 'LocationQuest Sandbox Measure.app' : cheat ? 'LocationQuest Validation.app' : 'LocationQuest Measure.app'), log = join(out, 'events.ndjson');
+  const app = value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos', desktop({ sandbox, cheat, measure: !cheat }).name + '.app'), log = join(out, 'events.ndjson');
   if (!existsSync(app)) throw new Error('앱이 없습니다. ' + app);
   for (const part of ['game-map/home.html', 'game-map/index.html', 'game-mode/audio/sounds.json', ...cheat ? ['game-map/cheat-wall.js'] : []]) {
     if (!existsSync(join(app, 'Contents/Resources/web', part))) throw new Error('앱에 파일이 없습니다. ' + part);
@@ -74,7 +75,7 @@ if (engine === 'app') {
 } else {
   const web = join(work, cheat ? 'web-validation' : 'web');
   const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-  const answers = { '/': 'game-map/home.html', '/api/map/argos-copy': 'api/argos-copy.json', '/api/map/tours': 'api/unpublished.json', '/api/map/argos-course': 'api/unpublished.json', '/api/map/buildings/seoul/edits': 'api/building-edits.json' };
+  const answers = { '/': 'game-map/home.html', '/api/map/argos-copy': 'api/argos-copy.json', '/api/map/tours': 'api/unpublished.json', '/api/map/sights': 'api/unpublished.json', '/api/map/argos-course': 'api/unpublished.json', '/api/map/buildings/seoul/edits': 'api/building-edits.json' };
   let page;
   const server = createServer(async (request, response) => {
     const { pathname } = new URL(request.url, 'http://a'), parts = []; for await (const part of request) parts.push(part);

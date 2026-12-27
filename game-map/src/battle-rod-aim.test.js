@@ -1,4 +1,4 @@
-// 정본: [수동 전술 지정 타격](../../game-mode/README.md#수동-전술-지정-타격)
+// 정본: [수동 전술 지정 타격](../../design/BATTLE-CANON.md#수동-전술-지정-타격)
 // 카메라를 낮춰 먼 거리를 겨눌 때도 누른 자리와 누른 적이 잡히는지 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';

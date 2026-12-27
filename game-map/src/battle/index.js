@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 지도(world-real/map.js)가 주소의 battle= 을 보고 로딩 중에 부른다. 지도의 장면·조각·빛·하늘을 그대로 쓰고 탱크와 전투만 얹는다.
 /* global __LQ_CHEAT__ */
 import { updateShown } from './shown.js';
@@ -386,7 +386,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   rehearsal.stand();
   // 직접 진입과 그래픽 재연결도 같은 효과음 변주를 모두 받은 뒤 연다.
   // 비행 진입은 준비 화면에서 모형과 효과음의 완료 수를 함께 표시한다.
-  await Promise.all([packed, units.assembled, !flight && whileLoading(progress => audio.lib.prepareEffects(progress), signal)]);
+  await Promise.all([packed, units.assembled, field.cutsReady, !flight && whileLoading(progress => audio.lib.prepareEffects(progress), signal)]);
   signal?.throwIfAborted();
   aimCamera();
   rehearsal.fill();
@@ -475,7 +475,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     advertise(boards) { field.boards?.use(boards); },
     dispose() {
       // 떠난 전투가 잔해의 조각을 붙들고 있으면 첫 화면이 예약한 칸이 비지 않는다.
-      hooks.keepTile = undefined;
+      Object.assign(hooks, { keepTile: undefined, ahead: undefined });
+      field.clearCuts();
       debrief.stop();
       field.boards.settle();
       bay.shut();
@@ -493,7 +494,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       resetCommand();
       argos.stop();
       navigation.close();
-      hooks.ahead = undefined;
       contacts.show(false);
       spoof.stop();
       // 다음 투입에서 이어 싸울 체력. 투입 전에 거두면 앞서 적은 값을 지킨다.

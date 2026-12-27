@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 한 걸음의 입자와 탄피.
 import { audio } from '../audio/index.js';
 import { field } from '../field/hook.js';

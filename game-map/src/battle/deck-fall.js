@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 끊긴 칸의 두 조각이 떨어져 멈추고, 멈춘 자리는 밟을 수 있는 면(field.slabs)이 된다.
 import { Vector3 } from 'three';
 import { containsAt } from '../mapped/polygon-coverage.js';

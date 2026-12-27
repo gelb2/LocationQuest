@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 플레이어의 글과 이름. 언어를 바꾸면 다시 적는다.
 import { say as word } from '../../../../game-map/src/shared/copy/index.js';
 

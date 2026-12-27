@@ -1,0 +1,224 @@
+// 정본: design/BATTLE-CANON.md 치트 검증판
+// 시험판에만 든다. 실행 인자로 받은 조건으로 묶음의 판 하나를 열고, 페이지의 말과 기기의 상태를 적고, 숨었다 돌아오는 일을 대신한다.
+// 페이지는 POST /__app/tell 로 말하고(ios/host/start.js), /__app/hide 로 화면을 잠시 떼어 달라고 한다.
+use objc2::msg_send;
+use objc2::rc::Retained;
+use objc2::runtime::AnyObject;
+use std::path::Path;
+use std::sync::mpsc::channel;
+use std::time::Duration;
+use tauri::http::{Method, Request, Response, StatusCode};
+use tauri::utils::config::{WebviewUrl, WindowConfig};
+use tauri::webview::WebviewWindowBuilder;
+use tauri::{App, AppHandle, Manager, WebviewWindow, Wry};
+
+use super::screen::Id;
+
+mod options;
+mod pack;
+mod report;
+mod state;
+
+struct Trial {
+    options: options::Options,
+    pack: pack::Pack,
+    report: report::Report,
+}
+
+/// 조건과 묶음을 읽고 적기 시작한다. 정식 앱의 저장 자리를 건드리지 않게 시험판 이름일 때만 연다. 진행 기록은 켤 때마다 비운다.
+pub fn start(app: &App, progress: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    let name = &app.config().identifier;
+    assert!(name.ends_with(".validation"), "시험판이 아닙니다: {name}");
+    let _ = std::fs::remove_dir_all(progress);
+    let documents = app.path().document_dir()?;
+    let options = options::Options::read(std::env::args());
+    let pack = pack::Pack::open(
+        app.path().resource_dir()?.join("web"),
+        documents.join("web"),
+        options.build(),
+    );
+    let report = report::Report::new(&options, documents);
+    std::panic::set_hook(Box::new(|info| report::speak(&format!("[오류] {info}"))));
+    if !pack.has_page() {
+        let builds = pack.builds.join(" ");
+        report.say(
+            &pack,
+            "열기 실패",
+            &format!("없는 판 {}. 묶음의 판: {builds}", pack.build),
+        );
+    }
+    state::watch_battery();
+    report.note(&pack);
+    app.manage(Trial {
+        options,
+        pack,
+        report,
+    });
+    beat(app.handle().clone());
+    Ok(())
+}
+
+/// 10초마다 프로세스와 기기의 상태를 적는다. 열의 단계는 1초마다 살펴 바뀌면 바로 페이지에 넣는다.
+fn beat(app: AppHandle) {
+    std::thread::spawn(move || {
+        let mut heat = state::heat();
+        for second in 1u64.. {
+            std::thread::sleep(Duration::from_secs(1));
+            let (now, whole) = (state::heat(), second % 10 == 0);
+            if now == heat && !whole {
+                continue;
+            }
+            heat = now;
+            let handle = app.clone();
+            let _ = app.run_on_main_thread(move || {
+                if whole {
+                    tell_processes(&handle);
+                }
+                tell_device(&handle);
+                if whole {
+                    let trial = handle.state::<Trial>();
+                    trial.report.note(&trial.pack);
+                }
+            });
+        }
+    });
+}
+
+pub fn prepare<M: Manager<Wry>>(app: &M, settings: &mut WindowConfig) {
+    let page = app.state::<Trial>().options.page();
+    settings.url = WebviewUrl::App(page.into());
+}
+
+/// 실행 조건, start.js, 묶음에 든 측정 대본(pair.js) 차례로 게임보다 먼저 돈다. 저장은 앱을 끄면 사라진다.
+pub fn dress<'a, M: Manager<Wry>>(
+    app: &M,
+    game: WebviewWindowBuilder<'a, Wry, M>,
+) -> WebviewWindowBuilder<'a, Wry, M> {
+    let trial = app.state::<Trial>();
+    let pair = std::fs::read_to_string(trial.pack.root.join("pair.js")).unwrap_or_else(|_| {
+        trial
+            .report
+            .say(&trial.pack, "열기 실패", "앱에 web/pair.js 이 없습니다");
+        String::new()
+    });
+    let given = serde_json::to_string(&trial.options.values).unwrap_or_else(|_| "{}".into());
+    game.incognito(true)
+        .initialization_script(format!("window.lqRun = {given};"))
+        .initialization_script(include_str!("start.js"))
+        .initialization_script(pair)
+}
+
+/// 맥의 사파리에서 이 화면을 들여다볼 수 있게 한다.
+pub fn opened(window: &WebviewWindow) {
+    with_page(window.app_handle(), |page| {
+        // SAFETY: iOS 16.4 부터 있는 이름이고 이 앱은 17 부터 깔린다.
+        unsafe {
+            let () = msg_send![page, setInspectable: true];
+        }
+    });
+}
+
+pub fn loaded(app: &AppHandle) {
+    tell_processes(app);
+    tell_device(app);
+}
+
+pub fn died(app: &AppHandle) {
+    let trial = app.state::<Trial>();
+    trial
+        .report
+        .say(&trial.pack, "죽음", "웹 화면의 프로세스가 끝났다");
+}
+
+/// 페이지의 말. 메인 스레드에서 온 차례대로 적는다.
+pub fn at_once(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<Vec<u8>>> {
+    if request.method() != Method::POST || request.uri().path() != "/__app/tell" {
+        return None;
+    }
+    let Ok([kind, text]) = serde_json::from_slice::<[String; 2]>(request.body()) else {
+        return Some(crate::web::plain(StatusCode::BAD_REQUEST));
+    };
+    let trial = app.state::<Trial>();
+    if kind == "report" {
+        trial.report.report(&trial.pack, &text);
+    } else {
+        // 그리기 프로세스는 첫 그림이 나올 때 생긴다. 구간이 바뀔 때 번호를 먼저 살핀다.
+        if kind == "구간" {
+            tell_processes(app);
+        }
+        trial.report.say(&trial.pack, &kind, &text);
+    }
+    Some(crate::web::plain(StatusCode::NO_CONTENT))
+}
+
+/// 묶음의 파일과 화면을 떼어 달라는 말. 진행 기록은 앱의 것을 그대로 쓴다.
+pub fn respond(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<Vec<u8>>> {
+    let path = request.uri().path();
+    if path.starts_with("/__desktop/progress/") {
+        return None;
+    }
+    if request.method() == Method::POST && path == "/__app/hide" {
+        let seconds = std::str::from_utf8(request.body())
+            .ok()
+            .and_then(|text| text.parse::<f64>().ok())
+            .filter(|seconds| (0.0..600.0).contains(seconds))
+            .unwrap_or(3.0);
+        return Some(crate::web::plain(match hide(app, seconds) {
+            Some(()) => StatusCode::NO_CONTENT,
+            None => StatusCode::INTERNAL_SERVER_ERROR,
+        }));
+    }
+    let trial = app.state::<Trial>();
+    Some(trial.pack.give(trial.report.seconds(), request))
+}
+
+/// 메인 스레드에서만 만지는 화면을 작업 스레드가 들고 있게 한다.
+struct Kept(Option<Retained<AnyObject>>);
+// SAFETY: 들고 있기만 하고, 부르는 일은 with_page 안에서만 한다.
+unsafe impl Send for Kept {}
+
+/// 웹 화면을 떼었다가 붙인다. 페이지는 숨었다가 돌아온 것으로 안다. 붙인 뒤에 답한다.
+fn hide(app: &AppHandle, seconds: f64) -> Option<()> {
+    let (give, take) = channel();
+    with_page(app, move |page| {
+        // SAFETY: UIView 의 이름이고 메인 스레드다.
+        let above: Option<Retained<AnyObject>> = unsafe { msg_send![page, superview] };
+        let () = unsafe { msg_send![page, removeFromSuperview] };
+        let _ = give.send(Kept(above));
+    });
+    let above = take.recv().ok()?;
+    std::thread::sleep(Duration::from_secs_f64(seconds));
+    let (give, take) = channel();
+    with_page(app, move |page| {
+        let above = above;
+        if let Some(above) = &above.0 {
+            // SAFETY: 떼기 전에 이 화면을 담고 있던 것이다.
+            let () = unsafe { msg_send![&**above, addSubview: page] };
+        }
+        let _ = give.send(());
+    });
+    take.recv().ok()
+}
+
+fn with_page(app: &AppHandle, work: impl FnOnce(Id) + Send + 'static) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.with_webview(move |view| work(view.inner().cast()));
+    }
+}
+
+/// 게임이 실제로 도는 프로세스의 번호. 번호가 바뀌었을 때만 말한다.
+fn tell_processes(app: &AppHandle) {
+    let handle = app.clone();
+    with_page(app, move |page| {
+        let trial = handle.state::<Trial>();
+        trial.report.processes(&trial.pack, state::processes(page));
+    });
+}
+
+/// 기기의 열과 전원을 페이지에 넣는다. 재는 대본이 읽는다.
+fn tell_device(app: &AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let now = state::now(state::uptime());
+        let _ = window.eval(format!("window.lqDevice = {now}; void 0"));
+    }
+}

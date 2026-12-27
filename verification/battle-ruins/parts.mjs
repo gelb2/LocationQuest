@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // node verification/battle-ruins/parts.mjs 1 a=http://127.0.0.1:포트
 // 40채가 무너진 정지 화면에서 한 종류씩만 뺀다. 앞뒤에 모두 켠 값을 따로 재서 비교한다.
 import assert from 'node:assert/strict';

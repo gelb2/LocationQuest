@@ -1,4 +1,4 @@
-// 정본: [외곽선 자료](../../../README.md#외곽선-자료)
+// 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [외곽선 자료](../../../README.md#외곽선-자료)
 import { Box3, Euler, Matrix4, Ray, Vector3 } from 'three';
 import { ball, box, cable, join, lathe, loft, mix, rod, tube } from './kit.js';
 

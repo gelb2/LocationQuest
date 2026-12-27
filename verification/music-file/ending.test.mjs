@@ -1,4 +1,4 @@
-// 정본: [사운드트랙 검사](../../game-mode/README.md#음악-플레이어)
+// 정본: [사운드트랙 검사](../../design/BATTLE-CANON.md#음악-플레이어)
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { songEnding, songGap } from './ending.js';

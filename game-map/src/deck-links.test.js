@@ -13,6 +13,7 @@ import { areaIndex } from './mapped/area-index.js';
 import { withBridges } from './mapped/bridge-grade.js';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
 import { sections, withViaducts } from './mapped/viaducts.js';
+import { tileGrounds } from './world-real/tile-grounds.js';
 
 const base = new URL('../', import.meta.url), tiles = new URL('public/cities/seoul/tiles/', base);
 const json = path => JSON.parse(readFileSync(new URL(path, base)));
@@ -23,14 +24,18 @@ const read = (id, name) => {
   return JSON.parse(existsSync(packed) ? gunzipSync(readFileSync(packed)) : readFileSync(path));
 };
 const loaded = new Map();
-/** 조각의 상판과 고가를 도시 좌표의 면으로 만든다. */
-function surfaces(id) {
-  if (loaded.has(id)) return loaded.get(id);
+/** 조각 하나를 상판, 고가, 이음까지 얹어 연다. */
+function opened(id) {
   const data = tileScene(index, id, Object.fromEntries(tileLayers.map(name => [name, read(id, name)])));
   const made = new URL(`src/world-real/viaducts/${id}.json`, base);
   if (existsSync(made)) withViaducts(data, JSON.parse(readFileSync(made)));
   withBridges(data, { ...settled[id], roads: undefined });
-  const [east, south] = id.split('_').map(Number), x0 = west + (east + .5) * size, y0 = north - (south + .5) * size, out = ([x, z]) => [x0 + x, y0 - z], found = [];
+  return data;
+}
+/** 조각의 상판과 고가를 도시 좌표의 면으로 만든다. */
+function surfaces(id) {
+  if (loaded.has(id)) return loaded.get(id);
+  const data = opened(id), [east, south] = id.split('_').map(Number), x0 = west + (east + .5) * size, y0 = north - (south + .5) * size, out = ([x, z]) => [x0 + x, y0 - z], found = [];
   for (const deck of data.mobility.bridges) found.push({ ring: deck.ring.map(out), holes: deck.holes.map(hole => hole.map(out)), at: () => deck.deckY });
   for (const strip of data.viaducts?.strips ?? []) sections(strip).forEach((b, i, rows) => {
     if (!i) return;
@@ -64,20 +69,64 @@ test('조각별 목록의 이음은 지금 목록에서 만든 것과 같다', (
 });
 
 test('이음은 양 끝이 있던 상판의 높이에 닿고, 그 사이를 턱 없이 잇는다', () => {
-  for (const { way, to, y, path } of links) {
-    assert.ok(levels(path[0], deck => !deck.link).some(level => Math.abs(level - y[0]) < .4), `${way}: 시작 ${y[0]}`);
+  for (const { way, from, to, y, path } of links) {
+    if (from) assert.ok(levels(path[0], deck => !deck.link).some(level => Math.abs(level - y[0]) < .4), `${way}: 시작 ${y[0]}`);
     if (to) assert.ok(levels(path.at(-1), deck => !deck.link).some(level => Math.abs(level - y[1]) < .4), `${way}: 끝 ${y[1]}`);
     let level = y[0];
     for (const point of path) {
-      const next = levels(point).toSorted((a, b) => Math.abs(a - level) - Math.abs(b - level))[0];
+      // 점이 두 단면이 맞닿은 선 위면 어느 쪽에도 들지 않을 수 있어 5cm 옆도 본다.
+      const next = [point, [point[0] + .05, point[1] + .05]].flatMap(at => levels(at)).toSorted((a, b) => Math.abs(a - level) - Math.abs(b - level))[0];
       assert.ok(next !== undefined && Math.abs(next - level) < 1.2, `${way}: ${point} ${level} → ${next}`);
       level = next;
     }
   }
 });
 
-test('이음에는 난간을 세우지 않는다', () => {
-  for (const strip of Object.values(linkStrips(index.grid)).flat()) for (const row of sections(strip)) assert.deepEqual([row.left, row.right], [1, 1], strip.id);
+test('짧은 이음에는 난간을 세우지 않는다', () => {
+  for (const strip of Object.values(linkStrips(index.grid, links.filter(({ levels }) => !levels))).flat()) for (const row of sections(strip)) assert.deepEqual([row.left, row.right], [1, 1], strip.id);
+});
+
+test('긴 이음은 경사가 8% 아래이고, 양 끝과 연결로가 붙는 자리 말고는 난간이 있다', () => {
+  const long = links.filter(({ levels }) => levels);
+  assert.deepEqual(long.map(({ way }) => way).sort((a, b) => a - b), [85983767, 85983771, 270338459, 908687237, 1313783494]);
+  const strips = new Map(Object.values(linkStrips(index.grid, long)).flat().map(strip => [strip.id, sections(strip)]));
+  for (const { way, y, levels: deck, open = [], path } of long) {
+    assert.deepEqual([deck[0], deck.at(-1), deck.length], [...y, path.length]);
+    let run = 0;
+    path.forEach((p, i) => {
+      if (!i) return;
+      const long = Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]);
+      assert.ok(Math.abs(deck[i] - deck[i - 1]) / long < .08, `${way}: ${run.toFixed(0)}m 경사 ${((deck[i] - deck[i - 1]) / long).toFixed(3)}`);
+      run += long;
+    });
+    for (const side of ['left', 'right']) {
+      const railed = strips.get('link/' + way).filter(row => row[side] === 0).length / path.length, cleared = open.filter(([at]) => at === side).reduce((sum, [, a, b]) => sum + b - a, 0);
+      assert.ok(railed > 1 - (cleared + 40) / run, `${way}: ${side} 난간 ${(railed * 100).toFixed(0)}%`);
+    }
+  }
+});
+
+test('하나씩 대조해 더한 이음은 땅에서 끝날 때 그 자리 땅의 높이에 닿는다', () => {
+  for (const { way, from, to, y, path } of links.filter(({ checked }) => checked)) for (const [deck, level, [x, n]] of [[from, y[0], path[0]], [to, y[1], path.at(-1)]]) {
+    if (deck) continue;
+    const id = `${Math.floor((x - west) / size)}_${Math.floor((north - n) / size)}`, [column, row] = id.split('_').map(Number);
+    const ground = tileGrounds(opened(id)).plain(x - west - (column + .5) * size, north - n - (row + .5) * size);
+    assert.ok(Math.abs(ground - level) < .6, `${way}: 땅 ${ground.toFixed(2)}, 이음 ${level}`);
+  }
+});
+
+test('긴 이음의 교각은 상판 밑에 닿고, 차도와 다른 상판을 뚫지 않는다', () => {
+  let count = 0;
+  for (const [id, row] of Object.entries(settled)) for (const [x, z, top] of row.linkPiers ?? []) {
+    count++;
+    const data = opened(id), [column, line] = id.split('_').map(Number), deck = levels([west + (column + .5) * size + x / 100, north - (line + .5) * size - z / 100], one => one.link);
+    assert.ok(deck.some(level => level - top / 100 > 1.4 && level - top / 100 < 2.2), `${id} ${x},${z}: 교각 ${top / 100}, 상판 ${deck}`);
+    for (const road of data.mobility.roads) if (road.drivable && !road.bridge) for (let i = 1; i < road.path.length; i++) {
+      const [a, b] = [road.path[i - 1], road.path[i]], dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x / 100 - a[0]) * dx + (z / 100 - a[1]) * dz) / (dx * dx + dz * dz || 1)));
+      assert.ok(Math.hypot(a[0] + dx * t - x / 100, a[1] + dz * t - z / 100) > 1.5, `${id} ${x},${z}: 차도 ${road.id}`);
+    }
+  }
+  assert.ok(count >= 19, `교각 ${count}개`);
 });
 
 test('양화대교가 선유도를 지나는 자리는 두 방향을 모두 잇고, 홍대에서 신림동 가는 길이 상판 옆 진입로로 나갔다 오지 않는다', () => {
@@ -95,6 +144,26 @@ test('양화대교가 선유도를 지나는 자리는 두 방향을 모두 잇�
     }
   });
   assert.ok(walked > 150 && walked < 180, `80m 둘레를 ${walked}m에 지난다`);
+});
+
+test('양화대교 남쪽에서 노들로를 지나 땅에 닿을 때까지 길 밑에 상판이 있고, 턱이 없다', () => {
+  // 도시 격자 좌표. 앞의 자리는 서울시 상판 180 위, 뒤의 자리는 이음이 땅에 닿기 10m 앞이다.
+  const top = [-18990, 2093], foot = [-19216, 2470], gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  for (const ends of [['hongdae_daeheung', 'sillim_dong'], ['sillim_dong', 'hongdae_daeheung']]) {
+    const { path } = drive(...ends), dense = path.flatMap((to, i) => { if (!i) return [to]; const from = path[i - 1], n = Math.ceil(gap(from, to)); return Array.from({ length: n }, (_, k) => [0, 1].map(a => from[a] + (to[a] - from[a]) * (k + 1) / n)); });
+    const near = at => dense.reduce((best, p, i) => gap(p, at) < gap(dense[best], at) ? i : best, 0), [a, b] = [near(top), near(foot)].sort((x, y) => x - y);
+    assert.ok(gap(dense[near(top)], top) < 12 && gap(dense[near(foot)], foot) < 12, ends + ': 양화대교 남쪽을 지나지 않는다');
+    assert.ok(b - a < 1.08 * gap(top, foot), `${ends}: 곧은 거리 ${gap(top, foot).toFixed(0)}m를 ${b - a}m에 간다`);
+    const line = dense.slice(a, b + 1);
+    let level;
+    for (const [x, z] of line) {
+      // 첫 점은 상판 위(23.15m)이거나 이음이 땅에 닿기 직전(땅 13.95m에서 1m 안)이다.
+      if (level === undefined) { level = levels([west + x, north - z]).find(y => Math.abs(y - (near(top) < near(foot) ? 23.15 : 14.45)) < .5); assert.ok(level !== undefined, `${ends}: 첫 점에 상판이 없다`); }
+      const next = levels([west + x, north - z]).toSorted((p, q) => Math.abs(p - level) - Math.abs(q - level))[0];
+      assert.ok(next !== undefined && Math.abs(next - level) < .4, `${ends}: ${x.toFixed(0)}, ${z.toFixed(0)}에서 ${level} → ${next}`);
+      level = next;
+    }
+  }
 });
 
 test('이음 상판이 닿는 비스듬한 상판 끝에서는 가운데 길이 모서리로 꺾이지 않는다', () => {
@@ -142,10 +211,31 @@ test('상판 도중에 끝나는 길은 향하던 쪽 22m 앞에서 가운데 �
   assert.deepEqual(join([ramp], () => 1)[0], []);
   assert.deepEqual(join([[[90, -90], [130, -40]]])[0], []);
   assert.deepEqual(join([[[0, -40], [30, 8]]])[0], []);
+  // 두 점 사이에 바닥이 없으면 잇지 않는다.
+  assert.deepEqual(sideForks([{ deck, line: line() }], looseEnds([ramp], height), () => false), []);
+});
+
+test('월드컵대교 북쪽의 가운데 길은 연결로를 이은 뒤에도 끊기지 않고, 두 갈래 상판의 틈을 건너지 않는다', () => {
+  const roads = decodeRoads(gunzipSync(readFileSync(new URL('public/cities/seoul/navigation/roads.bin.gz', base)))), net = cityGraph(roads);
+  // 도시 격자 좌표. 다리 한가운데에서 북쪽 끝까지 343m다. 가운데 길이 끊기면 가양대교로 돌아간다.
+  const south = [-20203, -113], tip = [-20037, -413], { metres } = routeLegs(net, south, [[...tip, 0]]);
+  assert.ok(metres < 1.1 * Math.hypot(tip[0] - south[0], tip[1] - south[1]), `${metres}m`);
+  // 연결로의 이음(37381446)은 서쪽 갈래의 (-20165, -248)에 붙는다. 동쪽 갈래의 선은 8.5m 틈 건너 (-20132, -253)을 지난다.
+  const crossing = net.edges.flat().filter(({ a, b }) => [[a, b], [b, a]].some(([p, q]) => Math.hypot(net.nodes[p][0] + 20165, net.nodes[p][1] + 248) < 4 && Math.hypot(net.nodes[q][0] + 20132, net.nodes[q][1] + 253) < 12));
+  assert.deepEqual(crossing, []);
 });
 
 test('합류하는 이음은 같은 바닥의 두 길목에만 더하고, 있던 이음은 남긴다', () => {
   const net = { nodes: [[0, 0], [0, 0], [20, 0], [90, 0]], edges: [new Map(), new Map([[3, 90]]), new Map(), new Map([[1, 90]])], floors: [[undefined], [9], [9], [9]] };
   mergeOnDeck(net, [[[20, 0, 9], [0, 0, 9]], [[20, 0, 4], [0, 0, 4]]]);
   assert.deepEqual(net.edges.map(near => [...near]), [[], [[3, 90], [2, 20]], [[1, 20]], [[1, 90]]]);
+});
+
+test('이웃한 두 조각에 번호를 달리해 적힌 다리는 조각 경계의 양쪽에서 높이가 같고 한 겹이다', () => {
+  // 도시 격자 좌표. 양평교는 x -20160, 이화교는 x -3840에서 조각이 갈린다.
+  for (const [name, y, ...points] of [['양평교', 13.62, [-20200, 2128], [-20162, 2110], [-20158, 2109], [-20120, 2095]], ['이화교', 18.48, [-3900, -4733], [-3842, -4733], [-3838, -4733], [-3780, -4733]]])
+    for (const [x, z] of points) {
+      const found = levels([west + x, north - z]).filter(level => Math.abs(level - y) < 6);
+      assert.ok(found.length === 1 && Math.abs(found[0] - y) < .05, `${name} ${x},${z}: ${found}`);
+    }
 });

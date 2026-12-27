@@ -3,19 +3,22 @@
 // 옅어질 수 있는 곳에 걸친 것만 그 재질로 그리고, 나머지는 명령이 없는 쌍둥이 재질로 그린다. 두 그림은 화소까지 같다.
 import * as THREE from 'three';
 import { without } from './lod.js';
+import { mirrorOf, readMirror } from './material-mirror.js';
 
 const name = 'battle-cover', twins = new WeakMap();
 const single = material => Boolean(material?.isMeshStandardMaterial) && !material.transparent && !(material.alphaTest > 0) && !material.alphaHash && material.customProgramCacheKey().includes('|' + name);
 
-/** 버리는 명령만 뺀 쌍둥이. 색과 그림, 거칠기는 원본의 값을 그대로 읽으므로 원본을 바꾸면 함께 바뀐다. */
+/** 버리는 명령만 뺀 쌍둥이. 색과 그림, 거칠기는 부를 때와 그릴 때 원본에서 읽으므로 원본을 바꾸면 함께 바뀐다. */
 export function solidOf(material) {
   if (Array.isArray(material)) return;
   const known = twins.get(material);
-  if (known || !single(material)) return known;
-  const twin = Object.create(material), own = new THREE.Material();
-  Object.defineProperties(twin, { id: { value: own.id }, uuid: { value: own.uuid }, _listeners: { value: undefined, writable: true } });
-  twin.onBeforeCompile = (shader, renderer) => without(name, () => material.onBeforeCompile(shader, renderer));
-  twin.customProgramCacheKey = () => material.customProgramCacheKey().replace('|' + name, '');
+  if (known) { readMirror(known, material); return known; }
+  if (!single(material)) return;
+  const { id, uuid } = new THREE.Material();
+  const twin = mirrorOf(material, { id, uuid,
+    onBeforeCompile: (shader, renderer) => without(name, () => material.onBeforeCompile(shader, renderer)),
+    customProgramCacheKey: () => material.customProgramCacheKey().replace('|' + name, '') });
+  if (!twin) return;
   material.addEventListener('dispose', () => twin.dispatchEvent({ type: 'dispose' }));
   twins.set(material, twin);
   return twin;
@@ -85,7 +88,9 @@ export function coverSplit(region, looking, sender) {
     pieces.push(piece);
     group.add(piece);
   }
-  let taken = 0, depth = 0;
+  let taken = 0, depth = 0, turn = 0;
+  // 재질 하나를 여러 조각이 나눠 쓴다. 한 번 그리는 동안 원본의 값은 한 번만 읽는다.
+  const read = new WeakMap();
 
   function add(mesh, tile) {
     if (!mesh.isMesh || mesh.isInstancedMesh || mesh.isBatchedMesh || mesh.isSkinnedMesh || mesh.geometry.userData.cutSlot || !solidOf(mesh.material)) return;
@@ -122,8 +127,11 @@ export function coverSplit(region, looking, sender) {
   function before(scene, camera) {
     if (depth++ || scene.overrideMaterial) return;
     const cutting = looking(camera);
+    turn++;
     for (let i = 0; i < entries.length; i++) {
-      const entry = entries[i], { mesh } = entry, own = mesh.material, solid = twins.get(own);
+      const entry = entries[i], { mesh } = entry, own = mesh.material;
+      if (entry.from !== own || !entry.solid) { entry.from = own; entry.solid = twins.get(own); }
+      const { solid } = entry;
       if (!solid) continue;
       if (cutting && reaches(entry)) {
         if (!entry.box || taken === pieces.length || !seen(mesh)) continue;
@@ -137,6 +145,7 @@ export function coverSplit(region, looking, sender) {
         piece.visible = true;
         mesh.userData.coverSide = 1;
       }
+      if (read.get(solid) !== turn) { read.set(solid, turn); readMirror(solid, own); }
       entry.own = own;
       mesh.material = solid;
       swapped.push(entry);

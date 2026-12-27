@@ -31,6 +31,7 @@ export function crowdFiller({ queue, sightline, carRadius }) {
     if (count && fighting && mesh.userData.make) {
       queue.late(mesh);
       count = 0;
+      crowd.stale = true;
     }
     crowd.drawn = count;
     // Keep slots while the tank crosses the range band. Empty slots are clipped beyond the map.

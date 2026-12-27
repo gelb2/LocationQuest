@@ -5,6 +5,8 @@ import { mapFetch } from './steady-fetch.js';
 import { tileBundles } from './tile-bundles.js';
 
 const shelfName = 'lq-map', megabyte = 1e6;
+/** 지도의 묶음 목록에 없이 더 받아 둔 묶음의 이름. 저장소에만 있는 파일이다. */
+const moreList = 'tiles/more.json';
 /** 한 번에 받는 묶음의 수. 앞 차례의 조각이 뒤 차례와 회선을 나눠 쓰는 만큼 늦어지므로 다 한꺼번에 부르지 않는다. */
 const lanes = 4;
 const pathOf = url => new URL(url, globalThis.location?.href ?? 'https://map.invalid/').pathname;
@@ -44,7 +46,7 @@ const served = tileBundles({ fetcher: mapFetch, split: splitPack });
 export function mapShelf({ store = globalThis.caches, fetcher = served, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
   const held = new Map(), coming = new Map(), asked = new Map(), count = { done: 0, total: 0 };
   const watchers = new Set(), works = new Map();
-  let shelf, surveyed, whole;
+  let shelf, surveyed, whole, more = [];
   const opened = (async () => {
     try { shelf = await store?.open(shelfName); } catch { /* 저장소를 막은 브라우저 */ }
   })();
@@ -69,7 +71,12 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
     const found = new Set();
     if (!shelf) return found;
     const kept = new Set((await shelf.keys()).map(request => pathOf(request.url ?? request))), keep = new Set();
-    for (const { file } of packs) {
+    const extra = pathOf(base + moreList);
+    if (kept.has(extra)) {
+      more = await shelf.match(extra).then(found => found.json()).catch(() => []);
+      keep.add(extra);
+    }
+    for (const { file } of [...packs, ...more.map(file => ({ file }))]) {
       const address = pathOf(base + file), list = kept.has(address) && await shelf.match(address).then(found => found.json()).catch(() => undefined);
       if (!list || !list.every(([name]) => kept.has(pathOf(base + name)))) continue;
       found.add(file);
@@ -156,6 +163,21 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
       // 하나를 못 받아도 나머지는 끝까지 받은 뒤에 알린다.
       await Promise.all(all);
     },
+    /** 지도의 묶음 목록에 없는 조각을 앞의 묶음을 다 받은 뒤에 더 받아 둔다. 다음 방문이 지우지 않게 이름을 저장소에 적고, 이제 쓰지 않는 묶음의 이름은 뺀다.
+     * 조각마다의 묶음 이름이 없는 개발 서버에서는 받지 않는다. */
+    async more(base, ids, signal) {
+      const names = await fetcher.list?.(base);
+      if (!names || !surveyed) return;
+      await Promise.allSettled([...works.values()].map(({ promise }) => promise));
+      const files = ids.filter(id => names[id] && (more.includes(names[id]) || !works.has(names[id]))).map(id => [id, names[id]]);
+      // 크기는 목록에 없다. 앞의 묶음을 다 받은 뒤라 받은 양의 표시는 다 받은 채로 남는다.
+      await this.receive(base, files.map(([id, file]) => ({ file, bytes: 0, tiles: [id] })), { signal });
+      const list = files.map(([, file]) => file);
+      if (list.join() === more.join()) return;
+      more = list;
+      await opened;
+      await shelf?.put(pathOf(base + moreList), new Response(JSON.stringify(list))).catch(() => {});
+    },
     /** `fetch` 와 같게 부른다. 묶음에 든 조각은 묶음에서 그 파일이 나오는 대로 꺼낸다. 없는 파일은 서버에서 받는다. */
     async fetch(url, options) {
       const path = pathOf(url);
@@ -191,10 +213,10 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
   };
 }
 
-/** 첫 로딩에서 받을 묶음을 받는 차례로. 먼저 짓는 비행의 첫 시야와 기본 출발지가 앞에 온다. `flight` 는 첫 화면의 비행이 있는 페이지다.
+/** 첫 로딩에서 받을 묶음을 받는 차례로. 먼저 짓는 비행의 첫 시야와 기본 출발지가 앞에 온다. `flight` 는 첫 화면으로 연 페이지다. 다른 주소로 연 페이지는 첫 화면에 드는 조각을 짓지 않지만 출발지와 맞닿아 있어 달리면 바로 만난다. 막이 걷힌 뒤에 받지 않도록 맨 뒤에 받는다.
  * `lists` 는 동네를 옮길 때 쓰는 모든 구역의 목록이고 앞에 올 것들 바로 뒤에 받는다. `desktop` 은 전투의 둘레가 넓어 출발지마다 조각을 더 짓는 기기다. `known` 에는 이 기기가 받지 않는 묶음도 들어간다. */
 export function mapPacks({ flight: flying, starts, wide, lists }, flight, desktop = !touch) {
-  const groups = [lists, flight && flying, starts, desktop && wide].filter(Boolean);
+  const groups = [lists, flight && flying, starts, desktop && wide, !flight && flying && { ...flying, first: 0 }].filter(Boolean);
   return {
     packs: [...groups.flatMap(({ first, packs }) => packs.slice(0, first)), ...groups.flatMap(({ first, packs }) => packs.slice(first))],
     known: [flying, starts, wide, lists].flatMap(group => group?.packs ?? []),

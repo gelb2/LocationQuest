@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#장시간-플레이-최적화-계획)
 // 기본은 차단이다. 로딩·조립·등록 함수는 파일과 전체 호출 위치로 지정한다.
 // 새 파일과 등록 함수 안에 새로 생긴 update·spawn 등의 콜백은 자동으로 허용하지 않는다.
 const assembly = {
@@ -28,6 +28,7 @@ const assembly = {
   'battle/merge': 'fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial twin',
   'battle/roads/spots': 'spawnSpots',
   'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage', 'battle/on-map/starts': 'battleStarts',
+  'battle/opening/show': 'openingShow/drop openingShow/leave openingShow/once',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
   'battle/salvo': 'makeSalvo/prepare',
   'battle/salvo-art': 'salvoArt salvoArt/shared strip',
@@ -112,9 +113,9 @@ const collections = {
   'battle/contacts': 'edges', 'battle/decks': 'again broken', 'battle/deck-picture': 'seen', 'battle/driver-sight': 'seen', 'battle/driver-wrecks': 'gone.get(c.tile.id)',
   'battle/driving': 'done', 'battle/escort-draw': 'center', 'battle/field': 'again', 'battle/ford-effects': 'wake damp',
   'battle/ground-grid': 'found', 'battle/halts': 'fallen.get(tile.id) again crossed', 'shared/idle': 'keys pointers', 'battle/lifetime': 'held',
-  'battle/models': 'seen', 'battle/navigation-graph': 'cells', 'battle/navigation-map-labels': 'selected',
-  'battle/operation-plan': 'ids', 'battle/road-net': 'seen', 'battle/roads/attackers': 'attackers', 'battle/rods': 'each.hit',
-  'battle/ruin-book': 'hooks.fallen.get(tile.id) tile.replaced', 'battle/ruin-cut': 'cover swapped',
+  'battle/models': 'seen', 'battle/navigation-graph': 'cells', 'battle/navigation-maps/names': 'selected',
+  'battle/operation-plan': 'ids', 'battle/own-places': 'broadcasts', 'battle/road-net': 'seen', 'battle/roads/attackers': 'attackers', 'battle/rods': 'each.hit',
+  'battle/ruin-book': 'hooks.fallen.get(tile.id) tile.replaced', 'battle/ruin-cut': 'cover swapped', 'battle/cut-ahead': 'shelf',
   'battle/ruin-merged': 'seen', 'battle/ruin-tiers': 'cover', 'battle/ruins': 'waiting again changed',
   'battle/scene': 'adopted sprites batches', 'battle/spawn-trace': 'seen', 'battle/sprites': 'live',
   'battle/street-shelf': 'laid materials geometries', 'battle/street-cuts': 'seen', 'battle/street-memory': 'again', 'battle/fallen-fixtures': 'field', 'battle/crushed-cars': 'field', 'battle/street-knock': 'field', 'battle/target-lock': 'rangeReleased',

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, out] = process.argv.slice(2);
 const phase = process.env.LQ_ENTRY_PHASE;
@@ -106,23 +107,25 @@ async function timing(page, on, source = '#mode-switch', shots = false) {
     const { x, y } = await page.locator(source).boundingBox();
     await page.mouse.move(x + 4, y + 4);
   }
-  if (shots) await page.evaluate(() => {
-    window.captureFade = true;
-    const animate = Element.prototype.animate;
-    Element.prototype.animate = function (frames, options) {
-      const animation = animate.call(this, frames, options);
-      if (this.id === 'mode-fade' && window.captureFade) {
-        animation.pause();
-        animation.currentTime = options.duration === 350 ? 0 : options.duration / 2;
-        window.fadePart = animation;
-      }
-      return animation;
-    };
-  });
   const operation = on && await page.evaluate(() => {
     const address = new URLSearchParams(location.search);
     return address.get('city') === 'seoul' || Boolean(document.querySelector('#boot:not([hidden])'));
   });
+  // 출격하기를 누른 투입은 오프닝이 검게 덮었다가 밝히고, 나머지는 하얀 막이 밝아졌다가 걷힌다.
+  const [cover, clear] = operation ? [600, 900] : [350, 700];
+  if (shots) await page.evaluate(cover => {
+    window.captureFade = true;
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      const animation = animate.call(this, frames, options);
+      if ((this.id === 'mode-fade' || this.className === 'black') && window.captureFade) {
+        animation.pause();
+        animation.currentTime = options.duration === cover ? 0 : options.duration / 2;
+        window.fadePart = animation;
+      }
+      return animation;
+    };
+  }, cover);
   if (on) await page.locator(source).click(wait);
   else {
     // 나가기는 멈춤 화면에 있다. 회차가 있는 서울은 결산 판에서 한 번 더 고르고, 광주시는 바로 나간다. 판이 뜬 뒤 0.35초 안의 누름은 받지 않는다.
@@ -133,14 +136,14 @@ async function timing(page, on, source = '#mode-switch', shots = false) {
   }
   if (operation) await page.locator('.argos-operation [data-go]').click(wait);
   if (shots) {
-    await page.waitForFunction(() => window.fadePart?.effect.getTiming().duration === 350, null, wait);
+    await page.waitForFunction(cover => window.fadePart?.effect.getTiming().duration === cover, cover, wait);
     await capture(page, '전환-누른뒤');
-    await page.evaluate(() => { window.fadePart.currentTime = 175; });
+    await page.evaluate(cover => { window.fadePart.currentTime = cover / 2; }, cover);
     await capture(page, '전환-밝아지는중');
-    await page.evaluate(() => { window.fadePart.currentTime = 349.9; });
+    await page.evaluate(cover => { window.fadePart.currentTime = cover - .1; }, cover);
     await capture(page, '전환-가장밝을때');
     await page.evaluate(() => window.fadePart.finish());
-    await page.waitForFunction(() => window.fadePart?.effect.getTiming().duration === 700, null, wait);
+    await page.waitForFunction(clear => window.fadePart?.effect.getTiming().duration === clear, clear, wait);
     await capture(page, '전환-걷히는중');
     await page.evaluate(() => { window.captureFade = false; window.fadePart.finish(); });
   }
@@ -157,6 +160,7 @@ async function timing(page, on, source = '#mode-switch', shots = false) {
 try {
   const page = context.pages()[0];
   await attach(page);
+  await page.addInitScript(skipOpening);
   await page.addInitScript(() => {
     new PerformanceObserver(list => {
       for (const entry of list.getEntries()) {

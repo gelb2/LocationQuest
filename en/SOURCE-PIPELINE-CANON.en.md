@@ -118,7 +118,7 @@ The code is in `source_second_source_m` in [migration 037](../db/migrations/037_
 
 ## New Version Comparison
 
-For a new file in the same dataset and region, compare it with the immediately preceding version by original ID. Follow the [Candidate fail-closed behavior](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#versions-and-hashes).
+For a new file in the same dataset and region, compare it with the immediately preceding version by original ID. The basis is the [Candidate fail-closed behavior](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#versions-and-hashes).
 
 - Parsing succeeds only if every row becomes a candidate or has exactly one exclusion reason. Failed files never become versions, so detect removals only by comparing successful versions.
 - If the previous version had at least 10 candidates and the new file has fewer than half as many, treat the file as truncated and do not save it (`SOURCE_SHRUNK`).
@@ -248,8 +248,8 @@ flowchart LR
 - **Courtesy.** Each site's robots.txt is read first, and an address it blocks is not fetched. A site gets one request at a time, more than 1.2 seconds apart, or the longer delay its robots.txt states. Sites that ask for a sign-in or a human check are not read. Requests carry nothing that identifies the user or the project.
 - **What is shown.** Only the name, dates, times, venue, price and original address appear on the pages. Most district posts are under KOGL Type 4, so their text and pictures are not copied. The pages received stay in a file on the operating Mac and are never published. Pictures and attachments are not downloaded.
 - **Failure.** When a site cannot be read or its list is empty, what was received earlier is used until each event ends, and the day it began to fail is recorded. Nothing is overwritten with zero events. When one district fails, the others go on.
-- **Schedule.** launchd on the operating Mac runs the six tasks below through [one command](../src/features/manage-sources/districts/daily.mjs). `zsh src/features/manage-sources/districts/schedule.sh install` copies the code to `~/Library/Application Support/LocationQuest/districts` and sets the schedule. Run the same command again after a changed version is deployed. A Mac that was asleep runs them on waking, and tasks that start together wait for the collection to end.
-- **Watch.** The state is uploaded to `/seoul-events/health.json` whenever the collection or the pages finish. A [GitHub workflow](../.github/workflows/seoul-districts-watch.yml) reads that file at 07:00 and reports not run, not finished and failed separately. The mail arrives even when the Mac is off. Counts and failures per district are under `서울 자치구 소식` (Seoul district news) on the operations screen `/admin/sources`.
+- **Schedule.** launchd on the operating Mac runs the six tasks below through [one command](../src/features/manage-sources/districts/daily.mjs). `zsh src/features/manage-sources/districts/schedule.sh install` copies the code to `~/Library/Application Support/LocationQuest/districts` and sets the schedule. Run the same command again after a changed version is deployed. Otherwise the old code keeps making the pages. `schedule.sh status` reports whether the copied code differs from the repository. A Mac that was asleep runs them on waking, and tasks that start together wait for the collection to end.
+- **Watch.** The state is uploaded to `/seoul-events/health.json` whenever the collection or the pages finish. A [GitHub workflow](../.github/workflows/seoul-districts-watch.yml) reads that file at 07:00 and reports not run, not finished and failed separately. It also reports when `/seoul-events/map.json`, the file the map reads, has no events or no places. The mail arrives even when the Mac is off. Counts and failures per district are under `서울 자치구 소식` (Seoul district news) on the operations screen `/admin/sources`.
 
 | Time (Korea) | Task |
 | --- | --- |
@@ -402,7 +402,7 @@ Event names and venues are translated into English, Japanese and German, and the
 
 ## LLM
 
-The place-candidate and course pipeline uses no LLM. Only [the names and short notes of district news](#translating-district-news) are translated by one. Rules and human choices determine place names, what to photograph, coordinates, and time limits. To use an LLM to write mission copy or stories about places later, implement all of the following requirements, then update this canonical spec and the PRD before using the LLM. Follow [Candidate's validation approach](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#4-where-the-llm-is-used-and-how-evidence-is-tracked).
+The place-candidate and course pipeline uses no LLM. Only [the names and short notes of district news](#translating-district-news) are translated by one. Rules and human choices determine place names, what to photograph, coordinates, and time limits. To use an LLM to write mission copy or stories about places later, implement all of the following requirements, then update this canonical spec and the PRD before using the LLM. The basis is [Candidate's validation approach](research/CANDIDATE-CMS-PIPELINE-REVIEW.en.md#4-where-the-llm-is-used-and-how-evidence-is-tracked).
 
 - The input is an immutable bundle containing only the source version IDs and the candidates' original rows. Store the bundle hash, model, prompt version, and raw output.
 - Attach a source version ID and an excerpt of the original value to each output sentence. The server checks that the excerpt appears verbatim in the original row and that all numbers and high-risk wording appear there. It discards the output if any check fails.

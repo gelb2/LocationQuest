@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 지도의 다리를 교각 자리에서 칸으로 나눈다. 칸마다 체력이 있고, 부서진 칸은 가운데가 꺾여 내려앉는다.
 // 여기서는 끊긴 다리의 기억을 갖고, 조각을 여닫을 때 칸을 세우고 치운다. 그림은 deck-picture.js, 낙하는 deck-fall.js, 기둥은 pier-stand.js 가 맡는다.
 import { Vector3 } from 'three';

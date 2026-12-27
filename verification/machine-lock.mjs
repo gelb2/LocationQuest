@@ -1,4 +1,4 @@
-// 정본: [3D 지도 프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)
+// 안내: [3D 지도 프레임 회귀 검사](../FIELD-CHECK-GUIDE.md#프레임-회귀-검사)
 // A lock for this Mac: a folder only one process at a time can make. Checks whose numbers depend on having the GPU to themselves
 // hold it while they measure, from any worktree or ship folder.
 import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';

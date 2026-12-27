@@ -1,4 +1,4 @@
-// 정본: [서울](../../../game-mode/README.md#서울)
+// 정본: [서울](../../../design/BATTLE-CANON.md#서울의-전투-지형)
 // 길 위에 뜬 역, 요금소 지붕, 도로 덮개(mapped/over-road.js). 벽과 지붕은 보통 건물과 같은 함수로 짓고, 밑면과 기둥을 더한다.
 import { PaintedBatch, addBatch, ownership, triangulate } from './geometry.js';
 import { buildingSteps, foundationSteps } from './buildings.js';

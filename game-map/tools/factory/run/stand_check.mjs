@@ -1,4 +1,4 @@
-// 정본: [서울 건물 자동 제작기](../README.md)
+// 안내: [서울 건물 자동 제작기](../README.md)
 // 지도가 조각을 세울 때 쓰는 함수(plan-worker.js의 순서)를 그대로 불러 조각마다 건물이 다 서는지 본다. 건물 하나가 오류를 내면 그 조각이 통째로 비므로, 하나라도 있으면 종료 코드 1이다.
 //   node stand_check.mjs <서울 자료 폴더> [조각,조각…]
 import { existsSync, readFileSync } from 'node:fs';

@@ -1,23 +1,39 @@
 // 정본: [목적지와 경유지](../../../../design/BATTLE-CANON.md#목적지와-경유지)
-// 길 네 개의 단추와 고른 길을 적는 기록 줄.
+// 길마다의 단추와 고른 길을 적는 기록 줄.
 import { routeDistance } from '../argos-plans.js';
 import { argosLine } from '../copy/argos.js';
 import { placeName, say, stopCount } from '../../shared/copy/index.js';
 import { operationLog } from '../operation-plan.js';
-import { routeIds } from './draft.js';
+import { courseTitle } from '../course-title.js';
+
+// 첫 pointerdown이 초읽기를 멈추면서 길 목록을 다시 그린다. 누른 글 노드를
+// 그때 바꾸면 WebKit은 같은 자리에서 손을 떼도 click을 보내지 않는다.
+function describe(node, text) {
+  if (node.textContent === text) return;
+  if (node.firstChild) node.firstChild.data = text;
+  else node.textContent = text;
+}
 
 /** `quiet()` 는 초읽기가 끝나 기록 줄에 고른 길을 적어도 되는가, `grown()` 은 기록 줄의 높이가 바뀐 뒤 할 일이다. */
 export function operationPanel({ find, draft, answers, saved, quiet, select, grown }) {
   const log = find('.operation-log'), go = find('[data-go]'), originButton = find('[data-origin]'), clear = find('[data-clear]');
-  const choices = ['짧은 길', '중간 길', '긴 길', '직접 짜기'].map((title, i) => {
+  const choices = draft.choices.map(choice => {
     const button = document.createElement('button');
-    button.type = 'button'; button.dataset.plan = routeIds[i];
+    button.type = 'button'; button.dataset.plan = choice.id;
+    if (choice.own) button.dataset.own = '';
     const name = document.createElement('b'), detail = document.createElement('span'), list = document.createElement('small');
-    name.dataset.say = title; name.textContent = say(title); button.append(name, detail, list); find('.operation-plans').append(button);
-    button.addEventListener('click', () => select(routeIds[i]));
+    courseTitle(name, choice); button.append(name, detail, list); find('.operation-plans').append(button);
+    button.addEventListener('click', () => select(choice.id));
     return { button, detail, list };
   });
-  let tall = 0, said;
+  let tall = 0, said, seen;
+  /** 새로 고른 길이 목록에서 가려져 있으면 보이는 자리까지 민다. */
+  function reveal() {
+    if (seen === draft.at) return;
+    seen = draft.at;
+    const list = find('.operation-plans'), { offsetTop: top, offsetHeight: height } = choices[seen].button;
+    if (top < list.scrollTop || top + height > list.scrollTop + list.clientHeight) list.scrollTop = top;
+  }
   /** 누르는 순간 떠나지 못하는 까닭. */
   function waiting() {
     const NAME = placeName(draft.origin.name);
@@ -53,9 +69,10 @@ export function operationPanel({ find, draft, answers, saved, quiet, select, gro
       for (const [i, { button, detail, list }] of choices.entries()) {
         const stops = plans[i].stops, metres = rows?.[i]?.metres;
         button.setAttribute('aria-pressed', String(i === draft.at));
-        detail.textContent = Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중');
-        list.textContent = stops.map(stop => placeName(stop.name)).join(' → ');
+        describe(detail, Number.isFinite(metres) ? routeDistance(metres) + ' · ' + stopCount(stops.length) : say(rows || failed ? '경로 없음' : '계산 중'));
+        describe(list, stops.map(stop => placeName(stop.name)).join(' → '));
       }
+      if (choices.length > 4) reveal();
       const { landing } = answers;
       // 짓는 동안에도 누를 수 있다. 누른 것을 기억했다가 다 지으면 떠난다.
       go.disabled = landing.failed || !Number.isFinite(answers.row()?.metres);

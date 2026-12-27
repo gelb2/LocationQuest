@@ -1,6 +1,6 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 // 안내 표지처럼 한 가지 색으로 채운 전차. 궤도 둘, 차체, 포탑, 앞으로 뻗은 3연장 대포만 그린다.
-/** 화면에서 차지하는 한 변(CSS px). 지도를 확대해도 같다. */
+/** 화면에서 차지하는 한 변(CSS px). 지도를 확대해도 같다. 휴대폰의 큰 지도는 더 작게 찍는다. */
 export const tankMarkSize = 44;
 const sharp = 3;
 const face = '#ffffff', edge = '#101716';
@@ -28,14 +28,13 @@ export function tankMark(canvas = document.createElement('canvas')) {
   const g = canvas.getContext('2d');
   g.scale(sharp, sharp);
   picture(g);
-  const half = tankMarkSize / 2;
   return {
     /** yaw 는 tankRoot.rotation.y. 그림의 앞은 화면 위쪽이고, 지도는 +z 가 아래다. */
-    draw(ctx, x, y, yaw) {
+    draw(ctx, x, y, yaw, size = tankMarkSize) {
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(Math.PI - yaw);
-      ctx.drawImage(canvas, -half, -half, tankMarkSize, tankMarkSize);
+      ctx.drawImage(canvas, -size / 2, -size / 2, size, size);
       ctx.restore();
     },
   };

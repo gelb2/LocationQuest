@@ -1,9 +1,9 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { daeheung, hongdae } from '../../../src/shared/argos-course/order.mjs';
 import { say } from '../shared/copy/index.js';
+import { isCourse } from './argos-course.js';
 
 export const scanDurationMs = 3000;
-const planIds = ['short', 'middle', 'long'];
 const key = 'lq-battle-argos';
 export const insidePlace = (place, x, z) => Math.hypot(x - place.at[0], z - place.at[1]) <= place.radiusM;
 
@@ -19,7 +19,8 @@ export function readNavigationProgress(storage, places) {
   try {
     const saved = JSON.parse(storage?.getItem(key));
     if (Number.isSafeInteger(saved?.count) && saved.count >= 0) progress.count = saved.count;
-    if (planIds.includes(saved?.lastPlan)) progress.lastPlan = saved.lastPlan;
+    // 지우거나 숨긴 코스는 잊는다. 다음 회차는 첫 코스부터 다시 고른다.
+    if (isCourse(saved?.lastPlan)) progress.lastPlan = saved.lastPlan;
     for (const id of places.keys()) if (Number.isSafeInteger(saved?.visits?.[id]) && saved.visits[id] > 0) visits[id] = saved.visits[id];
     if (Array.isArray(saved?.paid)) for (const id of saved.paid) if (places.has(id) && !progress.paid.includes(id)) progress.paid.push(id);
   } catch { /* 저장이 막힌 브라우저는 이번 전투에서만 기록한다. */ }

@@ -1,4 +1,4 @@
-// 정본: [서울 건물 자동 제작기](../README.md)
+// 안내: [서울 건물 자동 제작기](../README.md)
 // 명소 묶음의 목록(models/links/<묶음>.json)을 나가 있는 건물 설정에 잇는다. 구역 전체를 다시 발행하지 않고 목록에 적힌 건물만 바꾼다.
 //   type  : 나가 있는 공용 모형의 종류와 간판을 바꾼다(landmarks/faith.mjs retype).
 //   model : 전용 모형(models/json/<이름>.json)으로 바꾼다. settings가 있으면 그 설정을 덮어쓴다.

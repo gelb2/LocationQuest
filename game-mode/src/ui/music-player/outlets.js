@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../../design/BATTLE-CANON.md#음악-플레이어)
 // 조각으로 나눈 곡, 통째로 트는 파일(정식 사운드트랙과 기기 파일), 보이는 영상 칸. 셋의 소식을 재생 쪽이 받는 몇 가지로 모은다.
 import { mix, soundLevel } from '../../audio/mix.js';
 import { localFile } from '../local-file.js';

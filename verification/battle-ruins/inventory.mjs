@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 같은 건물의 여러 조각과 여러 건물이 공유한 Mesh, BufferGeometry, Material은 각각 한 번만 센다.
 export function inventory(n) {
   const { scene } = window.__battle;

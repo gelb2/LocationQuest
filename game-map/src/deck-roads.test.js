@@ -100,8 +100,10 @@ test('가양대교의 등은 상판에 서고, 밑을 지나는 강변북로와 
   for (const { name, y } of [...named('강_'), ...named('올_')]) assert.notEqual(y, main.deckY, name);
 });
 
-/** 조각 경계에서 나뉜 줄기를 다시 이은 줄. */
-const joined = lanes => lanes.reduce((paths, { path }) => { const last = paths.at(-1)?.at(-1); if (last && Math.hypot(last[0] - path[0][0], last[1] - path[0][1]) < .2) paths.at(-1).push(...path.slice(1)); else paths.push([...path]); return paths; }, []);
+/** 줄기의 노란 선. 양방향이면 한가운데, 한 방향이면 왼쪽 끝이다. */
+const yellow = ({ widthM, oneway, path }) => path.map(([x, z], i) => { const [ax, az] = path[Math.max(0, i - 1)], [bx, bz] = path[Math.min(path.length - 1, i + 1)], l = Math.hypot(bx - ax, bz - az) || 1, shift = oneway ? -widthM / 2 : 0; return [x - (bz - az) / l * shift, z + (bx - ax) / l * shift]; });
+/** 조각 경계나 폭이 바뀌는 자리에서 나뉜 줄기를 다시 이은 줄. 줄기의 한가운데나 노란 선이 이어지면 한 줄이다. */
+const joined = lanes => lanes.reduce((paths, lane) => { const last = paths.at(-1), meets = of => Math.hypot(of(last.lane).at(-1)[0] - of(lane)[0][0], of(last.lane).at(-1)[1] - of(lane)[0][1]) < .2; if (last && (meets(({ path }) => path) || meets(yellow))) { last.path.push(...lane.path.slice(1)); last.lane = lane; } else paths.push({ lane, path: [...lane.path] }); return paths; }, []).map(({ path }) => path);
 
 test('성수대교, 양화대교, 원효대교, 강동대교의 상판에 차선이 있고, 밑의 강변북로 차선은 그대로다', () => {
   for (const [id, name, least] of [['-8_2', '성수대교', 700], ['-20_1', '양화대교', 600], ['-16_3', '원효대교', 900], ['4_-2', '강동대교', 500]]) {

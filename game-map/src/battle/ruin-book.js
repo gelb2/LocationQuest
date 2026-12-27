@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 무너진 건물의 기록. 조각이 닫혀도 남아서, 다시 열리면 그 건물을 짓지 않고 같은 잔해를 놓는다.
 import { field } from '../../../game-mode/src/field/hook.js';
 import { record } from './building-record.js';

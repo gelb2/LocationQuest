@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../../design/BATTLE-CANON.md)
 /** 유닛 모형은 지도를 받는 동안 함께 조립한다. 한 번만 만들고 지도와 함께 놓는다. */
 export function unitModels({ renderer, tiles, lifetime, news }) {
   const view = new URLSearchParams(location.search);

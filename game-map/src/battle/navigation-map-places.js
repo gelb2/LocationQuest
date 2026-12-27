@@ -55,7 +55,8 @@ export async function mapRoads(base, grid, signal) {
   };
 }
 
-export function fitMap(bounds, grid, width, height, tank, goal, stops = []) {
+/** `room` 은 갈 곳의 양옆, 위, 아래에 남기는 자리(px)다. */
+export function fitMap(bounds, grid, width, height, tank, goal, stops = [], [side, over, under] = [50, 50, 50]) {
   const [left, top, right, bottom] = bounds;
   const fit = Math.min(Math.max(1, width - 16) / (right - left), Math.max(1, height - 16) / (bottom - top));
   if (!goal) return [fit, fit, (left + right) / 2 + grid[0], (top + bottom) / 2 + grid[1]];
@@ -65,10 +66,9 @@ export function fitMap(bounds, grid, width, height, tank, goal, stops = []) {
     west = Math.min(west, a); east = Math.max(east, a);
     north = Math.min(north, b); south = Math.max(south, b);
   }
-  const x = (west + east) / 2, z = (north + south) / 2;
-  const scale = Math.min(fit * 10, Math.max(1, width - 100) / Math.max(1, east - west),
-    Math.max(1, height - 100) / Math.max(1, south - north));
-  return [fit, scale, x, z];
+  const scale = Math.min(fit * 10, Math.max(1, width - side * 2) / Math.max(1, east - west),
+    Math.max(1, height - over - under) / Math.max(1, south - north));
+  return [fit, scale, (west + east) / 2, (north + south) / 2 - (over - under) / 2 / scale];
 }
 
 /** 지금 있는 곳에서 갈 곳까지 한 줄로 잇는다. 첫 경유지에 서 있으면 그 이름은 한 번만 적는다. */

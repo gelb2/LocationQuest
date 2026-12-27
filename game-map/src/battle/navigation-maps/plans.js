@@ -2,6 +2,7 @@
 // 아르고스 임무에서 고르는 길의 단추와 길마다의 길이.
 import { routeDistance } from '../argos-plans.js';
 import { say, stopCount } from '../../shared/copy/index.js';
+import { courseTitle } from '../course-title.js';
 
 export function planChoices(plans, before, pick) {
   const panel = document.createElement('div'), planButtons = [];
@@ -10,7 +11,7 @@ export function planChoices(plans, before, pick) {
   before.before(panel);
   for (const plan of plans) {
     const select = document.createElement('button'), title = document.createElement('span'), stats = document.createElement('small');
-    select.type = 'button'; title.dataset.say = plan.label; title.textContent = say(plan.label); stats.textContent = stopCount(plan.stops.length);
+    select.type = 'button'; courseTitle(title, plan); stats.textContent = stopCount(plan.stops.length);
     select.append(title, stats); panel.append(select); planButtons.push({ plan, select, stats });
     select.addEventListener('click', () => pick(plan));
   }

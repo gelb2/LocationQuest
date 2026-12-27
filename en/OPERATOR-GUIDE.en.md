@@ -10,8 +10,8 @@ The admin site runs separately from the participant game. On a phone or desktop 
 
 | Role | Available Menus | Responsibilities |
 | --- | --- | --- |
-| Super Admin | Accounts and permissions, member management, AI usage records, programs and participants, reports, scheduled jobs, change and access records, settings, operational checks | Create operator accounts and grant or revoke operator roles. Register participants for programs and create invite codes. During incidents, suspend new issuance, place submissions, and automatic photo approval. Review change and access records. Check for failures in retention cleanup. Check the server configuration and database connection after deployment. |
-| Place Manager | Submission review, field verification, places, source data and versions, source data differences, field results, field errors | Upload public data files and approve or exclude place candidates. Suspend new issuance for published places missing from a new version. Verify place features on site. Review place submissions and publish or suspend places. |
+| Super Admin | Accounts and permissions, member management, AI usage records, visit statistics, programs and participants, Seoul sightseeing courses, events and places, game mode course, Argos copy, reports, scheduled jobs, change and access records, settings, operational checks | Create operator accounts and grant or revoke operator roles. Register participants for programs and create invite codes. During incidents, suspend new issuance, place submissions, and automatic photo approval. Review change and access records. Check for failures in retention cleanup. Check the server configuration and database connection after deployment. |
+| Place Manager | Submission review, field verification, places, buildings, source data and versions, source data differences, field results, field errors | Upload public data files and approve or exclude place candidates. Suspend new issuance for published places missing from a new version. Verify place features on site. Review place submissions and publish or suspend places. |
 | Quest Editor | Source data and versions, course and quest drafts, AI connection | Create, edit, and discard course drafts using published places. Build courses from rules and save them as drafts. Add rule-based mission candidates for selected places to a draft. |
 | Quest Publisher | Course and quest drafts, programs and participants, member management, reports, AI connection | Preview and publish drafts. Suspend and resume new issuance for courses. Register programs. View operational reports. |
 | Photo Reviewer | Photo review, member management, scheduled jobs | Approve submitted photos, request retakes, or mark photos as failed. Give a reason when changing a previous decision. Resubmit photos for inspection after four failed inspection attempts. |
@@ -407,7 +407,7 @@ The `행동 양식` (Action Templates) panel on the right lists mission formats 
 
 After a deployment or a move to a new account, the super administrator opens `운영 점검` (Operations Check) from the menu. The screen checks server configuration and DB connections and marks each item as `정상` (OK), `확인 필요` (Needs Attention), or `참고` (Informational). The count of `확인 필요` (Needs Attention) items appears at the top. The screen shows only setting names and formats. It hides the values.
 
-1. For each `확인 필요` (Needs Attention) item, follow the `할 일` (Action) instructions to fix the Vercel project's environment variables or DB connection.
+1. For each `확인 필요` (Needs Attention) item, follow the `할 일` (Action) instructions to fix the worker's secrets or bindings, or the DB connection.
 2. If you changed environment variables, redeploy and refresh the screen. The server runs the checks each time you open the screen.
 
 | Phone 390px | Desktop 1280px |
@@ -415,7 +415,7 @@ After a deployment or a move to a new account, the super administrator opens `�
 | ![Operations Check in a local test environment, where CRON_SECRET, business information and terms publication, and local test settings need attention](../evidence/operator-guide/34-system-phone.jpg) | ![Operations Check in a local test environment, where CRON_SECRET, business information and terms publication, and local test settings need attention](../evidence/operator-guide/34-system-desktop.jpg) |
 
 - The screenshot (retaken after the terms publication setting was added on 2026-12-06) shows a local test environment. It shows `확인할 것 3개` (3 items need attention) because `CRON_SECRET` is missing (this row was removed on 2026-12-12), the settings for publishing business information and terms are missing, and local test settings are present. In the production project, only the social login row should show `참고` (Informational) if social login is disabled. All other rows should show `정상` (OK). The `사업자 정보와 약관 공개` (Business Information and Terms Publication) row stays at `확인 필요` (Needs Attention) until the legal review of the privacy policy and location terms is complete and you enter the values. Participants receive no location consent prompt in the meantime, so enter the values before public launch.
-- If `웹 DB 연결` (Web DB Connection) shows `확인 필요` (Needs Attention), the web server is connecting to the DB as the owner or through a role with administrative privileges. Switch to the pooled connection for the `lq_web` role created in SQL and reapply execute permissions with `npm run db:migrate`.
+- If `웹 DB 연결` (Web DB Connection) shows `확인 필요` (Needs Attention), the web server is connecting to the DB as the owner or through a role with administrative privileges. Switch to the pooled connection for the `lq_web_cf` role created in SQL and reapply execute permissions with `vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web_cf lq_inspector_cf <판본>`.
 - If `사진 검사 대기` (Photo Scan Queue) shows `확인 필요` (Needs Attention), a photo has been waiting for a file scan for more than 2 hours. Check the `사진 검사 DB 연결` (Photo Scan DB Connection) row first. With no scheduled rescan, the system scans the waiting photo when it receives the next one.
 
 ## 18. Generate Mission Candidates from Rules
@@ -484,7 +484,94 @@ A super admin opens `AI 사용 기록` (AI Usage Records) from the menu. It show
 3. `도구별` (By Tool) shows each tool’s call sources (AI app, web chat AI, or web chat button or card), plus counts of calls, denials, failures, and members. `미션 수락·사진 제출` (Mission Acceptance and Photo Submission) shows 50 calls that used AI to accept missions or submit photos.
 4. Under `회원별` (By Member), click a nickname to see that member’s chat conversations and tool calls in batches of 100. `최근 채팅 대화` (Recent Chat Conversations) shows the questions, answers, tools called, cards displayed, and answer validation results.
 
-## 22. Visit statistics
+## 22. Argos copy
+
+Sign in as a super admin and open `콘텐츠 → 아르고스 문구` (Content → Argos copy, `/admin/argos-copy`) in the side menu. At the top, `티커` (Ticker) edits the news and radio messages in the ticker at the top of game mode, and `말풍선과 로그` (Speech bubbles and logs) edits [the text of speech bubbles, the left log, breach, and the debrief panel](#speech-bubbles-and-logs). [How the text appears in the game](../design/BATTLE-CANON.md#아르고스-문구)
+
+1. **Find.** Choose the genre, situation, or approval status, or type letters from the channel, body, or number.
+2. **Edit.** Press an entry to open Korean, English, Japanese, and German side by side. The preview below changes as you edit the channel and body. Under each field you see `지금 글자 수 / 화면에 들어가는 글자 수` (current characters / characters that fit on the screen). If the text is too long, the screen says how many characters to cut and does not save. Below the body it also shows how many lines the text takes on the phone with the narrowest ticker, such as `휴대폰에서 3줄` (3 lines on a phone). Above four lines, it says how many times the game splits the text, such as `휴대폰에서 8줄입니다. 세 번에 나눠 나옵니다.` (8 lines on a phone. It appears in three parts.) The text is saved as it is and does not need to be shortened. Press `저장` (Save). If you open another entry or close this one without saving, the text stays in that tab. Open the same entry again and press `입력 복원` (Restore input) to bring it back. If someone else saved first, `먼저 저장된 글` (Text saved first) appears under your text. Check it and press `저장` (Save) again to make your text the new version.
+3. **Add.** Press `새 문구` (New entry) and choose a situation. The source starts as `생성` (Generated). If the user supplied the original text, change it to `사용자 원문` (User original). An entry appears only in the languages where both the channel and the body are filled in. For battle situations, choose the `나라` (Country). When a jet dives, a jet is shot down, a helicopter is shot down, or a tank is driven over, only entries for the country where it happened appear. A new entry for these four situations is saved only with at least one country. Entries saved earlier without a country are marked `나라 없음 · 게임에 안 나옴` (No country · Not shown in the game) in the list.
+4. **Turn off and delete.** Open an entry, clear `게임에 내보내기 켜기` (Publish to the game), and save. You can also select several in the list and press `끄기` (Turn off). `끄기` (Turn off) and `켜기` (Turn on) in the list turn the approved body off and on. A body that was edited and left as `대기` (Pending) stays pending until you press `승인` (Approve). `지우기` (Delete) removes an entry from the game. An entry you added also disappears from the list. Set `켜짐` (Enabled) to `지운 문구` (Deleted entries) to see it again.
+5. **Approve.** A version whose approval status is `대기` (Pending) does not go to the game. Open the entry and save it as `승인` (Approved), or select it in the list and press `승인` (Approve). If there is an earlier approved text, the game keeps using it while the edited text is pending. See that text under `게임에 나가는 글` (Text in the game) in the list. To remove it from the game, press `끄기` (Turn off) or `지우기` (Delete).
+6. **Go back.** Open an entry, choose a version under `고친 기록` (Edit history), and press `이 판본으로` (Use this version). For a built-in entry, `저장소 문구로` (Use the repository text) restores the first text even after it was deleted. To restore an entry that was added and then deleted, press `이 판본으로` (Use this version) on a version from before the deletion.
+7. **Upload and download in bulk.** `JSON 내려받기` (Download JSON) or `CSV 내려받기` (Download CSV) downloads everything. Choose a file in the same format and press `올리기` (Upload). If even one line is wrong, nothing is saved and the wrong lines are shown. Uploaded entries without a `status` are `대기` (Pending).
+8. **Publish.** Press `게임에 내보내기` (Publish to the game). The ticker and the speech bubbles and logs go out together. `내보낸 기록` (Publishing history) shows the order, time, person, and number of entries for the last 20 times. See who edited which entry under `아르고스 문구` (Argos copy) in [Change and Access Records](#10-change-and-access-records). People who open the map one minute or more after publishing receive the new text. A map that is already open receives it when it is refreshed.
+
+### Speech bubbles and logs
+
+`말풍선과 로그` (Speech bubbles and logs, `/admin/argos-copy/talk`) works like the ticker for finding, approving, going back, uploading and downloading, and publishing.
+
+1. **Find.** Choose a group (places and regions, memories on the move, the left log, and so on) and a slot, or type letters. A speech bubble that appears with a ticker shows `함께 나오는 티커` (Ticker shown with it). Press it to go to that ticker. The ticker side has `함께 나오는 말풍선` (Speech bubble shown with it).
+2. **Edit.** Press an entry to open the four languages side by side, line by line. Change the lines with `위로` (Up), `아래로` (Down), `줄 빼기` (Remove line), and `아래에 줄 더하기` (Add line below). The preview shows the speech bubble pages on a phone and on a tablet or computer. A long speech bubble is split into several pages. The left log, breach radio messages, titles, and names show the number of characters that fit, as the ticker does, and are not saved if they are too long.
+3. **Line kinds.** `읽는 줄` (Read line) appears all at once, and `혼잣말` (Monologue) is typed one character at a time. For a conversation, write `사용자 말` (User line), `시스템 말` (System line), `이름 없는 말` (Unnamed line), and `다른 사람 말` (Another person's line) under `대화 제목` (Conversation title). A line that starts with `[` becomes the title of the speech bubble.
+4. **Add.** Press `새 문구` (New entry) and choose a slot. You can add to memories on the move, answers to the name, revisits to Euljiro 3-ga, radio messages about reversed friend-or-foe identification, and repeating left logs. For slots that hold only one set, such as places and river crossings, open that entry and add lines.
+5. **Delete.** Remove every line and save, or press `지우기` (Delete), and that slot shows no text. If only the speech bubble is deleted, the ticker for that slot appears alone.
+6. **Fill-in slots.** In slots such as `{BRIDGE}`, the game inserts a bridge name and the like. If one is missing or its name is wrong, the entry is not saved and the screen says so, as in `독일어: 채워 넣는 자리 {BRIDGE} 빠짐` (German: fill-in slot {BRIDGE} missing).
+
+### Ticker file format
+
+JSON is an `items` array. A file with only the array is also accepted.
+
+```json
+{
+  "items": [
+    {
+      "id": "c-tank-crush-001",
+      "genre": "unit",
+      "situation": "TANK_CRUSH",
+      "channel": { "ko": "한국 · 수도군단", "en": "ROK · Capital Corps", "ja": "韓国 · 首都軍団", "de": "Südkorea · Hauptstadtkorps" },
+      "text": { "ko": "아군 전차가 궤도 밑에 깔렸다—", "en": "Friendly tank under its tracks—", "ja": "味方戦車が履帯の下敷きに—", "de": "Eigener Panzer unter den Ketten—" }
+    }
+  ]
+}
+```
+
+| Field | Value |
+| --- | --- |
+| `id` | For a new entry, lowercase English letters, digits, and `-_.`, starting with `c-`. If empty, the server makes one. An existing number edits that entry |
+| `genre` | `news`, `unit` (combat team radio), or `place` (place radio). `뉴스` (news), `전투단 무전` (combat team radio), and `장소 무전` (place radio) are also accepted. If empty, it follows the situation |
+| `situation` | Name of the situation. To add news at a new time, write `atSec` in `situation` and the seconds after the battle starts in the `atSec` field. The name of a timed news situation puts the entry in that time's group, where it is chosen along with the original news. `atSec` for [progress news](../design/BATTLE-CANON.md#진행률-뉴스) is the time in seconds used when there is no route |
+| `channel`, `text` | Channel and body for each language: `ko`, `en`, `ja`, `de` |
+| `countries` | Countries for battle radio: `KOR`, `USA`, `JPN`, `CHN`, `RUS`, `GBR`, `FRA`, `GER`. Use an array in JSON and separate them with spaces in CSV. If empty, a repository entry keeps its repository countries and a new entry has no country. New entries for `TANK_CRUSH`, `AIR_STRIKE_INCOMING`, `AIR_KILL`, and `HELI_DOWN` must have one |
+| `seconds`, `weight`, `priority`, `gap`, `once` | Play time, weight, priority, interval between plays, and play only once. If empty, the game's current behavior applies |
+| `enabled` | `false` removes the entry from the game |
+| `deleted` | `true` deletes the entry |
+| `status` | `approved` or `pending` |
+| `source` | `original` (user original) or `generated` (made text). A new entry uploaded without it is `generated`. Entries added to the repository appear as `generated` |
+
+The first line of the CSV is `id,genre,situation,atSec,channel_ko,text_ko,glitch_ko,channel_en,text_en,glitch_en,channel_ja,text_ja,glitch_ja,channel_de,text_de,glitch_de,seconds,weight,priority,gap,once,countries,enabled,deleted,status,source`. You can include only the fields you need.
+
+### Speech bubble and log file format
+
+```json
+{
+  "items": [
+    {
+      "slot": "memory",
+      "blocks": [
+        { "kind": "line", "text": { "ko": "[무작위 기록]" } },
+        { "kind": "talk", "text": { "ko": "대화 제목" } },
+        { "kind": "user", "text": { "ko": "사용자 말" } },
+        { "kind": "own", "text": { "ko": "> 혼잣말" } }
+      ]
+    }
+  ]
+}
+```
+
+| Field | Value |
+| --- | --- |
+| `id` | A new entry starts with `t-`. If empty, the server makes one. An existing number edits that entry |
+| `slot` | Name of the slot. Check it in a downloaded file |
+| `blocks` | Array of lines. If present, it replaces all lines. If absent, the lines stay as they are. `null` returns to the repository text |
+| `kind` | `line` (read line), `own` (monologue), `talk` (conversation title), `user` (user line), `sys` (system line), `self` (unnamed line), `other` (another person's line), `radio` (radio) |
+| `text`, `label` | Text and name for each language. `label` is the speaker for `other` and the channel for `radio` |
+| `order` | Order of the answers to the name |
+| `enabled`, `deleted`, `status` | Same as the ticker |
+
+In CSV, each line is one row. Write the rows of an entry together and number them from 1 in `block`. Write `slot`, `order`, `enabled`, `deleted`, and `status` only in the first row.
+
+## 23. Visit statistics
 
 Sign in as a super admin and open **방문 통계** (`/admin/visits`) in the side menu. [How values are counted](OPERATOR-SECURITY-CANON.en.md#visit-statistics)
 
@@ -492,19 +579,41 @@ Sign in as a super admin and open **방문 통계** (`/admin/visits`) in the sid
 2. **Charts.** Point at or tap a line to see that day's values. On a keyboard, the left and right arrows change the day. The same numbers are in **날짜별 표**.
 3. **Suspicious access.** See visits that look like bots or automation, and intervals that reached a request limit.
 
-## 23. Game mode course
+## 24. Game mode course
 
 Sign in as a super admin and open **콘텐츠 → 게임모드 코스** (`/admin/argos-course`). [Allowed values](OPERATOR-SECURITY-CANON.en.md#map-course-settings)
 
 1. **Start.** Choose the starting point, the route taken without input and the waiting time.
-2. **Routes.** **↑** and **↓** change the order and **×** removes a place. A place added from **넣을 장소** goes in before Sillim-dong. The distance next to each route name runs from the chosen starting point to Sillim-dong. If the order flips, such as the short route becoming longer than the middle one, that route shows a notice. It can still be saved.
-3. **Waves.** For each difficulty, enter the tanks, armored vehicles, helicopters and jets of both groups, the simultaneous main attacks and the health.
-4. **Save.** Wrong values show their reason in place. Games opened after saving use the new values within a minute.
-5. **Go back.** Press **불러오기** on a version under **저장한 기록** and save it. The defaults can be loaded the same way.
+2. **Routes.** **↑** and **↓** change the order and **×** removes a place. A place added from **넣을 장소** goes in before Sillim-dong. The distance next to each route name runs from the chosen starting point to Sillim-dong. If the order flips, such as the short route becoming longer than the middle one, that route shows a notice. It can still be saved. Clear **게임에 공개** to hide a route from the game. **처음 길로 되돌리기** restores its original order.
+3. **Make a course.** Press **코스 만들기**. A course with Euljiro 3-ga, Hongdae, Daeheung-dong and Sillim-dong appears below the three routes. Enter a name and add places. Open **다른 언어** for names in other languages; empty ones are shown in Korean. **코스 지우기** moves a course to **지운 코스**, and **되살리기** brings it back until you save. To delete the course taken without input, change that setting first.
+4. **New places.** Press **장소 만들기** and enter a name. Type the latitude and longitude, or press **지도에서 고르기** and then a spot on the map. Choose the radius and how the tank visits it. The screen shows the distance to the nearest road for vehicles. The place then appears under **넣을 장소** in every course. The save button works once the map has measured every road. If two places do not connect, their names appear. Change or remove a place between them.
+5. **Delete a place.** **지우기** names the courses the place will leave. It is deleted only after **이 장소 지우기**.
+6. **Text for a new place.** After saving, open [Argos copy](#22-argos-copy), press **새 문구**, choose the slot or situation of the place, write the text and publish it. A place without text shows no speech bubble and no ticker.
+7. **Waves.** For each difficulty, enter the tanks, armored vehicles, helicopters and jets of both groups, the simultaneous main attacks and the health.
+8. **Save.** Wrong values show their reason in place. Games opened after saving use the new values within a minute.
+9. **Go back.** Press **불러오기** on a version under **저장한 기록** and save it. The defaults can be loaded the same way.
 
-## 24. Seoul tours
+## 25. Seoul tours
 
-Sign in as a super admin and open **콘텐츠 → 서울 관광코스** (`/admin/tours`). Edit each tour's name, one-line introduction, visibility and start and end dates, change the order with **↑** and **↓**, and save. Empty dates mean no period. To change the order inside a tour, open **장소 순서** and use **↑** and **↓**. The walking path on the map follows. **자치구 순서로** restores the original order.
+Sign in as a super admin and open **콘텐츠 → 서울 관광코스** (`/admin/tours`). Edit each tour's name, one-line introduction, visibility and start and end dates, change the order with **↑** and **↓**, and save. Empty dates mean no period. Open **다른 언어** to enter English, Japanese, and German names and introductions; empty ones are shown in Korean.
+
+1. **Make a tour.** Press **코스 만들기** at the top. An empty tour appears first in the list and the **장소 더하기** panel opens. Enter a name and add at least two places. The district may be left empty.
+2. **Add a place.** Open **장소** in the tour and press **장소 더하기**. Press the name of an existing place to add it. For a new place, enter its name, type the latitude and longitude or press **지도에서 고르기** and then a spot on the map, and press **장소 넣기**. The place is put on the nearest walking path, and the screen says how far it moved. A tour holds up to 12 places.
+3. **Check the walk.** The map finds the walk between two newly joined places. The save button works once every walk is found. Press **지도에서 길 보기** to see it. The map tiles do not record land closed to the public. If the walk enters such land, add a place in between. If no walk is found, the names of the two places and the reason appear. Remove a place or change the order.
+4. **Reorder and remove.** Open **장소**, change the order with **↑** and **↓**, and remove a place with **빼기**. The walking path on the map follows. **자치구 순서로** restores the original places and order of a repository tour.
+5. **Delete and restore.** **지우기** moves a tour to **지운 코스** below. It leaves the map's list when you save. A repository tour can always be brought back with **되살리기**. To bring back a tour made here after saving, load an earlier version under **저장한 기록**.
+
+## 26. Events and places
+
+Sign in as a super admin and open **콘텐츠 → 행사와 명소** (`/admin/sights`). It lists every event and place on the Seoul map in exploration mode. Search by name or venue, and filter with **행사** (events), **명소** (places), **직접 넣음** (added), **고침** (edited), **숨김** (hidden) and **지난 행사** (past events).
+
+- Edit: press a row, change the fields and press **저장** (Save). The collected value appears under each edited field. Korean alone is enough, and an empty language shows the Korean text.
+- Hide: press a row, press **숨기기** and save. **다시 보이기** shows it again.
+- Restore: press **모은 값으로 되돌리기** on an edited row and save.
+- Add: press **행사 넣기** or **명소 넣기**, then enter the kind, the Korean name, and the latitude and longitude. An event also needs its start and end dates. **지우기** deletes an added entry.
+- Return to an earlier version: press **불러오기** under **저장한 기록** and save.
+
+Before saving, **되돌리기** at the bottom discards every unsaved value. Edits remain after the daily collection. Maps opened after a save show the change within a minute.
 
 ## Test Coverage
 

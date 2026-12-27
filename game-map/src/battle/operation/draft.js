@@ -4,10 +4,9 @@ import { course } from '../argos-course.js';
 import { partner } from '../../../../src/shared/argos-course/order.mjs';
 import { operationStops, presetsFromStart, restoreStops } from '../operation-plan.js';
 
-export const routeIds = ['short', 'middle', 'long', 'custom'];
-
 /** `initial` 은 처음 출발점이다. */
 export function routeDraft({ argos, initial }) {
+  const choices = [...argos.plans, { id: 'custom', label: '직접 짜기' }];
   let origin = initial, fresh = false, selected = course.autoPlan, custom = [], resumed, customMode = false;
   /** 직접 고른 길의 경유지. 홍대입구와 대흥동은 함께 들어간다. */
   const picked = () => resumed?.plan === 'custom' ? resumed.stops.slice(0, -1) : operationStops(custom, origin, argos).slice(0, -1);
@@ -16,7 +15,9 @@ export function routeDraft({ argos, initial }) {
     /** 방문 기록 없이 처음부터 간다. */
     get fresh() { return fresh; },
     /** 고른 길의 차례. */
-    get at() { return routeIds.indexOf(selected); },
+    get at() { return choices.findIndex(({ id }) => id === selected); },
+    /** 고를 수 있는 길의 번호와 이름. 마지막은 직접 짜는 길이다. */
+    choices,
     /** 지금 장소를 누르면 경유지가 되는가. */
     get customMode() { return customMode; },
     get resumed() { return Boolean(resumed); },

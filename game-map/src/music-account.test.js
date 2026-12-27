@@ -1,4 +1,4 @@
-// 정본: [유튜브 계정 연결](../../game-mode/README.md#유튜브-계정-연결)
+// 정본: [유튜브 계정 연결](../../design/BATTLE-CANON.md#유튜브-계정-연결)
 // 구글 로그인과 API 는 가짜 응답으로 시험한다.
 import test from 'node:test';
 import assert from 'node:assert/strict';

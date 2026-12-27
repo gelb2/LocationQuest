@@ -1,0 +1,130 @@
+# 아이폰·아이패드 앱
+
+[안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md) · 정본: [플랫폼 폴더](../AGENTS.md#플랫폼-폴더) · [앱 이름](../AGENTS.md#앱-이름) · [치트 검증판](../design/BATTLE-CANON.md#치트-검증판)
+
+아이폰과 아이패드에 같은 앱을 쓴다. 맥, 윈도 앱과 같은 타우리 코드(`tauri/`)로 만들고, 이 폴더에는 아이폰·아이패드에만 있는 코드와 Xcode 설정, 대본만 둔다. 게임은 웹 게임(`game-map/`, `game-mode/`)의 빌드를 쓴다.
+
+| 앱 | 홈 화면 이름 | 번들 ID | 하는 일 |
+| --- | --- | --- | --- |
+| 정식 앱 | Seoul Breach | `studio.sass.argos.seoulbreach` | 맥 앱과 같은 웹 파일을 담는다. 진행 기록은 앱을 지울 때까지 남는다 |
+| 시험판 | SB 치트 | `studio.sass.argos.seoulbreach.validation` | 완성된 웹 빌드를 여러 벌 담아 실행 조건으로 고르고, 잰 결과를 적는다. 저장은 켤 때마다 비운다 |
+
+| 자리 | 하는 일 |
+| --- | --- |
+| [host](host) | 아이폰에만 있는 러스트. 화면 설정(`screen`), 웹 화면이 꺼진 뒤 되살리기(`revive`), 시험판의 재는 기능(`validation`), 게임보다 먼저 도는 글(`start.js`) |
+| [native](native) | XcodeGen 설정, 시작 파일, 아이콘, Swift 꾸러미의 커밋(`Package.resolved`). Xcode 프로젝트는 구울 때 `.local-data/ios`에 생기고 커밋하지 않는다 |
+| [scripts](scripts) | 묶기(`pack`), 굽기(`build`, 러스트는 `rust`와 `borrow`, 서명이 드는 것은 `xcode`), 깔고 돌리기(`device`, 맥에서는 `mac`), 번갈아 재기(`pair`)와 메모리(`memory`), Instruments 기록(`trace`) |
+| [tests](tests) | 대본과 러스트의 시험. `npm test`에 들어 있다 |
+
+재는 장면은 [pair-scene.js](../verification/cheat/pair-scene.js)와 [극단시험](../game-map/src/cheat/stress.js)을 가져다 쓴다.
+
+## 갖출 것
+
+Xcode, XcodeGen, 러스트가 있어야 한다. 러스트의 판은 `tauri/rust-toolchain.toml`이 정한다. 처음 한 번만 받는다.
+
+```sh
+cd tauri
+rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+cargo fetch --locked --manifest-path src-tauri/Cargo.toml
+```
+
+첫 굽기 때 타우리가 제 Swift 코드에 쓰는 꾸러미 [swift-rs](https://github.com/Brendonovich/swift-rs) 하나를 GitHub에서 받는다. 받을 커밋은 [Package.resolved](native/Package.resolved)에 적어 두었고, 구운 뒤에 다른 커밋이 쓰였으면 멈춘다.
+
+## 차례
+
+```sh
+# 1. 시험판에 넣을 빌드 두 벌을 묶는다. --files 는 앞서 잰 판이 부른 파일 목록(android/tools/stress-phone.mjs 가 남긴 *-files.json)이다.
+node ios/scripts/pack.mjs --builds=y70=빌드폴더,h5=빌드폴더 --files=목록.json --around=1
+
+# 2. 굽는다. device 는 이어 둔 기기에 깔 것, mac 은 맥에서 iPad 앱으로 켤 것이고 둘 다 서명한다. unsigned 는 서명 없이 기기용으로 구워지는지만 보는 것이다.
+node ios/scripts/build.mjs --for=simulator
+node ios/scripts/build.mjs --for=unsigned
+node ios/scripts/build.mjs --for=mac
+node ios/scripts/build.mjs --for=device
+
+# 3. 번갈아 잰다. 기기는 iphone, ipad, 시뮬레이터는 "sim:iPad (A16)"처럼 적고 먼저 깐다. mac 은 깔지 않고 바로 켠다.
+node ios/scripts/pair.mjs mac --order=y70,h5,h5,y70 --seconds=60 --fell=40
+node ios/scripts/device.mjs install iphone
+node ios/scripts/pair.mjs iphone --order=y70,h5,h5,y70 --seconds=60 --fell=40
+
+# 4. Instruments 로 기록하고 오래 걸린 함수를 뽑는다.
+node ios/scripts/trace.mjs record mac --build=h5 --kind=cpu --of=web --seconds=50
+node ios/scripts/trace.mjs record iphone --build=h5 --kind=cpu --seconds=50
+node ios/scripts/trace.mjs hot .local-data/ios/traces/기록.trace
+
+# 5. 무엇이 한 장의 시간을 쓰는지 나눠 잰다. 앱을 다시 깔지 않고 인자만 바꾼다.
+node ios/scripts/device.mjs run iphone --name=parts-h5 --build=h5 --scene=parts --commit=a5a781e44
+node verification/cheat/parts-sheet.mjs .local-data/ios/runs/iphone-parts-h5.json
+
+# 6. 끝나면 앱을 지운다.
+node ios/scripts/device.mjs remove iphone
+```
+
+정식 앱에는 `--app`을 붙인다. 묶기는 하지 않는다. `build.mjs`가 맥 앱과 같은 [대본](../tauri/scripts/stage.mjs)으로 웹 빌드를 만들어 넣는다. `--built`를 더하면 만들어 둔 웹 빌드를 쓴다.
+
+```sh
+node ios/scripts/build.mjs --app --for=simulator
+node ios/scripts/device.mjs install "sim:iPad (A16)" --app
+node ios/scripts/device.mjs open "sim:iPad (A16)" --app
+```
+
+구운 앱마다 이름, 번들 ID, 판 번호, 아이폰·아이패드 겸용, 가로 두 방향, 최소 iOS 17.0을 견준다. 정식 앱에서는 웹 파일이 빌드와 같은지, 시험판의 코드와 치트가 없는지도 본다. 하나라도 다르면 실패한다.
+
+## 기여도 분해
+
+`--scene=parts`는 치트 빌드에서만 돈다. 앱을 켜면 스스로 장면을 만들고 [정해진 차례](../design/BATTLE-CANON.md#기여도-분해)로 끄고 켜며 잰 뒤 결과를 10초마다 적는다. 앱은 열과 저전력 모드를 10초마다, 그리고 열의 단계가 바뀔 때 페이지에 넣는다. 두 바퀴와 더 재기까지 8분쯤 걸려 기다리는 상한을 900초로 둔다.
+
+| 인자 | 뜻 | 주지 않으면 |
+| --- | --- | --- |
+| `--items=1,6.flak` | 잴 항목의 번호 | 1~13 |
+| `--view=기본` | `기본`(34m), `탑뷰`(185m), `가까이`(9m). `--dist`와 `--pitch`로 따로 정한다 | 기본 |
+| `--fell=40` | 먼저 무너뜨릴 건물 수 | 40 |
+| `--level=6` · `--escort=1` · `--foes=0` | 웨이브 단계, 호위전차, 늘 채워 둘 적의 수 | 6 · 1 · 0 |
+| `--pour=dust,flak` | 계속 넣을 이펙트: `muzzle`, `flak`, `blast`, `dust`, `grit`, `rods` | 없음 |
+| `--each=2` · `--settle=0.6` · `--extra=120` | 한 구간을 재는 시간, 버리는 시간, 더 재는 상한(초) | 2 · 0.6 · 120 |
+| `--shuffle=1` | 차례의 씨앗. 장면의 씨앗은 `--seed`다 | 1 |
+| `--adding=1` | 모두 끈 장면에 하나씩 넣는 구간도 잰다 | 0 |
+| `--build` · `--commit` · `--device` | 결과에 적을 판, 커밋, 기기 종류 | 첫 판 · 없음 · 없음 |
+
+## 입력과 출력
+
+- 입력: 시험판은 웹 빌드 폴더(`game-map/`과 `game-mode/`가 든 것). 서명하는 굽기와 기기는 `.local-data/ios/local.json`의 `{ "team": 팀 값, "devices": { "iphone": 번호, "ipad": 번호 } }`. 두 값은 커밋하지 않는다.
+- 출력: 시험판은 `.local-data/ios/trial`, 정식 앱은 `.local-data/ios/app`에 넣을 파일(`assets/web`), 라이브러리(`rust`), 프로젝트와 구운 앱(`xcode`, `derived-*`)이 생긴다. 결과는 `.local-data/ios/runs`, 기록은 `.local-data/ios/traces`에 있다.
+- 메모리: `mac`과 시뮬레이터에서만 `pair`의 표에 함께 적는다. 실기기는 `trace.mjs record iphone --kind=activity`로 본다.
+- Instruments가 웹 화면 프로세스에 붙지 못하면 `--of=all`로 모든 프로세스를 함께 기록한다. `hot`은 그 가운데 웹 화면과 앱의 프로세스만 적는다.
+
+## 굽는 방식
+
+`build.mjs`는 `cargo rustc --crate-type staticlib`로 라이브러리를 굽고, [project.yml](native/project.yml)로 만든 프로젝트가 그것과 웹 파일을 앱 하나로 묶는다. 라이브러리나 웹 파일만 바뀌면 Xcode가 알아채지 못하므로 앞서 구운 앱을 지우고 처음부터 묶는다.
+
+타우리의 명령(`tauri ios init`, `tauri ios build`)은 쓰지 않는다. 타우리 CLI 2.12.4와 그 안의 cargo-mobile2 0.22.5의 원본을 읽고 정했다.
+
+| 확인한 것 | 자리 |
+| --- | --- |
+| Xcode 프로젝트를 러스트 꾸러미 폴더 안의 `gen/apple`에 만든다. 타우리 설정에서 이 자리를 바꾸는 값을 넘기지 않는다. Xcode 프로젝트를 `ios/`에만 두는 [폴더 규칙](../AGENTS.md#플랫폼-폴더)과 어긋난다 | cargo-mobile2 [config/mod.rs 20줄](https://github.com/tauri-apps/cargo-mobile2/blob/cargo-mobile2-v0.22.5/src/apple/config/mod.rs#L20), CLI [ios/mod.rs 211~234줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/mod.rs#L211-L234) |
+| `init`이 러스트 타깃과 xcodegen, libimobiledevice, cocoapods를 스스로 깐다. 이 앱은 뒤의 둘을 쓰지 않는다 | CLI [ios/project.rs 44~64줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/project.rs#L44-L64), cargo-mobile2 [deps/mod.rs 25~29줄](https://github.com/tauri-apps/cargo-mobile2/blob/cargo-mobile2-v0.22.5/src/apple/deps/mod.rs#L25-L29) |
+| `build`는 명령줄의 xcodebuild로 서명한다. `--no-sign`은 서명을 빼고, `--open`은 Xcode를 열어 사람에게 넘긴다 | CLI [ios/build.rs 435~466줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/build.rs#L435-L466), [356줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/build.rs#L356) |
+| HeavyMach에서 명령줄의 서명은 `errSecInternalComponent`로 실패했고 같은 프로젝트를 Xcode 앱으로 구우면 성공했다 | HeavyMach 저장소의 `docs/wireless-device-workflow.md` "빌드·설치", `docs/current-status.md` |
+
+짐작한 것이 하나 있다. `tauri ios build`를 이 맥에서 돌려 보지는 않았다. HeavyMach에서 막힌 것과 같은 도구로 서명하므로 같은 자리에서 막힌다고 보았다.
+
+타우리의 Swift 코드가 받을 꾸러미의 커밋은 굽는 동안만 `~/.cargo/registry/src`의 타우리 폴더에 놓는다. 다른 저장소의 타우리 앱도 쓰는 자리라 [borrow.mjs](scripts/borrow.mjs)가 끝나면 원래대로 돌려놓는다. 실패하거나 끊겨도 돌려놓고, 강제로 꺼졌으면 다음에 구울 때 먼저 돌려놓는다.
+
+## 되살리기
+
+iOS는 메모리가 모자라면 웹 화면의 프로세스를 끈다. 타우리의 기본은 꺼지자마자 다시 읽는 것이다. 정식 앱은 앞에 있을 때만 바로 다시 읽고, 뒤에서 꺼졌으면 앞으로 돌아온 뒤에 읽는다. 1분 안에 또 꺼지면 첫 화면을 연다. 시험판은 되살리지 않고 꺼진 때를 적는다. 뒤에 있던 앱의 화면을 iOS가 버렸다가 다시 붙이면 창을 새로 만든다.
+
+## 타우리의 알려진 고장
+
+타우리 2.12.5와 tao 0.37.2의 원본, 공식 이슈를 읽고 정했다.
+
+| 고장 | 이 앱에서 |
+| --- | --- |
+| iOS 27 SDK로 구운 앱은 Info.plist의 `UISceneConfigurations`가 비어 있으면 켤 때 꺼진다([tauri #15719](https://github.com/tauri-apps/tauri/issues/15719)) | 장면의 설정에 tao의 `TaoSceneDelegate`를 적는다. 구운 앱에 이 값이 없으면 `build.mjs`가 실패한다 |
+| 장면을 하나만 쓰는 앱에 tao가 장면의 대리자를 등록하지 않는다([tao #1308](https://github.com/tauri-apps/tao/issues/1308)) | 이슈는 열려 있지만 0.37.2의 원본은 늘 등록한다 |
+| iOS 27에서 `fullscreen`을 켠 창이 검게 남는다([tao #1366](https://github.com/tauri-apps/tao/pull/1366)) | iOS 설정에서 `fullscreen`을 끈다. 화면은 상태 막대와 홈 막대를 숨겨 가득 채운다 |
+| 타우리가 아닌 앱 위에 같은 번들 ID의 타우리 앱을 깔면 화면이 검게 남는 일이 있다([tao #1491](https://github.com/tauri-apps/tao/pull/1491)) | 앞의 Swift 시험 앱이 깔린 기기에서는 `device.mjs remove`로 지운 뒤 깐다 |
+
+## 서명
+
+명령줄의 서명은 키체인에서 막혀 `--for=device`와 `--for=mac`은 Xcode 앱으로 굽는다. 대본이 켠 Xcode는 끝나면 끄고, 켜져 있던 Xcode에서는 이 프로젝트만 닫는다. 두 꼴은 같은 자리에 구워지므로 맥에서 잰 뒤 기기에 깔 때는 `--for=device`로 다시 굽는다. 실행할 기기를 이어 두어야 그 기기가 개발자 계정에 등록된다. 무료 계정은 기기마다 개발용 앱을 세 개까지 깐다. 두 기기에 이미 있는 다른 앱은 지우거나 덮어쓰지 않는다.

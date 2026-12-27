@@ -116,7 +116,7 @@ flowchart LR
 
 ## 새 판본 비교
 
-같은 데이터셋과 지역의 새 파일은 바로 앞 판본과 원본 번호로 비교한다. [Candidate의 실패 폐쇄](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#판본과-해시)를 따른다.
+같은 데이터셋과 지역의 새 파일은 바로 앞 판본과 원본 번호로 비교한다. 근거는 [Candidate의 실패 폐쇄](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#판본과-해시)다.
 
 - 파싱은 모든 행이 후보나 제외 사유 하나로 끝나야 성공이다. 실패한 파일은 판본이 되지 않으므로 없어짐 판정은 성공한 판본끼리만 한다.
 - 직전 판본의 후보가 10곳 이상인데 새 파일의 후보가 그 절반보다 적으면 잘린 파일로 보고 저장하지 않는다(`SOURCE_SHRUNK`).
@@ -246,8 +246,8 @@ flowchart LR
 - **예의.** 누리집마다 robots.txt를 먼저 읽고 막은 주소는 받지 않는다. 한 누리집에는 한 번에 하나, 1.2초 넘게 띄워 묻고, robots.txt가 더 긴 간격을 적었으면 그 간격을 따른다. 로그인이나 사람 확인을 요구하는 곳은 읽지 않는다. 요청에 사용자나 프로젝트를 알리는 값을 넣지 않는다.
 - **싣는 것.** 이름, 기간, 시각, 자리, 요금, 원래 주소만 화면에 싣는다. 구 누리집의 글은 대부분 공공누리 제4유형이라 본문과 그림을 옮기지 않는다. 받은 원문은 이 맥의 보관 파일에만 두고 공개하지 않는다. 그림과 첨부는 받지 않는다.
 - **실패.** 한 누리집을 받지 못하거나 목록이 비면 앞서 받은 것을 끝나는 날까지 쓰고, 언제부터 안 되는지 기록한다. 0건으로 덮어쓰지 않는다. 한 구가 막혀도 나머지는 간다.
-- **정기 실행.** 운영하는 맥의 launchd가 아래 여섯 가지를 [한 명령](src/features/manage-sources/districts/daily.mjs)으로 부른다. `zsh src/features/manage-sources/districts/schedule.sh install`이 코드를 `~/Library/Application Support/LocationQuest/districts`에 복사하고 예약을 넣는다. 코드를 고쳐 배포한 뒤 같은 명령을 다시 부른다. 맥이 자고 있었으면 깨어난 뒤 돌고, 밀린 일이 한꺼번에 시작하면 수집이 끝나기를 기다린다.
-- **감시.** 수집과 화면이 끝날 때마다 상태를 `/seoul-events/health.json`에 올린다. [깃허브 작업](.github/workflows/seoul-districts-watch.yml)이 07:00에 그 파일을 보고 안 돎·안 끝남·실패를 나눠 알린다. 맥이 꺼져 있어도 메일이 온다. 구마다 받은 건수와 실패는 운영 화면 `/admin/sources`의 `서울 자치구 소식`에 나온다.
+- **정기 실행.** 운영하는 맥의 launchd가 아래 여섯 가지를 [한 명령](src/features/manage-sources/districts/daily.mjs)으로 부른다. `zsh src/features/manage-sources/districts/schedule.sh install`이 코드를 `~/Library/Application Support/LocationQuest/districts`에 복사하고 예약을 넣는다. 코드를 고쳐 배포한 뒤 같은 명령을 다시 부른다. 부르지 않으면 옛 코드가 화면을 만든다. `schedule.sh status`가 복사한 코드와 저장소의 코드가 다른지 알린다. 맥이 자고 있었으면 깨어난 뒤 돌고, 밀린 일이 한꺼번에 시작하면 수집이 끝나기를 기다린다.
+- **감시.** 수집과 화면이 끝날 때마다 상태를 `/seoul-events/health.json`에 올린다. [깃허브 작업](.github/workflows/seoul-districts-watch.yml)이 07:00에 그 파일을 보고 안 돎·안 끝남·실패를 나눠 알린다. 지도가 받는 `/seoul-events/map.json`에 행사나 명소의 목록이 없거나 비어도 알린다. 맥이 꺼져 있어도 메일이 온다. 구마다 받은 건수와 실패는 운영 화면 `/admin/sources`의 `서울 자치구 소식`에 나온다.
 
 | 시각(한국) | 일 |
 | --- | --- |
@@ -400,7 +400,7 @@ flowchart LR
 
 ## LLM
 
-장소 후보와 코스 파이프라인은 LLM을 쓰지 않는다. [자치구 소식의 이름과 짧은 안내](#자치구-소식-번역)만 LLM으로 옮긴다. 장소 이름, 찍을 것, 좌표, 제한 시간은 모두 규칙과 사람의 선택으로 정한다. 나중에 미션 문구나 장소 이야기를 LLM으로 만들려면 아래를 모두 갖춘 뒤 이 정본과 PRD를 먼저 고친다. [Candidate의 검사 방식](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#4-llm이-들어가는-단계와-근거-추적)을 따른다.
+장소 후보와 코스 파이프라인은 LLM을 쓰지 않는다. [자치구 소식의 이름과 짧은 안내](#자치구-소식-번역)만 LLM으로 옮긴다. 장소 이름, 찍을 것, 좌표, 제한 시간은 모두 규칙과 사람의 선택으로 정한다. 나중에 미션 문구나 장소 이야기를 LLM으로 만들려면 아래를 모두 갖춘 뒤 이 정본과 PRD를 먼저 고친다. 근거는 [Candidate의 검사 방식](research/CANDIDATE-CMS-PIPELINE-REVIEW.md#4-llm이-들어가는-단계와-근거-추적)이다.
 
 - 입력은 원천 판본 ID와 후보의 원래 행만 담은 불변 묶음이고, 묶음 해시·모델·프롬프트 판본·원출력을 저장한다.
 - 출력은 문장마다 원천 판본 ID와 원래 값 발췌를 단다. 서버가 발췌가 원래 행에 글자 그대로 있는지, 숫자·고위험 표현이 원래 행에 있는지 확인하고 하나라도 없으면 버린다.

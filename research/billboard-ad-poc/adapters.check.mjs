@@ -1,4 +1,4 @@
-// 정본: [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md#어댑터-대조)
+// 기록: [광고판 연동 기록](../../records/BILLBOARD-ADS-INTEGRATION-20261212.md#어댑터-대조)
 // 공개 문서의 응답 예를 어댑터에 넣어 지도 광고판이 쓸 값으로 바뀌는지 본다. 사용: node research/billboard-ad-poc/adapters.check.mjs
 import assert from 'node:assert/strict';
 import { metamoaFace, targetpickNative, targetpickRequest } from './adapters.mjs';

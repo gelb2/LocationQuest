@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#표적과-건카메라)
 // 시안 화면의 조준 고리 둘과 조준계 표시.
 import * as THREE from '../compat/three.js';
 import { field } from '../field/hook.js';

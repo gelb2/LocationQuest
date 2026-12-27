@@ -20,7 +20,8 @@ import { withTunnels } from '../../src/mapped/tunnel-mouths.js';
 import { sections, withViaducts } from '../../src/mapped/viaducts.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
 import { isLasting } from '../../src/battle/strip-shape.js';
-import { withLinks } from './deck-links.mjs';
+import { DROP, LEVEL, PINS } from './deck-fixes.mjs';
+import { flatParts, withLinks } from './deck-links.mjs';
 import { clearDecks, dipRoads, liftDecks, pinStrips } from './lift-decks.mjs';
 
 const steep = .07, shortest = 24, longest = 150, least = .3, step = 3, tuck = 1.6;
@@ -78,7 +79,8 @@ for (const tile of city.values()) for (const deck of tile.decks) if (deck.offici
   row.total += deck.area;
   if (deck.area > row.most) Object.assign(row, { most: deck.area, y: deck.y });
 }
-const count = { level: 0, twice: 0, flat: 0, buried: 0 };
+for (const [id, y] of LEVEL) whole.get(id).y = y;
+const count = { level: 0, twice: 0, flat: 0, buried: 0, replaced: 0 };
 for (const tile of city.values()) for (const deck of tile.decks) if (deck.official && Math.abs(deck.y - whole.get(deck.id).y) > .02) { deck.y = tile.own.level[deck.id] = whole.get(deck.id).y; count.level++; }
 for (const tile of city.values()) {
   const decks = tile.decks.filter(deck => deck.official).toSorted((a, b) => whole.get(b.id).total - whole.get(a.id).total || (a.id < b.id ? -1 : 1)), strips = tile.decks.filter(deck => deck.strip), kept = [];
@@ -86,13 +88,13 @@ for (const tile of city.values()) {
   for (const deck of decks) {
     const share = test => deck.points.filter(test).length / (deck.points.length || 1);
     // 이미 선 상판과 85% 넘게 겹치면 같은 다리를 두 번 적은 것이다.
-    const twice = kept.some(other => share(p => containsPoint(other, p)) > .85);
+    const replaced = DROP.has(deck.id), twice = !replaced && kept.some(other => share(p => containsPoint(other, p)) > .85);
     // 같은 높이의 고가가 그 자리의 절반 넘게 지나면 고가를 대신하던 평판이다.
-    const flat = !twice && strips.length && share(p => strips.some(strip => Math.abs(strip.y - deck.y) < 4 && inBox(p, strip.box) && containsPoint(strip, p))) > .5;
+    const flat = !twice && !replaced && strips.length && share(p => strips.some(strip => Math.abs(strip.y - deck.y) < 4 && inBox(p, strip.box) && containsPoint(strip, p))) > .5;
     // 물을 건너지 않으면서 절반 넘게 땅에 묻힌 상판은 땅 위 도로로 남긴다.
-    const buried = !twice && !flat && !deck.water && share(([x, z]) => plain(x - ox, z - oz) > deck.y + .3) > .5;
-    if (!twice && !flat && !buried) { kept.push(deck); continue; }
-    count[twice ? 'twice' : flat ? 'flat' : 'buried']++;
+    const buried = !twice && !flat && !replaced && !deck.water && share(([x, z]) => plain(x - ox, z - oz) > deck.y + .3) > .5;
+    if (!twice && !flat && !buried && !replaced) { kept.push(deck); continue; }
+    count[replaced ? 'replaced' : twice ? 'twice' : flat ? 'flat' : 'buried']++;
     tile.own.drop.push(deck.id);
     deck.gone = true;
   }
@@ -151,7 +153,7 @@ for (const end of ends) {
   for (const p of path.slice(0, 60)) for (const other of decks) if (other.y - deck.y >= 2.5 && inBox(p, other.box) && containsPoint(other, p)) roofs.set(deck.id, Math.min(roofs.get(deck.id) ?? Infinity, other.y - deck.y));
 }
 const lift = liftDecks([...city.values()], { height, lasting: deck => deck.lasting, whole, links, roofs, banks });
-const pinned = pinStrips([...city.values()], { height });
+const pinned = pinStrips([...city.values()], { height, pins: PINS });
 for (const tile of city.values()) {
   for (const deck of tile.data.edge?.bridges ?? []) if (lift.report.some(([, id]) => id === deckKey(deck))) tile.own.level[deckKey(deck)] = whole.get(deckKey(deck)).y;
   withBridges(tile.data, tile.own);
@@ -194,7 +196,9 @@ function descend(deck, path, half, tile, decks, highest, cut = false) {
   for (let i = 0; ; i = Math.min(i + step, run.length - 1)) {
     const t = i / (run.length - 1), y = i < 2 ? ground : height(run[i]);
     if (y === undefined) return;
-    points.push([...run[i], y + rise * (1 - t * t * (3 - 2 * t))]);
+    // 땅이 상판 쪽으로 오르는 길에서는 남은 높이 차를 더하면 상판과 땅보다 높은 혹이 생긴다.
+    const blend = y + rise * (1 - t * t * (3 - 2 * t));
+    points.push([...run[i], rise > 0 ? Math.min(blend, Math.max(y, deck.y - .04)) : blend]);
     if (i === run.length - 1) break;
   }
   ramps.push({ half: half + .8, points, rise });
@@ -272,7 +276,9 @@ for (const { in: inward, out: outward, wide } of ends) {
     if (half >= Math.min(2, bank.half)) { banks2.push({ ...bank, half }); met++; }
   }
 }
-const dips = dipRoads([...city.values()], { height, lasting: deck => deck.lasting });
+// 큰 다리에서 이어지는 긴 이음 밑의 간선도로도 전차가 지나가게 낮춘다.
+const spans = flatParts(index.grid).map(({ ring, axis, y, name }) => ({ ...at(ring[0]), decks: [{ ring, holes: [], box: boxOf({ ring, holes: [] }), axis, y, name, id: name, official: true, lasting: true }] }));
+const dips = dipRoads([...city.values(), ...spans], { height, lasting: deck => deck.lasting });
 const roadsNear = (tile, points, reach) => {
   const box = boxOf({ ring: points.map(([x, z]) => [x, z]), holes: [] }, reach);
   return around(tile).flatMap(other => other.roads).flatMap(({ line }) => finely(line, 3)).filter(p => inBox(p, box));
@@ -296,7 +302,7 @@ for (const [id, { own }] of city) {
 }
 const path = new URL('../../src/world-real/bridges.json', import.meta.url), text = JSON.stringify(withLinks(out, index.grid)) + '\n';
 writeFileSync(path, text);
-console.log(`상판: 겹쳐 적힌 것 ${count.twice}, 고가 자리의 평판 ${count.flat}, 땅에 묻힌 것 ${count.buried}을 빼고 ${count.level}개의 높이를 맞췄다.`);
+console.log(`상판: 겹쳐 적힌 것 ${count.twice}, 고가 자리의 평판 ${count.flat}, 땅에 묻힌 것 ${count.buried}, 긴 이음이나 고가가 대신하는 것 ${count.replaced}을 빼고 ${count.level}개의 높이를 맞췄다.`);
 console.log(`큰 다리 ${lift.report.length}개와 고가 ${lift.raised}개를 올리고, 간선도로 ${dips.length}곳을 낮췄다.`, JSON.stringify(lift.report));
 console.log(`고가 끝에 이어진 땅 위 길 ${met}곳을 올리고, 상판 높이를 따라 고가 ${pinned}개의 높이를 맞췄다.`);
 console.log(`진입로 ${ramps.length}개, 조각 ${Object.keys(out).length}개, ${Math.round(text.length / 1000)}kB. 다른 다리로 이어짐 ${left.deck}, 너무 짧음 ${left.short}, 상판이 다리 길보다 짧음 ${left.gap}(둑으로 이은 것 ${short}), 너무 높음 ${left.high.length}, 2.5m보다 낮음 ${left.low.length}`);

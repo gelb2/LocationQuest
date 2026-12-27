@@ -1,6 +1,8 @@
 // The production game ignores 'at' on some releases. Record actual cells via
 // the debug view. Use the public timeline button to change the sun's clock.
 // Never set pose, navigation, simulation speed or battle state.
+import { skipOpening } from '../skip-opening.mjs';
+
 export const production = 'https://locationquest.rainmaker8492.workers.dev';
 export const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 export function destination(origin, route) {
@@ -41,6 +43,7 @@ export async function enter(page, config, log) {
     const box = page.locator('.argos-operation');
     const plan = config.plan ?? 'short';
     await box.locator('[data-plan="' + plan + '"]').click({ timeout: 90000 });
+    await page.evaluate(skipOpening);
     await box.locator('[data-go]').click({ timeout: 90000 });
     log('plan', { plan });
   }

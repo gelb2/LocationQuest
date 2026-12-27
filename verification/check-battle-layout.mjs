@@ -66,6 +66,8 @@ const states = {
   '도구 펼침': ['ticker', 'log', 'tools', 'bubble'],
   '도구 접힘': ['ticker', 'log', 'tools', 'tools', 'bubble'],
   '펼침 재생기': ['ticker', 'log', 'tools', 'player'],
+  '펼침 곡 목록': ['ticker', 'log', 'tools', 'player', 'list', 'bubble'],
+  '재생기 뒤 펼침': ['ticker', 'log', 'player', 'tools', 'bubble'],
   '펼침 시계': ['ticker', 'log', 'tools', 'time', 'bubble'],
   '펼침 옮긴 시계': ['ticker', 'log', 'tools', 'drag:fire', 'bubble'],
   '펼침 도착 결산': ['ticker', 'log', 'tools', 'bubble', 'arrival'],
@@ -109,11 +111,14 @@ const states = {
   '작전 지도 누르기': ['operation', 'tapPins'],
   '작전 지도 언어': ['operation', 'languages'],
   '작전 지도 이어서': ['operation', 'saved'],
+  '작전 지도 만든 코스': ['ownCourses', 'operation'],
+  '작전 지도 마지막 코스': ['ownCourses', 'operation', 'lastCourse'],
   '작전 지도의 무장고': ['operation', 'armoryTab'],
   '무장고': ['armory', 'heavy'],
   '큰 지도': ['largeMap'],
+  '큰 지도 만든 코스': ['ownCourses', 'largeMap'],
 };
-const sheets = new Set(['작전 지도', '작전 지도 언어', '작전 지도 짧은 길', '작전 지도 긴 길', '작전 지도 직접 짜기', '작전 지도 누르기', '작전 지도 이어서', '작전 지도의 무장고', '무장고', '큰 지도']);
+const sheets = new Set(['작전 지도', '작전 지도 언어', '작전 지도 짧은 길', '작전 지도 긴 길', '작전 지도 직접 짜기', '작전 지도 누르기', '작전 지도 이어서', '작전 지도 만든 코스', '작전 지도 마지막 코스', '작전 지도의 무장고', '무장고', '큰 지도', '큰 지도 만든 코스']);
 // 끌어 놓을 자리. 앞의 것이 화면에 없으면 화면의 비율 자리를 쓴다.
 const targets = {
   top: [null, .5, .02], stick: ['#stick-zone', .15, .85], fire: ['[data-touch=main]', .9, .85],

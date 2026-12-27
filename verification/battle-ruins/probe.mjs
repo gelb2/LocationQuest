@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // battleProbe를 켜고 빌드한 판에서만 실행한다. 시간은 재지 않는다.
 // node verification/battle-ruins/probe.mjs 주소 을지로 summer
 import assert from 'node:assert/strict';

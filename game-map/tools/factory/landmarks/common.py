@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """명소 명단·면별 자료·폴백 검색이 함께 쓰는 경로와 좌표 계산.
 
 원천은 LQ_CACHE(기본: 본 체크아웃의 game-map/.terrain-cache)에서 읽기만 하고, 산출물은 seoul/factory/landmarks/에 쓴다.

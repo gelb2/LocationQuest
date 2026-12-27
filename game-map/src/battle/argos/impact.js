@@ -1,4 +1,4 @@
-// 정본: [아르고스 기록](../../../../game-mode/README.md#아르고스-기록)
+// 정본: [아르고스 기록](../../../../design/BATTLE-CANON.md#아르고스-기록)
 import { argosLine } from '../copy/argos.js';
 
 // 지도에서 판정이 끝난 뒤 표시만 한다. 시간은 전투가 실제로 진행된 초다.

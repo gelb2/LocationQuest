@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#웨이브)
 // 적의 사격: 전차의 주포와 기관총, 장갑차의 기관포와 대전차 미사일, 헬기의 기수 포와 로켓.
 import * as THREE from '../compat/three.js';
 import { audio } from '../audio/index.js';

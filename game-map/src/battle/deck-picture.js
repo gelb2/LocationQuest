@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 끊긴 다리의 그림. 합친 메쉬에서 그 다리만 지우고, 지도가 그 다리를 지을 때 쓴 함수로 만든 상판·옆면·난간·차선을 칸마다 잘라 세운다.
 import { Matrix4 } from 'three';
 import { blank, readable } from '../gpu-arrays.js';

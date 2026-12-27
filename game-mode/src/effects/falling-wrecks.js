@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md#웨이브)
 // 부서진 적: 떨어지는 헬기와 전투기, 타다가 땅으로 꺼지는 차체.
 import * as THREE from '../compat/three.js';
 import { crushedWrecks } from '../enemies/assets.js';

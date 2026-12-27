@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """명단을 다시 만들어 명소 번호가 바뀐 뒤 장부(searches.jsonl, references.json, photos/, reviews.json)의 옛 번호를 새 번호로 옮긴다.
 
 짝짓기: 옛 list.json(list-prev.json)의 항목과 새 항목이 건물키(OSM·GIS)를 하나라도 나누면 같은 명소다. 키가 없으면 같은 구역·같은 이름이다.

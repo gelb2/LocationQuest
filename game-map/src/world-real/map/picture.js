@@ -55,15 +55,18 @@ export function mapPicture({ renderer, world, stage, cameras, flight, gate, mode
       beacon.draw(session || near || still);
       beacon.tick(reduced ? 1.9 : now * .001);
       sample.before();
-      world.beforePicture(camera);
-      if (!flight.now) boards.update(now, camera, reduced, session?.held);
       const trace = session?.trace;
-      trace?.cost('tileCompile', performance.now() - world.wove);
-      const filmAt = trace && performance.now();
-      trace?.beginGpu();
+      // 물의 거울도 본 그림과 같은 행렬과 납작한 목록으로 그린다. 거울을 그리는 장에 전투의 행렬을 두 번 맞추지 않는다.
       session?.drawn.begin();
-      try { world.film.render(world.scene, camera, now * .001, target); }
-      finally { session?.drawn.end(); trace?.endGpu(); trace?.cost('film', filmAt); }
+      try {
+        world.beforePicture(camera);
+        if (!flight.now) boards.update(now, camera, reduced, session?.held);
+        trace?.cost('tileCompile', performance.now() - world.wove);
+        const filmAt = trace && performance.now();
+        trace?.beginGpu();
+        try { world.film.render(world.scene, camera, now * .001, target); }
+        finally { trace?.endGpu(); trace?.cost('film', filmAt); }
+      } finally { session?.drawn.end(); }
       const gunAt = trace && performance.now();
       session?.picture();
       trace?.cost('gunCamera', gunAt);

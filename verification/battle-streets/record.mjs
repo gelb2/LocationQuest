@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../design/BATTLE-CANON.md#지도-전투)
+// 정본: [지도 전투](../../design/BATTLE-CANON.md#민간-차량)
 // 거리의 파괴(game-map/src/battle/streets.js)를 난수를 고정해 돌리고 걸음마다 값을 적는다.
 // 다시 적기: node verification/battle-streets/record.mjs
 // 조각의 시설·나무·난간, 묶음, 차체는 실제 구현을 쓴다. 소리와 불꽃은 부른 차례와 값을 적는다.
@@ -110,6 +110,7 @@ export async function scenes() {
     function* values() {
       for (const mesh of own) {
         if (!mesh.visible) { yield 0; continue; }
+        mesh.onBeforeRender(null, null, null, mesh.geometry, mesh.material); // 묶음의 재질은 그리기 직전에 원본의 값을 옮겨 적는다
         yield [mesh.material.name, mesh.material.emissiveIntensity, ...mesh.position, ...mesh.quaternion, ...mesh.scale, mesh.userData.color, mesh.count];
         if (mesh.isInstancedMesh) yield [...mesh.instanceMatrix.array.subarray(0, mesh.count * 16), ...mesh.instanceColor?.array.subarray(0, mesh.count * 3) ?? []];
       }

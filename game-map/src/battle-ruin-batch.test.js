@@ -1,4 +1,4 @@
-// 정본: [들이받기와 무너짐](../../game-mode/README.md#들이받기와-무너짐)
+// 정본: [들이받기와 무너짐](../../design/BATTLE-CANON.md#들이받기와-무너짐)
 // 절단 시험과 같은 전투를 열되, 장면은 실제 묶음을 사용한다. 카메라가 GPU에 보낼 범위를 확인한다.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -190,7 +190,7 @@ test('128채의 벽과 바닥 파편이 같은 재질에 몰려도 칸과 메쉬
   const cone = area(0, 60, 380);
   const piles = recorded.filter(m => m.isInstancedMesh && m.layers.isEnabled(unitLayer) && visible(m, cone));
   assert.equal(piles.reduce((n, mesh) => n + mesh.count, 0), field.groundParts.counts().active);
-  for (const mat of [site.scene.exposedCoreMat, site.scene.rubbleMat, site.scene.rebarMat]) assert.equal(piles.filter(m => mat.isPrototypeOf(m.material)).length, 1);
+  for (const mat of [site.scene.exposedCoreMat, site.scene.rubbleMat, site.scene.rebarMat]) assert.equal(piles.filter(m => m.material.id === mat.id).length, 1);
   field.restoreBuildings();
   batches.sync();
   assert.equal(field.groundParts.wallCounts().active, 0);
@@ -300,11 +300,11 @@ test('창 칸 수가 다른 바닥 파편은 같은 상자와 색인을 읽고, 
   }
 });
 
-test('같은 창 재질을 여러 번호가 가리켜도 파편용 재질은 한 벌만 만든다', async () => {
+test('같은 창 재질을 여러 번호가 가리켜도 파편용 재질은 한 벌만 만든다', async t => {
   const { ruinPaint } = await import('./battle/ruin-paint.js');
-  const face = new MeshStandardMaterial();
+  const face = new MeshStandardMaterial(), { copy } = MeshStandardMaterial.prototype;
   let created = 0;
-  face.clone = function () { created++; return MeshStandardMaterial.prototype.clone.call(this); };
+  t.mock.method(MeshStandardMaterial.prototype, 'copy', function (source) { if (source === face) created++; return copy.call(this, source); });
   const paints = ruinPaint(Array(10).fill(face));
   assert.equal(paints.shards.length, 1);
   assert.equal(created, 1);

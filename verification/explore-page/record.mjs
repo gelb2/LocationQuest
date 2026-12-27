@@ -74,8 +74,9 @@ async function session(kind, seed, each, course) {
   clock.now = 1000; clock.id = 0; clock.timers.clear(); clock.frames.clear(); faults.clear(); broken.clear(); said.length = 0; kit.refuse = false; kit.setTouch(Boolean(set.touch));
   const sight = { map: undefined, count: 0, mount: undefined, choose: undefined, screens: [], script: [], released: false, bar: undefined, mounts: [] };
   const server = async url => {
-    await wait(30); const answer = (body, status = 200) => ({ ok: status < 400, status, json: async () => body });
+    await wait(30); const answer = (body, status = 200) => ({ ok: status < 400, status, json: async () => body, blob: async () => body, arrayBuffer: async () => body });
     if (steps[set.step] === 'offline' || sight.offline) throw new TypeError('끊김');
+    if (url.startsWith('/game-map/assets/')) return answer(url, seed === 3 ? 404 : 200); // 셋째 판은 오프닝을 못 받아 앞의 로딩 막으로 투입한다.
     if (url.startsWith('/api/me/next')) return answer(steps[set.step] ?? {}, steps[set.step] ? 200 : 401);
     if (url === '/api/me/places') return answer({ places: seed % 2 ? [{ name: '숭례문', latitude: 37.5600, longitude: 126.9753 }, { name: '숭례문', latitude: 37.5601, longitude: 126.9753 }, { name: '바다', latitude: 30, longitude: 120 }] : [] });
     if (url.endsWith('credits.json')) return seed === 2 ? answer(undefined, 404) : answer(['서울시 자료', 3, '한강 자료']);
@@ -108,12 +109,28 @@ async function session(kind, seed, each, course) {
   };
   // 첫 로딩에서 받는 것. 셋째 판은 서버가 답하지 못한다.
   const receive = name => async () => { say(name); await wait(30); if (seed === 3) throw new Error(name + ' 고장'); };
-  kit.mapShelf = () => ({ fetch: undefined, heard: work => work, receive: receive('묶음 받기') }); kit.mapPacks = () => ({ packs: [], known: [] });
+  kit.mapShelf = () => ({ fetch: undefined, heard: work => work, receive: receive('묶음 받기'), more: receive('더한 코스의 조각 받기') }); kit.courseTiles = async () => { say('더한 코스의 조각 고르기'); return []; }; kit.mapPacks = () => ({ packs: [], known: [] });
   kit.launchTiles = () => []; kit.receiveTiles = receive('조각 받기'); kit.receiveModules = receive('전투 스크립트 받기'); kit.receiveSurroundings = receive('둘레 파일 받기');
   kit.courseReady = async () => {};
   kit.prepareOperation = async ({ base, city, signal }) => { say('작전 자료', base, city?.id, signal); await wait(30); trip('작전 자료'); return { signal, defaults: { snapped: [900, 2700] }, releasePanel: () => say('작전 자료 놓음'), openOperation: options => kit.openOperation(options) }; };
   kit.prepareOperationScreen = (assets, city) => say('작전 화면 준비', city.id); kit.prepareAmbience = async () => { say('배경 소리'); await wait(10); };
-  kit.openOperation = async ({ center, preview, armory, prepared, cancelled }) => {
+  // 준비가 끝나고 0.2초 뒤에 화면을 눌러 넘어간다.
+  kit.openingShow = ({ files }) => {
+    say('오프닝 준비', Object.keys(files.voices));
+    let on = false, left = false, leaving = false, over, finish;
+    const drop = () => { if (on) { on = left = leaving = false; say('오프닝 걷음'); } };
+    return {
+      get on() { return on; }, wake: () => say('오프닝 소리 켬'), drop,
+      begin() { if (on) return; on = true; over = new Promise(done => { finish = done; }); say('오프닝 시작'); },
+      async leave(sounds, commit) {
+        say('오프닝 뒤 준비 끝'); wait(200).then(finish); await over; await wait(60); leaving = true; sounds(.9);
+        const steps = commit(), back = left; while (steps?.next && !steps.next().done) await wait(16);
+        left = false; if (back) return; say('오프닝에서 전투로'); await wait(90); drop();
+      },
+      quit() { if (on && !leaving) { left = true; say('오프닝 뒤로'); finish(); } },
+    };
+  };
+  kit.openOperation = async ({ center, preview, armory, prepared, cancelled, launch }) => {
     say('작전 화면', center, Boolean(prepared)); trip('작전 화면');
     const { document } = tab, dialog = document.createElement('dialog'); dialog.className = 'argos-operation'; document.body.append(dialog); dialog.showModal();
     let closed; const shut = new Promise(done => dialog.addEventListener('close', () => { closed = true; dialog.remove(); done(); }));
@@ -122,7 +139,7 @@ async function session(kind, seed, each, course) {
       if (act === '미리') { await Promise.race([preview([1200, 2900]), shut]); await wait(20); }
       if (act === '무장고') await Promise.race([armory([1200, 2900]).catch(error => say('무장고 오류', error)), shut]);
       if (act === '기다림') await Promise.race([wait(200), shut]);
-      if (act === '투입' && !closed) { const operation = operationAt(); dialog.remove(); say('고른 작전', cancelled()); return operation; }
+      if (act === '투입' && !closed) { const operation = operationAt(); launch?.(); dialog.remove(); say('고른 작전', cancelled()); return operation; }
     }
     if (!closed) dialog.close(); return undefined;
   };

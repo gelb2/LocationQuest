@@ -3,6 +3,7 @@ import test from 'node:test';
 import * as T from 'three';
 import { soup, soupOf } from './battle/cut.js';
 import { busStopModels } from './world-real/bus-stops.js';
+import { parkModel } from './world-real/grounds.js';
 
 /** 배열을 바로 읽는 길을 막아 꼭짓점마다 함수를 부르는 길로 보낸다. */
 function slow(geometry) {
@@ -29,8 +30,8 @@ test('모형을 배열째 읽어도 꼭짓점마다 읽은 것과 같은 삼각�
   assert.deepEqual(part, soup({ geometry: { attributes: slow(flat).attributes } }, shift, Array.from({ length: 12 }, (_, i) => i + 9)));
 });
 
-test('정류장 모형은 한 번만 빚고 조각마다 배열을 베껴 준다', () => {
-  for (const model of busStopModels) {
+test('정류장과 공원 입구 모형은 한 번만 빚고 조각마다 배열을 베껴 준다', () => {
+  for (const model of [...busStopModels, parkModel]) {
     model.prepare();
     const a = model(), b = model();
     assert.notEqual(a, b);

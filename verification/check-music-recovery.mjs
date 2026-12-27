@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../game-mode/README.md#음악-플레이어)
+// 정본: [음악 플레이어](../design/BATTLE-CANON.md#음악-플레이어)
 // node verification/check-music-recovery.mjs <로컬 공용 지도 주소> <기록 폴더> [chrome|webkit] [--real-20m]
 // --real-20m을 명시할 때만 공식 플레이어로 실제 곡을 듣는다. 기본 검사는 로컬 대역만 쓴다.
 // 오류 5 이후 2분간 멈춘 경우 터미널에서 resume을 입력하면 재생 단추를 한 번 누른다. 실패 기록은 남는다.
@@ -11,6 +11,7 @@ import { pathToFileURL } from 'node:url';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 import { enter, play, retryMusic, wait } from './web-instruments/route.mjs';
 import { monitorLimits, musicStep } from './web-instruments/assess.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const [origin, folder, engine = 'chrome', mode] = process.argv.slice(2);
 
@@ -100,6 +101,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
 async function checkRecovery(browser) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 790 } });
+  await page.addInitScript(skipOpening);
   const results = { engine, version: browser.version() };
   let block = false;
   await page.route('https://www.youtube.com/embed/**', route => route.fulfill({

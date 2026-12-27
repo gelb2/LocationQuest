@@ -17,6 +17,7 @@ import { letLostGo, sceneLifetime, shortPasses, solidContext, useFirstVertex } f
 import { detailReach } from './detail-range.js';
 import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
+import { readBeforeCompile } from './material-mirror.js';
 import { makeFlyover, preparationQueue } from './flyover.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { measuringHooks } from './map/bench.js';
@@ -33,6 +34,7 @@ import { mapPicture } from './map/picture.js';
 import { mapMarks } from './map/marks.js';
 import { placeShots } from './map/places.js';
 import { measuredView } from './map/sample.js';
+import { tourEditor } from './map/tour-editor.js';
 import { exploreView } from './map/view.js';
 import { wholeView } from './map/whole-view.js';
 
@@ -96,6 +98,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     useFirstVertex(renderer.getContext());
     if (touch) shortPasses(renderer);
     shareFrame(renderer);
+    readBeforeCompile(renderer);
     readFormats(renderer);
     const seat = tiles && mode?.({ renderer, tiles, lifetime, signal, stage, reduced });
     setUp(renderer);
@@ -124,7 +127,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     // 지도를 가린 동안에는 한 몫(탐색의 조각은 24ms, 나머지는 10ms)을 짓고 화면 갱신을 기다리지 않는다. 기다리면 33ms 가운데 9ms를 논다.
     const coveredQueue = preparationQueue(flightLoading, next => setTimeout(next, 1));
     // 모드가 노는 동안에는 한 장을 오래 그린다고 준비를 더 하지 않는다. 느린 장이 더 느려진다. 나가는 동안은 멈춘 그림을 다시 그리지 않으므로(map/frames.js) 로딩만큼 일한다.
-    const prepare = work => (guest?.starting && gate.veiled ? coveredQueue : guest?.starting || guest?.leaving || flight.waiting ? loadingQueue : guest?.now && !guest.readying ? playingQueue : exploringQueue)(work);
+    const prepare = work => (guest?.starting && gate.veiled ? coveredQueue : guest?.starting || guest?.calm || guest?.leaving || flight.waiting ? loadingQueue : guest?.now && !guest.readying ? playingQueue : exploringQueue)(work);
     const boards = billboards({ renderer, world, tiles, view, signal, lifetime, prepare });
     const seen = { get flying() { return flight.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);
@@ -175,6 +178,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       frames.grow();
     });
     if (tiles && view.get('editor') === '1') buildingEditor({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, gate, lifetime });
+    if (tiles && view.get('editor') === 'tours') tourEditor({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, origin: data.manifest.originWgs84, tiles, marks, gate, lifetime });
     const listBuildings = () => world.buildings?.() ?? [];
     window.__buildings = listBuildings;
     lifetime.defer(() => {

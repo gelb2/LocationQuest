@@ -1,4 +1,4 @@
-# 정본: [서울 명소 규칙](../../../../records/SEOUL-LANDMARK-RULES-20261219.md)
+# 정본: [명소 명단과 참고자료](../../../../design/FACTORY-TOOLS-CANON.md#명소-명단과-참고자료)
 """받은 사진을 직접 열어 본 결과(reviews.json)를 장부에 적용한다. 설계 20절 6번: 사진마다 그 건물이 맞는지 간판·주소·길 모양·옆 건물 가운데 둘로 확인해 적는다.
 
 reviews.json: [{"landmark": id, "match": 사진 파일 이름 앞부분(sha16)이나 제목 일부, "faces": [..], "cues": [..둘 이상], "seen": 본 것, "reject": 사유(그 건물이 아니면)}]

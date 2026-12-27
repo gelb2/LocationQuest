@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 다리 밑을 가로지르는 길을 고른다. 땅의 다리는 길에 높이가 없어 다리 위의 차에게도 밑의 길이 가장 가까운 길로 잡힌다.
 // 그러면 그 길에서만 갈 수 있는 것으로 계산해 나머지 적이 길을 잃고, 새 적은 밑의 길에만 나온다.
 import { containsPoint } from '../mapped/polygon-coverage.js';

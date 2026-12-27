@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib';
 import { dongGrid, dongTracker, nextDong } from './battle/navigation-dongs.js';
 import { fitMap, mapItinerary } from './battle/navigation-map-places.js';
 import { locationLabel } from './battle/navigation-label.js';
-import { mapDongLabels } from './battle/navigation-map-labels.js';
+import { mapNames } from './battle/navigation-maps/names.js';
 import { tileFrame } from './mapped/tile-index.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url));
@@ -55,18 +55,16 @@ test('다른 법정동으로 계산된 경로가 있을 때만 다음 동 이름
 });
 
 test('큰 지도의 이름이 겹치면 넓은 동과 탱크 옆의 이름을 남긴다', () => {
-  const shown = [], map = mapDongLabels({
+  const shown = [], names = mapNames({
     measureText(name) { return { width: name.length * 12 }; },
     fillText(name) { shown.push(name); }, strokeText() {},
-  });
-  map.dongs([{ id: 1, name: '가동', x: 90, z: 75, span: 100 }, { id: 2, name: '나동', x: 93, z: 75, span: 40 }]);
-  map.draw(0, 0, .5, 200, 200, 174, 174);
-  assert.deepEqual(shown, ['가동']);
-  shown.length = 0;
-  map.current(1, '가동');
-  map.draw(0, 0, .5, 200, 200, 21, 37);
-  map.tank();
-  assert.deepEqual(shown, ['가동']);
+  }), view = { x: 0, z: 0, scale: .5, width: 200, height: 200, zoom: 2 };
+  const look = (tankX, tankY) => { shown.length = 0; names.lay(view, [], 0, tankX, tankY, 44); names.draw(); names.tank(); return shown; };
+  names.words.setDongs([{ id: 1, name: '가동', x: 90, z: 75, span: 100 }, { id: 2, name: '나동', x: 93, z: 75, span: 40 }]);
+  assert.deepEqual(look(174, 174), ['가동']);
+  // 전차 옆의 이름이 먼저 자리를 잡고, 그 자리에 걸리는 동 이름은 적지 않는다.
+  names.words.setCurrent(1, '가동');
+  assert.deepEqual(look(21, 37), ['가동']);
 });
 
 test('큰 지도는 세로 화면에도 탱크와 목적지를 담고 경유 순서로 거리를 적는다', () => {

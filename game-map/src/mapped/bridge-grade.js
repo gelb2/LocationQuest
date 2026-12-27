@@ -35,7 +35,7 @@ export const deckKey = deck => deck.sourceId ?? deck.id;
 /** 서울 조각의 다리를 미리 구운 목록대로 정리한다: 겹쳐 적혔거나 땅에 묻힌 상판을 빼고, 높이를 맞추고, 올린 다리에 이어진 고가를 함께 올리고, 차도에 선 교각을 옮기고, 진입로, 끊긴 상판 사이를 잇는 상판, 고가 끝에 이어진 길의 둑과 올리지 못한 다리 밑으로 낮춘 도로를 단다. 페이지와 작업 스레드가 터널 다음에 함께 부른다. */
 export const withBridges = (...args) => drain(bridgeDataSteps(...args));
 
-export function* bridgeDataSteps(data, { drop = [], level = {}, rise, ramps = [], banks = [], dips = [], piers, links, roads } = {}) {
+export function* bridgeDataSteps(data, { drop = [], level = {}, rise, ramps = [], banks = [], dips = [], piers, links, linkPiers, roads } = {}) {
   const settle = decks => decks.filter(deck => !drop.includes(deckKey(deck))).map(deck => level[deckKey(deck)] === undefined ? deck : { ...deck, deckY: level[deckKey(deck)] });
   data.mobility.bridges = settle(data.mobility.bridges);
   if (data.edge?.bridges) data.edge.bridges = settle(data.edge.bridges);
@@ -43,6 +43,8 @@ export function* bridgeDataSteps(data, { drop = [], level = {}, rise, ramps = []
   if (piers && data.viaducts) data.viaducts = { ...data.viaducts, piers: data.viaducts.piers.flatMap((row, index) => { const fix = piers[index]; if (fix === 0) return []; if (!fix) return [row]; const [x, z, top, turn, cap, single] = fix; return [[x, z, top, turn, row[4], cap, single]]; }) };
   // 끊긴 상판 사이를 잇는 상판은 고가 목록의 뒤에 붙인다. 앞의 차례 번호를 쓰는 기록은 그대로다.
   if (links) data.viaducts = { v: 1, hide: [], piers: [], footbridges: [], ...data.viaducts, strips: [...data.viaducts?.strips ?? [], ...links] };
+  // 고가 선로의 교각은 목록의 맨 뒤에 있어야 한다(withRailDecks). 이음의 교각은 그 앞에 넣는다.
+  if (linkPiers) { const { piers: own, railPiers = 0 } = data.viaducts, rail = own.length - railPiers; data.viaducts = { ...data.viaducts, piers: [...own.slice(0, rail), ...linkPiers, ...own.slice(rail)] }; }
   data.ramps = ramps;
   data.dips = dips;
   data.banks = banks;

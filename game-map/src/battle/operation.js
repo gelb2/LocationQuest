@@ -1,6 +1,6 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { epsg5186 } from '../mapped/tile-index.js';
-import { courseReady } from './argos-course.js';
+import { course, courseReady, dropCourses } from './argos-course.js';
 import { argosPlans } from './argos-plans.js';
 import { readNavigationProgress } from './argos-run.js';
 import { roadSession } from './road-session.js';
@@ -22,7 +22,8 @@ import './operation.css';
 
 export { courseReady };
 
-function operationFrame(index) {
+/** 도로망의 좌표로 옮기는 틀. 원점은 조각 격자의 북서쪽 모서리다. */
+export function operationFrame(index) {
   const { west, north } = index.grid;
   return { point(lon, lat) {
     const [east, y] = epsg5186(lon, lat);
@@ -30,16 +31,25 @@ function operationFrame(index) {
   } };
 }
 
-export async function prepareOperation({ index, base, signal, city }) {
-  signal?.throwIfAborted();
-  const frame = operationFrame(index);
+/** 고를 수 있는 길과 미리 잰 거리. 도로망을 새로 구워 길이 끊긴 코스는 빼고 한 번 더 묻는다. */
+async function routedPlans(roads, frame, again = true) {
   const argos = argosPlans(frame), first = defaultOrigin(argos);
   const plans = [...presetsFromStart(argos, first), { id: 'custom', stops: operationStops([], first, argos) }];
-  const roads = roadSession(base);
+  const defaults = await requestPlans(roads, first, plans);
+  const cut = plans.filter(({ stops }, i) => !Number.isFinite(defaults.routes?.[i]?.metres) || defaults.routes[i].paths?.length !== stops.length).map(({ id }) => id);
+  if (!cut.length || !again || cut.includes('custom')) return { argos, first, plans, defaults };
+  console.error('길이 이어지지 않아 뺀 코스: ' + cut.join(', '));
+  dropCourses(cut);
+  return routedPlans(roads, frame, false);
+}
+
+export async function prepareOperation({ index, base, signal, city }) {
+  signal?.throwIfAborted();
+  const frame = operationFrame(index), roads = roadSession(base);
   signal?.addEventListener('abort', roads.close, { once: true });
   try {
-    const [raster, dongs, defaults] = await Promise.all([
-      roads.picture(), roads.dongs([0, 0]), requestPlans(roads, first, plans), openLanguage(), openTickerCopy(signal),
+    const [raster, dongs, { argos, first, plans, defaults }] = await Promise.all([
+      roads.picture(), roads.dongs([0, 0]), routedPlans(roads, frame), openLanguage(), openTickerCopy(signal),
     ]);
     signal?.throwIfAborted();
     if (!dongs || !raster?.image || !raster.large || defaults.snapped?.length !== 2 ||
@@ -79,7 +89,7 @@ export function prepareOperationScreen(assets, city) {
   assets.signal?.addEventListener('abort', assets.releasePanel, { once: true });
 }
 
-export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory }) {
+export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory, launch }) {
   const own = !prepared || prepared.signal?.aborted;
   await courseReady();
   const assets = own ? await prepareOperation({ index, base }) : prepared;
@@ -92,7 +102,7 @@ export async function openOperation({ index, city, base, center, preview, prepar
     }
     assets.releasePanel?.();
     screen ??= makeOperation(assets, city, center);
-    return await screen.open(preview, armory);
+    return await screen.open(preview, armory, launch);
   } finally {
     try { screen?.dispose(); }
     finally { if (own) assets.roads.close(); }
@@ -103,7 +113,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const presets = new Map(argos.candidates.map(stop => [stop.id, stop]));
   let storage;
   try { storage = localStorage; } catch {}
-  let saved = readOperation(storage), progress = readNavigationProgress(storage, presets), openArmory, result;
+  let saved = readOperation(storage), progress = readNavigationProgress(storage, presets), openArmory, launching, result;
   const initial = center ? { at: frame.point(center[1], center[0]), name: '지금 자리' } : first;
   const controller = new AbortController(), { signal } = controller;
   const dialog = operationPage(), find = selector => dialog.querySelector(selector);
@@ -139,7 +149,10 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       if (counting) { counting = false; answers.again(); panel.draw(); }
       panel.showSelection();
     },
-    expire: () => deploy(first, presetsFromStart(argos, first)[1], defaults.snapped, defaults.routes[1], true) });
+    expire() {
+      const auto = argos.plans.findIndex(({ id }) => id === course.autoPlan);
+      deploy(first, presetsFromStart(argos, first)[auto], defaults.snapped, defaults.routes[auto], true);
+    } });
   const measure = new ResizeObserver(view.resize);
   addEventListener('lq:language', () => { pins.name(); if (answers.plans) draw(); }, { signal });
 
@@ -151,6 +164,8 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
     result = { fresh: draft.fresh, automatic: auto, origin: { id: start.id, at, name: start.name },
       plan: plan.id, stops: plan.stops.map(encodeStop), names: plan.stops.map(stop => stop.name),
       metres: route.metres, yaw: next ? Math.atan2(next[0] - at[0], next[1] - at[1]) : Math.PI };
+    // 누른 그 자리에서 로딩 화면의 소리를 켠다. 뒤로 미루면 iOS가 소리를 막는다.
+    launching?.();
     dialog.close();
   }
   dialog.addEventListener('pointerdown', countdown.touched, true);
@@ -197,11 +212,12 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       view.checkPicture();
       performance.mark('작전 화면 첫 그림');
     },
-    open(onPreview, onArmory) {
+    open(onPreview, onArmory, onLaunch) {
       counting = true;
       wanted = false;
       answers.follow(onPreview);
       openArmory = onArmory;
+      launching = onLaunch;
       find('.operation-tabs').hidden = !onArmory;
       // 첫 화면을 보는 사이 다른 탭에서 출발점이나 방문 기록이 바뀔 수 있다.
       const recent = readNavigationProgress(storage, presets);

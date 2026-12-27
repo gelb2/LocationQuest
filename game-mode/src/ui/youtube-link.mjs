@@ -1,4 +1,4 @@
-// 정본: [음악 플레이어](../../README.md#음악-플레이어)
+// 정본: [음악 플레이어](../../../design/BATTLE-CANON.md#음악-플레이어)
 // 사용자가 붙인 유튜브 주소에서 ID만 뽑고, 연결한 목록을 저장한다. 입력한 글은 화면의 마크업이나 액자 주소에 넣지 않는다.
 export const youtubeStore = 'lq-music-youtube';
 const hosts = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com']);

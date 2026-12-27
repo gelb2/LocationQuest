@@ -21,7 +21,7 @@ import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
 import { openFrameMeter, chooseMeter } from '@repo/game-mode/src/ui/frame-meter.js';
 import { openBreach, strikes } from '@repo/game-map/src/battle/breach.js';
 import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
-import { DEFAULT_LOADOUT, TURRET_IDS } from '@repo/game-mode/src/weapons/catalog.js';
+import { DEFAULT_LOADOUT, SLOT_LABELS, TURRET_IDS } from '@repo/game-mode/src/weapons/catalog.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
 import { mountDebrief } from '@repo/game-map/src/battle/debrief-panel.js';
 import { placeName, say, speak } from '@repo/game-map/src/shared/copy/index.js';
@@ -38,6 +38,9 @@ import { normalizeArmory } from '@repo/game-map/src/battle/armory-state.js';
 import { argosPlans } from '@repo/game-map/src/battle/argos-plans.js';
 import { largeMap } from '@repo/game-map/src/battle/navigation-maps.js';
 import { mapPlaces } from '@repo/game-map/src/battle/navigation-map-places.js';
+import { course } from '@repo/game-map/src/battle/argos-course.js';
+import { knowPlaces } from '@repo/game-map/src/battle/own-places.js';
+import { courseFrom, defaults as courseDefaults } from '@repo/src/shared/argos-course/own.mjs';
 import { openOperation } from '@repo/game-map/src/battle/operation.js';
 import { defaultOrigin, saveOperation } from '@repo/game-map/src/battle/operation-plan.js';
 import { fits, limits } from '@repo/src/shared/argos-copy/contract.mjs';
@@ -138,7 +141,7 @@ window.targetWords = async show => {
 function armoryScreen() {
   const body = new Object3D(), part = () => { const made = new Object3D(); body.add(made); return made; };
   const record = normalizeArmory({ scrap: 128640 }), noop = () => {};
-  const hardpoints = [...modules.matchAll(/id: '(\w+)',\s*label: '([^']+)', parent:/g)].map(([, id, label]) => ({ id, label, parent: body, pos: new Vector3(), ring: part() }));
+  const hardpoints = [...modules.matchAll(/id: '(\w+)',\s*label: SLOT_LABELS\.(\w+), parent:/g)].map(([, id, key]) => ({ id, label: SLOT_LABELS[key], parent: body, pos: new Vector3(), ring: part() }));
   if (hardpoints.length !== 5) throw new Error('부포 자리를 읽지 못했습니다.');
   const halo = Object.assign(part(), { material: { opacity: 1 } });
   return mountArmory({ state: { record, refresh: noop, flush: noop, equip: () => false, unequip: () => false, buy: () => false, setRoe: () => false }, apply: noop,
@@ -149,8 +152,10 @@ function armoryScreen() {
 // 지도에 적은 이름과 자리. 지도를 새로 칠할 때마다 비운다.
 const written = new Map();
 {
-  const { fillText, fillRect } = CanvasRenderingContext2D.prototype;
+  const { fillText, fillRect, drawImage } = CanvasRenderingContext2D.prototype;
   CanvasRenderingContext2D.prototype.fillRect = function (...at) { if (at[0] === 0 && at[1] === 0) written.set(this.canvas, []); return fillRect.apply(this, at); };
+  // 큰 지도는 미리 그린 도시 그림을 깔면서 새로 칠한다.
+  CanvasRenderingContext2D.prototype.drawImage = function (...at) { if (at[1] === 0 && at[2] === 0 && this.canvas.closest?.('#battle-navigation')) written.set(this.canvas, []); return drawImage.apply(this, at); };
   CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
     const { width } = this.measureText(text);
     written.get(this.canvas)?.push({ text, left: x - width / 2, right: x + width / 2, top: y - 6, bottom: y + 6 });
@@ -180,6 +185,21 @@ function pinsOnNames(dialog, dots) {
     if (box && Math.min(box.right, name.right) - Math.max(box.left, name.left) > .5 && Math.min(box.bottom, name.bottom) - Math.max(box.top, name.top) > .5) found.push('출발점 표식이 이름을 덮음 ' + name.text);
     for (const other of names.slice(i + 1)) if (Math.min(other.right, name.right) - Math.max(other.left, name.left) > .5 && Math.min(other.bottom, name.bottom) - Math.max(other.top, name.top) > .5) found.push(`이름끼리 겹침 ${name.text}↔${other.text}`);
   });
+  return found;
+}
+
+/** 큰 지도에 올린 긴 길의 경유지 수. */
+let onMap = 0;
+/** 전투 중 큰 지도의 이름과 번호가 서로 겹치지 않고, 번호가 모두 보이고, 경유지 글이 잘리지 않는다. */
+function namesOnMap(dialog) {
+  const map = dialog.querySelector('canvas'), found = [], drawn = written.get(map) ?? [], said = dialog.querySelector('output');
+  const numbers = drawn.filter(each => /^\d+$/.test(each.text)), { clientWidth: width, clientHeight: height } = map;
+  if (numbers.length !== onMap) found.push(`번호 ${numbers.length}/${onMap}`);
+  drawn.forEach((name, i) => {
+    if (name.left < -.5 || name.right > width + .5 || name.top < -.5 || name.bottom > height + .5) found.push('지도 밖 이름 ' + name.text);
+    for (const other of drawn.slice(i + 1)) if (Math.min(other.right, name.right) - Math.max(other.left, name.left) > .5 && Math.min(other.bottom, name.bottom) - Math.max(other.top, name.top) > .5) found.push(`이름끼리 겹침 ${name.text}↔${other.text}`);
+  });
+  if (said.scrollHeight > said.clientHeight + 1) found.push(`잘린 경유지 글 ${said.clientHeight}/${said.scrollHeight}px`);
   return found;
 }
 
@@ -427,6 +447,19 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     async leave(exit) { run(); debrief.abort(exit); await frame(); },
     /** 고른 화면을 열지 못했을 때의 안내. */
     async missed() { await new Promise(done => setTimeout(done, 400)); $('.debrief-go').click(); leaving.failed('탐색 지도를 열지 못했습니다. 다시 누르세요.'); await frame(); },
+    /** 운영 화면에서 만든 코스 열 개와 새 장소 셋을 받은 게임. 이름은 화면이 받는 길이까지 채운다. */
+    async ownCourses() {
+      const words = { en: 'Night drive along the Han River bridges', ja: '漢江の橋をたどるソウル夜景の長いコース', de: 'Nachtfahrt entlang der Han-Brücken Seoul' };
+      const places = [[37.5133, 127.1001], [37.6542, 127.0568], [37.6176, 126.9227]].map(([lat, lng], i) => ({ id: 'own_place00' + i, name: `한강 다리 옆 새 장소 ${i + 1}`, words, tier: 'PASS_THROUGH', coords: { lat, lng }, radiusM: 300, roadM: 20 }));
+      const inner = courseDefaults.plans.long.slice(1, -1).filter(id => id !== 'daeheung_dong');
+      const courses = Array.from({ length: 10 }, (_, i) => ({ id: 'own_course0' + i, name: `한강을 따라 도는 야경 코스 ${i + 1}`, words, shown: true,
+        stops: ['euljiro_3ga', ...inner.slice(0, i + 1).filter(id => id !== 'hongdae_daeheung'), ...places.map(({ id }) => id), 'hongdae_daeheung', 'daeheung_dong', 'sillim_dong'] }));
+      Object.assign(course, courseFrom({ ...courseDefaults, places, courses }));
+      knowPlaces(course);
+      if (course.courses.length !== 10 || course.places.length !== 3) throw new Error('만든 코스를 읽지 못함');
+    },
+    /** 목록을 밀어야 보이는 마지막 만든 코스를 고른다. */
+    async lastCourse() { const button = [...document.querySelectorAll('.operation-plans [data-own]')].at(-1); button.dispatchEvent(new Event('pointerdown', { bubbles: true })); button.click(); await frame(); await frame(); },
     // 투입 전의 작전 지도. 저장한 길이 있으면 위 줄에 이어서·처음부터가 더 붙는다.
     async operation() {
       const { frame: at, argos, first, raster, lay, city } = seoulMap();
@@ -457,8 +490,10 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     async heavy() { [...document.querySelectorAll('.armory-name')].at(-1).click(); await frame(); },
     async largeMap() {
       const { frame: at, argos, raster, city } = seoulMap(), { stops } = argos.plans[2], button = $('#battle-map button');
+      onMap = stops.length;
       const nav = { map: raster, grid: [0, 0], cursor: 0, stops, paths: [[stops[0].at, stops[1].at]], remaining: 1234, followingMetres: 72564, showMap() {}, preview(pins, done) { done([], 73798); } };
-      largeMap(nav, button, () => '을지로3가', () => true, { set: noop, departing: pins => pins, chosen: () => 'long' }, { map: noop }, mapPlaces(city, at, nav.grid), argos.candidates, argos, () => false);
+      const map = largeMap(nav, button, () => '을지로3가', () => true, { set: noop, departing: pins => pins, chosen: () => 'long' }, { map: noop }, mapPlaces(city, at, nav.grid), argos.candidates, argos, () => false);
+      map.current(1, '을지로3가');
       button.click(); await frame(); await frame();
     },
   };
@@ -551,8 +586,10 @@ window.sheet = () => {
     for (const text of dialog.querySelectorAll('.operation-controls :is(b, span, small)')) if (shown(text) && splitWord(text.firstChild)) found.push('낱말 안에서 끊긴 길 글 ' + text.textContent.slice(0, 40));
   }
   // 길 목록을 밀기 전에, 목록 끝에 걸려 반쯤 잘린 글줄이 있는지 본다.
-  const plans = dialog.querySelector('.operation-plans');
-  if (plans) {
+  // 만든 코스가 있으면 목록을 밀어 보므로 끝에 걸린 줄이 있다. 그때는 고른 코스가 목록 안에 보이는지를 본다.
+  const plans = dialog.querySelector('.operation-plans'), many = plans?.querySelector('[data-own]'), picked = many && plans.querySelector('[aria-pressed=true]')?.getBoundingClientRect();
+  if (picked && (picked.top < plans.getBoundingClientRect().top - .5 || picked.top > plans.getBoundingClientRect().bottom - 20)) found.push('고른 코스가 목록 밖');
+  if (plans && !many) {
     const port = plans.getBoundingClientRect(), lines = new Set();
     for (const text of plans.querySelectorAll('b, span, small')) {
       const range = document.createRange(); range.selectNodeContents(text);
@@ -592,6 +629,7 @@ window.sheet = () => {
   });
   for (const dot of dots) if (dot.box.width < 8.5 || dot.box.width > 18.5 || Math.abs(dot.box.width - dot.box.height) > .5) found.push(`장소 점 ${name(dot.element)} ${Math.round(dot.box.width)}×${Math.round(dot.box.height)} (최소 ${dot.minWidth}×${dot.minHeight})`);
   found.push(...pinsOnNames(dialog, dots));
+  if (dialog.id === 'battle-navigation') found.push(...namesOnMap(dialog));
   for (const list of dialog.querySelectorAll('.operation-plans small, .operation-plans span, .operation-plans b')) if (list.scrollHeight > list.clientHeight + 1 && getComputedStyle(list).display !== 'inline' || list.getBoundingClientRect().bottom > (getComputedStyle(list).position === 'absolute' ? list.closest('.operation-plans') : list.closest('button')).getBoundingClientRect().bottom + .5) found.push('잘린 길 글 ' + list.textContent.slice(0, 30));
   const nearest = (x, y) => dots.reduce((best, dot) => Math.hypot(dot.x - x, dot.y - y) < Math.hypot(best.x - x, best.y - y) ? dot : best);
   for (const dot of dots) for (const [dx, dy] of [[0, 0], [8, 0], [-8, 0], [0, 8], [0, -8], [19, 0], [-19, 0], [0, 19], [0, -19]]) {
@@ -704,6 +742,11 @@ window.rects = () => {
     }
     if (button.scrollWidth > button.clientWidth + 1 || button.scrollHeight > button.clientHeight + 1) clipped.push('멈춤 화면의 단추 글 넘침 ' + button.textContent.trim());
     if (over.size) clipped.push(`멈춤 화면의 ${button.textContent.trim() || button.id} 위를 ${[...over].join('·')} 이(가) 덮음`);
+  }
+  // 데스크톱에서 음악 재생기를 편 동안 타격 단추를 감춰, 도구를 눌러도 아무것도 나오지 않았다(2026-12-28).
+  if (document.body.dataset.device === 'desktop' && $('#battle-hud[data-tools]') && !shown($('#battle-command'))) {
+    const seen = [...document.querySelectorAll('.breach-keys button')].filter(shown).length;
+    if (seen !== 4) clipped.push(`도구를 폈는데 타격 단추가 ${seen}개만 보임`);
   }
   for (const button of document.querySelectorAll('#battle-breach button')) {
     if (!shown(button)) continue;

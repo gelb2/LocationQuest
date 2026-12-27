@@ -50,7 +50,7 @@ node scripts/register-area-course.mjs db/places <운영 계정 ID>
 node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish
 ```
 
-- **장소만 등록(2026-12-12).** 코스는 동결하고 참가자가 개인 코스를 만드는 방향(PAUSE-TODO-PLAN H절)이라, `"program": null`, `"course": null`인 파일은 장소만 공개하고 프로그램·코스를 만들지 않는다. 장소는 1,000곳까지, 제한 시간은 적지 않는다. 서울 구역 장소가 [`db/places/seoul/`](db/places/seoul/)에 구역마다 한 파일로 있다(지역 코드 = 구역 이름). 2026-12-13 기준 남산 523, 종로·광화문 249, 강남역·신논현 490, 동대문·흥인지문 176, 홍대 387, 삼성·코엑스 212, 합 2,037곳이다. [만드는 명령](scripts/build-seoul-places.py)이 지도의 서울 구역 목록(`game-map/geodata/cities/seoul/regions.json`) 순서로, 이어서 명령에 이름을 준 구역(지도가 아직 만드는 삼성·코엑스) 순서로 cms의 [구역별 장소 후보](SOURCE-PIPELINE-CANON.md#서울-원천)에서 파일을 만든다. 구역이 겹치면 장소는 앞 구역에만 넣는다(같은 원본 번호, 또는 같은 이름이 200m 안). 후보가 없는 구역이 있으면 아무 파일도 만들지 않고 멈춘다. 종로·광화문은 cms가 04:29에 후보를 조각 남 -4~0으로 다시 만들어 앞 판(258곳, 운영 등록됨)보다 9곳 줄었다. 새 판에 없는 31곳은 운영 DB에 그대로 남는다. 정류장 입구는 전국 정류장 목록의 모바일 단축번호(`<번호>번 승차장`)다. 운영에는 조정자가 `vercel env run -e production -- node scripts/register-area-course.mjs db/places/seoul auto --publish`로 넣는다. `auto`는 마지막으로 지역을 등록한 계정, 없으면 장소 관리와 게시 권한을 함께 가진 계정을 DB에서 골라 그 계정 ID 한 줄(`운영 계정 <ID>`)만 출력한다. 접속 주소는 `vercel env run`이 넘긴 환경 변수로만 쓰고 출력하지 않는다. [시험](verification/check_seoul_places.py)
+- **장소만 등록(2026-12-12).** 코스는 동결하고 참가자가 개인 코스를 만드는 방향(PAUSE-TODO-PLAN H절)이라, `"program": null`, `"course": null`인 파일은 장소만 공개하고 프로그램·코스를 만들지 않는다. 장소는 1,000곳까지, 제한 시간은 적지 않는다. 서울 구역 장소가 [`db/places/seoul/`](db/places/seoul/)에 구역마다 한 파일로 있다(지역 코드 = 구역 이름). 2026-12-26 기준 33구역 8,926곳이다. 구역별 수는 폴더의 파일이 정한다. [만드는 명령](scripts/build-seoul-places.py)이 지도의 서울 구역 목록(`game-map/geodata/cities/seoul/regions.json`) 순서로, 이어서 명령에 이름을 준 구역(지도가 아직 만드는 삼성·코엑스) 순서로 cms의 [구역별 장소 후보](SOURCE-PIPELINE-CANON.md#서울-원천)에서 파일을 만든다. 구역이 겹치면 장소는 앞 구역에만 넣는다(같은 원본 번호, 또는 같은 이름이 200m 안). 후보가 없는 구역이 있으면 아무 파일도 만들지 않고 멈춘다. 종로·광화문은 cms가 04:29에 후보를 조각 남 -4~0으로 다시 만들어 앞 판(258곳, 운영 등록됨)보다 9곳 줄었다. 새 판에 없는 31곳은 운영 DB에 그대로 남는다. 정류장 입구는 전국 정류장 목록의 모바일 단축번호(`<번호>번 승차장`)다. 운영에는 조정자가 `vercel env run -e production -- node scripts/register-area-course.mjs db/places/seoul auto --publish`로 넣는다. `auto`는 마지막으로 지역을 등록한 계정, 없으면 장소 관리와 게시 권한을 함께 가진 계정을 DB에서 골라 그 계정 ID 한 줄(`운영 계정 <ID>`)만 출력한다. 접속 주소는 `vercel env run`이 넘긴 환경 변수로만 쓰고 출력하지 않는다. [시험](verification/check_seoul_places.py)
 
 운영 DB는 2026-12-06부터 조정자의 맥에서 `vercel env run -e production -- node scripts/register-area-course.mjs db/places <등록 계정 ID> [--publish]`로 직접 등록한다. [코스 등록 스킬](.agents/skills/register-locationquest-course/SKILL.md) 아래 SQL 편집기 방법은 이전 Neon 프로젝트에서 쓴 기록이다. DB 비밀번호 없이 SQL 편집기에서 등록할 때는 다음 순서로 실행한다. 작업 순서는 [코스 등록 스킬](.agents/skills/register-locationquest-course/SKILL.md)에 있다. `--publish`를 뺀 SQL은 같은 내용을 실행하고 되돌린 뒤 `미리 보기를 마치고 되돌렸습니다`를 표시한다.
 
@@ -112,13 +112,13 @@ node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish
 | 모양 | `[[위도, 경도], …]`. WGS84, 소수 여섯째 자리(약 0.1m). 파일에는 한 줄에 한 점을 쓴다. 점은 두 개 이상이다. |
 | 계산 | 거리를 재는 5m 칸 위의 길이다. 국도·지방도는 광주시 횡단보도 자료의 횡단보도(앞뒤 한 칸 포함)나 OpenStreetMap 육교·지하도에서만 건넌다. 차도는 1m를 1.2로 세어 옆에 보도·보행로·자전거길이 있으면 그쪽으로 간다. 보행로와 자전거길은 퇴촌면·남종·도척면·탄벌동·쌍령동 코스에서만 걷는 길로 센다. |
 | 줄이기 | 칸 가운데를 이은 선에서 3m 넘게 벗어나지 않는 가장 적은 점만 남긴다(Douglas-Peucker). 5m 칸의 계단 모양이 펴진다. |
-| 거리와의 관계 | 남한산성을 뺀 16개 코스의 `walkMeters`는 이 선이 지나는 칸으로 잰 길이다(길 없는 칸은 1.5배, 구간마다 10m 단위로 반올림). 그린 선은 칸의 계단을 펴서 칸으로 잰 길이보다 조금 짧다(2026-12-05 코스마다 96~100%). |
+| 거리와의 관계 | 남한산성을 뺀 29개 코스의 `walkMeters`는 이 선이 지나는 칸으로 잰 길이다(길 없는 칸은 1.5배, 구간마다 10m 단위로 반올림). 그린 선은 칸의 계단을 펴서 칸으로 잰 길이보다 조금 짧다(2026-12-05 코스마다 96~100%). |
 | 없는 곳 | 남한산성 성문 걷기는 산길 자료(`path.json`)로 따로 그린 코스라 `path`가 없다. 운영 화면에서 만든 코스에도 없다. 없으면 그리는 쪽이 지금의 방법으로 그린다. |
 | 바뀔 때 | 장소·순서·도로면·횡단보도 자료가 바뀌면 `python3 db/places/build_walks.py`로 다시 쓴다. 선만 바뀌면 운영 DB의 코스는 새 판본이 되지 않는다(등록은 장소·순서·제한 시간만 본다). |
 
 ## 서울 관광코스
 
-서울 탐색 지도에서 보는 걷기 코스다. 장소의 순서는 자치구가 [전국길관광정보표준데이터](https://www.data.go.kr/data/15017321/standard.do)에 공개한 순서가 기본이다. 최고관리자가 운영 화면에서 바꿀 수 있다. 위의 등록 절차, 운영 DB, 미션과 사진 제출은 쓰지 않는다.
+서울 탐색 지도에서 보는 걷기 코스다. 장소의 순서는 자치구가 [전국길관광정보표준데이터](https://www.data.go.kr/data/15017321/standard.do)에 공개한 순서가 기본이다. 최고관리자는 운영 화면에서 순서를 바꾸고, 코스를 만들고 지우고, 장소를 더하고 뺀다(2026-12-27 사용자 지시: "cms에서 crud가 된 데이터들을 웹단이 내려받을 수 있게 된 구조인지 진단하고, 없으면 만들어"). 위의 등록 절차, 운영 DB, 미션과 사진 제출은 쓰지 않는다.
 
 | 항목 | 규칙 |
 | --- | --- |
@@ -129,12 +129,16 @@ node scripts/register-area-course.mjs db/places <운영 계정 ID> --publish
 | 서는 자리 | 장소에서 가장 가까운 길이나 보도다. 건물·강 위와 끊긴 길에는 두지 않는다. 담 때문에 다른 길에 놓이면 원본 목록의 `enter`에 들어가는 자리를 적는다. |
 | 걷는 길 | [코스 길 만들기](game-map/tools/courses/build.mjs)가 서울 지도 조각의 2m 칸에서 찾는다. 보도와 산책로, 골목, 길 밖, 차도 순으로 고른다. 건물과 물은 지나지 않는다. 한 구간에서 길 밖과 차도는 각각 20m까지다. 들어갈 수 없는 땅을 지나면 `via`에 돌아갈 자리를 적는다. |
 | 만든 목록 | `node game-map/tools/courses/build.mjs`가 [화면이 쓰는 목록](game-map/src/explore/courses/courses.json)을 만든다. 장소마다 이름, 자리(`at`), 앞 장소에서 오는 길(`path`), 거리(`metres`)를 담는다. 좌표는 WGS84 소수 여섯째 자리다. 원본 목록이나 지도 조각을 바꾸면 다시 만든다. |
-| 목록 고치기 | 최고관리자가 [운영 화면](OPERATOR-SECURITY-CANON.md#지도-코스-조절)에서 코스의 순서, 이름, 소개, 공개, 기간과 코스 안 장소의 순서를 고친다. 지도는 로딩에서 한 번 받고, 받지 못하면 만든 목록을 그대로 쓴다. 저장한 뒤 지도의 장소가 바뀌었으면 그 코스는 만든 목록의 순서로 돌아간다. |
-| 순서를 바꾼 길 | `node game-map/tools/courses/links.mjs`가 코스의 모든 두 장소 사이의 길을 찾아 [서버가 쓰는 목록](src/shared/seoul-tours/links.json)에 적는다. 걷는 길과 같은 조건을 지킨다. 두 장소 사이에 `via`가 있으면 그 자리를 지난다. 만든 목록을 바꾸면 이 도구와 `node scripts/seoul-tour-list.mjs`도 다시 돌린다. |
+| 목록 고치기 | 최고관리자가 [운영 화면](OPERATOR-SECURITY-CANON.md#지도-코스-조절)에서 코스의 순서, 이름, 소개, 공개, 기간, 장소를 고친다. 저장소의 코스를 지우면 목록에서 빠지고 되살리면 처음 값으로 돌아온다. 지도는 로딩에서 한 번 받고, 받지 못하면 만든 목록을 그대로 쓴다. 저장한 뒤 지도의 장소가 바뀌었으면 이름만 적은 코스는 만든 목록의 순서로 돌아간다. |
+| 운영자가 만든 코스 | 번호가 `own-`으로 시작한다. 이름과 장소 두 곳 이상이 있어야 한다. 소개, 기간, 자치구, 영어·일본어·독일어 이름과 소개는 비울 수 있다. 비운 이름과 소개는 한국어로 나온다. 목록, 표식, 걷기는 저장소의 코스와 같다. 출처에는 `LocationQuest`를 적고, 저장소 코스의 장소가 있으면 표준데이터 이름을 함께 적는다. |
+| 더한 장소 | 저장소 코스나 다른 코스의 장소를 고르거나, 이름과 위도·경도로 새로 넣는다. 새 장소는 둘레 200m에서 이어진 걷는 길 가운데 가장 가까운 자리에 세운다. 한 코스의 장소는 2~12곳이고 이름이 겹치지 않는다. 지도의 번호 표식이 12까지다. 장소 근거 두 개를 요구하는 규칙은 저장소의 원본 목록에만 쓴다(세션 판단). |
+| 더한 장소까지의 길 | 운영 화면이 연 3D 지도가 [같은 조건](game-map/src/mapped/course-legs.js)으로 같은 조각에서 찾는다. 두 장소의 둘레 300m, 900m, 1,800m 순으로 넓혀 본다. 한 번에 보는 넓이는 16km²까지다. 찾지 못하면 두 장소의 이름과 까닭을 보이고 저장을 막는다. 두 곳을 곧은 선으로 잇지 않는다. 출입을 막은 땅은 지도 자료에 없으므로 운영자가 찾은 길을 지도에서 보고, 들어갈 수 없는 곳을 지나면 사이에 장소를 넣어 돌린다. 서버에서 찾지 않는다. 칸 400만 개면 계산 배열만 68MB이고 여기에 조각 자료가 더 들어, 워커의 메모리 상한 128MB와 무료 요금의 CPU 시간에 맞지 않는다(세션 판단). |
+| 받은 길의 검사 | 서버는 저장하기 전에 [받은 길](src/shared/seoul-tours/walk.mjs)을 본다. 모든 점이 서울 안에 있고, 처음과 끝이 두 장소에서 10m 안이고, 이웃한 점이 110m 안이고, 적은 거리와 점들의 길이가 10m에 1%를 더한 값 안에서 맞아야 한다. 500m 넘게 떨어진 두 곳에서 모든 점이 곧은 선의 0.5m 안에 있으면 거절한다. 한 저장소 코스에 함께 있는 두 장소는 받은 길 대신 만들어 둔 길을 쓴다. |
+| 저장소 장소 사이의 길 | `node game-map/tools/courses/links.mjs`가 코스의 모든 두 장소 사이의 길을 찾아 [서버가 쓰는 목록](src/shared/seoul-tours/links.json)에 적는다. 순서를 바꾸거나 장소를 뺀 코스에 쓴다. 걷는 길과 같은 조건을 지킨다. 두 장소 사이에 `via`가 있으면 그 자리를 지난다. 만든 목록을 바꾸면 이 도구와 `node scripts/seoul-tour-list.mjs`도 다시 돌린다. |
 | 거리와 시간 | 거리는 구간의 합이다. 시간은 [코스 정책](#코스-정책)과 같이 1분에 63m로 걷고 장소마다 2분을 더해 5분 단위로 반올림한다. |
-| 모듈 | [explore/courses](game-map/src/explore/courses/)가 목록, 상태, 화면을 맡는다. 길 만들기 도구와 이 폴더는 전투와 게임 모드 코드를 가져오지 않고(운영 화면의 값은 [공용 규칙](src/shared/seoul-tours/)으로 읽는다), 그쪽도 이 폴더를 가져오지 않는다. 지도는 여는 쪽이 넘긴 함수로만 움직인다. |
+| 모듈 | [explore/courses](game-map/src/explore/courses/)가 목록, 상태, 화면을 맡는다. 칸 판과 길 찾기([course-grid.js](game-map/src/mapped/course-grid.js), [course-walk.js](game-map/src/mapped/course-walk.js))는 길 만들기 도구와 운영 화면의 지도가 함께 쓴다. 길 만들기 도구와 이 폴더는 전투와 게임 모드 코드를 가져오지 않고(운영 화면의 값은 [공용 규칙](src/shared/seoul-tours/)으로 읽는다), 그쪽도 이 폴더를 가져오지 않는다. 지도는 여는 쪽이 넘긴 함수로만 움직인다. |
 
-[시험](game-map/src/explore-courses.test.js) · [길 만들기 시험](game-map/src/explore-courses-paths.test.js) · [화면](design/UI-CANON.md#서울-관광코스-화면)
+[시험](game-map/src/explore-courses.test.js) · [길 만들기 시험](game-map/src/explore-courses-paths.test.js) · [더한 장소의 길 시험](game-map/src/course-legs.test.js) · [목록 시험](game-map/src/seoul-tours.test.js) · [화면](design/UI-CANON.md#서울-관광코스-화면)
 
 ## 장소를 고친 뒤 코스 다시 열기
 

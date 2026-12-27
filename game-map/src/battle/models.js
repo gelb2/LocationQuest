@@ -1,4 +1,4 @@
-// 정본: [파괴](../../../game-mode/README.md#파괴)
+// 정본: [파괴](../../../design/BATTLE-CANON.md#파괴)
 // 지도가 건물 기록 대신 따로 만든 모형(사진으로 만든 병원·터미널·GA타워, 한옥, 성문, 온실, 역 승강장)을 전투가 부수는 자리.
 // 주인이 적힌 구간이면 그 삼각형을, 인스턴스면 그 모형을 층 묶음에 쓰고 서 있던 것을 지운다.
 import * as T from 'three';
@@ -158,6 +158,13 @@ export function modelParts(b, gap) {
   if (!parts.length) for (const { mesh, faces } of within(b, gap)) { const { x, y, z } = mesh.position ?? origin; parts.push({ from: soup(mesh, [shift[0] + x, shift[1] + y, shift[2] + z], faces), material: mesh.material }); }
   for (const { mesh, matrix } of houses(b, gap)) if (readable(mesh.geometry.attributes.position)) parts.push({ from: soup({ isInstancedMesh: true, count: 1, geometry: mesh.geometry, getMatrixAt: (_, m) => m.fromArray(matrix) }, shift), material: mesh.material });
   return parts;
+}
+
+/** 조각에 묶인 부품 모형만으로 선 건물이면 그 구간들. 그 밖의 모형이 섞였으면 아무것도 주지 않는다. `modelParts` 가 고르는 것과 같다. */
+export function wholeSpans(b, gap) {
+  const { tile, item } = b, spans = tile.partIds?.has(item.id) && tile.owned?.get(item.id)?.filter(({ mesh: { geometry } }) => geometry.userData.whole && readable(geometry.attributes.normal));
+  if (!spans?.length || spans.some(({ mesh, home }) => home === undefined || !mesh.userData.houses || !mesh.geometry.attributes.color)) return;
+  if (!standing(b).length && !houses(b, gap).length) return spans;
 }
 
 /** 서 있는 모형을 지운다. `group` 이 있으면 조각에 새로 들어온 그 무리에서만 지운다. */

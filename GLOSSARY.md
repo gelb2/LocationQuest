@@ -67,7 +67,7 @@
 | GraphQL | 없음 | 서버가 제공하는 데이터와 연산을 클라이언트가 지정하는 요청 규격 | [GraphQL 명세](https://spec.graphql.org/) | 예 |
 | 광고 지면 | 광고 인벤토리(풀이 없이) | 광고를 표시하고 노출을 보고할 수 있는 자리(ad inventory) | [메타모아 자리 규격](https://metamoa.com/ads/docs) | 예 |
 | 유효 노출 | 방문 수, 고유 시청자 수 | 소재가 실제로 표시되고 면적·시간과 무효 트래픽 제외 기준을 통과해 집계된 횟수(valid viewable impression) | [IAB·MRC 지침](https://www.mediaratingcouncil.org/sites/default/files/Standards/In-Game%20Advertising%20Measurement%20Guidelines%2008-31-22.pdf) | 예 |
-| 공급률 | 필레이트(풀이 없이) | 광고를 요청한 횟수 가운데 광고가 배정된 비율(fill rate) | [광고판 수익 추정](records/BILLBOARD-ADS-RESEARCH-20261210.md#월-수익-추정) | 예 |
+| 공급률 | 필레이트(풀이 없이) | 광고를 요청한 횟수 가운데 광고가 배정된 비율(fill rate) | [근거: 광고판 수익 추정](records/BILLBOARD-ADS-RESEARCH-20261210.md#월-수익-추정) | 예 |
 | 프로그래매틱 광고 | 없음 | 시스템이 지면을 거래하고 광고를 배정하는 방식(programmatic advertising) | [OpenRTB 표준](https://iabtechlab.com/standards/openrtb/) | 예 |
 | DSP | 없음 | 광고주가 여러 광고 지면을 구입하는 플랫폼(demand-side platform) | [OpenRTB 2.6](https://github.com/InteractiveAdvertisingBureau/openrtb2.x/blob/main/2.6.md) | 예 |
 | SSP | 없음 | 광고 지면을 구매자에게 판매하는 플랫폼(supply-side platform) | [OpenRTB 2.6](https://github.com/InteractiveAdvertisingBureau/openrtb2.x/blob/main/2.6.md) | 예 |
@@ -93,7 +93,7 @@
 | 노멀맵 | 노말맵, 법선 맵 | 픽셀마다 노멀을 바꿔 평면에 요철이 있는 것처럼 보이게 하는 텍스처(normal map) | [텍스처·재질 제작](design/ASSET-BUILD-CANON.md#텍스처재질-제작) | 예 |
 | 섀도우맵 | 그림자 지도, 그림자 맵, 섀도맵 | 라이트 쪽에서 본 깊이 텍스처로 그림자 위치를 계산한다(shadow map). 기본 2,048, 느리면 1,024 | [화질 낮추기](design/RENDERING-STRATEGY-CANON.md#화질-낮추기) | 예 |
 | 드로우콜 | 그리기 명령 | CPU가 GPU에 메쉬 하나를 그리라고 시키는 한 번(draw call). Unity 한국어 문서는 드로우 콜로 띄어 쓴다 | [거리별로 그리는 것](design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) | 예 |
-| 깊이 버퍼 | 깊이 지도 | 화면의 픽셀마다 카메라에서 가장 가까운 면까지의 거리를 담은 값(depth buffer). 가림 판정에 다시 읽는다 | [광고판 시야 판정](records/BILLBOARD-ADS-INTEGRATION-20261212.md#실제-지도-측정) | 예 |
+| 깊이 버퍼 | 깊이 지도 | 화면의 픽셀마다 카메라에서 가장 가까운 면까지의 거리를 담은 값(depth buffer). 가림 판정에 다시 읽는다 | [근거: 광고판 시야 판정](records/BILLBOARD-ADS-INTEGRATION-20261212.md#실제-지도-측정) | 예 |
 | 레이캐스트 | 없음 | 시작점에서 한 방향으로 뻗는 선에 어떤 물체가 닿는지 재는 방법(raycast) | [Three.js Raycaster](https://threejs.org/docs/#Raycaster) | 예 |
 | 인스턴싱 | 같은 모양 반복 그리기 | 같은 메쉬를 위치만 바꿔 드로우콜 한 번으로 여러 개 그리는 것(instancing, three.js `InstancedMesh`) | [거리별로 그리는 것](design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) | 예 |
 | LOD | 거리별 단순화 | 멀리 있는 것을 폴리곤이 적은 메쉬로 바꿔 그리는 것(level of detail) | [거리별로 그리는 것](design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) | 예 |
@@ -115,7 +115,7 @@
 | 웹 워커 | 작업 스레드 | 메인 스레드와 따로 도는 브라우저 스크립트 실행 단위(Web Worker). 타일 메쉬를 여기서 만든다 | [이어진 지도](design/RENDERING-STRATEGY-CANON.md#이어진-지도) | 예 |
 | 레이어 파일 | 층(파일 뜻으로) | 구역·타일 자료를 종류별로 나눈 JSON 파일. 이름에 내용 SHA-256 앞 12자리를 담는다. 그래픽 용어가 아니다 | [지도 조각 전달](INFRASTRUCTURE-MIGRATION-CANON.md#지도-조각-전달) | 아니요 |
 | 구역 | 리전 | 코스의 촬영 지점을 담은 범위와 둘레 800m를 묶은 지도 자료. 2D 지도와 장소 표시에 쓴다 | [구역](design/RENDERING-STRATEGY-CANON.md#구역) | 아니요 |
-| 탭 메모리 | 없음 | 아이폰 WebKit에서 지도를 연 탭 프로세스(WebContent)의 최고 메모리. 목표는 750MB 이하다 | [메모리와 끊김](design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) | 예 |
+| 탭 메모리 | 없음 | 아이폰 WebKit에서 지도를 연 탭 프로세스(WebContent)의 최고 메모리. 목표와 설계 상한은 담당 정본에 적는다 | [메모리와 끊김](design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) | 예 |
 | 운영 DB | 프로덕션 DB | Vercel이 관리하는 Neon PostgreSQL. 마이그레이션과 코스 등록은 조정자의 맥에서 소유자 연결로 한다 | [Vercel이 관리하는 Neon](INFRASTRUCTURE-MIGRATION-CANON.md#vercel이-관리하는-neon) | 예 |
 | 마이그레이션 | 없음 | DB 구조를 바꾸는 번호 붙은 SQL 파일(`db/migrations`)과 그 적용. 드리즐로 적용한다 | [운영 DB 마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) | 예 |
 | 소유자 연결 | 없음 | DB 구조를 바꿀 권한이 있는 연결(`LQ_NEON_*` 변수). 마이그레이션과 코스 등록에만 쓴다 | [DB 연결과 운영 출시](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시) | 아니요 |
@@ -123,7 +123,7 @@
 | 기준 폴더 | 메인 폴더 | LocationQuest 원래 저장소 폴더. 운영 배포는 이 폴더의 파일을 올린다 | [운영 DB 마이그레이션](INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) | 아니요 |
 | 작업 폴더 | 워크트리(풀이 없이) | 기준 폴더와 따로 브랜치 하나를 꺼내 둔 git 작업 트리(worktree) | [브랜치 관리](BRANCH-MANAGEMENT.md) | 예 |
 | 조정자 | 오케스트레이터 | 담당 세션에 일을 나누고 병합·배포·운영 DB 변경을 맡는 세션 | [작업 규칙](AGENTS.md) · 안내: [조정자 안내](.agents/team/COORDINATOR.md) | 예 |
-| 담당 | 없음 | server·product·graphics·cms로 나눈 작업 세션 하나. 문서 안 장 참조로 쓰지 않는다 | [작업 규칙](AGENTS.md) · 안내: [병렬 작업 지침](.agents/team/BRIEF.md#담당-파일-겹치면-충돌하므로-남의-영역은-고치지-않는다) | 예 |
+| 담당 | 없음 | server·product·graphics·cms·ads·game으로 나눈 작업 세션 하나. 문서 안 장 참조로 쓰지 않는다 | [작업 규칙](AGENTS.md) · 안내: [병렬 작업 지침](.agents/team/BRIEF.md#담당-파일-겹치면-충돌하므로-남의-영역은-고치지-않는다) | 예 |
 | 루비얀카 | Lubyanka(본문에서 풀이 없이) | 커밋과 통합 후보를 실행 정답지로 검사하는 Git 훅 도구 | [작업 규칙](AGENTS.md#루비얀카) · 안내: [루비얀카 실행 절차](LUBYANKA-ORACLE.md) | 예 |
 | 약식 FSD | FSD(풀이 없이) | 화면 코드를 `app`·`features`·`entities`·`shared` 네 계층으로 나누는 구조(Feature-Sliced Design의 줄인 판) | [약식 FSD와 의존성](WEB-ARCHITECTURE-CANON.md#약식-fsd와-의존성) | 예 |
 | 정본 | 캐논, 원본 문서 | 규칙의 유일한 출처인 문서 등급. 같은 규칙은 담당 정본 한 곳에만 쓴다 | [문서 등급](CANONICAL.md#문서-등급) | 예 |

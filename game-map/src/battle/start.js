@@ -1,4 +1,4 @@
-// 정본: [지도 전투](../../../game-mode/README.md#지도-전투)
+// 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 탱크가 서는 첫 자리를 지도 조각의 자료에서 고른다. tools/battle-starts.mjs 가 구역마다 한 번 골라 starts.json 에 적고, 지도는 적힌 자리를 읽는다.
 import { areaIndex, boxIndex, boxOf } from '../mapped/area-index.js';
 import { edgeDistance } from '../mapped/bridge-grade.js';

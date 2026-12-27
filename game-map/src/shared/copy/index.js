@@ -1,7 +1,8 @@
-// 정본: [네 언어](../../../../game-mode/README.md#네-언어)
+// 정본: [네 언어](../../../../design/BATTLE-CANON.md#네-언어)
 // 저장과 계산에는 한국어 이름을 그대로 쓰고, 화면에 적는 순간에만 고른 언어로 바꾼다.
 import { isOwn, own } from './own.js';
 import { spellName } from './names.js';
+import { givenName } from './given-names.js';
 import { pickList } from '../../pick-list.js';
 import { battleTongue, key, tongues } from './tongue.js';
 
@@ -53,6 +54,8 @@ export const stopCount = count => count === 1 ? say('1곳') : say('{N}곳', { N:
 /** 장소·동·다리 이름. 정해 둔 이름이 없으면 소리대로 옮겨 적는다. */
 export function placeName(name) {
   if (tongue === 'ko' || !name) return name;
+  const given = givenName(name, tongue);
+  if (given) return given;
   let text = pack.ui[name] ?? pack.names[name] ?? spelled.get(name);
   if (text === undefined) spelled.set(name, text = spellName(name, tongue));
   return text;

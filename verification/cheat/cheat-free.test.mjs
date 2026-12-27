@@ -1,12 +1,12 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { outputs, tainted } from './cheat-free.mjs';
+import { callers, door, outputs, sources, tainted } from './cheat-free.mjs';
 import { arsenalSheet } from './arsenal-sheet.mjs';
 
 const map = fileURLToPath(new URL('../../game-map/', import.meta.url)), repo = fileURLToPath(new URL('../../', import.meta.url));
@@ -48,6 +48,31 @@ test('치트 빌드는 배포 폴더로 나가지 않는다', () => {
 
 test('표식은 이름과 내용 양쪽에서 찾는다', () => {
   assert.deepEqual(tainted([['a.js', 'let x=1'], ['b.js', 'window.__lqCheat={}'], ['assets/cheat-1.js', ''], ['c.html', '<title>치트 · 지도</title>']]), ['b.js', 'assets/cheat-1.js', 'c.html']);
+});
+
+// 산출물에 치트의 글이 하나도 없고 모듈 하나만 섞여 들어도 잡아야 한다. 기여도 분해의 모듈마다 부수 효과가 있는 줄로 표식을 두어 묶는 도구가 지우지 못한다.
+const partModules = ['parts/kinds.js', 'parts/plan.js', 'parts/fit.js', 'parts/run.js', 'parts/pour.js', 'parts/keys.js', 'parts/precision.js', 'gate/switches.js', 'gate/acts.js', 'gate/film-acts.js', 'gate/twins.js', 'gate/cut-acts.js', 'gate/glow-acts.js', 'gate/shadow-reads.js', 'gate/precision-acts.js', 'gate/buttons.js'];
+test('기여도 분해의 모듈마다 제 이름의 표식이 있고, 표식 하나만 든 산출물도 잡는다', () => {
+  assert.deepEqual(partModules.filter(name => name.startsWith('parts/')).toSorted(), readdirSync(join(map, 'src/cheat/parts')).filter(name => name.endsWith('.js')).map(name => 'parts/' + name).toSorted(), '새 모듈은 이 목록에 넣는다');
+  for (const name of partModules) {
+    const mark = `(globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:${name.split('/')[1].slice(0, -3)}');`;
+    assert.ok(readFileSync(join(map, 'src/cheat', name), 'utf8').split('\n').includes(mark), name);
+    // 묶는 도구는 따옴표와 이름을 바꾼다. 글자 하나만 남아도 걸린다.
+    assert.deepEqual(tainted([['assets/index-1.js', `let a=1;a.add("lq-cheat:${name.split('/')[1].slice(0, -3)}")`], ['assets/other.js', 'let b=2']]), ['assets/index-1.js'], name);
+  }
+  for (const text of ['globalThis.lqParts', 'lqPartsTell', 'lqDevice', '.cheat-row{}']) assert.deepEqual(tainted([['a.js', text]]), ['a.js'], text);
+});
+test('게임의 코드는 치트를 전투 입구의 한 줄에서만 부른다', () => {
+  const real = sources();
+  assert.ok(real.some(([, text]) => text.includes(door)), '치트로 들어가는 줄이 없음');
+  assert.deepEqual(callers(real), []);
+  const entry = 'game-map/src/battle/index.js';
+  assert.deepEqual(callers([[entry, '  ' + door], ['game-map/src/world-real/a.js', '// 치트 빌드의 값'], ['game-map/src/cheat/a.js', "import './gate.js';"]]), []);
+  for (const line of ["import '../cheat/gate/switches.js';", "const all = import.meta.glob('../cheat/*.js');", "new Worker(new URL('../cheat/run.js', import.meta.url));", 'if (globalThis.lqParts) stop();', "import('../cheat/index.js');"]) {
+    assert.equal(callers([['game-map/src/battle/flak.js', line]]).length, 1, line);
+    assert.equal(callers([[entry, line]]).length, 1, line);
+  }
+  assert.equal(callers([['game-map/src/battle/other.js', door]]).length, 1, '같은 줄도 다른 파일에서는 막는다');
 });
 
 test('표는 일부만 돌린 검사를 전체 통과로 적지 않는다', () => {
