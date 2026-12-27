@@ -86,10 +86,12 @@ async function sameSound(engine) {
     await page.evaluate(async () => { setVolume('music', 1); window.player = mountMusicPlayer(document.body, { bounded: true }); await player.soundtrack(); });
     if (await music.dock.isHidden()) await page.locator('.music-key').click();
     const loaded = asked.length, table = [], faults = [], hold = (ok, text) => { if (!ok) faults.push(text); };
-    for (const [i, song] of songs.entries()) {
+    /** 소리 장치의 시계가 벽시계보다 뒤진 시간(초). 녹음하는 동안 이 값이 늘었으면 그 곡만 다시 녹음한다. */
+    const clock = () => page.evaluate(() => performance.now() / 1000 - songContext.currentTime), late = [];
+    for (const [i, song] of songs.entries()) for (let turn = 1; ; turn++) {
       await page.evaluate(() => { window.heard = []; });
       await music.pick(song.title);
-      if (!i) await page.evaluate(async () => {
+      if (!i && turn === 1) await page.evaluate(async () => {
         const { tap, quiet } = songTaps.get(songContext);
         await songContext.audioWorklet.addModule('/tap.js');
         const reader = new AudioWorkletNode(songContext, 'tap');
@@ -97,11 +99,15 @@ async function sameSound(engine) {
         tap.connect(reader); reader.connect(quiet);
       });
       await music.playing(song.title);
-      if (!i) { await page.evaluate(() => { window.heard = []; }); await music.button('restart').click(); await music.playing(song.title); }
+      if (!i || turn > 1) { await page.evaluate(() => { window.heard = []; }); await music.button('restart').click(); await music.playing(song.title); }
+      const began = await clock();
       await sleep(4000);
       await music.seek(song.seconds - 4);
       const next = songs[i + 1]?.title;
-      if (next) await music.playing(next); else { await music.button('mode').click(); await sleep(5500); }
+      // 다음 곡으로 넘어간 뒤 2초를 더 녹음해 앞 곡의 끝까지 담는다. 끝이 잘리면 그 자리에 다음 곡이 담겨 견줄 때 드러난다.
+      if (next) { await music.playing(next); await sleep(2000); } else { if (turn === 1) await music.button('mode').click(); await sleep(5500); }
+      const lag = await clock() - began;
+      if (lag > .02) { late.push(`${song.title} ${lag.toFixed(3)}초`); if (turn < 5) continue; }
       const found = await page.evaluate(async ({ name, folder, skip }) => {
         const parts = heard, rate = songContext.sampleRate; window.heard = null;
         const joined = side => { const all = new Float32Array(parts.length * 128); parts.forEach((part, i) => all.set(part[side], i * 128)); return all; }, played = [joined(0), joined(1)];
@@ -126,20 +132,27 @@ async function sameSound(engine) {
             if (Math.sqrt(yy / win) < 1e-3) { quiet = Math.max(quiet, Math.sqrt(Math.max(0, xx - 2 * xy + yy) / win) * 32768); continue; }
             match = Math.min(match, xy / Math.sqrt(xx * yy)); const gain = 10 * Math.log10(xx / yy); low = Math.min(low, gain); high = Math.max(high, gain);
           }
-          return { match, low, high, quiet, shift };
+          return { match, low, high, quiet, shift, short: Math.max(0, offset + seconds * rate - played[0].length) / rate };
         };
         // 처음 3초는 파일의 1초 자리를 찾아 맨 앞까지 되짚는다. 끝은 파일의 끝 3.25초 앞을 찾아 끝까지 간다.
         const one = seek(rate, 0, Math.min(played[0].length - win, 6 * rate)), start = one.at - rate, tail = known[0].length - Math.round(3.25 * rate), end = seek(tail, 3 * rate, played[0].length - win);
-        return { rate, lead: start / rate, head: follow(Math.max(0, -start), 3, Math.max(0, start), skip), foot: follow(tail, 3, end.at), seconds: decoded.duration, cut: Math.max(0, -start) / rate };
+        const head = follow(Math.max(0, -start), 3, Math.max(0, start), skip), foot = follow(tail, 3, end.at);
+        /** 어긋났으면 0.25초마다 제자리에서 얼마나 밀렸는지 찾는다. 재생이 끊기면 그 뒤가 끊긴 만큼 늦게 나온다. */
+        const slips = (from, offset) => Array.from({ length: 12 }, (_, i) => { const own = offset + i * win, room = played[0].length - win, one = seek(from + i * win, Math.max(0, Math.min(room, own - rate / 2)), Math.max(0, Math.min(room, own + rate / 2))); return `${((one.at - own) / rate * 1000).toFixed(1)}ms(${one.match.toFixed(3)})`; });
+        if (head.match < .99) head.slips = slips(Math.max(0, -start), Math.max(0, start)); if (foot.match < .99) foot.slips = slips(tail, end.at);
+        return { rate, lead: start / rate, head, foot, seconds: decoded.duration, cut: Math.max(0, -start) / rate };
       }, { name: song.audio, folder: FOLDER, skip: near[engine].skip });
       table.push([song.title, found.seconds.toFixed(3), found.head.match.toFixed(5), found.foot.match.toFixed(5), [found.head.low, found.head.high, found.foot.low, found.foot.high].map(v => v.toFixed(2)).join(' '), Math.max(found.head.quiet, found.foot.quiet).toFixed(2), `${found.head.shift.toFixed(2)} ${found.foot.shift.toFixed(2)}`]);
-      for (const [part, { match, low, high, quiet }] of [['처음', found.head], ['끝', found.foot]]) {
-        hold(match > near[engine].match, `${engine} ${song.title} ${part}: 들은 소리가 파일과 다릅니다 ${match}`);
+      for (const [part, { match, low, high, quiet, short, slips }] of [['처음', found.head], ['끝', found.foot]]) {
+        hold(!short, `${engine} ${song.title} ${part}: 녹음이 ${short.toFixed(3)}초 모자랍니다`);
+        hold(match > near[engine].match, `${engine} ${song.title} ${part}: 들은 소리가 파일과 다릅니다 ${match}${slips ? ' 밀린 정도 ' + slips.join(' ') : ''}`);
         hold(quiet < near[engine].step, `${engine} ${song.title} ${part}: 조용한 대목이 16비트 ${quiet}칸만큼 다릅니다`);
         hold(Math.abs(low) < .1 && Math.abs(high) < .1, `${engine} ${song.title} ${part}: 크기가 다릅니다 ${low} ${high}dB`);
       }
       hold(found.cut < .03, `${engine} ${song.title}: 앞이 ${found.cut}초 잘렸습니다`);
+      break;
     }
+    if (late.length) console.log(`${engine}: 소리 장치가 밀려 다시 녹음한 곡 ${late.join(', ')}`);
     assert.deepEqual([loaded, asked.length], [songs.length, songs.length], engine + ': 받은 횟수');
     console.log(`\n${engine}\n| 곡 | 길이(초) | 처음 3초 닮음 | 끝 3초 닮음 | 크기 차(dB, 처음과 끝의 최소·최대) | 조용한 대목의 차이(16비트 칸) | 맞춘 칸(처음, 끝) |\n| --- | --- | --- | --- | --- | --- | --- |\n` + table.map(row => `| ${row.join(' | ')} |`).join('\n'));
     // 한 곡이 어긋나도 끝까지 본 뒤 한꺼번에 알린다.
