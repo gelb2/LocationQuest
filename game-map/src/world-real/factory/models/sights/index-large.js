@@ -9,6 +9,7 @@ import { warMemorial } from './war-memorial.js';
 import { sacOpera } from './sac-opera.js';
 import { sacMusic } from './sac-music.js';
 import { hangaramArt } from './hangaram-art.js';
+import { seoulCalligraphy } from './seoul-calligraphy.js';
 
 export const large = {
   'national-assembly': nationalAssembly,
@@ -20,4 +21,5 @@ export const large = {
   'sac-opera': sacOpera,
   'sac-music': sacMusic,
   'hangaram-art': hangaramArt,
+  'seoul-calligraphy': seoulCalligraphy,
 };
