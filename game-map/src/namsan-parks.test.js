@@ -159,11 +159,14 @@ test('철쭉과 무궁화는 화단 안에 서고 계절이 바뀌어도 위치�
   const [mesh] = group.children;
   try {
     assert.equal(mesh.count, beds.length * 3);
-    const position = mesh.instanceMatrix.array.slice();
+    const position = mesh.instanceMatrix.array.slice(), { colors } = mesh.userData;
+    let repainted = 0;
+    mesh.userData.repainted = () => { repainted++; };
     setSeason('spring');
-    const spring = mesh.instanceColor.array.slice();
+    const spring = colors.slice();
     setSeason('summer');
-    assert.notDeepEqual(mesh.instanceColor.array, spring);
+    assert.notDeepEqual(colors, spring);
+    assert.ok(repainted > 0, '색이 바뀌면 무리를 다시 채우게 한다');
     assert.deepEqual(mesh.instanceMatrix.array, position);
   } finally {
     lifetime.forEach(stop => stop());

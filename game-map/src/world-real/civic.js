@@ -11,7 +11,7 @@ import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { bench } from './pocket-parks.js';
 import { write } from './print-sheet.js';
-import { addBicycle, addPlanter, crowd, dress, panes, seat } from './scenery.js';
+import { addBicycle, addPlanter, crowd, dress, modelled, panes, seat } from './scenery.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
 import { gyeonggangStations } from './stations.js';
 
@@ -676,10 +676,10 @@ const styles = {
 export function assembleCivicFronts(group, fronts, ground, { sheet, prints, unlit, cut, solid, clear, signs, time }) {
   fronts.forEach((plan, index) => {
     if (!plan.look.style) return;
-    const matrix = [seat(plan, () => plan.floor, { lift: 0 })], range = [0, 190];
+    const matrix = [seat(plan, () => plan.floor, { lift: 0 })], name = 'Park piece';
     let built;
     const body = () => built ??= styles[plan.look.style](plan, time);
-    crowd(group, () => body().parts.build(), solid, matrix, { range });
+    crowd(group, () => modelled(body().parts), solid, matrix, { name, derived: true });
     if (ownership.on && plan.look.style === 'terminal') for (const [x, z, tone, turn] of coachesOf(plan)) {
       const parts = new Parts(), at = new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z).premultiply(matrix[0]).multiply(new THREE.Matrix4().makeTranslation(0, 0, 5.6));
       coach(parts, 0, -5.6, tone);
@@ -689,10 +689,10 @@ export function assembleCivicFronts(group, fronts, ground, { sheet, prints, unli
       group.add(mesh);
     }
     // Custom shells already have glazing. Their entrance uses just the opaque inserts.
-    if (!plan.custom) crowd(group, () => panes(body().glassy), clear, matrix, { range, cast: false });
+    if (!plan.custom) crowd(group, () => panes(body().glassy), clear, matrix, { name, cast: false });
     const quads = which => sheet.quads(body().signs.filter(({ print }) => (print === 'letters') === which).map(({ at, size, print }) => ({ at, size, run: [1, 0], box: print === 'notices' ? signs.notices : signs[print][index] })));
-    crowd(group, () => quads(false), prints, matrix, { range, cast: false });
-    if (plan.look.prints.includes('letters')) crowd(group, () => quads(true), cut, matrix, { range, cast: false });
+    crowd(group, () => quads(false), prints, matrix, { name, cast: false });
+    if (plan.look.prints.includes('letters')) crowd(group, () => quads(true), cut, matrix, { name, cast: false });
     // The cloth shows on both sides, mirrored on the back.
     if (plan.look.style === 'portico') crowd(group, () => {
       const at = body().flag, [left, up, w, h] = signs.flag, waves = 9, cloth = Array.from({ length: waves }, (_, part) => {
@@ -700,7 +700,7 @@ export function assembleCivicFronts(group, fronts, ground, { sheet, prints, unli
         return { at: [(from[0] + to[0]) / 2, at[2] - part * .03, (from[1] + to[1]) / 2], run: [(to[0] - from[0]) / size, (to[1] - from[1]) / size], size: [size, 1.2], box: [left + w * part / waves, up, w / waves, h] };
       });
       return sheet.quads(cloth.flatMap(part => [part, { ...part, run: part.run.map(value => -value), box: [part.box[0] + part.box[2], part.box[1], -part.box[2], part.box[3]] }]));
-    }, unlit, matrix, { range });
+    }, unlit, matrix, { name });
   });
 }
 
