@@ -66,6 +66,20 @@ test('스위치를 연 뒤에 생겨 먼저 그려진 물체도 끈다', t => {
   live.set(['effects.grit']);
   assert.equal(listed().includes('Battle grit'), false);
 });
+test('부품을 합친 메쉬는 이름이 같아도 붙어 있는 유닛으로 가른다', t => {
+  const fused = parent => { const made = mesh('Fused', parent); made.material.name = 'Fused steel'; t.after(() => made.removeFromParent()); return made; };
+  const escort = scene.children.find(({ name }) => name === 'Battle escorts') ?? group(), whole = world.enemyGroup.add(group()).children.at(-1), burnt = world.enemyGroup.add(group()).children.at(-1);
+  escort.name = 'Battle escorts'; scene.add(escort);
+  fused(whole); fused(burnt); fused(world.tankRoot); fused(escort);
+  world.crushedWrecks.push({ root: burnt });
+  t.after(() => { world.crushedWrecks.length = 0; for (const each of [escort, whole, burnt]) each.removeFromParent(); });
+  const { switches } = opened(t), live = switches.open();
+  drawn.begin(); drawn.end(); live.counts();
+  const without = id => { live.set([id]); drawn.begin(); drawn.end(); const { hide } = live.counts(); live.set([]); return hide; };
+  assert.equal(without('enemies.foes').enemies, 2, '이름 없는 적 하나와 합친 적 하나');
+  assert.equal(without('enemies.wrecks').wrecks, 1);
+  assert.equal(without('escort.draw').escorts, 1);
+});
 test('적과 부서진 적을 가른다', t => {
   const { switches, listed } = opened(t), live = switches.open(), all = listed().length;
   live.set(['enemies.foes']);
