@@ -211,10 +211,11 @@ npm run unit-factory -- pair "99A식"                # 4. 실물과 나란히 �
 유닛의 그림자는 따로 지은 도형 둘이 드리운다. 규칙과 세모의 상한은 [유닛의 그림자](../design/BATTLE-CANON.md#유닛의-그림자)에 있다. 모형을 고친 기종은 도형을 다시 짓는다. 모형과 도형의 그림자가 가까운 것 4%, 먼 것 12%보다 다르면 [시험](../game-map/src/battle-unit-shades.test.js)이 막는다.
 
 ```sh
-node game-mode/tools/unit-factory/shades/make.mjs kor-k2 kor-lah   # 기종을 적지 않으면 32종을 모두 짓는다
+node game-mode/tools/unit-factory/shades/make.mjs kor-k2 kor-lah   # 적. 기종을 적지 않으면 32종을 모두 짓는다
+node game-mode/tools/unit-factory/shades/own.mjs tank escort       # 내 전차, 호위전차, 강하 컨테이너(pod, door), 부포(무기 id)
 ```
 
-도형은 `src/enemies/shades.json`에 적힌다. 꼭짓점은 1cm 정수이고 넷째 값은 함께 움직이는 무리의 번호다.
+적의 도형은 `src/enemies/shades.json`, 나머지는 `game-map/src/battle/shadow-own.json`에 적힌다. 꼭짓점은 1cm 정수이고 넷째 값은 함께 움직이는 무리의 번호다.
 
 <a id="광주-지도-전투"></a>
 
