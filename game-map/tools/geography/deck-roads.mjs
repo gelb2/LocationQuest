@@ -26,8 +26,10 @@ import { sections, withViaducts } from '../../src/mapped/viaducts.js';
 import { settleWideWater } from '../../src/mapped/water-level.js';
 import { hanBridge, hanBridges } from '../../src/world-real/han-bridges.js';
 import { tileGrounds } from '../../src/world-real/tile-grounds.js';
+import { carryOver, facing, middled } from './deck-middles.mjs';
 
-const step = 3, lane = 3.2, cell = 48, grain = 4;
+// stray: 도로망의 선이 상판의 난간 밖으로 어긋나 적힌 거리(m).
+const step = 3, lane = 3.2, cell = 48, grain = 4, stray = 6;
 const real = new URL('../../src/world-real/', import.meta.url), tiles = new URL('../../public/cities/seoul/tiles/', import.meta.url);
 const json = url => JSON.parse(existsSync(url) ? readFileSync(url) : gunzipSync(readFileSync(new URL(url.href + '.gz'))));
 const index = json(new URL('index.json', tiles)), size = index.grid.size, half = size / 2;
@@ -100,8 +102,9 @@ function waysNear(p, reach) {
   }
   return [...found.values()];
 }
-/** 점을 지나 `d`에 직각인 선이 상판의 테두리와 만나는 양옆의 거리. 구멍은 보지 않는다. */
-function across({ ring }, p, d) {
+/** 점을 지나 `d`에 직각인 선이 상판의 테두리와 만나는 양옆의 거리. 구멍은 보지 않는다. 조각마다 잘려 적힌 상판(`parts`)은 점이 든 것 가운데 가장 먼 쪽을 쓴다. */
+function across({ ring, parts }, p, d) {
+  if (parts) return parts.filter(part => containsPoint(part, p)).map(part => across(part, p, d)).reduce(([a, b], [low, high]) => [Math.min(a, low), Math.max(b, high)], [Infinity, -Infinity]);
   let low = -Infinity, high = Infinity;
   const n = [-d[1], d[0]];
   for (let i = 1; i < ring.length; i++) {
@@ -151,13 +154,13 @@ for (const way of ways) {
         const ground = heightAt(p);
         chosen = !(ground > -Infinity) ? undefined : fit.filter(item => !item.strip && item.y - ground < 2.5);
       }
-      for (const item of chosen ?? []) if (!item.strip) { if (!tally.has(item)) tally.set(item, []); tally.get(item).push({ p, d, length: length / n, order }); }
+      for (const item of chosen ?? []) if (!item.strip) { if (!tally.has(item)) tally.set(item, []); tally.get(item).push({ p, d, length: length / n, order, layer: way.layer }); }
     }
   }
   // 같은 길이 60m 안에서 다시 같은 상판에 놓이면 그 사이도 그 상판의 길이다. 곁에 붙는 연결로의 층 번호가 달라 빠진 자리다.
   for (const [deck, found] of tally) for (let i = found.length - 1; i > 0; i--) {
     const between = walk.slice(found[i - 1].order + 1, found[i].order);
-    if (between.length && between.length * step < 60 && between.every(({ under }) => under.includes(deck))) found.splice(i, 0, ...between.map(({ p, d, length }, k) => ({ p, d, length, order: found[i - 1].order + 1 + k })));
+    if (between.length && between.length * step < 60 && between.every(({ under }) => under.includes(deck))) found.splice(i, 0, ...between.map(({ p, d, length }, k) => ({ p, d, length, order: found[i - 1].order + 1 + k, layer: way.layer })));
   }
   for (const [deck, found] of tally) if (found.length >= 2) deck.ways.push({ way, found, long: found.reduce((sum, { length }) => sum + length, 0) });
 }
@@ -182,36 +185,26 @@ function stretches(deck) {
     }
   }
   for (const { found } of chains.sort((a, b) => b.found.length - a.found.length)) {
-    const rows = found.map(({ p, d }) => {
+    const rows = found.map(({ p, d, layer }) => {
       const plan = hanBridge(deck.key) && surveyed(p, d);
-      if (plan) return { p, d, low: plan.low, high: plan.high, two: false };
+      if (plan) return { p, d, low: plan.low, high: plan.high, two: false, fixed: true };
       let [low, high] = across(deck, p, d);
-      if (!(high - low <= deck.wide * 1.7 + 6)) return undefined;
-      low += foot; high -= foot;
-      // 앞뒤로 이어진 길의 끝은 빼고 나란히 지나는 길만 본다.
-      const met = waysNear(p, 40).filter(({ way, side, away, d: e }) => carried.has(way) && away - Math.abs(side) < .5 && Math.abs(d[0] * e[0] + d[1] * e[1]) > .8).map(({ way, side, d: e }) => { const same = d[0] * e[0] + d[1] * e[1] > 0; return { way, same, at: same ? -side : side }; }).filter(({ at }) => at > low - 1 && at < high + 1);
-      const two = met.some(({ way, same }) => !way.oneway || !same);
-      let split;
-      if (two && met.every(({ way }) => way.oneway)) {
-        const middle = parting(low, high, met.filter(({ same }) => same).map(({ way }) => way), met.filter(({ same }) => !same).map(({ way }) => way));
-        // 가운데에서 1m 넘게 치우친 중앙선이면 두 방향을 따로 긋는다.
-        if (Math.abs(middle - (low + high) / 2) > 1 && middle > low + 2.8 && middle < high - 2.8) split = middle;
-      }
-      return { p, d, low: split ?? low, high, two: two && split === undefined };
+      const broad = !(high > low && high - low <= deck.wide * 1.7 + 6), edge = ({ way, at }) => carried.has(way) && at > low - 1 && at < high + 1 || way.over && way.layer === layer && !way.link && at > low - stray && at < high + stray && !over([p[0] - d[1] * at, p[1] + d[0] * at]).length;
+      // 앞뒤로 이어진 길의 끝은 빼고 나란히 지나는 길만 본다. 갓길을 지나는 선과, 도로망이 어긋나 난간 밖에 적힌 선도 이 상판에 실린 길이다.
+      const met = waysNear(p, 40).filter(({ side, away, d: e }) => away - Math.abs(side) < .5 && Math.abs(d[0] * e[0] + d[1] * e[1]) > .8).map(({ way, side, d: e }) => { const same = d[0] * e[0] + d[1] * e[1] > 0; return { way, same, at: same ? -side : side }; }).filter(edge);
+      const two = met.some(({ way, same }) => !way.oneway || !same), apart = two && met.every(({ way }) => way.oneway), main = same => { const all = met.filter(item => item.same === same), through = all.filter(({ way }) => !way.link); return through.length ? through : all; };
+      // 두 방향의 본선 사이. 왼쪽 방향의 가장 오른쪽 길과 이쪽 방향의 가장 왼쪽 길 가운데다.
+      const theirs = Math.max(...main(false).map(({ at }) => at)), ours = Math.min(...main(true).map(({ at }) => at)), mid = apart ? (theirs + ours) / 2 : 0;
+      // 두 본선이 엇갈려 지나는 자리에는 가운데가 없다.
+      if (apart && theirs > ours + 2) return undefined;
+      const share = apart ? parting(0, 1, met.filter(({ same }) => same).map(({ way }) => way), met.filter(({ same }) => !same).map(({ way }) => way)) : .5;
+      return { p, d, two, mid, share, ...!broad && { low: low + foot, high: high - foot } };
     });
-    // 연결로가 붙어 상판이 넓게 재어진 구간은 앞뒤의 폭을 이어 쓴다.
-    for (let i = 1; i < rows.length; i++) {
-      if (rows[i] || !rows[i - 1]) continue;
-      let to = i;
-      while (to < rows.length && !rows[to]) to++;
-      const [a, b] = [rows[i - 1], rows[to]], gap = b && Math.hypot(b.p[0] - a.p[0], b.p[1] - a.p[1]);
-      if (b && gap < 70 && gap < step * 1.6 * (to - i + 1) && a.two === b.two && Math.abs(a.low - b.low) < 3 && Math.abs(a.high - b.high) < 3) for (let k = i; k < to; k++) { const t = (k - i + 1) / (to - i + 1); rows[k] = { ...found[k], low: a.low + (b.low - a.low) * t, high: a.high + (b.high - a.high) * t, two: a.two }; }
-      i = to;
-    }
+    const lined = middled(rows);
     let run = [];
     const flush = () => {
       if (run.length > 2) {
-        const widths = run.map(({ low, high }) => high - low).sort((a, b) => a - b), width = widths[widths.length >> 1], points = run.map(({ p, d, low, high }) => [p[0] - d[1] * (low + high) / 2, p[1] + d[0] * (low + high) / 2]);
+        const widths = run.map(({ low, high }) => high - low).sort((a, b) => a - b), width = widths[widths.length >> 1], middles = run.map(({ low, high, left, center }) => center ?? (left ? low + width / 2 : (low + high) / 2)), points = run.map(({ p, d }, i) => [p[0] - d[1] * middles[i], p[1] + d[0] * middles[i]]);
         let smooth = points;
         for (let turn = 0; turn < 3; turn++) smooth = smooth.map((p, i) => i && i < smooth.length - 1 ? [0, 1].map(axis => (smooth[i - 1][axis] + p[axis] + smooth[i + 1][axis]) / 3) : p);
         const path = simplify(smooth, .12);
@@ -219,20 +212,32 @@ function stretches(deck) {
       }
       run = [];
     };
-    for (const row of rows) {
+    for (const row of [...lined, undefined, ...facing(lined)]) {
       const center = row && [row.p[0] - row.d[1] * (row.low + row.high) / 2, row.p[1] + row.d[0] * (row.low + row.high) / 2];
       if (!row || row.high - row.low < 2.8 || covered(center, found)) { flush(); continue; }
       // 폭이 조금씩 바뀌는 상판도 한 줄기 안에서는 가장 좁은 곳과 가장 넓은 곳이 가깝게 끊는다. 줄기는 한 폭으로 그려 좁은 곳에서 난간을 넘는다.
       // 폭만 달라 끊은 줄기는 앞 줄기의 끝에서 다시 시작한다. 다음 점에서 시작하면 짚는 간격(3m)만큼 차선이 빈다.
       if (run.length) {
-        const a = run.at(-1), wide = row.high - row.low, widths = run.map(({ low, high }) => high - low), most = Math.max(wide, ...widths), least = Math.min(wide, ...widths), apart = a.two !== row.two || Math.hypot(row.p[0] - a.p[0], row.p[1] - a.p[1]) > step * 2;
-        if (apart || most - least > Math.max(.9, least * .16)) { const kept = run.length > 2 && !apart; flush(); if (kept) run.push({ ...a, low: (a.low + a.high - wide) / 2, high: (a.low + a.high + wide) / 2 }); }
+        const a = run.at(-1), wide = row.high - row.low, widths = run.map(({ low, high }) => high - low), most = Math.max(wide, ...widths), least = Math.min(wide, ...widths), apart = Math.hypot(row.p[0] - a.p[0], row.p[1] - a.p[1]) > step * 2;
+        if (apart || a.two !== row.two || most - least > Math.max(.9, least * .16)) { const kept = run.length > 2 && !apart && carryOver(a, row); flush(); if (kept) run.push(kept); }
       }
       run.push(row);
     }
     flush();
   }
-  return made;
+  return untangled(made);
+}
+/** 긴 줄기와 20도 넘게 어긋나 엇갈리는 짧은 줄기를 뺀다. 여러 갈래가 얽힌 자리에 남은 토막이다. */
+function untangled(made) {
+  const crossing = (p, q) => p.path.slice(1).some((b, i) => q.path.slice(1).some((d, k) => {
+    const a = p.path[i], c = q.path[k], [ux, uz, vx, vz] = [b[0] - a[0], b[1] - a[1], d[0] - c[0], d[1] - c[1]], turn = ux * vz - uz * vx;
+    if (Math.abs(turn) < Math.sin(Math.PI / 9) * Math.hypot(ux, uz) * Math.hypot(vx, vz)) return false;
+    const t = ((c[0] - a[0]) * vz - (c[1] - a[1]) * vx) / turn, s = ((c[0] - a[0]) * uz - (c[1] - a[1]) * ux) / turn;
+    return t >= 0 && t <= 1 && s >= 0 && s <= 1;
+  }));
+  const kept = [];
+  for (const line of made.toSorted((a, b) => long(b.path) - long(a.path))) if (!kept.some(other => crossing(line, other))) kept.push(line);
+  return made.filter(line => kept.includes(line));
 }
 function simplify(points, most) {
   if (points.length < 3) return points;
@@ -252,17 +257,49 @@ const spill = (deck, list) => list.reduce((sum, { widthM, path }) => {
 /** 줄기가 칠하는 넓이(m²). 0.8m 격자로 세지 않고 줄기의 길이와 폭으로 어림한다. */
 const painted = list => list.reduce((sum, { widthM, path }) => sum + widthM * long(path), 0);
 
-const out = {}, own = id => out[id] ??= {}, report = [];
+/** 여러 조각에 잘려 적힌 상판을 하나로 잇는다. 따로 재면 잘린 끝에서 폭과 중앙선이 달라진다. */
+function whole(parts) {
+  if (parts.length === 1) return parts[0];
+  const ways = new Map();
+  for (const { way, found } of parts.flatMap(part => part.ways)) { const own = ways.get(way) ?? ways.set(way, new Map()).get(way); for (const item of found) own.set(item.order, item); }
+  const area = ({ ring }) => Math.abs(ring.slice(1).reduce((sum, [x, z], i) => sum + ring[i][0] * z - x * ring[i][1], 0));
+  return { ...parts.toSorted((a, b) => area(b) - area(a))[0], parts, ways: [...ways].map(([way, own]) => ({ way, found: [...own.values()].sort((a, b) => a.order - b.order) })).map(row => ({ ...row, long: row.found.reduce((sum, { length }) => sum + length, 0) })) };
+}
+/** 줄기에서 그 조각의 상판 안에 놓인 부분. 어느 조각에도 들지 않는 자리는 첫 조각이 맡는다. */
+function within(part, parts, lines) {
+  if (parts.length === 1) return lines;
+  return lines.flatMap(({ path, ...line }) => {
+    const pieces = [];
+    let run;
+    for (let i = 1; i < path.length; i++) {
+      const [a, b] = [path[i - 1], path[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)), at = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      for (let k = 0; k < n; k++) {
+        const p = at((k + .5) / n);
+        if (!containsPoint(part, p) && !(part === parts[0] && !parts.some(other => containsPoint(other, p)))) { run = undefined; continue; }
+        if (!run) pieces.push(run = [at(k / n)]);
+        run.push(at((k + 1) / n));
+      }
+    }
+    return pieces.map(piece => ({ ...line, path: simplify(piece, .02) }));
+  });
+}
+
+const out = {}, own = id => out[id] ??= {}, report = [], split = Map.groupBy(decks, ({ key }) => key);
 // 연결로가 여럿 붙은 상판은 폭이 들쭉날쭉해 잔 토막이 난다. 칠하는 넓이가 4분의 1도 늘지 않으면 기존 줄기를 쓴다.
-for (const deck of decks) {
-  const { ox, oz } = city.get(deck.tile), old = deckMarks(deck.deck.middles).map(({ widthM, path }) => ({ widthM, path: path.map(([x, z]) => [x + ox, z + oz]) })), made = stretches(deck), before = painted(old), after = painted(made), over = [old, made].map(list => spill(deck, list));
+for (const parts of split.values()) {
+  const deck = whole(parts), made = stretches(deck), olds = parts.map(part => { const { ox, oz } = city.get(part.tile); return deckMarks(part.deck.middles).map(({ widthM, path }) => ({ widthM, path: path.map(([x, z]) => [x + ox, z + oz]) })); });
+  const news = parts.map(part => within(part, parts, made)), count = (of, lists) => lists.map((list, i) => of(list, parts[i])), sum = list => list.reduce((a, b) => a + b, 0);
+  const [before, after] = [olds, news].map(lists => count(painted, lists)), over = [olds, news].map(lists => count((list, part) => spill(part, list), lists)), pieces = [olds, news].map(lists => lists.map(({ length }) => length));
   // 기존 줄기가 난간을 넘으면 넓이가 조금 줄어도 새 줄기를 쓴다.
-  const use = after > before * 1.1 + 10 && !(made.length > old.length * 3 && after < before * 1.25) || over[0] > over[1] + 10 && after > before * .75;
-  deck.lines = use ? made : old;
-  deck.made = use;
-  // 겹쳐 적힌 상판에는 차선을 다시 긋지 않는다.
-  if (deck.lines.length) for (const twin of deck.twins) (own(deck.tile).marks ??= {})[twin] = [];
-  report.push({ key: deck.key, tile: deck.tile, name: deck.name, wide: deck.wide, area: Math.round(Math.abs(deck.ring.reduce((sum, p, i, all) => { const q = all[(i + 1) % all.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2), ways: deck.ways.map(({ way, long }) => `${way.id}/${way.over ? way.layer : '땅'}/${Math.round(long)}`), before: Math.round(before), after: Math.round(after), spill: over.map(Math.round), use });
+  const better = pick => { const [a, b, c, d, n, m] = [before, after, ...over, ...pieces].map(pick); return b > a * 1.1 + 10 && !(m > n * 3 && b < a * 1.25) || c > d + 10 && b > a * .75; }, all = better(sum);
+  parts.forEach((part, i) => {
+    const old = olds[i], fresh = news[i], use = all || better(list => list[i]);
+    part.lines = use ? fresh : old;
+    part.made = use;
+    // 겹쳐 적힌 상판에는 차선을 다시 긋지 않는다.
+    if (part.lines.length) for (const twin of part.twins) (own(part.tile).marks ??= {})[twin] = [];
+    report.push({ key: part.key, tile: part.tile, name: part.name, wide: part.wide, area: Math.round(Math.abs(part.ring.reduce((sum, p, i, all) => { const q = all[(i + 1) % all.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2), ways: part.ways.map(({ way, long }) => `${way.id}/${way.over ? way.layer : '땅'}/${Math.round(long)}`), before: Math.round(before[i]), after: Math.round(after[i]), spill: over.map(list => Math.round(list[i])), use });
+  });
 }
 // 조각 경계에 걸친 상판은 두 조각에 다 적혀 있다. 이웃 조각도 같은 자리에 긋는 차선은 그 자리가 속한 조각만 그린다.
 const lineAt = new Map();
