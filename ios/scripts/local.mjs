@@ -4,8 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ios } from '../../scripts/app-name.mjs';
 
-export const root = fileURLToPath(new URL('../../', import.meta.url)), own = join(root, '.local-data/ios'), web = join(own, 'web'), app = 'com.gelb2.locationquest.validation';
+export const root = fileURLToPath(new URL('../../', import.meta.url)), own = join(root, '.local-data/ios'), web = join(own, 'web'), app = ios.trial.id;
 export const run = (tool, args, options = {}) => execFileSync(tool, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28, ...options });
 /** { team, devices: { iphone, ipad } } */
 export const local = () => JSON.parse(readFileSync(join(own, 'local.json')));
