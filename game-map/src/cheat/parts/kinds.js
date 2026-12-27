@@ -125,6 +125,7 @@ const listed = [
   { id: 'shadowRead.none', name: '그림자 읽기 모두 빼기, 안개 포함 (화소 셰이더)', acts: ['shadowRead', 'shadowNone'] },
   { id: 'shadowRead.facing', name: '해를 등진 면의 그림자 읽기 건너뛰기, 화면 같음 (화소 셰이더)', acts: ['shadowRead', 'shadowFacing'] },
   { id: 'cheap.walls', name: '벽을 한 가지 색으로', cheap: ['walls'] },
+  { id: 'cheap.buildings', name: '벽, 지붕, 명소, 무너진 벽을 한 가지 색으로(가리는 자리는 그대로)', cheap: ['walls', 'roofs', 'named', 'ruins'] },
   { id: 'cheap.ground', name: '땅을 한 가지 색으로', cheap: ['ground'] },
   { id: 'cheap.water', name: '물을 한 가지 색으로', cheap: ['water'] },
   // 아래는 그리는 것은 그대로 두고 셰이더 글의 한 부분만 뺀다(gate/glow-acts.js, gate/cut-acts.js). `apart` 는 함께 켜면 안 되는 종류와 일이다.
