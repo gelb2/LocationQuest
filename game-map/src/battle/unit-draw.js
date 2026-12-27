@@ -19,7 +19,7 @@ const lowest = -15;
 /** 게임의 값이다. 치트 검증판이 하나씩 끈다. `wrecks` 와 `enemies` 는 잔해와 살아 있는 적을 묶어 그릴지, `rest` 는 묶은 잔해가 멈추면 그림자를 사본에 한 번만 얹을지(battle/shadow.js),
  * `spare` 는 화면에 닿지 않는 그림자를 뺄지, `hidden` 은 그리지 않을 쪽이다. `resting` 은 그림자가 쉬는 잔해의 수다. */
 export const unitDraw = { wrecks: true, enemies: true, rest: true, spare: true, resting: 0, hidden: { enemies: false, wrecks: false, wreckShadows: false } };
-/** 잔해의 그림자를 사본에 얹어 두어도 되는 동안. 사본은 1초에 한 번까지만 새로 그리므로 가라앉기 1.1초 전에 뺀다. */
+/** 잔해의 그림자를 사본에 얹어 두어도 되는 동안. 빠진 자리는 사본에서 0.2초 안에 지우므로, 가라앉기 전에 지워지도록 1.1초 앞서 뺀다. */
 export const lies = ({ crashed, age, holdDur }) => crashed && age < holdDur - 1.1;
 
 /** `rows` 는 모든 기종의 사본 수, `among` 은 사본을 세우는 무리, `burning` 은 부서진 적의 목록이다. */
@@ -32,9 +32,9 @@ export function openUnitDraw({ rows, among, burning, lifetime }) {
   // 자리는 셰이더가 옮기고 무리의 행렬은 하나를 함께 쓴다.
   group.updateMatrixWorld = () => {};
   lifetime.defer(() => group.removeFromParent());
-  const kinds = [], eye = sightOf(), sky = sightOf(), at = new T.Vector3(), fall = new T.Vector3(), sweep = new Float64Array(3);
+  const kinds = [], eye = sightOf(), sky = sightOf(), nook = sightOf(), at = new T.Vector3(), fall = new T.Vector3(), sweep = new Float64Array(3);
   stand(bars.mesh, 'Enemies bars', unitLayer);
-  let taken = 0, shift = false, busy = false, lost = false, last = 0, passed = 0;
+  let taken = 0, shift = false, busy = false, last = 0, passed = 0, casts;
 
   /** 단계 하나의 [평소, 바꾸는 동안] 목록. */
   const pairOf = capacity => [make(capacity), make(capacity)];
@@ -64,7 +64,7 @@ export function openUnitDraw({ rows, among, burning, lifetime }) {
       root.traverse(object => { if (object.isMesh && !drawn.has(object) && !object.userData.lodOutgoing && !object.userData.isHitProxy && object.parent !== hpGroup) extras.push(object); });
       spares ??= sparesOf(own, { bones, links, balls }, extras);
       Object.assign(root, { still: false, grouped: false, unseen: false, lies: false, extras: extras.map(() => nothing) });
-      return { copy, root, hpGroup, turret: turretGrp, wheel: wheels?.[0], bones: own, lead: copy.twinOf(lead.mesh), parts, extras, held: placeRoom(), place: placeOf(own), calm: 0, row: taken++, state: alone, burnt: false, shown: false, laid: false, fresh: false };
+      return { copy, root, hpGroup, turret: turretGrp, wheel: wheels?.[0], bones: own, lead: copy.twinOf(lead.mesh), parts, extras, held: placeRoom(), place: placeOf(own), calm: 0, row: taken++, state: alone, burnt: false, shown: false, laid: false, fresh: false, spot: new Float64Array(6) };
     });
     const kind = { units, live, wreck, shade, still, newly, lists: [...live.flat(), ...wreck.flat()], balls, ...spares, bar, busy: false };
     kinds.push(kind);
@@ -98,7 +98,7 @@ export function openUnitDraw({ rows, among, burning, lifetime }) {
   function lay(unit, laid) {
     if (laid === unit.laid) return;
     unit.laid = unit.fresh = laid;
-    if (!laid) lost = true;
+    if (laid) unit.spot.set(unit.place.bounds); else casts?.clear(unit.spot);
   }
   /** 자리를 표에 옮긴다. 쉬는 잔해는 단계를 바꾸는 정도만 옮긴다. */
   function write(unit, kind) {
@@ -180,6 +180,7 @@ export function openUnitDraw({ rows, among, burning, lifetime }) {
       const wanted = unitDraw.wrecks || unitDraw.enemies;
       if (!wanted && !busy) return;
       busy = wanted;
+      casts = shadows;
       camera.updateMatrixWorld();
       eye.take(camera);
       passed = now - last; last = now;
@@ -190,11 +191,11 @@ export function openUnitDraw({ rows, among, burning, lifetime }) {
       for (let i = 0; i < kinds.length; i++) gather(kinds[i], camera);
       bars.end();
       table.send();
-      if (lost) { lost = false; shadows.owe(); }
     },
-    /** 해의 카메라에 드는 기체만 그림자를 드리운다. 그림자를 그리기 직전에 부른다. `redrawn` 이면 서 있는 그림자부터 새로 그리므로 멈춘 잔해도 모두 다시 얹는다. */
-    shade(camera, redrawn, shadows) {
+    /** 해의 카메라에 드는 기체만 그림자를 드리운다. 그림자를 그리기 직전에 부른다. `redrawn` 이면 서 있는 그림자부터 새로 그리므로 멈춘 잔해도 모두 다시 얹는다. `patch` 는 네모 하나만 다시 그릴 때 그 네모의 카메라다. 그때는 네모에 걸친 멈춘 잔해를 다시 얹는다. */
+    shade(camera, redrawn, shadows, patch) {
       sky.take(camera);
+      if (patch) nook.take(patch);
       fall.setFromMatrixColumn(camera.matrixWorld, 2).negate().normalize();
       const { wreckShadows } = unitDraw.hidden;
       for (let i = 0; i < kinds.length; i++) {
@@ -203,11 +204,13 @@ export function openUnitDraw({ rows, among, burning, lifetime }) {
         empty(shade); empty(still); empty(newly);
         for (let k = 0; k < units.length; k++) {
           const unit = units[k], { shown, laid, fresh, row, copy, place: { bounds } } = unit;
-          if (!shown || unit.burnt && wreckShadows || laid && !redrawn && !fresh) continue;
+          if (!shown || unit.burnt && wreckShadows) continue;
+          const again = redrawn || !fresh;
+          if (laid && again && !redrawn && !(patch && unitInSight(unit, nook))) continue;
           // 그리는 끝 밖에 있던 잔해는 돌아온 장에 얹는다.
           unit.fresh = laid && copy.level >= rules.wreck.gone;
           if (copy.level >= rules.wreck.gone || !unitInSight(unit, sky) || !laid && !reaches(unit)) continue;
-          enter(!laid ? shade : redrawn ? still : newly, row, 0, bounds);
+          enter(!laid ? shade : again ? still : newly, row, 0, bounds);
         }
         settle(shade); settle(still); settle(newly);
         if (newly.count) for (let k = 0; k < newly.meshes.length; k++) shadows.lay(newly.meshes[k]);
