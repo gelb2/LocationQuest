@@ -292,6 +292,7 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 보임 0
 # 장면 Mesh Battle grit 보임 0
 # 장면 Mesh Battle flames 보임 0
@@ -417,6 +418,7 @@ battle/shadow unitShadows().moved()
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
 # 장면 Mesh Battle flames 숨음 0
@@ -659,6 +661,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
 # 장면 Mesh Battle flames 숨음 0
@@ -767,6 +770,7 @@ battle/presence battlePresence().settle()
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
 # 장면 Mesh Battle flames 숨음 0
@@ -1503,6 +1507,7 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
 # 장면 Mesh Battle flames 숨음 0
@@ -2128,6 +2133,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
 # 장면 Mesh Battle flames 숨음 0
@@ -2827,6 +2833,7 @@ battle/armory-state armory.flush()
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
 # 장면 Mesh Battle flames 숨음 0
@@ -3020,6 +3027,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
 # 장면 Mesh Battle flames 숨음 0
@@ -3329,6 +3337,7 @@ undefined
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
 # 장면 Mesh Battle flames 숨음 0
@@ -4799,6 +4808,7 @@ battle/breach-hud mountBreach().draw()
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
 # 장면 Mesh Battle flames 숨음 0
@@ -5419,6 +5429,7 @@ battle/escort openEscort().step(0.0233)
 # 장면 Group Battle escorts 숨음 11
 # 장면 Group  숨음 0
 # 장면 Group Unit draws 보임 1
+# 장면 Group Unit impostors 보임 1
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
 # 장면 Mesh Battle flames 숨음 0

@@ -3,11 +3,11 @@
 // 방향의 수와 칸의 화소는 `rule`(shared/draw-rules.js 의 `pictures`)에서 받는다.
 import * as T from 'three';
 import { packCards, packsCards } from '../pictures/pack.js';
-import { halfPicture } from '../pictures/astc-rgba.js';
+import { halfPicture, keepThin } from '../pictures/astc-rgba.js';
 import { columns, cropCells, layPage, lopsided, pageWidth, shelve } from './page.js';
 import { cardPaint, cardShape, stride } from './paint.js';
 import { openStudio } from './shoot.js';
-import { aimOf, pick, sourceOf, spans, viewsOf } from './views.js';
+import { aimOf, beside, pick, sourceOf, spans, viewsOf } from './views.js';
 
 /** 줄이는 단계의 수. 80화소로 찍은 것이 20화소가 될 때까지다. */
 const steps = 3;
@@ -27,16 +27,18 @@ function blankPicture(width, height, count, packed) {
 /** GPU 에서 차지하는 바이트. */
 const bytesOf = ({ mipmaps }, packed) => mipmaps.reduce((sum, { width, height }) => sum + width * height * (packed ? 1 : 4), 0);
 
-/** `size` 는 그림의 가로와 세로, `capacity` 는 한 장에 그리는 그림판의 수, `name` 은 'Impostor 종류 종류' 꼴의 메시 이름(조건 검사가 읽는다), `paint` 는 빛을 받는 새 재질이다. `relief` 는 깊이·불빛·잔해의 자국을 담는 셋째 그림, `shift` 와 `lift` 는 paint.js 에 적은 값이다. */
-export function openCards({ renderer, lifetime, rule, size: [width, height], capacity, layer, name, paint, relief = true, shift, lift }) {
+/** `size` 는 그림의 가로와 세로, `capacity` 는 한 장에 그리는 그림판의 수, `name` 은 'Impostor 종류 종류' 꼴의 메시 이름(조건 검사가 읽는다), `paint` 는 빛을 받는 새 재질이다. `relief` 는 깊이·불빛·잔해의 자국을 담는 셋째 그림, `shift`, `again`, `snap`, `lift` 는 paint.js 에 적은 값이다. `turn` 은 찍는 일을 잘게 나눠 받는 로딩의 줄(battle 의 prepare)이다. */
+export function openCards({ renderer, lifetime, rule, size: [width, height], capacity, layer, name, paint, relief = true, shift, again, snap, lift, turn = work => work() }) {
   const packed = packsCards(), free = columns(width, height), pieces = [], own = each => { lifetime.defer(() => each.dispose()); return each; };
   const colour = own(blankPicture(width, height, steps, packed)), surface = own(blankPicture(width, height, steps, packed)), low = relief && own(blankPicture(width / 2, height / 2, steps - 1, packed));
-  const { shape, rows } = cardShape(capacity), { array } = rows, mesh = new T.Mesh(own(shape), own(cardPaint(paint, { colour, surface, relief: low }, { shift, lift })));
+  const { shape, rows } = cardShape(capacity), { array } = rows, mesh = new T.Mesh(own(shape), own(cardPaint(paint, { colour, surface, relief: low }, { shift, again, snap, lift })));
   mesh.name = name; mesh.visible = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
   mesh.layers.set(layer);
   for (const each of [colour, surface, low]) if (each) renderer.initTexture(each);
-  let studio, count = 0, dots = 1;
-  lifetime.defer(() => studio?.close());
+  let studio, line = Promise.resolve(), closed = false, count = 0, dots = 1;
+  lifetime.defer(() => { closed = true; studio?.close(); studio = undefined; });
+  /** 찍는 자리가 하나뿐이라 조각은 차례로 찍는다. 읽기와 압축은 다음 조각을 찍는 동안 이어진다. */
+  function inLine(work) { const mine = line.then(work); line = mine.catch(() => {}); return mine; }
 
   /** 한 쪽을 단계마다 제자리에 올린다. */
   function send(picture, mipmaps, x, y) {
@@ -48,9 +50,10 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
   }
   /** 쪽 하나를 줄인 단계까지 만든다. 압축은 작업 스레드가 한다. */
   async function smaller(pixels, w, h, count, options) {
+    if (options.thin) keepThin(pixels, w, h);
     if (packed) return packCards(pixels, w, h, options);
     const levels = [{ data: pixels, width: w, height: h }];
-    while (levels.length < count) { const { data, width: a, height: b } = levels.at(-1); levels.push({ data: halfPicture(data, a, b), width: a >> 1, height: b >> 1 }); }
+    while (levels.length < count) { const { data, width: a, height: b } = levels.at(-1); const half = halfPicture(data, a, b); levels.push({ data: options.thin ? keepThin(half, a >> 1, b >> 1) : half, width: a >> 1, height: b >> 1 }); }
     return levels;
   }
 
@@ -72,28 +75,39 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
       }
       const centre = box.getCenter(new T.Vector3()), reach = box.getSize(new T.Vector3()).length() / 2, views = viewsOf(rule, spans[sky ? 'air' : 'ground']), every = Array.from({ length: views.count }, (_, i) => i);
       const room = Math.ceil(cell * 1.6 / 8) * 8, scale = Math.min(cell / length, (room - 4) / 2 / reach), asked = every.filter(i => sourceOf(views, { spins }, i) === i);
-      if (studio?.room !== room) { studio?.close(); studio = openStudio(renderer, room); }
-      const film = await studio.take({ meshes, burnt, centre, reach, views, asked, scale }), same = !spins && lopsided(film, views, room, film.at) < alike, sources = every.map(i => sourceOf(views, { same, spins }, i));
-      const rects = cropCells(film, asked.filter(i => sources[i] === i), room), tall = shelve(rects), page = layPage(film, rects, tall, relief), at = free.take(tall);
-      if (!at) return;
-      const [a, b, c] = await Promise.all([smaller(page.color, pageWidth, tall, steps, { alpha: true }), smaller(page.surface, pageWidth, tall, steps, { separate: [2, 3] }), relief && smaller(page.relief, pageWidth / 2, tall / 2, steps - 1, { separate: [0, 1] })]);
+      const film = await inLine(() => {
+        if (closed) return;
+        if (studio?.room !== room) { studio?.close(); studio = openStudio(renderer, room); }
+        return studio.take({ meshes, burnt, centre, reach, views, asked, scale }, turn);
+      });
+      await film?.read;
+      if (closed || !film) return;
+      const { sources, same, rects, tall, page } = await turn(() => {
+        const same = !spins && lopsided(film, views, room, film.at) < alike, sources = every.map(i => sourceOf(views, { same, spins }, i)), rects = cropCells(film, asked.filter(i => sources[i] === i), room), tall = shelve(rects);
+        return { same, sources, rects, tall, page: layPage(film, rects, tall, relief) };
+      });
+      const [a, b, c] = await Promise.all([smaller(page.color, pageWidth, tall, steps, { alpha: true, thin: true }), smaller(page.surface, pageWidth, tall, steps, { separate: [2, 3] }), relief && smaller(page.relief, pageWidth / 2, tall / 2, steps - 1, { separate: [0, 1] })]);
       if (!a || !b || relief && !c) return;
-      send(colour, a, at.x, at.y); send(surface, b, at.x, at.y);
-      if (relief) send(low, c, at.x / 2, at.y / 2);
-      // 방향마다 셰이더에 넘길 값: 그림에서의 네모, 판의 자리와 반 크기, 찍은 방향, 앞으로 당길 거리(아래, 위)와 반지름, 뒤집기.
-      const cells = new Float32Array(views.count * 16), aimed = [0, 0, 0, 0], half = room / scale / 2, places = new Map(rects.map(rect => [rect.index, rect]));
-      for (const index of every) {
-        const source = sources[index], flip = same && source !== index, { x, y, w, h, u, v, near: [lowNear, highNear] } = places.get(source);
-        cells.set([
-          (at.x + u) / width, (at.y + v) / height, w / width, h / height,
-          (x + w / 2) / scale - half, (y + h / 2) / scale - half, w / 2 / scale, h / 2 / scale,
-          ...aimOf(views, flip ? source : index, aimed), lowNear * 2 - 1, highNear * 2 - 1, reach, flip ? -1 : 1,
-        ], index * 16);
-      }
-      return pieces.push({ centre, reach, views, cells, dense: scale, shots: rects.length, tall }) - 1;
+      return turn(() => {
+        const at = !closed && free.take(tall);
+        if (!at) return;
+        send(colour, a, at.x, at.y); send(surface, b, at.x, at.y);
+        if (relief) send(low, c, at.x / 2, at.y / 2);
+        // 방향마다 셰이더에 넘길 값: 그림에서의 네모, 판의 자리와 반 크기, 찍은 방향, 앞으로 당길 거리(아래, 위)와 반지름, 뒤집기.
+        const cells = new Float32Array(views.count * 16), aimed = [0, 0, 0, 0], half = room / scale / 2, places = new Map(rects.map(rect => [rect.index, rect]));
+        for (const index of every) {
+          const source = sources[index], flip = same && source !== index, { x, y, w, h, u, v, near: [lowNear, highNear] } = places.get(source);
+          cells.set([
+            (at.x + u) / width, (at.y + v) / height, w / width, h / height,
+            (x + w / 2) / scale - half, (y + h / 2) / scale - half, w / 2 / scale, h / 2 / scale,
+            ...aimOf(views, flip ? source : index, aimed), lowNear * 2 - 1, highNear * 2 - 1, reach, flip ? -1 : 1,
+          ], index * 16);
+        }
+        return pieces.push({ centre, reach, views, cells, dense: scale, shots: rects.length, tall }) - 1;
+      });
     },
-    /** 다 찍었으면 필름과 찍는 재질을 놓는다. */
-    done() { studio?.close(); studio = undefined; },
+    /** 앞서 부른 것을 다 찍으면 필름과 찍는 재질을 놓는다. */
+    done: () => inLine(() => { studio?.close(); studio = undefined; }),
 
     /** 한 장의 자리를 적기 시작한다. `camera` 는 본 화면의 카메라, `scale` 은 1m가 1m 앞에서 차지하는 그림 화소(shared/draw-rules.js 의 `pixelScale`)다. */
     begin(camera, scale) {
@@ -101,8 +115,8 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
       count = 0;
       lens.setFromProjectionMatrix(aim.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       eye.setFromMatrixPosition(camera.matrixWorld);
-      mesh.matrix.makeTranslation(eye.x, eye.y, eye.z);
-      mesh.matrixWorldNeedsUpdate = true;
+      // 장면의 행렬은 이미 맞춘 뒤라 여기서 바로 적는다. 메시는 옮기지 않은 무리 아래에만 둔다.
+      mesh.matrixWorld.copy(mesh.matrix.makeTranslation(eye.x, eye.y, eye.z));
       origin.copy(eye); bound.makeEmpty();
     },
     /** 조각 `id` 를 `matrix`(조각에서 장면으로)에 놓는다. 화면 밖이거나 자리가 없으면 놓지 않고 false 를 준다.
@@ -114,12 +128,13 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
       ball.center.copy(centre).applyMatrix4(matrix); ball.radius = reach * grown;
       if (!lens.intersectsSphere(ball)) return false;
       near.copy(eye).applyMatrix4(step.copy(matrix).invert()).sub(centre);
-      const from = pick(views, near.x, near.y, near.z) * 16, at = count++ * stride;
+      const index = pick(views, near.x, near.y, near.z), from = index * 16, other = beside(views, index, near.x, near.y, near.z) * 16, at = count++ * stride;
       spot.copy(ball.center).sub(origin);
       for (let row = 0; row < 3; row++) { array[at + row * 4] = m[row]; array[at + row * 4 + 1] = m[row + 4]; array[at + row * 4 + 2] = m[row + 8]; }
       array[at + 3] = spot.x; array[at + 7] = spot.y; array[at + 11] = spot.z;
       for (let i = 0; i < 12; i++) array[at + 12 + i] = cells[from + i];
-      array[at + 24] = cells[from + 15]; array[at + 25] = cover; array[at + 26] = burn; array[at + 27] = shade;
+      for (let i = 0; i < 12; i++) array[at + 32 + i] = cells[other + i];
+      array[at + 24] = cells[from + 15] * (cells[from + 15] === cells[other + 15] ? 1 : 2); array[at + 25] = cover; array[at + 26] = burn; array[at + 27] = shade;
       for (let i = 0; i < 3; i++) array[at + 28 + i] = cells[from + 12 + i];
       // 그림의 단계는 여기서 고른다. 화소마다 이웃과 견주면 깊이를 따라가는 동안 틀린다.
       array[at + 31] = Math.max(0, Math.log2(dense * spot.length() / (dots * grown)));
