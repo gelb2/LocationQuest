@@ -172,7 +172,8 @@ const facing = shadow => `
   // The modelled trees around the eye take the place of these: over the last ${band} m of their reach the two are dithered on the screen.
   ${shadow ? `if (!treeTankLOD && distance(own.xz, nearTrees.xy) < nearTrees.z - ${(band / 2).toFixed(2)}) gl_Position = vec4(2., 2., 2., 1.);`
     : `treeFadeOut = nearTrees.z > 0. && !treeTankLOD ? smoothstep(nearTrees.z - ${band.toFixed(2)}, nearTrees.z, distance(foot.xz, cameraPosition.xz)) : 1.;
-  if (treeFadeOut <= 0.) gl_Position = vec4(2., 2., 2., 1.);`}`;
+  // 전투에서 모형이 다 나타난 나무의 그림은 점묘가 화소를 모두 버린다. 꼭짓점에서 접어 칠하지 않는다. 그림자는 그대로 드리운다.
+  if (treeFadeOut <= 0. || lodDither <= -2.) gl_Position = vec4(2., 2., 2., 1.);`}`;
 const farPixel = `
   // The two nearest sides and the two nearest heights are blended.
   float column = floor(treeUv.w), nextColumn = mod(column + 1., ${columns}.), sideMix = fract(treeUv.w);
