@@ -14,7 +14,7 @@ import { tileGrounds } from './world-real/tile-grounds.js';
 import { blankSpan } from '../tools/ads/big-cloths.mjs';
 import { goodsAround, goodsHit } from '../tools/ads/roof-goods.mjs';
 import { boxed, buried, carriageways, drawnBuildings, footOf, hits, standsAlone } from '../tools/ads/stand-clear.mjs';
-import { frontAt, insideOf, roofAt, sceneOf, settingsOf, tileShapes, wallView } from '../tools/ads/real-shapes.mjs';
+import { designated, frontAt, insideOf, roofAt, sceneOf, settingsOf, tileShapes, wallView } from '../tools/ads/real-shapes.mjs';
 
 const root = fileURLToPath(new URL('../public/cities/seoul', import.meta.url));
 const index = JSON.parse(readFileSync(root + '/tiles/index.json', 'utf8')), settings = settingsOf(root);
@@ -63,6 +63,15 @@ test('여러 벽을 감싼 전광판은 꺾인 모서리에서 조각의 끝이 
   }
   assert.ok(pieces.length > 40);
   assert.deepEqual(open, []);
+});
+
+test('종교 건물, 국가유산, 사진대로 지은 명소·호텔 모형에는 광고가 없고 문화재지정구역 바닥에도 현수막이 없다', () => {
+  const { west, north, size } = index.grid, wrong = [];
+  for (const [tile, list] of Object.entries(Object.groupBy(readSites(file).filter(site => site.building || site.kind === 'plaza-cloth'), site => site.tile))) {
+    const data = sceneOf(root, index, settings, tile), shapes = tileShapes(root, data), items = new Map(data.structures.buildings.map(item => [item.id, item])), [east, south] = tile.split('_').map(Number);
+    for (const { id, building, at: [x, , z] } of list) if (building ? items.has(building) && shapes.barred(items.get(building)) : designated([west + size * (east + .5) + x, north - size * (south + .5) - z])) wrong.push(`${id} ${building ?? '지정구역'}`);
+  }
+  assert.deepEqual(wrong.slice(0, 20), [], `${wrong.length}면`);
 });
 
 /** 옥상 위에 서거나 깔리거나 매인 광고. */

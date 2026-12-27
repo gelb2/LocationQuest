@@ -92,15 +92,15 @@ User instruction (2026-12-24): "We need the locations of every advertising scree
 
 | Basis | Meaning | Faces | Source |
 | --- | --- | --- | --- |
-| `listed` | Confirmed screens and ad facilities | 276 | [Screen list](../game-map/tools/ads/seoul-real-screens.json) (location, size, source address), OpenStreetMap, media poles, Seocho-gu LED notice boards |
-| `permit` | Rooftop sign permits from district offices | 389 | [Permit list](../game-map/tools/ads/seoul-rooftop-permits.json): public data of Gangnam, Seocho, Songpa, Dongdaemun, Gwanak, Gwangjin, Dongjak, and Mapo-gu |
+| `listed` | Confirmed screens and ad facilities | 271 | [Screen list](../game-map/tools/ads/seoul-real-screens.json) (location, size, source address), OpenStreetMap, media poles, Seocho-gu LED notice boards |
+| `permit` | Rooftop sign permits from district offices | 387 | [Permit list](../game-map/tools/ads/seoul-rooftop-permits.json): public data of Gangnam, Seocho, Songpa, Dongdaemun, Gwanak, Gwangjin, Dongjak, and Mapo-gu |
 | `fund` | Fund-raising billboards | 52 | Same file. Seoul sites in the public list of the Korea Out of Home Advertising Center |
-| `map` | Bus shelter ad boxes | 18,673 | The map's bus stop models |
+| `map` | Bus shelter ad boxes | 18,676 | The map's bus stop models |
 | `store` | One per department store (inferred) | 24 | Stores without a confirmed screen, out of 32 department stores |
 | `place` | Well-known places (inferred) | 12 | Kyobo Life Building, Korea Press Center, Chosun Ilbo, Seoul Express Bus Terminal, Lotte World Mall, IFC Mall, Wangsimni Bitplex, Times Square, Sindorim and Gangbyeon Techno Mart, Yongsan Electronics Market, shops at Konkuk University Station |
-| `rule` | Intersection walls, major-road rooftops, empty roof floors, windowless walls, piers on major roads, plazas, and retail roofs (inferred) | 9,358 | The map's buildings, roads, and traffic signals, and the uses in the building register |
+| `rule` | Intersection walls, major-road rooftops, empty roof floors, windowless walls, piers on major roads, plazas, and retail roofs (inferred) | 9,222 | The map's buildings, roads, and traffic signals, and the uses in the building register |
 
-Tool run on 2026-12-27: 28,784 faces on 762 tiles. By type: 18,673 shelter faces, 3,322 projecting screen faces (1,661 two-sided units), 3,063 wall screens, 1,428 wall banners, 1,374 roof floor banners, 389 printed rooftop signs, 145 ground banners, 122 rooftop screens, 142 ad balloons, 60 pole billboard faces (30 two-sided units), 36 media pole faces, 26 pole screen faces (13 two-sided units), and 4 ad columns.
+Tool run on 2026-12-27: 28,644 faces on 762 tiles. By type: 18,676 shelter faces, 3,298 projecting screen faces (1,649 two-sided units), 2,962 wall screens, 1,428 wall banners, 1,365 roof floor banners, 387 printed rooftop signs, 141 ground banners, 121 rooftop screens, 140 ad balloons, 60 pole billboard faces (30 two-sided units), 36 media pole faces, 26 pole screen faces (13 two-sided units), and 4 ad columns.
 
 Fit boards on buildings to the shape that the map actually builds, not to the box in the building data. The [shape tool](../game-map/tools/ads/real-shapes.mjs) calls the map's own functions to apply the building settings and to make the triangles of walls, roofs, outdoor units, awnings, shop signs, parts models, and landmark models. If a landmark model has a different outline or floor height from the building data, use the model's. Hang nothing on buildings that the map or the battle does not build: houses replaced by hanok models, platform records, and stations that pass over a road.
 
@@ -114,7 +114,7 @@ Fit boards on buildings to the shape that the map actually builds, not to the bo
 | Projecting screen | Mount it perpendicular to the wall on 0.4m brackets. Use only walls whose piers between windows are wider than the housing (0.36m). |
 | Ad balloon | The line ends on the roof surface. The roof within 1.2m of it is even, and nothing within 8m rises more than 6m. |
 
-The [fit test](../game-map/src/ads-fit.test.js) checks all of the more than 9,800 faces on buildings and every ground banner against the same shapes and the ground. It fails if any board is buried in or detached from its wall, covers a window or a sign, has a leg or line that floats above the roof, is a rooftop ad that [cuts through roof equipment](../game-map/tools/ads/roof-goods.mjs), or has cloth that floats above the ground. Clear space in front also accounts for buildings across the tile border.
+The [fit test](../game-map/src/ads-fit.test.js) checks all of the more than 9,700 faces on buildings and every ground banner against the same shapes and the ground. It fails if any board is buried in or detached from its wall, covers a window or a sign, has a leg or line that floats above the roof, is a rooftop ad that [cuts through roof equipment](../game-map/tools/ads/roof-goods.mjs), or has cloth that floats above the ground. Clear space in front also accounts for buildings across the tile border.
 
 For data with only an address, use the coordinates of a shop at the same address in the small-business store data. If there is no shop, use the position between the neighboring numbers on the same street. Along the river and expressways, use the center of the parcel on the cadastral map ([address matching](../game-map/tools/ads/rooftop_permits.py)). Copy only the location, the size, and the source address. Copy no business names, media names, descriptions, or images. These districts have not published a rooftop sign permit list: Jung, Jongno, Yeongdeungpo, Yongsan, Seongdong, Seodaemun, Gangseo, Yangcheon, Guro, Geumcheon, Nowon, Dobong, Gangbuk, Seongbuk, Eunpyeong, Jungnang, and Gangdong-gu.
 
@@ -140,7 +140,19 @@ A roof floor faces the camera more directly than a wall once the camera looks do
 
 Record a viewing point for each site (`view`: the intersection center or a point on the major road for wall screens, the road position found by the rule above for rooftop screens, 8m in front of the ad face for media poles, and 5m in front of a shelter face). The test tool places the camera at that point.
 
-Sites excluded by the rules: 2,274 walls blocked from view at intersections, 349 walls without a position clear of signs and protrusions, 1,245 rooftops too high to count from the road, 1,006 rooftop screens whose viewing point is blocked, 891 shelter faces blocked in front, 33 roof floors without an empty rectangle, 370 roofs without an even spot for the legs or blocked by rooftop objects, 86 roofs without an edge facing the road, 128 windowless walls with a building or protrusion in front, 474 positions unfit for a projecting screen, and 3 roofs without an even spot for a balloon. 14 sites in the data could not be placed, and the tool prints their numbers.
+Sites excluded by the rules: 2,247 walls blocked from view at intersections, 333 walls without a position clear of signs and protrusions, 1,234 rooftops too high to count from the road, 988 rooftop screens whose viewing point is blocked, 890 shelter faces blocked in front, 32 roof floors without an empty rectangle, 360 roofs without an even spot for the legs or blocked by rooftop objects, 84 roofs without an edge facing the road, 128 windowless walls with a building or protrusion in front, 480 positions unfit for a projecting screen, and 3 roofs without an even spot for a balloon. Five sites in the data are left out because their buildings carry no ads: three confirmed screens (Koreana Hotel, Hamilton Hotel, and 152 Sejong-daero) and two permitted rooftop signs. 14 sites in the data could not be placed, and the tool prints their numbers.
+
+### Buildings without ads
+
+Keep ads off the walls and roofs of the buildings below, even where a real screen is confirmed. The site tool skips them, and the [fit test](../game-map/src/ads-fit.test.js) fails if a single face hangs on one.
+
+| Building | How it is identified |
+| --- | --- |
+| Religious buildings | The building register lists a religious use, the building name contains a church, cathedral, temple, religious hall, or shrine ([name rules](../game-map/tools/factory/landmarks/faith.mjs)), or OpenStreetMap marks the building as religious. A commercial building with a church on one floor is also skipped if its name lists the church. |
+| National heritage | Buildings linked to structures and registered heritage in the Korea Heritage Service list, buildings that contain the listed coordinates, and buildings inside designated heritage areas (OA-21138). A building that only stores artifacts such as paintings or books does not count as heritage. |
+| Dedicated models | Landmarks, palaces, early modern buildings, religious buildings, and hotels built from photos ([model list](../game-map/src/world-real/factory/models/sights/)), Hamilton Hotel, and landmarks built as a church, temple, or hanok. |
+
+Lay no ground banners inside designated heritage areas. Shelter ads on roads through those areas stay because they follow the real bus stops. The [list tool](../game-map/tools/ads/no-ads.mjs) extracts the numbers of religious and heritage buildings and the area shapes into the [list file](../game-map/tools/ads/seoul-no-ads.json). When a new region or model arrives, run this tool and then regenerate the sites.
 
 ## Ground billboard models
 
@@ -288,20 +300,20 @@ On touch devices, a worker packs the array as ASTC 4×4 while the map loads. Des
 The [assignment rule](../game-map/src/ads/catalog.js) goes through the placement file in order, so a placement always shows the same advertiser. It makes no calls to external ad networks.
 
 - It picks the advertiser whose nearest ad within 160m is farthest away. When several advertisers have none nearby, it picks the one with the fewest ads in that format.
-- When a new placement becomes the nearest neighbor of an earlier one, the earlier advertiser is excluded. Of 28,784 faces in Seoul, none shares an advertiser with its nearest neighbor.
+- When a new placement becomes the nearest neighbor of an earlier one, the earlier advertiser is excluded. Of 28,644 faces in Seoul, none shares an advertiser with its nearest neighbor.
 - One advertiser uses every piece of a screen that wraps around several walls.
 - The airship and planes switch to the next advertiser on every pass in front of the camera. A plane that crosses twice carries the next advertiser on its way back.
 - Trucks and buses rotate through the four advertisers in batch order.
 
 | Format | Faces | sass.studio | DuskSortie | Shura Shrine | Argos |
 | --- | --- | --- | --- | --- | --- |
-| `shelter` | 18,770 | 4,688 | 4,692 | 4,704 | 4,686 |
-| `pole` | 3,366 | 852 | 842 | 839 | 833 |
-| `screen` | 3,215 | 804 | 804 | 800 | 807 |
-| `board` | 1,727 | 432 | 431 | 434 | 430 |
-| `column` | 1,587 | 396 | 396 | 394 | 401 |
-| `side` | 67 | 13 | 13 | 14 | 27 |
-| `banner` | 52 | 11 | 12 | 18 | 11 |
+| `shelter` | 18,773 | 4,690 | 4,692 | 4,704 | 4,687 |
+| `pole` | 3,342 | 835 | 835 | 833 | 839 |
+| `screen` | 3,117 | 781 | 779 | 778 | 779 |
+| `board` | 1,713 | 428 | 432 | 427 | 426 |
+| `column` | 1,584 | 395 | 401 | 392 | 396 |
+| `side` | 65 | 19 | 15 | 11 | 20 |
+| `banner` | 50 | 11 | 14 | 10 | 15 |
 
 These are the panels in the placement file (2026-12-27), counted by the format closest to each panel. Moving buses, trucks, and aerial ads are not included.
 
