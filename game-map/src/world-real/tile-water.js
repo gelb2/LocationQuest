@@ -31,7 +31,7 @@ export function* tileWaterSteps(group, tile, { level, mats, mirror, watch, seoul
   water.light(profile());
   tile.light.push(() => water.light(profile()));
   tile.waterTick = water.tick;
-  tile.tick.push((seconds, camera) => tile.waterTick(seconds, camera.zoom));
+  tile.tick.push((seconds, camera) => tile.waterTick(seconds, camera.zoom, false, camera.userData.mapHeight));
   for (const mesh of water.meshes) keepRipples(mesh.material.uniforms.detailNormals.value);
   tile.lifetime.push(() => water.dispose());
   yield;

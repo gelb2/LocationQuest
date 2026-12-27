@@ -147,6 +147,12 @@ test('서울의 한강 밖 하천은 한강 한가운데의 물색 쪽으로 당
     const seoul = channels(han, { seoul: true, hanLevel: () => data.elevation.waterY });
     assert.ok(seoul.some(([deep]) => deep === 1) && seoul.some(([deep]) => deep === 0));
     for (const [deep, channel] of seoul) assert.ok(deep ? channel === 0 : channel > .5 && channel < 1, String(channel));
+    // 높이 물러난 자유모드에서는 한강만 먼 강물로 이어진다. 전투와 가까운 눈은 높이를 0 으로 받아 그대로다.
+    const water = makeMappedWater(han, { reflection: false, bedColor: null, materialLayers: null, seoul: true, hanLevel: () => data.elevation.waterY });
+    const distant = (...height) => { water.tick(1, 1, false, ...height); return water.meshes.map(({ material: { uniforms } }) => [uniforms.deepRiver.value, uniforms.farWater.value]); };
+    for (const [height, share] of [[undefined, 0], [0, 0], [300, 0], [700, 1], [1100, 1]])
+      for (const [deep, far] of distant(height)) assert.equal(far, deep ? share : 0, `${height}`);
+    water.dispose();
   } finally { globalThis.document = document; }
   for (const source of [waterFragment(true), waterFragment(false)]) assert.equal(source.match(/, 1\., channel\)/g).length, 2);
 });

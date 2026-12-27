@@ -2,7 +2,7 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
-import { detailLayer } from './detail-range.js';
+import { detailLayer, highAbove } from './detail-range.js';
 import { cellSpans } from './part-spans.js';
 import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
@@ -155,6 +155,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   group.add(mesh, buildings, ridge, edge.mesh);
   if (aerialGround) group.add(aerialGround);
   group.visible = false;
+  const sky = { lift: 0, dusk: 0 };
 
   return {
     mesh: group,
@@ -169,6 +170,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       const flight = camera.userData.seoulFlight === true;
       const aerial = flight || (han && camera.userData.mapAerial === true);
       uniforms.farFlight.value = flight;
+      // 높이 물러난 자유모드에서는 해 질 무렵 산의 그늘이 검은 구멍으로 보이지 않게 옅은 하늘빛을 더한다. 땅에서 본 지도와 전투는 그대로다.
+      uniforms.farLift.value = flight ? sky.lift : camera.userData.mapAerial ? sky.dusk * .45 * highAbove(camera.userData.mapHeight) : 0;
       group.visible = shown || ridges > 0;
       mesh.visible = shown && !(flight && aerialGround);
       if (shown && !flight) edge.update(cells, corner, size);
@@ -199,7 +202,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     light(profile) {
       lightWater(water, profile, Boolean(han));
       uniforms.farGlow.value = profile.glow * .62;
-      uniforms.farLift.value = profile.sky.lift ?? 0;
+      sky.lift = profile.sky.lift ?? 0;
+      sky.dusk = profile.waterDusk ?? 0;
     },
     dispose() {
       for (const item of [geometry, edge.mesh.geometry, material, box, boxMaterial, ridgeGeometry, ridgeMaterial, field, map]) item.dispose();

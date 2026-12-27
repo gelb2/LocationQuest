@@ -23,7 +23,7 @@ export const farthest = (span, aspect) => wholeDistance(span, aspect) / overhead
 
 /** 바로 위에서 잰 기울기의 한계(라디안). */
 export const steepest = Math.PI * .08, lowest = Math.PI * .485, overheadLowest = Math.PI * .42;
-const leanFrom = 440, groundAbove = 10 * degree;
+const leanFrom = 440, groundAbove = 16 * degree;
 /** 그 거리에서 눕힐 수 있는 기울기. 440m까지는 지평선 가까이 눕고, 더 물러나면 세워서 가장 먼 거리에서는 화면 위 끝에도 땅이 남는다. */
 export function lowestAt(distance, span, aspect) {
   const end = farthest(span, aspect), part = limit(0, 1, (distance - leanFrom) / Math.max(1, end - leanFrom));

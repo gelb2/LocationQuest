@@ -82,6 +82,7 @@ export function waterFragment(reflection) {
       uniform float timeAt,fogDistance,detailScale,flowing,waterDusk,deepRiver,channel;
       uniform vec3 mirrorFit; // the height the mirror lies at, how much of it shows, and whether water off that height loses it
       uniform bool softDusk, aerial;
+      uniform float farWater;
       ${waterSky}
       uniform vec4 rapids[${rapidCount}];
       uniform sampler2D tDiffuse,detailNormals,bedColor,materialLayers;
@@ -130,10 +131,16 @@ export function waterFragment(reflection) {
         vec2 position = point.xz, run = normalize(stream + vec2(1e-4));
         vec3 eye = cameraPosition - point;
         vec3 view = isOrthographic ? normalize(vec3(viewMatrix[0].z,viewMatrix[1].z,viewMatrix[2].z)) : normalize(eye);
-        if (aerial) {
+        // 자유모드에서 높이 물러나면 보는 곳에서 멀어질수록 far-han.js 의 먼 강물과 같은 물이 된다. 지은 조각이 끝나는 자리에서 물이 갈라지지 않는다.
+        float aloft = aerial ? 1. : farWater * smoothstep(420., 780., distance(position, drawAim.xz));
+        vec3 distant = vec3(0.);
+        if (aerial || farWater > 0.) {
           float depth = mix(.12, 1., mix(smoothstep(1., 13., shore), 1., channel));
           vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
-          gl_FragColor = vec4(aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, waterDusk, timeAt, depth, true, relief), 1.);
+          distant = aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, waterDusk, timeAt, depth, aerial || softDusk, relief);
+        }
+        if (aloft >= 1.) {
+          gl_FragColor = vec4(distant, 1.);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
           return;
@@ -234,7 +241,7 @@ export function waterFragment(reflection) {
         froth = max(froth, (1. - smoothstep(.05, .7, lap)) * smoothstep(-.2, .05, lap) * smoothstep(.34, .58, lace * .6 + tear * .4) * .72);
         water = mix(water, (sunColor * .62 + skyLow * .34) * mix(.6, 1., sunlight), clamp(froth, 0., .92));
 
-        gl_FragColor = vec4(water, 1.);
+        gl_FragColor = vec4(mix(water, distant, aloft), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`;

@@ -1483,7 +1483,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           else fetchFar();
         }
         far?.update(camera, target, { inner: drawn - 40, outer: above ? 1e9 : end, cells, corner, size: frame.size, shown, ridges: onGround ? end - 20 : 0, battle: Boolean(battleView) });
-        han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds);
+        han?.update(target, drawn, above && far ? far.reach * Math.SQRT2 : end, shown, false, reduced ? 0 : seconds, camera.userData.mapHeight);
         if (landmarksFar) {
           landmarksFar.group.visible = shown;
           landmarksFar.update(target, drawn, above && far ? far.reach + 100 : end, cells, corner, frame.size, shown);

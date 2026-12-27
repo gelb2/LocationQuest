@@ -3,6 +3,8 @@
 export const detailReach = 320;
 /** 자유모드의 눈이 이 높이(m)보다 높이 물러나면 발밑의 작은 부품도 모두 그리는 거리 밖이다. 짓지도 그리지도 않는다. camera.js 가 `userData.mapHigh` 로 알린다. */
 export const detailHeight = 400;
+/** 자유모드의 눈이 300m보다 높아지면 0 에서 커져 700m에서 1 이 된다. 먼 땅과 먼 강물이 지은 조각과 한 화면에 크게 놓이는 만큼이다. */
+export const highAbove = (height = 0) => { const part = Math.min(1, Math.max(0, (height - 300) / 400)); return part * part * (3 - 2 * part); };
 export const detailLayer = 1;
 // Surfaces that face only the sky: roofs, paint on the road, bridge decks. A camera below the water, which draws the river's mirror, sees only their backs.
 export const skywardLayer = 2;
