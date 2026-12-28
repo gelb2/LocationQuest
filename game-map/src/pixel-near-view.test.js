@@ -34,7 +34,8 @@ function setup(t, home = true, arrived = Promise.resolve(list)) {
     point: (lat, lon) => [(lon - 127) * 90000, (37.5 - lat) * 111000], touring: () => false,
     show: (item, keep) => shown.push([item.title, keep]), view: () => ({ target: [0, 0, 0] }), reveal() {},
   };
-  const events = mountEvents({ picker: { prepend(made) { access = made; } }, after: { after(made) { box = made; } }, host, map, home, book() { requests++; return { arrived }; } });
+  const allCities = element();
+  const events = mountEvents({ picker: { firstElementChild: allCities, insertBefore(made, first) { assert.equal(first, allCities); access = made; } }, after: { after(made) { box = made; } }, host, map, home, book() { requests++; return { arrived }; } });
   const life = new AbortController();
   events.follow(life.signal, renderer);
   t.after(() => life.abort());

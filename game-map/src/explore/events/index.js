@@ -27,7 +27,7 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
   const dated = text('small', 'near-dated', () => Number.isFinite(Date.parse(found.received))
     ? say('{DAY} 자료', { DAY: spanText({ start: found.received, end: found.received }, language()) }) : '');
   access.hidden = box.hidden = dated.hidden = true;
-  access.append(all, dated); picker.prepend(access);
+  access.append(all, dated); picker.insertBefore(access, picker.firstElementChild);
   box.append(head, rows, none, more, spots); after.after(box);
   const ready = () => host.dataset.mode && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready();
   // 광주에서 연 2D도 중심이 서울 조각에 닿으면 같은 목록을 받는다.
