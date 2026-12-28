@@ -178,7 +178,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     rested() { courses?.look(); events?.look(); },
     /** 조각 지도의 제목이 카메라를 따라가게 한다. */
     follow(rendered, signal) {
-      watchArea({ areas: rendered.wide ? map.areasAround() : map.areas(), frame: map.frame, looking: rendered.looking, showing: () => map.view().renderer === rendered, outside: city.title + ' 밖', tell: titles.look, signal });
+      watchArea({ areas: rendered.wide ? map.areasAround() : map.areas(), frame: map.frame, looking: rendered.looking, onJump: rendered.onJump, showing: () => map.view().renderer === rendered, outside: city.title + ' 밖', tell: titles.look, signal });
       events?.follow(signal, rendered);
     },
   };

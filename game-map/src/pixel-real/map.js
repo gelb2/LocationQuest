@@ -130,7 +130,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
   }
   /** 조각을 그리는 지도가 더 받는 명령. 이름과 뜻은 3D 지도(world-real/map/view.js)와 같다. */
   const roaming = land && {
-    wide: true, signs,
+    wide: true, signs, onJump: viewport.onJump,
     height: ground,
     /** 다른 구역이나 코스의 장소로 바꾸고 그 자리로 옮긴다. */
     moveTo(next, spot, picked) { mark(); markers.set(next); active = null; from = undefined; route = undefined; viewport.moveTo(spot, picked); },
