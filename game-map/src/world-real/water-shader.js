@@ -150,6 +150,7 @@ export function waterFragment(reflection) {
         float bumpy = mix(max(0., one.b * .5 - dot(first, first)), max(0., two.b * .5 - dot(second, second)), part);
         return vec3(mix(first, second, part) * keep, bumpy);
       }
+      vec4 foam(vec2 at, float size, vec2 across, vec2 down) { return textureGrad(materialLayers, at / size, across / size, down / size); }
       // Swell of 43 m, ripples of 13 m, and wavelets of 4.1 and 1.3 m, each drifting at its own pace.
       vec3 wavelets(vec2 at, float seconds) {
         at += 3. * vec2(sin(dot(at, vec2(.077,.071)) + .8 * sin(at.x * .14)),
@@ -211,7 +212,7 @@ export function waterFragment(reflection) {
         vec3 distant = vec3(0.);
         if (aerial || deepRiver * high > 0.) {
           float depth = mix(.12, 1., mix(smoothstep(1., 13., shore), 1., channel));
-          vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
+          vec2 relief = deepRiver > 0. ? deepRiver * riverbedRelief(position, smoothstep(14., 34., shore)) : vec2(0.);
           distant = aerialSurface(position, view, color, sun, sunColor, skyTop, skyLow, fogColor, waterDusk, timeAt, depth, aerial || softDusk, relief, high);
         }
         if (aloft >= 1.) {
@@ -279,12 +280,14 @@ export function waterFragment(reflection) {
         // Gravel shows through at the bank and fades towards the middle.
         vec4 basin = texture2D(materialLayers, position / 77.);
         float depth = smoothstep(.0, 11., bank + 2.4 * (basin.r - .5)) * .62 + smoothstep(6., 34., bank) * .38;
-        vec2 relief = deepRiver * riverbedRelief(position, smoothstep(14., 34., shore));
+        vec2 relief = deepRiver > 0. ? deepRiver * riverbedRelief(position, smoothstep(14., 34., shore)) : vec2(0.);
         // Over a sandbar the water is thinner: the bed and the green of the shallows show.
         float column = depth - .66 * relief.x;
         vec3 gravel = texture2D(bedColor, (position + slope * 1.4) / 13.).rgb;
         vec3 bed = mix(vec3(.205,.180,.112), gravel * vec3(.86,.80,.62), .62);
-        vec2 net = texture2D(detailNormals, position / 5.1 + timeAt * .03).rg + texture2D(detailNormals, position / 6.7 - timeAt * .026).gr - 1.;
+        // 물 밑의 빛 그물은 한 화소가 50cm 를 넘으면 아래 식에서 0이 된다. 그때는 그림을 읽지 않는다.
+        vec2 net = vec2(0.), across = dFdx(position), down = dFdy(position);
+        if (perPixel < .5) net = textureGrad(detailNormals, position / 5.1 + timeAt * .03, across / 5.1, down / 5.1).rg + textureGrad(detailNormals, position / 6.7 - timeAt * .026, across / 6.7, down / 6.7).gr - 1.;
         float sunlight = getShadowMask();
         bed *= .62 + .70 * sunlight * (1. + .55 * (1. - smoothstep(.0, .10, abs(net.x + net.y * .4))) * (1. - smoothstep(.05, .5, perPixel)));
         // 서울 하천은 깊이를 바꾸지 않고 자갈의 밝기와 무늬를 얕은 물의 푸른빛에 비춘다.
@@ -311,11 +314,15 @@ export function waterFragment(reflection) {
         water += sunColor * sunlight * waveletFlash(position, perPixel, timeAt) * flashLight(path, lobe, streak) * glare;
 
         // Foam: torn white water, and a broken line that laps where the water meets the bank.
-        float tear = mix(texture2D(materialLayers, one / 9.).r * .55 + texture2D(materialLayers, one / 3.1).g * .45, texture2D(materialLayers, two / 9.).r * .55 + texture2D(materialLayers, two / 3.1).g * .45, blend) * .8 + .18;
-        float froth = smoothstep(.80 - .46 * broken, .96 - .26 * broken, tear + .12) * smoothstep(.04, .22, broken);
-        float lap = shore - .18 * sin(timeAt * 1.15 + dot(position, vec2(.31, .17))) - .2;
-        float lace = texture2D(materialLayers, one / 1.7).g * .5 + texture2D(materialLayers, two / 1.1).r * .5;
-        froth = max(froth, (1. - smoothstep(.05, .7, lap)) * smoothstep(-.2, .05, lap) * smoothstep(.34, .58, lace * .6 + tear * .4) * .72);
+        float lap = shore - .18 * sin(timeAt * 1.15 + dot(position, vec2(.31, .17))) - .2, froth = 0.;
+        // 여울도 물가도 아닌 화소의 포말은 아래 식에서 0이다. 그때는 그림을 읽지 않는다. 갈라지기 전의 변화량으로 읽어 물가의 결은 그대로다.
+        vec2 oneAcross = dFdx(one), oneDown = dFdy(one), twoAcross = dFdx(two), twoDown = dFdy(two);
+        if (broken > .04 || lap > -.2 && lap < .7) {
+          float tear = mix(foam(one, 9., oneAcross, oneDown).r * .55 + foam(one, 3.1, oneAcross, oneDown).g * .45, foam(two, 9., twoAcross, twoDown).r * .55 + foam(two, 3.1, twoAcross, twoDown).g * .45, blend) * .8 + .18;
+          froth = smoothstep(.80 - .46 * broken, .96 - .26 * broken, tear + .12) * smoothstep(.04, .22, broken);
+          float lace = foam(one, 1.7, oneAcross, oneDown).g * .5 + foam(two, 1.1, twoAcross, twoDown).r * .5;
+          froth = max(froth, (1. - smoothstep(.05, .7, lap)) * smoothstep(-.2, .05, lap) * smoothstep(.34, .58, lace * .6 + tear * .4) * .72);
+        }
         water = mix(water, (sunColor * .62 + skyLow * .34) * mix(.6, 1., sunlight), clamp(froth, 0., .92));
 
         gl_FragColor = vec4(mix(water, distant, aloft), 1.);
