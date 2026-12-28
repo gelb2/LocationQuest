@@ -13,10 +13,11 @@ import { viewsOf } from './cards/views.js';
 import { coverRegion, coverSplit, withSolid } from './world-real/cover-split.js';
 import { detailLayer } from './world-real/detail-range/names.js';
 import { patchMaterial } from './world-real/lod.js';
+import { cameraOcclusion } from './world-real/occlusion.js';
 import { shaderKind } from './world-real/program-ready.js';
 import { edgeOf, stagesOf, staged, withStages } from './world-real/stage-paint.js';
 import { openStages } from './world-real/stage-pick.js';
-import { resetRing, setRing } from './world-real/stand-ring.js';
+import { outsideRing, resetRing, setRing } from './world-real/stand-ring.js';
 import { tileWarmth } from './world-real/tile-warm.js';
 import { farColour } from './world-real/wall-far.js';
 
@@ -115,6 +116,44 @@ test('한 재질을 나눠 쓰는 두 묶음 가운데 하나만 원에 걸쳐�
   const alone = await programs([plain], { once: true }), both = await programs([plain, rim], { once: true });
   assert.equal(both, alone + 1);
   assert.equal(await programs([new T.InstancedMesh(box, edgeOf(brick), 1)]), both, '원에 걸친 장에 새로 엮지 않는다');
+});
+
+/** 재질이 엮을 글과 유니폼. */
+const written = material => { const { vertexShader, fragmentShader } = T.ShaderLib.standard, shader = { uniforms: {}, vertexShader, fragmentShader }; material.onBeforeCompile(shader); return shader; };
+
+test('옅어지는 임포스터와 원에 걸친 임포스터는 셰이더 하나를 쓰고, 저마다 버리던 화소만 버린다', async t => {
+  resetRing(); t.after(resetRing);
+  const occlusion = cameraOcclusion(new T.MeshStandardMaterial()), brick = paint('wall'), box = new T.BoxGeometry(), set = stagesOf(brick), early = set.edge.customProgramCacheKey();
+  t.after(() => occlusion.dispose());
+  assert.equal(written(set.pick(2, true)).fragmentShader, written(set.pick(2, false)).fragmentShader, '옅어지는 처리가 없으면 버리는 줄을 더하지 않는다');
+  const always = `if (${outsideRing}) discard;`, asked = `if (standRing.y >= 0. && ${outsideRing}) discard;`;
+  assert.ok(written(set.edge).fragmentShader.includes(always), '함께 쓰지 않는 원은 원래 글이다');
+  assert.ok(written(edgeOf(cover(new T.MeshStandardMaterial()))).fragmentShader.includes(always), '단계가 없는 재질의 원도 원래 글이다');
+  // 옅어지는 처리는 단계의 재질을 만든 뒤에도 붙는다.
+  occlusion.prepare([brick]); set.refresh(1);
+  const cut = set.pick(2, true), { edge } = set, [fading, rim, whole] = [cut, edge, set.pick(2, false)].map(written);
+  assert.deepEqual([rim.vertexShader, rim.fragmentShader, Object.keys(rim.uniforms).sort()], [fading.vertexShader, fading.fragmentShader, Object.keys(fading.uniforms).sort()]);
+  assert.equal(edge.customProgramCacheKey(), cut.customProgramCacheKey());
+  assert.ok(rim.fragmentShader.includes(asked) && !rim.fragmentShader.includes(always), '반지름을 먼저 보고 거리를 잰다');
+  assert.notEqual(edge.customProgramCacheKey(), early);
+  assert.doesNotMatch(whole.fragmentShader, /discard|standRing|coverOn/, '버리는 명령이 없는 재질은 그대로다');
+  assert.doesNotMatch(written(set.pick(1, true)).fragmentShader, /standRing/);
+  const programs = loading(t), one = await programs([new T.Mesh(box, cut)]);
+  assert.equal(await programs([new T.Mesh(box, edge)]), one, '원에 걸친 장에 새로 엮지 않는다');
+
+  // 셰이더가 같은 두 재질을 번갈아 그려도 드로우콜마다 제 값을 읽는다.
+  const gl = makeGl(), renderer = new T.WebGLRenderer({ canvas: gl.canvas, context: gl }), scene = new T.Scene(), camera = new T.PerspectiveCamera(50, 2, .5, 500), held = {}, seen = [];
+  camera.position.z = 20; setRing(camera, 200, 560, 1);
+  fading.uniforms.coverOn.value = true; fading.uniforms.coverCount.value = 2;
+  scene.add(new T.DirectionalLight(), ...[cut, edge, cut].map((material, i) => Object.assign(new T.Mesh(box, material), { renderOrder: i })));
+  gl.log = { push(line) { const at = line.match(/^uniform\w+\(#\d+:(coverOn|coverCount|standRing),(.*)\)$/); if (at) held[at[1]] = at[2]; else if (/^draw(Elements|Arrays)/.test(line)) seen.push([/true|1/.test(held.coverOn), Number(held.coverCount), Number(held.standRing.split(',')[1])]); } };
+  renderer.render(scene, camera); renderer.render(scene, camera);
+  assert.equal(renderer.info.programs.length, 1);
+  assert.deepEqual(seen, [0, 1].flatMap(() => [[true, 2, -1], [false, 0, 200], [true, 2, -1]]));
+  resetRing(); seen.length = 0;
+  renderer.render(scene, camera);
+  assert.deepEqual(seen.map(([, , radius]) => radius), [-1, 0, -1], '반지름 0 은 쓰지 않는다는 뜻의 -1 과 섞이지 않는다');
+  renderer.dispose();
 });
 
 test('그림판을 찍는 재질은 다 적은 글이 같을 때만 셰이더 하나를 함께 쓴다', async () => {

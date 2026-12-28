@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { flatWhileDrawing } from './battle/shown.js';
 import { copyOf, levelsOf } from './battle/unit-copy.js';
 import { castLayer } from './shared/unit-layers.js';
+import { neverCovers } from './world-real/stage-paint.js';
 
 // 게임의 장면 대신 물체 몇 개만 둔다. 끄고 켜는 코드는 게임의 코드를 고치지 않으므로, 끼어든 것을 모두 되돌리는지를 본다.
 const group = () => new THREE.Group(), world = globalThis.switchWorld = {
@@ -142,6 +143,25 @@ test('건물 가림은 재질이 읽는 값과 찾는 계산을 함께 끄고 �
   assert.deepEqual([box.value, battle.view.coverCell, live.counts().seen.cover], [false, undefined, undefined]);
   live.set([]);
   assert.deepEqual([box.value, battle.view.coverCell], [true, plain.cell]);
+});
+test('늘 꺼 둔 원의 임포스터가 앞뒤에 섞여도 건물 가림의 원래 값을 끄고 되돌린다', t => {
+  const { switches, box, renderer, send } = opened(t), rim = mesh('', map), { get } = renderer.properties, live = switches.open();
+  t.after(() => rim.removeFromParent());
+  rim.userData.part = 'facade';
+  renderer.properties.get = material => material === rim.material ? { uniforms: { coverOn: neverCovers } } : get(material);
+  const all = () => { send(rim); send(wall); send(rim); }, untouched = () => assert.deepEqual(Object.getOwnPropertyDescriptor(neverCovers, 'value'), { value: false, writable: true, enumerable: true, configurable: true });
+  all();
+  assert.equal(live.counts().seen.cover, 1, '꺼 둔 재질은 세지 않는다');
+  live.set(['occlusion']);
+  assert.equal(box.value, false);
+  all();
+  assert.deepEqual([box.value, live.counts().seen.cover], [false, undefined]);
+  untouched();
+  live.set([]); all();
+  assert.deepEqual([box.value, live.counts().seen.cover], [true, 1]);
+  switches.close();
+  assert.deepEqual(Object.getOwnPropertyDescriptor(box, 'value'), { value: true, writable: true, enumerable: true, configurable: true });
+  untouched();
 });
 test('원인을 가리는 스위치는 MSAA와 그림의 화소 수만 바꾸고 끄면 되돌린다', t => {
   const { switches, renderer } = opened(t), steps = [], film = { picture: { samples: 4 }, lower(step, on = true) { steps.push(step + ' ' + on); }, resize(on) { steps.push('resize ' + on); } };

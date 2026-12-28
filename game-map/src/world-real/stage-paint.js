@@ -43,11 +43,26 @@ const ringed = new Set(['wall', 'roof', 'ruin']);
 const plainKey = key => key.replace('|' + cover, '');
 
 /** 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 화소를 버린다. 원에 걸친 칸만 이 재질로 보낸다. */
-const ringEdit = shader => {
-  shader.uniforms.standRing = standRing;
+const ringEdit = shader => cutRing(shader, standRing, outsideRing);
+function cutRing(shader, ring, outside) {
+  shader.uniforms.standRing = ring;
   shader.fragmentShader = shader.fragmentShader.replace('void main() {', `uniform vec3 standRing;\n${ringAt}\nvoid main() {`).replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
-    if (${outsideRing}) discard;`);
+    if (${outside}) discard;`);
+}
+/** 옅어지는 처리(occlusion.js)를 끄는 값과, 원을 쓰지 않는다는 뜻의 반지름 -1. 옅어지는 임포스터와 원에 걸친 임포스터는 같은 글로 엮고 이 값으로만 갈린다. */
+export const neverCovers = { value: false };
+const noneCovers = { value: 0 }, noRing = { value: new THREE.Vector3(0, -1, 0) };
+/** 함께 쓰는 글에서만 반지름이 음수인지 먼저 본다. 음수면 거리를 재지 않는다. 0 은 원래처럼 견준다. */
+const sharedRing = (shader, ring) => cutRing(shader, ring, `standRing.y >= 0. && ${outsideRing}`);
+const covers = source => source.customProgramCacheKey().includes('|' + cover);
+/** 원에 걸친 임포스터. 옅어지는 처리의 글이 있으면 꺼 둔다. */
+const rimEdit = (shader, source) => {
+  if (!covers(source)) { ringEdit(shader); return; }
+  sharedRing(shader, standRing);
+  Object.assign(shader.uniforms, { coverOn: neverCovers, coverCount: noneCovers });
 };
+/** 옅어지는 임포스터. 옅어지는 처리가 없으면 버리는 줄도 더하지 않는다. */
+const fadeEdit = (shader, source) => { if (covers(source)) sharedRing(shader, noRing); };
 /** 멀어진 단계의 글이 읽지 않는 그림을 뺀다. 남겨 두면 three.js 가 재질마다 셰이더를 따로 엮는다. */
 function bare(own) { own.normalMap = own.roughnessMap = own.metalnessMap = own.bumpMap = own.emissiveMap = null; }
 /** 원본을 그대로 따르고 셰이더의 글만 다른 재질. `level` 은 단계, `cut` 은 옅어지는 처리를 남기는지, `mark` 와 `edit` 는 덧붙인 글의 이름과 글이다. */
@@ -57,7 +72,7 @@ function ownOf(source, level, cut, mark = '', edit) {
     const before = stage, run = () => source.onBeforeCompile(shader, renderer);
     stage = level;
     try { if (cut) run(); else without(cover, run); } finally { stage = before; }
-    edit?.(shader);
+    edit?.(shader, source);
   }
   let from, number, free = false;
   /** 멀어진 단계는 다 적은 글로 셰이더를 가른다. 원본에 처리가 더 붙으면(`from` 이 바뀌면) 다시 적어 본다. */
@@ -80,16 +95,16 @@ function ownOf(source, level, cut, mark = '', edit) {
 /** 재질 하나의 단계별 재질들. 셰이더를 엮는 일은 처음 그리거나 준비할 때 한다. */
 function setOf(source) {
   const made = [], kind = paints.get(source), names = [];
-  function make(level, cut, mark, edit) {
-    const each = ownOf(source, level, cut, mark, edit);
+  function make(level, cut, edit) {
+    const each = ownOf(source, level, cut, '', edit);
     made.push(each); names.push(level === 2 ? cardNames[kind] ?? 'Impostor ' + kind : undefined);
     return each?.own;
   }
   let read = -1, covered = false;
   // 버리는 명령(discard)은 옅어지는 건물에 걸친 칸을 그릴 때만 쓴다. 나머지 칸은 명령이 없는 `solid` 로 그린다.
-  const solid = [undefined, make(1, false), make(2, false)], cuts = [undefined, make(1, true), make(2, true)];
-  // 원은 임포스터가 시작하는 자리보다 멀다. 원에 걸친 칸은 늘 임포스터다.
-  const edge = ringed.has(kind) ? make(2, false, '|ring', ringEdit) : undefined;
+  const rimmed = ringed.has(kind), solid = [undefined, make(1, false), make(2, false)], cuts = [undefined, make(1, true), make(2, true, rimmed ? fadeEdit : undefined)];
+  // 원은 임포스터가 시작하는 자리보다 멀다. 원에 걸친 칸은 늘 임포스터다. 옅어지는 처리가 있으면 `cuts[2]` 와 글이 같아 셰이더 하나를 쓴다.
+  const edge = rimmed ? make(2, true, rimEdit) : undefined;
   return {
     kind, edge,
     /** `material` 로 그리는 것이 옅어질 수 있는가. 쌍둥이(cover-split.js)로 그리거나 옅어지는 처리가 없으면 거짓이다. */
