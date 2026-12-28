@@ -79,6 +79,18 @@ function dress({ overlay, panel, stageNote, status, chrome, city }) {
   if (city.id === 'seoul') fetch(import.meta.env.BASE_URL + city.path + 'credits.json').then(r => r.ok ? r.json() : [], () => []).then(list => Array.isArray(list) && addCredits(list.filter(x => typeof x === 'string'))).catch(() => {});
 }
 
+/** 장소 판에서 고른 다른 도시도 둘러보기다. 새 페이지가 첫 화면으로 가지 않고 그 도시의 탐색을 잇는다. `offstage()` 가 참인 전투와 첫 화면, 모드가 바뀌는 동안에는 어떻게 눌러도 떠나지 않는다. */
+function followCities(trail, offstage) {
+  trail.addEventListener('click', event => {
+    const link = event.target.closest('.cities a');
+    if (!link) return;
+    if (offstage()) { event.preventDefault(); return; }
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openCity(link.href);
+  });
+}
+
 /** `music` 은 음악 플레이어의 코드와 정식 사운드트랙을 다 받는 때다. */
 export function startMappedExplorer(configuration, boot, cover, music) {
   const { board, city, recovery, over, fixed, region: first, inCity, battle: fighting } = readAddress(configuration);
@@ -296,13 +308,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
       intro.quit();
       visits.visit(new URLSearchParams(location.search));
     });
-    // 장소 판에서 고른 다른 도시도 둘러보기다. 새 페이지가 첫 화면으로 가지 않고 그 도시의 탐색을 잇는다.
-    trail.addEventListener('click', event => {
-      const link = event.target.closest('.cities a');
-      if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      openCity(link.href);
-    });
+    followCities(trail, () => modes.battle || modes.switching || Boolean(boot?.onScreen));
     // 켜 둔 사이 새 판이 나오면 비행 중인 첫 화면은 바로 새로 연다. 탐색과 전투는 하던 것을 끊지 않고 다음에 모드에 들어갈 때 새로 연다.
     watchRelease(() => {
       modes.outdate();
