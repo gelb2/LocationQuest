@@ -12,13 +12,19 @@ const programs = /bot\b|crawl|spider|slurp|headless|phantom|selenium|puppeteer|p
 /** IPv4 as it is, the customer's /64 of IPv6. Kept in memory for a quarter of an hour and never stored. */
 export const networkOf = address => address.includes(':') && !/^::ffff:\d/iu.test(address) ? address.split(':').slice(0, 4).join(':') : address
 
+// iOS browsers can include Safari as a compatibility token. Prefer the specific
+// product, and allow either a versioned token or a bare product name.
+/** @type {[RegExp, string][]} */
+const families = [
+  [/(?:^|\s)Edg(?:e|A|iOS)?(?=\/|\s|$)/iu, 'Edge'],
+  [/(?:^|\s)SamsungBrowser(?=\/|\s|$)/iu, 'Samsung Internet'],
+  [/(?:^|\s)(?:Firefox|FxiOS)(?=\/|\s|$)/iu, 'Firefox'],
+  [/(?:^|\s)(?:Chrome|CriOS)(?=\/|\s|$)/iu, 'Chrome'],
+  [/(?:^|\s)Safari(?=\/|\s|$)/iu, 'Safari'],
+]
+
 function familyOf(agent) {
-  if (/Edg(?:e|A|iOS)?\//iu.test(agent)) return 'Edge'
-  if (/SamsungBrowser\//iu.test(agent)) return 'Samsung Internet'
-  if (/Firefox\/|FxiOS\//iu.test(agent)) return 'Firefox'
-  if (/Chrome\/|CriOS\//iu.test(agent)) return 'Chrome'
-  if (/Safari\//iu.test(agent)) return 'Safari'
-  return 'other'
+  return families.find(([token]) => token.test(agent))?.[1] ?? 'other'
 }
 
 async function digest(value) {

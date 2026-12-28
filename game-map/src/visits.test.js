@@ -300,3 +300,26 @@ test('전투 준비와 입장이 끝나지 않은 모드의 클릭은 보고하�
   assert.equal(visit.read().armory, 2);
   visit.enter(undefined);
 });
+
+test('아이폰에서 Safari 표시를 함께 보내는 브라우저도 제품군만 저장한다', async () => {
+  const engine = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko)';
+  const store = open('2026-12-25T03:00:00Z');
+  let n = 0;
+  for (const [product, expected] of [
+    ['Version/18.0 Mobile/15E148 Safari/604.1', 'Safari'],
+    ['CriOS/130.0.6723.90 Mobile/15E148 Safari/604.1', 'Chrome'],
+    ['FxiOS/132.0 Mobile/15E148 Safari/605.1.15', 'Firefox'],
+    ['EdgiOS/130.0 Mobile/15E148 Safari/605.1.15', 'Edge'],
+    ['Mobile/15E148', 'other'], ['NotSafari/604.1', 'other'],
+  ]) {
+    const { seen } = await ask({ ...sample, page: id(++n) }, { 'user-agent': engine + ' ' + product });
+    assert.equal(seen.snapshot.family, expected);
+    assert.doesNotMatch(JSON.stringify(seen), /Mozilla|AppleWebKit|Mobile|CriOS|FxiOS|EdgiOS|15E148/);
+    store.visits.visit(seen);
+  }
+  const rows = store.file.prepare('SELECT * FROM visit_pages').all();
+  assert.equal(rows.length, n);
+  assert.doesNotMatch(JSON.stringify(rows), /Mozilla|AppleWebKit|Mobile|CriOS|FxiOS|EdgiOS|15E148/);
+  assert.deepEqual(Object.fromEntries(store.visits.summary(7).families.map(row => [row.key, row.opens])),
+    { Safari: 1, Chrome: 1, Firefox: 1, Edge: 1, other: 2 });
+});
