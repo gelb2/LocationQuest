@@ -117,7 +117,7 @@ Following the user's instructions of 2026-12-26 and 2026-12-27, Seoul's 3D explo
 
 ### Source reader
 
-Place Close and the item title at the top. Show the public listing's venue, dates, hours and details. Show Open original when an original address exists. Place Share and Copy link below. When reading an original in the app, show the browser's Back and Forward controls and Open in browser. Closing the reader returns to the selected map pin and list or the district row that opened it. [Web and app behavior](../WEB-ARCHITECTURE-CANON.en.md#event-and-place-sources)
+Place Close and the item title at the top. Keep Close on one line and wrap long titles within the reader. On short screens, let the content and controls scroll independently. Show the public listing's venue, dates, hours and details. Show Open original when an original address exists. Place Share and Copy link below. When reading an original in the app, show the browser's Back and Forward controls and Open in browser. Closing the reader returns to the selected map pin and list or the district row that opened it. [Web and app behavior](../WEB-ARCHITECTURE-CANON.en.md#event-and-place-sources)
 
 ### Landscape screen
 

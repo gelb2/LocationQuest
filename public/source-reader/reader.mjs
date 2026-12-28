@@ -75,7 +75,8 @@ export function showSource(item, opener) {
 
   installStyle();
   const panel = make('dialog'), header = make('header'), title = make('h2', item.title), body = make('section');
-  const info = make('div'), preview = make('div'), footer = make('footer'), tools = make('div'), feedback = make('p');
+  const info = make('div'), preview = make('div'), footer = make('footer');
+  const actions = make('div'), tools = make('div'), feedback = make('p');
   const selectable = make('input');
   let timer, observer, online = false, changedRect = '';
   active = panel;
@@ -83,8 +84,11 @@ export function showSource(item, opener) {
   title.id = 'lq-source-title';
   panel.setAttribute('aria-labelledby', title.id);
   if (!item.title) title.textContent = label;
+  title.title = title.textContent;
   info.className = 'source-details';
   preview.className = 'source-preview';
+  actions.className = 'source-actions';
+  tools.className = 'source-nav';
   feedback.className = 'source-status';
   feedback.setAttribute('role', 'status');
   preview.hidden = selectable.hidden = true;
@@ -99,8 +103,9 @@ export function showSource(item, opener) {
   dismiss.autofocus = true;
   header.append(dismiss, title);
   body.append(info, preview);
-  footer.append(tools);
-  panel.append(header, body, footer, selectable, feedback);
+  actions.append(tools);
+  footer.append(actions, selectable, feedback);
+  panel.append(header, body, footer);
   document.body.append(panel);
   panel.showModal();
 
@@ -209,10 +214,10 @@ export function showSource(item, opener) {
     }
   }
   if (selection) {
-    if (apple || typeof navigator.share === 'function') footer.append(button(share, shareLink));
-    footer.append(button(copy, copyLink));
+    if (apple || typeof navigator.share === 'function') actions.append(button(share, shareLink));
+    actions.append(button(copy, copyLink));
     const lineURL = 'https://line.me/R/share?text=' + encodeURIComponent(selection);
-    if (publicLink) footer.append(native ? button(line, async () => {
+    if (publicLink) actions.append(native ? button(line, async () => {
       if (!(await send('line'))?.ok) showCopy();
     }) : link(line, lineURL));
   }
