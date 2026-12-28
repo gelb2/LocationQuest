@@ -1,7 +1,9 @@
 import { own } from './own.js';
 import { more } from './more/de.js';
+import { settings } from './settings.js';
 // 정본: [네 언어](../../../../design/BATTLE-CANON.md#네-언어)
 export const ui = {
+  ...settings.de,
   // 음악 플레이어
   '전체 반복': 'Alle wiederholen', '한 곡 반복': 'Einen Titel wiederholen', '목록 끝까지 한 번': 'Liste einmal abspielen', '재생을 다시 눌러 주세요': 'Drücke noch einmal auf Wiedergabe', '재생할 수 없습니다': 'Wiedergabe nicht möglich', '이 파일은 재생할 수 없습니다': 'Diese Datei kann nicht abgespielt werden', '저장하지 못했습니다': 'Speichern fehlgeschlagen',
   '유튜브 영상이나 재생목록 주소를 넣어 주세요': 'Gib den Link zu einem YouTube-Video oder einer Playlist ein', '이 영상은 여기서 틀 수 없습니다': 'Dieses Video kann hier nicht abgespielt werden', '영상이 없거나 비공개입니다': 'Das Video fehlt oder ist privat', '주소를 다시 확인해 주세요': 'Prüfe den Link', 'YouTube 재생기를 열지 못했습니다': 'Der YouTube-Player konnte nicht geöffnet werden', '인터넷에 연결해 주세요': 'Stelle eine Internetverbindung her', '플레이어 이동. 방향키로 이동, Home 키로 위치 초기화': 'Player verschieben. Pfeiltasten bewegen ihn, Home setzt die Position zurück',
