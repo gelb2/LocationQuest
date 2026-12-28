@@ -282,8 +282,18 @@ Events and places to visit in Seoul's 25 districts are shown in Korean, English,
 - **Readable without scripts.** All text and links are in the HTML. The script hides events that have ended by the Korean date, moves events that have begun to `On now`, and carries the chosen language to the map.
 - **Search.** Every page has a title, a description, its canonical address, and its pairs in four languages and `x-default` (English). A district page's structured data has an `Event` for each event with a known venue (dates, venue, any price we could read, and whether it was cancelled, postponed or moved) and a `TouristAttraction` for each place to visit (coordinates and whether it is free; `Place` for luggage storage). The first page lists the addresses of the 25 districts. Descriptions leave out counts of zero. The [search check](../src/features/manage-sources/districts/search.mjs) compares the 104 pages and the sitemap with the text on the pages. The daily job runs it before uploading and adds what is wrong to the problem list on the operator screen. To check a built folder, run `node src/features/manage-sources/districts/search.mjs <folder>`.
 - **Dates.** A permanent exhibition or tour that runs for more than a year shows only its last day.
-- **Date received.** The bottom of a page always shows the day event data was last received. After more than three days a line asks readers to check the organiser's page before going.
+- **Collection.** The publishing checks and operations records use the collection date.
 - **Look.** Pages use the colours and rules of the [service screens](design/UI-CANON.en.md#service-screens). They have no card boxes or pictures.
+
+### Event and place sources
+
+The map and district lists open the same [source reader](design/UI-CANON.en.md#source-reader). The public item address is `/{language}/seoul/{district}#{item ID}`. The city index and nearby lists share the item's own district address. Annual festivals show the last recorded dates. Opening an item address on the web finds that item and opens the reader. Past events follow the district directory's date rules.
+
+The web module renders the public title, venue, dates and details and builds the share address. The original opens in a new tab on the web. [Original addresses in tourism data](SOURCE-PIPELINE-CANON.en.md#original-addresses-in-tourism-data) defines which addresses are published. Mac, iPhone and iPad open HTTPS originals in a browser isolated from the game and offer a control to open the external browser. The embedded browser has no connection to the game's data, app commands or app cookies. When an embedded page fails to open, the reader returns to the item details and offers the external browser.
+
+The map and district pages use the same event address for each language. Use the address for the selected language first. When Japanese or German has no dedicated address, use English. Use the default address if neither is available. Keep the default field for earlier map files and app versions. When an operator changes or clears the map address, the map uses that change.
+
+Sharing uses the public item address. Visitors can choose an installed app from the device's share sheet or copy the address. Web and app visitors can also open LINE's share screen where its share URL is supported. [Map data](#district-pages)
 
 ## Implementation checks
 

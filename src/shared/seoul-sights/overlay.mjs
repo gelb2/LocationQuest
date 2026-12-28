@@ -36,6 +36,7 @@ export function laidOver(group, entry, set = {}) {
     made[field] = isWords(value) ? written({ ...wordsOf(made[field]), ...value }) : value
     if (made[field] === undefined || made[field] === '') delete made[field]
   }
+  if (group === 'events' && set.link !== undefined) delete made.links
   return whole(group, made) ? made : undefined
 }
 

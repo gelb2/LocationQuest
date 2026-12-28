@@ -65,10 +65,9 @@ test('광주에서 연 2D가 서울로 들어서면 목록과 두 표식이 함�
   await Promise.resolve();
   assert.equal(scene.box.hidden, false);
   assert.equal(scene.access.hidden, false);
-  const [all, dated] = scene.access.children;
+  const [all] = scene.access.children;
   assert.equal(all.href, '/ko/seoul');
-  assert.match(dated.textContent, /2026.*12.*28.*자료/);
-  assert.equal(dated.hidden, false);
+  assert.equal(scene.access.children.length, 1);
   assert.deepEqual(scene.pins().map(pin => pin.tone), ['event', 'place']);
   scene.pins()[1].press();
   assert.deepEqual(scene.events.pin(), { kind: 'place', id: place.id });
@@ -119,12 +118,12 @@ test('광주→서울 3D와 휴대폰의 2D 재진입은 늦게 받은 자료에
   assert.equal(scene.pins().some(pin => pin.on), false);
 });
 
-test('받은 행사가 비어 있어도 서울 전체를 여는 길은 남고 날짜가 없으면 숨긴다', async t => {
+test('가까운 행사와 장소가 없어도 서울 25개 구 목록을 열 수 있다', async t => {
   const scene = setup(t, true, Promise.resolve({ events: [], places: [] }));
   await Promise.resolve();
   assert.equal(scene.box.hidden, true);
   assert.equal(scene.access.hidden, false);
-  assert.equal(scene.access.children[1].hidden, true);
+  assert.deepEqual(scene.access.children.map(link => link.href), ['/ko/seoul']);
 });
 
 test('행사 링크에서 새 명소나 일반 장소를 고르면 공유 주소가 예전 행사를 다시 열지 않는다', async t => {

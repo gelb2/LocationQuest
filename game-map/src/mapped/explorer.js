@@ -3,6 +3,7 @@
 import { mountModeFade } from './mode-fade.js';
 import { modeChanger } from './change-mode.js';
 import { homeMark } from './mode-history.js';
+import { sourceHistory } from '../../../public/source-reader/history.mjs';
 import { watchRelease } from './new-release.js';
 import { mapModeAddress, readCenter, regionAddress } from './mode-address.js';
 import { oneMode, reopensFor2d } from './one-mode.js';
@@ -136,6 +137,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   const status = element('walk-status'), stageNote = document.querySelector('.stage-note'), detail = element('close-view'), homeKey = element('go-home');
   const buttons = [...document.querySelectorAll('.modes button')], still = configuration.get('still') === '1';
   const chrome = !board && window.top === window && !configuration.has('still') && configuration.get('scene') !== 'illustration' ? mountExploreChrome(stage, trail) : undefined;
+  if (chrome) sourceHistory();
   // 출격하기를 누른 뒤의 로딩 화면. 그 화면이 덮은 투입에는 로딩 막을 더 덮지 않는다.
   const intro = chrome && battleOpening(), fade = chrome && intro.instead(mountModeFade()), apart = Boolean(chrome) && oneMode();
   let tabStore;
