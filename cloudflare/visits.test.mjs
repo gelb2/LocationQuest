@@ -52,6 +52,16 @@ test('워커가 방문 신호를 앱을 부르지 않고 세고 앱은 합계만
   assert.deepEqual(counts.limited, [{ action: 'password', slots: 1 }])
   assert.doesNotMatch(JSON.stringify(counts), /203\.0\.113|Mozilla|00000000-0000/)
 
+  const snapshot = { ...signal, page: signal.id.replace(/1$/, '5'), auto: false, day: today.day, step: 'explore',
+    explore: 1, battle: 0, view2d: 2, view3d: 1, armory: 0, seconds: 10, frames: 100, ms: 2000, slow: 12 }
+  for (let n = 0; n < 2; n++) assert.equal((await send(snapshot)).status, 204)
+  assert.equal((await send({ ...snapshot, sourceUrl: origin })).status, 400)
+  const next = await read('/summary?days=30')
+  assert.deepEqual([next.active.day, next.modes.explore.day, next.modes.battle.day], [1, 1, 1])
+  assert.equal(next.days.at(-1).opens, 2)
+  assert.deepEqual(next.usage.actions[0], { key: 'view2d', times: 2, entries: 1, browsers: 1 })
+  assert.doesNotMatch(JSON.stringify(next), /203\.0\.113|Mozilla|00000000-0000|[a-f0-9]{32}/)
+
   for (let n = 0; n < 600; n++) if ((await send({ ...signal, id: signal.id.replace(/1$/, '3') })).status === 429) { assert.ok(n > 500); return }
   assert.fail('한 통신망의 상한에 닿지 않았습니다')
 })
