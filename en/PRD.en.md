@@ -6,7 +6,9 @@
 
 **This document is the top-level canonical spec for LocationQuest product planning.**
 
-LocationQuest is a mobile web game where players complete missions at real-world locations within a set time and submit photos. Operators review places and missions and judge submitted photos. The first trial checks whether two people can complete the same missions independently on a course in one region. [Original Customer Requirements](records/CUSTOMER-REQUIREMENTS-20261202.en.md) · [Development Feasibility Review](records/FEASIBILITY-PLAN-20261202.en.md)
+Explore the Seoul and Gwangju, Gyeonggi-do maps or deploy ARGOS in the browser. Participants can connect an AI app to create private courses. Public quest courses and photo submissions have been paused since December 12, 2026. [Service direction](../PRD.md#서비스-방향)
+
+For the first quest trial, two participants independently complete the same missions at real-world locations in one area. They submit a photo before the deadline and an operator reviews it. [Original customer requirements](records/CUSTOMER-REQUIREMENTS-20261202.en.md) · [Feasibility plan](records/FEASIBILITY-PLAN-20261202.en.md)
 
 ## Document Authority and Change Order
 

@@ -4,7 +4,9 @@
 
 [Guide](CANONICAL.en.md#document-tiers) · [PRD](PRD.en.md) · [Operator Guide](OPERATOR-GUIDE.en.md) · [Demo Record Script](../scripts/demo-data.mjs)
 
-Show the participant interface on one phone and the operations CMS on one laptop within 10 minutes. The demo URL is `https://locationquest.rainmaker8492.workers.dev` and opens without a login. The operations CMS is a separate admin site. Append `/admin/login` to the demo URL and sign in with an operator ID and password. The demo venue is more than 15m from the photo spot, so the photo goes to an operator for review. Once the operator approves it on the laptop, the points appear on the phone. The screenshots below were taken in the same order on 2026-12-06 using a disposable database and a local app on a Mac mini. The operations screens (08 operations dashboard, 09 photo review, 13 operations report) were captured again that day on the version that separates operator accounts from participant accounts. The operator signed in at `/admin/login` with the Photo Reviewer and Quest Publisher roles. The participant location is Seoul City Hall (30.5km from the photo spot), and the camera uses Chromium test footage.
+Join a course on the phone and approve a photo on the laptop using the same full-game test server. Shoot more than 15 m from the photo spot to send the photo to operator review. Approval then appears as points on the phone. Public courses and photo submission have been paused in production since December 12, 2026. [Service direction](../PRD.md#서비스-방향)
+
+The December 6, 2026 screenshots used a local app, a disposable database, and Chromium’s test camera on a Mac mini. Seoul City Hall, 30.5 km from the photo spot, was the simulated participant location. Screens 08, 09, and 13 were recaptured with operator accounts for photo review and course publishing after those accounts were separated from participant accounts.
 
 ## By the Day Before
 
@@ -20,11 +22,11 @@ Show the participant interface on one phone and the operations CMS on one laptop
 
 | Time | Device | Screen | Action | What to Show |
 | --- | --- | --- | --- | --- |
-| 0:00 | Phone | Home | Open `https://locationquest.rainmaker8492.workers.dev`. | First-time visitors see `경안천 한 바퀴` (Gyeongancheon Stream Loop) first, with 8 photo spots, 2.1km, 50 minutes, and the difficulty level. |
+| 0:00 | Phone | Home | Open the full-game test server. | First-time visitors see `경안천 한 바퀴` (Gyeongancheon Stream Loop) first, with 8 photo spots, 2.1km, 50 minutes, and the difficulty level. |
 | 1:00 | Phone | Other Courses | Scroll down and tap the region map, `가까운 순` (Nearest First), and `쉬운 순` (Easiest First). Scroll back up and tap `참가하기` (Join) on `경안천 한 바퀴` (Gyeongancheon Stream Loop). When prompted to sign up or sign in, select `회원가입` (Sign Up), enter a nickname, and enter the password twice. Tap `닫기` (Close) to dismiss the recovery code at the top of the course screen, then tap `참가하기` (Join) again. | Choose from 17 courses in Gwangju by region and distance. Sign-up has only two fields, nickname and password. You can also join without signing up by tapping `가입하지 않고 시작` (Start Without Signing Up) below the sign-up prompt. |
 | 2:00 | Phone | Course | Show the first photo spot, `광주종합터미널` (Gwangju Bus Terminal), and `코스 순위` (Course Rankings). Tap `미션 수락` (Accept Mission). | The spot is 30.5km from the current location, so the app recommends `길 찾기` (Get Directions) first. The rankings show 5 demo participants. Accepting the mission starts a 13-minute timer. |
 | 3:00 | Phone | Mission | `카메라 열기` (Open Camera) → `사진 찍기` (Take Photo) → `사진 제출` (Submit Photo). | The mission instructions remain at the top of the camera screen. Since the phone is more than 15m from the spot, `사진 심사 중` (Photo Under Review) appears. You can accept the next mission while review is pending. |
-| 4:30 | Laptop | Operations Dashboard | Enter the operator ID and password at `https://locationquest.rainmaker8492.workers.dev/admin/login`. The side menu and dashboard open. | `심사할 사진` (Photos to Review) under `오늘 할 일` (Today's Tasks), and counts for missions issued, photos received, and photos approved for today and the past 7 days |
+| 4:30 | Laptop | Operations Dashboard | Enter the operator ID and password at `/admin/login` on the same test server. The side menu and dashboard open. | `심사할 사진` (Photos to Review) under `오늘 할 일` (Today's Tasks), and counts for missions issued, photos received, and photos approved for today and the past 7 days |
 | 5:30 | Laptop | Photo Review | Select `심사할 사진` (Photos to Review) → `자세히 보기` (View Details) for the photo just submitted → enter the reason and select `판정 저장` (Save Decision). | Check the distance to the photo spot, location accuracy, and EXIF status, then approve the photo, request a retake, or mark the mission as failed. |
 | 6:30 | Phone | Result | Tap `심사 결과 다시 확인` (Check Review Result Again) on the mission screen. | `미션 성공` (Mission Complete), a one-line verified fact about the location and its source, `+10점` (+10 points), and the new rank |
 | 7:30 | Phone | Rankings | Tap `순위` (Rankings) at the top. | The rankings are ordered by the number of places found. A presenter who signed up appears by nickname. If the presenter started without signing up, the app masks their identity as `참가자 XXXX` (Participant XXXX). |
@@ -71,17 +73,17 @@ Show the participant interface on one phone and the operations CMS on one laptop
 
 The script adds demo records to the public courses. The course map, distance and duration, neighborhood stamps, and photo spots on the 3D map are tied to the course name. Creating a separate program with a different name would leave its course card showing only `장소 8곳` (8 locations), with no map.
 
-Run the script with a database owner connection. When the coordinator runs it on their Mac using `vercel env run -e production`, the [owner connection module](../scripts/owner-connection.mjs) selects the direct owner connection supplied by the Neon integration. If the connection uses the web runtime role (`lq_web_cf`), the script stops with `…은 DB 소유자가 아닙니다.` (… is not the database owner.) and writes nothing. Without `--apply`, the script performs the same operations, rolls them back, and shows only the resulting counts. Run the commands from the directory linked to the Vercel project after `npm ci` completes.
+Run the commands from the repository after `npm ci`. Set `DATABASE_URL` to the test database owner’s direct connection and check the first command’s `database` field. The historical `vercel env run -e production -- node scripts/demo-data.mjs …` form uses the production database. [Owner connection module](../scripts/owner-connection.mjs)
 
 ```sh
-vercel env run -e production -- node scripts/demo-data.mjs                 # Count existing demo records
-vercel env run -e production -- node scripts/demo-data.mjs seed            # Preview
-vercel env run -e production -- node scripts/demo-data.mjs seed --apply    # Add records
-vercel env run -e production -- node scripts/demo-data.mjs remove --apply  # Remove records
-vercel env run -e production -- node scripts/demo-data.mjs password        # Set the login password for all five accounts (enter it twice with input hidden; saves immediately)
+node scripts/demo-data.mjs                 # Count existing demo records
+node scripts/demo-data.mjs seed            # Preview
+node scripts/demo-data.mjs seed --apply    # Add records
+node scripts/demo-data.mjs remove --apply  # Remove records
+node scripts/demo-data.mjs password        # Set the login password for all five accounts (enter it twice with input hidden; saves immediately)
 ```
 
-- For a local or disposable database, use `DATABASE_URL=<소유자 연결> node scripts/demo-data.mjs …` the same way.
+- With the web runtime role, the script stops with `…은 DB 소유자가 아닙니다.` (… is not the database owner). Without `--apply`, `seed` and `remove` print the resulting counts and roll back.
 - `password` prompts twice with input hidden and accepts no password argument. The password must be 1–100 characters long. The command keeps it out of output and logs. For testing, `--stdin` reads two lines from standard input.
 - The output is a single line of JSON. It omits the connection URL. Use `from` (the name of the variable that supplied the connection), `user`, and `database` to check which database the script connected to. Check the results in the `participants`, `missions`, and `approved` fields under `before` and `after`. After adding the records, the counts are `5`, `32`, and `32`. After removing them, all three counts are `0`, `0`, and `0`.
 - If demo records already exist, `seed` deletes them and recreates them relative to the current time. Run it again on the morning of the demo to populate the `오늘` (Today) counts on the operations dashboard.

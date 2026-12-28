@@ -6,11 +6,9 @@
 
 ## Phone checks
 
-Run the check once on an iPhone and once on an Android phone. On each phone, run the automated check, try five game actions, and copy the results from the same screen (`/check`).
+On the full-game test server (`LOCATIONQUEST_FULL_GAME=on`), run the automated check, try five game actions, and copy the results from `/check` on both an iPhone and an Android phone. Production phone checks have been paused since December 12, 2026. [Service direction](../PRD.md#서비스-방향)
 
-The production domain `locationquest.rainmaker8492.workers.dev` has been accessible without signing in since 2026-12-06.
-
-1. Append `/check` to the LocationQuest URL and open it in Safari on iPhone or Chrome on Android.
+1. Open `/check` on the test server in Safari on iPhone or Chrome on Android.
 2. Tap `점검 시작` (Start check) and allow camera and location access. The automated check ends when the 3D map fills the screen and then disappears.
 3. Tap `게임 열기` (Open game). On the first screen, tap `참가하기` (Join) for a course you have yet to join. The course opens successfully if the first mission appears.
 4. Tap `미션 수락` (Accept mission). If the game says you are too far away, tap it again. This step passes if the remaining time appears.

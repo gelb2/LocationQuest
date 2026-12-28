@@ -4,7 +4,9 @@
 
 [Guide](CANONICAL.en.md#document-tiers) · [PRD LQ-07](PRD.en.md#first-trial-scope) · [Operator CMS and Accounts Canonical Spec](OPERATOR-SECURITY-CANON.en.md) · [Source Data Pipeline](SOURCE-PIPELINE-CANON.en.md)
 
-The admin site runs separately from the participant game. On a phone or desktop browser, append `/admin/login` to the game URL and enter your operator ID and password. Game nickname accounts cannot log in. After you log in, you see only the menus for your assigned roles. On wide screens, they appear in the left sidebar. On phones, they appear in the drawer opened by the `메뉴 열기` (Open menu) button at the top left. The menus are grouped under `업무` (Tasks), `콘텐츠` (Content), and `운영` (Operations). The screenshots were taken on 2026-12-06~07 using the current admin site (sidebar and drawer), a disposable database and local app on a Mac mini, operator accounts for each role, data from the Public Data Portal, and photos from a virtual camera. The participant screen (screenshot 58) is the only screenshot from the participant site.
+Open `/admin/login` in a browser and sign in with your operator ID and password. On desktop, use the menu on the left. On mobile, select `메뉴 열기` (Open Menu) at the top left. It shows the Work, Content, and Operations items available to your role. [Operator sign-in](https://locationquest.rainmaker8492.workers.dev/admin/login)
+
+Public courses and participant photo submissions have been paused since December 12, 2026. Use a full-game test server to follow the process from joining a course to reviewing a photo. [Service direction](../PRD.md#서비스-방향)
 
 ## Roles and Responsibilities
 
