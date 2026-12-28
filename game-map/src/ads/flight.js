@@ -122,18 +122,21 @@ export function hasAdFlightRoom(flight, [x, y, z], hull, tower, tail = 0, banner
     return tower(px, pz) <= limit && tower(px + dx, pz + dz) <= limit && tower(px - dx, pz - dz) <= limit;
   };
   const run = s => view(x - sin * s, z - cos * s, y + s * pitchY - hull.below - rollDrop, hull.halfWidth);
+  if (!run(0)) return false;
   const count = Math.ceil((hull.nose + hull.tail) / 12);
   for (let i = 0; i <= count; i++) if (!run(-hull.tail + i * (hull.tail + hull.nose) / count)) return false;
   if (!tail) return true;
 
   const [width, height] = bannerSize, { span, slope, bridle } = flight.tow, wave = spec.speed * .021;
-  const end = span + width, steps = Math.ceil(end / 6);
-  for (let i = 0; i <= steps; i++) {
-    const s = end * i / steps;
+  const clearAt = s => {
     flight.behind(tail + s, past, 0);
     const bottom = past[1] - Math.min(s, span) * slope - (s >= bridle ? height / 2 : 0);
-    if (!view(past[0], past[2], bottom, wave)) return false;
-  }
+    return view(past[0], past[2], bottom, wave);
+  };
+  // 6m 이하 간격으로 천과 줄을 보며 천의 앞대와 뒤끝은 빠짐없이 짚는다.
+  if (!clearAt(span)) return false;
+  const end = span + width, steps = Math.ceil(end / 6);
+  for (let i = 0; i <= steps; i++) if (!clearAt(end * i / steps)) return false;
   return true;
 }
 
