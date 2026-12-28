@@ -159,7 +159,8 @@ test('잘못된 자리, 준비되지 않은 전투, 가득 찬 풀에서는 게�
   const run = play(), { breach, strike, field } = run;
   fill(breach, 100);
   for (const point of [undefined, null, { x: NaN, z: 0 }, { x: 0, z: Infinity }]) {
-    breach.press(index);
+    breach.press(run.index);
+    assert.equal(breach.aiming, run.index);
     assert.equal(breach.fire(point), false);
     assert.equal(strike.counts().acquire, 0);
     close(breach.gauge, 100);
