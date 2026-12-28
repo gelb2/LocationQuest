@@ -77,6 +77,23 @@ test('거리로 갈리는 셰이더는 표의 값을 uniform 으로 받아야 �
   assert.deepEqual(slots(look('gl_FragColor = texture2D(picture, at) * texture2D(picture, at * 3.);', 0)), ['LOD']);
 });
 
+test('거리로 갈리는지는 같은 자리를 가까이에서 돌린 것과 견준다', () => {
+  const [edge] = fight.ground.lod.m, look = (body, ...spots) => {
+    const material = new ShaderMaterial({ uniforms: { picture: { value: noise }, near: { value: edge } }, vertexShader: 'varying vec3 at; varying float away; void main() { at = (modelMatrix * vec4(position, 1.)).xyz; vec4 seen = modelViewMatrix * vec4(position, 1.); away = -seen.z; gl_Position = projectionMatrix * seen; }',
+      fragmentShader: `uniform sampler2D picture; uniform float near; varying vec3 at; varying float away; void main() { ${body} }` });
+    const lane = (x, z) => { const mesh = named(new Mesh(new PlaneGeometry(2, 2), material), 'Ground'); mesh.position.set(x, 0, z); return mesh; }, plain = named(new Mesh(new PlaneGeometry(2, 2), new MeshBasicMaterial()), 'Road marks');
+    plain.position.set(4, 0, 130);
+    const more = spots.map(spot => lane(...spot));
+    // 가까운 것은 그림을 읽지 않는 다른 재질이고, 이 재질은 42m 밖에서만 보인다.
+    return slots(judge([shot(sceneOf(plain, lane(0, 0), lane(-30, -260), ...more), 150)], { rules: fight, born })).filter(slot => slot === '표의 값' || slot === 'LOD');
+  }, one = 'vec4 c = texture2D(picture, at.xy);', more = ' c *= texture2D(picture, at.yz);', end = ' gl_FragColor = c;';
+  assert.deepEqual(look(`${one} if (away < near)${more}${end}`), [], '멀리서만 보여도 가까이에서는 더 읽는다');
+  assert.deepEqual(look(`${one}${more}${end}`), ['LOD'], '어느 거리에서나 똑같이 읽는다');
+  assert.deepEqual(look(`${one} if (away < near)${more} if (at.x > -10.) c *= texture2D(picture, at.xz);${end}`), [], '자리마다 다른 것은 거리로 갈린 것이 아니다');
+  assert.deepEqual(look(`${one} if (away < 90.)${more}${end}`), ['표의 값'], '표에 없는 거리에서 갈린다');
+  assert.deepEqual(look(`${one} if (at.z > 100.) discard;${more} if (away < near) c *= texture2D(picture, at.xz);${end}`, [-4, 130]), [], '가까이에서 버리는 화소는 잣대가 아니다');
+});
+
 test('그림자를 그리는 장에서도 끝, 빛의 눈 밖, 빈 드로우콜을 잡는다', () => {
   const sun = new DirectionalLight(), post = new BoxGeometry(1, 6, 1), paint = new MeshBasicMaterial(), lamp = z => { const mesh = named(new Mesh(post.clone(), paint), 'Impostor lamp'); mesh.castShadow = true; mesh.position.z = z; return mesh; };
   sun.position.set(0, 50, 0); sun.castShadow = true;

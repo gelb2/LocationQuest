@@ -82,9 +82,11 @@ function sortBoxes(pieces, object, born, stands) {
   return pieces;
 }
 
+/** 단계를 거리로 가르는 종류를 같은 자리에서 견줄 세 거리(m): 가까운 것, LOD, 임포스터 자리. */
+const stopsOf = ({ lod, impostor }) => lod.m?.[0] ? [lod.m[0] / 2, (lod.m[0] + impostor.m) / 2, impostor.m * 1.3] : undefined;
 /** 셰이더를 돌려 본 낱개. 판의 이름이고 그림을 한 번 이하로, 멈춘 자리에서 읽으면 임포스터로 센다. */
 function looked(draw, kind, stand, context) {
-  const { looks, ...rest } = looksOf(draw, context), card = (isCardName(kind, draw.object.name) || isCardName(kind, draw.material?.name ?? '')) && rest.card();
+  const { looks, ...rest } = looksOf(draw, { ...context, stops: stopsOf(context.rules[kind]) }), card = (isCardName(kind, draw.object.name) || isCardName(kind, draw.material?.name ?? '')) && rest.card();
   return { ...rest, pieces: looks.map(look => ({ ...look, stand: stand || card && look.reads <= 1 && !look.moving, source: rest.source })) };
 }
 /** 가린 데서만 보이는 재질인가. 재질의 깊이 비교 값만 본다. */
@@ -92,7 +94,7 @@ export const seenThrough = ({ object, material }) => (material ?? object.materia
 /** 한 장을 종류마다 모은다. `camera` 의 자리에서 잰 거리와 그 거리의 단계를 붙인다. 물체가 움직이므로 센 자리에서 바로 부른다.
  * `scene` 과 `renderer` 를 주면 `paint` 와 `runs` 인 종류의 셰이더를 돌려 본다. `shadow` 는 그림자를 그린 명령의 목록이다. */
 export function sorted(draws, { camera, height, rules, born, scene, renderer, shadow = [] }) {
-  const shown = new Set(), rows = new Map(), strange = new Map(), empty = [], broken = [], scale = pixelScale(camera, height), frustum = frustumOf(camera), context = { camera, height, scene, renderer };
+  const shown = new Set(), rows = new Map(), strange = new Map(), empty = [], broken = [], scale = pixelScale(camera, height), frustum = frustumOf(camera), context = { camera, height, scene, renderer, rules };
   const about = ({ object, material }, { kind }, each, seen = frustum) => ({ ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, out: outsideBy(seen, each.at, each.radius) > spare(rules[kind]) });
   /** 종류 `kind` 의 칸만큼 봐준 거리에서, 낱개의 제 종류(`own`)로 고른 단계. */
   const staged = (kind, piece, own = piece.own ?? kind) => stageOf(rules[own], 0, leastMetres(rules[kind], piece, camera), scale, piece.reads === undefined ? piece.whole ?? piece.size : piece.size * 1.5);
@@ -230,16 +232,18 @@ function fewer(shots, rules, put) {
 }
 
 /** 한 재질 안에서 그림을 읽는 수를 줄이는 종류. 표의 자리를 넘은 화소는 가까운 화소보다 적게 읽거나 다른 재질이어야 한다. 이미 한 번만 읽는 것은 더 줄일 것이 없다.
+ * 거리로 가르는 종류는 같은 자리를 세 거리에서 돌려 본 수(`levels`)로 견준다. 물거품이나 버리는 화소처럼 자리마다 읽는 수가 다른 것을 거리의 탓으로 보지 않는다.
  * 한 재질이 거리에 따라 스스로 갈리면, 갈리는 자리의 값이 셰이더가 받는 uniform 이나 define 에 있어야 한다. 글에 박힌 숫자는 표를 고쳐도 따라오지 않는다. */
 function lighter(shots, rules, put) {
   const all = new Map();
   for (const { rows } of shots) for (const [kind, { looks = [] }] of rows) if (kinds[kind].paint) all.set(kind, [...all.get(kind) ?? [], ...looks]);
   for (const [kind, looks] of all) {
-    const { picture, edges } = rules[kind], most = list => Math.max(-1, ...list.map(({ reads }) => reads)), near = looks.filter(look => !look.stand && look.now === 0), kept = [];
+    const { picture, edges } = rules[kind], most = list => Math.max(-1, ...list.map(({ reads }) => reads)), isNear = look => !look.stand && look.now === 0, near = looks.filter(isNear), kept = [];
     for (const [material, own] of Map.groupBy(looks, look => look.material)) {
-      const levels = [own.filter(look => !look.stand && look.now === 0), own.filter(({ stage }) => stage > 0 && stage < picture), own.filter(({ stage }) => stage >= picture)].map(most), [close, middle, far] = levels;
-      kept.push(...own.filter(({ stage, stand, reads, moving }) => stage > 0 && !stand && (reads > 1 || moving) && reads >= (close >= 0 ? close : most(near)) && most(near) >= 0));
-      const needed = [middle >= 0 && middle < close && edges[0], far >= 0 && (middle >= 0 ? far < middle : far < close) && edges[picture - 1]].filter(Boolean).map(({ m, px }) => m ?? px);
+      const placed = own.filter(({ stand, levels }) => levels && !stand), again = Math.max(-1, ...placed.map(({ levels: [reads = -1] }) => reads)), less = k => placed.some(({ levels }) => levels[k] < levels[k - 1]);
+      const levels = [own.filter(isNear), own.filter(({ stage }) => stage > 0 && stage < picture), own.filter(({ stage }) => stage >= picture)].map(most), [close, middle, far] = levels, base = Math.max(close >= 0 ? close : most(near), again);
+      kept.push(...own.filter(({ stage, stand, reads, moving }) => stage > 0 && !stand && (reads > 1 || moving) && base >= 0 && reads >= base));
+      const needed = (own[0].levels ? [less(1) && edges[0], less(2) && edges[picture - 1]] : [middle >= 0 && middle < close && edges[0], far >= 0 && (middle >= 0 ? far < middle : far < close) && edges[picture - 1]]).filter(Boolean).map(({ m, px }) => m ?? px);
       if (!needed.length) continue;
       const has = (values, edge) => values.some(value => [edge, edge ** 2].some(wanted => Math.abs(value - wanted) <= wanted * 1e-3)), values = valuesOf(own[0].source), written = writtenIn(own[0].source);
       for (const edge of new Set(needed)) if (!has(values, edge)) put(kind, '표의 값', has(written, edge) ? `셰이더 글에 표의 ${edge} 이 숫자로 박혀 있습니다. uniform 이나 define 으로 넘깁니다` : `거리에 따라 갈리는 셰이더가 받는 uniform·define 에 표의 ${edge} 이 없습니다`, own[0].object);

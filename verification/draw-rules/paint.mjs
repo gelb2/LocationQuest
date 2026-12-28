@@ -106,6 +106,8 @@ export function runner(draw, { camera, scene, renderer }) {
     }
   }
   load(vertex, 0); load(fragment, 0);
+  /** 카메라에서 나오는 값의 이름. */
+  const placed = ['modelViewMatrix', 'viewMatrix', 'normalMatrix', 'cameraPosition'];
   /** 정점 하나. `row` 는 인스턴스의 번호다. */
   function stand(row, at) {
     vertex.set('gl_InstanceID', row); vertex.set('gl_VertexID', at);
@@ -115,6 +117,8 @@ export function runner(draw, { camera, scene, renderer }) {
   }
   const corner = i => index ? index.getX(i) : i;
   return {
+    /** 카메라만 `camera` 로 바꾼다. */
+    move(camera) { const next = builtIn(draw, camera); for (const half of [vertex, fragment]) for (const { name, type, marks } of half.globals) if (marks.has('uniform') && placed.includes(name)) half.set(name, shape(next[name], type)); },
     corner, stand, source, pointSize: () => vertex.get('gl_PointSize'),
     /** `corners` 를 `weights` 로 섞은 자리의 화소 하나. */
     look(corners, weights, fill) { varyings.forEach(({ name }, i) => fragment.set(name, lerp(corners.map(each => each.passed[i]), weights))); fragment.set('gl_PointCoord', [.5, .5]); return fragment.run(fill); },
@@ -150,7 +154,7 @@ const drift = (a, b) => { const noise = ({ reads }) => reads.filter(({ texture }
 
 /**
  * 보낸 명령 하나를 낱개로 돌려 본다. 인스턴스 묶음과 점은 줄마다, 나머지는 구간마다 고른 삼각형이다.
- * `looks` 는 낱개의 자리(`at`), 긴 변(`size`, m), 화소 하나가 그림을 읽는 수(`reads`), 시간에 따라 움직이는 잡음을 읽는지(`moving`)다. `card` 는 판이거나 땅에 누운 띠인지를 답한다. `dead` 는 보냈지만 아무것도 그리지 않는 줄의 수, `away` 는 화면 밖의 구간 수다.
+ * `looks` 는 낱개의 자리(`at`), 긴 변(`size`, m), 화소 하나가 그림을 읽는 수(`reads`), 시간에 따라 움직이는 잡음을 읽는지(`moving`)다. 거리로 갈리는 종류는 `context.stops` 에 세 거리(m)를 넘긴다. `levels` 는 같은 자리를 그 거리에서 본 카메라로 다시 돌려 읽은 수다. `card` 는 판이거나 땅에 누운 띠인지를 답한다. `dead` 는 보냈지만 아무것도 그리지 않는 줄의 수, `away` 는 화면 밖의 구간 수다.
  */
 export function looksOf(draw, context) {
   const { object, geometry, ranges, instances } = draw, { camera } = context, run = runner(draw, context), [sx, , , , , sy] = camera.projectionMatrix.elements, points = object.isPoints, many = points || object.isInstancedMesh || geometry.isInstancedBufferGeometry;
@@ -167,6 +171,17 @@ export function looksOf(draw, context) {
   // 덩이는 자라는 동안 다 자란 크기로 단계를 정한다. 시각을 앞으로 옮겨 가장 큰 때를 찾는다.
   const grown = units.map(() => 0);
   if (many && run.source.moving.size) for (const shift of [.02, .05, .1, .2, .6, 1.5]) run.later(shift, () => units.forEach((unit, i) => { const { gone, size } = measure(unit); if (!gone) grown[i] = Math.max(grown[i], size); }));
+  const from = new Vector3().setFromMatrixPosition(camera.matrixWorld), eye = camera.clone();
+  /** 같은 자리 `at` 을 `metres` m 앞에서 볼 때 읽는 수. 카메라를 보던 선 위로만 옮겨 화면에서 서는 자리가 같다. 모두 버리는 화소면 비운다. */
+  function again(row, face, at, metres) {
+    eye.matrixWorld.copy(camera.matrixWorld).setPosition(from.clone().sub(at).setLength(metres).add(at));
+    eye.matrixWorldInverse.copy(eye.matrixWorld).invert();
+    run.move(eye);
+    try {
+      const corners = face.map(each => run.stand(row, each)), drawn = spots.flatMap(spot => fills.map(fill => run.look(corners, spot, fill))).filter(({ gone }) => !gone);
+      return drawn.length ? Math.max(...drawn.map(({ reads }) => reads.length)) : undefined;
+    } finally { run.move(camera); }
+  }
   let dead = 0;
   const each = many ? 1 : ranges.reduce((sum, [, count]) => sum + count, 0) / 3 / units.length, one = many && !points ? ranges.reduce((sum, [, count]) => sum + count, 0) / 3 : 1, looks = [];
   units.forEach((unit, i) => {
@@ -182,7 +197,7 @@ export function looksOf(draw, context) {
       moving ||= Boolean(next) && drift(now, next);
     }
     const at = new Vector3(...box.map(([low, high]) => (low + high) / 2)).applyMatrix4(camera.matrixWorld);
-    looks.push({ at, radius: size / 2, size: Math.max(size, grown[i]), reads, moving, triangles: many ? one * total / units.length : each, weight: many ? total / units.length : 1 });
+    looks.push({ at, radius: size / 2, size: Math.max(size, grown[i]), reads, moving, levels: context.stops?.map(metres => again(unit.row, face, at, metres)), triangles: many ? one * total / units.length : each, weight: many ? total / units.length : 1 });
   });
   let away = 0;
   if (!many) for (const [start, count] of ranges) {
