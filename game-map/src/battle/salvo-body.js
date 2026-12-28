@@ -19,6 +19,8 @@ const grains = [0, .04, .1];
 export const arch = 9;
 /** 그림판에 곱하는 밝기. 미사일은 제 식으로 빛을 셈한다(salvo-art.js). 정오의 해 9, 하늘빛 1.1, 환경 1.6에서 그림판의 식이 내는 밝기를 그 식의 밝기에 맞춘다. */
 const dim = .6;
+/** 빈 목록의 네모가 서는 먼 자리(m). 무한대로 두면 눈의 면과 나란한 축에서 0을 곱해 NaN 이 되고, 어느 면에도 걸리지 않아 지도 밖을 보아도 그린다. */
+const nowhere = 1e9;
 const flights = [];
 let tiers;
 
@@ -41,17 +43,26 @@ export function missileBodies({ model, flame, origin, tip, age, travel, fastest,
     each.setIndex(shape.index);
     for (const key of ['position', 'normal', 'uv']) each.setAttribute(key, shape.getAttribute(key));
     each.setAttribute('origin', new T.InterleavedBufferAttribute(rows, 4, 0)); each.setAttribute('tip', new T.InterleavedBufferAttribute(rows, 4, 4)); each.setAttribute('share', new T.InterleavedBufferAttribute(rows, 1, 8));
-    each.instanceCount = count;
-    const mesh = new T.Mesh(each, paint);
+    each.instanceCount = count; each.boundingSphere = new T.Sphere();
+    const mesh = new T.Mesh(each, paint), list = { mesh, rows, box, count: 0 };
     mesh.name = name;
     pickAtDraw(mesh, end, fastest, into => into.set(box));
-    return { mesh, rows, box, count: 0 };
+    empty(list);
+    return list;
   });
   const flight = { lists, flame, origin: origin.array, tip: tip.array, age, travel, fastest, stages: Array.from({ length: count }, () => openStage(rules.missile, long, 0)) };
   flights.push(flight);
   return flight;
 }
-function empty(list) { list.count = 0; list.box.fill(Infinity, 0, 3); list.box.fill(-Infinity, 3); }
+function empty(list) { list.count = 0; list.box.fill(nowhere, 0, 3); list.box.fill(-nowhere, 3); }
+/** 목록을 닫고 메시에 넘긴다. 감싸는 공은 담은 몸체의 네모에서 셈한다. */
+function settle({ mesh, rows, box, count }) {
+  const { geometry } = mesh, { boundingSphere: ball } = geometry;
+  mesh.visible = count > 0; geometry.instanceCount = count; rows.needsUpdate = count > 0;
+  if (!count) return;
+  ball.center.set((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2);
+  ball.radius = Math.hypot(box[3] - box[0], box[4] - box[1], box[5] - box[2]) / 2;
+}
 function enter({ rows: { array }, box, count }, { origin, tip }, i, share, x, y, z) {
   const at = count * 9, from = i * 4;
   for (let k = 0; k < 4; k++) { array[at + k] = origin[from + k]; array[at + 4 + k] = tip[from + k]; }
@@ -114,10 +125,7 @@ export function openMissiles({ picture, lifetime }) {
           const u = (age.value - origin[i * 4 + 3]) / travel;
           if (u >= 0 && u < 1) place(flight, i, u, cards, camera); else stages[i].renew();
         }
-        for (let k = 0; k < lists.length; k++) {
-          const { mesh, rows, count } = lists[k];
-          mesh.visible = count > 0; mesh.geometry.instanceCount = count; rows.needsUpdate = count > 0;
-        }
+        for (let k = 0; k < lists.length; k++) settle(lists[k]);
       }
     },
   };

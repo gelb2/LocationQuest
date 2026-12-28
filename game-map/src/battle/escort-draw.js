@@ -25,11 +25,11 @@ const spare = .3;
 const pace = 15;
 const both = (...edits) => shader => { for (const edit of edits) edit(shader); };
 
-/** 궤도판. 고리 위의 자리를 셰이더가 표에서 읽는다. */
-const plates = ({ loopSamples, totalLen }, loopPath) => shader => {
+/** 궤도판. 고리 위의 자리를 셰이더가 표에서 읽는다. `link` 는 고리의 몇째 칸인지와 왼쪽(+), 오른쪽(-)이다. 판은 제 칸에서 다음 칸까지만 나아가고 되돌아온다. */
+const plates = ({ loopSamples, slots, totalLen }, loopPath) => shader => {
   shader.uniforms.loopPath = { value: loopPath };
   let text = swap(shader.vertexShader, 'takePose( place.x + bone );', `takePose( place.x + bone );
-	float u = fract( link.x - ( link.y > 0.0 ? poseD.x : poseD.y ) / ${totalLen.toFixed(5)} ) * ${loopSamples.toFixed(1)};
+	float u = ( link.x + fract( - ( link.y > 0.0 ? poseD.x : poseD.y ) * ${(slots / totalLen).toFixed(6)} ) ) * ${(loopSamples / slots).toFixed(6)};
 	int here = int( u ) % ${loopSamples};
 	vec4 onLoop = mix( texelFetch( loopPath, ivec2( here, 0 ), 0 ), texelFetch( loopPath, ivec2( ( here + 1 ) % ${loopSamples}, 0 ), 0 ), fract( u ) );
 	vec2 lean = normalize( onLoop.zw );`);

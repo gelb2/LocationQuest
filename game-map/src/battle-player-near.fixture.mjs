@@ -17,8 +17,11 @@ function stand({ attributes }, table, i, out) {
 }
 /** 궤도판의 정점. `ring` 은 셰이더가 읽는 고리의 표, `sizes` 는 고리마다 [칸의 수, 길이] 다. */
 function lay({ attributes: { position, link } }, table, { data, width }, sizes, i, out) {
-  const w = link.getW(i), ring = Math.abs(w) - 1, [count, long] = sizes[ring], gone = table[w > 0 ? 12 : 13] * count / long, step = -gone - Math.floor(-gone), along = (link.getX(i) + step) / count * width, here = Math.floor(along), share = along - here;
-  const read = (at, k) => data[(ring * width + at % width) * 4 + k], place = [0, 1, 2, 3].map(k => read(here, k) * (1 - share) + read(here + 1, k) * share), size = Math.hypot(place[2], place[3]), c = place[2] / size, s = place[3] / size;
+  const w = link.getW(i), ring = Math.abs(w) - 1, [count, long] = sizes[ring], gone = table[w > 0 ? 12 : 13] * count / long, step = -gone - Math.floor(-gone), along = (link.getX(i) + step) / count * width, here = Math.floor(along);
+  // 두 자리 사이에서 꺾이는 곳까지는 앞 변을, 그 뒤로는 다음 변을 따른다.
+  const [from, next] = [here, here + 1].map(at => data.subarray((ring * width + at % width) * 4, (ring * width + at % width) * 4 + 4)), gap = long / width, went = (along - here) * gap, turn = [from[2] - next[2], next[3] - from[3]];
+  const corner = ((next[0] - from[0] - gap * next[2]) * turn[0] + (next[1] - from[1] + gap * next[3]) * turn[1]) / Math.max(turn[0] ** 2 + turn[1] ** 2, 1e-9), before = went < corner;
+  const [, , c, s] = before ? from : next, way = before ? went : went - gap, place = [(before ? from : next)[0] + way * c, (before ? from : next)[1] - way * s];
   const x = position.getX(i), y = position.getY(i), z = position.getZ(i);
   return v.set(x + link.getY(i), c * y - s * z + place[1], s * y + c * z + place[0] + link.getZ(i)).applyMatrix4(rowOf(table, 0)).toArray(out, i * 3);
 }
