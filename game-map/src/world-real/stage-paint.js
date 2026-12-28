@@ -2,6 +2,7 @@
 // 도형 하나를 거리마다 다른 셰이더로 그린다. 가까우면 원래 재질, 조금 멀면 읽는 그림을 줄인 재질, 멀면 미리 구운 그림 한 장만 읽는 임포스터다.
 // 세 재질은 꼭짓점과 값을 함께 쓰고 화소 셰이더의 글만 다르다. 원래 재질에 나중에 붙는 처리(그리는 끝, 가리는 건물, 눈)는 세 재질에 모두 붙는다.
 import * as THREE from 'three';
+import { reachKey, readyReach } from './draw-reach.js';
 import { without } from './lod.js';
 import { mirrorOf, readMirror } from './material-mirror.js';
 import { outsideRing, ringAt, standRing } from './stand-ring.js';
@@ -19,8 +20,9 @@ let stage = 0;
 
 /** `material` 에 멀어진 단계의 셰이더를 붙인다. `paint(shader, stage)` 는 1(LOD)과 2(임포스터)의 글을 적는다. `kind` 는 조건표의 이름이다. 다른 처리를 붙이기 전에 부른다. */
 export function staged(material, kind, paint) {
-  const near = material.onBeforeCompile, key = material.customProgramCacheKey();
-  material.onBeforeCompile = function(shader, renderer) { if (stage) paint(shader, stage); else near.call(this, shader, renderer); };
+  const near = material.onBeforeCompile, key = reachKey(material, material.customProgramCacheKey());
+  // 그리는 끝은 더하기 전에도 꺼 둔 채 적는다. 더한 재질과 더하지 않은 재질이 단계마다 셰이더 하나를 함께 쓴다. 사본은 `this` 로 제 값을 갖는다.
+  material.onBeforeCompile = function(shader, renderer) { if (stage) paint(shader, stage); else near.call(this, shader, renderer); readyReach(this ?? material, shader); };
   // 열쇠를 정하지 않은 재질은 three.js 가 위 함수의 글로 셰이더를 가른다. 감싼 글은 모두 같으므로 감싸기 전의 열쇠를 쓴다.
   material.customProgramCacheKey = () => key;
   paints.set(material, kind);
