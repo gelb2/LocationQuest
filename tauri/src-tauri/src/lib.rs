@@ -11,11 +11,13 @@ mod platform;
 #[path = "../../../ios/host/mod.rs"]
 mod platform;
 mod progress;
+mod reader;
 mod web;
 
 struct Game {
     web: PathBuf,
     progress: progress::Progress,
+    reader: reader::Reader,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -29,15 +31,19 @@ pub fn run() {
         // 이름이 tauri 인 처리기를 등록하면 묶인 자원 대신 이것이 앱 안 주소에 답한다.
         .register_asynchronous_uri_scheme_protocol("tauri", |context, request, responder| {
             let app = context.app_handle().clone();
+            let main = context.webview_label() == "main";
             // 온 차례를 지켜야 하는 말은 작업 스레드에 넘기지 않고 바로 받는다.
             if let Some(response) = platform::at_once(&app, &request) {
                 return responder.respond(response);
             }
             tauri::async_runtime::spawn_blocking(move || {
+                let game = app.state::<Game>();
+                if let Some(response) = game.reader.respond(&app, main, &request) {
+                    return responder.respond(response);
+                }
                 if let Some(response) = platform::respond(&app, &request) {
                     return responder.respond(response);
                 }
-                let game = app.state::<Game>();
                 let response = game
                     .progress
                     .respond(&request)
@@ -48,8 +54,10 @@ pub fn run() {
         })
         .setup(|app| {
             let folder = app.path().app_data_dir()?.join("progress");
+            let web = app.path().resource_dir()?.join("web");
             app.manage(Game {
-                web: app.path().resource_dir()?.join("web"),
+                reader: reader::Reader::load(&web),
+                web,
                 progress: progress::Progress::new(platform::progress(app, folder)?),
             });
             open(app)?;

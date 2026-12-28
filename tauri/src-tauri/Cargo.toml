@@ -13,6 +13,7 @@ name = "argos_lib"
 validation = ["dep:block2", "dep:objc2-app-kit", "dep:objc2-web-kit"]
 
 [build-dependencies]
+cc = "=1.11.1"
 tauri-build = { version = "=2.7.4", features = [] }
 
 [dependencies]

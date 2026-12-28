@@ -23,7 +23,7 @@ book() {
 copy() {
   mkdir -p $home/code $home/data
   rm -f $home/code/*.(mjs|json)(N)
-  for file in $here/*.mjs $here/sources.json; do [[ $file == *.test.mjs ]] || cp $file $home/code/; done
+  for file in $here/*.mjs $here/sources.json $here/place-link-review.json; do [[ $file == *.test.mjs ]] || cp $file $home/code/; done
 }
 # 하루 한 번 받던 옛 예약도 함께 뺀다.
 drop() { for label in $base $base.${^${(k)at}}; do launchctl bootout $me/$label 2>/dev/null || true; rm -f $agents/$label.plist; done }
@@ -49,7 +49,7 @@ case ${1:-} in
   run) copy; shift; name=${1:?할 일을 적으세요}; shift; node --no-warnings $home/code/daily.mjs $name $home/data "$@" ;;
   status)
     # 예약은 설치할 때 복사한 코드로 돈다. 저장소를 고친 뒤 다시 설치하지 않으면 옛 코드가 화면을 만든다.
-    old=(); for file in $here/*.mjs $here/sources.json; do [[ $file == *.test.mjs ]] || cmp -s $file $home/code/${file:t} || old+=${file:t}; done
+    old=(); for file in $here/*.mjs $here/sources.json $here/place-link-review.json; do [[ $file == *.test.mjs ]] || cmp -s $file $home/code/${file:t} || old+=${file:t}; done
     (( $#old )) && print "예약이 쓰는 코드가 이 저장소와 다르다. schedule.sh install로 다시 설치한다: $old" || print "예약이 쓰는 코드는 이 저장소와 같다"
     for name in ${(k)at}; do print "$name: $(launchctl print $me/$base.$name 2>/dev/null | grep -E 'last exit|runs' | tr -s '\t\n' ' ' || true)"; tail -n 2 $home/$name.log 2>/dev/null || true; done ;;
   *) print -u2 "사용: schedule.sh install | remove | run <일> | status"; exit 2 ;;

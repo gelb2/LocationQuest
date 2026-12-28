@@ -16,6 +16,10 @@ mod screen;
 #[cfg(feature = "validation")]
 mod validation;
 
+pub(crate) fn source_reader(window: &WebviewWindow, command: crate::reader::Command) -> i32 {
+    crate::reader::apple(window, command)
+}
+
 pub fn builder(builder: Builder<Wry>) -> Builder<Wry> {
     builder.on_web_content_process_terminate(|page| {
         #[cfg(feature = "validation")]
