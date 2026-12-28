@@ -6,7 +6,7 @@
 
 Explore 3D maps of Seoul and Gwangju, Gyeonggi-do, in your browser. In ARGOS Battle, drive a tank through the same city maps. Both modes open without installation or sign-in.
 
-[Explore Seoul](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d) · [Explore Gwangju, Gyeonggi-do](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d) · [Choose an ARGOS operation](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [Home](https://locationquest.rainmaker8492.workers.dev/)
+[Open the game](https://locationquest.rainmaker8492.workers.dev/)
 
 <div align="center">
 
@@ -38,11 +38,9 @@ Development began on December 2, 2026. Public quest courses and photo missions h
 
 ## Home Screen
 
-The [home screen](https://locationquest.rainmaker8492.workers.dev/) looks out over Seoul at sunset. Select `서울 탐색` (Explore Seoul) to descend to the map or `ARGOS 투입` (Deploy ARGOS) to open the operation map over the home screen.
+In the development build, choose Seoul or Gwangju, Gyeonggi-do, on the home screen. Select `둘러보기` (Explore) to open the map or `아르고스 투입` (Deploy ARGOS) to enter battle in that city. To change modes, choose `메인화면으로 나가기` (Exit to the home screen), then pick the other mode. The button is at the upper right in both 2D and 3D exploration and on the battle pause screen. A URL or browser history entry cannot start a battle on its own. [Home and mode entry](en/design/UI-CANON.en.md#choosing-a-city-on-the-home-screen)
 
-<img src="records/screens-20261224/home.jpg" alt="Home screen with the Explore Seoul and Deploy ARGOS buttons over Seoul City Hall and Deoksugung Palace at sunset" width="860">
-
-Press the button below `Explore Seoul` to switch to `Explore Gwangju` for Gwangju, Gyeonggi-do.
+<img src="records/screens-20261224/home.jpg" alt="December 24, 2026 live home screen. Explore Seoul and Deploy ARGOS appear above Seoul City Hall and Deoksugung Palace at sunset" width="860">
 
 ## ARGOS Battle
 
@@ -64,11 +62,11 @@ The tank drives, aims, and fires automatically on the streets you saw in explora
 - **On screen.** A minimap and gun camera, the current neighborhood, a log on the left, radio messages at the top, and speech bubbles above the tank.
 - **Languages.** Battle text is available in Korean, English, Japanese, and German.
 
-[Choose an operation in Seoul](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [Gwangju battle](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d&battle=1)
+Both modes show ads on the 3D map in the development build. Seoul has digital screens, billboards, buses, trucks, and aerial ads. Gwangju has ad trucks and aerial ads. [Map ads](en/SKY-ADS-CANON.en.md)
 
 ### Controls
 
-Open <https://locationquest.rainmaker8492.workers.dev> and tap `ARGOS 투입` (Deploy ARGOS). It runs in the browser with no installation or sign-in. The game is drawn in landscape.
+Choose a city on the home screen and select `아르고스 투입` (Deploy ARGOS). For a new Seoul operation, choose a starting point and route. The game displays in landscape.
 
 | Action | Keyboard | Phone and tablet |
 | --- | --- | --- |
@@ -103,7 +101,7 @@ Destroying and damaging enemies and scanning places fill the `Breach` gauge. You
 
 ### Debrief
 
-When a run ends at Sillim-dong or you abort the operation, the debrief panel opens. It shows the time, distance driven, kills by unit type, buildings destroyed, and strikes used. `Start next run` restarts from Euljiro 3-ga, and `To armory` opens the armory. On the pause screen, `Explore freely`, `Start next run`, and `Exit to main screen` end the battle.
+Reaching Sillim-dong or stopping a Seoul operation opens a debrief with time, distance, kills, destruction, and strike counts. Choose **Start next run** to depart from Euljiro 3-ga or **To armory** to open the armory. Damage from a battle ended through **Exit to the home screen** does not appear in exploration.
 
 <img src="records/screens-20261224/debrief-en.jpg" alt="Debrief panel showing time, distance, and kills" width="860">
 
@@ -266,8 +264,7 @@ npm ci
 npm run dev
 ```
 
-- Gwangju map: `http://127.0.0.1:3000/game-map/index.html?city=gwangju&view=3d`
-- Seoul map: `http://127.0.0.1:3000/game-map/index.html?city=seoul&view=3d`
+Choose the city and mode on the [local home screen](http://127.0.0.1:3000/).
 
 Run `npm run check:cheat` to test exploration, Gwangju battles, Seoul ARGOS, all 32 units, maps, quests, and photo submission in a separate build with a disposable database. Results and screenshots go to `.local-data/validation/`. [Cheat test specification](design/BATTLE-CANON.md#치트-검증판) · [Gwangju and Seoul test record](records/CHEAT-20261221.md)
 

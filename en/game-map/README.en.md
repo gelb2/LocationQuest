@@ -44,7 +44,7 @@ Run `npm run -s build:map`, then use [capture.mjs](../../game-map/tools/capture.
 
 ## Map battle
 
-[Map battle addresses and controls](../../game-mode/README.md#지도-전투) · [Battle rules](../../design/BATTLE-CANON.md) · [Switching between exploration and battle](../design/UI-CANON.en.md#screen-layout)
+[Starting a battle and using the controls](../../game-mode/README.md#지도-전투) · [Battle rules](../../design/BATTLE-CANON.md) · [Returning to the start screen](../design/UI-CANON.en.md#screen-layout)
 
 ## Gyeongancheon Stream Data
 
