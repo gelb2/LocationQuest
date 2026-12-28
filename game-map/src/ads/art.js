@@ -32,7 +32,7 @@ vec3 argosPicture(vec2 at, int picture) {
   vec2 slot = vec2(mod(index, cell.z), floor(index / cell.z));
   vec2 origin = slot * (cell.xy + ${2 * argosPadding}.) + vec2(${argosPadding}., cell.w + ${argosPadding}.);
   vec2 pixel = vec2(at.x, 1. - at.y) * cell.xy;
-  vec2 point = origin + clamp(pixel, .5, cell.xy - .5);
+  vec2 point = origin + clamp(pixel, vec2(.5), cell.xy - .5);
   vec2 uv = point / ${argosAtlasSize}.;
   float scale = float(textureSize(argosAtlas, 0).x) / ${argosAtlasSize}.;
   vec2 footprint = fwidth(pixel) * scale;
