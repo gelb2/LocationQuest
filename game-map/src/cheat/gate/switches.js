@@ -9,6 +9,7 @@ import { drawn, scene } from '../../battle/scene.js';
 import { battleKind, clashes, kindOfMap, mapKind, switchOf, union } from '../parts/kinds.js';
 import { openWreckActs } from './wreck-acts.js';
 import { openActs } from './acts.js';
+import { openBoxRows } from './box-rows.js';
 import { openCutActs } from './cut-acts.js';
 import { openFilmActs } from './film-acts.js';
 import { openGlowActs } from './glow-acts.js';
@@ -91,6 +92,8 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows, 
     const lean = openLeanActs(kit);
     const lods = openLodActs(kit);
     const reads = openShadowReads(kit);
+    // 먼 차, 간판, 거리 시설이 함께 든 메시는 상자마다 뺀다.
+    const rows = openBoxRows({ boxes: globalThis.__battle?.world?.boxes, hide, acts }), dropped = kind => add(tally.hide, kind);
     // 뒤에 연 것이 먼저 닫힌다.
     const texts = [cuts, glows, lean, lods, wrecks];
     const plain = { begin: drawn.begin, picture: battle.picture, render: renderer.render, send: renderer.renderBufferDirect };
@@ -107,6 +110,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows, 
       wrecks.step();
       if (hide.size || away.size) thin(scene.children);
       lods.frame(scene.children);
+      rows.frame();
     }
     /** 끈 종류를 목록에서 뺀다. */
     function thin(list) {
@@ -137,7 +141,8 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows, 
       } else {
         const kind = sorting.ofMap(object);
         if (kind !== 'battle') {
-          if (hide.has(kind)) { add(tally.hide, kind); return; }
+          if (rows.mesh === object) { if (!rows.told(dropped, count)) return; }
+          else if (hide.has(kind)) { add(tally.hide, kind); return; }
           if (cheap.has(kind)) { add(tally.cheap, kind); material = plainOf(kind, material); }
           else if (doing.readsCover(material)) add(tally.seen, 'cover');
         }
@@ -177,7 +182,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows, 
         cheap.clear(); for (const kind of next.cheap) cheap.add(kind);
         film.changed();
         for (const each of texts) each.changed();
-        reads.changed();
+        reads.changed(); rows.changed();
         // 멈춘 잔해의 그림자는 사본에 한 번만 얹는다(battle/shadow.js). 빼거나 되돌린 뒤에는 처음부터 새로 그린다.
         if (units || shade) renderer.shadowMap.needsUpdate = true;
       },
@@ -200,7 +205,7 @@ export function openSwitches({ battle, renderer, navigation, lifetime, shadows, 
       get strays() { return Object.fromEntries([...sorting.strays].sort((a, b) => b[1] - a[1]).slice(0, 40)); },
       close() {
         this.set([]);
-        film.close(); doing.close(); reads.close();
+        film.close(); doing.close(); reads.close(); rows.close();
         for (const object of away) renew(object);
         away.clear();
         drawn.begin = plain.begin; battle.picture = plain.picture;
