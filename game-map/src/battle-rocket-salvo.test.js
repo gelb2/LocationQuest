@@ -91,7 +91,7 @@ test('한 초에 남는 꼬리 그림 수는 화면 주기에 따라 늘지 않�
 test('6연장 로켓은 한 발마다 주포탑 미사일 소리만 한 번 낸다', t => {
   const { audio } = parts;
   const saved = { playMissileLaunch: audio.playMissileLaunch, playNamed: audio.playNamed };
-  t.after(() => Object.assign(audio, saved));
+  t.after(() => { Object.assign(audio, saved); });
   const heard = [], old = [];
   audio.playMissileLaunch = () => heard.push(field.clock);
   audio.playNamed = key => { if (key === 'MlrsShot') old.push(key); };
