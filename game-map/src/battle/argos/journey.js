@@ -18,7 +18,10 @@ export function argosJourney({ ticker, state, persist, random, log, radio, chapt
   function blockWithEcho(id, node) {
     const sequence = radio.sequence(node.radio, node.sequence);
     log.push({ ...placeItem(() => argosCopy().places[id], node, undefined, sequence.cue),
-      read: () => log.read(aside(() => argosCopy().echoes[id], { urgent: true, bare: true, ready: sequence.ready, read: sequence.release })) });
+      read() {
+        sequence.logged();
+        log.read(aside(() => argosCopy().echoes[id], { urgent: true, bare: true, ready: sequence.ready, read: sequence.release }));
+      } });
   }
   function enterEuljiro(node, count) {
     here.add(euljiro);

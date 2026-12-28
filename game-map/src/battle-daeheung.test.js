@@ -197,7 +197,8 @@ test('한 번 방문하면 세 티커가 차례로 나오고 마지막 티커와
     assert.equal(own[0].end, own[1].at);
     assert.equal(own[1].end, own[2].at);
     assert.deepEqual(f.tickers.slice(f.tickers.indexOf(own[0])).filter(item => item.at < echo.end), own);
-    const after = echo.at - Math.max(log.at(-1).end, own[2].end);
+    assert.ok(own[2].end >= log.at(-1).end, '구역 기록을 다 읽기 전에 마지막 채널이 사라지지 않는다');
+    const after = echo.at - own[2].end;
     assert.ok(after >= 0 && after <= 40, '기록과 마지막 티커 모두 닫힌 뒤 ' + after + 'ms');
     assert.equal(echo.title, '');
     assert.deepEqual(echo.speakers, [ko.who.user, ko.who.sys]);
@@ -240,7 +241,7 @@ test('네 언어에서 좁은 화면의 각 티커가 여러 장이어도 세 �
     assert.deepEqual(heard.map(item => item.channel), expected.map(item => item.channel), lang);
     const echoes = f.pages.filter(page => page.text === copy.echoes[daeheung][0].lines.map(([, text]) => text).join('\n'));
     assert.equal(echoes.length, 1, lang);
-    assert.ok(heard[2].end <= echoes[0].at, lang);
+    assert.ok(heard[2].end <= echoes[0].at && echoes[0].at - heard[2].end <= 40, lang);
     assert.deepEqual(echoes[0].speakers, [copy.who.user, copy.who.sys], lang);
   }
 });

@@ -87,7 +87,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
   };
   /** 한 방문의 연속 방송. 매 장의 읽는 시간이 끝나야 다음 채널을 열고, 후속 대화가 닫힐 때까지 다음 방송을 기다린다. */
   function sequence(situation, count) {
-    const visit = { entries: ticker.queued.get(situation)?.slice(0, count) ?? [], index: 0, done: false, released: false };
+    const visit = { entries: ticker.queued.get(situation)?.slice(0, count) ?? [], index: 0, logged: false, done: false, released: false };
     return {
       cue() {
         if (series || (activeRadio && !yields()) || held || combat.paired) return false;
@@ -96,6 +96,7 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
         advance();
         return true;
       },
+      logged() { visit.logged = true; },
       ready: () => visit.done,
       release() {
         visit.released = true;
@@ -229,6 +230,8 @@ export function argosRadio({ ticker, state, persist, random, view, now, combat, 
     if (!activeRadio && !air(takeRadio())) return;
     const item = activeRadio, elapsed = now() - item.at;
     if (elapsed >= item.end) {
+      // 마지막 채널이 먼저 끝나면 기록의 마지막 장을 넘길 때까지 그대로 둔다.
+      if (item.visit && !item.visit.logged && item.visit.index === item.visit.entries.length) return;
       const saveBroadcast = item.once;
       if (saveBroadcast) state.heard.add(item.slot ?? item.said ?? item.id);
       if (item.slot) remember(state.said[item.slot], item.id);
