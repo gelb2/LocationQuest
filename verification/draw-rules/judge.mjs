@@ -95,10 +95,11 @@ function sortBoxes(pieces, object, born, stands, outside) {
 }
 
 /** 단계를 바꾸는 0.25초 동안 앞 단계(-1 - 몫)와 새 단계(1 + 몫)는 서로 반대 화소에 남아(world-real/lod.js의 instanceDither) 화소마다 하나만 그린다. 몫이 같은 한 쌍이면 앞 단계에 떠나는 것의 이름을 붙여, 같은 자리에 함께 선 것으로 세지 않는다.
- * 점묘가 없는 바닥 그늘(`polygonOffset`, world-real/traffic.js의 Moving shade)은 앞 단계가 다 떠날 때까지 그 밑에 남는다. 임포스터가 점묘로 바뀌는 중일 때만 떠나는 것에 넣는다. */
+ * 점묘가 없는 바닥 그늘(`polygonOffset`, world-real/traffic.js의 Moving shade)은 어느 쪽으로 바뀌든 모형이 있는 동안 그 밑에 남으므로 모형과 같은 쪽이다. 높이가 겹치는 임포스터가 점묘로 들어오는 중이면 모형과 함께 떠나는 것에 넣고, 임포스터가 떠나는 중이면 들어오는 모형과 함께 그대로 둔다. */
 function partFading(pieces) {
-  const dithered = ({ fade, material }) => Math.abs(fade) > 1 && Math.abs(fade) < 2 && material?.customProgramCacheKey().includes('instance-dither'), coming = Map.groupBy(pieces.filter(piece => piece.fade > 0 && dithered(piece)), placed), turning = new Set(pieces.filter(piece => piece.stand && dithered(piece)).map(placed));
-  for (const piece of pieces) if (piece.fade < 0 && dithered(piece) && coming.get(placed(piece))?.some(({ fade, stand }) => stand !== piece.stand && Math.abs(fade + piece.fade) < 1e-4) || piece.fade === undefined && !piece.stand && piece.material?.polygonOffset && turning.has(placed(piece))) piece.key = 'leaving ' + placed(piece);
+  const dithered = ({ fade, material }) => Math.abs(fade) > 1 && Math.abs(fade) < 2 && material?.customProgramCacheKey().includes('instance-dither'), coming = Map.groupBy(pieces.filter(piece => piece.fade > 0 && dithered(piece)), placed);
+  const over = shade => coming.get(placed(shade))?.some(({ stand, at, size }) => stand && Math.abs(at.y - shade.at.y) < Math.min(size, shade.size) / 2);
+  for (const piece of pieces) if (piece.fade < 0 && dithered(piece) && coming.get(placed(piece))?.some(({ fade, stand }) => stand !== piece.stand && Math.abs(fade + piece.fade) < 1e-4) || piece.fade === undefined && !piece.stand && piece.material?.polygonOffset && over(piece)) piece.key = 'leaving ' + placed(piece);
 }
 /** 단계를 거리로 가르는 종류를 같은 자리에서 견줄 세 거리(m): 가까운 것, LOD, 임포스터 자리. */
 const stopsOf = ({ lod, impostor }) => lod.m?.[0] ? [lod.m[0] / 2, (lod.m[0] + impostor.m) / 2, impostor.m * 1.3] : undefined;
