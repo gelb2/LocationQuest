@@ -66,6 +66,8 @@ const states = {
   '도구 펼침': ['ticker', 'log', 'tools', 'bubble'],
   '도구 접힘': ['ticker', 'log', 'tools', 'tools', 'bubble'],
   '펼침 재생기': ['ticker', 'log', 'tools', 'player'],
+  '펼침 곡 목록': ['ticker', 'log', 'tools', 'player', 'list', 'bubble'],
+  '재생기 뒤 펼침': ['ticker', 'log', 'player', 'tools', 'bubble'],
   '펼침 시계': ['ticker', 'log', 'tools', 'time', 'bubble'],
   '펼침 옮긴 시계': ['ticker', 'log', 'tools', 'drag:fire', 'bubble'],
   '펼침 도착 결산': ['ticker', 'log', 'tools', 'bubble', 'arrival'],
