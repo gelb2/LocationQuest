@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { driveKeys } from '../../game-mode/src/input/drive-keys.js';
-import { typing } from '../../game-mode/src/input/typing.js';
+import { typing } from './shared/typing.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 

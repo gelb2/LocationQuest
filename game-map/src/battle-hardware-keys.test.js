@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { driveKeys } from '../../game-mode/src/input/drive-keys.js';
 import { hardwareKeys } from '../../game-mode/src/input/hardware-keys.js';
-import { typing } from '../../game-mode/src/input/typing.js';
+import { typing } from './shared/typing.js';
 import { commandKeys } from './battle/command/keys.js';
 import { makeCommand } from './battle/command/model.js';
 

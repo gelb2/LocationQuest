@@ -1199,7 +1199,7 @@ W를 누르면 전차가 앞으로 간다(2026-12-23 사용자 제보). 멈춤 �
 
 같은 방향을 W와 ↑, 조종 원판처럼 둘 이상으로 누르면 모두 놓을 때까지 그 방향으로 간다. 반대 방향을 함께 누르면 서로 지운다. 창을 벗어나거나 페이지가 가려지거나, 멈춤 화면·열람 기록·창을 열거나, 글자를 적는 칸으로 초점이 가거나, 전투를 나가면 키보드로 쥔 주행과 주포를 놓는다. 돌아온 뒤 다시 눌러야 나가고 쏜다. [누른 방향](../game-mode/src/input/drive-keys.js)
 
-글자를 적는 칸의 키는 게임이 듣지 않는다. Tab, Esc, 한글 조합과 Cmd·Ctrl·Alt 단축키도 웹 화면에 맡긴다. [글자 칸](../game-mode/src/input/typing.js)
+글자를 적는 칸의 키는 게임이 듣지 않는다. Tab, Esc, 한글 조합과 Cmd·Ctrl·Alt 단축키도 웹 화면에 맡긴다. [글자 칸](../game-map/src/shared/typing.js)
 
 아이폰·아이패드 앱은 외장 키보드의 키 이름과 누름·뗌·취소만 `lq:key` 사건으로 페이지에 알린다. 무슨 동작인지는 웹과 앱이 함께 쓰는 입력 코드가 정한다. 같은 누름이 웹 화면의 키 사건으로도 오면 먼저 온 것만 쓴다. 앱이 알린 키를 게임이 쓰지 않았으면 브라우저의 기본 동작을 대신한다. Tab과 Shift+Tab은 열린 창 안에서 초점을 옮기고, 방향키는 초점이 있는 음량 막대를 움직이고, Enter와 Space는 단추를 누르고, Esc는 창을 닫는다. [기본 동작](../game-mode/src/input/key-defaults.js) · [외장 키 받기](../game-mode/src/input/hardware-keys.js) · [앱 쪽](../ios/README.md#외장-키보드) · [검사](../game-map/src/battle-hardware-keys.test.js)
 
