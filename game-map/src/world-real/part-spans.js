@@ -457,6 +457,8 @@ function apart(boxes, b, sides, place, within, ring) {
 const boxAway = (boxes, b, x, y, z) => Math.hypot(Math.max(boxes[b] - x, 0, x - boxes[b + 3]), Math.max(boxes[b + 1] - y, 0, y - boxes[b + 4]), Math.max(boxes[b + 2] - z, 0, z - boxes[b + 5]));
 /** 원이나 먼 상자에 넘겨주지 않고 조건표의 끝에서 멈추는 종류. 끝이 `reach.draw` 인 다리와 철길은 위에서 볼 때 그 화면의 그리는 끝(`within`)까지 그린다. */
 const ended = new Set(['bridge', 'rail', 'fence']);
+/** 원에서 먼 상자에 넘겨주는 종류. 그림자는 원으로 자르지 않으므로 본 카메라에서 끝까지만 드리운다. 위에서 볼 때는 원이 없어 그대로 둔다. */
+const handed = new Set(['wall', 'roof']);
 /** 원에 걸친 구간의 목록 번호. */
 const rim = 9;
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
@@ -508,14 +510,16 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   if (!staged) { single[0].starts = starts; single[0].counts = counts; }
   for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
   const plainFrom = part ? line.lod.m[0] : 0, stops = line && ended.has(line.kind), end = line && (spans.beyond || stops && !(camera.userData.mapAerial && line.end.m === stageEye().rules.reach.draw)) ? line.end.m * (1 + (spans.room ?? 0)) : Infinity;
-  const seen = stops && flat && lit !== undefined ? stageEye().camera?.matrixWorld.elements : undefined;
+  const viewer = flat && lit !== undefined ? stageEye().camera : undefined, casts = viewer?.isPerspectiveCamera && !viewer.userData.mapAerial && !viewer.userData.flightPreparation && handed.has(line?.kind);
+  // 그림자 지도는 눈이 조금 움직이는 동안 그대로 쓰므로 벽에는 여유(`hold`)를 둔다.
+  const seen = stops || casts ? viewer?.matrixWorld.elements : undefined, furthest = casts ? line.end.m * (1 + hold) : end;
   if (spans.beyond) within = undefined;
   const sunlit = lit === undefined || !turns ? everyWay : sunlitWays(eye, lit, turns.low[0] < Infinity);
   for (let i = 0, flock = 0; i < many; i++) {
     if (flocks?.from[flock] === i && apart(flocks.boxes, flock++ * 6, sides, place, within, ring)) { i = flocks.to[flock - 1] - 1; continue; }
     if (asleep?.[i]) continue;
     const b = i * 6;
-    if (seen && boxAway(boxes, b, seen[12] - place[12], seen[13] - place[13], seen[14] - place[14]) > end) continue;
+    if (seen && boxAway(boxes, b, seen[12] - place[12], seen[13] - place[13], seen[14] - place[14]) > furthest) continue;
     if (part) {
       if (Boolean(spans.wet?.[i]) !== part.wet) continue;
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
@@ -575,7 +579,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
 
 /** 종류마다 읽는 조건표의 줄. 벽은 재질의 종류로, 땅은 맡은 칸(`groundPart`)으로, 나머지는 구간 목록의 `spans.kind` 나 재질의 종류로 찾는다. 화면(전투, 일반모드, 터치)이 바뀌면 다시 적는다. */
 const own = { from: undefined, lines: undefined };
-const endOf = material => { const kind = stageKind(material); return ended.has(kind) ? kind : undefined; };
+const endOf = (material, lit) => { const kind = stageKind(material); return ended.has(kind) || lit !== undefined && handed.has(kind) ? kind : undefined; };
 function ruleOf(kind) {
   const { rules } = stageEye();
   if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ruin: rules.ruin, ground: rules.ground, water: rules.water, ridge: rules.ridge, bridge: rules.bridge, rail: rules.rail, deck: rules.deck, lamp: rules.lamp, fence: rules.fence }; }
@@ -660,7 +664,7 @@ export function spanSender(renderer, within, region) {
     if (set) { set.refresh(stageFrame()); cut = !camera.userData.mirror && (side === 2 || side !== 1 && set.fades(material)); }
     staged.rule = set && ruleOf(set.kind);
     edge = mesh.userData.ringed && ringOn(camera) ? edgeOf(material, stageFrame()) : undefined;
-    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, lit === undefined ? narrowest(camera) : shadowPixels, staged, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind ?? endOf(material)), Boolean(edge), lit);
+    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, lit === undefined ? narrowest(camera) : shadowPixels, staged, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind ?? endOf(material, lit)), Boolean(edge), lit);
     for (const { starts, drawn } of lists) for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     now = lists[0];
   };
