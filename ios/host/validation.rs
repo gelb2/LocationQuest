@@ -6,7 +6,8 @@ use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use std::path::Path;
 use std::sync::mpsc::channel;
-use std::time::Duration;
+use std::sync::{Mutex, PoisonError};
+use std::time::{Duration, Instant};
 use tauri::http::{Method, Request, Response, StatusCode};
 use tauri::utils::config::{WebviewUrl, WindowConfig};
 use tauri::webview::WebviewWindowBuilder;
@@ -14,6 +15,7 @@ use tauri::{App, AppHandle, Manager, WebviewWindow, Wry};
 
 use super::screen::Id;
 
+mod launch;
 mod options;
 mod pack;
 mod report;
@@ -23,6 +25,7 @@ struct Trial {
     options: options::Options,
     pack: pack::Pack,
     report: report::Report,
+    launch: Mutex<launch::Launch>,
 }
 
 /// 조건과 묶음을 읽고 적기 시작한다. 정식 앱의 저장 자리를 건드리지 않게 시험판 이름일 때만 연다. 진행 기록은 켤 때마다 비운다.
@@ -37,8 +40,12 @@ pub fn start(app: &App, progress: &Path) -> Result<(), Box<dyn std::error::Error
         documents.join("web"),
         options.build(),
     );
+    let launch = Mutex::new(launch::Launch::new(options.values.is_empty(), &documents));
     let report = report::Report::new(&options, documents);
     std::panic::set_hook(Box::new(|info| report::speak(&format!("[오류] {info}"))));
+    if options.values.is_empty() {
+        report.say(&pack, "시작", "앱 초기화");
+    }
     if !pack.has_page() {
         let builds = pack.builds.join(" ");
         report.say(
@@ -53,6 +60,7 @@ pub fn start(app: &App, progress: &Path) -> Result<(), Box<dyn std::error::Error
         options,
         pack,
         report,
+        launch,
     });
     beat(app.handle().clone());
     Ok(())
@@ -65,16 +73,42 @@ fn beat(app: AppHandle) {
         for second in 1u64.. {
             std::thread::sleep(Duration::from_secs(1));
             let (now, whole) = (state::heat(), second % 10 == 0);
-            if now == heat && !whole {
+            let trial = app.state::<Trial>();
+            let waiting = trial.options.values.is_empty()
+                && trial
+                    .launch
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .waiting();
+            let device = now != heat || whole;
+            if !device && !waiting {
                 continue;
             }
             heat = now;
             let handle = app.clone();
             let _ = app.run_on_main_thread(move || {
+                if waiting {
+                    // 창을 만들기 전에 활성 알림이 온 경우도 잡는다.
+                    let active = state::active();
+                    if active && (second == 1 || whole) {
+                        check_view(&handle);
+                    }
+                    advance(&handle, |watch| {
+                        let now = Instant::now();
+                        let next = watch.front(active, now);
+                        if next == launch::Next::Nothing {
+                            watch.tick(now)
+                        } else {
+                            next
+                        }
+                    });
+                }
                 if whole {
                     tell_processes(&handle);
                 }
-                tell_device(&handle);
+                if device {
+                    tell_device(&handle);
+                }
                 if whole {
                     let trial = handle.state::<Trial>();
                     trial.report.note(&trial.pack);
@@ -107,16 +141,38 @@ pub fn dress<'a, M: Manager<Wry>>(
     };
     let (entry, pair) = (packed("entry.js"), packed("pair.js"));
     let given = serde_json::to_string(&trial.options.values).unwrap_or_else(|_| "{}".into());
-    game.incognito(true)
+    let game = game
+        .incognito(true)
         .initialization_script(format!("window.lqRun = {given};"))
         .initialization_script(entry)
         .initialization_script(include_str!("start.js"))
-        .initialization_script(pair)
+        .initialization_script(pair);
+    if trial.options.values.is_empty() {
+        game.initialization_script(include_str!("first.js"))
+    } else {
+        game
+    }
 }
 
 /// 맥의 사파리에서 이 화면을 들여다볼 수 있게 한다.
 pub fn opened(window: &WebviewWindow) {
-    with_page(window.app_handle(), |page| {
+    let app = window.app_handle();
+    let trial = app.state::<Trial>();
+    if trial.options.values.is_empty() {
+        // 화면을 만든 직후부터 HTML의 로딩 문구가 그려질 때까지만 붙인다.
+        if trial
+            .launch
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .waiting()
+        {
+            // SAFETY: Retry.mm의 lq_loading은 살아 있는 WKWebView에 레이블 한 개만 둔다.
+            with_page(app, |page| unsafe { lq_loading(page.cast(), true) });
+        }
+        trial.report.say(&trial.pack, "시작", "창 생성");
+        front(app, state::active());
+    }
+    with_page(app, |page| {
         // SAFETY: iOS 16.4 부터 있는 이름이고 이 앱은 17 부터 깔린다.
         unsafe {
             let () = msg_send![page, setInspectable: true];
@@ -134,6 +190,7 @@ pub fn died(app: &AppHandle) {
     trial
         .report
         .say(&trial.pack, "죽음", "웹 화면의 프로세스가 끝났다");
+    advance(app, |watch| watch.died(Instant::now()));
 }
 
 /// 페이지의 말. 메인 스레드에서 온 차례대로 적는다.
@@ -145,6 +202,17 @@ pub fn at_once(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<V
         return Some(crate::web::plain(StatusCode::BAD_REQUEST));
     };
     let trial = app.state::<Trial>();
+    if kind == "시작" {
+        if text == "빈 문서" {
+            trial.report.say(&trial.pack, &kind, &text);
+            advance(app, |watch| watch.empty(Instant::now()));
+            return Some(crate::web::plain(StatusCode::NO_CONTENT));
+        } else if text == "첫 메뉴" {
+            advance(app, launch::Launch::ready);
+        } else if text.starts_with("그리기 요청 ") {
+            advance(app, launch::Launch::drawn);
+        }
+    }
     if kind == "report" {
         trial.report.report(&trial.pack, &text);
     } else {
@@ -227,4 +295,103 @@ fn tell_device(app: &AppHandle) {
         let now = state::now(state::uptime());
         let _ = window.eval(format!("window.lqDevice = {now}; void 0"));
     }
+}
+
+pub fn front(app: &AppHandle, active: bool) {
+    if active {
+        check_view(app);
+    }
+    advance(app, |watch| watch.front(active, Instant::now()));
+}
+
+pub fn home(app: &AppHandle, finished: bool) {
+    let trial = app.state::<Trial>();
+    if trial.options.values.is_empty() {
+        // Wry는 WebKit의 didCommitNavigation에서 Started를 보낸다.
+        trial.report.say(
+            &trial.pack,
+            "시작",
+            if finished {
+                "문서 완료"
+            } else {
+                "문서 열림"
+            },
+        );
+    }
+}
+
+fn check_view(app: &AppHandle) {
+    let trial = app.state::<Trial>();
+    if !trial.options.values.is_empty()
+        || !trial
+            .launch
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .waiting()
+    {
+        return;
+    }
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let app = app.clone();
+    let _ = window.with_webview(move |view| {
+        let trial = app.state::<Trial>();
+        // SAFETY: UIKit의 메인 스레드다. Retry.mm은 반환 전 버퍼에 UTF-8 문자열을 쓴다.
+        let mut buffer = [0u8; 512];
+        unsafe {
+            lq_check_view(
+                view.inner(),
+                view.view_controller(),
+                buffer.as_mut_ptr(),
+                buffer.len(),
+            );
+        }
+        if let Ok(message) = std::ffi::CStr::from_bytes_until_nul(&buffer) {
+            trial
+                .report
+                .say(&trial.pack, "화면", &message.to_string_lossy());
+        }
+    });
+}
+
+extern "C" {
+    fn lq_check_view(
+        page: *mut std::ffi::c_void,
+        host: *mut std::ffi::c_void,
+        buffer: *mut u8,
+        size: usize,
+    );
+    fn lq_loading(page: *mut std::ffi::c_void, show: bool);
+    fn lq_open_home(page: *mut std::ffi::c_void);
+    fn lq_show_retry(page: *mut std::ffi::c_void, show: bool);
+}
+
+fn advance(app: &AppHandle, ask: impl FnOnce(&mut launch::Launch) -> launch::Next) {
+    use launch::Next;
+    let trial = app.state::<Trial>();
+    if !trial.options.values.is_empty() {
+        return;
+    }
+    let next = ask(&mut trial.launch.lock().unwrap_or_else(PoisonError::into_inner));
+    let message = match next {
+        Next::Nothing => return,
+        Next::HideLoading => {
+            with_page(app, |page| unsafe { lq_loading(page.cast(), false) });
+            return;
+        }
+        Next::Home => "첫 화면 자동으로 다시 열기",
+        Next::ShowRetry => "다시 열기 단추 표시",
+        Next::HideRetry => "다시 열기 단추 숨김",
+    };
+    trial.report.say(&trial.pack, "복구", message);
+    // SAFETY: Retry.mm의 함수는 메인 스레드에서 살아 있는 WKWebView를 받는다.
+    with_page(app, move |page| unsafe {
+        if next == Next::Home {
+            lq_loading(page.cast(), true);
+            lq_open_home(page.cast());
+        } else {
+            lq_show_retry(page.cast(), next == Next::ShowRetry);
+        }
+    });
 }

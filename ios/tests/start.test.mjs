@@ -81,3 +81,107 @@ test('앱이 말을 받지 못해도 처리되지 않은 거절을 남기지 않
     assert.deepEqual(left, []);
   } finally { process.off('unhandledRejection', note); }
 });
+
+test('속도 측정은 실행 조건을 준 회차에만 남긴다', () => {
+  assert.deepEqual(opened(undefined).told, []);
+  for (const scene of ['open', 'pair', 'stress', 'parts']) {
+    assert.deepEqual(opened({ scene }).told.map(([kind]) => kind), ['speed']);
+  }
+});
+
+const first = readFileSync(new URL('../host/first.js', import.meta.url), 'utf8');
+function firstPage(pathname = '/game-map/home.html', width = 912) {
+  const lines = [], phase = { textContent: '지도' }, events = {}, frames = [], attributes = new Set(['data-loading']);
+  const window = { fetch: async (url, { body }) => {
+    lines.push([url, ...JSON.parse(body)]);
+  } };
+  window.top = window;
+  const label = {
+    visibility: 'visible', left: 0,
+    getBoundingClientRect: () => ({ width, height: 420, left: label.left, top: 0, right: label.left + width, bottom: 420 }),
+  };
+  const boot = {
+    querySelector: selector => selector === '.boot-phase' ? phase : ['.boot-loading strong', '[data-entry]'].includes(selector) ? label : null,
+    hasAttribute: key => attributes.has(key),
+  };
+  let change;
+  class MutationObserver {
+    constructor(callback) { change = callback; }
+    observe() {}
+    disconnect() { change = undefined; }
+  }
+  runInNewContext(first, {
+    window, MutationObserver, getComputedStyle: node => node, location: { pathname }, innerWidth: 912, innerHeight: 420,
+    document: { visibilityState: 'visible', getElementById: () => boot },
+    addEventListener: (key, callback) => { events[key] = callback; },
+    requestAnimationFrame: callback => frames.push(callback),
+  });
+  events.DOMContentLoaded?.();
+  frames.shift()?.();
+  return { attributes, phase, label, change: () => change?.(), lines, resize(value) { width = value; frames.shift()?.(); } };
+}
+
+test('첫 문서에서만 단계가 바뀔 때와 메뉴가 열릴 때를 적고 멈춘다', () => {
+  assert.deepEqual(firstPage('/game-map/index.html').lines, []);
+  const page = firstPage();
+  page.phase.textContent = '모형';
+  page.change();
+  page.change();
+  page.attributes.delete('data-loading');
+  page.change();
+  page.change();
+  assert.deepEqual(page.lines, ['스크립트 visible 912 420', '준비 지도', '그리기 요청 visible 912 420', '준비 모형', '첫 메뉴']
+    .map(text => ['/__app/tell', '시작', text]));
+});
+
+test('준비가 실패하면 메뉴가 열린 것으로 기록하지 않는다', () => {
+  const page = firstPage();
+  page.attributes.add('data-error');
+  page.change();
+  page.attributes.clear();
+  page.change();
+  assert.equal(page.lines.at(-1)[2], '준비 실패');
+});
+
+test('크기가 없는 웹 화면은 그리기 요청을 보류하고 크기를 되찾으면 한 번만 보낸다', () => {
+  const page = firstPage('/game-map/home.html', 0);
+  const frames = () => page.lines.filter(([, , text]) => text.startsWith('그리기 요청 '));
+  assert.equal(frames().length, 0);
+  page.resize(912);
+  page.resize(912);
+  assert.equal(frames().length, 1);
+});
+
+test('로딩 문구가 숨었거나 화면 밖이면 기다리고, 메뉴가 먼저 열리면 메뉴를 그릴 때 알린다', () => {
+  const page = firstPage('/game-map/home.html', 0);
+  page.label.visibility = 'hidden';
+  page.resize(912);
+  page.label.visibility = 'visible';
+  page.label.left = 920;
+  page.resize(912);
+  page.attributes.delete('data-loading');
+  page.change();
+  assert.deepEqual(page.lines.map(line => line[2]), ['스크립트 visible 912 420', '준비 지도']);
+  page.label.left = 20;
+  page.resize(912);
+  assert.deepEqual(page.lines.slice(-2).map(line => line[2]), ['그리기 요청 visible 912 420', '첫 메뉴']);
+});
+
+test('문서를 다 읽었고 본문과 스크립트가 모두 없을 때만 빈 문서로 보고한다', () => {
+  for (const [childElementCount, textContent, scripts, empty] of [
+    [0, '  ', [], true], [1, '', [], false], [0, '준비', [], false], [0, '', [{}], false],
+  ]) {
+    const events = {}, lines = [], window = { fetch: async (url, { body }) => { lines.push(JSON.parse(body)[1]); } };
+    window.top = window;
+    runInNewContext(first, {
+      window, location: { pathname: '/game-map/home.html' }, innerWidth: 912, innerHeight: 420,
+      document: { visibilityState: 'visible', getElementById: () => null, body: { childElementCount, textContent }, scripts },
+      addEventListener: (name, callback) => { events[name] = callback; }, requestAnimationFrame() {},
+    });
+    events.DOMContentLoaded();
+    assert.equal(lines.at(-1), '로딩 화면 없음');
+    assert.ok(!lines.includes('빈 문서'));
+    events.load();
+    assert.equal(lines.includes('빈 문서'), empty);
+  }
+});

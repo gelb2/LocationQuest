@@ -31,15 +31,22 @@ pub fn watch_battery() {
     }
 }
 
-/// 메인 스레드에서 부른다. `at` 은 부르는 쪽이 재는 시계의 초다.
+/// 메인 스레드에서 부른다. UIApplicationStateActive는 0이다.
+pub fn active() -> bool {
+    unsafe {
+        let app: Id = msg_send![class(c"UIApplication"), sharedApplication];
+        let state: isize = msg_send![app, applicationState];
+        state == 0
+    }
+}
+
+/// `at` 은 부르는 쪽이 재는 시계의 초다.
 pub fn now(at: f64) -> Value {
     // SAFETY: 이름과 값의 꼴은 NSProcessInfo.h, UIDevice.h, UIApplication.h, UIScreen.h 에 적힌 그대로다.
     unsafe {
         let low: bool = msg_send![info(), isLowPowerModeEnabled];
         let battery: f32 = msg_send![device(), batteryLevel];
         let power: isize = msg_send![device(), batteryState];
-        let app: Id = msg_send![class(c"UIApplication"), sharedApplication];
-        let front: isize = msg_send![app, applicationState];
         let screen: Id = msg_send![class(c"UIScreen"), mainScreen];
         let heat = ["보통", "조금", "높음", "위험"][heat().clamp(0, 3) as usize];
         let battery = (battery * 100.0).round() as i64;
@@ -50,7 +57,7 @@ pub fn now(at: f64) -> Value {
             "lowPower": low,
             "battery": battery,
             "charging": power != 1,
-            "front": front == 0,
+            "front": active(),
             "maxFps": most,
         })
     }
