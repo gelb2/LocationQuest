@@ -9,15 +9,15 @@ export const moved = 5, turned = .14;
 /** 직교 카메라는 돌 때 넓힐 각이 없어 거의 돌자마자 다시 고른다. */
 const turnedFlat = .02;
 
-/** 다시 고를 때가 됐는지 답한다: 눈이 `moved` 만큼 옮겼거나, 카메라가 돌았거나, 시야각이 2% 달라졌다. `eye` 는 마지막으로 고른 눈의 자리다. */
-export function sightWatch() {
+/** 다시 고를 때가 됐는지 답한다: 눈이 `moved` 만큼 옮겼거나, 카메라가 `turn` 만큼 돌았거나, 시야각이 2% 달라졌다. `eye` 는 마지막으로 고른 눈의 자리다. */
+export function sightWatch(turn = turned) {
   const eye = new THREE.Vector3(Infinity, 0, 0), facing = new THREE.Vector3(), heading = new THREE.Vector3(), zoomed = [0, 0];
   return {
     eye, heading,
     stale(camera, from) {
       const { elements } = camera.projectionMatrix;
       camera.getWorldDirection(facing);
-      return !(from.distanceTo(eye) < moved) || facing.angleTo(heading) >= (camera.isPerspectiveCamera ? turned : turnedFlat) || Math.abs(elements[0] / zoomed[0] - 1) > .02 || Math.abs(elements[5] / zoomed[1] - 1) > .02;
+      return !(from.distanceTo(eye) < moved) || facing.angleTo(heading) >= (camera.isPerspectiveCamera ? turn : turnedFlat) || Math.abs(elements[0] / zoomed[0] - 1) > .02 || Math.abs(elements[5] / zoomed[1] - 1) > .02;
     },
     /** 이 카메라로 고른다. 한 번에 멀리 옮겼으면(자리 이동, 시점 바꿈) 참이다. 그때는 앞의 단계를 잇지 않는다. */
     take(camera, from) {
@@ -31,15 +31,16 @@ export function sightWatch() {
   };
 }
 
-export function cellSight() {
+/** `turn` 과 `step` 은 다시 고르기 전까지 카메라가 돌고 옮기는 만큼이다(라디안, m). 매 장 다시 고르는 묶음은 0을 준다. */
+export function cellSight(turn = turned, step = moved) {
   const frustum = new THREE.Frustum(), widened = new THREE.Matrix4(), planes = new Float64Array(24);
   return {
     /** 카메라의 시야를 다시 고르기 전까지 움직이는 만큼 넓혀 여섯 면으로 적는다. */
     aim(camera) {
       const { elements } = widened.copy(camera.projectionMatrix);
-      if (camera.isPerspectiveCamera) for (const at of [0, 5]) elements[at] = 1 / Math.tan(Math.min(1.45, Math.atan(1 / elements[at]) + turned));
+      if (camera.isPerspectiveCamera) for (const at of [0, 5]) elements[at] = 1 / Math.tan(Math.min(1.45, Math.atan(1 / elements[at]) + turn));
       frustum.setFromProjectionMatrix(widened.multiply(camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
-      frustum.planes.forEach(({ normal, constant }, i) => { planes[i * 4] = normal.x; planes[i * 4 + 1] = normal.y; planes[i * 4 + 2] = normal.z; planes[i * 4 + 3] = constant + moved; });
+      frustum.planes.forEach(({ normal, constant }, i) => { planes[i * 4] = normal.x; planes[i * 4 + 1] = normal.y; planes[i * 4 + 2] = normal.z; planes[i * 4 + 3] = constant + step; });
     },
     /** 상자(낮은 쪽 x·y·z, 높은 쪽 x·y·z)가 넓힌 시야의 밖이면 0, 걸치면 1, 다 들면 2 다. */
     box(hull) {

@@ -138,9 +138,8 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
   if (!boxes) group.add(cards.group);
   lamps.visible = tails.visible = beam.visible = false;
   const nights = new Set([lamps, tails, beam]);
-  // The drivers turn their lamps on one after another while the street lamps come up.
+  // The drivers turn their lamps on one after another while the street lamps come up (`lit`).
   let glow = 0;
-  const dark = new THREE.Matrix4().makeScale(0, 0, 0), lampOf = index => glow > (index * .618034) % 1 * .95 ? model.matrix : dark;
   const placed = cars.map(() => new THREE.Vector3()), model = new THREE.Object3D(), ahead = new THREE.Vector3();
 
   function place(car, at, target) {
@@ -167,10 +166,11 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
   }
 
   const hue = [0, 0, 0];
-  let shown = 0, hidden = false;
+  let shown = false, hidden = false;
   /** 이번 그림에 담을 차를 고르기 시작한다. 그릴 차가 없는 조각이면 거짓이다. */
   function open(camera, seconds, fighting) {
-    shown = 0;
+    shown = false;
+    for (const mesh of under) mesh.count = 0;
     for (const body of bodies) { body.next = 0; body.painted = body.faded = false; }
     own.begin();
     spread.makeEmpty();
@@ -191,22 +191,21 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
   /** `model` 에 놓인 차 `index` 를 그릴 것이면 담는다. */
   function settle(index) {
     const home = homes[index], { places, order } = home, { position: { x, y, z }, scale } = model, [size, high] = cars[index].long ? busLong : carSize;
-    const seen = scale.x > 0 && view.shows(index, x, y, z, size, high);
     model.updateMatrix();
-    if (places) { model.matrix.toArray(places, order * 16); if (!seen) places.fill(0, order * 16, order * 16 + 12); }
+    const seen = scale.x > 0 && view.shows(index, x, y, z, size, high, model.matrix.elements), stood = seen && view.body;
+    if (places) { model.matrix.toArray(places, order * 16); if (!stood) places.fill(0, order * 16, order * 16 + 12); }
     if (!seen) return;
+    shown = true;
     spread.expandByPoint(model.position);
-    for (const mesh of under) if (mesh === shade || glow > 0) {
-      const at = mesh === shade ? model.matrix : lampOf(index);
-      mesh.setMatrixAt(shown, cars[index].long ? long.multiplyMatrices(at, stretch.get(mesh)) : at);
-    }
-    shown++;
-    const fade = view.fade(index);
+    const fade = view.fade(index), near = view.now[index] === 0 || fade < 1 && view.was[index] === 0, lit = glow > (index * .618034) % 1 * .95;
+    // 바닥 그늘은 모형을 그리는 차에만 깐다. 먼 차는 상자의 어두운 아랫단이 그늘을 맡는다. 앞을 비추는 빛은 차체와 따로 화면에 드는지 본다.
+    for (const mesh of under) if (mesh === shade ? near && stood : lit && (mesh === beam ? view.beam : stood)) mesh.setMatrixAt(mesh.count++, cars[index].long ? long.multiplyMatrices(model.matrix, stretch.get(mesh)) : model.matrix);
+    if (!stood) return;
     stand(index, home, view.now[index], fade < 1 ? 1 + fade : 0);
     if (fade < 1) stand(index, home, view.was[index], -1 - fade);
   }
   function close() {
-    for (const mesh of under) { mesh.count = shown; mesh.visible = shown > 0 && (!nights.has(mesh) || glow > 0); if (mesh.visible) mesh.instanceMatrix.needsUpdate = true; }
+    for (const mesh of under) { mesh.visible = mesh.count > 0; if (mesh.visible) mesh.instanceMatrix.needsUpdate = true; }
     for (const { mesh, dithers, next, painted, faded } of bodies) {
       mesh.count = next; mesh.visible = next > 0;
       if (next) mesh.instanceMatrix.needsUpdate = true;
@@ -271,7 +270,7 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
     },
     /** 보이지 않는 조각의 차를 모두 거둔다. */
     hide() { if (!hidden) { hidden = true; open(); hide(); } },
-    light(level) { glow = level; for (const mesh of nights) mesh.visible = level > 0 && shown > 0; },
+    light(level) { glow = level; for (const mesh of nights) mesh.visible = level > 0 && shown && mesh.count > 0; },
     /** 이 조각의 먼 차를 상자 묶음에서 뺀다. */
     leave() { cards.drop(own); if (!boxes) cards.dispose(); },
   };

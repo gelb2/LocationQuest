@@ -26,7 +26,7 @@ export function sceneLife({ data, local, pockets, land: { roadAt, terrainAt } })
       traffic.keepClear(eye, target);
     },
     update(seconds, camera, height) {
-      traffic.update(seconds);
+      traffic.update(seconds, camera);
       birds(seconds, camera, height);
     },
     grass(camera) { cover.update(camera); },
