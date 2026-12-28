@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 // 장면 일곱. 글자, 좌표, 노드 이름, 배율, 번쩍임과 신호음의 값은 오프닝 v9의 원본 그대로다.
 import {
   T_ARD_RAMSTEIN, T_ARD_START, T_BBC_FIGHTERS, T_BBC_FLEET, T_BBC_START, T_BBC_TANKS, T_CNN_START, T_CP24_START, T_END_CARD, T_OVERRIDE,

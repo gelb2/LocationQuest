@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 // 제미니가 만든 오프닝 v9의 화면 구성. 인라인 스타일은 opening.css 로, 서울 표지의 이름은 copy.js 로 옮겼다. 마지막 제목은 앱의 이름이다(scripts/app-name.mjs).
 export const markup = `
 <div id="stage">

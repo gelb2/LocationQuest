@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 // 한국어와 영어 방송문은 오프닝 v9의 원문이다. 기계 화면의 영문(SAMARITAN, HUD, 노드 이름)은 원본처럼 모든 언어에서 같다.
 const tags = {
   ko: { cnn: 'CNN 속보', cp24: 'CP24 긴급', ard: 'ARD 특보', bbc: 'BBC 단파' },
@@ -32,10 +32,10 @@ const ticker = {
     bbc: 'BBC WORLD SERVICE (KURZWELLE): Auf Hawaii hat der UN-Sicherheitsrat alle Konflikte der Welt eingefroren. See-, Luft- und Panzerkräfte von acht Nationen sammeln sich bei Seoul, doch durchgesickerte ARGOS-Pakete enthielten keine Startcodes, sondern Anfragen nach Caféadressen und alten Quittungen.',
   },
 };
-// 원본의 한국어 표지는 한글 이름 뒤에 영문을 붙였다. 한 화면에 두 언어를 섞지 않게 한글 이름만 남긴다.
+// 원본의 표지에서 // 뒤의 설명을 뗀 이름이다. 한 화면에 두 언어를 섞지 않게 언어마다 제 이름만 쓴다.
 const markers = {
   ko: ['을지로 3가', '삼청동', '안암 · 고려대', '회기 · 경희대', '신촌 · 연세대', '홍대입구 · 대흥', '마곡 업무지구', '한강공원 (마포·여의도)', '이태원', '성수동', '강남 테헤란로', '신림동'],
-  en: ['EULJIRO 3-GA // CORE', 'SAMCHEONG-DONG', 'ANAM · KOREA UNIV', 'HOEGI · KYUNGHEE', 'SINCHON · YONSEI', 'HONGDAE · DAEHEUNG // CORE', 'MAGOK DISTRICT', 'HAN RIVER PARK // TRANSIT', 'ITAEWON', 'SEONGSU-DONG', 'GANGNAM TEHERAN', 'SILLIM-DONG // CORE'],
+  en: ['EULJIRO 3-GA', 'SAMCHEONG-DONG', 'ANAM · KOREA UNIV', 'HOEGI · KYUNGHEE', 'SINCHON · YONSEI', 'HONGDAE · DAEHEUNG', 'MAGOK DISTRICT', 'HAN RIVER PARK', 'ITAEWON', 'SEONGSU-DONG', 'GANGNAM TEHERAN', 'SILLIM-DONG'],
   ja: ['乙支路3街', '三清洞', '安岩 · 高麗大', '回基 · 慶熙大', '新村 · 延世大', '弘大入口 · 大興', '麻谷業務地区', '漢江公園（麻浦・汝矣島）', '梨泰院', '聖水洞', '江南テヘラン路', '新林洞'],
   de: ['EULJIRO 3-GA', 'SAMCHEONG-DONG', 'ANAM · KOREA-UNIVERSITÄT', 'HOEGI · KYUNG-HEE-UNIVERSITÄT', 'SINCHON · YONSEI-UNIVERSITÄT', 'HONGDAE · DAEHEUNG', 'GESCHÄFTSVIERTEL MAGOK', 'HAN-UFERPARK (MAPO · YEOUIDO)', 'ITAEWON', 'SEONGSU-DONG', 'GANGNAM TEHERAN-RO', 'SILLIM-DONG'],
 };

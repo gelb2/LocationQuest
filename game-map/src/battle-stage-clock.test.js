@@ -10,7 +10,7 @@ const turn = () => new Promise(resolve => setImmediate(resolve));
 function mode(stand, log = []) {
   const prepared = { position: () => log.push('자리'), deploy: () => log.push('작전'), view: {} };
   const stage = battleStage({ world: { prepareBattle: stand }, tiles: {}, cameras: { state: {} }, flight: {}, hold: work => work(), models: () => undefined,
-    session: { prepared }, spots: { planned: () => ({ at: [1, 2] }) }, warmth: { async staged() { log.push('첫 그림'); } }, starts: { async take() { log.push('이어받음'); } } });
+    session: { prepared }, spots: { planned: () => ({ at: [1, 2] }) }, warmth: { behind: work => work(), async staged() { log.push('첫 그림'); } }, starts: { async take() { log.push('이어받음'); } } });
   return { stage, log };
 }
 

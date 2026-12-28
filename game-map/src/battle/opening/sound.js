@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 // 음악과 방송은 받은 파일을 그대로 튼다. 원본의 비율(음악 0.75, 방송 1)에 사용자가 정한 음악 크기만 곱하고, 크기를 서서히 바꾸지 않는다.
 import { gameAudioContext, musicAudioContext, reviveAudio } from '../../../../game-mode/src/audio/context.js';
 import { mix } from '../../../../game-mode/src/audio/mix.js';

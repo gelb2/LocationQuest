@@ -1,4 +1,4 @@
-// 정본: [오프닝](../../../../game-mode/README.md#오프닝)
+// 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 import { language } from '../../shared/copy/index.js';
 import { openingText } from './copy.js';
 import { openingEffects } from './effects.js';
