@@ -510,6 +510,17 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       hud.hide();
       presence.settle();
     },
+    /** 내려놓은 전투가 부순 것을 공용 지도에서 모두 거둔다. 무너진 건물의 목록과, 다시 짓는 조각이 있는지를 준다. 재출격에서는 부르지 않는다. */
+    mend() {
+      const ruins = field.ruinsLeft(), rebuilt = field.restore(true);
+      presence.settle();
+      return { ruins, rebuilt };
+    },
+    /** `mend` 가 준 목록대로 다시 무너뜨린다. 이어서 투입할 때만 부른다. */
+    recall(ruins) {
+      field.recallBuildings(ruins);
+      field.boards.bury();
+    },
     destroy: lifetime.close,
   };
   lifetime.defer(() => {

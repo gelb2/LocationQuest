@@ -33,6 +33,8 @@ function controls({ renderer, world, gate, places, flight, hover, cameras, board
       back.drop();
       const { eye, target } = back.left();
       session.leave();
+      // 탐색은 전투가 부순 것을 이어받지 않는다. 재출격은 이 길을 지나지 않아 부서진 채로 잇는다.
+      if (session.mend()) back.rebuilt();
       world.releaseLaunch();
       cameras.adopt(eye, target, true);
       cameras.camera.layers.enable(unitLayer);
@@ -61,7 +63,11 @@ function controls({ renderer, world, gate, places, flight, hover, cameras, board
       try { await staging.to(undefined, () => {}, operation, cover); }
       finally { setBattle(true); beginBattle(); }
     },
-    hideMap: warmth.hide,
+    /** 지도를 다시 그릴 때 투입하지 못한 전투의 잔해가 남아 있으면 먼저 거둔다. */
+    hideMap(on) {
+      if (!on && session.giveUp()) back.rebuilt();
+      warmth.hide(on);
+    },
     /** 작전 화면에서 고른 출발지. 비행하는 동안 그 자리와 전투를 먼저 만든다. */
     previewOperation: starts.preview,
     clearOperationPreview: starts.clear,
@@ -77,8 +83,8 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
   // 지도를 짓는 동안 전투 코드와 효과음을 받아 푼다.
   if (tiles.battleSoon) for (const early of [import('../index.js'), import('../../../../game-mode/src/audio/index.js')]) early.catch(() => {});
   return {
-    /** 조각을 짓는 쪽이 전투에 알리는 자리(battle/hooks.js). 전투를 켤 지도만 받는다. */
-    hooks: tiles.battle || tiles.battleReady ? import('../hooks.js').then(({ hooks }) => hooks.recall(tiles.recovery?.start?.ruins)) : undefined,
+    /** 조각을 짓는 쪽이 전투에 알리는 자리(battle/hooks.js). 전투를 켤 지도만 받는다. 남긴 잔해는 전투로 바로 여는 지도에만 넣는다. */
+    hooks: tiles.battle || tiles.battleReady ? import('../hooks.js').then(({ hooks }) => tiles.battle ? hooks.recall(tiles.recovery?.start?.ruins) : hooks) : undefined,
     /** 전투로 바로 열 때 전차를 내려놓을 자리. 지도는 그 둘레의 조각부터 받는다. */
     first: frame => battleSpots(tiles, frame).first(),
     join(map) {

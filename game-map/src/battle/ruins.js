@@ -123,7 +123,11 @@ export function wireRuins(renderer, world) {
         if (cuts.parted[i] !== b) i--;
       }
     },
-    restoreBuildings() {
+    /** 모든 건물을 처음대로 돌린다. `rebuilt` 를 주면 다시 지을 조각의 번호만 거기에 더하고, 짓는 일은 부른 쪽이 한 번에 한다. */
+    restoreBuildings(rebuilt) {
+      const again = rebuilt ?? new Set();
+      // 아직 열리지 않은 조각은 무너진 건물을 뺀 채 짓는 중일 수 있다. 연 조각만 보면 그 건물이 빠진 채 선다.
+      for (const [id, ids] of hooks.fallen) if (ids.size) again.add(id);
       walls.clear();
       field.wallCracks.clear();
       waiting.clear();
@@ -132,7 +136,6 @@ export function wireRuins(renderer, world) {
       for (const tier of fallingTiers) tier.recycle();
       for (const each of concreteDebris) each.recycle();
       fracturedChunks.length = fallingTiers.length = concreteDebris.length = 0;
-      const again = new Set();
       const changed = new Set([...cuts.parted, ...book.all()]);
       for (const tile of field.tiles.values()) for (const b of tile.houses ?? []) if (b.hp < b.maxHp) changed.add(b);
       for (const b of changed) {
@@ -143,14 +146,19 @@ export function wireRuins(renderer, world) {
         world.roofs?.unveil(b.tile, b.id);
         book.erase(b);
         // 합친 메쉬가 그대로 서 있으면 지운 좌표를 되돌리고, 조각이 다시 지어졌으면 한 번 더 짓는다. 벽에 달린 것은 다시 지어야 돌아온다.
-        if (standing && (book.has(b) || b.special) || !standing && field.tiles.has(b.tile.id)) again.add(b.tile.id);
+        if (standing && (book.has(b) || b.special || b.bare) || !standing && field.tiles.has(b.tile.id)) again.add(b.tile.id);
         if (standing) putBack(b.saved);
         Object.assign(b, { rubbleMesh: null, pushed: 0, fellAt: -99, cleared: null, push: null, craters: [], saved: null, bare: false, special: false, model: undefined, hp: b.maxHp, state: 'intact', damageStage: 0, leanAngle: 0, targetLean: 0, shake: 0, hitCooldown: 0, smokeAcc: 0 });
       }
       book.clear(); layer.forget(); cuts.forgetReturning();
       field.clearCrumble();
-      for (const id of again) world.again(id);
+      if (!rebuilt) for (const id of again) world.again(id);
       field.shade();
+    },
+    /** 첫 화면으로 나가며 적어 둔 목록(`ruinsLeft`)대로 다시 무너뜨린다. 지도를 처음대로 돌린 뒤에만 부른다. 페이지를 새로 열 때와 같은 길로 잔해를 놓는다. */
+    recallBuildings(saved) {
+      hooks.recall(saved);
+      for (const [id, ids] of hooks.fallen) if (ids.size) world.again(id);
     },
     /** 조각에 새로 들어온 것에서 이미 무너진 건물의 몫을 지운다(무너질 때 만드는 중이던 것). */
     joinRuins(tile, group) {
