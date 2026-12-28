@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { drawPlan, planLayout } from './terrain-mask.js';
 import { levelsOf, planLevels } from './plan-levels.js';
+import { forgetRoads, keepRoads, roadCopy } from './plan-roads.js';
 import { dropOnUpload } from '../webgl-resources.js';
 import { mapBuffers, workerName } from '../mapped/buffer-pool.js';
 import { roadWords } from '../mapped/road-words.js';
@@ -52,6 +53,8 @@ function discard({ plan, buffers, bytes }) {
 }
 
 export function releasePlanBuffers(slot) {
+  // 조각이 떠난 칸의 길은 먼 땅이 더 읽지 않는다.
+  forgetRoads(slot.roads);
   if (!slot.buffers) return;
   for (const buffer of slot.buffers) mapBuffers.give(buffer);
   slot.buffers = undefined;
@@ -248,7 +251,8 @@ export function planTextures(data, width, streets, anisotropy, bounds = data.man
   return { texture, area: new THREE.Vector4(...area), paved, plan, planTexel, ready };
 }
 
-/** The plan textures of one tile slot. They are made once; every tile the slot takes is drawn into the same ones. */
+/** The plan textures of one tile slot. They are made once; every tile the slot takes is drawn into the same ones.
+ * `roads` 는 원 밖의 먼 땅이 읽을 256² 단계의 사본이다(plan-roads.js). */
 export function slotTextures(width, streets, anisotropy) {
   const mask = () => {
     const texture = new THREE.DataTexture(null, width, width);
@@ -257,7 +261,7 @@ export function slotTextures(width, streets, anisotropy) {
   };
   const plan = levelPicture(new THREE.DataTexture());
   plan.anisotropy = anisotropy;
-  return { texture: mask(), paved: mask(), plan, width, streets };
+  return { texture: mask(), paved: mask(), plan, width, streets, roads: roadCopy(streets) };
 }
 
 /** 조각의 건물 설정을 나누어 작업자에 먼저 보내고, 평면도 요청에 실을 표(`id` 는 번호, `by` 는 받은 작업자)를 돌려준다. 설정을 받은 작업자가 그 조각을 그린다. */
@@ -280,6 +284,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = held ? entries.by : tileWorker();
   // 전투가 있는 지도의 조각은 재질마다 한 번에 그리도록 작업 스레드가 묶는다.
   const packed = Boolean(owned);
+  forgetRoads(slot.roads);
   const done = result => {
     // A recycled slot may already show a different tile. Discard only the incoming reply.
     if (!current()) { discard(result); return; }
@@ -294,6 +299,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     slot.paved.image = { data: built, width, height: width };
     slot.plan.image = { data: levels.data, width: levels.width, height: levels.width };
     slot.plan.mipmaps = levelsOf(levels);
+    keepRoads(slot.roads, slot.plan.mipmaps);
     for (const each of [slot.texture, slot.paved, slot.plan]) {
       dropOnUpload(each);
       each.needsUpdate = true;

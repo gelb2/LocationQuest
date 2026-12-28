@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { flatWhileDrawing } from './battle/shown.js';
 import { copyOf, levelsOf } from './battle/unit-copy.js';
 import { castLayer } from './shared/unit-layers.js';
+import { streetCards } from './world-real/detail-range.js';
+import { box, streetBoxes } from './world-real/detail-range/boxes.js';
 import { neverCovers } from './world-real/stage-paint.js';
 
 // 게임의 장면 대신 물체 몇 개만 둔다. 끄고 켜는 코드는 게임의 코드를 고치지 않으므로, 끼어든 것을 모두 되돌리는지를 본다.
@@ -103,6 +105,26 @@ test('지도의 물체는 그리기 명령을 보내지 않고, 한 가지 색�
   assert.deepEqual(sent.splice(0), [['facade', 'lq-cheat plain'], ['Road words', '']]);
   live.set([]); send(wall);
   assert.deepEqual(sent, [['facade', '']]);
+});
+test('먼 차, 간판, 시설이 함께 든 메시는 끈 종류의 상자만 빼고 보낸다. 모두 끄면 보내지 않고 그림자는 거르지 않는다', t => {
+  const boxes = streetBoxes(streetCards, { room: 128 }), own = boxes.owner(), one = [box([1, 1, 1], [0, 0, 0], '#808080')], place = new THREE.Matrix4(), { mesh: far, send: plain } = boxes;
+  ['Shop signs', 'Car paint', 'Street lamps', 'Street signs'].forEach((from, i) => own.put(one, place.makeTranslation(i, 0, 0).elements, 0, [0, 0], undefined, 0, 0, from));
+  boxes.send(); map.add(boxes.group);
+  globalThis.__battle = { world: { boxes } };
+  t.after(() => { delete globalThis.__battle; boxes.group.removeFromParent(); boxes.dispose(); });
+  const { switches, sent, send, renderer } = opened(t), live = switches.open(), at = () => Array.from({ length: far.count }, (_, i) => far.instanceMatrix.array[i * 16 + 12]);
+  live.counts();
+  for (const [id, kept, hidden] of [['props.signs', [1, 2], { signs: 1 }], ['props.cars', [0, 2, 3], { cars: 1 }], ['props.props', [0, 1, 3], { props: 1 }], ['props', [], { signs: 1, cars: 1, props: 1 }], ['ground', [0, 1, 2, 3], {}]]) {
+    live.set([id]); send(far);
+    assert.deepEqual([at(), sent.splice(0).length, live.counts().hide], [kept, kept.length ? 1 : 0, hidden], id);
+    renderer.renderBufferDirect(camera, null, far.geometry, new THREE.MeshDepthMaterial(), far, null);
+    assert.equal(sent.splice(0).length, 1, '그림자');
+    live.set([]); send(far);
+    assert.deepEqual([at(), sent.splice(0).length], [[0, 1, 2, 3], 1], id + ' 다시 켬');
+  }
+  live.set(['props.cars']);
+  switches.close();
+  assert.deepEqual([at(), boxes.send], [[0, 1, 2, 3], plain]);
 });
 test('셰이더 글만 바꾸는 항목은 보낼 때만 재질을 바꾸고, 함께 켤 수 없는 것은 바꾸기 전에 거절한다', t => {
   const { switches, sent, send, renderer, plain } = opened(t), live = switches.open(), ground = mesh('', map);

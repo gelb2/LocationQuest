@@ -1,5 +1,7 @@
 // 정본: [명령 메뉴](../../../../design/BATTLE-CANON.md#명령-메뉴)
 // 명령 메뉴의 키: Tab 을 쥐거나 눌러 열고, 방향키로 고르고, Esc 로 멈추고, H 로 기록을 연다.
+import { typing } from '../../../../game-mode/src/input/typing.js';
+
 const arrows = {
   ArrowUp: 'up', KeyW: 'up', ArrowRight: 'right', KeyD: 'right',
   ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left',
@@ -13,6 +15,7 @@ export function commandKeys({ command, hud, sound, archive, hold, dragging, sign
   addEventListener('keydown', event => {
     const { code, repeat } = event;
     if (hud.hidden || document.body.hasAttribute('data-armory')) return; // 무장고는 제 키를 쓴다
+    if (typing(event.target)) return; // 글자를 적는 칸은 Tab 과 Esc 도 제가 쓴다
     // 새로 누른 신호가 왔으면 앞서 떼는 신호를 놓친 것이다. 계속 가로채면 그 키로 전차를 몰 수 없다.
     if (!repeat) captured.delete(code);
     if (captured.has(code)) { event.preventDefault(); event.stopImmediatePropagation(); return; }

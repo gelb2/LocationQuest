@@ -1,5 +1,5 @@
 // 정본: [나무 수와 비용](../../../design/RENDERING-STRATEGY-CANON.md#나무-수와-비용)
-// 먼 나무 그림. 조각의 나무를 메시 하나에 64m 칸의 차례로 담는다. 그릴 때는 끝, 화면 밖, 오클루전을 칸마다 가리고 남은 칸의 구간만 한 명령으로 보낸다(part-spans.js).
+// 먼 나무 그림. 조각의 나무를 메시 하나에 64m 칸의 차례로 담는다. 그릴 때는 끝, 화면 밖, 오클루전을 칸마다 가리고, 본 화면은 남은 칸의 나무를 하나씩 더 가려 남은 구간만 한 명령으로 보낸다(part-spans.js).
 import * as THREE from 'three';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { drawRules, hold } from '../shared/draw-rules.js';
@@ -63,17 +63,102 @@ export function aim(camera, battle) {
   }
   sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
 }
+/** 나무를 하나씩 고를 때 메시 하나가 보내는 이어진 구간의 상한과 칸 하나의 상한. 넘으면 그 칸은 통째로 보낸다. */
+export const pieceRules = { most: 56, cell: 12 };
+/** 쓰지 않는 자리의 시작. 시작은 늘 오름차순이다. */
+const unused = 0xffffffff;
+/** 고른 나무의 구간을 적는 자리. 그리는 동안에만 쓰므로 모든 조각이 함께 쓴다. 조각을 지을 때만 늘린다. */
+const parts = { room: 0, boxes: undefined, sizes: undefined, start: undefined, asleep: undefined };
+function widenParts(room) {
+  if (room <= parts.room) return;
+  parts.room = room;
+  parts.boxes = new Float32Array(room * 6); parts.sizes = new Uint32Array(room * steps); parts.start = new Uint32Array(room).fill(unused); parts.asleep = new Uint8Array(room);
+}
+/** 칸에 걸친 시야의 면. 면마다 넷(방향과 거리)이다. */
+const edges = new Float64Array(24);
+/** 칸 하나에서 화면에 들고, 끝 안이고, 건물에 가리지 않은 나무를 차례대로 고른다. 이어진 나무는 한 구간이다. `n` 번째 자리부터 적고 구간의 수를 돌려준다. `cap` 을 넘으면 -1 이다.
+ * 상자는 칸을 만든 상자와 같다. 칸이 다 들어온 시야의 면과 끝은 나무마다 다시 재지 않는다. */
+function treesOf(trees, cell, place, camera, n, cap) {
+  const { planes } = sight, { boxes, sizes, start } = parts, px = place[12], py = place[13], pz = place[14], { x: ex, y: ey, z: ez, w: reach } = treeEnd.value;
+  const cx0 = cell.x0 + px, cy0 = cell.y0 + py, cz0 = cell.z0 + pz, cx1 = cell.x1 + px, cy1 = cell.y1 + py, cz1 = cell.z1 + pz;
+  let sides = 0;
+  for (let p = 0; p < 6; p++) {
+    const { normal: { x, y, z }, constant } = planes[p];
+    if (x * (x > 0 ? cx0 : cx1) + y * (y > 0 ? cy0 : cy1) + z * (z > 0 ? cz0 : cz1) + constant >= 0) continue;
+    edges[sides] = x; edges[sides + 1] = y; edges[sides + 2] = z; edges[sides + 3] = constant; sides += 4;
+  }
+  const wx = Math.max(ex - cx0, cx1 - ex), wy = Math.max(ey - cy0, cy1 - ey), wz = Math.max(ez - cz0, cz1 - ez), ends = wx * wx + wy * wy + wz * wz >= reach * reach;
+  let runs = 0, last = -2;
+  for (let at = cell.from, stop = at + cell.count; at < stop; at++) {
+    const row = trees[at], side = row.spread * wide, x0 = row.x - side + px, x1 = row.x + side + px, y0 = row.y + py, y1 = y0 + row.height * tall, z0 = row.z - side + pz, z1 = row.z + side + pz;
+    let out = false;
+    for (let p = 0; p < sides && !out; p += 4) out = edges[p] * (edges[p] > 0 ? x1 : x0) + edges[p + 1] * (edges[p + 1] > 0 ? y1 : y0) + edges[p + 2] * (edges[p + 2] > 0 ? z1 : z0) + edges[p + 3] < 0;
+    if (out) continue;
+    if (ends) {
+      const dx = Math.max(x0 - ex, 0, ex - x1), dy = Math.max(y0 - ey, 0, ey - y1), dz = Math.max(z0 - ez, 0, ez - z1);
+      if (dx * dx + dy * dy + dz * dz >= reach * reach) continue;
+    }
+    if (coveredByBuildings(camera, x0, y0, z0, x1, y1, z1)) continue;
+    if (at !== last + 1) {
+      if (runs >= cap) return -1;
+      const i = n + runs++, b = i * 6;
+      start[i] = at * 6; sizes[i * steps] = 0;
+      boxes[b] = boxes[b + 1] = boxes[b + 2] = Infinity; boxes[b + 3] = boxes[b + 4] = boxes[b + 5] = -Infinity;
+    }
+    const i = n + runs - 1, b = i * 6;
+    sizes[i * steps] += 6;
+    boxes[b] = Math.min(boxes[b], x0 - px); boxes[b + 1] = Math.min(boxes[b + 1], y0 - py); boxes[b + 2] = Math.min(boxes[b + 2], z0 - pz);
+    boxes[b + 3] = Math.max(boxes[b + 3], x1 - px); boxes[b + 4] = Math.max(boxes[b + 4], y1 - py); boxes[b + 5] = Math.max(boxes[b + 5], z1 - pz);
+    last = at;
+  }
+  return runs;
+}
+/** 본 화면에서 `asleep` 이 아닌 칸을 나무 단위로 다시 고른다. `parts` 에 적은 구간의 수를 돌려주고, 뺀 나무가 없으면 -1 이다.
+ * 이어진 구간은 칸만 고를 때의 수와 `pieceRules.most` 가운데 큰 쪽을 넘지 않는다. `ahead` 는 뒤에 남은 칸들이 이루는 구간의 수다. */
+function thin(trees, cells, asleep, place, camera) {
+  const count = cells.length, { boxes, sizes, start, room } = parts;
+  let ahead = 0, left = 0, n = 0, made = 0, end = -1, less = false;
+  for (let i = 0; i < count; i++) if (!asleep[i]) { left++; if (!i || asleep[i - 1]) ahead++; }
+  for (let i = 0; i < count; i++) {
+    if (asleep[i]) continue;
+    left--;
+    if (!i || asleep[i - 1]) ahead--;
+    // 이어진 다음 칸은 이 칸의 끝 나무가 빠지면 제 구간을 새로 연다.
+    const cell = cells[i], next = i + 1 < count && !asleep[i + 1] ? 1 : 0, cap = Math.min(pieceRules.cell, room - n - left, pieceRules.most - made - ahead - next);
+    const runs = cap < 0 ? -1 : treesOf(trees, cell, place, camera, n, cap), from = n;
+    if (runs < 0) {
+      const b = n * 6;
+      start[n] = cell.from * 6; sizes[n * steps] = cell.count * 6;
+      boxes[b] = cell.x0; boxes[b + 1] = cell.y0; boxes[b + 2] = cell.z0; boxes[b + 3] = cell.x1; boxes[b + 4] = cell.y1; boxes[b + 5] = cell.z1;
+      n++;
+    } else {
+      n += runs;
+      less ||= runs !== 1 || sizes[from * steps] !== cell.count * 6;
+    }
+    for (let k = from; k < n; k++) { if (start[k] !== end) made++; end = start[k] + sizes[k * steps]; }
+  }
+  start.fill(unused, n);
+  return less ? n : -1;
+}
 /** 칸마다 보낼 구간. `pick(camera)` 은 이번 카메라에 쓰지 않을 칸을 `asleep` 에 적는다. 그림자에는 화면을 보는 카메라 `viewer` 만 받아 나무를 그리는 끝 밖의 칸만 뺀다: 화면 밖이거나 가린 나무의 그림자도 화면에 든다.
  * 그림자의 끝은 지도의 기준 눈과 거기에 더한 눈 `anchor`(shadow-seat.js)에서 잰다. 끝 밖이라 뺀 칸은 `tooFar` 로 적어, 눈이 얼마나 움직여도 되는지 part-spans.js 가 잰다. 덧붙일 때 이미 지도에 있는 칸은 1로 적어 다시 그리지 않는다.
- * 로딩에서 한 번 그려 보는 카메라에는 아무것도 묻지 않는다. `folded` 는 칸마다 그림을 다 접은 나무의 수다. 모두 접은 칸은 모형이 서 있어 보내지 않는다. */
-function spansOf(cells, group, far, folded) {
-  const count = cells.length, boxes = new Float32Array(count * 6), sizes = new Uint32Array(count * steps), start = new Uint32Array(count), asleep = new Uint8Array(count);
+ * 로딩에서 한 번 그려 보는 카메라에는 아무것도 묻지 않는다. `folded` 는 칸마다 그림을 다 접은 나무의 수다. 모두 접은 칸은 모형이 서 있어 보내지 않는다.
+ * 원근으로 그리는 본 화면에서는 남은 칸을 나무 단위로 한 번 더 고른다. 구간이 늘어나므로 여러 구간을 한 명령으로 보내는 그래픽 연결에서만 한다. 그동안만 목록이 `parts` 를 가리키고, 그린 뒤와 다음에 고르기 전에 `rest` 가 칸의 목록으로 되돌린다. */
+function spansOf(trees, cells, group, far, folded) {
+  // 보낼 자리는 붙일 때 `start` 의 길이로 잡는다(part-spans.js attach). 나무로 나눈 구간까지 담을 길이로 둔다.
+  const count = cells.length, room = count + pieceRules.most, boxes = new Float32Array(count * 6), sizes = new Uint32Array(count * steps), start = new Uint32Array(room).fill(unused), asleep = new Uint8Array(count);
+  let many = false;
+  widenParts(room);
   cells.forEach((cell, i) => {
     boxes.set([cell.x0, cell.y0, cell.z0, cell.x1, cell.y1, cell.z1], i * 6);
     start[i] = cell.from * 6;
     sizes[i * steps] = cell.count * 6;
   });
-  const spans = { count, boxes, sizes, start, asleep, whole: true, beyond: true, castEnd: walk.tree.end.m, pick(camera, viewer, anchor) {
+  const spans = { count, boxes, sizes, start, asleep, whole: true, beyond: true, castEnd: walk.tree.end.m, connect(_, multi) { many = multi; }, rest() {
+    if (spans.start === start) return;
+    spans.count = count; spans.boxes = boxes; spans.sizes = sizes; spans.start = start; spans.asleep = asleep;
+  }, pick(camera, viewer, anchor) {
+    spans.rest();
     asleep.fill(0);
     const eye = camera ?? viewer;
     if (!eye && !anchor || eye?.userData.flightPreparation) return;
@@ -96,6 +181,10 @@ function spansOf(cells, group, far, folded) {
       if (box.distanceToPoint(end) >= furthest) asleep[i] = camera ? 1 : tooFar;
       else if (camera && (!sight.intersectsBox(box) || coveredByBuildings(camera, box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z))) asleep[i] = 1;
     }
+    if (!many || !camera?.isPerspectiveCamera || treeMirror.value) return;
+    const n = thin(trees, cells, asleep, place, camera);
+    if (n < 0) return;
+    spans.count = n; spans.boxes = parts.boxes; spans.sizes = parts.sizes; spans.start = parts.start; spans.asleep = parts.asleep;
   } };
   return spans;
 }
@@ -199,7 +288,8 @@ export function* pictureSteps(group, { trees, cells }, { material, shade, paint,
       shade.dispose();
     },
   };
-  geometry.userData.spans = spansOf(cells, group, far, folded);
+  const spans = geometry.userData.spans = spansOf(trees, cells, group, far, folded);
+  mesh.onAfterRender = () => spans.rest();
   group.add(mesh);
   yield;
   return far;
