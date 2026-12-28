@@ -247,7 +247,7 @@ export function pieceBatches(banks, paints, table) {
     meshes, samples,
     /** 칸을 맡을 묶음의 재질. 준비하지 않은 재질이나 그림자를 받지 않는 조각이면 비운다. */
     paintOf({ mesh: { material, receiveShadow }, bank, group }) { return receiveShadow && !material.transparent ? homes.get(material)?.[group * width + bank] : undefined; },
-    close() {
+    dispose() {
       for (const mesh of [...meshes, ...samples]) mesh.removeFromParent();
       for (const twin of twins.values()) twin?.dispatchEvent({ type: 'dispose' });
       depth.dispose();

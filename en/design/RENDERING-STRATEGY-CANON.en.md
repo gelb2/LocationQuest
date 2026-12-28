@@ -483,7 +483,7 @@ Pieces of broken buildings and severed decks reuse 1,164 slots. In the phone sce
 | Shadows | Moving, resting and newly resting pieces are sent separately for each kind. Pieces past their draw distance cast no shadow, and resting pieces are laid on the [copy](#shadows) once |
 | Materials | During loading, each level is compiled from a material that mirrors the original and adds only the code that reads the position. Pieces whose material was not there during loading are drawn one by one |
 
-[Batches](../../game-map/src/battle/cut-batch.js) · [Buffers](../../game-map/src/battle/cut-buffers.js) · [Pieces](../../game-map/src/battle/cut.js)
+[Batches](../../game-map/src/battle/cut-batch.js) · [Batched materials](../../game-map/src/battle/piece-paints.js) · [Buffers](../../game-map/src/battle/cut-buffers.js) · [Pieces](../../game-map/src/battle/cut.js)
 
 **Sending pieces together while each slot keeps its own buffer is not used.** On 2026-12-25 a build let pieces of the same size share buffers and sent them in one `WEBGL_multi_draw` call per material. A paused battle was measured in headless Chrome at phone size (1440×664 drawing buffer), in 12 pairs with batching off and on. Draw calls fell, but GPU time rose at both 36 and 69 collapsed buildings, and main-thread time fell only at 69, so the change was left out. Measure GPU time first in any new attempt. Desktop size was not measured.
 

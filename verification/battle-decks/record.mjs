@@ -104,7 +104,7 @@ export async function scenes() {
     yield [field.slabs.length, late.camShake, Object.entries(field.bridgeCounts()), Object.values(tankRoot.position), crushedWrecks.map(w => w.baseY)];
     for (const x of [15, 50, 85, 1032, 1070]) yield [field.height?.(x, 0, 20), field.cellOf(x, 0).length];
   }
-  const pose = grp => grp && [...grp.position, ...grp.quaternion, grp.userData.cuts.map(mesh => [mesh.material.name, mesh.geometry.drawRange.count, [...mesh.geometry.attributes.position.array.subarray(0, mesh.geometry.drawRange.count * 3)]])];
+  const pose = grp => grp && [...grp.position, ...grp.quaternion, grp.userData.cuts.map(mesh => [mesh.material.name, mesh.geometry.drawRange.count, [...mesh.geometry.attributes.position.array.subarray(mesh.geometry.drawRange.start * 3, (mesh.geometry.drawRange.start + mesh.geometry.drawRange.count) * 3)]])];
   const mark = name => {
     const hash = createHash('sha256');
     for (const value of values()) hash.update(JSON.stringify(value) + ';');

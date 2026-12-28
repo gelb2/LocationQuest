@@ -83,6 +83,8 @@ export function makeWatch(tables) {
   function caster(mesh) {
     const { elements: m } = mesh.matrixWorld, reach = reachOf(mesh.geometry);
     if (mesh.isSkinnedMesh || mesh.morphTargetInfluences) return same({});
+    // 무너진 조각의 묶음(battle/cut-batch.js)은 조각의 자리를 표에 적고 감싸는 공을 적지 않는다. 조각을 새로 담으면 건물 번호의 판이 바뀐다.
+    if (mesh.userData.pieces) return same(mesh) && shape(mesh) && same(mesh.geometry.attributes.coverOwner.version);
     if (!mesh.isInstancedMesh) {
       if (!lands(m[12], m[13], m[14], reach * grown(m, 0))) return true;
       return same(mesh) && shape(mesh) && place(m, 0);

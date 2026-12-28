@@ -451,7 +451,7 @@ test('가득 찬 벽 자리는 먼 건물부터 빌리고, 다가가면 같은 �
   const full = field.groundParts.wallCounts();
   assert.equal(full.active, full.size);
   const far = row.at(-1);
-  const shape = () => far.rubbleMesh.userData.cuts.map(s => [...s.geometry.attributes.position.array.subarray(0, s.geometry.drawRange.count * 3)]);
+  const shape = () => far.rubbleMesh.userData.cuts.map(s => [...s.geometry.attributes.position.array.subarray(s.geometry.drawRange.start * 3, (s.geometry.drawRange.start + s.geometry.drawRange.count) * 3)]);
   const built = shape();
   fall(buildings[0]);
   assert.equal(count(far), 0);

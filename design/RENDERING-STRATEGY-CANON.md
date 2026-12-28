@@ -484,7 +484,7 @@ node ios/scripts/round.mjs mac --build=판
 | 그림자 | 종류마다 움직이는 것, 멈춘 것, 새로 멈춘 것을 따로 보낸다. 조각의 끝보다 먼 것은 그림자도 빼고, 멈춘 것은 [사본](#그림자)에 한 번만 얹는다 |
 | 재질 | 원래 재질을 비추고 자리를 읽는 글만 더한 재질을 로딩에서 단계마다 엮는다. 로딩에 없던 재질의 조각은 낱개로 그린다 |
 
-[묶음](../game-map/src/battle/cut-batch.js) · [버퍼](../game-map/src/battle/cut-buffers.js) · [조각](../game-map/src/battle/cut.js)
+[묶음](../game-map/src/battle/cut-batch.js) · [묶을 재질](../game-map/src/battle/piece-paints.js) · [버퍼](../game-map/src/battle/cut-buffers.js) · [조각](../game-map/src/battle/cut.js)
 
 **칸마다 버퍼가 따로인 채 이어 보내는 방법은 쓰지 않는다.** 2026-12-25 크기가 같은 조각 여럿이 버퍼를 나눠 쓰게 하고 재질별로 `WEBGL_multi_draw` 한 번에 보내는 판을 만들었다. 창 없는 Chrome의 휴대폰 크기(그림 버퍼 1440×664)에서 멈춘 전투를 묶음을 끄고 켜며 12짝씩 쟀다. 드로우콜은 줄었지만 GPU 시간이 36채와 69채에서 모두 늘었고, 주 스레드 시간은 69채에서만 줄어 넣지 않았다. 다시 시도할 때는 GPU 시간부터 잰다. 데스크톱 크기는 재지 않았다.
 

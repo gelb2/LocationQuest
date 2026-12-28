@@ -1,12 +1,15 @@
 // 합친 메쉬에서 건물 한 채, 다리 한 칸을 잘라 낸 조각. 지도가 만든 지오메트리를 평면으로 자르고 UV 같은 값은 자른 자리에서 이어 준다.
-// 조각의 버퍼와 자르는 동안의 작업 자리(work.js)는 로딩 때 만들어 두고 돌려 쓴다.
+// 조각의 버퍼와 자르는 동안의 작업 자리(work.js)는 로딩 때 만들어 두고 돌려 쓴다. 조각은 종류마다 버퍼 하나를 나눠 쓰고, 재질과 단계가 같은 것끼리 한 번에 그린다(cut-batch.js).
 import * as T from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
+import { touch } from '../gpu-arrays.js';
 import { drawRules } from '../shared/draw-rules.js';
 import { castLayer } from '../shared/unit-layers.js';
+import { steps } from '../world-real/span-ranks.js';
 import { stagesOf } from '../world-real/stage-paint.js';
 import { ringSide } from '../world-real/stand-ring.js';
 import { clip, clipEach, clipRoom, clipShort, copied } from './clip.js';
+import { groups, pieceBatches, poseTable } from './cut-batch.js';
 import { cutBuffers } from './cut-buffers.js';
 import { boxStep } from './cut-job.js';
 import { view } from './effect-view.js';
@@ -188,7 +191,7 @@ export function soup(mesh, shift = origin, only, work, start = 0, some) {
 export const soupOf = (mesh, start, count, shift) => soup({ geometry: { attributes: mesh.geometry.attributes } }, shift, undefined, undefined, start, count);
 
 const opaque = T.DataUtils.toHalfFloat(1);
-/** 칸의 속성 하나. 그래픽 연결이 있으면 GPU 에만 둔다(cut-buffers.js). 잔해 벽의 자리는 전차가 밟은 칸을 지우며 되읽으므로 배열을 남긴다. */
+/** 종류 하나의 속성. 꼭짓점 `room` 개를 그 종류의 칸이 나눠 쓴다. 그래픽 연결이 있으면 GPU 에만 둔다(cut-buffers.js). 잔해 벽의 자리는 전차가 밟은 칸을 지우며 되읽으므로 배열을 남긴다. */
 function seatFor(kind, name, room, size, half = kind !== 'detail' && name === 'color') {
   const Type = half ? Uint16Array : kind === 'detail' ? Float32Array : typed(name), normalized = kind !== 'detail' && name === 'normal';
   if (gpu && !(kind === 'wall' && name === 'position')) return gpu.attribute(Type, size, room, normalized, half ? opaque : 0);
@@ -210,7 +213,8 @@ export function blank(kind, room) {
 export const stock = [['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88], ['plain', 150, 320], ['plain', 600, 96], ['plain', 4200, 32], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40]];
 // 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
 const slots = new WeakMap();
-let fixed, gpu;
+// `banks` 는 종류마다 하나인 버퍼, `faces` 는 묶음이 쓰는 도형, `poses` 는 칸의 자리를 적는 표, `batches` 는 지금 전투의 묶음이다.
+let fixed, gpu, banks, faces, poses, batches;
 function unlink(slot) {
   if (!slot.busy) return;
   const list = slot.owner?.cuts;
@@ -222,51 +226,78 @@ function unlink(slot) {
   slot.owner = slot.carrier = null;
   slot.shell.visible = false;
   slot.mesh.material = slot.fallback;
-  slot.mesh.geometry.setDrawRange(0, 0);
+  slot.mesh.grouped = false;
+  slot.paint = undefined;
+  poses?.clear(slot.at);
+  slot.mesh.geometry.setDrawRange(slot.first, 0);
 }
-/** 바뀐 구간 하나만 올린다. 구간 객체는 속성마다 하나를 계속 쓴다. */
-function upload(attribute, length) {
-  if (attribute.isGLBufferAttribute) { gpu.send(attribute, length); return; }
-  const range = attribute.range ??= { start: 0, count: 0 };
-  range.start = 0;
-  range.count = length;
-  attribute.updateRanges.length = 0;
-  attribute.updateRanges.push(range);
-  attribute.needsUpdate = true;
+/** 칸의 구간에서 앞의 값 `length` 개만 올린다. */
+function upload({ attribute, from }, length) {
+  if (attribute.isGLBufferAttribute) gpu.send(attribute, length, from); else touch(attribute, from, length);
 }
-const ends = drawRules({ battle: true, touch: true }), sight = new Float64Array(6);
+const ends = drawRules({ battle: true, touch: true });
 /** 층에 실려 떨어지는 조각의 빠르기(m/초). 가림을 견줄 때 이만큼 넓게 본다. 멈춘 조각은 넓히지 않는다. */
 const falling = 25;
-/** 조각의 상자를 지금 자리에 옮겨 세계 좌표의 네모로 적는다. */
-function boxHere({ min, max }, e) {
+/** 조각의 상자를 지금 자리에 옮겨 세계 좌표의 네모로 `box` 에 적는다. */
+function boxHere(box, { min, max }, e) {
   for (let axis = 0; axis < 3; axis++) {
     const x = e[axis], y = e[axis + 4], z = e[axis + 8], middle = e[axis + 12] + (x * (min.x + max.x) + y * (min.y + max.y) + z * (min.z + max.z)) / 2;
     const half = (Math.abs(x) * (max.x - min.x) + Math.abs(y) * (max.y - min.y) + Math.abs(z) * (max.z - min.z)) / 2;
-    sight[axis] = middle - half; sight[axis + 3] = middle + half;
+    box[axis] = middle - half; box[axis + 3] = middle + half;
   }
 }
-/** 조각도 거리 끝, 화면 밖, 건물에 가림의 차례로 거른다. 건물의 벽은 조각의 벽이 서는 원(stand-ring.js) 안에서만 그린다. 원 밖에는 먼 상자가 선다. */
+/** 끊긴 상판에 칠한 줄은 상판이 임포스터로 바뀌는 자리까지, 나머지는 저마다의 끝까지 그린다. */
+const endOf = slot => slot.painted && slot.owner?.house?.state !== 'intact' ? ends.deck.impostor.m : slot.end;
+/** 조각도 거리 끝, 화면 밖, 건물에 가림의 차례로 거른다. 그림자도 같은 끝까지만 드리운다. 건물의 벽은 조각의 벽이 서는 원(stand-ring.js) 안에서만 그린다. 원 밖에는 먼 상자가 선다. */
 function pickCut(slot) {
-  const { mesh } = slot, { geometry: { boundingBox } } = mesh;
+  const { mesh, box } = slot, { geometry: { boundingBox } } = mesh;
   mesh.intersectsFrustum = from => {
     if (boundingBox.isEmpty()) return view.rehearsing;
-    boxHere(boundingBox, mesh.matrixWorld.elements);
-    if (mesh.userData.ringed && !view.rehearsing && view.holds(from) && ringSide(sight[0], sight[2], sight[3], sight[5]) === 2) return false;
-    return view.drawn(from, sight[0], sight[1], sight[2], sight[3], sight[4], sight[5], slot.painted && slot.owner?.house?.state !== 'intact' ? ends.deck.impostor.m : slot.end, slot.calm > 1 ? undefined : falling);
+    boxHere(box, boundingBox, mesh.matrixWorld.elements);
+    if (view.rehearsing) return true;
+    const end = endOf(slot);
+    if (view.holds(from)) { if (mesh.userData.ringed && ringSide(box[0], box[2], box[3], box[5]) === 2) return false; }
+    else if (!view.within((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2, Math.hypot(box[3] - box[0], box[4] - box[1], box[5] - box[2]) / 2, end)) return false;
+    return view.drawn(from, box[0], box[1], box[2], box[3], box[4], box[5], end, slot.calm > 1 ? undefined : falling);
   };
 }
-function makeCutSlot(bin) {
-  const { kind, room } = bin;
+/** 종류 하나의 버퍼. 칸은 `stock` 의 차례로 잇닿은 구간을 쓰고, `first` 는 이 종류의 첫 칸 번호다. 정점마다 제 칸의 번호를 적어 둔다(`pieceSlot`). */
+function makeBank(kind, first) {
+  const lots = stock.filter(([name]) => name === kind), room = lots.reduce((sum, [, size, count]) => sum + size * count, 0), count = lots.reduce((sum, [,, some]) => sum + some, 0);
+  const attributes = {}, numbers = new Uint16Array(room), spans = { count, start: new Uint32Array(count), sizes: new Uint32Array(count * steps), boxes: new Float32Array(count * 6) };
+  for (const [name, size] of Object.entries(shapes[kind])) attributes[name] = seatFor(kind, name, room, size);
+  if (kind === 'detail') attributes.slot = attributes.skin;
+  let at = 0, i = 0;
+  for (const [, size, some] of lots) for (let k = 0; k < some; k++, i++, at += size) { spans.start[i] = at; spans.sizes[i * steps] = size; numbers.fill(first + i, at, at + size); }
+  attributes.coverOwner = new T.BufferAttribute(new Uint16Array(room), 1);
+  attributes.pieceSlot = gpu ? gpu.numbers(numbers) : new T.BufferAttribute(numbers, 1);
+  // 전용 모형의 색은 성분이 셋이거나 넷이다. 조각을 내줄 때 원래 재질에 맞는 쪽을 붙인다.
+  return { kind, first, count, attributes, colors: kind === 'detail' ? { 3: attributes.color, 4: seatFor(kind, 'color', room, 4, true) } : undefined, next: 0, at: 0, slots: [], pools: [], spans };
+}
+/** 묶음이 쓰는 도형의 번호. 전용 모형은 색의 성분이 넷이면 하나 큰 번호다. */
+const faceAt = { wall: 0, painted: 1, plain: 2, detail: 3 };
+/** 버퍼 전체를 가리키는 도형. 묶음은 목록의 구간만 보내고(part-spans.js), 준비 그림은 첫 삼각형 하나를 그린다. */
+function faceOf({ kind, first, attributes, colors, spans, slots, pools }, width = 3) {
   const geometry = new T.BufferGeometry();
-  for (const [name, size] of Object.entries(shapes[kind])) geometry.setAttribute(name, seatFor(kind, name, room, size));
-  if (kind === 'detail') {
-    geometry.setAttribute('slot', geometry.attributes.skin);
-    // 전용 모형의 색은 성분이 셋이거나 넷이다. 조각을 내줄 때 원래 재질에 맞는 쪽을 붙인다.
-    geometry.colors = { 3: geometry.attributes.color, 4: seatFor(kind, 'color', room, 4, true) };
-  }
+  for (const name in attributes) geometry.setAttribute(name, colors && name === 'color' ? colors[width] : attributes[name]);
+  geometry.userData = { kind, cutSlot: true, spans };
+  geometry.setDrawRange(0, 3);
+  geometry.boundingSphere = new T.Sphere(new T.Vector3(), 1);
+  return { geometry, kind, first, spans, slots, pools, index: faceAt[kind] + width - 3 };
+}
+/** 속성에서 칸이 쓰는 구간. `from` 은 첫 값의 번호이고 `used` 는 앞 조각이 적은 데까지다. 채울 때는 `array` 에 적는다. */
+function laneOf(attribute, first, room) {
+  const { itemSize: size } = attribute, from = first * size;
+  return { attribute, size, from, used: 0, array: attribute.array ? attribute.array.subarray(from, from + room * size) : attribute.bench };
+}
+function makeCutSlot(bin) {
+  const { kind, room, bank } = bin, { attributes, colors } = bank, first = bank.at, at = bank.first + bank.next++, lanes = {};
+  bank.at += room;
+  const geometry = new T.BufferGeometry();
+  for (const name in attributes) geometry.setAttribute(name, attributes[name]);
+  for (const name in shapes[kind]) lanes[name] = laneOf(attributes[name], first, room);
   geometry.userData = { kind, room, cutSlot: true, picked: true, count: 1 };
-  geometry.setAttribute('coverOwner', new T.BufferAttribute(new Uint16Array(room), 1));
-  geometry.setDrawRange(0, 0);
+  geometry.setDrawRange(first, 0);
   geometry.boundingBox = new T.Box3();
   geometry.boundingSphere = new T.Sphere();
   const mesh = new T.Mesh(geometry, null), shell = new T.Group();
@@ -275,27 +306,36 @@ function makeCutSlot(bin) {
   shell.visible = false;
   shell.matrixAutoUpdate = false;
   shell.add(mesh);
-  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, end: ends.ruin.end.m, painted: false, place: new Float32Array(16), laid: new Float64Array(6) };
+  const slot = { bin, mesh, shell, at, first, lanes, colors: colors && { 3: lanes.color, 4: laneOf(colors[4], first, room) }, box: new Float64Array(6), bank: faceAt[kind], group: groups.ruin, paint: undefined, cell: 0, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, end: ends.ruin.end.m, painted: false, place: new Float32Array(16), laid: new Float64Array(6) };
+  bank.slots.push(slot);
   pickCut(slot);
   // 장면에서는 같은 자리에 둔다. 층이나 교량의 변환과 가시성만 가져온다.
   shell.updateMatrixWorld = function () {
     if (!slot.busy) return;
-    for (let at = slot.carrier; at; at = at.parent) if (!at.visible) { this.visible = false; return; }
+    for (let at = slot.carrier; at; at = at.parent) if (!at.visible) { this.visible = false; poses?.clear(slot.at); return; }
     this.visible = true;
     if (slot.carrier) {
       locate(slot.carrier);
       this.matrix.copy(slot.carrier.matrixWorld);
     } else this.matrix.identity();
     T.Group.prototype.updateMatrixWorld.call(this, true);
+    // 묶음이 맡으면 자리만 표에 적는다. 장면의 목록(shown.js)은 `grouped` 인 메시를 담지 않는다.
+    slot.paint = batches?.paintOf(slot);
+    mesh.grouped = slot.paint !== undefined;
+    if (mesh.grouped) poses.write(slot.at, mesh.matrixWorld.elements);
   };
   slots.set(mesh, slot);
   return slot;
 }
 function fixedStock() {
   const bins = [];
+  let total = 0;
+  banks = {}; faces = poses = undefined;
+  for (const kind in shapes) { banks[kind] = makeBank(kind, total); total += banks[kind].count; }
   for (const [kind, room, count] of stock) {
-    const bin = { kind, room };
+    const bin = { kind, room, bank: banks[kind] };
     bin.pool = new ReusePool(count, () => makeCutSlot(bin), unlink);
+    bin.bank.pools.push(bin.pool);
     bins.push(bin);
   }
   return bins.sort((a, b) => a.room - b.room);
@@ -394,8 +434,9 @@ function takeCut(kind, count, first) {
     if (bin.kind === kind && bin.room >= count && bin.pool.active < bin.pool.items.length) { open = bin.pool; break; }
   }
   open ??= evict(kind, count);
-  const slot = open.dequeue(), { mesh } = slot;
+  const slot = open.dequeue(), { mesh } = slot, owners = mesh.geometry.attributes.coverOwner;
   slot.order = ++sequence;
+  slot.group = groups.ruin;
   mesh.geometry.userData.stage?.seen.fill(0);
   slot.busy = true;
   slot.shell.visible = true;
@@ -407,17 +448,24 @@ function takeCut(kind, count, first) {
   mesh.position.set(0, 0, 0);
   mesh.rotation.set(0, 0, 0);
   mesh.scale.set(1, 1, 1);
-  mesh.geometry.attributes.coverOwner.array.fill(0, 0, count);
-  mesh.geometry.attributes.coverOwner.updateRanges.length = 0;
-  mesh.geometry.attributes.coverOwner.needsUpdate = true;
+  owners.array.fill(0, slot.first, slot.first + count);
+  touch(owners, slot.first, count);
   if (first) for (let i = 0; i < 4; i++) Math.random();
-  return mesh;
+  return slot;
 }
 
-/** 준비와 종료에만 장면에 걸고 뗀다. `stage(mesh)` 는 거리에 맞는 재질로 보내는 일을 메시에 건다(part-spans.js). */
-export function mountPieces(parent, lifetime, fallback, stage) {
+/** 준비와 종료에만 장면에 걸고 뗀다. `stage(mesh)` 는 거리에 맞는 재질로 보내는 일을 메시에 건다(part-spans.js).
+ * `paints` 는 묶어 그릴 재질의 목록이다: [재질들, 갈래(cut-batch.js 의 `groups`), 도형의 이름들]. 도형은 조각의 종류마다 하나이고, 색의 성분이 넷인 전용 모형은 'detail with alpha' 다. 목록이 없으면 모두 낱개로 그린다. */
+export function mountPieces(parent, lifetime, fallback, stage, paints) {
   const bins = fixed;
   if (!bins) return;
+  if (stage && paints) {
+    poses ??= poseTable(stock.reduce((sum, [,, count]) => sum + count, 0));
+    faces ??= { wall: faceOf(banks.wall), painted: faceOf(banks.painted), plain: faceOf(banks.plain), detail: faceOf(banks.detail), 'detail with alpha': faceOf(banks.detail, 4) };
+    const mine = batches = pieceBatches(faces, paints, poses);
+    for (const mesh of mine.meshes) parent.add(mesh);
+    lifetime.defer(() => { mine.dispose(); if (batches === mine) batches = undefined; });
+  }
   lifetime.defer(() => {
     for (const bin of bins) {
       for (const slot of bin.pool.items) {
@@ -446,7 +494,9 @@ export function bindPiece(mesh, carrier, owner = carrier.userData) {
   slot.owner = owner;
   // 이름을 받은 조각은 길의 시설(strips.js)이다. 길과 전용 모형의 몸은 안개가 다 덮을 때까지 서고, 보통 건물은 원 밖에서 먼 상자로 넘어간다.
   const road = mesh.name || owner.house?.isDeck, own = owner.house?.special;
-  slot.end = (road ? ends.deck : own && stagesOf(mesh.material)?.kind === 'landmark' ? ends.landmark : ends.ruin).end.m;
+  const landmark = own && stagesOf(mesh.material)?.kind === 'landmark';
+  slot.group = road ? groups.deck : landmark ? groups.parts : groups.ruin;
+  slot.end = (road ? ends.deck : landmark ? ends.landmark : ends.ruin).end.m;
   // 끊긴 상판에 칠한 줄은 먼 모습이 없다. 상판이 임포스터로 바뀌는 자리에서 함께 빠진다.
   slot.painted = Boolean(road) && !stagesOf(mesh.material);
   mesh.userData.ringed = !road && !own;
@@ -478,6 +528,8 @@ export function stockPieces(gl) {
   battleWork();
 }
 export const spare = () => fixed.flatMap(bin => bin.pool.items.filter(slot => !slot.busy).map(slot => slot.mesh.geometry));
+/** 로딩에서 한 번씩 그려 묶음의 셰이더를 모두 엮을 메시. */
+export const pieceSamples = () => batches?.samples ?? [];
 
 function partKind(part) {
   for (const name in part) if (name !== 'count' && name !== 'first' && name !== 'coverOwner' && !Object.hasOwn(widths, name) && part[name]?.length !== undefined) return 'detail';
@@ -525,29 +577,34 @@ export function eachPiece(part, material, at, draw, kind = partKind(part)) {
 }
 
 /** 이 조각에 없는 속성을 0 으로 비운다. 새 칸은 0 이고, 앞 조각이 적은 데까지만 지우고 올린다. */
-function empty(attribute, array) {
-  const { used = 0 } = attribute;
+function empty(lane) {
+  const { used, array } = lane;
   if (!used) return;
   array.fill(0, 0, used);
-  upload(attribute, used);
-  attribute.used = 0;
+  upload(lane, used);
+  lane.used = 0;
+}
+/** 전용 모형의 색을 성분 수 `width` 에 맞는 버퍼로 바꿔 단다. */
+function widen(slot, width) {
+  const lane = slot.lanes.color = slot.colors[width];
+  slot.mesh.geometry.attributes.color = lane.attribute;
+  slot.bank = faceAt.detail + width - 3;
 }
 const boxAt = new Float32Array(6), boxBytes = new Uint8Array(boxAt.buffer);
 /** 작업 스레드가 잘라 둔 조각(cut-job.js 의 row)을 칸에 나눠 건다. 값이 이미 칸의 형식이라 옮겨 적지 않고 그대로 올린다. */
 export function eachReady(bytes, row, material, draw) {
   for (let start = 0; start < row.count;) {
-    const count = room('detail', row.count - start), mesh = takeCut('detail', count, !start), { geometry } = mesh;
+    const count = room('detail', row.count - start), slot = takeCut('detail', count, !start), { mesh, lanes } = slot, { geometry } = mesh;
     mesh.material = material;
-    geometry.attributes.color = geometry.colors[row.paint];
-    for (const name in geometry.attributes) {
-      if (name === 'coverOwner' || name === 'slot') continue;
-      const attribute = geometry.attributes[name], at = row.at[name], array = attribute.array ?? attribute.bench, length = count * attribute.itemSize;
-      if (at === undefined) { empty(attribute, array); continue; }
-      attribute.used = Math.max(attribute.used ?? 0, length);
-      const width = array.BYTES_PER_ELEMENT, from = at + start * attribute.itemSize * width;
-      if (attribute.isGLBufferAttribute) { gpu.place(attribute, bytes, from, length * width); continue; }
+    widen(slot, row.paint);
+    for (const name in lanes) {
+      const lane = lanes[name], { attribute, size, array } = lane, at = row.at[name], length = count * size;
+      if (at === undefined) { empty(lane); continue; }
+      lane.used = Math.max(lane.used, length);
+      const width = array.BYTES_PER_ELEMENT, from = at + start * size * width;
+      if (attribute.isGLBufferAttribute) { gpu.place(attribute, bytes, from, length * width, lane.from); continue; }
       new Uint8Array(array.buffer, array.byteOffset).set(bytes.subarray(from, from + length * width));
-      upload(attribute, length);
+      upload(lane, length);
     }
     const box = geometry.boundingBox.makeEmpty();
     for (let block = start / boxStep; block * boxStep < start + count; block++) {
@@ -555,7 +612,7 @@ export function eachReady(bytes, row, material, draw) {
       for (let i = 0; i < 24; i++) boxBytes[i] = bytes[from + i];
       box.expandByPoint(p.fromArray(boxAt, 0)).expandByPoint(p.fromArray(boxAt, 3));
     }
-    geometry.setDrawRange(0, count);
+    geometry.setDrawRange(slot.first, count);
     box.getBoundingSphere(geometry.boundingSphere);
     draw(mesh);
     start += count;
@@ -566,15 +623,14 @@ export function eachReady(bytes, row, material, draw) {
 export function piece(part, material, at = origin, first = true, kind = partKind(part)) {
   const { count } = part, detail = kind === 'detail', base = part.first ?? 0, ox = at[0], oy = at[1], oz = at[2];
   if (!count) return undefined;
-  const mesh = takeCut(kind, count, first), { geometry } = mesh;
+  const slot = takeCut(kind, count, first), { mesh, lanes } = slot, { geometry } = mesh;
   mesh.material = material;
-  if (detail) geometry.attributes.color = geometry.colors[painted.get(material) ?? 3];
+  if (detail) widen(slot, painted.get(material) ?? 3);
   const box = geometry.boundingBox.makeEmpty();
-  for (const name in geometry.attributes) {
-    if (name === 'coverOwner' || name === 'slot') continue;
-    const attribute = geometry.attributes[name], size = attribute.itemSize, array = attribute.array ?? attribute.bench, from = part[name];
-    if (!from && name !== 'color') { empty(attribute, array); continue; }
-    attribute.used = Math.max(attribute.used ?? 0, count * size);
+  for (const name in lanes) {
+    const lane = lanes[name], { size, array } = lane, from = part[name];
+    if (!from && name !== 'color') { empty(lane); continue; }
+    lane.used = Math.max(lane.used, count * size);
     if (name === 'color' && size === 4) for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = T.DataUtils.toHalfFloat(from ? from[(base + i) * 3 + c] : 1);
     else if (!from) array.fill(1, 0, count * size);
     else if (name === 'normal' && !detail) for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = Math.round(from[(base + i) * 3 + c] * 127);
@@ -590,9 +646,9 @@ export function piece(part, material, at = origin, first = true, kind = partKind
       for (let i = 0; i < stop; i++) array[i] = from[k + i];
       array.fill(0, stop, count * size);
     }
-    upload(attribute, count * size);
+    upload(lane, count * size);
   }
-  geometry.setDrawRange(0, count);
+  geometry.setDrawRange(slot.first, count);
   box.getBoundingSphere(geometry.boundingSphere);
   return mesh;
 }
