@@ -401,7 +401,9 @@ When the overhead camera is stationary (an orthographic camera, or in free explo
 
 ### Moving on the 2D map
 
-Request detailed tiles near the screen center first. For a distant destination, draw the [distant terrain](TERRAIN-DATA-CANON.en.md#distant-terrain) and main road centerlines at the destination coordinates. Reuse finished tiles at other scales only where their location and time of day match. Do not copy pins or text from the previous view. Keep late responses at their original coordinates and allow movement and pin selection throughout. [Preview](../../game-map/src/pixel-real/overview.js) · [Tile cache and requests](../../game-map/src/pixel-real/tiles.js)
+Request detailed tiles near the screen center first. For a distant destination, draw the [distant terrain](TERRAIN-DATA-CANON.en.md#distant-terrain) and main road centerlines at the destination coordinates. Draw main roads with bright interiors and dark borders. Once the tile’s road data arrives, add original centerlines for surface streets narrower than 16 m without waiting for building models. Exclude links inserted for routing. Cache up to 32 KiB per tile, with ten tiles on touch devices and twenty elsewhere. [Smaller streets](../../game-map/src/pixel-real/preview-streets.js)
+
+Reuse finished tiles at other scales only where their location and time of day match. Do not copy pins or text from the previous view. Keep late responses at their original coordinates and allow movement and pin selection throughout. [Preview](../../game-map/src/pixel-real/overview.js) · [Tile cache and requests](../../game-map/src/pixel-real/tiles.js)
 
 ## Regions
 

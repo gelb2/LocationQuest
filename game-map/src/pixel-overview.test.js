@@ -1,8 +1,12 @@
 // 정본: [2D 이동 중의 지도](../../design/RENDERING-STRATEGY-CANON.md#2d-이동-중의-지도)
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { fileFetch } from './file-fetch.js';
+import { loadTileIndex } from './mapped/load-tiles.js';
 import { tileFrame } from './mapped/tile-index.js';
+import { cityReader } from './pixel-real/city-tiles.js';
 import { overview } from './pixel-real/overview.js';
+import { streetLines, traceStreets } from './pixel-real/preview-streets.js';
 import { drawCached } from './pixel-real/tiles.js';
 
 const index = { regions: { home: [200000, 540000] }, grid: { size: 960, west: 210240, north: 551040 }, tiles: {} };
@@ -49,4 +53,44 @@ test('같은 자리와 빛의 지형만 확대한다. 더 가까운 배율을 �
   const ctx = context();
   drawCached(ctx, [make(1.2, -2), make(.8, -2), make(2.4, -1), make(1.2, 5), make(1.6, -1, true)], { left: -560, top: 10, metres: .8 }, false);
   assert.deepEqual(ctx.calls.map(row => row.map(n => Number(n.toFixed(6)))), [[2.4, -16, -10, 576, 576], [1.2, -16, -10, 288, 288]]);
+});
+
+const street = { source: 'osm', role: 'residential', widthM: 6, centerlines: [[[-200, 10], [500, 10]], [[10, 120], [10, 130]]] };
+
+test('작은 길은 원본 중심선만 쓰고 서로 떨어진 두 선을 잇지 않는다', () => {
+  const skip = [{ source: 'route' }, { role: 'footway' }, { role: 'primary_link' }, { widthM: 16 }, { block: true }, { tunnel: true }, { bridge: true }, { layer: -1 }];
+  const lines = streetLines([street, ...skip.map(change => ({ ...street, ...change }))]);
+  const ctx = context();
+  traceStreets(ctx, lines, 0, 0, 1);
+  assert.deepEqual(ctx.calls, [[-200, 10], [500, 10], [10, 120], [10, 130]]);
+  assert.equal(streetLines(Array(1000).fill(street)).byteLength <= 32768, true);
+});
+
+test('조각 가운데에서 잰 작은 길이 큰길과 같은 화소에서 만나고 큰길에 테두리가 보인다', async () => {
+  const rows = [], ctx = context();
+  ctx.stroke = () => rows.push([ctx.strokeStyle, ctx.lineWidth]);
+  const preview = overview(land(), () => {}, async () => { throw Error('원경 없음'); }, async () => [[480, 480, 500, 490]]);
+  const lines = streetLines([{ ...street, centerlines: [[[0, 0], [20, 10]]] }]);
+  await tick();
+  // 조각 0_0의 중심은 (10720, -10560). 중심보다 서쪽 20m, 북쪽 10m에서 그린다.
+  preview.paint(ctx, { left: 5350, top: -5316, metres: 2, level: 100 }, false, new Map([['0_0', lines]]));
+  assert.deepEqual(ctx.calls, [[10, 5], [20, 10], [10, 5], [20, 10]]);
+  assert.deepEqual(rows, [['#615c51', 1], ['#554e47', 4], ['#dbcdb3', 2]]);
+  preview.stop();
+});
+
+test('남산과 광주 터미널의 실제 조각에서 상세 그림을 만들기 전에 작은 길을 받는다', async () => {
+  for (const [path, region, lon, lat] of [['cities/seoul/', 'namsan', 126.9882957, 37.5512691], ['', 'gyeongan', 127.2612924, 37.409909]]) {
+    const base = new URL('../public/' + path, import.meta.url).href;
+    const index = await loadTileIndex(base, { fetcher: fileFetch }), frame = tileFrame(index, region);
+    const id = frame.at(...frame.point(lon, lat));
+    let sent;
+    const read = cityReader({ base, index, frame, seoul: Boolean(path), fetcher: fileFetch, streets(tile, roads) {
+      assert.equal(tile, id);
+      sent = streetLines(roads);
+    } });
+    const found = await read(id);
+    assert.ok(sent.length > 0 && sent.byteLength <= 32768, id);
+    assert.deepEqual(sent, streetLines(found.data.mobility.roads));
+  }
 });

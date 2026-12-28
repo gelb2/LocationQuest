@@ -7,6 +7,7 @@ import { cityPainter } from './city-painter.js';
 import { joinedReader } from './city-tiles.js';
 import { landmarks } from './landmarks.js';
 import { partFiles } from './part-models.js';
+import { streetLines } from './preview-streets.js';
 import { pixelRoutes } from './routes.js';
 import { drawTile } from './tile.js';
 import { pixelWorld } from './world.js';
@@ -43,7 +44,12 @@ let turn = 0;
 /** 이은 도시들의 땅 조각을 받아 그릴 준비를 한다. 도시가 늦게 이어지면 새 목록으로 다시 부른다. 앞의 화가가 늦게 보내는 것은 버린다. */
 function openCities({ cities, region, keep }) {
   const mine = ++turn, { index, ownerOf, holdersOf } = joinCities(cities), frame = tileFrame(index, region), shelf = mapShelf(), fetcher = (url, options) => fetchAgain(url, { ...options, fetcher: shelf.fetch });
-  const read = joinedReader({ cities, frame, ownerOf, holdersOf }, city => ({ fetcher, records, ...buildingSettings(city, shelf), forget: shelf.forget, landmarks }));
+  function streets(id, roads) {
+    if (mine !== turn) return;
+    const lines = streetLines(roads);
+    if (lines.length) postMessage({ streets: id, lines }, [lines.buffer]);
+  }
+  const read = joinedReader({ cities, frame, ownerOf, holdersOf }, city => ({ fetcher, records, ...buildingSettings(city, shelf), forget: shelf.forget, landmarks, streets }));
   return cityPainter({ index, frame, keep, read, ownerOf },(message, buffers = []) => { if (mine === turn) postMessage(message, buffers); });
 }
 
