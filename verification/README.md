@@ -4,6 +4,12 @@
 
 `npm run check:docs`, `check:fsd`, `check:names`, `check:map`, `check:web`, `check:leaks`, `check:photos`, `check:audit`, `workflow:db`, `workflow:test`가 아래 검사를 부른다. 나머지 명령은 [package.json](../package.json)의 `scripts`에 있다. 웹 통합 검사는 일회용 PostgreSQL과 루프백 주소만 쓴다.
 
+## 문서 변경 확인
+
+수정한 파일을 `python3 verification/check_writing.py <파일> ...`로 확인한다. 보고 초안은 `python3 verification/check_writing.py -`의 표준 입력으로 넣는다. 글쓰기 검사는 반복해서 나온 표현을 줄 번호와 함께 표시한다. 해당 문단을 읽고 수치·인용·버튼 이름·상태를 원문과 대조한다. 조건을 설명하는 문장은 독자에게 필요한 행동과 결과로 쓴다. [글쓰기 기준](../.agents/skills/write-locationquest-text/SKILL.md#github-문서)
+
+`npm run check:docs`로 문서 링크, 정본 참조와 글쓰기 기본 대상을 확인한다. 제목을 바꾸면 기존 절 링크가 어디에서 쓰였는지 찾고, 한·영 문서에서 바뀐 사실·명령·결과가 일치하는지 읽는다. [문서와 코드의 연결 검사](../CANONICAL.md#문서와-코드의-연결-검사)
+
 | 묶음 | 파일 | 담당 정본 |
 | --- | --- | --- |
 | 문서와 Git 후보 | [document-authority.mjs](document-authority.mjs) · [check-doc-links.mjs](check-doc-links.mjs) · [doc-rank.mjs](doc-rank.mjs) · [doc-links.test.mjs](doc-links.test.mjs) · [check-map-doc-values.mjs](check-map-doc-values.mjs) · [check_writing.py](check_writing.py) · [writing-exceptions.tsv](writing-exceptions.tsv) · [verify-tree.mjs](verify-tree.mjs) · [workflow-observations.mjs](workflow-observations.mjs) · [reference-gate.py](reference-gate.py) · [install-git-workflow.py](install-git-workflow.py) · [test-git-workflow.py](test-git-workflow.py) · [native-postgres.mjs](native-postgres.mjs) · [check-native-postgres.test.mjs](check-native-postgres.test.mjs) · [fixtures](fixtures/) | [문서와 코드의 연결 검사](../CANONICAL.md#문서와-코드의-연결-검사) · [글쓰기](../.agents/skills/write-locationquest-text/SKILL.md) · [루비얀카](../LUBYANKA-ORACLE.md) · [브랜치 관리](../BRANCH-MANAGEMENT.md) |
