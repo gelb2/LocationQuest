@@ -7,11 +7,15 @@ import { openModels, signOf } from '../world-real/factory/baked.js';
 import { partsModel } from '../world-real/factory/index.js';
 import means from '../world-real/factory/texture-means.json' with { type: 'json' };
 import { KINDS, layerOf } from '../world-real/factory/texture-synth.js';
+import { wallPrints } from './wall-print.js';
 
 /** 벽의 재질 층마다의 평균색(선형). 벽의 꼭짓점 색은 이 색에 곱할 색조다. */
 export const wallMeans = KINDS.map(({ id }) => means[id]);
 
-/** 모형을 짓는 함수가 마감에서 읽는 값. 3D의 material-library.js 는 여기에 텍스처와 셰이더 재질을 더 만든다. 2D는 평균색만 쓰므로 그리지 않는다. */
+/** 벽의 재질 층마다의 2D 선형광 무늬 표(wall-inks.json). WebGL이나 추가 내려받기 없이 공유한다. */
+export const wallPatterns = wallPrints(KINDS.map(({ id }) => id));
+
+/** 모형을 짓는 함수가 마감에서 읽는 값. 3D의 material-library.js 는 여기에 텍스처와 셰이더 재질을 더 만든다. 2D는 wall-inks.json 무늬를 쓰므로 WebGL 재질은 만들지 않는다. */
 export const wallFinishes = {
   layerOf, tileSize: KINDS.map(({ tile: [x, y] }) => ({ x, y })),
   tintFor(kind, target, low = .45, high = 2.1) {

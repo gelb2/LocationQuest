@@ -16,15 +16,15 @@ import { namsanTowerPlan, namsanTowerSteps, towerSite } from '../world-real/stre
 import { recordSteps } from '../world-real/street-records.js';
 import { tileGrounds } from '../world-real/tile-grounds.js';
 import { boardSheet } from './board-sheet.js';
-import { dropPart, wallMeans } from './part-models.js';
+import { dropPart, wallMeans, wallPatterns } from './part-models.js';
 import { glows, solidPicture } from './solid-picture.js';
 import { streetModels } from './street-models.js';
+import { linearToSrgb } from './wall-print.js';
 
 // 색은 도형의 꼭짓점에 있고 재질은 3D 함수에 넘기는 자리만 채운다. 기와와 성돌은 3D 재질(world-real/materials.js)의 바탕색이다.
 const paint = new THREE.MeshStandardMaterial({ name: 'Flat landmarks' }), letters = new THREE.MeshBasicMaterial({ name: 'Flat letters' });
 const concrete = new THREE.MeshStandardMaterial({ color: '#a9aba6' }), earth = new THREE.MeshStandardMaterial({ name: 'Bare earth' }), turf = [.37, .49, .27];
 const town = { hallRoof: new THREE.MeshBasicMaterial({ color: '#555552' }), hallTimber: paint, fortress: new THREE.MeshBasicMaterial({ color: '#9c948a' }) };
-const screen = value => value <= .0031308 ? value * 12.92 : 1.055 * Math.min(1, value) ** (1 / 2.4) - .055;
 /** 켜진 창과 꺼진 창을 가르는 값(world-real/parts.js 의 unlitGlass)과, 탑의 몸통이 밤 조명을 받는 값. */
 const shining = .17, flooded = .3;
 /** 세모를 이만큼 옮길 때마다 쉰다. 작업 스레드가 그 사이에 다른 그림을 그리고 취소를 듣는다. */
@@ -38,24 +38,71 @@ function* lay(picture, mesh, shift) {
   const made = userData.make?.();
   try { yield* layFaces(picture, mesh, made ?? mesh.geometry, shift); } finally { made?.dispose(); }
 }
-/** 도형의 세모를 메시의 자리마다 그림에 놓는다. */
-function* layFaces(picture, mesh, geometry, [dx, dz]) {
-  const { material } = mesh, { index, attributes: { position, color, finish, shaftLight, slot } } = geometry;
+/** 도형의 세모를 메시의 자리마다 그림에 놓는다. 유효한 `slot` 과 `uv` 가 있는 벽 세모는 2D 벽 무늬를 입힌다. */
+export function* layFaces(picture, mesh, geometry, [dx, dz], patterns = wallPatterns) {
+  const { material } = mesh, { index, attributes: { position, color, finish, shaftLight, slot, uv } } = geometry;
   if (!position) return;
-  const own = material.color.toArray(), corner = at => index ? index.getX(at) : at, count = (index ?? position).count, tint = new THREE.Color();
+  const own = material.color.toArray(), count = (index ?? position).count, tint = new THREE.Color();
+  const rgb = [0, 0, 0];
+  const wallPaint = slot && uv && patterns && mesh.name !== 'Tunnel earth'
+    ? { texels: undefined, size: 0, ua: 0, va: 0, ub: 0, vb: 0, uc: 0, vc: 0, ra: 1, ga: 1, ba: 1, rb: 1, gb: 1, bb: 1, rc: 1, gc: 1, bc: 1 }
+    : undefined;
   for (let each = 0; each < (mesh.isInstancedMesh ? mesh.count : 1); each++) {
     // 쉬는 동안 다른 조각이 같은 자리를 쓴다. 행렬은 점을 다 옮길 때까지만 읽는다.
     if (mesh.isInstancedMesh) mesh.getMatrixAt(each, copy); else copy.identity();
     copy.premultiply(mesh.matrixWorld);
     if (mesh.instanceColor) mesh.getColorAt(each, tint); else tint.set(1, 1, 1);
-    const shade = tint.toArray().map((value, at) => value * own[at]);
+    const shade0 = tint.r * own[0], shade1 = tint.g * own[1], shade2 = tint.b * own[2];
     const points = Array.from({ length: position.count }, (_, at) => { spot.fromBufferAttribute(position, at).applyMatrix4(copy); return [spot.x + dx, spot.y, spot.z + dz]; });
     for (let at = 0; at < count; at += 3) {
       if (at && at % (stride * 3) === 0) yield;
-      const [a, b, c] = [corner(at), corner(at + 1), corner(at + 2)], mean = read => (read(a) + read(b) + read(c)) / 3, base = slot && wallMeans[slot.getX(a)];
-      const rgb = mesh.name === 'Tunnel earth' ? turf : color ? [i => color.getX(i), i => color.getY(i), i => color.getZ(i)].map((read, part) => screen(mean(read) * shade[part] * (base?.[part] ?? 1))) : shade.map(screen);
-      const lit = material.userData.lit || finish && Math.abs(finish.getZ(a)) > shining, glow = lit ? glows.window : shaftLight && mean(i => shaftLight.getX(i)) > flooded ? glows.flood : glows.none;
-      picture.triangle(points[a], points[b], points[c], rgb, glow);
+      const a = index ? index.getX(at) : at;
+      const b = index ? index.getX(at + 1) : at + 1;
+      const c = index ? index.getX(at + 2) : at + 2;
+      const rawSlot = slot ? slot.getX(a) : -1;
+      const slotIndex = Number.isFinite(rawSlot) ? Math.round(rawSlot) : -1;
+      const base = slotIndex >= 0 ? wallMeans[slotIndex] : undefined;
+      const lit = material.userData.lit || finish && Math.abs(finish.getZ(a)) > shining;
+      const glow = lit ? glows.window : shaftLight && (shaftLight.getX(a) + shaftLight.getX(b) + shaftLight.getX(c)) / 3 > flooded ? glows.flood : glows.none;
+      let faceRgb;
+      if (mesh.name === 'Tunnel earth') {
+        faceRgb = turf;
+      } else if (color) {
+        rgb[0] = linearToSrgb((color.getX(a) + color.getX(b) + color.getX(c)) / 3 * shade0 * (base ? base[0] : 1));
+        rgb[1] = linearToSrgb((color.getY(a) + color.getY(b) + color.getY(c)) / 3 * shade1 * (base ? base[1] : 1));
+        rgb[2] = linearToSrgb((color.getZ(a) + color.getZ(b) + color.getZ(c)) / 3 * shade2 * (base ? base[2] : 1));
+        faceRgb = rgb;
+      } else {
+        rgb[0] = linearToSrgb(shade0 * (base ? base[0] : 1));
+        rgb[1] = linearToSrgb(shade1 * (base ? base[1] : 1));
+        rgb[2] = linearToSrgb(shade2 * (base ? base[2] : 1));
+        faceRgb = rgb;
+      }
+      let surface;
+      if (wallPaint && !lit) {
+        const texels = patterns.layer(slotIndex);
+        if (texels) {
+          const ua = uv.getX(a), va = uv.getY(a), ub = uv.getX(b), vb = uv.getY(b), uc = uv.getX(c), vc = uv.getY(c);
+          if (Number.isFinite(ua) && Number.isFinite(va) && Number.isFinite(ub) && Number.isFinite(vb) && Number.isFinite(uc) && Number.isFinite(vc)) {
+            wallPaint.texels = texels;
+            wallPaint.size = patterns.size;
+            wallPaint.ua = ua; wallPaint.va = va;
+            wallPaint.ub = ub; wallPaint.vb = vb;
+            wallPaint.uc = uc; wallPaint.vc = vc;
+            if (color) {
+              wallPaint.ra = color.getX(a) * shade0; wallPaint.ga = color.getY(a) * shade1; wallPaint.ba = color.getZ(a) * shade2;
+              wallPaint.rb = color.getX(b) * shade0; wallPaint.gb = color.getY(b) * shade1; wallPaint.bb = color.getZ(b) * shade2;
+              wallPaint.rc = color.getX(c) * shade0; wallPaint.gc = color.getY(c) * shade1; wallPaint.bc = color.getZ(c) * shade2;
+            } else {
+              wallPaint.ra = wallPaint.rb = wallPaint.rc = shade0;
+              wallPaint.ga = wallPaint.gb = wallPaint.gc = shade1;
+              wallPaint.ba = wallPaint.bb = wallPaint.bc = shade2;
+            }
+            surface = wallPaint;
+          }
+        }
+      }
+      picture.triangle(points[a], points[b], points[c], faceRgb, glow, surface);
     }
     yield;
   }

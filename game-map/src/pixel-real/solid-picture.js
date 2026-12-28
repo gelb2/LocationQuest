@@ -1,6 +1,7 @@
 // Turns the triangles of a 3D model into picture pixels once, at the finest step of the zoom. The other steps pick from those pixels.
 import { ink } from './inks.js';
 import { rise, steps } from './projection.js';
+import { linearToSrgb, sampleWallLinear } from './wall-print.js';
 
 const step = steps.at(-1), side = 128;
 /** The colours a model may use. The number of an ink fits a byte, so the models of the whole city share these few and a tone makes up the difference in light. */
@@ -12,21 +13,34 @@ const lamplight = ink('#ffcf7a', true), light = ([r, g, b]) => r * .3 + g * .59 
 export const glows = { none: 0, window: 1, flood: 2 };
 
 const matches = new Map();
-/** The ink nearest to a colour, and the tone that makes up the rest. `rgb` runs from 0 to 1 as on the screen. */
-export function inkFor(colour) {
-  const [r, g, b] = colour.map(value => Math.max(0, Math.min(31, Math.round(value * 31)))), key = r << 10 | g << 5 | b;
-  if (!matches.has(key)) {
+/** The ink nearest to an sRGB (0..1) triple, and the tone that makes up the rest. Reuses cached results without per-pixel allocations. */
+function matchInk(sr, sg, sb) {
+  const r = sr > 0 ? (sr >= 1 ? 31 : Math.round(sr * 31)) : 0;
+  const g = sg > 0 ? (sg >= 1 ? 31 : Math.round(sg * 31)) : 0;
+  const b = sb > 0 ? (sb >= 1 ? 31 : Math.round(sb * 31)) : 0;
+  const key = r << 10 | g << 5 | b;
+  let found = matches.get(key);
+  if (!found) {
     // The rounded colour decides, so the order in which tiles are read does not change a tone.
-    const rgb = [r / 31, g / 31, b / 31];
+    const rr = r / 31, gg = g / 31, bb = b / 31, luma = rr * .3 + gg * .59 + bb * .11;
     let best, least = Infinity;
     for (const each of palette) {
       // Hue counts for more than light, because a tone can mend the light.
-      const off = light(rgb) - light(each.rgb), away = rgb.reduce((sum, value, at) => sum + (value - each.rgb[at] - off) ** 2, 0) * 3 + off * off;
-      if (away < least) [best, least] = [each, away];
+      const off = luma - light(each.rgb);
+      const dr = rr - each.rgb[0] - off, dg = gg - each.rgb[1] - off, db = bb - each.rgb[2] - off;
+      const away = (dr * dr + dg * dg + db * db) * 3 + off * off;
+      if (away < least) { best = each; least = away; }
     }
-    matches.set(key, { ink: best.ink, tone: Math.max(-2.4, Math.min(2.4, (light(rgb) - light(best.rgb)) / Math.max(.12, light(best.rgb)) * 6)) });
+    const bestLuma = light(best.rgb);
+    found = { ink: best.ink, tone: Math.max(-2.4, Math.min(2.4, (luma - bestLuma) / Math.max(.12, bestLuma) * 6)) };
+    matches.set(key, found);
   }
-  return matches.get(key);
+  return found;
+}
+
+/** The ink nearest to a colour, and the tone that makes up the rest. `rgb` runs from 0 to 1 as on the screen. */
+export function inkFor(colour) {
+  return matchInk(colour[0], colour[1], colour[2]);
 }
 
 /** The light on a face, turned to the viewer in the south. The sun stands in the upper left, as for the other buildings. */
@@ -39,16 +53,19 @@ function toneOf([ax, ay, az], [bx, by, bz], [cx, cy, cz]) {
 
 /** A picture that triangles are laid on. Points are [x, y, z] in metres of the city, with y upwards. */
 export function solidPicture() {
-  const pages = new Map();
+  const pages = new Map(), sample = new Float32Array(3);
   let page;
-  function put(col, row, at, color, tone, glow) {
+  function ensurePage(col, row) {
     const left = Math.floor(col / side), top = Math.floor(row / side);
     if (page?.left !== left || page.top !== top) {
       const key = left + '/' + top;
       page = pages.get(key);
       if (!page) pages.set(key, page = { left, top, at: new Float32Array(side * side).fill(-Infinity), inks: new Uint8Array(side * side), tones: new Uint8Array(side * side), glows: new Uint8Array(side * side) });
     }
-    const index = (row - top * side) * side + col - left * side;
+    return (row - top * side) * side + col - left * side;
+  }
+  function put(col, row, at, color, tone, glow) {
+    const index = ensurePage(col, row);
     if (at < page.at[index]) return;
     page.at[index] = at;
     page.inks[index] = color;
@@ -56,25 +73,73 @@ export function solidPicture() {
     page.glows[index] = glow;
   }
   return {
-    /** Of two faces on one pixel the higher one stays: along the line of sight it is the nearer one. */
-    triangle(a, b, c, rgb, glow = glows.none) {
-      const { ink: color, tone: more } = inkFor(rgb), tone = toneOf(a, b, c) + more;
-      const [p, q, r] = [a, b, c].map(([x, y, z]) => [x / step, (z - y * rise) / step, y]);
-      const area = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]), [from, to, long] = [[p, q], [q, r], [r, p]].map(([s, t]) => [s, t, Math.hypot(t[0] - s[0], t[1] - s[1])]).sort((s, t) => t[2] - s[2])[0];
+    /**
+     * Of two faces on one pixel the higher one stays: along the line of sight it is the nearer one.
+     * `paint` is an optional wall texture descriptor `{ texels, size, ua, va, ub, vb, uc, vc, ra, ga, ba, rb, gb, bb, rc, gc, bc }`.
+     * Slivers narrower than a pixel keep the flat `rgb` path.
+     */
+    triangle(a, b, c, rgb, glow = glows.none, paint) {
+      const px = a[0] / step, py = (a[2] - a[1] * rise) / step, pz = a[1];
+      const qx = b[0] / step, qy = (b[2] - b[1] * rise) / step, qz = b[1];
+      const rx = c[0] / step, ry = (c[2] - c[1] * rise) / step, rz = c[1];
+      const area = (qx - px) * (ry - py) - (qy - py) * (rx - px);
       if (!Number.isFinite(area)) return;
+      const lpq = Math.hypot(qx - px, qy - py), lqr = Math.hypot(rx - qx, ry - qy), lrp = Math.hypot(px - rx, py - ry);
+      const long = Math.max(lpq, lqr, lrp), baseTone = toneOf(a, b, c);
       // A sliver narrower than a pixel is drawn along its long edge, or railings and wires would break up.
       if (Math.abs(area) < long) {
+        const { ink: color, tone: more } = inkFor(rgb), tone = baseTone + more;
+        let fx, fy, fz, tx, ty, tz;
+        if (lpq >= lqr && lpq >= lrp) { fx = px; fy = py; fz = pz; tx = qx; ty = qy; tz = qz; }
+        else if (lqr >= lrp) { fx = qx; fy = qy; fz = qz; tx = rx; ty = ry; tz = rz; }
+        else { fx = rx; fy = ry; fz = rz; tx = px; ty = py; tz = pz; }
         const count = Math.max(1, Math.ceil(long));
-        for (let i = 0; i <= count; i++) { const t = i / count; put(Math.floor(from[0] + (to[0] - from[0]) * t), Math.floor(from[1] + (to[1] - from[1]) * t), from[2] + (to[2] - from[2]) * t, color, tone, glow); }
+        for (let i = 0; i <= count; i++) { const t = i / count; put(Math.floor(fx + (tx - fx) * t), Math.floor(fy + (ty - fy) * t), fz + (tz - fz) * t, color, tone, glow); }
         return;
       }
-      for (let row = Math.ceil(Math.min(p[1], q[1], r[1]) - .5); row + .5 <= Math.max(p[1], q[1], r[1]); row++) {
-        const y = row + .5, cuts = [];
-        for (const [s, t] of [[p, q], [q, r], [r, p]]) if ((s[1] <= y) !== (t[1] <= y)) cuts.push(s[0] + (t[0] - s[0]) * (y - s[1]) / (t[1] - s[1]));
-        if (cuts.length < 2) continue;
-        for (let col = Math.ceil(Math.min(...cuts) - .5); col + .5 <= Math.max(...cuts); col++) {
-          const x = col + .5, v = ((x - p[0]) * (r[1] - p[1]) - (y - p[1]) * (r[0] - p[0])) / area, w = ((q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0])) / area;
-          put(col, row, p[2] + (q[2] - p[2]) * v + (r[2] - p[2]) * w, color, tone, glow);
+      const invArea = 1 / area, dqz = qz - pz, drz = rz - pz;
+      const minY = Math.min(py, qy, ry), maxY = Math.max(py, qy, ry);
+      let flatColor = 0, flatTone = 0;
+      let texels, size = 0, ua = 0, va = 0, du1 = 0, dv1 = 0, du2 = 0, dv2 = 0;
+      let ra = 0, ga = 0, ba = 0, dr1 = 0, dg1 = 0, db1 = 0, dr2 = 0, dg2 = 0, db2 = 0;
+      if (paint) {
+        ({ texels, size, ua, va, ra, ga, ba } = paint);
+        du1 = paint.ub - ua; dv1 = paint.vb - va; du2 = paint.uc - ua; dv2 = paint.vc - va;
+        dr1 = paint.rb - ra; dg1 = paint.gb - ga; db1 = paint.bb - ba;
+        dr2 = paint.rc - ra; dg2 = paint.gc - ga; db2 = paint.bc - ba;
+      } else {
+        const matched = inkFor(rgb);
+        flatColor = matched.ink;
+        flatTone = baseTone + matched.tone;
+      }
+      for (let row = Math.ceil(minY - .5); row + .5 <= maxY; row++) {
+        const y = row + .5;
+        let cutMin = Infinity, cutMax = -Infinity, cuts = 0;
+        if ((py <= y) !== (qy <= y)) { const cx = px + (qx - px) * (y - py) / (qy - py); if (cx < cutMin) cutMin = cx; if (cx > cutMax) cutMax = cx; cuts++; }
+        if ((qy <= y) !== (ry <= y)) { const cx = qx + (rx - qx) * (y - qy) / (ry - qy); if (cx < cutMin) cutMin = cx; if (cx > cutMax) cutMax = cx; cuts++; }
+        if ((ry <= y) !== (py <= y)) { const cx = rx + (px - rx) * (y - ry) / (py - ry); if (cx < cutMin) cutMin = cx; if (cx > cutMax) cutMax = cx; cuts++; }
+        if (cuts < 2) continue;
+        for (let col = Math.ceil(cutMin - .5); col + .5 <= cutMax; col++) {
+          const x = col + .5;
+          const v = ((x - px) * (ry - py) - (y - py) * (rx - px)) * invArea;
+          const w = ((qx - px) * (y - py) - (qy - py) * (x - px)) * invArea;
+          const at = pz + dqz * v + drz * w;
+          if (!paint) {
+            put(col, row, at, flatColor, flatTone, glow);
+          } else {
+            const index = ensurePage(col, row);
+            if (at < page.at[index]) continue;
+            sampleWallLinear(texels, size, ua + du1 * v + du2 * w, va + dv1 * v + dv2 * w, sample);
+            const matched = matchInk(
+              linearToSrgb(sample[0] * (ra + dr1 * v + dr2 * w)),
+              linearToSrgb(sample[1] * (ga + dg1 * v + dg2 * w)),
+              linearToSrgb(sample[2] * (ba + db1 * v + db2 * w)),
+            );
+            page.at[index] = at;
+            page.inks[index] = matched.ink;
+            page.tones[index] = Math.max(0, Math.min(240, Math.round((baseTone + matched.tone) * 16)));
+            page.glows[index] = glow;
+          }
         }
       }
     },
