@@ -16,9 +16,11 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
   const area = [x0 * metres, z0 * metres, (x0 + width) * metres, (z0 + height) * metres];
   const local = ring => ring.map(([x, z]) => [x / metres - x0, z / metres - z0]);
   // The edges between satellite classes wander, because the cells are ten metres wide.
+  const [east, south] = world.placementOrigin ?? [0, 0], ox = Math.round(east / metres), oz = Math.round(south / metres);
   const natural = (row, from, to) => {
     for (let col = from; col < to; col++) {
-      const px = col + x0, pz = row + z0, x = px * metres + stain(px, pz) * 7 + drift(px, pz) * 5, z = pz * metres + stain(px + 90, pz) * 7 + drift(px, pz + 90) * 5;
+      const px = col + x0 - ox, pz = row + z0 - oz;
+      const x = (col + x0) * metres + stain(px, pz) * 7 + drift(px, pz) * 5, z = (row + z0) * metres + stain(px + 90, pz) * 7 + drift(px, pz + 90) * 5;
       const kind = world.cover(x, z), mix = kind === land.yard && !world.settled(x, z) ? drift(px + 30, pz) + stain(px, pz + 50) * .6 : 0;
       kinds[row * width + col] = mix > .12 ? land.grass : mix < -.12 ? land.bare : kind;
       wet[row * width + col] = 0;

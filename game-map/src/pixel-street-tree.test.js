@@ -6,7 +6,7 @@ import test from 'node:test';
 import { crownWidths, streetKind, streetMetrics } from './mapped/street-tree.js';
 import { tileFrame } from './mapped/tile-index.js';
 import { cityWorld } from './pixel-real/city-world.js';
-import { castShade, plant, strew } from './pixel-real/plan.js';
+import { castShade, layPlan, plant, strew } from './pixel-real/plan.js';
 import { rise } from './pixel-real/projection.js';
 import { drawTree } from './pixel-real/tree.js';
 import { land } from './pixel-real/world.js';
@@ -232,13 +232,15 @@ test('도시를 바꿔도 숲과 마당 소품의 위치와 종류, 크기, 색�
   function scene(region) {
     const frame = tileFrame(index, region), [x0, z0] = frame.shift('songpa');
     const world = cityWorld(index, frame, new Map());
-    const plan = makePlan(1, 125, 80, land.wood, { x0, z0 });
+    world.cover = (x, z) => x - x0 + (z - z0) * .25 < 94 ? land.wood : land.yard;
+    world.settled = () => 0;
+    const plan = layPlan(world, 1, { x0, z0, width: 125, height: 80 });
     const yard = makePlan(.5, 250, 160, land.yard, { x0: x0 * 2, z0: z0 * 2 });
     for (let row = 0; row < yard.height; row += 10) yard.tops.fill(5, row * yard.width, (row + 5) * yard.width);
     const local = ({ x, z, ...item }) => ({
       ...item, x: Math.round((x - x0) * 1000), z: Math.round((z - z0) * 1000),
     });
-    return { trees: plant(world, plan, 1).map(local), pots: strew(yard, .5, world.placementOrigin).map(local) };
+    return { cover: plan.kinds, trees: plant(world, plan, 1).map(local), pots: strew(yard, .5, world.placementOrigin).map(local) };
   }
   const first = scene('songpa');
   assert.ok(first.trees.length > 100 && first.pots.length > 10);
