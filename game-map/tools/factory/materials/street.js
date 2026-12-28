@@ -66,7 +66,7 @@ const replaced = new Set(), faced = () => false, ground = () => 0, owner = {};
 const raised = pilotisItems(buildings);
 drain(buildingSteps(group, raised, mats, replaced));
 drain(pilotisSteps(group, raised, mats.roofTile, { ground }));
-drain(foundationSteps(group, raised, ground, mats.bridge, replaced));
+drain(foundationSteps(group, raised, ground, mats.foundation, replaced));
 const roofs = makeRoofProps(), props = makeFacadeProps();
 scene.add(roofs.group, props.group);
 const lists = roofLists();

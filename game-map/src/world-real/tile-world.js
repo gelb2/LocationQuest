@@ -225,7 +225,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     seoulCity ? import('./viaduct-files.js') : undefined,
   ]);
   const settings = await settingLoad, battle = await guest;
-  const cover = battle && cameraOcclusion(mats.bridge, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
+  const cover = battle && cameraOcclusion(mats.foundation, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
   if (cover) lifetime.defer(cover.dispose);
   // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
   if (mats.finishes) useFinishes(mats.finishes);
@@ -757,8 +757,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!skyline) return;
       group.add(skyline);
       tile.skyline = skyline;
-      // 원근 카메라에서는 그림자를 옥상 물건이 드리우므로 상자는 그림자를 던지지 않는다. 전투에서는 옥상 물건의 끝(draw-rules.js) 밖에 아무것도 세우지 않는다.
-      tile.tick.push((_, camera, tank) => { skyline.visible = camera.isPerspectiveCamera ? !tank : camera.zoom <= 2; skyline.castShadow = !camera.isPerspectiveCamera; });
+      // 원근 카메라에서는 그림자를 옥상 물건이 드리우므로 상자는 그림자를 던지지 않는다. 땅에서 볼 때와 전투에서는 옥상 물건의 끝(draw-rules.js) 밖에 아무것도 세우지 않는다.
+      tile.tick.push((_, camera, tank) => { skyline.visible = camera.isPerspectiveCamera ? !tank && camera.userData.mapAerial === true : camera.zoom <= 2; skyline.castShadow = !camera.isPerspectiveCamera; });
     });
     // The first near pass contains the summit pavilion and the plaza. They
     // must be present on arrival even when the eye is above the street range.

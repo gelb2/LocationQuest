@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { makeDetailRange, squareSteps } from './world-real/detail-range.js';
+import { hold } from './shared/draw-rules.js';
+import { detailReach, makeDetailRange, squareSteps } from './world-real/detail-range.js';
 import { mapBuffers } from './mapped/buffer-pool.js';
 import { drawBuildingCover } from './shared/building-cover.js';
 import { crowd } from './world-real/scenery.js';
@@ -312,8 +313,8 @@ test('칸으로 나눈 메시는 원래 메시의 이름, 그림자, 그리는 �
   }
 });
 
-test('터치 기기의 작은 칸은 데스크톱의 큰 칸이 켜질 때 함께 켜진다', () => {
-  // 동서로 640m 늘어선 간판. 칸을 재는 상자가 작으면 320m 바로 너머의 간판이 터치 기기에서만 먼저 꺼진다.
+test('작은 칸은 제 상자가 장식의 끝 안에 들 때만 켜진다', () => {
+  // 동서로 640m 늘어선 간판. 큰 칸까지의 거리로 켜면 끝에서 100m 넘게 떨어진 작은 칸까지 나간다.
   const signs = () => {
     const at = [];
     for (let x = -640; x < 640; x += 5) for (let z = -90; z < 90; z += 30) at.push(x, 3, z, x + 1, 3, z, x, 4, z);
@@ -331,12 +332,16 @@ test('터치 기기의 작은 칸은 데스크톱의 큰 칸이 켜질 때 함�
       if (!spans) take(0, array.length);
       else for (let i = 0; i < spans.count; i++) if (!spans.asleep[i]) take(spans.start[i], spans.start[i] + spans.sizes[i * steps]);
     }
-    return [...found].sort((a, b) => a - b);
-  };
+    return found;
+  }, at = signs().geometry.attributes.position.array, edge = 62 * Math.SQRT2;
   for (const tank of [false, true]) for (const x of [-500, -37, 0, 61, 333]) {
-    const touch = shown(true, x, tank), desktop = shown(false, x, tank);
-    assert.ok(desktop.length > 0 && desktop.length < 640 / 5 * 2 * 6 * 3);
-    assert.deepEqual(touch, desktop, `눈 ${x} 전투 ${tank}`);
+    const small = shown(true, x, tank), large = shown(false, x, tank);
+    assert.ok(small.size > 0 && small.size < at.length / 3);
+    for (let i = 0; i < at.length / 3; i++) {
+      const away = Math.hypot(at[i * 3] - x, at[i * 3 + 1] - 40, at[i * 3 + 2]), name = `눈 ${x} 전투 ${tank} 거리 ${away.toFixed()}m`;
+      if (small.has(i)) { assert.ok(large.has(i), name); assert.ok(away < detailReach * (1 + hold) + edge, name); }
+      else assert.ok(away > detailReach * (1 - hold), name);
+    }
   }
 });
 

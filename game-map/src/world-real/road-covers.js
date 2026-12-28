@@ -30,7 +30,7 @@ export function* roadCoverSteps(group, lifted, mats, terrainAt, taken) {
   const covers = taken?.size ? lifted.filter(({ id }) => !taken.has(id)) : lifted;
   if (!covers.length) return;
   yield* buildingSteps(group, covers, mats);
-  yield* foundationSteps(group, covers.filter(item => !item.posts), terrainAt, mats.bridge);
+  yield* foundationSteps(group, covers.filter(item => !item.posts), terrainAt, mats.foundation);
   const batch = new PaintedBatch({ textured: false }), pillar = batch.in(concrete), under = batch.in(shade);
   for (const item of covers) {
     if (!item.posts) continue;

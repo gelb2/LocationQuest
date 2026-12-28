@@ -19,7 +19,7 @@ export function buildingParts(mats, trims, roofs) {
     if (!own) quiet(() => {
       assembleBuildings(made, raised, mats);
       drain(pilotisSteps(made, raised, mats.roofTile, { ground: tile.terrainAt }));
-      assembleFoundations(made, raised, tile.terrainAt, mats.bridge);
+      assembleFoundations(made, raised, tile.terrainAt, mats.foundation);
       assembleBuildingDetails(made, { structures: { buildings: raised } }, new Set(), () => false);
     });
     const rooftop = !own && roofs && rooftopLists(raised[0]);

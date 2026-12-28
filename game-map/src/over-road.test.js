@@ -55,7 +55,7 @@ test('길의 선이 잘못 지나가는 보통 건물은 띄우지 않는다', (
 
 test('띄운 시설은 벽, 지붕, 밑면, 기둥이 모두 선다', () => {
   const { lifted, terrainAt } = open('-8_-1'), group = new Group(), key = name => ({ key: name, uuid: name });
-  const mats = { roof: key('roof'), roofTile: key('tile'), bridge: key('bridge'), facades: Array.from({ length: 40 }, (_, i) => key('facade ' + i)) };
+  const mats = { roof: key('roof'), roofTile: key('tile'), bridge: key('bridge'), foundation: key('foundation'), facades: Array.from({ length: 40 }, (_, i) => key('facade ' + i)) };
   for (const _ of roadCoverSteps(group, lifted, mats, terrainAt)) ;
   const covers = group.children.find(({ name }) => name === 'Road covers');
   assert.ok(covers);
