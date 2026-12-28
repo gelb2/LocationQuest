@@ -70,7 +70,7 @@ export function mountBoot(poster) {
   const menu = screen.querySelector('nav');
   const aimed = aimedPlace();
   turnCity(menu, matchMedia('(prefers-reduced-motion: reduce)').matches, aimed && cityOf(aimed));
-  // 앱에는 도시를 넘기는 단추가 없고 서울만 연다. 도시를 직접 고르면 받은 링크의 장소로 가지 않는다.
+  // 도시를 직접 고르면 받은 링크의 장소로 가지 않는다.
   const turn = menu.querySelector('.boot-turn');
   turn?.addEventListener('click', () => forgetPlace());
   const label = screen.querySelector('.boot-phase');

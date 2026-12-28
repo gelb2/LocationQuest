@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { appEdition } from '../scripts/edition.mjs';
 import { appFiles } from '../web/files.js';
-import { byAddress, turnCity, youtubeItems } from '../web/offline.js';
+import * as offline from '../web/offline.js';
+const { byAddress, lateLink, youtubeItems } = offline;
 
 function fixture(t, debug) {
   const root = mkdtempSync(join(tmpdir(), 'lq-edition-'));
@@ -14,8 +15,7 @@ function fixture(t, debug) {
   const app = appEdition(root, debug);
   const map = join(root, 'game-map/src'), ui = join(root, 'game-mode/src/ui');
   const plan = join(map, 'battle/operation.js'), tracks = join(ui, 'music-tracks.json');
-  const sources = [join(map, 'boot-city.js'),
-    join(ui, 'youtube-link.mjs'), join(map, 'shared/opening-words.js'),
+  const sources = [join(ui, 'youtube-link.mjs'), join(map, 'shared/opening-words.js'),
     ...debug ? [] : [join(map, 'shared/storage.js'), join(map, 'battle/armory-storage.js'),
       join(map, 'battle/argos-run.js'), join(map, 'battle/operation-plan.js')], tracks];
   for (const path of [...sources, plan]) {
@@ -67,24 +67,23 @@ test('앱에 들어가는 곡은 기기에서 읽는 음원뿐이고 치트판�
   assert.equal(app.resolveId('./scene.js', battle), undefined);
   assert.equal(byAddress, false);
   assert.deepEqual(youtubeItems(), []);
-  // 광고를 여는 조건은 웹의 것을 그대로 쓴다.
-  for (const each of [app, cheat]) assert.equal(each.resolveId('../../ads/enabled.js', join(map, 'world-real/map/billboards.js')), undefined);
+  // 광고를 여는 조건과 첫 화면 도시 선택은 웹의 것을 그대로 쓴다.
+  for (const each of [app, cheat]) {
+    assert.equal(each.resolveId('../../ads/enabled.js', join(map, 'world-real/map/billboards.js')), undefined);
+    assert.equal(each.resolveId('./boot-city.js', join(map, 'boot.js')), undefined);
+  }
 });
 
-test('광주 선택만 빼고 서울과 전투를 남긴다', () => {
-  const removed = [], nodes = [], description = {
-    childNodes: nodes, removeAttribute() {}, replaceChildren() { nodes.length = 0; },
-    ownerDocument: { createElement: () => ({ dataset: {} }) }, append: node => nodes.push(node),
-  };
-  const choices = {
-    closest: () => ({ querySelector: () => description }),
-    querySelector: name => ({ remove: () => removed.push(name) }),
-    querySelectorAll: () => [{ textContent: '서울 탐색', dataset: { say: '서울 탐색' } }, { textContent: 'ARGOS 투입', dataset: { say: 'ARGOS 투입' } }],
-  };
-  turnCity(choices);
-  assert.deepEqual(removed, ['.boot-turn', 'a[href*="city=gwangju"]']);
-  assert.equal(nodes.map(node => node.textContent ?? node).join(''), '서울 탐색 · ARGOS 투입');
-  assert.deepEqual(nodes.filter(node => node.dataset).map(node => node.dataset.say), ['서울 탐색', 'ARGOS 투입']);
+test('첫 화면은 공통 도시 선택과 설명을 그대로 쓰고, 늦을 때의 링크만 앱 글로 바꾼다', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  assert.equal('turnCity' in offline, false);
+  const raw = readFileSync(join(root, 'game-map/src/boot.inc'), 'utf8');
+  const markup = appEdition(root, false).api.bootMarkup(raw);
+  assert.ok(markup.includes(lateLink));
+  assert.deepEqual([...markup.matchAll(/data-entry="([^"]+)"/g)].map(([, name]) => name), ['explore', 'battle']);
+  assert.ok(markup.includes('class="boot-turn"'));
+  assert.ok(markup.includes('data-name="seoul"') && markup.includes('data-name="gwangju"'));
+  assert.match(markup, /class="boot-description"[^>]*>[^<]*서울[^<]*경기도 광주시/);
 });
 
 test('진행과 무장고를 설정에서 나눠 저장하며 쓰기 실패를 저장 완료로 처리하지 않는다', () => {
