@@ -63,11 +63,11 @@ const pair = (make, form = one => one) => [4, 3].map(size => new THREE.Mesh(box(
 const crowds = make => [4, 3].map(size => { const many = new THREE.InstancedMesh(box(size), make(), 2); many.setColorAt(0, new THREE.Color('#fa3')); return many; });
 const code = text => live(text).code.split('\n').map(line => line.trim()).filter(Boolean).join('\n');
 
-/** 원래는 셰이더 둘, 고친 빌드는 네 칸의 것 하나인지 본다. */
+/** 원래는 셰이더 둘, 고친 빌드는 네 칸의 것 하나인지 본다. 양쪽 모두 두 번 그린다. */
 function shared(three, make, name) {
   const before = film(THREE, make()), after = film(three, make());
   assert.deepEqual([before.count, after.count], [2, 1], name);
-  assert.equal(after.again(), 1, name);
+  assert.deepEqual([before.again(), after.again()], [2, 1], name);
   assert.equal(after.texts.length, 2, name);
   assert.ok(after.texts.every(text => text.includes('#define USE_COLOR_ALPHA') && before.texts.includes(text)), `${name}: 원래 네 칸 색의 글이다`);
   return { before, after };
@@ -94,12 +94,24 @@ test('원래 두 셰이더는 색을 받는 줄과 곱하는 줄만 다르다', 
 test('색의 버퍼와 읽는 칸 수, 그리는 명령은 원래와 같다', async t => {
   const three = await built(t), sent = ({ log }) => log.filter(line => /^(bufferData|vertexAttribPointer|enableVertexAttribArray|draw(Elements|Arrays)\w*)\(/.test(line));
   for (const [name, family] of Object.entries(families)) {
-    const list = pair(family), arrays = list.map(({ geometry }) => geometry.attributes.color.array), { before, after } = shared(three, () => pair(family), name);
-    assert.ok(sent(before).some(line => line.startsWith('vertexAttribPointer')) && sent(before).filter(line => line.startsWith('draw')).length === 2);
+    // 원래 three.js 와 고친 빌드가 실제로 그린 도형을 그리기 전의 색과 함께 적어 둔다.
+    const drawn = [], make = () => {
+      const list = pair(family);
+      drawn.push(list.map(({ geometry }) => { const { color } = geometry.attributes; return { geometry, color, array: color.array, values: color.array.slice() }; }));
+      return list;
+    };
+    const { before, after } = shared(three, make, name);
+    assert.ok(sent(before).some(line => line.startsWith('vertexAttribPointer')));
+    assert.equal(sent(before).filter(line => line.startsWith('draw')).length, 4, '도형 둘을 두 번 그린다');
     assert.deepEqual(sent(after), sent(before), name);
-    film(three, list);
-    assert.deepEqual(list.map(({ geometry: { attributes: { color } } }) => [color.itemSize, color.count]), [[4, 24], [3, 24]]);
-    assert.ok(list.every(({ geometry }, i) => geometry.attributes.color.array === arrays[i]), '배열을 바꾸거나 복사하지 않는다');
+    assert.equal(drawn.length, 2);
+    for (const list of drawn) {
+      assert.deepEqual(list.map(({ geometry: { attributes: { color } } }) => [color.itemSize, color.count]), [[4, 24], [3, 24]]);
+      for (const { geometry, color, array, values } of list) {
+        assert.ok(geometry.attributes.color === color && color.array === array, '배열을 바꾸거나 복사하지 않는다');
+        assert.deepEqual(array, values, '색의 값을 고치지 않는다');
+      }
+    }
   }
 });
 
@@ -135,9 +147,14 @@ test('색이 없거나 모양이 바뀌거나 정수이거나 배열을 나눠 �
     const make = () => [4, 3].map(size => { const shape = box(size); if (size === 3) change(shape); return new THREE.Mesh(shape, families['Building parts']()); });
     assert.deepEqual([film(THREE, make()).count, film(three, make()).count], [2, 2], name);
   }
-  // 두 도형 모두 색의 모양이 바뀐다. 남는 차이는 색의 칸 수뿐이다.
-  const morphed = () => [4, 3].map(size => { const shape = box(size); shape.morphAttributes.color = [shape.attributes.color.clone()]; return new THREE.Mesh(shape, families['Building parts']()); });
-  assert.deepEqual([film(THREE, morphed()).count, film(three, morphed()).count], [2, 2], '색의 모양 바꿈');
+  // 두 도형 모두 자리와 색의 모양이 바뀐다. three.js 는 자리의 목록에서 꼭짓점 수를 읽으므로 색만 넣을 수 없다. 남는 차이는 색의 칸 수뿐이다.
+  const morphed = names => [4, 3].map(size => {
+    const shape = box(size);
+    for (const name of names) shape.morphAttributes[name] = [shape.attributes[name].clone()];
+    return new THREE.Mesh(shape, families['Building parts']());
+  });
+  assert.deepEqual([film(THREE, morphed(['position', 'color'])).count, film(three, morphed(['position', 'color'])).count], [2, 2], '색의 모양 바꿈');
+  shared(three, () => morphed(['position']), '자리만 바뀌는 모양은 가르는 까닭이 아니다');
 });
 
 test('이어 그려도 셰이더를 다시 고르지 않고, 한 재질을 번갈아 써도 셰이더가 늘지 않는다', async t => {
