@@ -130,6 +130,8 @@ export function cityWorld(index, frame, loaded, ownerOf = () => undefined) {
   const all = kind => (area, metres) => around(area).flatMap(({ world }) => world[kind](area, metres)), plan = all('plan');
   return {
     used,
+    // 구역이 바뀌어도 숲과 마당 소품을 같은 자리에 놓도록 전국 격자의 공통 기준점을 쓴다.
+    placementOrigin: frame.middle('0_0'),
     level: (x, z) => index.tiles[frame.at(x, z)]?.waterY ?? 0,
     ground(x, z) { const { world } = cellAt(x, z); return world ? world.ground(x, z) : beyond(x, z); },
     slope: (x, z) => cellAt(x, z).world?.slope(x, z) ?? 0,

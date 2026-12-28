@@ -108,7 +108,7 @@ export function drawTile(world, { metres, dusk, ...frame }) {
   for (const item of plan.buildings) if (!item.solid) drawBuilding(sheet, item);
   for (const page of world.solids([left * metres, top * metres, (left + width) * metres, (top + height) * metres], near)) drawSolid(sheet, page);
   for (const item of world.cars(near)) drawCar(sheet, item);
-  for (const item of strew(plan, metres)) drawClutter(sheet, item);
+  for (const item of strew(plan, metres, world.placementOrigin)) drawClutter(sheet, item);
   for (const item of posts) drawPost(sheet, item);
   for (const item of world.spots(near)) if (item.kind !== '타워') drawSpot(sheet, item);
   // A tower reaches into the tiles north of it: those look as far south as its height stands up.

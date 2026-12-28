@@ -109,12 +109,14 @@ export function plant(world, plan, metres) {
     const here = at(x + dx, z + dz);
     return here < 0 || soil.has(kinds[here]) && tops[here] < -900;
   });
-  for (let row = Math.floor((area[1] - margin) / pitch); row < (area[3] + margin) / pitch; row++) for (let col = Math.floor((area[0] - margin) / pitch); col < (area[2] + margin) / pitch; col++) {
-    const a = dot(col, row), b = dot(col + 91, row + 17), here = at((col + .5 + (a / 255 - .5) * .8 + (row & 1) / 2) * pitch, (row + .5 + (b / 255 - .5) * .8) * pitch);
+  const [east, south] = world.placementOrigin ?? [0, 0];
+  for (let row = Math.floor((area[1] - south - margin) / pitch); row < (area[3] - south + margin) / pitch; row++) for (let col = Math.floor((area[0] - east - margin) / pitch); col < (area[2] - east + margin) / pitch; col++) {
+    const a = dot(col, row), b = dot(col + 91, row + 17);
+    const x = east + (col + .5 + (a / 255 - .5) * .8 + (row & 1) / 2) * pitch, z = south + (row + .5 + (b / 255 - .5) * .8) * pitch;
+    const here = at(x, z);
     if (here < 0) continue;
     const kind = kinds[here], wood = kind === land.wood;
     const chance = wood ? 238 : { [land.shrub]: 70, [land.court]: 62, [land.yard]: 13, [land.grass]: 9, [land.reeds]: 12, [land.lawn]: 7 }[kind] ?? 0;
-    const x = (col + .5 + (a / 255 - .5) * .8 + (row & 1) / 2) * pitch, z = (row + .5 + (b / 255 - .5) * .8) * pitch;
     if (dot(col + 33, row + 140) >= chance || !clear(x, z, 2 + metres)) continue;
     // A crown leaves the path and the fortress wall behind it in view.
     const size = pitch * (wood ? 1.2 + b / 560 : .8 + b / 900);
@@ -150,11 +152,11 @@ export function plant(world, plan, metres) {
 }
 
 /** Jars, planters and crates that stand in yards beside a house. They are dressing. */
-export function strew({ kinds, tops, area, at }, metres) {
+export function strew({ kinds, tops, area, at }, metres, [east, south] = [0, 0]) {
   const found = [], pitch = 7;
   if (metres > .9) return found;
-  for (let row = Math.floor(area[1] / pitch); row < area[3] / pitch; row++) for (let col = Math.floor(area[0] / pitch); col < area[2] / pitch; col++) {
-    const pick = dot(col + 7, row + 61), x = (col + dot(col, row + 9) / 255) * pitch, z = (row + dot(col + 9, row) / 255) * pitch, here = at(x, z), house = at(x, z - 2.6);
+  for (let row = Math.floor((area[1] - south) / pitch); row < (area[3] - south) / pitch; row++) for (let col = Math.floor((area[0] - east) / pitch); col < (area[2] - east) / pitch; col++) {
+    const pick = dot(col + 7, row + 61), x = east + (col + dot(col, row + 9) / 255) * pitch, z = south + (row + dot(col + 9, row) / 255) * pitch, here = at(x, z), house = at(x, z - 2.6);
     if (pick < 96 && here >= 0 && house >= 0 && kinds[here] === land.yard && tops[here] < -900 && tops[house] > -900) found.push({ x, z, kind: pick % 4, seed: pick });
   }
   return found;
