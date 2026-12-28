@@ -53,7 +53,10 @@ test('광고 준비가 실패하거나 멈춰도 지도는 열리고, 지도를 
   await stuck.open();
   assert.equal(stuck.opened, undefined);
   assert.equal(given.aborted, true);
-  assert.equal(errors.mock.callCount(), 2);
+  // Node도 모듈을 읽은 경고를 여기에 적는다. 광고가 보낸 오류의 내용과 차례를 확인한다.
+  const faults = () => errors.mock.calls.map(call => call.arguments[0]).filter(value => value instanceof Error);
+  assert.deepEqual(faults().map(error => error.message), ['받지 못함', '광고 준비가 늦어 광고 없이 지도를 엽니다.']);
+  assert.equal(faults()[1], given.reason);
   for (const call of ['changeMode', 'rest']) stuck[call]();
   const leaving = new AbortController(), closed = open(() => new Promise(() => {}), { signal: leaving.signal }).open();
   leaving.abort();
@@ -66,6 +69,7 @@ test('광고 준비가 실패하거나 멈춰도 지도는 열리고, 지도를 
   assert.deepEqual(asked, [false, .5]);
   assert.equal(ready[0], field);
   assert.equal(closers.length, 1);
+  assert.equal(faults().length, 2, '화면을 스스로 닫은 경우와 성공한 경우는 광고 실패가 아니다');
 });
 
 test('광고 그림: 광고주 넷의 규격 일곱 장이 층 하나씩에 겹치지 않게 앉고, 기기 등급마다 파일이 하나다', () => {

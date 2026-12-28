@@ -302,7 +302,7 @@ async function session(kind, seed, each, course) {
     '바로 탐색': [inBattle, async () => { const from = said.length, asked = leaveBattle('explore'); await run(30); expect('판을 돌려받은 전투', said.slice(from).some(line => line.startsWith('결산 판 돌려줌')) && !said.slice(from).some(line => line.startsWith('결산 판 닫음')) && inFight()); return asked; }],
     // 첫 화면이 떠 있지 않을 때 그 단추가 눌려도 모드가 바뀌지 않는다.
     '숨은 단추': [() => find('#boot') && !bootUp(), async () => { const before = tab.window.location.search; for (const to of ['battle', 'explore']) find(`#boot [data-entry=${to}]`).click(); await run(30); return expect('그대로인 화면', !tab.leaving && !bootUp() && tab.window.location.search === before); }],
-    '갑자기 닫힘': [inBattle, () => { tab.entries.splice(++tab.at, Infinity, { url: new URL('/', tab.window.location.href), state: null, life: 0 }); tab.leaving = { how: '닫힘' }; }] };
+    '갑자기 닫힘': [inBattle, () => { const url = new URL('/', tab.window.location.href); tab.entries.splice(++tab.at, Infinity, { url, state: null, life: 0 }); tab.leaving = { how: '닫힘' }; }] };
   // 세 번째 판은 여는 도중에 고장 난다. 되풀이되는 고장은 두 번째 열 때도 난다.
   let bad = '';
   if (course?.[0].startsWith('엶!')) bad = fail(course.shift().slice(2), 9, '자료');
