@@ -7,7 +7,7 @@ import { followSource, mirrorOf, readMirror } from '../world-real/material-mirro
 import { stages, view } from './effect-view.js';
 import { movingRows } from './moving-rows.js';
 import { isStaged, pieceStages, seePicture } from './piece-paint.js';
-import { standPieces } from './piece-stand.js';
+import { dropShade, face, shadeBox, standPieces } from './piece-stand.js';
 import { worldBox } from './shadow-patch.js';
 
 /** 투명도가 저마다 다른 물체(충격파, 폭격 표시)의 재질. 색과 불투명도를 인스턴스마다 읽는다. */
@@ -132,15 +132,20 @@ function onScreen(mesh, frustum, reach) {
   mesh.count = n;
   return n > 0;
 }
+/** 해를 향해 아주 멀리 있는 점. */
+const sunward = new T.Vector3();
 /** 그림자는 해의 눈에 드는 줄만 제 버퍼에 담아 그린다. 화면은 같은 장에서 이미 제 줄을 골랐으므로 그 차례를 바꾸지 않는다.
  * 멈춘 묶음은 사본에 새로 얹거나 다시 그릴 때만 불린다. 네모만 다시 그리는 장에는 그 네모에 드는 줄만 담긴다(shadow-patch.js).
- * 움직이는 묶음은 `end` 를 주어, 본 화면의 눈에서 `end` m 밖이라 그리지 않는 줄의 그림자도 뺀다. */
+ * 움직이는 묶음은 `end` 를 주어, 본 화면의 눈에서 `end` m 밖이라 그리지 않는 줄의 그림자도 뺀다. 상자는 해를 보는 세 면만 보낸다(piece-stand.js). */
 function inSun({ shade, total, radii, boundingSphere, instanceMatrix }, frustum, end) {
-  const { array } = instanceMatrix, own = shade.instanceMatrix.array, { planes } = frustum;
+  const { array } = instanceMatrix, own = shade.instanceMatrix.array, { planes } = frustum, { box } = shade;
   let n = 0;
+  // 앞뒤 끝의 두 면은 해의 방향에 직각이다. 위를 보는 쪽이 해가 있는 쪽이다.
+  if (box) sunward.copy(planes[4].normal).multiplyScalar(planes[4].normal.y < 0 ? -1e9 : 1e9);
   if (frustum.intersectsSphere(boundingSphere)) for (let i = 0; i < total; i++) {
     if (!inside(array, radii, i, planes, null) || end && !view.within(array[i * 16 + 12], array[i * 16 + 13], array[i * 16 + 14], radii[i], end)) continue;
-    for (let c = 0, to = n * 16, from = i * 16; c < 16; c++) own[to + c] = array[from + c];
+    if (box) face(array, i * 16, own, n * 16, box, sunward);
+    else for (let c = 0, to = n * 16, from = i * 16; c < 16; c++) own[to + c] = array[from + c];
     n++;
   }
   shade.count = n;
@@ -149,7 +154,8 @@ function inSun({ shade, total, radii, boundingSphere, instanceMatrix }, frustum,
 }
 /** 파편과 잔해 묶음의 그림자. `mesh` 의 감싸는 공과 낱개의 반지름을 함께 쓴다. `open()` 은 준비가 끝났는지다. 준비할 때는 버퍼를 올리려고 고르지 않고 그린다. */
 function rubbleShade(mesh, size, open, end) {
-  const shade = mesh.shade = new T.InstancedMesh(mesh.geometry, mesh.material, size);
+  const box = shadeBox(mesh.geometry), shade = mesh.shade = new T.InstancedMesh(box?.shape ?? mesh.geometry, mesh.material, size);
+  shade.box = box;
   shade.name = 'Rubble shadows';
   shade.instanceMatrix.setUsage(T.DynamicDrawUsage);
   shade.instanceMatrix.range = { start: 0, count: 0 };
@@ -316,7 +322,7 @@ export function makeBatches(parent) {
     const mesh = spares.dequeue(), { geometry, material, cast } = set;
     mesh.geometry = geometry; mesh.material = groupedOf(material); readSource.call(mesh);
     mesh.receiveShadow = !material.transparent;
-    if (mesh.shade) { mesh.shade.geometry = geometry; mesh.shade.material = mesh.material; }
+    if (mesh.shade) { const box = mesh.shade.box = shadeBox(geometry); mesh.shade.geometry = box?.shape ?? geometry; mesh.shade.material = mesh.material; }
     else if (cast) mesh.layers.enable(castManyLayer); else mesh.layers.disable(castManyLayer);
     set.lends++; set.stand?.join(mesh);
     return set.lent[page] = mesh;
@@ -423,7 +429,7 @@ export function makeBatches(parent) {
       const uses = set => set.geometry === drawn || set.material === drawn;
       for (const { parts } of roots.values()) for (const part of parts) if (uses(part.set)) return false;
       for (const set of sets.values()) if (uses(set) && set.ground?.size) return false;
-      known.delete(drawn);
+      known.delete(drawn); dropShade(drawn);
       for (const [key, set] of sets) {
         if (!uses(set)) continue;
         sets.delete(key);
