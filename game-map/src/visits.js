@@ -103,6 +103,8 @@ function start() {
   countVisit({ body: document.body, scene: document.getElementById('scene'), visit });
 }
 
-if (typeof document !== 'undefined' && import.meta.env?.PROD && !__LQ_CHEAT__) {
+export const visitsEnabled = (production, release) => production === true && release === true;
+
+if (typeof document !== 'undefined' && import.meta.env && visitsEnabled(import.meta.env.PROD, import.meta.env.LQ_VISITS)) {
   try { start(); } catch { /* 통계를 보내지 못해도 게임은 계속된다. */ }
 }

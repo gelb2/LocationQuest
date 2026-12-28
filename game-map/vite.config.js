@@ -152,4 +152,6 @@ const bootTemplate = {
   transformIndexHtml: { order: 'pre', handler: html => html.replace('<!-- boot -->', bootInTemplate()) },
 };
 
-export default { define: { __LQ_CHEAT__: String(cheat) }, plugins: [drawRules({ cheat }), bootTemplate, lighterThree(), battleModules(), battlePrefetch(), oneAtATime(), packedLayers(), cheat && cheatWall()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
+// Both editions use the same build flag. A client without this definition cannot start visit collection.
+const define = { __LQ_CHEAT__: String(cheat), 'import.meta.env.LQ_VISITS': String(!cheat) };
+export default { define, plugins: [drawRules({ cheat }), bootTemplate, lighterThree(), battleModules(), battlePrefetch(), oneAtATime(), packedLayers(), cheat && cheatWall()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };

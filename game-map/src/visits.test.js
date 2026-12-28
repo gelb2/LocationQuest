@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { visitTransport } from './shared/visit-transport.js';
 import { session } from './shared/visit-session.js';
 import { wrongSignal } from '../../verification/live-visits-report.mjs';
-import { countVisit, counted, deviceOf, modeOf, sourceOf, visitorId } from './visits.js';
+import { visitsEnabled, countVisit, counted, deviceOf, modeOf, sourceOf, visitorId } from './visits.js';
 import { heavyOpens, limits, seoulDay, Visits } from '../../src/shared/server/visits/store.mjs';
 import { networkOf, readVisit } from '../../src/shared/server/visits/intake.mjs';
 
@@ -322,4 +322,23 @@ test('아이폰에서 Safari 표시를 함께 보내는 브라우저도 제품�
   assert.doesNotMatch(JSON.stringify(rows), /Mozilla|AppleWebKit|Mobile|CriOS|FxiOS|EdgiOS|15E148/);
   assert.deepEqual(Object.fromEntries(store.visits.summary(7).families.map(row => [row.key, row.opens])),
     { Safari: 1, Chrome: 1, Firefox: 1, Edge: 1, other: 2 });
+});
+
+test('지도 빌드에 쓰는 치트 설정과 방문 수집이 엇갈리지 않는다', async t => {
+  const before = process.env.LQ_CHEAT;
+  t.after(() => {
+    if (before === undefined) delete process.env.LQ_CHEAT;
+    else process.env.LQ_CHEAT = before;
+  });
+  for (const cheat of ['0', '1']) {
+    process.env.LQ_CHEAT = cheat;
+    const { default: config } = await import(`../vite.config.js?visit-edition=${cheat}`);
+    const release = JSON.parse(config.define['import.meta.env.LQ_VISITS']);
+    assert.equal(JSON.parse(config.define.__LQ_CHEAT__), cheat === '1');
+    assert.equal(visitsEnabled(false, release), false);
+    assert.equal(visitsEnabled(true, release), cheat === '0');
+    assert.equal(visitsEnabled(true, release) && counted('?measure=1', false), false);
+  }
+  assert.equal(visitsEnabled(true, undefined), false);
+  assert.equal(visitsEnabled(true, 'false'), false);
 });
