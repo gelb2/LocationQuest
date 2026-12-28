@@ -1,22 +1,4 @@
-// 서울 탐색과 아르고스만 여는 앱에서 웹의 도시 전환과 외부 재생 목록을 제외한다. 광고는 웹과 같은 코드로 연다.
-export function turnCity(choices) {
-  choices?.querySelector('.boot-turn')?.remove();
-  choices?.querySelector('a[href*="city=gwangju"]')?.remove();
-  const description = choices?.closest('#boot')?.querySelector('.boot-description');
-  if (description) {
-    description.removeAttribute('data-say');
-    // 숨은 설명도 두 단추와 같은 번역을 쓴다. 언어를 바꿔도 광주 안내가 되살아나지 않는다.
-    description.replaceChildren();
-    for (const link of choices.querySelectorAll('[data-entry]')) {
-      if (description.childNodes.length) description.append(' · ');
-      const label = description.ownerDocument.createElement('span');
-      label.dataset.say = link.dataset.say;
-      label.textContent = link.textContent;
-      description.append(label);
-    }
-  }
-}
-
+// 앱은 기기에 든 파일에서 서울과 경기도 광주시 지도를 함께 열고, 통신 오류 글과 외부 재생 목록만 오프라인용으로 바꾼다. 광고는 웹과 같은 코드로 연다.
 // 앱은 지도를 기기에 든 파일에서 읽는다. 늦어지거나 열지 못한 때의 글에 인터넷과 브라우저를 적지 않는다(game-map/src/shared/opening-words.js 대신 쓴다).
 export const stalledCover = {
   ko: ['불러오는 데 시간이 걸립니다.', '다시 시도'],
