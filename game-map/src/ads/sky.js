@@ -9,7 +9,7 @@ import { advertisers, airshipPanel, bannerPanel } from './catalog.js';
 import { towedBanner } from './cloth.js';
 import { exposureLog, limits, meets } from './exposure.js';
 import { aloneFace, faceMaterial, forms, neverFaded } from './face-paint.js';
-import { adFlightAltitude, adFlightClearance, adFlightFloor, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight, sagOf, tow } from './flight.js';
+import { adFlightAltitude, adFlightClearance, adFlightFloor, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight } from './flight.js';
 import { idPass } from './id-pass.js';
 import { readSkyModels, skyShapes } from './models.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './pawnee.js';
@@ -98,7 +98,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     const { flight: { spec }, hull, tail } = carrier;
     const clearance = adFlightClearance(spec, hull, tail ? bannerPanel[1] : 0);
     carrier.floor = heightMemory((x, z) => adFlightFloor(spec, surfaceAt(x, z), world.topAt(x, z), clearance));
-    carrier.trailing = tail ? tail + tow.line + bannerPanel[0] + 2 : hull.tail;
+    carrier.trailing = tail ? tail + flight.tow.span + bannerPanel[0] + 2 : hull.tail;
   }
 
   /** 카메라 자리와 수평 앞쪽을 적는다. */
@@ -111,12 +111,13 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   }
   /** 화면 옆으로 벗어날 때까지의 거리. */
   const reachAt = range => from.tan * from.aspect * range * 1.2 + current.trailing + 20;
-  /** 광고의 가운데가 화면 가운데에서 위로 `share`(1이면 화면 위 끝)에 오는 비행 높이. 현수막은 기체보다 줄이 처진 만큼 아래에 있다. */
-  const levelAt = (range, share) => from.y + Math.tan(Math.max(-1.3, Math.min(1.3, from.pitch + Math.atan(share * from.tan)))) * range + (current.tail ? tow.line * sagOf(current.flight.spec) : 0);
+  /** 광고 면의 가운데가 화면 가운데에서 위로 `share`(1이면 화면 위 끝)에 오는 높이. */
+  const levelAt = (range, share) => from.y + Math.tan(Math.max(-1.3, Math.min(1.3, from.pitch + Math.atan(share * from.tan)))) * range;
   const heightAt = (range, top) => {
-    if (top) return levelAt(range, highest);
+    const drop = current.tail ? current.flight.tow.drop : 0;
+    if (top) return levelAt(range, highest) + drop;
     const surface = surfaceAt(from.x + from.fx * range, from.z + from.fz * range);
-    return adFlightAltitude(surface, levelAt(range, band));
+    return adFlightAltitude(surface, levelAt(range, band)) + drop;
   };
   const shapes = { airship: nearestFormat(airshipPanel[0] / airshipPanel[1]), banner: nearestFormat(bannerPanel[0] / bannerPanel[1]) };
   const argosPasses = { banner: 0, airship: 0 };
@@ -135,7 +136,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     lookFrom(camera);
     if (!launchAcross(current.flight, trial++, from, heightAt, reachAt, current.floor, current.trailing, current.hull.nose)) { current = null; return false; }
     turn++; trial = 0;
-    if (current.flight.goalY > levelAt(current.flight.range, 1)) { current = null; waitUntil = now + gapMs; return false; }
+    if (current.flight.goalY > levelAt(current.flight.range, 1) + (current.tail ? current.flight.tow.drop : 0)) { current = null; waitUntil = now + gapMs; return false; }
     current.root.visible = true;
     banner.group.visible = current.tail > 0;
     lastLook = now;
