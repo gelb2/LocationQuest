@@ -38,6 +38,8 @@ Split the artwork into 192-pixel tiles and render them on a separate thread. Whi
 
 Update both views in the same change when buildings are added or removed, their shapes or finishes change, or the design of roads, terrain, landmarks, props, or other map objects changes. Update the shared data and 3D models and carry the new shapes and finishes into the 2D pixel art. Compare both views at the same location after regeneration. Look for missing features, objects that should have been removed, and old shapes or finishes. Finish the change after checking both views and the regenerated output. [Data updates](TERRAIN-DATA-CANON.en.md#from-data-collection-to-the-scene)
 
+Use the [map comparison tool](../../verification/map2d-parity.mjs) to count source and corrected buildings and roads in each [tile](TERRAIN-DATA-CANON.en.md#terrain-tiles), then check the outlines sent to the 2D renderer. Check each city and the merged result separately where they overlap. Require exact stored values and a translation error below 1 mm, smaller than the 1 cm outline precision. Compare screens to within one artwork pixel at the current scale. Account separately for projected height and houses omitted at small scales.
+
 ### Completion criteria
 
 - Pan from Seoul into Gwangju and back using only the mouse. Check that the center and zoom hold and that buildings and roads stay visible without duplication at the boundary. Check the same spot when data arrives late, a request fails, or you pan away and back quickly.

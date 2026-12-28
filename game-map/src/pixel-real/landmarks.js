@@ -1,6 +1,6 @@
 // 정본: [촬영 지점의 모습](../../../design/GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습)
 // 3D 지도가 세우는 명소, 전용 모형, 한옥, 성벽, 계단, 비탈, 터널 입구를 2D 그림으로 옮긴다. 자리와 치수는 3D의 함수에서만 온다.
-// 3D 모듈은 이 파일과 여기서 부르는 part-models.js, street-models.js 만 읽고, 이 파일은 작업 스레드만 부른다. 페이지 묶음에는 들어가지 않는다.
+// 명소와 전용 모형은 그리기 작업자에서만 만든다. 페이지 묶음에는 들어가지 않는다.
 import * as THREE from 'three';
 import { partsHash } from '../mapped/building-settings.js';
 import { recordedWorks } from '../mapped/record-cover.js';
@@ -14,8 +14,9 @@ import { farRoofs } from '../world-real/part-spans.js';
 import { assembleSeoul, civicLandmarks, kinds, seoulBuildingSteps, seoulPlans, seoulPrints, standsIn } from '../world-real/seoul-landmarks.js';
 import { namsanTowerPlan, namsanTowerSteps, towerSite } from '../world-real/street-buildings/namsan-tower.js';
 import { recordSteps } from '../world-real/street-records.js';
-import { tileGrounds } from '../world-real/tile-grounds.js';
+import { groundsUnderCoverSteps } from '../world-real/road-covers.js';
 import { boardSheet } from './board-sheet.js';
+import { crossings } from './crossings.js';
 import { dropPart, wallMeans, wallPatterns } from './part-models.js';
 import { glows, solidPicture } from './solid-picture.js';
 import { streetModels } from './street-models.js';
@@ -23,6 +24,7 @@ import { linearToSrgb } from './wall-print.js';
 
 // 색은 도형의 꼭짓점에 있고 재질은 3D 함수에 넘기는 자리만 채운다. 기와와 성돌은 3D 재질(world-real/materials.js)의 바탕색이다.
 const paint = new THREE.MeshStandardMaterial({ name: 'Flat landmarks' }), letters = new THREE.MeshBasicMaterial({ name: 'Flat letters' });
+const clear = new THREE.MeshBasicMaterial({ color: '#82a5b4' });
 const concrete = new THREE.MeshStandardMaterial({ color: '#a9aba6' }), earth = new THREE.MeshStandardMaterial({ name: 'Bare earth' }), turf = [.37, .49, .27];
 const town = { hallRoof: new THREE.MeshBasicMaterial({ color: '#555552' }), hallTimber: paint, fortress: new THREE.MeshBasicMaterial({ color: '#9c948a' }) };
 /** 켜진 창과 꺼진 창을 가르는 값(world-real/parts.js 의 unlitGlass)과, 탑의 몸통이 밤 조명을 받는 값. */
@@ -166,8 +168,10 @@ export const landmarks = {
     prepareNamsanBuildings(data);
   },
   /** 3D와 같은 땅. `lift` 는 다리와 터널 앞에서 땅이 오르내린 높이이고 `boxes` 는 그 자리다. */
-  ground(data) {
-    const made = tileGrounds(data), { plain, terrainAt, approach } = made;
+  *ground(data, seoul) {
+    // 역과 요금소를 그 자리에 띄우고 땅속 상가는 빼야 지상 도로가 이어진다.
+    const made = yield* groundsUnderCoverSteps({}, data, seoul);
+    const { plain, terrainAt, approach } = made;
     return { ...made, lift: (x, z) => terrainAt(x, z) - plain(x, z), boxes: [...approach.boxes, ...approach.streetPatches] };
   },
   /** 조각의 모형을 그림으로 옮겨 `world` 에 세우는 일을 나눠 한다. 모형 하나를 만들지 못하면 그 자리는 자료의 건물로 남는다.
@@ -198,7 +202,7 @@ export const landmarks = {
     try {
       // 받지 못한 건물에는 3D처럼 예비 모형이나 자료의 건물이 선다. 명소의 자리는 이 표시를 읽은 뒤에 정한다.
       for (const item of wanted) if (!files?.models.has(item.id)) item.modelMissing = true;
-      const tower = seoul && namsanTowerPlan(data, grid), here = seoul && tried(() => seoulHere(data, ground));
+      const tower = seoul && namsanTowerPlan(data, grid), here = seoul && tried(() => seoulHere(land.recorded(), ground));
       if (tower && (yield* put(function* (group) {
         yield* namsanTowerSteps(group, tower, ground, null);
         return [tower.item?.id, tower.relay?.id].filter(Boolean);
@@ -222,6 +226,7 @@ export const landmarks = {
       fort = yield* put(group => townModels(group, data, halls, ground, ids));
     }
     yield* put(group => recordModels(group, data, land));
+    shown.push(...(yield* crossings(put, data, land, { solid: paint, prints: letters, clear })));
     world.stand(pages, { ids, kinds: shown, fort, trees });
   },
 };

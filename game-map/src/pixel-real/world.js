@@ -18,7 +18,7 @@ export const land = Object.fromEntries(['wood', 'shrub', 'grass', 'crop', 'yard'
 /** Satellite classes: trees, shrubs, grass, fields, built, bare ground, water and wetland. */
 const cover = { 0: land.wood, 1: land.shrub, 2: land.grass, 3: land.crop, 4: land.yard, 5: land.bare, 7: land.grass, 8: land.reeds };
 const extraFootways = new Set(['track', 'west_sidewalk', 'east_sidewalk', 'terminal_paving']);
-const isFootway = road => road.role !== 'cycleway' && (roadIsFootpath(road) || extraFootways.has(road.role));
+
 
 /** Finds the items whose box touches an area, in the order they were given. */
 function boxes(items, box) {
@@ -80,6 +80,7 @@ function mover([dx, dz]) {
     for (const key of ['point', 'center']) if (item[key]) out[key] = at(item[key]);
     for (const key of ['ring', 'path']) if (item[key]) out[key] = line(item[key]);
     if (item.holes) out.holes = item.holes.map(line);
+    if (item.posts) out.posts = item.posts.map(([x, y, z]) => [x + dx, y, z + dz]);
     return out;
   };
   return dx || dz ? { at, all: items => items.map(thing) } : { at, all: items => items };
@@ -116,8 +117,10 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
   };
   const plain = sample(heights), ground = grade ? gradedGround(plain, grade, shift) : plain, near = coverAt(data.elevation.cover);
 
-  const own = data.structures.buildings.map(item => ({ ...item, seed: hashId(item.id), style: styleOf(item), floors: item.floors || Math.max(1, Math.round(item.heightM / 3.1)) }));
-  const unrecorded = roads.filter(road => !road.recorded && road.source === 'osm');
+  const own = [...data.structures.buildings, ...data.structures.covers ?? []].map(item => ({ ...item, seed: hashId(item.id), style: styleOf(item), floors: item.floors || Math.max(1, Math.round(item.heightM / 3.1)) }));
+  // 옛 구역 자료에만 있는 보행로 이름. 도시 조각은 3D의 drawStreetPlan과 같은 분류를 쓴다.
+  const foot = road => roadIsFootpath(road) || !data.manifest.tile && extraFootways.has(road.role);
+  const open = roads.filter(road => !road.recorded && road.source === 'osm'), unrecorded = open.filter(road => !road.block);
   // `rank` keeps the order of the layers where the things of several tiles are painted together.
   let layers = 0;
   const paint = (kind, items) => { const rank = layers++; return items.map(({ ring, holes = [], center, axis }) => ({ kind, rank, ring, holes, center, axis })); };
@@ -154,9 +157,9 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
       ...paint('court', own.filter(isTower).map(item => grown(item, 26))), ...paint('bank', data.surface.riverZone),
       ...paint('lawn', data.surface.green.filter(area => area.role !== 'pitch' && area.role !== 'wood')), ...paint('pitch', data.surface.green.filter(area => area.role === 'pitch')),
       ...paint('water', data.surface.water),
-      ...paint('lane', unrecorded.filter(road => !roadIsFootpath(road) && !extraFootways.has(road.role))), ...paint('trail', unrecorded.filter(isFootway)),
+      ...paint('lane', unrecorded.filter(road => !foot(road))), ...paint('trail', unrecorded.filter(road => foot(road) && road.role !== 'cycleway')),
       ...paint('bike', [...bikePaths, ...unrecorded.filter(road => road.role === 'cycleway')]), ...paint('lot', street.parkingLots),
-      ...paint('road', street.roadSurfaces.filter(shape => shape.role !== 'sidewalk')), ...paint('walk', street.roadSurfaces.filter(shape => shape.role === 'sidewalk')),
+      ...paint('road', street.roadSurfaces.filter(shape => shape.role !== 'sidewalk')), ...paint('walk', [...street.roadSurfaces.filter(shape => shape.role === 'sidewalk'), ...open.filter(road => road.block)]),
       ...paint('hump', street.humps), ...paint('stripe', street.crosswalks), ...paint('deck', bridges).map((item, index) => ({ ...item, street: bridges[index].role === 'official_deck_outline' ? land.road : land.trail })),
     ])),
     buildings,
