@@ -2145,7 +2145,7 @@
 - **증상:** 화면에 초당 장수가 나오지 않는 채로 프레임을 잰 회차가 여럿 나왔다. 사람이 화면의 숫자와 결과를 맞춰 볼 수 없어 2026-12-28에 이 값들을 버렸다.
 - **원인:** 게임의 FPS 표시는 처음에 꺼져 있다. 전투를 열어 장의 시간을 재는 대본들이 표시를 켜지 않았고, 꺼져 있는지 확인하는 곳도 없었다.
 - **고친 것:** 치트 빌드는 전투를 열 때 표시를 스스로 켠다([PR #984](https://github.com/gelb2/LocationQuest/pull/984)). 치트 빌드가 아닌 판을 여는 대본은 게임보다 먼저 `lq-battle-fps`를 켠다([`3e4a65970`](https://github.com/gelb2/LocationQuest/commit/3e4a65970), [PR #994](https://github.com/gelb2/LocationQuest/pull/994)).
-- **막는 장치:** [함께 쓰는 확인](verification/fps-meter.mjs)이 재기 전과 잰 뒤에 표시를 보고, 꺼져 있으면 그 회차를 결과와 평균에서 뺀다. 표시를 켜지 않는 새 측정 대본은 [시험](verification/fps-meter.test.mjs)이 찾아 실패로 적는다. 표시를 켠 값의 드로우콜은 표시 없이 센 옛 표와 바로 견주지 않는다.
+- **막는 장치:** [함께 쓰는 확인](verification/fps-meter.mjs)이 재기 전과 잰 뒤에 표시를 보고, 꺼져 있으면 그 회차를 결과와 평균에서 뺀다. 표시를 켜지 않는 새 측정 대본은 [시험](verification/fps-meter.test.mjs)이 찾아 실패로 적는다. 드로우콜을 비교할 때는 두 판 모두 같은 FPS 표시 상태에서 잰 값을 쓴다.
 - **다시 확인:** `node --test verification/fps-meter.test.mjs`
 
 ### 항목별 예산 없이 고치고, 실물 휴대폰을 기다리다 합격 판정이 나지 않는다
@@ -2154,7 +2154,7 @@
 - **원인:**
   1. 초당 장수의 하한만 두고 항목별 상한을 두지 않았다. 새 모형과 이펙트가 저마다 시간을 더해도 ms로 막을 기준이 없었다.
   2. 헤비멕1에서 폴더 구조와 치트 앱만 옮기고 측정 절차는 옮기지 않았다. 헤비멕1은 시뮬레이터에 Instruments를 붙여 한 장 16.67ms의 예산으로 판정한다. 사용자가 헤비멕1의 절차를 보라고 여러 번 지시했는데 이 부분이 빠졌다고 알리지 않았다.
-  3. 실물 휴대폰의 값만 합격으로 쳤다. 기기의 CPU와 GPU 성능으로 환산하지 않았다.
+  3. 이전 배포 검사에는 실물 휴대폰에서 잰 값을 직접 넣었다. 시험 대상에서 뺀 갤럭시의 결과도 통과에 필요해 그 칸이 비어 있었다.
 - **고친 것:** [항목별 예산과 시뮬레이터 회차](design/RENDERING-STRATEGY-CANON.md#성능-예산과-시뮬레이터-회차)를 정했다([PR #1009](https://github.com/gelb2/LocationQuest/pull/1009), [PR #1010](https://github.com/gelb2/LocationQuest/pull/1010)). 같은 절의 표에 [헤비멕1과 다른 점](design/RENDERING-STRATEGY-CANON.md#헤비멕1과-견준-것)을 하나씩 적었다.
 - **막는 장치:** `ios/scripts/round.mjs`가 예산을 넘긴 항목과 합격선을 넘긴 구간의 이름과 ms를 맨 위에 적고 실패로 끝난다. [배포 관문](verification/test-gate/gate.mjs)이 이 결과를 읽는다. 재지 않은 칸은 합격으로 세지 않는다.
 - **다시 확인:** `node --test verification/test-gate/*.test.mjs ios/tests/*.test.mjs`. 저장해 둔 39.9ms 기록을 넣으면 불합격이 나오고 넘은 항목이 큰 것부터 나온다.

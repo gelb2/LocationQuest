@@ -2,7 +2,7 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD 작업과 릴리스](PRD.md#작업과-릴리스) · [브랜치 관리](BRANCH-MANAGEMENT.md)
 
-[`lubyanka-oracle-scaffold` 0.14.7](https://github.com/gelb2/ProjectLubyanka/releases/tag/v0.14.7)을 잠금 파일에 고정한다. [최상위 기획 정본](PRD.md), [문서 관계도](CANONICAL.md), [자아비판문](LUBYANKA-SELF-CRITIQUE.md), [실행 정답지](lubyanka-oracle.json)를 함께 읽는다.
+새 복제본에서는 [Git 연결](#git에-연결)부터 진행한다. 요구와 담당 정본을 읽고 실행 정답지에서 통과 조건을 확인한다. 검사 도구는 잠금 파일의 0.14.7을 쓴다. [PRD](PRD.md) · [문서 관계도](CANONICAL.md) · [이전에 놓친 조건](LUBYANKA-SELF-CRITIQUE.md) · [실행 정답지](lubyanka-oracle.json) · [루비얀카 0.14.7](https://github.com/gelb2/ProjectLubyanka/releases/tag/v0.14.7)
 
 ## 지시를 받으면
 
