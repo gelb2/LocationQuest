@@ -12,7 +12,7 @@ import { macVerdict, picture as macPicture } from '../../verification/test-gate/
 import { floorChecks, judgeRow, median } from '../../verification/test-gate/rules.mjs';
 import { bench, scales, spots } from '../../verification/test-gate/scale.mjs';
 import { verdictOf } from '../../verification/test-gate/verdict.mjs';
-import { busyWith, conclude, dry, othersOn, packedCode, plainCode, printOf, reasons } from '../scripts/round.mjs';
+import { busyWith, conclude, dry, othersOn, packedCode, plainCode, printOf, reasons, stillOn, tidy } from '../scripts/round.mjs';
 import { chipOf, costsOf, countsOf, covered, lapValue, mixing, ourChip, perFrame, redrawMain, redrawTook, rendererOf, samplesOf, sectionsOf, shadesOf, spanOf, weighed, windowsOf } from '../scripts/scaled.mjs';
 import { command } from '../scripts/trace.mjs';
 
@@ -122,6 +122,15 @@ test('표, 원자료의 verdict 와 pass, 종료 값이 한 판정에서 나오�
     judgeRow((_, why) => found.push(why), '', { check, verdict: json.verdict, value: median(json.runs), production: null, runs: json.runs, productionRuns: [], evidence: ['one.json'], why: good ? '' : '방어선이나 예산을 지키지 못함' }, floorChecks[check], () => ({ exists: true, inside: true, fresh: true, json }));
     assert.match(found.join(), gate, at);
   }
+});
+test('앞선 빌드는 합격했고 시뮬레이터까지 끈 회차 뒤에만 치운다', () => {
+  assert.equal(tidy(0, true), true);
+  for (const [code, returned] of [[0, false], [1, true], [3, true], [130, true]]) assert.equal(tidy(code, returned), false, code + ' ' + returned);
+  const app = '/Users/a/Library/Developer/CoreSimulator/Devices/ONE/data/Containers/Bundle/Application/B/SBCheat.app/SBCheat --name=bare';
+  assert.equal(stillOn('/sbin/launchd\n' + app, 'ONE'), true);
+  assert.equal(stillOn('/sbin/launchd\n' + app, 'TWO'), false);
+  assert.equal(stillOn('xcrun simctl shutdown ONE', 'ONE'), false);
+  assert.equal(stillOn(app, undefined), false);
 });
 test('메모리 기록에는 Leaks 를 함께 붙인다', () => assert.match(command({ kind: 'memory', seconds: 4, out: 'a', ids }).join(' '), /--template Allocations --instrument Leaks/));
 test('도심의 물만 장면에 없다고 적고, 한강 옆이거나 한 회차라도 물이 있으면 재지 않은 것으로 둔다', () => {
