@@ -42,7 +42,12 @@ test('서울 네 언어의 구별 화면과 지도를 한 날짜의 자료로 �
     assert.doesNotMatch(page, /<script>|<style>|Content-Security-Policy|href="\/\?/u);
     assert.match(page, /href="\/game-map\/index\.html\?city=seoul/u);
   }
+  for (const lang of ['ko', 'en', 'de', 'ja']) {
+    const index = files.get(lang + '/seoul.html');
+    assert.doesNotMatch(index, /매일 새로 고칩니다|updated daily|毎日更新|täglich aktualisiert/u);
+  }
   const jongno = files.get('ko/seoul/jongno.html');
+  assert.match(jongno, /행사 자료를 마지막으로 받은 날 2026년 12월 26일/u);
   assert.match(jongno, /&lt;빛&gt;축제/u);
   assert.match(jongno, /region=jongno-gu&amp;at=37\.57%2C126\.98&amp;event=a1/u);
   assert.match(jongno, /region=jongno-gu&amp;at=37\.57%2C126\.98"/u);

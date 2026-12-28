@@ -4,7 +4,7 @@ import { lstatSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { districtPageAssets } from '../src/features/manage-sources/districts/pages.mjs';
-import { districtIds, tongues } from '../src/features/manage-sources/districts/words.mjs';
+import { dayText, districtIds, say, tongues } from '../src/features/manage-sources/districts/words.mjs';
 import { named } from './app-name.mjs';
 
 const districts = ['', ...districtIds.map(id => '/' + id)];
@@ -12,6 +12,8 @@ export const districtPages = tongues.flatMap(lang => districts.map(end => lang +
 export const eventFile = 'seoul-events/map.json';
 const sheet = 'seoul-events/districts.css', clock = 'seoul-events/districts.js';
 const { style, script, policy } = districtPageAssets;
+// 매일 갱신하는 웹과 달리 설치판은 앱을 만들 때 담은 자료를 쓴다.
+const daily = { ko: ' 매일 새로 고칩니다.', en: ', updated daily.', ja: '毎日更新。', de: ', täglich aktualisiert.' };
 
 /** 주소에는 화면 이름만 쓰고, 앱이 담은 확장자로 파일 종류를 구분한다. */
 export const directoryPath = name => '/' + name.replace(/\.html$/u, '');
@@ -29,12 +31,15 @@ function read(folder, name) {
 
 // 앱의 보안 정책은 인라인 스타일과 스크립트를 허용하지 않는다. 웹에서 검증한 두 원본만 파일로 나눈다.
 export function localPage(html, page, received) {
+  const [lang, , district] = page.split('/');
+  const date = say.received[lang] + ' ' + dayText(received, lang);
   const meta = '<meta http-equiv="Content-Security-Policy" content="' + policy + '">';
   const css = '<style>' + style + '</style>', js = '<script>' + script + '</script>';
   if (![meta, css, js, 'data-received="' + received + '"', '<html lang="' + page.split('/')[0] + '">'].every(token => html.includes(token))) {
     throw new Error('날짜나 화면 구성이 다른 자치구 자료입니다. ' + page);
   }
-  const out = html.replace(meta, '').replace(css, '<link rel="stylesheet" href="/' + sheet + '">')
+  const source = district ? html : html.replaceAll(daily[lang], ['en', 'de'].includes(lang) ? '.' : '');
+  const out = source.replace(meta, '').replace('<p class="lead">', '<p class="lead"><small>' + date + '</small><br>').replace(css, '<link rel="stylesheet" href="/' + sheet + '">')
     .replace(/<script type="application\/ld\+json">[^<]*<\/script>/u, '')
     .replace(js, '').replaceAll('href="/?', 'href="/game-map/index.html?')
     .replaceAll('href="/"', 'href="/game-map/home.html"');
