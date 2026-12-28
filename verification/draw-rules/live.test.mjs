@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, GreaterDepth, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, GreaterDepth, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
 import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
 import { noteBoxes } from './box-notes.mjs';
 import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
@@ -144,7 +144,7 @@ test('단계를 바꾸는 동안 반대 화소에 남는 모형과 임포스터�
     for (const [name, value] of [['Roof props stair', leave], ['Impostor roofRoom roofPiece roofFan', come]]) {
       const material = new MeshBasicMaterial(), mesh = new InstancedMesh(new BoxGeometry(3, 2, 3), material, 1);
       if (patched) instanceDither(material);
-      mesh.geometry.setAttribute('lodDither', new InstancedBufferAttribute(new Float32Array([value]), 1));
+      mesh.geometry.setAttribute('lodDither', new Float32BufferAttribute([value], 1));
       mesh.name = name; mesh.setMatrixAt(0, new Matrix4()); scene.add(mesh);
     }
     return judge([look({ scene, pick() {}, born: () => [] }, 60)], { rules, born: () => [] }).some(({ slot }) => slot === '두 번 그림');

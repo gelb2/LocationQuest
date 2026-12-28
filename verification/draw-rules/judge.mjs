@@ -140,10 +140,11 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
     rows.set(kind, row);
   }
   wholes(rows, camera, frustum);
-  for (const row of rows.values()) { row.pieces = row.pieces.filter(({ size }) => size > .05); partFading(row.pieces); }
+  for (const row of rows.values()) row.pieces = row.pieces.filter(({ size }) => size > .05);
   for (const [kind, { pieces, looks }] of rows) for (const piece of new Set([...pieces, ...looks])) piece.stage = staged(kind, piece);
   // 셰이더는 낱개의 가운데에서 돌려 보므로 그 화소가 어느 단계의 자리인지도 가운데로 본다. 가장자리로 재면 LOD 재질로 보낸 42m 밖의 땅이 가까운 땅의 잣대가 된다.
   for (const [kind, { looks }] of rows) for (const look of looks) look.now = stageOf(rules[kind], undefined, look.middle.distanceTo(camera.position), scale, look.size);
+  for (const { pieces } of rows.values()) partFading(pieces);
   // 그림자에 넣는 것도 같은 끝을 지키고, 빛의 눈 밖이면 보내지 않는다.
   const cast = new Map(), eyes = new Map();
   for (const draw of shadow) {
