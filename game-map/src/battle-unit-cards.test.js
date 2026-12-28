@@ -135,3 +135,29 @@ test('항법등은 모든 거리에서, 분사 불꽃은 그림판과 함께 한
   drawn.begin(); assert.equal(lights.count, helis.length - 2); drawn.end();
   position.x -= 5000;
 });
+
+test('그림판만 남은 적의 포구 불꽃은 한 번에 모아 그리고, 자리와 크기는 따로 그리던 것과 같다', () => {
+  const keys = ['muzzleFlash', 'mgFlash', 'coaxFlash'], armed = units.filter(({ unit }) => unit.muzzleFlash), flashes = armed.flatMap(({ unit }) => keys.map(key => unit[key]).filter(Boolean));
+  for (let i = 0; i < 4; i++) see(60);
+  for (const { unit } of armed) for (const key of keys) if (unit[key]) unit[key].visible = true;
+  for (const { unit } of armed) unit.muzzleFlash.scale.setScalar(1.3);
+  drawn.begin();
+  const list = [...scene.children], bursts = list.find(({ name }) => name === 'Impostor enemy bursts'); drawn.end();
+  assert.ok(flashes.length > 20 && flashes.every(({ children }) => children.every(mesh => !list.includes(mesh))));
+  assert.equal(bursts.count, flashes.length);
+  assert.ok(bursts.isInstancedMesh && bursts.material.transparent && flashes.some(({ children: [{ material }] }) => material.color.equals(bursts.material.color) && material.opacity === bursts.material.opacity && material.blending === bursts.material.blending));
+  // 꼭짓점마다 견준다. 원뿔 하나와 판 둘의 삼각형을 이어 놓은 차례다. 기종의 차례가 달라 가장 가까운 불꽃과 견준다.
+  const matrix = new T.Matrix4(), point = new T.Vector3(), { position } = bursts.geometry.attributes, corners = flash => flash.children.flatMap(({ geometry, matrixWorld }) => Array.from({ length: geometry.index.count }, (_, i) => new T.Vector3().fromBufferAttribute(geometry.attributes.position, geometry.index.getX(i)).applyMatrix4(matrixWorld)));
+  const wanted = flashes.map(corners);
+  for (let i = 0; i < bursts.count; i++) {
+    bursts.getMatrixAt(i, matrix); matrix.premultiply(bursts.matrixWorld);
+    const made = Array.from({ length: position.count }, (_, k) => point.fromBufferAttribute(position, k).applyMatrix4(matrix).clone());
+    assert.ok(wanted.some(each => each.length === made.length && each.every((at, k) => at.distanceTo(made[k]) < 1e-3)), `${i}번째 불꽃의 자리가 다르다`);
+  }
+  // 꺼진 불꽃과 화면 밖의 불꽃은 빠지고, 가까워지면 저마다 제 것을 그린다.
+  armed[0].unit.muzzleFlash.visible = false;
+  drawn.begin(); assert.equal(bursts.count, flashes.length - 1); drawn.end();
+  for (let i = 0; i < 4; i++) see(120);
+  drawn.begin(); assert.ok(!bursts.visible && armed[1].unit.muzzleFlash.children.every(mesh => scene.children.includes(mesh))); drawn.end();
+  for (const flash of flashes) flash.visible = false;
+});
