@@ -125,13 +125,18 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
     const [x0, z0, x1, z1] = boxOf(item, 16).map(value => Math.max(0, Math.min(side - 1, Math.round((value + reach) / pitch))));
     for (let row = z0; row <= z1; row++) settled.fill(1, row * side + x0, row * side + x1 + 1);
   }
-  const buildings = shapes(town), marks = move(shotsIn(data.manifest).filter(({ kind }) => kind !== '버스정류장')), pictures = [];
+  const buildings = shapes(town), marks = move(shotsIn(data.manifest).filter(({ kind }) => kind !== '버스정류장')), fences = move(street.fences.filter(row => !isRail(row)).map(row => ({ ...row })));
+  const planted = points(move(data.vegetation.trees));
+  let pictures = [], raised = () => [];
   return {
-    /** Puts up the pictures of landmarks (solid-picture.js). The buildings in `ids` and the shots of the kinds in `kinds` are part of them: they keep their shadow and are not drawn again. */
-    stand(pages, { ids = new Set(), kinds = [] } = {}) {
-      pictures.push(...pages);
+    /** Puts up the pictures of landmarks (solid-picture.js). The buildings in `ids`, the shots of the kinds in `kinds` and, with `fort`, the city wall are part of them: they keep their shadow and are not drawn again.
+     * `trees` stand on the roofs and terraces of the models, at their own height `y` and `tall` metres high. */
+    stand(pages, { ids = new Set(), kinds = [], fort = false, trees = [] } = {}) {
+      pictures = pages;
+      raised = points(trees);
       for (const item of town) if (ids.has(item.id)) item.solid = true;
       for (const item of marks) if (kinds.includes(item.kind)) item.solid = true;
+      if (fort) for (const item of fences) if (item.role === 'city_wall') item.solid = true;
       small.clear();
     },
     /** The pictures that touch a rectangle of the drawing, [west, top, east, bottom] in metres of the drawing. */
@@ -160,8 +165,8 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
     decks: shapes(deckPieces(data.viaducts?.strips ?? [], moved)),
     middles: paths(move(roads.flatMap(road => road.middles ?? []))),
     rails: paths(move(street.fences.filter(isRail))),
-    fences: paths(move(street.fences.filter(row => !isRail(row)))),
-    trees: points(move(data.vegetation.trees)),
+    fences: paths(fences),
+    trees: area => [...planted(area), ...raised(area)],
     cars: points(move([...bays.filter(bay => bay.car), ...kerbsideCars(data, 3)])),
     bays: points(move(bays)),
     spots: points(marks),

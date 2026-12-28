@@ -6,6 +6,7 @@ import { tileFrame } from '../mapped/tile-index.js';
 import { cityPainter } from './city-painter.js';
 import { joinedReader } from './city-tiles.js';
 import { landmarks } from './landmarks.js';
+import { partFiles } from './part-models.js';
 import { pixelRoutes } from './routes.js';
 import { drawTile } from './tile.js';
 import { pixelWorld } from './world.js';
@@ -19,16 +20,22 @@ const records = id => new Promise((resolve, reject) => {
   postMessage({ records: id });
 });
 
-/** 서울의 건물 설정. 받는 길은 3D 지도와 같다. */
+/** 서울의 건물 설정과, 설정이 이름한 전용 모형. 받는 길은 3D 지도와 같고 목록은 둘이 함께 쓴다. */
 function buildingSettings({ base, index, id }, shelf) {
   let making;
   const list = () => making ??= loadBuildingSettings({ base, fetcher: shelf.fetch, requiredTiles: publishedBuildingTiles({ id }, index, false), published: publishedSettings }).catch(error => { making = undefined; throw error; });
-  /** 건물 설정을 받지 못한 조각은 땅 조각에 적힌 외곽과 높이로 그린다. 조각을 다시 받을 때 설정도 다시 받는다. */
-  return async tile => {
-    try {
-      const found = await list();
-      try { return await found.tileSettings(tile); } finally { found.release(tile); }
-    } catch (error) { console.error(error); }
+  return {
+    /** 건물 설정을 받지 못한 조각은 땅 조각에 적힌 외곽과 높이로 그린다. 조각을 다시 받을 때 설정도 다시 받는다. */
+    async settings(tile) {
+      try {
+        const found = await list();
+        try { return await found.tileSettings(tile); } finally { found.release(tile); }
+      } catch (error) { console.error(error); }
+    },
+    /** 모형을 받지 못한 건물은 예비 모형이나 자료의 건물로 남는다. */
+    async parts(tile, items) {
+      try { return await partFiles(await list(), tile, items); } catch (error) { console.error(error); }
+    },
   };
 }
 
@@ -36,7 +43,7 @@ let turn = 0;
 /** 이은 도시들의 땅 조각을 받아 그릴 준비를 한다. 도시가 늦게 이어지면 새 목록으로 다시 부른다. 앞의 화가가 늦게 보내는 것은 버린다. */
 function openCities({ cities, region, keep }) {
   const mine = ++turn, { index, ownerOf, holdersOf } = joinCities(cities), frame = tileFrame(index, region), shelf = mapShelf(), fetcher = (url, options) => fetchAgain(url, { ...options, fetcher: shelf.fetch });
-  const read = joinedReader({ cities, frame, ownerOf, holdersOf }, city => ({ fetcher, records, settings: buildingSettings(city, shelf), forget: shelf.forget, landmarks }));
+  const read = joinedReader({ cities, frame, ownerOf, holdersOf }, city => ({ fetcher, records, ...buildingSettings(city, shelf), forget: shelf.forget, landmarks }));
   return cityPainter({ index, frame, keep, read, ownerOf },(message, buffers = []) => { if (mine === turn) postMessage(message, buffers); });
 }
 

@@ -4,10 +4,30 @@ import { humpBoundary } from '../mapped/contract.js';
 import { readJson } from '../mapped/load-scene.js';
 import { loadTile, tileNames } from '../mapped/load-tiles.js';
 import { mergeLayers } from '../mapped/tile-merge.js';
-import { cityTile } from './city-world.js';
+import { cityTileSteps } from './city-world.js';
 
 /** 받지 못한 조각을 미리 받기에서 다시 부르기까지의 시간(ms). */
 const rest = 8000;
+/** 조각을 만들다가 다른 그림과 취소에 차례를 내주기까지의 시간(ms). */
+const turn = 12;
+
+/** 나눠 하는 일을 끝까지 하고 결과를 돌려준다. 일이 내놓은 약속은 기다렸다가 값을 돌려준다. 취소하면 하던 일을 닫고 던진다. */
+async function paced(steps, signal) {
+  let since = performance.now(), given;
+  try {
+    for (;;) {
+      const { done, value } = steps.next(given);
+      if (done) return value;
+      signal?.throwIfAborted();
+      // 기다린 값은 취소했어도 일에 넘긴다. 받은 것을 닫는 곳이 그 일 안에 있다.
+      given = value instanceof Promise ? await value : undefined;
+      if (performance.now() - since > turn) {
+        await new Promise(resolve => setTimeout(resolve, 0));
+        since = performance.now();
+      }
+    }
+  } finally { steps.return(); }
+}
 
 /** 조각 하나의 층들을 받아 해시를 확인하고 푸는 함수.
  * 서울의 방지턱은 외곽 대신 가운데, 방향, 길이와 폭으로 적혀 있다(tools/factory/layers/records.py). 구역 자료와 같은 함수로 외곽을 만든다. */
@@ -23,8 +43,9 @@ function layerReader({ base, index, fetcher }) {
 
 /** 조각 하나를 받아 그릴 수 있게 만드는 함수. `records(id)` 는 고가와 다리의 기록, `settings(id)` 는 건물 설정이다.
  * `beside(id)` 는 같은 자리의 자료를 가진 다른 도시들의 `{ city, read }` 이고, 그 도시에만 있는 물건을 더한다. 하나라도 받지 못하면 조각을 열지 않는다.
- * 받지 못한 조각은 `forget(id)` 로 저장분을 버려 다음에 서버에서 새로 받는다. `landmarks` 는 명소의 모양을 그림으로 옮기는 묶음(landmarks.js)이다. */
-export function cityReader({ base, index, frame, seoul = false, fetcher, records = async () => ({}), settings = async () => undefined, forget = async () => {}, beside = () => [], landmarks }) {
+ * 받지 못한 조각은 `forget(id)` 로 저장분을 버려 다음에 서버에서 새로 받는다. `landmarks` 는 명소의 모양을 그림으로 옮기는 묶음(landmarks.js)이다.
+ * `parts(id, 건물들)` 은 그 건물들의 전용 모형을 받는다(part-models.js). 조각을 그릴 때만 부른다. */
+export function cityReader({ base, index, frame, seoul = false, fetcher, records = async () => ({}), settings = async () => undefined, parts, forget = async () => {}, beside = () => [], landmarks }) {
   const own = layerReader({ base, index, fetcher });
   return async function read(id, signal) {
     try {
@@ -33,7 +54,7 @@ export function cityReader({ base, index, frame, seoul = false, fetcher, records
         ...beside(id).map(async ({ city, read: layersOf }) => ({ city, layers: await layersOf(id, signal) })),
       ]);
       signal?.throwIfAborted();
-      return cityTile(index, frame, id, others.reduce(mergeLayers, layers), { seoul, records: found, entries, landmarks });
+      return await paced(cityTileSteps(index, frame, id, others.reduce(mergeLayers, layers), { seoul, records: found, entries, landmarks, parts: parts && (items => parts(id, items)) }), signal);
     } catch (error) {
       if (!signal?.aborted) await forget(id);
       throw error;

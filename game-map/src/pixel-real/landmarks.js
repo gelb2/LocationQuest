@@ -1,80 +1,110 @@
 // 정본: [촬영 지점의 모습](../../../design/GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습)
-// 3D 지도가 세우는 명소, 성문, 탑, 터널 입구의 모형을 2D 그림으로 옮긴다. 자리와 치수는 3D의 함수에서만 온다.
-// 3D 모듈을 부르는 파일은 이것 하나이고 작업 스레드만 부른다. 페이지 묶음에는 들어가지 않는다.
+// 3D 지도가 세우는 명소, 전용 모형, 한옥, 성벽, 계단, 비탈, 터널 입구를 2D 그림으로 옮긴다. 자리와 치수는 3D의 함수에서만 온다.
+// 3D 모듈은 이 파일과 여기서 부르는 part-models.js, street-models.js 만 읽고, 이 파일은 작업 스레드만 부른다. 페이지 묶음에는 들어가지 않는다.
 import * as THREE from 'three';
 import { partsHash } from '../mapped/building-settings.js';
+import { recordedWorks } from '../mapped/record-cover.js';
 import { roadHeight } from '../mapped/road-height.js';
 import { shotsIn } from '../mapped/shots.js';
-import { recordsOf } from '../mapped/street-records-of.js';
+import { coversRoad, recordsOf } from '../mapped/street-records-of.js';
 import { namsanTowerFrom, prepareNamsanBuildings } from '../world-real/buildings.js';
-import { assembleHanok, hanokPlans, hanokPrints } from '../world-real/hanok.js';
+import { assembleHanok, drawVillageSteps, hanokPlans, hanokPrints, townRequest, townSteps, villagePlan } from '../world-real/hanok.js';
 import { jongnoInTile } from '../world-real/jongno/here.js';
-import { assembleSeoul, assembleSeoulBuildings, civicLandmarks, kinds, seoulPlans, standsIn } from '../world-real/seoul-landmarks.js';
-import { drain } from '../world-real/steps.js';
-import { namsanTowerMeshes, namsanTowerPlan, towerSite } from '../world-real/street-buildings/namsan-tower.js';
+import { farRoofs } from '../world-real/part-spans.js';
+import { assembleSeoul, civicLandmarks, kinds, seoulBuildingSteps, seoulPlans, seoulPrints, standsIn } from '../world-real/seoul-landmarks.js';
+import { namsanTowerPlan, namsanTowerSteps, towerSite } from '../world-real/street-buildings/namsan-tower.js';
 import { recordSteps } from '../world-real/street-records.js';
 import { tileGrounds } from '../world-real/tile-grounds.js';
+import { boardSheet } from './board-sheet.js';
+import { dropPart, wallMeans } from './part-models.js';
 import { glows, solidPicture } from './solid-picture.js';
+import { streetModels } from './street-models.js';
 
-// 색은 도형의 꼭짓점에 있고 재질은 3D 함수에 넘기는 자리만 채운다. 글자판은 캔버스가 있어야 그려서 2D에는 놓지 않는다.
+// 색은 도형의 꼭짓점에 있고 재질은 3D 함수에 넘기는 자리만 채운다. 기와와 성돌은 3D 재질(world-real/materials.js)의 바탕색이다.
 const paint = new THREE.MeshStandardMaterial({ name: 'Flat landmarks' }), letters = new THREE.MeshBasicMaterial({ name: 'Flat letters' });
 const concrete = new THREE.MeshStandardMaterial({ color: '#a9aba6' }), earth = new THREE.MeshStandardMaterial({ name: 'Bare earth' }), turf = [.37, .49, .27];
-const sheet = { add: () => [0, 0, 1, 1], quads: () => new THREE.BufferGeometry() };
+const town = { hallRoof: new THREE.MeshBasicMaterial({ color: '#555552' }), hallTimber: paint, fortress: new THREE.MeshBasicMaterial({ color: '#9c948a' }) };
 const screen = value => value <= .0031308 ? value * 12.92 : 1.055 * Math.min(1, value) ** (1 / 2.4) - .055;
 /** 켜진 창과 꺼진 창을 가르는 값(world-real/parts.js 의 unlitGlass)과, 탑의 몸통이 밤 조명을 받는 값. */
 const shining = .17, flooded = .3;
+/** 세모를 이만큼 옮길 때마다 쉰다. 작업 스레드가 그 사이에 다른 그림을 그리고 취소를 듣는다. */
+const stride = 4096;
 
 const spot = new THREE.Vector3(), copy = new THREE.Matrix4();
 /** 메시 하나의 세모를 그림에 놓는다. 여러 단계로 만든 모형은 가장 가까운 단계만 쓴다. */
-function lay(picture, mesh, [dx, dz]) {
+function* lay(picture, mesh, [dx, dz]) {
   const { material, userData } = mesh;
-  if (material === letters || userData.range?.[0] > 0) return;
-  const geometry = userData.make?.() ?? mesh.geometry, { index, attributes: { position, color, finish, shaftLight } } = geometry;
+  if (!material.visible || mesh.name === farRoofs || userData.range?.[0] > 0) return;
+  const geometry = userData.make?.() ?? mesh.geometry, { index, attributes: { position, color, finish, shaftLight, slot } } = geometry;
   if (!position) return;
   const own = material.color.toArray(), corner = at => index ? index.getX(at) : at, count = (index ?? position).count, tint = new THREE.Color();
   for (let each = 0; each < (mesh.isInstancedMesh ? mesh.count : 1); each++) {
+    // 쉬는 동안 다른 조각이 같은 자리를 쓴다. 행렬은 점을 다 옮길 때까지만 읽는다.
     if (mesh.isInstancedMesh) mesh.getMatrixAt(each, copy); else copy.identity();
     copy.premultiply(mesh.matrixWorld);
     if (mesh.instanceColor) mesh.getColorAt(each, tint); else tint.set(1, 1, 1);
     const shade = tint.toArray().map((value, at) => value * own[at]);
     const points = Array.from({ length: position.count }, (_, at) => { spot.fromBufferAttribute(position, at).applyMatrix4(copy); return [spot.x + dx, spot.y, spot.z + dz]; });
     for (let at = 0; at < count; at += 3) {
-      const [a, b, c] = [corner(at), corner(at + 1), corner(at + 2)], mean = read => (read(a) + read(b) + read(c)) / 3;
-      const rgb = mesh.name === 'Tunnel earth' ? turf : color ? [i => color.getX(i), i => color.getY(i), i => color.getZ(i)].map((read, part) => screen(mean(read) * shade[part])) : shade.map(screen);
-      const glow = finish && Math.abs(finish.getZ(a)) > shining ? glows.window : shaftLight && mean(i => shaftLight.getX(i)) > flooded ? glows.flood : glows.none;
+      if (at && at % (stride * 3) === 0) yield;
+      const [a, b, c] = [corner(at), corner(at + 1), corner(at + 2)], mean = read => (read(a) + read(b) + read(c)) / 3, base = slot && wallMeans[slot.getX(a)];
+      const rgb = mesh.name === 'Tunnel earth' ? turf : color ? [i => color.getX(i), i => color.getY(i), i => color.getZ(i)].map((read, part) => screen(mean(read) * shade[part] * (base?.[part] ?? 1))) : shade.map(screen);
+      const lit = material.userData.lit || finish && Math.abs(finish.getZ(a)) > shining, glow = lit ? glows.window : shaftLight && mean(i => shaftLight.getX(i)) > flooded ? glows.flood : glows.none;
       picture.triangle(points[a], points[b], points[c], rgb, glow);
     }
+    yield;
   }
 }
 
-/** 조각에 선 서울의 명소. 모형이 대신하는 건물의 번호를 돌려준다. */
-function seoulModels(group, data, ground) {
+/** 자리를 찾지 못한 명소는 비워 둔다. 조각의 나머지는 그대로 선다. */
+function tried(work) {
+  try { return work(); } catch (error) { console.error(error); return undefined; }
+}
+
+/** 조각에 서울의 명소가 있으면 그 자리들과 모형이 대신하는 건물의 번호. 자료의 높이를 고치므로 조각마다 한 번만 부른다. */
+function seoulHere(data, ground) {
   const { manifest, structures: { buildings } } = data;
-  if (!manifest.namsanTower && !jongnoInTile(manifest) && !shotsIn(manifest).some(({ kind }) => kinds.includes(kind))) return [];
-  // 2D는 전용 모형 묶음(parts:<해시>)을 받지 않는다. 3D가 그 묶음을 받지 못했을 때 세우는 모형을 세운다.
-  for (const item of buildings) if (partsHash(item.settings)) item.modelMissing = true;
-  const plans = seoulPlans(data, ground), replaced = standsIn(plans, buildings);
-  assembleSeoulBuildings(group, civicLandmarks(plans), manifest, ground, paint);
-  // 외곽이 있는 명소는 위에서 섰다. 여기에 함께 넘기면 동대문 광장의 사람과 나무까지 선다.
-  assembleSeoul(group, plans.filter(({ shells }) => !shells), ground, { solid: paint, sheet, unlit: letters });
+  if (!manifest.namsanTower && !jongnoInTile(manifest) && !shotsIn(manifest).some(({ kind }) => kinds.includes(kind))) return undefined;
+  const plans = seoulPlans(data, ground);
+  return { plans, replaced: standsIn(plans, buildings) };
+}
+function* seoulModels(group, { plans, replaced }, manifest, ground) {
+  const sheet = boardSheet();
+  yield* seoulBuildingSteps(group, civicLandmarks(plans), manifest, ground, paint);
+  assembleSeoul(group, plans, ground, { solid: paint, sheet, unlit: letters, seoulBoards: seoulPrints(sheet, plans) });
   return replaced;
 }
 
+/** 설정이 이름한 전용 모형 한 채. 도형은 조각의 좌표이고 높이는 건물 바닥에서 잰다. */
+function partModel(group, item, made) {
+  for (const [part, name] of [['parts', 'Parts model '], ['wall', 'Parts wall ']]) if (made[part]) {
+    const mesh = new THREE.Mesh(made[part], paint);
+    mesh.name = name + item.sourceId;
+    mesh.position.y = item.baseY;
+    group.add(mesh);
+  }
+  return [item.id];
+}
+
 /** 성문, 누문, 사당, 누각. */
-function hanokModels(group, data, ground) {
-  if (!data.structures.buildings.some(({ roof }) => roof === 'hanok')) return [];
-  const plans = hanokPlans(data, ground);
+function gateModels(group, plans, ground) {
+  const sheet = boardSheet();
   assembleHanok(group, plans, ground, { sheet, prints: letters, solid: paint, boards: hanokPrints(sheet, plans) });
   return plans.map(({ id }) => id).filter(Boolean);
 }
+/** 한옥 마을, 나머지 한옥과 성벽. `gone` 은 다른 모형이 맡은 건물이다. */
+function* townModels(group, data, halls, ground, gone) {
+  const village = villagePlan(data), request = townRequest(data, ground, halls, village, gone);
+  if (village) yield* drawVillageSteps(group, village, null);
+  yield* townSteps(group, data, ground, town, request);
+  return data.structures.buildings.filter(({ id, roof }) => roof === 'hanok' && !request.own.has(id)).map(({ id }) => id).concat(village?.id ?? []);
+}
 
-/** 터널 입구와 복개도로. 입구의 자리는 땅을 팔 때 자료에 붙은 것을 그대로 쓴다. 계단과 비탈의 기록은 아직 놓지 않는다. */
-function tunnelModels(group, data, { terrainAt, uncut, roadAt }) {
-  const { street } = data, records = recordsOf(data).filter(({ role }) => role === 'tunnel_area' || role === 'tunnel_line');
-  if (!records.length) return [];
-  data.street = { ...street, records };
-  try { drain(recordSteps(group, data, { ground: terrainAt, bare: uncut, travel: roadHeight(data, roadAt), concrete, land: earth, detail: null })); } finally { data.street = street; }
-  return [];
+/** 계단, 비탈, 터널 입구, 복개도로. 입구의 자리는 땅을 팔 때 자료에 붙은 것을 그대로 쓴다. 복개도로의 윤곽인 건물은 모형이 대신한다. */
+function* recordModels(group, data, { terrainAt, uncut, roadAt }) {
+  const { street } = data, covers = recordsOf(data).filter(coversRoad);
+  yield* recordSteps(group, data, { ground: terrainAt, bare: uncut, travel: roadHeight(data, roadAt), concrete, land: earth, detail: null });
+  return covers.length ? [...recordedWorks({ ...data, street: { ...street, records: covers } })] : [];
 }
 
 export const landmarks = {
@@ -88,27 +118,51 @@ export const landmarks = {
     const made = tileGrounds(data), { plain, terrainAt, approach } = made;
     return { ...made, lift: (x, z) => terrainAt(x, z) - plain(x, z), boxes: [...approach.boxes, ...approach.streetPatches] };
   },
-  /** 조각의 모형을 그림으로 옮겨 `world` 에 세운다. 모형 하나를 만들지 못하면 그 자리는 자료의 건물로 남는다. */
-  stand(world, data, { grid, shift, seoul, land }) {
-    const picture = solidPicture(), ids = new Set(), shown = [], ground = land.terrainAt;
-    function put(make) {
-      const group = new THREE.Group();
+  /** 조각의 모형을 그림으로 옮겨 `world` 에 세우는 일을 나눠 한다. 모형 하나를 만들지 못하면 그 자리는 자료의 건물로 남는다.
+   * `parts(건물들)` 은 전용 모형을 받는 약속이다(part-models.js). 내놓은 약속은 부른 쪽이 기다렸다가 결과를 돌려준다. */
+  *stand(world, data, { grid, shift, seoul, land, parts }) {
+    const ids = new Set(), shown = [], pages = [], trees = [], ground = land.terrainAt, { buildings } = data.structures, [dx, dz] = shift;
+    /** 모형마다 그림을 따로 옮긴다. 다 옮긴 그림은 칠한 화소만 남으므로 옮기는 중인 큰 배열은 한 채 몫을 넘지 않는다. */
+    function* put(make) {
+      const group = new THREE.Group(), picture = solidPicture(), meshes = [];
       try {
-        const replaced = make(group);
+        const work = make(group), replaced = work.next ? yield* work : work;
         group.updateMatrixWorld(true);
-        group.traverse(mesh => { if (mesh.isMesh) lay(picture, mesh, shift); });
+        group.traverse(mesh => { if (mesh.isMesh) meshes.push(mesh); });
+        for (const mesh of meshes) yield* lay(picture, mesh, shift);
+        for (const page of picture.pages()) pages.push(page);
         for (const id of replaced) ids.add(id);
-      } catch (error) { console.error(error); }
+        return true;
+      } catch (error) { console.error(error); return false; }
     }
-    const tower = seoul && namsanTowerPlan(data, grid);
-    if (tower) put(group => {
-      namsanTowerMeshes(group, tower, ground, null);
-      shown.push('타워');
-      return [tower.item?.id, tower.relay?.id].filter(Boolean);
-    });
-    if (seoul) put(group => seoulModels(group, data, ground));
-    put(group => hanokModels(group, data, ground));
-    put(group => tunnelModels(group, data, land));
-    world.stand(picture.pages(), { ids, kinds: shown });
+
+    const wanted = seoul ? buildings.filter(item => partsHash(item.settings)) : [], files = wanted.length && parts ? yield parts(wanted) : undefined;
+    try {
+      // 받지 못한 건물에는 3D처럼 예비 모형이나 자료의 건물이 선다. 명소의 자리는 이 표시를 읽은 뒤에 정한다.
+      for (const item of wanted) if (!files?.models.has(item.id)) item.modelMissing = true;
+      const tower = seoul && namsanTowerPlan(data, grid), here = seoul && tried(() => seoulHere(data, ground));
+      if (tower && (yield* put(function* (group) {
+        yield* namsanTowerSteps(group, tower, ground, null);
+        return [tower.item?.id, tower.relay?.id].filter(Boolean);
+      }))) shown.push('타워');
+      if (here) yield* put(group => seoulModels(group, here, data.manifest, ground));
+      // 명소가 맡은 건물에는 전용 모형을 겹쳐 세우지 않는다.
+      for (const item of wanted) if (files?.models.has(item.id) && !ids.has(item.id)) {
+        let made;
+        const stood = yield* put(group => { made = files.models.get(item.id)(); return partModel(group, item, made); });
+        if (stood) made.trees?.forEach(({ x, y, z, height, variant }, at) => trees.push({ id: item.id + ' ' + at, point: [x + dx, z + dz], y: y + item.baseY, tall: height, pine: !variant }));
+        if (made) dropPart(made);
+      }
+    } finally { files?.close(); }
+
+    for (const { id, draw } of streetModels(data)) yield* put(group => { draw(group); return [id]; });
+    let fort = false;
+    if (buildings.some(({ roof }) => roof === 'hanok')) {
+      const halls = tried(() => hanokPlans(data, ground)) ?? [];
+      yield* put(group => gateModels(group, halls, ground));
+      fort = yield* put(group => townModels(group, data, halls, ground, ids));
+    }
+    yield* put(group => recordModels(group, data, land));
+    world.stand(pages, { ids, kinds: shown, fort, trees });
   },
 };

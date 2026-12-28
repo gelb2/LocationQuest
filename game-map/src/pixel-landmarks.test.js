@@ -5,16 +5,29 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import * as THREE from 'three';
 import { fileFetch } from './file-fetch.js';
+import { loadBuildingSettings, partsHash } from './mapped/building-settings.js';
 import { loadTileIndex } from './mapped/load-tiles.js';
-import { tileFrame, tileName } from './mapped/tile-index.js';
+import { recordsOf } from './mapped/street-records-of.js';
+import { tileFrame, tileName, tileOf } from './mapped/tile-index.js';
+import { boardSheet } from './pixel-real/board-sheet.js';
 import { cityReader } from './pixel-real/city-tiles.js';
 import { tableFor } from './pixel-real/inks.js';
 import { landmarks } from './pixel-real/landmarks.js';
+import { partFiles, wallFinishes } from './pixel-real/part-models.js';
 import { rise, steps } from './pixel-real/projection.js';
 import { drawSolid, solidPicture } from './pixel-real/solid-picture.js';
+import { streetColors, streetModels } from './pixel-real/street-models.js';
 import { drawTile } from './pixel-real/tile.js';
-import { assembleHanok, hanokPlans, hanokPrints } from './world-real/hanok.js';
+import { KINDS, buildLibrary, partsModel } from './world-real/factory/index.js';
+import { assembleHanok, drawVillage, hanokPlans, hanokPrints, villagePlan } from './world-real/hanok.js';
+import { onConcrete } from './world-real/materials.js';
+import { PrintSheet } from './world-real/print-sheet.js';
+import { drain } from './world-real/steps.js';
+import { hospitalMaterials } from './world-real/street-buildings/chamjoeun-hospital.js';
+import { gaTowerMaterials } from './world-real/street-buildings/ga-tower-materials.js';
 import { namsanTowerPlan, towerSite } from './world-real/street-buildings/namsan-tower.js';
+import { terminalMaterials } from './world-real/street-buildings/terminal-materials.js';
+import { recordSteps } from './world-real/street-records.js';
 import { tileGrounds } from './world-real/tile-grounds.js';
 
 const base = new URL('../public/cities/seoul/', import.meta.url).href, index = await loadTileIndex(base, { fetcher: fileFetch }), frame = tileFrame(index, 'namsan');
@@ -73,6 +86,136 @@ test('터널 앞의 땅은 3D가 판 높이와 같고 입구의 모형이 선다
   assert.ok(Math.abs(world.ground(x + dx, z + dz) - flat.world.ground(x + dx, z + dz) - deep) < .01);
   assert.ok(elevation.heights.every(Number.isFinite));
   assert.ok(painted(world, [x + dx - 60, z + dz - terrainAt(x, z) * rise - 60, x + dx + 60, z + dz - terrainAt(x, z) * rise + 60]).length > 50);
+});
+
+/** 3D 모형의 가장 높은 점이 2D 그림의 같은 자리와 높이에 칠해졌는지 본다. `group` 의 좌표는 조각의 좌표다. */
+function sameTop(world, group, [dx, dz], name) {
+  const spot = new THREE.Vector3(), top = new THREE.Vector3(0, -Infinity, 0);
+  group.updateMatrixWorld(true);
+  group.traverse(mesh => {
+    if (!mesh.isMesh || mesh.material.visible === false) return;
+    const { position } = mesh.geometry.attributes, { index } = mesh.geometry;
+    for (let i = 0; i < (index ?? position).count; i++) if (spot.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld).y > top.y) top.copy(spot);
+  });
+  const x = top.x + dx, y = top.z + dz - top.y * rise, reach = 2.5 * step, found = painted(world, [x - reach, y - reach, x + reach, y + reach]);
+  assert.ok(found.some(({ at }) => Math.abs(at - top.y) < .4), `${name} 꼭대기 ${top.y} / ${highest(found)}`);
+}
+const buildingOf = (world, { id, point: [x, z] }, [dx, dz]) => world.buildings([x + dx - 200, z + dz - 200, x + dx + 200, z + dz + 200]).find(item => item.id === id);
+
+test('설정이 부품 모형을 이름한 건물은 3D와 같은 도형으로 서고, 모형을 받지 못하면 자료의 건물이 남는다', { timeout: 300_000 }, async () => {
+  const id = '-6_-5', list = await loadBuildingSettings({ base, fetcher: fileFetch }), settings = tile => list.tileSettings(tile), asked = [];
+  const { data, world, shift } = await open(id, { settings, parts: (tile, items) => { asked.push([tile, items.map(item => item.id)]); return partFiles(list, tile, items); } });
+  const wanted = data.structures.buildings.filter(item => partsHash(item.settings)), hall = wanted.find(({ sourceId }) => sourceId === 'gis_buildings/11230000232350');
+  assert.ok(hall, '평화의전당이 조각에 있다');
+  assert.deepEqual(asked, [[id, wanted.map(item => item.id)]]);
+  for (const item of wanted) assert.ok(buildingOf(world, item, shift)?.solid, item.id + ' 은 모형이 대신한다');
+  const made = partsModel(await list.model(partsHash(hall.settings)), { outlines: [hall.ring], holes: hall.holes, year: hall.year, use: hall.use, heightM: hall.heightM, floors: hall.floors, lib: wallFinishes }), group = new THREE.Group();
+  for (const geometry of [made.parts, made.wall]) if (geometry) group.add(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()));
+  group.position.y = hall.baseY;
+  assert.ok(made.triangles > 10000);
+  sameTop(world, group, shift, '평화의전당');
+  for (const { x, y, z, height } of made.trees) assert.ok(world.trees([x + shift[0] - .1, z + shift[1] - .1, x + shift[0] + .1, z + shift[1] + .1]).some(tree => tree.y === y + hall.baseY && tree.tall === height), '모형의 나무');
+  const without = await open(id, { settings, parts: async () => undefined });
+  assert.equal(buildingOf(without.world, hall, shift)?.solid, undefined);
+});
+
+test('2D가 벽의 색조를 구하는 값은 3D의 재질 라이브러리와 같다', () => {
+  const library = buildLibrary({ size: 16 });
+  for (const { id } of KINDS) for (const color of ['#d9d4c8', '#3a4044', '#8a3527']) for (const range of [[], [.2, 4], [.3, 7]]) {
+    library.tintFor(id, color, ...range).forEach((value, at) => assert.ok(Math.abs(value - wallFinishes.tintFor(id, color, ...range)[at]) < 1e-6, id));
+  }
+  assert.deepEqual(wallFinishes.tileSize, library.tileSize.map(({ x, y }) => ({ x, y })));
+});
+
+test('광주 종합터미널, 참조은병원, GA타워는 3D와 같은 자리와 높이에 한 번씩 선다', async () => {
+  const root = new URL('../public/', import.meta.url).href, whole = await loadTileIndex(root, { fetcher: fileFetch }), left = new Set(['osm/way/280058713:0', 'osm/way/750882342:0', 'osm/way/1574990981:0']);
+  for (const region of Object.keys(whole.regions)) {
+    const own = tileFrame(whole, region), [col, row] = tileOf(own.at(0, 0)), reader = options => cityReader({ base: root, index: whole, frame: own, fetcher: fileFetch, ...options });
+    for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
+      const id = tileName(col + dc, row + dr);
+      if (!left.size || !whole.tiles[id]) continue;
+      const plain = await reader()(id);
+      if (!streetModels(plain.data).some(model => left.has(model.id))) continue;
+      const { data, world, shift } = await reader({ landmarks })(id);
+      for (const model of streetModels(data)) {
+        assert.ok(left.delete(model.id), model.id + ' 은 한 조각에만 선다');
+        const group = new THREE.Group();
+        model.draw(group);
+        sameTop(world, group, shift, model.id);
+        assert.equal(buildingOf(world, data.structures.buildings.find(item => item.id === model.id), shift).solid, true);
+      }
+    }
+  }
+  assert.deepEqual([...left], []);
+});
+
+test('광주 세 건물의 색은 3D 재질의 색이다', t => {
+  const { document } = globalThis, fills = new Set(), pen = new Proxy({}, { get: () => () => ({ data: new Uint8ClampedArray(4) }), set: (_, name, value) => { if (name === 'fillStyle') fills.add(value); return true; } });
+  t.after(() => { globalThis.document = document; });
+  globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) };
+  const map = new THREE.Texture(), normalMap = new THREE.Texture(), near = (a, b) => a.toArray().every((value, at) => Math.abs(value - b.toArray()[at]) < 1e-6);
+  for (const [name, made] of [['hospital', hospitalMaterials({ map, normalMap })], ['gaTower', gaTowerMaterials({ map, normalMap })], ['terminal', terminalMaterials({ concrete: map })]]) {
+    assert.deepEqual(Object.keys(streetColors[name]).sort(), Object.keys(made).sort());
+    for (const [key, color] of Object.entries(streetColors[name])) {
+      if (!color) continue;
+      const material = made[key], pixels = material.map?.isDataTexture && material.map.image.data;
+      if (pixels) assert.deepEqual([1, 3, 5].map(at => Number.parseInt(color.slice(at, at + 2), 16)), [0, 1, 2].map(part => Math.round(pixels.filter((_, at) => at % 4 === part).reduce((sum, value) => sum + value, 0) / (pixels.length / 4))), key);
+      else assert.ok(near(material.color, new THREE.Color(color)) || near(material.color, onConcrete(color)) || fills.has(color), name + ' ' + key);
+    }
+  }
+});
+
+test('남산골 조각의 한옥은 모두 3D의 모형으로 서고 성벽은 겹쳐 그리지 않는다', { timeout: 300_000 }, async () => {
+  const { data, world, shift: [dx, dz] } = await open('-12_-1'), halls = data.structures.buildings.filter(({ roof }) => roof === 'hanok'), village = villagePlan(data);
+  assert.ok(village && halls.some(({ id }) => id === village.id));
+  for (const item of halls) assert.equal(buildingOf(world, item, [dx, dz])?.solid, true, item.id);
+  const group = new THREE.Group();
+  drawVillage(group, village, null);
+  sameTop(world, group, [dx, dz], '남산골한옥마을');
+  assert.ok(world.fences([dx - 480, dz - 480, dx + 480, dz + 480]).every(({ role, solid }) => role !== 'city_wall' || solid));
+});
+
+test('자료에 적힌 계단은 3D가 만든 높이로 그 자리에 선다', { timeout: 300_000 }, async () => {
+  const [col, row] = tileOf(frame.at(0, 0));
+  let id, rows = [];
+  for (let at = 0; at < 25 && !rows.length; at++) {
+    id = tileName(col - 2 + at % 5, row - 2 + Math.floor(at / 5));
+    if (index.tiles[id]) rows = recordsOf((await cityReader({ base, index, frame, seoul: true, fetcher: fileFetch })(id)).data).filter(({ role }) => role === 'stairs');
+  }
+  assert.ok(rows.length, '남산 둘레에 계단 기록이 있다');
+  const { data, world, shift } = await open(id), ground = tileGrounds(data).terrainAt, group = new THREE.Group(), concrete = new THREE.MeshStandardMaterial();
+  const tally = drain(recordSteps(group, { ...data, street: { ...data.street, records: rows } }, { ground, concrete, land: concrete, detail: null }));
+  assert.equal(tally.stairs.records, new Set(rows.map(item => item.id)).size);
+  assert.ok(tally.stairs.drawn > 0);
+  sameTop(world, group, shift, '계단');
+});
+
+test('현판은 3D의 이름판과 같은 네모에 같은 그림의 색으로 놓이고, 캔버스가 없으면 놓지 않는다', () => {
+  class Canvas {
+    constructor(width, height) { Object.assign(this, { width, height }); }
+    getContext() {
+      const { width, height } = this, data = new Uint8ClampedArray(width * height * 4), ctx = {
+        fillRect(x, y, w, h) { const rgb = new THREE.Color(ctx.fillStyle).getHex(THREE.SRGBColorSpace); for (let v = y; v < y + h; v++) for (let u = x; u < x + w; u++) data.set([rgb >> 16, rgb >> 8 & 255, rgb & 255, 255], (v * width + u) * 4); },
+        getImageData: () => ({ width, height, data }),
+      };
+      return ctx;
+    }
+  }
+  const draw = (ctx, width, height) => { ctx.fillStyle = '#e7dfc9'; ctx.fillRect(0, 0, width, height); ctx.fillStyle = '#15130f'; ctx.fillRect(width / 2, 0, width / 2, height); };
+  const list = sheet => [{ at: [3, 5, 7], run: [.6, .8], size: [3, 1.2], box: sheet.add(300, 120, draw) }], [flat, solid, none] = [boardSheet(Canvas), new PrintSheet(), boardSheet(undefined)];
+  const [made, wanted] = [flat, solid].map(sheet => new THREE.Box3().setFromBufferAttribute(sheet.quads(list(sheet)).attributes.position));
+  for (const end of ['min', 'max']) assert.ok(made[end].distanceTo(wanted[end]) < 1e-5);
+  const { position, color } = flat.quads(list(flat)).attributes, light = new THREE.Color('#e7dfc9').r, dark = new THREE.Color('#15130f').r;
+  assert.ok(Array.from({ length: position.count / 6 }, (_, at) => at * 6).every(at => { const x = (position.getX(at) + position.getX(at + 2)) / 2; return Math.abs(color.getX(at) - (x < 3 ? light : dark)) < .01; }));
+  assert.equal(none.quads(list(none)).attributes.position, undefined);
+});
+
+test('조각을 만들다 취소하면 받은 모형 묶음을 닫고 조각을 내지 않는다', async () => {
+  const leave = new AbortController(), list = await loadBuildingSettings({ base, fetcher: fileFetch });
+  let closed = 0;
+  const read = cityReader({ base, index, frame, seoul: true, fetcher: fileFetch, landmarks, settings: tile => list.tileSettings(tile), parts: async () => { leave.abort(); return { models: new Map(), close() { closed++; } }; } });
+  await assert.rejects(read('-6_-5', leave.signal), { name: 'AbortError' });
+  assert.equal(closed, 1);
 });
 
 test('모형의 화소는 모든 확대 단계에서 그림의 투영과 같은 자리에 놓인다', () => {

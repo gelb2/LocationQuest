@@ -36,8 +36,9 @@ function cityData(index, id, layers, { seoul, records, entries, landmarks }) {
   return data;
 }
 
-/** 조각 하나를 그릴 수 있게 만든다. `landmarks`(landmarks.js)를 주면 3D와 같은 모형의 명소와, 다리와 터널 앞에서 오르내리는 땅을 함께 놓는다. */
-export function cityTile(index, frame, id, layers, { seoul = false, records = {}, entries, landmarks } = {}) {
+/** 조각 하나를 그릴 수 있게 만드는 일을 나눠 한다. `landmarks`(landmarks.js)를 주면 3D와 같은 모형의 명소와, 다리와 터널 앞에서 오르내리는 땅을 함께 놓는다.
+ * `parts(건물들)` 은 전용 모형을 받는 약속이다. 내놓은 약속은 부른 쪽이 기다렸다가 결과를 돌려준다. */
+export function* cityTileSteps(index, frame, id, layers, { seoul = false, records = {}, entries, landmarks, parts } = {}) {
   const data = cityData(index, id, layers, { seoul, records, entries, landmarks }), shift = frame.middle(id), [dx, dz] = shift, land = landmarks?.ground(data);
   const river = (x, z) => frame.level(x + dx, z + dz) ?? data.elevation.waterY, han = seoul ? x => hanWaterY(frame.easting(x + dx)) : river;
   // 이웃 조각의 것이 이 조각으로 넘어온 자리. 모양은 주인 조각의 것만 그린다.
@@ -46,7 +47,7 @@ export function cityTile(index, frame, id, layers, { seoul = false, records = {}
     return { box: [west + dx, north + dz, east + dx, south + dz], owner: frame.at(item.point[0] + dx, item.point[1] + dz) };
   });
   const { origin, pitch, cols, rows, heights } = data.elevation, world = pixelWorld(data, { shift, margin: 10, river, han, grade: land });
-  landmarks?.stand(world, data, { grid: index.grid, shift, seoul, land });
+  if (landmarks) yield* landmarks.stand(world, data, { grid: index.grid, shift, seoul, land, parts });
   // 페이지가 핀과 길의 높이를 재는 격자에도 오르내린 땅을 적는다.
   const seen = Float32Array.from(heights, (y, at) => y + (land?.lift(origin[0] + at % cols * pitch, origin[1] + Math.floor(at / cols) * pitch) ?? 0));
   return { id, data, shift, links, world, elevation: { origin: [origin[0] + dx, origin[1] + dz], pitch, cols, rows, heights: seen } };
@@ -54,6 +55,8 @@ export function cityTile(index, frame, id, layers, { seoul = false, records = {}
 
 /** 제 조각 밖 560m에서도 보이는 모형. 탑은 높아서 북쪽 그림에 나오고, 케이블은 길게 뻗는다. */
 const farKinds = new Set(['타워', '잠실롯데', '케이블카']), reaches = new WeakMap();
+/** 높이 330m의 건물이 제 자리보다 북쪽 그림에 나오는 거리(m). 남쪽 조각을 찾을 때만 더 본다. */
+const tallReach = 210;
 /** 조각의 모형이 제 조각 밖으로 뻗을 수 있는 거리(m). 한 번 센 조각은 다시 세지 않는다. */
 function reachOf(index, id) {
   if (!reaches.has(index)) reaches.set(index, new Map());
@@ -134,8 +137,8 @@ export function cityWorld(index, frame, loaded, ownerOf = () => undefined) {
     /** 명소의 그림. `view` 는 그림의 네모, `area` 는 그 그림에 보이는 땅이다. 모형이 제 조각 밖으로 뻗는 거리만큼 넓혀 찾는다. */
     solids(view, area) {
       const ids = squares(frame, grown(area, 560)).filter(exists).filter(id => {
-        const [x, z] = frame.middle(id), reach = half + reachOf(index, id);
-        return area[0] < x + reach && area[2] > x - reach && area[1] < z + reach && area[3] > z - reach;
+        const [x, z] = frame.middle(id), out = reachOf(index, id), reach = half + out;
+        return area[0] < x + reach && area[2] > x - reach && area[1] < z + reach && area[3] > z - half - Math.max(out, tallReach);
       });
       return hold(ids).flatMap(({ world }) => world.solids(view));
     },
