@@ -84,7 +84,7 @@ The [injection code](../../../research/billboard-ad-poc/map-probe.js) creates th
 
 ## Local Fixed-Term Sponsorship Preview
 
-Run from the repository root to see placements, modes, creative IDs, approval dates, and days for Seoul and Gyeonggi Gwangju. The preview selects the eligible creative. Whether a banner appears depends on the game camera and existing visibility rules. [Fixed-term sponsorship rules](../../../SKY-ADS-CANON.en.md#fixed-term-sponsorship-trial) · [Fly Pieter case study](../../records/BILLBOARD-ADS-FLY-PIETER-20261229.en.md)
+Run from the repository root to see placements, modes, creative IDs, approval dates, and days for Seoul and Gyeonggi Gwangju. The preview selects the eligible creative. Whether a banner appears depends on the game camera and existing visibility rules. [Fixed-term sponsorship rules](../../SKY-ADS-CANON.en.md#fixed-term-sponsorship-trial) · [Fly Pieter case study](../../records/BILLBOARD-ADS-FLY-PIETER-20261229.en.md)
 
 ```sh
 node research/billboard-ad-poc/sponsor-preview.mjs 2027-01-03
