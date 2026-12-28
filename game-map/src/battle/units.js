@@ -373,7 +373,7 @@ export function stockUnits(renderer, models, prepare) {
       const close = shadows.ahead((sight, redrawn, patch) => crowd.shade(sight, redrawn, shadows, patch));
       return () => { drawn.placed = undefined; close(); };
     },
-    crowd, cards, grouping: unitDraw, accompany: cards.accompany,
+    crowd, cards, player, grouping: unitDraw, accompany: cards.accompany,
     collect: recycle.collect,
     inventory: recycle.inventory,
     owner,
