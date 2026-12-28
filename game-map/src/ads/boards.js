@@ -231,6 +231,7 @@ export function boardField(sites, middle, art, { strength = 155, falls = 32, lat
     held: (i, now) => since[i] < 0 ? 0 : now - since[i],
     token: i => `test-${home[i] === layer[i] ? i : lender[i]}-${issue[i]}`,
     moved: i => partner[i],
+    creativeSite: i => lender[i] >= 0 ? lender[i] : i,
     pools: () => pool.counts(),
   };
   return field;

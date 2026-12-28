@@ -3,7 +3,8 @@
 // 모형·그림·셰이더는 준비할 때 한 번 만들고, 나는 동안에는 같은 배열과 물체를 다시 쓴다.
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
-import { fitOf, nearestFormat, pictureOf } from './art.js';
+import { argosVariant } from './argos-ci.js';
+import { argosPictureOf, fitOf, nearestFormat, pictureOf } from './art.js';
 import { advertisers, airshipPanel, bannerPanel } from './catalog.js';
 import { towedBanner } from './cloth.js';
 import { exposureLog, limits, meets } from './exposure.js';
@@ -12,6 +13,7 @@ import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow } f
 import { idPass } from './id-pass.js';
 import { readSkyModels, skyShapes } from './models.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './pawnee.js';
+import { argosAdvertiser } from './ground-art.js';
 import { formatNames, formats } from './sheet.js';
 import { skyStages } from './sky-stages.js';
 import { weaveFor } from './weave.js';
@@ -105,11 +107,14 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   const levelAt = (range, share) => from.y + Math.tan(Math.max(-1.3, Math.min(1.3, from.pitch + Math.atan(share * from.tan)))) * range + (current.tail ? tow.line * sagOf(current.flight.spec) : 0);
   const heightAt = (range, top) => levelAt(range, top ? highest : band);
   const shapes = { airship: nearestFormat(airshipPanel[0] / airshipPanel[1]), banner: nearestFormat(bannerPanel[0] / bannerPanel[1]) };
+  const argosPasses = { banner: 0, airship: 0 };
+  let creative = null;
   /** 지나갈 때마다 다음 광고주의 그림을 건다. 이미 올린 배열에서 번호만 바꾼다. */
   function newToken() {
     const slot = current.tail ? 'banner' : 'airship';
     rider = sortie++ % advertisers.length;
-    (current.tail ? banner : skin).number.value = pictureOf(rider, shapes[slot]);
+    creative = rider === argosAdvertiser && sheets?.userData?.argos ? argosVariant(argosPasses[slot]++) : null;
+    (current.tail ? banner : skin).number.value = creative === null ? pictureOf(rider, shapes[slot]) : argosPictureOf('banner', creative);
     token = `test-${slot}-${sortie}`; since = -1; best = share = 0; counted = false;
   }
   /** 다음 매체를 띄운다. 프레임마다 지나갈 선을 하나씩 견준다. 안전 높이가 모든 선에서 화면 위로 벗어나면 띄우지 않고 잠시 뒤 그때의 카메라로 다시 본다. */
@@ -181,7 +186,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   return {
     header, log: log.entries,
     get busy() { return measuring; },
-    get flying() { return current && { kind: current.kind, phase: current.flight.phase, run: current.flight.run, at: [current.flight.x, current.flight.y, current.flight.z], bank: current.flight.bank, advertiser: advertisers[rider].id, token, best, share, done: counted }; },
+    get flying() { return current && { kind: current.kind, phase: current.flight.phase, run: current.flight.run, at: [current.flight.x, current.flight.y, current.flight.z], bank: current.flight.bank, advertiser: advertisers[rider].id, creative, token, best, share, done: counted }; },
     /** 그리기 전: 매체를 움직인다. 쉬는 때가 지났고 원근 카메라이면 새로 띄운다. `held`: 게임을 멈춘 동안에는 제자리에 둔다. */
     update(now, camera, held) {
       const dt = lastUpdate ? Math.min(.1, (now - lastUpdate) / 1000) : 0;
