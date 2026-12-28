@@ -3,7 +3,7 @@
 //            in the registry, so it is listed with `groups: []` and its own `edition`
 //   common   the page already shows it in the list above, which Gwangju's map shares
 //   internal the page leaves it out, with the reason: compared only, or our own working files
-// `node src/features/manage-buildings/ui/seoul-credits.mjs` rewrites src/app/licenses/seoul-sources.json from the two files.
+// `node src/features/manage-buildings/ui/seoul-credits.mjs` rewrites src/shared/licenses/seoul-sources.json from the two files.
 // `node --test src/features/manage-buildings/ui/seoul-credits.test.mjs` checks that no used group is left unsorted and the page is current.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../../../../', import.meta.url))
 export const registryPath = root + 'game-map/tools/factory/sources/registry.json'
 export const noticesPath = root + 'game-map/tools/factory/sources/notices.json'
-export const pagePath = root + 'src/app/licenses/seoul-sources.json'
+export const pagePath = root + 'src/shared/licenses/seoul-sources.json'
 
 /** Used groups that notices.json does not name, and names in it that are not used groups. */
 export function unsorted(registry, notices) {
@@ -34,5 +34,5 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (missing.length || unknown.length) throw new Error(`notices.json: not sorted ${missing.join(', ') || '-'} · not in use ${unknown.join(', ') || '-'}`)
   const credits = creditsOf(registry, notices)
   writeFileSync(pagePath, '[\n' + credits.map(item => '  ' + JSON.stringify(item)).join(',\n') + '\n]\n')
-  console.log(credits.length + ' sources written to src/app/licenses/seoul-sources.json')
+  console.log(credits.length + ' sources written to src/shared/licenses/seoul-sources.json')
 }

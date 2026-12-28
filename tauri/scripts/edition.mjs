@@ -16,6 +16,7 @@ export function appEdition(root, debug) {
   const own = fileURLToPath(new URL('../web/', import.meta.url));
   const input = new Map([
     [resolve(map, 'shared/opening-words.js'), 'offline.js'],
+    [resolve(map, 'shared/visit-transport.js'), 'visits.js'],
     [resolve(ui, 'youtube-link.mjs'), 'offline.js'],
   ]);
   // 치트 앱의 wall.js가 저장을 나눈다. 치트판은 기기의 정식 진행 파일을 열지 않는다.

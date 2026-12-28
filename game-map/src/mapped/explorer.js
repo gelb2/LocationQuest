@@ -28,7 +28,6 @@ import { buttonStep } from '../world-real/camera/explore-zoom.js';
 import { regionFor } from './regions.js';
 import { citiesBeside, cityFor } from './city.js';
 import { loadTileAreas } from './load-tiles.js';
-import { showCredit } from './credits.js';
 import { courseLink, openExplore } from '../explore/index.js';
 import { battleOpening } from '../battle/opening/index.js';
 import { battleStage } from '../battle/on-page/stage.js';
@@ -78,8 +77,6 @@ function dress({ overlay, panel, stageNote, status, chrome, city }) {
   overlay.querySelector('p').remove();
   panel.querySelector('p').remove();
   element('follow').hidden = true;
-  const addCredits = showCredit(panel, city);
-  if (city.id === 'seoul') fetch(import.meta.env.BASE_URL + city.path + 'credits.json').then(r => r.ok ? r.json() : [], () => []).then(list => Array.isArray(list) && addCredits(list.filter(x => typeof x === 'string'))).catch(() => {});
 }
 
 /** 방문 기록에 적힌 것 가운데 한 번만 쓰는 것을 지운다. '처음부터'는 방문 기록을 지우므로 한 번만 따른다. 나중에 새로 고치면 이어서 연다. */
