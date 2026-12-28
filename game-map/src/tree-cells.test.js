@@ -6,9 +6,9 @@ import { BoxGeometry, Frustum, Group, Matrix4, MeshStandardMaterial, Orthographi
 // 손가락으로 쓰는 기기의 전투는 화면에 드는 나무만 모형으로 담는다.
 globalThis.matchMedia = () => ({ matches: true });
 const { drain } = await import('./world-real/steps.js');
-const { drawRules } = await import('./shared/draw-rules.js');
+const { drawRules, hold } = await import('./shared/draw-rules.js');
 const { makeTrees } = await import('./world-real/vegetation.js');
-const { cellSteps } = await import('./world-real/tree-patches.js');
+const { cellSteps, treeEnd } = await import('./world-real/tree-patches.js');
 const { spanSender } = await import('./world-real/part-spans.js');
 const { keepOnGpuOnly } = await import('./webgl-resources.js');
 const { roomFor } = await import('./world-real/tree-near.js');
@@ -145,6 +145,18 @@ test('로딩에서 한 번 그려 보는 카메라에는 끝 밖의 칸도 보�
   const lit = drawn(mesh, sun, true).trees, light = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse)), spot = new Vector3();
   assert.ok(lit.size > 0 && lit.size < rows.length * .2);
   for (let i = 0; i < rows.length; i++) if (light.containsPoint(spot.fromArray(spotOf(mesh, i)).add(group.position))) assert.ok(lit.has(i));
+});
+
+test('나무의 그림자는 지도를 구운 눈에서 끝을 재고, 본 그림의 끝은 지금 눈에 둔다', () => {
+  const { group, far: [mesh] } = plant(forest(.3)), eye = eyes(group), sun = new OrthographicCamera(-900, 900, 900, -900, 1, 4000), { x, z } = group.position;
+  sun.position.set(300, 2000, 0).add(group.position); sun.lookAt(group.position); sun.updateMatrixWorld();
+  const cast = at => { eye.look(at, 30, 0, 0, .3); runs = []; mesh.onBeforeShadow(null, mesh, eye.camera, sun); gl.drawElements(4, mesh.geometry.index.count, 5125, 0); mesh.onAfterShadow(); return String(runs); };
+  const live = [cast(-480), cast(-400)];
+  assert.notEqual(live[0], live[1], '기준 눈이 없으면 지금 눈을 따라 바뀐다');
+  sun.userData.eye = { x: x - 480, y: 30, z, room: Infinity };
+  assert.deepEqual([cast(-480), cast(-400)], [live[0], live[0]]);
+  assert.equal(treeEnd.value.x, x - 400);
+  assert.ok(sun.userData.eye.room >= rule.end.m * hold && sun.userData.eye.room < 200, `여유 ${sun.userData.eye.room}m`);
 });
 
 test('고친 몫은 그 나무의 네 꼭짓점만 올리고, 쓰러뜨린 나무는 전투를 나가도 다시 서지 않는다', () => {
