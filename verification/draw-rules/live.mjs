@@ -25,9 +25,12 @@ registerHooks({ load(url, context, next) {
   if (/\/battle\/batch\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('if (mesh.isMesh) parts.push(', 'if (mesh.isMesh) globalThis.__gathered(mesh), parts.push('));
   // 끊긴 다리의 조각은 멀쩡한 다리와 같은 이름을 쓴다. 조각이 붙은 칸을 적어 두고 그 칸이 끊겼는지로 가린다.
   if (/\/battle\/cut\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('slot.owner = owner;', '$& globalThis.__owned(mesh, owner);'));
-  // 절단 조각의 꼭짓점은 GPU에만 있다(cut-buffers.js). 셰이더를 돌려 볼 수 있게 올린 값을 따로 적어 둔다.
-  if (/\/battle\/cut-buffers\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('send(attribute, length) {', '$& attribute.sent = attribute.bench.slice(0, length);')
-    .replace('place(attribute, bytes, from, size) {', '$& attribute.sent = new attribute.bench.constructor(bytes.slice(from, from + size).buffer);'));
+  // 절단 조각의 꼭짓점은 GPU에만 있다(cut-buffers.js). 셰이더를 돌려 볼 수 있게, 버퍼의 제자리에 올린 값을 따로 적어 둔다.
+  if (/\/battle\/cut-buffers\.js$/.test(url)) return change([
+    ['send(attribute, length, at = 0) {', '(attribute.sent ??= new attribute.bench.constructor(attribute.count * attribute.itemSize)).set(attribute.bench.subarray(0, length), at);'],
+    ['place(attribute, bytes, from, size, at = 0) {', '(attribute.sent ??= new attribute.bench.constructor(attribute.count * attribute.itemSize)).set(new attribute.bench.constructor(bytes.slice(from, from + size).buffer), at);'],
+    ['const attribute = new GLBufferAttribute(buffer, gl.UNSIGNED_SHORT, 1, array.BYTES_PER_ELEMENT, array.length);', 'attribute.sent = array;'],
+  ].reduce((text, [from, to]) => { if (!text.includes(from)) throw new Error(`cut-buffers.js 에서 올린 값을 적을 곳을 찾지 못했습니다: ${from}`); return text.replace(from, '$& ' + to); }, readFileSync(new URL(url), 'utf8')));
   // 가까워야 그리는 작은 물건은 멀리서는 묶음이 비어 있다. 놓을 때 자리를 적어 두고 그 앞에 가서 본다.
   if (/\/world-real\/prop-batch\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('add(owner, offset, lists) {', "$& for (const kind in lists) globalThis.__placed(group, name + ' ' + kind, lists[kind].length / stride, i => { const at = i * stride, list = lists[kind]; return [list[at] + offset[0], list[at + 1], list[at + 2] + offset[1], list[at + 3]]; });"));
   if (/\/detail-range\/crowds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('function join(mesh) {', '$& globalThis.__placed(mesh, mesh, mesh.count, i => [...mesh.instanceMatrix.array.subarray(i * 16 + 12, i * 16 + 15)]);'));
