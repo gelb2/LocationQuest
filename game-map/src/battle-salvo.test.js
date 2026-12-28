@@ -172,7 +172,9 @@ test('불꽃 띠의 네모가 걸쳐도 모든 마디가 한 면 밖이면 그�
   assert.equal(sees(edge, 0, -edge, -8.29, .8), false);
   assert.equal(sees(edge, 0, -edge, -1, .8), true);
   assert.equal(sees(1, 0, 0, 20, .8), true);
-  assert.equal(sees(-1, 0, 0, -11, .8), false);
+  // 띠의 끝 x=-12가 x≤-11에 들어온다. x≤-13.5에는 반폭과 여유를 더해도 닿지 않는다.
+  assert.equal(sees(-1, 0, 0, -11, .8), true);
+  assert.equal(sees(-1, 0, 0, -13.5, .8), false);
   tip.array[3] = 1;
   assert.equal(sees(edge, 0, -edge, -8.29, .74 * spread), false);
   assert.equal(sees(edge, 0, -edge, -.5, .74 * spread), true);
