@@ -168,3 +168,20 @@ test('이어 그려도 셰이더를 다시 고르지 않고, 한 재질을 번�
   const one = families['Factory facade'](), turns = film(three, [4, 3, 4, 3].map(size => new THREE.Mesh(box(size), one)));
   assert.deepEqual([turns.count, turns.again(), turns.texts.length], [1, 1, 2]);
 });
+
+test('절단 조각의 GPU 색도 실수 세 칸일 때만 불투명한 벽과 같은 셰이더를 쓴다', async t => {
+  const three = await built(t), family = families['Factory facade'];
+  const onCard = (form, type = 0x1406, size = 4, norm = false, make = family) => {
+    const list = pair(make, form), shape = list[1].geometry;
+    shape.setAttribute('color', new THREE.GLBufferAttribute({}, type, 3, size, shape.attributes.position.count, norm));
+    return list;
+  };
+  for (const form of [forms.가까움, forms.LOD, forms.임포스터, forms['옅어지는 LOD'], forms['옅어지는 임포스터']]) {
+    const { before, after } = shared(three, () => onCard(form), form.name);
+    const pointers = run => run.log.filter(row => /^(vertexAttribPointer|drawElements)\(/.test(row));
+    assert.deepEqual(pointers(after), pointers(before));
+  }
+  for (const props of [[0x1401, 1], [0x1406, 4, true], [0x1406, 2], [0x1406, 4, false, () => new THREE.MeshStandardMaterial({ vertexColors: true })]]) {
+    assert.equal(film(three, onCard(forms.가까움, ...props)).count, 2);
+  }
+});

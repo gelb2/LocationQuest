@@ -9,6 +9,8 @@ import { nightStreets } from './road-stream.mjs';
 import { deployScenes, railScenes, returnScenes } from './field-scenes.mjs';
 import { measureEffects } from './sound.mjs';
 import { SETTLE_MS } from '../../game-map/src/battle/command-input.js';
+import { leaveBattle } from '../leave-battle.mjs';
+import { checkHomeAddress, chooseBattle, daylight, goHome, homeReady, inspectChosenBattle, openPlace, turnClock } from '../mode-entry.mjs';
 
 const specFolder = new URL('../../game-mode/src/enemies/units/', import.meta.url);
 const units = readdirSync(specFolder).filter(x => x.endsWith('.json')).map(file =>
@@ -36,7 +38,7 @@ const twoD = page => page.waitForFunction(() =>
 const twoFrames = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 
 async function explore({ page, start, record, capture }) {
-  await start(map + 'city=gwangju&view=2d&light=day');
+  await openPlace(page, undefined, 'city=gwangju&view=2d&light=day', { open: start });
   await twoD(page);
   const openSound = async () => {
     await page.locator('.place-name').click();
@@ -53,7 +55,11 @@ async function explore({ page, start, record, capture }) {
   record('설정 변경', after);
   assert.deepEqual(after, { music: 0.01, sfx: 1, musicMute: false, sfxMute: true });
   await capture('mix');
+  // 새로고침하면 첫 화면이 뜬다. 거기서 다시 골라 들어간 지도에 음량이 남아 있어야 한다.
   await page.reload({ waitUntil: 'domcontentloaded' });
+  await homeReady(page);
+  checkHomeAddress(page.url());
+  await openPlace(page, undefined, 'city=gwangju&view=2d&light=day', { open: start });
   await twoD(page);
   await openSound();
   assert.equal(await music.inputValue(), '1');
@@ -68,6 +74,9 @@ async function explore({ page, start, record, capture }) {
   await page.locator('.tools [data-mode="2d"]').click();
   await twoD(page);
   record('다시 열기', { music: await music.inputValue(), mode: '2D → 3D → 2D' });
+  await page.mouse.move(195, 400);
+  await goHome(page);
+  record('메인화면으로 나가기', page.url());
 }
 
 async function command(page, first, second) {
@@ -120,8 +129,15 @@ async function drive({ page, record, capture }, rate) {
 }
 
 async function gwangju(ctx) {
-  await ctx.start(map + 'city=gwangju&view=3d&battle=1&debug&light=day&seed=2');
+  const { page, start, record } = ctx;
+  await inspectChosenBattle(page);
+  await start('/?debug&seed=2');
+  await homeReady(page);
+  await chooseBattle(page, { city: 'gwangju' });
+  await turnClock(page, daylight);
   await drive(ctx, 4);
+  await leaveBattle(page);
+  record('메인화면으로 나가기', page.url());
 }
 
 async function argos(ctx) {
@@ -139,7 +155,11 @@ async function argos(ctx) {
   const { story: before } = await pauseAndCheck(page);
   checkStory(live, before);
   record('아르고스 기록', before);
+  // 전투의 주소로 다시 열어도 첫 화면이 뜬다. 앞에 떠 있던 전투에서 다른 주소로 떠났으므로 작전 화면에서 `이어서`를 고른다.
   await start(map + 'city=seoul&view=3d&battle=1&light=day&seed=2&debug');
+  await homeReady(page);
+  checkHomeAddress(page.url());
+  await chooseBattle(page, { session: 'resume' });
   await moving(page);
   const { story: again } = await page.evaluate(readProgress);
   checkStory(before, again);

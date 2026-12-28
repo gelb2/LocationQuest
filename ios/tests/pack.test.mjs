@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { service, title } from '../../scripts/app-name.mjs';
-import { gather, tilesNear, uneven, wanted } from '../scripts/pack.mjs';
+import { fromHome, gather, tilesNear, uneven, wanted } from '../scripts/pack.mjs';
 
 const seoul = '/game-map/cities/seoul/';
 
@@ -18,6 +18,11 @@ test('부른 조각의 둘레만 담고, 재질과 소리는 모두 담고, 광�
   assert.ok(wanted('/game-mode/audio/ost/a.m4a', tiles, asked));
   assert.ok(wanted('/game-map/data/gwangju/used.json', tiles, asked));
   assert.ok(!wanted('/game-map/data/gwangju/other.json', tiles, asked));
+});
+
+test('첫 화면부터 연 판의 파일 목록만 받는다', () => {
+  assert.ok(fromHome(new Set(['/game-map/home.html', seoul + 'tiles/3_-2/ground.json'])));
+  assert.ok(!fromHome(new Set(['/game-map/index.html', seoul + 'tiles/3_-2/ground.json'])));
 });
 
 test('내용이 같은 파일은 한 벌만 담고 판마다 표에 적으며, 이어 둔 game-mode 폴더를 따라간다', () => {

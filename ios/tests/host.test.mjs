@@ -5,6 +5,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { homeAddress, oldAddress } from '../../verification/cheat/home-entry.mjs';
 
 const rustc = join(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), 'bin/rustc'), at = path => fileURLToPath(new URL('../../' + path, import.meta.url));
 
@@ -22,6 +23,13 @@ for (const file of ['ios/host/revive.rs', 'ios/host/validation/options.rs']) {
   });
 }
 
+test('시험판이 여는 두 주소는 맥과 안드로이드가 쓰는 것과 같고, 입장 대본은 start.js 보다 먼저 돈다', () => {
+  const options = readFileSync(at('ios/host/validation/options.rs'), 'utf8'), host = readFileSync(at('ios/host/validation.rs'), 'utf8');
+  for (const address of [homeAddress(), oldAddress()]) assert.ok(options.includes(`"${address}"`), address);
+  assert.match(host, /packed\("entry\.js"\)/);
+  assert.match(host, /initialization_script\(entry\)\s*\.initialization_script\(include_str!\("start\.js"\)\)\s*\.initialization_script\(pair\)/);
+});
+
 test('웹 화면의 스크롤을 끈 앱은 트랙패드와 마우스의 휠을 받아 페이지에 넘긴다', () => {
   const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
   const screen = read('host/screen.rs'), native = read('native/Trackpad.mm');
@@ -29,4 +37,23 @@ test('웹 화면의 스크롤을 끈 앱은 트랙패드와 마우스의 휠을 
   assert.match(screen, /class\(c"LQTrackpad"\), attach: page/);
   assert.match(read('native/project.yml'), /native\/Trackpad\.mm/);
   for (const kind of ['UIScrollTypeMaskAll', 'UIEventTypeScroll', 'UIEventTypeTransform']) assert.ok(native.includes(kind), kind);
+});
+
+test('앱은 외장 키보드의 정해 둔 키와 누름·뗌·취소만 페이지에 넘긴다', () => {
+  const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+  const native = read('../native/Keyboard.mm'), project = read('../native/project.yml'), web = read('../../game-mode/src/input/hardware-keys.js');
+  assert.match(read('../host/screen.rs'), /class\(c"LQKeyboard"\), attach: page/);
+  assert.match(project, /native\/Keyboard\.mm\n\s+compilerFlags: \[-fobjc-arc\]/);
+  assert.match(project, /sdk: GameController\.framework/);
+  for (const kind of ['GCKeyboardDidConnectNotification', 'GCKeyboardDidDisconnectNotification', 'UIApplicationWillResignActiveNotification', '__weak WKWebView', '{cancel:true}']) assert.ok(native.includes(kind), kind);
+  // 알림을 받는 함수는 알림 하나를 인자로 받고, 다시 이을 때 앞 처리기와 그것이 대기열에 남긴 키를 버린다.
+  const heardBy = [...native.matchAll(/addObserver:self selector:@selector\((\w+:?)\)/g)].map(([, name]) => name);
+  assert.equal(heardBy.length, 3);
+  for (const name of heardBy) assert.ok(native.includes(`- (void)${name}(NSNotification *)`), name);
+  assert.match(native, /_input\.keyChangedHandler = nil;[\s\S]*turn = \+\+_turn;[\s\S]*own->_turn == turn/);
+  // 앱이 보내는 이름과 웹이 받는 이름이 같다.
+  const sent = [...native.matchAll(/@\(GCKeyCode\w+\): @"(\w+)"/g)].map(([, code]) => code).sort();
+  const heard = [...web.match(/const names = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): '/g)].map(([, code]) => code).sort();
+  assert.ok(sent.length > 0);
+  assert.deepEqual(sent, heard);
 });

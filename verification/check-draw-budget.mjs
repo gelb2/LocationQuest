@@ -11,6 +11,8 @@ import { countInPage } from './draw-budget/count.mjs';
 import { grown, lowered, total } from './draw-budget/judge.mjs';
 import { scenes } from './draw-budget/places.mjs';
 import { serveBuild } from './draw-budget/serve.mjs';
+import { chooseBattle, homePage, inspectChosenBattle, openHome, openPlace, turnClock } from './mode-entry.mjs';
+import { skipOpening } from './skip-opening.mjs';
 
 const root = new URL('..', import.meta.url).pathname, record = new URL('draw-budget/production.json', import.meta.url);
 const value = name => process.argv.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -21,14 +23,20 @@ if (pictures) mkdirSync(pictures, { recursive: true });
 const { origin, close } = await serveBuild([dist, join(root, 'public')]);
 const browser = await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio'] });
 
-/** 아이패드 크기로 한 주소를 열어 자리마다 센다. */
-async function visit({ address, stops }) {
+/** 아이패드 크기로 첫 화면을 열고 장면의 모드를 골라 자리마다 센다. */
+async function visit({ city, battle, explore, stops }) {
   const context = await browser.newContext({ viewport: { width: 1180, height: 820 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'ko-KR', serviceWorkers: 'block' });
   await context.addInitScript(countInPage);
-  const page = await context.newPage(), battle = address.includes('battle=1');
+  await context.addInitScript(skipOpening);
+  const page = await context.newPage(), press = target => target.tap();
   page.on('pageerror', error => faults.push(`${stops[0].name}: ${String(error).slice(0, 200)}`));
-  await page.goto(origin + address, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(battle => (!battle || window.__battle?.game) && document.getElementById('boot')?.hidden !== false, battle, { timeout: 90_000 });
+  if (explore) await openPlace(page, origin, explore, { press });
+  else {
+    if (city === 'gwangju') await inspectChosenBattle(page);
+    await openHome(page, origin, 'debug&seed=2', { path: homePage });
+    await chooseBattle(page, { city, press });
+    await turnClock(page, battle);
+  }
   if (battle) await page.evaluate(() => {
     const { late, field, game, renderer } = window.__battle;
     window.__nameDrawn(renderer);

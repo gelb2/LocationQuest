@@ -2,6 +2,8 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { unitLayer } from '../../shared/unit-layers.js';
 import { detailLayer, skywardLayer } from '../../world-real/detail-range.js';
+import { touch } from '../../world-real/picture-size.js';
+import { previewStages } from '../../world-real/stage-pick.js';
 
 /** 전투에서 탐색으로 돌아간다. 시점은 미리 만든 카메라 하나에 다시 적는다. */
 export function returnToExplore({ world, prepare, ground, places, explored }, session, uploads) {
@@ -10,7 +12,8 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
   const { topAt } = places.space;
   // `early` 는 결산 판이 떠 전투가 멈춘 동안 미리 하는 준비, `tell` 은 나가기를 누른 단추에 진행을 보이는 함수다.
   // `ready` 는 탐색의 첫 그림을 준비한 시점, `unseen` 은 그 준비 없이 전투를 끝낸 것이다. 첫 화면에서 둘러보기를 고를 때 준비한다.
-  let leaving = false, early, tell, unseen = false;
+  // `torn` 은 전투가 부순 조각을 다시 짓기 시작해, 둘러보기 전에 그 조각이 서기를 기다려야 하는 것이다.
+  let leaving = false, early, tell, unseen = false, torn = false;
   const ready = new Vector3(NaN, NaN, NaN);
   /** 달리던 방향을 지키고 앞줄 지붕 위로 올린다. */
   function view() {
@@ -44,15 +47,24 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
       try { return work(); }
       finally { battle.previewLights(true); }
     };
+    // 결산 판 뒤에서는 멈춘 전투가 아직 화면을 맡고 있다. 준비하는 그림만 탐색의 조건표로 그리고, 전투의 이력과 가림은 그대로 둔다.
+    const exploring = work => previewStages(eye, { touch }, work), mending = torn && !battle;
     try {
+      if (mending) await world.prepareExploreView(eye, target, true, step, () => {}, until);
       const made = await world.prepareExploreDetails(eye.position, step);
-      await withoutBattle(() => world.warmExplore(eye, output, step, explored() ? made : undefined));
+      // 다시 지은 조각은 소품뿐 아니라 벽과 땅도 새것이다.
+      await withoutBattle(() => world.warmExplore(eye, output, work => step(() => exploring(work)), explored() && !mending ? made : undefined));
       tell?.(.66);
-      await step(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
+      await step(() => withoutBattle(() => exploring(() => world.film.render(world.scene, eye, 0, target, output))));
       await uploads();
       ready.copy(eye.position);
       unseen = false;
+      if (mending) torn = false;
     } finally { output.dispose(); }
+  }
+  function drop() {
+    early?.halt.abort(new DOMException('전투를 이어 감', 'AbortError'));
+    early = undefined;
   }
   function begin() {
     if (early || !session.now && !unseen) return;
@@ -64,8 +76,13 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
     /** 전투를 끄는 때의 시점. */
     left() {
       view();
-      unseen = !ready.equals(eye.position);
+      unseen = torn || !ready.equals(eye.position);
       return back;
+    },
+    /** 부서진 조각을 다시 짓기 시작했다. 앞서 준비한 그림은 부서진 지도의 것이라 버린다. */
+    rebuilt() {
+      drop();
+      unseen = torn = true;
     },
     /** 나가기를 누르고 준비가 끝나기를 기다리는 중. */
     get leaving() { return leaving; },
@@ -74,10 +91,7 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
     /** 나가기의 결산 판이 떴다. 전투가 멈춰 시점이 그대로이므로 누르기 전에 준비한다. */
     begin,
     /** 판을 닫고 전투를 이어 간다. 시점이 달라지므로 하던 준비를 버린다. */
-    drop() {
-      early?.halt.abort(new DOMException('전투를 이어 감', 'AbortError'));
-      early = undefined;
-    },
+    drop,
     /** 나가기를 눌렀거나, 전투를 끝낸 첫 화면에서 둘러보기를 골랐다. 미리 하던 준비가 있으면 이어받고, 이미 준비한 그림은 다시 만들지 않는다. */
     async stage(progress) {
       begin();

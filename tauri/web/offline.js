@@ -1,5 +1,4 @@
-// 서울 탐색과 아르고스만 여는 앱에서 웹의 도시 전환, 외부 재생 목록과 광고를 제외한다.
-export const skyAdsEnabled = () => false;
+// 서울 탐색과 아르고스만 여는 앱에서 웹의 도시 전환과 외부 재생 목록을 제외한다. 광고는 웹과 같은 코드로 연다.
 export function turnCity(choices) {
   choices?.querySelector('.boot-turn')?.remove();
   choices?.querySelector('a[href*="city=gwangju"]')?.remove();

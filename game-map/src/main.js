@@ -2,6 +2,7 @@
 import { arrived, expecting, watchQuiet } from '../../game-mode/src/arrivals.js';
 import { coverLoading, firstScreen, keepLoadingScreen, mountBoot } from './boot.js';
 import { openLanguage, say } from './shared/copy/index.js';
+import { admitEntry, allowReopen, pictureOnly, watchReturn } from './shared/entry-pass.js';
 import { stalledMap } from './shared/opening-words.js';
 import { openEvents } from './shared/seoul-events.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
@@ -15,16 +16,24 @@ import { keepOnePanel } from './battle/panels.js';
 if (window.top === window) {
   watchScripts();
   returnState();
-  if (returnBattle(window, navigator.standalone === true || matchMedia('(display-mode: standalone)').matches)) tellFailure('page_closed');
+}
+// 주소를 읽기 전에 정한다. 첫 화면의 단추로 고르지 않은 지도 주소는 여기서 첫 화면의 주소로 바뀐다.
+const entered = admitEntry(window);
+if (window.top === window) {
+  // 남긴 전투는 단추로 고른 전투의 페이지에만 채운다.
+  if (entered === 'battle' && returnBattle(window)) tellFailure('page_closed');
   claimPage(document);
+  if (entered) watchReturn(window);
 }
 const configuration = new URLSearchParams(location.search);
 const boot = firstScreen(location.pathname, configuration) ? mountBoot() : undefined;
 // 다른 페이지 안에 끼운 지도와 촬영용 지도는 돌리지 않는다.
-const whole = window.top === window && !configuration.has('still') && !configuration.getAll('view').includes('board') && configuration.get('scene') !== 'illustration';
+const whole = window.top === window && !pictureOnly(configuration);
 if (whole || configuration.has('battle')) openLandscape(whole);
 else delete document.documentElement.dataset.landscape;
 document.body.dataset.entryReady = '';
+// 게시용 그림과 제작 화면은 둘러보기가 아니다. 도시, 구역, 장소와 2D·3D를 고르는 자리를 잠근다. 찍는 도구가 쓰는 시점 단추는 둔다.
+if (window.top === window && pictureOnly(configuration)) for (const part of document.querySelectorAll('.bar, .stage-title, #place-panel, .modes button')) part.inert = true;
 // 첫 화면과 탐색의 글은 고른 언어로 적는다. 네 언어는 여기서 함께 받는다.
 if (configuration.get('scene') !== 'illustration') openLanguage();
 if (boot) {
@@ -48,7 +57,7 @@ function offerReload({ title, action }) {
   worded(heading, title);
   retry.type = 'button';
   worded(retry, '다시 열기');
-  retry.onclick = () => location.reload();
+  retry.onclick = () => { allowReopen(); location.reload(); };
   panel.replaceChildren(heading, retry);
   if (action) heading.after(worded(document.createElement('p'), action));
   panel.hidden = false;

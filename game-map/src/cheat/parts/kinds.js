@@ -40,7 +40,7 @@ const mapNames = [
   ['rails', /^(?:Rail |Rails|Impostor rail|Sleepers|Concrete sleepers)/],
   ['roads', /^(?:Road |Street records|Lamp pools)/],
   ['ground', /^(?:Wet banks|Bare earth|Site |Tunnel |Brook walls|Pooled ground)/],
-  // 먼 거리 시설과 세운 차, 시설의 상자는 한 메시(Impostor parkedCar …)로 그린다.
+  // 먼 거리 시설과 세운 차, 시설의 상자는 한 메시(Impostor parkedCar …)로 그린다. 그 안의 차와 간판은 상자마다 boxKind 로 가른다(gate/box-rows.js).
   ['props', /^(?:Street |Park piece|Impostor (?:parkedCar|parkPiece|wire)|Bank stones|Shore |Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark|Route line|Impostor mark)/],
   ['walls', /^(?:Building (?:part walls|trims|foundations)|Facade civic|Wall props|Pilotis|Factory |Shop |Greenhouses|Timber halls|Fortress wall)/],
   ['named', /^(?:Named buildings|Hanok gate|Impostor gate|Building parts|Jongno named buildings|Seoul civic buildings|동대문디자인플라자|N Seoul Tower|Bongeunsa|관훈동|삼원빌라|stadium|Parts (?:model|wall))/],
@@ -152,6 +152,13 @@ export const switches = listed.map(({ id: no, ...rest }) => { const [first, part
 export const thirteen = switches.slice(0, 13).map(({ id }) => id);
 /** 번호와 이름 둘 다로 찾는다. */
 export const switchOf = id => switches.find(each => each.id === id || each.no === id);
+
+/** 상자를 적는 쪽이 모형의 이름 대신 조건표의 줄(shared/draw-rules.js)을 남기는 것. */
+const brokenKinds = { crushedCar: 'cars', fallenLamp: 'props' };
+/** 12번이 끄는 종류. 먼 상자는 모두 이 가운데 하나다. */
+export const streetKinds = new Set(switchOf('12').hide);
+/** 먼 상자 하나의 종류. `from` 은 그 상자를 적은 모형의 이름이고, 가까운 모형과 같은 종류가 된다. 다리의 난간, 침목, 공사장처럼 가까운 모형이 12번 밖인 것은 거리 소품으로 센다. 그래서 12번이 묶음을 모두 뺀다. */
+export function boxKind(from) { const kind = brokenKinds[from] ?? mapKind(from); return streetKinds.has(kind) ? kind : 'props'; }
 
 /** 끌 것들을 하나로 합친다. */
 export function union(ids) {

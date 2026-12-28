@@ -352,7 +352,7 @@ body[data-battle][data-battle-lab] #battle-pause { display: none; }
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-pause { min-width: 60px; margin: 0; }
 .command-cell { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; }
 .command-sound { min-width: 64px; min-height: 44px; padding: 0 10px; }
-/* 언어 네 칸과 무장고는 도시 복구·열람 기록 줄 아래 한 줄에, 전투를 끝내는 단추 셋은 그 아래 한 줄에 둔다. */
+/* 언어 네 칸과 무장고는 도시 복구·열람 기록 줄 아래 한 줄에, 전투를 끝내는 단추 둘은 그 아래 한 줄에 둔다. */
 .command-foot { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: calc(var(--command-y) + 34px); transform: translate(-50%, 0); }
 .command-options, .command-exits { display: flex; justify-content: center; gap: 6px; }
 .command-language { display: flex; gap: 4px; }

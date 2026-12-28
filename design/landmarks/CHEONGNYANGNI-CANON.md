@@ -2,7 +2,7 @@
 
 [정본](../../CANONICAL.md#문서-등급) · [PRD LQ-05](../../PRD.md#첫-시험-범위) · [에셋 제작](../ASSET-BUILD-CANON.md#모델-적층-순서) · [자료값과 표현값](../TERRAIN-DATA-CANON.md#자료값과-표현값)
 
-2026-12-20. 경희의료원 본관의 치수와 근거, 자료를 다시 대조해 고친 건물, 명소를 건물에 잇는 규칙, 해체를 마친 정비구역이다. 값은 [고친 값 목록](../../game-map/tools/factory/run/corrections.json)에 있다. `npm run factory -- run --zone <구역>`의 '확인해 고친 값' 단계가 [반영 도구](../../game-map/tools/factory/run/corrections.mjs)로 조각에 걸고, '지도에 넣기' 단계가 건물 설정에 건다.
+2026-12-20. 청량리의 경희의료원 본관 치수와 교정값은 원자료를 대조해 정한다. 명소를 지도 건물에 잇거나 해체를 마친 정비구역을 처리할 때도 같은 교정표를 쓴다. 교정값은 [고친 값 목록](../../game-map/tools/factory/run/corrections.json)에 있다. `npm run factory -- run --zone <구역>`의 '확인해 고친 값' 단계가 [반영 도구](../../game-map/tools/factory/run/corrections.mjs)로 조각에 걸고, '지도에 넣기' 단계가 건물 설정에 건다.
 
 ## 경희의료원 본관
 

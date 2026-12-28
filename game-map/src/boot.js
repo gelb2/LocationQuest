@@ -5,17 +5,28 @@ import { turnCity } from './boot-city.js';
 import { relabel, say } from './shared/copy/index.js';
 import { battleTongue } from './shared/copy/tongue.js';
 import { stalledCover } from './shared/opening-words.js';
-import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
+import { aimedPlace, allowReopen, chooseMode, forgetPlace, leaveMode, openBattle, openCity } from './shared/entry-pass.js';
+import { battleToResume } from './battle/on-page/kept.js';
+import { cityFor } from './mapped/city.js';
+
+export { firstScreen } from './shared/entry-pass.js';
 
 /** 언어를 바꾸면 다시 적는 글. */
 const worded = (element, text) => { element.dataset.say = text; element.textContent = say(text); };
 
-/** 첫 화면을 띄우는 주소인지. */
-export const firstScreen = (path, query) => !hasMapEntry(query) && (path === '/' || path === '/game-map/home.html');
+/** 막의 `다시 시도`. 고른 모드를 여는 중이었으면 그 모드를, 아니면 첫 화면을 다시 연다. */
+const openAgain = () => { allowReopen(); location.reload(); };
+
+/** 서울이 아닌 도시의 지도는 새 페이지로 연다. */
+const cityPages = { gwangju: '/game-map/index.html?city=gwangju&view=3d' };
+/** 서울이 아닌 도시의 전투. 작전을 고르는 화면이 없어 그 도시의 출발 자리에서 바로 시작한다. */
+const battlePages = { gwangju: cityPages.gwangju + '&battle=1' };
+const cityOf = address => cityFor(new URLSearchParams(address.slice(address.indexOf('?')))).id;
 
 const phases = {
   map: '서울 지도를 불러오는 중',
   battle: '전투와 효과음을 준비하는 중',
+  page: '3D 지도 여는 중',
   models: '모형과 효과음을 준비하는 중',
   scene: '첫 장면을 그리는 중',
   gpu: '그래픽 준비를 마치는 중',
@@ -57,7 +68,11 @@ export function mountBoot(poster) {
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (posterOnly) screen.dataset.still = '';
   const menu = screen.querySelector('nav');
-  turnCity(menu, matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const aimed = aimedPlace();
+  turnCity(menu, matchMedia('(prefers-reduced-motion: reduce)').matches, aimed && cityOf(aimed));
+  // 앱에는 도시를 넘기는 단추가 없고 서울만 연다. 도시를 직접 고르면 받은 링크의 장소로 가지 않는다.
+  const turn = menu.querySelector('.boot-turn');
+  turn?.addEventListener('click', () => forgetPlace());
   const label = screen.querySelector('.boot-phase');
   const retry = screen.querySelector('.boot-retry');
   const counts = screen.querySelector('.boot-counts');
@@ -65,7 +80,7 @@ export function mountBoot(poster) {
     row.dataset.work, { meter: row.querySelector('progress'), value: row.querySelector('span') },
   ]));
   const complete = new Set();
-  retry.addEventListener('click', () => location.reload());
+  retry.addEventListener('click', openAgain);
   let unwatch;
   const gate = on => {
     unwatch?.();
@@ -85,7 +100,9 @@ export function mountBoot(poster) {
     counts.hidden = false;
   };
   performance.mark('첫 화면 준비 시작');
-  let lent = false;
+  // `held` 는 누른 단추가 하는 일이다. 끝날 때까지 다른 단추를 듣지 않는다.
+  let lent = false, held;
+  const home = () => { leaveMode(); forgetPlace(); held = undefined; };
   const boot = {
     looking: true,
     audioReady: undefined,
@@ -140,6 +157,7 @@ export function mountBoot(poster) {
     live() { if ('rest' in screen.dataset) screen.dataset.live = ''; },
     /** 서 있는 지도 위에 메뉴만 띄운다. 로딩 막을 덮지 않고, 지도가 다시 움직일 때까지 배경은 첫 로딩에서 받은 그림이다. */
     rest() {
+      home();
       // 숨긴 동안 브라우저가 풀어 둔 그림을 버렸으면 메뉴와 같은 장에 다시 푼다.
       screen.querySelector('img').decoding = 'sync';
       delete screen.dataset.live;
@@ -152,6 +170,7 @@ export function mountBoot(poster) {
       performance.mark('첫 화면 메뉴');
     },
     returning() {
+      home();
       screen.hidden = false;
       delete screen.dataset.live;
       document.body.dataset.boot = '';
@@ -183,12 +202,31 @@ export function mountBoot(poster) {
       delete document.body.dataset.boot;
     },
   };
-  for (const link of screen.querySelectorAll('[data-entry]')) link.addEventListener('click', event => {
-    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    if (boot.loading) return;
-    boot.choice = link.dataset.entry;
-    boot.choose?.(boot.choice);
+  /** 새 페이지로 떠나는 동안 덮는다. */
+  const depart = key => { gate(true); counts.hidden = true; worded(label, phases[key]); };
+  const start = mode => { chooseMode(mode); return boot.choose?.(mode); };
+  const starts = {
+    /** 고른 도시로 간다. 서울은 이 페이지에서, 다른 도시와 받은 링크의 장소는 새 페이지로 연다. */
+    explore() {
+      const city = turn?.dataset.city ?? 'seoul', place = aimedPlace(), address = place && cityOf(place) === city ? place : cityPages[city];
+      if (address && openCity(address)) return depart('page');
+      // 저장을 거부하는 브라우저는 새 페이지로 가지 못한다. 고른 도시가 서울일 때만 이 페이지에서 연다.
+      return city === 'seoul' ? start('explore') : undefined;
+    },
+    /** 고른 도시의 전투로 간다. 이 탭에서 갑자기 닫힌 그 도시의 전투가 있으면 잇는다. 없으면 서울은 작전을 고르고, 다른 도시는 새 전투를 연다. */
+    battle() {
+      const city = turn?.dataset.city ?? 'seoul', address = battleToResume(globalThis, city) ?? battlePages[city];
+      if (address && openBattle(address)) return depart('battle');
+      // 저장을 거부하는 브라우저에서 다른 도시를 골랐을 때 서울의 작전을 대신 열지 않는다.
+      return city === 'seoul' ? start('battle') : undefined;
+    },
+  };
+  for (const button of screen.querySelectorAll('[data-entry]')) button.addEventListener('click', async () => {
+    if (boot.loading || held) return;
+    const mine = held = {};
+    try { await starts[button.dataset.entry](); }
+    catch (error) { console.error(error); }
+    finally { if (held === mine) held = undefined; }
   });
   if (poster) boot.looking = false;
   else {
@@ -219,7 +257,7 @@ export function coverLoading(battle, over) {
   worded(screen.querySelector('.boot-phase'), phases[battle ? 'battle' : 'map']);
   relabel(screen);
   screen.setAttribute('data-loading', '');
-  screen.querySelector('.boot-retry').addEventListener('click', () => location.reload());
+  screen.querySelector('.boot-retry').addEventListener('click', openAgain);
   const unwatch = watchLine(screen);
   let open = true;
   if (!over) document.body.dataset.boot = '';

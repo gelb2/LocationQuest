@@ -11,6 +11,7 @@ import { nativeFrame } from '../../../verification/cheat/native-frame.mjs';
 import { cleanAfter } from '../../../scripts/clean-builds/after.mjs';
 import { sample } from './watch.mjs';
 import { checkDesktop } from './desktop.mjs';
+import { firstPage, pageText } from './entry.mjs';
 import { checkViewport } from './viewport.mjs';
 import { sandboxPicture } from './sandbox.mjs';
 import { snapshots } from './snapshots.mjs';
@@ -26,9 +27,7 @@ const size = value('size') ?? '1600x900', [width, height] = size.split('x').map(
 const out = resolve(folder, script + '-' + engine); mkdirSync(out, { recursive: true });
 const code = name => readFileSync(new URL(`../probe/${name}.js`, import.meta.url), 'utf8');
 const ground = script === 'explore' ? (await import('../../../verification/explore-page.mjs')).bareGround : null;
-const text = [code('common'), ground ? `__probe.bareGround = ${ground};` : '', code(script)].join('\n');
-const first = cheat && script !== 'explore' ? 'game-map/index.html?city=seoul&view=3d&battle=1&light=day&seed=2' :
-  script === 'explore' || script === 'home' && options.includes('--poses') ? 'game-map/home.html?debug&seed=2&measure=1' : 'game-map/home.html?debug&seed=2';
+const text = pageText(script, code, ground), first = firstPage(script, options.includes('--poses'));
 
 const events = [], samples = [], marks = {}, began = Date.now();
 let pid, mine, timer, busy = false, finished, close = async () => {};

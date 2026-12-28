@@ -4,7 +4,7 @@
 
 [Guide](../CANONICAL.en.md#document-tiers) · [PRD](../PRD.en.md) · [Evidence and Source Material](SOURCES.en.md)
 
-When reporting to prospective customers or writing a proposal, first check the current scope in the [PRD](../PRD.en.md). Then compare what was said with the evidence of what was implemented.
+Use the current product scope and completed tests in customer reports. Link trial objectives to web, field, and map checks in proposals. Use measurements or documented agreements for costs and delivery dates. [Product scope](../PRD.en.md) · [Development status](../../README.en.md#development-status)
 
 1. Check [Customer Requirements](../records/CUSTOMER-REQUIREMENTS-20261202.en.md) for interest in commercializing the product and the latest photo and timing requirements. Incomplete phrases in the source and the user's assumptions are also marked.
 2. Check [Feasibility Review](../records/FEASIBILITY-PLAN-20261202.en.md) for the 2026-12-02 review of development feasibility and the cost and product hypotheses.
@@ -15,8 +15,6 @@ When reporting to prospective customers or writing a proposal, first check the c
 6. Read the [Three.js 3D Production and Review Canonical Spec](../THREEJS-ART-PRODUCTION-CANON.en.md) for the quality standards set by the original reference work, the asset production methods, and what was actually verified.
 7. Check the [Visual Design Canonical Spec](../VISUAL-DESIGN-CANON.en.md) and the [LocationQuest Writing Skill](../agents/skills/write-locationquest-text/SKILL.en.md) for the product's UI and writing standards.
 8. Check [Evidence and Source Material](SOURCES.en.md) to see which parts of the supplied statements and videos can be used in the report.
-9. Check [Planning and Development Progress](PROGRESS.en.md) for completed work, proposals, and unverified items. Link to the evidence when new implementation work or field tests take place.
+9. See the [December 4, 2026 progress record](PROGRESS.en.md) for work completed and results collected by that date. The [follow-up record](../AUDIT-FOLLOWUP.en.md) lists later test environments and results.
 
-These resources cover completed research and the proposed trial scope. In the report, state the basis for the feasibility assessment and what remains unverified. In the proposal, connect the initial trial in the PRD to actual verification results from the web app, field tests, and map checks. Include cost, delivery, and outcome figures once measurements or documented agreements are available.
-
-The structure follows HeavyMach's writing index and topic-specific handoff documents. LocationQuest's results exclude work and outcomes from that project. [Source for the HeavyMach Document Structure](SOURCES.en.md#heavymach-writing-references)
+[Original statements, photos, and videos](SOURCES.en.md) · [Writing index source](SOURCES.en.md#heavymach-writing-references)

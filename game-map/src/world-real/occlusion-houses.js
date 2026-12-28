@@ -2,13 +2,12 @@
 // 가리개로 쓸 건물을 고른다. 조각을 지을 때 건물마다 속에 들어가는 볼록한 덩어리로 나눠 적어 두고, 장마다 화면을 크게 차지하는 것부터 골라 벽과 지붕으로 바꾼다.
 // 덩어리의 벽은 눈에서 본 왼쪽 끝과 오른쪽 끝을 잇는 면 하나다. 그 면은 건물의 속에 있으므로 거기 닿는 시선은 벽이나 지붕에 먼저 막힌다. 눈이 지붕보다 높으면 지붕 윗면도 그린다.
 import { ShapeUtils, Vector2 } from 'three';
-import { coverCorners, coverRules, coverSize } from '../shared/building-cover.js';
+import { coverCorners, coverHouses, coverRules, coverSize } from '../shared/building-cover.js';
 import { facadeSkirt } from '../mapped/facade-grid.js';
 import { isPilotis } from './factory/pilotis.js';
+import { stageEye } from './stage-pick.js';
 
-const { houses: near, farHouses: far, reach, shrink } = coverRules, steep = Math.sin(coverRules.steep * Math.PI / 180);
-/** 시점이 이보다 멀면 가리개를 `farHouses` 까지 쓴다(m). */
-const farView = 100;
+const { shrink } = coverRules;
 /** 건물 이만큼마다 쉬며 적는다. */
 const step = 300;
 /** 이보다 좁거나 낮은 벽(m)과 작은 덩어리(㎡)는 한 칸도 덮지 못한다. */
@@ -118,10 +117,10 @@ const whole = house => house.state === 'intact' && house.hp >= house.maxHp && !h
 
 const stands = group => Boolean(group?.visible && group.parent);
 
-/** 장마다 가리개를 고른다. 새 객체를 만들지 않는다. */
+/** 장마다 가리개를 고른다. 몇 채까지 어디서 고르는지는 그 장에 묶인 모드의 조건표(`stageEye().rules.reach.cover`)에서 읽는다. 새 객체를 만들지 않는다. */
 export function coverChooser() {
-  const room = Math.max(near, far), faces = new Float64Array(coverSize), score = new Float64Array(room), who = new Int32Array(room), home = new Array(room), gap = new Float64Array(mostSlits * 2), thin = new Float64Array(1), fresh = new Float64Array(1);
-  let ex, ey, ez, size = 0, most = near, end = 0;
+  const room = coverHouses, faces = new Float64Array(coverSize), score = new Float64Array(room), who = new Int32Array(room), home = new Array(room), gap = new Float64Array(mostSlits * 2), thin = new Float64Array(1), fresh = new Float64Array(1);
+  let ex, ey, ez, size = 0, most = 0, end = 0;
 
   /** 점수가 가장 낮은 것이 맨 앞에 오는 더미. */
   function sink(i) {
@@ -190,14 +189,15 @@ export function coverChooser() {
     choose(camera, tiles, drawn, region, target, narrow = 0, height = 1) {
       size = end = 0;
       if (!camera.isPerspectiveCamera) return 0;
+      const { houses: near, farHouses: far, farFrom, reach, steep } = stageEye().rules.reach.cover;
       camera.updateMatrixWorld();
       const e = camera.matrixWorld.elements, p = camera.projectionMatrix.elements, wide = 1 / p[0], tall = 1 / p[5], pad = Math.sqrt(1 + wide * wide), lift = Math.sqrt(1 + tall * tall);
       // 깊이 내려다보면 건물이 뒤의 땅을 거의 가리지 않는다. 고르고 그리기 전에 카메라의 방향만 보고 끝낸다.
-      if (e[9] > steep) return 0;
+      if (e[9] > Math.sin(steep * Math.PI / 180)) return 0;
       ex = e[12]; ey = e[13]; ez = e[14];
       // 1m 앞에서 좁은 화소만큼의 폭. 세로로 짧은 벽은 폭이 조금 더 좁게 셈되므로 15% 넓게 본다.
       thin[0] = (narrow * 2 / (height * p[5]) * 1.15) ** 2;
-      most = target && (target.x - ex) ** 2 + (target.y - ey) ** 2 + (target.z - ez) ** 2 >= farView * farView ? far : near;
+      most = target && (target.x - ex) ** 2 + (target.y - ey) ** 2 + (target.z - ez) ** 2 >= farFrom * farFrom ? far : near;
       for (const tile of tiles) {
         const list = tile.coverHouses;
         if (!list || !stands(tile.housesGroup) || !tile.group.visible) continue;

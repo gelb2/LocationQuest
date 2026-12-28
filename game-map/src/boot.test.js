@@ -5,9 +5,9 @@ import { readFileSync } from 'node:fs';
 import { coverLoading, keepLoadingScreen, mountBoot } from './boot.js';
 import { prepareAmbience } from './sound/ambience-synth.js';
 
-function fixture(t, still = false) {
+function fixture(t, still = false, turn = null) {
   t.mock.method(globalThis, 'setInterval', () => 0);
-  const tags = new Set(), menu = { querySelector: () => null }, steps = {};
+  const tags = new Set(), menu = { querySelector: name => name === '.boot-turn' ? turn : null }, steps = {};
   const retry = new EventTarget(), entry = new EventTarget(), counts = {};
   retry.hidden = counts.hidden = true;
   const names = ['models', 'effects'];
@@ -77,6 +77,106 @@ test('모형·효과음·음악·화면이 모두 준비되면 첫 장면과 두
   assert.ok(boot.loading && boot.looking && boot.onScreen);
   await boot.ready(scene);
   assert.equal(f.flights(), 2);
+});
+
+/** 도시를 고른 첫 화면. `state` 는 방문 기록의 값, `disk`·`tab` 은 저장소다. `tab` 이 없으면 저장을 거부하는 브라우저다. */
+async function menuAt(t, { city = 'seoul', entry = 'explore', state = null, tab = new Map(), disk = new Map() } = {}) {
+  const turn = Object.assign(new EventTarget(), { dataset: { city }, querySelector: () => ({ children: [] }) }), f = fixture(t, false, turn), went = [], chose = [];
+  const box = kept => ({ getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key) });
+  const put = (name, value) => { const own = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { configurable: true, writable: true, value }); t.after(() => own ? Object.defineProperty(globalThis, name, own) : delete globalThis[name]); };
+  put('location', { href: 'https://quest.test/', pathname: '/', search: '', assign: href => went.push(href) });
+  put('history', { state, replaceState(next) { this.state = next; } });
+  put('localStorage', box(disk));
+  put('sessionStorage', tab ? box(tab) : { getItem() { throw new Error('막힘'); }, setItem() { throw new Error('막힘'); } });
+  f.entry.dataset = { entry };
+  f.boot.choose = key => { chose.push(key); };
+  f.click();
+  assert.deepEqual([went, chose], [[], []], '로딩 중에는 눌리지 않는다');
+  f.fill();
+  await f.boot.ready(f.scene);
+  return { ...f, turn, went, chose, tab, disk };
+}
+const origin = 'https://quest.test', linked = '/game-map/index.html?view=3d&spot=37.41%2C127.25&name=x';
+
+test('둘러보기 단추 하나가 고른 도시로 간다', async t => {
+  const f = await menuAt(t);
+  f.click();
+  assert.deepEqual([f.went, f.chose], [[], ['explore']], '서울은 이 페이지에서 연다');
+  await new Promise(setImmediate);
+  f.turn.dataset.city = 'gwangju';
+  f.click(); f.click();
+  assert.deepEqual([f.went, f.chose], [[origin + '/game-map/index.html?city=gwangju&view=3d'], ['explore']], '두 번 눌러도 한 번만 간다');
+  assert.ok(f.boot.loading && f.menu.inert, '떠나는 동안 다른 단추를 누르지 못한다');
+});
+
+test('누른 단추의 일이 끝날 때까지 다른 단추를 듣지 않고, 첫 화면으로 돌아오면 다시 듣는다', async t => {
+  const f = await menuAt(t), chose = [], work = Promise.withResolvers();
+  f.boot.choose = key => { chose.push(key); return work.promise; };
+  f.click();
+  f.entry.dataset = { entry: 'battle' };
+  f.click();
+  assert.deepEqual(chose, ['explore']);
+  f.boot.leave(); f.boot.rest();
+  f.click();
+  assert.deepEqual(chose, ['explore', 'battle']);
+  work.resolve();
+});
+
+test('받은 링크의 장소는 둘러보기를 눌렀을 때만 열리고 한 번 쓰면 지운다', async t => {
+  const f = await menuAt(t, { city: 'gwangju', state: { entryPlace: linked, homeBehind: true } });
+  f.click();
+  assert.deepEqual(f.went, [origin + linked]);
+  assert.deepEqual(history.state, { homeBehind: true });
+});
+
+test('도시를 직접 고르거나 모드에서 돌아오면 받은 링크의 장소로 가지 않는다', async t => {
+  const other = await menuAt(t, { city: 'seoul', state: { entryPlace: linked } });
+  other.click();
+  assert.deepEqual([other.went, other.chose], [[], ['explore']], '고른 도시가 링크의 도시와 다르다');
+  other.boot.leave(); other.boot.rest();
+  assert.equal(history.state, null);
+});
+
+test('저장을 거부하는 브라우저는 다른 도시로 떠나지 않고 서울의 단추는 그대로 쓴다', async t => {
+  const f = await menuAt(t, { city: 'gwangju', tab: null });
+  f.click();
+  assert.deepEqual([f.went, f.chose, f.boot.loading], [[], [], false]);
+  await new Promise(setImmediate);
+  f.turn.dataset.city = 'seoul';
+  f.click();
+  assert.deepEqual(f.chose, ['explore']);
+});
+
+test('갑자기 닫힌 전투는 투입을 눌렀을 때만 잇고, 둘러보기는 그 기록을 건드리지 않는다', async t => {
+  const search = '?city=seoul&view=3d&battle=1', kept = left => new Map([['lq:argos-return', JSON.stringify({ tab: 'a', path: '/game-map/index.html', search, left,
+    checkpoint: { there: [37.5, 127], start: { at: [1, 2], navigation: { stops: [] } } } })]]), tab = () => new Map([['lq:argos-tab', 'a']]);
+  const look = await menuAt(t, { disk: kept(false), tab: tab() });
+  look.click();
+  assert.deepEqual([look.went, look.chose, look.disk.size], [[], ['explore'], 1]);
+  const again = await menuAt(t, { entry: 'battle', disk: kept(false), tab: tab() });
+  again.click();
+  assert.deepEqual([again.went, again.chose], [[origin + '/game-map/index.html' + search], []]);
+  const fresh = await menuAt(t, { entry: 'battle', disk: kept(true), tab: tab() });
+  fresh.click();
+  assert.deepEqual([fresh.went, fresh.chose, fresh.disk.size], [[], ['battle'], 0], '스스로 떠난 전투는 지우고 작전을 새로 고른다');
+});
+
+test('투입은 고른 도시의 전투를 연다. 광주는 탐색과 작전 고르기를 거치지 않고, 두 도시의 기록을 섞지 않는다', async t => {
+  const path = '/game-map/index.html', gwangju = '?city=gwangju&view=3d&battle=1', seoul = '?city=seoul&view=3d&battle=1';
+  const kept = (search, left) => new Map([['lq:argos-return', JSON.stringify({ tab: 'a', path, search, left, checkpoint: { there: [37.4, 127.2], start: { at: [1, 2], navigation: { stops: [] } } } })]]);
+  const press = async (city, disk) => { const f = await menuAt(t, { city, entry: 'battle', disk, tab: new Map([['lq:argos-tab', 'a']]) }); f.click(); return [f.went, f.chose, f.disk.size]; };
+  const opened = [origin + path + gwangju];
+  assert.deepEqual(await press('gwangju', new Map()), [opened, [], 0]);
+  assert.deepEqual(await press('gwangju', kept(seoul, false)), [opened, [], 1], '서울의 기록은 그대로 두고 광주의 새 전투를 연다');
+  assert.deepEqual(await press('seoul', kept(gwangju, false)), [[], ['battle'], 1], '광주의 기록은 그대로 두고 서울의 작전을 고른다');
+  assert.deepEqual(await press('gwangju', kept(gwangju, false)), [opened, [], 1], '갑자기 닫힌 광주 전투를 잇는다');
+  assert.deepEqual(await press('gwangju', kept(gwangju, true)), [opened, [], 0], '스스로 떠난 광주 전투의 자리는 지운다');
+});
+
+test('저장을 거부하는 브라우저는 광주의 투입에서 서울의 작전을 열지 않는다', async t => {
+  const f = await menuAt(t, { city: 'gwangju', entry: 'battle', tab: null });
+  f.click();
+  assert.deepEqual([f.went, f.chose, f.boot.loading], [[], [], false]);
 });
 
 test('동작 줄이기는 준비 후에도 비행을 재생하지 않는다', async t => {

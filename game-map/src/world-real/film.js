@@ -421,7 +421,14 @@ export function makeFilm(renderer, { board, sun, detail, river, riverArea, keep 
     post(on) { raw = !on; },
     /** 다 그린 화면 위에 덧그릴 것. 전투의 적 표시와 조준 상자가 쓴다. */
     over(next) { over = next; },
-    warmTarget() { return new THREE.WebGLRenderTarget(1, 1, { type, samples: picture.samples }); },
+    /** 보이지 않는 곳에서 전투 화면을 미리 그릴 1×1 버퍼. 해제할 때 렌더러에 묶여 있으면 분리해 끝난 버퍼가 다시 할당되지 않게 한다. */
+    warmTarget() {
+      const target = new THREE.WebGLRenderTarget(1, 1, { type, samples: picture.samples });
+      target.addEventListener('dispose', () => {
+        if (renderer.getRenderTarget() === target) renderer.setRenderTarget(null);
+      });
+      return target;
+    },
     /** How far the far ground reaches from where the camera looks, or 0 when it is not drawn. */
     far(end, ridges = 0) { filmPass.uniforms.farEnd.value = end; filmPass.uniforms.ridgeEnd.value = ridges; },
     /** 지도를 연 첫 그림에서 젖은 길의 반사를 한 번 그려 둔다. 첫 그림이 마른 시각이면 길이 젖은 시각으로 바뀔 때 셰이더를 새로 엮었다. */

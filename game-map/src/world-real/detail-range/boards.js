@@ -39,13 +39,13 @@ export function standingBoards({ put: own, sight, offset, moved }) {
   let rule, fading = false;
 
   /** 나눈 메시의 칸을 받는다. `squares[i].length` 를 적으면 그 칸에서 그만큼의 색인만 그린다. */
-  function join({ geometry }, { lots, squares }) {
+  function join({ name, geometry }, { lots, squares }) {
     const { rows, looks } = geometry.userData.boards, { position } = geometry.attributes;
     const made = lots.map(({ list }, i) => {
       const ends = new Uint32Array(list.length + 1);
       list.forEach((at, k) => { ends[k + 1] = ends[k] + rows[at + 1]; });
       const { min, max } = squares[i].box, hull = Float64Array.of(min.x + offset[0], min.y, min.z + offset[1], max.x + offset[0], max.y, max.z + offset[1]);
-      return { square: squares[i], rows, looks, list, ends, hull, lost: new Uint8Array(list.length), known: false, letters: 0, before: 0, since: -Infinity, on: false, onSince: -Infinity, hidden: false };
+      return { name, square: squares[i], rows, looks, list, ends, hull, lost: new Uint8Array(list.length), known: false, letters: 0, before: 0, since: -Infinity, on: false, onSince: -Infinity, hidden: false };
     });
     cells.push(...made);
     // 건물이 무너지면 그 건물의 간판 좌표가 지워지고(gpu-arrays.js 의 blank), 밟힌 표지판은 땅에 눌린다(battle/street-cuts.js). 상자도 함께 빼고, 되돌리면 다시 세운다.
@@ -56,13 +56,13 @@ export function standingBoards({ put: own, sight, offset, moved }) {
   }
 
   /** 칸 `cell` 의 간판 가운데 `from` 번째부터 `to` 번째 앞까지에서 화면에 드는 것을 상자로 적는다. 칸이 화면에 다 들면(`whole`) 하나씩 견주지 않는다. */
-  function boxes({ rows, looks, list, lost }, from, to, dither, whole) {
+  function boxes({ name, rows, looks, list, lost }, from, to, dither, whole) {
     for (let k = from; k < to; k++) {
       if (lost[k]) continue;
       const at = list[k];
       if (!whole && !sight.ball(rows[at + 16] + offset[0], rows[at + 17], rows[at + 18] + offset[1], rows[at + 2])) continue;
       for (let i = 0; i < 16; i++) facing[i] = rows[at + 4 + i];
-      own.put(looks[rows[at + 3]], facing, 0, offset, undefined, 0, dither);
+      own.put(looks[rows[at + 3]], facing, 0, offset, undefined, 0, dither, name);
     }
   }
 

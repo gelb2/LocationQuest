@@ -46,11 +46,11 @@ export function crowdFiller({ crowds, queue, sightline, carRadius, sight, boxes,
       // 상자를 모형에서 구하는 것은 모형을 만들어야 상자가 생긴다.
       if (mesh.userData.make && (!far || crowd.derived)) {
         // 전투 중에는 한 장에 하나씩 만든다. 만들 때까지 상자로 세운다.
-        if (fighting) { queue.late(mesh); waits = true; if (steps[1]) boxes.put(steps[1], matrices, i * 16, offset, colors, i * 3, dither); continue; }
+        if (fighting) { queue.late(mesh); waits = true; if (steps[1]) boxes.put(steps[1], matrices, i * 16, offset, colors, i * 3, dither, mesh.name); continue; }
         build(mesh);
       }
       if (crowd.waited && !mesh.userData.make) crowds.settle(crowd);
-      if (far) boxes.put(far, matrices, i * 16, offset, colors, i * 3, dither); else pick(crowd, i);
+      if (far) boxes.put(far, matrices, i * 16, offset, colors, i * 3, dither, mesh.name); else pick(crowd, i);
     }
   }
 

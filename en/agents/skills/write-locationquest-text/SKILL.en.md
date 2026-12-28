@@ -14,6 +14,22 @@ Read the latest user instructions, the requested source text, and the canonical 
 
 For reports, proposals, final agent reports, and work records, also follow the format in [write-locationquest-report](../write-locationquest-report/SKILL.en.md). For quotes, also use [write-locationquest-quote](../write-locationquest-quote/SKILL.en.md). See [Banned phrases and rewrites](references/banned-phrases.en.md) for the list and examples.
 
+## GitHub documentation
+
+- Start the README with what players can do and how to open it. For installation, give the starting environment, dependencies, commands, and expected results. Check paths and command options against the code. When reporting an installation test, name the version and environment you actually used.
+- Explain features through play and implementation. Describe the design choice, distinguish requested conditions from implementation values, and give the observed result. Link to the governing specification for internal constraints. Use ordinary feature names and describe the visible action in titles and captions.
+- For tests, record the version, device, environment, conditions, subject, measurement, threshold, and result. Attribute browser tests, simulators, physical devices, production results, and player observations to their sources. Date implementation, deployment, and verification separately.
+- Search linked documents, translations, captions, published reports, and downloads for the same editorial issue. Read every flagged sentence in context. Keep stable URLs, anchors, images, quotations, and links to downloads. Check that installation links and access terms match what has been published.
+- Captions describe the place, vehicle, action, or visible change. Keep capture dates and any needed source hashes or timecodes with the evidence.
+
+## Speaker and source text
+
+In a developer introduction or retrospective, “I” is the person who conceived and played LocationQuest. Attribute investigation, implementation, captures, and measurements to the person or agent who performed them. Use the feature as the subject of feature descriptions, and the reader’s action in installation steps. Use the developer’s own LocationQuest account for motives and interview answers.
+
+Match speaker, facts, figures, version, dates, and completion status across languages. Check titles, text, tables, captions, search descriptions, and downloads. Preserve the Daeheung-dong wording and sequence from 74b26890e.
+
+GitHub covers the motivation, features, installation, changes, verification, versions, and remaining work. SaaS Apps covers features and implementation. Mags uses the developer’s own experience and interview answers. Keep questions without a supplied answer in the interview outline. [SaaS writing materials](../../../sass/README.en.md)
+
 ## Plain language
 
 User instruction (2026-12-06): "No alien jargon only you understand." Use words the reader knows.
@@ -73,7 +89,7 @@ Answer the question in the first sentence. Add only the evidence the user needs 
 ## Self-review steps
 
 1. Check that the first sentence answers the question, states the current status, or tells the reader what to do.
-2. Run the checker. For a document, use `python3 verification/check_writing.py <파일>`. For a draft report, pipe it to `python3 verification/check_writing.py -` on standard input. With no arguments, the checker scans all canonical specs, guides, and UI copy. `npm run check:docs` runs the same check. Replace flagged wording with specific conditions, numbers, or actions, as shown in the [rewriting table](references/banned-phrases.en.md#rewrite-examples), or remove it.
+2. Run the checker. For a document, use `python3 verification/check_writing.py <파일>`. For a draft report, pipe it to `python3 verification/check_writing.py -` on standard input. `npm run check:docs` runs the checker’s [default scope](../../../verification/README.en.md#documentation-changes), including Korean public guides, specifications, production docs, research, and UI copy. Pass other files by name. Replace flagged wording with specific conditions, numbers, or actions, as shown in the [rewriting table](references/banned-phrases.en.md#rewrite-examples), or remove it.
 3. Read each sentence in full to catch what the checker misses. Look for internal terms, paths, hashes, and check names the reader won’t recognize, reworded copy that still talks about itself, overstated minor features, shifts in who performs the action, repeated conditions, neutral conclusions that gloss over disagreements, and endings that fall back on maxims or pledges. [What the checker misses](references/banned-phrases.en.md#what-checks-miss)
 4. Check numbers, quotes, button labels, completion status, and verification status against the original sources, code, and execution results.
 5. Reread the headings, body text, buttons, errors, tables, captions, and ending. Delete any sentence whose removal leaves the reader’s actions and decisions unchanged. Review related translations and release copy as far as the request covers them.

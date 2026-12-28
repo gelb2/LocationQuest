@@ -68,6 +68,7 @@ export class Node extends Target {
   append(...nodes) { this.put(this.children_.length, nodes); }
   replaceChildren(...nodes) { for (const one of [...this.children_]) one.remove(); this.append(...nodes); }
   remove() { if (this.parent) { this.parent.children_ = this.parent.children_.filter(one => one !== this); this.parent = undefined; } }
+  insertBefore(node, next) { this.put(next ? this.children_.indexOf(next) : this.children_.length, [node]); return node; }
   before(...nodes) { this.parent.put(this.parent.children_.indexOf(this), nodes); }
   after(...nodes) { this.parent.put(this.parent.children_.indexOf(this) + 1, nodes); }
   replaceWith(...nodes) { this.before(...nodes); this.remove(); }

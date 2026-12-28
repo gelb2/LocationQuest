@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 // 앞선 빌드와 견줄 때는 LQ_CHEAT_BUILD 로 그 빌드의 폴더를 준다.
 export const built = resolve(process.env.LQ_CHEAT_BUILD ?? join(root, '.local-data/cheat-build'));
 export const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-export const battlePath = '/game-map/index.html?city=seoul&view=3d&battle=1&light=day';
+const homePath = '/game-map/home.html';
 
 /** 지도는 치트 빌드(`from`)에서, 소리는 게임 모드의 원본 폴더에서 읽는다. */
 export function fileFor(url, from = built) {
@@ -38,7 +38,8 @@ export function visitorAnswer(path) {
 export async function serveCheat({ port = 0, host = '127.0.0.1', from = built } = {}) {
   if (!existsSync(join(from, 'game-map/index.html'))) throw new Error('치트 빌드가 없습니다. 먼저 npm run build:cheat 를 실행하세요.');
   const server = createServer((request, response) => {
-    if (request.url === '/') return response.writeHead(302, { Location: battlePath }).end();
+    // 주소에 적은 debug, seed 는 첫 화면까지 들고 간다.
+    if (/^\/(?:\?|$)/.test(request.url)) return response.writeHead(302, { Location: homePath + request.url.slice(1) }).end();
     const said = visitorAnswer(request.url);
     if (said) return response.writeHead(200, { 'Content-Type': 'application/json' }).end(said);
     const file = fileFor(request.url, from);

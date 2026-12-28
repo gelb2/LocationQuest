@@ -14,6 +14,7 @@ import { boxMarks, boxTones, farBoxes, plainTone } from './far-boxes.js';
 import { boxPaint } from './far-box-paint.js';
 import { unpackBoxes } from './far-box-file.js';
 import { groundSquares, heightLots, squareSpans } from './far-ground-grid.js';
+import { farGroundRoads } from './far-ground-roads.js';
 import { farRidges, ridgeReach } from './far-ridges.js';
 import { groundPaint, sink } from './far-shaders.js';
 import { groundLap, standRing } from './stand-ring.js';
@@ -119,7 +120,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   // 그림의 물이 가까운 물과 함께 바뀌도록 같은 빛을 받는다.
   const water = { color: { value: new THREE.Color() }, sun: { value: new THREE.Vector3(0, 1, 0) }, sunColor: { value: new THREE.Color() }, skyTop: { value: new THREE.Color() },
     skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, waterDusk: { value: 0 }, softDusk: { value: false } };
-  const material = groundPaint(map, uniforms, han, water);
+  const roads = farGroundRoads(), material = groundPaint(map, uniforms, han, water, roads.uniforms);
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
   const squares = geometry.index.array.slice(), drawnFor = {}, spans = geometry.userData.spans = Object.assign(squareSpans(cells), { room: hold / 2 });
   // 격자는 보는 지점을 따라다니고 높이는 셰이더가 정한다. 공이 격자와 가장 높은 산까지 담는다.
@@ -148,7 +149,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
 
   // 창 그림을 함께 읽을 벽이 없는 지도(광주)는 네 배 작은 것을 굽는다. 상자는 가까이 오지 않는다.
   const ownCards = cards ? undefined : wallCards(anisotropy, 128), paints = [false, true].map(split => boxPaint(uniforms, cards ?? ownCards, split));
-  const standing = farBoxes(meta, boxes, [east0, north0], models, { veil: cells * pitch / 2, land, paint: paints[0], edgePaint: paints[1], uniforms }), marks = boxMarks(standing, uniforms.farCellSize.value);
+  const standing = farBoxes(meta, boxes, [east0, north0], models, { veil: cells * pitch / 2, land, paint: paints[0], edgePaint: paints[1], uniforms }), hide = boxMarks(standing, uniforms.farCellSize.value);
   const ridges = farRidges(map, uniforms, { heights: tenths, size, pitch, west: first.x, north: first.y, edge: 20, sink }, lots);
   for (const ridge of ridges.meshes) ridge.layers.set(detailLayer);
 
@@ -158,7 +159,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   group.add(mesh, ...standing.meshes, ...ridges.meshes, edge.mesh);
   group.visible = false;
   const follows = {};
-  let dusk = 0;
+  let dusk = 0, opened;
 
   return {
     mesh: group,
@@ -166,8 +167,11 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     reach: cells * pitch / 2,
     /** How far from the eye the farthest ridge is drawn, after it is drawn nearer along its sight line. */
     ridgeReach,
-    /** 조각이 따로 그리거나 무너진 건물의 상자를 숨긴다(far-boxes.js `boxMarks`). */
-    marks,
+    /** 조각이 따로 그리거나 무너진 건물의 상자를 숨긴다(far-boxes.js `boxMarks`). 이어지는 `update` 가 같은 조각들의 길을 덧칠한다. */
+    marks(tiles, down) {
+      opened = tiles;
+      hide(tiles, down);
+    },
     /** Drawn past `inner` metres of the aim and where a tile is not built yet (`cells`, whose north-west corner is at `corner`), out to `outer` metres.
      * On the ground the ring around the camera (stand-ring.js) takes the place of `inner`. The grid's nodes stay on the heights' nodes. */
     update(camera, target, { inner, outer = 1e9, cells, corner, size, shown, ridges: ends = 0, seconds = 0, battle = false }) {
@@ -196,6 +200,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniforms.farCells.value = cells;
       uniforms.farCellCorner.value.set(...corner);
       uniforms.farCellSize.value = size;
+      roads.follow(opened, cells, corner, size, standRing.value.y > 0);
     },
     light(profile) {
       lightWater(water, profile, Boolean(han));
@@ -203,7 +208,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       dusk = profile.waterDusk ?? 0;
     },
     dispose() {
-      for (const item of [geometry, edge.mesh.geometry, material, standing.geometry, ...paints, ...ownCards ? [ownCards] : [], field, map, ridges]) item.dispose();
+      for (const item of [geometry, edge.mesh.geometry, material, standing.geometry, ...paints, ...ownCards ? [ownCards] : [], field, map, roads, ridges]) item.dispose();
+      opened = undefined;
       picture.close?.();
     },
   };

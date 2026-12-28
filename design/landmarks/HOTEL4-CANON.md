@@ -2,7 +2,7 @@
 
 [정본](../../CANONICAL.md#문서-등급) · [PRD LQ-05](../../PRD.md#첫-시험-범위) · [명소 모형 제작 순서](../../game-map/tools/factory/models/README.md)
 
-2026-12-27. [호텔업 등급 명단](https://www.hotelrating.or.kr/hotel)의 서울 4성급 55곳을 다룬다. 서울드래곤시티의 이비스 스타일은 같은 단지의 5성급 호텔과 한 모형으로 세운다.
+2026-12-27 서울 4성급 호텔 55곳을 확인했다. [호텔업 등급 명단](https://www.hotelrating.or.kr/hotel) 서울드래곤시티의 이비스 스타일은 같은 단지의 5성급 호텔과 한 모형으로 세운다.
 
 ## 치수와 사진
 

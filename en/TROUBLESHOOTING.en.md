@@ -2,9 +2,17 @@
 
 [안내](../CANONICAL.md#문서-등급) · [PRD](../PRD.md) · English translation · [한국어 원문](../TROUBLESHOOTING.md)
 
-Failures from the Seoul 3D map and the ARGOS battle mode, built with three.js 0.187. Each entry gives the symptom, the cause, the fix, and how to check it again. Numbers carry the device and conditions they were measured under. "WebKit with iPhone 15 settings" means Playwright WebKit on a Mac given the screen conditions of an iPhone 15, as distinct from a physical phone.
+Find the issue under [Symptoms](#find-by-symptom) to see what caused it and what changed. Run commands from the repository root. Each browser check lists its URL and arguments near the top of the script.
+
+“WebKit with iPhone 15 settings” refers to measurements taken in Playwright WebKit on a Mac with the iPhone 15 screen settings. Phone measurements identify the physical device and iOS version.
 
 Commands run from the repository root. `node --test <file>` runs as written; addresses and arguments for browser checks are in the header comment of each script.
+
+## Mode entry and recovery
+
+In the development build, opening a battle URL or navigating Back or Forward can show the home screen. Choose a city and press Explore or Deploy ARGOS. Exit to the home screen from the upper right in either 2D or 3D exploration, or from the battle pause screen. In Seoul, confirm the exit in the debrief. If battle debris appears in exploration, compare the same site before battle and after exiting. A new sortie continues the ongoing battle. A battle that closed unexpectedly can resume through Deploy ARGOS in the same tab with the same city selected. [Mode entry](design/UI-CANON.en.md#choosing-a-city-on-the-home-screen) · [Browser history](../game-map/src/mapped/mode-history.js)
+
+The 3D map prepares ads by default in Seoul and Gwangju. Gwangju uses aerial ads and trucks without Seoul’s digital screen sites or buses. Check for aircraft with a perspective camera and Reduce Motion turned off. The map opens even if advertising fails to prepare or reaches the 30-second limit. [Map ads](SKY-ADS-CANON.en.md)
 
 ## Find by symptom
 
@@ -311,6 +319,8 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 ### Leaving battle for exploration falls back into battle
 
+This issue describes the flow before mode separation. [Current behavior](#mode-entry-and-recovery)
+
 - **Symptom:** Leaving from the debrief panel shows the "finishing graphics" notice and then returns to battle. Pressing again sometimes works. In headless WebKit on a Mac (1000×640), three of nine attempts fell back, after 14.3, 22.0 and 15.5 seconds. Real devices and Chrome were not checked.
 - **Error:** `TypeError: null is not an object (evaluating 'r.byteLength')`. In an unminified build it reads `array.byteLength`, thrown in three's `createBuffer`.
 - **Cause:** Before leaving, the map first lists the objects exploration will show, then draws them ahead of time over many frames. Battle keeps driving meanwhile and closes the map tiles it has passed. A closed tile's geometry has lost its GPU copy, and its arrays were emptied after the first upload. Drawing that geometry from the list uploaded an empty array again and threw. In a diagnostic build, a rail bed had its arrays emptied 12.0 seconds into preparation and threw at 20.7 seconds.
@@ -321,6 +331,8 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Check again:** `node --test game-map/src/warm-turns.test.js`.
 
 ### Going back after leaving a battle by its button starts that battle again
+
+This issue describes the flow before mode separation. [Current behavior](#mode-entry-and-recovery)
 
 - **Symptom:** After leaving a battle with the `서울 탐색` (explore Seoul) button, the browser's back button opens the battle that was just left, from the start. Production v1.0.62 does the same.
 - **Cause:** Leaving added an exploration entry to the browser history. The battle address stayed in the entry right before it, and back opened that address.
@@ -550,6 +562,8 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Check again:** `node --test game-map/src/old-town-worker.test.js game-map/src/jongno-landmarks.test.js`.
 
 ### A battle opened by address closes immediately
+
+This issue describes the flow before mode separation. [Current behavior](#mode-entry-and-recovery)
 
 - **Symptom:** Opening the battle address directly closes the screen at once, while the deploy button on the first screen works.
 - **Cause:** The occlusion shader code was inserted twice into the same material. Patched materials were recognized only by the end of `customProgramCacheKey` (`endsWith`), missing copies with distance and snow code appended. 13 shaders failed to compile.
@@ -1506,6 +1520,8 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 
 ### A freshly launched home screen app skips the first screen and starts a battle
 
+This issue describes the flow before mode separation. [Current behavior](#mode-entry-and-recovery)
+
 - **Symptom:** Launching the app goes straight into the saved battle instead of the screen with `서울 탐색` (explore Seoul) and `ARGOS 투입` (deploy ARGOS).
 - **Cause:** The fix above resumed any saved battle on every launch. It did not separate a page that was closed and reopened from an app launched anew, and its test recorded the wrong behavior as correct.
 - **Fix:** Check the mark in tab storage, which is empty after a fresh launch, and resume only when the page reopened while the app stayed alive ([kept battle](../game-map/src/battle/on-page/kept.js)). The deployment screen's `이어서` (continue) resumes the previous route.
@@ -2145,7 +2161,7 @@ Measurement errors that overturned conclusions.
 - **Symptom:** Several runs measured frames with no frame rate shown on screen. Nobody could compare the number on screen with the result, so those values were discarded on 2026-12-28.
 - **Cause:** The game's FPS display starts off. The scripts that open a battle and time its frames did not turn it on, and nothing checked whether it was off.
 - **Fix:** The cheat build turns the display on when a battle opens ([PR #984](https://github.com/gelb2/LocationQuest/pull/984)). Scripts that open other builds turn on `lq-battle-fps` before the game starts ([`3e4a65970`](https://github.com/gelb2/LocationQuest/commit/3e4a65970), [PR #994](https://github.com/gelb2/LocationQuest/pull/994)).
-- **Guard:** A [shared check](../verification/fps-meter.mjs) looks at the display before and after measuring and drops the run from results and averages if it is off. A [test](../verification/fps-meter.test.mjs) finds new measuring scripts that do not turn it on and fails. Do not compare draw calls counted with the display on directly with older tables counted without it.
+- **Guard:** A [shared check](../verification/fps-meter.mjs) looks at the display before and after measuring and drops the run from results and averages if it is off. A [test](../verification/fps-meter.test.mjs) finds new measuring scripts that do not turn it on and fails. When comparing draw calls, use runs with the FPS overlay in the same state.
 - **Check again:** `node --test verification/fps-meter.test.mjs`
 
 ### Fixes without a budget per item, and no verdict while waiting for physical phones
@@ -2154,7 +2170,7 @@ Measurement errors that overturned conclusions.
 - **Cause:**
   1. There was a minimum frame rate but no limit per item. New models and effects each added time, and no limit in ms stopped them.
   2. Only the folder layout and the cheat app were taken from HeavyMach 1, not its measuring procedure. HeavyMach 1 runs Instruments on the simulator and judges by a budget of 16.67 ms per frame. The user had asked several times to follow HeavyMach 1's procedure, and the missing part was not reported.
-  3. Only values from physical phones counted. They were not converted from the CPU and GPU performance of each device.
+  3. The previous release check took measurements directly from physical phones. It still required a result for the Galaxy after that device was dropped from testing.
 - **Fix:** A [budget per item and simulator rounds](design/RENDERING-STRATEGY-CANON.en.md#performance-budget-and-simulator-rounds) are now set ([PR #1009](https://github.com/gelb2/LocationQuest/pull/1009), [PR #1010](https://github.com/gelb2/LocationQuest/pull/1010)). The same section lists each [difference from HeavyMach 1](design/RENDERING-STRATEGY-CANON.en.md#compared-with-heavymach-1).
 - **Guard:** `ios/scripts/round.mjs` puts the items over budget and the phases over the pass line at the top, with their ms, and ends in failure. The [release gate](../verification/test-gate/gate.mjs) reads this result. An unmeasured cell does not count as a pass.
 - **Check again:** `node --test verification/test-gate/*.test.mjs ios/tests/*.test.mjs`. The stored 39.9 ms record must fail, with the items over budget listed from the largest.

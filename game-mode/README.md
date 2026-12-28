@@ -2,7 +2,9 @@
 
 [안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md) · [지도 전투 정본](../design/BATTLE-CANON.md) · [게임 모드 계획](../records/GAME-MODE-PLAN-20261219.md)
 
-사용자가 Gemini와 만든 HT-03 3연장 초중전차 시안(원본 [`ht_03_3_3d.html`](../references/Gemini/ht_03_3_3d.html), three.js r128 한 파일)을 모듈로 나눠 프로젝트의 three 0.187 에서 돌린다. `npm run build:game-mode` 가 `public/game-mode/` 로 내보내고 `npm run build`와 운영 빌드(`npm run build:cloudflare`)가 함께 만든다. 운영 주소는 `/game-mode` 다. 원본 파일은 고치지 않는다.
+전차만 조작해 보려면 `/game-mode`를, 도시에서 싸우려면 [지도 전투](#지도-전투)를 연다. 전차 시안은 사용자가 Gemini와 만든 HT-03 3연장 초중전차다. 이 저장소의 모듈판은 three.js 0.187로 실행하고, 받은 원본은 three.js r128 파일 그대로 보관한다. [전차 시안 원본](../references/Gemini/ht_03_3_3d.html)
+
+`npm run build:game-mode`는 `public/game-mode/`에 만든다. `npm run build`와 `npm run build:cloudflare`도 이 빌드를 함께 만든다. 명령은 저장소 최상위에서 실행한다.
 
 ```sh
 npm run build:game-mode
@@ -23,7 +25,7 @@ npm run build && npm run start -- --port 43960   # /game-mode 로 연다
 | `src/textures/` | 장갑의 색·법선·거칠기 텍스처 |
 | `src/world/` | 지형, 건물·랜드마크와 4가지 붕괴, 배치 |
 | `src/audio/` | 원본 합성음(`synth.js`), 소리 파일 모음(`library.js`), 진입점(`index.js`) |
-| `src/input/` | 마우스(`pointer.js`), 키보드(`keyboard.js`), 입력 방식 판별(`mode.js`), 터치(`touch.js`) |
+| `src/input/` | 마우스(`pointer.js`), 키보드(`keyboard.js`), 앱이 알리는 외장 키(`hardware-keys.js`)와 그 키의 기본 동작(`key-defaults.js`), 글자 칸 판별(`typing.js`), 키보드와 스틱이 함께 쓰는 주행 방향(`drive-keys.js`), 입력 방식 판별(`mode.js`), 터치(`touch.js`) |
 | `src/ui/` | 패널 버튼·슬라이더, 시험실(`lab.js`) |
 | `src/field/hook.js` | 지도 전투(`game-map/src/battle`)와 만나는 자리 |
 | `src/compat/three.js` | r128 과 같은 그림을 내기 위한 three 0.187 맞춤 |
@@ -239,11 +241,11 @@ node game-mode/tools/unit-factory/shades/own.mjs tank escort       # 내 전차,
 
 ## 지도 전투
 
-모든 기기가 [첫 화면](../design/UI-CANON.md#서비스-화면)의 로딩에서 서울 지도와 작전 지도, 기본 경로, 전투 모형과 효과음을 [준비한다](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김). 로딩을 마치면 `서울 탐색`과 `ARGOS 투입`을 고를 수 있다. 데이터 절약이나 움직임 줄이기를 켜면 서울 상공의 정지 그림을 유지한다.
+모든 기기가 [첫 화면](../design/UI-CANON.md#서비스-화면)의 로딩에서 서울 지도와 작전 지도, 기본 경로, 전투 모형과 효과음을 [준비한다](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김). 로딩을 마치면 도시를 고르고 `둘러보기`나 `아르고스 투입`을 누른다. 데이터 절약이나 움직임 줄이기를 켜면 서울 상공의 정지 그림을 유지한다.
 
-효과음 파일은 로딩 중에 재생할 수 있게 변환한다. 첫 터치나 키 입력으로 오디오 장치를 켠다. `서울 탐색`을 고르면 하강을 마친 뒤 [지도 배경음](../design/UI-CANON.md#소리와-진동)을 재생한다.
+효과음 파일은 로딩 중에 재생할 수 있게 변환한다. 첫 터치나 키 입력으로 오디오 장치를 켠다. `둘러보기`을 고르면 하강을 마친 뒤 [지도 배경음](../design/UI-CANON.md#소리와-진동)을 재생한다.
 
-탐색 지도 주소를 직접 열어도 로딩에서 전투까지 준비한다. 데이터 절약을 켠 기기도 같다([메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)). 전투 주소 `/game-map/index.html?city=gwangju&view=3d&battle=1`을 직접 열면 광주에서 첫 무리부터 준비한다. `city=seoul`로 바꾸면 서울에서 시작한다.
+지도나 전투 주소를 직접 열면 첫 화면이 나온다. 서울에서는 `아르고스 투입`을 누르고 작전과 출발 지점을 고른다. 광주에서는 같은 단추로 광주 전투를 시작한다.
 
 전투는 지도(`game-map/src/world-real`)의 장면, 960m 조각, 지형, 건물, 나무, 물, 다리, 도로, 해, 그림자, 하늘과 시간대를 그대로 쓴다. 이 폴더에서 탱크·무기·효과·적·소리·조작을 더한다. 도시 안에서는 조각을 넘나들며 달린다. 목적지까지 길을 잇지 못하면 가까운 도로로 먼저 이동하고 길을 다시 찾는다.
 
@@ -262,7 +264,7 @@ node game-mode/tools/unit-factory/shades/own.mjs tank escort       # 내 전차,
 
 - **로그와 음악.** 왼쪽 위 로그는 데스크톱에서 화면 너비의 42%와 440px 중 작은 너비에 최대 18줄을 쓴다. 휴대전화에서는 화면 너비의 31%(높이 376px 미만은 24%)에 10px 글자로 4줄까지 쓴다. 음악과 시각은 데스크톱에서 키 안내 바로 위, 태블릿 터치 화면에서 조종 원판 오른쪽에 둔다. 휴대전화와 태블릿의 자리와 여는 방식은 [카메라와 화면](../design/BATTLE-CANON.md#카메라와-화면)을 따른다.
 
-- **모드 전환.** 탐색에서는 오른쪽 위 `ARGOS 투입`으로 전투에 들어가고, 전투에서는 [멈춤 화면](../design/BATTLE-CANON.md#멈춤과-음량)의 `자유모드로 둘러보기`로 나온다. [화면 배치와 전환](../design/UI-CANON.md#화면-배치).
+- **메인화면으로 나가기.** 2D와 3D 둘러보기에서는 오른쪽 위 단추로, 전투에서는 [멈춤 화면](../design/BATTLE-CANON.md#멈춤과-음량)에서 첫 화면으로 나온다. 다른 모드는 [첫 화면의 두 단추](../design/UI-CANON.md#화면-배치)로 시작한다.
 - **늘 쓰는 것.** WASD·방향키 또는 왼쪽 조종 원판으로 주행한다. Space는 주포, Q는 미사일, R은 표적 전환 신호를 보낸다. 터치에서는 오른쪽 단추를 쓴다. 두 손가락으로 확대·축소한다.
 - **명령.** Tab을 누르거나 터치 화면의 명령 단추를 짚으면 메뉴가 열린다. 손을 뗀 뒤 방향키·WASD 또는 화면의 칸으로 고른다. Tab, Esc 또는 메뉴 밖을 눌러 닫는다. Esc와 화면의 `멈춤` 단추는 [전투를 멈춘다](../design/BATTLE-CANON.md#멈춤과-음량). Tab을 누른 채 방향을 두 번 입력해도 된다. 터치에서는 명령 단추를 짚은 채 한 방향으로 48px 넘게 민 뒤 잠깐 멈추거나 방향을 바꿔 다시 민다. 한 번에 길게 밀면 첫 방향만 고른다. 칸을 눌러 화면이 바뀐 뒤 0.35초 안의 누름은 받지 않는다. 첫 방향은 목적지(↑), 조종(↓), 시점(←), 사격(→)이다. 조종에서 자동(↑), 직접(↓), 도시 복구(→)를 고른다. 도시 복구는 시험실과 같은 동작으로 건물, 다리, 거리 시설을 되돌린다. 메뉴가 닫혀 있을 때 Esc를 누르면 조종 메뉴가 열리고 선택하거나 닫을 때까지 전투를 멈춘다. 직접 조종은 선택을 저장한다. [명령 메뉴 정본](../design/BATTLE-CANON.md#명령-메뉴).
 - **무장고.** 작전 지도의 `무장고` 탭이나 멈춤 화면의 `무장고` 단추로 연다. 전차 화면을 끌어 돌리고 휠·두 손가락으로 확대하며, 자리를 고른 뒤 부포를 `장착`·`해제`·`구매`하고 그 자리의 교전 규칙을 지상·공중·양용으로 고른다. Esc나 ×로 닫는다. 6연장 로켓은 부포 가운데 가장 먼 260m까지 쏘고, 여섯 발을 쏜 뒤 0.25초 만에 다시 여섯 발을 쏜다(2026-12-27 사용자 지시). [무장고 정본](../design/BATTLE-CANON.md#무장고) · [화면](../game-map/src/battle/armory.js) · [무기 목록](src/weapons/catalog.js)

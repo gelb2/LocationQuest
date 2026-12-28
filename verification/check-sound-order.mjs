@@ -5,6 +5,7 @@
 // 사용: LOCATIONQUEST_MAP_URL=http://127.0.0.1:<포트>/game-map/index.html node verification/check-sound-order.mjs
 import assert from 'node:assert/strict';
 import { launchBrowser } from './browser.mjs';
+import { chooseBattle, daylight, goHome, homePage, inspectChosenBattle, openHome, openPlace, turnClock } from './mode-entry.mjs';
 
 const map = process.env.LOCATIONQUEST_MAP_URL;
 assert.ok(map, 'LOCATIONQUEST_MAP_URL에 지도 주소를 적습니다');
@@ -14,20 +15,21 @@ const step = async (name, run) => {
   try { console.log('통과', name, JSON.stringify(await run())); }
   catch (error) { failed.push(name); console.log('실패', name, error.message.slice(0, 400)); }
 };
-const open = async query => {
+const origin = new URL(map).origin;
+const open = async enter => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'ko-KR' });
   await context.addInitScript(() => { window.cues = []; addEventListener('lq:cue', event => window.cues.push(event.detail)); });
   const page = await context.newPage();
   page.setDefaultTimeout(10000);
   page.on('pageerror', error => { failed.push('화면 오류'); console.log('화면 오류', error.message.slice(0, 300)); });
-  await page.goto(map + query, { waitUntil: 'domcontentloaded' });
+  await enter(page);
   return page;
 };
 const ambience = (page, region) => page.waitForFunction(region => window.cues.findLast(cue => cue.cue === 'ambience')?.region === region, region);
 
 try {
   // 3D 지도는 페이지를 새로 열지 않고 구역을 옮긴다. 2D 지도는 새로 연다.
-  const page = await open('?region=gyeongan&view=3d&light=day');
+  const page = await open(page => openPlace(page, origin, 'city=gwangju&region=gyeongan&view=3d&light=day'));
   await page.waitForFunction(() => document.getElementById('scene')?.dataset.mode === '3d' && document.getElementById('overlay').hidden, null, { timeout: 60000 });
   await page.mouse.click(640, 360);
   await step('구역을 옮긴 뒤 배경음', async () => {
@@ -57,9 +59,21 @@ try {
     await page.waitForFunction(count => window.cues.slice(count).some(cue => cue.cue === 'ambience'), count);
     return { 끈뒤: before, 켠뒤: '배경음 다시 남' };
   });
+  await step('메인화면으로 나가기', async () => {
+    // 소리 창과 장소 판을 닫고 나간다.
+    for (const close of ['#map-sound header button', '.place-close']) if (await page.locator(close).isVisible()) await page.locator(close).click();
+    await page.mouse.move(640, 360);
+    await goHome(page);
+    return page.url();
+  });
   await page.context().close();
 
-  const battle = await open('?city=gwangju&view=3d&battle=1&debug&light=day&seed=2');
+  const battle = await open(async page => {
+    await inspectChosenBattle(page);
+    await openHome(page, origin, 'debug&seed=2', { path: homePage });
+    await chooseBattle(page, { city: 'gwangju' });
+    await turnClock(page, daylight);
+  });
   await battle.waitForFunction(() => window.__battle?.field.ready && window.__battle.field.clock > 1 && document.getElementById('overlay').hidden, null, { timeout: 90000 });
   await battle.keyboard.press('KeyW');
   await step('호위전차와 함께 쏠 때 내 기관총', async () => {
@@ -109,5 +123,5 @@ try {
 } finally {
   await browser.close();
 }
-console.log(failed.length ? '실패한 확인: ' + failed.join(', ') : '네 가지 모두 통과');
+console.log(failed.length ? '실패한 확인: ' + failed.join(', ') : '소리 네 가지와 나가기 모두 통과');
 process.exitCode = failed.length ? 1 : 0;

@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { webkit } from 'playwright-core';
 import { launchGameChrome } from './cheat/chrome.mjs';
 import { nativeFrame } from './cheat/native-frame.mjs';
+import { checkHomeAddress, chooseExplore, goHome, homeReady } from './mode-entry.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 
 const [origin, out, engine, ...flags] = process.argv.slice(2);
@@ -69,8 +70,8 @@ async function ready() {
   const mb = info.loaded[0][1];
   assert.ok(Number.isSafeInteger(mb) && mb > 0, '지도 용량 누락');
   assert.deepEqual(info.loaded, [[mb, mb], [32, 32], [effects, effects]]);
-  assert.match(info.text, /서울 탐색/);
-  assert.match(info.text, /ARGOS 투입/);
+  assert.match(info.text, /둘러보기/);
+  assert.match(info.text, /아르고스 투입/);
   const end = info.marks['첫 화면 준비 완료'];
   assert.equal(info.previews?.length, 3);
   assert.ok(info.previews.every((at, i) => at > (info.previews[i - 1] ?? 0) &&
@@ -98,6 +99,21 @@ async function returnHome() {
     const node = document.getElementById('boot');
     return node.hasAttribute('data-live') && !node.hasAttribute('data-loading') && getComputedStyle(node.querySelector('#boot-poster')).visibility === 'hidden';
   }, null, { timeout: 15000 });
+}
+/** 첫 화면에서 앞으로 가도 둘러보기가 되살아나지 않는다. 주소도 첫 화면으로 남고, `둘러보기`를 눌러야 세워 둔 지도로 들어간다. */
+async function refuseForward() {
+  await page.goForward({ waitUntil: 'commit' });
+  await page.waitForFunction(() => !new URLSearchParams(location.search).has('city'), null, { timeout: 15000 });
+  await page.waitForTimeout(500);
+  await homeReady(page);
+  checkHomeAddress(page.url());
+  await chooseExplore(page);
+  assert.ok(await page.evaluate(() => window.firstMap === document.querySelector('#scene canvas')), '둘러보기가 지도를 새로 만들었다');
+}
+async function open2D() {
+  await page.mouse.move(100, 100);
+  await page.getByRole('button', { name: '2D 환경', exact: true }).click();
+  await page.locator('#scene[data-mode="2d"]').waitFor({ state: 'attached', timeout: 90000 });
 }
 async function home() {
   await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
@@ -311,9 +327,7 @@ try {
       await returnHome();
       release();
       assert.ok((await request.response())?.ok());
-      await page.goForward({ waitUntil: 'commit' });
-      await page.locator('#boot').waitFor({ state: 'hidden' });
-      await page.locator('#scene[data-mode="3d"]').waitFor({ state: 'attached' });
+      await refuseForward();
       assert.equal(await page.locator('#overlay:visible').count(), 0);
       report.interrupted2D = true;
     } finally {
@@ -323,17 +337,19 @@ try {
   }
   report.stage = '탐색에서 2D 열기';
   await save();
-  await page.mouse.move(100, 100);
-  await page.getByRole('button', { name: '2D 환경', exact: true }).click();
-  await page.locator('#scene[data-mode="2d"]').waitFor({ state: 'attached', timeout: 90000 });
+  await open2D();
   report.stage = '2D에서 첫 화면으로 복귀';
   await save();
   await returnHome();
   await capture('재진입');
-  report.stage = '첫 화면에서 2D로 복귀';
-  await page.goForward({ waitUntil: 'commit' });
-  await page.locator('#boot').waitFor({ state: 'hidden' });
-  await page.locator('#scene[data-mode="2d"]').waitFor({ state: 'attached', timeout: 90000 });
+  report.stage = '앞으로 가기를 거부한 뒤 둘러보기에서 2D로 복귀';
+  await save();
+  await refuseForward();
+  await open2D();
+  report.stage = '2D에서 메인화면으로 나가기';
+  await save();
+  await goHome(page);
+  assert.ok(await page.evaluate(() => document.querySelector('#boot').hasAttribute('data-rest') && window.firstMap === document.querySelector('#scene canvas')), '나가기 단추가 세워 둔 지도를 쓰지 않았다');
   assert.deepEqual(report.errors, []);
   report.passed = true;
 } catch (error) {

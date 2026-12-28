@@ -2,7 +2,7 @@
 
 [안내](../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../PRD.md) · 정본: [약식 FSD와 의존성](../../WEB-ARCHITECTURE-CANON.md#약식-fsd와-의존성)
 
-페이지와 Route Handler는 요청을 확인하고 기능의 `web.server.ts`를 호출해 화면이나 HTTP 응답을 만든다. 규칙은 아래 정본에 있다.
+페이지와 Route Handler는 요청을 받은 뒤 기능의 `web.server.ts`를 호출해 화면이나 HTTP 응답을 만든다. 파일을 고칠 때는 경로에 연결된 정본에서 처리 조건을 확인한다.
 
 | 경로 | 담당 정본 |
 | --- | --- |

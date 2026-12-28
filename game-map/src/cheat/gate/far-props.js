@@ -7,7 +7,7 @@ import { atEnd, folded, fromTank, tankAt } from './repaint.js';
 const half = detailReach / 2, step = 4;
 /** 작은 부품의 종류(parts/kinds.js). 지붕과 이름 있는 건물, 먼 땅도 같은 층에 있지만 저마다 다른 거리를 쓴다. */
 const small = new Set(['props', 'signs', 'cars', 'walls', 'bridges', 'roads', 'rails']);
-/** 벽 물건(makePropBatch)은 스스로 105m까지만 담고, 1km 넘게 보이는 명소는 늘 그린다. */
+/** 벽 물건(makePropBatch)은 스스로 105m까지만 담고, 먼 상자 묶음은 box-rows.js 가 상자마다 뺀다. 1km 넘게 보이는 명소는 늘 그린다. */
 const ours = (object, kindOf) => object.layers.mask === 1 << detailLayer && !object.userData.reserved && !(object.userData.range?.[1] > 1000) && small.has(kindOf(object));
 
 /** 여럿 세운 모형은 꼭짓점에서 접는다. */

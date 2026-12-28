@@ -1,10 +1,11 @@
 // 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 // node verification/check-launch-ready.mjs <로컬 주소, 모든 길은 빌드 폴더> <기록 폴더> <chrome|webkit> <phone|desktop> [짧은 길|중간 길|긴 길|자동 출발|바로 열기|무너진 채 다시 열기|모든 길] [첫 화면|탐색|첫 화면에서 탐색|2D 주소|길 이름]
 // 첫 화면의 로딩이 끝난 뒤 투입과 출발을 눌러 전투까지 간다. 로딩 막이 다시 뜨거나, 모형·효과음·스크립트나 출발지의 지도 조각을 새로 받으면 실패한다.
-// `바로 열기`는 전투 주소로 연다. 두 길 모두 전차 둘레의 고운 평면도를 로딩에서 올렸는지도 본다. `무너진 채 다시 열기`는 건물 셋이 무너진 저장을 남기고 전투 주소를 다시 연다(launch-ruins.mjs).
+// `바로 열기`는 전투 주소를 열면 첫 화면이 뜨는지 보고 거기서 투입한다. 두 길 모두 전차 둘레의 고운 평면도를 로딩에서 올렸는지도 본다. `무너진 채 다시 열기`는 건물 셋이 무너진 저장을 남기고 전투 주소를 다시 열어 첫 화면에서 잇는다(ruins-entry.mjs).
+// 지도에서 투입하는 길은 모두 `메인화면으로 나가기`로 첫 화면에 나온 뒤 `아르고스 투입`을 누른다(mode-entry.mjs).
 // `모든 길` 은 첫 화면·3D·2D·전투 주소에서 투입까지 가고, 나왔다가 다시 투입하고, 동네를 옮긴다(late-requests.mjs journeys). 뒤에 길 이름을 적으면 그 길만 돈다. 주소 대신 빌드 폴더를 적는다. 검사가 운영과 같은 캐시 규칙으로 서버를 열고(kept-build.mjs), 막이 걷힌 뒤 지도 조각 말고 본문을 내려받은 파일이 있으면 실패한다. 임시 창은 받은 파일을 남기지 않아 길마다 새 프로필로 연다.
-// 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 3D 주소로 바로 연 서울 탐색 지도에서 시작한다. 이때 막이 걷힌 뒤 투입을 누르기 전에 둘레의 조각이나 먼 땅을 새로 받아도 실패한다. 출발지 조각은 보던 자리와 달라 세지 않는다.
-// `첫 화면에서 탐색` 은 첫 화면의 서울 탐색으로 들어간 뒤, `2D 주소` 는 2D 주소로 열어 3D 단추를 누른 뒤 투입한다. `자동 출발` 은 작전 지도를 건드리지 않고 초읽기를 기다린다. 출발지를 다 지을 때까지 작전 화면에서 기다리므로 이때도 로딩 막이 뜨면 실패한다.
+// 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 구역이 적힌 3D 링크를 받아 첫 화면에서 둘러보기를 누른 서울 지도에서 시작한다. 이때 막이 걷힌 뒤 투입을 누르기 전에 둘레의 조각이나 먼 땅을 새로 받아도 실패한다. 출발지 조각은 보던 자리와 달라 세지 않는다.
+// `첫 화면에서 탐색` 은 첫 화면의 둘러보기로 들어간 뒤, `2D 주소` 는 2D 링크로 둘러보기를 열어 3D 단추를 누른 뒤 투입한다. `자동 출발` 은 작전 지도를 건드리지 않고 초읽기를 기다린다. 출발지를 다 지을 때까지 작전 화면에서 기다리므로 이때도 로딩 막이 뜨면 실패한다.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -15,8 +16,9 @@ import { installedChrome } from './browser.mjs';
 import { launchGameChrome } from './cheat/chrome.mjs';
 import { serveKept } from './kept-build.mjs';
 import { battleReadyAt, brokenShader } from './launch-health.mjs';
-import { reopenInRuins } from './launch-ruins.mjs';
 import { journeys, takeJourney } from './late-requests.mjs';
+import { battleReady, chooseBattle, exploreReady, goHome, homeReady, openHome, openPlace, refuseAddress } from './mode-entry.mjs';
+import { reopenInRuins } from './launch-ruins.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 import { skipOpening } from './skip-opening.mjs';
 
@@ -104,21 +106,24 @@ try {
   page.on('request', request => {
     const { protocol, pathname } = new URL(request.url());
     const tile = pathname.match(/\/(?:tiles|meshes)\/(-?\d+_-?\d+)/)?.[1];
+    // 새 페이지는 앞 페이지가 받은 조각을 들고 있지 않다.
+    if (request.isNavigationRequest()) flown.clear();
     if (!pressed) { if (tile) flown.add(tile); return; }
     // 누르기 전에 첫 화면의 비행이 요청한 조각의 건물 파일은 투입과 상관없다.
     if (pathname.includes('/meshes/') && flown.has(tile)) return;
     if (protocol.startsWith('http') && !pathname.startsWith('/api/')) report.fetched.push(pathname);
   });
   const plans = () => page.evaluate(() => performance.getEntriesByName('전투 평면도 준비 완료').map(({ startTime, detail }) => ({ at: Math.round(startTime), tiles: detail.tiles })));
-  const battleUrl = origin + '/game-map/index.html?debug&seed=2&city=seoul&view=3d&battle=1';
   if (route === '무너진 채 다시 열기') {
-    await reopenInRuins(page, report, battleUrl);
+    await reopenInRuins(page, report, origin);
     await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-전투.jpg`), type: 'jpeg', quality: 86 });
     report.passed = true;
   } else if (route === '바로 열기') {
-    await page.goto(battleUrl, { waitUntil: 'domcontentloaded' });
+    await refuseAddress(page, origin + '/game-map/index.html?debug&seed=2&city=seoul&view=3d&battle=1');
     // 전투의 첫 장면이 움직이기 시작한 때를 화면 시계로 적는다.
-    report.started = await page.waitForFunction(() => window.__battle?.field.clock > 0 && Math.round(performance.now()), null, { timeout: 120000, polling: 'raf' }).then(handle => handle.jsonValue());
+    await page.evaluate(() => { const look = () => { if (document.body.hasAttribute('data-battle') && window.__battle?.field.clock > 0) window.startedAt = Math.round(performance.now()); else requestAnimationFrame(look); }; look(); });
+    await chooseBattle(page, { wait: { timeout: 120000 } });
+    report.started = await page.waitForFunction(() => window.startedAt).then(handle => handle.jsonValue());
     report.plans = await plans();
     assert.deepEqual(report.errors, []);
     assert.ok(report.plans[0]?.tiles.length, '전투를 열기 전에 고운 평면도를 올리지 않았다');
@@ -133,7 +138,8 @@ try {
     assert.ok(report.battleReady, '막이 걷혔을 때 전투가 준비돼 있지 않았다');
   };
   if (direct) {
-    await page.goto(origin + '/?city=seoul&region=jongno&view=3d&debug&seed=2', { waitUntil: 'domcontentloaded' });
+    // 첫 화면을 연 페이지와 둘러보기의 페이지가 다르다. `liftedAt` 은 둘러보기의 페이지에서 다시 센다.
+    await openPlace(page, origin, 'city=seoul&region=jongno&view=3d&debug&seed=2');
     await page.waitForFunction(() => window.liftedAt, null, { timeout: 60000 });
     report.openedMs = await page.evaluate(() => Math.round(window.liftedAt));
     await prepared();
@@ -141,9 +147,7 @@ try {
     report.late = await page.evaluate(() => performance.getEntriesByType('resource').filter(({ startTime }) => startTime > window.liftedAt).map(({ name }) => new URL(name).pathname));
     assert.deepEqual(report.late.filter(path => !path.startsWith('/api/')), [], '탐색 지도의 막이 걷힌 뒤 새 파일을 받았다');
   } else if (home) {
-  await page.goto(origin + '/?debug&seed=2', { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => document.querySelector('#boot[data-error], #boot:not([data-loading]) [data-entry=battle]'), null, { timeout: 60000 });
-  assert.equal(await page.locator('#boot[data-error]').count(), 0, '첫 화면이 열리지 않았다');
+  await openHome(page, origin, 'debug&seed=2');
   report.prepared = await page.evaluate(() => performance.getEntriesByName('서울 진입 준비 완료').at(-1).detail.tiles);
   report.ready = await page.evaluate(() => Math.round(performance.getEntriesByName('서울 진입 준비 완료').at(-1).startTime));
   report.plans = await plans();
@@ -152,24 +156,24 @@ try {
   // 첫 화면의 비행이 다른 조각을 받는 동안에도 출발지가 남아 있어야 한다.
   await page.waitForTimeout(12000);
   }
-  // 막이 걷히고 고른 지도가 보일 때까지 기다린다. 쉬는 화면의 단추는 숨으므로 누르기 전에 화면을 건드린다.
-  const opened = mode => page.waitForFunction(mode => document.getElementById('scene')?.dataset.mode === mode && document.getElementById('overlay')?.hidden && !document.querySelector('[data-loading]:not([hidden])'), mode, { timeout: 90000 });
-  if (from === '첫 화면에서 탐색') await page.locator('[data-entry=explore]').click();
+  // 쉬는 화면의 단추는 숨으므로 누르기 전에 화면을 건드린다.
+  if (from === '첫 화면에서 탐색') await page.locator('#boot [data-entry=explore]').click();
   if (from === '2D 주소') {
-    await page.goto(origin + '/?city=seoul&region=jongno&view=2d&debug&seed=2', { waitUntil: 'domcontentloaded' });
-    await opened('2d');
+    await openPlace(page, origin, 'city=seoul&region=jongno&view=2d&debug&seed=2');
     await page.mouse.move(300, 160);
     await page.locator('.tools [data-mode="3d"]').click();
   }
   if (from !== '첫 화면' && !direct) {
-    await opened('3d');
+    await exploreReady(page);
     await prepared();
     await page.waitForTimeout(3000);
     await page.mouse.move(320, 180);
   }
+  // 나가기를 누를 때부터 막과 새 파일을 센다. 둘러보기에서 나온 첫 화면은 서 있는 지도 위의 메뉴라 로딩이 없어야 한다.
   await page.evaluate(() => { window.pressedAt = performance.now(); });
   pressed = true;
-  await page.locator(from === '첫 화면' ? '[data-entry=battle]' : '#mode-switch').click();
+  if (from !== '첫 화면') { await goHome(page); await homeReady(page); }
+  await page.locator('#boot [data-entry=battle]').click();
   await page.locator('.argos-operation[open]').waitFor();
   if (!automatic) for (const tongue of ['English', '日本語', 'Deutsch', '한국어']) {
     await page.locator('.operation-language .pick-now').click();
@@ -182,6 +186,7 @@ try {
     await page.locator('.argos-operation[open] [data-go]:enabled').click();
   }
   await page.waitForFunction(() => window.__battle?.field.clock > 1, null, { timeout: automatic ? 90000 : 60000 });
+  await battleReady(page);
   report.veils = await page.evaluate(() => window.veils);
   report.tiles = [...new Set(report.fetched.map(path => path.match(/\/tiles\/(-?\d+_-?\d+)/)?.[1]).filter(Boolean))];
   await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-${from}-전투.jpg`), type: 'jpeg', quality: 86 });

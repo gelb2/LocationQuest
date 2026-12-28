@@ -1,4 +1,4 @@
-키 · 붙임 | 단계 0 | 125 919f579ec538 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
+키 · 붙임 | 단계 0 | 119 17adbf468c41 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 키 · 탭 누름 | 단계 1 | 29 f050762e4c1e small 글 "자동" / button hidden = false / b 글 "시점" / small 글 "초고도" / button 초점 / 가로챔
 키 · 되풀이 | 단계 1 | 2 dd64dd3f91bc 가로챔
 키 · 탭 뗌 | 단계 1 | 0 e3b0c44298fc 
@@ -27,7 +27,7 @@
 키 · 치움 | 단계 0 | 8 6da6012ce3c2 div hidden = true / 시킴 멈춤 false
 키 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 키 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-비켜 두는 키 · 붙임 | 단계 0 | 125 919f579ec538 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
+비켜 두는 키 · 붙임 | 단계 0 | 119 17adbf468c41 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 비켜 두는 키 · 음악 목록 | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · Shift 탭 | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · Ctrl 탭 | 단계 0 | 0 e3b0c44298fc 
@@ -45,7 +45,7 @@
 비켜 두는 키 · 치움 | 단계 0 | 3 5bd939644acc 시킴 멈춤 false
 비켜 두는 키 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 비켜 두는 키 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-실험실 · 붙임 | 단계 0 | 125 919f579ec538 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
+실험실 · 붙임 | 단계 0 | 119 17adbf468c41 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 실험실 · 탭 | 단계 0 | 0 e3b0c44298fc 
 실험실 · Esc | 단계 0 | 0 e3b0c44298fc 
 실험실 · 멈춤 단추 | 단계 2 | 56 e447f86acdaa b 글 "직접" / small 글 "" / b 글 "열람 기록" / small 글 "" / 시킴 멈춤 true / button 초점
@@ -53,9 +53,9 @@
 실험실 · 치움 | 단계 0 | 3 5bd939644acc 시킴 멈춤 false
 실험실 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 실험실 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-멈춤 · 붙임 | 단계 0 | 125 919f579ec538 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
+멈춤 · 붙임 | 단계 0 | 119 17adbf468c41 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 멈춤 · Esc | 단계 2 | 58 1f9d667883fe small 글 "" / b 글 "열람 기록" / small 글 "" / 시킴 멈춤 true / button 초점 / 가로챔
-멈춤 · 나가기 셋 | 단계 2 | 3 3622fc9b2761 시킴 나가기 explore explore / 시킴 나가기 resortie resortie / 시킴 나가기 home home
+멈춤 · 나가기 둘 | 단계 2 | 2 93cb2cde5fbb 시킴 나가기 resortie resortie / 시킴 나가기 home home
 멈춤 · 소리 | 단계 2 | 1 c26ca36a1f54 소리 설정
 멈춤 · 무장고 | 단계 2 | 1 953e31a68336 시킴 무장고
 멈춤 · 조종이 바뀐 뒤 말 바꿈 | 단계 2 | 68 a9e951c861cd small 글 "" / b 글 "열람 기록" / small 글 "" / 시킴 멈춤 true / button 초점 / 가로챔
@@ -73,16 +73,16 @@
 멈춤 · 치움 | 단계 0 | 3 5bd939644acc 시킴 멈춤 false
 멈춤 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 멈춤 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-새 문건 알림 · 붙임 | 단계 0 | 125 919f579ec538 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
+새 문건 알림 · 붙임 | 단계 0 | 119 17adbf468c41 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 새 문건 알림 · 누름 | 단계 0 | 2 a66960a0374b 초점 놓음 / 시킴 열람 기록
 새 문건 알림 · 키보드로 누름 | 단계 0 | 1 cc2bc5e7150d 시킴 열람 기록
 새 문건 알림 · 메뉴를 연 채 누름 | 단계 0 | 39 0f6998d60e25 div hidden = true / button hidden = true / span.command-title hidden = false / 시킴 멈춤 false / 초점 놓음 / 시킴 열람 기록
 새 문건 알림 · 치움 | 단계 0 | 3 5bd939644acc 시킴 멈춤 false
 새 문건 알림 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 새 문건 알림 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-칸 · 붙임 | 단계 0 | 119 847daf8e91c8 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
+칸 · 붙임 | 단계 0 | 113 b4914f5a2b55 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 칸 · 엶 | 단계 1 | 26 819d35b76ea8 button hidden = false / b 글 "조종" / small 글 "자동" / button hidden = false / b 글 "시점" / small 글 "초고도"
-칸 · 회차가 없는 도시의 나가기 | 단계 1 | 2 12fe819bfec5 시킴 나가기 explore explore / 시킴 나가기 home home
+칸 · 회차가 없는 도시의 나가기 | 단계 1 | 1 7676cd45c34e 시킴 나가기 home home
 칸 · 목적지 | 단계 2 | 15 e99068374d68 b 글 "홍대입구" / small 글 "" / b 글 "강남 테헤란로" / small 글 "" / b 글 "신림동" / small 글 ""
 칸 · 두 번 누름 | 단계 2 | 0 e3b0c44298fc 
 칸 · 앞 화면에서 짚고 늦게 뗌 | 단계 2 | 0 e3b0c44298fc 
@@ -104,7 +104,7 @@
 칸 · 치움 | 단계 0 | 10 8f5705bebcc7 div hidden = true / div.command-weapons hidden = true / 시킴 멈춤 false
 칸 · 두 번 치움 | 단계 0 | 0 e3b0c44298fc 
 칸 · 치운 뒤의 키 | 단계 0 | 0 e3b0c44298fc 
-손가락 · 붙임 | 단계 0 | 125 919f579ec538 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
+손가락 · 붙임 | 단계 0 | 119 17adbf468c41 div.command-weapons hidden = true / small 글 "포탑 전방 중앙" / small 글 "포탑 좌측 상판" / small 글 "포탑 후방 좌측" / small 글 "차체 좌측 스폰슨" / small 글 "차체 우측 스폰슨"
 손가락 · 짚음 | 단계 1 | 27 5e31fb2ffb90 button hidden = false / b 글 "조종" / small 글 "자동" / button hidden = false / b 글 "시점" / small 글 "초고도"
 손가락 · 둘째 손가락 | 단계 1 | 0 e3b0c44298fc 
 손가락 · 탭과 함께 | 단계 1 | 2 dd64dd3f91bc 가로챔

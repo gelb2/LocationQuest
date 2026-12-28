@@ -1,6 +1,7 @@
 // 정본: [성능 예산과 시뮬레이터 회차](../../design/RENDERING-STRATEGY-CANON.md#성능-예산과-시뮬레이터-회차)
 // 회차 하나를 처음부터 끝까지 돌리고 합격인지 정한다. 아이폰과 아이패드는 시뮬레이터에서 재어 기기 값으로 바꾸고, mac 은 타우리 치트 앱에서 바로 잰다. 합격이면 0, 아니면 1, 재지 못했으면 3 으로 끝난다.
-// node ios/scripts/round.mjs "sim:iPhone Air" | mac --build=판 [--base=견줄 판] [--laps=4] [--items=1,2,… | --items=none] [--river] [--long]
+// node ios/scripts/round.mjs "sim:iPhone Air" | mac --build=판 [--base=견줄 판] [--laps=4] [--items=1,2,… | --items=none] [--river] [--long] [--before=판,판]
+// 첫 화면의 단추로 전투에 들어간다. --before 에는 첫 화면의 문이 없던 옛 판만 적고, 그 판은 전투 주소로 연다.
 // --base 는 같은 난수와 바퀴로 앞 판도 재어 늘어난 ms 를 적는다. --river 는 한강 옆에서 달리고 그곳의 예산표를 쓴다. --long 은 합격한 판만 추적기 없이 10분을 더 달린다.
 import { createHash } from 'node:crypto';
 import { closeSync, copyFileSync, createReadStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -10,12 +11,13 @@ import { cleanAfter } from '../../scripts/clean-builds/after.mjs';
 import { runMacApp } from '../../tauri/scripts/mac-app.mjs';
 import { switchOf, thirteen } from '../../game-map/src/cheat/parts/kinds.js';
 import { holdGpu } from '../../verification/cheat/gpu-lock.mjs';
+import { entryScript, homeAddress, oldAddress } from '../../verification/cheat/home-entry.mjs';
 import { macAdded, macSheet, macVerdict, picture as macPicture } from '../../verification/test-gate/mac.mjs';
 import { bench, scales, shortfall, spots } from '../../verification/test-gate/scale.mjs';
 import { addedOf, finalOf, partOf, sheetOf, splitOf, spread, verdictOf } from '../../verification/test-gate/verdict.mjs';
 import { built } from './build.mjs';
 import { boot, install, launch, simulator, stop } from './device.mjs';
-import { direct, options, own, root, run, trial, web } from './local.mjs';
+import { direct, entryOf, options, own, root, run, trial, web } from './local.mjs';
 import { chipOf, costsOf, countsOf, covered, lapValue, mixing, ourChip, perFrame, plain, read, redrawMain, redrawTook, rendererOf, samplesOf, sectionsOf, shadesOf, timeOf, weighed } from './scaled.mjs';
 import { record } from './trace.mjs';
 
@@ -55,6 +57,8 @@ export function conclude(id, { river = false, place, host }, now, judged) {
 export const tidy = (code, returned) => code === 0 && returned;
 /** 켠 앱이 아직 도는지. `list` 는 ps 의 명령이다. 끄는 명령은 이미 꺼진 것과 끄지 못한 것을 가르지 않는다. */
 export const stillOn = (list, udid) => list.split('\n').some(line => udid ? line.includes(udid) && line.includes(`/${trial.target}.app/`) : line.startsWith(join(root, '.local-data/mac/apps') + '/'));
+/** 맥 앱에 줄 조건, 페이지에 넣을 글, 처음 열 주소. 시험판과 같은 입장 대본과 ios/host/start.js 를 그대로 넣는다. */
+export const macRun = given => ({ given: Object.fromEntries(Object.entries(given).map(([key, each]) => [key, String(each)])), start: entryScript() + readFileSync(join(root, 'ios/host/start.js'), 'utf8'), path: given.entry === 'address' ? oldAddress(given) : homeAddress(given) });
 class Refused extends Error {}
 const machine = () => ({ chip: run('sysctl', ['-n', 'machdep.cpu.brand_string']).trim(), cores: Number(run('sysctl', ['-n', 'hw.physicalcpu'])), gpuCores: Number(/"gpu-core-count" = (\d+)/.exec(run('ioreg', ['-rc', 'AGXAccelerator', '-d', '1']))?.[1]) });
 /** 열 분에 드는 바퀴의 수. 한 바퀴는 자리로 돌아가는 시간까지 16.4초쯤이다. */
@@ -86,11 +90,9 @@ async function round(name, value) {
   const loops = [], hear = line => { const loop = /"loopMs":([\d.]+)/.exec(line); if (loop) loops.push(Number(loop[1])); };
   const keep = (files, label) => { const to = join(folder, label + '.json'); if (!files.told) throw new Error('결과를 가져오지 못함 ' + label); copyFileSync(files.told, to); const report = JSON.parse(readFileSync(to)); if (!report.complete || report.problem || report.stopped) throw new Error(`끝내지 못한 회차 ${label}: ${report.problem ?? report.stopped ?? ''}`); return report; };
   const appOf = which => join(root, '.local-data/mac/apps', which, desktop({ cheat: true }).name + '.app');
-  /** 두 자리에서 같은 조건으로 켠다. 맥 앱에는 시험판의 대본(ios/host/start.js)을 그대로 넣는다. */
   const open = (_, given, options) => {
-    const all = { ...given, at: place };
-    if (!onDesk) return launch(name, all, options);
-    return runMacApp({ app: appOf(given.build), out: join(folder, 'app'), name: given.name, given: Object.fromEntries(Object.entries(all).map(([key, each]) => [key, String(each)])), start: readFileSync(join(root, 'ios/host/start.js'), 'utf8'), path: `game-map/index.html?city=seoul&view=3d&battle=1&light=day&debug&region=yongsan&at=${place}&clock=14:00&seed=2` }, options);
+    const all = { ...given, at: place, ...entryOf(value, given.build) };
+    return onDesk ? runMacApp({ app: appOf(given.build), out: join(folder, 'app'), name: given.name, ...macRun(all) }, options) : launch(name, all, options);
   };
   const bare = async (label, which, given) => keep(await open(name, { name: label, build: which, scene: 'parts', ...given }, { wait: 1800, hear }), label);
   /** 추적기를 붙여 돌린다. 재는 것은 모든 프로세스이고, 읽을 때 앱이 말한 번호로 고른다. 메모리만 웹 프로세스에 붙는다. */

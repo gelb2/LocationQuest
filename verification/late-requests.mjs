@@ -2,6 +2,7 @@
 // 투입 검사의 `모든 길`이 쓴다. 로딩 막이 걷힌 뒤 서버에서 내려받은 파일을 길과 단추마다 적는다. 브라우저에 둔 것을 읽은 요청은 서버가 본문을 보내지 않아 들지 않는다(kept-build.mjs).
 import assert from 'node:assert/strict';
 import { leaveBattle } from './leave-battle.mjs';
+import { battleReady, checkHomeAddress, chooseBattle, exploreReady, goHome, homeReady } from './mode-entry.mjs';
 
 /** 막이 걷힌 뒤에도 받아도 되는 것: 달리거나 둘러보는 자리의 지도 조각(낱개와 묶음), 서버에 알리는 요청, 주소가 바뀔 때 브라우저가 스스로 다시 묻는 탭 아이콘. 출발지 묶음(`starts/`)은 로딩에서 받아야 하므로 들지 않는다. */
 export const allowedLate = path => path === '/icon.svg' || path.startsWith('/api/') || /\/cities\/[a-z-]+\/(?:tiles|buildings\/meshes|flight|wide|rest)\/-?\d+_-?\d+/.test(path);
@@ -56,39 +57,58 @@ export async function watchRequests(page) {
 }
 
 const idle = 5000;
-/** 여섯 길과 동네 옮기기. 모두 새 저장소로 처음 온 방문이다. */
+/** 여섯 길과 동네 옮기기. 모두 새 저장소로 처음 온 방문이고, 어느 주소로 열어도 첫 화면이 먼저 뜬다. `link` 는 코스 링크를 받아 첫 화면에서 둘러보기를 누른 것이다. */
 export const journeys = {
   '첫 화면에서 탐색': async go => { await go.load('/?'); await go.enter('explore'); },
   '첫 화면에서 투입': async go => { await go.load('/?'); await go.enter('battle'); },
-  '3D 주소': async go => { await go.load('/?city=seoul&region=jongno&view=3d&'); await go.deploy('투입'); },
-  // 나온 뒤 다시 투입해야 전투 주소에서 작전 자료를 빠뜨린 것이 드러난다.
-  '전투 주소': async go => { await go.load('/game-map/index.html?city=seoul&view=3d&battle=1&'); await go.leave(); await go.deploy('다시 투입'); },
-  '2D 주소': async go => { await go.load('/game-map/index.html?city=seoul&region=jongno&view=2d&'); await go.view('3d'); await go.deploy('투입'); },
+  '3D 주소': async go => { await go.link('city=seoul&region=jongno&view=3d'); await go.deploy('투입'); },
+  // 나온 뒤 다시 투입해야 전투 주소로 연 첫 화면에서 작전 자료를 빠뜨린 것이 드러난다.
+  '전투 주소': async go => { await go.load('/game-map/index.html?city=seoul&view=3d&battle=1&'); await go.enter('battle'); await go.leave(); await go.deploy('다시 투입'); },
+  '2D 주소': async go => { await go.link('city=seoul&region=jongno&view=2d'); await go.view('3d'); await go.deploy('투입'); },
   '나왔다 다시 투입': async go => { await go.load('/?'); await go.enter('battle'); await go.leave(); await go.deploy('다시 투입'); },
-  '동네 옮기기': async go => { await go.load('/?city=seoul&region=jongno&view=3d&'); await go.move('홍대'); await go.view('2d'); await go.view('3d'); },
+  '동네 옮기기': async go => { await go.link('city=seoul&region=jongno&view=3d'); await go.move('홍대'); await go.view('2d'); await go.view('3d'); },
 };
 
 /** 길 하나를 새 페이지에서 돈다. 막이 걷힌 뒤의 것은 돌려준 값의 `late` 로 읽는다. */
 export async function takeJourney(page, origin, name) {
   const watch = await watchRequests(page), rest = () => page.waitForTimeout(idle);
-  const fighting = () => page.waitForFunction(() => document.body.hasAttribute('data-battle') && window.__battle?.field.clock > 0 && !document.querySelector('.argos-operation[open]') && !document.querySelector('#mode-switch[aria-busy=true]'), null, { timeout: 90000 });
-  const launch = async () => { await page.locator('.argos-operation[open] [data-go]:enabled').click(); await fighting(); await rest(); };
-  await journeys[name]({
+  const launch = async () => { await chooseBattle(page); await battleReady(page); await rest(); };
+  const steps = {
     async load(query) {
       watch.stage('여는 로딩 뒤', true);
       await page.goto(origin + query + 'debug&seed=2', { waitUntil: 'domcontentloaded' });
       await watch.open();
-      assert.equal(await page.locator('#boot[data-error], #overlay[data-error]').count(), 0, '지도가 열리지 않았다');
+      await homeReady(page);
+      checkHomeAddress(page.url());
+      await rest();
+    },
+    async link(query) {
+      await steps.load('/game-map/index.html?' + query + '&run=screen-check&');
+      // 장소가 적힌 링크의 둘러보기는 새 페이지를 연다. 그 페이지의 로딩은 watchRequests가 가른다.
+      watch.stage('링크의 둘러보기', true);
+      await page.locator('#boot [data-entry=explore]').click();
+      await exploreReady(page, new URLSearchParams(query).get('view'));
       await rest();
     },
     async enter(way) {
       watch.stage(way === 'battle' ? '투입' : '탐색');
-      await page.locator(`[data-entry=${way}]`).first().click();
       if (way === 'battle') return launch();
-      await page.waitForFunction(() => !document.body.hasAttribute('data-boot') && document.getElementById('scene').dataset.mode === '3d', null, { timeout: 60000 });
+      await page.locator('#boot [data-entry=explore]').click();
+      await exploreReady(page);
       await rest();
     },
-    async deploy(stage) { watch.stage(stage); await page.locator('#mode-switch').click(); await launch(); },
+    /** 둘러보기에 있으면 첫 화면으로 나간 뒤 투입한다. 첫 화면으로 나간 뒤의 요청은 그 이름으로 따로 적는다. */
+    async deploy(stage) {
+      if (await page.evaluate(() => !document.body.hasAttribute('data-boot'))) {
+        watch.stage('메인화면으로 나가기');
+        const { width, height } = page.viewportSize();
+        await page.mouse.move(width / 2, height / 2, { steps: 3 });
+        await goHome(page);
+        await rest();
+      }
+      watch.stage(stage);
+      await launch();
+    },
     async leave() {
       watch.stage('나오기');
       await leaveBattle(page);
@@ -118,6 +138,7 @@ export async function takeJourney(page, origin, name) {
       const close = page.locator('.place-close').first();
       if (await close.isVisible()) await close.click();
     },
-  });
+  };
+  await journeys[name](steps);
   return watch;
 }

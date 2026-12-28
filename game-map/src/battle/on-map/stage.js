@@ -42,6 +42,8 @@ export function battleStage({ world, tiles, signal, prepare, cameras, flight, wa
       const heard = at => { if (at === undefined || at !== reached) { reached = at; beat(); } };
       await starts.take(start, heard);
       until.throwIfAborted();
+      // 첫 화면에서 거둔 잔해는 여기서만 되살린다. 그만두면 `hideMap(false)` 가 다시 거둔다.
+      session.recall(operation?.fresh);
       const flown = Boolean(flight.now);
       if (flown) await landingReady(start, cover, beat);
       else {
