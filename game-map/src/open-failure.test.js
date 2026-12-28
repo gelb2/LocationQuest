@@ -156,3 +156,9 @@ test('탐색을 열지 못하면 전투 화면에 알리고, 재출격의 실패
   assert.deepEqual(await resortie(true, async () => { throw new Error('끊김'); }), ['막', '실패']);
   assert.deepEqual(await resortie(false, async () => {}), ['실패'], '열 수 없는 때에 온 부탁도 돌려준다');
 });
+
+test('Safari 가 오류에 적는 줄 번호를 통신 실패로 보지 않는다', () => {
+  const shader = Object.assign(new Error('지도 3D 재질을 컴파일할 수 없습니다.'), { line: 713 });
+  assert.equal(openFailure(shader).title, '지도 자료를 열 수 없습니다.');
+  assert.equal(openFailure(Object.assign(new Error('파일을 받지 못했습니다.'), { line: true })).title, '지도 파일을 받지 못했습니다.');
+});

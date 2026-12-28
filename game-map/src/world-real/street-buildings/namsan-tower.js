@@ -311,13 +311,17 @@ function towerMesh(geometry, light, detail) {
   const mesh = new THREE.Mesh(geometry, partsMaterial('N Seoul Tower', detail, [1, -500, 0]));
   geometry.setAttribute('shaftLight', new THREE.BufferAttribute(light, 1));
   // Dusk and night share the window switch. Only the night profile has a blue key light.
-  const night = { value: 0 }, compile = mesh.material.onBeforeCompile;
+  const night = { value: 0 }, compile = mesh.material.onBeforeCompile, key = mesh.material.customProgramCacheKey();
   mesh.material.onBeforeCompile = (shader, renderer) => {
     compile(shader, renderer);
     shader.uniforms.towerNight = night;
-    shader.vertexShader = 'attribute float shaftLight; uniform float towerNight;\n' + shader.vertexShader
-      .replace('#include <project_vertex>', 'partFinish.z += shaftLight * towerNight;\n#include <project_vertex>');
+    // 가까운 셰이더와 멀어진 단계의 셰이더(wall-far.js farParts)는 마감을 담는 이름과 적는 자리가 다르다.
+    shader.vertexShader = 'attribute float shaftLight; uniform float towerNight;\n' + (shader.vertexShader.includes('partFinish')
+      ? shader.vertexShader.replace('#include <project_vertex>', 'partFinish.z += shaftLight * towerNight;\n#include <project_vertex>')
+      : shader.vertexShader.replace('vPart = finish.xyz;', 'vPart = finish.xyz; vPart.z += shaftLight * towerNight;'));
   };
+  // 단계가 있는 재질의 열쇠는 붙인 글을 담지 않는다(stage-paint.js). 다른 전용 모형의 셰이더를 받지 않게 가른다.
+  mesh.material.customProgramCacheKey = () => key + '|tower';
   mesh.onBeforeRender = (_, scene) => {
     const sun = scene.children.find(child => child.isDirectionalLight);
     night.value = sun && sun.color.b > sun.color.r ? 1 : 0;

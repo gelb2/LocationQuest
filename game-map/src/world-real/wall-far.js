@@ -46,6 +46,7 @@ const fragment = (declared, paint, glass, bump) => `
 #undef USE_NORMALMAP_TANGENTSPACE
 #undef USE_ROUGHNESSMAP
 #undef USE_EMISSIVEMAP
+#undef USE_BUMPMAP
 uniform vec3 diffuse, emissive;
 uniform float opacity;
 varying vec3 vViewPosition;
