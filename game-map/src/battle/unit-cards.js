@@ -59,7 +59,7 @@ function burstShape({ children }) {
   return mergeGeometries(pieces);
 }
 
-/** 그림의 크기. 32기종과 내 전차, 호위전차, 컨테이너, 미사일이 함께 쓴다. 1024x6640 은 ASTC 로 19.97MB 다. ASTC 를 읽지 못하면 압축하지 않으므로 칸을 줄인다: 휴대폰과 태블릿은 `plainCell`, 데스크톱은 57MB 안에 드는 `looseCell` 이다. */
+/** 그림의 크기. 32기종과 내 전차, 호위전차, 컨테이너, 미사일, AS-03이 함께 쓴다. 1024x6640 은 ASTC 로 19.97MB 다. ASTC 를 읽지 못하면 압축하지 않으므로 칸을 줄인다: 휴대폰과 태블릿은 `plainCell`, 데스크톱은 57MB 안에 드는 `looseCell` 이다. */
 const { cell, plainCell, looseCell } = pictures.unit, width = 1024, full = 6640;
 export const cardRule = () => ({ ...pictures.unit, cell: packsCards() ? cell : touch ? plainCell : looseCell });
 /** 떨어진 헬기와 전투기는 땅에서 이만큼 위에 자리를 두고 눕는다(game-mode/src/effects/falling-wrecks.js). 동체의 아래는 땅에 묻힌다. `reach` 는 땅의 기울기를 재는 거리(m)다. */
@@ -82,7 +82,7 @@ export function bury(wreck, land) {
 /** 유닛의 그림판. `kinds` 는 묶어 그리는 기종들(unit-draw.js), `burning` 은 부서진 적의 목록, `land` 는 땅의 높이다. `state.on` 을 끄면 그림판을 그리지 않는다. */
 export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, land }) {
   const rule = cardRule(), size = [width, Math.floor(full * (rule.cell / cell) ** 2 / 16) * 16];
-  const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret player escort container missile', paint: new MeshStandardMaterial(), turn: prepare });
+  const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret player escort container missile as03', paint: new MeshStandardMaterial(), turn: prepare });
   const { mesh } = cards, { picture } = rules.enemy, shooting = [], inner = new T.Vector2(), eye = new T.Vector3(), group = new T.Group();
   const state = { on: true }, glows = [], others = [];
   let failed;
@@ -161,7 +161,7 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
         for (const each of group.units) each.copy.carded = true;
       });
     },
-    /** `shots`(찍을 조각), `take(번호들)`, `arrange(cards, camera)` 를 가진 쪽의 그림을 찍고, 매 장 같은 드로우콜에 함께 놓는다. 로딩에서만 부른다. 내 전차, 호위전차와 컨테이너, 미사일이다. */
+    /** `shots`(찍을 조각), `take(번호들)`, `arrange(cards, camera)` 를 가진 쪽의 그림을 찍고, 매 장 같은 드로우콜에 함께 놓는다. 로딩에서만 부른다. 내 전차, 호위전차와 컨테이너, 미사일, AS-03이다. */
     accompany({ shots, take, arrange }) { if (shots.length) film(shots, take); others.push(arrange); },
     /** 맡긴 것을 다 찍을 때까지 기다리고 찍는 자리를 놓는다. */
     async settled() {

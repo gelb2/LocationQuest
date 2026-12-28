@@ -4,6 +4,7 @@ import { ui as de } from '../game-map/src/shared/copy/de.js';
 import { ui as en } from '../game-map/src/shared/copy/en.js';
 import { ui as ja } from '../game-map/src/shared/copy/ja.js';
 import { reseat, seatBubble } from '../game-map/src/battle/argos/talk-bubble.js';
+import { strikes } from '../game-map/src/battle/breach.js';
 import { box, readRules, styles } from './style-boxes.mjs';
 
 const sheet = name => new URL('../' + name, import.meta.url);
@@ -53,8 +54,11 @@ export function layout([width, height, [left, right, bottom], device], lang, ope
   } else boxes['장전 막대'] = place(box('#battle-ammo', {}, display), { own: [170, 56] });
   if (!has('music')) boxes['음악 단추'] = place(box('button.music-key', {}, stage), { own: [44, 44] });
   else {
-    const dock = place(box('.music-space', { 'data-open': '' }, stage));
-    boxes['음악 재생기'] = { ...dock, r: Math.min(dock.r, dock.x + 304) };
+    const space = box('.music-space', { 'data-open': '' }, stage), dock = place(space), skin = box('aside.music-player', {}, space), whole = dock.r - dock.x;
+    // 두 줄로 편 타격 단추 옆의 재생기는 한 줄이다. 사각형은 위로 자랄 자리까지이고 `high` 는 목록을 접었을 때 그려지는 높이다.
+    const single = values(skin)['flex-direction'] === 'row', wide = length(skin, values(skin).width, whole);
+    const x = dock.x + (single ? 0 : length(body, 'var(--battle-dock-x, 0%)', whole - wide));
+    boxes['음악 재생기'] = { x, y: dock.y, r: x + wide, b: dock.b, high: single ? 48 : player };
   }
   const watch = box('#timeline', { 'data-battle': '', ...on('data-open', has('clock')) }, stage);
   if (values(watch).visibility !== 'hidden') boxes['시계'] = place(watch);
@@ -65,9 +69,15 @@ export function layout([width, height, [left, right, bottom], device], lang, ope
     if (has('tools')) {
       const each = length(breach, touch ? 'var(--breach-key)' : '44px');
       const from = touch ? at.x + length(breach, 'var(--breach-label)') + 6 : at.x, apart = touch ? length(breach, 'var(--breach-gutter)') : 4;
-      const keys = touch ? undefined : place(box('.breach-keys', {}, breach), { room: at, own: [184, 4 * each + 3 * apart] });
-      for (let i = 0; i < 4; i++) boxes['타격 ' + (i + 1)] = touch ? { x: from + i * (each + apart), y: at.y, r: from + i * (each + apart) + each, b: at.y + each }
-        : { x: keys.x, y: keys.y + i * (each + apart), r: keys.r, b: keys.y + i * (each + apart) + each };
+      const count = strikes.length, columns = touch ? length(breach, 'var(--breach-columns)') : 1;
+      const list = box('.breach-keys', {}, breach), top = at.y + length(list, values(list)['margin-top'] ?? '0px');
+      const keys = touch ? undefined : place(list, { room: at, own: [184, count * each + (count - 1) * apart] });
+      for (let i = 0; i < count; i++) {
+        // 좁은 휴대폰의 아랫줄은 조종 원판을 비켜 둘째 칸에서 시작한다(battle.css 의 button:nth-child(4)).
+        const down = touch ? Math.floor(i / columns) : i, over = touch ? i % columns + (down ? 1 : 0) : 0;
+        const x = touch ? from + over * (each + apart) : keys.x, y = (touch ? top : keys.y) + down * (each + apart);
+        boxes['타격 ' + (i + 1)] = { x, y, r: touch ? x + each : keys.r, b: y + each };
+      }
     }
   }
 
@@ -104,21 +114,22 @@ export function layout([width, height, [left, right, bottom], device], lang, ope
 
 const none = { left: 0, right: 0, top: 0, bottom: 0 };
 const sides = ({ x, y, r, b }) => ({ left: x, top: y, right: r, bottom: b });
-/** 펼친 재생기의 높이. 위아래 테두리 4px, 제목 줄 44px과 그 밑줄 1px, 조작 줄 60px이다. 손가락 화면의 단추는 44px이다. */
+/** 두 단으로 펼친 재생기의 높이. 위아래 테두리 4px, 제목 줄 44px과 그 밑줄 1px, 조작 줄 60px이다. 손가락 화면의 단추는 44px이다. */
 const player = 4 + 45 + 60;
 
 /** 말풍선이 비키는 사각형. `said` 는 왼쪽 로그의 높이, `radio` 는 무전의 높이다. */
 export function talkBlocks({ screen: [width], open, phone, css, boxes, status }, said, radio) {
   const own = value => css.length(status, value), left = boxes['멈춤'].x, top = own('var(--battle-top)'), tools = open.split(' ').includes('tools'), log = left + own('var(--battle-log-width)');
-  const right = tools ? boxes['타격 4'].r : left + 80, feeds = sides({ ...boxes['작은 지도'], b: boxes['건카메라'].b }), dock = boxes['음악 재생기'];
+  const keys = tools ? strikes.map((_, i) => boxes['타격 ' + (i + 1)]) : [];
+  const right = tools ? Math.max(...keys.map(each => each.r)) : left + 80, feeds = sides({ ...boxes['작은 지도'], b: boxes['건카메라'].b }), dock = boxes['음악 재생기'];
   const ticker = phone ? { left: Math.max(width / 2 - 240, Math.max(log, right) + 12), right: width - own('var(--battle-ticker-end)') } : { left: width / 2 - 240, right: width / 2 + 240 };
   const fire = ['주포', '미사일', '표적', '명령'].map(name => boxes[name]);
   return {
     ticker: radio ? { ...ticker, top, bottom: top + radio } : { ...none }, log: { left, right: log, top, bottom: top + said }, feeds,
     // 도구 단추 44px 밑에 3px 띄워 Breach 글자 14px이 있다.
-    breach: { left, top: boxes['도구'].y, right, bottom: Math.max(boxes['도구'].b + 17, tools ? boxes['타격 4'].b : 0) },
+    breach: { left, top: boxes['도구'].y, right, bottom: Math.max(boxes['도구'].b + 17, ...keys.map(each => each.b)) },
     fire: { left: Math.min(...fire.map(each => each.x)), top: Math.min(...fire.map(each => each.y)), right: Math.max(...fire.map(each => each.r)), bottom: Math.max(...fire.map(each => each.b)) },
-    panel: phone && dock ? { ...sides(dock), top: dock.b - player } : { ...none }, phone, narrow: false, low: false,
+    panel: phone && dock ? { ...sides(dock), top: dock.b - dock.high } : { ...none }, phone, narrow: false, low: false,
   };
 }
 
@@ -168,6 +179,9 @@ export function seatTalk(view, page, total, lang, [x, y], blocks) {
     if (!most) return { x: seat.left, y: seat.top, r: seat.left + wide, b: seat.top + high, narrow: own.narrow, low: own.low };
   }
 }
+
+/** 세로로 든 태블릿. 화면을 통째로 90도 돌려 가로로 배치하므로(landscape.css) 너비와 높이가 바뀌고 기기의 위아래 안전 영역이 왼쪽과 오른쪽으로 온다. 768×1024, 820×1180, 712×1138 이고 반대로 돌린 것까지 본다. */
+export const upright = [[1024, 768], [1180, 820], [1138, 712]].flatMap(([width, height]) => [[width, height, [24, 20, 0], 'tablet'], [width, height, [32, 20, 0], 'tablet'], [width, height, [20, 32, 0], 'tablet']]);
 
 // [너비, 높이, [왼쪽, 오른쪽, 아래 안전 영역], 기기]. 912×420 은 1440×663 과 비율이 같은 휴대폰이다.
 export const screens = [

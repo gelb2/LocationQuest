@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { buttonBoxes, cheatStyle, crossed } from './button-boxes.mjs';
+import { strikes } from '../../game-map/src/battle/breach.js';
+import { buttonBoxes, cheatStyle, crossed, strikeCount } from './button-boxes.mjs';
 import { node, openValues, rulesOf } from './css-values.mjs';
 
-const states = ['', 'tools', 'clock', 'music', 'list', 'pause'];
+const states = ['', 'tools', 'clock', 'music', 'tools music', 'list', 'pause'];
 const screens = [
   ...[[1280, 720], [1280, 800], [1600, 900], [1920, 1080]].flatMap(([width, height]) => [{ name: '맥, 손가락 단추', width, height }, { name: '맥, 마우스', width, height, touch: false }]),
   // 아이폰의 1440×663 은 그림의 크기다. 휴대폰으로 열 때와 태블릿으로 열 때를 모두 본다.
@@ -14,6 +15,9 @@ const screens = [
   ...[[912, 420, 68], [844, 390, 59], [740, 360, 59], [912, 310, 68]].flatMap(([width, height, side]) => [{ name: '아이폰', width, height, phone: true, safe: [side, side, 20] }, { name: '아이폰, 안전 영역 없음', width, height, phone: true }]),
   { name: '휴대폰', width: 667, height: 375, phone: true }, { name: '휴대폰', width: 755, height: 297, phone: true },
   ...[[1024, 768], [1080, 810], [1133, 744], [1180, 820], [1194, 834], [1366, 1024]].map(([width, height]) => ({ name: '아이패드', width, height, safe: [0, 0, 20] })),
+  { name: '낮은 태블릿', width: 1138, height: 712 },
+  // 세로로 들면 화면을 돌려 가로로 배치한다. 기기의 위아래 안전 영역이 왼쪽과 오른쪽으로 온다.
+  ...[[1024, 768], [1180, 820], [1138, 712]].map(([width, height]) => ({ name: '세로로 든 태블릿', width, height, safe: [24, 20, 0] })),
 ];
 /** 치트 단추와 겹친 게임 단추의 이름. 치워 둔 화면이면 undefined 다. */
 function under(screen, gap = 0) {
@@ -41,9 +45,24 @@ test('앞의 자리였다면 1280×800 에서 멈춤 단추와 겹친다고 잡�
   assert.deepEqual(under({ width: 1280, height: 800, style }), ['멈춤']);
   assert.deepEqual(buttonBoxes({ width: 1280, height: 800 })['멈춤'], { left: 24, top: 372, right: 84, bottom: 416 });
 });
+test('타격 단추와 편 재생기는 서로와 다른 단추를 덮지 않고 44px 이상이다', () => {
+  for (const screen of screens) for (const state of ['tools', 'tools music']) for (const meter of [true, false]) {
+    const { 치트: cheat, '시험 줄': line, ...game } = buttonBoxes({ ...screen, state, meter }), where = `${screen.name} ${screen.width}×${screen.height} ${state} ${meter}`;
+    const mine = Object.keys(game).filter(name => name.startsWith('타격') || name === '재생기');
+    assert.equal(mine.length, state === 'tools' ? 5 : 6, where);
+    for (const name of mine) {
+      const { left, top, right, bottom } = game[name];
+      assert.ok(right - left >= 44 && bottom - top >= 44 && left >= 0 && top >= 0 && right <= screen.width && bottom <= screen.height, `${where}: ${name}`);
+      // 조종 원판의 손가락 자리는 타격 단추보다 아래층이라 겹친 귀퉁이를 타격 단추가 듣는다. 보이는 원판과의 사이는 battle-talk-seat.test.js 가 본다.
+      const under = Object.keys(game).filter(other => other !== name && !(other === '조종 스틱' && name !== '재생기') && crossed(game[name], game[other], -.5));
+      assert.deepEqual(under, [], `${where}: ${name}`);
+    }
+  }
+});
 test('게임의 단추를 빠뜨리지 않고 셈한다', () => {
+  assert.equal(strikeCount, strikes.length);
   const names = Object.keys(buttonBoxes({ width: 912, height: 420, phone: true, state: 'tools' }));
-  assert.deepEqual(names, ['치트', '시험 줄', '멈춤', 'FPS 수치', '작은 지도', '건카메라', '도구', '타격 1', '타격 2', '타격 3', '타격 4', '음악', '시계', '주포', '미사일', '표적', '명령', '조종 스틱']);
+  assert.deepEqual(names, ['치트', '시험 줄', '멈춤', 'FPS 수치', '작은 지도', '건카메라', '도구', '타격 1', '타격 2', '타격 3', '타격 4', '타격 5', '음악', '시계', '주포', '미사일', '표적', '명령', '조종 스틱']);
 });
 test('FPS 표시를 켜면 작은 지도와 건카메라가 표시의 높이와 틈만큼 내려간다', () => {
   for (const [screen, down] of [[{ width: 1280, height: 800 }, 64], [{ width: 912, height: 420, phone: true }, 64], [{ width: 755, height: 297, phone: true }, 54]]) {
