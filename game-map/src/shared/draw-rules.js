@@ -41,13 +41,13 @@ export const pictures = Object.freeze({
 });
 
 /** 조각과 그리는 끝(m). 조각은 `open` 안에서 짓고 `keep` 밖에서 놓는다. `openAbove` 는 일반모드에서 위에서 볼 때다. `draw` 는 다리와 철길의 끝이다.
- * `fine` 은 정밀한 것의 끝, `far` 는 먼 땅과 먼 상자와 안개의 끝, `longest` 는 위에서 본 도시 한가운데의 먼 땅이다. 먼 상자는 `boxCell` m 칸으로 가른다.
+ * `fine` 은 정밀한 것의 끝, `far` 는 먼 땅과 먼 상자와 안개의 끝, `longest` 는 위에서 볼 때 지은 조각을 그리는 끝이다. `farAbove` 는 위에서 볼 때 먼 땅의 끝이고 보는 곳에서 잰다. 먼 상자는 `boxCell` m 칸으로 가른다.
  * `narrow` 는 이보다 좁은 면을 보내지 않는 화소이고 `narrowAbove` 는 일반모드에서 위에서 볼 때다.
  * `mirror` 는 물의 거울(water-mirror.js)에 그리는 것이다. `river` 와 `stream` 은 강과 하천을 비출 때 카메라에서 잰 끝(m), `tall` 은 그 끝 밖에서도 비추는 전용 모형의 높이(m), `narrow` 는 이보다 좁은 면을 빼는 거울 그림의 화소, `dry` 는 비칠 만큼 수면 위로 솟은 높이(m)다. 벽과 명소는 거울에서 0m부터 임포스터다. */
 function reaches(battle, touch) {
   return {
     open: touch ? 308 : 574, openAbove: 574, keep: touch ? battle ? 560 : 940 : 1500, draw: 560,
-    fine: 560, far: battle ? 560 : 800, longest: battle ? 560 : 1600, hazeFrom: .55, boxCell: 240, cell: 64,
+    fine: 560, far: battle ? 560 : 800, longest: battle ? 560 : 1600, farAbove: 3600, hazeFrom: .55, boxCell: 240, cell: 64,
     narrow: 2.9, narrowAbove: 1.43,
     mirror: Object.freeze({ river: battle ? 420 : 560, stream: battle ? 308 : 480, tall: 100, narrow: 5, dry: .3 }),
   };
@@ -71,7 +71,7 @@ export const shadowMap = Object.freeze({
 
 const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { px: 13.7, size: 1 } };
 
-/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m, 0 이면 그리지 않음), `end.cast` 는 위에서 볼 때도 카메라에서 재는 그림자의 끝(m)이고 없으면 그림자도 `end.above` 를 따른다, `end.low` 는 높이 솟지 않은 명소의 끝(m), `plain` 은 부품을 덜어 낸 모형으로 바꾸는 자리(m, `wide` 는 경기장과 광장), `unit` 은 오클루전을 견주는 단위다.
+/** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `impostor.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 그 자리(m), `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m, 0 이면 그리지 않음), `end.cast` 는 위에서 볼 때도 카메라에서 재는 그림자의 끝(m)이고 없으면 그림자도 `end.above` 를 따른다, `end.low` 는 높이 솟지 않은 명소의 끝(m), `plain` 은 부품을 덜어 낸 모형으로 바꾸는 자리(m, `wide` 는 경기장과 광장), `unit` 은 오클루전을 견주는 단위다.
  * 능선의 `from` 은 자세한 고리가 시작하는 자리(m), `fall` 은 카메라가 이보다 많이 내려다보면 그리지 않는 내림각(도)이다.
  * `absent` 는 그 화면에 원래 없는 종류다. 그 화면에 그려지면 에러이고, `absent` 가 아닌데 그려지지 않으면 그것도 에러다. */
 function kindsOf(battle, touch, reach) {
@@ -82,7 +82,8 @@ function kindsOf(battle, touch, reach) {
   const bridge = { lod: { m: [84] }, impostor: { m: 150 }, end: battle ? { m: reach.draw } : { m: reach.draw, above: 1600, cast: reach.draw }, unit: '구간' };
   const tree = { lod: { m: [touch ? 42 : 57] }, impostor: { m: touch ? 42 : 57 }, end: battle ? { m: 560 } : { m: 560, above: 1120 }, unit: '64m 칸' };
   const burst = { lod: { px: [48] }, impostor: { px: 16 }, end: { m: 800 }, unit: '폭발 하나' };
-  const ground = { lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far }, unit: '32m 칸' };
+  // 위에서 볼 때는 다 지은 조각을 그리는 끝까지 조각의 땅과 물이고 그 밖은 먼 땅이다. 흙의 그림자는 어디서 보아도 카메라에서 잰다.
+  const ground = { lod: { m: [42] }, ...battle ? { impostor: { m: reach.open }, end: { m: reach.far } } : { impostor: { m: reach.open, above: reach.longest }, end: { m: reach.far, above: reach.farAbove, cast: reach.far } }, unit: '32m 칸' };
   const until = (metres, end, where) => ({ lod: { m: [metres] }, impostor: { m: metres }, end: { m: end }, unit: where });
   // 벽에 붙은 것은 이 거리에서 벽의 임포스터 그림에 구운 것으로 넘어간다.
   const onWall = metres => until(metres, metres, '건물 칸');
@@ -112,7 +113,8 @@ function kindsOf(battle, touch, reach) {
     wallHood: { ...onWall(84), label: '차양과 띠' },
     wallUnit: { ...onWall(105), label: '벽 실외기' },
     wallPipe: { ...onWall(battle ? 70 : 105), label: '벽의 관' },
-    roofRoom: { ...until(110, 220, '건물 칸'), label: '옥상 계단실과 탑' },
+    // 위에서 볼 때는 벽과 같은 끝까지 옥상 상자(Roof skyline)가 대신한다.
+    roofRoom: { ...until(110, 220, '건물 칸'), ...!battle && { end: { m: 220, above: reach.openAbove } }, label: '옥상 계단실과 탑' },
     roofPiece: { ...until(75, 150, '건물 칸'), label: '옥상 실외기, 물탱크, 난간' },
     roofFan: { ...until(40, 80, '건물 칸'), label: '옥상 환풍기' },
     sign: { label: '간판과 광고판', lod: { px: [19] }, impostor: { px: 19 }, end: { px: 6 }, unit: '건물 칸' },

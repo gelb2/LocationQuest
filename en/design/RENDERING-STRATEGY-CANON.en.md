@@ -101,6 +101,7 @@ This is an absolute rule (user directive, 2026-12-28). Every object placed in th
 | Landmarks and dedicated models | 347 px, and from 140 m however large they look | Below 158 px, and from 308 m however large they look | 0.7 times the current limit |
 | Parked and moving cars | 50, 66 px | Below 24 px | 250 m |
 | Trees | | 42 m on phones, 57 m on desktop | 560 m. Seen from above in standard mode, 1,120 m from the point being viewed |
+| Ground | 42 m | Distant ground outside [the ring around the camera](#the-ring-where-walls-and-ground-change-hands). Seen from above, finished tiles are drawn to 1,600 m from the point being viewed and distant ground takes over beyond | 560 m, or 800 m in standard mode. Seen from above, 3,600 m from the point being viewed |
 | Distant ridges | A ring of 20 rows × 384 columns from 540 m (780 m in standard mode) | 1024×2 data from 4,000 m | 20,000 m. Not drawn from above, or when the camera looks down more than 26° (33° in standard mode) |
 | Sky | | From 0 m: one picture baked when the world opens | None. Drawn after opaque objects and hidden by depth |
 | Explosions, smoke, fire | One read below 48 px | Below 16 px | Size and number unchanged |

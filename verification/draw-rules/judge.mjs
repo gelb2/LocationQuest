@@ -153,6 +153,13 @@ const placed = ({ at: { x, z }, key }) => key ?? `${x.toFixed(1)} ${z.toFixed(1)
 export function judge(shots, { rules, born }) {
   const farthest = pieces => Math.round(Math.max(...pieces.map(({ metres }) => metres)));
   const found = new Map(), put = (kind, slot, why, object) => { const key = kind + slot; if (!found.has(key)) found.set(key, { kind, label: rules[kind]?.label, slot, why, at: object && nameOf(object, born) }); };
+  // 위에서 볼 때의 임포스터 자리(`impostor.above`)는 끝처럼 보는 곳에서 잰다. 그 안에 선 것은 카메라가 높아도 임포스터 자리가 아니다.
+  for (const { rows, above } of shots) if (above) for (const [kind, { pieces, looks = [] }] of rows) {
+    const rule = rules[kind], { above: limit } = rule.impostor;
+    if (limit === undefined) continue;
+    const all = [...new Set([...pieces, ...looks])].filter(({ stand }) => !stand), past = new Set(beyond(all, rule, above, limit));
+    for (const piece of all) piece.stage = past.has(piece) ? rule.picture : Math.min(piece.stage, rule.picture - 1);
+  }
   const needed = new Set(), shown = new Set(shots.flatMap(shot => [...shot.shown]));
   for (const { name, rows, strange, empty, broken = [], cast = new Map(), above } of shots) {
     for (const { kind, draw, why } of broken) put(kind, '셰이더', `셰이더를 읽지 못해 셀 수 없습니다: ${why}`, draw.object);

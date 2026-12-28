@@ -52,12 +52,15 @@ test('7.5% 안에서 흔들려도 단계가 바뀌지 않는다', () => {
   assert.equal(stageOf(streetPiece, streetPiece.picture, 55 * (1 - hold) + .1), streetPiece.picture);
 });
 
-test('위에서 보는 끝은 일반모드의 나무와 능선에만 있다', () => {
-  for (const { tree, felledTree, ridge } of views.slice(0, 2)) {
+test('위에서 보는 끝은 일반모드에만 있다', () => {
+  for (const { reach, tree, felledTree, ridge, wall, roofRoom, ground, water } of views.slice(0, 2)) {
     for (const { end } of [tree, felledTree]) assert.deepEqual(end, { m: 560, above: 1120 });
     assert.deepEqual(ridge.end, { m: 20_000, above: 0 });
+    // 옥상 상자는 벽과 함께 끝나고, 조각의 땅과 물은 지은 조각을 그리는 끝까지다. 그 밖은 먼 땅의 끝까지 먼 땅이다.
+    assert.equal(roofRoom.end.above, wall.end.above);
+    for (const { impostor, end } of [ground, water]) assert.deepEqual([impostor, end], [{ m: reach.open, above: reach.longest },  { m: reach.far, above: reach.farAbove, cast: reach.far }]);
   }
-  for (const rules of views.slice(2)) for (const { kind, end } of Object.values(rules).filter(each => each.kind)) assert.equal(end.above, undefined, kind);
+  for (const rules of views.slice(2)) for (const { kind, end } of Object.values(rules).filter(each => each.kind)) assert.deepEqual([end.above, end.cast, rules[kind].impostor.above], [undefined, undefined, undefined], kind);
 });
 
 test('정책의 바뀌는 자리와 같다', () => {

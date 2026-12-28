@@ -388,7 +388,7 @@ function castNear(mesh) {
   spans.pick = (camera, viewer) => {
     if (some) { asleep.fill(0); some = false; }
     if (camera || !viewer?.isPerspectiveCamera || viewer.userData.flightPreparation) return;
-    const { elements: eye } = viewer.matrixWorld, { elements: place } = mesh.matrixWorld, end = ruleOf('ground').end.m * (1 + hold);
+    const { elements: eye } = viewer.matrixWorld, { elements: place } = mesh.matrixWorld, { m, cast = m } = ruleOf('ground').end, end = cast * (1 + hold);
     for (let i = 0; i < count; i++) if (boxAway(boxes, i * 6, eye[12] - place[12], eye[13] - place[13], eye[14] - place[14]) > end) { asleep[i] = 1; some = true; }
   };
 }

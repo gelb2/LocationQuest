@@ -122,6 +122,16 @@ test('위에서 볼 때는 화면 가운데의 땅에서 잰 끝을 본다', () 
   assert.deepEqual(look(walk.tree.end.above * 1.3), ['끝']);
 });
 
+test('위에서 볼 때의 땅과 물은 보는 곳에서 잰 자리에서 먼 땅과 먼 강으로 바뀌고 먼 땅의 끝에서 멈춘다', () => {
+  const look = (name, x, from = new Vector3(0, 1000, 1)) => { const mesh = named(new Mesh(new PlaneGeometry(4, 4).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: noise })), name); mesh.position.x = x; return slots(judge([shot(sceneOf(mesh), 1000, { rules: walk, above: focus, from })], { rules: walk, born })); };
+  const { impostor, end } = walk.ground, beside = x => new Vector3(x + 1500, 300, 0);
+  // 카메라가 땅의 끝(800m)보다 높아도 화면 한가운데의 땅은 조각의 것이다.
+  for (const name of ['Site earth', 'GyeonganSurveyWater']) { assert.deepEqual(look(name, 100), [], name); assert.ok(look(name, impostor.above * 1.3, beside(impostor.above * 1.3)).includes('임포스터'), name); }
+  for (const name of ['Far ground', 'Far Han River']) { assert.deepEqual(look(name, 1500), [], name); assert.deepEqual(look(name, end.above * 1.3, beside(end.above * 1.3)), ['끝'], name); }
+  // 땅에서 볼 때는 전과 같이 카메라에서 잰다.
+  assert.ok(slots(judge([shot(sceneOf(named(new Mesh(new BoxGeometry(4, 8, 4), new MeshBasicMaterial()), 'Site earth')), 500, { rules: walk })], { rules: walk, born })).includes('임포스터'));
+});
+
 test('가림을 쓰지 않는 종류는 가장 많이 남은 메시의 이름으로 적는다', () => {
   const small = named(new Mesh(new BoxGeometry(), new MeshBasicMaterial()), 'Facade all'), big = named(new Mesh(new SphereGeometry(20, 64, 32), new MeshBasicMaterial()), 'Facade far'), seen = shot(sceneOf(small, big), 100);
   assert.match(judgeCover({ free: seen, shut: seen, asked: 3, hid: 3 }, { rules: fight, born }).find(({ kind }) => kind === 'wall').at, /Facade far/);
