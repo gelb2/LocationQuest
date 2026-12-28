@@ -3,8 +3,7 @@ import { GeometryBatch, addBatch } from '../geometry.js';
 import { face, relief, wallArea, wallFrame } from './exterior-geometry.js';
 import { sign } from './exterior-signs.js';
 import { onConcrete } from '../materials.js';
-import { staged } from '../stage-paint.js';
-import { writeFar } from '../wall-far.js';
+import { faraway } from './far-finish.js';
 
 const buildingId = 'osm/way/750882342:0';
 const sourceVersion = 3;
@@ -26,14 +25,6 @@ export function hospitalPlan(buildings) {
     },
   };
 }
-
-/** 멀어진 단계. 간판과 지붕의 그림 한 장만 읽고, 금속은 재질에 적은 몫으로 센다. */
-const farHospital = shader => writeFar(shader, { declared: 'uniform float metalness;', bump: 1, paint: '#include <map_fragment>\nmetalShare = metalness;' });
-/** 다른 재질의 먼 셰이더와 섞이지 않게 셰이더의 이름을 따로 준다. */
-const faraway = materials => {
-  for (const each of Object.values(materials)) staged(Object.assign(each, { customProgramCacheKey: () => 'hospital' }), 'landmark', farHospital);
-  return materials;
-};
 
 export function hospitalMaterials({ map: concrete, normalMap }) {
   const material = (name, options) => new MeshStandardMaterial({ name, ...options });
