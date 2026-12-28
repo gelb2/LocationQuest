@@ -16,7 +16,7 @@ pub fn builder(builder: Builder<Wry>) -> Builder<Wry> {
     builder.on_web_content_process_terminate(|page| {
         #[cfg(feature = "validation")]
         validation::died(page.app_handle());
-        // 시험판은 되살리지 않는다. 언제 꺼졌는지도 재는 것이다.
+        // 아이콘으로 연 시험판의 첫 화면은 validation이 따로 살핀다.
         if !cfg!(feature = "validation") {
             revived(page.app_handle(), |watch| watch.died(Instant::now()));
         }
@@ -57,6 +57,9 @@ pub fn event(app: &AppHandle, event: RunEvent) {
                 WindowEvent::Suspended => false,
                 _ => return,
             };
+            #[cfg(feature = "validation")]
+            validation::front(app, front);
+            #[cfg(not(feature = "validation"))]
             revived(app, |watch| watch.front(front, Instant::now()));
         }
         _ => {}
@@ -103,8 +106,13 @@ pub fn dress<'a, M: Manager<Wry>>(
         let ready = load.event() == PageLoadEvent::Finished;
         let _ = window.with_webview(move |view| screen::page(&view, ready));
         #[cfg(feature = "validation")]
-        if ready {
-            validation::loaded(window.app_handle());
+        {
+            if load.url().path() == "/game-map/home.html" {
+                validation::home(window.app_handle(), ready);
+            }
+            if ready {
+                validation::loaded(window.app_handle());
+            }
         }
     });
     #[cfg(feature = "validation")]

@@ -81,3 +81,57 @@ test('앱이 말을 받지 못해도 처리되지 않은 거절을 남기지 않
     assert.deepEqual(left, []);
   } finally { process.off('unhandledRejection', note); }
 });
+
+test('속도 측정은 실행 조건을 준 회차에만 남긴다', () => {
+  assert.deepEqual(opened(undefined).told, []);
+  for (const scene of ['open', 'pair', 'stress', 'parts']) {
+    assert.deepEqual(opened({ scene }).told.map(([kind]) => kind), ['speed']);
+  }
+});
+
+const first = readFileSync(new URL('../host/first.js', import.meta.url), 'utf8');
+function firstPage(pathname = '/game-map/home.html') {
+  const lines = [], phase = { textContent: '지도' }, events = {}, frames = [], attributes = new Set(['data-loading']);
+  const window = { fetch: async (url, { body }) => {
+    lines.push([url, ...JSON.parse(body)]);
+  } };
+  window.top = window;
+  const boot = { querySelector: () => phase, hasAttribute: key => attributes.has(key) };
+  let change;
+  class MutationObserver {
+    constructor(callback) { change = callback; }
+    observe() {}
+    disconnect() { change = undefined; }
+  }
+  runInNewContext(first, {
+    window, MutationObserver, location: { pathname }, innerWidth: 912, innerHeight: 420,
+    document: { visibilityState: 'visible', getElementById: () => boot },
+    addEventListener: (key, callback) => { events[key] = callback; },
+    requestAnimationFrame: callback => frames.push(callback),
+  });
+  events.DOMContentLoaded?.();
+  while (frames.length) frames.shift()();
+  return { attributes, phase, change: () => change?.(), lines };
+}
+
+test('첫 문서에서만 단계가 바뀔 때와 메뉴가 열릴 때를 적고 멈춘다', () => {
+  assert.deepEqual(firstPage('/game-map/index.html').lines, []);
+  const page = firstPage();
+  page.phase.textContent = '모형';
+  page.change();
+  page.change();
+  page.attributes.delete('data-loading');
+  page.change();
+  page.change();
+  assert.deepEqual(page.lines, ['스크립트 visible 912 420', '준비 지도', '그리기 요청 visible 912 420', '준비 모형', '첫 메뉴']
+    .map(text => ['/__app/tell', '시작', text]));
+});
+
+test('준비가 실패하면 메뉴가 열린 것으로 기록하지 않는다', () => {
+  const page = firstPage();
+  page.attributes.add('data-error');
+  page.change();
+  page.attributes.clear();
+  page.change();
+  assert.equal(page.lines.at(-1)[2], '준비 실패');
+});
