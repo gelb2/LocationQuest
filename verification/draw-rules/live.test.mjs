@@ -3,11 +3,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, GreaterDepth, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, GreaterDepth, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
 import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
 import { noteBoxes } from './box-notes.mjs';
 import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
 import { makeShooter, piecesOf, uncullable } from './shots.mjs';
+import { instanceDither } from '../../game-map/src/world-real/lod.js';
 import { steps } from '../../game-map/src/world-real/span-ranks.js';
 
 const rules = drawRules({ battle: true, touch: true }), { impostor, end } = rules.lamp, focus = new Vector3();
@@ -134,6 +135,25 @@ test('차 한 대의 상자는 차가 화면에 걸치면 함께 보내고, 차�
   assert.deepEqual(sent(2, car), []);
   assert.deepEqual(sent(2, apart), ['100m: 화면 밖에 있는 1개를 보냅니다'], '다른 차의 작은 상자는 따로 본다');
   assert.deepEqual(sent(8, car), ['100m: 화면 밖에 있는 2개를 보냅니다'], '차가 통째로 화면 밖이다');
+});
+
+test('단계를 바꾸는 동안 반대 화소에 남는 모형과 임포스터는 함께 그린 것이 아니다', () => {
+  /** 같은 자리에 선 옥상 계단실의 모형과 임포스터 상자. `leave` 와 `come` 은 게임이 적는 점묘의 값이고 0 이면 모두 그린다. */
+  const both = (leave, come, patched = true) => {
+    const scene = new Scene();
+    for (const [name, value] of [['Roof props stair', leave], ['Impostor roofRoom roofPiece roofFan', come]]) {
+      const material = new MeshBasicMaterial(), mesh = new InstancedMesh(new BoxGeometry(3, 2, 3), material, 1);
+      if (patched) instanceDither(material);
+      mesh.geometry.setAttribute('lodDither', new InstancedBufferAttribute(new Float32Array([value]), 1));
+      mesh.name = name; mesh.setMatrixAt(0, new Matrix4()); scene.add(mesh);
+    }
+    return judge([look({ scene, pick() {}, born: () => [] }, 60)], { rules, born: () => [] }).some(({ slot }) => slot === '두 번 그림');
+  };
+  assert.equal(both(-1.4, 1.4), false);
+  assert.equal(both(0, 0), true);
+  assert.equal(both(0, 1.4), true, '앞 단계가 화소를 비우지 않는다');
+  assert.equal(both(-1.4, 1.7), true, '두 몫이 겹친다');
+  assert.equal(both(-1.4, 1.4, false), true, '점묘를 넣지 않은 재질은 모든 화소를 그린다');
 });
 
 test('게임의 글에서 상자를 적는 곳마다 종류를 넘기게 바꾼다', () => {

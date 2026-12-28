@@ -90,6 +90,11 @@ function sortBoxes(pieces, object, born, stands, outside) {
   return pieces;
 }
 
+/** 단계를 바꾸는 0.25초 동안 앞 단계(-1 - 몫)와 새 단계(1 + 몫)는 서로 반대 화소에 남아(world-real/lod.js의 instanceDither) 화소마다 하나만 그린다. 몫이 같은 한 쌍이면 앞 단계에 떠나는 것의 이름을 붙여, 같은 자리에 함께 선 것으로 세지 않는다. */
+function partFading(pieces) {
+  const dithered = ({ fade, material }) => Math.abs(fade) > 1 && Math.abs(fade) < 2 && material?.customProgramCacheKey().includes('instance-dither'), coming = Map.groupBy(pieces.filter(piece => piece.fade > 0 && dithered(piece)), placed);
+  for (const piece of pieces) if (piece.fade < 0 && dithered(piece) && coming.get(placed(piece))?.some(({ fade, stand }) => stand !== piece.stand && Math.abs(fade + piece.fade) < 1e-4)) piece.key = 'leaving ' + placed(piece);
+}
 /** 단계를 거리로 가르는 종류를 같은 자리에서 견줄 세 거리(m): 가까운 것, LOD, 임포스터 자리. */
 const stopsOf = ({ lod, impostor }) => lod.m?.[0] ? [lod.m[0] / 2, (lod.m[0] + impostor.m) / 2, impostor.m * 1.3] : undefined;
 /** 셰이더를 돌려 본 낱개. 판의 이름이고 그림을 한 번 이하로, 멈춘 자리에서 읽으면 임포스터로 센다. */
@@ -135,7 +140,7 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
     rows.set(kind, row);
   }
   wholes(rows, camera, frustum);
-  for (const row of rows.values()) row.pieces = row.pieces.filter(({ size }) => size > .05);
+  for (const row of rows.values()) { row.pieces = row.pieces.filter(({ size }) => size > .05); partFading(row.pieces); }
   for (const [kind, { pieces, looks }] of rows) for (const piece of new Set([...pieces, ...looks])) piece.stage = staged(kind, piece);
   // 셰이더는 낱개의 가운데에서 돌려 보므로 그 화소가 어느 단계의 자리인지도 가운데로 본다. 가장자리로 재면 LOD 재질로 보낸 42m 밖의 땅이 가까운 땅의 잣대가 된다.
   for (const [kind, { looks }] of rows) for (const look of looks) look.now = stageOf(rules[kind], undefined, look.middle.distanceTo(camera.position), scale, look.size);

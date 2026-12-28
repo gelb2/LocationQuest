@@ -145,12 +145,12 @@ function spansSent({ matrixWorld }, { uuid, userData: { spans } }, ranges) {
 
 /** 보낸 명령 하나를 낱개로 가른다: 인스턴스마다, 구간마다, 또는 메시 하나. `at` 은 월드의 가운데, `radius` 는 반지름, `key` 는 같은 것을 가리키는 이름, `line` 은 인스턴스의 줄 번호다. 자리를 셰이더가 정하는 묶음은 빈 목록이다. */
 export function piecesOf(draw) {
-  const { object, geometry, ranges, instances } = draw, position = geometry.attributes.position, each = ranges.reduce((sum, [, count]) => sum + count, 0) / 3;
+  const { object, geometry, ranges, instances } = draw, { position, lodDither } = geometry.attributes, each = ranges.reduce((sum, [, count]) => sum + count, 0) / 3;
   if (object.isInstancedMesh) {
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     return Array.from({ length: instances }, (_, i) => {
       sphere.copy(geometry.boundingSphere).applyMatrix4(matrix.multiplyMatrices(object.matrixWorld, matrix.fromArray(object.instanceMatrix.array, i * 16)));
-      return { at: sphere.center.clone(), radius: sphere.radius, triangles: each, line: i };
+      return { at: sphere.center.clone(), radius: sphere.radius, triangles: each, line: i, ...lodDither?.array && { fade: lodDither.getX(i) } };
     }).filter(({ radius }) => radius > 0);
   }
   if (geometry.isInstancedBufferGeometry || !position || !object.isMesh) return [];
