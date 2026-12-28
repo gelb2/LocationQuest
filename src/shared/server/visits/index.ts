@@ -9,8 +9,17 @@ import { Visits } from './store.mjs'
 type Counter = { visitSummary(days: number): Promise<VisitCounts>; visitLimited(action: string): Promise<void> }
 type Share = { key: string; opens: number }
 export interface VisitDay { day: string; opens: number; browsers: number; players: number; explore: number; battle: number; heavy: number }
+type Activity = { day: number; week: number; month: number }
 export interface VisitCounts {
-  at: number; days: VisitDay[]; browsers: number; active: { day: number; week: number; month: number }
+  at: number; days: VisitDay[]; browsers: number; active: Activity
+  modes: { explore: Activity; battle: Activity }
+  returns: { day: number; eligible: number; returned: number }[]
+  families: Share[]
+  usage: {
+    days: { day: string; opens: number; entries: number; seconds: number; view2d: number; view3d: number; armory: number }[]
+    actions: { key: 'view2d' | 'view3d' | 'armory'; times: number; entries: number; browsers: number }[]
+    performance: { device: string; frames: number; ms: number; slow: number }[]
+  }
   devices: Share[]; sources: Share[]; countries: Share[]; autos: { driver: number; name: number }; limited: { action: string; slots: number }[]
 }
 
