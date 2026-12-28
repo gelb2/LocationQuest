@@ -1,8 +1,8 @@
 // 정본: [지상 광고판 모형](../../../SKY-ADS-CANON.md#지상-광고판-모형)
-// 광고판과 광고 차 하나마다 그릴지와 단계를 고른다. 끝, 화면, 건물의 가림, 화소로 잰 단계의 차례다. 19화소부터는 지도의 먼 상자 묶음(world-real/detail-range/boxes.js)에 바탕색 상자로 그린다.
+// 광고판과 광고 차 하나마다 그릴지와 단계를 고른다. 끝, 화면, 건물의 가림, 화소로 잰 단계의 차례다. 19화소부터는 먼 상자 묶음(world-real/detail-range/boxes.js)에 바탕색 상자로 그린다.
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { drawRules, pixelScale } from '../shared/draw-rules.js';
-import { cellSight, coverWatch, sightWatch } from '../world-real/cell-sight.js';
+import { cellSight, coverWatch, sightWatch, turned } from '../world-real/cell-sight.js';
 import { box, glows } from '../world-real/detail-range/boxes.js';
 import { touch } from '../world-real/picture-size.js';
 import { shareOf, stepOf } from '../world-real/step-of.js';
@@ -47,12 +47,14 @@ export function boxShare({ step, since }, i, metres, scale, size, seconds) {
 /** 상자 묶음에 적는 점묘의 값(world-real/lod.js 의 `lodDither`). */
 export const ditherOf = share => share >= 1 ? 0 : share > 0 ? 1 + share : -2 - share;
 
+/** 판은 많아야 백몇 개라 다른 묶음의 셋째 몫만 돌아도 다시 고른다. 그만큼 화면 밖을 좁게 넓혀 둔다. */
+const often = turned / 3;
 /** 둘레에 담긴 판 가운데 그릴 것을 고른다. `most` 는 담는 판의 수, `count` 는 자리의 수다. `inReach` 는 땅의 네모가 그리는 거리에 드는지 답한다. */
 export function boardView({ most, count, inReach = () => true }) {
-  const stages = adStages(count), sight = cellSight(), watch = sightWatch(), ground = new Float64Array(4);
+  const stages = adStages(count), sight = cellSight(often), watch = sightWatch(often), ground = new Float64Array(4);
   const behind = coverWatch((view, { hull }) => coveredByBuildings(view, hull[0], hull[1], hull[2], hull[3], hull[4], hull[5]));
-  // 담긴 차례대로 쓰는 자리. `board` 는 판의 번호, `size` 는 긴 변(m), `hull` 은 몸체까지 감싼 상자, `loose` 는 떨어지는 판인가, `share` 는 상자의 몫, `model` 은 모형을 그리는가, `cast` 는 그림자를 드리우는가다.
-  const spots = Array.from({ length: most }, () => ({ board: -1, size: 0, hull: new Float64Array(6), loose: false, hidden: false, share: 0, model: false, cast: false }));
+  // 담긴 차례대로 쓰는 자리. `board` 는 판의 번호, `size` 는 긴 변(m), `hull` 은 몸체까지 감싼 상자, `post` 는 다리나 기둥의 긴 변(m), `loose` 는 떨어지는 판인가, `share` 는 상자의 몫, `slim` 은 상자를 판만 그리는가, `model` 은 모형을 그리는가, `cast` 는 그림자를 드리우는가다.
+  const spots = Array.from({ length: most }, () => ({ board: -1, size: 0, post: Infinity, hull: new Float64Array(6), loose: false, hidden: false, share: 0, slim: false, model: false, cast: false }));
   let fading = false;
   return {
     spots,
@@ -68,12 +70,13 @@ export function boardView({ most, count, inReach = () => true }) {
         spot.model = spot.cast = false; spot.share = 0;
         ground[0] = hull[0]; ground[1] = hull[2]; ground[2] = hull[3]; ground[3] = hull[5];
         // 떨어지는 판은 가까이에서 부순 것이라 모형으로만 그린다.
-        const share = !inReach(ground) ? undefined : spot.loose ? 0 : boxShare(stages, board, flat ? 1 : Math.hypot(cx - x, cy - y, cz - z), scale, size, seconds);
+        const metres = flat ? 1 : Math.hypot(cx - x, cy - y, cz - z), share = !inReach(ground) ? undefined : spot.loose ? 0 : boxShare(stages, board, metres, scale, size, seconds);
         if (share === undefined) { stages.step[board] = -1; continue; }
         if (share && share < 1) fading = true;
         spot.cast = true;
         if (!sight.ball(cx, cy, cz, Math.hypot(hull[3] - hull[0], hull[4] - hull[1], hull[5] - hull[2]) / 2) || !spot.loose && behind.hides(camera, spot)) continue;
-        spot.share = share; spot.model = share < 1;
+        // 판보다 작은 다리와 기둥은 저마다 끝의 화소에서 먼저 빠진다.
+        spot.share = share; spot.model = share < 1; spot.slim = spot.post * scale / metres < signRule.end.px;
       }
     },
   };

@@ -4,3 +4,5 @@
 export const unitLayer = 7, castLayer = 8, castManyLayer = 9;
 // 멈춘 물체의 그림자는 서 있는 그림자의 사본에 한 번만 그린다. fresh 는 이번에 새로 얹을 것이다.
 export const stillLayer = 10, stillManyLayer = 11, freshLayer = 12, freshManyLayer = 13;
+// 지도에 선 것 가운데 그림자만 드리우는 짝(ads/board-sheaves.js). 해의 그림자 카메라만 이 층을 본다.
+export const sunLayer = 14;

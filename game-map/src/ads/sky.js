@@ -130,6 +130,8 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     if (current === duster) propeller.rotation.z = now * .11 % (Math.PI * 2);
     if (tail) banner.lay(flight, tail, now / 1000 % 3600);
   }
+  /** 기체의 단계를 고르고, 기체와 현수막이 건물에 가렸는지 잰다. */
+  function sight(camera, speed, dt) { stages.stand(current.made, camera, speed, dt); if (current.tail) banner.look(camera, speed); }
   /** 다 지나간 매체가 화면 밖인가. 멀리 간 것은 화면 안이어도 거둔다. */
   function away(camera) {
     const { x, y, z } = current.flight;
@@ -180,7 +182,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     update(now, camera, held) {
       const dt = lastUpdate ? Math.min(.1, (now - lastUpdate) / 1000) : 0;
       lastUpdate = now;
-      if (held) { if (current) stages.stand(current.made, camera, 0, dt); return; }
+      if (held) { if (current) sight(camera, 0, dt); return; }
       if (!current) {
         if (now < waitUntil || !camera.isPerspectiveCamera || camera.userData.mapHigh || !pageActive()) return;
         if (!launch(camera, now)) return;
@@ -197,7 +199,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
       if (flight.run !== before) newToken();
       if (flight.phase === 'leave' && away(camera)) { clear(); waitUntil = now + gapMs; return; }
       draw(now);
-      stages.stand(current.made, camera, flight.spec.speed, dt);
+      sight(camera, flight.spec.speed, dt);
     },
     /** 그린 뒤: 200ms마다 카메라 쪽 광고 면을 지도 깊이와 견줘 노출을 센다. */
     measure(now, camera, depthTexture) {

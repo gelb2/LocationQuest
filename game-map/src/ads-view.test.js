@@ -9,41 +9,49 @@ import { boardField } from './ads/boards.js';
 import { advertisers } from './ads/catalog.js';
 import { canonical } from './ads/ground-parts.js';
 import { drawBuildingCover } from './shared/building-cover.js';
-import { boundsOf, streetBoxes } from './world-real/detail-range/boxes.js';
+import { sunLayer } from './shared/unit-layers.js';
+import { boundsOf } from './world-real/detail-range/boxes.js';
 import { measurePixels } from './world-real/thin-parts.js';
 
 const site = (kind, x, z, size, more) => ({ id: kind + x + z, tile: '0_0', kind, basis: 'rule', source: kind + x + z, at: [x, 8, z], facing: 0, slope: 0, size, building: 'b' + x + z, view: [x, z + 20], ...more });
 
 async function town(sites, { inDrawReach = () => true } = {}) {
-  const group = new THREE.Group(), boxes = streetBoxes('Impostor sign', { room: 256 }), paint = new THREE.MeshBasicMaterial(), field = boardField(sites, () => [0, 0], (_, i) => i % 4);
-  const sheaves = await boardSheaves({ group, material: paint, fabric: paint, bodyMaterial: paint, sites, field, shapes: new Uint8Array(sites.length), wide: ({ size }) => size[0] / size[1], lampOf: () => 0, world: { boxes, inDrawReach }, slice: work => work() });
+  const group = new THREE.Group(), paint = new THREE.MeshBasicMaterial(), field = boardField(sites, () => [0, 0], (_, i) => i % 4);
+  const sheaves = await boardSheaves({ group, material: paint, fabric: paint, bodyMaterial: paint, sites, field, shapes: new Uint8Array(sites.length), wide: ({ size }) => size[0] / size[1], lampOf: () => 0, world: { inDrawReach }, slice: work => work() });
   const camera = new THREE.PerspectiveCamera(44, 1440 / 663, .5, 9500);
   measurePixels(663);
   const see = (seconds, z = 0, changed = false, look = -10) => {
     camera.position.set(0, 8, z); camera.lookAt(0, 8, z + look); camera.updateMatrixWorld();
     if (changed) sheaves.gather(0, z, [1]);
     sheaves.update(camera, seconds, changed);
-    boxes.send();
     return sheaves.drawn;
   };
-  return { group, boxes, field, sheaves, see, camera, mesh: name => group.children.find(child => child.name === 'Ground ad ' + name) };
+  return { group, boxes: { mesh: group.getObjectByName('Impostor sign') }, field, sheaves, see, camera, mesh: name => group.children.find(child => child.name === 'Ground ad ' + name) };
 }
 
 test('광고판은 화면에 드는 것만 그리고, 화면 밖의 몸체는 그림자만 드리운다', async () => {
   const { see, mesh, group, sheaves } = await town([site('wall-screen', 0, -50, [12, 6.75]), site('wall-screen', 0, 60, [12, 6.75]), site('column', 10, -30, [1.2, 2.4]), site('wall-cloth', -10, -40, [6, 12])]);
   const drawn = see(1, 0, true);
   assert.deepEqual([drawn.panels, drawn.cloths, drawn.bodies['wall-screen'], drawn.bodies.column], [2, 1, 1, 1]);
-  assert.ok(group.children.every(({ frustumCulled, boundingSphere }) => frustumCulled === true && Number.isFinite(boundingSphere.radius)));
-  // 그림자 장에서만 뒤의 판까지 센다.
-  const body = mesh('wall-screen'); body.onBeforeShadow(); assert.equal(body.count, 2); body.onAfterShadow(); assert.equal(body.count, 1);
+  assert.ok(group.children.filter(each => each.isMesh).every(({ frustumCulled, boundingSphere }) => frustumCulled === true && Number.isFinite(boundingSphere.radius)));
+  // 그림자는 짝 메시가 해의 눈에 드는 몸체만 드리운다. 화면의 몸체는 그대로다.
+  const body = mesh('wall-screen'), { shade } = body.userData, lit = (z, half) => {
+    const sun = new THREE.OrthographicCamera(-half, half, half, -half, 1, 400);
+    sun.position.set(0, 200, z); sun.up.set(0, 0, -1); sun.lookAt(0, 0, z); sun.updateMatrixWorld();
+    return shade.intersectsFrustum(new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse)));
+  };
+  assert.deepEqual([body.castShadow, shade.castShadow, shade.layers.isEnabled(0), shade.layers.isEnabled(sunLayer)], [false, true, false, true]);
+  assert.equal(lit(0, 100), true); assert.equal(shade.count, 2);
+  assert.equal(lit(60, 20), true); assert.equal(shade.count, 1); assert.equal(shade.instanceMatrix.array[14], body.instanceMatrix.array[30]);
+  assert.equal(lit(-300, 20), false); assert.equal(body.count, 1);
   // 쓴 만큼만 올린다.
-  assert.deepEqual(body.instanceMatrix.updateRanges, [{ start: 0, count: 32 }]);
+  assert.deepEqual(body.instanceMatrix.updateRanges, [{ start: 0, count: 16 }]);
   // 카메라가 그대로면 다시 고르지 않고, 돌면 다시 고른다.
   const { version } = body.instanceMatrix; see(2); assert.equal(body.instanceMatrix.version, version);
   assert.deepEqual([see(3, 0, false, 10).panels, sheaves.drawn.bodies.column], [1, 0]);
-  // 모두 화면 밖이면 광고 면은 숨긴다. 몸체는 그림자를 위해 남지만 화면 장에 보내는 것이 없다.
+  // 모두 화면 밖이면 광고 면과 몸체를 숨기고 그림자의 짝만 남긴다.
   const away = await town([site('wall-screen', 0, 60, [12, 6.75])]);
-  away.see(1, 0, true); assert.equal(away.mesh('panels').visible, false); assert.equal(away.mesh('wall-screen').count, 0);
+  away.see(1, 0, true); assert.equal(away.mesh('panels').visible, false); assert.equal(away.mesh('wall-screen').visible, false); assert.equal(away.mesh('wall-screen').userData.shade.visible, true);
 });
 
 test('19화소보다 작은 광고판은 광고 그림의 평균 색을 낸 상자로 바뀌고 6화소에서 끝난다', async () => {
