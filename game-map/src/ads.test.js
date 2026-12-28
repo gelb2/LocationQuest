@@ -310,6 +310,29 @@ test('공용 높이 규칙은 지표·수면 위 높이를 20% 낮추고, 지붕
   }
 });
 
+test('경로 높이를 Float32로 저장해도 30m 지붕과 끄는 현수막 사이에 5m가 남는다', () => {
+  const line = { px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 0 };
+  const bytes = readFileSync(new URL('../public/ads/sky-models.bin', import.meta.url));
+  const { models } = readSkyModels(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  const [left, below, nose, right, , tail] = models.transport.lods[0].bounds;
+  const hulls = {
+    transport: { below: -below, halfWidth: Math.max(-left, right), nose: -nose, tail },
+    duster: { below: pawnee.height, halfWidth: pawnee.span / 2, nose: -pawnee.nose, tail: pawnee.tail },
+  };
+  const roof = 30, at = new Float32Array(3), ends = new Float32Array(6);
+  for (const [kind, hull] of Object.entries(hulls)) {
+    const spec = craft[kind], clearance = adFlightClearance(spec, hull, bannerPanel[1]);
+    const flight = makeFlight(spec), banner = towedBanner({ sheets: null, size: bannerPanel });
+    flight.launch(line, adFlightFloor(spec, 0, roof, clearance));
+    flight.shown(at);
+    assert.ok(hasAdFlightRoom(flight, at, hull, () => roof, hull.tail, bannerPanel), kind);
+    banner.ends(flight, hull.tail, ends);
+    assert.ok(Math.min(ends[1], ends[4]) - bannerPanel[1] / 2 - roof >= 5, kind);
+    assert.equal(adFlightFloor(spec, 0, -Infinity, clearance), .8 * spec.least, kind);
+    banner.dispose();
+  }
+});
+
 test('수평 비행에서 기체와 현수막이 각각 20% 내려가고 견인줄은 76m다', () => {
   const line = { px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 0 };
   const cases = [

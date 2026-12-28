@@ -42,7 +42,8 @@ export function adFlightClearance(spec, { below, halfWidth }, bannerHeight = 0) 
   const bank = spec.level ? 0 : spec.bank;
   const body = below + halfWidth * Math.sin(bank);
   const banner = bannerHeight ? adTowGeometry(spec).drop + bannerHeight / 2 : 0;
-  return Math.max(body, banner) + adGap;
+  // 높이를 Float32 배열에 적을 때 아래로 반올림되더라도 5m를 확보한다.
+  return Math.max(body, banner) + adGap + .001;
 }
 
 /** 기울기 `bank`로 돌 때의 반지름. */
