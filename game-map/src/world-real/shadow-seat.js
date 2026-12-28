@@ -28,6 +28,13 @@ export function eyeAway({ x, y, z, more, count }, at) {
   return least;
 }
 
+/** 점에서 가장 먼 눈까지의 거리(m). 기준 눈과 더한 눈을 모두 본다. */
+export function eyeFurthest({ x, y, z, more, count }, at) {
+  let most = Math.hypot(at.x - x, at.y - y, at.z - z);
+  for (let i = 0; i < count * 3; i += 3) most = Math.max(most, Math.hypot(at.x - more[i], at.y - more[i + 1], at.z - more[i + 2]));
+  return most;
+}
+
 /** 점에서 상자까지의 거리(m). */
 export const boxAway = (boxes, b, x, y, z) => Math.hypot(Math.max(boxes[b] - x, 0, x - boxes[b + 3]), Math.max(boxes[b + 1] - y, 0, y - boxes[b + 4]), Math.max(boxes[b + 2] - z, 0, z - boxes[b + 5]));
 

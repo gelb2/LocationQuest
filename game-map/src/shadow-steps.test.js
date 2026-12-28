@@ -140,8 +140,16 @@ function walk(room) {
     scene.updateMatrixWorld(); renderer.shadowMap.render([sun], scene, camera);
     sun.userData.recast = false;
   };
+  /** 지도의 자리는 두고 눈만 옮긴 장. `whole` 이면 이 장에 통째로 굽는다. */
+  const shoot = (x, { y = 16, whole = false } = {}) => {
+    camera.position.set(x, y, 37); camera.updateMatrixWorld();
+    openStages(camera, 663, { battle: true, touch: true });
+    if (whole) renderer.shadowMap.needsUpdate = true;
+    scene.updateMatrixWorld(); renderer.shadowMap.render([sun], scene, camera);
+    sun.userData.recast = false;
+  };
   frame(0); bakes.length = 0;
-  return { bakes, frame, sun, renderer, eye: () => sun.shadow.camera.userData.eye };
+  return { bakes, frame, shoot, sun, renderer, eye: () => sun.shadow.camera.userData.eye };
 }
 
 test('눈이 여유를 넘은 장에만 지금 눈을 더해 덧붙이고, 기준 눈과 지도는 그대로 둔다. 되돌아오는 길에는 그리지 않는다', () => {
@@ -165,6 +173,46 @@ test('같은 자리를 통째로 다시 구우면 더한 눈을 지키고, 지�
   assert.deepEqual([bakes, eye().x, eye().count], [[['덧붙임', 24], ['통째', 0]], 0, 2], '굽는 장의 눈도 함께 담아 덧붙일 것이 없다');
   frame(400, true, 400);
   assert.deepEqual([bakes.slice(2), eye().x, eye().count], [[['통째', 400]], 400, 0]);
+});
+
+test('눈이 한 번에 멀리 옮겨 가면 덧붙이기만 하고, 통째로 구울 때에야 옛 눈을 버린다', () => {
+  const { bakes, shoot, eye } = walk(23.1);
+  shoot(24); shoot(144);
+  assert.deepEqual([bakes, eye().x, eye().count], [[['덧붙임', 24], ['덧붙임', 144]], 0, 2], '통째로 굽지 않는 장에는 쓰고 있는 지도의 눈을 지킨다');
+  shoot(144, { whole: true });
+  assert.deepEqual([bakes.slice(2), eye().x, eye().count], [[['통째', 144]], 144, 0]);
+  // 뺀 칸이 없어 여유가 끝없는 지도에서도 같은 거리로 버린다.
+  const free = walk(Infinity);
+  free.shoot(144, { whole: true });
+  assert.deepEqual([free.bakes, free.eye().x], [[['통째', 144]], 144]);
+});
+
+test('높이만 달라진 옛 눈도 64m를 넘으면 버리고, 그 안이면 지킨다', () => {
+  for (const [rise, count] of [[60, 1], [64, 1], [65, 0]]) {
+    const { bakes, shoot, eye } = walk(23.1);
+    shoot(0, { y: 16 + rise });
+    assert.equal(eye().count, 1);
+    shoot(0, { whole: true });
+    assert.deepEqual([bakes.at(-1), eye().y, eye().count], [['통째', 0], 16, count], `${rise}m`);
+  }
+});
+
+test('먼 곳에서 더한 눈은 목록의 가운데에 있어도, 제자리로 돌아와 통째로 구울 때 버린다', () => {
+  const { bakes, shoot, eye } = walk(23.1);
+  shoot(24); shoot(144); shoot(48); shoot(0);
+  assert.deepEqual([bakes.length, eye().count], [3, 3], '돌아오는 것만으로는 버리지 않는다');
+  shoot(0, { whole: true });
+  assert.deepEqual([bakes.slice(3), eye().x, eye().count], [[['통째', 0]], 0, 0]);
+  shoot(24);
+  assert.deepEqual(bakes.slice(4), [['덧붙임', 24]], '버린 눈의 칸은 다시 다가가면 덧붙인다');
+});
+
+test('60m 안을 오가는 동안에는 통째로 구워도 눈을 모두 지켜 다시 덧붙이지 않는다', () => {
+  const { bakes, shoot, eye } = walk(23.1);
+  for (const x of [24, 48, 60]) shoot(x);
+  for (const x of [60, 0]) shoot(x, { whole: true });
+  for (const x of [24, 48, 60, 0]) shoot(x);
+  assert.deepEqual([bakes, eye().count], [[['덧붙임', 24], ['덧붙임', 48], ['통째', 0], ['통째', 0]], 2]);
 });
 
 test('더한 눈의 자리가 다 차면 한 번만 통째로 굽고 새로 센다', () => {

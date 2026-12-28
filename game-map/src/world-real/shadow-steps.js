@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { copyDepth } from './depth-target.js';
 import { shadowAppender } from './shadow-append.js';
-import { eyeAway, joinEye, mostEyes, seat } from './shadow-seat.js';
+import { eyeAway, eyeFurthest, joinEye, mostEyes, seat } from './shadow-seat.js';
 import { stageEye } from './stage-pick.js';
 
 /** Turns the shadow camera to the ground of `view`. */
@@ -55,10 +55,11 @@ export function shadowSteps(renderer, scene, sun, side, make) {
   }
   /** 반폭 `reach` 로 지금 놓을 지도가 쓰고 있는 지도와 같은 자리인가. */
   const stays = reach => used.east === sun.target.position.x && used.south === sun.target.position.z && used.reach === reach;
-  /** 쓰고 있는 지도를 한 번에 다시 굽기 바로 앞이다. 지도의 자리가 그대로이면 기준 눈과 더한 눈도 그대로 둔다. 그래야 그사이 네모만 다시 그리거나 덧붙인 지도와 같은 칸을 고른다. 눈이 여유를 넘었으면 지금 눈도 더한다. */
+  /** 쓰고 있는 지도를 한 번에 다시 굽기 바로 앞이다. 지도의 자리가 그대로이면 기준 눈과 더한 눈도 그대로 둔다. 그래야 그사이 네모만 다시 그리거나 덧붙인 지도와 같은 칸을 고른다. 눈이 여유를 넘었으면 지금 눈도 더한다.
+   * 지금 눈에서 가장 큰 칸의 폭(`reach.cell`, 64m)보다 먼 눈이 하나라도 있으면 지금 눈으로 새로 시작한다. 그 눈의 둘레까지 담으면 끝을 그 거리만큼 넘긴다. `room` 은 뺀 칸이 없으면 끝이 없어 이 거리로 쓰지 않는다. */
   function settle(camera) {
-    const { right } = shadow.camera;
-    if (used.on && standing(camera) && stays(right) && (!strays(camera) || joinEye(used, from))) { used.room = Infinity; used.meshes.length = 0; }
+    const { right } = shadow.camera, samePlace = used.on && standing(camera) && stays(right);
+    if (samePlace && eyeFurthest(used, look(camera)) <= stageEye().rules.reach.cell && (eyeAway(used, from) <= used.room || joinEye(used, from))) { used.room = Infinity; used.meshes.length = 0; }
     else sit(used, camera, right);
     shadow.camera.userData.eye = used.on ? used : undefined;
   }
