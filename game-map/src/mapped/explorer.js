@@ -99,11 +99,11 @@ function citiesAround(city, files) {
 }
 
 /** 2D 지도를 끌어 다른 도시로 갔을 때, 보던 자리에서 그 도시의 3D 지도를 여는 주소. 이 도시를 보고 있으면 undefined 다. 3D 지도는 도시 하나의 조각만 든다. */
-function addressAcross(map, city, clock) {
+function addressAcross(map, city, clock, pin) {
   const { renderer } = map.view(), at = renderer?.wide && renderer.looking(), id = at && renderer.cityAt(at);
   if (!id || id === city.id) return undefined;
   const center = map.coords(at), [latitude, longitude] = center, there = cityFor(new URLSearchParams({ city: id }));
-  return location.pathname + acrossAddress(withClock(location.search, clock), id, regionFor(null, { latitude, longitude }, there.regions).id, center, renderer.selectedPin());
+  return location.pathname + acrossAddress(withClock(location.search, clock), id, regionFor(null, { latitude, longitude }, there.regions).id, center, renderer.selectedPin(), pin);
 }
 
 /** 장소 판에서 고른 다른 도시도 둘러보기다. 새 페이지가 첫 화면으로 가지 않고 그 도시의 탐색을 잇는다. `offstage()` 가 참인 전투와 첫 화면, 모드가 바뀌는 동안에는 어떻게 눌러도 떠나지 않는다. */
@@ -119,12 +119,12 @@ function followCities(trail, offstage) {
 }
 
 /** 둘러보기에서 2D와 3D를 오가고 시점을 바꾸는 단추. */
-function viewButtons(map, modes, city, day, boot, pressed) {
+function viewButtons(map, modes, city, day, boot, explore, pressed) {
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-mode]');
     if (!button) return;
     pressed();
-    const across = button.dataset.mode === '3d' && !modes.battle && !boot?.onScreen && !modes.switching && !map.loading && addressAcross(map, city, day.now);
+    const across = button.dataset.mode === '3d' && !modes.battle && !boot?.onScreen && !modes.switching && !map.loading && addressAcross(map, city, day.now, explore.nearPin());
     if (across) openCity(across); else modes.look(button.dataset.mode);
   });
   for (const [id, press] of Object.entries({ 'zoom-in': map => map.zoom(buttonStep), 'zoom-out': map => map.zoom(1 / buttonStep), reset: map => map.reset(), 'close-view': map => map.detailView() }))
@@ -167,11 +167,11 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   });
   const map = mapOpening({ host, files, places: { configuration, upcoming, aimed: over, inCity }, onBoot: () => boot?.onScreen && !boot.lent, page: {
     settled, sun: view => day.sun(view), modules: mapModules, region: () => explore.titles.region.id, goal: () => explore.guide.goalId,
-    leaving: () => explore.leave(), fresh: () => flatFirst,
+    leaving: () => explore.changeView(), fresh: () => flatFirst,
     chosen: () => map.view().data?.places.landmarks[explore.stops.selected],
     refuses2d(renderer) {
       if (!reopensFor2d({ touch: apart, battleReady: renderer?.mode?.battleReady })) return false;
-      const address = flatAddress(withClock(location.search, day.now), map, city.id, explore.titles.region.id, explore.stops.selected);
+      const address = flatAddress(withClock(location.search, day.now), map, city.id, explore.titles.region.id, explore.stops.selected, explore.nearPin());
       history.replaceState(history.state, '', address);
       reloadInFront();
       return true;
@@ -230,7 +230,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     },
   } });
   const explore = openExplore({ city, region: first, chrome, stage, host, status, note: stageNote, heading: document.querySelector('.panel-head h2'), box: element('stops'), locate: element('locate'),
-    map: { view: map.view, frame: map.frame, areas: files.areas, areasAround: around.areas, views: map.views, moveTo: map.moveTo, stand: map.stand, picked: () => modes.dismiss(), fixed: board, offstage: () => modes.battle || Boolean(boot?.onScreen), busy: () => modes.switching || Boolean(map.loading), moving: () => map.moving && !modes.switching,
+    map: { view: map.view, coords: map.coords, frame: map.frame, areas: files.areas, areasAround: around.areas, views: map.views, moveTo: map.moveTo, stand: map.stand, picked: () => modes.dismiss(), fixed: board, offstage: () => modes.battle || Boolean(boot?.onScreen), busy: () => modes.switching || Boolean(map.loading), moving: () => map.moving && !modes.switching,
       places: async id => { await settled; return files.places(id); }, streets: async () => { await settled; return files.scene(explore.titles.region.id); } },
     elsewhere(id) {
       if (id === explore.titles.region.id) return;
@@ -303,7 +303,8 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   function shown(candidate, { next, keep, first, tiled, wide, restoring, signal, data: { manifest, places: { landmarks } }, live }) {
     // 들어온 주소는 첫 화면에서 그대로 두고, 지도 종류를 바꾸면 주소에 적는다.
     const address = new URLSearchParams(location.search), view = board && next === '3d' ? 'board' : next;
-    if (first && !board && !modes.battle && !boot?.looking && selectArrival(address, city.id, explore, candidate, landmarks, next)) history.replaceState(history.state, '', '?' + address);
+    // 2D를 열기 전에 뒤에 세워 두는 3D에는 도착할 핀을 넘기지 않는다.
+    if ((first && !flatSoon || flatFirst) && !board && !modes.battle && !boot?.looking && selectArrival(address, city.id, explore, candidate, landmarks, next)) history.replaceState(history.state, '', '?' + address);
     if (!(first && location.pathname === '/') && !flatSoon && !keep && !boot?.looking && !visits.pending && !visits.restoring && address.get('view') !== view) { address.set('view', view); history.replaceState(history.state, '', '?' + address); }
     if (explore.stops.selected >= 0) explore.stops.mark(landmarks[explore.stops.selected]);
     else if (!keep && !boot?.looking && !board && !modes.battle && live.mission && !restoring && !over) {
@@ -361,7 +362,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     return start?.navigation && { clock: day.now, start, region: map.view().opened, there: map.coords(start.at) };
   });
   window.addEventListener('pagehide', event => { if (!event.persisted) map.leave(); });
-  viewButtons(map, modes, city, day, boot, () => { flatSoon = false; });
+  viewButtons(map, modes, city, day, boot, explore, () => { flatSoon = false; });
 
   if (boot) {
     boot.choose = modes.accept;
