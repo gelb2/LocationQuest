@@ -24,8 +24,22 @@ const modeOf = (path, query) => firstScreen(path, query) ? 'home' : query.has('b
 
 const withQuery = (path, query) => { const text = String(query); return text ? path + '?' + text : path; };
 
+// Only a valid one-use pass carries a visit between documents. Statistics cannot veto the pass.
+let previousVisit, snapshot;
+export function continueVisit(read) {
+  snapshot = read;
+  const previous = previousVisit;
+  previousVisit = undefined;
+  return previous;
+}
+
 function issue(page, mode, href) {
-  page.sessionStorage.setItem(key, JSON.stringify({ mode, href, at: Date.now() }));
+  const pass = { mode, href, at: Date.now() };
+  if (snapshot) {
+    try { page.sessionStorage.setItem(key, JSON.stringify({ ...pass, visit: snapshot() })); return; }
+    catch { /* The smaller pass can still fit. */ }
+  }
+  page.sessionStorage.setItem(key, JSON.stringify(pass));
 }
 
 /** 통행증은 읽으면서 지운다. */
@@ -91,9 +105,27 @@ function withoutBattle(history) {
   history.replaceState(Object.keys(state).length ? state : null, '');
 }
 
-/** 받은 링크에서 둘러보기로 이을 주소. 장소(`spot`)나 코스(`run`)가 있는 것만 잇고, 전투를 섞은 주소는 잇지 않는다. */
+const nonEmpty = value => typeof value === 'string' && value.trim().length > 0;
+
+function validCenter(value) {
+  if (!value) return false;
+  const pair = value.split(',').map(Number);
+  return pair.length === 2 && pair.every(Number.isFinite) && Math.abs(pair[0]) <= 90 && Math.abs(pair[1]) <= 180 && !pair.includes(0);
+}
+
+/** 서울 3D 탐색의 자치구·행사·명소·관광코스 공유 주소인지. */
+function isSeoulExplore(query) {
+  if (query.get('city') !== 'seoul' || query.get('view') !== '3d') return false;
+  if (query.getAll('city').length !== 1 || query.getAll('view').length !== 1) return false;
+  if (query.has('debug') || query.has('seed') || query.has('measure') || query.has('tiles')) return false;
+  if (nonEmpty(query.get('event')) || nonEmpty(query.get('course')) || validCenter(query.get('at'))) return true;
+  return nonEmpty(query.get('region'));
+}
+
+/** 받은 링크에서 둘러보기로 이을 주소. 장소(`spot`)·코스(`run`)와 서울 3D 자치구·행사·명소·관광코스 공유 주소만 잇고, 전투·작전·편집 도구를 섞은 주소는 잇지 않는다. */
 function placeOf(query) {
-  if (query.has('battle') || query.has('operation') || !query.has('spot') && !query.has('run')) return undefined;
+  if (query.has('battle') || query.has('operation') || query.has('argos') || query.has('editor')) return undefined;
+  if (!query.has('spot') && !query.has('run') && !isSeoulExplore(query)) return undefined;
   const place = new URLSearchParams(query);
   for (const name of tools) place.delete(name);
   return withQuery(mapPage, place);
@@ -102,6 +134,7 @@ function placeOf(query) {
 /** 연 페이지가 무엇을 띄울지 정한다. 통행증 없이 지도 주소로 열었으면 주소와 상태를 첫 화면의 것으로 바꾼다.
  * 모드(`explore`, `battle`)나 `home` 을 돌려준다. 다른 페이지에 끼운 지도와 그림만 쓰는 화면은 `undefined` 이고 전투를 열지 않는다. */
 export function admitEntry(page = window) {
+  previousVisit = snapshot = undefined;
   const { location, history } = page, query = new URLSearchParams(location.search), mode = modeOf(location.pathname, query);
   leaveMode();
   departed = false;
@@ -121,6 +154,7 @@ export function admitEntry(page = window) {
   }
   const age = pass ? Date.now() - pass.at : -1;
   if (age >= 0 && age < life && pass.mode === mode && pass.href === location.href && !query.has('operation')) {
+    previousVisit = pass.visit;
     if (mode === 'explore') withoutBattle(history);
     chooseMode(mode);
     return mode;

@@ -1,0 +1,819 @@
+{
+  "checkedOn": "2026-12-29",
+  "status": 404,
+  "places": {
+    "culture-002052": {
+      "missing": [
+        "https://korean.visitseoul.net/entertainment/首爾韓方振興中心/KOP002052",
+        "https://english.visitseoul.net/entertainment/玫菲爾俱樂部SPA/ENP002052",
+        "https://japanese.visitseoul.net/entertainment/Club-Mayfield-Spa/JPP002052"
+      ]
+    },
+    "culture-002101": {
+      "missing": [
+        "https://korean.visitseoul.net/entertainment/V-Spa-(Lotte-Avenuel)/KOP002101",
+        "https://english.visitseoul.net/entertainment/V-SPA-(ロッテアヴェニュエル店)/ENP002101",
+        "https://japanese.visitseoul.net/entertainment/V-SPA（樂天Avenuel店）/JPP002101"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/entertainment/V-Spa-(Lotte-Avenuel)/KOP002101",
+          "url": "https://www.sisul.or.kr/open_content/main/introduce/location2.jsp",
+          "source": "OA-21052",
+          "name": "서울월드컵경기장",
+          "street": "서울특별시 마포구 월드컵로 240 (성산동) 월드컵주경기장",
+          "provider": "서울시설공단",
+          "title": "서울월드컵경기장",
+          "address": "서울 마포구 월드컵로 240",
+          "sourceId": 2101
+        }
+      }
+    },
+    "culture-002107": {
+      "missing": [
+        "https://korean.visitseoul.net/entertainment/비스타-워커힐-서울-웰니스클럽/KOP002107",
+        "https://english.visitseoul.net/entertainment/힘의집/ENP002107",
+        "https://japanese.visitseoul.net/entertainment/봉은사/JPP002107"
+      ]
+    },
+    "culture-002192": {
+      "missing": [
+        "https://korean.visitseoul.net/entertainment/YN-Company/KOP002192",
+        "https://english.visitseoul.net/entertainment/YN-COMPANY/ENP002192",
+        "https://japanese.visitseoul.net/entertainment/YN-Company/JPP002192"
+      ]
+    },
+    "culture-028334": {
+      "missing": [
+        "https://korean.visitseoul.net/entertainment/CGV-씨네-라이브러리/KOP028334",
+        "https://english.visitseoul.net/entertainment/CGV-Cine-Library/ENP028334",
+        "https://japanese.visitseoul.net/entertainment/cgv-myeong-dong-cine-library-jp/JPP028334"
+      ]
+    },
+    "culture-034412": {
+      "missing": [
+        "https://korean.visitseoul.net/entertainment/컬러풀뮤지엄COLORPOOL-MUSEUM/KOP034412",
+        "https://english.visitseoul.net/entertainment/Colorpool-Museum/ENP034412",
+        "https://japanese.visitseoul.net/entertainment/colorpool-museum-jp/JPP034412"
+      ]
+    },
+    "culture-2e314f5344": {
+      "missing": [
+        "http://www.savinamuseum.com/"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "http://www.savinamuseum.com/",
+          "url": "https://www.savinamuseum.com/kor/about/visitor.jsp",
+          "source": "data.go.kr/15017323",
+          "name": "사비나미술관",
+          "street": "서울특별시 은평구 진관동 진관1로 93",
+          "provider": "사비나미술관",
+          "title": "사비나미술관",
+          "address": "서울 은평구 진관1로 93"
+        },
+        "en": {
+          "replaces": "http://www.savinamuseum.com/",
+          "url": "https://english.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=89419",
+          "source": "data.go.kr/15017323",
+          "name": "사비나미술관",
+          "street": "서울특별시 은평구 진관동 진관1로 93",
+          "provider": "한국관광공사",
+          "title": "Savina Museum of Contemporary Art",
+          "address": "93 Jingwan 1-ro, Eunpyeong-gu, Seoul",
+          "publisherId": "89419"
+        }
+      }
+    },
+    "culture-9fwlch": {
+      "missing": [
+        "https://korean.visitseoul.net/entertainment/2024-growndseesawsc/KOP9fwlch",
+        "https://english.visitseoul.net/entertainment/2024-growndseesawsc/ENP9fwlch",
+        "https://japanese.visitseoul.net/entertainment/2024-growndseesawsc/JPP9fwlch"
+      ]
+    },
+    "culture-fa7364d960": {
+      "missing": [
+        "http://museum.smu.ac.kr/"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "http://museum.smu.ac.kr/",
+          "url": "https://env.smu.ac.kr/museum/intro/contactus.do",
+          "source": "data.go.kr/15017323",
+          "name": "상명대학교박물관",
+          "street": "서울특별시 종로구 평창문화로 151(평창동)",
+          "provider": "상명대학교",
+          "title": "상명대학교 박물관 평창동캠퍼스",
+          "address": "서울 종로구 평창문화로 151"
+        }
+      }
+    },
+    "culture-rs9x47": {
+      "missing": [
+        "https://korean.visitseoul.net/entertainment/2023016/KOPrs9x47",
+        "https://english.visitseoul.net/entertainment/2023016/ENPrs9x47",
+        "https://japanese.visitseoul.net/entertainment/2023016/JPPrs9x47"
+      ]
+    },
+    "culture-x6ew5x": {
+      "missing": [
+        "https://korean.visitseoul.net/entertainment/NowonTrainVillage/KOPx6ew5x",
+        "https://english.visitseoul.net/entertainment/NowonTrainVillage/ENPx6ew5x",
+        "https://japanese.visitseoul.net/entertainment/NowonTrainVillage/JPPx6ew5x"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/entertainment/NowonTrainVillage/KOPx6ew5x",
+          "url": "https://www.nowon.kr/www/culture/culture3/info1_11_02/culture3_02_02.jsp",
+          "source": "OA-21052",
+          "name": "노원기차마을 스위스관",
+          "street": "서울 노원구 화랑로 622 (공릉동)",
+          "provider": "서울특별시 노원구",
+          "title": "노원기차마을 스위스관",
+          "address": "서울 노원구 화랑로 622",
+          "sourceId": 51507
+        }
+      }
+    },
+    "nature-001981": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/하이메디/KOP001981"
+      ]
+    },
+    "nature-002027": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/首尔克里森多酒店/KOP002027"
+      ]
+    },
+    "nature-002029": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/설화수-발란스-스파/KOP002029",
+        "https://english.visitseoul.net/nature/성수연방/ENP002029",
+        "https://japanese.visitseoul.net/nature/와이앤-컴퍼니/JPP002029"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/nature/설화수-발란스-스파/KOP002029",
+          "url": "https://www.ddm.go.kr/tour/selectTourCntntsWebView.do?key=1488&pageIndex=1&pageUnit=12&searchClNo=8&searchCnd=all&tourNo=4",
+          "source": "OA-21051",
+          "name": "홍릉시험림(홍릉숲)",
+          "street": "서울 동대문구 회기로 57 (청량리동, 국립산림과학원)",
+          "provider": "서울특별시 동대문구",
+          "title": "홍릉숲",
+          "address": "서울 동대문구 회기로 57",
+          "sourceId": 2029,
+          "publisherId": "4"
+        }
+      }
+    },
+    "nature-002071": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/Темплстей-в-храме-Хвагеса-/KOP002071",
+        "https://english.visitseoul.net/nature/The-Spa-At-Grand-Mercure/ENP002071",
+        "https://japanese.visitseoul.net/nature/스파1899대치점/JPP002071"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/nature/Темплстей-в-храме-Хвагеса-/KOP002071",
+          "url": "https://korean.visitseoul.net/area/%EB%A7%88%EB%A1%9C%EB%8B%88%EC%97%90%EA%B3%B5%EC%9B%90/KOP002071",
+          "source": "OA-21051",
+          "name": "마로니에공원",
+          "street": "서울 종로구 대학로 104 (동숭동)",
+          "provider": "서울관광재단",
+          "title": "마로니에공원",
+          "address": "서울 종로구 대학로 104",
+          "sourceId": 2087,
+          "publisherId": "KOP002071"
+        },
+        "en": {
+          "replaces": "https://english.visitseoul.net/nature/The-Spa-At-Grand-Mercure/ENP002071",
+          "url": "https://english.seoul.go.kr/marronnier-park/",
+          "source": "OA-21051",
+          "name": "마로니에공원",
+          "street": "서울 종로구 대학로 104 (동숭동)",
+          "provider": "서울특별시",
+          "title": "Marronnier Park",
+          "address": "104 Daehak-ro, Jongno-gu, Seoul",
+          "sourceId": 2071
+        },
+        "ja": {
+          "replaces": "https://japanese.visitseoul.net/nature/스파1899대치점/JPP002071",
+          "url": "https://japanese.visitkorea.or.kr/svc/contents/contentsView.do?vcontsId=111439",
+          "source": "OA-21051",
+          "name": "마로니에공원",
+          "street": "서울 종로구 대학로 104 (동숭동)",
+          "provider": "한국관광공사",
+          "title": "マロニエ公園",
+          "address": "ソウル特別市チョンノ区テハクロ104",
+          "sourceId": 2088,
+          "publisherId": "111439"
+        }
+      }
+    },
+    "nature-002100": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/브이스파-롯데에비뉴엘본점/KOP002100"
+      ]
+    },
+    "nature-002130": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/Оздоровительный-клуб в-Vista-Walkerhill-Seoul/KOP002130"
+      ]
+    },
+    "nature-002139": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/千年食香/KOP002139",
+        "https://english.visitseoul.net/nature/Millennial-Dining/ENP002139",
+        "https://japanese.visitseoul.net/nature/ヒメジプ/JPP002139"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/nature/千年食香/KOP002139",
+          "url": "https://www.songpa.go.kr/culture/detailInfo.do?key=3822&rcpp=6&resrceCd=TR0147-1000055&sc1=TR0147",
+          "source": "OA-21051",
+          "name": "올림픽공원",
+          "street": "서울 송파구 올림픽로 424 (방이동, 올림픽공원)",
+          "provider": "서울특별시 송파구",
+          "title": "올림픽공원",
+          "address": "서울 송파구 올림픽로 424",
+          "sourceId": 2139,
+          "publisherId": "TR0147-1000055"
+        },
+        "en": {
+          "replaces": "https://english.visitseoul.net/nature/Millennial-Dining/ENP002139",
+          "url": "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a30602000000",
+          "source": "OA-21051",
+          "name": "올림픽공원",
+          "street": "서울 송파구 올림픽로 424 (방이동, 올림픽공원)",
+          "provider": "한국체육산업개발",
+          "title": "Olympic Park",
+          "address": "424 Olympic-ro, Songpa-gu, Seoul",
+          "sourceId": 2140
+        }
+      }
+    },
+    "nature-002156": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/HEDIHAUS/KOP002156",
+        "https://english.visitseoul.net/nature/Ritamville/ENP002156",
+        "https://japanese.visitseoul.net/nature/HEIDI-HAUS/JPP002156"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/nature/HEDIHAUS/KOP002156",
+          "url": "https://korean.visitseoul.net/nature/%EC%96%91%EC%9E%AC%EC%8B%9C%EB%AF%BC%EC%9D%98%EC%88%B2/KOP002156",
+          "source": "OA-21051",
+          "name": "매헌시민의 숲",
+          "street": "서울특별시 서초구 매헌로 99 (양재동)",
+          "provider": "서울관광재단",
+          "title": "매헌시민의 숲",
+          "address": "서울 서초구 매헌로 99",
+          "sourceId": 2158,
+          "publisherId": "KOP002156"
+        },
+        "en": {
+          "replaces": "https://english.visitseoul.net/nature/Ritamville/ENP002156",
+          "url": "https://english.visitkorea.or.kr/svc/whereToGo/locIntrdn/rgnContentsView.do?menuSn=351&vcontsId=86247",
+          "source": "OA-21051",
+          "name": "매헌시민의 숲",
+          "street": "서울특별시 서초구 매헌로 99 (양재동)",
+          "provider": "한국관광공사",
+          "title": "Maeheon Citizen’s Forest",
+          "address": "99 Maeheon-ro, Seocho-gu, Seoul",
+          "sourceId": 2160,
+          "publisherId": "86247"
+        }
+      }
+    },
+    "nature-002161": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/Ritamville/KOP002161",
+        "https://english.visitseoul.net/nature/石佛寺/ENP002161",
+        "https://japanese.visitseoul.net/nature/Храм-Сокбульса/JPP002161"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/nature/Ritamville/KOP002161",
+          "url": "https://parks.seoul.go.kr/park/detailView.do?key=2604070019&pIdx=21&tabTarget=2",
+          "source": "OA-21051",
+          "name": "여의도 공원",
+          "street": "서울 영등포구 여의공원로 68 (여의도동, 여의도공원관리사무소)",
+          "provider": "서울특별시",
+          "title": "여의도공원",
+          "address": "서울 영등포구 여의공원로 68",
+          "sourceId": 2161,
+          "publisherId": "21"
+        }
+      }
+    },
+    "nature-002189": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/聖水連邦/KOP002189",
+        "https://english.visitseoul.net/nature/圣水联邦/ENP002189",
+        "https://japanese.visitseoul.net/nature/聖水聯邦/JPP002189"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/nature/聖水連邦/KOP002189",
+          "url": "https://parks.seoul.go.kr/content.do?key=2604300015",
+          "source": "OA-21051",
+          "name": "보라매공원",
+          "street": "서울 동작구 여의대방로20길 33 (신대방동, 보라매공원)",
+          "provider": "서울특별시",
+          "title": "보라매공원",
+          "address": "서울 동작구 여의대방로20길 33",
+          "sourceId": 2189,
+          "publisherId": "2604300015"
+        }
+      }
+    },
+    "nature-016326": {
+      "missing": [
+        "https://korean.visitseoul.net/nature/매봉산-야경/KOP016326"
+      ]
+    },
+    "sight-001151": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/경교장/KOP001151",
+        "https://english.visitseoul.net/attractions/Gyeonggyojang/ENP001151",
+        "https://japanese.visitseoul.net/attractions/gyeonggyojang-jp/JPP001151"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/attractions/경교장/KOP001151",
+          "url": "https://korean.visitseoul.net/attractions/GYEONGGYOJANG/KOPnje8ve",
+          "source": "OA-21050",
+          "name": "경교장",
+          "street": "서울 종로구 새문안로 29 (경교장)",
+          "provider": "서울관광재단",
+          "title": "경교장",
+          "address": "서울 종로구 새문안로 29",
+          "sourceId": 1151,
+          "publisherId": "KOPnje8ve"
+        },
+        "en": {
+          "replaces": "https://english.visitseoul.net/attractions/Gyeonggyojang/ENP001151",
+          "url": "https://museum.seoul.go.kr/eng/about/annex/gyeonggyojang.jsp",
+          "source": "OA-21050",
+          "name": "경교장",
+          "street": "서울 종로구 새문안로 29 (경교장)",
+          "provider": "서울역사박물관",
+          "title": "Gyeonggyojang House Museum",
+          "address": "29 Saemunan-ro, Jongno-gu, Seoul",
+          "sourceId": 24159
+        }
+      }
+    },
+    "sight-001965": {
+      "missing": [
+        "https://english.visitseoul.net/attractions/페이스디자인-구강악안면외과치과의원-/ENP001965",
+        "https://japanese.visitseoul.net/attractions/Эстутер/JPP001965"
+      ]
+    },
+    "sight-001999": {
+      "missing": [
+        "https://english.visitseoul.net/attractions/フェイスデザイン-口腔顎顔面外科歯科医院-/ENP001999"
+      ]
+    },
+    "sight-002011": {
+      "missing": [
+        "https://english.visitseoul.net/attractions/다성-VIP-여행사/ENP002011"
+      ]
+    },
+    "sight-002021": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/Hotel-Cappuccino/KOP002021",
+        "https://english.visitseoul.net/attractions/卡布奇諾飯店/ENP002021",
+        "https://japanese.visitseoul.net/attractions/卡布奇诺酒店/JPP002021"
+      ]
+    },
+    "sight-002030": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/비스타-워커힐-서울-웰니스클럽/KOP002030"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/attractions/비스타-워커힐-서울-웰니스클럽/KOP002030",
+          "url": "https://www.cathedral.or.kr/main/sub.html?pageCode=8",
+          "source": "OA-21050",
+          "name": "대한성공회서울주교좌성당(서울성공회성당)",
+          "street": "서울특별시 중구 세종대로21길 15 (정동)",
+          "provider": "대한성공회서울주교좌성당",
+          "title": "대한성공회서울주교좌성당",
+          "address": "서울 중구 세종대로21길 15",
+          "sourceId": 2030
+        }
+      }
+    },
+    "sight-002037": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/여용국-한방스파/KOP002037"
+      ]
+    },
+    "sight-002052": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/首爾韓方振興中心/KOP002052",
+        "https://japanese.visitseoul.net/attractions/Club-Mayfield-Spa/JPP002052"
+      ]
+    },
+    "sight-002066": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/コンラッド・スパ/KOP002066"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/attractions/コンラッド・スパ/KOP002066",
+          "url": "https://korean.visitseoul.net/attractions/%EA%B9%80%EC%A2%85%EC%98%81%EA%B0%A4%EB%9F%AC%EB%A6%AC/KOP002066",
+          "source": "OA-21050",
+          "name": "김종영 미술관",
+          "street": "서울특별시 종로구 평창32길 30  (평창동)",
+          "provider": "서울관광재단",
+          "title": "김종영 미술관",
+          "address": "서울 종로구 평창32길 30",
+          "sourceId": 2066,
+          "publisherId": "KOP002066"
+        }
+      }
+    },
+    "sight-002082": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/ファゲサ(華渓寺)テンプルステイ/KOP002082",
+        "https://japanese.visitseoul.net/attractions/华溪寺寺院寄宿/JPP002082"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/attractions/ファゲサ(華渓寺)テンプルステイ/KOP002082",
+          "url": "https://korean.visitseoul.net/attractions/%EA%B0%80%EB%82%98%EC%95%84%ED%8A%B8%EC%84%BC%ED%84%B0/KOP002082",
+          "source": "OA-21050",
+          "name": "가나아트센터",
+          "street": "서울 종로구 평창30길 28 (가나아트센타)",
+          "provider": "서울관광재단",
+          "title": "가나아트센터",
+          "address": "서울 종로구 평창30길 28",
+          "sourceId": 2084,
+          "publisherId": "KOP002082"
+        }
+      }
+    },
+    "sight-002121": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/Sulwhasoo-Balance-Spa/KOP002121",
+        "https://japanese.visitseoul.net/attractions/雪花秀平衡水疗/JPP002121"
+      ]
+    },
+    "sight-002132": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/奉恩寺/KOP002132",
+        "https://english.visitseoul.net/attractions/奉恩寺/ENP002132"
+      ]
+    },
+    "sight-002174": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/-乐古斋文化休息室/KOP002174",
+        "https://english.visitseoul.net/attractions/-樂古齋文化休息室/ENP002174",
+        "https://japanese.visitseoul.net/attractions/-Культурный-зал-Раккодже/JPP002174"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/attractions/-乐古斋文化休息室/KOP002174",
+          "url": "https://www.gangdong.go.kr/web/culture/contents/gdc020_010_020",
+          "source": "OA-21050",
+          "name": "암사동 선사주거지",
+          "street": "서울 강동구 올림픽로 875 (서울 암사동 유적)",
+          "provider": "서울특별시 강동구",
+          "title": "서울 암사동 유적",
+          "address": "서울 강동구 올림픽로 875",
+          "sourceId": 2175
+        }
+      }
+    },
+    "sight-004540": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/장수갈비집본가/KOP004540",
+        "https://english.visitseoul.net/attractions/Jangsu-Galbijip-Bonga/ENP004540",
+        "https://japanese.visitseoul.net/attractions/チャンス・カルビチブ・ボンガ/JPP004540"
+      ]
+    },
+    "sight-011112": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/흑석동-효사길/KOP011112",
+        "https://english.visitseoul.net/attractions/Hyosa-gil-in-Heukseok-dong-/ENP011112",
+        "https://japanese.visitseoul.net/attractions/heukseok-dong-hyosa-gil-jp/JPP011112"
+      ]
+    },
+    "sight-027814": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/유일한의원/KOP027814",
+        "https://english.visitseoul.net/attractions/Yuil-Oriental-Medicine-Clinic/ENP027814",
+        "https://japanese.visitseoul.net/attractions/yuil-clinic-jp/JPP027814"
+      ]
+    },
+    "sight-028330": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/훼드라/KOP028330",
+        "https://english.visitseoul.net/attractions/Phaedra/ENP028330",
+        "https://japanese.visitseoul.net/attractions/hwedeura-jp/JPP028330"
+      ]
+    },
+    "sight-029715": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/개미슈퍼/KOP029715",
+        "https://english.visitseoul.net/attractions/Gaemi-Supermarket/ENP029715",
+        "https://japanese.visitseoul.net/attractions/gaemi-supermarket-jp/JPP029715"
+      ]
+    },
+    "sight-11cwng": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage33/KOP11cwng",
+        "https://english.visitseoul.net/attractions/LuggageStorage33/ENP11cwng",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage33/JPP11cwng"
+      ]
+    },
+    "sight-1yptkn": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage28/KOP1yptkn",
+        "https://english.visitseoul.net/attractions/LuggageStorage28/ENP1yptkn",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage28/JPP1yptkn"
+      ]
+    },
+    "sight-2dup6k": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage34/KOP2dup6k",
+        "https://english.visitseoul.net/attractions/LuggageStorage34/ENP2dup6k",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage34/JPP2dup6k"
+      ]
+    },
+    "sight-2dut7v": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/wangjjanggu-2024/KOP2dut7v",
+        "https://english.visitseoul.net/attractions/wangjjanggu-2024/ENP2dut7v",
+        "https://japanese.visitseoul.net/attractions/wangjjanggu-2024/JPP2dut7v"
+      ]
+    },
+    "sight-32m3he": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage32/KOP32m3he",
+        "https://english.visitseoul.net/attractions/LuggageStorage32/ENP32m3he",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage32/JPP32m3he"
+      ],
+      "replacements": {
+        "ko": {
+          "replaces": "https://korean.visitseoul.net/attractions/LuggageStorage32/KOP32m3he",
+          "url": "https://www.coex.co.kr/guide/amenities/",
+          "source": "OA-21050",
+          "name": "코엑스 물품보관소",
+          "street": "서울 강남구 영동대로 513 (삼성동, 코엑스)",
+          "provider": "코엑스",
+          "title": "코엑스 물품보관소",
+          "address": "서울 강남구 영동대로 513 코엑스 1층 A·B홀",
+          "sourceId": 49407
+        }
+      }
+    },
+    "sight-4to792": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage36/KOP4to792",
+        "https://english.visitseoul.net/attractions/LuggageStorage36/ENP4to792",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage36/JPP4to792"
+      ]
+    },
+    "sight-593skb": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage16/KOP593skb",
+        "https://english.visitseoul.net/attractions/LuggageStorage16/ENP593skb",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage16/JPP593skb"
+      ]
+    },
+    "sight-5ffjaz": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage1/KOP5ffjaz",
+        "https://english.visitseoul.net/attractions/LuggageStorage1/ENP5ffjaz",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage1/JPP5ffjaz"
+      ]
+    },
+    "sight-7kj5yn": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage9/KOP7kj5yn",
+        "https://english.visitseoul.net/attractions/LuggageStorage9/ENP7kj5yn",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage9/JPP7kj5yn"
+      ]
+    },
+    "sight-7t9o7j": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage3/KOP7t9o7j",
+        "https://english.visitseoul.net/attractions/LuggageStorage3/ENP7t9o7j",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage3/JPP7t9o7j"
+      ]
+    },
+    "sight-8tfd7i": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/2023018/KOP8tfd7i",
+        "https://english.visitseoul.net/attractions/2023018/ENP8tfd7i",
+        "https://japanese.visitseoul.net/attractions/2023018/JPP8tfd7i"
+      ]
+    },
+    "sight-ag5ihs": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage20/KOPag5ihs",
+        "https://english.visitseoul.net/attractions/LuggageStorage20/ENPag5ihs",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage20/JPPag5ihs"
+      ]
+    },
+    "sight-av7wzt": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage18/KOPav7wzt",
+        "https://english.visitseoul.net/attractions/LuggageStorage18/ENPav7wzt",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage18/JPPav7wzt"
+      ]
+    },
+    "sight-cky0e7": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage22/KOPcky0e7",
+        "https://english.visitseoul.net/attractions/LuggageStorage22/ENPcky0e7",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage22/JPPcky0e7"
+      ]
+    },
+    "sight-ddzb15": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage4/KOPddzb15",
+        "https://english.visitseoul.net/attractions/LuggageStorage4/ENPddzb15",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage4/JPPddzb15"
+      ]
+    },
+    "sight-dez8hv": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage27/KOPdez8hv",
+        "https://english.visitseoul.net/attractions/LuggageStorage27/ENPdez8hv",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage27/JPPdez8hv"
+      ]
+    },
+    "sight-euqxxg": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage５/KOPeuqxxg",
+        "https://english.visitseoul.net/attractions/LuggageStorage５/ENPeuqxxg",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage５/JPPeuqxxg"
+      ]
+    },
+    "sight-fitqa2": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage31/KOPfitqa2",
+        "https://english.visitseoul.net/attractions/LuggageStorage31/ENPfitqa2",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage31/JPPfitqa2"
+      ]
+    },
+    "sight-hp6fgz": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage12/KOPhp6fgz",
+        "https://english.visitseoul.net/attractions/LuggageStorage12/ENPhp6fgz",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage12/JPPhp6fgz"
+      ]
+    },
+    "sight-kgiz46": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage6/KOPkgiz46",
+        "https://english.visitseoul.net/attractions/LuggageStorage6/ENPkgiz46",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage6/JPPkgiz46"
+      ]
+    },
+    "sight-m81npu": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage11/KOPm81npu",
+        "https://english.visitseoul.net/attractions/LuggageStorage11/ENPm81npu",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage11/JPPm81npu"
+      ]
+    },
+    "sight-n3d13h": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/NamdoHansikJeongdeunnim/Gounnim/KOPn3d13h",
+        "https://english.visitseoul.net/attractions/NamdoHansikJeongdeunnim/Gounnim/ENPn3d13h",
+        "https://japanese.visitseoul.net/attractions/NamdoHansikJeongdeunnim/Gounnim/JPPn3d13h"
+      ]
+    },
+    "sight-od7j6m": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage29/KOPod7j6m",
+        "https://english.visitseoul.net/attractions/LuggageStorage29/ENPod7j6m",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage29/JPPod7j6m"
+      ]
+    },
+    "sight-pwo7rk": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage25/KOPpwo7rk",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage25/JPPpwo7rk"
+      ]
+    },
+    "sight-rcoic6": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage23/KOPrcoic6",
+        "https://english.visitseoul.net/attractions/LuggageStorage23/ENPrcoic6",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage23/JPPrcoic6"
+      ]
+    },
+    "sight-rs9x47": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/2023016/KOPrs9x47",
+        "https://english.visitseoul.net/attractions/2023016/ENPrs9x47",
+        "https://japanese.visitseoul.net/attractions/2023016/JPPrs9x47"
+      ]
+    },
+    "sight-s2o36l": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage13/KOPs2o36l",
+        "https://english.visitseoul.net/attractions/LuggageStorage13/ENPs2o36l",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage13/JPPs2o36l"
+      ]
+    },
+    "sight-s3winq": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage14/KOPs3winq",
+        "https://english.visitseoul.net/attractions/LuggageStorage14/ENPs3winq",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage14/JPPs3winq"
+      ]
+    },
+    "sight-sk1gs6": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage15/KOPsk1gs6",
+        "https://english.visitseoul.net/attractions/LuggageStorage15/ENPsk1gs6",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage15/JPPsk1gs6"
+      ]
+    },
+    "sight-tdi6q6": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage26/KOPtdi6q6",
+        "https://english.visitseoul.net/attractions/LuggageStorage26/ENPtdi6q6",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage26/JPPtdi6q6"
+      ]
+    },
+    "sight-tdxb43": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage30/KOPtdxb43",
+        "https://english.visitseoul.net/attractions/LuggageStorage30/ENPtdxb43",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage30/JPPtdxb43"
+      ]
+    },
+    "sight-v19yx8": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage35/KOPv19yx8",
+        "https://english.visitseoul.net/attractions/LuggageStorage35/ENPv19yx8",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage35/JPPv19yx8"
+      ]
+    },
+    "sight-vs2mrw": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage5/KOPvs2mrw",
+        "https://english.visitseoul.net/attractions/LuggageStorage5/ENPvs2mrw",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage5/JPPvs2mrw"
+      ]
+    },
+    "sight-vsi1e5": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/2023021/KOPvsi1e5",
+        "https://english.visitseoul.net/attractions/2023021/ENPvsi1e5",
+        "https://japanese.visitseoul.net/attractions/2023021/JPPvsi1e5"
+      ]
+    },
+    "sight-w1zwwt": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage21/KOPw1zwwt",
+        "https://english.visitseoul.net/attractions/LuggageStorage21/ENPw1zwwt",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage21/JPPw1zwwt"
+      ]
+    },
+    "sight-wdnd1y": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage37/KOPwdnd1y",
+        "https://english.visitseoul.net/attractions/LuggageStorage37/ENPwdnd1y",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage37/JPPwdnd1y"
+      ]
+    },
+    "sight-xa6og4": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage7/KOPxa6og4",
+        "https://english.visitseoul.net/attractions/LuggageStorage7/ENPxa6og4",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage7/JPPxa6og4"
+      ]
+    },
+    "sight-xboc7z": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage10/KOPxboc7z",
+        "https://english.visitseoul.net/attractions/LuggageStorage10/ENPxboc7z",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage10/JPPxboc7z"
+      ]
+    },
+    "sight-yzksyw": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage24/KOPyzksyw",
+        "https://english.visitseoul.net/attractions/LuggageStorage24/ENPyzksyw",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage24/JPPyzksyw"
+      ]
+    },
+    "sight-zawceg": {
+      "missing": [
+        "https://korean.visitseoul.net/attractions/LuggageStorage8/KOPzawceg",
+        "https://english.visitseoul.net/attractions/LuggageStorage8/ENPzawceg",
+        "https://japanese.visitseoul.net/attractions/LuggageStorage8/JPPzawceg"
+      ]
+    }
+  }
+}

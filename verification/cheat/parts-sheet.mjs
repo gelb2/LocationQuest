@@ -9,10 +9,27 @@ import { lodLines } from './lod-lines.mjs';
 const cell = value => value ?? '—', signed = value => value == null ? '—' : (value > 0 ? '+' : '') + value, count = value => value == null ? '—' : Math.abs(value) >= 1e6 ? (value / 1e6).toFixed(2) + 'M' : String(value);
 const range = fit => fit ? `${signed(fit.ms)} (${fit.low} ~ ${fit.high})` : '—';
 
+/** 결과의 행은 순위순이다. 회귀식에서 짝을 찾는 차례는 모든 항목을 끌 때의 차례로 되돌린다. */
+function orderedItems(spans, rows) {
+  const items = rows.map(({ id, no, name, label, hidden, state, absent }) => ({
+    id, no, name: name ?? label, hidden,
+    state: absent ? state || '이 판에는 없음' : ['끄지 못함', '이 판에는 없음', '단계 없음'].includes(state) ? state : undefined,
+  }));
+  const known = new Set(items.map(item => item.id));
+  const all = spans.find(({ kind, off }) => kind === 'all' && Array.isArray(off) &&
+    new Set(off).size === off.length && off.every(id => known.has(id)) && items.every(item => item.state || off.includes(item.id)));
+  if (!all) return items;
+  const order = new Map(all.off.map((id, index) => [id, index]));
+  return items.sort((a, b) => (order.get(a.id) ?? order.size) - (order.get(b.id) ?? order.size));
+}
+
 /** 구간의 원자료가 있으면 순위와 회귀를 다시 푼다. 앱이 도중에 멎은 결과도 표가 된다. */
 export function solved(report) {
-  if (!report.spans?.length || !report.rows?.length) return report;
-  return { ...report, ...analyse(report.spans, report.rows.map(({ id, no, name, hidden, state }) => ({ id, no, name, hidden, state: ['끄지 못함', '이 판에는 없음', '단계 없음'].includes(state) ? state : undefined }))) };
+  const { spans, rows } = report;
+  if (!spans?.length || !rows?.length) return report;
+  // 시점을 고정해도 장면에는 이동 계획이 남는다. 실제로 달린 구간에만 시점별 기록이 있다.
+  const moving = spans.some(span => span.phases);
+  return { ...report, ...analyse(spans, orderedItems(spans, rows), moving ? ['wrecks', 'foes'] : []) };
 }
 export function partsSheet(given) {
   const report = solved(given), { device = {}, scene = {}, seed = {}, baseline, fit, whole, heat = {} } = report, lines = [fpsLine(report), ''];

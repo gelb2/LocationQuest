@@ -6,10 +6,13 @@ export function armoryOnMap({ world, prepare, reduced, gate, flight, warm, veil,
   const spot = new Vector3();
   let view;
   const over = { frame(now) {
-    const { camera, target, view: seen } = view;
+    const { camera, target, view: seen, drawn } = view;
     view.armory.frame(now);
     world.update(now * .001, camera, reduced, target, false, seen);
-    world.film.render(world.scene, camera, 0, target);
+    // 전투와 같이 최신 자세를 옮기고 합친 모형의 원본은 그리기 목록에서 뺀다.
+    drawn.begin();
+    try { world.film.render(world.scene, camera, 0, target); }
+    finally { drawn.end(); }
   } };
   async function ready(cover) {
     const start = { at: [spot.x, spot.z], yaw: Math.PI };

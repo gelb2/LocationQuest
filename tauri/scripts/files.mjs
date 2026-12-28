@@ -11,7 +11,7 @@ import { service } from '../../scripts/app-name.mjs';
 export const adFiles = ['ads/sky-models.bin', 'ads/seoul-ground-sites.json', ...advertisers.flatMap(({ id }) => Object.keys(pictureSizes).map(tier => `ads/${id}-${tier}.webp`))];
 
 /** 서울과 경기도 광주시 지도, 아르고스 전투가 쓰는 것만 넣는다. 광주 자료는 game-map 바로 아래에 있다. */
-const shared = ['icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
+const shared = ['source-reader', 'icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
 export const gwangjuDirs = ['data', 'far', 'navigation', 'rings', 'tiles'];
 const map = ['index.html', 'home.html', 'battle-prefetch.json', 'assets', 'entry', ...gwangjuDirs, 'cities/seoul', ...adFiles];
 
@@ -44,8 +44,6 @@ export const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 /** 서버가 답하던 것. verification/cheat/serve.mjs 의 최소 목록과 같다. */
 export const answers = ({ copy, edits, gwangjuEdits = { v: 1, city: 'gwangju', revision: 0, edits: {} } }) => new Map([
   ['api/argos-copy.json', copy], ['api/building-edits.json', JSON.stringify(edits)], ['api/building-edits-gwangju.json', JSON.stringify(gwangjuEdits)],
-  // 하루마다 바뀌는 서울 행사에는 오프라인 목록을 준다. 새 행사를 받으러 외부에 연결하지 않는다.
-  ['seoul-events/map.json', '{"events":[],"places":[]}'],
   ['api/unpublished.json', '{"v":1,"revision":0,"content":{}}'], ['api/visitor.json', '{"places":[]}']]);
 
 /** 같은 디스크 블록을 함께 쓰는 복제라 자리를 더 차지하지 않는다. */

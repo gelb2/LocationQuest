@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { seoulDirectory } from '../../scripts/seoul-directory.mjs';
 import { service } from '../../scripts/app-name.mjs';
 import { defaultsText } from '../../scripts/argos-copy-defaults.mjs';
 import { editsOf } from '../../src/shared/buildings/publish.mjs';
@@ -42,6 +43,7 @@ export function stage({ web, source, cheat = false, built = false }) {
   console.log('▸ 앱에 넣을 파일');
   const files = chosen(root, cheat);
   const texts = answers({ copy: defaultsText(), edits: editsOf('seoul'), gwangjuEdits: editsOf('gwangju') }).set('source.json', JSON.stringify(source));
+  for (const [name, text] of seoulDirectory()) texts.set(name, text);
   const cityTiles = (label, key) => {
     const path = files.get(key);
     if (!path) throw new Error(`앱에 ${label} 지도 목록이 없습니다: ${key}`);

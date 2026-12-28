@@ -26,7 +26,6 @@ body[data-course-open] .tour { --tour-top:calc(max(12px,var(--safe-top)) + 90px)
 .tour-rows strong { font-weight:650 }
 .tour-rows small { margin-top:2px; font-size:.82rem; opacity:.75 }
 .tour-rows [aria-current] { background:#10302b; color:#75e0d2 }
-.tour-source { flex:none; margin:0; padding:8px 16px; border-top:1px solid #e9f0eb2e; font-size:.75rem; opacity:.75; word-break:keep-all }
 @media (hover:hover) and (pointer:fine) { .tour button:not(:disabled,:active,[aria-current]):hover { background-color:#f1f5f21f } }
 
 /* 낮은 화면에서는 음악 플레이어가 장소 이름 바로 밑까지 올라온다. 단추와 진행 줄을 맨 윗줄 가운데로 옮긴다. */

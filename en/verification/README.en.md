@@ -10,7 +10,9 @@
 
 Run `python3 verification/check_writing.py <file> ...` on the files you edited. Pipe draft reports to `python3 verification/check_writing.py -`. The checker lists common wording problems by line number. Read the paragraph and check figures, quotations, button names, and status against the source. Express actual limits in terms of conditions and actions. [GitHub documentation rules](../agents/skills/write-locationquest-text/SKILL.en.md#github-documentation)
 
-`npm run check:docs` checks links and canonical references. The writing check scans Korean READMEs, guides, design and landmark specifications, map production and module documentation, research, and user-facing strings. Pass other files by name. When you change a heading, find links to the old section. Check that the Korean and English versions give the same facts, commands, and results. [Documentation and code links](../CANONICAL.en.md#checking-links-between-documentation-and-code)
+`npm run check:docs` checks writing, links, and canonical references. The writing check scans Korean READMEs, guides, design and landmark specifications, map production and module documentation, research, and user-facing strings. In play-screen sources it also looks for known Korean, English, Japanese, and German wording for map and course credits, editorial metacopy, and disclaimers. Comments, test files, dedicated license files, and stored originals sit outside this play-screen check. The command checks its own examples on each run. [Writing rules for screens](../agents/skills/write-locationquest-text/SKILL.en.md#screens-and-quests)
+
+Pass files outside the default list by name. When changing a heading, check links to the old section and match facts, commands, and results in Korean and English. For UI copy, check which screen and state display the wording, including accessible names and errors in all four languages. [Documentation and code links](../CANONICAL.en.md#checking-links-between-documentation-and-code)
 
 | Group | Files | Governing canonical specs |
 | --- | --- | --- |

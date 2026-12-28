@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { appEdition } from '../scripts/edition.mjs';
 import { appFiles } from '../web/files.js';
+import { appTransport, visitTransport } from '../web/visits.js';
 import * as offline from '../web/offline.js';
 const { byAddress, lateLink, youtubeItems } = offline;
 
@@ -15,7 +16,7 @@ function fixture(t, debug) {
   const app = appEdition(root, debug);
   const map = join(root, 'game-map/src'), ui = join(root, 'game-mode/src/ui');
   const plan = join(map, 'battle/operation.js'), tracks = join(ui, 'music-tracks.json');
-  const sources = [join(ui, 'youtube-link.mjs'), join(map, 'shared/opening-words.js'),
+  const sources = [join(map, 'shared/visit-transport.js'), join(ui, 'youtube-link.mjs'), join(map, 'shared/opening-words.js'),
     ...debug ? [] : [join(map, 'shared/storage.js'), join(map, 'battle/armory-storage.js'),
       join(map, 'battle/argos-run.js'), join(map, 'battle/operation-plan.js')], tracks];
   for (const path of [...sources, plan]) {
@@ -132,4 +133,20 @@ test('첫 준비에서 여섯 파일을 읽고, 실패한 읽기만 다음에 �
   files.prepare();
   assert.equal(read.length, 7);
   assert.equal(read.at(-1), 'argos');
+});
+
+test('정식과 치트 앱은 웹 수집을 쓰지 않는다. 허용한 정식 주소와 수집 설정이 모두 있어야 한다', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url)), calls = [];
+  for (const debug of [true, false]) {
+    const app = appEdition(root, debug);
+    assert.match(app.resolveId('./shared/visit-transport.js', join(root, 'game-map/src/visits.js')), /web\/visits\.js$/);
+  }
+  assert.equal(visitTransport(), undefined);
+  const destination = 'https://stats.example/visits';
+  const config = { destination, approved: destination, release: true, enabled: true, post: (...args) => calls.push(args) };
+  for (const change of [{ enabled: false }, { release: false }, { approved: '' }, { destination: 'https://untrusted.example' },
+    { destination: 'http://stats.example/', approved: 'http://stats.example/' }]) assert.equal(appTransport({ ...config, ...change }), undefined);
+  assert.equal(calls.length, 0);
+  appTransport(config)({ step: 'open' });
+  assert.deepEqual(calls, [[destination, { step: 'open' }]]);
 });

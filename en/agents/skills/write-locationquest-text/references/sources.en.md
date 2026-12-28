@@ -6,6 +6,30 @@
 
 Following the user's instruction on 2026-12-06 ("Bring in writing skills from other projects. Filter out everything from meta copy to disclaimers."), I read and compared the `SKILL.md` files, references, and scripts in the skill folders below. I opened the other repositories for reading only. Each date comes from the folder's latest Git commit or, if there is no Git history, the file's last modification time.
 
+## 2026-12-28 Writing rules from the three games
+
+| Project | Rules carried into LocationQuest |
+| --- | --- |
+| HeavyMach | Start with the action or answer, give installation steps and commands, attribute the work, and check measurements, media, public links, captions, and downloads. |
+| HeavyMach 2 | Put implementation constraints in their canonical spec. Use public copy for behavior, outcomes, and actions. Match the device, version, time, speaker, and completion status in translations. |
+| MachDefense | Use the current specs and original statements. Keep each game’s development motives and experiences with that game. Verify facts, figures, and links across public drafts, translations, and downloads. |
+
+HeavyMach’s publication check and HeavyMach 2’s document check look for recurring wording problems. LocationQuest’s [writing check](../../../../../verification/check_writing.py) and [document link check](../../../../../verification/check-doc-links.mjs) support the same practice.
+
+## 2026-12-29 Comparison of the five source repositories
+
+| Source | Rules reviewed and applied |
+| --- | --- |
+| HeavyMach `3515e212` | Writing skill, publication inventory, translation and publication checks. Start with player actions and evidence. Keep attribution and status aligned across drafts, captions, and downloads. |
+| HeavyMach 2 `9a90a10` | Writing skill, runtime spec, and `tools/check_docs.py`. Keep implementation rules in their specs, explain real constraints through the next action, and check recurring problems in Korean and English public copy. |
+| MachDefense `37f9c64` | Writing skill, translation checks, editor workflow, and Sass handoff. Keep original text, figures, images, and versions intact. Compare Korean and English drafts with the published copies. Keep each game’s own account of its development. |
+| Sass hub `206e566` and Web `dd08353a` | Application and review skills, the content and proposal specs, and screen and publication copy checks. Trace approved copy through translations, sharing, and generated text to the screen. Identify strings that remain in source files. |
+| Candidate hub `5bd624b` and Web `02df6d2` | Reporting and review skills, public and admin copy specifications, and static, admin, and publication input checks. Give each audience the information it needs and scope recurring-copy checks to the relevant surface. |
+
+PR #1016 and the earlier records stay in force. The current Sass writing rules live in `ProjectPersonalFunnelPage` and its Web repository. Sass application writing also points to WritingAuthoringKit’s `write-with-voice`, which calls for preserving placeholders and translation branches. `CERTI_PROJ/no1-sass-platform` has a separate purpose. Sass and Candidate references saved in the games and Grimoire are earlier copies. Each project keeps its own business instructions, publishing tools, and source texts.
+
+[Screens and quests](../SKILL.en.md#screens-and-quests) and [documentation checks](../../../../verification/README.en.md#documentation-changes) cover display routes, all four languages, and where to put play copy and credits.
+
 ## Comparison
 
 | Skill | Date | Meta copy | Disclaimers and evasive wording | Self-justification | AI clichés | Exaggeration | Unsupported figures | Report format | Wording lists and examples | Check scripts |

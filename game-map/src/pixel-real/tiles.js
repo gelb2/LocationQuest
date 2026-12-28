@@ -16,8 +16,8 @@ async function recordsOf(id) {
  * `city` opens the joined cities: their tile lists, frame and the most land tiles the worker holds. Without it the worker draws the region's scene.
  * `renewed` is called just before the pictures are dropped because another city has joined. */
 export function pixelTiles(data, arrived, city, renewed = () => {}) {
-  const worker = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module', name: workerName() }), tiles = new Map(), tries = new Map(), routes = new Map();
-  let drawing, wanted = [], near = [], asking, metres = Infinity, timer, joining = 0;
+  const worker = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module', name: workerName() }), tiles = new Map(), tries = new Map(), routes = new Map(), streets = new Map();
+  let drawing, leaving, wanted = [], near = [], asking, metres = Infinity, timer, joining = 0;
   const ready = new Promise((resolve, reject) => {
     worker.addEventListener('error', reject);
     worker.addEventListener('message', resolve, { once: true });
@@ -28,7 +28,7 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
   /** 새 목록으로 여는 작업 스레드가 준비됐다. 경계의 그림이 달라지므로 앞의 것을 모두 버린다. */
   function renew() {
     renewed();
-    for (const kind of [tiles, tries, routes]) kind.clear();
+    for (const kind of [tiles, tries, routes, streets]) kind.clear();
     city.forget();
     drawing = asking = undefined;
     near = [];
@@ -39,7 +39,8 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = tileSize;
     canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), tileSize, tileSize), 0, 0);
-    tiles.set(key, { canvas, cover, ripples });
+    const [metres, dark, col, row] = key.split(',');
+    tiles.set(key, { canvas, cover, ripples, metres: Number(metres), dusk: dark === 'true', col: Number(col), row: Number(row) });
     tries.delete(key);
     if (tiles.size > kept) tiles.delete(tiles.keys().next().value);
   }
@@ -65,6 +66,14 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
     }
     // 앞의 목록으로 그린 것이다.
     if (joining) return;
+    if (message.streets) {
+      const id = message.streets;
+      streets.delete(id);
+      streets.set(id, message.lines);
+      if (streets.size > city.keep) streets.delete(streets.keys().next().value);
+      if (near.includes(id)) arrived();
+      return;
+    }
     if (opened || closed) landed(opened ?? closed, elevation);
     else if (found) {
       asking = undefined;
@@ -96,6 +105,7 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
       else fillStreets();
       return;
     }
+    leaving = undefined;
     drawing = tile.key;
     worker.postMessage({ key: tile.key, tile: { metres: tile.metres, dusk: tile.dusk, left: tile.col * tileSize, top: tile.row * tileSize, width: tileSize, height: tileSize } });
   }
@@ -124,11 +134,16 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
         look({ left, top, width, height, metres, level });
         for (const key of tries.keys()) if (!wanted.some(item => item.key === key)) tries.delete(key);
         // A picture that has left the screen may still wait for its land.
-        if (drawing !== undefined && !wanted.some(item => item.key === drawing)) worker.postMessage({ leave: drawing });
+        if (drawing !== undefined && drawing !== leaving && !wanted.some(item => item.key === drawing)) {
+          leaving = drawing;
+          worker.postMessage({ leave: drawing });
+        }
       }
       next();
       return wanted.filter(item => item.seen);
     },
+    streets,
+    preview(ctx, area, dusk) { drawCached(ctx, tiles.values(), area, dusk); },
     get(key) {
       const tile = tiles.get(key);
       if (tile) {
@@ -142,6 +157,17 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
     routes: () => [...routes.values()],
     /** 이웃 도시가 늦게 이어졌다. 그림은 작업 스레드가 새 목록을 읽을 때까지 그대로 보인다. */
     join() { joining++; clearTimeout(timer); open(); },
-    stop() { clearTimeout(timer); worker.terminate(); },
+    stop() { clearTimeout(timer); worker.terminate(); tiles.clear(); tries.clear(); routes.clear(); streets.clear(); },
   };
+}
+
+/** 완성된 땅만 현재 배율에 맞춘다. 같은 하늘빛의 가장 가까운 배율이 위에 온다. */
+export function drawCached(ctx, tiles, { left, top, metres }, dusk) {
+  const visible = [];
+  for (const tile of tiles) {
+    if (tile.dusk !== dusk || tile.metres === metres) continue;
+    const side = tileSize * tile.metres / metres, x = tile.col * side - left, y = tile.row * side - top;
+    if (x < ctx.canvas.width && y < ctx.canvas.height && x + side > 0 && y + side > 0) visible.push({ tile, side, x, y, gap: Math.abs(Math.log(tile.metres / metres)) });
+  }
+  for (const { tile, side, x, y } of visible.sort((a, b) => b.gap - a.gap)) ctx.drawImage(tile.canvas, x, y, side, side);
 }

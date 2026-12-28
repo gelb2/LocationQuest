@@ -64,7 +64,7 @@ function layerReader({ base, index, fetcher }) {
  * `beside(id)` 는 같은 자리의 자료를 가진 다른 도시들의 `{ city, read }` 이고, 그 도시에만 있는 물건을 더한다. 하나라도 받지 못하면 조각을 열지 않는다.
  * 받지 못한 조각은 `forget(id)` 로 저장분을 버려 다음에 서버에서 새로 받는다. `landmarks` 는 명소의 모양을 그림으로 옮기는 묶음(landmarks.js)이다.
  * `parts(id, 건물들)` 은 그 건물들의 전용 모형을 받는다(part-models.js). 조각을 그릴 때만 부른다. */
-export function cityReader({ base, index, frame, seoul = false, fetcher, records = async () => ({}), settings = async () => undefined, parts, forget = async () => {}, beside = () => [], landmarks }) {
+export function cityReader({ base, index, frame, seoul = false, fetcher, records = async () => ({}), settings = async () => undefined, parts, forget = async () => {}, beside = () => [], landmarks, streets }) {
   const own = layerReader({ base, index, fetcher });
   return async function read(id, signal) {
     try {
@@ -73,7 +73,7 @@ export function cityReader({ base, index, frame, seoul = false, fetcher, records
         ...beside(id).map(async ({ city, read: layersOf }) => ({ city, layers: await layersOf(id, signal) })),
       ]);
       signal?.throwIfAborted();
-      return await paced(cityTileSteps(index, frame, id, others.reduce(mergeLayers, layers), { seoul, records: found, entries, landmarks, parts: parts && (items => parts(id, items)) }), signal);
+      return await paced(cityTileSteps(index, frame, id, others.reduce(mergeLayers, layers), { seoul, records: found, entries, landmarks, streets, parts: parts && (items => parts(id, items)) }), signal);
     } catch (error) {
       if (!signal?.aborted) await forget(id);
       throw error;

@@ -30,15 +30,6 @@ export const courses = [...list];
 export const coursesReady = () => toursReady(courses);
 export const courseOf = id => courses.find(course => course.id === id);
 
-const recorded = ({ name, at }) => list.some(({ stops }) => stops.some(stop => stop.name === name && stop.at[0] === at[0] && stop.at[1] === at[1]));
-/** 장소와 순서의 출처. 운영자가 만들거나 장소를 더한 코스에는 LocationQuest를 함께 적는다. */
-export function sourceText(course) {
-  if (!course) return say('장소 순서: 전국길관광정보표준데이터') + (courses.some(({ made }) => made) ? ' · LocationQuest' : '');
-  const { by, date, made, reordered, stops } = course;
-  if (!date) return say('장소: {BY}', { BY: [stops.some(recorded) && say('전국길관광정보표준데이터'), 'LocationQuest'].filter(Boolean).join(' · ') });
-  return say(made || reordered ? '장소: {BY} 전국길관광정보표준데이터 {DATE}' : '장소 순서: {BY} 전국길관광정보표준데이터 {DATE}', { BY: placeName(by), DATE: date }) + (made ? ' · LocationQuest' : '');
-}
-
 /** 지도 표식이 받는 장소. 외국어 이름을 적은 장소는 표식도 그 이름을 쓴다. */
 export const placesOf = (course, point) => course.stops.map((stop, index) => ({ id: `course-${course.id}-${index + 1}`, title: stop.name, point: point(...stop.at), ...(stop.words && { named: () => stopName(stop) }) }));
 
