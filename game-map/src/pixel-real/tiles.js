@@ -13,16 +13,27 @@ async function recordsOf(id) {
 }
 
 /** The finished tiles and the worker that draws them, one at a time and nearest to the middle first.
- * `city` opens the whole city: its tile list, frame and the most land tiles the worker holds. Without it the worker draws the region's scene. */
-export function pixelTiles(data, arrived, city) {
+ * `city` opens the joined cities: their tile lists, frame and the most land tiles the worker holds. Without it the worker draws the region's scene.
+ * `renewed` is called just before the pictures are dropped because another city has joined. */
+export function pixelTiles(data, arrived, city, renewed = () => {}) {
   const worker = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module', name: workerName() }), tiles = new Map(), tries = new Map(), routes = new Map();
-  let drawing, wanted = [], near = [], asking, metres = Infinity, timer;
+  let drawing, wanted = [], near = [], asking, metres = Infinity, timer, joining = 0;
   const ready = new Promise((resolve, reject) => {
     worker.addEventListener('error', reject);
     worker.addEventListener('message', resolve, { once: true });
   });
-  if (city) worker.postMessage({ city: { base: city.base, index: city.index, region: city.region, id: city.id, keep: city.keep } });
+  const open = () => worker.postMessage({ city: { cities: city.cities.map(({ id, base, index }) => ({ id, base, index })), region: city.region, keep: city.keep } });
+  if (city) open();
   else worker.postMessage({ scene: data });
+  /** 새 목록으로 여는 작업 스레드가 준비됐다. 경계의 그림이 달라지므로 앞의 것을 모두 버린다. */
+  function renew() {
+    renewed();
+    for (const kind of [tiles, tries, routes]) kind.clear();
+    city.forget();
+    drawing = asking = undefined;
+    near = [];
+    arrived();
+  }
 
   function finish({ key, pixels, cover, ripples }) {
     const canvas = document.createElement('canvas');
@@ -44,11 +55,16 @@ export function pixelTiles(data, arrived, city) {
 
   worker.addEventListener('message', ({ data: message }) => {
     const { key, ready: started, routes: found, of = '', opened, closed, elevation, records, missed } = message;
-    if (started) return;
+    if (started) {
+      if (joining && --joining === 0) renew();
+      return;
+    }
     if (records) {
       recordsOf(records).then(given => worker.postMessage({ record: records, found: given }), error => worker.postMessage({ record: records, failed: String(error?.message ?? error) }));
       return;
     }
+    // 앞의 목록으로 그린 것이다.
+    if (joining) return;
     if (opened || closed) landed(opened ?? closed, elevation);
     else if (found) {
       asking = undefined;
@@ -72,7 +88,7 @@ export function pixelTiles(data, arrived, city) {
   }
 
   function next() {
-    if (drawing !== undefined) return;
+    if (drawing !== undefined || joining) return;
     const now = performance.now(), left = wanted.filter(item => !tiles.has(item.key)), tile = left.find(item => !(tries.get(item.key)?.at > now));
     clearTimeout(timer);
     if (!tile) {
@@ -104,7 +120,7 @@ export function pixelTiles(data, arrived, city) {
         list.push({ key: [metres, dusk, col, row].join(), metres, dusk, col, row, x, y, seen, far: Math.hypot(left + x + tileSize / 2 - middle[0], top + y + tileSize / 2 - middle[1]) + (seen ? 0 : 1e5) });
       }
       wanted = list.sort((a, b) => a.far - b.far);
-      if (city) {
+      if (city && !joining) {
         look({ left, top, width, height, metres, level });
         for (const key of tries.keys()) if (!wanted.some(item => item.key === key)) tries.delete(key);
         // A picture that has left the screen may still wait for its land.
@@ -124,6 +140,8 @@ export function pixelTiles(data, arrived, city) {
     },
     /** Streets with moving cars and people: one set for a region, one for each land tile of the city. */
     routes: () => [...routes.values()],
+    /** 이웃 도시가 늦게 이어졌다. 그림은 작업 스레드가 새 목록을 읽을 때까지 그대로 보인다. */
+    join() { joining++; clearTimeout(timer); open(); },
     stop() { clearTimeout(timer); worker.terminate(); },
   };
 }

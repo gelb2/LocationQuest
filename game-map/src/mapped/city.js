@@ -16,6 +16,9 @@ export function cityFor(configuration) {
   return { id, ...cities.cities[id], regions: regionLists[id] };
 }
 
+/** 그 도시 말고 지도가 있는 도시들. 2D 지도가 이어 그린다. */
+export const citiesBeside = id => Object.keys(regionLists).filter(key => key !== id).map(key => ({ id: key, ...cities.cities[key], regions: regionLists[key] }));
+
 /** The two ways Seoul's regions are listed: its well-known places in the order of the region list, and its 25 districts (zone-names.json) by name.
  * A city without districts has one list, named nothing. */
 export function regionViews({ id, regions }) {

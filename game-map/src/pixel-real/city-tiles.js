@@ -27,6 +27,12 @@ export function cityReader({ base, index, frame, seoul = false, fetcher, records
   };
 }
 
+/** 이은 지도의 조각을 그 조각을 가진 도시의 목록과 주소로 읽는다. 번호가 같은 조각도 다른 도시의 자료로 읽지 않는다. `options(도시)` 는 `cityReader` 에 더 줄 값이다. */
+export function joinedReader({ cities, frame, ownerOf }, options) {
+  const readers = new Map(cities.map(city => [city.id, cityReader({ base: city.base, index: city.index, frame, seoul: city.id === 'seoul', ...options(city) })]));
+  return (id, signal) => readers.get(ownerOf(id))(id, signal);
+}
+
 /** 2D 지도가 든 땅 조각. 화면에 보이는 것을 가까운 차례로 받고, `keep` 개를 넘으면 가장 오래 쓰지 않은 것부터 놓는다.
  * 그리는 중인 그림이 읽는 조각과 화면에 보이는 조각은 놓지 않는다. */
 export function cityTiles({ read, keep, lanes = 3, opened = () => {}, closed = () => {}, now = () => performance.now() }) {

@@ -1,6 +1,7 @@
 const step = 1.3;
 
-/** Drags with one finger, picks with a tap, and zooms by whole steps with two fingers or the wheel. */
+/** Drags with one finger, picks with a tap, and zooms by whole steps with two fingers or the wheel.
+ * `zoom` is told where: the cursor, or the middle of the two fingers. */
 export function pixelPointer(canvas, pan, pick, zoom = () => {}) {
   const fingers = new Map(), controller = new AbortController();
   let drag = null, spread = 0, wheel = 0;
@@ -16,7 +17,11 @@ export function pixelPointer(canvas, pan, pick, zoom = () => {}) {
     if (fingers.has(event.pointerId)) fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (fingers.size === 2) {
       const ratio = gap() / spread;
-      if (ratio > step || ratio < 1 / step) { zoom(ratio); spread = gap(); }
+      if (ratio > step || ratio < 1 / step) {
+        const [a, b] = [...fingers.values()];
+        zoom(ratio, (a.x + b.x) / 2, (a.y + b.y) / 2);
+        spread = gap();
+      }
       return;
     }
     if (drag?.id !== event.pointerId) return;
@@ -37,7 +42,7 @@ export function pixelPointer(canvas, pan, pick, zoom = () => {}) {
     event.preventDefault();
     wheel += event.deltaY;
     if (Math.abs(wheel) < 60) return;
-    zoom(wheel < 0 ? step : 1 / step);
+    zoom(wheel < 0 ? step : 1 / step, event.clientX, event.clientY);
     wheel = 0;
   }, { passive: false });
   return () => controller.abort();

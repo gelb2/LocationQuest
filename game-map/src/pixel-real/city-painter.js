@@ -47,5 +47,7 @@ export function cityPainter({ index, frame, keep, read }, send) {
     want: tiles.want,
     /** 화면을 떠난 그림이 땅 조각을 기다리고 있으면 그만둔다. */
     leave(key) { if (drawing?.key === key) drawing.abort(); },
+    /** 다른 화가가 이어받는다. 그리던 것과 받던 것을 모두 끊는다. */
+    stop() { drawing?.abort(); tiles.want([]); },
   };
 }

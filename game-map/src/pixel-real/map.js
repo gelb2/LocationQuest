@@ -2,13 +2,17 @@
 import { say } from '../shared/copy/index.js';
 import { isDark } from '../mapped/day-time.js';
 import { runFrames } from '../mapped/frame-loop.js';
+import { loadPlaces, regionPins } from '../mapped/region-pins.js';
 import { groundSampler } from '../mapped/spatial.js';
+import { dayTimeOf } from '../sun-path.js';
 import { openingPlaces, pixelCamera } from './camera.js';
 import { openCity } from './city-ground.js';
 import { drawLife } from './life.js';
 import { pixelMarkers } from './markers.js';
 import { pixelPointer } from './pointer.js';
+import { rise } from './projection.js';
 import { drawRoute } from './route.js';
+import { pixelSigns } from './signs.js';
 import { pixelTiles, tileSize } from './tiles.js';
 import { boxOf } from '../../../game-mode/src/landscape.js';
 
@@ -17,19 +21,29 @@ const tick = 83;
 /** Screen pixels for one pixel of the picture. Always a whole number, so every pixel is the same square. */
 const unitFor = (width, ratio) => Math.max(ratio >= 2.6 ? 4 : ratio >= 1.5 ? 3 : 2, Math.ceil(width * ratio / 760));
 
-export async function makePixelScene(stage, data, select, { city, region }) {
+/** 이은 도시들. 주소는 작업 스레드도 읽을 수 있게 온전히 적는다. */
+const around = neighbours => neighbours.map(({ id, path }) => ({ id, base: new URL(import.meta.env.BASE_URL + path, document.baseURI).href }));
+
+/** `index` 는 3D 지도와 같은 조각 목록, `opened` 는 원점으로 놓는 구역이다. 없으면 구역 하나를 그린다. 조각을 그리는 지도는 `wide` 이고, 자유모드의 3D 지도와 같은 명령을 받는다.
+ * `neighbours` 는 이어 그릴 다른 도시, `at` 은 처음 볼 자리, `visit(핀)` 은 다른 구역의 핀을 누른 일이다. */
+export async function makePixelScene(stage, data, select, { city, region, index, opened, neighbours = [], at, visit }) {
   const canvas = document.createElement('canvas'), names = document.createElement('div'), ctx = canvas.getContext('2d', { alpha: false });
   canvas.className = 'real-pixel';
   canvas.dataset.sayLabel = '2D 지형';
   canvas.setAttribute('aria-label', say('2D 지형'));
   if (!ctx) throw new Error('2D 지도를 열 수 없습니다.');
   names.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
-  // The whole city on the land tiles of the 3D map, in metres above the sea. A region counts its heights from its own river.
-  const land = await openCity(city, data), heightOf = land ? place => land.known(...place.point) ?? place.baseY + land.datum : place => place.baseY;
+  // The cities on the land tiles of the 3D map, in metres above the sea. A region counts its heights from its own river.
+  const land = index && await openCity(city, data, { index, opened, others: around(neighbours) });
+  if (index && !land) throw new Error('2D 지도를 열 수 없습니다.');
+  const heightOf = land ? place => land.known(...place.point) ?? (Number.isFinite(place.baseY) && !place.from ? place.baseY + land.datum : land.ground(...place.point)) : place => place.baseY;
   const priority = openingPlaces(city, region, data.places.landmarks).map(place => ({ ...place, baseY: heightOf(place) }));
-  const ground = land?.ground ?? groundSampler(data.elevation), viewport = pixelCamera(canvas, land?.bounds ?? data.manifest.bounds, ground, data.manifest.focus, priority, land?.known), tiles = pixelTiles(data, () => { dirty = true; }, land);
-  const markers = pixelMarkers(canvas, names, data.places.landmarks, select, heightOf), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mark = () => { dirty = true; }, ground = land?.ground ?? groundSampler(data.elevation), viewport = pixelCamera(canvas, land?.bounds ?? data.manifest.bounds, ground, land?.shown ?? data.manifest.focus, priority, land?.known), tiles = pixelTiles(data, mark, land, () => keep());
+  const homes = [city, ...neighbours], pins = land && regionPins({ changed: mark, load: (id, name) => loadPlaces(land.cities.find(item => item.id === id).base, name) });
+  const signs = land && pixelSigns(stage, { ground, stands: (x, z) => land.known(x, z) !== undefined }, mark);
+  const markers = pixelMarkers(canvas, names, data.places.landmarks, select, heightOf, { visit, touring: () => Boolean(stage.closest?.('[data-tour]')) }), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let route, active = null, dusk = false, dirty = true, last = -tick, scale = 1, before;
+  if (land) land.joined = () => { tiles.join(); viewport.widen(land.bounds); };
 
   function resize() {
     const box = boxOf(stage), ratio = devicePixelRatio || 1, unit = unitFor(box.width, ratio);
@@ -78,6 +92,12 @@ export async function makePixelScene(stage, data, select, { city, region }) {
       return grid.get(col + ',' + row)?.cover[(py - row * tileSize) * tileSize + px - col * tileSize] !== 0;
     });
     drawRoute(ctx, view, route, ground, reduced ? 0 : time);
+    if (land) {
+      const down = camera.level * rise, { metres } = camera;
+      pins.look(land, homes.filter(({ id }) => land.cities.some(item => item.id === id)), [camera.left * metres, camera.top * metres + down, (camera.left + canvas.width) * metres, (camera.top + canvas.height) * metres + down]);
+      markers.beside(pins.pins);
+      signs.draw(camera, scale);
+    }
     markers.draw(ctx, view, active, reduced ? 0 : time, scale);
     // The rest of the movement is smaller than one pixel of the picture.
     const [dx, dy] = shift.map(part => -Math.round(part * scale * devicePixelRatio) / devicePixelRatio);
@@ -89,20 +109,47 @@ export async function makePixelScene(stage, data, select, { city, region }) {
     await tiles.ready;
   } catch (error) {
     tiles.stop();
+    land?.stop();
+    signs?.dispose();
     throw error;
   }
   stage.append(canvas, names);
   resize();
+  if (land && at) viewport.moveTo(at);
   const observer = new ResizeObserver(resize);
   observer.observe(stage);
-  const stopPointer = pixelPointer(canvas, (dx, dy) => { viewport.pan(dx / scale, dy / scale); dirty = true; }, markers.pick, factor => { keep(); viewport.zoom(factor); });
+  /** 누른 자리의 핀을 고른다. 핀이 없으면 그 자리의 행사 마크를 누른다. 3D 지도와 같은 차례다. */
+  const press = (x, y) => { if (!markers.pick(x, y)) signs?.press(x, y); };
+  const stopPointer = pixelPointer(canvas, (dx, dy) => { viewport.pan(dx / scale, dy / scale); dirty = true; }, press, (factor, x, y) => {
+    const box = boxOf(stage);
+    keep();
+    viewport.zoom(factor, [(x - box.left) / scale - canvas.width / 2, (y - box.top) / scale - canvas.height / 2]);
+  });
   const stopFrames = runFrames(time => {
     if (!dirty && (reduced || time - last < tick)) return;
     dirty = false;
     last = time;
     draw(time);
   });
+  /** 하루의 때나 시간 막대의 시각으로 낮 그림과 어두운 그림을 고른다. */
+  function light(time) {
+    const dark = isDark(typeof time === 'object' ? dayTimeOf(time) : time);
+    if (dusk === dark) return;
+    keep();
+    dusk = dark;
+  }
+  /** 조각을 그리는 지도가 더 받는 명령. 이름과 뜻은 3D 지도(world-real/map/view.js)와 같다. */
+  const roaming = land && {
+    wide: true, signs,
+    height: ground,
+    /** 다른 구역이나 코스의 장소로 바꾸고 그 자리로 옮긴다. */
+    moveTo(next, spot, picked) { keep(); markers.set(next); active = null; route = undefined; viewport.moveTo(spot, picked); },
+    view: () => viewport.state,
+    restore(state) { keep(); viewport.restore({ zoom: viewport.state.zoom, ...state }); },
+    cityAt: land.cityAt,
+  };
   return {
+    ...roaming,
     snapshot: () => canvas,
     looking: viewport.looking,
     focus(place) { if (canvas.dataset.drawn === 'yes') keep(); viewport.focus(place); active = place.id; dirty = true; },
@@ -111,13 +158,13 @@ export async function makePixelScene(stage, data, select, { city, region }) {
     zoom(factor) { keep(); viewport.zoom(factor); },
     reset() { keep(); viewport.reset(); },
     detailView() { keep(); viewport.detailView(); },
-    light(time) {
-      const dark = isDark(time);
-      if (dusk !== dark) keep();
-      dusk = dark;
-      dirty = true;
-    },
+    light,
+    /** 시간 막대가 흐른다. */
+    flow: light,
     destroy() {
+      land?.stop();
+      pins?.stop();
+      signs?.dispose();
       stopFrames();
       stopPointer();
       observer.disconnect();
