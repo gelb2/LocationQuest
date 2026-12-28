@@ -106,6 +106,16 @@ test('거리로 갈리는지는 같은 자리를 가까이에서 돌린 것과 �
   assert.deepEqual(look(`${one} if (at.z > 100.) discard;${more} if (away < near) c *= texture2D(picture, at.xz);${end}`, [-4, 130]), [], '가까이에서 버리는 화소는 잣대가 아니다');
 });
 
+test('LOD 재질로 바꿔 보낸 땅은 가운데가 LOD 자리면 가까운 땅의 잣대가 아니다', () => {
+  const texture = 'c *= texture2D(picture, at.yz);', paint = body => new ShaderMaterial({ uniforms: { picture: { value: noise } }, vertexShader: 'varying vec3 at; void main() { at = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D picture; varying vec3 at; void main() { vec4 c = texture2D(picture, at.xy); ${body} gl_FragColor = c; }` });
+  const lane = (material, z) => { const mesh = named(new Mesh(new PlaneGeometry(20, 20), material), 'Ground'); mesh.position.z = z; return mesh; };
+  // 카메라는 150m에 선다. 가까운 재질은 네 번 읽고, 먼 재질은 자리에 따라 두 번이나 세 번 읽는다. 첫 칸은 가운데가 48m라 LOD 자리다.
+  const look = far => slots(judge([shot(sceneOf(lane(paint(texture.repeat(3)), 125), lane(far, 102), lane(far, 0)), 150)], { rules: fight, born })).filter(slot => slot === 'LOD');
+  assert.deepEqual(look(paint(`${texture} if (at.z < 50.) ${texture}`)), []);
+  assert.deepEqual(look(paint(texture.repeat(3))), ['LOD'], '재질이 달라도 가까운 땅만큼 읽으면 잡는다');
+});
+
 test('그림자를 그리는 장에서도 끝, 빛의 눈 밖, 빈 드로우콜을 잡는다', () => {
   const sun = new DirectionalLight(), post = new BoxGeometry(1, 6, 1), paint = new MeshBasicMaterial(), lamp = z => { const mesh = named(new Mesh(post.clone(), paint), 'Impostor lamp'); mesh.castShadow = true; mesh.position.z = z; return mesh; };
   sun.position.set(0, 50, 0); sun.castShadow = true;
