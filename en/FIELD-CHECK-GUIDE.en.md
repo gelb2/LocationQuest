@@ -29,7 +29,7 @@ If you have more time, open `/check` two more ways on the same phone and run onl
 
 ## 3D map frame timing
 
-Following the user’s 2026-12-05 instruction, the 3D map in [PRD LQ-05](PRD.en.md#first-trial-scope) uses 60 frames per second as the benchmark on phones. The `3D 지도` (3D map) step opens the actual map in full screen and descends toward the Gwangju Bus Terminal photo spot (or the first photo spot if the terminal is outside the course), as it would when opening a mission. Tapping the screen during the descent does not interrupt measurement.
+The phone check measures three 3D map views against a 60 fps benchmark (December 5, 2026 user instruction). Map and battle builds have separate release thresholds. During the `3D 지도` (3D map) step, the map opens full screen and descends to the Gwangju Bus Terminal photo spot, or the first photo spot if the terminal is outside the course. Tapping during the descent does not interrupt measurement. [Frame rate release thresholds](../design/RENDERING-STRATEGY-CANON.md#프레임-절대-방어선)
 
 | Row | What it measures |
 | --- | --- |

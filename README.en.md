@@ -269,6 +269,8 @@ npm run dev
 - Gwangju map: `http://127.0.0.1:3000/game-map/index.html?city=gwangju&view=3d`
 - Seoul map: `http://127.0.0.1:3000/game-map/index.html?city=seoul&view=3d`
 
+Run `npm run check:cheat` to test exploration, Gwangju battles, Seoul ARGOS, all 32 units, maps, quests, and photo submission in a separate build with a disposable database. Results and screenshots go to `.local-data/validation/`. [Cheat test specification](design/BATTLE-CANON.md#치트-검증판) · [Gwangju and Seoul test record](records/CHEAT-20261221.md)
+
 Courses, login, and the operator interface require PostgreSQL. [Environment setup](en/INFRASTRUCTURE-MIGRATION-CANON.en.md#1-setup-and-validation-by-environment) · [Map build commands](en/game-map/README.en.md)
 
 ## Namsan validation results

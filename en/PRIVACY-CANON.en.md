@@ -4,7 +4,7 @@
 
 [Canonical Spec](CANONICAL.en.md#document-tiers) · [PRD LQ-09](PRD.en.md#first-trial-scope)
 
-This document describes what LocationQuest stores, which legal provisions apply before public release, and what the user needs to fill in and file. The provisions and guidance were consulted on 2026-12-05 through the National Law Information Center, the Broadcasting, Media and Communications Commission, and the Personal Information Protection Commission.
+Enter the provider details and terms effective date before publishing the privacy policy and location terms. Keep participant data and photos for the periods specified below. The legal references and guidance were consulted on December 5, 2026, through the National Law Information Center, the Broadcasting, Media and Communications Commission, and the Personal Information Protection Commission.
 
 ## What the User Needs to Do
 

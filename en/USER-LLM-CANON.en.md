@@ -4,7 +4,11 @@
 
 [Canonical spec](CANONICAL.en.md#document-tiers) · [PRD LQ-02·LQ-07](PRD.en.md#first-trial-scope)
 
-Follow [LQ-02 in the PRD](PRD.en.md#first-trial-scope). Participants get server-assigned tasks in the app by default. Participant AI is optional and requires a separate connection and consent. The [participant and operator AI proposal](research/USER-LLM-QUEST-REVIEW.en.md) describes expanding read-only access so participants can propose taking missions and operators can write drafts. The decision is to build the authorization server directly on the account database and to provide personal courses and operator MCP. Conversations in AI apps connected through MCP use the participants’ and operators’ own AI app plans. The server makes no LLM calls for those conversations (2026-12-06 coordinator decision). The engine for web chat (`/chat`) is the only server component that calls an LLM. It calls the Claude API with a server key (2026-12-07 user instruction, [in-app web chat](#in-game-web-chat)). MCP is enabled at the production URL (`LOCATIONQUEST_MCP=on`). The [participant AI record](records/USER-LLM-RECORD-20261207.en.md#testing-with-real-ai-app-accounts) contains the test results from real AI app accounts. [AI app connection requirements](#requirements-for-connecting-ai-apps)
+Participants use Claude or ChatGPT to find places and create private courses. Operators use a separate operations MCP connection to write course drafts. The authorization server uses the account database to approve connections. The production site opens MCP when `LOCATIONQUEST_MCP=on`. [Participant connection guide](AI-CONNECT-GUIDE.en.md) · [Connection requirements](#requirements-for-connecting-ai-apps)
+
+In full-game tests, the server issues missions and accepts photos. MCP conversations use the participant’s or operator’s AI plan, with no LLM call from LocationQuest (December 6, 2026 decision). The web chat engine at `/chat` uses a server key to call the Claude API (December 7, 2026 user instruction). [Service direction](PRD.en.md#service-direction) · [First trial scope](PRD.en.md#first-trial-scope) · [In-game web chat](#in-game-web-chat)
+
+[Participant and operator AI proposal](research/USER-LLM-QUEST-REVIEW.en.md) · [December 7, 2026 tests with real AI accounts](records/USER-LLM-RECORD-20261207.en.md#testing-with-real-ai-app-accounts)
 
 ## Tasks participants receive
 

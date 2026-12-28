@@ -6,7 +6,7 @@
 
 2026-12-03 · [Visual Design Canonical Spec](../VISUAL-DESIGN-CANON.en.md)
 
-Defines the controls and layout for the course home, map, quest, photo capture, results, and admin screens. Use the colors from the [Color Tone and Style Canonical Spec](COLOR-TONE-CANON.en.md).
+The home screen opens both city maps and the ARGOS operation map. The service screens handle personal courses and AI connections. Full-game tests also use the quest, map, photo capture, and results screens. [Screen layout](../../design/UI-CANON.md#화면-배치) · [Service screens](../../design/UI-CANON.md#서비스-화면) · [Color tone and style](COLOR-TONE-CANON.en.md)
 
 ## Game Board
 
