@@ -1055,9 +1055,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** 안개가 다 덮는 끝. 땅에서 볼 때와, 먼 땅이 와서 조각 밖을 메우는 동안에는 `reach.far` 다(shared/draw-rules.js).
    * 먼 땅이 아직 없는데 위에서 볼 때(`bare`)만 보는 곳 둘레에 조각이 다 선 데까지 늘어나고 `reach.longest` 를 넘지 않는다. */
   function reachAt(target, bare, { far: shortest, longest }) {
-    let end = longest;
-    if (!bare || end <= shortest) return shortest;
-    for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built') end = Math.min(end, away);
+    let end = bare ? longest : shortest;
+    if (end > shortest) for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built') end = Math.min(end, away);
     return Math.max(shortest, end);
   }
 
