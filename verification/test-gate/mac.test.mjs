@@ -27,3 +27,10 @@ test('관문은 맥의 값을 다시 셈한다', () => {
   assert.match(say({ ...raw, direct: undefined }), /구간별 값이 없음/); assert.match(direct({ rounds: four({ calls: 451 }) }), /통과로 적음: 드로우콜/); assert.match(direct({ rounds: four({ mean: 16 }) }), /다시 셈한/);
   assert.match(direct({ picture: [1280, 720] }), /그림 크기/); assert.match(direct({ meter: false }), /FPS 표시/); assert.match(direct({ renderer: 'unknown' }), /그래픽 칩/); assert.match(direct({ rounds: four({ webgl: null }) }), /못 잰 칸/);
 });
+test('관문은 60장을 넘긴 맥 회차도 예산을 넘겼으면 실패로 받고, 거짓 판정과 꼴이 틀린 자료는 거절한다', () => {
+  const runs = Array(4).fill(80), submit = (verdict, rounds, more = {}, meter = true) => { const found = []; judgeRow((at, why) => found.push(why), '', { check: 'floor/desktop', verdict, value: 80, production: null, runs, productionRuns: [], evidence: ['one.json'], why: verdict === 'fail' ? '예산을 지키지 못함' : '' }, floorChecks['floor/desktop'], () => ({ exists: true, inside: true, fresh: true, json: { check: 'floor/desktop', verdict, runs, productionRuns: [], ...more, direct: { renderer: 'gpu', picture, meter, rounds } } })); return found.join(); }, over = four({ calls: 451 });
+  assert.equal(submit('pass', four(), { pass: true }), ''); assert.match(submit('fail', four(), { pass: false }), /값으로는 pass/);
+  assert.equal(submit('fail', over), ''); assert.equal(submit('fail', over, { pass: false }), ''); assert.match(submit('pass', over, { pass: true }), /값으로는 fail.*드로우콜/); assert.match(submit('fail', over, { pass: true }), /pass와 verdict가/);
+  assert.match(submit('fail', over, {}, false), /FPS 표시/); assert.match(submit('fail', four({ gpu: null })), /값으로는 pass.*못 잰 칸/);
+  for (const verdict of ['pass', 'fail']) for (const wrong of [undefined, null, {}, [], [null, null, null, null], Array(4).fill([null])]) assert.notEqual(submit(verdict, wrong), '');
+});

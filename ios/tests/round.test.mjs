@@ -7,7 +7,12 @@ import test from 'node:test';
 import { Script } from 'node:vm';
 import { pageScript } from '../../tauri/scripts/mac-app.mjs';
 import { gather } from '../scripts/pack.mjs';
-import { busyWith, dry, othersOn, packedCode, plainCode, printOf, reasons } from '../scripts/round.mjs';
+import { items } from '../../verification/test-gate/budget.mjs';
+import { macVerdict, picture as macPicture } from '../../verification/test-gate/mac.mjs';
+import { floorChecks, judgeRow, median } from '../../verification/test-gate/rules.mjs';
+import { bench, scales, spots } from '../../verification/test-gate/scale.mjs';
+import { verdictOf } from '../../verification/test-gate/verdict.mjs';
+import { busyWith, conclude, dry, othersOn, packedCode, plainCode, printOf, reasons } from '../scripts/round.mjs';
 import { chipOf, costsOf, countsOf, covered, lapValue, mixing, ourChip, perFrame, redrawMain, redrawTook, rendererOf, samplesOf, sectionsOf, shadesOf, spanOf, weighed, windowsOf } from '../scripts/scaled.mjs';
 import { command } from '../scripts/trace.mjs';
 
@@ -102,6 +107,21 @@ test('담지 않은 판, 없는 표와 파일, 잘못된 자리, 내용이 다�
   rmSync(join(web, 'builds/h5.json')); assert.throws(() => packedCode(web, 'h5'), /자료가 없음.*h5\.json/);
   rmSync(join(web, 'builds.json')); assert.throws(() => packedCode(web, 'h5'), /자료가 없음.*builds\.json/);
   assert.throws(() => plainCode(web), /스크립트 폴더가 없음/);
+});
+test('표, 원자료의 verdict 와 pass, 종료 값이 한 판정에서 나오고, 관문이 그 원자료를 받는다', () => {
+  const redraw = { main: 1, webgl: 1, gpu: 1 }, inside = Object.fromEntries(items.flatMap(item => item.ids.map(id => [id, { ms: item.ms / item.ids.length / 2, low: 0, calls: 1, triangles: 100, ...id === 'shadow' && { whole: { calls: 60, triangles: 1e5 }, share: .02 } }]))), wall = { ...inside, walls: { ...inside.walls, ms: 4, low: 3.5 } };
+  const names = ['줌 미는 중', '멀리', '줌 당기는 중', '가까이', '도는 중', '메뉴를 연 중'], lapsOf = (id, change = () => ({})) => Array.from({ length: 4 }, (_, n) => names.map((name, i) => ({ name, main: 2, script: 9, webgl: 2, gpu: 1.5, mean: 12.5, calls: 300, triangles: 6e5, ...change(n, i) })));
+  const slow = (n, i) => n === i ? { main: 14, script: 14, mean: 25 } : {}, crowded = () => ({ calls: 451 });
+  for (const id of ['iphone', 'ipad', 'desktop']) for (const [what, laps, parts, meter, good, gate] of [
+    ['정상', lapsOf(id), inside, true, true, /^$/], ['구간이 돌아가며 느림', lapsOf(id, slow), inside, true, false, /^$/],
+    ['예산만 넘음', lapsOf(id, id === 'desktop' ? crowded : undefined), wall, true, false, /^$/], ['미터 빠짐', lapsOf(id), inside, false, false, /FPS 표시/],
+  ]) {
+    const onDesk = id === 'desktop', judged = onDesk ? macVerdict(laps) : verdictOf(id, laps, parts, { redraw }), now = { sections: laps, meter, redraw, picture: onDesk ? macPicture : scales[id].picture };
+    const { final, check, sheet, raw } = conclude(id, { place: spots.city, host: bench }, now, judged), json = JSON.parse(JSON.stringify(raw)), found = [], at = id + ' ' + what;
+    assert.deepEqual([final.pass, final.code, json.pass, json.verdict, /: 합격/.test(sheet), /: 불합격/.test(sheet)], [good, good ? 0 : 1, good, good ? 'pass' : 'fail', good, !good], at);
+    judgeRow((_, why) => found.push(why), '', { check, verdict: json.verdict, value: median(json.runs), production: null, runs: json.runs, productionRuns: [], evidence: ['one.json'], why: good ? '' : '방어선이나 예산을 지키지 못함' }, floorChecks[check], () => ({ exists: true, inside: true, fresh: true, json }));
+    assert.match(found.join(), gate, at);
+  }
 });
 test('메모리 기록에는 Leaks 를 함께 붙인다', () => assert.match(command({ kind: 'memory', seconds: 4, out: 'a', ids }).join(' '), /--template Allocations --instrument Leaks/));
 test('도심의 물만 장면에 없다고 적고, 한강 옆이거나 한 회차라도 물이 있으면 재지 않은 것으로 둔다', () => {

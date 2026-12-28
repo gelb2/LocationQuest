@@ -10,9 +10,8 @@ import { runMacApp } from '../../tauri/scripts/mac-app.mjs';
 import { switchOf, thirteen } from '../../game-map/src/cheat/parts/kinds.js';
 import { holdGpu } from '../../verification/cheat/gpu-lock.mjs';
 import { macAdded, macSheet, macVerdict, picture as macPicture } from '../../verification/test-gate/mac.mjs';
-import { median } from '../../verification/test-gate/middle.mjs';
 import { bench, scales, shortfall, spots } from '../../verification/test-gate/scale.mjs';
-import { addedOf, partOf, sheetOf, splitOf, spread, verdictOf } from '../../verification/test-gate/verdict.mjs';
+import { addedOf, finalOf, partOf, sheetOf, splitOf, spread, verdictOf } from '../../verification/test-gate/verdict.mjs';
 import { built } from './build.mjs';
 import { boot, install, launch, simulator, stop } from './device.mjs';
 import { direct, options, own, root, run, trial, web } from './local.mjs';
@@ -45,6 +44,12 @@ export function reasons(id, { machine, loopMs, picture, meter, renderer }) {
 export const dry = (reports, river) => !river && reports.every(({ rows }) => { const row = rows.find(({ id }) => id === 'water'); return row?.absent && row.hidden === 0; }) ? { water: { ms: 0, low: 0, cpu: 0, gpu: 0, calls: 0, triangles: 0, none: true } } : {};
 /** 그림자의 수는 끈 바퀴와 견준 것 대신 장마다 바로 센 것을 쓴다. */
 const withShade = (parts, shade) => parts.shadow ? { ...parts, shadow: { ...parts.shadow, calls: undefined, triangles: undefined, ...shade } } : parts;
+/** 잰 것(`now`)과 판정(`judged`)으로 회차의 마지막 답을 낸다. 표, 관문이 읽는 원자료(`raw`), 종료 값(`final.code`)이 같은 판정을 쓴다. */
+export function conclude(id, { river = false, place, host }, now, judged) {
+  const onDesk = id === 'desktop', final = finalOf(judged, now.meter), check = 'floor/' + id + (river ? '-river' : ''), taken = { renderer: 'gpu', picture: now.picture, meter: now.meter, rounds: now.sections };
+  return { final, check, sheet: onDesk ? macSheet(final, now) : sheetOf(id, final, now),
+    raw: { check, verdict: final.verdict, pass: final.pass, missing: final.missing, runs: final.runs, productionRuns: [], place, river, machine: host, ...onDesk ? { direct: taken } : { scaled: { bench: host, shortfall, redraw: now.redraw, ...taken }, parts: final.parts }, first: now.first, split: now.split, spread: now.spread, work95: now.work95, mixing: now.mixing, tracing: now.tracing } };
+}
 class Refused extends Error {}
 const machine = () => ({ chip: run('sysctl', ['-n', 'machdep.cpu.brand_string']).trim(), cores: Number(run('sysctl', ['-n', 'hw.physicalcpu'])), gpuCores: Number(/"gpu-core-count" = (\d+)/.exec(run('ioreg', ['-rc', 'AGXAccelerator', '-d', '1']))?.[1]) });
 /** 열 분에 드는 바퀴의 수. 한 바퀴는 자리로 돌아가는 시간까지 16.4초쯤이다. */
@@ -132,14 +137,12 @@ async function round(name, value) {
     const why = reasons(id, { machine: notes.machine = machine(), loopMs: loops[0] ?? Infinity, picture: look.report.picture, meter: plain(look.report)[0]?.done.meter, renderer: rendererOf({ soft: 0, gpuProcess: 1 }, lit(look) ? look.chip : undefined) });
     if (why.length) throw new Refused(why.join(' / '));
     const whole = async (which, mark) => { const taken = await four(which, mark); return { taken, verdict: onDesk ? macVerdict(taken.sections) : verdictOf(id, taken.sections, withShade(await items(which, mark), taken.shade), { river, redraw: taken.redraw }) }; };
-    const before = base ? await whole(base, 'base-') : undefined, { taken: now, verdict } = await whole(build, ''), lines = [onDesk ? macSheet(verdict, now) : sheetOf(id, verdict, now)], check = 'floor/' + id + (river ? '-river' : '');
-    if (!now.meter) verdict.pass = false;
+    const before = base ? await whole(base, 'base-') : undefined, { taken: now, verdict } = await whole(build, ''), { final, check, sheet, raw } = conclude(id, { river, place, host: notes.machine }, now, verdict), lines = [sheet];
     if (before) lines.push('', '견준 판 ' + base, onDesk ? macAdded(before.verdict, verdict) : addedOf(id, before.verdict, verdict));
-    if (value('long') && verdict.pass) { const long = await bare('long', build, { rounds: longLaps }), all = plain(long), third = Math.floor(all.length / 3), of = spans => spread(spans.flatMap(span => span.gaps)); lines.push('', '10분 달리기(맥에서 잰 장 간격)', '| 때 | 장 | p50 | p95 | p99 | 가장 긴 장 | 이어서 끊긴 장 |', '| --- | --- | --- | --- | --- | --- | --- |', ...[['처음 3분의 1', all.slice(0, third)], ['마지막 3분의 1', all.slice(-third)], ['전체', all]].map(([called, spans]) => { const s = of(spans); return `| ${called} | ${s.frames} | ${s.p50} | ${s.p95} | ${s.p99} | ${s.max} | ${s.streak} |`; })); }
-    const taken = { renderer: 'gpu', picture: now.picture, meter: now.meter, rounds: now.sections };
-    writeFileSync(join(folder, check.replace('/', '-') + '.json'), JSON.stringify({ check, verdict: verdict.runs.length && median(verdict.runs) >= (onDesk ? 60 : 40) ? 'pass' : 'fail', pass: verdict.pass, missing: verdict.missing, runs: verdict.runs, productionRuns: [], place, river, machine: notes.machine, ...onDesk ? { direct: taken } : { scaled: { bench: notes.machine, shortfall, redraw: now.redraw, ...taken }, parts: verdict.parts }, first: now.first, split: now.split, spread: now.spread, work95: now.work95, mixing: now.mixing, tracing: now.tracing }, null, 1));
+    if (value('long') && final.pass) { const long = await bare('long', build, { rounds: longLaps }), all = plain(long), third = Math.floor(all.length / 3), of = spans => spread(spans.flatMap(span => span.gaps)); lines.push('', '10분 달리기(맥에서 잰 장 간격)', '| 때 | 장 | p50 | p95 | p99 | 가장 긴 장 | 이어서 끊긴 장 |', '| --- | --- | --- | --- | --- | --- | --- |', ...[['처음 3분의 1', all.slice(0, third)], ['마지막 3분의 1', all.slice(-third)], ['전체', all]].map(([called, spans]) => { const s = of(spans); return `| ${called} | ${s.frames} | ${s.p50} | ${s.p95} | ${s.p99} | ${s.max} | ${s.streak} |`; })); }
+    writeFileSync(join(folder, check.replace('/', '-') + '.json'), JSON.stringify(raw, null, 1));
     writeFileSync(join(folder, 'sheet.md'), lines.join('\n') + '\n'); console.log(lines.join('\n'));
-    code = verdict.pass ? 0 : 1;
+    code = final.code;
   } catch (error) {
     code = 3; notes.refused = error.message; console.error((error instanceof Refused ? '재지 않음: ' : '회차 실패: ') + error.message);
   } finally { await finish(); }
