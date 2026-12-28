@@ -6,7 +6,7 @@ import { unsent } from './detail-range/boxes.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { partsMaterial } from './parts.js';
 import { calm, printMaterial } from './print-sheet.js';
-import { clearGlass } from './scenery.js';
+import { clearGlass, farPrint } from './scenery.js';
 import { makeShoreHighlights } from './shore.js';
 import { drain } from './steps.js';
 import { assembleFixtures } from './street-fixtures.js';
@@ -32,7 +32,7 @@ export function rehearseStreet(detail, shapes, { kept, packed } = {}) {
   picture.width = picture.height = 4;
   const map = new THREE.CanvasTexture(picture);
   map.colorSpace = THREE.SRGBColorSpace;
-  const { prints, cut, clear, solid } = streetMaterials(printMaterial(map), detail), used = { 'Bus stops': solid, 'Shelter glass': clear, 'Bus stop names': prints, 'Wall letters': cut };
+  const { prints, cut, clear, solid } = streetMaterials(printMaterial(map), detail), far = farPrint(cut), used = { 'Bus stops': solid, 'Shelter glass': clear, 'Bus stop names': prints, 'Wall letters': cut, 'Impostor parkPiece': far };
   assembleFixtures(group, { street: { signals: [...poles, ...others] }, structures: { buildings: [] } }, () => 0, () => false);
   for (const [name, make] of shapes) {
     const mesh = new THREE.InstancedMesh(make(), used[name], 1);
@@ -41,9 +41,10 @@ export function rehearseStreet(detail, shapes, { kept, packed } = {}) {
   }
   const plate = shapes.find(([name]) => name === 'Bus stop names')[1];
   group.add(new THREE.Mesh(plate(), prints), new THREE.InstancedMesh(plate(), printMaterial(map), 1));
-  // 명소에 쓴 재질은 전차를 가릴 때 옅어지는 처리가 붙고, 정류장에만 쓴 재질은 붙지 않는다. 이름판은 둘 다 그린다.
-  for (const { geometry, material } of group.children) if (material !== prints && material !== clear) geometry.userData.whole = true;
-  for (const mesh of group.children) if (mesh.isMesh) { mesh.name = mesh.material.name; mesh.receiveShadow = true; }
+  // 명소에 쓴 재질은 전차를 가릴 때 옅어지는 처리가 붙고, 정류장에만 쓴 재질은 붙지 않는다. 이름판은 둘 다 그린다. 먼 글자판에는 붙지 않는다. 오려 내지 않는 먼 글자판은 정류장 이름판과 셰이더가 같아 따로 두지 않는다.
+  for (const { geometry, material } of group.children) if (material !== prints && material !== clear && material !== far) geometry.userData.whole = true;
+  // 먼 글자판은 메시의 이름이 재질과 다르다(scenery.js 의 lettered). 이름으로 골라 점묘를 붙인다.
+  for (const mesh of group.children) if (mesh.isMesh) { mesh.name = mesh.material === far ? 'Impostor parkPiece names' : mesh.material.name; mesh.receiveShadow = true; }
   makeDetailRange(group, { kept: kept && (() => {}), packed, boxes: unsent });
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); material?.map?.dispose(); material?.dispose(); }); } };

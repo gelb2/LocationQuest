@@ -2,6 +2,7 @@
 import { arrived, expecting, watchQuiet } from '../../game-mode/src/arrivals.js';
 import { coverLoading, firstScreen, keepLoadingScreen, mountBoot } from './boot.js';
 import { openLanguage, say } from './shared/copy/index.js';
+import { stalledMap } from './shared/opening-words.js';
 import { openEvents } from './shared/seoul-events.js';
 import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
 import { returnBattle } from './battle/on-page/kept.js';
@@ -57,7 +58,7 @@ new PerformanceObserver(list => {
   if (list.getEntries().some(({ initiatorType }) => !['fetch', 'beacon'].includes(initiatorType))) arrived();
 }).observe({ type: 'resource' });
 // 막이 없는 화면은 지도 코드를 받는 동안만 여기서 살핀다. 그 뒤는 지도 자리의 판이 맡는다.
-const quiet = boot || cover ? undefined : watchQuiet(stalled => stalled && offerReload({ title: '통신이 멈췄습니다.', action: '인터넷 연결을 확인하고 다시 여세요.' }));
+const quiet = boot || cover ? undefined : watchQuiet(stalled => stalled && offerReload(stalledMap));
 
 let opening;
 function open() {

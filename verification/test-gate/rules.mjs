@@ -1,7 +1,8 @@
 // 테스트 담당의 입력(lq-test-request/1)과 출력(lq-test-result/1)의 형식. 파일과 git을 읽지 않는 셈만 둔다.
-import { judgeMac } from './mac.mjs';
+import { judgeMac, macVerdict } from './mac.mjs';
 import { median } from './middle.mjs';
 import { judgeScaled } from './scale.mjs';
+import { verdictOf } from './verdict.mjs';
 
 export { median };
 
@@ -71,6 +72,12 @@ export function judgePromise(no, at, change, checks) {
 }
 
 export const rowShape = { check: text, verdict: one(['pass', 'fail', 'not-run']), value: maybe(number), production: maybe(number), runs: list(number, 0), productionRuns: list(number, 0), evidence: list(text, 0), why: v => typeof v === 'string' && v.length <= 400 };
+/** 방어선 회차의 판정을 원자료의 구간별 값에서 다시 셈한다. 원자료가 적은 `pass` 는 쓰지 않는다. 셈할 수 없는 자료면 undefined 다. */
+function recount(id, check, raw) {
+  try {
+    return check.direct ? macVerdict(raw.direct.rounds) : verdictOf(id.replace('floor/', '').replace(/-river$/, ''), raw.scaled.rounds, raw.parts, { river: id.endsWith('-river'), redraw: raw.scaled.redraw });
+  } catch { return undefined; }
+}
 /** 결과 한 줄. `evidence`는 증거 파일을 읽는 함수({ inside, fresh, json })다. 값에서 판정을 다시 셈해 견준다. */
 export function judgeRow(no, at, row, check, evidence) {
   if (row.verdict === 'not-run') { if (!text(row.why)) no(at, '안 잰 까닭이 없음'); if (row.value !== null || row.runs.length) no(at, '안 쟀다면서 값이 있음'); return; }
@@ -93,8 +100,16 @@ export function judgeRow(no, at, row, check, evidence) {
   if (JSON.stringify([raw.runs, raw.productionRuns]) !== JSON.stringify([row.runs, row.productionRuns])) no(at, '원자료에서 잰 값과 다름');
   if (!near(row.value, median(row.runs))) no(at, '값이 여러 번 잰 값의 가운데가 아님');
   if (production && !near(row.production, median(row.productionRuns))) no(at, '운영판 값이 여러 번 잰 값의 가운데가 아님');
-  const right = compare[check.pass.op](production ? row.value - row.production : row.value, check.pass.value) ? 'pass' : 'fail';
+  const floors = check.scaled || check.direct, again = floors ? recount(row.check, check, raw) : undefined;
+  // 초당 장수가 넉넉해도 빠짐없이 잰 회차가 예산을 넘겼으면 실패가 맞다. 못 잰 칸은 실패의 근거로 쓰지 않는다.
+  const spent = again && !again.pass && !again.missing.length;
+  const right = !spent && compare[check.pass.op](production ? row.value - row.production : row.value, check.pass.value) ? 'pass' : 'fail';
   if (right !== row.verdict) no(at, `판정이 값과 다름(값으로는 ${right})`);
-  if (check.scaled) judgeScaled(no, at, row, raw);
-  if (check.direct) judgeMac(no, at, row, raw);
+  if (!floors) return;
+  if (row.verdict === 'pass' && !again?.pass) no(at, '구간별 값에서 다시 셈하면 합격이 아님');
+  if ('pass' in raw && raw.pass !== (raw.verdict === 'pass')) no(at, '원자료의 pass와 verdict가 서로 다름');
+  try {
+    if (check.scaled) judgeScaled(no, at, row, raw);
+    if (check.direct) judgeMac(no, at, row, raw);
+  } catch { no(at, '원자료의 구간이나 항목이 형식과 달라 다시 셈할 수 없음'); }
 }

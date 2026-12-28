@@ -70,13 +70,15 @@ export function unitShadows(renderer, sun, units, eye) {
     if (!map) return;
     if (!ready || still.width !== map.width || still.height !== map.height ||
         still.depthTexture.type !== map.depthTexture.type || still.depthTexture.format !== map.depthTexture.format) {
-      if (!redrawn) { ready = false; return; }
+      if (!redrawn) { ready = false; sun.userData.still = undefined; return; }
       if (ready && still.width === map.width && still.height === map.height) still.dispose();
       still.setSize(map.width, map.height);
       still.depthTexture.type = map.depthTexture.type;
       still.depthTexture.format = map.depthTexture.format;
       depthOnly(renderer, still);
       ready = true;
+      // 눈이 다가가 끝 안에 든 칸을 지도가 여기에 덧붙인다(world-real/shadow-steps.js).
+      sun.userData.still = still;
     }
     const target = renderer.getRenderTarget(), { autoClear } = renderer;
     if (redrawn) copyDepth(renderer, map, still);
@@ -115,9 +117,12 @@ export function unitShadows(renderer, sun, units, eye) {
     // 시간이 흐르는 동안에는 지도가 그림자 맵을 나눠 그려 다 되었을 때 갈아 끼운다(world-real/shadow-steps.js).
     if (sun.userData.recast) { redrawn = true; sun.userData.recast = false; patches.recast(); }
     const rect = redrawn || !ready ? undefined : patches.take(camera);
-    if (!redrawn && !stale && !rect) return;
+    // 사본에 서 있는 칸이 덧붙었으면 유닛이 멈춰 있어도 지도로 옮긴다.
+    const added = sun.userData.added === true;
+    sun.userData.added = false;
+    if (!redrawn && !stale && !rect && !added) return;
     stale = false;
-    if (composing.spare?.(sun.shadow, units, redrawn || rect !== undefined || waiting.length > 0)) return;
+    if (composing.spare?.(sun.shadow, units, redrawn || added || rect !== undefined || waiting.length > 0)) return;
     busy = true;
     try { compose(redrawn, rect, from, camera); } finally { busy = false; }
   };
@@ -160,7 +165,7 @@ export function unitShadows(renderer, sun, units, eye) {
     lost: (box, since) => patches.lost(box, since),
     /** 전투 물체가 움직였다. 다음 그림에서 그림자를 다시 얹는다. */
     moved() { stale = true; },
-    dispose() { shadowMap.render = draw; still.dispose(); for (const { material } of passes) material.dispose(); },
+    dispose() { shadowMap.render = draw; sun.userData.still = undefined; sun.userData.added = false; still.dispose(); for (const { material } of passes) material.dispose(); },
   };
   return each;
 }

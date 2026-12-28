@@ -7,7 +7,7 @@ import { openPicking } from './picking.js';
 import { everyDiscard } from './twins.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:solid-order');
-const building = new Set(['walls', 'roofs', 'named']), cutting = /\|(?:battle-cover|instance-dither|lod-in|lod-out)/;
+const building = new Set(['walls', 'roofs', 'named']), cutting = /\|(?:battle-cover|instance-dither|lod-fade)/;
 
 export function openSolidOrder({ renderer, acts, count, root, sorting }) {
   const send = renderer.renderBufferDirect, gl = renderer.getContext?.(), multi = gl?.getExtension?.('WEBGL_multi_draw'), blocks = [], solids = new WeakMap(), made = new Map(), warmed = new WeakSet(), eye = new Vector3(), place = new Vector3(), picking = openPicking(), { out } = picking;

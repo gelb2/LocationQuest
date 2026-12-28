@@ -33,7 +33,7 @@ export function flyOver(center = at(6, 6)) {
     camera.updateMatrixWorld();
   }
   pose(0);
-  return { camera, target, at: pose, count: 1, tilesOf: () => inPicture(camera, pose, period) };
+  return { camera, target, at: pose, pieces: () => [[...inPicture(camera, pose, period)]] };
 }
 
 const log = [], asks = new Map(), made = { slots: 0, grounds: 0, pictures: 0, lost: 0 };

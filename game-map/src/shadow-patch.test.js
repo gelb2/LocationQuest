@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BoxGeometry, DepthTexture, DirectionalLight, DoubleSide, Group, InstancedMesh, LessEqualCompare, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, UnsignedShortType, WebGLRenderTarget } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { apart, softRenderer } from '../../verification/shadow-patch/soft-depth.mjs';
 import { groups, poseTable } from './battle/cut-batch.js';
 import { bindPiece, mountPieces, piece, stockPieces } from './battle/cut.js';
@@ -12,8 +13,9 @@ import { flatWhileDrawing } from './battle/shown.js';
 import { sceneLifetime } from './webgl-resources.js';
 import { GeometryBatch, ownership } from './world-real/geometry.js';
 import { depthOnly } from './world-real/depth-target.js';
-import { spanSender } from './world-real/part-spans.js';
-import { fitShadow } from './world-real/shadow-steps.js';
+import { cellSpans, spanSender } from './world-real/part-spans.js';
+import { fitShadow, shadowSteps } from './world-real/shadow-steps.js';
+import { openStages } from './world-real/stage-pick.js';
 import { castLayer, stillLayer } from './shared/unit-layers.js';
 
 /** 위에서 내려다보는 해. 반폭 128m, 한 텍셀은 `256 / size` m 다. */
@@ -152,6 +154,140 @@ test('네모를 다시 그리는 장에도 네모 밖의 전차 그림자가 옛
   const turns = shadows.turns, after = frame();
   assert.equal(shadows.turns, turns + 1);
   assert.equal(apart(after, whole(), 0), 0);
+});
+
+/** 눈에서 멀어지는 쪽으로 벽이 늘어선 거리. 벽의 끝(308m, 여유까지 331m)이 해의 지도를 가로지른다. 지도는 게임처럼 나눠 그리기(shadow-steps.js)와 전투의 덧그리기를 모두 거친다. `fights` 가 거짓이면 전투의 덧그리기를 뺀다. `start` 는 처음 굽는 눈의 x 다.
+ * `sent` 는 그 장에 그림자 지도로 나간 [물체, 구간들]이다. */
+function avenue({ fights = true, start = -250 } = {}) {
+  const sent = [], { renderer, depthOf } = softRenderer({ note: ({ object, ranges }) => sent.push([object, ranges]) }), size = 512, sun = sunAt([0, 400, .001], size), world = new Scene(), camera = new PerspectiveCamera(44, 2, .8, 4000);
+  const make = texels => { const map = new WebGLRenderTarget(texels, texels); map.depthTexture = Object.assign(new DepthTexture(texels, texels, UnsignedShortType), { compareFunction: LessEqualCompare }); depthOnly(renderer, map); return map; };
+  sun.shadow.map = make(size);
+  const boxes = [];
+  for (let x = 40; x <= 120; x += 10) for (let z = -60; z <= 60; z += 30) boxes.push(new BoxGeometry(8, 10, 8).translate(x, 5, z));
+  const walls = new Mesh(mergeGeometries(boxes), new MeshStandardMaterial());
+  walls.geometry.userData.spans = Object.assign(cellSpans(walls.geometry), { kind: 'wall' });
+  walls.castShadow = true;
+  world.add(walls);
+  spanSender(renderer).attach(walls);
+  const towers = [0, 30].map(z => { const tower = new Mesh(new BoxGeometry(12, 30, 12), new MeshStandardMaterial()); tower.position.set(105, 15, z); tower.castShadow = true; world.add(tower); return tower; });
+  const steps = shadowSteps(renderer, world, sun, 2, make), shadows = fights ? unitShadows(renderer, sun, new Group(), camera) : { due: () => false, moved() {}, dispose() {} };
+  let now = 0;
+  const frame = x => {
+    now += 25; sent.length = 0;
+    camera.position.set(x, 20, 0); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); world.updateMatrixWorld();
+    openStages(camera, 663, { battle: true, touch: true });
+    if (shadows.due(now)) { steps.stop(); renderer.shadowMap.needsUpdate = true; }
+    steps.next(); shadows.moved();
+    renderer.shadowMap.render([sun], world, camera);
+    return depthOf(sun.shadow.map).slice();
+  };
+  const whole = x => { steps.stop(); renderer.shadowMap.needsUpdate = true; return frame(x); };
+  whole(start);
+  /** 이 장에 나간 벽의 삼각형 번호. */
+  const wallsSent = () => sent.filter(([object]) => object === walls).flatMap(([, ranges]) => ranges).flatMap(([from, count]) => Array.from({ length: count / 3 }, (_, i) => from / 3 + i)).sort((a, b) => a - b);
+  return { sun, renderer, world, walls, sent, wallsSent, shadows, towers, frame, whole,
+    /** 지금 자리의 지도를 네 조각으로 나눠 굽기 시작한다. */
+    begin() { steps.start(sun.position, { left: -128, right: 128, top: 128, bottom: -128, near: 10, far: 900, bias: 0, normalBias: 0 }); },
+    close() { shadows.dispose(); steps.dispose(); },
+    fell(tower) { tower.visible = false; shadows.clear(boxOf(tower)); }, eye: () => sun.shadow.camera.userData.eye };
+}
+
+test('눈이 움직인 뒤에 네모만 다시 그려도, 지도를 구운 눈에서 끝을 재어 통째로 그린 것과 같다', () => {
+  const { sun, shadows, towers, frame, whole, fell, eye } = avenue(), before = frame(-250), { turns } = shadows;
+  // 16m 옮기면 앞서 끝 밖이던 칸이 지금 눈에서는 여유 안에 든다. 네모가 그 칸을 새로 담으면 네모 안팎이 어긋난다.
+  fell(towers[0]);
+  let after;
+  for (let i = 0; i < 12; i++) after = frame(-234);
+  assert.ok(shadows.turns > turns && apart(before, after) > 100, '네모를 다시 그렸다');
+  assert.deepEqual([eye().x, sun.userData.stepped], [-250, undefined]);
+  assert.equal(apart(after, whole(-234), 0), 0);
+  // 여유를 넘어 옮기면 기준 눈은 두고, 그 장에 끝 안에 든 벽의 그림자가 선다.
+  const moved = frame(-200);
+  assert.deepEqual([eye().x, eye().count, sun.userData.stepped], [-250, 1, undefined]);
+  assert.ok(apart(after, moved) > 100, '끝 안에 든 벽이 그림자를 드리운다');
+  assert.equal(apart(moved, whole(-200), 0), 0);
+  // 덧붙인 칸에 걸친 네모도 같은 칸으로 다시 그린다. 눈이 되돌아가 있어도 같다.
+  const again = shadows.turns;
+  fell(towers[1]);
+  for (let i = 0; i < 12; i++) after = frame(-250);
+  assert.ok(shadows.turns > again && apart(moved, after) > 100, '네모를 다시 그렸다');
+  assert.equal(apart(after, whole(-250), 0), 0);
+  assert.equal(eye().count, 1);
+});
+
+for (const fights of [true, false]) test(`여유를 넘은 장에는 새로 든 칸만 덧붙이고, 처음부터 그 눈으로 구운 지도와 같다: ${fights ? '전투' : '탐색'}`, () => {
+  const { walls, sent, wallsSent, frame, whole, eye } = avenue({ fights }), first = wallsSent(), near = avenue({ fights, start: -200 }).frame(-200);
+  assert.ok(first.length > 0);
+  const moved = frame(-200), added = wallsSent();
+  assert.ok(sent.every(([object]) => object === walls), '탑은 다시 그리지 않는다');
+  assert.ok(added.length > 0 && added.every(triangle => !first.includes(triangle)), '앞서 그린 칸은 다시 보내지 않는다');
+  assert.equal(apart(moved, near, 0), 0);
+  // 오가는 동안에는 아무것도 보내지 않고 지도도 그대로다.
+  for (const x of [-230, -250, -215, -200]) { assert.equal(apart(frame(x), moved, 0), 0); assert.equal(sent.length, 0, `${x}m`); }
+  assert.equal(eye().count, 1);
+  whole(-200);
+  assert.deepEqual(wallsSent(), [...first, ...added].sort((a, b) => a - b), '통째로 구워도 같은 칸이다');
+});
+
+test('네 조각을 굽는 동안 눈이 다가가고 탑이 부서져도, 갈아 끼운 장부터 빠진 벽이 없고 부서진 것이 남지 않는다', () => {
+  const { sun, towers, begin, frame, whole, fell, eye, wallsSent } = avenue(), near = avenue({ start: -200 }).frame(-200);
+  begin();
+  frame(-250); frame(-240);
+  assert.equal(sun.userData.casting, true);
+  assert.equal(apart(frame(-200), near, 0), 0, '굽는 동안에도 쓰고 있는 지도에 덧붙인다');
+  const swapped = frame(-200);
+  assert.deepEqual([sun.userData.casting, sun.userData.stepped, eye().x, eye().count], [false, 1, -250, 1]);
+  assert.ok(wallsSent().length > 0);
+  assert.equal(apart(swapped, near), 0, '갈아 끼운 장에 바로 맞춘다');
+  begin();
+  frame(-200); fell(towers[1]);
+  let after;
+  for (let i = 0; i < 14; i++) after = frame(-200);
+  assert.deepEqual([sun.userData.casting, sun.userData.stepped, eye().x, eye().count], [false, 2, -200, 0], '새 지도는 더한 눈을 비운다');
+  assert.equal(apart(after, whole(-200)), 0);
+});
+
+test('빠진 조각의 메시는 덧붙이지 않고, 다시 들어온 조각은 통째로 구울 때 더한 눈의 칸까지 드리운다', () => {
+  const { world, walls, sent, wallsSent, frame, whole, eye } = avenue();
+  world.remove(walls);
+  frame(-200);
+  assert.deepEqual([sent.length, eye().count, eye().room], [0, 1, Infinity]);
+  world.add(walls);
+  const back = whole(-250);
+  assert.equal(new Set(wallsSent()).size, walls.geometry.index.count / 3);
+  assert.equal(apart(back, avenue({ start: -200 }).frame(-200), 0), 0);
+});
+
+for (const fights of [true, false]) for (const [when, hook] of [['그리기 전', 'onBeforeShadow'], ['칸을 그린 뒤', 'onAfterShadow']]) test(`덧붙이다 ${when}에 실패하면 상태를 되돌리고, 눈이 나아가든 되돌아가든 다음 장의 지도가 맞다: ${fights ? '전투' : '탐색'}`, () => {
+  for (const x of [-200, -250]) {
+    const { renderer, sun, world, walls, frame, eye } = avenue({ fights }), onto = sun.userData.still ?? sun.shadow.map, screen = new WebGLRenderTarget(8, 8), own = walls[hook], { room } = eye(), { parent } = walls;
+    assert.equal(Boolean(sun.userData.still), fights);
+    renderer.setRenderTarget(screen); onto.scissor.set(3, 4, 5, 6);
+    walls[hook] = (...given) => { own.apply(walls, given); throw new Error('그리기 실패'); };
+    assert.throws(() => frame(-200), /그리기 실패/);
+    assert.equal(renderer.getRenderTarget(), screen);
+    assert.deepEqual([eye().count, eye().room, eye().adding, renderer.shadowMap.autoUpdate, renderer.shadowMap.needsUpdate, onto.scissorTest, onto.scissor.toArray(), walls.parent === parent && world.children.includes(walls)], [0, room, false, false, true, false, [3, 4, 5, 6], true]);
+    walls[hook] = own;
+    assert.equal(apart(frame(x), avenue({ fights, start: x }).frame(x), 0), 0);
+    assert.equal(renderer.shadowMap.needsUpdate, false);
+  }
+});
+
+test('덧붙인 뒤에도 타깃의 가위가 그대로이고, 해를 복제해도 메시의 목록을 옮기지 않으며, 갈아 끼우거나 닫으면 목록을 놓는다', () => {
+  const { sun, walls, begin, frame, close, eye } = avenue(), { still } = sun.userData, first = eye();
+  assert.deepEqual(first.meshes, [walls]);
+  walls.toJSON = () => { throw new Error('메시를 JSON 으로 옮겼다'); };
+  const copy = sun.shadow.camera.clone();
+  assert.deepEqual([copy.userData.eye.x, copy.userData.eye.meshes], [-250, undefined]);
+  still.scissor.set(3, 4, 5, 6);
+  frame(-200);
+  assert.deepEqual([first.count, still.scissor.toArray(), still.scissorTest], [1, [3, 4, 5, 6], false]);
+  begin();
+  for (let i = 0; i < 4; i++) frame(-250);
+  const second = eye();
+  assert.ok(second !== first && first.meshes.length === 0 && second.meshes[0] === walls);
+  close();
+  assert.deepEqual([second.meshes.length, sun.shadow.camera.userData.eye, sun.userData.still], [0, undefined, undefined]);
 });
 
 test('묶은 조각의 그림자는 표에 적힌 자리에 지고, 표의 자리나 칸 번호가 어긋나면 달라진다', t => {

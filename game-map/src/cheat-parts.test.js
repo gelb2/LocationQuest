@@ -49,8 +49,9 @@ test('한 번에 그리는 잔해와 임포스터는 그 모형과 같은 종류
   // 'Impostor ' 다음의 첫 낱말은 조건표(shared/draw-rules.js)의 줄이다. 여러 종류를 한 메시로 그리면 끝이 가장 먼 종류를 맨 앞에 적는다.
   const same = {
     enemy: 'enemies', player: 'tank', blast: 'shells', deck: 'ruins', roofRoom: 'roofs', gate: 'named', bridge: 'bridges', rail: 'rails', ridge: 'far', sky: 'sky', felledTree: 'trees',
-    parkedCar: 'props', parkPiece: 'props', wire: 'props', mark: 'props', movingCar: 'cars', bird: 'cars', sign: 'ads', airship: 'ads',
+    parkedCar: 'props', parkPiece: 'props', wire: 'props', mark: 'props', movingCar: 'cars', bird: 'cars', sign: 'ads', airship: 'ads', water: 'water',
   };
+  assert.deepEqual(['GyeonganSurveyWater', 'Impostor water'].map(name => battleKind(name) ?? mapKind(name)), ['water', 'water'], '가까운 물과 먼 물은 같은 종류다');
   const names = new Set(['battle', 'world-real', 'ads'].flatMap(folder => namesIn(folder, /'(Impostor [a-z][^']*)'/g)));
   assert.ok(names.size > 20, '이름을 읽지 못함 ' + names.size);
   for (const name of names) {

@@ -5,6 +5,7 @@ import * as T from 'three';
 import { pixelScale } from '../shared/draw-rules.js';
 import { castLayer, freshLayer, stillLayer } from '../shared/unit-layers.js';
 import { mirrorOf, readMirror } from '../world-real/material-mirror.js';
+import { seatPiece, seated, sharesSeat } from '../world-real/piece-seat.js';
 import { edgeOf, ownStages, stagesOf } from '../world-real/stage-paint.js';
 import { ruleOf } from '../world-real/part-spans.js';
 import { stageAt, stageFrame } from '../world-real/stage-pick.js';
@@ -15,30 +16,6 @@ export const groups = { ruin: 0, deck: 1, parts: 2, lane: 3 };
 const nameOf = (group, kind) => `${['Ruin', 'Deck', 'Parts', 'Road'][group]} pieces ${kind}`;
 /** 조각의 벽과 땅이 서는 원(stand-ring.js)에서 잘리는 갈래. */
 const ringed = group => group === groups.ruin || group === groups.lane;
-
-/** 정점의 자리를 표에서 읽는 글. three.js 의 앞머리가 선언한 세 행렬의 이름을 표에서 읽은 것으로 바꾼다. 층의 조각은 무너지며 늘고 줄어, 법선은 여인수로 옮긴다. */
-const seat = `attribute float pieceSlot;
-uniform highp sampler2D piecePose;
-mat4 pieceModel, pieceView;
-mat3 pieceNormal;
-void takePiece() {
-  int at = int(pieceSlot);
-  vec4 a = texelFetch(piecePose, ivec2(0, at), 0), b = texelFetch(piecePose, ivec2(1, at), 0), c = texelFetch(piecePose, ivec2(2, at), 0);
-  pieceModel = mat4(a.x, b.x, c.x, 0., a.y, b.y, c.y, 0., a.z, b.z, c.z, 0., a.w, b.w, c.w, 1.);
-  mat3 turned = mat3(viewMatrix), own = mat3(pieceModel), cofactor = mat3(cross(own[1], own[2]), cross(own[2], own[0]), cross(own[0], own[1]));
-  pieceView = mat4(turned * own);
-  pieceView[3] = vec4(turned * (pieceModel[3].xyz - cameraPosition), 1.);
-  pieceNormal = turned * cofactor * (1. / max(dot(own[0], cofactor[0]), 1e-6));
-}
-#define modelMatrix pieceModel
-#define modelViewMatrix pieceView
-#define normalMatrix pieceNormal
-`;
-const open = 'void main() {';
-function seated(text) {
-  if (!text.includes(open)) throw new Error(`three ${T.REVISION}: 조각의 자리를 읽을 곳을 찾지 못했습니다`);
-  return seat + text.replace(open, open + '\n\ttakePiece();');
-}
 
 /** 칸마다 3×4 행렬 하나를 담는 표. 달라진 칸이 있을 때만 올린다. GPU 가 읽고 있는 표를 고치지 않게 네 장을 돌려 쓴다. */
 export function poseTable(count) {
@@ -71,18 +48,20 @@ function twinOf(source, table) {
   const own = mirrorOf(source, { id, uuid,
     onBeforeCompile(shader, renderer) {
       source.onBeforeCompile(shader, renderer);
-      shader.uniforms.piecePose = table.uniform;
-      shader.vertexShader = seated(shader.vertexShader);
+      seatPiece(shader, table.uniform);
     },
-    customProgramCacheKey: () => source.customProgramCacheKey() + '|piece' });
+    // 서 있는 벽과 글이 같은 재질은 열쇠도 같다.
+    customProgramCacheKey: () => source.customProgramCacheKey() + (sharesSeat(source) ? '' : '|piece') });
   if (own) ownStages(own, source);
   return own;
 }
 /** 그림자 지도에 깊이만 적는 재질. 전투의 그림자 패스가 덮어 쓰는 재질(shadow.js)과 같은 값이다. */
-function depthOf(table) {
+export function depthOf(table) {
   const material = new T.MeshDepthMaterial({ side: T.DoubleSide, colorWrite: false });
   material.allowOverride = false;
   material.onBeforeCompile = shader => { shader.uniforms.piecePose = table.uniform; shader.vertexShader = seated(shader.vertexShader); };
+  // 더하는 글은 칸의 행렬만 읽고 그림, 색, 그리는 면은 읽지 않는다(tools/three-depth-programs.mjs).
+  material.onBeforeCompile.plainDepth = true;
   material.customProgramCacheKey = () => 'piece-depth';
   return material;
 }
@@ -99,12 +78,6 @@ function refresh(paint, frame) {
   const fades = set.fades(twin);
   sheaves[1].material = set.pick(1, fades);
   sheaves[2].material = set.pick(2, fades);
-}
-/** 로딩에서 재질 하나의 셰이더를 모두 엮도록, 플레이에서 쓸 재질을 하나씩 준다. */
-function* everyPaint({ twin, set }, cut) {
-  yield twin;
-  if (set) for (const faded of [false, true]) for (const level of [1, 2]) yield set.pick(level, faded);
-  if (cut) yield edgeOf(twin);
 }
 
 const size = new T.Vector2();
@@ -208,15 +181,20 @@ function shadeOf(bank, name, group, layer, material, table) {
 /** 로딩에서 묶음을 모두 세운다. `banks` 는 버퍼의 이름마다 { geometry, slots, pools, first, spans, index } 이고, `paints` 는 [재질들, 갈래, 버퍼의 이름들] 의 목록이다.
  * 여기 적히지 않은 재질의 조각은 낱개로 그린다. 플레이 도중에 셰이더를 엮지 않는다. */
 export function pieceBatches(banks, paints, table) {
-  const twins = new Map(), homes = new Map(), lots = new Map(), meshes = [], samples = [], shown = new Set(), width = Object.keys(banks).length, depth = depthOf(table);
-  function sample(bank, material, shade) {
+  const twins = new Map(), homes = new Map(), lots = new Map(), meshes = [], samples = [], shown = new Map(), width = Object.keys(banks).length, depth = depthOf(table);
+  /** 로딩에서 한 번 그릴 표본. 재질과 버퍼마다 하나다. 멀어진 단계와 원의 재질은 준비하는 쪽(world-real/stage-paint.js 의 `withStages`)이 `pieceSample` 과 `ringed` 를 보고 묶음이 그릴 것만 엮는다. */
+  function sample(bank, material, { shade = false, cut = false } = {}) {
     const key = bank.index + ' ' + material.uuid;
-    if (shown.has(key)) return;
-    shown.add(key);
-    const mesh = new T.Mesh(bank.geometry, material);
-    if (shade) { mesh.userData.shadowOnly = true; mesh.layers.set(castLayer); }
-    mesh.receiveShadow = !shade;
-    samples.push(mesh);
+    let mesh = shown.get(key);
+    if (!mesh) {
+      shown.set(key, mesh = new T.Mesh(bank.geometry, material));
+      mesh.userData.pieceSample = true;
+      if (shade) { mesh.userData.shadowOnly = true; mesh.layers.set(castLayer); }
+      mesh.receiveShadow = !shade;
+      samples.push(mesh);
+    }
+    // 같은 재질을 원에서 잘리는 갈래와 잘리지 않는 갈래가 나눠 쓴다.
+    if (cut) mesh.userData.ringed = true;
   }
   for (const [materials, group, names] of paints) for (const source of materials) for (const name of names) {
     if (!source || source.transparent) continue;
@@ -231,7 +209,7 @@ export function pieceBatches(banks, paints, table) {
   }
   for (const { bank, name, group, paints: own } of lots.values()) {
     meshes.push(pictureOf(bank, nameOf(group, name), own, table));
-    for (const paint of own) for (const material of everyPaint(paint, ringed(group))) sample(bank, material);
+    for (const { twin } of own) sample(bank, twin, { cut: ringed(group) });
   }
   // 색의 폭이 다른 두 버퍼는 자리와 칸 번호가 같다. 그림자는 색을 읽지 않으므로 한 번만 그린다.
   const shaded = new Set();
@@ -241,7 +219,7 @@ export function pieceBatches(banks, paints, table) {
     if (group === groups.lane || shaded.has(key)) continue;
     shaded.add(key);
     for (const layer of [castLayer, stillLayer, freshLayer]) meshes.push(shadeOf(bank, nameOf(group, bank.kind), group, layer, depth, table));
-    sample(bank, depth, true);
+    sample(bank, depth, { shade: true });
   }
   return {
     meshes, samples,

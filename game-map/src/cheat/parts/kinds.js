@@ -30,7 +30,7 @@ const mapNames = [
   ['roofs', /^(?:Far tiled roofs|Tiled roofs|Roof (?:skyline|props)|Impostor roofRoom)/],
   // 고리는 꼭짓점마다 마루를 찾으므로 그 너머의 임포스터와 나눠 끈다.
   ['sky', /^Impostor sky/], ['ridges', /^Far ridges/], ['far', /^(?:Far |Impostor ridge)/],
-  ['water', /^(?:GyeonganSurveyWater|River shore|Object reflections)/],
+  ['water', /^(?:GyeonganSurveyWater|Impostor water|River shore|Object reflections)/],
   ['trees', /^(?:Distant trees|Near tree|Felled tree |Impostor felledTree|Close grass|Namsan flower beds|Season air|Weather points)/],
   ['ads', /^(?:Ground ad|Impostor sign|Sky ad|Impostor airship|Ad traffic|Ad sheets)/],
   ['signs', /^(?:Shop signs|Street signs|Factory signs|Wall letters)/],

@@ -4,6 +4,7 @@ import { tellFailure } from './mapped/open-failure.js';
 import { turnCity } from './boot-city.js';
 import { relabel, say } from './shared/copy/index.js';
 import { battleTongue } from './shared/copy/tongue.js';
+import { stalledCover } from './shared/opening-words.js';
 import { hasMapEntry } from '../../src/shared/server/map-entry.mjs';
 
 /** 언어를 바꾸면 다시 적는 글. */
@@ -20,20 +21,12 @@ const phases = {
   gpu: '그래픽 준비를 마치는 중',
 };
 
-/** 통신이 멈추면 번역 파일도 받지 못하므로 로딩 막이 네 언어를 들고 있는다. */
-const stalled = {
-  ko: ['통신이 멈췄습니다. 인터넷 연결을 확인하고 다시 시도하세요.', '다시 시도'],
-  en: ['The connection has stalled. Check your internet connection and try again.', 'Try again'],
-  ja: ['通信が止まりました。インターネット接続を確認して、もう一度お試しください。', '再試行'],
-  de: ['Die Verbindung steht still. Prüfe deine Internetverbindung und versuche es erneut.', 'Erneut versuchen'],
-};
-
-/** 로딩 막을 덮은 동안 통신이 멈추면 안내와 다시 시도 단추를 보인다. 받던 것은 그대로 두고, 다시 오면 거둔다. 첫 화면, 탐색, 전투의 막 모두 고른 언어로 적는다. 돌려준 함수를 부르면 그만 살핀다. */
+/** 로딩 막을 덮은 동안 받던 파일이 멈추면 안내와 다시 시도 단추를 보인다. 받던 것은 그대로 두고, 다시 오면 거둔다. 첫 화면, 탐색, 전투의 막 모두 고른 언어로 적는다. 돌려준 함수를 부르면 그만 살핀다. */
 function watchLine(screen) {
   const word = screen.querySelector('.boot-stalled'), retry = screen.querySelector('.boot-retry');
   function show(on) {
     const tongue = battleTongue();
-    const [notice, again] = stalled[tongue];
+    const [notice, again] = stalledCover[tongue];
     word.textContent = on ? notice : '';
     word.lang = retry.lang = tongue;
     retry.textContent = again;
@@ -176,7 +169,7 @@ export function mountBoot(poster) {
       screen.dataset.error = '';
       worded(screen.querySelector('.boot-loading strong'), reload ? title : '준비를 마치지 못했습니다');
       counts.hidden = true;
-      worded(label, reload ? action : '다시 시도하면 첫 화면을 새로 불러옵니다.');
+      worded(label, reload && action ? action : '다시 시도하면 첫 화면을 새로 불러옵니다.');
       retry.hidden = false;
       tellFailure('map_failed');
     },

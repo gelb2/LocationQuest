@@ -12,6 +12,8 @@ export const together = { apart: 12, within: .5 };
 export function rowList(geometry, most) {
   const data = new Float32Array(most * width), buffer = new T.InstancedInterleavedBuffer(data, width).setUsage(T.DynamicDrawUsage), range = { start: 0, count: 0 };
   names.forEach((name, i) => geometry.setAttribute(name, new T.InterleavedBufferAttribute(buffer, 4, i * 4)));
+  // 한 점에서 잇달아 난 줄을 가르는 표시. 앞의 값 열 개(뿌리, 태어난 시각, 방향, 수명, 크기 둘)가 모두 같은 두 줄만 한 덩이다. 장면 검사가 읽는다.
+  geometry.userData.rows = { data, width, same: 10 };
   let count = 0, low = Infinity, high = -1;
   return {
     begin() { count = 0; low = Infinity; high = -1; },
@@ -52,7 +54,7 @@ export function effectRows(mesh, most, reach, end, { sight, faint } = {}) {
   const data = new Float32Array(most * width), boxes = new Float64Array(most * 6), roots = new Float64Array(most * 3), since = new Float64Array(most), until = new Float64Array(most), fastest = new Float64Array(most);
   const first = new Int32Array(most), sizes = new Int32Array(most), shown = new Uint8Array(most), lost = new Uint8Array(most), box = new Float64Array(6), whole = new Float64Array(6);
   const { geometry } = mesh, list = rowList(geometry, most), ball = mesh.boundingSphere = geometry.boundingSphere = new T.Sphere();
-  if (sight) { for (const name of names) sight.geometry.setAttribute(name, geometry.getAttribute(name)); sight.boundingSphere = sight.geometry.boundingSphere = new T.Sphere(); sight.geometry.instanceCount = 0; sight.visible = false; }
+  if (sight) { for (const name of names) sight.geometry.setAttribute(name, geometry.getAttribute(name)); sight.geometry.userData.rows = geometry.userData.rows; sight.boundingSphere = sight.geometry.boundingSphere = new T.Sphere(); sight.geometry.instanceCount = 0; sight.visible = false; }
   const ends = new Float64Array(most);
   // `wake` 는 아직 태어나지 않아 빼 둔 줄 가운데 가장 이른 것의 시각이다. 그때 다시 모은다.
   let at = 0, used = 0, head = 0, groups = 0, wake = Infinity, changed = true;

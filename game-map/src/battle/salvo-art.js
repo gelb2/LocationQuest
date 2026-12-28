@@ -250,6 +250,38 @@ function smokeBox(box, origin, tip, i, age) {
   if (head <= 0 || time >= travel + linger) return false;
   return pathBox(box, origin, tip, i, 0, Math.min(head, 1 - gap), 9, spans.side, spans.below, spans.above - 9);
 }
+/**
+ * 연기 줄기 `i` 가 여섯 면 `sides` 안에 조금이라도 드는가. 비스듬한 300m 줄기는 네모의 모서리만 화면에 걸치는 일이 잦아, 띠의 마디(smokeVertex)를 따라가며 본다.
+ * 한 면이라도 모든 마디가 그 밖이면 화면 밖이다. 면마다 처음 드는 마디에서 멈춘다.
+ * 물결은 씨앗의 소수가 기기마다 달라 가장 큰 값으로 잡는다. 띠의 폭은 눈을 보고 펴지므로 본 화면(`camera`)에서는 펴지는 쪽으로만 잡고, 물결이 그 쪽을 돌릴 수 있는 만큼 더한다.
+ */
+function smokeInside(sides, camera, origin, tip, i, age) {
+  const { array: a } = origin, { array: b } = tip, k = i * 4, time = age - a[k + 3], reach = lengthOf(origin, tip, i), gap = stern / reach, front = Math.min(time / travel - gap, 1 - gap);
+  const dx = b[k] - a[k], dy = b[k + 1] - a[k + 1], dz = b[k + 2] - a[k + 2], level = Math.hypot(dx, dz) || 1, ax = dz / level, az = -dx / level, m = camera?.matrixWorld.elements;
+  for (let s = 0; s < 24; s += 4) {
+    const nx = sides[s], ny = sides[s + 1], nz = sides[s + 2];
+    let met = false;
+    for (let j = 0; j <= bends && !met; j++) {
+      const u = Math.min(j / bends, front), old = Math.max(0, time - travel * (u + gap)), blown = old * old / (1 + .55 * old), loose = 1 - Math.exp(-.9 * old);
+      const x = a[k] + dx * u + 1.5 * blown, y = a[k + 1] + dy * u + 36 * u * (1 - u) + .55 * blown, z = a[k + 2] + dz * u + .8 * blown;
+      const rise = dy + 9 * (4 - 8 * u), long = Math.hypot(level, rise), wx = dx / long, wy = rise / long, wz = dz / long;
+      // across = (ax, 0, az), up = way × across
+      const wave = loose * (2.8 * Math.abs(nx * ax + nz * az) + 2.1 * Math.abs(nx * wy * az + ny * (wz * ax - wx * az) - nz * wy * ax));
+      let turned = 1;
+      if (m) {
+        const vx = x - m[12], vy = y - m[13], vz = z - m[14], cx = vy * wz - vz * wy, cy = vz * wx - vx * wz, cz = vx * wy - vy * wx;
+        const right = cx * m[0] + cy * m[1] + cz * m[2], above = cx * m[4] + cy * m[5] + cz * m[6], size = Math.hypot(right, above) || 1e-4;
+        turned = Math.min(1, (Math.abs(right * (nx * m[0] + ny * m[1] + nz * m[2]) + above * (nx * m[4] + ny * m[5] + nz * m[6])) + 7 * loose) / size);
+      }
+      const wide = (.7 + 5.6 * (1 - Math.exp(-.95 * old))) * (1 + .22 * loose);
+      met = nx * x + ny * y + nz * z + sides[s + 3] + wave + wide * turned + .1 >= 0;
+      // 나머지 마디는 노즐에 접혀 있다.
+      if (u >= front) break;
+    }
+    if (!met) return false;
+  }
+  return true;
+}
 /** 지금 타는 배기 불꽃이나 퍼지는 명중 불꽃이면 그 네모를 적는다. */
 function fireBox(box, origin, tip, i, age) {
   const spark = tip.array[i * 4 + 3] > .5, time = (age - origin.array[i * 4 + 3]) / (spark ? spread : travel), long = lengthOf(origin, tip, i);
@@ -258,14 +290,17 @@ function fireBox(box, origin, tip, i, age) {
   const front = Math.max(0, time - stern / long);
   return pathBox(box, origin, tip, i, Math.max(0, front - 21 * 1.26 / long), front, 9, 2, 2, 2);
 }
-/** 줄 `most` 개 가운데 그리는 그림에 드는 것만 앞에 모아 보낸다. `boxOf` 는 지금 그릴 줄이면 네모를 적고 참을 준다. */
-function pickRows(mesh, origin, tip, most, age, boxOf) {
+/** 줄 `most` 개 가운데 그리는 그림에 드는 것만 앞에 모아 보낸다. `boxOf` 는 지금 그릴 줄이면 네모를 적고 참을 준다. `shape` 를 주면 네모가 화면에 걸친 줄을 제 모양으로 한 번 더 본다. */
+function pickRows(mesh, origin, tip, most, age, boxOf, shape) {
+  let row = 0;
+  const inside = shape && ((sides, camera) => shape(sides, camera, origin, tip, row, age.value));
   const { geometry } = mesh, box = new Float64Array(6), fresh = () => new T.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(T.DynamicDrawUsage), starts = fresh(), ends = fresh();
   geometry.setAttribute('origin', starts); geometry.setAttribute('tip', ends);
   mesh.intersectsFrustum = from => {
     let n = 0, other = false;
     for (let i = 0; i < most; i++) {
-      if (!view.rehearsing && !(boxOf(box, origin, tip, i, age.value) && view.drawn(from, box[0], box[1], box[2], box[3], box[4], box[5], stages.salvo.end, fastest))) continue;
+      row = i;
+      if (!view.rehearsing && !(boxOf(box, origin, tip, i, age.value) && view.drawn(from, box[0], box[1], box[2], box[3], box[4], box[5], stages.salvo.end, fastest, inside))) continue;
       for (let k = 0, to = n * 4, at = i * 4; k < 4; k++) {
         if (starts.array[to + k] !== origin.array[at + k]) { starts.array[to + k] = origin.array[at + k]; other = true; }
         if (ends.array[to + k] !== tip.array[at + k]) { ends.array[to + k] = tip.array[at + k]; other = true; }
@@ -306,7 +341,7 @@ export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
   const meshes = [mesh, ...bodies, smoke];
   seeRim(smoke, () => tall);
   for (const each of meshes) { each.layers.set(unitLayer); each.visible = false; }
-  pickRows(mesh, origin, tip, strips, age, fireBox); pickRows(smoke, origin, tip, streaks, age, smokeBox);
+  pickRows(mesh, origin, tip, strips, age, fireBox); pickRows(smoke, origin, tip, streaks, age, smokeBox, smokeInside);
   function place(i, fromX, fromY, fromZ, end) {
     const delay = i * interval;
     origin.setXYZW(i, fromX, fromY, fromZ, delay);

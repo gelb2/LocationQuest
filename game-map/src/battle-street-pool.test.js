@@ -9,10 +9,13 @@ import * as T from 'three';
 import { carKinds, packCars } from './battle/arrival-cars.js';
 import { crumple, ways } from './battle/flat-car.js';
 import { hooks } from './battle/hooks.js';
+import { drawBuildingCover } from './shared/building-cover.js';
 import { makeDetailRange } from './world-real/detail-range.js';
+import { streetBoxes } from './world-real/detail-range/boxes.js';
 import { fixturePaint, glows } from './world-real/detail-range/look.js';
 import { lampModel, signalModel } from './world-real/street-objects.js';
-import { bench, cabinet, pole } from './world-real/street-fixtures.js';
+import { bench, cabinet, pole, subwayEntrance } from './world-real/street-fixtures.js';
+import { pixelStep } from './world-real/thin-parts.js';
 import { skeletons } from './world-real/tree-model.js';
 import { makeTrees, treeAssembly, treeRows } from './world-real/vegetation.js';
 import { sceneLifetime } from './webgl-resources.js';
@@ -53,11 +56,12 @@ function preparedCars() {
   return cars;
 }
 
-function prepare(t, batching) {
+/** `boxes` 는 먼 것을 그리는 상자 묶음이다. */
+function prepare(t, batching, boxes) {
   const original = scene.children.slice();
   const before = [hooks.keep, hooks.avoid, hooks.planted];
   const lifetime = sceneLifetime();
-  const world = { frame: { half: 480, at: x => x < 480 ? 'a' : 'b' }, mats: { detail: null } };
+  const world = { frame: { half: 480, at: x => x < 480 ? 'a' : 'b' }, mats: { detail: null }, boxes };
   scene.batching = batching;
   hits.length = dust.length = 0;
   const forbidden = [];
@@ -184,6 +188,170 @@ function standing(group, name, geometry, x, size = 1, material = new T.MeshStand
   group.add(mesh);
   return mesh;
 }
+
+/** 먼 상자까지 그리는 거리. 카메라는 남쪽 160m 에서 (0, 3, 5)를 보고, `turn` 만큼 옆, 위로 돌고 기운다. */
+function farStreet(t) {
+  const boxes = streetBoxes('Impostor crushedCar', { room: 256 }), made = prepare(t, false, boxes), { mesh } = boxes, camera = new T.PerspectiveCamera(44, 2, .5, 9500);
+  t.after(() => boxes.dispose());
+  const aim = ([yaw, pitch = 0, roll = 0] = [0], [x, y, z] = [0, 0, 0], fov = 44) => {
+    camera.position.set(x, 30 + y, 165 + z); camera.lookAt(x, 3 + y, 5 + z);
+    camera.rotateY(yaw); camera.rotateX(pitch); camera.rotateZ(roll);
+    camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  };
+  const show = (scale = 1200) => { field.showStreets(camera, scale); boxes.send(); return mesh.count; };
+  const rows = () => Array.from({ length: mesh.count }, (_, i) => Array.from(mesh.instanceMatrix.array.subarray(i * 16, i * 16 + 16)));
+  /** 물건 하나의 상자들 가운데 여덟 귀퉁이가 화면의 한 면 밖에 함께 있지 않은 것이 있는가. */
+  function inside(thing) {
+    const { planes } = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    return thing.some(row => {
+      const place = new T.Matrix4().fromArray(row), corners = Array.from({ length: 8 }, (_, i) => new T.Vector3(i & 1 ? .5 : -.5, i & 2 ? .5 : -.5, i & 4 ? .5 : -.5).applyMatrix4(place));
+      return planes.every(plane => corners.some(at => plane.distanceToPoint(at) >= 0));
+    });
+  }
+  return { ...made, boxes, mesh, camera, aim, show, rows, inside };
+}
+
+test('먼 차의 상자는 카메라가 흔들리는 장마다 화면에 걸친 차의 것만 빠짐없이 보낸다', t => {
+  const { mesh, aim, show, rows, inside } = farStreet(t), before = pixelStep.value;
+  pixelStep.value = 0; t.after(() => { pixelStep.value = before; });
+  for (let i = 0; i < 24; i++) field.flattenCar(car(i * 10 - 115), { mine: false });
+  aim(); show();
+  const all = rows(), things = Array.from({ length: 24 }, (_, i) => all.slice(i * 3, i * 3 + 3));
+  assert.equal(all.length, 72, '처음에는 모두 화면에 든다');
+  // 다시 고르는 한도(5m, 0.14라디안, 화각 2%) 안에서만 흔든다.
+  let last = 24, left = 0, came = 0, still = 0;
+  for (let i = 0; i < 221; i++) {
+    aim([.12 * Math.sin(i * .7), .03 * Math.sin(i * .31), .05 * Math.sin(i * .53)], [2.5 * Math.sin(i * .43), .5 * Math.sin(i * .9), 2 * Math.sin(i * .37)], 44 * (1 + .01 * Math.sin(i * .61)));
+    const { version } = mesh.instanceMatrix, count = show() / 3, wanted = things.filter(inside);
+    assert.deepEqual(rows(), wanted.flat(), `${i}째 장`);
+    if (count < last) left++; else if (count > last) came++;
+    if (version === mesh.instanceMatrix.version) still++;
+    last = count;
+  }
+  assert.ok(left > 10 && came > 10, `나감 ${left}, 들어옴 ${came}`);
+  assert.ok(still > 0, '보낼 차가 그대로인 장에는 버퍼를 올리지 않는다');
+  const { version } = mesh.instanceMatrix;
+  for (let i = 0; i < 20; i++) { field.updateStreets(1 / 60); show(); }
+  assert.equal(mesh.instanceMatrix.version, version, '멈춘 카메라에서는 다시 올리지 않는다');
+});
+
+/** 화면의 네 가장자리를 0.002라디안씩 넘나든다. 화각만 좁혔다 넓히기도 한다. */
+function crossEdges({ aim, show, rows, inside }, name) {
+  aim(); show();
+  const thing = rows(), seen = new Set();
+  assert.ok(thing.length > 0, name);
+  const look = (...pose) => { aim(...pose); show(); const wanted = inside(thing); seen.add(wanted); assert.deepEqual(rows(), wanted ? thing : [], `${name} ${JSON.stringify(pose)}`); };
+  for (const [axis, from, to] of [[0, .6, .76], [0, -.6, -.76], [1, .3, .46], [1, -.3, -.46]]) {
+    seen.clear();
+    for (let i = 0; i <= 160; i++) { const share = (i > 80 ? 160 - i : i) / 80, turn = [0, 0]; turn[axis] = from + (to - from) * share; look(turn); }
+    assert.equal(seen.size, 2, `${name}: 가장자리를 넘지 않았다`);
+  }
+  seen.clear();
+  for (let i = 0; i <= 80; i++) look([.6], [0, 0, 0], 44 - 12 * (1 - Math.abs(i / 40 - 1)));
+  assert.equal(seen.size, 2, `${name}: 화각으로 가장자리를 넘지 않았다`);
+}
+test('눌린 차, 터진 차, 쓰러진 등과 시설은 저마다의 상자가 화면에 걸칠 때만 보낸다', t => {
+  const street = farStreet(t), before = pixelStep.value;
+  pixelStep.value = 0; t.after(() => { pixelStep.value = before; });
+  for (const how of [{ mine: false }, { burnt: true }]) { field.flattenCar({ ...car(0), yaw: .6 }, how); crossEdges(street, JSON.stringify(how)); field.restoreStreets(); }
+  for (const [name, geometry] of [['Street lamps', lampModel()], ['Signal light', signalModel()], ['Utility poles', pole(true)], ['Street boxes', cabinet()], ['Street boxes', bench()], ['Street boxes', subwayEntrance()]]) {
+    const group = new T.Group();
+    standing(group, name, geometry, 0);
+    field.tiles.set('a', { id: 'a', offset: [0, 0], group, details: makeDetailRange(group, { kept: hooks.keep }) });
+    field.knock(0, 0, 3); field.updateStreets(.3); field.updateStreets(1.5);
+    crossEdges(street, name + ' ' + geometry.attributes.position.count);
+    field.restoreStreets();
+    street.aim();
+    assert.equal(street.show(), 0, '치운 것은 보내지 않는다');
+  }
+});
+
+test('가는 상자를 한 화소로 넓히는 만큼은 화면 밖이어도 보낸다', t => {
+  const { aim, show } = farStreet(t), before = pixelStep.value, edge = () => { let turn = .6; for (; turn < .8; turn += .0002) { aim([turn]); if (!show()) break; } return turn; };
+  t.after(() => { pixelStep.value = before; });
+  field.flattenCar(car(0), { mine: false });
+  pixelStep.value = 0;
+  const bare = edge();
+  pixelStep.value = 2 / 663;
+  const wide = edge();
+  assert.ok(wide > bare && wide - bare < .004, `${bare} ${wide}`);
+});
+
+test('점묘로 바뀌는 차, 닫힌 조각, 가린 차, 다시 쓰는 칸도 화면에 든 것만 보낸다', t => {
+  const { mesh, camera, aim, show } = farStreet(t), away = [1.2], dithers = () => [...mesh.geometry.attributes.lodDither.array.slice(0, mesh.count)].map(value => +value.toFixed(3));
+  t.after(() => drawBuildingCover(camera, new Float64Array(7), 0));
+  field.flattenCar(car(0), { mine: false });
+  aim(); assert.equal(show(), 3);
+  // 그림이 작아지면 상자 셋이 둘로 바뀐다. 카메라를 6m 옮겨 다시 고르게 한다.
+  aim([0], [0, 0, 6]); show(500); field.updateStreets(.1);
+  assert.equal(show(500), 5);
+  assert.deepEqual(dithers(), [1.4, 1.4, -1.4, -1.4, -1.4]);
+  aim(away, [0, 0, 6]); assert.equal(show(500), 0, '점묘 중에도 화면 밖이면 보내지 않는다');
+  aim([0], [0, 0, 6]); assert.equal(show(500), 5);
+  field.updateStreets(.3);
+  assert.equal(show(500), 2);
+  assert.deepEqual(dithers(), [0, 0]);
+
+  field.closeStreets({ id: 'a' }); assert.equal(show(500), 0);
+  aim([.01], [0, 0, 6]); assert.equal(show(500), 0, '닫힌 조각의 차는 카메라가 돌아도 나타나지 않는다');
+  field.openStreets({ id: 'a' }); assert.equal(show(500), 2);
+
+  const wall = Float64Array.from([0, -90, 80, 90, 80, -60, 90]);
+  drawBuildingCover(camera, wall, 7); show(500); field.updateStreets(.3);
+  assert.equal(show(500), 0, '건물에 가렸다');
+  drawBuildingCover(camera, wall, 0); assert.equal(show(500), 2, '드러나면 바로 보낸다');
+
+  // 멀리 건너뛰면 점묘 없이 그 자리의 단계에서 시작한다.
+  aim([0], [0, 0, -130]); assert.equal(show(), 0);
+  aim(); assert.equal(show(), 3); assert.deepEqual(dithers(), [0, 0, 0]);
+
+  // 끝 안이지만 화면 밖인 차 스물넷이 같은 칸까지 다시 쓴다.
+  for (let i = 0; i < 24; i++) field.flattenCar(car(160 + i / 4), { mine: false });
+  assert.equal(show(), 0);
+  field.flattenCar(car(0), { mine: false }); assert.equal(show(), 3);
+});
+
+test('소수 자리에 기울어 선 물건도 멈춰 있으면 다시 올리지 않고, 움직인 장에만 올린다', t => {
+  const { mesh, aim, show, rows } = farStreet(t), version = () => mesh.instanceMatrix.version;
+  const lean = (x, more) => field.flattenCar({ ...car(x), y: 3.07, z: 5.3, yaw: .6, pitch: .03 }, more), first = lean(.1, { mine: false });
+  lean(12.7, { burnt: true });
+  const beyond = lean(170.3, { mine: false });
+  assert.ok(first.quaternion.x !== 0 || first.quaternion.z !== 0);
+  aim(); show();
+  const sent = rows(), before = version(), rest = why => { for (let i = 0; i < 20; i++) { field.updateStreets(1 / 60); show(); } assert.equal(version(), before, why); assert.deepEqual(rows(), sent, why); };
+  assert.equal(sent.length, 7, '눌린 차 셋, 터진 차 넷');
+  rest('멈춤');
+  aim([.02, .01]); rest('조금 돌았다');
+  aim([0], [0, 0, 6]); rest('6m 물러나 다시 골라도 보낼 상자가 같다');
+  beyond.position.x += .1; rest('화면 밖의 차만 움직였다');
+  first.position.x += .1; first.rotateZ(.05); show();
+  assert.equal(version(), before + 1);
+  assert.notDeepEqual(rows().slice(0, 3), sent.slice(0, 3));
+  assert.deepEqual(rows().slice(3), sent.slice(3));
+  for (let i = 0; i < 20; i++) { field.updateStreets(1 / 60); show(); }
+  assert.equal(version(), before + 1, '움직임이 끝나면 다시 멈춘다');
+});
+
+test('가린 차가 화면을 나간 사이 건물이 사라지면, 다시 들어온 장에 바로 보낸다', t => {
+  const { camera, aim, show } = farStreet(t), wall = Float64Array.from([0, -90, 80, 90, 80, -60, 90]);
+  t.after(() => drawBuildingCover(camera, wall, 0));
+  // 게임의 차례대로 상자를 고른 뒤에 그 장의 가림을 그린다. 0.14라디안 안에서만 돌아 카메라 때문에 다시 고르지는 않는다.
+  const frame = (yaw, size) => { aim([yaw]); field.updateStreets(.3); const count = show(); drawBuildingCover(camera, wall, size); return count; };
+  field.flattenCar({ ...car(.1), yaw: .6 }, { mine: false });
+  assert.equal(frame(.655, 0), 3);
+  frame(.655, 7);
+  assert.equal(frame(.655, 7), 0, '가렸다');
+  assert.equal(frame(.74, 7), 0); assert.equal(frame(.74, 0), 0);
+  assert.equal(frame(.655, 0), 3, '사라진 건물이 계속 가린다');
+  // 화면 밖에 있는 동안 새로 가려지면, 들어온 뒤 점묘 시간이 지나 뺀다.
+  frame(.74, 7); frame(.655, 7);
+  assert.equal(frame(.655, 7), 0);
+});
+
+test('가까운 차는 화면 밖이어도 그림자를 던질 모형을 그대로 둔다', t => {
+  const { aim, show } = farStreet(t), near = field.flattenCar({ ...car(0), z: 140 }, { mine: false });
+  for (const yaw of [0, .1, 1.5, 3]) { aim([yaw]); assert.equal(show(), 0); assert.equal(near.visible, true); }
+});
 
 test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재진입·복구한다', t => {
   const { ready, close } = prepare(t, true);

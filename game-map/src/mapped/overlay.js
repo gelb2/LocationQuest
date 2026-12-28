@@ -1,6 +1,7 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 import { watchQuiet } from '../../../game-mode/src/arrivals.js';
 import { say } from '../shared/copy/index.js';
+import { stalledMap } from '../shared/opening-words.js';
 import { tellFailure } from './open-failure.js';
 
 /** 언어를 바꾸면 `relabel` 이 다시 적는 글. */
@@ -22,7 +23,7 @@ export function mapOverlay(overlay, reloads) {
       const retry = word('button', '다시 열기');
       retry.type = 'button';
       retry.onclick = () => location.reload();
-      notice = [word('p', '통신이 멈췄습니다.'), word('p', '인터넷 연결을 확인하고 다시 여세요.'), retry];
+      notice = [...[stalledMap.title, stalledMap.action].filter(Boolean).map(text => word('p', text)), retry];
       overlay.append(...notice);
     });
   }

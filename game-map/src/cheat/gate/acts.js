@@ -4,6 +4,7 @@ import { enemies, enemySharedMuzzleLight } from '../../../../game-mode/src/enemi
 import { field } from '../../../../game-mode/src/field/hook.js';
 import { muzzleFlashes, shtoraLight } from '../../../../game-mode/src/tank/hull.js';
 import { batches, sprites } from '../../battle/scene.js';
+import { neverCovers } from '../../world-real/stage-paint.js';
 import { openPrecision } from './precision-acts.js';
 
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:acts');
@@ -97,7 +98,8 @@ export function openActs({ battle, renderer, navigation, shadows, acts, count })
     /** 옅어지는 건물의 재질이 읽는 값을 찾아 손잡이를 단다. 모든 재질이 한 값을 함께 읽는다(occlusion.js 의 coverOn). 지금 화소를 버리며 그리는 재질이면 참이다. */
     readsCover(material) {
       const box = renderer.properties.get(material).uniforms?.coverOn;
-      if (!box) return false;
+      // 원에 걸친 임포스터는 옅어지는 처리를 늘 꺼 둔다(world-real/stage-paint.js).
+      if (!box || box === neverCovers) return false;
       if (box !== cover) {
         uncover();
         cover = box; covered = box.value;

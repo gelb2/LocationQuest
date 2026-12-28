@@ -397,6 +397,24 @@ test('남산골 관훈동 민씨 가옥은 마을 모형의 삼각형으로 무�
   assert.ok(crashed.includes(b) && !b.lasting && !globalThis.walls.includes(village.id));
 });
 
+test('서 있는 집을 합친 벽에서 떼어 내면, 벽을 지운 뒤에 처마까지 담은 자리의 그림자를 한 번 지운다', () => {
+  const { tile, of } = battle({ items: [plain], replaced: [] }), house = of(plain.id), [w, n, e, s] = house.box, top = house.baseY + house.h;
+  // 처마가 윤곽 밖으로 3m 나온 벽. 윤곽만 지우면 처마의 그림자가 남는다.
+  const eaves = [w - 3, house.baseY, n - 3, e + 3, top, s + 3], group = new THREE.Group(), geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([w - 3, house.baseY + 1, n - 3, e + 3, top, n - 3, e + 3, top, s + 3]), 3));
+  Object.assign(geometry.userData, { owners: [[plain.id, 0, 3]], ownerBoxes: eaves });
+  const wall = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial()), asked = [];
+  wall.castShadow = true; wall.userData.part = 'facade';
+  group.add(wall); group.updateMatrixWorld();
+  field.joinRuins(tile, group);
+  field.shade = box => asked.push({ box: [...box], blanked: geometry.attributes.position.array.every(value => value === 0) });
+  field.part(house);
+  assert.ok(house.group && house.state === 'intact' && !house.leanAngle, '기울지도 무너지지도 않은 집을 떼어 냈다');
+  assert.equal(asked.length, 1);
+  assert.ok(asked[0].blanked, '벽을 지우기 전에 알리면 옛 벽을 다시 그린다');
+  for (let axis = 0; axis < 3; axis++) assert.ok(asked[0].box[axis] <= eaves[axis] && asked[0].box[axis + 3] >= eaves[axis + 3], `축 ${axis}`);
+});
+
 test('무너지는 도중에 닫힌 조각은 기록이 붙들지 않고, 다시 열면 무너진 채로 선다', () => {
   for (const wait of [0, 1, 4]) {
     const { tile, of } = battle({ items: [plain], replaced: [], falls: true }), house = of(plain.id);

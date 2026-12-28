@@ -13,8 +13,8 @@ const speed = /최적화|프레임|한 장 시간|드로우콜|draw ?call|\bgpu\
 const aimed = /최적화|한 장 시간|드로우콜|draw ?call|\bgpu\b|\bfps\b|\bperf\b|optimi[sz]|그리는 양|셰이더 값/i;
 const line = /^프레임 규칙:\s*(.+)$/m;
 
-/** 막을 까닭. 없으면 빈 글이다. `now` 는 표에서 뽑은 지금 고칠 항목이다. */
-export function judge({ message, files, now }) {
+/** 막을 까닭. 없으면 빈 글이다. `now` 는 표에서 뽑은 지금 고칠 항목이고, `given` 은 사용자의 지시 목록이다(시험만 바꿔 준다). */
+export function judge({ message, files, now, given = orders }) {
   const drawn = files.filter(drawing), said = message.match(line)?.[1].trim(), text = message.replace(line, '');
   if (!drawn.length || !said && !speed.test(text) && !drawn.some(file => owners(file).length || common.test(file))) return '';
   if (!said) return '커밋 글에 "프레임 규칙:" 줄이 없습니다. 그리는 코드를 고쳤거나 속도를 말한 커밋입니다.';
@@ -25,8 +25,10 @@ export function judge({ message, files, now }) {
   if (!id) return '"프레임 규칙:" 뒤에는 "항목 <이름>", "지시 <이름>, 항목 <이름>", "되돌림 <커밋>", "속도 변경 아님(까닭)" 가운데 하나를 적습니다.';
   if (!parts.some(part => part.id === id)) return `"${id}" 라는 항목은 없습니다. 항목: ${parts.map(part => part.id).join(', ')}`;
   if (!now) return '기여도 표가 없습니다. 표를 만들기 전에는 최적화 코드를 쓰지 않습니다.';
-  if (order && !orders[order]?.open) return `"${order}" 라는 열린 지시가 없습니다.`;
-  if (order && !orders[order].items.includes(id)) return `"${id}" 는 "${order}" 지시에 든 항목이 아닙니다.`;
+  if (order && !given[order]?.open) return `"${order}" 라는 열린 지시가 없습니다.`;
+  if (order && !given[order].items.includes(id)) return `"${id}" 는 "${order}" 지시에 든 항목이 아닙니다.`;
+  const only = order && given[order].files, outside = only ? drawn.filter(file => !only.includes(file)) : [];
+  if (outside.length) return `"${order}" 지시가 허용한 파일은 ${only.join(', ')} 뿐입니다. 밖의 파일: ${outside.join(', ')}`;
   if (!order && now.id !== id) return `지금 고칠 항목은 표의 1위 "${now.name}"(${now.id}, ${now.ms}ms)입니다. "${id}" 는 차례가 아닙니다.`;
   const other = drawn.filter(file => owners(file).length && !owners(file).includes(id));
   return other.length ? `한 번에 한 항목만 고칩니다. "${id}" 밖의 파일: ${other.join(', ')}` : '';

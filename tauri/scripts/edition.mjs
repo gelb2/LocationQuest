@@ -2,6 +2,14 @@
 import { readFileSync, statSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lateLink } from '../web/offline.js';
+
+/** 첫 화면의 HTML 은 스크립트보다 먼저 보인다. 지도 빌드가 `boot.inc` 를 페이지에 넣기 전에 늦을 때의 링크만 앱의 글로 바꾼다. */
+function bootMarkup(text) {
+  const parts = text.split(/(<a class="boot-late"[^>]*>)[^<]*(?=<\/a>)/);
+  if (parts.length !== 3) throw new Error('첫 화면에서 늦을 때의 링크를 한 곳으로 찾지 못했습니다.');
+  return parts[0] + parts[1] + lateLink + parts[2];
+}
 
 export function appEdition(root, debug) {
   const map = resolve(root, 'game-map/src'), ui = resolve(root, 'game-mode/src/ui');
@@ -9,6 +17,7 @@ export function appEdition(root, debug) {
   const input = new Map([
     [resolve(map, 'ads/enabled.js'), 'offline.js'],
     [resolve(map, 'boot-city.js'), 'offline.js'],
+    [resolve(map, 'shared/opening-words.js'), 'offline.js'],
     [resolve(ui, 'youtube-link.mjs'), 'offline.js'],
   ]);
   // 치트 앱의 wall.js가 저장을 나눈다. 치트판은 기기의 정식 진행 파일을 열지 않는다.
@@ -24,6 +33,7 @@ export function appEdition(root, debug) {
   return {
     name: 'argos-app',
     enforce: 'pre',
+    api: { bootMarkup },
     buildStart() {
       pending.clear();
       const files = [...required, ...debug ? [] : [plan, resolve(own, 'route.js')],

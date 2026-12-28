@@ -26,7 +26,8 @@ export function makeShooter({ patching = () => false } = {}) {
     compileAsync: async root => { root.traverse(() => {}); },
     // 그림자는 게임이 이 둘을 감싸거나 불러서 그린다(shadow-steps.js, battle/shadow.js). 차례는 WebGLShadowMap 과 같다.
     shadowMap: { enabled: true, autoUpdate: false, needsUpdate: false, type: PCFShadowMap, render(lights, scene, camera) {
-      if (!shading && !framing || !this.needsUpdate) { this.needsUpdate = false; return; }
+      // three.js 처럼 `autoUpdate` 가 켜져 있으면 부탁이 없어도 그린다. 새 칸만 덧붙이는 장(shadow-append.js)이 이 길로 온다.
+      if (!shading && !framing || !this.needsUpdate && !this.autoUpdate) { this.needsUpdate = false; return; }
       for (const light of lights) {
         const { shadow } = light, own = shadow.camera;
         shadow.updateMatrices(light, camera);

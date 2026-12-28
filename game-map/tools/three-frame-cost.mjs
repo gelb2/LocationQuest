@@ -1,9 +1,11 @@
 // 정본: [three.js의 한 장 계산](../../design/RENDERING-STRATEGY-CANON.md#threejs의-한-장-계산)
 // three.js 가 드로우콜마다 되풀이하는 찾기와 올리기를 줄인다. 그리는 명령과 GPU에 있는 값은 그대로다.
 // 글자가 하나라도 다르면 빌드를 멈춘다. three.js 를 올리면 여기부터 다시 본다.
+import { colourEdits } from './three-colour-programs.mjs';
+import { depthEdits } from './three-depth-programs.mjs';
 
 /** 바꿀 글과 바뀐 글. 앞의 글은 파일에 한 번만 나와야 한다. */
-const edits = [
+export const edits = [
   // 1. 정점 버퍼의 기록을 배열에 직접 적는다. 그리는 도형의 속성마다 WeakMap 을 두 번씩 찾지 않는다.
   [`		return {
 			buffer: buffer,
@@ -281,11 +283,33 @@ const edits = [
 		const attributes = geometry.attributes;
 		let attributesNum = 0;
 `],
+  // 9. 점광이 하나도 없는 그림과 `renderer.pointLightSlots` 개인 그림은 셰이더 하나를 함께 쓴다. 그 수는 공용 값 묶음을 단 렌더러에만 있다(world-real/frame-values.js).
+  //    표준 재질과 램버트는 점광을 묶음에서 읽고, 묶음에 적힌 수가 0이면 셰이더가 계산을 건너뛴다. 빛을 받지 않는 재질은 점광을 읽지 않는다.
+  //    점광을 유니폼으로 따로 받는 재질, 그림자를 던지는 점광, 해가 없는 장면, 그 밖의 수는 원래대로 가른다.
+  [`			numPointLights: lights.point.length,`, `			numPointLights: pointPlaces( material, lights ),`],
+  [`	function getProgramCacheKey( parameters ) {
+`, `	function pointPlaces( material, lights ) {
+
+		const count = lights.point.length, places = renderer.pointLightSlots;
+
+		if ( places === undefined || ( count !== 0 && count !== places ) || lights.pointShadowMap.length > 0 ) return count;
+		if ( material.isMeshStandardMaterial || material.isMeshLambertMaterial ) return lights.directional.length > 0 ? places : count;
+		if ( material.isMeshPhongMaterial || material.isMeshToonMaterial || material.isShadowMaterial || material.lights === true ) return count;
+		return 0;
+
+	}
+
+	function getProgramCacheKey( parameters ) {
+`],
+  // 10. 깊이와 무관한 값만 다른 깊이 재질은 셰이더 하나를 함께 쓴다.
+  ...depthEdits,
+  // 11. 표시한 불투명 재질은 꼭짓점 색이 세 칸이든 네 칸이든 셰이더 하나를 함께 쓴다.
+  ...colourEdits,
 ];
 
-/** three.js 의 `build/three.module.js` 글을 고친 글. */
-export function lighten(code) {
-  for (const [from, to] of edits) {
+/** three.js 의 `build/three.module.js` 글을 고친 글. `list` 를 주면 그 항목만 고친다. */
+export function lighten(code, list = edits) {
+  for (const [from, to] of list) {
     const at = code.indexOf(from);
     if (at < 0 || code.indexOf(from, at + 1) >= 0) throw new Error('three.js 에서 바꿀 부분을 한 곳으로 찾지 못했습니다: ' + from.trim().split('\n')[0]);
     code = code.slice(0, at) + to + code.slice(at + from.length);

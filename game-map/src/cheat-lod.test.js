@@ -26,8 +26,8 @@ function unit() {
 /** 사본에 게임이 잔해에 입히는 [어두운 강철, 그을린 장갑]을 입힌다. 게임은 이 재질을 보고 잔해의 조건으로 단계를 고른다. */
 const charred = ['dark', 'charred'].map(name => new T.MeshStandardMaterial({ name }));
 function burn(copy) { copy.prepareWreck([charred]); for (const mesh of [copy.made.body, copy.made.bits]) mesh.material = charred; }
-/** 게임의 units.js 에 적힌 `roll` 을 그대로 읽어 돌린다. 식이 바뀌면 시험도 바뀐 식으로 돈다. */
-const text = readFileSync(new URL('./battle/units.js', import.meta.url), 'utf8'), body = /\n {4}(roll\(scale\) \{[\s\S]*?\n {4}\}),/.exec(text)[1];
+/** 게임의 units.js 에 적힌 `roll` 과 그것이 부르는 `rollCopies` 를 그대로 읽어 돌린다. 식이 바뀌면 시험도 바뀐 식으로 돈다. */
+const text = readFileSync(new URL('./battle/units.js', import.meta.url), 'utf8'), body = /\n {4}(roll\(scale\) \{[\s\S]*?\n {4}\}),/.exec(text)[1], copies = /\n(function rollCopies\(owner, crowd, scale\) \{[\s\S]*?\n\})\n/.exec(text)[1];
 const field = { clock: 0 }, scale = 1000;
 
 /** 카메라에서 10m 떨어진 적과 잔해 하나씩. `frame(초)` 는 그만큼 지난 뒤 한 장을 그린다. */
@@ -36,14 +36,16 @@ function opened(t) {
   const [foe, wreck] = [0, 1].map(i => { const copy = copyOf(unit(), () => {}); copy.renew(); copy.made.root.position.set(10, 0, i); owner.set(copy.made.root, copy); return copy; });
   world.camera.position.set(0, 0, 0); burn(wreck);
   world.crushedWrecks.splice(0, Infinity, { root: wreck.made.root });
-  const units = { owner, ...new Function('recycle', 'owner', 'camera', 'field', 'player', 'return {' + body + '}')({ prepareOne() {} }, owner, world.camera, field) }, plain = units.roll;
+  // 묶어 그리는 쪽(unit-draw.js)의 대역. `out` 이면 쉬는 잔해가 화면 밖이라고 답하고, 받은 부름을 차례로 적는다.
+  const crowd = { out: false, asked: [], aim(camera) { this.asked.push(camera); }, apart(copy) { this.asked.push(copy); return this.out; } };
+  const units = { owner, ...new Function('recycle', 'owner', 'crowd', 'camera', 'field', 'player', copies + '\nreturn {' + body + '}')({ prepareOne() {} }, owner, crowd, world.camera, field) }, plain = units.roll;
   globalThis.__battle = { units, field };
   const before = [foe, wreck].map(copy => copy.see);
   const lods = openLodActs({ renderer: { info }, acts, count: (name, n = 1) => { counted[name] = (counted[name] ?? 0) + n; } });
   t.after(() => { lods.close(); delete globalThis.__battle; });
   const level = copy => { const { levels, object } = gunDetail(copy.made.body); return levels.indexOf(object.geometry); };
   return {
-    lods, units, plain, foe, wreck, counted, level, before,
+    lods, units, plain, foe, wreck, counted, level, before, crowd,
     /** 화면에 보이는 것 전부. 켜고 끈 뒤에 견준다. */
     look: () => [foe, wreck].map(({ made: { body, bits } }) => [body, bits].map(mesh => { const { levels, other } = gunDetail(mesh); return [levels.indexOf(mesh.geometry), mesh.visible, other.visible, [mesh.material].flat().map(({ uuid }) => uuid).join()]; })),
     put(copy, away) { copy.made.root.position.set(away, 0, 0); },
@@ -61,6 +63,18 @@ test('게임은 카메라에서 본 크기로 단계를 고른다. 줌을 밀면
     assert.deepEqual([at.level(at.foe), at.level(at.wreck)], [foe, wreck], `높이 ${height}m`);
   }
   assert.deepEqual([at.foe.made.body.visible, at.foe.made.bits.visible, gunDetail(at.foe.made.body).other.visible], [true, true, false]);
+});
+test('쉬는 잔해만 화면 밖인지 묻고, 카메라는 한 장에 한 번 맞춘다. 화면 밖이면 자세한 모형을 미루고 들어온 장에 바로 바꾼다', t => {
+  const at = opened(t), { foe, wreck, crowd } = at;
+  burn(foe); at.eye(40); for (let i = 0; i < 4; i++) at.frame(2);
+  assert.deepEqual([foe.level, wreck.level, crowd.asked.length], [2, 2, 0], '움직이는 잔해는 묻지 않는다');
+  foe.made.root.still = wreck.made.root.still = crowd.out = true;
+  const asks = () => crowd.asked.splice(0).map(each => [world.camera, foe, wreck].indexOf(each));
+  at.eye(4);
+  for (let i = 0; i < 2; i++) { at.frame(2); assert.deepEqual([asks(), foe.level, wreck.level], [[0, 1, 2], 2, 2]); }
+  crowd.out = false; at.frame();
+  assert.deepEqual([asks(), foe.level, wreck.level, foe.blend, wreck.blend], [[0, 1, 2], 0, 0, -1, -1]);
+  at.frame(2); assert.deepEqual(asks(), [], '카메라가 그대로면 다시 재지 않는다');
 });
 test('그림판이 준비된 사본만 79화소(잔해는 93화소) 아래에서 모형을 끄고, 0.25초 동안 앞 모형을 점묘로 지운다', t => {
   const at = opened(t), { foe, wreck } = at, other = gunDetail(foe.made.body).other;
