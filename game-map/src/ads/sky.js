@@ -3,10 +3,11 @@
 // 모형·그림·셰이더는 준비할 때 한 번 만들고, 나는 동안에는 같은 배열과 물체를 다시 쓴다.
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
-import { fitOf, inSun, nearestFormat, pictureOf, pictureUniforms, readPicture } from './art.js';
+import { fitOf, nearestFormat, pictureOf } from './art.js';
 import { advertisers, airshipPanel, bannerPanel } from './catalog.js';
 import { towedBanner } from './cloth.js';
 import { exposureLog, limits, meets } from './exposure.js';
+import { aloneFace, faceMaterial, forms, neverFaded } from './face-paint.js';
 import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow } from './flight.js';
 import { idPass } from './id-pass.js';
 import { readSkyModels, skyShapes } from './models.js';
@@ -20,21 +21,15 @@ const side = 12.35, along = -12;
 // 화면 가운데에서 위로 이만큼(화면 높이 절반의 몫) 올라간 곳에 광고가 오는 높이를 고른다. 지붕 위 높이가 더 높으면 그 높이로 난다.
 const band = .5, highest = .85, gapMs = 1500, lookMs = 500;
 
-/** 비행선 옆면 판의 재질. `number.value`에 적은 번호의 그림을 판의 비율에 맞춰 바른다. */
-export function airshipSkin(sheets, [w, h] = airshipPanel) {
-  const [fx, fy] = fitOf(w / h, formats[formatNames[nearestFormat(w / h)]]), number = { value: 0 };
-  const paint = new THREE.MeshStandardMaterial({ name: 'Sky ad airship panel', emissive: '#ffffff', emissiveIntensity: .25, roughness: .7 });
-  paint.customProgramCacheKey = () => 'sky-ad-airship-panel';
-  paint.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, pictureUniforms(sheets), { adNumber: number, adFit: { value: new THREE.Vector2(fx, fy) } });
-    shader.vertexShader = `uniform vec2 adFit; varying vec2 vArt;\n${shader.vertexShader}`.replace('#include <uv_vertex>', '#include <uv_vertex>\n  vArt = (uv - .5) * adFit + .5;');
-    shader.fragmentShader = `${readPicture}\nuniform float adNumber; varying vec2 vArt;\n${shader.fragmentShader}`
-      .replace('#include <map_fragment>', 'vec3 adArt = adPicture(vArt, adNumber);\n  diffuseColor.rgb *= adArt;')
-      .replace(...inSun())
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= adArt;');
-  };
-  return { paint, number };
+/** 비행선 옆면 판의 도형과 재질. `number.value`에 적은 번호의 그림을 판의 비율에 맞춰 바른다. */
+export function airshipSkin(sheets, [w, h] = airshipPanel, cover) {
+  const face = aloneFace(new THREE.PlaneGeometry(w, h), fitOf(w / h, formats[formatNames[nearestFormat(w / h)]]));
+  const paint = faceMaterial({ name: 'Sky ad airship panel', sheets, form: forms.flat, glow: [.25, 0, 0, 0], roughness: .7 });
+  neverFaded(cover, [paint]);
+  return { face, paint, number: paint.userData.number };
 }
+/** 기체의 재질. */
+const bodyPaint = name => new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .62, metalness: .1 });
 
 /** 하늘 광고의 모형 파일. */
 export async function skyFile(base, signal) {
@@ -47,8 +42,10 @@ export async function skyFile(base, signal) {
 export async function prepareSkyAds({ renderer, scene, base, world, sheets, signal, file = skyFile(base, signal), id: sharedId, log = exposureLog() }) {
   const id = sharedId ?? idPass(renderer);
   const { header, models } = readSkyModels(await file);
-  const material = new THREE.MeshStandardMaterial({ name: 'Sky ad bodies', vertexColors: true, roughness: .62, metalness: .1 });
-  const skin = airshipSkin(sheets), banner = towedBanner({ sheets, size: bannerPanel });
+  // 나는 기체는 지상 광고판의 몸체와, 광고 면은 지상의 면과 셰이더를 함께 쓴다. 그림판은 가림 처리가 없는 재질로 찍는다.
+  const { cover } = world, material = bodyPaint('Sky ad bodies'), film = bodyPaint('Sky ad film');
+  neverFaded(cover, [material]);
+  const skin = airshipSkin(sheets, airshipPanel, cover), banner = towedBanner({ sheets, size: bannerPanel, cover });
 
   const group = new THREE.Group();
   group.name = 'Sky ads';
@@ -56,7 +53,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   group.userData.moving = true;
   scene.add(group);
   group.add(banner.group);
-  const stages = skyStages({ renderer, world, group, material });
+  const stages = skyStages({ renderer, world, group, material, film });
   /** `tail`: 기체 가운데에서 견인줄을 맨 꼬리까지(m). 0이면 현수막을 끌지 않는다. */
   function vehicle(kind, made, size, length, tail = 0) {
     const root = new THREE.Group(), { body } = made;
@@ -68,12 +65,11 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   const flown = ({ name, lods: [{ bounds }] }, shapes, panel, towing) => [stages.craft(name, shapes), panel, bounds[5] - bounds[2], towing ? bounds[5] : 0];
   const airship = vehicle('airship', ...flown(models.airship, skyShapes(THREE, models.airship), airshipPanel, false));
   const transport = vehicle('transport', ...flown(models.transport, skyShapes(THREE, models.transport), bannerPanel, true));
-  const propeller = new THREE.Mesh(pawneePropeller(), material);
+  const propeller = new THREE.InstancedMesh(pawneePropeller(), material, 1);
   propeller.position.fromArray(hub);
   const duster = vehicle('duster', stages.craft('농업기', [pawneeBody(), pawneeBody(true)], propeller), bannerPanel, pawnee.length, pawnee.tail);
-  const airshipFace = new THREE.PlaneGeometry(...airship.size);
   for (const sign of [1, -1]) {
-    const panel = new THREE.Mesh(airshipFace, skin.paint);
+    const panel = new THREE.InstancedMesh(skin.face, skin.paint, 1);
     panel.name = 'Sky ad airship panel';
     panel.position.set(sign * side, 0, along);
     panel.rotation.y = sign * Math.PI / 2;
@@ -222,10 +218,10 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     hide() { if (current) clear(); trial = waitUntil = 0; },
     dispose() {
       scene.remove(group);
-      group.traverse(object => { object.geometry?.dispose(); });
+      group.traverse(object => { object.geometry?.dispose(); if (object.isInstancedMesh) object.dispose(); });
       stages.dispose();
       banner.dispose();
-      skin.paint.dispose(); material.dispose();
+      skin.paint.dispose(); material.dispose(); film.dispose();
       if (!sharedId) id.dispose();
     },
   };

@@ -14,7 +14,7 @@ export { skyAdsEnabled } from './enabled.js';
 function drop(scene, names) {
   for (const group of scene.children.filter(({ name }) => names.includes(name))) {
     group.removeFromParent();
-    group.traverse(object => object.geometry?.dispose());
+    group.traverse(object => { object.geometry?.dispose(); if (object.isInstancedMesh) object.dispose(); });
   }
 }
 

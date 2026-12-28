@@ -11,7 +11,8 @@ import { backGap, boardPieces, canonical, lift } from './ads/ground-parts.js';
 import { bodyGeometry, bodyOf, most, mostCloths } from './ads/board-sheaves.js';
 import { farthestCounted, glow, lampOf, panelMaterial, prepareGroundAds } from './ads/ground.js';
 import { readSkyModels } from './ads/models.js';
-import { clothGeometry, hanging, pathPoints, towedBanner } from './ads/cloth.js';
+import { clothGeometry, pathPoints, towedBanner } from './ads/cloth.js';
+import { forms } from './ads/face-paint.js';
 import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow, turnRadius } from './ads/flight.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './ads/pawnee.js';
 import { cardRenderer } from './cards.fixture.mjs';
@@ -206,9 +207,18 @@ test('견인 현수막: 76m 줄 끝에서 지나온 길을 따라오고, 꼭짓�
     assert.equal(cloth.geometry.attributes.position.version, before, '꼭짓점 배열은 처음 그대로다');
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     cloth.material.onBeforeCompile(shader);
-    for (const line of [/uniform vec3 towPath\[26\]/u, /vec3 transformed = towHere/u, /objectNormal = normalize\(cross/u]) assert.match(shader.vertexShader, line);
-    for (const line of [/adPicture\(vec2\(gl_FrontFacing \? vTow\.x : 1\. - vTow\.x, vTow\.y\), adNumber\)/u, /totalEmissiveRadiance \*= towArt/u, /directDiffuse \*= mix\(0\.2, 1\., 0\.\)/u]) assert.match(shader.fragmentShader, line);
+    for (const line of [/uniform vec3 towPath\[26\]/u, /adHere = towCloth\(position\.xy\)/u, /vec3 transformed = adHere/u, /objectNormal = normalize\(cross/u]) assert.match(shader.vertexShader, line);
+    // 뒷면에서 좌우를 바꾸는 값은 곱 1과 더하기 0에서 1이다. 스스로 내는 빛은 .25다.
+    const { aPanel, aFit } = cloth.geometry.attributes;
+    assert.deepEqual([[...aPanel.array], [...aFit.array]], [[0, 0, 1, 0], [1, 0, 1, 0]]);
+    assert.deepEqual([shader.uniforms.adForm.value, shader.uniforms.adGlow.value.x, cloth.material.emissiveIntensity, cloth.material.roughness], [forms.towed, .25, 1, .7]);
+    banner.number.value = 7; assert.equal(shader.uniforms.adNumber.value, 7);
     assert.equal(cloth.material.side, THREE.DoubleSide);
+    // 줄은 테두리만 그리는 납작한 삼각형이다. 도막 열하나의 두 끝이 모두 다르다.
+    const { geometry: rope, material: cord } = banner.group.children[1], corners = [...rope.index.array];
+    assert.equal(cord.wireframe, true); assert.equal('#' + cord.emissive.getHexString(), '#30353b');
+    assert.equal(corners.length, 33);
+    for (let i = 0; i < 33; i += 3) assert.ok(corners[i] !== corners[i + 1] && corners[i + 1] === corners[i + 2]);
     let triangles = 0; for (const { geometry, isMesh } of banner.group.children) if (isMesh) triangles += geometry.index.count / 3;
     assert.ok(triangles <= 500 && banner.group.children.length === 2);
     banner.dispose();
@@ -324,11 +334,12 @@ test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 
   sky.dispose();
   assert.equal(scene.children.length, 0);
   // 비행선 판(2.6:1)에는 3:1 그림을 자르지 않고 넣고 남는 위아래는 가장자리 색이 채운다.
-  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
-  airshipSkin(null).paint.onBeforeCompile(shader);
-  assert.ok(shader.uniforms.adFit.value.x === 1 && Math.abs(shader.uniforms.adFit.value.y - formats.banner / 2.6) < 1e-9);
-  assert.match(shader.vertexShader, /vArt = \(uv - \.5\) \* adFit/u);
-  for (const line of [/adPicture\(vArt, adNumber\)/u, /totalEmissiveRadiance \*= adArt/u, /directDiffuse \*= mix\(0\.2, 1\., 0\.\)/u]) assert.match(shader.fragmentShader, line);
+  const { face, paint, number } = airshipSkin(null), shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  paint.onBeforeCompile(shader);
+  const [fx, ax, fy, ay] = face.attributes.aFit.array, tall = formats.banner / 2.6;
+  assert.ok(fx === 1 && ax === 0 && Math.abs(fy - tall) < 1e-6 && Math.abs(ay - (.5 - .5 * tall)) < 1e-6);
+  assert.deepEqual([shader.uniforms.adForm.value, shader.uniforms.adGlow.value.x, paint.roughness], [forms.flat, .25, .7]);
+  number.value = 3; assert.equal(shader.uniforms.adNumber.value, 3);
 });
 
 test('하늘 광고의 투영: 전투와 일반모드 카메라에서 광고가 실제로 화면에 들고, 안전 높이가 화면 밖인 각도에서는 띄우지 않는다', async t => {
@@ -577,13 +588,12 @@ test('지상 광고판 그리기: 종류마다 몸체 묶음 하나, 가장 붐�
   const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   panelMaterial(null).onBeforeCompile(shader);
   assert.match(shader.vertexShader, /vArt = vec3/u);
-  for (const line of [/adPicture\(vArt\.xy, vArt\.z\)/u, /textureGrad\(adSheets/u, /roughnessFactor = mix/u, /totalEmissiveRadiance \*= adArt/u, /directDiffuse \*= mix\(0\.2, 1\., vLamp\.z \* vLamp\.y\)/u]) assert.match(shader.fragmentShader, line);
-  // 천의 재질은 같은 자리에 꼭짓점 계산을 더하고, 뒷면에서 그림의 좌우를 바꾼다. 셰이더가 달라 이름도 다르다.
+  for (const line of [/adPicture\(vec2\(gl_FrontFacing \? vArt\.x : vTurn - vArt\.x, vArt\.y\), vArt\.z\)/u, /textureGrad\(adSheets/u, /roughnessFactor = mix/u, /totalEmissiveRadiance \*= adArt/u, /directDiffuse \*= mix\(0\.2, 1\., vLamp\.z \* vLamp\.y\)/u]) assert.match(shader.fragmentShader, line);
+  // 천의 재질은 같은 셰이더에서 꼭짓점을 휘는 길로 간다. 뒷면에서는 그림의 좌우를 바꾼다.
   const cloth = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }, fabric = panelMaterial(null, true);
   fabric.onBeforeCompile(cloth);
-  for (const text of [hanging.normal, hanging.begin, 'attribute vec3 aBed0', 'vTurn = aFit.x + 2. * aFit.y']) assert.ok(cloth.vertexShader.includes(text), text);
-  assert.match(cloth.fragmentShader, /gl_FrontFacing \? vArt\.x : vTurn - vArt\.x/u);
-  assert.notEqual(fabric.customProgramCacheKey(), panelMaterial(null).customProgramCacheKey());
+  for (const text of ['adHere.z += hangHere', 'attribute vec3 aBed0', 'vTurn = aFit.x + 2. * aFit.y']) assert.ok(cloth.vertexShader.includes(text), text);
+  assert.deepEqual([shader.uniforms.adForm.value, cloth.uniforms.adForm.value], [forms.flat, forms.hung]);
   assert.equal(fabric.side, THREE.DoubleSide);
   // 꼭짓점 셰이더가 쓰는 자리마다의 값이 WebGL 최소 한도(16) 안이다: 위치·법선·그림 좌표, 인스턴스 행렬 4, 천 4, 그림 2, 옅어짐 1.
   assert.equal(clothGeometry().index.count / 3, 384);

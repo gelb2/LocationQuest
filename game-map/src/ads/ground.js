@@ -2,13 +2,12 @@
 // 서울 지도의 지상 광고판과 전광판. 묶음은 board-sheaves.js 가 만들고 고른다. 밤(가로등이 켜질 때)에는 전광판과 쉘터 광고가 빛난다. 노출은 하늘 광고와 같은 판정·같은 기준으로 센다.
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
-import { inSun, nearestFormat, pictureUniforms, readPicture } from './art.js';
+import { nearestFormat } from './art.js';
 import { boardSheaves, lead } from './board-sheaves.js';
 import { boardField } from './boards.js';
 import { advertisers, adTurns } from './catalog.js';
-import { hanging } from './cloth.js';
 import { limits } from './exposure.js';
-import { ledPitch } from './ground-parts.js';
+import { faceMaterial, forms } from './face-paint.js';
 import { maxPanels } from './id-pass.js';
 import { formatNames } from './sheet.js';
 import { isCloth, readTile } from './sites.js';
@@ -22,8 +21,6 @@ const lamps = Object.keys(glow), lit = { shelter: 'shelter', column: 'column', '
 /** 자리 종류마다 빛 묶음의 번호. 적지 않은 종류는 전광판이다. */
 export const lampOf = kind => lamps.indexOf(lit[kind] ?? 'screen');
 const visibilityMs = 400, moved = 40;
-/** 켜진 전광판의 차광 갓이 햇빛과 하늘빛을 되비추는 몫. */
-const louvre = .12;
 
 /** 화면 몫 1.5%를 채울 수 있는 가장 먼 거리(정면). 세로 시야각과 화면 비율로 화면 면적을 잰다. */
 export function farthestCounted([w, h], camera, screen = limits.screen) {
@@ -31,39 +28,8 @@ export function farthestCounted([w, h], camera, screen = limits.screen) {
   return Math.sqrt(w * h / (tall * tall * camera.aspect * screen));
 }
 
-/** 광고 면의 재질. 그림 배열에서 판마다 한 칸을 고르고 전광판의 픽셀 격자와 빛을 더한다. `cloth`: 꼭짓점을 휘고 일렁이는 천(cloth.js). 뒷면에서도 글자가 바로 읽힌다. */
-export function panelMaterial(sheets, cloth = false) {
-  const uniforms = { ...pictureUniforms(sheets), adGlow: { value: new THREE.Vector4(...lamps.map(name => glow[name][0])) }, adTime: { value: 0 } };
-  const material = new THREE.MeshStandardMaterial({ name: cloth ? 'Ground ad cloths' : 'Ground ad panels', emissive: '#ffffff', roughness: cloth ? .85 : .6, side: cloth ? THREE.DoubleSide : THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
-  Object.assign(material.userData, { glow: uniforms.adGlow.value, time: uniforms.adTime });
-  material.customProgramCacheKey = () => cloth ? 'ground-ad-cloths' : 'ground-ad-panels';
-  material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, uniforms);
-    // aPanel: 그림 번호, 빛 묶음, 켜짐(떨어지는 판은 0), 전광판인가. aFit: 그림 좌표의 곱과 더하기.
-    shader.vertexShader = `attribute vec4 aPanel; attribute vec4 aFit; uniform vec4 adGlow; varying vec3 vArt; varying vec2 vLed; varying vec3 vLamp;
-${shader.vertexShader}`.replace('#include <uv_vertex>', `#include <uv_vertex>
-  vArt = vec3(uv.x * aFit.x + aFit.y, uv.y * aFit.z + aFit.w, aPanel.x);
-  vLed = uv * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)) / ${ledPitch.toFixed(3)};
-  vLamp = vec3(adGlow[int(aPanel.y + .5)] * aPanel.z, aPanel.z, aPanel.w);${cloth ? '\n  vTurn = aFit.x + 2. * aFit.y;' : ''}`);
-    if (cloth) shader.vertexShader = `${hanging.declare}\nflat varying float vTurn;\n${shader.vertexShader}`.replace('#include <beginnormal_vertex>', hanging.normal).replace('#include <begin_vertex>', hanging.begin);
-    // 전광판의 픽셀 격자: 8cm마다 어두운 틈. 틈이 화면 픽셀 셋보다 좁아지면 고른 어둠으로 바꾸기 시작한다. 더 좁을 때까지 그리면 틈이 줄마다 끊겨 글자가 갈라져 보인다.
-    shader.fragmentShader = `${cloth ? 'flat varying float vTurn; ' : ''}${readPicture}
-varying vec3 vArt; varying vec2 vLed; varying vec3 vLamp;
-${shader.fragmentShader}`.replace('#include <map_fragment>', `vec2 ledCell = fract(vLed), ledStep = fwidth(vLed);
-  float ledGap = mix(.588 * (1. - step(.125, ledCell.x) * step(.125, ledCell.y)), .138, clamp(max(ledStep.x, ledStep.y) * 10. - .4, 0., 1.));
-  vec3 adArt = adPicture(${cloth ? 'vec2(gl_FrontFacing ? vArt.x : vTurn - vArt.x, vArt.y)' : 'vArt.xy'}, vArt.z) * (1. - ledGap * vLamp.z);
-  diffuseColor.rgb *= adArt * mix(.25, 1., vLamp.y);`)
-      // 전광판 앞면은 빛을 고르게 흩는 검은 차광 갓이다. 매끈하면 기둥을 감싼 화면의 조각 하나만 햇빛에 하얗게 번쩍인다.
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, .9, vLamp.z);')
-      // 켜진 전광판에서 읽히는 것은 스스로 내는 빛이다. 검은 갓이 햇빛을 거의 삼키므로 되비추는 빛을 줄인다. 그대로 두면 해를 받는 화면이 하얗게 덮여 글자가 안 읽힌다.
-      .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-  float adShade = mix(1., ${louvre}, vLamp.z * vLamp.y);
-  material.diffuseColor *= adShade; material.diffuseContribution *= adShade; material.specularColor *= adShade; material.specularColorBlended *= adShade; material.specularF90 *= adShade;`)
-      .replace(...inSun('vLamp.z * vLamp.y'))
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= adArt * vLamp.x;');
-  };
-  return material;
-}
+/** 지상 광고 면의 재질. 그림 배열에서 판마다 한 칸을 고르고 전광판의 픽셀 격자와 빛을 더한다(face-paint.js). `cloth`: 꼭짓점을 휘고 일렁이는 천. 뒷면에서도 글자가 바로 읽힌다. */
+export const panelMaterial = (sheets, cloth = false) => faceMaterial({ name: cloth ? 'Ground ad cloths' : 'Ground ad panels', sheets, form: cloth ? forms.hung : forms.flat, glow: lamps.map(name => glow[name][0]), roughness: cloth ? .85 : .6, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 });
 
 /** 서울의 광고판 자리 파일. */
 export async function siteFile(base, signal) {
@@ -93,7 +59,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, p
   const sheaves = await boardSheaves({ group, material, fabric, bodyMaterial, sites, field, shapes, wide, lampOf, world, slice });
   scene.add(group);
   const traffic = movingAds({ scene, cards: world.moving, material, body: bodyMaterial, lamps: { truck: lamps.indexOf('screen'), bus: lamps.indexOf('board') } });
-  // 판이 없는 지도에서는 천의 셰이더를 엮지 않는다.
+  // 판이 없는 지도에서는 달리는 차의 광고만 엮는다.
   for (const made of sites.length ? [group, traffic.group] : [traffic.group]) await weaveFor(renderer, world.film?.picture, made, scene);
 
   const { shown } = sheaves, ready = new Uint8Array(middles.length), standing = new Array(middles.length);
