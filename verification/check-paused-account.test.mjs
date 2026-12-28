@@ -66,7 +66,7 @@ function pages({ actor, fullGame = false, photoCount = 13, photos = [], provider
 
 test('로그아웃 상태에서는 AI 연결 안내로 가고 저장된 정보는 읽지 않는다', async () => {
   const { account, data, reads } = pages()
-  const view = await account()
+  const view = await account({ searchParams: Promise.resolve({}) })
   assert.ok(elements(view, 'Link').some(link => link.children === '연결하는 방법' && link.href === '/account/ai'))
   await assert.rejects(data({ accountId: 'other' }), { message: '/account' })
   assert.deepEqual(reads, [])
