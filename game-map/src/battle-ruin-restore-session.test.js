@@ -77,6 +77,23 @@ test('투입을 그만두면 되살린 것을 다시 거두고, 목록은 다음
   assert.deepEqual(map.ruins, ['가']);
 });
 
+test('작전 화면에서 잔해를 되살리다 실패하면 부분 적용을 거둔 뒤 원래 목록으로 다시 시도한다', () => {
+  const { map, session, log } = made(), prepared = session.enter(), recall = prepared.recall;
+  session.leave();
+  map.ruins = ['가', '나'];
+  session.mend();
+  prepared.recall = ruins => {
+    map.ruins = ruins.slice(0, 1);
+    throw new Error('되살리기 중단');
+  };
+  assert.throws(() => session.recall(false), /되살리기 중단/);
+  assert.deepEqual(map.ruins, ['가']);
+  prepared.recall = recall;
+  session.recall(false);
+  assert.deepEqual(map.ruins, ['가', '나']);
+  assert.deepEqual(log, ['내려놓음', '거둠', '거둠', '되살림']);
+});
+
 test('작전 화면에서 선택한 파괴 상태로 출발지를 짓고, 투입할 때 같은 파괴 목록을 다시 적용하지 않는다', async () => {
   const { map, session, log } = made();
   session.enter();
