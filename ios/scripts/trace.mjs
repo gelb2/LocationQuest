@@ -61,7 +61,10 @@ export const find = (node, name) => { for (const child of node.children) { const
 export function hot(xml) {
   const kept = new Map(), out = new Map();
   for (const [, row] of xml.matchAll(/<row>([\s\S]*?)<\/row>/g)) {
-    const whole = tree(row, kept), name = find(whole, 'process')?.label ?? '?', weight = Number(find(whole, 'weight')?.words ?? 0), frames = (find(whole, 'backtrace')?.children ?? []).filter(child => child.name === 'frame').map(child => child.label);
+    const whole = tree(row, kept), name = find(whole, 'process')?.label ?? '?', weight = Number(find(whole, 'weight')?.words ?? 0);
+    // 같은 Time Profiler라도 Xcode 판에 따라 호출 목록에 붙이는 이름이 다르다.
+    const stack = find(whole, 'tagged-backtrace') ?? find(whole, 'backtrace');
+    const frames = (stack?.children ?? []).filter(child => child.name === 'frame').map(child => child.label);
     if (!out.has(name)) out.set(name, { all: 0, self: new Map(), total: new Map() });
     const sum = out.get(name), add = (map, key) => map.set(key, (map.get(key) ?? 0) + weight);
     sum.all += weight;
