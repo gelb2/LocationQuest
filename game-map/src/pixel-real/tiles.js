@@ -16,7 +16,7 @@ async function recordsOf(id) {
  * `city` opens the joined cities: their tile lists, frame and the most land tiles the worker holds. Without it the worker draws the region's scene.
  * `renewed` is called just before the pictures are dropped because another city has joined. */
 export function pixelTiles(data, arrived, city, renewed = () => {}) {
-  const worker = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module', name: workerName() }), tiles = new Map(), tries = new Map(), routes = new Map();
+  const worker = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module', name: workerName() }), tiles = new Map(), tries = new Map(), routes = new Map(), streets = new Map();
   let drawing, leaving, wanted = [], near = [], asking, metres = Infinity, timer, joining = 0;
   const ready = new Promise((resolve, reject) => {
     worker.addEventListener('error', reject);
@@ -28,7 +28,7 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
   /** 새 목록으로 여는 작업 스레드가 준비됐다. 경계의 그림이 달라지므로 앞의 것을 모두 버린다. */
   function renew() {
     renewed();
-    for (const kind of [tiles, tries, routes]) kind.clear();
+    for (const kind of [tiles, tries, routes, streets]) kind.clear();
     city.forget();
     drawing = asking = undefined;
     near = [];
@@ -66,6 +66,14 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
     }
     // 앞의 목록으로 그린 것이다.
     if (joining) return;
+    if (message.streets) {
+      const id = message.streets;
+      streets.delete(id);
+      streets.set(id, message.lines);
+      if (streets.size > city.keep) streets.delete(streets.keys().next().value);
+      if (near.includes(id)) arrived();
+      return;
+    }
     if (opened || closed) landed(opened ?? closed, elevation);
     else if (found) {
       asking = undefined;
@@ -134,6 +142,7 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
       next();
       return wanted.filter(item => item.seen);
     },
+    streets,
     preview(ctx, area, dusk) { drawCached(ctx, tiles.values(), area, dusk); },
     get(key) {
       const tile = tiles.get(key);
@@ -148,7 +157,7 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
     routes: () => [...routes.values()],
     /** 이웃 도시가 늦게 이어졌다. 그림은 작업 스레드가 새 목록을 읽을 때까지 그대로 보인다. */
     join() { joining++; clearTimeout(timer); open(); },
-    stop() { clearTimeout(timer); worker.terminate(); tiles.clear(); tries.clear(); routes.clear(); },
+    stop() { clearTimeout(timer); worker.terminate(); tiles.clear(); tries.clear(); routes.clear(); streets.clear(); },
   };
 }
 

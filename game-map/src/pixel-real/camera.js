@@ -16,7 +16,7 @@ export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds, fe
   let regionCenter = [(shown[0] + shown[2]) / 2, (shown[1] + shown[3]) / 2];
   const centerOf = places => [0, 1].map(axis => middle(places.map(place => place.point[axis])));
   let center = regionCenter;
-  let focus, step;
+  let focus, step, jumped;
   function at() {
     if (step !== undefined) return step;
     const first = stepFor(shown, canvas.width, canvas.height);
@@ -63,6 +63,11 @@ export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds, fe
     settled = focus.join();
   }
   return {
+    /** 한 번에 자리를 옮긴 경우만 알린다. 손가락을 따라 움직일 때는 기존 주기로 동네를 찾는다. */
+    onJump(listener) {
+      jumped = listener;
+      return () => { if (jumped === listener) jumped = undefined; };
+    },
     /** The ground in the middle of the picture. */
     looking() {
       if (!known) return focus ?? center;
@@ -82,7 +87,7 @@ export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds, fe
       const metres = steps[at()];
       move(-dx * metres, -dy * metres);
     },
-    focus(place) { step = Math.max(at(), near); focus = place.point; settled = undefined; },
+    focus(place) { step = Math.max(at(), near); focus = place.point; settled = undefined; jumped?.(); },
     /** `anchor` 는 화면 가운데에서 잰 그림 화소다. 그 자리의 땅은 확대해도 그 자리에 남는다. 없으면 가운데로 확대한다. */
     zoom(factor, anchor) {
       const before = steps[at()];
@@ -90,7 +95,7 @@ export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds, fe
       const change = before - steps[step];
       if (anchor && change) move(anchor[0] * change, anchor[1] * change);
     },
-    reset() { focus = settled = undefined; step = undefined; },
+    reset() { focus = settled = undefined; step = undefined; jumped?.(); },
     detailView() { step = Math.max(at(), close); },
     /** 확대는 두고 자리를 옮긴다. `region` 이면 고른 구역이고, 시점 복귀가 그리로 돌아간다. */
     moveTo([x, z], region = false) {
@@ -98,6 +103,7 @@ export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds, fe
       focus = held(x, z);
       settled = undefined;
       if (region) { featured = []; center = regionCenter = focus; }
+      jumped?.();
     },
     /** 이웃 도시가 이어져 끌 수 있는 끝이 넓어졌다. */
     widen(next) { [x0, z0, x1, z1] = next; },
@@ -111,6 +117,7 @@ export function pixelCamera(canvas, bounds, ground = () => 0, shown = bounds, fe
       focus = held(x, z);
       settled = undefined;
       if (Number.isFinite(height)) { level = height; settled = focus.join(); }
+      jumped?.();
     },
   };
 }
