@@ -51,6 +51,8 @@ export function limitReach(root) {
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = shader.vertexShader.replace('#include <common>', orShared('uniform vec3 drawAim;\nuniform float drawEnd;')).replace('#include <project_vertex>', cut);
       };
+      // 더하는 글은 꼭짓점의 자리만 읽는다. 앞의 함수도 그런 깊이 재질만 셰이더를 함께 쓴다(tools/three-depth-programs.mjs).
+      if (material.isMeshDepthMaterial && (own === THREE.MeshDepthMaterial.prototype.onBeforeCompile || own.plainDepth === true)) material.onBeforeCompile.plainDepth = true;
       material.customProgramCacheKey = () => key + '|reach';
     }
   });

@@ -79,10 +79,12 @@ function twinOf(source, table) {
   return own;
 }
 /** 그림자 지도에 깊이만 적는 재질. 전투의 그림자 패스가 덮어 쓰는 재질(shadow.js)과 같은 값이다. */
-function depthOf(table) {
+export function depthOf(table) {
   const material = new T.MeshDepthMaterial({ side: T.DoubleSide, colorWrite: false });
   material.allowOverride = false;
   material.onBeforeCompile = shader => { shader.uniforms.piecePose = table.uniform; shader.vertexShader = seated(shader.vertexShader); };
+  // 더하는 글은 칸의 행렬만 읽고 그림, 색, 그리는 면은 읽지 않는다(tools/three-depth-programs.mjs).
+  material.onBeforeCompile.plainDepth = true;
   material.customProgramCacheKey = () => 'piece-depth';
   return material;
 }

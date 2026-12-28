@@ -5,7 +5,8 @@ const num = name => { if (!enums.has(name)) enums.set(name, 0x20000 + enums.size
 const types = { float: 'FLOAT', vec2: 'FLOAT_VEC2', vec3: 'FLOAT_VEC3', vec4: 'FLOAT_VEC4', mat3: 'FLOAT_MAT3', mat4: 'FLOAT_MAT4', int: 'INT', bool: 'BOOL', sampler2D: 'SAMPLER_2D', sampler3D: 'SAMPLER_3D', samplerCube: 'SAMPLER_CUBE', sampler2DShadow: 'SAMPLER_2D_SHADOW', sampler2DArray: 'SAMPLER_2D_ARRAY', ivec2: 'INT_VEC2', uint: 'UNSIGNED_INT' };
 // three 가 숫자로 견주는 형식
 const real = { FLOAT: 0x1406, FLOAT_VEC2: 0x8b50, FLOAT_VEC3: 0x8b51, FLOAT_VEC4: 0x8b52, FLOAT_MAT3: 0x8b5b, FLOAT_MAT4: 0x8b5c, INT: 0x1404, BOOL: 0x8b56, SAMPLER_2D: 0x8b5e, SAMPLER_3D: 0x8b5f, SAMPLER_CUBE: 0x8b60, SAMPLER_2D_SHADOW: 0x8b62, SAMPLER_2D_ARRAY: 0x8dc1, INT_VEC2: 0x8b53, UNSIGNED_INT: 0x1405, SAMPLER_CUBE_SHADOW: 0x8dc5, SAMPLER_2D_ARRAY_SHADOW: 0x8dc4 };
-function live(text) {
+/** 셰이더 글의 #if 를 풀어 남는 코드와 정의. */
+export function live(text) {
   const macros = new Map(), out = [], stack = [], on = () => stack.every(s => s.on);
   const truth = expr => { let e = expr.replace(/\/\/.*$/, '').replace(/defined\s*\(\s*(\w+)\s*\)|defined\s+(\w+)/g, (_, a, b) => macros.has(a ?? b) ? '1' : '0'); for (let i = 0; i < 6; i++) e = e.replace(/[A-Za-z_]\w*/g, w => macros.get(w) || '0'); return !!(0, eval)(e.replace(/[^\d\s()&|!<>=+\-*/.]/g, '')) };
   for (const line of text.split('\n')) {

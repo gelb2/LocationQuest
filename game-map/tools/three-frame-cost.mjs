@@ -1,9 +1,10 @@
 // 정본: [three.js의 한 장 계산](../../design/RENDERING-STRATEGY-CANON.md#threejs의-한-장-계산)
 // three.js 가 드로우콜마다 되풀이하는 찾기와 올리기를 줄인다. 그리는 명령과 GPU에 있는 값은 그대로다.
 // 글자가 하나라도 다르면 빌드를 멈춘다. three.js 를 올리면 여기부터 다시 본다.
+import { depthEdits } from './three-depth-programs.mjs';
 
 /** 바꿀 글과 바뀐 글. 앞의 글은 파일에 한 번만 나와야 한다. */
-const edits = [
+export const edits = [
   // 1. 정점 버퍼의 기록을 배열에 직접 적는다. 그리는 도형의 속성마다 WeakMap 을 두 번씩 찾지 않는다.
   [`		return {
 			buffer: buffer,
@@ -299,11 +300,13 @@ const edits = [
 
 	function getProgramCacheKey( parameters ) {
 `],
+  // 10. 깊이와 무관한 값만 다른 깊이 재질은 셰이더 하나를 함께 쓴다.
+  ...depthEdits,
 ];
 
-/** three.js 의 `build/three.module.js` 글을 고친 글. */
-export function lighten(code) {
-  for (const [from, to] of edits) {
+/** three.js 의 `build/three.module.js` 글을 고친 글. `list` 를 주면 그 항목만 고친다. */
+export function lighten(code, list = edits) {
+  for (const [from, to] of list) {
     const at = code.indexOf(from);
     if (at < 0 || code.indexOf(from, at + 1) >= 0) throw new Error('three.js 에서 바꿀 부분을 한 곳으로 찾지 못했습니다: ' + from.trim().split('\n')[0]);
     code = code.slice(0, at) + to + code.slice(at + from.length);

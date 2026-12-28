@@ -737,6 +737,7 @@ M4 Pro에서는 넓이가 줄어도 시간이 줄지 않았다. 2026-12-27 창 �
 - 그림자 지도는 재질이 바뀔 때만 다시 묶는다. 뒤이어 텍스처 칸을 잡는 물체와 직접 쓴 셰이더는 칸의 차례가 어긋나지 않게 매번 묶는다.
 - 물체의 행렬 셋은 견주기, 옮기기, 적어 두기를 한 번에 돈다. 정점 연결에 적힌 속성은 배열로 적어 두고 드로우콜마다 그 배열과 견준다.
 - 장면을 훑을 때 메시인지부터 본다.
+- 불투명한 기본 깊이 재질(`MeshDepthMaterial`, `BasicDepthPacking`)은 그림(`map`), 꼭짓점과 인스턴스의 색, 그리는 면만 다르면 셰이더 하나를 함께 쓴다. 이 값들은 적는 깊이를 바꾸지 않는다. 앞뒤 면은 전처럼 재질의 `side`로 GPU가 골라 버린다. `alphaTest`, `alphaHash`, `alphaMap`, 투명, 변위, 뼈대, 모양 바꿈, 묶음 메시, 자르는 면, 다른 깊이 포장은 전처럼 따로 엮는다. `onBeforeCompile`이 three.js의 것이 아니면 원래대로 엮는다. 직접 쓴 함수가 위의 값을 읽지 않는 것을 확인했을 때만 그 함수에 `plainDepth = true`를 적는다. 지금은 그리는 끝(`limitReach`)과 무너진 조각의 깊이 둘이다. `limitReach`는 감싼 함수도 three.js의 것이거나 표시가 있을 때만 적는다. 이름(`customProgramCacheKey`)이 다르면 셰이더도 따로다(2026-12-28 세션 판단). [구현](../game-map/tools/three-depth-programs.mjs) · [시험](../game-map/src/depth-programs.test.js)
 - 바꿀 글이 한 곳에서 나오지 않으면 빌드가 멈춘다. three.js를 올릴 때 이 파일을 먼저 고친다.
 
 ## 숨긴 풀
