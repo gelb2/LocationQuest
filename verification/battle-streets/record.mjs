@@ -102,6 +102,7 @@ export async function scenes() {
     field.enterStreets();
     const own = scene.children.filter(mesh => !before.has(mesh));
     field.shadeTrees(shade);
+    field.shade = shade.clear;
     const kit = { models: skeletons.map(() => ({ wood: new T.BoxGeometry(), leaves: new T.BoxGeometry() })), barks: skeletons.map(() => new T.MeshStandardMaterial()), leaves: skeletons.map(() => new T.MeshStandardMaterial()), felled: new T.MeshStandardMaterial() };
     const a = street('a', [0, 0], kit), b = street('b', [960, 0], kit);
     for (const tile of [a, b]) { hooks.planted(tile); field.tiles.set(tile.id, tile); }
