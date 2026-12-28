@@ -3,6 +3,7 @@
 import { GreaterDepth, Sphere } from 'three';
 import { hold, pixelScale, stageOf } from '../../game-map/src/shared/draw-rules.js';
 import { looksOf, valuesOf, writtenIn } from './paint.mjs';
+import { carOf, isShade, partCars } from './car-notes.mjs';
 import { rowOf, sameRow, sentTwice } from './piece-notes.mjs';
 import { isCardName, kindOfFile, kindOfMaker, kindOfName, kinds } from './scene.mjs';
 import { frustumOf, outsideBy, piecesOf, trianglesOf } from './shots.mjs';
@@ -84,7 +85,7 @@ function sortBoxes(pieces, object, born, stands, outside) {
     const told = lines.length === object.count ? lines[piece.line] : undefined;
     piece.own = told?.kind ?? names.find(name => stands(piece, name)) ?? names[0];
     piece.whole = told?.size;
-    piece.thing = told?.thing;
+    piece.thing = told?.thing; piece.car = told?.car;
   }
   for (const [thing, parts] of Map.groupBy(pieces, ({ thing }) => thing)) if (thing && parts.length > 1) {
     const all = new Sphere(parts[0].at.clone(), parts[0].radius);
@@ -96,11 +97,13 @@ function sortBoxes(pieces, object, born, stands, outside) {
 }
 
 /** 단계를 바꾸는 0.25초 동안 앞 단계(-1 - 몫)와 새 단계(1 + 몫)는 서로 반대 화소에 남아(world-real/lod.js의 instanceDither) 화소마다 하나만 그린다. 몫이 같은 한 쌍이면 앞 단계에 떠나는 것의 이름을 붙여, 같은 자리에 함께 선 것으로 세지 않는다.
- * 점묘가 없는 바닥 그늘(`polygonOffset`, world-real/traffic.js의 Moving shade)은 어느 쪽으로 바뀌든 모형이 있는 동안 그 밑에 남으므로 모형과 같은 쪽이다. 높이가 겹치는 임포스터가 점묘로 들어오는 중이면 모형과 함께 떠나는 것에 넣고, 임포스터가 떠나는 중이면 들어오는 모형과 함께 그대로 둔다. */
+ * 점묘가 없는 바닥 그늘(`polygonOffset`, world-real/traffic.js의 Moving shade)은 어느 쪽으로 바뀌든 모형이 있는 동안 그 밑에 남으므로 모형과 같은 쪽이다. 높이가 겹치는 임포스터가 점묘로 들어오는 중이면 모형과 함께 떠나는 것에 넣고, 임포스터가 떠나는 중이면 들어오는 모형과 함께 그대로 둔다.
+ * 달리는 차는 어느 차의 것인지 알면 자리 대신 차로 짝을 맞춘다(car-notes.mjs의 `partCars`). 서로 다른 차로 알려진 둘은 자리가 같아도 짝이 아니다. */
 function partFading(pieces) {
   const dithered = ({ fade, material }) => Math.abs(fade) > 1 && Math.abs(fade) < 2 && material?.customProgramCacheKey().includes('instance-dither'), coming = Map.groupBy(pieces.filter(piece => piece.fade > 0 && dithered(piece)), placed);
-  const over = shade => coming.get(placed(shade))?.some(({ stand, at, size }) => stand && Math.abs(at.y - shade.at.y) < Math.min(size, shade.size) / 2);
-  for (const piece of pieces) if (piece.fade < 0 && dithered(piece) && coming.get(placed(piece))?.some(({ fade, stand }) => stand !== piece.stand && Math.abs(fade + piece.fade) < 1e-4) || piece.fade === undefined && !piece.stand && piece.material?.polygonOffset && over(piece)) piece.key = 'leaving ' + placed(piece);
+  const mayPair = (a, b) => !a.car || !b.car || a.car === b.car, over = shade => coming.get(placed(shade))?.some(card => card.stand && mayPair(card, shade) && Math.abs(card.at.y - shade.at.y) < Math.min(card.size, shade.size) / 2);
+  partCars(pieces, dithered, placed);
+  for (const piece of pieces) if (!piece.settled && (piece.fade < 0 && dithered(piece) && coming.get(placed(piece))?.some(other => other.stand !== piece.stand && mayPair(other, piece) && Math.abs(other.fade + piece.fade) < 1e-4) || isShade(piece) && over(piece))) piece.key = 'leaving ' + placed(piece);
 }
 /** 단계를 거리로 가르는 종류를 같은 자리에서 견줄 세 거리(m): 가까운 것, LOD, 임포스터 자리. */
 const stopsOf = ({ lod, impostor }) => lod.m?.[0] ? [lod.m[0] / 2, (lod.m[0] + impostor.m) / 2, impostor.m * 1.3] : undefined;
@@ -117,7 +120,7 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
   const shown = new Set(), rows = new Map(), strange = new Map(), empty = [], broken = [], scale = pixelScale(camera, height), frustum = frustumOf(camera), context = { camera, height, scene, renderer, rules };
   /** 화면 밖인가. 비스듬한 긴 줄기는 두 끝이 긴 변의 절반을 반지름으로 한 공 밖에 있다. 공이 밖이면 셰이더가 세운 꼭짓점을 다 재어, 같은 여유로 한 번 더 본다. */
   const gone = ({ at, radius, beyond }, seen, spared) => outsideBy(seen, at, radius) > spared && (!beyond || beyond(seen) > spared);
-  const about = ({ object, material }, { kind }, each, seen = frustum) => ({ ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, from: rowOf(object, each.line), out: gone(each, seen, spare(rules[kind])) });
+  const about = ({ object, material }, { kind }, each, seen = frustum) => ({ ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, from: rowOf(object, each.line), car: carOf(object, each.line), out: gone(each, seen, spare(rules[kind])) });
   /** 종류 `kind` 의 칸만큼 봐준 거리에서, 낱개의 제 종류(`own`)로 고른 단계. */
   const staged = (kind, piece, own = piece.own ?? kind) => stageOf(rules[own], 0, leastMetres(rules[kind], piece, camera), scale, piece.reads === undefined ? piece.whole ?? piece.size : piece.size * 1.5);
   for (const draw of draws) {
@@ -227,7 +230,7 @@ export function judge(shots, { rules, born }) {
       if (late.length) put(kind, '임포스터', `${name}: 임포스터 자리의 ${late.length}개를 모형으로 그립니다(가장 먼 것 ${farthest(late)}m)`, late[0].object);
       const cards = new Map();
       for (const card of pieces) if (card.stand) cards.set(placed(card), [...cards.get(placed(card)) ?? [], card]);
-      const twice = pieces.filter(piece => !piece.stand && cards.get(placed(piece))?.some(card => sameThing(rule, piece, card)));
+      const twice = pieces.filter(piece => !piece.stand && (piece.twice || cards.get(placed(piece))?.some(card => sameThing(rule, piece, card))));
       if (twice.length) put(kind, '두 번 그림', `${name}: 모형과 임포스터를 함께 그리는 것이 ${twice.length}개입니다`, twice[0].object);
     }
   }

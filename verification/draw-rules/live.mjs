@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { noteBoxes } from './box-notes.mjs';
+import { noteCars } from './car-notes.mjs';
 import { notePieces } from './piece-notes.mjs';
 
 const cover = globalThis.__cover = { asked: 0, hid: 0, force: undefined }, births = new WeakMap(), sources = new WeakMap();
@@ -37,8 +38,8 @@ registerHooks({ load(url, context, next) {
   if (/\/detail-range\/crowds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('function join(mesh) {', '$& globalThis.__placed(mesh, mesh, mesh.count, i => [...mesh.instanceMatrix.array.subarray(i * 16 + 12, i * 16 + 15)]);'));
   // 새의 묶음은 화면에 드는 새만 적어, 새 앞에 서기 전에는 비어 있다. 첫 새가 나는 자리를 적어 두고 그 앞에 가서 본다.
   if (/\/world-real\/birds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('each.matrix.copy(model.matrix);', '$& if (!index) globalThis.__flown(model.position);'));
-  // 달리는 차의 묶음도 화면에 드는 차만 적는다. 차가 다니는 길의 가운데를 적어 두고 그 앞에 가서 지나는 차를 본다.
-  if (/\/world-real\/traffic\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('if (!cars.length) return {', "globalThis.__placed(group, 'Moving cars', cars.length, i => cars[i].route.points[cars[i].route.points.length >> 1].toArray()); $&"));
+  // 달리는 차의 묶음도 화면에 드는 차만 적는다. 차가 다니는 길의 가운데를 적어 두고 그 앞에 가서 지나는 차를 본다. 줄마다 어느 차인지는 car-notes.mjs 가 적는다.
+  if (/\/world-real\/traffic\.js$/.test(url)) return change(noteCars(url, path => readFileSync(path, 'utf8')).replace('if (!cars.length) return {', "globalThis.__placed(group, 'Moving cars', cars.length, i => cars[i].route.points[cars[i].route.points.length >> 1].toArray()); $&"));
   if (/\/enemies\/wrecks\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('item.mesh = mesh;', '$& globalThis.__thrown(mesh);'));
   const boxed = noteBoxes(url, path => readFileSync(path, 'utf8'));
   if (boxed) return change(boxed);
