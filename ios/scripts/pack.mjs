@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { gwangjuDirs } from '../../tauri/scripts/files.mjs';
+import { directoryPath, seoulDirectory } from '../../scripts/seoul-directory.mjs';
 import { named } from '../../scripts/app-name.mjs';
 import { entryScript } from '../../verification/cheat/home-entry.mjs';
 import { visitorAnswer } from '../../verification/cheat/serve.mjs';
@@ -69,6 +70,7 @@ function pack(args) {
   const asked = new Set((value('files') ?? '').split(',').filter(Boolean).flatMap(path => JSON.parse(readFileSync(path)))), tiles = tilesNear(asked, around);
   if (!Object.keys(builds).length || !tiles.size) throw new Error('담을 판과 앞서 잰 판의 파일 목록이 필요합니다. --builds=이름=폴더,… --files=목록.json,…');
   if (!fromHome(asked)) throw new Error('첫 화면부터 연 판의 파일 목록이 필요합니다. verification/cheat/stress.mjs 가 남긴 files.json 을 --files 에 더하세요.');
+  const directory = seoulDirectory();
   rmSync(web, { recursive: true, force: true });
   mkdirSync(join(web, 'files'), { recursive: true }); mkdirSync(join(web, 'builds'));
   let count = 0, bytes = 0;
@@ -82,9 +84,15 @@ function pack(args) {
     writeFileSync(join(web, 'files', file), text);
     for (const list of Object.values(lists)) list[at] = file;
   }
+  for (const [path, text] of directory) {
+    const data = Buffer.from(text), file = nameOf(data, path);
+    writeFileSync(join(web, 'files', file), data);
+    for (const list of Object.values(lists)) list[directoryPath(path)] = file;
+    count++; bytes += data.length;
+  }
   for (const [name, list] of Object.entries(lists)) { writeFileSync(join(web, 'builds', name + '.json'), JSON.stringify(list)); console.log(name, Object.keys(list).length + '개'); }
   writeFileSync(join(web, 'builds.json'), JSON.stringify(Object.keys(lists)));
-  writeFileSync(join(web, 'api.json'), JSON.stringify(Object.fromEntries(['/api/visits', '/seoul-events/map.json', '/api/map/argos-copy', '/api/map/tours', '/api/map/sights', '/api/map/argos-course', '/api/map/buildings/seoul/edits', '/api/map/buildings/gwangju/edits'].map(path => [path, visitorAnswer(path)]))));
+  writeFileSync(join(web, 'api.json'), JSON.stringify(Object.fromEntries(['/api/visits', '/api/map/argos-copy', '/api/map/tours', '/api/map/sights', '/api/map/argos-course', '/api/map/buildings/seoul/edits', '/api/map/buildings/gwangju/edits'].map(path => [path, visitorAnswer(path)]))));
   copyFileSync(join(root, 'verification/cheat/pair-scene.js'), join(web, 'pair.js'));
   writeFileSync(join(web, 'entry.js'), entryScript());
   const { count: laid, missing } = uneven(lists);

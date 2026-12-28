@@ -13,6 +13,9 @@ export const eventFile = 'seoul-events/map.json';
 const sheet = 'seoul-events/districts.css', clock = 'seoul-events/districts.js';
 const { style, script, policy } = districtPageAssets;
 
+/** 주소에는 화면 이름만 쓰고, 앱이 담은 확장자로 파일 종류를 구분한다. */
+export const directoryPath = name => '/' + name.replace(/\.html$/u, '');
+
 export function directoryRoot() {
   const home = process.env.LQ_DISTRICTS_HOME || join(homedir(), 'Library/Application Support/LocationQuest/districts');
   return process.env.LQ_DISTRICTS_OUT || join(home, 'data/out/districts');
