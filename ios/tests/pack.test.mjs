@@ -8,7 +8,7 @@ import { fromHome, gather, tilesNear, uneven, wanted } from '../scripts/pack.mjs
 
 const seoul = '/game-map/cities/seoul/';
 
-test('부른 조각의 둘레만 담고, 재질과 소리는 모두 담고, 광주의 지도는 부른 것만 담는다', () => {
+test('비교판은 서울 조각을 시험 구역 둘레로 좁히고 광주 지도와 재질, 소리를 담는다', () => {
   const asked = new Set([seoul + 'tiles/3_-2/ground.json', '/game-map/data/gwangju/used.json']), tiles = tilesNear(asked, 1);
   assert.equal(tiles.size, 9);
   assert.ok(wanted(seoul + 'rest/2_-3.json', tiles, asked));
@@ -17,7 +17,16 @@ test('부른 조각의 둘레만 담고, 재질과 소리는 모두 담고, 광�
   assert.ok(wanted('/game-map/assets/map-abc.js', tiles, asked));
   assert.ok(wanted('/game-mode/audio/ost/a.m4a', tiles, asked));
   assert.ok(wanted('/game-map/data/gwangju/used.json', tiles, asked));
-  assert.ok(!wanted('/game-map/data/gwangju/other.json', tiles, asked));
+  assert.ok(wanted('/game-map/data/gwangju/other.json', tiles, asked));
+});
+
+test('한 판을 설치하면 첫 비행에서 쓰지 않은 서울과 광주 조각도 들어간다', () => {
+  const asked = new Set(['/game-map/home.html']);
+  for (const prefix of ['data', 'far', 'navigation', 'rings', 'tiles', 'cities/seoul/tiles', 'cities/seoul/rest', 'ads']) {
+    assert.ok(wanted('/game-map/' + prefix + '/9_9/a.json', undefined, asked), prefix);
+  }
+  assert.ok(!wanted('/game-map/drafts/old.json', undefined, asked));
+  assert.ok(!wanted('/game-map/tiles-backup/old.json', undefined, asked));
 });
 
 test('첫 화면부터 연 판의 파일 목록만 받는다', () => {
