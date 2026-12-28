@@ -32,12 +32,12 @@ export function openingShow({ pictures, files }) {
 
   function step(now) {
     if (!root || leaving || hidden !== undefined) return;
-    // 준비가 더 걸리면 마지막 장면에 머문다.
     const t = Math.min(T_TOTAL, Math.max(0, now - began) / 1000);
     screen.progress(t / T_TOTAL);
     showAt(t, { screen, fx, sound, once });
+    // 원본처럼 92.74초에 음악을 멈추고 마지막 장면에 머문다. 준비가 더 걸려도 그대로 기다린다.
+    if (t >= T_TOTAL) { sound.end(); finish(); return; }
     fx.draw(t);
-    if (t >= T_TOTAL) finish();
     requestAnimationFrame(step);
   }
   function watch() {
