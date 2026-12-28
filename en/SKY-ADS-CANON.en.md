@@ -300,6 +300,12 @@ User instruction (2026-12-27): “Work out what each placement is, whether an LE
 
 On touch devices, a worker packs the array as ASTC 4×4 while the map loads. Desktops use uncompressed RGBA8.
 
+## Ads on the 2D map
+
+The [2D map](../game-map/src/pixel-real/ads.js) [assigns artwork](../game-map/src/ads/ground-art.js) in Seoul site file order before picking visible tiles. Rooftop screens, wall posters and shelter panels use the same artwork numbers as in 3D. The map uses each site’s centre and height. Floor panels follow their orientation. Upright artwork faces the reader. Tiny panels use the advertiser’s colour.
+
+In both cities the [aircraft](../game-map/src/pixel-real/ad-flight.js) fly in order, starting with the transport, followed by the airship and crop duster. The 3D flight calculations use the 2D view width and ground elevation. Airship panels and towed banners count their own ARGOS passes. Reduced motion hides aircraft. Routes and pins appear above the artwork, which receives no input. The 2D map contributes no 3D impressions.
+
 ## ARGOS ad artwork
 
 Use all six designs from the [Gemini original](../references/Gemini/argos_ci_3_6.html): OS, Enterprise, Autonomous, Defense, Cloud, and Pro. The artwork carries the original copy, triangular A and circular eye, and line breaks across 3:1 towed placards, 16:9 rooftop screens, and 2:3 wall and shelter posters.
