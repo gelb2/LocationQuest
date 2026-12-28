@@ -75,9 +75,9 @@ export function posesOf(yard, spec) {
     return { frames: framesOf(yard, turn), roll: random() * 3, hidden, eye: wayOf(a(), pitch) };
   };
 }
-/** `views` 번 여러 자세와 방향에서 보고, 세모마다 보인 화소의 합 `seen` 과 한 번에 가장 많이 보인 화소 `best` 를 준다. */
-export function watch(soup, yard, spec, { views, scale, seed = 1 }) {
-  const { n, pos, bin, bins } = soup, seen = new Float64Array(n), best = new Float64Array(n), random = dice(seed), pose = posesOf(yard, spec), both = bins.map(twoSided), clear = bins.map(b => glass.has(b.mat));
+/** `pose` 가 주는 자세와 방향에서 `views` 번 보고, 세모마다 보인 화소의 합 `seen` 과 한 번에 가장 많이 보인 화소 `best` 를 준다. */
+export function watch(soup, pose, { views, scale, seed = 1 }) {
+  const { n, pos, bin, bins } = soup, seen = new Float64Array(n), best = new Float64Array(n), random = dice(seed), both = bins.map(twoSided), clear = bins.map(b => glass.has(b.mat));
   let depth = new Float32Array(1), ids = new Int32Array(1);
   const at = new Float64Array(n * 9), own = new Float64Array(n);
   for (let v = 0; v < views; v++) {
