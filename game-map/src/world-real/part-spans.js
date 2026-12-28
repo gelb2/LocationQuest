@@ -824,6 +824,8 @@ export function spanSender(renderer, within, region) {
         if (slabs) { layered(mesh, far); return; }
         if (!spans) { shorten(mesh, far); return; }
         spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
+        // 무너질 장식(detail-range/fallen.js)은 처음 붙는 그래픽 연결에서만 색인을 고친다.
+        spans.connect?.(gl, Boolean(multi));
         widen(spans.start.length * (spans.turns ? turned * bands.length : 1));
         hang(mesh);
       });

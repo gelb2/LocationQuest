@@ -5,6 +5,7 @@ import { mapBuffers } from '../../mapped/buffer-pool.js';
 import { rankTriangles, steps } from '../span-ranks.js';
 import { drain } from '../steps.js';
 import { boardLots } from './boards.js';
+import { followFallen } from './fallen.js';
 
 /** 칸의 한 변(m). 칸마다 메시를 두는 기기는 그리기 명령이 늘지 않게 크게, 한 명령으로 보내는 기기는 화면 밖을 더 빼게 작게 나눈다. 작은 칸은 큰 칸을 꼭 넷으로 가른 것이다. 가까운지는 제 칸(`box`)까지의 거리로 정하고, 간판만 큰 칸까지의 거리를 함께 본다(boards.js). */
 const cell = 120, packedCell = cell / 2;
@@ -112,6 +113,8 @@ function packSquares(mesh, lots, count, kept) {
   packed.boundingSphere = packed.boundingBox.getBoundingSphere(new THREE.Sphere());
   packed.userData.spans = spans;
   for (const flag of ['owners', 'ownerBoxes', 'kept']) if (geometry.userData[flag]) packed.userData[flag] = geometry.userData[flag];
+  // 주인이 적힌 장식은 전투에서 무너진다. 무너진 삼각형은 보내지 않는다.
+  if (kept && packed.userData.owners) followFallen(packed, kept);
   const part = new THREE.Mesh(packed, mesh.material);
   return Object.assign(part, { squares });
 }
