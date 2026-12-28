@@ -35,16 +35,17 @@ const oneAtATime = () => {
 };
 
 const bootMarkup = () => readFileSync(new URL('./src/boot.inc', import.meta.url), 'utf8');
-const bootInTemplate = () => `<template id="boot-template">${bootMarkup()}</template>`;
+const bootInTemplate = (markup = bootMarkup()) => `<template id="boot-template">${markup}</template>`;
 
 const packedLayers = () => {
-  let out, files;
+  let out, files, plugins;
   return {
     name: 'packed-layers',
     apply: 'build',
     configResolved(config) {
       out = resolve(config.root, config.build.outDir);
       files = config.publicDir;
+      plugins = config.plugins;
     },
     async closeBundle() {
       const index = join(out, 'index.html');
@@ -53,14 +54,16 @@ const packedLayers = () => {
       const codeOnly = cheat && process.env.LQ_CODE_ONLY === '1';
       // 원본과 빌드 파일을 함께 두는 동안 복제 가능한 볼륨에서는 같은 디스크 블록을 쓴다.
       if (files && !codeOnly) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
+      // 첫 화면의 글을 달리 쓰는 빌드는 플러그인의 `api.bootMarkup` 으로 바꾼 글을 준다. 웹 빌드에는 그런 플러그인이 없다.
+      const markup = plugins.reduce((text, { api }) => api?.bootMarkup?.(text) ?? text, bootMarkup());
       const page = readFileSync(index, 'utf8');
       writeFileSync(join(out, 'home.html'), page
         .replace('<meta name="theme-color"', '<link rel="preload" as="image" href="/game-map/entry/seoul-phone.webp" media="(pointer: coarse) and (max-width: 500px), (pointer: coarse) and (max-height: 500px)">\n<link rel="preload" as="image" href="/game-map/entry/seoul-mobile.webp" media="(max-width: 720px) and (orientation: portrait) and (pointer: fine)">\n<link rel="preload" as="image" href="/game-map/entry/seoul.webp" media="(pointer: fine) and (width > 720px), (pointer: fine) and (orientation: landscape), (pointer: coarse) and (width > 500px) and (height > 500px)">\n<meta name="theme-color"')
         .replace('<html lang="ko">', '<html lang="ko" data-landscape="cw">')
         .replace('<body>', '<body data-boot>')
-        .replace('<!-- boot -->', bootMarkup()));
+        .replace('<!-- boot -->', markup));
       // 지도 페이지는 터치 기기가 모드를 새로 열 때 같은 로딩 막을 꺼내 쓴다.
-      writeFileSync(index, page.replace('<!-- boot -->', bootInTemplate()));
+      writeFileSync(index, page.replace('<!-- boot -->', bootInTemplate(markup)));
       // 이미 만든 치트 빌드에 코드만 다시 넣는다(npm run build:cheat -- code). 지도 자료는 앞의 빌드 것을 쓴다.
       if (codeOnly) return;
       const seoul = join(out, 'cities/seoul');

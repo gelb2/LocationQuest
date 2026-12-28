@@ -67,7 +67,8 @@ test('머무는 단계의 재질에는 버리는 명령이 없고, 옅어지는 
 
 test('멀어진 단계의 셰이더는 글이 같으면 하나고, 단계의 색은 원본을 따라간다', () => {
   const source = painted(), set = stagesOf(source), keys = set.all().map(own => own.customProgramCacheKey());
-  assert.equal(new Set(keys).size, 5);
+  assert.deepEqual([keys.length, new Set(keys).size], [5, 4]);
+  assert.equal(set.pick(2, true).customProgramCacheKey(), set.edge.customProgramCacheKey(), '옅어지는 임포스터와 원에 걸친 임포스터만 함께 쓴다');
   assert.equal(set.all().at(-1), set.edge);
   const alike = painted(), plain = new THREE.MeshStandardMaterial();
   alike.normalMap = alike.roughnessMap = new THREE.Texture();

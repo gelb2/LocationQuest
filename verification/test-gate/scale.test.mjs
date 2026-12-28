@@ -3,7 +3,7 @@ import test from 'node:test';
 import { items, phone } from './budget.mjs';
 import { floorChecks, floorOf, judgeRow } from './rules.mjs';
 import { bench, judged, judgeScaled, onDevice, redrawOf, scales, shortfall, slowest, spots } from './scale.mjs';
-import { addedOf, partOf, sheetOf, splitOf, spread, verdictOf } from './verdict.mjs';
+import { addedOf, finalOf, floor, partOf, sheetOf, splitOf, spread, verdictOf } from './verdict.mjs';
 
 // 아이폰 에어에서 2026-12-28 에 잰 d8(e6dabf67d)의 모두 켠 바퀴 열여섯 번. [구간, 아이폰의 한 장 ms, 아이폰의 계산 ms, 드로우콜, 맥의 계산 ms, 맥의 GPU ms].
 // 맥의 계산은 같은 판을 같은 날 맥 앱에서 잰 두 회차(lab-m-idle-s1, lab-m-pixel-s1)의 평균이다.
@@ -91,4 +91,50 @@ test('관문은 환산값을 다시 셈하고, 소프트웨어로 그렸거나 �
   assert.match(say({ ...raw, parts: { ...inside, walls: none } }), /물이 아닌 항목을/);
   assert.match(say({ ...raw, parts: fits }), /예산을 넘긴 항목이 있는데 통과로 적음: 벽과 지붕, 적과 잔해/);
   const other = []; judgeScaled((at, why) => other.push(why), '', { check: 'floor/desktop' }, raw); assert.match(other.join(), /환산으로 재지 않는/);
+});
+
+/** 환산한 한 장이 `ms` 인 구간. */
+const lasting = (id, ms, part) => ({ ...part, webgl: 2, gpu: 1.5, main: (ms - scales[id].gpu * 1.5) / scales[id].cpu - 2 });
+/** 한 장이 모두 10ms 인 바퀴 넷. `turning` 이면 바퀴마다 다른 구간 하나가 25ms 다. */
+const rounds = (id, turning) => Array.from({ length: 4 }, (_, n) => light.map((part, i) => lasting(id, turning && i === n ? 25 : 10, part)));
+const wall = { ...inside, walls: { ...inside.walls, ms: 4, low: 3.5 } };
+/** 원자료를 다시 셈한 초당 장수로 결과 줄을 적어 관문에 낸다. 거절한 까닭을 준다. */
+function submit(id, laps, verdict, { parts = inside, scaled, ...more } = {}) {
+  const check = 'floor/' + id, runs = laps.map(each => slowest(scales[id], each)), found = [], value = [...runs].sort((a, b) => a - b).slice(1, 3).reduce((sum, n) => sum + n / 2, 0);
+  const json = { check, verdict, runs, productionRuns: [], parts, river: false, place: spots.city, ...more, scaled: { bench, renderer: 'gpu', picture: scales[id].picture, meter: true, redraw, rounds: laps, ...scaled } };
+  judgeRow((at, why) => found.push(why), '', { check, verdict, value, production: null, runs, productionRuns: [], evidence: ['one.json'], why: verdict === 'fail' ? '방어선이나 예산을 지키지 못함' : '' }, floorChecks[check], () => ({ exists: true, inside: true, fresh: true, json }));
+  return found.join();
+}
+test('느린 구간이 바퀴마다 달라도 바퀴의 최저 장수가 40장보다 적으면 불합격이다', () => {
+  assert.equal(floor, floorOf('ios-sim'));
+  for (const id of ['iphone', 'ipad']) {
+    const laps = rounds(id, true), told = verdictOf(id, laps, inside, given);
+    assert.deepEqual([told.pass, told.runs, told.slow, told.missing], [false, [32, 32, 32, 32], [], []], id);
+    const lines = sheetOf(id, told).split('\n'); assert.match(lines[0], /불합격/); assert.match(lines[1], /가운데값 초당 32\.0장, 방어선 40장보다 8\.0장 모자람/);
+    assert.equal(submit(id, laps, 'fail'), ''); assert.match(submit(id, laps, 'pass'), /값으로는 fail/);
+    const fine = verdictOf(id, rounds(id), inside, given); assert.deepEqual([fine.pass, fine.runs], [true, [80, 80, 80, 80]]); assert.doesNotMatch(sheetOf(id, fine), /모자람/);
+  }
+});
+test('관문은 장수가 넉넉해도 예산을 넘긴 실패를 받고, 거짓 합격과 거짓 실패를 거절한다', () => {
+  for (const id of ['iphone', 'ipad']) {
+    const laps = rounds(id);
+    assert.equal(submit(id, laps, 'pass'), ''); assert.equal(submit(id, laps, 'pass', { pass: true }), '');
+    assert.match(submit(id, laps, 'fail'), /값으로는 pass/); assert.match(submit(id, laps, 'fail', { pass: false }), /값으로는 pass/, '원자료의 pass 만 믿지 않는다');
+    assert.equal(submit(id, laps, 'fail', { parts: wall }), ''); assert.equal(submit(id, laps, 'fail', { parts: wall, pass: false }), '');
+    assert.match(submit(id, laps, 'pass', { parts: wall }), /값으로는 fail.*벽과 지붕/); assert.match(submit(id, laps, 'pass', { parts: wall, pass: true }), /합격이 아님/);
+    assert.match(submit(id, laps, 'pass', { pass: false }), /pass와 verdict가/); assert.match(submit(id, laps, 'fail', { parts: wall, pass: true }), /pass와 verdict가/);
+    assert.match(submit(id, laps, 'pass', { parts: {} }), /합격이 아님/); assert.match(submit(id, laps, 'fail', { parts: {} }), /값으로는 pass/, '재지 않은 것은 실패의 근거가 아니다');
+    for (const verdict of ['pass', 'fail']) assert.match(submit(id, laps, verdict, { parts: wall, scaled: { meter: false } }), /FPS 표시/);
+    assert.match(submit(id, laps, 'fail', { parts: wall, scaled: { renderer: 'software' } }), /그래픽 칩으로/);
+  }
+});
+test('꼴이 틀린 원자료는 예외 없이 거절한다', () => {
+  const laps = rounds('iphone');
+  for (const verdict of ['pass', 'fail']) for (const more of [{ parts: null }, { parts: { ...inside, walls: null } }, ...[undefined, null, {}, [], [null, null, null, null], Array(4).fill([null]), Array(4).fill(Array(6).fill(null))].map(each => ({ scaled: { rounds: each } }))]) assert.notEqual(submit('iphone', laps, verdict, more), '', verdict + ' ' + JSON.stringify(more).slice(0, 80));
+});
+test('FPS 표시 없이 잰 회차는 못 잰 것이 되고, 판정과 종료 값이 함께 바뀐다', () => {
+  const fine = verdictOf('iphone', rounds('iphone'), inside, given), of = ({ pass, verdict, code }) => [pass, verdict, code];
+  assert.deepEqual(of(finalOf(fine, true)), [true, 'pass', 0]);
+  for (const meter of [false, undefined]) { const told = finalOf(fine, meter); assert.deepEqual(of(told), [false, 'fail', 1]); assert.match(sheetOf('iphone', told), /불합격[\s\S]*안 잼: FPS 표시/); }
+  assert.deepEqual(fine.missing, [], '받은 판정은 고치지 않는다');
 });

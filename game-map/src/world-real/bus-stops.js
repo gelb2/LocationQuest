@@ -136,7 +136,7 @@ export const busStopModels = [...shelters, pole, ...furnitures, footings.true, f
 
 const plate = () => new THREE.PlaneGeometry(1, 1);
 /** 재질 이름마다 그 재질을 쓰는 모형 하나. 모형을 만들기 전에 셰이더를 준비할 때 쓴다. */
-export const stopShapes = [['Bus stops', footings.false], ['Shelter glass', glassModel], ['Bus stop names', plate], ['Wall letters', plate]];
+export const stopShapes = [['Bus stops', footings.false], ['Shelter glass', glassModel], ['Bus stop names', plate], ['Wall letters', plate], ['Impostor parkPiece', plate]];
 
 /** Every recorded bus stop with its name, and its number where the national record gives it. The shelter, the furniture and the people are drawn. */
 export const assembleBusStops = (...given) => drain(busStopSteps(...given));

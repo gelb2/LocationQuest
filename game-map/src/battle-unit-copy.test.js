@@ -2,7 +2,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import { makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
+import { fadePaints } from './battle/fade-paint.js';
 import { copyOf, gunDetail, levelsOf, recycleCopies } from './battle/unit-copy.js';
+import { everyDiscard } from './cheat/gate/twins.js';
 
 function sample(id = 'first') {
   const root = new T.Group(), turretGrp = new T.Group(), fill = new T.Mesh(), shadowMesh = new T.Mesh();
@@ -97,6 +100,51 @@ test('새로 나온 유닛은 섞을 앞 모형 없이 첫 장부터 제 단계�
   }
 });
 
+/** 재질이 엮을 글과 유니폼. */
+function written(material) {
+  const { vertexShader, fragmentShader } = T.ShaderLib.standard, shader = { uniforms: {}, vertexShader, fragmentShader };
+  material.onBeforeCompile(shader);
+  return shader;
+}
+
+test('들어오는 재질과 나가는 재질은 글과 이름이 같고, 모든 점을 둘 가운데 하나만 그린다', () => {
+  const blend = { value: 0 }, paints = fadePaints(blend), source = new T.MeshStandardMaterial(), [incoming, outgoing] = [false, true].map(out => paints.prepare(source, out)), [enter, leave] = [incoming, outgoing].map(written);
+  assert.notEqual(incoming, outgoing);
+  assert.equal(incoming.customProgramCacheKey(), outgoing.customProgramCacheKey());
+  assert.deepEqual([enter.vertexShader, enter.fragmentShader, Object.keys(enter.uniforms)], [leave.vertexShader, leave.fragmentShader, Object.keys(leave.uniforms)]);
+  assert.deepEqual([enter.uniforms.unitSide.value, leave.uniforms.unitSide.value], [1, -1]);
+  assert.ok(enter.uniforms.unitBlend === blend && leave.uniforms.unitBlend === blend, '바꾼 정도는 두 방향이 함께 읽는다');
+  assert.doesNotMatch(written(source).fragmentShader, /discard|unitBlend|unitSide/, '평소의 재질은 그대로다');
+  assert.equal(enter.fragmentShader.match(everyDiscard)?.length, 1, '치트가 버리는 줄을 찾는다');
+  // 셰이더의 식을 그대로 셈한다.
+  const rule = enter.fragmentShader.match(/if \((unitSide [^;]*)\) discard;/)[1].replaceAll('screenDither()', 'dither').replaceAll('0.', '0'), dropped = new Function('unitSide', 'unitBlend', 'dither', `return ${rule};`);
+  const near = Math.fround(.5), dots = [0, .25, near - 2 ** -25, near, near + 2 ** -24, .75, 1 - 2 ** -24];
+  for (const amount of [0, .25, near, .75, 1]) for (const dot of dots) {
+    assert.equal(dropped(1, amount, dot), dot >= amount, `들어옴 ${amount} ${dot}`);
+    assert.equal(dropped(-1, amount, dot), dot < amount, `나감 ${amount} ${dot}`);
+    assert.notEqual(dropped(1, amount, dot), dropped(-1, amount, dot));
+  }
+  paints.dispose();
+});
+
+test('두 방향을 번갈아 그리고 장면을 바꿔도 셰이더 하나로 저마다의 방향을 읽는다', () => {
+  const gl = makeGl(), renderer = new T.WebGLRenderer({ canvas: gl.canvas, context: gl }), camera = new T.PerspectiveCamera(50, 2, .5, 500), box = new T.BoxGeometry(), blend = { value: .25 }, paints = fadePaints(blend), source = new T.MeshStandardMaterial(), held = {}, seen = [];
+  const pair = [false, true].map(out => paints.prepare(source, out)), stage = list => { const scene = new T.Scene(); scene.add(new T.DirectionalLight(), ...list.map((material, i) => Object.assign(new T.Mesh(box, material), { renderOrder: i }))); return scene; };
+  camera.position.z = 20;
+  gl.log = { push(line) { const at = line.match(/^uniform1f\(#\d+:(unitSide|unitBlend),(.*)\)$/); if (at) held[at[1]] = Number(at[2]); else if (/^draw(Elements|Arrays)/.test(line)) seen.push([held.unitSide, held.unitBlend]); } };
+  const first = stage([pair[0], pair[1], pair[0]]), next = stage([pair[1], pair[0]]);
+  renderer.render(first, camera);
+  assert.equal(renderer.info.programs.length, 1);
+  blend.value = .75;
+  renderer.render(next, camera); renderer.render(first, camera);
+  assert.deepEqual(seen, [[1, .25], [-1, .25], [1, .25], [-1, .75], [1, .75], [1, .75], [-1, .75], [1, .75]]);
+  assert.equal(renderer.info.programs.length, 1, '방향과 장면이 바뀌어도 새로 엮지 않는다');
+  pair[0].dispose();
+  renderer.render(stage([pair[1]]), camera);
+  assert.deepEqual([seen.at(-1), renderer.info.programs.length], [[-1, .75], 1], '한쪽을 치워도 남은 쪽이 쓴다');
+  paints.dispose(); renderer.dispose();
+});
+
 test('잔해의 전환은 재질과 메쉬별로 한 번만 제출하고 각 사본의 상태를 분리한다', () => {
   const model = sample(), hull = model.hull = new T.Mesh(new T.BoxGeometry(), new T.MeshStandardMaterial());
   const levels = [hull.geometry, new T.BoxGeometry(), new T.BoxGeometry()];
@@ -128,7 +176,8 @@ test('잔해의 전환은 재질과 메쉬별로 한 번만 제출하고 각 사
     assert.ok(!object.instanceColor);
     assert.equal(material.map, source.map);
     assert.equal(material.emissiveMap, source.emissiveMap);
-    assert.ok(material.customProgramCacheKey().endsWith(object.userData.lodOutgoing ? '|lod-out' : '|lod-in'));
+    assert.ok(material.customProgramCacheKey().endsWith('|lod-fade'));
+    assert.equal(written(material).uniforms.unitSide.value, object.userData.lodOutgoing ? -1 : 1);
   }
   const again = new Set();
   scorch(next);

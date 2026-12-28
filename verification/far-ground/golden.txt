@@ -1,7 +1,7 @@
 기본 틀 | 3600 8709.084096406785 false 압축 비움 true 열쇠 mesh,reach,ridgeReach,marks,update,light,dispose
 기본 그림 0 | Far ground 보임 true 층 2 거르기 true 도형 e2c1956d5704 열쇠 far-ground 재질 e9c75c8ebd38 셰이더 b232f1fcdba8 b65d0dd7a6d3 값 7f8d3e09f021 나눔 false
-기본 그림 1 | Far buildings 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes 재질 5b5e3c97eeb9 셰이더 f4c0801406aa be24ef1ea4e6 값 86b649bdf009 나눔 false
-기본 그림 2 | Far buildings edge 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes-edge 재질 5b5e3c97eeb9 셰이더 f4c0801406aa 795ad4178e0a 값 86b649bdf009 나눔 false
+기본 그림 1 | Far buildings 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes 재질 5b5e3c97eeb9 셰이더 f4c0801406aa c9752f364b19 값 86b649bdf009 나눔 false
+기본 그림 2 | Far buildings edge 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes-edge 재질 5b5e3c97eeb9 셰이더 f4c0801406aa 2c9087b6d322 값 86b649bdf009 나눔 false
 기본 그림 3 | Far ridges 보임 false 층 2 거르기 true 도형 82083731d2a2 열쇠 far-ridge 재질 e9c75c8ebd38 셰이더 5e19711f1d6e 863609765dfd 값 7caf19a78b94 나눔 false
 기본 그림 4 | Impostor ridge 보임 false 층 2 거르기 true 도형 70ae3abec32f 열쇠 far-ridge-picture 재질 e9c75c8ebd38 셰이더 d5d6f73fb21d 863609765dfd 값 9b8c20893dce 나눔 false
 기본 그림 5 | Far ground edge 보임 false 층 2 거르기 true 도형 f4a6c943b664 열쇠 far-ground 재질 e9c75c8ebd38 셰이더 b232f1fcdba8 b65d0dd7a6d3 값 7f8d3e09f021 나눔 false
@@ -26,8 +26,8 @@
 기본 버림 | 12 1
 창문과 한강 틀 | 3600 8709.084096406785 false 압축 비움 false 열쇠 mesh,reach,ridgeReach,marks,update,light,dispose
 창문과 한강 그림 0 | Far ground 보임 true 층 2 거르기 true 도형 e2c1956d5704 열쇠 far-ground-han 재질 7d7e393e6ed8 셰이더 b232f1fcdba8 9ae37f78e00f 값 26f6f93c9682 나눔 false
-창문과 한강 그림 1 | Far buildings 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes 재질 5b5e3c97eeb9 셰이더 f4c0801406aa be24ef1ea4e6 값 d27f71adb9e8 나눔 false
-창문과 한강 그림 2 | Far buildings edge 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes-edge 재질 5b5e3c97eeb9 셰이더 f4c0801406aa 795ad4178e0a 값 d27f71adb9e8 나눔 false
+창문과 한강 그림 1 | Far buildings 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes 재질 5b5e3c97eeb9 셰이더 f4c0801406aa c9752f364b19 값 d27f71adb9e8 나눔 false
+창문과 한강 그림 2 | Far buildings edge 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes-edge 재질 5b5e3c97eeb9 셰이더 f4c0801406aa 2c9087b6d322 값 d27f71adb9e8 나눔 false
 창문과 한강 그림 3 | Far ridges 보임 false 층 2 거르기 true 도형 82083731d2a2 열쇠 far-ridge 재질 7d7e393e6ed8 셰이더 5e19711f1d6e 863609765dfd 값 67d219435d6b 나눔 false
 창문과 한강 그림 4 | Impostor ridge 보임 false 층 2 거르기 true 도형 70ae3abec32f 열쇠 far-ridge-picture 재질 7d7e393e6ed8 셰이더 d5d6f73fb21d 863609765dfd 값 4798a7237976 나눔 false
 창문과 한강 그림 5 | Far ground edge 보임 false 층 2 거르기 true 도형 f4a6c943b664 열쇠 far-ground-han 재질 7d7e393e6ed8 셰이더 b232f1fcdba8 9ae37f78e00f 값 26f6f93c9682 나눔 false
@@ -52,8 +52,8 @@
 창문과 한강 버림 | 12 1
 첫 화면 틀 | 3600 8709.084096406785 false 압축 비움 false 열쇠 mesh,reach,ridgeReach,marks,update,light,dispose
 첫 화면 그림 0 | Far ground 보임 true 층 2 거르기 true 도형 e2c1956d5704 열쇠 far-ground-han 재질 271088445c57 셰이더 b232f1fcdba8 9ae37f78e00f 값 26f6f93c9682 나눔 false
-첫 화면 그림 1 | Far buildings 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes 재질 5b5e3c97eeb9 셰이더 f4c0801406aa be24ef1ea4e6 값 d27f71adb9e8 나눔 false
-첫 화면 그림 2 | Far buildings edge 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes-edge 재질 5b5e3c97eeb9 셰이더 f4c0801406aa 795ad4178e0a 값 d27f71adb9e8 나눔 false
+첫 화면 그림 1 | Far buildings 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes 재질 5b5e3c97eeb9 셰이더 f4c0801406aa c9752f364b19 값 d27f71adb9e8 나눔 false
+첫 화면 그림 2 | Far buildings edge 보임 true 층 2 거르기 true 도형 6bb39a9a3b1f 열쇠 far-boxes-edge 재질 5b5e3c97eeb9 셰이더 f4c0801406aa 2c9087b6d322 값 d27f71adb9e8 나눔 false
 첫 화면 그림 3 | Far ridges 보임 false 층 2 거르기 true 도형 82083731d2a2 열쇠 far-ridge 재질 271088445c57 셰이더 5e19711f1d6e 863609765dfd 값 67d219435d6b 나눔 false
 첫 화면 그림 4 | Impostor ridge 보임 false 층 2 거르기 true 도형 70ae3abec32f 열쇠 far-ridge-picture 재질 271088445c57 셰이더 d5d6f73fb21d 863609765dfd 값 4798a7237976 나눔 false
 첫 화면 그림 5 | Far ground edge 보임 false 층 2 거르기 true 도형 f4a6c943b664 열쇠 far-ground-han 재질 271088445c57 셰이더 b232f1fcdba8 9ae37f78e00f 값 26f6f93c9682 나눔 false

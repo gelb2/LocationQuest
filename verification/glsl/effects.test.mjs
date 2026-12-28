@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test, { afterEach } from 'node:test';
 import { effects, lens, seed } from './battle.mjs';
+import { ownerOf } from '../draw-rules/paint.mjs';
 import { canvasOf, placesOf, programOf } from './draw.mjs';
 
 const made = await effects(), { T, field, view, dust, flames, flak, sprites } = made, sides = [[90, 25, 0], [0, 20, 90], [0, 140, 0], [-60, 60, 60]];
@@ -100,7 +101,11 @@ test('신의 지팡이, 순항 미사일, 물보라의 경계는 셈한 꼭짓�
   // 자리를 옮기면 경계도 따라간다.
   art.age.value = 1.4;
   art.move(3, new T.Vector3(400, 2, 0));
-  assert.ok(holds(art.smoke, new T.Vector3(400, 2, 0)));
+  // 연기는 과녁이 아니라 노즐이 지난 자리(5m 앞)까지만 있으므로, 옮긴 줄기의 꼭짓점으로 본다.
+  assert.ok(art.smoke.intersectsFrustum(every));
+  const moved = worldOf(art.smoke, lens(T, [200, 60, 300], [200, 5, 0], 90), programs.get(art.smoke)).filter(({ x }) => x > 380);
+  assert.ok(moved.length);
+  for (const point of moved) assert.ok(holds(art.smoke, point), `${point.toArray()}`);
 
   const drawn = [], ford = made.fordEffects(group => drawn.push(group)), car = { root: new T.Object3D(), chassis: new T.Object3D(), ford: { phase: 1, surface: 0, wet: true }, share: 1, speed: () => 6, live: () => true };
   ford.join(car); ford.light({ sky: { gradient: ['#fff', '#fff', '#fff'] }, sun: { intensity: 5 } });
@@ -109,6 +114,47 @@ test('신의 지팡이, 순항 미사일, 물보라의 경계는 셈한 꼭짓�
   const shown = []; for (const group of drawn) { group.updateMatrixWorld(true); group.traverseVisible(mesh => { if (mesh.isMesh) shown.push(mesh); }); }
   assert.ok(shown.length >= 3);
   for (const mesh of shown) for (const from of [[30, 12, 0], [27, 40, 1]]) for (const point of worldOf(mesh, lens(T, from, [20, 0, 0], 90), programOf(mesh.material))) assert.ok(holds(mesh, point), `물 ${mesh.renderOrder} ${point.toArray()}`);
+});
+
+test('비스듬한 연기 줄기는 네모의 모서리만 화면에 걸치면 보내지 않고, 끝이나 가운데가 들면 보낸다', () => {
+  const art = made.salvo(), { origin } = art.body.geometry.attributes, program = programOf(art.smoke.material), frustum = new T.Frustum(), planes = new T.Matrix4();
+  for (let i = 0; i < origin.count; i++) origin.setW(i, 1e6);
+  art.place(0, -150, 90, -150, new T.Vector3(150, 2, 150));
+  const corners = [[[110, 30, -110], [150, 30, -150]], [[150, 30, 0], [150, 30, -150]]], seen = [[[0, 40, -120], [0, 50, 0]], [[150, 20, 260], [150, 5, 150]], [[-150, 90, -260], [-150, 90, -150]]], around = Array.from({ length: 24 }, (_, i) => [[60, 30, -40], [60 + 90 * Math.cos(i * Math.PI / 12), 30, -40 + 90 * Math.sin(i * Math.PI / 12)]]);
+  for (const age of [.5, 1.2, 2.4, 3.6]) {
+    art.age.value = age;
+    const ask = ([from, aim]) => {
+      const camera = lens(T, from, aim);
+      view.look(camera, 663);
+      frustum.setFromProjectionMatrix(planes.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      assert.ok(view.holds(frustum));
+      art.smoke.intersectsFrustum(every);
+      const points = worldOf(art.smoke, camera, program), off = Math.max(...frustum.planes.map(plane => Math.min(...points.map(point => -plane.distanceToPoint(point))))), sent = art.smoke.intersectsFrustum(frustum);
+      assert.equal(art.smoke.geometry.instanceCount, sent ? 1 : 0);
+      if (off <= 0) assert.ok(sent, `${age}초 ${from} ${aim}: 화면에 드는 줄기를 뺐다`);
+      return { sent, off, box: frustum.intersectsBox(new T.Box3().setFromPoints(points)) };
+    };
+    for (const each of around) ask(each);
+    if (age < 1) continue;
+    for (const each of corners) { const { sent, off, box } = ask(each); assert.deepEqual([sent, off > 20, box], [false, true, true], `${age}초 ${each}`); }
+    for (const each of seen) assert.equal(ask(each).sent, true, `${age}초 ${each}`);
+  }
+  // 건물에 가린 줄기는 화면에 들어도 보내지 않고, 준비 그림에서는 화면 밖이어도 모두 보낸다.
+  globalThis.lqCover = () => true;
+  assert.equal(art.smoke.intersectsFrustum(frustum), false);
+  view.rehearse(true);
+  try { assert.ok(art.smoke.intersectsFrustum(frustum)); assert.equal(art.smoke.geometry.instanceCount, 8); } finally { view.rehearse(false); }
+});
+
+test('한 총구에서 난 불길은 줄마다 주인이 다르고, 건카메라의 같은 줄은 주인이 같다', () => {
+  field.flame(0, 1, 0, up, 6, 2, 2, tone); field.flame(0, 1, 0, up, 6, 2, 2, tone); field.flame(0, 1, 0, up, 6.1, 2, 2, tone);
+  made.look(lens(T, [0, 10, 60], [0, 5, 0]), 663);
+  assert.equal(flames.mesh.geometry.instanceCount, 3);
+  const [first, twin, other] = [0, 1, 2].map(row => ownerOf(flames.mesh.geometry, row)), shared = ownerOf(flames.sight.geometry, 0);
+  assert.equal(first.key, twin.key, '씨앗만 다른 두 줄은 한 덩이로 보아 겹치면 잡는다');
+  assert.notEqual(first.key, other.key);
+  assert.deepEqual([shared.rows === first.rows, shared.key], [true, first.key]);
+  assert.equal(ownerOf(new T.BufferGeometry(), 0), undefined);
 });
 
 test('화면 밖, 건물 뒤, 800m 밖의 폭발은 한 줄도 보내지 않고, 돌아보면 같은 줄이 다시 선다', () => {

@@ -110,6 +110,8 @@ export function sceneResources(scene) {
 
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 function dropArray() {
+  // 버퍼가 아직 묶여 있다. 놓은 뒤에도 고칠 색인은 여기서 제 버퍼를 적어 둔다.
+  this.landed?.();
   mapBuffers.recycle(this.array);
   this.array = null;
 }

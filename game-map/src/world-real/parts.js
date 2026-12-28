@@ -340,5 +340,8 @@ export function partsMaterial(name, detail, lamp) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = partFinish.y * (1. - partDust * .5);')
       .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += diffuseColor.rgb * (vec3(max(0., partFinish.z)) + partLit * vec3(5.2, 4.4, 3.2)) * partDusk + step(partUnlit, -partFinish.z) * max(0., -partFinish.z) * vec3(1., .70, .36) * partDusk;');
   };
-  return models.has(name) ? staged(material, models.get(name), farParts(detail, dusk, name === 'Building parts' ? unlitGlass : 0)) : material;
+  if (!models.has(name)) return material;
+  // 위의 글과 farParts 는 꼭짓점 색을 three.js 의 조각으로만 읽는다. 색이 세 칸인 모형과 네 칸인 모형이 셰이더를 함께 쓴다(tools/three-colour-programs.mjs).
+  material.userData.opaqueColour = true;
+  return staged(material, models.get(name), farParts(detail, dusk, name === 'Building parts' ? unlitGlass : 0));
 }

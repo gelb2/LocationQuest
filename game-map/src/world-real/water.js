@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { drawRules } from '../shared/draw-rules.js';
+import { paintFarWater } from './water-far.js';
 import { waterGeometrySteps } from './water-mesh.js';
 import { waterFallSteps } from '../mapped/water-falls.js';
 import { drain } from './steps.js';
@@ -181,6 +182,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
     };
   }
   mesh.material.lights = true;
+  paintFarWater(mesh.material);
   mesh.receiveShadow = true;
   mesh.rotation.x=-Math.PI/2;
   mesh.position.y=data.elevation.waterY+.07;

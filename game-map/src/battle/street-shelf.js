@@ -45,7 +45,8 @@ export function streetShelf(lifetime, boxes) {
       mesh.castShadow = true;
       if (tint) mesh.userData.color = [1, 1, 1];
       // `shelf` 는 가린 조각의 번호, `close` 는 모형으로 그릴 거리인지다.
-      const slot = { model, mesh, from: new THREE.Quaternion(), group: null, shelf: undefined, close: true, placed: new Float32Array(16), at: new THREE.Vector3(), radius: 0, reveal() { mesh.visible = slot.shelf === undefined && slot.close; } };
+      // `near` 와 `old` 는 지금과 앞 단계의 상자, `share` 는 지금 단계가 나타난 몫, `asked` 와 `hidden` 은 건물에 가렸는지 물었는지와 그 답, `sent` 는 상자를 보냈는지, `anew` 는 자리나 상자가 바뀌어 다시 적어야 하는지다(shelf-view.js).
+      const slot = { model, mesh, from: new THREE.Quaternion(), group: null, shelf: undefined, close: true, placed: new Float32Array(16), at: new THREE.Vector3(), radius: 0, near: undefined, old: undefined, share: 1, asked: false, hidden: false, sent: false, anew: true, reveal() { mesh.visible = slot.shelf === undefined && slot.close; } };
       roots.push(mesh);
       scene.add(mesh);
       slots.set(mesh, slot);

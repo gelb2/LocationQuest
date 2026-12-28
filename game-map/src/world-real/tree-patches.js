@@ -4,7 +4,9 @@ import * as THREE from 'three';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { drawRules, hold } from '../shared/draw-rules.js';
 import { cellOrder } from './cell-order.js';
+import { tooFar } from './part-spans.js';
 import { touch } from './picture-size.js';
+import { seatTurn } from './shadow-seat.js';
 import { paintedColors as half } from './small-attributes.js';
 import { steps } from './span-ranks.js';
 
@@ -62,6 +64,7 @@ export function aim(camera, battle) {
   sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
 }
 /** 칸마다 보낼 구간. `pick(camera)` 은 이번 카메라에 쓰지 않을 칸을 `asleep` 에 적는다. 그림자에는 화면을 보는 카메라 `viewer` 만 받아 나무를 그리는 끝 밖의 칸만 뺀다: 화면 밖이거나 가린 나무의 그림자도 화면에 든다.
+ * 그림자의 끝은 지도의 기준 눈과 거기에 더한 눈 `anchor`(shadow-seat.js)에서 잰다. 끝 밖이라 뺀 칸은 `tooFar` 로 적어, 눈이 얼마나 움직여도 되는지 part-spans.js 가 잰다. 덧붙일 때 이미 지도에 있는 칸은 1로 적어 다시 그리지 않는다.
  * 로딩에서 한 번 그려 보는 카메라에는 아무것도 묻지 않는다. `folded` 는 칸마다 그림을 다 접은 나무의 수다. 모두 접은 칸은 모형이 서 있어 보내지 않는다. */
 function spansOf(cells, group, far, folded) {
   const count = cells.length, boxes = new Float32Array(count * 6), sizes = new Uint32Array(count * steps), start = new Uint32Array(count), asleep = new Uint8Array(count);
@@ -70,21 +73,31 @@ function spansOf(cells, group, far, folded) {
     start[i] = cell.from * 6;
     sizes[i * steps] = cell.count * 6;
   });
-  return { count, boxes, sizes, start, asleep, whole: true, beyond: true, pick(camera, viewer) {
+  const spans = { count, boxes, sizes, start, asleep, whole: true, beyond: true, castEnd: walk.tree.end.m, pick(camera, viewer, anchor) {
     asleep.fill(0);
     const eye = camera ?? viewer;
-    if (!eye || eye.userData.flightPreparation) return;
-    aim(eye, far.battle);
-    const { elements: place } = group.matrixWorld, x = place[12], y = place[13], z = place[14], { value: end } = treeEnd;
+    if (!eye && !anchor || eye?.userData.flightPreparation) return;
+    // 본 그림의 셰이더가 읽는 끝은 늘 보는 카메라의 것이다. 지도의 기준 눈은 칸을 고르는 데만 쓴다.
+    if (eye) aim(eye, far.battle);
+    const fixed = camera ? undefined : anchor, end = treeEnd.value, reach = fixed ? (far.battle ? fight : walk).tree.end.m : treeEnd.value.w, furthest = camera ? reach : reach * (1 + hold);
+    const { elements: place } = group.matrixWorld, x = place[12], y = place[13], z = place[14];
+    spans.castEnd = reach;
     for (let i = 0; i < count; i++) {
+      if (fixed) {
+        const out = seatTurn(fixed, boxes, i * 6, x, y, z, furthest);
+        if (out) asleep[i] = out < 0 ? 1 : tooFar;
+        continue;
+      }
       const cell = cells[i];
       if (camera && !treeMirror.value && folded[i] === cell.count) { asleep[i] = 1; continue; }
       box.min.set(cell.x0 + x, cell.y0 + y, cell.z0 + z);
       box.max.set(cell.x1 + x, cell.y1 + y, cell.z1 + z);
       // 그림자 지도는 눈이 조금 움직이는 동안 그대로 쓴다. 그만큼 먼 칸까지 담는다.
-      if (box.distanceToPoint(end) >= end.w * (camera ? 1 : 1 + hold) || camera && (!sight.intersectsBox(box) || coveredByBuildings(camera, box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z))) asleep[i] = 1;
+      if (box.distanceToPoint(end) >= furthest) asleep[i] = camera ? 1 : tooFar;
+      else if (camera && (!sight.intersectsBox(box) || coveredByBuildings(camera, box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z))) asleep[i] = 1;
     }
   } };
+  return spans;
 }
 
 /** 고친 값만 올린다. 이어진 나무는 한 구간으로 잇고, 오래 그리지 않아 구간이 쌓인 조각은 통째로 올린다. */

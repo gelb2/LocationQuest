@@ -10,6 +10,7 @@ import { oldTownSteps } from './world-real/old-town.js';
 import { ownership } from './world-real/geometry.js';
 import { rankTriangles } from './world-real/span-ranks.js';
 import { drawRules } from './shared/draw-rules.js';
+import { openStages } from './world-real/stage-pick.js';
 import { mapBuffers } from './mapped/buffer-pool.js';
 
 const material = new THREE.MeshStandardMaterial();
@@ -504,6 +505,27 @@ test('묶다가 떠나면 빌린 배열을 모두 풀로 돌려준다', t => {
     assert.ok(meshes.every(({ geometry }) => geometry.attributes.position.array.length));
   }
   assert.ok(early >= 1 && late >= 20 && lent.length >= 4, `${early} ${late} ${lent.length}`);
+});
+
+test('다리와 철길과 담장의 그림자는 기준 눈과 상관없이 지금 눈에서 제 끝까지만 들고, 벽은 기준 눈을 따른다', () => {
+  const options = { battle: true, touch: true }, rules = drawRules(options), spans = cellSpans(new THREE.BoxGeometry(4, 4, 4).translate(16, 2, 16)), still = new THREE.Matrix4(), starts = new Int32Array(8), counts = new Int32Array(8);
+  const sun = new THREE.OrthographicCamera(-100, 100, 100, -100, 1, 900);
+  sun.position.set(16, 300, 17); sun.lookAt(16, 0, 16); sun.updateMatrixWorld();
+  /** 상자에서 `live` m 떨어진 지금 눈과 `anchored` m 떨어진 기준 눈으로 보낸 색인의 수와, 기준 눈에 적힌 여유. */
+  const cast = (kind, live, anchored) => {
+    openStages(eye(18 + live, 16), 663, options);
+    sun.userData.eye = { x: 18 + anchored, y: 2, z: 16, room: Infinity };
+    chooseSpans(spans, still, sun, 2048, starts, counts, undefined, 0, undefined, 0, undefined, undefined, rules[kind], false, THREE.DoubleSide);
+    return [spans.total, sun.userData.eye.room];
+  };
+  for (const kind of ['bridge', 'rail', 'fence']) {
+    const { m } = rules[kind].end;
+    assert.deepEqual(cast(kind, m - 10, m * 2), [36, Infinity], `${kind}: 기준 눈이 멀어도 끝 안은 남는다`);
+    assert.deepEqual(cast(kind, m + 10, m - 10), [0, Infinity], `${kind}: 기준 눈이 가까워도 끝 밖을 되살리지 않는다`);
+  }
+  const { m } = rules.wall.end;
+  assert.deepEqual(cast('wall', m * 2, m + 10), [36, Infinity], '벽은 기준 눈의 여유 안이다');
+  assert.deepEqual(cast('wall', m - 10, m * 2), [0, m]);
 });
 
 test('묶는 일은 꼭짓점 2만 5천 개, 늘어놓는 일은 10만 개마다 끊는다', () => {

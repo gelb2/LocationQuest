@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, GreaterDepth, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, GreaterDepth, Group, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three';
 import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
 import { noteBoxes } from './box-notes.mjs';
 import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
@@ -59,18 +59,36 @@ test('모형 위에 쌓인 다른 물건의 임포스터는 두 번 그린 것�
 
 test('폭발의 덩이가 한 점에 겹치거나 위아래로 이어진 것은 두 번 그린 것이 아니고, 같은 자리에 같은 크기로 서면 잡는다', () => {
   /** 가운데에서 `lift` m 위에 크기가 `grown` 배인 임포스터를 함께 세운다. `same` 이면 모형과 한 묶음의 두 줄이고, `laid` 는 임포스터를, `both` 는 둘 다 땅에 덧붙인 판으로 만든다. */
-  const twice = ({ lift = 0, grown = 1, same = false, laid = false, both = false }) => {
+  const twice = ({ lift = 0, grown = 1, same = false, laid = false, both = false, owners }) => {
     const scene = new Scene(), piece = new InstancedMesh(card, paint, 2), other = new InstancedMesh(card, paint, 1);
     piece.name = 'Battle batch'; other.name = 'Impostor blast';
     piece.count = 1; piece.setMatrixAt(0, new Matrix4()); other.setMatrixAt(0, new Matrix4().makeScale(grown, grown, grown).setPosition(0, lift, 0));
     scene.add(piece, other);
     const shot = look({ scene, pick() {} }, 40), { pieces } = shot.rows.get('blast');
     if (same) for (const each of pieces) each.object = piece;
+    if (owners) pieces.forEach((each, i) => { each.owner = owners[i]; });
     for (const each of pieces) if (both || laid && each.stand) each.material = new MeshBasicMaterial({ polygonOffset: true });
     return judge([shot], { rules, born }).some(({ slot }) => slot === '두 번 그림');
   };
   assert.deepEqual([twice({}), twice({ grown: .8 }), twice({ same: true }), twice({ both: true })], [true, true, true, true]);
   assert.deepEqual([twice({ lift: .5, grown: .8 }), twice({ grown: .8, same: true }), twice({ laid: true })], [false, false, false]);
+  // 한 버퍼에서 주인이 다른 두 줄만 다른 덩이다. 주인이 같거나, 버퍼가 다르거나, 한쪽의 주인을 모르면 그대로 잡는다.
+  const rows = {}, first = { rows, key: '0 0 0 1' }, next = { rows, key: '0 0 0 2' };
+  assert.deepEqual([[first, next], [first, { ...first }], [first, { rows: {}, key: next.key }], [first, undefined]].map(owners => twice({ same: true, owners })), [false, true, true, true]);
+  assert.equal(twice({ owners: [first, { ...first }] }), true, '한 줄을 두 메시가 함께 그린다');
+});
+
+test('비스듬한 긴 줄기는 끝만 화면에 들어도 화면 안이고, 통째로 벗어나면 잡는다', () => {
+  // 카메라는 40m 위에서 아래를 본다. 두 줄기 모두 가운데의 공은 화면 밖이다.
+  const caught = (from, to) => {
+    const geometry = new InstancedBufferGeometry().copy(new PlaneGeometry(2, 1, 1, 72)), scene = new Scene(); geometry.instanceCount = 1;
+    const smoke = new Mesh(geometry, new ShaderMaterial({ uniforms: { start: { value: new Vector3(...from) }, stop: { value: new Vector3(...to) } }, vertexShader: 'uniform vec3 start, stop; void main() { gl_Position = projectionMatrix * viewMatrix * vec4(mix(start, stop, position.y + .5) + vec3(position.x, 0., 0.), 1.); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' }));
+    smoke.name = 'Salvo smoke'; scene.add(smoke);
+    const shot = look({ scene, run: true, pick() {} }, 40);
+    assert.equal(shot.rows.get('salvo').pieces.length, 1);
+    return judge([shot], { rules, born }).some(({ slot }) => slot === '화면 밖');
+  };
+  assert.deepEqual([caught([0, 0, 0], [200, 200, 200]), caught([60, 60, 60], [200, 200, 200])], [false, true]);
 });
 
 test('유리만 제 메시로 남은 적은 한 기의 길이와 자리로 단계를 고른다', () => {

@@ -10,9 +10,8 @@ import { runMacApp } from '../../tauri/scripts/mac-app.mjs';
 import { switchOf, thirteen } from '../../game-map/src/cheat/parts/kinds.js';
 import { holdGpu } from '../../verification/cheat/gpu-lock.mjs';
 import { macAdded, macSheet, macVerdict, picture as macPicture } from '../../verification/test-gate/mac.mjs';
-import { median } from '../../verification/test-gate/middle.mjs';
 import { bench, scales, shortfall, spots } from '../../verification/test-gate/scale.mjs';
-import { addedOf, partOf, sheetOf, splitOf, spread, verdictOf } from '../../verification/test-gate/verdict.mjs';
+import { addedOf, finalOf, partOf, sheetOf, splitOf, spread, verdictOf } from '../../verification/test-gate/verdict.mjs';
 import { built } from './build.mjs';
 import { boot, install, launch, simulator, stop } from './device.mjs';
 import { direct, options, own, root, run, trial, web } from './local.mjs';
@@ -45,6 +44,12 @@ export function reasons(id, { machine, loopMs, picture, meter, renderer }) {
 export const dry = (reports, river) => !river && reports.every(({ rows }) => { const row = rows.find(({ id }) => id === 'water'); return row?.absent && row.hidden === 0; }) ? { water: { ms: 0, low: 0, cpu: 0, gpu: 0, calls: 0, triangles: 0, none: true } } : {};
 /** 그림자의 수는 끈 바퀴와 견준 것 대신 장마다 바로 센 것을 쓴다. */
 const withShade = (parts, shade) => parts.shadow ? { ...parts, shadow: { ...parts.shadow, calls: undefined, triangles: undefined, ...shade } } : parts;
+/** 잰 것(`now`)과 판정(`judged`)으로 회차의 마지막 답을 낸다. 표, 관문이 읽는 원자료(`raw`), 종료 값(`final.code`)이 같은 판정을 쓴다. */
+export function conclude(id, { river = false, place, host }, now, judged) {
+  const onDesk = id === 'desktop', final = finalOf(judged, now.meter), check = 'floor/' + id + (river ? '-river' : ''), taken = { renderer: 'gpu', picture: now.picture, meter: now.meter, rounds: now.sections };
+  return { final, check, sheet: onDesk ? macSheet(final, now) : sheetOf(id, final, now),
+    raw: { check, verdict: final.verdict, pass: final.pass, missing: final.missing, runs: final.runs, productionRuns: [], place, river, machine: host, ...onDesk ? { direct: taken } : { scaled: { bench: host, shortfall, redraw: now.redraw, ...taken }, parts: final.parts }, first: now.first, split: now.split, spread: now.spread, work95: now.work95, mixing: now.mixing, tracing: now.tracing } };
+}
 class Refused extends Error {}
 const machine = () => ({ chip: run('sysctl', ['-n', 'machdep.cpu.brand_string']).trim(), cores: Number(run('sysctl', ['-n', 'hw.physicalcpu'])), gpuCores: Number(/"gpu-core-count" = (\d+)/.exec(run('ioreg', ['-rc', 'AGXAccelerator', '-d', '1']))?.[1]) });
 /** 열 분에 드는 바퀴의 수. 한 바퀴는 자리로 돌아가는 시간까지 16.4초쯤이다. */
@@ -126,20 +131,18 @@ async function round(name, value) {
     const webAt = which => onDesk ? join(appOf(which), 'Contents/Resources/web') : join(web(trial), which);
     for (const which of [base, build].filter(Boolean)) { const from = join(webAt(which), 'source.json'); notes.source[which] = existsSync(from) ? JSON.parse(readFileSync(from)) : null; }
     notes.app = { executable: await sha(onDesk ? join(appOf(build), 'Contents/MacOS', main) : join(built('simulator', trial), trial.target)) };
-    for (const which of [base, build].filter(Boolean)) { const code = join(webAt(which), 'game-map/assets'), sum = createHash('sha256'); for (const each of readdirSync(code).filter(file => /\.(?:js|css)$/.test(file)).sort()) sum.update(each + ' ' + await sha(join(code, each)) + '\n'); notes.app[which] = sum.digest('hex'); }
+    for (const which of [base, build].filter(Boolean)) notes.app[which] = await printOf(onDesk ? plainCode(webAt(which)) : packedCode(web(trial), which));
     // 미리 보기: 짧은 바퀴를 Metal 로 기록해 그림 크기, FPS 표시, 스크립트 속도, 그린 곳을 본다.
     const look = await traced('gpu', 'look', build, { rounds: 1, escort: 0 }, 40); loops.push(...(readLoops(look.files) ?? []));
     const why = reasons(id, { machine: notes.machine = machine(), loopMs: loops[0] ?? Infinity, picture: look.report.picture, meter: plain(look.report)[0]?.done.meter, renderer: rendererOf({ soft: 0, gpuProcess: 1 }, lit(look) ? look.chip : undefined) });
     if (why.length) throw new Refused(why.join(' / '));
     const whole = async (which, mark) => { const taken = await four(which, mark); return { taken, verdict: onDesk ? macVerdict(taken.sections) : verdictOf(id, taken.sections, withShade(await items(which, mark), taken.shade), { river, redraw: taken.redraw }) }; };
-    const before = base ? await whole(base, 'base-') : undefined, { taken: now, verdict } = await whole(build, ''), lines = [onDesk ? macSheet(verdict, now) : sheetOf(id, verdict, now)], check = 'floor/' + id + (river ? '-river' : '');
-    if (!now.meter) verdict.pass = false;
+    const before = base ? await whole(base, 'base-') : undefined, { taken: now, verdict } = await whole(build, ''), { final, check, sheet, raw } = conclude(id, { river, place, host: notes.machine }, now, verdict), lines = [sheet];
     if (before) lines.push('', '견준 판 ' + base, onDesk ? macAdded(before.verdict, verdict) : addedOf(id, before.verdict, verdict));
-    if (value('long') && verdict.pass) { const long = await bare('long', build, { rounds: longLaps }), all = plain(long), third = Math.floor(all.length / 3), of = spans => spread(spans.flatMap(span => span.gaps)); lines.push('', '10분 달리기(맥에서 잰 장 간격)', '| 때 | 장 | p50 | p95 | p99 | 가장 긴 장 | 이어서 끊긴 장 |', '| --- | --- | --- | --- | --- | --- | --- |', ...[['처음 3분의 1', all.slice(0, third)], ['마지막 3분의 1', all.slice(-third)], ['전체', all]].map(([called, spans]) => { const s = of(spans); return `| ${called} | ${s.frames} | ${s.p50} | ${s.p95} | ${s.p99} | ${s.max} | ${s.streak} |`; })); }
-    const taken = { renderer: 'gpu', picture: now.picture, meter: now.meter, rounds: now.sections };
-    writeFileSync(join(folder, check.replace('/', '-') + '.json'), JSON.stringify({ check, verdict: verdict.runs.length && median(verdict.runs) >= (onDesk ? 60 : 40) ? 'pass' : 'fail', pass: verdict.pass, missing: verdict.missing, runs: verdict.runs, productionRuns: [], place, river, machine: notes.machine, ...onDesk ? { direct: taken } : { scaled: { bench: notes.machine, shortfall, redraw: now.redraw, ...taken }, parts: verdict.parts }, first: now.first, split: now.split, spread: now.spread, work95: now.work95, mixing: now.mixing, tracing: now.tracing }, null, 1));
+    if (value('long') && final.pass) { const long = await bare('long', build, { rounds: longLaps }), all = plain(long), third = Math.floor(all.length / 3), of = spans => spread(spans.flatMap(span => span.gaps)); lines.push('', '10분 달리기(맥에서 잰 장 간격)', '| 때 | 장 | p50 | p95 | p99 | 가장 긴 장 | 이어서 끊긴 장 |', '| --- | --- | --- | --- | --- | --- | --- |', ...[['처음 3분의 1', all.slice(0, third)], ['마지막 3분의 1', all.slice(-third)], ['전체', all]].map(([called, spans]) => { const s = of(spans); return `| ${called} | ${s.frames} | ${s.p50} | ${s.p95} | ${s.p99} | ${s.max} | ${s.streak} |`; })); }
+    writeFileSync(join(folder, check.replace('/', '-') + '.json'), JSON.stringify(raw, null, 1));
     writeFileSync(join(folder, 'sheet.md'), lines.join('\n') + '\n'); console.log(lines.join('\n'));
-    code = verdict.pass ? 0 : 1;
+    code = final.code;
   } catch (error) {
     code = 3; notes.refused = error.message; console.error((error instanceof Refused ? '재지 않음: ' : '회차 실패: ') + error.message);
   } finally { await finish(); }
@@ -147,6 +150,36 @@ async function round(name, value) {
 }
 /** 앱이 적은 줄에서 시작할 때 돈 셈의 ms 를 읽는다. */
 function readLoops(files) { try { return [...readFileSync(files.app, 'utf8').matchAll(/\\?"loopMs\\?":([\d.]+)/g)].map(([, ms]) => Number(ms)); } catch { return undefined; } }
+/** 폴더째 담은 판(맥 앱)의 스크립트와 스타일: [이름, 자리]. */
+export function plainCode(folder) {
+  const code = join(folder, 'game-map/assets');
+  if (!existsSync(code)) throw new Refused('판의 스크립트 폴더가 없음 ' + code);
+  return readdirSync(code).filter(file => /\.(?:js|css)$/.test(file)).map(file => [file, join(code, file)]);
+}
+/** 여러 판을 한 묶음에 담은 시험판(pack.mjs)의 스크립트와 스타일: [이름, 자리]. 판의 표에서 주소를 찾아, 내용으로 이름 지은 파일에 잇는다. */
+export function packedCode(folder, which) {
+  const told = path => { if (!existsSync(path)) throw new Refused('묶음에 자료가 없음 ' + path); return JSON.parse(readFileSync(path, 'utf8')); };
+  if (!told(join(folder, 'builds.json')).includes(which)) throw new Refused('묶음에 담지 않은 판 ' + which);
+  return Object.entries(told(join(folder, 'builds', which + '.json'))).flatMap(([at, file]) => {
+    const [, name, kind] = /^\/game-map\/assets\/([^/]+(\.(?:js|css)))$/.exec(at) ?? [];
+    if (!name) return [];
+    if (!/^[0-9a-f]{24}\.\w+$/.test(file) || !file.endsWith(kind)) throw new Refused(`판 ${which}의 표가 잘못된 파일을 가리킴 ${at} → ${file}`);
+    const path = join(folder, 'files', file);
+    if (!existsSync(path)) throw new Refused(`판 ${which}의 파일이 묶음에 없음 ${at} → ${file}`);
+    return [[name, path, file.slice(0, 24)]];
+  });
+}
+/** 스크립트와 스타일의 이름과 내용으로 낸 판의 지문. 담은 꼴이 달라도 이름과 내용이 같으면 같다. 이름에 적힌 해시(`named`)가 있으면 내용과 맞는지도 본다. */
+export async function printOf(files) {
+  if (!files.length) throw new Refused('판에 스크립트와 스타일이 하나도 없음');
+  const found = new Map(files.map(([name, path, named]) => [name, { path, named }])), sum = createHash('sha256');
+  for (const name of [...found.keys()].sort()) {
+    const { path, named } = found.get(name), own = await sha(path);
+    if (named && !own.startsWith(named)) throw new Refused(`묶음의 파일이 제 이름과 내용이 다름 ${name} → ${path}`);
+    sum.update(name + ' ' + own + '\n');
+  }
+  return sum.digest('hex');
+}
 async function sha(path) { const hash = createHash('sha256'); for await (const chunk of createReadStream(path)) hash.update(chunk); return hash.digest('hex'); }
 async function hashes(folder) {
   const out = [];

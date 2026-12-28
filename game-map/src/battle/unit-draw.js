@@ -24,6 +24,8 @@ export const unitDraw = { wrecks: true, enemies: true, rest: true, resting: 0, h
 export const lies = ({ crashed, age, holdDur }) => crashed && age < holdDur - 1.1;
 /** 그림자의 도형(unit-shades.js)은 꼭짓점을 한 번에 0.4m까지 옮겨 맞춘 것이라 기체의 상자를 조금 벗어날 수 있다. 지울 자리를 그만큼 넓힌다(m). */
 const loose = .4;
+/** 멈춘 잔해가 화면 밖에 있는지 볼 때 공을 사방으로 넓히는 여유(m, 넷째 값). 화면에 들기 전에 제 단계로 바뀐다. */
+const margin = new Float64Array([0, 0, 0, 4]);
 
 /** `rows` 는 모든 기종의 사본 수, `among` 은 사본을 세우는 무리, `burning` 은 부서진 적의 목록, `land(x, z, y)` 는 땅의 높이다. */
 export function openUnitDraw({ rows, among, burning, land, lifetime }) {
@@ -66,7 +68,7 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       root.traverse(object => { if (object.isMesh && !drawn.has(object) && !object.userData.lodOutgoing && !object.userData.isHitProxy && object.parent !== hpGroup) extras.push(object); });
       spares ??= sparesOf(own, { bones, links, balls }, extras);
       Object.assign(root, { still: false, grouped: false, unseen: false, lies: false, extras: extras.map(() => nothing) });
-      return { copy, root, hpGroup, turret: turretGrp, wheel: wheels?.[0], bones: own, lead: copy.twinOf(lead.mesh), parts, extras, held: placeRoom(), place: placeOf(own), calm: 0, row: taken++, state: alone, burnt: false, shown: false, laid: false, fresh: false, spot: new Float64Array(6) };
+      return copy.drawn = { copy, root, hpGroup, over: spares.over, turret: turretGrp, wheel: wheels?.[0], bones: own, lead: copy.twinOf(lead.mesh), parts, extras, held: placeRoom(), place: placeOf(own), calm: 0, row: taken++, state: alone, burnt: false, shown: false, laid: false, fresh: false, spot: new Float64Array(6) };
     });
     const kind = { units, live, wreck, piles, lists: [...live.flat(), ...wreck.flat()], balls, ...spares, bar, line: shade.write(spec.id, copies[0].made, units[0].bones), busy: false };
     kinds.push(kind);
@@ -173,6 +175,10 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
     group, join, kinds, table, bars: bars.mesh, shades: shade,
     /** 모든 기종을 담은 뒤에 부른다. 잔해를 한 번에 그리는 메시를 짓고, 로딩에서 그려 볼 것을 준다. */
     together: heap.join,
+    /** 단계를 고르기 전에 이번 장의 카메라를 받는다. `apart` 보다 먼저 부른다. */
+    aim(camera) { camera.updateMatrixWorld(); eye.take(camera); },
+    /** 그림자까지 사본에 맡기고 멈춘 잔해가 묶지 않는 부품까지 통째로 화면에서 여유 밖에 있는지. 이번 걸음에 움직였으면 거짓이다. 건물에 가렸는지는 보지 않는다. */
+    apart({ drawn: unit }) { return unit.laid && samePlace(unit, false) && !unitInSight(unit, eye, unit.over, margin); },
     /** 사본의 행렬을 모두 맞춘 뒤, 그릴 목록을 만들기 전에 부른다. `shadows` 는 움직이는 전투 물체의 그림자(shadow.js), `now` 는 전투의 시계(초)다. */
     arrange(camera, shadows, now = 0) {
       // 묶지 않을 때는 아무 일도 하지 않는다. 끈 다음 장에 한 번만 원래 물체로 되돌린다.

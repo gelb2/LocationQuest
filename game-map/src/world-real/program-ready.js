@@ -41,11 +41,11 @@ export function programHold(renderer) {
   };
 }
 
-/** 같은 셰이더를 쓰는 물체는 이 이름이 같다. */
+/** 같은 셰이더를 쓰는 물체는 이 이름이 같다. 원에 걸치는지(`ringed`, stage-paint.js)와 돌려 쓰는 조각인지(`cutSlot`, cover-split.js)에 따라 함께 엮는 재질이 달라 이름도 가른다. */
 export function shaderKind(mesh) {
-  const { attributes } = mesh.geometry, materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  const { attributes, userData: { cutSlot } } = mesh.geometry, materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
   return [materials.map(material => material.id).join('+'), mesh.type, Boolean(mesh.isInstancedMesh), Boolean(mesh.instanceColor),
-    mesh.castShadow, mesh.receiveShadow, Object.keys(attributes).sort().join('+'), attributes.color?.itemSize].join('/');
+    mesh.castShadow, mesh.receiveShadow, Object.keys(attributes).sort().join('+'), attributes.color?.itemSize, Boolean(mesh.userData.ringed), Boolean(cutSlot)].join('/');
 }
 
 /** 거리에 들 때 만들 모형이 아직 없는 소품. 이대로 엮으면 위치와 법선이 없는 셰이더가 나오고, 모형이 서면 쓰지 않는다. */
