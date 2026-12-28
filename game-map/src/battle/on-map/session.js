@@ -28,11 +28,15 @@ export function battleSession({ renderer, world, tiles, models, prepare, signal,
     leave() { try { now.dispose(); } finally { now = undefined; } },
     /** 전투를 내려놓고 첫 화면으로 간다. 공용 지도를 처음대로 돌리고 무너진 건물의 목록만 따로 둔다. 다시 짓는 조각이 있으면 참이다. */
     mend: clear,
-    /** 투입을 준비한다. 이어서 투입하면 떼어 둔 목록대로 다시 무너뜨리고, 처음부터면(`fresh`) 온전한 지도에서 시작한다. */
+    /** 투입을 준비한다. 이어서 투입하면 떼어 둔 목록대로 다시 무너뜨린다. 처음부터면 앞서 되살린 흔적을 거두고, 다시 짓는 조각이 있는지 알린다. */
     recall(fresh) {
-      if (now || lent || fresh || !left) return;
-      lent = true;
-      prepared.recall(left);
+      if (now || !left) return false;
+      if (fresh) return lent && clear();
+      if (!lent) {
+        lent = true;
+        prepared.recall(left);
+      }
+      return false;
     },
     /** 준비한 투입을 그만뒀거나, 앞서 거두다 실패했다. 지도에 남은 잔해가 있으면 거두고 참을 준다. 목록은 다음 투입까지 남는다. */
     giveUp() {

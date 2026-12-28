@@ -5,6 +5,10 @@ import test from 'node:test';
 import { Vector3 } from 'three';
 import { returnToExplore } from './battle/on-map/leave.js';
 import { battleSession } from './battle/on-map/session.js';
+import { battleStarts } from './battle/on-map/starts.js';
+import { battleStage } from './battle/on-map/stage.js';
+
+globalThis.document ??= Object.assign(new EventTarget(), { hidden: false });
 
 /** 만들어 둔 전투. `map.ruins` 는 지금 공용 지도에 무너져 있는 건물이다. */
 function made() {
@@ -12,6 +16,7 @@ function made() {
   const session = battleSession({ lifetime: { defer() {} } });
   session.keep({
     dispose() { log.push('내려놓음'); },
+    position() {}, deploy() {},
     mend() { const { ruins } = map; map.ruins = []; log.push('거둠'); return { ruins, rebuilt: ruins.length > 0 }; },
     recall(ruins) { map.ruins = ruins; log.push('되살림'); },
   });
@@ -70,6 +75,47 @@ test('투입을 그만두면 되살린 것을 다시 거두고, 목록은 다음
   assert.deepEqual(map.ruins, []);
   session.recall(false);
   assert.deepEqual(map.ruins, ['가']);
+});
+
+test('작전 화면에서 선택한 파괴 상태로 출발지를 짓고, 투입할 때 같은 파괴 목록을 다시 적용하지 않는다', async () => {
+  const { map, session, log } = made();
+  session.enter();
+  map.ruins = ['가'];
+  session.leave();
+  session.mend();
+
+  const stand = [], staged = [], rebuilt = [];
+  const world = {
+    prepareBattle(at) { stand.push([at, [...map.ruins]]); },
+    releaseBattleView() {},
+  };
+  const flight = { aim: () => [], dropAim() {} };
+  const rebuiltTile = () => rebuilt.push([...map.ruins]);
+  const spots = {
+    point([x, z], into) { return into.set(x, 0, z); },
+    planned: () => ({ at: [1, 2] }),
+  };
+  const warmth = {
+    covered: () => 'panel', behind: work => work(),
+    staged() { staged.push([...map.ruins]); },
+  };
+  const shared = { world, flight, spots, warmth, session, cameras: { state: {} }, tiles: { battleReady: true },
+    hold: work => work(), lifetime: { defer() {} }, gate: {}, rebuilt: rebuiltTile };
+  const starts = battleStarts(shared), stage = battleStage({ ...shared, starts });
+
+  await starts.preview([1, 2]);
+  await stage.to(undefined, () => {}, { fresh: false });
+  assert.deepEqual(log, ['내려놓음', '거둠', '되살림']);
+  assert.deepEqual(stand, [[[1, 2], ['가']], [[1, 2], ['가']]]);
+  assert.deepEqual(staged, [['가'], ['가']]);
+
+  await starts.preview([1, 2], undefined, true);
+  assert.deepEqual(stand.at(-1), [[1, 2], []], '같은 자리에서 처음부터를 골라도 온전한 조각을 먼저 짓는다');
+  assert.deepEqual(rebuilt, [[]], '첫 화면용 그림은 복구 전에 준비한 것을 버린다');
+  await starts.preview([1, 2]);
+  starts.clear();
+  assert.equal(session.giveUp(), true, '작전 화면을 닫으면 지도에서 잔해를 다시 거둔다');
+  assert.deepEqual(map.ruins, []);
 });
 
 test('부서진 지도로 준비한 첫 그림은 버리고, 다시 지은 조각이 선 뒤에 한 번 더 준비한다', async () => {
