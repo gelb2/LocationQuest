@@ -39,7 +39,7 @@ export function wireDecks(renderer, world) {
   }
   function wear(b) { const key = wornKey(b), mark = worn.get(key); if (mark && b.state === 'intact') Object.assign(b, mark); worn.delete(key); }
   // 끊긴 상판의 조각은 조건표의 '무너지는 다리 상판' 줄을 읽는 재질을 쓴다.
-  const mats = Object.assign(Object.create(world.mats ?? null), { deck: world.mats?.fallenDeck, span: world.mats?.fallenSpan, footway: world.mats?.fallenFootway });
+  const mats = Object.assign(Object.create(world.mats ?? null), { deck: world.mats?.fallenDeck, span: world.mats?.fallenSpan, footway: world.mats?.fallenFootway, darkMetal: world.mats?.fallenMetal });
   const strips = wireStrips({ mats, lost: half => fall.lift(half) }), picture = deckPicture(mats, strips), fall = deckFall(strips), piers = standingPiers(), halts = wireHalts(() => field.shade());
   const walks = walkingPiers(piers);
   pierRam(walks);

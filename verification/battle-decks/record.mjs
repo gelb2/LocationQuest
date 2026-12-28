@@ -26,6 +26,8 @@ const rectangle = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1], [
 const road = (x0, z0, x1, z1, line) => ({ ring: rectangle(x0, z0, x1, z1), holes: [], role: 'service', widthM: Math.min(x1 - x0, z1 - z0), centerlines: [line] });
 const manifest = { bounds: [0, 0, 0, 0], originWgs84: [127, 37] };
 const mats = Object.fromEntries(['bridge', 'span', 'spanMetal', 'deck', 'footway', 'fallenDeck', 'fallenSpan', 'fallenFootway', 'darkMetal', 'laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, new T.MeshBasicMaterial({ name })]));
+// 끊긴 난간과 징검돌은 색이 같은 재질을 따로 쓴다. 기록에는 재질의 이름이 들어가므로 원래 이름으로 적는다.
+Object.assign(mats, { fallenMetal: mats.darkMetal, stone: mats.bridge });
 
 /** 물을 건너는 다리 하나(자료에 두 번 들어 있다), 한강 다리 하나, 돌다리 하나, 땅 위 육교 하나. */
 function crossings() {
