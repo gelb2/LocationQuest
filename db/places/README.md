@@ -2,7 +2,7 @@
 
 [안내](../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../PRD.md) · 정본: [코스 작성](../../QUEST-COURSE-CANON.md#코스-정책) · [장소 데이터](../../PLACE-DATA-CANON.md#공개-자료로-만든-장소의-출처)
 
-이 폴더는 코스 17개의 장소 파일과, 그 파일·성공 화면의 이야기·코스 지도 그림을 공개 자료에서 만드는 명령을 담는다. 원천 자료 65개는 기준 폴더의 `game-map/.terrain-cache/public-data/world2/`에 두고 이름·출처·해시를 [sources.csv](sources.csv)에 적는다. 규칙(15m 확인, 뺄 시설, 거리, 제한 시간)은 [코스 정책](../../QUEST-COURSE-CANON.md#코스-정책)에, 작업 순서는 [코스 만들기 스킬](../../.agents/skills/build-locationquest-course/SKILL.md)과 [코스 등록 스킬](../../.agents/skills/register-locationquest-course/SKILL.md)에 있다.
+공개 자료로 17개 코스의 장소 파일, 성공 화면의 이야기, 지도 그림을 만든다. 원천 자료 65개는 기준 폴더의 `game-map/.terrain-cache/public-data/world2/`에 두고 이름·출처·해시를 [sources.csv](sources.csv)에 적는다. 규칙(15m 확인, 뺄 시설, 거리, 제한 시간)은 [코스 정책](../../QUEST-COURSE-CANON.md#코스-정책)에, 작업 순서는 [코스 만들기 스킬](../../.agents/skills/build-locationquest-course/SKILL.md)과 [코스 등록 스킬](../../.agents/skills/register-locationquest-course/SKILL.md)에 있다.
 
 | 파일 | 내용 |
 | --- | --- |
@@ -130,7 +130,7 @@ flowchart TD
 | OSM `way`·`node`·`relation` | 24 | 0~1.1m | 같은 번호의 OSM 도형. 경안천 한 바퀴의 파발교·송정교는 OSM 길이 아니라 같은 이름의 광주시 교량 도형 안이다 |
 | 문화유산 `heritage/…` | 1 | 2.1m | 곤지암 바위. OSM 필지 도형의 가운데. 국가유산청 좌표는 저장본이 없다 |
 
-근거가 비어 있거나 저장본으로 확인하지 못한 곳은 다음과 같다. 지어서 채우지 않았다.
+근거는 장소 표·코스 파일·원천 자료에서 확인한다. 저장본에 근거가 없는 곳은 이야기가 비어 있다.
 
 - `landmarks.csv`에 근거 열이 빈 행은 없다.
 - 경안천 한 바퀴 8곳과 남한산성 성문 걷기 7곳은 `landmarks.csv`에 행이 없다. 근거는 코스 파일의 공개 사유 한 줄(`공개 지도 좌표로 등록`, `건물 외곽이 중심에서 11m 안`)뿐이다. OSM 도형까지 거리는 위 표대로 잴 수 있다.
