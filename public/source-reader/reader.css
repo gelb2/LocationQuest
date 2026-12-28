@@ -1,0 +1,75 @@
+.lq-source-reader {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  width: min(52rem, calc(100% - 2rem));
+  max-width: none;
+  height: min(46rem, calc(100% - 2rem));
+  max-height: none;
+  margin: auto;
+  border: 1px solid #395056;
+  border-radius: 6px;
+  padding: 0;
+  background: #111a1d;
+  color: #eef2ee;
+  font: 16px/1.5 system-ui, sans-serif;
+  color-scheme: dark;
+  text-align: start;
+}
+.lq-source-reader:not([open]), .lq-source-reader [hidden] { display: none }
+.lq-source-reader::backdrop { background: #080e10c9 }
+.lq-source-reader > header,
+.lq-source-reader > footer {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+}
+.lq-source-reader > header {
+  flex-wrap: nowrap;
+  padding-block-start: max(10px, env(safe-area-inset-top));
+  border-bottom: 1px solid #26343a;
+}
+.lq-source-reader h2 {
+  display: block;
+  overflow: hidden;
+  margin: 0;
+  font-size: clamp(1rem, 3vw, 1.3rem);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lq-source-reader > section { min-height: 0; overflow: auto }
+.lq-source-reader .source-details { padding: 8px 18px 16px; overflow-wrap: anywhere }
+.lq-source-reader .source-details p { margin: .6rem 0 }
+.lq-source-reader .source-preview { height: 100%; background: #fff }
+.lq-source-reader > footer {
+  margin: 0;
+  padding-block-end: max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid #26343a;
+  font-size: inherit;
+}
+.lq-source-reader footer > div:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px }
+.lq-source-reader :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 4px 12px;
+  border: 1px solid #395056;
+  border-radius: 3px;
+  background: #19272a;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.lq-source-reader :is(a,button):focus-visible { outline: 2px solid #fac84d; outline-offset: 2px }
+.lq-source-reader :is(a,button):hover { border-color: #fac84d }
+.lq-source-reader button:disabled { opacity: .52; cursor: default }
+.lq-source-reader .source-status { margin: 0 16px 8px }
+.lq-source-reader .source-status:empty { margin: 0 }
+.lq-source-reader input { margin: 4px 16px 8px; min-width: 0; font: inherit }
+.district-source-action { margin: .35rem 0 0; padding: .35rem .6rem; font: inherit; color: inherit; background: transparent; border: 1px solid #395056; border-radius: 3px; cursor: pointer }
+@media (max-width: 40rem), (max-height: 36rem) {
+  .lq-source-reader { width: 100%; height: 100%; border-radius: 0 }
+}

@@ -148,6 +148,9 @@ pub fn plain(status: StatusCode) -> Response<Vec<u8>> {
 
 pub fn respond(root: &Path, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
     let path = request.uri().path();
+    if decoded(path).as_deref() == Some("/seoul-events/reader-index.json") {
+        return plain(StatusCode::NOT_FOUND);
+    }
     if request.method() == Method::POST && matches!(path, "/api/visits" | "/api/failures") {
         return plain(StatusCode::NO_CONTENT);
     }

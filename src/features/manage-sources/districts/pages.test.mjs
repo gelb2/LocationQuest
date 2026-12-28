@@ -14,14 +14,15 @@ test('네 언어의 첫 화면과 25개 구, 지도 목록, 사이트맵을 만�
   for (const tongue of tongues) for (const [path, text] of files) if (path.startsWith(`/${tongue}/`)) {
     assert.match(text, new RegExp(`<html lang="${tongue}">`, 'u'), path);
     assert.equal(text.match(/rel="alternate" hreflang/gu).length, 5, path);
-    assert.doesNotMatch(text, /undefined|NaN|\{[A-Z]+\}/u, path);
+    assert.match(text, /<script type="module" src="\/source-reader\/district\.mjs"><\/script>/u, path);
+    assert.doesNotMatch(text, /undefined|NaN|\{[A-Z]+\}|<footer>/u, path);
   }
 });
 
 test('바깥에서 온 글이 화면의 태그나 스크립트가 되지 않는다', () => {
   const files = make([event]);
   assert.match(files.get('/ko/seoul/jongno.html'), /&lt;빛&gt;축제/u);
-  assert.equal(files.get('/en/seoul/jongno.html').match(/<\/script>/gu).length, 2);
+  assert.equal(files.get('/en/seoul/jongno.html').match(/<\/script>/gu).length, 3);
 });
 
 test('좌표가 없는 행사는 화면에만 싣고 지도에는 찍지 않는다', () => {

@@ -1,5 +1,5 @@
 // 정본: [지도의 서울 행사](../../../../design/UI-CANON.md#지도의-서울-행사)
-import { language, relabel, say, written } from '../../shared/copy/index.js';
+import { language, say, written } from '../../shared/copy/index.js';
 import { boxOf } from '../../../../game-mode/src/landscape.js';
 import { koreanDay, openEvents } from '../../shared/seoul-events.js';
 import { clearSpot, placeBeside } from './beside.js';
@@ -9,6 +9,12 @@ import { drawings, markOf, marksAround } from './marks.js';
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
 const inTongue = text => typeof text === 'string' ? text : text?.[language()] ?? text?.ko;
 const nameOf = entry => inTongue(entry.title ?? entry.name);
+const readerPath = '/source-reader/reader.mjs';
+let reader, directory;
+const getReader = () => reader ??= import(/* @vite-ignore */ readerPath).catch(() => { reader = undefined; });
+const getDirectory = () => directory ??= fetch('/seoul-events/reader-directory.json')
+  .then(response => response.ok ? response.json() : undefined)
+  .catch(() => { directory = undefined; });
 
 /**
  * 서울의 행사와 가 볼 곳을 지도에 마크로 세우고, 장소 판의 장소 목록 아래에 가까운 차례로 싣는다. 지도는 넘겨받은 함수로만 움직인다. 첫 화면은 막 안에서 목록을 받아 둔다.
@@ -22,12 +28,9 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
   const all = written(make('a', 'near-all'), at => { at.textContent = say('서울 25개 구 행사와 가 볼 곳'); at.href = `/${language()}/seoul`; });
   let settling = new AbortController(), found = { events: [], places: [] }, chosen, pending, drawn = '', stood = [], middle;
   let asked = home && new URLSearchParams(location.search).get('event'), requested = false, attached;
-  // 장소 목록을 내리기 전에도 서울 전체를 여는 길과 자료 날짜가 보이게 한다.
   const access = make('div', 'near-access');
-  const dated = text('small', 'near-dated', () => Number.isFinite(Date.parse(found.received))
-    ? say('{DAY} 자료', { DAY: spanText({ start: found.received, end: found.received }, language()) }) : '');
-  access.hidden = box.hidden = dated.hidden = true;
-  access.append(all, dated); picker.insertBefore(access, picker.firstElementChild);
+  access.hidden = box.hidden = true;
+  access.append(all); picker.insertBefore(access, picker.firstElementChild);
   box.append(head, rows, none, more, spots); after.after(box);
   const ready = () => host.dataset.mode && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready();
   // 광주에서 연 2D도 중심이 서울 조각에 닿으면 같은 목록을 받는다.
@@ -46,11 +49,22 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
       label.replaceChildren(nameOf(entry), ...lines.map(line => line.filter(Boolean).join(' · ')).filter(Boolean).map(line => Object.assign(document.createElement('small'), { textContent: line })));
     }));
     button.addEventListener('click', () => open(entry, at));
-    // 전통시장처럼 누리집이 없는 곳에는 안내 단추를 달지 않는다.
-    if (!on || !entry.link) return [button];
-    const link = written(make('a', 'near-link'), label => { label.textContent = say(entry.start ? '주최 쪽 안내' : '장소 안내'); label.href = inTongue(entry.link); });
-    link.target = '_blank'; link.rel = 'noopener nofollow';
-    return [button, link];
+    if (!on) return [button];
+    const trigger = text('button', 'near-link', () => say('원문 안내'));
+    trigger.type = 'button';
+    trigger.addEventListener('focus', getReader, { once: true });
+    trigger.addEventListener('click', async () => {
+      const module = await getReader();
+      if (!module) return;
+      const places = module.inApp(location) ? await getDirectory() : undefined;
+      if (!trigger.isConnected || chosen?.entry !== entry) return;
+      module.showSource({
+        id: entry.id, district: entry.district ?? places?.districts?.[entry.id], lang: language(), origin: places?.origin,
+        title: nameOf(entry), original: inTongue(entry.link),
+        details: [...button.querySelectorAll('small')].map(line => line.textContent),
+      }, trigger);
+    });
+    return [button, trigger];
   }
   function draw() {
     const here = map.looking(), kept = list => chosen && list.includes(chosen.entry) ? chosen : undefined;
@@ -111,7 +125,6 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
     requested = true;
     book().arrived.then(answer => {
       found = answer;
-      relabel(access); dated.hidden = !dated.textContent;
       look();
     });
   }

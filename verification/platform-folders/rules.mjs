@@ -15,6 +15,7 @@ export const platforms = {
 };
 /** 다른 폴더에 있어도 되는 파일과 그 이유. 없어졌거나 걸리지 않게 된 줄이 남으면 실패한다. */
 export const kept = {
+  'tauri/apple/SourceReader.mm': '맥과 아이폰·아이패드가 같은 WebKit 원문 창을 쓴다. 타우리 공용 빌드가 이 파일을 부른다.',
   'game-mode/tools/unit-factory/mask.swift': '앱이 아니라 맥에서 유닛 그림의 바탕을 오려 내는 명령줄 도구다. 모형 제작기가 부른다.',
   'verification/battle-ruins/phone.mjs': '건물 잔해 작업이 쓰는 갤럭시 측정이다. 그 작업이 합쳐지면 android/tools/ 로 옮기고 이 줄을 지운다.',
   'verification/platform-folders/rules.mjs': '이 검사가 찾는 낱말이 들어 있다.',
