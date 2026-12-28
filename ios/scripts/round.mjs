@@ -126,7 +126,7 @@ async function round(name, value) {
     const webAt = which => onDesk ? join(appOf(which), 'Contents/Resources/web') : join(web(trial), which);
     for (const which of [base, build].filter(Boolean)) { const from = join(webAt(which), 'source.json'); notes.source[which] = existsSync(from) ? JSON.parse(readFileSync(from)) : null; }
     notes.app = { executable: await sha(onDesk ? join(appOf(build), 'Contents/MacOS', main) : join(built('simulator', trial), trial.target)) };
-    for (const which of [base, build].filter(Boolean)) { const code = join(webAt(which), 'game-map/assets'), sum = createHash('sha256'); for (const each of readdirSync(code).filter(file => /\.(?:js|css)$/.test(file)).sort()) sum.update(each + ' ' + await sha(join(code, each)) + '\n'); notes.app[which] = sum.digest('hex'); }
+    for (const which of [base, build].filter(Boolean)) notes.app[which] = await printOf(onDesk ? plainCode(webAt(which)) : packedCode(web(trial), which));
     // 미리 보기: 짧은 바퀴를 Metal 로 기록해 그림 크기, FPS 표시, 스크립트 속도, 그린 곳을 본다.
     const look = await traced('gpu', 'look', build, { rounds: 1, escort: 0 }, 40); loops.push(...(readLoops(look.files) ?? []));
     const why = reasons(id, { machine: notes.machine = machine(), loopMs: loops[0] ?? Infinity, picture: look.report.picture, meter: plain(look.report)[0]?.done.meter, renderer: rendererOf({ soft: 0, gpuProcess: 1 }, lit(look) ? look.chip : undefined) });
@@ -147,6 +147,36 @@ async function round(name, value) {
 }
 /** 앱이 적은 줄에서 시작할 때 돈 셈의 ms 를 읽는다. */
 function readLoops(files) { try { return [...readFileSync(files.app, 'utf8').matchAll(/\\?"loopMs\\?":([\d.]+)/g)].map(([, ms]) => Number(ms)); } catch { return undefined; } }
+/** 폴더째 담은 판(맥 앱)의 스크립트와 스타일: [이름, 자리]. */
+export function plainCode(folder) {
+  const code = join(folder, 'game-map/assets');
+  if (!existsSync(code)) throw new Refused('판의 스크립트 폴더가 없음 ' + code);
+  return readdirSync(code).filter(file => /\.(?:js|css)$/.test(file)).map(file => [file, join(code, file)]);
+}
+/** 여러 판을 한 묶음에 담은 시험판(pack.mjs)의 스크립트와 스타일: [이름, 자리]. 판의 표에서 주소를 찾아, 내용으로 이름 지은 파일에 잇는다. */
+export function packedCode(folder, which) {
+  const told = path => { if (!existsSync(path)) throw new Refused('묶음에 자료가 없음 ' + path); return JSON.parse(readFileSync(path, 'utf8')); };
+  if (!told(join(folder, 'builds.json')).includes(which)) throw new Refused('묶음에 담지 않은 판 ' + which);
+  return Object.entries(told(join(folder, 'builds', which + '.json'))).flatMap(([at, file]) => {
+    const [, name, kind] = /^\/game-map\/assets\/([^/]+(\.(?:js|css)))$/.exec(at) ?? [];
+    if (!name) return [];
+    if (!/^[0-9a-f]{24}\.\w+$/.test(file) || !file.endsWith(kind)) throw new Refused(`판 ${which}의 표가 잘못된 파일을 가리킴 ${at} → ${file}`);
+    const path = join(folder, 'files', file);
+    if (!existsSync(path)) throw new Refused(`판 ${which}의 파일이 묶음에 없음 ${at} → ${file}`);
+    return [[name, path, file.slice(0, 24)]];
+  });
+}
+/** 스크립트와 스타일의 이름과 내용으로 낸 판의 지문. 담은 꼴이 달라도 이름과 내용이 같으면 같다. 이름에 적힌 해시(`named`)가 있으면 내용과 맞는지도 본다. */
+export async function printOf(files) {
+  if (!files.length) throw new Refused('판에 스크립트와 스타일이 하나도 없음');
+  const found = new Map(files.map(([name, path, named]) => [name, { path, named }])), sum = createHash('sha256');
+  for (const name of [...found.keys()].sort()) {
+    const { path, named } = found.get(name), own = await sha(path);
+    if (named && !own.startsWith(named)) throw new Refused(`묶음의 파일이 제 이름과 내용이 다름 ${name} → ${path}`);
+    sum.update(name + ' ' + own + '\n');
+  }
+  return sum.digest('hex');
+}
 async function sha(path) { const hash = createHash('sha256'); for await (const chunk of createReadStream(path)) hash.update(chunk); return hash.digest('hex'); }
 async function hashes(folder) {
   const out = [];

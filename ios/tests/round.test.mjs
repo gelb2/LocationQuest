@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { Script } from 'node:vm';
 import { pageScript } from '../../tauri/scripts/mac-app.mjs';
-import { busyWith, dry, othersOn, reasons } from '../scripts/round.mjs';
+import { gather } from '../scripts/pack.mjs';
+import { busyWith, dry, othersOn, packedCode, plainCode, printOf, reasons } from '../scripts/round.mjs';
 import { chipOf, costsOf, countsOf, covered, lapValue, mixing, ourChip, perFrame, redrawMain, redrawTook, rendererOf, samplesOf, sectionsOf, shadesOf, spanOf, weighed, windowsOf } from '../scripts/scaled.mjs';
 import { command } from '../scripts/trace.mjs';
 
@@ -57,6 +61,47 @@ test('돌고 있는 무거운 일과 켜진 다른 시뮬레이터를 찾는다'
   assert.deepEqual(busyWith(list, []).map(each => each.split(' ')[0]), ['10', '12']);
   assert.deepEqual(busyWith(list, [10, 12]), []);
   assert.deepEqual(othersOn({ a: [{ name: 'iPhone Air', udid: 'x', state: 'Booted' }, { name: 'iPad', udid: 'y', state: 'Booted' }, { name: 'iPhone 17', udid: 'z', state: 'Shutdown' }] }, 'x'), ['iPad']);
+});
+/** 빌드 폴더 여러 벌과, 그것을 pack.mjs 의 `gather` 로 한데 묶은 폴더. */
+function packed(t, builds) {
+  const home = mkdtempSync(join(tmpdir(), 'round-')), web = join(home, 'web'), folders = {};
+  t.after(() => rmSync(home, { recursive: true }));
+  mkdirSync(join(web, 'files'), { recursive: true }); mkdirSync(join(web, 'builds'));
+  for (const [name, files] of Object.entries(builds)) {
+    folders[name] = join(home, name);
+    for (const [at, text] of Object.entries(files)) { const path = join(folders[name], at); mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, text); }
+  }
+  const lists = gather(folders, () => true, (at, from, file, size, text) => writeFileSync(join(web, 'files', file), text ?? readFileSync(from)));
+  const tell = (name, list) => writeFileSync(join(web, 'builds', name + '.json'), JSON.stringify(list));
+  for (const [name, list] of Object.entries(lists)) tell(name, list);
+  writeFileSync(join(web, 'builds.json'), JSON.stringify(Object.keys(lists)));
+  return { web, folders, lists, tell };
+}
+const code = 'game-map/assets/', older = { [code + 'main-B1.js']: 'let a = 1;', [code + 'copy-C1.js']: 'let a = 1;', [code + 'look-A1.css']: 'b{}', [code + 'wall.webp']: '그림', [code + 'deep/part.js']: '깊은 것', 'game-map/index.html': '첫 장', 'game-mode/assets/side.js': '딴 자리' };
+test('한 앱에 묶은 두 판의 지문은 맥 폴더에서 낸 것과 같고, 내용이 같아 한 벌만 담은 파일도 이름마다 센다', async t => {
+  const newer = { ...older, [code + 'main-B1.js']: 'let a = 2;' }, { web, folders, lists } = packed(t, { h5: older, y70: newer }), prints = {};
+  assert.equal(lists.h5['/' + code + 'main-B1.js'], lists.h5['/' + code + 'copy-C1.js']);
+  for (const which of ['h5', 'y70']) {
+    const files = packedCode(web, which);
+    assert.deepEqual(files.map(([name]) => name).sort(), ['copy-C1.js', 'look-A1.css', 'main-B1.js'], '그림, 안쪽 폴더, 다른 자리의 파일은 세지 않는다');
+    prints[which] = await printOf(files);
+    assert.equal(prints[which], await printOf(plainCode(folders[which])));
+    assert.equal(await printOf([...files].reverse()), prints[which], '표에 적힌 차례와 관계없다');
+  }
+  assert.notEqual(prints.h5, prints.y70);
+  const hash = text => createHash('sha256').update(text).digest('hex');
+  assert.equal(prints.h5, hash(['copy-C1.js ' + hash('let a = 1;'), 'look-A1.css ' + hash('b{}'), 'main-B1.js ' + hash('let a = 1;')].map(line => line + '\n').join('')), '적는 꼴은 전과 같다');
+});
+test('담지 않은 판, 없는 표와 파일, 잘못된 자리, 내용이 다른 파일은 까닭을 적고 재지 않는다', async t => {
+  const { web, lists, tell } = packed(t, { h5: older }), main = '/' + code + 'main-B1.js', file = lists.h5[main];
+  assert.throws(() => packedCode(web, 'y70'), /담지 않은 판 y70/);
+  for (const wrong of ['../../secret.js', file.replace('.js', '.css'), 'main-B1.js']) { tell('h5', { ...lists.h5, [main]: wrong }); assert.throws(() => packedCode(web, 'h5'), /잘못된 파일을 가리킴/, wrong); }
+  tell('h5', { ...lists.h5, [main]: '0'.repeat(24) + '.js' }); assert.throws(() => packedCode(web, 'h5'), /파일이 묶음에 없음/);
+  tell('h5', { '/game-map/index.html': lists.h5['/game-map/index.html'] }); await assert.rejects(printOf(packedCode(web, 'h5')), /하나도 없음/);
+  tell('h5', lists.h5); writeFileSync(join(web, 'files', file), '바뀐 글'); await assert.rejects(printOf(packedCode(web, 'h5')), /이름과 내용이 다름/);
+  rmSync(join(web, 'builds/h5.json')); assert.throws(() => packedCode(web, 'h5'), /자료가 없음.*h5\.json/);
+  rmSync(join(web, 'builds.json')); assert.throws(() => packedCode(web, 'h5'), /자료가 없음.*builds\.json/);
+  assert.throws(() => plainCode(web), /스크립트 폴더가 없음/);
 });
 test('메모리 기록에는 Leaks 를 함께 붙인다', () => assert.match(command({ kind: 'memory', seconds: 4, out: 'a', ids }).join(' '), /--template Allocations --instrument Leaks/));
 test('도심의 물만 장면에 없다고 적고, 한강 옆이거나 한 회차라도 물이 있으면 재지 않은 것으로 둔다', () => {
