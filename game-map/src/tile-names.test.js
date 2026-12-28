@@ -2,7 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { getEventListeners } from 'node:events';
 import { loadTile, loadTileIndex, tileLayers, tileNames } from './mapped/load-tiles.js';
+import { tileRequest } from './world-real/tile-request.js';
 import { fetchTileInputs } from './world-real/tile-stream.js';
 
 const base = 'https://map.test/', digest = text => createHash('sha256').update(text).digest('hex');
@@ -90,3 +92,66 @@ test('이미 연 조각은 받을 때의 이름을 이어 쓰고, 격자가 다�
   await assert.rejects(map.names('0_0', entry => loadTile(base, { tiles: { '0_0': entry } }, '0_0', { fetcher: site.fetcher })), { status: 404 });
   assert.equal(map.index.tiles['0_0'], before);
 });
+
+test('옛 이름의 한 층이 404면 남은 전송과 압축본을 정리한 뒤 새 목록으로 받는다', { timeout: 5000 }, async t => {
+  const old = server(release('옛')), fresh = release('새');
+  const index = await loadTileIndex(base, { fetcher: old.fetcher });
+  const map = new AbortController(), { id, controller } = loading('0_0');
+  const packedLayers = new Map([['옛 압축본', new Uint8Array()]]);
+  const oldAttempts = new Set(), newAttempts = new Set();
+  const shelf = {
+    fetch(url, { signal }) {
+      const path = url.slice(base.length).replace(/\.gz$/, '');
+      if (fresh.has(path)) {
+        newAttempts.add(signal);
+        return new Response(fresh.get(path));
+      }
+      oldAttempts.add(signal);
+      if (path.startsWith(`tiles/${id}/street-`)) return new Response(null, { status: 404 });
+      return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+    },
+  };
+  const readIndex = t.mock.method(globalThis, 'fetch', async (url, options) => {
+    assert.equal(url, base + 'tiles/index.json');
+    assert.equal(options.cache, 'no-cache');
+    assert.equal(options.signal, map.signal);
+    assert.equal(oldAttempts.size, 1);
+    assert.ok([...oldAttempts][0].aborted);
+    assert.equal(packedLayers.size, 0);
+    return new Response(fresh.get('tiles/index.json'));
+  });
+
+  const request = tileRequest(base, index, { signal: map.signal, shelf, unpack: ({ packed }) => packed });
+  const { entry, bytes } = await request({ id, controller, packedLayers });
+  assert.equal(readIndex.mock.callCount(), 1);
+  assert.equal(newAttempts.size, 1);
+  assert.equal([...newAttempts][0].aborted, false);
+  assert.equal(entry, index.tiles[id]);
+  assert.match(text(bytes.street), /새/);
+  assert.equal(packedLayers.size, tileLayers.length);
+  for (const signal of [map.signal, controller.signal]) assert.deepEqual(getEventListeners(signal, 'abort'), []);
+});
+
+for (const owner of ['지도', '조각']) {
+  test(`${owner}에서 닫기 신호가 오면 받던 층을 끊고 취소 감시를 해제한다`, { timeout: 5000 }, async () => {
+    const site = server(release('옛'));
+    const index = await loadTileIndex(base, { fetcher: site.fetcher });
+    const map = new AbortController(), { id, controller } = loading('0_0');
+    const packedLayers = new Map([['받아 둔 층', new Uint8Array()]]);
+    const attempts = new Set();
+    const shelf = {
+      fetch(_url, { signal }) {
+        attempts.add(signal);
+        return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+      },
+    };
+    const request = tileRequest(base, index, { signal: map.signal, shelf });
+    const pending = request({ id, controller, packedLayers });
+    assert.equal(attempts.size, 1);
+    (owner === '지도' ? map : controller).abort();
+    await assert.rejects(pending, { name: 'AbortError' });
+    assert.ok([...attempts][0].aborted);
+    assert.equal(packedLayers.size, 0);
+    for (const signal of [map.signal, controller.signal]) assert.deepEqual(getEventListeners(signal, 'abort'), []);
+  });
+}

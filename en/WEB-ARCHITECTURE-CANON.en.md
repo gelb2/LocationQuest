@@ -168,6 +168,7 @@ The map screen and the connected map are split into one file per task. Use the t
 
 | Task | Old name | File now | Name now |
 | --- | --- | --- | --- |
+| Looking up tile file names, fetching layers, and canceling transfers | `requestNamed`, `requestLayers` | [`world-real/tile-request.js`](../game-map/src/world-real/tile-request.js) | `tileRequest` |
 | Position and view of the eye | `inView`, `closeEnough`, `pieceNear`, `watch` | `world-real/tile-sight.js` | `tileSight` |
 | Hiding and showing groups | `shownParts` | `world-real/tile-shown.js` | `shownParts` |
 | Compiling shaders while running | `weaveQueue` | `world-real/tile-weave.js` | `weaveQueue` |
