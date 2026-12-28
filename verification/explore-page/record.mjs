@@ -105,10 +105,25 @@ async function session(kind, seed, each, course) {
   if (set.operation) tab.entries[0].state = { argosOperation: { ...operationAt(), fresh: true } };
 
   // 지도와 화면의 대역
-  const scene = (name, own) => { const it = spy(name, Object.defineProperties({ tiled: false, flyingOver: false, mode: undefined, looking: undefined, snapshot: () => sight.mount }, Object.getOwnPropertyDescriptors(own))); sight.map = it; return it; };
+  const scene = (name, own) => { const it = spy(name, Object.defineProperties({ tiled: false, wide: false, flyingOver: false, mode: undefined, looking: undefined, snapshot: () => sight.mount }, Object.getOwnPropertyDescriptors(own))); sight.map = it; return it; };
   kit.makePixelScene = async (mount, data, choose, options) => {
     const name = '평면' + ++sight.count; sight.mounts.push(mount); say('2D 지도', data.places.landmarks.map(one => one.id), Object.keys(data).sort(), options.region.id, options.city.id); sight.mount = mount; sight.choose = choose; await wait(60); trip('지도 만들기');
-    return scene(name, { looking: () => [30, 40] });
+    if (!options.index) return scene(name, { looking: () => [30, 40] });
+    // spy는 없는 속성도 함수로 돌려준다. 2D 조각 지도의 시점, 도시, 선택은 실제로 보관한다.
+    const frame = tileFrame(options.index, options.opened);
+    let target = options.at ?? [30, 40], zoom = 2, from;
+    return scene(name, {
+      wide: true, looking: () => [...target], selectedPin: () => from,
+      cityAt(point) {
+        const id = frame.at(...point);
+        if (Object.hasOwn(options.index.tiles, id)) return options.city.id;
+        return options.neighbours.find(city => Object.hasOwn(indexes['/game-map/' + city.path].tiles, id))?.id;
+      },
+      view: () => ({ target: [target[0], 0, target[1]], zoom, offset: [0, 1, .001] }),
+      restore(state) { target = [state.target[0], state.target[2]]; zoom = state.zoom ?? zoom; },
+      moveTo(_, at) { target = at; from = undefined; },
+      focus(place) { if (place.point) target = place.point; from = place.from; },
+    });
   };
   kit.makeMappedWorld = async (mount, data, choose, signal, time, ring, tiles, seats) => {
     const name = '지도' + ++sight.count, { index, ...rest } = tiles ?? {}, target = [20, 30];

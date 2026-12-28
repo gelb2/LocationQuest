@@ -122,20 +122,24 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     },
   } }) : undefined;
   /** 서울 행사가 지도에 시키는 일. */
-  const events = chrome && city.id === 'seoul' ? mountEvents({ after: box, host, map: {
+  const events = chrome ? mountEvents({ after: box, picker: chrome.picker, host, home: city.id === 'seoul', map: {
     // 고른 자리의 조각을 기다리는 동안에도 목록을 둔다. 숨기면 목록이 짧아져 고른 줄에서 밀려난다.
     ready: () => (!map.busy() || map.moving()) && roams(),
     point: (latitude, longitude) => map.frame().point(longitude, latitude),
     looking: () => map.view().renderer.looking(),
     /** 고른 행사나 가 볼 곳으로 간다. 구역의 장소는 그대로 둔다. */
-    show(place) {
+    show(place, keepView) {
       courses?.end();
       const { renderer } = map.view();
       stops.unpick(); guide.forget(); renderer.route();
       place.baseY = renderer.height(...place.point);
-      renderer.focus(place); map.stand();
+      const view = keepView && renderer.view();
+      renderer.focus(place);
+      if (view) renderer.restore(view);
+      else map.stand();
       write(() => said('{NAME} 자리를 표시합니다.', { NAME: place.named() }));
     },
+    renderer: () => map.view().renderer,
     signs: () => map.view().renderer.signs,
     stops: () => map.view().data.places.landmarks,
     touring: () => Boolean(courses?.open),
@@ -163,14 +167,18 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
       chrome?.open(true);
       write(() => said('{NAME} 자리를 표시합니다.', { NAME: placeName(title) }));
     },
-    /** 지도나 모드를 바꾸기 앞서 부른다. */
+    /** 둘러보기 안에서 2D와 3D를 바꾸면 진행 중인 카메라 이동만 멈춘다. */
+    changeView() { courses?.end(); events?.pause(); },
+    nearPin: () => events?.pin(),
+    resumePin: pin => events?.resume(pin),
+    /** 둘러보기를 떠날 때 고른 것을 지운다. */
     leave() { courses?.end(); events?.leave(); },
     /** 지도나 모드를 바꾸는 일이 끝난 뒤에 부른다. */
     rested() { courses?.look(); events?.look(); },
     /** 조각 지도의 제목이 카메라를 따라가게 한다. */
     follow(rendered, signal) {
       watchArea({ areas: rendered.wide ? map.areasAround() : map.areas(), frame: map.frame, looking: rendered.looking, showing: () => map.view().renderer === rendered, outside: city.title + ' 밖', tell: titles.look, signal });
-      events?.follow(signal);
+      events?.follow(signal, rendered);
     },
   };
 }
