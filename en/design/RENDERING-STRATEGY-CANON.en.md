@@ -527,6 +527,10 @@ Bridges, viaducts, footbridges, rail tracks and broken decks also draw one geome
 - **Railings are boxes.** Bridge railings follow the row of fences: models up to 84m, then boxes in the box batch of the street fixtures.
 - **Columns and caps are one mesh per tile.** Level, view and cover are chosen per 32m cell. When a column falls in battle, only the range of that pier is cleared.
 - **Rail models end at 84m.** Beyond that the shader of the ballast ribbon paints the rails and sleepers in the same places.
+- **The end and the shadow are cut per cell too.** A cell more than 560m from the eye is not sent. On the first screen and in the overhead map the eye is higher than that, so bridges stay up to the end of what is drawn. Shadows always stop 560m from the eye of the main camera. Brook retaining walls are split into the same cells and use the levels and end of fences.
+- **Maps that build a whole region follow the same rules.** Bridges, rail tracks and brook walls of the Gwangju map are also split into [32m cells](../../game-map/src/world-real/scene/spans.js) and sent under the same conditions, and the shaders of the far levels are prepared before the first picture.
+- **Lane paint on a broken deck ends at 150m.** The deck, its sides, footways and railings stay beyond that as impostors.
+- **Stepping stones are street pieces.** They are drawn only in the squares around the camera and still show in the river mirror.
 
 [Shaders of bridges and rail tracks](../../game-map/src/world-real/far-spans.js) · [Columns](../../game-map/src/world-real/bridge-supports.js) · [Broken decks](../../game-map/src/battle/deck-picture.js)
 ## The ring where walls and ground change hands
