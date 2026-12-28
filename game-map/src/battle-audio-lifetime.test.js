@@ -587,3 +587,10 @@ test('호위전차의 기관총과 유탄은 우리 소리와 이름을 따로 �
     ]);
   }
 });
+
+test('정밀공습 퇴장음은 마지막 착탄 180ms 뒤 가운데에서 착탄음과 같은 길로 낸다', async t => {
+  const { audio, plays } = await setup(t);
+  audio.mainGun = node();
+  audio.playAS03Exit();
+  assert.deepEqual(plays, [{ name: 'AS03Exit', bus: audio.mainGun, delay: .18 }]);
+});

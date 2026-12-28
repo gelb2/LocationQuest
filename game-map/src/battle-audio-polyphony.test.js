@@ -418,3 +418,19 @@ test('같은 파일을 쓰는 호위전차의 포성은 주포의 열두 자리�
   assert.equal(read().sounds.EscortCannon.peak, 3);
   assert.equal(read().sounds.CannonBlast.peak, 10);
 });
+
+test('정밀공습 퇴장음은 한 자리만 예약하고 닫은 장치에 소리를 남기지 않는다', t => {
+  const { lib, ctx, audio } = fixture(t);
+  const sound = sounds.AS03Exit;
+  assert.deepEqual([sound.gain, sound.maxVoices, sound.loop], [.42, 1, null]);
+  for (const file of Object.values(sound.files[0])) {
+    assert.ok(readFileSync(new URL('../../game-mode/public/audio/' + file, import.meta.url)).length > 0);
+  }
+  ctx.currentTime = 2;
+  for (let i = 0; i < 2; i++) lib.play('AS03Exit', { delay: .18 });
+  assert.equal(ctx.sources.length, 1);
+  assert.equal(ctx.sources[0].at, 2.18);
+  assert.equal(audio.polyphony.active, 1);
+  ctx.finish();
+  assert.equal(audio.polyphony.active, 0);
+});
