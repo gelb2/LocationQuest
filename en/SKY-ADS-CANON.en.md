@@ -322,6 +322,18 @@ The [assignment rule](../game-map/src/ads/catalog.js) goes through the placement
 
 These are the panels in the placement file (2026-12-27), counted by the format closest to each panel. Moving buses, trucks, and aerial ads are not included.
 
+## Fixed-term sponsorship trial
+
+See the [Fly Pieter case study](records/BILLBOARD-ADS-FLY-PIETER-20261229.en.md) for the paid sponsorship example. In the [local preview](research/billboard-ad-poc/README.en.md#local-fixed-term-sponsorship-preview), operators check the date, approved period, creative, and reason for falling back to demo artwork.
+
+| Who or what | Local trial rules |
+| --- | --- |
+| Player | Choose Explore or ARGOS deployment from the home screen. Placements live in the 3D scene. Aerial placements follow the current visibility rules, including the battle camera angle. |
+| Advertiser and operator | Advertisers propose a placement and period with artwork in the required format. Operators change the approval state and dates of mock proposals and compare the sponsored and demo creative in each mode. |
+| Placements | Seoul has a towed plane banner, one wall-mounted digital screen, and one printed rooftop billboard. Gyeonggi Gwangju has a towed banner. The preview marks its digital screen and billboard as unsupported. The airship and moving vehicles are outside the trial inventory. |
+| Dates and approval | Korean calendar dates include the first day and exclude the end date. Select a creative only when exactly one approved campaign is active for that mode. Demo artwork covers dates with multiple approvals, missing or withdrawn approvals, expired campaigns, or a format mismatch. |
+| Reporting | Fixed-term sponsorship contracts specify placement and dates. Visibility is a separate metric. Ad networks settle based on their eligible impressions and payout statements. This trial uses mock data to check placement assignment. |
+
 ## Impression criteria
 
 [Impression detection](../game-map/src/ads/exposure.js) follows the IAB and MRC In-Game Measurement Guidelines 2.0 (2022-08-31) and the Metamoa SDK values.

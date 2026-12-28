@@ -80,6 +80,17 @@ ln -s /Users/sokol/Git/ProjectGameDev-Hub/LocationQuest/node_modules node_module
 
 [주입 코드](map-probe.js)는 지도 번들의 객체 생성자로 광고판을 만들고, 시야는 지도가 이미 그린 깊이 버퍼와 광고판을 견줘 보이는 픽셀을 센다. 지도는 GPU에 올린 버텍스 배열을 CPU에서 지우므로 레이캐스트로는 가림을 잴 수 없다.
 
+## 기간제 직접 광고 미리보기
+
+저장소 루트에서 서울·경기 광주의 자리, 모드, 소재 ID, 승인 기간과 일수를 텍스트로 본다. 지도에 띄울 수 있는 후보를 계산한다. 배너가 실제 화면에 들어오는지는 카메라와 표시 조건에 달려 있다. [기간제 직접 광고 규칙](../../SKY-ADS-CANON.md#기간제-직접-광고-시험) · [Fly Pieter 조사](../../records/BILLBOARD-ADS-FLY-PIETER-20261229.md)
+
+```sh
+node research/billboard-ad-poc/sponsor-preview.mjs 2027-01-03
+node --test research/billboard-ad-poc/sponsor-schedule.test.mjs
+```
+
+지도의 기존 `three` 의존성으로 광고 규격 함수를 읽는다. [기본 캠페인 파일](sponsor-example.json)의 기간·모드·승인 상태·소재 값을 별도 JSON에서 바꾼 뒤 파일 경로를 둘째 인자로 넘긴다. 날을 생략하면 견본 기준일인 2027-01-03을 쓴다. 종료일에는 데모 소재나 다음에 승인된 소재가 나온다. 서울 지상 광고는 현재 자리 파일과 동일한 배정으로 데모 소재를 확인하고, 하늘 광고의 데모 표시는 기존 출격 순환을 뜻한다.
+
 ## 소재와 추적
 
 ```mermaid
