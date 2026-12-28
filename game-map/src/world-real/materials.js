@@ -151,7 +151,8 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     laneBlue: thinPaint({ color: laneColors.laneBlue, roughness: .78 }),
     bridge: poured(concrete),
     // 건물의 기초와 무너진 층의 바닥판. 색은 `bridge` 와 같고, 벽과 같은 거리에서 LOD 와 임포스터로 바뀐다.
-    foundation: staged(poured(concrete), 'wall', farConcrete),
+    // 기와처럼 콘크리트 그림을 읽는 다른 재질과 먼 셰이더가 섞이지 않게 제 이름을 준다. three.js 는 이름과 설정이 같으면 먼저 엮은 셰이더를 쓴다.
+    foundation: staged(Object.assign(poured(concrete), { customProgramCacheKey: () => 'foundation' }), 'wall', farConcrete),
     // 징검돌. 색은 `bridge` 와 같고, 거리마다 고르는 묶음의 셰이더가 붙어 따로 둔다.
     stone: poured(concrete),
     // 다리와 고가의 콘크리트. 색은 `bridge`(담장과 거리 기록)와 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
