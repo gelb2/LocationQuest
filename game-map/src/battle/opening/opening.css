@@ -191,7 +191,8 @@
     opacity: 0; pointer-events: none; transition: opacity 0.8s;
   }
   #end-card.visible { opacity: 1; pointer-events: auto; }
-  .end-title { font-size: clamp(32px, 6cqw, 72px); font-weight: 900; letter-spacing: 0.28em; color: #fff; }
+  /* 원본의 열세 글자는 화면 폭의 73%를 썼다. 열아홉 글자를 같은 폭의 한 줄에 맞춘 크기와 자간이다. */
+  .end-title { font-size: clamp(25px, 4.8cqw, 58px); font-weight: 900; letter-spacing: 0.18em; color: #fff; }
   .end-sub { margin-top: 12px; font-family: var(--mono); font-size: clamp(11px, 1.3cqw, 15px); letter-spacing: 0.22em; color: #94a3b8; }
 
   #prog { position: absolute; top: 0; left: 0; height: 2px; width: 0%; background: var(--red); z-index: 58; }
