@@ -13,7 +13,7 @@ import { adFlightAltitude, adFlightClearance, adFlightFloor, aimAgain, craft, ha
 import { idPass } from './id-pass.js';
 import { readSkyModels, skyShapes } from './models.js';
 import { pawnee, pawneeBody, pawneePropeller } from './pawnee.js';
-import { propellerRig, transportParts } from './propeller-model.js';
+import { transportParts } from './propeller-model.js';
 import { argosAdvertiser } from './ground-art.js';
 import { formatNames, formats } from './sheet.js';
 import { skyStages } from './sky-stages.js';
@@ -72,12 +72,10 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     geometry.dispose();
     return parts;
   });
-  const transportRotors = propellerRig('transport', transportShapes.map(({ blades }) => blades), material);
-  const transportBody = stages.craft(models.transport.name, transportShapes.map(({ body }) => body), transportRotors);
+  const transportBody = stages.craft(models.transport.name, transportShapes.map(({ body }) => body), { kind: 'transport', blades: transportShapes.map(({ blades }) => blades) });
   const transport = vehicle('transport', transportBody, bannerPanel, models.transport.lods[0].bounds, true);
-  const dusterRotors = propellerRig('duster', [[pawneePropeller()]], material);
   const dusterBounds = [-pawnee.span / 2, -pawnee.height, pawnee.nose, pawnee.span / 2, pawnee.height, pawnee.tail];
-  const duster = vehicle('duster', stages.craft('농업기', [pawneeBody(), pawneeBody(true)], dusterRotors), bannerPanel, dusterBounds, true);
+  const duster = vehicle('duster', stages.craft('농업기', [pawneeBody(), pawneeBody(true)], { kind: 'duster', blades: [[pawneePropeller()]] }), bannerPanel, dusterBounds, true);
   for (const sign of [1, -1]) {
     const panel = new THREE.InstancedMesh(skin.face, skin.paint, 1);
     panel.name = 'Sky ad airship panel';

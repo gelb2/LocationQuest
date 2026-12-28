@@ -6,7 +6,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { coarser } from './ads/coarse.js';
 import { readSkyModels, skyShapes } from './ads/models.js';
-import { hub, pawneeBody, pawneePropeller } from './ads/pawnee.js';
+import { pawneeBody, pawneePropeller } from './ads/pawnee.js';
 import { skyStages } from './ads/sky-stages.js';
 import { cardRenderer } from './cards.fixture.mjs';
 import { drawBuildingCover } from './shared/building-cover.js';
@@ -19,14 +19,13 @@ const triangles = geometry => (geometry.index ?? geometry.attributes.position).c
 
 async function hangar() {
   const group = new THREE.Group(), material = new THREE.MeshStandardMaterial({ vertexColors: true }), stages = skyStages({ renderer: cardRenderer(), world: { film: { picture: { height } } }, group, material });
-  const propeller = new THREE.Mesh(pawneePropeller(), material), panel = new THREE.Mesh(new THREE.PlaneGeometry(39, 15), new THREE.MeshBasicMaterial());
-  propeller.position.fromArray(hub);
+  const panel = new THREE.Mesh(new THREE.PlaneGeometry(39, 15), new THREE.MeshBasicMaterial());
   panel.position.set(12.35, 0, -12); panel.rotation.y = Math.PI / 2;
-  const crafts = { airship: stages.craft('L 30', skyShapes(THREE, models.airship)), transport: stages.craft('C-130J', skyShapes(THREE, models.transport)), duster: stages.craft('농업기', [pawneeBody(), pawneeBody(true)], propeller) };
+  const crafts = { airship: stages.craft('L 30', skyShapes(THREE, models.airship)), transport: stages.craft('C-130J', skyShapes(THREE, models.transport)), duster: stages.craft('농업기', [pawneeBody(), pawneeBody(true)], { kind: 'duster', blades: [[pawneePropeller()]] }) };
   stages.panel(crafts.airship, panel);
   for (const made of Object.values(crafts)) { group.add(made.body); stages.guard(made); await stages.shoot(made); }
   await stages.done();
-  return { group, stages, crafts, panel, propeller };
+  return { group, stages, crafts, panel };
 }
 function eyeAt(metres, up = .3) {
   const camera = new THREE.PerspectiveCamera(44, 1920 / height, .8, 9500);
@@ -43,17 +42,17 @@ const seen = (group, camera) => {
 };
 
 test('기체는 멀어질수록 삼각형이 줄고, 끝까지 모습 하나로 이어진다', async () => {
-  const { group, stages, crafts, propeller } = await hangar();
+  const { group, stages, crafts } = await hangar();
   for (const [name, made] of Object.entries(crafts)) {
-    assert.equal(made.pieces.length, made.propeller ? 2 : 1, `${name}: 그림판을 찍지 못했다`);
+    assert.notEqual(made.piece, undefined, `${name}: 그림판을 찍지 못했다`);
     const sizes = made.forms.map(({ geometry }) => triangles(geometry));
     assert.ok(sizes[1] < sizes[0] * .95 && sizes[2] < sizes[1] * .95, `${name} ${sizes}`);
     for (const other of Object.values(crafts)) other.body.visible = false;
     const passed = new Set();
     for (let metres = made.size; metres < airship.end.m * 1.15 + made.size; metres *= 1.02) {
       const camera = eyeAt(metres), distance = camera.position.length();
-      for (const spin of [0, Math.PI / 2]) { propeller.rotation.z = spin; stages.stand(made, camera, 20, .1); }
-      const drawn = seen(group, camera), bodies = drawn.filter(({ name: own }) => own.startsWith('Sky ad ') && !own.includes('프로펠러')), card = drawn.includes(stages.cards.mesh);
+      stages.stand(made, camera, 20, .2, metres / 20);
+      const drawn = seen(group, camera), bodies = drawn.filter(({ name: own }) => own.startsWith('Sky ad ')), card = drawn.includes(stages.cards.mesh);
       const nearest = Math.max(0, distance - made.size / 2), pixels = pixelsAt(pixelScale(camera, height), made.size, nearest);
       if (nearest > airship.end.m && nearest < airship.end.m * 1.08) continue;
       if (nearest > airship.end.m) { assert.equal(drawn.length, 0, `${name} ${metres}m`); passed.add('끝'); continue; }
@@ -90,12 +89,26 @@ test('건물에 가린 기체는 본 화면에서 빼고, 그림판 앞의 광�
   stages.stand(transport, camera, 20, .1);
   assert.equal(seen(group, camera).length, 0);
   drawBuildingCover(camera, new Float64Array(0), 0);
+  transport.body.visible = false;
+  stages.clear(transport);
+  for (const distance of [32, 340]) {
+    const eye = eyeAt(distance, 0), front = eye.position.clone().multiplyScalar(.8);
+    stages.stand(duster, eye, 20, .1, 1);
+    const before = seen(group, eye);
+    assert.deepEqual(before, distance === 340 ? [stages.cards.mesh] : duster.forms.filter(mesh => mesh.visible));
+    assert.equal(before.length, 1);
+    drawBuildingCover(eye, Float64Array.of(0, front.x - across.x, front.z - across.z, front.x + across.x, front.z + across.z, -300, 300), 7);
+    stages.stand(duster, eye, 20, .1, 2);
+    assert.equal(seen(group, eye).length, 0);
+    drawBuildingCover(eye, new Float64Array(0), 0);
+  }
+  duster.body.visible = false;
+  stages.clear(duster);
   // 비행선을 작은 화면에서 멀리 보면 그림판이 된다. 판의 네 귀퉁이는 같은 화소에, 기체의 앞 끝보다 가깝게 놓인다.
-  transport.body.visible = false; stages.clear(transport);
   const far = eyeAt(1500), spots = () => { group.updateMatrixWorld(); return [[-19.5, -7.5], [19.5, 7.5]].map(([x, y]) => new THREE.Vector3(x, y, 0).applyMatrix4(panel.matrixWorld)); };
   stages.stand(ship, far, 12, .1);
   const plain = spots();
-  ship.pieces.length = 1; ship.stage = airship.picture; ship.shown = 1;
+  ship.stage = airship.picture; ship.shown = 1;
   stages.stand(ship, far, 12, 0);
   spots().forEach((point, i) => {
     const before = plain[i].clone().project(far), after = point.clone().project(far);
