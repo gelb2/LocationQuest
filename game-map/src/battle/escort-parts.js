@@ -8,9 +8,11 @@ import { join, settled, strip } from './escort-shape.js';
 import { fuse } from './merge.js';
 import { standing } from './unit-cards.js';
 
-/** 단계마다 한자리에 모으는 폭(m). 둘째 단계의 앞 문턱(541화소)에서 4화소, 셋째 단계의 앞 문턱(181화소)에서 2.7화소다. */
-const grains = [0, .06, .12];
+/** 단계마다 한자리에 모으는 폭(m). 둘째 단계의 앞 문턱(541화소)에서 6.8화소, 셋째 단계의 앞 문턱(181화소)에서 4.5화소다. 가장 가까운 모형은 모으지 않는다. 렌즈는 작아서 좁게 모은다. */
+const grains = [0, .1, .2], lensGrain = .06;
 const loopSamples = 512;
+/** 궤도의 윗줄에서 판이 흙받이(높이 1.31~1.49m, 앞뒤 3.6m)에 잠기는 자리. 고리가 이 높이 위이고 앞뒤로 이 안이면 판 전체가 흙받이와 띠 속이라 어느 카메라에서도 보이지 않는다. */
+const sunk = { above: 1.29, within: 2.85 };
 /** 기체의 길이(m). 단계를 고르는 화소와 그림판의 배율이 여기에서 정해진다. */
 export const tankLong = 8, podLong = 9.2;
 
@@ -28,6 +30,23 @@ const whole = object => ({ object, levels: grains.map(() => object.geometry) });
 function shotOf(name, frame, parts, length) {
   const kept = parts.filter(({ levels }) => (levels.at(-1).index ?? levels.at(-1).attributes.position).count);
   return { name, meshes: standing({ frame, parts: kept }, grains.length - 1), length };
+}
+
+/** 궤도판의 두 옆 끝에 1.2~1.6cm 로 깎은 모서리를 편다. 가장 가까운 카메라(9m)에서 한 화소쯤이고, 판 하나의 삼각형이 76개에서 36개로 준다. 옆 끝의 정점을 바로 안쪽 테두리의 자리로 넓히고 넓이가 없어진 면을 뺀다. */
+function squared(geometry) {
+  const { attributes: { position }, index } = geometry, points = Array.from({ length: position.count }, (_, i) => new T.Vector3().fromBufferAttribute(position, i));
+  const end = points.reduce((most, { x }) => Math.max(most, Math.abs(x)), 0), rims = points.filter(({ x }) => Math.abs(x) < end - .005), order = [];
+  const wide = points.map(point => {
+    const near = rims.filter(({ x }) => x * point.x > 0).reduce((best, rim) => rim.distanceToSquared(point) < best.distanceToSquared(point) ? rim : best);
+    return new T.Vector3(Math.sign(point.x) * end, near.y, near.z);
+  });
+  wide.forEach(({ x, y, z }, i) => position.setXYZ(i, x, y, z));
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [0, 1, 2].map(k => index.getX(i + k)), [a, b, c] = corners.map(corner => wide[corner]);
+    if (a.distanceTo(b) > 1e-4 && b.distanceTo(c) > 1e-4 && c.distanceTo(a) > 1e-4) order.push(...corners);
+  }
+  geometry.setIndex(order);
+  return geometry;
 }
 
 /** 네 대가 같은 모양이므로 첫째 것을 합쳐 네 번 그린다. 부포는 네 종이 저마다 한 대다. `moduleRow` 는 부포의 무리가 표에서 시작하는 줄, `moduleBones` 는 한 문이 쓰는 줄의 수다. */
@@ -73,15 +92,21 @@ export function tankParts({ tanks, fused, moduleRow, moduleBones }) {
     const along = i / loopSamples * totalLen, seg = segs.find(each => along >= each.start && along <= each.start + each.len) ?? segs[0], share = (along - seg.start) / (seg.len || 1);
     loop.set([seg.a[0] + (seg.b[0] - seg.a[0]) * share, seg.a[1] + (seg.b[1] - seg.a[1]) * share, Math.cos(seg.ang), -Math.sin(seg.ang)], i * 4);
   }
-  const still = { matrixWorld: new T.Matrix4() }, plate = join([{ geometry: settled({ geometry: first.shoeMesh.geometry, ...still }, still), bone: 0 }], 'paint');
-  plate.setAttribute('link', new T.InstancedBufferAttribute(new Float32Array(tanks.flatMap(() => first.shoes.flatMap(({ phase, side }) => [phase, side]))), 2));
+  const still = { matrixWorld: new T.Matrix4() }, plate = join([{ geometry: squared(settled({ geometry: first.shoeMesh.geometry, ...still }, still)), bone: 0 }], 'paint');
+  // 판은 고리의 한 칸 안에서만 움직이고 그 뒤는 다음 칸의 판이 잇는다(escort-draw.js 의 `plates`). 그래서 늘 흙받이 속인 칸에는 판을 두지 않는다.
+  const slots = first.shoes.length / 2, hidden = Array.from({ length: slots }, (_, slot) => {
+    for (let i = Math.floor(slot / slots * loopSamples); i <= Math.ceil((slot + 1) / slots * loopSamples); i++) { const at = i % loopSamples * 4; if (loop[at + 1] < sunk.above || Math.abs(loop[at]) > sunk.within) return false; }
+    return true;
+  });
+  const shown = first.shoes.map(({ phase, side }) => [Math.round(phase * slots), side]).filter(([slot]) => !hidden[slot]);
+  plate.setAttribute('link', new T.InstancedBufferAttribute(new Float32Array(tanks.flatMap(() => shown.flat())), 2));
 
   tanks.forEach((tank, i) => {
     strip(tank.root, new Set([...escortMoves.map(name => tank[name]), tank.slotMount, ...mounts[i]]));
     tank.updateShoes = () => {};
     tank.wheels.length = 0;
   });
-  return { body, guns, mounts, shots, bandShape, lensTiers: [lensShape, coarse(lensShape, grains[1])], halo, ring, turret, shoes: { plate, count: first.shoes.length, loop, loopSamples, totalLen } };
+  return { body, guns, mounts, shots, bandShape, lensTiers: [lensShape, coarse(lensShape, lensGrain)], halo, ring, turret, shoes: { plate, count: shown.length, slots, loop, loopSamples, totalLen } };
 }
 
 /** 컨테이너는 몸통과 문이 무리 둘이다. */

@@ -158,9 +158,10 @@ test('화면 안의 그림판만 적고, 묶음의 경계는 적은 것을 모�
 
 test('멀어질수록 그림의 작은 단계를 고른다', async () => {
   const { cards, shot } = stand(), id = await cards.shoot(shot), { array } = cards.mesh.geometry.attributes.cardX.data, stage = metres => { cards.begin(lookAt(0, 0, metres), 820); cards.put(id, new T.Matrix4()); return array[31] % 8; };
-  // 10m 기체를 80화소로 찍었다. 820 / 102.5 = 8화소/m 가 찍은 화소와 같다.
-  assert.ok(Math.abs(stage(103.5) - 0) < .02);
-  assert.ok(Math.abs(stage(206) - 1) < .02);
+  // 10m 기체를 한 칸(`rule.cell`)의 화소로 찍었다. `same` m 떨어지면 화면의 화소가 찍은 화소와 같다.
+  const same = 820 / (rule.cell / 10);
+  assert.ok(Math.abs(stage(same + 1) - 0) < .02);
+  assert.ok(Math.abs(stage(same * 2 + 1) - 1) < .02);
   assert.equal(stage(40), 0);
 });
 

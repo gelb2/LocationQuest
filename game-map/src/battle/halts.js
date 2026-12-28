@@ -6,6 +6,8 @@ import { boxOf } from '../mapped/area-index.js';
 import { trackNames } from '../world-real/street-rails.js';
 import { gap, place, unplace } from './ground.js';
 import { holdOf } from './hold.js';
+import { spanBox } from './ruin-merged.js';
+import { addBox, emptyBox } from './shadow-patch.js';
 import { upright, wallDamage } from './wall-damage.js';
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { field } from '../../../game-mode/src/field/hook.js';
@@ -14,7 +16,9 @@ import { rubbleMat, spawnBuildingDebris, spawnFloorDust } from '../../../game-mo
 
 /** 선로 위 전차선의 높이(m). 상판에서 이 높이까지가 그 칸에 놓인 것이다. */
 const wireHigh = 9;
+const shaded = new Float64Array(6);
 
+/** `redraw` 는 무너진 토막이 그림자를 드리우던 상자를 받는다. */
 export function wireHalts(redraw) {
   const fallen = new Map(), crossed = new Set(), marks = wallDamage(), zero = new THREE.Vector3(), whole = new THREE.Group(), away = [0, 0, 0];
   /** 합친 메쉬에서 주인이 `id` 인 구간을 지운다. */
@@ -22,7 +26,8 @@ export function wireHalts(redraw) {
     for (const { at, start, count } of tile.owned?.get(id) ?? []) blank(at, start * 3, count * 3);
   }
   function fall(b) {
-    const { tile } = b;
+    const { tile, box: [w, n, e, s] } = b;
+    addBox(spanBox(emptyBox(shaded), tile, b.id), w, b.baseY, n, e, b.baseY + b.h, s);
     b.state = 'ruined';
     if (!fallen.has(tile.id)) fallen.set(tile.id, new Set());
     fallen.get(tile.id).add(b.id);
@@ -31,7 +36,7 @@ export function wireHalts(redraw) {
     spawnFloorDust(b.x, b.baseY, b.z, Math.max(b.w, b.d) * .5, 12);
     spawnBuildingDebris(b.x, b.baseY, b.z, b.w, b.h, b.d, 18, zero);
     field.onCollapse(b);
-    redraw();
+    redraw(shaded);
   }
   /** 토막 하나가 전투에서 갖는 값. 체력과 밀리는 시간은 같은 크기의 건물과 같다. */
   function record(tile, { id, ring: own, x: px, z: pz, base, top, over }) {

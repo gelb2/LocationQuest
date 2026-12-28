@@ -32,7 +32,7 @@ export function stageOf(rule, now, metres, scale, size) {
 
 /** 임포스터 그림의 규격. `turns` 와 `rises` 는 찍는 방향과 높이의 수, `mirrored` 는 좌우가 같은 기체가 찍는 방향의 수, `cell` 은 칸의 화소, `most` 는 상한(MB)이다. 압축하지 못하면 데스크톱은 `looseCell`, 휴대폰과 태블릿은 `plainCell` 로 줄인다. */
 export const pictures = Object.freeze({
-  unit: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 80, looseCell: 67, plainCell: 40, most: 20 }),
+  unit: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 77, looseCell: 64, plainCell: 38, most: 20 }),
   player: Object.freeze({ turns: 16, mirrored: 9, rises: 3, cell: 112 }),
   building: Object.freeze({ width: 2048, height: 1024, most: 30 }),
   prop: Object.freeze({ most: 15 }),
@@ -58,6 +58,17 @@ function reaches(battle, touch) {
  * `gun` 과 `gunFar` 는 부포 한 문의, `door` 는 컨테이너 문의 몫이다. 호위전차의 부포와 컨테이너의 문은 저를 단 것의 상한 안에 든다. */
 export const shades = Object.freeze({ texel: .2, near: 600, player: 800, piece: 250, nearMade: 300, far: 48, gun: 100, gunFar: 12, door: 40 });
 
+/** 해의 그림자 지도(world-real/lighting.js). `steps` 는 지도 반폭의 단계(m)다.
+ * `fight` 는 전투의 값이다. 지도의 가운데가 반폭의 `roam` 배 넘게 옮겨 가면 통째로 다시 그린다. 화면 아래쪽 끝의 땅을 지도가 덮지 못하는 동안에는 `bare` 배다. 지도를 놓는 쪽(lighting.js)이 0.12배까지는 앞의 지도를 그대로 쓰므로 그보다 크게 둔다. 가운데는 전차에서 보는 쪽으로 나간 자리이고, 나가는 거리는 보는 거리의 `ahead` 배와 반폭의 `swing` 배 가운데 작은 것이다. 제자리에서 한 바퀴 돌아도 가운데는 `swing` 의 두 배만 옮겨 가 `roam` 안에 든다.
+ * 넓은 단계로는 바로 바꾼다. 좁은 단계로는 드는 반폭이 그 단계보다 `slack` 만큼 작은 채로 `shrink` 초가 지나야 바꾼다.
+ * `patch` 는 부서진 자리의 네모(battle/shadow-patch.js)다. `room` 은 지우고 그리는 네모 사방의 여유, `spare` 는 칸을 고를 때 더하는 여유, `near` 는 두 네모를 하나로 합치는 틈이다(텍셀).
+ * `widest` 는 네모 하나의, `total` 은 기다리는 네모를 더한 넓이의 끝(지도에 견준 몫)이다. `most` 는 기다리는 네모의 수, `every` 는 모으는 동안(ms)이다. */
+export const shadowMap = Object.freeze({
+  steps: Object.freeze([130, 190, 280, 420, 640, 960]),
+  fight: Object.freeze({ roam: .25, bare: .13, ahead: .35, swing: .12, slack: .15, shrink: 1 }),
+  patch: Object.freeze({ room: 3, spare: 1, near: 16, widest: .08, total: .25, most: 6, every: 200 }),
+});
+
 const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { px: 13.7, size: 1 } };
 
 /** 종류마다 한 줄. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m, 0 이면 그리지 않음), `end.low` 는 높이 솟지 않은 명소의 끝(m), `plain` 은 부품을 덜어 낸 모형으로 바꾸는 자리(m, `wide` 는 경기장과 광장), `unit` 은 오클루전을 견주는 단위다.
@@ -68,7 +79,7 @@ function kindsOf(battle, touch, reach) {
   const wall = { ...wallPixels, end: { m: reach.open }, unit: '32m 칸' };
   const car = { lod: { px: [50] }, impostor: { px: 24 }, end: { m: battle ? 250 : 280 }, unit: '64m 칸' };
   const lamp = { lod: { m: [84] }, impostor: { m: 130 }, end: { m: 224 }, unit: '64m 칸' };
-  const bridge = { lod: { m: [84] }, impostor: { m: 150 }, end: { m: reach.draw }, unit: '구간' };
+  const bridge = { lod: { m: [84] }, impostor: { m: 150 }, end: battle ? { m: reach.draw } : { m: reach.draw, above: 1600 }, unit: '구간' };
   const tree = { lod: { m: [touch ? 42 : 57] }, impostor: { m: touch ? 42 : 57 }, end: battle ? { m: 560 } : { m: 560, above: 1120 }, unit: '64m 칸' };
   const burst = { lod: { px: [48] }, impostor: { px: 16 }, end: { m: 800 }, unit: '폭발 하나' };
   const ground = { lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far }, unit: '32m 칸' };

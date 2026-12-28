@@ -307,7 +307,7 @@ test('맞은 집만 무너진다. 조각을 다시 열면 같은 잔해로 돌�
 });
 
 test('창 칸 수가 다른 바닥 파편은 같은 상자와 색인을 읽고, 창 좌표만 달라진다', async () => {
-  const { pieceGeos } = await import('./battle/ruin-paint.js');
+  const { pieceGeos } = await import('./battle/ruin-paint.js'), { layGeo } = await import('./battle/ruin-rubble.js');
   const { facadeGrid } = await import('./mapped/facade-grid.js');
   const box = new BoxGeometry().toNonIndexed();
   for (const [n, geo] of pieceGeos.entries()) {
@@ -320,6 +320,14 @@ test('창 칸 수가 다른 바닥 파편은 같은 상자와 색인을 읽고, 
       assert.equal(geo.attributes.uv.getX(v), Math.fround(box.attributes.uv.getX(i) * (n + 1) / facadeGrid.columns));
       assert.equal(geo.attributes.uv.getY(v), Math.fround(box.attributes.uv.getY(i) / facadeGrid.rows));
     }
+  }
+  // 바닥에 누운 조각은 폭이 달라도 도형 하나다. 셰이더가 칸 수를 곱하면 폭마다 둔 좌표와 같다.
+  assert.equal(layGeo.index, pieceGeos[0].index);
+  for (const key of ['position', 'normal', 'rim']) assert.equal(layGeo.attributes[key], pieceGeos[0].attributes[key]);
+  for (let v = 0; v < 24; v++) {
+    const x = layGeo.attributes.uv.getX(v);
+    assert.ok(x <= -1); assert.equal(layGeo.attributes.uv.getY(v), pieceGeos[0].attributes.uv.getY(v));
+    pieceGeos.forEach((geo, n) => assert.ok(Math.abs((-1 - x) * (n + 1) - geo.attributes.uv.getX(v)) < 1e-6));
   }
 });
 

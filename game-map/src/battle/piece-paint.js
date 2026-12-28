@@ -51,10 +51,18 @@ const vertexHead = `uniform float tall, pieceLong; uniform float roughness; unif
 `;
 /** 인스턴스 묶음의 한 줄이 단계를 정하는 식. */
 const rowNearness = `#ifdef USE_INSTANCING
-    nearness = stageAt(pieceLong * max(length(instanceMatrix[0].xyz), max(length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz))), length((modelViewMatrix * instanceMatrix[3]).xyz));
+    nearness = stageAt(pieceLong * max(length(instanceMatrix[0].xyz), max(length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz))), (modelViewMatrix * instanceMatrix[3]).xyz);
   #else
     nearness = vec2(2.);
   #endif`;
+/** 바닥에 누운 외벽 조각(ruin-rubble.js 의 `layGeo`)은 폭이 달라도 도형 하나를 쓴다. 가로 좌표가 -1 아래인 것이 그 표시이고, 창 한 칸이 2.4m이므로 자리의 가로 배율에서 칸 수를 읽는다. */
+const laidUv = `vec2 pieceUv = uv;
+  #ifdef USE_INSTANCING
+    if (uv.x < -.5) pieceUv.x = (-1. - uv.x) * clamp(floor(length(instanceMatrix[0].xyz) / 2.4 + .5), 1., 3.);
+  #endif
+  #define uv pieceUv
+  #include <uv_vertex>
+  #undef uv`;
 const vertexTail = (lod, near) => `#include <fog_vertex>
   ${near}
   // 하늘빛과 거칠기, 비친 하늘과 반사 표의 앞값, 그림의 평균색과 반사 표의 뒷값, 불빛의 평균색.
@@ -153,7 +161,7 @@ function shadowOnce() {
 export function pieceStages(material, shader, near = rowNearness) {
   const glass = shader.fragmentShader.includes('wallDetail') ? '#define PIECE_GLASS\n' : '';
   Object.assign(shader.uniforms, { tall, pieceLong: pieces.get(material) ?? { value: 1 }, stageEdges: stages.blast.edges });
-  shader.vertexShader = glass + vertexHead + swap(shader.vertexShader, '#include <fog_vertex>', vertexTail((shader.envMapMaxLod ?? 8).toFixed(1), near));
+  shader.vertexShader = glass + vertexHead + swap(swap(shader.vertexShader, '#include <uv_vertex>', laidUv), '#include <fog_vertex>', vertexTail((shader.envMapMaxLod ?? 8).toFixed(1), near));
   let text = shader.fragmentShader;
   for (const name in reads) text = text.replace(`#include <${name}>`, reads[name]);
   const spots = text.split('texture2D(wallDetail, ').length - 1;

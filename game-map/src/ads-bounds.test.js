@@ -27,7 +27,7 @@ function looking(z, ahead) {
 
 test('지상 광고판: 묶음의 구가 천의 솟음, 풍선의 기울기, 떨어지는 판까지 덮고, 모두 등 뒤면 그리지 않는다', async t => {
   const kinds = ['wall-screen', 'plaza-cloth', 'balloon'], row = (kind, x, y, z, w, h, bed = []) => [kind, 0, 0, x, y, z, 0, 0, w, h, kind, x, z + 20, null, null, 0, ...bed];
-  const file = { tables: { kind: kinds, basis: ['rule'], source: ['시험'], building: ['가', '나', '다'] }, tiles: { '0_0': [row(0, 0, 30, -60, 12, 6.75), row(1, 20, .1, -40, 16, 8, [0, 0, 0, 0, 3, 0, 0, 0, 0]), row(2, -20, 60, -70, 12, 5)] } };
+  const file = { tables: { kind: kinds, basis: ['rule'], source: ['시험'], building: ['가', '나', '다'] }, tiles: { '0_0': [row(0, 0, 30, -60, 12, 6.75), row(1, 20, .1, -40, 16, 8, [0, 0, 0, 0, 3, 0, 0, 0, 0]), row(2, -20, 40, -70, 12, 5)] } };
   t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(file)));
   const scene = new THREE.Scene(), world = { frame: { middle: () => [0, 0] }, subjectsAt: () => ({ offset: [0, 0], subjects: [] }) };
   const ads = await prepareGroundAds({ renderer: {}, scene, base: 'http://page.invalid/', world, sheets: null, id: { measure: async () => [] }, log: { entries: [] } });

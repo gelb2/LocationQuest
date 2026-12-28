@@ -11,7 +11,7 @@ const podEnds = [[2.55, .8], [-2.55, .8], [5.05, -5], [-5.05, -5]];
 const mild = new T.Color('#b5c8c6'), white = new T.Color('#edf3e9');
 
 /** 길이가 `size` m인 물의 판. 멀어서 작으면 물의 깊이를 꼭짓점에서 읽고, 더 작으면 움직이는 결 대신 결의 평균을 쓴다. 여유 안에서 섞는다. */
-const farOff = size => `near = stageAt(share * ${size.toFixed(1)}, -(viewMatrix * modelMatrix[3]).z);
+const farOff = size => `near = stageAt(share * ${size.toFixed(1)}, (viewMatrix * modelMatrix[3]).xyz);
       wet = near.x < 1. ? wetness(world) : 0.;`;
 const closely = `
   float wetHere() { return near.x <= 0. ? wet : mix(wet, wetness(world), min(1., near.x)); }
@@ -52,17 +52,19 @@ function drainShape() {
   drain.setAttribute('uv', new T.Float32BufferAttribute(tex, 2));
   return drain;
 }
-/** 도하하는 차의 물결, 물보라, 물줄기, 젖은 자국. 로딩 때 `join` 으로 우리 전차와 호위전차를 한 대씩 잇는다. 도형은 함께 쓴다. */
-export function fordEffects() {
-  const root = new T.Group(), foamColor = { value: mild.clone() }, shapes = {}, cars = [];
+/** 도하하는 차의 물결, 물보라, 물줄기, 젖은 자국. 로딩 때 `join` 으로 우리 전차와 호위전차를 한 대씩 잇는다. 도형은 함께 쓴다.
+ * 차마다 둘레의 물과 지나온 자국을 무리 둘로 나눠 `draw` 로 장면 바로 아래에 세운다. 단계는 한 대의 물이 차지하는 크기로 정하므로, 여러 대와 길게 이어진 자국을 한 무리로 묶지 않는다. */
+export function fordEffects(draw) {
+  const groups = [], foamColor = { value: mild.clone() }, shapes = {}, cars = [];
   /** `car` 는 `{ root, chassis, ford, share, speed(), live() }` 다. `share` 는 우리 전차에 견준 크기다. */
-  function join(car) { const made = carEffects(car, foamColor, shapes); cars.push(made); root.add(made.mesh); }
+  function join(car) { const made = carEffects(car, foamColor, shapes); cars.push(made); for (const each of made.groups) { groups.push(each); draw(each); } }
   return {
-    mesh: root, join,
+    /** 장면에 넣은 무리. 차를 이을 때마다 는다. */
+    groups, join,
     light(profile) { foamColor.value.set(profile.sky.gradient[2]).lerp(white, Math.min(.86, .27 + profile.sun.intensity / 12)); },
     warm(weave) {
       for (const each of cars) each.show(true);
-      try { return weave(root); } finally { for (const each of cars) each.show(false); }
+      try { return Promise.all(groups.map(weave)); } finally { for (const each of cars) each.show(false); }
     },
     draw(now) { for (let i = 0; i < cars.length; i++) cars[i].draw(now); },
     dispose() { for (const each of cars) each.dispose(); for (const name in shapes) shapes[name].dispose(); },
@@ -150,12 +152,12 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
       vec3 p = vec3(jet.x + sign(jet.x) * age * (1.1 + jet.z * 3.1), .1 + (3. + 7. * jet.z) * age * (1. - age) * flow, jet.y - age * (1. + jet.z * 3.));
       vec4 at = modelMatrix * vec4(p, 1.);
       vec4 eye = viewMatrix * at;
+      // 아주 작은 방울은 물의 깊이를 꼭짓점에서 한 번만 읽는다.
+      near = stageAt(share * .42 * (.28 + jet.z) * (.64 + age), eye.xyz).y;
       vec2 corner = position.xy * share * vec2(.19, .42) * (.28 + jet.z) * (.64 + age);
       eye.xy += corner;
       world = at.xz + corner.x * vec2(viewMatrix[0].x, viewMatrix[2].x)
                     + corner.y * vec2(viewMatrix[0].y, viewMatrix[2].y);
-      // 아주 작은 방울은 물의 깊이를 꼭짓점에서 한 번만 읽는다.
-      near = stageAt(share * .42 * (.28 + jet.z) * (.64 + age), -eye.z).y;
       wet = near < 1. ? wetness(world) : 0.;
       life = (1. - age) * foam * flow * (.31 + .42 * jet.z);
       drop = uv * 2. - 1.;
@@ -209,9 +211,9 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
   `, 12);
 
   const wake = traces(uniforms, false), damp = traces(uniforms, true);
-  const root = new T.Group(), stream = new T.Group(), p = tank.position;
+  const around = new T.Group(), behind = new T.Group(), stream = new T.Group(), p = tank.position;
   stream.scale.setScalar(share); runoff.scale.setScalar(share);
-  root.add(stream, runoff, wake.mesh, damp.mesh);
+  around.add(stream, runoff); behind.add(wake.mesh, damp.mesh);
   stream.add(water, spray);
   for (const effect of [water, spray, runoff]) pickAtDraw(effect, stages.splash.end, 20);
   stream.visible = runoff.visible = false;
@@ -239,7 +241,7 @@ function carEffects({ root: tank, chassis, ford, share, speed: speedOf, live }, 
     }
   }
   return {
-    mesh: root,
+    groups: [around, behind],
     show(on) { stream.visible = runoff.visible = wake.mesh.visible = damp.mesh.visible = on; },
     draw(now) {
       const { phase, surface, wet } = ford, speed = speedOf(), time = field.clock, dt = Math.min(.12, time - last);

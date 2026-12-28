@@ -8,6 +8,7 @@ import { crowd } from './world-real/scenery.js';
 import { assembleBusStops } from './world-real/bus-stops.js';
 import { PrintSheet } from './world-real/print-sheet.js';
 import { steps } from './world-real/part-spans.js';
+import { box } from './world-real/detail-range/boxes.js';
 import { drain } from './world-real/steps.js';
 
 test('착지할 때 쓸 정류장만 준비하고 표시 수와 거리별 버퍼는 첫 갱신에서 이어 쓴다', () => {
@@ -34,6 +35,25 @@ test('착지할 때 쓸 정류장만 준비하고 표시 수와 거리별 버퍼
   assert.ok(near.count > 0 && near.count <= near.instanceMatrix.count);
   assert.equal(far.count, 0);
   assert.equal(builds, 1);
+});
+
+test('공사장은 화면 밖에 있어도 그림자 지도에는 담는다', () => {
+  const group = new THREE.Group(), mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(4, 20, 4), new THREE.MeshStandardMaterial({ name: 'Site works' }), 1);
+  mesh.name = 'Site works'; mesh.castShadow = true;
+  mesh.setMatrixAt(0, new THREE.Matrix4().makeTranslation(0, 0, -30));
+  Object.assign(mesh.userData, { far: { lod: [], impostor: [box([4, 20, 4], [0, 0, 0], '#ffffff')] }, mirrored: true });
+  group.add(mesh);
+  const details = makeDetailRange(group), camera = new THREE.PerspectiveCamera(), tank = new THREE.Vector3();
+  const shaded = () => { mesh.onBeforeShadow(); const { count } = mesh; mesh.onAfterShadow(); return count; };
+  camera.updateMatrixWorld();
+  details.update(camera, tank, tank, 0);
+  assert.deepEqual([mesh.count, shaded(), mesh.count], [1, 1, 1]);
+  camera.rotation.y = Math.PI; camera.updateMatrixWorld();
+  details.update(camera, tank, tank, 1);
+  assert.deepEqual([mesh.count, mesh.visible, shaded(), mesh.count], [0, true, 1, 0], '등 뒤에 있다');
+  camera.position.z = 100; camera.updateMatrixWorld();
+  details.update(camera, tank, tank, 2); details.update(camera, tank, tank, 3);
+  assert.deepEqual([mesh.count, mesh.visible, shaded()], [0, false, 0], '모형이 서는 거리 밖이다');
 });
 
 test('탐색으로 돌아가기 전에 그 시점 둘레에서 보일 소품만 만든다', () => {

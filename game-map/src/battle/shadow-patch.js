@@ -2,13 +2,15 @@
 // 부서진 자리만 지우고 다시 그린다. 사라진 것의 상자를 해의 카메라에 비춘 네모를 모아 두었다가 한 장에 하나씩 내준다.
 // 네모가 크거나 많으면 그림자 지도를 한 번에 다시 그린다.
 import * as THREE from 'three';
+import { shadowMap } from '../shared/draw-rules.js';
 
-/** `room` 은 지우고 그리는 네모 사방의 여유, `spare` 는 칸을 고를 때 더하는 여유, `near` 는 두 네모를 하나로 합치는 틈이다(텍셀).
- * `widest` 는 네모 하나의, `total` 은 기다리는 네모를 더한 넓이의 끝(지도에 견준 몫)이다. `most` 는 기다리는 네모의 수, `every` 는 모으는 동안(ms)이다. */
-export const patchRules = { room: 3, spare: 1, near: 16, widest: .08, total: .25, most: 6, every: 200 };
+/** 네모의 값(shared/draw-rules.js 의 `shadowMap.patch`). 견주는 도구(verification/shadow-patch)가 일부러 틀린 값을 넣는다. */
+export const patchRules = { ...shadowMap.patch };
 
 /** 지도를 나눠 그리는 동안 부서진 상자를 이만큼 적어 둔다. 넘치면 지도를 다시 그린다. */
 const noted = 24;
+/** 다시 그린 네모를 이만큼 적어 둔다. 어느 건물의 그림자가 그사이 지워졌는지 되짚는다. */
+const traced = 32;
 
 /** 도형의 상자(`Box3`)를 행렬 `m` 으로 옮겨 월드 축에 나란한 상자를 `out` 에 적는다. `at` 은 행렬이 시작하는 자리다. */
 export function worldBox(out, { min, max }, m, at = 0) {
@@ -36,8 +38,8 @@ export function crownBox(out, { x, y, z, spread, height }, [ox, oz]) {
 /** `sun` 의 그림자 지도에서 다시 그릴 네모를 모은다. 전투 중에는 새 객체를 만들지 않는다. */
 export function shadowPatches(sun) {
   const { shadow } = sun, rects = Array.from({ length: patchRules.most }, () => ({ x0: 0, y0: 0, x1: 0, y1: 0, at: 0, ready: false }));
-  const view = new THREE.Matrix4(), notes = new Float64Array(noted * 6), eye = new THREE.Vector3();
-  let count = 0, whole = false, clock = 0, shaded = -Infinity, wrote = 0, casting = false, turns = 0;
+  const view = new THREE.Matrix4(), notes = new Float64Array(noted * 6), trace = new Int32Array(traced * 4), eye = new THREE.Vector3(), rect = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  let count = 0, whole = false, clock = 0, shaded = -Infinity, wrote = 0, casting = false, turns = 0, wholeAt = 0;
 
   function drop(i) { const gone = rects[i]; rects[i] = rects[--count]; rects[count] = gone; }
   function put(x0, y0, x1, y1, at, ready) {
@@ -59,15 +61,17 @@ export function shadowPatches(sun) {
     const r = rects[count++];
     r.x0 = x0; r.y0 = y0; r.x1 = x1; r.y1 = y1; r.at = at; r.ready = ready;
   }
-  /** 월드 상자를 그림자 지도에 비춰 넣는다. 지도 밖에 있으면 지울 것이 없다. */
-  function lay(x0, y0, z0, x1, y1, z1, ready) {
+  /** 월드 상자를 그림자 지도에 비춘 네모를 `rect` 에 적는다. 지도 밖에 있으면 거짓이다. */
+  function cast(x0, y0, z0, x1, y1, z1) {
     const { camera, mapSize: { x: wide, y: tall } } = shadow, m = view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements;
     const x = (x0 + x1) / 2, y = (y0 + y1) / 2, z = (z0 + z1) / 2, w = (x1 - x0) / 2, h = (y1 - y0) / 2, d = (z1 - z0) / 2;
     const u = ((m[0] * x + m[4] * y + m[8] * z + m[12]) * .5 + .5) * wide, v = ((m[1] * x + m[5] * y + m[9] * z + m[13]) * .5 + .5) * tall;
     const across = (Math.abs(m[0]) * w + Math.abs(m[4]) * h + Math.abs(m[8]) * d) * .5 * wide, along = (Math.abs(m[1]) * w + Math.abs(m[5]) * h + Math.abs(m[9]) * d) * .5 * tall, { room } = patchRules;
-    const left = Math.max(0, Math.floor(u - across) - room), low = Math.max(0, Math.floor(v - along) - room), right = Math.min(wide, Math.ceil(u + across) + room), high = Math.min(tall, Math.ceil(v + along) + room);
-    if (left < right && low < high) put(left, low, right, high, clock, ready);
+    rect.x0 = Math.max(0, Math.floor(u - across) - room); rect.y0 = Math.max(0, Math.floor(v - along) - room); rect.x1 = Math.min(wide, Math.ceil(u + across) + room); rect.y1 = Math.min(tall, Math.ceil(v + along) + room);
+    return rect.x0 < rect.x1 && rect.y0 < rect.y1;
   }
+  /** 월드 상자의 네모를 넣는다. 지도 밖에 있으면 지울 것이 없다. */
+  function lay(x0, y0, z0, x1, y1, z1, ready) { if (cast(x0, y0, z0, x1, y1, z1)) put(rect.x0, rect.y0, rect.x1, rect.y1, clock, ready); }
 
   return {
     /** 그림자를 드리우던 것이 이 상자에서 사라졌다. 상자를 주지 않으면 지도를 다시 그린다. */
@@ -80,6 +84,13 @@ export function shadowPatches(sun) {
         wrote++;
       }
       if (!whole) lay(box[0], box[1], box[2], box[3], box[4], box[5], false);
+    },
+    /** `since` 번째로 그린 뒤에 이 상자의 그림자가 지도에서 지워졌을 수 있는가. 그 뒤에 지도를 통째로 그렸거나 상자에 걸친 네모를 그렸으면 참이다. */
+    lost(box, since) {
+      if (since < wholeAt || turns - since > traced) return true;
+      if (since === turns || !cast(box[0], box[1], box[2], box[3], box[4], box[5])) return false;
+      for (let turn = since; turn < turns; turn++) { const k = turn % traced * 4; if (trace[k] < rect.x1 && trace[k + 2] > rect.x0 && trace[k + 1] < rect.y1 && trace[k + 3] > rect.y0) return true; }
+      return false;
     },
     /** 전투의 한 걸음마다 부른다. 앞서 내준 지 0.2초가 지났으면 모은 네모를 내준다. 지도를 다시 그려야 하면 참이다. */
     due(now) {
@@ -105,15 +116,16 @@ export function shadowPatches(sun) {
       }
       if (first < 0) return undefined;
       drop(first);
-      turns++;
-      return rects[count];
+      const r = rects[count], k = turns++ % traced * 4;
+      trace[k] = r.x0; trace[k + 1] = r.y0; trace[k + 2] = r.x1; trace[k + 3] = r.y1;
+      return r;
     },
     /** 지도를 다시 그렸다. 기다리던 네모도 모두 담겼다. */
-    flush() { turns++; count = wrote = 0; whole = casting = false; },
+    flush() { wholeAt = ++turns; count = wrote = 0; whole = casting = false; },
     /** 나눠 그리던 지도로 갈아 끼웠다. 먼저 그린 조각에는 그사이 부서진 것이 남아 있어, 적어 둔 상자를 새 지도에 다시 비춘다. */
     recast() {
       const some = casting ? wrote : 0;
-      turns++;
+      wholeAt = ++turns;
       count = wrote = 0; whole = some > noted; casting = false;
       for (let i = 0; i < some && !whole; i++) { const k = i * 6; lay(notes[k], notes[k + 1], notes[k + 2], notes[k + 3], notes[k + 4], notes[k + 5], true); }
     },

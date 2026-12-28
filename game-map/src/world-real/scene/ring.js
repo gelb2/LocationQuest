@@ -54,7 +54,7 @@ export function sceneRing({ data, mats, renderer, lifetime, faced, growth, plant
         more.light(last);
         lights.push(more.light);
         yield;
-        yield* bankJoinSteps(group, own, terrainAt, mats.wetBank, mats.gardenWall);
+        yield* bankJoinSteps(group, own, terrainAt, mats.wetBank, mats.brookWall);
         const shore = shoreDetails(own);
         yield;
         assembleShoreDetails(group, shore, terrainAt);

@@ -47,10 +47,9 @@ export function battleSmoke({ scene, sprites, cloud, lifetime, tank, smokeless =
   const rods = makeRods({ shared: dust.shared, noise });
   lifetime.defer(rods.dispose);
   for (const mesh of rods.meshes) scene.draw(mesh);
-  const ford = fordEffects();
+  const ford = fordEffects(group => scene.draw(group));
   lifetime.defer(() => ford.dispose());
-  lifetime.defer(() => ford.mesh.removeFromParent());
-  scene.draw(ford.mesh);
+  lifetime.defer(() => { for (const group of ford.groups) group.removeFromParent(); });
   if (smokeless) clearSmoke({ salvo, rods }, sprites, lifetime);
   const bursts = [dust, flames, flak];
   /** 카메라와 가리개가 정해진 뒤 한 장에 한 번 부른다. 화면에 들고 건물에 가리지 않은 폭발만 보낸다. `height` 는 그림의 세로 화소다. */

@@ -299,7 +299,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   enemyLights.add(enemySharedMuzzleLight);
   // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
   for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
-  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group, casts.group] : []], [dust.mesh, dust.grit, flames.mesh, flak.mesh, sprites.mesh]);
+  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ...ford.groups, ...escort ? [escort.draw.group, casts.group] : []], [dust.mesh, dust.grit, flames.mesh, flak.mesh, sprites.mesh]);
   const _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
@@ -307,7 +307,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     camera.updateMatrixWorld();
   }
   // 건물이나 나무가 사라진 자리의 상자를 받아 지도의 그림자에서 그 네모만 다시 그린다. 0.2초 동안 모아서 한다.
-  field.shade = shadows.clear; field.shaded = () => shadows.turns;
+  field.shade = shadows.clear; field.shaded = () => shadows.turns; field.shadeLost = shadows.lost;
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
   const picture = new THREE.Vector2();
   function show() {

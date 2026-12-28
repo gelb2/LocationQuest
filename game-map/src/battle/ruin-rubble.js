@@ -12,12 +12,22 @@ import { clearedKey } from './ground.js';
 import { asPiece } from './piece-paint.js';
 import { siteMost } from './ruin-lay.js';
 import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
-import { pieceGeo, pieceGeos } from './ruin-paint.js';
+import { pieceGeos } from './ruin-paint.js';
 import { ruinWalls, wallIndices } from './ruin-walls.js';
 import { batches } from './scene.js';
 import { skipId } from './skip-id.js';
 import * as THREE from './three.js';
 import { battleWork } from './work.js';
+
+/** 바닥에 누운 외벽 조각의 도형. 가로 좌표를 -1 아래로 적어 두면 셰이더가 놓인 폭에서 창의 칸 수를 읽는다(piece-paint.js). 그래서 창이 한 칸, 두 칸, 세 칸인 조각을 한 묶음으로 그린다. */
+export const layGeo = new THREE.BufferGeometry();
+{
+  const [{ index, attributes: { position, normal, uv, rim } }] = pieceGeos, coords = new THREE.BufferAttribute(new Float32Array(uv.count * 2), 2);
+  for (let i = 0; i < uv.count; i++) coords.setXY(i, -1 - uv.getX(i), uv.getY(i));
+  layGeo.setIndex(index);
+  for (const [name, attribute] of Object.entries({ position, normal, uv: coords, rim })) layGeo.setAttribute(name, attribute);
+  layGeo.computeBoundingSphere();
+}
 
 export function ruinRubble(mats, paint, inReach) {
   // 개별 조각을 읽는 장면에는 절단 칸을 쓰고, 묶어 그리는 장면에는 남은 벽의 전용 칸을 둔다.
@@ -136,7 +146,7 @@ export function ruinRubble(mats, paint, inReach) {
     for (let i = 0, loose = 0; i < chunks; i++) {
       const slab = i % 3 === 0, facade = i % 3 === 1, w = big * (slab ? .55 + random() * .45 : .2 + random() * .3), d = big * (slab ? .45 + random() * .4 : .18 + random() * .3);
       // 벽 조각은 한 층 높이의 판이 눕거나 기댄 것이다.
-      if (facade) { const wide = 2.4 * (1 + Math.floor(random() * 3)); put(pieceGeo(wide), b.facadeMat ?? paint.shardOf(item), .5 + random() * b.ruinH, wide, floor * .9, .34, 2.6); }
+      if (facade) { const wide = 2.4 * (1 + Math.floor(random() * 3)); put(layGeo, b.facadeMat ?? paint.shardOf(item), .5 + random() * b.ruinH, wide, floor * .9, .34, 2.6); }
       else if (loose++ < looseChunks) put(debrisGeo, rubbleMat, slab ? .5 + random() * b.ruinH : .25 + random() * .5, w, slab ? .3 + random() * .25 : .5 + random() * b.ruinH, d, .42);
     }
     const bars = Math.min(ruinBars, chunks * .5);
@@ -166,7 +176,10 @@ export function ruinRubble(mats, paint, inReach) {
     for (const material of paint.shards) asPiece(material, pieceGeos[0]);
     for (const material of [rubbleMat, exposedCoreMat, bldDmgMat, winMat]) asPiece(material, debrisGeo);
     asPiece(rebarMat, rebarGeo);
-    for (const geometry of pieceGeos) for (const mat of paint.shards) batches.reserve(geometry, mat, 48, true, false, most);
+    for (const mat of paint.shards) {
+      for (const geometry of pieceGeos) batches.reserve(geometry, mat, 48, true, false, 0);
+      batches.reserve(layGeo, mat, 0, true, false, most, 768);
+    }
     for (const cast of [true, false]) {
       // 콘크리트, 골조, 철근은 128곳이 모두 같은 재질을 쓴다. 첫 묶음 한 번에 모으고 그 이상은 공용 여분을 쓴다.
       batches.reserve(debrisGeo, rubbleMat, 512, cast, false, cast ? most : 512, sites * looseChunks);

@@ -56,7 +56,7 @@ function yard(t) {
   camera.layers.enable(unitLayer);
   scene.add(sun, sun.target, units);
   scene.updateMatrixWorld();
-  const shadows = unitShadows(renderer, sun, units);
+  const shadows = unitShadows(renderer, sun, units, camera);
   t.after(() => { shadows.dispose(); renderer.dispose(); });
   return {
     units, camera,

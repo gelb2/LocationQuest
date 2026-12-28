@@ -76,6 +76,18 @@ test('지도를 나눠 그리는 동안 사라진 것은 새 지도로 갈아 �
   assert.equal(patches.take(eye), undefined);
 });
 
+test('제 자리의 그림자가 그사이 지워졌는지 되짚는다', () => {
+  const patches = shadowPatches(above()), mark = patches.turns;
+  assert.equal(patches.lost(square(0, 0), mark), false);
+  patches.ask(square(60, 0)); patches.due(1000);
+  assert.ok(patches.take(eye));
+  assert.equal(patches.lost(square(0, 0), mark), false, '다른 자리의 네모다');
+  assert.equal(patches.lost(square(61, 1), mark), true);
+  assert.equal(patches.lost(square(61, 1), patches.turns), false, '네모를 그린 뒤의 일이다');
+  patches.flush();
+  assert.equal(patches.lost(square(0, 0), mark), true, '지도를 통째로 다시 그렸다');
+});
+
 /** 상자 건물과 나무판, 멈춘 잔해, 달리는 전차가 선 작은 거리. 실제 그림자 패스와 전투의 덧그리기를 소프트웨어 렌더러로 돌린다. */
 function street(position) {
   const { renderer, depthOf } = softRenderer(), size = 512, sun = sunAt(position, size), world = new Scene(), units = new Group(), camera = new PerspectiveCamera(44, 2, .8, 4000);

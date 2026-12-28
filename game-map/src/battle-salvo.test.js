@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Texture, Vector3 } from 'three';
 import { openBreach, breachTally } from './battle/breach.js';
+import { view } from './battle/effect-view.js';
 import { makeSalvo } from './battle/salvo.js';
 import { salvoGeometry } from './battle/salvo-model.js';
 
@@ -78,8 +79,10 @@ test('서로 멀리 떨어진 적 여덟 대가 움직여도 여덟 발이 각�
   salvo.update(.1);
   assert.equal(hit.length, 0);
   for (const target of targets) target.root.position.z += 18;
-  const tips = salvo.meshes[1].geometry.getAttribute('tip');
   salvo.update(.5);
+  // 줄기마다의 끝은 그리기 직전에 보일 것만 메시에 담는다. 준비 그림에서는 고르지 않고 모두 담는다.
+  const [flames] = salvo.meshes, tips = flames.geometry.getAttribute('tip');
+  view.rehearse(true); flames.intersectsFrustum(); view.rehearse(false);
   assert.equal(tips.getZ(0), spot.z + 18);
   for (let i = 0; i < 300; i++) salvo.update(1 / 60);
   assert.equal(bursts.length, 8);

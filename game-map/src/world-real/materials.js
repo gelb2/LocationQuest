@@ -131,11 +131,12 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   const footway = kind => staged(material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide, ...deckPull }), kind, farStone);
   const asphalt = kind => roadDeck(material({ ...concrete, roughness: .9, ...deckPull }), detail, kind);
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
+  const brookWall = staged(material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 }), 'fence', farConcrete);
   const fortress = walls ? stoneWall() : gardenWall;
   // 한옥의 기와와, 그 기와를 얹은 성벽의 윗면. 성벽은 명소라 한옥보다 멀리까지 선다.
   const hallTile = kind => staged(material({ ...concrete, color: onConcrete('#555552'), roughness: .9, envMapIntensity: .35, side: THREE.DoubleSide }), kind, farTile);
   // The sunny face casts the shadow, so no light slips under the foot of a wall.
-  for (const wall of [...new Set(facades), gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
+  for (const wall of [...new Set(facades), gardenWall, brookWall, fortress]) wall.shadowSide = THREE.FrontSide;
   return {
     groundOptions, turf, detail, wet: { value: 0 },
     riverbed: land.map,
@@ -149,12 +150,16 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     // Bus lanes (Seoul's recorded lane paint).
     laneBlue: thinPaint({ color: laneColors.laneBlue, roughness: .78 }),
     bridge: poured(concrete),
+    // 징검돌. 색은 `bridge` 와 같고, 거리마다 고르는 묶음의 셰이더가 붙어 따로 둔다.
+    stone: poured(concrete),
     // 다리와 고가의 콘크리트. 색은 `bridge`(건물 기초와 담장)와 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
     span: staged(poured(concrete), 'bridge', farConcrete),
     deck: asphalt('bridge'),
     // 무너지는 상판의 조각. 모습은 다리와 같고 조건표의 줄만 다르다.
-    fallenDeck: asphalt('deck'), fallenSpan: staged(poured(concrete), 'deck', farConcrete), fallenFootway: footway('deck'),
+    fallenDeck: asphalt('deck'), fallenSpan: staged(poured(concrete), 'deck', farConcrete), fallenFootway: footway('deck'), fallenMetal: staged(material(steel), 'deck', farSteel),
     gardenWall, fortress,
+    // 하천의 옹벽. 모습은 `gardenWall` 과 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
+    brookWall,
     hallRoof: hallTile('roof'), fortressCap: hallTile('landmark'),
     // 가로등, 신호등, 울타리. 색과 빛은 꼭짓점에 적혀 있다.
     fixtures: fixturePaint('Street lamps'),

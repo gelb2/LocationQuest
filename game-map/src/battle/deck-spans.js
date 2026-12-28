@@ -3,7 +3,9 @@
 import { boxOf } from '../mapped/area-index.js';
 import { bridgeRails, deckThickness } from '../mapped/bridge-details.js';
 import { footSpanCount, walksOver } from '../mapped/footbridges.js';
+import { field } from '../../../game-mode/src/field/hook.js';
 import { rubbleMat } from '../../../game-mode/src/world/buildings.js';
+import { addBox, emptyBox } from './shadow-patch.js';
 import { isLasting } from './strip-shape.js';
 import { upright } from './wall-damage.js';
 
@@ -21,6 +23,18 @@ export function slice(ring, dir, low, high) {
     if (points.length < 3) return undefined;
   }
   return [...points, points[0]];
+}
+/** 상판 위에 선 난간, 전선, 승강장 지붕까지의 높이와 옆으로 나온 폭(m). */
+const above = 10, beside = 3, shaded = new Float64Array(6);
+/** 칸 하나가 그림자를 드리우는 상자. 밑의 땅에서 상판 위에 선 것까지이고, 육교는 내려오는 계단도 담는다. 끊긴 조각은 이 안에서 떨어져 멈춘다. 돌려준 상자는 다음에 부를 때까지만 쓴다. */
+export function spanShade({ bridge: { tile: { offset: [ox, oz] } }, box: [w, n, e, s], baseY, h, x, z, halves }) {
+  const low = Math.min(baseY, field.land(x, z)) - 2, high = baseY + h + above;
+  addBox(emptyBox(shaded), w - beside, low, n - beside, e + beside, high, s + beside);
+  for (const { stairs } of halves) if (stairs) {
+    const [far, , out] = stairs.at(stairs.run, 0, 0);
+    addBox(shaded, far + ox - beside, low, out + oz - beside, far + ox + beside, high, out + oz + beside);
+  }
+  return shaded;
 }
 const lengthOf = ({ start, end }) => Math.hypot(end[0] - start[0], end[1] - start[1]);
 /** 칸 하나가 갖는 값. 한강을 건너는 다리는 체력이 줄지 않는다(사용자 지시). */

@@ -9,7 +9,7 @@ import { cardPaint, cardShape, leans, stages, stride } from './paint.js';
 import { facing, openStudio } from './shoot.js';
 import { aimOf, beside, pick, sourceOf, spans, viewsOf } from './views.js';
 
-/** 줄이는 단계의 수. 80화소로 찍은 것이 20화소가 될 때까지다. */
+/** 줄이는 단계의 수. 77화소로 찍은 것이 19화소가 될 때까지다. */
 const steps = 3;
 /** 좌우의 그림이 이만큼 안에서 같으면 한쪽만 담고 뒤집어 쓴다. */
 const alike = .045;

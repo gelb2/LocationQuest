@@ -202,7 +202,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
       id.measure(watched, watching, camera, depthTexture).then(settle, failed);
     },
     /** 가로등이 켜지는 만큼(0~1) 전광판과 조명 광고를 밝힌다. */
-    light(level) { for (const { userData } of [material, fabric]) userData.glow.fromArray(lamps.map(name => glow[name][0] + (glow[name][1] - glow[name][0]) * level)); },
+    light(level) { sheaves.light(level); for (const { userData } of [material, fabric]) userData.glow.fromArray(lamps.map(name => glow[name][0] + (glow[name][1] - glow[name][0]) * level)); },
     dispose() {
       scene.remove(group);
       traffic.dispose();

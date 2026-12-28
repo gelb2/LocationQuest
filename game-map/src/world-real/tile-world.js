@@ -49,6 +49,8 @@ import { landingKeeper, landingSpots } from './landing-spots.js';
 import { mapPacks, mapShelf } from '../mapped/map-shelf.js';
 import { receiveTiles } from './launch-files.js';
 import { mappedLighting } from './lighting.js';
+import { fightSeat } from './shadow-area.js';
+import { recast } from './shadow-casters.js';
 import { landingShadow } from './shadow-steps.js';
 import { groundOf, tileMaterials } from './materials.js';
 import { closePlanWorker, drawTilePlan, inflateInWorker, keepNamsanPlanWorker, modelsInWorker, releasePlanBuffers, retainTilePlanWorker, sendSettingsSteps, slotTextures, unpackInWorker } from './plan-textures.js';
@@ -352,7 +354,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     const tile = owner(x, z);
     return tile ? tile.travelAt.levels(x - tile.offset[0], z - tile.offset[1]) : [0];
   };
-  const lighting = mappedLighting(scene, renderer, { around: () => cameraTarget }, ground), descent = landingShadow(lighting.sun);
+  const lighting = mappedLighting(scene, renderer, { around: () => cameraTarget }, ground), descent = landingShadow(lighting.sun), seat = fightSeat(lighting.sun);
   lifetime.defer(() => lighting.dispose());
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
   blank.needsUpdate = true;
@@ -546,6 +548,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tile.packedLayers?.clear();
     settings.release(tile.id);
     if (building?.tile === tile) building = undefined;
+    if (tile.group.visible) recast(renderer, lighting.sun, tile.group);
     tile.group.removeFromParent();
     for (const dispose of tile.lifetime) {
       try { dispose(); } catch (error) { console.error(error); }
@@ -553,7 +556,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     fines.coarse(tile);
     emptySlot(tile.slot);
     if (tiles.get(tile.id) === tile) tiles.delete(tile.id);
-    renderer.shadowMap.needsUpdate = true;
     for (let i = warming.length; i--;) if (warming[i].tile === tile) warming.splice(i, 1);
     const groups = [standing.close(tile.group), ...leaveParts(tile)];
     if (gradual) retire.start(tile.id, groups);
@@ -780,7 +782,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     if (battle) { yield* battle.readySteps(tile); onStage(tile, () => battle.opened(tile)); }
     tile.state = 'building';
     world.add(tile.group);
-    plan.then(() => { tile.planned = true; if (tile.group.visible) renderer.shadowMap.needsUpdate = true; });
+    plan.then(() => { tile.planned = true; if (tile.group.visible) recast(renderer, lighting.sun, tile.group); });
   }
 
   /** A slot a tile leaves gives back its plan pictures and its ground's buffers. The next tile draws and sends its own anyway,
@@ -852,7 +854,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   /** 숨길 까닭을 푼다. 그림자 지도는 늘 다시 그리지 않으므로, 나온 묶음의 그림자를 이때 그린다. */
   function reveal(group, why) {
     hiding.free(group, why);
-    if (group.visible && group.parent?.visible) renderer.shadowMap.needsUpdate = true;
+    if (group.visible && group.parent?.visible) recast(renderer, lighting.sun, group);
   }
   let weaveCamera, wove = 0;
   /** 지도는 화면이 아니라 필름의 그림에 그리므로 그 그림을 걸어 두고 엮어야 같은 셰이더가 나온다. */
@@ -914,7 +916,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       else join(tile, group, send, apart);
     }
     if (streaming) {
-      for (const tile of tiles.values()) if (revealSurface(tile)) renderer.shadowMap.needsUpdate = true;
+      for (const tile of tiles.values()) if (revealSurface(tile)) recast(renderer, lighting.sun, tile.group);
     }
     drafts.step();
   }
@@ -948,7 +950,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       hiding.hold(group, 'warming');
       warming.push({ tile, group });
     }
-    if (tile.group.visible) renderer.shadowMap.needsUpdate = true;
+    if (tile.group.visible && group.visible) recast(renderer, lighting.sun, group);
   }
 
   /** Builds tiles a step at a time until `until` (a time of performance.now()); at least one step if `surely`. Returns whether more are waiting.
@@ -1484,6 +1486,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       furnish(camera, target, seconds, reduced, battleView);
       sky.follow(camera);
       film.settle(ground(target.x, target.z), seconds);
+      seat.watch(camera, fighting ? target : undefined, seconds);
       lighting.follow(camera, casting, descent.staged(fighting));
       return weaving.hidden > 0;
     },

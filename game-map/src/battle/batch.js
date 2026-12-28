@@ -133,12 +133,13 @@ function onScreen(mesh, frustum, reach) {
   return n > 0;
 }
 /** 그림자는 해의 눈에 드는 줄만 제 버퍼에 담아 그린다. 화면은 같은 장에서 이미 제 줄을 골랐으므로 그 차례를 바꾸지 않는다.
- * 사본에 새로 얹거나 다시 그릴 때만 불린다. 네모만 다시 그리는 장에는 그 네모에 드는 줄만 담긴다(shadow-patch.js). */
-function inSun({ shade, total, radii, boundingSphere, instanceMatrix }, frustum) {
+ * 멈춘 묶음은 사본에 새로 얹거나 다시 그릴 때만 불린다. 네모만 다시 그리는 장에는 그 네모에 드는 줄만 담긴다(shadow-patch.js).
+ * 움직이는 묶음은 `end` 를 주어, 본 화면의 눈에서 `end` m 밖이라 그리지 않는 줄의 그림자도 뺀다. */
+function inSun({ shade, total, radii, boundingSphere, instanceMatrix }, frustum, end) {
   const { array } = instanceMatrix, own = shade.instanceMatrix.array, { planes } = frustum;
   let n = 0;
   if (frustum.intersectsSphere(boundingSphere)) for (let i = 0; i < total; i++) {
-    if (!inside(array, radii, i, planes, null)) continue;
+    if (!inside(array, radii, i, planes, null) || end && !view.within(array[i * 16 + 12], array[i * 16 + 13], array[i * 16 + 14], radii[i], end)) continue;
     for (let c = 0, to = n * 16, from = i * 16; c < 16; c++) own[to + c] = array[from + c];
     n++;
   }
@@ -146,8 +147,8 @@ function inSun({ shade, total, radii, boundingSphere, instanceMatrix }, frustum)
   if (n) upload(shade.instanceMatrix, n);
   return n > 0;
 }
-/** 멈춘 잔해 묶음의 그림자. `open()` 은 준비가 끝났는지다. 준비할 때는 버퍼를 올리려고 고르지 않고 그린다. */
-function rubbleShade(mesh, size, open) {
+/** 파편과 잔해 묶음의 그림자. `mesh` 의 감싸는 공과 낱개의 반지름을 함께 쓴다. `open()` 은 준비가 끝났는지다. 준비할 때는 버퍼를 올리려고 고르지 않고 그린다. */
+function rubbleShade(mesh, size, open, end) {
   const shade = mesh.shade = new T.InstancedMesh(mesh.geometry, mesh.material, size);
   shade.name = 'Rubble shadows';
   shade.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -158,10 +159,7 @@ function rubbleShade(mesh, size, open) {
   shade.layers.set(castManyLayer);
   shade.userData.shadowOnly = true;
   shade.visible = false;
-  shade.intersectsFrustum = frustum => !open() || inSun(mesh, frustum);
-  mesh.radii = new Float32Array(size);
-  mesh.trade = trader(mesh, mesh.instanceMatrix, mesh.radii);
-  mesh.lastView = new T.Frustum();
+  shade.intersectsFrustum = frustum => !open() || inSun(mesh, frustum, end);
   return shade;
 }
 
@@ -258,10 +256,14 @@ export function makeBatches(parent) {
     mesh.layers.set(unitLayer);
     if (still && cast && lent && inReach) {
       mesh.intersectsFrustum = frustum => !sealed || !inReach || onScreen(mesh, frustum, inReach);
+      mesh.radii = new Float32Array(size);
+      mesh.trade = trader(mesh, mesh.instanceMatrix, mesh.radii);
+      mesh.lastView = new T.Frustum();
       parent.draw(rubbleShade(mesh, size, () => sealed));
     } else {
       mesh.sent = movingRows(mesh, stages.blast.end, still ? 0 : cast ? thrown : shot, material.transparent && material.blending !== T.AdditiveBlending);
-      if (cast) mesh.layers.enable(castManyLayer);
+      if (cast && still) mesh.layers.enable(castManyLayer);
+      else if (cast) parent.draw(rubbleShade(mesh, size, () => !view.rehearsing, stages.blast.end));
     }
     parent.draw(mesh);
     return mesh;
@@ -364,7 +366,7 @@ export function makeBatches(parent) {
     placed(mesh, n);
     if (set.still && set.cast) {
       if (n) rest(mesh); else if (mesh.shade) mesh.shade.visible = false;
-    }
+    } else if (mesh.shade) mesh.shade.visible = n > 0;
     if (!n) return;
     upload(mesh.instanceMatrix, n);
     if (tones) upload(mesh.geometry.attributes.tone, n);
@@ -386,10 +388,10 @@ export function makeBatches(parent) {
     inventory() { return { sealed, groups: sets.size, registered: roots.size, overflow: made.overflows() }; },
     /** 투명하지만 불투명도가 모두 같은 재질. 여러 개가 재질 하나를 나눠 쓴다. */
     share(material) { shared.add(material); },
-    /** 로딩 때 자리를 잡아 둔다. */
+    /** 로딩 때 자리를 잡아 둔다. `size` 는 움직이는 것, `stillSize` 는 멈춘 것의 수다. 0이면 그 묶음은 만들지 않는다. */
     reserve(geometry, material, size, cast = false, tint = false, stillSize = size, first = pageSize) {
-      setFor(geometry, material, cast, false, tint, size);
-      if (!material.transparent) setFor(geometry, material, cast, true, tint, stillSize, first);
+      if (size) setFor(geometry, material, cast, false, tint, size);
+      if (stillSize && !material.transparent) setFor(geometry, material, cast, true, tint, stillSize, first);
     },
     /** 큰 묶음들이 함께 쓸 여분 묶음을 로딩 때 만든다. */
     preparePages(size) {

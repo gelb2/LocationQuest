@@ -102,11 +102,11 @@ test('신의 지팡이, 순항 미사일, 물보라의 경계는 셈한 꼭짓�
   art.move(3, new T.Vector3(400, 2, 0));
   assert.ok(holds(art.smoke, new T.Vector3(400, 2, 0)));
 
-  const ford = made.fordEffects(), car = { root: new T.Object3D(), chassis: new T.Object3D(), ford: { phase: 1, surface: 0, wet: true }, share: 1, speed: () => 6, live: () => true };
+  const drawn = [], ford = made.fordEffects(group => drawn.push(group)), car = { root: new T.Object3D(), chassis: new T.Object3D(), ford: { phase: 1, surface: 0, wet: true }, share: 1, speed: () => 6, live: () => true };
   ford.join(car); ford.light({ sky: { gradient: ['#fff', '#fff', '#fff'] }, sun: { intensity: 5 } });
   for (let i = 0; i < 90; i++) { field.clock += .05; car.root.position.x += .3; ford.draw(field.clock * 1000); }
-  ford.mesh.updateMatrixWorld(true);
-  const shown = []; ford.mesh.traverseVisible(mesh => { if (mesh.isMesh) shown.push(mesh); });
+  assert.deepEqual(drawn, ford.groups); assert.equal(drawn.length, 2, '차 한 대의 둘레의 물과 지나온 자국');
+  const shown = []; for (const group of drawn) { group.updateMatrixWorld(true); group.traverseVisible(mesh => { if (mesh.isMesh) shown.push(mesh); }); }
   assert.ok(shown.length >= 3);
   for (const mesh of shown) for (const from of [[30, 12, 0], [27, 40, 1]]) for (const point of worldOf(mesh, lens(T, from, [20, 0, 0], 90), programOf(mesh.material))) assert.ok(holds(mesh, point), `물 ${mesh.renderOrder} ${point.toArray()}`);
 });
@@ -133,18 +133,29 @@ test('화면 밖, 건물 뒤, 800m 밖의 폭발은 한 줄도 보내지 않고,
   assert.deepEqual([flames.sight.visible, flames.sight.geometry.instanceCount], [true, whole[1]]);
 });
 
-test('한 폭발에서 먼저 사라진 줄이 반을 넘으면 남은 줄만 차례대로 보낸다', () => {
+test('한 폭발에서 먼저 사라진 줄이 4분의 1을 넘으면 남은 줄만 차례대로 보낸다', () => {
   dust.update(field.clock); seed(3);
   const camera = lens(T, [0, 5, 60], [0, 5, 0]), born = field.clock, sent = age => { made.look(camera, 663, born + age); return dust.mesh.geometry.instanceCount; };
   const lives = [.4, 3, .4, .5, 3.1, .4, 3.2]; lives.forEach((life, i) => field.puff(i, 1, 0, 1, 0, 0, 2, 3, life, .6));
   const rows = sent(0), each = rows / lives.length, from = dust.mesh.geometry.attributes.from.data.array, stood = count => Array.from({ length: count }, (_, i) => from[i * 16]);
   assert.equal(each, 1);
   const whole = stood(rows);
-  assert.equal(sent(.45), 7, '반을 넘기 전에는 다시 모으지 않는다');
-  assert.equal(sent(.55), 3);
-  assert.deepEqual(stood(3), [whole[1], whole[4], whole[6]]);
+  assert.equal(sent(.45), 4);
+  assert.deepEqual(stood(4), [whole[1], whole[3], whole[4], whole[6]]);
+  assert.equal(sent(.55), 4, '넘기 전에는 다시 모으지 않는다');
   assert.equal(sent(3.15), 1);
   assert.equal(sent(3.3), 0);
+});
+
+test('아직 태어나지 않은 줄은 보내지 않고, 태어나는 장부터 있던 차례대로 보낸다', () => {
+  dust.update(field.clock); seed(4);
+  const camera = lens(T, [0, 5, 60], [0, 5, 0]), born = field.clock, sent = age => { made.look(camera, 663, born + age); return flames.mesh.visible ? flames.mesh.geometry.instanceCount : 0; };
+  for (const delay of [0, .3, 0, .6]) field.flame(0, 1, 0, up, 6, 2, 3, { ...tone, delay });
+  const from = flames.mesh.geometry.attributes.from.data.array, births = count => Array.from({ length: count }, (_, i) => +(from[i * 16 + 3] - born).toFixed(2));
+  assert.equal(sent(.1), 2); assert.deepEqual(births(2), [0, 0]);
+  assert.equal(sent(.31), 3); assert.deepEqual(births(3), [0, .3, 0]);
+  assert.equal(sent(.61), 4); assert.deepEqual(births(4), [0, .3, 0, .6]);
+  assert.equal(sent(4), 0);
 });
 
 test('그림판의 그림은 보이는 것만 앞에 모으고 건카메라는 모두 그린다', () => {

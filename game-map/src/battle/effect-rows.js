@@ -1,6 +1,6 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // 먼지, 잔조각, 불길, 대공포 연기의 줄(값 16개). 줄은 돌려 쓰는 보관소에 적고, 폭발 하나마다 솟는 높이와 다 커진 크기까지 담은 네모를 둔다.
-// 화면에 드는 폭발의 줄만 칸의 차례 그대로 모아 GPU 로 보낸다. 차례가 같아 겹치는 그림도 같다. 버퍼와 표는 모두 로딩 때 만든다.
+// 화면에 드는 폭발의 줄 가운데 지금 살아 있는 것만 칸의 차례 그대로 모아 GPU 로 보낸다. 차례가 같아 겹치는 그림도 같다. 버퍼와 표는 모두 로딩 때 만든다.
 import * as T from 'three';
 import { view } from './effect-view.js';
 
@@ -53,7 +53,8 @@ export function effectRows(mesh, most, reach, end, sight) {
   const { geometry } = mesh, list = rowList(geometry, most), ball = mesh.boundingSphere = geometry.boundingSphere = new T.Sphere();
   if (sight) { for (const name of names) sight.geometry.setAttribute(name, geometry.getAttribute(name)); sight.boundingSphere = sight.geometry.boundingSphere = new T.Sphere(); sight.geometry.instanceCount = 0; sight.visible = false; }
   const ends = new Float64Array(most);
-  let at = 0, used = 0, head = 0, groups = 0, changed = true;
+  // `wake` 는 아직 태어나지 않아 빼 둔 줄 가운데 가장 이른 것의 시각이다. 그때 다시 모은다.
+  let at = 0, used = 0, head = 0, groups = 0, wake = Infinity, changed = true;
   geometry.instanceCount = 0;
 
   const nth = i => (head + i) % most;
@@ -78,10 +79,10 @@ export function effectRows(mesh, most, reach, end, sight) {
   }
   /** 폭발마다 보이는지 다시 고른다. 하나라도 달라졌으면 줄을 다시 모은다. */
   function choose(now) {
-    // 한 폭발 안에서도 먼저 사라지는 줄이 있다. 보내는 줄의 반이 사라졌으면 다시 모은다.
+    // 한 폭발 안에서도 먼저 사라지는 줄이 있다. 보내는 줄의 4분의 1이 사라졌으면 다시 모은다.
     let over = 0;
     for (let i = 0, { count } = list; i < count; i++) if (ends[i] <= now) over++;
-    if (over * 2 > list.count) changed = true;
+    if (over * 4 > list.count || wake <= Math.fround(now)) changed = true;
     while (groups && until[head] <= now) { if (shown[head]) changed = true; used -= sizes[head]; head = nth(1); groups--; }
     for (let i = 0; i < groups; i++) {
       const g = nth(i), k = g * 6, state = until[g] <= now ? 0 : view.sees(boxes[k], boxes[k + 1], boxes[k + 2], boxes[k + 3], boxes[k + 4], boxes[k + 5], end, fastest[g]) ? 2 : 1;
@@ -89,13 +90,16 @@ export function effectRows(mesh, most, reach, end, sight) {
     }
   }
   function gather(state, start, now) {
+    // 줄의 시각은 GPU 와 같은 소수로 적혀 있다. 셰이더가 그리기 시작하는 바로 그 장부터 보낸다.
+    const clock = Math.fround(now);
     for (let i = 0; i < groups; i++) {
       const g = nth((start + i) % groups);
       if (shown[g] !== state) continue;
       widen(whole, boxes, g * 6);
       for (let row = first[g], stop = row + sizes[g]; row < stop; row++) {
-        const end = data[row * width + 3] + data[row * width + 7];
+        const birth = data[row * width + 3], end = birth + data[row * width + 7];
         if (end <= now) continue;
+        if (birth > clock) { if (birth < wake) wake = birth; continue; }
         ends[list.count] = end; list.take(data, row * width);
       }
     }
@@ -127,7 +131,7 @@ export function effectRows(mesh, most, reach, end, sight) {
       // 칸 번호가 가장 작은 폭발부터 모은다.
       let start = 0;
       for (let i = 1; i < groups; i++) if (first[nth(i)] < first[nth(start)]) start = i;
-      list.begin(); empty(whole);
+      list.begin(); empty(whole); wake = Infinity;
       gather(2, start, now);
       const seen = geometry.instanceCount = list.count;
       mesh.visible = seen > 0;
