@@ -326,7 +326,7 @@ class GameAudio extends HeavyTankAudio {
   }
   /** 같은 미사일 소리를 쓰되 여섯 발의 잔향은 부포 자리에서만 겹친다. */
   playMlrsShot(at) {
-    if (!this._file('MissileLaunch', { at, as: 'MlrsShot', voices: 6, priority: 1, gain: .285, bus: this.mainGun })) super.playMissileLaunch('MlrsShot');
+    if (!this._file('MissileLaunch', { at, as: 'MlrsShot', voices: 6, priority: 1, gain: .27, bus: this.mainGun })) super.playMissileLaunch('MlrsShot');
   }
   playMissileLaunch(at) { if (!this._file('MissileLaunch', { at })) super.playMissileLaunch(); }
   playHatchSound(isOpen = true) { if (!this._file(isOpen ? 'HatchSound_open' : 'HatchSound_close')) super.playHatchSound(isOpen); }

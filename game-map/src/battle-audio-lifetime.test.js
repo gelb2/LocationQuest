@@ -109,7 +109,7 @@ test('6연장 로켓은 주포탑의 미사일 파일을 쓰고 부포의 재생
   assert.equal(rocket.voices, 6);
   assert.equal(rocket.bus, audio.mainGun);
   assert.equal(rocket.priority, 1);
-  assert.equal(rocket.gain, .285);
+  assert.equal(rocket.gain, .27);
   assert.deepEqual(plays[2], plays[0]);
 });
 
