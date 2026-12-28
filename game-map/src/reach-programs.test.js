@@ -1,7 +1,9 @@
 // 정본: [안개와 그리는 끝](../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 // 그리는 끝을 더한 재질과 더하지 않은 재질이 셰이더 하나를 함께 쓰면서 저마다 제 값으로 그리는지 본다. 셰이더의 수와 드로우콜은 진짜 three.js 가 준다.
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import * as T from 'three';
 import { makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
 import { limitReach } from './world-real/draw-reach.js';
@@ -19,7 +21,7 @@ const times = (text, part) => text.split(part).length - 1;
 
 /** `draw(재질들)` 은 재질을 차례대로 그리고, 드로우콜마다 그 셰이더가 쥔 [reachOn, drawEnd] 를 준다. */
 function screen(t, shared) {
-  const gl = Object.assign(makeGl(), { deleteFramebuffer() {}, deleteRenderbuffer() {} }), renderer = new T.WebGLRenderer({ canvas: gl.canvas, context: gl }), frame = shared && shareFrame(renderer), camera = new T.PerspectiveCamera(50, 2, .5, 500), light = new T.DirectionalLight(), held = {};
+  const gl = Object.assign(makeGl(), { deleteFramebuffer() {}, deleteRenderbuffer() {} }), renderer = new T.WebGLRenderer({ canvas: gl.canvas, context: gl }), frame = shared ? shareFrame(renderer) : undefined, camera = new T.PerspectiveCamera(50, 2, .5, 500), light = new T.DirectionalLight(), held = {};
   let program, seen = [];
   camera.position.z = 20;
   t.after(() => { frame?.dispose(); renderer.dispose(); });
@@ -84,6 +86,15 @@ test('단계가 없는 재질은 더했을 때만 다시 엮고, 더하지 않�
   assert.equal(count(), 2);
   assert.equal(other.customProgramCacheKey(), key);
   assert.equal(written(other).vertexShader, T.ShaderLib.standard.vertexShader);
+});
+
+test('단계 재질만 불러오면 three.js 의 기본 셰이더가 바뀌지 않는다', () => {
+  // 이 파일은 셰이더를 고치는 frame-values.js 를 이미 불렀으므로 새 프로세스에서 본다.
+  const code = `import * as T from 'three';
+    const read = () => JSON.stringify([T.ShaderChunk, Object.entries(T.ShaderLib).map(([name, { vertexShader, fragmentShader }]) => [name, vertexShader, fragmentShader])]), before = read();
+    await import('./world-real/stage-paint.js');
+    process.stdout.write(String(read() === before));`;
+  assert.equal(execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: fileURLToPath(new URL('.', import.meta.url)), encoding: 'utf8' }), 'true');
 });
 
 test('그리는 끝의 글은 한 번만 적고, 깊이와 제 셰이더를 가진 재질에는 켜고 끄는 값을 넣지 않는다', () => {

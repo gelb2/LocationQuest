@@ -83,8 +83,7 @@ chunks.lights_fragment_begin = skipNoLamps(chunks.lights_fragment_begin);
 // 깊이와 그림자 재질은 그림자 카메라의 값을 따로 받는다. 화면에 색을 내는 재질만 묶음을 읽는다.
 for (const name of ['standard', 'physical', 'lambert', 'basic']) for (const stage of ['vertexShader', 'fragmentShader']) THREE.ShaderLib[name][stage] = '#define FRAME_SURFACE\n' + THREE.ShaderLib[name][stage];
 
-/** 묶음이 있으면 그 값을 읽고 없으면 따로 받는 선언. `#include <common>` 뒤에 둔다. */
-export const orShared = declarations => `#include <common>\n#ifndef FRAME_SHARED\n${declarations}\n#endif\n`;
+export { orShared } from './frame-shared.js';
 
 const lamps = new Set();
 let given = {};

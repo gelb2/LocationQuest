@@ -2,7 +2,7 @@
 // 도형 하나를 거리마다 다른 셰이더로 그린다. 가까우면 원래 재질, 조금 멀면 읽는 그림을 줄인 재질, 멀면 미리 구운 그림 한 장만 읽는 임포스터다.
 // 세 재질은 꼭짓점과 값을 함께 쓰고 화소 셰이더의 글만 다르다. 원래 재질에 나중에 붙는 처리(그리는 끝, 가리는 건물, 눈)는 세 재질에 모두 붙는다.
 import * as THREE from 'three';
-import { reachKey, readyReach } from './draw-reach.js';
+import { reachKey, readyReach } from './draw-switch.js';
 import { without } from './lod.js';
 import { mirrorOf, readMirror } from './material-mirror.js';
 import { outsideRing, ringAt, standRing } from './stand-ring.js';
