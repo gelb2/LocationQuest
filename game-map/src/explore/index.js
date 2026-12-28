@@ -29,7 +29,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
   function select(index, reveal = true) {
     const { renderer, data } = map.view(), place = data?.places.landmarks[index];
     if (!renderer || !place) return;
-    events?.drop();
+    events?.drop(place);
     // 내 위치를 켜도 보던 코스는 이어진다.
     if (!place.live) courses?.end();
     stops.pick(index);
@@ -139,6 +139,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
       else map.stand();
       write(() => said('{NAME} 자리를 표시합니다.', { NAME: place.named() }));
     },
+    coords: map.coords,
     renderer: () => map.view().renderer,
     signs: () => map.view().renderer.signs,
     stops: () => map.view().data.places.landmarks,
@@ -161,7 +162,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
       }
       const { renderer } = map.view();
       if (!renderer) return;
-      courses?.end(); events?.drop();
+      courses?.end(); events?.drop(pin);
       stops.unpick(); guide.forget(); renderer.route();
       renderer.focus(pin);
       chrome?.open(true);
