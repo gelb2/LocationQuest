@@ -6,9 +6,10 @@ import { after, test } from 'node:test';
 import * as T from 'three';
 import { fleet, stockAll } from './battle-unit-stock.fixture.mjs';
 import { makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
+import { pictures } from './shared/draw-rules.js';
 
 const { camera, scene } = await import('./battle/scene.js'), { openEscort } = await import('./battle/escort.js'), { openCards, eyeOf } = await import('./cheat/gate/cards.js');
-const { openEscortActs } = await import('./cheat/gate/escort-acts.js'), { openUnitCards } = await import('./cheat/gate/unit-cards.js');
+const { openCards: openGameCards } = await import('./cards/index.js'), { openUnitCards } = await import('./cheat/gate/unit-cards.js');
 const hook = registerHooks({ resolve: (id, context, next) => id.startsWith('/__src/') ? next(new URL(id.slice(7), import.meta.url).href, context) : next(id, context) });
 const { cast } = await import('../tools/film/rig.js').finally(() => hook.deregister());
 const made = await stockAll({ list: Object.entries(fleet).map(([kind, [spec]]) => ({ kind, spec })) });
@@ -50,22 +51,28 @@ test('찍을 조각의 공은 바꿔 단 도형의 꼭짓점과 묶음의 줄을
   assert.ok(taken.length > 4 && seen > 1000);
 });
 
-test('적과 호위전차를 스물네 방향에서 찍을 때 조각을 하나도 빠뜨리지 않는다', t => {
-  const { shots, cards } = studio(t), gone = [], escort = openEscort({ field: {}, tank: new T.Vector3(), lifetime: { defer: run => gone.push(run) } });
+test('적을 스물네 방향에서 찍을 때 조각을 하나도 빠뜨리지 않는다', t => {
+  const { shots, cards } = studio(t);
+  t.after(() => cards.close());
   camera.position.set(300, 40, -200);
-  scene.draw(escort.draw.group);
-  globalThis.__battle = { escort };
-  const own = openEscortActs({ acts: new Set(), count() {}, cards });
-  t.after(() => { own.close(); cards.close(); delete globalThis.__battle; for (const run of gone.reverse()) run(); });
-  own.ready(new Set(['escortCard']));
-  // 두 조각을 스물네 방향에서 찍고 한 번씩 줄여 담은 뒤, 그림판을 한 번 그린다.
-  assert.equal(shots.length, 2 * 25 + 1);
-  whole(shots);
-  assert.deepEqual(shots.slice(0, 24).map(([wanted]) => wanted.size), Array(24).fill(3));
-  shots.length = 0;
   openUnitCards(cards).shoot('foeCard', false);
   assert.ok(shots.length > 25 * Object.keys(fleet).length);
   whole(shots);
+});
+// 호위전차와 컨테이너의 그림판은 치트가 아니라 게임이 찍는다(escort-draw.js 의 `shots`). 게임의 규격으로 찍는다.
+test('호위전차와 컨테이너를 게임이 찍는 마흔여덟 방향에서 찍을 때 조각을 하나도 빠뜨리지 않는다', async t => {
+  const { renderer, shots } = studio(t), gone = [], lifetime = { defer: run => gone.push(run) }, escort = openEscort({ field: {}, tank: new T.Vector3(), lifetime });
+  t.after(() => { for (const run of gone.reverse()) run(); });
+  renderer.readRenderTargetPixelsAsync = async () => {};
+  const cards = openGameCards({ renderer, lifetime, rule: pictures.unit, size: [1024, 1024], capacity: 1, layer: 0, name: 'Impostor escort container', paint: new T.MeshStandardMaterial() });
+  // 차체, 포탑, 부포와 컨테이너의 몸체, 문이다.
+  assert.ok(escort.draw.shots.length >= 5);
+  for (const shot of escort.draw.shots) {
+    shots.length = 0;
+    await cards.shoot(shot);
+    whole(shots);
+    assert.equal(shots.filter(([wanted]) => shot.meshes.every(mesh => wanted.has(mesh))).length, pictures.unit.turns * pictures.unit.rises);
+  }
 });
 
 test('놓은 그림판은 칸을 모두 감싼 공으로 거르고, 새 장에는 앞 장의 자리가 남지 않는다', t => {

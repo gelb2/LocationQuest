@@ -23,6 +23,9 @@ function unit() {
   root.add(body, bits, fill);
   return { spec: { id: 'one', size: { length: 9 } }, root, fill, fillMat: fill.material, body, bits };
 }
+/** 사본에 게임이 잔해에 입히는 [어두운 강철, 그을린 장갑]을 입힌다. 게임은 이 재질을 보고 잔해의 조건으로 단계를 고른다. */
+const charred = ['dark', 'charred'].map(name => new T.MeshStandardMaterial({ name }));
+function burn(copy) { copy.prepareWreck([charred]); for (const mesh of [copy.made.body, copy.made.bits]) mesh.material = charred; }
 /** 게임의 units.js 에 적힌 `roll` 을 그대로 읽어 돌린다. 식이 바뀌면 시험도 바뀐 식으로 돈다. */
 const text = readFileSync(new URL('./battle/units.js', import.meta.url), 'utf8'), body = /\n {4}(roll\(scale\) \{[\s\S]*?\n {4}\}),/.exec(text)[1];
 const field = { clock: 0 }, scale = 1000;
@@ -31,9 +34,9 @@ const field = { clock: 0 }, scale = 1000;
 function opened(t) {
   const owner = new Map(), acts = new Set(), counted = {}, info = { render: { calls: 0 } };
   const [foe, wreck] = [0, 1].map(i => { const copy = copyOf(unit(), () => {}); copy.renew(); copy.made.root.position.set(10, 0, i); owner.set(copy.made.root, copy); return copy; });
-  world.camera.position.set(0, 0, 0);
+  world.camera.position.set(0, 0, 0); burn(wreck);
   world.crushedWrecks.splice(0, Infinity, { root: wreck.made.root });
-  const units = { owner, ...new Function('recycle', 'owner', 'camera', 'field', 'return {' + body + '}')({ prepareOne() {} }, owner, world.camera, field) }, plain = units.roll;
+  const units = { owner, ...new Function('recycle', 'owner', 'camera', 'field', 'player', 'return {' + body + '}')({ prepareOne() {} }, owner, world.camera, field) }, plain = units.roll;
   globalThis.__battle = { units, field };
   const before = [foe, wreck].map(copy => copy.see);
   const lods = openLodActs({ renderer: { info }, acts, count: (name, n = 1) => { counted[name] = (counted[name] ?? 0) + n; } });
@@ -42,7 +45,7 @@ function opened(t) {
   return {
     lods, units, plain, foe, wreck, counted, level, before,
     /** 화면에 보이는 것 전부. 켜고 끈 뒤에 견준다. */
-    look: () => [foe, wreck].map(({ made: { body, bits } }) => [body, bits].map(mesh => { const { levels, other } = gunDetail(mesh); return [levels.indexOf(mesh.geometry), mesh.visible, other.visible, mesh.material.uuid]; })),
+    look: () => [foe, wreck].map(({ made: { body, bits } }) => [body, bits].map(mesh => { const { levels, other } = gunDetail(mesh); return [levels.indexOf(mesh.geometry), mesh.visible, other.visible, [mesh.material].flat().map(({ uuid }) => uuid).join()]; })),
     put(copy, away) { copy.made.root.position.set(away, 0, 0); },
     set(...names) { acts.clear(); for (const name of names) acts.add(name); lods.changed(); },
     eye(height) { world.camera.position.set(0, height, 0); },
@@ -52,14 +55,14 @@ function opened(t) {
 
 test('게임은 카메라에서 본 크기로 단계를 고른다. 줌을 밀면 가장 단순하게, 당기면 가장 자세하게 그린다', t => {
   const at = opened(t), settle = () => { for (let i = 0; i < 8; i++) at.frame(.3); };
-  // 길이 9m 를 10m 앞에서 보면 900화소다. 높이 30m 에서는 285화소, 185m 에서는 49화소다.
-  for (const [height, level] of [[0, 0], [30, 1], [185, 2], [30, 1], [9, 0]]) {
+  // 길이 9m 를 10m 앞에서 보면 900화소다. 높이 30m 에서는 285화소, 40m 에서는 218화소, 185m 에서는 49화소다. 산 적은 541과 181화소, 잔해는 700과 280화소에서 바뀐다.
+  for (const [height, foe, wreck] of [[0, 0, 0], [30, 1, 1], [40, 1, 2], [185, 2, 2], [26, 1, 1], [4, 0, 0]]) {
     at.eye(height); settle();
-    assert.deepEqual([at.level(at.foe), at.level(at.wreck)], [level, level], `높이 ${height}m`);
+    assert.deepEqual([at.level(at.foe), at.level(at.wreck)], [foe, wreck], `높이 ${height}m`);
   }
   assert.deepEqual([at.foe.made.body.visible, at.foe.made.bits.visible, gunDetail(at.foe.made.body).other.visible], [true, true, false]);
 });
-test('그림판이 준비된 사본만 79화소 아래에서 모형을 끄고, 0.25초 동안 앞 모형을 점묘로 지운다', t => {
+test('그림판이 준비된 사본만 79화소(잔해는 93화소) 아래에서 모형을 끄고, 0.25초 동안 앞 모형을 점묘로 지운다', t => {
   const at = opened(t), { foe, wreck } = at, other = gunDetail(foe.made.body).other;
   foe.carded = true;
   at.eye(60); for (let i = 0; i < 4; i++) at.frame(2);
@@ -71,6 +74,8 @@ test('그림판이 준비된 사본만 79화소 아래에서 모형을 끄고, 0
   assert.deepEqual([foe.level, foe.blend, foe.made.body.visible, other.visible], [3, -1, false, false]);
   at.eye(60); for (let i = 0; i < 4; i++) at.frame(2);
   assert.deepEqual([foe.level, foe.made.body.visible, other.visible], [2, true, false]);
+  wreck.carded = true; at.eye(112); at.frame(2); at.frame(.3);
+  assert.deepEqual([foe.level, wreck.level, wreck.made.body.visible], [2, 3, false], '80화소는 잔해만 그림판이다');
 });
 test('게임이 이미 고른 단계와 같으면 바뀐 것으로 세지 않는다', t => {
   const at = opened(t);
@@ -93,23 +98,23 @@ test('잔해만, 또는 살아 있는 적만 가장 단순한 단계로 그리�
   at.lods.close(); assert.equal(at.units.roll, at.plain);
 });
 test('절반은 단계가 바뀌는 거리를 절반으로 당기고, 같은 단계를 고르는 것은 세지 않는다', t => {
-  // 길이 9m 라 게임은 16.6m 와 49.7m 언저리에서 단계를 바꾼다.
+  // 길이 9m 라 게임은 잔해의 단계를 12.9m 와 32.1m 언저리에서 바꾼다.
   const at = opened(t), seen = {};
-  for (const away of [6, 12, 25, 35, 70]) {
+  for (const away of [5, 10, 14.5, 25, 70]) {
     at.set(); at.put(at.wreck, away); for (let i = 0; i < 4; i++) at.frame(2);
     const own = at.level(at.wreck), before = at.counted.wreckHalf ?? 0;
     at.set('wreckHalf'); at.frame();
     seen[away] = [own, at.level(at.wreck), (at.counted.wreckHalf ?? 0) - before];
   }
-  assert.deepEqual(seen, { 6: [0, 0, 0], 12: [0, 1, 1], 25: [1, 1, 0], 35: [1, 2, 1], 70: [2, 2, 0] });
+  assert.deepEqual(seen, { 5: [0, 0, 0], 10: [0, 1, 1], 14.5: [1, 1, 0], 25: [1, 2, 1], 70: [2, 2, 0] });
 });
 test('문턱 언저리에 서 있던 적도 끄면 켜기 전의 단계로 돌아온다', t => {
-  // 17m 는 가까이에서 멀어졌으면 가장 자세한 단계, 멀리서 다가왔으면 가운데 단계인 거리다.
-  for (const [from, level] of [[10, 0], [60, 1]]) {
-    const at = opened(t);
-    for (const away of [from, 17]) { at.put(at.foe, away); for (let i = 0; i < 4; i++) at.frame(2); }
-    assert.equal(at.level(at.foe), level);
-    for (const name of ['foeLowest', 'foeHalf']) { at.set(name); at.frame(); at.set(); at.frame(); assert.equal(at.level(at.foe), level, name); }
+  // 산 적의 17m, 잔해의 13m 는 가까이에서 멀어졌으면 가장 자세한 단계, 멀리서 다가왔으면 가운데 단계인 거리다.
+  for (const [kind, edge, names] of [['foe', 17, ['foeLowest', 'foeHalf']], ['wreck', 13, ['wreckLowest', 'wreckHalf']]]) for (const [from, level] of [[10, 0], [60, 1]]) {
+    const at = opened(t), copy = at[kind];
+    for (const away of [from, edge]) { at.put(copy, away); for (let i = 0; i < 4; i++) at.frame(2); }
+    assert.equal(at.level(copy), level);
+    for (const name of names) { at.set(name); at.frame(); at.set(); assert.equal(at.level(copy), level, name); at.frame(); assert.deepEqual([at.level(copy), gunDetail(copy.made.body).other.visible], [level, false], name + ': 끈 뒤에 다시 바뀌지 않는다'); }
     at.lods.close();
   }
 });
@@ -125,7 +130,7 @@ test('전투가 멈춰 걸음이 오지 않아도 켜고 끈 장에 바로 바�
 test('도는 동안 부서진 적과 새로 나온 적도 지금 켠 스위치를 따른다', t => {
   const at = opened(t); at.frame(2); at.frame(2);
   at.set('foeLowest'); at.frame(2);
-  world.crushedWrecks.push({ root: at.foe.made.root });
+  world.crushedWrecks.push({ root: at.foe.made.root }); burn(at.foe);
   for (let i = 0; i < 4; i++) at.frame(1);
   assert.equal(at.level(at.foe), 0, '부서지면 살아 있는 적의 스위치에서 벗어난다');
   const fresh = copyOf(unit(), () => {}); fresh.renew(); fresh.made.root.position.set(10, 0, 3); at.units.owner.set(fresh.made.root, fresh); at.frame();

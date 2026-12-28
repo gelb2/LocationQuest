@@ -5,8 +5,7 @@ import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
 import { camera } from '../../battle/scene.js';
 import { gunDetail } from '../../battle/unit-copy.js';
 import { aside } from '../../shared/draw-counts.js';
-import { drawRules } from '../../shared/draw-rules.js';
-import { lodSeconds, rules, unitStage } from '../../world-real/lod.js';
+import { lodSeconds, unitStage } from '../../world-real/lod.js';
 import { openCards } from './cards.js';
 import { openEscortActs } from './escort-acts.js';
 import { fineGround } from './far-ground.js';
@@ -22,8 +21,8 @@ import { openUnitCards } from './unit-cards.js';
 /** 단계를 고르는 화소에 곱하는 값. 0이면 늘 가장 단순한 단계이고, 절반이면 단계가 바뀌는 거리가 절반이 된다. */
 const shares = { wreckLowest: 0, wreckHalf: .5, foeLowest: 0, foeHalf: .5 };
 const model = 'unitModel', namesOf = { wrecks: ['wreckLowest', 'wreckHalf', 'wreckCard', model], enemies: ['foeLowest', 'foeHalf', 'foeCard', model] }, cardNames = ['wreckCard', 'foeCard'], unitNames = new Set(Object.values(namesOf).flat());
-/** 단계마다 확실히 그 단계에 드는 화소. 모형 셋과 게임의 그림판이다. */
-const { edges, picture } = drawRules({ battle: true }).enemy, inside = [Infinity, (edges[0].px + edges[1].px) / 2, (edges[1].px + edges[2].px) / 2, 0];
+/** 단계마다 확실히 그 단계에 드는 화소. 모형 셋과 게임의 그림판이다. `edges` 는 그 사본의 조건(산 적이나 잔해)에서 읽는다. */
+const inside = ({ edges }, level) => level === 0 ? Infinity : level < 3 ? (edges[level - 1].px + edges[level].px) / 2 : 0;
 
 /** `count(이름, 수)` 는 실제로 바뀐 수를 센다. 적의 사본은 게임이 검사용으로 내놓은 `__battle.units` 에서 읽는다. */
 export function openLodActs(kit) {
@@ -60,7 +59,7 @@ export function openLodActs(kit) {
   function jump(copy, see, level) {
     for (let i = 0; i < 24; i++) {
       if (copy.blend < 0 && copy.level === level) return;
-      see.call(copy, inside[level] ?? 0, field.clock + (i >> 1) * 1.55 + (i & 1) * lodSeconds, awayOf(copy));
+      see.call(copy, inside(copy.rule, level), field.clock + (i >> 1) * 1.55 + (i & 1) * lodSeconds, awayOf(copy));
     }
   }
   const release = (copy, { see, pictured }) => { copy.see = see; if (pictured) copy.carded = true; };
@@ -71,7 +70,7 @@ export function openLodActs(kit) {
     const pictured = name === model && copy.carded;
     // 그림판이 없는 사본이 되면 게임이 스스로 가장 단순한 모형을 고른다. `see` 는 그대로 두어 게임이 멈춘 잔해를 건너뛰는 일도 남긴다.
     if (pictured) copy.carded = false;
-    jump(copy, see, unitStage(rules.enemy, level, turned(name, pixelsOf(copy)), awayOf(copy), copy.carded));
+    jump(copy, see, unitStage(copy.rule, level, turned(name, pixelsOf(copy)), awayOf(copy), copy.carded));
     if (!name) return;
     steered.set(copy, { name, level, see, pictured });
     if (name === model) return;
@@ -121,8 +120,8 @@ export function openLodActs(kit) {
         if (fading) for (const { other } of state.parts) if (other.visible) doubled++;
         const pixels = name && pixelsOf(copy);
         // 게임이라면 그림판으로 그렸을 사본을 센다. 화면 밖이거나 가린 것은 게임도 그리지 않는다.
-        if (name === model) { if (steered.get(copy)?.pictured && !copy.hidden && unitStage(rules.enemy, copy.level, pixels, awayOf(copy), true) === picture) count(name); continue; }
-        if (name && unitStage(rules.enemy, 1, pixels) !== unitStage(rules.enemy, 1, turned(name, pixels))) count(name);
+        if (name === model) { if (steered.get(copy)?.pictured && !copy.hidden && unitStage(copy.rule, copy.level, pixels, awayOf(copy), true) === copy.rule.picture) count(name); continue; }
+        if (name && unitStage(copy.rule, 1, pixels) !== unitStage(copy.rule, 1, turned(name, pixels))) count(name);
       }
       cards.draw(list);
     },

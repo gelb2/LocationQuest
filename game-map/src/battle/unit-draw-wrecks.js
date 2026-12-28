@@ -22,7 +22,8 @@ export function wreckHeap({ most, paint, stand, own, anchor }) {
     rows.needsUpdate = true;
     // three.js 는 BatchedMesh 로 적힌 메시를 구간의 목록으로 그린다. 자리와 색은 자세 표에서 읽으므로 제 표는 비워 둔다.
     Object.assign(mesh, { isBatchedMesh: true, _matricesTexture: null, _indirectTexture: null, _colorsTexture: null, _multiDrawStarts: new Int32Array(most), _multiDrawCounts: new Int32Array(most), _multiDrawCount: 0, boundingSphere: new T.Sphere(), receiveShadow: true });
-    stand(mesh, 'Wrecks together' + (fade ? ' fade' : ''), unitLayer);
+    mesh.name = 'Wrecks together' + (fade ? ' fade' : '');
+    stand(mesh, mesh.name, unitLayer);
     const each = { mesh, rows, box: new T.Box3() };
     all.push(each);
     return each;
