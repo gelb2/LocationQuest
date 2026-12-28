@@ -1,5 +1,5 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// 빌드의 마지막 단계: 첫 화면이 내려다보는 조각과 작전 화면에서 고르는 출발지 12곳의 조각을 조각마다 묶음 하나로 이어 붙인다.
+// 빌드의 마지막 단계: 첫 화면이 내려다보는 조각과 작전 화면에서 고르는 출발지 13곳의 조각을 조각마다 묶음 하나로 이어 붙인다.
 // flight/, starts/, wide/에 <조각>-<해시>.bin으로 적고, tiles/index.json의 flight, starts, wide에 이름을 넣는다. wide는 전투의 둘레가 넓은 데스크톱만 받는다.
 // 동네를 옮길 때 쓰는 모든 구역의 목록·고도·장소는 lists/ 의 묶음 하나로 잇고 index.json의 lists에 이름을 넣는다.
 // 조각과 건물의 파일 이름은 같은 빌드의 목록에서 읽는다. 파일을 고치는 단계가 모두 끝난 뒤에 돌린다.
@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { argosPlans } from '../src/battle/argos-plans.js';
-import { defaultOrigin, presetsFromStart, stopToRoad } from '../src/battle/operation-plan.js';
+import { defaultOrigin, operationStops, presetsFromStart, stopToRoad } from '../src/battle/operation-plan.js';
 import { readRoads } from '../src/battle/navigation-data.js';
 import { cityGraph, roadOrigin, routeLegs } from '../src/battle/navigation-graph.js';
 import { partsHash } from '../src/mapped/building-settings.js';
@@ -57,7 +57,7 @@ export function startTiles(index, net, reach = tileReach(true, { battle: true })
   const argos = argosPlans({ point(lon, lat) { const [east, y] = epsg5186(lon, lat); return [east - west, north - y]; } }), first = defaultOrigin(argos);
   return [first, ...argos.candidates.filter(({ id }) => id !== first.id)].map(from => {
     const snapped = net && roadOrigin(net, from.at) || from.at;
-    const routes = net ? [...presetsFromStart(argos, from), { stops: [argos.final] }].map(({ stops }) => routeLegs(net, snapped, stops.map(stopToRoad))) : [];
+    const routes = net ? [...presetsFromStart(argos, from), { stops: operationStops([], from, argos) }].map(({ stops }) => routeLegs(net, snapped, stops.map(stopToRoad))) : [];
     return [...new Set([from.at, snapped].flatMap(origin => launchTiles(index, region, { origin, defaults: { snapped, routes } }, reach)))];
   });
 }

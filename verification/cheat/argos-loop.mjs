@@ -1,6 +1,6 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 import assert from 'node:assert/strict';
-import long from '../../game-map/src/battle/argos-long.json' with { type: 'json' };
+import course from '../../src/shared/argos-course/defaults.json' with { type: 'json' };
 import { inspectRoad, watchRoad } from './route-memory.mjs';
 import { watchLap } from './route-session.mjs';
 import { checkLap, pauseAndCheck, readProgress } from './argos-checkpoint.mjs';
@@ -9,11 +9,7 @@ import { checkPools, watchPools } from './route-pools.mjs';
 import { watchWaves } from './route-waves.mjs';
 
 const origin = 'euljiro_3ga', hongdae = 'hongdae_daeheung', final = 'sillim_dong';
-const routes = {
-  short: [origin, hongdae, final],
-  middle: [origin, 'sinchon_yonsei_univ', hongdae, 'han_river_park', final],
-  long,
-};
+const routes = course.plans;
 const rate = 32, minutes = { short: 10, middle: 15, long: 30 };
 const requiredMs = { [origin]: 4500, [hongdae]: 4200, [final]: 6000 };
 
@@ -215,7 +211,7 @@ function arrivals(row, expected, clear) {
     assert.ok(Number.isSafeInteger(stop.tick) && lastTick < stop.tick && stop.tick <= row.tick &&
       stop.at > previous && stop.at <= row.clock && Number.isFinite(stop.x) && Number.isFinite(stop.z),
       stop.id + ' 방문 시각·위치 누락');
-    const core = routes.short.includes(stop.id);
+    const core = Object.hasOwn(requiredMs, stop.id);
     assert.equal(stop.held, core, stop.id + ' 정차 여부');
     if (core) stoppedFor(stop, previous, lastTick);
     else assert.equal(stop.hold, undefined, stop.id + ' 통과 지점에 정차 기록');

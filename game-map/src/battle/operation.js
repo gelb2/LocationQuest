@@ -13,7 +13,7 @@ import { operationMap } from './operation/map-view.js';
 import { operationPage } from './operation/page.js';
 import { operationPanel } from './operation/panel.js';
 import { operationPins } from './operation/pins.js';
-import { defaultOrigin, encodeStop, presetsFromStart, readOperation } from './operation-plan.js';
+import { defaultOrigin, encodeStop, operationStops, presetsFromStart, readOperation } from './operation-plan.js';
 import { battleStorage } from '../shared/storage.js';
 import { openTickerCopy } from './copy/ticker.js';
 import { languageList, openLanguage, placeName, relabel, say } from '../shared/copy/index.js';
@@ -34,7 +34,7 @@ export async function prepareOperation({ index, base, signal, city }) {
   signal?.throwIfAborted();
   const frame = operationFrame(index);
   const argos = argosPlans(frame), first = defaultOrigin(argos);
-  const plans = [...presetsFromStart(argos, first), { id: 'custom', stops: [argos.final] }];
+  const plans = [...presetsFromStart(argos, first), { id: 'custom', stops: operationStops([], first, argos) }];
   const roads = roadSession(base);
   signal?.addEventListener('abort', roads.close, { once: true });
   try {
@@ -109,7 +109,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const dialog = operationPage(), find = selector => dialog.querySelector(selector);
   relabel(dialog);
   find('[data-close]').before(languageList('operation-language', signal, battleStorage()));
-  const draft = routeDraft({ argos, initial, presets }), visited = id => !draft.fresh && Boolean(progress.visits[id]);
+  const draft = routeDraft({ argos, initial }), visited = id => !draft.fresh && Boolean(progress.visits[id]);
   // 자동 출발은 을지로3가로 간다. 세는 동안에는 그 자리만 짓고, 화면을 건드려 멈추면 고른 자리를 짓는다.
   let counting = true;
   // 준비가 끝나기 전에 누른 `출발`. 준비가 끝나면 바로 떠나고, 고른 길이 바뀌면 잊는다.

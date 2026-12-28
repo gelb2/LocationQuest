@@ -242,7 +242,7 @@ test('automatic trips require selection, moving samples in automatic mode and HU
   const rows = [{kind:'ready',seconds:12,route:'argos',full:true}, {kind:'plan',plan:'short'}, {kind:'start',ms:0},
     {kind:'pixels',ms:20,change:null}, {kind:'system',ms:50,pids:[{pid:1}]},
     ...[1,2,3].map(i=>({...heartbeat(1000*i,i),manual:false,motion:{x:4*i,z:0},
-      destination:'순화동',nextStop:'홍대·대흥',remainingKm:4.7})),
+      destination:'순화동',nextStop:'홍대입구',remainingKm:4.7})),
     {kind:'pixels',ms:11100,change:{fraction:.3}}, {kind:'finish',ms:12000}, {kind:'cleanup',remaining:[]}];
   assert.equal(assess(rows).exitCode,0);
   assert.deepEqual(assess(rows.filter(e=>e.kind !== 'plan')).verification.unmeasured,['route-selection']);
@@ -293,9 +293,9 @@ test('신길동 자동 주행은 같은 출발점과 게임 배속에서 지도 
 test('automatic HUD samples keep the current label separate from the prior label and next stop', () => {
   let heartbeat, sample;
   const next = { querySelector: selector => ({
-    '.battle-goal':{ textContent:'홍대·대흥' }, '.battle-range':{textContent:'4.7km'}
+    '.battle-goal':{ textContent:'홍대입구' }, '.battle-range':{textContent:'4.7km'}
   })[selector] };
-  const label = {textContent:'이전순화동\n홍대·대흥4.7km', querySelector: selector => ({
+  const label = {textContent:'이전순화동\n홍대입구4.7km', querySelector: selector => ({
     '.battle-here':{textContent:'순화동'}, '.battle-next:not([hidden])':next
   })[selector]};
   const context = { location:{origin:production}, performance:{now:()=>1}, Document:class {},
@@ -307,7 +307,7 @@ test('automatic HUD samples keep the current label separate from the prior label
   runInNewContext('(' + instrumentPage.toString() + ')({full:true,origin:location.origin})',context);
   heartbeat();
   assert.equal(sample.destination,'순화동');
-  assert.equal(sample.nextStop,'홍대·대흥');
+  assert.equal(sample.nextStop,'홍대입구');
   assert.equal(sample.remainingKm,4.7);
 });
 

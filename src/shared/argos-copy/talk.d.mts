@@ -1,6 +1,6 @@
 import type { Content, Lang, Status, UploadRow } from './contract.mjs'
 export type Kind = 'line' | 'own' | 'talk' | 'user' | 'sys' | 'self' | 'other' | 'radio'
-export type Shape = 'record' | 'lines' | 'line' | 'sentence' | 'radio' | 'call' | 'name'
+export type Shape = 'record' | 'chat' | 'lines' | 'line' | 'sentence' | 'radio' | 'call' | 'name'
 export type Words = Partial<Record<Lang, string>>
 export interface Block { kind: Kind; text: Words; label?: Words }
 export interface TalkItem { slot: string | null; blocks: Block[]; order: number | null; enabled: boolean; deleted: boolean }
@@ -10,7 +10,7 @@ export interface Slot {
   key: string; label: string; group: string; when: string; where: 'bubble' | 'log' | 'radio' | 'panel' | 'name'; shape: Shape
   mode: 'one' | 'any' | 'order' | 'pool' | 'list'; fixed?: boolean; whole?: boolean; situation?: string; tokens: string[]; required: string[]
 }
-export interface Page { title: string; who: string; rows: { text: string; own: boolean }[] }
+export interface Page { title: string; who: string; rows: { text: string; own: boolean; who?: string }[] }
 export const slots: Slot[]
 /** 문구 번호마다 함께 나오는 티커의 상황. 자리 전체의 짝은 Slot 의 situation 이다. */
 export const pairs: Record<string, string>
@@ -31,6 +31,6 @@ export function talkRow(id: string, item: TalkItem, status: Status): UploadRow
 export const talkColumns: string[]
 export function talkCsv(rows: UploadRow[]): string
 export function talksFromCsv(text: string): UploadRow[]
-export function talkPages(blocks: Block[], lang: Lang, options?: { whole?: boolean; phone?: boolean; alone?: boolean }): Page[]
+export function talkPages(blocks: Block[], lang: Lang, options?: { whole?: boolean; phone?: boolean; alone?: boolean; bare?: boolean }): Page[]
 export const tickerRows: number
 export function tickerPages(text: string, lineOf: (index: number) => number): string[]

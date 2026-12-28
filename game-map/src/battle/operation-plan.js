@@ -1,6 +1,8 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { course } from './argos-course.js';
 import { sillim } from './argos-order.js';
+import { withFinal } from './argos-plans.js';
+import { bound, hongdae } from '../../../src/shared/argos-course/order.mjs';
 import { argosLine } from './copy/argos.js';
 import { placeName } from '../shared/copy/index.js';
 
@@ -26,25 +28,22 @@ export function saveOperation(storage, value) {
   try { storage?.setItem(key, JSON.stringify({ version: 1, origin, plan, stops })); } catch {}
 }
 
-export function operationStops(stops, origin, final) {
-  const ids = new Set([origin.id, final.id]);
-  return [...stops.filter(stop => {
-    if (!stop.id) return true;
-    if (ids.has(stop.id)) return false;
-    ids.add(stop.id);
-    return true;
-  }), final];
+/** 출발지를 뺀 갈 곳. 홍대입구에서 출발하면 대흥동부터 간다. */
+export function operationStops(stops, origin, argos) {
+  return withFinal(stops.filter(stop => !stop.id || stop.id !== origin.id), argos, origin.id === hongdae);
 }
 
 export function presetsFromStart(argos, origin, resumed) {
   return argos.plans.map(plan => ({ ...plan,
-    stops: plan.id === resumed?.plan ? resumed.stops : operationStops(plan.stops, origin, argos.final),
+    stops: plan.id === resumed?.plan ? resumed.stops : operationStops(plan.stops, origin, argos),
   }));
 }
 
-export function restoreStops(stops, origin, presets) {
-  const pending = stops.length > 1 && stops[0] === origin.id ? stops.slice(1) : stops;
-  return pending.map(stop => typeof stop === 'string' ? presets.get(stop) : stop).filter(Boolean);
+/** 저장한 갈 곳. 대흥동으로 가던 길이면 대흥동부터 잇는다. */
+export function restoreStops(stops, origin, argos) {
+  const pending = (stops.length > 1 && stops[0] === origin.id ? stops.slice(1) : stops)
+    .map(stop => typeof stop === 'string' ? argos.candidates.find(place => place.id === stop) : stop).filter(Boolean);
+  return withFinal(pending, argos, origin.id === hongdae || bound(pending));
 }
 
 export const defaultOrigin = argos => argos.candidates.find(stop => stop.id === course.origin);
