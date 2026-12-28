@@ -42,7 +42,7 @@ export function copyOf(unit, layer) {
   const from = new Vector3(), lead = stepped.find(({ object }) => object.userData.charred)?.object ?? stepped[0]?.object;
   /** 부서지면 재질이 [어두운 강철, 그을린 장갑]이 되고, 그때부터 잔해의 조건을 따른다. */
   const ruleNow = () => Array.isArray(lead?.material) ? rules.wreck : rules.enemy;
-  let level = 0, prior = 0, since, settled = -Infinity, closed = false, slack = 0, measured = 0, carded = false, fresh = true;
+  let level = 0, prior = 0, since, settled = -Infinity, closed = false, slack = 0, measured = 0, carded = false, fresh = true, owed = false;
   for (const { material } of stepped) preparePaint(material, false);
   function finish() {
     for (const part of stepped) {
@@ -91,6 +91,8 @@ export function copyOf(unit, layer) {
     get rule() { return ruleNow(); },
     /** 이번 장에 모형도 그림판도 그리지 않는지. 화면 밖이거나 건물에 가렸다. 묶어 그리는 쪽이 적는다(unit-draw.js). */
     hidden: false,
+    /** 묶어 그리는 쪽이 이 사본에 둔 줄(unit-draw.js 의 join). */
+    drawn: undefined,
     /** 단계를 바꾸는 동안 두 단계가 점을 나눠 그리는지. 바꾸는 도중에 부서지면 두 단계를 모두 그대로 그린다. 모형이 없는 단계로 가면 앞 단계만 점을 버리며 사라진다. */
     splits(object) { const part = detailOf.get(object); return !part?.levels[level] || object.material === part.incoming; },
     /** 멈춘 잔해의 단계는 보는 자리가 경계까지 남은 거리만큼 움직이기 전에는 바뀌지 않는다. 그때까지 다시 보지 않아도 되는지 답한다. 재는 도구가 단계 고르기(`see`)를 바꿔 끼운 동안에는 매 장 다시 잰다. */
@@ -130,8 +132,9 @@ export function copyOf(unit, layer) {
       }
       for (const { object } of clones) if (object.isInstancedMesh) object.dispose();
     },
-    /** `pixels` 는 유닛의 길이가 그림에서 차지하는 화소, `away` 는 카메라에서 잰 거리(m)다. */
-    see(pixels, time, away) {
+    /** `pixels` 는 유닛의 길이가 그림에서 차지하는 화소, `away` 는 카메라에서 잰 거리(m)다.
+     * `apart` 는 화면에서 여유를 두고 벗어난, 멈춘 잔해인지다(unit-draw.js). 그동안에는 모형에서 가장 자세한 모형으로 가는 전환을 시작하지 않고, 벗어나기가 끝난 첫 장에 그때의 크기에 맞는 단계로 점묘 없이 바로 간다. 이미 시작한 전환은 끝까지 간다. */
+    see(pixels, time, away, apart = false) {
       if (since !== undefined) {
         blend.value = Math.min(1, (time - since) / lodSeconds);
         if (blend.value < 1) return;
@@ -139,11 +142,17 @@ export function copyOf(unit, layer) {
         settled = time;
       }
       if (time - settled < 1.25) return;
-      const next = unitStage(ruleNow(), level, pixels, away, carded), first = fresh;
+      const rule = ruleNow(), next = unitStage(rule, level, pixels, away, carded), first = fresh, late = owed && !apart;
       fresh = false;
+      // 모형끼리(0, 1, 2)는 그림자의 도형이 같다. 그림판과 그리는 끝에서 돌아오는 전환은 미루지 않는다. 건카메라는 단계와 상관없이 궤도판까지 비추므로 그것만 먼저 켠다.
+      if (apart && !first && next === 0 && level > 0 && level < rule.picture) { owed = true; if (shoes) shoes.visible = true; return; }
+      if (owed && shoes) shoes.visible = level === 0;
+      owed = false;
       if (next === level) return;
       // 새로 나온 유닛은 아직 그린 적이 없어 섞을 앞 모형이 없다. 첫 장부터 제 단계로 그린다.
       if (first) { level = prior = next; finish(); return; }
+      // 미뤄 둔 잔해도 앞 장까지 화면 밖이었다. 새 단계를 지키는 시간은 여기서부터 센다.
+      if (late && next < rule.gone) { level = prior = next; finish(); settled = time; return; }
       prior = level;
       level = next;
       since = time;
@@ -179,6 +188,7 @@ export function copyOf(unit, layer) {
       for (const { object, levels } of stepped) object.geometry = levels[0];
       level = prior = 0;
       fresh = true;
+      owed = false;
       blend.value = 0;
       settled = -Infinity;
       finish();
