@@ -29,7 +29,7 @@ export function addChoices(command, { field, navigation, setTargetMode, targetMo
       down: choice('직접', '직접', () => field.lockDrive(true)),
       right: choice('도시 복구', '', restore),
       left: {
-        label: '열람 기록', stays: paused,
+        label: '열람 기록', records: true, stays: paused,
         run() { if (!paused()) pause(false); archive(); },
       },
     },

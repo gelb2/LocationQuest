@@ -34,6 +34,7 @@ export function commandPainter({ hud, page: { menu, center, sound, fps, bay, foo
       cell.hidden = !option || Boolean(option.available && !option.available());
       if (cell.hidden) continue;
       cell.classList.toggle('active', stage === 3 ? selected === direction : stage === 2 && current === option.value);
+      cell.toggleAttribute('data-records', Boolean(option.records));
       cell.querySelector('use').setAttribute('href', optionIcon(option.label));
       cell.querySelector('b').textContent = placeName(option.label);
       cell.querySelector('small').textContent = placeName(stage === 1 ? option.value() : option.detail ?? '');

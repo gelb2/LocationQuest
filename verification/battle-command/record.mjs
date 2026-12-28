@@ -21,7 +21,9 @@ async function play(name, { plans = true, armory = true, lab = false }, act) {
   let now = 1000, timers = new Map(), timerId = 0, listShown = false, drive = false, mode = 'both', camera = 'aerial';
   const world = new EventTarget(), body = new El('body'), hud = named('div', 'battle-hud'), hint = named('span', 'battle-hint-command'), halt = named('button', 'battle-pause'), touch = new El('button');
   halt.innerHTML = '<b data-say="멈춤"></b>'; halt.dataset.sayLabel = '멈춤'; hint.dataset.hint = 'command'; touch.dataset.touch = 'command';
-  hud.append(hint, halt, touch); body.append(hud);
+  const notice = named('button', 'battle-unread');
+  notice.blur = () => wrote('초점 놓음');
+  hud.append(hint, halt, notice, touch); body.append(hud);
   if (lab) body.setAttribute('data-battle-lab', '');
   const cams = Object.fromEntries(['aerial', 'hero', 'gunner'].map(id => { const el = new El('button'); el.dataset.cam = id; if (id === camera) el.classList.add('active'); el.addEventListener('click', () => { wrote('시점', id); cams[camera].classList.remove('active'); el.classList.add('active'); camera = id; }); el.click = () => el.send('click'); return [id, el]; }));
   const extra = new Map(), all = () => [body, ...body.self.all()], kept = {};
@@ -69,7 +71,7 @@ async function play(name, { plans = true, armory = true, lab = false }, act) {
       }
     };
     await act({
-      command, reset, find, send, halt, touch, body, extra, page: world,
+      command, reset, find, send, halt, notice, touch, body, extra, page: world,
       step(label, run) { run?.(); line(label); },
       down: (code, more) => send(more?.at, 'keydown', { code, repeat: false, ...more }), up: code => send(null, 'keyup', { code }),
       cell(direction, wait = 1000, held = 0) { now += wait; const el = hud.querySelectorAll('.command-cell').find(each => each.dataset.direction === direction); send(el, 'pointerdown', { button: 0, pointerId: 1 }); now += held; el.dispatchEvent(new Event('click')); },
@@ -112,6 +114,10 @@ export async function sessions() {
     t.step('창을 떠남', () => t.page.dispatchEvent(new Event('blur'))); t.step('Esc 되풀이', () => t.down('Escape', { repeat: true })); t.step('자동 조종', () => t.cell('up')); t.step('0.25초', () => t.wait(250));
     t.step('단추로 멈춤', () => t.send(t.halt, 'click')); t.step('단추로 계속', () => { t.send(t.halt, 'pointerdown', { button: 0 }); t.send(t.halt, 'click'); }); t.step('멈추고 기록', () => { t.send(t.halt, 'click'); t.cell('left'); }); t.step('0.25초', () => t.wait(250));
     t.step('멈추고 복구', () => { t.send(t.halt, 'click'); t.cell('right'); }); t.step('밖을 누름', () => t.send(null, 'pointerdown', { button: 0 })); t.step('멈추고 밖을 누름', () => { t.send(t.halt, 'click'); t.send(null, 'pointerdown', { button: 0 }); });
+  });
+  await play('새 문건 알림', {}, t => {
+    const press = detail => { t.send(t.notice, 'pointerdown', { button: 0 }); t.send(t.notice, 'click', { detail }); };
+    t.step('누름', () => press(1)); t.step('키보드로 누름', () => press(0)); t.step('메뉴를 연 채 누름', () => { t.down('Tab'); t.up('Tab'); press(1); });
   });
   await play('칸', { plans: false }, t => {
     t.step('엶', () => t.command.open()); t.step('회차가 없는 도시의 나가기', () => { t.wait(1000); for (const button of t.find('.command-exits').children) button.dispatchEvent(new Event('click')); }); t.step('목적지', () => t.cell('up')); t.step('두 번 누름', () => t.cell('right', 100)); t.step('앞 화면에서 짚고 늦게 뗌', () => t.cell('right', 200, 900)); t.step('홍대', () => t.cell('right')); t.step('0.25초', () => t.wait(250)); t.step('사격', () => { t.command.openAt('right'); }); t.step('지상', () => t.cell('right')); t.step('떠남', () => t.page.dispatchEvent(new Event('blur')));

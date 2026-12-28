@@ -135,7 +135,8 @@ export function argosHud(onRadio) {
     },
     radioClose() { room.forget(); ticker.hidden = true; onRadio(false); },
     /** 열어 보지 않은 새 문건이 있다. */
-    unread(any) { if (notice.hidden === any) notice.hidden = !any; },
+    // 멈춤 단추와 열람 기록 칸의 점은 battle-hud 의 data-unread 를 보고 CSS 가 켠다. 새 문건이 오거나 다 보았을 때만 바뀐다.
+    unread(any) { if (notice.hidden === any) notice.hidden = !any; byId('battle-hud').toggleAttribute('data-unread', any); },
   };
 }
 
