@@ -7,7 +7,7 @@ const assembly = {
   'battle/contacts': 'openContacts',
   'battle/crumble': 'wireCrumble',
   'battle/crumble-fall': 'buildingFalls',
-  'battle/cut': 'blank makeCutSlot mountPieces seatFor', 'battle/cut-buffers': 'cutBuffers cutBuffers/attribute', 'battle/unit-sources': 'returnSources',
+  'battle/cut': 'blank makeCutSlot mountPieces seatFor', 'battle/cut-buffers': 'cutBuffers cutBuffers/attribute cutBuffers/numbers', 'battle/cut-batch': 'depthOf pictureOf pieceBatches pieceBatches/close pieceBatches/sample poseTable shadeOf sheafOf shellOf twinOf', 'battle/unit-sources': 'returnSources',
   'battle/decks': 'wireDecks', 'battle/deck-picture': 'deckPicture', 'battle/deck-fall': 'deckFall', 'battle/pier-stand': 'standingPiers', 'battle/pier-ram': 'pierRam',
   'battle/dust': 'billows chunkShape crackPicture makeDust',
   'battle/effect-rows': 'effectRows rowList', 'battle/moving-rows': 'movingRows', 'battle/flame-sheet': 'flameSheet',

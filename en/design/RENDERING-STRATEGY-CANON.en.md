@@ -471,7 +471,21 @@ In WebKit at the same size, the tank drove the operation route on Eulji-ro at 3x
 | Frames over 33ms | 1 | 1 | 0 | 0 |
 | Longest frame | 35ms | 55ms | 31ms | 32ms |
 
-**Pieces of collapsed buildings are not batched.** On 2026-12-25 a build let pieces of the same size share buffers and sent them in one `WEBGL_multi_draw` call per material. A paused battle was measured in headless Chrome at phone size (1440×664 drawing buffer), in 12 pairs with batching off and on. Draw calls fell, but GPU time rose at both 36 and 69 collapsed buildings, and main-thread time fell only at 69, so the change was left out. Measure GPU time first in any new attempt. Desktop size was not measured.
+### Batches of broken pieces
+
+Pieces of broken buildings and severed decks reuse 1,164 slots. In the phone scene check on 2026-12-28 these pieces took 257 draw calls from far away and 258 in the shadow map. The limits are [80 for walls and roofs and 35 for shadows](#budget-per-item). Batching aims for 8 to 12 calls on screen and 4 in the shadow map (Antigravity chose the method).
+
+| Item | Method |
+| --- | --- |
+| Buffers | One per kind (walls, painted parts, concrete, models with finishes). A slot owns a fixed range of its buffer, and filling a piece uploads only that range. Each vertex gets its slot number once, during loading |
+| Position | Each slot writes a 3×4 matrix into one texture (3×1,164, RGBA32F, 56KB), and the vertex shader reads it by slot number. The texture is uploaded only on frames where a slot changed |
+| Selection | Draw distance, frustum, building occlusion, the [ring](#the-ring-where-walls-and-ground-change-hands) and the [level](#three-levels-for-walls-and-roofs) are chosen per slot. The remaining slots are grouped by material and level, and each group goes out in one `multiDrawArraysWEBGL` call |
+| Shadows | Moving, resting and newly resting pieces are sent separately for each kind. Pieces past their draw distance cast no shadow, and resting pieces are laid on the [copy](#shadows) once |
+| Materials | During loading, each level is compiled from a material that mirrors the original and adds only the code that reads the position. Pieces whose material was not there during loading are drawn one by one |
+
+[Batches](../../game-map/src/battle/cut-batch.js) · [Buffers](../../game-map/src/battle/cut-buffers.js) · [Pieces](../../game-map/src/battle/cut.js)
+
+**Sending pieces together while each slot keeps its own buffer is not used.** On 2026-12-25 a build let pieces of the same size share buffers and sent them in one `WEBGL_multi_draw` call per material. A paused battle was measured in headless Chrome at phone size (1440×664 drawing buffer), in 12 pairs with batching off and on. Draw calls fell, but GPU time rose at both 36 and 69 collapsed buildings, and main-thread time fell only at 69, so the change was left out. Measure GPU time first in any new attempt. Desktop size was not measured.
 
 | Collapsed buildings | All draw calls, off → on | Piece draw calls, off → on | Median main-thread difference | Pairs with less main-thread time | Median GPU difference | Pairs with less GPU time |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
