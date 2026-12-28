@@ -42,8 +42,9 @@ import { tileEdge } from './tile-shapes.js';
 import { makeFilm } from './film.js';
 import { standbyTiles } from './standby-tiles.js';
 import { stepOn } from './steps.js';
+import { flightReach, tileHorizon } from './tile-horizon.js';
 import { flightTiles, landingArea, openingTiles } from './flyover.js';
-import { battleAhead, canRetireFlight, coversFar, dropEarly, farCells, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, standReach, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
+import { battleAhead, canRetireFlight, coversFar, dropEarly, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, standReach, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { tileStaging } from './tile-staging.js';
 import { landingKeeper, landingSpots } from './landing-spots.js';
 import { mapPacks, mapShelf } from '../mapped/map-shelf.js';
@@ -399,8 +400,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     landmarksFar?.dispose();
   });
   let farOpening;
-  // 첫 화면은 겨눈 곳에서 이 거리까지 조각을 그린다. 화면의 가장 먼 모서리가 이 안에 있다.
-  const flightReach = 1800;
   let flying = false, arrivedFromFlight = false;
 
   const farLoads = farLoading({
@@ -1063,26 +1062,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }, requestTile, performance.now(), fighting ? 1 : undefined);
   }
 
-  /** 안개가 다 덮는 끝. 땅에서 볼 때와, 먼 땅이 와서 조각 밖을 메우는 동안에는 `reach.far` 다(shared/draw-rules.js).
-   * 먼 땅이 아직 없는데 위에서 볼 때(`bare`)만 보는 곳 둘레에 조각이 다 선 데까지 늘어나고 `reach.longest` 를 넘지 않는다. */
-  function reachAt(target, bare, { far: shortest, longest }) {
-    let end = bare ? longest : shortest;
-    if (end > shortest) for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built') end = Math.min(end, away);
-    return Math.max(shortest, end);
-  }
-
-  /** A cell replaces both the far ground and its boxes on the frame its own surface is visible.
-   * Squares outside the city never have one, so the far ground stays there. */
-  const cellView = { cells: 0, corner: [0, 0] };
-  const cellStands = (x, z) => coversFar(tiles.get(frame.at(x, z)));
-  function builtCells(target) {
-    const [mx, mz] = frame.middle(frame.at(target.x, target.z)), { corner } = cellView;
-    corner[0] = mx - half - 2 * frame.size; corner[1] = mz - half - 2 * frame.size;
-    return farCells(cellView, frame.size, cellStands);
-  }
-
-  /** 첫 화면이 그리는 거리 안의 조각인가. 내려가는 동안 뒤로 벗어난 조각은 숨고, 숨은 조각부터 칸을 내준다. */
-  const inFlightReach = (tile, { x, z }) => Math.abs(tile.offset[0] - x) < flightReach + half && Math.abs(tile.offset[1] - z) < flightReach + half;
+  const { reachAt, builtCells, inFlightReach } = tileHorizon(frame, tiles);
   /** 조각 바깥의 먼 땅과 강, 명소, 안개를 조각 둘레에 맞춘다. 탐색과 전투, 첫 화면이 함께 쓴다. `drawn` 은 조각을 그리는 끝, `ring` 은 카메라 둘레에 조각의 벽과 땅이 서는 원의 반지름, `end` 는 땅에서 볼 때 안개가 다 덮는 끝이다. */
   function surround(camera, target, seconds, { above, end, drawn, ring = 0, cells, corner, battle: fighting = false }) {
     const shown = Boolean(far), inner = drawn - groundLap;
