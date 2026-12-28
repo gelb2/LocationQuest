@@ -91,6 +91,16 @@ test('그림자를 그리는 장에서도 끝, 빛의 눈 밖, 빈 드로우콜�
   assert.ok(look(wide).includes('그림자의 화면 밖'));
 });
 
+test('위에서 볼 때의 그림자는 화면과 같은 끝을 지키고, 다리와 철길은 카메라에서 잰 끝을 지킨다', () => {
+  const sun = new DirectionalLight(), paint = new MeshBasicMaterial(), high = 1000;
+  sun.position.set(0, 50, 0); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -2500, right: 2500, top: 2500, bottom: -2500, far: 100 }).updateProjectionMatrix();
+  const look = (name, x) => { const mesh = named(new Mesh(new BoxGeometry(4, 8, 4), paint), name); mesh.castShadow = true; mesh.position.x = x; return slots(judge([shot(sceneOf(sun, sun.target, mesh), high, { rules: walk, above: focus, from: new Vector3(0, high, 1), sun })], { rules: walk, born })).filter(slot => slot.startsWith('그림자')); };
+  // 카메라는 벽의 끝(308m)보다 높이 떠 있다. 그 안의 벽은 위에서도 그리므로 그림자도 드리운다.
+  for (const [name, { end }] of [['Facade all', walk.wall], ['Distant trees', walk.tree]]) { assert.deepEqual(look(name, 100), [], name); assert.deepEqual(look(name, end.above * 1.3), ['그림자의 끝'], name); }
+  for (const name of ['Rail works', 'Bridge decks']) assert.deepEqual(look(name, 100), ['그림자의 끝'], name);
+});
+
 test('화면 밖에 있는 것을 보내면 잡는다', () => {
   const lamp = named(new Mesh(new BoxGeometry(1, 6, 1), new MeshBasicMaterial()), 'Impostor lamp');
   lamp.position.set(0, 0, 400);

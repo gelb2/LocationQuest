@@ -11,6 +11,9 @@ const cellOf = ({ unit }) => /칸|구간|무리/.test(unit) ? Number(/(\d+)m 칸
 /** 화면 밖이어도 봐주는 거리(m). 칸으로 고르는 종류는 칸의 대각선, 폭발은 한 번에 고르는 한 폭발의 크기만큼 걸칠 수 있다. */
 const spare = rule => cellOf(rule) || (rule.unit === '폭발 하나' ? 40 : 2);
 
+/** 위에서 볼 때 보는 곳 `above` 에서 잰 끝 `limit`(m)을 넘은 것. 여유와 칸의 대각선만큼 봐준다. */
+const beyond = (pieces, rule, above, limit) => pieces.filter(({ at, radius }) => Math.hypot(at.x - above.x, at.z - above.z) - radius > limit * (1 + hold) + cellOf(rule));
+
 /** 봐준 거리. 칸으로 고르는 종류는 칸의 가장 가까운 것으로 정하므로, 칸의 대각선만큼 옆으로 더 가까운 것이 있다고 본다. 높이는 봐주지 않는다. */
 function leastMetres(rule, { middle: { x, y, z }, metres, size }, { position }) {
   if (!/칸|구간/.test(rule.unit)) return metres;
@@ -154,7 +157,8 @@ export function judge(shots, { rules, born }) {
   for (const { name, rows, strange, empty, broken = [], cast = new Map(), above } of shots) {
     for (const { kind, draw, why } of broken) put(kind, '셰이더', `셰이더를 읽지 못해 셀 수 없습니다: ${why}`, draw.object);
     for (const [kind, { pieces, empty, calls, triangles }] of cast) {
-      const far = pieces.filter(({ stage }) => stage >= rules[kind].gone), out = pieces.filter(piece => piece.out), what = `${name}의 그림자`;
+      // 위에서 볼 때는 화면과 같은 끝을 본다. 카메라에서 재기로 한 종류(`end.cast`)만 그대로 카메라에서 잰다.
+      const { above: limit, cast: own } = rules[kind].end, far = above && limit !== undefined && own === undefined ? beyond(pieces, rules[kind], above, limit) : pieces.filter(({ stage }) => stage >= rules[kind].gone), out = pieces.filter(piece => piece.out), what = `${name}의 그림자`;
       if (far.length) put(kind, '그림자의 끝', `${what}: 끝을 넘은 ${far.length}개를 그립니다(가장 먼 것 ${farthest(far)}m, 이 종류 ${calls}콜 ${Math.round(triangles)}삼각형)`, far[0].object);
       if (out.length) put(kind, '그림자의 화면 밖', `${what}: 빛의 눈 밖에 있는 ${out.length}개를 보냅니다`, out[0].object);
       if (empty.length) put(kind, '그림자의 빈 드로우콜', `${what}: 삼각형 0개를 ${empty.length}번 보냅니다`, empty[0].object);
@@ -172,7 +176,7 @@ export function judge(shots, { rules, born }) {
       const { above: limit } = rule.end;
       if (above && limit === 0 && pieces.length) put(kind, '끝', `${name}: 위에서 볼 때는 그리지 않는 종류를 그립니다`, pieces[0].object);
       if (far.length && !(above && limit !== undefined)) for (const [own, past] of Map.groupBy(far, ({ own = kind }) => own)) put(own, '끝', `${name}: 끝을 넘은 ${past.length}개를 그립니다(가장 먼 것 ${farthest(past)}m)`, past[0].object);
-      if (above && limit) { const past = pieces.filter(({ at, radius }) => Math.hypot(at.x - above.x, at.z - above.z) - radius > limit * (1 + hold) + cellOf(rule)); if (past.length) put(kind, '끝', `${name}: 위에서 볼 때의 끝 ${limit}m를 넘은 ${past.length}개를 그립니다`, past[0].object); }
+      if (above && limit) { const past = beyond(pieces, rule, above, limit); if (past.length) put(kind, '끝', `${name}: 위에서 볼 때의 끝 ${limit}m를 넘은 ${past.length}개를 그립니다`, past[0].object); }
       if (late.length) put(kind, '임포스터', `${name}: 임포스터 자리의 ${late.length}개를 모형으로 그립니다(가장 먼 것 ${farthest(late)}m)`, late[0].object);
       const cards = new Map();
       for (const card of pieces) if (card.stand) cards.set(placed(card), [...cards.get(placed(card)) ?? [], card]);
