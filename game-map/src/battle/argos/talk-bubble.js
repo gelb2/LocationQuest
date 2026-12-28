@@ -83,7 +83,7 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
     const above = panel.top - height - air, beside = panel.left - air - width, rightSide = panel.right + air;
     const under = ticker.bottom && at + width > ticker.left && at < ticker.right ? ticker.bottom + air : margin;
     const aside = above < log.bottom ? Math.max(at, log.right + air) : at;
-    if (above >= under && (above >= feeds.bottom || aside + width <= feeds.left)) { top = above; at = aside; }
+    if (above >= under && (above >= feeds.bottom || aside + width <= feeds.left) && !hits(fire, aside, above, width, height)) { top = above; at = aside; }
     else if (beside >= (top < log.bottom ? log.right + air : margin)) at = beside;
     else if (rightSide + width <= (top < feeds.bottom ? feeds.left - air : screenWidth - margin) && !hits(fire, rightSide, top, width, height)) at = rightSide;
   }
@@ -338,6 +338,7 @@ export function talkBubble() {
       if (root.hidden && wifi.hidden) choose();
       count = Math.min(lines.length, rows.length);
       put(heading, bindWords(label));
+      flag(pips, 'hidden', !total);
       for (let i = 0; i < marks.length; i++) {
         flag(marks[i], 'hidden', i >= total);
         flag(marks[i], 'data-read', i <= index);

@@ -683,6 +683,12 @@ body[data-battle][data-input=touch]:not([data-device=phone]) #battle-breach:not(
   body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) #argos-talk {
     max-width: min(370px, 100cqw - var(--battle-left) - var(--battle-dock-end, calc(var(--battle-right) + var(--battle-fire-width) + 8px)) - 216px);
   }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) #argos-talk .talk-title {
+    flex-wrap: wrap; gap: 2px 10px;
+  }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) #argos-talk .talk-title i {
+    flex: 0 1 auto; flex-wrap: wrap; margin-top: .2em;
+  }
 }
 /* 곡 목록은 단추 자리까지 올라온다. 휴대폰의 편 시계는 말풍선이 앉을 자리를 줄인다. */
 body[data-battle][data-device=phone][data-clock-open] #battle-breach,

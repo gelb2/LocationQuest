@@ -157,18 +157,22 @@ function measureOf(view, large) {
   return measures.get(view)[large ? 'large' : 'plain'] ??= (() => {
     const { css: { values, length, size }, talk } = view, row = box('p.talk-row', {}, large ? { ...talk, attrs: { 'data-large': '' } } : talk), head = box('.talk-title', {}, talk);
     const [above, side, below] = values(talk).padding.split(' ').map(each => length(talk, each));
-    return { above, side, below, letters: size(row), high: +(values(row)['line-height'] ?? values(talk)['line-height']), big: size(head), tall: +values(head)['line-height'], sizes: new Map() };
+    const gaps = values(head).gap.split(' ').map(each => length(head, each)), wrap = values(head)['flex-wrap'] === 'wrap';
+    return { above, side, below, letters: size(row), high: +(values(row)['line-height'] ?? values(talk)['line-height']), big: size(head), tall: +values(head)['line-height'], wrap, rowGap: gaps[0], colGap: gaps[1] ?? gaps[0], sizes: new Map() };
   })();
 }
 /** 말풍선 한 장의 [너비, 높이]. `most` 는 그 장에 준 폭이고 `total` 은 장 수다. */
 export function talkSize(view, page, total, most, lang) {
-  const { title, line: { text, speakers = [] } } = page, { above, side, below, letters, high, big, tall, sizes } = measureOf(view, page.large);
+  const { title, line: { text, speakers = [] } } = page, { above, side, below, letters, high, big, tall, wrap, rowGap, colGap, sizes } = measureOf(view, page.large);
   if (!sizes.has(page)) sizes.set(page, {});
   return sizes.get(page)[total + ' ' + most] ??= (() => {
-    const marks = total ? 12 + total * 7 - 3 : 0, named = title && !speakers.length, lines = text.split('\n').map((said, i) => speakers[i] ? speakers[i] + ' ' + said : said);
+    const pips = total ? total * 7 - 3 : 0, marks = total ? colGap + pips : 0, named = title && !speakers.length, lines = text.split('\n').map((said, i) => speakers[i] ? speakers[i] + ' ' + said : said);
     const wide = Math.min(most, Math.ceil(Math.max(named ? mono(title) * big + marks : 0, ...lines.map(each => mono(each) * letters))) + 2 * side), room = wide - 2 * side;
     const rows = lines.reduce((sum, each) => sum + rowsOf(each, room / letters, lang), 0);
-    return [wide, Math.ceil((named ? rowsOf(title, (room - marks) / big, lang) * big * tall + 2 : 0) + rows * letters * high + above + below)];
+    const wrapped = wrap && named && total && mono(title) * big + marks > room;
+    const pipRows = wrapped ? Math.ceil(pips / room) : 0;
+    const head = named ? rowsOf(title, (wrapped ? room : room - marks) / big, lang) * big * tall + (wrapped ? rowGap + big * .2 + pipRows * (big * .7 + 3) - 3 : 0) + 2 : 0;
+    return [wide, Math.ceil(head + rows * letters * high + above + below)];
   })();
 }
 
