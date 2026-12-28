@@ -1,11 +1,11 @@
-"""Find meta-copy, disclaimers, hedges, writer stance, self-justification, stock AI phrases, hype, unsupported numbers
-and report-format habits in LocationQuest documents and screen strings.
+"""Find phrasing problems in LocationQuest documents and copy that does not belong in play screens.
 안내: [LocationQuest 글쓰기](../.agents/skills/write-locationquest-text/SKILL.md) · [금지 표현과 바꿔 쓰기](../.agents/skills/write-locationquest-text/references/banned-phrases.md)
 
 python3 verification/check_writing.py            # 정본·보고 문서와 화면 문구
 python3 verification/check_writing.py FILE ...   # 지정한 파일
 python3 verification/check_writing.py -          # 표준 입력(보고 초안)
 """
+from html import unescape
 from pathlib import Path
 import re
 import sys
@@ -51,6 +51,31 @@ NUMBER = re.compile(r'\d[\d,.]*\s?(?:%|배|퍼센트)[^.!?]{0,12}?(?:향상|개�
 NUMBER_BASIS = re.compile(r'\]\(|잰 |쟀|재면|재므로|재어|재서|측정|관측|계측|기준|실험|시험|이상 |이하|미만|않으면|목표|에서 [^.]{0,20}(?:로|으로)')
 HEADING = re.compile(r'^#{1,6}\s*(?:결론|마치며|맺음말|나가며|들어가며|서론|끝으로|마무리)\s*$')
 RHETORICAL = re.compile(r'[가-힣]+(?:까요|나요)\?')
+
+PLAY_COPY_PAGES = ('game-map/index.html', 'src/features/manage-sources/districts/pages.mjs',
+                   'src/features/manage-sources/districts/words.mjs', 'game-mode/index.html', 'game-mode/style.css', 'src/app/page.tsx')
+PLAY_COPY_ROOTS = ('game-map/src/', 'game-mode/src/', 'src/app/places/', 'src/app/quests/', 'src/app/runs/', 'src/shared/ui/',
+                   'public/source-reader/')
+PLAY_COPY_SUFFIXES = {'.css', '.html', '.inc', '.js', '.json', '.jsx', '.mjs', '.ts', '.tsx'}
+PLAY_COPY_RULES = (
+    ('출처 메타카피', re.compile(
+        r'지도(?:의)?\s*(?:자료|데이터)\s*(?:출처|원천|제공처)|\b(?:map|mapping)\s+(?:data|information)\s+(?:sources?|attribution|provenance|credits)\b|'
+        r'地図\s*(?:データ|情報)\s*の?\s*(?:出典|出所|提供元)|\bKartendaten[-\s]*(?:quellen?|herkunft)\b|\bQuellen\s+der\s+Kartendaten\b', re.I)),
+    ('출처 메타카피', re.compile(
+        r'전국\s*길\s*관광\s*정보\s*표준\s*데이터|\bNational\s+(?:Walking|Trail)\s+Tourism\s+Standard\s+Data\b|'
+        r'全国\s*(?:道路|歩道)\s*観光\s*情報\s*標準\s*データ|\bNationale\s+Standarddaten\s+für\s+Wegetourismus\b', re.I)),
+    ('면책', re.compile(
+        r'참고용|정보\s*제공\s*목적으로만|\bfor\s+(?:(?:general\s+)?information(?:al)?\s+purposes|reference(?:\s+purposes)?)\s+only\b|'
+        r'参考用です|参考情報にすぎ|\b(?:nur\s+zur\s+Information|dient\s+nur\s+als\s+Referenz)\b', re.I)),
+    ('편집 메타카피', re.compile(
+        r'(?:콘텐츠|원고|문구)의?\s*(?:편집|검수|게시)\s*절차|\b(?:content|copy)\s+(?:editing|review|publication)\s+(?:workflow|procedure|pipeline)\b|'
+        r'(?:原稿|コンテンツ)の(?:編集|審査|公開)手順|\b(?:Redaktionsablauf|Ablauf\s+der\s+Inhaltsprüfung)\b', re.I)),
+)
+# Keep quoted values and HTML attributes. Mask source comments without changing line numbers.
+SOURCE_TOKEN = re.compile(
+    r'''(?P<comment><!--[\s\S]*?(?:-->|$)|/\*[\s\S]*?(?:\*/|$)|//[^\n]*)'''
+    r'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`'''
+)
 
 
 def normalize(text):
@@ -118,6 +143,34 @@ def findings(text, markdown=True):
                 yield number, 'AI 상투문', match.group(0), line
 
 
+def is_play_copy(path):
+    if not path.is_relative_to(ROOT):
+        return False
+    relative = path.relative_to(ROOT)
+    name = relative.as_posix()
+    return name in PLAY_COPY_PAGES or (
+        name.startswith(PLAY_COPY_ROOTS)
+        and relative.suffix in PLAY_COPY_SUFFIXES
+        and 'original' not in relative.parts
+        and not re.search(r'\.(?:test|spec)\.', relative.name)
+    )
+
+
+def play_copy_findings(text):
+    def mask(token):
+        if token.group('comment'):
+            return re.sub(r'[^\n]', ' ', token[0])
+        return token[0]
+
+    lines = normalize(text).split('\n')
+    copy = SOURCE_TOKEN.sub(mask, '\n'.join(lines))
+    for number, (scan, line) in enumerate(zip(copy.split('\n'), lines), 1):
+        scan = unescape(scan)
+        for category, pattern in PLAY_COPY_RULES:
+            for match in pattern.finditer(scan):
+                yield number, category, match.group(0), line
+
+
 def default_targets():
     names = (
         'README.md', 'PRD.md', 'CANONICAL.md', 'GLOSSARY.md', 'TROUBLESHOOTING.md',
@@ -137,8 +190,16 @@ def default_targets():
     for pattern in patterns:
         paths += sorted(ROOT.glob(pattern))
     for pattern in ('src/**/*.tsx', 'src/**/*.ts', 'game-map/src/**/*.js'):
-        paths += sorted(path for path in ROOT.glob(pattern) if '.test.' not in path.name)
+        paths += sorted(path for path in ROOT.glob(pattern)
+                        if '.test.' not in path.name and not path.is_relative_to(ROOT / 'src/shared/licenses'))
     return list(dict.fromkeys(paths))
+
+
+def play_copy_targets():
+    paths = [ROOT / name for name in PLAY_COPY_PAGES]
+    for directory in PLAY_COPY_ROOTS:
+        paths.extend(path for path in sorted((ROOT / directory).rglob('*')) if is_play_copy(path))
+    return [path for path in paths if path.is_file()]
 
 
 def load_exceptions():
@@ -180,6 +241,39 @@ def self_test():
                 errors.append(f'금지 표현 목록의 고친 문장 "{good}"가 걸렸다({"; ".join(passed)}).')
     if rows < 15:
         errors.append(f'금지 표현 목록의 바꿔 쓰기 표가 {rows}줄이다. 15줄 이상이어야 한다.')
+    errors.extend(check_play_copy())
+    return errors
+
+
+def check_play_copy():
+    examples = (
+        ('game-map/src/boot.inc', '<p>지도 자료 출처</p>', [(1, '출처 메타카피')]),
+        ('public/source-reader/reader.mjs', "const help = '참고용';", [(1, '면책')]),
+        ('game-map/index.html', '<button aria-label="지도 자료 출처">보기</button>', [(1, '출처 메타카피')]),
+        ('game-mode/index.html', '<span>Map&nbsp;data attribution</span>', [(1, '출처 메타카피')]),
+        ('game-map/src/explore/courses/catalog.js', "const note = '장소 순서: {BY} 전국길관광정보표준데이터';", [(1, '출처 메타카피')]),
+        ('game-map/src/shared/copy/explore/en.js', "hint: 'Place order: National Walking Tourism Standard Data'", [(1, '출처 메타카피')]),
+        ('game-map/src/shared/copy/explore/ja.js', "hint: 'スポットの順番：全国道路観光情報標準データ'", [(1, '출처 메타카피')]),
+        ('game-map/src/shared/copy/explore/de.js', "'Kartendatenquellen'", [(1, '출처 메타카피')]),
+        ('game-mode/src/ui/hud.js', "const note = 'For reference only';", [(1, '면책')]),
+        ('src/app/runs/page.tsx', '<h2>콘텐츠 검수 절차</h2>', [(1, '편집 메타카피')]),
+        ('game-map/src/explore/courses/catalog.js', "const cut = '다음 장소'; // Map data sources\n"
+         "/* 지도 자료 출처 */ const action = '코스 시작';", []),
+        ('game-map/index.html', '<!-- 지도 자료 출처\n--><p>정보 제공 목적으로만 표시합니다.</p>', [(2, '면책')]),
+        ('game-map/src/explore/courses/catalog.js', "const use = '마감 뒤에는 사진을 제출할 수 없습니다';\n"
+         "const order = '장소 순서: 가까운 순서';", []),
+        ('src/app/admin/sources/page.tsx', '<h2>콘텐츠 검수 절차</h2>', []),
+        ('game-map/src/battle/argos/original/quote.json', '"For reference only"', []),
+        ('game-map/src/map.test.js', "assert.equal('For reference only', expected)", []),
+        ('src/app/licenses/page.tsx', '<h1>Map data sources</h1>', []),
+        ('src/shared/licenses/places.json', '{"name":"전국길관광정보표준데이터"}', []),
+        ('design/TERRAIN-DATA-CANON.md', '지도 자료 출처', []),
+    )
+    errors = []
+    for name, text, expected in examples:
+        actual = [(line, category) for line, category, _, _ in play_copy_findings(text)] if is_play_copy(ROOT / name) else []
+        if actual != expected:
+            errors.append(f'플레이 문구 검사 예제 {name}: {text!r}: 예상 {expected}, 결과 {actual}.')
     return errors
 
 
@@ -187,16 +281,22 @@ def main(args):
     errors = self_test()
     exceptions = load_exceptions()
     if args == ['-']:
-        sources = [('-', sys.stdin.read(), True)]
+        sources = [('-', sys.stdin.read(), True, False)]
     else:
-        paths = [Path(arg).resolve() for arg in args] if args else default_targets()
+        prose_targets = [Path(arg).resolve() for arg in args] if args else default_targets()
+        paths = prose_targets if args else list(dict.fromkeys([*prose_targets, *play_copy_targets()]))
+        prose = set(prose_targets)
         sources = []
         for path in paths:
             name = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
-            sources.append((name, path.read_text(encoding='utf-8'), path.suffix in ('.md', '.html', '.txt')))
+            sources.append((name, path.read_text(encoding='utf-8'), path in prose, is_play_copy(path)))
     found = 0
-    for name, text, markdown in sources:
-        for number, category, phrase, line in findings(text, markdown):
+    for name, text, prose, screen in sources:
+        markdown = name == '-' or Path(name).suffix in ('.md', '.html', '.txt')
+        flagged = set(findings(text, markdown)) if prose else set()
+        if screen:
+            flagged.update(play_copy_findings(text))
+        for number, category, phrase, line in sorted(flagged):
             if excused(exceptions, name, line, phrase):
                 continue
             found += 1
