@@ -18,7 +18,7 @@ export function rehearseGround({ terrain, terrainSolid, terrainPlain, terrainSol
   group.add(...[terrain, terrainSolid, terrainPlain, terrainSolidPlain].map(material => Object.assign(new THREE.Mesh(geometry, material), { receiveShadow: true })));
   // 물가의 흙은 젖은 정도(bank-join.js)를 하나 더 읽는다.
   const bank = geometry.clone().setAttribute('bankMoisture', new THREE.BufferAttribute(new Float32Array(3), 1));
-  group.add(Object.assign(new THREE.Mesh(bank, wetBank), { receiveShadow: true }));
+  group.add(Object.assign(new THREE.Mesh(bank, wetBank), { name: 'Wet banks', receiveShadow: true }));
   for (const mesh of group.children.slice(2)) mesh.userData.ringed = true;
   group.visible = false;
   return { group, dispose() { geometry.dispose(); bank.dispose(); } };
