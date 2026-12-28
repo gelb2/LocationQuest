@@ -1,6 +1,6 @@
 // 정본: [묶어 그리는 적](../../../design/BATTLE-CANON.md#묶어-그리는-적)
 // 같은 기종의 적과 잔해를 기종·거리 단계마다 한 번에 그린다. 사본의 물체는 그대로 두고 자리만 자세 표에 옮긴다.
-// 판정, 건카메라, 떨어져 나간 포탑은 원래 물체를 쓴다. 투명한 유리, 궤도판, 항법등, 불꽃은 묶지 않는다.
+// 판정, 건카메라, 떨어져 나간 포탑은 원래 물체를 쓴다. 투명한 유리, 궤도판, 불꽃은 묶지 않고, 항법등은 그림판 쪽(unit-cards.js)이 모아 그린다.
 // 멈춘 잔해는 다시 움직일 때까지 행렬을 맞추지도, 부품을 훑지도 않는다.
 // 한 기마다 그리는 끝, 화면 밖, 건물에 가림을 차례로 보고 하나라도 걸리면 목록에 넣지 않는다.
 import * as T from 'three';
@@ -24,8 +24,8 @@ export const lies = ({ crashed, age, holdDur }) => crashed && age < holdDur - 1.
 /** 그림자의 도형(unit-shades.js)은 꼭짓점을 한 번에 0.4m까지 옮겨 맞춘 것이라 기체의 상자를 조금 벗어날 수 있다. 지울 자리를 그만큼 넓힌다(m). */
 const loose = .4;
 
-/** `rows` 는 모든 기종의 사본 수, `among` 은 사본을 세우는 무리, `burning` 은 부서진 적의 목록이다. */
-export function openUnitDraw({ rows, among, burning, lifetime }) {
+/** `rows` 는 모든 기종의 사본 수, `among` 은 사본을 세우는 무리, `burning` 은 부서진 적의 목록, `land(x, z, y)` 는 땅의 높이다. */
+export function openUnitDraw({ rows, among, burning, land, lifetime }) {
   const own = each => { lifetime.defer(() => each.dispose()); return each; };
   const group = new T.Group(), { matrixWorld: ground } = group;
   const table = poseTable(rows, ground), paints = unitPaints(own(table.poses), lifetime), bars = healthBars(rows * 2, table.anchor, own);
@@ -35,7 +35,8 @@ export function openUnitDraw({ rows, among, burning, lifetime }) {
   group.updateMatrixWorld = () => {};
   lifetime.defer(() => group.removeFromParent());
   const kinds = [], eye = sightOf(), nook = sightOf(), at = new T.Vector3();
-  stand(bars.mesh, 'Enemies bars', unitLayer);
+  // 막대는 카메라를 보고 선 판 한 장이라 어느 거리에서나 임포스터다.
+  stand(bars.mesh, 'Impostor enemy bars', unitLayer);
   let taken = 0, shift = false, busy = false, last = 0, passed = 0, casts, moving = false, laid = false, fresh = false;
 
   /** 단계 하나의 [평소, 바꾸는 동안] 목록. */
@@ -200,7 +201,7 @@ export function openUnitDraw({ rows, among, burning, lifetime }) {
           if (laid && again && !redrawn && !(patch && unitInSight(unit, nook))) continue;
           // 그리는 끝 밖에 있던 잔해는 돌아온 장에 얹는다.
           unit.fresh = laid && level >= gone;
-          if (level >= gone || !sight.lit(place) || !laid && !sight.reaches(place)) continue;
+          if (level >= gone || !sight.lit(place) || !laid && (!sight.reaches(place) || sight.covered(place, land))) continue;
           enter(laid ? again ? still : newly : sight.fine && level < picture ? near : far, row, line, place.bounds);
         }
       }

@@ -28,7 +28,7 @@ let time = 10;
 const see = (pixels, wait = 2) => { time += wait; for (const { copy } of units) copy.see(pixels, time, 200); };
 function frame() {
   drawn.begin();
-  const drawnUnits = crowd.group.children.filter(({ name, visible, geometry, layers }) => visible && layers.isEnabled(unitLayer) && geometry.instanceCount && name !== 'Enemies bars').length;
+  const drawnUnits = crowd.group.children.filter(({ name, visible, geometry, layers }) => visible && layers.isEnabled(unitLayer) && geometry.instanceCount && name !== 'Impostor enemy bars').length;
   drawn.end();
   return { models: drawnUnits, cards: mesh.visible ? mesh.geometry.instanceCount : 0 };
 }
@@ -105,7 +105,7 @@ test('화면 밖이거나 끝을 지난 기체는 그림판도 없다', () => {
   assert.equal(frame().cards, before - partsOf(units[2]));
 });
 
-test('항법등과 분사 불꽃은 그림판과 함께 한 번씩만 그린다', () => {
+test('항법등은 모든 거리에서, 분사 불꽃은 그림판과 함께 한 번씩만 그린다', () => {
   for (let i = 0; i < 4; i++) see(60);
   const jets = units.filter(({ kind }) => kind === 'jet'), helis = units.filter(({ kind }) => kind === 'air');
   for (const { unit } of helis) unit.navStrobe.visible = true;
@@ -124,9 +124,10 @@ test('항법등과 분사 불꽃은 그림판과 함께 한 번씩만 그린다'
     for (const at of [0, 20]) assert.ok(tip.fromBufferAttribute(flames.geometry.attributes.position, at).applyMatrix4(matrix).distanceTo(other.fromBufferAttribute(cone.geometry.attributes.position, at).applyMatrix4(cone.matrixWorld)) < 1e-3);
   });
   assert.ok(mesh.matrixWorld.elements[13] === camera.position.y, '그리는 장의 눈 자리에 놓는다');
-  // 가까워지면 저마다 제 것을 다시 그린다.
+  // 가까워지면 분사 불꽃은 저마다 제 것을 다시 그리고, 항법등은 그대로 모아 그린다.
   for (let i = 0; i < 4; i++) see(120);
   drawn.begin();
-  assert.ok(own.filter(({ visible }) => visible).every(object => scene.children.includes(object))); assert.ok(!lights.visible && !flames.visible);
+  assert.ok(cones.filter(({ visible }) => visible).every(object => scene.children.includes(object))); assert.ok(!flames.visible);
+  assert.ok(helis.every(({ unit }) => !scene.children.includes(unit.navStrobe))); assert.deepEqual([lights.visible, lights.count], [true, helis.length - 1]);
   drawn.end();
 });

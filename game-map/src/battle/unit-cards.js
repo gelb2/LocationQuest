@@ -98,22 +98,21 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
     const { elements: m } = matrix;
     return cards.put(id, matrix, cover, 1, 1, floor + leanX * (m[12] - x) + leanZ * (m[14] - z), leanX, leanZ);
   }
-  function gather({ units, pictured, lights, glow }) {
+  function gather({ units, pictured, lights, glow, always }) {
     for (let i = 0; i < units.length; i++) {
       const { copy, root, state, shown, burnt } = units[i], { made } = copy;
-      // 그림판만 남은 기체의 항법등과 분사 불꽃은 모아 그리므로 목록에서 뺀다(shown.js).
+      // 항법등과, 그림판만 남은 기체의 분사 불꽃은 모아 그리므로 목록에서 뺀다(shown.js).
       const own = lights[i], alone = copy.level === picture && copy.blend < 0;
-      for (let k = 0; k < own.length; k++) own[k].grouped = alone;
+      for (let k = 0; k < own.length; k++) own[k].grouped = always || alone;
       // 묶지 않기로 한 기체(`state` 0)도 모형이 없는 단계에서는 그림판이 대신 선다.
       if (copy.hidden || !shown && (state || !root.visible)) continue;
       const cover = coverOf(copy, picture);
-      if (!cover) continue;
       let seen = false;
-      for (let k = 0; k < pictured.length; k++) {
+      if (cover) for (let k = 0; k < pictured.length; k++) {
         const { id, part } = pictured[k], frame = made[part];
         if (frame.visible) seen = place(id, frame.matrixWorld, cover, burnt, root) || seen;
       }
-      if (alone && seen) for (let k = 0; k < own.length; k++) if (own[k].visible) glow.glow.put(own[k], glow.grown, eye);
+      if (always || alone && seen) for (let k = 0; k < own.length; k++) if (own[k].visible) glow.glow.put(own[k], glow.grown, eye);
     }
   }
   /** 조각을 모두 찍으면 번호의 목록을 넘긴다. 하나라도 담지 못하면 넘기지 않고 모형으로 그린다. */
@@ -126,6 +125,8 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
     entries(kind) {
       const entry = object => ({ object, geometry: object.geometry, material: object.material, start: 0 }), before = glows.length, { made } = kind.units[0].copy;
       kind.lights = kind.units.map(({ copy }) => lightsOf(copy.made));
+      // 항법등은 한 뼘보다 작아 어느 거리에서나 모아 그린다.
+      kind.always = Boolean(made.navStrobe);
       kind.glow = made.navStrobe ? glowOf('Impostor enemy lights', kind.lights[0], 80) : glowOf('Impostor enemy flames', kind.lights[0], 120);
       return [...kind === kinds[0] ? [mesh] : [], ...glows.slice(before).map(({ mesh }) => mesh)].map(entry);
     },
@@ -154,7 +155,7 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
       if (state.on) for (let i = 0; i < kinds.length; i++) if (kinds[i].pictured) gather(kinds[i]);
       for (let i = 0; i < others.length; i++) others[i](cards, camera);
       cards.end();
-      for (let i = 0; i < glows.length; i++) glows[i].end(eye, mesh.geometry.boundingSphere);
+      for (let i = 0; i < glows.length; i++) glows[i].end(eye);
     },
   };
 }

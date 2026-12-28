@@ -153,10 +153,10 @@ export function stockUnits(renderer, models, prepare) {
       if (result?.done) return result.value;
     }
   }
-  const capacity = { heavy: 7, light: 7, air: 8, jet: 7 };
-  const crowd = openUnitDraw({ rows: Object.entries(fleet).reduce((sum, [kind, specs]) => sum + capacity[kind] * specs.length, 0), among: enemyGroup, burning: crushedWrecks, lifetime: stock });
+  const capacity = { heavy: 7, light: 7, air: 8, jet: 7 }, land = (x, z, y) => field.height(x, z, y);
+  const crowd = openUnitDraw({ rows: Object.entries(fleet).reduce((sum, [kind, specs]) => sum + capacity[kind] * specs.length, 0), among: enemyGroup, burning: crushedWrecks, land, lifetime: stock });
   scene.draw(crowd.group);
-  const cards = openUnitCards({ renderer, lifetime: stock, prepare, kinds: crowd.kinds, burning: crushedWrecks, land: (x, z, y) => field.height(x, z, y) });
+  const cards = openUnitCards({ renderer, lifetime: stock, prepare, kinds: crowd.kinds, burning: crushedWrecks, land });
   scene.draw(cards.group);
   const player = tankSteps && openPlayerDraw({ tank: tankSteps, join: module => { fuseModule(module); layer(module); return module; }, lifetime: stock, group: cards.group, cell: pictures.player.cell * cardRule().cell / pictures.unit.cell, ford: () => field.ford });
   async function assemble({ kind, spec }) {

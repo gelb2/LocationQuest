@@ -159,7 +159,7 @@ test('화면에 닿을 수 있는 그림자는 빠지지 않고, 닿지 않는 �
   assert.ok(missing > needed / 2, `${needed} ${missing}`);
 });
 
-test('건물에 가린 기체는 부품까지 목록에서 빼되 그림자는 남기고, visible 은 끄지 않는다', () => {
+test('건물에 가린 기체는 부품과 그림자까지 목록에서 빼고, visible 은 끄지 않는다', () => {
   camera.position.set(0, 3, 200); camera.lookAt(0, 3, 0); camera.updateMatrixWorld();
   const [each, front] = units.filter(({ kind, unit }) => kind === 'heavy' && unit.hpGroup.visible), spots = units.map(({ unit: { root } }) => [root, root.position.clone(), root.visible]);
   for (const { unit: { root } } of units) root.visible = root === each.unit.root || root === front.unit.root;
@@ -176,7 +176,7 @@ test('건물에 가린 기체는 부품까지 목록에서 빼되 그림자는 �
   assert.deepEqual([each.copy.hidden, each.unit.root.unseen, each.unit.root.visible], [true, true, true]);
   assert.deepEqual([front.copy.hidden, front.unit.root.unseen], [false, false], '벽 앞의 기체는 남는다');
   assert.equal(crowd.bars.count, 2, '가린 기체의 체력 막대도 뺀다');
-  assert.ok(cast().includes(each.row.row), '벽 너머로 뻗을 수 있는 그림자는 남는다');
+  assert.deepEqual([each, front].map(({ row: { row } }) => cast().includes(row)), [false, true], '그림자가 떨어지는 땅까지 벽 뒤에 들면 그림자도 뺀다');
   drawBuildingCover(camera, wall, 0); look();
   assert.equal(each.copy.hidden, false);
   for (const [root, at, visible] of spots) { root.position.copy(at); root.visible = visible; }

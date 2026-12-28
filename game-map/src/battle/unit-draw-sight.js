@@ -67,8 +67,8 @@ export function sightOf() {
   return { take, holds };
 }
 
-/** 한 기의 자리. `spots` 는 무리마다 세계의 [x, y, z, 반지름]이고 숨은 무리는 반지름이 -1 이다. `bounds` 는 무리의 상자를 모두 담는 상자, `bar` 는 체력 막대의 공이다. */
-export const placeOf = bones => ({ spots: new Float64Array(bones.length * 4), bounds: new Float64Array(6), bar: new Float64Array(4), last: new Float64Array(3), covered: false, turn: -1 });
+/** 한 기의 자리. `ground` 는 그림자가 떨어지는 땅을 잰 자리와 높이(shadow-sight.js)다. `spots` 는 무리마다 세계의 [x, y, z, 반지름]이고 숨은 무리는 반지름이 -1 이다. `bounds` 는 무리의 상자를 모두 담는 상자, `bar` 는 체력 막대의 공이다. */
+export const placeOf = bones => ({ spots: new Float64Array(bones.length * 4), bounds: new Float64Array(6), bar: new Float64Array(4), ground: new Float64Array(4).fill(NaN), last: new Float64Array(3), covered: false, turn: -1 });
 const lengthOf = (m, at) => m[at] * m[at] + m[at + 1] * m[at + 1] + m[at + 2] * m[at + 2];
 /** 행렬을 맞춘 뒤에 부른다. 쉬는 잔해는 멈출 때 한 번만 부른다. */
 export function locateUnit({ root, bones, place: { spots, bounds } }, { balls, boxes }) {

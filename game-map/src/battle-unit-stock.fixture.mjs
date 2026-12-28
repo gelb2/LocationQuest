@@ -23,6 +23,8 @@ done();
 const T = await import('three'), { cardRenderer } = await import('./cards.fixture.mjs'), units = await import('./battle/units.js');
 // 게임의 프레임을 돌리는 준비가 대신 세운 장면에 달아 둔 것을 전투의 장면으로 옮긴다.
 (await import('./battle/scene.js')).scene.draw(assets.enemyGroup);
+// 땅은 높이 0의 판이다.
+(await mode('field/hook.js')).field.height ??= () => 0;
 
 const picture = () => ({ width: 1, height: 1, close() {} });
 /** 작업자가 보내는 것과 같은 꼴의 모형. */
