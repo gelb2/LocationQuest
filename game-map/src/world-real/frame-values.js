@@ -3,6 +3,8 @@ import * as THREE from 'three';
 
 /** 묶음에 담는 점광의 수. */
 export const lampSlots = 8;
+/** 전투가 켜 두는 점광의 수: 포구 불꽃 셋, 적의 총구 하나, 방해 장치 하나. 점광이 없는 탐색도 이 수로 엮은 셰이더를 함께 쓴다. */
+export const battleLamps = 5;
 const samples = 5, few = 3;
 
 // 자리는 std140 규칙으로 센 실수 번호다. 아래 선언의 순서와 같다.
@@ -20,6 +22,7 @@ const block = `
 	layout( std140 ) uniform FrameValues {
 		highp mat4 frameView;
 		highp vec3 frameEye;
+		highp float frameLampCount;
 		highp mat4 frameShadow;
 		highp vec4 frameLamps[ ${lampSlots * 2} ];
 		highp vec3 drawAim;
@@ -62,6 +65,21 @@ chunks.lights_fragment_begin = swap(chunks.lights_fragment_begin, 'pointLight = 
 		#else
 			pointLight = pointLights[ i ];
 		#endif`);
+/** 이 그림에 점광이 하나도 없으면 점광의 되풀이를 통째로 건너뛴다. */
+export function skipNoLamps(text) {
+  const start = '#pragma unroll_loop_start', end = '#pragma unroll_loop_end', from = text.indexOf(start, text.indexOf('PointLight pointLight;')), to = text.indexOf(end, from) + end.length;
+  if (!text.includes('PointLight pointLight;') || from < 0 || to < end.length || !text.slice(from, to).includes('i < NUM_POINT_LIGHTS')) throw new Error(`three ${THREE.REVISION}: 점광을 되풀이하는 부분을 찾지 못했습니다`);
+  return `${text.slice(0, from)}
+	#ifdef FRAME_SHARED
+	if ( frameLampCount > 0. ) {
+	#endif
+	${text.slice(from, to)}
+	#ifdef FRAME_SHARED
+	}
+	#endif
+${text.slice(to)}`;
+}
+chunks.lights_fragment_begin = skipNoLamps(chunks.lights_fragment_begin);
 // 깊이와 그림자 재질은 그림자 카메라의 값을 따로 받는다. 화면에 색을 내는 재질만 묶음을 읽는다.
 for (const name of ['standard', 'physical', 'lambert', 'basic']) for (const stage of ['vertexShader', 'fragmentShader']) THREE.ShaderLib[name][stage] = '#define FRAME_SURFACE\n' + THREE.ShaderLib[name][stage];
 
@@ -102,6 +120,8 @@ export function writeFrame(out, scene, camera) {
     out[from + 4] = color.r; out[from + 5] = color.g; out[from + 6] = color.b;
     out[from + 7] = light.decay;
   }
+  // 남은 자리를 비워, 전투에서 켰던 빛이 탐색에 비치지 않는다.
+  out[at.eye + 3] = lamp;
   out.fill(0, at.lamps + lamp * 8, at.aim);
   const { drawAim, drawEnd, coverNow, coverRadius2, coverEye, coverAim, coverFew, coverLevels } = given;
   if (drawAim) { put(out, at.aim, drawAim.value); out[at.aim + 3] = drawEnd.value; }
@@ -128,6 +148,8 @@ export function shareFrame(renderer, turns = 24) {
     return buffer;
   });
   let turn = 0, scene, camera, due = false;
+  // 빌드가 고친 three.js(tools/three-frame-cost.mjs)가 읽는다. 묶음을 읽지 않는 렌더러에는 적지 않는다.
+  renderer.pointLightSlots = battleLamps;
   // 셰이더의 묶음은 따로 정하지 않으면 0번 자리를 읽는다. 이 화면에서 묶음은 하나뿐이다.
   gl.bindBufferBase(gl.UNIFORM_BUFFER, 0, buffers[0]);
   gl.shaderSource = (shader, text) => source.call(gl, shader, text.replace('#version 300 es\n', '#version 300 es\n#define FRAME_VALUES\n'));
@@ -151,5 +173,5 @@ export function shareFrame(renderer, turns = 24) {
     }
     renderBufferDirect(eye, from, geometry, material, object, group);
   };
-  return { dispose() { for (const buffer of buffers) gl.deleteBuffer(buffer); Object.assign(renderer, { render, renderBufferDirect }); gl.shaderSource = source; } };
+  return { dispose() { for (const buffer of buffers) gl.deleteBuffer(buffer); Object.assign(renderer, { render, renderBufferDirect, pointLightSlots: undefined }); gl.shaderSource = source; } };
 }

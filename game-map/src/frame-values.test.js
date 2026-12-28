@@ -22,8 +22,10 @@ test('카메라와 점광과 그림자를 정한 자리에 적는다', () => {
   near([...out.slice(36, 44)], [1, 2, -7, 18, 3, 1.5, .75, 2]);
   near([...out.slice(44, 100)], Array(56).fill(0));
   near([...out.slice(100, 104)], [4, 5, 6, 800]);
+  assert.equal(out[19], 1, '켜진 점광의 수');
   lamp.visible = false; writeFrame(out, scene, camera);
   near([...out.slice(36, 44)], Array(8).fill(0));
+  assert.equal(out[19], 0);
   lamp.visible = true; writeFrame(out, new THREE.Scene(), camera);
   near([...out.slice(36, 44)], Array(8).fill(0));
   done();

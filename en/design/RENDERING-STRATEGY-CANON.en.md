@@ -711,6 +711,7 @@ The camera position and matrices, point lights, the sun's shadow matrix, the dra
 
 - Point lights and the sun that casts shadows are registered with `frameLight` where they are made. A point light that is not registered gives no light. There are eight places for point lights.
 - The depth materials that draw shadows and the shaders we write ourselves (water, dust, flames) receive the values separately.
+- Exploration (no point lights) and battle (five point lights) share one set of shaders. three.js links a separate shader when the number of point lights differs. Materials that read the buffer are linked with five places, and skip the whole point light calculation when the count written in the buffer is 0. Materials that receive no light leave the number of point lights out of the shader's key. Any other count, point lights that cast shadows, and lit shaders we write ourselves (water, reflections) are still linked separately (decided by the session on 2026-12-28). [Selection](../../game-map/tools/three-frame-cost.mjs) · [Test](../../game-map/src/lamp-programs.test.js)
 - The buffers rotate through 24. Changing a buffer the GPU is reading makes Safari stop until the previous picture is done.
 - On 2026-12-24, uniform uploads in one frame of the Euljiro battle fell from 1,802 to 731. The drawing script in Mac WebKit went from 3.91ms to 3.66ms (three runs each, alternating). On a Galaxy (while hot) there was no difference, at 22.3ms and 22.0ms.
 

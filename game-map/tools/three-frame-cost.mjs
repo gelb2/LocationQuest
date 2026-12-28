@@ -281,6 +281,24 @@ const edits = [
 		const attributes = geometry.attributes;
 		let attributesNum = 0;
 `],
+  // 9. 점광이 하나도 없는 그림과 `renderer.pointLightSlots` 개인 그림은 셰이더 하나를 함께 쓴다. 그 수는 공용 값 묶음을 단 렌더러에만 있다(world-real/frame-values.js).
+  //    표준 재질과 램버트는 점광을 묶음에서 읽고, 묶음에 적힌 수가 0이면 셰이더가 계산을 건너뛴다. 빛을 받지 않는 재질은 점광을 읽지 않는다.
+  //    점광을 유니폼으로 따로 받는 재질, 그림자를 던지는 점광, 해가 없는 장면, 그 밖의 수는 원래대로 가른다.
+  [`			numPointLights: lights.point.length,`, `			numPointLights: pointPlaces( material, lights ),`],
+  [`	function getProgramCacheKey( parameters ) {
+`, `	function pointPlaces( material, lights ) {
+
+		const count = lights.point.length, places = renderer.pointLightSlots;
+
+		if ( places === undefined || ( count !== 0 && count !== places ) || lights.pointShadowMap.length > 0 ) return count;
+		if ( material.isMeshStandardMaterial || material.isMeshLambertMaterial ) return lights.directional.length > 0 ? places : count;
+		if ( material.isMeshPhongMaterial || material.isMeshToonMaterial || material.isShadowMaterial || material.lights === true ) return count;
+		return 0;
+
+	}
+
+	function getProgramCacheKey( parameters ) {
+`],
 ];
 
 /** three.js 의 `build/three.module.js` 글을 고친 글. */

@@ -1,0 +1,101 @@
+// 정본: [공용 값 묶음](../../design/RENDERING-STRATEGY-CANON.md#공용-값-묶음)
+// 빌드가 고친 three.js 로 점광이 없는 탐색과 다섯인 전투를 번갈아 그려, 셰이더를 함께 쓰는지와 값이 섞이지 않는지 본다.
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { pathToFileURL } from 'node:url';
+import * as THREE from 'three';
+import { lighten } from '../tools/three-frame-cost.mjs';
+import { makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
+import { battleLamps, forgetLight, frameFloats, frameLight, shareFrame, skipNoLamps } from './world-real/frame-values.js';
+import { staged, stagesOf } from './world-real/stage-paint.js';
+import { farColour } from './world-real/wall-far.js';
+
+/** 빌드가 고친 three.js. 셰이더 조각은 지도가 고친 것을 옮겨 적는다. */
+async function built(t) {
+  const file = join(dirname(createRequire(import.meta.url).resolve('three')), 'three.module.js'), folder = mkdtempSync(join(tmpdir(), 'three-')), copy = join(folder, 'three.mjs');
+  t.after(() => rmSync(folder, { recursive: true }));
+  writeFileSync(copy, lighten(readFileSync(file, 'utf8')).replaceAll('./three.core.js', pathToFileURL(join(dirname(file), 'three.core.js')).href));
+  const three = await import(pathToFileURL(copy).href);
+  Object.assign(three.ShaderChunk, THREE.ShaderChunk);
+  for (const name of ['standard', 'physical', 'lambert', 'basic']) for (const stage of ['vertexShader', 'fragmentShader']) three.ShaderLib[name][stage] = THREE.ShaderLib[name][stage];
+  return three;
+}
+/** 재질마다 물체 하나를 둔 장면. `draw(n)` 은 점광 n개를 켜고 한 장을 그린 뒤 셰이더의 수를 준다. */
+function stage(t, three, materials, { sunlit = true } = {}) {
+  const gl = makeGl(), texts = [], sent = [], { bufferSubData } = gl;
+  gl.shaderSource = (shader, text) => { texts.push(text); shader.text = text; };
+  gl.bufferSubData = (...given) => { if (given[2]?.length === frameFloats) sent.push([...given[2]]); bufferSubData(...given); };
+  const renderer = new three.WebGLRenderer({ canvas: gl.canvas, context: gl }), shared = shareFrame(renderer, 2), scene = new three.Scene(), camera = new three.PerspectiveCamera(50, 2, .5, 500), box = new three.BoxGeometry(2, 2, 2);
+  renderer.shadowMap.enabled = true;
+  camera.position.z = 20;
+  if (sunlit) { const sun = frameLight(new three.DirectionalLight()); sun.castShadow = true; sun.position.set(5, 20, 5); scene.add(sun); t.after(() => forgetLight(sun)); }
+  scene.add(new three.HemisphereLight());
+  const lamps = Array.from({ length: battleLamps }, (_, i) => { const lamp = frameLight(new three.PointLight('#fa8', 30 + i, 60, 2)); lamp.position.set(i, 3, 2); scene.add(lamp); return lamp; });
+  t.after(() => lamps.forEach(forgetLight));
+  for (const material of materials) {
+    const mesh = material.isLineBasicMaterial ? new three.Line(box, material) : material.isPointsMaterial ? new three.Points(box, material) : new three.Mesh(box, material);
+    mesh.castShadow = mesh.receiveShadow = Boolean(mesh.isMesh); scene.add(mesh);
+  }
+  return { renderer, shared, texts, sent, draw(count) { lamps.forEach((lamp, i) => { lamp.visible = i < count; }); renderer.render(scene, camera); return renderer.info.programs.length; } };
+}
+const plain = three => new three.ShaderMaterial({ vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' });
+const every = three => [new three.MeshStandardMaterial(), new three.MeshStandardMaterial({ vertexColors: true, transparent: true }), new three.MeshLambertMaterial(), new three.MeshBasicMaterial(), new three.LineBasicMaterial(), new three.PointsMaterial(), plain(three)];
+
+test('탐색과 전투를 오가도 셰이더를 새로 엮지 않는다', async t => {
+  const three = await built(t), { draw, renderer, shared } = stage(t, three, every(three)), first = draw(0);
+  assert.ok(first >= 7);
+  assert.deepEqual([battleLamps, 0, battleLamps].map(draw), [first, first, first]);
+  shared.dispose();
+  assert.equal(renderer.pointLightSlots, undefined);
+  // 묶음을 떼면 원래의 three.js 처럼 가른다. 위의 답이 셰이더를 세지 못해서 같은 것이 아니다.
+  const { renderer: other, draw: apart } = stage(t, three, every(three).filter(material => !material.isMeshStandardMaterial && !material.isMeshLambertMaterial));
+  other.pointLightSlots = undefined;
+  const alone = apart(0);
+  assert.ok(apart(battleLamps) > alone);
+});
+
+test('화소 셰이더를 통째로 바꾸는 먼 벽도 점광을 묶음에서 읽어 셰이더 하나를 쓴다', async t => {
+  const brick = staged(new THREE.MeshStandardMaterial(), 'wall', farColour()), set = stagesOf(brick), three = await built(t);
+  const { draw, texts } = stage(t, three, [brick, set.pick(1, false), set.pick(2, false)]), first = draw(0);
+  assert.equal(texts.filter(text => text.includes('#define RE_Direct directFar')).length, 2, '먼 단계 둘');
+  for (const text of texts) if (text.includes('frameLampCount > 0.')) assert.match(text, /#define FRAME_SURFACE/);
+  assert.deepEqual([battleLamps, 0].map(draw), [first, first]);
+});
+
+test('함께 쓰는 셰이더는 점광 다섯을 담고, 점광이 없는 그림에서는 되풀이 앞에서 건너뛴다', async t => {
+  const three = await built(t), { draw, texts, sent } = stage(t, three, [new three.MeshStandardMaterial()]);
+  draw(0);
+  const surface = texts.filter(text => text.includes('frameLampCount > 0.'));
+  assert.equal(surface.length, 1);
+  const [text] = surface, skip = text.indexOf('if ( frameLampCount > 0. ) {');
+  assert.ok(skip < text.indexOf('frameLamps[ 0 * 2 ]') && text.includes(`frameLamps[ ${battleLamps - 1} * 2 ]`) && !text.includes(`frameLamps[ ${battleLamps} * 2 ]`));
+  draw(battleLamps); draw(0);
+  assert.deepEqual(sent.map(values => values[19]), [0, battleLamps, 0]);
+  const lit = sent[1].slice(36, 36 + battleLamps * 8);
+  assert.ok(lit.some(Boolean));
+  assert.ok(sent[2].slice(36, 100).every(value => value === 0), '전투에서 켠 빛이 남지 않는다');
+});
+
+test('점광의 수가 0과 다섯이 아니거나, 해가 없거나, 점광을 따로 받는 셰이더는 전처럼 가른다', async t => {
+  const three = await built(t), standard = () => [new three.MeshStandardMaterial()];
+  const two = stage(t, three, standard()), first = two.draw(0);
+  assert.ok(two.draw(2) > first, '점광 둘');
+  const dark = stage(t, three, standard(), { sunlit: false }), night = dark.draw(0);
+  assert.ok(dark.draw(battleLamps) > night, '해가 없는 장면');
+  const own = new three.ShaderMaterial({ lights: true, uniforms: three.UniformsUtils.clone(three.UniformsLib.lights), vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: '#include <common>\n#include <lights_pars_begin>\nvoid main() { gl_FragColor = vec4(ambientLightColor + float(NUM_POINT_LIGHTS), 1.); }' });
+  const water = stage(t, three, [own]), before = water.draw(0);
+  assert.equal(water.draw(battleLamps), before + 1, '물처럼 빛을 따로 받는 셰이더');
+  assert.equal(water.draw(0), before + 1);
+});
+
+test('건너뛰는 줄은 점광의 되풀이만 감싸고, 셰이더의 글이 달라지면 멈춘다', () => {
+  const text = THREE.ShaderChunk.lights_fragment_begin, guard = text.indexOf('frameLampCount > 0.');
+  assert.equal(text.split('frameLampCount').length, 2);
+  assert.ok(text.indexOf('PointLight pointLight;') < guard && guard < text.indexOf('i < NUM_POINT_LIGHTS'));
+  assert.ok(text.indexOf('i < NUM_POINT_LIGHTS') < text.indexOf('NUM_SPOT_LIGHTS > 0 ) && defined'));
+  assert.throws(() => skipNoLamps(''), /찾지 못했습니다/);
+});
