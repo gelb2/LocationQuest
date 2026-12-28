@@ -55,6 +55,7 @@ export function streets(data, flat, out, tile) {
   for (const [name, a, b] of [
     ['roads', roads, two.mobility.roads], ['bridges', bridges, two.mobility.bridges], ['bikePaths', bikePaths, two.mobility.bikePaths],
     ['surfaces', roadSurfaces, two.street.roadSurfaces], ['crosswalks', crosswalks, two.street.crosswalks], ['humps', humps, two.street.humps],
+    ['footbridges', data.street.footbridges ?? [], two.street.footbridges ?? []],
     ['strips', data.viaducts?.strips ?? [], two.viaducts?.strips ?? []], ['records', data.street.records ?? [], two.street.records ?? []],
   ]) {
     out.count(name, a.length);

@@ -15,7 +15,7 @@ import { mergeLayers } from '../game-map/src/mapped/tile-merge.js';
 import { withRailDecks } from '../game-map/src/mapped/viaducts.js';
 import { joinedReader } from '../game-map/src/pixel-real/city-tiles.js';
 import { landmarks } from '../game-map/src/pixel-real/landmarks.js';
-import { partFiles } from '../game-map/src/pixel-real/part-models.js';
+import { modelCheck } from './map2d/models.mjs';
 import { groundsUnderCoverSteps } from '../game-map/src/world-real/road-covers.js';
 import { drain } from '../game-map/src/world-real/steps.js';
 import { tileRecordSteps } from '../game-map/src/world-real/tile-records.js';
@@ -61,12 +61,12 @@ const files = {
   loadRoadPaving: id => structuredClone(roads[id]), loadTunnelPaving: id => structuredClone(paving[id]), loadTunnelRecords: id => structuredClone(tunnels[id]),
 };
 const records = id => ({ viaducts: files.loadViaducts(id), bridges: files.loadBridges(id), roads: files.loadRoadPaving(id), paving: files.loadTunnelPaving(id), tunnels: files.loadTunnelRecords(id) });
+const out = results(), check = modelCheck(settings, out);
 const read = joinedReader({ cities, frame, ownerOf, holdersOf }, () => ({
-  fetcher, records, settings: entries, parts: (id, items) => partFiles(settings, id, items),
+  fetcher, records, settings: entries, parts: check.parts,
   landmarks: models ? landmarks : { ...landmarks, *stand() {} },
 }));
 
-const out = results();
 function total(prefix, data) {
   out.count(prefix + 'Buildings', data.structures.buildings.length);
   out.count(prefix + 'Roads', data.mobility.roads.length);
@@ -92,6 +92,7 @@ async function corrected(city, id, layers, joined) {
   const grounds = drain(groundsUnderCoverSteps(tile, data, seoul));
   const { buildings: standing, covers } = data.structures;
   if (joined) {
+    out.count('afterHalls', before);
     out.count('removedBySettings', before - count);
     out.count('overRoad', count - standing.length);
     out.count('covers', covers.length);
@@ -133,6 +134,7 @@ async function compare(id) {
   buildings(reference.expected, drawing, flat.shift, out, id, 'draw');
   streets(reference.data, flat, out, id);
   if (models) {
+    await check.compare(id, reference, index.grid, drawing);
     out.count('replaced', drawing.filter(b => b.solid).length);
     out.count('pages', flat.world.solids([-1e5, -1e5, 1e5, 1e5]).length);
   }

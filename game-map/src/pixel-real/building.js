@@ -2,6 +2,7 @@ import { dot, speck, stain } from './grain.js';
 import { exteriorOf } from './exteriors.js';
 import { ink } from './inks.js';
 import { fill } from './raster.js';
+import { roofShape, slopes } from './roof.js';
 
 const boards = ['#efe6cc', '#bf4130', '#e6a82e', '#2f65a6', '#2f8054', '#2c86a0', '#343840', '#d56c30'].map(color => ink(color)), lettering = ink('#f7f1de'), glass = ink('#3b5d70'), sky = ink('#86b6c6');
 const lit = [ink('#ffcf7a', true), ink('#ffe2a4', true), ink('#f3a95a', true)], neon = boards.map((_, index) => ink(['#fff0c8', '#ff7a5c', '#ffd05a', '#7fb4ff', '#8fe6a8', '#7fe0f0', '#ffe2b0', '#ffa25c'][index], true));
@@ -164,8 +165,9 @@ function drawRoof(sheet, item, look, full) {
 
 export function drawBuilding(sheet, item) {
   const look = exteriorOf(item), { lift, metres } = sheet, storey = Math.max(2, Math.round(3.1 * lift)), floors = Math.max(1, Math.min(item.floors, Math.round(item.heightM / 2.6)));
+  const roof = metres < 2 && look.kind !== 'film' ? roofShape(item) : undefined;
   // Low houses keep a readable front when the map is small.
-  const least = look.roof === 'film' ? 1 : Math.min(floors, metres > 2 ? 1 : metres > 1 ? 2 : 3) * storey + 1, full = Math.max(metres < 2 ? 1 : least, Math.round(item.heightM * lift));
+  const least = look.roof === 'film' ? 1 : Math.min(floors, metres > 2 ? 1 : metres > 1 ? 2 : 3) * storey + 1, full = Math.max(metres < 2 ? 1 : least, Math.round((roof?.wall ?? item.heightM) * lift));
   // 길 위에 뜬 건물은 3D와 같은 기둥 사이로 길이 보인다.
   for (const [x, foot, z] of item.posts ?? []) {
     const [px, top] = sheet.project(x, z, item.baseY), [, bottom] = sheet.project(x, z, foot);
@@ -176,5 +178,6 @@ export function drawBuilding(sheet, item) {
     }
   }
   drawWalls(sheet, item, look, full, storey);
-  drawRoof(sheet, item, look, full);
+  if (roof) slopes(sheet, item, roof, look);
+  else drawRoof(sheet, item, look, full);
 }
