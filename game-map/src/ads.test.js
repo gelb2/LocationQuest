@@ -15,7 +15,7 @@ import { clothGeometry, pathPoints, towedBanner } from './ads/cloth.js';
 import { forms } from './ads/face-paint.js';
 import { adFlightAltitude, adFlightClearance, adFlightFloor, adTowGeometry, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight, tow, turnRadius } from './ads/flight.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './ads/pawnee.js';
-import { propellerRig, transportParts } from './ads/propeller-model.js';
+import { transportParts } from './ads/propeller-model.js';
 import { adPropellerAngle, adPropellers } from './ads/propellers.js';
 import { skyStages } from './ads/sky-stages.js';
 import { cardRenderer, filmOf } from './cards.fixture.mjs';
@@ -257,7 +257,7 @@ test('수송기는 원본 두 거리 단계에서 네 축의 날만 차체와 �
   }
 });
 
-test('두 기종의 날은 근거리·원거리와 그림판에서 돌고 멈춘 비행 시각에는 같은 각을 쓴다', async () => {
+test('두 기종의 날은 기체와 함께 그리며 그림판도 비행 시간으로 움직인다', async () => {
   const group = new THREE.Group(), material = new THREE.MeshStandardMaterial(), renderer = cardRenderer();
   const stages = skyStages({ renderer, world: { film: { picture: { height: 663 } } }, group, material });
   const room = Math.ceil(stages.cards.rule.cell * 1.6 / 8) * 8;
@@ -274,49 +274,70 @@ test('두 기종의 날은 근거리·원거리와 그림판에서 돌고 멈춘
     return parts;
   });
   const aircraft = [
-    ['transport', transport.map(p => p.body), transport.map(p => p.blades), [40, 210, 960]],
-    ['duster', [pawneeBody(), pawneeBody(true)], [[pawneePropeller()]], [16, 65, 340]],
+    ['transport', transport.map(p => p.body), transport.map(p => p.blades), [40, 145, 310, 960]],
+    ['duster', [pawneeBody(), pawneeBody(true)], [[pawneePropeller()]], [16, 42, 85, 340]],
   ];
-  const camera = new THREE.PerspectiveCamera(44, 1.8, .8, 9500), matrix = new THREE.Matrix4();
-  const axleMatrices = (rig, hubs) => {
-    const result = [];
-    for (const mesh of rig.group.children) if (mesh.visible) {
-      for (let n = 0; n < mesh.count; n++) {
-        mesh.getMatrixAt(n, matrix);
-        const axis = hubs[result.length];
-        assert.ok(new THREE.Vector3().setFromMatrixPosition(matrix).distanceTo(new THREE.Vector3(...axis)) < 1e-5);
-        result.push(matrix.elements.slice());
-      }
-    }
-    assert.equal(result.length, hubs.length);
-    return result;
+  const camera = new THREE.PerspectiveCamera(44, 1.8, .8, 9500), aim = new THREE.Matrix4(), lens = new THREE.Frustum();
+  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  stages.cards.mesh.material.onBeforeCompile(shader);
+  const { adRotor, adRotorCount, adRotorBlades } = shader.uniforms;
+  const angles = (geometry, hubs) => {
+    const { groups, index, attributes: { position } } = geometry;
+    return groups.slice(1).map(({ start, count }, i) => {
+      assert.ok(count > 0);
+      const point = index ? index.getX(start) : start, [x, y] = hubs[i];
+      return Math.atan2(position.getY(point) - y, position.getX(point) - x);
+    });
   };
+  function look(x, z) {
+    camera.lookAt(x, 0, z);
+    camera.updateMatrixWorld();
+    lens.setFromProjectionMatrix(aim.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  }
   try {
     for (const [kind, forms, blades, distances] of aircraft) {
-      const { hubs } = adPropellers[kind], rig = propellerRig(kind, blades, material);
-      const made = stages.craft(kind, forms, rig);
+      const { hubs, blades: bladeCount } = adPropellers[kind];
+      const made = stages.craft(kind, forms, { kind, blades });
       group.add(made.body);
       stages.guard(made);
       await stages.shoot(made);
       assert.notEqual(made.piece, undefined, kind);
+      assert.equal(made.body.children.length, 3, kind);
       for (const [level, metres] of distances.entries()) {
-        camera.position.set(0, 0, metres); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+        camera.position.set(0, 0, metres);
+        look(0, 0);
+        const carded = level === distances.length - 1, active = made.forms[level];
         stages.stand(made, camera, 20, 1, 0);
-        const before = axleMatrices(rig, hubs), cardinal = level === distances.length - 1;
-        assert.equal(stages.cards.mesh.visible, cardinal, kind);
-        assert.equal(made.forms.some(mesh => mesh.visible), !cardinal, kind);
+        group.updateMatrixWorld(true);
+        assert.deepEqual(made.forms.filter(mesh => mesh.visible), carded ? [] : [active], kind);
+        assert.equal(stages.cards.mesh.visible, carded, kind);
+        if (carded) {
+          assert.equal(stages.cards.mesh.geometry.instanceCount, 1);
+          assert.equal(stages.cards.mesh.geometry.index.count, 6);
+          assert.equal(adRotorCount.value, hubs.length);
+          assert.equal(adRotorBlades.value, bladeCount);
+        }
+        const sent = carded ? stages.cards.mesh : active;
+        assert.ok(sent.frustumCulled && sent.intersectsFrustum(lens));
+        const read = () => carded ? adRotor.value.slice(0, hubs.length).map(state => state.w) : angles(active.geometry, hubs);
+        const before = read();
+        assert.equal(before.length, hubs.length);
         for (const fps of [30, 35, 40, 60, 120]) {
           stages.stand(made, camera, 20, 1 / fps, 1 / fps);
-          const after = axleMatrices(rig, hubs);
-          for (const [index, [x]] of hubs.entries()) {
-            assert.notDeepEqual(after[index], before[index], `${kind} ${fps}`);
-            assert.ok(Math.abs(Math.atan2(after[index][1], after[index][0]) - adPropellerAngle(kind, 1 / fps, x)) < 1e-6);
+          const after = read();
+          for (const [i, [x]] of hubs.entries()) {
+            const diff = after[i] - before[i], want = adPropellerAngle(kind, 1 / fps, x) - adPropellerAngle(kind, 0, x);
+            assert.ok(Math.abs(Math.sin(diff - want)) < 1e-4 && Math.cos(diff - want) > .99, `${kind} ${level} ${fps} ${i}`);
           }
           stages.stand(made, camera, 0, 1, 1 / fps);
-          assert.deepEqual(axleMatrices(rig, hubs), after);
+          assert.deepEqual(read(), after);
         }
+        look(2000, metres);
+        stages.stand(made, camera, 20, 1, 1);
+        assert.ok(carded ? !sent.visible : !sent.intersectsFrustum(lens), kind);
       }
-      camera.position.z = 2000; camera.updateMatrixWorld();
+      camera.position.z = 2000;
+      look(0, 0);
       stages.stand(made, camera, 20, 1, 1);
       assert.equal(made.body.visible, false, kind);
       assert.equal(stages.cards.mesh.visible, false, kind);
