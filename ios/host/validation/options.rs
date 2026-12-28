@@ -35,10 +35,14 @@ impl Options {
         self.values.get("build").map(String::as_str)
     }
 
-    /// 여는 주소. 자리와 시각, 씨앗을 고정한다. 홈 화면에서 눌러 켜면 조건이 없고, 정식 앱처럼 첫 화면을 연다.
+    /// 여는 주소. 늘 첫 화면이고, 재는 회차만 씨앗을 고정한다. 자리와 시각은 start.js 가 전투에 들어간 뒤에 맞춘다.
+    /// `--entry=address` 는 첫 화면의 문이 없던 옛 판을 견줄 때만 쓴다. 새 판에서는 첫 화면이 뜨고 재지 않는다.
     pub fn page(&self) -> String {
         if self.values.is_empty() {
             return "game-map/home.html".to_owned();
+        }
+        if self.text("entry", "home") != "address" {
+            return format!("game-map/home.html?debug&seed={}", self.text("seed", "2"));
         }
         format!(
             "game-map/index.html?city=seoul&view=3d&battle=1&light=day&debug&region={}&at={}&clock={}&seed={}",
@@ -79,13 +83,23 @@ mod tests {
     }
 
     #[test]
-    fn a_run_opens_the_fixed_place_and_time() {
-        let options = given(&["--scene=open"]);
+    fn a_run_opens_the_first_screen_too() {
+        for scene in ["--scene=open", "--scene=pair", "--at=37.5,127.0"] {
+            assert_eq!(given(&[scene]).page(), "game-map/home.html?debug&seed=2");
+        }
         assert_eq!(
-            options.page(),
+            given(&["--seed=7", "--entry=home"]).page(),
+            "game-map/home.html?debug&seed=7"
+        );
+    }
+
+    #[test]
+    fn an_older_build_opens_the_fixed_place_and_time() {
+        assert_eq!(
+            given(&["--entry=address"]).page(),
             "game-map/index.html?city=seoul&view=3d&battle=1&light=day&debug&region=yongsan&at=37.566344,126.990997&clock=14:00&seed=2"
         );
-        assert!(given(&["--seed=7", "--region=jongno"])
+        assert!(given(&["--entry=address", "--seed=7", "--region=jongno"])
             .page()
             .ends_with("region=jongno&at=37.566344,126.990997&clock=14:00&seed=7"));
     }

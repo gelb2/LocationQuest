@@ -89,21 +89,27 @@ pub fn prepare<M: Manager<Wry>>(app: &M, settings: &mut WindowConfig) {
     settings.url = WebviewUrl::App(page.into());
 }
 
-/// 실행 조건, start.js, 묶음에 든 측정 대본(pair.js) 차례로 게임보다 먼저 돈다. 저장은 앱을 끄면 사라진다.
+/// 실행 조건, 묶음에 든 입장 대본(entry.js), start.js, 측정 대본(pair.js) 차례로 게임보다 먼저 돈다. 저장은 앱을 끄면 사라진다.
 pub fn dress<'a, M: Manager<Wry>>(
     app: &M,
     game: WebviewWindowBuilder<'a, Wry, M>,
 ) -> WebviewWindowBuilder<'a, Wry, M> {
     let trial = app.state::<Trial>();
-    let pair = std::fs::read_to_string(trial.pack.root.join("pair.js")).unwrap_or_else(|_| {
-        trial
-            .report
-            .say(&trial.pack, "열기 실패", "앱에 web/pair.js 이 없습니다");
-        String::new()
-    });
+    let packed = |name: &str| {
+        std::fs::read_to_string(trial.pack.root.join(name)).unwrap_or_else(|_| {
+            trial.report.say(
+                &trial.pack,
+                "열기 실패",
+                &format!("앱에 web/{name} 이 없습니다"),
+            );
+            String::new()
+        })
+    };
+    let (entry, pair) = (packed("entry.js"), packed("pair.js"));
     let given = serde_json::to_string(&trial.options.values).unwrap_or_else(|_| "{}".into());
     game.incognito(true)
         .initialization_script(format!("window.lqRun = {given};"))
+        .initialization_script(entry)
         .initialization_script(include_str!("start.js"))
         .initialization_script(pair)
 }

@@ -1,12 +1,12 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 앱을 켜고 판 하나를 돌리는 동안 Instruments 로 기록한다. 게임은 앱이 아니라 웹 화면의 두 프로세스(web 은 계산, gpu 는 그리기)에서 돌므로 앱이 말해 준 번호로 고른다.
-// node ios/scripts/trace.mjs record <기기> --build=판 --kind=cpu | gpu | game | memory | activity [--of=web | gpu | all] [--seconds=50] [--from=load] [--fell=40]
+// node ios/scripts/trace.mjs record <기기> --build=판 --kind=cpu | gpu | game | memory | activity [--of=web | gpu | all] [--seconds=50] [--from=load] [--fell=40] [--before=주소로 열 옛 판]
 // node ios/scripts/trace.mjs hot <기록.trace> [--top=25]
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { device, launch } from './device.mjs';
-import { direct, onMac, options, own, processes, run, trial } from './local.mjs';
+import { direct, entryOf, onMac, options, own, processes, run, trial } from './local.mjs';
 
 /** 볼 것마다 Instruments 의 틀. 실기기에서는 시스템의 웹 프로세스에 붙지 않고 모든 프로세스를 함께 기록해 그 가운데 골라 읽는다. */
 export const kinds = { cpu: 'Time Profiler', gpu: 'Metal System Trace', game: 'Game Performance', memory: 'Allocations', activity: 'Activity Monitor' };
@@ -24,7 +24,7 @@ export async function record(name, value, given = {}, open = launch) {
   // 첫 구간 `열림` 은 전투가 열리고 장면을 세운 때다. 극단시험에는 구간이 없어 첫 보고 때 시작한다. --from=load 면 페이지가 열린 때부터 기록해 로딩을 담는다.
   // 바퀴를 도는 기여도 분해(parts)는 준비가 끝나고 첫 바퀴를 떠날 때 시작한다.
   const begin = line => value('from') === 'load' || (value('scene') === 'parts' ? /^\[구간\]/ : /^\[(?:구간|보고)\]/).test(line);
-  const files = await open(name, { name: 'trace-' + label, build, scene: value('scene', 'pair'), seconds: Number(value('play', seconds + 10)), settle: Number(value('settle', 3)), fell: Number(value('fell', 0)), ...given }, {
+  const files = await open(name, { name: 'trace-' + label, build, scene: value('scene', 'pair'), seconds: Number(value('play', seconds + 10)), settle: Number(value('settle', 3)), fell: Number(value('fell', 0)), ...entryOf(value, build), ...given }, {
     wait: Number(value('wait', seconds + 400)),
     hear(line) {
       if (!/^\[(?:보고|log|warn)\]/.test(line)) console.log(line.slice(0, 200));

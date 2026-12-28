@@ -1,15 +1,17 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 두 빌드를 휴대폰에서 번갈아 재며 견준다. 게임의 코드는 그대로 두고, `debug` 로 연 창구와 바깥에서 끼운 셈만 쓴다.
-// node android/tools/phone-pair.mjs --name=이름 --a=빌드폴더 --b=빌드폴더 [--order=abba] [--seconds=60] [--settle=12] [--dist=185] [--pitch=.95] [--level=6] [--drive] [--cool=40] [--port=4642]
+// node android/tools/phone-pair.mjs --name=이름 --a=빌드폴더 --b=빌드폴더 [--order=abba] [--seconds=60] [--settle=12] [--dist=185] [--pitch=.95] [--level=6] [--drive] [--cool=40] [--port=4642] [--before=a]
+// 첫 화면의 단추로 들어간다. --before 에는 첫 화면의 문이 없던 옛 판의 자리(a, b)만 적고, 그 판은 전투 주소로 연다.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { enterBattle } from './enter.mjs';
 import { cool, findPage, openTab, quietly, running, sleep, warm, warmth } from './phone.mjs';
 import { serveCheat } from '../../verification/cheat/serve.mjs';
 import { dark, fpsShown, showFps } from '../../verification/fps-meter.mjs';
 
 const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1], number = (name, plain) => Number(value(name) ?? plain);
 const name = value('name') ?? 'pair', out = resolve('.local-data/stress'), order = [...(value('order') ?? 'abba')], seconds = number('seconds', 60), port = number('port', 4642);
-const scene = { dist: number('dist', 185), pitch: number('pitch', .95), level: number('level', 6), drive: args.includes('--drive') };
+const scene = { dist: number('dist', 185), pitch: number('pitch', .95), level: number('level', 6), drive: args.includes('--drive') }, older = (value('before') ?? '').split(',');
 mkdirSync(out, { recursive: true });
 const sides = {};
 for (const side of new Set(order)) {
@@ -52,13 +54,8 @@ function summed(rows) {
   return { frames: rows.length, fps: tenth(1000 * rows.length / sum('gap')), mean: tenth(sum('gap') / rows.length), median: tenth(middle(gaps, .5)), p95: tenth(middle(gaps, .95)), slow5: tenth(slow.reduce((all, gap) => all + gap, 0) / slow.length), max: tenth(gaps.at(-1)), over34: tenth(100 * gaps.filter(gap => gap > 34).length / gaps.length), over50: tenth(100 * gaps.filter(gap => gap > 50).length / gaps.length), work: tenth(sum('work') / rows.length), draw: tenth(sum('draw') / rows.length), calls: Math.round(sum('calls') / rows.length) };
 }
 async function once(side, turn) {
-  const { origin } = sides[side], { read, send } = tab;
-  await tab.before(`(${showFps})();(${quietly})();(${counting})()`); await tab.clear(origin);
-  const began = Date.now();
-  await send('Page.navigate', { url: `${origin}/game-map/index.html?city=seoul&view=3d&battle=1&light=day&debug&region=yongsan&at=37.566344,126.990997&clock=14:00&seed=2` });
-  let ready;
-  while (!ready && Date.now() - began < 150000) { await sleep(1000); ready = await read("Boolean(window.__battle?.game && window.__battle.field.clock > 1 && document.querySelector('#overlay')?.hidden)").catch(() => false); }
-  if (!ready) throw new Error('전투가 150초 안에 열리지 않았습니다');
+  const { origin } = sides[side], { read } = tab, began = Date.now();
+  const opened = await enterBattle(tab, origin, { before: `(${showFps})();(${quietly})();(${counting})()`, old: older.includes(side) });
   const metered = async when => { if (!await read(`(${fpsShown})()`)) throw new Error(`${dark}: ${when}`); };
   await metered('재기 전');
   const loaded = Math.round((Date.now() - began) / 1000), set = await read(`(${stage})(${JSON.stringify(scene)})`);
@@ -71,7 +68,7 @@ async function once(side, turn) {
   await metered('재는 동안');
   heat.push(warmth(seconds));
   const cores = {}; for (const { cores: list = [] } of heat) for (const core of list) cores[core] = (cores[core] ?? 0) + 1;
-  const mhz = heat.map(each => each.mhz).filter(Boolean), found = { turn, side, loaded, ...set, ...summed(rows), foes: tenth(herd.foes / herd.n), most: herd.most, wrecks: tenth(herd.wrecks / herd.n), cores, mhz: Math.round(mhz.reduce((all, each) => all + each, 0) / mhz.length), ran: tenth(heat.filter(each => each.ran).reduce((all, each) => all + each.ran, 0) / mhz.length), from: heat[0], to: heat.at(-1), heat, rows };
+  const mhz = heat.map(each => each.mhz).filter(Boolean), found = { turn, side, loaded, opened, ...set, ...summed(rows), foes: tenth(herd.foes / herd.n), most: herd.most, wrecks: tenth(herd.wrecks / herd.n), cores, mhz: Math.round(mhz.reduce((all, each) => all + each, 0) / mhz.length), ran: tenth(heat.filter(each => each.ran).reduce((all, each) => all + each.ran, 0) / mhz.length), from: heat[0], to: heat.at(-1), heat, rows };
   console.log(`${turn} ${side} ${found.fps}장 가운데 ${found.median} p95 ${found.p95} 계산 ${found.work} 그리기 부름 ${found.draw} 드로우콜 ${found.calls} 적 ${found.foes} 잔해 ${found.wrecks} 코어 ${JSON.stringify(cores)} ${found.mhz}MHz ${warm(found.from)} → ${warm(found.to)}`);
   return found;
 }
