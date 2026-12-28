@@ -5,8 +5,10 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import * as THREE from 'three';
 import { fileFetch } from './file-fetch.js';
+import { mapBuffers } from './mapped/buffer-pool.js';
 import { loadBuildingSettings, partsHash } from './mapped/building-settings.js';
 import { loadTileIndex } from './mapped/load-tiles.js';
+import { recordedWorks } from './mapped/record-cover.js';
 import { recordsOf } from './mapped/street-records-of.js';
 import { tileFrame, tileName, tileOf } from './mapped/tile-index.js';
 import { boardSheet } from './pixel-real/board-sheet.js';
@@ -88,8 +90,8 @@ test('터널 앞의 땅은 3D가 판 높이와 같고 입구의 모형이 선다
   assert.ok(painted(world, [x + dx - 60, z + dz - terrainAt(x, z) * rise - 60, x + dx + 60, z + dz - terrainAt(x, z) * rise + 60]).length > 50);
 });
 
-/** 3D 모형의 가장 높은 점이 2D 그림의 같은 자리와 높이에 칠해졌는지 본다. `group` 의 좌표는 조각의 좌표다. */
-function sameTop(world, group, [dx, dz], name) {
+/** 3D 모형의 가장 높은 점. */
+function topOf(group) {
   const spot = new THREE.Vector3(), top = new THREE.Vector3(0, -Infinity, 0);
   group.updateMatrixWorld(true);
   group.traverse(mesh => {
@@ -97,8 +99,12 @@ function sameTop(world, group, [dx, dz], name) {
     const { position } = mesh.geometry.attributes, { index } = mesh.geometry;
     for (let i = 0; i < (index ?? position).count; i++) if (spot.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(mesh.matrixWorld).y > top.y) top.copy(spot);
   });
-  const x = top.x + dx, y = top.z + dz - top.y * rise, reach = 2.5 * step, found = painted(world, [x - reach, y - reach, x + reach, y + reach]);
-  assert.ok(found.some(({ at }) => Math.abs(at - top.y) < .4), `${name} 꼭대기 ${top.y} / ${highest(found)}`);
+  return top.toArray();
+}
+/** 3D 모형의 가장 높은 점이 2D 그림의 같은 자리와 높이에 칠해졌는지 본다. `group` 의 좌표는 조각의 좌표다. */
+function sameTop(world, group, [dx, dz], name) {
+  const [tx, ty, tz] = topOf(group), x = tx + dx, y = tz + dz - ty * rise, reach = 2.5 * step, found = painted(world, [x - reach, y - reach, x + reach, y + reach]);
+  assert.ok(found.some(({ at }) => Math.abs(at - ty) < .4), `${name} 꼭대기 ${ty} / ${highest(found)}`);
 }
 const buildingOf = (world, { id, point: [x, z] }, [dx, dz]) => world.buildings([x + dx - 200, z + dz - 200, x + dx + 200, z + dz + 200]).find(item => item.id === id);
 
@@ -176,18 +182,29 @@ test('남산골 조각의 한옥은 모두 3D의 모형으로 서고 성벽은 �
 });
 
 test('자료에 적힌 계단은 3D가 만든 높이로 그 자리에 선다', { timeout: 300_000 }, async () => {
-  const [col, row] = tileOf(frame.at(0, 0));
-  let id, rows = [];
-  for (let at = 0; at < 25 && !rows.length; at++) {
-    id = tileName(col - 2 + at % 5, row - 2 + Math.floor(at / 5));
-    if (index.tiles[id]) rows = recordsOf((await cityReader({ base, index, frame, seoul: true, fetcher: fileFetch })(id)).data).filter(({ role }) => role === 'stairs');
+  const { data, world, shift: [dx, dz] } = await open('-10_-10'), stairs = ({ role }) => role === 'stairs', rows = recordsOf(data).filter(stairs);
+  assert.equal(data.street.records.filter(stairs).length, 85);
+  // 3D가 계단 옆의 건물을 찾을 때 빼는 승강장과 복개도로는 전체 기록에서 구한다.
+  const works = recordedWorks(data), structures = { ...data.structures, buildings: data.structures.buildings.filter(({ id }) => !works.has(id)) }, ground = tileGrounds(data).terrainAt, concrete = new THREE.MeshStandardMaterial();
+  function solid(records) {
+    const group = new THREE.Group(), tally = drain(recordSteps(group, { ...data, structures, street: { ...data.street, records } }, { ground, concrete, land: concrete, detail: null }));
+    return { group, tally: tally.stairs };
   }
-  assert.ok(rows.length, '남산 둘레에 계단 기록이 있다');
-  const { data, world, shift } = await open(id), ground = tileGrounds(data).terrainAt, group = new THREE.Group(), concrete = new THREE.MeshStandardMaterial();
-  const tally = drain(recordSteps(group, { ...data, street: { ...data.street, records: rows } }, { ground, concrete, land: concrete, detail: null }));
-  assert.equal(tally.stairs.records, new Set(rows.map(item => item.id)).size);
-  assert.ok(tally.stairs.drawn > 0);
-  sameTop(world, group, shift, '계단');
+  const all = solid(rows);
+  assert.equal(all.tally.records, rows.length);
+  assert.ok(all.tally.drawn > 0);
+  assert.equal(all.tally.drawn + all.tally.yielded.length, rows.length);
+  sameTop(world, all.group, [dx, dz], '계단');
+  let drawn = 0;
+  for (const row of rows) {
+    const { group, tally } = solid([row]);
+    drawn += tally.drawn;
+    if (!tally.drawn) continue;
+    // 다른 계단이나 비탈이 앞을 가린 자리에는 더 높은 면이 남는다. 그보다 낮거나 빈 자리는 빠뜨린 계단이다.
+    const [x, y, z] = topOf(group), sy = z + dz - y * rise, reach = 2.5 * step, found = painted(world, [x + dx - reach, sy - reach, x + dx + reach, sy + reach]);
+    assert.ok(highest(found) > y - .4, `${row.id} ${y} / ${highest(found)}`);
+  }
+  assert.equal(drawn, all.tally.drawn);
 });
 
 test('현판은 3D의 이름판과 같은 네모에 같은 그림의 색으로 놓이고, 캔버스가 없으면 놓지 않는다', () => {
@@ -216,6 +233,70 @@ test('조각을 만들다 취소하면 받은 모형 묶음을 닫고 조각을 
   const read = cityReader({ base, index, frame, seoul: true, fetcher: fileFetch, landmarks, settings: tile => list.tileSettings(tile), parts: async () => { leave.abort(); return { models: new Map(), close() { closed++; } }; } });
   await assert.rejects(read('-6_-5', leave.signal), { name: 'AbortError' });
   assert.equal(closed, 1);
+});
+
+/** 전용 모형이 있는 조각을 읽는 함수. `parts` 는 모형을 받는 일이다. */
+async function partReader(parts, options) {
+  const list = await loadBuildingSettings({ base, fetcher: fileFetch });
+  return signal => cityReader({ base, index, frame, seoul: true, fetcher: fileFetch, landmarks, settings: tile => list.tileSettings(tile), parts, ...options })('-6_-5', signal);
+}
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test('모형을 기다리다 취소하면 바로 그만두고, 늦게 온 묶음은 한 번 닫는다', { timeout: 60_000 }, async () => {
+  for (const fails of [false, true]) {
+    const leave = new AbortController(), work = Promise.withResolvers(), asked = Promise.withResolvers();
+    let closed = 0;
+    const reading = (await partReader(() => { asked.resolve(); return work.promise; }))(leave.signal), rejected = assert.rejects(reading, { name: 'AbortError' });
+    await asked.promise;
+    leave.abort();
+    // 약속은 아직 끝나지 않았다. 끝나기를 기다리면 이 줄에서 시간이 넘는다.
+    await rejected;
+    assert.equal(closed, 0);
+    if (fails) work.reject(new Error('늦은 실패')); else work.resolve({ models: new Map(), close() { closed++; } });
+    await settle();
+    assert.equal(closed, fails ? 0 : 1);
+  }
+});
+
+test('모형을 받는 일이 스스로 실패하면 그 오류를 알리고 저장분을 버린다', async () => {
+  const forgotten = [], read = await partReader(async () => { throw new Error('모형 실패'); }, { forget: async id => { forgotten.push(id); } });
+  await assert.rejects(read(new AbortController().signal), /모형 실패/);
+  assert.deepEqual(forgotten, ['-6_-5']);
+});
+
+test('임시 모형은 다 옮겨도, 옮기다 취소해도 도형과 배열과 묶음을 한 번씩 놓는다', { timeout: 300_000 }, async () => {
+  for (const stops of [false, true]) {
+    const leave = new AbortController(), made = [];
+    let closed = 0;
+    // 세모 5천 개는 옮기는 도중에 한 번 쉰다. 취소는 그 자리에서 걸린다.
+    const model = () => {
+      const array = mapBuffers.array(Float32Array, 45_000), geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(array.fill(1), 3)), one = { array, disposed: 0 };
+      geometry.addEventListener('dispose', () => { one.disposed++; });
+      made.push(one);
+      if (stops) leave.abort();
+      return { parts: geometry, wall: undefined, triangles: 5000, trees: [] };
+    };
+    const read = (await partReader(async (_, items) => ({ models: new Map(items.map(({ id }) => [id, model])), close() { closed++; } })))(leave.signal);
+    if (stops) await assert.rejects(read, { name: 'AbortError' }); else await read;
+    assert.ok(stops ? made.length === 1 : made.length > 0);
+    for (const { array, disposed } of made) assert.deepEqual([disposed, array.length], [1, 0]);
+    assert.equal(closed, 1);
+  }
+});
+
+test('모형 묶음의 버퍼는 두 번 닫거나 받다가 실패해도 한 번만 돌아온다', async () => {
+  const returned = () => mapBuffers.counts().returned, settings = { meshes: async () => mapBuffers.array(Uint8Array, 20_000).fill(0), model: async () => { throw new Error('없는 모형'); } };
+  const item = { id: 'a:0', ring: [[0, 0], [1, 0], [1, 1], [0, 0]], settings: { model: { id: 'parts:0123456789ab' } } };
+  let before = returned();
+  const files = await partFiles(settings, 'a', [item]);
+  assert.equal(files.models.size, 0);
+  assert.equal(returned(), before);
+  files.close();
+  files.close();
+  assert.equal(returned(), before + 1);
+  before = returned();
+  await assert.rejects(partFiles(settings, 'a', [undefined]), TypeError);
+  assert.equal(returned(), before + 1);
 });
 
 test('모형의 화소는 모든 확대 단계에서 그림의 투영과 같은 자리에 놓인다', () => {

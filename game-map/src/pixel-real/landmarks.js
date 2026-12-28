@@ -31,11 +31,16 @@ const shining = .17, flooded = .3;
 const stride = 4096;
 
 const spot = new THREE.Vector3(), copy = new THREE.Matrix4();
-/** 메시 하나의 세모를 그림에 놓는다. 여러 단계로 만든 모형은 가장 가까운 단계만 쓴다. */
-function* lay(picture, mesh, [dx, dz]) {
+/** 메시 하나를 그림에 놓는다. 여러 단계로 만든 모형은 가장 가까운 단계만 쓴다. 여기서 지은 도형은 끝나거나 취소하면 놓는다. */
+function* lay(picture, mesh, shift) {
   const { material, userData } = mesh;
   if (!material.visible || mesh.name === farRoofs || userData.range?.[0] > 0) return;
-  const geometry = userData.make?.() ?? mesh.geometry, { index, attributes: { position, color, finish, shaftLight, slot } } = geometry;
+  const made = userData.make?.();
+  try { yield* layFaces(picture, mesh, made ?? mesh.geometry, shift); } finally { made?.dispose(); }
+}
+/** 도형의 세모를 메시의 자리마다 그림에 놓는다. */
+function* layFaces(picture, mesh, geometry, [dx, dz]) {
+  const { material } = mesh, { index, attributes: { position, color, finish, shaftLight, slot } } = geometry;
   if (!position) return;
   const own = material.color.toArray(), corner = at => index ? index.getX(at) : at, count = (index ?? position).count, tint = new THREE.Color();
   for (let each = 0; each < (mesh.isInstancedMesh ? mesh.count : 1); each++) {
@@ -133,7 +138,13 @@ export const landmarks = {
         for (const page of picture.pages()) pages.push(page);
         for (const id of replaced) ids.add(id);
         return true;
-      } catch (error) { console.error(error); return false; }
+      } catch (error) { console.error(error); return false; } finally {
+        // 다 옮겼거나 실패했거나 취소했다. 여러 메시가 함께 쓰는 도형도 한 번만 놓는다.
+        const shapes = new Set();
+        group.traverse(({ geometry }) => { if (geometry) shapes.add(geometry); });
+        group.clear();
+        for (const geometry of shapes) geometry.dispose();
+      }
     }
 
     const wanted = seoul ? buildings.filter(item => partsHash(item.settings)) : [], files = wanted.length && parts ? yield parts(wanted) : undefined;
@@ -149,9 +160,10 @@ export const landmarks = {
       // 명소가 맡은 건물에는 전용 모형을 겹쳐 세우지 않는다.
       for (const item of wanted) if (files?.models.has(item.id) && !ids.has(item.id)) {
         let made;
-        const stood = yield* put(group => { made = files.models.get(item.id)(); return partModel(group, item, made); });
-        if (stood) made.trees?.forEach(({ x, y, z, height, variant }, at) => trees.push({ id: item.id + ' ' + at, point: [x + dx, z + dz], y: y + item.baseY, tall: height, pine: !variant }));
-        if (made) dropPart(made);
+        try {
+          const stood = yield* put(group => { made = files.models.get(item.id)(); return partModel(group, item, made); });
+          if (stood) made.trees?.forEach(({ x, y, z, height, variant }, at) => trees.push({ id: item.id + ' ' + at, point: [x + dx, z + dz], y: y + item.baseY, tall: height, pine: !variant }));
+        } finally { if (made) dropPart(made); }
       }
     } finally { files?.close(); }
 

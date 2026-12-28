@@ -11,19 +11,38 @@ const rest = 8000;
 /** 조각을 만들다가 다른 그림과 취소에 차례를 내주기까지의 시간(ms). */
 const turn = 12;
 
-/** 나눠 하는 일을 끝까지 하고 결과를 돌려준다. 일이 내놓은 약속은 기다렸다가 값을 돌려준다. 취소하면 하던 일을 닫고 던진다. */
+/** 약속의 값을 기다린다. 취소하면 약속이 끝나기를 기다리지 않고 바로 던진다. 넘기지 못한 값은 늦게 오더라도 여기서 한 번 닫는다. */
+async function received(work, signal) {
+  if (!signal) return work;
+  let stop;
+  const stopped = new Promise((_, reject) => { stop = () => reject(signal.reason); });
+  if (signal.aborted) stop(); else signal.addEventListener('abort', stop, { once: true });
+  try { return await Promise.race([stopped, work]); } catch (error) {
+    // 약속이 스스로 실패했으면 닫을 것이 없다.
+    work.then(late => late?.close?.(), () => {});
+    throw error;
+  } finally { signal.removeEventListener('abort', stop); }
+}
+
+/** 나눠 하는 일을 끝까지 하고 결과를 돌려준다. 일이 내놓은 약속은 기다렸다가 값을 돌려준다. 취소하면 하던 일을 닫고 던진다.
+ * 값을 닫는 책임은 일에 넘기기 전에는 `received` 에, 넘긴 뒤에는 일의 `finally` 에 있다. 그래서 값을 받으면 쉬거나 취소를 묻지 않고 바로 넘긴다. */
 async function paced(steps, signal) {
   let since = performance.now(), given;
   try {
     for (;;) {
       const { done, value } = steps.next(given);
-      if (done) return value;
+      given = undefined;
+      if (value instanceof Promise && !done) {
+        given = await received(value, signal);
+        since = performance.now();
+        continue;
+      }
       signal?.throwIfAborted();
-      // 기다린 값은 취소했어도 일에 넘긴다. 받은 것을 닫는 곳이 그 일 안에 있다.
-      given = value instanceof Promise ? await value : undefined;
+      if (done) return value;
       if (performance.now() - since > turn) {
         await new Promise(resolve => setTimeout(resolve, 0));
         since = performance.now();
+        signal?.throwIfAborted();
       }
     }
   } finally { steps.return(); }

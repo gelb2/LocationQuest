@@ -25,21 +25,30 @@ const contextOf = item => ({ outlines: [item.ring], holes: item.holes, year: ite
 /** 조각 하나의 모형들을 받는다. `models` 는 건물 번호마다 도형을 만드는 함수이고, 받지 못한 건물은 들어 있지 않다.
  * 빌드가 미리 세운 묶음에 지문이 같은 모형이 있으면 그것을 풀고, 없으면 모형 파일로 짓는다. 다 쓰면 `close` 로 묶음의 버퍼를 돌려준다. */
 export async function partFiles(settings, id, items) {
-  const bytes = await settings.meshes(id), models = new Map();
-  let find;
+  let bytes = await settings.meshes(id), find;
+  const models = new Map();
+  /** 두 번 불러도 버퍼는 한 번만 돌려준다. */
+  function close() {
+    const held = bytes;
+    bytes = find = undefined;
+    models.clear();
+    if (held) mapBuffers.give(held.buffer);
+  }
   try { find = bytes && openModels(bytes); } catch (error) { console.error(error); }
-  await Promise.all(items.map(async item => {
-    const hash = partsHash(item.settings), context = contextOf(item), open = find?.(item.id, signOf(hash, context));
-    if (open) { models.set(item.id, open); return; }
-    try {
-      const json = await settings.model(hash);
-      models.set(item.id, () => partsModel(json, { ...context, lib: wallFinishes }));
-    } catch (error) { console.error(error); }
-  }));
-  return { models, close() { if (bytes) mapBuffers.give(bytes.buffer); } };
+  try {
+    await Promise.all(items.map(async item => {
+      const hash = partsHash(item.settings), context = contextOf(item), open = find?.(item.id, signOf(hash, context));
+      if (open) { models.set(item.id, open); return; }
+      try {
+        const json = await settings.model(hash);
+        models.set(item.id, () => partsModel(json, { ...context, lib: wallFinishes }));
+      } catch (error) { console.error(error); }
+    }));
+  } catch (error) { close(); throw error; }
+  return { models, close };
 }
 
-/** 푼 모형의 큰 배열을 풀에 돌려준다. 그림으로 옮긴 뒤에 부른다. */
+/** 푼 모형의 큰 배열을 풀에 돌려준다. 도형의 `dispose` 는 그 도형을 메시에 얹은 landmarks.js 가 먼저 부른다. */
 export function dropPart({ parts, wall }) {
   for (const geometry of [parts, wall]) if (geometry) {
     for (const { array } of Object.values(geometry.attributes)) mapBuffers.recycle(array);
