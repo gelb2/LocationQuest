@@ -12,7 +12,9 @@ import { macVerdict, picture as macPicture } from '../../verification/test-gate/
 import { floorChecks, judgeRow, median } from '../../verification/test-gate/rules.mjs';
 import { bench, scales, spots } from '../../verification/test-gate/scale.mjs';
 import { verdictOf } from '../../verification/test-gate/verdict.mjs';
-import { busyWith, conclude, dry, othersOn, packedCode, plainCode, printOf, reasons, stillOn, tidy } from '../scripts/round.mjs';
+import { entryScript } from '../../verification/cheat/home-entry.mjs';
+import { entryOf } from '../scripts/local.mjs';
+import { busyWith, conclude, dry, macRun, othersOn, packedCode, plainCode, printOf, reasons, stillOn, tidy } from '../scripts/round.mjs';
 import { chipOf, costsOf, countsOf, covered, lapValue, mixing, ourChip, perFrame, redrawMain, redrawTook, rendererOf, samplesOf, sectionsOf, shadesOf, spanOf, weighed, windowsOf } from '../scripts/scaled.mjs';
 import { command } from '../scripts/trace.mjs';
 
@@ -145,7 +147,14 @@ test('항목의 드로우콜은 켠 바퀴에서 끈 바퀴를 뺀 수의 가운
   assert.deepEqual([counts.film.calls, counts.floor.calls], [undefined, undefined]);
   assert.equal(countsOf([one, one, one, one], []).floor.calls, 20);
 });
-test('맥 회차는 시험판의 대본을 그대로 담는다', () => { const start = readFileSync(new URL('../host/start.js', import.meta.url), 'utf8'), page = pageScript({ scene: 'parts' }, start); new Script(page); assert.ok(page.includes(start)); });
+test('맥 회차는 시험판의 대본을 그대로 담고 첫 화면을 연다. 옛 판으로 적은 것만 전투 주소로 연다', () => {
+  const plain = readFileSync(new URL('../host/start.js', import.meta.url), 'utf8'), { given, start, path } = macRun({ scene: 'parts', rounds: 5, at: spots.river }), page = pageScript(given, start);
+  new Script(page); assert.ok(page.includes(plain) && page.includes(entryScript()));
+  assert.deepEqual([given.rounds, path], ['5', 'game-map/home.html?debug&seed=2']);
+  const value = name => ({ before: 'h5,h6' })[name], old = macRun({ at: spots.river, ...entryOf(value, 'h5') });
+  assert.match(old.path, new RegExp(`battle=1&.*at=${spots.river}&clock=14:00&seed=2$`)); assert.equal(old.given.entry, 'address');
+  assert.deepEqual([entryOf(value, 'y70'), entryOf(() => undefined, 'h5')], [{}, {}]);
+});
 test('그림자는 장마다 센 수를 쓰고, 다시 그린 장의 몫은 초당 40장으로 셈한다', () => {
   const lap = (frames, redrawn, calls, most) => ({ shade: { frames, redrawn, calls, triangles: calls * 100, whole: most.map(each => ({ run: 1, calls: each, triangles: each * 1000 })) } }), told = shadesOf([lap(1800, 12, 30, [60, 70]), lap(300, 6, 32, [64]), lap(600, 0, 31, [])], 15);
   assert.deepEqual([told.calls, told.triangles, told.whole], [31, 3100, { calls: 67, triangles: 67000 }]);

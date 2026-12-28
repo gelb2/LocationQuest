@@ -1,13 +1,14 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // 묶음에 든 판을 번갈아 켜고 재어 표로 적는다. 판마다 앱을 새로 켠다. 맥에서 도는 앱이면 메모리도 함께 적는다.
-// node ios/scripts/pair.mjs <iphone | ipad | mac | "sim:이름"> --order=y70,h5,h5,y70 [--seconds=60] [--fell=40] [--rest=60] [--label=이름] [--only=장면] [--far]
+// node ios/scripts/pair.mjs <iphone | ipad | mac | "sim:이름"> --order=y70,h5,h5,y70 [--seconds=60] [--fell=40] [--rest=60] [--label=이름] [--only=장면] [--far] [--before=h5]
+// --before 에는 첫 화면의 문이 없던 옛 판만 적는다. 그 판은 전투 주소로 연다.
 import { closeSync, openSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanAfter } from '../../scripts/clean-builds/after.mjs';
 import { pairSheet } from '../../verification/cheat/pair-sheet.mjs';
 import { built } from './build.mjs';
 import { launch, simulator } from './device.mjs';
-import { onMac, options, own, run, trial } from './local.mjs';
+import { entryOf, onMac, options, own, run, trial } from './local.mjs';
 import { watchMemory } from './memory.mjs';
 import { stillOn } from './round.mjs';
 
@@ -18,7 +19,7 @@ const held = name === 'mac' ? openSync(join(built('mac'), trial.target)) : undef
 for (const [i, build] of order.entries()) {
   if (i) await new Promise(done => setTimeout(done, Number(value('rest', 60)) * 1000));
   const memory = onMac(name) ? watchMemory() : undefined;
-  const files = await launch(name, { name: `${label}-${i + 1}-${build}`, build, scene: 'pair', seconds, fell, ...Object.fromEntries(['only', 'far'].filter(key => value(key)).map(key => [key, value(key)])) }, { wait: seconds * (fell ? 2 : 1) + 300, hear(line) { memory?.hear(line); if (!/^\[(?:보고|log|warn)\]/.test(line)) console.log(i + 1, build, line.slice(0, 200)); } });
+  const files = await launch(name, { name: `${label}-${i + 1}-${build}`, build, scene: 'pair', seconds, fell, ...entryOf(value, build), ...Object.fromEntries(['only', 'far'].filter(key => value(key)).map(key => [key, value(key)])) }, { wait: seconds * (fell ? 2 : 1) + 300, hear(line) { memory?.hear(line); if (!/^\[(?:보고|log|warn)\]/.test(line)) console.log(i + 1, build, line.slice(0, 200)); } });
   memory?.stop();
   const read = path => path ? JSON.parse(readFileSync(path)) : undefined;
   runs.push({ build, told: read(files.told), app: read(files.app), memory: memory?.marks });

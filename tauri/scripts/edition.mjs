@@ -15,7 +15,6 @@ export function appEdition(root, debug) {
   const map = resolve(root, 'game-map/src'), ui = resolve(root, 'game-mode/src/ui');
   const own = fileURLToPath(new URL('../web/', import.meta.url));
   const input = new Map([
-    [resolve(map, 'ads/enabled.js'), 'offline.js'],
     [resolve(map, 'boot-city.js'), 'offline.js'],
     [resolve(map, 'shared/opening-words.js'), 'offline.js'],
     [resolve(ui, 'youtube-link.mjs'), 'offline.js'],

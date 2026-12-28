@@ -1,5 +1,5 @@
 // 정본: [명령 메뉴](../../../../design/BATTLE-CANON.md#명령-메뉴)
-// 명령 메뉴의 화면 요소: 제목, 소리·언어·무장고 단추, 전투를 끝내는 단추 셋, 네 방향의 칸.
+// 명령 메뉴의 화면 요소: 제목, 소리·언어·무장고 단추, 전투를 끝내는 단추 둘, 네 방향의 칸.
 import { chooseMeter, meterChanges, meterChosen } from '../../../../game-mode/src/ui/frame-meter.js';
 import { openSoundSettings } from '../../shared/sound-settings.js';
 import { languageKeys, say } from '../../shared/copy/index.js';

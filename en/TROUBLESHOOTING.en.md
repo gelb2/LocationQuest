@@ -8,6 +8,12 @@ Find the issue under [Symptoms](#find-by-symptom) to see what caused it and what
 
 Commands run from the repository root. `node --test <file>` runs as written; addresses and arguments for browser checks are in the header comment of each script.
 
+## Mode entry and recovery
+
+In the development build, opening a battle URL or navigating Back or Forward can show the home screen. Choose a city and press Explore or Deploy ARGOS. Exit to the home screen from the upper right in either 2D or 3D exploration, or from the battle pause screen. In Seoul, confirm the exit in the debrief. If battle debris appears in exploration, compare the same site before battle and after exiting. A new sortie continues the ongoing battle. A battle that closed unexpectedly can resume through Deploy ARGOS in the same tab with the same city selected. [Mode entry](design/UI-CANON.en.md#choosing-a-city-on-the-home-screen) · [Browser history](../game-map/src/mapped/mode-history.js)
+
+The 3D map prepares ads by default in Seoul and Gwangju. Gwangju uses aerial ads and trucks without Seoul’s digital screen sites or buses. Check for aircraft with a perspective camera and Reduce Motion turned off. The map opens even if advertising fails to prepare or reaches the 30-second limit. [Map ads](SKY-ADS-CANON.en.md)
+
 ## Find by symptom
 
 | What you see | Entry |
@@ -313,6 +319,8 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 ### Leaving battle for exploration falls back into battle
 
+This issue describes the flow before mode separation. [Current behavior](#mode-entry-and-recovery)
+
 - **Symptom:** Leaving from the debrief panel shows the "finishing graphics" notice and then returns to battle. Pressing again sometimes works. In headless WebKit on a Mac (1000×640), three of nine attempts fell back, after 14.3, 22.0 and 15.5 seconds. Real devices and Chrome were not checked.
 - **Error:** `TypeError: null is not an object (evaluating 'r.byteLength')`. In an unminified build it reads `array.byteLength`, thrown in three's `createBuffer`.
 - **Cause:** Before leaving, the map first lists the objects exploration will show, then draws them ahead of time over many frames. Battle keeps driving meanwhile and closes the map tiles it has passed. A closed tile's geometry has lost its GPU copy, and its arrays were emptied after the first upload. Drawing that geometry from the list uploaded an empty array again and threw. In a diagnostic build, a rail bed had its arrays emptied 12.0 seconds into preparation and threw at 20.7 seconds.
@@ -323,6 +331,8 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Check again:** `node --test game-map/src/warm-turns.test.js`.
 
 ### Going back after leaving a battle by its button starts that battle again
+
+This issue describes the flow before mode separation. [Current behavior](#mode-entry-and-recovery)
 
 - **Symptom:** After leaving a battle with the `서울 탐색` (explore Seoul) button, the browser's back button opens the battle that was just left, from the start. Production v1.0.62 does the same.
 - **Cause:** Leaving added an exploration entry to the browser history. The battle address stayed in the entry right before it, and back opened that address.
@@ -552,6 +562,8 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Check again:** `node --test game-map/src/old-town-worker.test.js game-map/src/jongno-landmarks.test.js`.
 
 ### A battle opened by address closes immediately
+
+This issue describes the flow before mode separation. [Current behavior](#mode-entry-and-recovery)
 
 - **Symptom:** Opening the battle address directly closes the screen at once, while the deploy button on the first screen works.
 - **Cause:** The occlusion shader code was inserted twice into the same material. Patched materials were recognized only by the end of `customProgramCacheKey` (`endsWith`), missing copies with distance and snow code appended. 13 shaders failed to compile.
@@ -1507,6 +1519,8 @@ The rules are in the canonical specs for [elevated roads and bridges](design/TER
 - **Check again:** `node --test game-map/src/kept-battle.test.js`; on a device, background the home screen app and reopen.
 
 ### A freshly launched home screen app skips the first screen and starts a battle
+
+This issue describes the flow before mode separation. [Current behavior](#mode-entry-and-recovery)
 
 - **Symptom:** Launching the app goes straight into the saved battle instead of the screen with `서울 탐색` (explore Seoul) and `ARGOS 투입` (deploy ARGOS).
 - **Cause:** The fix above resumed any saved battle on every launch. It did not separate a page that was closed and reopened from an app launched anew, and its test recorded the wrong behavior as correct.

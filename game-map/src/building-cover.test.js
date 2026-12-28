@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { OrthographicCamera, PerspectiveCamera } from 'three';
 import { record } from './battle/building-record.js';
-import { buildingCoverTurn, coveredByBuildings, coverRules, drawBuildingCover } from './shared/building-cover.js';
+import { buildingCoverTurn, coveredByBuildings, drawBuildingCover } from './shared/building-cover.js';
+import { drawRules } from './shared/draw-rules.js';
 import { coverRegion } from './world-real/cover-split.js';
 import { coverChooser, coverHouseSteps, solidPieces } from './world-real/occlusion-houses.js';
 import { drain } from './world-real/steps.js';
@@ -163,8 +164,8 @@ test('40도보다 깊이 내려다보는 장에는 가리개를 고르지도 그
 
 test('100m보다 먼 시점에서는 가리개를 더 쓴다', () => {
   const tile = town(Array.from({ length: 400 }, (_, i) => house('h' + i, i % 20 * 8 - 76, -60 - Math.floor(i / 20) * 8, 7, 7, 10 + i % 30))), camera = eyeAt(0, 40, 60, 0, 0, -120);
-  assert.equal(facesOf(cover(camera, tile, { target: { x: 0, y: 0, z: 0 } })).walls, coverRules.houses);
-  assert.equal(facesOf(cover(camera, tile, { target: { x: 0, y: 0, z: -120 } })).walls, coverRules.farHouses);
+  assert.equal(facesOf(cover(camera, tile, { target: { x: 0, y: 0, z: 0 } })).walls, drawRules().reach.cover.houses);
+  assert.equal(facesOf(cover(camera, tile, { target: { x: 0, y: 0, z: -120 } })).walls, drawRules().reach.cover.farHouses);
 });
 
 test('안마당에 선 것은 그 건물에 가리지 않는다', () => {

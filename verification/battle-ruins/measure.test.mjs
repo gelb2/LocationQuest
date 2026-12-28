@@ -25,6 +25,8 @@ test('폴더 두 개와 game-map 하위 경로를 받아 각 판의 지도와 �
       try {
         const origin = 'http://127.0.0.1:' + server.port;
         assert.equal(await (await fetch(origin + '/game-map/index.html')).text(), side);
+        const first = await fetch(origin + '/?debug&seed=2', { redirect: 'manual' });
+        assert.deepEqual([first.status, first.headers.get('location')], [302, '/game-map/home.html?debug&seed=2'], '전투로 바로 보내지 않는다');
         assert.deepEqual(await (await fetch(origin + '/game-mode/audio/sounds.json')).json(), { side });
       } finally { await server.close(); }
     }

@@ -73,7 +73,7 @@ export function openTab(address, { server, reduced = false, framed = false, geol
   /** 새 문서를 연다. 앞 문서의 시계와 그림은 멈춘다. */
   tab.load = () => {
     clock.timers.clear(); clock.frames.clear(); tab.leaving = undefined; tab.life++; now().life = tab.life; tab.spots.length = 0;
-    const home = now().url.pathname === '/';
+    const home = ['/', '/game-map/home.html'].includes(now().url.pathname);
     const document = openDocument(home ? markup.replace('<body>', '<body data-boot>').replace('<!-- boot -->', bootMarkup) : markup.replace('<!-- boot -->', `<template id="boot-template">${bootMarkup}</template>`));
     Element.prototype.animate = function (steps, { duration }) { say('움직임', this, steps, duration); return { finished: wait(duration), cancel() {} }; };
     Element.prototype.getContext = () => spy('화폭');

@@ -2,6 +2,8 @@
 // 두 빌드에 같은 측정 코드를 넣으므로 도구가 더하는 시간은 양쪽에 같이 든다.
 import { createRequire } from 'node:module';
 import { needFps, showFps } from '../fps-meter.mjs';
+import { beforeEntry, chooseBattle, goHome, inspectChosenBattle, moveTank, openHome, openPlace, turnClock } from '../mode-entry.mjs';
+import { skipOpening } from '../skip-opening.mjs';
 
 const { chromium } = createRequire(new URL('../../package.json', import.meta.url))('playwright-core');
 
@@ -66,10 +68,44 @@ export async function openPage({ size = [1180, 820, 2], touch = true, free = tru
   return { browser, context, page, errors };
 }
 
+export { beforeEntry };
+
+const press = page => async target => { if (await page.evaluate(() => navigator.maxTouchPoints > 0)) await target.tap(); else await target.click(); };
+const oldMap = (page, origin, query) => page.goto(`${origin}/game-map/index.html?${query}`, { waitUntil: 'domcontentloaded' });
+
+/** 서울의 자리와 시각이 적힌 전투. 링크의 둘러보기에서 시각을 맞추고, 첫 화면으로 나와 투입한 뒤 전차를 그 자리로 옮긴다. */
 export async function openBattle(page, origin, place, { clock = '14:00', seed = 2, more = '' } = {}) {
-  const [region, at] = spots[place] ?? place;
-  await page.goto(`${origin}/game-map/index.html?city=seoul&view=3d&battle=1&region=${region}&at=${at}&clock=${clock}&debug&seed=${seed}${more}`, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction(() => window.__battle?.game && document.getElementById('boot')?.hidden !== false, null, { timeout: 90_000 });
+  const [region, at] = spots[place] ?? place, query = `city=seoul&view=3d&region=${region}&at=${at}&clock=${clock}&debug&seed=${seed}${more}`;
+  if (beforeEntry(origin)) {
+    await oldMap(page, origin, query + '&battle=1');
+    await page.waitForFunction(() => window.__battle?.game && document.getElementById('boot')?.hidden !== false, null, { timeout: 90_000 });
+    return;
+  }
+  await page.addInitScript(skipOpening);
+  await openPlace(page, origin, query, { press: press(page) });
+  await goHome(page, { press: press(page) });
+  await chooseBattle(page, { press: press(page) });
+  await moveTank(page, at.split(',').map(Number));
+}
+
+/** 광주의 전투. 작전 화면이 없고 정해진 자리에서 시작한다. */
+export async function openGwangju(page, origin, { clock = '14:00' } = {}) {
+  if (beforeEntry(origin)) {
+    await oldMap(page, origin, `city=gwangju&view=3d&battle=1&debug&seed=2&clock=${clock}`);
+    await page.waitForFunction(() => window.__battle?.game && document.getElementById('boot')?.hidden !== false, null, { timeout: 90_000 });
+    return;
+  }
+  await inspectChosenBattle(page);
+  await openHome(page, origin, 'debug&seed=2');
+  await chooseBattle(page, { city: 'gwangju', press: press(page) });
+  await turnClock(page, clock);
+}
+
+/** 자리나 빛이 적힌 둘러보기. */
+export async function openExplore(page, origin, query) {
+  if (!beforeEntry(origin)) return openPlace(page, origin, query, { press: press(page) });
+  await oldMap(page, origin, query);
+  await page.waitForFunction(() => document.querySelector('#scene')?.dataset.mode === '3d' && document.querySelector('#overlay')?.hidden !== false && window.__view, null, { timeout: 90_000 });
 }
 
 /** 적과 웨이브 없이 전차를 세우고, 카메라를 매 장 정한 자리에 묶는다. */

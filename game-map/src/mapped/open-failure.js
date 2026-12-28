@@ -1,4 +1,5 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
+import { allowReopen } from '../shared/entry-pass.js';
 import { openingFailures } from '../shared/opening-words.js';
 
 const reloadedKey = 'lq:reloaded-release';
@@ -75,7 +76,7 @@ export function openFailure(error) {
   return { title: '지도 자료를 열 수 없습니다.' };
 }
 
-/** 앞에 나와 있을 때만 다시 연다. 앱을 내린 동안 부르면 아이폰은 다시 열지 않고 멈춘 지도를 남긴다. 돌아온 뒤에도 남아 있으면 주소를 새로 연다. */
+/** 고른 모드를 이어 여는 통행증을 들고 다시 연다. 주소가 첫 화면이면 첫 화면을 연다. 앞에 나와 있을 때만 다시 연다.앱을 내린 동안 부르면 아이폰은 다시 열지 않고 멈춘 지도를 남긴다. 돌아온 뒤에도 남아 있으면 주소를 새로 연다. */
 export function reloadInFront(page = document, place = location, wait = setTimeout) {
   if (page.hidden) {
     page.addEventListener('visibilitychange', function shown() {
@@ -85,6 +86,7 @@ export function reloadInFront(page = document, place = location, wait = setTimeo
     });
     return;
   }
+  allowReopen();
   place.reload();
   wait(() => {
     if (page.hidden) reloadInFront(page, place, wait);

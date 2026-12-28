@@ -18,8 +18,8 @@ function longest(geometry) {
   return Math.max(max.x - min.x, max.y - min.y, max.z - min.z);
 }
 
-/** `world` 는 그림의 크기를, `group` 은 그림판을 달 무리를 준다. */
-export function skyStages({ renderer, world, group, material }) {
+/** `world` 는 그림의 크기를, `group` 은 그림판을 달 무리를 준다. `material` 은 하늘에 나는 기체의 재질, `film` 은 그림판을 찍을 때만 입히는 같은 값의 재질이다. */
+export function skyStages({ renderer, world, group, material, film = material }) {
   const closers = [], cards = openCards({ renderer, lifetime: { defer: run => closers.push(run) }, rule: rule(), size: [512, 1024], capacity: 1, layer: 0, name: 'Impostor airship', paint: new THREE.MeshStandardMaterial({ name: 'Impostor airship' }) });
   const spot = new THREE.Vector3(), pull = new THREE.Matrix4(), back = new THREE.Matrix4();
   cards.mesh.receiveShadow = false;
@@ -30,7 +30,8 @@ export function skyStages({ renderer, world, group, material }) {
     const size = longest(geometries[0]), body = new THREE.Group(), own = coarser(geometries.at(-1), size / airship.lod.px[1]);
     const made = { body, size, propeller, hidden: false, stage: undefined, shown: 0, pieces: [], panels: [] };
     made.forms = [...geometries, own].map(geometry => {
-      const mesh = new THREE.Mesh(geometry, material);
+      // 하나뿐이지만 지상 광고판의 몸체와 셰이더를 함께 쓰려고 인스턴스로 그린다.
+      const mesh = new THREE.InstancedMesh(geometry, material, 1);
       mesh.name = 'Sky ad ' + name;
       body.add(mesh);
       return mesh;
@@ -49,11 +50,11 @@ export function skyStages({ renderer, world, group, material }) {
   }
   /** 그림판으로 바뀌는 자리에서 보이던 모형을 찍는다. 프로펠러가 있으면 선 것과 누운 것을 한 벌씩 찍어 도는 것이 멈추지 않게 한다. */
   async function shoot({ forms, propeller, size, pieces }) {
+    const model = ({ geometry }) => new THREE.Mesh(geometry, film);
     for (const turn of propeller ? [0, Math.PI / 2] : [0]) {
-      const meshes = [forms.at(-1).clone()];
-      meshes[0].matrixWorld.identity();
+      const meshes = [model(forms.at(-1))];
       if (propeller) {
-        meshes.push(propeller.clone());
+        meshes.push(model(propeller));
         meshes[1].matrixWorld.makeRotationZ(turn).setPosition(propeller.position);
       }
       const id = await cards.shoot({ meshes, length: size, sky: true });

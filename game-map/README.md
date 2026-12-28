@@ -44,7 +44,7 @@ $P tools/geography/build_scene.py --fetch --catalog geodata/<구역>.json --outp
 
 ## 지도 전투
 
-[지도 전투 주소와 조작](../game-mode/README.md#지도-전투) · [전투 규칙](../design/BATTLE-CANON.md) · [탐색과 전투 전환](../design/UI-CANON.md#화면-배치)
+[첫 화면에서 전투에 들어가는 법과 조작](../game-mode/README.md#지도-전투) · [전투 규칙](../design/BATTLE-CANON.md) · [첫 화면으로 돌아가는 법](../design/UI-CANON.md#화면-배치)
 
 ## 경안천 자료
 

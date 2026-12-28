@@ -53,10 +53,13 @@ function world(tiled, sight) {
 function battle(sight, options) {
   const camera = new THREE.PerspectiveCamera(40, 1.7, .5, 4000), target = new THREE.Vector3(...[options.start.at[0], 3, options.start.at[1]]), tank = target.clone();
   camera.position.copy(target).add({ x: 9, y: 7, z: -12 }); camera.lookAt(target); camera.updateMatrixWorld();
+  // 싸우는 동안 세 채까지 무너진다. 첫 화면으로 나가면 지도가 거두고, 이어서 투입하면 되살린다.
+  let ruins = []; sight.ruins = () => ruins.length;
   const it = spy('전투', { camera, target, view: { tank }, redraw: false, held: false, trace: sight.trace ? spy('재기') : undefined, drawn: spy('그린 수'), armory: spy('무장고', { open: () => wait(80) }),
     get point() { return [target.x, target.z]; }, get recoveryStart() { return { at: [target.x, target.z] }; },
     position(start) { target.set(start.at[0], 3, start.at[1]); tank.copy(target); camera.position.copy(target).add({ x: -11, y: 6, z: 14 }); camera.lookAt(target); camera.updateMatrixWorld(); },
-    step() { target.x += .2; tank.copy(target); camera.position.x += .2; camera.updateMatrixWorld(); }, prepareGpu: () => wait(20), prepareEntry: async seen => { await wait(10); seen?.('models', { done: 1 }); await wait(10); seen?.('effects', { done: 2 }); }, prepareMiniMap: () => wait(8), abortSortie: () => '중단' });
+    step() { target.x += .2; tank.copy(target); camera.position.x += .2; camera.updateMatrixWorld(); if (ruins.length < 3) ruins.push('집' + ruins.length); },
+    mend() { const left = ruins; ruins = []; return { ruins: left, rebuilt: left.length > 0 }; }, recall(left) { ruins = [...left]; }, prepareGpu: () => wait(20), prepareEntry: async seen => { await wait(10); seen?.('models', { done: 1 }); await wait(10); seen?.('effects', { done: 2 }); }, prepareMiniMap: () => wait(8), abortSortie: () => '중단' });
   return it;
 }
 
@@ -109,6 +112,20 @@ async function session(kind, seed, each) {
   const run = async (count, gap) => { for (let i = 0; i < count; i++) await tick(gap ?? pick([16, 16, 16, 17, 34])); };
   const tryIt = async (work, most) => { try { return await until(work(), most); } catch (error) { return '바로 실패 ' + error.message; } };
   const drop = names => { if (seed % 2 === 0 && chance(.25)) { const name = pick(names); faults.set(name, 1); return ' 고장 ' + name; } return ''; };
+  const wrecks = () => sight.ruins?.() ?? 0;
+  /** 첫 화면의 메뉴를 띄운다. 전투 중이면 그 뒤에서 끝낸다. 차례는 mapped/home-screen.js 의 rest 와 change-mode.js 의 endBattle 이다. */
+  const toMenu = () => {
+    call('rest', true);
+    if (inBattle) { inBattle = false; call('mix', false, .3); try { call('setBattle', false); } catch (error) { return '끝내다 실패 ' + error.message + ' '; } }
+    Promise.resolve(call('soar')).then(on => say('메뉴 뒤 지도', on), error => say('메뉴 뒤 지도 실패', error));
+    return '';
+  };
+  /** 메뉴에서 둘러보기를 누른다. 준비하지 못하면 덮은 것을 걷고 한 번 더 누른다. */
+  const lookAround = async steps => {
+    const press = () => tryIt(() => call('stageExplore', part => steps.push(plain(part))));
+    let said = await press(); if (!said.startsWith('끝')) { call('hideMap', false); said += ' 다시 ' + await press(); }
+    map.snapshot(); call('rest', false); return said;
+  };
   const acts = {
     그냥: [() => true, () => run(pick([3, 20, 60]))], 오래: [() => true, () => run(140, 16)], 느려짐: [() => true, async () => { const kept = clock.renderMs; clock.renderMs = 26; await run(90, 30); clock.renderMs = kept; }],
     장소: [() => !flying && !inBattle, async () => { map.focus(pick(landmarks)); await run(2); map.detailView(); await run(pick([3, 90])); }], 처음으로: [() => !flying && !inBattle, async () => { map.reset(); await run(2); }],
@@ -121,13 +138,22 @@ async function session(kind, seed, each) {
     '그리기 고장': [() => chance(.4), async () => { faults.set(pick(['필름.render', '지도.update']), pick([1, 3])); await run(8); faults.clear(); heard.at(-1)?.retry?.(); await run(4); }], '연결 끊김': [() => chance(.2), () => { kit.canvas.dispatchEvent(new Event('webglcontextlost')); }],
     '전투 준비': [() => Boolean(tiles) && !flying, async () => { const bad = drop(['지도.prepareBattle', '전투 만듦', '전투.prepareGpu', '지도.warmBattleScene', '전투.prepareEntry']); return await tryIt(() => call('prepareBattle')) + bad; }],
     투입: [() => ready && !inBattle, async () => {
-      const operation = chance(.6) ? operationAt(roll() * 300, roll() * 300) : undefined, bad = drop(['지도.reserveLandingView', '전투 만듦', '지도.warmBattleScene', '전투.position', '필름.prepareBattle']), steps = [];
+      // 투입은 첫 화면에서만 한다. 탐색에 있었으면 메뉴를 먼저 띄우고, 비행 중이면 이미 첫 화면이다.
+      const resting = !flying && call('battleReady'); if (resting) { toMenu(); await run(3); call('hush'); }
+      const operation = chance(.6) ? { ...operationAt(roll() * 300, roll() * 300), fresh: chance(.4) } : undefined, bad = drop(['지도.reserveLandingView', '전투 만듦', '지도.warmBattleScene', '전투.position', '필름.prepareBattle']), steps = [];
       const said = await tryIt(() => call('stageBattle', operation ? undefined : [roll() * 500, roll() * 500], part => steps.push(plain(part)), operation, chance(.4) ? cover() : undefined), 1500); faults.clear();
-      if (!said.startsWith('끝')) { if (flying) call('resumeFlight'); return said + bad + ' ' + steps; }
-      call('mix', true, 1.2); map.snapshot(); call('setBattle', true); inBattle = true; flying = false; await run(1); call('beginBattle'); await run(5); return said + bad + ' ' + steps;
+      if (!said.startsWith('끝')) { call('hideMap', false); const left = wrecks(); if (flying) call('resumeFlight'); else if (resting) await lookAround(steps); return `${said}${bad} 잔해 ${left} ${steps}`; }
+      const kept = wrecks(); call('mix', true, 1.2); map.snapshot(); call('setBattle', true); inBattle = true; flying = false; await run(1); call('beginBattle'); await run(5); return `${said}${bad} 이은 잔해 ${kept} ${steps}`;
     }],
-    돌아옴: [() => inBattle, async () => { const steps = []; const said = await tryIt(() => call('stageExplore', part => steps.push(plain(part)))); call('mix', false, 1.2); map.snapshot(); call('setBattle', false); inBattle = false; await run(5); return said + ' ' + steps; }],
-    재출격: [() => ready, async () => { const said = await tryIt(() => call('resortie', operationAt(roll() * 200, roll() * 200)), 1500); await run(5); return said; }],
+    // 전투에서 첫 화면으로 나와 둘러보기를 누른다. 결산 판이 떠 있는 동안 미리 준비할 때도 있다.
+    돌아옴: [() => inBattle, async () => {
+      const steps = [], bad = drop(['전투.mend', '전투.dispose']), before = wrecks();
+      if (chance(.5)) { call('readyExplore'); await run(pick([3, 40])); if (chance(.3)) call('dropExplore'); }
+      const failed = toMenu(), menu = wrecks(); await run(pick([1, 12]));
+      const said = await lookAround(steps); faults.clear(); await run(5); return `${failed}${said}${bad} 잔해 ${before}→${menu}→${wrecks()} ${steps}`;
+    }],
+    // 전투 중이 아니면 듣지 않는다.
+    재출격: [() => ready, async () => { const before = wrecks(), said = await tryIt(() => call('resortie', operationAt(roll() * 200, roll() * 200)), 1500); await run(5); return `${inBattle ? '' : '전투 밖 '}${said} 잔해 ${before}→${wrecks()}`; }],
     무장고: [() => Boolean(tiles), async () => { const bad = ready ? drop(['무장고.open', '전투 만듦', '지도.prepareBattleDetails']) : '', said = ready ? await tryIt(() => call('openArmory', [900 + roll() * 200, 800], chance(.5) ? cover() : undefined), 1500) : ''; faults.clear(); await run(3); return said + bad; }],
     '진입 준비': [() => flying, async () => { const seen = [], bad = drop(['지도.launchReady', '지도.warmBattleScene', '지도.fly', '전투.prepareEntry']), said = await tryIt(() => call('prepareFlightEntry', (name, counts) => seen.push(name + (counts ? plain(counts) : '')), chance(.6) ? Promise.resolve({ origin: [950, 760], defaults: ['길'] }) : undefined), 1500); faults.clear(); return said + bad + ' ' + seen; }],
     '비행 시작': [() => flying && !started, async () => { call('startFlight'); started = true; await run(30); }], '미리 보기': [() => Boolean(tiles), async () => { Promise.resolve(call('previewOperation', [900 + roll() * 300, 700 + roll() * 300])).then(() => say('자리 다 지음'), error => say('자리 못 지음', error)); await run(pick([4, 40])); }], '미리 보기 끝': [() => Boolean(tiles), async () => { call('clearOperationPreview'); await run(4); }],
@@ -153,7 +179,8 @@ async function session(kind, seed, each) {
   if (seed === 1 && ready && set.tiles?.flyover) {
     if (!inBattle) { if (flying) await until(call('leaveFlight'), 1500); await until(call('stageBattle', undefined, () => {}), 1500); call('setBattle', true); call('beginBattle'); await run(5); }
     // 돌아온 메뉴는 건물이 모인 자리만 겨눈다.
-    call('rest', true); call('setBattle', false); sight.town = true; const soared = call('soar'); await run(12); tell('돌아온 메뉴', await until(soared, 300));
+    call('rest', true); call('mix', false, .3); call('setBattle', false); inBattle = false; tell('전투 끝', `잔해 ${wrecks()}`);
+    call('setBattle', false); tell('또 끝냄', `잔해 ${wrecks()}`); sight.town = true; const soared = call('soar'); await run(12); tell('돌아온 메뉴', await until(soared, 300));
     await run(60, 16); sight.town = false; tell('메뉴 뒤');
     call('hush'); call('hideMap', true); await run(6); call('hideMap', false); await run(6); tell('작전 화면');
     const said = await until(call('stageBattle', undefined, () => {}), 1500); call('setBattle', true); call('beginBattle'); await run(5); tell('메뉴에서 투입', said);
@@ -166,6 +193,6 @@ export async function sessions() {
   const out = [], close = openPage(), { random } = Math; Math.random = roller(7);
   try { for (const kind of Object.keys(kinds)) for (let seed = 1; seed <= 3; seed++) await session(kind, seed, line => out.push(line)); }
   finally { Math.random = random; close(); }
-  return out.join('\n') + '\n';
+  return out.map(line => line.trimEnd()).join('\n') + '\n';
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writeFileSync(process.argv[2] ?? new URL('golden.txt', import.meta.url), await sessions());

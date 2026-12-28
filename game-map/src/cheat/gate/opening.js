@@ -1,6 +1,7 @@
 // 정본: [치트 검증판](../../../../design/BATTLE-CANON.md#치트-검증판)
 import { field } from '../../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
+import { allowReopen } from '../../shared/entry-pass.js';
 
 /** 전투를 시작하는 조건: 자리, 시각, 회차. `until` 은 watching.js 의 기다리기다. */
 export function openStart({ battle, navigation, until }) {
@@ -28,6 +29,7 @@ export function openStart({ battle, navigation, until }) {
     let run = {};
     try { run = JSON.parse(field.records.getItem(key)) ?? {}; } catch { /* 새 기록으로 적는다 */ }
     field.records.confirm(key, JSON.stringify({ visits: {}, ...run, count }));
+    allowReopen();
     location.reload();
   }
 

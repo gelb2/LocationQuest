@@ -262,8 +262,8 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   for (let i = 0; i < 20; i++) breach.scan();
   strikeHud.draw();
   await speak(lang);
-  // 탐색의 투입 단추는 전투에서 보이지 않아야 한다.
-  $('#mode-switch').hidden = false;
+  // 둘러보기의 나가기 단추는 전투에서 보이지 않아야 한다.
+  $('#go-home').hidden = false;
   $('#battle-map').innerHTML = '<button type="button"></button>';
   // 게임처럼 정사각 칸을 채운다.
   $('#battle-cam').append(Object.assign(document.createElement('div'), { textContent: ' ' }));
@@ -696,7 +696,8 @@ window.rects = () => {
       }
     }
   }
-  if (shown($('#mode-switch'))) clipped.push('탐색의 투입 단추가 전투에 보임');
+  if (shown($('#go-home'))) clipped.push('둘러보기의 나가기 단추가 전투에 보임');
+  if ($('#mode-switch, [data-exit=explore]')) clipped.push('두 모드를 바로 바꾸는 단추가 있음');
   // 44px 은 손가락의 기준이다. 데스크톱에서는 시계의 단추만 잰다.
   for (const element of document.querySelectorAll(document.body.dataset.device === 'desktop' ? '#timeline button' : '.music-player button, .music-key, #timeline button, #battle-pause, #battle-breach button, #fire-pad button, .command-cell, .command-sound, .command-foot button, #battle-debrief button, #argos-archive header button')) {
     if (!shown(element)) continue;

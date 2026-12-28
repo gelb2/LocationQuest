@@ -9,6 +9,7 @@ import { shotLocations, checkAim } from './cheat/tile-location.mjs';
 import { roadIsFootpath } from '../game-map/src/mapped/road-roles.js';
 import { launchGameChrome } from './cheat/chrome.mjs';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
+import { chooseBattle, daylight, openHome, turnClock } from './mode-entry.mjs';
 import { skipOpening } from './skip-opening.mjs';
 
 const [address, folder, ...options] = process.argv.slice(2);
@@ -76,10 +77,9 @@ async function open(label) {
 async function entry() {
   const page = await open('첫 화면');
   try {
-    await page.goto(origin + '/?debug&seed=1221', { waitUntil: 'domcontentloaded' });
+    await openHome(page, origin, 'debug&seed=1221');
     await page.waitForFunction(() => performance.getEntriesByName('서울 비행 시작').length);
-    await page.locator('[data-entry=battle]').click();
-    await page.locator('[data-go]').click();
+    await chooseBattle(page);
     await page.waitForFunction(() => window.__battle?.field.clock > .05, null, { timeout: 90000 });
     const first = await page.evaluate(() => {
       const { world, view, field } = window.__battle;
@@ -114,8 +114,9 @@ async function travel(ids) {
   const page = await open(ids[0]);
   try {
     const [lon, lat] = tiles[closeups.get(ids[0])?.key ?? ids[0]].center;
-    await page.goto(origin + '/game-map/index.html?city=seoul&view=3d&region=yeongdeungpo&at=' + lat + ',' + lon +
-      '&debug&seed=1221&light=day&battle=1', { waitUntil: 'domcontentloaded' });
+    await openHome(page, origin, 'debug&seed=1221');
+    await chooseBattle(page, { origin: [lat, lon] });
+    await turnClock(page, daylight);
     await page.waitForFunction(() => window.__battle?.field.ready && document.querySelector('#overlay').hidden, null, { timeout: 90000 });
     if (receipt) {
       // 현장 대조 사진에서 조작 화면과 플레이어가 건물 중심을 가리지 않도록 한다.

@@ -16,6 +16,8 @@ export const run = (tool, args, options = {}) => execFileSync(tool, args, { enco
 export const local = () => JSON.parse(readFileSync(join(own, 'local.json')));
 /** `--이름=값` 을 읽는다. */
 export const options = args => { const all = Object.fromEntries(args.filter(arg => arg.startsWith('--')).map(arg => { const [name, ...rest] = arg.slice(2).split('='); return [name, rest.length ? rest.join('=') : '1']; })); return { all, value: (name, plain) => all[name] ?? plain, plain: args.filter(arg => !arg.startsWith('--')) }; };
+/** `--before=판,판` 에 적은 판을 여는 조건. 첫 화면의 문이 없던 옛 판만 적는다. 적지 않은 판은 첫 화면의 단추로 들어간다. */
+export const entryOf = (value, build) => String(value('before') ?? '').split(',').includes(build) ? { entry: 'address' } : {};
 /** 이 파일을 직접 실행했는가. 시험은 함수만 가져다 쓴다. */
 export const direct = meta => Boolean(process.argv[1]) && fileURLToPath(meta.url) === process.argv[1];
 /** 앱이 말한 `[프로세스]` 줄에서 번호를 읽는다. web 은 계산, gpu 는 그리기를 맡은 프로세스다. */
