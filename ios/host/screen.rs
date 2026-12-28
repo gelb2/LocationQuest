@@ -36,6 +36,8 @@ pub fn window(view: &PlatformWebview) {
         let () = msg_send![host, setPreferredScreenEdgesDeferringSystemGestures: 15usize];
         let scroll: Id = msg_send![page, scrollView];
         let () = msg_send![scroll, setScrollEnabled: false];
+        // 스크롤을 끄면 휠도 페이지에 오지 않는다. 앱이 받아 넘긴다(ios/native/Trackpad.mm).
+        let () = msg_send![class(c"LQTrackpad"), attach: page];
         // 2 는 never 다. 카메라 구멍 옆까지 게임이 쓴다.
         let () = msg_send![scroll, setContentInsetAdjustmentBehavior: 2isize];
         let black: Id = msg_send![class(c"UIColor"), blackColor];

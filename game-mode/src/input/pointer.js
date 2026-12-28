@@ -386,5 +386,6 @@ document.getElementById('btn-reset-mods').onclick = () => {
 canvas.addEventListener('wheel', e => {
   if (!activeBattle()) return;
   e.preventDefault();
-  tgtDist = THREE.MathUtils.clamp(tgtDist * Math.exp(e.deltaY * 0.0012), 9.0, 185.0);
+  // `ctrlKey` 를 켠 휠은 트랙패드로 벌린 손가락이다. 한 번에 오는 값이 작아 벌린 만큼 그대로 당긴다.
+  tgtDist = THREE.MathUtils.clamp(tgtDist * Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0012)), 9.0, 185.0);
 }, { passive: false });

@@ -13,6 +13,8 @@ targets:
     platform: iOS
     sources:
       - path: ${LQ_IOS}/native/main.mm
+      - path: ${LQ_IOS}/native/Trackpad.mm
+        compilerFlags: [-fobjc-arc]
       - path: ${LQ_IOS}/native/Assets.xcassets
       # 타우리는 자원을 실행 파일 옆의 assets 에서 찾는다. 웹 파일은 그 안의 web 에 있다.
       - path: assets
@@ -30,6 +32,8 @@ targets:
           UIColorName: LaunchBackground
         UIStatusBarHidden: true
         UIRequiresFullScreen: true
+        # 트랙패드의 휠과 벌리기를 손가락과 갈라 받는다(Trackpad.mm).
+        UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeRight, UIInterfaceOrientationLandscapeLeft]
         # iOS 27 SDK 로 구운 앱은 장면의 설정이 여기 적혀 있어야 켜진다(tauri #15719). 클래스는 tao 가 앱을 시작할 때 만든다.
