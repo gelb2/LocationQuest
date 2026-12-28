@@ -102,7 +102,7 @@ export async function boardSheaves({ group, material, fabric, bodyMaterial, site
     frames[name] = { hull, far, slim: [panel], posts };
   }
 
-  const shown = new Int32Array(most), listed = new Int32Array(most), slots = new Int32Array(sites.length).fill(-1), bodySlots = new Int32Array(sites.length).fill(-1), afloat = new Int32Array(mostCloths);
+  const shown = new Int32Array(most), listed = new Int32Array(most), last = new Int32Array(most), held = new Uint8Array(sites.length), slots = new Int32Array(sites.length).fill(-1), bodySlots = new Int32Array(sites.length).fill(-1), afloat = new Int32Array(mostCloths);
   const view = boardView({ most, count: sites.length, inReach: world.inDrawReach }), { spots } = view, boxes = streetBoxes('Impostor sign', { room: most * 3 }), cards = boxes.owner(), nowhere = [0, 0], spread = new THREE.Box3(), pose = new Float32Array(16);
   let count = 0, filled = 0, floating = 0, over = 0;
   group.add(boxes.group);
@@ -122,7 +122,12 @@ export async function boardSheaves({ group, material, fabric, bodyMaterial, site
   }
   /** 카메라 둘레의 판을 다시 담는다. 그릴 것은 `fill` 이 고른다. */
   function gather(x, z, ready) {
+    for (let k = 0; k < count; k++) held[shown[k]] = 1;
+    const before = count;
+    last.set(shown);
     count = field.around(x, z, ready, shown);
+    for (let k = 0; k < count; k++) if (!held[shown[k]]) view.enter(shown[k]);
+    for (let k = 0; k < before; k++) held[last[k]] = 0;
     for (let k = 0; k < count; k++) {
       const i = shown[k], spot = spots[k], [w, h] = sites[i].size, body = bodyOf(sites[i].kind), [cw, ch] = canonical[body], { hull: { min, max }, posts } = frames[bodyNames[i]], at = i * 16, { pose } = field;
       spot.board = i; spot.size = Math.max(w, h); spot.loose = field.state[i] === falling;

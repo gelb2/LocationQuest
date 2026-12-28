@@ -60,6 +60,8 @@ export function boardView({ most, count, inReach = () => true }) {
     spots,
     /** 다시 고를 때인지. */
     stale: (camera, seconds) => fading || watch.stale(camera, camera.position) || behind.stale(camera, seconds),
+    /** `board` 번이 둘레에 새로 들었다. 둘레를 떠나기 전의 단계에서 이어 점묘로 바꾸지 않는다. */
+    enter(board) { stages.step[board] = -1; },
     /** 앞에서부터 `held` 개를 고른다. */
     choose(camera, held, seconds) {
       const { x, y, z } = camera.position, scale = adScale(camera), flat = !camera.isPerspectiveCamera;

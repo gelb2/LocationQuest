@@ -67,6 +67,21 @@ test('19화소보다 작은 광고판은 광고 그림의 평균 색을 낸 상�
   see(5.3, 60); assert.equal(boxes.mesh.count, 0);
 });
 
+test('둘레를 떠났다가 다른 거리로 돌아온 광고판은 상자와 모형을 함께 그리지 않는다', async () => {
+  const { see, boxes, field } = await town([site('shelter', 0, 0, [.98, 1.6])]), both = () => [see.last.panels, boxes.mesh.count];
+  const at = (seconds, z, changed) => { see.last = see(seconds, z, changed); return both(); };
+  assert.deepEqual(at(1, 90, true), [0, 1]);
+  // 둘레에 있는 동안 다가오면 0.25초 동안 점묘로 바뀐다.
+  assert.deepEqual([at(2, 40, false), at(2.1, 40, false), at(2.3, 40, false)], [[1, 1], [1, 1], [1, 0]]);
+  assert.deepEqual([at(3, 90, false), at(3.3, 90, false)], [[1, 1], [0, 1]]);
+  // 조각이 내려간 사이에 다가와, 다시 선 장부터 모형만 그린다.
+  const { around } = field;
+  field.around = () => 0;
+  assert.deepEqual(at(4, 40, true), [0, 0]);
+  field.around = around;
+  assert.deepEqual(at(5, 40, true), [1, 0]);
+});
+
 test('그리는 거리 밖의 광고판과 건물에 가린 광고판은 보내지 않는다', async () => {
   const beyond = await town([site('wall-screen', 0, -50, [12, 6.75])], { inDrawReach: bounds => bounds[3] > -40 });
   assert.equal(beyond.see(1, 0, true).panels, 0); assert.equal(beyond.mesh('wall-screen').visible, false);
