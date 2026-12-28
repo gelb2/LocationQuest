@@ -6,6 +6,7 @@ import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { editsOf } from '../../src/shared/buildings/publish.mjs';
+import { directoryPath, directoryRoot, eventFile, seoulDirectory } from '../../scripts/seoul-directory.mjs';
 import { defaultsText } from '../../scripts/argos-copy-defaults.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -28,18 +29,25 @@ export function visitorAnswer(path) {
   if (path.startsWith('/api/me/')) return '{"places":[]}';
   if (path === '/api/map/argos-copy') return defaultsText();
   if (path === '/api/visits') return '{}';
-  if (path === '/seoul-events/map.json') return '{"events":[],"places":[]}';
   if (['/api/map/tours', '/api/map/sights', '/api/map/argos-course'].includes(path)) return '{"v":1,"revision":0,"content":{}}';
   const [, city] = /^\/api\/map\/buildings\/([a-z]+)\/edits$/.exec(path) ?? [];
   if (city) return JSON.stringify(editsOf(city));
 }
 
-/** `from` 을 주면 치트 빌드 대신 그 빌드를 연다. */
-export async function serveCheat({ port = 0, host = '127.0.0.1', from = built } = {}) {
+/** 지정한 빌드를 연다. 자동 검사에서 행사를 확인하려면 공개 자료 폴더도 넘긴다. */
+export async function serveCheat({ port = 0, host = '127.0.0.1', from = built, directory } = {}) {
   if (!existsSync(join(from, 'game-map/index.html'))) throw new Error('치트 빌드가 없습니다. 먼저 npm run build:cheat 를 실행하세요.');
+  const pages = new Map();
+  if (directory) {
+    for (const [name, text] of seoulDirectory(directory)) pages.set(directoryPath(name), [types[extname(name)], text]);
+  } else {
+    pages.set('/' + eventFile, [types['.json'], '{"events":[],"places":[]}']);
+  }
   const server = createServer((request, response) => {
     // 주소에 적은 debug, seed 는 첫 화면까지 들고 간다.
     if (/^\/(?:\?|$)/.test(request.url)) return response.writeHead(302, { Location: homePath + request.url.slice(1) }).end();
+    const page = pages.get(request.url.split('?', 1)[0]);
+    if (page) return response.writeHead(200, { 'Content-Type': page[0], 'Cache-Control': 'no-cache' }).end(page[1]);
     const said = visitorAnswer(request.url);
     if (said) return response.writeHead(200, { 'Content-Type': 'application/json' }).end(said);
     const file = fileFor(request.url, from);
@@ -60,7 +68,10 @@ export async function serveCheat({ port = 0, host = '127.0.0.1', from = built } 
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const lan = process.argv.includes('--lan'), { port } = await serveCheat({ port: Number(process.env.PORT) || 4310, host: lan ? '0.0.0.0' : '127.0.0.1' });
+  const directory = directoryRoot();
+  const ready = existsSync(join(directory, eventFile));
+  if (!ready) console.warn('서울 행사 자료가 없어 지도와 전투만 엽니다. ' + directory);
+  const lan = process.argv.includes('--lan'), { port } = await serveCheat({ directory: ready ? directory : undefined, port: Number(process.env.PORT) || 4310, host: lan ? '0.0.0.0' : '127.0.0.1' });
   console.log(`http://127.0.0.1:${port}/`);
   if (lan) for (const list of Object.values(networkInterfaces())) for (const { family, internal, address } of list) if (family === 'IPv4' && !internal) console.log(`http://${address}:${port}/`);
 }

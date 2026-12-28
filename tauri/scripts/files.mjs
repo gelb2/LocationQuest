@@ -44,8 +44,6 @@ export const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 /** 서버가 답하던 것. verification/cheat/serve.mjs 의 최소 목록과 같다. */
 export const answers = ({ copy, edits, gwangjuEdits = { v: 1, city: 'gwangju', revision: 0, edits: {} } }) => new Map([
   ['api/argos-copy.json', copy], ['api/building-edits.json', JSON.stringify(edits)], ['api/building-edits-gwangju.json', JSON.stringify(gwangjuEdits)],
-  // 하루마다 바뀌는 서울 행사에는 오프라인 목록을 준다. 새 행사를 받으러 외부에 연결하지 않는다.
-  ['seoul-events/map.json', '{"events":[],"places":[]}'],
   ['api/unpublished.json', '{"v":1,"revision":0,"content":{}}'], ['api/visitor.json', '{"places":[]}']]);
 
 /** 같은 디스크 블록을 함께 쓰는 복제라 자리를 더 차지하지 않는다. */

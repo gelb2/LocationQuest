@@ -1,0 +1,89 @@
+// 정본: [자치구 화면](../../WEB-ARCHITECTURE-CANON.md#자치구-화면)
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { districtPages, eventFile, seoulDirectory } from '../../scripts/seoul-directory.mjs';
+import { serveCheat } from '../../verification/cheat/serve.mjs';
+import { build } from '../../src/features/manage-sources/districts/pages.mjs';
+
+function published(t) {
+  const folder = mkdtempSync(join(tmpdir(), 'seoul-directory-'));
+  t.after(() => rmSync(folder, { force: true, recursive: true }));
+  const day = '2026-12-26', at = [37.57, 126.98], district = 'jongno';
+  const events = [{ id: 'a1', district, kind: 'festival', title: '<빛>축제', place: '광장', start: day, end: '2027-01-02', at, address: 'https://example.test/', free: true }];
+  const places = [{ id: 'p1', district, kind: 'luggage', name: { ko: '서울역' }, address: {}, street: {}, hours: {}, closed: {}, way: {}, at }];
+  const pages = build({ events, places, day, received: day, memory: {}, origin: 'https://example.test' });
+  for (const [name, text] of pages) {
+    const path = join(folder, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, text);
+  }
+  return folder;
+}
+
+test('앱 창의 허용 주소와 자치구 발행 주소가 일치한다', () => {
+  const host = readFileSync(new URL('../src-tauri/src/web.rs', import.meta.url), 'utf8');
+  const list = name => JSON.parse(host.split('const ' + name + ':')[1].split('=')[1].split(';')[0].replace(/,\s*\]/u, ']'));
+  const paths = list('TONGUES').flatMap(lang => ['', ...list('DISTRICTS').map(id => '/' + id)].map(end => lang + '/seoul' + end));
+  assert.deepEqual(paths, districtPages);
+});
+
+test('서울 네 언어의 구별 화면과 지도를 한 날짜의 자료로 묶고 웹에서 받은 지도 원문을 보존한다', t => {
+  const folder = published(t), files = seoulDirectory(folder);
+  assert.equal(files.size, 107);
+  assert.equal(files.get(eventFile), readFileSync(join(folder, eventFile), 'utf8'));
+  assert.equal(districtPages.length, 104);
+  for (const path of districtPages) {
+    const page = files.get(path + '.html');
+    assert.match(page, /<link rel="stylesheet" href="\/seoul-events\/districts\.css">/u);
+    assert.match(page, /<script src="\/seoul-events\/districts\.js"><\/script>/u);
+    assert.doesNotMatch(page, /<script>|<style>|Content-Security-Policy|href="\/\?/u);
+    assert.match(page, /href="\/game-map\/index\.html\?city=seoul/u);
+  }
+  for (const lang of ['ko', 'en', 'de', 'ja']) {
+    const index = files.get(lang + '/seoul.html');
+    assert.doesNotMatch(index, /매일 새로 고칩니다|updated daily|毎日更新|täglich aktualisiert/u);
+  }
+  const jongno = files.get('ko/seoul/jongno.html');
+  assert.match(jongno, /행사 자료를 마지막으로 받은 날 2026년 12월 26일/u);
+  assert.match(jongno, /&lt;빛&gt;축제/u);
+  assert.match(jongno, /region=jongno-gu&amp;at=37\.57%2C126\.98&amp;event=a1/u);
+  assert.match(jongno, /region=jongno-gu&amp;at=37\.57%2C126\.98"/u);
+  assert.ok(files.get('seoul-events/districts.css') && files.get('seoul-events/districts.js'));
+  assert.equal(files.has('seoul-events/sitemap.xml'), false);
+});
+
+test('화면 누락, 수집 날짜가 다른 자료, 알 수 없는 스크립트와 빈 핀 목록은 설치판에 넣지 않는다', t => {
+  const folder = published(t), file = join(folder, 'ko/seoul.html'), html = readFileSync(file, 'utf8');
+  rmSync(file);
+  assert.throws(() => seoulDirectory(folder), /찾을 수 없습니다/u);
+  writeFileSync(file, html.replace('data-received="2026-12-26"', 'data-received="2026-12-27"'));
+  assert.throws(() => seoulDirectory(folder), /날짜나 화면 구성/u);
+  writeFileSync(file, html.replace('</head>', '<script src="/other.js"></script></head>'));
+  assert.throws(() => seoulDirectory(folder), /넣을 수 없는/u);
+  writeFileSync(file, html);
+  const raw = JSON.parse(readFileSync(join(folder, eventFile), 'utf8'));
+  for (const part of [{ events: [] }, { places: [] }, { events: [{ id: 'a1', title: { ko: '축제' }, at: [1, null] }] }]) {
+    writeFileSync(join(folder, eventFile), JSON.stringify({ ...raw, ...part }));
+    assert.throws(() => seoulDirectory(folder), /이름·날짜·좌표/u);
+  }
+});
+
+test('시험 서버에서 자치구 주소를 누르면 같은 판의 화면과 핀을 연다', async t => {
+  const directory = published(t);
+  mkdirSync(join(directory, 'game-map'));
+  writeFileSync(join(directory, 'game-map/index.html'), '지도');
+  const { server, port } = await serveCheat({ from: directory, directory });
+  t.after(() => server.close());
+  const read = path => fetch('http://127.0.0.1:' + port + path);
+  const page = await read('/ko/seoul/jongno?view=1');
+  assert.match(page.headers.get('Content-Type'), /text\/html/u);
+  assert.match(await page.text(), /event=a1/u);
+  assert.equal((await read('/ja/seoul')).status, 200);
+  assert.equal((await read('/ko/seoul/unknown')).status, 404);
+  assert.equal((await read('/seoul-events/districts.js')).headers.get('Content-Type'), 'text/javascript');
+  const pins = await (await read('/' + eventFile)).json();
+  assert.deepEqual([pins.events[0].id, pins.places[0].id], ['a1', 'p1']);
+});

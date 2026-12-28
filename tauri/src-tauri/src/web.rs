@@ -23,6 +23,54 @@ fn answer(path: &str) -> Option<&'static str> {
     })
 }
 
+const TONGUES: [&str; 4] = ["ko", "en", "ja", "de"];
+const DISTRICTS: [&str; 25] = [
+    "jongno",
+    "jung",
+    "yongsan",
+    "seongdong",
+    "gwangjin",
+    "dongdaemun",
+    "jungnang",
+    "seongbuk",
+    "gangbuk",
+    "dobong",
+    "nowon",
+    "eunpyeong",
+    "seodaemun",
+    "mapo",
+    "yangcheon",
+    "gangseo",
+    "guro",
+    "geumcheon",
+    "yeongdeungpo",
+    "dongjak",
+    "gwanak",
+    "seocho",
+    "gangnam",
+    "songpa",
+    "gangdong",
+];
+
+/// 서울 자치구 공개 화면 주소인지 확인한다.
+fn district_page(path: &str) -> bool {
+    let Some(rest) = path.strip_prefix('/') else {
+        return false;
+    };
+    let mut parts = rest.split('/');
+    let (Some(lang), Some("seoul")) = (parts.next(), parts.next()) else {
+        return false;
+    };
+    if !TONGUES.contains(&lang) {
+        return false;
+    }
+    match (parts.next(), parts.next()) {
+        (None, None) => true,
+        (Some(district), None) => DISTRICTS.contains(&district),
+        _ => false,
+    }
+}
+
 pub fn decoded(path: &str) -> Option<String> {
     let bytes = path.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
@@ -45,7 +93,10 @@ pub fn decoded(path: &str) -> Option<String> {
 
 /// 주소가 가리키는 파일. 폴더 밖으로 나가는 이름은 받지 않는다.
 pub fn file_for(root: &Path, path: &str) -> Option<PathBuf> {
-    let path = decoded(path)?;
+    let mut path = decoded(path.split(['?', '#']).next()?)?;
+    if district_page(&path) {
+        path.push_str(".html");
+    }
     let name = match answer(&path) {
         Some(name) => name,
         None => path.strip_prefix('/')?,
@@ -162,13 +213,13 @@ fn read(file: &Path, wanted: Option<&str>) -> std::io::Result<(Vec<u8>, Part)> {
 /// 앱 안 주소의 앞부분. 앞은 맥, 뒤는 윈도다.
 const HOMES: [&str; 2] = ["tauri://localhost/", "http://tauri.localhost/"];
 
-/// 첫 화면과 두 도시의 지도만 앱 안에서 연다.
+/// 첫 화면, 두 도시의 지도와 서울 자치구 공개 화면만 앱 안에서 연다.
 pub fn allowed(url: &Url) -> bool {
+    let path = url.path();
+    let page =
+        matches!(path, "/" | "/game-map/home.html" | "/game-map/index.html") || district_page(path);
     HOMES.iter().any(|home| url.as_str().starts_with(home))
-        && matches!(
-            url.path(),
-            "/" | "/game-map/home.html" | "/game-map/index.html"
-        )
+        && page
         && url
             .query_pairs()
             .all(|(key, value)| key != "city" || matches!(value.as_ref(), "seoul" | "gwangju"))
@@ -193,16 +244,22 @@ mod tests {
             "city=seoul&measure=1",
             "%64ebug",
         ] {
-            let url = format!("tauri://localhost/game-map/home.html?{query}")
-                .parse()
-                .unwrap();
-            assert!(!regular(&url));
+            for base in [
+                "tauri://localhost/game-map/home.html",
+                "tauri://localhost/ko/seoul",
+                "http://tauri.localhost/en/seoul/jongno",
+            ] {
+                let url = format!("{base}?{query}").parse().unwrap();
+                assert!(!regular(&url), "{url}");
+            }
         }
-        assert!(regular(
-            &"tauri://localhost/game-map/index.html?city=seoul&view=3d"
-                .parse()
-                .unwrap()
-        ));
+        for address in [
+            "tauri://localhost/game-map/index.html?city=seoul&view=3d",
+            "tauri://localhost/ko/seoul/jongno?from=map#events",
+            "http://tauri.localhost/de/seoul#festivals",
+        ] {
+            assert!(regular(&address.parse().unwrap()), "{address}");
+        }
     }
 
     fn ask(root: &Path, method: Method, path: &str, part: Option<&str>) -> Response<Vec<u8>> {
@@ -304,10 +361,7 @@ mod tests {
                 "tauri://localhost/game-map/index.html?city=gwangju&view=3d&battle=1",
                 true,
             ),
-            (
-                "tauri://localhost/game-map/index.html?city=unknown",
-                false,
-            ),
+            ("tauri://localhost/game-map/index.html?city=unknown", false),
             (
                 "https://example.com/game-map/index.html?city=gwangju&view=3d",
                 false,
@@ -319,5 +373,113 @@ mod tests {
         ] {
             assert_eq!(allowed(&address.parse().unwrap()), opens, "{address}");
         }
+    }
+
+    #[test]
+    fn opens_and_serves_seoul_districts() {
+        let root = folder("districts");
+        let web = root.join("web");
+        std::fs::create_dir_all(web.join("ko/seoul")).unwrap();
+        std::fs::write(web.join("ko/seoul.html"), "seoul").unwrap();
+        std::fs::write(web.join("ko/seoul/jongno.html"), "jongno").unwrap();
+        std::fs::write(web.join("ko/seoul/other.html"), "other").unwrap();
+
+        for lang in TONGUES {
+            for home in HOMES {
+                let index = format!("{home}{lang}/seoul");
+                assert!(allowed(&index.parse().unwrap()), "{index}");
+                assert_eq!(
+                    file_for(&web, &format!("/{lang}/seoul")),
+                    Some(web.join(format!("{lang}/seoul.html")))
+                );
+                for district in DISTRICTS {
+                    let page = format!("{home}{lang}/seoul/{district}");
+                    assert!(allowed(&page.parse().unwrap()), "{page}");
+                    assert_eq!(
+                        file_for(&web, &format!("/{lang}/seoul/{district}")),
+                        Some(web.join(format!("{lang}/seoul/{district}.html")))
+                    );
+                }
+            }
+        }
+
+        for (address, opens) in [
+            ("tauri://localhost/ko/seoul?from=map#festivals", true),
+            (
+                "http://tauri.localhost/en/seoul/jongno?city=seoul#events",
+                true,
+            ),
+            ("tauri://localhost/ko/seoul/other", false),
+            ("http://tauri.localhost/ko/seoul/other", false),
+            ("tauri://localhost/ko/seoul/", false),
+            ("tauri://localhost/ko/seoul/jongno/", false),
+            ("tauri://localhost/ko/seoul/jongno.html", false),
+            ("tauri://localhost/ko/seoul/jongno/extra", false),
+            ("tauri://localhost/fr/seoul", false),
+            ("tauri://localhost/fr/seoul/jongno", false),
+            ("tauri://localhost/KO/seoul", false),
+            ("tauri://localhost/ko/seoul/Jongno", false),
+            ("tauri://localhost/ko/busan", false),
+            ("tauri://localhost/ko/gwangju/dong", false),
+            ("tauri://localhost/ko/seoul?city=busan", false),
+            ("tauri://localhost/ko/seoul/jongno?city=unknown", false),
+            ("tauri://localhost/admin", false),
+            ("tauri://localhost/ko/seoul/../admin", false),
+            ("https://example.com/ko/seoul", false),
+            ("https://example.com/ko/seoul/jongno", false),
+            ("http://tauri.localhost.example.com/ko/seoul", false),
+        ] {
+            assert_eq!(allowed(&address.parse().unwrap()), opens, "{address}");
+        }
+
+        assert_eq!(
+            file_for(&web, "/ko/seoul?city=seoul&from=map#festivals"),
+            Some(web.join("ko/seoul.html"))
+        );
+        assert_eq!(
+            file_for(&web, "/ko/seoul/jongno?v=1#events"),
+            Some(web.join("ko/seoul/jongno.html"))
+        );
+        assert_eq!(
+            file_for(&web, "/ko/seoul/other"),
+            Some(web.join("ko/seoul/other"))
+        );
+
+        let index = ask(&web, Method::GET, "/ko/seoul?from=map", None);
+        assert_eq!(
+            (index.status(), index.body().as_slice()),
+            (StatusCode::OK, b"seoul".as_slice())
+        );
+        assert_eq!(
+            index.headers()[header::CONTENT_TYPE],
+            "text/html; charset=utf-8"
+        );
+        assert_eq!(index.headers()[header::CONTENT_SECURITY_POLICY], POLICY);
+
+        let jongno = ask(&web, Method::GET, "/ko/seoul/jongno?v=1", None);
+        assert_eq!(
+            (jongno.status(), jongno.body().as_slice()),
+            (StatusCode::OK, b"jongno".as_slice())
+        );
+        assert_eq!(
+            jongno.headers()[header::CONTENT_TYPE],
+            "text/html; charset=utf-8"
+        );
+        assert_eq!(jongno.headers()[header::CONTENT_SECURITY_POLICY], POLICY);
+
+        for blocked in [
+            "/ko/seoul/other",
+            "/fr/seoul",
+            "/ko/seoul/../secret.json",
+            "/ko/seoul/%2e%2e/secret.json",
+        ] {
+            assert_eq!(
+                ask(&web, Method::GET, blocked, None).status(),
+                StatusCode::NOT_FOUND,
+                "{blocked}"
+            );
+        }
+
+        std::fs::remove_dir_all(root).unwrap();
     }
 }
