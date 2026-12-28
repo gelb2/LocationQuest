@@ -44,7 +44,7 @@ export function inkFor(colour) {
 }
 
 /** The light on a face, turned to the viewer in the south. The sun stands in the upper left, as for the other buildings. */
-function toneOf([ax, ay, az], [bx, by, bz], [cx, cy, cz]) {
+export function toneOf([ax, ay, az], [bx, by, bz], [cx, cy, cz]) {
   let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
   const size = Math.hypot(nx, ny, nz) * (ny + nz * rise < 0 ? -1 : 1) || 1;
   nx /= size; ny /= size; nz /= size;

@@ -34,5 +34,6 @@ export function exteriorOf(item) {
   if (item.roof === 'hanok') return hanok;
   if (item.role === 'greenhouse') return greenhouse;
   const style = styles[item.style];
+  if (item.settings?.roof?.shape === 'flat' && style.roof === 'tiles') return { ...style, roof: 'slab' };
   return item.roof === 'pitched' && style.roof !== 'metal' ? { ...style, roof: 'tiles', roofs: styles[6].roofs } : style;
 }
