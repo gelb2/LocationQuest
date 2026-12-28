@@ -11,7 +11,11 @@ export function makeShooter({ patching = () => false } = {}) {
   let current, renderer, list = [], shading = false, framing = false, shadowing = 0, step;
   const sent = (ranges, instances = 1) => { if (current) list.push({ ...current, ranges, instances }); };
   const bytes = () => current?.geometry.index?.array.BYTES_PER_ELEMENT ?? 1;
-  const multi = { multiDrawElementsWEBGL(mode, counts, at, type, starts, from, drawn) { sent(Array.from({ length: drawn }, (_, i) => [starts[from + i] / bytes(), counts[at + i]])); } };
+  const multi = {
+    multiDrawElementsWEBGL(mode, counts, at, type, starts, from, drawn) { sent(Array.from({ length: drawn }, (_, i) => [starts[from + i] / bytes(), counts[at + i]])); },
+    // 색인 없는 묶음의 시작과 길이는 바이트가 아니라 꼭짓점의 수다.
+    multiDrawArraysWEBGL(mode, starts, at, counts, from, drawn) { sent(Array.from({ length: drawn }, (_, i) => [starts[at + i], counts[from + i]])); },
+  };
   const gl = {
     getExtension: name => name === 'WEBGL_multi_draw' ? multi : null, getParameter: () => 4096,
     drawElements(mode, count, type, offset) { sent([[offset / bytes(), count]]); }, drawArrays(mode, start, count) { sent([[start, count]]); },

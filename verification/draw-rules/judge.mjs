@@ -98,6 +98,7 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
     if (trianglesOf(draw)) for (const kind of standsFor(draw)) shown.add(kind);
     if (!found) { strange.set(draw.object, draw); continue; }
     const { kind } = found, stand = Boolean(found.stand), triangles = trianglesOf(draw), row = rows.get(kind) ?? { triangles: 0, pieces: [], looks: [], dead: [], away: [], sent: 0 };
+    if (stand && triangles) shown.add(kind);
     if (draw.object.isMesh && !triangles) empty.push({ kind, draw });
     row.triangles += triangles; row.sent++;
     const part = row[seenThrough(draw) ? 'through' : 'front'] ??= { calls: 0, triangles: 0 };

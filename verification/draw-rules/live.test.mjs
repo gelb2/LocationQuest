@@ -85,6 +85,10 @@ test('상태로 종류를 정한 것도 임포스터 재질이나 이름이면 �
   const batch = new InstancedMesh(card, paint, 1), both = Object.assign(() => [], { state: ask.state, source: object => object === batch ? span : undefined });
   batch.name = 'Battle batch';
   assert.deepEqual(kindOf(batch, both, drawn('Impostor deck')), { kind: 'deck', stand: true });
+  // 다리의 임포스터 재질로 그린 끊긴 상판도 상판의 임포스터가 나온 것이다.
+  const scene = new Scene();
+  span.material = drawn('Impostor bridge'); scene.add(span);
+  assert.ok(look({ scene, pick() {}, born: ask }, 160).shown.has('deck'));
   span.name = 'Impostor deck';
   assert.equal(kindOf(span, ask, paint).stand, true);
 });
@@ -157,6 +161,15 @@ test('인스턴스는 놓인 자리마다 거리를 잰다', () => {
   scene.add(many);
   const { rows } = look({ scene, pick() {} }, 20);
   assert.deepEqual(rows.get('lamp').pieces.map(({ metres }) => Math.round(metres)), [19, 419]);
+});
+
+test('색인 없는 묶음의 명령은 시작과 길이를 꼭짓점의 수로 적는다', () => {
+  const shooter = makeShooter(), scene = new Scene(), camera = new PerspectiveCamera(), renderer = { ...shooter.stand, getContext: () => shooter.gl }, geometry = new BoxGeometry().toNonIndexed(), multi = shooter.gl.getExtension('WEBGL_multi_draw');
+  // 지도가 바꿔 끼운 그리기(part-spans.js)처럼 묶음의 목록을 한 번에 보낸다. 목록은 큰 배열의 가운데에서 시작한다.
+  renderer.renderBufferDirect = () => multi.multiDrawArraysWEBGL(4, Int32Array.of(9, 0, 12), 1, Int32Array.of(9, 6, 3), 1, 2);
+  camera.position.z = 9; camera.updateMatrixWorld();
+  scene.add(new Mesh(geometry, paint)); scene.updateMatrixWorld();
+  assert.deepEqual(shooter.shoot(renderer, scene, camera).map(({ ranges }) => ranges), [[[0, 6], [12, 3]]]);
 });
 
 test('이웃한 구간을 이어 보낸 명령은 구간마다 가르고 게임이 단계를 고르는 상자로 잰다', () => {
