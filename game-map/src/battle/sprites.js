@@ -75,7 +75,7 @@ export function makeSprites() {
           way = fast > .05 ? way / fast : vec2(cos(kind.x), sin(kind.x));
           float span = place.w * (1.5 + min(2.2, length(go) * .09)), wide = place.w * .72;
           float drawn = max(span * clamp(fast / (length(go) + .01) * 1.3, .5, 1.), wide * 1.3);
-          stage = stageAt(drawn, -p.z);
+          stage = stageAt(drawn, p.xyz);
           p.xy += way * position.x * drawn + vec2(-way.y, way.x) * position.y * wide;
         } else {
           float c = cos(kind.x), s = sin(kind.x); mat2 spin = mat2(c, s, -s, c);
@@ -86,7 +86,7 @@ export function makeSprites() {
           at = (edge + .5 + vec2(mod(part, 4.), floor(part / 4.))) / vec2(4., 2.);
           p.xy += spin * edge * place.w;
           vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz); ray = vec3(toSun.xy * spin, toSun.z);
-          stage = stageAt(place.w, -p.z); glow = glowAt(edge, ray, -.55);
+          stage = stageAt(place.w, p.xyz); glow = glowAt(edge, ray, -.55);
         }
         gl_Position = projectionMatrix * p;
       }`,
