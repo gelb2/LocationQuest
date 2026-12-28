@@ -22,8 +22,11 @@ const hulls = new ReusePool(256, () => ({
   isFallingAir: false, isJet: false, crashed: true,
 }), retire);
 
+const flashes = ['muzzleFlash', 'mgFlash', 'coaxFlash'];
 export function knockOut(enemy, baseY, bump, hold, fade, air = false) {
   const w = hulls.dequeue();
+  // 쏘던 순간에 부서지면 포구의 불꽃을 가라앉히는 셈(parts.js 의 settleRecoil)이 더는 돌지 않아, 잔해에 켜진 채로 남는다.
+  for (let i = 0; i < flashes.length; i++) if (enemy[flashes[i]]) enemy[flashes[i]].visible = false;
   w.root = enemy.root;
   w.baseY = baseY;
   w.radius = enemy.radius;
