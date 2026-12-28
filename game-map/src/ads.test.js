@@ -10,12 +10,15 @@ import { exposureGate, limits, meets } from './ads/exposure.js';
 import { backGap, boardPieces, canonical, lift } from './ads/ground-parts.js';
 import { bodyGeometry, bodyOf, most, mostCloths } from './ads/board-sheaves.js';
 import { farthestCounted, glow, lampOf, panelMaterial, prepareGroundAds } from './ads/ground.js';
-import { readSkyModels } from './ads/models.js';
+import { readSkyModels, skyShapes } from './ads/models.js';
 import { clothGeometry, pathPoints, towedBanner } from './ads/cloth.js';
 import { forms } from './ads/face-paint.js';
 import { adFlightAltitude, adFlightClearance, adFlightFloor, adTowGeometry, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight, tow, turnRadius } from './ads/flight.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './ads/pawnee.js';
-import { cardRenderer } from './cards.fixture.mjs';
+import { propellerRig, transportParts } from './ads/propeller-model.js';
+import { adPropellerAngle, adPropellers } from './ads/propellers.js';
+import { skyStages } from './ads/sky-stages.js';
+import { cardRenderer, filmOf } from './cards.fixture.mjs';
 import { cells, formatNames, formats, page } from './ads/sheet.js';
 import { bases, flat, isCloth, isFace, poseOf, readSites, tether } from './ads/sites.js';
 import { adStages, adTints } from './ads/board-view.js';
@@ -235,6 +238,96 @@ test('농업기 PA-25: 실물 길이·날개폭·높이, 겉면이 모두 바깥
   assert.ok(Math.abs(body.boundingBox.max.z - pawnee.tail) < .05 && hub[2] < 0);
   const triangles = geometry => (geometry.index?.count ?? geometry.attributes.position.count) / 3;
   assert.ok(triangles(body) + triangles(propeller) <= 1500);
+});
+
+test('수송기는 원본 두 거리 단계에서 네 축의 날만 차체와 나눈다', () => {
+  const bytes = readFileSync(new URL('../public/ads/sky-models.bin', import.meta.url));
+  const { models } = readSkyModels(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  const shapes = skyShapes(THREE, models.transport);
+  for (const [i, geometry] of shapes.entries()) {
+    const { body, blades } = transportParts(geometry), perEngine = i ? 60 : 156;
+    assert.deepEqual(blades.map(each => each.index.count / 3), [perEngine, perEngine]);
+    assert.equal(body.index.count / 3 + 4 * perEngine, models.transport.lods[i].triangles);
+    for (const blade of blades) {
+      blade.computeBoundingBox();
+      assert.ok(blade.boundingBox.min.z > -.08 && blade.boundingBox.max.z < .08);
+      blade.dispose();
+    }
+    body.dispose(); geometry.dispose();
+  }
+});
+
+test('두 기종의 날은 근거리·원거리와 그림판에서 돌고 멈춘 비행 시각에는 같은 각을 쓴다', async () => {
+  const group = new THREE.Group(), material = new THREE.MeshStandardMaterial(), renderer = cardRenderer();
+  const stages = skyStages({ renderer, world: { film: { picture: { height: 663 } } }, group, material });
+  const room = Math.ceil(stages.cards.rule.cell * 1.6 / 8) * 8;
+  renderer.readRenderTargetPixelsAsync = async ({ width, height }, x, y, w, h, out) => {
+    const across = width / room, count = across * height / (room * 2.5);
+    const { pixels } = filmOf(count, room, () => [8, 8, 20, 20, [90, 90, 60]], across);
+    out.set(pixels);
+  };
+  const bytes = readFileSync(new URL('../public/ads/sky-models.bin', import.meta.url));
+  const { models } = readSkyModels(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  const transport = skyShapes(THREE, models.transport).map(shape => {
+    const parts = transportParts(shape);
+    shape.dispose();
+    return parts;
+  });
+  const aircraft = [
+    ['transport', transport.map(p => p.body), transport.map(p => p.blades), [40, 210, 960]],
+    ['duster', [pawneeBody(), pawneeBody(true)], [[pawneePropeller()]], [16, 65, 340]],
+  ];
+  const camera = new THREE.PerspectiveCamera(44, 1.8, .8, 9500), matrix = new THREE.Matrix4();
+  const axleMatrices = (rig, hubs) => {
+    const result = [];
+    for (const mesh of rig.group.children) if (mesh.visible) {
+      for (let n = 0; n < mesh.count; n++) {
+        mesh.getMatrixAt(n, matrix);
+        const axis = hubs[result.length];
+        assert.ok(new THREE.Vector3().setFromMatrixPosition(matrix).distanceTo(new THREE.Vector3(...axis)) < 1e-5);
+        result.push(matrix.elements.slice());
+      }
+    }
+    assert.equal(result.length, hubs.length);
+    return result;
+  };
+  try {
+    for (const [kind, forms, blades, distances] of aircraft) {
+      const { hubs } = adPropellers[kind], rig = propellerRig(kind, blades, material);
+      const made = stages.craft(kind, forms, rig);
+      group.add(made.body);
+      stages.guard(made);
+      await stages.shoot(made);
+      assert.notEqual(made.piece, undefined, kind);
+      for (const [level, metres] of distances.entries()) {
+        camera.position.set(0, 0, metres); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+        stages.stand(made, camera, 20, 1, 0);
+        const before = axleMatrices(rig, hubs), cardinal = level === distances.length - 1;
+        assert.equal(stages.cards.mesh.visible, cardinal, kind);
+        assert.equal(made.forms.some(mesh => mesh.visible), !cardinal, kind);
+        for (const fps of [30, 35, 40, 60, 120]) {
+          stages.stand(made, camera, 20, 1 / fps, 1 / fps);
+          const after = axleMatrices(rig, hubs);
+          for (const [index, [x]] of hubs.entries()) {
+            assert.notDeepEqual(after[index], before[index], `${kind} ${fps}`);
+            assert.ok(Math.abs(Math.atan2(after[index][1], after[index][0]) - adPropellerAngle(kind, 1 / fps, x)) < 1e-6);
+          }
+          stages.stand(made, camera, 0, 1, 1 / fps);
+          assert.deepEqual(axleMatrices(rig, hubs), after);
+        }
+      }
+      camera.position.z = 2000; camera.updateMatrixWorld();
+      stages.stand(made, camera, 20, 1, 1);
+      assert.equal(made.body.visible, false, kind);
+      assert.equal(stages.cards.mesh.visible, false, kind);
+      stages.clear(made);
+    }
+  } finally {
+    await stages.done();
+    stages.dispose();
+    group.traverse(mesh => { mesh.geometry?.dispose(); if (mesh.isInstancedMesh) mesh.dispose(); });
+    material.dispose();
+  }
 });
 
 test('달리는 광고: 트럭 셋에 하나와 모든 버스, 부서지거나 먼 차에는 없고, 차의 행렬을 그대로 따른다', () => {

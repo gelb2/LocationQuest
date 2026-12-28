@@ -12,7 +12,8 @@ import { aloneFace, faceMaterial, forms, neverFaded } from './face-paint.js';
 import { adFlightAltitude, adFlightClearance, adFlightFloor, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight } from './flight.js';
 import { idPass } from './id-pass.js';
 import { readSkyModels, skyShapes } from './models.js';
-import { hub, pawnee, pawneeBody, pawneePropeller } from './pawnee.js';
+import { pawnee, pawneeBody, pawneePropeller } from './pawnee.js';
+import { propellerRig, transportParts } from './propeller-model.js';
 import { argosAdvertiser } from './ground-art.js';
 import { formatNames, formats } from './sheet.js';
 import { skyStages } from './sky-stages.js';
@@ -63,15 +64,20 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     root.visible = false;
     group.add(root);
     const hull = { below: -bounds[1], halfWidth: Math.max(-bounds[0], bounds[3]), nose: -bounds[2], tail: bounds[5] };
-    return { kind, root, body, made, size, hull, length: hull.nose + hull.tail, tail: towing ? hull.tail : 0, flight: makeFlight(craft[kind]) };
+    return { kind, root, body, made, size, hull, length: hull.nose + hull.tail, tail: towing ? hull.tail : 0, flight: makeFlight(craft[kind]), flightTime: 0 };
   }
-  const flown = ({ name, lods: [{ bounds }] }, shapes, panel, towing) => [stages.craft(name, shapes), panel, bounds, towing];
-  const airship = vehicle('airship', ...flown(models.airship, skyShapes(THREE, models.airship), airshipPanel, false));
-  const transport = vehicle('transport', ...flown(models.transport, skyShapes(THREE, models.transport), bannerPanel, true));
-  const propeller = new THREE.InstancedMesh(pawneePropeller(), material, 1);
-  propeller.position.fromArray(hub);
+  const airship = vehicle('airship', stages.craft(models.airship.name, skyShapes(THREE, models.airship)), airshipPanel, models.airship.lods[0].bounds);
+  const transportShapes = skyShapes(THREE, models.transport).map(geometry => {
+    const parts = transportParts(geometry);
+    geometry.dispose();
+    return parts;
+  });
+  const transportRotors = propellerRig('transport', transportShapes.map(({ blades }) => blades), material);
+  const transportBody = stages.craft(models.transport.name, transportShapes.map(({ body }) => body), transportRotors);
+  const transport = vehicle('transport', transportBody, bannerPanel, models.transport.lods[0].bounds, true);
+  const dusterRotors = propellerRig('duster', [[pawneePropeller()]], material);
   const dusterBounds = [-pawnee.span / 2, -pawnee.height, pawnee.nose, pawnee.span / 2, pawnee.height, pawnee.tail];
-  const duster = vehicle('duster', stages.craft('농업기', [pawneeBody(), pawneeBody(true)], propeller), bannerPanel, dusterBounds, true);
+  const duster = vehicle('duster', stages.craft('농업기', [pawneeBody(), pawneeBody(true)], dusterRotors), bannerPanel, dusterBounds, true);
   for (const sign of [1, -1]) {
     const panel = new THREE.InstancedMesh(skin.face, skin.paint, 1);
     panel.name = 'Sky ad airship panel';
@@ -148,11 +154,10 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     const { flight, body, tail } = current;
     body.matrix.compose(place.fromArray(at), turned.setFromEuler(spin.set(flight.pitch, flight.yaw, flight.spec.level ? 0 : flight.bank)), one);
     body.matrixWorldNeedsUpdate = true;
-    if (current === duster) propeller.rotation.z = now * .11 % (Math.PI * 2);
     if (tail) banner.lay(flight, tail, now / 1000 % 3600, hook.set(0, 0, tail).applyMatrix4(body.matrix));
   }
   /** 기체의 단계를 고르고, 기체와 현수막이 건물에 가렸는지 잰다. */
-  function sight(camera, speed, dt) { stages.stand(current.made, camera, speed, dt); if (current.tail) banner.look(camera, speed); }
+  function sight(camera, speed, dt) { stages.stand(current.made, camera, speed, dt, current.flightTime); if (current.tail) banner.look(camera, speed); }
   /** 다 지나간 매체가 화면 밖인가. 멀리 간 것은 화면 안이어도 거둔다. */
   function away(camera) {
     const { x, y, z } = current.flight;
@@ -224,6 +229,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
           !hasAdFlightRoom(flight, at, current.hull, obstacleAt, current.tail, current.size)) {
         clear(); waitUntil = now + gapMs; return;
       }
+      current.flightTime += dt;
       draw(now);
       sight(camera, flight.spec.speed, dt);
     },
