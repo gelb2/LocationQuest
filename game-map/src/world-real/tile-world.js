@@ -1494,7 +1494,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     redraw: drafts.redraw,
     onDrawn: drafts.onDrawn,
     grow(until, surely) {
-      const more = grow(until, surely);
+      const more = staging.owning || grow(until, surely); // 가려진 첫 시야는 tile-staging.js 만 짓는다.
       return more || growing;
     },
     get growingTiles() { return [...tiles.values()].some(tile => tile.state !== 'built'); },
