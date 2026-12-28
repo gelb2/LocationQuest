@@ -156,6 +156,8 @@ The city selector shows Seoul or Gwangju, Gyeonggi-do. Seoul is the default for 
 
 Explore opens the selected city’s map. If the player followed a place or course link for the same city, the destination opens at that point. Deploy ARGOS opens the operation map in Seoul and a new battle in Gwangju. If the same tab has a recoverable battle that closed unexpectedly in the selected city, Deploy ARGOS opens it after the player presses the button. It does not resume a battle left by reloading or navigating away.
 
+Mac, Windows, iPhone, and iPad use the same city selector. The app bundles map files for both cities. Choosing Gwangju opens its local map and loads the tiles for that area.
+
 [City selector](../../game-map/src/boot-city.js) · [Home screen](../../game-map/src/boot.inc)
 
 ### Preparing the home screen

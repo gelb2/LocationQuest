@@ -40,3 +40,11 @@ test('회차를 바꾸며 다시 열린 전투는 그대로 이어 가고, 첫 �
   assert.deepEqual(await play('/game-map/index.html', { kept }), [['대본']]);
   assert.match((await play('/game-map/home.html', { kept }))[0][1], /첫 화면으로 돌아왔습니다/);
 });
+
+test('데스크톱 시작 검사기는 첫 화면의 도시 선택 단추 활성과 서울·광주 전환을 확인한다', () => {
+  const text = code('desktop');
+  assert.match(text, /shown\(drawer \+ ' \.boot-turn'\)/);
+  assert.ok(text.includes('[data-name=seoul]') && text.includes('[data-name=gwangju]'));
+  assert.ok(text.includes("turn.dataset.city !== 'gwangju'") && text.includes("turn.dataset.city !== 'seoul'"));
+  assert.doesNotMatch(text, /find\('#boot \.boot-turn/);
+});
