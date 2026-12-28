@@ -141,7 +141,8 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     groundOptions, turf, detail, wet: { value: 0 },
     riverbed: land.map,
     street: receiveContact(material({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }), contact),
-    kerb: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide }),
+    // 경계석. 땅에 붙은 돌이라 땅과 같은 거리에서 읽는 수를 줄인다.
+    kerb: plainLand(material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide })),
     footway: footway('bridge'),
     laneWhite: thinPaint({ color: laneColors.laneWhite, roughness: .85 }),
     laneYellow: thinPaint({ color: laneColors.laneYellow, roughness: .78 }),

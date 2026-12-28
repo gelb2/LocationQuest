@@ -1,5 +1,5 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
-// 길의 줄과 글자, 공사장과 굴의 흙처럼 땅에 누운 단순한 재질의 LOD. 조건표의 땅 LOD 거리부터 화소마다 그림자를 한 번만 읽고, 요철 그림과 반사 그림, 반사 표를 읽지 않는다.
+// 길의 줄과 글자, 경계석, 공사장과 굴의 흙처럼 땅에 누운 단순한 재질의 LOD. 조건표의 땅 LOD 거리부터 화소마다 그림자를 한 번만 읽고, 요철 그림과 반사 그림, 반사 표를 읽지 않는다.
 // 가까운 땅(terrain-shader.js)과 같은 두 거리 사이에서 서서히 옮겨 가므로 메시를 나누지 않고 그리는 명령도 늘지 않는다.
 import { ShaderChunk, Vector2 } from 'three';
 import { plainFrom } from './ground-surface.js';
