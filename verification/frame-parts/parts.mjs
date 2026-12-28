@@ -21,7 +21,7 @@ export const orders = {
   'draw-rules': { open: true, at: '2026-12-28', items: ['shadow', 'occlusion', 'enemies', 'effects', 'escort', 'walls', 'ground', 'water', 'props', 'far'],
     said: ['임포스터 lod 컬링 - 오브젝트 한 개라도 적용 안되어 있어면 컴파일 단계에서 탈락시켜', '컬링 임포스터 오큘류전 컬링 정책 제대로 짜서 안티그래비티한테 리뷰 받고 만들어'] },
   // "이번 작업에서 object-reflections.js 한 파일만 허용할까요?"라는 물음에 사용자가 답한 것이다.
-  glint: { open: true, at: '2026-12-28', items: ['film'], files: ['game-map/src/world-real/object-reflections.js'], said: ['이 파일만 허용'] },
+  glint: { open: false, at: '2026-12-28', items: ['film'], files: ['game-map/src/world-real/object-reflections.js'], said: ['이 파일만 허용'] },
 };
 /** 모든 항목이 함께 쓰는 코드. 어느 항목을 고칠 때든 만지되, 고치면 규칙 줄을 적는다. */
 export const common = /^(game-map\/src\/(world-real\/(tile-(world|stream|warm|weave|resources|view|sight)|lod|materials|mesh-utils|static-cache|detail-range|draw-|frame-|program-ready|picture-size|print-sheet)|battle\/(index|scene|field|sight-pool)\.js|webgl-resources|gpu-arrays|surfaces)|game-mode\/src\/(tank|compat)\/)/;
