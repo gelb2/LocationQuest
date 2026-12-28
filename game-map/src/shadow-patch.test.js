@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BoxGeometry, DepthTexture, DirectionalLight, DoubleSide, Group, InstancedMesh, LessEqualCompare, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, UnsignedShortType, WebGLRenderTarget } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { apart, softRenderer } from '../../verification/shadow-patch/soft-depth.mjs';
 import { groups, poseTable } from './battle/cut-batch.js';
 import { bindPiece, mountPieces, piece, stockPieces } from './battle/cut.js';
@@ -12,8 +13,9 @@ import { flatWhileDrawing } from './battle/shown.js';
 import { sceneLifetime } from './webgl-resources.js';
 import { GeometryBatch, ownership } from './world-real/geometry.js';
 import { depthOnly } from './world-real/depth-target.js';
-import { spanSender } from './world-real/part-spans.js';
-import { fitShadow } from './world-real/shadow-steps.js';
+import { cellSpans, spanSender } from './world-real/part-spans.js';
+import { fitShadow, shadowSteps } from './world-real/shadow-steps.js';
+import { openStages } from './world-real/stage-pick.js';
 import { castLayer, stillLayer } from './shared/unit-layers.js';
 
 /** 위에서 내려다보는 해. 반폭 128m, 한 텍셀은 `256 / size` m 다. */
@@ -152,6 +154,63 @@ test('네모를 다시 그리는 장에도 네모 밖의 전차 그림자가 옛
   const turns = shadows.turns, after = frame();
   assert.equal(shadows.turns, turns + 1);
   assert.equal(apart(after, whole(), 0), 0);
+});
+
+/** 눈에서 멀어지는 쪽으로 벽이 늘어선 거리. 벽의 끝(308m, 여유까지 331m)이 해의 지도를 가로지른다. 지도는 게임처럼 나눠 그리기(shadow-steps.js)와 전투의 덧그리기를 모두 거친다. */
+function avenue() {
+  const { renderer, depthOf } = softRenderer(), size = 512, sun = sunAt([0, 400, .001], size), world = new Scene(), camera = new PerspectiveCamera(44, 2, .8, 4000);
+  const make = texels => { const map = new WebGLRenderTarget(texels, texels); map.depthTexture = Object.assign(new DepthTexture(texels, texels, UnsignedShortType), { compareFunction: LessEqualCompare }); depthOnly(renderer, map); return map; };
+  sun.shadow.map = make(size);
+  const boxes = [];
+  for (let x = 40; x <= 120; x += 10) for (let z = -60; z <= 60; z += 30) boxes.push(new BoxGeometry(8, 10, 8).translate(x, 5, z));
+  const walls = new Mesh(mergeGeometries(boxes), new MeshStandardMaterial());
+  walls.geometry.userData.spans = Object.assign(cellSpans(walls.geometry), { kind: 'wall' });
+  walls.castShadow = true;
+  world.add(walls);
+  spanSender(renderer).attach(walls);
+  const towers = [0, 30].map(z => { const tower = new Mesh(new BoxGeometry(12, 30, 12), new MeshStandardMaterial()); tower.position.set(105, 15, z); tower.castShadow = true; world.add(tower); return tower; });
+  const steps = shadowSteps(renderer, world, sun, 2, make), shadows = unitShadows(renderer, sun, new Group(), camera);
+  let now = 0;
+  const frame = x => {
+    now += 25;
+    camera.position.set(x, 20, 0); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(); world.updateMatrixWorld();
+    openStages(camera, 663, { battle: true, touch: true });
+    if (shadows.due(now)) { steps.stop(); renderer.shadowMap.needsUpdate = true; }
+    steps.next(); shadows.moved();
+    renderer.shadowMap.render([sun], world, camera);
+    return depthOf(sun.shadow.map).slice();
+  };
+  const whole = x => { steps.stop(); renderer.shadowMap.needsUpdate = true; return frame(x); };
+  whole(-250);
+  return { sun, shadows, towers, frame, whole, fell(tower) { tower.visible = false; shadows.clear(boxOf(tower)); }, eye: () => sun.shadow.camera.userData.eye };
+}
+
+test('눈이 움직인 뒤에 네모만 다시 그려도, 지도를 구운 눈에서 끝을 재어 통째로 그린 것과 같다', () => {
+  const { sun, shadows, towers, frame, whole, fell, eye } = avenue(), before = frame(-250), { turns } = shadows;
+  // 16m 옮기면 앞서 끝 밖이던 칸이 지금 눈에서는 여유 안에 든다. 네모가 그 칸을 새로 담으면 네모 안팎이 어긋난다.
+  fell(towers[0]);
+  let after;
+  for (let i = 0; i < 12; i++) after = frame(-234);
+  assert.ok(shadows.turns > turns && apart(before, after) > 100, '네모를 다시 그렸다');
+  assert.deepEqual([eye().x, sun.userData.stepped], [-250, undefined]);
+  assert.equal(apart(after, whole(-234), 0), 0);
+  // 여유를 넘어 옮기면 그 장에 새 눈으로 굽고, 끝 안에 든 벽의 그림자가 선다.
+  const moved = frame(-200);
+  assert.deepEqual([eye().x, sun.userData.stepped], [-200, 1]);
+  assert.ok(apart(after, moved) > 100, '끝 안에 든 벽이 그림자를 드리운다');
+  assert.equal(apart(moved, whole(-200), 0), 0);
+});
+
+test('눈 때문에 네 조각을 굽는 동안 부서진 것은 갈아 끼운 지도에도 남지 않는다', () => {
+  const { sun, towers, frame, whole, fell, eye } = avenue();
+  frame(-219); frame(-219);
+  assert.deepEqual([sun.userData.casting, eye().x], [true, -250]);
+  fell(towers[1]);
+  let after;
+  for (let i = 0; i < 14; i++) after = frame(-219);
+  assert.deepEqual([sun.userData.casting, sun.userData.stepped], [false, 1]);
+  assert.ok(eye().x > -219, '새 눈은 나아가던 쪽에 있다');
+  assert.equal(apart(after, whole(-219)), 0);
 });
 
 test('묶은 조각의 그림자는 표에 적힌 자리에 지고, 표의 자리나 칸 번호가 어긋나면 달라진다', t => {
