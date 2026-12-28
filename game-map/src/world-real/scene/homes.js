@@ -23,7 +23,7 @@ export async function sceneHomes({ scene, world, data, local, mats, fronts, face
   const surroundingBuildings = new THREE.Group(), shops = shopLights();
   world.add(surroundingBuildings);
   assembleBuildings(surroundingBuildings, data.structures.buildings, mats, replaced);
-  assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.bridge, replaced);
+  assembleFoundations(surroundingBuildings, data.structures.buildings, terrainAt, mats.foundation, replaced);
   assembleBuildingDetails(surroundingBuildings, local, replaced, faced, false);
   shops.add(assembleGroundFloors(surroundingBuildings, local, terrainAt, replaced, faced));
   // Condensers, hoods, guards and window surrounds, drawn around a close camera.

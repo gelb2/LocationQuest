@@ -95,7 +95,7 @@ export function runner(draw, { camera, scene, renderer }) {
     const from = name === 'instanceMatrix' ? object.instanceMatrix : name === 'instanceColor' ? object.instanceColor : attributes[name];
     return from && { name, single: type === 'float', from, many: Boolean(from.isInstancedBufferAttribute || from.data?.isInstancedInterleavedBuffer), step: from.meshPerAttribute ?? from.data?.meshPerAttribute ?? 1 };
   }).filter(Boolean);
-  const read = (from, i) => { const { itemSize } = from, array = from.data?.array ?? from.array, start = from.data ? i * from.data.stride + from.offset : i * itemSize; const out = Array.from(array.subarray(start, start + itemSize)); return from.normalized ? out.map(each => each / (array instanceof Uint8Array ? 255 : 65535)) : out; };
+  const read = (from, i) => { const { itemSize } = from, array = from.data?.array ?? from.array ?? from.sent, start = from.data ? i * from.data.stride + from.offset : i * itemSize; const out = Array.from(array.subarray(start, start + itemSize)); return from.normalized ? out.map(each => each / (array instanceof Uint8Array ? 255 : 65535)) : out; };
   /** 바깥 값을 넣는다. `shift` 는 시각처럼 장마다 바뀌는 수에 더하는 초다. */
   function load(half, shift) {
     for (const { name, type, marks } of half.globals) if (marks.has('uniform')) {

@@ -120,7 +120,7 @@ function sample(b) {
       for (const i of g.index.array.subarray(0, g.drawRange.count)) part(g, i);
     }
   } else for (const { geometry } of data.cuts) {
-    for (let i = 0; i < geometry.drawRange.count; i++) part(geometry, i);
+    for (let i = 0; i < geometry.drawRange.count; i++) part(geometry, geometry.drawRange.start + i);
   }
   const floor = digest().update(JSON.stringify(data.points));
   for (const slot of data.scraps) floor.update(slot.matrix).update(slot.set.material.name);

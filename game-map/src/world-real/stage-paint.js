@@ -15,6 +15,8 @@ export function shareStages(part) { coming.value = part; leaving.value = 1 + par
 /** LOD 가 시작하는 거리와 임포스터가 시작하는 거리(m). LOD 의 셰이더는 이 사이에서 창의 깊이와 무늬를 지워 간다. */
 export const stageEdges = { value: new THREE.Vector2(42, 60) };
 
+/** 재질마다 멀어진 단계의 글을 적는 함수의 글. 가까운 셰이더가 같아도 이 글이 다르면 셰이더를 따로 엮는다. */
+const texts = new WeakMap();
 const paints = new WeakMap(), origins = new WeakMap(), sets = new WeakMap(), edges = new WeakMap();
 let stage = 0;
 
@@ -24,11 +26,16 @@ export function staged(material, kind, paint) {
   material.onBeforeCompile = function(shader, renderer) { if (stage) paint(shader, stage); else near.call(this, shader, renderer); };
   // 열쇠를 정하지 않은 재질은 three.js 가 위 함수의 글로 셰이더를 가른다. 감싼 글은 모두 같으므로 감싸기 전의 열쇠를 쓴다.
   material.customProgramCacheKey = () => key;
-  paints.set(material, kind);
+  paints.set(material, kind); texts.set(material, String(paint));
   return material;
 }
 /** `twin` 도 `material` 과 같은 단계의 재질을 쓴다. */
 export function sameStages(twin, material) { origins.set(twin, material); }
+/** `twin` 은 `material` 의 글을 고쳐 쓰는 재질이다. 단계마다 그 글로 엮은 재질을 따로 갖는다. */
+export function ownStages(twin, material) {
+  const kind = paints.get(origins.get(material) ?? material);
+  if (kind) { paints.set(twin, kind); texts.set(twin, texts.get(origins.get(material) ?? material)); }
+}
 /** 재질이 읽는 조건표의 줄 이름. 단계가 없는 재질이면 비운다. */
 export const stageKind = material => paints.get(origins.get(material) ?? material);
 
@@ -60,7 +67,7 @@ function ownOf(source, level, cut, mark = '', edit) {
       try { if (cut) run(); else without(cover, run); } finally { stage = before; }
       edit?.(shader);
     },
-    customProgramCacheKey() { const key = source.customProgramCacheKey(); return (cut ? key : plainKey(key)) + (level ? '|stage' + level : '') + mark; } });
+    customProgramCacheKey() { const key = source.customProgramCacheKey(); return (cut ? key : plainKey(key)) + (level ? '|stage' + level + (texts.get(origins.get(source) ?? source) ?? '') : '') + mark; } });
   if (own) source.addEventListener('dispose', () => own.dispatchEvent({ type: 'dispose' }));
   return own;
 }

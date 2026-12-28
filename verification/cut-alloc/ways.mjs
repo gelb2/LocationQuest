@@ -47,7 +47,7 @@ export async function ways() {
     const group = new T.Group(), { mats } = g;
     ownership.on = true;
     assembleBuildings(group, items, mats);
-    assembleFoundations(group, items, () => 0, mats.bridge);
+    assembleFoundations(group, items, () => 0, mats.foundation);
     ownership.on = false;
     ownership.id = undefined;
     const props = new T.Mesh(new T.BoxGeometry().toNonIndexed(), mats.bridge);

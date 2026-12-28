@@ -103,20 +103,20 @@ export async function battle(extra, walls = 16) {
     for (const shell of scene.rubbleGroup.children) {
       const mesh = shell.children[0];
       if (!mesh?.geometry.userData.cutSlot) continue;
-      const { geometry } = mesh, { count } = geometry.drawRange;
+      const { geometry } = mesh, { start, count } = geometry.drawRange;
       if (!count || !Number.isFinite(count) || !mesh.visible) continue;
       shell.updateMatrixWorld();
       if (!shell.visible) continue;
       // 조각의 원점은 버퍼 값에 더해 세계 좌표로 본다. 토막마다 원점이 같아 값이 갈리지 않는다.
       const head = [geometry.userData.kind, mesh.material?.name, mesh.position.toArray(), ...shell.matrix.elements].join();
       // 마감 값(skin·tint·trim)은 설정이 있는 건물의 벽만 싣는다. 비어 있으면 견주지 않는다.
-      const bare = geometry.userData.kind === 'wall' && !geometry.attributes.tint.array[0], finish = new Set(['skin', 'tint', 'trim']);
-      const attributes = Object.entries(geometry.attributes).filter(([name]) => name !== 'coverOwner' && !(bare && finish.has(name)));
+      const bare = geometry.userData.kind === 'wall' && !geometry.attributes.tint.array[start * 4], finish = new Set(['skin', 'tint', 'trim']);
+      const attributes = Object.entries(geometry.attributes).filter(([name]) => name !== 'coverOwner' && name !== 'pieceSlot' && !(bare && finish.has(name)));
       let seed = 2166136261;
       for (const char of head) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
       for (let first = 0; first < count; first += 3) {
         let x = seed, y = seed ^ 0x5bd1e995;
-        for (const [, { array, itemSize }] of attributes) for (let i = first * itemSize; i < (first + 3) * itemSize; i++) {
+        for (const [, { array, itemSize }] of attributes) for (let i = (start + first) * itemSize; i < (start + first + 3) * itemSize; i++) {
           float[0] = array[i];
           x = Math.imul(x ^ bits[0], 16777619); y = Math.imul(y + bits[0], 2246822519);
         }

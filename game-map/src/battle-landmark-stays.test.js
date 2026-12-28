@@ -93,7 +93,7 @@ function battle({ items, replaced, group = new THREE.Group(), state = 'built', f
   globalThis.walls = [];
   globalThis.cut = new Set();
   Object.assign(field, { clock: 1, tick: 1, tiles: new Map(), shade() {}, puff() {}, grain() {}, crack() {}, onCollapse() {}, layer() {}, closeRoads() {} });
-  const mats = { facades: Array.from({ length: 12 }, () => new THREE.MeshStandardMaterial()), roofTile: {}, bridge: new THREE.MeshStandardMaterial() };
+  const mats = { facades: Array.from({ length: 12 }, () => new THREE.MeshStandardMaterial()), roofTile: {}, bridge: new THREE.MeshStandardMaterial(), foundation: new THREE.MeshStandardMaterial() };
   wireGround({ frame: { size: 512, half: 256, at: () => '' }, ground: () => 0 });
   field.land = () => 0;
   wireRuins(null, { mats, props: { drop() {} }, inDrawReach: () => true, again() {} });

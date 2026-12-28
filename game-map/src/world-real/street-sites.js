@@ -10,6 +10,7 @@ import { box as solidBox } from './detail-range/boxes.js';
 import { cellPartSteps, matchSteps, solidSteps } from './detail-range/solids.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
+import { plainLand } from './plain-land.js';
 import { areaOf, boxAround } from './street-records.js';
 
 // The photographed earth under these colours keeps about a quarter of the light: the colour named here is that of the finished surface.
@@ -181,7 +182,7 @@ function debrisMaterial() {
       diffuseColor.rgb *= .62 + .55 * stain + .3 * (lump - .5) * smoothstep(3., .6, rubbleFar) + .7 * (grain - .4) * smoothstep(.5, .06, rubbleFar);
       diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.22, .86, .7), smoothstep(.62, .8, rubbleNoise(rubbleP * .5 + 19.)) * .55);`);
   };
-  return debrisPaint;
+  return plainLand(debrisPaint);
 }
 
 /** 한 칸에 선 것을 한 벌짜리 무리로 세운다. 조건표의 `parkPiece` 를 따라 모형, `solids` 의 상자들, 없음의 차례로 바뀐다. 거리는 칸의 상자에서 가장 가까운 곳까지로 잰다. */
@@ -257,9 +258,10 @@ export function* siteSteps(group, data, { ground, land, detail }) {
   }
   const earth = addBatch(group, soil, land, { cast: true });
   yield;
-  if (earth) earth.name = 'Site earth';
+  // 원 밖은 먼 땅이 맡는다(stand-ring.js).
+  if (earth) { earth.name = 'Site earth'; earth.userData.ringed = true; }
   const cover = addBatch(group, debris, debrisMaterial(), { cast: true });
-  if (cover) cover.name = 'Site earth';
+  if (cover) { cover.name = 'Site earth'; cover.userData.ringed = true; }
   yield;
   if (parts.index.length) {
     const material = partsMaterial('Site works', detail, [0, -1000, 0]);
@@ -274,4 +276,4 @@ export function* siteSteps(group, data, { ground, land, detail }) {
 }
 
 /** Bare earth for sites and for the ground laid over a tunnel: the photographed earth of the map's ground with its own colours on the corners. */
-export const earthMaterial = groundOptions => new THREE.MeshStandardMaterial({ ...groundOptions, name: 'Bare earth', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+export const earthMaterial = groundOptions => plainLand(new THREE.MeshStandardMaterial({ ...groundOptions, name: 'Bare earth', side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));

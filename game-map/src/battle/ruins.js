@@ -13,6 +13,7 @@ import { cutPointCounts } from './cut-points.js';
 import { place, unplace } from './ground.js';
 import { hooks } from './hooks.js';
 import { clearModel, modelled, restoreModel } from './models.js';
+import { piecePaints } from './piece-paints.js';
 import { ruinBook } from './ruin-book.js';
 import { ruinCuts } from './ruin-cut.js';
 import { keep, modelOf, raise } from './ruin-landmarks.js';
@@ -220,7 +221,7 @@ export function wireRuins(renderer, world) {
       field.cutsAhead = cuts.ahead.counts;
       field.clearCuts = cuts.ahead.clear;
       field.buildingCounts = cuts.counts;
-      mountPieces(rubbleGroup, lifetime, mats.bridge, world.stage);
+      mountPieces(rubbleGroup, lifetime, mats.bridge, world.stage, world.stage && piecePaints(world, paint.trims, hooks.tiles.values()));
       field.wallCracks.mount(rubbleGroup, lifetime);
       field.cutCounts = cutCounts;
       field.cutEvictions = cutEvictions;

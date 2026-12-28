@@ -39,9 +39,9 @@ export function grind() {
 }
 /** 들쭉날쭉 남은 벽에서 궤도에 닿은 칸 하나를 떼어 낸다. */
 function bite(b, wall) {
-  const at = wall.geometry.attributes.position, { array } = at, { count } = wall.geometry.drawRange;
+  const at = wall.geometry.attributes.position, { array } = at, { start = 0, count } = wall.geometry.drawRange;
   for (let i = 0; i < count; i += 6) {
-    const k = i * 3;
+    const k = (start + i) * 3;
     if (array[k + 1] === -1e4) continue;
     let x = 0, y = -Infinity, z = 0;
     for (let c = 0; c < 6; c++) { x += array[k + c * 3] / 6; y = Math.max(y, array[k + c * 3 + 1]); z += array[k + c * 3 + 2] / 6; }

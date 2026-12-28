@@ -15,6 +15,7 @@ import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
 import { snowOn } from './season.js';
 import { keepThin } from './thin-parts.js';
+import { plainLand } from './plain-land.js';
 import { packLayers, packPictures } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
 import { staged } from './stage-paint.js';
@@ -33,7 +34,7 @@ const painted = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUni
 const deckPull = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
 const material=options=>new THREE.MeshStandardMaterial(options);
 /** 길에 칠한 줄. 터치 기기는 표본이 하나라 한 화소보다 가는 줄을 한 화소 굵기로 지킨다. */
-const thinPaint = options => { const paint = material({ side: THREE.DoubleSide, ...painted, ...options }); return touch ? keepThin(paint, 'strips') : paint; };
+const thinPaint = options => { const paint = plainLand(material({ side: THREE.DoubleSide, ...painted, ...options })); return touch ? keepThin(paint, 'strips') : paint; };
 /** A painted roof: seams between the coats, worn patches down to the concrete and dark stains where rain stands. */
 export function flatRoof(surface, detail) {
   // 한 면만 있는 재질은 그림자를 그릴 때 뒷면만 쓰인다. 위를 보는 지붕은 해 쪽에서 통째로 빠져, 그림자가 건물 깊이만큼 짧아진다.
@@ -149,9 +150,12 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     // Bus lanes (Seoul's recorded lane paint).
     laneBlue: thinPaint({ color: laneColors.laneBlue, roughness: .78 }),
     bridge: poured(concrete),
+    // 건물의 기초와 무너진 층의 바닥판. 색은 `bridge` 와 같고, 벽과 같은 거리에서 LOD 와 임포스터로 바뀐다.
+    // 기와처럼 콘크리트 그림을 읽는 다른 재질과 먼 셰이더가 섞이지 않게 제 이름을 준다. three.js 는 이름과 설정이 같으면 먼저 엮은 셰이더를 쓴다.
+    foundation: staged(Object.assign(poured(concrete), { customProgramCacheKey: () => 'foundation' }), 'wall', farConcrete),
     // 징검돌. 색은 `bridge` 와 같고, 거리마다 고르는 묶음의 셰이더가 붙어 따로 둔다.
     stone: poured(concrete),
-    // 다리와 고가의 콘크리트. 색은 `bridge`(건물 기초와 담장)와 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
+    // 다리와 고가의 콘크리트. 색은 `bridge`(담장과 거리 기록)와 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
     span: staged(poured(concrete), 'bridge', farConcrete),
     deck: asphalt('bridge'),
     // 무너지는 상판의 조각. 모습은 다리와 같고 조건표의 줄만 다르다.

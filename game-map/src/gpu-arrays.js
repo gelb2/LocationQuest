@@ -36,6 +36,26 @@ function wipe(attribute, from, count, kept) {
   });
 }
 
+/** 한 속성이 한 번에 올리는 구간의 수. */
+const ranges = 64;
+/** 여러 칸이 구간을 나눠 쓰는 속성에서, 바뀐 구간 `[start, start + count)` 를 올릴 목록에 더한다. three.js 는 올린 뒤에 목록을 비운다. 구간의 객체는 속성마다 돌려 쓴다. */
+export function touch(attribute, start, count) {
+  const { updateRanges: list } = attribute, last = list[list.length - 1];
+  attribute.needsUpdate = true;
+  if (last?.start === start) { last.count = Math.max(last.count, count); return; }
+  if (list.length < ranges) {
+    const range = (attribute.touched ??= [])[list.length] ??= { start: 0, count: 0 };
+    range.start = start; range.count = count;
+    list.push(range);
+    return;
+  }
+  // 한 장에 이만큼 바뀌면 처음부터 끝까지를 한 번에 올린다.
+  let low = start, high = start + count;
+  for (let i = 0; i < list.length; i++) { low = Math.min(low, list[i].start); high = Math.max(high, list[i].start + list[i].count); }
+  list.length = 1;
+  list[0].start = low; list[0].count = high - low;
+}
+
 export function gpuArrays(gl) {
   const awake = new Set();
   let tick = 0, reads = 0, readBytes = 0;

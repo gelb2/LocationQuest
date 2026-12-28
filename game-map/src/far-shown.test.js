@@ -27,7 +27,7 @@ test('땅에서 볼 때는 카메라 둘레의 원까지 조각이, 그 밖은 �
 });
 
 test('지도는 전투의 그리는 끝과 원을 조건표에서 읽어 땅, 상자, 한강, 가리개에 한 번에 준다', () => {
-  assert.match(world, /const rules = fighting \? fought : explored, end = reachAt\(target, Boolean\(far\), rules\.reach\)/);
+  assert.match(world, /const rules = fighting \? fought : explored, end = reachAt\(target, above && !far, rules\.reach\)/);
   assert.match(world, /standReach\(rules, \{ far, above, end \}\)/);
   assert.match(world, /setRing\(camera, ringWidth\(ring, camera\.position\.y - target\.y\), drawn\)/);
   assert.match(world, /hiders\.choose\(camera, tiles\.values\(\), whole, /, '원 밖에 선 상자는 벽 뒤를 가리지 못한다');

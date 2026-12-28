@@ -76,7 +76,7 @@ const none = Infinity, wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { 
  * `absent` 는 그 화면에 원래 없는 종류다. 그 화면에 그려지면 에러이고, `absent` 가 아닌데 그려지지 않으면 그것도 에러다. */
 function kindsOf(battle, touch, reach) {
   const unit = { lod: { px: [541, 181] }, impostor: { px: 79 }, end: { m: 560 }, unit: '한 기' };
-  const wall = { ...wallPixels, end: { m: reach.open }, unit: '32m 칸' };
+  const wall = { ...wallPixels, end: battle ? { m: reach.open } : { m: reach.open, above: reach.openAbove }, unit: '32m 칸' };
   const car = { lod: { px: [50] }, impostor: { px: 24 }, end: { m: battle ? 250 : 280 }, unit: '64m 칸' };
   const lamp = { lod: { m: [84] }, impostor: { m: 130 }, end: { m: 224 }, unit: '64m 칸' };
   const bridge = { lod: { m: [84] }, impostor: { m: 150 }, end: battle ? { m: reach.draw } : { m: reach.draw, above: 1600 }, unit: '구간' };

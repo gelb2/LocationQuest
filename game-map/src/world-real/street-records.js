@@ -9,6 +9,7 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { along, besideCut, closed, evenly, mouthDeep, mouthFloor, tunnelMouths, tubeSides } from '../mapped/tunnel-mouths.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
+import { plainLand } from './plain-land.js';
 import { halfSteps } from './small-attributes.js';
 import { drain } from './steps.js';
 import { clearGlass, panes } from './scenery.js';
@@ -485,15 +486,18 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
   const weathered = concrete.clone();
   weathered.color.multiplyScalar(.5);
   weathered.vertexColors = true;
+  plainLand(weathered);
   const stone = addBatch(group, painted, weathered, { cast: true });
   if (stone) {
     stone.name = 'Street records';
+    // 원 밖은 먼 땅이 맡는다(stand-ring.js).
+    stone.userData.ringed = true;
     yield;
     stone.geometry.setAttribute('uv', yield* halfSteps(stone.geometry.attributes.uv.array, 2));
     yield;
   }
   const soil = addBatch(group, earth, land, { cast: true });
-  if (soil) soil.name = 'Tunnel earth';
+  if (soil) { soil.name = 'Tunnel earth'; soil.userData.ringed = true; }
   if (parts.index.length) {
     const mesh = new THREE.Mesh(parts.build(), partsMaterial('Tunnel steel', detail, [0, -1000, 0]));
     mesh.name = 'Tunnel steel';

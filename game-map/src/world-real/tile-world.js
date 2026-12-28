@@ -225,7 +225,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     seoulCity ? import('./viaduct-files.js') : undefined,
   ]);
   const settings = await settingLoad, battle = await guest;
-  const cover = battle && cameraOcclusion(mats.bridge, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
+  const cover = battle && cameraOcclusion(mats.foundation, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
   if (cover) lifetime.defer(cover.dispose);
   // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
   if (mats.finishes) useFinishes(mats.finishes);
@@ -757,8 +757,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!skyline) return;
       group.add(skyline);
       tile.skyline = skyline;
-      // 원근 카메라에서는 그림자를 옥상 물건이 드리우므로 상자는 그림자를 던지지 않는다. 전투에서는 옥상 물건의 끝(draw-rules.js) 밖에 아무것도 세우지 않는다.
-      tile.tick.push((_, camera, tank) => { skyline.visible = camera.isPerspectiveCamera ? !tank : camera.zoom <= 2; skyline.castShadow = !camera.isPerspectiveCamera; });
+      // 원근 카메라에서는 그림자를 옥상 물건이 드리우므로 상자는 그림자를 던지지 않는다. 땅에서 볼 때와 전투에서는 옥상 물건의 끝(draw-rules.js) 밖에 아무것도 세우지 않는다.
+      tile.tick.push((_, camera, tank) => { skyline.visible = camera.isPerspectiveCamera ? !tank && camera.userData.mapAerial === true : camera.zoom <= 2; skyline.castShadow = !camera.isPerspectiveCamera; });
     });
     // The first near pass contains the summit pavilion and the plaza. They
     // must be present on arrival even when the eye is above the street range.
@@ -1052,11 +1052,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }, requestTile, performance.now(), fighting ? 1 : undefined);
   }
 
-  /** 안개가 다 덮는 끝: 보는 곳 둘레에 조각이 다 선 데까지이고 `reach.far` 와 `reach.longest` 사이다(shared/draw-rules.js). 전투에서는 둘이 같다.
-   * Once the far ground has come it stands in for the tiles near the aim that are still being built, so they do not shorten it. */
-  function reachAt(target, covered, { far: shortest, longest }) {
-    let end = longest;
-    if (end > shortest) for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built' && !(covered && away < reachNow)) end = Math.min(end, away);
+  /** 안개가 다 덮는 끝. 땅에서 볼 때와, 먼 땅이 와서 조각 밖을 메우는 동안에는 `reach.far` 다(shared/draw-rules.js).
+   * 먼 땅이 아직 없는데 위에서 볼 때(`bare`)만 보는 곳 둘레에 조각이 다 선 데까지 늘어나고 `reach.longest` 를 넘지 않는다. */
+  function reachAt(target, bare, { far: shortest, longest }) {
+    let end = bare ? longest : shortest;
+    if (end > shortest) for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built') end = Math.min(end, away);
     return Math.max(shortest, end);
   }
 
@@ -1473,7 +1473,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!board) {
         // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the walls and the ground of the tiles stand inside a ring
         // around the camera, the boxes and the far ground stand past it, and the air hides everything past the end.
-        const rules = fighting ? fought : explored, end = reachAt(target, Boolean(far), rules.reach), { cells, corner } = builtCells(target), { drawn, ring } = standReach(rules, { far, above, end });
+        const rules = fighting ? fought : explored, end = reachAt(target, above && !far, rules.reach), { cells, corner } = builtCells(target), { drawn, ring } = standReach(rules, { far, above, end });
         // On the ground the ridges past the end stand above the haze as they do in a photograph.
         if (far === undefined) fetchFar();
         else if (farLoads.due) {

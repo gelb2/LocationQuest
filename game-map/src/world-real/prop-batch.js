@@ -96,7 +96,7 @@ export function makePropBatch({ rules, models, casters, tints, name, picture, wi
       }
     }
     if (started) clock = next;
-    drawn.finish(time, battle);
+    drawn.finish(time);
     group.visible = true;
   }
 

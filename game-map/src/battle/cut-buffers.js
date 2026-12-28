@@ -1,6 +1,6 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
-// 절단 조각 칸의 속성을 GPU 에만 둔다. 채울 때는 형식마다 하나인 작업 배열에 적어 그 자리에서 올린다.
-// 칸마다 배열을 따로 들면 1,164칸이 GPU 와 같은 63MB를 페이지에 한 벌 더 쥔다.
+// 절단 조각의 속성을 GPU 에만 둔다. 조각의 종류마다 버퍼 하나를 두고, 칸은 그 안의 정해진 구간을 쓴다. 채울 때는 형식마다 하나인 작업 배열에 적어 그 구간만 올린다.
+// 배열을 따로 들면 1,164칸이 GPU 와 같은 63MB를 페이지에 한 벌 더 쥔다.
 import { GLBufferAttribute } from 'three';
 
 /** `longest` 는 가장 큰 칸의 꼭짓점 수. */
@@ -31,17 +31,26 @@ export function cutBuffers(gl, longest) {
       held.push(attribute);
       return attribute;
     },
-    /** 작업 배열의 앞 `length` 개를 올린다. */
-    send(attribute, length) {
-      if (!open) return;
-      gl.bindBuffer(gl.ARRAY_BUFFER, attribute.buffer);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, attribute.bench, 0, length);
+    /** 바뀌지 않는 번호표(Uint16). 한 번 올리고 배열은 놓는다. */
+    numbers(array) {
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(gl.ARRAY_BUFFER, array, gl.STATIC_DRAW);
+      const attribute = new GLBufferAttribute(buffer, gl.UNSIGNED_SHORT, 1, array.BYTES_PER_ELEMENT, array.length);
+      held.push(attribute);
+      return attribute;
     },
-    /** 이미 칸의 형식으로 적힌 `bytes` 의 `from` 부터 `size` 바이트를 그대로 올린다. */
-    place(attribute, bytes, from, size) {
+    /** 작업 배열의 앞 `length` 개를 버퍼의 `at` 번째 값부터 올린다. */
+    send(attribute, length, at = 0) {
       if (!open) return;
       gl.bindBuffer(gl.ARRAY_BUFFER, attribute.buffer);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, bytes, from, size);
+      gl.bufferSubData(gl.ARRAY_BUFFER, at * attribute.elementSize, attribute.bench, 0, length);
+    },
+    /** 이미 칸의 형식으로 적힌 `bytes` 의 `from` 부터 `size` 바이트를 버퍼의 `at` 번째 값부터 그대로 올린다. */
+    place(attribute, bytes, from, size, at = 0) {
+      if (!open) return;
+      gl.bindBuffer(gl.ARRAY_BUFFER, attribute.buffer);
+      gl.bufferSubData(gl.ARRAY_BUFFER, at * attribute.elementSize, bytes, from, size);
     },
   };
 }

@@ -25,7 +25,7 @@ function emptyBatch() {
 export function buildingTiers(mats, trims, cover) {
   /** 윤곽을 채운 바닥판을 작업 자리에 만든다. `half` 가 있으면 그쪽만 남긴다. */
   function slab(work, local, height, spacing, half) {
-    const source = quiet(() => { const batch = emptyBatch(); batch.floor(local, height, spacing); return cutSource(batch, mats.bridge); });
+    const source = quiet(() => { const batch = emptyBatch(); batch.floor(local, height, spacing); return cutSource(batch, mats.foundation); });
     const made = soup(source, undefined, undefined, work);
     if (!half) return made;
     halfOnly[0] = half;

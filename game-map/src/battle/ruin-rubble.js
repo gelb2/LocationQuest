@@ -162,8 +162,8 @@ export function ruinRubble(mats, paint, inReach) {
     if (!cleared) return;
     for (let i = scraps.length - 1; i >= 0; i--) if (cleared.has(clearedKey(points[i * 5], points[i * 5 + 2]))) groundParts.erase(data, i);
     for (const wall of cuts) {
-      const at = wall.geometry.attributes.position;
-      for (let i = 0; i < wall.geometry.drawRange.count; i += 6) { const k = i * 3; if (!cleared.has(clearedKey(at.array[k] + b.x, at.array[k + 2] + b.z))) continue; for (let c = 0; c < 6; c++) { at.array[k + c * 3] = at.array[k]; at.array[k + c * 3 + 1] = -1e4; at.array[k + c * 3 + 2] = at.array[k + 2]; } }
+      const at = wall.geometry.attributes.position, { start = 0, count } = wall.geometry.drawRange;
+      for (let i = 0; i < count; i += 6) { const k = (start + i) * 3; if (!cleared.has(clearedKey(at.array[k] + b.x, at.array[k + 2] + b.z))) continue; for (let c = 0; c < 6; c++) { at.array[k + c * 3] = at.array[k]; at.array[k + c * 3 + 1] = -1e4; at.array[k + c * 3 + 2] = at.array[k + 2]; } }
     }
   }
   /**

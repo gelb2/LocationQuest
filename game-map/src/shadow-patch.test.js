@@ -3,9 +3,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BoxGeometry, DepthTexture, DirectionalLight, DoubleSide, Group, InstancedMesh, LessEqualCompare, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene, UnsignedShortType, WebGLRenderTarget } from 'three';
 import { apart, softRenderer } from '../../verification/shadow-patch/soft-depth.mjs';
+import { groups, poseTable } from './battle/cut-batch.js';
+import { bindPiece, mountPieces, piece, stockPieces } from './battle/cut.js';
 import { enroll, spanBox } from './battle/ruin-merged.js';
 import { emptyBox, shadowPatches } from './battle/shadow-patch.js';
 import { unitShadows } from './battle/shadow.js';
+import { flatWhileDrawing } from './battle/shown.js';
+import { sceneLifetime } from './webgl-resources.js';
 import { GeometryBatch, ownership } from './world-real/geometry.js';
 import { depthOnly } from './world-real/depth-target.js';
 import { spanSender } from './world-real/part-spans.js';
@@ -90,7 +94,7 @@ test('제 자리의 그림자가 그사이 지워졌는지 되짚는다', () => 
 
 /** 상자 건물과 나무판, 멈춘 잔해, 달리는 전차가 선 작은 거리. 실제 그림자 패스와 전투의 덧그리기를 소프트웨어 렌더러로 돌린다. */
 function street(position) {
-  const { renderer, depthOf } = softRenderer(), size = 512, sun = sunAt(position, size), world = new Scene(), units = new Group(), camera = new PerspectiveCamera(44, 2, .8, 4000);
+  const { renderer, depthOf } = softRenderer({ poseTable: () => poseTable }), size = 512, sun = sunAt(position, size), world = new Scene(), units = new Group(), camera = new PerspectiveCamera(44, 2, .8, 4000);
   sun.shadow.map = new WebGLRenderTarget(size, size);
   sun.shadow.map.depthTexture = Object.assign(new DepthTexture(size, size, UnsignedShortType), { compareFunction: LessEqualCompare });
   depthOnly(renderer, sun.shadow.map);
@@ -117,7 +121,7 @@ function street(position) {
   shadows.rest(rubble);
   renderer.shadowMap.needsUpdate = true;
   frame();
-  return { renderer, shadows, houses, trees, rubble, tank, frame, whole() { renderer.shadowMap.needsUpdate = true; return frame(); } };
+  return { renderer, units, brick, shadows, houses, trees, rubble, tank, frame, whole() { renderer.shadowMap.needsUpdate = true; return frame(); } };
 }
 const boxOf = ({ geometry, position: { x, y, z } }) => { geometry.computeBoundingBox(); const { min, max } = geometry.boundingBox; return [min.x + x, min.y + y, min.z + z, max.x + x, max.y + y, max.z + z]; };
 
@@ -148,6 +152,45 @@ test('네모를 다시 그리는 장에도 네모 밖의 전차 그림자가 옛
   const turns = shadows.turns, after = frame();
   assert.equal(shadows.turns, turns + 1);
   assert.equal(apart(after, whole(), 0), 0);
+});
+
+test('묶은 조각의 그림자는 표에 적힌 자리에 지고, 표의 자리나 칸 번호가 어긋나면 달라진다', t => {
+  const { units, brick, frame } = street([120, 380, 90]), list = flatWhileDrawing(units), lifetime = sceneLifetime(), box = new BoxGeometry(9, 3, 6).toNonIndexed(), { position, normal, uv } = box.attributes;
+  /** 한 장. `spoil` 은 자리를 표에 적은 뒤, 그리기 앞에서 부른다. */
+  const shot = spoil => { list.begin(); try { spoil?.(); return frame(); } finally { list.end(); } };
+  t.after(() => lifetime.close());
+  stockPieces();
+  mountPieces(units, lifetime, brick, () => {}, [[[brick], groups.ruin, ['wall', 'plain']]]);
+  const bare = shot(), part = { count: position.count, position: position.array, normal: normal.array, uv: uv.array };
+  // 집보다 높이 뜬 조각 셋. 벽 둘은 칸 번호가 이웃하고, 셋째는 첫 칸 번호가 0이 아닌 종류다.
+  const cuts = [['wall', -14, 52, 6], ['wall', 9, 57, -11], ['plain', 21, 49, 17]].map(([kind, ...at], i) => {
+    const carrier = new Group(), mesh = piece(part, brick, [0, 0, 0], true, kind);
+    carrier.position.set(...at); carrier.rotation.set(.3 + i, .7 * i, .2); units.add(carrier);
+    bindPiece(mesh, carrier, {});
+    return { mesh, carrier };
+  });
+  const packed = shot();
+  assert.ok(cuts.every(({ mesh }) => mesh.grouped), '셋 모두 묶음이 그린다');
+  assert.ok(apart(bare, packed) > 300, '조각의 그림자가 진다');
+  // 같은 도형을 같은 자리에 하나씩 세운 것과 견준다. 표를 거치지 않으므로 표를 잘못 읽으면 여기서 달라진다.
+  const alone = cuts.map(({ mesh, carrier }) => { const own = new Mesh(box, brick); mesh.visible = false; own.applyMatrix4(carrier.matrixWorld); own.layers.set(castLayer); units.add(own); return own; });
+  const single = shot(), away = map => apart(map, single);
+  assert.ok(away(bare) > 300);
+  assert.ok(away(packed) <= 4, `묶은 것과 하나씩 세운 것이 ${away(packed)}텍셀 다르다`);
+  for (const own of alone) own.visible = false;
+  for (const { mesh } of cuts) mesh.visible = true;
+  for (const { mesh: { geometry: { userData: { kind }, drawRange: { start } } }, carrier } of cuts) {
+    const shade = units.children.find(({ sheaves, geometry, userData }) => sheaves && userData.shadowOnly && geometry.userData.kind === kind), { spans } = shade.geometry.userData, line = spans.start.indexOf(start);
+    // 표에 3m 옆의 자리가 적힌 것. 어긋난 자리도 게임의 함수로 적는다.
+    const shader = { uniforms: {}, vertexShader: 'void main() {' }, moved = poseTable(1), matrix = carrier.matrixWorld.clone();
+    matrix.elements[12] += 3; moved.write(0, matrix.elements);
+    shade.material.onBeforeCompile(shader);
+    assert.ok(away(shot(() => shader.uniforms.piecePose.value.image.data.set(moved.data, (spans.first + line) * moved.data.length))) > 50, `${kind}: 표의 자리가 어긋난 것을 잡지 못한다`);
+    // 이웃한 칸의 자리를 읽은 것.
+    assert.ok(away(shot(() => { spans.first++; })) > 50, `${kind}: 칸 번호가 어긋난 것을 잡지 못한다`);
+    spans.first--;
+    assert.ok(away(shot()) <= 4, '되돌리면 다시 같다');
+  }
 });
 
 test('묶음은 주인마다의 상자를 적어 두어, 좌표를 GPU에만 둔 뒤에도 그 건물의 자리를 안다', () => {

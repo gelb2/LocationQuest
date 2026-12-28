@@ -16,7 +16,7 @@ const handed = new Set(['facade', 'roof', 'tile', 'foundation', 'lanes', 'laneWh
 /** A building mesh from the worker's arrays, with the material its key names. */
 function shellMesh(shell, mats) {
   const { key } = shell;
-  const [kind, number] = key.split(' '), material = kind === 'facade' ? mats.facades[number] : { roof: mats.roof, tile: mats.roofTile, foundation: mats.bridge }[kind] ?? mats[kind];
+  const [kind, number] = key.split(' '), material = kind === 'facade' ? mats.facades[number] : { roof: mats.roof, tile: mats.roofTile }[kind] ?? mats[kind];
   const mesh = meshFromShell(shell, material);
   // 원 밖은 먼 상자와 먼 땅이 맡는다(stand-ring.js).
   Object.assign(mesh.userData, { part: kind, ringed: handed.has(kind) });
@@ -35,7 +35,7 @@ function* wallSteps(group, tile, { shapes, mats, replaced }) {
     const raised = pilotisItems(data.structures.buildings);
     yield* buildingSteps(group, raised, mats, replaced, terrainAt);
     yield* pilotisSteps(group, raised, mats.roofTile, { ground: terrainAt });
-    yield* foundationSteps(group, raised, terrainAt, mats.bridge, replaced);
+    yield* foundationSteps(group, raised, terrainAt, mats.foundation, replaced);
   }
 }
 

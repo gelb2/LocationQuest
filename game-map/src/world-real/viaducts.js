@@ -210,8 +210,11 @@ export function* viaductSteps(group, data, ground, mats) {
     geometry.userData.spans = yield* cellSpanSteps(geometry);
   }
   add(parapets, mats.span, 'Rail parapets');
-  add(white, mats.laneWhite, 'Road lanes on viaducts');
-  add(yellow, mats.laneYellow, 'Road middle lines on viaducts');
+  // 줄은 땅의 줄과 같은 거리까지만 그린다(stand-ring.js). 그 밖에서는 줄 하나가 한 화소보다 가늘다.
+  for (const [batch, paint, name] of [[white, mats.laneWhite, 'Road lanes on viaducts'], [yellow, mats.laneYellow, 'Road middle lines on viaducts']]) {
+    const lines = add(batch, paint, name);
+    if (lines) lines.userData.ringed = true;
+  }
   // Handrails cannot be made out from far away: the name puts them in the small parts drawn around a close camera.
   add(metal, mats.spanMetal, 'Viaduct rails', { cast: true });
 }

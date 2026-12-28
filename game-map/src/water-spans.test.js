@@ -85,4 +85,7 @@ test('물이 두 자리를 섞어 읽는 것을 그만두는 거리는 조건표
   assert.match(text, /step\(plainFrom, distance\(point, cameraPosition\)\)/);
   // 4.1m 물비늘은 어느 거리에서나 두 자리를 섞는다.
   assert.match(text, /at \/ 71\., 2\.\)\.r, 0\.\)/);
+  // 여울도 물가도 아닌 화소와 한 화소가 50cm 를 넘는 자리는 0이 될 그림을 읽지 않는다.
+  assert.match(text, /if \(broken > \.04 \|\| lap > -\.2 && lap < \.7\)/);
+  assert.match(text, /if \(perPixel < \.5\) net = textureGrad/);
 });

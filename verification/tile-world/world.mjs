@@ -63,7 +63,7 @@ const texture = name => Object.assign(new THREE.DataTexture(new Uint8Array(4), 1
 const material = () => new THREE.MeshBasicMaterial();
 /** 해는 두 층의 물체로 그림자를 만든다. */
 function sunLight() { const sun = new THREE.DirectionalLight(); sun.shadow.camera.layers.enable(3); return sun; }
-export const mats = () => ({ facades: [material()], roofs: [material()], roofTiles: [material()], roof: material(), roofTile: material(), bridge: material(), deck: material(),
+export const mats = () => ({ facades: [material()], roofs: [material()], roofTiles: [material()], roof: material(), roofTile: material(), bridge: material(), foundation: material(), deck: material(),
   laneWhite: material(), laneYellow: material(), lanes: material(), gardenWall: material(), detail: undefined, finishes: undefined, riverbed: undefined, groundOptions: {} });
 
 const data = id => ({ id, manifest: { anchor: [0, 0], shots: [] }, elevation: { waterY: 0 }, surface: { water: stands.stream === id ? [{ role: 'stream', sourceId: '개울', ring: [[0, 0], [9, 0], [9, 9], [0, 9]], rings: [] }] : [], green: [] }, structures: { buildings: stands.house === id ? [{ id: '집', sourceId: '집', point: [4, 4], ring: [[0, 0], [9, 0], [9, 9]] }] : [] }, vegetation: { trees: [] },
