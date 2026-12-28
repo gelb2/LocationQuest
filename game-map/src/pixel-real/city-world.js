@@ -2,7 +2,7 @@
 // 3D 지도와 같은 960m 땅 조각들을 2D 그림이 읽는 장면 하나로 잇는다. DOM을 부르지 않는다.
 import { boxOf } from '../mapped/area-index.js';
 import { withBridges } from '../mapped/bridge-grade.js';
-import { applyBuildingSettings } from '../mapped/building-settings.js';
+import { applyBuildingSettings, markRidges } from '../mapped/building-settings.js';
 import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
 import { tileManifest, tileScene } from '../mapped/load-tiles.js';
 import { withRoadPaving } from '../mapped/road-paving.js';
@@ -34,13 +34,16 @@ function cityData(index, id, layers, { seoul, records, entries, landmarks }) {
   withLanePaving(data, lanePavingOf(id));
   landmarks?.prepare(data, index.grid);
   applyBuildingSettings(data, entries);
+  if (entries && Object.keys(entries).length) markRidges(data);
   return data;
 }
 
 /** 조각 하나를 그릴 수 있게 만드는 일을 나눠 한다. `landmarks`(landmarks.js)를 주면 3D와 같은 모형의 명소와, 다리와 터널 앞에서 오르내리는 땅을 함께 놓는다.
  * `parts(건물들)` 은 전용 모형을 받는 약속이다. 내놓은 약속은 부른 쪽이 기다렸다가 결과를 돌려준다. */
-export function* cityTileSteps(index, frame, id, layers, { seoul = false, records = {}, entries, landmarks, parts } = {}) {
-  const data = cityData(index, id, layers, { seoul, records, entries, landmarks }), shift = frame.middle(id), [dx, dz] = shift, land = landmarks?.ground(data);
+export function* cityTileSteps(index, frame, id, layers, { seoul = false, records = {}, entries, landmarks, parts, streets } = {}) {
+  const data = cityData(index, id, layers, { seoul, records, entries, landmarks });
+  streets?.(id, data.mobility.roads);
+  const shift = frame.middle(id), [dx, dz] = shift, land = landmarks ? yield* landmarks.ground(data, seoul) : undefined;
   const river = (x, z) => frame.level(x + dx, z + dz) ?? data.elevation.waterY, han = seoul ? x => hanWaterY(frame.easting(x + dx)) : river;
   // 이웃 조각의 것이 이 조각으로 넘어온 자리. 모양은 주인 조각의 것만 그린다.
   const links = Object.values(data.edge ?? {}).flat().filter(item => item.ring && item.point).map(item => {
@@ -146,6 +149,6 @@ export function cityWorld(index, frame, loaded, ownerOf = () => undefined) {
       });
       return hold(ids).flatMap(({ world }) => world.solids(view));
     },
-    ...Object.fromEntries(['buildings', 'buildingsAt', 'bridges', 'decks', 'middles', 'rails', 'fences', 'trees', 'cars', 'bays', 'spots', 'posts'].map(kind => [kind, all(kind)])),
+    ...Object.fromEntries(['buildings', 'buildingsAt', 'bridges', 'decks', 'middles', 'markings', 'rails', 'fences', 'trees', 'cars', 'bays', 'spots', 'posts'].map(kind => [kind, all(kind)])),
   };
 }

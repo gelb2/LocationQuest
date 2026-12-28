@@ -66,7 +66,8 @@ Object.defineProperty(late, 'camShake', { get: () => camShake, set: v => { camSh
 // 플립북(Flipbook) 스프라이트 시트 및 전용 GLSL 셰이더 기반으로 고도화할 것. 현재는 프리뷰용 임시 파티클 구현.
 const MAX_VFX_PARTICLES = 260;
 // 6연장 로켓의 발사 연기와 공중폭발은 자기 칸을 쓴다. 다섯 문이 쉬지 않고 쏴도 다른 무기의 연기와 불꽃이 먼저 사라지지 않는다.
-// 한 발이 열한 장(발사 연기 2, 폭발 9)이고 다섯 문이 1초에 35발을 쏜다. 60초를 쏘아 함께 보인 수의 가장 큰 값보다 크게 잡는다.
+// 꼬리는 남는 칸만 쓴다. 발사 연기와 폭발을 위해 오래 남는 연기부터 줄인다.
+const tailSmokeReserve = 185, tailFlameReserve = 112;
 const MAX_ROCKET_PARTICLES = 360;
 const CASINGS_PER_BATCH = 256; // 지도에서 재질과 그림자별로 예약한 수
 const MAX_FLAME_STREAMS = 64; // 사거리 끝까지 0.6초 / 간격 0.052초면 한 문에 12줄기, 다섯 문에 60줄기
@@ -224,16 +225,18 @@ export function releaseFireAt(index) {
   fire[owner].fires.release(fire);
 }
 
-export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, grav = 0, additive = false, opacity = 0.78, useCloud = false, rotVel = 0, peakSize = null, peakT = 0.28, delay = 0, wind = null, colorEnd = null, rocket = false }) {
+export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, grav = 0, additive = false, opacity = 0.78, useCloud = false, rotVel = 0, peakSize = null, peakT = 0.28, delay = 0, wind = null, colorEnd = null, rocket = false, rocketTrail = false }) {
   if (field.smokeless) return;
   const map = useCloud ? cloudTex : softTex, alpha = delay > 0 ? 0 : opacity;
-  const p = (rocket ? session.rockets : session.particles).dequeue(), sp = p.sp;
+  const pool = rocket || rocketTrail ? session.rockets : session.particles;
+  if (rocketTrail && pool.items.length - pool.active <= (useCloud ? tailSmokeReserve : tailFlameReserve)) return;
+  const p = pool.dequeue(), sp = p.sp;
   if (session.layer) {
     session.layer.start(sp, map, color, alpha, additive);
     sp.vel = p.vel; // 지도는 불꽃을 날아가는 쪽으로 뾰족하게 그린다
   } else {
     // 기존 개별 Sprite와 SpriteMaterial의 UUID가 각각 소비하던 난수 네 번을 지킨다.
-    if (field.seeded) for (let i = 0; i < 8; i++) Math.random();
+    if (field.seeded && !rocketTrail) for (let i = 0; i < 8; i++) Math.random();
     sp.material.map = map;
     sp.material.color.set(color);
     sp.material.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
@@ -244,7 +247,7 @@ export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, 
   p.wind = wind ? p.drift.copy(wind) : null;
   p.colorStart = colorEnd !== null ? p.from.set(color) : null;
   p.colorEnd = colorEnd !== null ? p.to.set(colorEnd) : null;
-  if (useCloud) sp.material.rotation = Math.random() * Math.PI * 2;
+  if (useCloud) sp.material.rotation = rocketTrail ? Math.atan2(vel.z, vel.x) : Math.random() * Math.PI * 2;
   sp.position.copy(pos);
   sp.scale.setScalar(size0);
   sp.visible = delay <= 0;

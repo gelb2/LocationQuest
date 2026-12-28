@@ -11,6 +11,40 @@ mod validation;
 // 앞 이름으로 깐 앱의 번들 ID. 그 저장 폴더는 읽기만 한다.
 const FORMER: &str = "com.gelb2.locationquest";
 
+#[cfg(target_os = "macos")]
+pub(crate) fn source_reader(window: &WebviewWindow, command: crate::reader::Command) -> i32 {
+    crate::reader::apple(window, command)
+}
+
+#[cfg(target_os = "windows")]
+pub(crate) fn source_reader(_: &WebviewWindow, command: crate::reader::Command) -> i32 {
+    use std::ffi::c_void;
+
+    #[link(name = "shell32")]
+    extern "system" {
+        fn ShellExecuteW(window: *mut c_void, verb: *const u16, file: *const u16,
+            parameters: *const u16, directory: *const u16, show: i32) -> *mut c_void;
+    }
+
+    let address = match command.operation.as_str() {
+        "external" => match &command.original { Some(url) => url.as_str(), None => return 0 },
+        "line" => &command.share,
+        _ => return 0,
+    };
+    let wide = address.encode_utf16().chain([0]).collect::<Vec<_>>();
+    // Pass the verified URL to the system browser association as a single argument.
+    let opened = unsafe {
+        ShellExecuteW(std::ptr::null_mut(), std::ptr::null(), wide.as_ptr(),
+            std::ptr::null(), std::ptr::null(), 1)
+    };
+    i32::from(opened as usize > 32)
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+pub(crate) fn source_reader(_: &WebviewWindow, _: crate::reader::Command) -> i32 {
+    0
+}
+
 pub fn builder(builder: Builder<Wry>) -> Builder<Wry> {
     builder
 }

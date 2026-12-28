@@ -90,7 +90,7 @@ test('빌드에 없는 파일과 링크를 받지 않는다', t => {
 test('앱의 파일이 바뀌거나 빠지거나 더 있으면 찾는다', t => {
   const root = project(t), out = join(root, 'app'), files = chosen(root, false);
   place(files, texts, out);
-  assert.deepEqual(JSON.parse(texts.get('seoul-events/map.json')), { events: [], places: [] });
+  assert.equal(texts.has('seoul-events/map.json'), false, '방문자 응답이 공개 지도 파일을 덮지 않는다');
   assert.deepEqual(JSON.parse(texts.get('api/building-edits.json')), editsOf('seoul'));
   assert.deepEqual(JSON.parse(texts.get('api/building-edits-gwangju.json')), editsOf('gwangju'));
   const before = differences(files, texts, out);

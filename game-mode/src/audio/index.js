@@ -326,6 +326,10 @@ class GameAudio extends HeavyTankAudio {
       }
     } else if (this._passes.delete(pass)) cancelQuiet(pass);
   }
+  /** 같은 미사일 소리를 쓰되 여섯 발의 잔향은 부포 자리에서만 겹친다. */
+  playMlrsShot(at) {
+    if (!this._file('MissileLaunch', { at, as: 'MlrsShot', voices: 6, priority: 1, gain: .27, bus: this.mainGun })) super.playMissileLaunch('MlrsShot');
+  }
   playMissileLaunch(at) { if (!this._file('MissileLaunch', { at })) super.playMissileLaunch(); }
   playHatchSound(isOpen = true) { if (!this._file(isOpen ? 'HatchSound_open' : 'HatchSound_close')) super.playHatchSound(isOpen); }
   // 차 밟기, 건물 조각, 건물 붕괴는 합성음으로 대신하지 않는다(울리는 음이 있다).

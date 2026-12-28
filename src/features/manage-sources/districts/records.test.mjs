@@ -90,5 +90,5 @@ test('장소의 자리를 주소록에서 찾고, 넓은 땅은 이름까지 맞
 test('지도 파일의 장소는 없는 언어를 영어로 채우고, 모르는 여는 시간과 자리 모르는 곳은 뺀다', () => {
   const files = build({ events: [event()], places: [place({ at: [37.58, 126.97] }), place({ id: 'sight-2' })], memory: {}, day: '2026-12-27', received: '2026-12-27', origin: 'https://example.test' }), map = JSON.parse(files.get('/seoul-events/map.json'));
   assert.equal(map.events[0].kind, 'exhibition');
-  assert.deepEqual(map.places, [{ id: 'sight-1', kind: 'sight', name: { ko: '궁', en: 'Palace', ja: '宮', de: 'Palace' }, at: [37.58, 126.97], hours: { ko: '09:00~18:00', en: '09:00~18:00', ja: '09:00~18:00', de: '09:00~18:00' }, link: { ko: 'https://example.org/p', en: 'https://example.org/p', ja: 'https://example.org/p', de: 'https://example.org/p' } }]);
+  assert.deepEqual(map.places, [{ id: 'sight-1', district: 'jongno', kind: 'sight', name: { ko: '궁', en: 'Palace', ja: '宮', de: 'Palace' }, at: [37.58, 126.97], hours: { ko: '09:00~18:00', en: '09:00~18:00', ja: '09:00~18:00', de: '09:00~18:00' }, link: { ko: 'https://example.org/p', en: 'https://example.org/p', ja: 'https://example.org/p', de: 'https://example.org/p' } }]);
 });

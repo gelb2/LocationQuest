@@ -1,0 +1,44 @@
+[
+  {
+    "id": "seoul-sky-example",
+    "city": "seoul",
+    "slot": "plane-banner",
+    "modes": ["explore", "battle"],
+    "approval": "approved",
+    "starts": "2027-01-01",
+    "ends": "2027-01-08",
+    "creative": {"id": "mock-city-fair-banner", "format": "banner", "width": 2048, "height": 683}
+  },
+  {
+    "id": "seoul-wall-example",
+    "city": "seoul",
+    "slot": "-19_0/wall-screen/0",
+    "fingerprint": {"source": "screen/58", "at": [332.11, 26.81, 195.7], "facing": -2.3876, "slope": 0, "size": [11.5, 6.5], "building": "gis_buildings/11440000022860:0"},
+    "modes": ["explore"],
+    "approval": "approved",
+    "starts": "2027-01-02",
+    "ends": "2027-01-06",
+    "creative": {"id": "mock-book-fair-screen", "format": "screen", "width": 1920, "height": 1080}
+  },
+  {
+    "id": "seoul-roof-example",
+    "city": "seoul",
+    "slot": "-10_6/roof-board/1",
+    "fingerprint": {"source": "permit/15124236/15", "at": [-212.6, 44.21, -172.87], "facing": -1.1667, "slope": 0, "size": [16, 8], "building": "gis_buildings/11650000012780:0"},
+    "modes": ["battle"],
+    "approval": "approved",
+    "starts": "2027-01-03",
+    "ends": "2027-01-08",
+    "creative": {"id": "mock-museum-board", "format": "board", "width": 2048, "height": 1024}
+  },
+  {
+    "id": "gwangju-sky-example",
+    "city": "gwangju",
+    "slot": "plane-banner",
+    "modes": ["explore", "battle"],
+    "approval": "revoked",
+    "starts": "2027-01-01",
+    "ends": "2027-01-08",
+    "creative": {"id": "mock-gwangju-fair-banner", "format": "banner", "width": 2048, "height": 683}
+  }
+]

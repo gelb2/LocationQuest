@@ -82,6 +82,25 @@ Added on 2026-12-12. The test injects code into a local map build and leaves pro
 
 The [injection code](../../../research/billboard-ad-poc/map-probe.js) creates the billboard with an object constructor from the map bundle. It counts visible billboard pixels by comparing them with the depth buffer the map has already rendered. The map discards its CPU-side vertex arrays after uploading them to the GPU, so raycasting cannot measure occlusion.
 
+## Local Fixed-Term Sponsorship Preview
+
+Run from the repository root to see placements, modes, creative IDs, approval dates, and days for Seoul and Gyeonggi Gwangju. The preview selects the eligible creative. Whether a banner appears depends on the game camera and existing visibility rules. [Fixed-term sponsorship rules](../../SKY-ADS-CANON.en.md#fixed-term-sponsorship-trial) · [Fly Pieter case study](../../records/BILLBOARD-ADS-FLY-PIETER-20261229.en.md)
+
+```sh
+node research/billboard-ad-poc/sponsor-preview.mjs 2027-01-03
+node --test research/billboard-ad-poc/sponsor-schedule.test.mjs
+```
+
+The preview loads the game's format helper through its existing `three` dependency. Copy the [sample campaign file](../../../research/billboard-ad-poc/sponsor-example.json), change the dates, modes, approval state, or creative, and pass the new JSON path as the second argument. The default date is 2027-01-03. On the end date the preview shows demo art or the next approved creative. Seoul's ground placements show the demo creative assigned by the game. The aerial fallback lists the existing rotation.
+
+`--inventory` counts the full Seoul ground file by media kind and format and reports the eligible screen and billboard counts separately. Copy the `slot` and `fingerprint` fields from `--fingerprint` into the approval JSON. Pass that file as the final argument to `--site` to preview both modes. A missing or changed fingerprint falls back to the current placement’s demo art. Wrapped screens and incompatible formats are excluded from direct assignment.
+
+```sh
+node research/billboard-ad-poc/sponsor-preview.mjs --inventory
+node research/billboard-ad-poc/sponsor-preview.mjs --fingerprint -19_0/wall-screen/1
+node research/billboard-ad-poc/sponsor-preview.mjs --site -19_0/wall-screen/1 2027-01-03 data.json
+```
+
 ## Ad Creatives and Tracking
 
 ```mermaid

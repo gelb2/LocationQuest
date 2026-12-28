@@ -52,12 +52,12 @@ export function operationPlan({ city, base, files, guard }) {
         try { await guard.run(() => mode.openArmory(at, waiting, life.signal)); } finally { waiting?.close(); hide(!life.signal.aborted); }
       };
       const chosen = await openOperation({ index, city, base, prepared, cancelled, launch, center: center(),
-        async preview(at, progress) {
+        async preview(at, progress, fresh) {
           await map.standing();
           // 데스크톱의 2D 지도는 세워 둔 3D 지도에서 준비한다. 터치 기기의 2D 지도는 투입할 때 페이지를 새로 연다.
           if (!open || life.signal.aborted) return;
           hide(true);
-          await map.stage()?.previewOperation(at, progress);
+          await map.stage()?.previewOperation(at, progress, fresh);
         },
         armory: at => arming = arm(at) }).finally(() => life.abort());
       // 무장고의 실패는 그 단추가 이미 콘솔에 남겼다.

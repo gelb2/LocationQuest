@@ -353,10 +353,10 @@ export class HeavyTankAudio {
     const ng = this.polyphony.channel().gain; ng.gain.setValueAtTime(0.28, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.032);
     n.connect(bp); bp.connect(ng); ng.connect(this.master); this.polyphony.startSynth(sound, n, t, Math.random() * 0.8, 0.04);
   }
-  playMissileLaunch() {
+  playMissileLaunch(voice = 'MissileLaunch') {
     this.init(); if (!this.ctx) return;
     const t = this.ctx.currentTime;
-    const sound = this._layers('MissileLaunch', t, 1);
+    const sound = this._layers(voice, t, 1);
     if (!sound) return;
     const n = this.ctx.createBufferSource(); n.buffer = this.pinkBuf;
     const bp = this.ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.1;
