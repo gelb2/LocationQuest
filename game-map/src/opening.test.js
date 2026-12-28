@@ -38,12 +38,13 @@ test('장면은 원본의 시간에 바뀌고 92.74초에 끝난다', () => {
   assert.ok(done.has('mk_11') && done.has('end_card'));
 });
 
-test('네 언어 모두 방송 넷과 서울 열두 곳의 글이 있고, 티커에 // 설명이 없다', () => {
+test('네 언어 모두 방송 넷과 서울 열두 곳의 글이 있고, 티커와 표지에 // 설명이 없다', () => {
   for (const tongue of ['ko', 'en', 'ja', 'de']) {
     const text = openingText(tongue);
     for (const part of [text.tags, text.ticker]) assert.deepEqual(Object.keys(part), ['cnn', 'cp24', 'ard', 'bbc'], tongue);
     assert.equal(text.markers.length, 12, tongue);
     for (const line of Object.values(text.ticker)) assert.ok(line.length > 60 && !line.includes('//'), line);
+    assert.ok(!text.markers.some(name => name.includes('//')), tongue);
   }
   assert.ok(!openingText('ko').markers.some(name => /[A-Za-z]/.test(name)));
 });
