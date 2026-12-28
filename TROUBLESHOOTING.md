@@ -2,9 +2,9 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [렌더링 전략 정본](design/RENDERING-STRATEGY-CANON.md) · [지도 전투 정본](design/BATTLE-CANON.md) · [English](en/TROUBLESHOOTING.en.md)
 
-three.js 0.187로 만든 서울 3D 지도와 ARGOS 전투에서 난 고장을 사건마다 증상, 원인, 고친 것, 다시 확인하는 방법으로 적는다. 수치에는 잰 기기와 조건을 붙였다. "아이폰 15 설정 WebKit"은 맥의 Playwright WebKit에 아이폰 15의 화면 조건을 준 것이고 실기기와 구분한다.
+[증상으로 찾기](#증상으로-찾기)에서 겪은 문제를 골라 원인과 수정 내역을 확인한다. 검사 명령은 저장소 최상위에서 실행한다. 브라우저 검사에 넣을 주소와 인자는 각 스크립트 맨 위에 있다.
 
-명령은 저장소 첫 폴더에서 실행한다. `node --test <파일>`은 그 자리에서 돌고, 브라우저 검사의 주소와 인자는 각 스크립트 머리 주석에 있다.
+`아이폰 15 설정 WebKit`은 맥의 Playwright WebKit에서 아이폰 15의 화면 조건으로 잰 값이다. 아이폰에서 잰 기록에는 실기기와 iOS 판을 적었다.
 
 ## 증상으로 찾기
 
