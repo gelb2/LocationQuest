@@ -3,15 +3,17 @@
 // 모형·그림·셰이더는 준비할 때 한 번 만들고, 나는 동안에는 같은 배열과 물체를 다시 쓴다.
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
-import { fitOf, nearestFormat, pictureOf } from './art.js';
+import { argosVariant } from './argos-ci.js';
+import { argosPictureOf, fitOf, nearestFormat, pictureOf } from './art.js';
 import { advertisers, airshipPanel, bannerPanel } from './catalog.js';
 import { towedBanner } from './cloth.js';
 import { exposureLog, limits, meets } from './exposure.js';
 import { aloneFace, faceMaterial, forms, neverFaded } from './face-paint.js';
-import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow } from './flight.js';
+import { adFlightAltitude, adFlightClearance, adFlightFloor, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight } from './flight.js';
 import { idPass } from './id-pass.js';
 import { readSkyModels, skyShapes } from './models.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './pawnee.js';
+import { argosAdvertiser } from './ground-art.js';
 import { formatNames, formats } from './sheet.js';
 import { skyStages } from './sky-stages.js';
 import { weaveFor } from './weave.js';
@@ -55,19 +57,21 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   group.add(banner.group);
   const stages = skyStages({ renderer, world, group, material, film });
   /** `tail`: 기체 가운데에서 견인줄을 맨 꼬리까지(m). 0이면 현수막을 끌지 않는다. */
-  function vehicle(kind, made, size, length, tail = 0) {
+  function vehicle(kind, made, size, bounds, towing = false) {
     const root = new THREE.Group(), { body } = made;
     root.add(body);
     root.visible = false;
     group.add(root);
-    return { kind, root, body, made, size, length, tail, flight: makeFlight(craft[kind]) };
+    const hull = { below: -bounds[1], halfWidth: Math.max(-bounds[0], bounds[3]), nose: -bounds[2], tail: bounds[5] };
+    return { kind, root, body, made, size, hull, length: hull.nose + hull.tail, tail: towing ? hull.tail : 0, flight: makeFlight(craft[kind]) };
   }
-  const flown = ({ name, lods: [{ bounds }] }, shapes, panel, towing) => [stages.craft(name, shapes), panel, bounds[5] - bounds[2], towing ? bounds[5] : 0];
+  const flown = ({ name, lods: [{ bounds }] }, shapes, panel, towing) => [stages.craft(name, shapes), panel, bounds, towing];
   const airship = vehicle('airship', ...flown(models.airship, skyShapes(THREE, models.airship), airshipPanel, false));
   const transport = vehicle('transport', ...flown(models.transport, skyShapes(THREE, models.transport), bannerPanel, true));
   const propeller = new THREE.InstancedMesh(pawneePropeller(), material, 1);
   propeller.position.fromArray(hub);
-  const duster = vehicle('duster', stages.craft('농업기', [pawneeBody(), pawneeBody(true)], propeller), bannerPanel, pawnee.length, pawnee.tail);
+  const dusterBounds = [-pawnee.span / 2, -pawnee.height, pawnee.nose, pawnee.span / 2, pawnee.height, pawnee.tail];
+  const duster = vehicle('duster', stages.craft('농업기', [pawneeBody(), pawneeBody(true)], propeller), bannerPanel, dusterBounds, true);
   for (const sign of [1, -1]) {
     const panel = new THREE.InstancedMesh(skin.face, skin.paint, 1);
     panel.name = 'Sky ad airship panel';
@@ -87,9 +91,16 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   const frustum = new THREE.Frustum(), view = new THREE.Matrix4(), ball = new THREE.Sphere(), face = { matrix: new THREE.Matrix4(), size: [1, 1] }, faces = [face], across = new THREE.Vector3(), out = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   const from = { x: 0, y: 0, z: 0, fx: 0, fz: -1, pitch: 0, tan: .5, aspect: 1 };
   const pageActive = () => document.visibilityState === 'visible' && (typeof document.hasFocus !== 'function' || document.hasFocus());
-  /** 그 자리에서 지켜야 할 높이: 지붕에서 `clear`, 땅에서 `least`. */
-  const floors = Object.fromEntries(order.map(({ kind, flight: { spec } }) => [kind, heightMemory((x, z) => Math.max(world.roadAt(x, z) + spec.least, world.topAt(x, z) + spec.clear))]));
-  const trailing = Object.fromEntries(order.map(({ kind, tail, length }) => [kind, tail ? tail + tow.line + bannerPanel[0] : length / 2])), ends = new Float32Array(6);
+  const surfaceAt = (x, z) => Math.max(world.roadAt(x, z), world.waterAt?.(x, z) ?? -Infinity);
+  const obstacleAt = (x, z) => Math.max(surfaceAt(x, z), world.topAt(x, z));
+  const ends = new Float32Array(6), hook = new THREE.Vector3();
+  for (const carrier of order) {
+    const { flight, hull, tail } = carrier;
+    const { spec } = flight;
+    const clearance = adFlightClearance(spec, hull, tail ? bannerPanel[1] : 0);
+    carrier.floor = heightMemory((x, z) => adFlightFloor(spec, surfaceAt(x, z), world.topAt(x, z), clearance));
+    carrier.trailing = tail ? tail + flight.tow.span + bannerPanel[0] + 2 : hull.tail;
+  }
 
   /** 카메라 자리와 수평 앞쪽을 적는다. */
   function lookFrom(camera) {
@@ -100,25 +111,33 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     from.pitch = Math.asin(THREE.MathUtils.clamp(forward.y, -1, 1)); from.tan = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2); from.aspect = camera.aspect;
   }
   /** 화면 옆으로 벗어날 때까지의 거리. */
-  const reachAt = range => from.tan * from.aspect * range * 1.2 + trailing[current.kind] + 20;
-  /** 광고의 가운데가 화면 가운데에서 위로 `share`(1이면 화면 위 끝)에 오는 비행 높이. 현수막은 기체보다 줄이 처진 만큼 아래에 있다. */
-  const levelAt = (range, share) => from.y + Math.tan(Math.max(-1.3, Math.min(1.3, from.pitch + Math.atan(share * from.tan)))) * range + (current.tail ? tow.line * sagOf(current.flight.spec) : 0);
-  const heightAt = (range, top) => levelAt(range, top ? highest : band);
+  const reachAt = range => from.tan * from.aspect * range * 1.2 + current.trailing + 20;
+  /** 광고 면의 가운데가 화면 가운데에서 위로 `share`(1이면 화면 위 끝)에 오는 높이. */
+  const levelAt = (range, share) => from.y + Math.tan(Math.max(-1.3, Math.min(1.3, from.pitch + Math.atan(share * from.tan)))) * range;
+  const heightAt = (range, top) => {
+    const drop = current.tail ? current.flight.tow.drop : 0;
+    if (top) return levelAt(range, highest) + drop;
+    const surface = surfaceAt(from.x + from.fx * range, from.z + from.fz * range);
+    return adFlightAltitude(surface, levelAt(range, band)) + drop;
+  };
   const shapes = { airship: nearestFormat(airshipPanel[0] / airshipPanel[1]), banner: nearestFormat(bannerPanel[0] / bannerPanel[1]) };
+  const argosPasses = { banner: 0, airship: 0 };
+  let creative = null;
   /** 지나갈 때마다 다음 광고주의 그림을 건다. 이미 올린 배열에서 번호만 바꾼다. */
   function newToken() {
     const slot = current.tail ? 'banner' : 'airship';
     rider = sortie++ % advertisers.length;
-    (current.tail ? banner : skin).number.value = pictureOf(rider, shapes[slot]);
+    creative = rider === argosAdvertiser && sheets?.userData?.argos ? argosVariant(argosPasses[slot]++) : null;
+    (current.tail ? banner : skin).number.value = creative === null ? pictureOf(rider, shapes[slot]) : argosPictureOf('banner', creative);
     token = `test-${slot}-${sortie}`; since = -1; best = share = 0; counted = false;
   }
   /** 다음 매체를 띄운다. 프레임마다 지나갈 선을 하나씩 견준다. 안전 높이가 모든 선에서 화면 위로 벗어나면 띄우지 않고 잠시 뒤 그때의 카메라로 다시 본다. */
   function launch(camera, now) {
     current = order[turn % order.length];
     lookFrom(camera);
-    if (!launchAcross(current.flight, trial++, from, heightAt, reachAt, floors[current.kind], trailing[current.kind])) { current = null; return false; }
+    if (!launchAcross(current.flight, trial++, from, heightAt, reachAt, current.floor, current.trailing, current.hull.nose)) { current = null; return false; }
     turn++; trial = 0;
-    if (current.flight.goalY > levelAt(current.flight.range, 1)) { current = null; waitUntil = now + gapMs; return false; }
+    if (current.flight.goalY > levelAt(current.flight.range, 1) + (current.tail ? current.flight.tow.drop : 0)) { current = null; waitUntil = now + gapMs; return false; }
     current.root.visible = true;
     banner.group.visible = current.tail > 0;
     lastLook = now;
@@ -127,11 +146,10 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   }
   function draw(now) {
     const { flight, body, tail } = current;
-    flight.shown(at);
     body.matrix.compose(place.fromArray(at), turned.setFromEuler(spin.set(flight.pitch, flight.yaw, flight.spec.level ? 0 : flight.bank)), one);
     body.matrixWorldNeedsUpdate = true;
     if (current === duster) propeller.rotation.z = now * .11 % (Math.PI * 2);
-    if (tail) banner.lay(flight, tail, now / 1000 % 3600);
+    if (tail) banner.lay(flight, tail, now / 1000 % 3600, hook.set(0, 0, tail).applyMatrix4(body.matrix));
   }
   /** 기체의 단계를 고르고, 기체와 현수막이 건물에 가렸는지 잰다. */
   function sight(camera, speed, dt) { stages.stand(current.made, camera, speed, dt); if (current.tail) banner.look(camera, speed); }
@@ -181,7 +199,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   return {
     header, log: log.entries,
     get busy() { return measuring; },
-    get flying() { return current && { kind: current.kind, phase: current.flight.phase, run: current.flight.run, at: [current.flight.x, current.flight.y, current.flight.z], bank: current.flight.bank, advertiser: advertisers[rider].id, token, best, share, done: counted }; },
+    get flying() { return current && { kind: current.kind, phase: current.flight.phase, run: current.flight.run, at: [current.flight.x, current.flight.y, current.flight.z], bank: current.flight.bank, advertiser: advertisers[rider].id, creative, token, best, share, done: counted }; },
     /** 그리기 전: 매체를 움직인다. 쉬는 때가 지났고 원근 카메라이면 새로 띄운다. `held`: 게임을 멈춘 동안에는 제자리에 둔다. */
     update(now, camera, held) {
       const dt = lastUpdate ? Math.min(.1, (now - lastUpdate) / 1000) : 0;
@@ -198,10 +216,14 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
         // 돌아가는 길에서는 지금 카메라 앞으로 다음 선을 다시 잡는다. 바로 앞을 지나는 동안에는 그대로 둔다.
         const near = camera.isPerspectiveCamera && !camera.userData.mapHigh;
         if (near) lookFrom(camera);
-        flight.goalY = Math.max(aimAgain(flight, near ? from : null, reachAt, floors[current.kind], trailing[current.kind]), heightAt(flight.range, false));
+        flight.goalY = Math.max(aimAgain(flight, near ? from : null, reachAt, current.floor, current.trailing, current.hull.nose), heightAt(flight.range, false));
       }
       if (flight.run !== before) newToken();
-      if (flight.phase === 'leave' && away(camera)) { clear(); waitUntil = now + gapMs; return; }
+      flight.shown(at);
+      if ((flight.phase === 'leave' && away(camera)) ||
+          !hasAdFlightRoom(flight, at, current.hull, obstacleAt, current.tail, current.size)) {
+        clear(); waitUntil = now + gapMs; return;
+      }
       draw(now);
       sight(camera, flight.spec.speed, dt);
     },

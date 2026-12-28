@@ -5,6 +5,7 @@ import { runFrames } from '../mapped/frame-loop.js';
 import { loadPlaces, regionPins } from '../mapped/region-pins.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimeOf } from '../sun-path.js';
+import { pixelAds } from './ads.js';
 import { openingPlaces, pixelCamera } from './camera.js';
 import { openCity } from './city-ground.js';
 import { drawLife } from './life.js';
@@ -91,6 +92,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
       const px = x + left, py = y + top, col = Math.floor(px / tileSize), row = Math.floor(py / tileSize);
       return grid.get(col + ',' + row)?.cover[(py - row * tileSize) * tileSize + px - col * tileSize] !== 0;
     });
+    ads?.draw(ctx, view, time, reduced);
     drawRoute(ctx, view, route, ground, reduced ? 0 : time);
     if (land) {
       const down = camera.level * rise, { metres } = camera;
@@ -113,6 +115,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
     signs?.dispose();
     throw error;
   }
+  const ads = land && pixelAds(land, mark, import.meta.env.BASE_URL);
   stage.append(canvas, names);
   resize();
   if (land && at) viewport.moveTo(at);
@@ -163,6 +166,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
     /** 시간 막대가 흐른다. */
     flow: light,
     destroy() {
+      ads?.stop();
       land?.stop();
       pins?.stop();
       signs?.dispose();

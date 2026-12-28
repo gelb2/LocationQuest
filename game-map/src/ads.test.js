@@ -13,7 +13,7 @@ import { farthestCounted, glow, lampOf, panelMaterial, prepareGroundAds } from '
 import { readSkyModels } from './ads/models.js';
 import { clothGeometry, pathPoints, towedBanner } from './ads/cloth.js';
 import { forms } from './ads/face-paint.js';
-import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow, turnRadius } from './ads/flight.js';
+import { adFlightAltitude, adFlightClearance, adFlightFloor, adTowGeometry, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight, tow, turnRadius } from './ads/flight.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './ads/pawnee.js';
 import { cardRenderer } from './cards.fixture.mjs';
 import { cells, formatNames, formats, page } from './ads/sheet.js';
@@ -185,19 +185,19 @@ test('광고비행기: 기울인 만큼만 돌고, 한 번에 기울지 않으�
 
 test('견인 현수막: 76m 줄 끝에서 지나온 길을 따라오고, 꼭짓점은 셰이더가 움직이며, 두 면의 글자가 모두 바로 읽힌다', () => {
   // 느린 농업기의 현수막이 더 처진다.
-  assert.ok(Math.abs(tow.line * sagOf(craft.transport) - 12.4) < .3);
-  assert.ok(sagOf(craft.duster) > sagOf(craft.transport) && tow.line * sagOf(craft.duster) < craft.duster.clear - bannerPanel[1] / 2 - 5);
+  assert.ok(Math.abs(adTowGeometry(craft.transport).drop - 9.975) < .01);
+  assert.ok(Math.abs(adTowGeometry(craft.duster).drop - 16.157) < .01);
   for (const kind of ['transport', 'duster']) {
     const flight = makeFlight(craft[kind]), tail = 5, banner = towedBanner({ sheets: null, size: bannerPanel }), { towPath: { value: path }, towShape: { value: shape }, towAir: { value: air } } = banner.uniforms;
     const at = new Float32Array(3), ends = new Float32Array(6), cloth = banner.group.children[0], before = cloth.geometry.attributes.position.version;
     flight.launch({ px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 400 }, 100);
     banner.lay(flight, tail, 7); banner.ends(flight, tail, ends); flight.shown(at);
     assert.equal(path.length, pathPoints * 3);
-    assert.ok(Math.abs(at[0] - path[0] - tail) < .01 && Math.abs(at[0] - ends[0] - tail - tow.line) < .01);
+    assert.ok(Math.abs(at[0] - path[0] - tail) < .01 && Math.abs(at[0] - ends[0] - tail - flight.tow.span) < .01);
     assert.ok(Math.abs(ends[0] - ends[3] - bannerPanel[0]) < .1 && at[1] > ends[1]);
-    assert.deepEqual([shape.x, shape.y, shape.z, air.x, air.y], [tow.line, ...bannerPanel, 7, craft[kind].speed]);
+    assert.deepEqual([shape.x, shape.y, shape.z, air.x, air.y], [flight.tow.span, ...bannerPanel, 7, craft[kind].speed]);
     // 넘기는 길이 현수막 끝까지 닿는다.
-    assert.ok(air.z * (pathPoints - 1) >= tow.line + bannerPanel[0]);
+    assert.ok(air.z * (pathPoints - 1) >= flight.tow.span + bannerPanel[0]);
     // 도는 동안 길의 점은 비행기가 지나온 원 위에 있어 현수막이 따라 휜다.
     flight.yaw = -Math.PI / 2;
     for (let i = 0; i < 60 * 20; i++) { flight.bank = craft[kind].bank; flight.phase = 'run'; flight.line.px = flight.x + 1e5; flight.step(1 / 60 + 1e-9); }
@@ -205,6 +205,9 @@ test('견인 현수막: 76m 줄 끝에서 지나온 길을 따라오고, 꼭짓�
     const point = i => new THREE.Vector2(path[i * 3], path[i * 3 + 2]), bend = i => { const a = point(i - 2), b = point(i), c = point(i + 2), ab = a.distanceTo(b), bc = b.distanceTo(c), ca = c.distanceTo(a); return ab * bc * ca / (2 * Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))); };
     for (let i = 4; i < pathPoints - 4; i += 3) assert.ok(Math.abs(bend(i) / turnRadius(craft[kind]) - 1) < .15, `${kind} ${i} ${bend(i)}`);
     assert.equal(cloth.geometry.attributes.position.version, before, '꼭짓점 배열은 처음 그대로다');
+    const hook = new THREE.Vector3(4, 61, -3);
+    banner.lay(flight, tail, 8, hook);
+    assert.deepEqual([...path.subarray(0, 3)], hook.toArray());
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     cloth.material.onBeforeCompile(shader);
     for (const line of [/uniform vec3 towPath\[26\]/u, /adHere = towCloth\(position\.xy\)/u, /vec3 transformed = adHere/u, /objectNormal = normalize\(cross/u]) assert.match(shader.vertexShader, line);
@@ -278,6 +281,80 @@ test('달리는 광고: 트럭 셋에 하나와 모든 버스, 부서지거나 �
   assert.equal(riders.group.userData.enemy, undefined);
 });
 
+test('공용 높이 규칙은 지표·수면 위 높이를 20% 낮추고, 지붕 위에서는 기체와 천의 간격을 지킨다', () => {
+  const hull = { below: 2.18, halfWidth: 5.51, nose: 2.6, tail: 4.95 };
+  const water = 9;
+  assert.equal(adFlightAltitude(water, 69), 57);
+  for (const [kind, spec] of Object.entries(craft)) {
+    const expected = kind === 'duster' ? 52 : 48;
+    assert.equal(adFlightFloor(spec, 0, -Infinity, 25), expected);
+    assert.equal(adFlightFloor(spec, water, -Infinity, 25), water + expected);
+  }
+  const spec = craft.duster, clearance = adFlightClearance(spec, hull, bannerPanel[1]);
+  assert.ok(clearance > 27 && clearance < 29);
+  assert.equal(adFlightFloor(spec, water, 70, clearance), 70 + clearance);
+
+  const flight = makeFlight(spec);
+  flight.launch({ px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 0 }, 52);
+  const at = [flight.x, flight.y, flight.z];
+  assert.equal(hasAdFlightRoom(flight, at, hull, () => water, hull.tail, bannerPanel), true);
+  // 짧은 기체 가운데와 현수막 양끝에만 걸치는 지붕도 찾는다.
+  const underCraft = x => Math.abs(x) < 2 ? 49 : water;
+  assert.equal(hasAdFlightRoom(flight, at, hull, underCraft, hull.tail, bannerPanel), false);
+  const front = -(hull.tail + flight.tow.span), rear = front - bannerPanel[0];
+  const limit = flight.y - flight.tow.drop - bannerPanel[1] / 2 - 5;
+  for (const end of [front, rear]) {
+    const surface = height => x => Math.abs(x - end) < .25 ? height : water;
+    assert.equal(hasAdFlightRoom(flight, at, hull, surface(limit - .01), hull.tail, bannerPanel), true);
+    assert.equal(hasAdFlightRoom(flight, at, hull, surface(limit + .01), hull.tail, bannerPanel), false);
+  }
+});
+
+test('경로 높이를 Float32로 저장해도 30m 지붕과 끄는 현수막 사이에 5m가 남는다', () => {
+  const line = { px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 0 };
+  const bytes = readFileSync(new URL('../public/ads/sky-models.bin', import.meta.url));
+  const { models } = readSkyModels(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+  const [left, below, nose, right, , tail] = models.transport.lods[0].bounds;
+  const hulls = {
+    transport: { below: -below, halfWidth: Math.max(-left, right), nose: -nose, tail },
+    duster: { below: pawnee.height, halfWidth: pawnee.span / 2, nose: -pawnee.nose, tail: pawnee.tail },
+  };
+  const roof = 30, at = new Float32Array(3), ends = new Float32Array(6);
+  for (const [kind, hull] of Object.entries(hulls)) {
+    const spec = craft[kind], clearance = adFlightClearance(spec, hull, bannerPanel[1]);
+    const flight = makeFlight(spec), banner = towedBanner({ sheets: null, size: bannerPanel });
+    flight.launch(line, adFlightFloor(spec, 0, roof, clearance));
+    flight.shown(at);
+    assert.ok(hasAdFlightRoom(flight, at, hull, () => roof, hull.tail, bannerPanel), kind);
+    banner.ends(flight, hull.tail, ends);
+    assert.ok(Math.min(ends[1], ends[4]) - bannerPanel[1] / 2 - roof >= 5, kind);
+    assert.equal(adFlightFloor(spec, 0, -Infinity, clearance), .8 * spec.least, kind);
+    banner.dispose();
+  }
+});
+
+test('수평 비행에서 기체와 현수막이 각각 20% 내려가고 견인줄은 76m다', () => {
+  const line = { px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 0 };
+  const cases = [
+    { kind: 'transport', previousHeight: 60, previousBanner: 47.5316769702 },
+    { kind: 'duster', previousHeight: 65, previousBanner: 44.8033775715 },
+  ];
+  for (const { kind, previousHeight, previousBanner } of cases) {
+    const flight = makeFlight(craft[kind]), { span, drop } = flight.tow;
+    const banner = towedBanner({ sheets: null, size: bannerPanel });
+    const tail = 5, centre = new Float32Array(6), hook = new THREE.Vector3(-tail, previousHeight * .8, 0);
+    flight.launch(line, adFlightAltitude(0, previousHeight));
+    banner.lay(flight, tail, 0, hook);
+    banner.ends(flight, tail, centre);
+    assert.ok(Math.abs(flight.y - previousHeight * .8) < 1e-8, kind);
+    assert.ok(Math.abs(centre[1] - previousBanner * .8) < 1e-5, kind);
+    assert.ok(Math.abs(centre[4] - previousBanner * .8) < 1e-5, kind);
+    assert.ok(Math.abs(Math.hypot(span, drop) - tow.line) < 1e-8, kind);
+    assert.ok(Math.abs(Math.hypot(centre[0] - hook.x, centre[1] - hook.y) - tow.line) < 1e-5, kind);
+    banner.dispose();
+  }
+});
+
 test('광고비행기와 비행선은 길 앞의 높은 건물을 미리 넘고, 새 선이 위험하면 그대로 간다', () => {
   // 300m 탑 여섯이 카메라 둘레에 서 있다.
   const towers = Array.from({ length: 6 }, (_, i) => [Math.cos(i) * (180 + i * 90), Math.sin(i * 1.7) * (180 + i * 90)]);
@@ -316,7 +393,7 @@ test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 
     kinds.add(flying.kind);
     if (passes.at(-1)?.token !== flying.token) passes.push({ token: flying.token, who: flying.advertiser });
     if (Math.abs(flying.bank) > .2) banked.add(flying.kind);
-    assert.ok(flying.at.every(Number.isFinite) && flying.at[1] >= 63 - 1e-3, flying.kind + ' ' + flying.at);
+    assert.ok(flying.at.every(Number.isFinite) && flying.at[1] >= 3 + .8 * craft[flying.kind].least - 1e-3, flying.kind + ' ' + flying.at);
     if (i === 9000) { const at = flying.at.join(); sky.update(now, camera, true); assert.equal(sky.flying.at.join(), at, '멈춘 동안에는 날지 않는다'); }
     if (i % 120 === 0) { sky.measure(now, camera, {}); await null; await null; }
   }
@@ -368,9 +445,9 @@ test('하늘 광고의 투영: 전투와 일반모드 카메라에서 광고가 
       sky.update(now, camera);
       const { flying } = sky;
       if (!flying) continue;
-      assert.ok(flying.at[1] >= 60 - 1e-3, `${flying.kind} ${flying.at}`);
+      assert.ok(flying.at[1] >= .8 * craft[flying.kind].least - 1e-3, `${flying.kind} ${flying.at}`);
       point.fromArray(flying.at);
-      if (flying.kind !== 'airship') point.y -= tow.line * sagOf(craft[flying.kind]);
+      if (flying.kind !== 'airship') point.y -= adTowGeometry(craft[flying.kind]).drop;
       point.project(camera);
       if (Math.abs(point.x) < 1 && Math.abs(point.y) < 1 && Math.abs(point.z) < 1) seen.add(flying.kind);
     }

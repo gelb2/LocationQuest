@@ -102,7 +102,7 @@ import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, useReli
 import { sharedMirror } from './water.js';
 import { waterMirror } from './water-mirror.js';
 import { ownership } from './geometry.js';
-import { lowestWaterSteps, hanWaterY } from '../mapped/water-level.js';
+import { lowestWaterSteps, hanRiver, hanWaterY } from '../mapped/water-level.js';
 import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan } from './street-buildings/ga-tower.js';
 import { namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
@@ -1164,6 +1164,14 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     get posts() { const found = []; each(tile => { for (const [x, z] of tile.posts) found.push([x + tile.offset[0], z + tile.offset[1]]); }); return found; },
     get walls() { const found = []; each(tile => { for (const path of tile.walls) found.push(path.map(([x, z]) => [x + tile.offset[0], z + tile.offset[1]])); }); return found; },
     wet: (x, z) => { const tile = tileAt(x, z); return tile ? tile.wet(x - tile.offset[0], z - tile.offset[1]) : undefined; },
+    waterAt(x, z) {
+      const tile = tileAt(x, z);
+      if (!tile) return -Infinity;
+      const localX = x - tile.offset[0], localZ = z - tile.offset[1], water = tile.wet(localX, localZ);
+      if (!water) return -Infinity;
+      if (water.sourceId === hanRiver) return tile.water(localX);
+      return tile.waterAt?.(localX, localZ) ?? water.level ?? tile.riverLevel(localX, localZ);
+    },
     topAt(x, z) {
       const tile = tileAt(x, z), building = tile?.buildingAt(x - tile.offset[0], z - tile.offset[1]);
       const roof = tile?.pavilion;
