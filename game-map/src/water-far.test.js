@@ -1,9 +1,9 @@
 // 정본: [모든 오브젝트의 네 조건](../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
-// 먼 물: 삼각형이 실제로 줄면서 넓이, 장막, 높이, 물가 거리, 흐름이 그대로인지, 칸마다 한 도형만 보내는지 본다.
+// 먼 물: 셰이더가 셈할 꼭짓점이 실제로 줄면서 넓이, 장막, 높이, 물가 거리, 흐름이 그대로인지, 칸마다 한 도형만 보내는지 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { drawBuildingCover } from './shared/building-cover.js';
+import { coveredByBuildings, drawBuildingCover } from './shared/building-cover.js';
 import { drawRules } from './shared/draw-rules.js';
 import { chooseSpans, packGroupSteps, spanSender, steps } from './world-real/part-spans.js';
 import { coverChooser, coverHouseSteps } from './world-real/occlusion-houses.js';
@@ -42,14 +42,18 @@ test('먼 물은 삼각형이 줄고 수면의 넓이와 장막은 그대로다'
   assert.deepEqual(cornersOf(geometry, 0, plain).sort((a, b) => a - b), Array.from({ length: plain }, (_, i) => i));
   assert.equal(geometry.drawRange.count, plain);
   assert.equal(spans.drawn, plain);
-  let hung = 0;
+  let hung = 0, before = 0, after = 0;
   for (let f = 0; f < spans.count - far.from; f++) {
     const i = far.from + f, near = cornersIn(geometry, cellsOf(spans, f).map(k => [spans.start[k], spans.sizes[k * steps]])), thin = cornersOf(geometry, spans.start[i], spans.sizes[i * steps]);
-    assert.ok(thin.length > 0 && thin.length < near.length, `${near.length} → ${thin.length}`);
+    // 삼각형은 늘지 않고, 셰이더가 셈할 꼭짓점은 칸마다 준다.
+    assert.ok(thin.length > 0 && thin.length <= near.length, `${near.length} → ${thin.length}`);
+    assert.ok(new Set(thin).size < new Set(near).size, `${new Set(near).size} → ${new Set(thin).size}`);
+    before += near.length; after += thin.length;
     assert.ok(Math.abs(area(geometry, near) - area(geometry, thin)) < .5, `${area(geometry, near)} ${area(geometry, thin)}`);
     assert.deepEqual(curtains(geometry, thin), curtains(geometry, near));
     hung += curtains(geometry, thin).length;
   }
+  assert.ok(after < before, `삼각형 ${before / 3} → ${after / 3}`);
   assert.ok(hung > 0, '장막이 든 칸도 견준다');
 });
 
@@ -71,7 +75,7 @@ test('먼 물의 높이, 물가 거리, 흐름은 가까운 물의 꼭짓점마�
         }
         const at = read => face.reduce((sum, corner, k) => sum + read(corner) * weights[k], 0);
         assert.ok(best > -.01, `빈 자리 ${best}`);
-        for (const [read, most] of [[k => p.getZ(k), .06], [k => bank.getX(k), .05], [k => current.getX(k), .005], [k => current.getY(k), .005]]) assert.ok(Math.abs(at(read) - read(v)) < most + 1e-3, `${at(read)} ${read(v)}`);
+        for (const [read, most] of [[k => p.getZ(k), .061], [k => bank.getX(k), .051], [k => current.getX(k), 1.1e-5], [k => current.getY(k), 1.1e-5]]) assert.ok(Math.abs(at(read) - read(v)) < most,`${at(read)} ${read(v)}`);
         compared++;
       }
     }
@@ -108,22 +112,75 @@ test('위에서 볼 때와 직교 카메라에는 가까운 물만 보낸다', (
   }
 });
 
-test('건물 뒤에 숨은 먼 물은 보내지 않는다', () => {
-  const made = brook(), camera = eyeAt(-900, 20, 0, 0, 0, 0);
-  assert.ok(pick(made, camera)[2].length);
-  const ring = [[-800, -200], [-780, -200], [-780, 200], [-800, 200], [-800, -200]], tile = { id: 't', offset: [0, 0], group: { visible: true }, housesGroup: { visible: true, parent: {} } };
+/** 동쪽을 보는 카메라의 100m 앞에 폭 100m의 건물을 세우고 `run` 을 부른다. 가리개는 반지름보다 가까이 선 건물을 쓰지 않으므로(occlusion-houses.js) 건물의 반지름 51m를 거리보다 작게 둔다. */
+function behindHouse(camera, run) {
+  const { x, z } = camera.position, ring = [[x + 100, z - 50], [x + 120, z - 50], [x + 120, z + 50], [x + 100, z + 50], [x + 100, z - 50]];
+  const tile = { id: 't', offset: [0, 0], group: { visible: true }, housesGroup: { visible: true, parent: {} } }, chooser = coverChooser();
   tile.coverHouses = drain(coverHouseSteps([{ id: 'wall', ring, holes: [], baseY: -20, heightM: 160, floors: 30, roof: 'flat' }], new Set(), tile.offset));
-  const chooser = coverChooser();
   try {
-    drawBuildingCover(camera, chooser.faces, chooser.choose(camera, [tile], () => true));
-    assert.deepEqual(pick(made, camera).flat(), []);
+    const count = chooser.choose(camera, [tile], () => true, undefined, undefined, 0, 400);
+    assert.ok(count > 0, '건물이 가리개로 뽑힌다');
+    drawBuildingCover(camera, chooser.faces, count);
+    assert.equal(coveredByBuildings(camera, x + 300, 0, z - 5, x + 310, 5, z + 5), true, '건물 뒤');
+    assert.equal(coveredByBuildings(camera, x + 60, 0, z - 5, x + 70, 5, z + 5), false, '건물 앞');
+    run();
   } finally { drawBuildingCover(camera, chooser.faces, 0); }
+}
+
+test('건물 뒤에 숨은 먼 물은 보내지 않고, 건물이 사라지면 다시 보낸다', () => {
+  const made = brook(), camera = eyeAt(-900, 20, 0, 0, 0, 0), open = pick(made, camera);
+  assert.ok(open[2].length);
+  behindHouse(camera, () => assert.deepEqual(pick(made, camera), [[], [], [], []]));
+  assert.deepEqual(pick(made, camera), open);
 });
 
-test('줄일 삼각형이 없는 물에는 임포스터의 이름을 붙이지 않는다', () => {
-  const { spans, geometry, plain } = brook({ ring: [[0, 0], [5, 0], [5, 5], [0, 5], [0, 0]] });
+test('꼭짓점이 줄지 않는 물에는 먼 도형을 만들지 않는다', () => {
+  const { spans, geometry, plain } = brook({ ring: [[0, 0], [5, 0], [0, 5], [0, 0]] });
+  assert.equal(plain, 3);
   assert.equal(spans.far, undefined);
   assert.equal(geometry.index.count, plain);
+  assert.equal(geometry.drawRange.count, Infinity);
+});
+
+/** 삼각형마다 귀퉁이의 자리, 높이, 물가 거리, 흐름을 적은 글의 목록. */
+const facesOf = ({ attributes }, corners) => { const found = []; for (let i = 0; i < corners.length; i += 3) found.push(corners.slice(i, i + 3).map(v => ['position', 'bankDistance', 'current'].map(name => { const { array, itemSize } = attributes[name]; return Array.from(array.subarray(v * itemSize, (v + 1) * itemSize)).join(' '); }).join('/')).join('|')); return found.sort(); };
+
+test('뺄 꼭짓점이 없는 네모도 두 삼각형이 꼭짓점을 함께 써서 여섯이 넷으로 준다', () => {
+  const { spans, geometry, plain } = brook({ ring: [[0, 0], [5, 0], [5, 5], [0, 5], [0, 0]] }), { from } = spans.far, thin = cornersOf(geometry, spans.start[from], spans.sizes[from * steps]);
+  assert.equal(plain, 6);
+  assert.equal(spans.count - from, 1);
+  assert.equal(thin.length, 6);
+  assert.equal(new Set(thin).size, 4);
+  assert.deepEqual(facesOf(geometry, thin), facesOf(geometry, cornersOf(geometry, 0, plain)));
+});
+
+// 광주시 경안천 지도의 작은 연못처럼 64m 금에 걸친 물. 외곽 꼭짓점 24개를 하나라도 빼면 물가가 움직인다. 가장 긴 대각선이 8m보다 짧아 수면을 더 나누지 않는다.
+test('64m 금에 걸친 작은 연못은 도형 하나로 이어 꼭짓점 66개를 24개로 줄이고, 모든 값은 그대로다', () => {
+  const edge = Array.from({ length: 24 }, (_, i) => { const turn = (i + .5) / 12 * Math.PI; return [104 + Math.cos(turn) * 2.5, 64 + Math.sin(turn) * 3.9]; });
+  const made = brook({ ring: [...edge, edge[0]], level: (x, z) => Math.sin(z) * .06 }), { spans, geometry, plain } = made, { from, of } = spans.far;
+  assert.equal(plain, 66);
+  assert.ok(from > 1, '가까운 도형은 여러 칸이다');
+  const sides = new Set(Array.from({ length: from }, (_, i) => Math.floor(-geometry.attributes.position.getY(geometry.index.array[spans.start[i]]) / 64)));
+  assert.equal(sides.size, 2, '가까운 칸이 64m 금의 양쪽에 있다');
+  assert.equal(spans.count - from, 1);
+  assert.deepEqual([...of], Array(from).fill(0));
+  const near = cornersOf(geometry, 0, plain), thin = cornersOf(geometry, spans.start[from], spans.sizes[from * steps]);
+  assert.equal(new Set(near).size, 66);
+  assert.equal(new Set(thin).size, 24);
+  // 넓이, 높이, 물가 거리, 흐름, 감는 방향이 삼각형마다 같다.
+  assert.deepEqual(facesOf(geometry, thin), facesOf(geometry, near));
+  // 먼 도형의 상자는 가까운 칸들의 상자를 합친 것이다.
+  const wide = new THREE.Box3();
+  for (let i = 0; i < from; i++) wide.union(new THREE.Box3(new THREE.Vector3().fromArray(spans.boxes, i * 6), new THREE.Vector3().fromArray(spans.boxes, i * 6 + 3)));
+  assert.deepEqual([...spans.boxes.subarray(from * 6)], [...wide.min.toArray(), ...wide.max.toArray()]);
+  // 가까우면 원래 칸들, 멀면 도형 하나이고, 건물 뒤에서는 아무것도 보내지 않는다.
+  const [close, , none] = pick(made, eyeAt(-96, 20, 64, 104, 0, 64));
+  assert.equal(close.reduce((sum, [, count]) => sum + count, 0), 66);
+  assert.deepEqual(none, []);
+  const camera = eyeAt(-596, 20, 64, 104, 0, 64), far = [[], [], [[spans.start[from], 66]], []];
+  assert.deepEqual(pick(made, camera), far);
+  behindHouse(camera, () => assert.deepEqual(pick(made, camera), [[], [], [], []]));
+  assert.deepEqual(pick(made, camera), far);
 });
 
 test('먼 물의 재질은 글과 값이 가까운 물과 같고, 먼 칸을 보낼 때만 쓰인다', () => {

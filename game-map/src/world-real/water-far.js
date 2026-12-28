@@ -1,12 +1,13 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
-// 먼 물의 도형. 수면을 8m로 잘게 나눈 꼭짓점 가운데 없어도 높이, 물가 거리, 흐름이 그대로인 것을 뺀 색인이다. 꼭짓점과 셰이더는 가까운 물의 것을 쓴다.
+// 먼 물의 도형. 가까운 물은 삼각형마다 꼭짓점을 따로 적는다. 먼 물의 색인은 값이 같은 꼭짓점을 한 번만 가리키고, 없어도 높이, 물가 거리, 흐름이 그대로인 것을 뺀다. 꼭짓점과 셰이더는 가까운 물의 것을 쓴다.
 import { ShaderMaterial } from 'three';
 import { giveRooms, room, steps, takeRooms } from './span-ranks.js';
 
 /** 한 번에 바꾸는 칸(m). 조건표의 물의 단위와 같다. */
 const block = 64;
-/** 뺀 자리에서 봐주는 차이: 높이(m), 물가 거리(m), 흐름(단위 벡터), 물가 선에서 벗어난 거리(m), 삼각형의 가장 작은 넓이(㎡). */
-const slack = { height: .06, bank: .05, flow: .005, line: .002, area: .01 };
+/** 뺀 자리에서 봐주는 차이: 높이(m), 물가 거리(m), 흐름(단위 벡터), 물가 선에서 벗어난 거리(m), 삼각형의 가장 작은 넓이(㎡).
+ * 물의 셰이더는 흐름에 시각을 곱해(1초에 1.1m) 줄무늬의 자리를 정하므로 흐름의 차이는 시간이 갈수록 커진다. 이 값이면 한 시간 뒤에도 4cm다. */
+const slack = { height: .06, bank: .05, flow: 1e-5, line: .002, area: .01 };
 /** 한 꼭짓점을 둘러싼 삼각형의 상한과, 한 걸음에 읽는 삼각형 수. */
 const around = 24, bulk = 4000;
 
@@ -21,7 +22,7 @@ export function paintFarWater(material) {
 export const farWaterOf = material => paints.get(material);
 
 /** 칸으로 나눈 물(part-spans.js)의 `spans` 뒤에 먼 물의 구간을 잇는다. `spans.far` 의 `from` 은 먼 구간이 시작하는 번호, `of` 는 가까운 칸마다 저를 대신하는 먼 구간, `on` 은 이번에 고른 먼 구간이다.
- * 삼각형이 하나도 줄지 않는 64m 칸에는 먼 구간을 만들지 않는다. */
+ * 셰이더가 셈할 꼭짓점이 하나도 줄지 않는 칸에는 먼 구간을 만들지 않는다. */
 export function* farWaterSteps(geometry, spans) {
   const { bankDistance, current } = geometry.attributes;
   if (!bankDistance || !current) return;
@@ -32,6 +33,8 @@ export function* farWaterSteps(geometry, spans) {
 // 꼭짓점 하나를 빼는 동안만 쓰는 자리. 그 사이에는 쉬지 않는다.
 const nodes = new Int32Array(around), path = new Int32Array(around + 1), order = new Int32Array(around);
 const pins = [], places = [], found = { at: -1 };
+/** 두 상자(서, 북, 동, 남)를 함께 감싸는 상자. */
+const joined = (a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
 
 function* thinSteps(geometry, spans, store) {
   const { position: { array: P }, bankDistance: { array: B }, current: { array: C } } = geometry.attributes, near = geometry.index.array, total = near.length, n = B.length, tris = total / 3;
@@ -79,10 +82,31 @@ function* thinSteps(geometry, spans, store) {
   for (let i = 0; i < spans.count; i++) {
     const v = near[spans.start[i]], key = Math.floor(P[v * 3] / block) * 4096 + Math.floor(-P[v * 3 + 1] / block);
     let one = blocks.get(key);
-    if (!one) blocks.set(key, one = { number: blocks.size, cells: [], own: [] });
+    if (!one) blocks.set(key, one = { number: blocks.size, cells: [], own: [], box: [Infinity, Infinity, -Infinity, -Infinity] });
     one.cells.push(i);
+    one.box = joined(one.box, [0, 2, 3, 5].map(k => spans.boxes[i * 6 + k]));
   }
-  /** 두 64m 칸이 함께 쓰는 꼭짓점은 빼지 않는다. 한쪽만 먼 도형이어도 변이 맞는다. */
+  const spanEnd = i => (spans.start[i] + spans.sizes[i * steps]) / 3, lots = [...blocks.values()];
+  let done = 0;
+  // 64m 금에 걸친 작은 물을 한 도형으로 잇는다. 꼭짓점을 함께 쓰고, 합친 상자의 두 변이 64m를 넘지 않는 칸끼리만 잇는다.
+  const pairs = new Set(), parent = lots.map((_, i) => i), rootOf = i => { while (parent[i] !== i) i = parent[i]; return i; };
+  function meet(number, t, end) {
+    for (; t < end; t++) if (!upright[t]) for (let k = 0; k < 3; k++) {
+      const v = tri[t * 3 + k], first = home[v];
+      if (first < 0) home[v] = number; else if (first !== number) pairs.add(first * lots.length + number);
+    }
+  }
+  for (const { number, cells } of lots) for (const i of cells) {
+    meet(number, spans.start[i] / 3, spanEnd(i));
+    if ((done += spans.sizes[i * steps]) > bulk * 3) { done = 0; yield; }
+  }
+  for (const pair of pairs) {
+    const a = rootOf(Math.floor(pair / lots.length)), b = rootOf(pair % lots.length), box = joined(lots[a].box, lots[b].box);
+    if (a === b || Math.max(box[2] - box[0], box[3] - box[1]) > block) continue;
+    lots[a].box = box; lots[a].cells.push(...lots[b].cells); lots[b].cells = []; parent[b] = a;
+  }
+  home.fill(-1, 0, n);
+  /** 따로 바뀌는 두 도형이 함께 쓰는 꼭짓점은 빼지 않는다. 한쪽만 먼 도형이어도 변이 맞는다. */
   function settle({ number, own }, t, end) {
     for (; t < end; t++) if (!upright[t]) for (let k = 0; k < 3; k++) {
       const node = t * 3 + k, v = tri[node], w = tri[t * 3 + (k + 1) % 3];
@@ -92,9 +116,8 @@ function* thinSteps(geometry, spans, store) {
     }
   }
   function pin(t, p, a, b) { pinA[p] = a; pinB[p] = b; pinNext[p] = pinHead[t]; pinHead[t] = p; }
-  const spanEnd = i => (spans.start[i] + spans.sizes[i * steps]) / 3;
-  let done = 0;
-  for (const one of blocks.values()) for (const i of one.cells) {
+  done = 0;
+  for (const one of lots) for (const i of one.cells) {
     settle(one, spans.start[i] / 3, spanEnd(i));
     if ((done += spans.sizes[i * steps]) > bulk * 3) { done = 0; yield; }
   }
@@ -191,23 +214,28 @@ function* thinSteps(geometry, spans, store) {
 
   const { count } = spans, of = new Uint16Array(count).fill(65535), starts = [], counts = [], boxes = [];
   let used = 0;
-  for (const { cells, own } of blocks.values()) {
+  for (const { number, cells, own } of lots) {
+    if (!cells.length) continue;
     for (let turn = 0, some = true; some && turn < 6; turn++) {
       some = false;
       for (const v of own) if (!fixed[v] && drop(v)) some = true;
       yield;
     }
     const from = used, box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-    let fewer = false;
+    // 셰이더가 셈할 꼭짓점의 수. 가까운 도형은 귀퉁이마다 하나이고, 먼 도형은 `home` 에 표시한 것을 다시 세지 않는다.
+    let before = 0, after = 0;
+    const seen = -2 - number;
     for (const i of cells) for (let t = spans.start[i] / 3; t < spanEnd(i); t++) {
-      if (dead[t]) { fewer = true; continue; }
+      before += 3;
+      if (dead[t]) continue;
       for (let k = 0; k < 3; k++) {
         const v = thin[used++] = upright[t] ? near[t * 3 + k] : tri[t * 3 + k], x = P[v * 3], y = P[v * 3 + 2], z = -P[v * 3 + 1];
+        if (upright[t]) after++; else if (home[v] !== seen) { home[v] = seen; after++; }
         box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.min(box[2], z);
         box[3] = Math.max(box[3], x); box[4] = Math.max(box[4], y); box[5] = Math.max(box[5], z);
       }
     }
-    if (!fewer) { used = from; continue; }
+    if (after >= before) { used = from; continue; }
     for (const i of cells) of[i] = starts.length;
     starts.push(total + from); counts.push(used - from); boxes.push(...box);
   }
