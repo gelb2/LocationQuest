@@ -128,6 +128,21 @@ function* template(kind, spec, fused, model) {
   return { unit: near, shape: yield* unitShape(near, links, { dark: charsDark, fused, lifetime: fused.lifetime }) };
 }
 
+/** 나와 있는 사본마다 바퀴를 굴리고 거리 단계를 정한다. 쉬는 잔해가 화면 밖인지 볼 카메라는 그런 잔해를 처음 만났을 때 한 번만 맞춘다. */
+function rollCopies(owner, crowd, scale) {
+  const { position } = camera;
+  let aimed = false;
+  for (const copy of owner.values()) {
+    const { root, spec } = copy.made;
+    if (root.still && copy.waits(position, scale)) continue;
+    copy.roll();
+    const away = position.distanceTo(root.position), reach = scale * (spec.size.length ?? 8);
+    if (root.still && !aimed) { crowd.aim(camera); aimed = true; }
+    copy.see(reach / Math.max(1, away), field.clock, away, root.still && crowd.apart(copy));
+    if (root.still) copy.wait(position, scale, reach, away);
+  }
+}
+
 /** 기종마다 모형의 사본과, 그것을 묶어 그리는 메시(unit-draw.js)를 준비한다. */
 export function stockUnits(renderer, models, prepare) {
   const { first, sizes } = models;
@@ -356,17 +371,7 @@ export function stockUnits(renderer, models, prepare) {
     /** 거리 단계는 카메라에서 본 크기로 고른다. `scale` 은 1m 앞의 1m 가 그림에서 차지하는 화소다. 묶어 그리는 적도 여기서 정한 단계를 따르고, 쉬는 잔해는 카메라가 경계에 닿을 만큼 움직일 때까지 다시 재지 않는다. 화면 밖에서 쉬는 잔해는 가장 자세한 단계로 가기를 화면에 가까워질 때까지 미룬다. */
     roll(scale) {
       recycle.prepareOne();
-      const { position } = camera;
-      let aimed = false;
-      for (const copy of owner.values()) {
-        const { root, spec } = copy.made;
-        if (root.still && copy.waits(position, scale)) continue;
-        copy.roll();
-        const away = position.distanceTo(root.position), reach = scale * (spec.size.length ?? 8);
-        if (root.still && !aimed) { crowd.aim(camera); aimed = true; }
-        copy.see(reach / Math.max(1, away), field.clock, away, root.still && crowd.apart(copy));
-        if (root.still) copy.wait(position, scale, reach, away);
-      }
+      rollCopies(owner, crowd, scale);
       player?.see(camera, scale, field.clock);
     },
     /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
