@@ -43,6 +43,9 @@ pub fn start(app: &App, progress: &Path) -> Result<(), Box<dyn std::error::Error
     let launch = Mutex::new(launch::Launch::new(options.values.is_empty(), &documents));
     let report = report::Report::new(&options, documents);
     std::panic::set_hook(Box::new(|info| report::speak(&format!("[오류] {info}"))));
+    if options.values.is_empty() {
+        report.say(&pack, "시작", "앱 초기화");
+    }
     if !pack.has_page() {
         let builds = pack.builds.join(" ");
         report.say(
@@ -70,26 +73,42 @@ fn beat(app: AppHandle) {
         for second in 1u64.. {
             std::thread::sleep(Duration::from_secs(1));
             let (now, whole) = (state::heat(), second % 10 == 0);
-            if now == heat && !whole {
+            let trial = app.state::<Trial>();
+            let waiting = trial.options.values.is_empty()
+                && trial
+                    .launch
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .waiting();
+            let device = now != heat || whole;
+            if !device && !waiting {
                 continue;
             }
             heat = now;
             let handle = app.clone();
             let _ = app.run_on_main_thread(move || {
-                if whole {
+                if waiting {
                     // 창을 만들기 전에 활성 알림이 온 경우도 잡는다.
+                    let active = state::active();
+                    if active && (second == 1 || whole) {
+                        check_view(&handle);
+                    }
                     advance(&handle, |watch| {
                         let now = Instant::now();
-                        let next = watch.front(state::active(), now);
+                        let next = watch.front(active, now);
                         if next == launch::Next::Nothing {
                             watch.tick(now)
                         } else {
                             next
                         }
                     });
+                }
+                if whole {
                     tell_processes(&handle);
                 }
-                tell_device(&handle);
+                if device {
+                    tell_device(&handle);
+                }
                 if whole {
                     let trial = handle.state::<Trial>();
                     trial.report.note(&trial.pack);
@@ -173,12 +192,12 @@ pub fn at_once(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<V
         return Some(crate::web::plain(StatusCode::BAD_REQUEST));
     };
     let trial = app.state::<Trial>();
-    if kind == "시작" && text == "첫 메뉴" {
-        trial
-            .launch
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .ready();
+    if kind == "시작" {
+        if text == "첫 메뉴" {
+            advance(app, launch::Launch::ready);
+        } else if text.starts_with("그리기 요청 ") {
+            advance(app, launch::Launch::drawn);
+        }
     }
     if kind == "report" {
         trial.report.report(&trial.pack, &text);
@@ -265,6 +284,9 @@ fn tell_device(app: &AppHandle) {
 }
 
 pub fn front(app: &AppHandle, active: bool) {
+    if active {
+        check_view(app);
+    }
     advance(app, |watch| watch.front(active, Instant::now()));
 }
 
@@ -272,9 +294,6 @@ pub fn home(app: &AppHandle, finished: bool) {
     let trial = app.state::<Trial>();
     if trial.options.values.is_empty() {
         // Wry는 WebKit의 didCommitNavigation에서 Started를 보낸다.
-        if !finished {
-            advance(app, |watch| watch.committed());
-        }
         trial.report.say(
             &trial.pack,
             "시작",
@@ -287,7 +306,48 @@ pub fn home(app: &AppHandle, finished: bool) {
     }
 }
 
+fn check_view(app: &AppHandle) {
+    let trial = app.state::<Trial>();
+    if !trial.options.values.is_empty()
+        || !trial
+            .launch
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .waiting()
+    {
+        return;
+    }
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let app = app.clone();
+    let _ = window.with_webview(move |view| {
+        let trial = app.state::<Trial>();
+        // SAFETY: UIKit의 메인 스레드다. Retry.mm은 반환 전 버퍼에 UTF-8 문자열을 쓴다.
+        let mut buffer = [0u8; 512];
+        unsafe {
+            lq_check_view(
+                view.inner(),
+                view.view_controller(),
+                buffer.as_mut_ptr(),
+                buffer.len(),
+            );
+        }
+        if let Ok(message) = std::ffi::CStr::from_bytes_until_nul(&buffer) {
+            trial
+                .report
+                .say(&trial.pack, "화면", &message.to_string_lossy());
+        }
+    });
+}
+
 extern "C" {
+    fn lq_check_view(
+        page: *mut std::ffi::c_void,
+        host: *mut std::ffi::c_void,
+        buffer: *mut u8,
+        size: usize,
+    );
     fn lq_open_home(page: *mut std::ffi::c_void);
     fn lq_show_retry(page: *mut std::ffi::c_void, show: bool);
 }

@@ -13,7 +13,7 @@ pub enum Next {
 #[derive(Clone, Copy, PartialEq)]
 enum Page {
     Waiting,
-    Open,
+    Drawn,
     Lost,
     Retry,
     Done,
@@ -77,6 +77,10 @@ impl Launch {
         Next::Home
     }
 
+    pub fn waiting(&self) -> bool {
+        matches!(self.page, Page::Waiting | Page::Lost)
+    }
+
     pub fn tick(&mut self, now: Instant) -> Next {
         if self.page == Page::Waiting
             && self
@@ -88,10 +92,10 @@ impl Launch {
         Next::Nothing
     }
 
-    pub fn committed(&mut self) -> Next {
+    pub fn drawn(&mut self) -> Next {
         let hide = self.page == Page::Retry;
         if self.page != Page::Done {
-            self.page = Page::Open;
+            self.page = Page::Drawn;
         }
         if hide {
             Next::HideRetry
@@ -100,8 +104,10 @@ impl Launch {
         }
     }
 
-    pub fn ready(&mut self) {
+    pub fn ready(&mut self) -> Next {
+        let next = self.drawn();
         self.page = Page::Done;
+        next
     }
 }
 
@@ -116,7 +122,7 @@ mod tests {
     }
 
     #[test]
-    fn a_missing_document_gets_one_new_navigation_then_a_button() {
+    fn no_frame_gets_one_new_navigation_then_a_button() {
         let (mut launch, t) = (start(), Instant::now());
         let at = |s| t + Duration::from_secs(s);
         launch.front(true, t);
@@ -126,7 +132,7 @@ mod tests {
         assert_eq!(launch.tick(at(39)), Nothing);
         assert_eq!(launch.tick(at(40)), ShowRetry);
         assert_eq!(launch.tick(at(150)), Nothing);
-        assert_eq!(launch.committed(), HideRetry);
+        assert_eq!(launch.drawn(), HideRetry);
         assert_eq!(launch.died(at(200)), ShowRetry);
     }
 
@@ -134,11 +140,11 @@ mod tests {
     fn preparing_a_slow_map_does_not_restart_the_page_or_restore_the_budget() {
         let (mut launch, t) = (start(), Instant::now());
         launch.front(true, t);
-        launch.committed();
+        launch.drawn();
         let later = t + Duration::from_secs(200);
         assert_eq!(launch.tick(later), Nothing);
         assert_eq!(launch.died(later), Home);
-        launch.committed();
+        launch.drawn();
         assert_eq!(launch.died(later + Duration::from_secs(100)), ShowRetry);
     }
 
@@ -152,9 +158,21 @@ mod tests {
         assert_eq!(launch.died(later), Nothing);
         assert_eq!(launch.front(true, later), Home);
         assert_eq!(launch.front(true, later), Nothing);
-        launch.committed();
+        launch.drawn();
         launch.ready();
         assert_eq!(launch.died(later), Nothing);
+    }
+
+    #[test]
+    fn a_late_menu_removes_the_native_button_and_stops_the_timer() {
+        let (mut launch, t) = (start(), Instant::now());
+        launch.front(true, t);
+        assert!(launch.waiting());
+        assert_eq!(launch.died(t), Home);
+        assert_eq!(launch.died(t), ShowRetry);
+        assert_eq!(launch.ready(), HideRetry);
+        assert!(!launch.waiting());
+        assert_eq!(launch.tick(t + Duration::from_secs(500)), Nothing);
     }
 
     #[test]
@@ -168,7 +186,7 @@ mod tests {
         let t = Instant::now();
         measured.front(true, t);
         assert_eq!(measured.tick(t + Duration::from_secs(60)), Nothing);
-        measured.committed();
+        measured.drawn();
         assert_eq!(measured.died(t), Nothing);
         assert!(!previous.exists());
         Launch::new(true, &dir);

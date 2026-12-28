@@ -90,13 +90,13 @@ test('속도 측정은 실행 조건을 준 회차에만 남긴다', () => {
 });
 
 const first = readFileSync(new URL('../host/first.js', import.meta.url), 'utf8');
-function firstPage(pathname = '/game-map/home.html') {
+function firstPage(pathname = '/game-map/home.html', width = 912) {
   const lines = [], phase = { textContent: '지도' }, events = {}, frames = [], attributes = new Set(['data-loading']);
   const window = { fetch: async (url, { body }) => {
     lines.push([url, ...JSON.parse(body)]);
   } };
   window.top = window;
-  const boot = { querySelector: () => phase, hasAttribute: key => attributes.has(key) };
+  const boot = { getBoundingClientRect: () => ({ width, height: 420 }), querySelector: () => phase, hasAttribute: key => attributes.has(key) };
   let change;
   class MutationObserver {
     constructor(callback) { change = callback; }
@@ -110,8 +110,8 @@ function firstPage(pathname = '/game-map/home.html') {
     requestAnimationFrame: callback => frames.push(callback),
   });
   events.DOMContentLoaded?.();
-  while (frames.length) frames.shift()();
-  return { attributes, phase, change: () => change?.(), lines };
+  frames.shift()?.();
+  return { attributes, phase, change: () => change?.(), lines, resize(value) { width = value; frames.shift()?.(); } };
 }
 
 test('첫 문서에서만 단계가 바뀔 때와 메뉴가 열릴 때를 적고 멈춘다', () => {
@@ -134,4 +134,13 @@ test('준비가 실패하면 메뉴가 열린 것으로 기록하지 않는다',
   page.attributes.clear();
   page.change();
   assert.equal(page.lines.at(-1)[2], '준비 실패');
+});
+
+test('크기가 없는 웹 화면은 그리기 요청을 보류하고 크기를 되찾으면 한 번만 보낸다', () => {
+  const page = firstPage('/game-map/home.html', 0);
+  const frames = () => page.lines.filter(([, , text]) => text.startsWith('그리기 요청 '));
+  assert.equal(frames().length, 0);
+  page.resize(912);
+  page.resize(912);
+  assert.equal(frames().length, 1);
 });
