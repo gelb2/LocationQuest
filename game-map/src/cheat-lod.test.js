@@ -151,3 +151,29 @@ test('적의 사본을 볼 수 없는 판에서는 없다고 답하고 아무것
   assert.deepEqual([lods.has('foeHalf'), lods.has('shadow')], [false, undefined]);
   lods.close();
 });
+test('units.model 은 게임의 그림판을 가장 단순한 모형으로 바꾸고, 끄면 그림판으로 돌아온다', t => {
+  const at = opened(t), { foe, wreck } = at;
+  assert.equal(at.lods.has('unitModel'), false, '그림판이 준비되지 않은 판에는 없는 일이다');
+  foe.carded = wreck.carded = true;
+  assert.equal(at.lods.has('unitModel'), true);
+  at.eye(185); at.frame(2); at.frame(2);
+  assert.deepEqual([foe.level, wreck.level], [3, 3]);
+  at.set('unitModel'); at.frame(); at.frame();
+  assert.deepEqual([foe.level, wreck.level, foe.blend, foe.made.body.visible, at.counted.unitModel], [2, 2, -1, true, 4]);
+  assert.deepEqual([foe.see, wreck.see], at.before, '멈춘 잔해를 건너뛰는 게임의 셈이 그대로 돈다'); assert.equal(at.lods.has('unitModel'), true, '켠 동안에도 있는 일이다');
+  at.eye(30); at.frame(2); at.frame(2);
+  assert.deepEqual([foe.level, at.counted.unitModel], [1, 4], '가까이서는 바꿀 그림판이 없다');
+  at.eye(185); at.frame(2); at.frame(2); at.set(); at.frame();
+  assert.deepEqual([foe.carded, wreck.carded, foe.level, wreck.level], [true, true, 3, 3]);
+  at.set('unitModel'); at.lods.close(); assert.deepEqual([foe.carded, wreck.carded], [true, true]);
+});
+test('그림판이 있는 사본에서도 스위치를 끈 뒤 게임이 곧바로 단계를 고른다', t => {
+  for (const name of ['foeLowest', 'foeHalf']) {
+    const at = opened(t), { foe } = at; foe.carded = true;
+    at.eye(185); at.frame(2); at.frame(2); at.set(name); at.frame(); at.set(); at.frame();
+    assert.equal(foe.level, 3, name);
+    at.eye(9); for (let i = 0; i < 8; i++) at.frame(.4);
+    assert.equal(foe.level, 0, name + ': 3초 안에 가까운 모형으로 바뀐다');
+    at.lods.close();
+  }
+});

@@ -123,14 +123,14 @@ function fronts({ pixels, width }, { x, y, w, h, small: [left, low], from }) {
   return near;
 }
 
-/** 쪽을 놓을 자리. 폭이 같은 기둥 가운데 가장 낮은 곳에 쌓는다. 자리가 없으면 undefined 다. */
+/** 쪽을 놓을 자리. 폭이 같은 기둥 가운데 들어가는 가장 높은 곳에 쌓는다. 낮은 기둥을 남겨 두어야 나중에 온 큰 쪽이 들어간다. 자리가 없으면 undefined 다. */
 export function columns(width, height) {
   const fill = new Uint32Array(width / pageWidth);
   return {
     take(tall) {
-      let best = 0;
-      for (let i = 1; i < fill.length; i++) if (fill[i] < fill[best]) best = i;
-      if (fill[best] + tall > height) return;
+      let best = -1;
+      for (let i = 0; i < fill.length; i++) if (fill[i] + tall <= height && (best < 0 || fill[i] > fill[best])) best = i;
+      if (best < 0) return;
       const y = fill[best];
       fill[best] += tall;
       return { x: best * pageWidth, y };

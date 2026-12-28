@@ -65,10 +65,8 @@ export function* unitShape(unit, links, { dark, fused, lifetime }) {
     }
     tiers.push({ geometry, spans, count: geometry.index.count });
   }
-  const casts = links.filter(({ mesh }) => mesh.userData.shadowOnly).map(({ mesh }) => ({ geometry: mesh.geometry, bone: bones.indexOf(mesh.parent) }));
-  const cast = casts.length ? yield* joinParts(casts, lifetime) : undefined;
   const { hpGroup } = unit;
   let bar = 0;
   if (hpGroup) for (const { position, geometry } of hpGroup.children) bar = Math.max(bar, position.length() + Math.hypot(geometry.parameters.width, geometry.parameters.height) / 2);
-  return { bones, links, tiers, cast, castCount: cast?.index.count ?? 0, balls, bar };
+  return { bones, links, tiers, balls, bar };
 }

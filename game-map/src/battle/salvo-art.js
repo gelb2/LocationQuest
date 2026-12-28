@@ -1,9 +1,11 @@
 // 정본: [순항 미사일 살보](../../../design/BATTLE-CANON.md#순항-미사일-살보)
-// 한 묶음은 모형 여덟 개, 배기 불꽃과 명중 불꽃, 지나간 자리의 연기를 세 번에 그린다. 셋이 같은 시간과 위치 버퍼를 쓴다.
+// 한 묶음의 모형 여덟 개, 배기 불꽃과 명중 불꽃, 지나간 자리의 연기를 그린다. 셋이 같은 시간을 쓴다. 불꽃과 연기는 줄기마다 골라 보이는 것만 보낸다. 모형은 거리 단계마다 묶고 먼 것은 그림판이 맡는다(salvo-body.js).
 import * as T from 'three';
 import { unitLayer } from '../shared/unit-layers.js';
-import { pickAtDraw, stageGlsl, stages } from './effect-view.js';
+import { rules, screenDither } from '../world-real/lod.js';
+import { stageGlsl, stages, view } from './effect-view.js';
 import { seeRim } from './puff-rim.js';
+import { arch as lift, long, missileBodies } from './salvo-body.js';
 import { sheet } from './salvo-paint.js';
 
 export const streaks = 8;
@@ -13,8 +15,8 @@ export const travel = 1, interval = .105, spread = .52, finish = travel + (strea
 // 연기 한 줄기의 마디 수와 한 자리의 연기가 남는 시간(초). 마지막 자리가 흩어지면 칸을 돌려준다.
 const bends = 72, linger = 3.4;
 export const cleared = travel + (streaks - 1) * interval + linger;
-// 모형의 길이(m)와 몸 가운데에서 노즐까지의 거리(m)
-const long = 11, stern = long * .462;
+// 몸 가운데에서 노즐까지의 거리(m)
+const stern = long * .462;
 /** 결을 읽지 않는 가는 연기가 쓰는 결의 값. 덮는 넓이가 결을 읽은 그림과 같아지는 값이다. */
 const mean = .57;
 /** 줄기의 두 끝에서 활처럼 솟고, 바람에 밀리고, 넓어진 연기와 퍼지는 불꽃까지 닿는 거리(m): 옆, 아래, 위. */
@@ -34,19 +36,22 @@ vec3 tangentAt(float u, float arch) {
 }`;
 const modelVertex = `
 ${bandPath}
+attribute float share;
+flat varying float shown;
 varying vec2 tex;
 varying vec3 face, eye;
 varying float back;
 void main() {
   float u = (age - origin.w) / ${travel.toFixed(2)};
+  shown = share;
   if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
-  vec3 along = normalize(tangentAt(u, 9.));
+  vec3 along = normalize(tangentAt(u, ${lift.toFixed(1)}));
   vec3 across = normalize(cross(vec3(0., 1., 0.), along));
   // 날개를 조금씩 기울이며 들어온다.
   float lean = .34 * sin(origin.w * 23. + u * 3.4), c = cos(lean), s = sin(lean);
   vec3 up = cross(along, across);
   mat3 pose = mat3(across * c + up * s, up * c - across * s, along);
-  vec3 p = bandPosition(u, 9.) + pose * (position * ${long.toFixed(1)});
+  vec3 p = bandPosition(u, ${lift.toFixed(1)}) + pose * (position * ${long.toFixed(1)});
   face = pose * normal;
   tex = uv;
   back = position.z;
@@ -55,6 +60,8 @@ void main() {
 }`;
 const at = value => (value / sheet.size).toFixed(4);
 const modelFragment = `
+flat varying float shown;
+${screenDither}
 uniform sampler2D paint;
 uniform float day;
 uniform vec3 sun;
@@ -62,6 +69,8 @@ varying vec2 tex;
 varying vec3 face, eye;
 varying float back;
 void main() {
+  // 단계를 바꾸는 동안 두 단계가 화면의 점을 나눠 그린다. 음수는 나가는 단계다.
+  if (shown < 0. ? screenDither() < -shown : shown < 1. && screenDither() >= shown) discard;
   vec3 base = texture2D(paint, tex).rgb;
   vec2 fire = step(vec2(${at(sheet.fire[0] - 4)}, 1. - ${at(sheet.fire[1] + sheet.fire[3] + 4)}), tex) * step(tex, vec2(${at(sheet.fire[0] + sheet.fire[2] + 4)}, 1. - ${at(sheet.fire[1] - 4)}));
   if (fire.x * fire.y > .5) { gl_FragColor = vec4(base * 3.2, 1.); return; }
@@ -86,6 +95,7 @@ void main() {
   frame = floor(origin.w / ${interval} + .5);
   float duration = mix(${travel.toFixed(2)}, ${spread}, spark);
   float time = (age - origin.w) / duration, reach = max(1., length(tip.xyz - origin.xyz));
+  if (time < 0. || time >= mix(1., 1.48, spark)) { gl_Position = vec4(2., 2., 2., 1.); return; }
   // 배기 불꽃은 노즐에서 나와 21m 안에서 사그라든다. 불꽃 줄기는 명중 자리에서 퍼진다.
   float flicker = 1. + .16 * sin(age * 91. + frame * 2.1) + .1 * sin(age * 173. + frame);
   float length1 = mix(21. * flicker / reach, .48, spark), first = mix(${stern.toFixed(2)} / reach, 0., spark);
@@ -134,12 +144,13 @@ uniform float tall;
 varying vec2 at, grain, stage;
 varying vec3 ray;
 varying float old, wide, thick, seed, rest;
-${stageGlsl(stages.salvo)}
+${stageGlsl}
 void main() {
   float row = floor(origin.w / ${interval} + .5), reach = max(1., length(tip.xyz - origin.xyz)), gap = ${stern.toFixed(2)} / reach;
   seed = fract(sin(row * 12.9898 + 4.1) * 43758.5453);
   // 아직 지나지 않은 자리는 노즐에 접어 둔다. 띠의 끝이 늘 노즐에 붙는다.
   float head = (age - origin.w) / ${travel.toFixed(2)} - gap, u = min(position.y, clamp(head, 0., 1. - gap));
+  if (head <= 0. || age - origin.w >= ${(travel + linger).toFixed(2)}) { gl_Position = vec4(2., 2., 2., 1.); return; }
   old = max(0., age - origin.w - ${travel.toFixed(2)} * (u + gap));
   float along = u * reach;
   vec3 p = bandPosition(u, 9.), way = normalize(tangentAt(u, 9.));
@@ -222,14 +233,57 @@ function strip(count) {
   geometry.setAttribute('position', new T.Float32BufferAttribute(corners, 3));
   return geometry;
 }
+/** 줄기 `i` 의 길에서 `u0`~`u1` 까지를 담고 `side`, `below`, `above` m 넓힌 네모를 적는다. 길은 `arch` m 솟는다. */
+function pathBox(box, { array: from }, { array: to }, i, u0, u1, arch, side, below, above) {
+  for (let k = 0; k < 3; k++) {
+    const a = from[i * 4 + k], span = to[i * 4 + k] - a, rise = k === 1 ? arch * 4 : 0, p = a + span * u0 + rise * u0 * (1 - u0), q = a + span * u1 + rise * u1 * (1 - u1);
+    box[k] = Math.min(p, q) - (k === 1 ? below : side); box[k + 3] = Math.max(p, q) + (k === 1 ? above : side);
+  }
+  // 가운데가 두 끝보다 높이 솟는다.
+  if (u0 < .5 && u1 > .5) box[4] = Math.max(box[4], (from[i * 4 + 1] + to[i * 4 + 1]) / 2 + arch + above);
+  return true;
+}
+const lengthOf = ({ array: from }, { array: to }, i) => Math.max(1, Math.hypot(to[i * 4] - from[i * 4], to[i * 4 + 1] - from[i * 4 + 1], to[i * 4 + 2] - from[i * 4 + 2]));
+/** 지금 연기가 남은 줄기면 그 네모를 적는다. 노즐을 떠나기 전과 끝자리까지 흩어진 뒤에는 그리지 않는다. */
+function smokeBox(box, origin, tip, i, age) {
+  const time = age - origin.array[i * 4 + 3], gap = stern / lengthOf(origin, tip, i), head = time / travel - gap;
+  if (head <= 0 || time >= travel + linger) return false;
+  return pathBox(box, origin, tip, i, 0, Math.min(head, 1 - gap), 9, spans.side, spans.below, spans.above - 9);
+}
+/** 지금 타는 배기 불꽃이나 퍼지는 명중 불꽃이면 그 네모를 적는다. */
+function fireBox(box, origin, tip, i, age) {
+  const spark = tip.array[i * 4 + 3] > .5, time = (age - origin.array[i * 4 + 3]) / (spark ? spread : travel), long = lengthOf(origin, tip, i);
+  if (time < 0 || time >= (spark ? 1.48 : 1)) return false;
+  if (spark) return pathBox(box, origin, tip, i, Math.max(0, time - .48), Math.min(1, time), 11, 1, 1, 1);
+  const front = Math.max(0, time - stern / long);
+  return pathBox(box, origin, tip, i, Math.max(0, front - 21 * 1.26 / long), front, 9, 2, 2, 2);
+}
+/** 줄 `most` 개 가운데 그리는 그림에 드는 것만 앞에 모아 보낸다. `boxOf` 는 지금 그릴 줄이면 네모를 적고 참을 준다. */
+function pickRows(mesh, origin, tip, most, age, boxOf) {
+  const { geometry } = mesh, box = new Float64Array(6), fresh = () => new T.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(T.DynamicDrawUsage), starts = fresh(), ends = fresh();
+  geometry.setAttribute('origin', starts); geometry.setAttribute('tip', ends);
+  mesh.intersectsFrustum = from => {
+    let n = 0, other = false;
+    for (let i = 0; i < most; i++) {
+      if (!view.rehearsing && !(boxOf(box, origin, tip, i, age.value) && view.drawn(from, box[0], box[1], box[2], box[3], box[4], box[5], stages.salvo.end, fastest))) continue;
+      for (let k = 0, to = n * 4, at = i * 4; k < 4; k++) {
+        if (starts.array[to + k] !== origin.array[at + k]) { starts.array[to + k] = origin.array[at + k]; other = true; }
+        if (ends.array[to + k] !== tip.array[at + k]) { ends.array[to + k] = tip.array[at + k]; other = true; }
+      }
+      n++;
+    }
+    if (other) starts.needsUpdate = ends.needsUpdate = true;
+    geometry.instanceCount = n;
+    return n > 0;
+  };
+}
 /** 네 칸이 함께 쓰는 띠 둘. 하나는 불꽃, 하나는 연기다. */
 export const salvoStrips = () => ({ flame: strip(segments), plume: strip(bends) });
 
 export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
   const origin = new T.InstancedBufferAttribute(new Float32Array(strips * 4), 4).setUsage(T.DynamicDrawUsage);
   const tip = new T.InstancedBufferAttribute(new Float32Array(strips * 4), 4).setUsage(T.DynamicDrawUsage);
-  const age = { value: -1 }, tall = { value: 1 }, whole = new Float64Array(6);
-  let stale = true;
+  const age = { value: -1 }, tall = { value: 1 };
   // 모형과 그림, 띠는 네 칸이 공유한다. 줄기마다 별도 물체를 만들지 않는다.
   const shared = (source, keys, count) => {
     const each = new T.InstancedBufferGeometry();
@@ -243,36 +297,25 @@ export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
   const mesh = new T.Mesh(shared(flame, ['position'], strips), new T.ShaderMaterial({ name: 'Salvo flames', uniforms: { age }, vertexShader, fragmentShader, side: T.DoubleSide, forceSinglePass: true, ...layered }));
   mesh.name = 'Salvo flames';
   mesh.renderOrder = 4;
-  const body = new T.Mesh(shared(model, ['position', 'normal', 'uv'], streaks), new T.ShaderMaterial({
+  const flight = missileBodies({ model, flame: mesh, origin, tip, age, travel, fastest, count: streaks, end: rules.missile.end.m, name: 'Salvo models', paint: new T.ShaderMaterial({
     name: 'Salvo models', uniforms: { age, paint: { value: paint }, day, sun }, vertexShader: modelVertex, fragmentShader: modelFragment,
-  }));
-  body.name = 'Salvo models';
-  const smoke = new T.Mesh(shared(plume, ['position'], streaks), new T.ShaderMaterial({ name: 'Salvo smoke', uniforms: { age, day, sun, noise, tall }, vertexShader: smokeVertex, fragmentShader: smokeFragment, side: T.DoubleSide, forceSinglePass: true, ...layered }));
+  }) }), bodies = flight.lists.map(({ mesh: each }) => each), [body] = bodies;
+  const smoke = new T.Mesh(shared(plume, ['position'], streaks), new T.ShaderMaterial({ name: 'Salvo smoke', uniforms: { age, day, sun, noise, tall, stageEdges: stages.salvo.edges }, vertexShader: smokeVertex, fragmentShader: smokeFragment, side: T.DoubleSide, forceSinglePass: true, ...layered }));
   smoke.name = 'Salvo smoke';
   smoke.renderOrder = 3;
-  const meshes = [mesh, body, smoke];
-  /** 여덟 줄기의 두 끝을 모두 담은 네모. 자리가 바뀐 뒤 처음 그릴 때만 다시 잰다. */
-  function reach(box) {
-    if (stale) {
-      stale = false;
-      whole.fill(Infinity, 0, 3); whole.fill(-Infinity, 3, 6);
-      for (const { array } of [origin, tip]) for (let i = 0; i < streaks; i++) for (let k = 0; k < 3; k++) { const value = array[i * 4 + k]; if (value < whole[k]) whole[k] = value; if (value > whole[k + 3]) whole[k + 3] = value; }
-      whole[0] -= spans.side; whole[1] -= spans.below; whole[2] -= spans.side; whole[3] += spans.side; whole[4] += spans.above; whole[5] += spans.side;
-    }
-    box.set(whole);
-  }
+  const meshes = [mesh, ...bodies, smoke];
   seeRim(smoke, () => tall);
-  for (const each of meshes) { each.layers.set(unitLayer); each.visible = false; pickAtDraw(each, stages.salvo.end, fastest, reach); }
+  for (const each of meshes) { each.layers.set(unitLayer); each.visible = false; }
+  pickRows(mesh, origin, tip, strips, age, fireBox); pickRows(smoke, origin, tip, streaks, age, smokeBox);
   function place(i, fromX, fromY, fromZ, end) {
     const delay = i * interval;
     origin.setXYZW(i, fromX, fromY, fromZ, delay);
     tip.setXYZW(i, end.x, end.y, end.z, 0);
-    stale = true;
   }
   function move(i, end) {
     if (tip.getX(i) === Math.fround(end.x) && tip.getY(i) === Math.fround(end.y) && tip.getZ(i) === Math.fround(end.z)) return;
     tip.setXYZ(i, end.x, end.y, end.z);
-    tip.needsUpdate = stale = true;
+    tip.needsUpdate = true;
   }
   function burst(i, end) {
     if (i < firstBurst) return;

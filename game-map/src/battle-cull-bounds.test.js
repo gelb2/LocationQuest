@@ -3,10 +3,10 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import * as T from 'three';
-import { fleet, game, mode } from './battle-unit-stock.fixture.mjs';
+import { fleet, game, mode, stockAll } from './battle-unit-stock.fixture.mjs';
 import { makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
 
-const { unitShadows } = await import('./battle/shadow.js'), { sightPool } = await import('./battle/sight-pool.js');
+const { unitShadows } = await import('./battle/shadow.js'), { sightPool } = await import('./battle/sight-pool.js'), { gunSet } = await import('./battle/gun-camera/set.js'), { gunSubjects } = await import('./battle/gun-camera/subjects.js'), { gunDetail } = await import('./battle/unit-copy.js');
 const { castManyLayer, unitLayer } = await import('./shared/unit-layers.js'), { depthOnly } = await import('./world-real/depth-target.js');
 const { trackShoeMesh, steeringPolicy } = game, { turnTracks } = await mode('tank/tracks.js'), { buildEscortTankMesh } = await mode('escort/mesh.js'), { buildUnit, layShoes } = await mode('enemies/factory/unit.js'), { fcsLine, stretch } = await mode('enemies/fcs-line.js');
 
@@ -131,4 +131,40 @@ test('건카메라의 그림은 빌려 온 물체의 공으로 거르고, 앞서
   const one = pool.select(flame); assert.ok(sees(one)); pool.hide();
   const plain = new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial()); plain.position.z = -5; plain.updateMatrixWorld();
   assert.ok(pool.select(plain) === one && one.boundingSphere === undefined && sees(one), '보통 메시는 도형의 공을 쓴다');
+});
+
+test('적 20기가 200m 옮겨 간 뒤에도 건카메라는 표적의 조각을 하나도 빠뜨리지 않는다', async t => {
+  const list = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec }))).slice(0, 20), made = await stockAll({ list });
+  const gl = Object.assign(makeGl(), { deleteFramebuffer() {}, deleteRenderbuffer() {} }), renderer = new T.WebGLRenderer({ canvas: gl.canvas, context: gl }), main = new T.PerspectiveCamera(), idle = () => new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial());
+  const { field } = game, { height } = field, set = gunSet(main), flame = idle(), sprite = idle(), subjects = gunSubjects(set, flame, sprite), enemies = new T.Scene();
+  field.height = () => 0; flame.visible = sprite.visible = false;
+  set.scene.add(subjects.group);
+  t.after(() => { field.height = height; set.dispose(); renderer.dispose(); made.dispose(); });
+  const units = list.map(({ kind, spec }) => { const unit = Object.assign(game.late.takeUnit(kind, spec), { kind: kind === 'jet' ? 'air' : kind }); enemies.add(unit.root); unit.root.visible = true; return unit; });
+  /** 표적 하나를 찍어 [three.js 가 보낸 것, 고른 조각 모두]의 드로우콜과 삼각형을 준다. 화면 밖 판정을 끄던 때에는 고른 조각을 모두 보냈다. */
+  function photograph(target) {
+    subjects.placeTarget({ target, phase: 'live' });
+    set.frame(target);
+    const chosen = subjects.group.children.filter(({ visible }) => visible), each = ({ geometry: { index, attributes, drawRange }, count = 1 }) => Math.min(index?.count ?? attributes.position.count, drawRange.count) / 3 * count;
+    renderer.info.reset();
+    set.ground.visible = false;
+    try { renderer.render(set.scene, set.camera); } finally { subjects.hide(); set.ground.visible = true; }
+    return [[renderer.info.render.calls, renderer.info.render.triangles], [chosen.length, chosen.reduce((sum, mesh) => sum + each(mesh), 0)]];
+  }
+  const stand = (x, z) => units.forEach(({ root, turretGrp }, i) => { root.position.set(x + i * 14, i % 5, z - i * 9); root.rotation.y = i * .7 + x; if (turretGrp) turretGrp.rotation.y = x / 90; root.updateMatrixWorld(true); });
+  const seen = [];
+  // 옮겨 가는 동안 궤도가 구르고, 멀어져 낮은 단계의 도형으로 바뀐다. 건카메라는 언제나 가까운 단계로 찍는다.
+  for (const [x, z, level] of [[-60, -40, 0], [140, -40, 0], [140, -240, 2]]) {
+    stand(x, z);
+    for (const { root, track, trackShoeMesh } of units) {
+      if (track && trackShoeMesh) layShoes(track, trackShoeMesh, x / 7);
+      root.traverse(mesh => { const levels = gunDetail(mesh)?.levels; if (levels) mesh.geometry = levels[level] ?? levels[0]; });
+    }
+    main.position.set(x + 20, 25, z + 90);
+    // 게임은 표적을 찍기 전에 본 화면에서 적을 그린다. 공은 그때 처음 잰다.
+    main.lookAt(x + 100, 0, z - 80); renderer.render(enemies, main);
+    units.forEach((unit, i) => { const [sent, chosen] = photograph(unit); assert.deepEqual(sent, chosen, `${list[i].spec.id} ${x}, ${z}`); (seen[i] ??= []).push(sent[1]); });
+  }
+  assert.ok(seen.every(([first, ...rest]) => first > 500 && rest.every(n => n === first)), '옮겨 가도 보내는 삼각형이 같다: ' + JSON.stringify(seen));
+  assert.ok(units.filter(({ trackShoeMesh }) => trackShoeMesh).length > 4);
 });

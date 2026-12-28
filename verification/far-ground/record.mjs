@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import * as T from 'three';
 import { makeFarGround, readBoxes } from '../../game-map/src/world-real/far-ground.js';
 import { pictureGeometry, ringGeometry } from '../../game-map/src/world-real/far-ridges.js';
+import { resetRing, setRing } from '../../game-map/src/world-real/stand-ring.js';
 
 const hash = value => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 12);
 const shape = g => hash([Object.entries(g.attributes).map(([name, at]) => [name, at.itemSize, at.version, at.usage, at.isInstancedBufferAttribute === true, at.updateRanges, [...at.array]]), g.index && [...g.index.array], g.drawRange, g.instanceCount]);
@@ -36,11 +37,11 @@ const cases = {
 export function scenes() {
   const out = [];
   for (const [name, options] of Object.entries(cases)) {
-    const { meta, boxes, heights } = city(name === '첫 화면' ? 14000 : 2600), origin = [194500, 550500], picture = image();
+    const { meta, boxes: list, heights } = city(name === '첫 화면' ? 14000 : 2600), origin = [194500, 550500], picture = image();
     let closed = 0;
     picture.close = () => closed++;
     if (name === '기본') picture.mipmaps = [{ data: new Uint8Array(16), width: 4, height: 4 }];
-    const ground = makeFarGround(meta, heights, picture, boxes, origin, { detail: new T.Texture(), ...options });
+    const ground = makeFarGround(meta, heights, picture, list, origin, { detail: new T.Texture(), ...options });
     const parts = ground.mesh.children, camera = new T.PerspectiveCamera(50, 1.8, 1, 9000);
     out.push(`${name} 틀 | ${ground.reach} ${ground.ridgeReach} ${ground.mesh.visible} 압축 비움 ${picture.mipmaps === null} 열쇠 ${Object.keys(ground)}`);
     parts.forEach((mesh, i) => {
@@ -48,9 +49,11 @@ export function scenes() {
       m.onBeforeCompile(shader);
       out.push(`${name} 그림 ${i} | ${mesh.name} 보임 ${mesh.visible} 층 ${mesh.layers.mask} 거르기 ${mesh.frustumCulled} 도형 ${shape(mesh.geometry)} 열쇠 ${m.customProgramCacheKey()} 재질 ${hash([m.type, m.color.getHex(), m.roughness, m.metalness, m.map && [m.map.type, m.map.format, m.map.colorSpace, m.map.flipY, m.map.anisotropy, m.map.magFilter, m.map.minFilter, m.map.version]])} 셰이더 ${hash(shader.vertexShader)} ${hash(shader.fragmentShader)} 값 ${hash(Object.entries(shader.uniforms).map(([key, { value }]) => [key, plain(value)]))} 나눔 ${Object.values(shader.uniforms).every(one => Object.values(parts[0].material.userData.uniforms).includes(one))}`);
     });
-    const mark = step => out.push(`${name} ${step} | 보임 ${[ground.mesh, ...parts].map(mesh => Number(mesh.visible)).join('')} 자리 ${JSON.stringify(parts.map(mesh => mesh.position.toArray()))} 값 ${hash(Object.entries(parts[0].material.userData.uniforms).map(([key, { value }]) => [key, plain(value)]))} 상자 ${parts[1].geometry.instanceCount}/${parts[1].geometry.attributes.farBox.count} ${shape(parts[1].geometry)} 가장자리 ${shape(parts.at(-1).geometry)}`);
-    const see = (step, eye, target, { look = target, ...more } = {}) => {
+    const { geometry: boxes } = parts.find(({ name }) => name === 'Far buildings'), ways = () => { const count = { whole: 0, split: 0, none: 0 }; for (const { way } of boxes.userData.standing()) count[way]++; return Object.values(count); };
+    const mark = step => out.push(`${name} ${step} | 보임 ${[ground.mesh, ...parts].map(mesh => Number(mesh.visible)).join('')} 자리 ${JSON.stringify(parts.map(mesh => mesh.position.toArray()))} 값 ${hash(Object.entries(parts[0].material.userData.uniforms).map(([key, { value }]) => [key, plain(value)]))} 상자 ${JSON.stringify(ways())}/${boxes.attributes.farBox.count} ${shape(boxes)} 가장자리 ${shape(parts.find(({ name }) => name === 'Far ground edge').geometry)}`);
+    const see = (step, eye, target, { look = target, ring = 0, ...more } = {}) => {
       camera.position.set(...eye); camera.lookAt(...look); camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+      resetRing(); setRing(camera, ring, 560, 1);
       ground.update(camera, new T.Vector3(...target), { inner: 800, outer: 4000, cells: 0b0111001110011100000000000, corner: [-2400, -2400], size: 960, shown: true, ...more });
       mark(step);
     };
@@ -66,6 +69,7 @@ export function scenes() {
     see('전투', [300, 60, 100], [300, 0, 0], { battle: true, ridges: 700 });
     see('전투 안쪽 끝', [300, 60, 100], [300, 0, 0], { battle: true, inner: 500 });
     see('전투 이동', [420, 60, 100], [420, 0, 0], { battle: true, cells: 7, outer: 1e9 });
+    see('휴대폰 전투의 원', [420, 60, 100], [420, 0, 0], { battle: true, ring: 308, outer: 560 });
     camera.userData.mapAerial = true;
     see('내려다보기', [0, 3000, 2500], [0, 0, 0], { outer: undefined });
     camera.userData.seoulFlight = true;
@@ -73,6 +77,7 @@ export function scenes() {
     see('첫 화면 조금 돌아보기', [-3000, 900, 2500], [0, 0, 0], { look: [0, 0, 700], outer: undefined, ridges: 800 });
     see('첫 화면 돌아보기', [-3000, 900, 2500], [-3000, 300, 6000], { outer: undefined, ridges: 800 });
     see('첫 화면 제자리', [-3000, 900, 2500], [-3000, 300, 6000], { outer: undefined, ridges: 800 });
+    resetRing();
     let gone = 0;
     for (const { geometry, material } of parts) for (const each of [geometry, material]) each.addEventListener('dispose', () => gone++);
     ground.dispose();

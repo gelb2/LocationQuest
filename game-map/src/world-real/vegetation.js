@@ -7,7 +7,7 @@ import { slopeLight, slopeLit } from './relief.js';
 import { onSeason, seasonUniform } from './season.js';
 import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.js';
 import { modelSteps, reach } from './tree-near.js';
-import { cellSteps, pictureSteps, plantStep, treeEnd } from './tree-patches.js';
+import { cellSteps, pictureSteps, plantStep, treeEnd, treeMirror } from './tree-patches.js';
 import { makeWeather } from './weather.js';
 import { RGBA_ASTC_4x4_Format, becomePacked, packBytes, packsColours } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
@@ -185,9 +185,11 @@ const facing = shadow => `
   // 거리는 카메라에서 나무 가운데까지 잰다. 그리는 끝에서는 마지막 ${hold * 100}% 동안 점묘로 사라진다.
   ${shadow ? `if (!treeTankLOD && distance(own + vec3(0., tall * .5, 0.), nearTrees.xyz) < nearTrees.w - ${(band / 2).toFixed(2)}) gl_Position = vec4(2., 2., 2., 1.);`
     : `vec3 heart = foot + vec3(0., tall * .5, 0.);
-  treeFadeOut = min(nearTrees.w > 0. && !treeTankLOD ? smoothstep(nearTrees.w - ${band.toFixed(2)}, nearTrees.w, distance(heart, cameraPosition)) : 1., 1. - smoothstep(treeEnd.w * ${(1 - hold).toFixed(3)}, treeEnd.w, distance(heart, treeEnd.xyz)));
+  treeFadeOut = min(nearTrees.w > 0. && !treeTankLOD && !treeMirror ? smoothstep(nearTrees.w - ${band.toFixed(2)}, nearTrees.w, distance(heart, cameraPosition)) : 1., 1. - smoothstep(treeEnd.w * ${(1 - hold).toFixed(3)}, treeEnd.w, distance(heart, treeEnd.xyz)));
   // 전투에서 모형이 다 나타난 나무의 그림은 점묘가 화소를 모두 버린다. 꼭짓점에서 접어 칠하지 않는다. 그림자는 그대로 드리운다.
-  if (treeFadeOut <= 0. || lodDither <= -2.) gl_Position = vec4(2., 2., 2., 1.);`}`;
+  // 거울에는 모형이 없으므로 접지 않는다. 쓰러뜨린 나무는 위에서 이미 땅속에 있다.
+  if (treeMirror && lodDither > -2.5) lodCover = -1.;
+  if (treeFadeOut <= 0. || !treeMirror && lodDither <= -2.) gl_Position = vec4(2., 2., 2., 1.);`}`;
 /** 쓰러진 나무의 그림. 선 나무와 같은 그림을 화면에 비친 줄기의 방향으로 눕힌다. 줄기가 곧게 서면 위의 자리와 같다. */
 const lying = `
   vec3 own = instanceMatrix[3].xyz;
@@ -232,9 +234,9 @@ function farMaterial(target, nearTrees, tankLOD, shadow, sharp, felled) {
   // 그루마다의 색은 꼭짓점의 색이다.
   if (!shadow && !felled) material.vertexColors = true;
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { treePictures: { value: target }, nearTrees: { value: nearTrees }, treeTankLOD: tankLOD, treeEnd, ...palette });
+    Object.assign(shader.uniforms, { treePictures: { value: target }, nearTrees: { value: nearTrees }, treeTankLOD: tankLOD, treeEnd, treeMirror, ...palette });
     shader.vertexShader = `${felled ? 'attribute float treeKind;' : quadHead + (shadow ? ' attribute float lodDither;' : '')} varying vec4 treeUv; varying float treeKindOut; uniform vec4 nearTrees; uniform bool treeTankLOD;
-      ${shadow ? '' : `uniform vec4 treeEnd; uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${felled ? 'varying vec2 treeAlong;' : ''} ${placeHash}`}
+      ${shadow ? '' : `uniform vec4 treeEnd; uniform bool treeMirror; uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${felled ? 'varying vec2 treeAlong;' : ''} ${placeHash}`}
       ` + (felled ? shader.vertexShader : shader.vertexShader.replace('void main() {', 'void main() {' + quadStart).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = treeCorner;')).replace('#include <project_vertex>', felled ? lying : facing(shadow));
     shader.fragmentShader = `varying vec4 treeUv; varying float treeKindOut; uniform sampler2D treePictures; ${handOver}
       ${shadow ? '' : `varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${felled ? 'varying vec2 treeAlong;' : ''} uniform float season;`}
@@ -446,10 +448,11 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
       // The air of the season moves with the eye, once a frame for every planting of the kit.
       const air = kit.weather.points;
       if (!air.parent && group.parent) group.parent.add(air);
-      if (air.parent && kit.weatherAt !== seconds) {
+      // 움직임 줄이기에서는 시각이 늘 0이다. 그때도 상자는 눈을 따라간다.
+      if (air.parent && (kit.weatherAt !== seconds || !seconds)) {
         kit.weatherAt = seconds;
         air.parent.worldToLocal(group.localToWorld(eyeAt.copy(camera.position)));
-        kit.weather.update(eyeAt, seconds);
+        kit.weather.update(eyeAt, seconds, !camera.isPerspectiveCamera || Boolean(camera.userData.mapHigh));
       }
       near.update(camera, treeMode.value, time);
     },

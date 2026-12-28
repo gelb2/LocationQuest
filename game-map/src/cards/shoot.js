@@ -56,6 +56,10 @@ function shot(source, burnt) {
 
 /** 앞뒤로 이만큼(지름에 견준 몫) 떨어지면 다른 면으로 본다. */
 const apart = .05;
+/** 한 화소에 모인 법선이 흩어진 만큼 거칠기에 더하는 몫. 둥근 포신의 법선을 고르기만 하면 한쪽을 보는 매끈한 판이 되어 볕에 하얗게 뜬다. */
+const spread = 1;
+/** 두 법선의 내적이 이보다 작으면 다른 쪽을 보는 면이다. 지붕과 벽의 법선을 섞으면 모형에 없는 비스듬한 면이 생겨 볕에 하얗게 뜬다. */
+export const facing = .8;
 /** 잘게 나눠 찍은 줄을 줄여 필름에 담는다. 덮인 화소만 고르게 섞는다. 깊이는 섞지 않고, 앞뒤로 떨어진 두 면이 한 화소에 들면 앞의 것이 넷에 하나만 넘어도 앞의 것을 적는다. 꼬리날개와 포신이 뒤의 몸체와 섞여 허공에 뜨지 않는다. */
 const reduceText = `
 #define OVER ${over}
@@ -64,6 +68,7 @@ uniform sampler2D colour, face, depth, char;
 uniform int band;
 uniform ivec2 from;
 layout(location = 0) out highp vec4 seen;
+vec3 leaning(vec2 row) { vec2 lean = row * 2. - 1.; return normalize(vec3(lean, sqrt(max(0., 1. - dot(lean, lean))))); }
 void main() {
   ivec2 at = ivec2(gl_FragCoord.xy) - from;
   int wide = band == 2 ? OVER * 2 : OVER;
@@ -82,6 +87,26 @@ void main() {
   seen = sum / cover;
   if (band == 2 && front.a < cover) seen.r = front.a * 4. >= cover ? front.r / front.a : (sum.r - front.r) / (cover - front.a);
   if (band == 0) seen = vec4(sqrt(seen.rgb), cover / float(wide * wide));
+  if (band == 1) {
+    // 한가운데에 가장 가까운 법선을 골라, 그것과 같은 쪽을 보는 것만 섞는다.
+    vec3 middle = leaning(seen.xy), chosen = middle, all = vec3(0.); float best = -2., most = 0.;
+    for (int y = 0; y < wide; y++) for (int x = 0; x < wide; x++) {
+      ivec2 texel = at * wide + ivec2(x, y);
+      if (texelFetch(colour, texel, 0).a < .5) continue;
+      vec3 each = leaning(texelFetch(face, texel, 0).xy); float close = dot(each, middle);
+      if (close > best) { best = close; chosen = each; }
+    }
+    for (int y = 0; y < wide; y++) for (int x = 0; x < wide; x++) {
+      ivec2 texel = at * wide + ivec2(x, y);
+      if (texelFetch(colour, texel, 0).a < .5) continue;
+      vec3 each = leaning(texelFetch(face, texel, 0).xy);
+      if (dot(each, chosen) > ${facing}) { all += each; most += 1.; }
+    }
+    // 폰 미제스 피셔 분포로 본 흩어짐이다. 고르게 섞은 법선이 짧을수록 넓게 흩어져 있다.
+    float even = min(length(all) / most, .9999), wider = (1. - even * even) / (even * (3. - even * even)), sharp = seen.z * seen.z;
+    seen.xy = normalize(all).xy * .5 + .5;
+    seen.z = sqrt(sqrt(min(1., sharp * sharp + ${spread.toFixed(1)} * wider)));
+  }
 }`;
 
 /** 찍는 도구. `room` 은 필름 한 칸의 화소이고, 조각은 어느 방향에서도 이 안에 들어야 한다. */

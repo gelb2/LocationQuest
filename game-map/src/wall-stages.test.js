@@ -6,6 +6,8 @@ import { openStages, stageAt, stageHold } from './world-real/stage-pick.js';
 import { sameStages, stagesOf, staged, withStages } from './world-real/stage-paint.js';
 import { patchMaterial } from './world-real/lod.js';
 import { drawRules, fadeSeconds, pixelScale } from './shared/draw-rules.js';
+import { detailLayer } from './world-real/detail-range/names.js';
+import { resetRing, setRing } from './world-real/stand-ring.js';
 
 const height = 663;
 function eye() {
@@ -75,7 +77,8 @@ test('머무는 단계의 재질에는 버리는 명령이 없고, 넘어가는 
 
 test('셰이더의 열쇠는 단계와 감싸기 전의 글로 갈리고, 단계의 색은 원본을 따라간다', () => {
   const source = painted(), set = stagesOf(source), keys = set.all().map(own => own.customProgramCacheKey());
-  assert.equal(new Set(keys).size, 5);
+  assert.equal(new Set(keys).size, 6);
+  assert.equal(set.all().at(-1), set.edge);
   assert.equal(set.pick(2, 1).customProgramCacheKey(), set.pick(2, 2).customProgramCacheKey());
   const other = new THREE.MeshStandardMaterial();
   other.onBeforeCompile = () => 'other';
@@ -85,11 +88,12 @@ test('셰이더의 열쇠는 단계와 감싸기 전의 글로 갈리고, 단계
   set.refresh(7);
   assert.equal(set.pick(2, 0).color.getHexString(), 'ff0000');
   assert.equal(set.pick(1, 1).emissiveIntensity, .4);
+  assert.deepEqual([set.pick(2, 0).name, set.pick(2, 1).name, set.edge.name, set.pick(1, 0).name], ['Impostor wall', 'Impostor wall', 'Impostor wall', source.name], '장면 검사는 이 이름으로 임포스터를 센다');
   const twin = new THREE.MeshStandardMaterial();
   sameStages(twin, source);
   assert.equal(stagesOf(twin), set);
   assert.equal(stagesOf(new THREE.MeshStandardMaterial()), undefined);
-  const mesh = { material: source }, held = [];
+  const mesh = { material: source, userData: {} }, held = [];
   withStages(mesh, () => held.push(mesh.material));
   assert.deepEqual(held.map(({ uuid }) => uuid), set.all().map(({ uuid }) => uuid));
   assert.equal(mesh.material, source);
@@ -147,4 +151,22 @@ test('칸으로 나누지 않은 전용 모형은 통째로 한 단계다. 넘�
   assert.deepEqual(at(40.52, far + radius - 5), [set.pick(1, 0, false).uuid]);
   frame(41);
   assert.deepEqual(at(41.1, far * 1.2 + radius), [set.pick(2, 0, false).uuid], '한 장을 건너뛰면 바로 고른다');
+});
+
+test('조각의 벽과 땅은 원 밖의 칸을 보내지 않고, 원에 걸친 칸만 화소를 버리는 재질로 보낸다', t => {
+  t.after(() => { resetRing(); camera.layers.disable(detailLayer); });
+  const material = painted(), plain = new THREE.MeshStandardMaterial(), wallMesh = sent(material), land = sent(plain), set = stagesOf(material), ids = list => list.map(([, start]) => start);
+  wallMesh.mesh.userData.ringed = land.mesh.userData.ringed = true;
+  resetRing(); setRing(camera, 302, 560, 1); frame(60);
+  assert.deepEqual(ids(wallMesh.draw()), [0, 30, 60], '먼 것을 그리지 않는 물의 거울은 원으로 자르지 않는다');
+  camera.layers.enable(detailLayer);
+  assert.deepEqual(wallMesh.draw().at(-1), [set.edge.uuid, 60, 30]);
+  assert.match(written(set.edge).fragmentShader, /ringAway[\s\S]*discard/);
+  const [near, rim] = land.draw();
+  assert.deepEqual([near[0], near[1], near[2], rim[1]], [plain.uuid, 0, 60, 60], '단계가 없는 땅도 걸친 칸만 갈린다');
+  assert.notEqual(rim[0], plain.uuid);
+  resetRing(); setRing(camera, 299, 560, 2);
+  assert.deepEqual([ids(wallMesh.draw()), ids(land.draw())], [[0, 30], [0]]);
+  wallMesh.mesh.userData.ringed = false;
+  assert.deepEqual(ids(wallMesh.draw()), [0, 30, 60], '다리와 전용 모형은 원 밖에도 선다');
 });

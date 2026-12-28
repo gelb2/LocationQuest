@@ -18,7 +18,7 @@ import { keepThin } from './thin-parts.js';
 import { packLayers, packPictures } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
 import { staged } from './stage-paint.js';
-import { farRoof, farTile } from './wall-far.js';
+import { farColour, farRoof, farTile } from './wall-far.js';
 import { farAsphalt, farConcrete, farSteel, farStone } from './far-spans.js';
 import { fixturePaint } from './detail-range/look.js';
 
@@ -83,7 +83,7 @@ function stoneWall() {
   });
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.anisotropy = 8;
-  return material({ map, bumpMap: map, bumpScale: 2.4, roughness: .94 });
+  return staged(material({ map, bumpMap: map, bumpScale: 2.4, roughness: .94 }), 'landmark', farColour());
 }
 
 const steel = { color: '#53645d', roughness: .52, metalness: .44 };
@@ -131,6 +131,8 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   const asphalt = kind => roadDeck(material({ ...concrete, roughness: .9, ...deckPull }), detail, kind);
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
   const fortress = walls ? stoneWall() : gardenWall;
+  // 한옥의 기와와, 그 기와를 얹은 성벽의 윗면. 성벽은 명소라 한옥보다 멀리까지 선다.
+  const hallTile = kind => staged(material({ ...concrete, color: onConcrete('#555552'), roughness: .9, envMapIntensity: .35, side: THREE.DoubleSide }), kind, farTile);
   // The sunny face casts the shadow, so no light slips under the foot of a wall.
   for (const wall of [...new Set(facades), gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
   return {
@@ -152,7 +154,7 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     // 무너지는 상판의 조각. 모습은 다리와 같고 조건표의 줄만 다르다.
     fallenDeck: asphalt('deck'), fallenSpan: staged(poured(concrete), 'deck', farConcrete), fallenFootway: footway('deck'),
     gardenWall, fortress,
-    hallRoof: material({ ...concrete, color: onConcrete('#555552'), roughness: .9, envMapIntensity: .35, side: THREE.DoubleSide }),
+    hallRoof: hallTile('roof'), fortressCap: hallTile('landmark'),
     // 가로등, 신호등, 울타리. 색과 빛은 꼭짓점에 적혀 있다.
     fixtures: fixturePaint('Street lamps'),
     darkMetal: material(steel), spanMetal: staged(material(steel), 'bridge', farSteel),

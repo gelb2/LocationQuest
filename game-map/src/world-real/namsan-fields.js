@@ -117,6 +117,6 @@ export function fieldMesh(ground, fields) {
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
   const mesh = new THREE.Mesh(fieldGeometry(ground, left, top, span), fieldPaint(map));
-  mesh.receiveShadow = true;
+  mesh.receiveShadow = mesh.userData.ringed = true;
   return mesh;
 }

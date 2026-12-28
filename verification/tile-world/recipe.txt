@@ -722,6 +722,8 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· ringWidth(540, 40)
+· setRing(PerspectiveCamera(), <ringWidth#1>, 560)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
@@ -736,8 +738,8 @@
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 house 모형집 whole true
@@ -816,6 +818,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
@@ -830,8 +834,8 @@
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 house 모형집 whole true
@@ -910,6 +914,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
@@ -924,8 +930,8 @@
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 house 모형집 whole true
@@ -1004,6 +1010,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
@@ -1018,8 +1026,8 @@
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 house 모형집 whole true
@@ -1122,6 +1130,7 @@
 # 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
+# 조각 handed 모음{}
 # 조각 housesGroup Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
@@ -1905,6 +1914,8 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#1>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
@@ -1998,6 +2009,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
@@ -2091,6 +2104,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
@@ -2184,6 +2199,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
@@ -2301,6 +2318,7 @@
 # 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
+# 조각 handed 모음{}
 # 조각 housesGroup Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
@@ -2783,6 +2801,8 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#1>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
@@ -2797,8 +2817,8 @@
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 
@@ -2848,6 +2868,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
@@ -2862,8 +2884,8 @@
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 
@@ -2913,6 +2935,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
@@ -2927,8 +2951,8 @@
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 
@@ -2978,6 +3002,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
@@ -2992,8 +3018,8 @@
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 
@@ -3451,6 +3477,8 @@
 · plantSteps#1.keepClear(undefined, false)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#1>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
@@ -3512,6 +3540,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
@@ -3573,6 +3603,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
@@ -3634,6 +3666,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
@@ -4045,6 +4079,8 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#1>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
@@ -4056,8 +4092,8 @@
 · streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 온실 보임 - 0 
@@ -4090,6 +4126,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
@@ -4101,8 +4139,8 @@
 · streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 온실 보임 - 0 
@@ -4135,6 +4173,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
@@ -4146,8 +4186,8 @@
 · streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 온실 보임 - 0 
@@ -4180,6 +4220,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
@@ -4191,8 +4233,8 @@
 · streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 온실 보임 - 0 
@@ -4238,6 +4280,7 @@
 # 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
+# 조각 handed 모음{}
 # 조각 housesGroup Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
@@ -4978,6 +5021,8 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· ringWidth(540, 40)
+· setRing(PerspectiveCamera(), <ringWidth#1>, 560)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
@@ -5004,8 +5049,8 @@
 # 형상 육교 보임 - 0 kept true
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 house 모형집 whole true
@@ -5042,6 +5087,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
@@ -5068,8 +5115,8 @@
 # 형상 육교 보임 - 0 kept true
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 house 모형집 whole true
@@ -5106,6 +5153,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
@@ -5132,8 +5181,8 @@
 # 형상 육교 보임 - 0 kept true
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 house 모형집 whole true
@@ -5170,6 +5219,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
@@ -5196,8 +5247,8 @@
 # 형상 육교 보임 - 0 kept true
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
-# 형상 껍데기 facade 0 보임 - 0 part facade
-# 형상 껍데기 roof 0 보임 - 0 part roof
+# 형상 껍데기 facade 0 보임 - 0 part facade ringed true
+# 형상 껍데기 roof 0 보임 - 0 part roof ringed true
 # 형상 필로티 차 보임 - 0 
 # 형상 roadCoverSteps 보임 - 0 
 # 형상 Parts model gis/모형집 보임 그림자 2 house 모형집 whole true
@@ -5258,6 +5309,7 @@
 # 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
+# 조각 handed 모음{}
 # 조각 housesGroup Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
@@ -5767,6 +5819,8 @@
 · plantSteps#1.keepClear(undefined, true)
 · trafficSteps#1.keepClear(undefined, undefined)
 # 가까이
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#1>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
@@ -5830,6 +5884,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 1
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
@@ -5893,6 +5949,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 위에서 3
+· ringWidth(0, 900)
+· setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
@@ -5956,6 +6014,8 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· ringWidth(574, 40)
+· setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
@@ -6043,6 +6103,7 @@
 # 조각 drawnAs 0
 # 조각 entries <loadBuildingSettings#1.tileSettings#1>
 # 조각 ground 0
+# 조각 handed 모음{}
 # 조각 housesGroup Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0

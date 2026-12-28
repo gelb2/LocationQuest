@@ -2,10 +2,11 @@
 // 장면 검사의 판정. 작은 장면에 어긋난 것을 하나씩 넣고 그때마다 잡는지 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BoxGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, Float32BufferAttribute, GreaterDepth, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
 import { drawRules } from '../../game-map/src/shared/draw-rules.js';
 import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
-import { makeShooter, uncullable } from './shots.mjs';
+import { makeShooter, piecesOf, uncullable } from './shots.mjs';
+import { steps } from '../../game-map/src/world-real/span-ranks.js';
 
 const rules = drawRules({ battle: true, touch: true }), { impostor, end } = rules.lamp, focus = new Vector3();
 const paint = new MeshBasicMaterial(), full = new SphereGeometry(1, 16, 8), less = new SphereGeometry(1, 6, 4), card = new BoxGeometry(1, 2, 1);
@@ -88,6 +89,18 @@ test('가렸다는 답을 쓰지 않거나 늘 가리지 않았다고 답하면 
   assert.match(answer(lampScene(), 0, 0)[0], /한 번도 부르지/);
 });
 
+test('가린 데서만 보이는 재질은 가렸을 때 남아도 되고, 깊이를 견주지 않는 재질은 보통 재질과 똑같이 본다', () => {
+  const answer = (material, sends) => {
+    const mesh = new Mesh(new PlaneGeometry(4, 4), material), scene = new Scene();
+    mesh.name = 'Street lamps'; scene.add(mesh);
+    const shot = covered => { mesh.visible = sends(covered); return look({ scene, pick() {} }, 20); };
+    return judgeCover({ free: shot(false), shut: shot(true), asked: 3, hid: 3 }, { rules, born }).map(({ why }) => why.split(' 삼각형')[0]);
+  }, always = () => true, open = covered => !covered, through = () => new MeshBasicMaterial({ depthFunc: GreaterDepth }), over = () => new MeshBasicMaterial({ depthTest: false });
+  assert.deepEqual(answer(through(), always), []);
+  assert.deepEqual(answer(over(), open), []);
+  assert.deepEqual(answer(over(), always), ['모두 가렸다고 답해도']);
+});
+
 test('인스턴스는 놓인 자리마다 거리를 잰다', () => {
   const many = new InstancedMesh(full, paint, 2), scene = new Scene();
   many.name = 'Street lamps';
@@ -95,4 +108,17 @@ test('인스턴스는 놓인 자리마다 거리를 잰다', () => {
   scene.add(many);
   const { rows } = look({ scene, pick() {} }, 20);
   assert.deepEqual(rows.get('lamp').pieces.map(({ metres }) => Math.round(metres)), [19, 419]);
+});
+
+test('이웃한 구간을 이어 보낸 명령은 구간마다 가르고 게임이 단계를 고르는 상자로 잰다', () => {
+  const geometry = new BufferGeometry(), counts = [6, 3, 0, 9], sizes = new Uint32Array(4 * steps), start = new Uint32Array(4);
+  let from = 0;
+  counts.forEach((count, i) => { start[i] = from; sizes.fill(count, i * steps, (i + 1) * steps); from += count; });
+  geometry.setAttribute('position', new Float32BufferAttribute(new Float32Array(54), 3));
+  geometry.userData.spans = { count: 4, start, sizes, boxes: Float32Array.from([0, 0, 0, 10, 4, 2, 20, 0, 0, 30, 8, 2, 0, 0, 0, 0, 0, 0, 60, 0, 0, 62, 40, 2]) };
+  const object = new Mesh(geometry, paint);
+  object.position.set(100, 0, 0); object.updateMatrixWorld();
+  const pieces = piecesOf({ object, geometry, instances: 1, ranges: [[0, 9], [9, 3], [15, 3]] });
+  assert.deepEqual(pieces.map(({ triangles, long, box }) => [triangles, long, box.min.x]), [[2, 10, 100], [1, 10, 120], [2, 40, 160]]);
+  assert.equal(new Set(pieces.map(({ key }) => key)).size, 3);
 });

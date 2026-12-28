@@ -8,7 +8,7 @@ import { openCards } from './cards/index.js';
 import { columns, cropCells, layPage, lopsided, pageWidth, shelve } from './cards/page.js';
 import { cardPaint, stride } from './cards/paint.js';
 import { aimOf, axesOf, beside, pick, sourceOf, spans, viewsOf } from './cards/views.js';
-import { halfPicture, keepThin } from './pictures/astc-rgba.js';
+import { halfFacing, halfPicture, keepThin } from './pictures/astc-rgba.js';
 import { pictures } from './shared/draw-rules.js';
 
 const rule = pictures.unit, dot = (a, b) => a.reduce((sum, v, i) => sum + v * b[i], 0);
@@ -51,6 +51,16 @@ test('한 화소보다 가는 줄은 줄인 단계에서도 끊기지 않는다'
   }
 });
 
+test('줄인 단계에서도 다른 쪽을 보는 면의 법선은 섞지 않는다', () => {
+  const row = (x, y) => [Math.round((x + 1) * 127.5), Math.round((y + 1) * 127.5), 100, 200], up = row(0, .8), side = row(.9, -.2), near = row(.1, .75);
+  const half = (...four) => [...halfFacing(new Uint8Array(four.flat()), 2, 2, .8)], apart = (a, b) => Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+  assert.ok(apart(half(up, up, up, side), up) <= 1, '한 화소만 벽이면 지붕이다');
+  assert.ok(Math.min(apart(half(up, up, side, side), up), apart(half(up, up, side, side), side)) <= 1, '반반이면 둘 가운데 하나다');
+  const smooth = half(up, near, up, near);
+  assert.ok(smooth[0] > up[0] && smooth[0] < near[0], '비슷한 쪽을 보는 면은 섞는다');
+  assert.deepEqual(smooth.slice(2), [100, 200], '거칠기와 금속은 고르게 섞는다');
+});
+
 test('좌우가 같은 조각은 아홉 방향, 도는 날개는 네 방향만 담는다', () => {
   const views = viewsOf(rule), every = Array.from({ length: views.count }, (_, i) => i), kept = how => new Set(every.map(i => sourceOf(views, how, i)));
   assert.equal(kept({ same: true }).size, rule.mirrored * rule.rises);
@@ -88,11 +98,12 @@ test('형상이 같아도 도장이 다르면 좌우가 다른 조각이다', ()
   assert.ok(lopsided(painted, views, cell, painted.at) > .2);
 });
 
-test('쪽은 가장 낮은 기둥에 쌓고, 자리가 없으면 주지 않는다', () => {
+test('쪽은 들어가는 가장 높은 기둥에 쌓고, 자리가 없으면 주지 않는다', () => {
   const free = columns(512, 100);
-  assert.deepEqual([free.take(60), free.take(30), free.take(40)], [{ x: 0, y: 0 }, { x: 256, y: 0 }, { x: 256, y: 30 }]);
+  assert.deepEqual([free.take(60), free.take(30), free.take(40)], [{ x: 0, y: 0 }, { x: 0, y: 60 }, { x: 256, y: 0 }]);
   assert.equal(free.full, .65);
-  assert.equal(free.take(48), undefined);
+  assert.equal(free.take(61), undefined);
+  assert.deepEqual(free.take(60), { x: 256, y: 40 }, '낮은 기둥에는 큰 쪽이 들어간다');
 });
 
 function stand({ capacity = 8, size = [512, 512], relief = true } = {}) {
@@ -112,7 +123,7 @@ test('찍은 그림은 단계마다 제자리에 올리고, 재질과 메시는 
   assert.deepEqual(sent.map(([, level]) => level), [0, 1, 2, 0, 1, 2, 0, 1]);
   await cards.shoot(shot);
   const second = sent.slice(8);
-  for (const [, level, x, y] of second.slice(0, 3)) assert.deepEqual([x, y], [256 >> level, 0]);
+  for (const [, level, x, y] of second.slice(0, 3)) assert.deepEqual([x, y], [0, cards.pieces[0].tall >> level]);
   assert.equal(cards.bytes, (512 * 512 * (1 + 1 / 4 + 1 / 16) * 2 + 256 * 256 * 1.25) * 4);
 });
 
@@ -146,11 +157,22 @@ test('화면 안의 그림판만 적고, 묶음의 경계는 적은 것을 모�
 });
 
 test('멀어질수록 그림의 작은 단계를 고른다', async () => {
-  const { cards, shot } = stand(), id = await cards.shoot(shot), { array } = cards.mesh.geometry.attributes.cardX.data, stage = metres => { cards.begin(lookAt(0, 0, metres), 820); cards.put(id, new T.Matrix4()); return array[31]; };
+  const { cards, shot } = stand(), id = await cards.shoot(shot), { array } = cards.mesh.geometry.attributes.cardX.data, stage = metres => { cards.begin(lookAt(0, 0, metres), 820); cards.put(id, new T.Matrix4()); return array[31] % 8; };
   // 10m 기체를 80화소로 찍었다. 820 / 102.5 = 8화소/m 가 찍은 화소와 같다.
   assert.ok(Math.abs(stage(103.5) - 0) < .02);
   assert.ok(Math.abs(stage(206) - 1) < .02);
   assert.equal(stage(40), 0);
+});
+
+test('깊이를 따라가는 걸음은 옮겨 가는 화소만큼만 걷는다', async () => {
+  const { cards, shot } = stand(), id = await cards.shoot(shot), { array } = cards.mesh.geometry.attributes.cardX.data;
+  const { views, centre } = cards.pieces[id], [, , rise] = aimOf(views, 0), flat = Math.sqrt(1 - rise * rise);
+  const steps = (turn, metres) => { cards.begin(lookAt(centre.x + Math.sin(turn) * flat * metres, centre.y + rise * metres, centre.z + Math.cos(turn) * flat * metres), 820); cards.put(id, new T.Matrix4()); const both = Math.floor(array[31] / 8); return [both % 16, both >> 4]; };
+  // 찍은 방향에서 보면 옮겨 갈 것이 없고, 두 방향의 가운데(11.25도)에서 가장 많이 옮긴다.
+  const [[straight], [aside, next], [small]] = [steps(0, 103), steps(.19, 103), steps(.19, 240)];
+  assert.equal(straight, 2);
+  assert.ok(aside > straight && aside <= 8 && next >= aside && next <= 15);
+  assert.ok(small < aside, '작게 보이면 덜 걷는다');
 });
 
 test('지금 three 의 셰이더에서 바꿀 자리를 모두 찾는다', () => {

@@ -21,9 +21,9 @@ import { openUnitCards } from './unit-cards.js';
 
 /** 단계를 고르는 화소에 곱하는 값. 0이면 늘 가장 단순한 단계이고, 절반이면 단계가 바뀌는 거리가 절반이 된다. */
 const shares = { wreckLowest: 0, wreckHalf: .5, foeLowest: 0, foeHalf: .5 };
-const namesOf = { wrecks: ['wreckLowest', 'wreckHalf', 'wreckCard'], enemies: ['foeLowest', 'foeHalf', 'foeCard'] }, cardNames = ['wreckCard', 'foeCard'], unitNames = new Set(Object.values(namesOf).flat());
-/** 단계마다 확실히 그 단계에 드는 화소. */
-const { edges } = drawRules({ battle: true }).enemy, inside = [Infinity, (edges[0].px + edges[1].px) / 2, 0];
+const model = 'unitModel', namesOf = { wrecks: ['wreckLowest', 'wreckHalf', 'wreckCard', model], enemies: ['foeLowest', 'foeHalf', 'foeCard', model] }, cardNames = ['wreckCard', 'foeCard'], unitNames = new Set(Object.values(namesOf).flat());
+/** 단계마다 확실히 그 단계에 드는 화소. 모형 셋과 게임의 그림판이다. */
+const { edges, picture } = drawRules({ battle: true }).enemy, inside = [Infinity, (edges[0].px + edges[1].px) / 2, (edges[1].px + edges[2].px) / 2, 0];
 
 /** `count(이름, 수)` 는 실제로 바뀐 수를 센다. 적의 사본은 게임이 검사용으로 내놓은 `__battle.units` 에서 읽는다. */
 export function openLodActs(kit) {
@@ -31,7 +31,7 @@ export function openLodActs(kit) {
   // 접는 일(treeFold)은 그림의 옅기를 바꾸는 것보다 뒤에 온다.
   const paint = openRepaint(kit, { wallFar: farWalls, wallGlass: farGlass, groundFine: fineGround, treeHalf, treeCard, treeFar, treeFold, propHalf: propFold(object => kit.sorting.ofMap(object)) });
   const order = openSolidOrder(kit), props = openFarProps(kit), maps = [paint, order, props];
-  const { info } = renderer, sheets = openCards({ renderer, root }), cards = openUnitCards(sheets), escorts = openEscortActs({ acts, count, cards: sheets });
+  const { info } = renderer, sheets = openCards({ renderer, root }), cards = openUnitCards(sheets), escorts = openEscortActs({ acts, count });
   const { units, field } = globalThis.__battle ?? {}, known = new WeakMap(), burnt = new Set(), steered = new Map();
   let tally = blank(), doubled = 0, seen = 0, active = false, restore;
   function blank() { return { frames: 0, changed: { enemies: 0, wrecks: 0 }, levels: { enemies: [0, 0, 0], wrecks: [0, 0, 0] }, cards: { enemies: 0, wrecks: 0, without: 0 }, fades: 0, extra: 0, most: 0, calls: 0, callsMost: 0, plainCalls: 0 }; }
@@ -58,19 +58,23 @@ export function openLodActs(kit) {
 
   /** 켜고 끈 장에는 점묘 없이 바로 그 단계로 간다. 멈춘 전투에는 걸음이 오지 않아 점묘가 끝나지 않는다. 늦춰 부르는 시각은 점묘와 한 단계를 지키는 시간(1.25초)을 넘기는 값이고, 멈춘 채 여러 번 바꾸면 그만큼 더 늦춘다. */
   function jump(copy, see, level) {
-    const state = partsOf(copy);
     for (let i = 0; i < 24; i++) {
-      if (state.lead && !state.lead.other.visible && levelOf(state) === level) return;
+      if (copy.blend < 0 && copy.level === level) return;
       see.call(copy, inside[level] ?? 0, field.clock + (i >> 1) * 1.55 + (i & 1) * lodSeconds, awayOf(copy));
     }
   }
+  const release = (copy, { see, pictured }) => { copy.see = see; if (pictured) copy.carded = true; };
   /** 사본 하나를 `name` 에 맞춘다. 켜기 전의 단계를 적어 두었다가, 끄면 그 단계에서 게임이 고를 단계로 돌아간다. */
   function turn(copy, name) {
-    const old = steered.get(copy), see = old?.see ?? copy.see, level = old?.level ?? levelOf(partsOf(copy));
-    if (old) { copy.see = see; steered.delete(copy); }
-    jump(copy, see, unitStage(rules.enemy, level, turned(name, pixelsOf(copy)), awayOf(copy)));
+    const old = steered.get(copy), see = old?.see ?? copy.see, level = old?.level ?? copy.level;
+    if (old) { release(copy, old); steered.delete(copy); }
+    const pictured = name === model && copy.carded;
+    // 그림판이 없는 사본이 되면 게임이 스스로 가장 단순한 모형을 고른다. `see` 는 그대로 두어 게임이 멈춘 잔해를 건너뛰는 일도 남긴다.
+    if (pictured) copy.carded = false;
+    jump(copy, see, unitStage(rules.enemy, level, turned(name, pixelsOf(copy)), awayOf(copy), copy.carded));
     if (!name) return;
-    steered.set(copy, { name, level, see });
+    steered.set(copy, { name, level, see, pictured });
+    if (name === model) return;
     copy.see = function (pixels, time, away) { return see.call(this, turned(nameOf(copy), pixels), time, away); };
   }
   /** 바뀐 사본만 맞춘다. 도는 동안 새로 나온 적은 나온 장에 맞추고, 부서져 종류가 바뀐 것은 게임의 점묘로 넘어간다. */
@@ -80,7 +84,7 @@ export function openLodActs(kit) {
       const name = nameOf(copy), old = steered.get(copy);
       if (all ? name !== old?.name : name && !old) turn(copy, name);
     }
-    for (const [copy, { see }] of steered) if (units.owner.get(copy.made.root) !== copy) { copy.see = see; steered.delete(copy); }
+    for (const [copy, old] of steered) if (units.owner.get(copy.made.root) !== copy) { release(copy, old); steered.delete(copy); }
   }
   const shoot = name => { if (units?.owner) cards.shoot(name, name === 'wreckCard'); };
   if (units?.owner) {
@@ -89,10 +93,10 @@ export function openLodActs(kit) {
     restore = () => { if (own) units.roll = plain; else delete units.roll; };
   }
   return {
-    has: name => unitNames.has(name) ? Boolean(units?.owner) : escorts.has(name) ?? paint.has(name) ?? order.has(name),
+    has: name => name === model ? Boolean(units?.owner) && [...units.owner.values()].some(copy => copy.carded || steered.get(copy)?.pictured) : unitNames.has(name) ? Boolean(units?.owner) : escorts.has(name) ?? paint.has(name) ?? order.has(name),
     changed() { escorts.changed(); for (const each of maps) each.changed(); for (const name of cardNames) if (acts.has(name)) shoot(name); active = [...unitNames].some(name => acts.has(name)); if (units?.owner && seen) align(true); },
     /** 임포스터의 그림은 바퀴를 시작하기 전에 찍는다. */
-    ready(wanted) { escorts.ready(wanted); for (const each of maps) each.ready(wanted); for (const name of cardNames) if (wanted.has(name)) shoot(name); },
+    ready(wanted) { for (const each of maps) each.ready(wanted); for (const name of cardNames) if (wanted.has(name)) shoot(name); },
     /** 그릴 목록을 만든 뒤 부른다. */
     frame(list) {
       doubled = 0;
@@ -116,6 +120,8 @@ export function openLodActs(kit) {
         tally.levels[kind][level]++;
         if (fading) for (const { other } of state.parts) if (other.visible) doubled++;
         const pixels = name && pixelsOf(copy);
+        // 게임이라면 그림판으로 그렸을 사본을 센다. 화면 밖이거나 가린 것은 게임도 그리지 않는다.
+        if (name === model) { if (steered.get(copy)?.pictured && !copy.hidden && unitStage(rules.enemy, copy.level, pixels, awayOf(copy), true) === picture) count(name); continue; }
         if (name && unitStage(rules.enemy, 1, pixels) !== unitStage(rules.enemy, 1, turned(name, pixels))) count(name);
       }
       cards.draw(list);
@@ -139,6 +145,6 @@ export function openLodActs(kit) {
         twice: { frames: fades, meshes: share(extra, fades), most, calls: share(calls, fades), callsMost }, plain: { frames: frames - fades, calls: share(plainCalls, frames - fades) },
       };
     },
-    close() { for (const each of maps.toReversed()) each.close(); escorts.close(); for (const [copy, { see }] of steered) copy.see = see; steered.clear(); restore?.(); restore = undefined; cards.close(); sheets.close(); },
+    close() { for (const each of maps.toReversed()) each.close(); escorts.close(); for (const [copy, old] of steered) release(copy, old); steered.clear(); restore?.(); restore = undefined; cards.close(); sheets.close(); },
   };
 }

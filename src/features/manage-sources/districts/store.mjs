@@ -14,7 +14,7 @@ const sha = text => createHash('sha256').update(text).digest('hex');
 
 export function openStore(file, { now = Date.now, random = Math.random } = {}) {
   const db = new DatabaseSync(file);
-  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 10000;');
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 30000;');
   db.exec(schema);
   const cache = new Map(), q = sql => cache.get(sql) ?? cache.set(sql, db.prepare(sql)).get(sql);
   const get = (sql, ...values) => q(sql).get(...values), all = (sql, ...values) => q(sql).all(...values), run = (sql, ...values) => q(sql).run(...values);

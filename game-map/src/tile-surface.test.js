@@ -174,24 +174,23 @@ test('원경 지면과 상자는 조각 표시와 동시에 같은 셰이더 비
   buildings.material.onBeforeCompile(shader);
   const { farCells } = ground.material.userData.uniforms;
   assert.equal(shader.uniforms.farCells, farCells);
-  const tile = building(), camera = new PerspectiveCamera();
-  const update = (current, battle) => far.update(camera, { x: 480, z: 480 }, {
-    cells: 4 | (coversFar(current) ? 1 << 12 : 0), inner: 800, corner: [-1920, -1920], size: 960, shown: true, battle,
+  const tile = building(), camera = new PerspectiveCamera(), standing = () => buildings.geometry.userData.standing().filter(({ way }) => way !== 'none').length;
+  const update = current => far.update(camera, { x: 480, z: 480 }, {
+    cells: 4 | (coversFar(current) ? 1 << 12 : 0), inner: 800, corner: [-1920, -1920], size: 960, shown: true,
   });
   for (const i of [1, 2, 5, 6, 7, 8]) part(tile, i, false);
   tile.group.add(part(tile, 0));
-  update(tile, false);
-  assert.equal(buildings.geometry.instanceCount, 1);
+  update(tile);
+  assert.equal(standing(), 1);
   assert.equal(farCells.value, 4);
   revealSurface(tile);
-  update(tile, false);
-  assert.equal(buildings.geometry.instanceCount, 0);
-  update(tile, true);
-  assert.equal(buildings.geometry.instanceCount, 1);
+  update(tile);
+  assert.equal(standing(), 0, '조각이 선 칸의 상자는 GPU에 보내지 않는다');
   assert.equal(shader.uniforms.farCells.value, 4100);
   tile.slot.tile = building(tile.id);
-  update(tile, true);
+  update(tile);
   assert.equal(farCells.value, 4);
+  assert.equal(standing(), 1);
   assert.equal(edge.visible, true);
 });
 

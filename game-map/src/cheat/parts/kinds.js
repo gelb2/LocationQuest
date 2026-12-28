@@ -14,37 +14,38 @@ export const kinds = {
   walls: '건물 벽', roofs: '건물 지붕', named: '이름 있는 건물과 명소', ruins: '무너진 건물의 남은 벽',
   ground: '땅', roads: '도로', words: '도로 글자와 차선', rails: '철길', bridges: '다리와 고가',
   water: '물', trees: '나무와 풀', props: '거리 소품', signs: '간판', ads: '전광판과 광고', cars: '차와 사람',
-  sky: '하늘', far: '먼 땅과 산', farHouses: '먼 건물', other: '이름을 가리지 못한 것',
+  sky: '하늘', far: '먼 땅과 산', ridges: '먼 능선의 고리(4km까지)', farHouses: '먼 건물', other: '이름을 가리지 못한 것',
 };
 
 /** 전투 장면의 이름. 묶음이나 재질의 이름이 이 꼴로 시작하면 그 종류다. */
 const battleNames = [
   // 적과 잔해를 기종별로 묶은 메시. 그림자는 둘이 한 메시라 끌 때 그리는 쪽에서 뺀다(battle/unit-draw.js 의 hidden).
-  ['enemies', /^(Enemies |Impostor enemy)/], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/],
+  ['enemies', /^(Enemies |Impostor enemy)/], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/], ['tank', /^(?:Player |Impostor player)/],
   ['dust', /^Battle dust/], ['grit', /^Battle grit/], ['flames', /^Battle flames/], ['flak', /^Battle flak/], ['sprites', /^Battle sprites/], ['cracks', /^Battle crack/],
-  ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows)/], ['ruins', /^(?:Ruin wall|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
+  ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows|Impostor blast)/], ['ruins', /^(?:Ruin wall|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
 ];
 /** 지도의 이름. 앞의 줄이 먼저다. */
 const mapNames = [
   ['farHouses', /^(?:Far buildings|Far N Seoul Tower|Far Lotte World Tower|Lotte World Tower|63 Building)/],
   ['roofs', /^(?:Far tiled roofs|Tiled roofs|Roof (?:skyline|props))/],
-  ['sky', /^Impostor sky/], ['far', /^(?:Far |Impostor ridge)/],
+  // 고리는 꼭짓점마다 마루를 찾으므로 그 너머의 임포스터와 나눠 끈다.
+  ['sky', /^Impostor sky/], ['ridges', /^Far ridges/], ['far', /^(?:Far |Impostor ridge)/],
   ['water', /^(?:GyeonganSurveyWater|River shore|Object reflections)/],
   ['trees', /^(?:Distant trees|Near tree|Felled tree |Impostor felledTree|Close grass|Namsan flower beds|Season air|Weather points)/],
-  ['ads', /^(?:Ground ad|Sky ad|Ad traffic|Ad sheets)/],
+  ['ads', /^(?:Ground ad|Sky ad|Impostor airship|Ad traffic|Ad sheets)/],
   ['signs', /^(?:Shop signs|Street signs|Factory signs|Wall letters)/],
-  ['cars', /^(?:Car paint|Coach|Walkers|Herons|Pilotis cars)/],
+  ['cars', /^(?:Car paint|Coach|Walkers|Herons|Impostor bird|Pilotis cars)/],
   ['words', /^Road words/],
   ['bridges', /^(?:Bridge |Stepping stones|Viaduct |Rail parapets|Rail bridge piers|Guard fences|Footbridges)/],
   ['rails', /^(?:Rail |Rails|Sleepers|Concrete sleepers)/],
   ['roads', /^(?:Road |Street records|Lamp pools)/],
   ['ground', /^(?:Wet banks|Bare earth|Site |Tunnel |Brook walls|Pooled ground)/],
-  ['props', /^(?:Street |Impostor wire|Bank stones|Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark)/],
+  ['props', /^(?:Street |Impostor wire|Bank stones|Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark|Route line|Impostor mark)/],
   ['walls', /^(?:Building (?:part walls|trims|foundations)|Wall props|Pilotis|Factory |Shop |Greenhouses|Timber halls|Fortress wall)/],
   ['named', /^(?:Named buildings|Building parts|Jongno named buildings|Seoul civic buildings|동대문디자인플라자|N Seoul Tower|Bongeunsa|관훈동|삼원빌라|stadium|Parts (?:model|wall))/],
 ];
 /** 이름 없는 건물 조각은 `userData.part` 로 가른다. */
-const partKinds = { facade: 'walls', foundation: 'walls', fortress: 'walls', hallTimber: 'walls', roof: 'roofs', tile: 'roofs', hallRoof: 'roofs', laneWhite: 'words', laneYellow: 'words', laneBlue: 'words', lanes: 'words' };
+const partKinds = { facade: 'walls', foundation: 'walls', fortress: 'walls', hallTimber: 'walls', roof: 'roofs', tile: 'roofs', hallRoof: 'roofs', fortressCap: 'roofs', laneWhite: 'words', laneYellow: 'words', laneBlue: 'words', lanes: 'words' };
 const find = (table, name) => name ? table.find(([, test]) => test.test(name))?.[0] : undefined;
 
 /** 이름 하나로 찾은 종류. 없으면 undefined. */
@@ -85,7 +86,7 @@ const listed = [
   { id: '10', name: '땅과 도로', hide: ['ground', 'roads', 'words', 'rails', 'bridges'] },
   { id: '11', name: '물과 물의 거울', hide: ['water'], acts: ['mirror'] },
   { id: '12', name: '나무와 거리 소품', hide: ['trees', 'props', 'signs', 'ads', 'cars'] },
-  { id: '13', name: '하늘과 먼 배경', hide: ['sky', 'far', 'farHouses'] },
+  { id: '13', name: '하늘과 먼 배경', hide: ['sky', 'far', 'ridges', 'farHouses'] },
 
   { id: '2.bloom', name: '빛 번짐', acts: ['bloom'] },
   { id: '2.air', name: '안개와 빛줄기', acts: ['air'] },
@@ -112,7 +113,7 @@ const listed = [
   { id: '11.water', name: '물 그리기만', hide: ['water'] },
   { id: '11.mirror', name: '물의 거울', acts: ['mirror'] },
   ...['trees', 'props', 'signs', 'ads', 'cars'].map(kind => ({ id: '12.' + kind, name: kinds[kind], hide: [kind] })),
-  ...['sky', 'far', 'farHouses'].map(kind => ({ id: '13.' + kind, name: kinds[kind], hide: [kind] })),
+  ...['sky', 'far', 'ridges', 'farHouses'].map(kind => ({ id: '13.' + kind, name: kinds[kind], hide: [kind] })),
   { id: 'tank', name: '내 전차', hide: ['tank'] },
   { id: 'contact', name: '유닛 밑의 그늘', hide: ['contact'] },
   { id: 'aims', name: '조준선', hide: ['aims'] },
