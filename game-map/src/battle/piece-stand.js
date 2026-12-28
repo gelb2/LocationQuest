@@ -2,6 +2,7 @@
 // 콘크리트 조각, 철근, 탄피, 탄의 임포스터. 16화소 아래로 작아진 줄은 같은 재질의 상자 하나로 그린다.
 // 상자는 길이와 놓인 자리, 색이 같고, 겉넓이를 맞춰 어느 쪽에서 보아도 덮는 화소의 평균이 같다. 상자는 어디서 보아도 세 면까지만 보이므로 카메라를 보는 세 면(삼각형 여섯)만 보낸다.
 import * as T from 'three';
+import { shadowMap } from '../shared/draw-rules.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { stages, view } from './effect-view.js';
 import { isPiece, longestOf } from './piece-paint.js';
@@ -35,9 +36,29 @@ export function boxLike(geometry) {
   return { shape, sides, middle, long: all };
 }
 
+/** 가장 촘촘한 그림자 지도(한 변 2,048칸)의 한 칸(m). */
+const cell = 2 * shadowMap.steps[0] / 2048, shaded = new WeakMap();
+/** 여덟 꼭짓점이 모두 감싼 상자의 모서리에 있는 상자인가. */
+function isBox({ index, boundingBox: { min, max }, attributes: { position } }) {
+  if ((index?.count ?? position.count) !== 36) return false;
+  for (let i = 0; i < position.count; i++) for (const [value, low, high] of [[position.getX(i), min.x, max.x], [position.getY(i), min.y, max.y], [position.getZ(i), min.z, max.z]]) if (Math.min(value - low, high - value) > 1e-5) return false;
+  return true;
+}
+/** 파편의 그림자를 드리울 상자. 해를 보는 세 면만 보내도 그림자 지도에 남는 깊이는 상자를 다 그린 것과 같다. 상자가 아닌 도형은 굵기가 그림자 지도의 한 칸을 넘지 않을 때(철근)만 상자로 드리우고, 나머지는 `undefined` 다. */
+export function shadeBox(geometry) {
+  if (!shaded.has(geometry)) {
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    const [, middle] = geometry.boundingBox.getSize(new T.Vector3()).toArray().sort((a, b) => a - b);
+    shaded.set(geometry, isBox(geometry) || middle <= cell && trianglesOf(geometry) > 6 ? boxLike(geometry) : undefined);
+  }
+  return shaded.get(geometry);
+}
+/** 도형을 놓을 때 부른다. */
+export function dropShade(geometry) { shaded.get(geometry)?.shape.dispose(); shaded.delete(geometry); }
+
 const axes = new Float64Array(9), heart = new Float64Array(3), way = new Float64Array(3);
 /** `from` 의 `i` 에서 시작하는 줄의 상자를, 눈에 보이는 세 면만 서도록 `into` 의 `to` 에 옮겨 적는다. 축마다 눈이 있는 쪽을 앞으로 둔다. */
-function face(from, i, into, to, { sides, middle, long }, eye) {
+export function face(from, i, into, to, { sides, middle, long }, eye) {
   for (let k = 0; k < 3; k++) {
     for (let a = 0; a < 3; a++) axes[a * 3 + k] = from[i + a * 4 + k] * sides[a] / long;
     heart[k] = from[i + 12 + k] + from[i + k] * middle.x + from[i + 4 + k] * middle.y + from[i + 8 + k] * middle.z;

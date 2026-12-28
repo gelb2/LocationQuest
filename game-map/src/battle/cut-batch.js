@@ -10,9 +10,11 @@ import { ruleOf } from '../world-real/part-spans.js';
 import { stageAt, stageFrame } from '../world-real/stage-pick.js';
 import { ringOn, ringSide } from '../world-real/stand-ring.js';
 
-/** 묶음의 갈래. 무너진 벽, 다리 상판, 전용 모형은 그리는 끝과 단계의 거리가 다르다. */
-export const groups = { ruin: 0, deck: 1, parts: 2 };
-const nameOf = (group, kind) => group === groups.ruin ? `Ruin pieces ${kind}` : group === groups.deck ? `Deck pieces ${kind}` : `Parts pieces ${kind}`;
+/** 묶음의 갈래. 무너진 벽, 다리 상판, 전용 모형, 상판에 칠한 줄은 그리는 끝과 단계의 거리가 다르다. */
+export const groups = { ruin: 0, deck: 1, parts: 2, lane: 3 };
+const nameOf = (group, kind) => `${['Ruin', 'Deck', 'Parts', 'Road'][group]} pieces ${kind}`;
+/** 조각의 벽과 땅이 서는 원(stand-ring.js)에서 잘리는 갈래. */
+const ringed = group => group === groups.ruin || group === groups.lane;
 
 /** 정점의 자리를 표에서 읽는 글. three.js 의 앞머리가 선언한 세 행렬의 이름을 표에서 읽은 것으로 바꾼다. 층의 조각은 무너지며 늘고 줄어, 법선은 여인수로 옮긴다. */
 const seat = `attribute float pieceSlot;
@@ -99,24 +101,24 @@ function refresh(paint, frame) {
   sheaves[2].material = set.pick(2, fades);
 }
 /** 로딩에서 재질 하나의 셰이더를 모두 엮도록, 플레이에서 쓸 재질을 하나씩 준다. */
-function* everyPaint({ twin, set }, ringed) {
+function* everyPaint({ twin, set }, cut) {
   yield twin;
-  if (set) for (const cut of [false, true]) for (const level of [1, 2]) yield set.pick(level, cut);
-  if (ringed) yield edgeOf(twin);
+  if (set) for (const faded of [false, true]) for (const level of [1, 2]) yield set.pick(level, faded);
+  if (cut) yield edgeOf(twin);
 }
 
-const ball = new T.Sphere(), size = new T.Vector2();
-/** 칸 하나를 담을 목록의 번호. 원 밖이면 -1 이다. 낱개로 그리는 조각(part-spans.js)과 같은 차례로 고른다. */
-function cellOf({ mesh, mesh: { geometry } }, set, camera, scale) {
-  if (geometry.drawRange.count <= 3 || !camera.isPerspectiveCamera) return 0;
-  const { center: { x, y, z }, radius } = ball.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
+const size = new T.Vector2();
+/** 칸 하나를 담을 목록의 번호. 원 밖이면 -1 이다. 지도의 구간(part-spans.js)처럼 눈에서 조각의 상자까지 잰 거리로 고른다. 납작하고 긴 벽을 공으로 재면 공이 벽보다 눈 쪽으로 부풀어, 임포스터의 자리에서도 가까운 모형을 그린다. */
+function cellOf({ box, mesh, mesh: { geometry } }, set, camera, scale) {
+  if (!geometry.drawRange.count || !camera.isPerspectiveCamera) return 0;
   if (mesh.userData.ringed && ringOn(camera)) {
-    const side = ringSide(x - radius, z - radius, x + radius, z + radius);
+    const side = ringSide(box[0], box[2], box[3], box[5]);
     if (side) return side === 2 ? -1 : rim;
   }
   if (!set) return 0;
   const { min, max } = geometry.boundingBox, eye = camera.matrixWorld.elements;
-  return stageAt(geometry.userData, ruleOf(set.kind), 0, Math.max(0, Math.hypot(x - eye[12], y - eye[13], z - eye[14]) - radius), camera, scale, Math.max(max.x - min.x, max.y - min.y, max.z - min.z));
+  const x = Math.max(box[0] - eye[12], 0, eye[12] - box[3]), y = Math.max(box[1] - eye[13], 0, eye[13] - box[4]), z = Math.max(box[2] - eye[14], 0, eye[14] - box[5]);
+  return stageAt(geometry.userData, ruleOf(set.kind), 0, Math.hypot(x, y, z), camera, scale, Math.max(max.x - min.x, max.y - min.y, max.z - min.z));
 }
 
 /** 버퍼 하나에서 `belongs(칸)` 이 참이고 이 그림에 드는 칸을 `chosen` 에 모은다. 모은 수를 준다. */
@@ -159,6 +161,8 @@ function pictureOf(bank, name, paints, table) {
   }
   const sheaves = mesh.sheaves = paints.flatMap(paint => paint.sheaves), mine = slot => slot.paint?.mesh === mesh;
   mesh.receiveShadow = true;
+  // 한 화소보다 가는 줄은 뒤의 색에 섞으므로 상판과 땅보다 뒤에 그린다(world-real/thin-parts.js).
+  if (paints.some(({ source }) => source.userData.thin)) mesh.renderOrder = 1;
   mesh.intersectsFrustum = from => {
     table.send();
     count = gather(bank, chosen, mine, from);
@@ -219,7 +223,7 @@ export function pieceBatches(banks, paints, table) {
     if (!twins.has(source)) twins.set(source, twinOf(source, table));
     const twin = twins.get(source), bank = banks[name], at = group * width + bank.index;
     if (!twin) continue;
-    if (!homes.has(source)) homes.set(source, new Array(width * 3).fill(undefined));
+    if (!homes.has(source)) homes.set(source, new Array(width * 4).fill(undefined));
     if (homes.get(source)[at]) continue;
     const paint = homes.get(source)[at] = { source, twin, set: stagesOf(twin), sheaves: undefined, mesh: undefined, read: -1 };
     if (!lots.has(at)) lots.set(at, { bank, name, group, paints: [] });
@@ -227,13 +231,14 @@ export function pieceBatches(banks, paints, table) {
   }
   for (const { bank, name, group, paints: own } of lots.values()) {
     meshes.push(pictureOf(bank, nameOf(group, name), own, table));
-    for (const paint of own) for (const material of everyPaint(paint, group === groups.ruin)) sample(bank, material);
+    for (const paint of own) for (const material of everyPaint(paint, ringed(group))) sample(bank, material);
   }
   // 색의 폭이 다른 두 버퍼는 자리와 칸 번호가 같다. 그림자는 색을 읽지 않으므로 한 번만 그린다.
   const shaded = new Set();
   for (const { bank, group } of lots.values()) {
     const key = group + ' ' + bank.kind;
-    if (shaded.has(key)) continue;
+    // 칠한 줄은 상판에 붙어 있어 그림자가 없다.
+    if (group === groups.lane || shaded.has(key)) continue;
     shaded.add(key);
     for (const layer of [castLayer, stillLayer, freshLayer]) meshes.push(shadeOf(bank, nameOf(group, bank.kind), group, layer, depth, table));
     sample(bank, depth, true);

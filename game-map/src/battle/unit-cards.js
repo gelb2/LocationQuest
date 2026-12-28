@@ -1,6 +1,7 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // 멀어서 작게 보이는 기체를 로딩 때 찍어 둔 그림판으로 그린다. 기종과 잔해를 나누지 않고 드로우콜 하나에 모은다.
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { applyScorchedWreckMaterials } from '../../../game-mode/src/enemies/assets.js';
 import { openCards } from '../cards/index.js';
 import { packsCards } from '../pictures/pack.js';
@@ -11,6 +12,7 @@ import { rules } from '../world-real/lod.js';
 import { coverOf } from './stage.js';
 import { MeshStandardMaterial } from './three.js';
 import { gunDetail } from './unit-copy.js';
+import { isUp } from './unit-draw-pose.js';
 import { unitGlow } from './unit-glow.js';
 
 export { coverOf };
@@ -47,6 +49,14 @@ function wrecked(meshes, kind) {
 export function shotsOf(kind, made, spec, level = 2) {
   const air = kind === 'air' || kind === 'jet';
   return framesOf(made).filter(({ parts }) => parts.length).map(piece => ({ part: piece.part, frame: piece.frame, ...wrecked(standing(piece, level), air ? 'air' : kind), length: spec.size.length ?? 8, sky: air, spins: piece.part.endsWith('Rotor') }));
+}
+
+/** 포구, 기관총, 동축 기관총의 불꽃. 원뿔 하나와 엇갈린 판 둘이고 크기만 다르다(game-mode/src/enemies/assets.js 의 makeEnemyMuzzleFlash). */
+const burstsOf = ({ muzzleFlash, mgFlash, coaxFlash }) => [muzzleFlash, mgFlash, coaxFlash].filter(Boolean), lengthOf = ({ children: [cone] }) => cone.geometry.parameters.height;
+/** 불꽃 하나의 메시 셋을 한 도형으로 합친다. */
+function burstShape({ children }) {
+  const pieces = children.map(({ geometry, position, quaternion, scale }) => new T.BufferGeometry().setAttribute('position', geometry.toNonIndexed().attributes.position.clone().applyMatrix4(new T.Matrix4().compose(position, quaternion, scale))));
+  return mergeGeometries(pieces);
 }
 
 /** 그림의 크기. 32기종과 내 전차, 호위전차, 컨테이너, 미사일이 함께 쓴다. 1024x6640 은 ASTC 로 19.97MB 다. ASTC 를 읽지 못하면 압축하지 않으므로 칸을 줄인다: 휴대폰과 태블릿은 `plainCell`, 데스크톱은 57MB 안에 드는 `looseCell` 이다. */
@@ -90,6 +100,15 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
     }
     return { glow, grown: radius / glow.radius };
   }
+  let burst;
+  /** 포구 불꽃을 모아 그리는 메시. 처음 만난 기종의 것을 본으로 삼는다. */
+  function burstOf(flash) {
+    if (burst) return;
+    const [{ material, renderOrder }] = flash.children, sample = { geometry: burstShape(flash), material: material.clone(), renderOrder };
+    lifetime.defer(() => { sample.geometry.dispose(); sample.material.dispose(); });
+    burst = { name: 'Impostor enemy bursts', long: lengthOf(flash), ...unitGlow({ name: 'Impostor enemy bursts', most: 96, sample, lifetime }) };
+    glows.push(burst); group.add(burst.mesh);
+  }
   /** 사본마다 따로 그리던 항법등과 분사 불꽃. */
   const lightsOf = ({ navStrobe, abCones }) => navStrobe ? [navStrobe] : abCones ?? [];
   /** 조각 하나를 놓는다. 묻힌 잔해는 조각의 자리 밑에서 땅의 높이를 함께 넘긴다. */
@@ -98,12 +117,13 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
     const { elements: m } = matrix;
     return cards.put(id, matrix, cover, 1, 1, floor + leanX * (m[12] - x) + leanZ * (m[14] - z), leanX, leanZ);
   }
-  function gather({ units, pictured, lights, glow, always }) {
+  function gather({ units, pictured, lights, glow, always, bursts }) {
     for (let i = 0; i < units.length; i++) {
       const { copy, root, state, shown, burnt } = units[i], { made } = copy;
-      // 항법등과, 그림판만 남은 기체의 분사 불꽃은 모아 그리므로 목록에서 뺀다(shown.js).
-      const own = lights[i], alone = copy.level === picture && copy.blend < 0;
+      // 항법등과, 그림판만 남은 기체의 분사 불꽃과 포구 불꽃은 모아 그리므로 목록에서 뺀다(shown.js).
+      const own = lights[i], shots = bursts[i], alone = copy.level === picture && copy.blend < 0;
       for (let k = 0; k < own.length; k++) own[k].grouped = always || alone;
+      for (let k = 0; k < shots.length; k++) shots[k].grouped = alone;
       // 묶지 않기로 한 기체(`state` 0)도 모형이 없는 단계에서는 그림판이 대신 선다.
       if (copy.hidden || !shown && (state || !root.visible)) continue;
       const cover = coverOf(copy, picture);
@@ -113,6 +133,7 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
         if (frame.visible) seen = place(id, frame.matrixWorld, cover, burnt, root) || seen;
       }
       if (always || alone && seen) for (let k = 0; k < own.length; k++) if (own[k].visible) glow.glow.put(own[k], glow.grown, eye);
+      if (alone && seen) for (let k = 0; k < shots.length; k++) if (isUp(shots[k], root)) { const grown = shots[k].userData.long / burst.long; burst.put(shots[k], grown, eye, grown); }
     }
   }
   /** 조각을 모두 찍으면 번호의 목록을 넘긴다. 하나라도 담지 못하면 넘기지 않고 모형으로 그린다. */
@@ -125,6 +146,8 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
     entries(kind) {
       const entry = object => ({ object, geometry: object.geometry, material: object.material, start: 0 }), before = glows.length, { made } = kind.units[0].copy;
       kind.lights = kind.units.map(({ copy }) => lightsOf(copy.made));
+      kind.bursts = kind.units.map(({ copy }) => burstsOf(copy.made));
+      for (const flash of kind.bursts.flat()) { flash.userData.long = lengthOf(flash); burstOf(flash); }
       // 항법등은 한 뼘보다 작아 어느 거리에서나 모아 그린다.
       kind.always = Boolean(made.navStrobe);
       kind.glow = made.navStrobe ? glowOf('Impostor enemy lights', kind.lights[0], 80) : glowOf('Impostor enemy flames', kind.lights[0], 120);
@@ -150,7 +173,7 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
     arrange(camera) {
       cards.begin(camera, pixelScale(camera, renderer.getDrawingBufferSize(inner).height));
       eye.setFromMatrixPosition(camera.matrixWorld);
-      for (let i = 0; i < glows.length; i++) glows[i].begin();
+      for (let i = 0; i < glows.length; i++) glows[i].begin(camera);
       for (let i = 0; i < burning.length; i++) bury(burning[i], land);
       if (state.on) for (let i = 0; i < kinds.length; i++) if (kinds[i].pictured) gather(kinds[i]);
       for (let i = 0; i < others.length; i++) others[i](cards, camera);

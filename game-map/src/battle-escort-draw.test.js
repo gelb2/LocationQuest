@@ -3,11 +3,12 @@
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 import * as T from 'three';
-import { fleet, stockAll } from './battle-unit-stock.fixture.mjs';
+import { fleet, mode, stockAll } from './battle-unit-stock.fixture.mjs';
 import { stride } from './cards/paint.js';
 import { lodSeconds } from './world-real/lod.js';
 
 const { camera, drawn, scene } = await import('./battle/scene.js'), { openEscort } = await import('./battle/escort.js');
+const { made: slims, slimmed } = await import('./battle/escort-slim.js'), { unpack } = await import('../../game-mode/src/enemies/factory/slim-list.js');
 const gone = [], made = await stockAll({ list: [{ kind: 'heavy', spec: fleet.heavy[0] }], cards: true }), { mesh } = made.cards.cards, { array } = mesh.geometry.attributes.cardState.data;
 const escort = openEscort({ field: {}, tank: new T.Vector3(), lifetime: { defer: run => gone.push(run) } }), { draw, tanks, drop: { pods } } = escort;
 scene.draw(draw.group); made.accompany(draw); await made.cards.settled();
@@ -86,4 +87,25 @@ test('컨테이너도 같은 단계를 따르고 노즐 불꽃은 켜졌을 때�
   assert.ok(far.triangles < near.triangles * .4); assert.ok(lit.names.lights === 1 && lit.triangles > far.triangles);
   const card = rest(150); assert.deepEqual([card.cards, card.names], [2, {}]);
   root.visible = frontDoor.visible = false;
+});
+test('구운 목록이 지금의 모형과 맞아 단계마다 보내는 삼각형이 예산 안이다', async () => {
+  const { buildEscortTankMesh } = await mode('escort/mesh.js'), { createMolotDrop } = await mode('escort/molot.js'), { escortPosts } = await mode('escort/landing.js'), { pbr } = await mode('tank/materials.js');
+  const { fusedMaterial } = await import('./battle/merge.js'), { podParts, tankParts } = await import('./battle/escort-parts.js');
+  const squad = escortPosts.map(({ slot }) => buildEscortTankMesh(slot)), drop = createMolotDrop({ tanks: squad, center: new T.Vector3(), ground: {}, random: () => .5 }), fused = fusedMaterial('escort', pbr);
+  const tank = tankParts({ tanks: squad, fused, moduleRow: 40, moduleBones: 4, slims: {} }), { hull, door } = podParts({ pods: drop.pods, fused, slims: {} });
+  const whole = { body: tank.body, ...Object.fromEntries(tank.mounts.map(([mod], i) => [mod.userData.id, tank.guns[i]])), pod: hull, door }, most = { body: [4500, 2900, 1600], kashtan: [1700, 1200, 550], pod: [1700, 900, 420] };
+  assert.deepEqual(Object.keys(whole).sort(), Object.keys(slims).sort());
+  const count = shapes => shapes.reduce((sum, { index, attributes }) => sum + (index ?? attributes.position).count / 3, 0);
+  for (const [name, { parts }] of Object.entries(whole)) {
+    const full = parts.map(({ levels }) => levels[0]), sent = slims[name].map(text => { assert.equal(unpack(text).base, count(full), name + ' 의 모형이 구울 때와 다릅니다. slim/escort.mjs 로 다시 굽습니다'); return slimmed(full, text); });
+    const each = sent.map(count);
+    assert.ok(each[0] < count(full) * .6 && each[1] < each[0] && each[2] < each[1], name + ' ' + each.join(' → '));
+    each.forEach((sum, tier) => assert.ok(sum <= (most[name]?.[tier] ?? 600), name + ' ' + tier + ' ' + sum));
+    // 재질 표의 줄과 바퀴 축은 지은 도형의 것 그대로다.
+    const keys = ({ attributes: { part } }) => { const all = new Set(); for (let i = 0; i < part.count; i++) all.add(part.array.subarray(i * 4, i * 4 + 4).join()); return all; };
+    sent.forEach(shapes => shapes.forEach((shape, i) => { const known = keys(full[i]); for (const key of keys(shape)) assert.ok(known.has(key), name + ' ' + key); }));
+  }
+  // 모형이 바뀌어 삼각형의 수가 달라지면 지은 그대로 그린다.
+  const [one] = whole.hmg.parts, own = [one.levels[0]];
+  assert.equal(slimmed(own, slims.body[0]), own);
 });

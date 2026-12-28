@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { BoxGeometry, BufferGeometry, Float32BufferAttribute, GreaterDepth, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, GreaterDepth, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three';
 import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
 import { noteBoxes } from './box-notes.mjs';
 import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
@@ -31,7 +31,7 @@ function look(it, metres, away) {
   camera.position.set(0, metres, 0); camera.lookAt(focus); camera.updateProjectionMatrix();
   it.pick(metres);
   it.scene.updateMatrixWorld();
-  return { name: `${metres}m`, away, camera, height: 663, focus, ...sorted(shooter.shoot(renderer, it.scene, camera), { camera, height: 663, rules, born: it.born ?? born }) };
+  return { name: `${metres}m`, away, camera, height: 663, focus, ...sorted(shooter.shoot(renderer, it.scene, camera), { camera, height: 663, rules, born: it.born ?? born, ...it.run && { scene: it.scene, renderer } }) };
 }
 const run = spoil => { const it = lampScene(spoil); return judge([20, 100, 185, 215, 330].map(metres => look(it, metres, metres)), { rules, born }).map(({ slot }) => slot).sort(); };
 
@@ -55,6 +55,52 @@ test('임포스터가 이름만 있고 나오지 않으면 잡는다', () => {
 test('모형과 임포스터를 한 장에 함께 그리면 잡는다', () => assert.ok(run(it => { const { pick } = it; it.pick = metres => { pick(metres); if (metres >= impostor.m && metres < 190) it.mid.visible = true; }; }).includes('두 번 그림')));
 
 test('모형 위에 쌓인 다른 물건의 임포스터는 두 번 그린 것으로 보지 않는다', () => assert.deepEqual(run(it => { const tank = new Mesh(card, paint); tank.name = 'Impostor lamp'; tank.position.y = 2.5; tank.scale.setScalar(.5); it.scene.add(tank); const { pick } = it; it.pick = metres => { pick(metres); tank.visible = metres < end.m; }; }), []));
+
+test('폭발의 덩이가 한 점에 겹치거나 위아래로 이어진 것은 두 번 그린 것이 아니고, 같은 자리에 같은 크기로 서면 잡는다', () => {
+  /** 가운데에서 `lift` m 위에 크기가 `grown` 배인 임포스터를 함께 세운다. `same` 이면 모형과 한 묶음의 두 줄이고, `laid` 는 임포스터를, `both` 는 둘 다 땅에 덧붙인 판으로 만든다. */
+  const twice = ({ lift = 0, grown = 1, same = false, laid = false, both = false }) => {
+    const scene = new Scene(), piece = new InstancedMesh(card, paint, 2), other = new InstancedMesh(card, paint, 1);
+    piece.name = 'Battle batch'; other.name = 'Impostor blast';
+    piece.count = 1; piece.setMatrixAt(0, new Matrix4()); other.setMatrixAt(0, new Matrix4().makeScale(grown, grown, grown).setPosition(0, lift, 0));
+    scene.add(piece, other);
+    const shot = look({ scene, pick() {} }, 40), { pieces } = shot.rows.get('blast');
+    if (same) for (const each of pieces) each.object = piece;
+    for (const each of pieces) if (both || laid && each.stand) each.material = new MeshBasicMaterial({ polygonOffset: true });
+    return judge([shot], { rules, born }).some(({ slot }) => slot === '두 번 그림');
+  };
+  assert.deepEqual([twice({}), twice({ grown: .8 }), twice({ same: true }), twice({ both: true })], [true, true, true, true]);
+  assert.deepEqual([twice({ lift: .5, grown: .8 }), twice({ grown: .8, same: true }), twice({ laid: true })], [false, false, false]);
+});
+
+test('유리만 제 메시로 남은 적은 한 기의 길이와 자리로 단계를 고른다', () => {
+  const glass = new Mesh(new BoxGeometry(3, 1, 1), paint), root = new Group(), scene = new Scene();
+  root.add(glass); scene.add(root);
+  const late = (metres, whole) => { const ask = Object.assign(() => [], { state: () => 'enemy', whole }); return judge([look({ scene, pick() {}, born: ask }, metres)], { rules, born: ask }).filter(({ slot }) => slot === '임포스터').map(({ why }) => why.split(':')[0]); };
+  const unit = () => ({ root, at: new Vector3(), size: 15 });
+  assert.deepEqual([late(90, unit), late(90, undefined).length > 0, late(260, unit).length > 0], [[], true, true]);
+  // 게임은 단계를 바꾸고 1.5초 동안 머문다. 그 사이에 가까웠던 단계는 봐주고, 그동안 내내 멀었으면 잡는다.
+  assert.deepEqual([90, 250].map(metres => late(260, () => ({ ...unit(), metres })).length > 0), [false, true]);
+});
+
+test('부서진 건물의 바닥판은 이끄는 기둥의 거리로 보고, 기둥까지 멀면 잡는다', () => {
+  const slab = new Mesh(new BoxGeometry(8, 1, 8), paint), lead = new Mesh(card, paint), scene = new Scene();
+  lead.geometry.computeBoundingSphere(); slab.name = 'Ruin core'; slab.userData.lead = lead; scene.add(slab);
+  const late = (metres, high) => { lead.position.y = high; lead.updateMatrixWorld(); return judge([look({ scene, pick() {} }, metres)], { rules, born }).some(({ slot }) => slot === '임포스터'); };
+  assert.deepEqual([late(80, 40), late(80, 0)], [false, true]);
+});
+
+test('한 덩이로 된 물결은 삼각형이 아니라 전체의 크기로 단계를 보고, 작아져도 결을 그대로 읽으면 잡는다', () => {
+  const grain = Object.assign(new DataTexture(new Uint8Array(4), 1, 1), { wrapS: RepeatWrapping, wrapT: RepeatWrapping });
+  const kept = size => {
+    const uniforms = { time: { value: 0 }, grain: { value: grain }, stageEdges: { value: [rules.splash.lod.px[0], rules.splash.impostor.px] } };
+    const water = new Mesh(new PlaneGeometry(size, size, 24, 24).rotateX(-Math.PI / 2), new ShaderMaterial({ uniforms, vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'uniform float time; uniform sampler2D grain; varying vec2 at; void main() { gl_FragColor = texture2D(grain, at + time); }' }));
+    const scene = new Scene(), battle = new Group(), car = new Group();
+    water.name = 'Ford water'; battle.name = 'Battle'; scene.add(battle); battle.add(car); car.add(water);
+    const shots = [8, 10, 100].map(metres => look({ scene, run: true, pick() { uniforms.time.value += .1; } }, metres));
+    return judge(shots, { rules, born }).some(({ slot }) => slot === 'LOD');
+  };
+  assert.deepEqual([kept(20), kept(2)], [false, true]);
+});
 
 test('삼각형 0개인 드로우콜을 잡는다', () => assert.deepEqual(run(it => { const empty = new Mesh(new PlaneGeometry(), paint); empty.name = 'Street posts'; empty.geometry.setDrawRange(0, 0); it.scene.add(empty); }), ['빈 드로우콜']));
 

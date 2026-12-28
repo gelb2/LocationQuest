@@ -12,7 +12,7 @@ import { lodSeconds, rules, unitStage } from './world-real/lod.js';
 const { camera: view, drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js'), { marks } = await import('./battle/unit-draw-shape.js'), { mostBones } = await import('./battle/unit-draw-pose.js');
 
 const { makeWatch } = await import('./cheat/gate/shadow-dirty.js');
-const { knockOut } = await mode('enemies/wrecks.js'), { stepWrecks } = await mode('effects/falling-wrecks.js'), { dropDebris } = await mode('effects/collapse.js'), { sprites } = await import('./battle/scene.js');
+const { knockOut, retireHull } = await mode('enemies/wrecks.js'), { stepWrecks } = await mode('effects/falling-wrecks.js'), { dropDebris } = await mode('effects/collapse.js'), { sprites } = await import('./battle/scene.js');
 const effects = game.prepareBattleEffects(sprites);
 
 const all = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec })));
@@ -350,6 +350,16 @@ test('재는 도구가 단계 고르기를 바꿔 끼우면 쉬는 잔해도 바
     assert.ok(taken.every(({ copy }) => copy.waits(view.position, scale)));
   }
   field.clock = clock;
+  back(taken);
+});
+
+test('쏘던 순간에 부서진 적의 포구 불꽃은 잔해에 남지 않는다', () => {
+  const taken = takeAll(), flashes = ({ unit }) => [unit.muzzleFlash, unit.mgFlash, unit.coaxFlash].filter(Boolean), lit = taken.filter(each => flashes(each).length);
+  assert.ok(lit.length > 10);
+  for (const each of lit) { for (const flash of flashes(each)) flash.visible = true; wreck(each); }
+  const wrecks = lit.map(({ unit }) => knockOut(unit, 0, .6, 8, 2.2));
+  assert.ok(lit.every(each => flashes(each).every(({ visible }) => !visible)));
+  for (const each of wrecks) retireHull(each);
   back(taken);
 });
 

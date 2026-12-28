@@ -46,23 +46,27 @@ export function nameOf(object, born) {
   return `'${name || '이름 없음'}'${source ? ` (${object.name})` : ''}${place ? ' ' + place : ''}`;
 }
 
-/** 여러 메시로 된 유닛은 한 기의 긴 변과 거리로 단계를 고른다. 전투 무리 바로 아래의 조상이 같은 것을 한 기로 본다. */
-function wholes(rows, camera, frustum) {
-  for (const { pieces } of rows.values()) {
+/** 여러 메시로 된 유닛은 한 기의 긴 변과 거리로 단계를 고른다. 전투 무리 바로 아래의 조상이 같은 것을 한 기로 본다. 셰이더를 돌려 본 낱개(`looks`)는 삼각형 하나의 크기라 그 한 기의 값으로 바꾼다.
+ * 적은 게임이 단계를 고르는 거리와 길이(`born.whole`)로 잰다. 몸은 기종마다 한 번에 그리고 유리만 제 메시로 남아, 남은 메시를 합치면 한 기보다 작다. 부서진 건물의 바닥판은 이끄는 기둥(`userData.lead`)의 거리로 함께 바뀐다. */
+function wholes(rows, camera, frustum, born) {
+  const rootOf = object => { let root; for (let up = object; up.parent; up = up.parent) if (up.parent.name === 'Battle') root = up; return root; };
+  for (const { pieces, looks } of rows.values()) {
     const units = new Map();
     for (const piece of pieces) {
-      let root;
-      for (let up = piece.object; up.parent; up = up.parent) if (up.parent.name === 'Battle') root = up;
-      if (root && root !== piece.object) units.set(root, [...units.get(root) ?? [], piece]);
+      const { lead } = piece.object.userData, one = born?.whole?.(piece.object);
+      if (lead?.geometry.boundingSphere) { const { center, radius } = lead.geometry.boundingSphere.clone().applyMatrix4(lead.matrixWorld); piece.metres = Math.max(0, center.distanceTo(camera.position) - radius); }
+      const root = one?.root ?? rootOf(piece.object);
+      if (root && root !== piece.object) { const unit = units.get(root) ?? { one, parts: [] }; unit.parts.push(piece); units.set(root, unit); }
     }
-    for (const [{ uuid: unit }, parts] of units) {
+    for (const [root, { one, parts }] of units) {
       const all = new Sphere(parts[0].at.clone(), parts[0].radius);
       for (const { at, radius } of parts) all.union(new Sphere(at, radius));
       // 여러 기를 한 번에 그리는 묶음은 한 기가 아니다. 궤도 조각처럼 한 기 안에서 되풀이되는 것만 합친다.
       if (all.radius > 20) continue;
-      const metres = Math.max(0, all.center.distanceTo(camera.position) - all.radius);
-      const out = outsideBy(frustum, all.center, all.radius) > 2;
-      for (const part of parts) Object.assign(part, { metres, size: all.radius * 2, middle: all.center, unit, out });
+      const metres = one ? one.metres ?? one.at.distanceTo(camera.position) : Math.max(0, all.center.distanceTo(camera.position) - all.radius);
+      const out = outsideBy(frustum, all.center, all.radius) > 2, whole = { metres, size: one?.size ?? all.radius * 2, middle: one?.at ?? all.center, unit: root.uuid, out };
+      for (const part of parts) Object.assign(part, whole);
+      for (const look of looks) if (rootOf(look.object) === root) Object.assign(look, whole);
     }
   }
 }
@@ -119,7 +123,7 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
     if (triangles) row.pieces.push(...sortBoxes(pieces ?? piecesOf(draw).map(piece => ({ ...about(draw, found, piece), stand: laid })), draw.object, born, (piece, own) => staged(kind, piece, own) < rules[own].gone));
     rows.set(kind, row);
   }
-  wholes(rows, camera, frustum);
+  wholes(rows, camera, frustum, born);
   for (const row of rows.values()) row.pieces = row.pieces.filter(({ size }) => size > .05);
   for (const [kind, { pieces, looks }] of rows) for (const piece of new Set([...pieces, ...looks])) piece.stage = staged(kind, piece);
   for (const [kind, { looks }] of rows) for (const look of looks) look.now = stageOf(rules[kind], undefined, look.metres, scale, look.size);
@@ -145,6 +149,14 @@ export function unseen(shots, rules) {
 }
 
 const placed = ({ at: { x, z }, key }) => key ?? `${x.toFixed(1)} ${z.toFixed(1)}`;
+/** 놓인 자리가 같은 모형과 임포스터가 한 물건인가. 옥상 계단실 위의 물탱크처럼 같은 자리에 쌓인 것은 다른 물건이라 가운데의 높이가 가까운 것만 본다.
+ * 폭발은 한 점에서 크기가 다른 덩이가 여럿 나오고, 곧게 떨어지는 폭탄은 부품이 위아래로 이어진다. 임포스터는 모형의 상자 한가운데에 서므로(battle/piece-stand.js) 가운데가 겹치는 것만 보고, 땅에 덧붙인 판(`polygonOffset`, battle/contact-shades.js)은 그 위에 선 것의 임포스터가 아니라 그늘이고, 한 묶음 안의 두 줄은 크기까지 같을 때만 같은 것이다. */
+function sameThing({ unit }, piece, card) {
+  const least = Math.min(card.size, piece.size);
+  if (unit !== '폭발 하나') return Math.abs(card.at.y - piece.at.y) < least / 2;
+  if (card.material.polygonOffset && !piece.material.polygonOffset) return false;
+  return card.at.distanceTo(piece.at) < least / 10 && (card.object !== piece.object || Math.abs(card.size - piece.size) < least / 20);
+}
 
 /** `shots` 는 `sorted` 의 답에 `{ name, away, camera, height, focus }` 를 더한 것의 목록이다. `away` 가 있으면 카메라를 물리며 찍은 장이고 `focus` 는 보는 곳이다. */
 export function judge(shots, { rules, born }) {
@@ -176,8 +188,7 @@ export function judge(shots, { rules, born }) {
       if (late.length) put(kind, '임포스터', `${name}: 임포스터 자리의 ${late.length}개를 모형으로 그립니다(가장 먼 것 ${farthest(late)}m)`, late[0].object);
       const cards = new Map();
       for (const card of pieces) if (card.stand) cards.set(placed(card), [...cards.get(placed(card)) ?? [], card]);
-      // 옥상 계단실 위의 물탱크처럼 같은 자리에 쌓인 것은 다른 물건이다. 가운데의 높이가 가까운 것만 같은 것으로 본다.
-      const twice = pieces.filter(piece => !piece.stand && cards.get(placed(piece))?.some(card => Math.abs(card.at.y - piece.at.y) < Math.min(card.size, piece.size) / 2));
+      const twice = pieces.filter(piece => !piece.stand && cards.get(placed(piece))?.some(card => sameThing(rule, piece, card)));
       if (twice.length) put(kind, '두 번 그림', `${name}: 모형과 임포스터를 함께 그리는 것이 ${twice.length}개입니다`, twice[0].object);
     }
   }

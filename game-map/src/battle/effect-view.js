@@ -27,7 +27,7 @@ export const stageGlsl = `uniform vec2 stageEdges;
   }`;
 
 const frustum = new Frustum(), matrix = new Matrix4(), planes = new Float64Array(24), others = new Float64Array(24);
-let owner, everything = false, sight = 0, covers = -1, scale = 1, ex = 0, ey = 0, ez = 0;
+let owner, everything = false, sight = 0, covers = -1, scale = 1, ex = 0, ey = 0, ez = 0, fx = 0, fy = 0, fz = -1;
 
 function pack(from, into) {
   for (let i = 0; i < 6; i++) { const { normal, constant } = from.planes[i]; into[i * 4] = normal.x; into[i * 4 + 1] = normal.y; into[i * 4 + 2] = normal.z; into[i * 4 + 3] = constant; }
@@ -51,6 +51,8 @@ export const view = {
     if (!same) sight++;
     owner = camera; covers = buildingCoverTurn(); scale = pixelScale(camera, height);
     ({ x: ex, y: ey, z: ez } = camera.position);
+    const { elements: m } = camera.matrixWorld;
+    fx = -m[8]; fy = -m[9]; fz = -m[10];
   },
   /** 탐색에서는 고르지 않고 모두 보낸다. */
   rest() { owner = undefined; sight++; },
@@ -83,6 +85,10 @@ export const view = {
   },
   /** 반지름 `r` m인 것이 본 화면의 눈에서 `end` m 안에 조금이라도 드는가. 화면 밖의 것도 그림자는 지므로 거리만 본다. */
   within: (x, y, z, r, end) => !owner || Math.hypot(x - ex, y - ey, z - ez) - r <= end,
+  /** 본 화면의 눈에서 바라보는 쪽으로 잰 깊이(m). 셰이더의 `-eye.z` 다. 뒤에 있으면 음수이고, 고르지 않는 화면에서는 끝이 없다. */
+  depth: (x, y, z) => owner && !everything ? (x - ex) * fx + (y - ey) * fy + (z - ez) * fz : Infinity,
+  /** 네모에서 눈에 가장 가까운 깊이(m). */
+  nearest: (minX, minY, minZ, maxX, maxY, maxZ) => view.depth(fx > 0 ? minX : maxX, fy > 0 ? minY : maxY, fz > 0 ? minZ : maxZ),
   /** 카메라 앞 1m에서 길이 1m가 차지하는 그림 화소. */
   get scale() { return scale; },
   /** 길이 `size` m인 것이 (x, y, z)에서 차지하는 그림 화소. */

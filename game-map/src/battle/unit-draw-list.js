@@ -11,7 +11,8 @@ export function unitLists(group, anchor, own) {
   function stand(mesh, name, layer) {
     mesh.name = name; mesh.matrixWorld = ground; mesh.updateMatrixWorld = nothing;
     mesh.matrixAutoUpdate = mesh.matrixWorldAutoUpdate = mesh.visible = false;
-    mesh.layers.set(layer);
+    // 그림자 층의 메시는 전투를 열 때 장면을 본 화면 층에 올리는 일(scene.js 의 layer)이 건너뛴다.
+    mesh.layers.set(layer); mesh.userData.shadowOnly = layer !== unitLayer;
     group.add(mesh);
     return mesh;
   }

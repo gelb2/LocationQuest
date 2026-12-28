@@ -104,13 +104,16 @@ test('화면에 한 조각이라도 걸친 기체는 빠지지 않고, 나머지
   assert.ok(needed > 1000 && missing > kept * 8, `${needed} ${kept} ${missing}`);
 });
 
-test('체력 막대는 네 귀퉁이 가운데 하나라도 화면에 들면 그린다', () => {
+test('체력 막대는 네 귀퉁이 가운데 하나라도 화면에 들면 그리고, 화면 밖의 바탕과 눈금은 저마다 뺀다', () => {
   const at = new T.Matrix4();
+  // 체력이 준 눈금은 짧아지고 왼쪽으로 붙어, 바탕의 한쪽만 화면에 걸리면 눈금은 화면 밖이다(game-mode/src/enemies/combat.js).
+  units.forEach(({ unit: { fill, barW } }, i) => { fill.scale.x = [1, .5, .1][i % 3]; fill.position.x = -(barW * (1 - fill.scale.x)) / 2; });
   for (const _ of views()) {
     for (const { unit: { hpGroup } } of units) hpGroup.lookAt(camera.position);
     drawn.begin(); drawn.end();
     const shown = new Set();
-    for (let i = 0; i < crowd.bars.count; i++) { crowd.bars.getMatrixAt(i, at); shown.add(point.setFromMatrixPosition(at).add(crowd.table.anchor).toArray().map(value => value.toFixed(1)).join()); }
+    for (let i = 0; i < crowd.bars.count; i++) { crowd.bars.getMatrixAt(i, at); shown.add(point.setFromMatrixPosition(at).add(crowd.table.anchor).toArray().map(value => value.toFixed(1)).join());
+      round.center.copy(point); round.radius = at.getMaxScaleOnAxis() * .75; assert.ok(frustum.intersectsSphere(round), '화면 밖의 막대를 보낸다'); }
     for (const { unit: { hpGroup }, spec } of units) if (hpGroup.visible) for (const bar of hpGroup.children) {
       const { width, height } = bar.geometry.parameters, inside = [[-1, -1], [1, -1], [-1, 1], [1, 1]].some(([x, y]) => frustum.containsPoint(point.set(x * width / 2, y * height / 2, 0).applyMatrix4(bar.matrixWorld)));
       if (inside) assert.ok(shown.has(point.setFromMatrixPosition(bar.matrixWorld).toArray().map(value => value.toFixed(1)).join()), spec.id);

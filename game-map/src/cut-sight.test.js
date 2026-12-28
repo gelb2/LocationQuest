@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BoxGeometry, Frustum, Group, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from 'three';
 import { bindPiece, giveBack, mountPieces, piece, stockPieces } from './battle/cut.js';
+import { groups } from './battle/cut-batch.js';
 import { view } from './battle/effect-view.js';
 import { drawBuildingCover } from './shared/building-cover.js';
 import { drawRules } from './shared/draw-rules.js';
+import { castLayer } from './shared/unit-layers.js';
 import { spanSender } from './world-real/part-spans.js';
 import { stagesOf, staged } from './world-real/stage-paint.js';
 import { detailLayer } from './world-real/detail-range/names.js';
@@ -102,4 +104,31 @@ test('무너지는 건물의 심은 기둥과 바닥판이 함께 단계를 바�
   // 앞 장에 없던 것은 섞지 않고 바로 제 단계로 선다.
   for (const seconds of [201, 202]) openStages(camera, 663, { battle: true, touch: true });
   assert.notDeepEqual(sent(slab), sent(shaft), '따로 재면 바닥판만 먼저 바뀐다');
+});
+
+test('묶은 조각은 상자까지의 거리로 단계를 고르고, 상판에 칠한 줄은 땅의 줄처럼 원 안에만 선다', t => {
+  const { camera, scene, after, seen } = stage(t), renderer = { getRenderTarget: () => ({ height: 663 }) }, brick = staged(new MeshStandardMaterial(), 'ruin', farColour()), deck = staged(new MeshStandardMaterial(), 'deck', farColour()), lane = new MeshStandardMaterial();
+  mountPieces(scene, { defer: each => after.push(each) }, brick, () => {}, [[[brick], groups.ruin, ['plain']], [[deck], groups.deck, ['plain']], [[lane], groups.lane, ['plain']]]);
+  let seconds = 300;
+  /** `metres` 앞에 하나를 세우고 그것을 그리는 묶음의 이름과 단계를 준다. */
+  const sent = (metres, material, owner) => {
+    const mesh = piece(wall(), material), carrier = new Group();
+    carrier.position.z = -metres; carrier.userData = owner; carrier.updateMatrixWorld();
+    bindPiece(mesh, carrier); mesh.parent.updateMatrixWorld(true);
+    assert.equal(mesh.grouped, true); assert.equal(mesh.layers.isEnabled(castLayer), material !== lane);
+    openStages(camera, 663, seconds += 1, { battle: true, touch: true });
+    const found = scene.children.filter(({ sheaves, userData }) => sheaves && !userData.shadowOnly).flatMap(batch => {
+      if (!batch.intersectsFrustum(seen)) return [];
+      batch.onBeforeRender(renderer, scene, camera);
+      return batch.sheaves.filter(({ drawn }) => drawn).map(({ material: own }) => `${batch.name} ${own.name.startsWith('Impostor') ? '임포스터' : '모형'}`);
+    });
+    giveBack(mesh);
+    return found;
+  };
+  // 눈에서 62m인 벽이다. 벽을 감싼 공으로 재면 55m라 임포스터의 자리(60m) 안으로 잘못 든다.
+  assert.deepEqual([sent(30, brick, {}), sent(62, brick, {})], [['Ruin pieces plain 모형'], ['Ruin pieces plain 임포스터']]);
+  camera.layers.enable(detailLayer); setRing(camera, rules.reach.open, 560, 1);
+  const whole = { house: { isDeck: true, state: 'intact' } }, torn = { house: { isDeck: true, state: 'ruined' } }, out = rules.reach.open + 60;
+  assert.deepEqual([sent(200, lane, whole), sent(out, lane, whole), sent(out, deck, whole)], [['Road pieces plain 모형'], [], ['Deck pieces plain 임포스터']]);
+  assert.deepEqual([sent(rules.deck.impostor.m - 5, lane, torn), sent(rules.deck.impostor.m + 5, lane, torn)], [['Road pieces plain 모형'], []]);
 });

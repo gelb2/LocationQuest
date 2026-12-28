@@ -46,10 +46,11 @@ function widen(box, from, at) {
 /**
  * `mesh` 가 그리는 줄 `most` 개의 보관소. `reach(줄, 자리, 네모)` 는 줄 하나가 사라질 때까지 닿는 네모를 적는다. `end` 는 끝(m)이다.
  * `sight` 는 건카메라가 그리는 같은 줄의 메시다. 본 화면에 들지 않은 줄까지 뒤에 이어 모두 그린다.
+ * `faint` 는 눈앞에서 옅어지는 줄의 규칙 { from, gone }이다. 깊이 `from` m 안에 걸친 폭발은 장마다 줄을 하나씩 보아 `gone(줄, 자리, 시각)` 이 참인 것을 뺀다.
  */
-export function effectRows(mesh, most, reach, end, sight) {
+export function effectRows(mesh, most, reach, end, { sight, faint } = {}) {
   const data = new Float32Array(most * width), boxes = new Float64Array(most * 6), roots = new Float64Array(most * 3), since = new Float64Array(most), until = new Float64Array(most), fastest = new Float64Array(most);
-  const first = new Int32Array(most), sizes = new Int32Array(most), shown = new Uint8Array(most), box = new Float64Array(6), whole = new Float64Array(6);
+  const first = new Int32Array(most), sizes = new Int32Array(most), shown = new Uint8Array(most), lost = new Uint8Array(most), box = new Float64Array(6), whole = new Float64Array(6);
   const { geometry } = mesh, list = rowList(geometry, most), ball = mesh.boundingSphere = geometry.boundingSphere = new T.Sphere();
   if (sight) { for (const name of names) sight.geometry.setAttribute(name, geometry.getAttribute(name)); sight.boundingSphere = sight.geometry.boundingSphere = new T.Sphere(); sight.geometry.instanceCount = 0; sight.visible = false; }
   const ends = new Float64Array(most);
@@ -87,6 +88,15 @@ export function effectRows(mesh, most, reach, end, sight) {
     for (let i = 0; i < groups; i++) {
       const g = nth(i), k = g * 6, state = until[g] <= now ? 0 : view.sees(boxes[k], boxes[k + 1], boxes[k + 2], boxes[k + 3], boxes[k + 4], boxes[k + 5], end, fastest[g]) ? 2 : 1;
       if (state !== shown[g]) { shown[g] = state; changed = true; }
+      if (faint && state === 2) weed(g, now);
+    }
+  }
+  /** 폭발 `g` 의 줄 가운데 셰이더가 다 지울 것을 표시한다. 하나라도 달라졌으면 줄을 다시 모은다. */
+  function weed(g, now) {
+    const k = g * 6, near = view.nearest(boxes[k], boxes[k + 1], boxes[k + 2], boxes[k + 3], boxes[k + 4], boxes[k + 5]) < faint.from;
+    for (let row = first[g], stop = row + sizes[g]; row < stop; row++) {
+      const gone = near && faint.gone(data, row * width, now) ? 1 : 0;
+      if (gone !== lost[row]) { lost[row] = gone; changed = true; }
     }
   }
   function gather(state, start, now) {
@@ -98,7 +108,7 @@ export function effectRows(mesh, most, reach, end, sight) {
       widen(whole, boxes, g * 6);
       for (let row = first[g], stop = row + sizes[g]; row < stop; row++) {
         const birth = data[row * width + 3], end = birth + data[row * width + 7];
-        if (end <= now) continue;
+        if (end <= now || lost[row]) continue;
         if (birth > clock) { if (birth < wake) wake = birth; continue; }
         ends[list.count] = end; list.take(data, row * width);
       }
@@ -117,7 +127,7 @@ export function effectRows(mesh, most, reach, end, sight) {
       const g = groupOf(x, y, z, birth);
       reach(data, i, box);
       for (let k = 0; k < 3; k++) { boxes[g * 6 + k] = Math.min(boxes[g * 6 + k], box[k]); boxes[g * 6 + k + 3] = Math.max(boxes[g * 6 + k + 3], box[k + 3]); }
-      sizes[g]++; used++;
+      sizes[g]++; used++; lost[at] = 0;
       until[g] = Math.max(until[g], birth + life);
       fastest[g] = Math.max(fastest[g], Math.hypot(vx, vy, vz));
       at = (at + 1) % most;
