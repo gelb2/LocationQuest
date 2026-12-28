@@ -33,10 +33,11 @@ test('LOD 경계의 여유는 같은 모드와 같은 카메라의 이어진 장
   assert.deepEqual(at(back, camera, fight, lod + 2), [true, 1], '첫 화면을 거쳐 돌아온 전투');
   const left = held(), map = {}, dropped = [];
   openStages(camera, height, fight, map, away => dropped.push(away));
+  assert.deepEqual(dropped, [false], '카메라를 넘겨받으며 앞 지도의 가림을 버린다');
   assert.equal(closeStages({}, walk), false, '숨은 지도는 지금 보는 지도의 이력을 건드리지 않는다');
-  assert.deepEqual([stageEye().camera, dropped], [camera, []]);
+  assert.deepEqual([stageEye().camera, dropped], [camera, [false]]);
   assert.equal(closeStages(map, walk), true);
-  assert.deepEqual(dropped, [true], '지도가 함께 놓을 것도 한 번 놓는다');
+  assert.deepEqual(dropped, [false, true], '지도를 떠날 때 눈과 가림을 한 번 놓는다');
   assert.deepEqual(at(left, camera, fight, lod + 2), [true, 1], '한 장도 그리지 않고 다시 들어간 전투');
 });
 
