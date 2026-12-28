@@ -8,7 +8,7 @@ import { districtPalette } from './mapped/spatial.js';
 import { buildingSteps } from './world-real/buildings.js';
 import { windows } from './world-real/factory/exterior.js';
 import { wallFrame } from './world-real/street-buildings/exterior-geometry.js';
-import { pilotisItems, pilotisSteps } from './world-real/factory/pilotis.js';
+import { pilotisCars, pilotisItems, pilotisSteps } from './world-real/factory/pilotis.js';
 import { drain } from './world-real/steps.js';
 import { sharedFaces } from '../../verification/pilotis-joint.mjs';
 
@@ -52,4 +52,10 @@ for (const [name, ring] of Object.entries(rings)) test(`${name} 필로티는 비
   }
   assert.ok(feet > 20);
   for (const [x, y] of under.cars) assert.ok(Math.abs(y - land(x)) < .12);
+});
+
+test('기둥 밑에 세운 차는 그림자를 받기만 한다', () => {
+  const group = new Group();
+  pilotisCars(group, [[0, 0, 0, 0, 0, 'sedan'], [3, 0, 0, 0, 1, 'suv']]);
+  assert.deepEqual(group.children.map(({ castShadow, receiveShadow }) => [castShadow, receiveShadow]), [[false, true], [false, true]]);
 });

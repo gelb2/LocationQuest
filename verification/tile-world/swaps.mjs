@@ -8,13 +8,14 @@ const { pathToFileURL } = await import('node:url');
 const map = await openWorld(pathToFileURL(path).href, { battle: true }), { world } = map;
 const twice = new Set();
 /** 전투가 달리는 동안의 한 장. 자리가 비면 지도가 다음 조각으로 채운다. */
-async function frame(x) { const target = at(x, 6); map.look(target); await map.frame(target, { fighting: true }); await map.answerAll(); for (const name of map.twice()) twice.add(name); }
+async function frame(x, y = 6) { const target = at(x, y); map.look(target); await map.frame(target, { fighting: true }); await map.answerAll(); for (const name of map.twice()) twice.add(name); }
 const now = () => { const { tiles, slots } = world.count(); return { open: tiles, slots, ...map.made }; };
 map.house('4_6');
 map.stream('4_6');
 for (const x of [2, 3, 4]) for (const y of [5, 6, 7]) battle.held.add(x + '_' + y);
 battle.route = ['5_6', '6_6', '7_6'];
-for (let i = 0; i < 40; i++) await frame(3);
+// 휴대폰은 308m 안의 조각만 짓는다. 붙들 아홉 조각을 모두 짓도록 둘레를 한 바퀴 돈다.
+for (const [x, y] of [[3, 6], [2, 5], [3, 5], [4, 5], [4, 6], [4, 7], [3, 7], [2, 7], [2, 6], [3, 6]]) for (let i = 0; i < 40; i++) await frame(x, y);
 for (let i = 0; i <= 90; i++) await frame(3 + Math.min(4, i / 10));
 const before = now();
 let drawn = 0, first;

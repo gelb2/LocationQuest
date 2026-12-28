@@ -6,6 +6,9 @@ const { Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector2 } = THR
 import { tileFrame } from './mapped/tile-index.js';
 import { makeFarGround, readBoxes } from './world-real/far-ground.js';
 import { farGroundEdge } from './world-real/far-ground-edge.js';
+import { heightLots } from './world-real/far-ground-grid.js';
+import { sink } from './world-real/far-shaders.js';
+import { steps } from './world-real/span-ranks.js';
 import { tileSkirt } from './world-real/tile-shapes.js';
 import { WebGLAttributes } from 'three/src/renderers/webgl/WebGLAttributes.js';
 import { WebGLGeometries } from 'three/src/renderers/webgl/WebGLGeometries.js';
@@ -174,41 +177,40 @@ test('원경 지면과 상자는 조각 표시와 동시에 같은 셰이더 비
   buildings.material.onBeforeCompile(shader);
   const { farCells } = ground.material.userData.uniforms;
   assert.equal(shader.uniforms.farCells, farCells);
-  const tile = building(), camera = new PerspectiveCamera();
-  const update = (current, battle) => far.update(camera, { x: 480, z: 480 }, {
-    cells: 4 | (coversFar(current) ? 1 << 12 : 0), inner: 800, corner: [-1920, -1920], size: 960, shown: true, battle,
+  const tile = building(), camera = new PerspectiveCamera(), standing = () => buildings.geometry.userData.standing().filter(({ way }) => way !== 'none').length;
+  const update = current => far.update(camera, { x: 480, z: 480 }, {
+    cells: 4 | (coversFar(current) ? 1 << 12 : 0), inner: 800, corner: [-1920, -1920], size: 960, shown: true,
   });
   for (const i of [1, 2, 5, 6, 7, 8]) part(tile, i, false);
   tile.group.add(part(tile, 0));
-  update(tile, false);
-  assert.equal(buildings.geometry.instanceCount, 1);
+  update(tile);
+  assert.equal(standing(), 1);
   assert.equal(farCells.value, 4);
   revealSurface(tile);
-  update(tile, false);
-  assert.equal(buildings.geometry.instanceCount, 0);
-  update(tile, true);
-  assert.equal(buildings.geometry.instanceCount, 1);
+  update(tile);
+  assert.equal(standing(), 0, '조각이 선 칸의 상자는 GPU에 보내지 않는다');
   assert.equal(shader.uniforms.farCells.value, 4100);
   tile.slot.tile = building(tile.id);
-  update(tile, true);
+  update(tile);
   assert.equal(farCells.value, 4);
+  assert.equal(standing(), 1);
   assert.equal(edge.visible, true);
 });
 
 test('신대방동 동쪽 경계는 먼 지면의 격자선과 삼각형 대각선마다 나뉘고 실제 지면 쪽을 향한다', t => {
   const pitch = 75, first = new Vector2(180480 - 199204.383 + pitch / 2, 546723.906 - 568800 + pitch / 2);
-  const edge = farGroundEdge(first, pitch);
+  const heights = Float32Array.from({ length: 600 * 600 }, (_, i) => 20 + i % 600 / 10), edge = farGroundEdge(first, pitch, undefined, heightLots(heights, 600), frame.size);
   t.after(() => { edge.mesh.geometry.dispose(); edge.mesh.material.dispose(); });
   const center = frame.middle('-19_7'), corner = center.map(v => v - frame.size * 2.5);
-  edge.update(1 << 12, corner, frame.size);
-  const { attributes: { position }, drawRange } = edge.mesh.geometry;
-  const x = i => position.getX(i), z = i => position.getZ(i);
+  edge.update(1 << 12, corner);
+  const { attributes: { position }, index, drawRange, userData: { spans } } = edge.mesh.geometry;
+  const x = i => position.getX(index.getX(i)), z = i => position.getZ(index.getX(i)), y = i => position.getY(index.getX(i));
   let total = 0, overGap = 0;
   for (let i = 0; i < drawRange.count; i += 6) {
     const j = i + 2, dx = x(j) - x(i), dz = z(j) - z(i);
     total += Math.hypot(dx, dz);
-    assert.equal(position.getY(i), 0);
-    assert.equal(position.getY(i + 1), -tileSkirt);
+    assert.equal(y(i), 0);
+    assert.equal(y(i + 1), -tileSkirt);
     // The first triangle's normal points into the real tile on all four sides.
     assert.ok(-dz * (center[0] - x(i)) + dx * (center[1] - z(i)) > 0);
     const u = k => (x(k) - first.x) / pitch, v = k => (z(k) - first.y) / pitch;
@@ -220,18 +222,32 @@ test('신대방동 동쪽 경계는 먼 지면의 격자선과 삼각형 대각�
   }
   assert.equal(overGap, 1);
   assert.equal(total, 4 * frame.size);
+  // 구간은 색인을 빈틈없이 나눠 갖고, 상자마다 제 면의 자리와 땅의 높이를 담는다. 한 구간은 300m를 넘지 않는다.
+  assert.equal(spans.drawn, drawRange.count);
+  assert.ok(spans.count >= 16 && spans.count <= 20, String(spans.count));
+  let next = 0;
+  for (let s = 0; s < spans.count; s++) {
+    const from = spans.start[s], count = spans.sizes[s * steps], [west, low, north, east, high, south] = spans.boxes.subarray(s * 6, s * 6 + 6);
+    assert.equal(from, next); next += count;
+    assert.ok(Math.max(east - west, south - north) <= 4 * pitch + 1e-3 && Math.min(east - west, south - north) === 0);
+    for (let i = from; i < from + count; i++) {
+      const inside = (value, least, most) => value >= least - .01 && value <= most + .01, land = 20 + (x(i) - first.x) / pitch / 10 - sink + y(i);
+      assert.ok(inside(x(i), west, east) && inside(z(i), north, south) && inside(land, low, high), `${s}`);
+    }
+  }
+  assert.equal(next, drawRange.count);
 });
 
 test('양쪽이 같은 지면이면 경계가 없고 표시 비트와 기준점이 그대로면 버퍼를 다시 보내지 않는다', t => {
-  const edge = farGroundEdge(new Vector2(32, -9), 75);
+  const edge = farGroundEdge(new Vector2(32, -9), 75, undefined, heightLots(new Float32Array(4), 2), 960);
   t.after(() => { edge.mesh.geometry.dispose(); edge.mesh.material.dispose(); });
   function length(mask, x = 0) {
-    edge.update(mask, [x, 0], 960);
-    const { attributes: { position }, drawRange } = edge.mesh.geometry;
-    assert.ok(drawRange.count <= position.count);
+    edge.update(mask, [x, 0]);
+    const { attributes: { position }, index, drawRange } = edge.mesh.geometry, x0 = i => position.getX(index.getX(i)), z0 = i => position.getZ(index.getX(i));
+    assert.ok(drawRange.count <= index.count);
     let total = 0;
     for (let i = 0; i < drawRange.count; i += 6) {
-      total += Math.hypot(position.getX(i + 2) - position.getX(i), position.getZ(i + 2) - position.getZ(i));
+      total += Math.hypot(x0(i + 2) - x0(i), z0(i + 2) - z0(i));
     }
     return total;
   }
@@ -263,13 +279,14 @@ test('시야 밖 정적 지면과 도로는 중복된 버퍼를 한 번씩 전�
       target = next;
     },
     shadowMap: { needsUpdate: true },
-    render(view) {
+    render(view, camera) {
       assert.equal(target, scratch);
       assert.equal(view.children.length, 1);
       const [item] = view.children;
       assert.equal(item.geometry, geometry);
       assert.notEqual(item.material, mesh.material);
-      assert.equal(item.frustumCulled, false);
+      view.updateMatrixWorld();
+      assert.ok(item.frustumCulled && item.intersectsFrustum(new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))), '올릴 도형은 카메라 앞에 선다');
       assert.equal(item.geometry.drawRange.count, 3);
       assert.equal(mesh.parent, group);
       assert.equal(group.visible, false);

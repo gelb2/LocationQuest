@@ -1,5 +1,6 @@
 // 정본: [카메라와 화면](../../../design/BATTLE-CANON.md#카메라와-화면)
 import { BufferAttribute, DataTexture, RedFormat, Vector3, Vector4 } from 'three';
+import { touch } from '../gpu-arrays.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { coverRegion, coverSplit } from './cover-split.js';
 import { giveFrame, orShared } from './frame-values.js';
@@ -129,9 +130,7 @@ export function cameraOcclusion(ground, shells = new Set()) {
       const attr = geometry.attributes.coverOwner, { start } = geometry.drawRange;
       const count = Math.min(geometry.drawRange.count, attr.count - start);
       attr.array.fill(ownerOf(tile, id), start, start + count);
-      attr.clearUpdateRanges();
-      attr.addUpdateRange(start, count);
-      attr.needsUpdate = true;
+      touch(attr, start, count);
       return;
     }
     if ((!spans && id === undefined) || geometry.attributes.coverOwner) return;

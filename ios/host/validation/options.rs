@@ -35,8 +35,11 @@ impl Options {
         self.values.get("build").map(String::as_str)
     }
 
-    /// 여는 주소. 자리와 시각, 씨앗을 고정한다.
+    /// 여는 주소. 자리와 시각, 씨앗을 고정한다. 홈 화면에서 눌러 켜면 조건이 없고, 정식 앱처럼 첫 화면을 연다.
     pub fn page(&self) -> String {
+        if self.values.is_empty() {
+            return "game-map/home.html".to_owned();
+        }
         format!(
             "game-map/index.html?city=seoul&view=3d&battle=1&light=day&debug&region={}&at={}&clock={}&seed={}",
             self.text("region", "yongsan"),
@@ -69,9 +72,15 @@ mod tests {
     }
 
     #[test]
-    fn a_plain_run_opens_the_fixed_place_and_time() {
+    fn a_tap_on_the_icon_opens_the_first_screen() {
         let options = given(&[]);
         assert_eq!((options.name().as_str(), options.build()), ("run", None));
+        assert_eq!(options.page(), "game-map/home.html");
+    }
+
+    #[test]
+    fn a_run_opens_the_fixed_place_and_time() {
+        let options = given(&["--scene=open"]);
         assert_eq!(
             options.page(),
             "game-map/index.html?city=seoul&view=3d&battle=1&light=day&debug&region=yongsan&at=37.566344,126.990997&clock=14:00&seed=2"

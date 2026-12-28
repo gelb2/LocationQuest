@@ -1,7 +1,7 @@
 // 정본: 남산의 두 공원 안내도와 놀이시설
 import maps from './namsan-park-maps.json' with { type: 'json' };
 import { Parts } from './parts.js';
-import { crowd } from './scenery.js';
+import { crowd, lettered, modelled } from './scenery.js';
 
 export function parkBoard(ctx, name) {
   const { layers } = maps[name];
@@ -86,15 +86,15 @@ export function addPark(group, plan, ground, { solid, sheet, prints, name, map }
   if (small) {
     boards.box([3.26, .69, .18], [u, h + 2.7, v], '#de9f38', { soft: .04 });
     for (const a of [u - half, u + half]) boards.ball([.13, .13, .13], [a, h + 3.1, v], '#cb5637');
-    crowd(group, () => playArea(plan, ground).build(), solid, [matrix.clone().makeTranslation(x, 0, z)], { range: [0, 190] });
+    crowd(group, () => modelled(playArea(plan, ground)), solid, [matrix.clone().makeTranslation(x, 0, z)], { name: 'Park piece', derived: true });
   } else {
     for (const side of [-1, 1]) boards.box([2.96, .1, .73], [u, h + 2.68, v + side * .3], '#483728', { turn: [side * .42, 0, 0] });
     boards.box([4.46, 1.15, 1.76], [0, -.67, 0], '#797465');
-    crowd(group, () => stone().build(), solid, [pose], { range: [0, 190] });
+    crowd(group, () => modelled(stone()), solid, [pose], { name: 'Park piece', derived: true });
   }
-  crowd(group, () => boards.build(), solid, [pose], { range: [0, 190] });
-  crowd(group, () => sheet.quads([
+  crowd(group, () => modelled(boards), solid, [pose], { name: 'Park piece', derived: true });
+  lettered(group, () => sheet.quads([
     { at: small ? [u, h + 2.7, v + .096] : [0, 1.18, .425], run: [1, 0], size: [2.7, .675], box: name },
     { at: [u, h + 1.56, v + .077], run: [1, 0], size: [2.2, 1.47], box: map },
-  ]), prints, [pose], { range: [0, 190], cast: false });
+  ]), prints, [pose]);
 }

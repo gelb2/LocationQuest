@@ -1,11 +1,14 @@
 // 정본: [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { giveFrame, orShared } from './frame-values.js';
+
+const { far, hazeFrom, longest } = drawRules().reach;
 
 /** Metres from where the camera looks to the end of what is drawn. The haze starts to thicken at `hazeFrom` of it.
  * `?reach=` overrides it for measuring. */
-export const drawReach = Number(new URLSearchParams(globalThis.location?.search).get('reach')) || 800, hazeFrom = .55;
-const longest = 1600;
+export const drawReach = Number(new URLSearchParams(globalThis.location?.search).get('reach')) || far;
+export { hazeFrom };
 
 /** The end of what is drawn around a point: as far as the scene's data reaches on every side, at least `drawReach` and at most 1,600 m.
  * Over the middle of a large region the whole region shows; near its edge the end comes in to `drawReach`. */
@@ -60,5 +63,10 @@ export function limitReach(root) {
     const dz = Math.max(0, bounds[1] - z, z - bounds[3]);
     return dx * dx + dz * dz <= uniforms.drawEnd.value ** 2;
   }
-  return { aim(target, reach) { uniforms.drawAim.value.copy(target); uniforms.drawEnd.value = reach; }, add, intersects };
+  /** `list` 의 `at` 부터 가운데 x, z 와 반지름이 적힌 것을 잘리지 않고 통째로 그리는지. 소수를 인자로 넘기면 객체가 생길 수 있어 자리만 받는다. */
+  function holds(list, at) {
+    const { x, z } = uniforms.drawAim.value, end = uniforms.drawEnd.value - list[at + 2];
+    return end > 0 && (list[at] - x) ** 2 + (list[at + 1] - z) ** 2 < end * end;
+  }
+  return { aim(target, reach) { uniforms.drawAim.value.copy(target); uniforms.drawEnd.value = reach; }, add, intersects, holds };
 }

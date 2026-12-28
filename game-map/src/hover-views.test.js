@@ -1,7 +1,9 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { Vector3 } from 'three';
 import { areaIndex } from './mapped/area-index.js';
@@ -10,7 +12,6 @@ import { groundSampler } from './mapped/spatial.js';
 import { checkIndex, tileFrame } from './mapped/tile-index.js';
 import { overheadCamera } from './world-real/flyover.js';
 import { hoverViews } from './world-real/map/hover-views.js';
-import { tileReach } from './world-real/tile-stream.js';
 
 const size = 960;
 /** 조각마다 무엇이 깔렸는지 적은 지도. `kinds` 는 조각 이름에서 지붕인지 물인지 답하는 함수(조각 가운데에서 잰 x, z)로 간다. */
@@ -70,16 +71,20 @@ test('전용 모형이 있는 조각이 먼저고 그 모형을 화면 가운데
   assert.deepEqual([list[0].x, list[0].z], world.ownModels('2_0')[0]);
 });
 
-test('건물이 한구석에만 모였거나 드물면 다가가고, 그래도 없으면 지붕이 가장 많은 자리를 두 방향으로 돈다', () => {
+test('건물이 한구석에만 모였거나 드물면 다가가고, 그래도 없으면 자리마다 돌고 하나뿐이면 두 방향으로 돈다', () => {
   const block = within => (x, z) => Math.abs(x - 120) < within && Math.abs(z - 120) < within ? homes(x, z) : '땅';
   const some = town({ '0_0': block(240) }), closer = views(some);
   assert.ok(closer.length >= 2, String(closer.length));
   for (const spot of closer) { const { roof, middle } = measured(some, spot, .5); assert.ok(spot.scene.reach < 620 && spot.scene.reach >= 380 && roof > .14 && middle > .14, `${spot.scene.reach}m 지붕 ${roof.toFixed(2)}`); }
-  // 땅의 8분의 1만 덮은 들판의 집들. 한 자리를 겨눈 채 서로 반대로 돈다.
-  const field = views(town({ '0_0': (x, z) => Math.floor(x / 40) % 4 === 0 && Math.floor(z / 40) % 2 === 0 ? '지붕' : '땅' }));
-  assert.equal(field.length, 2);
-  assert.deepEqual([field[0].x, field[0].z], [field[1].x, field[1].z]);
-  assert.ok(field.every(({ scene }) => scene.ahead === 0 && Math.abs(scene.turn) > 20) && Math.sign(field[0].scene.turn) === -Math.sign(field[1].scene.turn));
+  // 땅의 8분의 1만 덮은 들판의 집들. 떨어진 자리를 차례로 겨눈 채 돈다.
+  const rows = (x, z) => Math.floor(x / 40) % 4 === 0 && Math.floor(z / 40) % 2 === 0 ? '지붕' : '땅', field = views(town({ '0_0': rows }));
+  assert.ok(field.length >= 2 && field.every(({ scene }) => scene.ahead === 0 && Math.abs(scene.turn) > 20));
+  for (const [i, a] of field.entries()) for (const b of field.slice(0, i)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= 200, '같은 자리를 되풀이하지 않는다');
+  // 집이 한구석에만 있으면 볼 자리가 하나다. 그 자리를 서로 반대로 돈다.
+  const corner = views(town({ '0_0': (x, z) => x > 60 && z > 60 ? rows(x, z) : '땅' }));
+  assert.equal(corner.length, 2);
+  assert.deepEqual([corner[0].x, corner[0].z], [corner[1].x, corner[1].z]);
+  assert.ok(corner.every(({ scene }) => scene.ahead === 0 && Math.abs(scene.turn) > 20) && Math.sign(corner[0].scene.turn) === -Math.sign(corner[1].scene.turn));
 });
 
 test('자리가 모자라면 같은 자리를 다른 쪽에서 보고, 그래도 다 선 조각 밖은 들이지 않는다', () => {
@@ -95,11 +100,11 @@ test('자리가 모자라면 같은 자리를 다른 쪽에서 보고, 그래도
   assert.deepEqual(views(town(kinds, { standing: () => false })), []);
 });
 
-/** 저장소의 지도 조각으로 만든, 전투를 끝낸 자리 둘레. */
-function real(folder, [lon, lat], reach = 820) {
+/** 저장소의 지도 조각으로 만든, 전투를 끝낸 자리 둘레. `stands` 가 있으면 그 자리(장면 좌표)와 조각을 쓴다. */
+function real(folder, [lon, lat], stands) {
   const root = new URL(`../public/${folder}tiles/`, import.meta.url), index = checkIndex(JSON.parse(readFileSync(new URL('index.json', root)))), frame = tileFrame(index, Object.keys(index.regions)[0]);
   const open = path => existsSync(new URL(path + '.gz', root)) ? gunzipSync(readFileSync(new URL(path + '.gz', root))) : readFileSync(new URL(path, root));
-  const [x, z] = frame.point(lon, lat), tiles = new Map(frame.around(x, z, reach).map(({ id }) => {
+  const [x, z] = stands?.at ?? frame.point(lon, lat), tiles = new Map((stands?.stands ?? frame.around(x, z, 820).map(({ id }) => id)).map(id => {
     const layers = Object.fromEntries(tileLayers.map(name => [name, JSON.parse(open(`${id}/${name}-${index.tiles[id].layers[name][0].slice(0, 12)}.json`))])), data = tileScene(index, id, layers);
     return [id, { offset: frame.middle(id), roof: areaIndex(data.structures.buildings), wet: areaIndex(data.surface.water), ground: groundSampler(data.elevation) }];
   }));
@@ -114,13 +119,18 @@ for (const [name, folder, at, least] of [['서울 한강대교', 'cities/seoul/'
     assert.ok(roof > .12 && middle > .1 && wet < .1, said);
   }
 });
-// 휴대폰은 전투에서 440m 안의 조각만 세운다(tile-stream.js 의 tileReach).
-for (const [name, folder, at, least] of [['한강대교', 'cities/seoul/', [126.9588, 37.5203], .13], ['여의도', 'cities/seoul/', [126.935, 37.528], .17], ['경기도 광주 외곽', '', [127.23, 37.38], .14]]) test(`휴대폰으로 ${name}에서 돌아와도 메뉴 뒤의 지도가 움직이고 강이 크게 들지 않는다`, () => {
-  const phone = [912, 420], { world, from } = real(folder, at, tileReach(true, { battle: true }).open), list = views(world, from, phone);
-  assert.ok(list.length >= 2, String(list.length));
-  for (const spot of list) for (const part of [0, .5, 1]) {
-    const { roof, wet } = measured(world, spot, part, phone);
-    assert.ok(spot.scene.ahead > 0 || Math.abs(spot.scene.turn) > 20, '멈춘 구도는 없다');
-    assert.ok(roof > least && wet < .1, `${world.frame.at(spot.x, spot.z)} ${spot.scene.reach}m ${spot.scene.yaw}도 ${part}: 지붕 ${roof.toFixed(2)} 물 ${wet.toFixed(2)}`);
+/** 휴대폰 전투가 `at` 에서 출발한 직후(`start`)와 20초 달린 뒤(`later`)에 다 세운 조각. tile-world.js 를 그대로 돌려 얻는다. */
+const stood = (folder, at, way) => JSON.parse(execFileSync(process.execPath, ['--no-warnings', fileURLToPath(new URL('../../verification/tile-world/battle-stand.mjs', import.meta.url)), folder, ...at.map(String), way], { encoding: 'utf8' }).trim().split('\n').at(-1));
+for (const [name, folder, at, least] of [['한강대교', 'cities/seoul/', [126.9588, 37.5203], .13], ['여의도', 'cities/seoul/', [126.935, 37.528], .17], ['경기도 광주 외곽', '', [127.23, 37.38], .14]]) for (const [way, said] of [['route', '안내하는 길로'], ['manual', '손으로']]) test(`휴대폰으로 ${name}에서 ${said} 달리다 돌아와도 메뉴 뒤의 지도가 움직이고 강이 크게 들지 않는다`, () => {
+  const phone = [912, 420], drive = stood(folder, at, way);
+  assert.deepEqual(drive.errors, []);
+  for (const when of ['start', 'later']) {
+    const { world, from } = real(folder, at, drive[when]), list = views(world, from, phone);
+    assert.ok(list.length >= 2, `${when} ${drive[when].stands}: ${list.length}`);
+    for (const spot of list) for (const part of [0, .25, .5, .75, 1]) {
+      const { roof, wet } = measured(world, spot, part, phone);
+      assert.ok(spot.scene.ahead > 0 || Math.abs(spot.scene.turn) > 20, '멈춘 구도는 없다');
+      assert.ok(roof > least && wet < .1, `${when} ${world.frame.at(spot.x, spot.z)} ${spot.scene.reach}m ${spot.scene.yaw}도 ${part}: 지붕 ${roof.toFixed(3)} 물 ${wet.toFixed(2)}`);
+    }
   }
 });

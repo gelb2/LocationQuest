@@ -13,8 +13,9 @@ export function openSolidOrder({ renderer, acts, count, root, sorting }) {
   const send = renderer.renderBufferDirect, gl = renderer.getContext?.(), multi = gl?.getExtension?.('WEBGL_multi_draw'), blocks = [], solids = new WeakMap(), made = new Map(), warmed = new WeakSet(), eye = new Vector3(), place = new Vector3(), picking = openPicking(), { out } = picking;
   const marker = new Mesh(new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(9), 3)), new MeshBasicMaterial({ colorWrite: false, depthWrite: false, name: 'lq-cheat first' }));
   let seen = [], last = [], first = false, near = false, waiting = false, mode, spans, scale = 1, corners = 0;
-  marker.geometry.setDrawRange(0, 0); marker.geometry.boundingSphere = new Sphere();
-  Object.assign(marker, { name: 'lq-cheat first', frustumCulled: false, renderOrder: -1000 });
+  // 그리는 것이 없는 표시다. 매 장 카메라의 자리에 세워 카메라가 늘 보는 앞에 둔다.
+  marker.geometry.setDrawRange(0, 0); marker.geometry.boundingSphere = new Sphere(undefined, 10);
+  Object.assign(marker, { name: 'lq-cheat first', renderOrder: -1000 });
   // 재질마다 한 번만 가른다. 건물의 재질은 건물만 쓴다. 정렬이 견줄 때마다 읽어 번호로 찾는 배열에 둔다.
   // 무너지는 건물의 조각은 같은 재질을 쓰지만 구간이 없어 원래 차례에 남는다.
   const blockOf = (material, object) => object.geometry.userData.spans ? blocks[material.id] ??= building.has(sorting?.ofMap(object)) ? 0 : 1 : 1;
@@ -103,7 +104,11 @@ export function openSolidOrder({ renderer, acts, count, root, sorting }) {
       if (!first && !waiting) seen.length = last.length = 0;
     },
     /** 그릴 목록에 표시 하나를 넣는다. 맨 앞에 서서 제 차례에 깊이를 적는다. */
-    frame(list) { if (first || waiting) list.push(marker); },
+    frame(list) {
+      if (!first && !waiting) return;
+      camera.getWorldPosition(marker.position); marker.updateMatrixWorld();
+      list.push(marker);
+    },
     /** 앞서 부른 뒤로 깊이에 먼저 적은 트리스. */
     told() { const n = corners / 3; corners = 0; return n; },
     close() {

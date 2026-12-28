@@ -7,7 +7,6 @@ import { drivingLines } from '../mapped/bridge-details.js';
 import { assembleBridges } from '../world-real/bridges.js';
 import { ownRail } from '../world-real/crossings.js';
 import { assembleRoadPaint } from '../world-real/roads.js';
-import { field } from '../../../game-mode/src/field/hook.js';
 import { withCutPoints } from './cut-points.js';
 import { bindPiece, clipEach, cutCollector, eachPiece, soup } from './cut.js';
 import { slice } from './deck-spans.js';
@@ -48,16 +47,19 @@ export function deckPicture(mats, strips) {
     work.rewind(mark);
   }
 
+  /** 합친 메쉬에서 다리를 지운다. 칸마다 세운 조각이 같은 모양으로 서므로 지도의 그림자는 그대로 둔다. 끊긴 칸의 그림자는 decks.js 가 지운다. */
   function hide({ deck, strip, tile, twins = [] }, group = tile.group) {
     for (const { at, start, count } of (deck ? [deck.id, ...twins] : ['strip/' + strip.id]).flatMap(id => tile.owned?.get(id) ?? [])) blank(at, start * 3, count * 3);
-    if (!deck) return field.shade();
-    const [ox, oz] = tile.offset, whole = { ring: deck.ring.map(([x, z]) => [x + ox, z + oz]), holes: [], box: boxOf({ ring: deck.ring }).map((v, i) => v + (i % 2 ? oz : ox)) }, m = railMatrix;
+    if (!deck) return;
+    const [ox, oz] = tile.offset, box = boxOf({ ring: deck.ring }), whole = { ring: deck.ring.map(([x, z]) => [x + ox, z + oz]), holes: [], box: box.map((v, i) => v + (i % 2 ? oz : ox)) }, m = railMatrix;
+    const onDeck = (x, y, z) => Math.abs(y - deck.deckY) < 2 && gap(whole, x + ox, z + oz) < .8;
+    // 다 지은 조각의 난간은 거리별 묶음이 갖고 있다. 다시 짓는 조각은 아직 묶음에 들지 않았다.
+    if (group === tile.group) tile.details?.take((x, z, mesh, matrices, at) => mesh.userData.rails && onDeck(x, matrices[at + 13], z), [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2, Math.max(box[2] - box[0], box[3] - box[1]) / 2 + 2]);
     group.traverse(mesh => {
-      // 난간과 연석은 상자 인스턴스다.
-      if (!mesh.userData.rails) return;
-      for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); const e = m.elements; if (Math.abs(e[13] - deck.deckY) < 2 && gap(whole, e[12] + ox, e[14] + oz) < .8) { mesh.setMatrixAt(i, m.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; } }
+      // 난간은 상자 인스턴스다.
+      if (!mesh.userData.rails || mesh.geometry.attributes.lodDither) return;
+      for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); const e = m.elements; if (onDeck(e[12], e[13], e[14])) { mesh.setMatrixAt(i, m.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; } }
     });
-    field.shade();
   }
   /** 끊긴 칸 위에 사진으로 만든 난간처럼 따로 세운 것을 지운다. */
   function clearOver(b, group = b.bridge.tile.group) {

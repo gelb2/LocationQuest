@@ -2,6 +2,8 @@
 // 건물이 무너지는 길 가운데 scenario.mjs 가 지나지 않는 길: 전차가 밀기, 호위전차가 밀기, 여러 채가 한꺼번에 맞기, 상한 채 지나치기, 조각을 닫았다 열기, 되돌리기.
 // 부른 차례와 합친 메쉬의 좌표까지 적는다. golden-ways.json 은 ruins·crumble 을 나누기 전(cf259d61)의 값과 같다가, 층의 자세를 미리 계산해 고르면서(2026-12-25) 먼지 수와 무너짐이 끝나는 때가 달라져 다시 적었다. 같은 날 1층 건물의 옥상에서 계단실을 빼(50c030c61) 함께 걷는 물건이 줄어 한 번 더 적었다. 옥상 물건의 자리를 건물에서 정하면서(roof-plan.js) 걷는 물건의 차례와 떼어 낸 건물의 도형만 달라져 또 적었다.
 // 2026-12-27에 조각 칸을 GPU에만 두며 다시 적었다. 로딩에서 만들었다 버리던 도형 224개가 없어져 난수의 차례가 896번 밀렸다. 그만큼 난수를 더 쓰게 하고 견주면 모두 그 전과 같다.
+// 2026-12-28에 그림자를 사라진 자리만 지우게 하며 다시 적었다. 그림자를 지우라는 부름을 빼고 견주면 모두 그 전과 같다.
+// 같은 날 무너진 조각을 종류마다 버퍼 하나에 담으며 한 번 더 적었다. three.js 물체의 번호만 달라졌고, 번호를 빼고 견주면 부른 차례 484줄이 모두 그 전과 같다.
 // 다시 적기: node verification/cut-alloc/ways.mjs --write
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -25,7 +27,7 @@ export async function ways() {
   const { hooks } = await import('../../game-map/src/battle/hooks.js');
   const { ownership } = await import('../../game-map/src/world-real/geometry.js');
   const { assembleBuildings, assembleFoundations } = await import('../../game-map/src/world-real/buildings.js');
-  field.shade = () => note('shade');
+  field.shade = box => note('shade', box ? Array.from(box, side => side.toFixed(2)) : '지도');
   field.onCollapse = b => note('collapse', b);
   field.shock = (x, z, size) => note('shock', x, z, size);
   field.argos = { obstruction: () => note('obstruction') };
@@ -46,7 +48,7 @@ export async function ways() {
     const group = new T.Group(), { mats } = g;
     ownership.on = true;
     assembleBuildings(group, items, mats);
-    assembleFoundations(group, items, () => 0, mats.bridge);
+    assembleFoundations(group, items, () => 0, mats.foundation);
     ownership.on = false;
     ownership.id = undefined;
     const props = new T.Mesh(new T.BoxGeometry().toNonIndexed(), mats.bridge);

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { assembleBridges } from './bridges.js';
 import { makeDetailRange } from './detail-range.js';
+import { unsent } from './detail-range/boxes.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { partsMaterial } from './parts.js';
 import { calm, printMaterial } from './print-sheet.js';
@@ -43,7 +44,7 @@ export function rehearseStreet(detail, shapes, { kept, packed } = {}) {
   // 명소에 쓴 재질은 전차를 가릴 때 옅어지는 처리가 붙고, 정류장에만 쓴 재질은 붙지 않는다. 이름판은 둘 다 그린다.
   for (const { geometry, material } of group.children) if (material !== prints && material !== clear) geometry.userData.whole = true;
   for (const mesh of group.children) if (mesh.isMesh) { mesh.name = mesh.material.name; mesh.receiveShadow = true; }
-  makeDetailRange(group, { kept: kept && (() => {}), packed });
+  makeDetailRange(group, { kept: kept && (() => {}), packed, boxes: unsent });
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); material?.map?.dispose(); material?.dispose(); }); } };
 }
@@ -51,14 +52,17 @@ export function rehearseStreet(detail, shapes, { kept, packed } = {}) {
 const span = { id: 'rehearsal bridge', ring: [[0, 0], [24, 0], [24, 10], [0, 10], [0, 0]], holes: [], widthM: 10, deckY: 4, crossesWater: true, source: 'bridges' };
 const stream = { ring: [[6, -20], [18, -20], [18, 30], [6, 30], [6, -20]], holes: [] };
 
-/** 강을 건너는 다리 하나. 난간, 상판, 난간 밑의 접촉 음영은 다리가 있는 조각이 설 때 처음 쓰인다. 출발지에 다리가 없으면 전투 중에 셰이더를 엮는다. 쓰는 때와 지우는 때는 `rehearseStreet` 와 같다. */
-export function rehearseBridge(mats) {
+/** 강을 건너는 다리 하나와 징검돌 하나. 난간, 상판, 난간 밑의 접촉 음영은 다리가 있는 조각이 설 때 처음 쓰인다. 출발지에 다리가 없으면 전투 중에 셰이더를 엮는다. 쓰는 때와 지우는 때는 `rehearseStreet` 와 같다. */
+export function rehearseBridge(mats, { kept, packed } = {}) {
   const group = new THREE.Group(), shared = new Set(Object.values(mats));
   assembleBridges(group, [span], [stream], mats);
   // 무너진 난간의 조각은 여럿을 한 번에 그리는 도형이 아니라 낱개다.
-  const piece = new THREE.Mesh(new THREE.BoxGeometry(), mats.darkMetal);
-  piece.castShadow = piece.receiveShadow = true;
-  group.add(piece);
+  const piece = new THREE.Mesh(new THREE.BoxGeometry(), mats.fallenMetal), stone = new THREE.InstancedMesh(new THREE.BoxGeometry(), mats.stone, 1);
+  stone.name = 'Stepping stones';
+  for (const mesh of [piece, stone]) mesh.castShadow = mesh.receiveShadow = true;
+  group.add(piece, stone);
+  // 난간과 징검돌은 거리마다 고르는 묶음이라 점묘가 든 셰이더로 그린다(detail-range).
+  makeDetailRange(group, { kept: kept && (() => {}), packed, boxes: unsent });
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && !shared.has(material)) material.dispose(); }); } };
 }
@@ -71,10 +75,11 @@ const approaches = [[40, 100], [300, 360]].map(([from, to]) => ({ id: 'rehearsal
 const hill = x => 30 + Math.max(0, 60 - Math.abs(x - 200) * .6);
 
 /** 공사장 하나, 헐린 터 하나, 산을 지나는 터널과 방음터널 하나씩. 맨흙, 잔해, 터널 입구의 돌과 유리는 이런 자리가 있는 조각이 설 때 처음 쓰인다. 맨흙(`land`)과 잔해의 재질은 모든 조각이 나눠 쓰므로 지우지 않는다. */
-export function rehearseSites({ land, concrete, detail }) {
+export function rehearseSites({ land, concrete, detail, kept, packed }) {
   const group = new THREE.Group(), data = (records, roadSurfaces = []) => ({ street: { records, roadSurfaces, fences: [] }, mobility: { roads: [] }, structures: { buildings: [] } }), ground = () => 0;
   drain(siteSteps(group, data([lot('works', 'construction'), lot('cleared', 'cleared')]), { ground, land, detail }));
   drain(recordSteps(group, data(tunnel, approaches), { ground: hill, concrete, land, detail }));
+  makeDetailRange(group, { kept: kept && (() => {}), packed, boxes: unsent });
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && material !== land && material.name !== 'Site debris') material.dispose(); }); } };
 }
@@ -124,7 +129,7 @@ export function rehearseWaterside({ mirror, riverbed, detail, kept, packed }) {
   group.add(...water.meshes, makeShoreHighlights(waterside).mesh, makeObjectReflections(waterside, 1).mesh);
   assembleWalls(group, waterside.street.fences, ground, [], {});
   drain(railSteps(group, drain(railBedSteps(group, waterside, { ground, detail, half: 120 }))));
-  makeDetailRange(group, { kept: kept && (() => {}), packed });
+  makeDetailRange(group, { kept: kept && (() => {}), packed, boxes: unsent });
   group.visible = false;
   // 물결 그림은 모든 조각이 함께 쓴다. 물이 한 번도 서지 않은 지도에서는 이 대역만 GPU에 올리므로 함께 놓는다.
   const ripples = water.meshes[0].material.uniforms.detailNormals.value;

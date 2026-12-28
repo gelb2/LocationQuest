@@ -17,7 +17,8 @@ const { makeTrees } = await import('./world-real/vegetation.js');
 
 /** 게임이 심은 나무의 메시. 그림을 굽는 그리개는 부르기만 받는다. */
 function planted() {
-  const renderer = new Proxy({ shadowMap: {}, toneMapping: 0, autoClear: true }, { get: (own, key) => own[key] ?? (() => null), set: (own, key, value) => { own[key] = value; return true; } }), group = new THREE.Group();
+  const gl = { getExtension: () => null, drawElements() {}, drawArrays() {} };
+  const renderer = new Proxy({ shadowMap: {}, toneMapping: 0, autoClear: true, info: { update() {} }, getContext: () => gl, getDrawingBufferSize: size => size.set(1440, 663) }, { get: (own, key) => own[key] ?? (() => null), set: (own, key, value) => { own[key] = value; return true; } }), group = new THREE.Group();
   const trees = makeTrees(group, renderer, [0, 1].map(i => ({ x: i * 90, y: 0, z: 0, spread: 4, height: 9, turn: 0, variant: i, tint: '#fff' })));
   const of = name => group.children.find(mesh => mesh.name === name);
   return { trees, far: of('Distant trees'), leaves: of('Near trees'), trunk: of('Near tree trunks') };
@@ -38,13 +39,15 @@ test('모형으로 바뀐 나무의 그림은 게임이 화소를 모두 버리�
   const camera = new THREE.PerspectiveCamera();
   camera.position.set(0, 5, 20); camera.updateMatrixWorld();
   for (let time = 0; time < 4; time += .1) trees.update(camera, time, new THREE.Vector3(0, 0, time / 10), time);
-  assert.deepEqual([...far.geometry.attributes.lodDither.array], [-2, -1]);
+  assert.deepEqual([...far.geometry.attributes.lodDither.array], [-2, -2, -2, -2, -1, -1, -1, -1]);
 });
 test('절반 거리에서는 모형을 접고 그 자리의 그림을 모두 보인다', () => {
   const picture = treeHalf.vertex(compiled(far.material).vertexShader), models = [leaves, trunk].map(mesh => treeHalf.vertex(compiled(mesh.material).vertexShader));
-  assert.match(lastLines(picture), /cheatTank\.xz\) >= (?:30|41)\.0\) lodCover = -1\.;/);
-  for (const text of models) { assert.match(lastLines(text), /cheatTank\.xz\) >= (?:30|41)\.0\) gl_Position = /); assert.equal(text.split('uniform vec3 cheatTank;').length, 2); }
+  assert.match(lastLines(picture), /cheatTank\.xz\) >= (?:21\.0|28\.5)\) lodCover = -1\.;/);
+  for (const text of models) { assert.match(lastLines(text), /cheatTank\.xz\) >= (?:21\.0|28\.5)\) gl_Position = /); assert.equal(text.split('uniform vec3 cheatTank;').length, 2); }
   assert.match(lastLines(treeCard.vertex(compiled(far.material).vertexShader)), />= 0\.0\) lodCover = -1\.;/);
+  // 게임은 모형이 다 나타난 나무의 그림을 접는다. 모형을 보내지 않는 자리에서는 펴야 나무가 사라지지 않는다.
+  assert.match(main(treeCard.vertex(compiled(far.material).vertexShader)), /lodDither <= -2\. && distance\(.*cheatTank\.xz\) < 0\.0\) gl_Position/);
   // 접는 일과 함께 켜면 옅기를 고친 뒤에 접는다.
   const both = treeFold.vertex(picture);
   assert.ok(both.indexOf('lodCover = -1.;') < both.indexOf('lodCover <= -2.'));
@@ -111,14 +114,14 @@ function posts(t) {
   }
   return { mesh, props, acts, counts, draw };
 }
-test('합친 소품은 160m보다 먼 칸만 보내지 않고, 게임의 잠은 그대로 둔다', t => {
+test('합친 소품은 112m보다 먼 칸만 보내지 않고, 게임의 잠은 그대로 둔다', t => {
   const at = posts(t), { asleep, boxes, count } = at.mesh.geometry.userData.spans, all = at.draw(), before = asleep.slice();
   assert.equal(all.length, 41 * 6);
   at.acts.add('propHalf'); at.props.changed();
   for (const x of [0, 100, 101]) {
     tankAt.value.set(x, 0, 0); at.props.frame();
-    const now = at.draw(), near = Array.from({ length: count }, (_, i) => i * 6).filter(b => Math.max(boxes[b] - x, 0, x - boxes[b + 3]) < 158);
-    assert.ok(now.length < all.length && now.every(spot => Math.abs(spot - x) < 160 + 62), `전차가 ${x}m`);
+    const now = at.draw(), near = Array.from({ length: count }, (_, i) => i * 6).filter(b => Math.max(boxes[b] - x, 0, x - boxes[b + 3]) < 110);
+    assert.ok(now.length < all.length && now.every(spot => Math.abs(spot - x) < 112 + 62), `전차가 ${x}m`);
     for (const b of near) assert.ok(now.includes(boxes[b]), `${boxes[b]}m에서 시작하는 칸`);
     assert.deepEqual(asleep, before);
   }
@@ -133,5 +136,5 @@ test('여럿 세운 소품은 꼭짓점에서 접고, 벽 물건과 멀리 보�
   assert.deepEqual([box('props'), box('cars', { range: [0, 120] }), box('props', { reserved: true }), box('props', { range: [190, 1e5] }), box('roofs')].map(mesh => takes(mesh.material, mesh)), [true, true, false, false, false]);
   const plain = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial()); plain.name = 'props'; plain.layers.set(detailLayer);
   assert.equal(takes(plain.material, plain), false);
-  for (const { vertexShader } of [THREE.ShaderLib.standard, THREE.ShaderLib.basic]) assert.match(main(vertex(vertexShader)).trimEnd(), /#ifdef USE_INSTANCING\n {2}if \(distance\(.+cheatTank\.xz\) >= 160\.0\) gl_Position = vec4\(2\., 2\., 2\., 1\.\);\n#endif\n}$/);
+  for (const { vertexShader } of [THREE.ShaderLib.standard, THREE.ShaderLib.basic]) assert.match(main(vertex(vertexShader)).trimEnd(), /#ifdef USE_INSTANCING\n {2}if \(distance\(.+cheatTank\.xz\) >= 112\.0\) gl_Position = vec4\(2\., 2\., 2\., 1\.\);\n#endif\n}$/);
 });

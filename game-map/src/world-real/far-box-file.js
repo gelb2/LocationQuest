@@ -5,6 +5,28 @@ const short = value => value << 16 >> 16;
 /** 벽과 지붕의 색 수. 두 번호를 한 바이트에 담는다. */
 export const toneCount = 16;
 
+/** 윤곽을 감싸는 가장 작은 직사각형: 가운데, 폭, 깊이와 동쪽에서 북쪽으로 돈 각도. */
+export function boxOf(ring) {
+  let least = Infinity, found;
+  for (let i = 1; i < ring.length; i++) {
+    const [ax, az] = ring[i - 1], [bx, bz] = ring[i], length = Math.hypot(bx - ax, bz - az);
+    if (length < 1e-3) continue;
+    const c = (bx - ax) / length, s = (bz - az) / length;
+    let west = Infinity, east = -Infinity, north = Infinity, south = -Infinity;
+    for (const [x, z] of ring) {
+      const along = x * c + z * s, across = z * c - x * s;
+      west = Math.min(west, along); east = Math.max(east, along);
+      north = Math.min(north, across); south = Math.max(south, across);
+    }
+    const area = (east - west) * (south - north);
+    if (area >= least) continue;
+    least = area;
+    const u = (west + east) / 2, v = (north + south) / 2;
+    found = { x: u * c - v * s, z: u * s + v * c, width: east - west, depth: south - north, turn: (Math.atan2(-s, c) + Math.PI) % Math.PI };
+  }
+  return found;
+}
+
 /** 이웃한 자리가 차례에서도 가깝도록 동서와 남북의 비트를 번갈아 놓는다. */
 function mortonOf(x, z) {
   const spread = value => {

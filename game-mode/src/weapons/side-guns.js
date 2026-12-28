@@ -3,6 +3,7 @@
 import * as THREE from '../compat/three.js';
 import { FCS_SPECS } from '../enemies/assets.js';
 import { computeLeadAimPos, fireSingleSecondary, getEnemyAimPos, pickTargetForTurret } from '../enemies/combat.js';
+import { stretch } from '../enemies/fcs-line.js';
 import { field } from '../field/hook.js';
 import { late } from '../late.js';
 import { weaponModules } from '../tank/modules.js';
@@ -87,11 +88,7 @@ function engage(mod, tgt, dt) {
     if (fireMsl) mod.userData.missileCd = (mod.userData.target && mod.userData.target.isJet) ? KASHTAN_MISSILE.jetIntervalS : KASHTAN_MISSILE.intervalS;
   }
   if (!field.ready && late.showFcsLines && line) {
-    const lp = line.geometry.attributes.position;
-    lp.setXYZ(0, origin.x, origin.y, origin.z);
-    lp.setXYZ(1, aimPoint.x, aimPoint.y, aimPoint.z);
-    lp.needsUpdate = true;
-    line.visible = true;
+    stretch(line, origin, aimPoint);
   } else if (line) {
     line.visible = false;
   }

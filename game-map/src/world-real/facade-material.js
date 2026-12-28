@@ -3,6 +3,8 @@ import { facadeGrid, facadeWindow } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { imageTexture } from '../surfaces.js';
 import { sizes } from './picture-size.js';
+import { staged } from './stage-paint.js';
+import { farPlain } from './wall-far.js';
 
 function wallPattern(ctx, { pattern, trim, accent }, size) {
   const line = (x, y, width, height, ink) => {
@@ -224,5 +226,5 @@ export function facadeMaterial(palette, index, normalMap, detail, tiles = new Ma
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
       material.specularColor = material.specularColorBlended = mix(material.specularColorBlended, mix(vec3(.10, .115, .11), vec3(.09, .105, .125), fract(tenant * 61.)) * (1.25 - .7 * cover), pane);`);
   };
-  return facade;
+  return staged(facade, 'wall', farPlain(detail));
 }

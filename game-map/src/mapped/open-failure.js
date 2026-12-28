@@ -6,8 +6,8 @@ const missingModule = /Importing a module script failed|dynamically imported mod
 /** 배포로 파일 이름이 바뀌어 열려 있던 페이지가 옛 파일을 찾은 실패인지. 전송이 끊긴 때도 모듈은 같은 오류를 낸다. */
 export const lostFile = error => error?.status === 404 || missingModule.test(error?.message ?? '');
 
-/** 통신이 멈추거나 끊겨 받지 못한 실패인지. `line` 은 받던 쪽이 적는다. 뒤의 문장은 Chrome, Safari, Firefox의 것이다. */
-const lostLine = error => error?.name === 'TimeoutError' || Boolean(error?.line) || error instanceof TypeError && /Failed to fetch|Load failed|NetworkError/.test(error.message);
+/** 통신이 멈추거나 끊겨 받지 못한 실패인지. `line` 은 받던 쪽이 참으로 적는다. Safari 는 모든 오류의 `line` 에 줄 번호를 적으므로 참만 센다. 뒤의 문장은 Chrome, Safari, Firefox의 것이다. */
+const lostLine = error => error?.name === 'TimeoutError' || error?.line === true || error instanceof TypeError && /Failed to fetch|Load failed|NetworkError/.test(error.message);
 
 /** 지금 페이지를 이루는 첫 모듈의 이름. 배포할 때마다 달라진다. */
 export const releaseOf = page => page.querySelector('script[type=module][src]')?.getAttribute('src');

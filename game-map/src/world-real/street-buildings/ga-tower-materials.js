@@ -1,5 +1,6 @@
 import { DataTexture, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Vector2 } from 'three';
 import { lettering } from './exterior-signs.js';
+import { faraway } from './far-finish.js';
 import { towerBoardMaterial } from './ga-tower-boards.js';
 
 function storefrontMetal() {
@@ -42,7 +43,7 @@ function storefrontName() {
 
 export function gaTowerMaterials({ map, normalMap }) {
   const material = (name, options) => new MeshStandardMaterial({ name, ...options });
-  return {
+  return faraway({
     stone: material('GA Tower pale stone', { color: '#c2c8c9', normalMap,
       normalScale: new Vector2(.27, .27), roughness: .85 }),
     plinth: material('GA Tower charcoal stone podium', { color: '#4f5355', normalMap,
@@ -54,5 +55,5 @@ export function gaTowerMaterials({ map, normalMap }) {
     ribbedMetal: material('GA Tower corrugated fascia', { map: storefrontMetal(), roughness: .57, metalness: .28 }),
     shopName: storefrontName(),
     tenantBoards: towerBoardMaterial(),
-  };
+  });
 }

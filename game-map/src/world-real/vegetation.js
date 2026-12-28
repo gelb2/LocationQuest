@@ -1,10 +1,14 @@
-import { instanceDither, stepLod } from './lod.js';
+import { hold } from '../shared/draw-rules.js';
+import { instanceDither } from './lod.js';
 import * as THREE from 'three';
 import { hashId, treeForm } from '../mapped/spatial.js';
 import { treeSpecies } from '../mapped/tree-species.js';
-import { slopeAttribute, slopeLight, slopeLit } from './relief.js';
+import { slopeLight, slopeLit } from './relief.js';
 import { onSeason, seasonUniform } from './season.js';
 import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.js';
+import { spanSender } from './part-spans.js';
+import { modelSteps, reach } from './tree-near.js';
+import { cellSteps, pictureSteps, plantStep, treeEnd, treeMirror } from './tree-patches.js';
 import { makeWeather } from './weather.js';
 import { RGBA_ASTC_4x4_Format, becomePacked, packBytes, packsColours } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
@@ -49,8 +53,7 @@ const tile = sizes.tree, columns = 8;
 // The far picture of a tree is taken from eight sides at three heights.
 const rows = [.08, .52, .88], frame = { wide: 1.14, tall: 1.06, flat: .42 };
 const kinds = skeletons.length;
-// 휴대폰과 태블릿은 60m에서 나무 그림으로 바꾼다. 그 거리의 10m 나무는 휴대폰에서 80화소이고 그림 한 칸도 80화소다.
-const leafCut = .42, reach = touch ? 60 : 82, band = 3;
+const leafCut = .42, band = 3;
 // The same screen dither on both sides of the hand-over, so every pixel shows the modelled tree or its picture.
 const handOver = 'float handDither() { return fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); }';
 // Where a tree stands decides where between its kind's two colours it lies, and how much snow its crown holds.
@@ -149,6 +152,16 @@ function farPictures(renderer, models, pictures, twigs, bare, picture, packed) {
   return picture;
 }
 
+/** 먼 나무 그림은 한 그루가 꼭짓점 넷이다(tree-patches.js). three.js 의 인스턴스 처리를 그대로 쓰도록 꼭짓점의 값에서 나무의 행렬과 네 귀의 자리, 수종을 만든다.
+ * 쓰러뜨린 나무(lodDither -3)는 땅속으로 보내 그림도 그림자도 남지 않는다. */
+const quadHead = `#define USE_INSTANCING
+      attribute vec4 treeShape; mat4 instanceMatrix; vec3 treeCorner; float treeKind;`;
+const quadStart = `
+  int treeCode = int(treeShape.w + .5);
+  float treeCos = cos(treeShape.z) * treeShape.x, treeSin = sin(treeShape.z) * treeShape.x;
+  treeKind = float(treeCode / 4);
+  treeCorner = vec3(float(treeCode & 1) - .5, .5 - float((treeCode >> 1) & 1), 0.);
+  instanceMatrix = mat4(vec4(treeCos, 0., -treeSin, 0.), vec4(0., treeShape.y, 0., 0.), vec4(treeSin, 0., treeCos, 0.), vec4(position.x, lodDither < -2.5 ? -1e5 : position.y, position.z, 1.));`;
 const facing = shadow => `
   // A tile's trees stand in its own metres; the picture faces the eye in the scene's.
   vec3 own = instanceMatrix[3].xyz, foot = (modelMatrix * vec4(own, 1.)).xyz;
@@ -157,22 +170,55 @@ const facing = shadow => `
   float rise = clamp(toEye.y, 0., .97), level = sqrt(1. - rise * rise);
   float upward = viewMatrix[1].y < 0. ? -1. : 1.;
   vec4 mvPosition = viewMatrix * vec4(foot + vec3(0., tall * .5, 0.), 1.);
-  mvPosition.xy += position.xy * vec2(2. * spread * ${frame.wide}, upward * (${frame.tall} * tall * level + 2. * ${frame.wide} * spread * rise));
+  mvPosition.xy += treeCorner.xy * vec2(2. * spread * ${frame.wide}, upward * (${frame.tall} * tall * level + 2. * ${frame.wide} * spread * rise));
   float row = rise < ${rows[1]} ? (rise - ${rows[0]}) / ${(rows[1] - rows[0]).toFixed(2)} : 1. + (rise - ${rows[1]}) / ${(rows[2] - rows[1]).toFixed(2)};
   row = clamp(row, 0., 1.999);
   // The side of the tree the eye sees, in the tree's own turn.
   float turned = atan(-instanceMatrix[0].z, instanceMatrix[0].x);
   float side = fract((atan(toEye.x, toEye.z) - turned) / 6.2831853) * ${columns}.;
-  treeUv = vec4(position.x + .5, position.y + .5, row, side);
+  treeUv = vec4(treeCorner.x + .5, treeCorner.y + .5, row, side);
   treeKindOut = treeKind;
   ${shadow ? '' : `float spot = placeHash(own.xz);
   treeLeaf = mix(leafA[int(treeKind + .5)], leafB[int(treeKind + .5)], spot);
   treeGrainOut = spot;`}
   gl_Position = projectionMatrix * mvPosition;
   // The modelled trees around the eye take the place of these: over the last ${band} m of their reach the two are dithered on the screen.
-  ${shadow ? `if (!treeTankLOD && distance(own.xz, nearTrees.xy) < nearTrees.z - ${(band / 2).toFixed(2)}) gl_Position = vec4(2., 2., 2., 1.);`
-    : `treeFadeOut = nearTrees.z > 0. && !treeTankLOD ? smoothstep(nearTrees.z - ${band.toFixed(2)}, nearTrees.z, distance(foot.xz, cameraPosition.xz)) : 1.;
-  if (treeFadeOut <= 0.) gl_Position = vec4(2., 2., 2., 1.);`}`;
+  // 거리는 카메라에서 나무 가운데까지 잰다. 그리는 끝에서는 마지막 ${hold * 100}% 동안 점묘로 사라진다.
+  ${shadow ? `if (!treeTankLOD && distance(own + vec3(0., tall * .5, 0.), nearTrees.xyz) < nearTrees.w - ${(band / 2).toFixed(2)}) gl_Position = vec4(2., 2., 2., 1.);`
+    : `vec3 heart = foot + vec3(0., tall * .5, 0.);
+  treeFadeOut = min(nearTrees.w > 0. && !treeTankLOD && !treeMirror ? smoothstep(nearTrees.w - ${band.toFixed(2)}, nearTrees.w, distance(heart, cameraPosition)) : 1., 1. - smoothstep(treeEnd.w * ${(1 - hold).toFixed(3)}, treeEnd.w, distance(heart, treeEnd.xyz)));
+  // 전투에서 모형이 다 나타난 나무의 그림은 점묘가 화소를 모두 버린다. 꼭짓점에서 접어 칠하지 않는다. 그림자는 그대로 드리운다.
+  // 거울에는 모형이 없으므로 접지 않는다. 쓰러뜨린 나무는 위에서 이미 땅속에 있다.
+  if (treeMirror && lodDither > -2.5) lodCover = -1.;
+  if (treeFadeOut <= 0. || !treeMirror && lodDither <= -2.) gl_Position = vec4(2., 2., 2., 1.);`}`;
+/** 쓰러진 나무의 그림. 선 나무와 같은 그림을 화면에 비친 줄기의 방향으로 눕힌다. 줄기가 곧게 서면 위의 자리와 같다. */
+const lying = `
+  vec3 own = instanceMatrix[3].xyz;
+  float spread = length(instanceMatrix[0].xyz), tall = length(instanceMatrix[1].xyz);
+  vec3 stem = instanceMatrix[1].xyz / tall, heart = (modelMatrix * vec4(own + stem * tall * .5, 1.)).xyz;
+  vec3 toEye = isOrthographic ? vec3(viewMatrix[0].z, viewMatrix[1].z, viewMatrix[2].z) : normalize(cameraPosition - heart);
+  float rise = min(abs(dot(toEye, stem)), .97), level = sqrt(1. - rise * rise);
+  vec2 along = (viewMatrix * vec4(stem, 0.)).xy;
+  along = length(along) > .001 ? normalize(along) : vec2(0., 1.);
+  treeAlong = along;
+  vec4 mvPosition = viewMatrix * vec4(heart, 1.);
+  mvPosition.xy += vec2(along.y, -along.x) * position.x * 2. * spread * ${frame.wide} + along * position.y * (${frame.tall} * tall * level + 2. * ${frame.wide} * spread * rise);
+  // 수관의 앞쪽 절반이 땅에 묻히지 않게 화면의 자리를 그대로 두고 눈 쪽으로 수관의 반지름만큼 당긴다.
+  if (!isOrthographic) mvPosition.xyz *= max(.5, 1. - spread / length(mvPosition.xyz));
+  // 그림자는 줄기 위 수관의 겉에서 읽는다.
+  transformed = vec3(instanceMatrix[0].y / spread, position.y + .5 + instanceMatrix[1].y * spread / (tall * tall), instanceMatrix[2].y / spread);
+  float row = rise < ${rows[1]} ? (rise - ${rows[0]}) / ${(rows[1] - rows[0]).toFixed(2)} : 1. + (rise - ${rows[1]}) / ${(rows[2] - rows[1]).toFixed(2)};
+  row = clamp(row, 0., 1.999);
+  float side = fract(atan(dot(toEye, instanceMatrix[0].xyz), dot(toEye, instanceMatrix[2].xyz)) / 6.2831853) * ${columns}.;
+  treeUv = vec4(position.x + .5, position.y + .5, row, side);
+  treeKindOut = treeKind;
+  float spot = placeHash(own.xz);
+  treeLeaf = mix(leafA[int(treeKind + .5)], leafB[int(treeKind + .5)], spot);
+  treeGrainOut = spot;
+  gl_Position = projectionMatrix * mvPosition;
+  // 전투의 몫은 lodDither 가 정하고, 탐색에서는 모형이 옅어지는 거리에서 나타난다.
+  treeFadeOut = min(treeTankLOD ? 1. : smoothstep(nearTrees.w - ${band.toFixed(2)}, nearTrees.w, distance(heart, cameraPosition)), 1. - smoothstep(treeEnd.w * ${(1 - hold).toFixed(3)}, treeEnd.w, distance(heart, treeEnd.xyz)));
+  if (treeFadeOut <= 0. || lodDither <= -2.) gl_Position = vec4(2., 2., 2., 1.);`;
 const farPixel = `
   // The two nearest sides and the two nearest heights are blended.
   float column = floor(treeUv.w), nextColumn = mod(column + 1., ${columns}.), sideMix = fract(treeUv.w);
@@ -184,15 +230,17 @@ const farPixel = `
     crownPicture += seen * (high == 0 ? 1. - fract(treeUv.z) : fract(treeUv.z));
   }`;
 
-function farMaterial(target, nearTrees, tankLOD, shadow, sharp) {
+function farMaterial(target, nearTrees, tankLOD, shadow, sharp, felled) {
   const material = shadow ? new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ roughness: .95, alphaTest: .36, alphaToCoverage: sharp && !touch, side: THREE.DoubleSide });
+  // 그루마다의 색은 꼭짓점의 색이다.
+  if (!shadow && !felled) material.vertexColors = true;
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { treePictures: { value: target }, nearTrees: { value: nearTrees }, treeTankLOD: tankLOD, ...palette });
-    shader.vertexShader = `attribute float treeKind; varying vec4 treeUv; varying float treeKindOut; uniform vec3 nearTrees; uniform bool treeTankLOD;
-      ${shadow ? '' : `uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${placeHash}`}
-      ` + shader.vertexShader.replace('#include <project_vertex>', facing(shadow));
+    Object.assign(shader.uniforms, { treePictures: { value: target }, nearTrees: { value: nearTrees }, treeTankLOD: tankLOD, treeEnd, treeMirror, ...palette });
+    shader.vertexShader = `${felled ? 'attribute float treeKind;' : quadHead + (shadow ? ' attribute float lodDither;' : '')} varying vec4 treeUv; varying float treeKindOut; uniform vec4 nearTrees; uniform bool treeTankLOD;
+      ${shadow ? '' : `uniform vec4 treeEnd; uniform bool treeMirror; uniform vec3 leafA[${kinds}], leafB[${kinds}]; varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${felled ? 'varying vec2 treeAlong;' : ''} ${placeHash}`}
+      ` + (felled ? shader.vertexShader : shader.vertexShader.replace('void main() {', 'void main() {' + quadStart).replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = treeCorner;')).replace('#include <project_vertex>', felled ? lying : facing(shadow));
     shader.fragmentShader = `varying vec4 treeUv; varying float treeKindOut; uniform sampler2D treePictures; ${handOver}
-      ${shadow ? '' : 'varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; uniform float season;'}
+      ${shadow ? '' : `varying vec3 treeLeaf; varying float treeGrainOut, treeFadeOut; ${felled ? 'varying vec2 treeAlong;' : ''} uniform float season;`}
       ` + shader.fragmentShader.replace('#include <map_fragment>', shadow
       ? farPixel + 'if (crownPicture.a < .4) discard;'
       : farPixel + `
@@ -204,11 +252,19 @@ function farMaterial(target, nearTrees, tankLOD, shadow, sharp) {
           : treeLeaf * crownParts.r * mix(.85, 1.95, smoothstep(.15, .9, treeUv.y));
         diffuseColor = vec4(diffuseColor.rgb * (crownLeaf + vec3(.30, .25, .20) * crownParts.g), crownPicture.a);`)
       .replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
-        vec2 dome = (vec2(treeUv.x, treeUv.y) - vec2(.5, .56)) * vec2(1.75, 1.7);
+        vec2 dome = (vec2(treeUv.x, treeUv.y) - vec2(.5, .56)) * vec2(1.75, 1.7);${felled ? '\n        dome = vec2(treeAlong.y, -treeAlong.x) * dome.x + treeAlong * dome.y;' : ''}
         normal = normalize(vec3(dome, .52) + (viewMatrix * vec4(0., .34, 0., 0.)).xyz);
         float treeGrain = treeGrainOut - .5;
         ${shadow ? '' : crownTop + snowOn}`);
   };
+  if (felled) { material.name = 'Impostor felledTree'; material.customProgramCacheKey = () => 'felled-tree-pictures'; }
+  return material;
+}
+
+/** 쓰러진 나무 그림의 재질. `target` 은 여섯 수종의 그림이다. */
+export function felledPicture(target) {
+  const material = farMaterial(target, new THREE.Vector4(0, 0, 0, reach), treeMode, false, true, true);
+  instanceDither(material);
   return material;
 }
 
@@ -255,6 +311,7 @@ export function treeKit(renderer) {
       kit.weather.points.removeFromParent();
       kit.weather.dispose();
       for (const { wood, leaves } of models) { wood.dispose(); leaves.dispose(); }
+      kit.felled.dispose();
       drawn++;
       target.dispose();
     },
@@ -262,6 +319,8 @@ export function treeKit(renderer) {
   // One leaf and one bark material a kind, shared by every planting of the kit.
   kit.leaves = models.map((_, kind) => leafMaterial(kind, bareIn(kind, seasonUniform.value) ? twigs : pictures));
   kit.barks = models.map((_, kind) => barkMaterial(kind));
+  // 전투에서 쓰러진 나무가 멀리 있을 때의 그림(battle/felled-trees-view.js).
+  kit.felled = felledPicture(target);
   kits.add(kit);
   return kit;
 }
@@ -314,44 +373,26 @@ function barkMaterial(kind) {
   return material;
 }
 
-const sway = { value: 0 }, treeMode = { value: false };
+const sway = { value: 0 };
+/** 전투에서 참이다. 모형과 그림의 몫을 거리 대신 lodDither 로 정한다. */
+export const treeMode = { value: false };
 // A modelled tree fades out by the dither over the last metres of its reach, where its picture fades in.
 const fadeIn = 'varying float treeFadeIn;\n';
 const fadeVertex = 'uniform bool treeTankLOD;\n' + fadeIn;
-const fadeInAt = `treeFadeIn = treeTankLOD ? 0. : smoothstep(${reach - band}., ${reach}., distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xz, cameraPosition.xz));`;
+const fadeInAt = `treeFadeIn = treeTankLOD ? 0. : smoothstep(${reach - band}., ${reach}., distance((modelMatrix * vec4(instanceMatrix[3].xyz, 1.)).xyz + vec3(0., length(instanceMatrix[1].xyz) * .5, 0.), cameraPosition));`;
 const fadeOut = 'if (treeFadeIn > 0. && treeFadeIn > handDither()) discard;';
-
-/** 앞에서부터 `n`개만 올린다. 부르는 쪽은 그 `n`개를 모두 다시 적은 뒤라, 아직 올리지 않은 앞선 구간은 지워도 된다. */
-function sendFront(attribute, n) {
-  attribute.clearUpdateRanges();
-  attribute.addUpdateRange(0, n * attribute.itemSize);
-  attribute.needsUpdate = true;
-}
 
 /** Every tree of the map. Trees near the eye are modelled, the rest are one picture each. `rowsOfTrees` holds x, y, z, spread, height, turn, variant (the kind) and tint. */
 export const makeTrees = (...args) => drain(plantSteps(...args));
 
-const plantStep = 700;
-/** `makeTrees` 를 나무 `plantStep` 그루마다 쉬며 한다. 남산 조각에는 나무가 오천 그루다. */
+/** `makeTrees` 를 나무 `plantStep` 그루마다 쉬며 한다. */
 export function* plantSteps(group, renderer, rowsOfTrees, kit) {
+  // 조각 지도는 묶음을 모두 한 자리에서 보낸다(tile-world.js). 구역을 통째로 짓는 지도에서는 나무만 칸으로 나눠 보내므로 그 지도의 첫 묶음이 보내는 일까지 맡는다.
   const own = !kit;
-  kit ??= treeKit(renderer);
-  const { models, target } = kit;
-  const nearTrees = new THREE.Vector3(0, 0, -1), ahead = new THREE.Vector3(), around = new THREE.Vector2(), eyeAt = new THREE.Vector3();
-  const far = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), farMaterial(target, nearTrees, treeMode, false, true), rowsOfTrees.length);
-  far.customDepthMaterial = farMaterial(target, nearTrees, treeMode, true);
-  const distantDither = new THREE.InstancedBufferAttribute(new Float32Array(rowsOfTrees.length), 1);
-  far.geometry.setAttribute('lodDither', distantDither);
-  instanceDither(far.material);
-  const slopes = slopeAttribute(rowsOfTrees.length);
-  rowsOfTrees.forEach(({ slope }, index) => { if (slope) slopes.setXY(index, Math.max(-1, Math.min(1, slope[0])), Math.max(-1, Math.min(1, slope[1]))); });
-  far.geometry.setAttribute('treeSlope', slopes);
-  slopeLit(far.material);
-  far.geometry.setAttribute('treeKind', new THREE.InstancedBufferAttribute(Float32Array.from(rowsOfTrees, row => row.variant), 1));
-  // 나무가 없는 조각도 색 배열을 갖는다. 없으면 셰이더가 달라져 그런 조각이 처음 설 때 새로 엮는다.
-  if (!rowsOfTrees.length) far.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(), 3);
-  const model = new THREE.Object3D(), tint = new THREE.Color(), bounds = new THREE.Box2(), foot = new THREE.Vector2(), season = seasonUniform.value;
-  const lit = [];
+  kit ??= Object.assign(treeKit(renderer), { spans: spanSender(renderer) });
+  yield;
+  const planted = yield* cellSteps(rowsOfTrees), { trees, cells } = planted;
+  const handOver = new THREE.Vector4(0, 0, 0, -1), eyeAt = new THREE.Vector3(), tint = new THREE.Color(), season = seasonUniform.value;
   const crown = row => {
     tint.set(row.tint);
     if (row.sky !== undefined && seasonUniform.value === 1) {
@@ -361,213 +402,61 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
     }
     return tint;
   };
-  const plant = (index, end) => { for (; index < end; index++) {
-    const row = rowsOfTrees[index];
-    model.position.set(row.x, row.y, row.z);
-    model.rotation.y = row.turn;
-    model.scale.set(row.spread, row.height, row.spread);
-    model.updateMatrix();
-    far.setMatrixAt(index, model.matrix);
-    if (row.sky !== undefined) lit.push(index);
-    far.setColorAt(index, crown(row));
-    bounds.expandByPoint(foot.set(row.x, row.z));
-  } };
-  for (let from = 0; from < rowsOfTrees.length; from += plantStep) { yield; plant(from, Math.min(rowsOfTrees.length, from + plantStep)); }
-  yield;
+  const material = farMaterial(kit.target, handOver, treeMode, false, true), shade = farMaterial(kit.target, handOver, treeMode, true);
+  instanceDither(material);
+  slopeLit(material);
+  const lit = [];
+  trees.forEach((row, index) => { if (row.sky !== undefined) lit.push(index); });
+  const far = yield* pictureSteps(group, planted, { material, shade, paint: crown, repaints: lit.length > 0 });
   // 심는 사이에 철이 바뀌었으면 하늘빛을 받는 나무만 다시 칠한다.
-  if (seasonUniform.value !== season) for (const index of lit) far.setColorAt(index, crown(rowsOfTrees[index]));
-  const stopLight = lit.length && onSeason(() => {
-    for (const index of lit) far.setColorAt(index, crown(rowsOfTrees[index]));
-    far.instanceColor.needsUpdate = true;
-    nearTrees.z = 0;
-  });
-  // The modelled trees copy their placing from the far pictures', which the page keeps.
-  const placing = far.instanceMatrix.array;
-  // 쓰러진 나무는 행렬을 땅속으로 보내므로 심은 자리에서 잰 구를 계속 쓴다. 휴대폰과 태블릿만 시야 밖 조각의 나무를 건너뛴다.
-  if (touch) {
-    const box = new THREE.Box3(), spot = new THREE.Vector3();
-    let size = 0;
-    for (const { x, y, z, spread, height } of rowsOfTrees) { box.expandByPoint(spot.set(x, y, z)); size = Math.max(size, spread, height); }
-    far.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    far.boundingSphere.radius += size * 1.5;
-  } else far.frustumCulled = false;
-  far.castShadow = far.receiveShadow = true;
-  far.name = 'Distant trees';
-  group.add(far);
-
-  // The modelled trees get room for every tree here the first time a close camera comes within their reach of one.
-  // Until then each holds one, so the materials join the picture with the rest.
-  let roomy = false;
-  const pools = models.map(({ wood, leaves }, kind) => {
-    return [[wood, kit.barks[kind]], [leaves, kit.leaves[kind]]].map(([geometry, material]) => {
-      const body = new THREE.BufferGeometry();
-      const attributes = Object.entries(geometry.attributes);
-      body.setIndex(geometry.index);
-      for (const [name, attribute] of attributes) body.setAttribute(name, attribute);
-      // 다른 조각과 철마다 다시 그리는 나무 그림이 같은 정점과 인덱스를 쓴다.
-      body.userData.whole = true;
-      geometry.boundingBox ?? geometry.computeBoundingBox();
-      geometry.boundingSphere ?? geometry.computeBoundingSphere();
-      body.boundingBox = geometry.boundingBox;
-      body.boundingSphere = geometry.boundingSphere;
-      body.addEventListener('dispose', () => {
-        body.setIndex(null);
-        for (const [name] of attributes) body.deleteAttribute(name);
-      });
-      body.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(1), 1));
-      if (geometry === leaves) { body.setAttribute('treeSlope', slopeAttribute(1)); slopeLit(material); }
-      const mesh = new THREE.InstancedMesh(body, material, 1);
-      mesh.name = geometry === wood ? 'Near tree trunks' : 'Near trees';
-      instanceDither(material);
-      mesh.count = 0;
-      mesh.frustumCulled = false;
-      mesh.castShadow = mesh.receiveShadow = true;
-      mesh.setColorAt(0, tint);
-      mesh.visible = false;
-      group.add(mesh);
-      return mesh;
-    });
-  });
-
-  let depth = 36, clearCrowns = false, fighting = false, fading = false, idle = false, states;
-  const counts = new Int32Array(kinds), slots = new Int32Array(kinds), stale = new Uint8Array(kinds), center = new THREE.Vector2();
+  if (seasonUniform.value !== season) far.repaint(lit);
+  kit.spans?.attach(far.mesh);
+  const near = yield* modelSteps(group, planted, far, { kit, crown, handOver });
+  const stopLight = lit.length && onSeason(() => { far.repaint(lit); near.again(); });
   return {
-    /** 전투에서 한 점 둘레의 나무를 쓰러뜨릴 때 그 자리를 비우고 나무의 줄을 준다. */
-    fell(test, [nx, nz, near] = [0, 0, Infinity], buffer) {
+    /** 전투에서 한 점 둘레의 나무를 쓰러뜨릴 때 그 자리를 비우고 나무의 줄을 준다. 그림자는 부른 쪽이 그 자리만 지운다(battle/shadow-patch.js). */
+    fell(test, [nx, nz, within] = [0, 0, Infinity], buffer) {
       const felled = buffer ? undefined : [];
-      let changed = false;
-      rowsOfTrees.forEach((row, index) => {
-        if (Math.abs(row.x - nx) > near || Math.abs(row.z - nz) > near || row.felled || !test(row.x, row.z)) return;
-        row.felled = true;
-        // The far picture and the modelled tree both copy this matrix. The rows stay in order.
-        placing.fill(0, index * 16, index * 16 + 16);
-        placing[index * 16 + 13] = -1e5;
-        far.instanceMatrix.addUpdateRange(index * 16, 16);
-        changed = true;
-        if (buffer) buffer.receive(row, buffer.tint.copy(crown(row)).multiplyScalar(slopeLight(row.slope)));
-        else felled.push({ ...row, color: crown(row).clone().multiplyScalar(slopeLight(row.slope)) });
-      });
-      if (changed) { far.instanceMatrix.needsUpdate = true; nearTrees.z = 0; renderer.shadowMap.needsUpdate = true; }
+      for (const cell of cells) {
+        if (cell.x0 > nx + within || cell.x1 < nx - within || cell.z0 > nz + within || cell.z1 < nz - within) continue;
+        for (let index = cell.from, end = index + cell.count; index < end; index++) {
+          const row = trees[index];
+          if (Math.abs(row.x - nx) > within || Math.abs(row.z - nz) > within || row.felled || !test(row.x, row.z)) continue;
+          row.felled = true;
+          far.bury(index);
+          near.fell(index);
+          if (buffer) buffer.receive(row, buffer.tint.copy(crown(row)).multiplyScalar(slopeLight(row.slope)));
+          else felled.push({ ...row, color: crown(row).clone().multiplyScalar(slopeLight(row.slope)) });
+        }
+      }
       return felled;
     },
     /** How far the eye is from what it looks at. Trees well behind that place stay. */
-    keepClear(away = 36, crowns = false) {
-      clearCrowns = crowns && away < 36;
-      depth = Math.min(36, away + 1.5);
-      nearTrees.z = 0;
-    },
+    keepClear(away = 36, crowns = false) { near.keepClear(away, crowns); },
     kit,
     dispose() {
       if (stopLight) stopLight();
       // 눈과 꽃잎은 나무 묶음이 함께 쓰는 한 벌이다. 떠나는 조각에서 떼어 두면 남은 조각이 다음 프레임에 받는다.
       const air = kit.weather?.points;
       if (air?.parent && air.parent === group.parent) air.removeFromParent();
-      if (own) kit.dispose();
+      if (own) { kit.spans.close(); kit.dispose(); }
       // 원경 인스턴스는 이 묶음만 쓴다. 조각을 순회할 때 다시 해제하지 않는다.
-      far.removeFromParent();
       far.dispose();
-      far.geometry.dispose();
-      far.material.dispose();
-      far.customDepthMaterial.dispose();
     },
     update(camera, seconds, tank, time = seconds) {
       sway.value = seconds;
-      const battle = Boolean(tank);
-      treeMode.value = battle;
-      const { x, z } = tank ?? camera.position, close = camera.isPerspectiveCamera;
+      treeMode.value = Boolean(tank);
+      if (own) kit.spans.stand(camera, { touch });
       // The air of the season moves with the eye, once a frame for every planting of the kit.
       const air = kit.weather.points;
       if (!air.parent && group.parent) group.parent.add(air);
-      if (air.parent && kit.weatherAt !== seconds) {
+      // 움직임 줄이기에서는 시각이 늘 0이다. 그때도 상자는 눈을 따라간다.
+      if (air.parent && (kit.weatherAt !== seconds || !seconds)) {
         kit.weatherAt = seconds;
         air.parent.worldToLocal(group.localToWorld(eyeAt.copy(camera.position)));
-        kit.weather.update(eyeAt, seconds);
+        kit.weather.update(eyeAt, seconds, !camera.isPerspectiveCamera || Boolean(camera.userData.mapHigh));
       }
-      const still = battle === fighting && !fading && close === nearTrees.z > 0 && (!close || Math.hypot(x - around.x, z - around.y) < (battle ? 2 : 7));
-      // 전투에서는 먼 나무 그림이 가까운 나무 자리에도 그림자를 드리운다. 터치 기기는 모형의 그림자를 겹쳐 그리지 않는다.
-      if (touch && battle !== fighting) for (const pool of pools) for (const mesh of pool) mesh.castShadow = !battle;
-      // 탐색은 고를 때마다, 전투는 켜지거나 나무가 달라졌을 때만 모든 수종을 다시 채운다. 그 밖의 전투에서는 옅기가 달라진 나무가 든 수종만 채운다.
-      const every = !battle || battle !== fighting || close !== nearTrees.z > 0;
-      if (battle !== fighting) {
-        distantDither.array.fill(0); distantDither.needsUpdate = true;
-        slots.fill(0);
-        if (states) for (const state of states) state.time = undefined;
-        idle = false;
-      }
-      fighting = battle;
-      // The hand-over follows the eye every frame; the modelled trees are chosen again after it moves 7 m.
-      nearTrees.set(x, z, close ? reach : -1);
-      if (still) return;
-      around.set(x, z);
-      // 모든 나무가 먼 그림이고 조각이 닿지 않는 곳에 있으면 바뀔 것이 없다.
-      if (idle && !every && bounds.distanceToPoint(center.set(x, z)) >= reach * 1.075) return;
-      const filled = !roomy;
-      if (!roomy) {
-        if (!close || bounds.distanceToPoint(center.set(x, z)) >= reach * (battle ? 1.075 : 1)) return;
-        roomy = true;
-        pools.forEach((pool, kind) => {
-          const capacity = Math.max(1, rowsOfTrees.filter(row => row.variant === kind).length);
-          for (const mesh of pool) {
-            mesh.instanceMatrix = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 16), 16);
-            mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
-            mesh.geometry.setAttribute('lodDither', new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1));
-            if (mesh.geometry.attributes.treeSlope) mesh.geometry.setAttribute('treeSlope', slopeAttribute(capacity));
-          }
-        });
-      }
-      stale.fill(Number(every || filled));
-      fading = false;
-      let handed = false;
-      if (battle) states ??= rowsOfTrees.map(() => ({ near: false, fade: 0 }));
-      camera.getWorldDirection(ahead);
-      // A tree right before the eye would hide the place it looks at.
-      const inSight = row => {
-        const dx = row.x - x, dz = row.z - z, away = dx * ahead.x + dz * ahead.z;
-        return away > -5 && away < depth + (clearCrowns ? row.spread : 0) && Math.abs(dx * ahead.z - dz * ahead.x) < 4 + row.spread && row.y + row.height > camera.position.y + ahead.y * away - 3;
-      };
-      if (battle && close) {
-        idle = true;
-        rowsOfTrees.forEach((row, index) => {
-          if (row.felled) return;
-          const state = states[index], before = state.fade, blend = stepLod(state, Math.hypot(row.x - x, row.z - z), reach, time), share = Math.fround(-1 - blend);
-          if (distantDither.array[index] !== share) { distantDither.array[index] = share; handed = true; }
-          if (blend !== before) stale[row.variant] = 1;
-          fading ||= blend !== Number(state.near);
-          if (state.near || blend) idle = false;
-        });
-      }
-      for (let kind = 0; kind < kinds; kind++) if (stale[kind]) counts[kind] = 0;
-      if (close) rowsOfTrees.forEach((row, index) => {
-        if (row.felled || !stale[row.variant]) return;
-        const blend = battle ? states[index].fade : 0;
-        if (battle ? blend <= 0 : Math.hypot(row.x - x, row.z - z) >= reach + 8 || inSight(row)) return;
-        const pool = pools[row.variant];
-        for (const mesh of pool) {
-          const { array } = mesh.instanceMatrix;
-          for (let k = 0, from = index * 16, to = counts[row.variant] * 16; k < 16; k++) array[to + k] = placing[from + k];
-          mesh.geometry.attributes.lodDither.array[counts[row.variant]] = battle ? 1 + blend : 0;
-        }
-        pool[0].setColorAt(counts[row.variant], tint.set(0xffffff));
-        pool[1].setColorAt(counts[row.variant], crown(row));
-        const { array: slope } = pool[1].geometry.attributes.treeSlope, slot = counts[row.variant] * 2;
-        slope[slot] = slopes.array[index * 2];
-        slope[slot + 1] = slopes.array[index * 2 + 1];
-        counts[row.variant]++;
-      });
-      if (handed) distantDither.needsUpdate = true;
-      pools.forEach((pool, kind) => stale[kind] && pool.forEach(mesh => {
-        const count = counts[kind], capacity = mesh.instanceMatrix.count;
-        slots[kind] = battle && !touch ? Math.max(slots[kind], Math.min(capacity, Math.ceil(count / 8) * 8)) : count;
-        mesh.count = slots[kind];
-        for (let i = count; i < mesh.count; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
-        mesh.visible = mesh.count > 0;
-        if (!mesh.visible) return;
-        const { lodDither, treeSlope } = mesh.geometry.attributes;
-        sendFront(mesh.instanceMatrix, mesh.count);
-        sendFront(mesh.instanceColor, mesh.count);
-        sendFront(lodDither, mesh.count);
-        if (treeSlope) sendFront(treeSlope, mesh.count);
-      }));
+      near.update(camera, treeMode.value, time);
     },
   };
 }

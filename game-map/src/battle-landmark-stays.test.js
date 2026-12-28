@@ -93,7 +93,7 @@ function battle({ items, replaced, group = new THREE.Group(), state = 'built', f
   globalThis.walls = [];
   globalThis.cut = new Set();
   Object.assign(field, { clock: 1, tick: 1, tiles: new Map(), shade() {}, puff() {}, grain() {}, crack() {}, onCollapse() {}, layer() {}, closeRoads() {} });
-  const mats = { facades: Array.from({ length: 12 }, () => new THREE.MeshStandardMaterial()), roofTile: {}, bridge: new THREE.MeshStandardMaterial() };
+  const mats = { facades: Array.from({ length: 12 }, () => new THREE.MeshStandardMaterial()), roofTile: {}, bridge: new THREE.MeshStandardMaterial(), foundation: new THREE.MeshStandardMaterial() };
   wireGround({ frame: { size: 512, half: 256, at: () => '' }, ground: () => 0 });
   field.land = () => 0;
   wireRuins(null, { mats, props: { drop() {} }, inDrawReach: () => true, again() {} });
@@ -360,7 +360,7 @@ function gates(id, name) {
 
 for (const [id, name] of [['-13_-2', '광화문'], ['-13_-1', '숭례문'], ['-10_-2', '흥인지문']]) for (const far of [false, true]) test(`${name}: ${far ? '멀리서 맞으면 먼 모형으로' : '가까운 모형으로'} 무너지고 도시 복구가 되돌린다`, () => {
   const { of, crashed, items, meshes } = gates(id, name), b = of(items[0].id);
-  assert.ok(meshes.length === 3 && items.length === 2);
+  assert.ok(meshes.length === 4 && items.length === 2);
   for (const mesh of meshes) if (!far || mesh.userData.range[0] > 0) { mesh.geometry = mesh.userData.make(); mesh.userData.make = undefined; }
   const [part] = modelParts(b, field.gap);
   assert.ok(part.ids.length > 1000 && part.ids.length <= landmarkRoom);

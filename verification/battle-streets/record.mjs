@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../design/BATTLE-CANON.md#민간-차량)
 // 거리의 파괴(game-map/src/battle/streets.js)를 난수를 고정해 돌리고 걸음마다 값을 적는다.
 // 다시 적기: node verification/battle-streets/record.mjs
+// 2026-12-28에 파편의 그림자 메시 30개를 더하며 다시 적었다. 그 UUID가 난수를 120번 쓰고, 쓰러진 자리의 그림자를 지우는 부름이 늘었다. 나무, 시설, 차, 먼지, 소리의 수는 그 전과 같다.
 // 조각의 시설·나무·난간, 묶음, 차체는 실제 구현을 쓴다. 소리와 불꽃은 부른 차례와 값을 적는다.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -12,7 +13,9 @@ import { hooks } from '../../game-map/src/battle/hooks.js';
 import { sceneLifetime } from '../../game-map/src/webgl-resources.js';
 import { makeDetailRange } from '../../game-map/src/world-real/detail-range.js';
 import { bench, cabinet, hydrant, pole } from '../../game-map/src/world-real/street-fixtures.js';
-import { lampHead, lampPost, signalLight, signalPost } from '../../game-map/src/world-real/street-objects.js';
+import { fixturePaint } from '../../game-map/src/world-real/detail-range/look.js';
+import { lampModel, signalModel } from '../../game-map/src/world-real/street-objects.js';
+import { standMedians } from '../../game-map/src/world-real/street-rail-panels.js';
 import { skeletons } from '../../game-map/src/world-real/tree-model.js';
 import { makeTrees } from '../../game-map/src/world-real/vegetation.js';
 
@@ -33,28 +36,28 @@ const stub = key => 'data:text/javascript,' + encodeURIComponent(stubs.get(key))
 /** 조각 하나의 거리: 나무, 가로등, 신호등, 전신주와 전선, 상자, 세워 둔 차와 버스, 난간. */
 function street(id, offset, kit) {
   const group = new T.Group(), matrix = new T.Matrix4();
-  const stand = (name, geometry, spots, { emissive = 0, look } = {}) => {
-    const mesh = new T.InstancedMesh(geometry, new T.MeshStandardMaterial({ name, emissive }), spots.length);
+  const stand = (name, geometry, spots, { material = new T.MeshStandardMaterial({ name }), look } = {}) => {
+    const mesh = new T.InstancedMesh(geometry, material, spots.length);
     mesh.name = name;
     spots.forEach(([x, z, turn = 0], i) => mesh.setMatrixAt(i, matrix.makeRotationY(turn).setPosition(x, x / 50 + z / 90, z)));
     if (look) mesh.userData.look = look;
     if (name === 'Coach') mesh.material.userData.dusk = { value: .4 };
-    if (name === 'Car paint') spots.forEach((_, i) => mesh.setColorAt(i, new T.Color(i / 9, .5, 1 - i / 9)));
+    if (name === 'Car paint' || name === 'Pilotis cars') spots.forEach((_, i) => mesh.setColorAt(i, new T.Color(i / 9, .5, 1 - i / 9)));
     group.add(mesh);
   };
   const line = (n, x, z, step) => Array.from({ length: n }, (_, i) => [x + i * step, z, i]);
-  stand('Street posts', lampPost(), line(5, 6, 7, 14));
-  stand('Street lamps', lampHead(), line(5, 6, 7, 14), { emissive: '#ffdf9a' });
-  stand('Street posts', signalPost(), line(2, 20, -7, 30));
-  stand('Signal light', signalLight(0, true), line(2, 20, -7, 30), { emissive: '#d8352c' });
-  stand('Signal light', signalLight(2, true), line(2, 20, -7, 30), { emissive: '#25b35c' });
+  const material = fixturePaint('Street lamps');
+  stand('Street lamps', lampModel(), line(5, 6, 7, 14), { material });
+  stand('Signal light', signalModel(), line(2, 20, -7, 30), { material });
+  standMedians(group, [[[0, 3], [60, 3], [80, 9]]], (x, z) => x / 50 + z / 90, () => true, () => false, material);
   stand('Utility poles', pole(false), line(4, 0, -5, 20));
   stand('Utility poles', pole(true), line(2, 10, -5, 40));
   stand('Street boxes', bench(), line(4, 12, 4, 11)); stand('Street boxes', cabinet(), line(3, 9, -4, 17)); stand('Street boxes', hydrant(), line(3, 4, 5, 21));
   stand('Car paint', new T.BoxGeometry(), line(9, 8, 2, 7), { look: 'sedan' });
+  stand('Pilotis cars', new T.BoxGeometry(), line(5, 15, -3, 12), { look: 'suv' });
   stand('Coach', new T.BoxGeometry(), [[30, -2, 1.2], [70, 1, 0]], { look: '#1d4f91' });
   const triangles = (y, n) => new T.Float32BufferAttribute(Array.from({ length: n }, (_, i) => [i * .9, y, 3 + i % 5, i * .9 + .2, y + .3, 3 + i % 5, i * .9 + .1, y + .6, 3.2 + i % 5]).flat(), 3);
-  for (const name of ['Guard fences', 'Street signs']) {
+  for (const name of ['Viaduct rails', 'Street signs']) {
     const thin = new T.Mesh(new T.BufferGeometry().setAttribute('position', triangles(1, 90)), new T.MeshStandardMaterial());
     thin.name = name;
     group.add(thin);
@@ -63,9 +66,7 @@ function street(id, offset, kit) {
   wire.name = 'Wires';
   wire.geometry.userData.runs = Array.from({ length: 4 }, (_, i) => ({ start: i * 9, count: 9, ends: [[i * 20, -5], [i * 20 + 20, -5]] }));
   group.add(wire);
-  let kept = Array.from({ length: 5 }, (_, i) => [15 + i * 12, .1, -3, i, i % paintCount, i % 2 ? 'sedan' : 'suv']);
-  group.userData.pilotis = { take(test) { const out = kept.filter(([x, , z]) => test(x, z)); kept = kept.filter(row => !out.includes(row)); return out; } };
-  const tile = { id, offset, group, roadAt: (x, z) => x / 50 + z / 90, pilotis: group.userData.pilotis, thin: group.children.filter(mesh => !mesh.isInstancedMesh) };
+  const tile = { id, offset, group, roadAt: (x, z) => x / 50 + z / 90, thin: group.children.filter(mesh => !mesh.isInstancedMesh), rails: group.children.filter(({ name }) => name === 'Guard fences') };
   const rows = Array.from({ length: 130 }, (_, i) => ({ variant: i % skeletons.length, x: i / 2, y: i / 100, z: i % 3 ? 9 - i % 4 : -8 + i % 5, height: 6 + i % 3, spread: 2 + i % 2, turn: i, tint: i % 2 ? '#aabbcc' : '#102030' }));
   tile.planting = makeTrees(group, { shadowMap: {} }, rows, kit);
   tile.details = makeDetailRange(group, { kept: hooks.keep });
@@ -97,12 +98,13 @@ export async function scenes() {
     field.tick = 0; enemies.length = 0; field.squad = undefined; field.cellOf = plain;
     Object.assign(tankRoot.position, { x: -12, y: 0, z: 0 }); tankRoot.rotation.y = Math.PI / 2;
     const world = { frame: { half: 480, at: x => x < 480 ? 'a' : 'b' }, mats: { detail: null } };
-    const shade = { rest: mesh => calls.push(['멈춘 그림자', mesh.count]), owe: () => calls.push(['그림자 다시']) };
+    const shade = { rest: mesh => calls.push(['멈춘 그림자', mesh.count]), clear: () => calls.push(['그림자 다시']) };
     const { tracks } = wireStreets({}, world, cars, lifetime);
     field.enterStreets();
     const own = scene.children.filter(mesh => !before.has(mesh));
     field.shadeTrees(shade);
-    const kit = { models: skeletons.map(() => ({ wood: new T.BoxGeometry(), leaves: new T.BoxGeometry() })), barks: skeletons.map(() => new T.MeshStandardMaterial()), leaves: skeletons.map(() => new T.MeshStandardMaterial()) };
+    field.shade = shade.clear;
+    const kit = { models: skeletons.map(() => ({ wood: new T.BoxGeometry(), leaves: new T.BoxGeometry() })), barks: skeletons.map(() => new T.MeshStandardMaterial()), leaves: skeletons.map(() => new T.MeshStandardMaterial()), felled: new T.MeshStandardMaterial() };
     const a = street('a', [0, 0], kit), b = street('b', [960, 0], kit);
     for (const tile of [a, b]) { hooks.planted(tile); field.tiles.set(tile.id, tile); }
     const camera = new T.PerspectiveCamera(44, 2, .5, 9500);
@@ -110,11 +112,12 @@ export async function scenes() {
     function* values() {
       for (const mesh of own) {
         if (!mesh.visible) { yield 0; continue; }
-        mesh.onBeforeRender(null, null, null, mesh.geometry, mesh.material); // 묶음의 재질은 그리기 직전에 원본의 값을 옮겨 적는다
+        mesh.onBeforeRender(null, null, camera, mesh.geometry, mesh.material); // 묶음의 재질은 그리기 직전에 원본의 값을 옮겨 적는다
         yield [mesh.material.name, mesh.material.emissiveIntensity, ...mesh.position, ...mesh.quaternion, ...mesh.scale, mesh.userData.color, mesh.count];
         if (mesh.isInstancedMesh) yield [...mesh.instanceMatrix.array.subarray(0, mesh.count * 16), ...mesh.instanceColor?.array.subarray(0, mesh.count * 3) ?? []];
       }
       for (const tile of [a, b]) for (const mesh of tile.thin) yield [...mesh.geometry.attributes.position.array];
+      for (const tile of [a, b]) for (const { count, instanceMatrix: { array } } of tile.rails) yield [count, ...array.subarray(0, count * 16)];
       yield Object.entries(field.streetPoolCounts());
       yield [late.camShake, late.hullRock, late.steeringPolicy.pitchVel, late.steeringPolicy.rollVel];
       for (const [x, z] of [[0, 3], [20, 9], [41, -6], [200, 0]]) yield hooks.avoid(a, x, z) ?? 0;
@@ -177,7 +180,7 @@ export async function scenes() {
       field.tiles.set(tile.id, fresh);
       field.joinStreets(fresh, fresh.group);
       const left = []; fresh.details.take(() => true, undefined, { matrix: new Float32Array(16), color: new Float32Array(3), tint: new T.Color(), receive: (mesh, at) => left.push([mesh.name, at[12], at[14]]) });
-      out.push(`${mode} 다시 연 ${tile.id} | 남은 시설 ${left.length} ${createHash('sha256').update(JSON.stringify([left, fresh.pilotis.take(() => true), fresh.thin.map(mesh => [...mesh.geometry.attributes.position.array])])).digest('hex').slice(0, 12)}`);
+      out.push(`${mode} 다시 연 ${tile.id} | 남은 시설 ${left.length} ${createHash('sha256').update(JSON.stringify([left, fresh.thin.map(mesh => [...mesh.geometry.attributes.position.array])])).digest('hex').slice(0, 12)}`);
     }
     Object.assign(tankRoot.position, { x: 948, z: 0 });
     run('옆 조각', 90, () => { tankRoot.position.x += .5; });

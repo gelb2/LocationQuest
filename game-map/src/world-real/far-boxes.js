@@ -1,208 +1,276 @@
-// 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
-// 먼 건물 상자. 조각 너머의 건물마다 상자 하나이고 모두 한 번에 그린다. 겨눈 곳에서 정한 거리 안의 것만 골라 담는다.
+// 정본: [먼 건물 상자](../../../design/TERRAIN-DATA-CANON.md#먼-건물-상자) · [벽과 땅을 넘겨주는 원](../../../design/RENDERING-STRATEGY-CANON.md#벽과-땅을-넘겨주는-원)
+// 먼 건물 상자. 조각 너머의 건물마다 창 그림을 입은 상자 하나다. 도시를 정사각 칸으로 나눠 칸마다 한 줄로 이어 두고, 보는 곳 둘레의 칸만 GPU 에 올린다.
+// 그릴 때마다 칸을 거리 끝, 조각, 화면, 가림의 차례로 걸러 이어진 칸끼리 한 번에 보낸다.
 import * as THREE from 'three';
-import { nearTiles, tileLeft } from './far-ground-grid.js';
-import { toneCount } from './far-box-file.js';
-import { touch } from './picture-size.js';
+import { drawRules } from '../shared/draw-rules.js';
+import { coveredByBuildings } from '../shared/building-cover.js';
+import { boxOf, toneCount } from './far-box-file.js';
+import { ringSide } from './stand-ring.js';
+import wallLook from './factory/wall-look.json' with { type: 'json' };
 
-export const boxReach = 2600;
-const boxStep = 240;
-// 전투에서 한 프레임에 살펴보는 상자와 적는 상자의 수. 휴대폰 전투가 한 번에 고르는 상자가 들어갈 자리.
-const boxesSeen = 1500, boxesWritten = 800, battleRoom = 16384;
-// 이 거리(m) 안의 지은 조각만 상자를 뺀다. 조각은 560m 밖에서 내려간다.
-const leaveOut = 440, leanStep = 100;
-// 땅에서 보는 탐색은 이만큼 갈 때마다 상자를 다시 고른다. 간격이 짧을수록 그리는 끝 밖의 상자를 덜 보낸다.
-const groundStep = 60;
+const { boxCell } = drawRules().reach;
+// 땅에서는 이만큼 갈 때마다, 하늘에서는 이만큼 가거나 조금 돌 때마다 올릴 칸을 다시 고른다.
+const groundStep = 60, skyStep = 240;
+/** 하늘에서 멀리 있는 칸은 낮은 건물부터 솎는다. [이 거리까지, 남기는 몫, 그래도 남기는 높이(0.5m)]. */
+const thinned = [[1600, 1, 0], [3200, 1 / 2, 48], [5500, 1 / 5, 48], [8500, 1 / 12, 90], [Infinity, 1 / 24, 150]], ranks = thinned.length;
+/** 상자의 셋째 수. 높이 13비트와 땅의 높이 14비트를 10cm 단위로 담고 표시 두 개를 둔다. */
+export const heightBits = 13, footBits = 14, footLow = 200;
+/** `modelled` 는 조각이 제 모형으로 그리는 건물이라 조각이 선 동안 숨기고, `fallen` 은 무너진 건물이라 늘 숨긴다. */
+export const modelled = 1 << heightBits + footBits, fallen = modelled * 2;
+/** 상자의 밑은 땅보다 이만큼 깊다(m). 비탈에 선 넓은 건물의 밑이 드러나지 않는다. */
+export const footDeep = 6;
 
 // 광주시의 상자에는 건물의 색이 없다. 위에서 본 벽과 지붕의 색을 차례로 돌려 쓴다. 지붕의 마지막은 경사 지붕이다.
-const plainWalls = ['#d9d6cf', '#cfc9bd', '#e4e2dc', '#bfc3c4', '#d3c7b4'], plainRoofs = ['#c6c4bd', '#c6c4bd', '#b9b8b2', '#7fa38b', '#7b98ab', '#8b6d5c'];
+const plainWalls = ['#d9d6cf', '#cfc9bd', '#e4e2dc', '#bfc3c4', '#d3c7b4'], plainRoofs = ['#c6c4bd', '#c6c4bd', '#b9b8b2', '#7fa38b', '#7b98ab', '#8b6d5c'], plainShare = .38;
 export const plainTone = (i, pitched) => i % 5 * toneCount + (pitched ? 5 : i * 7 % 5);
 
-/** 상자의 색 번호가 고르는 색(선형)과 건물마다 다른 밝기. 벽의 넷째 값은 창의 몫이다. */
+/** 상자의 색 번호가 고르는 색(선형)과 건물마다 다른 밝기. 벽의 색은 창까지 섞은 평균이고 넷째 값은 창의 몫이다. */
 export function boxTones({ walls, roofs }) {
   const fill = (list, Type) => Array.from({ length: toneCount }, (_, i) => new Type(...list[i] ?? []));
   if (walls) return { farWalls: { value: fill(walls, THREE.Vector4) }, farRoofs: { value: fill(roofs, THREE.Vector3) }, farShade: { value: new THREE.Vector2(.86, .20) } };
-  const linear = (hex, by) => new THREE.Color(hex).toArray().map(value => value * by);
-  // Walls without their windows read lighter than the tiles' facades, so they are toned down.
-  return { farWalls: { value: fill(plainWalls.map(hex => [...linear(hex, 1), 0]), THREE.Vector4) }, farRoofs: { value: fill(plainRoofs.map(hex => linear(hex, .85)), THREE.Vector3) },
-    farShade: { value: new THREE.Vector2(.60, .12) } };
+  const linear = (hex, by) => new THREE.Color(hex).toArray().map(value => value * by), dark = wallLook.window * plainShare;
+  return { farWalls: { value: fill(plainWalls.map(hex => [...linear(hex, 1).map((value, i) => value * (1 - dark) + wallLook.pane[i] * dark), plainShare]), THREE.Vector4) },
+    farRoofs: { value: fill(plainRoofs.map(hex => linear(hex, .85)), THREE.Vector3) }, farShade: { value: new THREE.Vector2(.74, .16) } };
 }
 
-/** 건물 상자를 고르는 거리. 땅에서는 다시 고르기 전에 가는 거리(탐색 60m, 휴대폰 전투 100m)에 20m를 더한 만큼 그리는 끝보다 멀리 고른다.
- * 그리는 끝은 매 프레임 조금씩 바뀐다. 50m 단위로 올려 그때마다 다시 고르지 않는다. */
-export function boxPick({ outer, battle, touch }) {
-  if (battle) return touch ? Math.min(1850, Math.ceil((outer + leanStep + 20) / 50) * 50) : 1850;
-  return outer >= 1e9 ? outer : Math.min(1850, Math.ceil((outer + groundStep + 20) / 50) * 50);
+/** 상자를 올리는 거리. 다시 고르기 전에 가는 거리에 20m를 더한 만큼 그리는 끝보다 멀리 올린다. 그리는 끝은 매 프레임 조금씩 바뀌므로 50m 단위로 올린다. */
+export const boxPick = outer => outer >= 1e9 ? outer : Math.ceil((outer + groundStep + 20) / 50) * 50;
+
+/** 상자 하나의 차례. 앞 차례일수록 멀리서도 남는다. */
+function rankOf(i, height) {
+  const at = i * .6180339887 % 1;
+  for (let rank = ranks - 1; rank > 0; rank--) if (at < thinned[rank][1] || height >= thinned[rank][2]) return ranks - 1 - rank;
+  return ranks - 1;
 }
 
-/** `veil` 은 하늘에서 보는 탐색의 안개가 다 덮는 거리(m)다. */
-export function farBoxes(meta, boxes, [east0, north0], models, { veil, phone = touch }) {
-  // A box for each building past the tiles: top and four sides, one draw for all of them.
-  const shape = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), kept = [0, 1, 2, 4, 5];
-  const box = new THREE.InstancedBufferGeometry();
-  for (const name of ['position', 'normal']) box.setAttribute(name, shape.attributes[name]);
-  box.setIndex(kept.flatMap(group => [...shape.index.array.slice(group * 6, group * 6 + 6)]));
+/** 도시의 상자를 칸과 차례대로 한 배열에 잇는다. 상자마다 32비트 수 셋이다: 자리(x, z 16비트씩), 크기와 방향과 색(8비트씩), 높이와 땅의 높이와 표시.
+ * `starts` 는 칸마다 차례 다섯이 시작하는 곳, `lows` 와 `highs` 는 칸에 선 상자의 가장 낮은 밑과 높은 꼭대기다. `skips(x, z)` 가 참이면 뺀다. */
+function packed(boxes, { across, step, x: boxX, z: boxZ }, land, skips) {
+  const { count } = boxes, slots = new Int32Array(count).fill(-1), starts = new Uint32Array(across * across * ranks + 1), lows = new Float32Array(across * across).fill(Infinity), highs = new Float32Array(across * across).fill(-Infinity);
+  for (let i = 0; i < count; i++) {
+    const x = boxes.x[i] * step, z = boxes.z[i] * step;
+    if (skips(boxX + x, boxZ + z)) continue;
+    slots[i] = (Math.min(across - 1, Math.floor(z / boxCell)) * across + Math.min(across - 1, Math.floor(x / boxCell))) * ranks + rankOf(i, boxes.height[i]);
+    starts[slots[i] + 1]++;
+  }
+  for (let slot = 1; slot < starts.length; slot++) starts[slot] += starts[slot - 1];
+  const list = new Uint32Array(starts.at(-1) * 3), next = starts.slice(), most = (1 << heightBits) - 1, deepest = (1 << footBits) - 1;
+  for (let i = 0; i < count; i++) if (slots[i] >= 0) {
+    const cell = Math.floor(slots[i] / ranks), at = next[slots[i]]++ * 3, height = boxes.tall.get(i) ?? boxes.height[i] / 2, foot = land(boxX + boxes.x[i] * step, boxZ + boxes.z[i] * step);
+    list[at] = boxes.x[i] | boxes.z[i] << 16;
+    list[at + 1] = boxes.width[i] | boxes.depth[i] << 8 | boxes.turn[i] << 16 | boxes.tone[i] << 24;
+    list[at + 2] = Math.min(most, Math.round(height * 10)) | Math.min(deepest, Math.max(0, Math.round((foot + footLow) * 10))) << heightBits;
+    lows[cell] = Math.min(lows[cell], foot - footDeep); highs[cell] = Math.max(highs[cell], foot + height);
+  }
+  return { list, starts, lows, highs };
+}
+
+/** 도형의 뒷줄에서 시작하는 인스턴스를 보낸다. WebGL2 에는 시작 번호를 주는 명령이 없어 속성의 자리를 옮긴다. `runs` 는 지금 보내는 묶음이다. */
+const hung = new WeakSet(), bound = new WeakMap(), runs = { on: false, count: 0, starts: new Uint32Array(64), sizes: new Uint32Array(64), attribute: undefined, material: undefined };
+function hang(renderer) {
+  const gl = renderer.getContext();
+  if (hung.has(gl)) return;
+  hung.add(gl);
+  const draw = gl.drawElementsInstanced;
+  gl.drawElementsInstanced = function(mode, count, type, offset, instances) {
+    if (!runs.on) return draw.call(gl, mode, count, type, offset, instances);
+    const { attribute } = runs, { location } = renderer.properties.get(runs.material).currentProgram.getAttributes().farBox;
+    let buffer = bound.get(attribute);
+    if (!buffer) bound.set(attribute, buffer = gl.getVertexAttrib(location, gl.VERTEX_ATTRIB_ARRAY_BUFFER_BINDING));
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    for (let i = 0; i < runs.count; i++) {
+      gl.vertexAttribIPointer(location, 3, gl.UNSIGNED_INT, 12, runs.starts[i] * 12);
+      draw.call(gl, mode, count, type, offset, runs.sizes[i]);
+    }
+    gl.vertexAttribIPointer(location, 3, gl.UNSIGNED_INT, 12, 0);
+    renderer.info.render.calls += runs.count - 1;
+  };
+}
+function addRun(from, size) {
+  const last = runs.count - 1;
+  if (last >= 0 && runs.starts[last] + runs.sizes[last] === from) { runs.sizes[last] += size; return; }
+  if (runs.count === runs.starts.length) for (const key of ['starts', 'sizes']) { const wide = new Uint32Array(runs.count * 2); wide.set(runs[key]); runs[key] = wide; }
+  runs.starts[runs.count] = from; runs.sizes[runs.count++] = size;
+}
+
+/** 칸을 보내는 길: 통째로, 원이나 서지 않은 조각에 걸쳐 화소마다 갈라서, 보내지 않음. */
+const whole = 0, split = 1, none = 2;
+
+/** `land(x, z)` 는 그 자리의 땅 높이, `models` 는 따로 세운 먼 명소의 자리, `veil` 은 하늘에서 보는 탐색의 안개가 다 덮는 거리(m)다. `paint` 와 `edgePaint` 는 통째로 그리는 칸과 화소마다 가르는 칸의 재질이다. */
+export function farBoxes(meta, boxes, [east0, north0], models, { veil, land, paint, edgePaint, uniforms }) {
+  // A box for each building past the tiles: top and four sides.
+  const shape = new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), geometry = new THREE.InstancedBufferGeometry();
+  for (const name of ['position', 'normal']) geometry.setAttribute(name, shape.attributes[name]);
+  geometry.setIndex([0, 1, 2, 4, 5].flatMap(group => [...shape.index.array.slice(group * 6, group * 6 + 6)]));
   shape.dispose();
   const { west: boxWest = meta.west, north: boxNorth = meta.north, span: boxSpan = meta.span } = meta.boxes;
-  const step = boxSpan / 65535, boxX = boxWest - east0, boxZ = north0 - boxNorth;
-  const placed = new THREE.Vector2(Infinity, Infinity), seenFrom = new THREE.Vector2(Infinity, Infinity);
-  const bearing = new THREE.Vector3(), seenAlong = new THREE.Vector3();
-  const view = new THREE.Frustum(), viewMatrix = new THREE.Matrix4(), district = new THREE.Box3();
-  let room = 0, pickedFor = {};
+  const step = boxSpan / 65535, boxX = boxWest - east0, boxZ = north0 - boxNorth, across = Math.ceil(boxSpan / boxCell);
+  uniforms.farBoxAt.value.set(boxX, boxZ, step);
+  const { list, starts, lows, highs } = packed(boxes, { across, step, x: boxX, z: boxZ }, land, (x, z) => Boolean(models?.some(([, mx, mz, radius]) => (x - mx) ** 2 + (z - mz) ** 2 < radius * radius)));
+
+  // 올린 칸마다: 도시에서의 번호, 올린 자리와 상자 수, 이번 장에 보내는 길.
+  let room = 0, most = 0, cells, froms, sizes, ways, seen, picked = 0, total = 0, marked = false;
+  function widen(need) { if (need <= most) return; most = Math.max(256, need * 2); cells = new Uint32Array(most); froms = new Uint32Array(most); sizes = new Uint32Array(most); ways = new Uint8Array(most); seen = new Uint32Array(most); }
   function grow(need) {
-    if (room) box.dispose();
-    room = Math.max(4096, 2 ** Math.ceil(Math.log2(need)));
-    for (const [name, width] of [['farBox', 4], ['farSide', 3]]) {
-      box.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(room * width), width).setUsage(THREE.DynamicDrawUsage));
-    }
+    if (need <= room) return;
+    // three.js 는 버퍼의 크기를 바꾸지 못한다. 옛 버퍼를 놓고 새로 만든다.
+    if (room) geometry.dispose();
+    room = Math.max(8192, 2 ** Math.ceil(Math.log2(need)));
+    geometry.setAttribute('farBox', new THREE.InstancedBufferAttribute(new Uint32Array(room * 3), 3).setUsage(THREE.DynamicDrawUsage));
   }
-  // The city is bucketed once. The flight reads only the districts along the view, with room to move between picks.
-  // 상자의 번호는 칸의 차례로 한 배열에 잇고 칸이 시작하는 곳만 적는다. 칸마다 배열을 두면 도시 전체가 배로 자리를 쓴다.
-  const bucket = 480, across = Math.ceil(boxSpan / bucket), starts = new Uint32Array(across * across + 1), cellOf = new Int32Array(boxes.count).fill(-1);
-  for (let i = 0; i < boxes.count; i++) {
-    const x = boxes.x[i] * step, z = boxes.z[i] * step;
-    if (models?.some(([, mx, mz, radius]) => (x + boxX - mx) ** 2 + (z + boxZ - mz) ** 2 < radius * radius)) continue;
-    cellOf[i] = Math.min(across - 1, Math.floor(z / bucket)) * across + Math.min(across - 1, Math.floor(x / bucket));
-    starts[cellOf[i] + 1]++;
-  }
-  for (let cell = 1; cell < starts.length; cell++) starts[cell] += starts[cell - 1];
-  const sorted = new Uint32Array(starts.at(-1)), next = starts.slice();
-  for (let i = 0; i < boxes.count; i++) if (cellOf[i] >= 0) sorted[next[cellOf[i]]++] = i;
-  const found = [];
-  // 하늘에서 보는 탐색은 격자의 끝에서 안개가 다 덮는다. 다시 고르기 전에 움직이는 거리와 건물의 반을 더한 곳까지만 고른다.
-  const veiled = veil + boxStep + 100;
-  function pick(camera, target, inner, outer, cells, cx, cz, size, aerial) {
-    job.on = false;
-    placed.set(target.x, target.z);
-    const eye = aerial ? camera.position : target;
-    seenFrom.set(eye.x, eye.z);
-    seenAlong.copy(bearing);
-    const reach = Math.min(!aerial ? boxReach : veiled + Math.hypot(eye.x - target.x, eye.z - target.z), outer), limit = reach ** 2;
-    const seen = aerial ? veiled ** 2 : Infinity;
-    if (aerial) view.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    found.length = 0;
-    const bounds = start => Math.max(0, Math.min(across - 1, Math.floor(start / bucket)));
-    const c0 = bounds(eye.x - boxX - reach), c1 = bounds(eye.x - boxX + reach);
-    const r0 = bounds(eye.z - boxZ - reach), r1 = bounds(eye.z - boxZ + reach);
-    for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) {
-      const first = starts[row * across + col], last = starts[row * across + col + 1];
-      if (first === last) continue;
-      const x0 = boxX + col * bucket, z0 = boxZ + row * bucket;
-      let stride = 1, keepTall = 0;
+  widen(256); grow(1);
+  geometry.instanceCount = 0;
+
+  const last = { x: Infinity, z: Infinity, ex: Infinity, ez: Infinity, reach: 0, aerial: false }, bearing = new THREE.Vector3(), along = new THREE.Vector3();
+  const view = new THREE.Frustum(), matrix = new THREE.Matrix4(), square = new THREE.Box3();
+  const bounds = metres => Math.max(0, Math.min(across - 1, Math.floor(metres / boxCell)));
+  const awayFrom = (x, z, west, north) => Math.hypot(Math.max(west - x, 0, x - west - boxCell), Math.max(north - z, 0, z - north - boxCell));
+  /** 하늘에서 보는 칸을 다시 고르기 전에 움직일 수 있는 만큼 넓게 본다. */
+  const pad = 1200;
+  function pick(camera, target, reach, aerial) {
+    const eye = aerial ? camera.position : target, veiled = veil + skyStep + 100;
+    if (aerial) { reach = Math.min(reach, veiled + Math.hypot(eye.x - target.x, eye.z - target.z)); view.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); }
+    const c0 = bounds(eye.x - boxX - reach), c1 = bounds(eye.x - boxX + reach), r0 = bounds(eye.z - boxZ - reach), r1 = bounds(eye.z - boxZ + reach);
+    picked = total = 0;
+    for (let row = r0; row <= r1; row++) for (let column = c0; column <= c1; column++) {
+      const cell = row * across + column, first = starts[cell * ranks], west = boxX + column * boxCell, north = boxZ + row * boxCell;
+      if (starts[(cell + 1) * ranks] === first || awayFrom(eye.x, eye.z, west, north) >= reach) continue;
+      let kept = ranks;
       if (aerial) {
-        const pad = 1200;
-        district.min.set(x0 - pad, -12, z0 - pad);
-        district.max.set(x0 + bucket + pad, 920, z0 + bucket + pad);
-        if (!view.intersectsBox(district)) continue;
-        const x = x0 + bucket / 2, z = z0 + bucket / 2;
-        const distance = Math.min(Math.hypot(x - eye.x, z - eye.z), Math.hypot(x - target.x, z - target.z));
-        stride = distance < 1600 ? 1 : distance < 3200 ? 2 : distance < 5500 ? 5 : distance < 8500 ? 12 : 24;
-        keepTall = distance < 4400 ? 48 : distance < 8500 ? 90 : 150;
+        if (awayFrom(target.x, target.z, west, north) >= veiled) continue;
+        square.min.set(west - pad, lows[cell], north - pad); square.max.set(west + boxCell + pad, highs[cell], north + boxCell + pad);
+        if (!view.intersectsBox(square)) continue;
+        const x = west + boxCell / 2, z = north + boxCell / 2, distance = Math.min(Math.hypot(x - eye.x, z - eye.z), Math.hypot(x - target.x, z - target.z));
+        kept = ranks - thinned.findIndex(([end]) => distance < end);
       }
-      for (let n = first; n < last; n++) {
-        const i = sorted[n];
-        if (i % stride !== 0 && boxes.height[i] < keepTall) continue;
-        const x = boxX + boxes.x[i] * step, z = boxZ + boxes.z[i] * step;
-        const near = (x - target.x) ** 2 + (z - target.z) ** 2;
-        if (near >= seen || (aerial ? (x - eye.x) ** 2 + (z - eye.z) ** 2 : near) >= limit) continue;
-        const column = Math.floor((x - cx) / size), line = Math.floor((z - cz) / size);
-        if (near < inner ** 2 && column >= 0 && column < 5 && line >= 0 && line < 5 && cells >> (line * 5 + column) & 1) continue;
-        found.push(i);
-      }
+      const size = starts[cell * ranks + kept] - first;
+      if (!size) continue;
+      widen(picked + 1);
+      cells[picked] = cell; froms[picked] = total; sizes[picked++] = size; total += size;
     }
-    if (found.length > room) grow(found.length);
-    write(0, found.length);
+    grow(total);
     send();
   }
-  function write(from, to) {
-    const { farBox, farSide } = box.attributes, own = farBox.array, side = farSide.array;
-    for (let at = from; at < to; at++) {
-      const i = found[at];
-      own[at * 4] = boxX + boxes.x[i] * step;
-      own[at * 4 + 1] = boxZ + boxes.z[i] * step;
-      own[at * 4 + 2] = boxes.turn[i] * Math.PI / 256;
-      own[at * 4 + 3] = boxes.tall.get(i) ?? boxes.height[i] / 2;
-      side[at * 3] = boxes.width[i] / 2;
-      side[at * 3 + 1] = boxes.depth[i] / 2;
-      side[at * 3 + 2] = boxes.tone[i];
-    }
-  }
   function send() {
-    for (const name in box.attributes) {
-      const attribute = box.attributes[name];
-      if (!attribute.isInstancedBufferAttribute) continue;
-      attribute.clearUpdateRanges();
-      if (found.length) attribute.addUpdateRange(0, found.length * attribute.itemSize);
-      attribute.needsUpdate = true;
+    const { farBox } = geometry.attributes, { array } = farBox;
+    for (let i = 0; i < picked; i++) for (let from = starts[cells[i] * ranks] * 3, to = froms[i] * 3, end = to + sizes[i] * 3; to < end;) array[to++] = list[from++];
+    farBox.clearUpdateRanges();
+    if (total) farBox.addUpdateRange(0, total * 3);
+    farBox.needsUpdate = true;
+    marked = false;
+  }
+  /** 칸마다 이번 장에 보내는 길을 정한다. `builtAt(x, z)` 는 그 자리의 조각이 서 있는지다. */
+  function route({ inner, outer, cells: mask, corner, size, ring }, target) {
+    const built = (x, z) => { const column = Math.floor((x - corner[0]) / size), row = Math.floor((z - corner[1]) / size); return column >= 0 && column < 5 && row >= 0 && row < 5 ? mask >> row * 5 + column & 1 : 0; };
+    for (let i = 0; i < picked; i++) {
+      const west = boxX + cells[i] % across * boxCell, north = boxZ + Math.floor(cells[i] / across) * boxCell, east = west + boxCell, south = north + boxCell;
+      ways[i] = whole;
+      if (awayFrom(target.x, target.z, west, north) > outer) { ways[i] = none; continue; }
+      const side = ring ? ringSide(west, north, east, south) : Math.hypot(Math.max(target.x - west, east - target.x), Math.max(target.z - north, south - target.z)) < inner ? 0 : 2;
+      if (side === 2) continue;
+      // 칸의 끝은 이웃 조각과 닿으므로 조금 안쪽의 네 귀퉁이로 본다.
+      const stands = built(west + 1, north + 1) + built(east - 1, north + 1) + built(west + 1, south - 1) + built(east - 1, south - 1);
+      if (stands === 4 && side === 0) ways[i] = none;
+      else if (stands && ring) ways[i] = split;
     }
-    box.instanceCount = found.length;
   }
-  // 전투 중에 다시 고르는 상자. 한 프레임에 정한 수만 보고 적는다. 다 적을 때까지 GPU 는 앞 목록을 그린다.
-  const job = { on: false, x: 0, z: 0, limit: 0, cells: 0, west: 0, north: 0, size: 0, c0: 0, c1: 0, r1: 0, row: 0, col: 0, item: 0, written: 0 };
-  const bucketAt = metres => Math.max(0, Math.min(across - 1, Math.floor(metres / bucket)));
-  function begin(target, reach, mask, west, north, size) {
-    placed.set(target.x, target.z);
-    found.length = 0;
-    const c0 = bucketAt(target.x - boxX - reach), row = bucketAt(target.z - boxZ - reach);
-    Object.assign(job, { on: true, x: target.x, z: target.z, limit: reach ** 2, cells: mask, west, north, size,
-      c0, c1: bucketAt(target.x - boxX + reach), r1: bucketAt(target.z - boxZ + reach), row, col: c0, item: 0, written: 0 });
-  }
-  function advance() {
-    let left = boxesSeen;
-    while (left > 0 && job.row <= job.r1) {
-      const first = starts[job.row * across + job.col], many = starts[job.row * across + job.col + 1] - first;
-      for (; left > 0 && job.item < many; left--) {
-        const i = sorted[first + job.item++], x = boxX + boxes.x[i] * step, z = boxZ + boxes.z[i] * step;
-        if ((x - job.x) ** 2 + (z - job.z) ** 2 >= job.limit) continue;
-        const column = Math.floor((x - job.west) / job.size), line = Math.floor((z - job.north) / job.size);
-        if (column >= 0 && column < 5 && line >= 0 && line < 5 && job.cells >> (line * 5 + column) & 1) continue;
-        found.push(i);
+
+  const meshes = [whole, split].map(way => {
+    const mesh = new THREE.Mesh(geometry, way === split ? edgePaint : paint);
+    mesh.name = way === split ? 'Far buildings edge' : 'Far buildings';
+    let many = 0;
+    mesh.intersectsFrustum = frustum => {
+      many = 0;
+      for (let i = 0; i < picked; i++) if (ways[i] === way) {
+        const west = boxX + cells[i] % across * boxCell, north = boxZ + Math.floor(cells[i] / across) * boxCell;
+        square.min.set(west - 30, lows[cells[i]], north - 30); square.max.set(west + boxCell + 30, highs[cells[i]], north + boxCell + 30);
+        if (frustum.intersectsBox(square)) many++, seen[i] |= 1 << way; else seen[i] &= ~(1 << way);
       }
-      if (job.item < many) return;
-      job.item = 0;
-      if (++job.col > job.c1) { job.col = job.c0; job.row++; }
-    }
-    if (job.row <= job.r1) return;
-    if (found.length > room) {
-      // 새 버퍼에는 앞 목록이 없으므로 한 번에 적는다.
-      grow(found.length);
-      write(0, found.length);
-      job.on = false;
-      send();
-    } else if (left === boxesSeen || !found.length) {
-      const to = Math.min(found.length, job.written + boxesWritten);
-      write(job.written, to);
-      job.written = to;
-      if (to === found.length) { job.on = false; send(); }
-    }
-  }
-  grow(phone ? battleRoom : 4096);
-  box.instanceCount = 0;
+      return many > 0;
+    };
+    mesh.onBeforeRender = (renderer, scene, camera) => {
+      if (camera.userData.flightPreparation) return;
+      runs.count = 0;
+      let sent = 0;
+      if (many) for (let i = 0; i < picked; i++) if (ways[i] === way && seen[i] >> way & 1) {
+        const cell = cells[i], west = boxX + cell % across * boxCell, north = boxZ + Math.floor(cell / across) * boxCell;
+        if (coveredByBuildings(camera, west - 30, lows[cell], north - 30, west + boxCell + 30, highs[cell], north + boxCell + 30)) continue;
+        addRun(froms[i], sizes[i]); sent += sizes[i];
+      }
+      hang(renderer);
+      geometry.instanceCount = sent;
+      runs.attribute = geometry.attributes.farBox; runs.material = mesh.material; runs.on = true;
+    };
+    mesh.onAfterRender = () => { runs.on = false; };
+    return mesh;
+  });
+
+  /** 시험과 측정이 읽는다: 올린 상자의 자리와 높이(m), 이번 장에 보내는 길('whole', 'split', 'none'), 숨기는 표시. */
+  geometry.userData.standing = () => {
+    const { array } = geometry.attributes.farBox, out = [];
+    for (let i = 0; i < picked; i++) for (let at = froms[i] * 3, end = at + sizes[i] * 3; at < end; at += 3) out.push({ x: boxX + (array[at] & 65535) * step, z: boxZ + (array[at] >>> 16) * step,
+      height: (array[at + 2] & (1 << heightBits) - 1) / 10, tone: array[at + 1] >>> 24, way: ['whole', 'split', 'none'][ways[i]], hidden: array[at + 2] >>> heightBits + footBits });
+    return out;
+  };
+
   return {
-    geometry: box,
-    /** 겨눈 곳이나 눈이 정한 거리를 넘게 움직였거나 조건이 바뀌었으면 상자를 다시 고른다. */
-    follow(camera, target, { inner, outer, cells, corner, size, battle, aerial }) {
+    geometry, meshes,
+    /** 겨눈 곳이나 눈이 정한 거리를 넘게 움직였거나 조건이 바뀌었으면 칸을 다시 올리고, 칸마다 보내는 길을 정한다. 상자를 하나씩 보지 않고 칸째 옮겨 적으므로 한 프레임에 끝난다. */
+    follow(camera, target, given) {
+      const { outer, aerial } = given, reach = boxPick(outer);
       if (aerial) camera.getWorldDirection(bearing);
-      const moved = aerial && (Math.hypot(camera.position.x - seenFrom.x, camera.position.z - seenFrom.y) > boxStep ||
-        bearing.dot(seenAlong) < .9988);
-      // A changing tile mask already takes effect in the shader. Keep a wider set of distant boxes
-      // around the tank so the same boxes stay ready while tiles join or the tank crosses the edge.
-      // A phone draws these boxes for the whole battle, so it leaves out the ones inside the nearest standing tiles.
-      // Those tiles draw to the end of the view themselves.
-      const lean = battle && phone;
-      const near = lean ? Infinity : battle ? -1 : inner, reach = boxPick({ outer, battle, touch: phone });
-      const mask = lean ? nearTiles(cells, corner, size, target, leaveOut) : battle ? 0 : cells;
-      const changed = lean ? tileLeft(pickedFor, cells, corner, size) : pickedFor.cells !== mask;
-      const shifted = !battle && (pickedFor.x !== corner[0] || pickedFor.z !== corner[1]);
-      const stepped = Math.hypot(target.x - placed.x, target.z - placed.y);
-      const fresh = moved || shifted || changed || pickedFor.inner !== near || pickedFor.outer !== reach || pickedFor.size !== size ||
-        pickedFor.aerial !== aerial || stepped > (battle || outer >= 1e9 ? boxStep : groundStep);
-      if (fresh || lean && !job.on && stepped > leanStep) {
-        Object.assign(pickedFor, { inner: near, outer: reach, cells: mask, x: corner[0], z: corner[1], size, aerial });
-        if (fresh) pick(camera, target, near, reach, mask, corner[0], corner[1], size, aerial);
-        else begin(target, reach, mask, corner[0], corner[1], size);
-      }
-      if (job.on) advance();
+      const moved = aerial ? Math.hypot(camera.position.x - last.ex, camera.position.z - last.ez) > skyStep || bearing.dot(along) < .9988 : false;
+      if (moved || reach !== last.reach || aerial !== last.aerial || Math.hypot(target.x - last.x, target.z - last.z) > (outer >= 1e9 ? skyStep : groundStep)) {
+        Object.assign(last, { x: target.x, z: target.z, ex: camera.position.x, ez: camera.position.z, reach, aerial });
+        along.copy(bearing);
+        pick(camera, target, reach, aerial);
+      } else if (marked) send();
+      route(given, target);
     },
+    /** (x, z)에 가운데를 둔 상자에 표시를 단다. `within` 미터 안에서 가장 가까운 것이다. */
+    mark(x, z, flag, within = 1.5) {
+      let best = -1, least = within * within;
+      for (let row = bounds(z - boxZ - within); row <= bounds(z - boxZ + within); row++) for (let column = bounds(x - boxX - within); column <= bounds(x - boxX + within); column++) {
+        const cell = row * across + column;
+        for (let i = starts[cell * ranks]; i < starts[(cell + 1) * ranks]; i++) {
+          const away = (boxX + (list[i * 3] & 65535) * step - x) ** 2 + (boxZ + (list[i * 3] >>> 16) * step - z) ** 2;
+          if (away < least) { least = away; best = i; }
+        }
+      }
+      if (best >= 0) { list[best * 3 + 2] |= flag; marked = true; }
+      return best >= 0;
+    },
+    /** 네모 안의 표시를 모두 지운다. */
+    clear(west, north, east, south) {
+      for (let row = bounds(north - boxZ); row <= bounds(south - boxZ - 1); row++) for (let column = bounds(west - boxX); column <= bounds(east - boxX - 1); column++) {
+        const cell = row * across + column;
+        for (let i = starts[cell * ranks]; i < starts[(cell + 1) * ranks]; i++) {
+          const x = boxX + (list[i * 3] & 65535) * step, z = boxZ + (list[i * 3] >>> 16) * step;
+          if (list[i * 3 + 2] >= modelled && x >= west && x < east && z >= north && z < south) { list[i * 3 + 2] &= modelled - 1; marked = true; }
+        }
+      }
+    },
+  };
+}
+
+/** 조각이 따로 그리거나 무너진 건물의 상자를 숨긴다. 조각이 따로 그려도 원 밖에서는 상자가 맡는 한옥과 온실(`handed`)은 숨기지 않는다. 숨길 건물이 바뀐 조각만 다시 본다. `size` 는 조각 한 변의 길이다. */
+export function boxMarks(boxes, size) {
+  const middles = new WeakMap(), done = new WeakMap(), sunk = new Map();
+  const wipe = ([x, z]) => boxes.clear(x - size / 2, z - size / 2, x + size / 2, z + size / 2);
+  return (tiles, down) => {
+    for (const { id, offset, data, replaced, handed } of tiles.values()) {
+      const gone = down?.get(id), key = replaced && data ? replaced.size * 65536 + (gone?.size ?? 0) : undefined;
+      if (key === undefined || done.get(replaced) === key) continue;
+      done.set(replaced, key);
+      wipe(offset);
+      if (gone?.size) sunk.set(id, offset); else sunk.delete(id);
+      for (const item of data.structures.buildings) if (replaced.has(item.id) && (gone?.has(item.id) || !handed?.has(item.id))) {
+        let middle = middles.get(item);
+        if (middle === undefined) middles.set(item, middle = boxOf(item.ring) ?? null);
+        if (middle) boxes.mark(offset[0] + middle.x, offset[1] + middle.z, gone?.has(item.id) ? fallen : modelled);
+      }
+    }
+    // 조각이 내려간 뒤에 전투를 처음으로 되돌리면 무너진 건물의 상자가 다시 선다.
+    for (const [id, offset] of sunk) if (!down?.get(id)?.size && !tiles.get(id)?.replaced) { wipe(offset); sunk.delete(id); }
   };
 }

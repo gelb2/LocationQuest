@@ -15,8 +15,13 @@ import { pavingColors } from './street-surface.js';
 import { composeTerrain } from './terrain-shader.js';
 import { snowOn } from './season.js';
 import { keepThin } from './thin-parts.js';
+import { plainLand } from './plain-land.js';
 import { packLayers, packPictures } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
+import { staged } from './stage-paint.js';
+import { farColour, farRoof, farTile } from './wall-far.js';
+import { farAsphalt, farConcrete, farSteel, farStone } from './far-spans.js';
+import { fixturePaint } from './detail-range/look.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -29,7 +34,7 @@ const painted = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUni
 const deckPull = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
 const material=options=>new THREE.MeshStandardMaterial(options);
 /** 길에 칠한 줄. 터치 기기는 표본이 하나라 한 화소보다 가는 줄을 한 화소 굵기로 지킨다. */
-const thinPaint = options => { const paint = material({ side: THREE.DoubleSide, ...painted, ...options }); return touch ? keepThin(paint, 'strips') : paint; };
+const thinPaint = options => { const paint = plainLand(material({ side: THREE.DoubleSide, ...painted, ...options })); return touch ? keepThin(paint, 'strips') : paint; };
 /** A painted roof: seams between the coats, worn patches down to the concrete and dark stains where rain stands. */
 export function flatRoof(surface, detail) {
   // 한 면만 있는 재질은 그림자를 그릴 때 뒷면만 쓰인다. 위를 보는 지붕은 해 쪽에서 통째로 빠져, 그림자가 건물 깊이만큼 짧아진다.
@@ -50,8 +55,11 @@ export function flatRoof(surface, detail) {
       diffuseColor.rgb *= 1. - .22 * nearRoof * smoothstep(.475, .492, abs(fract(roofAt.x / 1.05) - .5));`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .34, pool);');
   };
-  return surface;
+  return staged(surface, 'roof', farRoof(detail));
 }
+
+/** 기와지붕. 색은 꼭짓점에 있다. */
+export const tiledRoof = concrete => snowOn(staged(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), 'roof', farTile), .8);
 
 /** Rubble laid in rough courses, five metres of it to each side of the picture. */
 function stoneWall() {
@@ -76,11 +84,14 @@ function stoneWall() {
   });
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.anisotropy = 8;
-  return material({ map, bumpMap: map, bumpScale: 2.4, roughness: .94 });
+  return staged(material({ map, bumpMap: map, bumpScale: 2.4, roughness: .94 }), 'landmark', farColour());
 }
 
+const steel = { color: '#53645d', roughness: .52, metalness: .44 };
+const poured = concrete => material({ ...concrete, color: onConcrete('#a9aba6'), roughness: .7, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+
 /** A bridge carries the same asphalt as the street before it. */
-function roadDeck(surface, detail) {
+function roadDeck(surface, detail, kind) {
   surface.userData.extraTextures = [detail];
   surface.onBeforeCompile = shader => {
     shader.uniforms.deckDetail = { value: detail };
@@ -88,7 +99,7 @@ function roadDeck(surface, detail) {
       vec2 deckAt = vMapUv * 10.;
       diffuseColor.rgb = asphaltColor(deckDetail, deckAt, dFdx(deckAt), dFdy(deckAt), 0., 1. - smoothstep(.03, .22, max(length(dFdx(deckAt)), length(dFdy(deckAt))))) * vec3(1., .95, .90);`);
   };
-  return surface;
+  return staged(surface, kind, farAsphalt(detail));
 }
 
 // Metres of ground beyond the region that share its fine street plan.
@@ -111,43 +122,68 @@ async function surfaces(renderer) {
 /** What every part of the map is made of, apart from the ground that reads a plan. `contact` is the plan the street material reads its contact shade from. */
 function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   // Every flat roof shares one material and every tiled roof another; each roof's colour is on its corners.
-  const roofTile = snowOn(material({ ...concrete, color: '#ffffff', roughness: .78, side: THREE.DoubleSide, vertexColors: true }), .8);
+  const roofTile = tiledRoof(concrete);
   const groundOptions = { ...land, normalScale: new THREE.Vector2(.48,.48), roughness: .89, vertexColors: true };
   const detail = detailTexture(renderer);
   // 설정이 있는 서울 건물은 마감 배열 재질 하나를 쓴다. 창 종류는 꼭짓점이 고른다. 광주는 지금 12종뿐이다.
   const tiles = new Map(), facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail, tiles)), ...!finishes ? [] : Array(windows.length).fill(mergedSkinMaterial(finishes, detail))];
   const roof = snowOn(flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail));
+  const footway = kind => staged(material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide, ...deckPull }), kind, farStone);
+  const asphalt = kind => roadDeck(material({ ...concrete, roughness: .9, ...deckPull }), detail, kind);
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
+  const brookWall = staged(material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 }), 'fence', farConcrete);
   const fortress = walls ? stoneWall() : gardenWall;
+  // 한옥의 기와와, 그 기와를 얹은 성벽의 윗면. 성벽은 명소라 한옥보다 멀리까지 선다.
+  const hallTile = kind => staged(material({ ...concrete, color: onConcrete('#555552'), roughness: .9, envMapIntensity: .35, side: THREE.DoubleSide }), kind, farTile);
   // The sunny face casts the shadow, so no light slips under the foot of a wall.
-  for (const wall of [...new Set(facades), gardenWall, fortress]) wall.shadowSide = THREE.FrontSide;
+  for (const wall of [...new Set(facades), gardenWall, brookWall, fortress]) wall.shadowSide = THREE.FrontSide;
   return {
     groundOptions, turf, detail, wet: { value: 0 },
     riverbed: land.map,
     street: receiveContact(material({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }), contact),
-    kerb: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide }),
-    footway: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide, ...deckPull }),
+    // 경계석. 땅에 붙은 돌이라 땅과 같은 거리에서 읽는 수를 줄인다.
+    kerb: plainLand(material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide })),
+    footway: footway('bridge'),
     laneWhite: thinPaint({ color: laneColors.laneWhite, roughness: .85 }),
     laneYellow: thinPaint({ color: laneColors.laneYellow, roughness: .78 }),
     // 세 색의 차선을 한 번에 그리는 재질. 색은 꼭짓점에 있다. 터치 기기의 조각만 쓴다.
     lanes: thinPaint({ vertexColors: true, roughness: .82 }),
     // Bus lanes (Seoul's recorded lane paint).
     laneBlue: thinPaint({ color: laneColors.laneBlue, roughness: .78 }),
-    bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide,shadowSide:THREE.BackSide }),
-    deck: roadDeck(material({ ...concrete, roughness: .9, ...deckPull }), detail),
+    bridge: poured(concrete),
+    // 건물의 기초와 무너진 층의 바닥판. 색은 `bridge` 와 같고, 벽과 같은 거리에서 LOD 와 임포스터로 바뀐다.
+    // 기와처럼 콘크리트 그림을 읽는 다른 재질과 먼 셰이더가 섞이지 않게 제 이름을 준다. three.js 는 이름과 설정이 같으면 먼저 엮은 셰이더를 쓴다.
+    foundation: staged(Object.assign(poured(concrete), { customProgramCacheKey: () => 'foundation' }), 'wall', farConcrete),
+    // 징검돌. 색은 `bridge` 와 같고, 거리마다 고르는 묶음의 셰이더가 붙어 따로 둔다.
+    stone: poured(concrete),
+    // 다리와 고가의 콘크리트. 색은 `bridge`(담장과 거리 기록)와 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
+    span: staged(poured(concrete), 'bridge', farConcrete),
+    deck: asphalt('bridge'),
+    // 무너지는 상판의 조각. 모습은 다리와 같고 조건표의 줄만 다르다.
+    fallenDeck: asphalt('deck'), fallenSpan: staged(poured(concrete), 'deck', farConcrete), fallenFootway: footway('deck'), fallenMetal: staged(material(steel), 'deck', farSteel),
     gardenWall, fortress,
-    hallRoof: material({ ...concrete, color: onConcrete('#555552'), roughness: .9, envMapIntensity: .35, side: THREE.DoubleSide }),
-    darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
+    // 하천의 옹벽. 모습은 `gardenWall` 과 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
+    brookWall,
+    hallRoof: hallTile('roof'), fortressCap: hallTile('landmark'),
+    // 한옥의 나무 벽. 색은 꼭짓점에 있고, 멀어지면 벽과 같은 자리에서 LOD 와 임포스터로 바뀐다. 하나를 함께 써야 무너진 한옥의 조각도 한 번에 그린다.
+    hallTimber: staged(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide }), 'wall', farColour()),
+    // 가로등, 신호등, 울타리. 색과 빛은 꼭짓점에 적혀 있다.
+    fixtures: fixturePaint('Street lamps'),
+    darkMetal: material(steel), spanMetal: staged(material(steel), 'bridge', farSteel),
     roof, roofTile, roofs: [roof], roofTiles: [roofTile], facades,
   };
 }
 
-/** The ground and the wet bank of one plan. `near` and `far` are uniforms, so a tile's plan can change without a new material. */
-export function groundOf(shared, near, far, waterY, shift) {
-  const ground = material(shared.groundOptions), wetBank = material({ ...shared.groundOptions, side: THREE.DoubleSide });
-  composeTerrain(ground, near, shared.detail, shared.turf, { wet: shared.wet, far, waterY, shift });
-  composeTerrain(wetBank, near, shared.detail, shared.turf, { wet: shared.wet, bank: true, far, waterY, shift });
-  return { terrain: ground, wetBank };
+/** The ground and the wet bank of one plan. `near` and `far` are uniforms, so a tile's plan can change without a new material.
+ * `tiled` 는 조각의 땅이다. 꼭짓점이 모두 평면도 안이라 평면도 밖을 버리는 명령을 넣지 않는다. 물이 없는 칸(wet-cells.js)에 쓸 `terrainSolid` 와, 카메라에서 `plainFrom` 보다 먼 칸에 쓸 둘(`terrainPlain`, `terrainSolidPlain`)을 더 만든다. 넷은 유니폼을 함께 쓴다.
+ * 물가의 땅은 조각 밖으로 2.6m까지 나가서(서울 685조각 가운데 627, 광주 350조각 가운데 322) 평면도 밖을 버리는 명령을 남긴다. */
+export function groundOf(shared, near, far, waterY, shift, { tiled = false } = {}) {
+  const compose = (made, more) => { composeTerrain(made, near, shared.detail, shared.turf, { wet: shared.wet, far, waterY, shift, ...more }); return made; };
+  // 깊이가 같은 면은 재질을 만든 차례로 겹친다. 땅의 재질을 이어서 만들어 물가보다 앞에 둔다.
+  const land = more => compose(material(shared.groundOptions), more), terrain = land({ bounds: !tiled });
+  const cells = tiled && { terrainSolid: land({ bounds: false, waterCut: false }), terrainPlain: land({ bounds: false, plain: true }), terrainSolidPlain: land({ bounds: false, waterCut: false, plain: true }) };
+  const wetBank = compose(material({ ...shared.groundOptions, side: THREE.DoubleSide }), { bank: true });
+  return { terrain, ...cells, wetBank };
 }
 
 /** The materials of the tiled map. Each tile's ground comes from `groundOf` with its own plan. */
@@ -170,8 +206,8 @@ export async function tileMaterials(renderer, { finishes = false } = {}) {
   // 터치 기기의 외벽·성벽·창 그림은 첫 그림을 그리기 전에 압축한다. 기다리는 곳은 먼 땅을 읽는 자리다(tile-world.js).
   const packed = Promise.all([
     packPictures([...walls.flatMap(({ map, roughnessMap, emissiveMap }) => [map, roughnessMap, emissiveMap]), shared.fortress.map]),
-    // 창 재질의 배열은 창 그림 하나다. 마감 배열은 빌드가 미리 담았다.
-    ...[...new Set(windows.flatMap(({ userData }) => userData.extraTextures))].filter(texture => texture.isDataArrayTexture).map(pictures => packLayers(pictures, { alpha: true })),
+    // 창 재질의 배열은 창 그림 하나다. 마감 배열은 빌드가 미리 담았다. 먼 벽의 창 그림은 색이 아니라 몫을 담아 압축하지 않는다.
+    ...[...new Set(windows.flatMap(({ userData }) => userData.extraTextures))].filter(texture => texture.isDataArrayTexture && !texture.userData.exact).map(pictures => packLayers(pictures, { alpha: true })),
   ]);
   return { ...shared, finishes: library, packed, ready: Promise.resolve() };
 }

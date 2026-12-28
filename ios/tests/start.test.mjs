@@ -5,20 +5,30 @@ import { runInNewContext } from 'node:vm';
 
 const text = readFileSync(new URL('../host/start.js', import.meta.url), 'utf8');
 /** 앱이 넣는 조건 `run` 으로 시작 글을 돌리고, 페이지에 남은 것과 앱에 말한 것을 돌려준다. `answer` 는 앱의 답이다. */
-function opened(run, answer = async () => ({ ok: true })) {
-  const told = [], hidden = [], window = { lqRun: { mute: '0', ...run }, fetch(path, { method, body }) {
+function opened(run, answer = async () => ({ ok: true }), saved = new Map(), listen = () => {}) {
+  const told = [], hidden = [], window = { lqRun: run && { mute: '0', ...run }, localStorage: { setItem: (name, value) => saved.set(name, value) }, fetch(path, { method, body }) {
     assert.equal(method, 'POST');
     if (path === '/__app/tell') told.push(JSON.parse(body)); else hidden.push([path, body]);
     return answer();
   } };
   runInNewContext(text, {
-    window, addEventListener() {}, console: { log() {}, warn() {}, error() {} },
+    window, addEventListener: listen, console: { log() {}, warn() {}, error() {} },
     performance: { now: () => 0 }, isSecureContext: true, crypto: {}, location: { origin: 'app' }, navigator: { userAgent: '' }, screen: { width: 1, height: 1 }, devicePixelRatio: 3,
   });
   return { window, told, hidden };
 }
 const plain = value => JSON.parse(JSON.stringify(value));
 
+test('홈 화면에서 눌러 켜면 재지 않고 소리와 FPS 표시를 켠다', () => {
+  const saved = new Map(), waited = [];
+  // 소리를 끄려면 BaseAudioContext 를, 재려면 DOMContentLoaded 를 만진다. 둘 다 없어야 끝까지 돈다.
+  const { window } = opened(undefined, undefined, saved, name => waited.push(name));
+  assert.deepEqual([...saved], [['lq-battle-fps', '1']]);
+  assert.deepEqual([window.lqStress, window.lqParts, waited.includes('DOMContentLoaded')], [undefined, undefined, false]);
+  const measured = [];
+  opened({ build: 'a' }, undefined, new Map(), name => measured.push(name));
+  assert.ok(measured.includes('DOMContentLoaded'), '조건을 주면 전처럼 잰다');
+});
 test('기여도 분해는 준 조건만 숫자와 목록으로 바꿔 넘기고 결과를 앱에 말한다', () => {
   const { window, told } = opened({ scene: 'parts', items: '1,6.flak', view: '탑뷰', each: '1.5', escort: '0', pour: 'dust,flak', shuffle: '9', seed: '2', name: 'a' });
   assert.deepEqual(plain(window.lqParts), { items: ['1', '6.flak'], view: '탑뷰', seed: 9, each: 1.5, escort: false, pour: ['dust', 'flak'] });

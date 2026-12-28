@@ -19,7 +19,6 @@ import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
 import { readBeforeCompile } from './material-mirror.js';
 import { makeFlyover, preparationQueue } from './flyover.js';
-import { sceneCurtain } from './scene-tour.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { measuringHooks } from './map/bench.js';
 import { billboards } from './map/billboards.js';
@@ -134,8 +133,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const seen = { get flying() { return flight.now ?? hover.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);
     const warm = flightTileWarmer({ renderer, world, ground, prepare, signal, gate, mode: riding });
-    const curtain = tiles && sceneCurtain(stage, lifetime), flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding, curtain }, warm);
-    const hover = mapHover({ world, gate, light, boards, marks: { rest: () => marks.rest() }, cameras, curtain });
+    const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding }, warm);
+    const hover = mapHover({ world, gate, light, boards, marks: { rest: () => marks.rest() }, cameras });
     const picture = mapPicture({ renderer, world, stage, cameras, flight, hover, gate, mode: riding, boards, sample, places, reduced, still });
     const { resize } = picture;
     // 가려진 지도가 서기를 기다리는 동안에는 평면도 작업자 여럿이 조각을 나눠 그린다. 첫 화면으로 돌아온 메뉴에서는 기다리는 사람이 없어 하나로 잇는다.

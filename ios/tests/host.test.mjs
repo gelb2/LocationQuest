@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -21,3 +21,12 @@ for (const file of ['ios/host/revive.rs', 'ios/host/validation/options.rs']) {
     } finally { rmSync(folder, { recursive: true }); }
   });
 }
+
+test('웹 화면의 스크롤을 끈 앱은 트랙패드와 마우스의 휠을 받아 페이지에 넘긴다', () => {
+  const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+  const screen = read('host/screen.rs'), native = read('native/Trackpad.mm');
+  assert.match(screen, /setScrollEnabled: false/);
+  assert.match(screen, /class\(c"LQTrackpad"\), attach: page/);
+  assert.match(read('native/project.yml'), /native\/Trackpad\.mm/);
+  for (const kind of ['UIScrollTypeMaskAll', 'UIEventTypeScroll', 'UIEventTypeTransform']) assert.ok(native.includes(kind), kind);
+});

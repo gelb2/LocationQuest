@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { BoxGeometry, BufferAttribute, Group, Mesh, MeshBasicMaterial } from 'three';
+import { BoxGeometry, BufferAttribute, Group, InstancedMesh, Mesh, MeshBasicMaterial } from 'three';
 import { cameraOcclusion } from './world-real/occlusion.js';
 import { battleWork } from './battle/work.js';
 import { bindPiece, clipEach, cutCounts, eachPiece, giveBack, mountPieces, piece, soup, spare, stockPieces } from './battle/cut.js';
@@ -20,17 +20,17 @@ test('절단 조각은 이전 건물의 가림 번호를 새 번호로 덮고 �
   cover.add(original, true, tile, 'old');
   assert.ok(ids.array.every(x => x === 37));
   stockPieces();
-  const mesh = piece(triangle(), material), owners = mesh.geometry.attributes.coverOwner;
+  const mesh = piece(triangle(), material), owners = mesh.geometry.attributes.coverOwner, { start } = mesh.geometry.drawRange;
   cover.add(mesh, true, tile, 'first');
-  const first = owners.array[0];
+  const first = owners.array[start];
   assert.ok(first > 0);
   giveBack(mesh);
   const again = piece(triangle(), material);
   assert.ok(again === mesh);
   cover.add(again, true, tile, 'second');
   assert.equal(again.geometry.attributes.coverOwner, owners);
-  assert.notEqual(owners.array[0], first);
-  assert.ok(owners.array.subarray(0, 3).every(x => x === tile.coverOwners.get('second')));
+  assert.notEqual(owners.array[start], first);
+  assert.ok(owners.array.subarray(start, start + 3).every(x => x === tile.coverOwners.get('second')));
   giveBack(again);
   cover.release(tile);
   cover.dispose();
@@ -54,13 +54,14 @@ test('건물과 교량의 절단 조각은 재사용 중에도 층의 위치와 
   assert.equal(mesh.parent.visible, false);
   assert.deepEqual(mesh.geometry.boundingBox.min.toArray(), [-1, -2, -3]);
   assert.equal(mesh.geometry.drawRange.count, 3603);
-  assert.equal(mesh.geometry.attributes.normal.array[1], 127);
+  const { normal } = mesh.geometry.attributes;
+  assert.equal(normal.array[mesh.geometry.drawRange.start * normal.itemSize + 1], 127);
   giveBack(tier);
   assert.equal(tier.userData.cuts.length, 0);
   const custom = triangle();
   custom.finish = new Float32Array([.1, .2, .3, .4, .5, .6, .7, .8, .9]);
   const special = piece(custom, material);
-  assert.deepEqual(special.geometry.attributes.finish.array.slice(0, 9), custom.finish);
+  assert.deepEqual(special.geometry.attributes.finish.array.slice(special.geometry.drawRange.start * 3, special.geometry.drawRange.start * 3 + 9), custom.finish);
   giveBack(special);
   const count = cutCounts().filter(bin => bin.kind === 'plain').reduce((sum, bin) => sum + bin.size, 0);
   const old = new Group(), next = new Group();
@@ -100,7 +101,7 @@ test('장면에 고정한 균열은 원래 층을 따라가며 고갈 후 이전
   const { wallCracks } = await import('./battle/wall-damage.js');
   const mark = new Mesh(new BoxGeometry(), new MeshBasicMaterial()), root = new Group();
   const house = key => ({ key, tiers: [{ grp: new Group() }] });
-  const first = house('a'), second = house('b'), cracks = wallCracks([mark]);
+  const first = house('a'), second = house('b'), drawn = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 1), cracks = wallCracks([mark], drawn);
   let close;
   cracks.mount(root, { defer: cleanup => { close = cleanup; } });
   first.tiers[0].grp.position.set(3, 4, 5);
@@ -112,7 +113,7 @@ test('장면에 고정한 균열은 원래 층을 따라가며 고갈 후 이전
   cracks.take(second, 0).position.set(0, 0, 0);
   cracks.open(first);
   root.updateMatrixWorld(true);
-  assert.equal(mark.parent, root);
+  assert.equal(drawn.parent, root);
   assert.equal(cracks.counts().overflow, 1);
   assert.deepEqual(mark.matrixWorld.elements.slice(12, 15), [0, 0, 0]);
   close();
@@ -186,7 +187,7 @@ test('강 위 도로교 절단은 투명 접지 그림자를 건너뛰고 원래
   const deck = { id: 'river', source: 'bridges', widthM: 10, deckY: 7, crossesWater: true, holes: [],
     ring: [[0, 0], [10, 0], [10, 35], [0, 35], [0, 0]] };
   const group = new Group(), cut = cutCollector(), material = new MeshBasicMaterial();
-  const mats = { deck: material, bridge: material, footway: material, darkMetal: material };
+  const mats = { deck: material, bridge: material, span: material, footway: material, darkMetal: material };
   const original = Math.random;
   let calls = 0;
   Math.random = () => { calls++; return .28; };
@@ -249,5 +250,5 @@ test('제작기 벽을 자른 조각은 마감 번호와 색의 성분 수를 �
   assert.equal(made.length, 1);
   const { attributes, drawRange } = made[0].geometry;
   assert.equal(attributes.color.itemSize, 3);
-  for (let i = 0; i < drawRange.count; i++) assert.deepEqual([0, 1, 2, 3].map(c => attributes.slot.getComponent(i, c)), [7, .25, .5, 3]);
+  for (let i = 0; i < drawRange.count; i++) assert.deepEqual([0, 1, 2, 3].map(c => attributes.slot.getComponent(drawRange.start + i, c)), [7, .25, .5, 3]);
 });

@@ -6,11 +6,27 @@ import { withSolid } from './cover-split.js';
 import { lastProgram, programHold, programsReady, shaderKind, standIns, unmade, withOwnShadow } from './program-ready.js';
 import { rehearseBridge, rehearseLandmarks, rehearseShadows, rehearseSites, rehearseStreet, rehearseWaterside } from './street-rehearsal.js';
 import { unitLayer } from '../shared/unit-layers.js';
+import { borrowBounds, lookAtMesh } from '../shared/warm-view.js';
+import { withStages } from './stage-paint.js';
 import { warmTurns } from './warm-turns.js';
 
+/** 조각의 땅 재질 넷과 물가의 흙. 물 칸과 물가의 재질은 물이 있는 조각에서만, 먼 칸의 재질과 원에 걸친 칸의 재질은 카메라가 물러날 때만 쓰여 첫 화면에 없을 수 있다. 재질은 조각이 돌려 쓰므로 지우지 않는다. */
+export function rehearseGround({ terrain, terrainSolid, terrainPlain, terrainSolidPlain, wetBank }) {
+  const group = new THREE.Group(), geometry = new THREE.BufferGeometry();
+  for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));
+  geometry.setIndex([0, 1, 2]);
+  group.add(...[terrain, terrainSolid, terrainPlain, terrainSolidPlain].map(material => Object.assign(new THREE.Mesh(geometry, material), { receiveShadow: true })));
+  // 물가의 흙은 젖은 정도(bank-join.js)를 하나 더 읽는다.
+  const bank = geometry.clone().setAttribute('bankMoisture', new THREE.BufferAttribute(new Float32Array(3), 1));
+  group.add(Object.assign(new THREE.Mesh(bank, wetBank), { name: 'Wet banks', receiveShadow: true }));
+  for (const mesh of group.children.slice(2)) mesh.userData.ringed = true;
+  group.visible = false;
+  return { group, dispose() { geometry.dispose(); bank.dispose(); } };
+}
+
 /** 물체를 한 번씩 작게 그려 셰이더를 미리 준비한다. 이미 그린 물체, 아직 만들지 않은 소품의 대역 도형, 준비할 때만 쓰는 그림자 등을 혼자 갖는다.
- * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `land` 는 땅의 재질, `mirror` 는 강 거울, `street(group)` 는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 명소, 그림자용 셰이더, 거리 한 구획의 대역을 장면에 넣는 일이다. `seoul` 이면 N서울타워의 대역도 둔다. */
-export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, land, mirror, kept, street, seoul }) {
+ * `standing` 은 조각이 서 있는지 보는 표(warm-turns.js), `sunLayers` 는 해가 그림자를 만드는 층, `land` 는 맨흙의 재질, `grounds` 는 조각의 땅 재질(materials.js `groundOf`), `mirror` 는 강 거울, `street(group)` 는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 명소, 그림자용 셰이더, 거리 한 구획의 대역을 장면에 넣는 일이다. `seoul` 이면 N서울타워의 대역도 둔다. */
+export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mats, land, grounds, mirror, kept, street, seoul }) {
   const lamp = new THREE.DirectionalLight();
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(1);
@@ -45,7 +61,7 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       mesh.children = noChildren;
       renderer.setRenderTarget(output);
       const run = () => tells ? renderer.compileAsync(mesh, camera, view) : void renderer.compile(mesh, camera, view);
-      return Promise.all([run(), withSolid(mesh, run)]);
+      return Promise.all([run(), withSolid(mesh, run), ...withStages(mesh, run)]);
     } finally {
       renderer.setRenderTarget(before);
       mesh.children = children;
@@ -55,22 +71,27 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
   function draw(mesh, { camera, view, lights }, output) {
     const target = renderer.getRenderTarget(), shadow = renderer.shadowMap, sort = renderer.sortObjects;
     const { render: drawShadow, needsUpdate: shadows } = shadow;
-    const { visible, frustumCulled, geometry: own, children } = mesh, shape = shapes?.of(mesh), geometry = shape ?? own, { start, count } = geometry.drawRange;
+    const { visible, geometry: own, children } = mesh, shape = shapes?.of(mesh), geometry = shape ?? own, { start, count } = geometry.drawRange, few = Math.min(count, 3);
     const instances = mesh.isInstancedMesh ? mesh.count : geometry.instanceCount;
+    let giveBack;
     try {
       lights.push(mesh);
       mesh.children = noChildren;
       mesh.geometry = geometry;
       mesh.visible = true;
-      mesh.frustumCulled = false;
-      geometry.setDrawRange(start, Math.min(count, 3));
+      giveBack = borrowBounds(mesh);
+      geometry.setDrawRange(start, few);
       if (mesh.isInstancedMesh) {
         // 차량과 전투 직전에 만든 묶음은 첫 화면을 갱신할 때까지 표시 수가 0이다. 그래도 하나는 그려야 GPU의 그리기 준비까지 끝난다.
         const reserved = geometry.attributes.position && mesh.instanceMatrix.count;
         mesh.count = shape || reserved || mesh.userData.reserved ? 1 : Math.min(1, instances);
       }
       else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = Math.min(1, instances);
+      const center = lookAtMesh(camera, mesh);
       if (mesh.castShadow && lamp.shadow.camera.layers.test(mesh.layers)) {
+        // 그림자는 등의 카메라로 따로 거른다. 등도 메시 앞에 세운다.
+        lamp.target.matrixWorld.setPosition(center);
+        lamp.matrixWorld.setPosition(center.x, center.y, center.z + 10);
         shadow.render = () => {
           shadow.needsUpdate = true;
           withOwnShadow(mesh, () => drawShadow.call(shadow, [lamp], mesh, camera));
@@ -81,16 +102,19 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       renderer.setRenderTarget(output);
       renderer.render(view, camera);
       shadow.render = () => {};
-      withSolid(mesh, () => renderer.render(view, camera));
+      const again = () => renderer.render(view, camera);
+      withSolid(mesh, again);
+      withStages(mesh, again);
     } finally {
       renderer.setRenderTarget(target);
       renderer.sortObjects = sort;
       shadow.needsUpdate = shadows;
       shadow.render = drawShadow;
-      geometry.setDrawRange(start, count);
+      // 보이는 것만 골라 보내는 메시는 그리면서 구간을 다시 정한다. 그것은 그대로 둔다.
+      if (geometry.drawRange.start === start && geometry.drawRange.count === few) geometry.setDrawRange(start, count);
       if (mesh.isInstancedMesh) mesh.count = instances;
       else if (geometry.isInstancedBufferGeometry) geometry.instanceCount = instances;
-      mesh.frustumCulled = frustumCulled;
+      giveBack?.();
       mesh.visible = visible;
       mesh.children = children;
       mesh.geometry = own;
@@ -129,12 +153,12 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
     },
     /** 전투를 준비한 뒤 엮인 셰이더도 붙든다. */
     keep: camera => held.keep(camera, scene),
-    /** 전투에 나오는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 그림자용 셰이더, 거리 한 구획의 대역을 한 번 만들어 둔다. */
+    /** 전투에 나오는 거리 소품과 다리, 공사장, 터널, 물가, 선로, 땅, 그림자용 셰이더, 거리 한 구획의 대역을 한 번 만들어 둔다. */
     rehearse() {
       if (shapes) return;
       shapes = standIns(stopShapes);
-      for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats), rehearseSites({ land, concrete: mats.bridge, detail: mats.detail }),
-        rehearseWaterside({ mirror, riverbed: mats.riverbed, detail: mats.detail, kept, packed: true }), ...(seoul ? [rehearseLandmarks(mats.detail)] : []), rehearseShadows(), rehearseBlock(mats, { kept, packed: true })]) {
+      for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats, { kept, packed: true }), rehearseSites({ land, concrete: mats.bridge, detail: mats.detail, kept, packed: true }),
+        rehearseWaterside({ mirror, riverbed: mats.riverbed, detail: mats.detail, kept, packed: true }), ...(seoul ? [rehearseLandmarks(mats.detail)] : []), rehearseGround(grounds), rehearseShadows(), rehearseBlock(mats, { kept, packed: true })]) {
         lifetime.defer(dispose);
         street(group);
       }

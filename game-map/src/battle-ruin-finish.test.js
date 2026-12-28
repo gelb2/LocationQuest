@@ -35,7 +35,7 @@ test('마감이 있는 건물의 잔해 벽은 서 있던 벽의 재질·마감�
   assert.ok(found.length);
   for (const { material, geometry: { attributes, drawRange } } of found) {
     assert.equal(material, site.mats.facades[districtPalette.length + window]);
-    for (const [name, value] of Object.entries({ skin, tint, trim })) for (const corner of [0, drawRange.count - 1])
+    for (const [name, value] of Object.entries({ skin, tint, trim })) for (const corner of [drawRange.start, drawRange.start + drawRange.count - 1])
       assert.deepEqual([...attributes[name].array.subarray(corner * 4, corner * 4 + 4)], value, name);
   }
 });
@@ -51,7 +51,9 @@ test('파편은 팔레트 가운데 외벽과 가장 가까운 상아색 스투�
 test('마감이 없는 건물의 잔해는 용도와 연도로 고른 벽돌 그대로다', () => {
   const [wall] = walls(ruined[1]);
   assert.ok(districtPalette[site.mats.facades.indexOf(wall.material)].pattern.match(/brick|tile/));
-  assert.ok(wall.geometry.attributes.tint.array.subarray(0, 4).every(value => value === 0));
+  // 무너진 벽은 한 버퍼를 나눠 쓴다. 이 벽의 구간만 읽는다.
+  const { attributes: { tint }, drawRange: { start, count } } = wall.geometry;
+  assert.ok(count > 0 && tint.array.subarray(start * 4, (start + count) * 4).every(value => value === 0));
   assert.deepEqual([...new Set(pieces(1))], [site.mats.facades.indexOf(wall.material)]);
 });
 
@@ -76,6 +78,6 @@ test('작은 집이 많이 무너져 골조가 한 묶음에 몰려도 넘치지
   delete globalThis.batchAsked;
   const [[, places]] = asked.filter(([kind]) => kind === '자리'), [[, pages]] = asked.filter(([kind]) => kind === '여분');
   const rubble = asked.filter(([kind, , , , cast, , still]) => kind === '묶음' && cast && still);
-  assert.deepEqual(rubble.map(row => row[6]), Array(6).fill(places));
+  assert.deepEqual(rubble.map(row => row[6]), Array(4).fill(places));
   assert.ok(pages * 256 >= places);
 });

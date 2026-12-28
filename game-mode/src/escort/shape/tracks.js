@@ -2,6 +2,7 @@
 // HT-01 의 궤도 두 줄: 옆판, 띠, 바퀴, 흙받이, 궤도판. 시안 원본 references/Gemini/ht_01_molot_3d.html 의 치수를 그대로 쓴다.
 import * as THREE from '../../compat/three.js';
 import { buildContinuousTrackBandGeo, buildFilletedLoop, makeTrackShoeGeo } from '../../tank/hull.js';
+import { boundTrack } from '../../tank/track-bound.js';
 import { appliqueMat, armorMat, darkSteelMat, gunMetalMat, makeBeveledBox, makeSideExtruded, trackBandMatL, trackBandMatR, treadMat } from '../../tank/materials.js';
 
 /** 궤도를 차체에 달고 궤도판의 고리와 자리를 돌려준다. */
@@ -84,7 +85,8 @@ export function escortTracks(chassis) {
 
   // Instanced 3D track shoes for both tracks (1 draw call)
   const shoeMesh = new THREE.InstancedMesh(makeTrackShoeGeo(), treadMat, escortShoes.length);
-  shoeMesh.castShadow = true; shoeMesh.receiveShadow = true; shoeMesh.frustumCulled = false;
+  shoeMesh.castShadow = true; shoeMesh.receiveShadow = true;
+  boundTrack(shoeMesh, [-1, 1].map(side => ({ x: side * 1.62, width: 0.78, path: segs.map(({ a }) => a) })), 0.78);
   chassis.add(shoeMesh);
   for (const { mesh, side, radius } of escortWheels) mesh.userData.wheel = { side, radius };
   return { shoeMesh, shoes: escortShoes, segs, totalLen };

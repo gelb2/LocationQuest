@@ -3,12 +3,15 @@
 // 흰 노랑에서 주황, 검붉음을 거쳐 그을음으로 식는다(포구의 섬광은 붉어지기 전에 사라진다). 열이 없는 것은 흙 줄기다. 버퍼는 로딩 때 만들고 움직임은 버텍스 셰이더가 셈한다.
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
-import { ringBuffer } from './dust.js';
+import { effectRows } from './effect-rows.js';
+import { stageGlsl, stages } from './effect-view.js';
+import { flamePictureGlsl, flameSheet, sheetCellGlsl } from './flame-sheet.js';
+import { seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 
 export const most = 240;
 
-/** 이어 붙는 잡음 한 장: 빨강은 굵은 결, 초록은 잔결. */
+/** 이어 붙는 잡음 한 장: 빨강은 굵은 결, 초록은 잔결이다. 파랑은 두 배 촘촘한 잔결이라, 굵은 결을 읽는 자리에서 잔결까지 한 번에 읽는다. */
 export function noiseMap() {
   const side = 128, data = new Uint8Array(side * side * 4);
   let state = 5381;
@@ -16,18 +19,22 @@ export function noiseMap() {
   const layer = cells => { const grid = Float32Array.from({ length: cells * cells }, random), ease = t => t * t * (3 - 2 * t); return (x, y) => { const u = x * cells, v = y * cells, i = Math.floor(u), j = Math.floor(v), a = ease(u - i), b = ease(v - j), at = (p, q) => grid[q % cells * cells + p % cells]; return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; }; };
   const mix = sizes => { const layers = sizes.map(layer); return (x, y) => layers.reduce((sum, one, i) => sum + one(x, y) / 2 ** i, 0) / layers.reduce((sum, _, i) => sum + 1 / 2 ** i, 0); };
   const coarse = mix([4, 8, 16, 32]), fine = mix([12, 24, 48]);
-  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) { const at = (y * side + x) * 4, sharp = v => 255 * Math.max(0, Math.min(1, (v - .5) * 2.1 + .5)); data[at] = sharp(coarse(x / side, y / side)); data[at + 1] = sharp(fine(x / side, y / side)); data[at + 3] = 255; }
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) { const at = (y * side + x) * 4, sharp = v => 255 * Math.max(0, Math.min(1, (v - .5) * 2.1 + .5)); data[at] = sharp(coarse(x / side, y / side)); data[at + 1] = sharp(fine(x / side, y / side)); data[at + 2] = sharp(fine(x * 2 / side, y * 2 / side)); data[at + 3] = 255; }
   const texture = new T.DataTexture(data, side, side);
   texture.wrapS = texture.wrapT = T.RepeatWrapping; texture.magFilter = T.LinearFilter; texture.minFilter = T.LinearMipmapLinearFilter; texture.generateMipmaps = true; texture.needsUpdate = true;
   return texture;
 }
 
-/** 뻗는 불길의 모양과 색. 스프라이트의 불꽃(sprites.js)도 같은 식을 쓴다. `at` 은 (뿌리 0 → 끝 1, 가운데 0 → 가장자리 ±1). */
+/** 뻗는 불길의 모양과 색. 스프라이트의 불꽃(sprites.js)도 같은 식을 쓴다. `at` 은 (뿌리 0 → 끝 1, 가운데 0 → 가장자리 ±1), `stage` 는 정점이 정한 단계다(effect-view.js).
+ * 덮는 몫을 곱한 색을 준다. 작은 것은 잡음을 한 번만 읽고, 아주 작은 것은 구운 그림을 한 번 읽는다. */
 export const flameGlsl = `uniform sampler2D noise;
+  ${flamePictureGlsl}
   // heat 가 1 보다 크면 포구의 섬광이다: 흰 노랑일 때만 보이고 주황·빨강으로 식기 전에 사라진다.
-  vec4 flame(vec2 at, float seed, float age, float heat, vec3 soot) {
+  vec4 burning(vec2 at, float seed, float age, float heat, vec3 soot, float often) {
     float flash = step(1.01, heat); heat -= flash;
-    float coarse = texture2D(noise, vec2(at.x * .85 - age * 1.6 + seed, at.y * .42 + seed * 3.7)).r, fine = texture2D(noise, vec2(at.x * 1.9 - age * 2.6 + seed * 5.1, at.y * .9 - seed)).g;
+    vec4 wave = texture2D(noise, vec2(at.x * .85 - age * 1.6 + seed, at.y * .42 + seed * 3.7));
+    float coarse = wave.r, fine = wave.b;
+    if (often > 0.) fine = mix(fine, texture2D(noise, vec2(at.x * 1.9 - age * 2.6 + seed * 5.1, at.y * .9 - seed)).g, min(1., often));
     float body = pow(max(at.x, 0.), .42) * pow(max(1. - at.x, 0.), .72) * 1.62;
     // 끝으로 갈수록 결이 깊게 파여 여러 갈래로 갈라진다.
     float edge = body * (.42 + 1.05 * coarse) - abs(at.y + (fine - .5) * .5 * at.x) - smoothstep(.3, 1., at.x) * (1. - fine) * .62 - age * .34;
@@ -41,22 +48,37 @@ export const flameGlsl = `uniform sampler2D noise;
     tone = mix(tone, vec3(2.3, .62, .07), smoothstep(.14, .38, hot));
     tone = mix(tone, vec3(3.3, 1.75, .42), smoothstep(.36, .66, hot));
     tone = mix(tone, vec3(3.9, 3.1, 1.9), smoothstep(.68, .95, hot));
-    return vec4(tone, a);
+    return vec4(tone * a, a);
+  }
+  vec4 flame(vec2 at, float seed, float age, float heat, vec3 soot, vec2 stage, vec2 cell) {
+    // 두 그림을 함께 읽지 않게, 여유 안에서는 불길마다 다른 자리에서 바뀐다.
+    return stage.y <= fract(seed * 91.7) ? flamePicture(at, cell, soot) : burning(at, seed, age, heat, soot, stage.x);
   }`;
 
-export function makeFlames(light, noise) {
+/** 불길 하나가 사라질 때까지 닿는 네모. 옆으로 벌어지거나 뒤로 뭉치는 것까지 뿌리를 둘러싼 공으로 잡고, 떨어져 나가는 거리와 처지는 높이를 더한다. */
+export function flameReach(row, i, box) {
+  const life = row[i + 7], long = row[i + 8], wide = row[i + 9] * 1.3, drop = row[i + 15] * life * life, away = long * .5;
+  const r = Math.hypot(1.01 * Math.max(long + .45 * Math.abs(drop), 2.4 * wide), .5 * wide) + .02;
+  for (let k = 0; k < 3; k++) { const run = row[i + 4 + k] * away; box[k] = row[i + k] + Math.min(0, run) - r; box[k + 3] = row[i + k] + Math.max(0, run) + r; }
+  box[1] -= .55 * Math.max(0, drop); box[4] += .55 * Math.max(0, -drop);
+}
+
+/** `noise` 는 `noiseMap`, `sheet` 는 그것으로 구운 그림이다. */
+export function makeFlames(light, noise, sheet = noise && flameSheet(noise)) {
   const quad = new T.InstancedBufferGeometry();
   quad.setAttribute('position', new T.Float32BufferAttribute([0, -.5, 0, 1, -.5, 0, 1, .5, 0, 0, .5, 0], 3));
   quad.setIndex([0, 1, 2, 0, 2, 3]);
-  const rows = ringBuffer(quad, ['from', 'go', 'look', 'tint'], most);
+  const tall = light.rim?.tall ?? { value: 1 };
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
-    uniforms: { clock: light.clock, day: light.day, noise: { value: noise } },
+    uniforms: { clock: light.clock, day: light.day, noise: { value: noise }, sheet: { value: sheet }, tall, stageEdges: stages.blast.edges },
     // from: 뿌리·태어난 시각, go: 방향·수명, look: 길이·폭·씨앗·열, tint: 그을음이나 흙의 색·무게(끝이 처지는 정도)
-    vertexShader: `uniform float clock; attribute vec4 from, go, look, tint; varying vec2 at; varying vec4 state; varying vec3 soot; varying float far;
+    vertexShader: `uniform float clock, tall; attribute vec4 from, go, look, tint; varying vec2 at, stage, cell; varying vec4 state; varying vec3 soot; varying float far;
+      ${stageGlsl}
+      ${sheetCellGlsl}
       void main() {
         float t = clock - from.w, u = go.w > 0. ? t / go.w : 2.;
-        at = vec2(position.x, position.y * 2.); state = vec4(look.z, u, look.w, 1.); soot = tint.rgb; far = 0.;
+        at = vec2(position.x, position.y * 2.); state = vec4(look.z, u, look.w, 1.); soot = tint.rgb; far = 0.; stage = vec2(-1.); cell = sheetCell(u, look.z, look.w);
         if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
         float grown = 1. - exp(-11. * u), size = look.x * grown / .99999;
         // 뿌리는 잠시 붙어 있다가 앞으로 떨어져 나간다.
@@ -70,22 +92,26 @@ export function makeFlames(light, noise) {
         float wide = look.y * (.55 + .75 * grown) * (1. - .5 * end), reach = max(seen, wide * 2.4);
         vec4 eye = mix(a, b, position.x);
         eye.xy = a.xy + way * reach * (position.x * 1.04 - .03) + vec2(-way.y, way.x) * position.y * wide;
-        far = -eye.z;
+        // 다 자랐을 때 화면에서 차지하는 길이로 단계를 정한다. 시선 쪽으로 뻗는 것은 짧게 보인다.
+        far = -eye.z; stage = stageAt(max(look.x * length((viewMatrix * vec4(go.xyz, 0.)).xy), look.y * 3.12 * (1. - .5 * end)), a.xyz);
         gl_Position = projectionMatrix * eye;
         eye.z = min(eye.z + min(wide, 3.), -1.); // 벽이나 땅에 잘려 곧은 선이 생기지 않게 앞으로 당긴다
         vec4 ahead = projectionMatrix * eye;
         gl_Position.z = ahead.z / ahead.w * gl_Position.w;
       }`,
-    fragmentShader: `uniform float day; varying vec2 at; varying vec4 state; varying vec3 soot; varying float far;
+    fragmentShader: `uniform float day; varying vec2 at, stage, cell; varying vec4 state; varying vec3 soot; varying float far;
       ${flameGlsl}
       void main() {
-        vec4 fire = flame(at, state.x, state.y, state.z, soot * day);
-        float a = fire.a * smoothstep(2.5, 9., far);
-        if (a < .01) discard;
-        gl_FragColor = vec4(fire.rgb * a, a);
+        vec4 fire = flame(at, state.x, state.y, state.z, soot * day, stage, cell) * smoothstep(2.5, 9., far);
+        if (fire.a < .01) discard;
+        gl_FragColor = fire;
       }`,
   }));
-  mesh.name = 'Battle flames'; mesh.renderOrder = 3; mesh.frustumCulled = false; mesh.visible = false; mesh.layers.set(unitLayer);
+  mesh.name = 'Battle flames'; mesh.renderOrder = 3; mesh.visible = false; mesh.layers.set(unitLayer); seeRim(mesh, () => tall);
+  // 건카메라는 본 화면 밖의 불길도 그린다. 같은 버퍼를 끝까지 읽는다.
+  const sight = new T.Mesh(new T.InstancedBufferGeometry().copy(quad), mesh.material);
+  sight.name = 'Battle flames'; sight.renderOrder = 3; sight.layers = mesh.layers;
+  const rows = effectRows(mesh, most, flameReach, stages.blast.end, { sight });
 
   const r = Math.random, spread = n => (r() - .5) * n, clock = light.clock;
   const d = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(), skyward = new T.Vector3(0, 1, 0);
@@ -191,5 +217,5 @@ export function makeFlames(light, noise) {
     many(10, () => { const a = r() * 6.283, v = (1 + r() * 3) * s; field.puff(x + Math.cos(a) * s, y + r(), z + Math.sin(a) * s, Math.cos(a) * v, (2.4 + r() * 5) * s, Math.sin(a) * v, 1.2 * s, (4.2 + r() * 3.6) * s, 2 + r() * 2, .66, r() < .7 ? .06 + r() * .05 : .16, false, .06 + r() * .16); });
     spark(skyward, 1.3, 20, 22);
   };
-  return { mesh, update(now) { rows.send(); mesh.visible = rows.alive(now); } };
+  return { mesh, sight, sheet, rows, look() { rows.look(clock.value); }, rehearse: rows.rehearse };
 }

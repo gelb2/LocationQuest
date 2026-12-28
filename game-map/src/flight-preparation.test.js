@@ -167,7 +167,7 @@ test('한 조각을 닫아도 공용 건물과 나무 재질은 남고, 계절 �
     shareTwin(local, another);
     group.add(new Mesh(wall, library.material), new Mesh(wall, [local, another]), new Mesh(wall, facade));
     if (!last) group.add(new Mesh(wall, variant));
-    const own = [far, far.geometry, far.material, far.customDepthMaterial, local, another, wall, image].map(track);
+    const own = [far.geometry, far.material, far.customDepthMaterial, local, another, wall, image].map(track);
     return { group, trees, own };
   }
   const a = open(false), b = open(true);

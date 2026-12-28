@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
 import { flightTiles, makeFlyover } from './world-real/flyover.js';
 import { landingFocus, landingKeeper, landingSpots } from './world-real/landing-spots.js';
-import { sceneSeconds } from './world-real/scene-tour.js';
+import { pace } from './world-real/scene-tour.js';
 
 const [east, north] = epsg5186(126.986, 37.525), size = 960;
 const grid = { size, west: east - 20 * size, north: north + 20 * size }, tiles = {};
@@ -21,10 +21,10 @@ test('내려앉을 자리는 첫 화면의 조각 넷만으로 탐색을 열 수
   }
 });
 
-test('내려앉을 자리는 어느 구도에서 눌러도 로딩에서 지은 네 조각 위다', () => {
+test('내려앉을 자리는 날던 중 어디서 눌러도 로딩에서 지은 네 조각 위다', () => {
   const flight = makeFlyover(frame), ids = flightTiles(flight, frame), keeper = landingKeeper(landingSpots(frame, ids, 820), id => ids.includes(id)), first = keeper.aim(landingFocus(flight, frame, index));
   assert.ok(first.ids.every(id => ids.includes(id)));
-  for (let t = 0; t < flight.count * sceneSeconds; t += 5) {
+  for (let t = 0; t < flight.path.length / pace; t += 5) {
     flight.at(t);
     assert.ok(keeper.aim(landingFocus(flight, frame, index)).ids.every(id => ids.includes(id)), t + '초');
   }

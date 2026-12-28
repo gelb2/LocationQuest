@@ -3,6 +3,8 @@
 // 1) 비행기가 끄는 현수막과 줄: 지나온 길을 따라 휘고, 뒤로 갈수록 커지는 물결이 앞에서 뒤로 흐른다.
 // 2) 건물 외벽·광장 바닥·애드벌룬의 천: 자리마다 적은 높이 아홉 개를 따라 휘고, 묶인 가장자리는 두고 가운데가 일렁인다.
 import * as THREE from 'three';
+import { coveredByBuildings } from '../shared/building-cover.js';
+import { ofMainEye } from '../world-real/stage-pick.js';
 import { inSun, pictureUniforms, readPicture } from './art.js';
 import { sagOf, tow } from './flight.js';
 
@@ -57,8 +59,16 @@ export function towedBanner({ sheets, size: [length, height], emissive = .25 }) 
   };
   const banner = new THREE.Mesh(cloth, paint), line = new THREE.LineSegments(rope, cord), group = new THREE.Group();
   banner.name = 'Sky ad banner'; line.name = 'Sky ad tow line';
-  for (const object of [banner, line]) { object.frustumCulled = false; object.matrixAutoUpdate = false; group.add(object); }
+  for (const object of [banner, line]) { object.matrixAutoUpdate = false; group.add(object); }
+  // 꼭짓점은 셰이더가 길의 점을 따라 놓는다. 두 메시가 그 길을 담은 구 하나를 함께 쓴다.
+  const room = new THREE.Box3(), spot = new THREE.Vector3(), ball = cloth.boundingSphere = rope.boundingSphere = new THREE.Sphere();
   group.visible = false;
+  // 건물에 가린 현수막은 본 화면에서만 빼고, 물에 비친 그림에는 남긴다(sky-stages.js 의 기체와 같다).
+  let hidden = false;
+  for (const mesh of [banner, line]) {
+    const inView = mesh.intersectsFrustum;
+    mesh.intersectsFrustum = frustum => !(hidden && ofMainEye(frustum)) && inView.call(mesh, frustum);
+  }
   return {
     group, uniforms, number: uniforms.adNumber,
     /** 지나온 길의 점을 적는다. `tail`: 기체 가운데에서 꼬리까지(m). */
@@ -67,7 +77,16 @@ export function towedBanner({ sheets, size: [length, height], emissive = .25 }) 
       for (let i = 0; i < pathPoints; i++) flight.behind(tail + i * step, value, i * 3);
       uniforms.towShape.value.w = sagOf(flight.spec);
       uniforms.towAir.value.x = seconds; uniforms.towAir.value.y = flight.spec.speed;
+      room.makeEmpty();
+      for (let i = 0; i < pathPoints; i++) room.expandByPoint(spot.fromArray(value, i * 3));
+      // 줄은 끝에서 가장 많이 처지고, 물결은 옆으로 속도의 0.0207배(1.65 × 0.0125)까지 흔들린다.
+      const wave = flight.spec.speed * .021;
+      room.min.set(room.min.x - wave, room.min.y - tow.line * uniforms.towShape.value.w - height / 2, room.min.z - wave);
+      room.max.set(room.max.x + wave, room.max.y + height / 2, room.max.z + wave);
+      room.getBoundingSphere(ball);
     },
+    /** 이 장의 카메라에서 현수막과 줄이 건물에 가렸는지 잰다. `lay` 다음에 부른다. `speed` 는 m/초다. */
+    look(camera, speed) { const { min, max } = room; hidden = coveredByBuildings(camera, min.x, min.y, min.z, max.x, max.y, max.z, speed); },
     /** 물결을 뺀 현수막의 앞 끝과 뒤 끝 가운데 [x, y, z, x, y, z]. 노출 판정이 쓴다. */
     ends(flight, tail, out) {
       flight.behind(tail + tow.line, out, 0);

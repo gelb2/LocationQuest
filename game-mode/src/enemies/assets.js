@@ -1,6 +1,7 @@
 import { fitted } from '../../../game-map/src/pictures/fitted.js';
 import { sizes, touch } from '../../../game-map/src/world-real/picture-size.js';
 import * as THREE from '../compat/three.js';
+import { fcsLine } from './fcs-line.js';
 import { flyingTurret } from './wrecks.js';
 export { crushedWrecks, wreckInventory, releaseWrecks } from './wrecks.js';
 import { late } from '../late.js';
@@ -140,11 +141,14 @@ const instanced = mat => twins.get(mat);
 const charredSets = new Map([wreckMatLight, wreckMatHeavy, wreckMatAir].map(m =>
   [m, [[wreckMatDark, m], [instanced(wreckMatDark), instanced(m)]]]));
 const charred = (hull, many) => charredSets.get(hull)[many ? 1 : 0];
+const hullOf = kind => kind === 'heavy' ? wreckMatHeavy : kind === 'air' ? wreckMatAir : wreckMatLight;
+/** 이 종류의 잔해가 쓰는 [어두운 강철, 그을린 장갑]. 지도가 같은 기종의 잔해를 한 번에 그릴 때 쓴다. */
+export const charredPair = kind => charred(hullOf(kind), false);
 /** 잔해가 될 때 어두운 강철이 되는 부품의 재질. */
 export const charsDark = m => Boolean(m.userData.dark);
 
 export function applyScorchedWreckMaterials(enemy) {
-  const hullMat = enemy.kind === 'heavy' ? wreckMatHeavy : (enemy.kind === 'air' ? wreckMatAir : wreckMatLight);
+  const hullMat = hullOf(enemy.kind);
   enemy.root.traverse(o => {
     if (o.userData && o.userData.isBlurDisk) { o.visible = false; return; }
     if (o.userData.shadowOnly) return;
@@ -206,12 +210,8 @@ Object.defineProperty(late, 'mainTarget', { get: () => mainTarget, set: v => { m
 export const FCS_SPECS = Object.fromEntries(Object.values(WEAPON_CATALOG).filter(w => w.mountType !== 'pod').map(w =>
   [w.id, { minRange: w.minRangeM, maxRange: w.maxRangeM, prefer: w.prefer, color: w.color, slewDeg: w.slewDeg, cd: w.fireIntervalS, indirect: w.indirect }]));
 
-function makeFcsLine(colorHex) {
-  const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-  const mat = new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.62 });
-  const line = new THREE.Line(geo, mat);
-  line.visible = false;
-  line.frustumCulled = false;
+function makeFcsLine(color) {
+  const line = fcsLine(color);
   fcsLinesGroup.add(line);
   return line;
 }

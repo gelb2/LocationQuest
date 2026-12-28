@@ -233,9 +233,9 @@ export function* plainPierSteps(deck, air, blocked) {
 
 export const assembleBridgeSupports = (...args) => drain(supportSteps(...args));
 
-export function* supportSteps(group, data, ground, paths, { bridge: material }) {
+export function* supportSteps(group, data, ground, paths, { bridge, span: material = bridge }) {
   const street = areaIndex(data.street.roadSurfaces);
-  const { water } = data.surface, walls = new GeometryBatch(), columns = [], caps = [], piers = [], sites = bridgeSites(data);
+  const { water } = data.surface, walls = new GeometryBatch(), posts = [], piers = [], sites = bridgeSites(data);
   const pathAt = areaIndex(paths), waterAt = areaIndex(water);
   const onPath = point => Boolean(pathAt(...point));
   const inWater = point => Boolean(waterAt(...point));
@@ -255,9 +255,11 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
   const stand = (deck, rows) => {
     const top = deck.deckY - deckThickness;
     for (const row of rows) {
-      for (const [x, z] of row) columns.push([x, Math.min(ground(x, z), waterAt(x, z) || deck.crossesWater && !row.slim ? data.elevation.waterY : Infinity) - 1.5, z, top, row.slim ? .55 : 1]);
-      caps.push([row[0], row.at(-1), top, row.slim ? .5 : 1]);
-      piers.push({ at: row, r: .62 * (row.slim ? .55 : 1), top });   // 전투가 미는 자리(battle/pier-stand.js)
+      // 같은 다리가 자료에 두세 번 들어 있으면 겹쳐 선 기둥의 주인도 같다.
+      const own = 'pier ' + row[0].map(Math.round);
+      for (const [x, z] of row) posts.push(columnAt(own, x, Math.min(ground(x, z), waterAt(x, z) || deck.crossesWater && !row.slim ? data.elevation.waterY : Infinity) - 1.5, z, top, row.slim ? .55 : 1));
+      posts.push(capAt(own, row[0], row.at(-1), top, row.slim ? .5 : 1));
+      piers.push({ at: row, r: .62 * (row.slim ? .55 : 1), top, own });   // 전투가 미는 자리(battle/pier-stand.js)
     }
   };
   for (const deck of data.mobility.bridges.filter(item => item.role === 'official_deck_outline' || long(item))) {
@@ -285,35 +287,49 @@ export function* supportSteps(group, data, ground, paths, { bridge: material }) 
   yield;
   const mesh = addBatch(group, walls, material, { cast: true });
   if (mesh) mesh.name = 'Bridge abutments';
-  const helper = new THREE.Object3D();
-  /** 긴 다리의 기둥은 240m 칸마다 묶음을 나눠 시야 밖의 칸을 그리지 않는다. */
-  function instances(geometry, rows, place, spot, name) {
-    const cells = new Map();
-    for (const row of rows) { const [x, z] = spot(row), key = Math.floor(x / 240) + ',' + Math.floor(z / 240); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(row); }
-    for (const own of cells.values()) standRow(geometry, own, place, name);
-  }
-  function standRow(geometry, rows, place, name) {
-    const batch = new THREE.InstancedMesh(geometry, material, rows.length);
-    rows.forEach((row, index) => {
-      helper.rotation.set(0, 0, 0);
-      place(row);
-      helper.updateMatrix();
-      batch.setMatrixAt(index, helper.matrix);
-    });
-    batch.name = name;
-    batch.castShadow = batch.receiveShadow = true;
-    if (ownership.on) batch.userData.support = true;
-    group.add(batch);
-  }
-  if (!columns.length) return;
+  if (!posts.length) return;
   group.userData.piers = piers;
-  instances(new THREE.CylinderGeometry(.62, .62, 1, 14), columns, ([x, low, z, top, thick]) => {
-    helper.position.set(x, (low + top) / 2, z);
-    helper.scale.set(thick, top - low, thick);
-  }, ([x, , z]) => [x, z], 'Bridge columns');
-  instances(new THREE.BoxGeometry(1, 1, 1), caps, ([[ax, az], [bx, bz], top, thick]) => {
-    helper.position.set((ax + bx) / 2, top - .4 * thick, (az + bz) / 2);
-    helper.rotation.y = -Math.atan2(bz - az, bx - ax);
-    helper.scale.set(Math.hypot(bx - ax, bz - az) + 2 * thick, .8 * thick, 1.5 * thick);
-  }, ([[ax, az], [bx, bz]]) => [(ax + bx) / 2, (az + bz) / 2], 'Bridge caps');
+  yield* postSteps(group, posts, material);
+}
+
+const column = new THREE.CylinderGeometry(.62, .62, 1, 14), cap = new THREE.BoxGeometry(1, 1, 1), helper = new THREE.Object3D();
+const placed = (geometry, owner, place) => { helper.rotation.set(0, 0, 0); place(helper); helper.updateMatrix(); return { geometry, owner, matrix: helper.matrix.clone() }; };
+const columnAt = (owner, x, low, z, top, thick) => placed(column, owner, each => { each.position.set(x, (low + top) / 2, z); each.scale.set(thick, top - low, thick); });
+const capAt = (owner, [ax, az], [bx, bz], top, thick) => placed(cap, owner, each => {
+  each.position.set((ax + bx) / 2, top - .4 * thick, (az + bz) / 2);
+  each.rotation.y = -Math.atan2(bz - az, bx - ax);
+  each.scale.set(Math.hypot(bx - ax, bz - az) + 2 * thick, .8 * thick, 1.5 * thick);
+});
+
+/** 조각의 기둥과 머리보를 한 메시에 적는다. 드로우콜은 하나이고, 단계와 화면 밖, 가림은 칸마다 고른다(part-spans.js). 전투는 교각의 제 구간을 지운다(battle/pier-stand.js). */
+function* postSteps(group, posts, material) {
+  const room = posts.reduce((sum, { geometry }) => sum + geometry.attributes.position.count, 0), corners = posts.reduce((sum, { geometry }) => sum + geometry.index.count, 0);
+  const position = new Float32Array(room * 3), normal = new Int8Array(room * 4), uv = new Float32Array(room * 2), index = new (room > 65535 ? Uint32Array : Uint16Array)(corners), owners = [], at = new THREE.Vector3(), turn = new THREE.Matrix3();
+  let vertex = 0, corner = 0;
+  for (const [number, { geometry: { attributes, index: order }, owner, matrix }] of posts.entries()) {
+    const { count } = attributes.position;
+    turn.getNormalMatrix(matrix);
+    for (let i = 0; i < count; i++) {
+      at.fromBufferAttribute(attributes.position, i).applyMatrix4(matrix).toArray(position, (vertex + i) * 3);
+      at.fromBufferAttribute(attributes.normal, i).applyMatrix3(turn).normalize();
+      normal[(vertex + i) * 4] = Math.round(at.x * 127); normal[(vertex + i) * 4 + 1] = Math.round(at.y * 127); normal[(vertex + i) * 4 + 2] = Math.round(at.z * 127);
+    }
+    uv.set(attributes.uv.array, vertex * 2);
+    for (let i = 0; i < order.count; i++) index[corner++] = vertex + order.array[i];
+    if (owners.at(-1)?.[0] === owner) owners.at(-1)[2] += count; else owners.push([owner, vertex, count]);
+    vertex += count;
+    if (number % 40 === 39) yield;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 4, true));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  if (ownership.on) geometry.userData.owners = owners;
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.name = 'Bridge columns';
+  mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
 }

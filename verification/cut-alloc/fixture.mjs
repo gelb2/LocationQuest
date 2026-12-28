@@ -52,6 +52,8 @@ export function realBuildings(tile) {
 
 /** `extra` 는 지도가 전투에 주는 것(옥상 물건, 벽에 달린 것, 가림 번호)을 더하거나 바꾼다. `walls` 는 외벽 재질의 수다. */
 export async function battle(extra, walls = 16) {
+  // 금을 그리는 묶음의 대역. 기록에는 three.js 물체의 번호와 난수의 차례가 들어 있어 물체를 더 만들지 않는다.
+  const cracks = { instanceMatrix: new T.InstancedBufferAttribute(new Float32Array(64 * 16), 16), userData: {}, removeFromParent() {} };
   const { field } = await import(url(stubs.get(game + 'field/hook.js')));
   const scene = await import(url(stubs.get(game + 'world/buildings.js')));
   const { gap, wireGround } = await module('battle/ground.js');
@@ -60,7 +62,11 @@ export async function battle(extra, walls = 16) {
   const { wallCracks } = await module('battle/wall-damage.js');
 
   const materials = new Map(), material = name => { if (!materials.has(name)) { const m = new T.MeshStandardMaterial(); m.name = name; materials.set(name, m); } return materials.get(name); };
-  const facades = Array.from({ length: walls }, (_, i) => material('facade' + i));
+  // 외벽은 게임처럼 멀어진 단계의 셰이더를 갖는다.
+  const { staged } = await module('world-real/stage-paint.js');
+  const facades = Array.from({ length: walls }, (_, i) => staged(material('facade' + i), 'wall', () => {}));
+  // 기초의 재질은 기록을 적은 뒤에 생겼다. three.js 물체의 번호가 난수를 쓰므로, 무너질 때 처음 만들면 난수의 차례가 밀린다.
+  material('foundation');
   const mats = new Proxy({ facades }, { get: (target, key) => target[key] ?? (typeof key === 'string' ? material(key) : undefined) });
 
   const effects = createHash('sha256');
@@ -73,7 +79,7 @@ export async function battle(extra, walls = 16) {
     land: () => 0, gap, shade() {}, layer() {}, onCollapse() {}, shock() {},
     puff: (...a) => { puffs++; feed('p', ...a); }, grain: (...a) => { grains++; feed('g', ...a); },
     crack(b, x, y, z, nx, nz, size) { feed('c', x, y, z, nx, nz, size); },
-    wallCracks: wallCracks(Array.from({ length: 64 }, () => new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial()))),
+    wallCracks: wallCracks(Array.from({ length: 64 }, () => new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial())), cracks),
     tiles: new Map(),
   });
   const world = { mats, inDrawReach: () => true, ground: () => 0, props: { drop() {} }, again() {}, ...extra };
@@ -99,20 +105,20 @@ export async function battle(extra, walls = 16) {
     for (const shell of scene.rubbleGroup.children) {
       const mesh = shell.children[0];
       if (!mesh?.geometry.userData.cutSlot) continue;
-      const { geometry } = mesh, { count } = geometry.drawRange;
+      const { geometry } = mesh, { start, count } = geometry.drawRange;
       if (!count || !Number.isFinite(count) || !mesh.visible) continue;
       shell.updateMatrixWorld();
       if (!shell.visible) continue;
       // 조각의 원점은 버퍼 값에 더해 세계 좌표로 본다. 토막마다 원점이 같아 값이 갈리지 않는다.
       const head = [geometry.userData.kind, mesh.material?.name, mesh.position.toArray(), ...shell.matrix.elements].join();
       // 마감 값(skin·tint·trim)은 설정이 있는 건물의 벽만 싣는다. 비어 있으면 견주지 않는다.
-      const bare = geometry.userData.kind === 'wall' && !geometry.attributes.tint.array[0], finish = new Set(['skin', 'tint', 'trim']);
-      const attributes = Object.entries(geometry.attributes).filter(([name]) => name !== 'coverOwner' && !(bare && finish.has(name)));
+      const bare = geometry.userData.kind === 'wall' && !geometry.attributes.tint.array[start * 4], finish = new Set(['skin', 'tint', 'trim']);
+      const attributes = Object.entries(geometry.attributes).filter(([name]) => name !== 'coverOwner' && name !== 'pieceSlot' && !(bare && finish.has(name)));
       let seed = 2166136261;
       for (const char of head) seed = Math.imul(seed ^ char.charCodeAt(0), 16777619);
       for (let first = 0; first < count; first += 3) {
         let x = seed, y = seed ^ 0x5bd1e995;
-        for (const [, { array, itemSize }] of attributes) for (let i = first * itemSize; i < (first + 3) * itemSize; i++) {
+        for (const [, { array, itemSize }] of attributes) for (let i = (start + first) * itemSize; i < (start + first + 3) * itemSize; i++) {
           float[0] = array[i];
           x = Math.imul(x ^ bits[0], 16777619); y = Math.imul(y + bits[0], 2246822519);
         }

@@ -5,6 +5,9 @@ import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { concrete, hueOf, powder } from './crumble-dust.js';
 import { clearedKey } from './ground.js';
+import { addBox, emptyBox } from './shadow-patch.js';
+
+const gone = new Float64Array(6);
 
 const settleFor = 2;    // 무너진 뒤 이만큼은 잔해가 그대로 남는다(초)
 const nearby = [];
@@ -36,17 +39,19 @@ export function grind() {
 }
 /** 들쭉날쭉 남은 벽에서 궤도에 닿은 칸 하나를 떼어 낸다. */
 function bite(b, wall) {
-  const at = wall.geometry.attributes.position, { array } = at, { count } = wall.geometry.drawRange;
+  const at = wall.geometry.attributes.position, { array } = at, { start = 0, count } = wall.geometry.drawRange;
   for (let i = 0; i < count; i += 6) {
-    const k = i * 3;
+    const k = (start + i) * 3;
     if (array[k + 1] === -1e4) continue;
     let x = 0, y = -Infinity, z = 0;
     for (let c = 0; c < 6; c++) { x += array[k + c * 3] / 6; y = Math.max(y, array[k + c * 3 + 1]); z += array[k + c * 3 + 2] / 6; }
     if (!under(x + b.x, z + b.z, .5)) continue;
+    emptyBox(gone);
+    for (let c = 0; c < 6; c++) { const px = array[k + c * 3] + b.x, py = array[k + c * 3 + 1] + b.baseY, pz = array[k + c * 3 + 2] + b.z; addBox(gone, px, py, pz, px, py, pz); }
     for (let c = 0; c < 6; c++) { array[k + c * 3] = array[k]; array[k + c * 3 + 1] = -1e4; array[k + c * 3 + 2] = array[k + 2]; }
     at.addUpdateRange(k, 18); at.needsUpdate = true;
     powder(x + b.x, b.baseY + Math.max(.3, y * .5), z + b.z, 1.6, hueOf(b));
-    field.shade();
+    field.shade(gone);
     return true;
   }
   return false;

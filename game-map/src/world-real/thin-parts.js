@@ -2,7 +2,7 @@
 import { AddEquation, CustomBlending, DataUtils, OneFactor, OneMinusSrcAlphaFactor, SrcAlphaFactor } from 'three';
 import { patchMaterial } from './lod.js';
 
-/** 그림 세로의 화소 수를 2로 나눈 값의 역수. 그림 크기를 정할 때 함께 적는다. */
+/** 그림 세로의 화소 수를 2로 나눈 값의 역수. 그림 크기를 정할 때와 한 장의 시작에 적는다(film.js, part-spans.js). */
 export const pixelStep = { value: 0 };
 export const measurePixels = height => { pixelStep.value = 2 / Math.max(1, height); };
 

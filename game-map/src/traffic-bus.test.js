@@ -92,12 +92,12 @@ test('전투는 버스를 준비된 차종으로 받고, 이웃한 번호의 두
 });
 
 test('버스 모형: 길이 11.6m, 폭 2.5m, 높이 3.3m 안이고 삼각형은 900개 안이다', () => {
-  for (const simple of [false, true]) {
-    const model = busModel(simple), size = new THREE.Vector3();
+  {
+    const model = busModel(), size = new THREE.Vector3();
     model.computeBoundingBox(); model.boundingBox.getSize(size);
     assert.ok(Math.abs(size.x - 11.6) < .1 && size.y < 3.4 && size.y > 3 && size.z < 3.1, size.toArray().join());
     const count = model.attributes.position.count / 3;
-    assert.ok(count < (simple ? 260 : 900), String(count));
+    assert.ok(count < 900, String(count));
     assert.deepEqual(Object.keys(model.attributes).sort(), ['color', 'normal', 'paint', 'position']);
   }
 });

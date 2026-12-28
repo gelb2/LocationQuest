@@ -4,9 +4,14 @@ import * as THREE from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { batches, scene } from './scene.js';
 import { field } from '../../../game-mode/src/field/hook.js';
+import { shelfView } from './shelf-view.js';
 
-export function streetShelf(lifetime) {
+/** `boxes` 는 먼 것을 그리는 지도의 상자 묶음이다. */
+export function streetShelf(lifetime, boxes) {
   const models = new Map(), laid = new Set(), slots = new Map(), roots = [], materials = new Set(), geometries = new Set(), matrix = new THREE.Matrix4();
+  const view = shelfView(laid, boxes);
+  let clock = 0;
+  lifetime.defer(view.close);
 
   // 조각이 사라져도 파괴 모형은 전투가 소유한다. 중간 반납은 등록을 유지하고 가린다.
   function discard(slot) {
@@ -18,6 +23,7 @@ export function streetShelf(lifetime) {
     slot.mesh.visible = false;
     slot.shelf = undefined;
     laid.delete(slot);
+    view.moved();
   }
   lifetime.defer(() => {
     for (const mesh of roots) scene.remove(mesh);
@@ -26,17 +32,20 @@ export function streetShelf(lifetime) {
     models.clear(); slots.clear(); roots.length = 0; materials.clear(); geometries.clear();
     laid.clear();
   });
-  function stock(key, geometry, material, size, tint) {
+  /** `kind` 는 조건표의 줄(fallenLamp, crushedCar), `far` 는 멀리서 대신 서는 상자들이다. 상자를 주지 않으면 모형의 단계에서 사라진다. */
+  function stock(key, geometry, material, size, tint, kind, far) {
     geometries.add(geometry); materials.add(material);
     if (models.has(key)) throw new Error('거리 파괴 모형 중복 ' + key);
     if (scene.batching) batches.reserve(geometry, material, size, true, tint);
-    const model = { geometry, material };
+    if (!geometry.boundingSphere) geometry.computeBoundingSphere();
+    const model = { geometry, material, kind, far, ball: geometry.boundingSphere.clone() };
     model.pool = new ReusePool(size, () => {
       const mesh = new THREE.Mesh(geometry, material);
       mesh.visible = false;
       mesh.castShadow = true;
       if (tint) mesh.userData.color = [1, 1, 1];
-      const slot = { model, mesh, from: new THREE.Quaternion(), group: null, shelf: undefined };
+      // `shelf` 는 가린 조각의 번호, `close` 는 모형으로 그릴 거리인지다.
+      const slot = { model, mesh, from: new THREE.Quaternion(), group: null, shelf: undefined, close: true, placed: new Float32Array(16), at: new THREE.Vector3(), radius: 0, reveal() { mesh.visible = slot.shelf === undefined && slot.close; } };
       roots.push(mesh);
       scene.add(mesh);
       slots.set(mesh, slot);
@@ -54,8 +63,9 @@ export function streetShelf(lifetime) {
     matrix.fromArray(at).decompose(mesh.position, mesh.quaternion, mesh.scale);
     mesh.position.x += ox; mesh.position.z += oz;
     if (color) for (let i = 0; i < 3; i++) mesh.userData.color[i] = color[i];
-    mesh.visible = true;
+    slot.close = mesh.visible = true;
     laid.add(slot);
+    view.fresh(slot);
     return slot;
   }
 
@@ -80,15 +90,21 @@ export function streetShelf(lifetime) {
     /** 닫힌 조각 위의 것을 가린다. */
     shut(id, frame) {
       for (const slot of laid) {
-        const { mesh } = slot;
-        if (mesh.visible && frame.at(mesh.position.x, mesh.position.z) === id) { slot.shelf = id; mesh.visible = false; }
+        const { mesh: { position: { x, z } } } = slot;
+        if (slot.shelf === undefined && frame.at(x, z) === id) { slot.shelf = id; slot.reveal(); }
       }
+      view.moved();
     },
-    open(id) { for (const slot of laid) if (slot.shelf === id) { slot.shelf = undefined; slot.mesh.visible = true; } },
+    open(id) { for (const slot of laid) if (slot.shelf === id) { slot.shelf = undefined; slot.reveal(); } view.moved(); },
+    tick(dt) { clock += dt; },
+    /** 거리의 단계를 고른다. 전투 묶음을 적기 전에 부른다. */
+    show(camera, scale) { view.show(camera, clock, scale); },
+    hide: view.hide,
     reset() {
       for (const slot of laid) { slot.mesh.visible = false; slot.shelf = undefined; }
       for (const model of models.values()) model.pool.clear();
       laid.clear();
+      view.moved();
     },
     counts(result) { for (const [key, model] of models) result[key] = model.pool.counts(); },
   };

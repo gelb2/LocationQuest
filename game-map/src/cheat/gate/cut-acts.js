@@ -9,13 +9,16 @@ import { everyDiscard, twinOf } from './twins.js';
 /** terrain-shader.js 에서 평면도 밖의 화소를 버리는 줄. */
 const planEdge = 'if (any(lessThan(farUv, -spill)) || any(greaterThan(farUv, 1. + spill))) discard;';
 const all = text => text.replace(everyDiscard, '');
+/** 마른 칸의 땅(terrainSolid)에 물 자리를 버리는 줄을 되돌려 놓는다. 물 칸처럼 이미 그 줄이 있는 재질은 그대로다. */
+const wetSpot = 'if (layer.r > .68 && terrainHeight > .02) discard;', dryMark = 'float paved = yard.r;';
+const wetAgain = text => text.includes(wetSpot) ? text : text.replace(dryMark, dryMark + '\n        ' + wetSpot);
 /** 일마다 [재질의 무리, 셰이더 글을 고치는 법]. 고치는 법이 없는 둘은 게임이 만들어 둔 쌍둥이(cover-split.js)를 쓴다. */
 export const cuts = {
-  cutEdge: ['ground', text => text.replace(planEdge, '')], cutBoth: ['ground', all], cutBank: ['bank', all],
-  cutConcrete: ['concrete'], cutWalls: ['walls'], cutWater: ['water', all], cutFar: ['far', all], cutRidge: ['ridge', all],
+  cutEdge: ['ground', text => text.replace(planEdge, '')], cutBoth: ['ground', all], cutOld: ['ground', wetAgain], cutBank: ['bank', all],
+  cutConcrete: ['concrete'], cutWalls: ['walls'], cutWater: ['water', all], cutFar: ['far', all],
 };
 const names = Object.keys(cuts), namesOf = Map.groupBy(names, name => cuts[name][0]);
-const byKey = [['gyeongan-ground-surface', 'ground'], ['gyeongan-bank-surface', 'bank'], ['far-ground', 'far'], ['far-bridge', 'far'], ['far-ridge', 'ridge']];
+const byKey = [['gyeongan-ground-surface', 'ground'], ['gyeongan-bank-surface', 'bank'], ['far-ground', 'far'], ['far-bridge', 'far']];
 const byName = new Map([['GyeonganSurveyWater', 'water'], ['Far Han River', 'far']]);
 /** 가림 점묘가 붙었지만 게임이 쌍둥이로 바꾸지 않는 메시. 다리와 고가는 건물 기초와 재질을 함께 쓸 뿐 옅어지는 일이 없고, 담장과 옹벽은 한 묶음이라 cover-split.js 가 나누지 않는다. */
 const coveredFamily = name => name === 'Street walls' ? 'walls' : mapKind(name) === 'bridges' ? 'concrete' : '';
@@ -30,7 +33,7 @@ export function cutFamily(material, object) {
 
 /** `ready(이름들)` 은 켜기 전에 미리 엮을 일, `changed()` 는 `acts` 가 바뀌었다는 알림이다. */
 export function openCutActs(renderer, acts, count) {
-  const { renderBufferDirect } = renderer, families = new WeakMap(), byObject = new Map(), waiting = new Map(), made = new Map(names.map(name => [name, new Map()])), lost = new Set();
+  const { renderBufferDirect } = renderer, families = new WeakMap(), byObject = new Map(), waiting = new Map(), made = new Map(names.map(name => [name, new Map()]));
   let on = [];
   /** 재질의 열쇠는 한 번만 읽는다. 다리와 담장은 다른 물체도 같은 재질을 써서 물체의 이름으로 가른다. */
   function familyOf(material, object) {
@@ -45,13 +48,17 @@ export function openCutActs(renderer, acts, count) {
     if (!cut) return solidOf(material);
     let known = kept.get(material);
     if (!known) {
-      known = twinOf(material, name, cut, () => lost.add(name));
+      const found = { lost: false };
+      known = twinOf(material, name, cut, () => { found.lost = true; });
       if (!known) return;
+      known.found = found;
       // 조각이 떠나며 재질을 지우면 쌍둥이도 함께 지운다.
       known.gone = () => { kept.delete(material); known.twin.dispose(); material.removeEventListener('dispose', known.gone); };
       material.addEventListener('dispose', known.gone);
       kept.set(material, known);
     }
+    // 조각의 땅은 평면도 밖을 버리는 줄이 없고 마른 칸은 하나도 없다. 뺄 줄이 없는 재질은 엮어 본 뒤 원래대로 그리고 세지 않는다.
+    if (known.found.lost) return;
     known.read();
     return known.twin;
   }
@@ -73,7 +80,7 @@ export function openCutActs(renderer, acts, count) {
     for (const name of namesOf.get(family)) if (!on.includes(name)) warm(name, given);
     const name = on.find(each => cuts[each][0] === family), twin = name && twinFor(name, material);
     send(twin || material, given);
-    if (twin && !lost.has(name)) count(name);
+    if (twin && !made.get(name).get(material)?.found.lost) count(name);
   };
   return {
     ready(wanted) { for (const name of names) if (wanted.has(name) && !waiting.has(name)) waiting.set(name, new WeakSet()); },

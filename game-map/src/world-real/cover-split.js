@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { without } from './lod.js';
 import { mirrorOf, readMirror } from './material-mirror.js';
+import { sameStages } from './stage-paint.js';
 
 const name = 'battle-cover', twins = new WeakMap();
 const single = material => Boolean(material?.isMeshStandardMaterial) && !material.transparent && !(material.alphaTest > 0) && !material.alphaHash && material.customProgramCacheKey().includes('|' + name);
@@ -21,6 +22,7 @@ export function solidOf(material) {
   if (!twin) return;
   material.addEventListener('dispose', () => twin.dispatchEvent({ type: 'dispose' }));
   twins.set(material, twin);
+  sameStages(twin, material);
   return twin;
 }
 
@@ -82,7 +84,7 @@ export function coverSplit(region, looking, sender) {
   if (sender) for (let i = 0; i < extra; i++) {
     const piece = new THREE.Mesh(empty, blank);
     piece.name = 'Cover piece';
-    piece.visible = piece.frustumCulled = piece.matrixAutoUpdate = piece.matrixWorldAutoUpdate = false;
+    piece.visible = piece.matrixAutoUpdate = piece.matrixWorldAutoUpdate = false;
     piece.userData.coverSide = 2;
     sender.hang(piece);
     pieces.push(piece);

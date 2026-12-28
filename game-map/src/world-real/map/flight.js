@@ -1,16 +1,16 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
 import { descentMs, flightDescent } from '../flyover.js';
 import { landingFocus } from '../landing-spots.js';
-import { sceneTour } from '../scene-tour.js';
+import { glideTour } from '../scene-tour.js';
 
 /** 한 장에 조각을 준비하는 시간(ms). 비행을 시작하기 전에는 로딩 화면뿐이라 더 일한다. */
 export const flightWork = 4, flightLoading = 10;
 /** 로딩 막이 덮은 동안 한 장에 짓는 시간(ms). 남는 시간은 셰이더 준비와 화면 갱신이 쓴다. 할 일이 없으면 부름이 바로 끝나므로, 잇달아 `idle` 번 바로 끝나면 그 장은 쉰다. */
 const covered = { work: 20, quick: .5, idle: 4 };
 
-/** 첫 화면에서 서울을 구도마다 내려다보며 천천히 미끄러지는 카메라와 하강. 그 카메라와 시각, 내려앉을 자리는 여기에만 있다.
- * `first`는 지도를 열 때 만든 카메라(없으면 바로 탐색), `warm`은 비행 중에 만드는 조각(flight-tiles.js), `mode()`는 지도에 얹은 모드, `light`는 하강하는 동안 바꿔 갈 빛, `curtain`은 구도 사이를 가리는 막이다. */
-export function mapFlight({ first, tiles, world, renderer, ground, gate, light, mode, curtain }, warm) {
+/** 첫 화면에서 서울을 내려다보며 여러 동네를 끊기지 않고 천천히 이어 나는 카메라와 하강. 그 카메라와 시각, 내려앉을 자리는 여기에만 있다.
+ * `first`는 지도를 열 때 만든 카메라(없으면 바로 탐색), `warm`은 비행 중에 만드는 조각(flight-tiles.js), `mode()`는 지도에 얹은 모드, `light`는 하강하는 동안 바꿔 갈 빛이다. */
+export function mapFlight({ first, tiles, world, renderer, ground, gate, light, mode }, warm) {
   let flyover = first, tour, time, still = false, descent, descentLight, landing = false, locked, submitting = false;
   let nearbyTile, nextLook = 0, aimed, aimedTiles = [];
 
@@ -38,11 +38,10 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
     renderer.shadowMap.needsUpdate = shadows;
     if (finished) { descent.done(); descent = undefined; }
   }
-  /** 구도마다 드는 조각이 모두 선 때만 그 구도를 보인다. 작전 화면에서 먼 출발지를 고르면 첫 화면의 조각이 칸을 내줄 수 있다. */
+  /** 앞길의 조각이 모두 선 데까지만 나아간다. 작전 화면에서 먼 출발지를 고르면 첫 화면의 조각이 칸을 내줄 수 있다. */
   function setOut(now) {
-    const { count, tilesOf } = flyover, standing = id => world.flightReady(id)?.flightWarmed === true;
-    const seen = Array.from({ length: count }, (_, which) => tilesOf(which).filter(id => tiles.index.tiles[id]));
-    tour = sceneTour({ curtain, count, whole: which => seen[which].every(standing), turned() { nextLook = 0; } });
+    const standing = id => world.flightReady(id)?.flightWarmed === true, seen = flyover.pieces().map(ids => ids.filter(id => tiles.index.tiles[id]));
+    tour = glideTour(flyover.path, seen.length, which => seen[which].every(standing));
     tour.start(now);
     time = now;
     performance.mark('서울 비행 시작');
@@ -50,8 +49,7 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
   function advance(now) {
     if (still) return;
     if (time < 0) setOut(now);
-    const seconds = tour.step(now);
-    flyover.show(tour.which, seconds);
+    flyover.show(tour.step(now));
   }
   /** 내려앉을 자리의 조각 가운데 아직 준비하지 못한 것에 다가간다. */
   function look(now) {
@@ -83,11 +81,11 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
     get waiting() { return Boolean(flyover) && time === undefined; },
     focus, draw,
     start() { if (flyover) time = -1; },
-    /** 측정할 때 한 자세에 세운다. 구도를 차례로 다 이어 본 시각(초)이다. 놓아 주면 첫 구도부터 다시 보인다. */
+    /** 측정할 때 한 자세에 세운다. 첫 자리에서 고르게 난 시각(초)이다. 놓아 주면 첫 자리부터 다시 난다. */
     pose(seconds) {
       if (!flyover) return;
       still = seconds !== null;
-      if (still) { curtain.lift(true); flyover.at(seconds); } else if (time !== undefined) time = -1;
+      if (still) flyover.at(seconds); else if (time !== undefined) time = -1;
       gate.mark();
     },
     async submit(work) {
@@ -125,12 +123,11 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
       light.relight();
       gate.mark();
     },
-    end() { flyover = tour = descentLight = undefined; landing = false; locked = undefined; curtain.lift(true); },
+    end() { flyover = tour = descentLight = undefined; landing = false; locked = undefined; },
     /** 탐색으로 내려앉는다. `landed()`는 내려앉은 자리의 빛이고, 하강하는 동안 그 빛으로 바꿔 간다. */
     descend(end, to, landed) {
       const { camera, target } = flyover;
       landing = true;
-      curtain.lift(true);
       const interpolate = flightDescent(camera, target, end, to);
       let start, wallStart;
       return new Promise(done => { descent = { step(now, wall) {

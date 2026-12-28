@@ -63,14 +63,14 @@ const run = given => new Function('scope', `with (scope) {${source}}`)(new Proxy
 function open(t, saved, at = [0, 0]) {
   for (const key of Object.keys(field)) delete field[key];
   // 벽의 금은 이 구간 앞에서 먼지와 함께 만든다(battle/dust.js).
-  Object.assign(field, { clock: 0, tick: 0, grain() {}, puff() {}, wallCracks: wallCracks([new THREE.Mesh()]) });
+  Object.assign(field, { clock: 0, tick: 0, grain() {}, puff() {}, wallCracks: wallCracks([new THREE.Object3D()], new THREE.InstancedMesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial(), 1)) });
   const closing = [], lifetime = { defer: act => closing.push(act) };
   const close = () => { while (closing.length) closing.pop()(); };
   t.after(close);
   hooks.recall(saved);
   const tile = { id: '-13_-2', offset: [0, 0], data: { structures: { buildings: items } }, replaced: new Set(hooks.fallen.get('-13_-2')), state: 'built', group: new THREE.Group(), terrainAt: () => 0, owned: new Map() };
   hooks.opened(tile);
-  const material = () => new THREE.MeshStandardMaterial(), mats = { facades: Array.from({ length: 16 }, material), roofTile: {}, bridge: material() };
+  const material = () => new THREE.MeshStandardMaterial(), mats = { facades: Array.from({ length: 16 }, material), roofTile: {}, bridge: material(), foundation: material() };
   const world = { mats, frame: { size: 512, half: 256, at: () => '' }, ground: () => 0, props: { drop() {} }, inDrawReach: () => true, again() {} };
   batches.beginPreparation();
   run({ Object, wireField, renderer: {}, world, start: { at, yaw: 0 }, prepared: undefined, lifetime, field, batches, charredMaterials: { scrap: new THREE.BoxGeometry(), [Symbol.iterator]: function* () {} } });

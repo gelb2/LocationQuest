@@ -71,9 +71,14 @@ function battle(t, { drop = true, seed = 7, river } = {}) {
   tankRoot.position.set(0, 0, 0); tankRoot.rotation.set(0, 0, 0); tankRoot.userData = {};
   steeringPolicy.reset(); late.steeringPolicy = steeringPolicy;
   Object.assign(late, { enemyFireEnabled: true, mainAutoAim: false, camShake: 0, hullRock: 0, enemies, takeUnit(kind, spec) {
-    const made = kind === 'jet' ? game.buildFighterJetMesh(0, spec) : game.createEnemyMesh(kind, 0, spec);
-    stationUnit(made, game.enemyGroup);
-    return made;
+    // three 는 물체를 만들 때마다 난수로 번호를 붙인다. 모형의 부품 수가 바뀌어도 탄이 흩어지는 차례가 밀리지 않게 한다.
+    const seeded = Math.random;
+    Math.random = native;
+    try {
+      const made = kind === 'jet' ? game.buildFighterJetMesh(0, spec) : game.createEnemyMesh(kind, 0, spec);
+      stationUnit(made, game.enemyGroup);
+      return made;
+    } finally { Math.random = seeded; }
   } });
   // 우리 전차의 포는 쉬게 두고 호위전차와 적의 사격만 본다.
   for (const mod of game.weaponModules) mod.userData.slot = null;

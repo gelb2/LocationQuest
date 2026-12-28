@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sign, lettering } from './exterior-signs.js';
+import { faraway, farawayWeathered } from './far-finish.js';
 import { onConcrete } from '../materials.js';
 
 const standard = (name, options) => new THREE.MeshStandardMaterial({ name, ...options });
@@ -52,11 +53,11 @@ function weathered(material, detail, paint) {
       float blot = smoothstep(.30, .75, texture2D(wallDetail, wallAt / vec2(17., 11.)).b);
       diffuseColor.rgb *= mix(.86, 1.05, blot) * (1. - .22 * runs) * (.94 + .12 * texture2D(wallDetail, wallAt / .6).r);`);
   };
-  return material;
+  return farawayWeathered(material, detail, paint);
 }
 
 export function terminalMaterials({ concrete, detail }) {
-  return {
+  return faraway({
     slab: weathered(standard('Terminal concrete', { map: concrete, color: onConcrete('#b3b2ab'), roughness: .9 }), detail, '#b3b2ab'),
     roof: standard('Terminal roof', { map: concrete, color: onConcrete('#63717b'), roughness: .88 }),
     liner: standard('Terminal fascia', { color: '#8d989e', roughness: .57, metalness: .23 }),
@@ -79,5 +80,5 @@ export function terminalMaterials({ concrete, detail }) {
     paleBanner: sign('Terminal pale banner', 'e', '#dedbd1', '#bf9c53', '300 206px sans-serif',
       { width: 320, height: 416 }),
     shopSigns: shopSignAtlas(),
-  };
+  });
 }

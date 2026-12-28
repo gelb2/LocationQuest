@@ -6,21 +6,21 @@ import { glassAbove, shutWindows } from './factory/base-course.js';
 import { bayOf, paletteOf, skinOf } from './factory/exterior.js';
 import { FRAME, kindById } from './factory/window-geometry.js';
 import { areaIndex } from '../mapped/area-index.js';
-import { detailLayer } from './detail-range.js';
 import { doorOf, frontsOf, isTrading, signSpots } from './ground-floor.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
 import { touch } from './picture-size.js';
 import counted from './facade-capacity.json' with { type: 'json' };
-import { keepThin, orderThin } from './thin-parts.js';
+import { makePropBatch, seatReach } from './prop-batch.js';
+import { propStride } from './prop-cells.js';
+import { drawRules } from '../shared/draw-rules.js';
 
-// What hangs on a wall, each kind one instanced mesh for the whole map, drawn within its reach of a close camera.
+// What hangs on a wall, each kind one instanced mesh for the whole map, drawn within its reach of a close camera (shared/draw-rules.js).
 // Window surrounds and guards are a few centimetres deep and go first; condensers and hoods cast shadows and stay longest.
 // A band of glass across a whole storey gets a sill and a head over the wall's length and mullions on its painted frames.
-export const propKinds = { frame: 70, rim: 70, fin: 70, guard: 45, rail: 90, hood: 120, band: 120, unit: 150, pipe: 150 };
 const casting = new Set(['hood', 'unit']);
 // 터치 기기는 빈 자리를 그리지 않고 찬 개수만 보낸다.
 // Each placed prop: where it stands, the angle of the wall's outward direction, its width and height scale, and its tint's number.
-export const propStride = 7;
+export { propStride };
 /** 창틀 메쉬 모델의 가로 전체 폭(m)과 세로 비율은 window-geometry.js의 FRAME과 같다. 아래 shapes.frame이 그 값을 쓴다. */
 const stride = propStride;
 const tints = [], tintNumbers = new Map();
@@ -167,7 +167,7 @@ class List {
   }
 }
 const spareLists = [];
-const emptyLists = () => spareLists.pop() ?? Object.fromEntries(Object.keys(propKinds).map(kind => [kind, new List()]));
+const emptyLists = () => spareLists.pop() ?? Object.fromEntries(Object.keys(shapes).map(kind => [kind, new List()]));
 
 /** The painted windows of a building's walls, as the wall texture lays them: a 12 m tile of five columns and three storeys.
  * Returns the props that hang on them, placed by use, age and height. `built` finds the building under a point, `street` a street. */
@@ -308,257 +308,18 @@ export const facadeCapacity = counted.capacity;
 /** 광주시 556조각에서 같은 방법으로 센 상한: 창틀 7,299, 문설주 1,179, 방범창 412, 난간 968, 차양 2,189, 창턱 313, 실외기 2,051, 선홈통 524. */
 export const gwangjuFacadeCapacity = { frame: 7304, rim: 8, fin: 1184, guard: 416, rail: 968, hood: 2192, band: 320, unit: 2056, pipe: 528 };
 
+/** 종류마다의 조건. 먼 벽 물건은 벽의 임포스터 그림에 구워져 있으므로 여기서는 끝까지 자세한 모형만 그린다. */
+const wallRules = battle => {
+  const rules = drawRules({ battle, touch });
+  return { frame: rules.wallFrame, rim: rules.wallFrame, fin: rules.wallFrame, guard: rules.wallGuard, rail: rules.wallRail, hood: rules.wallHood, band: rules.wallHood, unit: rules.wallUnit, pipe: rules.wallPipe };
+};
+/** 종류마다 카메라에서 그리는 끝(m). 전투와 일반모드가 다르다. */
+export const facadeEnds = battle => Object.fromEntries(Object.entries(wallRules(battle)).map(([kind, rule]) => [kind, rule.end.m]));
+/** 한 번에 담길 수 있는 가장 먼 거리(m). 자리를 셀 때 쓴다. */
+export const facadeReach = Object.fromEntries(Object.entries(facadeEnds(false)).map(([kind, end]) => [kind, seatReach(Math.max(end, facadeEnds(true)[kind]))]));
+
 /** The props of every built part of the map, put in their instanced meshes for what is around a close camera.
  * Lists come in the metres of their tile with its place in the scene; they are filled again when the camera moves or turns. */
-export function makeFacadeProps(capacity) {
-  return makePropBatch(propKinds, shapes, casting, 'Wall props', { capacity });
-}
-
-/** 전차나 카메라가 이만큼(m) 움직이면 묶음을 다시 채운다. */
-const moved = 5;
-
-/** 놓은 것을 나눠 두는 칸의 크기(m). 다시 채울 때 전차 둘레의 칸만 훑는다. 창틀은 70m 안만 그리는데 조각은 960m라, 나누지 않으면 6만 개를 모두 잰다. */
-const cellSize = 96, none = new Float32Array(0);
-/** 나누는 동안 물건마다의 칸 번호를 적는 자리. 조각을 지을 때마다 다시 쓴다. */
-let homes = new Uint16Array(4096);
-
-/** `lists`를 칸마다 나눈다. 칸마다 종류별 목록과 그 칸에 든 것의 테두리를 돌려준다. `[east, south]`는 조각의 자리다. */
-function byCell(lists, [east, south]) {
-  const cells = [], numbers = new Map(), kinds = Object.keys(lists);
-  for (const kind of kinds) {
-    const list = lists[kind], count = list.length / stride;
-    if (homes.length < count) homes = new Uint16Array(count * 1.5 | 0);
-    let last = NaN, number = 0;
-    for (let i = 0, at = 0; i < count; i++, at += stride) {
-      list[at] += east;
-      list[at + 2] += south;
-      // 담긴 값(32비트)을 다시 읽는다. 더한 값 그대로 테두리를 재면 가장자리의 물건이 테두리 밖으로 나간다.
-      const x = list[at], z = list[at + 2], key = Math.floor(x / cellSize) * 65536 + Math.floor(z / cellSize);
-      if (key !== last) {
-        last = key;
-        number = numbers.get(key) ?? cells.length;
-        if (number === cells.length) {
-          numbers.set(key, number);
-          cells.push({ lists: Object.fromEntries(kinds.map(each => [each, none])), box: [Infinity, Infinity, -Infinity, -Infinity], held: 0, from: 0 });
-        }
-      }
-      const cell = cells[homes[i] = number], { box } = cell;
-      cell.held++;
-      if (x < box[0]) box[0] = x;
-      if (z < box[1]) box[1] = z;
-      if (x > box[2]) box[2] = x;
-      if (z > box[3]) box[3] = z;
-    }
-    const sorted = new Float32Array(list.length);
-    let start = 0;
-    for (const cell of cells) {
-      cell.from = start;
-      if (cell.held) cell.lists[kind] = sorted.subarray(start, start += cell.held * stride);
-      cell.held = 0;
-    }
-    for (let i = 0, read = 0; i < count; i++) {
-      const cell = cells[homes[i]];
-      for (let k = 0; k < stride; k++) sorted[cell.from++] = list[read++];
-    }
-  }
-  return cells.map(({ lists, box }) => ({ lists, box }));
-}
-
-/** 가림 번호를 얹는 묶음에서 색 번호가 쓰는 칸 수. 가림 번호 65,535까지 32비트 실수에 그대로 담긴다. */
-export const coverStep = 128;
-
-/** `capacity` 는 종류마다 처음 잡는 자리다. `covered` 는 건물과 함께 걷히는 묶음의 색 목록이다. 그 묶음은 색 번호 칸에 `색 + coverStep × 가림 번호`를 받아, 건물을 걷을 때 그 건물의 것도 함께 걷힌다. */
-export function makePropBatch(ranges, models, casters, name, { capacity: seats = {}, covered = false, roughness = .74 } = {}) {
-  const group = new THREE.Group(), owners = new Map(), kinds = Object.entries(ranges), material = new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness });
-  if (touch) keepThin(material, 'boxes');
-  // 조각마다 지금 감춘 건물과 그 물건. 감춘 것은 목록에 남기고 색 번호만 음수로 바꾼다.
-  const veiled = new Map();
-  group.name = name;
-  const meshes = {}, geometries = {};
-  for (const kind of Object.keys(ranges)) geometries[kind] = models[kind]();
-  const made = (kind, capacity) => {
-    meshes[kind]?.removeFromParent();
-    meshes[kind]?.dispose();
-    const mesh = new THREE.InstancedMesh(geometries[kind], material, capacity);
-    mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    if (covered) geometries[kind].setAttribute('coverOwner', new THREE.InstancedBufferAttribute(new Uint16Array(capacity), 1));
-    mesh.count = 0;
-    mesh.visible = false;
-    mesh.frustumCulled = false;
-    mesh.castShadow = casters.has(kind);
-    mesh.receiveShadow = true;
-    mesh.layers.set(detailLayer);
-    orderThin(mesh);
-    mesh.name = name + ' ' + kind;
-    // 로딩에서는 담긴 것이 없어도 하나를 그려 화면·그림자 셰이더를 준비한다. 빈 칸의 행렬은 0 이라 화면에 남지 않는다.
-    mesh.userData.reserved = true;
-    group.add(mesh);
-    return meshes[kind] = mesh;
-  };
-  for (const kind of Object.keys(ranges)) made(kind, seats[kind] ?? 256);
-  const anchor = new THREE.Vector3(Infinity, 0, 0), facing = new THREE.Vector3(), heading = new THREE.Vector3();
-  const lens = new THREE.Vector3(), sight = new THREE.Frustum(), widened = new THREE.Matrix4(), ball = new THREE.Sphere();
-  const sizes = Object.fromEntries(kinds.map(([kind]) => { geometries[kind].computeBoundingSphere(); const { center, radius } = geometries[kind].boundingSphere; return [kind, center.length() + radius]; }));
-  let changed = true, wasBattle = false;
-
-  /** 카메라의 시야를 `margin` 라디안씩 넓힌다. 다시 채우기 전까지 카메라가 도는 만큼을 덮는다. */
-  function widen(camera, margin) {
-    const { elements } = widened.copy(camera.projectionMatrix), half = Math.atan(1 / elements[0]), rise = Math.atan(1 / elements[5]);
-    elements[0] = 1 / Math.tan(Math.min(1.45, half + margin));
-    elements[5] = 1 / Math.tan(Math.min(1.45, rise + margin));
-    sight.setFromProjectionMatrix(widened.multiply(camera.matrixWorldInverse));
-  }
-
-  /** `reach` 는 전투에서는 전차, 그 밖에는 카메라에서 잰다. 건물과 함께 걷히는 묶음(`covered`)은 카메라의 시야에 드는 것을 모두 담는다.
-   * 나머지는 전차 뒤쪽을 뺀다. 전차를 가려 옅어진 건물에 달린 것이 허공에 남기 때문이다. */
-  function fill(camera, centre, battle) {
-    const { x: ex, z: ez } = centre, framed = covered && camera.isPerspectiveCamera, margin = battle ? .58 : .45;
-    if (framed) widen(camera, margin);
-    // What lies well behind the lens is left out; the margin covers a turn until the next fill.
-    const halfWidth = camera.isPerspectiveCamera ? Math.atan(Math.tan(camera.fov * Math.PI / 360) * camera.aspect) + margin : Math.PI;
-    const flat = camera.isPerspectiveCamera ? Math.hypot(heading.x, heading.z) : 0, cone = Math.cos(Math.min(Math.PI, halfWidth));
-    const [fx, fz] = flat > .35 ? [heading.x / flat, heading.z / flat] : [0, 0];
-    for (const [kind, reach] of kinds) {
-      let mesh = meshes[kind], count = 0;
-      for (const parts of owners.values()) for (const { lists, box } of parts) {
-        if (Math.max(box[0] - ex, ex - box[2], 0) > reach || Math.max(box[1] - ez, ez - box[3], 0) > reach) continue;
-        const list = lists[kind];
-        for (let at = 0; at < list.length; at += stride) {
-          const dx = list[at] - ex, dz = list[at + 2] - ez, square = dx * dx + dz * dz;
-          if (square > reach * reach || list[at + 6] < 0) continue;
-          if (!framed) { if (square > 144 && flat > .35 && dx * fx + dz * fz < cone * Math.sqrt(square)) continue; }
-          else {
-            ball.center.set(list[at], list[at + 1], list[at + 2]);
-            ball.radius = sizes[kind] * Math.max(1, list[at + 4], list[at + 5]) + moved;
-            if (!sight.intersectsSphere(ball)) continue;
-          }
-          if (count >= mesh.instanceMatrix.count) mesh = grow(kind, mesh, count);
-          write(mesh, count++, list, at);
-        }
-      }
-      const slots = battle && !touch ? Math.max(mesh.userData.slots ?? 0, Math.min(mesh.instanceMatrix.count, Math.ceil(count / 8) * 8)) : count;
-      mesh.userData.slots = battle ? slots : 0;
-      for (let i = count; i < slots; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
-      mesh.count = slots;
-      mesh.visible = slots > 0;
-      // 자리를 넉넉히 잡은 묶음에서 쓰는 앞부분만 보낸다.
-      send(mesh.instanceMatrix, slots * 16);
-      send(mesh.instanceColor, slots * 3);
-      if (covered) send(mesh.geometry.attributes.coverOwner, slots);
-    }
-    group.visible = true;
-  }
-
-  function send(attribute, length) {
-    attribute.clearUpdateRanges();
-    if (length) attribute.addUpdateRange(0, length);
-    attribute.needsUpdate = true;
-  }
-
-  function grow(kind, mesh, count) {
-    const veils = covered && geometries[kind].attributes.coverOwner.array.slice(0, count);
-    const larger = made(kind, Math.max(256, mesh.instanceMatrix.count * 2));
-    larger.instanceMatrix.array.set(mesh.instanceMatrix.array.subarray(0, count * 16));
-    larger.instanceColor.array.set(mesh.instanceColor.array.subarray(0, count * 3));
-    if (veils) larger.geometry.attributes.coverOwner.array.set(veils);
-    return larger;
-  }
-
-  function write(mesh, slot, list, at) {
-    const m = mesh.instanceMatrix.array, o = slot * 16, ox = Math.cos(list[at + 3]), oz = Math.sin(list[at + 3]), sx = list[at + 4], sy = list[at + 5];
-    // x runs against the wall's own direction so that x, y and the outward z turn the right way round.
-    m[o] = oz * sx; m[o + 1] = 0; m[o + 2] = -ox * sx; m[o + 3] = 0;
-    m[o + 4] = 0; m[o + 5] = sy; m[o + 6] = 0; m[o + 7] = 0;
-    m[o + 8] = ox; m[o + 9] = 0; m[o + 10] = oz; m[o + 11] = 0;
-    m[o + 12] = list[at]; m[o + 13] = list[at + 1]; m[o + 14] = list[at + 2]; m[o + 15] = 1;
-    const value = list[at + 6], tint = covered ? covered[value % coverStep] : tints[value];
-    if (covered) mesh.geometry.attributes.coverOwner.array[slot] = value / coverStep;
-    mesh.instanceColor.array[slot * 3] = tint.r; mesh.instanceColor.array[slot * 3 + 1] = tint.g; mesh.instanceColor.array[slot * 3 + 2] = tint.b;
-  }
-
-  function mark(part, entries, on) {
-    const { box } = part;
-    for (const kind in entries) {
-      const list = part.lists[kind], sought = entries[kind];
-      for (let e = 0; e < sought.length; e += stride) if (sought[e] >= box[0] && sought[e] <= box[2] && sought[e + 2] >= box[1] && sought[e + 2] <= box[3]) for (let at = 0; at < list.length; at += stride) {
-        if (list[at] !== sought[e] || list[at + 1] !== sought[e + 1] || list[at + 2] !== sought[e + 2] || list[at + 3] !== sought[e + 3] || list[at + 4] !== sought[e + 4]) continue;
-        if ((list[at + 6] < 0) === on) continue;
-        list[at + 6] = -1 - list[at + 6];
-        changed = true;
-      }
-    }
-  }
-
-  return {
-    group, material,
-    /** 마지막으로 채운 가운데. 가려져 있으면 x 가 무한대다. */
-    centre: anchor,
-    /** Adds what was placed in one part of the map, in the metres of the tile at `offset`. They are kept by cell, each with its own lists and box;
-     * `remove(owner)` takes all of an owner's parts away again. */
-    add(owner, offset, lists) {
-      const cells = byCell(lists, offset);
-      if (!cells.length) return;
-      if (!owners.has(owner)) owners.set(owner, []);
-      owners.get(owner).push(...cells);
-      for (const entries of veiled.get(owner)?.values() ?? []) for (const cell of cells) mark(cell, entries, true);
-      changed = true;
-    },
-    remove(owner) { veiled.delete(owner); if (owners.delete(owner)) changed = true; },
-    /** 한 건물의 것을 감춘다(전투에서 층 묶음으로 떼어 낸 동안과 무너진 뒤). `entries` 는 그 건물만 조각 안 좌표로 다시 놓은 목록이며 여기서 조각 위치를 더한다. */
-    veil(owner, offset, key, entries) {
-      for (const list of Object.values(entries)) for (let at = 0; at < list.length; at += stride) { list[at] += offset[0]; list[at + 2] += offset[1]; }
-      let kept = veiled.get(owner);
-      if (!kept) veiled.set(owner, kept = new Map());
-      kept.set(key, entries);
-      for (const part of owners.get(owner) ?? []) mark(part, entries, true);
-    },
-    unveil(owner, key) {
-      const entries = veiled.get(owner)?.get(key);
-      if (!entries) return;
-      veiled.get(owner).delete(key);
-      for (const part of owners.get(owner) ?? []) mark(part, entries, false);
-    },
-    /** 무너진 건물의 벽에 달린 것을 뺀다(전투). `test` 는 지도 좌표의 한 점이 그 건물 것인지 답한다. */
-    drop(owner, [x0, z0, x1, z1], test) {
-      for (const part of owners.get(owner) ?? []) {
-        const { lists, box } = part;
-        if (box[0] > x1 || box[2] < x0 || box[1] > z1 || box[3] < z0) continue;
-        for (const kind in lists) {
-          // 남는 것을 앞으로 당겨 적고 뒤를 잘라 낸다.
-          const list = lists[kind];
-          let kept = 0;
-          for (let at = 0; at < list.length; at += stride) {
-            if (test(list[at], list[at + 2])) continue;
-            if (kept !== at) for (let i = 0; i < stride; i++) list[kept + i] = list[at + i];
-            kept += stride;
-          }
-          if (kept === list.length) continue;
-          lists[kind] = list.subarray(0, kept);
-          changed = true;
-        }
-      }
-    },
-    update(camera, centre = camera.isPerspectiveCamera && !camera.userData.mapHigh ? camera.position : null, battle = false) {
-      if (!centre || !Number.isFinite(centre.x)) { group.visible = false; anchor.set(Infinity, 0, 0); return; }
-      camera.getWorldDirection(facing);
-      if (battle === wasBattle && !changed && centre.distanceTo(anchor) < moved && (!covered || camera.position.distanceTo(lens) < moved) && facing.angleTo(heading) < .14) return;
-      changed = false;
-      anchor.copy(centre);
-      lens.copy(camera.position);
-      heading.copy(facing);
-      wasBattle = battle;
-      fill(camera, centre, battle);
-    },
-    /** How many props are drawn now, for measuring. */
-    counts: () => Object.fromEntries(Object.entries(meshes).map(([kind, mesh]) => [kind, mesh.visible ? mesh.count : 0])),
-    /** Bytes of the placed lists and of the instance buffers, for measuring. */
-    bytes: () => ({ lists: [...owners.values()].flat().reduce((sum, { lists }) => sum + Object.values(lists).reduce((a, list) => a + list.byteLength, 0), 0),
-      instances: Object.values(meshes).reduce((sum, mesh) => sum + mesh.instanceMatrix.array.byteLength + mesh.instanceColor.array.byteLength, 0) }),
-    dispose() {
-      for (const mesh of Object.values(meshes)) mesh.dispose();
-      for (const geometry of Object.values(geometries)) geometry.dispose();
-      material.dispose();
-    },
-  };
+export function makeFacadeProps(capacity, options) {
+  return makePropBatch({ rules: wallRules, models: shapes, casters: casting, tints, name: 'Wall props', capacity, ...options });
 }

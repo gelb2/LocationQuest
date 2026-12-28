@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
+import { drawBuildingCover } from './shared/building-cover.js';
+import { coverChooser, coverHouseSteps } from './world-real/occlusion-houses.js';
+import { drain } from './world-real/steps.js';
 import { waterMirror } from './world-real/water-mirror.js';
+import { staged } from './world-real/stage-paint.js';
 
 const gl = { createQuery: () => ({}), beginQuery() {}, endQuery() {}, deleteQuery() {}, getQueryParameter: () => true };
 /** 카메라는 원점의 물을 북쪽에서 내려다본다. 조각은 가운데 자리(m)와 물의 갈래로 적는다. */
@@ -25,20 +29,36 @@ function site(spots, water, broken) {
   }
   return { tiles, drawn, renderer, cast, camera, frame };
 }
-const around = [[0, 0], [960, 0], [1920, 0], [1920, 1920], [0, -960]];
+const around = [[0, 0], [780, 0], [1920, 0], [1920, 1920], [0, -960]];
 
-test('하천의 거울은 480m 밖 조각을 빼고 그린 뒤 그대로 돌려놓는다', () => {
-  const { tiles, drawn, frame } = site(around, 'stream');
-  tiles[4].group.visible = false;
-  frame();
-  assert.deepEqual(drawn, [{ shown: [true, true, false, false, false], y: 12, stream: true, shadows: false }]);
-  assert.deepEqual(tiles.map(tile => tile.group.visible), [true, true, true, true, false]);
+const far = { river: [420, 560], stream: [308, 480] };
+test('거울은 끝 밖의 조각을 빼고 그린 뒤 그대로 돌려놓고, 그림자는 본 그림에 맡긴다', () => {
+  for (const [water, y] of [['river', 2.07], ['stream', 12]]) for (const battle of [true, false]) {
+    const end = far[water][battle ? 0 : 1], { tiles, drawn, frame } = site([[0, 0], [480 + end - 1, 0], [480 + end + 1, 0], [0, -960], [0, 60 - 480 - end - 1]], water);
+    tiles[3].group.visible = false;
+    frame(battle);
+    assert.deepEqual(drawn, [{ shown: [true, true, false, false, false], y, stream: water === 'stream', shadows: false }], water + battle);
+    assert.deepEqual(tiles.map(tile => tile.group.visible), [true, true, true, false, true]);
+  }
 });
 
-test('강의 거울은 모든 조각을 그리고 그림자도 그 자리에서 그린다', () => {
-  const { drawn, frame } = site(around, 'river');
+test('끝 밖의 조각에서도 100m 넘게 솟은 전용 모형은 비춘다', () => {
+  const { tiles, drawn, frame } = site([[0, 0], [2000, 0]], 'river'), box = (name, tall, kind) => {
+    const material = new THREE.MeshStandardMaterial();
+    if (kind) staged(material, kind, () => {});
+    return Object.assign(new THREE.Mesh(new THREE.BoxGeometry(20, tall, 20), material), { name });
+  };
+  const group = tiles[1].group = new THREE.Group(), shown = [];
+  group.add(box('탑', 249, 'landmark'), box('낮은 명소', 60, 'landmark'), box('높은 아파트', 120, 'wall'));
+  const [tower] = group.children, push = drawn.push;
+  drawn.push = row => { shown.push(group.children.filter(child => group.visible && child.visible).map(child => child.name)); return push.call(drawn, row); };
   frame();
-  assert.deepEqual(drawn, [{ shown: [true, true, true, true, true], y: 2.07, stream: false, shadows: true }]);
+  assert.deepEqual(shown, [['탑']]);
+  assert.ok(group.children.every(child => child.visible));
+  // 조각에 무엇이 떠나면 다시 찾는다.
+  tower.removeFromParent();
+  for (let i = 0; i < 6; i++) frame();
+  assert.equal(drawn.at(-1).shown[1], false);
 });
 
 test('거울이 실패해도 조각과 그림자를 돌려놓는다', () => {
@@ -56,11 +76,11 @@ test('시점이 움직이면 가까운 하천은 두 장에 한 번, 강은 매 
   }
 });
 
-test('시점이 그대로인 하천은 반사 그림을 다시 쓰되 움직이는 물체를 여섯 장마다 따라간다', () => {
-  for (const battle of [true, false]) {
-    const { drawn, frame } = site(around, 'stream');
+test('시점이 그대로면 반사 그림을 다시 쓰되 움직이는 물체를 여섯 장마다 따라간다', () => {
+  for (const water of ['stream', 'river']) for (const battle of [true, false]) {
+    const { drawn, frame } = site(around, water);
     for (let i = 0; i < 12; i++) frame(battle);
-    assert.equal(drawn.length, 2);
+    assert.equal(drawn.length, 2, water);
   }
 });
 
@@ -117,5 +137,22 @@ test('같은 120m 칸에서 물높이가 다르면 보고 있는 곳의 수면�
     tiles[0].streamHeight = (x, z) => x === 0 && z === 0 ? focus : undefined;
     frame();
     assert.equal(drawn[0].y, expected);
+  }
+});
+
+test('시야에 든 물이 모두 건물에 가리면 거울을 그리지 않고, 드러난 장에 바로 그린다', () => {
+  for (const water of ['river', 'stream']) {
+    const { camera, drawn, frame } = site(around, water), chooser = coverChooser();
+    const wall = heightM => { const tile = { id: 't', offset: [0, 0], group: { visible: true }, housesGroup: { visible: true, parent: {} } }; tile.coverHouses = drain(coverHouseSteps([{ id: 'a', ring: [[-60, 60], [60, 60], [60, 72], [-60, 72], [-60, 60]], holes: [], baseY: 0, heightM, floors: 5, roof: 'flat' }], new Set(), tile.offset)); return tile; };
+    const cover = tiles => { camera.updateMatrixWorld(); drawBuildingCover(camera, chooser.faces, chooser.choose(camera, tiles, () => true)); };
+    const high = [wall(70)];
+    camera.position.set(0, 60, 200); camera.lookAt(0, 0, 0);
+    for (let i = 0; i < 8; i++) { camera.position.x += .1; cover(high); frame(); }
+    assert.equal(drawn.length, 0, water);
+    camera.position.x += .1; cover([]); frame();
+    assert.equal(drawn.length, 1, water);
+    // 드러난 칸에서 물의 화소는 몇 장 뒤에 나올 수 있다. 여섯 장에 한 번 그리는 거리에서도 그때까지 매 장 그린다.
+    for (let i = 0; i < 5; i++) { camera.position.x += .1; cover([]); frame(); }
+    assert.equal(drawn.length, 6, water);
   }
 });

@@ -1,9 +1,12 @@
 // 정본: [그림자](../../design/RENDERING-STRATEGY-CANON.md#그림자)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { PerspectiveCamera, Scene, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, PerspectiveCamera, Scene, Vector3 } from 'three';
 import { sunLight } from './lighting.js';
 import { mappedLighting } from './world-real/lighting.js';
+import { fightSeat } from './world-real/shadow-area.js';
+import { recast } from './world-real/shadow-casters.js';
+import { landingShadow } from './world-real/shadow-steps.js';
 
 /** 그림자 맵을 그리는 순서만 따르는 렌더러. */
 function recorder() {
@@ -40,4 +43,78 @@ test('넓은 그림자를 나눠 그리는 동안 전차 그림자를 얹는 카
     }
   }
   assert.ok(reaches.size >= 3);
+});
+
+test('하늘에서 내려온 전투는 첫 지도만 네 조각으로 나누고, 그 뒤로는 부술 때마다 한 장에 한 번만 그린다', () => {
+  const renderer = recorder(), scene = new Scene(), lighting = mappedLighting(scene, renderer, { around: () => ({ x: 0, z: 0 }) }, () => 0), descent = landingShadow(lighting.sun), { shadowMap } = renderer;
+  lighting.apply(undefined, { ...sunLight({ day: 225, minute: 800 }), key: undefined }, { wet: {}, facades: [] }, { light() {} }, { light() {} });
+  const camera = new PerspectiveCamera(44, 16 / 9, .5, 9500);
+  camera.position.set(0, 14, 32); camera.lookAt(0, 2, 0); camera.updateMatrixWorld();
+  assert.equal(descent.staged(true), false, '바로 연 전투는 나누지 않는다');
+  descent.land();
+  /** 0.2초마다 부수는 `frames` 장 가운데 서 있는 것의 그림자를 그린 장. */
+  const drew = (frames, fighting) => {
+    let whole = 0;
+    for (let i = 0; i < frames; i++) {
+      if (i % 8 === 0) shadowMap.needsUpdate = true;
+      scene.updateMatrixWorld(); lighting.follow(camera, i % 2 === 0, descent.staged(fighting)); scene.updateMatrixWorld();
+      let sent = 0; const { render } = shadowMap; Object.defineProperty(shadowMap, 'needsUpdate', { configurable: true, enumerable: true, get: () => due, set(value) { if (due && !value) sent++; due = value; } });
+      render.call(shadowMap, [lighting.sun], scene, camera);
+      if (sent) whole++;
+    }
+    return whole;
+  };
+  let due = shadowMap.needsUpdate;
+  assert.equal(drew(8, true), 4, '첫 지도는 네 조각이다');
+  drew(8, true);
+  assert.equal(drew(80, true), 10, '그 뒤로는 0.2초에 한 장이다');
+  assert.ok(drew(80, false) >= 36, '탐색은 전처럼 나눈다');
+  descent.land();
+  assert.ok(descent.staged(true), '다시 내려오면 첫 지도를 또 나눈다');
+});
+
+test('들고 나는 조각은 지금의 그림자 지도에 걸칠 때만 지도를 다시 그리게 한다', () => {
+  const renderer = recorder(), scene = new Scene(), lighting = mappedLighting(scene, renderer, { around: () => ({ x: 0, z: 0 }) }, () => 0), { shadowMap } = renderer;
+  lighting.apply(undefined, { ...sunLight({ day: 225, minute: 800 }), key: undefined }, { wet: {}, facades: [] }, { light() {} }, { light() {} });
+  const camera = new PerspectiveCamera(44, 16 / 9, .5, 9500);
+  camera.position.set(0, 14, 32); camera.lookAt(0, 2, 0); camera.updateMatrixWorld();
+  lighting.follow(camera, true, false);
+  assert.equal(shadowMap.needsUpdate, true);
+  scene.updateMatrixWorld(); shadowMap.render([lighting.sun], scene, camera);
+  const asks = (x, cast) => {
+    const group = new Group(), mesh = new Mesh(new BoxGeometry(20, 20, 20));
+    mesh.castShadow = cast; mesh.geometry.computeBoundingSphere(); mesh.position.x = x;
+    group.add(mesh); group.updateMatrixWorld(true);
+    shadowMap.needsUpdate = false; recast(renderer, lighting.sun, group);
+    return shadowMap.needsUpdate;
+  };
+  assert.equal(asks(0, true), true);
+  assert.equal(asks(2000, true), false, '지도 밖이다');
+  assert.equal(asks(0, false), false, '그림자를 드리우지 않는다');
+});
+
+test('전투의 그림자 지도는 들어온 자리에서 이어 가다가 전차가 멀어질 때마다 옮기고, 나가면 탐색의 자리로 돌아온다', () => {
+  const renderer = recorder(), scene = new Scene(), lighting = mappedLighting(scene, renderer, { around: () => ({ x: 0, z: 0 }) }, () => 0), { shadowMap } = renderer, seat = fightSeat(lighting.sun);
+  lighting.apply(undefined, { ...sunLight({ day: 225, minute: 800 }), key: undefined }, { wet: {}, facades: [] }, { light() {} }, { light() {} });
+  const camera = new PerspectiveCamera(44, 844 / 390, .5, 9500), tank = new Vector3();
+  const go = (z, fighting = true, seconds = 0) => {
+    tank.set(0, 2, z); camera.position.set(0, 16, z + 37); camera.lookAt(tank); camera.updateMatrixWorld();
+    shadowMap.needsUpdate = false;
+    seat.watch(camera, fighting ? tank : undefined, seconds);
+    lighting.follow(camera, true, false);
+    return shadowMap.needsUpdate;
+  };
+  assert.equal(go(0, false), true);
+  go(0);
+  // 60m/s로 600m를 달린다. 반폭 130m의 4분의 1마다 한 번이다.
+  let redrawn = 0;
+  for (let i = 1; i <= 400; i++) if (go(-i * 1.5, true, i / 40)) redrawn++;
+  assert.ok(redrawn >= 16 && redrawn <= 19, String(redrawn));
+  assert.ok(Math.abs(lighting.sun.target.position.z + 600) < 130 * .4);
+  assert.equal(lighting.sun.shadow.camera.right, 130);
+  // 나갔다가 같은 자리로 다시 들어와도 지도는 전차를 따라간다.
+  go(-600, false, 11); go(-600, true, 12);
+  redrawn = 0;
+  for (let i = 1; i <= 100; i++) if (go(-600 - i * 1.5, true, 12 + i / 40)) redrawn++;
+  assert.ok(redrawn >= 4 && redrawn <= 6, String(redrawn));
 });

@@ -306,7 +306,7 @@ try {
     assert.match(page.url(), /view=3d.*battle=1.*at=/);
     await page.waitForFunction(() => {
       const { field, tankRoot } = window.__battle, { x, z } = tankRoot.position;
-      const names = new Set(['Utility poles', 'Street posts', 'Street lamps', 'Signal light', 'Street boxes']);
+      const names = new Set(['Utility poles', 'Street lamps', 'Signal light', 'Street boxes']);
       let fixture, nearest = Infinity;
       for (const { details, offset: [ox, oz] } of field.tiles.values()) details?.take((localX, localZ, mesh) => {
         const away = Math.hypot(localX + ox - x, localZ + oz - z);

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { drawRules } from '../shared/draw-rules.js';
 import { waterGeometrySteps } from './water-mesh.js';
 import { waterFallSteps } from '../mapped/water-falls.js';
 import { drain } from './steps.js';
 import { seenSun } from '../lighting.js';
+import { mirrorSight } from '../shared/mirror-sight.js';
 import { detailNormal } from './water-normal.js';
 import { rapidCount, waterFragment } from './water-shader.js';
 import { detailLayer, highAbove, skywardLayer } from './detail-range.js';
@@ -85,11 +87,14 @@ export function sharedMirror(resolution) {
     const reflected = reflect.call(mirror, camera);
     reflected.layers.disable(detailLayer);
     reflected.layers.disable(skywardLayer);
+    // 거울에 그릴 것을 고르는 곳(part-spans.js, tree-patches.js, stage-pick.js)이 읽는다. 직교 카메라의 자리는 보는 곳에서 멀어 끝을 재지 않는다.
+    Object.assign(reflected.userData, { mirror: rule, waterY: mirror.position.y, mirrorEnd: camera.isPerspectiveCamera ? forStream ? rule.stream : rule.river : Infinity });
+    mirrorSight.camera = reflected;
     return reflected;
   };
   mirror.rotation.x = -Math.PI / 2;
   const under = new THREE.Matrix4(), inverse = new THREE.Matrix4();
-  let every = 1, count = 0, forStream = false;
+  let every = 1, count = 0, forStream = false, rule = drawRules().reach.mirror;
   return {
     /** 반사를 섞는 정도(0~1). 거울을 다른 물로 옮기는 동안 내려갔다 올라온다. */
     strength: 1,
@@ -98,17 +103,18 @@ export function sharedMirror(resolution) {
     texture: mirror.getRenderTarget().texture,
     /** Where a mesh's corners fall on the mirror's picture. */
     matrixFor: (mesh, target) => target.multiplyMatrices(under, mesh.matrixWorld),
-    draw(renderer, scene, camera, x, y, z, onStream = false) {
+    draw(renderer, scene, camera, x, y, z, onStream = false, rules = rule) {
       // 다른 물로 옮긴 첫 장은 거르지 않는다.
       if (count++ % every && onStream === forStream) return;
       forStream = onStream;
+      rule = rules;
       mirror.position.set(x, y, z);
       mirror.updateMatrixWorld();
       mirror.onBeforeRender(renderer, scene, camera);
       under.multiplyMatrices(mirror.material.uniforms.textureMatrix.value, inverse.copy(mirror.matrixWorld).invert());
     },
     lower(on = true) { every = on ? 3 : 1; },
-    dispose() { mirror.dispose(); mirror.geometry.dispose(); },
+    dispose() { mirrorSight.camera = undefined; mirror.dispose(); mirror.geometry.dispose(); },
   };
 }
 
@@ -127,7 +133,7 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
       skyTop:{value:new THREE.Color()},skyLow:{value:new THREE.Color()},fogColor:{value:new THREE.Color()},fogDistance:{value:900},detailNormals:{value:null},bedColor:{value:null},materialLayers:{value:null},
       rapids: { value: Array.from({ length: rapidCount }, (_, index) => new THREE.Vector4(...(rapids[index] ?? [9e4, 9e4, 9e4, 9e4]))) },
       // limitReach shares its own end of what is drawn with these.
-      drawAim: { value: new THREE.Vector3() }, drawEnd: { value: 1e9 },
+      drawAim: { value: new THREE.Vector3() }, drawEnd: { value: 1e9 }, plainFrom: { value: drawRules().water.lod.m[0] },
     },
     vertexShader:`
       #include <common>
@@ -169,6 +175,8 @@ function* waterSurface(data, polygons, { reflection, resolution, bedColor, mater
       const reflected = mirror.call(mesh, camera);
       reflected.layers.disable(detailLayer);
       reflected.layers.disable(skywardLayer);
+      // 구역 지도의 강은 구역을 모두 비춘다.
+      Object.assign(reflected.userData, { mirror: drawRules().reach.mirror, waterY: mesh.position.y, mirrorEnd: Infinity });
       return reflected;
     };
   }

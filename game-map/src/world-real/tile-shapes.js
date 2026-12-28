@@ -14,6 +14,7 @@ import laneColors from './lane-colors.json' with { type: 'json' };
 import { tileGrounds } from './tile-grounds.js';
 import { townSteps } from './old-town.js';
 import { cellSpans, packGroupSteps } from './part-spans.js';
+import { markWetCells } from './wet-cells.js';
 
 // Metres of wall under a tile's edge, where the far ground beyond lies lower than it.
 export const tileSkirt = 30;
@@ -37,12 +38,12 @@ function packShell(mesh) {
   const geometry = mesh.geometry;
   if (!geometry.boundingBox) geometry.computeBoundingBox();
   const { min, max } = geometry.boundingBox;
-  return { key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow,
-    owners: geometry.userData.owners, spans: geometry.userData.spans, arrays: arrays(mesh), box: [...min.toArray(), ...max.toArray()] };
+  return { key: mesh.material.key, name: mesh.name, cast: mesh.castShadow, receive: mesh.receiveShadow, ringed: mesh.userData.ringed,
+    owners: geometry.userData.owners, ownerBoxes: geometry.userData.ownerBoxes, spans: geometry.userData.spans, arrays: arrays(mesh), box: [...min.toArray(), ...max.toArray()] };
 }
 
 export function townShells(data, terrainAt, town, packed) {
-  const group = new Group(), mats = Object.fromEntries(['hallRoof', 'hallTimber', 'fortress'].map(key => [key, { key, uuid: key }]));
+  const group = new Group(), mats = Object.fromEntries(['hallRoof', 'hallTimber', 'fortress', 'fortressCap'].map(key => [key, { key, uuid: key }]));
   drain(townSteps(group, data, terrainAt, mats, town));
   if (packed) drain(packGroupSteps(group));
   return group.children.map(packShell);
@@ -95,11 +96,11 @@ function shapesOf(data, replaced, town, packed) {
   drain(pilotisSteps(group, raised, { key: 'tile' }, { ground: terrainAt }));
   drain(foundationSteps(group, raised, terrainAt, { key: 'foundation' }, skip));
   ownership.id = undefined;
-  // Road paint. Kerbs and the railings between lanes come with the near parts of the page, square by square.
-  assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name, userData: { thin: packed } }])));
+  // Road paint: lanes, crossings, humps and the lines of car parks. Kerbs and the railings between lanes come with the near parts of the page, square by square.
+  assembleRoadPaint(group, data, roadAt, Object.fromEntries(['laneWhite', 'laneYellow', 'laneBlue'].map(name => [name, { key: name, userData: { thin: packed } }])), terrainAt);
   const shells = (packed ? packShells(meshes) : meshes).map(packShell);
   const relief = drain(reliefArrays(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps }));
-  const groundSpans = packed ? cellSpans(ground.geometry) : undefined;
+  const groundSpans = packed ? markWetCells(cellSpans(ground.geometry), data.surface.water) : undefined;
   return { ground: arrays(ground), groundSpans, shells, relief, cars, town: town && townShells(data, terrainAt, town, packed) };
 }
 

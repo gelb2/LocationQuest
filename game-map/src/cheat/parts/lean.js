@@ -3,7 +3,6 @@
 (globalThis.__lqCheatParts ??= new Set()).add('lq-cheat:lean');
 
 export const leanListed = [
-  { id: 'sky.last', name: '하늘을 불투명한 것 뒤에 그리기, 화면 같음', acts: ['skyLast'], apart: ['sky'] },
   { id: 'glow.mips', name: '번짐의 줄인 그림을 셋만 직접 그리기, 홀수 크기에서 색 끝자리가 다름', acts: ['glowMips'], apart: ['act glowGone', 'act glowJoined', 'act bloom', 'act finish'] },
   { id: 'edges.flat', name: '가장자리 다듬기에서 평평한 화소는 네 번 덜 읽기(MSAA 없는 화면만), 색 끝자리가 다름', acts: ['edgesFlat'], apart: ['act glowGone', 'act glowJoined', 'act finish', 'act edges'] },
   { id: 'shadow.dirty', name: '유닛이 멈춘 장은 그림자를 다시 얹지 않기, 3cm 안의 떨림은 멈춘 것으로 봄', acts: ['shadowDirty'], apart: ['act shadow'] },
@@ -12,5 +11,4 @@ export const leanListed = [
   { id: 'draw.first', name: '그림을 먼저 보내고 전투를 그 뒤에 셈하기, 화면이 한 장 늦음', acts: ['drawFirst'] },
   { id: 'wall.pow', name: '벽 색의 거듭제곱을 화소 대신 꼭짓점에서 셈하기, 화면 같음', acts: ['wallPow'], apart: ['walls'] },
   { id: 'cloud.core', name: '신의 지팡이 구름의 불투명한 가운데를 깊이에 먼저 적기, 화면 같음', acts: ['cloudCore'], apart: ['rodCloud'] },
-  { id: 'ground.dry', name: '물에서 8m 넘게 떨어진 땅을 화소를 버리는 명령 없이 그리기, 화면 같음', acts: ['groundDry'], apart: ['ground', 'act cutEdge', 'act cutBoth'] },
 ];

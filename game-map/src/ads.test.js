@@ -8,14 +8,19 @@ import { adTurns, advertisers, airshipPanel, apart, bannerPanel } from './ads/ca
 import { skyAdsEnabled } from './ads/enabled.js';
 import { exposureGate, limits, meets } from './ads/exposure.js';
 import { backGap, boardPieces, canonical, lift } from './ads/ground-parts.js';
-import { bodyGeometry, bodyOf, farthestCounted, glow, lampOf, most, mostCloths, panelMaterial } from './ads/ground.js';
+import { bodyGeometry, bodyOf, most, mostCloths } from './ads/board-sheaves.js';
+import { farthestCounted, glow, lampOf, panelMaterial } from './ads/ground.js';
 import { readSkyModels } from './ads/models.js';
 import { clothGeometry, hanging, pathPoints, towedBanner } from './ads/cloth.js';
 import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow, turnRadius } from './ads/flight.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './ads/pawnee.js';
+import { cardRenderer } from './cards.fixture.mjs';
 import { cells, formatNames, formats, page } from './ads/sheet.js';
 import { bases, flat, isCloth, isFace, poseOf, readSites, tether } from './ads/sites.js';
+import { adStages, adTints } from './ads/board-view.js';
 import { adBus, adTruck, movingAds, truckBox, truckScreens } from './ads/trucks.js';
+import { streetBoxes } from './world-real/detail-range/boxes.js';
+import { measurePixels } from './world-real/thin-parts.js';
 import { busSize } from './world-real/bus-model.js';
 import { pictureSizes } from './world-real/picture-size.js';
 import { busName, truckName } from './world-real/traffic.js';
@@ -190,8 +195,12 @@ test('달리는 광고: 트럭 셋에 하나와 모든 버스, 부서지거나 �
   scene.add(map.add(tile.add(traffic.add(cars, buses)))); traffic.userData.moving = true; cars.name = truckName; buses.name = busName; cars.userData.tile = buses.userData.tile = [1, 2]; tile.position.set(960, 0, 0); scene.updateMatrixWorld();
   for (let i = 0; i < 9; i++) cars.setMatrixAt(i, i === 3 ? new THREE.Matrix4().makeScale(0, 0, 0) : new THREE.Matrix4().makeRotationY(i).setPosition(i * 10, 2, 5));
   for (let i = 0; i < 4; i++) buses.setMatrixAt(i, i === 1 ? new THREE.Matrix4().makeScale(0, 0, 0) : new THREE.Matrix4().makeRotationY(i).setPosition(i * 40, 1, 90));
-  const riders = movingAds({ scene, material: paint, body: paint, lamps: { truck: 0, bus: 1 } }), [boxes, screens] = riders.group.children, children = scene.children.length;
-  riders.look(); riders.update({ x: 960, z: 0 });
+  for (const mesh of [cars, buses]) Object.assign(mesh.userData, { places: mesh.instanceMatrix.array.slice(), ads: adStages(mesh.count) });
+  const cards = streetBoxes('Impostor movingCar', { moving: true, room: 128 }), camera = new THREE.PerspectiveCamera(44, 1440 / 663, .5, 9500);
+  const see = (x, seconds) => { camera.position.set(x, 3, 0); camera.lookAt(x + 10, 3, 0); camera.updateMatrixWorld(); riders.update(camera, seconds); cards.send(); };
+  measurePixels(663);
+  const riders = movingAds({ scene, cards, material: paint, body: paint, lamps: { truck: 0, bus: 1 } }), [boxes, screens] = riders.group.children, children = scene.children.length;
+  riders.look(); see(960, 1);
   assert.deepEqual(riders.drawn, { trucks: 2, buses: 3 }); // 트럭 0번과 6번(3번은 부서진 차), 버스 0·2·3번.
   assert.equal(boxes.count, 2); assert.equal(screens.count, 5);
   const here = new THREE.Matrix4(), face = new THREE.Matrix4(); boxes.getMatrixAt(1, here); screens.getMatrixAt(1, face);
@@ -207,9 +216,15 @@ test('달리는 광고: 트럭 셋에 하나와 모든 버스, 부서지거나 �
   assert.equal(new Set([2, 3, 4].map(slot => picture(slot)[1])).size, 3);
   assert.deepEqual([aPanel.getY(0), aPanel.getW(0), aPanel.getY(2), aPanel.getW(2), aFit.getX(2), aFit.getZ(2)], [0, 1, 1, 0, 1, 1]);
   // 같은 차가 그대로 있으면 그림 번호를 다시 올리지 않는다.
-  const { version } = aPanel; riders.update({ x: 960, z: 0 }); assert.equal(aPanel.version, version);
-  riders.update({ x: -400, z: 0 });
-  assert.deepEqual(riders.drawn, { trucks: 0, buses: 0 }); assert.equal(boxes.visible, false); assert.equal(screens.visible, false);
+  const { version } = aPanel; see(960, 2); assert.equal(aPanel.version, version); assert.equal(cards.mesh.count, 0);
+  for (const mesh of [boxes, screens]) { assert.equal(mesh.frustumCulled, true); assert.ok(mesh.boundingSphere.radius < 120 && mesh.boundingSphere.containsPoint(new THREE.Vector3(1020, 2, 5))); }
+  // 19화소보다 작아지면 0.25초 동안 상자가 나타난 뒤에 모형을 뺀다. 2.92m 트럭 화면은 126m, 8m 버스 옆면은 345m에서 바뀐다.
+  see(800, 3); assert.deepEqual(riders.drawn, { trucks: 2, buses: 3 }); assert.equal(cards.mesh.count, 2);
+  see(800, 3.1); assert.equal(riders.drawn.trucks, 2); assert.ok(cards.mesh.geometry.attributes.lodDither.array.subarray(0, 2).every(value => value > 1.3 && value < 1.5));
+  see(800, 3.3); assert.deepEqual(riders.drawn, { trucks: 0, buses: 3 }); assert.equal(boxes.visible, false); assert.equal(cards.mesh.count, 2);
+  // 6화소보다 작으면 그리지 않는다. 그리지 않는 차는 자리의 크기가 0이라 광고도 없다.
+  see(500, 5); see(500, 6); assert.deepEqual(riders.drawn, { trucks: 0, buses: 0 }); assert.equal(screens.visible, false); assert.equal(cards.mesh.count, 3);
+  buses.userData.places.fill(0); see(500, 7); assert.equal(cards.mesh.count, 0);
   assert.equal(scene.children.length, children);
   assert.ok((truckBox().index.count + truckScreens().index.count) / 3 <= 100);
   // 두 화면 모두 바깥을 본다. 버스 옆면의 광고는 차체 안에 있고 앞문을 가리지 않는다.
@@ -245,7 +260,7 @@ test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 
   const { airshipSkin, prepareSkyAds } = await import('./ads/sky.js');
   const measured = [], id = { measure: async (panels, count) => { measured.push([count, ...panels[0].size, panels[0].matrix.determinant()]); return [{ screenShare: .02, creativeShare: 1, angleDegrees: 10 }]; } };
   const scene = new THREE.Scene(), roofs = [];
-  const sky = await prepareSkyAds({ renderer: { capabilities: { getMaxAnisotropy: () => 8 } }, scene, base: '/', sheets: null, id, world: { roadAt: () => 3, topAt: (x, z) => { roofs.push(x); return -Infinity; } } });
+  const sky = await prepareSkyAds({ renderer: { ...cardRenderer(), capabilities: { getMaxAnisotropy: () => 8 } }, scene, base: '/', sheets: null, id, world: { film: { picture: { height: 1080 } }, roadAt: () => 3, topAt: (x, z) => { roofs.push(x); return -Infinity; } } });
   const camera = new THREE.PerspectiveCamera(57, .46, .8, 9500);
   camera.position.set(0, 14, 0); camera.lookAt(0, 10, -30); camera.updateMatrixWorld();
   const count = () => { let n = 0; scene.traverse(() => n++); return n; }, before = count(), kinds = new Set(), banked = new Set(), passes = [];

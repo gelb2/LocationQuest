@@ -14,37 +14,39 @@ export const kinds = {
   walls: '건물 벽', roofs: '건물 지붕', named: '이름 있는 건물과 명소', ruins: '무너진 건물의 남은 벽',
   ground: '땅', roads: '도로', words: '도로 글자와 차선', rails: '철길', bridges: '다리와 고가',
   water: '물', trees: '나무와 풀', props: '거리 소품', signs: '간판', ads: '전광판과 광고', cars: '차와 사람',
-  sky: '하늘', far: '먼 땅과 산', farHouses: '먼 건물', other: '이름을 가리지 못한 것',
+  sky: '하늘', far: '먼 땅과 산', ridges: '먼 능선의 고리(4km까지)', farHouses: '먼 건물', other: '이름을 가리지 못한 것',
 };
 
 /** 전투 장면의 이름. 묶음이나 재질의 이름이 이 꼴로 시작하면 그 종류다. */
 const battleNames = [
   // 적과 잔해를 기종별로 묶은 메시. 그림자는 둘이 한 메시라 끌 때 그리는 쪽에서 뺀다(battle/unit-draw.js 의 hidden).
-  ['enemies', /^Enemies /], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/],
+  ['enemies', /^(Enemies |Impostor enemy)/], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/], ['tank', /^(?:Player |Impostor player)/],
   ['dust', /^Battle dust/], ['grit', /^Battle grit/], ['flames', /^Battle flames/], ['flak', /^Battle flak/], ['sprites', /^Battle sprites/], ['cracks', /^Battle crack/],
-  ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows)/], ['ruins', /^(?:Ruin wall|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
+  ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows|Impostor blast)/], ['ruins', /^(?:Ruin (?:wall|pieces)|(?:Deck|Parts) pieces|Battle trims|Impostor deck)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
 ];
 /** 지도의 이름. 앞의 줄이 먼저다. */
 const mapNames = [
   ['farHouses', /^(?:Far buildings|Far N Seoul Tower|Far Lotte World Tower|Lotte World Tower|63 Building)/],
-  ['roofs', /^(?:Far tiled roofs|Tiled roofs|Roof (?:skyline|props))/],
-  ['sky', /^River sky/], ['far', /^Far /],
+  ['roofs', /^(?:Far tiled roofs|Tiled roofs|Roof (?:skyline|props)|Impostor roofRoom)/],
+  // 고리는 꼭짓점마다 마루를 찾으므로 그 너머의 임포스터와 나눠 끈다.
+  ['sky', /^Impostor sky/], ['ridges', /^Far ridges/], ['far', /^(?:Far |Impostor ridge)/],
   ['water', /^(?:GyeonganSurveyWater|River shore|Object reflections)/],
-  ['trees', /^(?:Distant trees|Near tree|Close grass|Namsan flower beds|Season air|Weather points)/],
-  ['ads', /^(?:Ground ad|Sky ad|Ad traffic|Ad sheets)/],
-  ['signs', /^(?:Shop signs|Blade signs|Factory signs|Wall letters)/],
-  ['cars', /^(?:Car paint|Coach|Walkers|Herons|Pilotis cars)/],
+  ['trees', /^(?:Distant trees|Near tree|Felled tree |Impostor felledTree|Close grass|Namsan flower beds|Season air|Weather points)/],
+  ['ads', /^(?:Ground ad|Impostor sign|Sky ad|Impostor airship|Ad traffic|Ad sheets)/],
+  ['signs', /^(?:Shop signs|Street signs|Factory signs|Wall letters)/],
+  ['cars', /^(?:Car paint|Coach|Moving |Impostor movingCar|Walkers|Herons|Impostor bird|Pilotis cars)/],
   ['words', /^Road words/],
-  ['bridges', /^(?:Bridge |Stepping stones|Viaduct |Rail parapets|Rail bridge piers|Guard fences|Footbridges)/],
-  ['rails', /^(?:Rail |Rails|Sleepers|Concrete sleepers)/],
+  ['bridges', /^(?:Bridge |Impostor bridge|Stepping stones|Viaduct |Rail parapets|Rail bridge piers|Guard fences|Footbridges)/],
+  ['rails', /^(?:Rail |Rails|Impostor rail|Sleepers|Concrete sleepers)/],
   ['roads', /^(?:Road |Street records|Lamp pools)/],
   ['ground', /^(?:Wet banks|Bare earth|Site |Tunnel |Brook walls|Pooled ground)/],
-  ['props', /^(?:Street |Bank stones|Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark)/],
-  ['walls', /^(?:Building (?:part walls|trims|foundations)|Wall props|Pilotis|Factory |Shop |Greenhouses|Timber halls|Fortress wall)/],
-  ['named', /^(?:Named buildings|Building parts|Jongno named buildings|Seoul civic buildings|동대문디자인플라자|N Seoul Tower|Bongeunsa|관훈동|삼원빌라|stadium|Parts (?:model|wall))/],
+  // 먼 거리 시설과 세운 차, 시설의 상자는 한 메시(Impostor parkedCar …)로 그린다.
+  ['props', /^(?:Street |Park piece|Impostor (?:parkedCar|parkPiece|wire)|Bank stones|Shore |Utility poles|Signal light|Shelter glass|Bus stop|Lamp halos|Place mark|Route line|Impostor mark)/],
+  ['walls', /^(?:Building (?:part walls|trims|foundations)|Facade civic|Wall props|Pilotis|Factory |Shop |Greenhouses|Timber halls|Fortress wall)/],
+  ['named', /^(?:Named buildings|Hanok gate|Impostor gate|Building parts|Jongno named buildings|Seoul civic buildings|동대문디자인플라자|N Seoul Tower|Bongeunsa|관훈동|삼원빌라|stadium|Parts (?:model|wall))/],
 ];
 /** 이름 없는 건물 조각은 `userData.part` 로 가른다. */
-const partKinds = { facade: 'walls', foundation: 'walls', fortress: 'walls', hallTimber: 'walls', roof: 'roofs', tile: 'roofs', hallRoof: 'roofs', laneWhite: 'words', laneYellow: 'words', laneBlue: 'words', lanes: 'words' };
+const partKinds = { facade: 'walls', foundation: 'walls', fortress: 'walls', hallTimber: 'walls', roof: 'roofs', tile: 'roofs', hallRoof: 'roofs', fortressCap: 'roofs', laneWhite: 'words', laneYellow: 'words', laneBlue: 'words', lanes: 'words' };
 const find = (table, name) => name ? table.find(([, test]) => test.test(name))?.[0] : undefined;
 
 /** 이름 하나로 찾은 종류. 없으면 undefined. */
@@ -85,13 +87,15 @@ const listed = [
   { id: '10', name: '땅과 도로', hide: ['ground', 'roads', 'words', 'rails', 'bridges'] },
   { id: '11', name: '물과 물의 거울', hide: ['water'], acts: ['mirror'] },
   { id: '12', name: '나무와 거리 소품', hide: ['trees', 'props', 'signs', 'ads', 'cars'] },
-  { id: '13', name: '하늘과 먼 배경', hide: ['sky', 'far', 'farHouses'] },
+  { id: '13', name: '하늘과 먼 배경', hide: ['sky', 'far', 'ridges', 'farHouses'] },
 
   { id: '2.bloom', name: '빛 번짐', acts: ['bloom'] },
   { id: '2.air', name: '안개와 빛줄기', acts: ['air'] },
   { id: '2.wet', name: '젖은 길의 반사', acts: ['wet'] },
   { id: '2.finish', name: '화면 다듬기(마지막 합치기를 그냥 옮기기로)', acts: ['finish'] },
   { id: '2.edges', name: '가장자리 다듬기', acts: ['edges'] },
+  // 3번(전차를 가린 건물을 옅게 하는 일)과 다르다. 건물에 가린 것을 빼지 않고 모두 보낸다(gate/cover-off.js). 화면은 같고, 켠 값에서 끈 값을 뺀 것이 이 컬링이 줄이는 시간이다.
+  { id: '3.cull', name: '건물에 가린 것 빼기를 멈추고 모두 보내기, 화면 같음', acts: ['coverOff'] },
   { id: '5.draw', name: '적과 부서진 적 그리기만', hide: ['enemies', 'wrecks', 'unitShade'] },
   { id: '5.foes', name: '적 그리기만', hide: ['enemies'] },
   { id: '5.wrecks', name: '부서진 적 그리기만', hide: ['wrecks'] },
@@ -110,7 +114,7 @@ const listed = [
   { id: '11.water', name: '물 그리기만', hide: ['water'] },
   { id: '11.mirror', name: '물의 거울', acts: ['mirror'] },
   ...['trees', 'props', 'signs', 'ads', 'cars'].map(kind => ({ id: '12.' + kind, name: kinds[kind], hide: [kind] })),
-  ...['sky', 'far', 'farHouses'].map(kind => ({ id: '13.' + kind, name: kinds[kind], hide: [kind] })),
+  ...['sky', 'far', 'ridges', 'farHouses'].map(kind => ({ id: '13.' + kind, name: kinds[kind], hide: [kind] })),
   { id: 'tank', name: '내 전차', hide: ['tank'] },
   { id: 'contact', name: '유닛 밑의 그늘', hide: ['contact'] },
   { id: 'aims', name: '조준선', hide: ['aims'] },
@@ -132,12 +136,12 @@ const listed = [
   { id: '2.joined', name: '번짐 네 단계를 1/4 그림에 모아 네 번만 읽기(줄이는 패스 셋, 더하는 패스 셋), 번짐이 조금 달라짐', acts: ['glowJoined'], apart: ['act bloom', 'act finish'] },
   { id: '10.edge', name: '땅의 버리기 가운데 평면도 밖만 빼기', acts: ['cutEdge'], apart: ['act cutBoth', 'ground'] },
   { id: '10.bare', name: '땅의 버리기 둘 다 빼기(물 자리의 땅이 보임, 재는 용도)', acts: ['cutBoth'], apart: ['ground'] },
+  { id: '10.old', name: '물 없는 칸의 땅에도 버리기를 넣기(두 재질로 나누기 전)', acts: ['cutOld'], apart: ['act cutEdge', 'act cutBoth', 'ground'] },
   { id: '10.bank', name: '젖은 물가의 버리기 빼기', acts: ['cutBank'], apart: ['ground'] },
   { id: '10.concrete', name: '다리와 고가 콘크리트의 버리기 빼기', acts: ['cutConcrete'], apart: ['bridges'] },
   { id: '11.cut', name: '물의 버리기 빼기(먼 끝이 보임, 재는 용도)', acts: ['cutWater'], apart: ['water'] },
   { id: '12.fences', name: '담장과 옹벽의 버리기 빼기(전차를 가려도 옅어지지 않음, 재는 용도)', acts: ['cutWalls'], apart: ['props'] },
-  { id: '13.farCut', name: '먼 땅과 먼 강, 먼 다리의 버리기 빼기(가까운 땅과 겹침, 재는 용도)', acts: ['cutFar'], apart: ['far'] },
-  { id: '13.ridgeCut', name: '능선의 버리기 빼기(가까운 쪽이 보임, 재는 용도)', acts: ['cutRidge'], apart: ['far'] },
+  { id: '13.farCut', name: '먼 땅과 먼 강, 먼 다리의 버리기 빼기(가까운 땅과 겹침, 재는 용도)', acts: ['cutFar'], apart: ['far', 'bridges'] },
   ...leanListed, ...lodListed, ...wreckListed,
 ];
 /** 표에 적는 항목의 이름. 다음에 고칠 하나를 정하는 도구(verification/frame-parts)와 커밋 훅이 이 이름으로 읽는다. */

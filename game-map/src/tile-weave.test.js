@@ -97,7 +97,7 @@ test('공용 지도가 탐색·전투·비행의 프레임마다 줄을 엮고, 
   assert.doesNotMatch(world, /(?<![\w.])group\.visible = /);
   // 나온 묶음의 그림자는 그때 그린다. 거리로 켜고 끄는 차는 뺀다.
   assert.equal(world.match(/hiding\.free\(/g).length, 1);
-  assert.match(world, /function reveal\(group, why\) \{\n    hiding\.free\(group, why\);\n    if \(group\.visible && group\.parent\?\.visible\) renderer\.shadowMap\.needsUpdate = true;/);
+  assert.match(world, /function reveal\(group, why\) \{\n    hiding\.free\(group, why\);\n    if \(group\.visible && group\.parent\?\.visible\) recast\(renderer, lighting\.sun, group\);/);
   assert.match(world, /\{ hold: hiding\.hold, free: reveal \}/);
   assert.doesNotMatch(world, /userData\.(weaving|warming|sending)/);
   assert.doesNotMatch(await read('./battle/field.js'), /weav(ing|eQueue|eNext)|group\.visible = /);
