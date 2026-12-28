@@ -1,30 +1,30 @@
 // 정본: [모든 오브젝트의 네 조건](../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
-// 먼 물: 셰이더가 셈할 꼭짓점이 실제로 줄면서 넓이, 장막, 높이, 물가 거리, 흐름이 그대로인지, 칸마다 한 도형만 보내는지 본다.
+// 먼 물: 서로 다른 꼭짓점 수가 줄면서 삼각형, 장막, 높이, 물가 거리, 흐름이 완전히 같은지, 칸마다 한 도형만 보내는지 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { coveredByBuildings, drawBuildingCover } from './shared/building-cover.js';
 import { drawRules } from './shared/draw-rules.js';
-import { chooseSpans, packGroupSteps, spanSender, steps } from './world-real/part-spans.js';
+import { cellSpans, chooseSpans, packGroupSteps, spanSender, steps } from './world-real/part-spans.js';
 import { coverChooser, coverHouseSteps } from './world-real/occlusion-houses.js';
 import { drain } from './world-real/steps.js';
-import { farWaterOf, paintFarWater } from './world-real/water-far.js';
+import { farWaterOf, farWaterSteps, paintFarWater } from './world-real/water-far.js';
 import { waterGeometry } from './world-real/water-mesh.js';
 
 const bounds = [-200, -200, 200, 200], rule = drawRules().water;
 /** 동서로 곧게 흐르는 400m 물길. 양 끝이 조각의 변이라 장막이 달린다. */
-function brook({ ring = [[-200, -15], [200, -15], [200, 15], [-200, 15], [-200, -15]], level = x => x * .01 } = {}) {
-  const geometry = waterGeometry([{ ring, holes: [], flows: [[[-200, 0], [200, 0]]] }], 8, bounds, level, false), plain = geometry.attributes.position.count;
+function brook({ ring = [[-200, -15], [200, -15], [200, 15], [-200, 15], [-200, -15]], level = x => x * .01, flows = [[[-200, 0], [200, 0]]] } = {}) {
+  const geometry = waterGeometry([{ ring, holes: [], flows }], 8, bounds, level, false), plain = geometry.attributes.position.count, source = copyOf(geometry);
   const material = new THREE.ShaderMaterial({ name: 'GyeonganSurveyWater', uniforms: { timeAt: { value: 0 } } }), mesh = new THREE.Mesh(geometry, material), group = new THREE.Group();
   paintFarWater(material);
   mesh.rotation.x = -Math.PI / 2; mesh.userData.laid = true;
   group.add(mesh); group.updateMatrixWorld(true);
   drain(packGroupSteps(group));
-  return { mesh, group, geometry, material, plain, spans: geometry.userData.spans };
+  return { mesh, group, geometry, material, plain, source, spans: geometry.userData.spans };
 }
 const cornersOf = ({ index }, from, count) => Array.from(index.array.subarray(from, from + count));
 const area = ({ attributes: { position: p } }, corners) => { let sum = 0; for (let i = 0; i < corners.length; i += 3) { const [a, b, c] = corners.slice(i, i + 3); sum += Math.abs((p.getX(b) - p.getX(a)) * (p.getY(c) - p.getY(a)) - (p.getY(b) - p.getY(a)) * (p.getX(c) - p.getX(a))) / 2; } return sum; };
-const curtains = (geometry, corners) => { const found = []; for (let i = 0; i < corners.length; i += 3) { const one = corners.slice(i, i + 3); if (area(geometry, one) === 0) found.push(one.join(' ')); } return found.sort(); };
+const curtains = (geometry, corners) => { const found = []; for (let i = 0; i < corners.length; i += 3) { const one = corners.slice(i, i + 3); if (area(geometry, one) === 0) found.push(one); } return found; };
 const eyeAt = (x, y, z, tx, ty, tz) => { const camera = new THREE.PerspectiveCamera(44, 2, .5, 3000); camera.position.set(x, y, z); camera.lookAt(tx, ty, tz); camera.updateMatrixWorld(); return camera; };
 const listsOf = () => Array.from({ length: 4 }, () => ({ starts: new Int32Array(256), counts: new Int32Array(256), drawn: 0, total: 0, end: -1 }));
 function pick({ spans, mesh }, camera, given = rule) {
@@ -35,52 +35,67 @@ function pick({ spans, mesh }, camera, given = rule) {
 const cornersIn = (geometry, ranges) => ranges.flatMap(([from, count]) => cornersOf(geometry, from, count));
 const cellsOf = ({ far, count }, f) => Array.from({ length: far.from }, (_, i) => i).filter(i => far.of[i] === f && i < count);
 
-test('먼 물은 삼각형이 줄고 수면의 넓이와 장막은 그대로다', () => {
-  const { geometry, spans, plain } = brook(), { far } = spans;
-  assert.ok(far && spans.count > far.from);
-  // 가까운 물의 삼각형은 하나도 바뀌지 않고, 구간을 고르지 않는 그림에는 가까운 물만 나온다.
-  assert.deepEqual(cornersOf(geometry, 0, plain).sort((a, b) => a - b), Array.from({ length: plain }, (_, i) => i));
-  assert.equal(geometry.drawRange.count, plain);
-  assert.equal(spans.drawn, plain);
-  let hung = 0, before = 0, after = 0;
-  for (let f = 0; f < spans.count - far.from; f++) {
-    const i = far.from + f, near = cornersIn(geometry, cellsOf(spans, f).map(k => [spans.start[k], spans.sizes[k * steps]])), thin = cornersOf(geometry, spans.start[i], spans.sizes[i * steps]);
-    // 삼각형은 늘지 않고, 셰이더가 셈할 꼭짓점은 칸마다 준다.
-    assert.ok(thin.length > 0 && thin.length <= near.length, `${near.length} → ${thin.length}`);
-    assert.ok(new Set(thin).size < new Set(near).size, `${new Set(near).size} → ${new Set(thin).size}`);
-    before += near.length; after += thin.length;
-    assert.ok(Math.abs(area(geometry, near) - area(geometry, thin)) < .5, `${area(geometry, near)} ${area(geometry, thin)}`);
-    assert.deepEqual(curtains(geometry, thin), curtains(geometry, near));
-    hung += curtains(geometry, thin).length;
+/** 꼭짓점마다 자리, 높이, 물가 거리, 흐름의 비트를 적은 글. 어림 없이 견준다. */
+const valuesOf = ({ attributes }, corners) => {
+  const parts = ['position', 'bankDistance', 'current'].map(name => { const { array, itemSize } = attributes[name]; return [new Uint32Array(array.buffer, array.byteOffset, array.length), itemSize]; });
+  return corners.map(v => parts.map(([bits, wide]) => bits.subarray(v * wide, (v + 1) * wide).join(' ')).join('/'));
+};
+const copyOf = ({ attributes }) => ['position', 'bankDistance', 'current'].map(name => attributes[name].array.slice());
+
+test('먼 물은 삼각형의 수와 차례와 모든 값이 가까운 물과 같고, 서로 다른 꼭짓점 수만 준다', () => {
+  // 곧은 수면, 굽은 수면, 굽이쳐 꼭짓점마다 흐름이 다른 물길.
+  for (const shape of [{}, { level: x => Math.sin(x / 9) * .4 }, { flows: [[[-200, 0], [-60, 12], [40, -12], [200, 0]]] }]) {
+    const { geometry, spans, plain, source } = brook(shape), { far } = spans;
+    assert.ok(far && spans.count > far.from);
+    // 원본 꼭짓점과 가까운 물의 삼각형은 하나도 바뀌지 않고, 구간을 고르지 않는 그림에는 가까운 물만 나온다.
+    assert.deepEqual(copyOf(geometry), source);
+    assert.deepEqual(cornersOf(geometry, 0, plain).sort((a, b) => a - b), Array.from({ length: plain }, (_, i) => i));
+    assert.equal(geometry.drawRange.count, plain);
+    assert.equal(spans.drawn, plain);
+    assert.ok([...far.of].every(f => f < spans.count - far.from), '모든 칸에 먼 도형이 있다');
+    let corners = 0, hung = 0;
+    for (let f = 0; f < spans.count - far.from; f++) {
+      const i = far.from + f, near = cornersIn(geometry, cellsOf(spans, f).map(k => [spans.start[k], spans.sizes[k * steps]])), thin = cornersOf(geometry, spans.start[i], spans.sizes[i * steps]), values = valuesOf(geometry, near);
+      assert.equal(thin.length, near.length);
+      assert.deepEqual(valuesOf(geometry, thin), values);
+      // 값이 다른 꼭짓점의 수만큼만 남는다.
+      assert.equal(new Set(thin).size, new Set(values).size);
+      assert.ok(new Set(thin).size < new Set(near).size, `${new Set(near).size} → ${new Set(thin).size}`);
+      const curtain = curtains(geometry, thin), sheer = curtain.flat();
+      assert.equal(curtain.length, curtains(geometry, near).length);
+      if (sheer.length) assert.ok(new Set(sheer).size < sheer.length, '장막도 꼭짓점을 함께 쓴다');
+      corners += thin.length; hung += curtain.length;
+    }
+    assert.equal(corners, plain);
+    assert.ok(hung > 0, '장막이 든 칸도 견준다');
   }
-  assert.ok(after < before, `삼각형 ${before / 3} → ${after / 3}`);
-  assert.ok(hung > 0, '장막이 든 칸도 견준다');
 });
 
-test('먼 물의 높이, 물가 거리, 흐름은 가까운 물의 꼭짓점마다 한계 안에 든다', () => {
-  // 가운데가 솟은 수면에서도 한계를 넘는 꼭짓점은 남는다.
-  for (const level of [x => x * .01, x => Math.sin(x / 9) * .4]) {
-    const { geometry, spans } = brook({ level }), { position: p, bankDistance: bank, current } = geometry.attributes, { far } = spans;
-    let compared = 0;
-    for (let f = 0; f < spans.count - (far?.from ?? spans.count); f++) {
-      const i = far.from + f, thin = cornersOf(geometry, spans.start[i], spans.sizes[i * steps]), near = new Set(cornersIn(geometry, cellsOf(spans, f).map(k => [spans.start[k], spans.sizes[k * steps]])));
-      for (const v of near) {
-        if (bank.getX(v) === 40) continue;
-        let best = -Infinity, weights, face;
-        for (let k = 0; k < thin.length; k += 3) {
-          const [a, b, c] = thin.slice(k, k + 3), cross = (o, q, r) => (p.getX(q) - p.getX(o)) * (p.getY(r) - p.getY(o)) - (p.getY(q) - p.getY(o)) * (p.getX(r) - p.getX(o)), whole = cross(a, b, c);
-          if (!whole) continue;
-          const each = [cross(v, b, c) / whole, cross(v, c, a) / whole, cross(v, a, b) / whole];
-          if (Math.min(...each) > best) { best = Math.min(...each); weights = each; face = [a, b, c]; }
-        }
-        const at = read => face.reduce((sum, corner, k) => sum + read(corner) * weights[k], 0);
-        assert.ok(best > -.01, `빈 자리 ${best}`);
-        for (const [read, most] of [[k => p.getZ(k), .061], [k => bank.getX(k), .051], [k => current.getX(k), 1.1e-5], [k => current.getY(k), 1.1e-5]]) assert.ok(Math.abs(at(read) - read(v)) < most,`${at(read)} ${read(v)}`);
-        compared++;
-      }
-    }
-    if (level(9) < .2) assert.ok(compared > 50);
+/** 꼭짓점 여섯으로 적은 5m 네모. 3번은 0번과, 4번은 2번과 값이 같다. `corners` 는 색인이다. */
+function square(corners, change = () => {}) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([1, -1, 2, 6, -1, 2, 6, -6, 2, 1, -1, 2, 6, -6, 2, 1, -6, 2]), 3));
+  geometry.setAttribute('bankDistance', new THREE.BufferAttribute(new Float32Array(6).fill(1), 1));
+  geometry.setAttribute('current', new THREE.BufferAttribute(new Float32Array(12).fill(.5), 2));
+  geometry.setIndex(corners);
+  change(geometry.attributes);
+  const spans = cellSpans(geometry, 32, undefined, true);
+  drain(farWaterSteps(geometry, spans));
+  return { geometry, spans, thin: spans.far && cornersOf(geometry, spans.start[spans.far.from], spans.sizes[spans.far.from * steps]) };
+}
+
+test('여섯 값 가운데 하나라도 가장 작은 비트만큼 다르면 꼭짓점을 합치지 않는다', () => {
+  assert.deepEqual(square([0, 1, 2, 3, 4, 5]).thin, [0, 1, 2, 0, 2, 5]);
+  for (const [name, at] of [['position', 0], ['position', 1], ['position', 2], ['bankDistance', 0], ['current', 0], ['current', 1]]) {
+    const { thin } = square([0, 1, 2, 3, 4, 5], attributes => { const { array, itemSize } = attributes[name]; new Uint32Array(array.buffer)[3 * itemSize + at]++; });
+    assert.deepEqual(thin, [0, 1, 2, 3, 2, 5], `${name} ${at}`);
   }
+});
+
+test('원래 색인이 꼭짓점을 이미 함께 쓰면 먼 도형을 만들지 않는다', () => {
+  const { geometry, spans } = square([0, 1, 2, 0, 2, 5]);
+  assert.equal(spans.far, undefined);
+  assert.deepEqual([...geometry.index.array], [0, 1, 2, 0, 2, 5]);
 });
 
 test('경계에 걸친 물은 칸마다 한 도형만 보내 빈 곳도 겹친 곳도 없다', () => {
@@ -94,7 +109,9 @@ test('경계에 걸친 물은 칸마다 한 도형만 보내 빈 곳도 겹친 �
   for (const y of [60, -40]) {
     const all = sent(eyeAt(-200 - rule.impostor.m - 60, y, 0, 0, 0, 0));
     assert.ok(all[1].length && Math.abs(area(geometry, all[0]) + area(geometry, all[1]) - whole) < 1);
-    assert.ok(all[0].length + all[1].length < plain);
+    // 삼각형 수는 같고 서로 다른 꼭짓점 수가 준다.
+    assert.equal(all[0].length + all[1].length, plain);
+    assert.ok(new Set(all[0]).size + new Set(all[1]).size < plain);
   }
   // 뒤를 보면 아무것도 보내지 않는다.
   assert.deepEqual(sent(eyeAt(-900, 60, 0, -1500, 0, 0)), [[], []]);
@@ -142,19 +159,16 @@ test('꼭짓점이 줄지 않는 물에는 먼 도형을 만들지 않는다', (
   assert.equal(geometry.drawRange.count, Infinity);
 });
 
-/** 삼각형마다 귀퉁이의 자리, 높이, 물가 거리, 흐름을 적은 글의 목록. */
-const facesOf = ({ attributes }, corners) => { const found = []; for (let i = 0; i < corners.length; i += 3) found.push(corners.slice(i, i + 3).map(v => ['position', 'bankDistance', 'current'].map(name => { const { array, itemSize } = attributes[name]; return Array.from(array.subarray(v * itemSize, (v + 1) * itemSize)).join(' '); }).join('/')).join('|')); return found.sort(); };
-
-test('뺄 꼭짓점이 없는 네모도 두 삼각형이 꼭짓점을 함께 써서 여섯이 넷으로 준다', () => {
+test('네모는 두 삼각형이 꼭짓점을 함께 써서 여섯이 넷으로 준다', () => {
   const { spans, geometry, plain } = brook({ ring: [[0, 0], [5, 0], [5, 5], [0, 5], [0, 0]] }), { from } = spans.far, thin = cornersOf(geometry, spans.start[from], spans.sizes[from * steps]);
   assert.equal(plain, 6);
   assert.equal(spans.count - from, 1);
   assert.equal(thin.length, 6);
   assert.equal(new Set(thin).size, 4);
-  assert.deepEqual(facesOf(geometry, thin), facesOf(geometry, cornersOf(geometry, 0, plain)));
+  assert.deepEqual(valuesOf(geometry, thin), valuesOf(geometry, cornersOf(geometry, 0, plain)));
 });
 
-// 광주시 경안천 지도의 작은 연못처럼 64m 금에 걸친 물. 외곽 꼭짓점 24개를 하나라도 빼면 물가가 움직인다. 가장 긴 대각선이 8m보다 짧아 수면을 더 나누지 않는다.
+// 광주시 경안천 지도의 작은 연못처럼 64m 금에 걸친 물. 가장 긴 대각선이 8m보다 짧아 수면을 더 나누지 않는다.
 test('64m 금에 걸친 작은 연못은 도형 하나로 이어 꼭짓점 66개를 24개로 줄이고, 모든 값은 그대로다', () => {
   const edge = Array.from({ length: 24 }, (_, i) => { const turn = (i + .5) / 12 * Math.PI; return [104 + Math.cos(turn) * 2.5, 64 + Math.sin(turn) * 3.9]; });
   const made = brook({ ring: [...edge, edge[0]], level: (x, z) => Math.sin(z) * .06 }), { spans, geometry, plain } = made, { from, of } = spans.far;
@@ -167,8 +181,9 @@ test('64m 금에 걸친 작은 연못은 도형 하나로 이어 꼭짓점 66개
   const near = cornersOf(geometry, 0, plain), thin = cornersOf(geometry, spans.start[from], spans.sizes[from * steps]);
   assert.equal(new Set(near).size, 66);
   assert.equal(new Set(thin).size, 24);
-  // 넓이, 높이, 물가 거리, 흐름, 감는 방향이 삼각형마다 같다.
-  assert.deepEqual(facesOf(geometry, thin), facesOf(geometry, near));
+  // 삼각형의 수와 차례, 감는 방향, 자리, 높이, 물가 거리, 흐름이 모두 같다.
+  assert.equal(thin.length, 66);
+  assert.deepEqual(valuesOf(geometry, thin), valuesOf(geometry, near));
   // 먼 도형의 상자는 가까운 칸들의 상자를 합친 것이다.
   const wide = new THREE.Box3();
   for (let i = 0; i < from; i++) wide.union(new THREE.Box3(new THREE.Vector3().fromArray(spans.boxes, i * 6), new THREE.Vector3().fromArray(spans.boxes, i * 6 + 3)));
