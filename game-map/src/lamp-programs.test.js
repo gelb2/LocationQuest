@@ -65,16 +65,38 @@ test('탐색과 전투를 오가도 셰이더를 새로 엮지 않는다', async
   assert.equal(renderer.pointLightSlots, undefined);
 });
 
-test('공용 값 묶음을 달지 않은 렌더러는 같은 장면을 원래의 three.js 처럼 두 벌로 엮는다', async t => {
-  const three = await built(t), materials = every(three), { draw, settle, renderer } = stage(t, three, materials, { share: false });
-  assert.equal(renderer.pointLightSlots, undefined);
-  draw(0);
-  const alone = settle(0), lit = materials.filter(material => material.isMeshStandardMaterial || material.isMeshLambertMaterial).length;
-  assert.equal(lit, 3);
-  assert.ok(draw(battleLamps) >= alone + lit, '빛을 받는 재질은 그리기만 해도 갈린다');
-  const both = settle(battleLamps);
-  assert.ok(both >= alone + materials.length + 1, `재질마다 하나씩, 그림자 하나가 더 든다: ${alone} → ${both}`);
-  assert.equal(settle(0), both);
+test('공용 값 묶음을 달지 않은 렌더러는 색 재질을 원래의 three.js 처럼 두 벌로 엮고, 그림자의 깊이는 하나를 다시 쓴다', async t => {
+  const colours = ['LineBasicMaterial', 'MeshBasicMaterial', 'MeshLambertMaterial', 'MeshStandardMaterial', 'MeshStandardMaterial', 'PointsMaterial', 'ShaderMaterial'];
+  const types = programs => programs.map(program => program.type).sort(), withDepth = many => [...colours, ...Array(many).fill('MeshDepthMaterial')].sort();
+  // 원래 three.js 는 첫 장의 그림자를 빛을 세기 전에 그려 깊이가 하나 더 있다. 그 뒤로 점광이 없을 때 하나, 다섯일 때 하나를 엮는다.
+  for (const [name, three, depthAlone, depthAdded] of [['원래', THREE, 2, 1], ['고친 판', await built(t), 1, 0]]) {
+    const materials = every(three), { draw, settle, renderer } = stage(t, three, materials, { share: false }), all = () => [...renderer.info.programs];
+    const own = () => materials.map(material => [...renderer.properties.get(material).programs.values()]);
+    assert.equal(renderer.pointLightSlots, undefined, name);
+    draw(0);
+    const alone = settle(0), first = all(), firstOwn = own(), lit = materials.filter(material => material.isMeshStandardMaterial || material.isMeshLambertMaterial).length;
+    assert.equal(lit, 3);
+    assert.equal(alone, materials.length + depthAlone, name);
+    assert.deepEqual(types(first), withDepth(depthAlone), name);
+    assert.ok(draw(battleLamps) >= alone + lit, `${name}: 빛을 받는 재질은 그리기만 해도 갈린다`);
+    const both = settle(battleLamps), second = all(), added = second.filter(program => !first.includes(program)), secondOwn = own();
+    assert.equal(both, alone + materials.length + depthAdded, `${name}: ${alone} → ${both}`);
+    assert.ok(first.every(program => second.includes(program)), `${name}: 앞서 엮은 셰이더가 그대로 남는다`);
+    assert.deepEqual(types(added), withDepth(depthAdded), name);
+    // 색 재질마다 앞의 셰이더를 그대로 두고 제 셰이더를 꼭 하나 더 쥔다.
+    materials.forEach((material, i) => {
+      assert.deepEqual([firstOwn[i].length, secondOwn[i].length], [1, 2], `${name}, ${material.type}`);
+      assert.ok(secondOwn[i][0] === firstOwn[i][0] && added.includes(secondOwn[i][1]) && secondOwn[i][1].type === material.type, `${name}, ${material.type}`);
+    });
+    assert.equal(new Set(secondOwn.flat()).size, materials.length * 2, name);
+    assert.equal(settle(0), both, name);
+    const last = all();
+    assert.ok(last.every(program => second.includes(program)), `${name}: 돌아와도 새로 엮지 않는다`);
+    if (three !== THREE) {
+      const depth = programs => programs.filter(program => program.type === 'MeshDepthMaterial'), [kept] = depth(first);
+      for (const programs of [second, last]) assert.ok(depth(programs).length === 1 && depth(programs)[0] === kept, '그림자의 깊이는 같은 셰이더다');
+    }
+  }
 });
 
 test('화소 셰이더를 통째로 바꾸는 먼 벽도 점광을 묶음에서 읽어 셰이더 하나를 쓴다', async t => {

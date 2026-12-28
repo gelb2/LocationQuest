@@ -8,15 +8,16 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import * as THREE from 'three';
-import { lighten } from '../tools/three-frame-cost.mjs';
+import { depthEdits } from '../tools/three-depth-programs.mjs';
+import { edits, lighten } from '../tools/three-frame-cost.mjs';
 import { live, makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
 import { depthOf, poseTable } from './battle/cut-batch.js';
 import { limitReach } from './world-real/draw-reach.js';
 
-async function built(t) {
+async function built(t, list = edits) {
   const file = join(dirname(createRequire(import.meta.url).resolve('three')), 'three.module.js'), folder = mkdtempSync(join(tmpdir(), 'three-')), copy = join(folder, 'three.mjs');
   t.after(() => rmSync(folder, { recursive: true }));
-  writeFileSync(copy, lighten(readFileSync(file, 'utf8')).replaceAll('./three.core.js', pathToFileURL(join(dirname(file), 'three.core.js')).href));
+  writeFileSync(copy, lighten(readFileSync(file, 'utf8'), list).replaceAll('./three.core.js', pathToFileURL(join(dirname(file), 'three.core.js')).href));
   const three = await import(pathToFileURL(copy).href);
   Object.assign(three.ShaderChunk, THREE.ShaderChunk);
   return three;
@@ -218,7 +219,8 @@ test('기본 깊이와 표시한 깊이는 빛과 그림자가 있든 없든 셰
 });
 
 test('빛을 받는 재질과 묶지 않는 깊이는 빛과 그림자의 수가 다르면 원래처럼 가른다', async t => {
-  const three = await built(t), kinds = {
+  // 글은 깊이 항목만 뺀 빌드와 견준다. 일반 재질의 글은 다른 항목과 공용 값 묶음 때문에 원래 three.js 와 다르다.
+  const three = await built(t), base = await built(t, edits.filter(edit => !depthEdits.includes(edit))), kinds = {
     '빛을 받는 재질': T => new T.Mesh(box(T), new T.MeshStandardMaterial()), '빛을 받지 않는 재질': T => new T.Mesh(box(T), new T.MeshBasicMaterial()),
     alphaTest: T => mesh(T, { alphaTest: .5 }), 투명: T => mesh(T, { transparent: true }), '다른 포장': T => mesh(T, { depthPacking: T.RGBADepthPacking }),
     '자르는 면': T => mesh(T, { clippingPlanes: [new T.Plane(new T.Vector3(0, 1, 0), 5)] }),
@@ -230,8 +232,8 @@ test('빛을 받는 재질과 묶지 않는 깊이는 빛과 그림자의 수가
     },
   };
   for (const [kind, one] of Object.entries(kinds)) for (const [name, order] of Object.entries(orders)) {
-    const [before, after] = [THREE, three].map(T => turns(T, given => [one(given)], order));
-    assert.deepEqual([before.counts, after.counts], [[1, 2], [1, 2]], `${kind}, ${name}`);
+    const [original, before, after] = [THREE, base, three].map(T => turns(T, given => [one(given)], order));
+    assert.deepEqual([original.counts, before.counts, after.counts], [[1, 2], [1, 2], [1, 2]], `${kind}, ${name}`);
     assert.deepEqual(after.texts, before.texts, `${kind}, ${name}`);
   }
 });
