@@ -294,7 +294,7 @@ The map data includes 523 candidate places in Namsan, but checking each building
 | Find source data providers and versions | [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Seoul data collection record](en/records/SEOUL-SOURCES-20261212.en.md) |
 | Find research and test records | [Guides and records](en/CANONICAL.en.md#guide-and-record-documents) · [Follow-up work record](en/AUDIT-FOLLOWUP.en.md) |
 | Find the initial requirements and the basis for testing | [SaaS handoff materials](en/sass/README.en.md) |
-| Contribute to the repository | [Getting started](en/AGENTS.en.md) · [Branch management](en/BRANCH-MANAGEMENT.en.md) · [Documentation changes](verification/README.md#문서-변경-확인) |
+| Contribute to the repository | [Getting started](en/AGENTS.en.md) · [Branch management](en/BRANCH-MANAGEMENT.en.md) · [Documentation changes](en/verification/README.en.md#documentation-changes) |
 | Find copies from other repositories used for comparison | [Source index](en/SOURCE-INDEX.en.md) |
 
 <details>

@@ -89,7 +89,7 @@ node scripts/demo-data.mjs password        # Set the login password for all five
 - If demo records already exist, `seed` deletes them and recreates them relative to the current time. Run it again on the morning of the demo to populate the `오늘` (Today) counts on the operations dashboard.
 - When the demo ends, remove the records with `remove --apply`. The script leaves the account and photos the presenter created on the site during the demo. The presenter deletes them through `내 기록` (My Records) → `저장된 내 정보` (My Stored Information) → `계정 지우기` (Delete Account).
 
-Results verified on a disposable PostgreSQL database on 2026-12-06:
+### December 6, 2026 disposable PostgreSQL test
 
 - The preview (`seed`) counted 5 participants and 32 missions, then rolled back. Every table had the same row count and content hash as before.
 - After `seed --apply` followed by `remove --apply`, all 62 tables had the same row counts and content hashes as before seeding. Running `seed --apply` twice still left 32 mission records.
