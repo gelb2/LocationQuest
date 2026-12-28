@@ -117,8 +117,10 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
         if (all.some(piece => piece.stand)) shown.add(kind);
         laid ||= all.length > 0 && all.every(piece => piece.stand);
         if (seen.dead > 8 && seen.dead * 2 > seen.rows) row.dead.push({ draw, dead: seen.dead, rows: seen.rows });
-        if (kinds[kind].runs && seen.away) row.away.push({ draw, away: seen.away, ranges: seen.ranges });
+        if (kinds[kind].runs && seen.away) row.away.push({ draw, away: seen.away, cells: seen.cells });
         if (seen.ranges === 1 && seen.rows || kinds[kind].runs) pieces = all;
+        // 칸으로 보낸 것은 칸이 화면에 드는지로 본다. 고른 삼각형 하나가 화면 밖인 것은 어긴 것이 아니다.
+        if (kinds[kind].runs && seen.cells) for (const piece of all) piece.out = false;
       } catch (error) { broken.push({ kind, draw, why: error.message }); }
     }
     if (triangles) row.pieces.push(...sortBoxes(pieces ?? piecesOf(draw).map(piece => ({ ...about(draw, found, piece), stand: laid })), draw.object, born, (piece, own) => staged(kind, piece, own) < rules[own].gone));
@@ -178,7 +180,7 @@ export function judge(shots, { rules, born }) {
       const rule = rules[kind], out = pieces.filter(piece => piece.out);
       if (rule.absent && sent) put(kind, '화면', `${name}: 조건표에 이 화면에 없는 종류로 적혀 있는데 그립니다`, pieces[0]?.object);
       if (out.length) put(kind, '화면 밖', `${name}: 화면 밖에 있는 ${out.length}개를 보냅니다`, out[0].object);
-      for (const { draw, away: count, ranges } of away) put(kind, '화면 밖', `${name}: ${ranges}칸 가운데 화면 밖의 ${count}칸을 보냅니다`, draw.object);
+      for (const { draw, away: count, cells } of away) put(kind, '화면 밖', `${name}: ${cells}칸 가운데 화면 밖의 ${count}칸을 보냅니다`, draw.object);
       for (const { draw, dead: count, rows } of dead) put(kind, '빈 줄', `${name}: 보낸 ${rows}줄 가운데 ${count}줄은 아무것도 그리지 않습니다`, draw.object);
       if (triangles && (!pieces.length || pieces.some(({ stage }) => stage >= rule.picture))) needed.add(kind);
       const far = pieces.filter(({ stage, own = kind }) => stage >= rules[own].gone), late = pieces.filter(({ stage, stand }) => !stand && stage === rule.picture);

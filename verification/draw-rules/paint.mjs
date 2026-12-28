@@ -2,6 +2,7 @@
 // 그린 재질의 셰이더를 실제 값으로 돌려 본다. 줄마다 어디에 서는지, 화소 하나가 그림을 몇 번 읽는지, 읽는 자리가 시간에 따라 움직이는지 센다.
 import { Matrix3, Matrix4, ShaderLib, UniformsUtils, Vector3 } from 'three';
 import { prepared, shader } from './glsl.mjs';
+import { cellsSent } from './shots.mjs';
 
 const libs = { MeshBasicMaterial: 'basic', MeshLambertMaterial: 'lambert', MeshPhongMaterial: 'phong', MeshStandardMaterial: 'physical', MeshPhysicalMaterial: 'physical', MeshMatcapMaterial: 'matcap', PointsMaterial: 'points', LineBasicMaterial: 'basic', SpriteMaterial: 'sprite', MeshDepthMaterial: 'depth' };
 const maps = { map: 'MAP', alphaMap: 'ALPHAMAP', lightMap: 'LIGHTMAP', aoMap: 'AOMAP', bumpMap: 'BUMPMAP', normalMap: 'NORMALMAP', displacementMap: 'DISPLACEMENTMAP', emissiveMap: 'EMISSIVEMAP', roughnessMap: 'ROUGHNESSMAP', metalnessMap: 'METALNESSMAP', specularMap: 'SPECULARMAP' };
@@ -199,12 +200,10 @@ export function looksOf(draw, context) {
     const at = new Vector3(...box.map(([low, high]) => (low + high) / 2)).applyMatrix4(camera.matrixWorld);
     looks.push({ at, radius: size / 2, size: Math.max(size, grown[i]), reads, moving, levels: context.stops?.map(metres => again(unit.row, face, at, metres)), triangles: many ? one * total / units.length : each, weight: many ? total / units.length : 1 });
   });
-  let away = 0;
-  if (!many) for (const [start, count] of ranges) {
-    const all = evenly(count, 12).map(i => run.stand(0, run.corner(start + i)).clip);
-    if ([0, 1].some(k => all.every(clip => clip[k] > clip[3]) || all.every(clip => clip[k] < -clip[3])) || all.every(clip => clip[3] <= 0)) away++;
-  }
-  return { looks, source: run.source, rows: total, dead: many ? Math.round(dead * total / units.length) : 0, away, ranges: ranges.length, card: () => many ? isFlat(geometry) || points || one <= 12 : lying(geometry) };
+  // 고른 열두 점이 모두 한쪽 밖이면 그 칸의 점을 다 돌려 확인한다. 봉우리 하나만 화면에 드는 칸이 있다.
+  const { spans } = geometry.userData, cells = many ? [] : spans ? [...cellsSent(spans, ranges).values()] : ranges, off = clips => [0, 1].some(k => clips.every(clip => clip[k] > clip[3]) || clips.every(clip => clip[k] < -clip[3])) || clips.every(clip => clip[3] <= 0);
+  const away = cells.filter(([start, count]) => [12, count].every(most => off([...new Set(evenly(count, most).map(i => run.corner(start + i)))].map(at => run.stand(0, at).clip)))).length;
+  return { looks, source: run.source, rows: total, dead: many ? Math.round(dead * total / units.length) : 0, away, cells: cells.length, ranges: ranges.length, card: () => many ? isFlat(geometry) || points || one <= 12 : lying(geometry) };
 }
 
 /** 셰이더가 실제로 읽는 uniform 과 define 의 수. */

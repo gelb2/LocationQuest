@@ -5,8 +5,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { BoxGeometry, BufferGeometry, DataTexture, DirectionalLight, GreaterDepth, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, DataTexture, DirectionalLight, GreaterDepth, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { drawRules } from '../../game-map/src/shared/draw-rules.js';
+import { steps } from '../../game-map/src/world-real/span-ranks.js';
 import { items, phone, redrawn } from '../test-gate/budget.mjs';
 import { averages, casts, itemOf, overBudget, shadowOf, tableOf, tally } from './counts.mjs';
 import { prepared, shader } from './glsl.mjs';
@@ -135,6 +136,24 @@ test('화면 밖에 있는 것을 보내면 잡는다', () => {
   assert.deepEqual(slots(judge([shot(sceneOf(lamp), 150)], { rules: fight, born })), []);
   lamp.frustumCulled = false; lamp.position.z = 330;
   assert.ok(slots(judge([shot(sceneOf(lamp), 150)], { rules: fight, born })).includes('화면 밖'));
+});
+
+test('능선은 방위 칸이 통째로 화면 밖일 때만 잡는다', () => {
+  /** 칸마다 `[왼쪽, 오른쪽]` 까지 100m 폭의 판을 이어 세운 띠. 한 명령으로 보낸다. */
+  const wall = (...cells) => {
+    const position = [], index = [], start = [], sizes = new Uint32Array(cells.length * steps);
+    cells.forEach(([left, right], i) => {
+      start.push(index.length);
+      for (let x = left; x < right; x += 100) { const at = position.length / 3; position.push(x, 0, -900, x + 100, 0, -900, x, 60, -900, x + 100, 60, -900); index.push(at, at + 1, at + 2, at + 1, at + 3, at + 2); }
+      sizes[i * steps] = index.length - start[i];
+    });
+    const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(position), 3)).setIndex(index);
+    geometry.userData.spans = { count: cells.length, start: Uint32Array.from(start), sizes, boxes: new Float32Array(cells.length * 6) };
+    return judge([shot(sceneOf(named(new Mesh(geometry, new MeshBasicMaterial()), 'Far ridges')), 300, { rules: walk })], { rules: walk, born }).filter(({ slot }) => slot === '화면 밖').map(({ why }) => why);
+  };
+  // 화면은 가운데에서 좌우 970m 까지다. 옆 칸은 서른여섯 판 가운데 하나만 화면에 든다.
+  assert.deepEqual(wall([-600, 900], [900, 4500]), []);
+  assert.deepEqual(wall([-600, 900], [1100, 2600]), ['300m: 2칸 가운데 화면 밖의 1칸을 보냅니다']);
 });
 
 test('그 화면에 없다고 적은 종류를 그리면 잡고, 있어야 하는데 나오지 않은 종류도 잡는다', () => {

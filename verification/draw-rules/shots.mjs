@@ -119,18 +119,24 @@ export const outsideBy = (frustum, at, radius) => Math.max(0, ...frustum.planes.
 
 export const trianglesOf = ({ object, ranges, instances }) => object.isPoints || object.isLine ? 0 : ranges.reduce((sum, [, count]) => sum + count, 0) / 3 * instances;
 
-/** 구간으로 나눈 메시(world-real/part-spans.js)의 명령 하나는 이웃한 구간 여럿을 잇거나, 구간에서 눈을 향한 쪽만 보낸다. 구간마다 갈라 삼각형을 모으고, 게임이 단계를 고르는 그 상자를 함께 준다. */
-function spansSent({ matrixWorld }, { uuid, userData: { spans } }, ranges) {
-  const { start, sizes, boxes, count: many } = spans, order = Array.from(start, (_, i) => i).filter(i => i < many && sizes[i * steps]).sort((a, b) => start[a] - start[b]), sent = new Map();
+/** 구간으로 나눈 메시(world-real/part-spans.js)의 명령 하나는 이웃한 구간 여럿을 잇거나, 구간에서 눈을 향한 쪽만 보낸다. 구간의 번호마다 보낸 첫 자리와 색인의 수를 모은다. */
+export function cellsSent({ start, sizes, count: many }, ranges) {
+  const order = Array.from(start, (_, i) => i).filter(i => i < many && sizes[i * steps]).sort((a, b) => start[a] - start[b]), sent = new Map();
   for (const [from, count] of ranges) {
     let low = 0, high = order.length;
     while (low < high) { const middle = low + high >> 1; if (start[order[middle]] <= from) low = middle + 1; else high = middle; }
     for (let i = Math.max(0, low - 1), at = from; at < from + count; i++) {
       const next = Math.min(from + count, start[order[i + 1]] ?? Infinity);
-      sent.set(order[i], (sent.get(order[i]) ?? 0) + next - at); at = next;
+      const [first = at, already = 0] = sent.get(order[i]) ?? [];
+      sent.set(order[i], [first, already + next - at]); at = next;
     }
   }
-  return Array.from(sent, ([i, count]) => {
+  return sent;
+}
+/** 구간마다 갈라 삼각형을 모으고, 게임이 단계를 고르는 그 상자를 함께 준다. */
+function spansSent({ matrixWorld }, { uuid, userData: { spans } }, ranges) {
+  const { boxes } = spans;
+  return Array.from(cellsSent(spans, ranges), ([i, [, count]]) => {
     const box = new Box3(point.fromArray(boxes, i * 6).clone(), new Vector3().fromArray(boxes, i * 6 + 3)).translate(point.setFromMatrixPosition(matrixWorld)), side = box.getSize(new Vector3());
     box.getBoundingSphere(sphere);
     return { at: sphere.center.clone(), radius: sphere.radius, triangles: count / 3, key: uuid + ' ' + i, box, long: Math.max(side.x, side.y, side.z) };
