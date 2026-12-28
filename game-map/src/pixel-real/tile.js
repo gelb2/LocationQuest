@@ -1,5 +1,5 @@
 import { drawBuilding } from './building.js';
-import { drawBridge, drawCar, drawClutter, drawDeck, drawFence, drawPost, drawSpot } from './furniture.js';
+import { drawBridge, drawCar, drawClutter, drawDeck, drawFence, drawPost, drawSpot, roadDir } from './furniture.js';
 import { dot } from './grain.js';
 import { groundPaint } from './ground.js';
 import { tableFor } from './inks.js';
@@ -69,9 +69,12 @@ export function drawTile(world, { metres, dusk, ...frame }) {
     },
   };
 
-  const posts = world.posts([left * metres - 14, north * metres - 14, (left + width) * metres + 14, reach * metres + 14]);
-  if (dusk) for (const { kind, point: [x, z], toRoad, heightM = 7 } of posts) if (kind === 'lamp') {
-    const spread = heightM * 1.25 / metres, cx = (x + toRoad[0] * 2) / metres - plan.x0, cz = (z + toRoad[1] * 2) / metres - plan.z0;
+  const posts = world.posts([left * metres - 14, north * metres - 14, (left + width) * metres + 14, reach * metres + 24]);
+  if (dusk) for (const { kind, point: [x, z], toRoad, heightM = 7, y, across } of posts) if (kind === 'lamp') {
+    const [dx, dz] = roadDir(toRoad);
+    const wide = y !== undefined && across ? Math.min(heightM * 1.25, across / 2) : heightM * 1.25;
+    const offset = y !== undefined && across ? Math.max(0, wide - .5) : 1.75;
+    const spread = wide / metres, cx = (x + dx * offset) / metres - plan.x0, cz = (z + dz * offset) / metres - plan.z0;
     for (let row = Math.max(0, Math.floor(cz - spread)); row < Math.min(plan.height, cz + spread); row++) for (let col = Math.max(0, Math.floor(cx - spread)); col < Math.min(plan.width, cx + spread); col++) {
       const part = 1 - Math.hypot(col + .5 - cx, row + .5 - cz) / spread;
       if (part > 0) glow[row * plan.width + col] = Math.max(glow[row * plan.width + col], part);

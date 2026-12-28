@@ -1,8 +1,11 @@
+import { hashId } from '../mapped/spatial.js';
+import { streetMetrics } from '../mapped/street-tree.js';
 import { dot, drift, stain } from './grain.js';
 import { fill, trace } from './raster.js';
 import { land } from './world.js';
 
 const path = kind => kind >= land.road && kind <= land.bike;
+const road = kind => kind >= land.road && kind <= land.hump;
 const open = new Set([land.yard, land.bare, land.crop, land.grass, land.reeds]);
 /** Ground a tree can stand on. */
 export const soil = new Set([land.wood, land.shrub, land.grass, land.crop, land.yard, land.bare, land.reeds, land.lawn, land.court]);
@@ -117,18 +120,28 @@ export function plant(world, plan, metres) {
     const size = pitch * (wood ? 1.2 + b / 560 : .8 + b / 900);
     if ([.5, 1, 1.4].some(part => { const hidden = at(x, z - size * part); return hidden >= 0 && (path(kinds[hidden]) || walls[hidden]); })) continue;
     const stand = stain(col * 2, row * 2) + drift(col, row) * .6;
-    trees.push({ x, z, seed: a, pine: wood && (stand > .34 ? a % 6 > 0 : a % 11 === 0), hue: wood ? Math.max(0, Math.min(5, Math.floor(3 + stain(col * 3 + 40, row * 3) * 3.4))) : 1 + a % 2, size });
+    trees.push({ x, z, seed: a, pine: wood && (stand > .34 ? a % 6 > 0 : a % 11 === 0), hue: wood ? Math.max(0, Math.min(5, Math.floor(3 + stain(col * 3 + 40, row * 3) * 3.4))) : 1 + a % 2, size, source: 'wood' });
   }
-  for (const { point: [x, z], id, y, tall, pine } of world.trees(area)) {
-    const here = at(x, z), seed = id.charCodeAt(id.length - 1) + id.charCodeAt(id.length - 2) * 7;
+  for (const item of world.trees(area)) {
+    const { point: [x, z], id, y, tall, pine } = item, here = at(x, z), key = String(id ?? '');
     // A tree of a model stands on its roof or terrace. Its crown is half as wide as the tree is high.
-    if (y !== undefined) trees.push({ x, z, y, seed, pine, hue: seed % 3, size: tall / 2 });
-    else if (here >= 0 && tops[here] < -900) trees.push({ x, z, seed, pine: false, hue: seed % 3, size: Math.max(4 * metres, 5 + seed % 5 / 2) });
+    if (y !== undefined) {
+      const seed = key.length >= 2 ? key.charCodeAt(key.length - 1) + key.charCodeAt(key.length - 2) * 7 : hashId(key);
+      trees.push({ x, z, y, seed, pine: Boolean(pine), hue: seed % 3, size: tall / 2, source: 'model' });
+    } else if (here >= 0 && tops[here] < -900) {
+      const { form: { height }, spread, variant, seed } = streetMetrics(typeof id === 'string' ? item : { ...item, id: key });
+      const size = spread * 2;
+      if (metres >= 2) {
+        const span = Math.max(4 * metres, size);
+        if ([0, .4, .8, 1.2].some(part => { const hidden = at(x, z - span * part); return hidden >= 0 && road(kinds[hidden]); })) continue;
+      }
+      trees.push({ x, z, seed, variant, pine: variant === 0, hue: seed % 3, size, height, spread, source: 'street' });
+    }
   }
   // Crowns throw shadows too.
   for (const tree of trees) {
     tree.y ??= world.ground(tree.x, tree.z);
-    const reach = tree.size * .38 / metres, col = tree.x / metres - plan.x0, row = tree.z / metres - plan.z0, top = tree.y + tree.size * .75;
+    const reach = tree.size * .38 / metres, col = tree.x / metres - plan.x0, row = tree.z / metres - plan.z0, top = tree.y + (tree.height ?? tree.size * .75);
     for (let j = Math.max(0, Math.floor(row - reach)); j < Math.min(plan.height, row + reach); j++) for (let i = Math.max(0, Math.floor(col - reach)); i < Math.min(plan.width, col + reach); i++) {
       if ((i + .5 - col) ** 2 + (j + .5 - row) ** 2 < reach * reach && tops[j * plan.width + i] < top) tops[j * plan.width + i] = top;
     }
