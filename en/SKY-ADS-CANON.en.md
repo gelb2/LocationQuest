@@ -83,7 +83,7 @@ City buses with side ads run on the Seoul map in both modes. The code is in [bus
 | Side ads | 8×2m on each side, format `side`. Up to 32 buses in the picture. The stages and the end are the same pixels as for ad trucks. They share one batch with the truck screens, so they add no draw call. They do not count impressions. |
 | Overlap with other cars | A car that overlaps a bus is not drawn until the bus has passed. When two buses overlap, the later one is left out. |
 | Slopes | The body tilts to the road height at the front and rear wheels. |
-| Battle | The same driving calculation moves buses and cars. A crushed or destroyed bus leaves van wreckage, and its side ads disappear. |
+| Battle | Buses follow the same driving and damage rules as other civilian vehicles. When a bus is crushed or destroyed, its body and wheels remain as wreckage and its side ads disappear. [Civilian vehicles](../design/BATTLE-CANON.md#민간-차량) |
 
 The web and packaged apps use the same map assets. Tauri packages for Mac, Windows, iPhone and iPad include the aircraft models, Seoul site data, and all three ad image tiers. If one ad system fails to prepare, the other can still open. If total setup takes more than 30 seconds, the map opens without ads. [App files](../tauri/scripts/files.mjs) · [Map ad preparation](../game-map/src/world-real/map/billboards.js)
 

@@ -27,7 +27,7 @@ export function wireDrivers() {
   function muster({ tile, lanes, routes, cars, kindOf, seconds }) {
     const at = field.seeded ? 0 : seconds;
     return cars.map((car, i) => {
-      const name = tile.id + ':' + i, c = { name, tile, kind: kindOf(i), color: car.color, lane: lanes[routes.indexOf(car.route)], s: (car.start + at * car.speed) % car.route.length, want: car.speed, v: car.speed, part: 1, random: randomOf(name, seed), state: 'drive', timer: 0, jam: 0, seen: Infinity, seenV: 0, pass: 0, off: [0, 0, 0], x: 0, z: 0, y: 0, yaw: 0, pitch: 0, steer: 0, gear: 1, gone: wrecks.isGone(tile, i), index: i };
+      const name = tile.id + ':' + i, c = { name, tile, kind: kindOf(i), color: car.color, paint: car.paint, lane: lanes[routes.indexOf(car.route)], s: (car.start + at * car.speed) % car.route.length, want: car.speed, v: car.speed, part: 1, random: randomOf(name, seed), state: 'drive', timer: 0, jam: 0, seen: Infinity, seenV: 0, pass: 0, off: [0, 0, 0], x: 0, z: 0, y: 0, yaw: 0, pitch: 0, steer: 0, gear: 1, gone: wrecks.isGone(tile, i), index: i };
       ride(c, 0); c.was = [c.x, c.y, c.z, c.yaw, c.pitch];
       return c;
     });
