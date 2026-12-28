@@ -128,14 +128,6 @@ test('움직임 줄이기를 켰으면 메뉴 뒤의 지도를 다시 움직이�
   assert.equal(fixture(t, true).boot.still, true);
 });
 
-test('구도 사이의 막은 불투명도만 바꾸고, 시간이 카메라의 셈과 같다', async () => {
-  const css = readFileSync(new URL('./boot.css', import.meta.url), 'utf8'), { fadeMs } = await import('./world-real/scene-tour.js');
-  const cloth = css.match(/\.scene-curtain \{([^}]*)\}/)[1];
-  assert.match(cloth, new RegExp(`transition:opacity ${fadeMs / 1000}s ease,visibility 0s ${fadeMs / 1000}s`));
-  assert.match(css, new RegExp(`\\.scene-curtain\\[data-down\\] \\{ opacity:1; visibility:visible; transition:opacity ${fadeMs / 1000}s ease \\}`));
-  assert.doesNotMatch(cloth, /filter|blur|mix-blend/);
-});
-
 test('첫 입력으로 소리를 내기 전에 바람의 표본을 만들고 다음 시간대도 재사용한다', t => {
   let created = 0;
   globalThis.AudioBuffer = class {

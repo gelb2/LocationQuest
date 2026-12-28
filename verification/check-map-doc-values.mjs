@@ -6,8 +6,9 @@ import { operationClock } from '../game-map/src/battle/operation-plan.js';
 import { drawLimit } from '../game-map/src/world-real/draw-ratio.js';
 import { kinds, liveLimit, waveLevel } from '../game-map/src/battle/waves.js';
 import { flightClock } from '../game-map/src/mapped/flight-clock.js';
-import { openingScenes } from '../game-map/src/world-real/flyover.js';
-import { fadeMs, sceneSeconds } from '../game-map/src/world-real/scene-tour.js';
+import { tileFrame } from '../game-map/src/mapped/tile-index.js';
+import { makeFlyover, openingStops } from '../game-map/src/world-real/flyover.js';
+import { pace } from '../game-map/src/world-real/scene-tour.js';
 import { MAX_EFFECT_SOURCES } from '../game-mode/src/audio/polyphony.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -23,9 +24,11 @@ const ui = read('../design/UI-CANON.md');
 const rendering = read('../design/RENDERING-STRATEGY-CANON.md');
 const [day, hour, minute] = value(lighting, /기본값인 연중 (\d+)일째 (\d+):(\d+)/u, '지도 시작 시각').map(Number);
 assert.deepEqual({ day, minute: hour * 60 + minute }, flightClock, '지도 시작 시각');
-const [scenes, sweep, curtain] = value(ui, /차례로 천천히 내려다본다\([^)]*\): ([^.]+)\. 구도 하나를 (\d+)초 동안 .*?막을 ([\d.]+)초에 덮고/u, '첫 화면의 구도');
-assert.deepEqual(scenes.split(', '), openingScenes.map(({ name }) => name), '첫 화면의 구도');
-assert.deepEqual([Number(sweep), Number(curtain) * 1000], [sceneSeconds, fadeMs], '한 구도를 훑는 시간과 막의 시간');
+const [stops, share, minutes, seconds] = value(ui, /끊기지 않고 천천히 이어 난다\([^)]*\): ([^.]+)\..*?1초에 보는 거리의 ([\d.]+)%.*?(\d+)분 (\d+)초에 한 바퀴/u, '첫 화면의 비행');
+assert.deepEqual(stops.split(', '), openingStops.map(({ name }) => name), '첫 화면이 지나는 자리');
+assert.equal(Number(share), Number((pace * 100).toFixed(2)), '첫 화면이 나아가는 빠르기');
+const round = makeFlyover(tileFrame(JSON.parse(read('../game-map/public/cities/seoul/tiles/index.json')), 'yongsan')).path.length / pace;
+assert.ok(Math.abs(round - minutes * 60 - seconds) < 5, `첫 화면의 한 바퀴 ${Math.round(round)}초`);
 
 const waves = value(battle, /^## 웨이브\n([\s\S]*?)(?=^## )/mu, '웨이브')[0];
 const [limit] = value(waves, /합쳐 (\d+)기가 넘으면/u, '동시 생존 수 상한').map(Number);
@@ -81,4 +84,4 @@ const percents = [battle, read('../game-mode/README.md')].flatMap(source => [...
 assert.equal(new Set(percents).size, 1, '효과음 크기를 적은 문장이 없거나 서로 다릅니다.');
 const [percent] = percents;
 assert.equal(percent / 100, Number(value(read('../game-mode/src/audio/index.js'), /^const OTHERS = ([\d.]+);$/mu, '코드의 효과음 크기')[0]), '효과음 크기');
-console.log('시각·첫 화면의 구도와 시간·웨이브·배율·정류장·출발 시각·모형과 효과음 수·재생 상한·효과음 크기를 대조했습니다.');
+console.log('시각·첫 화면이 지나는 자리와 빠르기·웨이브·배율·정류장·출발 시각·모형과 효과음 수·재생 상한·효과음 크기를 대조했습니다.');

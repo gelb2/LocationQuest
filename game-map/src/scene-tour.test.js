@@ -9,103 +9,84 @@ import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { defaultOrigin, operationStops, presetsFromStart, stopToRoad } from './battle/operation-plan.js';
 import { behindMenu } from './battle/on-map/rest.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
-import { flightTiles, makeFlyover, openingScenes, overheadCamera, sceneTiles } from './world-real/flyover.js';
+import { flightTiles, makeFlyover, openingStops, overheadCamera, sceneTiles } from './world-real/flyover.js';
 import { launchTiles } from './world-real/launch-files.js';
 import { mapFrames } from './world-real/map/frames.js';
 import { quarters } from './world-real/map/hover-views.js';
 import { mapHover } from './world-real/map/hover.js';
-import { fadeMs, sceneSeconds, sceneTour } from './world-real/scene-tour.js';
+import { glidePath, glideTour, pace } from './world-real/scene-tour.js';
 import { makeStaticCache } from './world-real/static-cache.js';
 import { tileReach } from './world-real/tile-stream.js';
 
 const city = new URL('../public/cities/seoul/', import.meta.url), seoul = JSON.parse(readFileSync(new URL('tiles/index.json', city)));
-const none = () => {}, period = sceneSeconds * 1000;
-/** 덮이고 걷힌 시각을 적는 막. */
-function cloth() {
-  const log = [], own = { log, now: 0, down: false, drop() { own.down = true; log.push(['덮음', own.now]); }, lift(quick) { own.down = false; log.push([quick ? '바로 걷음' : '걷음', own.now]); } };
-  return own;
-}
-/** `seconds` 동안 60Hz로 훑으며 구도가 바뀐 시각과 그때 막이 덮여 있던 시간을 적는다. */
-function watch(tour, curtain, from, seconds, each = none) {
-  const turns = [];
-  let which = tour.which, now = from;
-  for (let i = 1; i <= Math.round(seconds * 60); i++) {
-    curtain.now = now = from + i * 1000 / 60;
-    const shown = tour.step(now);
-    each(shown, now);
-    if (tour.which !== which) turns.push({ to: which = tour.which, now, covered: curtain.down ? now - curtain.log.at(-1)[1] : -1 });
-  }
-  return { turns, now };
+const none = () => {}, straight = glidePath([0, 400, 800, 1200].map(x => ({ x, y: 0, z: 0, yaw: 0, pitch: 60, reach: 100 })));
+/** `seconds` 동안 60Hz로 난 자리들. */
+function watch(tour, from, seconds) {
+  const places = [];
+  for (let i = 1; i <= Math.round(seconds * 60); i++) places.push(tour.step(from + i * 1000 / 60));
+  return places;
 }
 
-test('구도는 차례로 바뀌고, 막이 다 덮인 뒤에만 옮긴 다음 새 구도를 그리고 걷는다', () => {
-  const curtain = cloth(), tour = sceneTour({ curtain, count: 6, whole: () => true });
-  tour.start(0);
-  const { turns } = watch(tour, curtain, 0, sceneSeconds * 13, seconds => assert.ok(seconds >= 0 && seconds <= sceneSeconds));
-  assert.deepEqual(turns.map(({ to }) => to), [1, 2, 3, 4, 5, 0, 1, 2, 3, 4, 5, 0, 1].slice(0, turns.length));
-  assert.ok(turns.length >= 12);
-  for (const [i, { now, covered }] of turns.entries()) {
-    assert.ok(covered >= fadeMs, `${i}: ${covered}ms 덮인 뒤에 바뀜`);
-    assert.ok(Math.abs(now - (i ? turns[i - 1].now : 0) - period) < 60, '구도마다 같은 시간을 훑는다');
-    const lifted = curtain.log.find(([what, when]) => what === '걷음' && when > now)[1];
-    assert.ok(lifted - now >= 250 && lifted - now < 400, '새 구도를 막 뒤에서 여러 장 그린 뒤 걷는다');
+test('첫 화면은 여섯 동네를 건너뛰지 않고 한 바퀴 이어 날며, 어디서도 화면이 갑자기 움직이지 않는다', () => {
+  const flight = makeFlyover(tileFrame(seoul, 'yongsan')), { camera, target, path } = flight, last = { eye: new Vector3(), look: new Vector3() }, passed = new Set();
+  assert.equal(openingStops.length, 6);
+  const spots = openingStops.map(({ at: [lon, lat] }) => tileFrame(seoul, 'yongsan').point(lon, lat)), round = path.length / pace;
+  assert.ok(round > 300 && round < 900, round + '초');
+  flight.at(0);
+  const first = camera.position.clone();
+  for (let seconds = 0; seconds <= round; seconds += .5) {
+    last.eye.copy(camera.position); last.look.copy(target);
+    flight.at(seconds);
+    const reach = camera.position.distanceTo(target), moved = Math.max(last.eye.distanceTo(camera.position), last.look.distanceTo(target)) / reach / .5;
+    if (seconds) assert.ok(moved > pace * .9 && moved < pace * 1.1, `${seconds}초: 1초에 보는 거리의 ${(moved * 100).toFixed(2)}%`);
+    spots.forEach(([x, z], i) => { if (Math.hypot(target.x - x, target.z - z) < 30) passed.add(openingStops[i].name); });
   }
+  assert.equal(passed.size, 6, [...passed].join(', '));
+  flight.at(round);
+  assert.ok(camera.position.distanceTo(first) < .01, '한 바퀴 돌면 처음 자리로 이어진다');
 });
 
-test('조각이 다 서지 않은 구도는 건너뛰고, 하나만 섰으면 막을 덮었다가 그 구도를 처음부터 다시 훑는다', () => {
-  const standing = new Set([1, 3]), curtain = cloth(), tour = sceneTour({ curtain, count: 5, whole: which => standing.has(which) });
+test('빠르기는 부드럽게 바뀌고, 길이 끝나거나 앞길의 조각이 서지 않았으면 천천히 돌아선다', () => {
+  let whole = 12;
+  const pieces = 120, each = straight.length / pieces, tour = glideTour(straight, pieces, which => which < whole);
   tour.start(0);
-  assert.equal(tour.which, 1);
-  const { turns, now } = watch(tour, curtain, 0, sceneSeconds * 3.5);
-  assert.deepEqual(turns.map(({ to }) => to), [3, 1, 3]);
-  standing.delete(3);
-  const next = watch(tour, curtain, now, 3);
-  assert.deepEqual(next.turns.map(({ to }) => to), [1], '보던 구도의 조각이 칸을 내주면 바로 넘어간다');
-  assert.ok(next.turns[0].covered >= fadeMs);
-  let least = Infinity;
-  watch(tour, curtain, next.now, sceneSeconds * 1.5, seconds => { least = Math.min(least, seconds); });
-  assert.ok(tour.which === 1 && least < .1);
+  const places = watch(tour, 0, 200), speeds = places.map((place, i) => (place - (places[i - 1] ?? 0)) * 60);
+  assert.ok(Math.max(...places) <= whole * each && Math.max(...places) > whole * each * .6, '다 선 데까지만 간다');
+  assert.ok(Math.min(...speeds) < -pace * .9 && Math.max(...speeds) > pace * .9, '갔다가 돌아온다');
+  for (let i = 1; i < speeds.length; i++) assert.ok(Math.abs(speeds[i] - speeds[i - 1]) < pace / 60, `${i}장에서 갑자기 빨라짐`);
+  whole = pieces;
+  assert.ok(Math.max(...watch(tour, 200_000, 200)) > 13 * each, '조각이 서면 더 나아간다');
 });
 
-test('그리지 않은 동안은 세지 않아, 가렸다가 다시 보이면 멈춘 자리에서 잇는다', () => {
-  const curtain = cloth(), tour = sceneTour({ curtain, count: 6, whole: () => true });
+test('짧은 길에서도 멈춰 서지 않고 오간다', () => {
+  const short = glidePath([-14, 0, 14].map(yaw => ({ x: 0, y: 0, z: 0, yaw, pitch: 58, reach: 200 }))), tour = glideTour(short, 3, () => true);
   tour.start(0);
-  watch(tour, curtain, 0, 10);
-  const before = tour.step(10_016), after = tour.step(10_016 + 90_000);
-  assert.equal(after, before);
-  assert.equal(tour.which, 0);
-  assert.ok(Math.abs(tour.step(100_032) - before - .016) < 1e-9);
+  const places = watch(tour, 0, 120);
+  let turns = 0;
+  for (let i = 2; i < places.length; i++) if ((places[i] - places[i - 1]) * (places[i - 1] - places[i - 2]) < 0) turns++;
+  assert.ok(turns >= 4, turns + '번 돌아섬');
 });
 
-test('여섯 구도는 초속 6m보다 느리고 한 장에 움직임이 고르며, 이웃한 구도의 가운데는 500m 넘게 떨어진다', () => {
-  const flight = makeFlyover(tileFrame(seoul, 'yongsan')), { camera, target } = flight, last = new Vector3(), centers = [];
-  assert.equal(openingScenes.length, 6);
-  for (let which = 0; which < flight.count; which++) {
-    const { name, reach } = openingScenes[which], speeds = [];
-    for (let seconds = 0; seconds <= sceneSeconds; seconds += .5) {
-      flight.show(which, seconds);
-      if (seconds) speeds.push(camera.position.distanceTo(last) / .5);
-      last.copy(camera.position);
-      assert.ok(Math.abs(camera.position.distanceTo(target) - reach) < 1e-6);
-      if (seconds === sceneSeconds / 2) centers.push(target.clone());
-    }
-    assert.ok(Math.max(...speeds) < 6 && Math.max(...speeds) - Math.min(...speeds) < .2, `${name}: ${Math.min(...speeds).toFixed(2)}~${Math.max(...speeds).toFixed(2)}m/s`);
-  }
-  for (const [i, center] of centers.entries()) assert.ok(center.distanceTo(centers[(i + 1) % centers.length]) > 500, openingScenes[i].name);
-  flight.at(sceneSeconds * 2.5);
-  last.copy(camera.position);
-  flight.show(2, sceneSeconds / 2);
-  assert.ok(last.distanceTo(camera.position) < 1e-9, '측정하는 시각은 구도를 이어 센다');
+test('그리지 않은 동안은 세지 않아 멈춘 자리에서 잇고, 그사이 조각이 내려갔으면 다 선 가까운 자리에서 잇는다', () => {
+  let from = 0;
+  const pieces = 120, each = straight.length / pieces, tour = glideTour(straight, pieces, which => which >= from);
+  tour.start(0);
+  watch(tour, 0, 60);
+  const before = tour.at;
+  assert.equal(tour.step(60_000 + 90_000), before);
+  assert.ok(Math.abs(tour.step(150_016) - before - pace * .016) < 1e-3);
+  from = 40;
+  assert.ok(Math.abs(tour.step(300_000) - 40.5 * each) < 1e-9);
 });
 
-test('첫 구도는 시작 그림을 찍은 자세에서 출발한다', () => {
+test('첫 자리는 시작 그림을 찍은 자세다', () => {
   // 시작 그림은 2026-12-27의 첫 화면 0초에 찍었다: 시청 앞(126.9775, 37.5658) 35m를 북에서 동으로 30도, 36도 아래로 850m 밖에서 본다.
   const frame = tileFrame(seoul, 'yongsan'), { camera, target } = makeFlyover(frame), [x, z] = frame.point(126.9775, 37.5658), back = 850 * Math.cos(Math.PI / 5);
   assert.ok(target.distanceTo(new Vector3(x, 35, z)) < .1);
   assert.ok(camera.position.distanceTo(new Vector3(x - back / 2, 35 + 850 * Math.sin(Math.PI / 5), z + back * Math.cos(Math.PI / 6))) < .1);
 });
 
-test('여섯 구도에 드는 조각은 휴대폰의 첫 로딩이 짓는 일곱 안에 있다', async () => {
+test('한 바퀴 나는 동안 드는 조각은 휴대폰의 첫 로딩이 짓는 일곱 안에 있다', async () => {
   const region = 'yongsan', frame = tileFrame(seoul, region), { west, north } = seoul.grid;
   const plans = argosPlans({ point(lon, lat) { const [east, up] = epsg5186(lon, lat); return [east - west, north - up]; } }), first = defaultOrigin(plans);
   const net = cityGraph(await readRoads(new Response(readFileSync(new URL('navigation/roads.bin.gz', city))))), snapped = roadOrigin(net, first.at) || first.at;
@@ -123,32 +104,33 @@ test('여섯 구도에 드는 조각은 휴대폰의 첫 로딩이 짓는 일곱
 
 /** 전투를 끝낸 둘레의 조각 아홉. `calls` 는 지도에 시킨 일이다. */
 function returned({ standing = id => id !== '6_6', left = Object.assign(new PerspectiveCamera(), { userData: { mapAerial: true } }) } = {}) {
-  const calls = [], curtain = cloth(), size = 960, relights = [], poses = [], heights = [];
+  const calls = [], size = 960, relights = [], poses = [], heights = [];
   const frame = { size, at: (x, z) => Math.floor(x / size) + '_' + Math.floor(z / size), middle: id => id.split('_').map(each => (Number(each) + .5) * size) };
   const world = { frame, scene: {}, ground: () => 12, openTiles: () => ['5_5', '6_5', '7_5', '5_6', '6_6', '7_6', '5_7', '6_7', '7_7'], standsWhole: standing, topAt: () => 30, wet: () => undefined, ownModels: () => [],
     hover(camera) { calls.push('훑음'); poses.push(camera.position.clone()); heights.push(camera.userData.mapHeight); }, beforePicture() { calls.push('거울'); }, film: { render() { calls.push('그림'); } } };
   const gate = { behindMenu: true, veiled: true, marked: 0, mark() { this.marked++; }, drawn: none };
   const boards = { update: (now, camera, reduced) => calls.push('광고 ' + reduced) };
-  const hover = mapHover({ world, gate, light: { relight: () => relights.push(1) }, boards, marks: { rest: none }, cameras: { target: new Vector3(6.4 * size, 0, 6.5 * size), camera: left }, curtain });
+  const hover = mapHover({ world, gate, light: { relight: () => relights.push(1) }, boards, marks: { rest: none }, cameras: { target: new Vector3(6.4 * size, 0, 6.5 * size), camera: left } });
   hover.resize(1920, 1080);
-  return { calls, curtain, frame, world, gate, hover, relights, poses, heights };
+  return { calls, frame, world, gate, hover, relights, poses, heights };
 }
 
-test('돌아온 메뉴 뒤에서는 다 선 조각만 전투를 끝낸 자리에서 가까운 것부터 훑고, 그림자까지 선 뒤에 배경 그림을 걷으라고 알린다', async () => {
-  const { hover, poses, heights, frame, curtain, calls } = returned();
+test('돌아온 메뉴 뒤에서는 다 선 조각만 전투를 끝낸 자리에서 가까운 것부터 이어 날고, 그림자까지 선 뒤에 배경 그림을 걷으라고 알린다', async () => {
+  const { hover, poses, heights, frame, calls } = returned();
   let told;
   const start = hover.start().then(value => { told = value; });
   assert.ok(hover.now);
   const looked = [];
-  for (let i = 1; i <= 60 * (sceneSeconds * 3 + 5); i++) {
-    hover.draw(curtain.now = i * 1000 / 60);
+  for (let i = 1; i <= 60 * 420; i++) {
+    hover.draw(i * 1000 / 60);
     if (i === 6) { await Promise.resolve(); assert.equal(told, undefined); }
     if (i === 7) { await start; assert.equal(told, true); }
     const id = frame.at(hover.now.target.x, hover.now.target.z);
     if (looked.at(-1) !== id) looked.push(id);
   }
-  assert.deepEqual(looked.slice(0, 2), ['5_6', '6_5'], '끝낸 자리의 조각(6_6)은 아직 덜 서서 건너뛴다');
-  assert.equal(looked.length, 4);
+  assert.equal(looked[0], '5_6', '끝낸 자리의 조각(6_6)은 아직 덜 서서, 다 선 것 가운데 가장 가까운 곳부터 난다');
+  assert.ok(new Set(looked).size >= 4 && !looked.includes('6_6'), looked.join(' '));
+  for (let i = 1; i < poses.length; i++) assert.ok(poses[i].distanceTo(poses[i - 1]) < .5, `${i}장에서 건너뜀`);
   assert.ok(poses.every(({ y }) => y > 400));
   assert.ok(heights.every((height, i) => Math.abs(height - (poses[i].y - 12)) < 1e-9), '탐색처럼 눈의 높이를 물에 알린다');
   assert.deepEqual(new Set(calls), new Set(['광고 true', '훑음', '거울', '그림']), '그리는 일만 한다');
@@ -188,11 +170,12 @@ test('보일 조각이 없으면 배경 그림을 그대로 두고, 준비하다
 });
 
 test('메뉴만 덮은 동안에만 그리고, 작전 화면이나 나갈 준비가 덮으면 멈춘다', () => {
-  const { gate, calls, world, hover, curtain } = returned();
+  const { gate, calls, world, hover } = returned();
   const mode = {}, off = { now: undefined }, camera = { flying: false, update: none };
   const frames = mapFrames({ world: { ...world, grow: () => false, nextFlightTile: none }, cameras: camera, flight: off, hover, warm: { busy: false }, gate, reduced: false, marks: {}, light: {}, picture: { draw: () => calls.push('탐색'), settle: none }, mode: () => mode });
   hover.start();
-  const drawn = () => { calls.length = 0; frames.frame(curtain.now += 16); return calls.includes('그림'); };
+  let now = 0;
+  const drawn = () => { calls.length = 0; frames.frame(now += 16); return calls.includes('그림'); };
   assert.equal(drawn(), true);
   gate.behindMenu = false;
   assert.equal(drawn(), false, '작전 화면이나 로딩 막');
@@ -235,7 +218,7 @@ test('돌아온 메뉴는 전투의 준비가 끝난 뒤 지도를 다시 보이
 test('첫 비행의 한 장과 돌아온 화면의 한 장은 벡터나 배열을 새로 만들지 않는다', () => {
   const read = name => readFileSync(new URL('./world-real/' + name, import.meta.url), 'utf8');
   const body = (source, head) => { const from = source.indexOf(head); assert.ok(from >= 0, head); return source.slice(from, source.indexOf('\n' + source.slice(source.lastIndexOf('\n', from) + 1).match(/^ */)[0] + '}', from)); };
-  const each = [[read('scene-tour.js'), '    step(now) {'], [read('scene-tour.js'), '  function following() {'], [read('scene-tour.js'), '  function change(now) {'], [read('flyover.js'), 'export function flightPose('], [read('flyover.js'), '    pose(scene, part, spot) {'],
+  const each = [[read('scene-tour.js'), '    step(now) {'], [read('scene-tour.js'), '  function settle() {'], [read('scene-tour.js'), '    sample(at, out) {'], [read('scene-tour.js'), 'export function overlook('], [read('flyover.js'), '    look(pose) {'],
     [read('map/hover.js'), '    draw(now) {'], [read('map/flight.js'), '  function advance(now) {'], [read('map/flight.js'), '  function draw(now) {'], [read('tile-world.js'), '    hover(camera, target, seconds) {'], [read('tile-world.js'), '  function overlook(']];
   for (const [source, head] of each) assert.doesNotMatch(body(source, head), /\bnew \w|\.clone\(|\.map\(|\.filter\(|\[\.\.\.|Array\.from|=> \{/, head);
 });

@@ -12,10 +12,6 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 /* 비행은 로딩 막 아래에서 이미 그렸다. 정지 화면과, 나온 지도가 다시 움직이기 전의 메뉴에서만 사진을 합성한다. */
 #boot:is([data-still],[data-rest]):not([data-loading]) #boot-poster { visibility:visible }
 #boot[data-rest][data-live]:not([data-loading]) #boot-poster { opacity:0; visibility:hidden; transition:opacity 1.4s ease,visibility 0s 1.4s }
-/* 첫 화면의 구도 사이를 가리는 막. 시간은 world-real/scene-tour.js의 `fadeMs`와 같다. 걷힌 막은 합성하지 않는다. */
-.scene-curtain { position:absolute; inset:0; background:#0b1319; opacity:0; visibility:hidden; pointer-events:none; transition:opacity 1.4s ease,visibility 0s 1.4s }
-.scene-curtain[data-down] { opacity:1; visibility:visible; transition:opacity 1.4s ease }
-.scene-curtain[data-quick] { transition:opacity .35s ease,visibility 0s .35s }
 #boot[data-loading] :is(h1,nav) { visibility:hidden; pointer-events:none }
 .boot-loading { display:none }
 #boot[data-loading] .boot-loading {

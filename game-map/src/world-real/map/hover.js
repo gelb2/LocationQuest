@@ -1,22 +1,23 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
 import { overheadCamera } from '../flyover.js';
-import { sceneSeconds, sceneTour } from '../scene-tour.js';
+import { glideTour } from '../scene-tour.js';
+import { hoverPath } from './hover-path.js';
 import { hoverViews } from './hover-views.js';
 
 /** 그림자까지 선 첫 그림으로 치는 장수. */
 const settled = 6;
 
-/** 전투나 탐색에서 첫 화면으로 돌아온 동안, 이미 서 있는 조각 위를 천천히 내려다본다. 파일을 받지 않고 조각도 새로 열지 않는다.
- * 건물이 모인 자리만 본다(hover-views.js). */
-export function mapHover({ world, gate, light, boards, marks, cameras, curtain }) {
-  const overhead = overheadCamera(), { camera, target, pose, resize } = overhead, view = { camera, target };
-  let tour, spots, began = false, drawn = 0, shown, relit = false;
+/** 전투나 탐색에서 첫 화면으로 돌아온 동안, 이미 서 있는 조각 위를 천천히 이어 날며 내려다본다. 파일을 받지 않고 조각도 새로 열지 않는다.
+ * 건물이 모인 자리(hover-views.js)를 잇는 길(hover-path.js)로 다니고, 길이 끝나면 온 길을 되돌아간다. */
+export function mapHover({ world, gate, light, boards, marks, cameras }) {
+  const overhead = overheadCamera(), { camera, target, resize } = overhead, view = { camera, target }, pose = {};
+  let tour, path, began = false, drawn = 0, shown, relit = false;
   function finish(answer) {
     shown?.(answer);
     shown = undefined;
   }
   /** 화면에 드는 조각이 모두 서 있는지. 빈 자리가 보이면 상자 건물이 드러난다. */
-  const whole = ({ ids }) => ids.every(world.standsWhole);
+  const whole = ids => ids.every(world.standsWhole);
   return {
     /** 메뉴 뒤에서 보이는 카메라({ camera, target }). 보이지 않으면 없다. */
     get now() { return tour && view; },
@@ -26,8 +27,9 @@ export function mapHover({ world, gate, light, boards, marks, cameras, curtain }
       if (tour) return true;
       const list = hoverViews(world, overhead, cameras.target);
       if (!list.length) return false;
-      spots = list;
-      tour = sceneTour({ curtain, count: list.length, whole: which => whole(list[which]) });
+      const way = hoverPath(world, overhead, list);
+      path = way.path;
+      tour = glideTour(path, way.pieces.length, which => whole(way.pieces[which]));
       began = false;
       drawn = 0;
       marks.rest();
@@ -42,15 +44,13 @@ export function mapHover({ world, gate, light, boards, marks, cameras, curtain }
     },
     stop() {
       if (!tour) return;
-      tour = spots = undefined;
-      curtain.lift(true);
+      tour = path = undefined;
       if (relit) light.relight();
       finish(false);
     },
     draw(now) {
       if (!began) { began = true; tour.start(now); }
-      const seconds = tour.step(now), spot = spots[tour.which];
-      pose(spot.scene, seconds / sceneSeconds, spot);
+      overhead.look(path.sample(tour.step(now), pose));
       // 탐색을 위에서 볼 때(camera.js)처럼 눈의 높이를 물에 알린다. 알리지 않으면 강의 반짝임이 해 쪽에만 드문드문 남는다.
       camera.userData.mapHeight = camera.position.y - target.y;
       world.hover(camera, target, now / 1000);
