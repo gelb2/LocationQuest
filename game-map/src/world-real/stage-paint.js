@@ -29,6 +29,11 @@ export function staged(material, kind, paint) {
 }
 /** `twin` 도 `material` 과 같은 단계의 재질을 쓴다. */
 export function sameStages(twin, material) { origins.set(twin, material); }
+/** `twin` 은 `material` 의 글을 고쳐 쓰는 재질이다. 단계마다 그 글로 엮은 재질을 따로 갖는다. */
+export function ownStages(twin, material) {
+  const kind = paints.get(origins.get(material) ?? material);
+  if (kind) paints.set(twin, kind);
+}
 /** 재질이 읽는 조건표의 줄 이름. 단계가 없는 재질이면 비운다. */
 export const stageKind = material => paints.get(origins.get(material) ?? material);
 

@@ -3,13 +3,11 @@
 import * as THREE from 'three';
 import { fadeSeconds } from '../shared/draw-rules.js';
 import { detailLayer } from './detail-range/names.js';
-import { touch } from './picture-size.js';
 import { orderThin } from './thin-parts.js';
 
 /** 가림 번호를 얹는 묶음에서 색 번호가 쓰는 칸 수. 가림 번호 65,535까지 32비트 실수에 그대로 담긴다. */
 export const coverStep = 128;
-/** 데스크톱 전투가 개수를 맞추는 단위. 이 두 배까지 줄어든 것은 그대로 둔다. */
-const step = 64, unscaled = [1, 1, 1], centred = [0, 0, 0];
+const unscaled = [1, 1, 1], centred = [0, 0, 0];
 
 /** 앞의 `length` 칸만 그래픽 카드로 보낸다. */
 export function sendRange(attribute, length) {
@@ -21,7 +19,7 @@ export function sendRange(attribute, length) {
 /** `begun` 은 바뀐 때의 번호마다 적어 둔 시각(초)이다. `list` 의 한 물건은 칸 `propStride` 개다(prop-cells.js). */
 export function propSets({ group, material, tints, covered, casters, capacity, begun }) {
   const sets = {}, sorts = [], fades = [];
-  let steady = false, grown = 0;
+  let grown = 0;
   /** 묶음 하나의 메시와 자리. 자리가 모자라면 두 배로 다시 잡는다. 지도의 자리는 서울에서 가장 많은 수라 전투 중에는 다시 잡지 않는다(verification/street-boxes). */
   function made(set, room) {
     if (set.mesh) grown++;
@@ -74,21 +72,14 @@ export function propSets({ group, material, tints, covered, casters, capacity, b
     if (y + radius > high[1]) high[1] = y + radius;
     if (z + radius > high[2]) high[2] = z + radius;
   }
-  /** 적은 만큼만 그리고 보낸다. 데스크톱 전투는 개수가 자주 바뀌지 않게 64개 단위로 두고 남는 자리를 지도 밖에 둔다. */
-  function settle(set) {
-    const { mesh, geometry, count } = set, m = mesh.instanceMatrix.array;
-    let slots = count;
-    if (steady && !touch && count) {
-      slots = Math.min(mesh.instanceMatrix.count, Math.ceil(count / step) * step);
-      if (mesh.count > slots && mesh.count - slots <= step * 2) slots = mesh.count;
-      for (let i = count; i < slots; i++) m[i * 16 + 12] = 1e7;
-    }
-    mesh.count = slots;
-    mesh.visible = slots > 0;
-    sendRange(mesh.instanceMatrix, slots * 16);
-    sendRange(mesh.instanceColor, slots * 3);
-    sendRange(geometry.attributes.lodDither, slots);
-    if (covered) sendRange(geometry.attributes.coverOwner, slots);
+  /** 고른 만큼만 그리고 보낸다. */
+  function settle({ mesh, geometry, count }) {
+    mesh.count = count;
+    mesh.visible = count > 0;
+    sendRange(mesh.instanceMatrix, count * 16);
+    sendRange(mesh.instanceColor, count * 3);
+    sendRange(geometry.attributes.lodDither, count);
+    if (covered) sendRange(geometry.attributes.coverOwner, count);
   }
 
   return {
@@ -116,9 +107,8 @@ export function propSets({ group, material, tints, covered, casters, capacity, b
       set.leave.push(list, at, form, since);
       stretch(set, x, y, z, radius);
     },
-    /** 다 골랐다. `battle` 이면 데스크톱의 개수를 맞춘다. */
-    finish(time, battle) {
-      steady = battle;
+    /** 다 골랐다. */
+    finish(time) {
       for (const set of sorts) {
         const { leave, low, high } = set;
         set.kept = set.count;

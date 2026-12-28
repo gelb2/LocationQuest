@@ -22,7 +22,7 @@ const battleNames = [
   // 적과 잔해를 기종별로 묶은 메시. 그림자는 둘이 한 메시라 끌 때 그리는 쪽에서 뺀다(battle/unit-draw.js 의 hidden).
   ['enemies', /^(Enemies |Impostor enemy)/], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/], ['tank', /^(?:Player |Impostor player)/],
   ['dust', /^Battle dust/], ['grit', /^Battle grit/], ['flames', /^Battle flames/], ['flak', /^Battle flak/], ['sprites', /^Battle sprites/], ['cracks', /^Battle crack/],
-  ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows|Impostor blast)/], ['ruins', /^(?:Ruin wall|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
+  ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows|Impostor blast)/], ['ruins', /^(?:Ruin (?:wall|pieces)|(?:Deck|Parts) pieces|Battle trims)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
 ];
 /** 지도의 이름. 앞의 줄이 먼저다. */
 const mapNames = [

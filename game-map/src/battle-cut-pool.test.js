@@ -63,8 +63,9 @@ test('3603개 정점·전용 속성은 준비한 칸을 재사용하고 4203개 
   eachPiece(long, null, [1, 2, 3], chunk => bindPiece(chunk, root));
   const { cuts } = root.userData;
   assert.deepEqual(cuts.map(chunk => chunk.geometry.drawRange.count), [4200, 3]);
-  assert.deepEqual(Array.from(cuts[1].geometry.attributes.position.array.slice(0, 3)), [30, 30, 30]);
-  assert.deepEqual(Array.from(cuts[1].geometry.attributes.uv.array.slice(0, 2)), [.25, .75]);
+  const { attributes: { position, uv }, drawRange: { start } } = cuts[1].geometry;
+  assert.deepEqual(Array.from(position.array.slice(start * 3, start * 3 + 3)), [30, 30, 30]);
+  assert.deepEqual(Array.from(uv.array.slice(start * 2, start * 2 + 2)), [.25, .75]);
   assert.ok(cutCounts().every(bin => !bin.overflow));
   giveBack(root);
   assert.deepEqual(spare().map(g => g.id), initial.map(g => g.id));

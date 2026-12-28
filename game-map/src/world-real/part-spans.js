@@ -605,7 +605,14 @@ export function spanSender(renderer, within, region) {
     if (multi) multi.multiDrawElementsWEBGL(mode, counts, 0, type, starts, 0, drawn);
     else for (let i = 0; i < drawn; i++) draw.call(gl, mode, counts[i], type, starts[i]);
   };
-  gl.drawArrays = function(...args) { if (!now || now.drawn) plain.apply(gl, args); };
+  gl.drawArrays = function(...args) {
+    if (now?.loose) loose(args[0], now); else if (!now || now.drawn) plain.apply(gl, args);
+  };
+  /** 색인 없는 목록 하나. 구간의 시작과 길이는 꼭짓점의 수다. */
+  function loose(mode, { from, drawn, starts, counts }) {
+    if (multi) multi.multiDrawArraysWEBGL(mode, starts, from, counts, from, drawn);
+    else for (let i = from; i < from + drawn; i++) plain.call(gl, mode, starts[i], counts[i]);
+  }
   info.update = (count, mode, instances) => {
     if (!now) update(count, mode, instances);
     else if (now.drawn) update(now.total, mode, 1);
@@ -614,6 +621,12 @@ export function spanSender(renderer, within, region) {
   const send = renderer.renderBufferDirect, upright = new THREE.Matrix4(), owned = new WeakMap();
   const ready = material => renderer.properties.get(material).__version === material.version;
   if (send) renderer.renderBufferDirect = (camera, scene, geometry, material, object, group) => {
+    // 무너진 조각의 묶음(battle/cut-batch.js)은 재질과 단계마다 목록을 하나씩 들고 온다.
+    if (object.sheaves) {
+      for (let i = 0; i < object.sheaves.length; i++) if (object.sheaves[i].drawn) { now = object.sheaves[i]; send(camera, scene, geometry, now.material, object, group); }
+      now = undefined;
+      return;
+    }
     // 재질을 여럿 든 메시(남은 벽)는 묶음(group)마다 단계를 적어 둔다.
     if (group?.stage) {
       const stages = stagesOf(material);
