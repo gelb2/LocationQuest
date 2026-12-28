@@ -119,19 +119,51 @@ test('위아래 방향은 uv(0, 0)이 원본의 왼쪽 위(flipY = false)로 놓
   assert.ok(topSample[0] > topSample[2] * 3, 'v = 0.125 는 빨강(위쪽)');
   assert.ok(bottomSample[2] > bottomSample[0] * 3, 'v = 0.875 는 파랑(아래쪽)');
 
-  // 수직 벽(y1=6 위쪽에 v=0, y0=0 아래쪽에 v=1): 화면 위쪽(작은 row)은 빨강 잉크, 아래쪽(큰 row)은 파랑 잉크.
+  // 수직 벽(y1=6 위쪽에 v=0, y0=0 아래쪽에 v=1):
+  // 모든 화소를 투영·선형광 쌍선형 보간(RepeatWrapping, flipY = false)의 독립 수식과 비교하고, 위아래 순색 안쪽을 강제한다.
   const picture = solidPicture();
   const mesh = fakeWallMesh({ x0: 0, x1: 6, y0: 0, y1: 6, u0: 0, u1: 1, v0: 0, v1: 1 });
   runAll(layFaces(picture, mesh, mesh.geometry, [0, 0], prints));
   const pixels = [...pixelMap(picture).values()];
-  const rows = pixels.map(p => p.row), minRow = Math.min(...rows), maxRow = Math.max(...rows);
-  const topPixels = pixels.filter(p => p.row <= minRow + 2);
-  const bottomPixels = pixels.filter(p => p.row >= maxRow - 2);
-  assert.ok(topPixels.length > 0 && bottomPixels.length > 0);
+  assert.ok(pixels.length > 0);
+  const toLinear = byte => {
+    const c = byte / 255;
+    return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+  };
+  const toSrgb = value => (value <= .0031308 ? value * 12.92 : 1.055 * value ** (1 / 2.4) - .055);
+  const redLin = [toLinear((red >> 16) & 255), toLinear((red >> 8) & 255), toLinear(red & 255)];
+  const blueLin = [toLinear((blue >> 16) & 255), toLinear((blue >> 8) & 255), toLinear(blue & 255)];
   const redInk = inkFor([0xc8 / 255, 0x26 / 255, 0x2e / 255]).ink;
   const blueInk = inkFor([0x2a / 255, 0x4f / 255, 0x9c / 255]).ink;
-  for (const p of topPixels) assert.equal(p.ink, redInk, '벽 위쪽은 빨강 잉크');
-  for (const p of bottomPixels) assert.equal(p.ink, blueInk, '벽 아래쪽은 파랑 잉크');
+  assert.notEqual(redInk, blueInk);
+  const topY = -6 * rise / step, bottomY = 0;
+  let pureTop = 0, pureBottom = 0, wrapped = 0;
+  for (const p of pixels) {
+    const v = (p.row + .5 - topY) / (bottomY - topY);
+    const fy = v * 4 - .5;
+    const iy = Math.floor(fy);
+    const ty = fy - iy;
+    const y0 = ((iy % 4) + 4) % 4;
+    const y1 = (y0 + 1) % 4;
+    const c0 = y0 < 2 ? redLin : blueLin;
+    const c1 = y1 < 2 ? redLin : blueLin;
+    const expected = inkFor([
+      toSrgb(c0[0] * (1 - ty) + c1[0] * ty),
+      toSrgb(c0[1] * (1 - ty) + c1[1] * ty),
+      toSrgb(c0[2] * (1 - ty) + c1[2] * ty),
+    ]);
+    assert.equal(p.ink, expected.ink, `row ${p.row} col ${p.col} (v=${v.toFixed(4)}) 잉크`);
+    if (v >= .125 && v <= .375) {
+      assert.equal(p.ink, redInk, `위쪽 순색 구간 row ${p.row} col ${p.col}은 빨강 잉크`);
+      pureTop++;
+    } else if (v >= .625 && v <= .875) {
+      assert.equal(p.ink, blueInk, `아래쪽 순색 구간 row ${p.row} col ${p.col}은 파랑 잉크`);
+      pureBottom++;
+    } else if (v < .125 || v > .875) {
+      wrapped++;
+    }
+  }
+  assert.ok(pureTop >= 40 && pureBottom >= 40 && wrapped >= 20, `순색 위(${pureTop})·아래(${pureBottom})와 반복 경계(${wrapped}) 화소가 충분하다`);
 });
 
 test('색 단위는 0xRRGGBB(sRGB)를 선형광으로 풀어 보간하고 꼭짓점 색을 곱한 뒤 sRGB와 2D 잉크로 맞춘다', () => {
