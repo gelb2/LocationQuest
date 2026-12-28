@@ -65,7 +65,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
       ctx.fillStyle = dusk ? '#2c2f45' : '#8d9276';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       const area = { left, top, metres: camera.metres, level: camera.level };
-      preview?.paint(ctx, area, dusk);
+      preview?.paint(ctx, area, dusk, tiles.streets);
       tiles.preview(ctx, area, dusk);
     }
     for (const { x, y, drawn } of ready) if (drawn) {
