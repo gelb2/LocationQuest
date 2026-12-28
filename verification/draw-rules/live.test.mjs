@@ -120,14 +120,14 @@ test('여러 종류가 섞인 상자 묶음은 줄마다의 종류로 끝을 본
 });
 
 test('차 한 대의 상자는 차가 화면에 걸치면 함께 보내고, 차가 통째로 화면 밖이면 잡는다', () => {
-  /** 앞에서 100m 물러나 본 차의 몸통(4.6m)과 작은 지붕 상자. `beyond` 는 몸통의 가운데가 화면 끝에서 나간 거리(m)다. */
+  /** 앞에서 100m 물러나 본 차의 몸통(4.6m)과 작은 지붕 상자. `beyond` 는 몸통의 가운데가 화면 끝에서 나간 거리(m)다. 화면 안에 다른 차 한 대가 있어 메시는 늘 그린다. */
   const sent = (beyond, lines) => {
-    const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), paint, 2), scene = new Scene(), eye = new PerspectiveCamera(44, 2, .5, 4000), edge = Math.tan(22 * Math.PI / 180) * 2 * 100;
+    const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), paint, 3), scene = new Scene(), eye = new PerspectiveCamera(44, 2, .5, 4000), edge = Math.tan(22 * Math.PI / 180) * 2 * 100;
     mesh.name = 'Impostor movingCar';
-    mesh.setMatrixAt(0, new Matrix4().makeScale(4.6, .8, 1.8).setPosition(edge + beyond, 0, 0)); mesh.setMatrixAt(1, new Matrix4().makeScale(.6, .1, .6).setPosition(edge + beyond + 2, .5, 0));
+    mesh.setMatrixAt(0, new Matrix4().makeScale(4.6, .8, 1.8).setPosition(edge + beyond, 0, 0)); mesh.setMatrixAt(1, new Matrix4().makeScale(.6, .1, .6).setPosition(edge + beyond + 2, .5, 0)); mesh.setMatrixAt(2, new Matrix4());
     scene.add(mesh); scene.updateMatrixWorld();
     eye.position.z = 100; eye.updateMatrixWorld();
-    const own = Object.assign(() => [], { boxes: object => object === mesh ? lines : undefined }), shooter = makeShooter(), renderer = { ...shooter.stand, getContext: () => shooter.gl };
+    const own = Object.assign(() => [], { boxes: object => object === mesh ? [...lines, { thing: {} }] : undefined }), shooter = makeShooter(), renderer = { ...shooter.stand, getContext: () => shooter.gl };
     return judge([{ name: '100m', camera: eye, height: 663, focus: new Vector3(), ...sorted(shooter.shoot(renderer, scene, eye), { camera: eye, height: 663, rules, born: own }) }], { rules, born: own }).filter(({ slot }) => slot === '화면 밖').map(({ why }) => why);
   };
   const one = {}, car = [{ thing: one }, { thing: one }], apart = [{ thing: {} }, { thing: {} }];
