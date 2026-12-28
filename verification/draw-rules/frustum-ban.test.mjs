@@ -76,14 +76,11 @@ test('네 플랫폼과 치트의 코드를 모두 훑고 시험 파일과 남의
   assert.ok(sources().includes('game-map/src/world-real/part-spans.js'));
 });
 
-test('vite build 를 바로 불러도 멈추고, 측정용 치트빌드는 목록을 찍고 이어 간다', async t => {
+test('vite build 를 바로 불러도 멈추고, 측정용 치트빌드도 멈춘다', async t => {
   // 정해 둔 폴더 밖의 코드도 묶음에 들어가면 막힌다. 저장소의 코드에 남은 자리는 여기서 보지 않는다.
-  const root = repo(t, { 'index.html': '<script type="module" src="./a.js"></script>', 'a.js': 'const mesh = {}; ' + off + ' document.title = mesh.frustumCulled;' }), said = [];
+  const root = repo(t, { 'index.html': '<script type="module" src="./a.js"></script>', 'a.js': 'const mesh = {}; ' + off + ' document.title = mesh.frustumCulled;' });
   const make = cheat => { const { buildStart, ...rest } = drawRules({ cheat }); return build({ root, configFile: false, logLevel: 'silent', build: { write: false }, plugins: [{ ...rest }] }); };
-  await assert.rejects(make(false), /a\.js:1:18[\s\S]*고치는 법/);
-  t.mock.method(console, 'warn', text => said.push(text));
-  await make(true);
-  assert.match(said.join('\n'), /a\.js:1:18[\s\S]*이어 갑니다/);
+  for (const cheat of [false, true]) await assert.rejects(make(cheat), /a\.js:1:18[\s\S]*고치는 법/);
 });
 
 test('다 채우면 치트빌드도 막도록 바꾸라고 알린다', () => {
