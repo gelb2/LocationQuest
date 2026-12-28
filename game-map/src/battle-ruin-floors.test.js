@@ -14,6 +14,8 @@ const stubs = new Map([
 ]);
 const hooks = registerHooks({ resolve(id, context, next) {
   const from = context.parentURL ?? '';
+  // 지도는 시안의 three.js 자리에 전투의 것을 쓴다. 둘을 함께 읽으면 같은 셰이더 글을 두 번 고친다.
+  if (id.endsWith('/compat/three.js')) return next(new URL('./battle/three.js', import.meta.url).href, context);
   if (from.endsWith('/world/buildings.js') && stubs.has(id)) return { shortCircuit: true, url: url(stubs.get(id)) };
   if (from.endsWith('/battle/ruin-mounts.js') && id.endsWith('field/hook.js')) return { shortCircuit: true, url: url(stubs.get('../field/hook.js')) };
   return next(id, context);
