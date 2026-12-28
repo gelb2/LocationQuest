@@ -74,7 +74,7 @@ const assembly = {
   'enemies/factory/form': 'formed formedAir net net/thread place rotor skirt slats smokes',
   'enemies/factory/heli': 'heli',
   'enemies/factory/jet': 'jet jet/put',
-  'enemies/factory/kit': 'add antenna basket basket/line full glassBlock grille grille/plane grille/side grille/put hatch lamp machineGun ridge roadWheel roadWheel/put shackle smoke sprocket sprocket/put tyre tyre/put weaponStation ball cable join lathe loft/cap pipe rod solid stripe trackBand tube',
+  'enemies/factory/kit': 'add antenna basket basket/line full glassBlock grille grille/plane grille/side grille/put hatch lamp machineGun ridge roadWheel roadWheel/put shackle smoke sprocket sprocket/put tyre tyre/put weaponStation ball cable join lathe loft/cap pipe rod solid stripe trackBand trackShoe trackShoe/cut tube',
   'enemies/factory/model': 'indexModel indexModel/compact',
   'enemies/factory/slim': 'slimYard',
   'enemies/factory/tank': 'runningGear tank tank/onGlacis',
