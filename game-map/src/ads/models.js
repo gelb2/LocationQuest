@@ -20,20 +20,15 @@ export function readSkyModels(buffer) {
   return { header, models };
 }
 
-/** 한 모형을 THREE 메쉬로: 가까이는 근거리 모형, 600m 밖은 원거리 모형. 정점 색 재질 하나를 같이 쓴다. */
-export function skyMesh(THREE, model, material) {
-  const lod = new THREE.LOD();
-  lod.name = 'Sky ad ' + model.name;
-  model.lods.forEach((level, at) => {
+/** 한 모형의 근거리와 원거리 도형. 정점 색 재질 하나를 같이 쓴다. */
+export function skyShapes(THREE, model) {
+  return model.lods.map(level => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(level.position, 3));
     geometry.setAttribute('normal', new THREE.BufferAttribute(level.normal, 3, true));
     geometry.setAttribute('color', new THREE.BufferAttribute(level.color, 3, true));
     if (level.index) geometry.setIndex(new THREE.BufferAttribute(level.index, 1));
     geometry.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = lod.name + (level.detail === 'near' ? ' 근거리' : ' 원거리');
-    lod.addLevel(mesh, at === 0 ? 0 : 600);
+    return geometry;
   });
-  return lod;
 }

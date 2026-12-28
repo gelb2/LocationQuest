@@ -1,7 +1,8 @@
 // 정본: [공용 지도와 두 모드](../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
 // 첫 화면처럼 전투를 만들어 두고, 투입·전투·탐색·재투입·치우기를 차례로 부른다. 땅은 평평하고 건물은 없다.
 import { readFileSync } from 'node:fs';
-import { any, openPage, stands, THREE } from './open.mjs';
+import * as THREE from 'three';
+import { any, openPage, stands } from './open.mjs';
 
 // 빌드가 채우는 값이다(vite.config.js). 치트는 켜지 않는다.
 globalThis.__LQ_CHEAT__ = false;
@@ -15,7 +16,7 @@ export async function openedBattle({ search = '', start, flight = true, signal, 
   const index = file('public/cities/seoul/tiles/index.json'), city = cityFor(new URLSearchParams('city=seoul')), wall = () => new THREE.MeshStandardMaterial();
   const renderer = any({
     domElement: make('canvas'), coordinateSystem: THREE.WebGLCoordinateSystem, xr: { enabled: false }, properties: { has: () => false, get: () => ({}) }, info: { render: {}, memory: {}, programs: [] },
-    capabilities: { getMaxAnisotropy: () => 1, maxTextureSize: 8192 }, getRenderTarget: () => null, getClearColor: color => color, compileAsync: async () => {},
+    capabilities: { getMaxAnisotropy: () => 1, maxTextureSize: 8192 }, getRenderTarget: () => null, getClearColor: color => color, getDrawingBufferSize: size => size.set(innerWidth, innerHeight), compileAsync: async () => {},
   });
   const world = any({ scene: new THREE.Scene(), props: new THREE.Group(), frame: tileFrame(index, 'jongno'), mats: any({ facades: [wall(), wall()] }), ground: () => 0, roadAt: () => undefined, inDrawReach: () => true, ...own });
   stands.add(world.frame);

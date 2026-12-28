@@ -141,9 +141,9 @@ export function modelParts(b, gap) {
     // 무너질 때 쓰는 모형이 따로 있으면(숭례문) 거리 단계와 상관없이 그것을 자른다.
     const own = landmarks.find(mesh => mesh.userData.collapse);
     if (own) return [own.userData.collapse()];
-    // 거리 단계로 두 벌을 세운 명소는 가까운 모형을, 멀리서 맞아 아직 서지 않았으면 먼 모형을 읽는다. 글자판(색이 없다)은 지우기만 한다.
+    // 거리 단계로 여러 벌을 세운 명소는 만들어 둔 것 가운데 가장 자세한 모형을 읽는다. 글자판(색이 없다)은 지우기만 한다.
     const ready = landmarks.filter(({ userData, geometry }) => !userData.make && geometry.attributes.color);
-    const close = ready.filter(mesh => !(mesh.userData.range?.[0] > 0)), use = close.length ? close : ready;
+    const from = ({ userData: { range } }) => range?.[0] ?? 0, nearest = Math.min(...ready.map(from)), use = ready.filter(mesh => from(mesh) === nearest);
     if (!use.length && landmarks.some(mesh => mesh.userData.make)) return null;
     return use.filter(({ geometry }) => readable(geometry.attributes.position) && readable(geometry.attributes.normal) && readable(geometry.index))
       .map(mesh => pick(mesh, b, gap)).filter(part => part.faces.length);
@@ -193,7 +193,7 @@ export function clearModel(b, gap, group) {
     return;
   }
   // 묶은 부품 모형은 주인의 구간을 지운 것으로 끝난다.
-  if (b.tile.owned?.get(b.item.id)?.some(({ mesh }) => mesh.userData.houses)) return;
+  if (b.tile.owned?.get(b.item.id)?.some(({ mesh }) => mesh.userData.houses && mesh.geometry.userData.whole)) return;
   b.tile.details?.take(near(b, gap, .8), [b.x - b.tile.offset[0], b.z - b.tile.offset[1], Math.max(b.w, b.d)]);
   loose(b, gap, group ?? b.tile.group);
 }

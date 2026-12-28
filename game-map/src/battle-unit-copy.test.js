@@ -43,7 +43,7 @@ test('반납한 사본은 연결·자세·재질·거리 단계·바퀴와 인�
   const { root, turretGrp, fill, shadowMesh, wheel, trackShoeMesh } = made;
   const pose = turretGrp.matrixWorld.clone(), shadow = shadowMesh.matrixWorld.clone();
   const wheelColor = wheel.instanceColor, { other } = gunDetail(wheel);
-  copy.see(30, 1);
+  copy.see(900, 0); copy.see(30, 1);
   assert.equal(other.visible, true);
   assert.notEqual(wheel.material, model.wheel.material);
   made.wheels[0].rotation.x = 7;
@@ -81,8 +81,20 @@ test('반납한 사본은 연결·자세·재질·거리 단계·바퀴와 인�
   assert.deepEqual(fill.material.color, model.fillMat.color);
   assert.deepEqual(trackShoeMesh.instanceMatrix.array, model.trackShoeMesh.instanceMatrix.array);
   assert.equal(trackShoeMesh.visible, true);
-  copy.see(30, 1);
+  copy.see(900, 0); copy.see(30, 1);
   assert.equal(other.visible, true);
+});
+
+test('새로 나온 유닛은 섞을 앞 모형 없이 첫 장부터 제 단계로 그리고, 다음부터 점묘로 바꾼다', () => {
+  const model = sample(), copy = copyOf(model, () => {}), { wheel, trackShoeMesh } = copy.made, { other, levels } = gunDetail(wheel);
+  for (let round = 0; round < 2; round++) {
+    copy.renew();
+    copy.see(30, 5);
+    assert.deepEqual([copy.level, copy.prior, copy.blend, other.visible, trackShoeMesh.visible], [2, 2, -1, false, false]);
+    assert.ok(wheel.geometry === levels[2] && wheel.material === model.wheel.material);
+    copy.see(900, 5.1);
+    assert.deepEqual([copy.level, copy.prior, copy.blend, other.visible], [0, 2, 0, true]);
+  }
 });
 
 test('잔해의 전환은 재질과 메쉬별로 한 번만 제출하고 각 사본의 상태를 분리한다', () => {
@@ -137,7 +149,7 @@ test('잔해의 전환은 재질과 메쉬별로 한 번만 제출하고 각 사
   for (const copy of copies) {
     for (let round = 0; round < 2; round++) {
       scorch(copy);
-      copy.see(30, 1);
+      copy.see(900, 0); copy.see(30, 1);
       const { wheel } = copy.made;
       const pair = [wheel.material, gunDetail(wheel).other.material];
       if (copy === first) assert.deepEqual(pair, draws.slice(0, 2).map(x => x.material));

@@ -5,14 +5,17 @@ import { storeys } from '../mapped/facade-grid.js';
 import { hashId, isTower } from '../mapped/spatial.js';
 import { drawHanokEaves, hanokEave } from './factory/hanok-eaves.js';
 import { gable, lowHome, tiledRoof } from '../mapped/roof-forms.js';
-import { homeFixtures, placeRoof, roofLists, roofShapes } from './roof-props.js';
+import { homeFixtures, placeRoof, propModels, roofLists, roofShapes, roundWidths } from './roof-props.js';
 import { planRoof, ringArea, roofTints, unitCount, wallColor, wallTint } from './roof-plan.js';
-import { coverStep } from './facade-props.js';
+import { solidOf } from './prop-cells.js';
+import { coverStep } from './prop-sets.js';
 import { PaintedBatch, addBatch, ownership } from './geometry.js';
 import { detailLayer } from './detail-range.js';
 import { patchMaterial } from './lod.js';
 import { touch } from './picture-size.js';
+import { staged } from './stage-paint.js';
 import { keepThin, markLedge } from './thin-parts.js';
+import { farColour } from './wall-far.js';
 import { packSteps } from './part-spans.js';
 import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 
@@ -178,7 +181,7 @@ export function* buildingDetailSteps(group, data, replaced, faced, roofs, cover,
   }
   const prepared = group.addCutBatch && group.cutTrims;
   if (prepared) for (let i = 0; i < 4; i++) Math.random(); // 원 재질 UUID와 같은 난수 순서
-  const paint = prepared || new THREE.MeshStandardMaterial({ name: 'Building trims', vertexColors: true, roughness: .86 });
+  const paint = prepared || staged(new THREE.MeshStandardMaterial({ name: 'Building trims', vertexColors: true, roughness: .86 }), 'trim', farColour());
   const mesh = addBatch(group, trims, prepared || !thin ? paint : keepThin(paint, 'ledges'), { cast: true });
   if (mesh) mesh.name = 'Building trims';
 }
@@ -212,17 +215,17 @@ function roofGoods(batches, item, { area, housing, row }, seed, roofY) {
 }
 
 // The wide camera sees the silhouettes of lift and stair housings and water tanks.
-// One mesh of plain boxes per tile replaces the detailed props until the camera comes down. Its boxes stand in 64m squares (part-spans.js), so only those in view and the sides that face the camera are sent.
-// 원근 카메라에서는 옥상 물건 묶음이 그리는 원 밖만 그린다.
+// One mesh of plain boxes per tile replaces the detailed props until the camera comes down. Its boxes stand in 32m squares (part-spans.js), so only those in view and the sides that face the camera are sent.
+// 원근 카메라에서는 옥상 물건 묶음이 그리는 거리 밖만 그린다.
 
-/** 옥상 물건 묶음의 가운데 x, z 와 반지름. 반지름 0은 모든 상자를 그린다. */
-export const skylineNear = { value: new THREE.Vector3() };
+/** 옥상 물건 묶음이 고른 눈의 자리와, 그 자리에서 계단실·탑과 물탱크를 비켜 주는 거리(m). 거리 0은 모든 상자를 그린다. */
+export const skylineEye = { value: new THREE.Vector3() }, skylineFrom = { value: new THREE.Vector2() };
 
-/** 재질이 조각보다 오래 남으므로 조각의 자료를 붙들지 않게 밖에 둔다. `seat` 는 상자의 가운데다. 상자를 통째로 감추거나 그린다. */
+/** 재질이 조각보다 오래 남으므로 조각의 자료를 붙들지 않게 밖에 둔다. `seat` 는 상자의 가운데 바닥이고 색의 넷째 값이 1보다 작으면 물탱크다. 상자를 통째로 감추거나 그린다. */
 function nearSkyline(shader) {
-  shader.uniforms.skylineNear = skylineNear;
-  shader.vertexShader = 'uniform vec3 skylineNear;\nattribute vec2 seat;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-  if (distance((modelMatrix * vec4(seat.x, 0., seat.y, 1.)).xz, skylineNear.xy) < skylineNear.z) transformed = vec3(0.);`);
+  Object.assign(shader.uniforms, { skylineEye, skylineFrom });
+  shader.vertexShader = 'uniform vec3 skylineEye;\nuniform vec2 skylineFrom;\nattribute vec3 seat;\n' + shader.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  if (distance((modelMatrix * vec4(seat, 1.)).xyz, skylineEye) < (color.a < .75 ? skylineFrom.y : skylineFrom.x)) transformed = vec3(0.);`);
 }
 
 /** 상자 `units` 를 삼각형으로 짓는다. 지붕에 닿은 밑면은 뺀다. 전투에서는 건물마다 주인을 적어, 무너지면 다른 장식과 함께 그 건물의 상자만 지워진다. */
@@ -230,9 +233,9 @@ function* skylineBoxSteps(units, homes) {
   const plain = new THREE.BoxGeometry(), { position: at, normal: turned } = plain.attributes, under = 3, order = [];
   for (let i = 0; i < plain.index.count; i++) if (Math.floor(i / 6) !== under) order.push(plain.index.getX(i));
   const corners = order.length, count = units.length * corners, owners = [], color = new THREE.Color();
-  const position = new Float32Array(count * 3), normal = new Int8Array(count * 4), paint = new Uint8Array(count * 4), seat = new Float32Array(count * 2);
+  const position = new Float32Array(count * 3), normal = new Int8Array(count * 4), paint = new Uint8Array(count * 4), seat = new Float32Array(count * 3);
   const build = (i, end) => { for (let v = i * corners; i < end; i++) {
-    const [x, y, z, angle, w, h, d, tint] = units[i], c = Math.cos(angle), s = Math.sin(angle);
+    const [x, y, z, angle, w, h, d, tint, kind] = units[i], [r, g, b] = skylineTone(kind), c = Math.cos(angle), s = Math.sin(angle);
     color.copy(tint);
     if (owners.at(-1)?.[0] === homes[i]) owners.at(-1)[2] += corners;
     else owners.push([homes[i], v, corners]);
@@ -240,8 +243,8 @@ function* skylineBoxSteps(units, homes) {
       const px = at.getX(corner) * w, pz = at.getZ(corner) * d, nx = turned.getX(corner), nz = turned.getZ(corner);
       position[v * 3] = x + px * c + pz * s; position[v * 3 + 1] = y + (at.getY(corner) + .5) * h; position[v * 3 + 2] = z - px * s + pz * c;
       normal[v * 4] = Math.round((nx * c + nz * s) * 127); normal[v * 4 + 1] = turned.getY(corner) * 127; normal[v * 4 + 2] = Math.round((nz * c - nx * s) * 127);
-      paint[v * 4] = Math.round(color.r * 255); paint[v * 4 + 1] = Math.round(color.g * 255); paint[v * 4 + 2] = Math.round(color.b * 255); paint[v * 4 + 3] = 255;
-      seat[v * 2] = x; seat[v * 2 + 1] = z;
+      paint[v * 4] = Math.round(color.r * r * 255); paint[v * 4 + 1] = Math.round(color.g * g * 255); paint[v * 4 + 2] = Math.round(color.b * b * 255); paint[v * 4 + 3] = kind === 'cistern' ? 128 : 255;
+      seat[v * 3] = x; seat[v * 3 + 1] = y; seat[v * 3 + 2] = z;
       v++;
     }
   } };
@@ -251,13 +254,15 @@ function* skylineBoxSteps(units, homes) {
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 4, true));
   geometry.setAttribute('color', new THREE.BufferAttribute(paint, 4, true));
-  geometry.setAttribute('seat', new THREE.BufferAttribute(seat, 2));
+  geometry.setAttribute('seat', new THREE.BufferAttribute(seat, 3));
   if (ownership.on) geometry.userData.owners = owners;
   return geometry;
 }
 
 /** 먼 상자의 가로·높이·세로. 가까운 물건과 같은 자리에서 같은 배로 늘인다. */
-const skylineSizes = { tower: [6.7, 4.75, 4.9], stair: [3.12, 2.43, 2.7], cistern: [1.76, 1.86, 1.76] };
+const skylineSizes = { tower: [6.7, 4.75, 4.9], stair: [3.12, 2.43, 2.7], cistern: [roundWidths.cistern, 1.86, roundWidths.cistern] };
+/** 벽 색에 곱하는 밝기. 옥상 물건 묶음의 상자와 같은 값이라 묶음에서 먼 상자로 넘어갈 때 색이 바뀌지 않는다. */
+const tones = {}, skylineTone = kind => tones[kind] ??= solidOf(propModels[kind]()).tone;
 /** 계단실과 승강기탑을 한 상자로 세울 때의 높이와 깊이. */
 const joined = [3.4, 3.6];
 export function* roofSkylineSteps(buildings, replaced) {
@@ -274,14 +279,14 @@ export function* roofSkylineSteps(buildings, replaced) {
     const add = (kind, x, z, angle, sx, sy, lift, tint) => {
       const size = skylineSizes[kind];
       // 작은 건물의 계단실(길이 3.8m 아래)과 저층 주택이 아닌 건물의 물탱크(폭 1.8m)는 멀리서 세우지 않는다.
-      if (size && (kind !== 'cistern' || home) && (kind !== 'stair' || !small)) keep(x, y + lift, z, Math.PI / 2 - angle, size[0] * sx, size[1] * sy, size[2], roofTints[tint]);
+      if (size && (kind !== 'cistern' || home) && (kind !== 'stair' || !small)) keep(x, y + lift, z, Math.PI / 2 - angle, size[0] * sx, size[1] * sy, size[2], roofTints[tint], kind);
     };
     if (home) { homeFixtures(item, seed, add); continue; }
     const from = units.length, { housing } = flatFixtures(item, seed, false, add) ?? {};
     if (!housing?.reach || small) continue;
     // 계단실과 거기 붙은 승강기탑은 멀리서 한 상자로 세운다. 처음 놓은 둘이 그 둘이다.
     const { x, z, axis, edge: { n }, long, reach } = housing, [, , , angle, , , , tint] = units[from], along = reach / 2, back = (joined[1] - 2.4) / 2;
-    units.splice(from, 2, [x + axis[0] * along + n[0] * back, y, z + axis[1] * along + n[1] * back, angle, long + reach, joined[0], joined[1], tint]);
+    units.splice(from, 2, [x + axis[0] * along + n[0] * back, y, z + axis[1] * along + n[1] * back, angle, long + reach, joined[0], joined[1], tint, 'stair']);
     homes.pop();
   }
   if (!units.length) return;

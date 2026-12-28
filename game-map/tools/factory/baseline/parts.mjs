@@ -72,30 +72,32 @@ export function countParts(data, buildings, replaced = new Set()) {
   tri = new Map();
   try { steps.next(); } catch { /* 재질 준비가 서버에서 안 되는 부분 */ }
   tri = null;
-  const doors = new Set(), glass = new Set(), signs = new Set(), blades = new Set();
+  const doors = new Set(), glass = new Set(), signs = new Set();
   for (const tally of mine.values()) for (const batch of tally.keys()) {
     if (colourOf.get(batch) === floorHex.door) doors.add(batch);
     const name = nameOf.get(batch);
-    if (name === 'Shop glass') glass.add(batch); else if (name === 'Shop signs') signs.add(batch); else if (name === 'Blade signs') blades.add(batch);
+    if (name === 'Shop glass') glass.add(batch); else if (name === 'Shop signs') signs.add(batch);
   }
   const glassMesh = group.children.find(child => child.name === 'Shop glass'), room = glassMesh?.geometry.attributes.room;
   const glassBatch = [...glass][0];
   // 유리창 한 장은 꼭짓점 6개이고 꼭짓점마다 방 종류(0 가게, 1 주차, 2 현관)가 붙는다. 현관 유리는 문으로 센다.
   // 건물 순서대로 유리 삼각형이 쌓이므로 걸음마다 앞 건물들의 삼각형 수를 더해 이 건물의 꼭짓점 범위를 안다.
-  let offset = 0;
+  let offset = 0, lettered = 0;
+  const hung = group.children.find(child => child.name === 'Shop signs')?.geometry.userData.boards.rows ?? [], starts = Array.from({ length: hung.length / 20 }, (_, i) => hung[i * 20]);
   for (const b of data.structures.buildings) {
     const tally = mine.get(b.id);
     if (!tally) continue;
     const sum = batches => { let n = 0; for (const batch of batches) n += tally.get(batch) ?? 0; return n; };
     const glassTri = sum(glass), from = offset * 3, to = (offset + glassTri) * 3;
     offset += glassTri;
+    const low = lettered * 3, high = (lettered += sum(signs)) * 3;
     if (!want.has(b.id)) continue;
     const row = out.get(b.id);
     let halls = 0;
     if (room && glassBatch) for (let v = from; v < to; v += 6) if (room.getZ(v) === 2) halls++;
     row.door = sum(doors) / 2 + halls;
     row.shopBay = glassTri / 2 - halls;
-    row.sign = sum(signs) / 2 + sum(blades) / 4;
+    row.sign = starts.filter(at => at >= low && at < high).length;
   }
 
   // 지붕 설비: 건물 하나씩 같은 코드로. 계단탑·물탱크·화분·천막·실외기 상자, 태양광 판, 낮은 집의 지붕 설비 목록.

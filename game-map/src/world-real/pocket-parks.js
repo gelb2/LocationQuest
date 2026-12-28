@@ -4,11 +4,12 @@ import { frameOf } from '../mapped/frame.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { shotsIn } from '../mapped/shots.js';
 import { hashId } from '../mapped/spatial.js';
-import { Parts } from './parts.js';
+import { box as farBox } from './detail-range/boxes.js';
+import { Parts, figured } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
 import { drain } from './steps.js';
-import { addPlanter, crowd, dress, seat } from './scenery.js';
+import { addPlanter, crowd, dress, lettered, modelled, seat } from './scenery.js';
 
 const steel = '#3a4044', wood = '#9a6a3c', pale = '#a87644', painted = { rough: .45, metal: .3 }, grain = { rough: .65, soft: .01 };
 const half = [5.2, 3.9], ring = Array.from({ length: 24 }, (_, step) => [Math.cos(step * Math.PI / 12), Math.sin(step * Math.PI / 12)]);
@@ -200,12 +201,17 @@ function pavilion(parts) {
       for (const y of [.80, 1.12]) parts.box([long - .2, .06, .07], middle(y), red, { turn: angle, soft: .012, rough: .7 });
       for (let post = 1; post < 8; post++) parts.box([.05, .56, .05], [a[0] + (b[0] - a[0]) * post / 8, .84, a[2] + (b[2] - a[2]) * post / 8], red, { turn: angle, rough: .7 });
     }
-    // Each roof face sags towards the eaves. Rolls of tiles run down it.
-    const steps = [[3.55, 2.98], [2.5, 3.46], [1.35, 4.12], [.16, 5.05]], edge = (turn, part) => { const [reach, y] = steps[part], end = Math.abs(turn - side - .5) * 2; return at(turn, reach * (1 - .134 * (1 - end ** 2)), y + (part ? 0 : end ** 3 * .16)); };
-    for (const [lift, hex] of [[0, '#3d4144'], [-.10, '#5d3020']]) parts.skin(steps.map((_, part) => [0, .25, .5, .75, 1].map(u => { const [x, y, z] = edge(side + u, part); return [x, y + lift, z]; })), hex, { rough: .9 });
-    for (let roll = 1; roll < 10; roll++) for (let part = 1; part < 4; part++) parts.bar(edge(side + roll / 10, part - 1), edge(side + roll / 10, part), .04, '#4f5457', { sides: 5, end: .028, rough: .9 });
-    for (let part = 1; part < 4; part++) { const [p, q] = [edge(side, part - 1), edge(side, part)]; parts.bar([p[0], p[1] + .08, p[2]], [q[0], q[1] + .08, q[2]], .10, '#b0aca0', { sides: 6, end: .08, rough: .9 }); }
   }
+  // 멀리서 지붕은 위로 좁아지는 상자 둘이다.
+  figured(parts, [farBox([6.3, .95, 6.3], [0, 3.42, -.4], '#3d4144', { rough: .9, taper: [.52, .52] }), farBox([3.28, 1.2, 3.28], [0, 4.5, -.4], '#3d4144', { rough: .9, taper: [.1, .1] })], () => {
+    for (let side = 0; side < 6; side++) {
+      // Each roof face sags towards the eaves. Rolls of tiles run down it.
+      const steps = [[3.55, 2.98], [2.5, 3.46], [1.35, 4.12], [.16, 5.05]], edge = (turn, part) => { const [reach, y] = steps[part], end = Math.abs(turn - side - .5) * 2; return at(turn, reach * (1 - .134 * (1 - end ** 2)), y + (part ? 0 : end ** 3 * .16)); };
+      for (const [lift, hex] of [[0, '#3d4144'], [-.10, '#5d3020']]) parts.skin(steps.map((_, part) => [0, .25, .5, .75, 1].map(u => { const [x, y, z] = edge(side + u, part); return [x, y + lift, z]; })), hex, { rough: .9 });
+      for (let roll = 1; roll < 10; roll++) for (let part = 1; part < 4; part++) parts.bar(edge(side + roll / 10, part - 1), edge(side + roll / 10, part), .04, '#4f5457', { sides: 5, end: .028, rough: .9 });
+      for (let part = 1; part < 4; part++) { const [p, q] = [edge(side, part - 1), edge(side, part)]; parts.bar([p[0], p[1] + .08, p[2]], [q[0], q[1] + .08, q[2]], .10, '#b0aca0', { sides: 6, end: .08, rough: .9 }); }
+    }
+  }, { matched: true });
   parts.ball([.36, .42, .36], [0, 5.22, -.4], '#3a3d3f', { rough: .8 }).ball([.22, .26, .22], [0, 5.52, -.4], '#3a3d3f', { rough: .8 });
   parts.box([1.5, .18, .5], [0, .12, 2.35], '#a9a395', { soft: .03, rough: .9 });
   addPerson(parts, [-1.2, .10, .3], .7, { ...dress(2), pose: 'sit', hair: '#b9b5ad' });
@@ -367,9 +373,9 @@ function park({ thing, seed, court: size }) {
 
 export function assemblePocketParks(group, plans, ground, { sheet, prints, solid, pockets }) {
   plans.forEach((plan, index) => {
-    const matrix = [seat(plan, ground, { across: plan.court ? 6 : 3, lift: .04 })], range = [0, 190], [x, z] = signSpot(plan);
-    crowd(group, () => park(plan).build(), solid, matrix, { range });
-    crowd(group, () => sheet.quads([{ at: [x, 1.28, z + .075], run: [1, 0], size: [1.42, .44], box: pockets.names[index] }, ...(plan.thing === '미세먼지 안내판' ? [1, -1].map(side => ({ at: [0, 2.68, .115 * side], run: [side, 0], size: [1.0, .42], box: pockets.dust })) : [])]), prints, matrix, { range, cast: false });
+    const matrix = [seat(plan, ground, { across: plan.court ? 6 : 3, lift: .04 })], name = 'Park piece', [x, z] = signSpot(plan);
+    crowd(group, () => modelled(park(plan)), solid, matrix, { name, derived: true });
+    lettered(group, () => sheet.quads([{ at: [x, 1.28, z + .075], run: [1, 0], size: [1.42, .44], box: pockets.names[index] }, ...(plan.thing === '미세먼지 안내판' ? [1, -1].map(side => ({ at: [0, 2.68, .115 * side], run: [side, 0], size: [1.0, .42], box: pockets.dust })) : [])]), prints, matrix);
   });
 }
 

@@ -4,51 +4,63 @@ import { areaIndex } from '../mapped/area-index.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { hashId } from '../mapped/spatial.js';
 import { GeometryBatch, PaintedBatch, addBatch, ownership } from './geometry.js';
-import { signAcross, signBoards as boards, signKind, signPaint, signScale, signSheet } from './letters.js';
+import { signBoards as boards, signKind, signMost, signPaint, signPlan, signSheet } from './letters.js';
 import { isPilotis } from './factory/pilotis.js';
 import { interiorMaterial, roomKinds } from './shop-interior.js';
+import { staged } from './stage-paint.js';
 import { face, relief, wallFrame } from './street-buildings/exterior-geometry.js';
+import { box, glows } from './detail-range/boxes.js';
+import { signGlow } from './detail-range/look.js';
+import { farColour } from './wall-far.js';
 
-const signCell = { width: 176, height: 32, columns: 23, rows: 64 };
 const business = /근린|판매|업무|의료|숙박|위락|문화|운동|자동차/;
 const shutterColours = [['#aeb3b5', '#969b9d'], ['#7f929c', '#6e818b'], ['#73907a', '#647f6a'], ['#d0c9b6', '#bcb5a2']];
 
-/** Every sign carries the registered name of a shop in that building. */
-function* signMaterial(names, borrow) {
-  let material;
-  // The picture is as tall as the rows of names in it. The coordinates of each sign count from its top.
-  const map = yield* signSheet(4096, signCell, [...names.keys()], (ctx, name, left) => {
+/** 먼 간판의 바탕색 상자. 번호는 signKind 와 같다. */
+const signLooks = boards.map(([board]) => [box([1, 1, 1], [0, 0, 0], board, { rough: .62, glow: glows.sign })]);
+
+/** 상호는 가로로, 돌출 간판은 한 글자씩 아래로 적는다. */
+function letterBoard(ctx, { kind, left, top, width, height }, name) {
+  if (kind === 'board') {
     ctx.font = '700 23px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
-    ctx.fillText(name, left + signCell.width / 2, 17, signCell.width - 12);
-  }, borrow && (() => (material = borrow('Shop signs')).map));
-  const height = map.image.height / signScale;
-  map.repeat.set(1, 2048 / height);
-  map.offset.set(0, 1 - 2048 / height);
+    ctx.fillText(name, left + width / 2, top + 17, width - 12);
+    return;
+  }
+  const step = Math.min(34, 190 / name.length);
+  ctx.font = `700 ${Math.min(31, step)}px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
+  [...name].forEach((letter, row) => ctx.fillText(letter, left + width / 2, top + height / 2 + (row - (name.length - 1) / 2) * step));
+}
+/** Every sign carries the registered name of a shop in that building. The boards on the walls and the blades that stick out of them share one picture. */
+function* signMaterial(plan, nameOf, borrow) {
+  let material;
+  const map = yield* signSheet(plan, nameOf, (ctx, cell) => letterBoard(ctx, cell, nameOf(cell)), borrow && (() => (material = borrow('Shop signs')).map));
   return material ?? signPaint({ name: 'Shop signs', map, roughness: .62 });
 }
 
-function signUv(index, name) {
-  const column = index % signCell.columns, row = Math.floor(index / signCell.columns), kind = signKind(name);
-  const left = signAcross((column + .01) * signCell.width / 4096, kind), right = signAcross((column + .99) * signCell.width / 4096, kind);
-  const top = 1 - (row + .05) * signCell.height / 2048, bottom = 1 - (row + .95) * signCell.height / 2048;
-  return [[right, bottom], [left, bottom], [left, top], [right, top]];
-}
-
-const blade = { width: 40, height: 204, columns: 25, rows: 5 };
-
-/** Signs that stick out of a wall carry the name one syllable below the other. */
-function* bladeMaterial(names, borrow) {
-  let material;
-  // As tall as the rows of names in it, like the sign picture; the coordinates of each blade count from the top of a 1024 square.
-  const map = yield* signSheet(1024, blade, names, (ctx, name, left) => {
-    const step = Math.min(34, 190 / name.length);
-    ctx.font = `700 ${Math.min(31, step)}px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif`;
-    [...name].forEach((letter, row) => ctx.fillText(letter, left + blade.width / 2, blade.height / 2 + (row - (name.length - 1) / 2) * step));
-  }, borrow && (() => (material = borrow('Blade signs')).map));
-  const height = map.image.height / signScale;
-  map.repeat.set(1, 1024 / height);
-  map.offset.set(0, 1 - 1024 / height);
-  return material ?? signPaint({ name: 'Blade signs', map, roughness: .6 });
+/** 간판을 세우며 적어 두는 것. 그림의 자리는 이름이 다 모여야 정해지므로 그림 좌표를 마지막에 적는다(`paint`). 멀리서 그릴 바탕색 상자는 도형에 함께 싣는다(detail-range/boards.js). */
+class SignLedger {
+  names = { board: new Map(), blade: new Map() }; faces = []; rows = [];
+  constructor(batch) { this.batch = batch; }
+  /** 이름이 그림에서 갖는 번호. 자리가 다 찼으면 undefined 다. */
+  index(kind, name) {
+    const list = this.names[kind];
+    if (!list.has(name) && list.size < signMost[kind + 's']) list.set(name, list.size);
+    return list.get(name);
+  }
+  /** 다음에 더할 면이 그 이름의 간판이다. */
+  face(kind, index, name) { this.faces.push({ kind, index, name, from: this.batch.positions.length / 3 }); }
+  /** 방금 더한 `count` 꼭짓점이 간판 하나다. `at` 은 가운데, `[ax, az]` 는 폭의 방향, `size` 는 폭과 높이와 두께다. */
+  stand(count, name, at, [ax, az], [wide, high, thick]) {
+    this.rows.push(this.batch.positions.length / 3 - count, count, Math.max(wide, high), signKind(name), ax * wide, 0, az * wide, 0, 0, high, 0, 0, -az * thick, 0, ax * thick, 0, ...at, 1);
+  }
+  paint(plan) {
+    const { array } = this.batch.uvs;
+    for (const { kind, index, name, from } of this.faces) {
+      // 벽의 간판은 face() 가, 돌출 간판의 양면은 아래의 조립이 더한 차례대로 두 삼각형의 여섯 꼭짓점에 적는다.
+      const [left, right, low, high] = plan.corners(kind, index, name, kind === 'blade' ? [0, 0] : undefined);
+      array.set(kind === 'board' ? [right, low, right, high, left, high, right, low, left, high, left, low] : [left, low, right, low, right, high, left, low, right, high, left, high], from * 2);
+    }
+  }
 }
 
 // 줄무늬 한 폭의 여섯 점: 벽 쪽 위, 앞 처마, 드리운 자락의 왼쪽과 오른쪽. `triangle` 은 값만 읽으므로 폭마다 다시 적는다.
@@ -192,8 +204,8 @@ function roughTrim(shader) {
 }
 
 /** Kept apart from the assembly, so the parts it collected can be released. */
-const shopLights = ({ sign, blade: board, glass }) => glow => {
-  sign.emissiveIntensity = board.emissiveIntensity = glow * .55;
+const shopLights = ({ sign, glass }) => glow => {
+  if (sign) sign.emissiveIntensity = glow * signGlow;
   glass.userData.dusk.value = glow;
 };
 
@@ -210,12 +222,7 @@ export const assembleGroundFloors = (...args) => drain(groundFloorSteps(...args)
 
 /** Shop fronts, one building a step. Returns the switch of their lights. */
 export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
-  const names = new Map();
-  const signOf = name => {
-    if (!names.has(name) && names.size < signCell.columns * signCell.rows) names.set(name, names.size);
-    return names.get(name);
-  };
-  const trims = new PaintedBatch({ textured: false }), batches = { glass: new GeometryBatch(), sign: new GeometryBatch(), blade: new GeometryBatch(), frame: trims.in('#4d5254'), pier: trims.in('#918b80'), door: trims.in('#5b4a3f'), step: trims.in('#8f8c84'), housing: trims.in('#7b8082'), lightbox: trims.in('#e4e2db') };
+  const trims = new PaintedBatch({ textured: false }), batches = { glass: new GeometryBatch(), sign: new GeometryBatch(), frame: trims.in('#4d5254'), pier: trims.in('#918b80'), door: trims.in('#5b4a3f'), step: trims.in('#8f8c84'), housing: trims.in('#7b8082'), lightbox: trims.in('#e4e2db') };
   const slats = shutterColours.map(pair => pair.map(hex => trims.in(hex)));
   // A rolling shutter: its slats, the bar at its foot and the rails it runs in.
   const shutter = (wall, from, to, low, high, key) => {
@@ -225,7 +232,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
     relief(batches.frame, wall, from, to, low, low + .07, .09, .14);
     for (const side of [from - .05, to]) relief(batches.housing, wall, side, side + .05, low, high, .06, .13);
   };
-  const rooms = [], blades = [], shown_name = new Set();
+  const rooms = [], ledger = new SignLedger(batches.sign), shown_name = new Set();
   // 세어 본 값(비교표용): 건물 수, 출입구가 있는 건물 수, 닫힌 셔터 칸, 열린 가게 칸, 차양, 간판.
   const counts = { buildings: 0, withDoor: new Set(), shutters: 0, openBays: 0, awnings: 0, boards: 0, fences: 0 };
   const buildings = data.structures.buildings, built = areaIndex(buildings);
@@ -338,18 +345,20 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
       continue;
     }
     // Each shop upstairs, up to three a building, hangs a sign out of the corners of the main front, one above another.
-    const [{ wall: main }] = fronts, upstairs = shops.filter(([storey, name]) => storey > 1 && name.length < 7 && !blades.includes(name)).slice(0, 3);
+    const [{ wall: main }] = fronts, upstairs = shops.filter(([storey, name]) => storey > 1 && name.length < 7 && !ledger.names.blade.has(name)).slice(0, 3);
     for (const [order, named] of upstairs.entries()) {
       const low = item.baseY + storeys(item).height * 1.1 + (order >> 1) * 3.5, high = low + 3.2, along = order % 2 ? .3 : main.length - .35;
-      if (blades.length >= blade.columns * blade.rows || item.heightM <= 8 || main.length <= 4 || high > item.baseY + item.heightM) break;
-      const index = blades.push(named[1]) - 1;
+      if (item.heightM <= 8 || main.length <= 4 || high > item.baseY + item.heightM) break;
+      const index = ledger.index('blade', named[1]);
+      if (index === undefined) break;
       relief(trims.in('#3b4043'), main, along - .10, along + .10, low - .05, high + .05, .12, .86);
-      const [u, v] = [signAcross(index % blade.columns * blade.width / 1024, signKind(named[1])), 1 - Math.floor(index / blade.columns) * blade.height / 1024], [w, h] = [blade.width / 1024, blade.height / 1024];
       for (const [side, from, to] of [[-.105, .83, .15], [.105, .15, .83]]) {
         const [a, b, c, d] = [main.at(along + side, low, from), main.at(along + side, low, to), main.at(along + side, high, to), main.at(along + side, high, from)];
-        batches.blade.triangle(a, b, c, [[u, v - h], [u + w, v - h], [u + w, v]]);
-        batches.blade.triangle(a, c, d, [[u, v - h], [u + w, v], [u, v]]);
+        ledger.face('blade', index, named[1]);
+        batches.sign.triangle(a, b, c); batches.sign.triangle(a, c, d);
       }
+      const near = main.at(along, 0, 0), out = main.at(along, 0, 1);
+      ledger.stand(12, named[1], main.at(along, (low + high) / 2, .49), [out[0] - near[0], out[2] - near[2]], [.7, high - low, .23]);
     }
     const street1 = shops.filter(([storey]) => storey === 1);
     let shown = 0;
@@ -392,13 +401,16 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
           if (shop && key % 7 === 0) shutter(wall, from, to, floor + 1.95, floor + 2.6, key >>> 2);
         }
         const board = (name, low) => {
-          const sign = signOf(name);
+          const sign = ledger.index('board', name);
           if (sign === undefined) return;
           counts.boards++;
           // Light boxes stand deeper off the wall in a pale case; painted boards sit close in a dark frame.
           const boxed = hashId(name) % 3 === 0, deep = boxed ? .36 : .24;
           relief(boxed ? batches.lightbox : batches.frame, wall, left + .10, left + width - .10, low, low + boardTall, 0, deep);
-          face(batches.sign, wall, left + .14, left + width - .14, low + .04, low + .76, deep + .022, signUv(sign, name));
+          ledger.face('board', sign, name);
+          face(batches.sign, wall, left + .14, left + width - .14, low + .04, low + .76, deep + .022);
+          const start = wall.at(0, 0, 0), end = wall.at(1, 0, 0);
+          ledger.stand(6, name, wall.at(left + width / 2, low + .4, deep + .022), [end[0] - start[0], end[2] - start[2]], [width - .28, .72, .06]);
         };
         // 등록된 가게가 없는 정면의 첫 칸에는 건물 이름(주택이 아닌 건물, 쉼표 앞 첫 이름) 간판 하나를 단다. 첫 칸에 가게가 있으면 상가 자료에 빠진 가게를 다음 빈 칸에 단다.
         const named = bay ? missedShop(item) : item.name?.split(',')[0].trim() ?? missedShop(item);
@@ -418,19 +430,27 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
   const loans = new Map(), borrow = signs && (name => { const loan = signs.take(name); loans.set(name, loan); return loan.material; });
   const materials = {};
   try {
-    materials.trim = new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: buildings.some(b => b.settings?.facade) ? .9 : .78, side: THREE.DoubleSide });
+    const rough = buildings.some(b => b.settings?.facade);
+    materials.trim = new THREE.MeshStandardMaterial({ name: 'Shop trims', vertexColors: true, roughness: rough ? .9 : .78, side: THREE.DoubleSide });
     materials.glass = interiorMaterial();
-    materials.sign = yield* signMaterial(names, borrow);
-    materials.blade = yield* bladeMaterial(blades, borrow);
+    if (ledger.rows.length) {
+      const { board, blade } = ledger.names, given = { board: [...board.keys()], blade: [...blade.keys()] }, plan = signPlan(board.size, blade.size);
+      ledger.paint(plan);
+      materials.sign = yield* signMaterial(plan, ({ kind, index }) => given[kind][index], borrow);
+    }
     // 기둥·틀·턱이 매끈한 한 색으로 보이지 않게 거친 얼룩과 아래쪽 때를 얹는다.
-    if (buildings.some(b => b.settings?.facade)) materials.trim.onBeforeCompile = roughTrim;
-    for (const [name, batch] of [['blade', batches.blade], ['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
-      const material = materials[name], mesh = addBatch(group, batch, material, { cast: name === 'trim' }), loan = loans.get(material.name);
+    if (rough) materials.trim.onBeforeCompile = roughTrim;
+    staged(materials.trim, 'trim', farColour(rough ? .97 : 1));
+    for (const [name, batch] of [['trim', trims], ['glass', batches.glass], ['sign', batches.sign]]) {
+      const material = materials[name];
+      if (!material) continue;
+      const mesh = addBatch(group, batch, material, { cast: name === 'trim' }), loan = loans.get(material.name);
       if (!mesh) { if (!loan) material.dispose(); continue; }
       // 조각이 떠날 때 돌려주도록 메시에 적어 둔다.
       if (loan) { mesh.userData.release = loan.release; loans.delete(material.name); }
       mesh.name = material.name;
       if (name === 'glass') mesh.geometry.setAttribute('room', new THREE.Float32BufferAttribute(rooms, 3));
+      if (name === 'sign') mesh.geometry.userData.boards = { rows: Float32Array.from(ledger.rows), looks: signLooks };
     }
   } finally {
     for (const { release } of loans.values()) release();

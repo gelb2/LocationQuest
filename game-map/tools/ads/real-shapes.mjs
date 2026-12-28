@@ -52,7 +52,7 @@ class Soup {
     for (let i = 0; i < count; i++) { p.fromBufferAttribute(positions, index ? index.getX(i) : i); if (matrix) p.applyMatrix4(matrix); into.push(p.x, p.y + lift, p.z); }
   }
   addCutBatch(batch, material) {
-    const into = material?.name === 'Shop signs' || material?.name === 'Blade signs' ? this.signs : this.body;
+    const into = material?.name === 'Shop signs' ? this.signs : this.body;
     for (const value of batch.vertices) into.push(value);
   }
   children = [];

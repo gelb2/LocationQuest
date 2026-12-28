@@ -5,6 +5,9 @@ import { recordsOf } from '../mapped/street-records-of.js';
 import { areaIndex } from '../mapped/area-index.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { hashId } from '../mapped/spatial.js';
+import { drawRules } from '../shared/draw-rules.js';
+import { box as solidBox } from './detail-range/boxes.js';
+import { cellPartSteps, matchSteps, solidSteps } from './detail-range/solids.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
 import { areaOf, boxAround } from './street-records.js';
@@ -15,6 +18,7 @@ export const onEarth = (hex, strength = 1) => new THREE.Color(hex).multiplyScala
 const steel = { rough: .5, metal: .5 }, hoarding = ['#e9ebe8', '#dfe5e6', '#8fa9b5', '#6f8f84'], craneYellow = '#d99a1e';
 // A tower crane stands on a site this large or more. Smaller ones are built with a truck crane that comes and goes.
 export const craneSite = 900;
+const cellSize = drawRules().reach.cell;
 
 /** Whether the record says that something is being built, rather than that the lot is bare. */
 export const underWork = row => /공사|착공|신축|construct|build/i.test(row.attrs?.state ?? '');
@@ -159,6 +163,8 @@ function weeds(batch, ground, ring, area, seed) {
   }
 }
 
+/** 잔해의 무늬가 색에 곱하는 값의 평균. */
+const rubbleTone = .89;
 let debrisPaint;
 /** 부순 콘크리트와 벽돌 조각: 8m 얼룩, 1.5m 무더기, 0.3m 조각을 땅의 자리로 겹친다. 먼 화면에서는 조각을 화소 크기에 맞춰 옅게 한다. */
 function debrisMaterial() {
@@ -178,12 +184,24 @@ function debrisMaterial() {
   return debrisPaint;
 }
 
-/** Draws every site of the tile: one mesh of earth and weeds, one of what is built on them. It belongs to what a far camera sees, for a crane stands above the roofs.
+/** 한 칸에 선 것을 한 벌짜리 무리로 세운다. 조건표의 `parkPiece` 를 따라 모형, `solids` 의 상자들, 없음의 차례로 바뀐다. 거리는 칸의 상자에서 가장 가까운 곳까지로 잰다. */
+function stand(group, name, geometry, material, solids) {
+  const mesh = new THREE.InstancedMesh(geometry, material, 1), middle = new THREE.Vector3();
+  mesh.setMatrixAt(0, new THREE.Matrix4());
+  mesh.name = name;
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  Object.assign(mesh.userData, { far: { lod: [], impostor: solids }, middle: geometry.boundingBox.getCenter(middle).toArray(), wide: geometry.boundingSphere.radius, mirrored: true });
+  mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
+}
+
+/** Draws every site of the tile: one mesh of earth and weeds, and what is built on them in cells of 64 m.
  * Returns how many there are and how many were drawn. */
 export function* siteSteps(group, data, { ground, land, detail }) {
   const rows = (recordsOf(data)).filter(row => row.role === 'site' && row.ring?.length > 3), tally = { records: (recordsOf(data)).filter(row => row.role === 'site').length, drawn: 0, cranes: 0 };
   if (!rows.length) return tally;
-  const street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]), soil = new PaintedBatch(), debris = new PaintedBatch(), parts = Parts.streamed();
+  const street = areaIndex([...data.street.roadSurfaces, ...data.mobility.roads]), soil = new PaintedBatch(), debris = new PaintedBatch(), heaps = new Map(), parts = Parts.streamed();
   for (const row of rows) {
     const seed = hashId(row.id), area = areaOf(row.ring), box = boxAround(row.ring), work = underWork(row), item = { ring: row.ring, holes: row.holes ?? [] };
     if (!box) continue;
@@ -224,7 +242,14 @@ export function* siteSteps(group, data, { ground, land, detail }) {
       });
       for (let index = 0; index < (cleared ? Math.min(36, Math.floor(area / 420)) : Math.min(4, Math.floor(area / 260) + 1)); index++) {
         const radius = 1.6 + (seed >>> index % 20) % 10 / (cleared ? 3 : 6), place = spot('heap' + index, radius);
-        if (place) heap(bed, over, place, radius, seed + index, cleared ? (index % 3 ? ['#4a4e50', '#3f4345', '#565a5b'] : ['#b9a994', '#a5947f', '#c9bcaa']).map(hex => new THREE.Color(hex)) : undefined);
+        if (!place) continue;
+        if (!cleared) { heap(bed, over, place, radius, seed + index); continue; }
+        // 헐린 터의 잔해 더미는 칸마다 따로 담아, 멀면 더미 하나를 위로 좁은 상자 하나로 그린다.
+        const tones = (index % 3 ? ['#4a4e50', '#3f4345', '#565a5b'] : ['#b9a994', '#a5947f', '#c9bcaa']).map(hex => new THREE.Color(hex)), key = place.map(value => Math.floor(value / cellSize)).join(':');
+        if (!heaps.has(key)) heaps.set(key, { batch: new PaintedBatch(), solids: [] });
+        const { batch, solids } = heaps.get(key);
+        heap(batch, over, place, radius, seed + index, tones);
+        solids.push(solidBox([radius * 1.7, radius * .5, radius * 1.36], [place[0], over(...place) - .05 + radius * .25, place[1]], tones[1], { rough: .96, taper: [.3, .3] }));
       }
     }
     tally.drawn++;
@@ -234,13 +259,16 @@ export function* siteSteps(group, data, { ground, land, detail }) {
   yield;
   if (earth) earth.name = 'Site earth';
   const cover = addBatch(group, debris, debrisMaterial(), { cast: true });
-  if (cover) cover.name = 'Site debris';
+  if (cover) cover.name = 'Site earth';
   yield;
   if (parts.index.length) {
-    const mesh = new THREE.Mesh(yield* parts.buildSteps(), partsMaterial('Site works', detail, [0, -1000, 0]));
-    mesh.name = 'Site works';
-    mesh.castShadow = mesh.receiveShadow = true;
-    group.add(mesh);
+    const material = partsMaterial('Site works', detail, [0, -1000, 0]);
+    for (const cell of yield* cellPartSteps(parts, cellSize)) stand(group, 'Site works', cell.geometry, material, yield* solidSteps(cell, { most: 96 }));
+  }
+  for (const { batch, solids } of heaps.values()) {
+    const { geometry } = batch.mesh(debrisMaterial()), { position, color } = geometry.attributes, tones = new Float32Array(position.count * 3);
+    for (let i = 0; i < tones.length; i++) tones[i] = color.getComponent(Math.floor(i / 3), i % 3);
+    stand(group, 'Site debris', geometry, debrisMaterial(), yield* matchSteps(solids, { position: position.array, color: tones, index: geometry.index?.array ?? Uint32Array.from({ length: position.count }, (_, i) => i) }, { tint: rubbleTone }));
   }
   return tally;
 }

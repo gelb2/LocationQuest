@@ -159,11 +159,14 @@ test('철쭉과 무궁화는 화단 안에 서고 계절이 바뀌어도 위치�
   const [mesh] = group.children;
   try {
     assert.equal(mesh.count, beds.length * 3);
-    const position = mesh.instanceMatrix.array.slice();
+    const position = mesh.instanceMatrix.array.slice(), { colors } = mesh.userData;
+    let repainted = 0;
+    mesh.userData.repainted = () => { repainted++; };
     setSeason('spring');
-    const spring = mesh.instanceColor.array.slice();
+    const spring = colors.slice();
     setSeason('summer');
-    assert.notDeepEqual(mesh.instanceColor.array, spring);
+    assert.notDeepEqual(colors, spring);
+    assert.ok(repainted > 0, '색이 바뀌면 무리를 다시 채우게 한다');
     assert.deepEqual(mesh.instanceMatrix.array, position);
   } finally {
     lifetime.forEach(stop => stop());
@@ -220,13 +223,15 @@ const { gable } = await import('./mapped/roof-forms.js');
 test('남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경과 원경에서 같다', async () => {
   const { makeTrees } = await import('./world-real/vegetation.js');
   const { seasonUniform, setSeason } = await import('./world-real/season.js');
-  const { Group, PerspectiveCamera, BoxGeometry, MeshBasicMaterial } = await import('three');
+  const { DataUtils, Group, PerspectiveCamera, BoxGeometry, MeshBasicMaterial } = await import('three');
   const woods = [{ x: 21, z: 0, seed: 4, species: 1, canopy: 7 }];
   const ground = x => 200 - x * .4;
   const rows = treeRows([], woods, ground, ground);
   assert.equal(treeRows([], woods, ground)[0].sky, undefined);
   assert.ok(rows[0].sky > 0);
   const group = new Group(), camera = new PerspectiveCamera(), season = seasonUniform.value;
+  // 모형은 카메라에서 나무 가운데까지의 거리로 고른다. 눈앞을 가리는 나무는 걷으므로 나무를 등지고 선다.
+  camera.position.set(21, rows[0].y + rows[0].height / 2, -20);
   const wood = new BoxGeometry(), leaves = new BoxGeometry(), material = new MeshBasicMaterial();
   const kit = { models: [{ wood, leaves }, { wood, leaves }], barks: [material, material],
     leaves: [material, material], weather: { points: new Group() } };
@@ -236,8 +241,9 @@ test('남산 여름 활엽수의 경사별 밝기는 계절을 바꿔도 근경�
     setSeason(name);
     trees.update(camera, 1);
     const near = group.children.find(mesh => mesh.name === 'Near trees' && mesh.geometry.attributes.position === leaves.attributes.position && mesh.visible);
-    assert.equal(near.instanceColor.array[0], far.instanceColor.array[0]);
-    return far.instanceColor.array[0];
+    const picture = DataUtils.fromHalfFloat(far.geometry.attributes.color.array[0]);
+    assert.ok(Math.abs(near.instanceColor.array[0] - picture) < 1e-3);
+    return picture;
   };
   try {
     const summer = red('summer');

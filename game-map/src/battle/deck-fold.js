@@ -56,6 +56,7 @@ function hinge(geometry, { move, remove, cuts }, b, half) {
       changed(position, start, end);
     }
     for (const i of cells) boxes[i + 1] = Math.min(boxes[i + 1], low);
+    spans.flocks = undefined;
     if (geometry.boundingBox.min.y > low) {
       geometry.boundingBox.min.y = low;
       geometry.boundingBox.getBoundingSphere(geometry.boundingSphere);

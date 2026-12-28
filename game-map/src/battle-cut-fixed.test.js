@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { BoxGeometry, BufferAttribute, Group, Mesh, MeshBasicMaterial } from 'three';
+import { BoxGeometry, BufferAttribute, Group, InstancedMesh, Mesh, MeshBasicMaterial } from 'three';
 import { cameraOcclusion } from './world-real/occlusion.js';
 import { battleWork } from './battle/work.js';
 import { bindPiece, clipEach, cutCounts, eachPiece, giveBack, mountPieces, piece, soup, spare, stockPieces } from './battle/cut.js';
@@ -100,7 +100,7 @@ test('장면에 고정한 균열은 원래 층을 따라가며 고갈 후 이전
   const { wallCracks } = await import('./battle/wall-damage.js');
   const mark = new Mesh(new BoxGeometry(), new MeshBasicMaterial()), root = new Group();
   const house = key => ({ key, tiers: [{ grp: new Group() }] });
-  const first = house('a'), second = house('b'), cracks = wallCracks([mark]);
+  const first = house('a'), second = house('b'), drawn = new InstancedMesh(new BoxGeometry(), new MeshBasicMaterial(), 1), cracks = wallCracks([mark], drawn);
   let close;
   cracks.mount(root, { defer: cleanup => { close = cleanup; } });
   first.tiers[0].grp.position.set(3, 4, 5);
@@ -112,7 +112,7 @@ test('장면에 고정한 균열은 원래 층을 따라가며 고갈 후 이전
   cracks.take(second, 0).position.set(0, 0, 0);
   cracks.open(first);
   root.updateMatrixWorld(true);
-  assert.equal(mark.parent, root);
+  assert.equal(drawn.parent, root);
   assert.equal(cracks.counts().overflow, 1);
   assert.deepEqual(mark.matrixWorld.elements.slice(12, 15), [0, 0, 0]);
   close();
@@ -186,7 +186,7 @@ test('강 위 도로교 절단은 투명 접지 그림자를 건너뛰고 원래
   const deck = { id: 'river', source: 'bridges', widthM: 10, deckY: 7, crossesWater: true, holes: [],
     ring: [[0, 0], [10, 0], [10, 35], [0, 35], [0, 0]] };
   const group = new Group(), cut = cutCollector(), material = new MeshBasicMaterial();
-  const mats = { deck: material, bridge: material, footway: material, darkMetal: material };
+  const mats = { deck: material, bridge: material, span: material, footway: material, darkMetal: material };
   const original = Math.random;
   let calls = 0;
   Math.random = () => { calls++; return .28; };

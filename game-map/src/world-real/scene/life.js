@@ -1,23 +1,22 @@
 // 정본: [렌더링 전략](../../../../design/RENDERING-STRATEGY-CANON.md)
-// 다니는 차와 사람, 새와 풀. 구역이 보인 뒤 첫 장면들에서 짓는다.
+// 다니는 차, 새와 풀. 걷는 사람(walkers.js)은 부르지 않는다. 구역이 보인 뒤 첫 장면들에서 짓는다.
 import { makeBirds } from '../birds.js';
 import { makeGroundCover } from '../ground-cover.js';
 import { pocketFloors } from '../pocket-parks.js';
 import { roadHeight } from '../../mapped/road-height.js';
 import { trafficSteps } from '../traffic.js';
-import { makeWalkers } from '../walkers.js';
 
 export function sceneLife({ data, local, pockets, land: { roadAt, terrainAt } }) {
   let sight = [], glow = 0;
-  let traffic = { light() {}, keepClear() {}, update() {} }, walkers = () => {}, birds = () => {}, cover = { update() {} };
+  let traffic = { light() {}, keepClear() {}, update() {} }, birds = () => {}, cover = { update() {} };
   const tasks = [function* (group) {
     traffic = yield* trafficSteps(group, local, roadHeight(local, roadAt));
     traffic.light(glow);
     traffic.keepClear(...sight);
-  }, group => { walkers = makeWalkers(group, local, roadAt); }, group => {
+  }, group => {
     birds = makeBirds(group, data);
     cover = makeGroundCover(data, terrainAt, pocketFloors(pockets));
-    group.add(cover.mesh);
+    group.add(...cover.meshes);
   }];
   return {
     tasks,
@@ -26,10 +25,9 @@ export function sceneLife({ data, local, pockets, land: { roadAt, terrainAt } })
       sight = [eye, target];
       traffic.keepClear(eye, target);
     },
-    update(seconds, camera) {
+    update(seconds, camera, height) {
       traffic.update(seconds);
-      walkers(seconds, camera);
-      birds(seconds);
+      birds(seconds, camera, height);
     },
     grass(camera) { cover.update(camera); },
   };

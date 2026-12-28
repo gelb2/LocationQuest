@@ -23,12 +23,14 @@ export function shellGeometry(arrays, box) {
   return geometry;
 }
 
-export function meshFromShell({ name, cast, receive, owners, spans, arrays, box }, material) {
+export function meshFromShell({ name, cast, receive, ringed, owners, ownerBoxes, spans, arrays, box }, material) {
   const geometry = shellGeometry(arrays, box);
   if (owners) geometry.userData.owners = owners;
+  if (ownerBoxes) geometry.userData.ownerBoxes = ownerBoxes;
   if (spans) geometry.userData.spans = spans;
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;
+  if (ringed) mesh.userData.ringed = true;
   mesh.castShadow = cast;
   mesh.receiveShadow = receive;
   return orderThin(mesh);
@@ -39,6 +41,7 @@ function dropArray() {
   this.array = null;
 }
 // emptySlot에서 지면 메시를 내리므로 다음 조각을 위해 더 큰 배열을 미리 복사할 필요가 없다.
+/** 조각의 땅. 칸이 나뉜 땅(`spans`)은 같은 도형을 가까운 칸과 먼 칸, 물 칸과 마른 칸으로 갈라 저마다의 재질로 그린다(`slot.groundMeshes`). 메시마다 맡은 칸은 `groundPart` 이고, 고른 칸이 없는 메시는 보내지 않는다. 원 밖의 땅은 먼 땅이 맡는다(`ringed`, stand-ring.js). */
 export function groundIn(slot, arrays, spans) {
   const geometry = new THREE.BufferGeometry();
   for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) {
@@ -50,8 +53,16 @@ export function groundIn(slot, arrays, spans) {
   geometry.computeBoundingBox();
   geometry.boundingSphere = geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
   geometry.userData.pooled = true;
-  const mesh = slot.groundMesh = new THREE.Mesh(geometry, slot.ground.terrain);
+  const { terrain, terrainSolid, terrainPlain, terrainSolidPlain } = slot.ground;
+  const parts = !spans ? [[terrain]] : [[terrainSolid, { wet: false, far: false }], [terrainSolidPlain, { wet: false, far: true }], ...spans.hasWet ? [[terrain, { wet: true, far: false }], [terrainPlain, { wet: true, far: true }]] : []];
+  slot.groundMeshes = parts.map(([material, part]) => {
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.receiveShadow = true;
+    // 원에 걸치는 칸은 늘 먼 칸이다.
+    if (part) Object.assign(mesh.userData, { groundPart: part, ringed: part.far });
+    return mesh;
+  });
+  const [mesh] = slot.groundMeshes;
   mesh.userData.bytes = Object.values(arrays).reduce((total, array) => total + array.byteLength, 0);
-  mesh.receiveShadow = true;
   return mesh;
 }

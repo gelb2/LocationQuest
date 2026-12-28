@@ -128,7 +128,7 @@ test('다리 상판을 뚫는 나무는 밑면 높이로 가린다', () => {
 
 test('한강을 건너는 1,222m 상판도 64m보다 긴 면이 없다. 그리는 끝을 넘은 꼭짓점 하나가 다리를 통째로 지우지 않는다', async () => {
   const { Group, Matrix4, MeshBasicMaterial, Vector3 } = await import('three'), { assembleBridges, longestFace } = await import('./world-real/bridges.js');
-  const material = () => new MeshBasicMaterial(), mats = { deck: material(), bridge: material(), footway: material(), darkMetal: material() };
+  const material = () => new MeshBasicMaterial(), mats = { deck: material(), bridge: material(), span: material(), footway: material(), darkMetal: material() };
   const slanted = [[-480, 610], [-440, 640], [510, -32], [470, -62], [-480, 610]], group = new Group();
   const item = deck('han', slanted, { source: 'bridges', widthM: 44, deckY: 15, crossesWater: true });
   assembleBridges(group, [item], [], mats);
@@ -149,7 +149,7 @@ test('한강을 건너는 1,222m 상판도 64m보다 긴 면이 없다. 그리�
   }
   const whole = Math.abs(slanted.slice(1).reduce((sum, [x, z], i) => sum + slanted[i][0] * z - x * slanted[i][1], 0)) / 2;
   assert.ok(Math.abs(area - whole) < whole * 1e-4);
-  // 옆면의 꼭짓점은 모두 상판의 꼭짓점과 같은 자리다.
-  const sides = group.children.find(mesh => mesh.material === mats.bridge && !mesh.isInstancedMesh).geometry.attributes.position.array;
-  for (let i = 0; i < sides.length; i += 3) assert.ok(edges.has(spot(sides[i], sides[i + 2])));
+  // 옆면의 아랫변은 모두 상판의 꼭짓점과 같은 자리다. 같은 묶음의 연석은 상판 높이에 있어 뺀다.
+  const sides = group.children.find(mesh => mesh.material === mats.span && !mesh.isInstancedMesh).geometry.attributes.position.array;
+  for (let i = 0; i < sides.length; i += 3) if (sides[i + 1] < item.deckY - .2) assert.ok(edges.has(spot(sides[i], sides[i + 2])));
 });

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { mapBuffers } from '../../mapped/buffer-pool.js';
 import { rankTriangles, steps } from '../span-ranks.js';
 import { drain } from '../steps.js';
+import { boardLots } from './boards.js';
 
 /** 칸의 한 변(m). 칸마다 메시를 두는 기기는 그리기 명령이 늘지 않게 크게, 한 명령으로 보내는 기기는 화면 밖을 더 빼게 작게 나눈다. 작은 칸은 큰 칸을 꼭 넷으로 가른 것이고, 가까운지는 두 기기 모두 큰 칸까지의 거리로 정한다. 작은 칸으로 재면 320m 너머의 간판과 진열창이 데스크톱보다 먼저 사라진다. */
 const cell = 120, packedCell = cell / 2;
@@ -94,7 +95,9 @@ function packSquares(mesh, lots, count, kept) {
     const home = homeOf(key), around = wide.get(home) ?? new THREE.Box3();
     wide.set(home, around.union(box));
     return {
-      geometry: { boundingBox: around },
+      box, geometry: { boundingBox: around },
+      /** 그 칸에서 앞의 색인만 그린다. 간판이 쓴다(boards.js). */
+      set length(size) { spans.sizes[i * steps] = size; },
       get visible() { return !spans.asleep[i]; },
       set visible(on) {
         if (on === !spans.asleep[i]) return;
@@ -108,9 +111,38 @@ function packSquares(mesh, lots, count, kept) {
   packed.setIndex(new THREE.BufferAttribute(sorted, 1));
   packed.boundingSphere = packed.boundingBox.getBoundingSphere(new THREE.Sphere());
   packed.userData.spans = spans;
-  for (const flag of ['owners', 'kept']) if (geometry.userData[flag]) packed.userData[flag] = geometry.userData[flag];
+  for (const flag of ['owners', 'ownerBoxes', 'kept']) if (geometry.userData[flag]) packed.userData[flag] = geometry.userData[flag];
   const part = new THREE.Mesh(packed, mesh.material);
   return Object.assign(part, { squares });
+}
+
+/** 색인만 나눠 가진 메시들로 자른다. */
+function* looseSquares(mesh, lots) {
+  const { geometry } = mesh, at = geometry.attributes.position.array, parts = [];
+  for (const { indices } of lots) {
+    yield;
+    const piece = new THREE.BufferGeometry(), box = new THREE.Box3();
+    for (const name in geometry.attributes) piece.setAttribute(name, geometry.attributes[name]);
+    piece.setIndex(new THREE.BufferAttribute(indices, 1));
+    boundsOf(at, indices, box);
+    piece.boundingBox = box;
+    if (geometry.userData.owners) Object.assign(piece.userData, { owners: geometry.userData.owners, ownerBoxes: geometry.userData.ownerBoxes });
+    if (geometry.userData.kept) piece.userData.kept = true;
+    piece.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    parts.push(new THREE.Mesh(piece, mesh.material));
+  }
+  return parts;
+}
+
+/** 간판을 칸으로 나눈다. 칸마다의 간판(`lots`)과 켜고 끄는 자리(`squares`)를 함께 준다. */
+export function* boardSquares(mesh, packed) {
+  const lots = yield* boardLots(mesh, packed ? packedCell : cell, (x, z, side) => Math.floor(x / side) * row + Math.floor(z / side));
+  const parts = packed ? [packSquares(mesh, lots, lots.reduce((sum, { indices }) => sum + indices.length, 0))] : yield* looseSquares(mesh, lots);
+  const squares = packed ? parts[0].squares : parts.map(part => ({
+    box: part.geometry.boundingBox, geometry: part.geometry,
+    set visible(on) { part.visible = on; }, set length(size) { part.geometry.setDrawRange(0, size); },
+  }));
+  return { parts: inherit(parts, mesh), lots, squares };
 }
 
 /** Cuts one merged mesh into squares that share its vertices, some thousands of triangles a step. Returns the squares, or one mesh with a span for each of them (`packed`). */
@@ -152,20 +184,7 @@ export function* squareSteps(mesh, packed) {
     spareKeys.push(keys);
     mapBuffers.recycle(loose);
   }
-  const parts = [];
-  for (const { indices } of squares.values()) {
-    yield;
-    const piece = new THREE.BufferGeometry(), box = new THREE.Box3();
-    for (const name in geometry.attributes) piece.setAttribute(name, geometry.attributes[name]);
-    piece.setIndex(new THREE.BufferAttribute(indices, 1));
-    boundsOf(at, indices, box);
-    piece.boundingBox = box;
-    if (geometry.userData.owners) piece.userData.owners = geometry.userData.owners;
-    if (geometry.userData.kept) piece.userData.kept = true;
-    piece.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
-    parts.push(new THREE.Mesh(piece, mesh.material));
-  }
-  return inherit(parts, mesh);
+  return inherit(yield* looseSquares(mesh, squares.values()), mesh);
 }
 
 export const cutIntoSquares = mesh => drain(squareSteps(mesh));

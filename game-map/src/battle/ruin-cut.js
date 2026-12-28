@@ -6,11 +6,14 @@ import { cutsAhead } from './cut-ahead.js';
 import { clearModel, restoreModel } from './models.js';
 import { ruinMounts } from './ruin-mounts.js';
 import { modelOf } from './ruin-landmarks.js';
-import { erase, isShell, putBack } from './ruin-merged.js';
+import { erase, houseBox, isShell, putBack } from './ruin-merged.js';
 import { hueOf, pieceGeo } from './ruin-paint.js';
 import { buildingParts } from './ruin-parts.js';
 import { buildingTiers } from './ruin-tiers.js';
 import { battleWork } from './work.js';
+
+/** 이보다 기울면(라디안) 그림자가 선 자리에서 벗어난다. */
+const leans = .01;
 
 /** `roofs` 는 지도의 옥상 물건, `cover` 는 전차를 가리는 건물의 번호다. 지도에 없으면 비어 있다. */
 export function ruinCuts(mats, paint, roofs, cover) {
@@ -45,8 +48,12 @@ export function ruinCuts(mats, paint, roofs, cover) {
     if (b.special) { erase(tile, item.id, () => true, b.saved); clearModel(b, field.gap); } else erase(tile, item.id, isShell, b.saved);
     cover?.add(b.group, true, b.tile, b.id);
     parted.push(b);
-    field.shade();
+    // 떼어 낸 층 묶음은 합친 메쉬와 같은 모양이라 지도의 그림자가 그대로 맞는다. 기울거나 무너질 때 지운다.
+    b.shadeTurn = field.shaded?.();
+    if (b.leanAngle > leans) uncast(b);
   }
+  /** 합친 메쉬로 서 있던 그림자를 지운다. */
+  function uncast(b) { b.shadeTurn = undefined; field.shade(houseBox(b)); }
   /** 떼어 냈지만 무너지지 않고 지나친 건물을(깎인 체력은 남는다) 합친 메쉬로 되돌린다. */
   function unpart(b) {
     putBack(b.saved);
@@ -54,7 +61,8 @@ export function ruinCuts(mats, paint, roofs, cover) {
     roofs?.unveil(b.tile, b.id);
     b.saved = null;
     swapped.add(b);
-    field.shade();
+    // 그사이 그림자를 지웠거나 다시 그렸으면 이 건물의 것이 빠져 있다.
+    if (b.shadeTurn === undefined || b.shadeTurn !== field.shaded?.()) field.shade(houseBox(b));
   }
   /** 층 묶음을 내려놓고 빌린 자리를 돌려준다. */
   function drop(b) {
@@ -83,6 +91,8 @@ export function ruinCuts(mats, paint, roofs, cover) {
     return soon;
   }
   return {
+    /** 기울기 시작한 건물의 그림자를 지운다. */
+    lean() { for (let i = 0; i < parted.length; i++) { const b = parted[i]; if (b.shadeTurn !== undefined && b.state === 'intact' && b.leanAngle > leans) uncast(b); } },
     parted, separate, cutNow, unpart, drop, ahead,
     /** 이번 프레임에 이미 한 채를 잘랐다. */
     busy: () => cutAt === field.clock,
@@ -106,7 +116,7 @@ export function ruinCuts(mats, paint, roofs, cover) {
       if (sample) { cutNow(b, sample); retire(b); }
       cutAt = -1;
     },
-    reserve: lifetime => frames.reserve(lifetime, drop),
+    reserve: (lifetime, stage) => frames.reserve(lifetime, drop, stage),
     counts: frames.counts,
   };
 }

@@ -63,7 +63,7 @@ const run = given => new Function('scope', `with (scope) {${source}}`)(new Proxy
 function open(t, saved, at = [0, 0]) {
   for (const key of Object.keys(field)) delete field[key];
   // 벽의 금은 이 구간 앞에서 먼지와 함께 만든다(battle/dust.js).
-  Object.assign(field, { clock: 0, tick: 0, grain() {}, puff() {}, wallCracks: wallCracks([new THREE.Mesh()]) });
+  Object.assign(field, { clock: 0, tick: 0, grain() {}, puff() {}, wallCracks: wallCracks([new THREE.Object3D()], new THREE.InstancedMesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial(), 1)) });
   const closing = [], lifetime = { defer: act => closing.push(act) };
   const close = () => { while (closing.length) closing.pop()(); };
   t.after(close);

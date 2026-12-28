@@ -1,20 +1,29 @@
 import { villageSteps } from './namsangol.js';
 export { villagePlan } from './namsangol.js';
 import * as THREE from 'three';
+import { drawRules } from '../shared/draw-rules.js';
 import { shotsIn } from '../mapped/shots.js';
 import { within } from '../mapped/stop-sites.js';
 import { frameOf } from '../mapped/frame.js';
 import { scenePoint } from '../mapped/live-places.js';
 import { drain } from './steps.js';
-import { oldTownSteps as drawOldTown } from './old-town.js';
-export { inGate, timberMaterial, townSteps } from './old-town.js';
+import { inGate, oldTownSteps as drawOldTown, townSteps as drawTown } from './old-town.js';
 import { bongeunsaKind, bongeunsaPlan, bongeunsaShells } from './bongeunsa.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
 import { coursed, green, lime, noise, red, rock, roofShape, stoneCorners, tile } from './gate-shapes.js';
 import { gateRuin } from './gate-ruin.js';
+import { CoarseParts } from './hanok-coarse.js';
 import { crowd, dress, seat } from './scenery.js';
+import { staged } from './stage-paint.js';
+import { farColour } from './wall-far.js';
+
+export { inGate };
+/** 한옥의 나무 벽. 색은 꼭짓점에 있고, 멀어지면 벽과 같은 자리에서 LOD 와 임포스터로 바뀐다. */
+export const timberMaterial = () => staged(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide }), 'wall', farColour());
+const withTimber = mats => mats.hallTimber ? mats : { ...mats, hallTimber: timberMaterial() };
+export const townSteps = (group, data, ground, mats, town) => drawTown(group, data, ground, withTimber(mats), town);
 
 // Openings of the four gates as the city publishes them, in metres: width and height. https://www.gjcity.go.kr/tour/contents.do?mId=0101010100
 // The boards repeat what stands on the gates themselves. The north gate carries none on its outer side.
@@ -143,13 +152,22 @@ export function hanokPrints(sheet, plans) {
   }));
 }
 
+/** 서까래 하나를 둘째 단계에서 그리는 판 둘. 아래를 보는 띠와 끝의 옅은 네모다. 폭과 색은 둥근 서까래와 같다.
+ *  임포스터는 서까래 셋을 세 배 넓은 띠 하나로 놓아 처마 밑의 색과 아래 지붕에 드리우는 그늘을 남긴다. */
+function flatRafter(parts, a, b, [color, tip], half = .055) {
+  const dx = b[0] - a[0], dz = b[2] - a[2], long = Math.hypot(dx, dz) || 1, x = -dz / long * half, z = dx / long * half, low = .3;
+  parts.flat([[a, 1], [a, -1], [b, -1], [a, 1], [b, -1], [b, 1]].flatMap(([p, side]) => [p[0] + x * side, p[1] - low, p[2] + z * side]), color, { rough: .7 });
+  parts.flat([[-1, -low], [1, -low], [1, -low + .11], [-1, -low], [1, -low + .11], [-1, -low + .11]].flatMap(([side, y]) => [b[0] - x * side, b[1] + y, b[2] - z * side]), tip, { rough: .7 });
+}
+
 /** A tiled roof with hips: rolls of tiles, pale ridges, small figures on the corners and rafters below. A `plain` one is seen from far away. */
 function roof(parts, long, wide, y, plain, { rise = wide * .74, figures = !plain, gable = false, ridge: ridgeHalf, curl = .62, sweep = 3, tiles = tile, rolls = '#4c5154', under = '#4d2a20', rafters = [green, '#d9cfa8'] } = {}) {
   // `ridge` sets the half length of the main ridge, `curl` how far the corners of the eaves rise and `sweep` how early along the eave the rise begins;
   // `tiles`, `rolls`, `under` and `rafters` are the colours of the tile bed, the round tiles, the boarding under the eaves and the rafters with their ends.
-  const steps = 6, ridgeColor = gable ? '#626465' : lime;
+  // 임포스터의 지붕은 기왓골과 처마 끝의 흰 회를 놓지 않는다.
+  const steps = parts.far ? 4 : 6, ridgeColor = gable ? '#626465' : lime, bare = plain || parts.far;
   const { ridge, hipEnd, reachAt, level, front, side } = roofShape(long, wide, y, { rise, gable, ridge: ridgeHalf, curl, sweep });
-  const grid = Array.from({ length: steps + 1 }, (_, row) => row / steps), across = Array.from({ length: 13 }, (_, at) => at / 6 - 1);
+  const grid = Array.from({ length: steps + 1 }, (_, row) => row / steps), across = Array.from({ length: parts.far ? 9 : 13 }, (_, at, wide = parts.far ? 4 : 6) => at / wide - 1);
   for (const turn of [1, -1]) {
     const flip = ([x, h, z]) => [x * turn, h, z * turn];
     for (const [lift, hex] of [[0, tiles], [-.17, under]]) {
@@ -158,39 +176,44 @@ function roof(parts, long, wide, y, plain, { rise = wide * .74, figures = !plain
     }
     // The upper end of a hip-and-gable roof is a vertical panel above the lower hip.
     if (gable) parts.skin(grid.filter(t => t >= hipEnd).map(t => across.map(s => flip([ridge - .04, level(t === hipEnd ? s : 1, t) - .12, -s * wide * (1 - t)]))), '#4f3b30', dull);
-    if (!plain) {
+    if (!bare) {
       // Rolls of round tiles run from the ridge to the eaves and end in pale discs.
       const roll = (spot, last) => {
         const points = Array.from({ length: 5 }, (_, at) => at / 4 * last);
         parts.skin([-.085, 0, .085].map(half => points.map(t => flip(spot(half, t, half ? 0 : .085)))), rolls, dull);
-        parts.box([.13, .12, .13], flip(spot(0, 0, .03)), '#8f9290', { soft: .03, rough: .9 });
+        parts.box(parts.coarse ? [.115, .11, .115] : [.13, .12, .13], flip(spot(0, 0, .03)), '#8f9290', { soft: .03, rough: .9, row: true });
       };
       for (let x = -long + .2; x < long; x += .34) roll((half, t, lift) => front(x + half, t, lift + .01), (Math.abs(x) <= ridge ? 1 : hipEnd * (long - Math.abs(x)) / (long - ridge)) * .985);
       for (let z = -wide + .2; z < wide; z += .34) roll((half, t, lift) => side(z + half, t, lift + .01), Math.min(hipEnd, 1 - Math.abs(z) / wide) * .985);
+    }
+    if (!plain) {
       // Rafters: round, green, with a pale ring at the end. They follow the underside of the roof.
       const inner = Math.min(.6, hipEnd, 1.5 / wide), rafter = (from, to) => {
         const [a, b] = [flip(from), flip(to)], end = [0, 1, 2].map(axis => b[axis] + (b[axis] - a[axis]) * .012);
+        if (parts.coarse) { flatRafter(parts, a, b, rafters, parts.far ? .165 : .055); return; }
         parts.bar([a[0], a[1] - .26, a[2]], [b[0], b[1] - .24, b[2]], .055, rafters[0], { sides: 6, rough: .7 });
         parts.bar([b[0], b[1] - .24, b[2]], [end[0], end[1] - .24, end[2]], .058, rafters[1], { sides: 6, rough: .7 });
       };
-      for (let x = -long + .3; x < long; x += .36) { const held = Math.max(-1, Math.min(1, x / reachAt(inner))) * reachAt(inner); rafter(front(held, inner), front(x, .02)); }
-      for (let z = -wide + .3; z < wide; z += .36) { const own = wide * (1 - inner), held = Math.max(-own, Math.min(own, z)); rafter(side(held, inner), side(z, .02)); }
+      const apart = parts.far ? 1.08 : .36;
+      for (let x = -long + .3; x < long; x += apart) { const held = Math.max(-1, Math.min(1, x / reachAt(inner))) * reachAt(inner); rafter(front(held, inner), front(x, .02)); }
+      for (let z = -wide + .3; z < wide; z += apart) { const own = wide * (1 - inner), held = Math.max(-own, Math.min(own, z)); rafter(side(held, inner), side(z, .02)); }
     }
     // Hip ridges, plastered white, climb to the main ridge.
     for (const way of [1, -1]) {
       const hip = t => flip([way * reachAt(t), level(1, t), wide * (1 - t)]);
-      const segments = gable ? 8 : 7;
+      const segments = parts.far ? 4 : gable ? 8 : 7;
       for (let part = 0; part < segments; part++) {
         const a = hip(part / segments), b = hip((part + 1) / segments);
         parts.bar([a[0], a[1] + .16, a[2]], [b[0], b[1] + .16, b[2]], .19, ridgeColor, { sides: 6, rough: .9 });
         parts.bar([a[0], a[1] + .36, a[2]], [b[0], b[1] + .36, b[2]], .08, tile, { sides: 6, ...dull });
       }
-      for (let figure = 1; figure < 5 && figures; figure++) { const [x, h, z] = hip(figure * .075); parts.box([.10, .26, .10], [x, h + .52, z], '#2b2d2e', { soft: .03 }).ball([.13, .13, .13], [x, h + .70, z], '#2b2d2e'); }
+      for (let figure = 1; figure < 5 && figures; figure++) { const [x, h, z] = hip(figure * .075); if (parts.coarse) parts.box([.12, .44, .12], [x, h + .59, z], '#2b2d2e', { row: true }); else parts.box([.10, .26, .10], [x, h + .52, z], '#2b2d2e', { soft: .03 }).ball([.13, .13, .13], [x, h + .70, z], '#2b2d2e'); }
     }
   }
   const top = y + rise;
-  for (let part = -6; part < 6; part++) {
-    const [a, b] = [part, part + 1].map(at => [at / 6 * ridge, top + .30 + .30 * Math.abs(at / 6) ** 2.6]);
+  const pieces = parts.far ? 3 : 6;
+  for (let part = -pieces; part < pieces; part++) {
+    const [a, b] = [part, part + 1].map(at => [at / pieces * ridge, top + .30 + .30 * Math.abs(at / pieces) ** 2.6]);
     parts.box([b[0] - a[0] + .03, .62, .34], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0], ridgeColor, { turn: [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])], soft: .03, rough: .9 });
     parts.box([b[0] - a[0] + .03, .10, .46], [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + .36, 0], tile, { turn: [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])], soft: .04, rough: .9 });
   }
@@ -208,12 +231,13 @@ function frame(parts, long, wide, y, tall, [front, side]) {
   for (let at = 1; at < side; at++) for (const x of [-long, long]) post(x, -wide + at * 2 * wide / side);
   const beam = (a, b) => {
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]), turn = [0, -Math.atan2(b[1] - a[1], b[0] - a[0]), 0], at = part => [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
-    const put = (part, lift, size, hex) => { const [x, z] = at(part); parts.box(size, [x, y + tall + lift, z], hex, { turn, soft: .015, rough: .7 }); };
+    const put = (part, lift, size, hex, row = false) => { const [x, z] = at(part); parts.box(size, [x, y + tall + lift, z], hex, { turn, soft: .015, rough: .7, row }); };
     put(.5, -.30, [length, .32, .17], green);
     put(.5, .02, [length, .20, .30], '#36705e');
     put(.5, .20, [length, .14, .20], '#8a3a2a');
     // Bands of colour near the posts and a carved piece in the middle.
-    for (const part of [.13, .87]) for (const [shift, hex] of [[-.10, '#e3d9b8'], [-.04, '#a8402c'], [.02, '#d3a13c'], [.08, '#e3d9b8']]) put(part + shift / length * 1.4, -.30, [.055, .325, .176], hex);
+    if (parts.coarse) for (const part of [.13, .87]) { put(part - .014 / length, -.30, [.235, .325, .176], '#e3d9b8'); put(part - .014 / length, -.30, [.11, .34, .21], '#be7134', !parts.far); }
+    else for (const part of [.13, .87]) for (const [shift, hex] of [[-.10, '#e3d9b8'], [-.04, '#a8402c'], [.02, '#d3a13c'], [.08, '#e3d9b8']]) put(part + shift / length * 1.4, -.30, [.055, .325, .176], hex);
     put(.5, -.04, [.34, .22, .24], '#a8402c');
     put(.5, -.04, [.18, .16, .26], '#d3a13c');
   };
@@ -221,17 +245,34 @@ function frame(parts, long, wide, y, tall, [front, side]) {
   for (let at = 0; at < side; at++) for (const x of [-long, long]) beam([x, -wide + at * 2 * wide / side], [x, -wide + (at + 1) * 2 * wide / side]);
 }
 
+/** 임포스터가 놓는 돌의 색. 가장 밝은 것과 가장 어두운 것이다. 나머지 돌은 같은 밝기의 뒤판(`bedOf`)이 대신한다. */
+const farTones = colors => { const light = hex => new THREE.Color(hex).g, order = [...colors].sort((a, b) => light(a) - light(b)); return [order[0], order.at(-1)]; };
+const meanOf = colors => { const mix = new THREE.Color(0, 0, 0); for (const hex of colors) mix.add(new THREE.Color(hex)); return `#${mix.multiplyScalar(1 / colors.length).getHexString()}`; };
+/** 돌 뒤판의 색. 임포스터에서는 뒤판이 놓지 않은 돌과 줄눈을 함께 나타내므로 둘을 넓이만큼 섞은 색이다. 켜 사이의 줄눈은 따로 놓는다. */
+function bedOf(parts, colors, bed) {
+  if (!parts.far) return bed;
+  const own = farTones(colors);
+  return `#${new THREE.Color(meanOf(colors.filter(hex => !own.includes(hex)))).lerp(new THREE.Color(bed), .08).getHexString()}`;
+}
+
 /** Fitted stones over an upright face. `at` turns [along, height, out] into a place, `skip` leaves an opening free. */
-function stones(parts, at, along, [low, high], { tall = .36, long = .62, colors = rock, skip, seed = 0, out = .06 } = {}) {
-  const positions = [], tints = [];
+function stones(parts, at, along, [low, high], { tall = .36, long = .62, colors = rock, skip, seed = 0, out = .06, joint = '#5d574c' } = {}) {
+  const positions = [], tints = [], laid = parts.far ? farTones(colors) : colors, runs = [];
   coursed(along, [low, high], { tall, long, skip, seed }, (x, end, y, next, key) => {
+    if (parts.coarse) { const last = runs.at(-1); if (last?.y === y && last.end === x) last.end = end; else runs.push({ x, end, y, next }); }
+    if (!laid.includes(colors[Math.floor(noise(key, 5) * colors.length)])) return;
     const depth = out * (.45 + .75 * noise(key, 9)), cut = Math.min(.05, tall * .16);
     const outer = stoneCorners(x, end, y, next, key, tall);
-    const face = outer.map(([px, py], index) => [px + (index % 3 ? -cut : cut), py + (index > 1 ? -cut : cut)]), tone = colors[Math.floor(noise(key, 5) * colors.length)];
+    // 둘째 단계는 돌마다 모를 세우지 않는다. 아래 모와 옆의 이음은 뒤판이 드러나고, 햇빛을 받는 윗모는 켜마다 띠 하나로 놓는다.
+    const side = parts.coarse ? cut * .25 : cut, face = outer.map(([px, py], index) => [px + (index % 3 ? -side : side), py + (index > 1 ? -cut : cut)]), tone = colors[Math.floor(noise(key, 5) * colors.length)];
     const quad = (a, b, c, d) => { for (const spot of [a, b, c, a, c, d]) positions.push(...at(...spot)); tints.push([positions.length / 3 - 6, tone]); };
     quad(...face.map(([px, py]) => [px, py, depth]));
-    for (let edge = 0; edge < 4; edge++) { const other = (edge + 1) % 4; quad([...outer[edge], 0], [...outer[other], 0], [...face[other], depth], [...face[edge], depth]); }
+    if (!parts.coarse) for (let edge = 0; edge < 4; edge++) { const other = (edge + 1) % 4; quad([...outer[edge], 0], [...outer[other], 0], [...face[other], depth], [...face[edge], depth]); }
   });
+  const cut = Math.min(.05, tall * .16), strip = (low, high) => runs.flatMap(run => { const [a, b, c, d] = [[run.x, ...low(run)], [run.end, ...low(run)], [run.end, ...high(run)], [run.x, ...high(run)]]; return [a, b, c, a, c, d].flatMap(spot => at(...spot)); });
+  // 둘째 단계의 윗모와 임포스터의 줄눈은 켜마다 이어진 가는 띠 하나다.
+  if (parts.far) parts.flat(strip(({ y }) => [y, .03], ({ y }) => [y + .06, .03]), joint, dull);
+  else if (parts.coarse) parts.flat(strip(({ next }) => [next - cut - .005, out * .85], ({ next }) => [next, 0]), meanOf(colors), dull);
   for (const tone of colors) {
     const own = tints.filter(([, hex]) => hex === tone).flatMap(([start]) => positions.slice(start * 3, start * 3 + 18));
     if (own.length) parts.flat(own, tone, dull);
@@ -239,7 +280,7 @@ function stones(parts, at, along, [low, high], { tall = .36, long = .62, colors 
 }
 
 /** The curved stone wall and its crenellated outer parapet. */
-function buildOngseong(parts, [outer, inner], plain) {
+function buildOngseong(parts, [outer, inner]) {
   const top = 4.2, parapetWidth = .65, parapetBase = .4, parapetTop = 1.05;
   const ring = [...outer, ...inner.toReversed()];
   const contour = ring.map(([x, z]) => new THREE.Vector2(x, z));
@@ -251,8 +292,8 @@ function buildOngseong(parts, [outer, inner], plain) {
     const length = Math.hypot(endX - x, endZ - z);
     const dx = (endX - x) / length, dz = (endZ - z) / length;
     const at = (s, y, out = 0) => [x + s * dx + out * dz, y, z + s * dz - out * dx];
-    parts.skin([[at(0, top), at(length, top)], [at(0, low), at(length, endLow)]], '#817a6e', dull);
-    if (!plain) stones(parts, at, [0, length], [Math.min(low, endLow), top], { tall: .45, long: .9, seed: index });
+    parts.skin([[at(0, top), at(length, top)], [at(0, low), at(length, endLow)]], bedOf(parts, rock, '#817a6e'), dull);
+    stones(parts, at, [0, length], [Math.min(low, endLow), top], { tall: .45, long: .9, seed: index });
   }
 
   // Offset the parapet inwards along the mapped edge, keeping its width through corners.
@@ -290,9 +331,9 @@ function buildOngseong(parts, [outer, inner], plain) {
 /** The stone body with its arched passage, the brick parapet and the doors. A gate with `piers` and `sides` sets where its side arches
  *  stand and their [width, height] against the middle one; `stone` gives the face's colours and its bed, `parapet: 'panels'` the
  *  plastered parapet of white squares and grey brick panels (광화문). */
-function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1, wings, baseTop, piers, sides = [.8, .8], stone, parapet }, plain = false) {
+function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1, wings, baseTop, piers, sides = [.8, .8], stone, parapet }) {
   const half = open / 2, spring = tallest - half, top = baseTop ?? Math.max(5.2, tallest + 1.5), l = long + 1.3, w = wide + 1.2, ring = half + .62;
-  const faceColors = stone?.face ?? rock, bed = stone?.bed ?? '#6a6358', blockColors = stone?.blocks ?? ['#c9c0ad', '#b7ad99', '#cfc7b5'];
+  const faceColors = stone?.face ?? rock, joint = stone?.bed ?? (parts.coarse ? '#5d574c' : '#6a6358'), bed = bedOf(parts, faceColors, joint), blockColors = stone?.blocks ?? ['#c9c0ad', '#b7ad99', '#cfc7b5'];
   // Side arches (광화문's) are four fifths of the middle one and stand a pier's width from it, unless the gate gives its own.
   const opening = (cx, [sw, sh]) => ({ cx, half: half * sw, spring: tallest * sh - half * sw, tall: tallest * sh });
   const reach = piers ?? open + 3.2;
@@ -308,14 +349,13 @@ function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1, wings,
     for (let i = 0; i < shape.length; i += 9) for (const k of [0, 3, 6]) bedFaces.push(...at(shape[i + k], shape[i + k + 1], 0));
     parts.flat(bedFaces, bed, dull);
     parts.skin([-2.5, top].map(y => [-w, w].map(z => [l * turn, y, z])), bed, dull);
-    if (plain) continue;
-    stones(parts, at, [-l, l], [-1.2, top], { skip: (x, y) => inArch(x, y, ring - half + .1), seed: turn + 2, colors: faceColors, ...stone?.cut });
+    stones(parts, at, [-l, l], [-1.2, top], { skip: (x, y) => inArch(x, y, ring - half + .1), seed: turn + 2, colors: faceColors, joint, ...stone?.cut });
     // Wedge stones of each arch and the tall blocks it stands on.
     for (const { cx, half: own, spring: rise } of openings) for (let wedge = 0; wedge < 13; wedge++) {
       const [a, b] = [wedge + .03, wedge + .97].map(step => Math.PI * step / 13), spot = (angle, r, out) => at(cx + Math.cos(angle) * r, rise + Math.sin(angle) * r, out), tone = blockColors[wedge * 5 % 3], outerR = own + .62;
       const face = [spot(a, own, .16), spot(a, outerR, .13), spot(b, outerR, .13), spot(b, own, .16)], inner = [spot(a, own, -.5), spot(b, own, -.5)], outer = [spot(a, outerR, 0), spot(b, outerR, 0)];
       parts.flat([0, 1, 2, 0, 2, 3].flatMap(index => face[index]), tone, dull);
-      for (const quad of [[face[0], face[3], inner[1], inner[0]], [face[1], outer[0], outer[1], face[2]]]) parts.flat([0, 1, 2, 0, 2, 3].flatMap(index => quad[index]), tone, dull);
+      if (!parts.far) for (const quad of [[face[0], face[3], inner[1], inner[0]], [face[1], outer[0], outer[1], face[2]]]) parts.flat([0, 1, 2, 0, 2, 3].flatMap(index => quad[index]), tone, dull);
     }
     for (const { cx, half: own, spring: rise } of openings) for (const side of [1, -1]) for (let block = 0, y = -1.2; y < rise; block++) {
       const next = Math.min(rise, y + [.85, .7, .95][block % 3]);
@@ -340,24 +380,25 @@ function gateBody(parts, { long, wide, arch: [open, tallest], arches = 1, wings,
       parts.box([l * 2 + .14, .1, .9], edge(0, top + 1.37, -.22), '#55585a', { soft: .03, rough: .9 }).box([l * 2 + .04, .12, .36], edge(0, top + 1.47, -.22), '#4a4d4f', { soft: .04, rough: .9 });
     } else {
       // Brick parapet with loopholes under a tiled coping.
-      parts.box([l * 2, 1.15, .42], edge(0, top + .57, -.2), '#c9c3b5', { soft: .02, rough: .95 });
-      stones(parts, edge, [-l, l], [top + .05, top + 1.1], { tall: .115, long: .42, colors: ['#6c6a66', '#787672', '#605e5b', '#84817b'], out: .025, seed: 7 + turn, skip: (x, y) => Math.abs(y - top - .5) < .2 && Math.abs(Math.abs(x) % 2.2 - 1.1) < .18 });
-      for (let x = 1.1; x < l; x += 2.2) for (const side of [1, -1]) parts.box([.30, .30, .03], edge(side * x, top + .5, .02), '#17150f');
+      // 임포스터에서는 벽돌 하나가 1화소라 벽돌과 줄눈을 섞은 색의 띠 한 장으로 놓는다.
+      parts.box([l * 2, 1.15, .42], edge(0, top + .57, -.2), parts.far ? '#96928a' : '#c9c3b5', { soft: .02, rough: .95 });
+      if (!parts.far) stones(parts, edge, [-l, l], [top + .05, top + 1.1], { tall: .115, long: .42, colors: ['#6c6a66', '#787672', '#605e5b', '#84817b'], out: .025, seed: 7 + turn, skip: (x, y) => Math.abs(y - top - .5) < .2 && Math.abs(Math.abs(x) % 2.2 - 1.1) < .18 });
+      for (let x = 1.1; x < l; x += 2.2) for (const side of [1, -1]) parts.box([.30, .30, .03], edge(side * x, top + .5, .02), '#17150f', { row: true });
       parts.box([l * 2 + .1, .09, .86], edge(0, top + 1.2, -.2), '#55585a', { soft: .03, rough: .9 }).box([l * 2, .10, .34], edge(0, top + 1.29, -.2), '#4a4d4f', { soft: .04, rough: .9 });
     }
     // The two short sides.
     const flank = (x, y, out) => [(l + out) * turn, y, -x * turn];
-    stones(parts, flank, [-w, w], [-1.2, top], { seed: 20 + turn, colors: faceColors, ...stone?.cut });
+    stones(parts, flank, [-w, w], [-1.2, top], { seed: 20 + turn, colors: faceColors, joint, ...stone?.cut });
     if (parapet === 'panels') parts.box([.5, 1.32, w * 2], [(l - .37) * turn, top + .66, 0], '#e7e3da', { soft: .02, rough: .95 }).box([.9, .1, w * 2 + .14], [(l - .37) * turn, top + 1.37, 0], '#55585a', { soft: .03, rough: .9 });
   }
   // Wings that fall from the top of the base to the city wall on either side, faced with the same coursed stone.
-  if (wings && !plain) {
+  if (wings) {
     const [run, low, deep] = wings, height = x => top - (top - low) * (x - l) / run;
     for (const turn of [1, -1]) {
       const along = x => x * turn;
       for (const face of [1, -1]) {
         const at = (x, y, out) => [along(x), y, (deep + out) * face];
-        parts.skin([[at(l, -1.2, 0), at(l + run, -1.2, 0)], [at(l, top, 0), at(l + run, low, 0)]], '#6a6358', dull);
+        parts.skin([[at(l, -1.2, 0), at(l + run, -1.2, 0)], [at(l, top, 0), at(l + run, low, 0)]], bedOf(parts, rock, '#6a6358'), dull);
         stones(parts, at, [l, l + run], [-1.2, top], { skip: (x, y) => y > height(x) - .15, seed: 40 + turn * 3 + face });
       }
       // The coping follows the slope; the end meets the wall.
@@ -397,12 +438,11 @@ function brackets(parts, long, wide, y) {
   for (let z = -wide + .9; z < wide - .45; z += .9) for (const x of [-long, long]) set(x, z, false);
 }
 
-function gatePavilion(parts, { long, wide, storeys, bays, squareBoard, posts: [lower, upper] = [2.5, 2.4], eaves: [eaveLow, eaveHigh] = [0, 0], brackets: dense, setback = 0, lift = 0 }, top, plain = false) {
-  if (plain) parts.box([2 * (long - .9), lower, 2 * (wide - .7)], [0, top + lower / 2, 0], red, dull);
-  else frame(parts, long - .9, wide - .7, top, lower, bays ?? [3, wide > 5 ? 3 : 2]);
-  if (dense && !plain) brackets(parts, long - .9, wide - .7, top + lower + .05);
+function gatePavilion(parts, { long, wide, storeys, bays, squareBoard, posts: [lower, upper] = [2.5, 2.4], eaves: [eaveLow, eaveHigh] = [0, 0], brackets: dense, setback = 0, lift = 0 }, top) {
+  frame(parts, long - .9, wide - .7, top, lower, bays ?? [3, wide > 5 ? 3 : 2]);
+  if (dense) brackets(parts, long - .9, wide - .7, top + lower + .05);
   const lowerEave = top + lower + (dense ? .25 : .25);
-  roof(parts, long + .7 + eaveLow, wide + .8 + eaveLow, lowerEave, plain || storeys === 2);
+  roof(parts, long + .7 + eaveLow, wide + .8 + eaveLow, lowerEave, storeys === 2);
   if (storeys !== 2) return [top + lower - .32, wide - .5];
 
   // The upper storey stands back from the lower one; its floor is hidden by the lower roof.
@@ -414,12 +454,12 @@ function gatePavilion(parts, { long, wide, storeys, bays, squareBoard, posts: [l
   }
   // `setback` narrows the upper storey and its roof (광화문's upper roof is clearly narrower and higher than the lower one).
   const ul = long - setback, uw = wide - setback * .55;
-  if (!plain) frame(parts, ul - 1.8, uw - 1.6, floor, upper, bays ?? [3, 2]);
-  if (dense && !plain) brackets(parts, ul - 1.8, uw - 1.6, floor + upper + .05);
+  frame(parts, ul - 1.8, uw - 1.6, floor, upper, bays ?? [3, 2]);
+  if (dense) brackets(parts, ul - 1.8, uw - 1.6, floor + upper + .05);
   parts.box([(ul - 1.6) * 2, 1.1, (uw - 1.4) * 2], [0, floor - .2, 0], red, { soft: .02, rough: .7 });
   // A lifted upper storey stands on a red-walled base that shows between the two roofs, with a painted band at its top.
   if (lift) parts.box([(ul - 1.9) * 2, lift + .9, (uw - 1.7) * 2], [0, floor - lift / 2 - .3, 0], '#8a3527', { soft: .02, rough: .75 }).box([(ul - 1.85) * 2, .22, (uw - 1.65) * 2], [0, floor - .35, 0], green, { soft: .01, rough: .7 });
-  roof(parts, ul + .2 + eaveHigh, uw + .3 + eaveHigh, floor + upper + (dense ? .85 : .1), plain);
+  roof(parts, ul + .2 + eaveHigh, uw + .3 + eaveHigh, floor + upper + (dense ? .85 : .1));
   return squareBoard ? [top + lower - .4, wide - .48] : [floor + upper - .5, wide - 1.4];
 }
 
@@ -438,7 +478,7 @@ function junctions(parts, blocks, from) {
       for (const side of [1, -1]) {
         const edge = z + side * (deep / 2 + .47), top = z + side * .16, a = [x - length / 2 - .25, eave + .14, edge], b = [x + length / 2 + .25, eave + .14, edge], c = [x + length / 2 + .25, tall - .3, top], d = [x - length / 2 - .25, tall - .3, top];
         parts.flat((side > 0 ? [a, b, c, a, c, d] : [a, c, b, a, d, c]).flat(), '#3a3d41', { rough: .82 });
-        for (let along = x - length / 2 - .1; along < x + length / 2 + .2; along += .38) parts.bar([along, eave + .2, edge - side * .02], [along, tall - .28, top], .07, '#4b4f53', { sides: 5, rough: .82 });
+        if (!parts.far) for (let along = x - length / 2 - .1; along < x + length / 2 + .2; along += .38) parts.bar([along, eave + .2, edge - side * .02], [along, tall - .28, top], .07, '#4b4f53', { sides: 5, rough: .82 });
       }
       parts.box([length + .5, .14, .62], [x, tall - .3, z], '#d9d4c9', { soft: .02, rough: .9 }).box([length + .56, .26, .4], [x, tall - .12, z], '#3a3d40', { soft: .06, rough: .85 });
       for (const end of [-1, 1]) parts.box([.6, .34, .46], [x + end * (length / 2 + .1), tall + .08, z], '#33363a', { soft: .07, rough: .85 });
@@ -451,15 +491,9 @@ function junctions(parts, blocks, from) {
  *  measured against the photograph from 세종대로 (Huntsmanleader CC0, JONGNO-LANDMARKS-CANON 광화문 부위표). The lower roof is a skirt round
  *  the upper storey; between it and the upper eaves the upper storey shows a full storey high: railing, red posts, the board and brackets.
  *  The upper roof is narrower and higher, with a long white ridge and strongly upturned corners. `top` is the terrace on the stone base. */
-function gwanghwamunPavilion(parts, { pavilion: p }, top, plain = false) {
+function gwanghwamunPavilion(parts, { pavilion: p }, top) {
   const { posts: [px, pz], lowerPost, lowerEave, lowerRoof, upperFloor, upperPost, upperEave, upperRoof } = p;
   const body = (y0, y1, hex) => parts.box([px * 2 + .5, y1 - y0, pz * 2 + .5], [0, (y0 + y1) / 2, 0], hex, { soft: .02, rough: .8 });
-  if (plain) {
-    body(top, upperEave, '#6c2c22');
-    roof(parts, lowerRoof.long, lowerRoof.wide, lowerEave, true, lowerRoof);
-    roof(parts, upperRoof.long, upperRoof.wide, upperEave, true, upperRoof);
-    return [upperFloor + 1.6, pz + .5];
-  }
   // Lower storey: short red posts on the terrace behind the parapet, painted beams, dense brackets under the eaves.
   frame(parts, px, pz, top, lowerPost, [3, 2]);
   brackets(parts, px, pz, top + lowerPost + .05);
@@ -488,7 +522,9 @@ function gwanghwamunPavilion(parts, { pavilion: p }, top, plain = false) {
     const out = pz + .75;
     parts.box([px * 2 + 1.6, .16, 1.0], [0, upperFloor - .02, z * (pz + .45)], '#6e3a28', { soft: .02, rough: .8 });
     for (const [y, size] of [[.82, .1], [.42, .08]]) parts.box([px * 2 + 1.5, size, .1], [0, upperFloor + y, z * out], '#8e3527', { soft: .01, rough: .7 });
-    for (let x = -px - .7; x <= px + .7; x += .6) parts.box([.32, .3, .06], [x + .3, upperFloor + .62, z * out], Math.round(x / .6) % 2 ? '#2f7a66' : '#a8402c', { soft: .005, rough: .75 });
+    // 임포스터의 난간 판은 붉은 띠 한 장과 그 위의 초록 판이다.
+    if (parts.far) parts.box([px * 2 + 1.4, .3, .05], [0, upperFloor + .62, z * out], '#8c3626', { row: true, rough: .75 });
+    for (let x = -px - .7; x <= px + .7; x += .6) if (!parts.far || Math.round(x / .6) % 2) parts.box([.32, .3, .06], [x + .3, upperFloor + .62, z * out], Math.round(x / .6) % 2 ? '#2f7a66' : '#a8402c', { soft: .005, rough: .75, row: parts.far });
     for (let x = -px - .7; x <= px + .71; x += 1.2) parts.box([.1, .9, .1], [x, upperFloor + .45, z * out], '#8e3527', { soft: .01, rough: .7 });
   }
   for (const x of [-1, 1]) for (const y of [.82, .42]) parts.box([.1, .1, pz * 2 + 1.5], [x * (px + .75), upperFloor + y, 0], '#8e3527', { soft: .01, rough: .7 });
@@ -496,14 +532,40 @@ function gwanghwamunPavilion(parts, { pavilion: p }, top, plain = false) {
   return p.board;
 }
 
-function building(plan, slopes) {
-  const [slope] = slopes, parts = new Parts(), { kind, long, wide } = plan;
+/** 임포스터 앞에 선 사람. 다리, 옷, 머리의 상자 셋이다. */
+function farPerson(parts, [x, y, z], turn, { coat, legs = '#2b3038', hair = '#1d1815' }) {
+  for (const [size, middle, hex] of [[[.3, .86, .2], .43, legs], [[.46, .62, .26], 1.17, coat], [[.2, .27, .2], 1.62, hair]]) parts.box(size, [x, y + middle, z], hex, { turn: [0, turn, 0], row: true, rough: .85 });
+}
+
+/** 둘째 단계의 사람은 관절의 공과 손, 가방끈이 빠지고 팔다리는 남는다. */
+function standing(parts, ...person) {
+  if (parts.far) return farPerson(parts, ...person);
+  const { area } = parts;
+  if (parts.coarse) parts.area = .025;
+  addPerson(parts, ...person);
+  if (parts.coarse) parts.area = area;
+}
+
+/** 현판의 크기. */
+const boardSize = plan => plan.boardSize ?? (plan.squareBoard ? [1.2, 1.2] : [1.9, .71]);
+/** 임포스터의 현판. 글자판이 서지 않는 거리라 옅은 테두리, 검은 바탕, 글자의 자리만 놓는다. */
+function farBoard(parts, plan, [y, z]) {
+  const [w, h] = boardSize(plan), letters = plan.squareBoard ? [[-.24, .24], [.24, .24], [-.24, -.24], [.24, -.24]] : [-.31, 0, .31].map(x => [x * w, 0]), side = h * (plan.squareBoard ? .3 : .55);
+  const plate = (long, tall, at, out, hex) => parts.flat([[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]].flatMap(([u, v]) => [at[0] + u * long / 2, y + at[1] + v * tall / 2, z + out]), hex, dull);
+  plate(w, h, [0, 0], 0, '#cfcabd');
+  plate(w - .16, h - .16, [0, 0], .02, '#191713');
+  for (const at of letters) plate(side, side, at, .04, '#8b887f');
+}
+
+/** 자세한 모형. `parts` 에 CoarseParts 를 주면 둘째 단계와 임포스터를 짓는다. 글자판의 자리(`panels`, `boardAt`)는 단계가 달라도 같다. */
+function building(plan, slopes, parts = new Parts()) {
+  const [slope] = slopes, { kind, long, wide } = plan;
   let boardAt;
   if (kind === '성문') {
     const top = gateBody(parts, plan);
     boardAt = plan.pavilion ? gwanghwamunPavilion(parts, plan, top) : gatePavilion(parts, plan, top);
     if (plan.junctions) junctions(parts, plan.junctions, plan.long + 1.3);
-    if (plan.ongseong) buildOngseong(parts, plan.ongseong, false);
+    if (plan.ongseong) buildOngseong(parts, plan.ongseong);
     else if (plan.banners !== false) for (const [index, [x, z]] of [[-1, 1], [1, 1], [-1, -1], [1, -1]].entries()) banner(parts, x * (long + 1.2), top + .2, z * (wide + 1.0), x, ['#d8a52c', '#2d5f94', '#8d2f27', '#d8a52c'][index], index);
   } else if (kind === '누문') {
     // Stone posts and red doors below, an open floor with a railing above.
@@ -570,12 +632,13 @@ function building(plan, slopes) {
     frame(parts, l, w, .4, 2.6, [3, 2]);
     roof(parts, long + .6, wide + .7, 3.2);
   }
+  if (parts.far && plan.board) farBoard(parts, plan, boardAt);
   // Visitors, and the stone panel beside the path. A gate has them on both sides.
   const z = wide + ({ 성문: 3.4, 누문: 4.2 }[kind] ?? 2);
   const panels = (kind === '성문' ? [1, -1] : [1]).map(side => {
     const drop = slopes[side > 0 ? 0 : 1] * .4, put = (x, y, out) => [x * side, y - drop, out * side], turn = side > 0 ? 0 : Math.PI, x = kind === '성문' ? plan.arch[0] / 2 + 1.9 : kind === '누문' ? 4.4 : long - 1.6;
     parts.box([1.12, .7, .5], put(x, .02, z - .4), '#8d8779', { soft: .05, rough: .95 }).box([.98, 1.34, .10], put(x, 1.02, z - .4), '#1d2022', { soft: .02, rough: .3 });
-    for (const [index, [px, out, angle]] of [[-2.4, 1.2, 2.6], [-4.2, .3, 1.2], [1.0, 3.4, 2.9]].entries()) addPerson(parts, put(px, 0, z + out), angle + turn, { ...dress(index * 3 + Math.round(long)), bag: ['#4a6b52', '#8a4a34', '#3b4f6e'][index], pose: index === 2 ? 'phone' : 'stand' });
+    for (const [index, [px, out, angle]] of [[-2.4, 1.2, 2.6], [-4.2, .3, 1.2], [1.0, 3.4, 2.9]].entries()) standing(parts, put(px, 0, z + out), angle + turn, { ...dress(index * 3 + Math.round(long)), bag: ['#4a6b52', '#8a4a34', '#3b4f6e'][index], pose: index === 2 ? 'phone' : 'stand' });
     return { at: put(x, 1.02, z - .344), run: [side, 0], size: [.92, 1.2] };
   });
   return { parts, panels, boardAt };
@@ -606,36 +669,20 @@ function ruinPart(plan, slopes, ground, matrix, material) {
   return part;
 }
 
-/** The same building from far away. */
-function farBuilding(plan) {
-  const { kind, long, wide, arch, ongseong } = plan;
-  const parts = new Parts(), gate = kind === '성문', top = gate ? Math.max(5.2, arch[1] + 1.5) : kind === '누문' ? 3.5 : .4;
-  if (plan.pavilion) {
-    gwanghwamunPavilion(parts, plan, gateBody(parts, plan, true), true);
-    if (plan.junctions) junctions(parts, plan.junctions, plan.long + 1.3);
-    return parts.build();
-  }
-  if (ongseong) {
-    gatePavilion(parts, plan, gateBody(parts, plan, true), true);
-    buildOngseong(parts, ongseong, true);
-    return parts.build();
-  }
-  if (gate) parts.box([long * 2 + 2.6, top + 2.5, wide * 2 + 2.4], [0, top / 2 - 1.25, 0], rock[0], dull).box([long * 2 + 2.6, 1.2, wide * 2 + 2.1], [0, top + .6, 0], '#8b8780', dull).box([arch[0], arch[1], wide * 2 + 2.6], [0, arch[1] / 2, 0], '#3a342c', dull);
-  else parts.box([long * 2, top + 1, wide * 2], [0, top / 2 - .5, 0], kind === '누문' ? red : '#a9a395', dull);
-  parts.box([long * 2 - 2, 2.6, wide * 2 - 2], [0, top + 1.3, 0], kind === '사당' ? '#c7bda2' : '#5a2c20', dull);
-  roof(parts, long + .7, wide + .8, top + 2.8, true);
-  return parts.build();
-}
-
 export function assembleHanok(group, plans, ground, { sheet, prints, solid, boards }) {
   plans.forEach((plan, index) => {
     const matrix = [seat(plan, () => plan.floor, { lift: 0 })], [x, z] = plan.point, [dx, dz] = plan.toRoad;
     const slopes = [1, -1].map(side => plan.floor - ground(x + dx * (plan.wide + 5) * side, z + dz * (plan.wide + 5) * side));
-    let built;
-    const own = () => built ??= building(plan, slopes), { board, panel } = boards[index], range = [0, 170], first = group.children.length;
-    crowd(group, () => own().parts.build(), solid, matrix, { range });
-    crowd(group, () => farBuilding(plan), solid, matrix, { range: [170, 3000] });
-    crowd(group, () => sheet.quads([...own().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...own().boardAt], run: [1, 0], size: plan.boardSize ?? (plan.squareBoard ? [1.2, 1.2] : [1.9, .71]), box: board }] : [])]), prints, matrix, { range, cast: false });
+    const { board, panel } = boards[index], { lod: { m: [near] }, impostor, end } = drawRules().gate, first = group.children.length;
+    /** 글자판의 자리. 먼저 지은 단계에서 적어 둔다. */
+    let laid;
+    const model = parts => { const { panels, boardAt } = building(plan, slopes, parts); laid ??= { panels, boardAt }; return parts; };
+    const signs = () => { if (!laid) model(new CoarseParts()); return laid; };
+    const stand = (name, make, range, material = solid, cast = true) => { crowd(group, make, material, matrix, { range, cast }); group.children.at(-1).name = name; };
+    stand('Hanok gate', () => model(new Parts()).build(), [0, near]);
+    stand('Hanok gate', () => model(new CoarseParts()).build(), [near, impostor.m]);
+    stand('Impostor gate', () => model(new CoarseParts({ from: impostor.m, far: true })).build(), [impostor.m, end.m]);
+    stand('Hanok gate boards', () => sheet.quads([...signs().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...signs().boardAt], run: [1, 0], size: boardSize(plan), box: board }] : [])]), [0, impostor.m], prints, false);
     // 자료의 기록 위에 선 성문·누각은 전투가 이 모형을 잘라 무너뜨린다(battle/models.js).
     if (plan.id) for (const mesh of group.children.slice(first)) Object.assign(mesh.userData, { stands: [plan.id], placed: matrix[0] }, plan.ruin && { collapse: () => ruinPart(plan, slopes, ground, matrix[0], solid) });
   });
@@ -663,7 +710,7 @@ function omitTemple(data, ground, own) {
 
 export function* oldTownSteps(group, data, ground, mats, own, atGate) {
   omitTemple(data, ground, own);
-  yield* drawOldTown(group, data, ground, mats, own, atGate);
+  yield* drawOldTown(group, data, ground, withTimber(mats), own, atGate);
 }
 
 // The worker reads the original tile. Tell it which halls have their own model,

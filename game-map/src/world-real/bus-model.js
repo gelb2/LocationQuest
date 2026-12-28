@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bar, shell, solid } from './car-model.js';
+import { box } from './detail-range/boxes.js';
 
 /** 길이와 폭의 절반(m). 앞뒤 바퀴 축은 가운데에서 `axle`m 떨어져 있다. */
 export const busSize = Object.freeze({ half: 5.8, wide: 1.25, axle: 2.95 });
@@ -13,12 +14,16 @@ export const busPaints = ['#1d5fae', '#4b9a35'].map(value => new THREE.Color(val
 const rows = [[-5.8, .42, 1.42, 1.5, 1.14, 1.06], [-5.72, .32, 1.42, 3.02, 1.24, 1.16], [-5.4, .3, 1.4, 3.1, 1.25, 1.18], [5.3, .3, 1.3, 3.1, 1.25, 1.18], [5.7, .32, 1.16, 2.98, 1.22, 1.12], [5.8, .4, 1.1, 1.18, 1.1, 1.02]];
 const { wide, axle } = busSize, radius = .47;
 
-/** `simple` 은 바퀴와 등과 문살을 뺀 모형이다. */
-export function busModel(simple) {
+const finish = { rough: .34, metal: .12, env: 1.5 }, painted = { ...finish, paint: true };
+/** 먼 버스를 대신하는 상자들: 바퀴 그늘, 창턱까지의 차체, 창, 지붕, 냉방기. */
+const lower = floor => box([11.6, 1.38 - floor, 2.5], [0, (1.38 + floor) / 2, 0], '#ffffff', painted), windows = box([11.5, 1.46, 2.44], [0, 2.1, 0], '#0d1418', { ...finish, taper: [.985, .95] });
+const top = box([11.1, .3, 2.42], [-.05, 2.95, 0], '#ffffff', painted), cooler = box([3, .24, 1.7], [-1.6, 3.2, 0], '#1b1e20', finish);
+export const busFar = { lod: [box([10.4, .4, 2.36], [0, .24, 0], '#131415', { rough: .9 }), lower(.34), windows, top, cooler], impostor: [lower(.18), windows, top] };
+
+export function busModel() {
   const parts = shell(rows);
   // 창 위의 띠, 창 사이 기둥, 지붕의 냉방기.
   parts.push(bar(10.7, .3, 2.44, -.05, 2.94, 0, 'paint'), bar(3, .24, 1.7, -1.6, 3.2, 0, 'plastic'));
-  if (simple) return mergeGeometries([...parts, bar(10.4, .3, 2.3, 0, .2, 0, 'tyre')]);
   for (const side of [-1, 1]) {
     for (const x of [-4.6, -3.1, 3.55, 4.45]) parts.push(bar(.1, 1.5, .03, x, 2.1, side * 1.215, 'plastic'));
     parts.push(bar(.08, .24, .4, 5.8, .82, side * .86, 'head'), bar(.06, .42, .2, -5.79, 1.12, side * .98, 'tail'));

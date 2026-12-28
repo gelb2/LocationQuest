@@ -11,7 +11,7 @@ import { viaductSteps } from './world-real/viaducts.js';
 const folder = new URL('./world-real/viaducts/', import.meta.url);
 const files = readdirSync(folder).map(name => JSON.parse(readFileSync(new URL(name, folder))));
 const flat = made => ({ elevation: { waterY: 0 }, surface: { water: [] }, viaducts: made });
-const mats = Object.fromEntries(['deck', 'bridge', 'laneWhite', 'laneYellow', 'darkMetal'].map(name => [name, {}]));
+const mats = Object.fromEntries(['deck', 'bridge', 'span', 'spanMetal', 'laneWhite', 'laneYellow', 'darkMetal'].map(name => [name, {}]));
 
 test('every deck keeps its height from section to section and climbs no steeper than 6%', () => {
   const ways = new Map();

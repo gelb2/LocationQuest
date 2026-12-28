@@ -117,7 +117,7 @@ export const scenes = {
     say('멈춤 메뉴'); call('mountCommand#3', true); standing(battle); battle.step(40); call('mountCommand#3', false); call('mountCommand#2');
     say('작전 보고'); call('mountDebrief#0.halt', true); call('mountDebrief#0.halt', true); battle.step(60); call('mountDebrief#0.halt', false); call('mountDebrief#0.resortie', operation, false); say(plain(hooks.standby()));
     say('무장고'); call('mountCommand#6'); battle.step(80); standing(battle); battle.picture(); call('mountArmory#0.draw'); call('mountArmory#0.cover'); call('mountArmory#0.apply'); battle.armory.shut?.(); battle.step(100);
-    say('그 밖'); call('openBreach#0.strike', 'rodsFromGod'); call('install#1.run', { x: 40, z: 60 }); call('late.cameraPresetChanged', 1); call('late.restoreLoadout'); call('field.shade'); battle.step(400); battle.step(420);
+    say('그 밖'); call('openBreach#0.strike', 'rodsFromGod'); call('install#1.run', { x: 40, z: 60 }); call('late.cameraPresetChanged', 1); call('late.restoreLoadout'); say('! field.shade'); field.shade(); battle.step(400); battle.step(420);
     for (const name of ['mountIdle#0.open', 'openArgos#0.covered', 'openArgos#0.random', 'tankSpot#0.aim']) say(typeof call(name));
     standing(battle);
   }),

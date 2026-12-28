@@ -20,7 +20,7 @@ export const { fleet } = await mode('enemies/units/index.js');
 export const assets = await mode('enemies/assets.js');
 for (const name of ['enemies/jets.js', 'enemies/station.js', 'world/city.js']) await mode(name);
 done();
-const T = await import('three'), units = await import('./battle/units.js');
+const T = await import('three'), { cardRenderer } = await import('./cards.fixture.mjs'), units = await import('./battle/units.js');
 // 게임의 프레임을 돌리는 준비가 대신 세운 장면에 달아 둔 것을 전투의 장면으로 옮긴다.
 (await import('./battle/scene.js')).scene.draw(assets.enemyGroup);
 
@@ -37,10 +37,11 @@ function modelOf(spec) {
   });
   return { art: { color: picture(), normal: picture(), surface: picture() }, tiers };
 }
-/** `list` 는 만들 기종의 [{ kind, spec }]. 기본은 모든 기종이다. `pass` 는 로딩에서 그려 보는 자리다. */
-export async function stockAll({ list = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec }))), pass = { draw: async () => {}, material: () => new T.MeshDepthMaterial() } } = {}) {
+/** `list` 는 만들 기종의 [{ kind, spec }]. 기본은 모든 기종이다. `pass` 는 로딩에서 그려 보는 자리, `cards` 는 그림판까지 찍을지다. */
+export async function stockAll({ list = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec }))), pass = { draw: async () => {}, material: () => new T.MeshDepthMaterial() }, cards = false } = {}) {
   const models = { first: [list, []], sizes: [256, 64], lanes: 1, wave: 6, ahead() {}, dispose() {}, model: async spec => accept => accept(modelOf(spec)) };
-  const made = units.stockUnits({ initTexture() {}, extensions: { has: () => false } }, models, async step => step());
+  const made = units.stockUnits(cardRenderer({ reads: cards }), models, async step => step());
   await made.initial(pass, pass, pass);
+  if (cards) await made.cards.settled();
   return made;
 }

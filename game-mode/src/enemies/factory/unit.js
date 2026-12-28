@@ -2,6 +2,7 @@
 // 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [유닛 자동기계](../../../README.md#유닛-자동기계)
 import * as THREE from '../../compat/three.js';
 import { pbr } from '../../tank/materials.js';
+import { boundTrack } from '../../tank/track-bound.js';
 import { makeEnemyMuzzleFlash } from '../assets.js';
 import { alongTrack } from './kit.js';
 import { modelParts, paintModel } from './model.js';
@@ -25,6 +26,7 @@ Object.assign(shared, {
   screen: new THREE.MeshStandardMaterial({ color: 0x203034, emissive: 0x294441, emissiveIntensity: .18, roughness: .48 }),
   framePaint: plain(0x414540, .72, .13, .08),
   ductWall: plain(0x141617, .79, .22, .12, { envMapIntensity: .56, side: THREE.DoubleSide }),
+  ductInside: plain(0x141617, .79, .22, .12, { envMapIntensity: .56 }),
   panelEdge: plain(0x383938, .78, .1, .12), fastener: plain(0x696967, .7, .31, .15),
   duct: plain(0x252628, .85, .34, .16), optic: plain(0x30414b, .13, .69, .05),
   podMetal: plain(0x696b65, .57, .49, .18), brightMetal: plain(0x8c8e88, .28, .76, .1),
@@ -112,7 +114,7 @@ export function buildUnit(kind, spec, tier = 0) {
   if (yard.bands) for (const band of yard.bands) { const mesh = new THREE.Mesh(tiers ? unpack(band) : band.clone(), bandMaterial()); mesh.castShadow = mesh.receiveShadow = true; root.add(mesh); }
   if (yard.track && !tier) {
     const { track } = yard, count = Math.round(track.loop.length / track.pitch), shoes = new THREE.InstancedMesh(track.shoeGeo ??= shoeOf(track, tiers), shoeMaterial(), count * 2);
-    shoes.castShadow = false; shoes.receiveShadow = true; shoes.frustumCulled = false; unit.trackShoeMesh = shoes; unit.track = { ...track, count }; root.add(shoes); layShoes(unit.track, shoes, 0);
+    shoes.castShadow = false; shoes.receiveShadow = true; boundTrack(shoes, track.xs.map(x => ({ x, path: track.loop.path }))); unit.trackShoeMesh = shoes; unit.track = { ...track, count }; root.add(shoes); layShoes(unit.track, shoes, 0);
   }
   if (spec.kind === 'heli') { unit.barrelRecoilGrp = groups.gun; if (yard.disk) { const disk = new THREE.Mesh(new THREE.CircleGeometry(yard.disk, 40), blur); disk.rotation.x = -Math.PI / 2; disk.userData.isBlurDisk = true; groups.rotor.add(disk); } unit.navStrobe = new THREE.Mesh(strobe, strobeMat); unit.navStrobe.name = 'Navigation strobe'; unit.navStrobe.position.set(...yard.strobe); groups.body.add(unit.navStrobe); }
   if (yard.bombs) { unit.pylonBombs = yard.bombs.map((_, i) => groups['bomb' + i]); unit.burners = yard.burners; unit.shade = yard.shade; }
@@ -134,11 +136,11 @@ export function layShoes(track, shoes, dist) {
 function shoeOf(track, packed) { const geo = packed ? unpack(track.shoe) : track.shoe.clone(), p = geo.attributes.position, uv = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { uv[i * 2] = p.getX(i) / 1.4; uv[i * 2 + 1] = p.getZ(i) / 1.4 + p.getY(i); } geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return geo; }
 let shoe, band;
 const shoeMaterial = () => shoe ??= Object.assign(plain(0x151311, .88, .3, .5), { name: 'Enemy shoes', userData: { dark: true } });
-/** 궤도 띠의 그림: 가로는 궤도 너비, 세로는 궤도판 하나. */
+/** 궤도 띠의 그림: 가로는 궤도 너비, 세로는 궤도판 하나. 판의 색은 궤도판(shoeMaterial)이 화면에 보이는 색이다. 어두운 재질의 색은 불러올 때 밝히지만 그림의 색은 그대로 쓰인다. */
 function bandMaterial() {
   if (band) return band;
   const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d');
-  x.fillStyle = '#1c1a18'; x.fillRect(0, 0, 128, 64); for (const a of [8, 70]) { x.fillStyle = '#39352f'; x.fillRect(a, 10, 50, 44); x.fillStyle = 'rgba(120,108,88,.28)'; x.fillRect(a + 3, 13, 44, 8); } x.fillStyle = '#4c463d'; x.fillRect(0, 22, 5, 22); x.fillRect(123, 22, 5, 22); x.fillStyle = '#0c0b0a'; x.fillRect(0, 0, 128, 5); x.fillRect(0, 59, 128, 5);
+  x.fillStyle = '#1c1a18'; x.fillRect(0, 0, 128, 64); for (const a of [8, 70]) { x.fillStyle = '#514d49'; x.fillRect(a, 10, 50, 44); x.fillStyle = 'rgba(120,108,88,.28)'; x.fillRect(a + 3, 13, 44, 8); } x.fillStyle = '#4c463d'; x.fillRect(0, 22, 5, 22); x.fillRect(123, 22, 5, 22); x.fillStyle = '#0c0b0a'; x.fillRect(0, 0, 128, 5); x.fillRect(0, 59, 128, 5);
   const map = texture(c, true); map.wrapS = map.wrapT = THREE.RepeatWrapping;
   band = new THREE.MeshStandardMaterial({ map, roughness: .88, metalness: .3, envMapIntensity: .8 }); band.userData.dark = true; band.name = 'Enemy track';
   return band;

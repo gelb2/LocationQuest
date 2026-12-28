@@ -18,13 +18,12 @@ test('a sign material is used again: its picture is replaced and no new texture 
   page(t);
   const made = [], pool = signPool(material => made.push(material));
   pool.fill(1);
-  assert.equal(made.length, 2);
+  assert.equal(made.length, 1);
   const { material, release } = pool.take('Shop signs'), { map } = material;
   let freed = 0;
   map.addEventListener('dispose', () => freed++);
-  const cell = { width: 4, height: 2, columns: 2 };
-  const draw = names => drain(signSheet(8, cell, names, () => {}, () => map));
-  assert.equal(draw(['가', '나', '다']), map);
+  const draw = rows => drain(signSheet({ width: 8, height: rows * 2, blocks: Array.from({ length: rows }, (_, row) => ({ left: 0, top: row * 2, width: 4, height: 2, cells: [{ kind: 'board', index: row, left: 0, top: 0, width: 4, height: 2 }] })) }, ({ index }) => '가' + index, () => {}, () => map));
+  assert.equal(draw(2), map);
   assert.deepEqual([map.image.height, map.image.data.length], [4, 32]);
   map.onUpdate(map);
   material.emissiveIntensity = 1;
@@ -34,9 +33,9 @@ test('a sign material is used again: its picture is replaced and no new texture 
   const again = pool.take('Shop signs').material;
   assert.equal(again, material);
   assert.equal(again.emissiveIntensity, 0);
-  draw(['가']);
+  draw(1);
   assert.deepEqual([map.image.height, map.image.data.length], [2, 16]);
-  assert.equal(made.length, 2);
+  assert.equal(made.length, 1);
 });
 
 test('a tile borrows letters of the one road sheet and gives them back', () => {
@@ -112,8 +111,8 @@ test('간판을 만들다 떠나기를 되풀이해도 빌린 간판이 모두 �
     return { group, count, done };
   };
   const whole = build(Infinity);
-  assert.deepEqual(whole.group.children.map(mesh => mesh.name).filter(name => name.endsWith('signs')).sort(), ['Blade signs', 'Shop signs']);
-  assert.equal(signs.lent, 2);
+  assert.deepEqual(whole.group.children.map(mesh => mesh.name).filter(name => name.endsWith('signs')).sort(), ['Shop signs']);
+  assert.equal(signs.lent, 1);
   release(whole.group);
   assert.equal(signs.lent, 0);
   for (let round = 0; round < 3; round++) for (let most = 0; most <= whole.count; most++) {
@@ -121,7 +120,7 @@ test('간판을 만들다 떠나기를 되풀이해도 빌린 간판이 모두 �
     release(group);
     assert.equal(signs.lent, 0, most + '번째 걸음에서 떠난 조각이 간판을 돌려주지 않았다');
   }
-  assert.equal(made.length, 2);
+  assert.equal(made.length, 1);
 });
 
 test('가까이에서만 보이는 간판을 칸으로 나눈 뒤에도 조각이 떠나면 간판이 모두 돌아온다', t => {
@@ -137,15 +136,15 @@ test('가까이에서만 보이는 간판을 칸으로 나눈 뒤에도 조각�
       tile.add(group);
       drain(details.addSteps(group));
       const maps = new Set(group.children.filter(({ name }) => name.endsWith('signs')).map(({ material }) => material.map));
-      assert.equal(maps.size, 2);
+      assert.equal(maps.size, 1);
       for (const map of maps) map.addEventListener('dispose', () => freed++);
-      assert.equal(signs.lent, 2);
+      assert.equal(signs.lent, 1);
       release(group);
       assert.equal(signs.lent, 0, '돌아오지 않은 간판');
     }
-    assert.ok(freed >= 6);
+    assert.ok(freed >= 3);
   }
-  assert.equal(made.length, 4);
+  assert.equal(made.length, 2);
 });
 
 test('이미 돌려준 간판을 또 돌려줘도 다음에 빌려 간 조각의 그림을 지우지 않는다', t => {

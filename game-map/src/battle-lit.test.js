@@ -54,7 +54,7 @@ test('사본을 반납해 다시 써도 두 전환 재질을 유지하고 폐기
   const first = make(), second = make(), retired = pair(first), active = pair(second);
   let released = 0;
   map.addEventListener('dispose', () => released++);
-  first.see(30, 0);
+  first.see(900, 0); first.see(30, 0);
   first.renew();
   const reused = pair(first);
   assert.ok(reused[0] === retired[0]);

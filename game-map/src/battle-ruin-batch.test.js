@@ -4,11 +4,13 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
-import { BoxGeometry, Frustum, Matrix4, MeshStandardMaterial, Object3D, PerspectiveCamera } from 'three';
+import { BoxGeometry, Frustum, Matrix4, MeshStandardMaterial, Object3D, OrthographicCamera, PerspectiveCamera } from 'three';
 import { battle, seedRandom } from '../../verification/cut-alloc/fixture.mjs';
 import { makeBatches } from './battle/batch.js';
 import { unitLayer } from './shared/unit-layers.js';
+import { drawRules, fadeSeconds } from './shared/draw-rules.js';
 import { skinOf } from './world-real/factory/exterior.js';
+import { openStages } from './world-real/stage-pick.js';
 
 const recorded = [], batches = makeBatches({ draw(mesh) { recorded.push(mesh); } });
 globalThis.drawRuins = batches;
@@ -26,8 +28,15 @@ const area = (x, y, z, tx = 0, ty = 1, tz = 0) => {
   camera.position.set(x, y, z);
   camera.lookAt(tx, ty, tz);
   camera.updateMatrixWorld();
-  return new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  return Object.assign(new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)), { camera });
 };
+// 100m에서 LOD, 142m에서 임포스터로 바뀌는 화면이다.
+const rules = { battle: true, touch: true }, { px } = drawRules(rules).ruin.edges[0];
+let clock = 0;
+/** 그 카메라의 한 장을 연다. `gap` 이 1이면 앞 장에 이어지고, 2면 한 장을 건너뛰어 단계를 새로 고른다. */
+function look({ camera }, gap = 2, seconds = 1) {
+  for (let i = 0; i < gap; i++) openStages(camera, px * 200 / camera.projectionMatrix.elements[5], clock += seconds, rules);
+}
 const normal = { facade: { preset: 'stucco-ivory', color: '#d5cec0', finish: 'stucco', window: 'pair' } };
 const house = (i, x, z, settings = normal) => ({
   id: '집' + i, baseY: 0, heightM: 18, floors: 6, year: 2002, use: '공동주택', source: 'gis_buildings', roof: 'flat', holes: [], point: [x, z],
@@ -38,7 +47,8 @@ const one = pair[0], two = pair.slice(1).find(b => skinOf(one).window === skinOf
 const items = [one, { ...house(1, 24, 0), id: two.id }, house('건너편', 0, 170, null), house('필로티', -22, 0, { ...normal, entrance: { type: 'pilotis' } })];
 const buildings = site.open('0_0', items).houses;
 const fall = b => { b.hp = 0; b.state = 'ruined'; b.fellAt = -10; b.rubbleMesh = field.rubble(b); };
-const visible = (mesh, cone) => mesh.visible && (!mesh.frustumCulled || mesh.intersectsFrustum(cone));
+const seen = (mesh, cone) => mesh.visible && (!mesh.frustumCulled || mesh.intersectsFrustum(cone));
+const visible = (mesh, cone) => { look(cone); return seen(mesh, cone); };
 const front = () => recorded.find(mesh => !mesh.isInstancedMesh && mesh.layers.isEnabled(unitLayer));
 const shadow = () => recorded.find(mesh => !mesh.isInstancedMesh && !mesh.layers.isEnabled(unitLayer));
 const count = b => b.rubbleMesh.userData.cuts.reduce((n, m) => n + m.geometry.drawRange.count, 0);
@@ -112,8 +122,16 @@ test('한 묶음에 있는 바닥 파편도 화면과 안개 끝으로 가려 �
   assert.equal(view.count, 2, '화면에 든 조각만 보낸다');
   const depth = meshes.find(m => !m.layers.isEnabled(unitLayer) && m.visible);
   assert.ok(depth);
-  assert.equal(depth.instanceMatrix, view.instanceMatrix, '공용 행렬은 한 벌이다');
-  assert.equal(depth.count, 4, '화면에서 뺀 조각도 그림자를 드리운다');
+  // 해의 눈은 아래를 내려다본다. 그림자 지도에 드는 줄만 담고, 화면이 앞으로 모아 둔 차례는 그대로 둔다.
+  const sun = (x, z, half) => { const camera = new OrthographicCamera(-half, half, half, -half, 1, 400); camera.position.set(x, 200, z); camera.up.set(0, 0, -1); camera.lookAt(x, 0, z); camera.updateMatrixWorld(); return new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); };
+  const picked = [...view.instanceMatrix.array], sent = view.instanceMatrix.version, rows = () => Array.from({ length: depth.count }, (_, i) => depth.instanceMatrix.array[i * 16 + 14]).sort((a, b) => a - b);
+  assert.ok(seen(depth, sun(0, 0, 190)));
+  assert.deepEqual(rows(), [-5, -3, 170], '화면에서 뺀 조각도 해의 눈에 들면 그림자를 드리운다');
+  assert.ok(seen(depth, sun(1200, -2000, 190)));
+  assert.deepEqual(rows(), [-2000]);
+  assert.equal(seen(depth, sun(600, 0, 190)), false);
+  assert.equal(depth.count, 0);
+  assert.deepEqual([[...view.instanceMatrix.array], view.instanceMatrix.version, view.count], [picked, sent, 2]);
   assert.deepEqual([view.instanceMatrix.array[12], view.instanceMatrix.array[28]].sort(), [1, 2]);
   const original = view.instanceMatrix, version = original.version;
   assert.ok(visible(view, near));
@@ -136,7 +154,7 @@ test('궤도로 민 반쪽은 거리 단계를 바꿔도 되살아나지 않고,
   const full = buildings.reduce((n, house) => n + count(house), 0);
   const original = wall.geometry.attributes.position.array, indices = wall.geometry.index.array;
   const log = [];
-  batches.shadeWith({ rest: m => log.push(m), owe: () => log.push('지우기') });
+  batches.shadeWith({ rest: m => log.push(m), clear: box => { assert.ok(box.length === 6 && box.every(Number.isFinite)); log.push('지우기'); } });
   for (let i = 0; i < data.scraps.length; i++) field.groundParts.erase(data, i);
   site.tank.position.x = b.x - 7;
   site.tank.position.z = b.z - 6;
@@ -236,8 +254,13 @@ for (const [i, digest] of [
   assert.equal(g.drawRange.count, 198);
   assert.ok(visible(wall, view(80)));
   assert.equal(g.drawRange.count, 264);
-  assert.ok(visible(wall, view(122)));
-  assert.equal(g.drawRange.count, 264);
+  // 이어지는 장에서 자리를 넘으면 다음 0.25초에 두 단계를 함께 그린다.
+  const next = seconds => { look(view(122), 1, seconds); assert.ok(seen(wall, view(122))); return [g.drawRange.count, ...g.groups.map(({ stage }) => stage)]; };
+  clock = Math.ceil(clock / fadeSeconds) * fadeSeconds + .01;
+  assert.deepEqual(next(0), [264, 0]);
+  assert.deepEqual(next(fadeSeconds), [264 + 198, 3, 7]);
+  assert.deepEqual(next(fadeSeconds), [198, 1]);
+  assert.deepEqual(top(), tops);
 });
 
 test('맞은 집만 무너진다. 조각을 다시 열면 같은 잔해로 돌아오고 밟은 자리만 빈다', async () => {

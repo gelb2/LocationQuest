@@ -18,7 +18,7 @@ import { mappedLighting } from './lighting.js';
 import { mappedMaterials } from './materials.js';
 import { makeObjectReflections } from './object-reflections.js';
 import { closePlanWorker } from './plan-textures.js';
-import { assembleRoads } from './roads.js';
+import { assembleRoads } from './road-edges.js';
 import { modelledBlocks } from './scene/blocks.js';
 import { sceneGrowth } from './scene/growth.js';
 import { sceneHomes } from './scene/homes.js';
@@ -86,8 +86,9 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
 
   const shore = makeShoreHighlights(data);
   scene.add(shore.mesh);
-  const sky = riverSky();
+  const sky = riverSky(renderer);
   scene.add(sky.mesh);
+  lifetime.defer(sky.dispose);
   const reach = limitReach(scene);
   blocks.reflect(renderer, sky.mesh, lifetime);
   const shines = makeObjectReflections(data, renderer.getPixelRatio(), replaced);
@@ -166,7 +167,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
       water.tick(reduced ? 0 : seconds, camera.zoom);
       around.update(seconds, camera, reduced);
       if (!reduced) shore.tick(seconds);
-      life.update(reduced ? 0 : seconds, camera);
+      life.update(reduced ? 0 : seconds, camera, film.picture.height);
       shines.tick(reduced ? 0 : seconds, camera);
       planting.update(camera, reduced ? 0 : seconds);
       life.grass(camera);

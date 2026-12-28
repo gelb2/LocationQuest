@@ -201,17 +201,17 @@ export function* viaductSteps(group, data, ground, mats) {
   yield;
   const add = (batch, material, name, options) => { const mesh = addBatch(group, batch, material, options); if (mesh) mesh.name = name; return mesh; };
   add(asphalt, mats.deck, 'Viaduct decks', { cast: true });
-  const built = add(concrete, mats.bridge, 'Viaduct concrete', { cast: true });
-  // 고가 선로는 조각을 가로질러 길게 뻗는다. 64m 칸으로 나눠 시야 밖을 보내지 않는다.
+  const built = add(concrete, mats.span, 'Viaduct concrete', { cast: true });
+  // 고가 선로는 조각을 가로질러 길게 뻗는다. 32m 칸으로 나눠 시야 밖을 보내지 않는다.
   if (built && made.railPiers !== undefined) {
     const { geometry } = built, { count } = geometry.attributes.position;
     geometry.setIndex(new BufferAttribute(Uint32Array.from({ length: count }, (_, at) => at), 1));
     yield;
     geometry.userData.spans = yield* cellSpanSteps(geometry);
   }
-  add(parapets, mats.bridge, 'Rail parapets');
-  add(white, mats.laneWhite, 'Viaduct lanes');
-  add(yellow, mats.laneYellow, 'Viaduct middle lines');
+  add(parapets, mats.span, 'Rail parapets');
+  add(white, mats.laneWhite, 'Road lanes on viaducts');
+  add(yellow, mats.laneYellow, 'Road middle lines on viaducts');
   // Handrails cannot be made out from far away: the name puts them in the small parts drawn around a close camera.
-  add(metal, mats.darkMetal, 'Guard fences', { cast: true });
+  add(metal, mats.spanMetal, 'Viaduct rails', { cast: true });
 }

@@ -1,5 +1,6 @@
 // 정본: [치트 검증판](../../../../design/BATTLE-CANON.md#치트-검증판)
 import { field } from '../../../../game-mode/src/field/hook.js';
+import { composing } from '../../battle/shadow.js';
 import { aside } from '../../shared/draw-counts.js';
 
 const samples = 32768, gaps = new Float64Array(samples), calls = new Uint32Array(samples), triangles = new Uint32Array(samples), works = new Float64Array(samples), draws = new Float64Array(samples), squads = new Float64Array(samples), busies = new Float64Array(samples), redrawn = new Uint8Array(samples), shades = new Uint32Array(samples), shadeTriangles = new Uint32Array(samples);
@@ -27,10 +28,10 @@ export function openMeter({ renderer, battle, lifetime, dimmed, metered = () => 
   if (squad) squad.step = function (dt) { const from = performance.now(); try { return plainSquad.call(this, dt); } finally { squadSpent += performance.now() - from; } };
   lifetime.defer(() => { renderer.render = plainRender; if (squad) squad.step = plainSquad; });
   // 그림자 맵을 그리는 동안 부른 수를 장마다 센다. three.js 는 서 있는 것의 그림자를 다시 그렸을 때만 그리기 안에서 `needsUpdate` 를 내린다.
-  // 전투가 그리기 안에서 올린 것(battle/shadow.js 의 1초에 한 번)도 이렇게 잡힌다. 해가 흐를 때 한 칸씩 그린 장도 다시 그린 장으로 센다.
+  // 해가 흐를 때 한 칸씩 그린 장도 다시 그린 장으로 센다. 부서진 자리의 네모만 그린 장(battle/shadow-patch.js)은 나머지 장이다.
   const { shadowMap } = renderer, plainShade = shadowMap.render;
   let shading = 0, whole = false, shadeCalls = 0, shadeFaces = 0, due = shadowMap.needsUpdate;
-  Object.defineProperty(shadowMap, 'needsUpdate', { configurable: true, enumerable: true, get: () => due, set(value) { if (due && !value && shading) whole = true; due = value; } });
+  Object.defineProperty(shadowMap, 'needsUpdate', { configurable: true, enumerable: true, get: () => due, set(value) { if (due && !value && shading && !composing.patching) whole = true; due = value; } });
   shadowMap.render = function (...args) {
     if (shading) return plainShade.apply(this, args);
     const { calls: before, triangles: faces } = info.render;

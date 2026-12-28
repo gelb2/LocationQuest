@@ -9,6 +9,14 @@ export function fitShadow(shadow, { bias, normalBias, ...box }) {
   Object.assign(shadow, { bias, normalBias });
 }
 
+const steppedMaps = sun => sun.userData.stepped ?? 0;
+/** 첫 화면의 하늘에서 내려온 지도는 그림자 지도를 네 조각으로 나눠 그린다. 전투에서는 내려선 뒤 한 장을 다 그릴 때까지만 그렇게 한다.
+ * 그 뒤로도 나누면 부술 때마다 네 장씩 다시 그려, 거의 두 장에 한 장꼴로 서 있는 것의 그림자가 나간다. */
+export function landingShadow(sun) {
+  let landed;
+  return { land() { landed = steppedMaps(sun); }, staged: fighting => landed !== undefined && !(fighting && steppedMaps(sun) > landed) };
+}
+
 /** Draws the sun's shadow map for a new place of the sun a square at a time, one square a frame, beside the map in use,
  * and puts it in place whole. Until then the map in use keeps the camera it was drawn with: the battle draws its units into it. `side` squares along each edge; `make` makes a shadow map of a size, ready to draw into. */
 export function shadowSteps(renderer, scene, sun, side, make) {
@@ -42,11 +50,13 @@ export function shadowSteps(renderer, scene, sun, side, make) {
     copyDepth(renderer, square.shadow.map, whole, x * texels / side, y * texels / side);
     if (++at < steps) return;
     steps = 0;
+    sun.userData.casting = false;
     copyDepth(renderer, whole, shadow.map);
     fitShadow(shadow, view);
     shadow.updateMatrices(place);
     // The battle keeps its own copy of the map under its units (battle/shadow.js).
     sun.userData.recast = true;
+    sun.userData.stepped = steppedMaps(sun) + 1;
   }
 
   // Inside the picture's own call for shadows three.js has its state ready for the casters.
@@ -70,11 +80,13 @@ export function shadowSteps(renderer, scene, sun, side, make) {
       place.target.matrixWorld.makeTranslation(sun.target.position);
       at = 0;
       steps = side * side;
+      // 그리는 동안 부서진 것은 갈아 끼운 뒤에 다시 지운다(battle/shadow-patch.js).
+      sun.userData.casting = true;
     },
     /** Lets the next picture draw one square. */
     next() { turn = true; },
     /** The whole map is about to be drawn at once. */
-    stop() { steps = 0; },
+    stop() { steps = 0; sun.userData.casting = false; },
     dispose() {
       shadowMap.render = draw;
       whole?.dispose();

@@ -4,13 +4,14 @@ import { indoors } from '../../lighting.js';
 import { inStop, stopSites } from '../../mapped/stop-sites.js';
 import { woodland } from '../../mapped/woodland.js';
 import { assembleBusStops, bandOf, stopSubjects } from '../bus-stops.js';
-import { assembleCivicFronts, civicPrints, civicSubjects, inForecourt } from '../civic.js';
+import { assembleCivicFronts, civicPrints, civicSubjects, civicWallSteps, inForecourt } from '../civic.js';
 import { assembleCrossings, besideBridge, crossingPrints, crossingSubjects } from '../crossings.js';
 import { assembleGrounds, groundsPlans, groundsPrints, groundsSubjects, onGrounds } from '../grounds.js';
 import { partsMaterial } from '../parts.js';
 import { assemblePocketParks, inPocket, pocketPlans, pocketPrints, pocketSubjects, shadeTrees } from '../pocket-parks.js';
 import { calm, PrintSheet } from '../print-sheet.js';
 import { clearGlass } from '../scenery.js';
+import { drain } from '../steps.js';
 import { stopPrints, tactilePrints } from '../stop-prints.js';
 import { assembleFixtures } from '../street-fixtures.js';
 import { assembleStreetObjects } from '../street-objects.js';
@@ -31,6 +32,7 @@ export function sceneStreet({ world, renderer, data, mats, time, fronts, lifetim
   // What carries no light of its own uses the same picture.
   const near = { ...shared, sheet, prints, unlit: calm(prints.clone()), cut: Object.assign(calm(prints.clone()), { name: 'Wall letters', alphaTest: .5 }), clear: clearGlass(), solid: partsMaterial('Bus stops', mats.detail, [1.8, 2.44, -1.28]) };
   assembleBusStops(world, stops, roadAt, near);
+  const doors = drain(civicWallSteps(world, fronts, mats.detail));
   assembleCivicFronts(world, fronts, roadAt, { ...near, time });
   if (oldTown) oldTown.assembleHanok(world, halls, terrainAt, near);
   assembleGrounds(world, grounds, terrainAt, near);
@@ -48,6 +50,7 @@ export function sceneStreet({ world, renderer, data, mats, time, fronts, lifetim
       const lit = indoors(profile);
       near.prints.emissiveIntensity = lit * .75;
       near.solid.userData.dusk.value = lit;
+      if (doors) doors.userData.dusk.value = lit;
     },
   };
 }

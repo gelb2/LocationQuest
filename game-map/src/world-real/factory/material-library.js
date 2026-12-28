@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { KINDS, SIZE, layerOf, synthesize, synthesizeGrime } from './texture-synth.js';
 import { wearOf } from './exterior.js';
 import means from './texture-means.json' with { type: 'json' };
+import { staged } from '../stage-paint.js';
+import { farFinish } from '../wall-far.js';
 
 export { KINDS, layerOf, wearOf };
 
@@ -59,7 +61,7 @@ function describe(arrays) {
   return library;
 }
 
-/** 모든 건물이 함께 쓰는 벽·기단·지붕 재질. 프로그램도 하나(customProgramCacheKey). */
+/** 모든 건물이 함께 쓰는 벽·기단·지붕 재질. 프로그램도 하나(customProgramCacheKey). 부품 모형의 벽이므로 모형과 같은 단계(landmark)로 멀어진다. */
 export function facadeMaterial(library) {
   const material = new THREE.MeshStandardMaterial({ name: 'Factory facade', vertexColors: true, roughness: 1, metalness: 1 });
   material.userData.library = library;
@@ -110,7 +112,7 @@ export function facadeMaterial(library) {
         reflectedLight.indirectSpecular *= mix(1., fAo, .6);
         reflectedLight.directDiffuse *= mix(1., fAo, .35);`);
   };
-  return material;
+  return staged(material, 'landmark', farFinish(library));
 }
 
 /** 창 유리. 꼭짓점 색이 유리 뒤 방의 색(블라인드·커튼·어두운 방)이고 환경 반사가 겹친다. */

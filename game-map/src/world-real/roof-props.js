@@ -1,6 +1,8 @@
 import { BoxGeometry, Color, CylinderGeometry, Float32BufferAttribute } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makePropBatch } from './facade-props.js';
+import { drawRules, hold } from '../shared/draw-rules.js';
+import { touch } from './picture-size.js';
+import { makePropBatch, seatReach } from './prop-batch.js';
 import { planRoof, ringArea, roofTints, wallTint } from './roof-plan.js';
 
 function piece(shape, x, y, z, color) {
@@ -62,18 +64,25 @@ export const propModels = {
   tower: shaped(roofShapes.tower),
 };
 
-/** 처음에 잡는 자리. 2026-12-25에 서울 762조각의 건물을 놓아 315m 원 안의 가장 많은 수를 5m 간격으로 세었다:
- * 저층 주택 실외기 1,197, 물탱크 832, 난간 4,867, 계단실 1,103, 평지붕 실외기 1,588, 흡출기 1,490, 승강기탑 279. 건물 자료가 바뀔 몫 1할을 더했다. */
-export const roofCapacity = { condenser: 1320, cistern: 920, parapet: 5360, stair: 1216, unit: 1752, fan: 1640, tower: 312 };
+const roofRules = battle => {
+  const rules = drawRules({ battle, touch });
+  return { condenser: rules.roofPiece, cistern: rules.roofPiece, parapet: rules.roofPiece, stair: rules.roofRoom, unit: rules.roofPiece, fan: rules.roofFan, tower: rules.roofRoom };
+};
+/** 둥근 것을 대신하는 상자의 폭(m). 어느 쪽에서 보아도 그림자의 폭이 둥근 통과 평균에서 같은 정사각형이다(지름의 0.785배). 물탱크는 네모난 받침까지 높이로 섞었다. */
+export const roundWidths = { cistern: 1.4, fan: .34 };
+/** 먼 옥상 상자(building-details.js)가 자리를 비켜 주는 거리(m): 계단실과 탑, 물탱크. 묶음은 이 거리 안의 것을 늘 그린다. 한 상자로 합친 계단실과 탑은 가운데가 4m까지 옮겨 있어 그만큼 뺀다. */
+export const skylineClear = battle => { const rules = roofRules(battle); return [rules.stair, rules.cistern].map(rule => rule.end.m * (1 - hold) - 4); };
 
-/** 광주시 556조각에서 같은 방법으로 센 수에 1할을 더했다: 저층 주택 실외기 31, 물탱크 295, 난간 149, 계단실 631, 평지붕 실외기 1,054, 흡출기 721, 승강기탑 93. */
-export const gwangjuRoofCapacity = { condenser: 40, cistern: 328, parapet: 168, stair: 696, unit: 1160, fan: 800, tower: 104 };
-
-export function makeRoofProps(capacity = roofCapacity) {
-  // Leave room for the five metres the camera may travel between batch updates.
-  // 흡출기는 폭이 0.44m라 150m에서 화면 높이의 0.3%다. 그 너머에는 그리지 않는다.
-  const ranges = Object.fromEntries(Object.keys(propModels).map(kind => [kind, (kind === 'fan' ? 155 : 320) - 5]));
-  return makePropBatch(ranges, propModels, new Set(['stair', 'tower']), 'Roof props', { capacity, covered: roofTints, roughness: .86 });
+/** 종류마다 모형과 상자가 한 번에 담길 수 있는 가장 먼 거리(m). 자리를 셀 때 쓴다(tools/roof-capacity.mjs). */
+export const roofReach = Object.fromEntries(Object.entries(roofRules(true)).map(([kind, rule]) => [kind, { model: seatReach(rule.impostor.m), end: seatReach(rule.end.m) }]));
+/** 처음에 잡는 자리. 2026-12-28에 서울 762조각과 광주시 556조각의 건물을 놓아 그 거리의 원 안에 드는 가장 많은 수를 세고 1할을 더했다(tools/roof-capacity.mjs). `box` 는 종류마다의 가장 많은 수를 모두 더한 상한이다.
+ * 서울: 저층 주택 실외기 189, 물탱크 161, 난간 879, 계단실 303, 평지붕 실외기 317, 흡출기 160, 승강기탑 84, 상자 5,305. 광주시: 15, 16, 90, 169, 137, 47, 26, 상자 1,185. */
+export const roofCapacity = { condenser: 208, cistern: 184, parapet: 968, stair: 336, unit: 352, fan: 176, tower: 96, box: 5840 };
+export const gwangjuRoofCapacity = { condenser: 24, cistern: 24, parapet: 104, stair: 192, unit: 152, fan: 56, tower: 32, box: 1304 };
+/** 가까이는 종류마다 자세한 모형으로, 그 밖은 모든 종류를 상자 묶음 하나로 그린다. */
+export function makeRoofProps(capacity = roofCapacity, options) {
+  return makePropBatch({ rules: roofRules, models: propModels, casters: new Set(['stair', 'tower']), tints: roofTints, name: 'Roof props', picture: 'Impostor roofRoom roofPiece roofFan',
+    widths: roundWidths, capacity, covered: true, roughness: .86, ...options });
 }
 
 export const roofLists = () => Object.fromEntries(Object.keys(propModels).map(kind => [kind, []]));

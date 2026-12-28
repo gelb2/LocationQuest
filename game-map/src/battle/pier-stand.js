@@ -1,7 +1,7 @@
 // 정본: [다리 기둥 밀기](../../../design/BATTLE-CANON.md#다리-기둥-밀기)
 // 다리 기둥. 버티는 시간이 다 닳으면 무너지고 받치던 칸이 내려앉는다.
 // 상판 칸과 따로 담는다: 길 찾기·사격·시야는 기둥을 보지 않고, 전차의 몸만 그려진 기둥 자리에서 걸린다.
-import { Matrix4, Vector3 } from 'three';
+import { Vector3 } from 'three';
 import { blank } from '../gpu-arrays.js';
 import { areaIndex, boxIndex, boxOf } from '../mapped/area-index.js';
 import { deckThickness } from '../mapped/bridge-details.js';
@@ -36,7 +36,7 @@ function inRoad(tile, record, x, z) {
 }
 
 export function standingPiers() {
-  const posts = groundGrid(), held = [], felled = new Map(), worn = new Map(), zero = new Vector3(), pierMatrix = new Matrix4();
+  const posts = groundGrid(), held = [], felled = new Map(), worn = new Map(), zero = new Vector3();
   /** 기둥 머리가 받치는 칸들. 칸 경계에 선 기둥은 양쪽 두 칸을 받친다. 겹쳐 지나가는 다른 층의 상판은 뺀다. */
   function heldBy(pier) {
     held.length = 0;
@@ -66,7 +66,7 @@ export function standingPiers() {
     const [ox, oz] = tile.offset, piers = tile.piers ??= [];
     if (group.userData.piers && !tile.roadsAt) { const wet = areaIndex(tile.data.surface.water); tile.roadsAt = roadsOf(tile); tile.wetAt = (x, z) => Boolean(wet(x, z)); }
     for (const record of group.userData.piers ?? []) {
-      const key = tile.id + '|' + record.at[0].map(Math.round).join(), pier = { key, tile, id: record.id, columns: [] };
+      const key = tile.id + '|' + record.at[0].map(Math.round).join(), pier = { key, tile, id: record.id, own: record.own, columns: [] };
       // 같은 다리가 자료에 두세 번 들어 있으면 기둥도 겹쳐 선다. 하나로 센다.
       if (piers.some(other => other.key === key)) continue;
       pier.columns = record.at.map(([px, pz]) => {
@@ -81,23 +81,11 @@ export function standingPiers() {
       worn.delete(key);
       piers.push(pier);
     }
-    for (const pier of piers) if (felled.has(pier.key)) erase(pier, group);
+    for (const pier of piers) if (felled.has(pier.key)) erase(pier);
   }
-  /** 무너진 기둥의 그림을 지운다. 고가의 교각은 합친 메쉬의 제 구간, 나머지는 기둥과 머리보 인스턴스다. */
-  function erase(pier, group = pier.tile.group) {
-    if (pier.id) {
-      for (const { at, start, count } of pier.tile.owned?.get(pier.id) ?? []) blank(at, start * 3, count * 3);
-      return;
-    }
-    const [ox, oz] = pier.tile.offset, m = pierMatrix, { columns } = pier, first = columns[0], last = columns.at(-1), midX = (first.x + last.x) / 2, midZ = (first.z + last.z) / 2;
-    group.traverse(mesh => {
-      if (!mesh.userData.support) return;
-      for (let i = 0; i < mesh.count; i++) {
-        mesh.getMatrixAt(i, m);
-        const e = m.elements, x = e[12] + ox, z = e[14] + oz;
-        if (Math.hypot(x - midX, z - midZ) < .1 || columns.some(c => Math.hypot(x - c.x, z - c.z) < .1)) { mesh.setMatrixAt(i, m.makeScale(0, 0, 0)); mesh.instanceMatrix.needsUpdate = true; }
-      }
-    });
+  /** 무너진 기둥의 그림을 지운다. 교각은 합친 메쉬의 제 구간이다. */
+  function erase(pier) {
+    for (const { at, start, count } of pier.tile.owned?.get(pier.id ?? pier.own) ?? []) blank(at, start * 3, count * 3);
   }
   /** 기둥이 무너지고, 받치던 칸이 내려앉는다. */
   function fell(pier) {

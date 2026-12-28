@@ -7,13 +7,32 @@ import { spawnWreckDebris } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
-import { carMaterial, carModel } from '../world-real/car-model.js';
+import { carFar, carMaterial, carModel } from '../world-real/car-model.js';
+import { box } from '../world-real/detail-range/boxes.js';
 import { paints } from '../world-real/parked-cars.js';
 import { dropVertices } from '../webgl-resources.js';
 import { partsMaterial } from '../world-real/parts.js';
 import { carKinds, coachTones, crushedCoach, unpackCar } from './arrival-cars.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { crumple, wayOf, ways } from './flat-car.js';
+
+/** 눌린 차체를 멀리서 대신하는 상자들: 먼지를 쓴 바닥판과 그 위에 남은 차체, 가까운 단계에만 깨진 유리. 크기와 색은 눌린 모형에서 잰다. `body` 는 바닥판에 견준 차체의 길이와 폭이다. */
+function flatFar(geometry, body) {
+  const { position, color, paint } = geometry.attributes, tone = [0, 0, 0], a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  let area = 0;
+  for (let i = 0; i < position.count; i += 3) {
+    a.fromBufferAttribute(position, i); b.fromBufferAttribute(position, i + 1).sub(a); c.fromBufferAttribute(position, i + 2).sub(a);
+    const { x, y, z } = b.cross(c), seen = (Math.max(0, y) + Math.hypot(x, z) / 3) * (1 - (paint?.getX(i) ?? 0));
+    area += seen;
+    for (let k = 0; k < 3; k++) tone[k] += seen * color.getComponent(i, k);
+  }
+  const mean = new THREE.Color(...tone.map(value => value / (area || 1))), size = new THREE.Vector3(), middle = new THREE.Vector3();
+  geometry.boundingBox ?? geometry.computeBoundingBox();
+  geometry.boundingBox.getSize(size); geometry.boundingBox.getCenter(middle);
+  const plate = (long, wide, from, to, look, options) => box([size.x * long, size.y * (to - from), size.z * wide], [middle.x, size.y * (from + to) / 2, middle.z], look, { rough: .85, ...options });
+  const solid = [plate(.96, .96, 0, .42, mean), plate(...body, .42, .84, paint ? '#ffffff' : mean, { paint: Boolean(paint), rough: .74, metal: .18 })];
+  return { lod: [...solid, plate(body[0] * .4, body[1] * .8, .84, .9, '#3c4548', { rough: .4 })], impostor: solid };
+}
 
 const zero = [0, 0], burnt = [.028, .026, .025];
 /** 작업자가 넘긴 버퍼는 GPU 에 올린 뒤 버퍼 풀로 돌아온다. */
@@ -24,11 +43,11 @@ function received(shape) {
 
 /** `cars` 는 작업자가 미리 구긴 차체다. 없으면 여기서 구긴다. */
 export function crushedCars(shelf, mats, cars) {
-  const up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), tip = new THREE.Vector3(), scale = new THREE.Vector3(1, 1, 1), lean = new THREE.Euler();
+  const turn = new THREE.Quaternion(), tip = new THREE.Vector3(), scale = new THREE.Vector3(1, 1, 1), lean = new THREE.Euler();
   const matrix = new THREE.Matrix4(), impact = new THREE.Vector3(), paint = [0, 0, 0], { stock } = shelf;
   let coachDusk;
   // 사람 탄 차 한 벌. 달리던 차는 바퀴까지 있는 모형이다.
-  for (const kind of carKinds) stock('moving ' + kind, carModel(kind), carMaterial('Crushed cars'), 16, true);
+  for (const kind of carKinds) stock('moving ' + kind, carModel(kind), carMaterial('Crushed cars'), 16, true, 'crushedCar', carFar[kind]);
   const coachMaterial = partsMaterial('Crushed coach', mats.detail, [1.8, 2.44, -1.28]);
   shelf.own(coachMaterial);
   {
@@ -37,11 +56,11 @@ export function crushedCars(shelf, mats, cars) {
     for (const [n, kind] of carKinds.entries()) ways.forEach((way, i) => {
       const shape = cars?.[n]?.[i];
       const geometry = shape ? received(shape) : crumple(shelf.model('moving ' + kind).geometry, way, { seed: n * 5 + i + 1 });
-      stock('flat ' + kind + ' ' + i, dropVertices(geometry), worn, 24, true);
+      stock('flat ' + kind + ' ' + i, dropVertices(geometry), worn, 24, true, 'crushedCar', flatFar(geometry, [.74, .62]));
     });
     for (const [n, tone] of coachTones.entries()) {
       const shapes = cars?.[carKinds.length + n]?.map(received) ?? crushedCoach(tone);
-      shapes.forEach((shape, i) => stock('flat coach ' + tone + ' ' + i, dropVertices(shape), coachMaterial, 2, false));
+      shapes.forEach((shape, i) => stock('flat coach ' + tone + ' ' + i, dropVertices(shape), coachMaterial, 2, false, 'crushedCar', flatFar(shape, [.8, .9])));
     }
     // 돌려주는 함수들이 이 함수의 변수를 함께 붙잡는다. 비우지 않으면 GPU 에 올린 뒤에도 차체 17.6MB가 남는다.
     cars = undefined;
@@ -88,10 +107,6 @@ export function crushedCars(shelf, mats, cars) {
   }
   return {
     crush, flattenCar, pressWreck,
-    /** 필로티 밑에 세워 둔 차. 자리 줄은 [x, y, z, 방향, 색, 차종]이다. */
-    crushParked([x, y, z, facing, color, kind], offset, mine) {
-      crush(kind, matrix.compose(tip.set(x, y, z), turn.setFromAxisAngle(up, facing), scale).elements, offset, paints[color].toArray(paint), { mine });
-    },
     /** 지도의 버스가 어두워지는 값을 눌린 버스도 따른다. */
     know(mesh) { if (mesh.name === 'Coach') coachDusk = mesh.material.userData.dusk; },
     light() { if (coachDusk) coachMaterial.userData.dusk.value = coachDusk.value; },

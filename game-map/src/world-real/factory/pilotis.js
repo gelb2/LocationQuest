@@ -1,9 +1,9 @@
 // 필로티(설계 1.6의 entrance.type = pilotis): 1층 벽을 세우지 않고 기둥, 안쪽 벽, 천장, 주차칸의 차, 공동 현관을 만든다.
 // buildings.js·geometry.js를 건드리지 않으려고 두 쪽으로 나눈다: pilotisItems가 벽을 둘째 층부터 올리게 건물 값을 바꾸고(밑이 gh만큼 뜨고 층수가 하나 준다),
 // pilotisSteps가 비워진 1층에 기둥·안쪽 벽·차를 짓는다. tile-shapes.js(작업자)와 시연 거리가 둘 다 부른다.
-import { Color, InstancedMesh, Object3D, Vector3 } from 'three';
-import { carMaterial, carModel } from '../car-model.js';
-import { paints, parkedKinds } from '../parked-cars.js';
+import { Color } from 'three';
+import { carMaterial } from '../car-model.js';
+import { paints, parkedKinds, standingCars } from '../parked-cars.js';
 import { PaintedBatch, addBatch, ownership, triangulate } from '../geometry.js';
 import { relief, wallFrame, face } from '../street-buildings/exterior-geometry.js';
 import { offset as insetRing } from '../jongno/facade-kit.js';
@@ -138,49 +138,18 @@ export function* pilotisSteps(group, buildings, material, { ground } = {}) {
   if (mesh) mesh.name = 'Pilotis';
   // 작업자에서는 인스턴스 메쉬를 화면으로 넘길 수 없다: 차의 자리만 넘기고(group.cars) 화면이 pilotisCars로 세운다.
   if (group.cars) { group.cars.push(...cars); return; }
-  if (cars.length) { yield; return pilotisCars(group, cars); }
+  if (cars.length) { yield; pilotisCars(group, cars); }
 }
 
-/** 필로티 주차칸의 차: [x, y, z, 방향, 색 번호, 종류]마다 한 대. 천장 아래라 길에서 가까이 볼 때만 보인다: 카메라 140 m 안의 차만 그린다. 돌려주는 함수를 카메라가 움직일 때 부른다. */
-export function pilotisCars(group, cars, reach = 140) {
-  if (!cars?.length) return () => {};
-  const carPaint = carMaterial('Car paint'), place = new Object3D(), eye = new Vector3(), sets = [];
+/** 필로티 주차칸의 차: [x, y, z, 방향, 색 번호, 종류]마다 한 대. 거리와 화면은 세운 차와 함께 고른다(detail-range.js). */
+export function pilotisCars(group, cars = []) {
+  const material = carMaterial('Pilotis cars');
   for (const kind of ['sedan', 'suv']) {
     const own = cars.filter(car => car[5] === kind);
     if (!own.length) continue;
-    const mesh = new InstancedMesh(carModel(kind, false), carPaint, own.length);
-    mesh.setColorAt(0, paints[0]);
-    mesh.name = 'Pilotis cars'; mesh.castShadow = mesh.receiveShadow = true; mesh.count = 0; mesh.visible = false;
+    const mesh = standingCars('Pilotis cars', kind, material, own);
+    // 건물 밑이라 해가 거의 들지 않는다. 그림자를 드리우지 않는다.
+    mesh.castShadow = false;
     group.add(mesh);
-    sets.push({ own, mesh });
   }
-  const last = new Vector3(Infinity, 0, 0);
-  let inBattle;
-  const fill = (camera, tank) => {
-    eye.copy(tank ?? camera.position); // 조각 좌표의 카메라다(tile.camera).
-    if (inBattle === Boolean(tank) && last.distanceTo(eye) < 12) return;
-    inBattle = Boolean(tank);
-    last.copy(eye);
-    for (const { own, mesh } of sets) {
-      let count = 0;
-      for (const car of own) {
-        const [x, y, z, facing, color] = car;
-        if (Math.hypot(x - eye.x, y - eye.y, z - eye.z) > reach * (tank ? (car.shown ? 1.075 : .925) : 1)) { car.shown = false; continue; }
-        car.shown = true;
-        place.position.set(x, y, z); place.rotation.y = facing; place.updateMatrix();
-        mesh.setMatrixAt(count, place.matrix); mesh.setColorAt(count++, paints[color]);
-      }
-      mesh.count = count; mesh.visible = count > 0; mesh.boundingSphere = null;
-      if (count) { mesh.instanceMatrix.needsUpdate = true; mesh.instanceColor.needsUpdate = true; }
-    }
-  };
-  /** 전투: 탱크가 밟은 차를 빼고 [x, y, z, 방향, 색, 종류] 목록을 준다. */
-  fill.take = test => {
-    const taken = [];
-    for (const { own } of sets) for (let i = own.length - 1; i >= 0; i--) if (test(own[i][0], own[i][2])) taken.push(...own.splice(i, 1));
-    if (taken.length) last.x = Infinity;
-    return taken;
-  };
-  if (group.userData) group.userData.pilotis = fill;
-  return fill;
 }

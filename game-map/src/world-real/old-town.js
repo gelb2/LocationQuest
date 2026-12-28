@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import { courtyardRoof, courtyardWalls, namsanHouse } from './namsan-hanok.js';
 import { frameOf } from '../mapped/frame.js';
 import { within } from '../mapped/stop-sites.js';
@@ -17,8 +16,6 @@ export const inGate = plans => (x, z) => plans.some(plan => {
   const [along, out] = within(plan, [x, z]);
   return Math.abs(along) < plan.long + 1.2 && Math.abs(out) < plan.wide + 4;
 });
-
-export const timberMaterial = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide });
 
 export function townSteps(group, data, ground, mats, { own, gates }) {
   return oldTownSteps(group, data, ground, mats, own, inGate(gates));
@@ -65,7 +62,7 @@ function storey(paint, frame, long, wide, y, height) {
 /** Tiled timber buildings and the fortress wall. Their plans are recorded. Heights and parts are display estimates. The photographed ones are built on their own. */
 export function* oldTownSteps(group, { structures, street, manifest }, ground, mats, own, inGate) {
   const items = structures.buildings.filter(item => item.roof === 'hanok'), walls = street.fences.filter(row => row.role === 'city_wall');
-  const districts = new Map(), masonry = new GeometryBatch(), caps = new GeometryBatch(), farCaps = new GeometryBatch();
+  const districts = new Map(), masonry = new GeometryBatch(), caps = new GeometryBatch();
   let built = 0;
   for (const item of items) {
     if (own.has(item.id)) continue;
@@ -106,14 +103,15 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
       const around = [-4, 0, 4].map(reach => wall.at(wall.length / 2, 0, reach)).map(([px, , pz]) => ground(px, pz)), top = ground(x, z) + 2.3;
       relief(masonry, wall, -.1, wall.length + .1, Math.min(...around) - 1, top, -.85, .85);
       relief(masonry, wall, .16, wall.length - .16, top, top + 1, -.45, .45);
-      for (const each of [caps, farCaps]) relief(each, wall, .06, wall.length - .06, top + 1, top + 1.2, -.62, .62);
+      relief(caps, wall, .06, wall.length - .06, top + 1, top + 1.2, -.62, .62);
     }
   }
-  const tile = mats.hallRoof, painted = mats.hallTimber ?? timberMaterial();
+  const tile = mats.hallRoof, painted = mats.hallTimber;
   const batches = [...districts.values()].flatMap(({ roof, far, paint }) => [[roof, tile, 'Tiled roofs'], [far, tile, farRoofs], [paint, painted, 'Timber halls']]);
-  for (const [batch, material, name] of [...batches, [caps, tile, 'Tiled roofs'], [farCaps, tile, farRoofs], [masonry, mats.fortress, 'Fortress wall']]) {
+  for (const [batch, material, name] of [...batches, [caps, mats.fortressCap ?? tile, 'Fortress wall'], [masonry, mats.fortress, 'Fortress wall']]) {
     yield;
-    const mesh = addBatch(group, batch, material, { cast: name !== farRoofs });
-    if (mesh) mesh.name = name;
+    const mesh = addBatch(group, batch, material, { cast: true });
+    // 한옥은 원 밖에서 먼 상자가 맡는다. 성벽에는 상자가 없어 안개가 다 덮을 때까지 성벽이 선다(stand-ring.js).
+    if (mesh) { mesh.name = name; if (name !== 'Fortress wall') mesh.userData.ringed = true; }
   }
 }

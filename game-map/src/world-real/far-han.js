@@ -13,6 +13,7 @@ import { hanWaterY } from '../mapped/water-level.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { tileOf } from '../mapped/tile-index.js';
 import { hanBridges, towerAndCables } from './han-bridges.js';
+import { farAsphalt, farConcrete } from './far-spans.js';
 import { dropOnUpload } from '../webgl-resources.js';
 
 export const hanMask = `
@@ -155,11 +156,13 @@ function makeFarHan({ bounds, segments, water, bridges }, [east, north], { west,
     mesh.layers.set(detailLayer);
     // The kept picture of the map from above draws the river again each frame, so it moves there too.
     markMoving(mesh);
-    for (const [batch, source, name] of [[deck, mats.deck, 'Far bridge decks'], [side, mats.bridge, 'Far bridge sides']]) {
+    for (const [batch, source, paint] of [[deck, mats.deck, farAsphalt(mats.detail)], [side, mats.span, farConcrete]]) {
       const material = source.clone();
-      material.name = name;
-      material.customProgramCacheKey = () => 'far-bridge';
+      // 지은 조각 밖에만 서므로 처음부터 임포스터다.
+      material.name = 'Impostor bridge';
+      material.customProgramCacheKey = () => 'far-bridge' + (source === mats.deck);
       material.onBeforeCompile = shader => {
+        paint(shader, 2);
         Object.assign(shader.uniforms, uniforms);
         shader.vertexShader = 'varying vec2 hanPoint;\n' + shader.vertexShader.replace('#include <project_vertex>',
           '#include <project_vertex>\n hanPoint = (modelMatrix * vec4(transformed, 1.)).xz;');

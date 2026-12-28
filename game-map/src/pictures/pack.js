@@ -53,12 +53,13 @@ export function packLine(open = start) {
   });
 }
 
-let line, colours = false, letters = false;
+let line, colours = false, letters = false, blocks = false;
 const send = (...job) => (line ??= packLine())(...job);
 
 /** 지도를 열 때 한 번, 이 기기가 읽는 압축 형식을 적어 둔다. */
 export function readFormats(renderer) {
-  colours = touch && renderer.extensions.has('WEBGL_compressed_texture_astc');
+  blocks = renderer.extensions.has('WEBGL_compressed_texture_astc');
+  colours = touch && blocks;
   letters = touch && renderer.extensions.has('WEBGL_compressed_texture_etc');
 }
 export const packsColours = () => colours;
@@ -111,6 +112,9 @@ export function packPictures(textures, options) {
 
 /** 네 칸을 담은 바이트를 압축한다. 담지 못하면 undefined 다. */
 export const packBytes = (pixels, width, height, options) => colours ? send({ pixels, width, height, options }) : Promise.resolve();
+/** 임포스터의 그림은 데스크톱에서도 읽을 수 있으면 압축한다. */
+export const packsCards = () => blocks;
+export const packCards = (pixels, width, height, options) => blocks ? send({ pixels, width, height, options }) : Promise.resolve();
 /** 한 장씩 압축한 단계들을 다시 겹쳐 같은 배열 텍스처에 담는다. */
 export function becomeStacked(texture, layers) {
   const { depth } = texture.image, mipmaps = layers[0].map((level, step) => {

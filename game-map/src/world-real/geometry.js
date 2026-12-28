@@ -40,7 +40,7 @@ export function* normalSteps(geometry) {
   for (let from = 0; from < normal.length; from += 90000) { unitLength(normal, from, Math.min(normal.length, from + 90000)); yield; }
 }
 
-/** 전투를 켠 지도만 쓴다. `on` 이면 묶음이 건물·다리마다 자기 버텍스 구간을 `userData.owners` 에 남긴다: [주인, 시작, 개수].
+/** 전투를 켠 지도만 쓴다. `on` 이면 묶음이 건물·다리마다 자기 버텍스 구간을 `userData.owners` 에 남긴다: [주인, 시작, 개수]. 구간마다의 상자 [작은 x, y, z, 큰 x, y, z]는 같은 차례로 `userData.ownerBoxes` 에 이어 적는다.
  * 맞은 건물 한 채를 합친 메쉬에서 지우는 데 쓴다(battle/ruins.js). 꺼져 있으면 아무것도 남기지 않는다. */
 export const ownership = { on: false, id: undefined, cutPoints: null };
 
@@ -183,13 +183,17 @@ export class GeometryBatch {
     const at = this.positions.take(9), p = this.positions.array, { low, high } = this;
     // A city block can have thousands of ranges. Only append the start of the new one.
     if (ownership.on && (!this.owners || this.owners.at(-1)[0] !== ownership.id)) {
-      (this.owners ??= []).push([ownership.id, at / 3]);
+      (this.owners ??= []).push([ownership.id, at / 3, Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
     }
+    const own = this.owners?.at(-1);
     p[at]=a[0];p[at+1]=a[1];p[at+2]=a[2];p[at+3]=b[0];p[at+4]=b[1];p[at+5]=b[2];p[at+6]=c[0];p[at+7]=c[1];p[at+8]=c[2];
     for (let axis = 0; axis < 3; axis++) {
       const least = Math.min(a[axis], b[axis], c[axis]), most = Math.max(a[axis], b[axis], c[axis]);
       if (least < low[axis]) low[axis] = least;
       if (most > high[axis]) high[axis] = most;
+      if (!own) continue;
+      if (least < own[2 + axis]) own[2 + axis] = least;
+      if (most > own[5 + axis]) own[5 + axis] = most;
     }
     // No triangle shares a corner with another, so each has one direction.
     const ax=b[0]-a[0],ay=b[1]-a[1],az=b[2]-a[2],bx=c[0]-a[0],by=c[1]-a[1],bz=c[2]-a[2];
@@ -226,7 +230,11 @@ export class GeometryBatch {
     if(this.rimValues.length)geometry.setAttribute('rim',new THREE.BufferAttribute(this.rimValues.fitted,3));
     if(this.acrossValues?.length)geometry.setAttribute('across',new THREE.BufferAttribute(this.acrossValues.fitted,4,true));
     if(this.skins.length)for(const [name,growing] of [['skin',this.skins],['tint',this.tints],['trim',this.trims]])geometry.setAttribute(name,new THREE.BufferAttribute(growing.fitted,4));
-    if(this.owners)geometry.userData.owners=this.owners.map(([id,start],index)=>[id,start,(this.owners[index+1]?.[1]??this.positions.length/3)-start]).filter(([id])=>id!==undefined);
+    if (this.owners) {
+      const ranges = this.owners.map(([id, start, ...box], index) => [id, start, (this.owners[index + 1]?.[1] ?? this.positions.length / 3) - start, box]).filter(([id]) => id !== undefined);
+      geometry.userData.owners = ranges.map(range => range.slice(0, 3));
+      geometry.userData.ownerBoxes = Float32Array.from(ranges.flatMap(([, , , box]) => box));
+    }
     geometry.boundingBox=new THREE.Box3(new THREE.Vector3(...this.low),new THREE.Vector3(...this.high));
     geometry.boundingSphere=geometry.boundingBox.getBoundingSphere(new THREE.Sphere());
     const mesh=new THREE.Mesh(geometry,material);

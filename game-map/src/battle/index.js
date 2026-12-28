@@ -10,6 +10,7 @@ import { host } from './host.js';
 import { arrivalAssets } from './arrival-assets.js';
 import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
+import { asPiece } from './piece-paint.js';
 import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { courseReady } from './argos-course.js';
@@ -32,6 +33,7 @@ import { ink } from './ink.js';
 import { fleet } from '../../../game-mode/src/enemies/units/index.js';
 import starts from './starts.json' with { type: 'json' };
 import { battleStorage } from '../shared/storage.js';
+import { pixelScale } from '../shared/draw-rules.js';
 import { armory } from './armory-state.js';
 import { battlePresence } from './presence.js';
 import { recoveryStart } from './recovery-start.js';
@@ -88,11 +90,11 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   field.queue.clear();
   lifetime.defer(() => field.queue.clear());
   const { update } = await import('../../../game-mode/src/frame.js'), { toggleLab } = await import('../../../game-mode/src/ui/lab.js');
-  const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { stockPieces, restCuts }, { battleSmoke }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }, { battleRehearsal }] = await Promise.all([
+  const [{ adopt, batches, camera, drawn, layer, scene, sprites }, { unitShadows }, { fuseTank, fuseModule, stockUnits }, buildings, effects, guns, { wireField }, { contactShades }, { makePilot }, { stockPieces, restCuts }, { battleSmoke }, { studioSky }, { late }, { barrels, chassisPivot, muzzleFlashes, tankRoot, gunPitch }, { stagingPad, weaponModules }, { audio }, { bombParts, bombCapacity, prepareOrdnance }, { wreckInventory, wreckPictures, charredMaterials, enemies, enemySharedMuzzleLight, enemyGroup, fcsLinesGroup }, { battleRehearsal }, { ownShades }] = await Promise.all([
     import('./scene.js'), import('./shadow.js'), import('./units.js'), import('../../../game-mode/src/world/buildings.js'), import('../../../game-mode/src/effects/spawn.js'), import('../../../game-mode/src/weapons/guns.js'),
     import('./field.js'), import('./contact-shades.js'), import('./tally.js'), import('./cut.js'), import('./smoke.js'), import('../../../game-mode/src/studio-sky.js'), import('../../../game-mode/src/late.js'),
     import('../../../game-mode/src/tank/hull.js'), import('../../../game-mode/src/tank/modules.js'), import('../../../game-mode/src/audio/index.js'), import('../../../game-mode/src/enemies/jets.js'), import('../../../game-mode/src/enemies/assets.js'),
-    import('./rehearsal.js')]);
+    import('./rehearsal.js'), import('./shadow-own.js')]);
   // 검수용 parts=1 은 합치지 않은 원본 부품 그대로 그린다(합친 것과 화소를 대조할 때 쓴다).
   signal?.throwIfAborted();
   const query = new URLSearchParams(location.search), debug = query.has('debug'), apart = debug && query.get('parts') === '1';
@@ -111,7 +113,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   if (!apart) adopt(buildings.rubbleGroup);
   scene.batching = !apart;
   for (const [kind, capacity] of Object.entries(guns.projectileCapacity)) guns.projectileShape(kind).traverse(mesh => {
-    if (mesh.isMesh) { batches.share(mesh.material); batches.reserve(mesh.geometry, mesh.material, capacity); }
+    if (mesh.isMesh) { batches.share(mesh.material); asPiece(mesh.material, mesh.geometry); batches.reserve(mesh.geometry, mesh.material, capacity); }
   });
   const shots = guns.prepareProjectiles();
   lifetime.defer(shots.dispose);
@@ -122,12 +124,13 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const { tracks } = wireField(renderer, world, start, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;
-  for (const material of [effects.brassCasingMat, effects.steelCasingMat]) for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast);
-  for (const each of bombParts) batches.reserve(each.geometry, each.material, bombCapacity);
+  for (const material of [effects.brassCasingMat, effects.steelCasingMat]) { asPiece(material, effects.casingGeo); for (const cast of [false, true]) batches.reserve(effects.casingGeo, material, 256, cast); }
+  for (const each of bombParts) { asPiece(each.material, each.geometry); batches.reserve(each.geometry, each.material, bombCapacity); }
   const ordnance = prepareOrdnance();
   lifetime.defer(ordnance.dispose);
-  for (const material of charredMaterials) batches.reserve(charredMaterials.scrap, material, 128);
+  for (const material of charredMaterials) { asPiece(material, charredMaterials.scrap); batches.reserve(charredMaterials.scrap, material, 128); }
   field.reservePieces(charredMaterials, lifetime); field.takeTiles();
+  batches.standPieces();
   lifetime.defer(effects.prepareBattleEffects(sprites, apart));
   const shades = contactShades();
   ownEffects(lifetime, [shades.mesh]);
@@ -150,10 +153,10 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   audio.fadeMode(Boolean(tiles.battle), 0);
   world.scene.add(scene);
   lifetime.defer(() => scene.removeFromParent());
-  const shadows = unitShadows(renderer, sun, scene);
-  batches.shadeWith(shadows);
-  field.shadeTrees?.(shadows);
-  lifetime.defer(() => { batches.shadeWith(null); field.shadeTrees?.(null); shadows.dispose(); });
+  const shadows = unitShadows(renderer, sun, scene, camera);
+  batches.shadeWith(shadows); field.shadeTrees?.(shadows);
+  const closeUnits = units.drawWith?.(drawn, shadows), casts = apart ? undefined : ownShades({ camera, scene, shadows, lifetime });
+  lifetime.defer(() => { closeUnits?.(); batches.shadeWith(null); field.shadeTrees?.(null); shadows.dispose(); });
   // 탱크는 원본의 환경 맵을 비춘다. 주광 띠가 지도의 해를 향하게 돌리고, 해가 약해지면 함께 어두워진다. 1.6 은 같은 구도에서 원본과 나란히 찍어 맞춘 값이다.
   const studio = studioSky(renderer), sunSide = { x: 22, z: 18 }, tuning = { sky: 1.6 };
   // 환경 맵을 첫 그리기 뒤에 걸면 보조 카메라가 첫 등장 순간에 다른 셰이더를 엮는다.
@@ -239,12 +242,12 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 물결과 물줄기의 크기는 포탑 고리 높이의 비율로 줄인다.
   if (squad) for (const unit of squad.units) ford.join({ root: unit.root, chassis: unit.shape.chassis, ford: unit.ford, share: unit.shape.turretYaw.position.y / turretYaw.position.y, speed: () => unit.speed, live: () => unit.live });
   if (escort) {
-    scene.draw(escort.draw.group);
-    escort.onReady = squad.onReady;
-    field.squad = squad;
+    scene.draw(escort.draw.group); units.accompany(escort.draw); casts.join(escort);
+    escort.onReady = squad.onReady; field.squad = squad;
     lifetime.defer(() => { field.squad = undefined; });
     breach.install('escortDeploy', { run: squad.deployEscort, again: true });
   }
+  units.accompany?.(smoke.missiles);
   // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
   const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement, enemies });
   lifetime.defer(() => breachHud.dispose());
@@ -284,41 +287,41 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => lockOverlay.dispose());
   const { openGunCamera } = await import('./gun-camera.js');
   signal?.throwIfAborted();
-  const gunCamera = openGunCamera(renderer, camera, flames.mesh, sprites.mesh, debug, apart);
+  const gunCamera = openGunCamera(renderer, camera, flames.sight, sprites.sight, debug, apart);
   lifetime.defer(() => gunCamera.dispose());
-  const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, gunCamera, escort: escort?.draw, smoke, prepare, lifetime });
+  const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, casts, gunCamera, escort: escort?.draw, smoke, prepare, lifetime });
 
-  // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   const clock = frameClock();
-  let held = false, shade = false, shaded = 0;
+  let held = false;
   // 켜 둔 조명이 하나라도 남으면 탐색 지도의 셰이더를 모두 새로 엮는다. 준비 그림은 모아 둔 조명을 그대로 쓰므로 조명이 아니라 묶음을 켜고 끈다.
   const enemyLights = new THREE.Group();
   scene.draw(enemyLights);
   enemyLights.add(enemySharedMuzzleLight);
   // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
   for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
-  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group] : []], [dust.mesh, dust.grit, flames.mesh, flak.mesh, sprites.mesh]);
+  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group, casts.group] : []], [dust.mesh, dust.grit, flames.mesh, flak.mesh, sprites.mesh]);
   const _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);
     camera.lookAt(late.camTarget);
     camera.updateMatrixWorld();
   }
-  field.shade = () => { shade = true; };
+  // 건물이나 나무가 사라진 자리의 상자를 받아 지도의 그림자에서 그 네모만 다시 그린다. 0.2초 동안 모아서 한다.
+  field.shade = shadows.clear; field.shaded = () => shadows.turns;
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
-  let unitScale = screenHeight() * camera.projectionMatrix.elements[5] * .5;
+  const picture = new THREE.Vector2();
   function show() {
     turnWheels();
     const at = trace && performance.now();
-    units.roll(unitScale);
+    const scale = pixelScale(camera, renderer.getDrawingBufferSize(picture).height);
+    units.roll(scale);
     trace?.cost('lod', at);
     showPad();
     shades.update(tracks);
-    escort?.draw.sync(tankRoot.position, camera.position, unitScale);
+    escort?.draw.sync(tankRoot.position, camera.position, scale, field.clock);
     const syncing = trace && performance.now();
-    batches.sync();
+    field.showStreets(camera, scale); batches.sync();
     trace?.cost('batches', syncing);
-    sprites.sync(camera);
     field.showTrees(camera);
     restCuts(shadows);
     shadows.moved();
@@ -354,7 +357,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.boards.step(dt, camera);
       salvo.update(dt);
       rods.step(dt);
-      dust.update(field.clock); flames.update(field.clock); flak.update(field.clock);
+      dust.update(field.clock);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
       field.watch();
       breach.step();
@@ -375,7 +378,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     if (debug) cost.argos = performance.now() - hudAt;
     // 포구 화염의 빛은 원본의 값이 톤을 입히기 전의 빛에 더해져 길과 벽이 하얗게 탄다. 원본과 나란히 찍어 맞춘 비율이다.
     for (const light of flashes) light.intensity *= .22;
-    if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
+    if (shadows.due(now)) renderer.shadowMap.needsUpdate = true;
     const middle = performance.now();
     show();
     if (opened) { argos.follow(camera); lockOverlay.draw(contacts.draw()); breachHud.draw(); }
@@ -396,7 +399,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const battle = {
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step,
-    trace, drawn, picture() { if (!bay.showing) gunCamera.draw(); meter.end(); },
+    trace, drawn: smoke.chosen(drawn, camera, world.film), picture() { if (!bay.showing) gunCamera.draw(); meter.end(); },
     armory: bay,
     /** 동작 줄이기를 켠 화면에서도 무장고를 여닫는 동안은 다시 그린다. */
     get redraw() { return bay.redraw(); },
@@ -431,7 +434,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       field.steadyCamera.projectionMatrix.copy(camera.projectionMatrix);
-      unitScale = height * camera.projectionMatrix.elements[5] * .5;
     },
     position: tankSpot({ field, late, tank: tankRoot, aim: aimCamera }),
     previewLights(on) { tankRoot.visible = enemyLights.visible = on; },
