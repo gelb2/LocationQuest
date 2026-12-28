@@ -94,15 +94,6 @@ const deckPieces = (strips, at) => strips.flatMap(strip => {
   });
 });
 
-// 좌표 원점이 없는 장면에는 촬영 지점을 옮겨 놓을 수 없어 주어진 정류장만 그린다.
-function resolveStops(data, stops, allShots) {
-  if (stops) return stops;
-  const listed = data.street.stops;
-  if (!data.manifest.originWgs84) return listed.map(item => ({ ...item, toRoad: item.toRoad ?? [0, 1] }));
-  if (!listed.length && !allShots.some(({ kind }) => kind === '버스정류장')) return [];
-  return stopSites(data);
-}
-
 /** The scene prepared for drawing: heights on one grid and everything else found by its place.
  * A tile of the city is prepared with `shift`, where its middle lies, `margin`, the metres of ground read past its edge, the levels of its rivers,
  * `grade`, the slopes in front of its bridges and tunnels (grade.js), and optional pre-placed `stops` from `stopSiteSteps`. */
@@ -137,7 +128,8 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
     const [x0, z0, x1, z1] = boxOf(item, 16).map(value => Math.max(0, Math.min(side - 1, Math.round((value + reach) / pitch))));
     for (let row = z0; row <= z1; row++) settled.fill(1, row * side + x0, row * side + x1 + 1);
   }
-  const allShots = data.manifest?.originWgs84 ? shotsIn(data.manifest) : [];
+  const allShots = shotsIn(data.manifest);
+  const sites = stops ?? (street.stops.length || allShots.some(({ kind }) => kind === '버스정류장') ? stopSites(data) : []);
   const buildings = shapes(town), marks = move(allShots.filter(({ kind }) => kind !== '버스정류장')), fences = move(street.fences.filter(row => !isRail(row)).map(row => ({ ...row })));
   const planted = points(move(data.vegetation.trees));
   let pictures = [], raised = () => [];
@@ -183,6 +175,6 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
     cars: points(move([...bays.filter(bay => bay.car), ...kerbsideCars(data, 3)])),
     bays: points(move(bays)),
     spots: points(marks),
-    posts: points(move([...street.lamps.map(item => ({ ...item, kind: 'lamp' })), ...street.signals.map(item => ({ ...item, kind: item.role ?? 'signal' })), ...resolveStops(data, stops, allShots).map(item => ({ ...item, kind: 'stop' }))])),
+    posts: points(move([...street.lamps.map(item => ({ ...item, kind: 'lamp' })), ...street.signals.map(item => ({ ...item, kind: item.role ?? 'signal' })), ...sites.map(item => ({ ...item, kind: 'stop' }))])),
   };
 }

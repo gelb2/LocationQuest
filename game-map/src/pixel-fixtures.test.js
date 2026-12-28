@@ -15,15 +15,15 @@ import { land, pixelWorld } from './pixel-real/world.js';
 const root = new URL('../public/', import.meta.url).href, bases = { gwangju: root, seoul: root + 'cities/seoul/' };
 
 /** 도로·건물·정류장·가로등만 넣은 소형 2D 장면 픽스처. */
-function smallScene({ roads = [], roadSurfaces = [], buildings = [], stops = [], lamps = [], signals = [], fences = [], originWgs84 } = {}) {
+function smallScene({ roads, stops }) {
   return {
-    manifest: { id: 'fixture', bounds: [-40, -40, 40, 40], ...(originWgs84 ? { originWgs84 } : {}) },
+    manifest: { id: 'fixture', bounds: [-40, -40, 40, 40], originWgs84: [127, 37] },
     elevation: { origin: [-40, -40], pitch: 40, cols: 3, rows: 3, heights: Array(9).fill(10), waterY: 0, cover: { origin: [-40, -40], pitch: 40, cols: 3, rows: 3, cells: new Uint8Array(9).fill(4) } },
     mobility: { roads, bikePaths: [], bridges: [] },
-    structures: { buildings },
+    structures: { buildings: [] },
     surface: { riverZone: [], green: [], water: [] },
     vegetation: { trees: [] },
-    street: { fences, parkingLots: [], roadSurfaces, humps: [], crosswalks: [], lamps, signals, stops },
+    street: { fences: [], parkingLots: [], roadSurfaces: [], humps: [], crosswalks: [], lamps: [], signals: [], stops },
   };
 }
 
@@ -34,7 +34,7 @@ function flatWorld({ posts = [], decks = [] } = {}) {
     ground: () => 0,
     slope: () => 0,
     settled: () => 1,
-    cover: () => land.yard,
+    cover: () => land.bare, // 정류장 외에 가림을 만드는 마당 나무를 제외한다.
     plan: empty,
     solids: empty,
     buildings: empty,
@@ -91,7 +91,7 @@ test('소형 픽스처에서도 정류장·차도·보도·자전거길이 깨�
   const roles = ['residential', 'footway', 'path', 'steps', 'pedestrian', 'track', 'west_sidewalk', 'east_sidewalk', 'terminal_paving', 'cycleway'];
   const scene = smallScene({
     roads: roles.map((role, i) => ({ id: 'r' + i, role, source: 'osm', recorded: false, ring: rect(i * 5 - 25, 0), holes: [] })),
-    stops: [{ point: [0, 10] }],
+    stops: [{ id: 's1', point: [0, 10] }],
   });
   const world = pixelWorld(scene);
   const layers = world.plan([-40, -40, 40, 40]);
@@ -100,7 +100,8 @@ test('소형 픽스처에서도 정류장·차도·보도·자전거길이 깨�
   assert.equal(layers.filter(({ kind }) => kind === 'bike').length, 1);
   const stops = world.posts([-40, -40, 40, 40]).filter(({ kind }) => kind === 'stop');
   assert.equal(stops.length, 1);
-  assert.deepEqual(stops[0].toRoad, [0, 1]);
+  assert.deepEqual(stops[0].toRoad, stopSites(scene)[0].toRoad);
+  assert.ok(stops[0].toRoad[1] < 0);
 });
 
 test('정류장은 roofed 일 때만 지붕·유리·좌석·도로 방향 간판을 그리고, 없는 곳은 표지판만 그린다', () => {
