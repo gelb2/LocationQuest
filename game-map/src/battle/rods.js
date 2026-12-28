@@ -146,7 +146,8 @@ void main() {
   vec4 eye = mix(low, top, position.y);
   vec2 way = normalize(top.xy - low.xy + vec2(0., .0001));
   eye.xy += vec2(way.y, -way.x) * position.x * ${spans.wide.toFixed(1)};
-  often = stageAt(${spans.wide.toFixed(1)}, -eye.z);
+  // 하늘까지 선 기둥은 한 자리의 거리가 없어 깊이로 잰다.
+  often = stageAt(${spans.wide.toFixed(1)}, vec3(0., 0., eye.z));
   at = vec2(position.x * ${spans.wide.toFixed(1)}, position.y * ${rods.drop.toFixed(1)}); high = position.y;
   gl_Position = projectionMatrix * eye;
 }`;

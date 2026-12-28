@@ -1,6 +1,6 @@
 // 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // 날아가는 파편, 탄, 탄피, 멈춘 잔해, 접촉 그림자처럼 자리를 줄로 적는 묶음을 그리기 직전에 고른다. 자리도 시야도 가리개도 그대로면 앞 장의 답을 쓴다.
-// 보이는 줄을 앞으로 모아 그만큼만 그린다. 나머지 줄도 뒤에 남겨 두므로, 같은 줄을 읽는 그림자는 화면 밖의 것까지 그대로 진다.
+// 보이는 줄을 앞으로 모아 그만큼만 그린다. 나머지 줄도 뒤에 남겨 두므로, 그림자는 그 가운데 해의 눈에 드는 줄을 따로 고른다(batch.js 의 `rubbleShade`).
 import * as T from 'three';
 import { view } from './effect-view.js';
 
@@ -20,6 +20,7 @@ export function movingRows(mesh, end, speed, whole = false) {
   const { instanceMatrix: places, onBeforeRender: before } = mesh, radii = new Float32Array(places.count), sphere = mesh.boundingSphere = new T.Sphere(), range = { start: 0, count: 0 }, hues = { start: 0, count: 0 };
   const box = new Float64Array(6);
   let total = 0, seen = 0, picked = -1, moved = false;
+  mesh.radii = radii;
   const trade = (a, b) => { swap(places.array, 16, a, b); swap(radii, 1, a, b); if (mesh.instanceColor) swap(mesh.instanceColor.array, 3, a, b); moved = true; };
   function choose(from) {
     const { array } = places;
@@ -49,11 +50,11 @@ export function movingRows(mesh, end, speed, whole = false) {
   };
   /** 줄 `count` 개를 다 적은 뒤 부른다. 감싸는 네모와 공을 다시 잰다. */
   return function sent(count) {
-    total = mesh.count = count;
+    total = mesh.total = mesh.count = count;
     picked = -1;
     mesh.stand?.rewritten(mesh);
     if (!count) return;
-    const { array } = places, { geometry } = mesh, inner = geometry.boundingSphere ?? (geometry.computeBoundingSphere(), geometry.boundingSphere), reach = inner.center.length() + inner.radius;
+    const { array } = places, { geometry, shade } = mesh, inner = geometry.boundingSphere ?? (geometry.computeBoundingSphere(), geometry.boundingSphere), reach = inner.center.length() + inner.radius;
     box[0] = box[1] = box[2] = Infinity; box[3] = box[4] = box[5] = -Infinity;
     for (let i = 0; i < count; i++) {
       const at = i * 16;
@@ -64,5 +65,10 @@ export function movingRows(mesh, end, speed, whole = false) {
     }
     sphere.center.set((box[0] + box[3]) / 2, (box[1] + box[4]) / 2, (box[2] + box[5]) / 2);
     sphere.radius = Math.hypot(box[3] - box[0], box[4] - box[1], box[5] - box[2]) / 2;
+    if (!shade) return;
+    // 그림자의 줄은 그리기 직전에 고른다. 그 전에 움직임을 견주는 쪽(cheat/gate/shadow-dirty.js)은 모든 줄을 읽는다.
+    const { array: cast } = shade.instanceMatrix;
+    for (let i = 0; i < count * 16; i++) cast[i] = array[i];
+    shade.count = count;
   };
 }

@@ -163,7 +163,7 @@ void main() {
   rest = (1. - gap - u) * reach;
   wide = (.7 + 5.6 * (1. - exp(-.95 * old))) * (1. + .22 * loose * sin(along * .19 + seed * 31.));
   vec4 view = viewMatrix * vec4(p, 1.);
-  stage = stageAt(wide * 2., -view.z);
+  stage = stageAt(wide * 2., view.xyz);
   vec3 d = mat3(viewMatrix) * way;
   vec2 tangent = d.xy * -view.z + view.xy * d.z;
   vec2 side = vec2(-tangent.y, tangent.x) / max(.0001, length(tangent));

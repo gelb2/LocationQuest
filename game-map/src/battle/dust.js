@@ -116,8 +116,8 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
           float cell = floor(fract(look.z * 7.31) * 8.);
           edge = puffRim(cell, u * .5 + .85 * sqrt(.00266 / min(1., color.a)), size, -eye.z, thin);
           at = (edge + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
+          plain = stageAt(max(look.x, look.y), eye.xyz).y;
           eye.xy += spin * edge * size;
-          plain = stageAt(max(look.x, look.y), -eye.z).y;
         }
         vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz);
         ray = vec3(toSun.xy * spin, toSun.z);
@@ -157,11 +157,12 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
         mat3 gritTurn = tumble(tint.w * gritFlown);
         vec3 objectNormal = gritTurn * normal;`)
       .replace('#include <begin_vertex>', `gritTone = tint.rgb;
-        vec3 transformed = gritTurn * (position * look.xyz) * (gritPart < 0. || gritPart >= 1. ? 0. : 1. - smoothstep(.62, 1., gritPart));
+        float gritLeft = gritPart < 0. || gritPart >= 1. ? 0. : 1. - smoothstep(.62, 1., gritPart);
+        vec3 transformed = gritTurn * (position * look.xyz) * gritLeft;
         transformed += vec3(from.x + go.x * gritFlown, from.y + go.y * gritFlown - ${(pull / 2).toFixed(1)} * gritFlown * gritFlown, from.z + go.z * gritFlown);`);
     shader.fragmentShader = 'varying vec3 gritTone;\n' + shader.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= gritTone;');
-    // 다른 파편과 같은 단계다. 조각의 긴 변으로 화소를 잰다.
-    pieceStages(material, shader, 'nearness = stageAt(max(look.x, max(look.y, look.z)), length(mvPosition.xyz));');
+    // 다른 파편과 같은 단계다. 조각의 긴 변으로 화소를 잰다. 사라지며 줄어드는 조각은 지금 남은 크기로 잰다.
+    pieceStages(material, shader, 'nearness = stageAt(max(look.x, max(look.y, look.z)) * gritLeft, mvPosition.xyz);');
   };
   material.customProgramCacheKey = () => 'battle-grit';
   const grit = new T.Mesh(chip, material);

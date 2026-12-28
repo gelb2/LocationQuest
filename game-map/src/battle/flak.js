@@ -58,10 +58,11 @@ export function makeFlak({ clock, day, sun, cloud, rim }) {
         vec2 edge = puffRim(cell, u * .55 + .62 * sqrt(.00266 / shown), size, -eye.z, 0.);
         spot = edge * 2.;
         at = (edge + .5 + vec2(mod(cell, 4.), floor(cell / 4.))) / vec2(4., 2.);
+        plain = stageAt(look.x, eye.xyz).y;
         eye.xy += spin * edge * size;
         vec3 toSun = normalize((viewMatrix * vec4(sun, 0.)).xyz);
         ray = vec3(toSun.xy * spin, toSun.z);
-        plain = stageAt(look.x, -eye.z).y; glow = glowAt(edge, ray, -.4);
+        glow = glowAt(edge, ray, -.4);
         heat = -1. - look.w * exp(-42. * t);
         color = vec4(tint.rgb, shown);
         gl_Position = projectionMatrix * eye;

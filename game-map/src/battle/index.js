@@ -299,7 +299,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   enemyLights.add(enemySharedMuzzleLight);
   // 유닛·잔해·탄을 담은 무리는 숨긴 것을 훑지 않는다.
   for (const group of scene.children) if (group.isGroup && !group.userData.unit && !Object.hasOwn(group, 'updateMatrixWorld')) group.updateMatrixWorld = updateShown;
-  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ford.mesh, ...escort ? [escort.draw.group, casts.group] : []], [dust.mesh, dust.grit, flames.mesh, flak.mesh, sprites.mesh]);
+  const presence = battlePresence({ field, batches, shadows, renderer }, [tankRoot, enemyGroup, enemyLights, fcsLinesGroup, shades.mesh, ...ford.groups, ...escort ? [escort.draw.group, casts.group] : []], [dust.mesh, dust.grit, flames.mesh, flak.mesh, sprites.mesh]);
   const _tmpSun = new THREE.Vector3();
   function aimCamera() {
     field.placeCamera(camera, 0, 0);

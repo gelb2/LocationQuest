@@ -18,10 +18,11 @@ export const stages = {
   unit: { end: enemy.end.m },
 };
 /** 정점이 단계를 정해 화소에 넘긴다. `x` 는 여러 번 읽는 몫, `y` 는 움직이는 결의 몫이다. 여유 안에서는 그 몫만큼 두 그림을 섞거나, 물체마다 다른 자리에서 바꾼다.
- * 0 과 1 의 바깥까지 -1~2 로 넘긴다. 1 로 묶어 넘기면 보간의 오차로 .9999 가 되어 다른 그림까지 읽는다. `tall` 은 그리는 그림의 세로 화소다. */
+ * 0 과 1 의 바깥까지 -1~2 로 넘긴다. 1 로 묶어 넘기면 보간의 오차로 .9999 가 되어 다른 그림까지 읽는다. `tall` 은 그리는 그림의 세로 화소다.
+ * `eyeAt` 은 눈에서 본 자리다. 깊이만 보면 화면 가장자리의 것을 실제보다 가깝게 세므로 거리로 잰다. */
 export const stageGlsl = `uniform vec2 stageEdges;
-  vec2 stageAt(float size, float away) {
-    float px = size * projectionMatrix[1][1] * .5 * tall / max(away, 1.);
+  vec2 stageAt(float size, vec3 eyeAt) {
+    float px = size * projectionMatrix[1][1] * .5 * tall / max(length(eyeAt), 1.);
     return clamp((px / stageEdges - 1.) / ${(2 * hold).toFixed(3)}, -1., 2.);
   }`;
 
@@ -80,6 +81,8 @@ export const view = {
     pack(from, others);
     return crosses(others, minX, minY, minZ, maxX, maxY, maxZ);
   },
+  /** 반지름 `r` m인 것이 본 화면의 눈에서 `end` m 안에 조금이라도 드는가. 화면 밖의 것도 그림자는 지므로 거리만 본다. */
+  within: (x, y, z, r, end) => !owner || Math.hypot(x - ex, y - ey, z - ez) - r <= end,
   /** 카메라 앞 1m에서 길이 1m가 차지하는 그림 화소. */
   get scale() { return scale; },
   /** 길이 `size` m인 것이 (x, y, z)에서 차지하는 그림 화소. */

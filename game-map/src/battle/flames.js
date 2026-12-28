@@ -93,7 +93,7 @@ export function makeFlames(light, noise, sheet = noise && flameSheet(noise)) {
         vec4 eye = mix(a, b, position.x);
         eye.xy = a.xy + way * reach * (position.x * 1.04 - .03) + vec2(-way.y, way.x) * position.y * wide;
         // 다 자랐을 때 화면에서 차지하는 길이로 단계를 정한다. 시선 쪽으로 뻗는 것은 짧게 보인다.
-        far = -eye.z; stage = stageAt(max(look.x * length((viewMatrix * vec4(go.xyz, 0.)).xy), look.y * 3.12 * (1. - .5 * end)), -a.z);
+        far = -eye.z; stage = stageAt(max(look.x * length((viewMatrix * vec4(go.xyz, 0.)).xy), look.y * 3.12 * (1. - .5 * end)), a.xyz);
         gl_Position = projectionMatrix * eye;
         eye.z = min(eye.z + min(wide, 3.), -1.); // 벽이나 땅에 잘려 곧은 선이 생기지 않게 앞으로 당긴다
         vec4 ahead = projectionMatrix * eye;

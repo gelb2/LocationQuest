@@ -76,6 +76,6 @@ test('작은 집이 많이 무너져 골조가 한 묶음에 몰려도 넘치지
   delete globalThis.batchAsked;
   const [[, places]] = asked.filter(([kind]) => kind === '자리'), [[, pages]] = asked.filter(([kind]) => kind === '여분');
   const rubble = asked.filter(([kind, , , , cast, , still]) => kind === '묶음' && cast && still);
-  assert.deepEqual(rubble.map(row => row[6]), Array(6).fill(places));
+  assert.deepEqual(rubble.map(row => row[6]), Array(4).fill(places));
   assert.ok(pages * 256 >= places);
 });
