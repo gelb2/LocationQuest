@@ -7,7 +7,7 @@ import { planHelper } from '../plan-textures.js';
 import { firstPicture } from './first-picture.js';
 
 /** 첫 화면의 비행을 다 준비해 띄우고, 탐색으로 내려앉고, 다시 올라간다. */
-export function flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, light, resize, mode }) {
+export function flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, boards, light, resize, mode }) {
   const untilReady = waitWithShelf(tiles?.shelf), help = planHelper();
   let loading;
   /** 내려앉은 자리의 구도로 한 번 그려 둔다. */
@@ -99,6 +99,7 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
         flight.rise(next);
         places.leave(next.target);
         marks.rest();
+        boards.rest();
         cameras.release();
         resize();
         light.relight();

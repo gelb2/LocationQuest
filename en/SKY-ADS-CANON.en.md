@@ -4,15 +4,15 @@
 
 [Canonical spec](CANONICAL.en.md#document-tiers) · [PRD LQ-05](PRD.en.md#first-trial-scope) · [Aerial ad research record](records/BILLBOARD-ADS-AERIAL-20261212.en.md) · [Ground billboard record](records/BILLBOARD-ADS-GROUND-20261213.en.md)
 
-Place ads in the sky and along the streets of the Seoul 3D map. Fly DuskSortie’s airship and transport plane and a PA-25 agricultural plane, and show ads on the airship’s side panel and the banners towed by the planes. User concept (2026-12-12): “We already built the flight algorithms and aircraft in DuskSortie, so my idea is to bring them into this project and attach an ad panel and a banner. The ad provider doesn’t need to build the aircraft. We’ll get the ads from the ad platform.” Install billboards and digital screens along the streets, hang large banners on building walls, roofs, and plaza floors, and put LED ad boxes on some of the trucks that drive on the map, and place ads on the sides of city buses. The map currently shows four demo advertisers: sass.studio, DuskSortie, Shura Shrine, and Argos. User concept: “We can maximize the impact of the ads by using existing billboards or by building new billboard and digital screen meshes from multiple mesh pieces, then texturing and placing them.”
+Both exploration and battle show ads on the 3D maps of Seoul and Gwangju. Fly DuskSortie’s airship and transport plane and a PA-25 agricultural plane, and show ads on the airship’s side panel and the banners towed by the planes. User concept (2026-12-12): “We already built the flight algorithms and aircraft in DuskSortie, so my idea is to bring them into this project and attach an ad panel and a banner. The ad provider doesn’t need to build the aircraft. We’ll get the ads from the ad platform.” Install billboards and digital screens along the streets, hang large banners on building walls, roofs, and plaza floors, and put LED ad boxes on some of the trucks that drive on the map, and place ads on the sides of city buses. The map currently shows four demo advertisers: sass.studio, DuskSortie, Shura Shrine, and Argos. User concept: “We can maximize the impact of the ads by using existing billboards or by building new billboard and digital screen meshes from multiple mesh pieces, then texturing and placing them.”
 
 ## Aerial Ad Carriers
 
 | Item | Specification |
 | --- | --- |
-| When enabled | Enable only on the Seoul map (`city=seoul`) when the URL includes `ads=1` or `ads` is `true` in the city config (`game-map/geodata/cities.json`). Always disable ads in Gwangju. Maps with ads disabled read only the enablement settings and fetch no ad modules, models, or images. The battle script list that the first screen preloads (`battle-prefetch.json`) also leaves out the ad module. |
+| When enabled | Both modes enable ads by default. Seoul uses aerial ads, billboards, digital screens, and ads on buses and trucks. Gwangju uses aerial ads and truck ads with no Seoul billboard sites or bus routes. The home screen hides ads and stops impression tracking. |
 | Preparation | While the map loads, prepare the model files and ad images, and compile the shaders for the carriers, ad panels, and visibility checks. Create nothing when a carrier appears, and reuse the same arrays and objects while it flies. |
-| Where it flies | In front of the viewing camera in exploration, and in front of the camera that follows the tank in battle. Launch only with a perspective camera. |
+| Where it flies | A perspective camera is required. The flight path keeps the aircraft and its banner above buildings and in view. If no path meets both conditions, the next attempt uses the new camera position. [Flight path](../game-map/src/ads/sky.js) |
 | One at a time | Take turns between the transport plane, the airship, and the agricultural plane, one in flight at a time. Remove it once it is off the screen, then wait 1.5 seconds. |
 | Airship | DuskSortie L 30 (198m long). It crosses once, 120m in front of the camera, at 12m/s. |
 | Transport plane and banner | DuskSortie C-130J (29.8m long). It crosses 110m in front of the camera at 28m/s, turns around, and crosses once more. A 76m towline behind the tail pulls a 39.6×13.2m banner. |
@@ -73,7 +73,7 @@ The [cloth calculation](../game-map/src/ads/cloth.js) runs in the vertex shader.
 
 ## City buses
 
-City buses run on the Seoul map when ads are on. With ads off, the bus model is not built, so the number of cars and the picture stay the same. The code is in [bus routes](../game-map/src/mapped/bus-routes.js), the [bus model](../game-map/src/world-real/bus-model.js), and [traffic](../game-map/src/world-real/traffic.js).
+City buses with side ads run on the Seoul map in both modes. The code is in [bus routes](../game-map/src/mapped/bus-routes.js), the [bus model](../game-map/src/world-real/bus-model.js), and [traffic](../game-map/src/world-real/traffic.js).
 
 | Item | Specification |
 | --- | --- |
@@ -85,9 +85,11 @@ City buses run on the Seoul map when ads are on. With ads off, the bus model is 
 | Slopes | The body tilts to the road height at the front and rear wheels. |
 | Battle | The same driving calculation moves buses and cars. A crushed or destroyed bus leaves van wreckage, and its side ads disappear. |
 
+The web and packaged apps use the same map assets. Tauri packages for Mac, Windows, iPhone and iPad include the aircraft models, Seoul site data, and all three ad image tiers. If one ad system fails to prepare, the other can still open. If total setup takes more than 30 seconds, the map opens without ads. [App files](../tauri/scripts/files.mjs) · [Map ad preparation](../game-map/src/world-real/map/billboards.js)
+
 ## Ground Billboard Sites
 
-Ground billboards use the same enablement conditions as aerial ads (`ads=1` on the Seoul map or `ads` in the city config). The [site selection tool](../game-map/tools/ads/ground-sites.mjs) selects sites on every Seoul map tile and writes them to the [site file](../game-map/public/ads/seoul-ground-sites.json). The map reads only that file. When tiles change, regenerate the file with the same command (`node game-map/tools/ads/ground-sites.mjs`) in the ad site step of the [region creation procedure](agents/skills/build-locationquest-region/SKILL.en.md). Site numbers count per tile and type (`-1_3/wall-screen/2`).
+Ground billboards and digital screens use the Seoul site data in both modes. Gwangju does not load those sites. The [site selection tool](../game-map/tools/ads/ground-sites.mjs) selects sites on every Seoul map tile and writes them to the [site file](../game-map/public/ads/seoul-ground-sites.json). The map reads only that file. When tiles change, regenerate the file with the same command (`node game-map/tools/ads/ground-sites.mjs`) in the ad site step of the [region creation procedure](agents/skills/build-locationquest-region/SKILL.en.md). Site numbers count per tile and type (`-1_3/wall-screen/2`).
 
 User instruction (2026-12-24): "We need the locations of every advertising screen in Seoul and of every screen attached to a building." Sites found in data come first, then inferred sites for department stores and well-known places, and rules fill in the rest. Each site has one basis (`basis`).
 
@@ -196,7 +198,7 @@ The values set the emissive intensity of the ad face material (the ad image also
 
 ## Billboard destruction and rehanging
 
-User concept (2026-12-24): tank shells hit and destroy ads, and when a building collapses its ads move elsewhere. Panels break only in battle and stay intact in exploration. [Billboard state](../game-map/src/ads/boards.js) holds the state of each panel, and [battle billboards](../game-map/src/battle/boards.js) connects it to the battle.
+User concept (2026-12-24): tank shells hit and destroy ads, and when a building collapses its ads move elsewhere. Panels break only in battle and stay intact in exploration. [Billboard state](../game-map/src/ads/boards.js) holds the state of each panel, and [battle billboards](../game-map/src/battle/boards.js) connects it to the battle. After exiting a battle, exploration uses the original billboards and buildings.
 
 | Item | Specification |
 | --- | --- |

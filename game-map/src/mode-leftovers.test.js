@@ -80,7 +80,7 @@ test('투입하면 보이던 자리에서 이어 달리고, 나오면 다시 시
   for (let i = 0; i < shade.count; i++) if (later[i]) assert.ok(apart(place(i), later[i]) < .1);
 });
 
-test('전투에서 뭉갠 차는 탐색에서도 달리지 않는다', t => {
+test('전투에서 뭉갠 차는 재출격해도 없고, 첫 화면으로 나가며 전투를 거두면 다시 달린다', t => {
   const { traffic, shade, place, shown } = street(t);
   // 화면에 드는 차만 앞에서부터 담으므로 묶음의 자리는 차 번호가 아니다. 선 차의 자리를 통째로 견준다.
   const standing = at => { traffic.update(at); return Array.from({ length: shade.count }, (_, n) => shown(n) && place(n).join()).filter(Boolean); };
@@ -93,9 +93,16 @@ test('전투에서 뭉갠 차는 탐색에서도 달리지 않는다', t => {
   field.under = (a, b) => Math.hypot(a - x, b - z) < 1;
   field.flattenCar = () => ({}); field.puff = () => {};
   field.updateDrivers(1 / 30);
+  // 재출격은 전투를 내려놓기만 하고 거두지 않는다.
   field.restDrivers();
   [20, 21, 25].forEach((at, k) => assert.deepEqual(standing(at), before[k].filter((_, n) => n !== i)));
   assert.ok(shade.count > 0);
+  field.startDrivers(); traffic.update(20);
+  assert.equal(field.drivers.all().filter(car => car.gone).length, 1, '재출격한 전투에 뭉갠 차가 돌아왔다');
+  // 첫 화면으로 나가면 내려놓은 전투가 부순 것을 모두 거둔다(field.restore).
+  field.restDrivers(); field.restoreDrivers();
+  assert.deepEqual([hooks.lostCars.size, field.drivers.wrecks.length], [0, 0]);
+  assert.deepEqual([20, 21, 25].map(standing), before, '둘러보기에 전투에서 뭉갠 차의 빈자리가 남았다');
 });
 
 test('나눠 만든 정류장 이름판도 탐색의 밤에 원본과 함께 켜진다', () => {
@@ -105,7 +112,7 @@ test('나눠 만든 정류장 이름판도 탐색의 밤에 원본과 함께 켜
   assert.equal(own.clone().emissiveIntensity, .75);
 });
 
-test('탐색으로 나가면 날던 물체의 묶음은 꺼지고 멈춘 잔해는 남는다', () => {
+test('전투를 내려놓으면 날던 물체의 묶음은 꺼지고, 멈춘 잔해는 거둘 때까지만 남는다', () => {
   const drawn = [], batches = makeBatches({ draw: mesh => drawn.push(mesh) }), geometry = new T.BoxGeometry();
   const shot = new T.Mesh(geometry, new T.MeshStandardMaterial({ name: 'shot' })), wreck = new T.Mesh(geometry, new T.MeshStandardMaterial({ name: 'wreck' }));
   wreck.userData.still = true;
@@ -115,7 +122,10 @@ test('탐색으로 나가면 날던 물체의 묶음은 꺼지고 멈춘 잔해�
   batches.leave(true); batches.sync();
   assert.deepEqual(drawn.map(mesh => mesh.visible), [false, true]);
   batches.leave(false); batches.sync();
-  assert.deepEqual(drawn.map(mesh => mesh.visible), [true, true]);
+  assert.deepEqual(drawn.map(mesh => mesh.visible), [true, true], '재출격은 잔해를 이어받는다');
+  // 첫 화면으로 나갈 때는 잔해를 거둔 뒤 묶음을 다시 적는다.
+  batches.leave(true); batches.remove(wreck); batches.sync();
+  assert.deepEqual(drawn.map(mesh => mesh.visible), [false, false], '둘러보기에 잔해가 남았다');
 });
 
 test('2D에서 바꾼 시각의 빛을 넣은 뒤 세워 둔 3D를 켠다', () => {

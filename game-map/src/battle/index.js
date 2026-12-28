@@ -74,6 +74,24 @@ function installStrikes({ field, records, lifetime, audio, argos, tank, enemies,
   breach.install('cruiseSalvo', salvo);
   return { breach, spoof };
 }
+/** 전투와 공용 지도가 주고받는 것: 지도의 광고판과 전투가 부순 자리. */
+function battleTraces(field, presence) {
+  return {
+    /** 지도의 광고판을 전투에 넘긴다. */
+    advertise(boards) { field.boards?.use(boards); },
+    /** 내려놓은 전투가 부순 것을 공용 지도에서 모두 거둔다. 무너진 건물의 목록과, 다시 짓는 조각이 있는지를 준다. 재출격에서는 부르지 않는다. */
+    mend() {
+      const ruins = field.ruinsLeft();
+      try { return { ruins, rebuilt: field.restore(true) }; }
+      finally { presence.settle(); }
+    },
+    /** `mend` 가 준 목록대로 다시 무너뜨린다. 이어서 투입할 때만 부른다. */
+    recall(ruins) {
+      field.recallBuildings(ruins);
+      field.boards.bury();
+    },
+  };
+}
 async function createBattle({ renderer, world, sun, tiles, start, models, prepare, flight, signal, initialLight }, lifetime) {
   const arrival = untilClosed(signal, lifetime), assets = arrivalAssets(arrival);
   // 운영 화면에서 내보낸 문구. 첫 화면에서 받아 둔 것을 쓴다. 3초 안에 받지 못하면 저장소 문구다.
@@ -473,8 +491,6 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       idle.start();
       meter.start();
     },
-    /** 지도의 광고판을 전투에 넘긴다. */
-    advertise(boards) { field.boards?.use(boards); },
     dispose() {
       // 떠난 전투가 잔해의 조각을 붙들고 있으면 첫 화면이 예약한 칸이 비지 않는다.
       Object.assign(hooks, { keepTile: undefined, ahead: undefined });
@@ -510,6 +526,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       hud.hide();
       presence.settle();
     },
+    ...battleTraces(field, presence),
     destroy: lifetime.close,
   };
   lifetime.defer(() => {

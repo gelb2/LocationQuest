@@ -3,10 +3,11 @@
 // 모형·그림·셰이더는 준비할 때 한 번 만들고, 나는 동안에는 같은 배열과 물체를 다시 쓴다.
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
-import { fitOf, inSun, nearestFormat, pictureOf, pictureUniforms, readPicture } from './art.js';
+import { fitOf, nearestFormat, pictureOf } from './art.js';
 import { advertisers, airshipPanel, bannerPanel } from './catalog.js';
 import { towedBanner } from './cloth.js';
 import { exposureLog, limits, meets } from './exposure.js';
+import { aloneFace, faceMaterial, forms, neverFaded } from './face-paint.js';
 import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow } from './flight.js';
 import { idPass } from './id-pass.js';
 import { readSkyModels, skyShapes } from './models.js';
@@ -20,30 +21,31 @@ const side = 12.35, along = -12;
 // 화면 가운데에서 위로 이만큼(화면 높이 절반의 몫) 올라간 곳에 광고가 오는 높이를 고른다. 지붕 위 높이가 더 높으면 그 높이로 난다.
 const band = .5, highest = .85, gapMs = 1500, lookMs = 500;
 
-/** 비행선 옆면 판의 재질. `number.value`에 적은 번호의 그림을 판의 비율에 맞춰 바른다. */
-export function airshipSkin(sheets, [w, h] = airshipPanel) {
-  const [fx, fy] = fitOf(w / h, formats[formatNames[nearestFormat(w / h)]]), number = { value: 0 };
-  const paint = new THREE.MeshStandardMaterial({ name: 'Sky ad airship panel', emissive: '#ffffff', emissiveIntensity: .25, roughness: .7 });
-  paint.customProgramCacheKey = () => 'sky-ad-airship-panel';
-  paint.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, pictureUniforms(sheets), { adNumber: number, adFit: { value: new THREE.Vector2(fx, fy) } });
-    shader.vertexShader = `uniform vec2 adFit; varying vec2 vArt;\n${shader.vertexShader}`.replace('#include <uv_vertex>', '#include <uv_vertex>\n  vArt = (uv - .5) * adFit + .5;');
-    shader.fragmentShader = `${readPicture}\nuniform float adNumber; varying vec2 vArt;\n${shader.fragmentShader}`
-      .replace('#include <map_fragment>', 'vec3 adArt = adPicture(vArt, adNumber);\n  diffuseColor.rgb *= adArt;')
-      .replace(...inSun())
-      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= adArt;');
-  };
-  return { paint, number };
+/** 비행선 옆면 판의 도형과 재질. `number.value`에 적은 번호의 그림을 판의 비율에 맞춰 바른다. */
+export function airshipSkin(sheets, [w, h] = airshipPanel, cover) {
+  const face = aloneFace(new THREE.PlaneGeometry(w, h), fitOf(w / h, formats[formatNames[nearestFormat(w / h)]]));
+  const paint = faceMaterial({ name: 'Sky ad airship panel', sheets, form: forms.flat, glow: [.25, 0, 0, 0], roughness: .7 });
+  neverFaded(cover, [paint]);
+  return { face, paint, number: paint.userData.number };
 }
+/** 기체의 재질. */
+const bodyPaint = name => new THREE.MeshStandardMaterial({ name, vertexColors: true, roughness: .62, metalness: .1 });
 
-/** 준비한 조절기를 그리기 고리에서 부른다. `id`·`log`를 넘기면 지상 광고판과 판정 그리기·노출 기록을 함께 쓴다. */
-export async function prepareSkyAds({ renderer, scene, base, world, sheets, signal, id: sharedId, log = exposureLog() }) {
-  const id = sharedId ?? idPass(renderer);
+/** 하늘 광고의 모형 파일. */
+export async function skyFile(base, signal) {
   const response = await fetchAgain(base + 'ads/sky-models.bin', { signal });
   if (!response.ok) throw new Error('하늘 광고 모형을 받지 못했습니다');
-  const { header, models } = readSkyModels(await response.arrayBuffer());
-  const material = new THREE.MeshStandardMaterial({ name: 'Sky ad bodies', vertexColors: true, roughness: .62, metalness: .1 });
-  const skin = airshipSkin(sheets), banner = towedBanner({ sheets, size: bannerPanel });
+  return response.arrayBuffer();
+}
+
+/** 준비한 조절기를 그리기 고리에서 부른다. `file`은 먼저 받기 시작한 모형 파일이다. `id`·`log`를 넘기면 지상 광고판과 판정 그리기·노출 기록을 함께 쓴다. */
+export async function prepareSkyAds({ renderer, scene, base, world, sheets, signal, file = skyFile(base, signal), id: sharedId, log = exposureLog() }) {
+  const id = sharedId ?? idPass(renderer);
+  const { header, models } = readSkyModels(await file);
+  // 나는 기체는 지상 광고판의 몸체와, 광고 면은 지상의 면과 셰이더를 함께 쓴다. 그림판은 가림 처리가 없는 재질로 찍는다.
+  const { cover } = world, material = bodyPaint('Sky ad bodies'), film = bodyPaint('Sky ad film');
+  neverFaded(cover, [material]);
+  const skin = airshipSkin(sheets, airshipPanel, cover), banner = towedBanner({ sheets, size: bannerPanel, cover });
 
   const group = new THREE.Group();
   group.name = 'Sky ads';
@@ -51,7 +53,7 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   group.userData.moving = true;
   scene.add(group);
   group.add(banner.group);
-  const stages = skyStages({ renderer, world, group, material });
+  const stages = skyStages({ renderer, world, group, material, film });
   /** `tail`: 기체 가운데에서 견인줄을 맨 꼬리까지(m). 0이면 현수막을 끌지 않는다. */
   function vehicle(kind, made, size, length, tail = 0) {
     const root = new THREE.Group(), { body } = made;
@@ -63,12 +65,11 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   const flown = ({ name, lods: [{ bounds }] }, shapes, panel, towing) => [stages.craft(name, shapes), panel, bounds[5] - bounds[2], towing ? bounds[5] : 0];
   const airship = vehicle('airship', ...flown(models.airship, skyShapes(THREE, models.airship), airshipPanel, false));
   const transport = vehicle('transport', ...flown(models.transport, skyShapes(THREE, models.transport), bannerPanel, true));
-  const propeller = new THREE.Mesh(pawneePropeller(), material);
+  const propeller = new THREE.InstancedMesh(pawneePropeller(), material, 1);
   propeller.position.fromArray(hub);
   const duster = vehicle('duster', stages.craft('농업기', [pawneeBody(), pawneeBody(true)], propeller), bannerPanel, pawnee.length, pawnee.tail);
-  const airshipFace = new THREE.PlaneGeometry(...airship.size);
   for (const sign of [1, -1]) {
-    const panel = new THREE.Mesh(airshipFace, skin.paint);
+    const panel = new THREE.InstancedMesh(skin.face, skin.paint, 1);
     panel.name = 'Sky ad airship panel';
     panel.position.set(sign * side, 0, along);
     panel.rotation.y = sign * Math.PI / 2;
@@ -100,8 +101,9 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   }
   /** 화면 옆으로 벗어날 때까지의 거리. */
   const reachAt = range => from.tan * from.aspect * range * 1.2 + trailing[current.kind] + 20;
-  /** 광고가 화면의 `band`(`top`이면 `highest`) 높이에 오는 비행 높이. 현수막은 기체보다 줄이 처진 만큼 아래에 있다. */
-  const heightAt = (range, top) => from.y + Math.tan(Math.max(-1.3, Math.min(1.3, from.pitch + Math.atan((top ? highest : band) * from.tan)))) * range + (current.tail ? tow.line * sagOf(current.flight.spec) : 0);
+  /** 광고의 가운데가 화면 가운데에서 위로 `share`(1이면 화면 위 끝)에 오는 비행 높이. 현수막은 기체보다 줄이 처진 만큼 아래에 있다. */
+  const levelAt = (range, share) => from.y + Math.tan(Math.max(-1.3, Math.min(1.3, from.pitch + Math.atan(share * from.tan)))) * range + (current.tail ? tow.line * sagOf(current.flight.spec) : 0);
+  const heightAt = (range, top) => levelAt(range, top ? highest : band);
   const shapes = { airship: nearestFormat(airshipPanel[0] / airshipPanel[1]), banner: nearestFormat(bannerPanel[0] / bannerPanel[1]) };
   /** 지나갈 때마다 다음 광고주의 그림을 건다. 이미 올린 배열에서 번호만 바꾼다. */
   function newToken() {
@@ -110,12 +112,13 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     (current.tail ? banner : skin).number.value = pictureOf(rider, shapes[slot]);
     token = `test-${slot}-${sortie}`; since = -1; best = share = 0; counted = false;
   }
-  /** 다음 매체를 띄운다. 프레임마다 지나갈 선을 하나씩 견준다. */
+  /** 다음 매체를 띄운다. 프레임마다 지나갈 선을 하나씩 견준다. 안전 높이가 모든 선에서 화면 위로 벗어나면 띄우지 않고 잠시 뒤 그때의 카메라로 다시 본다. */
   function launch(camera, now) {
     current = order[turn % order.length];
     lookFrom(camera);
     if (!launchAcross(current.flight, trial++, from, heightAt, reachAt, floors[current.kind], trailing[current.kind])) { current = null; return false; }
     turn++; trial = 0;
+    if (current.flight.goalY > levelAt(current.flight.range, 1)) { current = null; waitUntil = now + gapMs; return false; }
     current.root.visible = true;
     banner.group.visible = current.tail > 0;
     lastLook = now;
@@ -157,9 +160,10 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     place.addScaledVector(out, tail ? .8 : side + .1);
     face.matrix.makeBasis(across, up, out).setPosition(place);
   }
-  function settle(results) {
+  /** `asked`: 판정을 맡길 때의 소재. 그 사이 매체를 거뒀거나 광고가 바뀌었으면 결과를 버린다. */
+  function settle(results, asked) {
     measuring = false;
-    if (!current) return;
+    if (!current || asked !== token) return;
     const now = performance.now(), result = results[0];
     share = Math.max(share, result.screenShare);
     if (!pageActive() || !meets(result)) { since = -1; return; }
@@ -207,16 +211,17 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
       lastMeasure = now;
       facing(camera);
       measuring = true;
-      id.measure(faces, 1, camera, depthTexture).then(settle, failed);
+      const asked = token;
+      id.measure(faces, 1, camera, depthTexture).then(results => settle(results, asked), failed);
     },
-    /** 움직임 줄이기를 켰다. 띄운 매체를 거둔다. */
-    hide() { if (current) clear(); },
+    /** 움직임 줄이기를 켰거나 모드가 바뀌었다. 띄운 매체를 거두고, 다음에는 그때의 카메라로 선을 처음부터 고른다. */
+    hide() { if (current) clear(); trial = waitUntil = 0; },
     dispose() {
       scene.remove(group);
-      group.traverse(object => { object.geometry?.dispose(); });
+      group.traverse(object => { object.geometry?.dispose(); if (object.isInstancedMesh) object.dispose(); });
       stages.dispose();
       banner.dispose();
-      skin.paint.dispose(); material.dispose();
+      skin.paint.dispose(); material.dispose(); film.dispose();
       if (!sharedId) id.dispose();
     },
   };

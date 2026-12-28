@@ -97,7 +97,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
   /** 적어 둔 결산을 판에 올린다. */
   function raise() {
     // 메인화면으로 나가도 다음 투입은 같은 출발지에서 한다.
-    waiting = chosen !== 'explore';
+    waiting = true;
     paint();
     relabel(dialog);
     // 뒤의 화면은 이 표지를 보고 비킨다.
@@ -196,7 +196,7 @@ export function mountDebrief({ parent, field, navigation, halt, armory, resortie
     checkpoint: () => tally.checkpoint(),
     /** 멈춤 화면에서 나가기를 골랐다. 회차가 없는 도시는 결산 없이 나간다. `control` 은 누른 단추다. */
     abort(exit, control) {
-      if (!active) return;
+      if (!active || !Object.hasOwn(exits, exit)) return;
       if (navigation.plans) show('aborted', exit); else leave(exit, { control });
     },
     stop() {

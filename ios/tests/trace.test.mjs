@@ -18,3 +18,14 @@ test('`ref` 로만 적힌 줄도 같은 프로세스와 함수에 더하고, 함
   assert.deepEqual([...web.total], [['WTF::HashMap<int>::find', 1e6], ['main', 2e6]]);
   assert.deepEqual([...gpu.self], [['WTF::HashMap<int>::find', 2e6]]);
 });
+
+test('새 호출 목록과 이전 목록에서 웹과 GPU의 함수별 시간이 같다', () => {
+  const tagged = xml.replaceAll('backtrace', 'tagged-backtrace');
+  assert.deepEqual(hot(tagged), hot(xml));
+});
+
+test('두 형식이 섞여도 다른 형식의 줄에 나온 함수를 참조한다', () => {
+  const mixed = xml.replace('<backtrace id="11"', '<tagged-backtrace id="11"')
+    .replace('<frame ref="10"/></backtrace>', '<frame ref="10"/></tagged-backtrace>');
+  assert.deepEqual(hot(mixed), hot(xml));
+});

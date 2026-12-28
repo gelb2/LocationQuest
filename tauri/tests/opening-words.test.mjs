@@ -91,12 +91,14 @@ for (const [name, made, cover, map] of [
     assert.match(source, /import \{ stalledMap \} from '\.\/shared\/opening-words\.js';/);
     assert.match(source, /watchQuiet\(stalled => stalled && offerReload\(stalledMap\)\)/);
     const host = element('div'), page = stand(t, made, { getElementById: () => host });
-    new Function('say', offer + '\nreturn offerReload;')(text => text)(made.words.stalledMap);
+    let allowed = 0;
+    new Function('say', 'allowReopen', offer + '\nreturn offerReload;')(text => text, () => allowed++)(made.words.stalledMap);
     const [heading, retry] = host.children;
     assert.deepEqual([heading.textContent, heading.next?.textContent].filter(Boolean), map);
     assert.equal(retry.textContent, '다시 열기');
+    assert.equal(allowed, 0, '누르기 전에는 통행증을 남기지 않는다');
     retry.onclick();
-    assert.equal(page.reloads, 1);
+    assert.deepEqual([allowed, page.reloads], [1, 1]);
   });
 }
 

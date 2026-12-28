@@ -88,7 +88,18 @@ export function wireField(renderer, world, start, cars, lifetime) {
     return e.seen;
   };
 
-  field.restore = () => { const again = field.restoreDecks(); for (const id of field.restoreStreets()) again.add(id); field.restoreBuildings(); field.boards?.restore(); field.restoreDrivers(); field.navigation.restore(); for (const id of again) world.again(id); field.closeRoads(); };
+  /** 부서진 것을 모두 처음대로 돌리고, 다시 짓는 조각이 있으면 참을 준다. 여러 가지가 함께 부서진 조각도 한 번만 다시 짓는다. `leaving` 은 전투를 끝내는 길이라 가던 길을 다시 찾지 않는다. */
+  field.restore = (leaving = false) => {
+    const again = field.restoreDecks();
+    for (const id of field.restoreStreets()) again.add(id);
+    field.restoreBuildings(again);
+    field.boards?.restore();
+    field.restoreDrivers();
+    field.navigation.restore(!leaving);
+    for (const id of again) world.again(id);
+    field.closeRoads();
+    return again.size > 0;
+  };
 
   const before = new THREE.Vector3();
   const ford = field.ford = createFord();

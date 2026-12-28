@@ -1,7 +1,9 @@
 // 정본: [공용 지도와 두 모드](../../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드) · [지도 전투](../../../../design/BATTLE-CANON.md)
 import { unitLayer } from '../../shared/unit-layers.js';
 import { gatherLights } from '../../world-real/map/first-picture.js';
+import { touch } from '../../world-real/picture-size.js';
 import { preparationNews } from '../../world-real/preparation-news.js';
+import { closeStages } from '../../world-real/stage-pick.js';
 import { armoryOnMap } from './armory.js';
 import { battleRider } from './entry.js';
 import { returnToExplore } from './leave.js';
@@ -16,31 +18,46 @@ import { battleWarmth } from './warm.js';
 /** 화면이 부르는 함수. 전투의 켜고 끄기와 투입·재출격·무장고가 여기에 모인다. */
 function controls({ renderer, world, gate, places, flight, hover, cameras, boards, light, veil, modeChanged }, { session, starts, staging, armory, back, warmth }) {
   const menu = behindMenu({ hover, veil, back });
-  function setBattle(on) {
-    if (on) menu.rest(false);
-    modeChanged(on);
-    boards.changeMode();
-    if (on) {
-      flight.end();
-      world.approach();
-      cameras.release();
-      const battle = session.enter();
-      places.leave(battle.target);
-      battle.advertise(boards.field);
-      battle.enter();
-      gatherLights(renderer, world, battle.camera);
-    } else {
-      back.drop();
-      const { eye, target } = back.left();
-      session.leave();
+  /** 전투를 내려놓고 지도를 첫 화면에 넘긴다. 치우다 실패해도 카메라는 넘겨, 끝난 전투의 화면에 멈추지 않는다. */
+  function putAway() {
+    back.drop();
+    const { eye, target } = back.left();
+    try {
+      // 탐색은 전투가 부순 것을 이어받지 않는다. 재출격은 이 길을 지나지 않아 부서진 채로 잇는다.
+      try { session.leave(); } finally { if (session.mend()) back.rebuilt(); }
+    } finally {
       world.releaseLaunch();
       cameras.adopt(eye, target, true);
       cameras.camera.layers.enable(unitLayer);
       gatherLights(renderer, world, cameras.camera);
     }
-    warmth.hide(false);
-    gate.mark();
-    light.relight();
+  }
+  /** 첫 화면으로 나오고도 지도에 잔해가 남았으면 거둔다. */
+  function sweep() { if (session.giveUp()) back.rebuilt(); }
+  function setBattle(on) {
+    // 이미 내려놓은 전투를 한 번 더 끝내라는 부름에는 할 일이 없다.
+    if (!on && !session.now) return;
+    if (on) menu.rest(false);
+    modeChanged(on);
+    boards.changeMode();
+    try {
+      if (on) {
+        flight.end();
+        world.approach();
+        cameras.release();
+        const battle = session.enter();
+        places.leave(battle.target);
+        battle.advertise(boards.field);
+        battle.enter();
+        gatherLights(renderer, world, battle.camera);
+      } else {
+        putAway();
+      }
+    } finally {
+      warmth.hide(false);
+      gate.mark();
+      light.relight();
+    }
   }
   /** 전투의 첫 그림이 나온 다음 장에 조작 화면을 펴고 전투를 시작한다. */
   const beginBattle = () => { session.now?.activate(); };
@@ -49,7 +66,8 @@ function controls({ renderer, world, gate, places, flight, hover, cameras, board
     get recoveryStart() { return session.now?.recoveryStart; },
     get tankPoint() { return session.now?.point; },
     setBattle, beginBattle, ...menu,
-    prepareBattle: staging.prepare, stageBattle: staging.to, stageExplore: back.stage, readyExplore: back.begin, dropExplore: back.drop, openArmory: armory.open,
+    prepareBattle: staging.prepare, stageBattle: staging.to, readyExplore: back.begin, dropExplore: back.drop, openArmory: armory.open,
+    async stageExplore(progress) { sweep(); await back.stage(progress); },
     mix(on, seconds) { session.prepared?.mix(on, seconds); },
     /** 전차 위 말풍선에 한 줄을 띄운다. */
     notice(text) { session.now?.notice(text); },
@@ -57,11 +75,18 @@ function controls({ renderer, world, gate, places, flight, hover, cameras, board
     async resortie(operation, cover) {
       if (!session.now) return;
       back.drop();
-      session.leave();
-      try { await staging.to(undefined, () => {}, operation, cover); }
-      finally { setBattle(true); beginBattle(); }
+      try {
+        session.leave();
+        // 같은 카메라로 다시 투입한다. 준비 그림과 첫 그림이 끝난 판의 단계와 가림을 읽지 않게 먼저 놓는다.
+        closeStages(world.scene, { battle: true, touch }, false);
+        await staging.to(undefined, () => {}, operation, cover);
+      } finally { setBattle(true); beginBattle(); }
     },
-    hideMap: warmth.hide,
+    /** 지도를 다시 그릴 때 투입하지 못한 전투의 잔해가 남아 있으면 먼저 거둔다. */
+    hideMap(on) {
+      try { if (!on) sweep(); }
+      finally { warmth.hide(on); }
+    },
     /** 작전 화면에서 고른 출발지. 비행하는 동안 그 자리와 전투를 먼저 만든다. */
     previewOperation: starts.preview,
     clearOperationPreview: starts.clear,
@@ -77,8 +102,8 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
   // 지도를 짓는 동안 전투 코드와 효과음을 받아 푼다.
   if (tiles.battleSoon) for (const early of [import('../index.js'), import('../../../../game-mode/src/audio/index.js')]) early.catch(() => {});
   return {
-    /** 조각을 짓는 쪽이 전투에 알리는 자리(battle/hooks.js). 전투를 켤 지도만 받는다. */
-    hooks: tiles.battle || tiles.battleReady ? import('../hooks.js').then(({ hooks }) => hooks.recall(tiles.recovery?.start?.ruins)) : undefined,
+    /** 조각을 짓는 쪽이 전투에 알리는 자리(battle/hooks.js). 전투를 켤 지도만 받는다. 남긴 잔해는 전투로 바로 여는 지도에만 넣는다. */
+    hooks: tiles.battle || tiles.battleReady ? import('../hooks.js').then(({ hooks }) => tiles.battle ? hooks.recall(tiles.recovery?.start?.ruins) : hooks) : undefined,
     /** 전투로 바로 열 때 전차를 내려놓을 자리. 지도는 그 둘레의 조각부터 받는다. */
     first: frame => battleSpots(tiles, frame).first(),
     join(map) {

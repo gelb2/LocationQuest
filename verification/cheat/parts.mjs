@@ -5,7 +5,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { launchGameChrome } from './chrome.mjs';
 import { partsSheet, solved } from './parts-sheet.mjs';
-import { battlePath, serveCheat } from './serve.mjs';
+import { chooseBattle, openHome, turnClock } from '../mode-entry.mjs';
+import { skipOpening } from '../skip-opening.mjs';
+import { serveCheat } from './serve.mjs';
 
 const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1], list = name => value(name)?.split(',').filter(Boolean), number = name => value(name) === undefined ? undefined : Number(value(name));
 const wanted = { items: list('items'), view: value('view'), each: number('each'), extra: number('extra'), fell: number('fell'), foes: number('foes'), pour: list('pour'), seed: number('shuffle'), adding: args.includes('--adding'), escort: !args.includes('--no-escort') };
@@ -30,7 +32,10 @@ try {
   page.on('console', message => { if (message.text().startsWith('[치트 정밀도]')) console.log(message.text()); });
   page.on('crash', () => { outside.push('탭이 죽음'); write(); void stop(1); });
   await page.addInitScript(run => { window.lqRun = run; }, { build: value('build') ?? 'chrome', commit: value('commit'), device: '맥 Chrome' });
-  await page.goto(`http://127.0.0.1:${port}${battlePath}&${value('at') ? 'at=' + value('at') : 'region=yongsan&at=37.566344,126.990997'}&clock=14:00&seed=2`, { waitUntil: 'domcontentloaded' });
+  await page.addInitScript(skipOpening);
+  await openHome(page, `http://127.0.0.1:${port}`, 'seed=2');
+  await chooseBattle(page, { origin: (value('at') ?? '37.566344,126.990997').split(',').map(Number), inspect: false, press: target => phone ? target.tap() : target.click(), wait: { timeout: 120000 } });
+  await turnClock(page, '14:00');
   await page.waitForFunction(() => window.__lqCheat && window.__lqCheat.state().clock > 1 && document.querySelector('#overlay').hidden, null, { timeout: 120000, polling: 250 });
   await page.evaluate(options => { void window.__lqCheat.runParts(options); }, Object.fromEntries(Object.entries(wanted).filter(([, each]) => each !== undefined)));
   // 결과를 읽는 일이 재는 구간에 끼지 않게 10초에 한 번만 읽는다.

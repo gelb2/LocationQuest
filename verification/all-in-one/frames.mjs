@@ -1,7 +1,7 @@
 // 한 판을 한 번 열어 여러 장면의 한 장 시간을 잰다. 견줄 두 판에 같은 차례로 돌리고, 두 판의 차례는 부르는 쪽이 a b b a로 바꾼다.
 // node frames.mjs <쓸 파일.json> <이름=주소> <battle|places|night|gwangju|sky|drive>   SIZE=phone|pad|desk  EYES=<ruin-view가 찾은 구도>  SHOTS=1이면 장면마다 사진
 import { readFileSync, writeFileSync } from 'node:fs';
-import { calm, digest, gauge, look, openBattle, openPage, ruin } from './page.mjs';
+import { calm, digest, gauge, look, openBattle, openExplore, openGwangju, openPage, ruin } from './page.mjs';
 
 const [out, run, pack] = process.argv.slice(2), [side, origin] = run.split('='), size = process.env.SIZE ?? 'phone', seconds = +(process.env.SECONDS ?? 3);
 const shape = { phone: [[912, 420, 3], true], pad: [[1180, 820, 2], true], desk: [[1920, 1080, 1], false] }[size];
@@ -64,7 +64,7 @@ const packs = {
   },
   // 탐색에서 하루를 흘려보내며 잰다. 하늘과 유리의 반사를 계속 다시 만드는 때다.
   async sky() {
-    await page.goto(`${origin}/game-map/index.html?city=seoul&view=3d&at=37.5663,126.991&debug&measure=1&seed=2&light=day`, { waitUntil: 'domcontentloaded' });
+    await openExplore(page, origin, 'city=seoul&view=3d&at=37.5663,126.991&debug&measure=1&seed=2&light=day');
     await page.waitForFunction(() => document.querySelector('#scene')?.dataset.mode === '3d' && document.querySelector('#overlay')?.hidden !== false && window.__view, null, { timeout: 90_000 });
     await settle(9000); await page.evaluate(() => document.querySelector('.time-play').click()); await settle(1500); await measure('시계가 흐르는 탐색', { seconds: 60 });
   },
@@ -74,8 +74,7 @@ const packs = {
     await settle(500); await measure('60초 달리기', { seconds: 60 });
   },
   async gwangju() {
-    await page.goto(`${origin}/game-map/index.html?city=gwangju&view=3d&battle=1&debug&seed=2&clock=14:00`, { waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(() => window.__battle?.game && document.getElementById('boot')?.hidden !== false, null, { timeout: 90_000 });
+    await openGwangju(page, origin);
     await calm(page); await settle(2500); await look(page, 34, .36); await settle(1200); await measure('광주 기본'); await measure('광주 주포', { gun: 4 }); await look(page, 185, .95); await settle(1200); await measure('광주 탑뷰');
   },
 };

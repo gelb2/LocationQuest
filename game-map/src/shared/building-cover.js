@@ -2,14 +2,17 @@
 // 건물 뒤에 완전히 가려 화소가 하나도 나오지 않는 것을 고른다. 종류마다 따로 만들지 않고 모두 `coveredByBuildings` 하나를 부른다.
 // 한 장의 시작에 큰 건물 이백 채의 벽과 지붕을 작은 깊이 그림에 그리고, 물체의 네모를 그 그림과 견준다. GPU 에서 되읽지 않는다. 그 장의 카메라로 그 장에 답하므로 늦게 나타나는 것이 없다.
 // 틀리면 보이는 것이 사라지므로 가리개는 줄이고 물체는 키운다.
+import { drawRules } from './draw-rules.js';
 
-/** 가림에 쓰는 값. `width` 와 `height` 는 깊이 그림의 칸 수, `houses` 는 가리개로 쓰는 덩어리 수(시점이 100m 보다 멀면 `farHouses`), `reach` 는 가리개를 찾는 거리(m), `shrink` 는 가리개를 줄이는 폭(m), `grow` 는 물체를 키우는 폭(m),
- * `texels` 는 움직이는 물체를 화면에서 넓히는 칸 수, `lead` 는 움직이는 물체를 앞서 키우는 시간(초), `least` 는 가리개가 덮은 넓이가 이보다 작은 장을 건너뛰는 몫, `steep` 은 카메라가 이보다 깊이 내려다보는 장을 가리개를 고르기 전에 건너뛰는 각(도)이다. */
-export const coverRules = { width: 256, height: 128, houses: 200, farHouses: 250, reach: 300, shrink: .35, grow: .3, texels: 1, lead: .05, least: .15, steep: 40 };
+/** 두 모드가 함께 쓰는 깊이 그림의 셈. 가리개를 몇 채까지 어디서 고르는지는 모드의 조건표(`reach.cover`)에 있다. `width` 와 `height` 는 깊이 그림의 칸 수, `shrink` 는 가리개를 줄이는 폭(m), `grow` 는 물체를 키우는 폭(m),
+ * `texels` 는 움직이는 물체를 화면에서 넓히는 칸 수, `lead` 는 움직이는 물체를 앞서 키우는 시간(초), `least` 는 가리개가 덮은 넓이가 이보다 작은 장을 건너뛰는 몫이다. */
+export const coverRules = { width: 256, height: 128, shrink: .35, grow: .3, texels: 1, lead: .05, least: .15 };
 
-const { width, height, houses, farHouses, grow, texels, lead, least } = coverRules;
+const { width, height, grow, texels, lead, least } = coverRules;
+/** 어느 모드와 기기에서도 넘지 않는 가리개의 수. 배열은 이 크기로 한 번만 만든다. */
+export const coverHouses = Math.max(...[false, true].flatMap(battle => [false, true].flatMap(touch => { const { houses, farHouses } = drawRules({ battle, touch }).reach.cover; return [houses, farHouses]; })));
 /** 지붕 윗면의 꼭짓점 수의 상한. 가리개 하나는 벽 몇(하나에 일곱 값)과 지붕 하나(두 값과 꼭짓점마다 두 값)다. */
-export const coverCorners = 12, coverSize = Math.max(houses, farHouses) * (7 * 3 + 2 + coverCorners * 2);
+export const coverCorners = 12, coverSize = coverHouses * (7 * 3 + 2 + coverCorners * 2);
 /** 깊이 그림과 절반씩 줄인 그림들. 값은 1/w 이고 클수록 가깝다. 0 은 가리개가 없는 칸이다. 줄인 그림의 한 칸은 네 칸 가운데 가장 먼 값이다. */
 const levels = [];
 for (let step = 0; height >> step >= 8; step++) levels.push(new Float32Array((width >> step) * (height >> step)));
@@ -81,10 +84,10 @@ function fill(size) {
 }
 
 /** 한 장에 한 번 부른다. 카메라와 조각이 정해진 뒤, 그릴 것을 고르기 전이다. 부르는 곳은 world-real/tile-world.js 하나다.
- * `faces` 는 가리개(world-real/occlusion-houses.js)를 이어 적은 값이고 `size` 는 그 값의 수다. 0 이면 아무것도 가렸다고 하지 않는다. */
+ * `faces` 는 가리개(world-real/occlusion-houses.js)를 이어 적은 값이고 `size` 는 그 값의 수다. 0 이면 아무것도 가렸다고 하지 않고 앞 카메라도 놓는다. 모드나 카메라가 바뀔 때도 0으로 불러 앞의 답을 버린다. */
 export function drawBuildingCover(camera, faces, size) {
   // 가리개가 없는 장에는 그림을 지우지도 않는다. 비어 있던 답이 그대로면 `turn` 도 그대로다.
-  if (!size) { if (open) turn++; open = false; held = 0; return; }
+  if (!size) { if (open) turn++; open = false; held = 0; owner = undefined; return; }
   const p = camera.projectionMatrix.elements, v = camera.matrixWorldInverse.elements;
   let moved = owner !== camera;
   for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {

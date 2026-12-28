@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { named } from '../../scripts/app-name.mjs';
+import { entryScript } from '../../verification/cheat/home-entry.mjs';
 import { visitorAnswer } from '../../verification/cheat/serve.mjs';
 import { direct, options, root, trial, web as webOf } from './local.mjs';
 
@@ -28,6 +29,8 @@ export function wanted(at, tiles, asked) {
   const part = big.test(at) && tileOf(at);
   return part ? tiles.has(part) : /^\/game-map\/(?:assets\/|entry\/|cities\/seoul\/|[^/]+$)/.test(at);
 }
+/** 앞서 잰 판이 첫 화면부터 열렸는가. 전투 주소로 바로 연 판의 목록에는 첫 화면의 비행이 부르는 조각이 없다. */
+export const fromHome = asked => ['/', '/game-map/home.html'].some(at => asked.has(at));
 /** `game-mode` 는 이어 둔 폴더(심볼릭 링크)일 수 있어 따라간다. */
 export function walk(folder, tell) { for (const name of readdirSync(folder).sort()) { const path = join(folder, name), found = statSync(path); if (found.isDirectory()) walk(path, tell); else tell(path, found.size); } }
 
@@ -62,6 +65,7 @@ function pack(args) {
   const builds = Object.fromEntries((value('builds') ?? '').split(',').filter(Boolean).map(each => { const [name, folder] = each.split('='); return [name, resolve(folder)]; }));
   const asked = new Set((value('files') ?? '').split(',').filter(Boolean).flatMap(path => JSON.parse(readFileSync(path)))), tiles = tilesNear(asked, around);
   if (!Object.keys(builds).length || !tiles.size) throw new Error('담을 판과 앞서 잰 판의 파일 목록이 필요합니다. --builds=이름=폴더,… --files=목록.json,…');
+  if (!fromHome(asked)) throw new Error('첫 화면부터 연 판의 파일 목록이 필요합니다. verification/cheat/stress.mjs 가 남긴 files.json 을 --files 에 더하세요.');
   rmSync(web, { recursive: true, force: true });
   mkdirSync(join(web, 'files'), { recursive: true }); mkdirSync(join(web, 'builds'));
   let count = 0, bytes = 0;
@@ -78,6 +82,7 @@ function pack(args) {
   writeFileSync(join(web, 'builds.json'), JSON.stringify(Object.keys(lists)));
   writeFileSync(join(web, 'api.json'), JSON.stringify(Object.fromEntries(['/api/visits', '/seoul-events/map.json', '/api/map/argos-copy', '/api/map/tours', '/api/map/sights', '/api/map/argos-course', '/api/map/buildings/seoul/edits'].map(path => [path, visitorAnswer(path)]))));
   copyFileSync(join(root, 'verification/cheat/pair-scene.js'), join(web, 'pair.js'));
+  writeFileSync(join(web, 'entry.js'), entryScript());
   const { count: laid, missing } = uneven(lists);
   console.log(`묶은 파일 ${count}개 ${(bytes / 1048576).toFixed(0)}MB, 지도 조각 ${laid}개, 판마다 다른 조각 ${missing.length}개 ${missing.slice(0, 6).join(', ')}`);
   for (const [key, size] of Object.entries(sizes).sort((a, b) => b[1] - a[1]).slice(0, 10)) console.log((size / 1048576).toFixed(1).padStart(8) + 'MB ' + key);

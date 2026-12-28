@@ -16,8 +16,14 @@ export const colourEdits = [
 
 		const color = geometry.attributes.color;
 
-		return color !== undefined && color.isBufferAttribute === true && color.itemSize === 3 &&
-			color.gpuType !== IntType && ! ( color.array instanceof Int32Array ) && ! ( color.array instanceof Uint32Array ) &&
+		if ( color === undefined || color.itemSize !== 3 ) return false;
+
+		// cut-buffers.js 는 조각의 배열을 GPU 에만 둔다. GL_FLOAT 세 칸도 마지막 값은 1 이다.
+		const rgb = color.isGLBufferAttribute === true
+			? color.type === 0x1406 && color.elementSize === 4 && color.normalized === false
+			: color.isBufferAttribute === true && color.gpuType !== IntType && ! ( color.array instanceof Int32Array ) && ! ( color.array instanceof Uint32Array );
+
+		return rgb &&
 			geometry.morphAttributes.color === undefined &&
 			material.transparent === false && material.blending === NormalBlending &&
 			! ( material.alphaTest > 0 ) && material.alphaHash !== true && material.alphaToCoverage === false;

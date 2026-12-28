@@ -9,7 +9,7 @@ import { clearAllEnemies, fireSecondaryWeapons, spawnEnemyWave } from '../enemie
 import { keys, resetTankPosition, setEnemyFire, setMainAutoAim } from '../ui/panel.js';
 import { driveKeys } from './drive-keys.js';
 import { hardwareKeys } from './hardware-keys.js';
-import { typing } from './typing.js';
+import { typing } from '../../../game-map/src/shared/typing.js';
 
 
 const battle = document.body.matches('[data-battle], [data-battle-setup]');

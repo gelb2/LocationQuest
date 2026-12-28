@@ -87,8 +87,8 @@ export function neededHeight(flight, floor, trailing) {
   return need;
 }
 
-/** 띄울 때 견주는 거리(지나가는 거리의 배수). */
-const farther = [1, .8, 1.2, 1.4];
+/** 띄울 때 견주는 거리(지나가는 거리의 배수). 낮게 눕힌 전투 카메라에는 가까운 선이 화면 위로 벗어나므로 먼 선까지 본다. 끝(336m)은 전투의 안개가 짙어지기 전이다. */
+const farther = [1, .8, 1.2, 1.4, 2, 2.8];
 /** 고른 선을 띄우기 전에 다시 훑는 횟수. */
 const sweeps = 8;
 /**

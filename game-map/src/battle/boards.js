@@ -44,13 +44,19 @@ export function wireBoards(world) {
       spawnSprite({ pos: drift.set(x + way.x * .4, ground + .4, z + way.z * .4), vel: way, color: 0x8b8781, size0: 1.2, size1: 4.6, life: 1.5, drag: .92, opacity: .4, useCloud: true });
     }
   };
+  /** 이미 무너진 건물의 판을 바로 비운다. */
+  function bury() {
+    if (!boards) return;
+    for (const [tile, items] of hooks.fallen) for (const id of items) boards.collapse(tile, id, height);
+    boards.settle();
+  }
   field.boards = {
-    /** 지도의 광고판을 넘겨받는다. 이미 무너진 건물의 판은 바로 비운다. */
+    bury,
+    /** 지도의 광고판을 넘겨받는다. */
     use(given) {
       if (!given || boards === given) return;
       boards = given;
-      for (const [tile, items] of hooks.fallen) for (const id of items) boards.collapse(tile, id, height);
-      boards.settle();
+      bury();
     },
     /** 이번 걸음에 포탄이 지난 판을 상하게 한다. 포탄이 판에서 터져야 하면 참. */
     strike(shot, dt) {

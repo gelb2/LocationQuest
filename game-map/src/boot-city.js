@@ -11,8 +11,7 @@ function letters(line) {
 const show = (line, on) => { line.toggleAttribute('data-off', !on); line.inert = !on; };
 
 /** 보이던 줄을 위로 밀어내고 다음 줄을 아래에서 올린다. 돌려주는 함수는 남은 움직임을 바로 끝낸다. */
-function roll(reel) {
-  const [from, to] = [...reel.children].sort((a, b) => a.hasAttribute('data-off') - b.hasAttribute('data-off'));
+function roll(reel, from, to) {
   const far = reel.clientHeight, out = letters(from), into = letters(to), moves = [];
   const move = (all, start, end) => all.forEach((letter, index) => moves.push(letter.animate(
     [{ transform: `translateY(${start}px)` }, { transform: `translateY(${end}px)` }], { duration: time, delay: index * gap, easing, fill: 'both' })));
@@ -35,18 +34,24 @@ function roll(reel) {
   return settle;
 }
 
-/** `서울 탐색` 밑의 단추를 누르면 도시 이름이 슬롯머신의 숫자처럼 아래에서 위로 넘어간다. */
-export function turnCity(choices, still) {
+/** 두 시작 단추 밑의 단추에는 고른 도시가 보인다. 둘러보기와 투입이 모두 그 도시를 연다. 누르면 이름이 슬롯머신의 숫자처럼 아래에서 위로 넘어간다. 고른 도시는 단추의 `data-city` 에 있고, 이름이 도는 동안에도 누른 순간의 새 도시다. `first` 는 처음에 고를 도시다. */
+export function turnCity(choices, still, first) {
   const button = choices?.querySelector('.boot-turn');
   if (!button) return;
-  const reels = choices.querySelectorAll('.boot-reel');
-  let settles = [];
+  const reel = button.querySelector('.boot-reel'), lines = [...reel.children];
+  const pick = line => { button.dataset.city = line.dataset.name; };
+  const aimed = lines.find(line => line.dataset.name === first);
+  if (aimed) {
+    for (const line of lines) show(line, line === aimed);
+    pick(aimed);
+  }
+  let settle;
   button.addEventListener('click', () => {
-    for (const settle of settles) settle();
-    settles = [];
-    for (const reel of reels) {
-      if (still) for (const line of reel.children) show(line, line.hasAttribute('data-off'));
-      else settles.push(roll(reel));
-    }
+    settle?.();
+    settle = undefined;
+    const from = lines.find(line => !line.hasAttribute('data-off')), to = lines[(lines.indexOf(from) + 1) % lines.length];
+    pick(to);
+    if (still) { show(from, false); show(to, true); }
+    else settle = roll(reel, from, to);
   });
 }

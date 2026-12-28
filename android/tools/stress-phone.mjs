@@ -1,10 +1,12 @@
 // 정본: [치트 검증판](../../design/BATTLE-CANON.md#치트-검증판)
 // USB로 이은 안드로이드 휴대폰의 크롬에서 극단시험을 돌린다. 시험용 탭 하나만 열고, 다른 탭의 주소와 제목은 읽지 않는다. 저장은 이 주소의 것만 지운다.
-// node android/tools/stress-phone.mjs --name=gal-1 [--seconds=180] [--view=극단] [--parts=…] [--each=25] [--no-hide | --hide-notice] [--waves-only] [--cool=표면온도] [--port=4641] [--keep]
+// node android/tools/stress-phone.mjs --name=gal-1 [--seconds=180] [--view=극단] [--parts=…] [--each=25] [--no-hide | --hide-notice] [--waves-only] [--cool=표면온도] [--port=4641] [--keep] [--before]
+// 첫 화면의 단추로 들어간다. --before 는 첫 화면의 문이 없던 옛 판을 잴 때만 붙이고, 그 판은 전투 주소로 연다.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { enterBattle } from './enter.mjs';
 import { adb, cool, findPage, front, home, openTab, quietly, running, sleep, warm, warmth } from './phone.mjs';
-import { battlePath, serveCheat } from '../../verification/cheat/serve.mjs';
+import { serveCheat } from '../../verification/cheat/serve.mjs';
 import { stressSheet } from '../../verification/cheat/stress-sheet.mjs';
 
 const args = process.argv.slice(2), value = name => args.find(arg => arg.startsWith('--' + name + '='))?.split('=')[1];
@@ -31,15 +33,13 @@ async function close(code) { await tab.before(); await tab.close(args.includes('
 let code = 1;
 try {
   await send('Runtime.addBinding', { name: 'lqAway' });
-  await tab.clear(origin); await tab.before(before);
-  const began = Date.now();
-  await send('Page.navigate', { url: `${origin}${battlePath}&region=yongsan&at=37.566344,126.990997&clock=14:00&seed=2` });
+  const began = Date.now(), opened = await enterBattle(tab, origin, { before, old: args.includes('--before') });
   let ready;
-  while (!ready && Date.now() - began < 150000) { await sleep(1000); ready = await read("Boolean(window.__lqCheat && window.__lqCheat.state().clock > 1 && document.querySelector('#overlay').hidden)"); }
-  if (!ready) throw new Error('전투가 150초 안에 열리지 않았습니다');
+  for (let i = 0; !ready && i < 60; i++) { if (i) await sleep(1000); ready = await read('Boolean(window.__lqCheat && window.__lqCheat.state().clock > 1)'); }
+  if (!ready) throw new Error('치트 창구가 없습니다. 치트 빌드인지 확인하세요');
   findPage();
   heat.push(warmth());
-  console.log('열림', Math.round((Date.now() - began) / 1000) + '초', warm(heat[0]));
+  console.log('열림', Math.round((Date.now() - began) / 1000) + '초', JSON.stringify(opened), warm(heat[0]));
   await read(`void window.__lqCheat.runStress(${JSON.stringify(wanted)})`);
   const from = Date.now(), limit = (wanted.seconds + 90 + wanted.parts.length * (wanted.each * 1.6 + 20)) * 1500;
   for (let seen = 0; ;) {

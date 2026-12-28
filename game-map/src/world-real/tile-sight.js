@@ -27,6 +27,14 @@ export function tileSight(half, fighting) {
     eye: () => eye,
     standing: () => eye.x !== Infinity,
     fight(on) { inBattle = on; },
+    /** 보던 모드의 눈과 시야를 놓는다. 다음 `look` 이 새 카메라로 처음부터 정한다. */
+    leave() {
+      this.stand();
+      frustum = undefined;
+      inBattle = false;
+      movedAt = 0;
+      lastEye.set(Infinity, 0, 0);
+    },
     /** 이 카메라의 눈과 시야로 답한다. 막 뒤의 카메라는 움직이지 않으므로 `still` 이면 멈추기를 기다리지 않는다. 위에서 보는 카메라인지 돌려준다. */
     look(camera, target, still = false) {
       this.stand(camera.isPerspectiveCamera ? camera.userData.mapHigh ? undefined : camera.position : camera.zoom > 2 ? target : undefined);

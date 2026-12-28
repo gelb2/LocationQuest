@@ -2,11 +2,17 @@
 import { createHash } from 'node:crypto';
 import { constants, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
+import { advertisers } from '../../game-map/src/ads/catalog.js';
+import { pictureSizes } from '../../game-map/src/world-real/picture-size.js';
 import { service } from '../../scripts/app-name.mjs';
+
+/** 광고가 받는 파일. 이름을 하나씩 적어, 하나라도 없으면 앱을 만들지 않고 폴더에 섞인 다른 파일은 넣지 않는다.
+ * 그림은 세 등급을 모두 넣는다. 터치 화면을 단 윈도와 맥에서 연 아이패드 앱은 다른 등급으로 열릴 수 있다. 기기는 자기 등급의 그림만 읽는다(ads/art.js). */
+export const adFiles = ['ads/sky-models.bin', 'ads/seoul-ground-sites.json', ...advertisers.flatMap(({ id }) => Object.keys(pictureSizes).map(tier => `ads/${id}-${tier}.webp`))];
 
 /** 서울 지도와 아르고스 전투가 쓰는 것만 넣는다. 광주 자료는 game-map 바로 아래에 있다. */
 const shared = ['icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
-const map = ['index.html', 'home.html', 'battle-prefetch.json', 'assets', 'entry', 'cities/seoul'];
+const map = ['index.html', 'home.html', 'battle-prefetch.json', 'assets', 'entry', 'cities/seoul', ...adFiles];
 
 export const siteDirectory = (root, cheat) => join(root, '.local-data/tauri', cheat ? 'site-validation' : 'site');
 

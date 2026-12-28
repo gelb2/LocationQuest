@@ -12,11 +12,15 @@ const local = name => new URL(name, import.meta.url);
 const seoul = JSON.parse(readFileSync(local('../public/cities/seoul/tiles/index.json')));
 const starts = JSON.parse(readFileSync(local('./battle/starts.json')));
 
-test('시작 그림은 크기 예산 안에 있고 시작 선택은 직접 열리는 주소를 갖는다', () => {
-  const html = readFileSync(local('./boot.inc'), 'utf8');
+test('시작 그림은 크기 예산 안에 있고 시작 선택은 주소 없는 단추다', () => {
+  const html = readFileSync(local('./boot.inc'), 'utf8'), menu = html.slice(html.indexOf('<nav '), html.indexOf('</nav>'));
   assert.match(html, /<h1[^>]*>LocationQuest<\/h1>/);
-  assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d" data-entry="explore"/);
-  assert.match(html, /href="\/game-map\/index.html\?city=seoul&amp;view=3d&amp;operation=1" data-entry="battle"/);
+  assert.deepEqual([...menu.matchAll(/<button type="button" data-entry="([^"]+)"/g)].map(([, name]) => name), ['explore', 'battle']);
+  assert.match(menu, /<button type="button" data-entry="explore" data-say="둘러보기">둘러보기<\/button>/);
+  assert.match(menu, /<button type="button" data-entry="battle" data-say="아르고스 투입">아르고스 투입<\/button>/);
+  assert.equal(menu.match(/<button /g).length, 3, '두 시작 단추와 도시를 넘기는 단추뿐이다');
+  assert.match(menu, /<button class="boot-turn" type="button" data-city="seoul" aria-labelledby="boot-turn-label boot-turn-city">[\s\S]*id="boot-turn-label" data-say="도시 지도" hidden>[\s\S]*id="boot-turn-city">[\s\S]*data-name="seoul" data-say="서울">[\s\S]*data-name="gwangju" data-say="경기도 광주시" data-off>/);
+  assert.doesNotMatch(menu, /<a\b|<form\b|href=|index\.html/, '새 탭으로 열거나 복사할 주소가 없다');
   assert.ok(readFileSync(local('../public/entry/seoul.webp')).byteLength <= 400_000);
   for (const phone of ['seoul-phone', 'seoul-mobile']) assert.ok(readFileSync(local(`../public/entry/${phone}.webp`)).byteLength <= 180_000);
 });
@@ -46,7 +50,7 @@ test('서울의 기존 도로 시작 자리 중 지도 중심과 가장 가까�
   }
 });
 
-test('첫 화면과 직접 연 지도는 같은 문서를 쓰고 주소가 시작 모드를 정한다', () => {
+test('주소는 서버가 보낼 문서만 고른다. 모드는 entry-pass.js 가 정한다', () => {
   const home = new URLSearchParams('debug'), battle = new URLSearchParams('operation=1');
   assert.equal(hasMapEntry(home), false);
   assert.equal(hasMapEntry(battle), true);

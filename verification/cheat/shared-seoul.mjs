@@ -7,6 +7,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { splitPack } from '../../game-map/src/mapped/map-shelf.js';
 import { tileLayers } from '../../game-map/src/mapped/load-tiles.js';
 import { checkedLayer } from '../../game-map/tools/factory/run/publication.mjs';
+import { leaveBattle } from '../leave-battle.mjs';
+import { chooseBattle, daylight, goHome, homeReady, openPlace, turnClock } from '../mode-entry.mjs';
 
 const root = new URL('../../game-map/public/cities/seoul/', import.meta.url);
 const prefix = '/game-map/cities/seoul/';
@@ -122,8 +124,10 @@ export function neighboursShown(id) {
 }
 
 // Read actual responses for each navigation. Loading a second copy in the test could hide a bad URL in the game.
-async function visit({ page, start, capture, record }, path, expected, battle) {
-  const label = battle ? 'battle' : 'map', requests = [];
+// `enter(forget)` 은 사용자의 길로 모드에 들어간다. `forget` 은 그 모드의 페이지가 새로 열리기 앞서 앞 페이지가 받은 파일을 목록에서 지운다.
+// `same` 이면 이미 연 페이지에서 모드만 바꾼 것이라 새로 받는 파일이 없어도 된다. 받은 파일은 똑같이 대조한다.
+async function visit({ page, capture, record }, enter, expected, battle, { label = battle ? 'battle' : 'map', name = battle ? '신길동 게임' : '신길동 탐색', same = false } = {}) {
+  const requests = [];
   // Chrome이 묶음의 끝에서 reader.cancel() 뒤에 응답 본문을 없앨 수 있다.
   // 게임이 요청한 파일을 한 번만 받아 그대로 전달하고, 해당 요청의 응답이 도착할 때만 해시를 기록한다.
   const hashes = new WeakMap();
@@ -144,7 +148,7 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
   await page.route(wanted, forward);
   page.on('response', receive);
   try {
-    await start(path + (battle ? '&battle=1' : ''));
+    await enter(() => { requests.length = 0; });
     await page.waitForFunction(({ tile, battle }) => {
       const b = window.__battle;
       // 탐색도 로딩에서 전투를 미리 준비한다. 전투가 있는지가 아니라 시작했는지로 가른다.
@@ -173,9 +177,10 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
         && b.field.tiles.get(tile)?.state === 'built' && b.field.tiles.get(tile).group.children.some(obj => obj.visible));
       return { buildings, meshes, active };
     }, tile);
-    await capture(label);
+    // run.py 는 새로 연 두 화면의 사진만 받는다. 같은 페이지의 투입은 기록으로 남긴다.
+    if (!same) await capture(label);
     const drawn = { count: buildings.length, sha256: hash(JSON.stringify(buildings)) };
-    record(battle ? '신길동 게임' : '신길동 탐색', { tile, requests, meshes, active, drawn, neighbours });
+    record(name, { tile, requests, meshes, active, drawn, neighbours });
     assert.ok(neighbours[0], label + ' 이웃 조각이 하나도 지어지지 않음');
     assert.deepEqual(neighbours[1], [], label + ' 이웃 조각이 지어졌으나 화면에서 숨음');
     assert.ok(active && meshes > 0 && drawn.count > 0, '공용 지도 표시 실패');
@@ -185,7 +190,7 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
       assert.equal(request.sha256, expected[request.path], request.path);
       received[request.path] = request.sha256;
     }
-    assert.deepEqual(received, expected, label + ' 공용 지도 파일 누락 또는 변경');
+    if (!same) assert.deepEqual(received, expected, label + ' 공용 지도 파일 누락 또는 변경');
     return drawn;
   } finally {
     page.off('response', receive);
@@ -194,9 +199,24 @@ async function visit({ page, start, capture, record }, path, expected, battle) {
 }
 
 export async function sharedSeoul(ctx) {
-  const { at, expected } = await sharedSeoulSource();
-  const path = '/game-map/index.html?city=seoul&view=3d&region=yeongdeungpo&at=' + at + '&measure=1&debug&seed=1221&light=day';
-  const map = await visit(ctx, path, expected, false);
-  const battle = await visit(ctx, path, expected, true);
+  const { at, expected } = await sharedSeoulSource(), { page, start } = ctx, origin = at.split(',').map(Number);
+  const link = 'city=seoul&view=3d&region=yeongdeungpo&at=' + at + '&measure=1&debug&seed=1221&light=day';
+  // 링크의 둘러보기는 새 페이지로 열린다. 첫 화면이 먼저 받은 파일은 세지 않는다.
+  const map = await visit(ctx, forget => openPlace(page, undefined, link, { open: start, press: async target => { forget(); await target.click(); } }), expected, false);
+  // 같은 페이지에서 첫 화면을 거쳐 투입한다. 지도를 다시 열지 않아도 건물이 같아야 한다.
+  const moved = await visit(ctx, async () => {
+    await page.mouse.move(620, 390);
+    await goHome(page);
+    await chooseBattle(page, { origin });
+  }, expected, true, { label: 'battle-same-page', name: '둘러보기에서 나와 투입한 신길동', same: true });
+  assert.deepEqual(moved, map, '첫 화면을 거쳐 투입한 뒤 건물 식별자·모형·설정이 바뀜');
+  await leaveBattle(page);
+  // 새로 연 첫 화면에서 바로 투입한다. 게임이 부른 지도 파일도 모두 대조한다.
+  const battle = await visit(ctx, async () => {
+    await start('/?measure=1&debug&seed=1221');
+    await homeReady(page);
+    await chooseBattle(page, { origin });
+    await turnClock(page, daylight);
+  }, expected, true);
   assert.deepEqual(battle, map, '같은 조각의 건물 식별자·모형·설정 불일치');
 }

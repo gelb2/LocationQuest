@@ -92,7 +92,7 @@ export function wireNavigation({ index, region, base, city }) {
     const route = nav.paths[0];
     for (let i = Math.max(1, nav.cursor); i < (route?.length ?? 0); i++) if (overRing(route[i - 1], route[i], ring)) { nav.replan(); break; }
   };
-  nav.restore = () => { breaks.clear(); nav.replan(); };
+  nav.restore = (replan = true) => { breaks.clear(); if (replan) nav.replan(); };
   function clearPath() {
     nav.paths = []; nav.cursor = 0; nav.followingMetres = 0;
     const next = destination();

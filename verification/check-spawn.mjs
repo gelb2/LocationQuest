@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import { chromium, webkit } from 'playwright-core';
 import { takeSlot } from '../game-map/tools/capture-slot.mjs';
 import { needFps, showFps } from './fps-meter.mjs';
+import { chooseBattle, chooseExplore, daylight, goHome, homePage, measureChosenBattle, openHome, turnClock } from './mode-entry.mjs';
+import { skipOpening } from './skip-opening.mjs';
 import { spawnWindows } from './spawn-windows.mjs';
 
 const [origin, folder, engine, city] = process.argv.slice(2);
 assert.ok(folder && ['chrome', 'webkit'].includes(engine) && ['argos', 'gwangju'].includes(city));
 const stem = join(folder, engine + '-' + city);
-const query = city === 'argos' ? 'city=seoul&view=3d&operation=1' : 'city=gwangju&view=3d&battle=1';
-const url = new URL('/game-map/index.html?' + query + '&light=day&debug&spawnTrace=1&seed=2', origin);
+const query = 'debug&spawnTrace=1&seed=2', url = new URL(origin);
 await mkdir(folder, { recursive: true });
 await takeSlot(console.log, { handleSignals: false });
 const browser = await (engine === 'chrome' ? chromium.launch({ channel: 'chrome', headless: true,
@@ -30,7 +31,17 @@ try {
   });
   await page.addInitScript(() => localStorage.setItem('lq-battle-drive-lock', '1'));
   await page.addInitScript(showFps);
-  await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+  await page.addInitScript(skipOpening);
+  // 첫 무리의 프레임부터 재므로 시각은 전투가 시작되기 전에 맞춘다. 두 도시 모두 운영 기록과 같은 13:51(light=day)이다.
+  if (city === 'gwangju') await measureChosenBattle(page, query + '&light=day');
+  await openHome(page, url.origin, query, { path: homePage });
+  if (city === 'argos') {
+    // 둘러보기에서 돌린 시계는 첫 화면을 거쳐 투입해도 이어진다. 출발 자리는 작전 화면의 기본값 그대로다.
+    await chooseExplore(page);
+    await turnClock(page, daylight);
+    await goHome(page);
+  }
+  await chooseBattle(page, { city: city === 'argos' ? 'seoul' : 'gwangju' });
   await page.waitForFunction(() => window.__battle?.field.clock > .1 && window.__battle.field.stats.waves >= 1, null, { timeout: 90000 });
   await needFps(page, '재기 전');
   const start = await page.evaluate(() => {
@@ -54,9 +65,11 @@ try {
     }
     next();
     return { x: view.tank.x, z: view.tank.z, pixels: [renderer.domElement.width, renderer.domElement.height],
-      seed: field.seed, ready: units.ready, entry: field.id };
+      seed: field.seed, ready: units.ready, entry: field.id, minute: Number(document.querySelector('#timeline .time-dial').getAttribute('aria-valuenow')) };
   });
   console.log(engine, city, start);
+  const [hour, minute] = daylight.split(':').map(Number);
+  assert.ok(Math.abs(start.minute - hour * 60 - minute) <= 1, '재는 시각이 ' + daylight + '이 아니다: ' + start.minute + '분');
   await page.waitForFunction(() => window.__battle.field.waves.number >= 7, null, { polling: 500, timeout: 200000 });
   await needFps(page, '재는 동안');
   const result = await page.evaluate(() => {

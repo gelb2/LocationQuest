@@ -9,9 +9,10 @@ import { skyAdsEnabled } from './ads/enabled.js';
 import { exposureGate, limits, meets } from './ads/exposure.js';
 import { backGap, boardPieces, canonical, lift } from './ads/ground-parts.js';
 import { bodyGeometry, bodyOf, most, mostCloths } from './ads/board-sheaves.js';
-import { farthestCounted, glow, lampOf, panelMaterial } from './ads/ground.js';
+import { farthestCounted, glow, lampOf, panelMaterial, prepareGroundAds } from './ads/ground.js';
 import { readSkyModels } from './ads/models.js';
-import { clothGeometry, hanging, pathPoints, towedBanner } from './ads/cloth.js';
+import { clothGeometry, pathPoints, towedBanner } from './ads/cloth.js';
+import { forms } from './ads/face-paint.js';
 import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow, turnRadius } from './ads/flight.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './ads/pawnee.js';
 import { cardRenderer } from './cards.fixture.mjs';
@@ -24,17 +25,52 @@ import { measurePixels } from './world-real/thin-parts.js';
 import { busSize } from './world-real/bus-model.js';
 import { pictureSizes } from './world-real/picture-size.js';
 import { busName, truckName } from './world-real/traffic.js';
+import { billboards } from './world-real/map/billboards.js';
+import { orbit } from './battle/camera-motion.js';
 
 const query = text => new URLSearchParams(text);
 
-test('하늘 광고는 서울에서 ads=1이거나 도시 설정이 켜졌을 때만 켠다', () => {
-  assert.equal(skyAdsEnabled({ id: 'gwangju' }, query('ads=1')), false);
-  assert.equal(skyAdsEnabled({ id: 'gwangju', ads: true }, query('')), false);
-  assert.equal(skyAdsEnabled({ id: 'seoul' }, query('')), false);
-  assert.equal(skyAdsEnabled({ id: 'seoul' }, query('ads=0')), false);
-  assert.equal(skyAdsEnabled({ id: 'seoul' }, query('ads=1')), true);
-  assert.equal(skyAdsEnabled({ id: 'seoul', ads: true }, query('')), true);
-  assert.equal(skyAdsEnabled(undefined, query('ads=1')), false);
+test('광고는 주소 없이 서울과 광주에서 열고, 서울의 자리와 버스는 서울에서만 쓴다', () => {
+  for (const text of ['', 'ads=0', 'ads=1', 'battle=1']) {
+    assert.equal(skyAdsEnabled({ id: 'seoul' }, query(text)), true);
+    assert.equal(skyAdsEnabled({ id: 'gwangju' }, query(text)), false);
+  }
+  assert.equal(skyAdsEnabled(undefined), false);
+  const wanted = (tiles, world = {}) => billboards({ world, tiles }).wanted;
+  assert.equal(wanted({ city: { id: 'seoul' } }), true);
+  assert.equal(wanted({ city: { id: 'gwangju' } }), true);
+  assert.equal(wanted({ city: { id: 'seoul' } }, { board: {} }), false);
+  assert.equal(wanted(undefined), false);
+});
+
+test('광고 준비가 실패하거나 멈춰도 지도는 열리고, 지도를 닫을 때만 함께 멈춘다', async t => {
+  const errors = t.mock.method(console, 'error', () => {}), closers = [], asked = [];
+  const open = (load, more) => billboards({ world: { scene: {} }, tiles: { city: { id: 'gwangju' } }, lifetime: { defer: run => closers.push(run) }, load, ...more });
+  const broken = open(async () => { throw new Error('받지 못함'); });
+  await broken.open();
+  assert.equal(broken.opened, undefined);
+  let given;
+  const stuck = open(options => { given = options.signal; return new Promise(() => {}); }, { limitMs: 5 });
+  await stuck.open();
+  assert.equal(stuck.opened, undefined);
+  assert.equal(given.aborted, true);
+  // Node도 모듈을 읽은 경고를 여기에 적는다. 광고가 보낸 오류의 내용과 차례를 확인한다.
+  const faults = () => errors.mock.calls.map(call => call.arguments[0]).filter(value => value instanceof Error);
+  assert.deepEqual(faults().map(error => error.message), ['받지 못함', '광고 준비가 늦어 광고 없이 지도를 엽니다.']);
+  assert.equal(faults()[1], given.reason);
+  for (const call of ['changeMode', 'rest']) stuck[call]();
+  const leaving = new AbortController(), closed = open(() => new Promise(() => {}), { signal: leaving.signal }).open();
+  leaving.abort();
+  await assert.rejects(closed, { name: 'AbortError' });
+  // 광주에는 서울 자리를 쓰지 말라고 알리고, 준비가 끝나면 앞서 받은 빛을 넘긴다.
+  const field = {}, ready = [], made = { ground: { field }, light: level => asked.push(level), dispose() {} };
+  const fine = open(async ({ places }) => { asked.push(places); return made; });
+  fine.light(.5);
+  await fine.open(value => ready.push(value));
+  assert.deepEqual(asked, [false, .5]);
+  assert.equal(ready[0], field);
+  assert.equal(closers.length, 1);
+  assert.equal(faults().length, 2, '화면을 스스로 닫은 경우와 성공한 경우는 광고 실패가 아니다');
 });
 
 test('광고 그림: 광고주 넷의 규격 일곱 장이 층 하나씩에 겹치지 않게 앉고, 기기 등급마다 파일이 하나다', () => {
@@ -171,9 +207,18 @@ test('견인 현수막: 76m 줄 끝에서 지나온 길을 따라오고, 꼭짓�
     assert.equal(cloth.geometry.attributes.position.version, before, '꼭짓점 배열은 처음 그대로다');
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     cloth.material.onBeforeCompile(shader);
-    for (const line of [/uniform vec3 towPath\[26\]/u, /vec3 transformed = towHere/u, /objectNormal = normalize\(cross/u]) assert.match(shader.vertexShader, line);
-    for (const line of [/adPicture\(vec2\(gl_FrontFacing \? vTow\.x : 1\. - vTow\.x, vTow\.y\), adNumber\)/u, /totalEmissiveRadiance \*= towArt/u, /directDiffuse \*= mix\(0\.2, 1\., 0\.\)/u]) assert.match(shader.fragmentShader, line);
+    for (const line of [/uniform vec3 towPath\[26\]/u, /adHere = towCloth\(position\.xy\)/u, /vec3 transformed = adHere/u, /objectNormal = normalize\(cross/u]) assert.match(shader.vertexShader, line);
+    // 뒷면에서 좌우를 바꾸는 값은 곱 1과 더하기 0에서 1이다. 스스로 내는 빛은 .25다.
+    const { aPanel, aFit } = cloth.geometry.attributes;
+    assert.deepEqual([[...aPanel.array], [...aFit.array]], [[0, 0, 1, 0], [1, 0, 1, 0]]);
+    assert.deepEqual([shader.uniforms.adForm.value, shader.uniforms.adGlow.value.x, cloth.material.emissiveIntensity, cloth.material.roughness], [forms.towed, .25, 1, .7]);
+    banner.number.value = 7; assert.equal(shader.uniforms.adNumber.value, 7);
     assert.equal(cloth.material.side, THREE.DoubleSide);
+    // 줄은 테두리만 그리는 납작한 삼각형이다. 도막 열하나의 두 끝이 모두 다르다.
+    const { geometry: rope, material: cord } = banner.group.children[1], corners = [...rope.index.array];
+    assert.equal(cord.wireframe, true); assert.equal('#' + cord.emissive.getHexString(), '#30353b');
+    assert.equal(corners.length, 33);
+    for (let i = 0; i < 33; i += 3) assert.ok(corners[i] !== corners[i + 1] && corners[i + 1] === corners[i + 2]);
     let triangles = 0; for (const { geometry, isMesh } of banner.group.children) if (isMesh) triangles += geometry.index.count / 3;
     assert.ok(triangles <= 500 && banner.group.children.length === 2);
     banner.dispose();
@@ -241,7 +286,7 @@ test('광고비행기와 비행선은 길 앞의 높은 건물을 미리 넘고,
     const spec = craft[kind], floor = heightMemory((x, z) => Math.max(spec.least, roof(x, z) + spec.clear)), flight = makeFlight(spec), a = n * .52;
     const from = { x: 0, y: 12, z: 0, fx: Math.cos(a), fz: Math.sin(a) }, heightAt = (range, top) => 12 + range * (top ? .5 : .25), reachAt = range => range * .6 + 140;
     let turn = 0;
-    while (!launchAcross(flight, turn++, from, heightAt, reachAt, floor, 118)) assert.ok(turn < 20, '띄우지 못했다');
+    while (!launchAcross(flight, turn++, from, heightAt, reachAt, floor, 118)) assert.ok(turn < 24, '띄우지 못했다');
     for (let i = 0; i < 60 * 400 && flight.phase !== 'leave'; i++) {
       if (i % 30 === 0) { from.fx = Math.cos(a + i / 3600); from.fz = Math.sin(a + i / 3600); flight.goalY = Math.max(aimAgain(flight, from, reachAt, floor, 118), heightAt(flight.range, false)); }
       flight.step(1 / 60 + 1e-9);
@@ -289,11 +334,101 @@ test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 
   sky.dispose();
   assert.equal(scene.children.length, 0);
   // 비행선 판(2.6:1)에는 3:1 그림을 자르지 않고 넣고 남는 위아래는 가장자리 색이 채운다.
-  const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
-  airshipSkin(null).paint.onBeforeCompile(shader);
-  assert.ok(shader.uniforms.adFit.value.x === 1 && Math.abs(shader.uniforms.adFit.value.y - formats.banner / 2.6) < 1e-9);
-  assert.match(shader.vertexShader, /vArt = \(uv - \.5\) \* adFit/u);
-  for (const line of [/adPicture\(vArt, adNumber\)/u, /totalEmissiveRadiance \*= adArt/u, /directDiffuse \*= mix\(0\.2, 1\., 0\.\)/u]) assert.match(shader.fragmentShader, line);
+  const { face, paint, number } = airshipSkin(null), shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  paint.onBeforeCompile(shader);
+  const [fx, ax, fy, ay] = face.attributes.aFit.array, tall = formats.banner / 2.6;
+  assert.ok(fx === 1 && ax === 0 && Math.abs(fy - tall) < 1e-6 && Math.abs(ay - (.5 - .5 * tall)) < 1e-6);
+  assert.deepEqual([shader.uniforms.adForm.value, shader.uniforms.adGlow.value.x, paint.roughness], [forms.flat, .25, .7]);
+  number.value = 3; assert.equal(shader.uniforms.adNumber.value, 3);
+});
+
+test('하늘 광고의 투영: 전투와 일반모드 카메라에서 광고가 실제로 화면에 들고, 안전 높이가 화면 밖인 각도에서는 띄우지 않는다', async t => {
+  const saved = { fetch: globalThis.fetch, document: globalThis.document };
+  t.after(() => Object.assign(globalThis, saved));
+  const file = readFileSync(new URL('../public/ads/sky-models.bin', import.meta.url));
+  globalThis.fetch = async () => new Response(file);
+  globalThis.document = { visibilityState: 'visible', hasFocus: () => true };
+  const { prepareSkyAds } = await import('./ads/sky.js');
+  let answer;
+  const measured = [], log = { entries: measured, record: entry => measured.push(entry) }, id = { measure: () => new Promise(resolve => { answer = resolve; }) };
+  // 땅은 0m, 지붕은 모두 30m다.
+  const sky = await prepareSkyAds({ renderer: { ...cardRenderer(), capabilities: { getMaxAnisotropy: () => 8 } }, scene: new THREE.Scene(), base: '/', sheets: null, id, log, world: { film: { picture: { height: 663 } }, roadAt: () => 0, topAt: () => 30 } });
+  const target = new THREE.Vector3(0, 2, 0), point = new THREE.Vector3();
+  const eye = (fov, distance, pitch) => {
+    const camera = new THREE.PerspectiveCamera(fov, 1440 / 663, .5, 9500);
+    orbit(camera.position, target, .4, pitch, distance, () => 0);
+    camera.lookAt(target); camera.updateMatrixWorld();
+    return camera;
+  };
+  let now = 1000;
+  /** `seconds` 동안 날리고 광고의 가운데가 화면 안에 든 매체를 모은다. */
+  function fly(camera, seconds) {
+    const seen = new Set();
+    for (let i = 0; i < seconds * 30; i++, now += 1000 / 30) {
+      sky.update(now, camera);
+      const { flying } = sky;
+      if (!flying) continue;
+      assert.ok(flying.at[1] >= 60 - 1e-3, `${flying.kind} ${flying.at}`);
+      point.fromArray(flying.at);
+      if (flying.kind !== 'airship') point.y -= tow.line * sagOf(craft[flying.kind]);
+      point.project(camera);
+      if (Math.abs(point.x) < 1 && Math.abs(point.y) < 1 && Math.abs(point.z) < 1) seen.add(flying.kind);
+    }
+    return [...seen].sort();
+  }
+  const all = ['airship', 'duster', 'transport'];
+  // 전투(세로 시야각 44°)는 눕힌 각도와 가장 멀리 물러난 기본 각도에서, 일반모드(47°)는 골목 구도에서 모두 보인다.
+  for (const [fov, distance, pitch] of [[44, 34, .06], [44, 34, .12], [44, 34, .2], [44, 185, .12], [44, 185, .36], [47, 34, .2]]) {
+    sky.hide();
+    assert.deepEqual(fly(eye(fov, distance, pitch), 600), all, `${fov}° ${distance}m ${pitch}`);
+  }
+  // 전투의 첫 각도(34m, 0.36)에서는 띄우지 않고, 카메라를 눕히면 몇 초 안에 띄운다.
+  sky.hide();
+  fly(eye(44, 34, .36), 30);
+  assert.equal(sky.flying, null);
+  const low = eye(44, 34, .12);
+  fly(low, 5);
+  assert.ok(sky.flying);
+  // 판정을 읽는 사이 매체를 거두면 늦게 온 답을 다음 매체에 세지 않는다.
+  sky.measure(now, low, {});
+  sky.hide();
+  fly(low, 5);
+  answer([{ screenShare: .5, creativeShare: 1, angleDegrees: 0 }]);
+  await null; await null;
+  assert.equal(sky.flying.share, 0);
+  assert.equal(measured.length, 0);
+  sky.dispose();
+});
+
+test('자리 자료가 없는 도시: 서울 자리 파일을 받지 않고 달리는 트럭의 광고만 그린다', async t => {
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('자리 파일을 받았다'); });
+  const scene = new THREE.Scene(), map = new THREE.Group(), tile = new THREE.Group(), traffic = new THREE.Group(), cars = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 6);
+  scene.add(map.add(tile.add(traffic.add(cars)))); traffic.userData.moving = true; cars.name = truckName;
+  for (let i = 0; i < 6; i++) cars.setMatrixAt(i, new THREE.Matrix4().makeRotationY(i).setPosition(i * 8, 1, -40));
+  Object.assign(cars.userData, { tile: [0, 0], places: cars.instanceMatrix.array, ads: adStages(6) }); scene.updateMatrixWorld();
+  const ground = await prepareGroundAds({ renderer: {}, scene, base: '/', world: { frame: { middle: () => [0, 0] }, subjectsAt: () => ({ offset: [0, 0], subjects: [] }) }, sheets: null, places: false, id: { measure: async () => [] }, log: { entries: [] } });
+  const camera = new THREE.PerspectiveCamera(47, 1440 / 663, .8, 9500);
+  camera.position.set(10, 6, 0); camera.lookAt(10, 1, -40); camera.updateMatrixWorld();
+  ground.update(1000, camera);
+  assert.equal(ground.sites, 0);
+  assert.equal(ground.drawn.panels, 0);
+  assert.equal(ground.drawn.trucks, 2);
+  ground.changeMode(); ground.update(2000, camera);
+  assert.equal(ground.drawn.trucks, 2);
+  // 첫 화면의 비행에서는 광고 묶음을 모두 숨기고, 지도로 돌아온 첫 그림에서 다시 보인다.
+  const shown = () => ['Ground ads', 'Ad traffic'].map(name => scene.getObjectByName(name).visible);
+  ground.rest();
+  assert.deepEqual(shown(), [false, false]);
+  ground.update(3000, camera);
+  assert.deepEqual(shown(), [true, true]);
+  assert.equal(ground.drawn.trucks, 2);
+  ground.dispose();
+});
+
+test('첫 화면의 비행이 시작되면 광고를 거둔 뒤에 첫 그림을 그린다', () => {
+  const enter = readFileSync(new URL('./world-real/map/flight-entry.js', import.meta.url), 'utf8').match(/async enter\(\) \{[\s\S]*?\n    \},/)[0];
+  assert.ok(enter.indexOf('boards.rest();') > 0 && enter.indexOf('boards.rest();') < enter.indexOf('await firstPicture('));
+  assert.match(readFileSync(new URL('./world-real/map.js', import.meta.url), 'utf8'), /flightEntry\(\{[^}]*\bboards\b/);
 });
 
 test('노출: 기준을 2초 연속 채우면 한 건, 놓치면 처음부터, 토큰 하나에 한 건', () => {
@@ -453,13 +588,12 @@ test('지상 광고판 그리기: 종류마다 몸체 묶음 하나, 가장 붐�
   const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
   panelMaterial(null).onBeforeCompile(shader);
   assert.match(shader.vertexShader, /vArt = vec3/u);
-  for (const line of [/adPicture\(vArt\.xy, vArt\.z\)/u, /textureGrad\(adSheets/u, /roughnessFactor = mix/u, /totalEmissiveRadiance \*= adArt/u, /directDiffuse \*= mix\(0\.2, 1\., vLamp\.z \* vLamp\.y\)/u]) assert.match(shader.fragmentShader, line);
-  // 천의 재질은 같은 자리에 꼭짓점 계산을 더하고, 뒷면에서 그림의 좌우를 바꾼다. 셰이더가 달라 이름도 다르다.
+  for (const line of [/adPicture\(vec2\(gl_FrontFacing \? vArt\.x : vTurn - vArt\.x, vArt\.y\), vArt\.z\)/u, /textureGrad\(adSheets/u, /roughnessFactor = mix/u, /totalEmissiveRadiance \*= adArt/u, /directDiffuse \*= mix\(0\.2, 1\., vLamp\.z \* vLamp\.y\)/u]) assert.match(shader.fragmentShader, line);
+  // 천의 재질은 같은 셰이더에서 꼭짓점을 휘는 길로 간다. 뒷면에서는 그림의 좌우를 바꾼다.
   const cloth = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader }, fabric = panelMaterial(null, true);
   fabric.onBeforeCompile(cloth);
-  for (const text of [hanging.normal, hanging.begin, 'attribute vec3 aBed0', 'vTurn = aFit.x + 2. * aFit.y']) assert.ok(cloth.vertexShader.includes(text), text);
-  assert.match(cloth.fragmentShader, /gl_FrontFacing \? vArt\.x : vTurn - vArt\.x/u);
-  assert.notEqual(fabric.customProgramCacheKey(), panelMaterial(null).customProgramCacheKey());
+  for (const text of ['adHere.z += hangHere', 'attribute vec3 aBed0', 'vTurn = aFit.x + 2. * aFit.y']) assert.ok(cloth.vertexShader.includes(text), text);
+  assert.deepEqual([shader.uniforms.adForm.value, cloth.uniforms.adForm.value], [forms.flat, forms.hung]);
   assert.equal(fabric.side, THREE.DoubleSide);
   // 꼭짓점 셰이더가 쓰는 자리마다의 값이 WebGL 최소 한도(16) 안이다: 위치·법선·그림 좌표, 인스턴스 행렬 4, 천 4, 그림 2, 옅어짐 1.
   assert.equal(clothGeometry().index.count / 3, 384);

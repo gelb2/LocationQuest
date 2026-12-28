@@ -32,6 +32,12 @@ cargo fetch --locked --manifest-path src-tauri/Cargo.toml
 
 ## 차례
 
+아이콘을 누르거나 `--scene=open`으로 켜면 첫 화면에서 기다린다. 검증판에서 두 판 비교, 부하 시험, 항목별 측정을 시작하면 측정 대본이 첫 화면의 **아르고스 투입**을 누른다. 작전 화면에서 출발한 뒤 지정한 시각과 위치를 확인하고 기록을 시작한다.
+
+묶음의 `--files`에는 첫 화면부터 들어가며 기록한 파일 목록을 한 벌 이상 넣는다. `verification/cheat/stress.mjs`가 남긴 `files.json`에서 `/` 또는 `/game-map/home.html`을 찾으면 된다. 투입 주소에서 시작한 기록에는 첫 비행에 필요한 조각이 빠진다.
+
+`pair.mjs`와 `round.mjs`에서 투입 주소로 바로 열리던 구판을 견줄 때만 `--before=구판이름`을 붙인다. 구판이 여럿이면 쉼표로 잇는다. 두 판의 전투가 시작되는 시점이 다르므로 적의 이동까지 대조할 때는 두 판 모두 같은 경로로 투입한다.
+
 ```sh
 # 1. 시험판에 넣을 빌드 두 벌을 묶는다. --files 는 앞서 잰 판이 부른 파일 목록(android/tools/stress-phone.mjs 나 verification/cheat/stress.mjs 가 남긴 *files.json)이다. 한강 회차를 돌릴 묶음에는 stress.mjs --at=37.5284,126.9329 의 목록도 쉼표로 이어 준다.
 node ios/scripts/pack.mjs --builds=y70=빌드폴더,h5=빌드폴더 --files=목록.json --around=1
