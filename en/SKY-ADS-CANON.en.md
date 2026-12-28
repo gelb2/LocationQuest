@@ -69,7 +69,7 @@ The [cloth calculation](../game-map/src/ads/cloth.js) runs in the vertex shader.
 
 ## Ad Trucks
 
-[Ad trucks](../game-map/src/ads/trucks.js) put an LED box (3.0×1.6m with a 2.92×1.46m screen on each side) on the bed of one in three trucks that drive on the map. They read the vehicle positions set by the traffic and battle driving calculations, so they follow the same signals and queues, and the box disappears when the truck is destroyed. Up to 24 trucks in the picture are drawn, and a vehicle that is not drawn because it is outside the picture or behind buildings carries no ad either. When the screen is smaller than 19 pixels (beyond 126m in battle on an iPhone) it becomes one box, and it ends at 6 pixels ([how they are chosen](#ground-billboard-models)). They do not count impressions.
+[Ad trucks](../game-map/src/ads/trucks.js) put an LED box (3.0×1.6m with a 2.92×1.46m screen on each side) on the bed of one in three trucks that drive on the map. They read the vehicle positions set by the traffic and battle driving calculations, so they follow the same signals and queues, and the box disappears when the truck is destroyed. Up to 24 trucks in the picture are drawn, and a vehicle that is not drawn because it is outside the picture or behind buildings carries no ad either. When the screen is smaller than 19 pixels (beyond 126m in battle on an iPhone) it becomes one box, and it ends at 6 pixels ([how they are chosen](#ground-billboard-models)). Like other moving cars, they are not in the [sun's shadow map](design/RENDERING-STRATEGY-CANON.en.md#shadows). They do not count impressions.
 
 ## City buses
 
@@ -203,7 +203,7 @@ User concept (2026-12-24): tank shells hit and destroy ads, and when a building 
 | Hits | A shell hits when the line it traveled in one step crosses an ad face. The same applies to shells from the tank, its escorts, and enemies. |
 | Where a shell stops | Shells explode at rooftop, pole, column, media pole, and projecting panels and at balloons. Wall screens, wall banners, and roof and plaza floors take damage and the shell continues to the building or the ground. Shelter ads take damage and the shell passes through. |
 | Strength | The building damage of one main gun shell (155). Each shell reduces it by the damage it does to buildings. |
-| Breaking | With a flash, the darkened panel and its body tip forward, fall, and disappear on reaching the ground. The pieces of a screen that wraps several walls and the two faces of a two-sided panel fall together. Up to 32 pieces move at once. |
+| Breaking | With a flash, the darkened panel and its body tip forward, fall, and disappear on reaching the ground. At that moment, and when the ad is hung again, [the shadow in that place](design/RENDERING-STRATEGY-CANON.en.md#shadows) is redrawn. The pieces of a screen that wraps several walls and the two faces of a two-sided panel fall together. Up to 32 pieces move at once. |
 | Left log | `> BILLBOARD 12×7m -> [BURNED_OUT]` in Korean, English, Japanese, and German. Shelter ads and panels that fall with a building are not logged. |
 | Moving the ad | Move the image and the impression number of a broken panel to the nearest intact panel within 320m. Skip panels in view of the camera and panels already holding another panel's ad. Shelter ads move to shelters. The moved ad starts a new impression count. |
 | Rehanging | After 60 seconds, once the tank is more than 80m away and the site is out of view, the panel returns to its original place along with its ad. |

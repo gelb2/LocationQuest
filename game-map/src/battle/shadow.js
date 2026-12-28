@@ -156,6 +156,8 @@ export function unitShadows(renderer, sun, units, eye) {
     due: now => patches.due(now),
     /** 서 있는 그림자를 다시 그린 횟수. 지도 전체와 네모를 함께 센다. */
     get turns() { return patches.turns; },
+    /** 상자의 그림자가 `since` 번째로 다시 그린 뒤에 지도에서 지워졌을 수 있는가. */
+    lost: (box, since) => patches.lost(box, since),
     /** 전투 물체가 움직였다. 다음 그림에서 그림자를 다시 얹는다. */
     moved() { stale = true; },
     dispose() { shadowMap.render = draw; still.dispose(); for (const { material } of passes) material.dispose(); },
