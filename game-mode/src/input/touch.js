@@ -6,6 +6,7 @@ import { audio } from '../audio/index.js';
 import { keys, setMainAutoAim } from '../ui/panel.js';
 import { fireSalvo, fireTurretMissilePod } from '../weapons/guns.js';
 import { fireSecondaryWeapons } from '../enemies/combat.js';
+import { driveKeys } from './drive-keys.js';
 import { inputMode } from './mode.js';
 import { boxOf, screenWidth } from '../landscape.js';
 import { touchPad } from '../../../game-map/src/battle/touch-pad.js';
@@ -37,9 +38,11 @@ let radius = 56;                 // 스틱 반지름(px)
 const DEAD = 0.38;                 // 이 비율을 넘으면 그 방향 키가 눌린 것으로 본다
 let stickId = null, cx = 0, cy = 0;
 
+const drive = driveKeys(keys);
+/** 스틱이 누른 방향만 바꾼다. 외장 키보드로 누른 방향은 남는다. */
 function setKeys(vx, vy) {
-  const fwd = vy < -DEAD, back = vy > DEAD, left = vx < -DEAD, right = vx > DEAD;
-  keys.w = fwd; keys.s = back; keys.a = left; keys.d = right;
+  drive.set('w', 'stick', vy < -DEAD); drive.set('s', 'stick', vy > DEAD);
+  drive.set('a', 'stick', vx < -DEAD); drive.set('d', 'stick', vx > DEAD);
 }
 function driveStarted() {
   audio.ensureDriveAudio();
@@ -53,7 +56,7 @@ function stickMove(e) {
   setKeys(dx / radius, dy / radius);
 }
 function stickEnd() {
-  stickId = null; keys.w = keys.s = keys.a = keys.d = false;
+  stickId = null; setKeys(0, 0);
   base.classList.remove('on'); knob.style.transform = '';
 }
 zone.addEventListener('pointerdown', e => {

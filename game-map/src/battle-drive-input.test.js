@@ -3,17 +3,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
+import { driveKeys } from '../../game-mode/src/input/drive-keys.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
-/** keyboard.js 를 가져오기 없이 읽어 가짜 창에 붙인다. */
+/** keyboard.js 를 가져오기 없이 읽어 가짜 창에 붙인다. 앱의 외장 키는 battle-hardware-keys.test.js 가 본다. */
 function keyboard() {
   const keys = { w: false, s: false, a: false, d: false }, on = {};
   const source = read('../../game-mode/src/input/keyboard.js').replace(/^import .*$/gm, '');
-  new Function('window', 'document', 'keys', 'audio', 'late', source)(
+  new Function('window', 'document', 'keys', 'audio', 'late', 'driveKeys', 'hardwareKeys', source)(
     { addEventListener: (type, run) => { on[type] = run; } },
     { body: { matches: () => true, hasAttribute: name => name === 'data-battle' }, querySelector: () => null, getElementById: () => null },
-    keys, { ensureDriveAudio() {} }, {});
+    keys, { ensureDriveAudio() {} }, {}, driveKeys, () => {});
   const send = (type, code, extra = {}) => on[type]({ code, key: code, target: {}, preventDefault() {}, ...extra });
   return { keys, send, blur: () => on.blur() };
 }
@@ -35,6 +36,44 @@ test('창을 벗어나면 누른 키를 모두 놓고 돌아와 다시 누르면
   assert.equal(keys.w, false);
   send('keydown', 'KeyW');
   assert.equal(keys.w, true);
+});
+
+test('W 와 ↑ 를 함께 누르다 하나를 떼도 나머지로 계속 간다', () => {
+  const { keys, send } = keyboard();
+  send('keydown', 'KeyW'); send('keydown', 'ArrowUp');
+  send('keyup', 'KeyW');
+  assert.equal(keys.w, true);
+  send('keyup', 'ArrowUp');
+  assert.equal(keys.w, false);
+});
+
+test('전투를 나갔다 오면 쥐고 있던 키의 되풀이로 나가지 않고 다시 눌러야 나간다', () => {
+  const { keys, send } = keyboard();
+  send('keydown', 'KeyW');
+  for (const way in keys) keys[way] = false; // battle/index.js 의 dispose 가 하는 일
+  send('keydown', 'KeyW', { repeat: true });
+  assert.equal(keys.w, false);
+  send('keydown', 'ArrowUp'); send('keyup', 'ArrowUp');
+  assert.equal(keys.w, false, '나가기 전의 W 가 남았다');
+  send('keyup', 'KeyW'); send('keydown', 'KeyW');
+  assert.equal(keys.w, true);
+});
+
+test('조종 원판을 놓아도 외장 키보드로 누른 방향은 남고, 키를 떼도 원판의 방향은 남는다', () => {
+  const { keys, send } = keyboard(), source = read('../../game-mode/src/input/touch.js');
+  const steer = source.slice(source.indexOf('function setKeys('), source.indexOf('function driveStarted('));
+  const end = source.slice(source.indexOf('function stickEnd('), source.indexOf("zone.addEventListener('pointerdown'"));
+  const stick = new Function('drive', 'base', 'knob', `const DEAD = 0.38; let stickId = 1; ${steer} ${end} return { setKeys, stickEnd };`)(
+    driveKeys(keys), { classList: { remove() {} } }, { style: {} });
+  send('keydown', 'KeyW');
+  stick.setKeys(1, -1);
+  assert.deepEqual(keys, { w: true, s: false, a: false, d: true });
+  stick.stickEnd();
+  assert.deepEqual(keys, { w: true, s: false, a: false, d: false });
+  stick.setKeys(0, -1); send('keyup', 'KeyW');
+  assert.equal(keys.w, true);
+  stick.stickEnd();
+  assert.equal(keys.w, false);
 });
 
 test('음악 플레이어에 초점이 남아도 W·A·S·D 는 게임으로 간다', () => {

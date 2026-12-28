@@ -12,7 +12,7 @@
 | 자리 | 하는 일 |
 | --- | --- |
 | [host](host) | 아이폰에만 있는 러스트. 화면 설정(`screen`), 웹 화면이 꺼진 뒤 되살리기(`revive`), 시험판의 재는 기능(`validation`), 게임보다 먼저 도는 글(`start.js`) |
-| [native](native) | XcodeGen 설정, 시작 파일, 아이콘, Swift 꾸러미의 커밋(`Package.resolved`). Xcode 프로젝트는 구울 때 `.local-data/ios`에 생기고 커밋하지 않는다 |
+| [native](native) | XcodeGen 설정, 시작 파일, 트랙패드(`Trackpad.mm`)와 외장 키보드(`Keyboard.mm`)의 입력, 아이콘, Swift 꾸러미의 커밋(`Package.resolved`). Xcode 프로젝트는 구울 때 `.local-data/ios`에 생기고 커밋하지 않는다 |
 | [scripts](scripts) | 묶기(`pack`), 굽기(`build`, 러스트는 `rust`와 `borrow`, Xcode의 명령은 `xcode`), 깔고 돌리기(`device`, 맥에서는 `mac`), 번갈아 재기(`pair`)와 메모리(`memory`), Instruments 기록(`trace`), 시뮬레이터 회차와 판정(`round`, 기록 읽기는 `scaled`) |
 | [tests](tests) | 대본과 러스트의 시험. `npm test`에 들어 있다 |
 
@@ -128,6 +128,15 @@ node ios/scripts/round.mjs mac --build=판
 | `init`이 러스트 타깃과 xcodegen, libimobiledevice, cocoapods를 스스로 깐다. 이 앱은 뒤의 둘을 쓰지 않는다 | CLI [ios/project.rs 44~64줄](https://github.com/tauri-apps/tauri/blob/tauri-cli-v2.12.4/crates/tauri-cli/src/mobile/ios/project.rs#L44-L64), cargo-mobile2 [deps/mod.rs 25~29줄](https://github.com/tauri-apps/cargo-mobile2/blob/cargo-mobile2-v0.22.5/src/apple/deps/mod.rs#L25-L29) |
 
 타우리의 Swift 코드가 받을 꾸러미의 커밋은 굽는 동안만 `~/.cargo/registry/src`의 타우리 폴더에 놓는다. 다른 저장소의 타우리 앱도 쓰는 자리라 [borrow.mjs](scripts/borrow.mjs)가 끝나면 원래대로 돌려놓는다. 실패하거나 끊겨도 돌려놓고, 강제로 꺼졌으면 다음에 구울 때 먼저 돌려놓는다.
+
+## 외장 키보드
+
+[Keyboard.mm](native/Keyboard.mm)이 애플의 GameController에서 외장 키보드의 누름과 뗌을 받아 페이지에 `lq:key` 사건으로 알린다. 웹 화면이 키를 받지 못하는 동안에도 게임이 키를 듣게 하려는 것이다. 웹 화면이 같은 키를 함께 알리면 [웹의 입력 코드](../game-mode/src/input/hardware-keys.js)가 하나만 쓴다. [주행 입력 정본](../design/BATTLE-CANON.md#주행-입력과-길-막힘)
+
+- 보내는 키는 W·A·S·D, Q, R, H, 방향키, Space, Tab, Esc, Enter, 1~4, Shift다. 다른 키와 적은 글자는 보내지 않는다. 키마다 할 일은 앱이 모른다.
+- Cmd, Ctrl, Alt를 누른 동안의 누름은 보내지 않는다. 뗌은 늘 보낸다.
+- 키보드가 떨어지거나, 앱이 앞에서 물러나거나, 웹 화면이 바뀌면 취소를 보낸다. 페이지는 누른 키를 모두 놓는다. 다시 이으면 이어서 받는다.
+- 앱이 알린 키만으로는 Tab으로 단추 사이의 초점을 옮기거나 방향키로 음량 막대를 움직이지 못한다. 그 둘은 웹 화면이 키를 받을 때 된다. Enter와 Space로 초점이 있는 단추를 누르는 것과 Esc로 창을 닫는 것은 된다.
 
 ## 되살리기
 

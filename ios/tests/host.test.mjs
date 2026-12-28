@@ -30,3 +30,17 @@ test('웹 화면의 스크롤을 끈 앱은 트랙패드와 마우스의 휠을 
   assert.match(read('native/project.yml'), /native\/Trackpad\.mm/);
   for (const kind of ['UIScrollTypeMaskAll', 'UIEventTypeScroll', 'UIEventTypeTransform']) assert.ok(native.includes(kind), kind);
 });
+
+test('앱은 외장 키보드의 정해 둔 키와 누름·뗌·취소만 페이지에 넘긴다', () => {
+  const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+  const native = read('../native/Keyboard.mm'), project = read('../native/project.yml'), web = read('../../game-mode/src/input/hardware-keys.js');
+  assert.match(read('../host/screen.rs'), /class\(c"LQKeyboard"\), attach: page/);
+  assert.match(project, /native\/Keyboard\.mm\n\s+compilerFlags: \[-fobjc-arc\]/);
+  assert.match(project, /sdk: GameController\.framework/);
+  for (const kind of ['GCKeyboardDidConnectNotification', 'GCKeyboardDidDisconnectNotification', 'UIApplicationWillResignActiveNotification', '__weak WKWebView', '{cancel:true}']) assert.ok(native.includes(kind), kind);
+  // 앱이 보내는 이름과 웹이 받는 이름이 같다.
+  const sent = [...native.matchAll(/@\(GCKeyCode\w+\): @"(\w+)"/g)].map(([, code]) => code).sort();
+  const heard = [...web.match(/const names = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): '/g)].map(([, code]) => code).sort();
+  assert.ok(sent.length > 0);
+  assert.deepEqual(sent, heard);
+});
