@@ -156,6 +156,22 @@ function clockStep(timings, step, spent) {
   if (spent > kept[1]) { kept[1] = spent; kept[2] = step.turn; kept[3] = step.tile.id; }
 }
 
+/** 건물 재질에 전투의 처리를 붙이고 받은 마감을 넘긴다. 전투가 없으면 마감만 넘긴다.
+ * `cover` 는 전차를 가린 건물을 옅게 하는 일, `partsWall` 은 벽 모형의 재질이다. 다른 처리를 붙이거나 셰이더를 엮기 전에 부른다. */
+function buildingPaints(battle, mats, lifetime) {
+  // 전투가 층 묶음으로 떼어 내는 벽과 지붕(battle/piece-paints.js). 다른 처리를 붙이거나 엮기 전에 조각과 같은 글로 정한다.
+  const seats = battle && sharedSeats();
+  if (seats) { lifetime.defer(seats.dispose); seats.share([...mats.facades, ...mats.roofs, ...mats.roofTiles, mats.foundation, mats.hallRoof, mats.hallTimber]); }
+  const cover = battle && cameraOcclusion(mats.foundation, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
+  if (cover) lifetime.defer(cover.dispose);
+  // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
+  if (mats.finishes) useFinishes(mats.finishes);
+  // 벽 모형이 있는 건물은 드물어 첫 화면에 없을 때가 많다. 전투는 이 재질을 로딩 때 그려 둔다(battle/index.js rehearse).
+  const partsWall = battle && mats.finishes ? facadeLibrary().material : undefined;
+  if (partsWall) { seats.share([partsWall]); cover.prepare([partsWall]); }
+  return { cover, partsWall };
+}
+
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
 export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight, received, shelf = mapShelf(), lost }, { reflection, lifetime, signal, time, guest }) {
@@ -226,16 +242,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     seoulCity ? import('./viaduct-files.js') : undefined,
   ]);
   const settings = await settingLoad, battle = await guest;
-  // 전투가 층 묶음으로 떼어 내는 벽과 지붕(battle/piece-paints.js). 다른 처리를 붙이거나 엮기 전에 조각과 같은 글로 정한다.
-  const seats = battle && sharedSeats();
-  if (seats) { lifetime.defer(seats.dispose); seats.share([...mats.facades, ...mats.roofs, ...mats.roofTiles, mats.foundation, mats.hallRoof, mats.hallTimber]); }
-  const cover = battle && cameraOcclusion(mats.foundation, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
-  if (cover) lifetime.defer(cover.dispose);
-  // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
-  if (mats.finishes) useFinishes(mats.finishes);
-  // 벽 모형이 있는 건물은 드물어 첫 화면에 없을 때가 많다. 전투는 이 재질을 로딩 때 그려 둔다(battle/index.js rehearse).
-  const partsWall = battle && mats.finishes ? facadeLibrary().material : undefined;
-  if (partsWall) { seats.share([partsWall]); cover.prepare([partsWall]); }
+  const { cover, partsWall } = buildingPaints(battle, mats, lifetime);
   resources.useMaterials(Object.values(mats).filter(value => value?.isMaterial || Array.isArray(value)));
   // Bare earth of building sites, empty lots and the ground over a tunnel, shared by every tile.
   const earth = earthMaterial(mats.groundOptions);
