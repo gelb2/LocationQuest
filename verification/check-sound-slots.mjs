@@ -19,12 +19,12 @@ const guns = {
   '중기관총': { reload: .16, call: ['playHmgShot'] }, '유탄발사기': { reload: .55, call: ['playAGLShot'] },
   'C-RAM': { reload: .058, call: ['playCramFire'] }, '카쉬탄': { reload: .11, call: ['playKashtanFire'], missile: 2.4 },
   '화염방사기': { reload: .052, call: ['playFlameBurst'] }, 'LOSAT': { reload: 6, call: ['playNamed', 'LosatShot'], also: ['playNamed', 'EndcapDrop'] },
-  '6연장 로켓': { reload: .85, call: ['playNamed', 'MlrsShot'], ripple: 6 }, '30mm 쌍열 기관포': { reload: .24, call: ['playNamed', 'Autocannon30Shot'] },
+  '6연장 로켓': { reload: .85, call: ['playMissileLaunch'], ripple: 6 }, '30mm 쌍열 기관포': { reload: .24, call: ['playNamed', 'Autocannon30Shot'] },
   '120mm 박격포': { reload: 4.5, call: ['playNamed', 'Mortar120Shot'] }, '20mm 대공포': { reload: .075, call: ['playNamed', 'Flak20Shot'] },
 };
 const five = ['중기관총', '유탄발사기', 'C-RAM', '카쉬탄', '화염방사기'], later = ['LOSAT', '6연장 로켓', '30mm 쌍열 기관포', '120mm 박격포', '20mm 대공포'];
 /** 내 주포와 내 무기의 소리. 적의 소리보다 나중에 빠져야 한다. */
-const OWN = ['CannonBlast', 'MissileLaunch', 'HmgShot', 'AGLShot', 'FlameBurst', 'LosatShot', 'MlrsShot', 'Autocannon30Shot', 'Mortar120Shot', 'Flak20Shot',
+const OWN = ['CannonBlast', 'MissileLaunch', 'HmgShot', 'AGLShot', 'FlameBurst', 'LosatShot', 'Autocannon30Shot', 'Mortar120Shot', 'Flak20Shot',
   'CramFire_start', 'CramFire_loop', 'CramFire_end', 'KashtanFire_start', 'KashtanFire_loop', 'KashtanFire_end'];
 
 /** 한 무기가 `seconds` 동안 내는 호출을 [초, 함수, 인자…]로 적는다. */
@@ -62,11 +62,14 @@ function shoot({ reload, call, also, missile, ripple, salvo, pod }, seconds) {
 function battle(names, seed) {
   let state = seed * 2654435761 >>> 0;
   const random = () => (state = Math.imul(state ^ state >>> 15, 2246822519) + 0x9e3779b9 >>> 0) / 2 ** 32;
-  const at = { x: 0, y: 2, z: 0 }, events = names.flatMap(name => shoot(guns[name], BATTLE)), later = [];
-  for (const [time, call] of events) {
+  const at = { x: 0, y: 2, z: 0 }, events = [], later = [];
+  for (const name of names) for (const event of shoot(guns[name], BATTLE)) {
+    const [time, call] = event;
+    events.push(event);
     if (call === 'playCannonBlast') later.push([time + .8, 'playImpactExplosion', 1]);
     if (call === 'playAGLShot') later.push([time + .7, 'playImpactExplosion', .42]);
-    if (call === 'playMissileLaunch') later.push([time + .9, 'playImpactExplosion', .55]);
+    // 발사음만 공유한다. 로켓에 주포탑의 착탄음을 하나 더 얹지 않는다.
+    if (call === 'playMissileLaunch' && name !== '6연장 로켓') later.push([time + .9, 'playImpactExplosion', .55]);
     if (call === 'playHmgShot') later.push([time + .3, 'playBulletHit', random() < .5 ? 'metal' : 'concrete', at]);
   }
   for (let escort = 0; escort < 4; escort++) {
