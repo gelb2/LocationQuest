@@ -721,6 +721,53 @@ export function spanSender(renderer, within, region) {
     };
     mesh.onAfterRender = after;
   }
+  const sight = new THREE.Frustum();
+  /** 바닥판 여러 장을 구운 메시(battle/ruin-mounts.js). 판마다 제 공으로 화면 밖, 끝, 가림, 원, 거울을 차례로 거르고 이끄는 기둥의 거리로 단계를 고른다. 같은 단계의 판은 명령 하나로 나가고, 다르면 단계마다 따로 나간다. */
+  function layered(mesh, far) {
+    if (Object.hasOwn(mesh, 'onBeforeRender') || Object.hasOwn(mesh, 'onAfterRender')) return;
+    const { geometry } = mesh, { slabs } = geometry.userData, { heights, corners } = slabs, state = { count: heights.length }, bytes = geometry.index.array.BYTES_PER_ELEMENT;
+    stateOf(state);
+    mesh.onBeforeRender = (_, scene, camera) => {
+      const many = geometry.drawRange.count / corners;
+      // 셰이더를 준비하는 그림은 삼각형 하나만 그린다. 판의 수로 나누어떨어지는 구간만 고른다.
+      if (!Number.isInteger(many)) return;
+      const found = stagesOf(mesh.material), flat = !camera.isPerspectiveCamera, ringed = mesh.userData.ringed && ringOn(camera), { elements: eye } = camera.matrixWorld, { lead } = mesh.userData;
+      sight.setFromProjectionMatrix(around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
+      for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
+      ball.copy(lead.geometry.boundingSphere).applyMatrix4(lead.matrixWorld);
+      const metres = Math.max(0, Math.hypot(ball.center.x - eye[12], ball.center.y - eye[13], ball.center.z - eye[14]) - ball.radius), scale = flat || !found ? 1 : pixelScale(camera, target());
+      for (let i = 0; i < many; i++) {
+        ball.center.set(0, heights[i], 0); ball.radius = slabs.radius;
+        const { center: { x, y, z }, radius } = ball.applyMatrix4(mesh.matrixWorld);
+        if (!sight.intersectsSphere(ball)) continue;
+        reached[0] = x - radius; reached[1] = z - radius; reached[2] = x + radius; reached[3] = z + radius;
+        if (within && !far && !within(reached)) continue;
+        let at = 0;
+        if (!flat) {
+          if (coveredByBuildings(camera, x - radius, y - radius, z - radius, x + radius, y + radius, z + radius)) continue;
+          const where = ringed ? ringSide(reached[0], reached[1], reached[2], reached[3]) : 0;
+          if (where === 2) continue;
+          // 거울과 단계는 낱장일 때처럼 키우기 전 상자의 길이 1m로 잰다.
+          if (!where && camera.userData.mirror && unmirrored(camera, found?.kind === 'landmark', x - radius, y + radius - 1, z - radius, x + radius, y + radius, z + radius)) continue;
+          at = where ? rim : found ? stageAt(state, ruleOf(found.kind), i, metres, camera, scale, 1) : 0;
+        }
+        put(lists[at], i * corners, corners);
+      }
+      let only = -1, kinds = 0;
+      for (let at = 0; at < lists.length; at++) {
+        const { starts, drawn } = lists[at];
+        if (!drawn) continue;
+        for (let i = 0; i < drawn; i++) starts[i] *= bytes;
+        only = at; kinds++;
+      }
+      if (!kinds) { now = hidden; return; }
+      if (lists[1].drawn || lists[2].drawn) { set = found; set.refresh(stageFrame()); cut = !camera.userData.mirror && set.fades(mesh.material); }
+      if (lists[rim].drawn) edge = edgeOf(mesh.material, stageFrame());
+      now = lists[kinds === 1 ? only : 0];
+      alone = kinds > 1 ? 0 : only === rim ? -1 : only;
+    };
+    mesh.onAfterRender = after;
+  }
   /** 칸으로 나누지 않은 메시의 단계를 정한다. `metres` 는 눈에서 가장 가까운 곳까지다. */
   function standAlone({ geometry, material }, state, found, metres, camera) {
     const { min, max } = geometry.boundingBox ?? boxOf(geometry);
@@ -773,7 +820,8 @@ export function spanSender(renderer, within, region) {
     /** `far` 는 그리는 끝 밖에서도 보이는 것(먼 땅, 먼 명소)이다. */
     attach(root, far = false) {
       root.traverse(mesh => {
-        const spans = mesh.geometry?.userData.spans;
+        const { spans, slabs } = mesh.geometry?.userData ?? {};
+        if (slabs) { layered(mesh, far); return; }
         if (!spans) { shorten(mesh, far); return; }
         spans.indexBytes ??= mesh.geometry.index.array.BYTES_PER_ELEMENT;
         widen(spans.start.length * (spans.turns ? turned * bands.length : 1));
