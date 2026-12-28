@@ -97,7 +97,6 @@ async function session(kind, seed, each, course) {
     if (url.startsWith('/game-map/assets/')) return answer(url, seed === 3 ? 404 : 200); // 셋째 판은 오프닝을 못 받아 앞의 로딩 막으로 투입한다.
     if (url.startsWith('/api/me/next')) return answer(steps[set.step] ?? {}, steps[set.step] ? 200 : 401);
     if (url === '/api/me/places') return answer({ places: seed % 2 ? [{ name: '숭례문', latitude: 37.5600, longitude: 126.9753 }, { name: '숭례문', latitude: 37.5601, longitude: 126.9753 }, { name: '바다', latitude: 30, longitude: 120 }] : [] });
-    if (url.endsWith('credits.json')) return seed === 2 ? answer(undefined, 404) : answer(['서울시 자료', 3, '한강 자료']);
     return answer({}, sight.released ? 404 : 200);
   };
   const tab = openTab(set.at, { server, reduced: set.reduced, framed: set.framed, saveData: set.saveData, geolocation: seed !== 3 });

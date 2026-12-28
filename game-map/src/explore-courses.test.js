@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { courses, factsOf, factsText, introOf, lineOf, placesOf, samplesOf, sourceText, stopName, titleOf } from './explore/courses/catalog.js';
+import { courses, factsOf, factsText, introOf, lineOf, placesOf, samplesOf, stopName, titleOf } from './explore/courses/catalog.js';
 import { makeBeat, makeSession } from './explore/courses/session.js';
 import { makeVisit } from './explore/courses/visit.js';
 import { placeName, say, speak } from './shared/copy/index.js';
@@ -64,10 +64,6 @@ test('만든 코스는 적은 외국어를 먼저 쓰고, 비운 언어는 한�
   const made = { id: 'own-abc123', title: '시험 코스', intro: '시험 소개', words: { en: { title: 'Test walk' } }, by: '', made: true, stops: [stops[0], stop] };
   assert.deepEqual([titleOf(made), introOf(made), stopName(stop), introOf({ intro: '' })], ['시험 코스', '시험 소개', '시험 자리', '']);
   assert.match(factsText(made), /^2곳 · /);
-  assert.equal(sourceText(made), '장소: 전국길관광정보표준데이터 · LocationQuest');
-  assert.equal(sourceText({ ...made, stops: [stop] }), '장소: LocationQuest');
-  assert.ok(sourceText({ ...courses[0], made: true }).endsWith(courses[0].date + ' · LocationQuest'));
-  assert.ok(!sourceText(courses[0]).includes('LocationQuest'));
   const [plain, named] = placesOf(made, (...at) => at);
   assert.deepEqual([plain.named, named.title, named.named()], [undefined, '시험 자리', '시험 자리']);
   try {

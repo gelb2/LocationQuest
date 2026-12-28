@@ -23,7 +23,8 @@
     <button class="boot-retry" type="button" data-say="다시 시도" hidden>다시 시도</button>
   </div>
   <h1 id="boot-title">LocationQuest</h1>
-  <p class="boot-description" data-say="공공 자료로 그린 서울과 경기도 광주시를 탐색하거나 ARGOS 전투에 들어갑니다.">공공 자료로 그린 서울과 경기도 광주시를 탐색하거나 ARGOS 전투에 들어갑니다.</p>
+  <p class="boot-description" data-say="서울과 경기도 광주시를 둘러보거나 아르고스 전투를 시작합니다.">서울과 경기도 광주시를 둘러보거나 아르고스 전투를 시작합니다.</p>
+  <button type="button" class="boot-settings" aria-haspopup="dialog" data-say="설정" disabled>설정</button>
   <nav class="boot-choices" aria-label="시작" data-say-label="시작" inert>
     <button type="button" data-entry="explore" data-say="둘러보기">둘러보기</button>
     <button type="button" data-entry="battle" data-say="아르고스 투입">아르고스 투입</button>

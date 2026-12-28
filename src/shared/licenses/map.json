@@ -1,0 +1,121 @@
+{
+  "data": [
+    {
+      "name": "광주시 공간정보(도로경계선, 교량, 하천구역, 자전거도로, 가로수, 건축물대장 등)",
+      "from": "경기도 광주시 · 공공데이터포털",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://www.data.go.kr/data/15120675/fileData.do"
+    },
+    {
+      "name": "광주시 도로경계선",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://www.data.go.kr/data/15121076/fileData.do",
+      "from": "경기도 광주시 · 공공데이터포털"
+    },
+    {
+      "name": "GIS건물통합정보",
+      "from": "국토교통부 · 브이월드",
+      "license": "CC BY(출처 표시)",
+      "url": "https://www.vworld.kr/dtmk/dtmk_ntads_s002.do?svcCde=NA&dsId=18"
+    },
+    {
+      "name": "전국 버스정류장 위치정보",
+      "from": "국토교통부 · 공공데이터포털",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://www.data.go.kr/data/15067528/fileData.do"
+    },
+    {
+      "name": "상가(상권)정보",
+      "from": "소상공인시장진흥공단 · 공공데이터포털",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://www.data.go.kr/data/15083033/fileData.do"
+    },
+    {
+      "name": "행정동 경계",
+      "from": "통계청 SGIS(공공누리 제1유형) · vuski/admdongkor",
+      "license": "CC BY 4.0",
+      "url": "https://github.com/vuski/admdongkor"
+    },
+    {
+      "name": "길, 물길, 건물 이름",
+      "from": "© OpenStreetMap 기여자",
+      "license": "ODbL 1.0",
+      "url": "https://www.openstreetmap.org/copyright"
+    },
+    {
+      "name": "주변 건물",
+      "from": "Overture Maps Foundation",
+      "license": "ODbL 1.0 · CC BY 4.0",
+      "url": "https://docs.overturemaps.org/attribution/"
+    },
+    {
+      "name": "토지 피복",
+      "from": "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+      "license": "CC BY 4.0",
+      "url": "https://esa-worldcover.org/en"
+    },
+    {
+      "name": "지형 높이",
+      "from": "Copernicus DEM GLO-30",
+      "license": "Copernicus DEM GLO-30 Public",
+      "url": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM"
+    }
+  ],
+  "copernicus": "Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.",
+  "events": [
+    {
+      "name": "서울시 문화행사 정보",
+      "from": "서울특별시 · 서울 열린데이터광장",
+      "license": "공공누리 제1유형",
+      "url": "https://data.seoul.go.kr/dataList/OA-15486/S/1/datasetView.do"
+    },
+    {
+      "name": "서울시 문화행사 공공서비스예약",
+      "from": "서울특별시 · 서울 열린데이터광장",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://data.seoul.go.kr/dataList/OA-2269/S/1/datasetView.do"
+    },
+    {
+      "name": "서울 관광명소",
+      "from": "서울관광재단 · 서울 열린데이터광장",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://data.seoul.go.kr/dataList/OA-21050/A/1/datasetView.do"
+    },
+    {
+      "name": "서울 자연관광",
+      "from": "서울관광재단 · 서울 열린데이터광장",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://data.seoul.go.kr/dataList/OA-21051/A/1/datasetView.do"
+    },
+    {
+      "name": "서울 문화관광",
+      "from": "서울관광재단 · 서울 열린데이터광장",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://data.seoul.go.kr/dataList/OA-21052/A/1/datasetView.do"
+    },
+    {
+      "name": "전국박물관미술관정보표준데이터",
+      "from": "공공데이터포털",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://www.data.go.kr/data/15017323/standard.do"
+    },
+    {
+      "name": "전국전통시장표준데이터",
+      "from": "공공데이터포털",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://www.data.go.kr/data/15012894/standard.do"
+    },
+    {
+      "name": "전국문화축제표준데이터",
+      "from": "공공데이터포털",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://www.data.go.kr/data/15013104/standard.do"
+    },
+    {
+      "name": "전국공연행사정보표준데이터",
+      "from": "공공데이터포털",
+      "license": "이용허락범위 제한 없음",
+      "url": "https://www.data.go.kr/data/15013106/standard.do"
+    }
+  ]
+}
