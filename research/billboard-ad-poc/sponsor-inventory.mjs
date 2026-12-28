@@ -11,8 +11,8 @@ export const modes = ['explore', 'battle'];
 export const sizes = { banner: [2048, 683], screen: [1920, 1080], pole: [1080, 1920], board: [2048, 1024] };
 
 const groundSlots = [
-  { name: 'digital-screen', id: '-19_0/wall-screen/0', source: 'screen/58', format: 'screen' },
-  { name: 'printed-board', id: '-10_6/roof-board/1', source: 'permit/15124236/15', format: 'board' },
+  { name: 'digital-screen', id: '-19_0/wall-screen/0', format: 'screen' },
+  { name: 'printed-board', id: '-10_6/roof-board/1', format: 'board' },
 ];
 const groundFile = new URL('../../game-map/public/ads/seoul-ground-sites.json', import.meta.url);
 
@@ -34,29 +34,37 @@ export function seoulFaces(data = JSON.parse(readFileSync(groundFile, 'utf8'))) 
 
 export function summarizeGround(faces = seoulFaces()) {
   const groups = new Map(), ads = new Set();
-  for (const { kind, format, share, source, id, selectable } of faces) {
+  const selectableByMedia = { 'digital-screen': 0, 'printed-board': 0 };
+  for (const { kind, format, share, source, id, name, selectable } of faces) {
     const key = kind + '/' + format, identity = share ? 'wrap:' + source : id;
-    if (!groups.has(key)) groups.set(key, { kind, format, faces: 0, wrappedFaces: 0, ads: new Set(), example: '' });
+    if (!groups.has(key)) groups.set(key, { kind, format, faces: 0, wrappedFaces: 0, ads: new Set(), selectable: 0, example: '' });
     const group = groups.get(key);
     group.faces++;
     if (share) group.wrappedFaces++;
     group.ads.add(identity);
     ads.add(identity);
-    if (selectable && !group.example) group.example = id;
+    if (selectable) {
+      selectableByMedia[name]++;
+      group.selectable++;
+      if (!group.example) group.example = id;
+    }
   }
   return {
-    faces: faces.length, ads: ads.size,
+    faces: faces.length, ads: ads.size, selectableByMedia,
     groups: [...groups.values()].map(group => ({ ...group, ads: group.ads.size })),
   };
 }
 
-function placement({ id, name, format, size, demo }) {
-  return { key: id, name, ref: id, status: 'supported', format, size, demo };
+function placement({ id, name, format, size, demo, selectable, source, at, facing, slope, building }) {
+  return {
+    key: id, name, ref: id, status: selectable ? 'supported' : 'changed', format, size, demo,
+    fingerprint: { source, at, facing, slope, size, building: building ?? null },
+  };
 }
 
 export function selectGround(id, faces = seoulFaces()) {
-  const site = faces.find(face => face.id === id && face.selectable);
-  if (!site) throw new RangeError('선택할 수 있는 서울 지상 자리 ID를 --inventory에서 확인하세요.');
+  const site = faces.find(face => face.id === id && face.name);
+  if (!site) throw new RangeError('서울의 전광판·인쇄판 자리 ID를 --inventory에서 확인하세요.');
   return placement(site);
 }
 
@@ -73,8 +81,8 @@ export function inventory(city, data) {
   }
 
   const faces = seoulFaces(data);
-  return [banner, ...groundSlots.map(({ name, id, source, format }) => {
-    const site = faces.find(face => face.id === id && face.selectable && face.source === source && face.format === format);
+  return [banner, ...groundSlots.map(({ name, id, format }) => {
+    const site = faces.find(face => face.id === id);
     return site ? placement(site) : { key: id, name, ref: id, format, status: 'changed' };
   })];
 }

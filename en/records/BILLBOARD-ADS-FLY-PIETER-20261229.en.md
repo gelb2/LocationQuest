@@ -38,7 +38,7 @@ Sources were read on 2026-12-29. The public Instagram description and X's offici
 | Printed billboard | Seoul roof `-10_6/roof-board/1`, source `permit/15124236/15`. Creative `board`, 2048×1024 px. | Check location and print material. The contract must define what happens if a battle destroys the sponsored board before enabling any relocation. |
 | Gwangju ground media | Wall screens and printed rooftop billboards are unsupported. Both modes skip the Seoul ground-placements file for Gwangju. | Gwangju's aerial and truck placements follow their own existing visibility rules. |
 
-The preview calculates the format and demo assignment from the current placement file. Ground IDs use index numbers within a tile and may change when the tile is rebuilt. A published inventory needs stable, verified IDs tied to location and source, plus checks for missing placements before publication.
+The preview calculates the format and demo assignment from the current placement file. Reordering faces of the same kind in a tile can give the next face the previous face’s ID. At approval, the operator records the source, position, direction, slope, building key, and face dimensions from `--fingerprint`. If the current fields differ, the preview shows the current face’s demo artwork even when its ID matches.
 
 ### Full Seoul Ground Inventory
 
@@ -56,7 +56,7 @@ The [Seoul placement file](../../game-map/public/ads/seoul-ground-sites.json) at
 | Shelter and column | shelter 18,676 at stops · column 2 and shelter 2 on ad columns |
 | Wall cloth, plaza cloth, roof floor, and balloon | wall cloth column 1,428 · plaza cloth board 141 · roof floor board 1,365 · balloon column 140 |
 
-The two default ground samples demonstrate placement and scheduling. `--site` also accepts other Seoul IDs for non-wrapped digital screens using screen or pole creative and printed billboards using board creative. The inventory counts map data, independent of sponsorship availability or visibility.
+The two default ground samples demonstrate scheduling. The baseline file contains 6,301 eligible digital screens (screen and pole) and 182 eligible printed billboards (board), excluding wrapped faces. `--site` accepts other Seoul IDs in that set. The inventory counts map data, independent of sponsorship availability or visibility.
 
 ## Contracts and Updates
 

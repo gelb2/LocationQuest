@@ -332,6 +332,7 @@ See the [Fly Pieter case study](records/BILLBOARD-ADS-FLY-PIETER-20261229.en.md)
 | Advertiser and operator | Advertisers propose a placement and period with artwork in the required format. Operators change the approval state and dates of mock proposals and compare the sponsored and demo creative in each mode. |
 | Placements | Seoul has a towed plane banner, one wall-mounted digital screen, and one printed rooftop billboard. Gyeonggi Gwangju has a towed banner. The preview marks its digital screen and billboard as unsupported. The airship and moving vehicles are outside the trial inventory. |
 | Dates and approval | Korean calendar dates include the first day and exclude the end date. Select a creative only when exactly one approved campaign is active for that mode. Demo artwork covers dates with multiple approvals, missing or withdrawn approvals, expired campaigns, or a format mismatch. |
+| Ground placement check | Store the placement ID, source, position, direction, slope, building key, and face dimensions with the approval. Use the current placement’s demo creative if the fingerprint is missing or differs from the current record. |
 | Reporting | Fixed-term sponsorship contracts specify placement and dates. Visibility is a separate metric. Ad networks settle based on their eligible impressions and payout statements. This trial uses mock data to check placement assignment. |
 
 ## Impression criteria

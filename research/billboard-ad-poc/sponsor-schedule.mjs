@@ -19,7 +19,7 @@ function readCampaigns(list) {
   if (!Array.isArray(list)) throw new TypeError('캠페인 목록은 배열이어야 합니다.');
   const seen = new Set();
   return list.map(item => {
-    const { id, city, slot, modes: included, approval, starts, ends, creative } = item ?? {};
+    const { id, city, slot, modes: included, approval, starts, ends, creative, fingerprint } = item ?? {};
     if (typeof id !== 'string' || !identifier.test(id) || seen.has(id) || !cities.includes(city) ||
         (slot !== 'plane-banner' && (typeof slot !== 'string' || !groundKey.test(slot))) || !Array.isArray(included) || !included.length ||
         !included.every(mode => modes.includes(mode)) || new Set(included).size !== included.length ||
@@ -30,8 +30,17 @@ function readCampaigns(list) {
     seen.add(id);
     const from = day(starts), until = day(ends);
     if (until <= from) throw new RangeError('종료일은 시작일 뒤여야 합니다.');
-    return { id, city, slot, included, approval, starts, ends, creative, from, until };
+    return { id, city, slot, included, approval, starts, ends, creative, fingerprint, from, until };
   });
+}
+
+function sameNumbers(a, b) {
+  return Array.isArray(a) && a.length === b.length && b.every((value, i) => a[i] === value);
+}
+
+function sameGround(approved, live) {
+  return Boolean(live.source) && approved?.source === live.source && approved.facing === live.facing && approved.slope === live.slope &&
+    approved.building === live.building && sameNumbers(approved.at, live.at) && sameNumbers(approved.size, live.size);
 }
 
 export function preview(list, date, placementsFor = inventory) {
@@ -40,20 +49,25 @@ export function preview(list, date, placementsFor = inventory) {
     const matches = campaigns.filter(c => c.city === city && c.slot === slot.key && c.included.includes(mode));
     const active = matches.filter(c => c.approval === 'approved' && c.from <= on && on < c.until);
     const [current] = active;
-    const [width, height] = sizes[slot.format];
+    const matchingPlacement = c => slot.name === 'plane-banner' || Boolean(slot.fingerprint && sameGround(c.fingerprint, slot.fingerprint));
     let result = slot.status;
     if (slot.status === 'supported') {
       result = 'demo';
       if (active.length > 1) result = 'overlap';
-      else if (current) result = current.creative.format === slot.format && current.creative.width === width &&
-        current.creative.height === height ? 'sponsor' : 'format-mismatch';
+      else if (current && !matchingPlacement(current)) result = 'placement-changed';
+      else if (current) {
+        const [width, height] = sizes[slot.format];
+        const { format, width: w, height: h } = current.creative;
+        result = format === slot.format && w === width && h === height ? 'sponsor' : 'format-mismatch';
+      }
     }
     return {
       city, mode, slot: slot.name, ref: slot.ref, format: slot.format, size: slot.size, result,
       asset: result === 'sponsor' ? current.creative.id : slot.demo,
       candidates: matches.map(c => ({
         id: c.id, asset: c.creative.id, starts: c.starts, ends: c.ends, days: c.until - c.from,
-        status: c.approval !== 'approved' ? c.approval : on < c.from ? 'upcoming' : on >= c.until ? 'expired' : 'active',
+        status: c.approval !== 'approved' ? c.approval : on < c.from ? 'upcoming' : on >= c.until ? 'expired' :
+          matchingPlacement(c) ? 'active' : 'placement-changed',
       })),
     };
   })));
