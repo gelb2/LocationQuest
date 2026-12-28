@@ -12,7 +12,7 @@ import { lighten } from '../tools/three-frame-cost.mjs';
 import { makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
 import { battleLamps, forgetLight, frameFloats, frameLight, shareFrame, skipNoLamps } from './world-real/frame-values.js';
 import { staged, stagesOf } from './world-real/stage-paint.js';
-import { farColour } from './world-real/wall-far.js';
+import { farColour, farPlain } from './world-real/wall-far.js';
 
 /** 빌드가 고친 three.js. 셰이더 조각은 지도가 고친 것을 옮겨 적는다. */
 async function built(t) {
@@ -24,12 +24,13 @@ async function built(t) {
   for (const name of ['standard', 'physical', 'lambert', 'basic']) for (const stage of ['vertexShader', 'fragmentShader']) three.ShaderLib[name][stage] = THREE.ShaderLib[name][stage];
   return three;
 }
-/** 재질마다 물체 하나를 둔 장면. `draw(n)` 은 점광 n개를 켜고 한 장을 그린 뒤 셰이더의 수를 준다. */
-function stage(t, three, materials, { sunlit = true } = {}) {
+/** 재질마다 물체 하나를 둔 장면. `draw(n)` 은 점광 n개를 켜고 한 장을 그린 뒤 셰이더의 수를 준다. `share` 가 거짓이면 공용 값 묶음을 달지 않은 렌더러다.
+ * `settle(n)` 은 빛을 받지 않는 재질과 그림자까지 셰이더를 다시 고르게 한다. three.js 는 빛이 달라져도 이 둘의 셰이더를 스스로 다시 고르지 않고, 그림자는 앞 장의 빛으로 고른다. */
+function stage(t, three, materials, { sunlit = true, share = true } = {}) {
   const gl = makeGl(), texts = [], sent = [], { bufferSubData } = gl;
   gl.shaderSource = (shader, text) => { texts.push(text); shader.text = text; };
   gl.bufferSubData = (...given) => { if (given[2]?.length === frameFloats) sent.push([...given[2]]); bufferSubData(...given); };
-  const renderer = new three.WebGLRenderer({ canvas: gl.canvas, context: gl }), shared = shareFrame(renderer, 2), scene = new three.Scene(), camera = new three.PerspectiveCamera(50, 2, .5, 500), box = new three.BoxGeometry(2, 2, 2);
+  const renderer = new three.WebGLRenderer({ canvas: gl.canvas, context: gl }), shared = share ? shareFrame(renderer, 2) : undefined, scene = new three.Scene(), camera = new three.PerspectiveCamera(50, 2, .5, 500), box = new three.BoxGeometry(2, 2, 2);
   renderer.shadowMap.enabled = true;
   camera.position.z = 20;
   if (sunlit) { const sun = frameLight(new three.DirectionalLight()); sun.castShadow = true; sun.position.set(5, 20, 5); scene.add(sun); t.after(() => forgetLight(sun)); }
@@ -40,30 +41,54 @@ function stage(t, three, materials, { sunlit = true } = {}) {
     const mesh = material.isLineBasicMaterial ? new three.Line(box, material) : material.isPointsMaterial ? new three.Points(box, material) : new three.Mesh(box, material);
     mesh.castShadow = mesh.receiveShadow = Boolean(mesh.isMesh); scene.add(mesh);
   }
-  return { renderer, shared, texts, sent, draw(count) { lamps.forEach((lamp, i) => { lamp.visible = i < count; }); renderer.render(scene, camera); return renderer.info.programs.length; } };
+  const draw = count => { lamps.forEach((lamp, i) => { lamp.visible = i < count; }); renderer.render(scene, camera); return renderer.info.programs.length; };
+  function settle(count) {
+    draw(count);
+    renderer.compile(scene, camera);
+    // 로딩의 준비(program-ready.js 의 withOwnShadow)처럼 물체마다 그림자의 셰이더를 다시 고른다.
+    scene.traverse(object => { if (object.isMesh) object.onBeforeShadow = (...given) => { given[5].needsUpdate = true; }; });
+    return draw(count);
+  }
+  return { renderer, shared, texts, sent, draw, settle };
 }
 const plain = three => new three.ShaderMaterial({ vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' });
 const every = three => [new three.MeshStandardMaterial(), new three.MeshStandardMaterial({ vertexColors: true, transparent: true }), new three.MeshLambertMaterial(), new three.MeshBasicMaterial(), new three.LineBasicMaterial(), new three.PointsMaterial(), plain(three)];
 
 test('탐색과 전투를 오가도 셰이더를 새로 엮지 않는다', async t => {
-  const three = await built(t), { draw, renderer, shared } = stage(t, three, every(three)), first = draw(0);
+  const three = await built(t), { draw, settle, renderer, shared } = stage(t, three, every(three));
+  draw(0);
+  const first = settle(0);
   assert.ok(first >= 7);
   assert.deepEqual([battleLamps, 0, battleLamps].map(draw), [first, first, first]);
+  assert.deepEqual([battleLamps, 0, battleLamps].map(settle), [first, first, first], '빛을 받지 않는 재질과 그림자');
   shared.dispose();
   assert.equal(renderer.pointLightSlots, undefined);
-  // 묶음을 떼면 원래의 three.js 처럼 가른다. 위의 답이 셰이더를 세지 못해서 같은 것이 아니다.
-  const { renderer: other, draw: apart } = stage(t, three, every(three).filter(material => !material.isMeshStandardMaterial && !material.isMeshLambertMaterial));
-  other.pointLightSlots = undefined;
-  const alone = apart(0);
-  assert.ok(apart(battleLamps) > alone);
+});
+
+test('공용 값 묶음을 달지 않은 렌더러는 같은 장면을 원래의 three.js 처럼 두 벌로 엮는다', async t => {
+  const three = await built(t), materials = every(three), { draw, settle, renderer } = stage(t, three, materials, { share: false });
+  assert.equal(renderer.pointLightSlots, undefined);
+  draw(0);
+  const alone = settle(0), lit = materials.filter(material => material.isMeshStandardMaterial || material.isMeshLambertMaterial).length;
+  assert.equal(lit, 3);
+  assert.ok(draw(battleLamps) >= alone + lit, '빛을 받는 재질은 그리기만 해도 갈린다');
+  const both = settle(battleLamps);
+  assert.ok(both >= alone + materials.length + 1, `재질마다 하나씩, 그림자 하나가 더 든다: ${alone} → ${both}`);
+  assert.equal(settle(0), both);
 });
 
 test('화소 셰이더를 통째로 바꾸는 먼 벽도 점광을 묶음에서 읽어 셰이더 하나를 쓴다', async t => {
-  const brick = staged(new THREE.MeshStandardMaterial(), 'wall', farColour()), set = stagesOf(brick), three = await built(t);
-  const { draw, texts } = stage(t, three, [brick, set.pick(1, false), set.pick(2, false)]), first = draw(0);
-  assert.equal(texts.filter(text => text.includes('#define RE_Direct directFar')).length, 2, '먼 단계 둘');
-  for (const text of texts) if (text.includes('frameLampCount > 0.')) assert.match(text, /#define FRAME_SURFACE/);
-  assert.deepEqual([battleLamps, 0].map(draw), [first, first]);
+  const three = await built(t), picture = () => Object.assign(new THREE.DataTexture(new Uint8Array(16).fill(90), 2, 2), { needsUpdate: true });
+  // 창이 있는 벽은 두 단계의 글이 다르고, 색 하나로 칠한 벽은 두 단계의 글이 같아 셰이더도 하나다.
+  for (const [name, paint, many] of [['창이 있는 벽', farPlain(picture()), 2], ['색 하나로 칠한 벽', farColour(), 1]]) {
+    const brick = staged(new THREE.MeshStandardMaterial({ map: picture() }), 'wall', paint), set = stagesOf(brick);
+    set.refresh(1);
+    const { draw, texts } = stage(t, three, [brick, set.pick(1, false), set.pick(2, false)]), first = draw(0), far = () => texts.filter(text => text.includes('#define RE_Direct directFar')).map(text => text.replace(/#define SHADER_NAME.*\n/, ''));
+    assert.deepEqual([far().length, new Set(far()).size], [many, many], name);
+    for (const text of texts) if (text.includes('frameLampCount > 0.')) assert.match(text, /#define FRAME_SURFACE/);
+    assert.deepEqual([battleLamps, 0].map(draw), [first, first], name);
+    assert.equal(far().length, many, name + ': 오간 뒤에도 새로 엮지 않는다');
+  }
 });
 
 test('함께 쓰는 셰이더는 점광 다섯을 담고, 점광이 없는 그림에서는 되풀이 앞에서 건너뛴다', async t => {
