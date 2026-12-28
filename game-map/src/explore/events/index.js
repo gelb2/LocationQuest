@@ -80,10 +80,22 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
     attached = map.signs();
     map.show({ id: markOf(entry), title: nameOf(entry), point: at, named: () => nameOf(entry) }, keepView);
   }
+  // 행사 링크를 연 뒤 다른 장소를 골랐으면 공유·새로고침 때 옛 행사로 돌아가지 않는다.
+  function replaceEvent(id, coords) {
+    const query = new URLSearchParams(location.search);
+    if (!query.has('event') || query.get('event') === id || query.has('battle') || query.has('operation')) return;
+    query.delete('event');
+    if (id) query.set('event', id);
+    const at = coords();
+    if (at) query.set('at', at.map(value => value.toFixed(6)).join(','));
+    else query.delete('at');
+    history.replaceState(history.state, '', '?' + query + location.hash);
+  }
   function open(entry, at = map.point(...entry.at)) {
     if (!allowed()) return;
     pending = undefined;
     choose(entry, at, false);
+    replaceEvent(entry.start ? entry.id : undefined, () => entry.at);
     draw(); stand(); shown(); settle();
   }
   /** 고른 마크가 목록 뒤에 서지 않게 한다. */
@@ -138,7 +150,12 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
   function pause() { settling.abort(); attached = undefined; }
   /** 지도에 손대지 않고 고른 것을 잊는다. */
   function leave() { pause(); chosen = pending = asked = undefined; }
-  function drop() { if (chosen || pending || asked) { leave(); look(); } }
+  function drop(place) {
+    if (place) replaceEvent(undefined, () => {
+      if (place.point && !place.live && !place.done && !place.unnamed && place.id !== 'mission') return map.coords(place.point);
+    });
+    if (chosen || pending || asked) { leave(); look(); }
+  }
 
   const watch = new MutationObserver(look);
   watch.observe(body, { attributes: true, attributeFilter: ['data-boot', 'data-battle', 'data-places-open'] });

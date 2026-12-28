@@ -230,7 +230,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     },
   } });
   const explore = openExplore({ city, region: first, chrome, stage, host, status, note: stageNote, heading: document.querySelector('.panel-head h2'), box: element('stops'), locate: element('locate'),
-    map: { view: map.view, frame: map.frame, areas: files.areas, areasAround: around.areas, views: map.views, moveTo: map.moveTo, stand: map.stand, picked: () => modes.dismiss(), fixed: board, offstage: () => modes.battle || Boolean(boot?.onScreen), busy: () => modes.switching || Boolean(map.loading), moving: () => map.moving && !modes.switching,
+    map: { view: map.view, coords: map.coords, frame: map.frame, areas: files.areas, areasAround: around.areas, views: map.views, moveTo: map.moveTo, stand: map.stand, picked: () => modes.dismiss(), fixed: board, offstage: () => modes.battle || Boolean(boot?.onScreen), busy: () => modes.switching || Boolean(map.loading), moving: () => map.moving && !modes.switching,
       places: async id => { await settled; return files.places(id); }, streets: async () => { await settled; return files.scene(explore.titles.region.id); } },
     elsewhere(id) {
       if (id === explore.titles.region.id) return;
