@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Object3D, Vector3 } from 'three';
 import { breachTally, openBreach, strikes } from './battle/breach.js';
-import { jetPath, jetPose, pulloutOver } from './battle/jet-path.js';
+import { jetPath, jetPose, pulloutOver } from '../../game-mode/src/enemies/jet-path.js';
 import { band, inBand, linePicker } from './battle/precision-line.js';
 import { gone, lastHit, makePrecision, pass } from './battle/precision-strike.js';
 
@@ -102,7 +102,7 @@ test('강하와 상승은 적 전투기의 식과 값이 같다', () => {
 
 test('적 전투기도 길과 높이를 같은 모듈에서 읽는다', () => {
   const source = readFileSync(new URL('../../game-mode/src/enemies/jets.js', import.meta.url), 'utf8');
-  assert.match(source, /import \{ jetPath, jetPose, pulloutOver \} from '\.\.\/\.\.\/\.\.\/game-map\/src\/battle\/jet-path\.js';/);
+  assert.match(source, /import \{ jetPath, jetPose, pulloutOver \} from '\.\/jet-path\.js';/);
   assert.match(source, /jetPose\(p, e\.jetPulloutAlt, e\.jetBankDir, _pose\)/);
   assert.doesNotMatch(source, /1\.35\)|1\.48\)/, '식의 사본이 남아 있다');
 });
@@ -158,7 +158,12 @@ test('조준은 게이지를 쓰지 않고, 지면을 고르면 15%를 한 번 �
 test('잘못된 자리, 준비되지 않은 전투, 가득 찬 풀에서는 게이지를 쓰지 않는다', () => {
   const run = play(), { breach, strike, field } = run;
   fill(breach, 100);
-  for (const point of [undefined, { x: NaN, z: 0 }, { x: 0, z: Infinity }]) assert.equal(run.fire(point), false);
+  for (const point of [undefined, null, { x: NaN, z: 0 }, { x: 0, z: Infinity }]) {
+    breach.press(index);
+    assert.equal(breach.fire(point), false);
+    assert.equal(strike.counts().acquire, 0);
+    close(breach.gauge, 100);
+  }
   field.ready = false; assert.equal(run.fire(), false); field.ready = true;
   close(breach.gauge, 100);
   for (let i = 0; i < pass.slots; i++) assert.ok(run.fire());

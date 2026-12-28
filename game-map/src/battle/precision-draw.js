@@ -6,20 +6,20 @@ import { unitLayer } from '../shared/unit-layers.js';
 import { rules } from '../world-real/lod.js';
 import { makeAS03 } from './as03-model.js';
 import { view } from './effect-view.js';
-import { jetPath } from './jet-path.js';
+import { jetPath } from '../../../game-mode/src/enemies/jet-path.js';
 import { coverOf, openStage } from './stage.js';
 import { sightOf } from './unit-draw-sight.js';
 
 /** 기체를 만들고 고르는 쪽. 로딩에서 한 번 연다. `craft` 를 makePrecision 에 넘기면 풀의 칸마다 하나씩 만든다. `clock()` 은 전투의 시계다. */
 export function openPrecisionDraw({ clock }) {
   const crafts = [], sight = sightOf(), eye = new Vector3(), ball = new Float64Array(4), plain = { level: 0, prior: 0, blend: -1 }, mixed = { level: 0, prior: 1, blend: .5 };
-  const { picture, gone } = rules.enemy;
+  const { picture, gone } = rules.as03;
   let pictured;
 
   function craft() {
     const root = makeAS03(), model = root.userData.as03;
     // 붉은 눈의 빛무리와 배기 불꽃까지 담는 반지름이다.
-    const each = { root, model, firing: false, reach: model.long * .75, stage: openStage(rules.enemy, model.long) };
+    const each = { root, model, firing: false, reach: model.long * .75, stage: openStage(rules.as03, model.long) };
     root.traverse(object => object.layers.set(unitLayer));
     root.visible = false;
     model.show(plain);

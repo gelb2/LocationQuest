@@ -77,6 +77,19 @@ export function battleSmoke({ scene, sprites, cloud, lifetime, tank, smokeless =
   return {
     dust, flames, flak, salvo, missiles, rods, precision, jets, ford, rodRules, rodStrike,
     look,
+    /** 전투 시계가 흐를 때만 진행한다. 타격으로 일어난 먼지도 같은 걸음에 올린다. */
+    step(dt) {
+      salvo.update(dt);
+      rods.step(dt);
+      precision.step(dt);
+      dust.update(field.clock);
+    },
+    /** 도시를 복구하거나 나갈 때 남은 타격을 함께 끊는다. */
+    clearStrikes() {
+      salvo.clear();
+      rods.clear();
+      precision.clear();
+    },
     /** 그리기의 시작(`drawn.begin`) 바로 앞에서 고른다. 지도가 카메라와 건물 가리개를 정한 뒤이고, 멈춘 동안에도 화면의 크기에 맞춰 다시 고른다. */
     chosen: (drawn, camera, film) => ({ begin() { look(camera, film.picture.height); drawn.begin(); }, end: drawn.end }),
     /** 셰이더를 엮는 준비 그림을 카메라 앞 `spot` 에 둔다. */

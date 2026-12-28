@@ -14,7 +14,7 @@ import { enemies, hpBgMat } from './assets.js';
 import { renewState } from './station.js';
 import { buildUnit } from './factory/unit.js';
 import { flyingSize, specOf } from './units/index.js';
-import { jetPath, jetPose, pulloutOver } from '../../../game-map/src/battle/jet-path.js';
+import { jetPath, jetPose, pulloutOver } from './jet-path.js';
 // 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
 const _tmpDropPos = new THREE.Vector3(), _tmpOffset = new THREE.Vector3();
 const _tmpDropVel = new THREE.Vector3(), _tmpPosition = new THREE.Vector3();

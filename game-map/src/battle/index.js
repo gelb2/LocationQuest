@@ -267,7 +267,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   });
   lifetime.defer(() => debrief.dispose());
   hooks.standby = () => debrief.waiting ? navigation.home : undefined;
-  const resetCommand = mountCommand(field, panel, () => { salvo.clear(); rods.clear(); precision.clear(); return field.restore(); }, on => {
+  const resetCommand = mountCommand(field, panel, () => { smoke.clearStrikes(); return field.restore(); }, on => {
     paused = on;
     rest(on);
   }, navigation, argos.archive, () => bay.open(), debrief.abort);
@@ -356,10 +356,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.updateDrivers(dt);
       field.updateRuins(dt);
       field.boards.step(dt, camera);
-      salvo.update(dt);
-      rods.step(dt);
-      precision.step(dt);
-      dust.update(field.clock);
+      smoke.step(dt);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
       field.watch();
       breach.step();
@@ -489,9 +486,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       clock.reset();
       // 일제사격의 남은 발을 다음 투입에서 쏘지 않는다.
       field.queue.clear();
-      salvo.clear();
-      rods.clear();
-      precision.clear();
+      smoke.clearStrikes();
       presence.leave();
       late.camShake = 0;
       for (const code of Object.keys(keys)) keys[code] = false;
