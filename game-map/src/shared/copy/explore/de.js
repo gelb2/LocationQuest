@@ -1,9 +1,8 @@
+import { settings } from '../settings.js';
 // 정본: [네 언어](../../../../../design/BATTLE-CANON.md#네-언어)
 // 탐색(일반모드)의 독일어 문구와 장소 이름. 전투 문구 파일(../de.js)에 있는 말은 적지 않는다.
 export const ui = {
-  '설정': 'Einstellungen',
-  '오픈소스라이선스': 'Open-Source-Lizenzen',
-  '뒤로': 'Zurück',
+  ...settings.de,
   '오픈소스': 'Open Source',
   '지도 자료': 'Kartendaten',
   '서울 지도와 코스': 'Karten und Routen in Seoul',
