@@ -21,8 +21,8 @@ const limits = { 통째: [65, 140_000], 네모: [35, 100_000] };
 const looks = [1, 3, 9, 20, 40, 120], beat = 25, most = 990e6;
 /** 다시 그린 것도 기다리는 네모도 없는 장이 `calmFrames` 번 이어지면 다 그린 것이다. `longest` 장 안에 그렇게 되지 않으면 견주지 못한 것이고, 한 상황은 `tries` 번까지 다른 대상으로 다시 한다. */
 const calmFrames = 12, longest = 400, tries = 4;
-/** 서 있는 건물의 벽을 그린 메시인가. 이름이 없는 것은 건물 벽을 합친 메시다. */
-const wall = ({ name, geometry }) => /^(Facade|Building|Parts|Far buildings)/i.test(name) || !name && Boolean(geometry.userData.spans);
+/** 서 있는 건물의 벽을 그린 메시인가. 이름이 없는 것은 건물 벽을 합친 메시다. 무너진 조각의 묶음은 이름이 비슷해도 서 있는 벽이 아니다. */
+const wall = ({ name, geometry, userData }) => !userData.pieces && (/^(Facade|Building|Parts|Far buildings)/i.test(name) || !name && Boolean(geometry.userData.spans));
 
 const given = process.argv.slice(2), option = name => given.find(word => word.startsWith(`--${name}`))?.split('=')[1] ?? given.includes(`--${name}`);
 const [placeName, when, ...wanted] = given.filter(word => !word.startsWith('--')), place = places[placeName], wrong = option('wrong'), lookOnly = option('look');
@@ -34,7 +34,7 @@ function roomy() { const { rss } = realMemory(); peak = Math.max(peak, rss); if 
 
 // ── 지도와 전투
 const wide = new WeakMap(), drawn = [];
-let shading = false;
+let shading = false, poseTable;
 const known = new WeakMap(), rules = drawRules({ battle: true, touch: true });
 /** 물체의 이름과 조건표의 종류. */
 function about(object) {
@@ -46,7 +46,7 @@ function about(object) {
   return found;
 }
 // 카메라 하나가 층을 바꿔 가며 여러 번 그린다. 층은 그릴 때 적어 둔다.
-const soft = softRenderer({ paint: true, note: draw => { if (shading) { draw.mask = draw.camera.layers.mask; drawn.push(draw); } }, wide, about }), own = soft.renderer, paint = own.render;
+const soft = softRenderer({ paint: true, note: draw => { if (shading) { draw.mask = draw.camera.layers.mask; drawn.push(draw); } }, wide, about, poseTable: () => poseTable }), own = soft.renderer, paint = own.render;
 const { info, capabilities, extensions, shadowMap, ...parts } = own;
 const stand = {
   ...parts, shadowMap, initRenderTarget() {}, extensions: { has: name => !/compressed_texture/.test(name) }, properties: { ...own.properties, has: () => true },
@@ -72,6 +72,7 @@ await stay(place.keep[0]); shed(); await order.settle(); roomy();
 const mode = path => import(new URL('../../game-mode/src/' + path, import.meta.url)), battle = await openBattle({ at: place.at, yaw: 0, seed: 7 });
 const [{ late }, { field }, { collapseBuilding }, { tankRoot }] = await Promise.all(['late.js', 'field/hook.js', 'world/buildings.js', 'tank/hull.js'].map(mode));
 const [{ patchRules }, { regionLight }, { spanShade }] = await Promise.all(['battle/shadow-patch.js', 'lighting.js', 'battle/deck-spans.js'].map(module)), { camera } = battle, { sun } = world;
+({ poseTable } = await module('battle/cut-batch.js'));
 battle.enter(); battle.activate();
 // 네모를 넣는 셈은 `room` 을, 아직 내주지 않은 네모나 통째로 그릴 일이 있는 걸음은 `every` 를 읽는다(shadow-patch.js). 읽힌 장에는 기다리는 네모가 있다. 값은 그대로다.
 let asked = false, heard = false;

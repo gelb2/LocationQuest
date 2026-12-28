@@ -1,20 +1,44 @@
 // 정본: [그림자](../../design/RENDERING-STRATEGY-CANON.md#그림자)
 // GPU 없이 그림자 지도를 칠하는 렌더러. three.js 의 그림자 패스(WebGLShadowMap)는 원본을 그대로 돌리고, 프레임버퍼, 가위, 지우기, 옮기기, 삼각형 채우기만 대신한다.
-// 깊이는 게임처럼 16비트다. 셰이더가 자리를 옮기는 물체 가운데 나무 그림은 해를 보는 타원으로 칠하고, 자세 표를 읽는 유닛은 칠하지 않는다.
+// 깊이는 게임처럼 16비트다. 셰이더가 자리를 옮기는 물체 가운데 나무 그림은 해를 보는 타원으로 칠하고, 무너진 조각의 묶음은 게임의 표에서 자리를 읽어 칠한다. 자세 표를 읽는 유닛은 칠하지 않는다.
 import * as THREE from 'three';
 import { WebGLShadowMap } from 'three/src/renderers/webgl/WebGLShadowMap.js';
 
 const place = new THREE.Matrix4(), own = new THREE.Matrix4(), full = new THREE.Matrix4(), view = new THREE.Matrix4(), frustum = new THREE.Frustum();
 
 /** `note(그린 것)` 은 물체를 그릴 때마다 { object, target, ranges, instances, triangles } 를 받는다. `paint` 가 거짓이면 세기만 한다. `wide` 는 페이지에서 놓은 색인의 한 칸 크기(바이트)를 적어 둔 표다.
- * `about(물체)` 를 주면 텍셀마다 누가 칠했는지도 적는다. 번호는 `ownersOf`, 번호의 물체에 대해 `about` 이 답한 것은 `ownerOf` 가 준다. */
-export function softRenderer({ note, paint = true, wide, about } = {}) {
+ * `about(물체)` 를 주면 텍셀마다 누가 칠했는지도 적는다. 번호는 `ownersOf`, 번호의 물체에 대해 `about` 이 답한 것은 `ownerOf` 가 준다.
+ * `poseTable()` 은 무너진 조각의 자리를 적는 게임의 함수(battle/cut-batch.js 의 `poseTable`)를 준다. 게임의 모듈은 지도를 연 뒤에 읽어야 하므로 처음 칠할 때 부른다. */
+export function softRenderer({ note, paint = true, wide, about, poseTable } = {}) {
   const numbers = new WeakMap(), owners = [undefined];
   /** 물체의 번호. 0 은 모른다는 뜻이다. */
   function numberOf(object) {
     let number = numbers.get(object);
     if (number === undefined) { number = owners.length < 65536 ? owners.push(about(object)) - 1 : 0; numbers.set(object, number); }
     return number;
+  }
+  const tables = new WeakMap(), lines = new WeakMap();
+  let order;
+  /** 묶음의 재질이 지금 셰이더에 넘기는 자리의 표. */
+  function tableOf(material) {
+    let uniform = tables.get(material);
+    if (!uniform) {
+      const shader = { uniforms: {}, vertexShader: 'void main() {', fragmentShader: '' };
+      material.onBeforeCompile(shader, renderer);
+      uniform = shader.uniforms.piecePose;
+      if (!uniform) throw new Error('무너진 조각의 묶음인데 재질이 자리의 표(piecePose)를 읽지 않는다');
+      tables.set(material, uniform);
+    }
+    return uniform.value.image.data;
+  }
+  /** 구간의 첫 꼭짓점 `start` 로 칸을 찾아 그 자리를 표에서 읽는다. 표의 한 줄에 행렬의 몇 번째 값이 적히는지는 게임이 적는 함수에 번호를 적은 행렬을 넘겨 안다. */
+  function seatOf({ userData: { spans } }, data, start) {
+    if (!order) { const one = poseTable()(1); one.write(0, Array.from({ length: 16 }, (_, i) => i)); order = Array.from(one.data); }
+    if (!lines.has(spans)) lines.set(spans, new Map(Array.from(spans.start, (at, i) => [at, i])));
+    const line = lines.get(spans).get(start), { elements } = own.identity();
+    if (line === undefined) throw new Error(`무너진 조각의 묶음에 ${start}번째 꼭짓점에서 시작하는 칸이 없다`);
+    for (let k = 0, at = (spans.first + line) * order.length; k < order.length; k++) elements[order[k]] = data[at + k];
+    return own;
   }
   const framebuffer = () => ({ depth: null }), kept = new WeakMap(), textures = new WeakMap(), names = { FRAMEBUFFER: 1, READ_FRAMEBUFFER: 2, DRAW_FRAMEBUFFER: 3, DEPTH_ATTACHMENT: 4, TEXTURE_2D: 5, FRAMEBUFFER_COMPLETE: 6, DEPTH_BUFFER_BIT: 256, NEAREST: 7, NONE: 0 };
   const now = { read: null, draw: null, scissor: new THREE.Vector4(), cut: false, viewport: new THREE.Vector4(), write: true, current: undefined, target: null };
@@ -42,12 +66,13 @@ export function softRenderer({ note, paint = true, wide, about } = {}) {
       }
       return;
     }
-    const side = material.side;
+    const side = material.side, poses = object.userData.pieces && tableOf(material);
     for (let n = 0; n < instances; n++) {
       let m = object.matrixWorld;
       if (object.isInstancedMesh) m = place.multiplyMatrices(object.matrixWorld, own.fromArray(object.instanceMatrix.array, n * 16));
       const mirrored = object.matrixWorld.determinant() < 0, e = view.multiplyMatrices(full, m).elements;
       for (const [start, count] of ranges) for (let i = start; i + 2 < start + count; i += 3) {
+        if (poses && i === start) view.multiplyMatrices(full, seatOf(geometry, poses, start));
         for (let c = 0; c < 3; c++) {
           const k = index ? index.array[i + c] : i + c, x = position.getX(k), y = position.getY(k), z = position.getZ(k);
           q[c * 3] = ((e[0] * x + e[4] * y + e[8] * z + e[12]) * .5 + .5) * W; q[c * 3 + 1] = ((e[1] * x + e[5] * y + e[9] * z + e[13]) * .5 + .5) * H; q[c * 3 + 2] = (e[2] * x + e[6] * y + e[10] * z + e[14]) * .5 + .5;
@@ -66,7 +91,11 @@ export function softRenderer({ note, paint = true, wide, about } = {}) {
       }
     }
   }
-  const multi = { multiDrawElementsWEBGL(mode, counts, at, type, starts, from, drawn) { sent(Array.from({ length: drawn }, (_, i) => [starts[from + i] / bytes(), counts[at + i]])); } };
+  const multi = {
+    multiDrawElementsWEBGL(mode, counts, at, type, starts, from, drawn) { sent(Array.from({ length: drawn }, (_, i) => [starts[from + i] / bytes(), counts[at + i]])); },
+    // 색인 없는 묶음의 시작과 길이는 바이트가 아니라 꼭짓점의 수다.
+    multiDrawArraysWEBGL(mode, starts, at, counts, from, drawn) { sent(Array.from({ length: drawn }, (_, i) => [starts[at + i], counts[from + i]])); },
+  };
   const gl = { ...names, getExtension: name => name === 'WEBGL_multi_draw' ? multi : null, getParameter: () => 4096,
     createFramebuffer: framebuffer, deleteFramebuffer() {}, drawBuffers() {}, readBuffer() {}, checkFramebufferStatus: () => names.FRAMEBUFFER_COMPLETE,
     framebufferTexture2D(_, at, type, texture) { now.draw.depth = texture; },
@@ -129,7 +158,7 @@ export function softRenderer({ note, paint = true, wide, about } = {}) {
       for (const object of list) {
         const { geometry } = object;
         for (const [each, group] of Array.isArray(object.material) ? geometry.groups.map(group => [object.material[group.materialIndex], group]) : [[object.material, null]]) {
-          const material = scene.overrideMaterial ?? each;
+          const material = each.allowOverride === false ? each : scene.overrideMaterial ?? each;
           object.onBeforeRender(renderer, scene, camera, geometry, material, group);
           renderer.renderBufferDirect(camera, scene, geometry, material, object, group);
           object.onAfterRender(renderer, scene, camera, geometry, material, group);
