@@ -1,6 +1,6 @@
 // 정본: [장면 검사](../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 일반모드의 장: 땅에서 볼 때와 위에서 볼 때. 두 벌로 나눠 연다.
-import { Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 
 /** 하늘과 벽의 광고. 화면이 부르는 함수를 그대로 부른다. */
 export async function openBoards(world, { module, renderer }) {
@@ -67,14 +67,15 @@ export async function walk(world, view, kit) {
   for (const yaw of [Math.PI / 2, Math.PI, -Math.PI / 2]) { stand(40, .08, yaw); await run(20); view.add(world, eye, `땅에서 낮게 ${Math.round(yaw * 180 / Math.PI)}도`, { spot: target }); }
   stand(60, .1, 0);
   await view.covered(() => run(20), world, eye, '땅에서 60m', { spot: target });
-  await above([150, 380, 1200]);
+  // 데스크톱의 장소 고리는 1,265m 위부터 임포스터다: 폭 10.8m 가 10화소에서 여유만큼 더 작아지는 높이다.
+  await above([150, 380, 1200, 1400]);
   await visit();
   view.survey(world);
 }
 
 /** 흥인지문과 청계천이 있는 조각, 겨울의 눈, 그리고 구역을 통째로 짓는 지도의 새. */
 export async function stream(world, view, kit) {
-  const { eye, target, run, stand, arrive, ground, above, visit } = await walker(world, view, kit), { module, open, settle } = kit;
+  const { eye, target, run, stand, arrive, ground, above, visit } = await walker(world, view, kit), { module, open, settle, flown } = kit;
   await arrive(kit.keep[0]);
   await ground([40]);
   await above([380]);
@@ -91,8 +92,9 @@ export async function stream(world, view, kit) {
   target.set(0, 0, 0); stand(300, .5, 0);
   for (let i = 0; i < 4000 && region.grow(performance.now() + 30) !== false && !herons(); i++) await settle();
   if (herons()) for (const away of [30, 90, 200]) {
-    region.scene.updateMatrixWorld();
-    target.setFromMatrixPosition(new Matrix4().fromArray(herons().instanceMatrix.array)).applyMatrix4(herons().matrixWorld);
+    // 새는 한 장마다 난다. 한 장을 넘겨 지금 나는 자리를 겨눈다.
+    await run(1, region);
+    if (flown()) target.copy(flown());
     stand(away, .1, 0); await run(20, region); view.add(region, eye, `경안천의 새 ${away}m`, { spot: target });
   }
   view.survey(region);

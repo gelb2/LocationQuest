@@ -24,9 +24,14 @@ registerHooks({ load(url, context, next) {
   if (/\/battle\/batch\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('if (mesh.isMesh) parts.push(', 'if (mesh.isMesh) globalThis.__gathered(mesh), parts.push('));
   // 끊긴 다리의 조각은 멀쩡한 다리와 같은 이름을 쓴다. 조각이 붙은 칸을 적어 두고 그 칸이 끊겼는지로 가린다.
   if (/\/battle\/cut\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('slot.owner = owner;', '$& globalThis.__owned(mesh, owner);'));
+  // 절단 조각의 꼭짓점은 GPU에만 있다(cut-buffers.js). 셰이더를 돌려 볼 수 있게 올린 값을 따로 적어 둔다.
+  if (/\/battle\/cut-buffers\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('send(attribute, length) {', '$& attribute.sent = attribute.bench.slice(0, length);')
+    .replace('place(attribute, bytes, from, size) {', '$& attribute.sent = new attribute.bench.constructor(bytes.slice(from, from + size).buffer);'));
   // 가까워야 그리는 작은 물건은 멀리서는 묶음이 비어 있다. 놓을 때 자리를 적어 두고 그 앞에 가서 본다.
   if (/\/world-real\/prop-batch\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('add(owner, offset, lists) {', "$& for (const kind in lists) globalThis.__placed(group, name + ' ' + kind, lists[kind].length / stride, i => { const at = i * stride, list = lists[kind]; return [list[at] + offset[0], list[at + 1], list[at + 2] + offset[1], list[at + 3]]; });"));
   if (/\/detail-range\/crowds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('function join(mesh) {', '$& globalThis.__placed(mesh, mesh, mesh.count, i => [...mesh.instanceMatrix.array.subarray(i * 16 + 12, i * 16 + 15)]);'));
+  // 새의 묶음은 화면에 드는 새만 적어, 새 앞에 서기 전에는 비어 있다. 첫 새가 나는 자리를 적어 두고 그 앞에 가서 본다.
+  if (/\/world-real\/birds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('each.matrix.copy(model.matrix);', '$& if (!index) globalThis.__flown(model.position);'));
   if (/\/enemies\/wrecks\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('item.mesh = mesh;', '$& globalThis.__thrown(mesh);'));
   // 뒤늦게 부르는 모듈도 바로 읽는다. 스레드로 읽으면 오는 때가 그때그때 다르다.
   if (/\/game-(map|mode)\/src\/.*\.js$/.test(url)) { const text = readFileSync(new URL(url), 'utf8'); if (!text.includes('import.meta.glob(')) return change(text); }
@@ -35,6 +40,8 @@ registerHooks({ load(url, context, next) {
 globalThis.__gathered = mesh => sources.set(mesh.geometry.attributes.position, mesh);
 const owners = new WeakMap(), thrown = new WeakSet();
 const placed = [];
+let flown;
+globalThis.__flown = at => { flown = at; };
 globalThis.__placed = (parent, what, count, at) => { if (count) placed.push({ parent, what, spots: [0, .25, .5, .75].map(share => at(Math.floor(count * share))) }); };
 globalThis.__owned = (mesh, owner) => owners.set(mesh, owner);
 globalThis.__thrown = mesh => thrown.add(mesh);
@@ -103,7 +110,7 @@ export async function drawn({ device, part, seen = [], say = () => {}, more = {}
   world.light('day', regionLight('day'), 20);
   const view = makeView({ shooter, renderer, height, seen }, drawRules({ battle, touch }));
   await look(world, view, {
-    ...own, rate, beat, renderer, module, aspect: across / height, open, say, touch, spots, states, settle, shed: () => shed(world),
+    ...own, rate, beat, renderer, module, aspect: across / height, open, say, touch, spots, states, settle, shed: () => shed(world), flown: () => flown,
     frameOf: steps => shooter.frame(renderer, steps), shadowsOf: ({ scene, sun }, camera) => shooter.shadows(renderer, sun, scene, camera),
   });
   return { name: `${label} ${own.screen}`, ...view.close(last) };
