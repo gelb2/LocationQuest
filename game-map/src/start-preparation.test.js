@@ -103,3 +103,20 @@ test('투입은 같은 자리를 짓던 일을 이어받고, 다른 자리면 �
   assert.deepEqual(log.slice(2), ['1,2 시작', '1,2 거둠'], '거둔 뒤에야 넘긴다');
   await dropped;
 });
+
+test('같은 출발지에서 처음부터를 고르면 파괴 상태에 맞춰 다시 준비한다', async () => {
+  const calls = [];
+  const state = landingState((at, fill, fresh) => calls.push([at, fresh]), () => {});
+  state.choose([1, 2], false);
+  await settle();
+  state.choose([1, 2], true);
+  await settle();
+  state.choose([1, 2], true);
+  assert.deepEqual(calls, [[[1, 2], false], [[1, 2], true]]);
+});
+
+test('준비하던 자리와 같아도 처음부터와 이어서 선택이 다르면 투입에서 이어받지 않는다', async () => {
+  const queue = startQueue(async () => {});
+  await queue.begin({ at: [1, 2], fresh: false });
+  assert.equal(await queue.take({ at: [1, 2], fresh: true }), false);
+});

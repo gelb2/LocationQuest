@@ -19,7 +19,7 @@ import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
 import { readBeforeCompile } from './material-mirror.js';
 import { closeStages, previewStages } from './stage-pick.js';
-import { makeFlyover, preparationQueue } from './flyover.js';
+import { makeFlyover } from './flyover.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { measuringHooks } from './map/bench.js';
 import { billboards } from './map/billboards.js';
@@ -27,13 +27,14 @@ import { buildingEditor } from './map/editor.js';
 import { firstPicture } from './map/first-picture.js';
 import { flightEntry } from './map/flight-entry.js';
 import { flightTileWarmer } from './map/flight-tiles.js';
-import { flightLoading, flightWork, mapFlight } from './map/flight.js';
+import { mapFlight } from './map/flight.js';
 import { mapFrames } from './map/frames.js';
 import { mapHover } from './map/hover.js';
 import { pictureGate } from './map/gate.js';
 import { mapLight, named } from './map/light.js';
 import { mapPicture } from './map/picture.js';
 import { mapMarks } from './map/marks.js';
+import { mapPreparation } from './map/preparation.js';
 import { placeShots } from './map/places.js';
 import { measuredView } from './map/sample.js';
 import { tourEditor } from './map/tour-editor.js';
@@ -125,11 +126,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       rising(share) { light.rise(share); places.leave(cameras.target); },
     });
     lifetime.defer(cameras.dispose);
-    const loadingQueue = preparationQueue(flightLoading), exploringQueue = preparationQueue(flightWork, undefined, undefined, .25), playingQueue = preparationQueue(flightWork);
-    // 지도를 가린 동안에는 한 몫(탐색의 조각은 24ms, 나머지는 10ms)을 짓고 화면 갱신을 기다리지 않는다. 기다리면 33ms 가운데 9ms를 논다.
-    const coveredQueue = preparationQueue(flightLoading, next => setTimeout(next, 1));
-    // 모드가 노는 동안에는 한 장을 오래 그린다고 준비를 더 하지 않는다. 느린 장이 더 느려진다. 나가는 동안은 멈춘 그림을 다시 그리지 않으므로(map/frames.js) 로딩만큼 일한다.
-    const prepare = work => (guest?.starting && gate.veiled ? coveredQueue : guest?.starting || guest?.calm || guest?.leaving || flight.waiting ? loadingQueue : guest?.now && !guest.readying ? playingQueue : exploringQueue)(work);
+    const { prepare, coveredQueue } = mapPreparation(gate, riding, () => flight.waiting);
     const boards = billboards({ renderer, world, tiles, signal, lifetime, prepare });
     const seen = { get flying() { return flight.now ?? hover.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);

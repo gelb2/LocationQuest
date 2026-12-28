@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
 
 /** 탐색이나 비행에서 전투로 들어가기 직전까지 준비한다. */
-export function battleStage({ world, tiles, signal, prepare, cameras, flight, warm, veil, hold, models, session, spots, warmth, starts }) {
+export function battleStage({ world, tiles, signal, prepare, cameras, flight, warm, veil, hold, models, session, spots, warmth, starts, rebuilt }) {
   const untilReady = waitWithShelf(tiles.shelf), place = new Vector3();
   /** 첫 화면의 비행을 가린 채 끝내고 전투 시점의 첫 그림을 준비한다. 도시를 가까이 당겨 보이는 연출은 없다(2026-12-27 결정). */
   async function arrive(beat, until) {
@@ -40,10 +40,10 @@ export function battleStage({ world, tiles, signal, prepare, cameras, flight, wa
     await warmth.behind(() => haltable(async (beat, until) => {
       let reached;
       const heard = at => { if (at === undefined || at !== reached) { reached = at; beat(); } };
-      await starts.take(start, heard);
+      await starts.take(operation ? { ...start, fresh: operation.fresh } : start, heard);
       until.throwIfAborted();
-      // 첫 화면에서 거둔 잔해는 여기서만 되살린다. 그만두면 `hideMap(false)` 가 다시 거둔다.
-      session.recall(operation?.fresh);
+      // 작전 화면에서 준비하지 못한 경우 여기서 상태를 맞춘다. 그만두면 `hideMap(false)` 가 다시 거둔다.
+      if (session.recall(operation?.fresh)) rebuilt();
       const flown = Boolean(flight.now);
       if (flown) await landingReady(start, cover, beat);
       else {
