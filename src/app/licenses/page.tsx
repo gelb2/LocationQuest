@@ -1,11 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Metadata } from 'next'
-import seoulSources from '../../shared/licenses/seoul-sources.json'
-import timelapse from '../../shared/licenses/timelapse-mit.json'
-import catalog from '../../shared/licenses/map.json'
-import software from '../../shared/licenses/software.json'
-import notices from '../../shared/licenses/notices.json'
+import { catalog, notices, seoulSources, software, timelapse } from '../../shared/licenses'
 
 // 정본: [지형 데이터·렌더러 인계](../../../design/TERRAIN-DATA-CANON.md) · [PRD LQ-05](../../../PRD.md#첫-시험-범위)
 export const metadata: Metadata = { title: '오픈소스라이선스', description: 'LocationQuest의 지도에 쓴 자료의 출처와 라이선스, 웹에 쓴 오픈소스입니다.' }
