@@ -9,7 +9,8 @@ import { parseArgs } from 'node:util';
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { port: { type: 'string', default: '4245' }, 'no-open': { type: 'boolean' } } });
 if (!positionals[0]) { console.error('영상 파일을 적는다: node game-map/tools/film/show.mjs <영상.mp4>'); process.exit(1); }
 const film = resolve(positionals[0]), page = new URL('show.html', import.meta.url), { size } = statSync(film);
-const tracks = JSON.parse(readFileSync(new URL('../../../game-mode/src/ui/music-tracks.json', import.meta.url), 'utf8')), track = tracks.find(({ title }) => title.startsWith('Machinery Force'));
+// 소개 영상의 배경음악. 게임의 곡 목록에는 없다.
+const track = { title: 'Machinery Force — EDLISE (Dust Front OST)', videoId: 'tDetWO0yhhQ' };
 
 const server = createServer((request, response) => {
   const { pathname } = new URL(request.url, 'http://localhost');

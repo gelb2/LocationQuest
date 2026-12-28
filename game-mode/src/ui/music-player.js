@@ -7,7 +7,6 @@ import { mixChanges } from '../audio/mix.js';
 import { removeFile } from './user-files.mjs';
 import { soundtrack } from './soundtrack.js';
 import { removeYouTube } from './youtube-link.mjs';
-import { takeReturn } from './youtube-account.mjs';
 import { playerAdding } from './music-player/adding.js';
 import { playerFace } from './music-player/face.js';
 import { playerFold } from './music-player/fold.js';
@@ -46,12 +45,12 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   const timeline = playerTimeline(skin, { position: recovery?.seconds ?? 0, duration: recovery?.duration ?? shelf.item.seconds ?? 0, live: recovery?.live ?? false, listed: filming() ? recovery?.index ?? 0 : 0 }, seconds => player.seek(seconds));
   const face = playerFace(skin, () => player.wants), order = playerOrder(skin.modeKey, face.brief), place = playerPlace(skin, inBattle, filming);
   const player = playback(skin, { shelf, timeline, order, face, settle: place.settle, ours: target => key.contains(target) || dock.contains(target) }, { recovery, recoverErrors });
-  const fold = playerFold(skin, { inBattle, filming, shelf, player, place, listed: () => adding.panel?.dismiss() });
+  const fold = playerFold(skin, { inBattle, filming, shelf, player, place });
   mixChanges.addEventListener('change', player.mixed);
   const next = () => player.choose(shelf.track + 1);
   const acts = { play: player.toggle, restart: player.restart, next, skip: next, mode: order.turn, list: () => fold.unfold(skin.list.hidden) };
   dock.addEventListener('click', event => acts[event.target.closest('[data-do]')?.dataset.do]?.());
-  const adding = playerAdding(skin, { inBattle, shelf, player, tell: face.tell, settle: place.settle, unfold: fold.unfold, play, discard });
+  const adding = playerAdding(skin, { shelf, player, tell: face.tell, unfold: fold.unfold, play });
   shelf.fill(adding.bottom);
   adding.restore(waiting);
   // 게임의 조작(키보드 주행, 지도 끌기)에 플레이어를 만진 것이 새지 않게 한다.
@@ -78,9 +77,6 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   if (space) space.append(dock);
   home.append(key, space ?? dock);
   fold.begin(collapsed);
-  // 구글 로그인에서 돌아왔으면 계정 화면을 편다.
-  const back = adding.panel && takeReturn();
-  if (back) { fold.open(true); fold.unfold(true); adding.panel.show(back.failed); }
   if (recovery?.playing) {
     if (document.hidden) player.await();
     else player.start();

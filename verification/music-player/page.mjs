@@ -59,8 +59,16 @@ export class Element extends EventTarget {
 export const click = node => node.dispatchEvent(new Event('click'));
 export const settle = () => new Promise(done => setImmediate(done));
 
+/** 곡 목록에 유튜브 곡 둘을 더한다. 뒤의 것은 끝이 없는 방송이다. 플레이어를 처음 읽기 전에 부른다. */
+export function withFrames(tracks) {
+  const list = [...tracks, { title: '시험 영상 곡', videoId: 'tDetWO0yhhQ' }, { title: '시험 방송', videoId: 'rFZHOHl-L8A', live: true, first: 'explore' }];
+  const url = 'data:application/json,' + encodeURIComponent(JSON.stringify(list));
+  registerHooks({ resolve: (id, context, next) => id.endsWith('/music-tracks.json') ? { shortCircuit: true, url, importAttributes: context.importAttributes } : next(id, context) });
+  return list;
+}
+
 /** 실제 플레이어를 붙인다. 화면 요소, 소리 장치, 유튜브 응답만 대신한다. */
-export async function player(t, { saved = {}, records = new Map(), indexedDB = database(records), bounded = false } = {}) {
+export async function player(t, { saved = {}, records = new Map(), indexedDB = database(records), bounded = false, recovery } = {}) {
   const hook = registerHooks({ resolve(id, context, next) {
     if (id === './music-player.css') return { shortCircuit: true, url: 'data:text/javascript,export {}' };
     return next(id, context);
@@ -90,11 +98,11 @@ export async function player(t, { saved = {}, records = new Map(), indexedDB = d
   give(t, { window, document, addEventListener: window.addEventListener.bind(window), location: { origin: 'https://example.invalid' },
     localStorage: storage, indexedDB, matchMedia: () => ({ matches: false }), innerWidth: 1280, innerHeight: 720 });
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] });
-  const home = new Element(), mounted = mountMusicPlayer(home, { collapsed: true, bounded });
+  const home = new Element(), mounted = mountMusicPlayer(home, { collapsed: true, bounded, recovery });
   await settle(); await settle();
   const { dock, key } = mounted;
   const list = dock.querySelector('.music-list'), title = dock.querySelector('.music-title');
-  const rows = () => list.children.filter(row => !['music-add', 'music-account'].includes(row.className));
+  const rows = () => list.children.filter(row => row.className !== 'music-add');
   const adding = list.children.find(row => row.className === 'music-add'), form = adding.children[2];
   const paste = address => { form.children[0].value = address; form.dispatchEvent(new Event('submit', { cancelable: true })); };
   const press = action => { dock.closest = () => ({ dataset: { do: action } }); click(dock); };

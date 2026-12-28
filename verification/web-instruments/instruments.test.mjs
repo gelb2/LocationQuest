@@ -9,10 +9,10 @@ import { distribution, errorType, graphicsCounter, graphicsError, isMusicFrame, 
 import { instrumentPage } from './preload.mjs';
 import { eventsOf, musicRetries, summarize, timing } from './summary.mjs';
 import { mergeGc } from './gc.mjs';
-import tracks from '../../game-mode/src/ui/music-tracks.json' with { type: 'json' };
+import { song } from './song.mjs';
 
 test('a separate media clock is limited to the selected public player', () => {
-  const id = tracks.find(t => t.title.startsWith('Machinery Force')).videoId;
+  const id = song.videoId;
   assert.equal(isMusicFrame('https://www.youtube.com/embed/' + id + '?controls=0'), true);
   assert.equal(isMusicFrame('https://www.youtube.com/embed/different'), false);
   assert.equal(isMusicFrame('https://www.youtube.com.example.org/embed/' + id), false);
