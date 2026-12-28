@@ -7,6 +7,7 @@ import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
 import { tileManifest, tileScene } from '../mapped/load-tiles.js';
 import { withRoadPaving } from '../mapped/road-paving.js';
 import { shotsIn } from '../mapped/shots.js';
+import { stopSiteSteps } from '../mapped/stop-sites.js';
 import { tileName, tileOf } from '../mapped/tile-index.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { withViaducts } from '../mapped/viaducts.js';
@@ -46,7 +47,8 @@ export function* cityTileSteps(index, frame, id, layers, { seoul = false, record
     const [west, north, east, south] = boxOf(item);
     return { box: [west + dx, north + dz, east + dx, south + dz], owner: frame.at(item.point[0] + dx, item.point[1] + dz) };
   });
-  const { origin, pitch, cols, rows, heights } = data.elevation, world = pixelWorld(data, { shift, margin: 10, river, han, grade: land });
+  const stops = yield* stopSiteSteps(data, seoul);
+  const { origin, pitch, cols, rows, heights } = data.elevation, world = pixelWorld(data, { shift, margin: 10, river, han, grade: land, stops });
   if (landmarks) yield* landmarks.stand(world, data, { grid: index.grid, shift, seoul, land, parts });
   // 페이지가 핀과 길의 높이를 재는 격자에도 오르내린 땅을 적는다.
   const seen = Float32Array.from(heights, (y, at) => y + (land?.lift(origin[0] + at % cols * pitch, origin[1] + Math.floor(at / cols) * pitch) ?? 0));
@@ -128,6 +130,8 @@ export function cityWorld(index, frame, loaded, ownerOf = () => undefined) {
   const all = kind => (area, metres) => around(area).flatMap(({ world }) => world[kind](area, metres)), plan = all('plan');
   return {
     used,
+    // 구역이 바뀌어도 숲과 마당 소품을 같은 자리에 놓도록 전국 격자의 공통 기준점을 쓴다.
+    placementOrigin: frame.middle('0_0'),
     level: (x, z) => index.tiles[frame.at(x, z)]?.waterY ?? 0,
     ground(x, z) { const { world } = cellAt(x, z); return world ? world.ground(x, z) : beyond(x, z); },
     slope: (x, z) => cellAt(x, z).world?.slope(x, z) ?? 0,

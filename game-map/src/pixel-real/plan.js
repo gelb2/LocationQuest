@@ -1,8 +1,11 @@
+import { hashId } from '../mapped/spatial.js';
+import { streetMetrics } from '../mapped/street-tree.js';
 import { dot, drift, stain } from './grain.js';
 import { fill, trace } from './raster.js';
 import { land } from './world.js';
 
 const path = kind => kind >= land.road && kind <= land.bike;
+const road = kind => kind >= land.road && kind <= land.hump;
 const open = new Set([land.yard, land.bare, land.crop, land.grass, land.reeds]);
 /** Ground a tree can stand on. */
 export const soil = new Set([land.wood, land.shrub, land.grass, land.crop, land.yard, land.bare, land.reeds, land.lawn, land.court]);
@@ -13,9 +16,11 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
   const area = [x0 * metres, z0 * metres, (x0 + width) * metres, (z0 + height) * metres];
   const local = ring => ring.map(([x, z]) => [x / metres - x0, z / metres - z0]);
   // The edges between satellite classes wander, because the cells are ten metres wide.
+  const [east, south] = world.placementOrigin ?? [0, 0], ox = Math.round(east / metres), oz = Math.round(south / metres);
   const natural = (row, from, to) => {
     for (let col = from; col < to; col++) {
-      const px = col + x0, pz = row + z0, x = px * metres + stain(px, pz) * 7 + drift(px, pz) * 5, z = pz * metres + stain(px + 90, pz) * 7 + drift(px, pz + 90) * 5;
+      const px = col + x0 - ox, pz = row + z0 - oz;
+      const x = (col + x0) * metres + stain(px, pz) * 7 + drift(px, pz) * 5, z = (row + z0) * metres + stain(px + 90, pz) * 7 + drift(px, pz + 90) * 5;
       const kind = world.cover(x, z), mix = kind === land.yard && !world.settled(x, z) ? drift(px + 30, pz) + stain(px, pz + 50) * .6 : 0;
       kinds[row * width + col] = mix > .12 ? land.grass : mix < -.12 ? land.bare : kind;
       wet[row * width + col] = 0;
@@ -106,29 +111,41 @@ export function plant(world, plan, metres) {
     const here = at(x + dx, z + dz);
     return here < 0 || soil.has(kinds[here]) && tops[here] < -900;
   });
-  for (let row = Math.floor((area[1] - margin) / pitch); row < (area[3] + margin) / pitch; row++) for (let col = Math.floor((area[0] - margin) / pitch); col < (area[2] + margin) / pitch; col++) {
-    const a = dot(col, row), b = dot(col + 91, row + 17), here = at((col + .5 + (a / 255 - .5) * .8 + (row & 1) / 2) * pitch, (row + .5 + (b / 255 - .5) * .8) * pitch);
+  const [east, south] = world.placementOrigin ?? [0, 0];
+  for (let row = Math.floor((area[1] - south - margin) / pitch); row < (area[3] - south + margin) / pitch; row++) for (let col = Math.floor((area[0] - east - margin) / pitch); col < (area[2] - east + margin) / pitch; col++) {
+    const a = dot(col, row), b = dot(col + 91, row + 17);
+    const x = east + (col + .5 + (a / 255 - .5) * .8 + (row & 1) / 2) * pitch, z = south + (row + .5 + (b / 255 - .5) * .8) * pitch;
+    const here = at(x, z);
     if (here < 0) continue;
     const kind = kinds[here], wood = kind === land.wood;
     const chance = wood ? 238 : { [land.shrub]: 70, [land.court]: 62, [land.yard]: 13, [land.grass]: 9, [land.reeds]: 12, [land.lawn]: 7 }[kind] ?? 0;
-    const x = (col + .5 + (a / 255 - .5) * .8 + (row & 1) / 2) * pitch, z = (row + .5 + (b / 255 - .5) * .8) * pitch;
     if (dot(col + 33, row + 140) >= chance || !clear(x, z, 2 + metres)) continue;
     // A crown leaves the path and the fortress wall behind it in view.
     const size = pitch * (wood ? 1.2 + b / 560 : .8 + b / 900);
     if ([.5, 1, 1.4].some(part => { const hidden = at(x, z - size * part); return hidden >= 0 && (path(kinds[hidden]) || walls[hidden]); })) continue;
     const stand = stain(col * 2, row * 2) + drift(col, row) * .6;
-    trees.push({ x, z, seed: a, pine: wood && (stand > .34 ? a % 6 > 0 : a % 11 === 0), hue: wood ? Math.max(0, Math.min(5, Math.floor(3 + stain(col * 3 + 40, row * 3) * 3.4))) : 1 + a % 2, size });
+    trees.push({ x, z, seed: a, pine: wood && (stand > .34 ? a % 6 > 0 : a % 11 === 0), hue: wood ? Math.max(0, Math.min(5, Math.floor(3 + stain(col * 3 + 40, row * 3) * 3.4))) : 1 + a % 2, size, source: 'wood' });
   }
-  for (const { point: [x, z], id, y, tall, pine } of world.trees(area)) {
-    const here = at(x, z), seed = id.charCodeAt(id.length - 1) + id.charCodeAt(id.length - 2) * 7;
+  for (const item of world.trees(area)) {
+    const { point: [x, z], id, y, tall, pine } = item, here = at(x, z), key = String(id ?? '');
     // A tree of a model stands on its roof or terrace. Its crown is half as wide as the tree is high.
-    if (y !== undefined) trees.push({ x, z, y, seed, pine, hue: seed % 3, size: tall / 2 });
-    else if (here >= 0 && tops[here] < -900) trees.push({ x, z, seed, pine: false, hue: seed % 3, size: Math.max(4 * metres, 5 + seed % 5 / 2) });
+    if (y !== undefined) {
+      const seed = key.length >= 2 ? key.charCodeAt(key.length - 1) + key.charCodeAt(key.length - 2) * 7 : hashId(key);
+      trees.push({ x, z, y, seed, pine: Boolean(pine), hue: seed % 3, size: tall / 2, source: 'model' });
+    } else if (here >= 0 && tops[here] < -900) {
+      const { form: { height }, spread, variant, seed } = streetMetrics(typeof id === 'string' ? item : { ...item, id: key });
+      const size = spread * 2;
+      if (metres >= 2) {
+        const span = Math.max(4 * metres, size);
+        if ([0, .4, .8, 1.2].some(part => { const hidden = at(x, z - span * part); return hidden >= 0 && road(kinds[hidden]); })) continue;
+      }
+      trees.push({ x, z, seed, variant, pine: variant === 0, hue: seed % 3, size, height, spread, source: 'street' });
+    }
   }
   // Crowns throw shadows too.
   for (const tree of trees) {
     tree.y ??= world.ground(tree.x, tree.z);
-    const reach = tree.size * .38 / metres, col = tree.x / metres - plan.x0, row = tree.z / metres - plan.z0, top = tree.y + tree.size * .75;
+    const reach = tree.size * .38 / metres, col = tree.x / metres - plan.x0, row = tree.z / metres - plan.z0, top = tree.y + (tree.height ?? tree.size * .75);
     for (let j = Math.max(0, Math.floor(row - reach)); j < Math.min(plan.height, row + reach); j++) for (let i = Math.max(0, Math.floor(col - reach)); i < Math.min(plan.width, col + reach); i++) {
       if ((i + .5 - col) ** 2 + (j + .5 - row) ** 2 < reach * reach && tops[j * plan.width + i] < top) tops[j * plan.width + i] = top;
     }
@@ -137,11 +154,11 @@ export function plant(world, plan, metres) {
 }
 
 /** Jars, planters and crates that stand in yards beside a house. They are dressing. */
-export function strew({ kinds, tops, area, at }, metres) {
+export function strew({ kinds, tops, area, at }, metres, [east, south] = [0, 0]) {
   const found = [], pitch = 7;
   if (metres > .9) return found;
-  for (let row = Math.floor(area[1] / pitch); row < area[3] / pitch; row++) for (let col = Math.floor(area[0] / pitch); col < area[2] / pitch; col++) {
-    const pick = dot(col + 7, row + 61), x = (col + dot(col, row + 9) / 255) * pitch, z = (row + dot(col + 9, row) / 255) * pitch, here = at(x, z), house = at(x, z - 2.6);
+  for (let row = Math.floor((area[1] - south) / pitch); row < (area[3] - south) / pitch; row++) for (let col = Math.floor((area[0] - east) / pitch); col < (area[2] - east) / pitch; col++) {
+    const pick = dot(col + 7, row + 61), x = east + (col + dot(col, row + 9) / 255) * pitch, z = south + (row + dot(col + 9, row) / 255) * pitch, here = at(x, z), house = at(x, z - 2.6);
     if (pick < 96 && here >= 0 && house >= 0 && kinds[here] === land.yard && tops[here] < -900 && tops[house] > -900) found.push({ x, z, kind: pick % 4, seed: pick });
   }
   return found;
