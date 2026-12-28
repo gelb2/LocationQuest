@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { drawRules, pictures } from '../shared/draw-rules.js';
 import { squeezeFrom } from './far-shaders.js';
 import { picturePaint, ringPaint } from './far-ridge-shader.js';
-import { ridgeProfile } from './far-ridge-profile.js';
+import { ridgeGround, ridgeProfile } from './far-ridge-profile.js';
 import { steps } from './span-ranks.js';
 
 const { rows, columns, sectors, width, height: layers, redo, blend } = pictures.ridge;
@@ -17,7 +17,7 @@ export const bounds = [open - overlap, 6500, far];
 /** 카메라에서 가장 먼 산줄기까지, 시선 위에서 당겨 그린 뒤의 거리(m). */
 export const ridgeReach = squeezeFrom + 3000 * (1 - Math.exp(-(far - squeezeFrom) / 6000));
 /** 방위 칸 하나를 화면과 견줄 때 나누는 수. */
-const parts = 4;
+const parts = 8;
 /** 능선은 불투명한 것 뒤, 하늘(.5) 앞에 그린다. */
 const order = .4;
 
@@ -34,8 +34,8 @@ function arc(boxes, i, from, shifts) {
     boxes[box + 2] = Math.min(boxes[box + 2], z); boxes[box + 5] = Math.max(boxes[box + 5], z);
   }
 }
-/** 이 카메라의 화면에 걸치지 않는 방위 칸을 재운다(part-spans.js 가 그리기 앞에 부른다). 상자의 모서리는 호보다 가깝거나 멀어 위아래로 기운 화면에서 옆 칸까지 걸친다. 여기서는 칸을 `parts` 로 나눈 호마다 감싸는 세 점(두 끝과, 두 끝의 접선이 만나는 곳)을 낮은 곳과 높은 곳에 놓고 견준다. 나눈 호가 저마다 화면의 어느 한쪽 밖이면 칸 전체가 밖이다. 두 높이는 나눈 호마다 적은 `heights` 이고, 없으면 상자의 것이다. */
-function rest(mesh, reachOf, shifts, heights) {
+/** 이 카메라의 화면에 걸치지 않는 방위 칸을 재운다(part-spans.js 가 그리기 앞에 부른다). 상자의 모서리는 호보다 가깝거나 멀어 위아래로 기운 화면에서 옆 칸까지 걸친다. 여기서는 칸을 `parts` 로 나눈 호마다 감싸는 세 점(두 끝과, 두 끝의 접선이 만나는 곳)을 낮은 곳과 높은 곳에 놓고 견준다. 나눈 호가 저마다 화면의 어느 한쪽 밖이면 칸 전체가 밖이다. `layers` 는 따로 견주는 줄의 무리다. `shifts` 는 그 줄의 호가 옮겨 갈 수 있는 자리의 이음, `heights` 는 나눈 호마다 적은 두 높이이고, 높이가 없으면 상자의 것을 쓴다. */
+function rest(mesh, reachOf, layers) {
   const { spans } = mesh.geometry.userData, asleep = spans.asleep = new Uint8Array(sectors), sides = new Float64Array(20), seen = new THREE.Matrix4(), turn = Math.PI * 2 / (sectors * parts), bulge = 1 / Math.cos(turn / 2);
   spans.pick = camera => {
     if (!camera) return;
@@ -44,7 +44,7 @@ function rest(mesh, reachOf, shifts, heights) {
     for (let p = 0; p < 5; p++) for (let k = 0; k < 4; k++) sides[p * 4 + k] = m[k * 4 + 3] + (p < 4 ? (p % 2 ? -1 : 1) * m[k * 4 + (p >> 1)] : 0);
     for (let i = 0; i < sectors; i++) {
       let out = true;
-      for (let part = i * parts; part < (i + 1) * parts && out; part++) {
+      for (const { shifts, heights } of layers) for (let part = i * parts; part < (i + 1) * parts && out; part++) {
         const low = (heights ? heights[part * 2] : spans.boxes[i * 6 + 1]) + place[13], high = (heights ? heights[part * 2 + 1] : spans.boxes[i * 6 + 4]) + place[13];
         out = false;
         for (let p = 0; p < 20 && !out; p += 4) {
@@ -116,9 +116,10 @@ export function farRidges(map, uniforms, land, lots, start = thread) {
   ring.renderOrder = picture.renderOrder = order;
   ring.visible = picture.visible = false;
   let [now, last] = sets, ready = false, waiting = false, worker;
-  const stood = { x: NaN, z: NaN, from: 0, high: 0, level: 0 }, shifts = new Float64Array(6), arcs = new Float32Array(sectors * parts * 2);
-  rest(ring, () => stood.from, shifts, arcs);
-  rest(picture, () => bounds[0], [0, 0]);
+  const stood = { x: NaN, z: NaN, from: 0, high: 0, level: 0 }, shifts = new Float64Array(6), arcs = new Float32Array(sectors * parts * 2), first = new Float32Array(sectors * parts * 2), aim = { x: NaN, z: NaN };
+  // 첫 줄은 보는 지점을 가운데로 돌고 옮겨 찾는 마루가 없다. 땅의 높이를 그대로 읽어 따로 견준다.
+  rest(ring, () => stood.from, [{ shifts: shifts.subarray(0, 2), heights: first }, { shifts: shifts.subarray(2), heights: arcs }]);
+  rest(picture, () => bounds[0], [{ shifts: [0, 0] }]);
 
   /** 새로 구한 윤곽을 올리고 앞의 것에서 옮겨 간다. */
   function arrive(made) {
@@ -160,23 +161,33 @@ export function farRidges(map, uniforms, land, lots, start = thread) {
       boxes[i * 6 + 1] = -20; boxes[i * 6 + 4] = eye.y + Math.max(top, top * bounds[0] / (bounds[0] - redo * 5)) * bounds[0] + slack;
     }
   }
-  /** 고리의 상자의 높이를 그 칸에 드는 높이 자료에서 구한다. 눈높이 `high` 에서 본 기울기 그대로 `from` 앞으로 당긴 높이다. */
-  function box(x, z, from, high) {
-    const { boxes } = ring.geometry.userData.spans, wide = land.pitch * lots.side, turns = sectors * parts / (Math.PI * 2);
-    // 눈은 고리의 가운데에서 이만큼까지, 높이는 `high` 에서 `sway` 까지 어긋난다.
-    const aside = 100, sway = 5.5, west = x - land.west, north = z - land.north, lot = at => Math.max(0, Math.min(lots.count - 1, Math.floor(at / wide)));
+  /** 첫 줄이 도는 땅의 낮은 곳과 높은 곳을 호마다 적는다. 두 호가 만나는 방위는 양쪽에 적는다. */
+  function skirt(x, z, from) {
+    const each = columns / (sectors * parts);
+    for (let i = 0; i < first.length; i += 2) {
+      first[i] = Infinity; first[i + 1] = -Infinity;
+      for (let k = 0; k <= each; k++) {
+        const angle = (i / 2 * each + k) / columns * Math.PI * 2, y = ridgeGround(land, x + Math.cos(angle) * from, z + Math.sin(angle) * from);
+        first[i] = Math.min(first[i], y - .1); first[i + 1] = Math.max(first[i + 1], y + .1);
+      }
+    }
+  }
+  /** 둘째 줄부터의 높이를 그 호에 드는 높이 자료에서 구한다. 눈높이 `high` 에서 본 기울기 그대로 `from` 앞으로 당긴 높이다. 줄은 `second` 부터 `ends` 까지 놓인다. */
+  function box(x, z, from, high, second) {
+    const wide = land.pitch * lots.side, turns = sectors * parts / (Math.PI * 2);
+    // 눈이 고리의 가운데에서 비켜 선 것은 `shifts` 가 호를 옮겨 맞추므로, 거리 r 의 땅은 언제나 `from / r` 로 줄어든 높이에 선다. 눈높이는 `high` 에서 `sway` 까지 어긋난다.
+    const sway = 5.5, west = x - land.west, north = z - land.north, lot = at => Math.max(0, Math.min(lots.count - 1, Math.floor(at / wide)));
     const drawn = (y, r) => high + (y - high) * from / r + sway;
     // 눈보다 낮은 땅은 멀수록 지평선으로 올라와 보인다. 가장 가까운 자리 `r` 에서 본 기울기로 당긴 높이까지만 상자를 내린다.
-    const sunk = (y, r) => { const near = Math.min(1, (from + aside) / r); return high + Math.min(0, y - high) * near - sway * (1 - near); };
+    const sunk = (y, r) => { const near = from / r; return high + Math.min(0, y - high) * near - sway * (1 - near); };
     // 자료의 끝에서는 땅이 평지로 내려간다(far-ridge-shader.js). 고리가 거기까지 닿을 때만 그 평지를 상자에 넣는다.
-    const rim = Math.min(west, north, (land.size - 1) * land.pitch - west, (land.size - 1) * land.pitch - north) - land.edge * land.pitch, foot = rim < ends + aside ? sunk(-land.sink, Math.max(from, rim - aside)) : Infinity;
-    for (let i = 0; i < arcs.length; i += 2) { arcs[i] = foot; arcs[i + 1] = drawn(-land.sink, ends + aside); }
+    const rim = Math.min(west, north, (land.size - 1) * land.pitch - west, (land.size - 1) * land.pitch - north) - land.edge * land.pitch, foot = rim < ends ? sunk(-land.sink, Math.max(second, rim)) : Infinity;
+    for (let i = 0; i < arcs.length; i += 2) { arcs[i] = foot; arcs[i + 1] = drawn(-land.sink, ends); }
     /** 가운데가 고리의 가운데에서 (dx, dz)이고 한 변이 `span` 인 네모 땅의 가장 낮은 곳과 높은 곳(m)을, 그 땅이 드는 호마다 적는다. */
     const put = (dx, dz, span, lowest, highest) => {
       const half = span * Math.SQRT1_2, away = Math.sqrt(dx * dx + dz * dz);
-      // 첫 줄은 보는 지점이 가운데라 고리의 가운데에서 칸의 반 대각선까지 비켜 선다.
-      if (away + half < from - land.pitch * Math.SQRT1_2 || away - half > ends) return;
-      const close = Math.max(from, away - half - aside), top = highest - land.sink, near = drawn(top, top > high ? close : away + half + aside), low = sunk(lowest - land.sink, close);
+      if (away + half < second || away - half > ends) return;
+      const close = Math.max(second, away - half), top = highest - land.sink, near = drawn(top, top > high ? close : away + half), low = sunk(lowest - land.sink, close);
       const angle = Math.atan2(dz, dx) * turns, turn = Math.asin(Math.min(1, half / away)) * turns;
       for (let i = Math.floor(angle - turn); i <= Math.floor(angle + turn); i++) {
         const at = (i + sectors * parts * 2) % (sectors * parts) * 2;
@@ -186,17 +197,21 @@ export function farRidges(map, uniforms, land, lots, start = thread) {
     const { heights, size, pitch } = land;
     for (let row = lot(north - ends); row <= lot(north + ends); row++) for (let column = lot(west - ends); column <= lot(west + ends); column++) {
       const dx = (column + .5) * wide - west, dz = (row + .5) * wide - north;
-      if (Math.sqrt(dx * dx + dz * dz) > from + wide) { put(dx, dz, wide, lots.low[row * lots.count + column], lots.high[row * lots.count + column]); continue; }
+      if (Math.sqrt(dx * dx + dz * dz) > from + wide * 2) { put(dx, dz, wide, lots.low[row * lots.count + column], lots.high[row * lots.count + column]); continue; }
       // 고리가 시작하는 자리의 묶음(300m)은 옆 방위까지 넓게 걸친다. 75m 칸으로 나눠 적는다.
       for (let z = row * lots.side; z < Math.min(size - 1, (row + 1) * lots.side); z++) for (let x = column * lots.side; x < Math.min(size - 1, (column + 1) * lots.side); x++) {
         const at = z * size + x, a = heights[at], b = heights[at + 1], c = heights[at + size], d = heights[at + size + 1];
         put((x + .5) * pitch - west, (z + .5) * pitch - north, pitch, Math.min(a, b, c, d) / 10, Math.max(a, b, c, d) / 10);
       }
     }
+  }
+  /** 칸의 상자에 두 무리의 높이를 함께 담는다. */
+  function rise() {
+    const { boxes } = ring.geometry.userData.spans;
     for (let i = 0; i < sectors; i++) {
-      const own = arcs.subarray(i * parts * 2, (i + 1) * parts * 2);
-      boxes[i * 6 + 1] = Infinity; boxes[i * 6 + 4] = -Infinity;
-      for (let k = 0; k < own.length; k += 2) { boxes[i * 6 + 1] = Math.min(boxes[i * 6 + 1], own[k]); boxes[i * 6 + 4] = Math.max(boxes[i * 6 + 4], own[k + 1]); }
+      let low = Infinity, high = -Infinity;
+      for (let k = i * parts * 2; k < (i + 1) * parts * 2; k += 2) { low = Math.min(low, first[k], arcs[k]); high = Math.max(high, first[k + 1], arcs[k + 1]); }
+      boxes[i * 6 + 1] = low; boxes[i * 6 + 4] = high;
     }
   }
   return {
@@ -215,15 +230,17 @@ export function farRidges(map, uniforms, land, lots, start = thread) {
       raise();
       // 마루를 고르는 눈높이는 이만큼 바뀔 때만 고친다. 카메라가 조금씩 오르내리는 동안 꼭짓점이 옮겨 다니지 않는다.
       const begins = Math.max(from, rule.from), high = Math.round(eye.y / 25) * 25, level = Math.round(eye.y / 10) * 10;
-      if (stood.x !== x || stood.z !== z || stood.from !== begins || stood.high !== high || stood.level !== level) {
+      // 둘째 줄은 마루를 찾아 반 줄까지 앞으로 온다.
+      const second = begins * (ends / begins) ** (.5 / rows), moved = stood.x !== x || stood.z !== z || stood.from !== begins || stood.high !== high || stood.level !== level, turned = moved || aim.x !== target.x || aim.z !== target.z;
+      if (moved) {
         Object.assign(stood, { x, z, from: begins, high, level });
         ring.position.set(x, 0, z);
         near.value.set(begins, ends, high);
-        box(x, z, begins, level);
+        box(x, z, begins, level, second);
       }
-      // 첫 줄은 보는 지점이 가운데다. 먼 줄일수록 눈이 고리의 가운데에서 비켜 선 만큼 방향이 덜 바뀐다. 둘째 줄은 마루를 찾아 반 줄까지 앞으로 온다.
-      const second = 1 - (begins / ends) ** (.5 / rows);
-      shifts[0] = (eye.x - x) * second; shifts[1] = (eye.z - z) * second; shifts[2] = target.x - x; shifts[3] = target.z - z; shifts[4] = (eye.x - x) * (1 - begins / ends); shifts[5] = (eye.z - z) * (1 - begins / ends);
+      if (turned) { aim.x = target.x; aim.z = target.z; skirt(target.x, target.z, begins); rise(); }
+      // 첫 줄은 보는 지점이 가운데다. 먼 줄일수록 눈이 고리의 가운데에서 비켜 선 만큼 방향이 덜 바뀐다.
+      shifts[0] = target.x - x; shifts[1] = target.z - z; shifts[2] = (eye.x - x) * (1 - begins / second); shifts[3] = (eye.z - z) * (1 - begins / second); shifts[4] = (eye.x - x) * (1 - begins / ends); shifts[5] = (eye.z - z) * (1 - begins / ends);
       for (let i = 0; i < sectors; i++) arc(ring.geometry.userData.spans.boxes, i, begins, shifts);
     },
     dispose() {
