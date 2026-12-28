@@ -1,4 +1,6 @@
 // 정본: ../../design/UI-CANON.md#원문-안내-화면
+import { sourceHistory } from './history.mjs';
+
 const words = {
   ko: ['원문 안내', '닫기', '원문 열기', '브라우저에서 열기', '뒤로', '앞으로', '공유', '링크 복사', '링크를 복사했습니다.', '원문을 여는 중', '원문을 열 수 없습니다.', 'LINE으로 공유', '새 탭에서 원문 열기'],
   en: ['Source details', 'Close', 'Open original', 'Open in browser', 'Back', 'Forward', 'Share', 'Copy link', 'Link copied.', 'Opening original', 'Could not open the original.', 'Share on LINE', 'Open original in new tab'],
@@ -98,7 +100,9 @@ export function showSource(item, opener) {
   selectable.setAttribute('aria-label', copy);
   selectable.value = selection ?? '';
   for (const text of item.details ?? []) if (text) info.append(make('p', text));
-  const dismiss = button(close, () => panel.close());
+  const closePanel = () => panel.close();
+  const dismissReader = app ? closePanel : sourceHistory()(key.token, closePanel);
+  const dismiss = button(close, dismissReader);
   dismiss.className = 'source-dismiss';
   dismiss.autofocus = true;
   header.append(dismiss, title);
@@ -227,28 +231,17 @@ export function showSource(item, opener) {
     if (event.key === 'Escape') {
       event.preventDefault();
       event.stopImmediatePropagation();
-      panel.close();
+      dismissReader();
     } else if (!panel.contains(event.target)) event.stopImmediatePropagation();
   };
   const stopKeys = event => event.stopPropagation();
   const leave = () => { if (online) void send('close'); };
-  const moved = event => {
-    if (event.state?.lqSourceReader === key.token) return;
-    event.stopImmediatePropagation();
-    window.removeEventListener('popstate', moved, true);
-    if (panel.open) panel.close();
-  };
-  if (!app) {
-    try {
-      history.pushState({ ...history.state, lqSourceReader: key.token }, '');
-      window.addEventListener('popstate', moved, true);
-    } catch { /* 키보드와 닫기 단추로 돌아간다. */ }
-  }
   window.addEventListener('keydown', blockKeys, true);
   window.addEventListener('keyup', blockKeys, true);
   window.addEventListener('pagehide', leave, { once: true });
   panel.addEventListener('keydown', stopKeys);
   panel.addEventListener('keyup', stopKeys);
+  panel.addEventListener('cancel', event => { event.preventDefault(); dismissReader(); });
   panel.addEventListener('close', () => {
     clearInterval(timer);
     observer?.disconnect();
@@ -257,8 +250,6 @@ export function showSource(item, opener) {
     window.removeEventListener('keydown', blockKeys, true);
     window.removeEventListener('keyup', blockKeys, true);
     window.removeEventListener('pagehide', leave);
-    if (history.state?.lqSourceReader === key.token) history.back();
-    else window.removeEventListener('popstate', moved, true);
     panel.remove();
     if (active === panel) active = null;
     if (opener?.isConnected) opener.focus({ preventScroll: true });
