@@ -1,7 +1,8 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { admitEntry, aimedPlace, allowReopen, chooseMode, leaveMode, openBattle, openCity, watchReturn } from './shared/entry-pass.js';
+import { admitEntry, aimedPlace, allowReopen, chooseMode, forgetPlace, leaveMode, openBattle, openCity, watchReturn } from './shared/entry-pass.js';
+import { hasMapEntry, mapEntry, mapPage } from '../../src/shared/server/map-entry.mjs';
 import { reloadInFront } from './mapped/open-failure.js';
 
 const origin = 'https://quest.test', map = '/game-map/index.html', home = '/game-map/home.html';
@@ -188,4 +189,80 @@ test('그래픽 복구로 다시 열 때 고른 모드의 통행증을 남기고
     reloadInFront({ hidden: false }, one.location, () => {});
     assert.deepEqual([one.calls, one.store.size], [['reload'], size], address);
   }
+});
+
+test('자치구·행사·명소·관광코스 공유 주소는 첫 화면을 거친 뒤 둘러보기에서만 이어진다', () => {
+  const cases = [
+    ['/?city=seoul&view=3d&region=jongno-gu&at=37.5759,126.9768&event=evt-한글-1', '/', { city: 'seoul', view: '3d', region: 'jongno-gu', at: '37.5759,126.9768', event: 'evt-한글-1' }],
+    ['/?city=seoul&view=3d&region=jongno-gu', '/', { city: 'seoul', view: '3d', region: 'jongno-gu' }],
+    [map + '?city=seoul&view=3d&region=jung', home, { city: 'seoul', view: '3d', region: 'jung' }],
+    ['/?city=seoul&view=3d&region=mapo&at=37.5563,126.9236', '/', { city: 'seoul', view: '3d', region: 'mapo', at: '37.5563,126.9236' }],
+    ['/?city=seoul&view=3d&at=37.5563,126.9236', '/', { city: 'seoul', view: '3d', at: '37.5563,126.9236' }],
+    ['/?city=seoul&view=3d&region=yongsan&at=37.57,126.98&course=ikseon&stop=2', '/', { city: 'seoul', view: '3d', region: 'yongsan', at: '37.57,126.98', course: 'ikseon', stop: '2' }],
+    [map + '?city=seoul&view=3d&course=ikseon&stop=2&at=37.57,126.98', home, { city: 'seoul', view: '3d', course: 'ikseon', stop: '2', at: '37.57,126.98' }],
+  ];
+  for (const [address, cleanHome, expected] of cases) {
+    const one = page(address);
+    assert.equal(admitEntry(one), 'home', address);
+    assert.equal(one.at, cleanHome, address + ': 홈 주소에 지도·코스·행사 값이 남지 않는다');
+    const saved = new URL(aimedPlace(one), origin);
+    assert.equal(saved.pathname, map);
+    for (const [key, value] of Object.entries(expected)) assert.equal(saved.searchParams.get(key), value, `${address} -> ${key}`);
+    assert.equal(openCity(aimedPlace(one), one), true);
+    assert.equal(aimedPlace(one), undefined, '한 번 쓰면 지운다');
+    const opened = page(one.calls[0], { store: one.store });
+    assert.equal(admitEntry(opened), 'explore', address);
+    for (const [key, value] of Object.entries(expected)) assert.equal(new URL(opened.location.href).searchParams.get(key), value, `열린 페이지 ${key}`);
+    assert.equal(admitEntry(page(one.calls[0], { store: one.store })), 'home', '새로고침하면 다시 첫 화면이다');
+  }
+
+  // 다른 도시를 고르면 남긴 주소를 버린다.
+  const switched = page('/?city=seoul&view=3d&region=jongno-gu&at=37.5759,126.9768&event=evt-1');
+  assert.equal(admitEntry(switched), 'home');
+  assert.ok(aimedPlace(switched));
+  forgetPlace(switched);
+  assert.equal(aimedPlace(switched), undefined);
+});
+
+test('전투·작전·개발 명령·다른 도시·잘못된 쌍을 섞은 주소는 첫 화면에서 차단하고 홈 주소에 남기지 않는다', () => {
+  const blocked = [
+    '/?city=seoul&view=3d&region=jongno-gu&at=37.57,126.98&event=evt-1&battle=1',
+    '/?city=seoul&view=3d&region=jongno-gu&operation=1',
+    '/?city=seoul&view=3d&course=ikseon&stop=2&at=37.57,126.98&battle=1',
+    '/?city=seoul&view=3d&course=ikseon&stop=2&operation=1',
+    '/?city=seoul&view=3d&region=jongno-gu&editor=argos',
+    '/?city=seoul&view=3d&event=evt-1&argos=1',
+    '/?city=seoul&view=3d&region=jongno-gu&debug=1',
+    '/?city=seoul&view=3d&course=ikseon&stop=2&measure=1',
+    '/?city=seoul&view=3d&region=jongno-gu&seed=2',
+    '/?city=gwangju&view=3d&region=gyeongan',
+    '/?city=gwangju&view=3d&at=37.41,127.25',
+    '/?city=gwangju&view=3d&course=ikseon&stop=2',
+    '/?city=gwangju&view=3d&event=evt-1',
+    '/?city=seoul&view=2d&region=jongno-gu&event=evt-1',
+    '/?city=seoul&view=3d&stop=2',
+    '/?city=seoul&view=3d&at=bad',
+    '/?course=ikseon&stop=2',
+    '/?event=evt-1',
+    map + '?city=seoul&view=3d&region=jung&tiles=0',
+  ];
+  for (const address of blocked) {
+    const one = page(address);
+    assert.equal(admitEntry(one), 'home', address);
+    assert.equal(one.history.state, null, address + ': 이을 주소를 남기지 않는다');
+    assert.doesNotMatch(one.at, /city|view|region|at=|course|stop|event|battle|operation|editor|argos/, address);
+  }
+});
+
+test('서버 지도 진입 분기는 course·stop·event 를 지도 주소로 보고, 전체 게임의 region 홈 필터는 유지한다', () => {
+  for (const query of ['course=ikseon&stop=2', 'event=evt-1', 'stop=2', 'city=seoul&view=3d&region=jongno-gu&at=37.57,126.98&event=evt-1']) {
+    const params = new URLSearchParams(query);
+    assert.equal(hasMapEntry(params), true, query);
+    assert.equal(mapEntry(params, false), mapPage, query);
+    assert.equal(mapEntry(params, true), mapPage, query);
+  }
+  assert.equal(mapEntry(new URLSearchParams('region=gyeongan'), true), null);
+  assert.equal(mapEntry(new URLSearchParams('region=jongno-gu'), false), mapPage);
+  assert.equal(mapEntry(new URLSearchParams(''), false), home);
+  assert.equal(mapEntry(new URLSearchParams(''), true), null);
 });
