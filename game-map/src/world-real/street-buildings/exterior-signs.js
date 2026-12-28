@@ -4,19 +4,33 @@ import { sizes } from '../picture-size.js';
 
 const standard = (name, options) => new THREE.MeshStandardMaterial({ name, ...options });
 
-export function sign(name, label, background, foreground, font, { width = 512, height = 128 } = {}) {
+export function drawSign(label, background, foreground, font, { width = 512, height = 128 } = {}) {
+  return {
+    width,
+    height,
+    background,
+    draw(paint, w = width, h = height) {
+      paint.fillStyle = background;
+      paint.fillRect(0, 0, w, h);
+      paint.fillStyle = foreground;
+      paint.font = font;
+      paint.textAlign = 'center';
+      paint.textBaseline = 'middle';
+      paint.fillText(label, w / 2, h * .52, w * .85);
+    },
+  };
+}
+
+export function paintCanvas({ width, height, draw }) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  const paint = canvas.getContext('2d');
-  paint.fillStyle = background;
-  paint.fillRect(0, 0, width, height);
-  paint.fillStyle = foreground;
-  paint.font = font;
-  paint.textAlign = 'center';
-  paint.textBaseline = 'middle';
-  paint.fillText(label, width / 2, height * .52, width * .85);
-  return lettering(name, canvas);
+  draw(canvas.getContext('2d'), width, height);
+  return canvas;
+}
+
+export function sign(name, label, background, foreground, font, size) {
+  return lettering(name, paintCanvas(drawSign(label, background, foreground, font, size)));
 }
 
 export function lettering(name, canvas) {
