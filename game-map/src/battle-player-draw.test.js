@@ -5,6 +5,7 @@ import test, { after } from 'node:test';
 import * as T from 'three';
 import { fleet, mode, stockAll } from './battle-unit-stock.fixture.mjs';
 import { stride } from './cards/paint.js';
+import { armoryOnMap } from './battle/on-map/armory.js';
 import { unitLayer } from './shared/unit-layers.js';
 import { lodSeconds } from './world-real/lod.js';
 
@@ -113,4 +114,63 @@ test('먼 모형은 자리를 모으는 폭만큼만 움직이고, 부품의 재
   assert.ok(small.boundingBox.min.distanceTo(new T.Vector3(-1, -1, -1)) < .5 && small.boundingBox.max.distanceTo(new T.Vector3(1, 1, 1)) < .5);
   for (let i = 0; i < position.count; i++) assert.equal(part.getX(i), position.getX(i) > .1 ? 1 : part.getX(i));
   assert.ok(Math.abs(Math.hypot(normal.getX(0), normal.getY(0), normal.getZ(0)) - 1) < 1e-6);
+});
+
+test('작전 경로에서 무장고를 다시 열고 화면을 돌려도 원본은 빠지고 현재 자세의 전차만 남는다', async t => {
+  const none = () => {}, before = scene.children, aspect = camera.aspect, visible = tankRoot.visible;
+  const pose = drawn.placed, position = tankRoot.position.clone();
+  let placed = 0, updated = 0, frames = 0, done, fail = false;
+  drawn.placed = () => { pose(); placed++; };
+  t.after(() => {
+    drawn.end(); drawn.placed = pose;
+    camera.aspect = aspect; camera.updateProjectionMatrix();
+    tankRoot.visible = visible; tankRoot.position.copy(position); tankRoot.updateMatrixWorld(true);
+  });
+  function meshes() {
+    const list = [];
+    scene.traverseVisible(object => {
+      if (object.isMesh && object.layers.isEnabled(unitLayer)) list.push(object);
+    });
+    return list;
+  }
+  const prepared = {
+    view: { tank: tankRoot.position }, camera, drawn, position: none, previewLights(on) { tankRoot.visible = on; },
+    armory: {
+      open: () => new Promise(resolve => { done = resolve; }), shut() { done(); },
+      frame() { tankRoot.position.x++; see(700, 0); frames++; },
+    },
+  };
+  const world = {
+    prepareBattle: none, prepareBattleDetails: none, approach: none,
+    update() { assert.equal(drawn.drawing, false); updated++; },
+    film: { render() {
+      const list = meshes();
+      assert.equal(list.filter(mesh => mesh === body).length, 1);
+      assert.equal(list.filter(mesh => mesh.unseen).length, 0, '합친 모델과 함께 원본도 그렸다');
+      assert.equal(placed, frames);
+      assert.equal(updated, frames);
+      assert.equal(body.matrixWorld.elements[12], tankRoot.position.x);
+      if (fail) throw Error('그리기 중단');
+    } },
+  };
+  const preview = armoryOnMap({ session: { prepared }, gate: { mark: none }, world, flight: {}, spots: { point: none } });
+  for (let pass = 0; pass < 2; pass++) {
+    const life = new AbortController(), opened = preview.open([0, 0], undefined, life.signal);
+    await new Promise(resolve => setImmediate(resolve));
+    try {
+      assert.ok(meshes().some(mesh => mesh.unseen), '평소 장면에는 원본도 남아 있어야 한다');
+      for (const ratio of [1366 / 1024, 1024 / 1366, 1366 / 1024]) {
+        camera.aspect = ratio; camera.updateProjectionMatrix();
+        preview.over.frame(frames * 16);
+        assert.equal(scene.children, before);
+      }
+      fail = true;
+      assert.throws(() => preview.over.frame(frames * 16), /그리기 중단/);
+      fail = false;
+      assert.equal(scene.children, before);
+      assert.equal(drawn.drawing, false);
+    } finally { life.abort(); await opened; }
+    assert.equal(preview.over, undefined);
+  }
+  assert.equal(placed, 8);
 });
