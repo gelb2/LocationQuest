@@ -56,6 +56,22 @@ test('모형과 임포스터를 한 장에 함께 그리면 잡는다', () => as
 
 test('모형 위에 쌓인 다른 물건의 임포스터는 두 번 그린 것으로 보지 않는다', () => assert.deepEqual(run(it => { const tank = new Mesh(card, paint); tank.name = 'Impostor lamp'; tank.position.y = 2.5; tank.scale.setScalar(.5); it.scene.add(tank); const { pick } = it; it.pick = metres => { pick(metres); tank.visible = metres < end.m; }; }), []));
 
+test('폭발의 덩이가 한 점에 겹치거나 위아래로 이어진 것은 두 번 그린 것이 아니고, 같은 자리에 같은 크기로 서면 잡는다', () => {
+  /** 가운데에서 `lift` m 위에 크기가 `grown` 배인 임포스터를 함께 세운다. `same` 이면 모형과 한 묶음의 두 줄이고, `laid` 는 임포스터를, `both` 는 둘 다 땅에 덧붙인 판으로 만든다. */
+  const twice = ({ lift = 0, grown = 1, same = false, laid = false, both = false }) => {
+    const scene = new Scene(), piece = new InstancedMesh(card, paint, 2), other = new InstancedMesh(card, paint, 1);
+    piece.name = 'Battle batch'; other.name = 'Impostor blast';
+    piece.count = 1; piece.setMatrixAt(0, new Matrix4()); other.setMatrixAt(0, new Matrix4().makeScale(grown, grown, grown).setPosition(0, lift, 0));
+    scene.add(piece, other);
+    const shot = look({ scene, pick() {} }, 40), { pieces } = shot.rows.get('blast');
+    if (same) for (const each of pieces) each.object = piece;
+    for (const each of pieces) if (both || laid && each.stand) each.material = new MeshBasicMaterial({ polygonOffset: true });
+    return judge([shot], { rules, born }).some(({ slot }) => slot === '두 번 그림');
+  };
+  assert.deepEqual([twice({}), twice({ grown: .8 }), twice({ same: true }), twice({ both: true })], [true, true, true, true]);
+  assert.deepEqual([twice({ lift: .5, grown: .8 }), twice({ grown: .8, same: true }), twice({ laid: true })], [false, false, false]);
+});
+
 test('삼각형 0개인 드로우콜을 잡는다', () => assert.deepEqual(run(it => { const empty = new Mesh(new PlaneGeometry(), paint); empty.name = 'Street posts'; empty.geometry.setDrawRange(0, 0); it.scene.add(empty); }), ['빈 드로우콜']));
 
 test('이름을 모르는 메시가 월드에 들어오면 표를 거치지 않아도 잡는다', () => {
