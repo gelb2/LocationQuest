@@ -1,0 +1,102 @@
+// 정본: [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
+// AS-03 의 모형. 앞 +z, 위 +y, 1 이 1m 이고 적 전투기와 축이 같다. 부품을 호위전차와 같은 합친 재질 하나로 잇고, 세 단계의 도형을 모든 기체가 함께 쓴다.
+// 로딩에서 `makeAS03()` 으로 만들어 풀에 넣는다. 날아드는 길, 거리 단계 고르기, 화면 밖과 건물에 가림, 그림자는 부르는 쪽이 맡는다.
+import * as T from 'three';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import { as03Glows, as03Paints } from './as03-appearance.js';
+import { as03Flame, as03Marks, as03Parts, flameAt, halo, mounts } from './as03-geometry.js';
+import { coarse } from './coarse.js';
+import { settled } from './escort-shape.js';
+import { fadePaints } from './fade-paint.js';
+import { fuse, fusedMaterial } from './merge.js';
+
+/** 원본의 1 이 게임에서 차지하는 길이(m). 가장 큰 적 전투기보다 조금 길다. */
+export const as03Scale = 1.6;
+/** 앞 끝에서 꼬리날개 끝까지의 길이(m). 거리 단계와 그림판의 크기가 여기에서 정해진다. */
+export const as03Long = (7.95 + 4.66) * as03Scale;
+/** 둘째와 셋째 단계에서 한자리에 모으는 폭(m). 적의 문턱인 541화소와 181화소에서 2화소와 1.5화소다. */
+const grains = [.074, .16];
+
+/** 원본의 좌표를 게임의 축과 크기로 옮긴다. 앞이 -z 인 것을 반 바퀴 돌린다. */
+const turned = new T.Matrix4().makeRotationY(Math.PI).scale(new T.Vector3(as03Scale, as03Scale, as03Scale));
+/** 무리 하나를 도형 하나로 합친다. 그림자는 이 모형이 드리우지 않으므로 끈다. */
+function melt(parts, fused, lens) {
+  const rig = new T.Group();
+  turned.decompose(parts.position, parts.quaternion, parts.scale);
+  rig.add(parts);
+  rig.traverse(object => { object.castShadow = false; object.receiveShadow = true; });
+  const made = fuse(rig, { fused, leave: new Set(lens ? [lens] : []) });
+  if (made.length !== 1 || made[0].material !== fused.material) throw new Error('AS-03 의 재질 하나가 합쳐지지 않았습니다: ' + made.map(({ material }) => material.type));
+  return { rig, geometry: mergeVertices(made[0].geometry) };
+}
+function bounded(geometry) { geometry.computeBoundingBox(); geometry.computeBoundingSphere(); return geometry; }
+
+/** 모든 기체가 함께 쓰는 도형과 재질. 원본 부품은 합친 뒤 남기지 않는다. */
+function build() {
+  const { paints, pbr, dispose } = as03Paints(), fused = fusedMaterial('as03', pbr), parts = as03Parts(paints), letters = as03Marks(parts, paints);
+  let lens;
+  parts.traverse(object => { if (object.material === paints.lens) lens = object; });
+  const { rig, geometry } = melt(parts, fused, lens), socket = lens.parent, glow = socket.localToWorld(new T.Vector3(0, 0, halo.z));
+  // 글자는 획이 한 뼘보다 가늘어 가까운 단계에만 둔다.
+  const tiers = [mergeGeometries([geometry, melt(letters, fused).geometry]), ...grains.map(grain => coarse(geometry, grain))].map(bounded);
+  const eye = bounded(settled(lens, rig)), flame = bounded(as03Flame().applyMatrix4(turned));
+  dispose();
+  return { tiers, eye, flame, glow, paint: fused.material, free() { for (const each of [...tiers, eye, flame, fused.material, fused.gear]) each.dispose(); } };
+}
+let shared, users = 0;
+
+const inGame = ([x, y, z]) => new T.Vector3(x, y, z).applyMatrix4(turned);
+/**
+ * 기체 하나. 돌려준 무리의 자리와 방향은 부르는 쪽의 것이고, `userData.as03` 으로 다룬다.
+ * - `show({ level, prior, blend })`: stage.js 의 단계를 그대로 넘긴다. 0~2 모형, 3 그림판, 4 그리지 않음.
+ * - `animate(time, strike)`: 초로 적은 전투의 시계와 공격 중인지. 눈의 맥동, 배기 불꽃, 제자리의 작은 흔들림을 원본의 식으로 움직인다.
+ * - `frame`, `shots`: 그림판의 자세를 읽을 무리와, unit-cards.js 의 `film` 에 넘길 조각.
+ * - `mounts`: 기총과 두 상자의 앞 끝(`frame` 의 좌표). `materials`: 로딩에서 미리 엮을 재질. `dispose()`: 기체를 놓는다. 마지막 기체가 함께 쓰던 도형도 놓는다.
+ */
+export function makeAS03() {
+  shared ??= build();
+  users++;
+  const { tiers, eye, flame, glow, paint } = shared, blended = { value: 0 }, fades = fadePaints(blended), entering = fades.prepare(paint, false), leaving = fades.prepare(paint, true), glows = as03Glows();
+  const root = new T.Group(), frame = new T.Group(), add = (name, object) => { object.name = 'AS-03 ' + name; frame.add(object); return object; };
+  root.name = 'AS-03'; frame.name = 'AS-03 frame';
+  root.add(frame);
+  const body = add('body', new T.Mesh(tiers[0], paint)), prior = add('body fade', new T.Mesh(tiers[1], leaving)), lens = add('eye', new T.Mesh(eye, glows.eye));
+  const plume = add('flame', new T.Mesh(flame, glows.flame)), corona = add('halo', new T.Sprite(glows.halo));
+  body.receiveShadow = prior.receiveShadow = true;
+  prior.visible = false;
+  plume.position.z = -flameAt * as03Scale;
+  corona.position.copy(glow); corona.scale.set(halo.wide * as03Scale, halo.wide * as03Scale, 1);
+  let gone = false;
+
+  root.userData.as03 = {
+    long: as03Long, frame, tiers, materials: [paint, entering, leaving, glows.eye, glows.halo, glows.flame],
+    shots: [{ frame, meshes: [new T.Mesh(tiers.at(-1), paint), new T.Mesh(eye, glows.eye)], length: as03Long, sky: true }],
+    mounts: Object.fromEntries(Object.entries(mounts).map(([name, at]) => [name, inGame(at)])),
+    show({ level, prior: before, blend }) {
+      const fading = blend >= 0, model = level < tiers.length, old = fading && before < tiers.length;
+      blended.value = fading ? blend : 0;
+      body.visible = model; prior.visible = old; lens.visible = model || old;
+      if (model) { body.geometry = tiers[level]; body.material = fading ? entering : paint; }
+      if (old) prior.geometry = tiers[before];
+      plume.visible = corona.visible = level <= tiers.length || fading && before <= tiers.length;
+    },
+    animate(time, strike = false) {
+      const pulse = 1.42 + Math.sin(time * 3.8) * .24 + (strike ? .65 : 0);
+      glows.eye.emissiveIntensity = pulse;
+      glows.halo.opacity = strike ? .88 : .48 + (pulse - 1.2) * .35;
+      plume.scale.z = (strike ? 1.55 : .95) * (.92 + Math.sin(time * 38) * .08);
+      frame.position.y = Math.sin(time * 1.5) * .12 * as03Scale;
+    },
+    dispose() {
+      if (gone) return;
+      gone = true;
+      root.removeFromParent();
+      fades.dispose();
+      for (const each of Object.values(glows)) each.dispose();
+      if (--users) return;
+      shared.free();
+      shared = undefined;
+    },
+  };
+  return root;
+}
