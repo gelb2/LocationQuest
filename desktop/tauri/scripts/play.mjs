@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { desktop } from '../../../scripts/app-name.mjs';
 import { launchGameChrome } from '../../../verification/cheat/chrome.mjs';
 import { nativeFrame } from '../../../verification/cheat/native-frame.mjs';
+import { cleanAfter } from '../../../scripts/clean-builds/after.mjs';
 import { sample } from './watch.mjs';
 import { checkDesktop } from './desktop.mjs';
 import { checkViewport } from './viewport.mjs';
@@ -135,4 +136,7 @@ const failed = events.filter(({ event }) => event === 'failed'), missing = [...n
 Object.assign(result, { missing, errors: ended?.errors ?? [], lost: ended?.lost, failed: failed.map(({ message }) => message), events, series });
 writeFileSync(join(out, (value('name') ?? 'result') + '.json'), JSON.stringify(result, null, 1));
 const { events: _e, series: _s, ...short } = result; console.log(JSON.stringify(short, null, 1));
-process.exit(failed.length || !ended || result.errors.length || result.lost || missing.length ? 1 : 0);
+const passed = !failed.length && ended && !result.errors.length && !result.lost && !missing.length;
+// 새 앱이 돌아간 것을 확인했으므로 앞선 빌드를 치운다. 정본: [빌드 정리](../../../INFRASTRUCTURE-MIGRATION-CANON.md#빌드-정리)
+if (engine === 'app' && passed) cleanAfter(value('app') ? resolve(value('app')) : join(work, 'target/release/bundle/macos'), '맥 앱 실행 확인');
+process.exit(passed ? 0 : 1);

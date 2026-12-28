@@ -107,6 +107,13 @@ The desktop cheat and measurement builds add `.validation` to the end of the bun
 - Do not delete or reset devices created by other sessions or projects, or devices the user uses.
 - Evidence: on 2026-12-05, 35 iOS simulators took 99.2GB and 9 Android virtual devices took 48.0GB. One booted device takes 5~12GB, and macOS shows this space as system data.
 
+## Build cleanup (2026-12-28 user directive)
+
+- Keep only the newest working cheat, test, and release build for each platform, app identifier, and output format, counted across the main checkout and every worktree. An older build with the same sources as production is not kept as an extra. [Build cleanup](INFRASTRUCTURE-MIGRATION-CANON.en.md#build-cleanup)
+- Right after any task that makes a build, every Claude and Codex session runs `npm run clean:builds` to see what would be deleted and kept. Delete with `npm run clean:builds -- --apply` once the new build has been seen running, right after a production release, and when closing out a task. If a check or the release command has already cleaned up, check its result.
+- To keep one more build that is being compared now, write its path, the reason, and when to delete it in the [keep list](../scripts/clean-builds/README.md#하나를-더-남길-때).
+- Whoever puts a build in a new place adds that place to the [table of places](../scripts/clean-builds/places.mjs). Places outside the table are not cleaned.
+
 ## Closing test browsers
 
 When the map, the game, or exploration changes, the person in charge runs the [cheat validation build](../design/BATTLE-CANON.md#치트-검증판) themselves. The default command is `npm run check:cheat`. Use `npm run check:cheat -- --all-seoul` when the Seoul map changes. Record every check that did not run or failed, fix the cause, and check again.
