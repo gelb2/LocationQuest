@@ -148,6 +148,8 @@ function readSteps(timings, again) {
 
 /** 가리개로 쓸 건물을 고른다. 깊이 그림이 하나뿐이므로 이것도 하나다. */
 const hiders = coverChooser();
+/** 이 지도가 단계의 이력과 함께 놓을 것(stage-pick.js 가 부른다). 앞의 건물 가림을 버려, 다음 장의 가리개를 그리기 전에는 아무것도 가렸다고 답하지 않는다. 모드를 바꾸거나 지도를 숨기며 떠날 때(`away`)는 눈과 시야도 놓는다. 조각과 자원은 그대로다. */
+const releaseView = gaze => away => { drawBuildingCover(undefined, hiders.faces, 0); if (away) gaze.leave(); };
 
 /** How long each kind of step takes, for measuring: all of it, the longest single step, which turn that was and in which tile. */
 function clockStep(timings, step, spent) {
@@ -179,7 +181,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   // `guest`는 지도에 얹은 모드가 조각을 함께 쓰는 자리(battle/hooks.js의 모양)다. 전투를 나중에 만드는 지도도 조각을 처음부터 전투가 쓸 수 있게 짓는다. 같은 조각을 이어 쓴다.
   guest?.catch(() => {});
   const frame = tileFrame(index, region), half = frame.half;
-  const gaze = tileSight(half, Boolean(roams)), { inView, closeEnough } = gaze;
+  const gaze = tileSight(half, Boolean(roams)), { inView, closeEnough } = gaze, dropView = releaseView(gaze);
   const localTarget = new THREE.Vector3(), localTank = new THREE.Vector3();
   const seoulCity = city?.id === 'seoul';
   // Where the summit tower stands against the frame of this view: a view that opens on the tower gets its opening and landing care.
@@ -1094,21 +1096,9 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     skylineFrom.value.fromArray(rooftops ? skylineClear(Boolean(battleView)) : [0, 0]).x && skylineEye.value.copy(rooftops);
   }
 
-  /** 한 장의 시작. 이 장의 카메라와 모드의 조건표를 묶는다. 앞 장과 다르면 앞의 건물 가림을 버려, 이 장의 가리개를 그리기 전에는 아무것도 가렸다고 답하지 않는다. */
-  function openView(camera, options) { viewed = camera; if (spans.stand(camera, options) === true) drawBuildingCover(camera, hiders.faces, 0); }
-  let viewed;
-  /** 보던 모드의 카메라와 단계의 이력, 건물 가림, 눈과 시야를 놓고 다음 모드(`fighting` 이면 전투)의 조건표를 묶는다. 조각과 자원은 그대로다.
-   * 단계와 가림은 지도들이 함께 쓴다. 다른 지도가 이미 화면을 맡았으면 그 지도의 것은 건드리지 않는다. */
-  function leaveView(fighting = false) {
-    gaze.leave();
-    if (spans.leave(viewed, { battle: fighting, touch }) === true) drawBuildingCover(undefined, hiders.faces, 0);
-    viewed = undefined;
-  }
-  lifetime.defer(() => { if (viewed) leaveView(); });
-
   /** 높은 데서 내려다본 한 장. 비행(`flying`)과 메뉴 뒤에 세워 둔 지도가 함께 쓴다. */
   function overlook(camera, target, seconds, landing = false) {
-    openView(camera, { touch }); retire.advance();
+    spans.stand(camera, { touch }, scene, dropView); retire.advance();
     weaveParts(camera);
     collection.advance();
     cameraTarget.copy(target);
@@ -1434,8 +1424,6 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       arrive(performance.now() + 2);
       overlook(camera, target, seconds);
     },
-    /** 모드를 켜거나 끌 때(map/picture.js), 첫 화면으로 돌아올 때(map/hover.js), 지도를 숨길 때(map.js) 부른다. */
-    leaveView,
     openTiles: () => [...tiles.keys()],
     /** 그 조각이 다 서서 위에서 내려다볼 수 있는지. */
     standsWhole(id) {
@@ -1467,7 +1455,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           landTile(tile);
         }
       }
-      openView(camera, { battle: fighting, touch }); cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
+      spans.stand(camera, { battle: fighting, touch }, scene, dropView); cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
       cameraTarget.copy(target);
       // 달리는 동안에는 다 만든 부분이 여럿 기다려도 한 프레임에 이만큼만 붙인다.
       arrive(arrivedFromFlight ? performance.now() + 4 : fighting ? performance.now() + 2 : Infinity);

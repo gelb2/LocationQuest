@@ -1,7 +1,12 @@
 // 정본: [메모리와 끊김](../../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { checkedPreparation, waitForUploads } from '../../world-real/flyover.js';
 import { firstPicture, gatherLights } from '../../world-real/map/first-picture.js';
+import { touch } from '../../world-real/picture-size.js';
+import { previewStages } from '../../world-real/stage-pick.js';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
+
+/** 첫 화면이나 탐색이 화면을 맡은 동안 전투의 그림을 준비한다. 그 그림만 전투의 조건표로 그린다. */
+const fighting = camera => work => previewStages(camera, { battle: true, touch }, work);
 
 /** 전투를 만들고 첫 그림까지 보이지 않는 곳에서 준비한다. `step` 은 일이 끝날 때마다 `news` 로 알리는 차례표다. */
 export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, step, news, reduced, session, flight, warm, veil }) {
@@ -13,16 +18,18 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
     try { return work(); } finally { session.prepared.previewLights(false); }
   }
   async function hidden(made, output) {
-    if (!flight.now) return firstPicture(renderer, world, made.camera, output);
+    const battle = fighting(made.camera);
+    if (!flight.now) return firstPicture(renderer, world, made.camera, output, battle);
     await warm.idle();
     news.tell();
     priming = true;
     try {
-      await world.warmBattleScene(made.camera, output, step, true);
+      await world.warmBattleScene(made.camera, output, work => step(() => battle(work)), true);
       if (flight.waiting) {
-        await firstPicture(renderer, world, made.camera, output);
+        await firstPicture(renderer, world, made.camera, output, battle);
         news.tell();
-        await firstPicture(renderer, world, flight.now.camera);
+        const { camera } = flight.now;
+        await firstPicture(renderer, world, camera, undefined, work => previewStages(camera, { touch }, work));
         news.tell();
       }
     } finally { priming = false; }
@@ -115,7 +122,7 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
     },
     /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
     async staged(onProgress, until) {
-      const { prepared } = session;
+      const { prepared } = session, battle = fighting(prepared.camera);
       await checkedPreparation(renderer, () => untilReady(async progress => {
         const next = () => { progress(); onProgress?.(); };
         const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank, until, covered);
@@ -124,11 +131,11 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
         const output = world.film.warmTarget();
         try {
           // 공용 지도의 현재 화면에는 숨긴 채 전투 때 켜질 조명을 모은다.
-          await lit(() => world.warmBattleScene(prepared.camera, output, prepare, false, next));
+          await lit(() => world.warmBattleScene(prepared.camera, output, work => prepare(() => battle(work)), false, next));
           world.film.prepareBattle();
           await uploads(next);
           // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.
-          await prepare(() => lit(() => world.film.render(world.scene, prepared.camera, 0, prepared.target, output)));
+          await prepare(() => lit(() => battle(() => world.film.render(world.scene, prepared.camera, 0, prepared.target, output))));
           await uploads(next);
         } finally { output.dispose(); }
       }, signal));

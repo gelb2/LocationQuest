@@ -793,6 +793,7 @@ export function spanSender(renderer, within, region) {
     };
     mesh.onAfterRender = after;
   }
+  let seat;
   const target = () => renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).height;
   const after = () => { now = set = edge = undefined; alone = 0; };
   /** 거리와 가림을 스스로 가리는 묶음(tree-patches.js)이 이번 카메라에 쓰지 않을 구간을 `spans.asleep` 에 적는다. 그림자에는 화면을 보는 카메라(`viewer`)와 지도의 기준 눈(`anchor`)만 주어 그 끝까지만 고른다. */
@@ -815,10 +816,8 @@ export function spanSender(renderer, within, region) {
   }
   return {
     hang,
-    /** 한 장의 시작에 부른다. 화면을 그릴 카메라와 전투인지, 터치 기기인지를 받아 단계를 고를 준비를 한다. 전투가 멈춰 있어도 넘어가던 칸이 마치도록 실제 시각을 쓴다. 상자와 차, 간판도 같은 그림의 화소로 단계를 고른다. 카메라나 모드가 앞 장과 다르면 참을 준다. */
-    stand(camera, options) { const high = target(); measurePixels(high); return openStages(camera, high, options); },
-    /** `camera` 로 보던 화면을 떠나 다음 화면(`options`)의 조건표를 묶는다. 다른 지도가 이미 화면을 맡았으면 거짓이다. */
-    leave: closeStages,
+    /** 한 장의 시작에 부른다. 화면을 그릴 카메라와 전투인지, 터치 기기인지를 받아 단계를 고를 준비를 한다. 전투가 멈춰 있어도 넘어가던 칸이 마치도록 실제 시각을 쓴다. 상자와 차, 간판도 같은 그림의 화소로 단계를 고른다. 카메라나 모드가 앞 장과 다르면 참을 준다. `owner` 와 `release` 는 화면을 맡은 지도와, 그 지도가 단계의 이력과 함께 놓을 것이다(stage-pick.js). */
+    stand(camera, options, owner, release) { const high = target(); measurePixels(high); seat = owner; return openStages(camera, high, options, owner, release); },
     /** `far` 는 그리는 끝 밖에서도 보이는 것(먼 땅, 먼 명소)이다. */
     attach(root, far = false) {
       root.traverse(mesh => {
@@ -832,7 +831,8 @@ export function spanSender(renderer, within, region) {
         hang(mesh);
       });
     },
-    close() { if (send) renderer.renderBufferDirect = send; gl.drawElements = draw; gl.drawArrays = plain; info.update = update; },
+    /** 지도를 닫는다. 이 지도가 화면을 맡고 있었으면 그 단계와 가림도 놓는다. */
+    close() { if (seat) closeStages(seat, { touch }); if (send) renderer.renderBufferDirect = send; gl.drawElements = draw; gl.drawArrays = plain; info.update = update; },
   };
 }
 

@@ -1,7 +1,9 @@
 // 정본: [공용 지도와 두 모드](../../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드) · [지도 전투](../../../../design/BATTLE-CANON.md)
 import { unitLayer } from '../../shared/unit-layers.js';
 import { gatherLights } from '../../world-real/map/first-picture.js';
+import { touch } from '../../world-real/picture-size.js';
 import { preparationNews } from '../../world-real/preparation-news.js';
+import { closeStages } from '../../world-real/stage-pick.js';
 import { armoryOnMap } from './armory.js';
 import { battleRider } from './entry.js';
 import { returnToExplore } from './leave.js';
@@ -75,6 +77,8 @@ function controls({ renderer, world, gate, places, flight, hover, cameras, board
       back.drop();
       try {
         session.leave();
+        // 같은 카메라로 다시 투입한다. 준비 그림과 첫 그림이 끝난 판의 단계와 가림을 읽지 않게 먼저 놓는다.
+        closeStages(world.scene, { battle: true, touch }, false);
         await staging.to(undefined, () => {}, operation, cover);
       } finally { setBattle(true); beginBattle(); }
     },

@@ -2,6 +2,8 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { unitLayer } from '../../shared/unit-layers.js';
 import { detailLayer, skywardLayer } from '../../world-real/detail-range.js';
+import { touch } from '../../world-real/picture-size.js';
+import { previewStages } from '../../world-real/stage-pick.js';
 
 /** 전투에서 탐색으로 돌아간다. 시점은 미리 만든 카메라 하나에 다시 적는다. */
 export function returnToExplore({ world, prepare, ground, places, explored }, session, uploads) {
@@ -45,14 +47,15 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
       try { return work(); }
       finally { battle.previewLights(true); }
     };
-    const mending = torn && !battle;
+    // 결산 판 뒤에서는 멈춘 전투가 아직 화면을 맡고 있다. 준비하는 그림만 탐색의 조건표로 그리고, 전투의 이력과 가림은 그대로 둔다.
+    const exploring = work => previewStages(eye, { touch }, work), mending = torn && !battle;
     try {
       if (mending) await world.prepareExploreView(eye, target, true, step, () => {}, until);
       const made = await world.prepareExploreDetails(eye.position, step);
       // 다시 지은 조각은 소품뿐 아니라 벽과 땅도 새것이다.
-      await withoutBattle(() => world.warmExplore(eye, output, step, explored() && !mending ? made : undefined));
+      await withoutBattle(() => world.warmExplore(eye, output, work => step(() => exploring(work)), explored() && !mending ? made : undefined));
       tell?.(.66);
-      await step(() => withoutBattle(() => world.film.render(world.scene, eye, 0, target, output)));
+      await step(() => withoutBattle(() => exploring(() => world.film.render(world.scene, eye, 0, target, output))));
       await uploads();
       ready.copy(eye.position);
       unseen = false;

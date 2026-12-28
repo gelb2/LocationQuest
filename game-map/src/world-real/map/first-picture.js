@@ -2,18 +2,20 @@
 import { Object3D } from 'three';
 import { checkedPreparation } from '../flyover.js';
 
-/** 셰이더를 다 엮은 뒤 그림 한 장을 그린다. `output`이 없으면 화면에 그린다. */
-export async function firstPicture(renderer, world, camera, output) {
+/** 셰이더를 다 엮은 뒤 그림 한 장을 그린다. `output`이 없으면 화면에 그린다. `under` 는 엮고 그리는 일을 이 그림의 모드 조건표로 하게 한다(stage-pick.js 의 previewStages). */
+export async function firstPicture(renderer, world, camera, output, under = work => work()) {
   return checkedPreparation(renderer, async () => {
     const before = renderer.getRenderTarget();
     renderer.setRenderTarget(world.film.picture);
     let compiling;
-    try { compiling = world.compile(camera); }
+    try { compiling = under(() => world.compile(camera)); }
     finally { renderer.setRenderTarget(before); }
     await compiling;
-    world.beforePicture(camera);
-    world.film.render(world.scene, camera, 0, camera.position, output);
-    world.film.prepareMirror();
+    under(() => {
+      world.beforePicture(camera);
+      world.film.render(world.scene, camera, 0, camera.position, output);
+      world.film.prepareMirror();
+    });
   });
 }
 

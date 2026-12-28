@@ -18,6 +18,7 @@ import { detailReach } from './detail-range.js';
 import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
 import { readBeforeCompile } from './material-mirror.js';
+import { closeStages, previewStages } from './stage-pick.js';
 import { makeFlyover, preparationQueue } from './flyover.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { measuringHooks } from './map/bench.js';
@@ -164,7 +165,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.update(0, opened.camera, reduced, opened.target, false, opened.view);
     }
     await beyond;
-    await firstPicture(renderer, world, flyover?.camera ?? opened?.camera ?? cameras.camera);
+    const { camera: first } = flyover ?? opened ?? cameras;
+    await firstPicture(renderer, world, first, undefined, work => previewStages(first, { battle: Boolean(opened), touch, alone: !tiles }, work));
     if (opened) await guest.ready();
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
@@ -218,7 +220,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         return renderer.domElement;
       },
       /** 숨기는 지도는 보던 카메라의 가림과 단계의 이력을 놓는다. */
-      suspend(on) { if (on) world.leaveView?.(); gate.suspend(on); gate.mark(); },
+      suspend(on) { if (on) closeStages(world.scene, { touch }); gate.suspend(on); gate.mark(); },
       get flyingOver() { return Boolean(flight.now); },
       prepareFlightEntry: entry.prepare, leaveFlight: entry.leave, enterFlight: entry.enter, startFlight: flight.start, resumeFlight: flight.resume,
       tiled: Boolean(tiles),

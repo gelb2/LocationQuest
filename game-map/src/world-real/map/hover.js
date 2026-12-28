@@ -1,6 +1,8 @@
 // 정본: [서비스 화면](../../../../design/UI-CANON.md#서비스-화면)
 import { overheadCamera } from '../flyover.js';
+import { touch } from '../picture-size.js';
 import { glideTour } from '../scene-tour.js';
+import { closeStages } from '../stage-pick.js';
 import { hoverPath } from './hover-path.js';
 import { hoverViews } from './hover-views.js';
 
@@ -26,7 +28,7 @@ export function mapHover({ world, gate, light, boards, marks, cameras }) {
     async start() {
       if (tour) return true;
       // 첫 화면으로 돌아왔다. 훑을 자리가 없어 그리지 않더라도 앞 모드의 눈과 가림, 단계의 이력을 놓는다.
-      world.leaveView?.();
+      closeStages(world.scene, { touch });
       const list = hoverViews(world, overhead, cameras.target);
       if (!list.length) return false;
       const way = hoverPath(world, overhead, list);
