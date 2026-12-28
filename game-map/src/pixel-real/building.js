@@ -165,7 +165,16 @@ function drawRoof(sheet, item, look, full) {
 export function drawBuilding(sheet, item) {
   const look = exteriorOf(item), { lift, metres } = sheet, storey = Math.max(2, Math.round(3.1 * lift)), floors = Math.max(1, Math.min(item.floors, Math.round(item.heightM / 2.6)));
   // Low houses keep a readable front when the map is small.
-  const least = look.roof === 'film' ? 1 : Math.min(floors, metres > 2 ? 1 : metres > 1 ? 2 : 3) * storey + 1, full = Math.max(least, Math.round(item.heightM * lift));
+  const least = look.roof === 'film' ? 1 : Math.min(floors, metres > 2 ? 1 : metres > 1 ? 2 : 3) * storey + 1, full = Math.max(metres < 2 ? 1 : least, Math.round(item.heightM * lift));
+  // 길 위에 뜬 건물은 3D와 같은 기둥 사이로 길이 보인다.
+  for (const [x, foot, z] of item.posts ?? []) {
+    const [px, top] = sheet.project(x, z, item.baseY), [, bottom] = sheet.project(x, z, foot);
+    const radius = Math.max(.5, .6 / metres);
+    for (let y = Math.max(0, Math.floor(top)); y < Math.min(sheet.height, bottom); y++) {
+      const half = y - top < 1.5 * lift ? radius * 1.8 : radius;
+      for (let col = Math.round(px - half); col < Math.round(px + half); col++) sheet.put(col, y, item.baseY - (y - top) / lift, look.trim, col < px ? 8 : 6);
+    }
+  }
   drawWalls(sheet, item, look, full, storey);
   drawRoof(sheet, item, look, full);
 }

@@ -14,7 +14,7 @@ import { farRoofs } from '../world-real/part-spans.js';
 import { assembleSeoul, civicLandmarks, kinds, seoulBuildingSteps, seoulPlans, seoulPrints, standsIn } from '../world-real/seoul-landmarks.js';
 import { namsanTowerPlan, namsanTowerSteps, towerSite } from '../world-real/street-buildings/namsan-tower.js';
 import { recordSteps } from '../world-real/street-records.js';
-import { tileGrounds } from '../world-real/tile-grounds.js';
+import { groundsUnderCoverSteps } from '../world-real/road-covers.js';
 import { boardSheet } from './board-sheet.js';
 import { dropPart, wallMeans, wallPatterns } from './part-models.js';
 import { glows, solidPicture } from './solid-picture.js';
@@ -166,8 +166,10 @@ export const landmarks = {
     prepareNamsanBuildings(data);
   },
   /** 3D와 같은 땅. `lift` 는 다리와 터널 앞에서 땅이 오르내린 높이이고 `boxes` 는 그 자리다. */
-  ground(data) {
-    const made = tileGrounds(data), { plain, terrainAt, approach } = made;
+  *ground(data, seoul) {
+    // 역과 요금소를 그 자리에 띄우고 땅속 상가는 빼야 지상 도로가 이어진다.
+    const made = yield* groundsUnderCoverSteps({}, data, seoul);
+    const { plain, terrainAt, approach } = made;
     return { ...made, lift: (x, z) => terrainAt(x, z) - plain(x, z), boxes: [...approach.boxes, ...approach.streetPatches] };
   },
   /** 조각의 모형을 그림으로 옮겨 `world` 에 세우는 일을 나눠 한다. 모형 하나를 만들지 못하면 그 자리는 자료의 건물로 남는다.
@@ -198,7 +200,7 @@ export const landmarks = {
     try {
       // 받지 못한 건물에는 3D처럼 예비 모형이나 자료의 건물이 선다. 명소의 자리는 이 표시를 읽은 뒤에 정한다.
       for (const item of wanted) if (!files?.models.has(item.id)) item.modelMissing = true;
-      const tower = seoul && namsanTowerPlan(data, grid), here = seoul && tried(() => seoulHere(data, ground));
+      const tower = seoul && namsanTowerPlan(data, grid), here = seoul && tried(() => seoulHere(land.recorded(), ground));
       if (tower && (yield* put(function* (group) {
         yield* namsanTowerSteps(group, tower, ground, null);
         return [tower.item?.id, tower.relay?.id].filter(Boolean);
