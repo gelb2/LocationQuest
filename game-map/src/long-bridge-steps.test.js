@@ -43,4 +43,6 @@ test('한 변이 긴 물가의 둑도 그 안에서 쉰다', () => {
   assert.ok(looked > 1500);
   assert.ok(most <= 200, `한 걸음에 땅 높이를 ${most}번 읽었다`);
   assert.equal(group.children[0].name, 'Wet banks');
+  // 원 밖의 물가는 먼 땅이 맡는다. 그리지 않는 칸은 구간을 고를 때 빠진다(part-spans.js).
+  assert.deepEqual([group.children[0].userData.ringed, group.children[0].receiveShadow, group.children[0].castShadow, Object.keys(group.children[0].geometry.attributes).sort()], [true, true, false, ['bankMoisture', 'color', 'normal', 'position', 'uv']]);
 });

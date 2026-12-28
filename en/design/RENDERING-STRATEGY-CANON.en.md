@@ -560,7 +560,7 @@ In ground-level views, the walls, roofs and ground of the tiles stand inside a r
 - **Distance is measured from the camera.** When the camera is h above the point it looks at, the radius is √(308² − h²), and never less than 0.71 of 308 m.
 - **A change of view moves the ring for 0.6 seconds.** Going up, it widens to the draw distance and then disappears. Coming down, it narrows from there. The ring is not used in overhead views, in the water mirror, or before distant terrain has loaded.
 - **Tiles draw to 560 m whatever the boxes cannot replace.** These are bridges, tracks, trees, dedicated models, the Seoul city wall, and near water. They end where the fog covers everything. Hanok and greenhouses change to boxes. A collapsed building has no box, and its rubble and standing remains are not drawn outside the ring.
-- **What lies on the ground also stands only inside the ring.** This covers road lettering, lane lines on viaducts, the soil and rubble of building sites, the soil over tunnels, and the stone of street records. Outside the ring, distant terrain takes over.
+- **What lies on the ground also stands only inside the ring.** This covers road lettering, lane lines on viaducts, the soil and rubble of building sites, the soil over tunnels, the soil of river banks, and the stone of street records. Outside the ring, distant terrain takes over.
 - **Shadows end where walls end.** In ground-level views, cells of walls and roofs enter the shadow map only within the end of walls plus 7.5%, measured from the main camera. On phones that is 331 m. Overhead views have no ring, so shadows reach the draw distance.
 
 [Ring](../../game-map/src/world-real/stand-ring.js) · [Tests](../../game-map/src/far-shown.test.js)
