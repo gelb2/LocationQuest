@@ -383,7 +383,7 @@ battle/units stockUnits#2#0()
   × 10
 # 장면 Group Battle escorts 보임 42
 # 장면 Group  보임 1
-# 장면 Group  보임 19
+# 장면 Group  보임 6
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff standby
 # 난수 원래대로
 battle/armory mountArmory().redraw()
