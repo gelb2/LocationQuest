@@ -145,8 +145,9 @@ test('화면에 닿을 수 있는 그림자는 빠지지 않고, 닿지 않는 �
       missing++;
       // 정점마다 해의 방향으로 땅(0m) 아래까지 내려가며 본다.
       for (const { object } of each.row.parts) if (object.userData.shadowOnly && object.visible) {
-        const { array } = object.geometry.attributes.position, { index, drawRange } = object.geometry;
-        for (let i = drawRange.start; i < drawRange.start + drawRange.count; i += 41) {
+        // 구간을 정하지 않은 도형의 drawRange 는 끝이 없다. 색인의 끝에서 멈춘다.
+        const { array } = object.geometry.attributes.position, { index, drawRange: { start, count } } = object.geometry, end = Math.min(index.count, start + count);
+        for (let i = start; i < end; i += 41) {
           corners[0].fromArray(array, index.array[i] * 3).applyMatrix4(object.matrixWorld);
           if (!sky.containsPoint(corners[0])) continue;
           assert.ok(!crosses(corners[0], fall, Math.max(0, corners[0].y + 2) / -fall.y), `${each.spec.id} 의 그림자가 빠졌다`);
