@@ -300,6 +300,20 @@ User instruction (2026-12-27): “Work out what each placement is, whether an LE
 
 On touch devices, a worker packs the array as ASTC 4×4 while the map loads. Desktops use uncompressed RGBA8.
 
+## ARGOS ad artwork
+
+Use all six designs from the [Gemini original](../references/Gemini/argos_ci_3_6.html): OS, Enterprise, Autonomous, Defense, Cloud, and Pro. The artwork carries the original copy, triangular A and circular eye, and line breaks across 3:1 towed placards, 16:9 rooftop screens, and 2:3 wall and shelter posters.
+
+| Original preview | Artwork used on the map |
+| --- | --- |
+| All white and all obsidian | Each of the six designs gets one white and one dark background. |
+| Mixed day and night | OS, Autonomous, and Cloud use the white art. Enterprise, Defense, and Pro use the dark art. These images also appear in the single-color previews. |
+| Breach override on and off | Cloud and Pro each get a red eye and warning on both backgrounds. The other four designs look the same in both original states. |
+
+Each format has 12 regular images and four red warning images, 48 in one shared atlas. The 2D and 3D maps read the same image IDs and atlas. Moving placements rotate. Rooftop screens, wall posters, and shelters pick artwork by placement. Fit the entire artwork to each display face. The red warning comes from the assigned artwork.
+
+The [artwork baker](../game-map/tools/ads/argos-ci.mjs) captures the original HTML’s ad faces into 1,536×1,536 and 768×768 atlases. Pass `--evidence <directory>` to produce a side-by-side sheet of the 48 original faces and rendered assets. The [placement lookup](../game-map/tools/ads/argos-ci-sites.mjs) reports Seoul roof, wall, and shelter IDs and coordinates for every design, color, and warning. On every new ARGOS aerial pass, the existing rotation advances to the next artwork.
+
 ## Assigning advertisers to placements
 
 The [assignment rule](../game-map/src/ads/catalog.js) goes through the placement file in order, so a placement always shows the same advertiser. It makes no calls to external ad networks.
