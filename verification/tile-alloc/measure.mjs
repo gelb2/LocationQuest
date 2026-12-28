@@ -89,7 +89,7 @@ async function tile(id) {
   run('bridges', () => m.bridgeSteps(group, data.mobility.bridges, data.surface.water, mats, data.elevation.waterY, m.ownRail(data), m.drivingLines(data.mobility.roads)));
   run('supports', () => m.supportSteps(group, data, terrainAt, [...data.mobility.bikePaths, ...data.mobility.roads.filter(m.roadIsFootpath)], mats));
   run('water', () => m.mappedWaterSteps(data, { reflection: false, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: () => data.elevation.waterY }));
-  run('bankJoin', () => m.bankJoinSteps(group, data, terrainAt, mats.wetBank, mats.gardenWall));
+  run('bankJoin', () => m.bankJoinSteps(group, data, terrainAt, mats.wetBank, mats.brookWall));
   run('shore', () => m.shoreDetails(data));
   run('trees', () => m.treeRows(data.vegetation.trees, [], terrainAt));
   run('stopsAndSigns', () => {
