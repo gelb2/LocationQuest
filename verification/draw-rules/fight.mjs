@@ -1,6 +1,6 @@
 // 정본: [장면 검사](../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 전투의 장. 두 벌로 나눠 연다. 첫 벌은 극단시험과 같은 수(적 20기, 잔해 110기, 호위전차 4기, 부순 건물 40채)를 게임의 함수로 쌓고 치트빌드와 같은 여섯 구간을 돌며 센 뒤 물러나며 찍는다. 둘째 벌은 성문, 물, 상판처럼 자리를 옮겨야 나오는 것을 찍는다.
-import { Vector3 } from 'three';
+import { Frustum, Matrix4, Vector3 } from 'three';
 import { averages, overBudget, shadowOf, tableOf, tally } from './counts.mjs';
 import { openBoards } from './explore.mjs';
 
@@ -72,6 +72,20 @@ async function arena(world, view, kit, load) {
     },
     /** 가라앉은 만큼 적을 부숴 잔해의 수를 지킨다. */
     fell() { if (wrecks() < load.wrecks) for (const enemy of enemies.filter(({ alive, isJet }) => alive && !isJet).slice(0, 4)) damageEnemy(enemy, enemy.hp); },
+    /** 가까이 서 있는 건물 넷의 벽을 게임의 피격 함수로 때려 금을 낸다. 처음 맞은 건물은 다음 장에 층으로 나뉘고, 나뉜 벽에 다시 맞아야 금이 간다. */
+    async crack() {
+      const { x, z } = battle.target, houses = field.near(x, z, 70).filter(b => !b.isDeck && !b.lasting && !b.over && b.state === 'intact' && b.tile.state === 'built' && b.maxHp > 100).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, 4);
+      for (const share of [.1, 0]) {
+        for (const b of houses) { const [px, pz] = field.turned(b, 0, b.d / 2); game.damageBuilding(b, Math.max(24, b.maxHp * share), new Vector3(px, b.baseY + Math.min(4, b.h / 2), pz)); }
+        await run(20, false);
+      }
+    },
+    /** 하늘 광고는 한 대씩 떠서 카메라 앞을 지나간다. 놓인 자리로 찾아가면 이미 지나가고 없다. 화면에 들 때까지 낮게 보며 기다린다. */
+    async flyby() {
+      const from = new Vector3(), sees = ({ projectionMatrix, matrixWorldInverse }) => new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(projectionMatrix, matrixWorldInverse));
+      aim(34, .12);
+      for (let i = 0; i < 400; i++) { await run(10, false, 50); const flying = boards.opened?.sky?.flying; if (flying && sees(camera).containsPoint(from.fromArray(flying.at))) return; }
+    },
     /** 전차를 옮기고 그 둘레의 조각이 설 때까지 돌린다. */
     async move(at) {
       battle.position({ at, yaw: 0 });
@@ -144,6 +158,7 @@ export async function lap(world, view, kit) {
   say(`더 부순 건물 ${others.length}채`);
   field.knock(battle.target.x, battle.target.z, 90, true);
   feed(); it.guard();
+  await it.crack();
   await run(5);
   view.skip(world, camera, '', { spot: battle.target });
   for (const away of aways) await shot(`${away}m`, away, .95, 0, away);
@@ -160,7 +175,7 @@ export async function lap(world, view, kit) {
 
 /** 둘째 벌. 성문, 물, 끊긴 상판, 그리고 첫 벌에서 보이지 않던 종류는 그 앞으로 전차를 옮겨 찍는다. */
 export async function sights(world, view, kit) {
-  const { open, say, spots } = kit, { battle, field, game, run, shot, move, base, steering } = await arena(world, view, kit, { foes: 0, wrecks: 0 });
+  const { open, say, spots } = kit, it = await arena(world, view, kit, { foes: 0, wrecks: 0 }), { battle, field, game, run, shot, move, base, steering } = it;
   // 성문은 무너뜨리지 않은 채로 찍는다. 전차는 숭례문의 동쪽에 서서 서쪽을 본다.
   for (const away of [9, 34, 100, 185]) await shot(`숭례문 ${away}m`, away, .4, Math.PI / 2 - base);
   const [x, z] = open.world.frame.middle(spots.stream), toDeck = b => Math.hypot(b.x - battle.target.x, b.z - battle.target.z);
@@ -170,6 +185,7 @@ export async function sights(world, view, kit) {
   const decks = field.near(battle.target.x, battle.target.z, 480).filter(({ isDeck, lasting, state }) => isDeck && !lasting && state === 'intact').sort((a, b) => toDeck(a) - toDeck(b)), way = new Vector3(0, 0, 1);
   if (decks.length) { await move([decks[0].x + 30, decks[0].z + 30]); for (const deck of decks.slice(0, 2)) game.damageBuilding(deck, 5000, new Vector3(deck.x, deck.deckY, deck.z), way); for (const [away, frames] of [[40, 15], [150, 30]]) await shot(`떨어진 상판 ${away}m`, away, .5, Math.PI / 4, undefined, frames); }
   say(`물 ${wet.length}곳, 상판 ${decks.length}칸`);
+  if (view.missing().includes('airship')) { await it.flyby(); await shot('지나가는 하늘 광고', 34, .12, 0, undefined, 1); }
   if (view.missing().length) await move(open.world.frame.middle(spots.rails));
   for (const [kind, places] of view.places(world, battle.target)) for (const { at, face = 0 } of places) {
     if (!view.missing().includes(kind)) break;
