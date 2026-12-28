@@ -26,9 +26,12 @@ export function solidOf(material) {
   return twin;
 }
 
-/** 재질을 준비할 때 쌍둥이의 셰이더도 함께 엮는다. */
+/** `coverSplit` 이 쌍둥이로 바꿔 그리는 메시인가. 여럿을 한 번에 그리는 메시와 돌려 쓰는 조각은 늘 제 재질로 그린다. */
+const splits = ({ isMesh, isInstancedMesh, isBatchedMesh, isSkinnedMesh, geometry }) => Boolean(isMesh) && !isInstancedMesh && !isBatchedMesh && !isSkinnedMesh && !geometry.userData.cutSlot;
+
+/** 재질을 준비할 때 쌍둥이의 셰이더도 함께 엮는다. 쌍둥이로 그리지 않을 메시에서는 엮지 않는다. */
 export function withSolid(mesh, run) {
-  const { material } = mesh, solid = solidOf(material);
+  const { material } = mesh, solid = splits(mesh) ? solidOf(material) : undefined;
   if (!solid) return;
   mesh.material = solid;
   try { return run(); } finally { mesh.material = material; }
@@ -95,7 +98,7 @@ export function coverSplit(region, looking, sender) {
   const read = new WeakMap();
 
   function add(mesh, tile) {
-    if (!mesh.isMesh || mesh.isInstancedMesh || mesh.isBatchedMesh || mesh.isSkinnedMesh || mesh.geometry.userData.cutSlot || !solidOf(mesh.material)) return;
+    if (!splits(mesh) || !solidOf(mesh.material)) return;
     const { geometry } = mesh, { spans } = geometry.userData;
     let box;
     if (spans) {

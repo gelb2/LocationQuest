@@ -30,6 +30,23 @@ const faceOf = rich => `
 	cardFace = vec4(shotNormal.xy * .5 + .5, ${rich ? 'roughnessFactor, metalnessFactor' : '1., 0.'});
 	cardDepth = vec4(1. - gl_FragCoord.z, shotLit ? clamp(shotGlow / ${glowMost.toFixed(1)}, 0., 1.) : 0., 0., 0.);
 	return;`;
+/** 찍는 셰이더의 글마다 붙인 번호. 다른 전투에서도 번호가 겹치지 않게 지우지 않는다. */
+const texts = new Map();
+const baseOf = ({ isMeshBasicMaterial, isMeshStandardMaterial, isMeshLambertMaterial, isMeshPhongMaterial }) => isMeshBasicMaterial ? 'basic' : isMeshStandardMaterial ? 'standard' : isMeshLambertMaterial ? 'lambert' : isMeshPhongMaterial ? 'phong' : undefined;
+/** 원본의 이름이 달라도 다 적은 글이 같으면 셰이더 하나로 찍는다. 그림의 유무와 면, 정의는 three.js 가 이 이름과 따로 견준다. 직접 쓴 셰이더는 원래 이름을 그대로 쓴다. */
+function nameByText(material) {
+  const base = baseOf(material);
+  if (!base) return;
+  let name;
+  material.customProgramCacheKey = () => {
+    if (name) return name;
+    const { vertexShader, fragmentShader } = T.ShaderLib[base], shader = { uniforms: {}, vertexShader, fragmentShader };
+    material.onBeforeCompile(shader);
+    const text = shader.vertexShader + shader.fragmentShader;
+    if (!texts.has(text)) texts.set(text, 'card ' + texts.size);
+    return name = texts.get(text);
+  };
+}
 /** 재질의 사본. 빛을 셈하기 전에 색, 법선, 거칠기, 금속, 깊이, 불빛을 내놓고 끝낸다. */
 function shot(source, burnt) {
   // 유리는 비치는 만큼 점을 비워 뒤에 선 것을 남긴다. 네 점을 한 화소로 줄일 때 색과 겉이 같은 몫으로 섞인다.
@@ -51,6 +68,7 @@ function shot(source, burnt) {
     if (text.includes('flat varying vec4 partA')) text = '#define CARD_PARTS\n' + text;
     shader.fragmentShader = (burnt ? '' : 'layout(location = 1) out highp vec4 cardFace;\nlayout(location = 2) out highp vec4 cardDepth;\n') + text;
   });
+  nameByText(material);
   return material;
 }
 

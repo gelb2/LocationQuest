@@ -100,12 +100,6 @@ function refresh(paint, frame) {
   sheaves[1].material = set.pick(1, fades);
   sheaves[2].material = set.pick(2, fades);
 }
-/** 로딩에서 재질 하나의 셰이더를 모두 엮도록, 플레이에서 쓸 재질을 하나씩 준다. */
-function* everyPaint({ twin, set }, cut) {
-  yield twin;
-  if (set) for (const faded of [false, true]) for (const level of [1, 2]) yield set.pick(level, faded);
-  if (cut) yield edgeOf(twin);
-}
 
 const size = new T.Vector2();
 /** 칸 하나를 담을 목록의 번호. 원 밖이면 -1 이다. 지도의 구간(part-spans.js)처럼 눈에서 조각의 상자까지 잰 거리로 고른다. 납작하고 긴 벽을 공으로 재면 공이 벽보다 눈 쪽으로 부풀어, 임포스터의 자리에서도 가까운 모형을 그린다. */
@@ -208,15 +202,20 @@ function shadeOf(bank, name, group, layer, material, table) {
 /** 로딩에서 묶음을 모두 세운다. `banks` 는 버퍼의 이름마다 { geometry, slots, pools, first, spans, index } 이고, `paints` 는 [재질들, 갈래, 버퍼의 이름들] 의 목록이다.
  * 여기 적히지 않은 재질의 조각은 낱개로 그린다. 플레이 도중에 셰이더를 엮지 않는다. */
 export function pieceBatches(banks, paints, table) {
-  const twins = new Map(), homes = new Map(), lots = new Map(), meshes = [], samples = [], shown = new Set(), width = Object.keys(banks).length, depth = depthOf(table);
-  function sample(bank, material, shade) {
+  const twins = new Map(), homes = new Map(), lots = new Map(), meshes = [], samples = [], shown = new Map(), width = Object.keys(banks).length, depth = depthOf(table);
+  /** 로딩에서 한 번 그릴 표본. 재질과 버퍼마다 하나다. 멀어진 단계와 원의 재질은 준비하는 쪽(world-real/stage-paint.js 의 `withStages`)이 `pieceSample` 과 `ringed` 를 보고 묶음이 그릴 것만 엮는다. */
+  function sample(bank, material, { shade = false, cut = false } = {}) {
     const key = bank.index + ' ' + material.uuid;
-    if (shown.has(key)) return;
-    shown.add(key);
-    const mesh = new T.Mesh(bank.geometry, material);
-    if (shade) { mesh.userData.shadowOnly = true; mesh.layers.set(castLayer); }
-    mesh.receiveShadow = !shade;
-    samples.push(mesh);
+    let mesh = shown.get(key);
+    if (!mesh) {
+      shown.set(key, mesh = new T.Mesh(bank.geometry, material));
+      mesh.userData.pieceSample = true;
+      if (shade) { mesh.userData.shadowOnly = true; mesh.layers.set(castLayer); }
+      mesh.receiveShadow = !shade;
+      samples.push(mesh);
+    }
+    // 같은 재질을 원에서 잘리는 갈래와 잘리지 않는 갈래가 나눠 쓴다.
+    if (cut) mesh.userData.ringed = true;
   }
   for (const [materials, group, names] of paints) for (const source of materials) for (const name of names) {
     if (!source || source.transparent) continue;
@@ -231,7 +230,7 @@ export function pieceBatches(banks, paints, table) {
   }
   for (const { bank, name, group, paints: own } of lots.values()) {
     meshes.push(pictureOf(bank, nameOf(group, name), own, table));
-    for (const paint of own) for (const material of everyPaint(paint, ringed(group))) sample(bank, material);
+    for (const { twin } of own) sample(bank, twin, { cut: ringed(group) });
   }
   // 색의 폭이 다른 두 버퍼는 자리와 칸 번호가 같다. 그림자는 색을 읽지 않으므로 한 번만 그린다.
   const shaded = new Set();
@@ -241,7 +240,7 @@ export function pieceBatches(banks, paints, table) {
     if (group === groups.lane || shaded.has(key)) continue;
     shaded.add(key);
     for (const layer of [castLayer, stillLayer, freshLayer]) meshes.push(shadeOf(bank, nameOf(group, bank.kind), group, layer, depth, table));
-    sample(bank, depth, true);
+    sample(bank, depth, { shade: true });
   }
   return {
     meshes, samples,

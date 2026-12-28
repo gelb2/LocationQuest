@@ -103,8 +103,10 @@ function setOf(source) {
     },
     /** `cut` 은 옅어지는 건물에 걸친 칸이다. 가까운 단계(0)는 메시의 재질을 그대로 쓰므로 비운다. */
     pick: (level, cut) => cut ? cuts[level] : solid[level],
-    /** 로딩에서 엮을 것. 옅어지는 처리가 없는 화면에서는 버리는 명령이 든 것이 없다. */
-    all: () => [solid[1], solid[2], ...source.customProgramCacheKey().includes('|' + cover) ? [cuts[1], cuts[2]] : [], ...edge ? [edge] : []],
+    /** 로딩에서 엮을 것. 옅어지는 처리가 없는 화면에서는 버리는 명령이 든 것이 없다. `rim` 이 거짓이면 원에 걸친 칸의 재질을 뺀다. */
+    all: (rim = true) => [solid[1], solid[2], ...source.customProgramCacheKey().includes('|' + cover) ? [cuts[1], cuts[2]] : [], ...edge && rim ? [edge] : []],
+    /** 무너진 조각의 묶음(battle/cut-batch.js)이 그릴 것. 묶음은 `fades` 가 가리키는 한쪽만 그린다. 옅어지는 처리는 로딩 도중에도 붙으므로 부를 때의 열쇠를 읽는다. */
+    sheaves: () => (source.customProgramCacheKey().includes('|' + cover) ? cuts : solid).slice(1),
   };
 }
 
@@ -125,11 +127,20 @@ export function edgeOf(material, turn) {
   if (made.each && made.turn !== turn) { made.turn = turn; made.each.read(); }
   return made.each?.own;
 }
+/** 메시를 준비할 때 엮을 멀어진 단계의 재질들. 이 메시로 그릴 일이 없는 것은 뺀다.
+ * 원에 걸친 칸은 `ringed` 인 메시만 갖는다(part-spans.js). 낱개 메시의 재질은 무너질 때 잘린 조각이 물려받아 원에 걸칠 수 있으므로 남긴다. 여럿을 한 번에 그리는 메시는 셰이더가 따로이고 조각이 물려받지 않아, `ringed` 가 아니면 뺀다. */
+function stagesFor({ material, isInstancedMesh, userData: { ringed: rimmed, pieceSample } }) {
+  const set = stagesOf(material);
+  if (!set && !rimmed) return [];
+  set?.refresh();
+  const own = !set ? [] : pieceSample ? set.sheaves() : set.all(Boolean(rimmed || !isInstancedMesh));
+  // 원에서 자를 임포스터가 없는 재질은 원래 글에 버리는 줄을 더해 그린다. 묶음의 표본은 단계의 목록에 원의 재질이 없다.
+  if (rimmed && (pieceSample || !set?.edge)) own.push(edgeOf(material) ?? material);
+  return own;
+}
 /** 메시의 재질을 멀어진 단계의 재질로 하나씩 바꿔 들고 `run` 을 부른다. 재질을 준비할 때 쓴다. */
 export function withStages(mesh, run) {
-  const { material, userData: { ringed } } = mesh, set = stagesOf(material), done = [];
-  if (!set && !ringed) return done;
-  set?.refresh();
-  try { for (const own of set ? set.all() : [edgeOf(material) ?? material]) { mesh.material = own; done.push(run()); } } finally { mesh.material = material; }
+  const { material } = mesh, done = [];
+  try { for (const own of stagesFor(mesh)) { mesh.material = own; done.push(run()); } } finally { mesh.material = material; }
   return done;
 }
