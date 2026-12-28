@@ -48,3 +48,16 @@ test('같은 값만 되풀이해 알리면 나아간 것으로 치지 않고, �
   for (let i = 0; i < 4; i++) { tell(.3); t.mock.timers.tick(10000); }
   await missed;
 });
+
+test('투입하면 전투로 바뀔 때까지 지도를 그리지 않고 로딩의 몫으로 짓는다. 움직이는 로딩 화면 뒤에서는 쉬어 가며 짓고, 준비하지 못하면 바로 다시 그린다', async () => {
+  const { battleWarmth } = await import('./battle/on-map/warm.js');
+  for (const easy of [false, true]) {
+    const covers = new Set(), warmth = battleWarmth({ tiles: {}, session: {}, flight: {}, veil: (on, by) => covers[on ? 'add' : 'delete'](by) }), seen = [];
+    await warmth.behind(async () => { seen.push(warmth.starting, warmth.calm, covers.size); }, easy);
+    assert.deepEqual([seen, warmth.starting, warmth.calm, covers.size], [[!easy, easy, 1], false, false, 1]);
+    warmth.hide(false);
+    assert.equal(covers.size, 0, '전투로 바뀌거나 투입을 그만두면 다시 그린다');
+    await assert.rejects(warmth.behind(async () => { throw new Error('멈춤'); }, easy), /멈춤/);
+    assert.deepEqual([warmth.starting, warmth.calm, covers.size], [false, false, 0], '실패하면 로딩의 몫과 지도를 되돌린다');
+  }
+});

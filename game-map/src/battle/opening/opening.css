@@ -7,7 +7,8 @@
   position: fixed; inset: 0; z-index: 90; container-type: size; overflow: hidden;
   background: var(--bg); color: var(--fg); font-family: var(--sans); user-select: none; -webkit-user-select: none;
 }
-#argos-opening[hidden] { display: none; }
+/* 일본어 한자는 일본 글꼴로 적는다. 위의 글꼴 차례로는 한국 글꼴이 먼저 잡힌다. */
+#argos-opening:lang(ja) { --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif; }
 #argos-opening {
   * { box-sizing: border-box; margin: 0; padding: 0; }
   #stage {
@@ -17,10 +18,10 @@
   .bg-frame {
     position: absolute; inset: -4%;
     background-size: cover; background-position: center;
-    opacity: 0; transform: scale(1.05);
+    display: none; opacity: 0; transform: scale(1.05);
     filter: contrast(1.08) saturate(0.84);
-    will-change: transform, opacity;
   }
+  .bg-frame:is(.active, .next) { display: block; }
   .bg-frame.active { opacity: 1; }
 
   #fx-canvas {
@@ -92,7 +93,7 @@
 
   /* Top Telemetry HUD */
   #hud-top {
-    position: absolute; top: 18px; left: 22px; right: 22px; z-index: 36;
+    position: absolute; top: 18px; left: max(22px, var(--safe-left)); right: max(22px, var(--safe-right)); z-index: 36;
     display: flex; justify-content: space-between; align-items: flex-start;
     font-family: var(--mono); font-size: 12px; letter-spacing: 0.12em;
     color: rgba(235, 240, 246, 0.92);
@@ -113,7 +114,7 @@
 
   /* Wall-Street style Node Status Table */
   #node-panel {
-    position: absolute; top: 68px; left: 22px; z-index: 34;
+    position: absolute; top: 68px; left: max(22px, var(--safe-left)); z-index: 34;
     width: min(272px, 44cqw);
     background: rgba(7, 9, 13, 0.84);
     border: 1px solid rgba(255,255,255,0.16);
@@ -168,7 +169,7 @@
   #ticker-wrap.visible { transform: translateY(0); }
   .ticker-head {
     display: flex; align-items: center; gap: 12px;
-    padding: 7px 20px 4px; font-family: var(--mono); font-size: 11px;
+    padding: 7px max(20px, var(--safe-right)) 4px max(20px, var(--safe-left)); font-family: var(--mono); font-size: 11px;
     letter-spacing: 0.14em; color: #cbd5e1;
     border-bottom: 1px solid rgba(255,255,255,0.08);
   }
@@ -176,7 +177,7 @@
   .ticker-tag.ard { background: #1d4ed8; }
   .ticker-tag.bbc { background: #991b1b; }
   .ticker-body {
-    padding: 10px 20px 14px; font-size: clamp(14px, 1.65cqw, 19px);
+    padding: 10px max(20px, var(--safe-right)) max(14px, var(--safe-bottom)) max(20px, var(--safe-left)); font-size: clamp(14px, 1.65cqw, 19px);
     font-weight: 600; line-height: 1.45; color: #f8fafc; min-height: 54px;
   }
 
@@ -215,6 +216,8 @@
   .smpte-bars > :nth-child(7) { background: #0000c0; }
   .black { position: absolute; inset: 0; z-index: 60; background: #000; opacity: 0; }
 }
+
+@media (prefers-reduced-motion: reduce) { #argos-opening :is(.sam-tri, .rec-dot, .marker-ring) { animation: none; } }
 
 @keyframes argos-opening-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
 @keyframes argos-opening-ring { 0% { transform: scale(0.85); opacity: 1; } 100% { transform: scale(1.35); opacity: 0.3; } }

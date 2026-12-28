@@ -9,16 +9,16 @@ export function battleOpening() {
       if (!answer.ok) throw new Error(`오프닝 파일을 받지 못했습니다: ${answer.status} ${url}`);
       return answer[kind]();
     };
-    // 그림은 요소로 붙들어 둔다. 놓으면 브라우저가 버리고, 오프닝을 시작할 때 다시 받는다.
-    const held = Promise.all(pictures.map(url => new Promise((done, failed) => {
+    // 그림은 요소로 받아 오프닝이 들고 있는다. 놓으면 브라우저가 버리고, 오프닝을 시작할 때 다시 받는다.
+    const seen = Promise.all(pictures.map(url => new Promise((done, failed) => {
       const image = new Image();
       image.onload = () => done(image);
       image.onerror = () => failed(new Error('오프닝 그림을 받지 못했습니다: ' + url));
       image.src = url;
     })));
     const names = Object.keys(voices);
-    const [song, spoken, images] = await Promise.all([get(music, 'blob'), Promise.all(names.map(name => get(voices[name], 'arrayBuffer'))), held]);
-    show = openingShow({ pictures, images, files: { music: song, voices: Object.fromEntries(names.map((name, i) => [name, spoken[i]])) } });
+    const [song, spoken, images] = await Promise.all([get(music, 'blob'), Promise.all(names.map(name => get(voices[name], 'arrayBuffer'))), seen]);
+    show = openingShow({ pictures: images, files: { music: song, voices: Object.fromEntries(names.map((name, i) => [name, spoken[i]])) } });
   }
   return {
     /** 첫 로딩에서 부른다. 실패하면 다음에 다시 받는다. */
@@ -31,6 +31,9 @@ export function battleOpening() {
     cover: () => ({ calm: true, count() {}, close() {} }),
     /** 모드가 바뀌는 `fade`(mapped/mode-fade.js) 대신, 오프닝이 덮은 투입은 검게 덮었다가 시작 지점에서 밝힌다. */
     instead: fade => (snapshot, night, sounds, commit, ...rest) => show?.on ? show.leave(sounds, commit) : fade(snapshot, night, sounds, commit, ...rest),
+    /** 뒤로 가기. */
+    quit() { show?.quit(); },
+    /** 투입하지 못했다. 덮고 있지 않으면 아무 일도 하지 않는다. */
     drop() { show?.drop(); },
   };
 }

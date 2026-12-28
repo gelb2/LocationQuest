@@ -8,16 +8,14 @@ export function startQueue(work) {
     stop,
     begin(start, ...args) {
       stop();
-      const halt = new AbortController(), { signal } = halt, own = turn = { halt, at: start.at, done: false };
+      const halt = new AbortController(), { signal } = halt, own = turn = { halt, at: start.at };
       line = line.catch(() => {}).then(() => {
         signal.throwIfAborted();
         return work(signal, start, ...args);
       });
-      line.then(() => { own.done = true; }, () => { if (turn === own) turn = undefined; });
+      line.catch(() => { if (turn === own) turn = undefined; });
       return line;
     },
-    /** 이 자리를 이미 다 지었는지. */
-    done: start => Boolean(turn?.done && same(turn.at, start.at)),
     /** 투입이 이어받는다. 같은 자리를 짓고 있으면 끝날 때까지, 다른 자리면 그만두고 자원을 돌려줄 때까지 기다린다. 같은 자리를 다 지었으면 참이다. */
     async take(start) {
       const kept = turn && same(turn.at, start.at);

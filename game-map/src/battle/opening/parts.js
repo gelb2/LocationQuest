@@ -2,26 +2,32 @@
 // 화면의 칸을 채우는 함수. 배경의 배율과 흔들림은 오프닝 v9의 값 그대로다.
 const shots = ['pentagon', 'na-thermal', 'niagara', 'ard-frankfurt', 'ard-ramstein', 'bbc-london', 'bbc-fleet', 'bbc-fighters', 'bbc-tanks', 'seoul'];
 
-/** `root` 는 오프닝을 담은 칸, `text` 는 고른 언어의 글(copy.js), `pictures` 는 배경 그림 열 장의 주소다. */
-export function openingParts(root, text, pictures) {
+/** `root` 는 오프닝을 담은 칸, `text` 는 고른 언어의 글(copy.js), `pictures` 는 받아 둔 배경 그림 열 장이다. `still` 은 동작 줄이기를 켠 화면이다. 배경을 멈춰 둔다. */
+export function openingParts(root, text, pictures, still) {
   const $ = id => root.querySelector('#' + id);
   const backdrops = Object.fromEntries(shots.map((name, i) => {
     const el = $('bg-' + name);
-    el.style.backgroundImage = `url("${pictures[i]}")`;
+    el.style.backgroundImage = `url("${pictures[i].src}")`;
     return [name, el];
   }));
   const hudTop = $('hud-top'), hudCh = $('hud-ch'), hudCoords = $('hud-coords'), panel = $('node-panel'), head = $('np-head'), rows = $('np-rows');
   const sam = $('samaritan'), samWord = $('sam-word'), samSub = $('sam-sub');
   const ticker = $('ticker-wrap'), tag = $('tk-tag'), station = $('tk-ch'), body = $('tk-body');
   const smpte = $('smpte'), markers = $('seoul-markers'), marks = [...markers.querySelectorAll('.marker')], endCard = $('end-card'), prog = $('prog');
+  let next = shots[0];
   const seen = (el, on) => el.classList.toggle('visible', on);
   marks.forEach((mark, i) => { mark.querySelector('.marker-label').textContent = text.markers[i]; });
   return {
     marks,
     progress(share) { prog.style.width = Math.min(100, share * 100).toFixed(2) + '%'; },
+    /** 배경은 보이는 한 장과 다음 한 장만 화면에 올린다. 열 장을 모두 올려 두면 휴대폰에서 그래픽 메모리를 그만큼 쓴다. */
     backdrop(name, local = 0, z0 = 1.03, z1 = 1.13, shake = 0) {
-      for (const key of shots) backdrops[key].classList.toggle('active', key === name);
-      if (!name) return;
+      if (name) next = shots[shots.indexOf(name) + 1];
+      for (const key of shots) {
+        backdrops[key].classList.toggle('active', key === name);
+        backdrops[key].classList.toggle('next', key === next);
+      }
+      if (!name || still) return;
       const z = z0 + (z1 - z0) * Math.min(1, Math.max(0, local));
       const sx = shake ? (Math.random() - 0.5) * shake : 0, sy = shake ? (Math.random() - 0.5) * shake : 0;
       backdrops[name].style.transform = `scale(${z.toFixed(4)}) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;

@@ -51,29 +51,31 @@ function drawChart(ctx, x, y, w, h, title, values, color, highlightCut = -1, cut
   ctx.restore();
 }
 
-/** `still` 은 동작 줄이기를 켠 화면이다. 번쩍임을 그리지 않는다. */
+/** `still` 은 동작 줄이기를 켠 화면이다. 번쩍임과 잡음을 그리지 않는다. */
 export function openingEffects(canvas, still) {
   const ctx = canvas.getContext('2d');
-  let flash = 0, glitch = 0;
+  let flash = 0, glitch = 0, edge = 22;
   return {
-    resize(width, height) {
+    /** `safe` 는 화면 오른쪽에서 카메라 구멍이 가리는 너비다. */
+    resize(width, height, safe) {
       canvas.width = Math.min(width, 1280);
       canvas.height = Math.min(height, 720);
+      edge = Math.max(22, safe * canvas.width / width);
     },
     /** 번쩍임과 잡음의 세기를 정한다. 비워 둔 값은 그대로다. */
-    hit(light = flash, noise = glitch) { flash = light; glitch = noise; },
+    hit(light = flash, noise = glitch) { if (still) return; flash = light; glitch = noise; },
     draw(t) {
       const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
       const count = Math.floor(32 + glitch * 180);
       ctx.fillStyle = `rgba(255,255,255,${(0.04 + glitch * 0.24).toFixed(3)})`;
-      for (let i = 0; i < count; i++) {
+      for (let i = 0; i < count && !still; i++) {
         ctx.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * (glitch > 0.2 ? 85 : 3), 1.5);
       }
 
       const cw = Math.min(286, w * 0.32), ch = 104;
-      const cx = w - cw - 22, cy = h - ch - 114;
+      const cx = w - cw - edge, cy = h - ch - 114;
 
       if (t >= T_CNN_START && t < T_SIGNAL_LOSS) {
         const p = Math.min(1, (t - T_CNN_START) / (T_SIGNAL_LOSS - T_CNN_START));
@@ -122,7 +124,7 @@ export function openingEffects(canvas, still) {
         drawChart(ctx, cx, cy, cw, ch, '8-NATION MOBILIZATION // INDEX', vals, '#f59e0b');
       }
 
-      if (flash > 0.01 && !still) {
+      if (flash > 0.01) {
         ctx.fillStyle = `rgba(235, 240, 245, ${Math.min(0.85, flash).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
         flash *= 0.80;
