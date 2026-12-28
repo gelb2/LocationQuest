@@ -398,7 +398,8 @@ try {
     // 전투에서 부순 것은 재출격과 이어서 투입한 전투에만 남고, 둘러보기와 처음부터 투입한 전투는 원형이다. 다리가 있는 청계천 옆에서 부순다.
     await openHome(page, origin, 'debug=1&seed=2');
     await launch(page, { inspect: true });
-    await moveTank(page, [37.56855, 126.9915]);
+    const streetSpot = [37.56855, 126.9915];
+    await moveTank(page, streetSpot);
     await page.waitForFunction(() => {
       const { field, tankRoot, world } = window.__battle, { x, z } = tankRoot.position;
       // 멀리 있는 조각의 거리 시설은 카메라가 돌아서면 짓지 않는다. 전차가 선 조각의 시설을 기다린다.
@@ -495,8 +496,10 @@ try {
     await expectBuildings(page, keys, '원형', '도시 복구를 누른 전투');
     assert.equal((await mended()).removedBuildings, 0);
     assert.equal(await page.evaluate(() => window.__battle.field.tick), heldAt);
-    // 거리 시설의 세부 그림도 전투 걸음을 따라 이어 짓는다. 원형 기록을 확인한 뒤 다시 흐르게 한다.
+    // 이어서 투입한 자리는 처음 부순 곳에서 250m쯤 떨어져 있다. 같은 자리에 돌아가 같은 방향에서 시설을 본다.
     await page.evaluate(() => window.__battle.hold(false));
+    await moveTank(page, streetSpot);
+    await page.evaluate(() => window.__battle.field.lockDrive(true));
     await wholeStreet();
     report.restored.battleFixtureBack = true;
 
