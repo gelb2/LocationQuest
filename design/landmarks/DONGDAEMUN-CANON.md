@@ -2,7 +2,7 @@
 
 [정본](../../CANONICAL.md#문서-등급) · [PRD LQ-05](../../PRD.md#첫-시험-범위) · [에셋 제작](../ASSET-BUILD-CANON.md#실제-건물-외관-제작-투두) · [자료값과 표현값](../TERRAIN-DATA-CANON.md#자료값과-표현값) · [Three.js 제작·검수](../../THREEJS-ART-PRODUCTION-CANON.md) · [남산 정상 부위](NAMSAN-SUMMIT-CANON.md)
 
-2026-12-13. 동대문·흥인지문 구역(id `dongdaemun`)의 이름 있는 건물 치수·색·재질이다. 모형 코드는 이 표의 값만 쓴다. 값을 바꾸면 이 표를 먼저 고친다. [DDP](../../game-map/src/world-real/ddp.js) · [시장과 패션 건물](../../game-map/src/world-real/dongdaemun-landmarks.js) · [흥인지문](../../game-map/src/world-real/hanok.js)
+2026-12-13. 동대문·흥인지문 구역(`dongdaemun`)의 건물 모형은 아래 치수·색·재질을 쓴다. 값을 바꿀 때는 이 표부터 고친다. [DDP](../../game-map/src/world-real/ddp.js) · [시장과 패션 건물](../../game-map/src/world-real/dongdaemun-landmarks.js) · [흥인지문](../../game-map/src/world-real/hanok.js)
 
 ## 근거
 

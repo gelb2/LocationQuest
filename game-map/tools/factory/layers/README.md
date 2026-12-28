@@ -4,7 +4,7 @@
 
 광주에는 있고 서울 조각에는 비거나 적은 층을 서울 자료로 채운다. 기본 조각(`game-map/public/cities/seoul/tiles` 또는 `run` 담당이 만든 조각 폴더)은 읽기만 하고, 바뀐 층만 `F/layers/<조각>/<층>.json.gz`로 쓴다(F = 캐시의 `seoul/factory`).
 
-한 구역 돌리는 명령(구역 이름이 코드에 없다. 조각 범위와 기본 조각 폴더만 넘긴다):
+구역 이름, 기본 조각 폴더와 조각 범위를 넣어 한 구역을 만든다. 구역 이름은 실행할 때 지정한다. 동시에 두 작업까지 실행한다.
 
     bash run_set.sh <이름> <기본 조각 폴더> <c0:r0:c1:r1> [작업 수 2까지]
     예: bash run_set.sh jongno game-map/public/cities/seoul/tiles -15:-4:-11:0

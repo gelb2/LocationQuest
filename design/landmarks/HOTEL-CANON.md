@@ -2,7 +2,7 @@
 
 [정본](../../CANONICAL.md#문서-등급) · [PRD LQ-05](../../PRD.md#첫-시험-범위) · [모형을 만드는 차례](../../game-map/tools/factory/models/README.md)
 
-2026-12-27. 서울의 5성급 호텔에 세우는 전용 모형의 치수, 색과 근거다. 명단은 [호텔업 등급결정사업 누리집](https://www.hotelrating.or.kr/hotel)에서 2026-12-27에 확인한 서울 5성 35곳이다.
+서울 5성급 호텔 35곳에 전용 모형을 세운다. 명단은 2026-12-27에 확인했다. 모형의 치수와 색은 건물별 출처에서 확인한다. [호텔업 등급결정사업](https://www.hotelrating.or.kr/hotel)
 
 ## 부품
 

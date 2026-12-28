@@ -2,7 +2,7 @@
 
 [정본](../../CANONICAL.md#문서-등급) · [LocationQuest PRD](../../PRD.md) · [그래픽 렌더링](../GRAPHICS-RENDERING-CANON.md#촬영-지점의-모습) · [지형 데이터](../TERRAIN-DATA-CANON.md#도시) · [Three.js 제작·검수](../../THREEJS-ART-PRODUCTION-CANON.md)
 
-2026-12-13 · 홍대 구역(`hongdae`)의 장소 건물과 이름 있는 건물을 실물 외관대로 세우는 부위 표다. 모형은 [홍대 건물](../../game-map/src/world-real/hongdae/buildings.js)과 [외관 부재](../../game-map/src/world-real/hongdae/exterior.js)에 있다.
+2026-12-13 · 홍대 구역(`hongdae`)의 장소 건물과 이름 있는 건물은 실물 외관과 대조해 부위별로 만든다. 모형은 [홍대 건물](../../game-map/src/world-real/hongdae/buildings.js)과 [외관 부재](../../game-map/src/world-real/hongdae/exterior.js)에 있다.
 
 ## 만드는 방법
 
