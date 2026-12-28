@@ -4,7 +4,7 @@ import { activeUsage, pagesTable, pageUsage, savePage, visits } from './usage.mj
 // server in a file (./index.ts). A browser is the hash of a number it made for itself. No address, no User-Agent, no referrer.
 
 /** @typedef {{ exec(query: string, ...values: (string | number)[]): { toArray(): Record<string, any>[], rowsRead: number } }} Sql */
-/** @typedef {{ browser: string, step: 'open' | 'explore' | 'battle', device: string, source: string, country: string, auto: '' | 'driver' | 'name', network: string, snapshot?: { day: string, page: string, family: string, explore: number, battle: number, follow: number, armory: number, seconds: number, frames: number, ms: number, slow: number } }} Seen */
+/** @typedef {{ browser: string, step: 'open' | 'explore' | 'battle', device: string, source: string, country: string, auto: '' | 'driver' | 'name', network: string, snapshot?: { day: string, page: string, family: string, explore: number, battle: number, view2d: number, view3d: number, armory: number, seconds: number, frames: number, ms: number, slow: number } }} Seen */
 
 const dayMs = 86_400_000, slotMs = 900_000
 /** Browser rows are kept this long. */

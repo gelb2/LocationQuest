@@ -59,6 +59,7 @@ We do not collect names, phone numbers, email addresses, dates of birth, or loca
 | Reported location name, entrance location, and description | Review reported locations | Indefinitely. We keep the location information after account deletion. |
 | One login cookie and its hash | Keep participants signed in | 90 days from the date the participant last received a mission |
 | IP address transformed so its original value cannot be recovered | Block excessive requests | Until the next retention cleanup after the usage period ends (up to 1 hour) |
+| Hashes of random browser and visit IDs, date, map opens, modes entered, active time, 2D view, 3D view and armory button counts, frames, measured time, intervals over 25 ms, device type, browser family, source category and country | Measure visits and usage | 90 days. We do not link these records to an account. |
 | Error type, screen name, browser type, app version, and timestamp | Diagnose errors encountered during use | 30 days. We do not store who encountered the error. |
 | Access timestamp, screen opened, IP address, and browser type | Diagnose errors | Vercel keeps these records for 1 hour–30 days, depending on the plan |
 | Account that opened an admin screen, screen, IP address and timestamp, and failed admin login attempts | Log admin access | 1 year |

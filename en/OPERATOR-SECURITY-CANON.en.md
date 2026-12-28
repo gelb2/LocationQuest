@@ -258,13 +258,14 @@ Super admins see totals for the last 7, 30 or 90 days at `/admin/visits`. The da
 | DAU, WAU, MAU | Distinct browsers entering today and over the last 7 and 30 days including today in Korean time, separately for exploration, game mode and both combined |
 | Entry and estimated bounce | Shares of visits with and without a recorded entry. Waiting and missed signals can count as bounces |
 | Active time | Time in visible modes after entry, including idle time. Divide total seconds by visits with entry for the mean |
-| Actions | Count follow and armory button presses, visits with at least one press and distinct browsers pressing each button. Divide those visits by visits with entry |
+| Actions | Count 2D view, 3D view and armory button presses, visits with at least one press and distinct browsers pressing each button. Divide those visits by visits with entry |
 | Returns | Among distinct browsers whose first entry in the retained 90 days plus exactly 1, 7 or 30 days falls in the 30 days ending yesterday, count those entering on that date. Earlier first entries are unknown |
 | FPS by device | Divide frame count by total seconds measured in the existing visible map loop. Show the share of intervals over 25 ms |
 | Device, browser family, source, country | Shares of visits by phone, tablet or computer, browser family, direct, search, social, internal or other source, and two-letter country code from Cloudflare |
 | Suspected automation | Visits marked as driven by automation or named as a bot or program, left out of the other values. Browsers that opened the map 50 times or more in a day are shown separately |
 | Limited intervals | Of the 15-minute intervals in the last 24 hours, how many reached a request limit, by request type |
 
+- Include presses from the first two seconds once the same visit confirms entry into that mode. Resume timing immediately when returning to an entered mode. A page that hits the network request limit pauses reporting for 15 minutes.
 - Keep one row per Korean day and pair of hashed browser and visit IDs. Send cumulative values at open, entry, every 60 active seconds, hide and exit. Keep maxima. After midnight restart the counters and count the continuing mode on the new date. Drop signals whose day differs from the server receipt day.
 - Include older daily records in visits, distinct browsers, mode entries, returns and distributions. Only new records supply visits with entry, entry and bounce rates, time, actions and FPS. Show — for a missing denominator.
 - The web sends only to the same origin. Exclude development servers, cheat builds, capture and measurement views and embedded maps. Keep local test and production data separate. App collection is off. Before enabling it, decide collection settings, an approved HTTPS destination, app intake and origin checks, and how to store and show app and web data separately. The app never falls back to web intake.

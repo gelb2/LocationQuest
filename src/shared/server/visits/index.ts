@@ -16,8 +16,8 @@ export interface VisitCounts {
   returns: { day: number; eligible: number; returned: number }[]
   families: Share[]
   usage: {
-    days: { day: string; opens: number; entries: number; seconds: number; follow: number; armory: number }[]
-    actions: { key: 'follow' | 'armory'; times: number; entries: number; browsers: number }[]
+    days: { day: string; opens: number; entries: number; seconds: number; view2d: number; view3d: number; armory: number }[]
+    actions: { key: 'view2d' | 'view3d' | 'armory'; times: number; entries: number; browsers: number }[]
     performance: { device: string; frames: number; ms: number; slow: number }[]
   }
   devices: Share[]; sources: Share[]; countries: Share[]; autos: { driver: number; name: number }; limited: { action: string; slots: number }[]

@@ -4,7 +4,8 @@ import { observeFrames } from './visit-frames.js';
 
 const dayMs = 86_400_000, offset = 9 * 3_600_000;
 const date = now => new Date(now + offset).toISOString().slice(0, 10);
-const blank = (page, day) => ({ page, day, explore: 0, battle: 0, follow: 0, armory: 0, seconds: 0, frames: 0, ms: 0, slow: 0 });
+const buttons = { explore: ['view2d', 'view3d'], battle: ['armory'] };
+const blank = (page, day) => ({ page, day, explore: 0, battle: 0, view2d: 0, view3d: 0, armory: 0, seconds: 0, frames: 0, ms: 0, slow: 0 });
 
 /** Active time and counts are cumulative per Korean day. A pass may supply counters but never extra fields. */
 export function session({ facts, previous, make, send, now = Date.now }) {
@@ -12,6 +13,12 @@ export function session({ facts, previous, make, send, now = Date.now }) {
   const resume = previous?.id === facts.id && sources.includes(previous.source) && validSnapshot(previous) && previous.day === day;
   const source = resume ? previous.source : facts.source;
   let data = resume ? Object.fromEntries(snapshotKeys.map(key => [key, previous[key]])) : blank(make(), day);
+  // Hold early presses outside the payload until this mode qualifies. Only a one-use pass carries them.
+  const early = { view2d: 0, view3d: 0, armory: 0 };
+  if (resume) for (const key of Object.keys(early)) {
+    const value = previous.early?.[key];
+    if (Number.isInteger(value) && value > 0 && value <= 10000) early[key] = value;
+  }
   let mode, step = resume && previous.battle ? 'battle' : resume && previous.explore ? 'explore' : 'open', last = start, duration = data.seconds * 1000;
 
   function update() {
@@ -19,6 +26,7 @@ export function session({ facts, previous, make, send, now = Date.now }) {
     if (data.day !== today) {
       data = blank(make(), today);
       duration = 0;
+      early.view2d = early.view3d = early.armory = 0;
       step = mode || 'open';
       if (mode) {
         data[mode] = 1;
@@ -41,16 +49,29 @@ export function session({ facts, previous, make, send, now = Date.now }) {
     if (mode === next) return;
     update();
     mode = next;
-    if (next) { step = next; data[next] = 1; }
+    if (next) {
+      step = next;
+      data[next] = 1;
+      for (const key of buttons[next]) {
+        data[key] = Math.min(10000, data[key] + early[key]);
+        early[key] = 0;
+      }
+    }
     observeFrames(next ? data : undefined);
     flush();
   }
-  function click(target) {
-    if (!mode) return;
-    const action = mode === 'explore' ? 'follow' : 'armory';
-    if (!target?.closest?.(mode === 'explore' ? '#follow' : '.command-armory')) return;
+  function click(target, visible = mode) {
+    if (!visible) return;
+    const button = target?.closest?.('button');
+    if (!button) return;
+    const action = visible === 'battle' ? (button.classList.contains('command-armory') ? 'armory' : undefined)
+      : button.dataset.mode === '2d' ? 'view2d' : button.dataset.mode === '3d' ? 'view3d' : undefined;
+    if (!action) return;
     update();
-    data[action] = Math.min(10000, data[action] + 1);
+    const counters = data[visible] ? data : early;
+    counters[action] = Math.min(10000, counters[action] + 1);
   }
-  return { read, flush, enter, click, resumed: resume };
+  const handoff = () => ({ ...read(), early: { ...early } });
+  const entered = next => data.day === date(now()) && data[next] === 1;
+  return { read, flush, enter, click, resumed: resume, handoff, entered };
 }

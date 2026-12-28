@@ -58,8 +58,8 @@ export async function readVisit(request, { origin, address, country }) {
   if (snapshotKeys.some(key => key in sent)) {
     if (!validSnapshot(sent) || typeof sent.auto !== 'boolean' || Object.keys(sent).some(key => !fields.has(key)) ||
         (sent.step !== 'open' && !sent[sent.step]) || (sent.step === 'open' && (sent.explore || sent.battle))) return { status: 400 }
-    const { day, explore, battle, follow, armory, seconds, frames, ms, slow } = sent
-    snapshot = { day, page: await digest('lq-page:' + sent.page), family: familyOf(agent), explore, battle, follow, armory, seconds, frames, ms, slow }
+    const { day, explore, battle, view2d, view3d, armory, seconds, frames, ms, slow } = sent
+    snapshot = { day, page: await digest('lq-page:' + sent.page), family: familyOf(agent), explore, battle, view2d, view3d, armory, seconds, frames, ms, slow }
   }
   return { seen: {
     ...(snapshot && { snapshot }),

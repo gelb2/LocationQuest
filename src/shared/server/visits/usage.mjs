@@ -3,20 +3,20 @@
 export const pagesTable = `CREATE TABLE IF NOT EXISTS visit_pages (
   day TEXT NOT NULL, browser TEXT NOT NULL, page TEXT NOT NULL,
   device TEXT NOT NULL, source TEXT NOT NULL, country TEXT NOT NULL, family TEXT NOT NULL,
-  explore INTEGER NOT NULL, battle INTEGER NOT NULL, follow INTEGER NOT NULL, armory INTEGER NOT NULL,
+  explore INTEGER NOT NULL, battle INTEGER NOT NULL, view2d INTEGER NOT NULL, view3d INTEGER NOT NULL, armory INTEGER NOT NULL,
   seconds INTEGER NOT NULL, frames INTEGER NOT NULL, ms INTEGER NOT NULL, slow INTEGER NOT NULL,
   PRIMARY KEY (day, browser, page)) WITHOUT ROWID`
 
 export function savePage(sql, seen) {
   const { browser, device, source, country, snapshot: s } = seen
   // A delayed open cannot undo entry. Take all frame counters from the same sample.
-  sql.exec(`INSERT INTO visit_pages VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  sql.exec(`INSERT INTO visit_pages VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT DO UPDATE SET explore = max(explore, excluded.explore), battle = max(battle, excluded.battle),
-      follow = max(follow, excluded.follow), armory = max(armory, excluded.armory), seconds = max(seconds, excluded.seconds),
+      view2d = max(view2d, excluded.view2d), view3d = max(view3d, excluded.view3d), armory = max(armory, excluded.armory), seconds = max(seconds, excluded.seconds),
       ms = CASE WHEN excluded.frames > frames THEN excluded.ms ELSE ms END,
       slow = CASE WHEN excluded.frames > frames THEN excluded.slow ELSE slow END,
       frames = max(frames, excluded.frames)`, s.day, browser, s.page, device, source, country, s.family,
-  s.explore, s.battle, s.follow, s.armory, s.seconds, s.frames, s.ms, s.slow)
+  s.explore, s.battle, s.view2d, s.view3d, s.armory, s.seconds, s.frames, s.ms, s.slow)
 }
 
 export const visits = `WITH visits AS (
@@ -56,12 +56,15 @@ export function activeUsage(ask, today) {
 /** Legacy rows cannot tell whether two mode entries were in the same visit. */
 export function pageUsage(ask, first) {
   const days = ask(`SELECT day, count(*) AS opens, sum(explore OR battle) AS entries, sum(seconds) AS seconds,
-    sum(follow) AS follow, sum(armory) AS armory FROM visit_pages WHERE day >= ? GROUP BY day ORDER BY day DESC`, first)
-  const actions = ['follow', 'armory'].map(key => {
-    const [totals] = ask(`SELECT coalesce(sum(${key}), 0) AS times, count(*) AS entries, count(DISTINCT browser) AS browsers
-      FROM visit_pages WHERE day >= ? AND ${key} > 0`, first)
-    return { key, ...totals }
-  })
+    sum(view2d) AS view2d, sum(view3d) AS view3d, sum(armory) AS armory FROM visit_pages WHERE day >= ? GROUP BY day ORDER BY day DESC`, first)
+  const buttons = ['view2d', 'view3d', 'armory']
+  const [totals] = ask(`SELECT ${buttons.map(key => `count(*) FILTER (WHERE ${key} > 0) AS ${key}_entries,
+    count(DISTINCT browser) FILTER (WHERE ${key} > 0) AS ${key}_browsers`).join(', ')}
+    FROM visit_pages WHERE day >= ?`, first)
+  const actions = buttons.map(key => ({
+    key, times: days.reduce((sum, day) => sum + day[key], 0),
+    entries: totals[key + '_entries'], browsers: totals[key + '_browsers'],
+  }))
   const performance = ask(`SELECT device, sum(frames) AS frames, sum(ms) AS ms, sum(slow) AS slow
     FROM visit_pages WHERE day >= ? AND frames > 0 GROUP BY device ORDER BY device`, first)
   return { days, actions, performance }

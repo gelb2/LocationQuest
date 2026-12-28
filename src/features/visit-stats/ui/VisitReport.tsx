@@ -38,7 +38,7 @@ export function VisitReport({ counts, range }: { counts: VisitCounts; range: num
         { key: 'battle', label: '게임모드', tone: 'second', values: days.map(day => day.battle) }]} /></div>
     </div>
     <UsageReport counts={counts} range={range} />
-    <h2>방문 경로와 환경</h2>
+    <h2>방문 경로와 환경 · 최근 {range}일</h2>
     <div className="visit-three">
       <Shares title="기기" rows={counts.devices} name={key => deviceLabel[key] ?? key} />
       <Shares title="유입" rows={counts.sources} name={key => sourceLabel[key] ?? key} />
@@ -63,11 +63,11 @@ export function VisitReport({ counts, range }: { counts: VisitCounts; range: num
 
     <details className="visit-table"><summary>날짜별 표</summary>
       <div className="scroll" tabIndex={0} role="region" aria-label="날짜별 방문"><table className="outcomes">
-        <thead><tr><th scope="col">날짜</th><th scope="col">방문</th><th scope="col">순 브라우저</th><th scope="col">모드에 들어간 브라우저</th><th scope="col">일반모드</th><th scope="col">게임모드</th><th scope="col">50번 이상 연 브라우저</th>
-          <th scope="col">방문별 기록</th><th scope="col">입장</th><th scope="col">활동(초)</th><th scope="col">따라가기</th><th scope="col">무장고</th></tr></thead>
+        <thead><tr><th scope="col">날짜</th><th scope="col">방문</th><th scope="col">순 브라우저</th><th scope="col">모드에 들어간 브라우저</th><th scope="col">일반모드(회)</th><th scope="col">게임모드(회)</th><th scope="col">50번 이상 연 브라우저</th>
+          <th scope="col">방문별 기록(건)</th><th scope="col">입장(건)</th><th scope="col">활동(초)</th><th scope="col">2D 환경(회)</th><th scope="col">3D 환경(회)</th><th scope="col">무장고(회)</th></tr></thead>
         <tbody>{days.toReversed().map(day => <tr key={day.day}><th scope="row">{day.day}</th><td>{count(day.opens)}</td><td>{count(day.browsers)}</td><td>{count(day.players)}</td>
           <td>{count(day.explore)}</td><td>{count(day.battle)}</td><td>{count(day.heavy)}</td>
-          {(['opens', 'entries', 'seconds', 'follow', 'armory'] as const).map(key => {
+          {(['opens', 'entries', 'seconds', 'view2d', 'view3d', 'armory'] as const).map(key => {
             const row = usage.get(day.day)
             return <td key={key}>{row ? count(row[key]) : '—'}</td>
           })}</tr>)}</tbody>
@@ -75,8 +75,8 @@ export function VisitReport({ counts, range }: { counts: VisitCounts; range: num
 
     <h2>세는 방법</h2>
     <ul className="visit-notes">
-      <li>DAU·WAU·MAU는 일반모드나 게임모드에 한 번이라도 들어간 브라우저 수입니다. 지도를 열고 바로 나간 브라우저는 뺍니다. 날짜는 한국 시간입니다.</li>
-      <li>브라우저가 만든 무작위 번호의 해시로 셉니다. 한 사람이 기기 두 대를 쓰면 둘로, 사이트 자료를 지우면 새 브라우저로 셉니다.</li>
+      <li>날짜는 한국 시간입니다. 활동 시간은 입장 후 모드 화면이 보인 시간입니다.</li>
+      <li>기기를 바꾸거나 사이트 자료를 지우면 새 브라우저로 셉니다.</li>
       <li>도시 이동과 그래픽 복구로 이어서 연 지도는 한 방문으로 셉니다. 새로고침과 다시 실행은 새 방문입니다. 한 방문에서 같은 모드에 여러 번 들어가도 한 번만 셉니다.</li>
       <li>IP, 브라우저 이름 전체, 앞 페이지 주소, 위치는 저장하지 않습니다. 기록은 90일 뒤 지웁니다.</li>
       <li>{`${kst.format(new Date(counts.at))}에 계산한 값입니다.`}</li>

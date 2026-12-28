@@ -63,18 +63,21 @@ export function countVisit({ body, scene, visit, doc = document, page = window, 
     pending = next;
     current = undefined;
     visit.enter(undefined);
-    if (next) timer = wait(() => {
+    if (!next) return;
+    function settle() {
       if (desired() !== next) return;
       pending = undefined;
       current = next;
       visit.enter(next);
       pulse = wait(heartbeat, 60_000);
-    }, 2000);
+    }
+    if (visit.entered(next)) settle();
+    else timer = wait(settle, 2000);
   }
   const watch = new Observer(look);
   watch.observe(body, { attributes: true, attributeFilter: ['data-boot', 'data-battle', 'data-battle-setup'] });
   if (scene) watch.observe(scene, { attributes: true, attributeFilter: ['data-mode'] });
-  doc.addEventListener('click', event => visit.click(event.target), true);
+  doc.addEventListener('click', event => { const visible = desired(); if (visible) visit.click(event.target, visible); }, true);
   doc.addEventListener('visibilitychange', look);
   page.addEventListener('pagehide', () => { away = true; look(); });
   page.addEventListener('pageshow', () => { away = false; look(); });
@@ -89,9 +92,9 @@ function start() {
   if (!send || !crypto.randomUUID) return;
   let visit;
   const make = () => crypto.randomUUID();
-  const previous = continueVisit(() => visit.read());
+  const previous = continueVisit(() => visit.handoff());
   const facts = {
-    id: visitorId(() => localStorage, make), auto: navigator.webdriver === true,
+    id: visitorId(() => localStorage, () => uuid.test(previous?.id) ? previous.id : make()), auto: navigator.webdriver === true,
     device: deviceOf({ touches: navigator.maxTouchPoints > 1, coarse: matchMedia('(pointer: coarse)').matches, width: screen.width, height: screen.height }),
     source: sourceOf(document.referrer, location.hostname),
   };
