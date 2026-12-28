@@ -2,6 +2,7 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
+import { hold } from '../shared/draw-rules.js';
 import { detailLayer, highAbove } from './detail-range.js';
 import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
@@ -120,7 +121,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     skyLow: { value: new THREE.Color() }, fogColor: { value: new THREE.Color() }, waterDusk: { value: 0 }, softDusk: { value: false } };
   const material = groundPaint(map, uniforms, han, water);
   const geometry = new THREE.PlaneGeometry(cells * pitch, cells * pitch, cells, cells).rotateX(-Math.PI / 2);
-  const squares = geometry.index.array.slice(), drawnFor = {}, spans = geometry.userData.spans = squareSpans(cells);
+  const squares = geometry.index.array.slice(), drawnFor = {}, spans = geometry.userData.spans = Object.assign(squareSpans(cells), { room: hold / 2 });
   // 격자는 보는 지점을 따라다니고 높이는 셰이더가 정한다. 공이 격자와 가장 높은 산까지 담는다.
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Math.hypot(cells * pitch / Math.SQRT2, tallest));
   geometry.index.setUsage(THREE.DynamicDrawUsage);
@@ -182,6 +183,8 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       const sz = first.y + Math.round((target.z - first.y) / pitch) * pitch;
       ridges.update(camera, target, sx, sz, { from: ends, seconds, battle });
       if (!group.visible) return;
+      // 땅에서 볼 때는 눈에서 땅의 끝에 여유(`room`)를 더한 데까지만 보낸다. 그 너머는 안개에 덮이고 산줄기가 선다. 덩이가 300m라 여유를 다 두면 끝 밖의 땅이 딸려 온다. 위에서 볼 때는 격자의 끝까지 그린다.
+      spans.kind = camera.isPerspectiveCamera && !camera.userData.mapAerial ? 'ground' : undefined;
       uniforms.farAim.value.set(target.x, target.z);
       if (!shown) return;
       mesh.position.set(sx, 0, sz);

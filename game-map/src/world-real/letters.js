@@ -4,6 +4,7 @@ import { hashId } from '../mapped/spatial.js';
 import { paper, sizes } from './picture-size.js';
 import { calm } from './print-sheet.js';
 import { letGo } from '../webgl-resources.js';
+import { plainLand } from './plain-land.js';
 import { drain } from './steps.js';
 import { R11_EAC_Format, becomePacked, packLetters, packsLetters } from '../pictures/pack.js';
 
@@ -277,7 +278,7 @@ export function roadPaint(map) {
   material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', 'vec2 roadWord = texture2D( map, vMapUv ).rg;\ndiffuseColor *= vec4( vec3( roadWord.x ), roadWord.y );');
   };
-  return material;
+  return plainLand(material);
 }
 
 /** One small triangle of each kind, for loading to build their shaders. The materials live as long as the map, so the programs stay. */
@@ -289,7 +290,8 @@ export function letterShaders() {
   const sheet = letterTexture(new Uint8Array(1), 1, 1, THREE.RedFormat), words = letterTexture(new Uint8Array(2), 1, 1, THREE.RGFormat);
   const sign = new THREE.Mesh(geometry, signPaint({ name: 'Shop signs', map: sheet, roughness: .62 }));
   const road = new THREE.Mesh(geometry, roadPaint(words));
-  road.receiveShadow = true;
+  // 원에 걸친 칸의 재질(stand-ring.js)까지 엮는다.
+  road.receiveShadow = road.userData.ringed = true;
   sign.name = 'Shop signs';
   road.name = 'Road words';
   const group = new THREE.Group().add(sign, road);

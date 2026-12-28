@@ -140,7 +140,7 @@ test('가린 데서만 보이는 재질은 제 항목에 더하고, 표에 한 �
   assert.match(tableOf(averages([{ phase: '멀리', shadow: calm, sums: one }]), { touch: true }), /GreaterDepth\) \|  \| 1 \/ 0 \|/);
 });
 
-test('그림자를 넷으로 나누고, 서 있는 것의 그림자를 다시 그린 장은 따로 견준다', () => {
+test('그림자를 넷으로 나누고, 서 있는 것의 그림자를 통째로 다시 그린 장은 따로 견준다', () => {
   const scene = new Scene(), units = new Scene(), cast = (root, name) => drawn(root, name, { cast: true }), moving = [cast(units, 'Player hull'), cast(units, 'Unit shadows m1'), cast(units, 'Unit shadows still m1'), cast(units, 'Salvo smoke')];
   const still = shadowOf([...moving, drawn(scene, 'Facade all')], { scene, born }), again = shadowOf([...moving, cast(scene, 'Facade all'), cast(scene, 'Facade all')], { scene, born });
   assert.deepEqual(casts.map(name => still.parts[name].calls), [0, 2, 1, 1]);
@@ -151,6 +151,25 @@ test('그림자를 넷으로 나누고, 서 있는 것의 그림자를 다시 �
   assert.match(share(100, redrawn.share * 100).join(), /100장 가운데/);
   assert.match(share(100, 1, { ...again, calls: redrawn.calls + 1 }).join(), new RegExp(`드로우콜 ${redrawn.calls + 1} \\(상한 ${redrawn.calls}\\)`));
   assert.match(tableOf(averages([{ phase: '멀리', shadow: again, sums: {} }]), { touch: true }), /Facade all.* 2 \|/);
+  // 부서진 자리의 네모만 다시 그린 장은 다시 그린 장의 몫과 상한에 들지 않고, 그림자 줄에 든다.
+  const square = () => drawn(scene, 'Facade all', { cast: true, patch: true }), patched = shadowOf([...moving, square(), square()], { scene, born }), wide = { ...patched, calls: redrawn.calls + 1 };
+  assert.deepEqual([patched.again, patched.patched, again.patched, patched.parts[casts[0]].calls], [false, true, false, 2]);
+  assert.equal(shadowOf([square(), cast(scene, 'Facade all')], { scene, born }).again, true);
+  assert.deepEqual(share(100, 100, patched), []);
+  assert.ok(share(100, 1, wide).every(why => !/다시 그린|100장/.test(why)));
+  const [row] = averages([{ phase: '멀리', shadow: wide, sums: {} }, { phase: '멀리', shadow: still, sums: {} }]);
+  assert.deepEqual([row.shadow.frames, row.again.frames, row.patched.frames, row.patched.calls], [2, 0, 1, redrawn.calls + 1]);
+});
+
+test('그리는 동안 게임이 네모만 그린다고 답하면 명령에 적는다', () => {
+  let patching = false;
+  const shooter = makeShooter({ patching: () => patching }), scene = new Scene(), camera = new PerspectiveCamera(), renderer = { ...shooter.stand, getContext: () => shooter.gl };
+  camera.position.z = 9; camera.updateMatrixWorld();
+  scene.add(new Mesh(new BoxGeometry(), new MeshBasicMaterial())); scene.updateMatrixWorld();
+  const [whole] = shooter.shoot(renderer, scene, camera);
+  patching = true;
+  const [square] = shooter.shoot(renderer, scene, camera);
+  assert.deepEqual([whole.patch, square.patch], [false, true]);
 });
 
 test('소스나 읽은 자료가 한 글자라도 다르면 앞서 본 답을 쓰지 않는다', t => {

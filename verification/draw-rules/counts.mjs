@@ -47,9 +47,9 @@ export function tally(draws, about) {
   delete sums.shadow;
   return sums;
 }
-/** 한 장의 그림자. `parts` 는 넷으로 나눈 것이고, `names` 는 서 있는 것이 이름마다 보낸 드로우콜이고, `again` 은 서 있는 것의 그림자를 지도의 장면에서 통째로 다시 그린 장인지다. */
+/** 한 장의 그림자. `parts` 는 넷으로 나눈 것이고, `names` 는 서 있는 것이 이름마다 보낸 드로우콜이고, `again` 은 서 있는 것의 그림자를 지도의 장면에서 통째로 다시 그린 장인지, `patched` 는 부서진 자리의 네모만 다시 그린 장인지다. */
 export function shadowOf(draws, { scene, born }) {
-  const cast = draws.filter(draw => draw.cast), sum = { ...none(), again: cast.some(({ root }) => root === scene), parts: Object.fromEntries(casts.map(name => [name, none()])), names: new Map() };
+  const cast = draws.filter(draw => draw.cast), sum = { ...none(), again: cast.some(({ root, patch }) => root === scene && !patch), patched: cast.some(({ patch }) => patch), parts: Object.fromEntries(casts.map(name => [name, none()])), names: new Map() };
   for (const draw of cast) {
     const group = castFor(draw.object, kindOf(draw.object, born, draw.material)?.kind), name = nameOf(draw.object, born);
     put(sum, draw); put(sum.parts[group], draw);
@@ -63,13 +63,14 @@ const mean = (list, pick) => { const sum = none(); for (const each of list) for 
 /** 서 있는 것 가운데 드로우콜이 가장 많은 메시와 한 장의 평균. */
 const mostOf = list => { const all = new Map(); for (const { names } of list) for (const [name, calls] of names) all.set(name, (all.get(name) ?? 0) + calls); const [name, calls] = [...all].sort((a, b) => b[1] - a[1])[0] ?? []; return name && `${name} ${Math.round(calls / list.length)}`; };
 const meanShadow = list => ({ ...mean(list, each => each), frames: list.length, most: mostOf(list), parts: Object.fromEntries(casts.map(name => [name, mean(list, ({ parts }) => parts[name])])) });
-/** 구간마다의 평균. `frames` 는 한 바퀴의 모든 장 `{ phase, shadow, sums }` 이고, `sums`(tally 의 답)는 화면까지 센 장에만 있다. 그림자 줄은 서 있는 것의 그림자를 다시 그리지 않은 장의 평균이고, 다시 그린 장은 `again` 에 따로 둔다. */
+/** 구간마다의 평균. `frames` 는 한 바퀴의 모든 장 `{ phase, shadow, sums }` 이고, `sums`(tally 의 답)는 화면까지 센 장에만 있다. 그림자 줄은 서 있는 것의 그림자를 통째로 다시 그리지 않은 장의 평균이고, 통째로 다시 그린 장은 `again` 에 따로 둔다. 네모만 다시 그린 장은 그림자 줄에 들고, 그 장들만의 평균을 `patched` 에 한 번 더 적는다. 치트빌드(cheat/gate/meter.js)와 같은 셈이다. */
 export function averages(frames) {
   return [...Map.groupBy(frames, ({ phase }) => phase)].map(([phase, own]) => {
     const seen = own.filter(({ sums }) => sums), shadows = own.map(({ shadow }) => shadow), row = { phase, whole: none(), parts: {}, strange: new Set(seen.flatMap(({ sums: { unknown } }) => [...unknown?.names ?? []])), frames: own.length };
     row.through = mean(seen, ({ sums }) => sums.through);
     row.shadow = meanShadow(shadows.filter(({ again }) => !again));
     row.again = meanShadow(shadows.filter(({ again }) => again));
+    row.patched = meanShadow(shadows.filter(({ again, patched }) => patched && !again));
     for (const { name, ids } of items) {
       row.parts[name] = ids.includes('shadow') ? { calls: row.shadow.calls, triangles: row.shadow.triangles } : ids.map(id => mean(seen, ({ sums }) => sums[id])).reduce((a, b) => ({ calls: a.calls + b.calls, triangles: a.triangles + b.triangles }));
       for (const [key] of counted) row.whole[key] += row.parts[name][key];
@@ -79,7 +80,7 @@ export function averages(frames) {
 }
 
 const limitsOf = touch => { const whole = touch ? phone : mac, calls = whole.calls / phone.calls, triangles = whole.triangles / phone.triangles; return { whole, scaled: each => ({ calls: each.calls * calls, triangles: each.triangles * triangles }) }; };
-const again = '그림자를 다시 그린 장', shareOf = rows => rows.reduce((sum, row) => sum + row.again.frames, 0) / rows.reduce((sum, row) => sum + row.frames, 0);
+const again = '그림자를 통째로 다시 그린 장', shareOf = rows => rows.reduce((sum, row) => sum + row.again.frames, 0) / rows.reduce((sum, row) => sum + row.frames, 0);
 /** 상한을 넘은 줄. 상한이 0인 칸은 정하지 않은 것이라 견주지 않는다. */
 export function overBudget(rows, { touch }) {
   const { whole, scaled } = limitsOf(touch), found = [], share = shareOf(rows);
@@ -108,6 +109,8 @@ export function tableOf(rows, { touch }) {
     line(again, scaled(redrawn), recast(each => each)), ...casts.map(name => line(`${again}: ${name}`, undefined, recast(({ parts }) => parts[name]), '')),
     [`${again}: 서 있는 것 가운데 드로우콜이 가장 많은 메시`, '', ...rows.map(({ again }) => again.most ?? '없음')],
     [`${again}의 수`, `${redrawn.share * 100}% 미만`, ...rows.map(({ again, frames }) => `${again.frames} / ${frames}`)],
+    line('그림자를 네모만 다시 그린 장(위의 그림자 줄에 든다)', undefined, ({ patched }) => patched.frames ? patched : undefined, ''),
+    ['그림자를 네모만 다시 그린 장의 수', '', ...rows.map(({ patched, frames }) => `${patched.frames} / ${frames}`)],
   ];
   return [head, head.map(() => '---'), ...lines].map(cells => `| ${cells.join(' | ')} |`).join('\n');
 }

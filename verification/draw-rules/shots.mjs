@@ -6,8 +6,8 @@ import { steps } from '../../game-map/src/world-real/span-ranks.js';
 const drawable = object => object.isMesh || object.isPoints || object.isLine || object.isSprite;
 const sphere = new Sphere(), matrix = new Matrix4(), point = new Vector3();
 
-/** 렌더러 대역에 얹을 것과, 한 장을 세는 `shoot`, 그 장의 그림자를 세는 `shade`. */
-export function makeShooter() {
+/** 렌더러 대역에 얹을 것과, 한 장을 세는 `shoot`, 그 장의 그림자를 세는 `shade`. `patching` 은 게임이 지금 부서진 자리의 네모만 다시 그리는지(battle/shadow.js)를 답한다. */
+export function makeShooter({ patching = () => false } = {}) {
   let current, renderer, list = [], shading = false, framing = false, shadowing = 0, step;
   const sent = (ranges, instances = 1) => { if (current) list.push({ ...current, ranges, instances }); };
   const bytes = () => current?.geometry.index?.array.BYTES_PER_ELEMENT ?? 1;
@@ -72,7 +72,7 @@ export function makeShooter() {
       for (const [own, group = null] of parts) if (own?.visible) {
         const material = !cast && own.allowOverride !== false && scene.overrideMaterial || own;
         if (cast) object.onBeforeShadow(renderer, object, camera, seen, geometry, material, group); else object.onBeforeRender(renderer, scene, camera, geometry, material, group);
-        current = { object, geometry, material, seen, cast: cast || shadowing > 0, step, root: scene };
+        current = { object, geometry, material, seen, cast: cast || shadowing > 0, patch: patching(), step, root: scene };
         // 양면이 비치는 재질은 뒷면과 앞면을 따로 그린다.
         for (let left = !cast && material.transparent && material.side === DoubleSide && material.forceSinglePass === false ? 2 : 1; left; left--) renderer.renderBufferDirect(seen, cast ? null : scene, geometry, material, object, group);
         current = undefined;
@@ -94,7 +94,7 @@ export function makeShooter() {
     try { renderer.shadowMap.render([sun], scene, camera); } finally { shading = false; }
     return list;
   }
-  /** 게임이 한 장을 그리는 일을 그대로 돌려 보낸 명령을 모두 준다. `steps` 는 `[이름, 일]` 이고 명령마다 어느 일이 보냈는지(`step`)와 그린 장면(`root`)을 적는다. 그림자를 다시 그릴지도 게임이 정한 대로다. */
+  /** 게임이 한 장을 그리는 일을 그대로 돌려 보낸 명령을 모두 준다. `steps` 는 `[이름, 일]` 이고 명령마다 어느 일이 보냈는지(`step`)와 그린 장면(`root`), 부서진 자리의 네모에 그린 것인지(`patch`)를 적는다. 그림자를 다시 그릴지도 게임이 정한 대로다. */
   function frame(from, steps) {
     renderer = from; list = []; framing = true;
     try { for (const [name, work] of steps) { step = name; work(); } } finally { framing = false; step = undefined; }
@@ -133,14 +133,14 @@ function spansSent({ matrixWorld }, { uuid, userData: { spans } }, ranges) {
   });
 }
 
-/** 보낸 명령 하나를 낱개로 가른다: 인스턴스마다, 구간마다, 또는 메시 하나. `at` 은 월드의 가운데, `radius` 는 반지름, `key` 는 같은 것을 가리키는 이름이다. 자리를 셰이더가 정하는 묶음은 빈 목록이다. */
+/** 보낸 명령 하나를 낱개로 가른다: 인스턴스마다, 구간마다, 또는 메시 하나. `at` 은 월드의 가운데, `radius` 는 반지름, `key` 는 같은 것을 가리키는 이름, `line` 은 인스턴스의 줄 번호다. 자리를 셰이더가 정하는 묶음은 빈 목록이다. */
 export function piecesOf(draw) {
   const { object, geometry, ranges, instances } = draw, position = geometry.attributes.position, each = ranges.reduce((sum, [, count]) => sum + count, 0) / 3;
   if (object.isInstancedMesh) {
     if (!geometry.boundingSphere) geometry.computeBoundingSphere();
     return Array.from({ length: instances }, (_, i) => {
       sphere.copy(geometry.boundingSphere).applyMatrix4(matrix.multiplyMatrices(object.matrixWorld, matrix.fromArray(object.instanceMatrix.array, i * 16)));
-      return { at: sphere.center.clone(), radius: sphere.radius, triangles: each };
+      return { at: sphere.center.clone(), radius: sphere.radius, triangles: each, line: i };
     }).filter(({ radius }) => radius > 0);
   }
   if (geometry.isInstancedBufferGeometry || !position || !object.isMesh) return [];

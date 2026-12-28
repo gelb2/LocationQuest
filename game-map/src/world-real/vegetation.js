@@ -6,6 +6,7 @@ import { treeSpecies } from '../mapped/tree-species.js';
 import { slopeLight, slopeLit } from './relief.js';
 import { onSeason, seasonUniform } from './season.js';
 import { leafPictures, skeletons, treeModels, twigPictures } from './tree-model.js';
+import { spanSender } from './part-spans.js';
 import { modelSteps, reach } from './tree-near.js';
 import { cellSteps, pictureSteps, plantStep, treeEnd, treeMirror } from './tree-patches.js';
 import { makeWeather } from './weather.js';
@@ -386,8 +387,9 @@ export const makeTrees = (...args) => drain(plantSteps(...args));
 
 /** `makeTrees` 를 나무 `plantStep` 그루마다 쉬며 한다. */
 export function* plantSteps(group, renderer, rowsOfTrees, kit) {
+  // 조각 지도는 묶음을 모두 한 자리에서 보낸다(tile-world.js). 구역을 통째로 짓는 지도에서는 나무만 칸으로 나눠 보내므로 그 지도의 첫 묶음이 보내는 일까지 맡는다.
   const own = !kit;
-  kit ??= treeKit(renderer);
+  kit ??= Object.assign(treeKit(renderer), { spans: spanSender(renderer) });
   yield;
   const planted = yield* cellSteps(rowsOfTrees), { trees, cells } = planted;
   const handOver = new THREE.Vector4(0, 0, 0, -1), eyeAt = new THREE.Vector3(), tint = new THREE.Color(), season = seasonUniform.value;
@@ -408,6 +410,7 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
   const far = yield* pictureSteps(group, planted, { material, shade, paint: crown, repaints: lit.length > 0 });
   // 심는 사이에 철이 바뀌었으면 하늘빛을 받는 나무만 다시 칠한다.
   if (seasonUniform.value !== season) far.repaint(lit);
+  kit.spans?.attach(far.mesh);
   const near = yield* modelSteps(group, planted, far, { kit, crown, handOver });
   const stopLight = lit.length && onSeason(() => { far.repaint(lit); near.again(); });
   return {
@@ -436,13 +439,14 @@ export function* plantSteps(group, renderer, rowsOfTrees, kit) {
       // 눈과 꽃잎은 나무 묶음이 함께 쓰는 한 벌이다. 떠나는 조각에서 떼어 두면 남은 조각이 다음 프레임에 받는다.
       const air = kit.weather?.points;
       if (air?.parent && air.parent === group.parent) air.removeFromParent();
-      if (own) kit.dispose();
+      if (own) { kit.spans.close(); kit.dispose(); }
       // 원경 인스턴스는 이 묶음만 쓴다. 조각을 순회할 때 다시 해제하지 않는다.
       far.dispose();
     },
     update(camera, seconds, tank, time = seconds) {
       sway.value = seconds;
       treeMode.value = Boolean(tank);
+      if (own) kit.spans.stand(camera, { touch });
       // The air of the season moves with the eye, once a frame for every planting of the kit.
       const air = kit.weather.points;
       if (!air.parent && group.parent) group.parent.add(air);

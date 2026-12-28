@@ -20,9 +20,10 @@ function leastMetres(rule, { middle: { x, y, z }, metres, size }, { position }) 
 /** 메시의 종류. 게임의 상태로 정해지는 것(`born.state`: 부서진 적, 떨어진 포탑, 끊긴 상판), 재질을 빌려 쓰는 파일(scene.mjs의 `by`), 이름, 재질의 이름, 부모의 이름, 만든 파일의 차례로 본다. 아무 데서도 모르면 없다. 여러 물체를 모아 그리는 묶음은 `born.source` 가 주는 원래 물체로 보고, 그것도 모르면 재질의 이름으로 본다. */
 export function kindOf(object, born, material) {
   const source = born?.source?.(object);
-  if (source) return kindOf(source, born) ?? kindOfName([object.material].flat()[0]?.name);
+  if (source) return kindOf(source, born, material) ?? kindOfName([object.material].flat()[0]?.name);
   const state = born?.state?.(object);
-  if (state) return { kind: state };
+  // 끊긴 상판은 멀쩡한 다리와 같은 재질의 단계를 쓴다. 그린 재질이 임포스터면 임포스터다.
+  if (state) return { kind: state, stand: [material?.name, object.name].some(name => Boolean(name && kindOfName(name)?.stand)) };
   const own = material?.name?.startsWith('Impostor ') && kindOfName(material.name);
   if (own) return own;
   const places = (born?.(object) ?? []).map(place => place.replace(/:\d+$/, '')), maker = kindOfMaker(places);
@@ -66,6 +67,18 @@ function wholes(rows, camera, frustum) {
   }
 }
 
+/** 먼 상자 묶음(world-real/detail-range/boxes.js)은 여러 종류를 한 번에 그린다. 낱개마다 제 종류(`own`)를 붙이고, 끝을 상자보다 큰 것으로 정하는 종류에는 그 길이(`whole`, m)도 붙인다.
+ * 게임이 상자를 적을 때 넘긴 종류(box-notes.mjs)를 쓴다. 넘기지 않은 줄은 묶음의 이름에 적힌 종류 가운데 그 자리에 아직 설 수 있는 것(`stands`)으로 본다. 거리의 끝이 가장 먼 것과 화소로 정한 끝을 모두 넘어야 끝을 넘은 것이다. */
+function sortBoxes(pieces, object, born, stands) {
+  const lines = born?.boxes?.(object), names = lines ? object.name.split(' ').filter(name => kinds[name]) : [];
+  if (names.length) for (const piece of pieces) {
+    const told = lines.length === object.count ? lines[piece.line] : undefined;
+    piece.own = told?.kind ?? names.find(name => stands(piece, name)) ?? names[0];
+    piece.whole = told?.size;
+  }
+  return pieces;
+}
+
 /** 셰이더를 돌려 본 낱개. 판의 이름이고 그림을 한 번 이하로, 멈춘 자리에서 읽으면 임포스터로 센다. */
 function looked(draw, kind, stand, context) {
   const { looks, ...rest } = looksOf(draw, context), card = (isCardName(kind, draw.object.name) || isCardName(kind, draw.material?.name ?? '')) && rest.card();
@@ -78,6 +91,8 @@ export const seenThrough = ({ object, material }) => (material ?? object.materia
 export function sorted(draws, { camera, height, rules, born, scene, renderer, shadow = [] }) {
   const shown = new Set(), rows = new Map(), strange = new Map(), empty = [], broken = [], scale = pixelScale(camera, height), frustum = frustumOf(camera), context = { camera, height, scene, renderer };
   const about = ({ object, material }, { kind }, each, seen = frustum) => ({ ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, out: outsideBy(seen, each.at, each.radius) > spare(rules[kind]) });
+  /** 종류 `kind` 의 칸만큼 봐준 거리에서, 낱개의 제 종류(`own`)로 고른 단계. */
+  const staged = (kind, piece, own = piece.own ?? kind) => stageOf(rules[own], 0, leastMetres(rules[kind], piece, camera), scale, piece.reads === undefined ? piece.whole ?? piece.size : piece.size * 1.5);
   for (const draw of draws) {
     const found = kindOf(draw.object, born, draw.material);
     if (trianglesOf(draw)) for (const kind of standsFor(draw)) shown.add(kind);
@@ -100,12 +115,12 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
         if (seen.ranges === 1 && seen.rows || kinds[kind].runs) pieces = all;
       } catch (error) { broken.push({ kind, draw, why: error.message }); }
     }
-    if (triangles) row.pieces.push(...pieces ?? piecesOf(draw).map(piece => ({ ...about(draw, found, piece), stand: laid })));
+    if (triangles) row.pieces.push(...sortBoxes(pieces ?? piecesOf(draw).map(piece => ({ ...about(draw, found, piece), stand: laid })), draw.object, born, (piece, own) => staged(kind, piece, own) < rules[own].gone));
     rows.set(kind, row);
   }
   wholes(rows, camera, frustum);
   for (const row of rows.values()) row.pieces = row.pieces.filter(({ size }) => size > .05);
-  for (const [kind, { pieces, looks }] of rows) for (const piece of new Set([...pieces, ...looks])) piece.stage = stageOf(rules[kind], 0, leastMetres(rules[kind], piece, camera), scale, piece.reads === undefined ? piece.size : piece.size * 1.5);
+  for (const [kind, { pieces, looks }] of rows) for (const piece of new Set([...pieces, ...looks])) piece.stage = staged(kind, piece);
   for (const [kind, { looks }] of rows) for (const look of looks) look.now = stageOf(rules[kind], undefined, look.metres, scale, look.size);
   // 그림자에 넣는 것도 같은 끝을 지키고, 빛의 눈 밖이면 보내지 않는다.
   const cast = new Map(), eyes = new Map();
@@ -152,10 +167,10 @@ export function judge(shots, { rules, born }) {
       for (const { draw, away: count, ranges } of away) put(kind, '화면 밖', `${name}: ${ranges}칸 가운데 화면 밖의 ${count}칸을 보냅니다`, draw.object);
       for (const { draw, dead: count, rows } of dead) put(kind, '빈 줄', `${name}: 보낸 ${rows}줄 가운데 ${count}줄은 아무것도 그리지 않습니다`, draw.object);
       if (triangles && (!pieces.length || pieces.some(({ stage }) => stage >= rule.picture))) needed.add(kind);
-      const far = pieces.filter(({ stage }) => stage >= rule.gone), late = pieces.filter(({ stage, stand }) => !stand && stage === rule.picture);
+      const far = pieces.filter(({ stage, own = kind }) => stage >= rules[own].gone), late = pieces.filter(({ stage, stand }) => !stand && stage === rule.picture);
       const { above: limit } = rule.end;
       if (above && limit === 0 && pieces.length) put(kind, '끝', `${name}: 위에서 볼 때는 그리지 않는 종류를 그립니다`, pieces[0].object);
-      if (far.length && !(above && limit !== undefined)) put(kind, '끝', `${name}: 끝을 넘은 ${far.length}개를 그립니다(가장 먼 것 ${farthest(far)}m)`, far[0].object);
+      if (far.length && !(above && limit !== undefined)) for (const [own, past] of Map.groupBy(far, ({ own = kind }) => own)) put(own, '끝', `${name}: 끝을 넘은 ${past.length}개를 그립니다(가장 먼 것 ${farthest(past)}m)`, past[0].object);
       if (above && limit) { const past = pieces.filter(({ at, radius }) => Math.hypot(at.x - above.x, at.z - above.z) - radius > limit * (1 + hold) + cellOf(rule)); if (past.length) put(kind, '끝', `${name}: 위에서 볼 때의 끝 ${limit}m를 넘은 ${past.length}개를 그립니다`, past[0].object); }
       if (late.length) put(kind, '임포스터', `${name}: 임포스터 자리의 ${late.length}개를 모형으로 그립니다(가장 먼 것 ${farthest(late)}m)`, late[0].object);
       const cards = new Map();
@@ -184,7 +199,7 @@ function fewer(shots, rules, put) {
         const key = piece.unit ?? (rule.unit === '한 기' ? '평균' : placed(piece)), unit = units.get(key) ?? { triangles: 0, count: 0, late: Infinity, object: piece.object, paints: new Set() };
         unit.paints.add(piece.material);
         // `late` 는 칸으로 고르는 것까지 봐준 단계, `now` 는 그 거리 그대로의 단계다.
-        units.set(key, Object.assign(unit, { triangles: unit.triangles + piece.triangles, count: unit.count + 1, late: Math.min(unit.late, piece.stage), now: Math.max(unit.now ?? 0, stageOf(rule, undefined, piece.metres, scale, piece.size)) }));
+        units.set(key, Object.assign(unit, { triangles: unit.triangles + piece.triangles, count: unit.count + 1, late: Math.min(unit.late, piece.stage), now: Math.max(unit.now ?? 0, stageOf(rules[piece.own ?? kind], undefined, piece.metres, scale, piece.whole ?? piece.size)) }));
       }
       kindsSeen.set(kind, units);
     }

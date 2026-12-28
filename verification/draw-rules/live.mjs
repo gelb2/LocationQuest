@@ -2,6 +2,7 @@
 // 실제 서울 조각을 Node에 세워 일반모드(땅에서, 위에서)와 전투의 장을 찍고 조건표와 견준다. 기기의 등급은 모듈이 처음 읽을 때 정해지므로 휴대폰과 데스크톱은 프로세스를 따로 열고, 화면마다 두 벌로 더 나눈다.
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
+import { noteBoxes } from './box-notes.mjs';
 
 const cover = globalThis.__cover = { asked: 0, hid: 0, force: undefined }, births = new WeakMap(), sources = new WeakMap();
 Error.stackTraceLimit = 30;
@@ -24,10 +25,17 @@ registerHooks({ load(url, context, next) {
   if (/\/battle\/batch\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('if (mesh.isMesh) parts.push(', 'if (mesh.isMesh) globalThis.__gathered(mesh), parts.push('));
   // 끊긴 다리의 조각은 멀쩡한 다리와 같은 이름을 쓴다. 조각이 붙은 칸을 적어 두고 그 칸이 끊겼는지로 가린다.
   if (/\/battle\/cut\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('slot.owner = owner;', '$& globalThis.__owned(mesh, owner);'));
+  // 절단 조각의 꼭짓점은 GPU에만 있다(cut-buffers.js). 셰이더를 돌려 볼 수 있게 올린 값을 따로 적어 둔다.
+  if (/\/battle\/cut-buffers\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('send(attribute, length) {', '$& attribute.sent = attribute.bench.slice(0, length);')
+    .replace('place(attribute, bytes, from, size) {', '$& attribute.sent = new attribute.bench.constructor(bytes.slice(from, from + size).buffer);'));
   // 가까워야 그리는 작은 물건은 멀리서는 묶음이 비어 있다. 놓을 때 자리를 적어 두고 그 앞에 가서 본다.
   if (/\/world-real\/prop-batch\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('add(owner, offset, lists) {', "$& for (const kind in lists) globalThis.__placed(group, name + ' ' + kind, lists[kind].length / stride, i => { const at = i * stride, list = lists[kind]; return [list[at] + offset[0], list[at + 1], list[at + 2] + offset[1], list[at + 3]]; });"));
   if (/\/detail-range\/crowds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('function join(mesh) {', '$& globalThis.__placed(mesh, mesh, mesh.count, i => [...mesh.instanceMatrix.array.subarray(i * 16 + 12, i * 16 + 15)]);'));
+  // 새의 묶음은 화면에 드는 새만 적어, 새 앞에 서기 전에는 비어 있다. 첫 새가 나는 자리를 적어 두고 그 앞에 가서 본다.
+  if (/\/world-real\/birds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('each.matrix.copy(model.matrix);', '$& if (!index) globalThis.__flown(model.position);'));
   if (/\/enemies\/wrecks\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('item.mesh = mesh;', '$& globalThis.__thrown(mesh);'));
+  const boxed = noteBoxes(url, path => readFileSync(path, 'utf8'));
+  if (boxed) return change(boxed);
   // 뒤늦게 부르는 모듈도 바로 읽는다. 스레드로 읽으면 오는 때가 그때그때 다르다.
   if (/\/game-(map|mode)\/src\/.*\.js$/.test(url)) { const text = readFileSync(new URL(url), 'utf8'); if (!text.includes('import.meta.glob(')) return change(text); }
   return next(url, context);
@@ -35,9 +43,13 @@ registerHooks({ load(url, context, next) {
 globalThis.__gathered = mesh => sources.set(mesh.geometry.attributes.position, mesh);
 const owners = new WeakMap(), thrown = new WeakSet();
 const placed = [];
+let flown;
+globalThis.__flown = at => { flown = at; };
 globalThis.__placed = (parent, what, count, at) => { if (count) placed.push({ parent, what, spots: [0, .25, .5, .75].map(share => at(Math.floor(count * share))) }); };
 globalThis.__owned = (mesh, owner) => owners.set(mesh, owner);
 globalThis.__thrown = mesh => thrown.add(mesh);
+const boxLines = new WeakMap();
+globalThis.__boxed = (mesh, lines) => boxLines.set(mesh, lines);
 
 const [{ openMap, served }, { judge, judgeCover, kindOf, nameOf, sorted, unseen }, { makeShooter, uncullable }, { boundless }] = await Promise.all([import('../leaks/open-map.mjs'), import('./judge.mjs'), import('./shots.mjs'), import('./strays.mjs')]), [{ kindOfName, kinds }, { steady }] = await Promise.all([import('./scene.mjs'), import('./steady.mjs')]);
 const [{ Matrix4, Vector3 }, { walk, stream }, { lap, sights }] = await Promise.all([import('three'), import('./explore.mjs'), import('./fight.mjs')]);
@@ -45,7 +57,7 @@ const [{ Matrix4, Vector3 }, { walk, stream }, { lap, sights }] = await Promise.
 export { served };
 /** 이름이 아니라 게임의 상태로 정해지는 종류를 답하는 함수들: 부서진 적, 떨어진 포탑, 끊긴 상판. */
 const states = [];
-const born = Object.assign(object => births.get(object), { source: object => object.name === 'Battle batch' ? sources.get(object.geometry?.attributes.position) : undefined, state: object => { for (const ask of states) { const kind = ask(object); if (kind) return kind; } } });
+const born = Object.assign(object => births.get(object), { boxes: object => boxLines.get(object), source: object => object.name === 'Battle batch' ? sources.get(object.geometry?.attributes.position) : undefined, state: object => { for (const ask of states) { const kind = ask(object); if (kind) return kind; } } });
 
 /** 기기마다 지켜야 하는 초당 장 수(`rate`), 창의 크기, 실제로 그리는 그림의 크기. */
 const devices = {
@@ -91,19 +103,21 @@ let swept = 0;
 
 /** 한 기기의 한 벌을 열어 `{ name, found, table, seen }` 을 준다. `seen` 은 같은 화면의 앞 벌에서 찍은 종류다. `more` 는 시험이 작은 장면을 열 때 벌의 값을 바꾸는 것이다. */
 export async function drawn({ device, part, seen = [], say = () => {}, more = {} }) {
-  const { label, rate, screen, picture: [across, height] } = devices[device], own = { ...parts[part], ...more }, { battle = false, look, keep, last, lag } = own, shooter = makeShooter(), order = steady(), { wind, settle } = order;
+  let composing;
+  const { label, rate, screen, picture: [across, height] } = devices[device], own = { ...parts[part], ...more }, { battle = false, look, keep, last, lag } = own, shooter = makeShooter({ patching: () => Boolean(composing?.patching) }), order = steady(), { wind, settle } = order;
   // 그림의 내용은 세지 않는다. 그림을 압축하는 확장이 없다고 답해 압축에 드는 시간과 메모리를 쓰지 않는다. 보내는 메시와 단계는 같다.
   const stand = { ...shooter.stand, extensions: { has: name => !/compressed_texture/.test(name) } };
   const open = Object.assign(await openMap({ keep, region: 'mapo', both: true, stand, gl: shooter.gl, screen, picture: [across, height], order, blank: true, lag }), { owners, thrown });
   const { world, renderer, module } = open, [{ drawRules }, { touch }, { regionLight }] = await Promise.all(['shared/draw-rules.js', 'world-real/picture-size.js', 'lighting.js'].map(module));
   if (touch !== screen.touch) throw new Error(`${label}으로 열었는데 게임은 ${touch ? '손가락 화면' : '데스크톱'}으로 봅니다.`);
+  if (battle) ({ composing } = await module('battle/shadow.js'));
   const { update } = world, beat = { ms: 1000 / rate };
   world.update = (...given) => { wind(beat.ms); return update(...given); };
   // 낮의 해. 해의 자리가 있어야 그림자를 그리는 눈이 제자리에 선다.
   world.light('day', regionLight('day'), 20);
   const view = makeView({ shooter, renderer, height, seen }, drawRules({ battle, touch }));
   await look(world, view, {
-    ...own, rate, beat, renderer, module, aspect: across / height, open, say, touch, spots, states, settle, shed: () => shed(world),
+    ...own, rate, beat, renderer, module, aspect: across / height, open, say, touch, spots, states, settle, shed: () => shed(world), flown: () => flown,
     frameOf: steps => shooter.frame(renderer, steps), shadowsOf: ({ scene, sun }, camera) => shooter.shadows(renderer, sun, scene, camera),
   });
   return { name: `${label} ${own.screen}`, ...view.close(last) };

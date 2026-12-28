@@ -32,6 +32,29 @@ function arc(boxes, i, from, shifts) {
     boxes[box + 2] = Math.min(boxes[box + 2], z); boxes[box + 5] = Math.max(boxes[box + 5], z);
   }
 }
+/** 이 카메라의 화면에 걸치지 않는 방위 칸을 재운다(part-spans.js 가 그리기 앞에 부른다). 상자의 모서리는 호보다 가깝거나 멀어 위아래로 기운 화면에서 옆 칸까지 걸친다. 여기서는 호를 감싸는 세 점(두 끝과, 두 끝의 접선이 만나는 곳)을 상자의 높이 둘에 놓고 견준다. */
+function rest(mesh, reachOf, shifts) {
+  const { spans } = mesh.geometry.userData, asleep = spans.asleep = new Uint8Array(sectors), sides = new Float64Array(20), seen = new THREE.Matrix4(), bulge = 1 / Math.cos(Math.PI / sectors);
+  spans.pick = camera => {
+    if (!camera) return;
+    const { elements: m } = seen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), { elements: place } = mesh.matrixWorld, from = reachOf();
+    // 왼쪽, 오른쪽, 아래, 위, 눈의 뒤.
+    for (let p = 0; p < 5; p++) for (let k = 0; k < 4; k++) sides[p * 4 + k] = m[k * 4 + 3] + (p < 4 ? (p % 2 ? -1 : 1) * m[k * 4 + (p >> 1)] : 0);
+    for (let i = 0; i < sectors; i++) {
+      const low = spans.boxes[i * 6 + 1] + place[13], high = spans.boxes[i * 6 + 4] + place[13];
+      let out = false;
+      for (let p = 0; p < 20 && !out; p += 4) {
+        const a = sides[p], b = sides[p + 2], lift = Math.max(sides[p + 1] * low, sides[p + 1] * high) + sides[p + 3];
+        out = true;
+        for (let k = 0; k < 3 && out; k++) {
+          const angle = (i + k / 2) / sectors * Math.PI * 2, away = k === 1 ? from * bulge : from, x = Math.cos(angle) * away + place[12], z = Math.sin(angle) * away + place[14];
+          for (let n = 0; n < shifts.length && out; n += 2) out = a * (x + shifts[n]) + b * (z + shifts[n + 1]) + lift < 0;
+        }
+      }
+      asleep[i] = out ? 1 : 0;
+    }
+  };
+}
 function geometryOf(position, index, radius, spans) {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
@@ -89,6 +112,8 @@ export function farRidges(map, uniforms, land, lots, start = thread) {
   ring.visible = picture.visible = false;
   let [now, last] = sets, ready = false, waiting = false, worker;
   const stood = { x: NaN, z: NaN, from: 0, high: 0 }, shifts = new Float64Array(6);
+  rest(ring, () => stood.from, shifts);
+  rest(picture, () => bounds[0], [0, 0]);
 
   /** 새로 구한 윤곽을 올리고 앞의 것에서 옮겨 간다. */
   function arrive(made) {

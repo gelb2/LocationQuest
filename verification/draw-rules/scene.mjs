@@ -28,7 +28,7 @@ export const kinds = {
     stands: ['Far Lotte World Tower'],
     from: ['ddp.js', 'lotte-tower.js', 'namsangol.js', 'gangnam-landmarks.js', 'far-landmarks.js', 'jongno/', 'street-buildings/', 'namsan-board.js', 'tile-buildings.js', 'block-rehearsal.js'].map(name => map + name),
   },
-  gate: { names: ['Hanok gate', 'Gate '], by: [map + 'hanok.js'], hides: [map + 'detail-range.js'] },
+  gate: { names: ['Hanok gate', 'Gate '], from: [map + 'hanok.js'], hides: [map + 'detail-range/crowds.js'] },
   parkPiece: { names: ['Park piece', 'Namsan flower beds', 'Site works', 'Site debris'], from: [map + 'namsan-gardens.js', map + 'street-sites.js'] },
 
   wallGuard: { names: ['Wall props guard'], with: 'wall' },

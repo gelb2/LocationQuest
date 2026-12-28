@@ -25,6 +25,8 @@ export function* roadTexts(group, marks, ground, words) {
     // 조각이 떠날 때 글자 칸을 돌려준다.
     mesh.userData.release = borrowed.release;
     mesh.name = 'Road words';
+    // 원 밖은 글자가 없는 먼 땅이 맡는다(stand-ring.js).
+    mesh.userData.ringed = true;
     mesh.receiveShadow = true;
     group.add(mesh);
   } finally {

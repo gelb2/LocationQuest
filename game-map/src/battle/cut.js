@@ -492,14 +492,14 @@ export function bindPiece(mesh, carrier, owner = carrier.userData) {
   const slot = slots.get(mesh);
   slot.carrier = carrier;
   slot.owner = owner;
-  // 이름을 받은 조각은 길의 시설(strips.js)이다. 길과 전용 모형의 몸은 안개가 다 덮을 때까지 서고, 보통 건물은 원 밖에서 먼 상자로 넘어간다.
+  // 이름을 받은 조각은 길의 시설(strips.js)이다. 길과 전용 모형의 몸은 안개가 다 덮을 때까지 서고, 보통 건물은 원 밖에서 먼 상자로 넘어간다. 상판에 칠한 줄은 땅의 줄과 같이 원 안에만 선다.
   const road = mesh.name || owner.house?.isDeck, own = owner.house?.special;
   const landmark = own && stagesOf(mesh.material)?.kind === 'landmark';
   slot.group = road ? groups.deck : landmark ? groups.parts : groups.ruin;
   slot.end = (road ? ends.deck : landmark ? ends.landmark : ends.ruin).end.m;
   // 끊긴 상판에 칠한 줄은 먼 모습이 없다. 상판이 임포스터로 바뀌는 자리에서 함께 빠진다.
   slot.painted = Boolean(road) && !stagesOf(mesh.material);
-  mesh.userData.ringed = !road && !own;
+  mesh.userData.ringed = !road && !own || mesh.name.startsWith('Road ');
   (owner.cuts ??= []).push(mesh);
 }
 export function releaseCuts(owner) {
