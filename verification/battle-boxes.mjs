@@ -65,7 +65,8 @@ export function layout([width, height, [left, right, bottom], device], lang, ope
   const breach = box('#battle-breach', {}, hud), tool = box('button.breach-tool', {}, breach);
   if (values(breach).display !== 'none') {
     const at = place(breach, { own: [150, 26] }), own = name => length(tool, values(tool)[name]);
-    boxes['도구'] = { x: at.x, y: at.y, r: at.x + Math.max(own('min-width'), across(say('도구'), 12) + 20), b: at.y + own('height') };
+    const toolWide = values(tool).width ? own('width') : Math.max(own('min-width'), across(say('도구'), 12) + 20);
+    boxes['도구'] = { x: at.x, y: at.y, r: at.x + toolWide, b: at.y + own('height') };
     if (has('tools')) {
       const each = length(breach, touch ? 'var(--breach-key)' : '44px');
       const from = touch ? at.x + length(breach, 'var(--breach-label)') + 6 : at.x, apart = touch ? length(breach, 'var(--breach-gutter)') : 4;
@@ -118,18 +119,20 @@ const sides = ({ x, y, r, b }) => ({ left: x, top: y, right: r, bottom: b });
 const player = 4 + 45 + 60;
 
 /** 말풍선이 비키는 사각형. `said` 는 왼쪽 로그의 높이, `radio` 는 무전의 높이다. */
-export function talkBlocks({ screen: [width], open, phone, css, boxes, status }, said, radio) {
-  const own = value => css.length(status, value), left = boxes['멈춤'].x, top = own('var(--battle-top)'), tools = open.split(' ').includes('tools'), log = left + own('var(--battle-log-width)');
+export function talkBlocks({ screen: [width], open, phone, touch, css, boxes, status }, said, radio) {
+  const own = value => css.length(status, value), left = boxes['멈춤'].x, top = own('var(--battle-top)'), opened = open.split(' '), tools = opened.includes('tools'), log = left + own('var(--battle-log-width)');
   const keys = tools ? strikes.map((_, i) => boxes['타격 ' + (i + 1)]) : [];
   const right = tools ? Math.max(...keys.map(each => each.r)) : left + 80, feeds = sides({ ...boxes['작은 지도'], b: boxes['건카메라'].b }), dock = boxes['음악 재생기'];
   const ticker = phone ? { left: Math.max(width / 2 - 240, Math.max(log, right) + 12), right: width - own('var(--battle-ticker-end)') } : { left: width / 2 - 240, right: width / 2 + 240 };
   const fire = ['주포', '미사일', '표적', '명령'].map(name => boxes[name]);
+  const shownTools = phone ? [boxes['음악 단추'], !opened.includes('clock') && boxes['시계']].filter(Boolean) : [];
+  const toolsBox = shownTools.length ? { left: Math.min(...shownTools.map(each => each.x)), top: Math.min(...shownTools.map(each => each.y)), right: Math.max(...shownTools.map(each => each.r)), bottom: Math.max(...shownTools.map(each => each.b)) } : { ...none };
   return {
     ticker: radio ? { ...ticker, top, bottom: top + radio } : { ...none }, log: { left, right: log, top, bottom: top + said }, feeds,
     // 도구 단추 44px 밑에 3px 띄워 Breach 글자 14px이 있다.
     breach: { left, top: boxes['도구'].y, right, bottom: Math.max(boxes['도구'].b + 17, ...keys.map(each => each.b)) },
     fire: { left: Math.min(...fire.map(each => each.x)), top: Math.min(...fire.map(each => each.y)), right: Math.max(...fire.map(each => each.r)), bottom: Math.max(...fire.map(each => each.b)) },
-    panel: phone && dock ? { ...sides(dock), top: dock.b - dock.high } : { ...none }, phone, narrow: false, low: false,
+    panel: touch && dock ? { ...sides(dock), top: dock.b - dock.high } : { ...none }, tools: toolsBox, phone, narrow: false, low: false,
   };
 }
 

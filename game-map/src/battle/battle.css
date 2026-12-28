@@ -692,6 +692,12 @@ body[data-battle]:is([data-device=phone], [data-input=touch])[data-panels~=list]
 body[data-battle][data-battle-idle] #battle-breach:not([data-live]) { opacity: 0; transition: opacity .3s ease; }
 @media (prefers-reduced-motion: reduce) { body[data-battle][data-battle-idle] #battle-breach { transition: none; } }
 
+/* 좁은 태블릿(1024~1112px)도 말풍선이 왼쪽 로그와 작은 지도 사이에 맞게 폭을 제한한다(1120~1159px 는 hud.css). */
+@container (width < 1120px) {
+  body[data-battle][data-input=touch]:not([data-device=phone]) #battle-hud #argos-talk {
+    max-width: calc(100cqw - var(--battle-left) - var(--battle-log-width) - var(--battle-right) - var(--battle-feed) - 24px);
+  }
+}
 /* 낮은 화면의 멈춤 화면은 아랫줄(언어·무장고)이 아래 상태 글 자리까지 내려오므로 상태 글을 감춘다. */
 @container (height < 500px) {
   body[data-battle] #battle-hud[data-paused] .field-status { visibility: hidden; }

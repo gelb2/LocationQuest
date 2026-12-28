@@ -45,10 +45,15 @@ function clearOf(x, y, width, height, screenWidth, screenHeight, blocks) {
 export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, blocks) {
   let top = Math.min(y - height, screenHeight - height - margin), left = margin, right = screenWidth - margin;
   top = Math.max(margin, top);
-  const { ticker, log, feeds } = blocks;
+  const { ticker, log, feeds, tools } = blocks;
   if (ticker.bottom && x + width / 2 > ticker.left && x - width / 2 < ticker.right) top = Math.max(top, ticker.bottom + air);
   if (top < log.bottom) left = Math.max(left, log.right + air);
   if (top < feeds.bottom) right = Math.min(right, feeds.left - air);
+  // 휴대폰의 음악 단추와 접힌 시계는 로그 밑이나 작은 지도 왼쪽에 있다. 그 높이에 걸치면 옆으로 비킨다.
+  if (blocks.phone && tools?.bottom && top < tools.bottom && top + height > tools.top) {
+    if (tools.left + tools.right < screenWidth) left = Math.max(left, tools.right + air);
+    else right = Math.min(right, tools.left - air);
+  }
   // 양옆이 좁으면 로그와 지도 아래로 내려간다.
   if (right - left < width) { top = Math.max(top, Math.max(log.bottom, feeds.bottom) + air); left = margin; right = screenWidth - margin; }
   let at = Math.max(left, Math.min(right - width, x - width / 2));
@@ -75,11 +80,12 @@ export function seatBubble(out, x, y, width, height, screenWidth, screenHeight, 
   // 영상 칸은 어느 것도 덮을 수 없어 옮긴 시계처럼 사방의 빈자리를 찾는다.
   if (panel?.moved || panel?.video) { if (hits(panel, at, top, width, height) && clearOf(at, top, width, height, screenWidth, screenHeight, blocks)) { at = found.x; top = found.y; } }
   else if (hits(panel, at, top, width, height)) {
-    const above = panel.top - height - air, beside = panel.left - air - width;
+    const above = panel.top - height - air, beside = panel.left - air - width, rightSide = panel.right + air;
     const under = ticker.bottom && at + width > ticker.left && at < ticker.right ? ticker.bottom + air : margin;
     const aside = above < log.bottom ? Math.max(at, log.right + air) : at;
     if (above >= under && (above >= feeds.bottom || aside + width <= feeds.left)) { top = above; at = aside; }
     else if (beside >= (top < log.bottom ? log.right + air : margin)) at = beside;
+    else if (rightSide + width <= (top < feeds.bottom ? feeds.left - air : screenWidth - margin) && !hits(fire, rightSide, top, width, height)) at = rightSide;
   }
   // 폭을 줄여도 무전에 걸리는 장은 타격 단추 아래, 발사 단추 왼쪽에 앉는다.
   if (blocks.low && !panel?.video) { top = breach.bottom + 4; at = Math.max(breach.left, Math.min(x - width / 2, fire.left - air - width)); }
@@ -285,7 +291,7 @@ export function talkBubble() {
     // 영상 칸이나 편 시계 때문에 감춘 무전은 자리를 차지하지 않는다.
     if ((video || document.body.hasAttribute('data-clock-open')) && nodes.ticker.checkVisibility?.({ visibilityProperty: true }) === false) blocks.ticker.bottom = 0;
     let open = video ? player
-      : device === 'phone' && (player && !player.hidden ? player : bar?.hasAttribute('data-open') ? bar : null);
+      : device !== 'desktop' && (player && !player.hidden ? player : device === 'phone' && bar?.hasAttribute('data-open') ? bar : null);
     // 옮긴 시계를 편 동안에는 태블릿과 데스크톱에서도 비킨다.
     const moved = !open && Boolean(bar?.hasAttribute('data-moved') && (bar.hasAttribute('data-open') || device === 'desktop'));
     if (moved) open = bar;
