@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { noteBoxes } from './box-notes.mjs';
+import { notePieces } from './piece-notes.mjs';
 
 const cover = globalThis.__cover = { asked: 0, hid: 0, force: undefined }, births = new WeakMap(), sources = new WeakMap();
 Error.stackTraceLimit = 30;
@@ -21,8 +22,8 @@ registerHooks({ load(url, context, next) {
   if (/\/shared\/building-cover\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('export function coveredByBuildings(', 'function reallyCovered(')
     .replace('buildingCoverTurn = () => turn;', 'buildingCoverTurn = () => turn + ({ true: .5, false: .25 }[globalThis.__cover.force] ?? 0);')
     + '\nexport function coveredByBuildings(...given) { const it = globalThis.__cover, answer = reallyCovered(...given); it.asked++; if (answer) it.hid++; return it.force ?? answer; }\n');
-  // 전투 묶음은 맡은 물체를 장면 나무에 넣지 않는다. 묶음이 나눠 쓰는 꼭짓점으로 원래 물체를 찾는다.
-  if (/\/battle\/batch\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('if (mesh.isMesh) parts.push(', 'if (mesh.isMesh) globalThis.__gathered(mesh), parts.push('));
+  // 전투 묶음은 맡은 물체를 장면 나무에 넣지 않는다. 묶음이 나눠 쓰는 꼭짓점으로 원래 물체를 찾는다. 임포스터의 줄이 어느 묶음의 것인지는 piece-notes.mjs 가 적는다.
+  if (/\/battle\/(batch|piece-stand)\.js$/.test(url)) return change(notePieces(url, path => readFileSync(path, 'utf8')).replace('if (mesh.isMesh) parts.push(', 'if (mesh.isMesh) globalThis.__gathered(mesh), parts.push('));
   // 끊긴 다리의 조각은 멀쩡한 다리와 같은 이름을 쓴다. 조각이 붙은 칸을 적어 두고 그 칸이 끊겼는지로 가린다.
   if (/\/battle\/cut\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('slot.owner = owner;', '$& globalThis.__owned(mesh, owner);'));
   // 절단 조각의 꼭짓점은 GPU에만 있다(cut-buffers.js). 셰이더를 돌려 볼 수 있게, 버퍼의 제자리에 올린 값을 따로 적어 둔다.
