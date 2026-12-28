@@ -7,7 +7,7 @@
 | 앱 | 홈 화면 이름 | 번들 ID | 하는 일 |
 | --- | --- | --- | --- |
 | 정식 앱 | Seoul Breach | `studio.sass.argos.seoulbreach` | 맥 앱과 같은 웹 파일을 담는다. 진행 기록은 앱을 지울 때까지 남는다 |
-| 시험판 | SB 치트 | `studio.sass.argos.seoulbreach.validation` | 완성된 웹 빌드를 여러 벌 담아 실행 조건으로 고르고, 잰 결과를 적는다. 저장은 켤 때마다 비운다 |
+| 시험판 | SB 치트 | `studio.sass.argos.seoulbreach.validation` | 완성된 웹 빌드를 여러 벌 담아 실행 조건으로 고르고, 잰 결과를 적는다. 홈 화면에서 눌러 켜면 재지 않고 첫 판의 첫 화면을 연다(소리와 FPS 표시 켬). 저장은 켤 때마다 비운다 |
 
 | 자리 | 하는 일 |
 | --- | --- |
