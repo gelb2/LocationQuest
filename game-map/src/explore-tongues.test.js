@@ -22,7 +22,7 @@ const scripts = folder => readdirSync(new URL(folder, import.meta.url), { recurs
 const known = (tongue, text) => Object.hasOwn(more[tongue].ui, text) || Object.hasOwn(base[tongue].ui, text) || Object.hasOwn(more[tongue].names, text) || Object.hasOwn(base[tongue].names, text);
 const missing = texts => Object.keys(more).flatMap(tongue => [...new Set(texts)].filter(text => hangul.test(text) && !known(tongue, text)).map(text => tongue + ': ' + text));
 /** 글을 `say` 로 적는 탐색 화면의 파일. */
-const files = [...scripts('./explore/'), ...scripts('./mapped/'), './boot.js', './main.js', './city-switch.js', './render-measure.js', './shared/sound-settings.js', './sound/ambience.js', './pixel-real/map.js', './world-real/map.js'];
+const files = [...scripts('./explore/'), ...scripts('./mapped/'), './boot.js', './main.js', './city-switch.js', './render-measure.js', './shared/sound-settings.js', './shared/license-panel.js', './sound/ambience.js', './pixel-real/map.js', './world-real/map.js'];
 
 test('탐색 판 세 언어는 열쇠가 같고 한글이 없으며 자리표시가 한국어 원문과 같다', () => {
   for (const [tongue, pack] of Object.entries(more)) {
@@ -44,7 +44,7 @@ test('탐색 화면 코드와 HTML 이 적는 문구는 세 언어에 모두 있
   // 상수와 표에 적어 두고 그릴 때 `say` 로 옮기는 글.
   for (const file of ['./mapped/open-failure.js', './shared/opening-words.js']) for (const [, text] of source(file).matchAll(/(?:title|action): '([^']+)'/g)) texts.push(text);
   for (const [, text] of source('./mapped/my-location.js').matchAll(/'([^'\n]*[가-힣][^'\n]*)'/g)) texts.push(text);
-  texts.push(...Object.values(dayTimes), '코스 보기', '미션 열기', '다음 미션 보기', '주요 관광지', '구 단위', '2D 지도 여는 중', '3D 지도 여는 중');
+  texts.push('설정', '뒤로', '오픈소스라이선스', '지도 자료', '서울 지도와 코스', '행사와 명소', '오픈소스', ...Object.values(dayTimes), '코스 보기', '미션 열기', '다음 미션 보기', '주요 관광지', '구 단위', '2D 지도 여는 중', '3D 지도 여는 중');
   assert.deepEqual(missing(texts), []);
 });
 
