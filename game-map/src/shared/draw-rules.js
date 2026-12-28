@@ -79,7 +79,7 @@ function kindsOf(battle, touch, reach) {
   const wall = { ...wallPixels, end: { m: reach.open }, unit: '32m 칸' };
   const car = { lod: { px: [50] }, impostor: { px: 24 }, end: { m: battle ? 250 : 280 }, unit: '64m 칸' };
   const lamp = { lod: { m: [84] }, impostor: { m: 130 }, end: { m: 224 }, unit: '64m 칸' };
-  const bridge = { lod: { m: [84] }, impostor: { m: 150 }, end: { m: reach.draw }, unit: '구간' };
+  const bridge = { lod: { m: [84] }, impostor: { m: 150 }, end: battle ? { m: reach.draw } : { m: reach.draw, above: 1600 }, unit: '구간' };
   const tree = { lod: { m: [touch ? 42 : 57] }, impostor: { m: touch ? 42 : 57 }, end: battle ? { m: 560 } : { m: 560, above: 1120 }, unit: '64m 칸' };
   const burst = { lod: { px: [48] }, impostor: { px: 16 }, end: { m: 800 }, unit: '폭발 하나' };
   const ground = { lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far }, unit: '32m 칸' };

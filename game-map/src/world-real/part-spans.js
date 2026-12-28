@@ -9,9 +9,10 @@ import { touch } from './picture-size.js';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, widthOf } from './span-ranks.js';
 import { unmirrored } from './mirror-cut.js';
-import { edgeOf, stagesOf } from './stage-paint.js';
+import { edgeOf, stageKind, stagesOf } from './stage-paint.js';
 import { openStages, stageAt, stageEye, stageFrame, stateOf } from './stage-pick.js';
 import { ringOn, ringSide } from './stand-ring.js';
+import { measurePixels } from './thin-parts.js';
 import { drawRules, pixelScale } from '../shared/draw-rules.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
@@ -436,6 +437,10 @@ function apart(boxes, b, sides, place, within, ring) {
   for (let p = 0; p < sides; p += 4) if (planes[p] * boxes[planes[p] > 0 ? b + 3 : b] + planes[p + 1] * boxes[planes[p + 1] > 0 ? b + 4 : b + 1] + planes[p + 2] * boxes[planes[p + 2] > 0 ? b + 5 : b + 2] + planes[p + 3] < 0) return true;
   return false;
 }
+/** 점에서 상자까지의 거리(m). */
+const boxAway = (boxes, b, x, y, z) => Math.hypot(Math.max(boxes[b] - x, 0, x - boxes[b + 3]), Math.max(boxes[b + 1] - y, 0, y - boxes[b + 4]), Math.max(boxes[b + 2] - z, 0, z - boxes[b + 5]));
+/** 원이나 먼 상자에 넘겨주지 않고 조건표의 끝에서 멈추는 종류. 끝이 `reach.draw` 인 다리와 철길은 위에서 볼 때 그 화면의 그리는 끝(`within`)까지 그린다. */
+const ended = new Set(['bridge', 'rail', 'fence']);
 /** 원에 걸친 구간의 목록 번호. */
 const rim = 9;
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
@@ -469,7 +474,7 @@ function sunlitWays(sun, lit, open) {
  * `staged` 는 { rule, lists } 다. 조건표의 한 줄 `rule` 로 구간마다 단계를 정해 `lists` 의 `단계 + 3 × (머무름 0, 나감 1, 들어옴 2)` 번째에 담는다.
  * `rule` 이 없으면 모두 0번에 담는다.
  * `part` 는 땅의 메시가 맡은 칸이다: `wet` 이 참이면 물 칸, 거짓이면 마른 칸(wet-cells.js), `far` 가 참이면 통째로 LOD 경계보다 먼 칸, 거짓이면 나머지다. 직교 카메라에는 먼 칸이 없다.
- * `line` 은 이 메시의 조건표 한 줄이다. 땅의 LOD 경계를 여기서 읽고, `spans.beyond` 를 켠 것은 눈에서 이 줄의 끝까지만 그린다.
+ * `line` 은 이 메시의 조건표 한 줄이다. 땅의 LOD 경계를 여기서 읽고, `spans.beyond` 를 켠 것과 `ended` 의 종류는 눈에서 이 줄의 끝까지만 그린다. 그림자도 본 카메라의 눈에서 잰 같은 끝까지만 드리운다.
  * `ring` 이 참이면 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 구간을 빼고, 원에 걸친 구간은 `lists` 의 9번에 담는다.
  * 그림자 지도의 네모 하나만 다시 그릴 때는(battle/shadow-patch.js) 카메라가 `userData.patch` 에 그 네 변을 적는다. 단계와 방향은 지도 전체의 카메라로 고르고 시야만 네모로 좁힌다.
  * `lit` 은 해의 그림자를 그릴 때만 준다: 그림자 지도에 그리는 면(three.js 의 `FrontSide`·`BackSide`·`DoubleSide`)이다. */
@@ -486,13 +491,15 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single, { mirror } = camera.userData, landmark = staged?.rule?.kind === 'landmark';
   if (!staged) { single[0].starts = starts; single[0].counts = counts; }
   for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
-  const plainFrom = part ? line.lod.m[0] : 0, end = spans.beyond && line ? line.end.m : Infinity;
+  const plainFrom = part ? line.lod.m[0] : 0, stops = line && ended.has(line.kind), end = line && (spans.beyond || stops && !(camera.userData.mapAerial && line.end.m === stageEye().rules.reach.draw)) ? line.end.m : Infinity;
+  const seen = stops && flat && lit !== undefined ? stageEye().camera?.matrixWorld.elements : undefined;
   if (spans.beyond) within = undefined;
   const sunlit = lit === undefined || !turns ? everyWay : sunlitWays(eye, lit, turns.low[0] < Infinity);
   for (let i = 0, flock = 0; i < many; i++) {
     if (flocks?.from[flock] === i && apart(flocks.boxes, flock++ * 6, sides, place, within, ring)) { i = flocks.to[flock - 1] - 1; continue; }
     if (asleep?.[i]) continue;
     const b = i * 6;
+    if (seen && boxAway(boxes, b, seen[12] - place[12], seen[13] - place[13], seen[14] - place[14]) > end) continue;
     if (part) {
       if (Boolean(spans.wet?.[i]) !== part.wet) continue;
       const dx = Math.max(boxes[b] - ex, 0, ex - boxes[b + 3]), dy = Math.max(boxes[b + 1] - ey, 0, ey - boxes[b + 4]), dz = Math.max(boxes[b + 2] - ez, 0, ez - boxes[b + 5]);
@@ -550,15 +557,16 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   return lists[0].drawn;
 }
 
-/** 종류마다 읽는 조건표의 줄. 벽은 재질의 종류로, 땅은 맡은 칸(`groundPart`)으로, 나머지는 구간 목록의 `spans.kind` 로 찾는다. 화면(전투, 일반모드, 터치)이 바뀌면 다시 적는다. */
+/** 종류마다 읽는 조건표의 줄. 벽은 재질의 종류로, 땅은 맡은 칸(`groundPart`)으로, 나머지는 구간 목록의 `spans.kind` 나 재질의 종류로 찾는다. 화면(전투, 일반모드, 터치)이 바뀌면 다시 적는다. */
 const own = { from: undefined, lines: undefined };
+const endOf = material => { const kind = stageKind(material); return ended.has(kind) ? kind : undefined; };
 function ruleOf(kind) {
   const { rules } = stageEye();
-  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ruin: rules.ruin, ground: rules.ground, water: rules.water, ridge: rules.ridge, bridge: rules.bridge, rail: rules.rail, deck: rules.deck, lamp: rules.lamp }; }
+  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ruin: rules.ruin, ground: rules.ground, water: rules.water, ridge: rules.ridge, bridge: rules.bridge, rail: rules.rail, deck: rules.deck, lamp: rules.lamp, fence: rules.fence }; }
   return own.lines[kind];
 }
 
-/** 묶음 메시를 그릴 때 three.js 가 부르는 `drawElements` 한 번을 고른 구간들의 명령 하나로 바꾼다. 재질과 셰이더는 그대로다. `within` 은 화면에만 쓴다: 그림자는 그리는 끝을 보지 않는다.
+/** 묶음 메시를 그릴 때 three.js 가 부르는 `drawElements` 한 번을 고른 구간들의 명령 하나로 바꾼다. 재질과 셰이더는 그대로다. `within` 은 화면에만 쓴다. 그림자의 끝은 `chooseSpans` 가 조건표에서 읽는다.
  * 단계가 있는 재질(stage-paint.js)이면 단계마다 한 번씩 그 단계의 재질로 보낸다. 메시를 늘리지 않고, 고르기는 메시마다 한 번이다. */
 export function spanSender(renderer, within, region) {
   const gl = renderer.getContext(), { info } = renderer, multi = gl.getExtension('WEBGL_multi_draw'), draw = gl.drawElements, plain = gl.drawArrays, update = info.update, size = new THREE.Vector2();
@@ -623,7 +631,7 @@ export function spanSender(renderer, within, region) {
     if (set) { set.refresh(stageFrame()); cut = !camera.userData.mirror && (side === 2 || side !== 1 && set.fades(material)); }
     staged.rule = set && ruleOf(set.kind);
     edge = mesh.userData.ringed && ringOn(camera) ? edgeOf(material, stageFrame()) : undefined;
-    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, lit === undefined ? narrowest(camera) : shadowPixels, staged, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind), Boolean(edge), lit);
+    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, lit === undefined ? narrowest(camera) : shadowPixels, staged, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind ?? endOf(material)), Boolean(edge), lit);
     for (const { starts, drawn } of lists) for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     now = lists[0];
   };
@@ -698,8 +706,8 @@ export function spanSender(renderer, within, region) {
   }
   return {
     hang,
-    /** 한 장의 시작에 부른다. 화면을 그릴 카메라와 전투인지, 터치 기기인지를 받아 단계를 고를 준비를 한다. 전투가 멈춰 있어도 넘어가던 칸이 마치도록 실제 시각을 쓴다. */
-    stand(camera, options) { openStages(camera, target(), performance.now() / 1000, options); },
+    /** 한 장의 시작에 부른다. 화면을 그릴 카메라와 전투인지, 터치 기기인지를 받아 단계를 고를 준비를 한다. 전투가 멈춰 있어도 넘어가던 칸이 마치도록 실제 시각을 쓴다. 상자와 차, 간판도 같은 그림의 화소로 단계를 고른다. */
+    stand(camera, options) { const high = target(); measurePixels(high); openStages(camera, high, performance.now() / 1000, options); },
     /** `far` 는 그리는 끝 밖에서도 보이는 것(먼 땅, 먼 명소)이다. */
     attach(root, far = false) {
       root.traverse(mesh => {

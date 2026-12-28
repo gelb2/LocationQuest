@@ -26,7 +26,7 @@ export function shortened(line) {
 }
 
 const railName = 'Bridge rails';
-/** 두 점을 잇는 상자들. 난간 살은 긴 다리 하나에 수천 개다. 64m 칸으로 나눠 가까운 것만 세우고, 먼 것은 상자 묶음에 적는다(detail-range/crowds.js). */
+/** 두 점을 잇는 상자들. 난간 살은 긴 다리 하나에 수천 개다. 64m 칸으로 나눠 가까운 것만 세우고, 먼 것은 상자 묶음에 적는다(detail-range/crowds.js). 고르는 셰이더가 재질에 붙으므로 `material` 은 이 상자들만 쓴다. */
 function boxesBetween(group, positions, material, name, far) {
   if (!positions.length)return;
   if (group.addCutBoxes) return group.addCutBoxes(positions, material);
@@ -43,7 +43,8 @@ function boxesBetween(group, positions, material, name, far) {
   mesh.name=name;
   if(far)mesh.userData.far={ lod: [], impostor: [box([1, 1, 1], [0, 0, 0], ...far)] };
   if(ownership.on)mesh.userData.rails=true;
-  if(name===railName)thinInShadow(mesh);
+  // 난간은 강 거울에서 빠지고, 물 위에 놓인 징검돌은 비친다.
+  if(name===railName)thinInShadow(mesh);else mesh.userData.mirrored=true;
   mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);
 }
 
@@ -123,6 +124,6 @@ export function* bridgeSteps(group, bridges, water, mats, waterY = 0, own = () =
   add(paths, mats.span, 'Bridge paths', { cast: true });
   add(footways, mats.footway, 'Bridge footways');
   add(sides, mats.span, 'Bridge sides', { cast: true });
-  boxesBetween(group, stones, mats.bridge, 'Stepping stones');
+  boxesBetween(group, stones, mats.stone, 'Stepping stones', ['#a9aba6', { rough: .7 }]);
   boxesBetween(group, rails, mats.darkMetal, railName, ['#53645d', { rough: .52, metal: .44 }]);
 }

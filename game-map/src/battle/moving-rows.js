@@ -11,6 +11,7 @@ function upload(attribute, count, range) {
   attribute.updateRanges.push(range);
   attribute.needsUpdate = true;
 }
+const ball = new T.Sphere();
 function swap(array, width, a, b) {
   for (let k = 0; k < width; k++) { const old = array[a * width + k]; array[a * width + k] = array[b * width + k]; array[b * width + k] = old; }
 }
@@ -27,7 +28,9 @@ export function movingRows(mesh, end, speed, whole = false) {
     moved = false; seen = 0;
     for (let i = 0; i < total; i++) {
       const x = array[i * 16 + 12], y = array[i * 16 + 13], z = array[i * 16 + 14], r = radii[i];
-      if (!view.drawn(from, x - r, y - r, z - r, x + r, y + r, z + r, end, speed)) continue;
+      // 네모는 비스듬한 면에서 공보다 넓다. 공이 화면 밖이면 네모가 걸쳐도 보내지 않는다.
+      ball.center.set(x, y, z); ball.radius = r;
+      if (!from.intersectsSphere(ball) || !view.drawn(from, x - r, y - r, z - r, x + r, y + r, z + r, end, speed)) continue;
       if (i !== seen) trade(i, seen);
       seen++;
     }

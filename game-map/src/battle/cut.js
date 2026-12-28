@@ -252,7 +252,7 @@ function pickCut(slot) {
     if (boundingBox.isEmpty()) return view.rehearsing;
     boxHere(boundingBox, mesh.matrixWorld.elements);
     if (mesh.userData.ringed && !view.rehearsing && view.holds(from) && ringSide(sight[0], sight[2], sight[3], sight[5]) === 2) return false;
-    return view.drawn(from, sight[0], sight[1], sight[2], sight[3], sight[4], sight[5], slot.end, slot.calm > 1 ? undefined : falling);
+    return view.drawn(from, sight[0], sight[1], sight[2], sight[3], sight[4], sight[5], slot.painted && slot.owner?.house?.state !== 'intact' ? ends.deck.impostor.m : slot.end, slot.calm > 1 ? undefined : falling);
   };
 }
 function makeCutSlot(bin) {
@@ -275,7 +275,7 @@ function makeCutSlot(bin) {
   shell.visible = false;
   shell.matrixAutoUpdate = false;
   shell.add(mesh);
-  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, end: ends.ruin.end.m, place: new Float32Array(16), laid: new Float64Array(6) };
+  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, end: ends.ruin.end.m, painted: false, place: new Float32Array(16), laid: new Float64Array(6) };
   pickCut(slot);
   // 장면에서는 같은 자리에 둔다. 층이나 교량의 변환과 가시성만 가져온다.
   shell.updateMatrixWorld = function () {
@@ -447,6 +447,8 @@ export function bindPiece(mesh, carrier, owner = carrier.userData) {
   // 이름을 받은 조각은 길의 시설(strips.js)이다. 길과 전용 모형의 몸은 안개가 다 덮을 때까지 서고, 보통 건물은 원 밖에서 먼 상자로 넘어간다.
   const road = mesh.name || owner.house?.isDeck, own = owner.house?.special;
   slot.end = (road ? ends.deck : own && stagesOf(mesh.material)?.kind === 'landmark' ? ends.landmark : ends.ruin).end.m;
+  // 끊긴 상판에 칠한 줄은 먼 모습이 없다. 상판이 임포스터로 바뀌는 자리에서 함께 빠진다.
+  slot.painted = Boolean(road) && !stagesOf(mesh.material);
   mesh.userData.ringed = !road && !own;
   (owner.cuts ??= []).push(mesh);
 }

@@ -57,7 +57,7 @@ export function rehearseBridge(mats, { kept, packed } = {}) {
   const group = new THREE.Group(), shared = new Set(Object.values(mats));
   assembleBridges(group, [span], [stream], mats);
   // 무너진 난간의 조각은 여럿을 한 번에 그리는 도형이 아니라 낱개다.
-  const piece = new THREE.Mesh(new THREE.BoxGeometry(), mats.darkMetal), stone = new THREE.InstancedMesh(new THREE.BoxGeometry(), mats.bridge, 1);
+  const piece = new THREE.Mesh(new THREE.BoxGeometry(), mats.fallenMetal), stone = new THREE.InstancedMesh(new THREE.BoxGeometry(), mats.stone, 1);
   stone.name = 'Stepping stones';
   for (const mesh of [piece, stone]) mesh.castShadow = mesh.receiveShadow = true;
   group.add(piece, stone);

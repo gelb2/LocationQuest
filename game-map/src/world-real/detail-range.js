@@ -103,7 +103,7 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed, boxes } = 
       boards.show(looking, scale);
       fading ||= boards.fading;
       // From above, poles and boxes are smaller than a pixel until the map is enlarged.
-      for (const part of squares) part.visible = above ? enlarged : part.geometry.boundingBox.distanceToPoint(eye) < crowds.closeOf(part.name) * (part.visible ? 1 + hold : 1 - hold);
+      for (const part of squares) part.visible = above ? enlarged : (crowds.ruled(part.name) && part.box || part.geometry.boundingBox).distanceToPoint(eye) < crowds.closeOf(part.name) * (part.visible ? 1 + hold : 1 - hold);
       if (alone) cards.send();
     },
   };

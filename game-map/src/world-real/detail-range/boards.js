@@ -55,11 +55,12 @@ export function standingBoards({ put: own, sight, offset, moved }) {
     };
   }
 
-  /** 칸 `cell` 의 간판 가운데 `from` 번째부터 `to` 번째 앞까지를 상자로 적는다. */
-  function boxes({ rows, looks, list, lost }, from, to, dither) {
+  /** 칸 `cell` 의 간판 가운데 `from` 번째부터 `to` 번째 앞까지에서 화면에 드는 것을 상자로 적는다. 칸이 화면에 다 들면(`whole`) 하나씩 견주지 않는다. */
+  function boxes({ rows, looks, list, lost }, from, to, dither, whole) {
     for (let k = from; k < to; k++) {
       if (lost[k]) continue;
       const at = list[k];
+      if (!whole && !sight.ball(rows[at + 16] + offset[0], rows[at + 17], rows[at + 18] + offset[1], rows[at + 2])) continue;
       for (let i = 0; i < 16; i++) facing[i] = rows[at + 4 + i];
       own.put(looks[rows[at + 3]], facing, 0, offset, undefined, 0, dither);
     }
@@ -98,10 +99,11 @@ export function standingBoards({ put: own, sight, offset, moved }) {
         const shown = cell.on && there >= 1 ? turned < 1 ? high : cell.letters : 0;
         square.length = ends[shown]; square.visible = shown > 0;
         if (!cell.on && there >= 1 || shown === n && turned >= 1) continue;
-        if (!sight.box(hull) || behind.hides(view, cell)) continue;
-        if (there < 1) { boxes(cell, 0, n, cell.on ? 1 + there : -1 - there); continue; }
-        if (turned < 1) boxes(cell, low, high, cell.letters < cell.before ? 1 + turned : -1 - turned);
-        boxes(cell, turned < 1 ? high : cell.letters, n, 0);
+        const inside = sight.box(hull), whole = inside === 2;
+        if (!inside || behind.hides(view, cell)) continue;
+        if (there < 1) { boxes(cell, 0, n, cell.on ? 1 + there : -1 - there, whole); continue; }
+        if (turned < 1) boxes(cell, low, high, cell.letters < cell.before ? 1 + turned : -1 - turned, whole);
+        boxes(cell, turned < 1 ? high : cell.letters, n, 0, whole);
       }
     },
   };

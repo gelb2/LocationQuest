@@ -26,10 +26,12 @@ import { sceneLand } from './scene/land.js';
 import { sceneLife } from './scene/life.js';
 import { nearRegion } from './scene/near-region.js';
 import { sceneRing } from './scene/ring.js';
+import { sceneSpans, spanSteps } from './scene/spans.js';
 import { sceneStreet } from './scene/street.js';
 import { assembleShoreDetails } from './shore-detail.js';
 import { makeShoreHighlights } from './shore.js';
 import { riverSky } from './sky.js';
+import { drain } from './steps.js';
 import { terrainMesh } from './terrain-mesh.js';
 import { crownIndex } from './vegetation.js';
 import { makeMappedWater } from './water.js';
@@ -58,13 +60,14 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   ], mats);
   const street = sceneStreet({ world, renderer, data, mats, time, fronts, lifetime, homes, land }), { planting } = street;
   // The region is built before the first picture. Its surroundings arrive after it and are built a few milliseconds of each frame at a time.
-  const life = sceneLife({ data, local, pockets: street.pockets, land }), growth = sceneGrowth(group => detailRange.addSteps(group), joinWorld);
+  const life = sceneLife({ data, local, pockets: street.pockets, land }), growth = sceneGrowth(function* (group) { yield* detailRange.addSteps(group); yield* spanSteps(group); }, joinWorld);
   growth.push(...life.tasks);
   // Nothing grows on a street that a bridge carries over the bank.
   assembleShoreDetails(world, shoreDetails(data).filter(({ x, z }) => terrainAt(x, z) - ground(x, z) < .3 && !street.atBridge([x, z])), terrainAt);
-  assembleBankJoin(world, data, terrainAt, mats.wetBank, mats.gardenWall);
+  assembleBankJoin(world, data, terrainAt, mats.wetBank, mats.brookWall);
 
   const detailRange = makeDetailRange(world);
+  drain(spanSteps(world));
   // The river's mirror leaves out what faces only the sky.
   const skyward = new Set([...mats.roofs, ...mats.roofTiles, mats.laneWhite, mats.laneYellow, mats.deck]);
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
@@ -89,7 +92,8 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
   const sky = riverSky(renderer);
   scene.add(sky.mesh);
   lifetime.defer(sky.dispose);
-  const reach = limitReach(scene);
+  const reach = limitReach(scene), spans = sceneSpans(renderer, reach.intersects, lifetime);
+  spans.attach(world);
   blocks.reflect(renderer, sky.mesh, lifetime);
   const shines = makeObjectReflections(data, renderer.getPixelRatio(), replaced);
   scene.add(shines.mesh);
@@ -106,6 +110,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
     faceSky(group);
     world.add(group);
     reach.add(group);
+    spans.attach(group);
     keepOnGpuOnly(world);
     group.updateMatrixWorld(true);
     shops.again();
@@ -154,7 +159,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
       lighting.follow(camera);
       shines.mesh.visible = true;
       try {
-        await renderer.compileAsync(scene, camera);
+        await Promise.all([renderer.compileAsync(scene, camera), spans.compile(scene, camera)]);
       } finally {
         shines.mesh.visible = false;
       }
@@ -163,6 +168,7 @@ export async function buildScene(renderer, data, { reflection, ground, lifetime,
       const end = reachAround(data.manifest.bounds, target);
       reach.aim(target, end);
       film.reach(end);
+      spans.stand(camera);
       const reflectionUpdated = blocks.update(camera);
       water.tick(reduced ? 0 : seconds, camera.zoom);
       around.update(seconds, camera, reduced);

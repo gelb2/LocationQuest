@@ -112,7 +112,8 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
     }
     crowd.cells = [...members.keys()];
     if (bounds) enclose(crowd, bounds);
-    if (!crowd.waited) settle(crowd);
+    // 모형을 만들기 전에도 상자를 하나씩 화면에 견준다.
+    if (!crowd.waited) settle(crowd); else if (bounds) gauge(crowd, bounds.getBoundingSphere(new THREE.Sphere()));
     crowds.push(crowd);
     measure(widest);
   }
@@ -120,21 +121,25 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
   function enclose({ matrices, homes, total }, bounds) {
     for (let i = 0; i < total; i++) widen(homes[i].hull, box.copy(bounds).applyMatrix4(place.fromArray(matrices, i * 16)), offset);
   }
+  /** 물건마다의 공을 잰다. `own` 은 모형 좌표의 공이다. */
+  function gauge(crowd, own) {
+    const { matrices, total } = crowd, ball = new THREE.Sphere(), balls = crowd.balls = new Float32Array(total * 4);
+    for (let i = 0; i < total; i++) {
+      ball.copy(own).applyMatrix4(place.fromArray(matrices, i * 16));
+      ball.center.toArray(balls, i * 4); balls[i * 4 + 3] = ball.radius;
+    }
+  }
   /** 모형이 생겼다. 칸의 상자를 넓히고, 물건마다의 공을 잰다. */
   function settle(crowd) {
-    const { mesh: { geometry }, matrices, total, bounds, cells: homes } = crowd, ball = new THREE.Sphere();
+    const { mesh: { geometry }, bounds, cells: homes } = crowd;
     geometry.boundingBox ?? geometry.computeBoundingBox();
     geometry.boundingSphere ?? geometry.computeBoundingSphere();
     enclose(crowd, geometry.boundingBox);
     if (crowd.waited && !bounds) for (const cell of homes) cell.unknown--;
     crowd.waited = false;
-    const own = bounds ? boundsOfAll(geometry, bounds) : geometry.boundingSphere;
-    crowd.balls = new Float32Array(total * 4);
-    for (let i = 0; i < total; i++) {
-      ball.copy(own).applyMatrix4(place.fromArray(matrices, i * 16));
-      ball.center.toArray(crowd.balls, i * 4); crowd.balls[i * 4 + 3] = ball.radius;
-    }
-    if (crowd.casts) mesh.boundingSphere.copy(ball);
+    gauge(crowd, bounds ? boundsOfAll(geometry, bounds) : geometry.boundingSphere);
+    // 그림자를 지는 한 벌짜리는 화면이 아니라 해의 눈으로 고르므로 놓인 자리의 공을 그대로 쓴다.
+    if (crowd.casts) { mesh.boundingSphere.center.fromArray(crowd.balls); [, , , mesh.boundingSphere.radius] = crowd.balls; }
   }
   const boundsOfAll = (geometry, bounds) => box.copy(geometry.boundingBox).union(bounds).getBoundingSphere(new THREE.Sphere());
 
@@ -142,6 +147,8 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
     list: crowds, cells, behind, join, settle,
     /** 한 메시로 합친 부품(`name`)을 그리는 끝(m). 조건표의 종류면 모형의 단계까지다. */
     closeOf: name => Math.min(reach, ruled[name]?.edges[0].m ?? reach),
+    /** 조건표에 제 줄이 있는 이름인가. */
+    ruled: name => Boolean(ruled[name]),
     /** 모드가 바뀌면 조건표의 다른 줄을 쓴다. */
     rule(battle) { ruled = streetRules(battle); },
     measure,

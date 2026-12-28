@@ -32,7 +32,7 @@ const mapNames = [
   ['sky', /^Impostor sky/], ['ridges', /^Far ridges/], ['far', /^(?:Far |Impostor ridge)/],
   ['water', /^(?:GyeonganSurveyWater|River shore|Object reflections)/],
   ['trees', /^(?:Distant trees|Near tree|Felled tree |Impostor felledTree|Close grass|Namsan flower beds|Season air|Weather points)/],
-  ['ads', /^(?:Ground ad|Sky ad|Impostor airship|Ad traffic|Ad sheets)/],
+  ['ads', /^(?:Ground ad|Impostor sign|Sky ad|Impostor airship|Ad traffic|Ad sheets)/],
   ['signs', /^(?:Shop signs|Street signs|Factory signs|Wall letters)/],
   ['cars', /^(?:Car paint|Coach|Walkers|Herons|Impostor bird|Pilotis cars)/],
   ['words', /^Road words/],
