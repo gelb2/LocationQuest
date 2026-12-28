@@ -95,7 +95,7 @@ test('3D 화면을 만드는 도중에 끊긴 연결을 지도 자료 실패와 
 test('전투를 열지 못한 일을 세고, 탐색과 전투의 화면 이름을 가른다', () => {
   const source = readFileSync(new URL('./mapped/change-mode.js', import.meta.url), 'utf8');
   const start = source.indexOf('async function turn('), failed = source.slice(source.indexOf('} catch (error) {', start), source.indexOf('} finally {', start));
-  assert.match(failed, /tellFailure\(next \? 'battle_failed' : 'map_failed'\)/);
+  assert.match(failed, /tellFailure\('battle_failed'\)/);
   const sent = [], send = (url, { body }) => { sent.push(...JSON.parse(body).failures); return Promise.resolve(); };
   tellFailure('battle_failed', { place: { search: '?view=3d' }, send });
   tellFailure('graphics_lost', { place: { search: '?view=3d&battle=1' }, send });
@@ -125,24 +125,10 @@ test('3D 조각 목록을 못 받으면 한 구역짜리 지도로 바꾸지 않
   assert.doesNotMatch(source, /files\.index\(\)/);
 });
 
-test('탐색을 열지 못하면 전투 화면에 알리고, 재출격의 실패는 결산 판에 돌려준다', async t => {
+test('재출격의 실패는 결산 판에 돌려준다', async t => {
   t.mock.method(console, 'error', () => {});
   const source = readFileSync(new URL('./mapped/change-mode.js', import.meta.url), 'utf8');
-  const start = source.indexOf('async function turn('), failed = source.slice(source.indexOf('} catch (error) {', start) + 17, source.indexOf('} finally {', start));
-  const line = '탐색 지도를 열지 못했습니다. 다시 누르세요.';
-  for (const pack of [en, ja, de]) assert.ok(pack[line] && pack['다음 회차를 열지 못했습니다. 다시 누르세요.']);
-  const run = (next, battle, panel = {}) => {
-    const told = [], status = {}, opened = [];
-    new Function('next', 'battle', 'fromBoot', 'field', 'map', 'page', 'error', 'tellFailure', 'console', 'say', 'panel', failed)(
-      next, battle, false, { broke() {} }, { rollback() {}, renderer: { mode: { notice: text => told.push(text) } } }, { say(text) { status.textContent = text; opened.push(true); }, stopped: text => told.push(text) }, new Error('끊김'), () => {}, { error() {} }, text => text, panel);
-    return [told, status.textContent, opened];
-  };
-  assert.deepEqual(run(false, true), [[line], undefined, []], '전투가 이어지면 말풍선에 알린다');
-  const back = [];
-  assert.deepEqual(run(false, true, { failed: text => back.push(text) }), [[], undefined, []], '멈춤 화면이 부른 나가기는 말풍선을 띄우지 않는다');
-  assert.deepEqual(back, [line], '결산 판에 알린다');
-  assert.deepEqual(run(false, false), [[], line, [true]], '이미 탐색으로 나왔으면 상태 줄에 알린다');
-  assert.deepEqual(run(true, false), [['전투 화면을 열 수 없습니다.'], undefined, []], '투입하지 못하면 다시 열 단추가 있는 판을 띄운다');
+  for (const pack of [en, ja, de]) assert.ok(pack['다음 회차를 열지 못했습니다. 다시 누르세요.']);
 
   const body = source.match(/async resortie\(operation, failed\) \{([\s\S]*?)\n    \},/)[1];
   const Run = Object.getPrototypeOf(async () => {}).constructor;

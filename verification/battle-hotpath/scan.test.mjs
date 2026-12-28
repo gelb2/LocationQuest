@@ -62,3 +62,16 @@ test('계측 코드는 중첩된 연산을 한 번씩 기록하고 원래 반환
   assert.equal(run({Vector3: class { clone() { return 7; } }}, {__lqAllocation(location, op) { hits.push(op); }}), 7);
   assert.deepEqual(hits.sort(), ['clone','new']);
 });
+
+test('탭의 진입 기록은 페이지를 열 때 한 번 쓰고 가져올 때 한 번 지운다', () => {
+  const file = 'game-map/src/shared/entry-pass.js';
+  const code = `
+    function issue(page) { page.sessionStorage.setItem(key, value); }
+    function take(page) { page.sessionStorage.removeItem(key); }
+  `;
+  assert.deepEqual(probe(code, file), []);
+  assert.deepEqual(probe(code), ['setItem', 'removeItem']);
+  assert.deepEqual(probe(code.replaceAll('sessionStorage', 'localStorage'), file), ['setItem', 'removeItem']);
+  assert.deepEqual(probe(code.replace('issue', 'update').replace('take', 'frame'), file), ['setItem', 'removeItem']);
+  assert.deepEqual(probe(code.replace('setItem', 'removeItem'), file), ['removeItem']);
+});
