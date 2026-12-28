@@ -44,6 +44,16 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
     }[kind] ?? over(() => land[kind] ?? land.road);
     fill([ring, ...holes].map(local), width, height, span);
   }
+  // A bed of stones under each rail, then the rail itself where a pixel is fine enough to show two of them.
+  const rails = world.rails(area).map(({ path }) => local(path)), bed = Math.round(1.4 / metres);
+  const stamp = (kind, wide) => { for (const path of rails) trace(path, (col, row) => {
+    for (let z = Math.max(0, row - wide); z <= Math.min(height - 1, row + wide); z++) for (let x = Math.max(0, col - wide); x <= Math.min(width - 1, col + wide); x++) {
+      const at = z * width + x;
+      if (kinds[at] !== land.water && !(kinds[at] >= land.road && kinds[at] <= land.walk)) kinds[at] = kind;
+    }
+  }); };
+  stamp(land.ballast, bed);
+  if (metres < .7) stamp(land.rail, 0);
   const mark = (path, kind, on, off) => trace(local(path), (col, row, run) => {
     const at = row * width + col;
     if (col < 0 || row < 0 || col >= width || row >= height || run * metres % (on + off) >= on) return;
@@ -66,6 +76,7 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
   }).length > 2;
   const buildings = world.buildingsAt(area, metres).filter(item => !onStreet(item));
   for (const item of buildings) fill([item.ring, ...item.holes].map(local), width, height, (row, from, to) => tops.fill(item.baseY + item.heightM, row * width + from, row * width + to));
+  for (const item of world.decks(area)) fill([item.ring].map(local), width, height, (row, from, to) => { for (let at = row * width + from; at < row * width + to; at++) tops[at] = Math.max(tops[at], item.y); });
   for (const item of world.bridges(area)) fill([item.ring].map(local), width, height, (row, from, to) => tops.fill(item.deckY, row * width + from, row * width + to));
   return {
     x0, z0, width, height, kinds, decks, tops, walls, area, buildings,

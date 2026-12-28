@@ -4,12 +4,14 @@ import { kerbsideCars, parkingBays } from '../mapped/parking.js';
 import { groundSampler, hashId, isTower } from '../mapped/spatial.js';
 import { styleOf } from '../world-real/factory/exterior.js';
 import { coverAt } from '../mapped/land-cover.js';
+import { isRail } from '../mapped/rail-lines.js';
 import { shotsIn } from '../mapped/shots.js';
+import { sections } from '../mapped/viaducts.js';
 import { waterLevel } from '../mapped/water-level.js';
 
 const pitch = 10, cell = 96;
-/** What lies on the ground, in the numbers the plan is painted with. */
-export const land = Object.fromEntries(['wood', 'shrub', 'grass', 'crop', 'yard', 'bare', 'reeds', 'water', 'lawn', 'pitch', 'court', 'road', 'lane', 'lot', 'line', 'centre', 'stripe', 'hump', 'walk', 'trail', 'bike'].map((name, index) => [name, index]));
+/** What lies on the ground, in the numbers the plan is painted with. `none` is land past the city that no data covers. */
+export const land = Object.fromEntries(['wood', 'shrub', 'grass', 'crop', 'yard', 'bare', 'reeds', 'water', 'lawn', 'pitch', 'court', 'road', 'lane', 'lot', 'line', 'centre', 'stripe', 'hump', 'walk', 'trail', 'bike', 'none', 'ballast', 'rail'].map((name, index) => [name, index]));
 /** Satellite classes: trees, shrubs, grass, fields, built, bare ground, water and wetland. */
 const cover = { 0: land.wood, 1: land.shrub, 2: land.grass, 3: land.crop, 4: land.yard, 5: land.bare, 7: land.grass, 8: land.reeds };
 const footways = new Set(['footway', 'path', 'track', 'steps', 'pedestrian', 'west_sidewalk', 'east_sidewalk', 'terminal_paving']);
@@ -66,11 +68,34 @@ function thinned(items, metres) {
   return shapes(kept);
 }
 
-/** The scene prepared for drawing: heights on one grid and everything else found by its place. */
-export function pixelWorld(data) {
-  const { roads, bikePaths, bridges } = data.mobility, street = data.street;
+/** Puts things measured from the middle of a tile where the tile lies in the city. A region keeps its own frame. */
+function mover([dx, dz]) {
+  const at = ([x, z]) => [x + dx, z + dz], line = points => points.map(at);
+  const thing = item => {
+    const out = { ...item };
+    for (const key of ['point', 'center']) if (item[key]) out[key] = at(item[key]);
+    for (const key of ['ring', 'path']) if (item[key]) out[key] = line(item[key]);
+    if (item.holes) out.holes = item.holes.map(line);
+    return out;
+  };
+  return dx || dz ? { at, all: items => items.map(thing) } : { at, all: items => items };
+}
+
+/** The stretches of the viaducts between two cross-sections, as the 3D map lays them. */
+const deckPieces = (strips, at) => strips.flatMap(strip => {
+  const rows = sections(strip).map(row => ({ ...row, l: at(row.l), r: at(row.r) }));
+  return rows.slice(1).map((b, index) => {
+    const a = rows[index];
+    return { a, b, rail: Boolean(strip.rail), foot: Boolean(strip.foot), y: Math.min(a.y, b.y), ring: [a.l, b.l, b.r, a.r, a.l] };
+  });
+});
+
+/** The scene prepared for drawing: heights on one grid and everything else found by its place.
+ * A tile of the city is prepared with `shift`, where its middle lies, `margin`, the metres of ground read past its edge, and the levels of its rivers. */
+export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han } = {}) {
+  const { roads, bikePaths, bridges } = data.mobility, street = data.street, { at: moved, all: move } = mover(shift);
   // One grid over everything the region records. Beyond it nothing is drawn.
-  const reach = Math.ceil(Math.max(...data.manifest.bounds.map(Math.abs)) / pitch) * pitch, side = reach * 2 / pitch + 1;
+  const reach = Math.ceil(Math.max(...data.manifest.bounds.map(Math.abs)) / pitch) * pitch + margin, side = reach * 2 / pitch + 1;
   const around = groundSampler(data.elevation), heights = new Float32Array(side * side), slopes = new Float32Array(side * side);
   for (let row = 0; row < side; row++) for (let col = 0; col < side; col++) heights[row * side + col] = around(col * pitch - reach, row * pitch - reach);
   // Ground that faces the sun in the upper left is bright.
@@ -78,8 +103,9 @@ export function pixelWorld(data) {
     const at = row * side + col;
     slopes[at] = Math.max(-3.4, Math.min(1.7, (heights[at + side + 1] - heights[at - side - 1]) / pitch * 3.1));
   }
+  const [dx, dz] = shift;
   const sample = grid => (x, z) => {
-    const u = Math.max(0, Math.min(side - 1.001, (x + reach) / pitch)), v = Math.max(0, Math.min(side - 1.001, (z + reach) / pitch));
+    const u = Math.max(0, Math.min(side - 1.001, (x - dx + reach) / pitch)), v = Math.max(0, Math.min(side - 1.001, (z - dz + reach) / pitch));
     const col = u | 0, row = v | 0, a = u - col, b = v - row, at = row * side + col;
     return (grid[at] * (1 - a) + grid[at + 1] * a) * (1 - b) + (grid[at + side] * (1 - a) + grid[at + side + 1] * a) * b;
   };
@@ -87,20 +113,23 @@ export function pixelWorld(data) {
 
   const own = data.structures.buildings.map(item => ({ ...item, seed: hashId(item.id), style: styleOf(item), floors: item.floors || Math.max(1, Math.round(item.heightM / 3.1)) }));
   const unrecorded = roads.filter(road => !road.recorded && road.source === 'osm');
-  const paint = (kind, items) => items.map(({ ring, holes = [], center, axis }) => ({ kind, ring, holes, center, axis }));
-  const level = waterLevel(data), town = own, small = new Map();
+  // `rank` keeps the order of the layers where the things of several tiles are painted together.
+  let layers = 0;
+  const paint = (kind, items) => { const rank = layers++; return items.map(({ ring, holes = [], center, axis }) => ({ kind, rank, ring, holes, center, axis })); };
+  const level = waterLevel(data, river, han), town = move(own), small = new Map(), bays = parkingBays(data, 5);
   // Built land further than a garden from any house is open ground.
   const settled = new Uint8Array(side * side);
-  for (const item of town) {
+  for (const item of [...own, ...data.edge?.buildings ?? []]) {
     const [x0, z0, x1, z1] = boxOf(item, 16).map(value => Math.max(0, Math.min(side - 1, Math.round((value + reach) / pitch))));
     for (let row = z0; row <= z1; row++) settled.fill(1, row * side + x0, row * side + x1 + 1);
   }
+  const buildings = shapes(town);
   return {
     ground, slope: sample(slopes),
-    settled: (x, z) => settled[Math.round((z + reach) / pitch) * side + Math.round((x + reach) / pitch)],
-    cover: (x, z) => cover[near(x, z)] ?? land.grass,
+    settled: (x, z) => settled[Math.round((z - dz + reach) / pitch) * side + Math.round((x - dx + reach) / pitch)],
+    cover: (x, z) => cover[near(x - dx, z - dz)] ?? land.grass,
     /** Painted from first to last over the satellite cover. */
-    plan: shapes([
+    plan: shapes(move([
       ...paint('court', own.filter(isTower).map(item => grown(item, 26))), ...paint('bank', data.surface.riverZone),
       ...paint('lawn', data.surface.green.filter(area => area.role !== 'pitch' && area.role !== 'wood')), ...paint('pitch', data.surface.green.filter(area => area.role === 'pitch')),
       ...paint('water', data.surface.water),
@@ -108,20 +137,23 @@ export function pixelWorld(data) {
       ...paint('bike', [...bikePaths, ...unrecorded.filter(road => road.role === 'cycleway')]), ...paint('lot', street.parkingLots),
       ...paint('road', street.roadSurfaces.filter(shape => shape.role !== 'sidewalk')), ...paint('walk', street.roadSurfaces.filter(shape => shape.role === 'sidewalk')),
       ...paint('hump', street.humps), ...paint('stripe', street.crosswalks), ...paint('deck', bridges).map((item, index) => ({ ...item, street: bridges[index].role === 'official_deck_outline' ? land.road : land.trail })),
-    ]),
-    buildings: shapes(town),
+    ])),
+    buildings,
     buildingsAt(area, metres) {
-      if (metres < 2) return this.buildings(area);
+      if (metres < 2) return buildings(area);
       if (!small.has(metres)) small.set(metres, thinned(town, metres));
       return small.get(metres)(area);
     },
-    bridges: shapes(bridges.map(bridge => ({ ...bridge, waterY: level(...bridge.point), rails: bridgeRails(bridge, data.surface.water).map(({ start, end }) => [start, end]) }))),
-    middles: paths(roads.flatMap(road => road.middles ?? [])),
-    fences: paths(street.fences),
-    trees: points(data.vegetation.trees),
-    cars: points([...parkingBays(data, 5).filter(bay => bay.car), ...kerbsideCars(data, 3)]),
-    bays: points(parkingBays(data, 5)),
-    spots: points(shotsIn(data.manifest).filter(({ kind }) => kind !== '버스정류장')),
-    posts: points([...street.lamps.map(item => ({ ...item, kind: 'lamp' })), ...street.signals.map(item => ({ ...item, kind: item.role ?? 'signal' })), ...street.stops.map(item => ({ ...item, kind: 'stop' }))]),
+    bridges: shapes(move(bridges.map(bridge => ({ ...bridge, waterY: level(...bridge.point), rails: bridgeRails(bridge, data.surface.water).map(({ start, end }) => [moved(start), moved(end)]) })))),
+    /** Viaducts of roads and railways. A region's own scene has none. */
+    decks: shapes(deckPieces(data.viaducts?.strips ?? [], moved)),
+    middles: paths(move(roads.flatMap(road => road.middles ?? []))),
+    rails: paths(move(street.fences.filter(isRail))),
+    fences: paths(move(street.fences.filter(row => !isRail(row)))),
+    trees: points(move(data.vegetation.trees)),
+    cars: points(move([...bays.filter(bay => bay.car), ...kerbsideCars(data, 3)])),
+    bays: points(move(bays)),
+    spots: points(move(shotsIn(data.manifest).filter(({ kind }) => kind !== '버스정류장'))),
+    posts: points(move([...street.lamps.map(item => ({ ...item, kind: 'lamp' })), ...street.signals.map(item => ({ ...item, kind: item.role ?? 'signal' })), ...street.stops.map(item => ({ ...item, kind: 'stop' }))])),
   };
 }

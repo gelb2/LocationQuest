@@ -1,5 +1,5 @@
 import { drawBuilding } from './building.js';
-import { drawBridge, drawCar, drawClutter, drawFence, drawPost, drawSpot } from './furniture.js';
+import { drawBridge, drawCar, drawClutter, drawDeck, drawFence, drawPost, drawSpot } from './furniture.js';
 import { dot } from './grain.js';
 import { groundPaint } from './ground.js';
 import { tableFor } from './inks.js';
@@ -18,13 +18,15 @@ export function drawTile(world, { metres, dusk, ...frame }) {
   // One more pixel on every side, so the edges of things meet those of the next tile.
   const left = frame.left - 1, top = frame.top - 1, width = frame.width + 2, height = frame.height + 2;
   const { ground, slope } = world, lift = rise / metres, middle = [(left + width / 2) * metres, (top + height / 2) * metres];
+  // On the heights of a whole city the search for a row starts from the low ground nearby. A region starts from its own zero.
+  const deep = (world.level?.(...middle) ?? 0) * rise;
   // The ground a row shows lies further south the higher it is.
   const rowOf = (px, sy, guess) => {
     let y = guess;
     for (let pass = 0; pass < 10; pass++) y = (y + ground(px * metres, (sy + y * lift) * metres)) / 2;
     return y;
   };
-  let low = Infinity, high = -Infinity, start = ground(...middle);
+  let low = Infinity, high = -Infinity, start = ground(middle[0], middle[1] + deep);
   for (let row = 0; row <= 6; row++) for (let col = 0; col <= 6; col++) {
     start = rowOf(left + width * col / 6, top + height * row / 6, start);
     low = Math.min(low, start);
@@ -77,7 +79,7 @@ export function drawTile(world, { metres, dusk, ...frame }) {
 
   const paint = groundPaint(plan, metres), ripples = new Uint8Array(size);
   for (let sy = 0; sy < height; sy++) {
-    let y = rowOf(left, top + sy, ground(left * metres, (top + sy) * metres));
+    let y = rowOf(left, top + sy, ground(left * metres, (top + sy) * metres + deep));
     for (let sx = 0; sx < width; sx++) {
       const x = (left + sx + .5) * metres;
       let pz = top + sy + .5 + y * lift;
@@ -97,6 +99,7 @@ export function drawTile(world, { metres, dusk, ...frame }) {
 
   const near = [left * metres - 12, north * metres - 12, (left + width) * metres + 12, reach * metres + 12];
   for (const item of world.bridges(near)) drawBridge(sheet, item);
+  for (const item of world.decks(near)) drawDeck(sheet, item);
   for (const item of world.fences(near)) drawFence(sheet, item);
   for (const item of plan.buildings) drawBuilding(sheet, item);
   for (const item of world.cars(near)) drawCar(sheet, item);

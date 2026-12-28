@@ -3,8 +3,8 @@ import { boxOf } from '../../../game-mode/src/landscape.js';
 const ink = '#172c31', colors = { live: ['#2f7de1', '#8fc0ff', '#1d52a0'], done: ['#3f9a63', '#8ed6a5', '#256842'], chosen: ['#fac84d', '#fff0b8', '#c98a1c'], other: ['#efe2b0', '#fffbe6', '#b39f63'] };
 const check = [[-2, 0], [-1, 1], [0, 0], [1, -1], [2, -2]];
 
-/** Pins are drawn in the pixels of the map. Names are text, so they stay sharp. */
-export function pixelMarkers(canvas, layer, places, select) {
+/** Pins are drawn in the pixels of the map. Names are text, so they stay sharp. `heightOf` is the ground a pin stands on. */
+export function pixelMarkers(canvas, layer, places, select, heightOf = place => place.baseY) {
   const sprites = new Map(), labels = new Map();
   let shown = [];
 
@@ -51,7 +51,7 @@ export function pixelMarkers(canvas, layer, places, select) {
       const named = [], taken = [];
       const chosenLast = places.map((place, index) => ({ place, index })).filter(({ place }) => place.point).sort((a, b) => (a.place.id === active) - (b.place.id === active) || a.place.point[1] - b.place.point[1]);
       for (const { place, index } of chosenLast) {
-        const [x, y] = camera.project(...place.point, place.baseY).map(Math.round), chosen = place.id === active || place.id === 'mission';
+        const [x, y] = camera.project(...place.point, heightOf(place)).map(Math.round), chosen = place.id === active || place.id === 'mission';
         if (x < -20 || y < -20 || x > canvas.width + 20 || y > canvas.height + 40) continue;
         const kind = place.live ? 'live' : place.done ? 'done' : chosen || place.unnamed ? 'chosen' : 'other', half = chosen ? 9 : place.live ? 6 : 7;
         const lift = place.live ? 0 : half + 3 + (chosen && Math.floor(time / 320) % 2 ? 2 : 0);

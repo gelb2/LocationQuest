@@ -4,6 +4,7 @@ import { isDark } from '../mapped/day-time.js';
 import { runFrames } from '../mapped/frame-loop.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { openingPlaces, pixelCamera } from './camera.js';
+import { openCity } from './city-ground.js';
 import { drawLife } from './life.js';
 import { pixelMarkers } from './markers.js';
 import { pixelPointer } from './pointer.js';
@@ -23,9 +24,11 @@ export async function makePixelScene(stage, data, select, { city, region }) {
   canvas.setAttribute('aria-label', say('2D 지형'));
   if (!ctx) throw new Error('2D 지도를 열 수 없습니다.');
   names.style.cssText = 'position:absolute;inset:0;overflow:hidden;pointer-events:none';
-  const priority = openingPlaces(city, region, data.places.landmarks);
-  const ground = groundSampler(data.elevation), viewport = pixelCamera(canvas, data.manifest.bounds, ground, data.manifest.focus, priority), tiles = pixelTiles(data, () => { dirty = true; });
-  const markers = pixelMarkers(canvas, names, data.places.landmarks, select), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // The whole city on the land tiles of the 3D map, in metres above the sea. A region counts its heights from its own river.
+  const land = await openCity(city, data), heightOf = land ? place => land.known(...place.point) ?? place.baseY + land.datum : place => place.baseY;
+  const priority = openingPlaces(city, region, data.places.landmarks).map(place => ({ ...place, baseY: heightOf(place) }));
+  const ground = land?.ground ?? groundSampler(data.elevation), viewport = pixelCamera(canvas, land?.bounds ?? data.manifest.bounds, ground, data.manifest.focus, priority, land?.known), tiles = pixelTiles(data, () => { dirty = true; }, land);
+  const markers = pixelMarkers(canvas, names, data.places.landmarks, select, heightOf), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let route, active = null, dusk = false, dirty = true, last = -tick, scale = 1, before;
 
   function resize() {
@@ -52,7 +55,7 @@ export async function makePixelScene(stage, data, select, { city, region }) {
   function draw(time) {
     const camera = viewport.snapshot(), left = Math.floor(camera.left), top = Math.floor(camera.top), shift = [camera.left - left, camera.top - top];
     const project = (x, z, y) => { const [px, py] = camera.project(x, z, y); return [px + shift[0], py + shift[1]]; };
-    const view = { ...camera, project }, seen = tiles.cover(left, top, canvas.width, canvas.height, camera.metres, dusk), ready = seen.map(tile => ({ ...tile, drawn: tiles.get(tile.key) })), complete = ready.every(tile => tile.drawn);
+    const view = { ...camera, project }, seen = tiles.cover(left, top, canvas.width, canvas.height, camera.metres, dusk, camera.level), ready = seen.map(tile => ({ ...tile, drawn: tiles.get(tile.key) })), complete = ready.every(tile => tile.drawn);
     ctx.imageSmoothingEnabled = false;
     if (!complete) {
       ctx.fillStyle = dusk ? '#2c2f45' : '#8d9276';
@@ -69,8 +72,8 @@ export async function makePixelScene(stage, data, select, { city, region }) {
       const beat = Math.floor(time / 160);
       for (let index = 0; index < drawn.ripples.length; index += 5) if ((index * 7 + beat) % 30 < 4) ctx.fillRect(x + drawn.ripples[index] % tileSize, y + Math.floor(drawn.ripples[index] / tileSize), 2, 1);
     }
-    const routes = tiles.routes(), grid = new Map(ready.map(tile => [tile.col + ',' + tile.row, tile.drawn]));
-    if (routes && !reduced) drawLife(ctx, view, routes, time / 1000, dusk, (x, y) => {
+    const grid = new Map(ready.map(tile => [tile.col + ',' + tile.row, tile.drawn]));
+    if (!reduced) for (const routes of tiles.routes()) drawLife(ctx, view, routes, time / 1000, dusk, (x, y) => {
       const px = x + left, py = y + top, col = Math.floor(px / tileSize), row = Math.floor(py / tileSize);
       return grid.get(col + ',' + row)?.cover[(py - row * tileSize) * tileSize + px - col * tileSize] !== 0;
     });
