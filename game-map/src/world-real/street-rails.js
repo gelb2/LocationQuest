@@ -533,7 +533,8 @@ function* railWorks(group, data, tally, { ground, detail, plan }) {
     yield;
     // 주인이 있는 구간만 남긴다. 탐색만 하는 지도는 구간을 적지 않아 좌표를 GPU에 올린 뒤 놓는다.
     if (ownership.on) geometry.userData.owners = owners.map(([id, start], at) => [id, start, (owners[at + 1]?.[1] ?? normal.count) - start]).filter(([id, , count]) => id !== undefined && count);
-    if (near.parts.index.length && name === trackNames.works) geometry.userData.spans = yield* cellSpanSteps(geometry);
+    // 땅 위의 역만 있는 조각도 칸으로 나눈다. 통째로 두면 화면 밖과 끝, 그림자의 끝을 한꺼번에만 가른다.
+    if (name === trackNames.works) geometry.userData.spans = yield* cellSpanSteps(geometry);
     const mesh = new THREE.Mesh(geometry, material ??= partsMaterial(trackNames.works, detail, [0, -1000, 0]));
     mesh.name = name;
     mesh.castShadow = name === trackNames.works;
