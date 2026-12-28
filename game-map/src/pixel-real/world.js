@@ -1,3 +1,4 @@
+import { deckLanes } from '../mapped/deck-roads.js';
 import { boxOf } from '../mapped/area-index.js';
 import { bridgeRails } from '../mapped/bridge-details.js';
 import { kerbsideCars, parkingBays } from '../mapped/parking.js';
@@ -14,7 +15,7 @@ import { gradedGround } from './grade.js';
 
 const pitch = 10, cell = 96;
 /** What lies on the ground, in the numbers the plan is painted with. `none` is land past the city that no data covers. */
-export const land = Object.fromEntries(['wood', 'shrub', 'grass', 'crop', 'yard', 'bare', 'reeds', 'water', 'lawn', 'pitch', 'court', 'road', 'lane', 'lot', 'line', 'centre', 'stripe', 'hump', 'walk', 'trail', 'bike', 'none', 'ballast', 'rail'].map((name, index) => [name, index]));
+export const land = Object.fromEntries(['wood', 'shrub', 'grass', 'crop', 'yard', 'bare', 'reeds', 'water', 'lawn', 'pitch', 'court', 'road', 'lane', 'lot', 'line', 'centre', 'white', 'yellow', 'blue', 'stripe', 'hump', 'walk', 'trail', 'bike', 'none', 'ballast', 'rail'].map((name, index) => [name, index]));
 /** Satellite classes: trees, shrubs, grass, fields, built, bare ground, water and wetland. */
 const cover = { 0: land.wood, 1: land.shrub, 2: land.grass, 3: land.crop, 4: land.yard, 5: land.bare, 7: land.grass, 8: land.reeds };
 const extraFootways = new Set(['track', 'west_sidewalk', 'east_sidewalk', 'terminal_paving']);
@@ -134,6 +135,7 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
   const allShots = shotsIn(data.manifest);
   const sites = stops ?? (street.stops.length || allShots.some(({ kind }) => kind === '버스정류장') ? stopSites(data) : []);
   const buildings = shapes(town), marks = move(allShots.filter(({ kind }) => kind !== '버스정류장')), fences = move(street.fences.filter(row => !isRail(row)).map(row => ({ ...row })));
+  let paintedLines;
   const planted = points(move(data.vegetation.trees));
   let pictures = [], raised = () => [];
   return {
@@ -172,6 +174,15 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
     /** Viaducts of roads and railways. A region's own scene has none. */
     decks: shapes(deckPieces(data.viaducts?.strips ?? [], moved)),
     middles: paths(move(roads.flatMap(road => road.middles ?? []))),
+    /** 가까이 봤을 때만 선과 화살표를 찾아볼 표를 만든다. */
+    markings(area) {
+      if (!paintedLines) {
+        const lines = roads.flatMap(road => (road.markings ?? []).filter(mark => mark.type !== 'text').map(({ type, points }) => ({ type, path: points })));
+        for (const deck of bridges) for (const stretch of deckLanes(deck)) if (!stretch.elsewhere) lines.push({ ...stretch, deck: true });
+        paintedLines = paths(move(lines));
+      }
+      return paintedLines(area);
+    },
     rails: paths(move(street.fences.filter(isRail))),
     fences: paths(fences),
     trees: area => [...planted(area), ...raised(area)],

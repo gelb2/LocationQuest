@@ -147,6 +147,6 @@ export function cityWorld(index, frame, loaded, ownerOf = () => undefined) {
       });
       return hold(ids).flatMap(({ world }) => world.solids(view));
     },
-    ...Object.fromEntries(['buildings', 'buildingsAt', 'bridges', 'decks', 'middles', 'rails', 'fences', 'trees', 'cars', 'bays', 'spots', 'posts'].map(kind => [kind, all(kind)])),
+    ...Object.fromEntries(['buildings', 'buildingsAt', 'bridges', 'decks', 'middles', 'markings', 'rails', 'fences', 'trees', 'cars', 'bays', 'spots', 'posts'].map(kind => [kind, all(kind)])),
   };
 }
