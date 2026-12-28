@@ -440,14 +440,39 @@ test('2D input distinguishes picking from panning and detaches on close', async 
   event('pointerdown', 10, 10);
   event('pointermove', 11, 10);
   event('pointerup', 11, 11);
+  // Eight pixels are still a tap, as on the pins of the 3D map.
   event('pointerdown', 10, 10);
-  event('pointermove', 16, 11);
-  event('pointerup', 16, 11);
+  event('pointermove', 18, 10);
+  event('pointerup', 18, 10);
+  event('pointerdown', 10, 10);
+  event('pointermove', 19, 11);
+  event('pointermove', 21, 11);
+  event('pointerup', 21, 11);
   event('pointerdown', 20, 20);
   close();
   event('pointerup', 20, 20);
-  assert.deepEqual(picks, [[11, 11]]);
-  assert.deepEqual(moves, [[6, 1]]);
+  assert.deepEqual(picks, [[11, 11], [18, 10]]);
+  assert.deepEqual(moves, [[9, 1], [2, 0]]);
+});
+
+test('2D pins ignore a long press and the other mouse buttons, as the 3D map does', async t => {
+  const { pixelPointer } = await import('./pixel-real/pointer.js');
+  const canvas = Object.assign(new EventTarget(), { setPointerCapture() {} }), picks = [];
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const close = pixelPointer(canvas, () => {}, (...value) => picks.push(value));
+  const tap = (held, button) => {
+    const event = name => canvas.dispatchEvent(Object.assign(new Event(name), { pointerId: 1, clientX: 5, clientY: 5, button }));
+    event('pointerdown');
+    now += held;
+    event('pointerup');
+  };
+  tap(601, 0);
+  tap(20, 2);
+  assert.deepEqual(picks, []);
+  tap(600, 0);
+  assert.deepEqual(picks, [[5, 5]]);
+  close();
 });
 
 test('the bank falls away under the Songjeong deck and leaves the river bed alone', async () => {

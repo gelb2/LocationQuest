@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { seoulDirectory } from '../../scripts/seoul-directory.mjs';
 import { service } from '../../scripts/app-name.mjs';
 import { defaultsText } from '../../scripts/argos-copy-defaults.mjs';
 import { editsOf } from '../../src/shared/buildings/publish.mjs';
@@ -40,12 +41,23 @@ export function stage({ web, source, cheat = false, built = false }) {
   }
 
   console.log('▸ 앱에 넣을 파일');
-  const files = chosen(root, cheat), texts = answers({ copy: defaultsText(), edits: editsOf('seoul') }).set('source.json', JSON.stringify(source));
+  const files = chosen(root, cheat);
+  const texts = answers({ copy: defaultsText(), edits: editsOf('seoul'), gwangjuEdits: editsOf('gwangju') }).set('source.json', JSON.stringify(source));
+  for (const [name, text] of seoulDirectory()) texts.set(name, text);
+  const cityTiles = (label, key) => {
+    const path = files.get(key);
+    if (!path) throw new Error(`앱에 ${label} 지도 목록이 없습니다: ${key}`);
+    const count = Object.keys(JSON.parse(readFileSync(path, 'utf8')).tiles ?? {}).length;
+    if (!count) throw new Error(`앱에 ${label} 지도 조각이 없습니다: ${key}`);
+    return count;
+  };
+  const gwangjuTiles = cityTiles('경기도 광주시', 'game-map/tiles/index.json');
+  const seoulTiles = cityTiles('서울', 'game-map/cities/seoul/tiles/index.json');
   const tracks = JSON.parse(readFileSync(join(root, 'game-mode/src/ui/music-tracks.json'), 'utf8')).filter(track => track.audio && !track.videoId);
   for (const { audio } of tracks) if (!files.has('game-mode/audio/ost/' + audio)) throw new Error('앱에 없는 곡 ' + audio);
   if (!tracks.length) throw new Error('앱에 넣을 곡이 없습니다.');
-  // 빠진 광고 파일은 `chosen` 이 이름을 대고 멈춘다.
-  console.log(`  기기 곡 ${tracks.length}개, 광고 파일 ${adFiles.length}개`);
+  // 빠진 광고 파일과 지도 폴더는 `chosen` 이 이름을 대고 멈춘다.
+  console.log(`  기기 곡 ${tracks.length}개, 광고 파일 ${adFiles.length}개, 지도 조각 광주 ${gwangjuTiles}칸·서울 ${seoulTiles}칸`);
   place(files, texts, web);
   const marked = tainted(outputs(web));
   if (!cheat && marked.length) throw new Error('정식 앱에 치트 코드가 있습니다: ' + marked.join(', '));

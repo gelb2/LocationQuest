@@ -2,14 +2,13 @@
 // 브라우저 검사가 두 모드에 들어가고 나오는 길. 사용자와 같이 첫 화면의 `둘러보기`와 `아르고스 투입`만 누르고, 둘러보기에서는 오른쪽 위 `메인화면으로 나가기`로 나온다.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { mapQuery as mapKeys } from '../src/shared/server/map-entry.mjs';
 import places from '../game-map/src/battle/argos-places.json' with { type: 'json' };
 import { battleStart } from '../game-map/src/battle/entry.js';
 import { tileFrame } from '../game-map/src/mapped/tile-index.js';
 import { clockNow, clockText, sunAt } from '../game-map/src/sun-path.js';
 
 const click = target => target.click(), limit = { timeout: 90000 };
-/** 첫 화면의 주소에 남으면 안 되는 값. */
-const mapKeys = ['city', 'battle', 'view', 'region', 'at', 'spot', 'run', 'light', 'clock', 'date', 'scene', 'operation'];
 /** 첫 화면에서 들어온 지도의 시계가 가리키는 날(mapped/flight-clock.js). */
 const openingDay = 225;
 

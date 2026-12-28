@@ -10,9 +10,10 @@ import { service } from '../../scripts/app-name.mjs';
  * 그림은 세 등급을 모두 넣는다. 터치 화면을 단 윈도와 맥에서 연 아이패드 앱은 다른 등급으로 열릴 수 있다. 기기는 자기 등급의 그림만 읽는다(ads/art.js). */
 export const adFiles = ['ads/sky-models.bin', 'ads/seoul-ground-sites.json', ...advertisers.flatMap(({ id }) => Object.keys(pictureSizes).map(tier => `ads/${id}-${tier}.webp`))];
 
-/** 서울 지도와 아르고스 전투가 쓰는 것만 넣는다. 광주 자료는 game-map 바로 아래에 있다. */
+/** 서울과 경기도 광주시 지도, 아르고스 전투가 쓰는 것만 넣는다. 광주 자료는 game-map 바로 아래에 있다. */
 const shared = ['icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
-const map = ['index.html', 'home.html', 'battle-prefetch.json', 'assets', 'entry', 'cities/seoul', ...adFiles];
+export const gwangjuDirs = ['data', 'far', 'navigation', 'rings', 'tiles'];
+const map = ['index.html', 'home.html', 'battle-prefetch.json', 'assets', 'entry', ...gwangjuDirs, 'cities/seoul', ...adFiles];
 
 export const siteDirectory = (root, cheat) => join(root, '.local-data/tauri', cheat ? 'site-validation' : 'site');
 
@@ -41,9 +42,8 @@ export function chosen(root, cheat) {
 export const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 
 /** 서버가 답하던 것. verification/cheat/serve.mjs 의 최소 목록과 같다. */
-export const answers = ({ copy, edits }) => new Map([['api/argos-copy.json', copy], ['api/building-edits.json', JSON.stringify(edits)],
-  // 하루마다 바뀌는 서울 행사에는 오프라인 목록을 준다. 새 행사를 받으러 외부에 연결하지 않는다.
-  ['seoul-events/map.json', '{"events":[],"places":[]}'],
+export const answers = ({ copy, edits, gwangjuEdits = { v: 1, city: 'gwangju', revision: 0, edits: {} } }) => new Map([
+  ['api/argos-copy.json', copy], ['api/building-edits.json', JSON.stringify(edits)], ['api/building-edits-gwangju.json', JSON.stringify(gwangjuEdits)],
   ['api/unpublished.json', '{"v":1,"revision":0,"content":{}}'], ['api/visitor.json', '{"places":[]}']]);
 
 /** 같은 디스크 블록을 함께 쓰는 복제라 자리를 더 차지하지 않는다. */

@@ -10,7 +10,7 @@ const turn = () => new Promise(resolve => setImmediate(resolve));
 function mode(stand, log = []) {
   const prepared = { position: () => log.push('자리'), deploy: () => log.push('작전'), view: {} };
   const stage = battleStage({ world: { prepareBattle: stand }, tiles: {}, cameras: { state: {} }, flight: {}, hold: work => work(), models: () => undefined,
-    session: { prepared }, spots: { planned: () => ({ at: [1, 2] }) }, warmth: { behind: work => work(), covered() {}, async staged() { log.push('첫 그림'); } }, starts: { async take() { log.push('이어받음'); } } });
+    session: { prepared, recall() { log.push('복구'); return false; } }, spots: { planned: () => ({ at: [1, 2] }) }, warmth: { behind: work => work(), covered() {}, async staged() { log.push('첫 그림'); } }, starts: { async take() { log.push('이어받음'); } } });
   return { stage, log };
 }
 
@@ -26,7 +26,7 @@ test('투입이 나아가지 않으면 30초 뒤에 실패로 끝내고 하던 �
   t.mock.timers.tick(2000);
   await missed;
   assert.equal(until.aborted, true);
-  assert.deepEqual(log, ['이어받음']);
+  assert.deepEqual(log, ['이어받음', '복구']);
 });
 
 test('같은 값만 되풀이해 알리면 나아간 것으로 치지 않고, 값이 바뀌면 더 기다린다', async t => {
@@ -41,7 +41,7 @@ test('같은 값만 되풀이해 알리면 나아간 것으로 치지 않고, �
   t.mock.timers.tick(20000);
   end();
   await done;
-  assert.deepEqual(log, ['이어받음', '자리', '작전', '첫 그림']);
+  assert.deepEqual(log, ['이어받음', '복구', '자리', '작전', '첫 그림']);
 
   const stuck = mode((at, progress) => { tell = progress; return new Promise(() => {}); }), missed = assert.rejects(stuck.stage.to(undefined, () => {}, {}), /멈췄습니다/);
   await turn();
@@ -74,11 +74,11 @@ test('작전 화면이 덮은 동안에는 지도를 그리지 않고 짓는 틈
 test('투입은 미리 짓던 출발지를 이어받을 때부터 막 뒤의 몫으로 짓는다', async () => {
   const log = [];
   const stage = battleStage({ world: { prepareBattle: async (at, progress, until, covered) => { log.push(['조각', covered()]); } }, tiles: {}, cameras: { state: {} }, flight: {}, hold: work => work(), models: () => undefined,
-    session: { prepared: { position() {}, deploy() {}, view: {} } }, spots: { planned: () => ({ at: [1, 2] }) }, starts: { async take() { log.push(['이어받음', covering]); } },
+    session: { prepared: { position() {}, deploy() {}, view: {} }, recall(fresh) { log.push(['복구', fresh, covering]); return false; } }, spots: { planned: () => ({ at: [1, 2] }) }, starts: { async take() { log.push(['이어받음', covering]); } },
     warmth: { async behind(work) { covering = true; try { return await work(); } finally { covering = false; } }, covered: () => covering, async staged() { log.push(['첫 그림', covering]); } } });
   let covering = false;
-  await stage.to(undefined, () => {}, {});
-  assert.deepEqual(log, [['이어받음', true], ['조각', true], ['첫 그림', true]]);
+  await stage.to(undefined, () => {}, { fresh: true });
+  assert.deepEqual(log, [['이어받음', true], ['복구', true, true], ['조각', true], ['첫 그림', true]]);
 });
 
 test('지도를 여는 중에 고른 출발지가 있으면 처음부터 그 자리에서 전투를 만들고, 첫 그림은 투입에 맡긴다', async () => {

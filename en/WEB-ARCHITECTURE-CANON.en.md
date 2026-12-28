@@ -266,6 +266,8 @@ Only the home page and courses open to everyone are available to search engines.
 
 ## District pages
 
+The app bundles four public indexes, 100 district pages and `/seoul-events/map.json` together. Mac, Windows, iPhone and iPad use this set for the directory and map pins. The app window accepts only local map and district pages. Source records and editorial tools stay outside the bundle.
+
 Events and places to visit in Seoul's 25 districts are shown in Korean, English, Japanese and German. The first readers are visitors from abroad and people viewing the portfolio (user instruction, 2026-12-26). The data comes from [Collecting district news](SOURCE-PIPELINE-CANON.en.md#collecting-district-news).
 
 | Address | Page |

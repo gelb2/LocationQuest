@@ -21,8 +21,10 @@ __probe.run(async probe => {
   await until('첫 화면', () => shown(go), 120);
   const loaded = probe.loading();
   await tell('ready', loaded);
-  if (!shown(drawer + ' [data-entry=explore]') || find('#boot .boot-turn, #boot a[href*="city=gwangju"]') ||
-    /광주|gwangju/i.test(find('#boot .boot-description')?.textContent)) throw new Error('도시 선택과 설명을 확인하세요.');
+  const turn = shown(drawer + ' .boot-turn');
+  if (!shown(drawer + ' [data-entry=explore]') || !turn || turn.dataset.city !== 'seoul' ||
+    !find('#boot .boot-reel [data-name=seoul]') || !find('#boot .boot-reel [data-name=gwangju]') ||
+    !/광주|gwangju/i.test(find('#boot .boot-description')?.textContent ?? '')) throw new Error('도시 선택과 설명을 확인하세요.');
   const prior = await stored('armory'), progress = await stored('argos'), plan = await stored('operation');
   await tell('prior', { mode: prior?.roe.main, visits: progress?.visits, count: progress?.count, plan: plan?.plan });
   const size = () => [innerWidth, innerHeight];
@@ -42,6 +44,10 @@ __probe.run(async probe => {
   await frame('switch', 'F11');
   if (await frame('original', 'Enter') !== own) throw new Error('원래 창 크기로 돌아오지 않았습니다.');
 
+  turn.click();
+  if (turn.dataset.city !== 'gwangju') throw new Error('도시 선택이 경기도 광주시로 바뀌지 않았습니다.');
+  turn.click();
+  if (turn.dataset.city !== 'seoul') throw new Error('도시 선택이 서울로 돌아오지 않았습니다.');
   await press(go);
   const operation = '.argos-operation[open] ';
   const tab = await until('작전 경로', () => shown(operation + '[data-armory-tab]'), 18);

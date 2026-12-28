@@ -3,7 +3,7 @@ import { Vector3 } from 'three';
 import { startQueue } from '../start-preparation.js';
 
 /** 작전 화면에서 고른 출발지를 투입할 때 할 준비까지 마쳐 둔다. 다른 곳을 고르거나 작전 화면을 닫으면 그만둔다. */
-export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, cameras, flight, session, spots, warmth }) {
+export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, cameras, flight, session, spots, warmth, rebuilt }) {
   const wish = new Vector3(), queue = startQueue(build);
   let ear;
   signal?.addEventListener('abort', queue.stop, { once: true });
@@ -31,6 +31,8 @@ export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, ca
     until.throwIfAborted();
     const { prepared } = session;
     if (!flight.now) {
+      // 작전 화면 아래에서 고른 상태의 조각을 먼저 짓는다. 가림 없이 연 지도에는 파괴 흔적을 적용하지 않는다.
+      if (warmth.covered() && session.recall(start.fresh)) rebuilt();
       await world.prepareBattle(start.at, progress, until, warmth.covered);
       until.throwIfAborted();
       prepared.position(start, cameras.state);
@@ -46,9 +48,9 @@ export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, ca
   }
   return {
     /** 고른 자리를 짓기 시작한다. 다 지으면 끝나고, 지은 몫을 `progress` 로 알린다. */
-    preview(at, progress = () => {}) {
+    preview(at, progress = () => {}, fresh = false) {
       if (!tiles.battleReady || flight.landing || gate.closed) return;
-      const spot = spots.point(at, wish), ids = flight.aim(spot), start = { at: [spot.x, spot.z], yaw: Math.PI };
+      const spot = spots.point(at, wish), ids = flight.aim(spot), start = { at: [spot.x, spot.z], yaw: Math.PI, fresh };
       if (!session.prepared) warmth.load(start).catch(() => {});
       return queue.begin(start, ids, progress);
     },

@@ -102,6 +102,8 @@ Following the user's instruction of 2026-12-24, the Seoul exploration map has si
 
 ### Seoul events on the map
 
+In Explore, press the place name at the top to see nearby events and places. The district link in the list opens all 25 districts. The app includes the public listings and shows the collection date. When you open a map from a district page, select Explore on the home screen to return to the chosen district or event. Tour links keep the course and stop.
+
 Following the user's instructions of 2026-12-26 and 2026-12-27, Seoul's 3D exploration sets events and places to visit on the map with a mark for each kind, and the place panel has `지금 이 근처 행사` (Events near here) and `이 근처 가 볼 곳` (Places near here) under the place list. Each list holds up to twelve entries within 3 km of where the map is looking, nearest first, in the chosen language: name, dates, times, price and venue for an event, and name, opening hours and closing days for a place. Events that begin within a month are included; ended events are not.
 
 - **Marks.** A line drawing sits in a pin whose tip points at the spot. Yellow pins are events (festival, exhibition, performance, other events) and paper-coloured pins are places (sights, nature, culture, markets, luggage storage). Events at one spot share a pin, places at one spot share a pin, and the pin shows how many. A spot the district's own places already mark is not marked again.
@@ -153,6 +155,8 @@ These are the screens participants see while the game is paused, following the u
 The city selector shows Seoul or Gwangju, Gyeonggi-do. Seoul is the default for a new launch. Press the city name to toggle it. The Explore and Deploy ARGOS labels stay in place. With Reduce Motion on, only the city text changes.
 
 Explore opens the selected city’s map. If the player followed a place or course link for the same city, the destination opens at that point. Deploy ARGOS opens the operation map in Seoul and a new battle in Gwangju. If the same tab has a recoverable battle that closed unexpectedly in the selected city, Deploy ARGOS opens it after the player presses the button. It does not resume a battle left by reloading or navigating away.
+
+Mac, Windows, iPhone, and iPad use the same city selector. The app bundles map files for both cities. Choosing Gwangju opens its local map and loads the tiles for that area.
 
 [City selector](../../game-map/src/boot-city.js) · [Home screen](../../game-map/src/boot.inc)
 

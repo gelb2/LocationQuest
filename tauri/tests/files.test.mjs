@@ -6,7 +6,8 @@ import { test } from 'node:test';
 import { sheetFiles } from '../../game-map/src/ads/art.js';
 import { advertisers } from '../../game-map/src/ads/catalog.js';
 import { service, title } from '../../scripts/app-name.mjs';
-import { adFiles, answers, chosen, differences, place, sources, unnamed } from '../scripts/files.mjs';
+import { editsOf } from '../../src/shared/buildings/publish.mjs';
+import { adFiles, answers, chosen, differences, gwangjuDirs, place, sources, unnamed } from '../scripts/files.mjs';
 import { nameSite } from '../scripts/site.mjs';
 
 function project(t) {
@@ -19,16 +20,39 @@ function project(t) {
   }
   return root;
 }
-const texts = answers({ copy: '{"a":1}', edits: { v: 1 } });
+const texts = answers({ copy: '{"a":1}', edits: editsOf('seoul'), gwangjuEdits: editsOf('gwangju') });
 
-test('광주 자료는 고르지 않고 치트판은 치트 빌드에서 읽는다', t => {
+test('서울과 경기도 광주시 지도를 모두 고르고, 빠진 묶음은 구체 오류를 내며, 관계없는 자료와 정식앱의 치트는 뺀다', t => {
   const root = project(t);
-  mkdirSync(join(root, '.local-data/tauri/site/game-map/tiles'), { recursive: true });
-  writeFileSync(join(root, '.local-data/tauri/site/game-map/tiles/a.json'), 'gwangju');
-  const files = chosen(root, false);
-  assert.ok(files.has('game-map/cities/seoul/one.json') && files.has('game-mode/audio/one.json'));
-  assert.ok(![...files.keys()].some(name => name.startsWith('game-map/tiles') || name.includes('cheat')));
-  assert.match(chosen(root, true).get('game-map/index.html'), /site-validation/);
+  for (const [cheat, folder] of [[false, 'site'], [true, 'site-validation']]) {
+    const map = join(root, '.local-data/tauri', folder, 'game-map');
+    mkdirSync(join(map, 'extra'), { recursive: true });
+    writeFileSync(join(map, 'extra/stray.json'), 'stray');
+    writeFileSync(join(map, 'test-only.js'), 'test');
+    if (!cheat) writeFileSync(join(map, 'cheat-wall.js'), 'cheat');
+    const files = chosen(root, cheat);
+    for (const dir of [...gwangjuDirs, 'cities/seoul']) assert.ok(files.has(`game-map/${dir}/one.json`), `${folder} ${dir}`);
+    assert.ok(files.has('game-mode/audio/one.json'));
+    assert.ok(!files.has('game-map/extra/stray.json') && !files.has('game-map/test-only.js'));
+    assert.equal(files.has('game-map/cheat-wall.js'), cheat);
+    if (cheat) assert.match(files.get('game-map/index.html'), /site-validation/);
+    for (const dir of [...gwangjuDirs, 'cities/seoul']) {
+      const target = join(map, dir);
+      rmSync(target, { recursive: true, force: true });
+      assert.throws(() => chosen(root, cheat), error => error.message.includes('game-map/' + dir));
+      mkdirSync(target, { recursive: true });
+      writeFileSync(join(target, 'one.json'), (cheat ? 'cheat ' : '') + 'game-map/' + dir);
+    }
+  }
+});
+
+test('실제 지도 폴더에 광주 다섯 폴더와 서울이 있고, 거리 칸 수가 광주 556·서울 762다', () => {
+  const own = new URL('../../game-map/public/', import.meta.url);
+  for (const dir of [...gwangjuDirs, 'cities/seoul']) assert.ok(existsSync(new URL(dir, own)), dir);
+  const gwangju = JSON.parse(readFileSync(new URL('tiles/index.json', own), 'utf8'));
+  const seoul = JSON.parse(readFileSync(new URL('cities/seoul/tiles/index.json', own), 'utf8'));
+  assert.equal(Object.keys(gwangju.tiles).length, 556);
+  assert.equal(Object.keys(seoul.tiles).length, 762);
 });
 
 test('광고 파일은 코드가 부르는 것만 모두 넣고, 하나라도 없으면 멈춘다', t => {
@@ -66,7 +90,9 @@ test('빌드에 없는 파일과 링크를 받지 않는다', t => {
 test('앱의 파일이 바뀌거나 빠지거나 더 있으면 찾는다', t => {
   const root = project(t), out = join(root, 'app'), files = chosen(root, false);
   place(files, texts, out);
-  assert.deepEqual(JSON.parse(texts.get('seoul-events/map.json')), { events: [], places: [] });
+  assert.equal(texts.has('seoul-events/map.json'), false, '방문자 응답이 공개 지도 파일을 덮지 않는다');
+  assert.deepEqual(JSON.parse(texts.get('api/building-edits.json')), editsOf('seoul'));
+  assert.deepEqual(JSON.parse(texts.get('api/building-edits-gwangju.json')), editsOf('gwangju'));
   const before = differences(files, texts, out);
   assert.deepEqual(before.wrong, []);
   assert.match(before.digest, /^[a-f0-9]{64}$/);

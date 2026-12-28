@@ -51,6 +51,9 @@ for(const link of document.querySelectorAll('[data-tongue]'))link.addEventListen
 const hash = text => `'sha256-${createHash('sha256').update(text).digest('base64')}'`;
 const policy = `default-src 'none'; style-src ${hash(style)}; script-src ${hash(script)}; img-src 'self'; base-uri 'none'; form-action 'none'`;
 
+// 앱에서는 같은 두 파일을 따로 읽고, 웹에서는 아래 HTML에 넣는다.
+export const districtPageAssets = Object.freeze({ style, script, policy });
+
 const pathOf = (tongue, district) => `/${tongue}/seoul${district ? '/' + district : ''}`;
 
 function shell({ origin, tongue, district, title, about, received, body, structured, also = [] }) {

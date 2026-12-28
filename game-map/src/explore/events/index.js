@@ -12,19 +12,30 @@ const nameOf = entry => inTongue(entry.title ?? entry.name);
 
 /**
  * 서울의 행사와 가 볼 곳을 지도에 마크로 세우고, 장소 판의 장소 목록 아래에 가까운 차례로 싣는다. 지도는 넘겨받은 함수로만 움직인다. 첫 화면은 막 안에서 목록을 받아 둔다.
- * `leave()` 는 구역·지도·모드를 바꾸거나 코스를 열기 앞서, `drop()` 은 다른 장소를 골랐을 때, `look()` 은 그 일이 끝난 뒤에, `follow(신호)` 는 조각 지도가 섰을 때 부른다.
+ * `pause()` 는 보기 전환, `leave()` 는 구역을 바꾸거나 둘러보기를 떠날 때, `drop()` 은 다른 장소를 골랐을 때, `look()` 은 그 일이 끝난 뒤에, `follow(신호)` 는 조각 지도가 섰을 때 부른다.
  */
-export function mountEvents({ after, host, map }) {
+export function mountEvents({ after, picker, host, map, home = true, book = openEvents }) {
   const body = document.body, box = make('section', 'near-events'), rows = make('div', 'stops'), spots = make('div', 'stops');
   const text = (tag, className, fill) => written(make(tag, className), at => { at.textContent = fill(); });
   const head = text('h3', '', () => say('지금 이 근처 행사')), more = text('h3', '', () => say('이 근처 가 볼 곳'));
   const none = text('p', 'near-none', () => say('이 근처에서 열리는 행사가 없습니다.'));
   const all = written(make('a', 'near-all'), at => { at.textContent = say('서울 25개 구 행사와 가 볼 곳'); at.href = `/${language()}/seoul`; });
-  let settling = new AbortController(), found = { events: [], places: [] }, chosen, asked = new URLSearchParams(location.search).get('event'), drawn = '', stood = [], middle;
-  // 이번에 못 받아 지난번 파일로 열었을 때만 그 파일을 받은 날을 적는다.
-  const dated = text('p', 'near-dated', () => found.old ? say('{DAY} 자료', { DAY: spanText({ start: found.received, end: found.received }, language()) }) : '');
-  box.hidden = dated.hidden = true; box.append(head, dated, rows, none, more, spots, all); after.after(box);
-  const allowed = () => found.events.length + found.places.length > 0 && host.dataset.mode === '3d' && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready();
+  let settling = new AbortController(), found = { events: [], places: [] }, chosen, pending, drawn = '', stood = [], middle;
+  let asked = home && new URLSearchParams(location.search).get('event'), requested = false, attached;
+  // 장소 목록을 내리기 전에도 서울 전체를 여는 길과 자료 날짜가 보이게 한다.
+  const access = make('div', 'near-access');
+  const dated = text('small', 'near-dated', () => Number.isFinite(Date.parse(found.received))
+    ? say('{DAY} 자료', { DAY: spanText({ start: found.received, end: found.received }, language()) }) : '');
+  access.hidden = box.hidden = dated.hidden = true;
+  access.append(all, dated); picker.insertBefore(access, picker.firstElementChild);
+  box.append(head, rows, none, more, spots); after.after(box);
+  const ready = () => host.dataset.mode && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready();
+  // 광주에서 연 2D도 중심이 서울 조각에 닿으면 같은 목록을 받는다.
+  const inSeoul = () => {
+    const renderer = map.renderer();
+    return renderer?.wide ? (renderer.cityAt(renderer.looking()) ?? (home ? 'seoul' : 'gwangju')) === 'seoul' : home;
+  };
+  const allowed = () => ready() && inSeoul() && found.events.length + found.places.length > 0;
 
   function row({ entry, at }) {
     const button = make('button', 'stop'), icon = make('span', 'node'), on = chosen?.entry === entry;
@@ -53,21 +64,38 @@ export function mountEvents({ after, host, map }) {
   }
   /** 보고 있는 자리에 맞는 마크를 세운다. 자리가 300m 넘게 옮겨졌거나 고른 것·언어·날·구역의 장소가 바뀌었을 때만 다시 고른다. 코스를 보는 동안에는 내린다. */
   function stand() {
-    if (!allowed()) return;
     const board = map.signs(), here = map.looking(), taken = map.stops(), day = koreanDay(), quiet = map.touring();
     const now = [board, taken, quiet, language(), day, chosen?.entry], still = middle && Math.hypot(here[0] - middle[0], here[1] - middle[1]) < 300;
     if (!board || still && now.every((value, i) => value === stood[i])) return;
     stood = now; middle = here;
+    if (body.hasAttribute('data-places-open')) draw();
     board.set(quiet ? [] : marksAround({ ...found, taken, middle: here, point: map.point, day, chosen: chosen?.entry.id }).map(({ id, tone, at, entries, on }) => ({
       id, tone, on, point: at, icon: drawings[entries[0].kind] ?? drawings[tone === 'event' ? 'event' : 'sight'], count: entries.length, name: nameOf(entries[0]),
       press() { open(entries[0], at); map.reveal(); shown(); },
     })));
   }
   const shown = () => box.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
+  function choose(entry, at, keepView) {
+    chosen = { entry, at };
+    attached = map.signs();
+    map.show({ id: markOf(entry), title: nameOf(entry), point: at, named: () => nameOf(entry) }, keepView);
+  }
+  // 행사 링크를 연 뒤 다른 장소를 골랐으면 공유·새로고침 때 옛 행사로 돌아가지 않는다.
+  function replaceEvent(id, coords) {
+    const query = new URLSearchParams(location.search);
+    if (!query.has('event') || query.get('event') === id || query.has('battle') || query.has('operation')) return;
+    query.delete('event');
+    if (id) query.set('event', id);
+    const at = coords();
+    if (at) query.set('at', at.map(value => value.toFixed(6)).join(','));
+    else query.delete('at');
+    history.replaceState(history.state, '', '?' + query + location.hash);
+  }
   function open(entry, at = map.point(...entry.at)) {
     if (!allowed()) return;
-    chosen = { entry, at };
-    map.show({ id: markOf(entry), title: nameOf(entry), point: at, named: () => nameOf(entry) });
+    pending = undefined;
+    choose(entry, at, false);
+    replaceEvent(entry.start ? entry.id : undefined, () => entry.at);
     draw(); stand(); shown(); settle();
   }
   /** 고른 마크가 목록 뒤에 서지 않게 한다. */
@@ -78,30 +106,72 @@ export function mountEvents({ after, host, map }) {
       seen() { const pin = host.querySelector('.sign.on:not([hidden])'); return pin && center(boxOf(pin.firstElementChild)); },
       wanted: () => clearSpot(boxOf(host), body.hasAttribute('data-places-open') && panel ? boxOf(panel) : undefined) });
   }
+  function load() {
+    if (requested) return;
+    requested = true;
+    book().arrived.then(answer => {
+      found = answer;
+      relabel(access); dated.hidden = !dated.textContent;
+      look();
+    });
+  }
+  /** 주소에는 한 번만 쓸 식별자만 넣는다. 좌표와 제목은 방금 받은 자료를 따른다. */
+  function pin() {
+    const entry = chosen?.entry;
+    return entry ? { kind: entry.start ? 'event' : 'place', id: entry.id } : pending;
+  }
   function look() {
-    const on = allowed(), back = box.hidden;
-    box.hidden = !on;
-    if (!on) return;
+    if (!ready()) { access.hidden = box.hidden = true; return; }
+    if (!inSeoul()) {
+      if (stood[0] || chosen) {
+        leave();
+        map.signs()?.set([]);
+        stood = []; middle = undefined;
+      }
+      access.hidden = box.hidden = true;
+      return;
+    }
+    access.hidden = false;
+    load();
+    if (!found.events.length && !found.places.length) return;
+    const back = box.hidden;
+    box.hidden = false;
     const event = asked && found.events.find(({ id }) => id === asked);
     asked = undefined;
-    if (event) open(event); else if (body.hasAttribute('data-places-open')) { draw(); if (back) shown(); }
+    if (pending || chosen && attached !== map.signs()) {
+      const target = pin(), list = target.kind === 'event' ? ahead(found.events, koreanDay()) : found.places;
+      const entry = list.find(item => item.id === target.id);
+      pending = chosen = undefined;
+      if (entry) choose(entry, map.point(...entry.at), true);
+    } else if (event) open(event);
+    if (body.hasAttribute('data-places-open')) { draw(); if (back) shown(); }
     stand();
   }
+  function pause() { settling.abort(); attached = undefined; }
   /** 지도에 손대지 않고 고른 것을 잊는다. */
-  function leave() { settling.abort(); chosen = undefined; }
-  function drop() { if (chosen) { leave(); look(); } }
+  function leave() { pause(); chosen = pending = asked = undefined; }
+  function drop(place) {
+    if (place) replaceEvent(undefined, () => {
+      if (place.point && !place.live && !place.done && !place.unnamed && place.id !== 'mission') return map.coords(place.point);
+    });
+    if (chosen || pending || asked) { leave(); look(); }
+  }
 
   const watch = new MutationObserver(look);
   watch.observe(body, { attributes: true, attributeFilter: ['data-boot', 'data-battle', 'data-places-open'] });
   watch.observe(host, { attributes: true, attributeFilter: ['data-mode'] });
-  openEvents().arrived.then(answer => {
-    found = answer;
-    relabel(box); dated.hidden = !found.old;
-    look();
-  });
+  if (home) load();
   return {
-    look, drop, leave,
-    /** 사람이 지도를 옮기는 것을 0.5초마다 따라간다. */
-    follow(signal) { const timer = setInterval(stand, 500); signal.addEventListener('abort', () => clearInterval(timer), { once: true }); },
+    look, drop, leave, pause, pin,
+    resume(selected) { pending = selected; asked = undefined; },
+    /** 뒤에 세워 둔 지도의 타이머는 현재 화면을 갱신하지 않는다. */
+    follow(signal, rendered) {
+      const timer = setInterval(() => {
+        if (map.renderer() !== rendered || !ready()) return;
+        if (access.hidden === inSeoul()) look();
+        else if (!box.hidden) stand();
+      }, 500);
+      signal.addEventListener('abort', () => clearInterval(timer), { once: true });
+    },
   };
 }

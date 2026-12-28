@@ -4,7 +4,7 @@ import { dayTimes } from './day-time.js';
 import { say, written } from '../shared/copy/index.js';
 import { mountTimeline } from './timeline.js';
 
-/** 지도의 시각. 3D 지도는 시간 막대로, 2D 지도는 빛 단추로 옮긴다. 촬영용 지도와 다른 페이지 안의 지도에는 막대가 없다.
+/** 지도의 시각. 2D와 3D 지도 모두 시간 막대로 옮긴다. 촬영용 지도와 다른 페이지 안의 지도에는 막대가 없어 빛 단추로 옮긴다.
  * `flow` 는 막대가 흐를 때, `relight` 는 단추로 바꿀 때 부른다. */
 export function dayClock({ stage, light, clock, named, still, battle, flow, relight }) {
   const times = Object.keys(dayTimes), nextTime = () => times[(times.indexOf(time) + 1) % times.length];
@@ -40,13 +40,13 @@ export function dayClock({ stage, light, clock, named, still, battle, flow, reli
   return {
     get now() { return clock; },
     get night() { return dayTimeOf(clock) === 'night'; },
-    /** 지도에 건넬 시각. 2D 지도는 하루의 네 때만 안다. */
-    sun: view => view === '2d' || (still && named) ? time : clock,
+    /** 지도에 건넬 시각. 막대가 없는 2D 지도는 단추에 적은 하루의 때를 쓴다. */
+    sun: view => view === '2d' && !bar || (still && named) ? time : clock,
     hide() { bar?.show(false); },
     show(view, fighting) {
-      light.hidden = Boolean(bar) && view === '3d';
+      light.hidden = Boolean(bar);
       bar?.setMode(fighting);
-      bar?.show(view === '3d');
+      bar?.show(view === '2d' || view === '3d');
     },
   };
 }

@@ -47,7 +47,8 @@
   // 측정 대본(verification/cheat/pair-scene.js)은 이 글 바로 뒤에 들어온다.
   if (scene === 'pair') enter(() => window.lqPair.run({ seconds: number('seconds', 60), settle: number('settle', 12), dist: number('dist', 185), pitch: number('pitch', .95), level: number('level', 6), fell: number('fell', 40), drive: number('drive', 0) > 0 }, told => tell('report', JSON.stringify(told)), name => tell('구간', name)));
   if (number('ratio', 0)) Object.defineProperty(window, 'devicePixelRatio', { get: () => number('ratio', 0) });
-  if (tapped) window.localStorage?.setItem('lq-battle-fps', '1');
+  // 직접 열 때는 첫 그림 앞에서 속도 측정용 계산을 돌리지 않는다.
+  if (tapped) { window.localStorage?.setItem('lq-battle-fps', '1'); return; }
   if (number('mute', tapped ? 0 : 1)) {
     const real = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'destination').get, quiet = new WeakMap();
     Object.defineProperty(BaseAudioContext.prototype, 'destination', { configurable: true, get() { if (this instanceof OfflineAudioContext) return real.call(this); let gain = quiet.get(this); if (!gain) { quiet.set(this, gain = this.createGain()); gain.gain.value = 0; gain.connect(real.call(this)); } return gain; } });

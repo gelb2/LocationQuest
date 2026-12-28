@@ -4,6 +4,8 @@
 import { createHash } from 'node:crypto';
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
+import { gwangjuDirs } from '../../tauri/scripts/files.mjs';
+import { directoryPath, seoulDirectory } from '../../scripts/seoul-directory.mjs';
 import { named } from '../../scripts/app-name.mjs';
 import { entryScript } from '../../verification/cheat/home-entry.mjs';
 import { visitorAnswer } from '../../verification/cheat/serve.mjs';
@@ -23,9 +25,11 @@ export function tilesNear(asked, around) {
   }
   return tiles;
 }
-/** 묶음에 넣을 파일인가. 서울의 큰 자료는 `tiles` 의 조각만 넣는다. 재질과 나머지 자료는 기기마다 고르는 꼴이 달라 모두 넣고, 광주의 지도는 부른 것만 넣는다. */
+const gwangju = gwangjuDirs.map(dir => '/game-map/' + dir + '/');
+/** 설치판은 두 도시의 지도를 모두 쓴다. 여러 판을 비교할 때만 서울을 시험 경로 근처로 좁힌다. */
 export function wanted(at, tiles, asked) {
-  if (asked.has(at) || at.startsWith('/game-mode/')) return true;
+  if (asked.has(at) || at.startsWith('/game-mode/') || gwangju.some(prefix => at.startsWith(prefix))) return true;
+  if (!tiles && (at.startsWith('/game-map/cities/seoul/') || at.startsWith('/game-map/ads/'))) return true;
   const part = big.test(at) && tileOf(at);
   return part ? tiles.has(part) : /^\/game-map\/(?:assets\/|entry\/|cities\/seoul\/|[^/]+$)/.test(at);
 }
@@ -66,10 +70,12 @@ function pack(args) {
   const asked = new Set((value('files') ?? '').split(',').filter(Boolean).flatMap(path => JSON.parse(readFileSync(path)))), tiles = tilesNear(asked, around);
   if (!Object.keys(builds).length || !tiles.size) throw new Error('담을 판과 앞서 잰 판의 파일 목록이 필요합니다. --builds=이름=폴더,… --files=목록.json,…');
   if (!fromHome(asked)) throw new Error('첫 화면부터 연 판의 파일 목록이 필요합니다. verification/cheat/stress.mjs 가 남긴 files.json 을 --files 에 더하세요.');
+  const directory = seoulDirectory();
   rmSync(web, { recursive: true, force: true });
   mkdirSync(join(web, 'files'), { recursive: true }); mkdirSync(join(web, 'builds'));
   let count = 0, bytes = 0;
-  const sizes = {}, lists = gather(builds, at => wanted(at, tiles, asked), (at, from, file, size, text) => { const to = join(web, 'files', file); if (text) writeFileSync(to, text); else copyFileSync(from, to, constants.COPYFILE_FICLONE); count++; bytes += size; const key = at.split('/').slice(1, 5).join('/'); sizes[key] = (sizes[key] ?? 0) + size; });
+  const nearby = Object.keys(builds).length > 1 ? tiles : undefined;
+  const sizes = {}, lists = gather(builds, at => wanted(at, nearby, asked), (at, from, file, size, text) => { const to = join(web, 'files', file); if (text) writeFileSync(to, text); else copyFileSync(from, to, constants.COPYFILE_FICLONE); count++; bytes += size; const key = at.split('/').slice(1, 5).join('/'); sizes[key] = (sizes[key] ?? 0) + size; });
   // 홈 화면 아이콘처럼 사이트의 맨 위에 있는 파일은 모든 판이 함께 쓴다.
   for (const at of asked) {
     const from = join(root, 'public', at);
@@ -78,9 +84,15 @@ function pack(args) {
     writeFileSync(join(web, 'files', file), text);
     for (const list of Object.values(lists)) list[at] = file;
   }
+  for (const [path, text] of directory) {
+    const data = Buffer.from(text), file = nameOf(data, path);
+    writeFileSync(join(web, 'files', file), data);
+    for (const list of Object.values(lists)) list[directoryPath(path)] = file;
+    count++; bytes += data.length;
+  }
   for (const [name, list] of Object.entries(lists)) { writeFileSync(join(web, 'builds', name + '.json'), JSON.stringify(list)); console.log(name, Object.keys(list).length + '개'); }
   writeFileSync(join(web, 'builds.json'), JSON.stringify(Object.keys(lists)));
-  writeFileSync(join(web, 'api.json'), JSON.stringify(Object.fromEntries(['/api/visits', '/seoul-events/map.json', '/api/map/argos-copy', '/api/map/tours', '/api/map/sights', '/api/map/argos-course', '/api/map/buildings/seoul/edits'].map(path => [path, visitorAnswer(path)]))));
+  writeFileSync(join(web, 'api.json'), JSON.stringify(Object.fromEntries(['/api/visits', '/api/map/argos-copy', '/api/map/tours', '/api/map/sights', '/api/map/argos-course', '/api/map/buildings/seoul/edits', '/api/map/buildings/gwangju/edits'].map(path => [path, visitorAnswer(path)]))));
   copyFileSync(join(root, 'verification/cheat/pair-scene.js'), join(web, 'pair.js'));
   writeFileSync(join(web, 'entry.js'), entryScript());
   const { count: laid, missing } = uneven(lists);

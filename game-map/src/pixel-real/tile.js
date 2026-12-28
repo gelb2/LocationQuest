@@ -1,10 +1,11 @@
 import { drawBuilding } from './building.js';
-import { drawBridge, drawCar, drawClutter, drawFence, drawPost, drawSpot } from './furniture.js';
+import { drawBridge, drawCar, drawClutter, drawDeck, drawFence, drawPost, drawSpot, roadDir } from './furniture.js';
 import { dot } from './grain.js';
 import { groundPaint } from './ground.js';
 import { tableFor } from './inks.js';
 import { castShade, layPlan, plant, strew } from './plan.js';
 import { rise } from './projection.js';
+import { drawSolid } from './solid-picture.js';
 import { drawTree } from './tree.js';
 import { land } from './world.js';
 
@@ -18,13 +19,15 @@ export function drawTile(world, { metres, dusk, ...frame }) {
   // One more pixel on every side, so the edges of things meet those of the next tile.
   const left = frame.left - 1, top = frame.top - 1, width = frame.width + 2, height = frame.height + 2;
   const { ground, slope } = world, lift = rise / metres, middle = [(left + width / 2) * metres, (top + height / 2) * metres];
+  // On the heights of a whole city the search for a row starts from the low ground nearby. A region starts from its own zero.
+  const deep = (world.level?.(...middle) ?? 0) * rise;
   // The ground a row shows lies further south the higher it is.
   const rowOf = (px, sy, guess) => {
     let y = guess;
     for (let pass = 0; pass < 10; pass++) y = (y + ground(px * metres, (sy + y * lift) * metres)) / 2;
     return y;
   };
-  let low = Infinity, high = -Infinity, start = ground(...middle);
+  let low = Infinity, high = -Infinity, start = ground(middle[0], middle[1] + deep);
   for (let row = 0; row <= 6; row++) for (let col = 0; col <= 6; col++) {
     start = rowOf(left + width * col / 6, top + height * row / 6, start);
     low = Math.min(low, start);
@@ -66,9 +69,12 @@ export function drawTile(world, { metres, dusk, ...frame }) {
     },
   };
 
-  const posts = world.posts([left * metres - 14, north * metres - 14, (left + width) * metres + 14, reach * metres + 14]);
-  if (dusk) for (const { kind, point: [x, z], toRoad, heightM = 7 } of posts) if (kind === 'lamp') {
-    const spread = heightM * 1.25 / metres, cx = (x + toRoad[0] * 2) / metres - plan.x0, cz = (z + toRoad[1] * 2) / metres - plan.z0;
+  const posts = world.posts([left * metres - 14, north * metres - 14, (left + width) * metres + 14, reach * metres + 24]);
+  if (dusk) for (const { kind, point: [x, z], toRoad, heightM = 7, y, across } of posts) if (kind === 'lamp') {
+    const [dx, dz] = roadDir(toRoad);
+    const wide = y !== undefined && across ? Math.min(heightM * 1.25, across / 2) : heightM * 1.25;
+    const offset = y !== undefined && across ? Math.max(0, wide - .5) : 1.75;
+    const spread = wide / metres, cx = (x + dx * offset) / metres - plan.x0, cz = (z + dz * offset) / metres - plan.z0;
     for (let row = Math.max(0, Math.floor(cz - spread)); row < Math.min(plan.height, cz + spread); row++) for (let col = Math.max(0, Math.floor(cx - spread)); col < Math.min(plan.width, cx + spread); col++) {
       const part = 1 - Math.hypot(col + .5 - cx, row + .5 - cz) / spread;
       if (part > 0) glow[row * plan.width + col] = Math.max(glow[row * plan.width + col], part);
@@ -77,7 +83,7 @@ export function drawTile(world, { metres, dusk, ...frame }) {
 
   const paint = groundPaint(plan, metres), ripples = new Uint8Array(size);
   for (let sy = 0; sy < height; sy++) {
-    let y = rowOf(left, top + sy, ground(left * metres, (top + sy) * metres));
+    let y = rowOf(left, top + sy, ground(left * metres, (top + sy) * metres + deep));
     for (let sx = 0; sx < width; sx++) {
       const x = (left + sx + .5) * metres;
       let pz = top + sy + .5 + y * lift;
@@ -97,14 +103,16 @@ export function drawTile(world, { metres, dusk, ...frame }) {
 
   const near = [left * metres - 12, north * metres - 12, (left + width) * metres + 12, reach * metres + 12];
   for (const item of world.bridges(near)) drawBridge(sheet, item);
-  for (const item of world.fences(near)) drawFence(sheet, item);
-  for (const item of plan.buildings) drawBuilding(sheet, item);
+  for (const item of world.decks(near)) drawDeck(sheet, item);
+  for (const item of world.fences(near)) if (!item.solid) drawFence(sheet, item);
+  for (const item of plan.buildings) if (!item.solid) drawBuilding(sheet, item);
+  for (const page of world.solids([left * metres, top * metres, (left + width) * metres, (top + height) * metres], near)) drawSolid(sheet, page);
   for (const item of world.cars(near)) drawCar(sheet, item);
-  for (const item of strew(plan, metres)) drawClutter(sheet, item);
+  for (const item of strew(plan, metres, world.placementOrigin)) drawClutter(sheet, item);
   for (const item of posts) drawPost(sheet, item);
   for (const item of world.spots(near)) if (item.kind !== '타워') drawSpot(sheet, item);
   // A tower reaches into the tiles north of it: those look as far south as its height stands up.
-  for (const item of world.spots([near[0], near[1], near[2], near[3] + 240 * rise])) if (item.kind === '타워') drawSpot(sheet, item);
+  for (const item of world.spots([near[0], near[1], near[2], near[3] + 240 * rise])) if (item.kind === '타워' && !item.solid) drawSpot(sheet, item);
   for (const item of trees) drawTree(sheet, item);
 
   // A thing stands out from what lies behind and below it.

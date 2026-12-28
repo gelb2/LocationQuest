@@ -1,5 +1,6 @@
 // 정본: [메모리와 끊김](../../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { language, say } from '../../shared/copy/index.js';
+import { centerOf } from '../mode-address.js';
 import { GraphicsLost, lostAtStart, mayReopen, reloadInFront, tellFailure } from '../open-failure.js';
 
 /** 여는 지도 하나의 그래픽 연결을 지켜본다. 끊기면 페이지를 다시 열어 복구하고, 지도를 보여 주기 전에 또 끊기면 원인을 알린다. */
@@ -28,6 +29,15 @@ export function graphicsWatch(mount, signal) {
     /** 보여 준 뒤에는 끊길 때 `run` 을 부른다. */
     shown(run) { reopen = run; },
   };
+}
+
+/** 보여 준 지도가 끊겼다. 보던 자리를 `handOver` 로 남기고 페이지를 다시 연다. GPU에만 남긴 지도 자료와 모듈의 전투 상태를 함께 다시 만든다. */
+export function reopenLost(candidate, origin, region, handOver) {
+  candidate.suspend(true);
+  const start = candidate.mode?.recoveryStart, point = start?.at ?? candidate.looking?.(), there = origin && point && centerOf(origin, point);
+  handOver({ there, start, region });
+  tellFailure('graphics_lost');
+  reloadInFront();
 }
 
 /** 그리기가 멈춘 지도에 띄우는 창. 이어 그리거나 지도를 다시 연다. */
