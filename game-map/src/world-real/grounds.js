@@ -6,7 +6,7 @@ import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
 import { drain } from './steps.js';
-import { addBicycle, addPlanter, crowd, dress, modelled, seat, shaped } from './scenery.js';
+import { addBicycle, addPlanter, crowd, dress, lettered, modelled, seat, shaped } from './scenery.js';
 
 const granite = ['#b9b4a8', '#aea99d', '#c3beb2'], steel = '#3a4044', wood = '#8f6239', bronze = { rough: .45, metal: .8 }, dull = { rough: .9 };
 
@@ -171,8 +171,8 @@ export function assembleGrounds(group, plans, ground, { sheet, prints, solid, pl
     const isPark = plan.kind === '공원', matrix = [isPark ? seat(plan, ground, { across: 3 }) : seat(plan, () => plan.floor, { lift: 0 })], { name, map } = places[index];
     if (plan.localPark) return parks.addPark(group, plan, ground, { solid, sheet, prints, name, map }, matrix[0], () => park(true));
     crowd(group, isPark ? parkModel : () => modelled(memorial()), solid, matrix, { name: 'Park piece', derived: true });
-    crowd(group, () => sheet.quads(isPark ? [{ at: [0, 1.18, .425], run: [1, 0], size: [2.7, .675], box: name }, { at: [-3.9, 1.45, .455], run: [1, 0], size: [1.95, 1.2], box: map }]
-      : [{ at: [0, 4.2, -.545], run: [1, 0], size: [1.14, 3.7], box: name }]), prints, matrix, { name: 'Park piece', cast: false });
+    lettered(group, () => sheet.quads(isPark ? [{ at: [0, 1.18, .425], run: [1, 0], size: [2.7, .675], box: name }, { at: [-3.9, 1.45, .455], run: [1, 0], size: [1.95, 1.2], box: map }]
+      : [{ at: [0, 4.2, -.545], run: [1, 0], size: [1.14, 3.7], box: name }]), prints, matrix);
   });
 }
 

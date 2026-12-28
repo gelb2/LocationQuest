@@ -90,7 +90,7 @@ export const plans = () => {
 };
 
 // ── 전투의 땅 ──
-const material = new MeshBasicMaterial(), mats = { bridge: material, deck: material, laneWhite: material, laneYellow: material, darkMetal: material };
+const material = new MeshBasicMaterial(), mats = new Proxy({}, { get: () => material });
 Object.assign(field, { clock: 1, tick: 0, tiles: new Map(), shade() {}, puff() {}, grain() {}, crack() {}, onCollapse() {}, closeRoads() {}, clearStreet() {}, beforeDamage() {}, part() {}, setLean() {}, note() {}, stats: { tankStuck: 0 }, shore: -99, reached: () => undefined });
 wireGround({ frame, ground: () => 0 });
 wireCrumble();

@@ -102,7 +102,7 @@ test('고가 선로의 교각은 차도에 서지 않는다', () => {
 });
 
 test('고가 선로의 그림은 조각마다 늘어나는 삼각형이 1만 개를 넘지 않는다', () => {
-  const plain = new MeshBasicMaterial(), mats = { bridge: plain, deck: plain, laneWhite: plain, laneYellow: plain, darkMetal: plain };
+  const plain = new MeshBasicMaterial(), mats = { bridge: plain, span: plain, spanMetal: plain, deck: plain, laneWhite: plain, laneYellow: plain, darkMetal: plain };
   const cost = data => {
     const { terrainAt } = tileGrounds(data), group = new Group();
     drain(railSteps(group, drain(railBedSteps(group, data, { ground: terrainAt, detail: null }))));
