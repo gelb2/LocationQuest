@@ -150,7 +150,7 @@ export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, lan
     arrange(camera) {
       cards.begin(camera, pixelScale(camera, renderer.getDrawingBufferSize(inner).height));
       eye.setFromMatrixPosition(camera.matrixWorld);
-      for (let i = 0; i < glows.length; i++) glows[i].begin();
+      for (let i = 0; i < glows.length; i++) glows[i].begin(camera);
       for (let i = 0; i < burning.length; i++) bury(burning[i], land);
       if (state.on) for (let i = 0; i < kinds.length; i++) if (kinds[i].pictured) gather(kinds[i]);
       for (let i = 0; i < others.length; i++) others[i](cards, camera);

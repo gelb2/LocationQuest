@@ -130,4 +130,8 @@ test('항법등은 모든 거리에서, 분사 불꽃은 그림판과 함께 한
   assert.ok(cones.filter(({ visible }) => visible).every(object => scene.children.includes(object))); assert.ok(!flames.visible);
   assert.ok(helis.every(({ unit }) => !scene.children.includes(unit.navStrobe))); assert.deepEqual([lights.visible, lights.count], [true, helis.length - 1]);
   drawn.end();
+  // 기체가 화면에 걸쳐 있어도 화면 밖에 있는 불빛은 보내지 않는다.
+  const { position } = helis[1].unit.navStrobe; position.x += 5000;
+  drawn.begin(); assert.equal(lights.count, helis.length - 2); drawn.end();
+  position.x -= 5000;
 });
