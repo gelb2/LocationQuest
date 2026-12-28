@@ -3,7 +3,7 @@
 //   detail: { code, down } 은 누름과 뗌, { cancel: true } 는 모두 놓음이다(ios/native/Keyboard.mm).
 // 웹 화면이 같은 키를 스스로 알리는 때도 있다. 누름마다 어느 길로 왔는지 적어 두고, 뒤에 온 짝은 흘려보낸다.
 import { keyDefaults } from './key-defaults.js';
-import { typing } from './typing.js';
+import { typing } from '../../../game-map/src/shared/typing.js';
 
 /** 앱에서 받는 키와 그 `key` 값. 나머지는 버린다. */
 const names = {

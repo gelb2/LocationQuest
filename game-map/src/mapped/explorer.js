@@ -2,11 +2,13 @@
 // 지도 화면의 시작. 공용 지도(mapped/opening) 위에 일반모드(explore)와 게임모드(battle/on-page)를 얹고, 모드를 고르고 바꾼다.
 import { mountModeFade } from './mode-fade.js';
 import { modeChanger } from './change-mode.js';
+import { homeMark } from './mode-history.js';
 import { watchRelease } from './new-release.js';
 import { mapModeAddress, readCenter, regionAddress } from './mode-address.js';
 import { oneMode, reopensFor2d } from './one-mode.js';
 import { reloadInFront } from './open-failure.js';
 import { coverLoading, spareBoot } from '../boot.js';
+import { openCity } from '../shared/entry-pass.js';
 import { mountExploreChrome } from './explore-chrome.js';
 import { openingLight, withClock } from './flight-clock.js';
 import { dayClock } from './day-clock.js';
@@ -77,12 +79,24 @@ function dress({ overlay, panel, stageNote, status, chrome, city }) {
   if (city.id === 'seoul') fetch(import.meta.env.BASE_URL + city.path + 'credits.json').then(r => r.ok ? r.json() : [], () => []).then(list => Array.isArray(list) && addCredits(list.filter(x => typeof x === 'string'))).catch(() => {});
 }
 
+/** 장소 판에서 고른 다른 도시도 둘러보기다. 새 페이지가 첫 화면으로 가지 않고 그 도시의 탐색을 잇는다. `offstage()` 가 참인 전투와 첫 화면, 모드가 바뀌는 동안에는 어떻게 눌러도 떠나지 않는다. */
+function followCities(trail, offstage) {
+  trail.addEventListener('click', event => {
+    const link = event.target.closest('.cities a');
+    if (!link) return;
+    if (offstage()) { event.preventDefault(); return; }
+    if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    openCity(link.href);
+  });
+}
+
 /** `music` 은 음악 플레이어의 코드와 정식 사운드트랙을 다 받는 때다. */
 export function startMappedExplorer(configuration, boot, cover, music) {
   const { board, city, recovery, over, fixed, region: first, inCity, battle: fighting } = readAddress(configuration);
   const base = import.meta.env.BASE_URL + city.path, shelf = mapShelf(), files = regionFiles(base, shelf), seoul = city.id === 'seoul';
   const host = element('scene'), stage = document.querySelector('.stage'), trail = element('place-panel'), controls = document.querySelector('.tools');
-  const status = element('walk-status'), stageNote = document.querySelector('.stage-note'), detail = element('close-view'), switcher = element('mode-switch');
+  const status = element('walk-status'), stageNote = document.querySelector('.stage-note'), detail = element('close-view'), homeKey = element('go-home');
   const buttons = [...document.querySelectorAll('.modes button')], still = configuration.get('still') === '1';
   const chrome = !board && window.top === window && !configuration.has('still') && configuration.get('scene') !== 'illustration' ? mountExploreChrome(stage, trail) : undefined;
   // 출격하기를 누른 뒤의 로딩 화면. 그 화면이 덮은 투입에는 로딩 막을 더 덮지 않는다.
@@ -97,7 +111,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     flow() { map.renderer?.flow?.(day.sun(map.mode)); }, relight() { map.renderer?.light(day.sun(map.mode)); } });
   const upcoming = nextStep(element('next'), element('next-course'));
   const overlay = mapOverlay(element('overlay'), () => modes.battle), field = battleStage({ store: tabStore, apart, cover: loadingCover });
-  const moving = movingCover(element('overlay'), [host, controls, document.querySelector('.modes'), switcher, element('timeline')]);
+  const moving = movingCover(element('overlay'), [host, controls, document.querySelector('.modes'), homeKey, element('timeline')]);
   const lostTiles = lostTilesNotice(element('overlay'), () => map.renderer?.refetchTiles?.());
   const standing = wholeWait({ away: back => modes.battle || boot?.looking || back && boot?.onScreen, cover: () => moving(() => overlay.show('3D 지도 여는 중'), files.keeping), also: () => files.keeping, uncover: overlay.hide });
   const plan = operationPlan({ city, base, files, guard: field.guard }), prefetch = battlePrefetch({ allowed: Boolean(chrome), base, files, shelf, plan, intro }), spare = chrome && seoul && !boot ? spareBoot() : undefined;
@@ -156,10 +170,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
       explore.stops.print(landmarks);
     },
     shown, returned, whole: standing.whole,
-    uncover() {
-      overlay.hide();
-      if (boot?.choice) queueMicrotask(() => modes.accept(boot.choice));
-    },
+    uncover() { overlay.hide(); },
     flying: candidate => boot.ready(candidate),
     opened(first) {
       // '처음부터'는 방문 기록을 지우므로 한 번만 따른다. 나중에 새로 고치면 이어서 연다.
@@ -169,7 +180,9 @@ export function startMappedExplorer(configuration, boot, cover, music) {
         history.replaceState(state, '');
       }
     },
-    handOver: ({ there, start, region }) => field.handOver({ clock: day.now, there, start, region }, { switching: modes.switching, fighting: modes.battle }),
+    handOver({ there, start, region }) {
+      field.handOver({ clock: day.now, there, start, region }, { switching: modes.switching, fighting: modes.battle });
+    },
     failed(next, failure, error) {
       if (boot?.onScreen && !boot.lent) { console.error(error); boot.failed(failure); return; }
       overlay.show(failure.title, next, failure);
@@ -187,11 +200,11 @@ export function startMappedExplorer(configuration, boot, cover, music) {
       if (id === explore.titles.region.id) return;
       const address = new URLSearchParams(regionAddress(location.search, id));
       address.set('view', map.mode ?? map.loading ?? '3d');
-      location.assign('?' + address);
+      openCity('?' + address);
     } });
-  const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, intro, apart, day, button: switcher, host, cover: loadingCover,
+  const modes = modeChanger({ battle: fighting, boot, map, plan, field, fade, intro, apart, day, host, cover: loadingCover,
     address: (next, center, clocked) => mapModeAddress(clocked ? withClock(location.search, day.now) : location.search, city.id, explore.titles.region.id, next, center),
-    page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, stopped: overlay.stopped, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside, boarding: standing.hurry, boarded: () => standing.calm(map.renderer, map.signal), home() { if (spare) (boot ??= spare.mount()).choose = modes.accept; return boot; } } }), { visits } = modes;
+    page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside, boarding: standing.hurry, boarded: () => standing.calm(map.renderer, map.signal), home() { if (spare) (boot ??= spare.mount()).choose = modes.accept; return boot; } } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
     await Promise.all([plan.prepare(scene, { index: map.index, signal, phase: boot.phase }), prefetch.battle(signal), prefetch.courses(map.index, signal), files.keep(explore.titles.region.id, signal)]);
@@ -226,6 +239,8 @@ export function startMappedExplorer(configuration, boot, cover, music) {
       // 그 사이 3D 단추를 눌렀거나 다른 지도를 골랐으면 그 지도를 따른다.
       if (!flatSoon || map.view().ticket !== 1) return;
       flatSoon = false;
+      // 그 사이 메인화면으로 나갔으면 메뉴 뒤에 세워 둔 3D 지도를 그대로 둔다.
+      if (boot?.onScreen) return;
       // 3D 지도가 고른 장소를 알리던 글을 남기지 않는다.
       status.textContent = '';
     }
@@ -276,24 +291,25 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     overlay.hide();
     host.dataset.mode = '3d';
     modeForControls('3d');
-    if (!boot?.onScreen && !visits.pending && !visits.restoring) history.replaceState(history.state?.exploreBehind ? { exploreBehind: true } : null, '', mapModeAddress(location.search, city.id, explore.titles.region.id, false));
+    if (!boot?.onScreen && !visits.pending && !visits.restoring) history.replaceState(homeMark(), '', mapModeAddress(location.search, city.id, explore.titles.region.id, false));
   }
 
   addEventListener('lq:language', rename);
   if (chrome) {
     trail.querySelector('.place-close').hidden = false;
-    switcher.hidden = false;
-    switcher.onclick = () => modes.press(seoul);
+    homeKey.hidden = false;
+    homeKey.onclick = () => modes.leave('home');
     addEventListener('lq:argos-resortie', ({ detail }) => modes.resortie(detail.operation, detail.failed));
-    // 결산 판이 떠 있는 동안 탐색의 첫 그림을 준비해, 나가기를 누른 뒤에 기다리지 않게 한다.
-    addEventListener('lq:argos-leaving', ({ detail: { to } }) => { const mode = map.renderer?.mode; if (to && to !== 'resortie') mode?.readyExplore?.(); else mode?.dropExplore?.(); });
+    // 메인화면으로 나가는 결산 판이 떠 있는 동안 첫 화면의 메뉴 뒤에서 보일 첫 그림을 준비한다. 전투는 그대로 이어진다.
+    addEventListener('lq:argos-leaving', ({ detail: { to } }) => { const mode = map.renderer?.mode; if (to === 'home') mode?.readyExplore?.(); else mode?.dropExplore?.(); });
     addEventListener('lq:argos-leave', ({ detail: { to, ...panel } }) => modes.leave(to, panel));
     addEventListener('popstate', () => {
       if (plan.open) document.querySelector('dialog.argos-operation[open]')?.close();
       intro.quit();
       visits.visit(new URLSearchParams(location.search));
     });
-    // 켜 둔 사이 새 판이 나오면 비행 중인 첫 화면은 바로 새로 연다. 탐색과 전투는 하던 것을 끊지 않고 다음에 모드를 바꿀 때 새로 연다.
+    followCities(trail, () => modes.battle || modes.switching || Boolean(boot?.onScreen));
+    // 켜 둔 사이 새 판이 나오면 비행 중인 첫 화면은 바로 새로 연다. 탐색과 전투는 하던 것을 끊지 않고 다음에 모드에 들어갈 때 새로 연다.
     watchRelease(() => {
       modes.outdate();
       if (boot?.looking && map.renderer?.flyingOver && !boot.loading && !plan.open && !modes.switching) reloadInFront();
@@ -316,11 +332,11 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   if (boot) {
     boot.choose = modes.accept;
     if (boot.looking) modes.begin();
-    if (boot.choice) modes.accept(boot.choice);
     return;
   }
-  const view = configuration.get('view') ?? (fighting || ['city', 'region', 'at', 'spot', 'run', 'light', 'clock', 'date'].some(key => configuration.has(key)) ? '3d' : null);
-  if (!fighting && seoul && configuration.has('operation')) map.choose('3d').then(() => modes.deploy(false, true));
+  const view = configuration.get('view') ?? (fighting || ['city', 'region', 'at', 'spot', 'run', 'light', 'clock', 'date', 'operation'].some(key => configuration.has(key)) ? '3d' : null);
+  // 작전 주소는 지도를 열지 않고 첫 화면으로 보낸다. 투입은 거기서 누른다.
+  if (chrome && !fighting && seoul && configuration.has('operation')) modes.leave('home');
   else if (board) map.choose('3d');
   else if (view === '2d') flatOpening = openFlat();
   else if (view === '3d') map.choose(view);

@@ -18,6 +18,7 @@ import { detailReach } from './detail-range.js';
 import { drawRatio } from './draw-ratio.js';
 import { shareFrame } from './frame-values.js';
 import { readBeforeCompile } from './material-mirror.js';
+import { closeStages, previewStages } from './stage-pick.js';
 import { makeFlyover, preparationQueue } from './flyover.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { measuringHooks } from './map/bench.js';
@@ -129,7 +130,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const coveredQueue = preparationQueue(flightLoading, next => setTimeout(next, 1));
     // 모드가 노는 동안에는 한 장을 오래 그린다고 준비를 더 하지 않는다. 느린 장이 더 느려진다. 나가는 동안은 멈춘 그림을 다시 그리지 않으므로(map/frames.js) 로딩만큼 일한다.
     const prepare = work => (guest?.starting && gate.veiled ? coveredQueue : guest?.starting || guest?.calm || guest?.leaving || flight.waiting ? loadingQueue : guest?.now && !guest.readying ? playingQueue : exploringQueue)(work);
-    const boards = billboards({ renderer, world, tiles, view, signal, lifetime, prepare });
+    const boards = billboards({ renderer, world, tiles, signal, lifetime, prepare });
     const seen = { get flying() { return flight.now ?? hover.now; }, get descent() { return flight.descentLight; }, get session() { return guest?.now; }, cameras, places, boards };
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);
     const warm = flightTileWarmer({ renderer, world, ground, prepare, signal, gate, mode: riding });
@@ -164,7 +165,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       world.update(0, opened.camera, reduced, opened.target, false, opened.view);
     }
     await beyond;
-    await firstPicture(renderer, world, flyover?.camera ?? opened?.camera ?? cameras.camera);
+    const { camera: first } = flyover ?? opened ?? cameras;
+    await firstPicture(renderer, world, first, undefined, work => previewStages(first, { battle: Boolean(opened), touch, alone: !tiles }, work));
     if (opened) await guest.ready();
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
@@ -201,7 +203,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       if (retry) stage.dispatchEvent(new CustomEvent('lq:frame-stalled', { detail: { retry, error } }));
     }));
     lifetime.defer(warm.dispose);
-    const entry = flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, light, resize, mode: riding });
+    const entry = flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, boards, light, resize, mode: riding });
     return {
       /** 지도에 얹은 모드가 내준 함수. 얹지 않은 지도에는 없다. */
       mode: guest?.page,
@@ -217,7 +219,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         else frames.redraw();
         return renderer.domElement;
       },
-      suspend(on) { gate.suspend(on); gate.mark(); },
+      /** 숨기는 지도는 보던 카메라의 가림과 단계의 이력을 놓는다. */
+      suspend(on) { if (on) closeStages(world.scene, { touch }); gate.suspend(on); gate.mark(); },
       get flyingOver() { return Boolean(flight.now); },
       prepareFlightEntry: entry.prepare, leaveFlight: entry.leave, enterFlight: entry.enter, startFlight: flight.start, resumeFlight: flight.resume,
       tiled: Boolean(tiles),

@@ -14,7 +14,8 @@ import { flightSpare } from './world-real/tile-stream.js';
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const later = () => new Promise(done => setImmediate(done));
 const none = () => {};
-globalThis.document = { hidden: false, querySelector: () => null };
+const control = { setAttribute: none, removeAttribute: none, style: { getPropertyValue: () => '', setProperty: none } };
+globalThis.document = { hidden: false, querySelector: selector => selector === '[data-entry=battle]' ? control : null };
 globalThis.location = { pathname: '/game-map/index.html', search: '' };
 globalThis.dispatchEvent = () => true;
 /** 작전 화면(operation.js)만 대역으로 바꾼다. 여닫는 차례는 작전 화면을 부르는 plan.js 의 것이다. */
@@ -77,17 +78,17 @@ async function plan(during, intro, calls = []) {
   const mode = { battleReady: true, clearOperationPreview: () => calls.push('미리보기 지움'),
     openArmory: (at, cover, signal) => new Promise(done => signal.addEventListener('abort', () => { calls.push('무장고 닫힘'); setTimeout(() => { calls.push('무장고 정리'); done(); }, 5); })) };
   const renderer = { tiled: true, mode, looking: () => undefined };
-  const map = { renderer, choose: async view => calls.push(view + '로 연 주소'), signal: life.signal, views: () => [{ renderer }], coords: point => point, setAside: () => { calls.push('2D로'); return '2D 지도'; } };
+  const map = { renderer, choose: async view => calls.push(view + '로 연 주소'), signal: life.signal, views: () => [{ renderer }], coords: point => point, rollback: none, setAside: () => { calls.push('2D로'); return '2D 지도'; } };
   const screen = operationPlan({ city: {}, base: '', files: { index: async () => ({}) }, guard: { run: work => work() } });
   // 투입은 고른 작전의 자리를 묻는 데서 시작한다. 거기서 멈춰 차례만 본다.
   const spy = Object.create(screen, { placeOf: { value: () => { calls.push('투입'); throw new Error('여기까지'); } } });
   const said = console.error; console.error = none;
   globalThis.fetch = async () => ({});
   try {
-    modes = modeChanger({ battle: false, map, plan: spy, field: { guard: {}, broke: none, over: none }, fade: none, day: {}, host: {}, cover: () => ({ close: none }), address: none, intro,
-      button: { setAttribute: none, removeAttribute: none, style: { getPropertyValue: () => '', setProperty: none } },
+    const boot = { onScreen: true, loading: false, descending: none, failed: none, leave: none };
+    modes = modeChanger({ battle: false, boot, map, plan: spy, field: { guard: {}, broke: none, over: none }, fade: none, day: {}, host: {}, cover: () => ({ close: none }), address: none, intro,
       page: { leaving: none, prefetch: none, say: none, controls: none, aside: view => calls.push('화면은 ' + view) } });
-    await modes.deploy();
+    await modes.accept('battle');
     await later();
   } finally { console.error = said; }
   return calls;
@@ -110,9 +111,9 @@ test('작전 화면이 떠 있는 동안에만 뒤의 지도를 가리고, 무�
   assert.deepEqual(hides, [true, false]);
 });
 
-test('뒤로 가면 무장고를 닫고 정리한 뒤에 주소를 따른다', async () => {
+test('첫 화면의 작전 화면에서 뒤로 가면 무장고를 닫고 정리하며, 지도 주소가 나와도 탐색을 열지 않는다', async () => {
   assert.deepEqual(await plan(async ({ armory }, visits) => { armory([0, 0]); await later(); visits.visit(new URLSearchParams('view=2d')); }),
-    ['무장고 닫힘', '무장고 정리', '미리보기 지움', '2D로', '화면은 2D 지도', '2d로 연 주소']);
+    ['무장고 닫힘', '무장고 정리', '미리보기 지움', '2D로', '화면은 2D 지도']);
 });
 
 test('투입은 무장고를 정리한 뒤에 한다', async () => {
@@ -127,7 +128,7 @@ test('출격하기를 누르면 오프닝이 덮고, 투입하지 못하면 바�
   await plan(async ({ launch }) => { launch(); return chosen; }, intro);
   assert.deepEqual(log.splice(0), ['깨움', '시작', '걷음'], '투입하지 못했다');
   await plan(async ({ launch }, visits) => { launch(); visits.visit(new URLSearchParams('view=2d')); return chosen; }, intro, log);
-  assert.deepEqual(log.splice(0), ['깨움', '시작', '미리보기 지움', '2D로', '화면은 2D 지도', '2d로 연 주소', '걷음'], '뒤로 갔다. 투입하지 않고 그 화면을 연 뒤에 걷는다');
+  assert.deepEqual(log.splice(0), ['깨움', '시작', '미리보기 지움', '2D로', '화면은 2D 지도', '걷음'], '뒤로 갔다. 투입하지 않고 첫 화면에 머문 뒤에 걷는다');
   await plan(async () => undefined, intro);
   assert.deepEqual(log, ['깨움'], '고르지 않고 닫았다');
 });
@@ -170,15 +171,16 @@ test('첫 화면 없이 연 페이지에서 첫 화면까지 뒤로 가면 페�
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const kept = globalThis.location;
   t.after(() => { globalThis.location = kept; });
-  const go = async (path, query) => {
+  const go = async (path, query, battle = false) => {
     const calls = [];
     globalThis.location = { pathname: path, search: '', reload: () => calls.push('새로 엶'), replace: () => calls.push('새로 엶') };
     globalThis.window = { location: globalThis.location };
-    const { visits } = modeChanger({ battle: false, map: { choose: async view => calls.push(view) }, plan: {}, field: { drop: () => calls.push('전투 자리 지움') }, page: { leaving: () => calls.push('코스 끝냄') } });
+    const { visits } = modeChanger({ battle, map: { choose: async view => calls.push(view) }, plan: {}, field: { drop: () => calls.push('전투 자리 지움') }, page: { leaving: () => calls.push('코스 끝냄') } });
     await visits.visit(new URLSearchParams(query));
     return calls;
   };
-  assert.deepEqual(await go('/', ''), ['전투 자리 지움', '새로 엶']);
+  assert.deepEqual(await go('/', ''), ['새로 엶'], '둘러보기에서 나오면 저장한 전투 자리를 남긴다');
+  assert.deepEqual(await go('/', '', true), ['전투 자리 지움', '새로 엶']);
   assert.deepEqual(await go('/', 'city=seoul&view=2d'), ['코스 끝냄', '2d']);
 });
 

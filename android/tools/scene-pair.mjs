@@ -3,12 +3,14 @@
 // node android/tools/scene-pair.mjs <기록 폴더> <이름> pair <운영판=주소> <새판=주소> [--order=abba] [--seconds=12]
 // node android/tools/scene-pair.mjs <기록 폴더> <이름> profile <이름=주소> [--scene='부순 뒤 탑뷰 주포 계속']
 // node android/tools/scene-pair.mjs <기록 폴더> <이름> palette <이름=주소>
+// 첫 화면의 단추로 들어간다. --before=이름,… 에는 첫 화면의 문이 없던 옛 판만 적고, 그 판은 전투 주소로 연다.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { enterBattle } from './enter.mjs';
 import { findPage, openTab, quietly, running, sleep, warm, warmth } from './phone.mjs';
 
 const args = process.argv.slice(2), option = (name, plain) => args.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3) ?? plain, [folder, label, what, ...sides] = args.filter(a => !a.startsWith('--')), pairs = sides.map(s => s.split('='));
-const seconds = Number(option('seconds', 12)), skin = Number(option('skin', 40)), scene = readFileSync(new URL('../../verification/all-in-one/device-scene.js', import.meta.url), 'utf8'), errors = [], origins = pairs.map(([, origin]) => origin); mkdirSync(folder, { recursive: true });
+const older = option('before', '').split(','), seconds = Number(option('seconds', 12)), skin = Number(option('skin', 40)), scene = readFileSync(new URL('../../verification/all-in-one/device-scene.js', import.meta.url), 'utf8'), errors = [], origins = pairs.map(([, origin]) => origin); mkdirSync(folder, { recursive: true });
 const tab = await openTab(origins, (method, params) => { if (method === 'Runtime.exceptionThrown') errors.push(String(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text).slice(0, 300)); });
 /** 시험용 탭을 빈 답에 세워 두고, 화면을 켠 채 식힌다. */
 async function rest() {
@@ -28,8 +30,10 @@ function timer() {
 }
 /** 판 하나를 연다. `run`이면 장면을 끝까지 돌며 말을 받아 적고, 구간이 바뀔 때마다 온도와 돈 코어를 적는다. */
 async function open(origin, given, gpu) {
-  await rest(); await tab.before(`(${quietly})();${gpu ? `(${timer})();` : ''}window.lqRun=${JSON.stringify(given)};${scene};window.lqSaid=[];addEventListener('DOMContentLoaded',()=>window.lqPair.run(window.lqRun,told=>{window.lqTold=told},name=>window.lqSaid.push(name)));`);
-  await tab.clear(origin); await tab.send('Page.navigate', { url: `${origin}/game-map/index.html?city=seoul&view=3d&battle=1&light=day&debug&region=yongsan&at=37.566344,126.990997&clock=14:00&seed=2` });
+  await rest();
+  const opened = await enterBattle(tab, origin, { before: `(${quietly})();${gpu ? `(${timer})();` : ''}window.lqRun=${JSON.stringify(given)};${scene};window.lqSaid=[]`, old: older.includes(pairs.find(each => each[1] === origin)[0]) });
+  console.log('들어감', JSON.stringify(opened));
+  await tab.read('void window.lqPair.run(window.lqRun, told => { window.lqTold = told; }, name => window.lqSaid.push(name))');
 }
 async function finish(device, hear = () => {}, limit = 330) {
   let heard = 0; const began = Date.now(), note = () => device.push({ at: (Date.now() - began) / 1000, heat: `${warmth().skin}도`, ...warmth(), ...running() });

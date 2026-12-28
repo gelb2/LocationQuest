@@ -190,9 +190,12 @@ const shown = dialog => dialog.all().filter(node => node.type === 'button' && !n
 
 test('멈춤 화면의 나가기는 결산에 무슨 일이 생기는지 한 줄과 닫기·고른 단추만 두고, 닫기는 전투와 세던 값을 그대로 둔다', () => {
   const game = battle(), { debrief, dialog, halts, leaves, parent } = panel({ returning: true });
-  debrief.abort('explore');
+  debrief.abort('home');
   assert.ok(!dialog.open, '전투를 켜기 전에는 판이 없다');
   debrief.start({ fresh: true });
+  assert.deepEqual(Object.keys(exits), ['resortie', 'home']);
+  debrief.abort('explore');
+  assert.ok(!dialog.open && !halts.length, '전투에서 탐색으로 바로 나가는 길은 없다');
   game.kill(2, 'heavy');
   for (const [exit, { name, tells }] of Object.entries(exits)) {
     debrief.abort(exit);
@@ -221,15 +224,15 @@ test('고른 단추를 누르면 준비하는 동안 판이 남고, 화면이 �
   battle();
   const { debrief, dialog, halts, leaves } = panel(), missed = '탐색 지도를 열지 못했습니다. 다시 누르세요.';
   debrief.start({ fresh: true });
-  debrief.abort('explore');
-  const go = button(dialog, '자유모드로 둘러보기');
-  press(dialog, '자유모드로 둘러보기'); press(dialog, '자유모드로 둘러보기'); press(dialog, '닫기');
+  debrief.abort('home');
+  const go = button(dialog, '메인화면으로 나가기');
+  press(dialog, '메인화면으로 나가기'); press(dialog, '메인화면으로 나가기'); press(dialog, '닫기');
   dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
-  assert.deepEqual([leaves.length, leaves[0][0], leaves[0][1].control], [1, 'explore', go], '한 번만 나간다');
+  assert.deepEqual([leaves.length, leaves[0][0], leaves[0][1].control], [1, 'home', go], '한 번만 나간다');
   assert.ok(dialog.open && go.hasAttribute('aria-busy') && halts.at(-1) === true, '여는 동안 판과 멈춤이 남는다');
   leaves[0][1].failed(missed);
   assert.ok(dialog.open && !go.hasAttribute('aria-busy') && dialog.words().includes(missed));
-  press(dialog, '자유모드로 둘러보기');
+  press(dialog, '메인화면으로 나가기');
   leaves[1][1].over();
   assert.ok(!dialog.open);
   // 판이 닫힌 뒤에 실패하면 다시 띄운다.
@@ -251,16 +254,16 @@ test('나가기의 판이 뜨면 지도에 알리고, 닫히면 거둔다. 도�
   battle();
   const { debrief, dialog, soons, leaves } = panel();
   debrief.start({ fresh: true });
-  debrief.abort('explore');
-  assert.deepEqual(soons, ['explore']);
+  debrief.abort('home');
+  assert.deepEqual(soons, ['home']);
   press(dialog, '닫기');
-  assert.deepEqual(soons, ['explore', undefined]);
+  assert.deepEqual(soons, ['home', undefined]);
   lap();
   assert.equal(soons.length, 2);
-  debrief.abort('explore');
-  press(dialog, '자유모드로 둘러보기');
+  debrief.abort('home');
+  press(dialog, '메인화면으로 나가기');
   leaves[0][1].over();
-  assert.deepEqual(soons.slice(2), ['explore', undefined]);
+  assert.deepEqual(soons.slice(2), ['home', undefined]);
   debrief.dispose();
 });
 
@@ -291,8 +294,6 @@ test('다시 투입할 판이 떠 있거나 재출격을 여는 동안에만 다
   assert.equal(debrief.waiting, false, '다음 회차가 달리기 시작하면 놓는다');
   debrief.abort('home');
   assert.equal(debrief.waiting, true, '메인화면에서 다시 투입할 출발지를 미리 짓는다');
-  debrief.abort('explore');
-  assert.equal(debrief.waiting, false, '탐색으로 나갈 때는 다음 출발지를 짓지 않는다');
   debrief.abort('resortie');
   assert.equal(debrief.waiting, true);
   button(dialog, '닫기').dispatchEvent(new Event('click'));
@@ -319,8 +320,10 @@ test('회차가 없는 도시는 판 없이 바로 나가고, 진행은 누른 �
   const { debrief, dialog, leaves } = panel({ plans: null }), control = {};
   debrief.start({ fresh: true });
   debrief.abort('explore', control);
+  assert.deepEqual(leaves, []);
+  debrief.abort('home', control);
   assert.ok(!dialog.open);
-  assert.deepEqual(leaves, [['explore', { control }]]);
+  assert.deepEqual(leaves, [['home', { control }]]);
   debrief.dispose();
 });
 

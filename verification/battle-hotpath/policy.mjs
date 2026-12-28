@@ -201,6 +201,9 @@ export function classify(row) {
     return '위반';
   }
   if (['setItem','removeItem','deleteDatabase','store'].includes(op) || op === 'clear' && /Storage|indexedDB/.test(target)) {
+    // 다른 도시나 끊긴 지도를 새로 열 때 한 번만 쓴다. 탭의 진입 기록 외에는 저장하지 않는다.
+    if (file === 'shared/entry-pass' && target === 'page.sessionStorage' &&
+        (path === 'issue' && op === 'setItem' || path === 'take' && op === 'removeItem')) return '저장 경계';
     if (has(storage, file, path) && ['records','storage'].includes(target)) return '메모리 기록';
     return has(confirm, file, path) ? '저장 경계' : '위반';
   }

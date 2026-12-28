@@ -1,6 +1,6 @@
 // 정본: [명령 메뉴](../../../../design/BATTLE-CANON.md#명령-메뉴)
 // 명령 메뉴의 키: Tab 을 쥐거나 눌러 열고, 방향키로 고르고, Esc 로 멈추고, H 로 기록을 연다.
-import { typing } from '../../../../game-mode/src/input/typing.js';
+import { typing } from '../../shared/typing.js';
 
 const arrows = {
   ArrowUp: 'up', KeyW: 'up', ArrowRight: 'right', KeyD: 'right',

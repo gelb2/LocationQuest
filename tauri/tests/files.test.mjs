@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { sheetFiles } from '../../game-map/src/ads/art.js';
+import { advertisers } from '../../game-map/src/ads/catalog.js';
 import { service, title } from '../../scripts/app-name.mjs';
-import { answers, chosen, differences, place, sources, unnamed } from '../scripts/files.mjs';
+import { adFiles, answers, chosen, differences, place, sources, unnamed } from '../scripts/files.mjs';
 import { nameSite } from '../scripts/site.mjs';
 
 function project(t) {
@@ -23,16 +25,34 @@ test('광주 자료는 고르지 않고 치트판은 치트 빌드에서 읽는�
   const root = project(t);
   mkdirSync(join(root, '.local-data/tauri/site/game-map/tiles'), { recursive: true });
   writeFileSync(join(root, '.local-data/tauri/site/game-map/tiles/a.json'), 'gwangju');
-  for (const folder of ['site', 'site-validation']) {
-    const ads = join(root, '.local-data/tauri', folder, 'game-map/ads');
-    mkdirSync(ads, { recursive: true });
-    writeFileSync(join(ads, 'ad.png'), '광고');
-  }
   const files = chosen(root, false);
-  for (const cheat of [true, false]) assert.ok(![...chosen(root, cheat).keys()].some(name => name.includes('ads/')));
   assert.ok(files.has('game-map/cities/seoul/one.json') && files.has('game-mode/audio/one.json'));
   assert.ok(![...files.keys()].some(name => name.startsWith('game-map/tiles') || name.includes('cheat')));
   assert.match(chosen(root, true).get('game-map/index.html'), /site-validation/);
+});
+
+test('광고 파일은 코드가 부르는 것만 모두 넣고, 하나라도 없으면 멈춘다', t => {
+  const root = project(t), own = new URL('../../game-map/public/', import.meta.url);
+  assert.equal(new Set(adFiles).size, 2 + advertisers.length * 3);
+  // 저장소의 실제 파일과 이름이 같다. 광고 코드가 부르는 이름도 모두 들어 있다.
+  for (const name of adFiles) assert.ok(existsSync(new URL(name, own)), name);
+  for (const name of sheetFiles('')) assert.ok(adFiles.includes(name), name);
+  for (const source of ['sky.js', 'ground.js']) {
+    const asked = [...readFileSync(new URL('../src/ads/' + source, own), 'utf8').matchAll(/base \+ '(ads\/[^']+)'/g)].map(([, name]) => name);
+    assert.ok(asked.length && asked.every(name => adFiles.includes(name)), source);
+  }
+  for (const [cheat, folder] of [[false, 'site'], [true, 'site-validation']]) {
+    const ads = join(root, '.local-data/tauri', folder, 'game-map/ads');
+    for (const stray of ['ad.png', 'sass-watch.webp']) writeFileSync(join(ads, stray), '섞인 파일');
+    const inside = [...chosen(root, cheat).keys()].filter(name => name.startsWith('game-map/ads/'));
+    assert.deepEqual(inside.sort(), adFiles.map(name => 'game-map/' + name).sort());
+    for (const lost of ['sass-phone.webp', 'argos-tablet.webp', 'dusk-desktop.webp', 'sky-models.bin']) {
+      const text = readFileSync(join(ads, lost));
+      rmSync(join(ads, lost));
+      assert.throws(() => chosen(root, cheat), error => error.message.includes('game-map/ads/' + lost));
+      writeFileSync(join(ads, lost), text);
+    }
+  }
 });
 
 test('빌드에 없는 파일과 링크를 받지 않는다', t => {

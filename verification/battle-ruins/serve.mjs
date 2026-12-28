@@ -11,7 +11,7 @@ import { distPath } from './folders.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
-const battlePath = '/game-map/index.html?city=seoul&view=3d&battle=1&light=day';
+const homePath = '/game-map/home.html';
 
 /** 지도는 각 판에서, 소리는 게임 모드의 원본 폴더에서 읽는다. */
 function fileFor(url, built, mode) {
@@ -32,7 +32,8 @@ export async function serveSide(side, folder) {
     if (/^\/ready-[0-9]+$/.test(request.url)) {
       return response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end('<title>LocationQuest 잔해 시험</title>');
     }
-    if (request.url === '/') return response.writeHead(302, { Location: battlePath }).end();
+    // 주소에 적은 debug, seed, season 은 첫 화면까지 들고 간다.
+    if (/^\/(?:\?|$)/.test(request.url)) return response.writeHead(302, { Location: homePath + request.url.slice(1) }).end();
     // 로그인하지 않은 방문자의 답이다.
     if (request.url.startsWith('/api/me/')) return response.writeHead(200, { 'Content-Type': 'application/json' }).end('{"places":[]}');
     // 운영자가 고친 문구가 없을 때 쓰는 기본 문구다.

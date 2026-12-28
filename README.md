@@ -6,7 +6,7 @@
 
 브라우저에서 서울과 경기도 광주시의 3D 지도를 탐색한다. ARGOS 전투에서는 같은 지도에서 전차를 몬다. 두 모드 모두 설치와 로그인 없이 열린다.
 
-[서울 탐색](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d) · [경기도 광주시 탐색](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d) · [ARGOS 작전 선택](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [첫 화면](https://locationquest.rainmaker8492.workers.dev/)
+[게임 열기](https://locationquest.rainmaker8492.workers.dev/)
 
 <div align="center">
 
@@ -38,11 +38,9 @@
 
 ## 첫 화면
 
-[첫 화면](https://locationquest.rainmaker8492.workers.dev/)은 노을빛 서울을 내려다보는 3D 지도 위에 `서울 탐색`과 `ARGOS 투입`을 띄운다. 탐색을 고르면 카메라가 서울 상공에서 지도 가까이 내려간다. 투입을 고르면 첫 화면 위에 작전 지도가 열린다.
+개발판은 첫 화면에서 서울이나 경기도 광주시를 고른다. `둘러보기`는 일반모드의 지도를, `아르고스 투입`은 고른 도시의 전투를 연다. 다른 모드를 하려면 `메인화면으로 나가기`를 누르고 첫 화면에서 다시 고른다. 둘러보기의 2D·3D 지도 오른쪽 위와 전투의 멈춤 화면에 이 단추가 있다. 주소와 방문 기록만으로 전투를 시작하지 않는다. [첫 화면과 모드 진입](design/UI-CANON.md#첫-화면의-도시-고르기)
 
-<img src="records/screens-20261224/home.jpg" alt="노을빛 서울시청과 덕수궁 위에 서울 탐색과 ARGOS 투입이 놓인 첫 화면" width="860">
-
-`서울 탐색` 아래의 단추를 누르면 `경기도 광주시 탐색`으로 바뀐다. [첫 화면과 지도 전환](design/UI-CANON.md#화면-배치)
+<img src="records/screens-20261224/home.jpg" alt="2026년 12월 24일 운영판 첫 화면. 노을빛 서울시청과 덕수궁 위에 서울 탐색과 ARGOS 투입이 보인다" width="860">
 
 ## ARGOS 전투
 
@@ -64,11 +62,11 @@
 - **화면.** 작은 지도와 건카메라, 지금 지나는 법정동, 왼쪽 로그와 위쪽 무전, 전차 위 말풍선이 함께 나온다.
 - **언어.** 전투 문구는 한국어·영어·일본어·독일어로 바꿔 본다.
 
-[서울에서 작전 고르기](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [경기 광주 전투](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d&battle=1)
+개발판의 일반모드와 게임모드 모두 3D 지도에서 광고를 표시한다. 서울에는 전광판·광고판·버스·트럭·하늘 광고가 나오고, 경기 광주는 트럭과 하늘 광고를 쓴다. [지도 광고](SKY-ADS-CANON.md)
 
 ### 조작
 
-<https://locationquest.rainmaker8492.workers.dev> 에서 `ARGOS 투입`을 누른다. 설치와 로그인 없이 브라우저에서 열린다. 게임은 가로 화면으로 그린다.
+첫 화면에서 도시를 고르고 `아르고스 투입`을 누른다. 서울의 새 작전은 출발지와 경로를 고른 뒤 시작한다. 게임은 가로 화면으로 그린다.
 
 | 할 일 | 키보드 | 휴대폰·태블릿 |
 | --- | --- | --- |
@@ -103,7 +101,7 @@
 
 ### 결산 판
 
-작전 한 회차가 신림동 도착이나 작전 중단으로 끝나면 결산 판이 뜬다. 소요 시간, 주행 거리, 기종별 격파 수, 무너진 건물 수, 전략 타격을 쓴 횟수를 보인다. `재출격`으로 을지로3가에서 다시 시작하고 `무장고 이동`으로 무장고를 연다. 멈춤 화면의 `자유모드로 둘러보기`, `재출격`, `메인화면으로 나가기`로 전투를 끝낸다.
+서울 작전은 신림동에 닿거나 중단하면 소요 시간, 거리, 격파·파괴·타격 횟수를 보여 준다. `재출격`으로 을지로3가에서 다음 회차를 열고 `무장고 이동`으로 무장고를 연다. `메인화면으로 나가기`로 종료한 전투의 파괴 상태는 둘러보기에서 보이지 않는다.
 
 <img src="records/screens-20261224/debrief-ko.jpg" alt="시간, 거리, 격파 수를 보이는 결산 판" width="860">
 
@@ -266,8 +264,7 @@ npm ci
 npm run dev
 ```
 
-- 광주시 지도: `http://127.0.0.1:3000/game-map/index.html?city=gwangju&view=3d`
-- 서울시 지도: `http://127.0.0.1:3000/game-map/index.html?city=seoul&view=3d`
+[로컬 첫 화면](http://127.0.0.1:3000/)에서 도시와 모드를 고른다.
 
 개발용 [치트 검증판](design/BATTLE-CANON.md#치트-검증판)은 `npm run check:cheat`로 실행한다. 별도 사본과 임시 DB에서 탐색, 광주 전투, 서울 아르고스, 유닛 32종, 지도, 퀘스트와 사진 접수를 검사한다. 실행 기록과 화면은 `.local-data/validation/`에 남는다. [광주와 서울을 실행한 결과](records/CHEAT-20261221.md)
 

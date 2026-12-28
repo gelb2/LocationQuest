@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, relative } from 'node:path';
 import { appEdition } from '../scripts/edition.mjs';
 import { appFiles } from '../web/files.js';
-import { byAddress, turnCity, skyAdsEnabled, youtubeItems } from '../web/offline.js';
+import { byAddress, turnCity, youtubeItems } from '../web/offline.js';
 
 function fixture(t, debug) {
   const root = mkdtempSync(join(tmpdir(), 'lq-edition-'));
@@ -14,7 +14,7 @@ function fixture(t, debug) {
   const app = appEdition(root, debug);
   const map = join(root, 'game-map/src'), ui = join(root, 'game-mode/src/ui');
   const plan = join(map, 'battle/operation.js'), tracks = join(ui, 'music-tracks.json');
-  const sources = [join(map, 'ads/enabled.js'), join(map, 'boot-city.js'),
+  const sources = [join(map, 'boot-city.js'),
     join(ui, 'youtube-link.mjs'), join(map, 'shared/opening-words.js'),
     ...debug ? [] : [join(map, 'shared/storage.js'), join(map, 'battle/armory-storage.js'),
       join(map, 'battle/argos-run.js'), join(map, 'battle/operation-plan.js')], tracks];
@@ -67,7 +67,8 @@ test('앱에 들어가는 곡은 기기에서 읽는 음원뿐이고 치트판�
   assert.equal(app.resolveId('./scene.js', battle), undefined);
   assert.equal(byAddress, false);
   assert.deepEqual(youtubeItems(), []);
-  assert.equal(skyAdsEnabled({ id: 'seoul', ads: true }, new URLSearchParams('ads=1')), false);
+  // 광고를 여는 조건은 웹의 것을 그대로 쓴다.
+  for (const each of [app, cheat]) assert.equal(each.resolveId('../../ads/enabled.js', join(map, 'world-real/map/billboards.js')), undefined);
 });
 
 test('광주 선택만 빼고 서울과 전투를 남긴다', () => {

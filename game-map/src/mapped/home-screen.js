@@ -58,7 +58,7 @@ export function homeScreen({ map, fade, day, prepareEntry }) {
     picture: () => document.getElementById('boot-poster').querySelector('img'),
     /** 첫 화면을 띄운다. `endBattle()` 은 전투 중이면 그 전투를 끝낸다. */
     async open(boot, endBattle) { if (!await rest(boot, endBattle)) await fly(boot, endBattle); },
-    /** 세워 둔 지도의 탐색으로 간다. 준비 없이 끝낸 전투에서 왔으면 탐색의 첫 그림을 준비한 뒤에 바꾼다. */
+    /** 세워 둔 지도의 탐색으로 간다. 준비 없이 끝낸 전투에서 왔으면 탐색의 첫 그림을 준비한 뒤에 바꾼다. 준비하지 못하면 투입하려고 덮은 것을 걷어, 첫 화면 뒤의 지도가 가려진 채 남지 않게 한다. */
     async lookAround(boot) {
       const { mode } = map.renderer, link = document.querySelector('[data-entry=explore]'), progress = readyLine(link);
       link.setAttribute('aria-busy', 'true');
@@ -66,6 +66,9 @@ export function homeScreen({ map, fade, day, prepareEntry }) {
         progress(.12);
         await mode.stageExplore(progress);
         await fade(this.picture, day.night, () => {}, () => { mode.rest(false); boot.leave(); held = undefined; }, false, true);
+      } catch (error) {
+        mode.hideMap?.(false);
+        throw error;
       } finally {
         progress(0);
         link.removeAttribute('aria-busy');

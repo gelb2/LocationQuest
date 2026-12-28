@@ -7,7 +7,7 @@ import { service } from '../../scripts/app-name.mjs';
 import { defaultsText } from '../../scripts/argos-copy-defaults.mjs';
 import { editsOf } from '../../src/shared/buildings/publish.mjs';
 import { outputs, tainted } from '../../verification/cheat/cheat-free.mjs';
-import { answers, chosen, place, unnamed } from './files.mjs';
+import { adFiles, answers, chosen, place, unnamed } from './files.mjs';
 import { site } from './site.mjs';
 import { versionOf } from './version.mjs';
 
@@ -43,8 +43,9 @@ export function stage({ web, source, cheat = false, built = false }) {
   const files = chosen(root, cheat), texts = answers({ copy: defaultsText(), edits: editsOf('seoul') }).set('source.json', JSON.stringify(source));
   const tracks = JSON.parse(readFileSync(join(root, 'game-mode/src/ui/music-tracks.json'), 'utf8')).filter(track => track.audio && !track.videoId);
   for (const { audio } of tracks) if (!files.has('game-mode/audio/ost/' + audio)) throw new Error('앱에 없는 곡 ' + audio);
-  if (!tracks.length || [...files.keys()].some(name => name.startsWith('game-map/ads/') || name.startsWith('ads/'))) throw new Error('앱의 곡과 광고 확인 필요');
-  console.log('  기기 곡 ' + tracks.length + '개, 광고 파일 0개');
+  if (!tracks.length) throw new Error('앱에 넣을 곡이 없습니다.');
+  // 빠진 광고 파일은 `chosen` 이 이름을 대고 멈춘다.
+  console.log(`  기기 곡 ${tracks.length}개, 광고 파일 ${adFiles.length}개`);
   place(files, texts, web);
   const marked = tainted(outputs(web));
   if (!cheat && marked.length) throw new Error('정식 앱에 치트 코드가 있습니다: ' + marked.join(', '));
