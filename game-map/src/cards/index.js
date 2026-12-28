@@ -84,7 +84,8 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
       const room = Math.ceil(cell * 1.6 / 8) * 8, scale = Math.min(cell / length, (room - 4) / 2 / reach), asked = every.filter(i => sourceOf(views, { spins }, i) === i);
       const film = await inLine(() => {
         if (closed) return;
-        if (studio?.room !== room) { studio?.close(); studio = openStudio(renderer, room); }
+        // 칸의 화소만 달라지면 필름만 바꾼다. 찍는 재질까지 놓으면 같은 셰이더를 다시 엮는다.
+        if (studio) studio.resize(room); else studio = openStudio(renderer, room);
         return studio.take({ meshes, burnt, centre, reach, views, asked, scale }, turn);
       });
       await film?.read;
