@@ -10,8 +10,10 @@ export function pictureGate() {
     get closed() { return closed; },
     /** 첫 화면의 메뉴만 지도를 덮었다. 로딩 막이나 작전 화면은 없다. */
     get behindMenu() { return covers.size === 1 && covers.has('home'); },
-    /** 가려진 지도가 서기를 기다린다. 첫 화면의 메뉴나 그 위의 작전 화면이 덮은 지도는 아무도 기다리지 않는다. */
-    get awaited() { return covers.has('home') ? covers.has('cover') || covers.has('sortie') : covers.size > 0; },
+    /** 작전 화면이 지도를 가린 채 출발지를 준비한다. 투입이 시작되면 오프닝의 작업 차례를 따른다. */
+    get behindOperation() { return covers.has('panel') && !covers.has('cover') && !covers.has('sortie'); },
+    /** 메뉴만 떠 있으면 평면도 작업자 하나가 일한다. 작전 화면이나 로딩 막이 덮으면 나눠 그린다. */
+    get awaited() { return this.veiled && !this.behindMenu; },
     mark() { stale = true; },
     drawn(again = false) { stale = again; },
     suspend(on) { suspended = on; },

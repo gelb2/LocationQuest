@@ -49,7 +49,7 @@ test('지도가 가려진 동안에는 두 작업자가 조각을 나눠 그리�
   await Promise.all(plans);
 });
 
-test('전투가 있는 지도는 첫 조각에서 작업자를 모두 띄우고, 메뉴로 돌아왔다 다시 투입해도 새로 띄우지 않는다', async t => {
+test('돌아온 메뉴 위에서 작전 화면을 열면 쉬던 작업자도 평면도를 나눠 그린다', async t => {
   const made = workers(t, 8), leave = retainTilePlanWorker(), help = planHelper(), gate = pictureGate(), veil = (on, by) => { gate.veil(on, by); help(gate.awaited); };
   t.after(() => { help(false); leave(); });
   const plans = [draw()];
@@ -57,14 +57,16 @@ test('전투가 있는 지도는 첫 조각에서 작업자를 모두 띄우고,
   plans.push(draw());
   veil(true, 'home');
   plans.push(draw(), draw());
+  assert.deepEqual(made.map(({ jobs }) => jobs.length), [4, 0, 0], '돌아온 메뉴에서는 하나로 잇는다');
   veil(true, 'panel');
-  plans.push(draw());
-  assert.deepEqual(made.map(({ jobs }) => jobs.length), [5, 0, 0], '돌아온 메뉴와 그 위의 작전 화면에서는 하나로 잇는다');
-  veil(false, 'panel');
+  plans.push(draw(), draw(), draw());
+  assert.deepEqual(made.map(({ jobs }) => jobs.length), [4, 2, 1], '출발지를 고르는 동안에는 나눠 그린다');
   veil(true, 'sortie');
-  plans.push(draw(), draw());
-  assert.deepEqual(made.map(({ jobs }) => jobs.length), [5, 1, 1], '투입하며 기다리는 동안에는 나눠 그린다');
+  veil(false, 'panel');
+  assert.equal(gate.awaited, true, '작전 화면을 걷어도 투입 준비는 이어진다');
   veil(false, 'sortie');
+  plans.push(draw());
+  assert.deepEqual(made.map(({ jobs }) => jobs.length), [5, 2, 1], '메뉴로 돌아오면 새 조각은 첫 작업자만 맡는다');
   finish(made);
   assert.deepEqual(made.map(({ emptied, closed }) => [emptied, closed]), [[undefined, undefined], [1, undefined], [1, undefined]]);
   assert.equal(made.length, 3);

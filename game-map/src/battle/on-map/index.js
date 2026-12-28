@@ -84,8 +84,12 @@ function controls({ renderer, world, gate, places, flight, hover, cameras, board
     },
     /** 지도를 다시 그릴 때 투입하지 못한 전투의 잔해가 남아 있으면 먼저 거둔다. */
     hideMap(on) {
-      try { if (!on) sweep(); }
-      finally { warmth.hide(on); }
+      try {
+        if (!on) {
+          starts.clear();
+          sweep();
+        }
+      } finally { warmth.hide(on); }
     },
     /** 작전 화면에서 고른 출발지. 비행하는 동안 그 자리와 전투를 먼저 만든다. */
     previewOperation: starts.preview,
@@ -110,8 +114,9 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
       const { world, prepare, light, flight, veil } = map, own = { renderer, tiles, lifetime, signal, stage, reduced };
       const spots = battleSpots(tiles, world.frame), step = news.telling(prepare), session = battleSession({ ...own, world, models, prepare: step, light, flight });
       const warmth = battleWarmth({ ...own, world, prepare, step, news, session, flight, warm: map.warm, veil });
-      const shared = { ...map, tiles, lifetime, signal, reduced, models, session, spots, warmth };
-      const starts = battleStarts(shared), staging = battleStage({ ...shared, starts }), armory = armoryOnMap(shared), back = returnToExplore(map, session, warmth.uploads);
+      const back = returnToExplore(map, session, warmth.uploads);
+      const shared = { ...map, tiles, lifetime, signal, reduced, models, session, spots, warmth, rebuilt: back.rebuilt };
+      const starts = battleStarts(shared), staging = battleStage({ ...shared, starts }), armory = armoryOnMap(shared);
       return {
         /** 지도 대신 그리는 장면. 카메라·시점·한 걸음·빛을 스스로 정한다. */
         get now() { return session.now; },

@@ -183,12 +183,20 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   armoryTab.onclick = async () => {
     if (armoryTab.disabled) return;
     wanted = false;
+    answers.landing.forget();
     armoryTab.disabled = true;
     // 무장고는 전투의 전차를 보이므로 작전 지도는 그동안 비켜 둔다.
     dialog.dataset.armory = '';
     try { await openArmory(answers.snapped ?? draft.origin.at); }
     catch (error) { console.error(error); }
-    finally { delete dialog.dataset.armory; armoryTab.disabled = false; }
+    finally {
+      delete dialog.dataset.armory;
+      armoryTab.disabled = false;
+      if (!signal.aborted && dialog.open) {
+        answers.again();
+        panel.draw();
+      }
+    }
   };
   find('[data-origin]').onclick = () => { draft.editOrigin(); draw(); };
   find('[data-clear]').onclick = () => { draft.clear(); compute(); };
@@ -242,6 +250,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       return new Promise(resolve => dialog.addEventListener('close', () => resolve(result), { once: true }));
     },
     dispose() {
+      answers.landing.forget();
       countdown.dispose();
       controller.abort();
       measure.disconnect();

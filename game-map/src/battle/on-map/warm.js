@@ -123,19 +123,23 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
     /** 지금 자리의 전투를 보이지 않는 곳에 한 번 그려, 투입한 첫 그림에서 셰이더와 GPU 자료를 기다리지 않게 한다. */
     async staged(onProgress, until) {
       const { prepared } = session, battle = fighting(prepared.camera);
+      // 선택을 바꾸거나 작전 화면을 닫으면 이미 예약한 작업도 몫을 시작하기 전에 멈춘다.
+      const schedule = work => prepare(() => { until?.throwIfAborted(); return work(); });
       await checkedPreparation(renderer, () => untilReady(async progress => {
         const next = () => { progress(); onProgress?.(); };
-        const tile = await world.prepareBattleView(prepared.camera, prepared.target, prepare, next, prepared.view.tank, until, covered);
+        const tile = await world.prepareBattleView(prepared.camera, prepared.target, schedule, next, prepared.view.tank, until, covered);
         until?.throwIfAborted();
         if (tile) await prepared.prepareMiniMap(tile);
+        until?.throwIfAborted();
         const output = world.film.warmTarget();
         try {
           // 공용 지도의 현재 화면에는 숨긴 채 전투 때 켜질 조명을 모은다.
-          await lit(() => world.warmBattleScene(prepared.camera, output, work => prepare(() => battle(work)), false, next));
+          await lit(() => world.warmBattleScene(prepared.camera, output, work => schedule(() => battle(work)), false, next));
+          until?.throwIfAborted();
           world.film.prepareBattle();
           await uploads(next);
           // 전투 시점의 그림 전체를 보이지 않는 곳에 한 번 그린다. 물체마다 삼각형 하나만 그려 보면 투입한 첫 그림에서 GPU를 기다린다.
-          await prepare(() => lit(() => battle(() => world.film.render(world.scene, prepared.camera, 0, prepared.target, output))));
+          await schedule(() => lit(() => battle(() => world.film.render(world.scene, prepared.camera, 0, prepared.target, output))));
           await uploads(next);
         } finally { output.dispose(); }
       }, signal));
