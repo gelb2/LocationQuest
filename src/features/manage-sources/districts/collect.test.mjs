@@ -109,6 +109,19 @@ test('살아 있는 실행이 있으면 시작하지 않고, 죽은 실행의 �
   assert.equal(store.get('SELECT outcome FROM attempts WHERE number = 1').outcome, 'lease_expired');
 });
 
+test('박동을 적을 때 자료 파일이 잠겨 있으면 한 번 거르고 끝까지 받는다. 주인이 바뀌면 멈춘다', async t => {
+  const locked = Object.assign(new Error('database is locked'), { errcode: 5 });
+  for (const [beats, status] of [[[locked, true], 'succeeded'], [[false], undefined]]) {
+    t.mock.timers.enable({ apis: ['setInterval'] });
+    const web = fakeSite(), { store } = web, said = []; web.list(post(1, '겨울 정원 전시'));
+    web.pages[view(1)] = () => { for (const _ of beats) t.mock.timers.tick(15_000); return detail('겨울 정원 전시', '2026.12.20 ~ 2027.03.10'); };
+    const left = beats.slice(), { beat } = store; store.beat = (...own) => { const next = left.shift(); if (next instanceof Error) throw next; return next ?? beat(...own); };
+    if (status) assert.equal((await web.day('2026-12-26', { tell: line => said.push(line) })).run.status, status); else await assert.rejects(web.day('2026-12-26'), /이어받음/u);
+    assert.deepEqual([left.length, said.filter(line => line.includes('잠겨')).length], [0, status ? 1 : 0]);
+    t.mock.timers.reset();
+  }
+});
+
 test('안 돎과 안 끝남과 실패를 나눈다', () => {
   const now = at('2026-12-27', 7), due = lastDue(now, { hour: 3 }), good = { day: '2026-12-27', status: 'succeeded', completed_at: 'x', error_count: 0, completed_sources: 3, expected_sources: 3 };
   assert.equal(new Date(due).toISOString(), '2026-12-26T18:00:00.000Z');
