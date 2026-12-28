@@ -90,8 +90,9 @@ function kindsOf(battle, touch, reach) {
   const fight = battle ? {} : { absent: true }, block = battle ? { absent: true } : {};
   return {
     enemy: { ...unit, label: '적', ...fight },
-    // 떨어져 나간 포탑도 잔해와 한 묶음으로 그린다(battle/unit-draw.js).
-    wreck: { ...unit, label: '잔해와 떨어진 포탑', ...fight },
+    // 떨어져 나간 포탑도 잔해와 한 묶음으로 그린다(battle/unit-draw.js). 움직이지 않는 잔해는 산 적보다 일찍 바꾼다.
+    // 임포스터로 머무는 끝은 문턱의 107.5%인 100화소다. 77화소 칸의 그림이 1.3배까지만 늘어난다.
+    wreck: { ...unit, lod: { px: [700, 280] }, impostor: { px: 93 }, label: '잔해와 떨어진 포탑', ...fight },
     escort: { ...unit, label: '호위전차', ...fight },
     container: { ...unit, label: '강하 컨테이너', ...fight },
     missile: { ...unit, label: '순항 미사일 몸체', unit: '하나', ...fight },
