@@ -77,6 +77,17 @@ export const view = {
     if (dx * dx + dy * dy + dz * dz > end * end) return false;
     return crosses(planes, minX, minY, minZ, maxX, maxY, maxZ) && (!inside || inside(planes, owner)) && !coveredByBuildings(owner, minX, minY, minZ, maxX, maxY, maxZ, speed);
   },
+  /** `boxes` 의 `at` 번째 값부터 적힌 네모가 본 화면의 여섯 면에 드는 정도. 밖이면 0, 걸치면 1, 다 들면 2 다. 거리 끝과 가림은 보지 않는다. 고르지 않는 화면에서는 늘 2 다. */
+  frames(boxes, at) {
+    let inside = 2;
+    if (!owner || everything) return inside;
+    for (let i = 0; i < 24; i += 4) {
+      const x = planes[i], y = planes[i + 1], z = planes[i + 2], right = x > 0 ? 3 : 0, top = y > 0 ? 3 : 0, front = z > 0 ? 3 : 0;
+      if (x * boxes[at + right] + y * boxes[at + 1 + top] + z * boxes[at + 2 + front] + planes[i + 3] < 0) return 0;
+      if (x * boxes[at + 3 - right] + y * boxes[at + 4 - top] + z * boxes[at + 5 - front] + planes[i + 3] < 0) inside = 1;
+    }
+    return inside;
+  },
   /** `from` 으로 그리는 그림에 네모가 드는가. 본 화면이면 거리 끝과 가림까지 본다. */
   drawn(from, minX, minY, minZ, maxX, maxY, maxZ, end, speed, inside) {
     if (everything) return true;
