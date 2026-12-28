@@ -5,6 +5,7 @@ import { mapShelf } from '../mapped/map-shelf.js';
 import { tileFrame } from '../mapped/tile-index.js';
 import { cityPainter } from './city-painter.js';
 import { joinedReader } from './city-tiles.js';
+import { landmarks } from './landmarks.js';
 import { pixelRoutes } from './routes.js';
 import { drawTile } from './tile.js';
 import { pixelWorld } from './world.js';
@@ -34,9 +35,9 @@ function buildingSettings({ base, index, id }, shelf) {
 let turn = 0;
 /** 이은 도시들의 땅 조각을 받아 그릴 준비를 한다. 도시가 늦게 이어지면 새 목록으로 다시 부른다. 앞의 화가가 늦게 보내는 것은 버린다. */
 function openCities({ cities, region, keep }) {
-  const mine = ++turn, { index, ownerOf } = joinCities(cities), frame = tileFrame(index, region), shelf = mapShelf(), fetcher = (url, options) => fetchAgain(url, { ...options, fetcher: shelf.fetch });
-  const read = joinedReader({ cities, frame, ownerOf }, city => ({ fetcher, records, settings: buildingSettings(city, shelf), forget: shelf.forget }));
-  return cityPainter({ index, frame, keep, read }, (message, buffers = []) => { if (mine === turn) postMessage(message, buffers); });
+  const mine = ++turn, { index, ownerOf, holdersOf } = joinCities(cities), frame = tileFrame(index, region), shelf = mapShelf(), fetcher = (url, options) => fetchAgain(url, { ...options, fetcher: shelf.fetch });
+  const read = joinedReader({ cities, frame, ownerOf, holdersOf }, city => ({ fetcher, records, settings: buildingSettings(city, shelf), forget: shelf.forget, landmarks }));
+  return cityPainter({ index, frame, keep, read, ownerOf },(message, buffers = []) => { if (mine === turn) postMessage(message, buffers); });
 }
 
 addEventListener('message', ({ data: { scene, city, tile, key, near, leave, routes, record, found, failed } }) => {

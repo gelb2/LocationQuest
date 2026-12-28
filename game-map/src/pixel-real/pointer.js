@@ -1,6 +1,9 @@
 const step = 1.3;
+/** 3D 지도의 핀(world-real/markers.js)과 같은 누름이다. 누른 자리에서 8px, 0.6초 안에 떼면 고른다. */
+const tapSlop = 8, tapTime = 600;
 
 /** Drags with one finger, picks with a tap, and zooms by whole steps with two fingers or the wheel.
+ * A drag starts past the slop of a tap and then takes the whole way from where the finger landed.
  * `zoom` is told where: the cursor, or the middle of the two fingers. */
 export function pixelPointer(canvas, pan, pick, zoom = () => {}) {
   const fingers = new Map(), controller = new AbortController();
@@ -10,7 +13,7 @@ export function pixelPointer(canvas, pan, pick, zoom = () => {}) {
   on('pointerdown', event => {
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     canvas.setPointerCapture(event.pointerId);
-    drag = fingers.size === 1 ? { id: event.pointerId, x: event.clientX, y: event.clientY, travel: 0 } : null;
+    drag = fingers.size === 1 ? { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, main: !event.button, at: performance.now() } : null;
     if (fingers.size === 2) spread = gap();
   });
   on('pointermove', event => {
@@ -26,15 +29,14 @@ export function pixelPointer(canvas, pan, pick, zoom = () => {}) {
     }
     if (drag?.id !== event.pointerId) return;
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-    drag.x = event.clientX;
-    drag.y = event.clientY;
-    drag.travel += Math.hypot(dx, dy);
-    if (drag.travel >= 4) pan(dx, dy);
+    if (!drag.moved && Math.hypot(dx, dy) <= tapSlop) return;
+    Object.assign(drag, { x: event.clientX, y: event.clientY, moved: true });
+    pan(dx, dy);
   });
   on('pointerup', event => {
     fingers.delete(event.pointerId);
     if (drag?.id !== event.pointerId) return;
-    if (drag.travel < 4) pick(event.clientX, event.clientY);
+    if (!drag.moved && drag.main && performance.now() - drag.at <= tapTime) pick(event.clientX, event.clientY);
     drag = null;
   });
   on('pointercancel', event => { fingers.delete(event.pointerId); drag = null; });

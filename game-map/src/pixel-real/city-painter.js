@@ -6,7 +6,7 @@ import { drawTile } from './tile.js';
 
 /** 도시 전체의 그림을 그리는 작업 스레드의 일. `read(id, signal)` 이 땅 조각을 가져오고 `send` 가 페이지로 보낸다.
  * 그림 한 장이 읽는 땅 조각이 모자라면 받아서 다시 그린다. 모자란 채로 그린 그림은 보내지 않는다. */
-export function cityPainter({ index, frame, keep, read }, send) {
+export function cityPainter({ index, frame, keep, read, ownerOf }, send) {
   const tiles = cityTiles({ read, keep, opened: (id, { elevation }) => send({ opened: id, elevation }), closed: id => send({ closed: id }) });
   let drawing;
 
@@ -14,7 +14,7 @@ export function cityPainter({ index, frame, keep, read }, send) {
     const { signal } = drawing = Object.assign(new AbortController(), { key });
     try {
       for (;;) {
-        const world = cityWorld(index, frame, tiles.loaded);
+        const world = cityWorld(index, frame, tiles.loaded, ownerOf);
         let drawn;
         try { drawn = drawTile(world, tile); } catch (error) {
           if (!(error instanceof MissingTiles)) throw error;

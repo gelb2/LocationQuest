@@ -1,25 +1,39 @@
 // 정본: [땅 조각](../../../design/TERRAIN-DATA-CANON.md#땅-조각)
 import { mapBuffers } from '../mapped/buffer-pool.js';
+import { humpBoundary } from '../mapped/contract.js';
 import { readJson } from '../mapped/load-scene.js';
 import { loadTile, tileNames } from '../mapped/load-tiles.js';
+import { mergeLayers } from '../mapped/tile-merge.js';
 import { cityTile } from './city-world.js';
 
 /** 받지 못한 조각을 미리 받기에서 다시 부르기까지의 시간(ms). */
 const rest = 8000;
 
-/** 조각 하나를 받아 해시를 확인하고 그릴 수 있게 만드는 함수. `records(id)` 는 고가와 다리의 기록, `settings(id)` 는 건물 설정이다.
- * 받지 못한 조각은 `forget(id)` 로 저장분을 버려 다음에 서버에서 새로 받는다. */
-export function cityReader({ base, index, frame, seoul = false, fetcher, records = async () => ({}), settings = async () => undefined, forget = async () => {} }) {
+/** 조각 하나의 층들을 받아 해시를 확인하고 푸는 함수.
+ * 서울의 방지턱은 외곽 대신 가운데, 방향, 길이와 폭으로 적혀 있다(tools/factory/layers/records.py). 구역 자료와 같은 함수로 외곽을 만든다. */
+function layerReader({ base, index, fetcher }) {
   const names = tileNames(base, index, { fetcher });
+  return async function layers(id, signal) {
+    const { bytes } = await names(id, entry => loadTile(base, { tiles: { [id]: entry } }, id, { fetcher, signal }));
+    const made = Object.fromEntries(Object.entries(bytes).map(([name, layer]) => { const read = readJson(layer); mapBuffers.recycle(layer); return [name, read]; }));
+    made.street.data.humps = made.street.data.humps.map(humpBoundary);
+    return made;
+  };
+}
+
+/** 조각 하나를 받아 그릴 수 있게 만드는 함수. `records(id)` 는 고가와 다리의 기록, `settings(id)` 는 건물 설정이다.
+ * `beside(id)` 는 같은 자리의 자료를 가진 다른 도시들의 `{ city, read }` 이고, 그 도시에만 있는 물건을 더한다. 하나라도 받지 못하면 조각을 열지 않는다.
+ * 받지 못한 조각은 `forget(id)` 로 저장분을 버려 다음에 서버에서 새로 받는다. `landmarks` 는 명소의 모양을 그림으로 옮기는 묶음(landmarks.js)이다. */
+export function cityReader({ base, index, frame, seoul = false, fetcher, records = async () => ({}), settings = async () => undefined, forget = async () => {}, beside = () => [], landmarks }) {
+  const own = layerReader({ base, index, fetcher });
   return async function read(id, signal) {
     try {
-      const [{ bytes }, found, entries] = await Promise.all([
-        names(id, entry => loadTile(base, { tiles: { [id]: entry } }, id, { fetcher, signal })),
-        seoul ? records(id) : {}, seoul ? settings(id) : undefined,
+      const [layers, found, entries, ...others] = await Promise.all([
+        own(id, signal), seoul ? records(id) : {}, seoul ? settings(id) : undefined,
+        ...beside(id).map(async ({ city, read: layersOf }) => ({ city, layers: await layersOf(id, signal) })),
       ]);
       signal?.throwIfAborted();
-      const layers = Object.fromEntries(Object.entries(bytes).map(([name, layer]) => { const made = readJson(layer); mapBuffers.recycle(layer); return [name, made]; }));
-      return cityTile(index, frame, id, layers, { seoul, records: found, entries });
+      return cityTile(index, frame, id, others.reduce(mergeLayers, layers), { seoul, records: found, entries, landmarks });
     } catch (error) {
       if (!signal?.aborted) await forget(id);
       throw error;
@@ -27,9 +41,12 @@ export function cityReader({ base, index, frame, seoul = false, fetcher, records
   };
 }
 
-/** 이은 지도의 조각을 그 조각을 가진 도시의 목록과 주소로 읽는다. 번호가 같은 조각도 다른 도시의 자료로 읽지 않는다. `options(도시)` 는 `cityReader` 에 더 줄 값이다. */
-export function joinedReader({ cities, frame, ownerOf }, options) {
-  const readers = new Map(cities.map(city => [city.id, cityReader({ base: city.base, index: city.index, frame, seoul: city.id === 'seoul', ...options(city) })]));
+/** 이은 지도의 조각을 그 조각을 가진 도시의 목록과 주소로 읽는다. 두 도시가 함께 가진 자리는 두 자료를 합친다. `options(도시)` 는 `cityReader` 에 더 줄 값이다. */
+export function joinedReader({ cities, frame, ownerOf, holdersOf }, options) {
+  const given = new Map(cities.map(city => [city.id, { ...city, ...options(city) }]));
+  const layers = new Map([...given].map(([id, { base, index, fetcher }]) => [id, layerReader({ base, index, fetcher })]));
+  const beside = id => holdersOf(id).slice(1).map(city => ({ city, read: layers.get(city) }));
+  const readers = new Map([...given].map(([id, city]) => [id, cityReader({ ...city, frame, seoul: id === 'seoul', beside })]));
   return (id, signal) => readers.get(ownerOf(id))(id, signal);
 }
 

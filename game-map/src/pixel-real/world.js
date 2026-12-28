@@ -8,6 +8,7 @@ import { isRail } from '../mapped/rail-lines.js';
 import { shotsIn } from '../mapped/shots.js';
 import { sections } from '../mapped/viaducts.js';
 import { waterLevel } from '../mapped/water-level.js';
+import { gradedGround } from './grade.js';
 
 const pitch = 10, cell = 96;
 /** What lies on the ground, in the numbers the plan is painted with. `none` is land past the city that no data covers. */
@@ -91,8 +92,9 @@ const deckPieces = (strips, at) => strips.flatMap(strip => {
 });
 
 /** The scene prepared for drawing: heights on one grid and everything else found by its place.
- * A tile of the city is prepared with `shift`, where its middle lies, `margin`, the metres of ground read past its edge, and the levels of its rivers. */
-export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han } = {}) {
+ * A tile of the city is prepared with `shift`, where its middle lies, `margin`, the metres of ground read past its edge, the levels of its rivers
+ * and `grade`, the slopes in front of its bridges and tunnels (grade.js). */
+export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade } = {}) {
   const { roads, bikePaths, bridges } = data.mobility, street = data.street, { at: moved, all: move } = mover(shift);
   // One grid over everything the region records. Beyond it nothing is drawn.
   const reach = Math.ceil(Math.max(...data.manifest.bounds.map(Math.abs)) / pitch) * pitch + margin, side = reach * 2 / pitch + 1;
@@ -109,7 +111,7 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han } = {}
     const col = u | 0, row = v | 0, a = u - col, b = v - row, at = row * side + col;
     return (grid[at] * (1 - a) + grid[at + 1] * a) * (1 - b) + (grid[at + side] * (1 - a) + grid[at + side + 1] * a) * b;
   };
-  const ground = sample(heights), near = coverAt(data.elevation.cover);
+  const plain = sample(heights), ground = grade ? gradedGround(plain, grade, shift) : plain, near = coverAt(data.elevation.cover);
 
   const own = data.structures.buildings.map(item => ({ ...item, seed: hashId(item.id), style: styleOf(item), floors: item.floors || Math.max(1, Math.round(item.heightM / 3.1)) }));
   const unrecorded = roads.filter(road => !road.recorded && road.source === 'osm');
@@ -123,8 +125,17 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han } = {}
     const [x0, z0, x1, z1] = boxOf(item, 16).map(value => Math.max(0, Math.min(side - 1, Math.round((value + reach) / pitch))));
     for (let row = z0; row <= z1; row++) settled.fill(1, row * side + x0, row * side + x1 + 1);
   }
-  const buildings = shapes(town);
+  const buildings = shapes(town), marks = move(shotsIn(data.manifest).filter(({ kind }) => kind !== '버스정류장')), pictures = [];
   return {
+    /** Puts up the pictures of landmarks (solid-picture.js). The buildings in `ids` and the shots of the kinds in `kinds` are part of them: they keep their shadow and are not drawn again. */
+    stand(pages, { ids = new Set(), kinds = [] } = {}) {
+      pictures.push(...pages);
+      for (const item of town) if (ids.has(item.id)) item.solid = true;
+      for (const item of marks) if (kinds.includes(item.kind)) item.solid = true;
+      small.clear();
+    },
+    /** The pictures that touch a rectangle of the drawing, [west, top, east, bottom] in metres of the drawing. */
+    solids: ([west, top, east, bottom]) => pictures.filter(({ box }) => box[0] <= east && box[2] >= west && box[1] <= bottom && box[3] >= top),
     ground, slope: sample(slopes),
     settled: (x, z) => settled[Math.round((z - dz + reach) / pitch) * side + Math.round((x - dx + reach) / pitch)],
     cover: (x, z) => cover[near(x - dx, z - dz)] ?? land.grass,
@@ -153,7 +164,7 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han } = {}
     trees: points(move(data.vegetation.trees)),
     cars: points(move([...bays.filter(bay => bay.car), ...kerbsideCars(data, 3)])),
     bays: points(move(bays)),
-    spots: points(move(shotsIn(data.manifest).filter(({ kind }) => kind !== '버스정류장'))),
+    spots: points(marks),
     posts: points(move([...street.lamps.map(item => ({ ...item, kind: 'lamp' })), ...street.signals.map(item => ({ ...item, kind: item.role ?? 'signal' })), ...street.stops.map(item => ({ ...item, kind: 'stop' }))])),
   };
 }

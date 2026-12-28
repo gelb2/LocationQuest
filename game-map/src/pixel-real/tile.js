@@ -5,6 +5,7 @@ import { groundPaint } from './ground.js';
 import { tableFor } from './inks.js';
 import { castShade, layPlan, plant, strew } from './plan.js';
 import { rise } from './projection.js';
+import { drawSolid } from './solid-picture.js';
 import { drawTree } from './tree.js';
 import { land } from './world.js';
 
@@ -101,13 +102,14 @@ export function drawTile(world, { metres, dusk, ...frame }) {
   for (const item of world.bridges(near)) drawBridge(sheet, item);
   for (const item of world.decks(near)) drawDeck(sheet, item);
   for (const item of world.fences(near)) drawFence(sheet, item);
-  for (const item of plan.buildings) drawBuilding(sheet, item);
+  for (const item of plan.buildings) if (!item.solid) drawBuilding(sheet, item);
+  for (const page of world.solids([left * metres, top * metres, (left + width) * metres, (top + height) * metres], near)) drawSolid(sheet, page);
   for (const item of world.cars(near)) drawCar(sheet, item);
   for (const item of strew(plan, metres)) drawClutter(sheet, item);
   for (const item of posts) drawPost(sheet, item);
   for (const item of world.spots(near)) if (item.kind !== '타워') drawSpot(sheet, item);
   // A tower reaches into the tiles north of it: those look as far south as its height stands up.
-  for (const item of world.spots([near[0], near[1], near[2], near[3] + 240 * rise])) if (item.kind === '타워') drawSpot(sheet, item);
+  for (const item of world.spots([near[0], near[1], near[2], near[3] + 240 * rise])) if (item.kind === '타워' && !item.solid) drawSpot(sheet, item);
   for (const item of trees) drawTree(sheet, item);
 
   // A thing stands out from what lies behind and below it.

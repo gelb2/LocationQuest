@@ -10,10 +10,14 @@ import { loadTileIndex } from './mapped/load-tiles.js';
 import { following } from './mapped/opening/follow.js';
 import { mapOpening } from './mapped/opening/index.js';
 import { loadPlaces, pinsOf, regionPins, samePlace } from './mapped/region-pins.js';
+import { boxOf } from './mapped/area-index.js';
+import { groundSampler } from './mapped/spatial.js';
 import { tileFrame, tileName, tileOf } from './mapped/tile-index.js';
+import { mergeLayers } from './mapped/tile-merge.js';
 import { pixelCamera } from './pixel-real/camera.js';
 import { openCity } from './pixel-real/city-ground.js';
-import { joinedReader } from './pixel-real/city-tiles.js';
+import { cityReader, joinedReader } from './pixel-real/city-tiles.js';
+import { cityWorld } from './pixel-real/city-world.js';
 import { numberPixels, pinsBeside } from './pixel-real/markers.js';
 import { pixelPointer } from './pixel-real/pointer.js';
 import { rise, steps } from './pixel-real/projection.js';
@@ -49,16 +53,52 @@ test('격자가 다른 도시는 잇지 않는다', () => {
   assert.deepEqual(Object.keys(joinCities([{ id: 'gwangju', index: index(960) }, { id: 'seoul', index: index(480) }]).index.tiles), ['0_960']);
 });
 
-test('조각은 가진 도시의 주소에서만 받는다', async () => {
-  const cities = [gwangju, seoul], { index, ownerOf } = joinCities(cities), frame = tileFrame(index, 'gyeongan'), asked = [];
-  const read = joinedReader({ cities, frame, ownerOf }, () => ({ fetcher: url => { asked.push(url); return fileFetch(url); } }));
+test('조각은 가진 도시의 주소에서만 받고, 두 도시가 함께 가진 4_7은 두 주소에서 받는다', async () => {
+  const cities = [gwangju, seoul], { index, ownerOf, holdersOf } = joinCities(cities), frame = tileFrame(index, 'gyeongan'), asked = [];
+  assert.deepEqual([holdersOf('4_7'), holdersOf(frame.at(0, 0)), holdersOf('999_999')], [['seoul', 'gwangju'], ['gwangju'], []]);
+  const read = joinedReader({ cities, frame, ownerOf, holdersOf }, () => ({ fetcher: url => { asked.push(url); return fileFetch(url); } }));
   const shared = await read('4_7');
-  assert.ok(asked.length && asked.every(url => url.startsWith(bases.seoul)));
+  assert.ok(asked.some(url => url.startsWith(bases.seoul)) && asked.some(url => !url.startsWith(bases.seoul)));
   assert.equal(shared.data.manifest.recordedWalls, true);
   asked.length = 0;
   const own = await read(frame.at(0, 0));
   assert.ok(asked.length && asked.every(url => !url.startsWith(bases.seoul)));
   assert.equal(own.data.manifest.recordedWalls, false);
+});
+
+test('4_7에는 두 도시의 건물이 모두 있고, 더한 건물은 서울 땅에서 같은 높이에 선다', async () => {
+  const cities = [gwangju, seoul], { index, ownerOf, holdersOf } = joinCities(cities), frame = tileFrame(index, 'gyeongan');
+  const [both, east, west] = await Promise.all([joinedReader({ cities, frame, ownerOf, holdersOf }, () => ({ fetcher: fileFetch })), ...cities.map(city => cityReader({ ...city, frame, seoul: city.id === 'seoul', fetcher: fileFetch }))].map(read => read('4_7')));
+  const lists = [both, east, west].map(({ data }) => data.structures.buildings), [merged, own, held] = lists, ids = new Set(held.map(({ id }) => id)), added = merged.filter(({ id }) => !ids.has(id));
+  assert.equal(merged.length, held.length + added.length, '서울 건물은 하나도 빠지지 않는다');
+  assert.equal(new Set(merged.map(({ id }) => id)).size, merged.length);
+  const touching = (a, b) => { const [p, q] = [boxOf(a), boxOf(b)]; return p[0] <= q[2] && p[2] >= q[0] && p[1] <= q[3] && p[3] >= q[1]; };
+  for (const item of own) assert.ok(merged.some(other => touching(item, other)), item.id);
+  const grounds = [west, east].map(({ data }) => groundSampler(data.elevation)), before = new Map(own.map(item => [item.id, item]));
+  for (const item of added) {
+    const first = before.get(item.id.replace(/^gwangju\//, ''));
+    assert.ok(Math.abs(item.baseY - grounds[0](...item.point) - first.baseY + grounds[1](...item.point)) < 1e-6);
+  }
+});
+
+test('같은 물건은 한 번만 남고, 한쪽에만 있는 것과 번호만 같은 것은 더한다', () => {
+  const box = (id, x, z, more) => ({ id, point: [x + 5, z + 5], ring: [[x, z], [x + 10, z], [x + 10, z + 10], [x, z + 10], [x, z]], holes: [], ...more });
+  const layers = (height, buildings, trees, fences) => ({ elevation: { data: { origin: [-10, -10], pitch: 120, cols: 2, rows: 2, heights: Array(4).fill(height) } }, structures: { data: { buildings } }, vegetation: { data: { trees } }, street: { data: { fences } } });
+  const seoulOnes = layers(50, [box('a', 0, 0, { baseY: 50 })], [{ id: 't', point: [40, 40] }], [{ id: 'f', role: 'fence', path: [[0, 60], [50, 60]] }]);
+  const others = layers(47, [box('x', 1, 1, { baseY: 47 }), box('a', 60, 0, { baseY: 48, sourceId: 'a' }), box('y', 30, 0, { baseY: 47 })], [{ id: 'u', point: [41, 40] }, { id: 'v', point: [70, 40] }], [{ id: 'g', role: 'fence', path: [[1, 61], [49, 61]] }, { id: 'h', role: 'median', path: [[1, 61], [49, 61]] }]);
+  const made = mergeLayers(seoulOnes, { city: 'gwangju', layers: others });
+  assert.deepEqual(made.structures.data.buildings.map(({ id, baseY }) => [id, baseY]), [['a', 50], ['gwangju/a', 51], ['y', 50]]);
+  assert.deepEqual(made.vegetation.data.trees.map(({ id }) => id), ['t', 'v']);
+  assert.deepEqual(made.street.data.fences.map(({ id }) => id), ['f', 'h']);
+  assert.equal(made.elevation, seoulOnes.elevation);
+  assert.equal(seoulOnes.structures.data.buildings.length, 1, '받은 층은 고치지 않는다');
+});
+
+test('도시가 바뀌는 자리에서는 이웃 도시의 조각도 함께 읽는다', () => {
+  const index = { grid: { size: 960, west: 0, north: 960 }, tiles: { '0_0': {}, '1_0': {} }, regions: { here: [480, 480] } }, frame = tileFrame(index, 'here'), area = [380, 0, 400, 20];
+  const loaded = new Map([['0_0', { links: [], world: { buildings: () => ['서울'] } }], ['1_0', { links: [], world: { buildings: () => ['광주'] } }]]);
+  assert.deepEqual(cityWorld(index, frame, loaded).buildings(area), ['서울']);
+  assert.deepEqual(cityWorld(index, frame, loaded, id => id === '0_0' ? 'seoul' : 'gwangju').buildings(area), ['서울', '광주']);
 });
 
 /** 구역 하나의 자료. */

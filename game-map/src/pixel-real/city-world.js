@@ -4,8 +4,9 @@ import { boxOf } from '../mapped/area-index.js';
 import { withBridges } from '../mapped/bridge-grade.js';
 import { applyBuildingSettings } from '../mapped/building-settings.js';
 import { lanePavingOf, withLanePaving } from '../mapped/lane-paving.js';
-import { tileScene } from '../mapped/load-tiles.js';
+import { tileManifest, tileScene } from '../mapped/load-tiles.js';
 import { withRoadPaving } from '../mapped/road-paving.js';
+import { shotsIn } from '../mapped/shots.js';
 import { tileName, tileOf } from '../mapped/tile-index.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { withViaducts } from '../mapped/viaducts.js';
@@ -21,25 +22,44 @@ export class MissingTiles extends Error {
   }
 }
 
-/** 조각 하나를 그릴 수 있게 만든다. 서울은 3D의 작업 스레드(world-real/plan-worker.js)와 같은 차례로 고가, 터널, 다리, 포장과 건물 설정을 건다. */
-export function cityTile(index, frame, id, layers, { seoul = false, records = {}, entries } = {}) {
-  const data = tileScene(index, id, layers), shift = frame.middle(id), [dx, dz] = shift;
-  if (seoul) {
-    withViaducts(data, records.viaducts);
-    withTunnels(data, records.paving, records.tunnels);
-    withBridges(data, records.bridges);
-    withRoadPaving(data, records.roads);
-    withLanePaving(data, lanePavingOf(id));
-    applyBuildingSettings(data, entries);
-  }
+/** 조각의 자료에 서울의 기록을 3D의 작업 스레드(world-real/plan-worker.js)와 같은 차례로 건다: 고가, 터널, 다리, 포장, 남산 교정, 건물 설정. */
+function cityData(index, id, layers, { seoul, records, entries, landmarks }) {
+  const data = tileScene(index, id, layers);
+  if (!seoul) return data;
+  withViaducts(data, records.viaducts);
+  withTunnels(data, records.paving, records.tunnels);
+  withBridges(data, records.bridges);
+  withRoadPaving(data, records.roads);
+  withLanePaving(data, lanePavingOf(id));
+  landmarks?.prepare(data, index.grid);
+  applyBuildingSettings(data, entries);
+  return data;
+}
+
+/** 조각 하나를 그릴 수 있게 만든다. `landmarks`(landmarks.js)를 주면 3D와 같은 모형의 명소와, 다리와 터널 앞에서 오르내리는 땅을 함께 놓는다. */
+export function cityTile(index, frame, id, layers, { seoul = false, records = {}, entries, landmarks } = {}) {
+  const data = cityData(index, id, layers, { seoul, records, entries, landmarks }), shift = frame.middle(id), [dx, dz] = shift, land = landmarks?.ground(data);
   const river = (x, z) => frame.level(x + dx, z + dz) ?? data.elevation.waterY, han = seoul ? x => hanWaterY(frame.easting(x + dx)) : river;
   // 이웃 조각의 것이 이 조각으로 넘어온 자리. 모양은 주인 조각의 것만 그린다.
   const links = Object.values(data.edge ?? {}).flat().filter(item => item.ring && item.point).map(item => {
     const [west, north, east, south] = boxOf(item);
     return { box: [west + dx, north + dz, east + dx, south + dz], owner: frame.at(item.point[0] + dx, item.point[1] + dz) };
   });
-  const { origin, pitch, cols, rows, heights } = data.elevation;
-  return { id, data, shift, links, world: pixelWorld(data, { shift, margin: 10, river, han }), elevation: { origin: [origin[0] + dx, origin[1] + dz], pitch, cols, rows, heights: Float32Array.from(heights) } };
+  const { origin, pitch, cols, rows, heights } = data.elevation, world = pixelWorld(data, { shift, margin: 10, river, han, grade: land });
+  landmarks?.stand(world, data, { grid: index.grid, shift, seoul, land });
+  // 페이지가 핀과 길의 높이를 재는 격자에도 오르내린 땅을 적는다.
+  const seen = Float32Array.from(heights, (y, at) => y + (land?.lift(origin[0] + at % cols * pitch, origin[1] + Math.floor(at / cols) * pitch) ?? 0));
+  return { id, data, shift, links, world, elevation: { origin: [origin[0] + dx, origin[1] + dz], pitch, cols, rows, heights: seen } };
+}
+
+/** 제 조각 밖 560m에서도 보이는 모형. 탑은 높아서 북쪽 그림에 나오고, 케이블은 길게 뻗는다. */
+const farKinds = new Set(['타워', '잠실롯데', '케이블카']), reaches = new WeakMap();
+/** 조각의 모형이 제 조각 밖으로 뻗을 수 있는 거리(m). 한 번 센 조각은 다시 세지 않는다. */
+function reachOf(index, id) {
+  if (!reaches.has(index)) reaches.set(index, new Map());
+  const known = reaches.get(index);
+  if (!known.has(id)) known.set(id, shotsIn(tileManifest(index, id)).some(({ kind }) => farKinds.has(kind)) ? 560 : 150);
+  return known.get(id);
 }
 
 /** 도시 전체의 상자 [서, 북, 동, 남]. 지도를 끌 수 있는 끝이다. */
@@ -62,8 +82,11 @@ export function tilesInView(index, frame, { left, top, width, height, metres, le
   return squares(frame, [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad]).filter(id => Object.hasOwn(index.tiles, id)).sort((a, b) => away(a) - away(b)).slice(0, most);
 }
 
-/** 받아 둔 조각들을 `pixelWorld` 와 같은 모양으로 읽는다. 없는 조각을 읽으면 `MissingTiles` 를 던진다. 그림 한 장마다 새로 만든다. */
-export function cityWorld(index, frame, loaded) {
+const grown = ([west, north, east, south], by) => [west - by, north - by, east + by, south + by];
+
+/** 받아 둔 조각들을 `pixelWorld` 와 같은 모양으로 읽는다. 없는 조각을 읽으면 `MissingTiles` 를 던진다. 그림 한 장마다 새로 만든다.
+ * `ownerOf(조각)` 은 조각의 자료를 낸 도시다. 도시 하나만 열었으면 주지 않는다. */
+export function cityWorld(index, frame, loaded, ownerOf = () => undefined) {
   const used = new Set(), { half } = frame, exists = id => Object.hasOwn(index.tiles, id);
   function hold(ids) {
     const missing = ids.filter(id => !loaded.has(id));
@@ -89,9 +112,11 @@ export function cityWorld(index, frame, loaded) {
     }
     return best ? hold([best.id])[0].world.ground(best.px, best.pz) : 0;
   }
-  /** 상자에 닿는 조각과, 그 상자로 넘어온 이웃의 것을 가진 조각. */
+  /** 상자에 닿는 조각과, 그 상자로 넘어온 이웃의 것을 가진 조각.
+   * 조각의 넘어온 것 목록에는 같은 도시의 것만 있다. 도시가 바뀌는 자리에서는 120m 안의 다른 도시 조각도 읽는다. */
   function around(area) {
-    const ids = new Set(squares(frame, area).filter(exists));
+    const ids = new Set(squares(frame, area).filter(exists)), cities = new Set([...ids].map(ownerOf));
+    for (const id of squares(frame, grown(area, 120))) if (!ids.has(id) && exists(id) && cities.size && !(cities.size === 1 && cities.has(ownerOf(id)))) ids.add(id);
     for (const { links } of hold([...ids])) for (const { box, owner } of links) {
       if (!ids.has(owner) && exists(owner) && box[0] <= area[2] && box[2] >= area[0] && box[1] <= area[3] && box[3] >= area[1]) ids.add(owner);
     }
@@ -106,6 +131,14 @@ export function cityWorld(index, frame, loaded) {
     settled: (x, z) => cellAt(x, z).world?.settled(x, z) ?? 1,
     cover: (x, z) => cellAt(x, z).world?.cover(x, z) ?? land.none,
     plan: area => plan(area).sort((a, b) => a.rank - b.rank),
+    /** 명소의 그림. `view` 는 그림의 네모, `area` 는 그 그림에 보이는 땅이다. 모형이 제 조각 밖으로 뻗는 거리만큼 넓혀 찾는다. */
+    solids(view, area) {
+      const ids = squares(frame, grown(area, 560)).filter(exists).filter(id => {
+        const [x, z] = frame.middle(id), reach = half + reachOf(index, id);
+        return area[0] < x + reach && area[2] > x - reach && area[1] < z + reach && area[3] > z - reach;
+      });
+      return hold(ids).flatMap(({ world }) => world.solids(view));
+    },
     ...Object.fromEntries(['buildings', 'buildingsAt', 'bridges', 'decks', 'middles', 'rails', 'fences', 'trees', 'cars', 'bays', 'spots', 'posts'].map(kind => [kind, all(kind)])),
   };
 }

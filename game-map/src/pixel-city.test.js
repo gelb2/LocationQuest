@@ -100,6 +100,16 @@ test('서울 조각의 고가는 3D와 같은 기록의 자리에 선다', async
   assert.ok(decks.every(({ y }) => Number.isFinite(y)));
 });
 
+test('서울의 방지턱은 기록의 가운데, 방향, 길이와 폭대로 칠한다', async () => {
+  const seoul = await open('seoul', 'jongno'), { data, world, shift: [dx, dz] } = await cityReader({ base: bases.seoul, index: seoul.index, frame: seoul.frame, seoul: true, fetcher: fileFetch })('5_0'), { humps } = data.street;
+  assert.ok(humps.length > 0);
+  assert.equal(world.plan([dx - 2000, dz - 2000, dx + 2000, dz + 2000]).filter(({ kind }) => kind === 'hump').length, humps.length);
+  for (const { ring, center, axis, lengthM, widthM } of humps.filter(item => item.lengthM)) {
+    const spans = [axis, [-axis[1], axis[0]]].map(([ux, uz]) => { const along = ring.map(([x, z]) => (x - center[0]) * ux + (z - center[1]) * uz); return [Math.min(...along), Math.max(...along)]; });
+    for (const [[low, high], size] of [[spans[0], lengthM], [spans[1], widthM]]) assert.ok(Math.abs(low + size / 2) < .02 && Math.abs(high - size / 2) < .02);
+  }
+});
+
 test('보이는 조각은 가운데부터 받고 상한을 넘지 않는다', () => {
   const { index, frame } = gwangju, view = { left: -400, top: -300, width: 800, height: 600, metres: 2.4, level: 0 }, ids = tilesInView(index, frame, view, 100);
   assert.equal(ids[0], frame.at(0, 0));
