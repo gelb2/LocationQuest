@@ -6,8 +6,11 @@ import { mapBuffers } from '../mapped/buffer-pool.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { dropVertices } from '../webgl-resources.js';
 
-/** 이은 도형 하나를 옮겨 적는다. 올린 정점은 버리므로 올리기 전에 부른다. */
-export const rawOf = ({ attributes, index }) => ({ index: index.array.slice(), attributes: Object.entries(attributes).map(([name, { array, itemSize, normalized }]) => ({ name, array: array.slice(), itemSize, normalized })) });
+/** 이은 도형 하나를 옮겨 적는다. 올린 정점은 버리므로 올리기 전에 부른다. 자리는 풀에서 빌리고 `join` 이 돌려준다. */
+export function rawOf({ attributes, index }) {
+  const copy = array => { const own = mapBuffers.array(array.constructor, array.length); own.set(array); return own; };
+  return { index: copy(index.array), attributes: Object.entries(attributes).map(([name, { array, itemSize, normalized }]) => ({ name, array: copy(array), itemSize, normalized })) };
+}
 
 /** `most` 는 한 장에 그리는 구간의 한도(단계를 바꾸는 잔해는 둘), `paint(잔해의 재질 쌍, 줄 번호의 표, 단계를 바꾸는 동안인지)` 는 재질, `stand` 는 무리에 세우는 함수(unit-draw-list.js), `own` 은 전투를 닫을 때 놓을 것을 받아 적는다. */
 export function wreckHeap({ most, paint, stand, own, anchor }) {
@@ -49,6 +52,7 @@ export function wreckHeap({ most, paint, stand, own, anchor }) {
         // 그을린 장갑이 같은 기종은 한 명령을 나눠 쓴다.
         if (!sets.has(charred[1])) sets.set(charred[1], setOf(charred, geometry));
         shape.set = sets.get(charred[1]); shape.raw = undefined;
+        for (const array of [index, ...attributes.map(({ array }) => array)]) mapBuffers.recycle(array);
       }
       geometry.setIndex(new T.BufferAttribute(order, 1)); geometry.instanceCount = 1; geometry.boundingSphere = new T.Sphere();
       dropVertices(geometry);
