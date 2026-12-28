@@ -25,8 +25,8 @@ async function steady() {
 /** 제미니가 만든 오프닝 v9를 화면 전체를 덮는 칸 하나에 그린다. 투입을 준비하는 동안의 로딩 화면이다. */
 export function openingShow({ pictures, files }) {
   const sound = openingSound(files), reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  // `ready` 는 투입할 준비가 끝난 뒤, `leaving` 은 오프닝을 다 덮고 전투를 여는 동안이다.
-  let root, screen, fx, dark, began = 0, hidden, done = new Set(), over, finish, ready = false, leaving = false;
+  // `ready` 는 투입할 준비가 끝난 뒤, `leaving` 은 오프닝을 다 덮고 다음 화면을 여는 동안, `left` 는 뒤로 가기를 누른 뒤다.
+  let root, screen, fx, dark, began = 0, hidden, done = new Set(), over, finish, ready = false, leaving = false, left = false;
   const once = (key, work) => { if (!done.has(key)) { done.add(key); work(); } };
   const size = () => fx.resize(root.clientWidth, root.clientHeight, parseFloat(getComputedStyle(root).getPropertyValue('--safe-right')) || 0);
 
@@ -80,7 +80,7 @@ export function openingShow({ pictures, files }) {
     sound.end();
     root.remove();
     root = screen = fx = dark = hidden = undefined;
-    leaving = false;
+    leaving = left = false;
     done = new Set();
     dispatchEvent(new CustomEvent('lq:opening', { detail: { on: false } }));
   }
@@ -107,7 +107,8 @@ export function openingShow({ pictures, files }) {
       performance.mark('오프닝 시작');
       requestAnimationFrame(step);
     },
-    /** 오프닝이 끝나거나 화면을 누르면 검게 덮고, `commit` 으로 전투를 연 뒤 시작 지점에서 밝힌다. `sounds` 는 화면이 바뀌는 동안 모드의 소리를 넘기는 일이다. */
+    /** 오프닝이 끝나거나 화면을 누르면 검게 덮고, `commit` 으로 전투를 연 뒤 시작 지점에서 밝힌다. `sounds` 는 화면이 바뀌는 동안 모드의 소리를 넘기는 일이다.
+     * 뒤로 가기를 눌렀으면 전투를 밝히지 않는다. 덮은 채로 두었다가 뒤로 간 탐색을 밝히거나, 첫 화면이 서면 걷는다(mapped/change-mode.js). */
     async leave(sounds, commit) {
       ready = true;
       performance.mark('오프닝 뒤 준비 끝');
@@ -115,19 +116,21 @@ export function openingShow({ pictures, files }) {
       await darken();
       leaving = true;
       sound.end();
-      root.querySelector('#stage').remove();
+      root.querySelector('#stage')?.remove();
       sounds(fade.in / 1000);
-      try {
-        const steps = commit();
-        while (steps?.next && !steps.next().done) await frame();
-        await steady();
-        performance.mark('오프닝에서 전투로');
-        await dark.black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade.in, easing: 'ease-out', fill: 'forwards' }).finished;
-      } finally { drop(); }
+      const steps = commit(), back = left;
+      while (steps?.next && !steps.next().done) await frame();
+      await steady();
+      left = false;
+      if (back) return;
+      performance.mark('오프닝에서 전투로');
+      await dark.black.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade.in, easing: 'ease-out', fill: 'forwards' }).finished;
+      drop();
     },
     /** 뒤로 가기를 눌렀다. 소리를 바로 끄고 검게 덮는다. 하던 준비가 끝나는 대로 `leave` 가 이어 간다. */
     quit() {
       if (!root || leaving) return;
+      left = true;
       sound.end();
       finish();
       darken();
