@@ -59,8 +59,8 @@ async function scene(run, options) {
   await modules();
   handed.clear(); take();
   const battle = await openedBattle(options);
-  await run(battle);
-  battle.destroy();
+  // 장면이 도중에 멈춰도 전투는 닫는다. 열어 두면 등록한 벽이 남아 다음 장면이 모두 열리지 못한다.
+  try { await run(battle); } finally { battle.destroy(); }
   say('# 닫은 뒤 전투 자리 ' + Object.keys(hooks).filter(key => typeof hooks[key] === 'function').join(' '));
   say(`# 닫은 뒤 그림판 ${plain(canvasOf.canvas)} 전투 장면의 부모 ${stage.parent?.type ?? '없음'}`);
   say('# 닫은 뒤 난수 ' + (Math.random === random ? '원래대로' : '바뀜'));
@@ -103,9 +103,12 @@ export const scenes = {
   '이어서 투입한다': async () => {
     await modules();
     const before = await openedBattle();
-    before.opened(false); fight(before, 4);
-    const start = JSON.parse(JSON.stringify(before.recoveryStart));
-    before.dispose(); before.destroy();
+    let start;
+    try {
+      before.opened(false); fight(before, 4);
+      start = JSON.parse(JSON.stringify(before.recoveryStart));
+      before.dispose();
+    } finally { before.destroy(); }
     return scene(async battle => {
       battle.opened(false);
       battle.deploy({ ...operation, fresh: false }); battle.activate(); battle.step(16); standing(battle);
