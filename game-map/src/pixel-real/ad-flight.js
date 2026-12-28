@@ -1,7 +1,7 @@
 // 정본: [2D 지도 광고](../../../SKY-ADS-CANON.md#2d-지도-광고)
 import { argosVariant } from '../ads/argos-ci.js';
 import { advertisers, airshipPanel, bannerPanel } from '../ads/catalog.js';
-import { adFlightAltitude, adFlightClearance, adFlightFloor, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight, sagOf, tow } from '../ads/flight.js';
+import { adFlightAltitude, adFlightClearance, adFlightFloor, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight } from '../ads/flight.js';
 import { argosAdvertiser } from '../ads/ground-art.js';
 import { nearestFormat } from '../ads/sheet.js';
 import { rise } from './projection.js';
@@ -64,19 +64,22 @@ function paint(ctx, view, pages, { kind, flight, art, point, tail }, tower) {
     panel(ctx, pages, art, x + Math.cos(angle) * 12 / metres, y + Math.sin(angle) * 12 / metres, w / metres, h / metres);
     return;
   }
-  const [w, h] = bannerPanel, drop = tow.line * sagOf(flight.spec);
+  const [w, h] = bannerPanel, { span, drop, bridle, slope } = flight.tow;
   function behind(s, sag) {
     flight.behind(s, point, 0);
     return project(point[0], point[2], point[1] - sag);
   }
-  const [a, b] = behind(tail, 0), [u, v] = behind(tail + tow.line, drop);
-  const [cx, cy] = behind(tail + tow.line + w / 2, drop);
+  const [a, b] = behind(tail, 0), [u, v] = behind(tail + bridle, bridle * slope);
+  const [cx, cy] = behind(tail + span + w / 2, drop);
   ctx.strokeStyle = '#454952';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(a, b);
   ctx.lineTo(u, v);
-  ctx.lineTo(cx, cy);
+  const edge = cx + Math.sign(u - cx) * w / (2 * metres);
+  ctx.lineTo(edge, cy - h / (2 * metres));
+  ctx.moveTo(u, v);
+  ctx.lineTo(edge, cy + h / (2 * metres));
   ctx.stroke();
   panel(ctx, pages, art, cx, cy, w / metres, h / metres);
 }
@@ -100,15 +103,15 @@ export function adFlight(ground, roof = () => -Infinity) {
       const kind = order[turn % order.length], spec = craft[kind], hull = hulls[kind], tail = kind === 'airship' ? 0 : hull.tail;
       const clearance = adFlightClearance(spec, hull, tail ? bannerPanel[1] : 0);
       const floor = heightMemory((px, pz) => adFlightFloor(spec, ground(px, pz), roof(px, pz), clearance));
-      const trailing = tail ? tail + tow.line + bannerPanel[0] + 2 : hull.tail;
-      current = { kind, flight: makeFlight(spec), tail, floor, trailing, point, x, z };
+      const flight = makeFlight(spec), trailing = tail ? tail + flight.tow.span + bannerPanel[0] + 2 : hull.tail;
+      current = { kind, flight, tail, floor, trailing, point, x, z };
     }
     const { kind, flight, floor, trailing } = current, { spec } = flight;
     const reach = () => width / 2 + trailing + 20;
     from.x = x;
     from.y = level;
     const nominal = adFlightAltitude(level, level + spec.least);
-    from.z = z + spec.range + (nominal - level) * rise - height * .18;
+    from.z = z + spec.range + (nominal - level - (current.tail ? flight.tow.drop : 0)) * rise - height * .18;
     const altitude = (range, high) => nominal + (high ? height * .3 / rise : 0);
     if (!current.art) {
       if (!launchAcross(flight, trial++, from, altitude, reach, floor, trailing, hulls[kind].nose)) return;
