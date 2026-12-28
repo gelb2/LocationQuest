@@ -400,14 +400,18 @@ try {
     await launch(page, { inspect: true });
     await moveTank(page, [37.56855, 126.9915]);
     await page.waitForFunction(() => {
-      const { field, tankRoot } = window.__battle, { x, z } = tankRoot.position;
+      const { field, tankRoot, world } = window.__battle, { x, z } = tankRoot.position;
+      // 멀리 있는 조각의 거리 시설은 카메라가 돌아서면 짓지 않는다. 전차가 선 조각의 시설을 기다린다.
+      const tile = field.tiles.get(world.frame.at(x, z));
+      if (!tile?.details) return false;
+      const [ox, oz] = tile.offset;
       const names = new Set(['Utility poles', 'Street lamps', 'Signal light', 'Street boxes']);
       let fixture, nearest = Infinity;
-      for (const { details, offset: [ox, oz] } of field.tiles.values()) details?.take((localX, localZ, mesh) => {
+      tile.details.take((localX, localZ, mesh) => {
         const away = Math.hypot(localX + ox - x, localZ + oz - z);
         if (names.has(mesh.name) && away < nearest) {
           nearest = away;
-          fixture = [localX + ox, localZ + oz, mesh.name];
+          fixture = [localX + ox, localZ + oz, mesh.name, tile.id];
         }
         return false;
       }, [x - ox, z - oz, 500]);
@@ -460,8 +464,8 @@ try {
     assert.ok(restored.streetTiles > 0);
     assert.equal(restored.removedBuildings, 0);
     const wholeStreet = () => page.waitForFunction(() => {
-      const { field, world } = window.__battle, [x, z, name] = window.testFixture;
-      const tile = field.tiles.get(world.frame.at(x, z));
+      const { field } = window.__battle, [x, z, name, id] = window.testFixture;
+      const tile = field.tiles.get(id);
       const prior = window.testDamage.deck;
       const deck = field.tiles.get(prior.bridge.tile.id)?.decks?.flatMap(each => each.spans)
         .find(each => each.name === prior.name && each.part === prior.part);
@@ -497,9 +501,13 @@ try {
     // 다시 부수고 나가서 처음부터 투입하면 원형이다.
     const again = await toppleBuildings(page, 3);
     await leave(page);
-    await launch(page, { session: 'fresh', inspect: true });
+    // 새 전투가 시작하자마자 다른 집이 무너질 수 있다. 첫 걸음 전에 이전 전투가 남긴 자리를 검사한다.
+    await page.evaluate(() => window.__battle.hold(true));
+    await launch(page, { session: 'fresh' });
     report.toppled.fresh = await expectBuildings(page, again.keys, '원형', '처음부터 투입한 전투');
     assert.equal((await mended()).removedBuildings, 0);
+    await page.evaluate(() => window.__battle.hold(false));
+    await battleReady(page, { wait });
 
     // 같은 조각과 전투 상태에서 전환이 더 잡아 두는 메모리를 잰다. 한 바퀴는 둘러보기 → 첫 화면 → 전투 → 첫 화면 → 둘러보기다.
     await page.evaluate(() => window.__battle.hold(true));
