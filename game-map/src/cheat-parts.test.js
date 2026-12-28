@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { analyse, capped, findPairs, keys, leastSquares, periodOf, solve, summed, t95, wideOnes } from './cheat/parts/fit.js';
 import { battleKind, kindOfMap, kinds, mapKind, overlaps, passOf, switchOf, switches, thirteen, union } from './cheat/parts/kinds.js';
 import { dice, laps, mixes, more } from './cheat/parts/plan.js';
+import { drawRules } from './shared/draw-rules.js';
+import { detailNames } from './world-real/detail-range/names.js';
 
 const source = fileURLToPath(new URL('./', import.meta.url));
 
@@ -32,14 +34,30 @@ test('스위치는 있는 종류만 끄고 번호가 겹치지 않는다', () =>
   assert.deepEqual(Object.keys(kinds).filter(kind => !reached.has(kind)), ['other']);
   assert.throws(() => union(['없음']), /없는 스위치/);
 });
+const namesIn = (folder, shape) => readdirSync(join(source, folder), { recursive: true }).filter(file => file.endsWith('.js') && !file.includes('.test.')).flatMap(file => [...readFileSync(join(source, folder, file), 'utf8').matchAll(shape)].map(([, name]) => name));
 test('코드에 적힌 물체의 이름은 모두 종류표에 있다', () => {
   // 그리지 않는 묶음, 그림자에만 쓰는 재질, 건물의 고유 이름, 도형으로 원래 메시를 찾는 조각이다.
   // 'Fused '는 적·부서진 적·호위전차·내 전차가 함께 쓰는 이름이라 붙어 있는 유닛으로 가른다(cheat-switches.test.js).
-  const known = new Set(['Fused ', 'Battle', 'Unit draws', 'Unit impostors', 'Battle shadow', 'part shadow', 'Program hold', 'Environment light', 'Cover pieces', 'Cover piece', '중앙하이츠빌라 A동', 'N서울타워', 'GA타워']);
-  const read = folder => readdirSync(join(source, folder), { recursive: true }).filter(file => file.endsWith('.js') && !file.includes('.test.')).flatMap(file => [...readFileSync(join(source, folder, file), 'utf8').matchAll(/\.name = '([^']+)'/g)].map(([, name]) => name));
-  const names = [...read('battle'), ...read('world-real')];
+  const known = new Set(['Fused ', 'Battle', 'Unit draws', 'Unit impostors', 'Own shades', 'Battle shadow', 'part shadow', 'Program hold', 'Environment light', 'Cover pieces', 'Cover piece', '중앙하이츠빌라 A동', 'N서울타워', 'GA타워']);
+  const names = [...namesIn('battle', /\.name = '([^']+)'/g), ...namesIn('world-real', /\.name = '([^']+)'/g), ...detailNames];
   assert.ok(names.length > 60, '이름을 읽지 못함 ' + names.length);
   assert.deepEqual([...new Set(names)].filter(name => !known.has(name) && !battleKind(name) && !mapKind(name)), []);
+});
+test('한 번에 그리는 잔해와 임포스터는 그 모형과 같은 종류다', () => {
+  assert.deepEqual(['Wrecks together', 'Wrecks together fade', 'Player shadow', 'Escort shadow far'].map(battleKind), ['wrecks', 'wrecks', 'tank', 'escorts']);
+  assert.deepEqual(['Facade civic', 'Impostor bridge'].map(name => kindOfMap({ names: ['', name] })), ['walls', 'bridges']);
+  // 'Impostor ' 다음의 첫 낱말은 조건표(shared/draw-rules.js)의 줄이다. 여러 종류를 한 메시로 그리면 끝이 가장 먼 종류를 맨 앞에 적는다.
+  const same = {
+    enemy: 'enemies', player: 'tank', blast: 'shells', deck: 'ruins', roofRoom: 'roofs', gate: 'named', bridge: 'bridges', rail: 'rails', ridge: 'far', sky: 'sky', felledTree: 'trees',
+    parkedCar: 'props', parkPiece: 'props', wire: 'props', mark: 'props', movingCar: 'cars', bird: 'cars', sign: 'ads', airship: 'ads',
+  };
+  const names = new Set(['battle', 'world-real', 'ads'].flatMap(folder => namesIn(folder, /'(Impostor [a-z][^']*)'/g)));
+  assert.ok(names.size > 20, '이름을 읽지 못함 ' + names.size);
+  for (const name of names) {
+    const [, rule] = name.split(' ');
+    assert.ok(drawRules()[rule], name + ': 조건표에 없는 종류');
+    assert.equal(battleKind(name) ?? mapKind(name), same[rule], name);
+  }
 });
 test('지도의 메시는 조각의 표시, 이름, 도형 차례로 가른다', () => {
   assert.equal(kindOfMap({ part: 'facade', names: ['무엇'] }), 'walls');
