@@ -58,7 +58,7 @@ export const kinds = {
   rail: { names: ['Rail ', 'Rails'], from: [map + 'street-rails.js'] },
   deck: { names: ['Deck '] },
   ground: { paint: true,
-    names: ['Ground', 'Pooled ground', 'Wet banks', 'Bare earth', 'Site earth', 'Tunnel ', 'Road ', 'Street records', 'part lane', 'River shore'], stands: ['Far ground'],
+    names: ['Ground', 'Pooled ground', 'Wet banks', 'Bare earth', 'Site earth', 'Tunnel ', 'Road ', 'Street records', 'part lane', 'River shore'], stands: ['Far ground'], cards: ['River shore'],
     from: ['terrain-mesh.js', 'shell-geometry.js', 'roads.js', 'road-text.js', 'street-records.js', 'namsan-fields.js', 'shore.js', 'far-ground', 'tile-world.js'].map(name => map + name).concat(game + 'world/terrain.js'),
   },
   water: { paint: true, names: ['GyeonganSurveyWater', 'Object reflections'], stands: ['Far Han River'], from: [map + 'water.js', map + 'object-reflections.js', map + 'far-han.js'] },

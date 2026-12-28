@@ -65,6 +65,17 @@ test('땅에 누운 띠의 표시는 판으로 본다', () => {
   assert.ok(strip(1.2).includes('임포스터'));
 });
 
+test('물가의 반짝이는 줄은 그림을 읽지 않는 누운 띠일 때만 멀리서도 선다', () => {
+  const strip = (body, tilt = 0) => {
+    const material = new ShaderMaterial({ transparent: true, uniforms: { picture: { value: noise } }, vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D picture; varying vec2 at; void main() { ${body} }` });
+    const mesh = named(new Mesh(new PlaneGeometry(6, 6).rotateX(-Math.PI / 2 + tilt), material), 'River shore'), far = fight.ground.impostor.m * 1.4;
+    return slots(judge([shot(sceneOf(mesh), far, { rules: fight, from: new Vector3(0, far * .5, far * .87) })], { rules: fight, born }));
+  };
+  assert.deepEqual(strip('gl_FragColor = vec4(at, 0., .4);'), []);
+  assert.ok(strip('gl_FragColor = texture2D(picture, at) * texture2D(picture, at * 2.);').includes('임포스터'), '그림을 두 번 읽는다');
+  assert.ok(strip('gl_FragColor = vec4(at, 0., .4);', 1.2).includes('임포스터'), '누운 띠가 아니다');
+});
+
 test('거리로 갈리는 셰이더는 표의 값을 uniform 으로 받아야 한다', () => {
   const edge = fight.ground.lod.m[0], look = (body, value) => {
     const material = new ShaderMaterial({ uniforms: { picture: { value: noise }, near: { value } }, vertexShader: 'varying vec2 at; varying float away; void main() { at = uv; vec4 seen = modelViewMatrix * vec4(position, 1.); away = -seen.z; gl_Position = projectionMatrix * seen; }',
