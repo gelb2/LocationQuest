@@ -111,7 +111,7 @@ export function makeFlames(light, noise, sheet = noise && flameSheet(noise)) {
   // 건카메라는 본 화면 밖의 불길도 그린다. 같은 버퍼를 끝까지 읽는다.
   const sight = new T.Mesh(new T.InstancedBufferGeometry().copy(quad), mesh.material);
   sight.name = 'Battle flames'; sight.renderOrder = 3; sight.layers = mesh.layers;
-  const rows = effectRows(mesh, most, flameReach, stages.blast.end, sight);
+  const rows = effectRows(mesh, most, flameReach, stages.blast.end, { sight });
 
   const r = Math.random, spread = n => (r() - .5) * n, clock = light.clock;
   const d = new T.Vector3(), side = new T.Vector3(), up = new T.Vector3(), skyward = new T.Vector3(0, 1, 0);

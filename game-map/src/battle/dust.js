@@ -4,7 +4,7 @@ import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { atlas, billowPixels } from './billows.js';
 import { effectRows } from './effect-rows.js';
-import { stageGlsl, stages } from './effect-view.js';
+import { stageGlsl, stages, view } from './effect-view.js';
 import { pieceStages, seePicture } from './piece-paint.js';
 import { rimGlsl, rimShape, rimValues, seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
@@ -72,6 +72,15 @@ export function puffReach(row, i, box) {
   const up = fire ? 0 : .22 * life * life / (1 + .4 * life), down = fire ? 4 * life * life : 0, streak = fire ? size * (.5 * (2.4 + Math.min(9, (Math.hypot(vx, vy, vz) + 8 * life) * .32)) + .375) : size * .7072;
   bound(box, row[i], row[i + 1], row[i + 2], across, Math.min(0, vy * far) - down, Math.max(0, vy * far) + up, streak + .02);
 }
+/** 카메라 앞을 덮는 먼지가 옅어지는 깊이(m)와, 그리지 않는 불투명도. */
+const veil = [4, 18], least = .008, smooth = (low, high, value) => { const t = Math.min(1, Math.max(0, (value - low) / (high - low))); return t * t * (3 - 2 * t); };
+/** 아래 셰이더가 통째로 지울 만큼 옅은 덩이인가. 카메라 뒤와 바로 앞의 먼지다. 셰이더와 같은 식이고, 소수의 오차만큼 덜 지운다. */
+export function puffGone(row, i, now) {
+  const life = row[i + 7], t = now - row[i + 3], u = t / life, kind = row[i + 15], fire = kind > .5, drag = fire ? 1.7 : 1.7 + kind;
+  if (u < 0 || u >= 1) return false;
+  const far = drag > 1e-4 ? (1 - Math.exp(-drag * t)) / drag : t, depth = view.depth(row[i] + row[i + 4] * far, row[i + 1] + row[i + 5] * far + (fire ? -4 * t * t : .22 * t * t / (1 + .4 * t)), row[i + 2] + row[i + 6] * far);
+  return row[i + 11] * smooth(0, .07, u) * (1 - u * u) * smooth(veil[0], veil[1], depth) < least * .99;
+}
 /** 잔조각이 땅에 닿아 사라질 때까지 닿는 네모. */
 export function chipReach(row, i, box) {
   const y = row[i + 1], vx = row[i + 4], vy = row[i + 5], vz = row[i + 6], land = (vy + Math.sqrt(vy * vy + 2 * pull * Math.max(0, y - row[i + 11]))) / pull, flown = Math.max(0, Math.min(row[i + 7], land));
@@ -107,11 +116,11 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
         }
         thin = look.w < .5 ? 3.2 : 1.1; // 옅은 먼지는 그림을 흐리게 읽어 덩이의 윤곽이 서지 않게 한다
         // 카메라 앞을 덮는 먼지는 옅게 해 화면을 가리지 않고, 채우는 화소도 줄인다.
-        color = vec4(tint.rgb, look.w * smoothstep(0., .07, u) * (1. - u * u) * smoothstep(4., 18., -eye.z));
+        color = vec4(tint.rgb, look.w * smoothstep(0., .07, u) * (1. - u * u) * smoothstep(${veil.map(m => m.toFixed(1)).join()}, -eye.z));
         vec2 edge = vec2(0.);
         if (fire < .5) {
           // 가장 짙은 화소도 버릴 만큼 옅은 덩이는 그리지 않는다.
-          if (color.a < .008) { gl_Position = vec4(2., 2., 2., 1.); return; }
+          if (color.a < ${least}) { gl_Position = vec4(2., 2., 2., 1.); return; }
           // 픽셀 셰이더가 남기는 가장 옅은 불투명도(.008)를 그림의 문턱으로 되돌린 값이다.
           float cell = floor(fract(look.z * 7.31) * 8.);
           edge = puffRim(cell, u * .5 + .85 * sqrt(.00266 / min(1., color.a)), size, -eye.z, thin);
@@ -168,7 +177,7 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
   const grit = new T.Mesh(chip, material);
   grit.name = 'Battle grit'; grit.receiveShadow = true; grit.onBeforeRender = seePicture;
   for (const each of [mesh, grit]) { each.visible = false; each.layers.set(unitLayer); }
-  const puffs = effectRows(mesh, caps.dust, puffReach, stages.blast.end), chips = effectRows(grit, caps.grit, chipReach, stages.blast.end);
+  const puffs = effectRows(mesh, caps.dust, puffReach, stages.blast.end, { faint: { from: veil[1], gone: puffGone } }), chips = effectRows(grit, caps.grit, chipReach, stages.blast.end);
 
   const cracked = new T.MeshBasicMaterial({ name: 'Battle cracks', map: crackPicture(), transparent: true, depthWrite: false, forceSinglePass: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const plane = new T.PlaneGeometry(1, 1), cracks = new T.InstancedMesh(plane, cracked, caps.cracks);
