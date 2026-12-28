@@ -7,12 +7,13 @@ import test from 'node:test';
 import { districtPages, eventFile, seoulDirectory } from '../../scripts/seoul-directory.mjs';
 import { serveCheat } from '../../verification/cheat/serve.mjs';
 import { build } from '../../src/features/manage-sources/districts/pages.mjs';
+import { sourceLink } from '../../game-map/src/explore/events/list.js';
 
 function published(t) {
   const folder = mkdtempSync(join(tmpdir(), 'seoul-directory-'));
   t.after(() => rmSync(folder, { force: true, recursive: true }));
   const day = '2026-12-26', at = [37.57, 126.98], district = 'jongno';
-  const events = [{ id: 'a1', district, kind: 'festival', title: '<빛>축제', place: '광장', start: day, end: '2027-01-02', at, address: 'https://example.test/?a=1&b=2', free: true }];
+  const events = [{ id: 'a1', district, kind: 'festival', title: '<빛>축제', place: '광장', start: day, end: '2027-01-02', at, address: 'https://example.test/?a=1&b=2', links: { en: 'https://example.test/en/event', ja: 'https://example.test/ja/event' }, free: true }];
   const places = [{ id: 'p1', district, kind: 'luggage', name: { ko: '서울역' }, address: {}, street: {}, hours: {}, closed: {}, way: {}, at }];
   const pages = build({ events, places, day, received: day, memory: {}, origin: 'https://example.test' });
   for (const [name, text] of pages) {
@@ -54,6 +55,14 @@ test('서울 네 언어의 구별 화면과 지도를 한 날짜의 자료로 �
   assert.equal(index.origin, 'https://example.test');
   assert.equal(index.records['/ko/seoul/jongno#a1'], 'https://example.test/?a=1&b=2');
   assert.equal(index.records['/en/seoul/jongno#p1'], null);
+  const [event] = JSON.parse(files.get(eventFile)).events;
+  assert.equal(event.link, 'https://example.test/?a=1&b=2');
+  assert.deepEqual(event.links, {
+    ko: event.link, en: 'https://example.test/en/event', ja: 'https://example.test/ja/event', de: 'https://example.test/en/event',
+  });
+  for (const lang of ['ko', 'en', 'ja', 'de']) {
+    assert.equal(sourceLink(event, lang), index.records['/' + lang + '/seoul/jongno#a1']);
+  }
   assert.deepEqual(directory, { origin: index.origin, districts: { a1: 'jongno', p1: 'jongno' } });
   assert.match(jongno, /&lt;빛&gt;축제/u);
   assert.match(jongno, /region=jongno-gu&amp;at=37\.57%2C126\.98&amp;event=a1/u);

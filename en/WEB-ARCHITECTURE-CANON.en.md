@@ -291,6 +291,8 @@ The map and district lists open the same [source reader](design/UI-CANON.en.md#s
 
 The web module renders the public title, venue, dates and details and builds the share address. The original opens in a new tab on the web. [Original addresses in tourism data](SOURCE-PIPELINE-CANON.en.md#original-addresses-in-tourism-data) defines which addresses are published. Mac, iPhone and iPad open HTTPS originals in a browser isolated from the game and offer a control to open the external browser. The embedded browser has no connection to the game's data, app commands or app cookies. When an embedded page fails to open, the reader returns to the item details and offers the external browser.
 
+The map and district pages use the same event address for each language. Use the address for the selected language first. When Japanese or German has no dedicated address, use English. Use the default address if neither is available. Keep the default field for earlier map files and app versions. When an operator changes or clears the map address, the map uses that change.
+
 Sharing uses the public item address. Visitors can choose an installed app from the device's share sheet or copy the address. Web and app visitors can also open LINE's share screen where its share URL is supported. [Map data](#district-pages)
 
 ## Implementation checks

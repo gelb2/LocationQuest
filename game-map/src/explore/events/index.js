@@ -3,7 +3,7 @@ import { language, say, written } from '../../shared/copy/index.js';
 import { boxOf } from '../../../../game-mode/src/landscape.js';
 import { koreanDay, openEvents } from '../../shared/seoul-events.js';
 import { clearSpot, placeBeside } from './beside.js';
-import { ahead, feeText, nearby, spanText } from './list.js';
+import { ahead, feeText, nearby, sourceLink, spanText } from './list.js';
 import { drawings, markOf, marksAround } from './marks.js';
 
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
@@ -59,7 +59,7 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
       if (!trigger.isConnected || chosen?.entry !== entry) return;
       module.showSource({
         id: entry.id, district: entry.district ?? places?.districts?.[entry.id], lang: language(), origin: places?.origin,
-        title: nameOf(entry), original: inTongue(entry.link),
+        title: nameOf(entry), original: sourceLink(entry, language()),
         details: [...button.querySelectorAll('small')].map(line => line.textContent),
       }, trigger);
     });
