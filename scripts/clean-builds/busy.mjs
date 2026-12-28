@@ -29,7 +29,9 @@ export function inventory() {
   return [...processes.values()];
 }
 
-const builder = /\b(?:vite(?:\.js)? build|xcodebuild|rustc|cargo(?: \S+)? (?:build|rustc)|tauri(?:\.js)? build|next build|gradlew?|makensis)\b|(?:cheat|cloudflare|ios\/scripts)\/build\.mjs|tauri\/scripts\/app\.mjs|build:(?:cheat|map|cloudflare)\b/;
+// 다른 곳에서 이미 도는 빌드를 알아보기 위한 이름이다. 이 도구들을 실행하지 않는다.
+const programs = new Set(JSON.parse(readFileSync(new URL('./builders.json', import.meta.url), 'utf8')));
+const builder = /\b(?:vite(?:\.js)? build|cargo(?: \S+)? (?:build|rustc)|tauri(?:\.js)? build|next build)\b|(?:cheat|cloudflare|ios\/scripts)\/build\.mjs|tauri\/scripts\/app\.mjs|build:(?:cheat|map|cloudflare)\b/;
 /** `text` 에 `path` 가 다른 이름의 일부가 아닌 채로 있는지. n4 를 찾을 때 n4b 는 아니다. */
 export function names(text, path) {
   for (let at = text.indexOf(path); at >= 0; at = text.indexOf(path, at + 1)) {
@@ -47,7 +49,7 @@ export function watcher(processes, trees) {
   const home = path => trees.filter(tree => inside(path, tree)).sort((a, b) => b.length - a.length)[0];
   // 에이전트의 명령에는 지시문이 통째로 들어 있어 경로나 빌드 이름이 적혀 있어도 쓰는 것이 아니다. 에이전트가 부른 셸은 따로 보인다.
   const others = processes.filter(each => !each.caller && !/(?:^|\/)(?:claude|codex)(?:\s|$)/.test(each.command)), builds = new Map();
-  for (const each of others) if (builder.test(each.command)) {
+  for (const each of others) if (builder.test(each.command) || each.command.split(/\W+/).some(word => programs.has(word))) {
     const said = trees.filter(tree => names(each.command, tree) || each.command.includes(tree + '/')).sort((a, b) => b.length - a.length)[0];
     for (const tree of [each.cwd && home(each.cwd), said]) if (tree && !builds.has(tree)) builds.set(tree, title(each));
   }

@@ -1,5 +1,6 @@
 """Run the team's release script in a disposable repository, with gh, vercel, wrangler and curl replaced by stand-ins that only record.
 안내: [조정자 안내](../.agents/team/COORDINATOR.md)"""
+import json
 import os
 from pathlib import Path
 import shutil
@@ -96,7 +97,10 @@ def check_team_release():
         write("scripts/apply-migrations.mjs", APPLY)
         write("scripts/clean-builds.mjs", CLEAN)
         write("wrangler.jsonc", (ROOT / "wrangler.jsonc").read_text())
-        write("package.json", '{"scripts": {"build:cloudflare": "test -z \\"$LQ_FAKE_BUILD_FAILS\\" && echo 정적 파일 3개"}}')
+        write("package.json", json.dumps({"scripts": {
+            "build:cloudflare": 'test -z "$LQ_FAKE_BUILD_FAILS" && echo 정적 파일 3개',
+            "check:draw-budget": 'test -z "$LQ_FAKE_OVER_BUDGET"',
+        }}))
         write("node_modules/.bin/wrangler", WRANGLER)
         (checkout / "node_modules/.bin/wrangler").chmod(0o755)
         git("add", "-A")
@@ -173,6 +177,8 @@ def check_team_release():
 
         # The worker is built and the sign-in looked at before anything moves; the shell's map bucket token never reaches the deployment.
         develop_adds("src/other.ts")
+        code, out, calls = release(LQ_FAKE_OVER_BUDGET="1")
+        assert code == 1 and "DEPLOY STOPPED before main: the new build draws more" in out and not calls, out
         code, out, calls = release(LQ_FAKE_BUILD_FAILS="1")
         assert code == 1 and "DEPLOY STOPPED before main: the worker's build failed" in out and calls == "", out
         code, out, calls = release(LQ_FAKE_SIGNED_OUT="1")

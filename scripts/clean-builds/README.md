@@ -18,7 +18,7 @@
 | [`find.mjs`](find.mjs) | 표의 자리에서 빌드를 찾아 치트·테스트·정식, 식별자, 만든 시각 읽기. 출처를 모르는 것은 까닭을 적고 넘기기 |
 | [`choose.mjs`](choose.mjs) | 남김, 지움, 건너뜀을 정하기 |
 | [`keep.mjs`](keep.mjs) | 보존 목록과, 그 기한을 판단할 운영 판 번호 읽기 |
-| [`busy.mjs`](busy.mjs) | 열린 파일, 도는 빌드, 켜 둔 서버 보기 |
+| [`busy.mjs`](busy.mjs) · [빌드 도구 이름](builders.json) | 열린 파일, 도는 빌드, 켜 둔 서버 보기 |
 | [`sizes.mjs`](sizes.mjs) · [`sizes.py`](sizes.py) | APFS 사본이 나눠 쓰는 내용을 한 번만 세어 예상 절약량 내기 |
 | [`remove.mjs`](remove.mjs) | 지울 판과 남길 판을 지우기 직전에 재확인, 삭제, 남긴 빌드의 해시 대조, 기록 |
 | [`after.mjs`](after.mjs) | 새 빌드가 돌아간 것을 확인한 대본이 부르는 자리 |
