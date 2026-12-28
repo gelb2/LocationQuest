@@ -124,9 +124,15 @@ test('방위 칸의 상자가 눈에서 본 그 칸의 땅을 모두 가리고, 
   for (const [x, z, y] of [[0, 0, 15], [1500, -750, 60], [-2250, 3000, 5], [0, -1500, 180]]) for (const side of [[0, -1], [1, 0], [-.6, .8]]) {
     const camera = eyeAt(x - side[0] * 34 + 20, z - side[1] * 34 - 30, { y, side }), target = at(x + 20, z - 30), from = 540;
     for (let i = 0; i < 2; i++) ridges.update(camera, target, x, z, { from, seconds: 1, battle: true });
+    // 화면에 땅이 한 점이라도 드는 칸은 재우지 않는다.
+    const { spans: rested } = ring.geometry.userData, spot = new THREE.Vector3(), shown = point => { const { x, y, z } = spot.copy(point).project(camera); return Math.abs(x) <= 1 && Math.abs(y) <= 1 && z <= 1; };
+    ring.updateMatrixWorld(); rested.pick(camera);
+    assert.ok(rested.asleep.some(Boolean) && !rested.asleep.every(Boolean));
     for (let sector = 0; sector < sectors; sector++) for (let turn = 0; turn <= 10; turn++) for (let away = from; away <= 4000; away = away === from ? 600 : away + 85) {
       const angle = (sector + turn / 10) / sectors * Math.PI * 2, middle = away === from ? target : ring.position, px = middle.x + Math.cos(angle) * away, pz = middle.z + Math.sin(angle) * away;
-      assert.ok(covers(ring, sector, camera.position, new THREE.Vector3(px, ridgeGround(land, px, pz), pz)), `${x} ${z} ${sector} ${away}`);
+      const point = new THREE.Vector3(px, ridgeGround(land, px, pz), pz);
+      assert.ok(covers(ring, sector, camera.position, point), `${x} ${z} ${sector} ${away}`);
+      assert.ok(!rested.asleep[sector] || !shown(point), `재운 칸 ${sector} 의 땅이 화면에 든다`);
     }
     const { ridgeNow: { value: { image: { data } } }, ridgeEyeNow: { value: from0 } } = shader.uniforms;
     // 자료를 구한 눈에서 68m까지 비켜 서 있다. 봉우리는 지금 눈에서 본 방위의 칸에 그려진다.
