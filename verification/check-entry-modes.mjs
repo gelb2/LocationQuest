@@ -484,11 +484,15 @@ try {
     report.toppled.resumed = await expectBuildings(page, keys, '잔해', '이어서 투입한 전투');
     await capture(page, '무너진건물-이어서');
     await page.keyboard.press('Escape');
+    // 복구한 조각을 다시 그리는 동안 새로 무너지는 집이 섞이지 않게 전투 시계만 멈춘다.
+    const heldAt = await page.evaluate(() => { window.__battle.hold(true); return window.__battle.field.tick; });
     await page.keyboard.press('ArrowRight');
     await page.locator('#battle-command').waitFor({ state: 'hidden' });
     await expectBuildings(page, keys, '원형', '도시 복구를 누른 전투');
     assert.equal((await mended()).removedBuildings, 0);
     await wholeStreet();
+    assert.equal(await page.evaluate(() => window.__battle.field.tick), heldAt);
+    await page.evaluate(() => window.__battle.hold(false));
 
     // 다시 부수고 나가서 처음부터 투입하면 원형이다.
     const again = await toppleBuildings(page, 3);
