@@ -193,6 +193,6 @@ export async function sessions() {
   const out = [], close = openPage(), { random } = Math; Math.random = roller(7);
   try { for (const kind of Object.keys(kinds)) for (let seed = 1; seed <= 3; seed++) await session(kind, seed, line => out.push(line)); }
   finally { Math.random = random; close(); }
-  return out.join('\n') + '\n';
+  return out.map(line => line.trimEnd()).join('\n') + '\n';
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writeFileSync(process.argv[2] ?? new URL('golden.txt', import.meta.url), await sessions());

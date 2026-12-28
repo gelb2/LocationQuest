@@ -339,6 +339,6 @@ export async function sessions(only) {
   try { for (const kind of only ? [only] : Object.keys(kinds)) for (let seed = 1; seed <= 4; seed++) await session(kind, seed, line => out.push(line));
     if (!only) for (const [i, [kind, ...course]] of courses.entries()) await session(kind, 10 + i, line => out.push(line), course); }
   finally { globalThis.Date = RealDate; Math.random = random; back(); process.off('unhandledRejection', slip); if (process.env.EXPLORE_PAGE_WHY) for (const error of lost) process.stderr.write('놓침 ' + error?.stack + '\n'); }
-  return out.join('\n') + '\n';
+  return out.map(line => line.trimEnd()).join('\n') + '\n';
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writeFileSync(process.argv[2] ?? new URL('golden.txt', import.meta.url), await sessions(process.env.EXPLORE_PAGE_ONLY));
