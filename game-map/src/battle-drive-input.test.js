@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { driveKeys } from '../../game-mode/src/input/drive-keys.js';
+import { typing } from '../../game-mode/src/input/typing.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 
@@ -11,10 +12,10 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 function keyboard() {
   const keys = { w: false, s: false, a: false, d: false }, on = {};
   const source = read('../../game-mode/src/input/keyboard.js').replace(/^import .*$/gm, '');
-  new Function('window', 'document', 'keys', 'audio', 'late', 'driveKeys', 'hardwareKeys', source)(
+  new Function('window', 'document', 'keys', 'audio', 'late', 'driveKeys', 'hardwareKeys', 'typing', source)(
     { addEventListener: (type, run) => { on[type] = run; } },
     { body: { matches: () => true, hasAttribute: name => name === 'data-battle' }, querySelector: () => null, getElementById: () => null },
-    keys, { ensureDriveAudio() {} }, {}, driveKeys, () => {});
+    keys, { ensureDriveAudio() {} }, {}, driveKeys, () => {}, typing);
   const send = (type, code, extra = {}) => on[type]({ code, key: code, target: {}, preventDefault() {}, ...extra });
   return { keys, send, blur: () => on.blur() };
 }
@@ -74,6 +75,15 @@ test('조종 원판을 놓아도 외장 키보드로 누른 방향은 남고, �
   assert.equal(keys.w, true);
   stick.stickEnd();
   assert.equal(keys.w, false);
+});
+
+test('창을 벗어나면 이어 쏘던 터치 단추와 스틱을 놓는다', () => {
+  const source = read('../../game-mode/src/input/touch.js'), pressed = new Map([[3, 'main'], [4, 'sec']]), stopped = [];
+  const code = source.slice(source.indexOf('const letAllGo = '), source.indexOf("window.addEventListener('blur', letAllGo)"));
+  let ended = 0;
+  const lit = { classList: { remove: name => stopped.push(name) } };
+  new Function('stickEnd', 'pressed', 'clearInterval', 'root', code + ' letAllGo();')(() => ended++, pressed, id => stopped.push(id), { querySelectorAll: () => [lit] });
+  assert.deepEqual([ended, pressed.size, stopped], [1, 0, ['main', 'sec', 'down']]);
 });
 
 test('음악 플레이어에 초점이 남아도 W·A·S·D 는 게임으로 간다', () => {

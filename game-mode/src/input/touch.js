@@ -75,7 +75,6 @@ zone.addEventListener('pointerdown', e => {
 });
 zone.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickMove(e); });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, e => { if (e.pointerId === stickId) stickEnd(); });
-window.addEventListener('blur', stickEnd);
 
 // 발사 버튼: 누르는 순간 한 번. 주포는 누르고 있으면 일제사격을 이어서 쏜다(키보드 Space 를 누르고 있을 때와 같다).
 const pressed = new Map();
@@ -106,6 +105,15 @@ for (const btn of root.querySelectorAll('[data-touch]')) {
   };
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(type, up);
 }
+// 창을 벗어나면 손을 뗀 신호가 오지 않는 때가 있다. 스틱과 이어 쏘던 단추를 놓는다.
+const letAllGo = () => {
+  stickEnd();
+  for (const firing of pressed.values()) clearInterval(firing);
+  pressed.clear();
+  for (const btn of root.querySelectorAll('.tbtn.down')) btn.classList.remove('down');
+};
+window.addEventListener('blur', letAllGo);
+window.addEventListener('visibilitychange', () => { if (document.hidden) letAllGo(); });
 if (!battle) {
   const autoBtn = $('.tbtn-auto');
   setInterval(() => autoBtn.classList.toggle('active', !!late.mainAutoAim), 300);

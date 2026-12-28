@@ -38,6 +38,11 @@ test('앱은 외장 키보드의 정해 둔 키와 누름·뗌·취소만 페이
   assert.match(project, /native\/Keyboard\.mm\n\s+compilerFlags: \[-fobjc-arc\]/);
   assert.match(project, /sdk: GameController\.framework/);
   for (const kind of ['GCKeyboardDidConnectNotification', 'GCKeyboardDidDisconnectNotification', 'UIApplicationWillResignActiveNotification', '__weak WKWebView', '{cancel:true}']) assert.ok(native.includes(kind), kind);
+  // 알림을 받는 함수는 알림 하나를 인자로 받고, 다시 이을 때 앞 처리기와 그것이 대기열에 남긴 키를 버린다.
+  const heardBy = [...native.matchAll(/addObserver:self selector:@selector\((\w+:?)\)/g)].map(([, name]) => name);
+  assert.equal(heardBy.length, 3);
+  for (const name of heardBy) assert.ok(native.includes(`- (void)${name}(NSNotification *)`), name);
+  assert.match(native, /_input\.keyChangedHandler = nil;[\s\S]*turn = \+\+_turn;[\s\S]*own->_turn == turn/);
   // 앱이 보내는 이름과 웹이 받는 이름이 같다.
   const sent = [...native.matchAll(/@\(GCKeyCode\w+\): @"(\w+)"/g)].map(([, code]) => code).sort();
   const heard = [...web.match(/const names = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): '/g)].map(([, code]) => code).sort();

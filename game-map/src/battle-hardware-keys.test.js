@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { driveKeys } from '../../game-mode/src/input/drive-keys.js';
 import { hardwareKeys } from '../../game-mode/src/input/hardware-keys.js';
+import { typing } from '../../game-mode/src/input/typing.js';
 import { commandKeys } from './battle/command/keys.js';
 import { makeCommand } from './battle/command/model.js';
 
@@ -25,7 +26,7 @@ function surface(t) {
   });
   const body = element('[data-battle]', { hasAttribute: name => name === 'data-battle' });
   const document = { body, activeElement: body, getElementById: () => null, querySelector: () => null, querySelectorAll: () => [] };
-  for (const [key, value] of Object.entries({ document, addEventListener: page.addEventListener.bind(page), KeyboardEvent: KeyEvent })) {
+  for (const [key, value] of Object.entries({ document, addEventListener: page.addEventListener.bind(page), KeyboardEvent: KeyEvent, getComputedStyle: node => ({ visibility: node.unseen ? 'hidden' : 'visible' }) })) {
     const previous = Object.getOwnPropertyDescriptor(globalThis, key);
     Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
     t.after(() => previous ? Object.defineProperty(globalThis, key, previous) : delete globalThis[key]);
@@ -39,14 +40,16 @@ function surface(t) {
     hardwareKeys(...given);
     commandKeys({ command, hud: { hidden: false, hasAttribute: () => false }, sound: { focus() {} }, archive: () => count.archive++, hold: () => count.hold++, dragging: () => false });
   };
-  new Function('window', 'document', 'keys', 'audio', 'late', 'driveKeys', 'hardwareKeys', 'fireSalvo', 'fireTurretMissilePod', source)(
-    page, document, keys, { ensureDriveAudio() {} }, {}, driveKeys, install, () => count.salvo++, () => count.pod++);
+  new Function('window', 'document', 'keys', 'audio', 'late', 'driveKeys', 'hardwareKeys', 'fireSalvo', 'fireTurretMissilePod', 'typing', source)(
+    page, document, keys, { ensureDriveAudio() {} }, {}, driveKeys, install, () => count.salvo++, () => count.pod++, typing);
   page.addEventListener('lq:next-target', () => count.target++);
   const app = detail => page.dispatchEvent(new CustomEvent('lq:key', { detail }));
   /** 웹 화면이 스스로 알린 키. 기본 동작을 막지 않았으면 참이다. */
   const web = (type, code, more = {}) => document.activeElement.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { code, key: code, ...more }));
   return {
     page, keys, count, command, document, element,
+    /** 초점을 옮기고 창에 알린다. */
+    focus(node) { document.activeElement = node; page.dispatchEvent(Object.defineProperty(new Event('focusin'), 'target', { value: node })); },
     pass(ms) { now += ms; t.mock.timers.tick(ms); },
     down: code => app({ code, down: true }), up: code => app({ code, down: false }), cancel: () => app({ cancel: true }), app,
     webDown: (code, more) => web('keydown', code, more), webUp: (code, more) => web('keyup', code, more),
@@ -181,6 +184,120 @@ test('초점이 있는 단추는 Enter 와 스페이스로 한 번만 눌린다'
   assert.equal(webDown('Space'), true); down('Space'); up('Space');
   assert.equal(webUp('Space'), true);
   assert.equal(count.click, 2);
+});
+
+test('글자를 적는 칸에서 웹 화면이 알린 키도 게임에 닿지 않고 그 칸에 남는다', t => {
+  const { count, keys, command, element, focus, webDown, webUp } = surface(t);
+  focus(element('textarea'));
+  for (const code of ['KeyW', 'ArrowUp', 'KeyQ', 'KeyR', 'KeyH', 'Space', 'Tab', 'Escape']) {
+    assert.equal(webDown(code), true, code + ' 의 기본 동작을 막았다'); webUp(code);
+  }
+  assert.deepEqual(count, { salvo: 0, pod: 0, target: 0, hold: 0, archive: 0, click: 0 });
+  assert.deepEqual([keys.w, command.stage], [false, 0]);
+});
+
+test('글자 칸으로 초점이 가거나 페이지가 가려지거나 멈춤·기록을 열면 쥔 주행과 발사를 놓는다', t => {
+  const { page, count, keys, document, element, focus, pass, down, up, webDown, webUp } = surface(t);
+  const screen = element('button', { closest: selector => selector.startsWith('#battle-command[data-paused]') ? screen : null });
+  const covers = {
+    '글자 칸': () => focus(element('textarea')),
+    '멈춤과 기록': () => focus(screen),
+    가림() { document.hidden = true; page.dispatchEvent(new Event('visibilitychange')); document.hidden = false; },
+  };
+  for (const [name, cover] of Object.entries(covers)) for (const [press, lift] of [[down, up], [webDown, webUp]]) {
+    const before = count.salvo;
+    press('KeyW'); press('Space');
+    assert.deepEqual([keys.w, count.salvo], [true, before + 1], name);
+    cover();
+    assert.equal(keys.w, false, name);
+    focus(document.body);
+    // 쥔 채로 돌아왔다. 되풀이는 새로 누른 것이 아니다.
+    webDown('KeyW', { repeat: true }); webDown('Space', { repeat: true }); pass(1000);
+    assert.deepEqual([keys.w, count.salvo], [false, before + 1], name);
+    lift('Space'); lift('KeyW'); press('KeyW');
+    assert.equal(keys.w, true, name);
+    lift('KeyW'); pass(1000);
+  }
+});
+
+test('취소하고 바로 다른 길로 누른 키를 앞 누름의 짝으로 버리지 않는다', t => {
+  const { keys, count, cancel, down, up, webDown, webUp } = surface(t);
+  down('KeyW'); cancel(); webDown('KeyW');
+  assert.equal(keys.w, true);
+  cancel(); assert.equal(keys.w, false);
+  down('KeyW'); assert.equal(keys.w, true);
+  up('KeyW');
+  down('KeyQ'); up('KeyQ'); cancel(); webDown('KeyQ'); webUp('KeyQ');
+  assert.equal(count.pod, 2);
+});
+
+test('떼는 신호 하나를 놓쳐도 다음 누름은 어느 길로 와도 듣는다', t => {
+  const { count, keys, pass, down, up, webDown, webUp } = surface(t);
+  webDown('KeyQ'); pass(600); down('KeyQ'); webDown('KeyQ'); up('KeyQ'); webUp('KeyQ');
+  assert.equal(count.pod, 2);
+  pass(600);
+  down('KeyQ'); pass(600); webDown('KeyQ'); webUp('KeyQ');
+  assert.equal(count.pod, 4);
+  pass(600);
+  webDown('KeyW'); pass(600); down('KeyW'); up('KeyW');
+  assert.equal(keys.w, false);
+});
+
+/** 멈춤 화면에서 연 소리 창. 닫기, 못 쓰는 단추 넷, 막대, 켜기 단추가 차례로 있다. */
+function soundDialog(all) {
+  const { document, element, count, focus } = all, dialog = { closed: 0, dispatchEvent: () => true, close() { dialog.closed++; }, querySelectorAll: () => items };
+  const node = (is, more = {}) => {
+    const made = element(is, {
+      tabIndex: 0, getClientRects: () => [1], focus() { focus(made); }, click() { count.click++; },
+      closest: selector => selector === 'dialog:modal' ? dialog : is === 'button' && selector.includes('button') ? made : null, ...more,
+    });
+    return made;
+  };
+  const close = node('button'), mute = node('button');
+  const range = node('input[type=range]', { value: 50, stepUp() { this.value++; }, stepDown() { this.value--; } });
+  const blocked = node('button', { closest: selector => selector === '[hidden], [inert]' ? blocked : null });
+  const items = [close, node('button', { matches: selector => selector === ':disabled' }), blocked, node('button', { tabIndex: -1 }), node('button', { getClientRects: () => [] }), node('button', { unseen: true }), range, mute];
+  document.getElementById = id => id === 'map-sound' ? { open: true } : null;
+  document.querySelector = selector => selector === '#battle-command[data-paused]' ? {} : null;
+  focus(close);
+  return { dialog, close, range, mute };
+}
+
+test('앱의 키만 와도 소리 창에서 초점을 옮기고 막대를 움직이고 단추를 누르고 닫는다', t => {
+  const all = surface(t), { document, count, command, pass, down, up } = all, { dialog, close, range, mute } = soundDialog(all);
+  const tap = code => { down(code); up(code); };
+  const told = [];
+  for (const type of ['input', 'change']) all.page.addEventListener(type, () => told.push(type));
+  tap('Tab'); assert.equal(document.activeElement, range, '못 쓰는 단추를 건너뛰지 않았다');
+  tap('ArrowRight'); tap('ArrowUp'); assert.equal(range.value, 52);
+  tap('ArrowLeft'); assert.equal(range.value, 51);
+  assert.deepEqual(told, ['input', 'change', 'input', 'change', 'input', 'change']);
+  down('ArrowDown'); pass(500); up('ArrowDown'); assert.equal(range.value, 49);
+  tap('Tab'); assert.equal(document.activeElement, mute);
+  tap('Enter'); tap('Space'); assert.equal(count.click, 2);
+  tap('Tab'); assert.equal(document.activeElement, close);
+  down('ShiftLeft'); tap('Tab'); assert.equal(document.activeElement, mute);
+  tap('Tab'); assert.equal(document.activeElement, range); up('ShiftLeft');
+  tap('Tab'); assert.equal(document.activeElement, mute);
+  tap('Escape'); assert.equal(dialog.closed, 1);
+  assert.deepEqual([command.stage, count.salvo, count.hold], [0, 0, 0]);
+});
+
+test('웹 화면도 같은 키를 알리면 초점과 막대의 기본 동작이 두 번 일어나지 않는다', t => {
+  const all = surface(t), { document, pass, down, up, webDown, webUp } = all, { dialog, close, range } = soundDialog(all);
+  down('Tab'); assert.equal(webDown('Tab'), false); up('Tab'); webUp('Tab');
+  assert.equal(document.activeElement, range);
+  down('ArrowRight'); assert.equal(webDown('ArrowRight'), false); up('ArrowRight'); webUp('ArrowRight');
+  assert.equal(range.value, 51);
+  pass(1000);
+  // 웹 화면이 먼저 알렸으면 브라우저가 한다. 앱의 짝은 아무것도 하지 않는다.
+  assert.equal(webDown('ArrowRight'), true); down('ArrowRight'); webUp('ArrowRight'); up('ArrowRight');
+  assert.equal(range.value, 51);
+  assert.equal(webDown('Tab'), true); all.focus(close); down('Tab'); webUp('Tab'); up('Tab');
+  assert.equal(document.activeElement, close);
+  pass(1000);
+  down('Escape'); assert.equal(webDown('Escape'), false);
+  assert.equal(dialog.closed, 1);
 });
 
 test('앱이 없는 브라우저의 키는 그대로 듣는다', t => {
