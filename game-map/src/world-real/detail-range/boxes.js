@@ -50,7 +50,7 @@ function boxMaterial(name) {
 }
 
 /** 조각이 한 번에 빌리는 상자의 수. */
-const page = 64;
+export const page = 64;
 const fields = { matrix: [Float32Array, 16], color: [Float32Array, 3], dither: [Float32Array, 1], finish: [Uint32Array, 1], taper: [Uint32Array, 1], shade: [Uint32Array, 1] };
 /** 조각들이 고른 상자를 적어 두는 자리. 로딩에서 한 번에 잡고 조각마다 한 쪽(상자 64개)씩 빌려 쓴다. 전투 중에는 늘리지 않는다. */
 class Shelf {
@@ -63,6 +63,8 @@ class Shelf {
       // 쪽마다의 창을 미리 만들어 두면 보낼 때 새로 만드는 것이 없다.
       this[name + 'Of'] = Array.from({ length: pages }, (_, i) => all.subarray(i * page * width, (i + 1) * page * width));
     }
+    /** 상자마다 그것을 적은 모형의 이름이나 조건표의 줄. GPU 에는 올리지 않는다. */
+    this.from = Array.from({ length: pages * page }, () => '');
     this.next = Int16Array.from({ length: pages }, (_, i) => i + 1 < pages ? i + 1 : -1);
     this.free = 0;
   }
@@ -98,8 +100,8 @@ class Chosen {
     this.count++;
     return this.last * page + within;
   }
-  /** 행렬 `m` 의 `o` 번째부터 놓인 물건의 상자를 모두 적는다. `[east, south]` 는 그 행렬이 선 조각의 자리, `tint` 의 `t` 번째부터는 물건의 색이다. */
-  put(boxes, m, o, [east, south], tint, t, dither) {
+  /** 행렬 `m` 의 `o` 번째부터 놓인 물건의 상자를 모두 적는다. `[east, south]` 는 그 행렬이 선 조각의 자리, `tint` 의 `t` 번째부터는 물건의 색, `from` 은 가까이에서 그 물건을 그리는 모형의 이름이나 조건표의 줄이다. */
+  put(boxes, m, o, [east, south], tint, t, dither, from = '') {
     for (const { size: [w, h, d], at: [ax, ay, az], tone, paint, finish, taper, shade, basis: b } of boxes) {
       const slot = this.seat();
       if (slot < 0) break;
@@ -114,7 +116,7 @@ class Chosen {
         color[slot * 3 + k] = paint && tint ? tone[k] * tint[t + k] : tone[k];
       }
       matrix[p + 3] = matrix[p + 7] = matrix[p + 11] = 0; matrix[p + 15] = 1;
-      shelf.dither[slot] = dither; shelf.finish[slot] = finish; shelf.taper[slot] = taper; shelf.shade[slot] = shade;
+      shelf.dither[slot] = dither; shelf.finish[slot] = finish; shelf.taper[slot] = taper; shelf.shade[slot] = shade; shelf.from[slot] = from;
     }
     this.told();
   }
@@ -142,7 +144,8 @@ export function streetBoxes(name, { moving = false, room = 1024 } = {}) {
   group.add(orderThin(mesh));
   const { lodDither, boxFinish, boxTaper, boxShade } = geometry.attributes, [finish, taper, shade] = [boxFinish, boxTaper, boxShade].map(({ array }) => new Uint32Array(array.buffer));
   return {
-    group, material, light, mesh, shelf,
+    /** `owners` 의 차례가 메시에 이어 붙이는 차례다. */
+    group, material, light, mesh, shelf, owners,
     /** 새 조각의 자리. 조각이 닫히면 `drop` 에 돌려준다. */
     owner() { const own = new Chosen(shelf, told); owners.add(own); return own; },
     drop(own) { if (owners.delete(own)) own.begin(); },

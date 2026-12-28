@@ -1,6 +1,7 @@
 // 정본: [먼 땅](../../../design/TERRAIN-DATA-CANON.md#먼-땅) · [안개와 그리는 끝](../../../design/RENDERING-STRATEGY-CANON.md#안개와-그리는-끝)
 // 먼 땅·먼 건물의 재질. 높이는 셰이더가 높이 그림에서 읽고, 값(uniforms)은 far-ground.js 가 만든 하나를 능선(far-ridge-shader.js)까지 함께 쓴다.
 import * as THREE from 'three';
+import { layRoads, paintRoads, roadsAt } from './far-ground-roads.js';
 import { hanMask } from './far-han.js';
 import { groundLap, standRing } from './stand-ring.js';
 import { waterAerial, waterSky, waterWaves } from './water-shader.js';
@@ -46,13 +47,13 @@ export const heightAt = `
     return mix(mix(farHeight(node), farHeight(node + ivec2(1, 0)), part.x), mix(farHeight(node + ivec2(0, 1)), farHeight(node + ivec2(1, 1)), part.x), part.y);
   }`;
 
-/** 먼 땅의 재질. 지어진 조각이 제 땅을 그리는 자리는 비운다. 땅에서 볼 때 그 자리는 카메라 둘레의 원 안이다(stand-ring.js). `water` 는 그림의 물이 가까운 물과 함께 바뀌도록 받는 빛이다. */
-export function groundPaint(map, uniforms, han, water) {
+/** 먼 땅의 재질. 지어진 조각이 제 땅을 그리는 자리는 비운다. 땅에서 볼 때 그 자리는 카메라 둘레의 원 안이다(stand-ring.js). `water` 는 그림의 물이 가까운 물과 함께 바뀌도록 받는 빛이다. `roads` 는 원 밖에 덧칠할 조각의 길이다(far-ground-roads.js). */
+export function groundPaint(map, uniforms, han, water, roads) {
   const material = new THREE.MeshStandardMaterial({ map, roughness: 1, metalness: 0 });
   material.customProgramCacheKey = () => han ? 'far-ground-han' : 'far-ground';
   material.userData.uniforms = uniforms;
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, uniforms, { standRing, farWater: water.color, farSun: water.sun, farSunColor: water.sunColor,
+    Object.assign(shader.uniforms, uniforms, roads, { standRing, farWater: water.color, farSun: water.sun, farSunColor: water.sunColor,
       farSkyTop: water.skyTop, farSkyLow: water.skyLow, farDusk: water.waterDusk, farSoftDusk: water.softDusk });
     shader.vertexShader = `
       ${heightAt}
@@ -88,6 +89,7 @@ export function groundPaint(map, uniforms, han, water) {
     `).replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, farHere - ${sink.toFixed(1)}, position.z);`);
     shader.fragmentShader = `
       ${builtAt}
+      ${roadsAt}
       ${han ? hanMask : ''}
       uniform vec2 farAim;
       uniform vec3 standRing;
@@ -113,11 +115,13 @@ export function groundPaint(map, uniforms, han, water) {
       float farWet = smoothstep(${wetBlue[0]}, ${wetBlue[1]}, (diffuseColor.b - diffuseColor.r) / (diffuseColor.r + diffuseColor.g + diffuseColor.b + 1e-4));
       // What is left of a mixed pixel is its land, without the dark paint of the water.
       if (farWet > 0.) diffuseColor.rgb = max(diffuseColor.rgb - farWet * vec3(${new THREE.Color(paintedWater).toArray().map(v => v.toFixed(5)).join(', ')}), 0.) / max(1. - farWet, .15);
+      ${paintRoads}
       // The picture's pixels are 18.75 m; the ground's own grain breaks them up.
       // The picture is drawn as the tiles' ground reads from above; their own shading of plots and joints takes this much off it.
       ${han ? `float green = smoothstep(.015, .11, diffuseColor.g - max(diffuseColor.r, diffuseColor.b));
       float gray = dot(diffuseColor.rgb, vec3(.28, .64, .08));
       diffuseColor.rgb = mix(diffuseColor.rgb, gray * vec3(.97, 1., .87), green * .33) * mix(.90, .76, green);` : ''}
+      ${layRoads}
       diffuseColor.rgb *= .62 * (.84 + .32 * texture2D(farDetail, farWorld / 47.).g) * (.90 + .20 * texture2D(farDetail, farWorld / 13.).r);
       diffuseColor.rgb += farLift * vec3(.040, .047, .034);`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * .33 * farLift;')

@@ -96,8 +96,8 @@ export function shelfView(laid, boxes) {
     for (const slot of picked) {
       if (!slot.sent) continue;
       const { near, old, share, placed, mesh: { userData: { color } } } = slot;
-      if (near) { own.put(near, placed, 0, none, color, 0, share < 1 ? 1 + share : 0); drawn = true; }
-      if (old) { own.put(old, placed, 0, none, color, 0, -1 - share); drawn = true; }
+      if (near) { own.put(near, placed, 0, none, color, 0, share < 1 ? 1 + share : 0, slot.model.kind); drawn = true; }
+      if (old) { own.put(old, placed, 0, none, color, 0, -1 - share, slot.model.kind); drawn = true; }
     }
   }
 
