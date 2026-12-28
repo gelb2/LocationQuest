@@ -9,6 +9,7 @@ import { openingPlaces, pixelCamera } from './camera.js';
 import { openCity } from './city-ground.js';
 import { drawLife } from './life.js';
 import { pixelMarkers } from './markers.js';
+import { overview } from './overview.js';
 import { pixelPointer } from './pointer.js';
 import { rise } from './projection.js';
 import { drawRoute } from './route.js';
@@ -38,12 +39,12 @@ export async function makePixelScene(stage, data, select, { city, region, index,
   if (index && !land) throw new Error('2D 지도를 열 수 없습니다.');
   const heightOf = land ? place => land.known(...place.point) ?? (Number.isFinite(place.baseY) && !place.from ? place.baseY + land.datum : land.ground(...place.point)) : place => place.baseY;
   const priority = openingPlaces(city, region, data.places.landmarks).map(place => ({ ...place, baseY: heightOf(place) }));
-  const mark = () => { dirty = true; }, ground = land?.ground ?? groundSampler(data.elevation), viewport = pixelCamera(canvas, land?.bounds ?? data.manifest.bounds, ground, land?.shown ?? data.manifest.focus, priority, land?.known), tiles = pixelTiles(data, mark, land, () => keep());
+  const mark = () => { dirty = true; }, ground = land?.ground ?? groundSampler(data.elevation), viewport = pixelCamera(canvas, land?.bounds ?? data.manifest.bounds, ground, land?.shown ?? data.manifest.focus, priority, land?.known), tiles = pixelTiles(data, mark, land), preview = land && overview(land, mark);
   const homes = [city, ...neighbours], pins = land && regionPins({ changed: mark, load: (id, name) => loadPlaces(land.cities.find(item => item.id === id).base, name) });
   const signs = land && pixelSigns(stage, { ground, stands: (x, z) => land.known(x, z) !== undefined }, mark);
   const markers = pixelMarkers(canvas, names, data.places.landmarks, select, heightOf, { visit, touring: () => Boolean(stage.closest?.('[data-tour]')) }), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let route, active = null, from, dusk = false, dirty = true, last = -tick, scale = 1, before;
-  if (land) land.joined = () => { tiles.join(); viewport.widen(land.bounds); };
+  let route, active = null, from, dusk = false, dirty = true, last = -tick, scale = 1;
+  if (land) land.joined = () => { tiles.join(); preview.join(); viewport.widen(land.bounds); };
 
   function resize() {
     const box = boxOf(stage), ratio = devicePixelRatio || 1, unit = unitFor(box.width, ratio);
@@ -52,17 +53,6 @@ export async function makePixelScene(stage, data, select, { city, region, index,
     canvas.height = Math.ceil(box.height / scale) + 1;
     canvas.style.width = canvas.width * scale + 'px';
     canvas.style.height = canvas.height * scale + 'px';
-    before = undefined;
-    dirty = true;
-  }
-
-  /** Keeps the last picture in view until the new tiles are drawn. */
-  function keep() {
-    const copy = document.createElement('canvas');
-    copy.width = canvas.width;
-    copy.height = canvas.height;
-    copy.getContext('2d').drawImage(canvas, 0, 0);
-    before = { copy, ...viewport.snapshot() };
     dirty = true;
   }
 
@@ -74,11 +64,10 @@ export async function makePixelScene(stage, data, select, { city, region, index,
     if (!complete) {
       ctx.fillStyle = dusk ? '#2c2f45' : '#8d9276';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      if (before) {
-        const size = before.metres / camera.metres;
-        ctx.drawImage(before.copy, before.left * size - left, before.top * size - top, before.copy.width * size, before.copy.height * size);
-      }
-    } else before = undefined;
+      const area = { left, top, metres: camera.metres, level: camera.level };
+      preview?.paint(ctx, area, dusk);
+      tiles.preview(ctx, area, dusk);
+    }
     for (const { x, y, drawn } of ready) if (drawn) {
       ctx.drawImage(drawn.canvas, x, y);
       if (reduced) continue;
@@ -109,6 +98,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
     await tiles.ready;
   } catch (error) {
     tiles.stop();
+    preview?.stop();
     land?.stop();
     signs?.dispose();
     throw error;
@@ -122,7 +112,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
   const press = (x, y) => { if (!markers.pick(x, y)) signs?.press(x, y); };
   const stopPointer = pixelPointer(canvas, (dx, dy) => { viewport.pan(dx / scale, dy / scale); dirty = true; }, press, (factor, x, y) => {
     const box = boxOf(stage);
-    keep();
+    mark();
     viewport.zoom(factor, [(x - box.left) / scale - canvas.width / 2, (y - box.top) / scale - canvas.height / 2]);
   });
   const stopFrames = runFrames(time => {
@@ -135,7 +125,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
   function light(time) {
     const dark = isDark(typeof time === 'object' ? dayTimeOf(time) : time);
     if (dusk === dark) return;
-    keep();
+    mark();
     dusk = dark;
   }
   /** 조각을 그리는 지도가 더 받는 명령. 이름과 뜻은 3D 지도(world-real/map/view.js)와 같다. */
@@ -143,9 +133,9 @@ export async function makePixelScene(stage, data, select, { city, region, index,
     wide: true, signs,
     height: ground,
     /** 다른 구역이나 코스의 장소로 바꾸고 그 자리로 옮긴다. */
-    moveTo(next, spot, picked) { keep(); markers.set(next); active = null; from = undefined; route = undefined; viewport.moveTo(spot, picked); },
+    moveTo(next, spot, picked) { mark(); markers.set(next); active = null; from = undefined; route = undefined; viewport.moveTo(spot, picked); },
     view: () => viewport.state,
-    restore(state) { keep(); viewport.restore({ zoom: viewport.state.zoom, ...state }); },
+    restore(state) { mark(); viewport.restore({ zoom: viewport.state.zoom, ...state }); },
     cityAt: land.cityAt,
     selectedPin: () => from,
   };
@@ -153,12 +143,12 @@ export async function makePixelScene(stage, data, select, { city, region, index,
     ...roaming,
     snapshot: () => canvas,
     looking: viewport.looking,
-    focus(place) { if (canvas.dataset.drawn === 'yes') keep(); viewport.focus(place); active = place.id; from = place.from; dirty = true; },
+    focus(place) { viewport.focus(place); active = place.id; from = place.from; dirty = true; },
     refresh() { dirty = true; },
     route(points) { route = points; dirty = true; },
-    zoom(factor) { keep(); viewport.zoom(factor); },
-    reset() { keep(); viewport.reset(); },
-    detailView() { keep(); viewport.detailView(); },
+    zoom(factor) { mark(); viewport.zoom(factor); },
+    reset() { mark(); viewport.reset(); },
+    detailView() { mark(); viewport.detailView(); },
     light,
     /** 시간 막대가 흐른다. */
     flow: light,
@@ -170,6 +160,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
       stopPointer();
       observer.disconnect();
       tiles.stop();
+      preview?.stop();
       canvas.remove();
       names.remove();
     },

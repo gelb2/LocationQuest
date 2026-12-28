@@ -1,6 +1,7 @@
 import { hashId } from '../mapped/spatial.js';
 import { streetMetrics } from '../mapped/street-tree.js';
 import { dot, drift, stain } from './grain.js';
+import { paintLanes } from './lane-paint.js';
 import { fill, trace } from './raster.js';
 import { land } from './world.js';
 
@@ -64,7 +65,8 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
     if (col < 0 || row < 0 || col >= width || row >= height || run * metres % (on + off) >= on) return;
     for (const layer of [kinds, decks]) if (layer[at] === land.road || layer[at] === land.lane) layer[at] = kind;
   });
-  if (metres < 2) for (const { path, widthM } of world.middles(area)) if (widthM > (metres < 1 ? 5.4 : 8)) mark(path, land.centre, 5, metres < 1 ? 0 : 4);
+  if (metres < 1) paintLanes(world, area, metres, { kinds, decks, width, height, local });
+  else if (metres < 2) for (const { path, widthM } of world.middles(area)) if (widthM > 8) mark(path, land.centre, 5, 4);
   if (metres < .7) for (const { point: [x, z], axis: [ax, az] } of world.bays(area)) for (const side of [-1.3, 1.3]) {
     trace(local([[x + ax * side + az * 2.5, z + az * side - ax * 2.5], [x + ax * side - az * 2.5, z + az * side + ax * 2.5]]), (col, row) => {
       const at = row * width + col;
