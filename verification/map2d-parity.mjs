@@ -15,6 +15,7 @@ import { mergeLayers } from '../game-map/src/mapped/tile-merge.js';
 import { withRailDecks } from '../game-map/src/mapped/viaducts.js';
 import { joinedReader } from '../game-map/src/pixel-real/city-tiles.js';
 import { landmarks } from '../game-map/src/pixel-real/landmarks.js';
+import { borderInputs } from './map2d/border.mjs';
 import { modelCheck } from './map2d/models.mjs';
 import { groundsUnderCoverSteps } from '../game-map/src/world-real/road-covers.js';
 import { drain } from '../game-map/src/world-real/steps.js';
@@ -109,15 +110,23 @@ async function corrected(city, id, layers, joined) {
 async function compare(id) {
   const sources = holdersOf(id).map(name => cities.find(c => c.id === name)), first = sources[0];
   const layers = await original(first, id);
-  let combined = layers;
+  let combined = layers, omitted;
+  const originals = [];
   if (sources.length > 1) {
     const other = await original(sources[1], id);
     for (const [i, raw] of [layers, other].entries()) {
       const source = sources[i], own = await corrected(source, id, structuredClone(raw), false);
+      originals.push(own.expected);
       console.log(JSON.stringify({ id, city: source.id, raw: raw.structures.data.buildings.length, corrected: own.expected.length, roads: own.data.mobility.roads.length }));
     }
     combined = mergeLayers(layers, { city: sources[1].id, layers: other });
     const added = combined.structures.data.buildings.length - layers.structures.data.buildings.length;
+    if (mode === '--tiles' && id === '4_7') {
+      // mergeLayers는 물건마다 높이는 바꿔도 윤곽 배열은 원본을 유지한다.
+      const kept = new Set(combined.structures.data.buildings.map(item => item.ring));
+      omitted = other.structures.data.buildings.filter(item => !kept.has(item.ring));
+      assert.equal(omitted.length + added, other.structures.data.buildings.length);
+    }
     out.count('joinedExtra', added);
     out.count('joinedOverlap', other.structures.data.buildings.length - added);
   }
@@ -127,6 +136,7 @@ async function compare(id) {
   assert.equal(frame.at(x, z), id);
   assert.ok(Math.hypot(x + east - 210240 - 960 * col - 480, north - z - 551040 + 960 * row + 480) < .001);
   const two = flat.data.structures, drawing = flat.world.buildingsAt([x - 2048, z - 2048, x + 2048, z + 2048], .3);
+  if (omitted) borderInputs(frame, flat, originals, omitted, out);
   out.count('corrected3D', reference.expected.length);
   out.count('corrected2D', two.buildings.length + (two.covers?.length ?? 0));
   out.count('drawing', drawing.length);
