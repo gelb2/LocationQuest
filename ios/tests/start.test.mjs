@@ -96,7 +96,14 @@ function firstPage(pathname = '/game-map/home.html', width = 912) {
     lines.push([url, ...JSON.parse(body)]);
   } };
   window.top = window;
-  const boot = { getBoundingClientRect: () => ({ width, height: 420 }), querySelector: () => phase, hasAttribute: key => attributes.has(key) };
+  const label = {
+    visibility: 'visible', left: 0,
+    getBoundingClientRect: () => ({ width, height: 420, left: label.left, top: 0, right: label.left + width, bottom: 420 }),
+  };
+  const boot = {
+    querySelector: selector => selector === '.boot-phase' ? phase : ['.boot-loading strong', '[data-entry]'].includes(selector) ? label : null,
+    hasAttribute: key => attributes.has(key),
+  };
   let change;
   class MutationObserver {
     constructor(callback) { change = callback; }
@@ -104,14 +111,14 @@ function firstPage(pathname = '/game-map/home.html', width = 912) {
     disconnect() { change = undefined; }
   }
   runInNewContext(first, {
-    window, MutationObserver, location: { pathname }, innerWidth: 912, innerHeight: 420,
+    window, MutationObserver, getComputedStyle: node => node, location: { pathname }, innerWidth: 912, innerHeight: 420,
     document: { visibilityState: 'visible', getElementById: () => boot },
     addEventListener: (key, callback) => { events[key] = callback; },
     requestAnimationFrame: callback => frames.push(callback),
   });
   events.DOMContentLoaded?.();
   frames.shift()?.();
-  return { attributes, phase, change: () => change?.(), lines, resize(value) { width = value; frames.shift()?.(); } };
+  return { attributes, phase, label, change: () => change?.(), lines, resize(value) { width = value; frames.shift()?.(); } };
 }
 
 test('첫 문서에서만 단계가 바뀔 때와 메뉴가 열릴 때를 적고 멈춘다', () => {
@@ -143,4 +150,19 @@ test('크기가 없는 웹 화면은 그리기 요청을 보류하고 크기를 
   page.resize(912);
   page.resize(912);
   assert.equal(frames().length, 1);
+});
+
+test('로딩 문구가 숨었거나 화면 밖이면 기다리고, 메뉴가 먼저 열리면 메뉴를 그릴 때 알린다', () => {
+  const page = firstPage('/game-map/home.html', 0);
+  page.label.visibility = 'hidden';
+  page.resize(912);
+  page.label.visibility = 'visible';
+  page.label.left = 920;
+  page.resize(912);
+  page.attributes.delete('data-loading');
+  page.change();
+  assert.deepEqual(page.lines.map(line => line[2]), ['스크립트 visible 912 420', '준비 지도']);
+  page.label.left = 20;
+  page.resize(912);
+  assert.deepEqual(page.lines.slice(-2).map(line => line[2]), ['그리기 요청 visible 912 420', '첫 메뉴']);
 });

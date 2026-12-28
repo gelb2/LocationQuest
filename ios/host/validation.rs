@@ -159,6 +159,16 @@ pub fn opened(window: &WebviewWindow) {
     let app = window.app_handle();
     let trial = app.state::<Trial>();
     if trial.options.values.is_empty() {
+        // 화면을 만든 직후부터 HTML의 로딩 문구가 그려질 때까지만 붙인다.
+        if trial
+            .launch
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .waiting()
+        {
+            // SAFETY: Retry.mm의 lq_loading은 살아 있는 WKWebView에 레이블 한 개만 둔다.
+            with_page(app, |page| unsafe { lq_loading(page.cast(), true) });
+        }
         trial.report.say(&trial.pack, "시작", "창 생성");
         front(app, state::active());
     }
@@ -348,6 +358,7 @@ extern "C" {
         buffer: *mut u8,
         size: usize,
     );
+    fn lq_loading(page: *mut std::ffi::c_void, show: bool);
     fn lq_open_home(page: *mut std::ffi::c_void);
     fn lq_show_retry(page: *mut std::ffi::c_void, show: bool);
 }
@@ -361,14 +372,19 @@ fn advance(app: &AppHandle, ask: impl FnOnce(&mut launch::Launch) -> launch::Nex
     let next = ask(&mut trial.launch.lock().unwrap_or_else(PoisonError::into_inner));
     let message = match next {
         Next::Nothing => return,
+        Next::HideLoading => {
+            with_page(app, |page| unsafe { lq_loading(page.cast(), false) });
+            return;
+        }
         Next::Home => "첫 화면 자동으로 다시 열기",
         Next::ShowRetry => "다시 열기 단추 표시",
         Next::HideRetry => "다시 열기 단추 숨김",
     };
     trial.report.say(&trial.pack, "복구", message);
-    // SAFETY: Retry.mm의 두 함수 모두 메인 스레드에서 살아 있는 WKWebView를 받는다.
+    // SAFETY: Retry.mm의 함수는 메인 스레드에서 살아 있는 WKWebView를 받는다.
     with_page(app, move |page| unsafe {
         if next == Next::Home {
+            lq_loading(page.cast(), true);
             lq_open_home(page.cast());
         } else {
             lq_show_retry(page.cast(), next == Next::ShowRetry);

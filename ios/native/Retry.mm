@@ -3,24 +3,64 @@
 #import <WebKit/WebKit.h>
 #import <objc/runtime.h>
 
+static char retryKey;
+static char loadingKey;
+
 extern "C" void lq_open_home(WKWebView *page) {
+    if (!page) return;
     NSURL *home = [NSURL URLWithString:@"tauri://localhost/game-map/home.html"];
     [page loadRequest:[NSURLRequest requestWithURL:home]];
 }
 
-// 메인 스레드에서만 부른다. 새 문서가 열리기 전에는 다시 누를 수 있다.
-extern "C" void lq_show_retry(WKWebView *page, bool show) {
-    static char key;
-    UIButton *button = objc_getAssociatedObject(page, &key);
+// 메인 스레드에서만 부른다. 수동 실행한 SB 치트 첫 진입에서 HTML 첫 프레임 전에만 표시한다.
+// 배경 뷰를 두지 않고 터치를 받지 않으므로 재시도 단추나 게임 화면을 가리지 않는다.
+extern "C" void lq_loading(WKWebView *page, bool show) {
+    if (!page) return;
+    UILabel *label = objc_getAssociatedObject(page, &loadingKey);
     if (!show) {
-        [button removeFromSuperview];
-        objc_setAssociatedObject(page, &key, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (label) {
+            [label removeFromSuperview];
+            objc_setAssociatedObject(page, &loadingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
         return;
     }
+    if (label || objc_getAssociatedObject(page, &retryKey)) return;
+
+    label = [[UILabel alloc] initWithFrame:CGRectZero];
+    label.text = @"NOW LOADING";
+    label.textColor = [UIColor colorWithWhite:1.0 alpha:0.92];
+    label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
+    label.textAlignment = NSTextAlignmentCenter;
+    label.numberOfLines = 1;
+    label.backgroundColor = UIColor.clearColor;
+    label.opaque = NO;
+    label.userInteractionEnabled = NO;
+    label.translatesAutoresizingMaskIntoConstraints = NO;
+
+    [page addSubview:label];
+    [NSLayoutConstraint activateConstraints:@[
+        [label.centerXAnchor constraintEqualToAnchor:page.centerXAnchor],
+        [label.centerYAnchor constraintEqualToAnchor:page.centerYAnchor]
+    ]];
+    objc_setAssociatedObject(page, &loadingKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+// 메인 스레드에서만 부른다. 새 문서가 열리기 전에는 다시 누를 수 있다.
+extern "C" void lq_show_retry(WKWebView *page, bool show) {
+    if (!page) return;
+    UIButton *button = objc_getAssociatedObject(page, &retryKey);
+    if (!show) {
+        [button removeFromSuperview];
+        objc_setAssociatedObject(page, &retryKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    lq_loading(page, false);
     if (button) return;
     __weak WKWebView *weakPage = page;
     UIAction *retry = [UIAction actionWithHandler:^(UIAction *action) {
-        lq_open_home(weakPage);
+        if (WKWebView *strongPage = weakPage) {
+            lq_open_home(strongPage);
+        }
     }];
     UIButtonConfiguration *style = [UIButtonConfiguration filledButtonConfiguration];
     retry.title = @"첫 화면 다시 열기";
@@ -32,7 +72,7 @@ extern "C" void lq_show_retry(WKWebView *page, bool show) {
         [button.centerXAnchor constraintEqualToAnchor:page.centerXAnchor],
         [button.centerYAnchor constraintEqualToAnchor:page.centerYAnchor]
     ]];
-    objc_setAssociatedObject(page, &key, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(page, &retryKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 // 앱이 활성화된 뒤에만 이 창과 이 웹 화면을 고친다. 다른 창의 초점을 가져오지 않는다.

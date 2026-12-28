@@ -8,6 +8,7 @@ pub enum Next {
     Home,
     ShowRetry,
     HideRetry,
+    HideLoading,
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -93,15 +94,13 @@ impl Launch {
     }
 
     pub fn drawn(&mut self) -> Next {
-        let hide = self.page == Page::Retry;
-        if self.page != Page::Done {
-            self.page = Page::Drawn;
-        }
-        if hide {
-            Next::HideRetry
-        } else {
-            Next::Nothing
-        }
+        let next = match self.page {
+            Page::Retry => Next::HideRetry,
+            Page::Waiting => Next::HideLoading,
+            Page::Drawn | Page::Done | Page::Lost => return Next::Nothing,
+        };
+        self.page = Page::Drawn;
+        next
     }
 
     pub fn ready(&mut self) -> Next {
@@ -176,6 +175,17 @@ mod tests {
     }
 
     #[test]
+    fn only_one_loading_label_is_removed_per_navigation() {
+        let (mut launch, t) = (start(), Instant::now());
+        launch.front(true, t);
+        assert_eq!(launch.drawn(), HideLoading);
+        assert_eq!(launch.drawn(), Nothing);
+        assert_eq!(launch.died(t), Home);
+        assert_eq!(launch.ready(), HideLoading);
+        assert_eq!(launch.drawn(), Nothing);
+    }
+
+    #[test]
     fn only_taps_rotate_one_log_and_recover() {
         let dir = std::env::temp_dir().join(format!("lq-launch-{}", std::process::id()));
         fs::create_dir(&dir).unwrap();
@@ -186,7 +196,7 @@ mod tests {
         let t = Instant::now();
         measured.front(true, t);
         assert_eq!(measured.tick(t + Duration::from_secs(60)), Nothing);
-        measured.drawn();
+        assert_eq!(measured.drawn(), Nothing);
         assert_eq!(measured.died(t), Nothing);
         assert!(!previous.exists());
         Launch::new(true, &dir);

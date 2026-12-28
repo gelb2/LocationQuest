@@ -57,3 +57,12 @@ test('앱은 외장 키보드의 정해 둔 키와 누름·뗌·취소만 페이
   assert.ok(sent.length > 0);
   assert.deepEqual(sent, heard);
 });
+
+test('직접 켠 첫 창에만 배경과 터치가 없는 로딩 글자를 붙이고 재시도 전에 걷는다', () => {
+  const host = readFileSync(at('ios/host/validation.rs'), 'utf8'), native = readFileSync(at('ios/native/Retry.mm'), 'utf8');
+  const opened = host.slice(host.indexOf('pub fn opened('), host.indexOf('pub fn loaded('));
+  assert.match(opened, /options\.values\.is_empty\(\)[\s\S]*\.waiting\(\)[\s\S]*lq_loading\(page\.cast\(\), true\)/);
+  assert.match(host, /Next::HideLoading => \{\s*with_page.*lq_loading\(page\.cast\(\), false\)/);
+  for (const part of ['label.text = @"NOW LOADING"', 'label.backgroundColor = UIColor.clearColor', 'label.userInteractionEnabled = NO', '[label removeFromSuperview]']) assert.ok(native.includes(part), part);
+  assert.match(native, /lq_show_retry\([\s\S]*lq_loading\(page, false\);[\s\S]*\[page addSubview:button\]/);
+});

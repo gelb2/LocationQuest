@@ -8,12 +8,16 @@
   // 모듈을 기다리는 동안에도 HTML의 로딩 화면은 먼저 그릴 수 있다.
   let drawn = false, menu = false;
   function firstFrame() {
-    const box = document.getElementById('boot')?.getBoundingClientRect();
-    if (!document.hidden && box?.width > 0 && box.height > 0) {
+    const boot = document.getElementById('boot');
+    const target = boot?.querySelector(boot.hasAttribute('data-loading') ? '.boot-loading strong' : '[data-entry]');
+    const box = target?.getBoundingClientRect();
+    if (document.visibilityState === 'visible' && box?.width > 0 && box.height > 0 &&
+        box.right > 0 && box.bottom > 0 && box.left < innerWidth && box.top < innerHeight &&
+        getComputedStyle(target).visibility === 'visible' && target.checkVisibility?.({ checkOpacity: true }) !== false) {
       drawn = true;
       note('그리기 요청 ' + viewport());
       if (menu) note('첫 메뉴');
-    } else if (document.readyState !== 'complete' || box) {
+    } else if (document.readyState !== 'complete' || boot) {
       requestAnimationFrame(firstFrame);
     }
   }
