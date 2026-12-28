@@ -14,7 +14,7 @@ export function piecePaints({ mats, partsWall }, trims, tiles) {
     [walls, groups.ruin, ['wall']],
     [[...walls].filter(({ userData }) => userData.cards), groups.ruin, ['detail']],
     [new Set([...mats.roofs, ...mats.roofTiles, trims]), groups.ruin, ['painted']],
-    [[mats.bridge], groups.ruin, ['plain']],
+    [[mats.foundation], groups.ruin, ['plain']],
     [[mats.fallenDeck, mats.fallenSpan, mats.fallenFootway, mats.fallenMetal, mats.spanMetal, mats.stone, mats.laneWhite, mats.laneYellow, mats.laneBlue], groups.deck, ['plain']],
     ...[...models].map(([name, materials]) => [materials, groups.parts, [name]]),
   ];

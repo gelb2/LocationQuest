@@ -225,7 +225,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     seoulCity ? import('./viaduct-files.js') : undefined,
   ]);
   const settings = await settingLoad, battle = await guest;
-  const cover = battle && cameraOcclusion(mats.bridge, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
+  const cover = battle && cameraOcclusion(mats.foundation, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
   if (cover) lifetime.defer(cover.dispose);
   // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
   if (mats.finishes) useFinishes(mats.finishes);

@@ -150,9 +150,11 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     // Bus lanes (Seoul's recorded lane paint).
     laneBlue: thinPaint({ color: laneColors.laneBlue, roughness: .78 }),
     bridge: poured(concrete),
+    // 건물의 기초와 무너진 층의 바닥판. 색은 `bridge` 와 같고, 벽과 같은 거리에서 LOD 와 임포스터로 바뀐다.
+    foundation: staged(poured(concrete), 'wall', farConcrete),
     // 징검돌. 색은 `bridge` 와 같고, 거리마다 고르는 묶음의 셰이더가 붙어 따로 둔다.
     stone: poured(concrete),
-    // 다리와 고가의 콘크리트. 색은 `bridge`(건물 기초와 담장)와 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
+    // 다리와 고가의 콘크리트. 색은 `bridge`(담장과 거리 기록)와 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
     span: staged(poured(concrete), 'bridge', farConcrete),
     deck: asphalt('bridge'),
     // 무너지는 상판의 조각. 모습은 다리와 같고 조건표의 줄만 다르다.

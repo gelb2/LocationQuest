@@ -38,7 +38,7 @@ export function sceneRing({ data, mats, renderer, lifetime, faced, growth, plant
       function* (group) { group.add(yield* terrainSteps(data.elevation, mats.terrain, approach, undefined, (x, z) => !opens(x, z))); },
       function* (group) {
         yield* buildingSteps(group, ring.structures.buildings, mats, replaced);
-        yield* foundationSteps(group, ring.structures.buildings, terrainAt, mats.bridge, replaced);
+        yield* foundationSteps(group, ring.structures.buildings, terrainAt, mats.foundation, replaced);
         assembleGreenhouses(group, ring.structures.buildings);
       },
       function* (group) {
