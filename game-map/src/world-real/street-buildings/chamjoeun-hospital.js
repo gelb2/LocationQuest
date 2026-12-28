@@ -1,7 +1,7 @@
 import { MeshStandardMaterial, Vector2 } from 'three';
 import { GeometryBatch, addBatch } from '../geometry.js';
 import { face, relief, wallArea, wallFrame } from './exterior-geometry.js';
-import { sign } from './exterior-signs.js';
+import { drawSign, lettering, paintCanvas } from './exterior-signs.js';
 import { onConcrete } from '../materials.js';
 import { faraway } from './far-finish.js';
 
@@ -26,6 +26,11 @@ export function hospitalPlan(buildings) {
   };
 }
 
+export const hospitalSigns = {
+  name: drawSign('참조은병원', '#c6d2d3', '#243e63', '700 105px sans-serif'),
+  cross: drawSign('+', '#be4159', '#eeeae2', '700 206px sans-serif', { width: 256, height: 256 }),
+};
+
 export function hospitalMaterials({ map: concrete, normalMap }) {
   const material = (name, options) => new MeshStandardMaterial({ name, ...options });
   return faraway({
@@ -38,9 +43,8 @@ export function hospitalMaterials({ map: concrete, normalMap }) {
     glass: material('Hospital teal glazing', { color: '#5e989b', metalness: .31, roughness: .25 }),
     darkGlass: material('Hospital dark spandrels', { color: '#30575e', metalness: .21, roughness: .42 }),
     fins: material('Hospital metal fins', { color: '#8ba7ab', metalness: .27, roughness: .53 }),
-    name: sign('Hospital street lettering', '참조은병원', '#c6d2d3', '#243e63', '700 105px sans-serif'),
-    cross: sign('Hospital south sign', '+', '#be4159', '#eeeae2', '700 206px sans-serif',
-      { width: 256, height: 256 }),
+    name: lettering('Hospital street lettering', paintCanvas(hospitalSigns.name)),
+    cross: lettering('Hospital south sign', paintCanvas(hospitalSigns.cross)),
   });
 }
 

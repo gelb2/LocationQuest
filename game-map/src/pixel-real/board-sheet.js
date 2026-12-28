@@ -3,28 +3,39 @@
 import * as THREE from 'three';
 
 /** 칸의 크기(m). 2D 그림의 가장 가까운 화소와 같다. */
-const cell = .3;
+export const cell = .3;
 
-/** 네모 안 화소의 평균색. 절반 넘게 비었으면 undefined. */
-function average({ data, width }, x0, y0, x1, y1) {
+/** 네모 안 화소의 평균색. `alphaTest` 미만으로 채워졌으면 undefined. */
+export function average({ data, width }, x0, y0, x1, y1, alphaTest = .5) {
+  const area = (x1 - x0) * (y1 - y0);
+  if (area <= 0) return undefined;
   let r = 0, g = 0, b = 0, solid = 0;
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const at = (y * width + x) * 4, alpha = data[at + 3] / 255;
     r += data[at] * alpha; g += data[at + 1] * alpha; b += data[at + 2] * alpha; solid += alpha;
   }
-  return solid * 2 < (x1 - x0) * (y1 - y0) ? undefined : [r, g, b].map(value => value / solid / 255);
+  return !solid || solid < area * alphaTest ? undefined : [r, g, b].map(value => value / solid / 255);
+}
+
+/** 그리기 함수를 작업 스레드의 캔버스에 한 번 그려 화소 배열을 꺼내고 캔버스 메모리를 비운다. */
+export function paintPicture(width, height, draw, Canvas = globalThis.OffscreenCanvas) {
+  if (!draw || !Canvas) return undefined;
+  const canvas = new Canvas(width, height);
+  try {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) return undefined;
+    ctx.textBaseline = 'middle';
+    draw(ctx, width, height);
+    return ctx.getImageData(0, 0, width, height);
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
 }
 
 /** `PrintSheet` 의 `add` 와 `quads`. 캔버스가 없는 곳(Node, 옛 브라우저)에서는 판을 놓지 않는다. */
 export function boardSheet(Canvas = globalThis.OffscreenCanvas) {
   const prints = new Map();
-  function pictureOf(box) {
-    const draw = prints.get(box), [, , width, height] = box, ctx = draw && Canvas && new Canvas(width, height).getContext('2d', { willReadFrequently: true });
-    if (!ctx) return undefined;
-    ctx.textBaseline = 'middle';
-    draw(ctx, width, height);
-    return ctx.getImageData(0, 0, width, height);
-  }
+  const pictureOf = box => paintPicture(box[2], box[3], prints.get(box), Canvas);
   return {
     add(width, height, draw) {
       const box = [0, 0, width, height];
