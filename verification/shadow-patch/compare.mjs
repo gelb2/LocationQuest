@@ -71,7 +71,7 @@ function shed() {
 await stay(place.keep[0]); shed(); await order.settle(); roomy();
 const mode = path => import(new URL('../../game-mode/src/' + path, import.meta.url)), battle = await openBattle({ at: place.at, yaw: 0, seed: 7 });
 const [{ late }, { field }, { collapseBuilding }, { tankRoot }] = await Promise.all(['late.js', 'field/hook.js', 'world/buildings.js', 'tank/hull.js'].map(mode));
-const [{ patchRules }, { regionLight }] = await Promise.all(['battle/shadow-patch.js', 'lighting.js'].map(module)), { camera } = battle, { sun } = world;
+const [{ patchRules }, { regionLight }, { spanShade }] = await Promise.all(['battle/shadow-patch.js', 'lighting.js', 'battle/deck-spans.js'].map(module)), { camera } = battle, { sun } = world;
 battle.enter(); battle.activate();
 // 네모를 넣는 셈은 `room` 을, 아직 내주지 않은 네모나 통째로 그릴 일이 있는 걸음은 `every` 를 읽는다(shadow-patch.js). 읽힌 장에는 기다리는 네모가 있다. 값은 그대로다.
 let asked = false, heard = false;
@@ -140,14 +140,17 @@ if (hidden.length || !field.tiles.size) fail(`지도 조각이 꺼져 있다(${h
 const N = sun.shadow.mapSize.x, spot = new THREE.Vector3(), size = () => N / (sun.shadow.camera.right - sun.shadow.camera.left);
 const onMap = b => { spot.set(b.x, b.baseY + b.h / 2, b.z).project(sun.shadow.camera); return Math.abs(spot.x) < .85 && Math.abs(spot.y) < .85; };
 const far = ({ x, z }) => Math.hypot(x - tankRoot.position.x, z - tankRoot.position.z), apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-/** 건물의 상자를 해의 카메라에 비춘 네모가 그림자 지도에서 차지하는 몫. */
-function share({ box: [west, north, east, south], baseY, h }) {
+/** 상자 [서, 밑, 북, 동, 위, 남]를 해의 카메라에 비춘 네모가 그림자 지도에서 차지하는 몫. */
+function share([west, bottom, north, east, top, south]) {
   let left = Infinity, low = Infinity, right = -Infinity, high = -Infinity;
-  for (let i = 0; i < 8; i++) { spot.set(i & 1 ? east : west, i & 2 ? baseY + h : baseY, i & 4 ? south : north).project(sun.shadow.camera); left = Math.min(left, spot.x); right = Math.max(right, spot.x); low = Math.min(low, spot.y); high = Math.max(high, spot.y); }
+  for (let i = 0; i < 8; i++) { spot.set(i & 1 ? east : west, i & 2 ? top : bottom, i & 4 ? south : north).project(sun.shadow.camera); left = Math.min(left, spot.x); right = Math.max(right, spot.x); low = Math.min(low, spot.y); high = Math.max(high, spot.y); }
   return (right - left) * (high - low) / 4;
 }
-/** 부술 집. 네모가 너무 커서 지도를 통째로 다시 그리게 하는 집은 네모를 견줄 수 없으므로 고르지 않는다. 떨어지는 조각의 몫으로 셋 가운데 하나를 남긴다. */
-const houses = () => tiles().flatMap(tile => tile.houses ?? []).filter(b => b.state === 'intact' && !b.lasting && onMap(b) && share(b) < patchRules.widest * .67).sort((a, b) => far(a) - far(b));
+/** 부술 수 있는 것인가. 네모가 너무 커서 지도를 통째로 다시 그리게 하는 것은 네모를 견줄 수 없으므로 고르지 않는다. 떨어지는 조각의 몫으로 셋 가운데 하나를 남긴다. */
+const breakable = (b, shade) => b.state === 'intact' && !b.lasting && onMap(b) && share(shade(b)) < patchRules.widest * .67, nearest = list => list.sort((a, b) => far(a) - far(b));
+const houses = () => nearest(tiles().flatMap(tile => tile.houses ?? []).filter(b => breakable(b, ({ box: [west, north, east, south], baseY, h }) => [west, baseY, north, east, baseY + h, south])));
+/** 부술 상판의 칸. 게임이 그림자를 지우는 상자(battle/deck-spans.js)로 크기를 본다. */
+const spans = () => nearest(tiles().flatMap(tile => tile.decks ?? []).flatMap(deck => deck.spans).filter(b => breakable(b, spanShade)));
 const ruins = () => tiles().flatMap(tile => tile.houses ?? []).filter(b => b.state === 'ruined' && b.rubbleMesh && onMap(b));
 const near = (from, count, reach) => houses().filter(b => b !== from && apart(b, from) < reach).sort((a, b) => apart(a, from) - apart(b, from)).slice(0, count);
 let forgotten;
@@ -168,7 +171,7 @@ const situations = {
   '한 채': { act() { const b = houses()[2]; if (!b) return false; crash(b); } },
   '붙은 세 채': { act() { const b = houses().find(each => near(each, 2, 25).length === 2); if (!b) return false; for (const each of [b, ...near(b, 2, 25)]) crash(each); } },
   '먼 세 채': { act() { const picked = []; for (const b of houses()) if (picked.length < 3 && picked.every(each => apart(b, each) > 90)) picked.push(b); if (picked.length < 3) return false; picked.forEach(crash); } },
-  '상판': { whole: true, act() { const b = tiles().flatMap(tile => tile.decks ?? []).flatMap(deck => deck.spans).filter(each => each.state === 'intact' && !each.lasting && onMap(each)).sort((p, q) => far(p) - far(q))[0]; if (!b) return false; b.hp = 0; b.fall(); } },
+  '상판': { act() { const [b] = spans(); if (!b) return false; crash(b); } },
   '궤도': {
     async act() {
       // 궤도에 닿을 만큼 작고 벽이 남은 것 가운데 가장 큰 것을 간다.
@@ -205,7 +208,7 @@ function gaps(patched, owners, whole) {
 const listed = (map, most) => [...map].sort(([, a], [, b]) => b.texels - a.texels).slice(0, most).map(([key, { texels, near, far }]) => `${key} ${texels.toLocaleString()}개(카메라에서 ${Math.round(near)}~${Math.round(far)}m)`).join(', ');
 let squares = 0;
 /** 한 대상을 부수고 견준다. 견준 장이 하나도 없으면 거짓이다. */
-async function attempt(name, { act, idle, whole: always, beside }) {
+async function attempt(name, { act, idle, beside }) {
   forgotten = undefined;
   // 앞의 상황과 지도가 자라며 바뀐 것이 섞이지 않게, 부수기 바로 앞에서 통째로 다시 그리고 밀린 네모까지 다 그린다.
   shadowMap.needsUpdate = true; await run(2);
@@ -226,14 +229,14 @@ async function attempt(name, { act, idle, whole: always, beside }) {
   for (const look of looks) {
     drive = pushing; await run(look - at, note); at = look; drive = undefined;
     const done = await settled(note), patched = depth(), owners = soft.ownersOf(sun.shadow.map).slice(); last = redrawn();
-    const skipped = !done ? `네모가 기다리는 채로 ${longest}장이 지나 뺌` : wholes && !always ? `통째로 그린 장 ${wholes}장이 끼어 뺌` : patches || wholes || quiet ? undefined : '새로 그린 네모 없음', drew = wholes ? '통째로 그린 뒤 ' : '';
+    const skipped = !done ? `네모가 기다리는 채로 ${longest}장이 지나 뺌` : wholes ? `통째로 그린 장 ${wholes}장이 끼어 뺌` : patches || quiet ? undefined : '새로 그린 네모 없음';
     wholes = patches = 0;
     if (!done) fail(`${name}: 부순 뒤 ${look}번째 장에서 기다리는 네모가 없어지지 않는다.`);
     if (!last.walls) fail(`${name}: 부순 뒤 ${look}번째 장을 통째로 다시 그렸는데 벽의 드로우콜이 0번이다.`);
     if (skipped) { lines.push(`${look}번째 장 ${skipped}`); continue; }
     const gap = gaps(patched, owners, last.map);
     fair++; worst = Math.max(worst, gap.텍셀);
-    lines.push(`${look}번째 장 ${drew}${gap.텍셀.toLocaleString()}개`);
+    lines.push(`${look}번째 장 ${gap.텍셀.toLocaleString()}개`);
     if (gap.텍셀) causes.push(`   ${look}번째 장: 남은 그림자 ${gap.남은.toLocaleString()}개, 빠진 그림자 ${gap.빠진.toLocaleString()}개, 가운데 ${gap.자리}. ${listed(gap.까닭, 4)}`, `      ${listed(gap.누구, 6)}`);
   }
   if (typeof end === 'function') end();
@@ -244,7 +247,6 @@ async function attempt(name, { act, idle, whole: always, beside }) {
   say(`   통째로 다시 그린 장: ${told(last)}`);
   if (wrong) { if (fair && !worst) fail(`${name}: 일부러 틀린 판인데 다른 텍셀이 0개다. 이 시험은 틀린 것을 잡지 못한다.`); return fair > 0; }
   if (worst) fail(`${name}: 다른 텍셀이 있다.`);
-  if (always && !tally.통째) fail(`${name}: 통째로 다시 그린 장이 없다.`);
   return fair > 0 && (!beside || tally.나무 > 0 && tally.잔해 > 0);
 }
 async function compare(name, situation) {

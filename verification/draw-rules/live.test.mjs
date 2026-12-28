@@ -1,9 +1,11 @@
 // 정본: [그리는 조건](../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 장면 검사의 판정. 작은 장면에 어긋난 것을 하나씩 넣고 그때마다 잡는지 본다.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { BoxGeometry, BufferGeometry, Float32BufferAttribute, GreaterDepth, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Scene, Sphere, SphereGeometry, Vector3 } from 'three';
-import { drawRules } from '../../game-map/src/shared/draw-rules.js';
+import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
+import { noteBoxes } from './box-notes.mjs';
 import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
 import { makeShooter, piecesOf, uncullable } from './shots.mjs';
 import { steps } from '../../game-map/src/world-real/span-ranks.js';
@@ -29,7 +31,7 @@ function look(it, metres, away) {
   camera.position.set(0, metres, 0); camera.lookAt(focus); camera.updateProjectionMatrix();
   it.pick(metres);
   it.scene.updateMatrixWorld();
-  return { name: `${metres}m`, away, camera, height: 663, focus, ...sorted(shooter.shoot(renderer, it.scene, camera), { camera, height: 663, rules, born }) };
+  return { name: `${metres}m`, away, camera, height: 663, focus, ...sorted(shooter.shoot(renderer, it.scene, camera), { camera, height: 663, rules, born: it.born ?? born }) };
 }
 const run = spoil => { const it = lampScene(spoil); return judge([20, 100, 185, 215, 330].map(metres => look(it, metres, metres)), { rules, born }).map(({ slot }) => slot).sort(); };
 
@@ -73,6 +75,53 @@ test('전투 묶음에 든 새 메시도 원래 물체로 가려 잡는다', () 
   assert.equal(kindOf(batch, find), undefined);
   inner.name = 'Fallen lamp post';
   assert.equal(kindOf(batch, find).kind, 'fallenLamp');
+});
+
+test('상태로 종류를 정한 것도 임포스터 재질이나 이름이면 임포스터로 센다', () => {
+  const span = new Mesh(card, paint), ask = Object.assign(() => [], { state: object => object === span ? 'deck' : undefined }), drawn = name => new MeshBasicMaterial({ name });
+  assert.deepEqual(kindOf(span, ask, drawn('Bridge deck')), { kind: 'deck', stand: false });
+  for (const name of ['Impostor bridge', 'Impostor rail', 'Impostor deck']) assert.deepEqual(kindOf(span, ask, drawn(name)), { kind: 'deck', stand: true });
+  // 전투 묶음으로 모아 그려도 그린 재질로 가린다.
+  const batch = new InstancedMesh(card, paint, 1), both = Object.assign(() => [], { state: ask.state, source: object => object === batch ? span : undefined });
+  batch.name = 'Battle batch';
+  assert.deepEqual(kindOf(batch, both, drawn('Impostor deck')), { kind: 'deck', stand: true });
+  span.name = 'Impostor deck';
+  assert.equal(kindOf(span, ask, paint).stand, true);
+});
+
+test('여러 종류가 섞인 상자 묶음은 줄마다의 종류로 끝을 본다', () => {
+  const { parkedCar, lamp } = rules, most = metres => metres * (1 + hold);
+  /** 위에서 `metres` m 내려다본 상자 하나마다의 답. `lines` 는 게임이 넘긴 줄마다의 종류다. */
+  const past = (metres, lines, size = 1) => {
+    const mesh = new InstancedMesh(new BoxGeometry(size, size, size), paint, 2), scene = new Scene();
+    mesh.name = 'Impostor parkedCar lamp sign'; mesh.setMatrixAt(0, new Matrix4()); mesh.setMatrixAt(1, new Matrix4().makeTranslation(3, 0, 0));
+    scene.add(mesh);
+    const own = Object.assign(() => [], { boxes: object => object === mesh ? lines : undefined });
+    return judge([look({ scene, pick() {}, born: own }, metres)], { rules, born: own }).filter(({ slot }) => slot === '끝').map(({ kind }) => kind).sort();
+  };
+  const between = (most(lamp.end.m) + parkedCar.end.m) / 2, beyond = most(parkedCar.end.m) + 20, cars = [{ kind: 'parkedCar' }, { kind: 'parkedCar' }], unknown = [undefined, undefined];
+  assert.ok(most(lamp.end.m) < between && between < parkedCar.end.m);
+  assert.deepEqual(past(between, cars), []);
+  assert.deepEqual(past(between, [{ kind: 'parkedCar' }, { kind: 'lamp' }]), ['lamp']);
+  assert.deepEqual(past(beyond, cars), ['parkedCar']);
+  // 간판은 칸의 가장 큰 것의 길이로 끝을 정한다.
+  assert.deepEqual(past(beyond, [{ kind: 'sign' }, { kind: 'sign' }], .5), ['sign']);
+  assert.deepEqual(past(beyond, [{ kind: 'sign', size: 8 }, { kind: 'sign', size: 8 }], .5), []);
+  // 종류를 모르는 줄은 거리의 끝이 가장 먼 것과 화소로 정한 끝을 모두 넘어야 끝을 넘은 것이다.
+  assert.deepEqual(past(between, unknown, .5), []);
+  assert.deepEqual(past(beyond, unknown, .5), ['parkedCar']);
+  assert.deepEqual(past(beyond, unknown, 4), []);
+  // 줄의 수가 맞지 않으면 적힌 종류를 믿지 않는다.
+  assert.deepEqual(past(between, [{ kind: 'lamp' }], .5), []);
+});
+
+test('게임의 글에서 상자를 적는 곳마다 종류를 넘기게 바꾼다', () => {
+  const root = new URL('../../game-map/src/', import.meta.url), read = url => readFileSync(url, 'utf8'), notes = (path, word) => { const url = new URL(path, root).href, made = noteBoxes(url, read); assert.notEqual(made, read(new URL(url)), path); return made.split(word).length - 1; };
+  assert.equal(notes('world-real/detail-range/fill.js', 'dither, named[crowd.mesh.name])'), read(new URL('world-real/detail-range/fill.js', root)).split('boxes.put(').length - 1);
+  assert.equal(notes('world-real/detail-range/boards.js', "dither, { kind: 'sign'"), 1);
+  assert.equal(notes('battle/shelf-view.js', '{ kind: slot.model.kind })'), read(new URL('battle/shelf-view.js', root)).split('own.put(').length - 1);
+  assert.equal(notes('world-real/detail-range/boxes.js', 'function plainBoxes('), 1);
+  assert.equal(noteBoxes(new URL('world-real/lod.js', root).href, read), undefined);
 });
 
 test('화면 밖 컬링을 끄거나 경계를 무한대로 두거나 덮어쓰면 잡는다', () => {
