@@ -9,9 +9,8 @@ import { drawings, markOf, marksAround } from './marks.js';
 const make = (tag, className) => Object.assign(document.createElement(tag), { className });
 const inTongue = text => typeof text === 'string' ? text : text?.[language()] ?? text?.ko;
 const nameOf = entry => inTongue(entry.title ?? entry.name);
-const readerPath = '/source-reader/reader.mjs';
 let reader, directory;
-const getReader = () => reader ??= import(/* @vite-ignore */ readerPath).catch(() => { reader = undefined; });
+const getReader = () => reader ??= import('../../../../public/source-reader/reader.mjs').catch(() => { reader = undefined; });
 const getDirectory = () => directory ??= fetch('/seoul-events/reader-directory.json')
   .then(response => response.ok ? response.json() : undefined)
   .catch(() => { directory = undefined; });
