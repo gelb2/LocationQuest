@@ -68,10 +68,12 @@ export function layout(parts, size) {
   const zones = spread(parts), k = pack(zones, size);
   return { zones, k, size };
 }
+/** 칠하는 부품의 삼각형마다 그림의 어느 칸을 입힐지. 칠하지 않는 부품에는 없다. */
+export const zonesOf = (part, sheet) => !painted(part) || !sheet ? undefined : part.views ?? viewsOf(part).map(name => nearest(part, sheet, name));
 export function coordinates(part, sheet) {
-  const p = part.geo.attributes.position.array, n = part.geo.attributes.normal.array, uv = new Float32Array(p.length / 3 * 2), w = part.wheel, names = painted(part) && sheet && !part.views ? viewsOf(part) : null;
+  const p = part.geo.attributes.position.array, n = part.geo.attributes.normal.array, uv = new Float32Array(p.length / 3 * 2), w = part.wheel, zones = zonesOf(part, sheet);
   for (let t = 0; t < p.length / 9; t++) {
-    const o = t * 9, zone = painted(part) && sheet ? (part.views ? part.views[t] : nearest(part, sheet, names[t])) : null, name = zone?.view ?? viewOf(n[o], n[o + 1], n[o + 2]), view = views[name];
+    const o = t * 9, zone = zones?.[t] ?? null, name = zone?.view ?? viewOf(n[o], n[o + 1], n[o + 2]), view = views[name];
     for (let i = 0; i < 3; i++) {
       const q = [p[o + i * 3], p[o + i * 3 + 1] - (w && zone ? w.y : 0), p[o + i * 3 + 2] - (w && zone ? w.z : 0)], u = view.u(q), v = view.v(q), at = (t * 3 + i) * 2;
       if (zone) { uv[at] = (zone.at[0] + (min(zone.hi[0], max(zone.lo[0], u)) - zone.lo[0]) * sheet.k) / sheet.size; uv[at + 1] = 1 - (zone.at[1] + (zone.hi[1] - min(zone.hi[1], max(zone.lo[1], v))) * sheet.k) / sheet.size; }

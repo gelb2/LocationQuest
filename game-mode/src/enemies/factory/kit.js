@@ -284,12 +284,13 @@ export function trackBand(loop, width, thick, pitch) {
 }
 /** 궤도판 하나: 고무 패드 둘, 연결쇠 둘, 가운데 안내 이빨. 앞뒤(z)가 길, 위(y)가 바깥. */
 export function trackShoe(width, pitch, thick) {
+  // 한 대에 백몇십 장이 놓인다. 모서리를 깎아도 9m 앞에서 한 화소라 깎지 않는다.
   const parts = [];
   for (const s of [-1, 1]) {
-    parts.push([box(width * .4, thick * .7, pitch * .8, .008), [s * width * .25, thick * .75, 0]]);
-    parts.push([box(width * .07, thick * 1.1, pitch * .62, .006), [s * width * .485, thick * .5, pitch * .42]]);
+    parts.push([box(width * .4, thick * .7, pitch * .8, 0), [s * width * .25, thick * .75, 0]]);
+    parts.push([box(width * .07, thick * 1.1, pitch * .62, 0), [s * width * .485, thick * .5, pitch * .42]]);
   }
-  parts.push([box(width * .05, thick * 1.5, pitch * .5, .01), [0, -thick * .7, 0]]);
+  parts.push([box(width * .05, thick * 1.5, pitch * .5, 0), [0, -thick * .7, 0]]);
   parts.push([tube(thick * .26, thick * .26, width * .98, 6, 'x'), [0, thick * .45, pitch * .46]]);
   return join(parts.map(([g, at]) => g.translate(...at)));
 }

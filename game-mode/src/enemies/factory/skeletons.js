@@ -8,9 +8,11 @@ import * as jetKind from './jet.js';
 import * as tankKind from './tank.js';
 
 export const skeletons = { tank: { knobs: tankKind.knobs, poses: tankKind.poses, make: tankKind.tank, tune: tankKind.tune }, carrier: { knobs: carrierKind.knobs, poses: carrierKind.poses, make: carrierKind.carrier, tune: carrierKind.tune }, heli: { knobs: heliKind.knobs, poses: heliKind.poses, make: heliKind.heli }, jet: { knobs: jetKind.knobs, poses: jetKind.poses, make: jetKind.jet } };
-const { enemy } = drawRules({ battle: true });
+const { enemy, wreck } = drawRules({ battle: true });
+/** 중간과 먼 모형의 길이가 가장 크게 그려질 때의 화소. 잔해가 산 적보다 가까이에서 이 모형을 쓴다. */
+export const largest = tier => Math.max(enemy.edges[tier - 1].px, wreck.edges[tier - 1].px);
 /** 값으로 한 단계(0 가까이, 1 중간, 2 멀리)를 짓는다. 중간과 먼 단계는 그 단계로 바뀌는 화소에서 보이는 부품까지 남긴다. */
-export const raise = (kind, spec, tier = 0) => seenAt(tier ? enemy.edges[tier - 1].px / spec.size.length : Infinity, () => spec.form ? formed(new Yard(tier), spec) : skeletons[kind].make(new Yard(tier), spec));
+export const raise = (kind, spec, tier = 0) => seenAt(tier ? largest(tier) / spec.size.length : Infinity, () => spec.form ? formed(new Yard(tier), spec) : skeletons[kind].make(new Yard(tier), spec));
 
 /** 이 기종이 쓰는 값의 범위: 뼈대의 처음 범위에 갈래의 범위와 기종 자료(shape)의 처음 값을 얹는다. 범위가 없는 값은 고정이다. */
 export function knobsOf(kind, spec) {

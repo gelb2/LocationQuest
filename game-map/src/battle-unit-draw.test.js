@@ -310,7 +310,7 @@ test('쉬는 잔해의 거리 단계는 매 장 다시 잴 때와 같다', () =>
     // 매 장 재는 옛 방식의 셈.
     const pixels = scale * length / Math.max(1, eye.length());
     if (twin.since !== undefined && field.clock - twin.since >= lodSeconds) { twin.since = undefined; twin.settled = field.clock; }
-    if (twin.since === undefined && field.clock - twin.settled >= 1.25) { const next = unitStage(rules.enemy, twin.level, pixels); if (next !== twin.level) { twin.level = next; twin.since = field.clock; steps++; } }
+    if (twin.since === undefined && field.clock - twin.settled >= 1.25) { const next = unitStage(rules.wreck, twin.level, pixels); if (next !== twin.level) { twin.level = next; twin.since = field.clock; steps++; } }
     assert.equal(one.copy.level, twin.level, `${i}번째 장`);
     assert.equal(one.copy.blend >= 0, twin.since !== undefined);
   }
@@ -339,14 +339,14 @@ test('재는 도구가 단계 고르기를 바꿔 끼우면 쉬는 잔해도 바
     const sees = taken.map(({ copy }) => copy.see);
     taken.forEach(({ copy }, i) => { copy.see = (pixels, time) => sees[i].call(copy, pixels * share, time); });
     second(); second(); second();
-    const wanted = taken.map(({ spec, unit }, i) => unitStage(rules.enemy, plain[i], share * scale * (spec.size.length ?? 8) / unit.root.position.length()));
+    const wanted = taken.map(({ spec, unit }, i) => unitStage(rules.wreck, plain[i], share * scale * (spec.size.length ?? 8) / unit.root.position.length()));
     assert.deepEqual(taken.map(({ copy }) => copy.level), wanted);
     assert.deepEqual(drawnLevels(), wanted);
     assert.ok(taken.every(({ unit }) => unit.root.still), '단계가 바뀌어도 잔해는 쉰다');
     // 게임의 단계로 되돌아온 뒤에는 다시 재지 않고 기다린다.
     taken.forEach(({ copy }, i) => { copy.see = sees[i]; });
     second(); second(); second();
-    assert.deepEqual(taken.map(({ copy }) => copy.level), taken.map(({ spec, unit }, i) => unitStage(rules.enemy, wanted[i], scale * (spec.size.length ?? 8) / unit.root.position.length())));
+    assert.deepEqual(taken.map(({ copy }) => copy.level), taken.map(({ spec, unit }, i) => unitStage(rules.wreck, wanted[i], scale * (spec.size.length ?? 8) / unit.root.position.length())));
     assert.ok(taken.every(({ copy }) => copy.waits(view.position, scale)));
   }
   field.clock = clock;

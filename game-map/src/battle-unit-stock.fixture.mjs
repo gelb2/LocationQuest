@@ -1,4 +1,5 @@
 // 시험에서 32기종의 적을 게임 코드로 조립하는 준비. 모형과 재질은 진짜이고 그림만 비었다. 모듈은 지도 빌드(vite 의 battle-modules)와 같이 바꿔 끼운다.
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 const at = path => new URL(path, import.meta.url).href;
@@ -26,13 +27,14 @@ const T = await import('three'), { cardRenderer } = await import('./cards.fixtur
 // 땅은 높이 0의 판이다.
 (await mode('field/hook.js')).field.height ??= () => 0;
 
+const slims = JSON.parse(readFileSync(new URL('../../game-mode/src/enemies/slim.json', import.meta.url)));
 const picture = () => ({ width: 1, height: 1, close() {} });
 /** 작업자가 보내는 것과 같은 꼴의 모형. */
 function modelOf(spec) {
   const yard = raise(spec.kind, spec, 0), sheet = layout(yard.parts, 256);
   const pack = ({ attributes, index }) => ({ attributes: Object.entries(attributes).map(([name, { array, itemSize }]) => [name, array, itemSize]), index: index?.array });
   const tiers = [0, 1, 2].map(tier => {
-    const { meshes, shape } = modelParts(spec, tier, sheet, tier ? undefined : yard);
+    const { meshes, shape } = modelParts(spec, tier, sheet, tier ? undefined : yard, slims[spec.id]?.[tier]);
     if (shape.bands) shape.bands = shape.bands.map(pack);
     if (shape.track) shape.track = { ...shape.track, shoe: pack(shape.track.shoe) };
     return { meshes: meshes.map(mesh => ({ ...mesh, geometry: pack(mesh.geometry) })), shape };
