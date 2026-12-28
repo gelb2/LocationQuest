@@ -147,6 +147,7 @@ flowchart TD
 | 안내 | [SaaS 집필 자료](sass/README.md) | 대외 보고와 제안서를 쓸 때 근거를 읽는 순서 |
 | 기록 | [고객 발언](records/CUSTOMER-REQUIREMENTS-20261202.md) · [제공 화면](records/FIELD-QUEST-REVIEW-20261202.md) | 전달받은 요구와 제공 자료에서 직접 관측한 동작 |
 | 기록 | [개발 가능성 검토](records/FEASIBILITY-PLAN-20261202.md) · [PRD 전 기술 진단](records/PRE-PRD-TECHNICAL-REVIEW-20261202.md) · [구현 방식 비교](records/IMPLEMENTATION-OPTIONS-20261202.md) · [평가 기준](records/ASSESSMENT-GUIDE-20261202.md) | 기획을 만든 근거와 당시 검토한 대안 |
+| 기록 | [자유모드와 게임모드의 앱·웹 서비스 분리 제안](records/MODE-SERVICES-PROPOSAL-20261229.md) | 단일 앱과 두 앱의 비교, 공용 지도·서버·저장 경계, 주소 이관과 배포 복귀 순서 |
 | 기록 | [게임 프로젝트 조사](records/PROJECT-REVIEW-20261202.md) · [자료 색인](SOURCE-INDEX.md) · [연구](research/) | 게임·거지맵·공공데이터·화면과 그래픽의 출처 |
 | 기록 | [실행 과제](AUDIT-BACKLOG.md) · [추가 과제](AUDIT-EXPANSION.md) | 1,100개 과제의 실행 순서와 통과 조건 |
 | 기록 | [관리자 페이지 진단](records/ADMIN-AUDIT-20261224.md) · [고치기와 방문 통계 계획](records/ADMIN-PLAN-20261224.md) | 관리 화면마다 저장과 게임 반영을 확인한 결과, 게임에 넣을 diff와 무료 한도 계산 |
