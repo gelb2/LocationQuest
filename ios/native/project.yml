@@ -15,6 +15,8 @@ targets:
       - path: ${LQ_IOS}/native/main.mm
       - path: ${LQ_IOS}/native/Trackpad.mm
         compilerFlags: [-fobjc-arc]
+      - path: ${LQ_IOS}/native/Retry.mm
+        compilerFlags: [-fobjc-arc]
       - path: ${LQ_IOS}/native/Keyboard.mm
         compilerFlags: [-fobjc-arc]
       - path: ${LQ_IOS}/native/Assets.xcassets
