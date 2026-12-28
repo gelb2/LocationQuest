@@ -298,12 +298,16 @@ test('공용 높이 규칙은 지표·수면 위 높이를 20% 낮추고, 지붕
   flight.launch({ px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 0 }, 52);
   const at = [flight.x, flight.y, flight.z];
   assert.equal(hasAdFlightRoom(flight, at, hull, () => water, hull.tail, bannerPanel), true);
-  // 지형이 끊겨 들어와도 현수막 맨 뒤와 기체가 각자 있는 자리에서 장애물을 찾는다.
-  const end = -(hull.tail + flight.tow.span + bannerPanel[0]);
-  const rearRoof = x => Math.abs(x - end) < 1 ? 35 : water;
+  // 짧은 기체 가운데와 현수막 양끝에만 걸치는 지붕도 찾는다.
   const underCraft = x => Math.abs(x) < 2 ? 49 : water;
-  assert.equal(hasAdFlightRoom(flight, at, hull, rearRoof, hull.tail, bannerPanel), false);
   assert.equal(hasAdFlightRoom(flight, at, hull, underCraft, hull.tail, bannerPanel), false);
+  const front = -(hull.tail + flight.tow.span), rear = front - bannerPanel[0];
+  const limit = flight.y - flight.tow.drop - bannerPanel[1] / 2 - 5;
+  for (const end of [front, rear]) {
+    const surface = height => x => Math.abs(x - end) < .25 ? height : water;
+    assert.equal(hasAdFlightRoom(flight, at, hull, surface(limit - .01), hull.tail, bannerPanel), true);
+    assert.equal(hasAdFlightRoom(flight, at, hull, surface(limit + .01), hull.tail, bannerPanel), false);
+  }
 });
 
 test('수평 비행에서 기체와 현수막이 각각 20% 내려가고 견인줄은 76m다', () => {

@@ -95,7 +95,8 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   const obstacleAt = (x, z) => Math.max(surfaceAt(x, z), world.topAt(x, z));
   const ends = new Float32Array(6), hook = new THREE.Vector3();
   for (const carrier of order) {
-    const { flight: { spec }, hull, tail } = carrier;
+    const { flight, hull, tail } = carrier;
+    const { spec } = flight;
     const clearance = adFlightClearance(spec, hull, tail ? bannerPanel[1] : 0);
     carrier.floor = heightMemory((x, z) => adFlightFloor(spec, surfaceAt(x, z), world.topAt(x, z), clearance));
     carrier.trailing = tail ? tail + flight.tow.span + bannerPanel[0] + 2 : hull.tail;
