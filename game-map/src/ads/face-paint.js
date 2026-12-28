@@ -40,7 +40,7 @@ const vertex = [
   vLed = uv * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)) / ${ledPitch.toFixed(3)};
   vLamp = vec3(adGlow[int(aPanel.y + .5)] * aPanel.z, aPanel.z, aPanel.w);
   vTurn = aFit.x + 2. * aFit.y;`],
-  // 줄의 꼭짓점은 (꼬리에서 거리, 현수막 가운데에서 높이의 몫)이다.
+  // 줄의 꼭짓점은 (꼬리에서 앞대까지의 거리 몫, 현수막 가운데에서 높이의 몫)이다.
   ['#include <beginnormal_vertex>', `vec3 adHere = position, objectNormal = normal;
   if (adForm == ${forms.hung}) {
     vec2 hangSize = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
@@ -50,7 +50,10 @@ const vertex = [
   } else if (adForm == ${forms.towed}) {
     adHere = towCloth(position.xy);
     objectNormal = normalize(cross(towCloth(position.xy + vec2(.01, 0.)) - adHere, towCloth(position.xy + vec2(0., .1)) - adHere));
-  } else if (adForm == ${forms.cord}) adHere = towAt(position.x) + vec3(0., position.y * towShape.z - towSag(position.x), 0.);`],
+  } else if (adForm == ${forms.cord}) {
+    float s = position.x * towShape.x;
+    adHere = towAt(s) + vec3(0., position.y * towShape.z - towSag(s), 0.);
+  }`],
   ['#include <begin_vertex>', 'vec3 transformed = adHere;'],
   // 한 면의 네 꼭짓점이 같은 점 하나로 재므로 답이 갈리지 않는다.
   ['#include <project_vertex>', `#include <project_vertex>

@@ -17,14 +17,20 @@ export const craft = Object.freeze({
 });
 /** 견인줄 76m(250피트)와 현수막의 무게(kg)·항력 계수·면적(㎡). */
 export const tow = Object.freeze({ line: 76, weight: 84, drag: .02, area: 523 });
-/** 줄이 처지는 기울기: 무게와 공기 저항의 비. 느린 비행기일수록 더 처진다. */
-export const sagOf = ({ speed }) => tow.weight * gravity / (.5 * 1.225 * speed * speed * tow.area * tow.drag);
-
 const adHeightRatio = .8;
 const adGap = 5;
 
 export function adFlightAltitude(surfaceY, previousY, minimumY = surfaceY) {
   return Math.max(minimumY, surfaceY + (previousY - surfaceY) * adHeightRatio);
+}
+
+/** 기존 처짐도 같은 비율로 낮춘다. 수평 비행에서 줄 길이는 수평 거리와 처짐을 이은 76m다. */
+export function adTowGeometry({ speed }) {
+  const previousSlope = tow.weight * gravity / (.5 * 1.225 * speed * speed * tow.area * tow.drag);
+  const drop = adFlightAltitude(0, tow.line * previousSlope);
+  const span = Math.sqrt(tow.line ** 2 - drop ** 2);
+  const bridle = span * (1 - 6 / tow.line);
+  return { span, drop, bridle, slope: drop / span };
 }
 
 export function adFlightFloor(spec, surfaceY, roofY, clearance) {
@@ -35,7 +41,7 @@ export function adFlightFloor(spec, surfaceY, roofY, clearance) {
 export function adFlightClearance(spec, { below, halfWidth }, bannerHeight = 0) {
   const bank = spec.level ? 0 : spec.bank;
   const body = below + halfWidth * Math.sin(bank);
-  const banner = bannerHeight ? tow.line * sagOf(spec) + bannerHeight / 2 : 0;
+  const banner = bannerHeight ? adTowGeometry(spec).drop + bannerHeight / 2 : 0;
   return Math.max(body, banner) + adGap;
 }
 
@@ -120,12 +126,12 @@ export function hasAdFlightRoom(flight, [x, y, z], hull, tower, tail = 0, banner
   for (let i = 0; i <= count; i++) if (!run(-hull.tail + i * (hull.tail + hull.nose) / count)) return false;
   if (!tail) return true;
 
-  const [width, height] = bannerSize, sag = sagOf(spec), wave = spec.speed * .021;
-  const end = tow.line + width, steps = Math.ceil(end / 6);
+  const [width, height] = bannerSize, { span, slope, bridle } = flight.tow, wave = spec.speed * .021;
+  const end = span + width, steps = Math.ceil(end / 6);
   for (let i = 0; i <= steps; i++) {
     const s = end * i / steps;
     flight.behind(tail + s, past, 0);
-    const bottom = past[1] - Math.min(s, tow.line) * sag - (s >= tow.line - 6 ? height / 2 : 0);
+    const bottom = past[1] - Math.min(s, span) * slope - (s >= bridle ? height / 2 : 0);
     if (!view(past[0], past[2], bottom, wave)) return false;
   }
   return true;
@@ -181,7 +187,7 @@ export function makeFlight(spec, trail = 512, step = 1 / 60) {
   const path = new Float32Array(trail * 3);
   let head = 0, left = 0;
   const flight = {
-    spec, x: 0, y: 0, z: 0, yaw: 0, bank: 0, pitch: 0, goalY: 0, phase: 'out', run: 0, range: spec.range, way: 1, steepest: 0, sweep: 0,
+    spec, tow: adTowGeometry(spec), x: 0, y: 0, z: 0, yaw: 0, bank: 0, pitch: 0, goalY: 0, phase: 'out', run: 0, range: spec.range, way: 1, steepest: 0, sweep: 0,
     // 지나갈 선: 카메라 앞의 점(px, pz)을 (dx, dz) 쪽으로 지난다. (fx, fz)는 카메라에서 먼 쪽이고 돌아가는 길이 그쪽에 있다.
     line: { px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 200 },
     /** 화면 밖에서 시작한다. */
