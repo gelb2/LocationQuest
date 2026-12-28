@@ -228,11 +228,11 @@ test('표적 단추는 게임이 누름을 들었을 때만 누른 것으로 친
   assert.equal(taps, 2, '숨어 있던 단추는 첫 누름에 나타나기만 한다');
 });
 test('타격은 도구를 펴고 제 단추를 눌러 부른다', t => {
-  const used = { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 0 }, names = Object.keys(used), tool = keyOf(), keys = names.map(() => keyOf()), box = { hidden: true };
+  const used = { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 0, precisionStrike: 0 }, names = Object.keys(used), tool = keyOf(), keys = names.map(() => keyOf()), box = { hidden: true };
   Object.assign(world.field, { stats: { breachUsed: used }, breach: { aiming: -1, built: () => true, ready: () => true, cancel() { this.aiming = -1; } } });
   tool.addEventListener('click', () => { box.hidden = false; });
   keys.slice(0, 3).forEach((key, i) => key.addEventListener('click', () => { used[names[i]]++; }));
-  keys[3].addEventListener('click', () => { world.field.breach.aiming = 3; });
+  for (const i of [3, 4]) keys[i].addEventListener('click', () => { world.field.breach.aiming = i; });
   let over = tool;
   lend(t, {
     PointerEvent: class extends Event { constructor(type, init) { super(type, init); this.pointerId = init.pointerId; } },
@@ -243,6 +243,7 @@ test('타격은 도구를 펴고 제 단추를 눌러 부른다', t => {
   assert.deepEqual(push('iffSpoof'), { done: true, why: '' });
   assert.equal(tool.heard.length, 3);
   assert.deepEqual(push('rodsFromGod', n => { if (n === 1) { used.rodsFromGod++; world.field.breach.aiming = -1; } }), { done: true, why: '' });
+  assert.deepEqual(push('precisionStrike', () => { used.precisionStrike++; world.field.breach.aiming = -1; }), { done: true, why: '' });
   assert.deepEqual(lostKeys(), []);
   world.field.breach.ready = () => false;
   assert.deepEqual(push('cruiseSalvo'), { done: false, why: '' });

@@ -8,7 +8,7 @@ import { exits } from './exits.js';
 
 const titles = { arrived: '신림동 도착', destroyed: '전차 완파', aborted: '작전 중단' };
 const killLabels = { mbt: 'MBT', ifv: 'IFV', heli: '헬기', jet: '전투기', infantry: '보병' };
-const strikeLabels = { escortDeploy: '호위전차 투입', iffSpoof: '피아식별 반전', cruiseSalvo: '순항 미사일 살보', rodsFromGod: '신의 지팡이' };
+const strikeLabels = { escortDeploy: '호위전차 투입', iffSpoof: '피아식별 반전', cruiseSalvo: '순항 미사일 살보', rodsFromGod: '신의 지팡이', precisionStrike: '정밀공습' };
 
 const element = (tag, className, parent) => {
   const made = document.createElement(tag);

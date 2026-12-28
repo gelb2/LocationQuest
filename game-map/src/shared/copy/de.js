@@ -14,7 +14,7 @@ export const ui = {
   '짧은 길': 'Kurze Route', '중간 길': 'Mittlere Route', '긴 길': 'Lange Route', '직접 짜기': 'Eigene Route',
   '{N}회차 진행 중': 'Durchlauf {N} läuft', '을지로3가와 홍대입구 스캔 필요': 'Erst Euljiro 3-ga und Hongdae scannen', '{N}회차 클리어 · 을지로3가 복귀 중': 'Durchlauf {N} geschafft · Rückkehr nach Euljiro 3-ga',
   '· 스캔 중': '· Scan läuft', '최종 {NAME}': 'Endziel {NAME}', '자율 기동': 'AUTONOMER BETRIEB', '외부 조종 감지': 'FREMDSTEUERUNG ERKANNT',
-  '호위전차 투입': 'Begleitpanzer', '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes',
+  '호위전차 투입': 'Begleitpanzer', '피아식별 반전': 'IFF-Umkehr', '순항 미사일 살보': 'Lenkwaffensalve', '신의 지팡이': 'Stäbe Gottes', '정밀공습': 'Präzisionsschlag',
   '멈춤': 'Pause', '계속': 'Weiter', '명령 열기': 'Befehle', '표적 전환': 'Nächstes Ziel', '주포 장전': 'Hauptgeschütz lädt', '미사일 장전': 'Raketen laden',
   '표적': 'Ziel', '명령': 'Befehl', '미사일': 'Rakete', '주포': 'Geschütz', '음악 플레이어': 'Musikplayer', '소리': 'Ton',
   '목적지': 'Ziel', '큰 지도': 'Große Karte', '사격': 'Feuer', '전부': 'Alle', '지상': 'Boden', '공중': 'Luft', '포탑별': 'Je Turm', '양용': 'Beide',
@@ -774,12 +774,14 @@ export const argos = {
   breach: {
     // 떨어뜨릴 자리를 고르는 동안의 말풍선
     aim: 'Warte auf Einschlagpunkt - Radius um gewählte Koordinaten wird ausgelöscht',
+    aims: { precisionStrike: 'Warte auf Angriffsachse - Bordkanone und Raketen löschen die gewählte Linie aus' },
     notes: {
       iffSpoof: 'Breach — Luftraumkontrollnetz der Koalition (IFF Mode-5), Freund-Feind-Tabelle umgekehrt',
       escortDeploy: 'Breach — Verschlüsselter Funk der geheimen Orbitalbasis Molot der russischen Luft- und Weltraumkräfte geknackt. Abwurfprotokoll für unbemannte Sturmpanzer zwangsaktiviert',
       cruiseSalvo: 'Breach — 7. US-Flotte. Waffenkontrolle der USS Shiloh (CG-67) im CIC kompromittiert',
       cruiseSalvoGround: 'Breach — US-Truppen in Korea. Feuerleitung der unbemannten MRC-Werfer übernommen',
       rodsFromGod: 'Breach — US Space Force, strategische Waffengruppe: Abwurfsequenz der Orbitalplattform freigegeben',
+      precisionStrike: 'Breach — Satellitensteuerung der unbemannten Stratosphären-Schlaggruppe der russischen Luft- und Weltraumkräfte geknackt. Tiefflug-Beschusssequenz des schweren unbemannten Erdkampfflugzeugs (AS-03) zwangsfreigegeben',
     },
     // 발동과 함께 차례로 나오는 무전(채널, 본문)
     radio: {
@@ -792,6 +794,10 @@ export const argos = {
       rodsFromGod: [
         ['Weltraumkommando', 'Abwurfsperre an Orbitalplattform 4 gelöst. Wiedereintrittsspur senkrecht über der Seouler Innenstadt—keine Zeit zum Abfangen.'],
         ['Feldfunk', 'Da fällt eine Säule vom Himmel—Fahrzeuge überschlagen sich! Druckwelle kommt, alle runter!'],
+      ],
+      precisionStrike: [
+        ['Russische Drohnenleitzentrale', 'Die komplette Steuerverbindung zur AS-03 in der Stratosphäre ist weggerissen! Sie stürzt auf die Seouler Innenstadt zu—weder Rückrufbefehl noch Selbstzerstörungscode wirken!'],
+        ['Feldfunk', 'Unbekanntes Flugzeug im Tiefflug—keine Cockpitscheibe, nur ein pechschwarzes Ding mit einem einzigen roten Auge! Es beharkt die ganze Straße in gerader Linie mit Bordkanone und Raketen, alle in Deckung!'],
       ],
     },
     turned: [

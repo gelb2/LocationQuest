@@ -6,6 +6,7 @@ import test from 'node:test';
 import { driveKeys } from '../../game-mode/src/input/drive-keys.js';
 import { hardwareKeys } from '../../game-mode/src/input/hardware-keys.js';
 import { typing } from '../../game-mode/src/input/typing.js';
+import { strikes } from './battle/breach.js';
 import { commandKeys } from './battle/command/keys.js';
 import { makeCommand } from './battle/command/model.js';
 
@@ -69,6 +70,15 @@ test('웹 화면에 키가 오지 않아도 앱이 알린 키로 달리고 쏘�
   assert.equal(command.stage, 1);
   down('Tab'); up('Tab');
   assert.equal(command.stage, 0);
+});
+
+test('앱이 알린 숫자 키는 타격의 수만큼 게임에 한 번씩 닿는다', t => {
+  const { page, down, up, webDown, webUp } = surface(t), heard = [];
+  page.addEventListener('keydown', event => { if (event.code.startsWith('Digit')) heard.push([event.code, event.key]); });
+  const wanted = strikes.map((_, i) => ['Digit' + (i + 1), String(i + 1)]);
+  assert.equal(wanted.at(-1)[0], 'Digit5');
+  for (const [code] of wanted) { down(code); webDown(code); up(code); webUp(code); }
+  assert.deepEqual(heard, wanted);
 });
 
 test('같은 누름이 앱과 웹 화면 양쪽에서 와도 차례와 관계없이 한 번만 듣는다', t => {

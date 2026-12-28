@@ -5,7 +5,13 @@ import test from 'node:test';
 import { beat } from './battle/breach.js';
 import { createArgos } from './battle/argos/state.js';
 import { argosCopy } from './battle/copy/argos.js';
+import { strikeCopy } from './battle/copy/strike.js';
+import { loadTickerCopy } from './battle/copy/ticker.js';
 import { speak } from './shared/copy/index.js';
+import { argos as ko } from './shared/copy/ko.js';
+import { argos as en } from './shared/copy/en.js';
+import { argos as ja } from './shared/copy/ja.js';
+import { argos as de } from './shared/copy/de.js';
 
 globalThis.document ??= { querySelectorAll: () => [] };
 globalThis.dispatchEvent ??= () => true;
@@ -126,6 +132,59 @@ test('고르기를 취소하면 안내가 사라지고 읽던 말풍선이 이�
   const talks = run.shown.filter(item => item.kind === 'talk').map(item => item.text);
   assert.deepEqual(talks.map(text => text === aim), [false, true, false]);
   assert.equal(talks[0], talks[2]);
+});
+
+test('정밀공습의 문구는 사용자 원문 그대로이고 네 언어가 같은 칸을 채운다', () => {
+  const own = strikeCopy('precisionStrike');
+  assert.equal(own.aim, '소사축선 지정대기 - 선택 직선 경로 기총·로켓 소거');
+  assert.equal(own.note, 'Breach — 러시아 항공우주군 성층권 무인타격단 위성관제 돌파. 대형 무인근접지원기(AS-03) 저공 소사 시퀀스 강제 승인');
+  assert.deepEqual(own.radio.map(([channel, text]) => `[${channel}] ${text}`), [
+    '[러시아 무인관제본부] 성층권 체공 중이던 AS-03 통제 링크가 통째로 뜯겼다! 서울 도심으로 급강하 중—회수 명령도 자폭 코드도 안 먹힌다!',
+    '[현장무전] 저고도 미확인기 접근—조종석 유리도 없이 시커먼 놈에 빨간 눈알 하나만 박혀 있어! 기관포랑 로켓으로 대로 일직선을 통째로 긁고 지나간다, 전원 엄폐!',
+  ]);
+  assert.equal(strikeCopy('rodsFromGod').aim, ko.breach.aim, '신의 지팡이의 안내는 그대로다');
+  for (const [tongue, { breach }] of Object.entries({ ko, en, ja, de })) {
+    const aim = breach.aims.precisionStrike, note = breach.notes.precisionStrike, radio = breach.radio.precisionStrike;
+    assert.ok(aim && aim !== breach.aim && note.startsWith('Breach — ') && note.includes('AS-03'), tongue);
+    assert.equal(radio.length, 2);
+    if (tongue !== 'ko') assert.doesNotMatch(aim + note + radio.flat().join(''), /[가-힣]/, tongue);
+  }
+});
+
+test('정밀공습의 안내, 알림, 무전은 운영 화면에서 고치고 지울 수 있다', async t => {
+  const send = talks => loadTickerCopy(undefined, { fetch: async () => ({ ok: true, json: async () => ({ v: 1, revision: 1, items: [], talks }) }) });
+  t.after(() => send([]));
+  const row = (slot, blocks) => ({ id: 'talk.' + slot, slot, blocks }), line = text => [{ kind: 'line', text: { ko: text } }];
+  await send([row('aim_precisionStrike', line('고친 안내')), row('note_precisionStrike', line('고친 알림')), row('strike_precisionStrike', [{ kind: 'radio', text: { ko: '고친 무전' }, label: { ko: '채널' } }])]);
+  assert.deepEqual(strikeCopy('precisionStrike'), { aim: '고친 안내', note: '고친 알림', radio: [['채널', '고친 무전']] });
+  assert.equal(strikeCopy('rodsFromGod').aim, ko.breach.aim);
+  await send(['aim_precisionStrike', 'note_precisionStrike', 'strike_precisionStrike'].map(slot => ({ id: 'talk.' + slot, slot, off: true })));
+  assert.deepEqual(strikeCopy('precisionStrike'), { aim: '', note: '', radio: [] });
+});
+
+test('정밀공습은 안내를 거두고 알림을 띄운 0.25초 뒤에 두 무전을 차례로 한 번씩 낸다', () => {
+  const run = battle(opening), { aim, note, radio } = strikeCopy('precisionStrike');
+  run.go(500);
+  run.go(4000, false, () => run.argos.aim(true, 'precisionStrike'));
+  assert.equal(run.shown.filter(item => item.text === aim).length, 1);
+  run.argos.pairRadio(() => strikeCopy('precisionStrike').radio, {});
+  run.argos.launched(() => strikeCopy('precisionStrike').note, true);
+  run.go(60000, false, () => run.argos.aim(false));
+  const talk = run.first('talk', note.slice(0, 20)), said = radio.map(([, text]) => run.shown.filter(item => item.kind === 'radio' && item.text.includes(text.slice(0, 12))));
+  assert.deepEqual(said.map(list => list.length), [1, 1]);
+  near(talk.at, said[0][0].at);
+  assert.ok(said[1][0].at > said[0][0].at);
+});
+
+test('조준하던 타격을 바꾸면 안내도 그 타격의 것으로 바뀐다', () => {
+  const run = battle(opening), rods = argosCopy().breach.aim, { aim } = strikeCopy('precisionStrike');
+  run.go(500);
+  run.go(1000, false, () => run.argos.aim(true, 'rodsFromGod'));
+  run.go(1000, false, () => run.argos.aim(true, 'precisionStrike'));
+  const at = run.time;
+  run.go(1000, false, () => run.argos.aim(false));
+  assert.deepEqual(run.shown.filter(item => item.kind === 'talk' && [rods, aim].includes(item.text)).map(item => item.text), [rods, aim]);
+  assert.ok(run.shown.some(item => item.kind === 'talk-close' && item.at >= at));
 });
 
 test('안내가 떠 있는 채로 언어를 바꾸면 새 언어로 이어지고 여전히 서 있다', async t => {

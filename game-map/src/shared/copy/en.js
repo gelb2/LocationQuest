@@ -14,7 +14,7 @@ export const ui = {
   '짧은 길': 'Short route', '중간 길': 'Middle route', '긴 길': 'Long route', '직접 짜기': 'Custom',
   '{N}회차 진행 중': 'Run {N} in progress', '을지로3가와 홍대입구 스캔 필요': 'Scan Euljiro 3-ga and Hongdae first', '{N}회차 클리어 · 을지로3가 복귀 중': 'Run {N} cleared · returning to Euljiro 3-ga',
   '· 스캔 중': '· scanning', '최종 {NAME}': 'final: {NAME}', '자율 기동': 'AUTONOMOUS EXECUTION', '외부 조종 감지': 'EXTERNAL OVERRIDE DETECTED',
-  '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God',
+  '호위전차 투입': 'Escort tanks', '피아식별 반전': 'IFF invert', '순항 미사일 살보': 'Cruise salvo', '신의 지팡이': 'Rods from God', '정밀공습': 'Precision strike',
   '멈춤': 'Pause', '계속': 'Resume', '명령 열기': 'Commands', '표적 전환': 'Next target', '주포 장전': 'Main gun reload', '미사일 장전': 'Missile reload',
   '표적': 'Target', '명령': 'Orders', '미사일': 'Missile', '주포': 'Main gun', '음악 플레이어': 'Music player', '소리': 'Sound',
   '목적지': 'Destination', '큰 지도': 'Large map', '사격': 'Fire', '전부': 'All', '지상': 'Ground', '공중': 'Air', '포탑별': 'By turret', '양용': 'Both',
@@ -774,12 +774,14 @@ export const argos = {
   breach: {
     // 떨어뜨릴 자리를 고르는 동안의 말풍선
     aim: 'Awaiting impact point - radius around selected coordinates will be erased',
+    aims: { precisionStrike: 'Awaiting strafing axis - guns and rockets will erase the selected line' },
     notes: {
       iffSpoof: 'Breach — Coalition air control network (IFF Mode-5) friend-or-foe table inverted',
       escortDeploy: 'Breach — Russian Aerospace Forces secret orbital base Molot, encrypted link broken. Unmanned assault tank drop protocol forced active',
       cruiseSalvo: 'Breach — US 7th Fleet, USS Shiloh (CG-67). CIC weapons control compromised',
       cruiseSalvoGround: 'Breach — US Forces Korea. Remote launcher control seized (MRC)',
       rodsFromGod: 'Breach — US Space Force strategic weapons group, orbital drop platform release sequence authorized',
+      precisionStrike: 'Breach — Russian Aerospace Forces stratospheric unmanned strike group, satellite control broken. Heavy unmanned close support aircraft (AS-03) low-level strafing sequence forced through',
     },
     // 발동과 함께 차례로 나오는 무전(채널, 본문)
     radio: {
@@ -792,6 +794,10 @@ export const argos = {
       rodsFromGod: [
         ['Space Operations Command', 'Release lock disengaged on orbital platform 4. Reentry track straight down on central Seoul—no time to intercept.'],
         ['Field radio', "There's a pillar coming down out of the sky—vehicles are flipping! Shock wave incoming, everybody down!"],
+      ],
+      precisionStrike: [
+        ['Russian Unmanned Control Headquarters', "The whole control link to the AS-03 on station in the stratosphere just got ripped out! It's diving on central Seoul—recall orders, self-destruct codes, nothing works!"],
+        ['Field radio', "Unidentified aircraft coming in low—no cockpit glass, just a pitch-black thing with one red eye stuck in it! It's raking the whole avenue in a straight line with cannon and rockets, everybody take cover!"],
       ],
     },
     turned: [

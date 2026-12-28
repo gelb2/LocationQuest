@@ -48,4 +48,7 @@ test('앱은 외장 키보드의 정해 둔 키와 누름·뗌·취소만 페이
   const heard = [...web.match(/const names = \{([\s\S]*?)\};/)[1].matchAll(/(\w+): '/g)].map(([, code]) => code).sort();
   assert.ok(sent.length > 0);
   assert.deepEqual(sent, heard);
+  for (const [i, name] of ['One', 'Two', 'Three', 'Four', 'Five'].entries()) {
+    assert.ok(native.includes(`@(GCKeyCode${name}): @"Digit${i + 1}"`), `전략 타격 ${i + 1}번`);
+  }
 });

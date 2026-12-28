@@ -36,6 +36,19 @@ function strikeChecks(gate) {
       await gate.until(() => false, 6); // 구름과 붕괴까지 잰다
       return { aim: aimed, launch: ran, land: seen.damage.rodsFromGod > 0, tally: gate.stats.breachKills.rodsFromGod > kills };
     },
+    async precisionStrike(seen, row) {
+      const kills = gate.stats.breachKills.precisionStrike;
+      row.stood = gate.spawn('heavy', 3, { near: 45, far: 70 }) + gate.spawn('light', 2, { near: 45, far: 70 });
+      const point = gate.centre();
+      if (!point) { row.skipped = '미검사'; row.note = '적을 세울 빈 땅이 없음'; return; }
+      const { aimed, used: ran } = gate.strike('precisionStrike', point);
+      await gate.until(() => false, 7.5); // 기체가 사라지고 퇴장음이 난 뒤까지 잰다.
+      const { sounds } = gate.seen;
+      return {
+        aim: aimed, launch: ran, land: seen.damage.precisionStrike > 0, tally: gate.stats.breachKills.precisionStrike > kills,
+        sound: gate.audible() === 'running' ? sounds.AS03Exit === 1 : null,
+      };
+    },
     async iffSpoof(seen, row) {
       row.stood = gate.spawn('light', 3, { near: 45, far: 75 }) + gate.spawn('heavy', 2, { near: 45, far: 75 });
       if (!row.stood) { row.skipped = '미검사'; row.note = '적을 세울 빈 땅이 없음'; return; }
@@ -247,7 +260,7 @@ export async function sweep(gate, { only, breakdown = !only?.length || only.incl
     await part('base', '빈 거리', 'base', async () => { await gate.until(() => false, 4); });
     await calm();
     for (const [index, id] of weaponIds.entries()) if (wanted.includes(id)) await weapon(id, index);
-    for (const item of ['rodsFromGod', 'iffSpoof', 'cruiseSalvo', 'escortDeploy'].map(name => strikes.find(each => each.name === name))) if (wanted.includes(item.name)) await strike(item);
+    for (const item of ['rodsFromGod', 'precisionStrike', 'iffSpoof', 'cruiseSalvo', 'escortDeploy'].map(name => strikes.find(each => each.name === name))) if (wanted.includes(item.name)) await strike(item);
     if (wanted.includes(heaviest)) await everything();
     if (breakdown) await divide({ gate, report, changed, stand, feed, used });
   } catch (error) {

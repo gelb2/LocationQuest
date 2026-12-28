@@ -14,6 +14,7 @@ import { enemies, hpBgMat } from './assets.js';
 import { renewState } from './station.js';
 import { buildUnit } from './factory/unit.js';
 import { flyingSize, specOf } from './units/index.js';
+import { jetPath, jetPose, pulloutOver } from '../../../game-map/src/battle/jet-path.js';
 // 한 호출 안에서만 쓰는 좌표와 방향. 보관할 값은 발사체·입자 칸에 복사한다.
 const _tmpDropPos = new THREE.Vector3(), _tmpOffset = new THREE.Vector3();
 const _tmpDropVel = new THREE.Vector3(), _tmpPosition = new THREE.Vector3();
@@ -24,6 +25,7 @@ const _tmpParticlePos3 = new THREE.Vector3(), _tmpParticleVel3 = new THREE.Vecto
 const _tmpLookPt = new THREE.Vector3(), _tmpParticlePos4 = new THREE.Vector3();
 const _tmpParticleVel4 = new THREE.Vector3(), _tmpHitPos = new THREE.Vector3();
 const _tmpBDir = new THREE.Vector3(), _tmpLead = new THREE.Vector3();
+const _pose = { y: 0, pitch: 0, bank: 0, phase: '' };
 
 
 // --- HIGH-ALTITUDE DIVE-BOMBING FIGHTER JET (KF-15K / KF-21 STYLE) & FREE-FALL BOMBS ---
@@ -120,17 +122,16 @@ export function planFighterJetSortie(arrival, random = Math.random, country, by)
   const aimY = sampleTerrainHeight(aimX, aimZ);
 
   let toward = random() * Math.PI * 2, pullout, found = false;
-  const start = arrival ? 155 : 245;
+  const start = arrival ? 155 : -jetPath.start;
   for (let i = 0; i < (arrival ? 24 : 1); i++) {
     if (arrival) toward = arrival.angle + Math.PI * 1.5 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12;
     const x = Math.cos(toward), z = Math.sin(toward);
-    pullout = Math.max(aimY + 29, 31);
-    if (field.ready) pullout = Math.max(pullout, field.skyline(aimX, aimZ, x, z) + 8);
-    if (!arrival || arrival.outside(aimX - x * start, pullout + 104 * ((start - 12) / 233) ** 1.35, aimZ - z * start, 9)) { found = true; break; }
+    pullout = pulloutOver(aimY, field.ready ? field.skyline(aimX, aimZ, x, z) : -Infinity);
+    if (!arrival || arrival.outside(aimX - x * start, jetPose(-start, pullout, 1, _pose).y, aimZ - z * start, 9)) { found = true; break; }
   }
   if (!found) return;
   const dirX = Math.cos(toward), dirZ = Math.sin(toward);
-  const x = aimX - dirX * start, y = pullout + 104 * ((start - 12) / 233) ** 1.35, z = aimZ - dirZ * start;
+  const x = aimX - dirX * start, { y } = jetPose(-start, pullout, 1, _pose), z = aimZ - dirZ * start;
   return { x, y, z, aimX, aimY, aimZ, dirX, dirZ, pullout, start, prey: prey?.escort ? undefined : prey, foe: prey?.escort ? prey : undefined };
 }
 
@@ -145,7 +146,7 @@ function setupJetSortiePass(e, initialDelay = 0, arrival) {
   e.foe = site.foe; // 이번 강하에서 폭탄을 떨어뜨릴 호위전차
   e.jetPhase = initialDelay > 0 ? 'delay' : 'approach';
   e.jetTimer = initialDelay;
-  e.jetSpeed = 72.0;
+  e.jetSpeed = jetPath.speed;
   e.jetPulloutAlt = pullout;
   e.jetBombsLeft = 4;
   e.jetBombCd = 0;
@@ -259,26 +260,11 @@ export function updateJetEnemy(e, dt) {
   const p = e.jetProgress; // -245 -> 0 (target pass) -> +260 (egress)
   const wx = e.jetAim.x + e.jetDir.x * p;
   const wz = e.jetAim.z + e.jetDir.z * p;
-  const groundHere = sampleTerrainHeight(wx, wz);
 
-  // Compute altitude & pitch curve: steep dive from high altitude -> pullout -> steep afterburner climb
-  let wy, pitchRad, bankRad = 0, abScale = 0.55;
-  if (p < -12) {
-    // High-altitude approach & steep dive (-245 .. -12)
-    const t = THREE.MathUtils.clamp((-12 - p) / 233, 0, 1);
-    wy = e.jetPulloutAlt + 104 * Math.pow(t, 1.35);
-    pitchRad = 0.44 * Math.pow(t, 0.35); // nose down (+X rotation pitches nose down when facing +Z)
-    e.jetPhase = p > -145 ? 'dive' : 'approach';
-    abScale = 0.45;
-  } else {
-    // High-G pull-up & afterburner egress (-12 .. +260)
-    const t = THREE.MathUtils.clamp((p + 12) / 240, 0, 1);
-    wy = e.jetPulloutAlt + 135 * Math.pow(t, 1.48);
-    pitchRad = -0.64 * Math.min(1, t * 2.6); // nose pitched sharply upward
-    bankRad = e.jetBankDir * 0.42 * Math.sin(Math.min(1, t * 1.8) * Math.PI);
-    e.jetPhase = 'pullup';
-    abScale = 1.45 + Math.random() * 0.35;
-  }
+  // 높이와 자세는 AS-03 과 함께 쓰는 길(jet-path.js)에서 읽는다. 솟구칠 때만 후연기가 길어진다.
+  const { y: wy, pitch: pitchRad, bank: bankRad, phase } = jetPose(p, e.jetPulloutAlt, e.jetBankDir, _pose);
+  e.jetPhase = phase;
+  const abScale = phase === 'pullup' ? 1.45 + Math.random() * 0.35 : 0.45;
 
   const velVec = e.jetVel;
   velVec.set(wx, wy, wz).sub(e.root.position).divideScalar(Math.max(1e-4, dt));
@@ -363,7 +349,7 @@ export function updateJetEnemy(e, dt) {
   }
 
   // Exit offscreen -> enter loiter cooldown before next sortie
-  if (p > 255) {
+  if (p > jetPath.end) {
     e.jetPhase = 'cooldown';
     e.jetTimer = field.attackDelay ? field.attackDelay(14, 18.5, e.waveLevel, Math.random()) : 14 + Math.random() * 4.5;
     e.root.visible = false;

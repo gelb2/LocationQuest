@@ -102,7 +102,7 @@ test('격파·주행·시간·건물을 회차마다 0부터 세고, 보병은 0
   assert.ok(Math.abs(first.distanceM - 100) < 1e-9 && Math.abs(first.elapsedSec - 12) < 1e-9);
   // 중전차 3·장갑차 2·헬기 4·전투기 1의 노획 잔해.
   assert.equal(first.scrapEarned, 3 * 250 + 2 * 100 + 4 * 300 + 500);
-  assert.deepEqual(first.breachUsed, { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 0 });
+  assert.deepEqual(first.breachUsed, { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 0, precisionStrike: 0 });
   assert.equal(first.endReason, 'arrived');
   tally.open();
   const empty = tally.report('aborted');
@@ -121,10 +121,11 @@ test('스크랩과 전략 타격은 field.stats 에 값이 생기면 그 회차�
   const tally = loopTally(field);
   field.stats.scrapEarned += 7;
   field.stats.breachUsed.escortDeploy++; field.stats.breachUsed.rodsFromGod = 1; field.stats.breachKills.rodsFromGod = 9;
+  field.stats.breachUsed.precisionStrike = 2; field.stats.breachKills.precisionStrike = 4;
   const report = tally.report('arrived');
   assert.equal(report.scrapEarned, 7);
-  assert.deepEqual(report.breachUsed, { escortDeploy: 1, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 1 });
-  assert.deepEqual(report.breachKills, { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 9 });
+  assert.deepEqual(report.breachUsed, { escortDeploy: 1, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 1, precisionStrike: 2 });
+  assert.deepEqual(report.breachKills, { escortDeploy: 0, iffSpoof: 0, cruiseSalvo: 0, rodsFromGod: 9, precisionStrike: 4 });
 });
 
 test('저장한 회차 값에서 이어 세고, 빠지거나 모르는 값이 있어도 기본값으로 센다', () => {
