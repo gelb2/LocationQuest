@@ -26,6 +26,7 @@
 !/game-map/tools/pack-tile-coordinates.mjs
 !/game-map/tools/pack-seoul-distance.mjs
 !/game-map/tools/bake-landmarks.mjs
+!/game-map/tools/build-commit.mjs
 /game-map/.bake
 /records
 /verification

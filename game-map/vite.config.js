@@ -10,6 +10,7 @@ import { packRest } from './tools/pack-rest.mjs';
 import { packFarPicture, packFinishes, packHanCover, packPhotos } from './tools/pack-pictures.mjs';
 import { gzipSync } from 'node:zlib';
 import { drawRules } from '../verification/draw-rules/vite.mjs';
+import { recordCommit } from './tools/build-commit.mjs';
 
 /** Each scene layer also goes out gzip-compressed beside itself, so any server sends the small file. The loader checks the unpacked bytes. */
 // 두 빌드가 겹치면 뒤의 것이 앞 빌드의 폴더를 비운다(--emptyOutDir). 같은 폴더로 나가는 빌드는 앞의 것이 끝날 때까지 기다린다.
@@ -49,6 +50,7 @@ const packedLayers = () => {
     async closeBundle() {
       const index = join(out, 'index.html');
       if (!existsSync(index)) return;
+      recordCommit(out);
       const codeOnly = cheat && process.env.LQ_CODE_ONLY === '1';
       // 원본과 빌드 파일을 함께 두는 동안 복제 가능한 볼륨에서는 같은 디스크 블록을 쓴다.
       if (files && !codeOnly) cpSync(files, out, { recursive: true, mode: constants.COPYFILE_FICLONE });
