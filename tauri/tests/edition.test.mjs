@@ -15,7 +15,7 @@ function fixture(t, debug) {
   const map = join(root, 'game-map/src'), ui = join(root, 'game-mode/src/ui');
   const plan = join(map, 'battle/operation.js'), tracks = join(ui, 'music-tracks.json');
   const sources = [join(map, 'ads/enabled.js'), join(map, 'boot-city.js'),
-    join(ui, 'youtube-link.mjs'),
+    join(ui, 'youtube-link.mjs'), join(map, 'shared/opening-words.js'),
     ...debug ? [] : [join(map, 'shared/storage.js'), join(map, 'battle/armory-storage.js'),
       join(map, 'battle/argos-run.js'), join(map, 'battle/operation-plan.js')], tracks];
   for (const path of [...sources, plan]) {

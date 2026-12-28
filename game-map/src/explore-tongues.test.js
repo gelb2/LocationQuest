@@ -42,7 +42,7 @@ test('탐색 화면 코드와 HTML 이 적는 문구는 세 언어에 모두 있
   for (const file of ['../index.html', './boot.inc']) for (const [, text] of source(file).matchAll(/data-say(?:-label)?="([^"]+)"/g)) texts.push(text);
   assert.ok(texts.length > 70, String(texts.length));
   // 상수와 표에 적어 두고 그릴 때 `say` 로 옮기는 글.
-  for (const [, text] of source('./mapped/open-failure.js').matchAll(/(?:title|action): '([^']+)'/g)) texts.push(text);
+  for (const file of ['./mapped/open-failure.js', './shared/opening-words.js']) for (const [, text] of source(file).matchAll(/(?:title|action): '([^']+)'/g)) texts.push(text);
   for (const [, text] of source('./mapped/my-location.js').matchAll(/'([^'\n]*[가-힣][^'\n]*)'/g)) texts.push(text);
   texts.push(...Object.values(dayTimes), '코스 보기', '미션 열기', '다음 미션 보기', '주요 관광지', '구 단위', '2D 지도 여는 중', '3D 지도 여는 중');
   assert.deepEqual(missing(texts), []);

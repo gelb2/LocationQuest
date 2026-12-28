@@ -1,4 +1,6 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
+import { openingFailures } from '../shared/opening-words.js';
+
 const reloadedKey = 'lq:reloaded-release';
 // Safari, Chrome, Firefox가 모듈 파일을 받지 못했을 때의 문장.
 const missingModule = /Importing a module script failed|dynamically imported module|Unable to preload CSS/i;
@@ -67,9 +69,9 @@ export function reopened(store = () => sessionStorage) {
 
 /** 원인에 맞는 제목과 사용자가 할 일. `reload` 가 참이면 단추가 페이지를 새로 불러온다. */
 export function openFailure(error) {
-  if (error instanceof GraphicsLost) return { title: '기기의 메모리가 모자라 지도가 닫혔습니다.', action: '다른 앱과 탭을 닫고 다시 여세요.', reload: true };
-  if (/WebGL context/i.test(error?.message ?? '')) return { title: '3D 화면을 만들지 못했습니다.', action: '다른 탭을 닫고 브라우저를 완전히 종료한 뒤 다시 여세요.', reload: true };
-  if (lostFile(error) || lostLine(error)) return { title: '지도 파일을 받지 못했습니다.', action: '인터넷 연결을 확인하고 다시 여세요.', reload: true };
+  if (error instanceof GraphicsLost) return { ...openingFailures.lost, reload: true };
+  if (/WebGL context/i.test(error?.message ?? '')) return { ...openingFailures.graphics, reload: true };
+  if (lostFile(error) || lostLine(error)) return { ...openingFailures.files, reload: true };
   return { title: '지도 자료를 열 수 없습니다.' };
 }
 
