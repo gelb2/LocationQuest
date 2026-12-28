@@ -10,7 +10,7 @@ const turn = () => new Promise(resolve => setImmediate(resolve));
 function mode(stand, log = []) {
   const prepared = { position: () => log.push('자리'), deploy: () => log.push('작전'), view: {} };
   const stage = battleStage({ world: { prepareBattle: stand }, tiles: {}, cameras: { state: {} }, flight: {}, hold: work => work(), models: () => undefined,
-    session: { prepared, recall: () => log.push('복구') }, spots: { planned: () => ({ at: [1, 2] }) }, warmth: { behind: work => work(), covered() {}, async staged() { log.push('첫 그림'); } }, starts: { async take() { log.push('이어받음'); } } });
+    session: { prepared, recall() { log.push('복구'); return false; } }, spots: { planned: () => ({ at: [1, 2] }) }, warmth: { behind: work => work(), covered() {}, async staged() { log.push('첫 그림'); } }, starts: { async take() { log.push('이어받음'); } } });
   return { stage, log };
 }
 
@@ -74,7 +74,7 @@ test('작전 화면이 덮은 동안에는 지도를 그리지 않고 짓는 틈
 test('투입은 미리 짓던 출발지를 이어받을 때부터 막 뒤의 몫으로 짓는다', async () => {
   const log = [];
   const stage = battleStage({ world: { prepareBattle: async (at, progress, until, covered) => { log.push(['조각', covered()]); } }, tiles: {}, cameras: { state: {} }, flight: {}, hold: work => work(), models: () => undefined,
-    session: { prepared: { position() {}, deploy() {}, view: {} }, recall(fresh) { log.push(['복구', fresh, covering]); } }, spots: { planned: () => ({ at: [1, 2] }) }, starts: { async take() { log.push(['이어받음', covering]); } },
+    session: { prepared: { position() {}, deploy() {}, view: {} }, recall(fresh) { log.push(['복구', fresh, covering]); return false; } }, spots: { planned: () => ({ at: [1, 2] }) }, starts: { async take() { log.push(['이어받음', covering]); } },
     warmth: { async behind(work) { covering = true; try { return await work(); } finally { covering = false; } }, covered: () => covering, async staged() { log.push(['첫 그림', covering]); } } });
   let covering = false;
   await stage.to(undefined, () => {}, { fresh: true });
