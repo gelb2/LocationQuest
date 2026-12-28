@@ -10,8 +10,9 @@ import { borrowBounds, lookAtMesh } from '../shared/warm-view.js';
 import { withStages } from './stage-paint.js';
 import { warmTurns } from './warm-turns.js';
 
-/** 조각의 땅 재질 넷과 물가의 흙. 물 칸과 물가의 재질은 물이 있는 조각에서만, 먼 칸의 재질과 원에 걸친 칸의 재질은 카메라가 물러날 때만 쓰여 첫 화면에 없을 수 있다. 재질은 조각이 돌려 쓰므로 지우지 않는다. */
-export function rehearseGround({ terrain, terrainSolid, terrainPlain, terrainSolidPlain, wetBank }) {
+/** 조각의 땅 재질 넷과 물가의 흙. 물 칸과 물가의 재질은 물이 있는 조각에서만, 먼 칸의 재질과 원에 걸친 칸의 재질은 카메라가 물러날 때만 쓰여 첫 화면에 없을 수 있다. 재질은 조각이 돌려 쓰므로 지우지 않는다.
+ * `kerb` 는 경계석의 재질이다. 터치 기기에서는 셰이더가 같은 다른 재질이 없어, 경계석이 있는 칸이 처음 설 때 엮인다. 땅의 도형을 함께 쓴다. */
+export function rehearseGround({ terrain, terrainSolid, terrainPlain, terrainSolidPlain, wetBank }, kerb) {
   const group = new THREE.Group(), geometry = new THREE.BufferGeometry();
   for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]]) geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(3 * size), size));
   geometry.setIndex([0, 1, 2]);
@@ -20,6 +21,8 @@ export function rehearseGround({ terrain, terrainSolid, terrainPlain, terrainSol
   const bank = geometry.clone().setAttribute('bankMoisture', new THREE.BufferAttribute(new Float32Array(3), 1));
   group.add(Object.assign(new THREE.Mesh(bank, wetBank), { name: 'Wet banks', receiveShadow: true }));
   for (const mesh of group.children.slice(2)) mesh.userData.ringed = true;
+  // 경계석은 원에 걸친 재질로 그리지 않는다. `ringed` 를 적으면 쓰지 않을 셰이더가 하나 더 나온다.
+  if (kerb) group.add(Object.assign(new THREE.Mesh(geometry, kerb), { receiveShadow: true }));
   group.visible = false;
   return { group, dispose() { geometry.dispose(); bank.dispose(); } };
 }
@@ -158,7 +161,7 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       if (shapes) return;
       shapes = standIns(stopShapes);
       for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats, { kept, packed: true }), rehearseSites({ land, concrete: mats.bridge, detail: mats.detail, kept, packed: true }),
-        rehearseWaterside({ mirror, riverbed: mats.riverbed, detail: mats.detail, kept, packed: true }), ...(seoul ? [rehearseLandmarks(mats.detail)] : []), rehearseGround(grounds), rehearseShadows(), rehearseBlock(mats, { kept, packed: true })]) {
+        rehearseWaterside({ mirror, riverbed: mats.riverbed, detail: mats.detail, kept, packed: true }), ...(seoul ? [rehearseLandmarks(mats.detail)] : []), rehearseGround(grounds, mats.kerb), rehearseShadows(), rehearseBlock(mats, { kept, packed: true })]) {
         lifetime.defer(dispose);
         street(group);
       }
