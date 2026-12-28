@@ -43,6 +43,7 @@ export function openPrecisionDraw({ clock }) {
       model.animate(time, each.firing);
       // 방금 켠 부품은 숨은 동안 행렬이 밀려 있다.
       root.updateWorldMatrix(false, true);
+      model.face(camera);
       const cover = pictured === undefined ? 0 : coverOf(stage, picture);
       if (cover) cards.put(pictured, model.frame.matrixWorld, cover, 0, 1);
     }

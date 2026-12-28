@@ -110,10 +110,17 @@ export function as03Marks(root, paints) {
   }
   return letters;
 }
+/** 배기구 두 갈래의 자리와 바깥·속 불꽃 원뿔 치수·색·밝기. 원본 좌표다. */
+export const flameBranches = [-.58, .58];
+export const flameOffsetY = -.05;
+export const flameLayers = [
+  { radius: .34, long: 2.5, hue: 0xff7d1a, share: .65, around: 12 },
+  { radius: .34 * .52, long: 2.5 * .62, hue: 0xfff6d4, share: .88, around: 10 },
+];
 /** 배기구 둘의 바깥 불꽃과 속불꽃을 이은 도형. 불꽃이 시작하는 자리가 0 이다. 더하는 빛이라 투명도를 색에 곱해 정점에 적는다. */
 export function as03Flame() {
-  const cones = [-1, 1].flatMap(s => [[.34, 2.5, 12, 0xff7d1a, .65], [.34 * .52, 2.5 * .62, 10, 0xfff6d4, .88]].map(([r, long, around, hue, share]) => {
-    const cone = new T.ConeGeometry(r, long, around, 1, true).rotateX(PI / 2).translate(s * .58, -.05, long / 2), color = [hue >> 16, hue >> 8 & 255, hue & 255].map(value => value / 255 * share);
+  const cones = flameBranches.flatMap(x => flameLayers.map(({ radius, long, hue, share, around }) => {
+    const cone = new T.ConeGeometry(radius, long, around, 1, true).rotateX(PI / 2).translate(x, flameOffsetY, long / 2), color = [hue >> 16, hue >> 8 & 255, hue & 255].map(value => value / 255 * share);
     return cone.setAttribute('color', new T.Float32BufferAttribute(Array(cone.attributes.position.count).fill(color).flat(), 3));
   }));
   return mergeGeometries(cones);

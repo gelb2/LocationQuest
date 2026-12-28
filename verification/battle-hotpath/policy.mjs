@@ -5,6 +5,7 @@ const assembly = {
   'battle/arrival-cars': 'unpackCar',
   'battle/precision-draw': 'openPrecisionDraw', 'battle/precision-strike': 'makePrecision',
   'battle/as03-appearance': 'as03Glows as03Paints as03Paints/bumps as03Paints/glow as03Paints/steel painted',
+  'battle/as03-flame-card': 'makeAS03FlameCard',
   'battle/as03-geometry': 'as03Flame as03Marks as03Parts canopy placer/ball placer/plain placer/plate placer/put placer/ring placer/strut placer/tube',
   'battle/as03-geometry-forms': 'solid', 'battle/as03-geometry-marks': 'shapeOf',
   'battle/as03-model': 'build inGame makeAS03 makeAS03/add melt packed',

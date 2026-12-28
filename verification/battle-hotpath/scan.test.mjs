@@ -24,6 +24,19 @@ test('직접 생성과 별칭·복제·그래프 연결 변경은 함수 이름�
   assert.deepEqual(probe('function init(){return () => new THREE.Group()}'), ['new']);
 });
 
+test('AS-03 불꽃은 기체 조립 때만 만들고 시점 갱신 중에는 새로 만들지 않는다', () => {
+  const file = 'game-map/src/battle/as03-flame-card.js';
+  const code = `
+    export function makeAS03FlameCard() {
+      const geometry = new THREE.BufferGeometry();
+      function update() { return new THREE.BufferGeometry(); }
+      function project() { return new THREE.Vector3(); }
+      return { geometry, update, project };
+    }
+  `;
+  assert.deepEqual(probe(code, file), ['new', 'new']);
+});
+
 test('커밋 검사는 초기화 안의 후속 프레임과 예약 콜백도 막는다', () => {
   const code = `function createBattle() {
     const mesh = new THREE.Mesh();

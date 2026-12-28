@@ -4,6 +4,7 @@
 import * as T from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { as03Glows, as03Paints } from './as03-appearance.js';
+import { makeAS03FlameCard } from './as03-flame-card.js';
 import { as03Flame, as03Marks, as03Parts, flameAt, halo, mounts } from './as03-geometry.js';
 import { coarse } from './coarse.js';
 import { settled } from './escort-shape.js';
@@ -68,6 +69,7 @@ const inGame = ([x, y, z]) => new T.Vector3(x, y, z).applyMatrix4(turned);
  * 기체 하나. 돌려준 무리의 자리와 방향은 부르는 쪽의 것이고, `userData.as03` 으로 다룬다.
  * - `show({ level, prior, blend })`: stage.js 의 단계를 그대로 넘긴다. 0~2 모형, 3 그림판, 4 그리지 않음.
  * - `animate(time, strike)`: 초로 적은 전투의 시계와 공격 중인지. 눈의 맥동, 배기 불꽃, 제자리의 작은 흔들림을 원본의 식으로 움직인다.
+ * - `face(camera)`: 기체 행렬을 갱신한 뒤 불꽃의 평면을 카메라 쪽으로 돌린다.
  * - `frame`, `shots`: 그림판의 자세를 읽을 무리와, unit-cards.js 의 `film` 에 넘길 조각.
  * - `mounts`: 기총과 두 상자의 앞 끝(`frame` 의 좌표). `materials`: 로딩에서 미리 엮을 재질. `dispose()`: 기체를 놓는다. 마지막 기체가 함께 쓰던 도형도 놓는다.
  */
@@ -96,6 +98,10 @@ export function makeAS03() {
     root.add(frame);
     const body = add('body', new T.Mesh(tiers[0], paint)), prior = add('body fade', new T.Mesh(tiers[1], leaving)), lens = add('eye', new T.Mesh(eye, glows.eye));
     const plume = add('flame', new T.Mesh(flame, glows.flame)), corona = add('halo', new T.Sprite(glows.halo));
+    const flameCard = makeAS03FlameCard(glows.flame, as03Scale);
+    own.push(flameCard);
+    flameCard.mesh.position.z = -flameAt * as03Scale;
+    frame.add(flameCard.mesh);
     body.receiveShadow = prior.receiveShadow = true;
     prior.visible = false;
     plume.position.z = -flameAt * as03Scale;
@@ -107,18 +113,26 @@ export function makeAS03() {
       mounts: Object.fromEntries(Object.entries(mounts).map(([name, at]) => [name, inGame(at)])),
       show({ level, prior: before, blend }) {
         const fading = blend >= 0, model = level < tiers.length, old = fading && before < tiers.length;
+        const alive = level <= tiers.length || fading && before <= tiers.length, card = alive && !model && !old;
         blended.value = fading ? blend : 0;
         body.visible = model; prior.visible = old; lens.visible = model || old;
         if (model) { body.geometry = tiers[level]; body.material = fading ? entering : paint; }
         if (old) prior.geometry = tiers[before];
-        plume.visible = corona.visible = level <= tiers.length || fading && before <= tiers.length;
+        plume.visible = alive && !card;
+        flameCard.mesh.visible = card;
+        corona.visible = alive;
       },
       animate(time, strike = false) {
         const pulse = 1.42 + Math.sin(time * 3.8) * .24 + (strike ? .65 : 0);
+        const stretch = (strike ? 1.55 : .95) * (.92 + Math.sin(time * 38) * .08);
         glows.eye.emissiveIntensity = pulse;
         glows.halo.opacity = strike ? .88 : .48 + (pulse - 1.2) * .35;
-        plume.scale.z = (strike ? 1.55 : .95) * (.92 + Math.sin(time * 38) * .08);
+        plume.scale.z = stretch;
+        flameCard.setStretch(stretch);
         frame.position.y = Math.sin(time * 1.5) * .12 * as03Scale;
+      },
+      face(camera) {
+        if (flameCard.mesh.visible) flameCard.update(camera);
       },
       dispose,
     };

@@ -81,15 +81,26 @@ test('재질 표의 줄은 값이 그대로일 때만 16비트로 옮긴다', ()
   }
 });
 test('한 기체는 네 번에 그리고 빛과 그림자를 더하지 않으며 화면 밖 컬링이 켜져 있다', t => {
-  const root = craft(t), { show, materials } = root.userData.as03, names = () => shown(root).map(({ name }) => name.slice(6)).sort();
-  assert.deepEqual(names(), ['body', 'eye', 'flame', 'halo']);
+  const root = craft(t), { show, materials } = root.userData.as03, names = () => shown(root).map(({ name }) => name).sort();
+  assert.deepEqual(names(), ['AS-03 body', 'AS-03 eye', 'AS-03 flame', 'AS-03 halo']);
   root.traverse(object => { assert.equal(object.frustumCulled, true); assert.equal(object.castShadow, false); assert.ok(!object.isLight); });
   show({ level: 1, prior: 0, blend: .5 });
-  assert.deepEqual(names(), ['body', 'body fade', 'eye', 'flame', 'halo']);
+  assert.deepEqual(names(), ['AS-03 body', 'AS-03 body fade', 'AS-03 eye', 'AS-03 flame', 'AS-03 halo']);
   show({ level: 2, prior: 1, blend: -1 });
   assert.equal(shown(root).find(({ name }) => name === 'AS-03 body').geometry, root.userData.as03.tiers[2]);
-  show({ level: 3, prior: 2, blend: -1 }); assert.deepEqual(names(), ['flame', 'halo']);
-  show({ level: 4, prior: 3, blend: -1 }); assert.deepEqual(names(), []);
+  show({ level: 3, prior: 2, blend: .5 });
+  assert.deepEqual(names(), ['AS-03 body fade', 'AS-03 eye', 'AS-03 flame', 'AS-03 halo'], '전환 중에는 3D 불꽃과 그림판 불꽃이 동시에 켜지지 않는다');
+  show({ level: 2, prior: 3, blend: .5 });
+  assert.deepEqual(names(), ['AS-03 body', 'AS-03 eye', 'AS-03 flame', 'AS-03 halo'], '모형 복귀 전환 중에도 중복 발광하지 않는다');
+  show({ level: 3, prior: 2, blend: -1 });
+  assert.deepEqual(names(), ['AS-03 halo', 'Impostor as03 flame']);
+  show({ level: 4, prior: 3, blend: .5 });
+  assert.deepEqual(names(), ['AS-03 halo', 'Impostor as03 flame']);
+  show({ level: 4, prior: 3, blend: -1 });
+  assert.deepEqual(names(), []);
+  const flame = root.getObjectByName('AS-03 flame'), card = root.getObjectByName('Impostor as03 flame');
+  assert.equal(card.material, flame.material, '불꽃 그림판은 기존 glows.flame 재질을 공유한다');
+  assert.equal(materials.length, 6, '추가 재질을 만들지 않는다');
   const pictures = new Set([...Object.values(pbr), shtoraLensMat.map, shtoraHalo.material.map]);
   for (const material of materials) for (const value of Object.values(material)) if (value?.isTexture && value !== material.envMap) assert.ok(pictures.has(value), '전차가 올리지 않은 그림을 씁니다');
 });
@@ -106,15 +117,19 @@ test('눈과 불꽃은 원본의 식으로 움직이고 전차의 눈은 건드�
 test('도형은 함께 쓰고 마지막 기체를 놓을 때 한 번만 해제하며 전차의 그림은 남긴다', t => {
   const before = lit.size, first = craft(t), second = craft(t), parent = new T.Group(), { tiers, materials } = first.userData.as03, freed = new Map(), count = object => object.addEventListener('dispose', () => freed.set(object, (freed.get(object) ?? 0) + 1));
   assert.equal(second.userData.as03.tiers, tiers);
-  const shapes = new Set(); first.traverse(object => { if (object.isMesh) shapes.add(object.geometry); }); for (const tier of tiers) shapes.add(tier);
+  const firstCard = first.getObjectByName('Impostor as03 flame').geometry, secondCard = second.getObjectByName('Impostor as03 flame').geometry;
+  assert.notEqual(firstCard, secondCard, '기체마다 동적 불꽃 그림판 도형을 따로 갖는다');
+  const shapes = new Set(); first.traverse(object => { if (object.isMesh && object.geometry !== firstCard) shapes.add(object.geometry); }); for (const tier of tiers) shapes.add(tier);
   const textures = [pbr.map, pbr.normalMap, shtoraLensMat.map, shtoraHalo.material.map];
-  for (const each of [...shapes, ...materials, ...textures]) count(each);
+  for (const each of [...shapes, firstCard, secondCard, ...materials, ...textures]) count(each);
   parent.add(first);
   first.userData.as03.dispose(); first.userData.as03.dispose();
   assert.equal(first.parent, null);
+  assert.equal(freed.get(firstCard), 1, '해제한 기체의 불꽃 그림판 도형은 한 번 해제한다');
+  assert.ok(!freed.has(secondCard), '둘째 기체의 불꽃 그림판 도형은 남는다');
   assert.ok([...shapes].every(shape => !freed.has(shape)) && !freed.has(materials[0]), '둘째 기체가 아직 씁니다');
   second.userData.as03.dispose();
-  for (const each of [...shapes, ...materials]) assert.equal(freed.get(each), 1);
+  for (const each of [...shapes, firstCard, secondCard, ...materials]) assert.equal(freed.get(each), 1);
   for (const texture of textures) assert.ok(!freed.has(texture));
   assert.equal(lit.size, before);
   const again = craft(t); assert.notEqual(again.userData.as03.tiers, tiers); again.userData.as03.dispose();
