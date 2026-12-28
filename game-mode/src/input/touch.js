@@ -6,6 +6,7 @@ import { audio } from '../audio/index.js';
 import { keys, setMainAutoAim } from '../ui/panel.js';
 import { fireSalvo, fireTurretMissilePod } from '../weapons/guns.js';
 import { fireSecondaryWeapons } from '../enemies/combat.js';
+import { driveKeys } from './drive-keys.js';
 import { inputMode } from './mode.js';
 import { boxOf, screenWidth } from '../landscape.js';
 import { touchPad } from '../../../game-map/src/battle/touch-pad.js';
@@ -37,9 +38,11 @@ let radius = 56;                 // 스틱 반지름(px)
 const DEAD = 0.38;                 // 이 비율을 넘으면 그 방향 키가 눌린 것으로 본다
 let stickId = null, cx = 0, cy = 0;
 
+const drive = driveKeys(keys);
+/** 스틱이 누른 방향만 바꾼다. 외장 키보드로 누른 방향은 남는다. */
 function setKeys(vx, vy) {
-  const fwd = vy < -DEAD, back = vy > DEAD, left = vx < -DEAD, right = vx > DEAD;
-  keys.w = fwd; keys.s = back; keys.a = left; keys.d = right;
+  drive.set('w', 'stick', vy < -DEAD); drive.set('s', 'stick', vy > DEAD);
+  drive.set('a', 'stick', vx < -DEAD); drive.set('d', 'stick', vx > DEAD);
 }
 function driveStarted() {
   audio.ensureDriveAudio();
@@ -53,7 +56,7 @@ function stickMove(e) {
   setKeys(dx / radius, dy / radius);
 }
 function stickEnd() {
-  stickId = null; keys.w = keys.s = keys.a = keys.d = false;
+  stickId = null; setKeys(0, 0);
   base.classList.remove('on'); knob.style.transform = '';
 }
 zone.addEventListener('pointerdown', e => {
@@ -72,7 +75,6 @@ zone.addEventListener('pointerdown', e => {
 });
 zone.addEventListener('pointermove', e => { if (e.pointerId === stickId) stickMove(e); });
 for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, e => { if (e.pointerId === stickId) stickEnd(); });
-window.addEventListener('blur', stickEnd);
 
 // 발사 버튼: 누르는 순간 한 번. 주포는 누르고 있으면 일제사격을 이어서 쏜다(키보드 Space 를 누르고 있을 때와 같다).
 const pressed = new Map();
@@ -103,6 +105,15 @@ for (const btn of root.querySelectorAll('[data-touch]')) {
   };
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) btn.addEventListener(type, up);
 }
+// 창을 벗어나면 손을 뗀 신호가 오지 않는 때가 있다. 스틱과 이어 쏘던 단추를 놓는다.
+const letAllGo = () => {
+  stickEnd();
+  for (const firing of pressed.values()) clearInterval(firing);
+  pressed.clear();
+  for (const btn of root.querySelectorAll('.tbtn.down')) btn.classList.remove('down');
+};
+window.addEventListener('blur', letAllGo);
+window.addEventListener('visibilitychange', () => { if (document.hidden) letAllGo(); });
 if (!battle) {
   const autoBtn = $('.tbtn-auto');
   setInterval(() => autoBtn.classList.toggle('active', !!late.mainAutoAim), 300);

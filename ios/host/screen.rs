@@ -38,6 +38,8 @@ pub fn window(view: &PlatformWebview) {
         let () = msg_send![scroll, setScrollEnabled: false];
         // 스크롤을 끄면 휠도 페이지에 오지 않는다. 앱이 받아 넘긴다(ios/native/Trackpad.mm).
         let () = msg_send![class(c"LQTrackpad"), attach: page];
+        // 웹 화면이 외장 키보드의 키를 받지 못할 때도 앱이 받아 넘긴다(ios/native/Keyboard.mm).
+        let () = msg_send![class(c"LQKeyboard"), attach: page];
         // 2 는 never 다. 카메라 구멍 옆까지 게임이 쓴다.
         let () = msg_send![scroll, setContentInsetAdjustmentBehavior: 2isize];
         let black: Id = msg_send![class(c"UIColor"), blackColor];

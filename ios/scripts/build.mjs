@@ -47,7 +47,7 @@ async function build(kind, edition, { ready, register }) {
 
   writeFileSync(join(work, 'local.xcconfig'), signed ? `DEVELOPMENT_TEAM = ${local().team}\n` : '');
   run('xcodegen', ['generate', '--quiet', '--spec', join(root, 'ios/native/project.yml'), '--project', work, '--project-root', work], { env: { ...process.env, LQ_IOS: join(root, 'ios'), LQ_TARGET: target, LQ_APP_ID: id, LQ_APP_NAME: name, LQ_VERSION: version } });
-  // Xcode 는 라이브러리나 웹 파일만 바뀐 것을 알아채지 못한다. 앞서 구운 것을 지워 처음부터 묶게 한다. Xcode 가 굽는 소스는 main.mm 과 Trackpad.mm 둘이다.
+  // Xcode 는 라이브러리나 웹 파일만 바뀐 것을 알아채지 못한다. 앞서 구운 것을 지워 처음부터 묶게 한다. Xcode 가 굽는 소스는 main.mm, Trackpad.mm, Keyboard.mm 셋이다.
   for (const old of [derived(kind, edition), ...kind === 'archive' ? [archived(edition)] : []]) rmSync(old, { recursive: true, force: true });
   if (!await bundle(kind, edition, register)) { process.exitCode = 1; return; }
   // 묶음을 만들며 쓴 자리에는 앱이 한 벌 더 남는다.
