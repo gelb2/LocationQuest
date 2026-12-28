@@ -13,7 +13,7 @@ import { farthestCounted, glow, lampOf, panelMaterial, prepareGroundAds } from '
 import { readSkyModels } from './ads/models.js';
 import { clothGeometry, pathPoints, towedBanner } from './ads/cloth.js';
 import { forms } from './ads/face-paint.js';
-import { aimAgain, craft, heightMemory, launchAcross, makeFlight, sagOf, tow, turnRadius } from './ads/flight.js';
+import { adFlightAltitude, adFlightClearance, adFlightFloor, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight, sagOf, tow, turnRadius } from './ads/flight.js';
 import { hub, pawnee, pawneeBody, pawneePropeller } from './ads/pawnee.js';
 import { cardRenderer } from './cards.fixture.mjs';
 import { cells, formatNames, formats, page } from './ads/sheet.js';
@@ -205,6 +205,9 @@ test('견인 현수막: 76m 줄 끝에서 지나온 길을 따라오고, 꼭짓�
     const point = i => new THREE.Vector2(path[i * 3], path[i * 3 + 2]), bend = i => { const a = point(i - 2), b = point(i), c = point(i + 2), ab = a.distanceTo(b), bc = b.distanceTo(c), ca = c.distanceTo(a); return ab * bc * ca / (2 * Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))); };
     for (let i = 4; i < pathPoints - 4; i += 3) assert.ok(Math.abs(bend(i) / turnRadius(craft[kind]) - 1) < .15, `${kind} ${i} ${bend(i)}`);
     assert.equal(cloth.geometry.attributes.position.version, before, '꼭짓점 배열은 처음 그대로다');
+    const hook = new THREE.Vector3(4, 61, -3);
+    banner.lay(flight, tail, 8, hook);
+    assert.deepEqual([...path.subarray(0, 3)], hook.toArray());
     const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     cloth.material.onBeforeCompile(shader);
     for (const line of [/uniform vec3 towPath\[26\]/u, /adHere = towCloth\(position\.xy\)/u, /vec3 transformed = adHere/u, /objectNormal = normalize\(cross/u]) assert.match(shader.vertexShader, line);
@@ -278,6 +281,31 @@ test('달리는 광고: 트럭 셋에 하나와 모든 버스, 부서지거나 �
   assert.equal(riders.group.userData.enemy, undefined);
 });
 
+test('공용 높이 규칙은 지표·수면 위 높이를 20% 낮추고, 지붕 위에서는 기체와 천의 간격을 지킨다', () => {
+  const hull = { below: 2.18, halfWidth: 5.51, nose: 2.6, tail: 4.95 };
+  const water = 9;
+  assert.equal(adFlightAltitude(water, 69), 57);
+  for (const [kind, spec] of Object.entries(craft)) {
+    const expected = kind === 'duster' ? 52 : 48;
+    assert.equal(adFlightFloor(spec, 0, -Infinity, 25), expected);
+    assert.equal(adFlightFloor(spec, water, -Infinity, 25), water + expected);
+  }
+  const spec = craft.duster, clearance = adFlightClearance(spec, hull, bannerPanel[1]);
+  assert.ok(clearance > 31 && clearance < 33);
+  assert.equal(adFlightFloor(spec, water, 70, clearance), 70 + clearance);
+
+  const flight = makeFlight(spec);
+  flight.launch({ px: 0, pz: 0, dx: 1, dz: 0, fx: 0, fz: -1, reach: 0 }, 52);
+  const at = [flight.x, flight.y, flight.z];
+  assert.equal(hasAdFlightRoom(flight, at, hull, () => water, hull.tail, bannerPanel), true);
+  // 지형이 끊겨 들어와도 현수막 맨 뒤와 기체가 각자 있는 자리에서 장애물을 찾는다.
+  const end = -(hull.tail + tow.line + bannerPanel[0]);
+  const rearRoof = x => Math.abs(x - end) < 1 ? 35 : water;
+  const underCraft = x => Math.abs(x) < 2 ? 49 : water;
+  assert.equal(hasAdFlightRoom(flight, at, hull, rearRoof, hull.tail, bannerPanel), false);
+  assert.equal(hasAdFlightRoom(flight, at, hull, underCraft, hull.tail, bannerPanel), false);
+});
+
 test('광고비행기와 비행선은 길 앞의 높은 건물을 미리 넘고, 새 선이 위험하면 그대로 간다', () => {
   // 300m 탑 여섯이 카메라 둘레에 서 있다.
   const towers = Array.from({ length: 6 }, (_, i) => [Math.cos(i) * (180 + i * 90), Math.sin(i * 1.7) * (180 + i * 90)]);
@@ -316,7 +344,7 @@ test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 
     kinds.add(flying.kind);
     if (passes.at(-1)?.token !== flying.token) passes.push({ token: flying.token, who: flying.advertiser });
     if (Math.abs(flying.bank) > .2) banked.add(flying.kind);
-    assert.ok(flying.at.every(Number.isFinite) && flying.at[1] >= 63 - 1e-3, flying.kind + ' ' + flying.at);
+    assert.ok(flying.at.every(Number.isFinite) && flying.at[1] >= 3 + .8 * craft[flying.kind].least - 1e-3, flying.kind + ' ' + flying.at);
     if (i === 9000) { const at = flying.at.join(); sky.update(now, camera, true); assert.equal(sky.flying.at.join(), at, '멈춘 동안에는 날지 않는다'); }
     if (i % 120 === 0) { sky.measure(now, camera, {}); await null; await null; }
   }
@@ -368,7 +396,7 @@ test('하늘 광고의 투영: 전투와 일반모드 카메라에서 광고가 
       sky.update(now, camera);
       const { flying } = sky;
       if (!flying) continue;
-      assert.ok(flying.at[1] >= 60 - 1e-3, `${flying.kind} ${flying.at}`);
+      assert.ok(flying.at[1] >= .8 * craft[flying.kind].least - 1e-3, `${flying.kind} ${flying.at}`);
       point.fromArray(flying.at);
       if (flying.kind !== 'airship') point.y -= tow.line * sagOf(craft[flying.kind]);
       point.project(camera);
