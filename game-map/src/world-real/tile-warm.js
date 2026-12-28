@@ -22,7 +22,7 @@ export function rehearseGround({ terrain, terrainSolid, terrainPlain, terrainSol
   group.add(Object.assign(new THREE.Mesh(bank, wetBank), { name: 'Wet banks', receiveShadow: true }));
   for (const mesh of group.children.slice(2)) mesh.userData.ringed = true;
   // 경계석은 원에 걸친 재질로 그리지 않는다. `ringed` 를 적으면 쓰지 않을 셰이더가 하나 더 나온다.
-  if (kerb) group.add(Object.assign(new THREE.Mesh(geometry, kerb), { receiveShadow: true }));
+  if (kerb) group.add(Object.assign(new THREE.Mesh(geometry, kerb), { name: 'Road kerbs', receiveShadow: true }));
   group.visible = false;
   return { group, dispose() { geometry.dispose(); bank.dispose(); } };
 }

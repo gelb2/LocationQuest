@@ -59,6 +59,7 @@ test('조각의 경계석은 땅의 대역과 함께 엮은 셰이더를 쓰고,
   assert.ok(!stand.userData.ringed && !sample.group.visible);
   for (const stone of stones) {
     assert.equal(stone.material, kerb);
+    assert.equal(stand.name, stone.name, '대역은 도로의 경계석과 이름이 같다');
     assert.deepEqual([stone.type, stone.castShadow, stone.receiveShadow, Boolean(stone.geometry.attributes.normal), Boolean(stone.userData.ringed)], [stand.type, stand.castShadow, stand.receiveShadow, Boolean(stand.geometry.attributes.normal), false]);
   }
   sample.dispose();
