@@ -69,19 +69,20 @@ export const view = {
     for (let i = 0; i < 6; i++) { const { normal, constant } = from.planes[i], k = i * 4; if (planes[k] !== normal.x || planes[k + 1] !== normal.y || planes[k + 2] !== normal.z || planes[k + 3] !== constant) return false; }
     return true;
   },
-  /** 세계 좌표의 네모가 본 화면에 보이는가. 거리 끝, 화면 밖, 건물에 가림의 차례로 본다. `speed` 는 그 안에서 가장 빠른 것의 m/초다. 가림을 견줄 때 그만큼 넓힌다. */
-  sees(minX, minY, minZ, maxX, maxY, maxZ, end, speed) {
+  /** 세계 좌표의 네모가 본 화면에 보이는가. 거리 끝, 화면 밖, 건물에 가림의 차례로 본다. `speed` 는 그 안에서 가장 빠른 것의 m/초다. 가림을 견줄 때 그만큼 넓힌다.
+   * 네모보다 훨씬 가는 것은 `inside(여섯 면의 값 24개, 본 화면의 카메라)` 로 제 모양이 화면에 드는지 한 번 더 본다. 화면 밖을 볼 때, 가림보다 먼저 부른다. */
+  sees(minX, minY, minZ, maxX, maxY, maxZ, end, speed, inside) {
     if (!owner || everything) return true;
     const dx = Math.max(minX - ex, 0, ex - maxX), dy = Math.max(minY - ey, 0, ey - maxY), dz = Math.max(minZ - ez, 0, ez - maxZ);
     if (dx * dx + dy * dy + dz * dz > end * end) return false;
-    return crosses(planes, minX, minY, minZ, maxX, maxY, maxZ) && !coveredByBuildings(owner, minX, minY, minZ, maxX, maxY, maxZ, speed);
+    return crosses(planes, minX, minY, minZ, maxX, maxY, maxZ) && (!inside || inside(planes, owner)) && !coveredByBuildings(owner, minX, minY, minZ, maxX, maxY, maxZ, speed);
   },
   /** `from` 으로 그리는 그림에 네모가 드는가. 본 화면이면 거리 끝과 가림까지 본다. */
-  drawn(from, minX, minY, minZ, maxX, maxY, maxZ, end, speed) {
+  drawn(from, minX, minY, minZ, maxX, maxY, maxZ, end, speed, inside) {
     if (everything) return true;
-    if (this.holds(from)) return this.sees(minX, minY, minZ, maxX, maxY, maxZ, end, speed);
+    if (this.holds(from)) return this.sees(minX, minY, minZ, maxX, maxY, maxZ, end, speed, inside);
     pack(from, others);
-    return crosses(others, minX, minY, minZ, maxX, maxY, maxZ);
+    return crosses(others, minX, minY, minZ, maxX, maxY, maxZ) && (!inside || inside(others));
   },
   /** 반지름 `r` m인 것이 본 화면의 눈에서 `end` m 안에 조금이라도 드는가. 화면 밖의 것도 그림자는 지므로 거리만 본다. */
   within: (x, y, z, r, end) => !owner || Math.hypot(x - ex, y - ey, z - ez) - r <= end,

@@ -113,7 +113,9 @@ export const seenThrough = ({ object, material }) => (material ?? object.materia
  * `scene` 과 `renderer` 를 주면 `paint` 와 `runs` 인 종류의 셰이더를 돌려 본다. `shadow` 는 그림자를 그린 명령의 목록이다. */
 export function sorted(draws, { camera, height, rules, born, scene, renderer, shadow = [] }) {
   const shown = new Set(), rows = new Map(), strange = new Map(), empty = [], broken = [], scale = pixelScale(camera, height), frustum = frustumOf(camera), context = { camera, height, scene, renderer, rules };
-  const about = ({ object, material }, { kind }, each, seen = frustum) => ({ ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, out: outsideBy(seen, each.at, each.radius) > spare(rules[kind]) });
+  /** 화면 밖인가. 비스듬한 긴 줄기는 두 끝이 긴 변의 절반을 반지름으로 한 공 밖에 있다. 공이 밖이면 셰이더가 세운 꼭짓점을 다 재어, 같은 여유로 한 번 더 본다. */
+  const gone = ({ at, radius, beyond }, seen, spared) => outsideBy(seen, at, radius) > spared && (!beyond || beyond(seen) > spared);
+  const about = ({ object, material }, { kind }, each, seen = frustum) => ({ ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, out: gone(each, seen, spare(rules[kind])) });
   /** 종류 `kind` 의 칸만큼 봐준 거리에서, 낱개의 제 종류(`own`)로 고른 단계. */
   const staged = (kind, piece, own = piece.own ?? kind) => stageOf(rules[own], 0, leastMetres(rules[kind], piece, camera), scale, piece.reads === undefined ? piece.whole ?? piece.size : piece.size * 1.5);
   for (const draw of draws) {
@@ -173,11 +175,13 @@ export function unseen(shots, rules) {
 
 const placed = ({ at: { x, z }, key }) => key ?? `${x.toFixed(1)} ${z.toFixed(1)}`;
 /** 놓인 자리가 같은 모형과 임포스터가 한 물건인가. 옥상 계단실 위의 물탱크처럼 같은 자리에 쌓인 것은 다른 물건이라 가운데의 높이가 가까운 것만 본다.
- * 폭발은 한 점에서 크기가 다른 덩이가 여럿 나오고, 곧게 떨어지는 폭탄은 부품이 위아래로 이어진다. 임포스터는 모형의 상자 한가운데에 서므로(battle/piece-stand.js) 가운데가 겹치는 것만 보고, 땅에 덧붙인 판(`polygonOffset`, battle/contact-shades.js)은 그 위에 선 것의 임포스터가 아니라 그늘이고, 한 묶음 안의 두 줄은 크기까지 같을 때만 같은 것이다. */
+ * 폭발은 한 점에서 크기가 다른 덩이가 여럿 나오고, 곧게 떨어지는 폭탄은 부품이 위아래로 이어진다. 임포스터는 모형의 상자 한가운데에 서므로(battle/piece-stand.js) 가운데가 겹치는 것만 보고, 땅에 덧붙인 판(`polygonOffset`, battle/contact-shades.js)은 그 위에 선 것의 임포스터가 아니라 그늘이고, 한 묶음 안의 두 줄은 크기까지 같을 때만 같은 것이다.
+ * 같은 버퍼의 줄이고 주인(paint.mjs의 `ownerOf`)이 다르면 한 점에서 잇달아 난 다른 덩이다. 주인이 같거나, 버퍼가 다르거나, 주인을 모르면 자리와 크기로 본다. */
 function sameThing({ unit }, piece, card) {
   const least = Math.min(card.size, piece.size);
   if (unit !== '폭발 하나') return Math.abs(card.at.y - piece.at.y) < least / 2;
   if (card.material.polygonOffset && !piece.material.polygonOffset) return false;
+  if (card.owner && card.owner.rows === piece.owner?.rows && card.owner.key !== piece.owner.key) return false;
   return card.at.distanceTo(piece.at) < least / 10 && (card.object !== piece.object || Math.abs(card.size - piece.size) < least / 20);
 }
 

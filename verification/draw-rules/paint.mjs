@@ -153,8 +153,13 @@ const flats = new WeakMap(), isFlat = geometry => { if (!flats.has(geometry)) fl
 const same = (a, b) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) < 1e-6 * Math.max(1, Math.abs(value)));
 const drift = (a, b) => { const noise = ({ reads }) => reads.filter(({ texture }) => texture?.wrapS === 1000).flatMap(({ uv }) => uv); return !same(noise(a), noise(b)) || !same(a.hashes, b.hashes); };
 
+/** 줄 `row` 가 어느 덩이의 것인가. 게임이 도형에 줄의 표시(battle/effect-rows.js 의 `userData.rows`)를 적어 둔 묶음만 답한다. */
+export function ownerOf({ userData: { rows } }, row) {
+  return rows && { rows: rows.data, key: Array.from(rows.data.subarray(row * rows.width, row * rows.width + rows.same)).join(' ') };
+}
+
 /**
- * 보낸 명령 하나를 낱개로 돌려 본다. 인스턴스 묶음과 점은 줄마다, 나머지는 구간마다 고른 삼각형이다.
+ * 보낸 명령 하나를 낱개로 돌려 본다. 줄로 보낸 것에는 줄의 주인(`owner`)과, 모든 꼭짓점이 한 면의 밖으로 벗어난 거리(m)를 재는 `beyond(frustum)` 를 붙인다. 인스턴스 묶음과 점은 줄마다, 나머지는 구간마다 고른 삼각형이다.
  * `looks` 는 낱개의 자리(`at`), 긴 변(`size`, m), 화소 하나가 그림을 읽는 수(`reads`), 시간에 따라 움직이는 잡음을 읽는지(`moving`)다. 거리로 갈리는 종류는 `context.stops` 에 세 거리(m)를 넘긴다. `levels` 는 같은 자리를 그 거리에서 본 카메라로 다시 돌려 읽은 수다. `card` 는 판이거나 땅에 누운 띠인지를 답한다. `dead` 는 보냈지만 아무것도 그리지 않는 줄의 수, `away` 는 화면 밖의 구간 수다.
  */
 export function looksOf(draw, context) {
@@ -183,6 +188,11 @@ export function looksOf(draw, context) {
       return drawn.length ? Math.max(...drawn.map(({ reads }) => reads.length)) : undefined;
     } finally { run.move(camera); }
   }
+  /** 줄 하나의 꼭짓점을 다 돌려, 모두가 함께 벗어난 면 가운데 가장 먼 거리(m). 하나라도 화면에 들면 0 이다. */
+  function beyond(row, frustum) {
+    const [[start, count]] = ranges, all = [...new Set(Array.from({ length: count }, (_, i) => run.corner(start + i)))].map(at => new Vector3(...eyeOf(run.stand(row, at))).applyMatrix4(camera.matrixWorld));
+    return Math.max(0, ...frustum.planes.map(plane => Math.min(...all.map(at => -plane.distanceToPoint(at)))));
+  }
   let dead = 0;
   const each = many ? 1 : ranges.reduce((sum, [, count]) => sum + count, 0) / 3 / units.length, one = many && !points ? ranges.reduce((sum, [, count]) => sum + count, 0) / 3 : 1, looks = [];
   units.forEach((unit, i) => {
@@ -198,7 +208,7 @@ export function looksOf(draw, context) {
       moving ||= Boolean(next) && drift(now, next);
     }
     const at = new Vector3(...box.map(([low, high]) => (low + high) / 2)).applyMatrix4(camera.matrixWorld);
-    looks.push({ at, radius: size / 2, size: Math.max(size, grown[i]), reads, moving, levels: context.stops?.map(metres => again(unit.row, face, at, metres)), triangles: many ? one * total / units.length : each, weight: many ? total / units.length : 1 });
+    looks.push({ at, radius: size / 2, size: Math.max(size, grown[i]), reads, moving, levels: context.stops?.map(metres => again(unit.row, face, at, metres)), triangles: many ? one * total / units.length : each, weight: many ? total / units.length : 1, ...many && !points && { owner: ownerOf(geometry, unit.row), beyond: frustum => beyond(unit.row, frustum) } });
   });
   // 고른 열두 점이 모두 한쪽 밖이면 그 칸의 점을 다 돌려 확인한다. 봉우리 하나만 화면에 드는 칸이 있다.
   const { spans } = geometry.userData, cells = many ? [] : spans ? [...cellsSent(spans, ranges).values()] : ranges, off = clips => [0, 1].some(k => clips.every(clip => clip[k] > clip[3]) || clips.every(clip => clip[k] < -clip[3])) || clips.every(clip => clip[3] <= 0);
