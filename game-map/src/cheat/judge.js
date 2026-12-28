@@ -12,7 +12,7 @@ export const signs = {
   kashtan: { shots: ['tracer', 'missile'], sounds: ['KashtanFire_start', 'KashtanFire_loop', 'MissileLaunch'] },
   flamer: { shots: ['flame'], sounds: ['FlameBurst'] },
   losat: { shots: ['losat'], sounds: ['LosatShot'] },
-  mlrs: { shots: ['mlrs'], sounds: ['MissileLaunch'] },
+  mlrs: { shots: ['mlrs'], sounds: ['MlrsShot'] },
   autocannon30: { shots: ['autocannon30'], sounds: ['Autocannon30Shot'] },
   mortar120: { shots: ['mortar120'], sounds: ['Mortar120Shot'] },
   flak20: { shots: ['flak20'], sounds: ['Flak20Shot'] },

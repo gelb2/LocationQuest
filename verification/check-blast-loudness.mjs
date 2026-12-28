@@ -24,7 +24,7 @@ const sounds = {
   'C-RAM 연사': audio => audio.lib.loop('CramFire_loop', { fadeIn: .008 }), '카쉬탄 연사': audio => audio.lib.loop('KashtanFire_loop', { fadeIn: .008 }),
   '2연장 기관포 연사': audio => audio.playHmgShot(), '개틀링 연사': audio => audio.playGatlingShot(), '자동포 연사': audio => audio.playAutocannonShot(),
   '미사일 발사': audio => audio.playMissileLaunch(), '전투기 통과': audio => audio.playJetFlyby(), '전투기 기총소사': audio => audio.playJetStrafe(), '타격 발동': audio => audio.playBreachLaunch(), '신의 지팡이 낙하': audio => audio.playRodDescent(),
-  'LOSAT 발사': audio => audio.playNamed('LosatShot'), '박격포 발사': audio => audio.playNamed('Mortar120Shot'), '로켓 연사': audio => audio.playMissileLaunch(), '로켓 공중폭발': audio => audio.playNamed('AirburstMlrs'),
+  'LOSAT 발사': audio => audio.playNamed('LosatShot'), '박격포 발사': audio => audio.playNamed('Mortar120Shot'), '로켓 연사': audio => audio.playMlrsShot(), '로켓 공중폭발': audio => audio.playNamed('AirburstMlrs'),
   '30mm 연사': audio => audio.playNamed('Autocannon30Shot'), '20mm 연사': audio => audio.playNamed('Flak20Shot'), '20mm 공중폭발 연사': audio => audio.playNamed('FlakBurst'),
 };
 // 이어 쏘는 간격(초). 적지 않은 연사는 0.08초다.

@@ -72,7 +72,7 @@ function launchRocket(mod, x, y, z, index) {
   eject.copy(muzzle).addScaledVector(ahead, -1.7);
   smoke(eject, ahead, 2, -7, 2.2, 0x9a9da0, true);
   casing(flash, side, lift, ahead, [MLRS_CELLS[index][0], 1.1, .9], .095, .045, steelCasingMat, -2.2, 3.2, MLRS_CELLS[index][0] * 5);
-  audio.playMissileLaunch();
+  audio.playMlrsShot();
 }
 
 export function fireAdded(mod, id, origin, fwd, right, up, aimDir, dist, target) {

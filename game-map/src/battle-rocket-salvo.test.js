@@ -90,16 +90,27 @@ test('한 초에 남는 꼬리 그림 수는 화면 주기에 따라 늘지 않�
 
 test('6연장 로켓은 한 발마다 주포탑 미사일 소리만 한 번 낸다', t => {
   const { audio } = parts;
-  const saved = { playMissileLaunch: audio.playMissileLaunch, playNamed: audio.playNamed };
-  t.after(() => { Object.assign(audio, saved); });
-  const heard = [], old = [];
-  audio.playMissileLaunch = () => heard.push(field.clock);
-  audio.playNamed = key => { if (key === 'MlrsShot') old.push(key); };
+  const original = audio._file, calls = [];
+  t.after(() => { audio._file = original; });
+  audio._file = (name, options) => {
+    if (name === 'MissileLaunch' || name === 'MlrsShot') calls.push({ time: field.clock, name, options });
+    return true;
+  };
+  audio.playMissileLaunch();
+  const main = calls.shift();
+  assert.equal(main.name, 'MissileLaunch');
+  assert.equal(main.options.as, undefined);
   const { enemy, fired, until } = range(t, only('turret_front'));
   enemy(0, 120);
   until(() => fired.length >= 6);
-  assert.deepEqual(heard, fired);
-  assert.deepEqual(old, []);
+  assert.deepEqual(calls.map(call => call.time), fired);
+  for (const { name, options } of calls) {
+    assert.equal(name, main.name);
+    assert.equal(options.as, 'MlrsShot');
+    assert.equal(options.voices, 6);
+    assert.equal(options.bus, audio.mainGun);
+    assert.equal(options.gain, .285);
+  }
 });
 
 test('부포 가운데 사거리가 가장 길고, 두 번째로 긴 부포의 1.1배인 260m다', () => {
