@@ -20,7 +20,7 @@ import { staged } from './stage-paint.js';
 import { farColour } from './wall-far.js';
 
 export { inGate };
-/** 한옥의 나무 벽. 색은 꼭짓점에 있고, 멀어지면 벽과 같은 자리에서 LOD 와 임포스터로 바뀐다. */
+/** 한옥의 나무 벽. 게임은 materials.js 의 `hallTimber` 하나를 함께 쓰고, 그것을 주지 않은 곳만 여기서 만든다. */
 export const timberMaterial = () => staged(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide }), 'wall', farColour());
 const withTimber = mats => mats.hallTimber ? mats : { ...mats, hallTimber: timberMaterial() };
 export const townSteps = (group, data, ground, mats, town) => drawTown(group, data, ground, withTimber(mats), town);

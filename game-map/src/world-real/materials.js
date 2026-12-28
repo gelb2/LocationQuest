@@ -164,6 +164,8 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     // 하천의 옹벽. 모습은 `gardenWall` 과 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
     brookWall,
     hallRoof: hallTile('roof'), fortressCap: hallTile('landmark'),
+    // 한옥의 나무 벽. 색은 꼭짓점에 있고, 멀어지면 벽과 같은 자리에서 LOD 와 임포스터로 바뀐다. 하나를 함께 써야 무너진 한옥의 조각도 한 번에 그린다.
+    hallTimber: staged(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .88, side: THREE.DoubleSide }), 'wall', farColour()),
     // 가로등, 신호등, 울타리. 색과 빛은 꼭짓점에 적혀 있다.
     fixtures: fixturePaint('Street lamps'),
     darkMetal: material(steel), spanMetal: staged(material(steel), 'bridge', farSteel),

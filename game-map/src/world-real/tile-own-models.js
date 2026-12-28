@@ -15,7 +15,7 @@ function* townSteps(group, tile, { oldTown, village, town, shapes, mats, profile
   const found = shapes();
   if (found?.town) {
     for (const shell of found.town) {
-      const material = shell.key === 'hallTimber' ? oldTown.timberMaterial() : mats[shell.key];
+      const material = mats[shell.key] ?? oldTown.timberMaterial();
       group.add(meshFromShell(shell, material));
       yield;
     }
