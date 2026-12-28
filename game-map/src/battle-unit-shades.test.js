@@ -10,7 +10,7 @@ import { mirrorSight } from './shared/mirror-sight.js';
 import { castLayer, stillLayer } from './shared/unit-layers.js';
 
 // 게임 모듈을 바꿔 끼운 뒤에 읽는다.
-const { camera, drawn } = await import('./battle/scene.js'), { mostBones } = await import('./battle/unit-draw-pose.js');
+const { camera, drawn, layer } = await import('./battle/scene.js'), { mostBones } = await import('./battle/unit-draw-pose.js');
 // 그림자 도형은 줄이기 전의 모형으로 짓는다(tools/unit-factory/shades/make.mjs). 같은 모형과 견준다.
 const made = await stockAll({ whole: true }), { crowd } = made, shadows = { clear() {}, lay() {} };
 drawn.placed = () => crowd.arrange(camera, shadows);
@@ -85,7 +85,11 @@ test('그림자 지도의 한 칸과 유닛의 단계로 도형을 고르고, �
   // 임포스터 자리에 있는 유닛은 가까운 그림자에서도 먼 도형을 드리운다.
   units[0].copy.carded = true;
   assert.ok([near, far, still, newly].every(({ meshes }) => meshes.length === 1));
-  assert.deepEqual([near, far, still, newly].map(({ meshes: [mesh] }) => mesh.layers.mask), [1 << castLayer, 1 << castLayer, 1 << stillLayer, 0]);
+  const masks = () => [near, far, still, newly].map(({ meshes: [mesh] }) => mesh.layers.mask), own = [1 << castLayer, 1 << castLayer, 1 << stillLayer, 0];
+  assert.deepEqual(masks(), own);
+  // 전투를 열 때 장면을 통째로 본 화면 층에 올린다(battle/index.js). 그림자의 묶음은 제 층에 남는다.
+  layer(crowd.group);
+  assert.deepEqual(masks(), own);
 });
 
 test('본 화면 밖이라도 물의 거울에 닿는 그림자는 남긴다', () => {
