@@ -1,7 +1,7 @@
 // 정본: 남산의 두 공원 안내도와 놀이시설
 import maps from './namsan-park-maps.json' with { type: 'json' };
 import { Parts } from './parts.js';
-import { crowd, modelled } from './scenery.js';
+import { crowd, lettered, modelled } from './scenery.js';
 
 export function parkBoard(ctx, name) {
   const { layers } = maps[name];
@@ -93,8 +93,8 @@ export function addPark(group, plan, ground, { solid, sheet, prints, name, map }
     crowd(group, () => modelled(stone()), solid, [pose], { name: 'Park piece', derived: true });
   }
   crowd(group, () => modelled(boards), solid, [pose], { name: 'Park piece', derived: true });
-  crowd(group, () => sheet.quads([
+  lettered(group, () => sheet.quads([
     { at: small ? [u, h + 2.7, v + .096] : [0, 1.18, .425], run: [1, 0], size: [2.7, .675], box: name },
     { at: [u, h + 1.56, v + .077], run: [1, 0], size: [2.2, 1.47], box: map },
-  ]), prints, [pose], { name: 'Park piece', cast: false });
+  ]), prints, [pose]);
 }

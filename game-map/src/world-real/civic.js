@@ -7,11 +7,11 @@ import { within } from '../mapped/stop-sites.js';
 import { chiseled, seeded } from './mesh-utils.js';
 import { box } from './detail-range/boxes.js';
 import { ownership } from './geometry.js';
-import { Parts } from './parts.js';
+import { Parts, partsMaterial } from './parts.js';
 import { addPerson } from './people.js';
 import { bench } from './pocket-parks.js';
 import { write } from './print-sheet.js';
-import { addBicycle, addPlanter, crowd, dress, modelled, panes, seat } from './scenery.js';
+import { addBicycle, addPlanter, crowd, dress, lettered, modelled, panes, seat } from './scenery.js';
 import { wallFrame } from './street-buildings/exterior-geometry.js';
 import { gyeonggangStations } from './stations.js';
 
@@ -45,6 +45,8 @@ const kinds = {
   역: {},
 };
 const steel = '#3a4044', pale = '#bcc1c2', granite = '#a19b90', concrete = '#cac5b9', asphalt = '#3c3e40';
+/** 정류장의 등이 선 자리(street-rehearsal.js). */
+const doorLamp = [1.8, 2.44, -1.28];
 const metal = { rough: .3, metal: .7 }, painted = { rough: .45, metal: .3 }, stone = { soft: .02, rough: .85 };
 // How many of the people drawn at a door are about at each time of day.
 const share = { dawn: .7, day: 1, dusk: .6, night: .3 };
@@ -152,7 +154,7 @@ export function* civicPlanSteps(data, ground, dense = false, models = [], halls 
     const point = [px, pz], floor = ground(px + (ox - px) * 2, pz + (oz - pz) * 2), height = Math.max(small ? 3.4 : 6.4, item.baseY + item.heightM - floor);
     // A building framed in steel is clad in sheet metal.
     if (/철골/.test(item.structure ?? '') && look.wall) look.wall = 'ribs';
-    return [{ kind, name, look, point, ...(dense && { origin }), ...(model && { custom: true }), toRoad: [ox - px, oz - pz], width, height, floor, floors: item.floors ?? Math.max(1, Math.round(height / 3.4)), year: item.year, depth: yard ? 30 : 13 }];
+    return [{ kind, name, look, point, host: item.id, ...(dense && { origin }), ...(model && { custom: true }), toRoad: [ox - px, oz - pz], width, height, floor, floors: item.floors ?? Math.max(1, Math.round(height / 3.4)), year: item.year, depth: yard ? 30 : 13 }];
   };
   // Earlier choices reserve their walls. Pause between places without reordering them.
   const fronts = [];
@@ -276,16 +278,33 @@ function ramp(parts, x, way, length, z, rise) {
   }
 }
 
+const joint = '#56544e';
+/** 판석 뒤의 바탕. 판석은 멀어지면 2화소보다 좁아 빠지므로, 판석이 덮는 자리의 바탕은 판석의 색이고 줄눈만 어둡다. 판석이 없는 문 둘레는 어둡게 둔다. */
+function backing(parts, { width, height, look: { tones } }, door, slab, tall, columns) {
+  const half = width / 2, top = height + .55, held = Array.from({ length: columns }, (_, column) => -half + column * slab).filter(x => x + slab > door[0] && x < door[1]);
+  const from = held[0] ?? half, to = held.length ? held.at(-1) + slab : half, sill = Math.min(top, Math.ceil(door[2] / tall) * tall), [r, g, b] = [1, 3, 5].map(at => tones.reduce((sum, tone) => sum + parseInt(tone.slice(at, at + 2), 16), 0) / tones.length);
+  const tone = '#' + [r, g, b].map(value => Math.round(value * .97).toString(16).padStart(2, '0')).join('');
+  const plate = (left, right, low, high, hex, back = .02, front = .14) => { if (right - left > .001 && high - low > .001) parts.box([right - left, high - low, front - back], [(left + right) / 2, (low + high) / 2, (back + front) / 2], hex, { rough: .9 }); };
+  const beside = held.length ? [[-half, from], [to, half]] : [[-half, half]];
+  for (const [left, right] of beside) plate(left, right, 0, held.length ? sill : top, tone);
+  if (held.length) { plate(from, to, 0, sill, joint); plate(-half, half, sill, top, tone); }
+  for (let column = 0; column <= columns; column++) {
+    const x = -half + column * slab, inside = x > from + .001 && x < to - .001;
+    plate(x - (column ? .008 : .05), x + (column < columns ? .008 : .05), inside ? sill : 0, top, joint, column % columns ? .13 : .02, .145);
+  }
+  for (let y = tall; y < top; y += tall) for (const [left, right] of y > sill - .001 ? [[-half, half]] : beside) plate(left, right, y - .015, y, joint, .13, .145);
+}
+
 /** The wall around the door, its joints and its windows. `door` is the part of the ground floor left open: from, to and its top. */
 function facade(parts, glassy, plan, door, windows = 'punched') {
   const { width, height, floors, look } = plan;
   const letters = plan.origin && look.style === 'library' && nameSign(plan);
   const half = width / 2, { wall, tones } = look, storeys = Math.max(1, Math.min(floors, Math.round((height - .6) / 2.9))), storey = (height - .6) / storeys;
   const open = (from, to, low) => to > door[0] && from < door[1] && low < door[2];
-  parts.box([width + .1, height + .55, .12], [0, (height + .55) / 2, .08], '#56544e', { rough: .9 });
   if (wall === 'stone' || wall === 'tile') {
     // Slabs with open joints.
     const [wide, tall] = wall === 'stone' ? [1.15, .78] : [.62, .31], columns = Math.round(width / wide), slab = width / columns;
+    backing(parts, plan, door, slab, tall, columns);
     for (let row = 0, rows = Math.ceil((height + .5) / tall); row < rows; row++) for (let column = 0; column < columns; column++) {
       const low = row * tall, x = -half + (column + .5) * slab, top = Math.min(low + tall - .015, height + .5);
       if (top - low < .1 || open(x - slab / 2, x + slab / 2, low)) continue;
@@ -293,6 +312,7 @@ function facade(parts, glassy, plan, door, windows = 'punched') {
     }
   } else {
     // A painted, bricked or metal face around the door, with its courses.
+    parts.box([width + .1, height + .55, .12], [0, (height + .55) / 2, .08], joint, { rough: .9 });
     const tone = tones[0], finish = wall === 'ribs' ? painted : { rough: .9 };
     for (const [from, to, low] of [[-half, door[0], 0], [door[1], half, 0], [-half, half, door[2]]]) if (to - from > .05) parts.box([to - from, height + .5 - low, .06], [(from + to) / 2, (height + .5 + low) / 2, .17], tone, finish);
     const course = { brick: .3, ribs: .26, render: storey }[wall];
@@ -347,6 +367,7 @@ const coachesOf = ({ width, look }) => [[-width / 2 + 2.2, 6.7, '#2f8a5a', 0], [
 
 /** People about a door, the first ones most often. Each is [x, y, z, turn, clothes, pose, more]. */
 function folk(parts, time, list) {
+  if (parts === skipped) return;
   list.slice(0, Math.max(1, Math.round(list.length * (share[time] ?? 1)))).forEach(([x, y, z, turn, look, pose = 'stand', more]) => {
     addPerson(parts, [x, y, z], turn, { ...dress(look), pose, ...more });
     if (more?.case) parts.box([.42, .62, .24], [x + .42 * Math.cos(turn), y + .36, z - .42 * Math.sin(turn)], more.case, { soft: .04, rough: .5, turn: [0, turn, 0] }).bar([x + .42 * Math.cos(turn), y + .67, z - .42 * Math.sin(turn)], [x + .42 * Math.cos(turn), y + .95, z - .42 * Math.sin(turn)], .012, steel);
@@ -359,7 +380,11 @@ function pole(parts, x, z, top) {
   return [x, z, top - .7];
 }
 
-// Each style returns its solid parts, its glass, the lettering it carries and where its flag flies. x runs along the wall, z out of it.
+/** 아무것도 쌓지 않는 부품 목록. 벽만 짓거나 앞마당만 지을 때 다른 쪽에 준다. */
+const skipped = new Proxy({}, { get: () => () => skipped });
+
+// Each style lays its wall, windows, canopy and columns in `parts` and what stands before them (steps, signboards, planters, people) in `yard`. The wall follows the rule of the buildings and the yard that of the small models.
+// It returns its glass, the lettering it carries and where its flag flies. x runs along the wall, z out of it.
 const marquees = [
   ['#142e53', '#dab97c', '#587692'], ['#701e38', '#e2b484', '#984356'],
   ['#104737', '#b8d4b2', '#326054'], ['#1c1c24', '#df994b', '#65626d'],
@@ -396,8 +421,8 @@ function nameSign({ width, height, look, origin, name }) {
 }
 
 // A recessed lobby with a raised marquee, inset poster cases and a stone threshold.
-function theatreFront(plan, time) {
-  const parts = new Parts(), glassy = [], { look, width, custom } = plan;
+function theatreFront(plan, time, parts, yard) {
+  const glassy = [], { look, width, custom } = plan;
   const { over, band, frame, canopy, seed } = look, { span } = recessFace(width, look);
   const sign = nameSign(plan), y = sign.at[1], bottom = 3.6, tall = (y - bottom) * 2;
   if (!custom) facade(parts, glassy, plan, [-width / 2, width / 2, bottom], 'punched');
@@ -415,7 +440,7 @@ function theatreFront(plan, time) {
   const count = span < 4.26 ? 0 : Math.min(look.posters, Math.floor((span - 2.7) / .78)), door = -.39 * count;
   doors(parts, glassy, door, .67, 2, 2.65, .1, 2, frame);
   parts.box([2.18, .12, .28], [door, 2.91, .71], band, painted);
-  parts.add(chiseled(span - .2, .12, 1.55, seed, { rough: .35 }), [0, .05, .84], granite, stone);
+  yard.add(chiseled(span - .2, .12, 1.55, seed, { rough: .35 }), [0, .05, .84], granite, stone);
   const colours = ['#d95742', '#e4b247', '#387991', '#715091', '#368876'];
   for (let i = 0; i < count; i++) {
     const x = door + 1.52 + i * .78;
@@ -424,16 +449,16 @@ function theatreFront(plan, time) {
       .box([.47, .54, .025], [x, 1.84, .63], colours[(seed + i + 2) % colours.length])
       .box([.49, .09, .025], [x, 1.32, .63], '#fff1cf');
   }
-  folk(parts, time, [[span / 2 - .45, 0, 1.9, .6, 2, 'phone']]);
-  return { parts, glassy, signs: [sign] };
+  folk(yard, time, [[span / 2 - .45, 0, 1.9, .6, 2, 'phone']]);
+  return { glassy, signs: [sign] };
 }
 
 const styles = {
   /** A community centre: a deep concrete porch on two columns over a flight of steps, its name in letters on the porch and cut into a stone. */
-  portico(plan, time) {
-    const parts = new Parts(), glassy = [], { width, height, year } = plan, half = width / 2, rise = .6, wide = 8.6, top = rise + (height > 12 ? 6.2 : 3.5), out = 4.2, round = year < 2005;
+  portico(plan, time, parts, yard) {
+    const glassy = [], { width, height, year } = plan, half = width / 2, rise = .6, wide = 8.6, top = rise + (height > 12 ? 6.2 : 3.5), out = 4.2, round = year < 2005;
     facade(parts, glassy, plan, [-3.6, 3.6, top + .5], 'ribbon');
-    const end = stairs(parts, 0, wide, 3.2, rise, 4);
+    const end = stairs(yard, 0, wide, 3.2, rise, 4);
     parts.box([7.2, top - rise, .04], [0, (top + rise) / 2, .2], '#d9d2c2', { glow: 1, rough: .9 });
     for (const x of [-3.5, -1.2, 1.2, 3.5]) parts.box([.09, top - rise, .1], [x, (top + rise) / 2, .3], steel, painted);
     if (top > 5) parts.box([7.1, .12, .1], [0, rise + 3.6, .3], steel, painted);
@@ -444,21 +469,21 @@ const styles = {
     parts.box([9.6, .62, out + .2], [0, top + .31, (out + .2) / 2], concrete, { soft: .03, rough: .7 }).box([9.64, .82, .1], [0, top + .4, out + .2], '#9a958b', { soft: .01, rough: .8 });
     for (const x of [-4.25, 4.25]) if (round) parts.bar([x, 0, out - .3], [x, top, out - .3], .32, '#e3e0d8', { sides: 20, rough: .6 }); else parts.box([.55, top, .55], [x, top / 2, out - .3], concrete, { soft: .03, rough: .7 });
     for (const x of [-2.6, 0, 2.6]) for (const z of [1.2, 2.8]) parts.bar([x, top + .01, z], [x, top - .01, z], .1, '#fff6e2', { sides: 12, glow: 6 });
-    ramp(parts, -wide / 2 - .1, -1, 4.8, end - .8, rise);
-    parts.box([2.4, .9, .6], [half - 2.2, .45, end + 2.4], '#8e897f', { soft: .04, rough: .9 });
-    parts.box([.42, 1.96, .06], [-3.95, rise + 1.5, .36], '#6b5233', { soft: .015, rough: .6 });
-    addPlanter(parts, [half - 1.4, 0, 1.0], Math.min(2.4, half - 4.6), 1);
-    if (half > 7.5) parts.box([1.9, 1.2, .10], [3.2 - half, 1.45, 1.9], steel, painted).box([2.0, .07, .34], [3.2 - half, 2.09, 1.95], steel, painted);
-    folk(parts, time, [[.8, rise - .15, end - .5, Math.PI, 1, 'stand', { bag: '#7a5a3a' }], [-2.0, rise, 1.6, .4, 3, 'phone'], [3.2 - half, 0, 2.6, Math.PI, 6, 'stand', { skirt: '#3a3f55' }]]);
-    return { parts, glassy, flag: pole(parts, plan.origin ? Math.max(half - .6, 5.8) : half - .6, end + 1.4, 8.4), signs: [
+    ramp(yard, -wide / 2 - .1, -1, 4.8, end - .8, rise);
+    yard.box([2.4, .9, .6], [half - 2.2, .45, end + 2.4], '#8e897f', { soft: .04, rough: .9 });
+    yard.box([.42, 1.96, .06], [-3.95, rise + 1.5, .36], '#6b5233', { soft: .015, rough: .6 });
+    addPlanter(yard, [half - 1.4, 0, 1.0], Math.min(2.4, half - 4.6), 1);
+    if (half > 7.5) yard.box([1.9, 1.2, .10], [3.2 - half, 1.45, 1.9], steel, painted).box([2.0, .07, .34], [3.2 - half, 2.09, 1.95], steel, painted);
+    folk(yard, time, [[.8, rise - .15, end - .5, Math.PI, 1, 'stand', { bag: '#7a5a3a' }], [-2.0, rise, 1.6, .4, 3, 'phone'], [3.2 - half, 0, 2.6, Math.PI, 6, 'stand', { skirt: '#3a3f55' }]]);
+    return { glassy, flag: pole(yard, plan.origin ? Math.max(half - .6, 5.8) : half - .6, end + 1.4, 8.4), signs: [
       nameSign(plan), { at: [-3.95, rise + 1.5, .396], size: [.38, 1.82], print: 'plaque' }, { at: [half - 2.2, .5, end + 2.71], size: [2.2, .72], print: 'stone' },
       ...(half > 7.5 ? [{ at: [3.2 - half, 1.45, 1.955], size: [1.76, 1.07], print: 'notices' }] : []),
     ] };
   },
 
   /** A post office: its sign runs the width of the ground floor, the door sits at one end under a thin slab and the counter hall shows through wide windows. */
-  post(plan, time) {
-    const parts = new Parts(), glassy = [], { width, look } = plan, half = width / 2, door = half - 1.5, rise = .3;
+  post(plan, time, parts, yard) {
+    const glassy = [], { width, look } = plan, half = width / 2, door = half - 1.5, rise = .3;
     facade(parts, glassy, plan, [-half, half, 3.3], 'punched');
     parts.box([width, 3.3, .1], [0, 1.65, .15], '#d6d2c8', { rough: .8 });
     doors(parts, glassy, door, .32, 1.9, 2.3, rise);
@@ -471,29 +496,29 @@ const styles = {
     for (let x = from; x <= to + .01; x += (to - from) / Math.max(1, Math.round((to - from) / 1.4))) parts.box([.08, 2.15, .1], [x, rise + 1.55, .33], '#9aa2a4', metal);
     for (const y of [.55, 2.65]) parts.box([to - from, .08, .1], [(from + to) / 2, y, .33], '#9aa2a4', metal);
     glassy.push([[from, .33], [to, .33], .55, 2.65, .18]);
-    stairs(parts, door, 2.6, 1.5, rise, 2);
+    stairs(yard, door, 2.6, 1.5, rise, 2);
     parts.box([3.0, .18, 1.5], [door, 2.95, .75], concrete, { soft: .02, rough: .7 }).box([3.04, .2, .06], [door, 2.95, 1.52], '#a7a196', { rough: .8 });
     parts.bar([door, 2.85, .9], [door, 2.83, .9], .09, '#fff6e2', { sides: 12, glow: 6 });
     // The sign: a box lit from within.
-    parts.box([width - .2, .86, .26], [0, 3.85, .36], '#e9e7e1', { soft: .02, rough: .4 });
+    yard.box([width - .2, .86, .26], [0, 3.85, .36], '#e9e7e1', { soft: .02, rough: .4 });
     // The red letter box at the kerb.
     const [x, z] = [-half + .9, 3.2];
-    parts.box([.14, .62, .14], [x, .31, z], '#8e1a1f', painted).box([.52, .78, .42], [x, 1.0, z], look.accent, { soft: .06, rough: .35 }).box([.56, .07, .46], [x, 1.41, z], '#a51d23', { soft: .03, rough: .35 });
-    parts.box([.34, .035, .03], [x, 1.24, z + .21], '#1a1415').box([.40, .22, .012], [x, .96, z + .212], '#f7f4ec', { rough: .4 });
-    folk(parts, time, [[door - .3, 0, 2.3, 2.6, 1, 'stand', { bag: '#7a5a3a' }], [x + .75, 0, z - .1, -1.4, 4, 'stand']]);
-    return { parts, glassy, signs: [{ at: [0, 3.85, .495], size: [width - .3, .8], print: 'post' }] };
+    yard.box([.14, .62, .14], [x, .31, z], '#8e1a1f', painted).box([.52, .78, .42], [x, 1.0, z], look.accent, { soft: .06, rough: .35 }).box([.56, .07, .46], [x, 1.41, z], '#a51d23', { soft: .03, rough: .35 });
+    yard.box([.34, .035, .03], [x, 1.24, z + .21], '#1a1415').box([.40, .22, .012], [x, .96, z + .212], '#f7f4ec', { rough: .4 });
+    folk(yard, time, [[door - .3, 0, 2.3, 2.6, 1, 'stand', { bag: '#7a5a3a' }], [x + .75, 0, z - .1, -1.4, 4, 'stand']]);
+    return { glassy, signs: [{ at: [0, 3.85, .495], size: [width - .3, .8], print: 'post' }] };
   },
 
   /** A bus terminal: a long roof on columns over the boarding platform, ticket windows in the wall, coaches nosed into their bays and people waiting. */
-  terminal(plan, time) {
-    const parts = new Parts(), glassy = [], { width, look } = plan, half = width / 2, edge = 6.2, top = 4.6, reach = 7.6;
+  terminal(plan, time, parts, yard) {
+    const glassy = [], { width, look } = plan, half = width / 2, edge = 6.2, top = 4.6, reach = 7.6;
     // The yard: bays for coaches nosed in on the left and a long bay along the platform on the right.
-    parts.box([width + 16, .12, 26], [0, -.04, edge + 13], asphalt, { soft: .01, rough: .95 });
-    for (let x = -half; x < -half + 13.1; x += 4.3) parts.box([.12, .01, 11], [x, .025, edge + 5.9], '#e8e6df', { rough: .7 });
-    for (const z of [edge + .3, edge + 3.3]) parts.box([half - .2, .01, .12], [half / 2, .025, z], '#e8e6df', { rough: .7 });
+    yard.box([width + 16, .12, 26], [0, -.04, edge + 13], asphalt, { soft: .01, rough: .95 });
+    for (let x = -half; x < -half + 13.1; x += 4.3) yard.box([.12, .01, 11], [x, .025, edge + 5.9], '#e8e6df', { rough: .7 });
+    for (const z of [edge + .3, edge + 3.3]) yard.box([half - .2, .01, .12], [half / 2, .025, z], '#e8e6df', { rough: .7 });
     // The platform, its kerb and the strip a cane can feel.
-    parts.box([width + 1, .22, edge], [0, .11, edge / 2], '#bcb8ae', { soft: .01, rough: .85 }).box([width + 1, .23, .14], [0, .115, edge - .07], '#d8b13a', { rough: .6 });
-    parts.box([width + 1, .01, .3], [0, .225, edge - .6], '#d9b43c', { rough: .7 });
+    yard.box([width + 1, .22, edge], [0, .11, edge / 2], '#bcb8ae', { soft: .01, rough: .85 }).box([width + 1, .23, .14], [0, .115, edge - .07], '#d8b13a', { rough: .6 });
+    yard.box([width + 1, .01, .3], [0, .225, edge - .6], '#d9b43c', { rough: .7 });
     // The wall behind: ticket windows, a timetable and the doors to the waiting room.
     parts.box([width, top, .1], [0, top / 2, .12], '#cfccc4', { rough: .7 });
     for (const x of [-6.4, -4.9, -3.4]) {
@@ -501,7 +526,7 @@ const styles = {
       parts.box([1.2, .24, .05], [x, 2.35, .21], '#1e3a63', { glow: -1.2, soft: .01 });
       glassy.push([[x - .55, .26], [x + .55, .26], 1.1, 2.0, .2]);
     }
-    parts.box([2.4, 1.6, .08], [-1.2, 2.2, .2], '#22272b', { soft: .01, rough: .4 });
+    yard.box([2.4, 1.6, .08], [-1.2, 2.2, .2], '#22272b', { soft: .01, rough: .4 });
     doors(parts, glassy, 1.4, .3, 3.2, 2.6, .22, 4);
     glassy.push([[3.0, .3], [5.8, .3], .22, 2.82, .2]);
     parts.box([2.8, 2.6, .04], [4.4, 1.52, .2], '#d9d2c2', { glow: 1, rough: .9 });
@@ -511,23 +536,23 @@ const styles = {
     const columns = Math.round(width / 6.5);
     for (let at = 0; at <= columns; at++) {
       const x = -half + width * at / columns;
-      parts.bar([x, .22, edge - .55], [x, top, edge - .55], .14, '#d9dcdc', { sides: 14, ...painted }).box([.5, .05, .5], [x, .25, edge - .55], steel, painted);
+      parts.bar([x, 0, edge - .55], [x, top, edge - .55], .14, '#d9dcdc', { sides: 14, ...painted }).box([.5, .05, .5], [x, .25, edge - .55], steel, painted);
       parts.box([.18, .3, reach - .2], [x, top - .12, (reach - .2) / 2], '#9aa0a3', painted);
     }
-    for (const x of [-9.4, -5.2, -1.0]) bench(parts, [x, .22, 3.0], 0, 2.2);
+    for (const x of [-9.4, -5.2, -1.0]) bench(yard, [x, .22, 3.0], 0, 2.2);
     // 전투를 켠 지도는 탱크가 밟을 수 있게 버스를 낱개로 세운다(assembleCivicFronts).
-    if (!ownership.on) for (const row of coachesOf(plan)) coach(parts, ...row);
-    folk(parts, time, [
+    if (!ownership.on) for (const row of coachesOf(plan)) coach(yard, ...row);
+    folk(yard, time, [
       [-4.9, .22, 1.0, Math.PI, 6, 'stand', { bag: '#4a6b52' }], [-1.5, .69, 3.0, 0, 2, 'sit'], [3.4, .22, 4.9, -.6, 1, 'stand', { case: '#3c5a7a' }], [-4.8, .69, 3.0, 0, 5, 'sit', { skirt: '#3b3f52' }],
       [-4.9, .22, 2.0, Math.PI, 3, 'stand', { case: '#56606a' }], [1.6, .22, 5.0, -.3, 7, 'phone'], [-9.8, .69, 3.0, 0, 4, 'sit'], [-.5, .69, 3.0, 0, 0, 'sit'],
       [2.5, .22, 4.4, .4, 5, 'stand', { skirt: '#4a3f5a', case: '#8a2f32' }], [-7.6, .22, 4.4, 1.2, 1, 'stand', { bag: '#7a5a3a' }],
     ]);
-    return { parts, glassy, signs: [{ at: [0, top + .2, reach + .085], size: [Math.min(width * .7, 15), .66], print: 'board' }, { at: [-1.2, 2.2, .245], size: [2.3, 1.5], print: 'notices' }] };
+    return { glassy, signs: [{ at: [0, top + .2, reach + .085], size: [Math.min(width * .7, 15), .66], print: 'board' }, { at: [-1.2, 2.2, .245], size: [2.3, 1.5], print: 'notices' }] };
   },
 
   /** A library: a glass porch at the corner under a light roof of steel and glass, the reading room behind tall glass and the name in letters on the wall. */
-  library(plan, time) {
-    const parts = new Parts(), glassy = [], { width, height } = plan, half = width / 2, corner = half - 2.3, rise = .15;
+  library(plan, time, parts, yard) {
+    const glassy = [], { width, height } = plan, half = width / 2, corner = half - 2.3, rise = .15;
     facade(parts, glassy, plan, [-half + .4, half, 3.9], 'curtain');
     // Tall glass in front of the reading room.
     const from = -half + .5, to = corner - 2.4, tall = 3.6;
@@ -541,7 +566,7 @@ const styles = {
       for (let row = 0; row < 3; row++) for (let book = 0; book < 4; book++) parts.box([.24, .3, .02], [x - .39 + book * .26, .48 + row * .44, .235], ['#7d3b33', '#3c5a7a', '#c7b48a', '#4d6b4a', '#8a6a9a'][(row * 3 + book + Math.abs(Math.round(x * 2))) % 5], { rough: .8 });
     }
     // The glass porch, its light roof and the rods that hold it.
-    parts.box([5.0, rise, 3.6], [corner, rise / 2, 1.8], granite, stone);
+    yard.box([5.0, rise, 3.6], [corner, rise / 2, 1.8], granite, stone);
     for (const [a, b] of [[[corner - 2.2, 2.4], [corner + 2.2, 2.4]], [[corner - 2.2, .2], [corner - 2.2, 2.4]], [[corner + 2.2, .2], [corner + 2.2, 2.4]]]) glassy.push([a, b, rise, 3.0, .18]);
     for (const [x, z] of [[corner - 2.2, 2.4], [corner + 2.2, 2.4]]) parts.box([.1, 3.0, .1], [x, rise + 1.5, z], '#4b5459', metal);
     parts.box([4.5, .1, .1], [corner, rise + 3.0, 2.4], '#4b5459', metal);
@@ -550,35 +575,35 @@ const styles = {
     parts.box([5.6, .05, 4.4], [corner, 3.55, 2.2], '#8fa6ae', { rough: .06, metal: .6 }).box([5.7, .14, .14], [corner, 3.55, 4.4], '#4b5459', metal);
     for (const x of [corner - 2.6, corner + 2.6]) { parts.box([.12, .2, 4.4], [x, 3.5, 2.2], '#4b5459', metal); parts.bar([x, 5.0, .2], [x, 3.6, 4.3], .02, '#4b5459', metal); }
     // A box for returned books, bicycles and a bench.
-    parts.box([.8, 1.25, .6], [corner - 3.6, .63, 3.6], '#2f6146', { soft: .04, rough: .4 });
-    for (const at of [0, .7, 1.4]) addBicycle(parts, [-half + 1.2 + at, 0, 2.2], ['#2c5d8a', '#b8432f', '#d8d4c8'][at * 10 % 3]);
-    bench(parts, [(from + to) / 2 + .8, 0, 2.0], 0, 1.8);
-    folk(parts, time, [[(from + to) / 2 + .5, .47, 2.0, 0, 2, 'sit'], [corner - .8, rise, 3.6, Math.PI + .3, 1, 'stand', { bag: '#2e4a6b' }], [corner + 1.2, 0, 5.4, 2.8, 4, 'stand', { bag: '#8a3a32' }]]);
-    return { parts, glassy, signs: [nameSign(plan)] };
+    yard.box([.8, 1.25, .6], [corner - 3.6, .63, 3.6], '#2f6146', { soft: .04, rough: .4 });
+    for (const at of [0, .7, 1.4]) addBicycle(yard, [-half + 1.2 + at, 0, 2.2], ['#2c5d8a', '#b8432f', '#d8d4c8'][at * 10 % 3]);
+    bench(yard, [(from + to) / 2 + .8, 0, 2.0], 0, 1.8);
+    folk(yard, time, [[(from + to) / 2 + .5, .47, 2.0, 0, 2, 'sit'], [corner - .8, rise, 3.6, Math.PI + .3, 1, 'stand', { bag: '#2e4a6b' }], [corner + 1.2, 0, 5.4, 2.8, 4, 'stand', { bag: '#8a3a32' }]]);
+    return { glassy, signs: [nameSign(plan)] };
   },
 
   /** A sports hall: ribbed metal walls with a band of high windows, a door at one end at street level under a steel canopy hung from rods, and the name large on the wall. */
-  gym(plan, time) {
-    const parts = new Parts(), glassy = [], { width, height } = plan, half = width / 2, door = -half + 2.4;
+  gym(plan, time, parts, yard) {
+    const glassy = [], { width, height } = plan, half = width / 2, door = -half + 2.4;
     for (const [from, to] of [[-half, door - 1.6], [door + 1.6, half]]) parts.box([to - from, 1.1, .2], [(from + to) / 2, .55, .2], '#9d998f', { rough: .9 });
     facade(parts, glassy, plan, [door - 1.6, door + 1.6, 3.2], 'band');
     doors(parts, glassy, door, .32, 2.6, 2.6, .05);
     for (const x of [door - 1.5, door + 1.5]) parts.box([.2, 3.2, .3], [x, 1.6, .2], '#9d998f', { rough: .9 });
-    parts.box([4.0, .05, 4.6], [door, .025, 2.3], '#a9a59b', { rough: .8 });
+    yard.box([4.0, .05, 4.6], [door, .025, 2.3], '#a9a59b', { rough: .8 });
     // The canopy hangs from two rods.
     parts.box([4.2, .22, 2.4], [door, 3.2, 1.2], '#e3e5e4', { soft: .02, ...painted }).box([4.24, .3, .08], [door, 3.2, 2.4], '#145d74', painted);
     for (const x of [door - 1.8, door + 1.8]) parts.bar([x, 4.9, .2], [x, 3.25, 2.3], .025, steel, metal);
     parts.bar([door, 3.08, 1.2], [door, 3.06, 1.2], .1, '#fff6e2', { sides: 12, glow: 6 });
-    for (const at of [0, .7]) addBicycle(parts, [half - 2.2 + at, 0, 1.6], ['#3b6e4a', '#2c5d8a'][at * 10 % 2]);
-    folk(parts, time, [[door + 2.6, 0, 3.4, -2.4, 0, 'stand', { bag: '#1e2a3a' }], [door + 3.4, 0, 2.6, 2.0, 3, 'phone']]);
-    parts.add(new THREE.SphereGeometry(.12, 16, 10), [door + 2.2, .12, 3.9], '#d5702b', { rough: .6 });
-    return { parts, glassy, signs: [{ at: [half * .25, Math.min(height - 2.6, 5.0), .27], size: [Math.min(width * .62, 9), .95], print: 'letters' }] };
+    for (const at of [0, .7]) addBicycle(yard, [half - 2.2 + at, 0, 1.6], ['#3b6e4a', '#2c5d8a'][at * 10 % 2]);
+    folk(yard, time, [[door + 2.6, 0, 3.4, -2.4, 0, 'stand', { bag: '#1e2a3a' }], [door + 3.4, 0, 2.6, 2.0, 3, 'phone']]);
+    yard.add(new THREE.SphereGeometry(.12, 16, 10), [door + 2.2, .12, 3.9], '#d5702b', { rough: .6 });
+    return { glassy, signs: [{ at: [half * .25, Math.min(height - 2.6, 5.0), .27], size: [Math.min(width * .62, 9), .95], print: 'letters' }] };
   },
 
   /** A centre whose upper floor reaches out over the glass of the ground floor, with the name on its edge. There is no canopy. */
-  recess(plan, time) {
-    if (plan.look.frame) return theatreFront(plan, time);
-    const parts = new Parts(), glassy = [], { width, height, look } = plan, half = width / 2, deep = 2.2, low = 3.6, { span, x } = recessFace(width, look), tall = Math.min(height - low, 3.2);
+  recess(plan, time, parts, yard) {
+    if (plan.look.frame) return theatreFront(plan, time, parts, yard);
+    const glassy = [], { width, height, look } = plan, half = width / 2, deep = 2.2, low = 3.6, { span, x } = recessFace(width, look), tall = Math.min(height - low, 3.2);
     facade(parts, glassy, plan, [-half, half, low], 'punched');
     parts.box([width, low, .1], [0, low / 2, .14], '#6f6c66', { rough: .8 });
     // The floor above, carried out on its own, lit from below.
@@ -588,44 +613,44 @@ const styles = {
     for (let at = 0; at <= 5; at++) parts.box([.07, low - .1, .1], [x - (span - .6) / 2 + (span - .6) * at / 5, low / 2, .3], steel, metal);
     doors(parts, glassy, x - look.side * 1.2, .32, 2.0, 2.4, .05);
     glassy.push([[x - (span - .6) / 2, .3], [x + (span - .6) / 2, .3], .05, low - .1, .18]);
-    parts.box([span, .05, deep + 1], [x, .025, (deep + 1) / 2], '#b2ada3', { rough: .8 });
-    addPlanter(parts, [x - look.side * (span / 2 + 1.2), 0, 1.1], 1.6, 2);
-    folk(parts, time, [[x - look.side * .4, 0, 3.0, Math.PI - .4, 5, 'stand', { skirt: '#3b3f52' }], [x + look.side * 2.0, 0, 1.6, .6, 2, 'phone']]);
-    return { parts, glassy, signs: [nameSign(plan)] };
+    yard.box([span, .05, deep + 1], [x, .025, (deep + 1) / 2], '#b2ada3', { rough: .8 });
+    addPlanter(yard, [x - look.side * (span / 2 + 1.2), 0, 1.1], 1.6, 2);
+    folk(yard, time, [[x - look.side * .4, 0, 3.0, Math.PI - .4, 5, 'stand', { skirt: '#3b3f52' }], [x + look.side * 2.0, 0, 1.6, .6, 2, 'phone']]);
+    return { glassy, signs: [nameSign(plan)] };
   },
 
   /** A small house used as a clinic or a museum: a door up a few steps from the side under a small roof, and a signboard on posts by the path. */
-  house(plan, time) {
-    const parts = new Parts(), glassy = [], { width, look } = plan, half = width / 2, door = -half + 1.6, rise = .45;
+  house(plan, time, parts, yard) {
+    const glassy = [], { width, look } = plan, half = width / 2, door = -half + 1.6, rise = .45;
     facade(parts, glassy, plan, [door - .7, door + .7, 2.4], 'punched');
-    parts.box([1.6, rise, 1.4], [door, rise / 2, .7], granite, stone);
-    for (let at = 1; at < 3; at++) parts.box([.33, rise - at * .15, 1.4], [door + .8 + (at - .5) * .33, (rise - at * .15) / 2, .7], at % 2 ? '#aba599' : granite, stone);
+    yard.box([1.6, rise, 1.4], [door, rise / 2, .7], granite, stone);
+    for (let at = 1; at < 3; at++) yard.box([.33, rise - at * .15, 1.4], [door + .8 + (at - .5) * .33, (rise - at * .15) / 2, .7], at % 2 ? '#aba599' : granite, stone);
     parts.box([1.0, 2.1, .1], [door, rise + 1.05, .24], look.cross ? '#e9e6dc' : '#7a5232', { rough: .6 }).box([.04, .25, .06], [door + .35, rise + 1.05, .31], pale, metal);
     // A small roof of tiles over the door.
     for (const side of [-1, 1]) parts.box([1.0, .06, 1.5], [door + side * .45, 2.98, .75], '#5d4a3c', { turn: [0, 0, side * -.42], rough: .8 });
     parts.box([.08, .5, .08], [door - .75, 2.6, 1.4], '#5d4a3c').box([.08, .5, .08], [door + .75, 2.6, 1.4], '#5d4a3c');
     // A signboard on two posts where the path leaves the street.
     const mid = door + 3.5, wide = 2.6;
-    for (const x of [mid - wide / 2 + .1, mid + wide / 2 - .1]) parts.bar([x, 0, 3.6], [x, 1.75, 3.6], .045, look.cross ? pale : '#5d4632', { sides: 8, ...painted });
-    parts.box([wide, .62, .08], [mid, 1.4, 3.6], look.accent, { soft: .01, rough: .5 });
-    if (look.cross) for (const [w, h] of [[.4, .13], [.13, .4]]) parts.box([w, h, .03], [mid + wide / 2 - .35, 1.4, 3.66], '#2f9a6f', { soft: .004, rough: .4 });
-    bench(parts, [half - 1.3, 0, 1.3], 0, 1.6);
-    folk(parts, time, look.cross ? [[half - 1.5, .47, 1.3, 0, 2, 'sit', { hair: '#b9b5ad' }]] : [[door + 1.0, 0, 2.5, 2.9, 1, 'stand', { bag: '#7a5a3a' }]]);
+    for (const x of [mid - wide / 2 + .1, mid + wide / 2 - .1]) yard.bar([x, 0, 3.6], [x, 1.75, 3.6], .045, look.cross ? pale : '#5d4632', { sides: 8, ...painted });
+    yard.box([wide, .62, .08], [mid, 1.4, 3.6], look.accent, { soft: .01, rough: .5 });
+    if (look.cross) for (const [w, h] of [[.4, .13], [.13, .4]]) yard.box([w, h, .03], [mid + wide / 2 - .35, 1.4, 3.66], '#2f9a6f', { soft: .004, rough: .4 });
+    bench(yard, [half - 1.3, 0, 1.3], 0, 1.6);
+    folk(yard, time, look.cross ? [[half - 1.5, .47, 1.3, 0, 2, 'sit', { hair: '#b9b5ad' }]] : [[door + 1.0, 0, 2.5, 2.9, 1, 'stand', { bag: '#7a5a3a' }]]);
     if (!look.cross) for (const [x, size, tone] of [[door - .2, .9, '#c9a45c'], [door + .7, .66, '#b98f4a']]) {
       const jar = [[0, 0], [.34, 0], [.46, .22], [.50, .5], [.42, .78], [.28, .9], [.32, .98], [.26, .98]].map(([r, y]) => new THREE.Vector2(r * size, y * size));
-      parts.add(new THREE.LatheGeometry(jar, 16), [x, .02, 2.0], tone, { rough: .95 });
+      yard.add(new THREE.LatheGeometry(jar, 16), [x, .02, 2.0], tone, { rough: .95 });
     }
-    return { parts, glassy, signs: [nameSign(plan)] };
+    return { glassy, signs: [nameSign(plan)] };
   },
 
   /** A village hall, shaped by its record. A one-storey shed of sheet metal has a sliding door and no canopy. Older halls of two floors have a small tiled porch, newer ones a steel stair up the front, and halls of three floors a long slab with the name on the parapet. */
-  hall(plan, time) {
-    const parts = new Parts(), glassy = [], { width, height, look, floors, year = 2010, name } = plan, half = width / 2, digit = Number(name.match(/\d/)?.[0] ?? 0);
+  hall(plan, time, parts, yard) {
+    const glassy = [], { width, height, look, floors, year = 2010, name } = plan, half = width / 2, digit = Number(name.match(/\d/)?.[0] ?? 0);
     const form = floors < 2 ? 'shed' : floors > 2 ? 'tall' : year < 2006 ? 'porch' : 'stair', side = digit % 2 ? 1 : -1, door = form === 'shed' || form === 'stair' ? side * (half - 1.7) : 0, wide = form === 'tall' ? 3 : 2.2, rise = form === 'shed' ? .12 : .3;
     facade(parts, glassy, plan, [door - wide / 2 - .1, door + wide / 2 + .1, 2.5], 'punched');
-    parts.box([wide + 1.2, rise, 1.6], [door, rise / 2, .8], granite, stone);
+    yard.box([wide + 1.2, rise, 1.6], [door, rise / 2, .8], granite, stone);
     doors(parts, glassy, door, .3, wide, 2.2, rise, form === 'tall' ? 4 : 2, form === 'shed' ? '#c9ccca' : steel);
-    const board = (x, y, w) => { parts.box([w + .1, .7, .08], [x, y, .3], steel, painted); return { at: [x, y, .36], size: [w, .62], print: 'board' }; }, signs = [];
+    const board = (x, y, w) => { yard.box([w + .1, .7, .08], [x, y, .3], steel, painted); return { at: [x, y, .36], size: [w, .62], print: 'board' }; }, signs = [];
     if (form === 'shed') signs.push(board(door - side * .9, 2.95, Math.min(width - .6, 5.2)));
     if (form === 'stair') {
       // A slab over the door and a steel stair up the front to the floor above.
@@ -639,7 +664,7 @@ const styles = {
     }
     if (form === 'porch') {
       // A small porch with a tiled gable on two round posts.
-      for (const x of [-1.5, 1.5]) parts.bar([x, rise, 1.7], [x, 2.75, 1.7], .1, '#ebe7dd', { sides: 12, rough: .6 });
+      for (const x of [-1.5, 1.5]) parts.bar([x, 0, 1.7], [x, 2.75, 1.7], .1, '#ebe7dd', { sides: 12, rough: .6 });
       for (const way of [-1, 1]) parts.box([2.1, .1, 2.5], [way * .95, 3.18, 1.0], '#4d585b', { turn: [0, 0, way * -.45], rough: .7 });
       parts.box([3.5, .32, 2.2], [0, 2.86, 1.0], '#ebe7dd', { soft: .02, rough: .7 });
       signs.push(board(0, Math.min(height - .8, 4.5), Math.min(width - 2, 5.4)));
@@ -650,36 +675,70 @@ const styles = {
     }
     if (form !== 'shed') {
       // A stone with the name where the path meets the road.
-      parts.add(new THREE.DodecahedronGeometry(.8, 1).scale(1.5, .9, .55), [side * -(half - 1.2), .62, 3.6], '#8e887d', { rough: .95 });
+      yard.add(new THREE.DodecahedronGeometry(.8, 1).scale(1.5, .9, .55), [side * -(half - 1.2), .62, 3.6], '#8e887d', { rough: .95 });
       if (form !== 'porch') signs.push({ at: [side * -(half - 1.2), .66, 4.06], size: [1.7, .56], print: 'stone' });
     }
     // A pole with the loudspeakers of the village.
     const px = -side * (half - .5);
-    parts.bar([px, 0, 2.4], [px, 6.6, 2.4], .05, pale, { sides: 10, end: .03, ...metal }).box([.7, .25, .7], [px, .12, 2.4], granite, { soft: .03 });
-    for (const turn of [-.5, .5]) parts.add(new THREE.ConeGeometry(.22, .34, 12, 1, true).rotateX(Math.PI / 2), [px + turn * .5, 6.0, 2.52], '#b9bec0', metal);
+    yard.bar([px, 0, 2.4], [px, 6.6, 2.4], .05, pale, { sides: 10, end: .03, ...metal }).box([.7, .25, .7], [px, .12, 2.4], granite, { soft: .03 });
+    for (const turn of [-.5, .5]) yard.add(new THREE.ConeGeometry(.22, .34, 12, 1, true).rotateX(Math.PI / 2), [px + turn * .5, 6.0, 2.52], '#b9bec0', metal);
     if (form === 'shed') {
       // The low table where people sit, and their shoes before it.
       const x = -side * Math.min(half - 1.6, 2.8), z = 2.3;
-      for (const [ax, az] of [[-1, -.7], [1, -.7], [-1, .7], [1, .7]]) parts.box([.10, .36, .10], [x + ax, .18, z + az], '#7a5230', { rough: .8 });
-      for (let slat = 0; slat < 11; slat++) parts.box([2.3, .05, .15], [x, .39, z - .8 + slat * .16], slat % 2 ? '#a87644' : '#9a6a3c', { soft: .01, rough: .7 });
-      for (const ax of [-.5, -.25]) parts.box([.09, .06, .25], [x + ax, .03, z + 1.15], '#d9d6cd', { soft: .02 });
-      folk(parts, time, [[x - .6, -.07, z + .35, .2, 5, 'sit', { hair: '#b9b5ad' }], [x + .55, -.07, z + .3, -.3, 3, 'sit', { hair: '#cfccc4', skirt: '#4a4f66' }]]);
+      for (const [ax, az] of [[-1, -.7], [1, -.7], [-1, .7], [1, .7]]) yard.box([.10, .36, .10], [x + ax, .18, z + az], '#7a5230', { rough: .8 });
+      for (let slat = 0; slat < 11; slat++) yard.box([2.3, .05, .15], [x, .39, z - .8 + slat * .16], slat % 2 ? '#a87644' : '#9a6a3c', { soft: .01, rough: .7 });
+      for (const ax of [-.5, -.25]) yard.box([.09, .06, .25], [x + ax, .03, z + 1.15], '#d9d6cd', { soft: .02 });
+      folk(yard, time, [[x - .6, -.07, z + .35, .2, 5, 'sit', { hair: '#b9b5ad' }], [x + .55, -.07, z + .3, -.3, 3, 'sit', { hair: '#cfccc4', skirt: '#4a4f66' }]]);
     } else {
       const x = form === 'stair' ? side * -(half - 3.4) : side * (half - 1.8);
-      bench(parts, [x, 0, 1.3], 0, 1.6);
-      folk(parts, time, form === 'porch' ? [[.6, rise, 2.2, 2.7, 3, 'stand', { hair: '#cfccc4', skirt: '#4a4f66' }]] : form === 'tall' ? [[x - .2, .47, 1.3, 0, 5, 'sit', { hair: '#b9b5ad' }], [-1.2, 0, 3.4, 2.2, 7, 'stand']] : [[x - .2, .47, 1.3, 0, 5, 'sit', { hair: '#b9b5ad' }]]);
+      bench(yard, [x, 0, 1.3], 0, 1.6);
+      folk(yard, time, form === 'porch' ? [[.6, rise, 2.2, 2.7, 3, 'stand', { hair: '#cfccc4', skirt: '#4a4f66' }]] : form === 'tall' ? [[x - .2, .47, 1.3, 0, 5, 'sit', { hair: '#b9b5ad' }], [-1.2, 0, 3.4, 2.2, 7, 'stand']] : [[x - .2, .47, 1.3, 0, 5, 'sit', { hair: '#b9b5ad' }]]);
     }
-    return { parts, glassy, signs };
+    return { glassy, signs };
   },
 };
 
+/** 정류장의 재질이 정문에도 비추던 등(partsMaterial 의 `lamp`)의 빛을 꼭짓점에 적는다. 벽은 조각의 좌표로 묶이므로 셰이더가 정문의 자리를 모른다. */
+function lamplit({ position, normal, finish }) {
+  const [half, up, deep] = doorLamp;
+  for (let at = 0; at < position.length; at += 3) {
+    if (finish[at + 2] < 0 || position[at + 1] < .5) continue;
+    const x = Math.max(-half, Math.min(half, position[at])) - position[at], y = up - position[at + 1], z = deep - position[at + 2], away = x * x + y * y + z * z;
+    finish[at + 2] += Math.max(0, (x * normal[at] + y * normal[at + 1] + z * normal[at + 2]) / Math.sqrt(away) * .85 + .15) / (.5 + away) * 4.4;
+  }
+}
+
+/** 정문의 벽, 창, 캐노피, 기둥. 건물의 벽과 같은 재질의 단계와 끝을 쓰고(shared/draw-rules.js 의 `wall`), 조각마다 한 메시로 묶인다(part-spans.js). `breaks` 면 정문이 붙은 건물이 무너질 때 함께 지운다. 쓴 재질을 돌려준다. */
+export function* civicWallSteps(group, fronts, detail, breaks) {
+  const kept = fronts.filter(({ look }) => look.style);
+  if (!kept.length) return;
+  const material = partsMaterial('Facade civic', detail, [0, -1000, 0]);
+  for (const plan of kept) {
+    const parts = new Parts();
+    styles[plan.look.style](plan, undefined, parts, skipped);
+    lamplit(parts);
+    // 바닥의 높이는 메시에 두고 자리와 방향만 꼭짓점에 옮긴다. 셰이더가 바닥에서 잰 높이로 먼지를 칠한다.
+    const mesh = new THREE.Mesh(yield* parts.buildSteps(), material);
+    mesh.geometry.applyMatrix4(seat(plan, () => 0, { lift: 0 }));
+    mesh.position.y = plan.floor;
+    mesh.name = 'Facade civic';
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.userData.ringed = true;
+    if (breaks) mesh.userData.house = plan.host;
+    group.add(mesh);
+    yield;
+  }
+  return material;
+}
+
+/** 정문의 앞마당과 유리, 글자. 벽은 `civicWallSteps` 가 짓는다. */
 export function assembleCivicFronts(group, fronts, ground, { sheet, prints, unlit, cut, solid, clear, signs, time }) {
   fronts.forEach((plan, index) => {
     if (!plan.look.style) return;
     const matrix = [seat(plan, () => plan.floor, { lift: 0 })], name = 'Park piece';
     let built;
-    const body = () => built ??= styles[plan.look.style](plan, time);
-    crowd(group, () => modelled(body().parts), solid, matrix, { name, derived: true });
+    const yard = new Parts(), body = () => built ??= styles[plan.look.style](plan, time, skipped, yard);
+    crowd(group, () => { body(); return modelled(yard); }, solid, matrix, { name, derived: true });
     if (ownership.on && plan.look.style === 'terminal') for (const [x, z, tone, turn] of coachesOf(plan)) {
       const parts = new Parts(), at = new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z).premultiply(matrix[0]).multiply(new THREE.Matrix4().makeTranslation(0, 0, 5.6));
       coach(parts, 0, -5.6, tone);
@@ -691,16 +750,16 @@ export function assembleCivicFronts(group, fronts, ground, { sheet, prints, unli
     // Custom shells already have glazing. Their entrance uses just the opaque inserts.
     if (!plan.custom) crowd(group, () => panes(body().glassy), clear, matrix, { name, cast: false });
     const quads = which => sheet.quads(body().signs.filter(({ print }) => (print === 'letters') === which).map(({ at, size, print }) => ({ at, size, run: [1, 0], box: print === 'notices' ? signs.notices : signs[print][index] })));
-    crowd(group, () => quads(false), prints, matrix, { name, cast: false });
-    if (plan.look.prints.includes('letters')) crowd(group, () => quads(true), cut, matrix, { name, cast: false });
+    lettered(group, () => quads(false), prints, matrix);
+    if (plan.look.prints.includes('letters')) lettered(group, () => quads(true), cut, matrix);
     // The cloth shows on both sides, mirrored on the back.
-    if (plan.look.style === 'portico') crowd(group, () => {
+    if (plan.look.style === 'portico') lettered(group, () => {
       const at = body().flag, [left, up, w, h] = signs.flag, waves = 9, cloth = Array.from({ length: waves }, (_, part) => {
         const bend = step => Math.sin(step * 1.1) * .10 * step / waves, from = [at[0] + 1.8 * part / waves, at[1] + bend(part)], to = [at[0] + 1.8 * (part + 1) / waves, at[1] + bend(part + 1)], size = Math.hypot(to[0] - from[0], to[1] - from[1]);
         return { at: [(from[0] + to[0]) / 2, at[2] - part * .03, (from[1] + to[1]) / 2], run: [(to[0] - from[0]) / size, (to[1] - from[1]) / size], size: [size, 1.2], box: [left + w * part / waves, up, w / waves, h] };
       });
       return sheet.quads(cloth.flatMap(part => [part, { ...part, run: part.run.map(value => -value), box: [part.box[0] + part.box[2], part.box[1], -part.box[2], part.box[3]] }]));
-    }, unlit, matrix, { name });
+    }, unlit, matrix, { cast: true });
   });
 }
 

@@ -193,7 +193,7 @@ export function clearModel(b, gap, group) {
     return;
   }
   // 묶은 부품 모형은 주인의 구간을 지운 것으로 끝난다.
-  if (b.tile.owned?.get(b.item.id)?.some(({ mesh }) => mesh.userData.houses)) return;
+  if (b.tile.owned?.get(b.item.id)?.some(({ mesh }) => mesh.userData.houses && mesh.geometry.userData.whole)) return;
   b.tile.details?.take(near(b, gap, .8), [b.x - b.tile.offset[0], b.z - b.tile.offset[1], Math.max(b.w, b.d)]);
   loose(b, gap, group ?? b.tile.group);
 }

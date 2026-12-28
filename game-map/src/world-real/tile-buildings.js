@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { indoors } from '../lighting.js';
 import { buildingSteps, foundationSteps } from './buildings.js';
+import { civicWallSteps } from './civic.js';
 import { facadeLibrary } from './factory/index.js';
 import { pilotisCars, pilotisItems, pilotisSteps } from './factory/pilotis.js';
 import { assembleGreenhouses } from './greenhouses.js';
@@ -72,13 +73,16 @@ function* partModelSteps(group, tile, { mats, breaks, profile }) {
 }
 
 /** `shapes` 는 작업자가 만든 배열이고 없으면 여기서 짓는다. `replaced` 는 따로 만든 건물, `modelled` 는 부품 모형이 맡은 건물이다. `civic` 은 서울의 공공건물이고 `seoul` 모형 묶음이 그린다.
+ * `fronts` 는 공공건물의 정문이다. 벽은 건물과 함께 여기서 짓고 앞마당은 tile-signs.js 가 짓는다.
  * `stands()` 는 길 위의 시설 가운데 모형이 대신하거나 이미 무너져 그리지 않을 것이다. `landmark(object)` 는 전투에서 부서질 명소를 알리고, 전투가 없으면 주지 않는다. */
-export function* tileBuildingSteps(group, tile, { shapes, mats, replaced, modelled, civic, seoul, profile, stands, landmark }) {
+export function* tileBuildingSteps(group, tile, { shapes, mats, replaced, modelled, civic, fronts = [], seoul, profile, stands, landmark }) {
   const { data, terrainAt } = tile, { buildings } = data.structures;
   yield* wallSteps(group, tile, { shapes, mats, replaced });
   if (data.structures.covers?.length) yield* roadCoverSteps(group, data.structures.covers, mats, terrainAt, new Set(stands()));
   tile.drawnAs = drawnAs(tile, modelled, replaced);
   yield* partModelSteps(group, tile, { mats, breaks: Boolean(landmark), profile });
+  const doors = yield* civicWallSteps(group, fronts, mats.detail, Boolean(landmark));
+  if (doors) tile.light.push(() => { doors.userData.dusk.value = indoors(profile()); });
   assembleGreenhouses(group, buildings);
   if (!civic.length) return;
   const material = partsMaterial('Seoul civic buildings', mats.detail, [0, -1000, 0]);
