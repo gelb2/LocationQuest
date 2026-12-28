@@ -139,7 +139,7 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
     crowd.waited = false;
     gauge(crowd, bounds ? boundsOfAll(geometry, bounds) : geometry.boundingSphere);
     // 그림자를 지는 한 벌짜리는 화면이 아니라 해의 눈으로 고르므로 놓인 자리의 공을 그대로 쓴다.
-    if (crowd.casts) { mesh.boundingSphere.center.fromArray(crowd.balls); [, , , mesh.boundingSphere.radius] = crowd.balls; }
+    if (crowd.casts) { const { boundingSphere } = crowd.mesh; boundingSphere.center.fromArray(crowd.balls); [, , , boundingSphere.radius] = crowd.balls; }
   }
   const boundsOfAll = (geometry, bounds) => box.copy(geometry.boundingBox).union(bounds).getBoundingSphere(new THREE.Sphere());
 
