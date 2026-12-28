@@ -35,7 +35,8 @@ export function validateManifest(manifest) {
 
 // records.py stores the measured minimum rotated rectangle for hump_area.
 // Only the two-dimensional paint path needs corners. Keep surveyed rings intact.
-function humpBoundary(item) {
+// The 2D map paints the tiles of Seoul, whose humps are written the same way.
+export function humpBoundary(item) {
   if ('ring' in item || 'holes' in item || item.role !== 'hump' || item.source !== 'street_objects' ||
       !item.id?.startsWith?.('street_objects/hump/hump_area/')) return item;
   const { center, axis, lengthM, widthM } = item;

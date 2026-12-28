@@ -10,7 +10,7 @@ import { homeAddress, oldAddress } from '../../verification/cheat/home-entry.mjs
 const rustc = join(process.env.CARGO_HOME ?? join(homedir(), '.cargo'), 'bin/rustc'), at = path => fileURLToPath(new URL('../../' + path, import.meta.url));
 
 // 아이폰용 러스트 가운데 표준 라이브러리만 쓰는 파일의 시험을 맥에서 돌린다. 나머지는 앱을 구워 켜 보아야 안다.
-for (const file of ['ios/host/revive.rs', 'ios/host/validation/options.rs']) {
+for (const file of ['ios/host/revive.rs', 'ios/host/validation/launch.rs', 'ios/host/validation/options.rs']) {
   test(`${file} 의 러스트 시험이 통과한다`, { skip: !existsSync(rustc) && '러스트가 깔려 있지 않습니다' }, () => {
     const folder = mkdtempSync(join(tmpdir(), 'lq-host-')), program = join(folder, 'test');
     try {
@@ -59,4 +59,16 @@ test('앱은 외장 키보드의 정해 둔 키와 누름·뗌·취소만 페이
   for (const [i, name] of ['One', 'Two', 'Three', 'Four', 'Five'].entries()) {
     assert.ok(native.includes(`@(GCKeyCode${name}): @"Digit${i + 1}"`), `전략 타격 ${i + 1}번`);
   }
+});
+
+test('직접 켠 첫 창의 웹 화면 위에 글자가 잘 보이게 띄우고, 재시도 단추를 보이기 전에 걷는다', () => {
+  const host = readFileSync(at('ios/host/validation.rs'), 'utf8'), native = readFileSync(at('ios/native/Retry.mm'), 'utf8');
+  const opened = host.slice(host.indexOf('pub fn opened('), host.indexOf('pub fn loaded('));
+  assert.match(opened, /options\.values\.is_empty\(\)[\s\S]*\.waiting\(\)[\s\S]*lq_loading\(page\.cast\(\), true\)/);
+  assert.match(host, /Next::HideLoading => \{\s*with_page.*lq_loading\(page\.cast\(\), false\)/);
+  assert.match(host, /text == "빈 문서"[\s\S]*watch\.empty\(Instant::now\(\)\)/);
+  for (const part of ['label.text = @"NOW LOADING"', 'label.text = @"첫 화면 다시 여는 중"', 'label.textColor = UIColor.whiteColor',
+    'loading.backgroundColor = [UIColor colorWithRed:', 'loading.userInteractionEnabled = NO', '[loading removeFromSuperview]',
+    '[host insertSubview:item aboveSubview:page]', '[host bringSubviewToFront:item]', 'placeAbove(page, loading)', 'style.baseBackgroundColor']) assert.ok(native.includes(part), part);
+  assert.match(native, /lq_show_retry\([\s\S]*lq_loading\(page, false\);[\s\S]*placeAbove\(page, button\)/);
 });

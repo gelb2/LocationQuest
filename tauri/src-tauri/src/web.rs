@@ -17,6 +17,7 @@ fn answer(path: &str) -> Option<&'static str> {
         "/api/map/argos-copy" => "api/argos-copy.json",
         "/api/map/tours" | "/api/map/sights" | "/api/map/argos-course" => "api/unpublished.json",
         "/api/map/buildings/seoul/edits" => "api/building-edits.json",
+        "/api/map/buildings/gwangju/edits" => "api/building-edits-gwangju.json",
         _ if path.starts_with("/api/me/") => "api/visitor.json",
         _ => return None,
     })
@@ -161,16 +162,16 @@ fn read(file: &Path, wanted: Option<&str>) -> std::io::Result<(Vec<u8>, Part)> {
 /// 앱 안 주소의 앞부분. 앞은 맥, 뒤는 윈도다.
 const HOMES: [&str; 2] = ["tauri://localhost/", "http://tauri.localhost/"];
 
-/// 앱 창이 열어도 되는 주소. 광주 지도와 순위·기록 화면은 앱에 없다.
+/// 첫 화면과 두 도시의 지도만 앱 안에서 연다.
 pub fn allowed(url: &Url) -> bool {
     HOMES.iter().any(|home| url.as_str().starts_with(home))
         && matches!(
             url.path(),
             "/" | "/game-map/home.html" | "/game-map/index.html"
         )
-        && !url
+        && url
             .query_pairs()
-            .any(|(key, value)| key == "city" && value == "gwangju")
+            .all(|(key, value)| key != "city" || matches!(value.as_ref(), "seoul" | "gwangju"))
 }
 
 /// 정식 앱에서는 주소로 개발·측정 창구를 열지 않는다.
@@ -282,7 +283,7 @@ mod tests {
     }
 
     #[test]
-    fn opens_only_the_seoul_pages() {
+    fn opens_both_local_maps() {
         for (address, opens) in [
             ("tauri://localhost/", true),
             ("http://tauri.localhost/", true),
@@ -293,9 +294,26 @@ mod tests {
             ),
             (
                 "tauri://localhost/game-map/index.html?city=gwangju&view=3d",
+                true,
+            ),
+            (
+                "http://tauri.localhost/game-map/index.html?city=gwangju&view=2d",
+                true,
+            ),
+            (
+                "tauri://localhost/game-map/index.html?city=gwangju&view=3d&battle=1",
+                true,
+            ),
+            (
+                "tauri://localhost/game-map/index.html?city=unknown",
+                false,
+            ),
+            (
+                "https://example.com/game-map/index.html?city=gwangju&view=3d",
                 false,
             ),
             ("tauri://localhost/ranking", false),
+            ("tauri://localhost/admin/sights", false),
             ("http://tauri.localhost.example.com/", false),
             ("https://example.com/game-map/home.html", false),
         ] {
