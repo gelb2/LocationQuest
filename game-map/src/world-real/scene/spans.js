@@ -18,7 +18,7 @@ export function sceneSpans(renderer, within, lifetime) {
     /** 칸으로 나눈 메시와, 나누지 않았지만 단계가 있는 메시(장식의 큰 칸, 병원)를 맡는다. 재질에 그리는 끝을 더한 뒤에 부른다(draw-reach.js). */
     attach(root) { root.traverse(mesh => { if (mesh.geometry?.userData.spans || mesh.isMesh && stagesOf(mesh.material)) { sent.push(mesh); sender.attach(mesh); } }); },
     /** 한 장의 시작에 그 장의 카메라를 받는다. */
-    stand(camera) { sender.stand(camera, { touch }); },
+    stand(camera) { sender.stand(camera, { touch, alone: true }); },
     /** 먼 단계의 셰이더도 첫 그림 전에 준비한다. */
     compile: (scene, camera) => Promise.all(sent.flatMap(mesh => withStages(mesh, () => renderer.compileAsync(mesh, camera, scene)))),
   };

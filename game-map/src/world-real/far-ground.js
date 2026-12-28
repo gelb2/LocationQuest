@@ -2,7 +2,7 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
-import { hold } from '../shared/draw-rules.js';
+import { drawRules, hold } from '../shared/draw-rules.js';
 import { detailLayer, highAbove } from './detail-range.js';
 import { farGroundEdge } from './far-ground-edge.js';
 import { dropOnUpload } from '../webgl-resources.js';
@@ -22,8 +22,6 @@ import { wallCards } from './wall-cards.js';
 export { boxPick } from './far-boxes.js';
 export { builtAt, paintedWater, wetness } from './far-shaders.js';
 
-// One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
-const cells = 96;
 // The heights come from a texture in the shader, so the grid's sphere holds the city's highest ground (m).
 const tallest = 1000;
 
@@ -101,6 +99,8 @@ const landAt = (heights, size, pitch, first) => {
 
 export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { anisotropy = 4, detail, cards, han, models } = {}) {
   const { pitch, size } = meta.heights, lots = heightLots(heights, size);
+  // One grid of cells × cells nodes, a node on every height of the city's grid, moved with where the camera looks.
+  const cells = 2 * Math.round(drawRules().reach.farAbove / pitch);
   // 능선의 윤곽을 구하는 스레드가 쓰는 높이(0.1m). 그림에 올린 높이는 올린 뒤 비운다.
   const tenths = Uint16Array.from(heights, value => Math.round(value * 10));
   // Scene x and z of the first height and of the picture's north-west corner.
@@ -143,7 +143,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   mesh.name = 'Far ground';
   // The river's mirror leaves out this layer.
   mesh.layers.set(detailLayer);
-  const edge = farGroundEdge(first, pitch, material);
+  const edge = farGroundEdge(first, pitch, material, lots, uniforms.farCellSize.value);
   edge.mesh.layers.set(detailLayer);
 
   // 창 그림을 함께 읽을 벽이 없는 지도(광주)는 네 배 작은 것을 굽는다. 상자는 가까이 오지 않는다.
@@ -176,7 +176,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniforms.farLift.value = camera.userData.mapAerial ? dusk * .45 * highAbove(camera.userData.mapHeight) : 0;
       group.visible = shown || ends > 0;
       mesh.visible = shown;
-      if (shown) edge.update(cells, corner, size);
+      if (shown) edge.update(cells, corner);
       edge.mesh.visible = shown && edge.mesh.geometry.drawRange.count > 0;
       for (const each of standing.meshes) each.visible = shown;
       const sx = first.x + Math.round((target.x - first.x) / pitch) * pitch;
@@ -184,7 +184,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       ridges.update(camera, target, sx, sz, { from: ends, seconds, battle });
       if (!group.visible) return;
       // 땅에서 볼 때는 눈에서 땅의 끝에 여유(`room`)를 더한 데까지만 보낸다. 그 너머는 안개에 덮이고 산줄기가 선다. 덩이가 300m라 여유를 다 두면 끝 밖의 땅이 딸려 온다. 위에서 볼 때는 격자의 끝까지 그린다.
-      spans.kind = camera.isPerspectiveCamera && !camera.userData.mapAerial ? 'ground' : undefined;
+      spans.kind = edge.spans.kind = camera.isPerspectiveCamera && !camera.userData.mapAerial ? 'ground' : undefined;
       uniforms.farAim.value.set(target.x, target.z);
       if (!shown) return;
       mesh.position.set(sx, 0, sz);

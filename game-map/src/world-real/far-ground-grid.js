@@ -2,7 +2,7 @@
 import { steps } from './span-ranks.js';
 
 /** 격자의 칸(75m)을 가로세로 이만큼씩 모은 덩이가 화면 밖인지, 건물에 가렸는지 고르는 단위다. */
-const side = 4;
+export const side = 4;
 
 /** 높이 자료 `heights`(한 변 `size`)를 `side` 칸씩 나눈 자리마다 가장 낮은 곳과 높은 곳. 이웃 자리와 만나는 줄도 넣는다. */
 export function heightLots(heights, size) {
@@ -18,9 +18,18 @@ export function heightLots(heights, size) {
   return { side, count, low, high };
 }
 
-/** 한 변이 `count` 칸인 격자의 구간 목록(part-spans.js `chooseSpans`). `sort` 가 덩이마다 채운다. */
-export function squareSpans(count) {
-  const most = Math.ceil(count / side) ** 2;
+/** 높이 자료의 가로 `west`~`east` 번째, 세로 `north`~`south` 번째 줄이 든 자리의 가장 낮은 곳과 높은 곳을 `sink` 만큼 내려 `boxes` 의 `box` 번째 상자에 적는다. 자료 밖은 가장자리의 높이를 읽는다. */
+export function writeHeights(lots, west, north, east, south, boxes, box, sink) {
+  const last = lots.count - 1, left = Math.max(0, Math.min(last, Math.floor(west / side))), right = Math.max(0, Math.min(last, Math.floor(east / side))), bottom = Math.max(0, Math.min(last, Math.floor(south / side)));
+  let low = Infinity, high = -Infinity;
+  for (let z = Math.max(0, Math.min(last, Math.floor(north / side))); z <= bottom; z++) for (let x = left; x <= right; x++) {
+    low = Math.min(low, lots.low[z * lots.count + x]); high = Math.max(high, lots.high[z * lots.count + x]);
+  }
+  boxes[box + 1] = low - sink; boxes[box + 4] = high - sink;
+}
+
+/** 한 변이 `count` 칸인 격자의 구간 목록(part-spans.js `chooseSpans`). `groundSquares` 가 덩이마다 채운다. `most` 는 담을 수 있는 구간의 수다. */
+export function squareSpans(count, most = Math.ceil(count / side) ** 2) {
   return { count: 0, start: new Uint32Array(most), sizes: new Uint32Array(most * steps), boxes: new Float32Array(most * 6), whole: true, beyond: true, drawn: 0 };
 }
 
@@ -41,13 +50,7 @@ export function groundSquares(into, all, { count, pitch, middle: [mx, mz], cells
     spans.start[n] = from; spans.sizes[n * steps] = used - from;
     const box = n++ * 6, { boxes } = spans;
     boxes[box] = (left - half) * pitch; boxes[box + 2] = (top - half) * pitch; boxes[box + 3] = boxes[box] + side * pitch; boxes[box + 5] = boxes[box + 2] + side * pitch;
-    let low = Infinity, high = -Infinity;
-    // 자료 밖의 칸은 가장자리의 높이를 읽는다.
-    const lot = at => Math.max(0, Math.min(lots.count - 1, Math.floor(at / side)));
-    for (let z = lot(node[1] + top); z <= lot(node[1] + top + side); z++) for (let x = lot(node[0] + left); x <= lot(node[0] + left + side); x++) {
-      low = Math.min(low, lots.low[z * lots.count + x]); high = Math.max(high, lots.high[z * lots.count + x]);
-    }
-    boxes[box + 1] = low - sink; boxes[box + 4] = high - sink;
+    writeHeights(lots, node[0] + left, node[1] + top, node[0] + left + side, node[1] + top + side, boxes, box, sink);
   }
   spans.count = n; spans.drawn = used;
   return used;

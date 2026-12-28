@@ -8,6 +8,7 @@ import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
 import { noteBoxes } from './box-notes.mjs';
 import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
 import { makeShooter, piecesOf, uncullable } from './shots.mjs';
+import { instanceDither } from '../../game-map/src/world-real/lod.js';
 import { steps } from '../../game-map/src/world-real/span-ranks.js';
 
 const rules = drawRules({ battle: true, touch: true }), { impostor, end } = rules.lamp, focus = new Vector3();
@@ -163,6 +164,47 @@ test('여러 종류가 섞인 상자 묶음은 줄마다의 종류로 끝을 본
   assert.deepEqual(past(beyond, unknown, 4), []);
   // 줄의 수가 맞지 않으면 적힌 종류를 믿지 않는다.
   assert.deepEqual(past(between, [{ kind: 'lamp' }], .5), []);
+});
+
+test('차 한 대의 상자는 차가 화면에 걸치면 함께 보내고, 차가 통째로 화면 밖이면 잡는다', () => {
+  /** 앞에서 100m 물러나 본 차의 몸통(4.6m)과 작은 지붕 상자. `beyond` 는 몸통의 가운데가 화면 끝에서 나간 거리(m)다. 화면 안에 다른 차 한 대가 있어 메시는 늘 그린다. */
+  const sent = (beyond, lines) => {
+    const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), paint, 3), scene = new Scene(), eye = new PerspectiveCamera(44, 2, .5, 4000), edge = Math.tan(22 * Math.PI / 180) * 2 * 100;
+    mesh.name = 'Impostor movingCar';
+    mesh.setMatrixAt(0, new Matrix4().makeScale(4.6, .8, 1.8).setPosition(edge + beyond, 0, 0)); mesh.setMatrixAt(1, new Matrix4().makeScale(.6, .1, .6).setPosition(edge + beyond + 2, .5, 0)); mesh.setMatrixAt(2, new Matrix4());
+    scene.add(mesh); scene.updateMatrixWorld();
+    eye.position.z = 100; eye.updateMatrixWorld();
+    const own = Object.assign(() => [], { boxes: object => object === mesh ? [...lines, { thing: {} }] : undefined }), shooter = makeShooter(), renderer = { ...shooter.stand, getContext: () => shooter.gl };
+    return judge([{ name: '100m', camera: eye, height: 663, focus: new Vector3(), ...sorted(shooter.shoot(renderer, scene, eye), { camera: eye, height: 663, rules, born: own }) }], { rules, born: own }).filter(({ slot }) => slot === '화면 밖').map(({ why }) => why);
+  };
+  const one = {}, car = [{ thing: one }, { thing: one }], apart = [{ thing: {} }, { thing: {} }];
+  assert.deepEqual(sent(2, car), []);
+  assert.deepEqual(sent(2, apart), ['100m: 화면 밖에 있는 1개를 보냅니다'], '다른 차의 작은 상자는 따로 본다');
+  assert.deepEqual(sent(8, car), ['100m: 화면 밖에 있는 2개를 보냅니다'], '차가 통째로 화면 밖이다');
+});
+
+test('단계를 바꾸는 동안 반대 화소에 남는 모형과 임포스터는 함께 그린 것이 아니다', () => {
+  /** 같은 자리에 선 옥상 계단실의 모형과 임포스터 상자. `leave` 와 `come` 은 게임이 적는 점묘의 값이고 0 이면 모두 그린다. */
+  const both = (leave, come, patched = true, names = ['Roof props stair', 'Impostor roofRoom roofPiece roofFan'], shade = false) => {
+    const scene = new Scene();
+    for (const [name, value] of [[names[0], leave], [names[1], come]]) {
+      const material = new MeshBasicMaterial({ polygonOffset: shade && value === undefined }), mesh = new InstancedMesh(new BoxGeometry(3, 2, 3), material, 1);
+      if (patched && value !== undefined) instanceDither(material);
+      if (value !== undefined) mesh.geometry.setAttribute('lodDither', new Float32BufferAttribute([value], 1));
+      mesh.name = name; mesh.setMatrixAt(0, new Matrix4()); scene.add(mesh);
+    }
+    return judge([look({ scene, pick() {}, born: () => [] }, 60)], { rules, born: () => [] }).some(({ slot }) => slot === '두 번 그림');
+  };
+  assert.equal(both(-1.4, 1.4), false);
+  assert.equal(both(0, 0), true);
+  assert.equal(both(0, 1.4), true, '앞 단계가 화소를 비우지 않는다');
+  assert.equal(both(-1.4, 1.7), true, '두 몫이 겹친다');
+  assert.equal(both(-1.4, 1.4, false), true, '점묘를 넣지 않은 재질은 모든 화소를 그린다');
+  // 달리는 차의 바닥 그늘은 점묘가 없다. 차가 상자로 바뀌는 동안에만 상자 밑에 남는다.
+  const cars = ['Moving shade', 'Impostor movingCar'];
+  assert.equal(both(undefined, 1.4, true, cars, true), false);
+  assert.equal(both(undefined, 0, true, cars, true), true, '다 바뀐 상자 밑에 그늘을 따로 깔았다');
+  assert.equal(both(undefined, 1.4, true, cars), true, '그늘이 아닌 모형은 점묘를 해야 한다');
 });
 
 test('게임의 글에서 상자를 적는 곳마다 종류를 넘기게 바꾼다', () => {

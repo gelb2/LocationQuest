@@ -55,8 +55,12 @@ test('출발지에 다리가 없어도 다리의 난간·받침·접촉 음영�
 test('출발지에 물이나 먼 칸이 없어도 땅의 재질을 모두 로딩에서 한 번 그릴 수 있다', () => {
   const lands = Object.fromEntries(['terrain', 'terrainSolid', 'terrainPlain', 'terrainSolidPlain'].map(name => [name, new THREE.MeshStandardMaterial({ name })])), all = Object.values(lands), gone = [];
   for (const material of all) material.addEventListener('dispose', () => gone.push('재질'));
-  const { group, dispose } = rehearseGround({ ...lands, wetBank: new THREE.MeshStandardMaterial() });
-  assert.deepEqual([group.visible, group.children.map(({ material }) => material)], [false, all]);
+  const wetBank = new THREE.MeshStandardMaterial({ name: 'wetBank' }), { group, dispose } = rehearseGround({ ...lands, wetBank });
+  assert.deepEqual([group.visible, group.children.map(({ material }) => material)], [false, [...all, wetBank]]);
+  // 원에 걸치는 것은 먼 칸의 땅과 물가의 흙이다. 버리는 줄을 더한 재질도 로딩에서 엮는다.
+  assert.deepEqual(group.children.filter(({ userData }) => userData.ringed).map(({ material }) => material), [lands.terrainPlain, lands.terrainSolidPlain, wetBank]);
+  const bank = group.children.pop();
+  assert.deepEqual([bank.receiveShadow, bank.castShadow, Object.keys(bank.geometry.attributes).sort()], [true, false, ['bankMoisture', 'color', 'normal', 'position', 'uv']]);
   // 셰이더의 종류는 그림자와 속성으로도 갈린다. 조각의 땅과 같아야 엮어 둔 것을 쓴다.
   const { index } = new THREE.PlaneGeometry(), arrays = { position: new Float32Array(12), normal: new Float32Array(12), uv: new Float32Array(8), color: new Float32Array(12), index: index.array };
   const tile = groundIn({ ground: lands }, arrays, { count: 0 });

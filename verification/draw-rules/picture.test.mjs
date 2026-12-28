@@ -5,8 +5,9 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { BoxGeometry, BufferGeometry, DataTexture, DirectionalLight, GreaterDepth, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferAttribute, BufferGeometry, DataTexture, DirectionalLight, GreaterDepth, Float32BufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, SphereGeometry, Vector3 } from 'three';
 import { drawRules } from '../../game-map/src/shared/draw-rules.js';
+import { steps } from '../../game-map/src/world-real/span-ranks.js';
 import { items, phone, redrawn } from '../test-gate/budget.mjs';
 import { averages, casts, itemOf, overBudget, shadowOf, tableOf, tally } from './counts.mjs';
 import { prepared, shader } from './glsl.mjs';
@@ -65,6 +66,17 @@ test('땅에 누운 띠의 표시는 판으로 본다', () => {
   assert.ok(strip(1.2).includes('임포스터'));
 });
 
+test('물가의 반짝이는 줄은 그림을 읽지 않는 누운 띠일 때만 멀리서도 선다', () => {
+  const strip = (body, tilt = 0) => {
+    const material = new ShaderMaterial({ transparent: true, uniforms: { picture: { value: noise } }, vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform sampler2D picture; varying vec2 at; void main() { ${body} }` });
+    const mesh = named(new Mesh(new PlaneGeometry(6, 6).rotateX(-Math.PI / 2 + tilt), material), 'River shore'), far = fight.ground.impostor.m * 1.4;
+    return slots(judge([shot(sceneOf(mesh), far, { rules: fight, from: new Vector3(0, far * .5, far * .87) })], { rules: fight, born }));
+  };
+  assert.deepEqual(strip('gl_FragColor = vec4(at, 0., .4);'), []);
+  assert.ok(strip('gl_FragColor = texture2D(picture, at) * texture2D(picture, at * 2.);').includes('임포스터'), '그림을 두 번 읽는다');
+  assert.ok(strip('gl_FragColor = vec4(at, 0., .4);', 1.2).includes('임포스터'), '누운 띠가 아니다');
+});
+
 test('거리로 갈리는 셰이더는 표의 값을 uniform 으로 받아야 한다', () => {
   const edge = fight.ground.lod.m[0], look = (body, value) => {
     const material = new ShaderMaterial({ uniforms: { picture: { value: noise }, near: { value } }, vertexShader: 'varying vec2 at; varying float away; void main() { at = uv; vec4 seen = modelViewMatrix * vec4(position, 1.); away = -seen.z; gl_Position = projectionMatrix * seen; }',
@@ -75,6 +87,33 @@ test('거리로 갈리는 셰이더는 표의 값을 uniform 으로 받아야 �
   assert.match(look(twice(edge.toFixed(1)), 0)[0].why, /숫자로 박혀/);
   assert.match(look(twice('near'), edge + 30)[0].why, /이 없습니다/);
   assert.deepEqual(slots(look('gl_FragColor = texture2D(picture, at) * texture2D(picture, at * 3.);', 0)), ['LOD']);
+});
+
+test('거리로 갈리는지는 같은 자리를 가까이에서 돌린 것과 견준다', () => {
+  const [edge] = fight.ground.lod.m, look = (body, ...spots) => {
+    const material = new ShaderMaterial({ uniforms: { picture: { value: noise }, near: { value: edge } }, vertexShader: 'varying vec3 at; varying float away; void main() { at = (modelMatrix * vec4(position, 1.)).xyz; vec4 seen = modelViewMatrix * vec4(position, 1.); away = -seen.z; gl_Position = projectionMatrix * seen; }',
+      fragmentShader: `uniform sampler2D picture; uniform float near; varying vec3 at; varying float away; void main() { ${body} }` });
+    const lane = (x, z) => { const mesh = named(new Mesh(new PlaneGeometry(2, 2), material), 'Ground'); mesh.position.set(x, 0, z); return mesh; }, plain = named(new Mesh(new PlaneGeometry(2, 2), new MeshBasicMaterial()), 'Road marks');
+    plain.position.set(4, 0, 130);
+    const more = spots.map(spot => lane(...spot));
+    // 가까운 것은 그림을 읽지 않는 다른 재질이고, 이 재질은 42m 밖에서만 보인다.
+    return slots(judge([shot(sceneOf(plain, lane(0, 0), lane(-30, -260), ...more), 150)], { rules: fight, born })).filter(slot => slot === '표의 값' || slot === 'LOD');
+  }, one = 'vec4 c = texture2D(picture, at.xy);', more = ' c *= texture2D(picture, at.yz);', end = ' gl_FragColor = c;';
+  assert.deepEqual(look(`${one} if (away < near)${more}${end}`), [], '멀리서만 보여도 가까이에서는 더 읽는다');
+  assert.deepEqual(look(`${one}${more}${end}`), ['LOD'], '어느 거리에서나 똑같이 읽는다');
+  assert.deepEqual(look(`${one} if (away < near)${more} if (at.x > -10.) c *= texture2D(picture, at.xz);${end}`), [], '자리마다 다른 것은 거리로 갈린 것이 아니다');
+  assert.deepEqual(look(`${one} if (away < 90.)${more}${end}`), ['표의 값'], '표에 없는 거리에서 갈린다');
+  assert.deepEqual(look(`${one} if (at.z > 100.) discard;${more} if (away < near) c *= texture2D(picture, at.xz);${end}`, [-4, 130]), [], '가까이에서 버리는 화소는 잣대가 아니다');
+});
+
+test('LOD 재질로 바꿔 보낸 땅은 가운데가 LOD 자리면 가까운 땅의 잣대가 아니다', () => {
+  const texture = 'c *= texture2D(picture, at.yz);', paint = body => new ShaderMaterial({ uniforms: { picture: { value: noise } }, vertexShader: 'varying vec3 at; void main() { at = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D picture; varying vec3 at; void main() { vec4 c = texture2D(picture, at.xy); ${body} gl_FragColor = c; }` });
+  const lane = (material, z) => { const mesh = named(new Mesh(new PlaneGeometry(20, 20), material), 'Ground'); mesh.position.z = z; return mesh; };
+  // 카메라는 150m에 선다. 가까운 재질은 네 번 읽고, 먼 재질은 자리에 따라 두 번이나 세 번 읽는다. 첫 칸은 가운데가 48m라 LOD 자리다.
+  const look = far => slots(judge([shot(sceneOf(lane(paint(texture.repeat(3)), 125), lane(far, 102), lane(far, 0)), 150)], { rules: fight, born })).filter(slot => slot === 'LOD');
+  assert.deepEqual(look(paint(`${texture} if (at.z < 50.) ${texture}`)), []);
+  assert.deepEqual(look(paint(texture.repeat(3))), ['LOD'], '재질이 달라도 가까운 땅만큼 읽으면 잡는다');
 });
 
 test('그림자를 그리는 장에서도 끝, 빛의 눈 밖, 빈 드로우콜을 잡는다', () => {
@@ -91,12 +130,40 @@ test('그림자를 그리는 장에서도 끝, 빛의 눈 밖, 빈 드로우콜�
   assert.ok(look(wide).includes('그림자의 화면 밖'));
 });
 
+test('위에서 볼 때의 그림자는 화면과 같은 끝을 지키고, 다리와 철길은 카메라에서 잰 끝을 지킨다', () => {
+  const sun = new DirectionalLight(), paint = new MeshBasicMaterial(), high = 1000;
+  sun.position.set(0, 50, 0); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -2500, right: 2500, top: 2500, bottom: -2500, far: 100 }).updateProjectionMatrix();
+  const look = (name, x) => { const mesh = named(new Mesh(new BoxGeometry(4, 8, 4), paint), name); mesh.castShadow = true; mesh.position.x = x; return slots(judge([shot(sceneOf(sun, sun.target, mesh), high, { rules: walk, above: focus, from: new Vector3(0, high, 1), sun })], { rules: walk, born })).filter(slot => slot.startsWith('그림자')); };
+  // 카메라는 벽의 끝(308m)보다 높이 떠 있다. 그 안의 벽은 위에서도 그리므로 그림자도 드리운다.
+  for (const [name, { end }] of [['Facade all', walk.wall], ['Distant trees', walk.tree]]) { assert.deepEqual(look(name, 100), [], name); assert.deepEqual(look(name, end.above * 1.3), ['그림자의 끝'], name); }
+  for (const name of ['Rail works', 'Bridge decks']) assert.deepEqual(look(name, 100), ['그림자의 끝'], name);
+});
+
 test('화면 밖에 있는 것을 보내면 잡는다', () => {
   const lamp = named(new Mesh(new BoxGeometry(1, 6, 1), new MeshBasicMaterial()), 'Impostor lamp');
   lamp.position.set(0, 0, 400);
   assert.deepEqual(slots(judge([shot(sceneOf(lamp), 150)], { rules: fight, born })), []);
   lamp.frustumCulled = false; lamp.position.z = 330;
   assert.ok(slots(judge([shot(sceneOf(lamp), 150)], { rules: fight, born })).includes('화면 밖'));
+});
+
+test('능선은 방위 칸이 통째로 화면 밖일 때만 잡는다', () => {
+  /** 칸마다 `[왼쪽, 오른쪽]` 까지 100m 폭의 판을 이어 세운 띠. 한 명령으로 보낸다. */
+  const wall = (...cells) => {
+    const position = [], index = [], start = [], sizes = new Uint32Array(cells.length * steps);
+    cells.forEach(([left, right], i) => {
+      start.push(index.length);
+      for (let x = left; x < right; x += 100) { const at = position.length / 3; position.push(x, 0, -900, x + 100, 0, -900, x, 60, -900, x + 100, 60, -900); index.push(at, at + 1, at + 2, at + 1, at + 3, at + 2); }
+      sizes[i * steps] = index.length - start[i];
+    });
+    const geometry = new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(position), 3)).setIndex(index);
+    geometry.userData.spans = { count: cells.length, start: Uint32Array.from(start), sizes, boxes: new Float32Array(cells.length * 6) };
+    return judge([shot(sceneOf(named(new Mesh(geometry, new MeshBasicMaterial()), 'Far ridges')), 300, { rules: walk })], { rules: walk, born }).filter(({ slot }) => slot === '화면 밖').map(({ why }) => why);
+  };
+  // 화면은 가운데에서 좌우 970m 까지다. 옆 칸은 서른여섯 판 가운데 하나만 화면에 든다.
+  assert.deepEqual(wall([-600, 900], [900, 4500]), []);
+  assert.deepEqual(wall([-600, 900], [1100, 2600]), ['300m: 2칸 가운데 화면 밖의 1칸을 보냅니다']);
 });
 
 test('그 화면에 없다고 적은 종류를 그리면 잡고, 있어야 하는데 나오지 않은 종류도 잡는다', () => {
@@ -110,6 +177,23 @@ test('위에서 볼 때는 화면 가운데의 땅에서 잰 끝을 본다', () 
   const tree = named(new Mesh(new BoxGeometry(4, 8, 4), new MeshBasicMaterial()), 'Distant trees'), look = x => { tree.position.set(x, 0, 0); return slots(judge([shot(sceneOf(tree), 1500, { rules: walk, above: focus, from: new Vector3(0, 3000, 1) })], { rules: walk, born })); };
   assert.deepEqual(look(300), []);
   assert.deepEqual(look(walk.tree.end.above * 1.3), ['끝']);
+});
+
+test('구역만 연 지도의 벽과 땅은 그리는 끝까지 구역의 것이고, 그 밖의 것과 멀리 선 모형은 똑같이 잡는다', () => {
+  const region = drawRules({ touch: true, alone: true }), paint = new MeshBasicMaterial(), look = (rules, name, z) => { const mesh = named(new Mesh(new BoxGeometry(30, 30, 4), paint), name); mesh.position.z = z; return slots(judge([shot(sceneOf(mesh), 150, { rules })], { rules, born })).filter(slot => slot !== 'LOD'); };
+  for (const name of ['Impostor wall', 'Site earth']) { assert.deepEqual(look(region, name, -900), [], name); assert.notDeepEqual(look(walk, name, -900), [], name); assert.ok(look(region, name, -1700).includes('끝'), name); }
+  assert.ok(look(region, 'Facade all', -900).includes('임포스터'));
+  assert.ok(look(region, 'Impostor lamp', -900).includes('끝'));
+});
+
+test('위에서 볼 때의 땅과 물은 보는 곳에서 잰 자리에서 먼 땅과 먼 강으로 바뀌고 먼 땅의 끝에서 멈춘다', () => {
+  const look = (name, x, from = new Vector3(0, 1000, 1)) => { const mesh = named(new Mesh(new PlaneGeometry(4, 4).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: noise })), name); mesh.position.x = x; return slots(judge([shot(sceneOf(mesh), 1000, { rules: walk, above: focus, from })], { rules: walk, born })); };
+  const { impostor, end } = walk.ground, beside = x => new Vector3(x + 1500, 300, 0);
+  // 카메라가 땅의 끝(800m)보다 높아도 화면 한가운데의 땅은 조각의 것이다.
+  for (const name of ['Site earth', 'GyeonganSurveyWater']) { assert.deepEqual(look(name, 100), [], name); assert.ok(look(name, impostor.above * 1.3, beside(impostor.above * 1.3)).includes('임포스터'), name); }
+  for (const name of ['Far ground', 'Far Han River']) { assert.deepEqual(look(name, 1500), [], name); assert.deepEqual(look(name, end.above * 1.3, beside(end.above * 1.3)), ['끝'], name); }
+  // 땅에서 볼 때는 전과 같이 카메라에서 잰다.
+  assert.ok(slots(judge([shot(sceneOf(named(new Mesh(new BoxGeometry(4, 8, 4), new MeshBasicMaterial()), 'Site earth')), 500, { rules: walk })], { rules: walk, born })).includes('임포스터'));
 });
 
 test('가림을 쓰지 않는 종류는 가장 많이 남은 메시의 이름으로 적는다', () => {

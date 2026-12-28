@@ -83,7 +83,8 @@ export async function stream(world, view, kit) {
   view.survey(world);
   // 하늘에서 내리는 것은 여름에는 없다. 겨울의 눈을 한 장 찍는다.
   const { setSeason } = await module('world-real/season.js');
-  setSeason('winter'); stand(40, .3, 0); await run(10); view.add(world, eye, '겨울 40m', { spot: target });
+  // 위에서 내려온 뒤다. 벽과 땅을 넘겨주는 원(stand-ring.js)이 0.6초 동안 좁아져 온 다음에 찍는다.
+  setSeason('winter'); stand(40, .3, 0); await run(30); view.add(world, eye, '겨울 40m', { spot: target });
   setSeason('summer'); await run(1);
 
   // 새는 조각 지도에 없고 한 구역을 통째로 짓는 지도에만 있다.
@@ -95,7 +96,7 @@ export async function stream(world, view, kit) {
     // 새는 한 장마다 난다. 한 장을 넘겨 지금 나는 자리를 겨눈다.
     await run(1, region);
     if (flown()) target.copy(flown());
-    stand(away, .1, 0); await run(20, region); view.add(region, eye, `경안천의 새 ${away}m`, { spot: target });
+    stand(away, .1, 0); await run(20, region); view.add(region, eye, `경안천의 새 ${away}m`, { spot: target, region: true });
   }
   view.survey(region);
 }

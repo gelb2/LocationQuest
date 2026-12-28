@@ -147,3 +147,12 @@ test('방위 칸의 상자가 눈에서 본 그 칸의 땅을 모두 가리고, 
     assert.ok(sent(picture) <= 5 && sent(picture) >= 4 && sent(ring) <= 6 && sent(ring) >= 4, `${sent(ring)} ${sent(picture)}`);
   }
 });
+test('화면 위로 벗어난 능선은 보내지 않는다', () => {
+  // 20m 높이의 들판을 31m 높이에서 내려다본다. 780m 밖의 땅은 지평선보다 0.9도 아래에 보인다.
+  const land = Object.assign(plain(), { heights: new Uint16Array(size * size).fill(200) }), ridges = opened(land), [ring] = ridges.meshes, { spans } = ring.geometry.userData;
+  const awake = down => { const camera = eyeAt(0, 0, { y: 31, down }); ridges.update(camera, at(0, -60), 0, 0, { from: 780, seconds: 1, battle: false }); ring.updateMatrixWorld(); spans.pick(camera); return spans.asleep.reduce((sum, asleep) => sum + !asleep, 0); };
+  assert.ok(awake(22) >= 4);
+  assert.deepEqual([24, 28].map(awake), [0, 0]);
+  // 눈보다 낮은 땅도 상자가 가린다. 상자의 밑은 땅에서 눈높이의 여유만큼만 내려간다.
+  for (let i = 0; i < sectors; i++) assert.ok(spans.boxes[i * 6 + 1] <= 18.5 && spans.boxes[i * 6 + 1] >= 18.5 - 5.5, `${spans.boxes[i * 6 + 1]}`);
+});

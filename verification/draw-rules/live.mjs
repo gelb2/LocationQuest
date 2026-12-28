@@ -36,6 +36,8 @@ registerHooks({ load(url, context, next) {
   if (/\/detail-range\/crowds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('function join(mesh) {', '$& globalThis.__placed(mesh, mesh, mesh.count, i => [...mesh.instanceMatrix.array.subarray(i * 16 + 12, i * 16 + 15)]);'));
   // 새의 묶음은 화면에 드는 새만 적어, 새 앞에 서기 전에는 비어 있다. 첫 새가 나는 자리를 적어 두고 그 앞에 가서 본다.
   if (/\/world-real\/birds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('each.matrix.copy(model.matrix);', '$& if (!index) globalThis.__flown(model.position);'));
+  // 달리는 차의 묶음도 화면에 드는 차만 적는다. 차가 다니는 길의 가운데를 적어 두고 그 앞에 가서 지나는 차를 본다.
+  if (/\/world-real\/traffic\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('if (!cars.length) return {', "globalThis.__placed(group, 'Moving cars', cars.length, i => cars[i].route.points[cars[i].route.points.length >> 1].toArray()); $&"));
   if (/\/enemies\/wrecks\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('item.mesh = mesh;', '$& globalThis.__thrown(mesh);'));
   const boxed = noteBoxes(url, path => readFileSync(path, 'utf8'));
   if (boxed) return change(boxed);
@@ -122,7 +124,7 @@ export async function drawn({ device, part, seen = [], say = () => {}, more = {}
   world.update = (...given) => { wind(beat.ms); return update(...given); };
   // 낮의 해. 해의 자리가 있어야 그림자를 그리는 눈이 제자리에 선다.
   world.light('day', regionLight('day'), 20);
-  const view = makeView({ shooter, renderer, height, seen }, drawRules({ battle, touch }));
+  const view = makeView({ shooter, renderer, height, seen }, drawRules({ battle, touch }), drawRules({ touch, alone: true }));
   await look(world, view, {
     ...own, rate, beat, renderer, module, aspect: across / height, open, say, touch, spots, states, lengths, settle, shed: () => shed(world), flown: () => flown,
     frameOf: steps => shooter.frame(renderer, steps), shadowsOf: ({ scene, sun }, camera) => shooter.shadows(renderer, sun, scene, camera),
@@ -136,22 +138,22 @@ function throughOf(shots) {
   return seen.length ? '가린 데서만 보이는 재질(GreaterDepth)의 드로우콜 / 트리스: ' + seen.join(', ') : undefined;
 }
 
-/** 한 화면의 장을 모으고 판정한다. */
-function makeView({ shooter, renderer, height, seen }, rules) {
+/** 한 화면의 장을 모으고 판정한다. `alone` 은 구역만 연 지도의 조건표다. 그 지도의 장은 그 표로 견준다. */
+function makeView({ shooter, renderer, height, seen }, rules, alone) {
   const shots = [], found = [];
   let drawing, table;
-  /** 지금 장면을 한 장 찍는다. `spot` 은 보는 곳, `above` 는 위에서 볼 때 화면 가운데의 땅이다. */
-  function take({ scene, sun }, camera, name, { spot, away, above }) {
+  /** 지금 장면을 한 장 찍는다. `spot` 은 보는 곳, `above` 는 위에서 볼 때 화면 가운데의 땅, `region` 은 구역만 연 지도인지다. */
+  function take({ scene, sun }, camera, name, { spot, away, above, region }) {
     // 전투는 카메라가 자리를 잡은 뒤 여기서 이펙트와 묶음의 끝, 가림을 정한다(world-real/map/picture.js 의 차례).
     drawing?.begin();
-    try { return count({ scene, sun }, camera, name, { spot, away, above }); } finally { drawing?.end(); }
+    try { return count({ scene, sun }, camera, name, { spot, away, above, region }); } finally { drawing?.end(); }
   }
-  function count({ scene, sun }, camera, name, { spot, away, above }) {
+  function count({ scene, sun }, camera, name, { spot, away, above, region }) {
     scene.updateMatrixWorld();
-    const eye = camera.clone(), draws = shooter.shoot(renderer, scene, camera), shot = { name, away, above, camera: eye, height, focus: spot.clone() };
+    const eye = camera.clone(), draws = shooter.shoot(renderer, scene, camera), own = region ? alone : rules, shot = { name, away, above, camera: eye, height, focus: spot.clone(), rules: own };
     // 물체가 움직이므로 그림자를 그리기 전에 화면부터 센다.
-    Object.assign(shot, sorted(draws, { camera: eye, height, rules, born, scene, renderer }));
-    shot.cast = sorted([], { camera: eye, height, rules, born, shadow: shooter.shade(renderer, sun, scene, camera) }).cast;
+    Object.assign(shot, sorted(draws, { camera: eye, height, rules: own, born, scene, renderer }));
+    shot.cast = sorted([], { camera: eye, height, rules: own, born, shadow: shooter.shade(renderer, sun, scene, camera) }).cast;
     return shot;
   }
   /** 이 화면에 있어야 하는데 앞 벌에서도 여기서도 아직 찍히지 않은 종류. */
@@ -207,7 +209,7 @@ function makeView({ shooter, renderer, height, seen }, rules) {
     close(last) {
       const left = missing();
       if (last) for (const kind of left) found.push({ kind, label: rules[kind].label, slot: '장면', why: '어느 장에도 나오지 않아 셀 수 없습니다. 이 화면에 원래 없는 종류면 조건표에 absent 로 적고, 있으면 장면 검사가 불러냅니다' });
-      found.push(...judge(shots, { rules, born }));
+      for (const [own, list] of Map.groupBy(shots, shot => shot.rules)) found.push(...judge(list, { rules: own, born }));
       // 만든 자리와 까닭이 같은 것은 이름이 달라도 한 줄로 모으고 수를 센다.
       const lines = new Map();
       for (const row of found) { const key = [row.kind, row.slot, row.why, row.at?.split(' ').at(-1)].join('|'), same = lines.get(key); if (same) same.more++; else lines.set(key, { ...row, more: 0 }); }
