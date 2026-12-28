@@ -481,7 +481,7 @@ Pieces of broken buildings and severed decks reuse 1,164 slots. In the phone sce
 | Item | Method |
 | --- | --- |
 | Buffers | One per kind (walls, painted parts, concrete, models with finishes). A slot owns a fixed range of its buffer, and filling a piece uploads only that range. Each vertex gets its slot number once, during loading |
-| Position | Each slot writes a 3×4 matrix into one texture (3×1,164, RGBA32F, 56KB), and the vertex shader reads it by slot number. The texture is uploaded only on frames where a slot changed |
+| Position | Each slot writes a 3×4 matrix into one texture (3×1,164, RGBA32F, 56KB), and the vertex shader reads it by slot number. The texture is uploaded only on frames where a slot changed. The first slot number of each kind is also in the geometry's `userData.spans.first` |
 | Selection | Draw distance, frustum, building occlusion, the [ring](#the-ring-where-walls-and-ground-change-hands) and the [level](#three-levels-for-walls-and-roofs) are chosen per slot. The remaining slots are grouped by material and level, and each group goes out in one `multiDrawArraysWEBGL` call |
 | Shadows | Moving, resting and newly resting pieces are sent separately for each kind. Pieces past their draw distance cast no shadow, and resting pieces are laid on the [copy](#shadows) once |
 | Materials | During loading, each level is compiled from a material that mirrors the original and adds only the code that reads the position. Pieces whose material was not there during loading are drawn one by one |

@@ -261,10 +261,11 @@ function pickCut(slot) {
     return view.drawn(from, box[0], box[1], box[2], box[3], box[4], box[5], end, slot.calm > 1 ? undefined : falling);
   };
 }
-/** 종류 하나의 버퍼. 칸은 `stock` 의 차례로 잇닿은 구간을 쓰고, `first` 는 이 종류의 첫 칸 번호다. 정점마다 제 칸의 번호를 적어 둔다(`pieceSlot`). */
+/** 종류 하나의 버퍼. 칸은 `stock` 의 차례로 잇닿은 구간을 쓰고, `first` 는 이 종류의 첫 칸 번호다. 정점마다 제 칸의 번호를 적어 둔다(`pieceSlot`).
+ * 번호는 GPU 로 보내고 놓으므로 `spans.first` 에도 적는다. `spans` 의 i 번째 구간은 표(`piecePose`)의 `first + i` 번째 자리를 읽는다. */
 function makeBank(kind, first) {
   const lots = stock.filter(([name]) => name === kind), room = lots.reduce((sum, [, size, count]) => sum + size * count, 0), count = lots.reduce((sum, [,, some]) => sum + some, 0);
-  const attributes = {}, numbers = new Uint16Array(room), spans = { count, start: new Uint32Array(count), sizes: new Uint32Array(count * steps), boxes: new Float32Array(count * 6) };
+  const attributes = {}, numbers = new Uint16Array(room), spans = { first, count, start: new Uint32Array(count), sizes: new Uint32Array(count * steps), boxes: new Float32Array(count * 6) };
   for (const [name, size] of Object.entries(shapes[kind])) attributes[name] = seatFor(kind, name, room, size);
   if (kind === 'detail') attributes.slot = attributes.skin;
   let at = 0, i = 0;
