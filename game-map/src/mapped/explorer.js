@@ -18,6 +18,8 @@ import { mapOverlay } from './overlay.js';
 import { lostTilesNotice } from './lost-tiles.js';
 import { movingCover } from './moving-cover.js';
 import { wholeWait } from './whole-wait.js';
+import { acrossAddress } from './opening/across.js';
+import { flatAddress, selectArrival } from './opening/pin-view.js';
 import { mapOpening } from './opening/index.js';
 import { nextStep } from './next-step.js';
 import { buttonStep } from '../world-real/camera/explore-zoom.js';
@@ -99,7 +101,7 @@ function addressAcross(map, city, clock) {
   const { renderer } = map.view(), at = renderer?.wide && renderer.looking(), id = at && renderer.cityAt(at);
   if (!id || id === city.id) return undefined;
   const center = map.coords(at), [latitude, longitude] = center, there = cityFor(new URLSearchParams({ city: id }));
-  return location.pathname + mapModeAddress(withClock(location.search, clock), id, regionFor(null, { latitude, longitude }, there.regions).id, false, center);
+  return location.pathname + acrossAddress(withClock(location.search, clock), id, regionFor(null, { latitude, longitude }, there.regions).id, center, renderer.selectedPin());
 }
 
 /** `music` 은 음악 플레이어의 코드와 정식 사운드트랙을 다 받는 때다. */
@@ -142,8 +144,8 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     chosen: () => map.view().data?.places.landmarks[explore.stops.selected],
     refuses2d(renderer) {
       if (!reopensFor2d({ touch: apart, battleReady: renderer?.mode?.battleReady })) return false;
-      const address = withClock(location.search, day.now); address.set('view', '2d');
-      history.replaceState(history.state, '', '?' + address);
+      const address = flatAddress(withClock(location.search, day.now), map, city.id, explore.titles.region.id, explore.stops.selected);
+      history.replaceState(history.state, '', address);
       reloadInFront();
       return true;
     },
@@ -273,6 +275,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   function shown(candidate, { next, keep, first, tiled, wide, restoring, signal, data: { manifest, places: { landmarks } }, live }) {
     // 들어온 주소는 첫 화면에서 그대로 두고, 지도 종류를 바꾸면 주소에 적는다.
     const address = new URLSearchParams(location.search), view = board && next === '3d' ? 'board' : next;
+    if (first && !board && !modes.battle && !boot?.looking && selectArrival(address, city.id, explore, candidate, landmarks, next)) history.replaceState(history.state, '', '?' + address);
     if (!(first && location.pathname === '/') && !flatSoon && !keep && !boot?.looking && !visits.pending && !visits.restoring && address.get('view') !== view) { address.set('view', view); history.replaceState(history.state, '', '?' + address); }
     if (explore.stops.selected >= 0) explore.stops.mark(landmarks[explore.stops.selected]);
     else if (!keep && !boot?.looking && !board && !modes.battle && live.mission && !restoring && !over) {

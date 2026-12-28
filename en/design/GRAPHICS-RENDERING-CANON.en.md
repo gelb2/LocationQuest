@@ -121,7 +121,7 @@ Drag the 2D map with one finger or the left mouse button to pan between Seoul an
 
 Both Explore views share zoom, Return to Overview, Close-up View, day and night and the timeline, region and place lists and selection, directions and courses, current location, and language controls. Close-up View in 2D zooms in with north still at the top. Choosing a region moves the map there and updates the place list and URL. Panning on its own leaves the chosen region and its list in place. Return to Overview frames the last selected region. [Shared controls](../../game-map/src/mapped/explorer.js)
 
-When switching views within a city, keep the center and selected place. If you pan into the other city in 2D and then switch to 3D, that city’s 3D map opens at the coordinates you were viewing. [Changing views](../../game-map/src/mapped/explorer.js) · [View and selection checks](../../game-map/src/pixel-joined.test.js)
+When switching views within a city, keep the center and selected place. If you pan into the other city in 2D and then switch to 3D, that city’s 3D map opens at the coordinates you were viewing. If you selected a pin in that city, its region and place ID identify the same place in 3D. [Changing views](../../game-map/src/mapped/explorer.js) · [View and selection checks](../../game-map/src/pixel-joined.test.js)
 
 Choose a city on the home screen, then select Explore or Deploy ARGOS. Switch between 2D and 3D within Explore. Both views return to the home screen, where Deploy ARGOS opens battle. Buildings destroyed in battle appear intact in both Explore views.
 

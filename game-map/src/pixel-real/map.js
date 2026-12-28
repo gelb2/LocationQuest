@@ -42,7 +42,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
   const homes = [city, ...neighbours], pins = land && regionPins({ changed: mark, load: (id, name) => loadPlaces(land.cities.find(item => item.id === id).base, name) });
   const signs = land && pixelSigns(stage, { ground, stands: (x, z) => land.known(x, z) !== undefined }, mark);
   const markers = pixelMarkers(canvas, names, data.places.landmarks, select, heightOf, { visit, touring: () => Boolean(stage.closest?.('[data-tour]')) }), reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let route, active = null, dusk = false, dirty = true, last = -tick, scale = 1, before;
+  let route, active = null, from, dusk = false, dirty = true, last = -tick, scale = 1, before;
   if (land) land.joined = () => { tiles.join(); viewport.widen(land.bounds); };
 
   function resize() {
@@ -143,16 +143,17 @@ export async function makePixelScene(stage, data, select, { city, region, index,
     wide: true, signs,
     height: ground,
     /** 다른 구역이나 코스의 장소로 바꾸고 그 자리로 옮긴다. */
-    moveTo(next, spot, picked) { keep(); markers.set(next); active = null; route = undefined; viewport.moveTo(spot, picked); },
+    moveTo(next, spot, picked) { keep(); markers.set(next); active = null; from = undefined; route = undefined; viewport.moveTo(spot, picked); },
     view: () => viewport.state,
     restore(state) { keep(); viewport.restore({ zoom: viewport.state.zoom, ...state }); },
     cityAt: land.cityAt,
+    selectedPin: () => from,
   };
   return {
     ...roaming,
     snapshot: () => canvas,
     looking: viewport.looking,
-    focus(place) { if (canvas.dataset.drawn === 'yes') keep(); viewport.focus(place); active = place.id; dirty = true; },
+    focus(place) { if (canvas.dataset.drawn === 'yes') keep(); viewport.focus(place); active = place.id; from = place.from; dirty = true; },
     refresh() { dirty = true; },
     route(points) { route = points; dirty = true; },
     zoom(factor) { keep(); viewport.zoom(factor); },
