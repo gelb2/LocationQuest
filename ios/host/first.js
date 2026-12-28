@@ -22,6 +22,11 @@
     }
   }
   requestAnimationFrame(firstFrame);
+  // 정적 시작 문서를 모두 받은 뒤에만 판단한다. 스크립트가 그릴 페이지는 기다린다.
+  addEventListener('load', () => {
+    const body = document.body;
+    if (body && !body.childElementCount && !body.textContent.trim() && !document.scripts.length) note('빈 문서');
+  }, { once: true });
   addEventListener('DOMContentLoaded', () => {
     const boot = document.getElementById('boot'), phase = boot?.querySelector('.boot-phase');
     if (!phase) return note('로딩 화면 없음');

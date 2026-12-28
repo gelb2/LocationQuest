@@ -82,6 +82,13 @@ impl Launch {
         matches!(self.page, Page::Waiting | Page::Lost)
     }
 
+    pub fn empty(&mut self, now: Instant) -> Next {
+        if self.page == Page::Waiting {
+            return self.died(now);
+        }
+        Next::Nothing
+    }
+
     pub fn tick(&mut self, now: Instant) -> Next {
         if self.page == Page::Waiting
             && self
@@ -175,6 +182,21 @@ mod tests {
     }
 
     #[test]
+    fn empty_documents_share_one_automatic_retry_with_timeouts() {
+        let (mut launch, t) = (start(), Instant::now());
+        launch.front(true, t);
+        assert_eq!(launch.empty(t), Home);
+        assert_eq!(launch.empty(t), ShowRetry);
+        assert_eq!(launch.empty(t), Nothing);
+        assert_eq!(launch.drawn(), HideRetry);
+        assert_eq!(launch.empty(t), Nothing);
+        let mut slow = start();
+        slow.front(true, t);
+        assert_eq!(slow.tick(t + Duration::from_secs(21)), Home);
+        assert_eq!(slow.empty(t + Duration::from_secs(22)), ShowRetry);
+    }
+
+    #[test]
     fn only_one_loading_label_is_removed_per_navigation() {
         let (mut launch, t) = (start(), Instant::now());
         launch.front(true, t);
@@ -196,6 +218,7 @@ mod tests {
         let t = Instant::now();
         measured.front(true, t);
         assert_eq!(measured.tick(t + Duration::from_secs(60)), Nothing);
+        assert_eq!(measured.empty(t), Nothing);
         assert_eq!(measured.drawn(), Nothing);
         assert_eq!(measured.died(t), Nothing);
         assert!(!previous.exists());

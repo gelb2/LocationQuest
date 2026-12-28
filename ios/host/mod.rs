@@ -1,12 +1,16 @@
 // 아이폰과 아이패드에만 있는 동작. tauri/src-tauri/src/lib.rs 가 부른다. 맥과 윈도는 desktop/tauri/src/mod.rs 가 같은 이름의 함수를 내놓는다.
 use std::path::PathBuf;
-use std::sync::{Mutex, PoisonError};
-use std::time::Instant;
+#[cfg(not(feature = "validation"))]
+use std::{
+    sync::{Mutex, PoisonError},
+    time::Instant,
+};
 use tauri::http::{Request, Response};
 use tauri::utils::config::WindowConfig;
 use tauri::webview::{PageLoadEvent, WebviewWindowBuilder};
 use tauri::{App, AppHandle, Builder, Manager, RunEvent, WebviewWindow, WindowEvent, Wry};
 
+#[cfg(not(feature = "validation"))]
 mod revive;
 mod screen;
 #[cfg(feature = "validation")]
@@ -17,14 +21,15 @@ pub fn builder(builder: Builder<Wry>) -> Builder<Wry> {
         #[cfg(feature = "validation")]
         validation::died(page.app_handle());
         // 아이콘으로 연 시험판의 첫 화면은 validation이 따로 살핀다.
-        if !cfg!(feature = "validation") {
-            revived(page.app_handle(), |watch| watch.died(Instant::now()));
-        }
+        #[cfg(not(feature = "validation"))]
+        revived(page.app_handle(), |watch| watch.died(Instant::now()));
     })
 }
 
+#[cfg(not(feature = "validation"))]
 static WATCH: Mutex<revive::Watch> = Mutex::new(revive::Watch::new());
 
+#[cfg(not(feature = "validation"))]
 fn revived(app: &AppHandle, ask: impl FnOnce(&mut revive::Watch) -> revive::Next) {
     let next = ask(&mut WATCH.lock().unwrap_or_else(PoisonError::into_inner));
     let Some(window) = app.get_webview_window("main") else {

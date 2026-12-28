@@ -6,43 +6,61 @@
 static char retryKey;
 static char loadingKey;
 
+// WebKit이 문서를 바꿔도 가려지지 않게 같은 부모의 웹 화면 위에 붙인다.
+static void placeAbove(WKWebView *page, UIView *item) {
+    UIView *host = page.superview;
+    if (!host || !item) return;
+    if (item.superview != host) {
+        [item removeFromSuperview];
+        [host insertSubview:item aboveSubview:page];
+        [NSLayoutConstraint activateConstraints:@[
+            [item.centerXAnchor constraintEqualToAnchor:host.centerXAnchor],
+            [item.centerYAnchor constraintEqualToAnchor:host.centerYAnchor]
+        ]];
+    }
+    [host bringSubviewToFront:item];
+}
+
 extern "C" void lq_open_home(WKWebView *page) {
     if (!page) return;
+    UIStackView *loading = objc_getAssociatedObject(page, &loadingKey);
+    UILabel *label = (UILabel *)loading.arrangedSubviews.lastObject;
+    label.text = @"첫 화면 다시 여는 중";
     NSURL *home = [NSURL URLWithString:@"tauri://localhost/game-map/home.html"];
     [page loadRequest:[NSURLRequest requestWithURL:home]];
 }
 
-// 메인 스레드에서만 부른다. 수동 실행한 SB 치트 첫 진입에서 HTML 첫 프레임 전에만 표시한다.
-// 배경 뷰를 두지 않고 터치를 받지 않으므로 재시도 단추나 게임 화면을 가리지 않는다.
+// 앱의 본문은 가리지 않고, 흰 문서에서도 읽을 수 있게 글자와 진행 표시 뒤에만 바탕을 둔다.
 extern "C" void lq_loading(WKWebView *page, bool show) {
     if (!page) return;
-    UILabel *label = objc_getAssociatedObject(page, &loadingKey);
+    UIStackView *loading = objc_getAssociatedObject(page, &loadingKey);
     if (!show) {
-        if (label) {
-            [label removeFromSuperview];
-            objc_setAssociatedObject(page, &loadingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        }
+        [loading removeFromSuperview];
+        objc_setAssociatedObject(page, &loadingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
-    if (label || objc_getAssociatedObject(page, &retryKey)) return;
+    if (objc_getAssociatedObject(page, &retryKey)) return;
+    if (!loading) {
+        UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];
+        spinner.color = UIColor.whiteColor;
+        [spinner startAnimating];
+        UILabel *label = [[UILabel alloc] initWithFrame:CGRectZero];
+        label.text = @"NOW LOADING";
+        label.textColor = UIColor.whiteColor;
+        label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
 
-    label = [[UILabel alloc] initWithFrame:CGRectZero];
-    label.text = @"NOW LOADING";
-    label.textColor = [UIColor colorWithWhite:1.0 alpha:0.92];
-    label.font = [UIFont systemFontOfSize:16 weight:UIFontWeightSemibold];
-    label.textAlignment = NSTextAlignmentCenter;
-    label.numberOfLines = 1;
-    label.backgroundColor = UIColor.clearColor;
-    label.opaque = NO;
-    label.userInteractionEnabled = NO;
-    label.translatesAutoresizingMaskIntoConstraints = NO;
-
-    [page addSubview:label];
-    [NSLayoutConstraint activateConstraints:@[
-        [label.centerXAnchor constraintEqualToAnchor:page.centerXAnchor],
-        [label.centerYAnchor constraintEqualToAnchor:page.centerYAnchor]
-    ]];
-    objc_setAssociatedObject(page, &loadingKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        loading = [[UIStackView alloc] initWithArrangedSubviews:@[spinner, label]];
+        loading.alignment = UIStackViewAlignmentCenter;
+        loading.spacing = 10;
+        loading.layoutMarginsRelativeArrangement = YES;
+        loading.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(12, 16, 12, 16);
+        loading.backgroundColor = [UIColor colorWithRed:0.05 green:0.12 blue:0.17 alpha:1];
+        loading.layer.cornerRadius = 10;
+        loading.userInteractionEnabled = NO;
+        loading.translatesAutoresizingMaskIntoConstraints = NO;
+        objc_setAssociatedObject(page, &loadingKey, loading, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    placeAbove(page, loading);
 }
 
 // 메인 스레드에서만 부른다. 새 문서가 열리기 전에는 다시 누를 수 있다.
@@ -64,14 +82,12 @@ extern "C" void lq_show_retry(WKWebView *page, bool show) {
     }];
     UIButtonConfiguration *style = [UIButtonConfiguration filledButtonConfiguration];
     retry.title = @"첫 화면 다시 열기";
+    style.baseForegroundColor = UIColor.whiteColor;
+    style.baseBackgroundColor = [UIColor colorWithRed:0.04 green:0.27 blue:0.50 alpha:1];
     style.buttonSize = UIButtonConfigurationSizeLarge;
     button = [UIButton buttonWithConfiguration:style primaryAction:retry];
     button.translatesAutoresizingMaskIntoConstraints = NO;
-    [page addSubview:button];
-    [NSLayoutConstraint activateConstraints:@[
-        [button.centerXAnchor constraintEqualToAnchor:page.centerXAnchor],
-        [button.centerYAnchor constraintEqualToAnchor:page.centerYAnchor]
-    ]];
+    placeAbove(page, button);
     objc_setAssociatedObject(page, &retryKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
@@ -118,6 +134,8 @@ static NSString *checkView(WKWebView *page, UIViewController *host) {
         page.frame = root.bounds;
         [fixed addObject:@"웹 화면 크기"];
     }
+    placeAbove(page, objc_getAssociatedObject(page, &loadingKey));
+    placeAbove(page, objc_getAssociatedObject(page, &retryKey));
     if (fixed.count) [root layoutIfNeeded];
     NSString *result = [NSString stringWithFormat:@"창 %.0fx%.0f 웹 %.0fx%.0f 주소 %d 읽는 중 %d 복구 %@",
         window.bounds.size.width, window.bounds.size.height, page.bounds.size.width, page.bounds.size.height,

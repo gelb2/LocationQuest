@@ -166,3 +166,22 @@ test('로딩 문구가 숨었거나 화면 밖이면 기다리고, 메뉴가 먼
   page.resize(912);
   assert.deepEqual(page.lines.slice(-2).map(line => line[2]), ['그리기 요청 visible 912 420', '첫 메뉴']);
 });
+
+test('문서를 다 읽었고 본문과 스크립트가 모두 없을 때만 빈 문서로 보고한다', () => {
+  for (const [childElementCount, textContent, scripts, empty] of [
+    [0, '  ', [], true], [1, '', [], false], [0, '준비', [], false], [0, '', [{}], false],
+  ]) {
+    const events = {}, lines = [], window = { fetch: async (url, { body }) => { lines.push(JSON.parse(body)[1]); } };
+    window.top = window;
+    runInNewContext(first, {
+      window, location: { pathname: '/game-map/home.html' }, innerWidth: 912, innerHeight: 420,
+      document: { visibilityState: 'visible', getElementById: () => null, body: { childElementCount, textContent }, scripts },
+      addEventListener: (name, callback) => { events[name] = callback; }, requestAnimationFrame() {},
+    });
+    events.DOMContentLoaded();
+    assert.equal(lines.at(-1), '로딩 화면 없음');
+    assert.ok(!lines.includes('빈 문서'));
+    events.load();
+    assert.equal(lines.includes('빈 문서'), empty);
+  }
+});

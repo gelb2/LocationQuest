@@ -203,7 +203,11 @@ pub fn at_once(app: &AppHandle, request: &Request<Vec<u8>>) -> Option<Response<V
     };
     let trial = app.state::<Trial>();
     if kind == "시작" {
-        if text == "첫 메뉴" {
+        if text == "빈 문서" {
+            trial.report.say(&trial.pack, &kind, &text);
+            advance(app, |watch| watch.empty(Instant::now()));
+            return Some(crate::web::plain(StatusCode::NO_CONTENT));
+        } else if text == "첫 메뉴" {
             advance(app, launch::Launch::ready);
         } else if text.starts_with("그리기 요청 ") {
             advance(app, launch::Launch::drawn);
