@@ -13,6 +13,7 @@ import { edgeOf, stageKind, stagesOf } from './stage-paint.js';
 import { openStages, stageAt, stageEye, stageFrame, stateOf } from './stage-pick.js';
 import { ringOn, ringSide } from './stand-ring.js';
 import { measurePixels } from './thin-parts.js';
+import { farWaterOf, farWaterSteps } from './water-far.js';
 import { drawRules, hold, pixelScale } from '../shared/draw-rules.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
@@ -417,7 +418,9 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
       for (let i = 0; i < count; i++) array[i] = i;
       geometry.setIndex(new THREE.BufferAttribute(array, 1));
     }
-    geometry.userData.spans = yield* cellSpanSteps(geometry, cell, undefined, laid);
+    const spans = yield* cellSpanSteps(geometry, cell, undefined, laid);
+    if (laid) yield* farWaterSteps(geometry, spans);
+    geometry.userData.spans = spans;
     if (mesh.castShadow && earthen.has(mesh.name)) castNear(mesh);
     yield;
   }
@@ -523,9 +526,13 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   const fixed = casts ? anchor : undefined, seen = !fixed && (stops || casts) ? viewer?.matrixWorld.elements : undefined, ends = Boolean(fixed || seen), furthest = casts ? line.end.m * (1 + hold) : end;
   const sx = ends ? (fixed ? fixed.x : seen[12]) - place[12] : 0, sy = ends ? (fixed ? fixed.y : seen[13]) - place[13] : 0, sz = ends ? (fixed ? fixed.z : seen[14]) - place[14] : 0;
   if (spans.beyond) within = undefined;
+  // 물은 64m 칸마다 가까운 도형과 먼 도형(water-far.js) 가운데 하나만 보낸다. 위에서 볼 때 조각의 물은 임포스터 자리 안이라 늘 가까운 도형이다.
+  const { far } = spans, swaps = Boolean(far && staged?.rule && !flat && !mirror && !camera.userData.mapAerial);
+  if (swaps) for (let i = far.from; i < many; i++) far.on[i - far.from] = stageAt(spans, staged.rule, i, boxAway(boxes, i * 6, ex, ey, ez), camera, scale, 0) === staged.rule.picture ? 1 : 0;
   const sunlit = lit === undefined || !turns ? everyWay : sunlitWays(eye, lit, turns.low[0] < Infinity);
   for (let i = 0, flock = 0; i < many; i++) {
     if (flocks?.from[flock] === i && apart(flocks.boxes, flock++ * 6, sides, place, within, ring)) { i = flocks.to[flock - 1] - 1; continue; }
+    if (far && (i < far.from ? swaps && far.on[far.of[i]] : !swaps || !far.on[i - far.from])) continue;
     const b = i * 6;
     if (asleep?.[i]) {
       if (anchor && asleep[i] === tooFar) crop(anchor, boxAway(boxes, b, anchor.x - place[12], anchor.y - place[13], anchor.z - place[14]) - spans.castEnd, boxes, b, sides, place);
@@ -566,7 +573,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
     const level = whole ? 0 : levelFor(pixels * away / scale);
     const count = sizes[i * steps + level];
     if (!count) continue;
-    const at = where ? rim : staged?.rule ? stageAt(spans, staged.rule, i, away, camera, scale, Math.max(boxes[b + 3] - boxes[b], boxes[b + 4] - boxes[b + 1], boxes[b + 5] - boxes[b + 2])) : 0;
+    const at = where ? rim : far ? i < far.from ? 0 : staged.rule.picture : staged?.rule ? stageAt(spans, staged.rule, i, away, camera, scale, Math.max(boxes[b + 3] - boxes[b], boxes[b + 4] - boxes[b + 1], boxes[b + 5] - boxes[b + 2])) : 0;
     const list = lists[at];
     if (turns && count >= few * 3 && (flat ? sunlit !== everyWay : away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away)) {
       let faced = sunlit;
@@ -669,7 +676,7 @@ export function spanSender(renderer, within, region) {
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다. 도형을 바꿔 든 메시는 구간이 없을 때도 있다. 달리며 색인을 다시 모으는 먼 땅은 모은 만큼(`spans.drawn`)을 그린다.
     if (!spans || drawRange.count !== (spans.drawn ?? Infinity)) return;
     // 그림자는 색을 내지 않아 단계가 없다. 그림자는 원으로 자르지도 않는다.
-    set = camera.isPerspectiveCamera ? stagesOf(material) : undefined;
+    set = camera.isPerspectiveCamera ? stagesOf(material) ?? (spans.far && farWaterOf(material)) : undefined;
     if (set) { set.refresh(stageFrame()); cut = !camera.userData.mirror && (side === 2 || side !== 1 && set.fades(material)); }
     staged.rule = set && ruleOf(set.kind);
     edge = mesh.userData.ringed && ringOn(camera) ? edgeOf(material, stageFrame()) : undefined;
