@@ -30,18 +30,36 @@ function melt(parts, fused, lens) {
   return { rig, geometry: mergeVertices(made[0].geometry) };
 }
 function bounded(geometry) { geometry.computeBoundingBox(); geometry.computeBoundingSphere(); return geometry; }
+/** 재질 표의 줄을 16비트 정수로 옮긴다. 셰이더는 그대로 실수로 읽는다. 이 기체에는 바퀴가 없어 뒤 세 칸은 0 이고, 값이 하나라도 달라질 도형은 받지 않는다. */
+export function packed(geometry) {
+  const { array } = geometry.attributes.part;
+  for (let i = 0; i < array.length; i++) {
+    const value = array[i];
+    if (i % 4 ? value !== 0 : !(Number.isInteger(value) && value >= 0 && value < 512)) throw new Error(`AS-03 의 part 를 정수로 옮길 수 없습니다: ${i}번째 값 ${value}`);
+  }
+  return geometry.setAttribute('part', new T.BufferAttribute(new Uint16Array(array), 4, false));
+}
 
-/** 모든 기체가 함께 쓰는 도형과 재질. 원본 부품은 합친 뒤 남기지 않는다. */
+/** 모든 기체가 함께 쓰는 도형과 재질. 원본 부품은 합친 뒤 남기지 않고, 도중에 실패하면 그때까지 만든 것을 모두 놓는다. */
 function build() {
-  const { paints, pbr, dispose } = as03Paints(), fused = fusedMaterial('as03', pbr), parts = as03Parts(paints), letters = as03Marks(parts, paints);
-  let lens;
-  parts.traverse(object => { if (object.material === paints.lens) lens = object; });
-  const { rig, geometry } = melt(parts, fused, lens), socket = lens.parent, glow = socket.localToWorld(new T.Vector3(0, 0, halo.z));
-  // 글자는 획이 한 뼘보다 가늘어 가까운 단계에만 둔다.
-  const tiers = [mergeGeometries([geometry, melt(letters, fused).geometry]), ...grains.map(grain => coarse(geometry, grain))].map(bounded);
-  const eye = bounded(settled(lens, rig)), flame = bounded(as03Flame().applyMatrix4(turned));
-  dispose();
-  return { tiers, eye, flame, glow, paint: fused.material, free() { for (const each of [...tiers, eye, flame, fused.material, fused.gear]) each.dispose(); } };
+  const { paints, pbr, dispose } = as03Paints(), own = [], keep = each => { own.push(each); return each; }, free = () => { for (const each of own) each.dispose(); };
+  try {
+    const fused = fusedMaterial('as03', pbr);
+    own.push(fused.material, fused.gear);
+    const parts = as03Parts(paints), letters = as03Marks(parts, paints);
+    let lens;
+    parts.traverse(object => { if (object.material === paints.lens) lens = object; });
+    const { rig, geometry } = melt(parts, fused, lens), socket = lens.parent, glow = socket.localToWorld(new T.Vector3(0, 0, halo.z));
+    // 글자는 획이 한 뼘보다 가늘어 가까운 단계에만 둔다.
+    const tiers = [keep(mergeGeometries([geometry, melt(letters, fused).geometry])), ...grains.map(grain => keep(coarse(geometry, grain)))];
+    // 먼 단계는 `part` 의 실수 배열을 읽어 만드므로 세 단계가 다 나온 뒤에 줄인다.
+    for (const tier of tiers) bounded(packed(tier));
+    const eye = bounded(keep(settled(lens, rig))), flame = bounded(keep(as03Flame().applyMatrix4(turned)));
+    return { tiers, eye, flame, glow, paint: fused.material, free };
+  } catch (error) {
+    free();
+    throw error;
+  } finally { dispose(); }
 }
 let shared, users = 0;
 
@@ -54,49 +72,59 @@ const inGame = ([x, y, z]) => new T.Vector3(x, y, z).applyMatrix4(turned);
  * - `mounts`: 기총과 두 상자의 앞 끝(`frame` 의 좌표). `materials`: 로딩에서 미리 엮을 재질. `dispose()`: 기체를 놓는다. 마지막 기체가 함께 쓰던 도형도 놓는다.
  */
 export function makeAS03() {
+  const root = new T.Group(), frame = new T.Group(), own = [];
+  let gone = false;
   shared ??= build();
   users++;
-  const { tiers, eye, flame, glow, paint } = shared, blended = { value: 0 }, fades = fadePaints(blended), entering = fades.prepare(paint, false), leaving = fades.prepare(paint, true), glows = as03Glows();
-  const root = new T.Group(), frame = new T.Group(), add = (name, object) => { object.name = 'AS-03 ' + name; frame.add(object); return object; };
-  root.name = 'AS-03'; frame.name = 'AS-03 frame';
-  root.add(frame);
-  const body = add('body', new T.Mesh(tiers[0], paint)), prior = add('body fade', new T.Mesh(tiers[1], leaving)), lens = add('eye', new T.Mesh(eye, glows.eye));
-  const plume = add('flame', new T.Mesh(flame, glows.flame)), corona = add('halo', new T.Sprite(glows.halo));
-  body.receiveShadow = prior.receiveShadow = true;
-  prior.visible = false;
-  plume.position.z = -flameAt * as03Scale;
-  corona.position.copy(glow); corona.scale.set(halo.wide * as03Scale, halo.wide * as03Scale, 1);
-  let gone = false;
+  // 조립하다 실패해도 같은 길로 놓는다.
+  function dispose() {
+    if (gone) return;
+    gone = true;
+    root.removeFromParent();
+    for (const each of own) each.dispose();
+    if (--users) return;
+    shared.free();
+    shared = undefined;
+  }
+  try {
+    const { tiers, eye, flame, glow, paint } = shared, blended = { value: 0 }, fades = fadePaints(blended);
+    own.push(fades);
+    const entering = fades.prepare(paint, false), leaving = fades.prepare(paint, true), glows = as03Glows();
+    own.push(...Object.values(glows));
+    const add = (name, object) => { object.name = 'AS-03 ' + name; frame.add(object); return object; };
+    root.name = 'AS-03'; frame.name = 'AS-03 frame';
+    root.add(frame);
+    const body = add('body', new T.Mesh(tiers[0], paint)), prior = add('body fade', new T.Mesh(tiers[1], leaving)), lens = add('eye', new T.Mesh(eye, glows.eye));
+    const plume = add('flame', new T.Mesh(flame, glows.flame)), corona = add('halo', new T.Sprite(glows.halo));
+    body.receiveShadow = prior.receiveShadow = true;
+    prior.visible = false;
+    plume.position.z = -flameAt * as03Scale;
+    corona.position.copy(glow); corona.scale.set(halo.wide * as03Scale, halo.wide * as03Scale, 1);
 
-  root.userData.as03 = {
-    long: as03Long, frame, tiers, materials: [paint, entering, leaving, glows.eye, glows.halo, glows.flame],
-    shots: [{ frame, meshes: [new T.Mesh(tiers.at(-1), paint), new T.Mesh(eye, glows.eye)], length: as03Long, sky: true }],
-    mounts: Object.fromEntries(Object.entries(mounts).map(([name, at]) => [name, inGame(at)])),
-    show({ level, prior: before, blend }) {
-      const fading = blend >= 0, model = level < tiers.length, old = fading && before < tiers.length;
-      blended.value = fading ? blend : 0;
-      body.visible = model; prior.visible = old; lens.visible = model || old;
-      if (model) { body.geometry = tiers[level]; body.material = fading ? entering : paint; }
-      if (old) prior.geometry = tiers[before];
-      plume.visible = corona.visible = level <= tiers.length || fading && before <= tiers.length;
-    },
-    animate(time, strike = false) {
-      const pulse = 1.42 + Math.sin(time * 3.8) * .24 + (strike ? .65 : 0);
-      glows.eye.emissiveIntensity = pulse;
-      glows.halo.opacity = strike ? .88 : .48 + (pulse - 1.2) * .35;
-      plume.scale.z = (strike ? 1.55 : .95) * (.92 + Math.sin(time * 38) * .08);
-      frame.position.y = Math.sin(time * 1.5) * .12 * as03Scale;
-    },
-    dispose() {
-      if (gone) return;
-      gone = true;
-      root.removeFromParent();
-      fades.dispose();
-      for (const each of Object.values(glows)) each.dispose();
-      if (--users) return;
-      shared.free();
-      shared = undefined;
-    },
-  };
-  return root;
+    root.userData.as03 = {
+      long: as03Long, frame, tiers, materials: [paint, entering, leaving, glows.eye, glows.halo, glows.flame],
+      shots: [{ frame, meshes: [new T.Mesh(tiers.at(-1), paint), new T.Mesh(eye, glows.eye)], length: as03Long, sky: true }],
+      mounts: Object.fromEntries(Object.entries(mounts).map(([name, at]) => [name, inGame(at)])),
+      show({ level, prior: before, blend }) {
+        const fading = blend >= 0, model = level < tiers.length, old = fading && before < tiers.length;
+        blended.value = fading ? blend : 0;
+        body.visible = model; prior.visible = old; lens.visible = model || old;
+        if (model) { body.geometry = tiers[level]; body.material = fading ? entering : paint; }
+        if (old) prior.geometry = tiers[before];
+        plume.visible = corona.visible = level <= tiers.length || fading && before <= tiers.length;
+      },
+      animate(time, strike = false) {
+        const pulse = 1.42 + Math.sin(time * 3.8) * .24 + (strike ? .65 : 0);
+        glows.eye.emissiveIntensity = pulse;
+        glows.halo.opacity = strike ? .88 : .48 + (pulse - 1.2) * .35;
+        plume.scale.z = (strike ? 1.55 : .95) * (.92 + Math.sin(time * 38) * .08);
+        frame.position.y = Math.sin(time * 1.5) * .12 * as03Scale;
+      },
+      dispose,
+    };
+    return root;
+  } catch (error) {
+    dispose();
+    throw error;
+  }
 }
