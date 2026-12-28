@@ -271,7 +271,9 @@ async function run({ page, start, record, capture, position }, route) {
   await page.evaluate(watchStops, routes[next].slice(1));
   await page.locator('[data-entry=battle]').click();
   const plan = page.locator('.argos-operation');
-  await plan.locator('[data-plan=' + route + ']').click();
+  const choice = plan.locator('[data-plan=' + route + ']');
+  await choice.click();
+  assert.equal(await choice.getAttribute('aria-pressed'), 'true', route + ' 첫 클릭으로 경로 선택 실패');
   await plan.locator('[data-go]').click();
   await page.waitForFunction(() => window.__battle?.field.clock > 0, null, { timeout: 75000 });
   const recorded = [], first = await snapshot(page, recorded);
