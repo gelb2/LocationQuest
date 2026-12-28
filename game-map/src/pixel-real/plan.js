@@ -44,6 +44,16 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
     }[kind] ?? over(() => land[kind] ?? land.road);
     fill([ring, ...holes].map(local), width, height, span);
   }
+  // A bed of stones under each rail, then the rail itself where a pixel is fine enough to show two of them.
+  const rails = world.rails(area).map(({ path }) => local(path)), bed = Math.round(1.4 / metres);
+  const stamp = (kind, wide) => { for (const path of rails) trace(path, (col, row) => {
+    for (let z = Math.max(0, row - wide); z <= Math.min(height - 1, row + wide); z++) for (let x = Math.max(0, col - wide); x <= Math.min(width - 1, col + wide); x++) {
+      const at = z * width + x;
+      if (kinds[at] !== land.water && !(kinds[at] >= land.road && kinds[at] <= land.walk)) kinds[at] = kind;
+    }
+  }); };
+  stamp(land.ballast, bed);
+  if (metres < .7) stamp(land.rail, 0);
   const mark = (path, kind, on, off) => trace(local(path), (col, row, run) => {
     const at = row * width + col;
     if (col < 0 || row < 0 || col >= width || row >= height || run * metres % (on + off) >= on) return;
@@ -66,6 +76,7 @@ export function layPlan(world, metres, { x0, z0, width, height }) {
   }).length > 2;
   const buildings = world.buildingsAt(area, metres).filter(item => !onStreet(item));
   for (const item of buildings) fill([item.ring, ...item.holes].map(local), width, height, (row, from, to) => tops.fill(item.baseY + item.heightM, row * width + from, row * width + to));
+  for (const item of world.decks(area)) fill([item.ring].map(local), width, height, (row, from, to) => { for (let at = row * width + from; at < row * width + to; at++) tops[at] = Math.max(tops[at], item.y); });
   for (const item of world.bridges(area)) fill([item.ring].map(local), width, height, (row, from, to) => tops.fill(item.deckY, row * width + from, row * width + to));
   return {
     x0, z0, width, height, kinds, decks, tops, walls, area, buildings,
@@ -108,13 +119,15 @@ export function plant(world, plan, metres) {
     const stand = stain(col * 2, row * 2) + drift(col, row) * .6;
     trees.push({ x, z, seed: a, pine: wood && (stand > .34 ? a % 6 > 0 : a % 11 === 0), hue: wood ? Math.max(0, Math.min(5, Math.floor(3 + stain(col * 3 + 40, row * 3) * 3.4))) : 1 + a % 2, size });
   }
-  for (const { point: [x, z], id } of world.trees(area)) {
+  for (const { point: [x, z], id, y, tall, pine } of world.trees(area)) {
     const here = at(x, z), seed = id.charCodeAt(id.length - 1) + id.charCodeAt(id.length - 2) * 7;
-    if (here >= 0 && tops[here] < -900) trees.push({ x, z, seed, pine: false, hue: seed % 3, size: Math.max(4 * metres, 5 + seed % 5 / 2) });
+    // A tree of a model stands on its roof or terrace. Its crown is half as wide as the tree is high.
+    if (y !== undefined) trees.push({ x, z, y, seed, pine, hue: seed % 3, size: tall / 2 });
+    else if (here >= 0 && tops[here] < -900) trees.push({ x, z, seed, pine: false, hue: seed % 3, size: Math.max(4 * metres, 5 + seed % 5 / 2) });
   }
   // Crowns throw shadows too.
   for (const tree of trees) {
-    tree.y = world.ground(tree.x, tree.z);
+    tree.y ??= world.ground(tree.x, tree.z);
     const reach = tree.size * .38 / metres, col = tree.x / metres - plan.x0, row = tree.z / metres - plan.z0, top = tree.y + tree.size * .75;
     for (let j = Math.max(0, Math.floor(row - reach)); j < Math.min(plan.height, row + reach); j++) for (let i = Math.max(0, Math.floor(col - reach)); i < Math.min(plan.width, col + reach); i++) {
       if ((i + .5 - col) ** 2 + (j + .5 - row) ** 2 < reach * reach && tops[j * plan.width + i] < top) tops[j * plan.width + i] = top;

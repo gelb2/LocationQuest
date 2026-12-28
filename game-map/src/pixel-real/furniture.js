@@ -147,6 +147,29 @@ function gap([[ax, az], [bx, bz]], x, z) {
   return Math.hypot(x - ax - part * dx, z - az - part * dz);
 }
 
+/** One stretch of a viaduct: its side, its road, path or bed of rails, and a parapet where the edge is open air. */
+export function drawDeck(sheet, { a, b, rail: tracks, foot }) {
+  const { lift } = sheet, y = (a.y + b.y) / 2, thick = Math.max(1, Math.round(1.8 * lift)), color = deckInk(tracks ? land.ballast : foot ? land.walk : land.road);
+  const edges = [[a.l, b.l, a.left || b.left], [a.r, b.r, a.right || b.right]].map(([from, to, joined]) => ({ line: [sheet.project(...from, a.y), sheet.project(...to, b.y)], joined }));
+  for (const { line: [p, q], joined } of edges) if (!joined) {
+    const [[ax, ay], [bx, by]] = p[0] < q[0] ? [p, q] : [q, p];
+    for (let col = Math.max(0, Math.floor(ax)); col < Math.min(sheet.width, bx); col++) {
+      const edge = Math.round(ay + (by - ay) * (col + .5 - ax) / (bx - ax || 1));
+      for (let down = 0; down <= thick; down++) sheet.put(col, edge + down, y - .2 - down / lift, pier, down ? 5.4 : 8.4);
+    }
+  }
+  const [{ line: [p, q] }, { line: [s, t] }] = edges;
+  fill([[p, q, t, s, p]], sheet.width, sheet.height, (row, from, to) => {
+    for (let col = from; col < to; col++) {
+      const [px, pz] = sheet.plan(col, row, y), grain = dot(px, pz);
+      sheet.put(col, row, y + .1, color, 8 + stain(px, pz) * .6 + (tracks ? grain > 190 ? 1.2 : grain < 60 ? -1.2 : 0 : grain < 12 ? -1.2 : 0) + (sheet.shadedAt(px, pz, y + .3) ? -3.2 : 0));
+      sheet.floor(col, row, y);
+    }
+  });
+  const rim = Math.max(1, Math.round(lift));
+  for (const { line, joined } of edges) if (!joined) trace(line, (col, row) => sheet.put(col, row - rim, y + 1, rail, 10));
+}
+
 /** The deck with its sides, rails and street, at the height of the streets it joins. */
 export function drawBridge(sheet, { ring, rails, deckY, waterY, widthM }) {
   const { metres, lift } = sheet, points = ring.map(([x, z]) => sheet.project(x, z, deckY)), thick = Math.max(1, Math.round(1.1 * lift));
