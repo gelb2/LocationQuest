@@ -5,6 +5,7 @@ import { mapBuffers } from '../mapped/buffer-pool.js';
 import { dropVertices } from '../webgl-resources.js';
 import { mostBones } from './unit-draw-pose.js';
 import { ballsOf } from './unit-draw-sight.js';
+import { rawOf } from './unit-draw-wrecks.js';
 
 /** 정점의 `receives` 한 바이트: 그림자를 받는지(1), 잔해에서 어두운 강철인지(2), 잔해에서 그림자를 받지 않는지(4), 나머지는 무리의 번호다. */
 export const marks = { dark: 2, sunless: 4, bone: 8 };
@@ -63,7 +64,8 @@ export function* unitShape(unit, links, { dark, fused, lifetime }) {
       if (last?.paint === paint && last.receive === mesh.receiveShadow) last.count += count;
       else spans.push({ paint, receive: mesh.receiveShadow, start, count });
     }
-    tiers.push({ geometry, spans, count: geometry.index.count });
+    // 중간과 먼 모형은 모든 기종의 잔해를 한 번에 그리는 버퍼에도 담는다. 가까운 잔해는 한두 기뿐이라 기종마다 그린다.
+    tiers.push({ geometry, spans, count: geometry.index.count, raw: tier && lifetime ? rawOf(geometry) : undefined });
   }
   const { hpGroup } = unit;
   let bar = 0;

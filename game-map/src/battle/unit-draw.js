@@ -1,5 +1,5 @@
 // 정본: [묶어 그리는 적](../../../design/BATTLE-CANON.md#묶어-그리는-적)
-// 같은 기종의 적과 잔해를 기종·거리 단계마다 한 번에 그린다. 사본의 물체는 그대로 두고 자리만 자세 표에 옮긴다.
+// 같은 기종의 적과 잔해를 기종·거리 단계마다 한 번에 그린다. 중간과 먼 단계의 잔해는 기종도 가리지 않고 한 번에 그린다(unit-draw-wrecks.js). 사본의 물체는 그대로 두고 자리만 자세 표에 옮긴다.
 // 판정, 건카메라, 떨어져 나간 포탑은 원래 물체를 쓴다. 투명한 유리, 궤도판, 불꽃은 묶지 않고, 항법등은 그림판 쪽(unit-cards.js)이 모아 그린다.
 // 멈춘 잔해는 다시 움직일 때까지 행렬을 맞추지도, 부품을 훑지도 않는다.
 // 한 기마다 그리는 끝, 화면 밖, 건물에 가림을 차례로 보고 하나라도 걸리면 목록에 넣지 않는다.
@@ -13,6 +13,7 @@ import { unitLists } from './unit-draw-list.js';
 import { unitPaints } from './unit-draw-paint.js';
 import { isUp, placeRoom, poseTable, samePlace } from './unit-draw-pose.js';
 import { barInSight, coverRoom, locateUnit, placeOf, sightOf, sparesOf, unitInSight } from './unit-draw-sight.js';
+import { wreckHeap } from './unit-draw-wrecks.js';
 import { unitShades } from './unit-shades.js';
 
 const alone = 0, alive = 1, wrecked = 2, calm = 3, nothing = { visible: false };
@@ -29,7 +30,7 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
   const own = each => { lifetime.defer(() => each.dispose()); return each; };
   const group = new T.Group(), { matrixWorld: ground } = group;
   const table = poseTable(rows, ground), paints = unitPaints(own(table.poses), lifetime), bars = healthBars(rows * 2, table.anchor, own);
-  const lists = unitLists(group, table.anchor, own), { stand, make, put, empty, enter, settle } = lists, shade = unitShades({ rows, poses: table.poses, lists, own });
+  const lists = unitLists(group, table.anchor, own), { stand, make, put, empty, enter, settle } = lists, shade = unitShades({ rows, poses: table.poses, lists, own }), heap = wreckHeap({ most: rows * 2, paint: paints.heap, stand, own, anchor: table.anchor });
   group.name = 'Unit draws';
   // 자리는 셰이더가 옮기고 무리의 행렬은 하나를 함께 쓴다.
   group.updateMatrixWorld = () => {};
@@ -43,11 +44,12 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
   const pairOf = capacity => [make(capacity), make(capacity)];
   /** 한 기종의 사본을 모두 받아 묶음을 만든다. 로딩에서만 부른다. `charred` 는 잔해의 [어두운 강철, 그을린 장갑]이다. */
   function join(spec, { bones, links, tiers, balls, bar }, copies, charred) {
-    const capacity = copies.length, live = [], wreck = [], lead = links.find(({ mesh }) => mesh.userData.charred);
+    const capacity = copies.length, live = [], wreck = [], piles = [], lead = links.find(({ mesh }) => mesh.userData.charred);
     if (taken + capacity > rows) throw new Error('자세 표의 줄이 모자랍니다: ' + spec.id);
     for (const [tier, shape] of tiers.entries()) {
-      live.push(pairOf(capacity)); wreck.push(pairOf(capacity));
+      live.push(pairOf(capacity)); wreck.push(pairOf(capacity)); piles.push(heap.hold(shape?.raw, charred));
       if (!shape) continue;
+      shape.raw = undefined;
       for (let fade = 0; fade < 2; fade++) {
         const tail = ` ${spec.id} ${tier}${fade ? ' fade' : ''}`;
         for (const { paint, receive, start, count } of shape.spans) put(live[tier][fade], shape.geometry, start, count, paints.live(paint)[fade], 'Enemies' + tail, receive);
@@ -66,7 +68,7 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       Object.assign(root, { still: false, grouped: false, unseen: false, lies: false, extras: extras.map(() => nothing) });
       return { copy, root, hpGroup, turret: turretGrp, wheel: wheels?.[0], bones: own, lead: copy.twinOf(lead.mesh), parts, extras, held: placeRoom(), place: placeOf(own), calm: 0, row: taken++, state: alone, burnt: false, shown: false, laid: false, fresh: false, spot: new Float64Array(6) };
     });
-    const kind = { units, live, wreck, lists: [...live.flat(), ...wreck.flat()], balls, ...spares, bar, line: shade.write(spec.id, copies[0].made, units[0].bones), busy: false };
+    const kind = { units, live, wreck, piles, lists: [...live.flat(), ...wreck.flat()], balls, ...spares, bar, line: shade.write(spec.id, copies[0].made, units[0].bones), busy: false };
     kinds.push(kind);
     return kind;
   }
@@ -129,16 +131,22 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
     if (barred) for (let k = 0; k < hpGroup.children.length; k++) bars.put(hpGroup.children[k], unit.place.bar);
   }
   /** 고른 기체를 지금 단계의 목록에 넣는다. 모형이 없는 단계(그림판)는 그림판을 그리는 쪽이 `copy.level` 과 `copy.hidden` 을 읽는다. */
-  function list(unit, tiers) {
-    const { copy, row, place: { bounds } } = unit, { level, prior, blend } = copy, next = tiers[level], before = tiers[prior];
-    if (blend < 0) { if (next) enter(next[0], row, 0, bounds); return; }
-    const split = copy.splits(unit.lead);
-    if (next) enter(next[Number(split)], row, Number(split), bounds);
-    if (before) enter(before[Number(split)], row, -Number(split), bounds);
+  function list(unit, kind) {
+    const { copy } = unit, { level, prior, blend } = copy;
+    if (blend < 0) { stage(unit, kind, level, 0, 0); return; }
+    const split = Number(copy.splits(unit.lead));
+    stage(unit, kind, level, split, split);
+    stage(unit, kind, prior, split, -split);
+  }
+  /** `fade` 는 점을 나눠 그리는 목록이면 1, `way` 는 들어오는 쪽(1)인지 나가는 쪽(-1)인지다. */
+  function stage({ burnt, row, place: { bounds } }, { live, wreck, piles }, level, fade, way) {
+    if (burnt && heap.ready && piles[level] >= 0) { heap.enter(piles[level], fade, row, way, bounds); return; }
+    const pair = (burnt ? wreck : live)[level];
+    if (pair) enter(pair[fade], row, way, bounds);
   }
   const shows = ({ meshes }, on) => { for (let i = 0; i < meshes.length; i++) meshes[i].visible = on; };
   function gather(kind, camera) {
-    const { units, live, wreck, lists } = kind, { hidden } = unitDraw;
+    const { units, lists } = kind, { hidden } = unitDraw;
     for (let i = 0; i < lists.length; i++) empty(lists[i]);
     kind.busy = false;
     for (let i = 0; i < units.length; i++) {
@@ -157,12 +165,14 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       lay(unit, unitDraw.rest && root.still && root.lies);
       if (unit.laid) { unitDraw.resting++; laid = true; fresh ||= unit.fresh; } else moving = true;
       choose(unit, kind, camera);
-      if (!copy.hidden) list(unit, burnt ? wreck : live);
+      if (!copy.hidden) list(unit, kind);
     }
     for (let i = 0; i < lists.length; i++) settle(lists[i]);
   }
   return {
     group, join, kinds, table, bars: bars.mesh, shades: shade,
+    /** 모든 기종을 담은 뒤에 부른다. 잔해를 한 번에 그리는 메시를 짓고, 로딩에서 그려 볼 것을 준다. */
+    together: heap.join,
     /** 사본의 행렬을 모두 맞춘 뒤, 그릴 목록을 만들기 전에 부른다. `shadows` 는 움직이는 전투 물체의 그림자(shadow.js), `now` 는 전투의 시계(초)다. */
     arrange(camera, shadows, now = 0) {
       // 묶지 않을 때는 아무 일도 하지 않는다. 끈 다음 장에 한 번만 원래 물체로 되돌린다.
@@ -174,14 +184,14 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       eye.take(camera);
       passed = now - last; last = now;
       shift = table.begin(at.setFromMatrixPosition(camera.matrixWorld));
-      bars.begin();
+      bars.begin(); heap.begin();
       unitDraw.resting = 0;
       moving = laid = fresh = false;
       for (let i = 0; i < burning.length; i++) burning[i].root.lies = lies(burning[i]);
       for (let i = 0; i < kinds.length; i++) gather(kinds[i], camera);
       // 그림자에 드는 기체는 해의 카메라를 받은 뒤에 고른다.
       shows(shade.near, moving); shows(shade.far, moving); shows(shade.still, laid); shows(shade.newly, fresh);
-      bars.end();
+      bars.end(); heap.end();
       table.send();
     },
     /** 해의 카메라에 드는 기체만 그림자를 드리운다. 그림자를 그리기 직전에 부른다. `redrawn` 이면 서 있는 그림자부터 새로 그리므로 멈춘 잔해도 모두 다시 얹는다. `sight` 는 그림자가 화면에 닿는지 가리는 눈(shadow-sight.js)이다.

@@ -325,7 +325,7 @@ export function stockUnits(renderer, models, prepare) {
       const total = kinds.size + pending.size;
       const progress = () => onProgress?.({ done: kinds.size, total });
       progress();
-      return Promise.all(Array.from({ length: models.lanes }, () => preload(progress))).finally(models.dispose).then(() => stopped || cards.settled());
+      return Promise.all(Array.from({ length: models.lanes }, () => preload(progress))).finally(models.dispose).then(() => stopped || submit({ id: 'wrecks' }, 'wrecksDraw', mainWarm, crowd.together())).then(() => stopped || cards.settled());
     },
     prioritize(entries) {
       const first = entries.filter(entry => pending.has(entry.spec.id));

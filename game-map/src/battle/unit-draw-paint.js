@@ -59,6 +59,17 @@ const charring = dark => shader => {
   text = swap(text, '#include <lights_fragment_begin>', T.ShaderChunk.lights_fragment_begin.replaceAll('receiveShadow', '( receiveShadow && sunPart > 0.5 )'));
   shader.fragmentShader = 'uniform sampler2D dark_map, dark_roughnessMap, dark_emissiveMap;\nflat varying float darkPart, sunPart;\n' + text;
 };
+/** 줄 번호와 단계 전환의 방향을 인스턴스가 아니라 명령 안의 차례(gl_DrawID)로 읽는다. three.js 가 이 메시에 켜는 제 자리 표(USE_BATCHING)는 쓰지 않는다. */
+const listed = rows => shader => {
+  shader.uniforms.rowsOf = { value: rows };
+  shader.vertexShader = swap(shader.vertexShader, 'attribute vec2 place;', `#undef USE_BATCHING
+#if ! defined( GL_ANGLE_multi_draw )
+#define gl_DrawID _gl_DrawID
+uniform int _gl_DrawID;
+#endif
+uniform highp sampler2D rowsOf;
+#define place texelFetch( rowsOf, ivec2( gl_DrawID, 0 ), 0 ).xy`);
+};
 const both = (...edits) => shader => { for (const edit of edits) edit?.(shader); };
 
 /** 원래 재질마다 [평소, 단계를 바꾸는 동안] 두 재질을 한 번만 만든다. 점묘는 화소를 버리므로 바꾸는 동안에만 쓴다. */
@@ -69,5 +80,9 @@ export function unitPaints(poses, lifetime) {
     if (!paints) made.set(source, paints = [undefined, fading].map(fade => own(pose(twin(source), poses, `${source.customProgramCacheKey()}|unit-pose-${key}${fade ? '|fade' : ''}`, both(edit, fade)))));
     return paints;
   }
-  return { live: source => pair(source, 'live'), wreck: ([dark, hull]) => pair(hull, 'wreck', charring(dark)) };
+  return {
+    live: source => pair(source, 'live'), wreck: ([dark, hull]) => pair(hull, 'wreck', charring(dark)),
+    /** 모든 기종의 잔해를 한 번에 그리는 재질(unit-draw-wrecks.js). `rows` 는 명령의 차례마다 줄 번호를 적은 표다. */
+    heap: ([dark, hull], rows, fade) => own(pose(twin(hull), poses, `${hull.customProgramCacheKey()}|unit-pose-heap${fade ? '|fade' : ''}`, both(charring(dark), listed(rows), fade ? fading : undefined))),
+  };
 }
