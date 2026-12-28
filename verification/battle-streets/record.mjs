@@ -97,7 +97,7 @@ export async function scenes() {
     field.tick = 0; enemies.length = 0; field.squad = undefined; field.cellOf = plain;
     Object.assign(tankRoot.position, { x: -12, y: 0, z: 0 }); tankRoot.rotation.y = Math.PI / 2;
     const world = { frame: { half: 480, at: x => x < 480 ? 'a' : 'b' }, mats: { detail: null } };
-    const shade = { rest: mesh => calls.push(['멈춘 그림자', mesh.count]), owe: () => calls.push(['그림자 다시']) };
+    const shade = { rest: mesh => calls.push(['멈춘 그림자', mesh.count]), clear: () => calls.push(['그림자 다시']) };
     const { tracks } = wireStreets({}, world, cars, lifetime);
     field.enterStreets();
     const own = scene.children.filter(mesh => !before.has(mesh));

@@ -8,6 +8,7 @@ import { stages, view } from './effect-view.js';
 import { movingRows } from './moving-rows.js';
 import { isStaged, pieceStages, seePicture } from './piece-paint.js';
 import { standPieces } from './piece-stand.js';
+import { worldBox } from './shadow-patch.js';
 
 /** 투명도가 저마다 다른 물체(충격파, 폭격 표시)의 재질. 색과 불투명도를 인스턴스마다 읽는다. */
 function toned(like) {
@@ -76,7 +77,7 @@ function upload(attribute, n) {
   attribute.needsUpdate = true;
 }
 
-// 화면과 그림자는 인스턴스 행렬 한 벌을 공유한다. 화면은 시야에 든 앞부분을, 그림자는 전체를 읽는다.
+// 화면은 시야에 든 줄을 앞으로 모은다. `mesh.total` 은 화면 밖까지 더한 모든 줄의 수다.
 // 순서가 바뀌어도 원래 자리와 밟을 순서(owner.points, owner.scraps)는 그대로다.
 const clipBox = [0, 0, 0, 0];
 function covers(reach, x, z) {
@@ -117,7 +118,7 @@ function onScreen(mesh, frustum, reach) {
   if (all) mesh.lastView.copy(frustum);
   const { array } = instanceMatrix, { planes } = frustum, test = all ? null : reach;
   // 앞에서 빠지는 것과 뒤에서 들어오는 것만 교환한다. 한 조각이 빠질 때 뒷줄 전체를 옮기지 않는다.
-  let n = 0, end = mesh.shade.count;
+  let n = 0, end = mesh.total;
   mesh.moved = false;
   while (n < end) {
     if (inside(array, radii, n, planes, test, main)) { n++; continue; }
@@ -127,18 +128,60 @@ function onScreen(mesh, frustum, reach) {
     n++;
   }
   if (mesh.stand && main) n = mesh.stand.split(mesh, n, radii, mesh.trade);
-  if (mesh.moved) upload(instanceMatrix, mesh.shade.count);
+  if (mesh.moved) upload(instanceMatrix, mesh.total);
   mesh.count = n;
   return n > 0;
 }
+/** 그림자는 해의 눈에 드는 줄만 제 버퍼에 담아 그린다. 화면은 같은 장에서 이미 제 줄을 골랐으므로 그 차례를 바꾸지 않는다.
+ * 사본에 새로 얹거나 다시 그릴 때만 불린다. 네모만 다시 그리는 장에는 그 네모에 드는 줄만 담긴다(shadow-patch.js). */
+function inSun({ shade, total, radii, boundingSphere, instanceMatrix }, frustum) {
+  const { array } = instanceMatrix, own = shade.instanceMatrix.array, { planes } = frustum;
+  let n = 0;
+  if (frustum.intersectsSphere(boundingSphere)) for (let i = 0; i < total; i++) {
+    if (!inside(array, radii, i, planes, null)) continue;
+    for (let c = 0, to = n * 16, from = i * 16; c < 16; c++) own[to + c] = array[from + c];
+    n++;
+  }
+  shade.count = n;
+  if (n) upload(shade.instanceMatrix, n);
+  return n > 0;
+}
+/** 멈춘 잔해 묶음의 그림자. `open()` 은 준비가 끝났는지다. 준비할 때는 버퍼를 올리려고 고르지 않고 그린다. */
+function rubbleShade(mesh, size, open) {
+  const shade = mesh.shade = new T.InstancedMesh(mesh.geometry, mesh.material, size);
+  shade.name = 'Rubble shadows';
+  shade.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  shade.instanceMatrix.range = { start: 0, count: 0 };
+  shade.count = mesh.total = 0;
+  shade.boundingSphere = mesh.boundingSphere;
+  shade.updateMatrixWorld = mesh.updateMatrixWorld;
+  shade.layers.set(castManyLayer);
+  shade.userData.shadowOnly = true;
+  shade.visible = false;
+  shade.intersectsFrustum = frustum => !open() || inSun(mesh, frustum);
+  mesh.radii = new Float32Array(size);
+  mesh.trade = trader(mesh, mesh.instanceMatrix, mesh.radii);
+  mesh.lastView = new T.Frustum();
+  return shade;
+}
+
+const spot = new Float64Array(6);
+/** 멈춘 묶음에서 하나가 빠졌다. 그 자리의 그림자를 지운다. */
+function uncast(shadows, { cast, geometry }, matrix) {
+  if (!cast || !shadows) return;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  shadows.clear(worldBox(spot, geometry.boundingBox, matrix));
+}
 
 // 건물이 사라져도 남는 판정 좌표와 표시용 행렬의 수명을 분리한다.
-function groundPool(capacity, setFor, bank, dispose) {
+/** `gone(묶음, 행렬)` 은 바닥에서 치운 조각의 자리를 받는다. */
+function groundPool(capacity, setFor, bank, gone, dispose) {
   function detach(slot) {
     if (!slot.owner) return;
+    gone(slot.set, slot.matrix);
     slot.owner.scraps[slot.index] = null;
     slot.set.ground.delete(slot);
-    slot.set.dirty = slot.set.lost = true;
+    slot.set.dirty = true;
     slot.owner = slot.set = null;
   }
   const matrices = new Float32Array(capacity * 16);
@@ -214,18 +257,8 @@ export function makeBatches(parent) {
     mesh.onBeforeRender = readSource;
     mesh.layers.set(unitLayer);
     if (still && cast && lent && inReach) {
-      const shade = mesh.shade = new T.InstancedMesh(shape, mesh.material, 0);
-      shade.name = 'Rubble shadows';
-      shade.instanceMatrix = mesh.instanceMatrix;
-      shade.boundingSphere = mesh.boundingSphere;
-      shade.updateMatrixWorld = mesh.updateMatrixWorld;
-      shade.layers.set(castManyLayer);
-      shade.userData.shadowOnly = true;
-      shade.visible = false;
-      mesh.radii = new Float32Array(size); mesh.trade = trader(mesh, mesh.instanceMatrix, mesh.radii);
-      mesh.lastView = new T.Frustum();
       mesh.intersectsFrustum = frustum => !sealed || !inReach || onScreen(mesh, frustum, inReach);
-      parent.draw(shade);
+      parent.draw(rubbleShade(mesh, size, () => sealed));
     } else {
       mesh.sent = movingRows(mesh, stages.blast.end, still ? 0 : cast ? thrown : shot, material.transparent && material.blending !== T.AdditiveBlending);
       if (cast) mesh.layers.enable(castManyLayer);
@@ -261,13 +294,14 @@ export function makeBatches(parent) {
     const still = Boolean(root.userData.still), parts = [];
     root.updateMatrixWorld();
     root.traverse(mesh => { if (mesh.isMesh) parts.push({ mesh, set: setFor(mesh.geometry, mesh.material, mesh.castShadow, still, Boolean(mesh.userData.color)) }); });
-    if (still) for (const { set } of parts) set.dirty = true;
+    if (still) for (const { set } of parts) { set.dirty = true; if (set.cast && !set.geometry.boundingBox) set.geometry.computeBoundingBox(); }
     roots.set(root, { root, parts, still });
   }
+  const gone = (set, matrix) => uncast(shadows, set, matrix);
   function leave(root) {
     const entry = roots.get(root);
     if (!entry) return false;
-    if (entry.still) for (const { set } of entry.parts) set.dirty = set.lost = true;
+    if (entry.still) for (const { mesh, set } of entry.parts) { set.dirty = true; gone(set, mesh.matrixWorld.elements); }
     return roots.delete(root);
   }
   // 준비한 크기를 넘으면 가장 먼저 적은 그림을 덮는다. 판정 데이터는 원본에 남는다.
@@ -303,7 +337,7 @@ export function makeBatches(parent) {
     if (tint) to.instanceColor.array.set(mesh.userData.color, index * 3);
   }
   function rest(mesh) {
-    if (mesh.shade) { mesh.shade.visible = true; mesh.shade.count = mesh.count; }
+    if (mesh.shade) { mesh.shade.visible = true; mesh.total = mesh.count; }
     shadows?.rest(mesh.shade ?? mesh);
   }
   function send(set) {
@@ -329,7 +363,6 @@ export function makeBatches(parent) {
     mesh.count = n; mesh.visible = n > 0;
     placed(mesh, n);
     if (set.still && set.cast) {
-      if (set.lost) { set.lost = false; shadows?.owe(); }
       if (n) rest(mesh); else if (mesh.shade) mesh.shade.visible = false;
     }
     if (!n) return;
@@ -369,7 +402,7 @@ export function makeBatches(parent) {
     pageCounts: () => spares?.counts(),
     rubblePool(capacity, reach, bank) {
       inReach = reach;
-      return groundPool(capacity, setFor, bank, () => {
+      return groundPool(capacity, setFor, bank, gone, () => {
         if (bank) made.releaseGeometry(bank.front.geometry);
         if (inReach === reach) inReach = undefined;
       });
@@ -417,7 +450,7 @@ export function makeBatches(parent) {
     /** 움직임이 끝나 `still` 이 된 것을 옮겨 적는다. */
     settle() { for (const { root, still } of roots.values()) if (!still && root.userData.still) { roots.delete(root); enroll(root); } },
     /** 멈춘 묶음에서 부품 하나만 뺀다(잔해를 다시 밀 때). */
-    peel(root, mesh) { const parts = roots.get(root)?.parts, at = parts?.findIndex(part => part.mesh === mesh) ?? -1; if (at >= 0) { parts[at].set.dirty = parts[at].set.lost = true; parts.splice(at, 1); } },
+    peel(root, mesh) { const parts = roots.get(root)?.parts, at = parts?.findIndex(part => part.mesh === mesh) ?? -1; if (at >= 0) { const { set } = parts[at]; set.dirty = true; gone(set, mesh.matrixWorld.elements); parts.splice(at, 1); } },
     removeStill(test) { for (const root of roots.keys()) if (test(root)) leave(root); },
     /** 탐색에서는 날던 탄과 파편을 그리지 않는다. 멈춘 잔해는 그대로 둔다. */
     leave(on) { away = on; },

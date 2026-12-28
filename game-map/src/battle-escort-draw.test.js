@@ -11,7 +11,7 @@ const { camera, drawn, scene } = await import('./battle/scene.js'), { openEscort
 const gone = [], made = await stockAll({ list: [{ kind: 'heavy', spec: fleet.heavy[0] }], cards: true }), { mesh } = made.cards.cards, { array } = mesh.geometry.attributes.cardState.data;
 const escort = openEscort({ field: {}, tank: new T.Vector3(), lifetime: { defer: run => gone.push(run) } }), { draw, tanks, drop: { pods } } = escort;
 scene.draw(draw.group); made.accompany(draw); await made.cards.settled();
-const undo = made.drawWith(drawn, { owe() {}, lay() {}, ahead: () => () => {} });
+const undo = made.drawWith(drawn, { clear() {}, lay() {}, ahead: () => () => {} });
 after(() => { undo(); for (const run of gone.reverse()) run(); made.dispose(); });
 Object.assign(camera, { fov: 44, aspect: 16 / 9, near: .5, far: 9500 }); camera.updateProjectionMatrix();
 const origin = new T.Vector3(), scale = 820;

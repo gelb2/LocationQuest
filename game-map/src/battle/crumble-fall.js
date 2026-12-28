@@ -165,9 +165,9 @@ export function buildingFalls() {
         for (let p = 0; p < f.parts.length; p++) if (f.parts[p].done) finished++;
         const done = f.parts.length ? finished / f.parts.length : 1;
         // 첫 층이 다 눌리면 먼지 속에서 잔해가 드러난다.
-        if (!f.ruin && (done > (f.low ? .45 : .6) || over)) { f.ruin = true; b.rubbleMesh = field.rubble(b); field.shade(); }
+        if (!f.ruin && (done > (f.low ? .45 : .6) || over)) { f.ruin = true; b.rubbleMesh = field.rubble(b); }
         churn(f, dt, done);
-        if (over || f.age > longest(b)) { if (!over) layDown(f); surge(f, shared(), f.low ? .6 : 1); f.ended = field.clock; b.state = 'ruined'; b.fellAt = field.clock; field.shade(); }
+        if (over || f.age > longest(b)) { if (!over) layDown(f); surge(f, shared(), f.low ? .6 : 1); f.ended = field.clock; b.state = 'ruined'; b.fellAt = field.clock; }
       } else {
         smoulder(f, shared(), dt);
         if (field.clock - f.ended > 7) forget(i);

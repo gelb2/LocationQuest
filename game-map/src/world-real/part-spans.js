@@ -439,13 +439,28 @@ function apart(boxes, b, sides, place, within, ring) {
 /** 원에 걸친 구간의 목록 번호. */
 const rim = 9;
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
-/** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 그림자 지도에서는 텍셀이다. 닫힌 껍질의 좁은 꺾임 면은 남긴다(`sealedOf`). */
+/** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 닫힌 껍질의 좁은 꺾임 면은 남긴다(`sealedOf`). */
 export const spanPixels = drawRules().reach.narrow;
-/** 데스크톱의 화면에서 빼는 폭(화소). 0이면 빼지 않는다. 그림자 지도에는 언제나 빼지 않는다. */
+/** 그림자 지도에서 이보다 좁은 것은 빼고 보낸다(텍셀). 모든 기기가 같다. */
+export const shadowPixels = drawRules().reach.narrow;
+/** 데스크톱의 화면에서 빼는 폭(화소). 0이면 빼지 않는다. 그림자 지도에는 쓰지 않는다. */
 export const desk = { pixels: 0 };
 /** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다.
  * 위에서 내려다볼 때는 벽 전체가 화면에 들어 창의 줄이 건물의 모습을 정하므로 더 좁은 것까지 보낸다. */
 export const narrowest = (camera, handheld = touch) => camera.userData.mirror ? camera.userData.mirror.narrow : !handheld ? camera.isPerspectiveCamera ? desk.pixels : 0 : camera.userData.mapAerial ? drawRules().reach.narrowAbove : spanPixels;
+
+const everyWay = (1 << turned) - 1;
+/** 해의 그림자에 담을 방향. 해는 모든 구간에서 한 방향이므로 메시마다 한 번 정한다. `lit` 은 그림자 지도에 그리는 면이다(three.js 가 깊이 재질의 `side` 에 적는다).
+ * 앞면만 그리는 재질은 해를 등진 쪽을, 뒷면만 그리는 재질은 해를 보는 쪽을 GPU 가 버린다. 그 쪽을 먼저 빼므로 옥상이 열린 외벽도 그림이 그대로다.
+ * 두 면을 다 그리는 재질은 닫힌 덩어리에서만 등진 쪽을 뺀다. 해를 보는 면이 늘 더 가까워 깊이가 같다. */
+function sunlitWays(sun, lit, open) {
+  if (lit === THREE.DoubleSide && open) return everyWay;
+  const sign = lit === THREE.BackSide ? -1 : 1, x = sun[8] * sign, z = sun[10] * sign;
+  let faced = 1 << sloping | (sun[9] * sign < .05 ? 1 << below : 0);
+  for (let w = 0; w < ways; w++) facingMost[w] = compass[w * 2] * x + compass[w * 2 + 1] * z;
+  for (let w = 0; w < ways; w++) if (facingMost[w] > -.003 || facingMost[(w + 1) % ways] > -.003) faced |= 1 << w;
+  return faced;
+}
 
 /** 구간마다 시야 안인지와 몇 단계까지 그릴지 정해 `starts` 와 `counts` 에 담는다. 담은 구간 수를 돌려주고 삼각형 꼭짓점 수는 `spans.total` 에 적는다.
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
@@ -455,12 +470,15 @@ export const narrowest = (camera, handheld = touch) => camera.userData.mirror ? 
  * `rule` 이 없으면 모두 0번에 담는다.
  * `part` 는 땅의 메시가 맡은 칸이다: `wet` 이 참이면 물 칸, 거짓이면 마른 칸(wet-cells.js), `far` 가 참이면 통째로 LOD 경계보다 먼 칸, 거짓이면 나머지다. 직교 카메라에는 먼 칸이 없다.
  * `line` 은 이 메시의 조건표 한 줄이다. 땅의 LOD 경계를 여기서 읽고, `spans.beyond` 를 켠 것은 눈에서 이 줄의 끝까지만 그린다.
- * `ring` 이 참이면 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 구간을 빼고, 원에 걸친 구간은 `lists` 의 9번에 담는다. */
-export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part, line, ring = false) {
+ * `ring` 이 참이면 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 구간을 빼고, 원에 걸친 구간은 `lists` 의 9번에 담는다.
+ * 그림자 지도의 네모 하나만 다시 그릴 때는(battle/shadow-patch.js) 카메라가 `userData.patch` 에 그 네 변을 적는다. 단계와 방향은 지도 전체의 카메라로 고르고 시야만 네모로 좁힌다.
+ * `lit` 은 해의 그림자를 그릴 때만 준다: 그림자 지도에 그리는 면(three.js 의 `FrontSide`·`BackSide`·`DoubleSide`)이다. */
+export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part, line, ring = false, lit) {
   const m = around.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(matrixWorld).elements;
+  const { patch } = camera.userData;
   for (let i = 0; i < 6; i++) {
-    const axis = i >> 1, sign = i % 2 ? -1 : 1;
-    for (let k = 0; k < 4; k++) planes[i * 4 + k] = m[k * 4 + 3] + sign * m[k * 4 + axis];
+    const axis = i >> 1, sign = i % 2 ? -1 : 1, edge = patch && i < 4 ? patch[i] : 1;
+    for (let k = 0; k < 4; k++) planes[i * 4 + k] = edge * m[k * 4 + 3] + sign * m[k * 4 + axis];
   }
   const scale = height / 2 * camera.projectionMatrix.elements[5], eye = camera.matrixWorld.elements, place = matrixWorld.elements;
   const ex = eye[12] - place[12], ey = eye[13] - place[13], ez = eye[14] - place[14], { count: many, boxes, sizes, start, asleep, rough, whole, turns, flocks } = spans, flat = camera.isPerspectiveCamera !== true;
@@ -470,6 +488,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
   const plainFrom = part ? line.lod.m[0] : 0, end = spans.beyond && line ? line.end.m : Infinity;
   if (spans.beyond) within = undefined;
+  const sunlit = lit === undefined || !turns ? everyWay : sunlitWays(eye, lit, turns.low[0] < Infinity);
   for (let i = 0, flock = 0; i < many; i++) {
     if (flocks?.from[flock] === i && apart(flocks.boxes, flock++ * 6, sides, place, within, ring)) { i = flocks.to[flock - 1] - 1; continue; }
     if (asleep?.[i]) continue;
@@ -500,18 +519,21 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
       away = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (away > end) continue;
     }
-    // 직교 카메라(그림자)는 늘 자세한 지붕을 고른다.
-    if (rough && rough.far !== (pixels > 0 && !flat && rough.error * scale < away)) continue;
+    // 위에서 내려다보는 직교 카메라는 늘 자세한 지붕을 고른다. 그림자는 차이가 한 텍셀보다 작은 범위부터 먼 지붕을 쓴다.
+    if (rough && rough.far !== (pixels > 0 && (!flat || lit !== undefined) && rough.error * scale < away)) continue;
     const level = whole ? 0 : levelFor(pixels * away / scale);
     const count = sizes[i * steps + level];
     if (!count) continue;
     const at = where ? rim : staged?.rule ? stageAt(spans, staged.rule, i, away, camera, scale, Math.max(boxes[b + 3] - boxes[b], boxes[b + 4] - boxes[b + 1], boxes[b + 5] - boxes[b + 2])) : 0;
     const list = at < 16 ? lists[at] : lists[(at & 3) + 3], other = at < 16 ? undefined : lists[(at >> 2 & 3) + 6];
-    if (turns && count >= few * 3 && !flat && away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away) {
-      // 방위마다 상자에서 가장 앞을 보는 점의 값. 이웃한 두 방위가 모두 0보다 작으면 그 사이를 보는 벽은 모두 등지고 있다.
-      for (let w = 0; w < ways; w++) { const x = compass[w * 2], z = compass[w * 2 + 1]; facingMost[w] = x * (ex - boxes[x > 0 ? b : b + 3]) + z * (ez - boxes[z > 0 ? b + 2 : b + 5]); }
-      let faced = 1 << sloping | (ey <= boxes[b + 4] ? 1 << below : 0);
-      for (let w = 0; w < ways; w++) if (facingMost[w] >= 0 || facingMost[(w + 1) % ways] >= 0) faced |= 1 << w;
+    if (turns && count >= few * 3 && (flat ? sunlit !== everyWay : away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away)) {
+      let faced = sunlit;
+      if (!flat) {
+        // 방위마다 상자에서 가장 앞을 보는 점의 값. 이웃한 두 방위가 모두 0보다 작으면 그 사이를 보는 벽은 모두 등지고 있다.
+        for (let w = 0; w < ways; w++) { const x = compass[w * 2], z = compass[w * 2 + 1]; facingMost[w] = x * (ex - boxes[x > 0 ? b : b + 3]) + z * (ez - boxes[z > 0 ? b + 2 : b + 5]); }
+        faced = 1 << sloping | (ey <= boxes[b + 4] ? 1 << below : 0);
+        for (let w = 0; w < ways; w++) if (facingMost[w] >= 0 || facingMost[(w + 1) % ways] >= 0) faced |= 1 << w;
+      }
       for (let band = 0, at = i * bands.length * turned; band <= bandOf[level]; band++) for (let w = 0; w < turned; w++, at++) {
         const some = turns.sizes[at];
         if (!some || !(faced >> w & 1)) continue;
@@ -592,7 +614,7 @@ export function spanSender(renderer, within, region) {
     }
     now = first;
   };
-  const choose = (mesh, camera, height, near, side) => {
+  const choose = (mesh, camera, height, near, side, lit) => {
     const { geometry: { userData: { spans }, drawRange }, material } = mesh;
     // 셰이더를 준비하는 첫 그림은 삼각형 하나만 그린다. 도형을 바꿔 든 메시는 구간이 없을 때도 있다. 달리며 색인을 다시 모으는 먼 땅은 모은 만큼(`spans.drawn`)을 그린다.
     if (!spans || drawRange.count !== (spans.drawn ?? Infinity)) return;
@@ -601,7 +623,7 @@ export function spanSender(renderer, within, region) {
     if (set) { set.refresh(stageFrame()); cut = !camera.userData.mirror && (side === 2 || side !== 1 && set.fades(material)); }
     staged.rule = set && ruleOf(set.kind);
     edge = mesh.userData.ringed && ringOn(camera) ? edgeOf(material, stageFrame()) : undefined;
-    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, narrowest(camera), staged, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind), Boolean(edge));
+    chooseSpans(spans, spans.laid ? upright.copyPosition(mesh.matrixWorld) : mesh.matrixWorld, camera, height, undefined, undefined, near, side, region, lit === undefined ? narrowest(camera) : shadowPixels, staged, mesh.userData.groundPart, ruleOf(mesh.userData.groundPart ? 'ground' : spans.kind), Boolean(edge), lit);
     for (const { starts, drawn } of lists) for (let i = 0; i < drawn; i++) starts[i] *= spans.indexBytes;
     now = lists[0];
   };
@@ -670,7 +692,7 @@ export function spanSender(renderer, within, region) {
     if (!owned.has(mesh)) owned.set(mesh, ['onBeforeRender', 'onAfterRender'].map(key => Object.hasOwn(mesh, key) ? mesh[key] : undefined));
     const [ready, done] = owned.get(mesh);
     mesh.onBeforeRender = (_, scene, camera) => { ready?.(_, scene, camera); settle(mesh, camera); choose(mesh, camera, target(), within, mesh.userData.coverSide); };
-    mesh.onBeforeShadow = (_, object, camera, shadowCamera) => { settle(mesh); choose(mesh, shadowCamera, target()); };
+    mesh.onBeforeShadow = (_, object, camera, shadowCamera, geometry, depth) => { settle(mesh); choose(mesh, shadowCamera, target(), undefined, undefined, depth?.side ?? THREE.DoubleSide); };
     mesh.onAfterRender = done ? () => { done(); after(); } : after;
     mesh.onAfterShadow = after;
   }

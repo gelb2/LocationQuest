@@ -10,6 +10,7 @@ import { clip, clipEach, clipRoom, clipShort, copied } from './clip.js';
 import { cutBuffers } from './cut-buffers.js';
 import { boxStep } from './cut-job.js';
 import { view } from './effect-view.js';
+import { worldBox } from './shadow-patch.js';
 import { locate } from './shown.js';
 import { battleWork, fieldNames, fields } from './work.js';
 
@@ -274,7 +275,7 @@ function makeCutSlot(bin) {
   shell.visible = false;
   shell.matrixAutoUpdate = false;
   shell.add(mesh);
-  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, end: ends.ruin.end.m, place: new Float32Array(16) };
+  const slot = { bin, mesh, shell, owner: null, carrier: null, busy: false, order: 0, resting: false, calm: 0, drawn: -1, end: ends.ruin.end.m, place: new Float32Array(16), laid: new Float64Array(6) };
   pickCut(slot);
   // 장면에서는 같은 자리에 둔다. 층이나 교량의 변환과 가시성만 가져온다.
   shell.updateMatrixWorld = function () {
@@ -319,7 +320,7 @@ export function restCuts(shadows) {
       const slot = items[i], { mesh, place } = slot;
       const seen = slot.busy && slot.shell.visible && mesh.visible;
       if (!seen) {
-        if (slot.resting) { slot.resting = false; shadows.stir(mesh, mesh.castShadow); }
+        if (slot.resting) { slot.resting = false; shadows.stir(mesh, mesh.castShadow, slot.laid); }
         slot.calm = 0;
         continue;
       }
@@ -327,13 +328,13 @@ export function restCuts(shadows) {
       let same = slot.drawn === count;
       for (let k = 0; same && k < 16; k++) same = Math.abs(place[k] - at[k]) < (k < 12 ? 1e-3 : stillWithin);
       if (same) {
-        if (!slot.resting && ++slot.calm > 12 && mesh.layers.isEnabled(castLayer)) { slot.resting = true; shadows.rest(mesh); }
+        if (!slot.resting && ++slot.calm > 12 && mesh.layers.isEnabled(castLayer)) { slot.resting = true; worldBox(slot.laid, mesh.geometry.boundingBox, at); shadows.rest(mesh); }
         continue;
       }
       slot.drawn = count;
       slot.calm = 0;
       place.set(at);
-      if (slot.resting) { slot.resting = false; shadows.stir(mesh, mesh.castShadow); }
+      if (slot.resting) { slot.resting = false; shadows.stir(mesh, mesh.castShadow, slot.laid); }
     }
   }
 }

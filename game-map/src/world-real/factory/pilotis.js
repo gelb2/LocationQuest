@@ -146,6 +146,10 @@ export function pilotisCars(group, cars = []) {
   const material = carMaterial('Pilotis cars');
   for (const kind of ['sedan', 'suv']) {
     const own = cars.filter(car => car[5] === kind);
-    if (own.length) group.add(standingCars('Pilotis cars', kind, material, own));
+    if (!own.length) continue;
+    const mesh = standingCars('Pilotis cars', kind, material, own);
+    // 건물 밑이라 해가 거의 들지 않는다. 그림자를 드리우지 않는다.
+    mesh.castShadow = false;
+    group.add(mesh);
   }
 }

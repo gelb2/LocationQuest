@@ -111,7 +111,7 @@ function packSquares(mesh, lots, count, kept) {
   packed.setIndex(new THREE.BufferAttribute(sorted, 1));
   packed.boundingSphere = packed.boundingBox.getBoundingSphere(new THREE.Sphere());
   packed.userData.spans = spans;
-  for (const flag of ['owners', 'kept']) if (geometry.userData[flag]) packed.userData[flag] = geometry.userData[flag];
+  for (const flag of ['owners', 'ownerBoxes', 'kept']) if (geometry.userData[flag]) packed.userData[flag] = geometry.userData[flag];
   const part = new THREE.Mesh(packed, mesh.material);
   return Object.assign(part, { squares });
 }
@@ -126,7 +126,7 @@ function* looseSquares(mesh, lots) {
     piece.setIndex(new THREE.BufferAttribute(indices, 1));
     boundsOf(at, indices, box);
     piece.boundingBox = box;
-    if (geometry.userData.owners) piece.userData.owners = geometry.userData.owners;
+    if (geometry.userData.owners) Object.assign(piece.userData, { owners: geometry.userData.owners, ownerBoxes: geometry.userData.ownerBoxes });
     if (geometry.userData.kept) piece.userData.kept = true;
     piece.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
     parts.push(new THREE.Mesh(piece, mesh.material));

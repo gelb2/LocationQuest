@@ -4,6 +4,9 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { pressed } from '../world-real/detail-range/crowds.js';
+import { crownBox, emptyBox } from './shadow-patch.js';
+
+const crown = new Float64Array(6);
 
 /** 궤도 네 개: 차체에서 본 자리 x, z 와 반폭, 반길이(m). */
 export const tracks = [[2.55, 4.15, 1.5, 4.1], [-2.55, 4.15, 1.5, 4.1], [5.05, -1.65, 1.6, 5.2], [-5.05, -1.65, 1.6, 5.2]];
@@ -34,6 +37,7 @@ export function streetKnock(frame, { cuts, memory, trees, fixtures, cars }) {
       const { offset: [ox, oz] } = tile, hit = (a, b) => wanted(a + ox, b + oz);
       cuts.take(tile.planting, 'fell', hit, [x - ox, z - oz, reach + 1], (row, color) => {
         trees.fell(row, color, tile.offset, x, z);
+        field.shade(crownBox(emptyBox(crown), row, tile.offset));
         memory.remember(tile, { x: row.x, z: row.z, tree: true });
         field.add('나무');
       });

@@ -11,7 +11,7 @@ import { castLayer, stillLayer } from './shared/unit-layers.js';
 
 // 게임 모듈을 바꿔 끼운 뒤에 읽는다.
 const { camera, drawn } = await import('./battle/scene.js'), { mostBones } = await import('./battle/unit-draw-pose.js');
-const made = await stockAll(), { crowd } = made, shadows = { owe() {}, lay() {} };
+const made = await stockAll(), { crowd } = made, shadows = { clear() {}, lay() {} };
 drawn.placed = () => crowd.arrange(camera, shadows);
 after(() => made.dispose());
 /** 해의 카메라를 정하고 그림자의 목록을 만든다. 그림자 지도의 가로는 2,048칸이다. */

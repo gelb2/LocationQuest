@@ -291,9 +291,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => gunCamera.dispose());
   const rehearsal = battleRehearsal({ renderer, world, field, units, shadows, casts, gunCamera, escort: escort?.draw, smoke, prepare, lifetime });
 
-  // 건물과 나무가 바뀌면 지도의 그림자를 다시 그린다. 한꺼번에 여럿이 무너져도 0.2초에 한 번이다.
   const clock = frameClock();
-  let held = false, shade = false, shaded = 0;
+  let held = false;
   // 켜 둔 조명이 하나라도 남으면 탐색 지도의 셰이더를 모두 새로 엮는다. 준비 그림은 모아 둔 조명을 그대로 쓰므로 조명이 아니라 묶음을 켜고 끈다.
   const enemyLights = new THREE.Group();
   scene.draw(enemyLights);
@@ -307,7 +306,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     camera.lookAt(late.camTarget);
     camera.updateMatrixWorld();
   }
-  field.shade = () => { shade = true; };
+  // 건물이나 나무가 사라진 자리의 상자를 받아 지도의 그림자에서 그 네모만 다시 그린다. 0.2초 동안 모아서 한다.
+  field.shade = shadows.clear; field.shaded = () => shadows.turns;
   /** 원본이 고친 값을 그릴 것에 옮긴다. */
   const picture = new THREE.Vector2();
   function show() {
@@ -378,7 +378,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     if (debug) cost.argos = performance.now() - hudAt;
     // 포구 화염의 빛은 원본의 값이 톤을 입히기 전의 빛에 더해져 길과 벽이 하얗게 탄다. 원본과 나란히 찍어 맞춘 비율이다.
     for (const light of flashes) light.intensity *= .22;
-    if (shade && now - shaded > 200) { shade = false; shaded = now; renderer.shadowMap.needsUpdate = true; }
+    if (shadows.due(now)) renderer.shadowMap.needsUpdate = true;
     const middle = performance.now();
     show();
     if (opened) { argos.follow(camera); lockOverlay.draw(contacts.draw()); breachHud.draw(); }

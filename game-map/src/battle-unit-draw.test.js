@@ -23,7 +23,7 @@ const camera = new T.PerspectiveCamera(44, 16 / 9, .5, 9500), sun = new T.Orthog
 camera.position.set(0, 420, .01); camera.lookAt(0, 0, 0);
 sun.position.set(300, 900, 200); sun.lookAt(0, 0, 0); sun.updateMatrixWorld();
 /** 그림자 사본이 하는 일의 대역. 사본을 새로 그려 달라고 한 수를 센다. */
-const shadows = { owes: 0, owe() { this.owes++; }, lay() {} };
+const shadows = { clear() {}, lay() {} };
 drawn.placed = () => crowd.arrange(camera, shadows);
 after(() => { effects(); made.dispose(); });
 
@@ -117,7 +117,7 @@ function compare(list, state) {
 }
 
 /** 해의 카메라를 정하고 그림자의 목록을 만든다. 그림자 지도의 가로는 2,048칸이다. */
-const sight = openShadowSight(), shadeWith = (from, redrawn) => { sight.take(camera, from, 2048); crowd.shade(sight, redrawn, shadows); };
+const sight = openShadowSight(), shadeWith = (from, redrawn, patch) => { sight.take(camera, from, 2048); crowd.shade(sight, redrawn, shadows, patch); };
 
 test('32기종의 모든 부품이 세 단계 모두 같은 자리에, 한 번씩 그려진다', () => {
   const list = takeAll();
@@ -361,16 +361,29 @@ test('묶은 잔해가 멈추면 그림자를 사본에 한 번만 얹고, 가�
   const wrecks = list.map(each => { wreck(each); assets.detachAndFlingTurret(each.unit, undefined, .85); return knockOut(each.unit, each.unit.root.position.y, .6, 8, 2.2); });
   // 그림자 사본에 남아 있는 것: 줄마다 얹을 때의 표 값.
   const copy = new Map(), poses = row => crowd.table.table.slice(row * width + 4, (row + 1) * width).join();
-  let owed = false, last = 0, now = 0, drawnEach = 0, laidOnce = 0, most = 0;
+  let gone = 0, now = 0, drawnEach = 0, laidOnce = 0, most = 0;
   const plain = { ...shadows };
-  Object.assign(shadows, { owe() { owed = true; }, lay(mesh) { mesh.geometry.laid = true; } });
+  // 상자를 받으면 다음 장에 해가 보는 네모 하나만 지우고 다시 그린다(battle/shadow-patch.js).
+  const asked = [], patch = new T.OrthographicCamera(), corner = new T.Vector3(), nook = new T.Frustum(), middle = ({ place: { bounds: b } }) => corner.set(b[0] + b[3], b[1] + b[4], b[2] + b[5]).multiplyScalar(.5);
+  const aim = box => {
+    const seen = new T.Box3();
+    for (let i = 0; i < 8; i++) seen.expandByPoint(corner.set(box[i & 1 ? 3 : 0], box[i & 2 ? 4 : 1], box[i & 4 ? 5 : 2]).applyMatrix4(sun.matrixWorldInverse));
+    Object.assign(patch, { left: seen.min.x, right: seen.max.x, bottom: seen.min.y, top: seen.max.y, near: sun.near, far: sun.far });
+    patch.matrixAutoUpdate = false; patch.matrix.copy(sun.matrixWorld); patch.matrixWorld.copy(sun.matrixWorld); patch.matrixWorldInverse.copy(sun.matrixWorldInverse);
+    patch.updateProjectionMatrix();
+    nook.setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(patch.projectionMatrix, patch.matrixWorldInverse));
+    return patch;
+  };
+  Object.assign(shadows, { clear(box) { gone++; asked.push(box.slice()); }, lay(mesh) { mesh.geometry.laid = true; } });
   for (let f = 0; f < 340; f++) {
     now += dt; stepWrecks(dt); dropDebris(dt);
     if (f === 150 && wrecks[0].root) wrecks[0].root.position.x += .5;
     begin();
-    const redrawn = owed && now - last >= 1;
-    if (redrawn) { owed = false; last = now; copy.clear(); }
-    shadeWith(sun, redrawn);
+    // 지도를 통째로 다시 그리는 장이 하나 섞인다.
+    const redrawn = f === 200, box = redrawn ? undefined : asked.shift();
+    if (redrawn) { asked.length = 0; copy.clear(); }
+    if (box) { aim(box); for (const each of list) if (nook.containsPoint(middle(rowOf(each.copy)))) copy.delete(rowOf(each.copy).row); }
+    shadeWith(sun, redrawn, box && patch);
     const moving = new Set();
     const { near, far, still, newly } = crowd.shades;
     for (const row of [...rowsOf(near), ...rowsOf(far)]) { moving.add(row); drawnEach++; }
@@ -383,13 +396,14 @@ test('묶은 잔해가 멈추면 그림자를 사본에 한 번만 얹고, 가�
       if (laid) assert.equal(copy.get(row), poses(row), '사본의 그림자는 지금의 자리와 같다');
     }
     // 가라앉는 동안에는 앞서 얹은 그림자가 남아 있지 않다.
-    for (let i = 0; i < wrecks.length; i++) if (wrecks[i].root === list[i].unit.root && wrecks[i].age > wrecks[i].holdDur) assert.ok(!copy.has(rowOf(list[i].copy).row));
+    if (!asked.length) for (let i = 0; i < wrecks.length; i++) if (wrecks[i].root === list[i].unit.root && wrecks[i].age > wrecks[i].holdDur) assert.ok(!copy.has(rowOf(list[i].copy).row));
     most = Math.max(most, unitDraw.resting);
   }
   assert.equal(most, list.length, '모든 잔해가 한 번은 쉰다');
   assert.ok(laidOnce <= list.length + 1, `새로 얹은 수 ${laidOnce}`);
   assert.ok(drawnEach < 340 * list.length * .6, `장마다 그린 수 ${drawnEach}`);
   assert.equal(copy.size, 0);
+  assert.ok(gone >= list.length, '빠진 잔해마다 제 상자를 지우게 한다');
   Object.assign(shadows, plain);
   unitDraw.rest = false;
   back(taken);

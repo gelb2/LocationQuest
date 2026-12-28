@@ -9,7 +9,7 @@ import { openShadowSight } from './battle/shadow-sight.js';
 // 게임 모듈을 바꿔 끼운 뒤에 읽는다.
 const { drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js');
 const made = await stockAll(), { crowd } = made, all = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec })));
-const camera = new T.PerspectiveCamera(44, 1440 / 663, .5, 9500), sun = new T.OrthographicCamera(-300, 300, 300, -300, 1, 4000), shadows = { owe() {}, lay() {} };
+const camera = new T.PerspectiveCamera(44, 1440 / 663, .5, 9500), sun = new T.OrthographicCamera(-300, 300, 300, -300, 1, 4000), shadows = { clear() {}, lay() {} };
 sun.position.set(300, 420, 200); sun.lookAt(0, 0, 0); sun.updateMatrixWorld();
 let now = 0;
 drawn.placed = () => crowd.arrange(camera, shadows, now += 1 / 60);

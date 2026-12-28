@@ -6,6 +6,7 @@ import { skeletons } from '../world-real/tree-model.js';
 import { castManyLayer } from '../shared/unit-layers.js';
 import { felledView, upload } from './felled-trees-view.js';
 import { scene } from './scene.js';
+import { worldBox } from './shadow-patch.js';
 import { away, treeRest } from './street-tipping.js';
 
 export function felledTrees(lifetime, tipping) {
@@ -14,7 +15,7 @@ export function felledTrees(lifetime, tipping) {
   const most = 480, felled = [];
   const treePool = new ReusePool(most, () => ({ tree: true, color: new THREE.Color(), dir: [0, 0], at: new Float32Array(16), kept: false, still: false, near: false, fade: 0, time: undefined }), old => {
     felled.shift();
-    if (old.still) lostStill = true;
+    if (old.still) lift(old);
     old.still = old.kept = false;
     tipping.drop(old);
   });
@@ -38,6 +39,10 @@ export function felledTrees(lifetime, tipping) {
   const view = felledView(lifetime, { most, room: woodRoom }), swinging = makeWoods(), settled = makeWoods();
   const counts = new Int32Array(settled.length), box = new THREE.Box3(), spot = new THREE.Vector3();
   let shadows, lostStill = false, time = 0;
+  // 키 1, 폭 1로 세운 나무 모형을 감싸는 상자(world-real/tree-patches.js 의 칸과 같은 여유다).
+  const whole = new THREE.Box3(new THREE.Vector3(-1.2, -.1, -1.2), new THREE.Vector3(1.2, 1.06, 1.2)), gone = new Float64Array(6);
+  /** 멈춰 있던 나무를 거둔다. 지도의 그림자에서도 그 자리를 지운다. */
+  function lift(tree) { lostStill = true; shadows?.clear(worldBox(gone, whole, tree.at)); }
   /** 조각이 받은 나무 모형을 끼운다. */
   function plant(kit) {
     if (settled[0][0].geometry !== empty) return;
@@ -92,7 +97,7 @@ export function felledTrees(lifetime, tipping) {
     let more = false;
     for (let i = felled.length - 1; i >= 0; i--) {
       const tree = felled[i], kept = counts[tree.kind]++ < woodRoom;
-      if (tree.kept && !kept && tree.still) { lostStill = true; tree.still = false; }
+      if (tree.kept && !kept && tree.still) { lift(tree); tree.still = false; }
       tree.kept = kept;
       if (!kept || tree.still) continue;
       turn.setFromAxisAngle(tip.set(tree.dir[1], 0, -tree.dir[0]), tree.angle).multiply(spin.setFromAxisAngle(up, tree.turn));
@@ -102,7 +107,6 @@ export function felledTrees(lifetime, tipping) {
     if (more || lostStill) {
       fill(settled, isStill);
       if (more) for (const pair of settled) for (const mesh of pair) if (mesh.count) shadows.rest(mesh);
-      if (lostStill) shadows?.owe();
       lostStill = false;
     }
     fill(swinging, isSwinging);
@@ -117,6 +121,7 @@ export function felledTrees(lifetime, tipping) {
     shade(value) { shadows = value; },
     reset() {
       treePool.clear();
+      shadows?.clear();
       felled.length = 0; treesMoved = true; lostStill = true; draw();
       view.reset();
     },

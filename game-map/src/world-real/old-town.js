@@ -110,7 +110,7 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
   const batches = [...districts.values()].flatMap(({ roof, far, paint }) => [[roof, tile, 'Tiled roofs'], [far, tile, farRoofs], [paint, painted, 'Timber halls']]);
   for (const [batch, material, name] of [...batches, [caps, mats.fortressCap ?? tile, 'Fortress wall'], [masonry, mats.fortress, 'Fortress wall']]) {
     yield;
-    const mesh = addBatch(group, batch, material, { cast: name !== farRoofs });
+    const mesh = addBatch(group, batch, material, { cast: true });
     // 한옥은 원 밖에서 먼 상자가 맡는다. 성벽에는 상자가 없어 안개가 다 덮을 때까지 성벽이 선다(stand-ring.js).
     if (mesh) { mesh.name = name; if (name !== 'Fortress wall') mesh.userData.ringed = true; }
   }

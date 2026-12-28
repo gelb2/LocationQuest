@@ -23,9 +23,10 @@ export function shellGeometry(arrays, box) {
   return geometry;
 }
 
-export function meshFromShell({ name, cast, receive, ringed, owners, spans, arrays, box }, material) {
+export function meshFromShell({ name, cast, receive, ringed, owners, ownerBoxes, spans, arrays, box }, material) {
   const geometry = shellGeometry(arrays, box);
   if (owners) geometry.userData.owners = owners;
+  if (ownerBoxes) geometry.userData.ownerBoxes = ownerBoxes;
   if (spans) geometry.userData.spans = spans;
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = name;

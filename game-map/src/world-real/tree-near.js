@@ -203,8 +203,8 @@ export function* modelSteps(group, { trees, cells }, far, { kit, crown, handOver
         far.unfade();
         near.fill(0); held.fill(0); fades.fill(0); slots.fill(0); times.fill(NaN);
         for (const cell of cells) cell.active = false;
-        // 전투에서는 먼 나무 그림이 가까운 나무 자리에도 그림자를 드리운다. 터치 기기는 모형의 그림자를 겹쳐 그리지 않는다.
-        if (touch) for (const pool of pools) for (const mesh of pool) mesh.castShadow = !inBattle;
+        // 전투에서는 먼 나무 그림이 가까운 나무 자리에도 그림자를 드리운다. 모형의 그림자를 겹쳐 그리지 않는다.
+        for (const pool of pools) for (const mesh of pool) mesh.castShadow = !inBattle;
       }
       close = sees; again = fading = false;
       at.copy(eye); back.set(view[8], view[9], view[10]);
