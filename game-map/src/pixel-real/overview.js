@@ -4,6 +4,7 @@ import { mapBuffers } from '../mapped/buffer-pool.js';
 import { fetchChecked, fetchLayer, readJson } from '../mapped/load-scene.js';
 import { tier } from '../world-real/picture-size.js';
 import { squares } from './city-world.js';
+import { traceStreets } from './preview-streets.js';
 import { rise } from './projection.js';
 
 function json(bytes) {
@@ -59,7 +60,7 @@ export function overview(land, changed, picture = terrain, roads = avenues) {
   join();
   return {
     join,
-    paint(ctx, { left, top, metres, level }, dusk) {
+    paint(ctx, { left, top, metres, level }, dusk, streets) {
       const { width, height } = ctx.canvas, x = left * metres, z = top * metres + level * rise;
       const box = [x, z, x + width * metres, z + height * metres], pad = grid.size;
       ctx.save();
@@ -85,14 +86,33 @@ export function overview(land, changed, picture = terrain, roads = avenues) {
         ctx.fillRect(0, 0, width, height);
       }
       // 경계에 걸친 선은 첫 꼭짓점이 이웃 조각에 있을 수 있다.
+      const nearby = squares(land.frame, [x - pad, z - pad, box[2] + pad, box[3] + pad]);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      if (streets?.size) {
+        ctx.beginPath();
+        for (const id of nearby) {
+          const lines = streets.get(id);
+          if (!lines) continue;
+          const [mx, mz] = land.frame.middle(id);
+          traceStreets(ctx, lines, x - mx, z - mz, metres);
+        }
+        ctx.lineWidth = Math.max(1, 2 / metres);
+        ctx.strokeStyle = dusk ? '#967e6b' : '#615c51';
+        ctx.stroke();
+      }
       ctx.beginPath();
-      for (const id of squares(land.frame, [x - pad, z - pad, box[2] + pad, box[3] + pad])) {
+      for (const id of nearby) {
         for (const { roads } of layers.values()) for (const line of roads?.get(id) ?? []) {
           ctx.moveTo((grid.west - east + line[0] - x) / metres, (north - grid.north + line[1] - z) / metres);
           for (let i = 2; i < line.length; i += 2) ctx.lineTo((grid.west - east + line[i] - x) / metres, (north - grid.north + line[i + 1] - z) / metres);
         }
       }
-      ctx.lineWidth = Math.max(1, 4 / metres);
+      const roadWidth = Math.max(1.5, 4 / metres);
+      ctx.lineWidth = roadWidth + 2;
+      ctx.strokeStyle = dusk ? '#292638' : '#554e47';
+      ctx.stroke();
+      ctx.lineWidth = roadWidth;
       ctx.strokeStyle = dusk ? '#a58a73' : '#dbcdb3';
       ctx.stroke();
       ctx.restore();

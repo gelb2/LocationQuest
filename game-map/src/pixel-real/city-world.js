@@ -40,8 +40,10 @@ function cityData(index, id, layers, { seoul, records, entries, landmarks }) {
 
 /** 조각 하나를 그릴 수 있게 만드는 일을 나눠 한다. `landmarks`(landmarks.js)를 주면 3D와 같은 모형의 명소와, 다리와 터널 앞에서 오르내리는 땅을 함께 놓는다.
  * `parts(건물들)` 은 전용 모형을 받는 약속이다. 내놓은 약속은 부른 쪽이 기다렸다가 결과를 돌려준다. */
-export function* cityTileSteps(index, frame, id, layers, { seoul = false, records = {}, entries, landmarks, parts } = {}) {
-  const data = cityData(index, id, layers, { seoul, records, entries, landmarks }), shift = frame.middle(id), [dx, dz] = shift, land = landmarks ? yield* landmarks.ground(data, seoul) : undefined;
+export function* cityTileSteps(index, frame, id, layers, { seoul = false, records = {}, entries, landmarks, parts, streets } = {}) {
+  const data = cityData(index, id, layers, { seoul, records, entries, landmarks });
+  streets?.(id, data.mobility.roads);
+  const shift = frame.middle(id), [dx, dz] = shift, land = landmarks ? yield* landmarks.ground(data, seoul) : undefined;
   const river = (x, z) => frame.level(x + dx, z + dz) ?? data.elevation.waterY, han = seoul ? x => hanWaterY(frame.easting(x + dx)) : river;
   // 이웃 조각의 것이 이 조각으로 넘어온 자리. 모양은 주인 조각의 것만 그린다.
   const links = Object.values(data.edge ?? {}).flat().filter(item => item.ring && item.point).map(item => {
