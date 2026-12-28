@@ -42,7 +42,10 @@ test('멀어질수록 가벼운 모형으로, 79화소 아래에서는 그림판
   const near = rest(11), mid = rest(30), far = rest(70), card = rest(130);
   assert.deepEqual(draw.stages.map(({ level }) => level), [3, 3, 3, 3]);
   assert.equal(near.names['body 0'], 4); assert.equal(mid.names['body 1'], 4); assert.equal(far.names['body 2'], 4);
-  assert.ok(near.names.shoes === 4 * tanks[0].shoes.length && !mid.names.shoes, '궤도판은 가까운 기체만 그린다');
+  assert.ok(near.names.shoes && !mid.names.shoes, '궤도판은 가까운 기체만 그린다');
+  // 흙받이에 잠기는 윗줄의 판은 보내지 않는다. 고리의 셋에 하나쯤이다.
+  const plates = near.names.shoes / 4 / tanks[0].shoes.length;
+  assert.ok(plates > .6 && plates < .72, String(plates));
   assert.ok(mid.triangles < near.triangles * .5 && far.triangles < mid.triangles * .75, [near, mid, far].map(({ triangles }) => triangles).join(' → '));
   for (const { calls } of [near, mid, far]) assert.ok(calls <= 15, calls + '콜');
   // 차체, 포탑, 부포가 저마다 한 장이고 모두 유닛의 그림판 하나에 든다. 남는 것은 빛 하나다.
