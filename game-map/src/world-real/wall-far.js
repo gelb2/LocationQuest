@@ -250,7 +250,7 @@ const skinPaint = lod => `
 `;
 
 /** 멀어진 단계의 글을 셰이더에 넣는다. `place` 는 꼭짓점의 값, `head` 는 꼭짓점의 선언, `glass` 는 하늘이 비치는 면의 글, `polish` 는 그 면의 거칠기다. */
-function write(shader, { head = '', place = '', declared, paint, glass = '', polish = '.08', bump = .96, uniforms }) {
+export function write(shader, { head = '', place = '', declared, paint, glass = '', polish = '.08', bump = .96, uniforms }) {
   Object.assign(shader.uniforms, uniforms, { stageEdges });
   shader.vertexShader = vertexHead + head + '\n' + shader.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n' + skyVertex(shader.envMapMaxLod ?? 8, glass, polish) + place);
   shader.fragmentShader = fragment(declared, paint, glass, bump);
