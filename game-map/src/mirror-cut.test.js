@@ -57,14 +57,14 @@ test('거울 카메라에 조건표의 줄과 수면과 끝을 적고, 작은 �
 
 test('거울에서는 수면 위로 솟지 않은 칸과 끝 밖의 칸을 빼고, 나머지는 0m부터 버리는 명령이 없는 임포스터로 한 번에 보낸다', () => {
   const { camera, eye } = seen(), material = wall('wall'), mesh = cells([at(12, 0, 30), at(60, -3, waterY + .2), at(60, -3, waterY + .4), at(401, 0, 30), at(421, 0, 130)], material), send = sending(mesh), far = stagesOf(material).pick(2, 0, false).uuid;
-  openStages(camera, height, 1, battle);
+  openStages(camera, height, battle);
   assert.deepEqual(send(eye), [[far, 0, 30], [far, 60, 60]]);
   assert.deepEqual(send(camera).reduce((sum, [, , count]) => sum + count, 0), 150, '본 화면은 그대로 모두 보낸다');
 });
 
 test('전용 모형은 100m 넘게 솟은 칸만 끝 밖에서도 비춘다', () => {
   const { camera, eye } = seen(), material = wall('landmark'), send = sending(cells([at(700, 0, 99), at(700, 20, 121), at(900, 0, 249)], material));
-  openStages(camera, height, 1, battle);
+  openStages(camera, height, battle);
   assert.deepEqual(send(eye).map(([, start, count]) => [start, count]), [[30, 60]]);
   for (const [tall, wide, z, shown] of [[249, 40, 900, 1], [60, 200, 900, 0], [60, 40, 200, 1]]) {
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(wide, tall, wide), material);

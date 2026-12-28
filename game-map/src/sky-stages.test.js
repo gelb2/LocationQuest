@@ -32,7 +32,7 @@ function eyeAt(metres, up = .3) {
   const camera = new THREE.PerspectiveCamera(44, 1920 / height, .8, 9500);
   camera.position.set(metres * .8, -metres * up, metres * .5);
   camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
-  openStages(camera, height, 1, {});
+  openStages(camera, height, {});
   return camera;
 }
 const seen = (group, camera) => {

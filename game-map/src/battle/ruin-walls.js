@@ -80,8 +80,8 @@ function include(slot, index, at, simple) {
 
 /** 장면에는 화면용 메쉬 하나와 깊이용 메쉬 하나를 건다. 같은 위치 버퍼를 읽되 색인과 그릴 범위는 서로 덮지 않는다. */
 export function ruinWalls(front, shadow, inReach, boundsOf) {
-  // 묶음은 재질마다 아홉이다: 단계 셋(자세함, LOD, 임포스터)마다 머무는 것, 나가는 것, 들어오는 것. `stage` 를 보고 spanSender 가 그 단계의 재질로 보낸다.
-  const styles = front.material.map((material, materialIndex) => ({ material, staged: Boolean(stagesOf(material)), parts: [], groups: Array.from({ length: 9 }, (_, stage) => ({ materialIndex, stage, start: 0, count: 3 })) }));
+  // 묶음은 재질마다 셋이다: 자세함, LOD, 임포스터. `stage` 를 보고 spanSender 가 그 단계의 재질로 보낸다.
+  const styles = front.material.map((material, materialIndex) => ({ material, staged: Boolean(stagesOf(material)), parts: [], groups: Array.from({ length: 3 }, (_, stage) => ({ materialIndex, stage, start: 0, count: 3 })) }));
   const stages = { count: slots };
   const byMaterial = new Map(styles.map(style => [style.material, style]));
   const local = new Float32Array(wallIndices * 3);
@@ -136,19 +136,9 @@ export function ruinWalls(front, shadow, inReach, boundsOf) {
     dirty = false;
     let at = 0;
     shape.groups.length = 0;
-    // 넘어가는 칸은 두 번 담는다. 자리가 모자라면 새 단계만 담는다.
-    let spare = shape.index.array.length;
-    for (const { parts } of styles) for (const slot of parts) if (slot.shown) spare -= slot.geometry.drawRange.count;
     for (const { groups, parts } of styles) for (const group of groups) {
-      const level = group.stage % 3, way = (group.stage / 3) | 0;
       group.start = at;
-      for (const slot of parts) {
-        if (!slot.shown) continue;
-        const fades = slot.at >= 16 && (way < 2 ? slot.at & 3 : slot.at >> 2 & 3) === level;
-        if (!(slot.at < 16 ? !way && slot.at === level : way && fades)) continue;
-        if (way === 1 && (spare -= slot.geometry.drawRange.count) < 0) continue;
-        at = include(slot, shape.index.array, at, level > 0);
-      }
+      for (const slot of parts) if (slot.shown && slot.at === group.stage) at = include(slot, shape.index.array, at, group.stage > 0);
       group.count = at - group.start;
       if (group.count) shape.groups.push(group);
     }

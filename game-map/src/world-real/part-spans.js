@@ -460,7 +460,7 @@ const ended = new Set(['bridge', 'rail', 'fence']);
 /** 원에서 먼 상자에 넘겨주는 종류. 그림자는 원으로 자르지 않으므로 본 카메라에서 끝까지만 드리운다. 위에서 볼 때는 원이 없어 그대로 둔다. */
 const handed = new Set(['wall', 'roof']);
 /** 원에 걸친 구간의 목록 번호. */
-const rim = 9;
+const rim = 3;
 const planes = new Float64Array(24), facingMost = new Float64Array(ways), square = new Float64Array(4), around = new THREE.Matrix4();
 /** 화면에서 이보다 좁은 것은 빼고 보낸다(화소). 닫힌 껍질의 좁은 꺾임 면은 남긴다(`sealedOf`). */
 export const spanPixels = drawRules().reach.narrow;
@@ -489,11 +489,11 @@ function sunlitWays(sun, lit, open) {
  * `within` 은 세계 좌표의 네모가 그리는 끝 안에 걸치는지 답한다. 끝 밖의 꼭짓점은 셰이더가 버리므로 빼도 그림이 같다.
  * 그 끝 밖을 그리는 먼 땅은 `spans.beyond` 를 켠다.
  * `side` 가 1 이면 `region` 에 걸친 구간을 빼고, 2 면 걸친 구간만 담는다(cover-split.js).
- * `staged` 는 { rule, lists } 다. 조건표의 한 줄 `rule` 로 구간마다 단계를 정해 `lists` 의 `단계 + 3 × (머무름 0, 나감 1, 들어옴 2)` 번째에 담는다.
+ * `staged` 는 { rule, lists } 다. 조건표의 한 줄 `rule` 로 구간마다 단계를 정해 `lists` 의 그 단계 번째에 담는다.
  * `rule` 이 없으면 모두 0번에 담는다.
  * `part` 는 땅의 메시가 맡은 칸이다: `wet` 이 참이면 물 칸, 거짓이면 마른 칸(wet-cells.js), `far` 가 참이면 통째로 LOD 경계보다 먼 칸, 거짓이면 나머지다. 직교 카메라에는 먼 칸이 없다.
  * `line` 은 이 메시의 조건표 한 줄이다. 땅의 LOD 경계를 여기서 읽고, `spans.beyond` 를 켠 것과 `ended` 의 종류는 눈에서 이 줄의 끝까지만 그린다. 그림자도 본 카메라의 눈에서 잰 같은 끝까지만 드리운다. 안개는 보는 곳에서 재므로 눈이 떨어져 선 만큼 끝이 어긋나는 먼 땅과 먼 강은 `spans.room` 의 몫만큼 더 그린다.
- * `ring` 이 참이면 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 구간을 빼고, 원에 걸친 구간은 `lists` 의 9번에 담는다.
+ * `ring` 이 참이면 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 구간을 빼고, 원에 걸친 구간은 `lists` 의 3번에 담는다.
  * 그림자 지도의 네모 하나만 다시 그릴 때는(battle/shadow-patch.js) 카메라가 `userData.patch` 에 그 네 변을 적는다. 단계와 방향은 지도 전체의 카메라로 고르고 시야만 네모로 좁힌다.
  * `lit` 은 해의 그림자를 그릴 때만 준다: 그림자 지도에 그리는 면(three.js 의 `FrontSide`·`BackSide`·`DoubleSide`)이다. */
 export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, within, side = 0, region, pixels = spanPixels, staged, part, line, ring = false, lit) {
@@ -552,7 +552,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
     const count = sizes[i * steps + level];
     if (!count) continue;
     const at = where ? rim : staged?.rule ? stageAt(spans, staged.rule, i, away, camera, scale, Math.max(boxes[b + 3] - boxes[b], boxes[b + 4] - boxes[b + 1], boxes[b + 5] - boxes[b + 2])) : 0;
-    const list = at < 16 ? lists[at] : lists[(at & 3) + 3], other = at < 16 ? undefined : lists[(at >> 2 & 3) + 6];
+    const list = lists[at];
     if (turns && count >= few * 3 && (flat ? sunlit !== everyWay : away >= turnFrom && (ey - turns.low[i]) * roofSpan * scale < away * away)) {
       let faced = sunlit;
       if (!flat) {
@@ -565,12 +565,10 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
         const some = turns.sizes[at];
         if (!some || !(faced >> w & 1)) continue;
         put(list, turns.start[at], some);
-        if (other) put(other, turns.start[at], some);
       }
       continue;
     }
     put(list, start[i], count);
-    if (other) put(other, start[i], count);
   }
   spans.total = 0;
   for (const { total } of lists) spans.total += total;
@@ -635,23 +633,19 @@ export function spanSender(renderer, within, region) {
     if (group?.stage) {
       const stages = stagesOf(material);
       stages.refresh(stageFrame());
-      material = stages.pick(group.stage % 3, (group.stage / 3) | 0, true);
+      material = stages.pick(group.stage, true);
     }
-    // 칸으로 나누지 않은 모형은 통째로 한 단계다. 넘어가는 동안에만 두 번 보낸다.
+    // 칸으로 나누지 않은 모형은 통째로 한 단계다.
     if (alone < 0) { send(camera, scene, geometry, edge, object, group); return; }
-    if (alone) {
-      send(camera, scene, geometry, alone < 16 ? set.pick(alone, 0, cut) : set.pick(alone & 3, 1), object, group);
-      if (alone >= 16) send(camera, scene, geometry, set.pick(alone >> 2 & 3, 2), object, group);
-      return;
-    }
+    if (alone) { send(camera, scene, geometry, set.pick(alone, cut), object, group); return; }
     const empty = now && !now.drawn || geometry.drawRange.count === 0 || object.isInstancedMesh && object.count === 0;
     if (!empty || !ready(material)) send(camera, scene, geometry, material, object, group);
     if (!set && !edge) return;
-    // 가까운 단계는 위에서 메시의 재질로 보냈다. 나머지 단계와, 넘어가는 칸의 두 모습, 원에 걸친 칸을 보낸다.
+    // 가까운 단계는 위에서 메시의 재질로 보냈다. 나머지 단계와 원에 걸친 칸을 보낸다.
     const first = now, stages = set, last = edge;
     for (let at = 1; at < lists.length; at++) if (lists[at].drawn) {
       now = lists[at];
-      send(camera, scene, geometry, at === rim ? last : stages.pick(at % 3, (at / 3) | 0, cut), object, group);
+      send(camera, scene, geometry, at === rim ? last : stages.pick(at, cut), object, group);
     }
     now = first;
   };
@@ -740,7 +734,7 @@ export function spanSender(renderer, within, region) {
   return {
     hang,
     /** 한 장의 시작에 부른다. 화면을 그릴 카메라와 전투인지, 터치 기기인지를 받아 단계를 고를 준비를 한다. 전투가 멈춰 있어도 넘어가던 칸이 마치도록 실제 시각을 쓴다. 상자와 차, 간판도 같은 그림의 화소로 단계를 고른다. */
-    stand(camera, options) { const high = target(); measurePixels(high); openStages(camera, high, performance.now() / 1000, options); },
+    stand(camera, options) { const high = target(); measurePixels(high); openStages(camera, high, options); },
     /** `far` 는 그리는 끝 밖에서도 보이는 것(먼 땅, 먼 명소)이다. */
     attach(root, far = false) {
       root.traverse(mesh => {

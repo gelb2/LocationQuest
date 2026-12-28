@@ -23,7 +23,7 @@ function eye(from, to, above = false) {
   camera.lookAt(...to);
   camera.updateMatrixWorld();
   Object.assign(camera.userData, { mapAerial: above, mapHeight: above ? from[1] : 0 });
-  openStages(camera, height, 1, {});
+  openStages(camera, height, {});
   return camera;
 }
 const frustumOf = camera => new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -153,7 +153,7 @@ test('건물 뒤의 길은 앞의 띠만 빼고, 비치는 띠는 남긴다', ()
   assert.equal(shut.true, open.true);
   // 건카메라처럼 다른 눈으로 그리는 그림에서는 빼지 않는다.
   const other = eye([-60, 40, 0], [40, 2, 0]);
-  openStages(camera, height, 1, {});
+  openStages(camera, height, {});
   assert.ok(sent(scene, other).some(({ userData }) => !userData.behind));
   drawBuildingCover(camera, new Float64Array(0), 0);
   line.dispose();

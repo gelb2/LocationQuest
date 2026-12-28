@@ -85,8 +85,8 @@ function depthOf(table) {
   return material;
 }
 
-// 재질 하나의 목록 열 개: 가까움, 머무는 LOD 와 임포스터, 나가는 셋, 들어오는 셋, 원에 걸친 것.
-const cells = 10, rim = 9;
+// 재질 하나의 목록 넷: 가까움, LOD, 임포스터, 원에 걸친 것.
+const cells = 4, rim = 3;
 /** 이번 장에 그릴 조각이 있는 재질만 원본의 지금 값을 다시 읽는다. */
 function refresh(paint, frame) {
   const { source, twin, set, sheaves } = paint;
@@ -95,21 +95,18 @@ function refresh(paint, frame) {
   if (!set) return;
   set.refresh(frame);
   const fades = set.fades(twin);
-  sheaves[1].material = set.pick(1, 0, fades);
-  sheaves[2].material = set.pick(2, 0, fades);
+  sheaves[1].material = set.pick(1, fades);
+  sheaves[2].material = set.pick(2, fades);
 }
 /** 로딩에서 재질 하나의 셰이더를 모두 엮도록, 플레이에서 쓸 재질을 하나씩 준다. */
 function* everyPaint({ twin, set }, ringed) {
   yield twin;
-  if (set) {
-    for (const cut of [false, true]) for (const level of [1, 2]) yield set.pick(level, 0, cut);
-    for (const way of [1, 2]) for (const level of [0, 1, 2]) yield set.pick(level, way);
-  }
+  if (set) for (const cut of [false, true]) for (const level of [1, 2]) yield set.pick(level, cut);
   if (ringed) yield edgeOf(twin);
 }
 
 const ball = new T.Sphere(), size = new T.Vector2();
-/** 칸 하나를 담을 목록의 번호. 넘어가는 중이면 16 이상이고, 원 밖이면 -1 이다. 낱개로 그리는 조각(part-spans.js)과 같은 차례로 고른다. */
+/** 칸 하나를 담을 목록의 번호. 원 밖이면 -1 이다. 낱개로 그리는 조각(part-spans.js)과 같은 차례로 고른다. */
 function cellOf({ mesh, mesh: { geometry } }, set, camera, scale) {
   if (geometry.drawRange.count <= 3 || !camera.isPerspectiveCamera) return 0;
   const { center: { x, y, z }, radius } = ball.copy(geometry.boundingSphere).applyMatrix4(mesh.matrixWorld);
@@ -151,15 +148,14 @@ function shellOf(bank, material, name) {
   return mesh;
 }
 
-/** 화면에 그리는 묶음. 칸을 두 번 훑어 목록마다 수를 센 뒤 자리를 채운다. 넘어가는 칸은 두 목록에 든다. */
+/** 화면에 그리는 묶음. 칸을 두 번 훑어 목록마다 수를 센 뒤 자리를 채운다. */
 function pictureOf(bank, name, paints, table) {
-  const most = bank.slots.length, starts = new Int32Array(most * 2), counts = new Int32Array(most * 2), chosen = new Array(most).fill(null), mesh = shellOf(bank, paints[0].twin, name);
+  const most = bank.slots.length, starts = new Int32Array(most), counts = new Int32Array(most), chosen = new Array(most).fill(null), mesh = shellOf(bank, paints[0].twin, name);
   let count = 0;
   for (const paint of paints) {
-    const { twin, set } = paint;
+    const { twin } = paint;
     paint.mesh = mesh;
     paint.sheaves = Array.from({ length: cells }, () => sheafOf(twin, starts, counts));
-    if (set) for (const level of [0, 1, 2]) { paint.sheaves[3 + level].material = set.pick(level, 1); paint.sheaves[6 + level].material = set.pick(level, 2); }
   }
   const sheaves = mesh.sheaves = paints.flatMap(paint => paint.sheaves), mine = slot => slot.paint?.mesh === mesh;
   mesh.receiveShadow = true;
@@ -177,15 +173,13 @@ function pictureOf(bank, name, paints, table) {
       const cell = slot.cell = cellOf(slot, set, camera, scale);
       if (cell < 0) continue;
       if (cell === rim) own[rim].material = edgeOf(paint.twin, frame);
-      own[cell < 16 ? cell : (cell & 3) + 3].drawn++;
-      if (cell >= 16) own[(cell >> 2 & 3) + 6].drawn++;
+      own[cell].drawn++;
     }
     for (let i = 0, at = 0; i < sheaves.length; i++) { const sheaf = sheaves[i]; sheaf.from = sheaf.next = at; at += sheaf.drawn; }
     for (let i = 0; i < count; i++) {
       const slot = chosen[i], { cell, paint: { sheaves: own } } = slot;
       if (cell < 0) continue;
-      put(own[cell < 16 ? cell : (cell & 3) + 3], slot);
-      if (cell >= 16) put(own[(cell >> 2 & 3) + 6], slot);
+      put(own[cell], slot);
     }
   };
   return mesh;

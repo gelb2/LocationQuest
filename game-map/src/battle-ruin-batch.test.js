@@ -8,7 +8,7 @@ import { BoxGeometry, Frustum, Matrix4, MeshStandardMaterial, Object3D, Orthogra
 import { battle, seedRandom } from '../../verification/cut-alloc/fixture.mjs';
 import { makeBatches } from './battle/batch.js';
 import { unitLayer } from './shared/unit-layers.js';
-import { drawRules, fadeSeconds } from './shared/draw-rules.js';
+import { drawRules } from './shared/draw-rules.js';
 import { skinOf } from './world-real/factory/exterior.js';
 import { openStages } from './world-real/stage-pick.js';
 
@@ -32,10 +32,9 @@ const area = (x, y, z, tx = 0, ty = 1, tz = 0) => {
 };
 // 100m에서 LOD, 142m에서 임포스터로 바뀌는 화면이다.
 const rules = { battle: true, touch: true }, { px } = drawRules(rules).ruin.edges[0];
-let clock = 0;
 /** 그 카메라의 한 장을 연다. `gap` 이 1이면 앞 장에 이어지고, 2면 한 장을 건너뛰어 단계를 새로 고른다. */
-function look({ camera }, gap = 2, seconds = 1) {
-  for (let i = 0; i < gap; i++) openStages(camera, px * 200 / camera.projectionMatrix.elements[5], clock += seconds, rules);
+function look({ camera }, gap = 2) {
+  for (let i = 0; i < gap; i++) openStages(camera, px * 200 / camera.projectionMatrix.elements[5], rules);
 }
 const normal = { facade: { preset: 'stucco-ivory', color: '#d5cec0', finish: 'stucco', window: 'pair' } };
 const house = (i, x, z, settings = normal) => ({
@@ -254,12 +253,10 @@ for (const [i, digest] of [
   assert.equal(g.drawRange.count, 198);
   assert.ok(visible(wall, view(80)));
   assert.equal(g.drawRange.count, 264);
-  // 이어지는 장에서 자리를 넘으면 다음 0.25초에 두 단계를 함께 그린다.
-  const next = seconds => { look(view(122), 1, seconds); assert.ok(seen(wall, view(122))); return [g.drawRange.count, ...g.groups.map(({ stage }) => stage)]; };
-  clock = Math.ceil(clock / fadeSeconds) * fadeSeconds + .01;
-  assert.deepEqual(next(0), [264, 0]);
-  assert.deepEqual(next(fadeSeconds), [264 + 198, 3, 7]);
-  assert.deepEqual(next(fadeSeconds), [198, 1]);
+  // 이어지는 장에서 자리를 넘으면 그 장에 바로 바뀌고 한 번만 담는다.
+  look(view(122), 1);
+  assert.ok(seen(wall, view(122)));
+  assert.deepEqual([g.drawRange.count, ...g.groups.map(({ stage }) => stage)], [198, 1]);
   assert.deepEqual(top(), tops);
 });
 
