@@ -40,7 +40,8 @@ The [flight calculation](../game-map/src/ads/flight.js) treats the craft as a si
 - **Crossing line:** The carrier enters from beyond one side of the screen, crosses in front of the camera, and leaves on the other side. For a second pass it turns around on the far side of the camera and crosses again in the same direction. While it returns, the next line moves to the current camera view every 0.5 seconds.
 - **Distance and size:** The game supports landscape only, so the values make each ad fill more than 1.5% of the screen at 1190×710, 755×297, and 746×420 (vertical field of view 47°). The table below lists the shares seen head-on. Banners towed by real planes go up to 130×65ft (39.6×19.8m) ([Van Wagner Aerial](https://vanwagneraerial.com/blog/sponsor-summer-fun-with-beach-banner-towing)). The creative is 3:1, so the banner is 130ft wide and 13.2m high.
 - **Choosing the line:** Compare 1, 0.8, 1.2, and 1.4 times the set distance in both directions, one per frame. Use the first line on which the height that clears the roofs is still on the screen. If there is none, use the line with the lowest viewing angle.
-- **Height:** At least 25m above roofs (35m for the agricultural plane, 30m for the airship) and 60m above the ground (65m for the agricultural plane). The calculation runs the coming path in advance and climbs before reaching a tall building. It also clears the roofs that the banner has yet to pass. It remembers building heights in 24m cells. Within the remaining room, the carrier flies halfway between the middle and the top of the screen.
+- **Altitude.** Use 80% of the previous height above terrain or water. The minimum in open terrain drops from 60 to 48 m for the transport, 65 to 52 m for the crop duster, and 60 to 48 m for the airship. The 2D map, 3D map, and game mode share the [flight calculation](../game-map/src/ads/flight.js).
+- **Clearance.** Keep 5 m between obstacles and the lowest part of the carrier, tow line, or banner. The carrier climbs when the 80% altitude gives too little clearance. If no visible path clears the obstacles, it waits for the next pass. A roof that loads into the carrier or banner’s path withdraws the current flight.
 - **Banner:** When buildings hide it completely, the cloth and the line are not sent to the picture; the reflection in the water keeps them. Weight and drag make the line sag. The banner hangs 12m below the transport plane and 20m below the slower agricultural plane. [Flutter of Ad Cloths](#flutter-of-ad-cloths) describes how it bends and ripples.
 
 | Screen | Banner 39.6×13.2m at 110m | Previous banner 27.4×9.1m at 130m | Airship 39×15m at 120m |
@@ -49,7 +50,7 @@ The [flight calculation](../game-map/src/ads/flight.js) treats the craft as a si
 | 755×297 | 2.2% | 0.8% | 2.1% |
 | 746×420 | 3.2% | 1.1% | 3.0% |
 
-The battle camera looks down 20.6° with a vertical field of view of 44°, so the top edge of the screen is 1.4° above the horizon. Sky ads fly at least 60m above the ground and stay out of that view. Their impressions count in free exploration.
+The battle camera looks down 20.6° with a vertical field of view of 44°. At this angle, the top edge is 1.4° above the horizon, so carriers clearing obstacles stay above the frame. Lower the camera angle or move farther back to check for visible aerial ads.
 
 ## Flutter of Ad Cloths
 

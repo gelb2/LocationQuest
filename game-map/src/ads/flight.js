@@ -20,6 +20,25 @@ export const tow = Object.freeze({ line: 76, weight: 84, drag: .02, area: 523 })
 /** 줄이 처지는 기울기: 무게와 공기 저항의 비. 느린 비행기일수록 더 처진다. */
 export const sagOf = ({ speed }) => tow.weight * gravity / (.5 * 1.225 * speed * speed * tow.area * tow.drag);
 
+const adHeightRatio = .8;
+const adGap = 5;
+
+export function adFlightAltitude(surfaceY, previousY, minimumY = surfaceY) {
+  return Math.max(minimumY, surfaceY + (previousY - surfaceY) * adHeightRatio);
+}
+
+export function adFlightFloor(spec, surfaceY, roofY, clearance) {
+  const previousY = Math.max(surfaceY + spec.least, roofY + spec.clear);
+  return adFlightAltitude(surfaceY, previousY, Math.max(surfaceY, roofY) + clearance);
+}
+
+export function adFlightClearance(spec, { below, halfWidth }, bannerHeight = 0) {
+  const bank = spec.level ? 0 : spec.bank;
+  const body = below + halfWidth * Math.sin(bank);
+  const banner = bannerHeight ? tow.line * sagOf(spec) + bannerHeight / 2 : 0;
+  return Math.max(body, banner) + adGap;
+}
+
 /** 기울기 `bank`로 돌 때의 반지름. */
 export const turnRadius = ({ speed, bank }) => speed * speed / (gravity * Math.tan(bank));
 
@@ -72,7 +91,7 @@ const ghost = { x: 0, z: 0, yaw: 0, bank: 0, phase: 'run', run: 0, line: null },
  * 지붕과 땅을 피하는 데 지금 필요한 높이. 앞으로 날 길을 미리 세어, 높은 건물까지 남은 시간에 오를 수 있는 만큼을 뺀다.
  * 지나온 길 위에는 현수막이 아직 있으므로 `trailing`m 뒤까지는 다 넘는 높이를 지킨다. `floor(x, z)`: 그 자리에서 지켜야 할 높이.
  */
-export function neededHeight(flight, floor, trailing) {
+export function neededHeight(flight, floor, trailing, leading = 0) {
   const { spec } = flight, rate = spec.climb * .6;
   let need = -Infinity;
   const look = (x, z, yaw, spare, wide = beside) => { const ox = Math.cos(yaw) * wide, oz = -Math.sin(yaw) * wide; for (let k = -1; k <= 1; k += .5) need = Math.max(need, floor(x + ox * k, z + oz * k) - spare); };
@@ -81,10 +100,35 @@ export function neededHeight(flight, floor, trailing) {
   for (let t = spec.look; t <= spec.ahead; t += spec.look) {
     steer(ghost, spec, spec.look);
     // 기수를 드는 데 걸리는 시간을 뺀다.
-    look(ghost.x, ghost.z, ghost.yaw, Math.max(0, t - 5) * rate, beside + t / spec.ahead * widen);
+    look(ghost.x, ghost.z, ghost.yaw, Math.max(0, t - 5 - leading / spec.speed) * rate, beside + t / spec.ahead * widen);
   }
-  for (let s = 12; s <= trailing; s += 12) { flight.behind(s, past, 0); look(past[0], past[2], flight.yaw, 0); }
+  for (let s = 12; s < trailing; s += 12) { flight.behind(s, past, 0); look(past[0], past[2], flight.yaw, 0); }
+  if (trailing > 0) { flight.behind(trailing, past, 0); look(past[0], past[2], flight.yaw, 0); }
   return need;
+}
+
+/** 지도가 새로 읽은 장애물도 실제 기체와 지나온 견인 경로의 높이와 대조한다. */
+export function hasAdFlightRoom(flight, [x, y, z], hull, tower, tail = 0, bannerSize = []) {
+  const { spec, yaw, pitch } = flight, sin = Math.sin(yaw), cos = Math.cos(yaw);
+  const rollDrop = spec.level ? 0 : hull.halfWidth * Math.abs(Math.sin(flight.bank)), pitchY = Math.sin(pitch);
+  const view = (px, pz, below, width) => {
+    const dx = cos * width, dz = -sin * width, limit = below - adGap;
+    return tower(px, pz) <= limit && tower(px + dx, pz + dz) <= limit && tower(px - dx, pz - dz) <= limit;
+  };
+  const run = s => view(x - sin * s, z - cos * s, y + s * pitchY - hull.below - rollDrop, hull.halfWidth);
+  const count = Math.ceil((hull.nose + hull.tail) / 12);
+  for (let i = 0; i <= count; i++) if (!run(-hull.tail + i * (hull.tail + hull.nose) / count)) return false;
+  if (!tail) return true;
+
+  const [width, height] = bannerSize, sag = sagOf(spec), wave = spec.speed * .021;
+  const end = tow.line + width, steps = Math.ceil(end / 6);
+  for (let i = 0; i <= steps; i++) {
+    const s = end * i / steps;
+    flight.behind(tail + s, past, 0);
+    const bottom = past[1] - Math.min(s, tow.line) * sag - (s >= tow.line - 6 ? height / 2 : 0);
+    if (!view(past[0], past[2], bottom, wave)) return false;
+  }
+  return true;
 }
 
 /** 띄울 때 견주는 거리(지나가는 거리의 배수). 낮게 눕힌 전투 카메라에는 가까운 선이 화면 위로 벗어나므로 먼 선까지 본다. 끝(336m)은 전투의 안개가 짙어지기 전이다. */
@@ -96,12 +140,12 @@ const sweeps = 8;
  * 한 번 부를 때 선 하나만 견준다. 띄웠으면 true, 더 견줘야 하면 false다. `turn`: 0부터 센 부른 차례.
  * `from`: 카메라 자리와 수평 앞쪽 { x, y, z, fx, fz }. `heightAt(range, top)`: 그 거리에서 광고가 화면에 드는 높이(`top`이면 가장 높은 값). `reachAt(range)`: 화면 밖까지의 거리.
  */
-export function launchAcross(flight, turn, from, heightAt, reachAt, floor, trailing) {
+export function launchAcross(flight, turn, from, heightAt, reachAt, floor, trailing, leading = 0) {
   if (!turn) { flight.steepest = Infinity; flight.sweep = 0; }
   const chosen = flight.sweep > 0 || turn >= farther.length * 2;
   const range = chosen ? flight.range : flight.spec.range * farther[turn >> 1], way = chosen ? flight.way : turn % 2 ? -1 : 1, wanted = heightAt(range, false);
   flight.launch(across(from, range, way, reachAt(range)), wanted);
-  const height = Math.max(wanted, neededHeight(flight, floor, trailing));
+  const height = Math.max(wanted, neededHeight(flight, floor, trailing, leading));
   if (chosen) {
     if (++flight.sweep <= sweeps) return false;
     flight.launch(flight.line, height);
@@ -113,12 +157,12 @@ export function launchAcross(flight, turn, from, heightAt, reachAt, floor, trail
   return false;
 }
 /** 돌아가는 길에 다음 선을 지금 카메라 앞으로 옮긴다. 새 길의 건물을 제때 넘지 못하면 그대로 둔다. 지킬 높이를 돌려준다. */
-export function aimAgain(flight, from, reachAt, floor, trailing) {
-  const { line } = flight, need = neededHeight(flight, floor, trailing);
+export function aimAgain(flight, from, reachAt, floor, trailing, leading = 0) {
+  const { line } = flight, need = neededHeight(flight, floor, trailing, leading);
   if (flight.phase !== 'back' || !from) return need;
   Object.assign(before, line);
   flight.aim(across(from, flight.range, flight.way, reachAt(flight.range)));
-  const next = neededHeight(flight, floor, trailing);
+  const next = neededHeight(flight, floor, trailing, leading);
   if (next <= Math.max(flight.y, need)) return next;
   flight.aim(before);
   return need;

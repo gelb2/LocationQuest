@@ -47,9 +47,10 @@ export function towedBanner({ sheets, size: [length, height], emissive = .25, co
   return {
     group, uniforms, number: paint.userData.number,
     /** 지나온 길의 점을 적는다. `tail`: 기체 가운데에서 꼬리까지(m). */
-    lay(flight, tail, seconds) {
+    lay(flight, tail, seconds, hook) {
       const { value } = uniforms.towPath, step = uniforms.towAir.value.z;
       for (let i = 0; i < pathPoints; i++) flight.behind(tail + i * step, value, i * 3);
+      hook?.toArray(value, 0);
       uniforms.towShape.value.w = sagOf(flight.spec);
       uniforms.towAir.value.x = seconds; uniforms.towAir.value.y = flight.spec.speed;
       room.makeEmpty();
