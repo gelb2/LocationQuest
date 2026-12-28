@@ -106,7 +106,7 @@ export function crowd(group, make, material, matrices, { range, far, derived, wi
 
 const farPrints = new WeakMap(), { parkPiece } = drawRules();
 /** 먼 글자판의 재질. 그림, 셰이더, 밤빛은 가까운 것과 같다. */
-function farPrint(near) {
+export function farPrint(near) {
   let far = farPrints.get(near);
   if (!far) {
     farPrints.set(near, far = Object.assign(calm(near.clone()), { name: 'Impostor parkPiece', userData: {} }));
