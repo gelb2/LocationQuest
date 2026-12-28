@@ -1,4 +1,5 @@
 import { exploreSound, mix, mixChanges, setExploreSound, setMute, setVolume } from '../../../game-mode/src/audio/mix.js';
+import { mountLicenses } from './license-panel.js';
 import { relabel, say } from './copy/index.js';
 
 let dialog;
@@ -18,14 +19,22 @@ export function openSoundSettings() {
     dialog.id = 'map-sound';
     dialog.setAttribute('aria-labelledby', 'map-sound-title');
     dialog.innerHTML = `
-      <header><h2 id="map-sound-title" data-say="소리"></h2><button type="button" data-say="닫기" autofocus></button></header>
+      <header>
+        <button type="button" data-settings data-say="뒤로" hidden></button>
+        <h2 id="map-sound-title" data-say="설정"></h2>
+        <button type="button" data-close data-say="닫기" autofocus></button>
+      </header>
+      <div class="settings-body">
       ${[['music', '음악'], ['sfx', '효과음']].map(([kind, name]) => `
         <div class="sound-row" data-kind="${kind}">
           <label for="map-volume-${kind}" data-say="${name}"></label>
           <output for="map-volume-${kind}"></output>
           <input id="map-volume-${kind}" type="range" min="0" max="100">
           <button type="button"></button>
-        </div>`).join('')}`;
+        </div>`).join('')}
+        <button type="button" data-licenses data-say="오픈소스라이선스"></button>
+      </div>
+      <section class="license-page" aria-labelledby="map-sound-title" tabindex="0" hidden></section>`;
     dialog.dataset.tongue = '';
     relabel(dialog);
     for (const row of dialog.querySelectorAll('.sound-row')) {
@@ -47,7 +56,8 @@ export function openSoundSettings() {
       addEventListener('lq:language', sync);
       sync();
     }
-    dialog.querySelector('header button').addEventListener('click', () => dialog.close());
+    mountLicenses(dialog);
+    dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('keydown', event => event.stopPropagation());
     dialog.addEventListener('close', () => document.body.removeAttribute('data-sound-open'));
     document.body.append(dialog);

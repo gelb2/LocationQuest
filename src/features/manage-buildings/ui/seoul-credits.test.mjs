@@ -22,7 +22,11 @@ test('sources the map reads stay on the page, and working files stay off it', ()
   for (const group of hidden) assert.ok(group.uses.every(use => compares.has(use.reader)), `${group.id} reaches the map`)
 })
 
-test('the shared names in notices.json are on the page', () => {
-  const source = readFileSync(new URL('../../../app/licenses/page.tsx', import.meta.url), 'utf8')
-  for (const name of Object.values(notices.common)) assert.ok(source.includes(`name: '${name}'`), name)
+test('the shared names in notices.json have credits in the map and web catalog', () => {
+  const file = new URL('../../../shared/licenses/map.json', import.meta.url)
+  const { data } = JSON.parse(readFileSync(file, 'utf8'))
+  for (const name of Object.values(notices.common)) {
+    const record = data.find(item => item.name === name)
+    assert.ok(record?.from && record.license && record.url, name)
+  }
 })

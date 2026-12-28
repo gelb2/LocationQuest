@@ -1,6 +1,7 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import { expecting, watchQuiet } from '../../game-mode/src/arrivals.js';
 import { tellFailure } from './mapped/open-failure.js';
+import { openSoundSettings } from './shared/sound-settings.js';
 import { turnCity } from './boot-city.js';
 import { relabel, say } from './shared/copy/index.js';
 import { battleTongue } from './shared/copy/tongue.js';
@@ -68,6 +69,8 @@ export function mountBoot(poster) {
   const posterOnly = navigator.connection?.saveData || matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (posterOnly) screen.dataset.still = '';
   const menu = screen.querySelector('nav');
+  const preferences = screen.querySelector('.boot-settings');
+  preferences?.addEventListener('click', openSoundSettings);
   const aimed = aimedPlace();
   turnCity(menu, matchMedia('(prefers-reduced-motion: reduce)').matches, aimed && cityOf(aimed));
   // 도시를 직접 고르면 받은 링크의 장소로 가지 않는다.
@@ -87,6 +90,7 @@ export function mountBoot(poster) {
     unwatch = on ? watchLine(screen) : undefined;
     screen.toggleAttribute('data-loading', on);
     menu.inert = on;
+    if (preferences) preferences.disabled = on;
   };
   gate(true);
   const tally = (key, count) => {
