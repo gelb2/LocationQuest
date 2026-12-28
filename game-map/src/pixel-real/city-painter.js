@@ -1,4 +1,5 @@
 // 정본: [2D 지도와 핀](../../../design/GRAPHICS-RENDERING-CANON.md#2d-지도와-핀)
+import { roofGrid } from './ad-roofs.js';
 import { cityTiles } from './city-tiles.js';
 import { MissingTiles, cityWorld } from './city-world.js';
 import { pixelRoutes } from './routes.js';
@@ -7,7 +8,7 @@ import { drawTile } from './tile.js';
 /** 도시 전체의 그림을 그리는 작업 스레드의 일. `read(id, signal)` 이 땅 조각을 가져오고 `send` 가 페이지로 보낸다.
  * 그림 한 장이 읽는 땅 조각이 모자라면 받아서 다시 그린다. 모자란 채로 그린 그림은 보내지 않는다. */
 export function cityPainter({ index, frame, keep, read, ownerOf }, send) {
-  const tiles = cityTiles({ read, keep, opened: (id, { elevation }) => send({ opened: id, elevation }), closed: id => send({ closed: id }) });
+  const tiles = cityTiles({ read, keep, opened: (id, tile) => send({ opened: id, elevation: { ...tile.elevation, roofs: roofGrid(tile, frame) } }), closed: id => send({ closed: id }) });
   let drawing;
 
   async function paint(key, tile) {
