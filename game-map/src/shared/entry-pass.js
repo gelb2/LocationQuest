@@ -91,9 +91,27 @@ function withoutBattle(history) {
   history.replaceState(Object.keys(state).length ? state : null, '');
 }
 
-/** 받은 링크에서 둘러보기로 이을 주소. 장소(`spot`)나 코스(`run`)가 있는 것만 잇고, 전투를 섞은 주소는 잇지 않는다. */
+const nonEmpty = value => typeof value === 'string' && value.trim().length > 0;
+
+function validCenter(value) {
+  if (!value) return false;
+  const pair = value.split(',').map(Number);
+  return pair.length === 2 && pair.every(Number.isFinite) && Math.abs(pair[0]) <= 90 && Math.abs(pair[1]) <= 180 && !pair.includes(0);
+}
+
+/** 서울 3D 탐색의 자치구·행사·명소·관광코스 공유 주소인지. */
+function isSeoulExplore(query) {
+  if (query.get('city') !== 'seoul' || query.get('view') !== '3d') return false;
+  if (query.getAll('city').length !== 1 || query.getAll('view').length !== 1) return false;
+  if (query.has('debug') || query.has('seed') || query.has('measure') || query.has('tiles')) return false;
+  if (nonEmpty(query.get('event')) || nonEmpty(query.get('course')) || validCenter(query.get('at'))) return true;
+  return nonEmpty(query.get('region'));
+}
+
+/** 받은 링크에서 둘러보기로 이을 주소. 장소(`spot`)·코스(`run`)와 서울 3D 자치구·행사·명소·관광코스 공유 주소만 잇고, 전투·작전·편집 도구를 섞은 주소는 잇지 않는다. */
 function placeOf(query) {
-  if (query.has('battle') || query.has('operation') || !query.has('spot') && !query.has('run')) return undefined;
+  if (query.has('battle') || query.has('operation') || query.has('argos') || query.has('editor')) return undefined;
+  if (!query.has('spot') && !query.has('run') && !isSeoulExplore(query)) return undefined;
   const place = new URLSearchParams(query);
   for (const name of tools) place.delete(name);
   return withQuery(mapPage, place);
