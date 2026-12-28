@@ -59,7 +59,8 @@ test('판이라도 그림을 두 번 읽거나, 움직이는 잡음을 읽거나
 });
 
 test('땅에 누운 띠의 표시는 판으로 본다', () => {
-  const strip = tilt => { const mesh = named(new Mesh(new PlaneGeometry(4, 4).rotateX(-Math.PI / 2 + tilt), new MeshBasicMaterial()), 'Aim ring'); return slots(judge([shot(sceneOf(mesh), 500, { rules: walk, from: new Vector3(0, 400, 300) })], { rules: walk, born })); };
+  // 대각선 5.7m 는 600m 에서 7.7화소라, 표시가 임포스터여야 하는 10화소보다 작다.
+  const strip = tilt => { const mesh = named(new Mesh(new PlaneGeometry(4, 4).rotateX(-Math.PI / 2 + tilt), new MeshBasicMaterial()), 'Aim ring'); return slots(judge([shot(sceneOf(mesh), 600, { rules: walk, from: new Vector3(0, 480, 360) })], { rules: walk, born })); };
   assert.deepEqual(strip(0), []);
   assert.ok(strip(1.2).includes('임포스터'));
 });

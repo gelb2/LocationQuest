@@ -78,6 +78,9 @@ function prepare(t, batching) {
   return { ready, tracks, close };
 }
 
+/** 화면에 그리는 것과 그림자에만 그리는 것. 묶음은 그림자의 줄을 제 버퍼에 따로 둔다(battle/batch.js 의 `rubbleShade`). */
+const drawnBy = (ready, name, shade = false) => ready.filter(mesh => mesh.visible && mesh.material.name === name && Boolean(mesh.userData.shadowOnly) === shade);
+const countOf = meshes => meshes.reduce((sum, mesh) => sum + (mesh.isInstancedMesh ? mesh.count : 1), 0);
 test('구긴 차체는 GPU에 올린 뒤 정점 배열을 하나도 쥐지 않고, 그 뒤에도 눌린 차를 놓는다', async t => {
   setFlagsFromString('--expose-gc');
   const collect = runInNewContext('gc'), transfer = [];
@@ -151,7 +154,8 @@ for (const batching of [true, false]) test('차체가 가득 차면 첫 칸부�
   assert.deepEqual(hits[0], [0, 3.9, 5]);
   assert.deepEqual(hits[16], [520, 3.9, 5]);
   batches.sync();
-  assert.equal(ready.filter(m => m.visible && m.material.name === 'Crushed paint').reduce((n, m) => n + (m.isInstancedMesh ? m.count : 1), 0), 24);
+  assert.equal(countOf(drawnBy(ready, 'Crushed paint')), 24);
+  assert.equal(countOf(drawnBy(ready, 'Crushed paint', true)), batching ? 24 : 0, '묶음의 그림자도 차마다 하나다');
   field.restoreStreets();
   assert.ok(Object.values(field.streetPoolCounts()).every(s => !s.active && s.release === s.acquire));
   batches.sync();
@@ -232,7 +236,7 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   assert.ok(full > 0);
   paint.userData.light(.2);
   assert.ok(Math.abs(drawnLamp() - full * .2) < 1e-6, '쓰러진 가로등이 시각을 따르지 않는다');
-  const cars = ready.find(m => m.material.name === 'Crushed paint' && m.visible);
+  const [cars] = drawnBy(ready, 'Crushed paint');
   assert.deepEqual(Array.from(cars.instanceColor.array.slice(0, 6)), [1, 0, 0, 0, 1, 0]);
   assert.equal(ready.find(m => m.name === 'Felled tree trunks').count, 80);
   const leaves = ready.find(m => m.name === 'Felled tree crowns');
@@ -420,14 +424,14 @@ test('봉림교처럼 전투보다 먼저 열린 조각의 정점 배열을 놓�
   field.tiles.set('-18_8', { id: '-18_8', offset: [0, 0], group, details });
   field.knock(0, 0, 1);
   batches.sync();
-  const drawn = () => ready.filter(mesh => mesh.material.name === 'Fallen fixtures' && mesh.visible);
+  const drawn = () => { const front = drawnBy(ready, 'Fallen fixtures'); assert.deepEqual(drawnBy(ready, 'Fallen fixtures', true).map(({ geometry }) => geometry), front.map(({ geometry }) => geometry), '그림자도 같은 원형이다'); return front; };
   assert.equal(drawn().length, 1);
   assert.equal(drawn()[0].geometry.attributes.position.getX(0), Math.fround(.475));
   field.knock(5, 0, 2);
   batches.sync();
   assert.equal(drawn().length, 2);
   assert.ok(drawn().some(m => m.geometry.attributes.position.getX(0) === Math.fround(.85)));
-  assert.ok(ready.some(m => m.material.name === 'Fallen lamps' && m.visible));
+  assert.equal(countOf(drawnBy(ready, 'Fallen lamps')), 1);
   for (const mesh of [...boxes, lamp]) assert.equal(mesh.geometry.attributes.position.array, null);
   close();
 });

@@ -100,7 +100,8 @@ test('떼어 낸 건물은 원래 모형의 삼각형과 같다', () => {
 test('시야 밖 구간과 그리는 끝 밖 구간은 보내지 않고, 멀수록 적게 보낸다', () => {
   const { packed } = pack(), { spans } = packed.geometry.userData, starts = new Int32Array(8), counts = new Int32Array(8);
   const pick = (camera, within) => { const n = chooseSpans(spans, packed.matrixWorld, camera, 520, starts, counts, within); return [n, spans.total]; };
-  assert.deepEqual(pick(eye(0, 30)), [1, 72], '가까운 건물은 모두 그린다');
+  assert.deepEqual(pick(eye(0, 20)), [1, 72], '가까운 건물은 모두 그린다');
+  assert.deepEqual(pick(eye(0, 30)), [1, 36], '5cm 살은 2.9화소보다 좁아지면 뺀다');
   assert.deepEqual(pick(eye(0, 900)), [2, 108], '살 세 개를 뺀다');
   assert.deepEqual(pick(eye(0, 900), ([west]) => west < 100), [1, 36]);
   assert.equal(chooseSpans(spans, packed.matrixWorld, eye(0, 900), 520, starts, counts, undefined, 0, undefined, 0), 1, '빼는 것이 없으면 이웃한 구간이 이어진다');
@@ -289,9 +290,10 @@ test('위에서 내려다보는 터치 화면에서도 1km 밖 벽의 창이 남
   const group = new THREE.Group(), pane = new THREE.BoxGeometry(.93, 1.95, .1), shapes = [new THREE.BoxGeometry(40, 60, 20).translate(0, 30, 0)];
   for (let i = 0; i < 20; i++) for (let k = 0; k < 14; k++) shapes.push(pane.clone().translate(i * 1.9 - 18, k * 3.9 + 5, 10.1));
   const mesh = new THREE.Mesh(mergeGeometries(shapes.map(shape => shape.toNonIndexed())), material);
-  mesh.name = 'facade 12';
+  // 창틀과 유리는 벽이 아니라 건물 부품의 묶음에 든다. 벽은 좁은 면을 봉합 면으로 남긴다.
+  mesh.name = 'Building parts';
   group.add(mesh);
-  drain(packGroupSteps(group, () => 'facade 12'));
+  drain(packGroupSteps(group, () => 'Building parts'));
   const [packed] = group.children, { spans } = packed.geometry.userData, starts = new Int32Array(256), counts = new Int32Array(256);
   const camera = new THREE.PerspectiveCamera(30, 1.4, 1, 4000), above = eye(0, 0);
   camera.position.set(0, 600, 880); camera.lookAt(0, 30, 0); camera.updateMatrixWorld();
@@ -460,7 +462,7 @@ test('건물 장식은 멀어지면 좁은 띠부터 빠지고, 가까우면 모
   makeDetailRange(world, { packed: true });
   const [mesh] = world.children, { spans } = mesh.geometry.userData, starts = new Int32Array(8), counts = new Int32Array(8), sent = z => { chooseSpans(spans, mesh.matrixWorld, eye(0, z), 520, starts, counts); return spans.total; };
   assert.equal(sent(12), 72);
-  assert.equal(sent(200), 36, '10cm 띠만 빠진다');
+  assert.equal(sent(130), 36, '10cm 띠만 빠진다');
 });
 
 test('거리 물건은 메시 하나에서 칸마다 켜고 끈다', () => {

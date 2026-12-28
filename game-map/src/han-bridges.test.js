@@ -106,7 +106,10 @@ test('주탑과 케이블의 면은 바깥을 본다', async () => {
 
 test('멀리서도 보도와 중앙분리대가 상판에 덮이지 않는다', () => {
   const text = readFileSync(new URL('./world-real/materials.js', import.meta.url), 'utf8');
-  for (const name of ['deck', 'footway']) assert.match(text, new RegExp(`^    ${name}: .*\\.\\.\\.deckPull`, 'm'), `${name}: 깊이를 같은 만큼 당긴다`);
+  for (const [name, maker] of [['deck', 'asphalt'], ['footway', 'footway']]) {
+    assert.match(text, new RegExp(`^    ${name}: ${maker}\\('bridge'\\)`, 'm'), `${name}: 다리의 재질이다`);
+    assert.match(text, new RegExp(`^  const ${maker} = kind => .*\\.\\.\\.deckPull`, 'm'), `${name}: 깊이를 같은 만큼 당긴다`);
+  }
 });
 
 test('월드컵대교의 차선은 두 방향을 따로 세 차로씩 긋고, 중앙분리대를 비우고, 끊기지 않는다', () => {

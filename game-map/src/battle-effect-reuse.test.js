@@ -36,9 +36,14 @@ test('폭발과 포연의 방향·색·수명이 버퍼가 한 바퀴 돈 뒤에
   const allocations = [clone.mock.callCount(), copies.reduce((sum, copy) => sum + copy.mock.callCount(), 0)];
   for (const method of [clone, ...copies]) method.mock.restore();
   update(.1);
-  // 카메라를 정하기 전에는 모두 보낸다. 새로 적은 줄만 올린다.
-  assert.deepEqual(meshes.map(mesh => mesh.geometry.instanceCount), [24, 22, 26]);
-  assert.deepEqual(meshes.map(mesh => mesh.geometry.attributes.from.data.updateRanges.map(range => range.count / 16)), [[24], [22], [26]]);
+  // 카메라를 정하기 전에는 태어난 줄을 모두 보낸다. 새로 적은 줄만 올린다. 늦게 피는 연기 여섯은 제 시각에 보낸다.
+  const sent = () => meshes.map(mesh => mesh.geometry.instanceCount), births = Array.from({ length: 22 }, (_, i) => stores[1][i * 16 + 3]).filter(birth => birth > .1);
+  assert.equal(births.length, 6);
+  assert.deepEqual(sent(), [24, 16, 26]);
+  assert.deepEqual(meshes.map(mesh => mesh.geometry.attributes.from.data.updateRanges.map(range => range.count / 16)), [[24], [16], [26]]);
+  dust.update(Math.max(...births)); dust.look();
+  assert.deepEqual(sent(), [24, 22, 26]);
+  dust.update(.1);
   field.strike('건물', side, { hue: [.3, .4, .6] });
   field.blast(p, .4);
   field.strike('차량');

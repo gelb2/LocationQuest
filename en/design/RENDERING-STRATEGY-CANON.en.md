@@ -6,7 +6,7 @@
 
 2026-12-05
 
-**Render visible features the same way wherever they are. Choose the level of detail based on how large each feature appears on screen, and stop rendering where fog fully obscures the view. Use the same criteria on phones and desktops and maintain 60 frames per second. Batch objects that share a material on every device; touch devices also skip triangles narrower than 2 pixels on screen, or 1 pixel when the camera looks down from above.** [Batches and levels](#batches-and-levels)
+**Render visible features the same way wherever they are. Choose the level of detail based on how large each feature appears on screen, and stop rendering where fog fully obscures the view. Use the same criteria on phones and desktops and maintain 60 frames per second. Batch objects that share a material on every device; touch devices also skip triangles narrower than 2.9 pixels on screen, or 1.43 pixels when the camera looks down from above.** [Batches and levels](#batches-and-levels)
 
 Render buildings using their actual footprints, heights based on floor counts, exterior wall textures, and roofs. Render the ground using terrain derived from contour lines and satellite land cover, streets using Gwangju's road surfaces, sidewalks, and crosswalks, and water using water surfaces, shorelines, and embankments. Use the same code and materials inside the region and around it. Do not substitute simplified rectangular buildings or paint the ground into a background image. Reduce detail with camera distance only for small features that occupy a few pixels on screen.
 

@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../design/BATTLE-CANON.md#민간-차량)
 // 거리의 파괴(game-map/src/battle/streets.js)를 난수를 고정해 돌리고 걸음마다 값을 적는다.
 // 다시 적기: node verification/battle-streets/record.mjs
+// 2026-12-28에 파편의 그림자 메시 30개를 더하며 다시 적었다. 그 UUID가 난수를 120번 쓰고, 쓰러진 자리의 그림자를 지우는 부름이 늘었다. 나무, 시설, 차, 먼지, 소리의 수는 그 전과 같다.
 // 조각의 시설·나무·난간, 묶음, 차체는 실제 구현을 쓴다. 소리와 불꽃은 부른 차례와 값을 적는다.
 import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';

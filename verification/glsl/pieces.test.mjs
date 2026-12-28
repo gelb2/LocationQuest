@@ -35,9 +35,9 @@ function stock(geometry, material, limit, cast = false) {
     },
   };
 }
-function put(batches, geometry, material, z, still = false) {
+function put(batches, geometry, material, z, still = false, cast = false) {
   const mesh = new T.Mesh(geometry, material);
-  mesh.position.z = z; mesh.userData.still = still;
+  mesh.position.z = z; mesh.userData.still = still; mesh.castShadow = cast;
   batches.add(mesh);
   return mesh;
 }
@@ -78,7 +78,8 @@ test('상자는 도형의 길이와 자리, 겉넓이를 지키고 세 면에 �
 });
 
 test('작은 상자 파편은 어느 쪽으로 돌아가 있어도 카메라를 보는 면만 빠짐없이 그린다', () => {
-  const geometry = new T.BoxGeometry(1, .4, 2).translate(.3, 0, -.2), material = new T.MeshStandardMaterial(), { batches, frame, scene } = stock(geometry, material, 64), camera = lens(T, [3, 40, 200], [0, 0, 0], 60);
+  const geometry = new T.BoxGeometry(1, .4, 2).translate(.3, 0, -.2), material = new T.MeshStandardMaterial(), { batches, frame, scene } = stock(geometry, material, 64), camera = lens(T, [3, 40, 240], [0, 0, 0], 60);
+  // 크기는 가장 긴 변에 가장 큰 배율을 곱해 넉넉히 잰다. 가장 큰 조각은 6m로 재고, 가장 가까운 자리(221m)에서 15.6화소라 마흔 개가 모두 상자로 선다.
   for (let i = 0; i < 40; i++) { const mesh = put(batches, geometry, material, i - 20); mesh.position.x = i % 7 * 3; mesh.rotation.set(i, i * 2.3, i * .7); mesh.scale.set(1 + i % 3, 1, .5 + i % 2); }
   batches.sync(); frame(camera);
   const stand = scene.children.find(({ name }) => name === 'Impostor blast'), [model] = scene.children, place = new T.Matrix4();
@@ -100,7 +101,7 @@ test('작은 상자 파편은 어느 쪽으로 돌아가 있어도 카메라를 
 
 test('움직이는 파편의 그림자는 해의 눈에 들고 그리는 거리 안에 있는 줄만 진다', () => {
   const geometry = new T.BoxGeometry(4, 4, 4), material = new T.MeshStandardMaterial(), { batches, frame, scene } = stock(geometry, material, 16, true), camera = lens(T, [0, 0, 60], [0, 0, 0], 60);
-  for (const z of [0, 90, -700, -850, 1000]) put(batches, geometry, material, z);
+  for (const z of [0, 90, -700, -850, 1000]) put(batches, geometry, material, z, false, true);
   batches.sync();
   const shade = scene.children.find(({ name }) => name === 'Rubble shadows');
   assert.equal(shade.count, 5, '고르기 전에는 모든 줄을 담는다');
@@ -116,7 +117,7 @@ test('움직이는 파편의 그림자는 해의 눈에 들고 그리는 거리 
 
 test('건물에 가린 잔해는 본 화면에 보내지 않고 그림자에는 모두 남으며, 그대로면 버퍼를 다시 올리지 않는다', () => {
   const geometry = new T.BoxGeometry(4, 4, 4), material = new T.MeshStandardMaterial(), { batches, frame, scene } = stock(geometry, material, 16, true), camera = lens(T, [0, 0, 60], [0, 0, 0], 60);
-  for (const z of [0, -10, -20, 200]) put(batches, geometry, material, z, true);
+  for (const z of [0, -10, -20, 200]) put(batches, geometry, material, z, true, true);
   batches.sync();
   const [mesh] = scene.children.filter(each => each.visible);
   assert.deepEqual(frame(camera).get('Battle batch'), [0, -10, -20]);

@@ -55,9 +55,12 @@ function standing(battle) {
 const failed = error => { say('오류 ' + (error?.message ?? error)); for (const each of error?.errors ?? []) say('  ' + each.message); };
 const call = (name, ...args) => { const told = [...handed].find(([key]) => key.endsWith(name))?.[1]; if (!told) throw new Error('건넨 함수가 없다: ' + name); say('! ' + name); return told(...args); };
 
+/** 앞 장면이 닫힐 때 하던 준비가 끝나기를 기다린다. 기다리지 않으면 그 줄이 다음 장면의 첫 줄로 적힌다. */
+async function rested() { for (let i = 0; i < 50; i++) await new Promise(done => wait(done, 0)); }
+
 async function scene(run, options) {
   await modules();
-  handed.clear(); take();
+  await rested(); handed.clear(); take();
   const battle = await openedBattle(options);
   // 장면이 도중에 멈춰도 전투는 닫는다. 열어 두면 등록한 벽이 남아 다음 장면이 모두 열리지 못한다.
   try { await run(battle); } finally { battle.destroy(); }
@@ -70,7 +73,7 @@ async function scene(run, options) {
 /** 만드는 도중 `nth` 번째로 신호를 볼 때 끊는다. */
 async function cut(nth) {
   await modules();
-  handed.clear(); take();
+  await rested(); handed.clear(); take();
   const stop = new AbortController(), { signal } = stop;
   let asked = 0;
   signal.throwIfAborted = () => { if (++asked === nth) { say('== 신호가 끊김'); stop.abort(new Error('투입 취소')); } if (signal.aborted) throw signal.reason; };

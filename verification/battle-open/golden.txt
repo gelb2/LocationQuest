@@ -149,10 +149,11 @@ battle/camera-motion behind(0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/audio/index audio.fadeMode(false, 0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/shadow unitShadows(대역, DirectionalLight, Group Battle)
+battle/shadow unitShadows(대역, DirectionalLight, Group Battle, PerspectiveCamera)
 battle/scene batches.shadeWith(battle/shadow unitShadows())
 원본/field/hook field.shadeTrees(battle/shadow unitShadows())
 battle/units stockUnits().drawWith(battle/scene drawn, battle/shadow unitShadows())
+battle/shadow-own ownShades({camera:PerspectiveCamera,scene:Group Battle,shadows:battle/shadow unitShadows(),lifetime:battle/lifetime prepareBattleSession#0#0})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/studio-sky studioSky(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -195,10 +196,13 @@ battle/escort openEscort({field:원본/field/hook field,tank:(0,0,0),lifetime:ba
 battle/smoke battleSmoke().ford.join({root:Group,chassis:Group,ford:원본/field/hook field.ford,share:1,speed:ƒ,live:ƒ})
 battle/smoke battleSmoke().ford.join({root:Group HT-01,chassis:Group chassis,ford:{surface:0,phase:0,wet:false,ahead:0,floor:0,leanPitch:0,leanRoll:0},share:0.4785,speed:ƒ,live:ƒ})
   × 4
+battle/units stockUnits().accompany(battle/escort openEscort().draw)
+battle/shadow-own ownShades().join(battle/escort openEscort())
 battle/escort openEscort().onReady = 원본/escort/squad createEscort().onReady
 원본/field/hook field.squad = 원본/escort/squad createEscort()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/breach openBreach().install(escortDeploy, {run:원본/escort/squad createEscort().deployEscort,again:true})
+battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
@@ -208,18 +212,26 @@ battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navi
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/armory mountArmory({state:battle/armory-state armory,apply:ƒ,field:원본/field/hook field,late:원본/late late,camera:PerspectiveCamera,canvas:대역,draw:ƒ,pulse:원본/tank/shtora pulseShtora,tank:Group,turret:Group,gun:Group,pod:Group,modules:[Group,Group,Group,Group,Group],hardpoints:[{id:turret_front,label:포탑 전방 중앙,parent:Group,pos:(0,2.83,1.45),ring:Mesh,occupiedBy:Group},{id:turret_left,label:포탑 좌측 상판,parent:Group,pos:(-1.55,2.83,0.25),ring:Mesh,occupiedBy:Group},{id:turret_rear,label:포탑 후방 좌측,parent:Group,pos:(-2.05,3.11,-4.35),ring:Mesh,occupiedBy:Group},{id:hull_left,label:차체 좌측 스폰슨,parent:Group,pos:(-4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group},{id:hull_right,label:차체 우측 스폰슨,parent:Group,pos:(4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group}],highlight:MeshBasicMaterial,glow:{halo:Sprite,lens:MeshStandardMaterial,light:PointLight},hidden:[Group],cover:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 9 (2줄)
 battle/boards wireBoards(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/target-lock wireTargetLock(원본/field/hook field)
 battle/lifetime prepareBattleSession#0#0.defer(battle/target-lock wireTargetLock())
 battle/lock-overlay openLockOverlay(원본/field/hook field, 원본/late late, PerspectiveCamera, battle/argos/index openArgos().talkBox)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 7 (2줄)
 battle/gun-camera openGunCamera(대역, PerspectiveCamera, Mesh Battle flames, Mesh Battle sprites, false, false)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 4
 battle/frame-clock frameClock()
-battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [Group,Group,Group,Group,Mesh Battle contact,Group,Group Battle escorts], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
-원본/field/hook field.shade = ƒ
+battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [17개 Group,Group,Group,Group,Mesh Battle contact,Group,Group,Group], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
+원본/field/hook field.shade = battle/shadow unitShadows().clear
+원본/field/hook field.shaded = ƒ
+원본/field/hook field.shadeLost = battle/shadow unitShadows().lost
 battle/hud ammoDisplay([{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0}], 원본/late late)
 원본/ui/frame-meter openFrameMeter({renderer:대역,element:대역})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -257,21 +269,23 @@ battle/smoke battleSmoke().ford.draw(0)
 battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(0, 1)
+battle/shadow unitShadows().due(0)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 원본/field/hook field.placeCamera(PerspectiveCamera, 0, 0)
-battle/cut spare()
-원본/field/hook field.trims()
-  × 408
+battle/cut pieceSamples()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/scene layer(Group)
 battle/scene batches.meshes()
@@ -280,18 +294,21 @@ battle/escort openEscort().draw.rehearse((4.8922,1.0864,5.128))
 battle/gun-camera openGunCamera().warm(ƒ)
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
-  × 20 (2줄)
+  × 40 (2줄)
 battle/smoke battleSmoke().chosen(battle/scene drawn, PerspectiveCamera, 대역)
 battle/tank-spot tankSpot({field:원본/field/hook field,late:원본/late late,tank:Group,aim:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 2
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 # 카메라 (-13.0556,15.1773,-27.7251) 비율 1.7778
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 보임 0
-# 장면 Group  숨음 1
+# 장면 Group  숨음 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -303,24 +320,33 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 보임 0
-  × 21
-# 장면 Mesh Rubble shadows 숨음 0
+  × 2
+# 장면 Mesh Rubble shadows 보임 0
 # 장면 Mesh Battle batch 보임 0
+# 장면 Mesh Battle batch 보임 0
+# 장면 Mesh Battle batch 보임 0
+# 장면 Mesh Battle batch 보임 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 보임 0
+  × 10
+# 장면 Mesh Rubble shadows 보임 0
+# 장면 Mesh Battle batch 보임 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 보임 0
+# 장면 Mesh Rubble shadows 보임 0
 # 장면 Mesh Battle batch 보임 0
   × 2 (3줄)
-# 장면 Mesh Battle batch 보임 0
-  × 4
-# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Rubble shadows 보임 0
 # 장면 Mesh Battle batch 보임 0
   × 11
-# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Rubble shadows 보임 0
 # 장면 Mesh Battle batch 보임 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 보임 0
 # 장면 Mesh Battle grit 보임 0
@@ -328,12 +354,13 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 # 장면 Mesh Battle flak 보임 0
 # 장면 Mesh Salvo flames 보임 0
 # 장면 Mesh Salvo models 보임 0
+# 장면 Mesh Salvo models 보임 0
+# 장면 Mesh Salvo models 보임 0
 # 장면 Mesh Salvo smoke 보임 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 보임 0
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
-# 장면 Group  보임 5
 # 장면 Mesh Ruin walls 보임 0
 # 장면 Mesh Ruin wall shadows 보임 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -343,18 +370,20 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 보임 0
-  × 67
-# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Rubble shadows 보임 0
 # 장면 Mesh Battle batch 보임 0
 # 장면 Mesh Battle batch 보임 0
-  × 5 (3줄)
-# 장면 Mesh Rubble shadows 숨음 0
+  × 30 (3줄)
+# 장면 Mesh Rubble shadows 보임 0
 # 장면 Mesh Battle batch 보임 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 보임 0
-# 장면 Group Battle escorts 보임 11
+# 장면 Group Own shades 보임 5
+# 장면 Group  보임 2
+  × 10
+# 장면 Group Battle escorts 보임 42
 # 장면 Group  보임 1
-# 장면 Group  보임 1165
+# 장면 Group  보임 19
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff standby
 # 난수 원래대로
 battle/armory mountArmory().redraw()
@@ -407,9 +436,9 @@ battle/presence battlePresence().settle()
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -418,9 +447,9 @@ battle/shadow unitShadows().moved()
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  숨음 1
+# 장면 Group  숨음 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -432,13 +461,22 @@ battle/shadow unitShadows().moved()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -446,10 +484,10 @@ battle/shadow unitShadows().moved()
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
@@ -457,12 +495,13 @@ battle/shadow unitShadows().moved()
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  숨음 5
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -472,16 +511,18 @@ battle/shadow unitShadows().moved()
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 숨음 0
-  × 67
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 5 (3줄)
+  × 30 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 숨음 0
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Own shades 숨음 5
+# 장면 Group  숨음 2
+  × 10
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff standby
 # 난수 원래대로
@@ -546,12 +587,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(16.6667, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(16.6667)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -597,12 +639,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(33.3333, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(33.3333)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.0167)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.0167)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -648,12 +691,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(50, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(50)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.0333)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.0333)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -666,9 +710,9 @@ battle/breach-hud mountBreach().draw()
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -680,13 +724,22 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -694,10 +747,10 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
@@ -705,12 +758,13 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  보임 5
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -720,16 +774,18 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 숨음 0
-  × 67
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 5 (3줄)
+  × 30 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 보임 0
-# 장면 Group Battle escorts 보임 11
+# 장면 Group Own shades 보임 5
+# 장면 Group  보임 2
+  × 10
+# 장면 Group Battle escorts 보임 42
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
@@ -777,9 +833,9 @@ battle/presence battlePresence().settle()
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  숨음 1
+# 장면 Group  숨음 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -791,13 +847,22 @@ battle/presence battlePresence().settle()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -805,10 +870,10 @@ battle/presence battlePresence().settle()
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
@@ -816,12 +881,13 @@ battle/presence battlePresence().settle()
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  숨음 5
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -831,16 +897,18 @@ battle/presence battlePresence().settle()
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 숨음 0
-  × 67
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 5 (3줄)
+  × 30 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 숨음 0
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Own shades 숨음 5
+# 장면 Group  숨음 2
+  × 10
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff standby
 # 난수 원래대로
@@ -905,12 +973,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(16.6667, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(16.6667)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.0333)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.0333)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -956,12 +1025,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(33.3333, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(33.3333)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.05)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.05)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -1008,6 +1078,9 @@ battle/idle mountIdle().stop()
 원본/ui/panel applyTargetModes(battle/armory-state armory.load().roe, battle/armory-state armory.load().loadout)
 battle/hud openHud().hide()
 battle/presence battlePresence().settle()
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 2 (2줄)
 battle/lifetime prepareBattleSession#0#0.close()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hooks hooks.keepTile = undefined
@@ -1266,10 +1339,11 @@ battle/camera-motion behind(0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/audio/index audio.fadeMode(false, 0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/shadow unitShadows(대역, DirectionalLight, Group Battle)
+battle/shadow unitShadows(대역, DirectionalLight, Group Battle, PerspectiveCamera)
 battle/scene batches.shadeWith(battle/shadow unitShadows())
 원본/field/hook field.shadeTrees(battle/shadow unitShadows())
 battle/units stockUnits().drawWith(battle/scene drawn, battle/shadow unitShadows())
+battle/shadow-own ownShades({camera:PerspectiveCamera,scene:Group Battle,shadows:battle/shadow unitShadows(),lifetime:battle/lifetime prepareBattleSession#0#0})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/studio-sky studioSky(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -1311,10 +1385,13 @@ battle/escort openEscort({field:원본/field/hook field,tank:(0,0,0),lifetime:ba
 battle/smoke battleSmoke().ford.join({root:Group,chassis:Group,ford:원본/field/hook field.ford,share:1,speed:ƒ,live:ƒ})
 battle/smoke battleSmoke().ford.join({root:Group HT-01,chassis:Group chassis,ford:{surface:0,phase:0,wet:false,ahead:0,floor:0,leanPitch:0,leanRoll:0},share:0.4785,speed:ƒ,live:ƒ})
   × 4
+battle/units stockUnits().accompany(battle/escort openEscort().draw)
+battle/shadow-own ownShades().join(battle/escort openEscort())
 battle/escort openEscort().onReady = 원본/escort/squad createEscort().onReady
 원본/field/hook field.squad = 원본/escort/squad createEscort()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/breach openBreach().install(escortDeploy, {run:원본/escort/squad createEscort().deployEscort,again:true})
+battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
@@ -1324,18 +1401,26 @@ battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navi
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/armory mountArmory({state:battle/armory-state armory,apply:ƒ,field:원본/field/hook field,late:원본/late late,camera:PerspectiveCamera,canvas:대역,draw:ƒ,pulse:원본/tank/shtora pulseShtora,tank:Group,turret:Group,gun:Group,pod:Group,modules:[Group,Group,Group,Group,Group],hardpoints:[{id:turret_front,label:포탑 전방 중앙,parent:Group,pos:(0,2.83,1.45),ring:Mesh,occupiedBy:Group},{id:turret_left,label:포탑 좌측 상판,parent:Group,pos:(-1.55,2.83,0.25),ring:Mesh,occupiedBy:Group},{id:turret_rear,label:포탑 후방 좌측,parent:Group,pos:(-2.05,3.11,-4.35),ring:Mesh,occupiedBy:Group},{id:hull_left,label:차체 좌측 스폰슨,parent:Group,pos:(-4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group},{id:hull_right,label:차체 우측 스폰슨,parent:Group,pos:(4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group}],highlight:MeshBasicMaterial,glow:{halo:Sprite,lens:MeshStandardMaterial,light:PointLight},hidden:[Group],cover:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 9 (2줄)
 battle/boards wireBoards(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/target-lock wireTargetLock(원본/field/hook field)
 battle/lifetime prepareBattleSession#0#0.defer(battle/target-lock wireTargetLock())
 battle/lock-overlay openLockOverlay(원본/field/hook field, 원본/late late, PerspectiveCamera, battle/argos/index openArgos().talkBox)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 7 (2줄)
 battle/gun-camera openGunCamera(대역, PerspectiveCamera, Mesh Battle flames, Mesh Battle sprites, false, false)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 4
 battle/frame-clock frameClock()
-battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [Group,Group,Group,Group,Mesh Battle contact,Group,Group Battle escorts], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
-원본/field/hook field.shade = ƒ
+battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [17개 Group,Group,Group,Group,Mesh Battle contact,Group,Group,Group], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
+원본/field/hook field.shade = battle/shadow unitShadows().clear
+원본/field/hook field.shaded = ƒ
+원본/field/hook field.shadeLost = battle/shadow unitShadows().lost
 battle/hud ammoDisplay([{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0}], 원본/late late)
 원본/ui/frame-meter openFrameMeter({renderer:대역,element:대역})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -1373,21 +1458,23 @@ battle/smoke battleSmoke().ford.draw(0)
 battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(0, 1)
+battle/shadow unitShadows().due(0)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.05)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.05)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 원본/field/hook field.placeCamera(PerspectiveCamera, 0, 0)
-battle/cut spare()
-원본/field/hook field.trims()
-  × 408
+battle/cut pieceSamples()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/scene layer(Group)
 battle/scene batches.meshes()
@@ -1396,11 +1483,14 @@ battle/escort openEscort().draw.rehearse((4.8922,1.0864,5.128))
 battle/gun-camera openGunCamera().warm(ƒ)
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
-  × 20 (2줄)
+  × 40 (2줄)
 battle/smoke battleSmoke().chosen(battle/scene drawn, PerspectiveCamera, 대역)
 battle/tank-spot tankSpot({field:원본/field/hook field,late:원본/late late,tank:Group,aim:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 2
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 battle/lifetime prepareBattleSession().prepareEntry(ƒ)
 battle/units stockUnits().next(ƒ)
 ↩ battle/units stockUnits().next#0({done:0,total:32})
@@ -1411,6 +1501,9 @@ battle/units stockUnits().next(ƒ)
 ↩ battle/lifetime prepareBattleSession().prepareEntry#0(effects, 원본/audio/index audio.lib.prepareEffects#0#0)
 받은 수 effects 원본/audio/index audio.lib.prepareEffects#0#0
 battle/navigation-hud mountNavigation().prepare()
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 82 (2줄)
 오류 파일을 받지 못했습니다. /game-map/cities/seoul/navigation/map-roads.json.gz 끊김
 battle/lifetime prepareBattleSession().prepareMiniMap({id:1_1})
 원본/field/hook field.prepareMiniMap({id:1_1}, ƒ)
@@ -1421,13 +1514,18 @@ battle/shadow unitShadows().warm(대역)
 battle/units stockUnits().initial(battle/unit-warm unitWarm(), battle/gun-camera openGunCamera().unitWarm(), battle/shadow unitShadows().warm())
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
-battle/unit-warm warmTankShadows([Group,Group,Group,Group,Group,Group], battle/shadow unitShadows().warm(), ƒ)
+battle/unit-warm warmTankShadows([Group Own shades], {draw:battle/shadow unitShadows().warm().draw,dispose:battle/shadow unitShadows().warm().dispose,material:ƒ}, ƒ)
+↩ battle/unit-warm warmTankShadows#1.material(Mesh Player shadow)
+↩ battle/unit-warm warmTankShadows#1.material(Mesh Escort shadow)
+↩ battle/unit-warm warmTankShadows#1.material(Mesh Escort containers shadow)
+↩ battle/unit-warm warmTankShadows#1.material(Mesh Escort guns shadow)
+↩ battle/unit-warm warmTankShadows#1.material(Mesh Escort shadow far)
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
 battle/smoke battleSmoke().ford.warm(원본/field/hook field.weave)
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
-  × 18 (2줄)
+  × 14 (2줄)
 battle/lifetime prepareBattleSession().opened()
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
@@ -1457,9 +1555,9 @@ battle/idle mountIdle().start()
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.05)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.05)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -1501,12 +1599,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(16, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(16)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.05)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.05)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -1544,9 +1643,9 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -1558,13 +1657,22 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -1572,15 +1680,15 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
@@ -1588,12 +1696,13 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  보임 5
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -1603,16 +1712,18 @@ battle/recovery-start recoveryStart({escort:[0,0,0,0],field:원본/field/hook fi
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 숨음 0
-  × 67
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 5 (3줄)
+  × 30 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 보임 0
-# 장면 Group Battle escorts 보임 11
+# 장면 Group Own shades 보임 5
+# 장면 Group  보임 2
+  × 10
+# 장면 Group Battle escorts 보임 42
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
@@ -1925,10 +2036,11 @@ battle/camera-motion behind(0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/audio/index audio.fadeMode(false, 0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/shadow unitShadows(대역, DirectionalLight, Group Battle)
+battle/shadow unitShadows(대역, DirectionalLight, Group Battle, PerspectiveCamera)
 battle/scene batches.shadeWith(battle/shadow unitShadows())
 원본/field/hook field.shadeTrees(battle/shadow unitShadows())
 battle/units stockUnits().drawWith(battle/scene drawn, battle/shadow unitShadows())
+battle/shadow-own ownShades({camera:PerspectiveCamera,scene:Group Battle,shadows:battle/shadow unitShadows(),lifetime:battle/lifetime prepareBattleSession#0#0})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/studio-sky studioSky(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -1970,10 +2082,13 @@ battle/escort openEscort({field:원본/field/hook field,tank:(0,0,0),lifetime:ba
 battle/smoke battleSmoke().ford.join({root:Group,chassis:Group,ford:원본/field/hook field.ford,share:1,speed:ƒ,live:ƒ})
 battle/smoke battleSmoke().ford.join({root:Group HT-01,chassis:Group chassis,ford:{surface:0,phase:0,wet:false,ahead:0,floor:0,leanPitch:0,leanRoll:0},share:0.4785,speed:ƒ,live:ƒ})
   × 4
+battle/units stockUnits().accompany(battle/escort openEscort().draw)
+battle/shadow-own ownShades().join(battle/escort openEscort())
 battle/escort openEscort().onReady = 원본/escort/squad createEscort().onReady
 원본/field/hook field.squad = 원본/escort/squad createEscort()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/breach openBreach().install(escortDeploy, {run:원본/escort/squad createEscort().deployEscort,again:true})
+battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
@@ -1983,18 +2098,26 @@ battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navi
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/armory mountArmory({state:battle/armory-state armory,apply:ƒ,field:원본/field/hook field,late:원본/late late,camera:PerspectiveCamera,canvas:대역,draw:ƒ,pulse:원본/tank/shtora pulseShtora,tank:Group,turret:Group,gun:Group,pod:Group,modules:[Group,Group,Group,Group,Group],hardpoints:[{id:turret_front,label:포탑 전방 중앙,parent:Group,pos:(0,2.83,1.45),ring:Mesh,occupiedBy:Group},{id:turret_left,label:포탑 좌측 상판,parent:Group,pos:(-1.55,2.83,0.25),ring:Mesh,occupiedBy:Group},{id:turret_rear,label:포탑 후방 좌측,parent:Group,pos:(-2.05,3.11,-4.35),ring:Mesh,occupiedBy:Group},{id:hull_left,label:차체 좌측 스폰슨,parent:Group,pos:(-4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group},{id:hull_right,label:차체 우측 스폰슨,parent:Group,pos:(4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group}],highlight:MeshBasicMaterial,glow:{halo:Sprite,lens:MeshStandardMaterial,light:PointLight},hidden:[Group],cover:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 9 (2줄)
 battle/boards wireBoards(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/target-lock wireTargetLock(원본/field/hook field)
 battle/lifetime prepareBattleSession#0#0.defer(battle/target-lock wireTargetLock())
 battle/lock-overlay openLockOverlay(원본/field/hook field, 원본/late late, PerspectiveCamera, battle/argos/index openArgos().talkBox)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 7 (2줄)
 battle/gun-camera openGunCamera(대역, PerspectiveCamera, Mesh Battle flames, Mesh Battle sprites, false, false)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 4
 battle/frame-clock frameClock()
-battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [Group,Group,Group,Group,Mesh Battle contact,Group,Group Battle escorts], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
-원본/field/hook field.shade = ƒ
+battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [17개 Group,Group,Group,Group,Mesh Battle contact,Group,Group,Group], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
+원본/field/hook field.shade = battle/shadow unitShadows().clear
+원본/field/hook field.shaded = ƒ
+원본/field/hook field.shadeLost = battle/shadow unitShadows().lost
 battle/hud ammoDisplay([{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0}], 원본/late late)
 원본/ui/frame-meter openFrameMeter({renderer:대역,element:대역})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -2032,12 +2155,13 @@ battle/smoke battleSmoke().ford.draw(0)
 battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(0, 1)
+battle/shadow unitShadows().due(0)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.1)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.1)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -2046,10 +2170,11 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/loading whileLoading(ƒ, undefined)
 ↩ battle/loading whileLoading#0(ƒ)
 원본/audio/index audio.lib.prepareEffects(battle/loading whileLoading#0#0)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 7 (2줄)
 원본/field/hook field.placeCamera(PerspectiveCamera, 0, 0)
-battle/cut spare()
-원본/field/hook field.trims()
-  × 408
+battle/cut pieceSamples()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/scene layer(Group)
 battle/scene batches.meshes()
@@ -2058,11 +2183,14 @@ battle/escort openEscort().draw.rehearse((4.8922,1.0864,5.128))
 battle/gun-camera openGunCamera().warm(ƒ)
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
-  × 20 (2줄)
+  × 40 (2줄)
 battle/smoke battleSmoke().chosen(battle/scene drawn, PerspectiveCamera, 대역)
 battle/tank-spot tankSpot({field:원본/field/hook field,late:원본/late late,tank:Group,aim:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 2
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 5 (2줄)
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
@@ -2110,9 +2238,9 @@ battle/presence battlePresence().settle()
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.1)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.1)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -2175,12 +2303,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(16, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(16)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.1)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.1)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -2193,9 +2322,9 @@ battle/breach-hud mountBreach().draw()
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -2207,13 +2336,22 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -2221,25 +2359,25 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
@@ -2247,12 +2385,13 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  보임 5
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -2262,16 +2401,18 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 숨음 0
-  × 67
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 5 (3줄)
+  × 30 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 보임 0
-# 장면 Group Battle escorts 보임 11
+# 장면 Group Own shades 보임 5
+# 장면 Group  보임 2
+  × 10
+# 장면 Group Battle escorts 보임 42
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
@@ -2374,12 +2515,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(16.6667, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(16.6667)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.1)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.1)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -2388,6 +2530,8 @@ battle/argos/index openArgos().follow(PerspectiveCamera)
 battle/contacts openContacts().draw()
 battle/lock-overlay openLockOverlay().draw(false)
 battle/breach-hud mountBreach().draw()
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
 battle/lifetime prepareBattleSession#0#0.close()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hooks hooks.keepTile = undefined
@@ -2647,10 +2791,11 @@ battle/camera-motion behind(0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/audio/index audio.fadeMode(false, 0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/shadow unitShadows(대역, DirectionalLight, Group Battle)
+battle/shadow unitShadows(대역, DirectionalLight, Group Battle, PerspectiveCamera)
 battle/scene batches.shadeWith(battle/shadow unitShadows())
 원본/field/hook field.shadeTrees(battle/shadow unitShadows())
 battle/units stockUnits().drawWith(battle/scene drawn, battle/shadow unitShadows())
+battle/shadow-own ownShades({camera:PerspectiveCamera,scene:Group Battle,shadows:battle/shadow unitShadows(),lifetime:battle/lifetime prepareBattleSession#0#0})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/studio-sky studioSky(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -2692,10 +2837,13 @@ battle/escort openEscort({field:원본/field/hook field,tank:(0,0,0),lifetime:ba
 battle/smoke battleSmoke().ford.join({root:Group,chassis:Group,ford:원본/field/hook field.ford,share:1,speed:ƒ,live:ƒ})
 battle/smoke battleSmoke().ford.join({root:Group HT-01,chassis:Group chassis,ford:{surface:0,phase:0,wet:false,ahead:0,floor:0,leanPitch:0,leanRoll:0},share:0.4785,speed:ƒ,live:ƒ})
   × 4
+battle/units stockUnits().accompany(battle/escort openEscort().draw)
+battle/shadow-own ownShades().join(battle/escort openEscort())
 battle/escort openEscort().onReady = 원본/escort/squad createEscort().onReady
 원본/field/hook field.squad = 원본/escort/squad createEscort()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/breach openBreach().install(escortDeploy, {run:원본/escort/squad createEscort().deployEscort,again:true})
+battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
@@ -2705,18 +2853,26 @@ battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navi
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/armory mountArmory({state:battle/armory-state armory,apply:ƒ,field:원본/field/hook field,late:원본/late late,camera:PerspectiveCamera,canvas:대역,draw:ƒ,pulse:원본/tank/shtora pulseShtora,tank:Group,turret:Group,gun:Group,pod:Group,modules:[Group,Group,Group,Group,Group],hardpoints:[{id:turret_front,label:포탑 전방 중앙,parent:Group,pos:(0,2.83,1.45),ring:Mesh,occupiedBy:Group},{id:turret_left,label:포탑 좌측 상판,parent:Group,pos:(-1.55,2.83,0.25),ring:Mesh,occupiedBy:Group},{id:turret_rear,label:포탑 후방 좌측,parent:Group,pos:(-2.05,3.11,-4.35),ring:Mesh,occupiedBy:Group},{id:hull_left,label:차체 좌측 스폰슨,parent:Group,pos:(-4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group},{id:hull_right,label:차체 우측 스폰슨,parent:Group,pos:(4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group}],highlight:MeshBasicMaterial,glow:{halo:Sprite,lens:MeshStandardMaterial,light:PointLight},hidden:[Group],cover:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 9 (2줄)
 battle/boards wireBoards(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/target-lock wireTargetLock(원본/field/hook field)
 battle/lifetime prepareBattleSession#0#0.defer(battle/target-lock wireTargetLock())
 battle/lock-overlay openLockOverlay(원본/field/hook field, 원본/late late, PerspectiveCamera, battle/argos/index openArgos().talkBox)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 7 (2줄)
 battle/gun-camera openGunCamera(대역, PerspectiveCamera, Mesh Battle flames, Mesh Battle sprites, false, false)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 4
 battle/frame-clock frameClock()
-battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [Group,Group,Group,Group,Mesh Battle contact,Group,Group Battle escorts], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
-원본/field/hook field.shade = ƒ
+battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [17개 Group,Group,Group,Group,Mesh Battle contact,Group,Group,Group], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
+원본/field/hook field.shade = battle/shadow unitShadows().clear
+원본/field/hook field.shaded = ƒ
+원본/field/hook field.shadeLost = battle/shadow unitShadows().lost
 battle/hud ammoDisplay([{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0}], 원본/late late)
 원본/ui/frame-meter openFrameMeter({renderer:대역,element:대역})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -2754,21 +2910,23 @@ battle/smoke battleSmoke().ford.draw(0)
 battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(0, 1)
+battle/shadow unitShadows().due(0)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.1)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.1)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 원본/field/hook field.placeCamera(PerspectiveCamera, 0, 0)
-battle/cut spare()
-원본/field/hook field.trims()
-  × 408
+battle/cut pieceSamples()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/scene layer(Group)
 battle/scene batches.meshes()
@@ -2777,11 +2935,14 @@ battle/escort openEscort().draw.rehearse((4.8922,1.0864,5.128))
 battle/gun-camera openGunCamera().warm(ƒ)
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
-  × 20 (2줄)
+  × 40 (2줄)
 battle/smoke battleSmoke().chosen(battle/scene drawn, PerspectiveCamera, 대역)
 battle/tank-spot tankSpot({field:원본/field/hook field,late:원본/late late,tank:Group,aim:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 2
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
@@ -2830,9 +2991,9 @@ battle/presence battlePresence().settle()
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.1)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.1)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -2896,12 +3057,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(16.6667, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(16.6667)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.1)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.1)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -2920,9 +3082,9 @@ battle/armory-state armory.flush()
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -2934,13 +3096,22 @@ battle/armory-state armory.flush()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -2948,30 +3119,30 @@ battle/armory-state armory.flush()
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
@@ -2979,12 +3150,13 @@ battle/armory-state armory.flush()
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  보임 5
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -2994,16 +3166,18 @@ battle/armory-state armory.flush()
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 숨음 0
-  × 67
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 5 (3줄)
+  × 30 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 보임 0
-# 장면 Group Battle escorts 보임 11
+# 장면 Group Own shades 보임 5
+# 장면 Group  보임 2
+  × 10
+# 장면 Group Battle escorts 보임 42
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
@@ -3022,7 +3196,6 @@ battle/armory-state armory.flush()
 battle/smoke battleSmoke().salvo.clear()
 battle/smoke battleSmoke().rods.clear()
 원본/field/hook field.restore()
-↩ 원본/field/hook field.shade()
 작전 보고
 ! mountDebrief#0.halt
 ↩ battle/debrief-panel mountDebrief#0.halt(true)
@@ -3056,9 +3229,9 @@ battle/ink ink.hide()
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.1)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-19.9998,16.8639,23.7445), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-19.9998,16.8639,23.7445), 891.0313, 0.1)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -3100,12 +3273,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(80, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(80)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.12)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (0.1854,16.5972,31.2082), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (0.1854,16.5972,31.2082), 891.0313, 0.12)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -3118,9 +3292,9 @@ battle/breach-hud mountBreach().draw()
 # 시점 camYaw -0.0053, tgtYaw 3.6416, camPitch 0.4104, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (0.352,3.032,0.032) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -3132,13 +3306,22 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -3146,30 +3329,30 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
@@ -3177,12 +3360,13 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  보임 5
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -3192,16 +3376,18 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 숨음 0
-  × 67
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 5 (3줄)
+  × 30 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 보임 0
-# 장면 Group Battle escorts 보임 11
+# 장면 Group Own shades 보임 5
+# 장면 Group  보임 2
+  × 10
+# 장면 Group Battle escorts 보임 42
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
@@ -3214,9 +3400,9 @@ battle/lifetime prepareBattleSession().picture()
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.12)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (0.1854,16.5972,31.2082), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (0.1854,16.5972,31.2082), 891.0313, 0.12)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -3236,9 +3422,9 @@ battle/armory mountArmory().shut()
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.12)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.12)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -3280,12 +3466,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(100, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(100)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.14)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.14)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -3315,7 +3502,6 @@ battle/camera-motion shortestTurn(-2.6416)
 원본/input/pointer applyLoadout(battle/armory-state armory.load().loadout)
 원본/ui/panel applyTargetModes(battle/armory-state armory.load().roe, battle/armory-state armory.load().loadout)
 ! field.shade
-↩ 원본/field/hook field.shade()
 battle/lifetime prepareBattleSession().step(400)
 battle/frame-clock frameClock().step(400, false)
 원본/ui/frame-meter openFrameMeter().begin(400)
@@ -3353,12 +3539,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(400, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(400)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.19)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (19.0118,15.1773,-26.8168), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (19.0118,15.1773,-26.8168), 891.0313, 0.19)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -3404,12 +3591,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(420, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(420)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.21)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (25.2522,15.1773,-21.7349), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (25.2522,15.1773,-21.7349), 891.0313, 0.21)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -3435,9 +3623,9 @@ undefined
 # 시점 camYaw 2.3314, tgtYaw 1, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -3449,13 +3637,22 @@ undefined
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -3463,30 +3660,30 @@ undefined
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
@@ -3494,14 +3691,15 @@ undefined
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 보임 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 3 (2줄)
-# 장면 Group  보임 5
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -3511,21 +3709,26 @@ undefined
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 숨음 0
-  × 67
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 5 (3줄)
+  × 30 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 보임 0
-# 장면 Group Battle escorts 보임 11
+# 장면 Group Own shades 보임 5
+# 장면 Group  보임 2
+  × 10
+# 장면 Group Battle escorts 보임 42
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 true 자리 0,0
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 2 (2줄)
 battle/lifetime prepareBattleSession#0#0.close()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hooks hooks.keepTile = undefined
@@ -3785,10 +3988,11 @@ battle/camera-motion behind(0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/audio/index audio.fadeMode(false, 0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/shadow unitShadows(대역, DirectionalLight, Group Battle)
+battle/shadow unitShadows(대역, DirectionalLight, Group Battle, PerspectiveCamera)
 battle/scene batches.shadeWith(battle/shadow unitShadows())
 원본/field/hook field.shadeTrees(battle/shadow unitShadows())
 battle/units stockUnits().drawWith(battle/scene drawn, battle/shadow unitShadows())
+battle/shadow-own ownShades({camera:PerspectiveCamera,scene:Group Battle,shadows:battle/shadow unitShadows(),lifetime:battle/lifetime prepareBattleSession#0#0})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/studio-sky studioSky(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -3830,10 +4034,13 @@ battle/escort openEscort({field:원본/field/hook field,tank:(0,0,0),lifetime:ba
 battle/smoke battleSmoke().ford.join({root:Group,chassis:Group,ford:원본/field/hook field.ford,share:1,speed:ƒ,live:ƒ})
 battle/smoke battleSmoke().ford.join({root:Group HT-01,chassis:Group chassis,ford:{surface:0,phase:0,wet:false,ahead:0,floor:0,leanPitch:0,leanRoll:0},share:0.4785,speed:ƒ,live:ƒ})
   × 4
+battle/units stockUnits().accompany(battle/escort openEscort().draw)
+battle/shadow-own ownShades().join(battle/escort openEscort())
 battle/escort openEscort().onReady = 원본/escort/squad createEscort().onReady
 원본/field/hook field.squad = 원본/escort/squad createEscort()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/breach openBreach().install(escortDeploy, {run:원본/escort/squad createEscort().deployEscort,again:true})
+battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
@@ -3843,18 +4050,26 @@ battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navi
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/armory mountArmory({state:battle/armory-state armory,apply:ƒ,field:원본/field/hook field,late:원본/late late,camera:PerspectiveCamera,canvas:대역,draw:ƒ,pulse:원본/tank/shtora pulseShtora,tank:Group,turret:Group,gun:Group,pod:Group,modules:[Group,Group,Group,Group,Group],hardpoints:[{id:turret_front,label:포탑 전방 중앙,parent:Group,pos:(0,2.83,1.45),ring:Mesh,occupiedBy:Group},{id:turret_left,label:포탑 좌측 상판,parent:Group,pos:(-1.55,2.83,0.25),ring:Mesh,occupiedBy:Group},{id:turret_rear,label:포탑 후방 좌측,parent:Group,pos:(-2.05,3.11,-4.35),ring:Mesh,occupiedBy:Group},{id:hull_left,label:차체 좌측 스폰슨,parent:Group,pos:(-4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group},{id:hull_right,label:차체 우측 스폰슨,parent:Group,pos:(4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group}],highlight:MeshBasicMaterial,glow:{halo:Sprite,lens:MeshStandardMaterial,light:PointLight},hidden:[Group],cover:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 9 (2줄)
 battle/boards wireBoards(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/target-lock wireTargetLock(원본/field/hook field)
 battle/lifetime prepareBattleSession#0#0.defer(battle/target-lock wireTargetLock())
 battle/lock-overlay openLockOverlay(원본/field/hook field, 원본/late late, PerspectiveCamera, battle/argos/index openArgos().talkBox)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 7 (2줄)
 battle/gun-camera openGunCamera(대역, PerspectiveCamera, Mesh Battle flames, Mesh Battle sprites, false, false)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 4
 battle/frame-clock frameClock()
-battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [Group,Group,Group,Group,Mesh Battle contact,Group,Group Battle escorts], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
-원본/field/hook field.shade = ƒ
+battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [17개 Group,Group,Group,Group,Mesh Battle contact,Group,Group,Group], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
+원본/field/hook field.shade = battle/shadow unitShadows().clear
+원본/field/hook field.shaded = ƒ
+원본/field/hook field.shadeLost = battle/shadow unitShadows().lost
 battle/hud ammoDisplay([{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0}], 원본/late late)
 원본/ui/frame-meter openFrameMeter({renderer:대역,element:대역})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -3892,21 +4107,23 @@ battle/smoke battleSmoke().ford.draw(0)
 battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(0, 1)
+battle/shadow unitShadows().due(0)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.21)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.21)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 원본/field/hook field.placeCamera(PerspectiveCamera, 0, 0)
-battle/cut spare()
-원본/field/hook field.trims()
-  × 408
+battle/cut pieceSamples()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/scene layer(Group)
 battle/scene batches.meshes()
@@ -3915,11 +4132,14 @@ battle/escort openEscort().draw.rehearse((4.8922,1.0864,5.128))
 battle/gun-camera openGunCamera().warm(ƒ)
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
-  × 20 (2줄)
+  × 40 (2줄)
 battle/smoke battleSmoke().chosen(battle/scene drawn, PerspectiveCamera, 대역)
 battle/tank-spot tankSpot({field:원본/field/hook field,late:원본/late late,tank:Group,aim:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 2
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
@@ -3968,9 +4188,9 @@ battle/presence battlePresence().settle()
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.21)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.21)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4034,12 +4254,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(16.6667, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(16.6667)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.21)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.21)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4088,14 +4309,15 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(40, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(40)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.2333)
 원본/field/hook field.height(10.6, 0, 0)
 battle/scene layer(Group)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.2333)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4144,12 +4366,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(60, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(60)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.2533)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.2533)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4198,12 +4421,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(80, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(80)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.2733)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.2733)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4252,14 +4476,15 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(100, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(100)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.2933)
 원본/field/hook field.height(10.6, 0, 0)
 battle/scene layer(Group)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.2933)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4308,12 +4533,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(120, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(120)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.3133)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.3133)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4325,6 +4551,9 @@ battle/breach-hud mountBreach().draw()
 # 받침 숨음 (0,0,0) 층 128
 # 부포 agl 제자리 (10.6,0.16,4.4) 지금 (10.6,0.16,4.4)
 # 부포 hmg 제자리 (10.6,0.16,1.2) 지금 (0,2.83,1.45)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 2 (2줄)
 battle/lifetime prepareBattleSession#0#0.close()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hooks hooks.keepTile = undefined
@@ -4584,10 +4813,11 @@ battle/camera-motion behind(0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/audio/index audio.fadeMode(false, 0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/shadow unitShadows(대역, DirectionalLight, Group Battle)
+battle/shadow unitShadows(대역, DirectionalLight, Group Battle, PerspectiveCamera)
 battle/scene batches.shadeWith(battle/shadow unitShadows())
 원본/field/hook field.shadeTrees(battle/shadow unitShadows())
 battle/units stockUnits().drawWith(battle/scene drawn, battle/shadow unitShadows())
+battle/shadow-own ownShades({camera:PerspectiveCamera,scene:Group Battle,shadows:battle/shadow unitShadows(),lifetime:battle/lifetime prepareBattleSession#0#0})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/studio-sky studioSky(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -4629,10 +4859,13 @@ battle/escort openEscort({field:원본/field/hook field,tank:(0,0,0),lifetime:ba
 battle/smoke battleSmoke().ford.join({root:Group,chassis:Group,ford:원본/field/hook field.ford,share:1,speed:ƒ,live:ƒ})
 battle/smoke battleSmoke().ford.join({root:Group HT-01,chassis:Group chassis,ford:{surface:0,phase:0,wet:false,ahead:0,floor:0,leanPitch:0,leanRoll:0},share:0.4785,speed:ƒ,live:ƒ})
   × 4
+battle/units stockUnits().accompany(battle/escort openEscort().draw)
+battle/shadow-own ownShades().join(battle/escort openEscort())
 battle/escort openEscort().onReady = 원본/escort/squad createEscort().onReady
 원본/field/hook field.squad = 원본/escort/squad createEscort()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/breach openBreach().install(escortDeploy, {run:원본/escort/squad createEscort().deployEscort,again:true})
+battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
@@ -4642,18 +4875,26 @@ battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navi
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/armory mountArmory({state:battle/armory-state armory,apply:ƒ,field:원본/field/hook field,late:원본/late late,camera:PerspectiveCamera,canvas:대역,draw:ƒ,pulse:원본/tank/shtora pulseShtora,tank:Group,turret:Group,gun:Group,pod:Group,modules:[Group,Group,Group,Group,Group],hardpoints:[{id:turret_front,label:포탑 전방 중앙,parent:Group,pos:(0,2.83,1.45),ring:Mesh,occupiedBy:Group},{id:turret_left,label:포탑 좌측 상판,parent:Group,pos:(-1.55,2.83,0.25),ring:Mesh,occupiedBy:Group},{id:turret_rear,label:포탑 후방 좌측,parent:Group,pos:(-2.05,3.11,-4.35),ring:Mesh,occupiedBy:Group},{id:hull_left,label:차체 좌측 스폰슨,parent:Group,pos:(-4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group},{id:hull_right,label:차체 우측 스폰슨,parent:Group,pos:(4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group}],highlight:MeshBasicMaterial,glow:{halo:Sprite,lens:MeshStandardMaterial,light:PointLight},hidden:[Group],cover:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 9 (2줄)
 battle/boards wireBoards(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/target-lock wireTargetLock(원본/field/hook field)
 battle/lifetime prepareBattleSession#0#0.defer(battle/target-lock wireTargetLock())
 battle/lock-overlay openLockOverlay(원본/field/hook field, 원본/late late, PerspectiveCamera, battle/argos/index openArgos().talkBox)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 7 (2줄)
 battle/gun-camera openGunCamera(대역, PerspectiveCamera, Mesh Battle flames, Mesh Battle sprites, false, false)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 4
 battle/frame-clock frameClock()
-battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [Group,Group,Group,Group,Mesh Battle contact,Group,Group Battle escorts], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
-원본/field/hook field.shade = ƒ
+battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [17개 Group,Group,Group,Group,Mesh Battle contact,Group,Group,Group], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
+원본/field/hook field.shade = battle/shadow unitShadows().clear
+원본/field/hook field.shaded = ƒ
+원본/field/hook field.shadeLost = battle/shadow unitShadows().lost
 battle/hud ammoDisplay([{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0}], 원본/late late)
 원본/ui/frame-meter openFrameMeter({renderer:대역,element:대역})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -4691,21 +4932,23 @@ battle/smoke battleSmoke().ford.draw(0)
 battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(0, 1)
+battle/shadow unitShadows().due(0)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.3133)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.3133)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 원본/field/hook field.placeCamera(PerspectiveCamera, 0, 0)
-battle/cut spare()
-원본/field/hook field.trims()
-  × 408
+battle/cut pieceSamples()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/scene layer(Group)
 battle/scene batches.meshes()
@@ -4714,11 +4957,14 @@ battle/escort openEscort().draw.rehearse((4.8922,1.0864,5.128))
 battle/gun-camera openGunCamera().warm(ƒ)
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
-  × 20 (2줄)
+  × 40 (2줄)
 battle/smoke battleSmoke().chosen(battle/scene drawn, PerspectiveCamera, 대역)
 battle/tank-spot tankSpot({field:원본/field/hook field,late:원본/late late,tank:Group,aim:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 2
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
@@ -4767,9 +5013,9 @@ battle/presence battlePresence().settle()
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.3133)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.3133)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4833,12 +5079,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(16.6667, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(16.6667)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.3133)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.3133)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4889,12 +5136,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(40, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(40)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.3367)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.3367)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4945,12 +5193,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(60, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(60)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.3567)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.3567)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -4963,9 +5212,9 @@ battle/breach-hud mountBreach().draw()
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -4977,13 +5226,22 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -4991,40 +5249,40 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
@@ -5032,12 +5290,13 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  보임 5
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -5047,21 +5306,26 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 숨음 0
-  × 67
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 5 (3줄)
+  × 30 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 보임 0
-# 장면 Group Battle escorts 보임 11
+# 장면 Group Own shades 보임 5
+# 장면 Group  보임 2
+  × 10
+# 장면 Group Battle escorts 보임 42
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 2 (2줄)
 battle/lifetime prepareBattleSession#0#0.close()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hooks hooks.keepTile = undefined
@@ -5321,10 +5585,11 @@ battle/camera-motion behind(0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/audio/index audio.fadeMode(false, 0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/shadow unitShadows(대역, DirectionalLight, Group Battle)
+battle/shadow unitShadows(대역, DirectionalLight, Group Battle, PerspectiveCamera)
 battle/scene batches.shadeWith(battle/shadow unitShadows())
 원본/field/hook field.shadeTrees(battle/shadow unitShadows())
 battle/units stockUnits().drawWith(battle/scene drawn, battle/shadow unitShadows())
+battle/shadow-own ownShades({camera:PerspectiveCamera,scene:Group Battle,shadows:battle/shadow unitShadows(),lifetime:battle/lifetime prepareBattleSession#0#0})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/studio-sky studioSky(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -5366,10 +5631,13 @@ battle/escort openEscort({field:원본/field/hook field,tank:(0,0,0),lifetime:ba
 battle/smoke battleSmoke().ford.join({root:Group,chassis:Group,ford:원본/field/hook field.ford,share:1,speed:ƒ,live:ƒ})
 battle/smoke battleSmoke().ford.join({root:Group HT-01,chassis:Group chassis,ford:{surface:0,phase:0,wet:false,ahead:0,floor:0,leanPitch:0,leanRoll:0},share:0.4785,speed:ƒ,live:ƒ})
   × 4
+battle/units stockUnits().accompany(battle/escort openEscort().draw)
+battle/shadow-own ownShades().join(battle/escort openEscort())
 battle/escort openEscort().onReady = 원본/escort/squad createEscort().onReady
 원본/field/hook field.squad = 원본/escort/squad createEscort()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/breach openBreach().install(escortDeploy, {run:원본/escort/squad createEscort().deployEscort,again:true})
+battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
@@ -5379,18 +5647,26 @@ battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navi
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/armory mountArmory({state:battle/armory-state armory,apply:ƒ,field:원본/field/hook field,late:원본/late late,camera:PerspectiveCamera,canvas:대역,draw:ƒ,pulse:원본/tank/shtora pulseShtora,tank:Group,turret:Group,gun:Group,pod:Group,modules:[Group,Group,Group,Group,Group],hardpoints:[{id:turret_front,label:포탑 전방 중앙,parent:Group,pos:(0,2.83,1.45),ring:Mesh,occupiedBy:Group},{id:turret_left,label:포탑 좌측 상판,parent:Group,pos:(-1.55,2.83,0.25),ring:Mesh,occupiedBy:Group},{id:turret_rear,label:포탑 후방 좌측,parent:Group,pos:(-2.05,3.11,-4.35),ring:Mesh,occupiedBy:Group},{id:hull_left,label:차체 좌측 스폰슨,parent:Group,pos:(-4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group},{id:hull_right,label:차체 우측 스폰슨,parent:Group,pos:(4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group}],highlight:MeshBasicMaterial,glow:{halo:Sprite,lens:MeshStandardMaterial,light:PointLight},hidden:[Group],cover:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 9 (2줄)
 battle/boards wireBoards(대역)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/target-lock wireTargetLock(원본/field/hook field)
 battle/lifetime prepareBattleSession#0#0.defer(battle/target-lock wireTargetLock())
 battle/lock-overlay openLockOverlay(원본/field/hook field, 원본/late late, PerspectiveCamera, battle/argos/index openArgos().talkBox)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 7 (2줄)
 battle/gun-camera openGunCamera(대역, PerspectiveCamera, Mesh Battle flames, Mesh Battle sprites, false, false)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 4
 battle/frame-clock frameClock()
-battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [Group,Group,Group,Group,Mesh Battle contact,Group,Group Battle escorts], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
-원본/field/hook field.shade = ƒ
+battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [17개 Group,Group,Group,Group,Mesh Battle contact,Group,Group,Group], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
+원본/field/hook field.shade = battle/shadow unitShadows().clear
+원본/field/hook field.shaded = ƒ
+원본/field/hook field.shadeLost = battle/shadow unitShadows().lost
 battle/hud ammoDisplay([{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0}], 원본/late late)
 원본/ui/frame-meter openFrameMeter({renderer:대역,element:대역})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -5428,21 +5704,23 @@ battle/smoke battleSmoke().ford.draw(0)
 battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(0, 1)
+battle/shadow unitShadows().due(0)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.3567)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.3567)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 원본/field/hook field.placeCamera(PerspectiveCamera, 0, 0)
-battle/cut spare()
-원본/field/hook field.trims()
-  × 408
+battle/cut pieceSamples()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/scene layer(Group)
 battle/scene batches.meshes()
@@ -5451,11 +5729,14 @@ battle/escort openEscort().draw.rehearse((4.8922,1.0864,5.128))
 battle/gun-camera openGunCamera().warm(ƒ)
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
-  × 20 (2줄)
+  × 40 (2줄)
 battle/smoke battleSmoke().chosen(battle/scene drawn, PerspectiveCamera, 대역)
 battle/tank-spot tankSpot({field:원본/field/hook field,late:원본/late late,tank:Group,aim:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 2
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 battle/lifetime prepareBattleSession().opened(false)
 원본/field/hook field.rehearseCut(0, 0)
 battle/scene batches.finishPreparation()
@@ -5504,9 +5785,9 @@ battle/presence battlePresence().settle()
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.3567)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.3567)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -5570,12 +5851,13 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(16.6667, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(16.6667)
 battle/units fuseTank()()
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 battle/units stockUnits().roll(891.0313)
-battle/units stockUnits().player.see(PerspectiveCamera, 891.0313, 0.3567)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
-battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313)
+battle/escort openEscort().draw.sync((0,0,0), (-13.0556,15.1773,-27.7251), 891.0313, 0.3567)
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
@@ -5610,9 +5892,9 @@ battle/escort openEscort().step(0.0233)
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -5624,13 +5906,22 @@ battle/escort openEscort().step(0.0233)
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -5638,45 +5929,45 @@ battle/escort openEscort().step(0.0233)
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
-# 장면 Group Unit draws 보임 1
+# 장면 Group Unit draws 보임 5
 # 장면 Group Unit impostors 보임 2
 # 장면 Mesh Battle dust 숨음 0
 # 장면 Mesh Battle grit 숨음 0
@@ -5684,12 +5975,13 @@ battle/escort openEscort().step(0.0233)
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  보임 5
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -5699,21 +5991,26 @@ battle/escort openEscort().step(0.0233)
 # 장면 Mesh Felled tree trunk shade 숨음 0
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
-# 장면 Mesh Battle batch 숨음 0
-  × 67
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 5 (3줄)
+  × 30 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
+  × 8 (2줄)
 # 장면 Mesh Battle contact 보임 0
-# 장면 Group Battle escorts 보임 11
+# 장면 Group Own shades 보임 5
+# 장면 Group  보임 2
+  × 10
+# 장면 Group Battle escorts 보임 42
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
 battle/armory mountArmory().redraw()
 # 상태 멈춤 false 다시 그림 false 자리 0,0
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 2 (2줄)
 battle/lifetime prepareBattleSession#0#0.close()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hooks hooks.keepTile = undefined
@@ -5972,7 +6269,7 @@ battle/camera-motion behind(0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/audio/index audio.fadeMode(false, 0)
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/shadow unitShadows(대역, DirectionalLight, Group Battle)
+battle/shadow unitShadows(대역, DirectionalLight, Group Battle, PerspectiveCamera)
 battle/scene batches.shadeWith(battle/shadow unitShadows())
 원본/field/hook field.shadeTrees(battle/shadow unitShadows())
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -6031,8 +6328,10 @@ battle/gun-camera openGunCamera(대역, PerspectiveCamera, Mesh Battle flames, M
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
   × 4
 battle/frame-clock frameClock()
-battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [Group,Group,Group,Group,Mesh Battle contact,Group], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
-원본/field/hook field.shade = ƒ
+battle/presence battlePresence({field:원본/field/hook field,batches:battle/scene batches,shadows:battle/shadow unitShadows(),renderer:대역}, [Group,Group,Group,Group,Mesh Battle contact,Group,Group], [Mesh Battle dust,Mesh Battle grit,Mesh Battle flames,Mesh Battle flak,Mesh Battle sprites])
+원본/field/hook field.shade = battle/shadow unitShadows().clear
+원본/field/hook field.shaded = ƒ
+원본/field/hook field.shadeLost = battle/shadow unitShadows().lost
 battle/hud ammoDisplay([{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0},{grp:Group,recoil:0,smokeTimer:0}], 원본/late late)
 원본/ui/frame-meter openFrameMeter({renderer:대역,element:대역})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -6041,7 +6340,7 @@ battle/frame-clock frameClock().step(0, false)
 원본/field/hook field.finishRuins()
 원본/field/hook field.ruinView(PerspectiveCamera)
 원본/field/hook field.prepareSpawns()
-battle/spawn-trace spawnTrace().cost(planPositions, 303)
+battle/spawn-trace spawnTrace().cost(planPositions, 297)
 원본/field/hook field.tick = 1
 원본/field/hook field.clock = 0.38
 원본/field/hook field.queue.drain(0.38)
@@ -6068,21 +6367,21 @@ battle/smoke battleSmoke().ford.draw(0)
 battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(0, 1)
+battle/shadow unitShadows().due(0)
 battle/scene layer(Group Battle)
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 원본/enemies/raw-stock rawStock().roll(891.0313)
-battle/spawn-trace spawnTrace().cost(lod, 310)
+battle/spawn-trace spawnTrace().cost(lod, 304)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
-battle/spawn-trace spawnTrace().cost(batches, 312)
+battle/spawn-trace spawnTrace().cost(batches, 306)
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/field/hook field.placeCamera(PerspectiveCamera, 0, 0)
-battle/cut spare()
-원본/field/hook field.trims()
-  × 408
+battle/cut pieceSamples()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/scene layer(Group)
 battle/scene batches.meshes()
@@ -6142,10 +6441,11 @@ battle/presence battlePresence().settle()
 battle/scene layer(Group Battle)
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 원본/enemies/raw-stock rawStock().roll(891.0313)
-battle/spawn-trace spawnTrace().cost(lod, 315)
+battle/spawn-trace spawnTrace().cost(lod, 309)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
-battle/spawn-trace spawnTrace().cost(batches, 317)
+battle/spawn-trace spawnTrace().cost(batches, 311)
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
@@ -6177,7 +6477,7 @@ battle/frame-clock frameClock().step(16.6667, false)
 원본/field/hook field.finishRuins()
 원본/field/hook field.ruinView(PerspectiveCamera)
 원본/field/hook field.prepareSpawns()
-battle/spawn-trace spawnTrace().cost(planPositions, 321)
+battle/spawn-trace spawnTrace().cost(planPositions, 315)
 원본/field/hook field.tick = 2
 원본/field/hook field.clock = 0.38
 원본/field/hook field.queue.drain(0.38)
@@ -6206,13 +6506,15 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(16.6667, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(16.6667)
 battle/scene layer(Group Battle)
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 원본/enemies/raw-stock rawStock().roll(891.0313)
-battle/spawn-trace spawnTrace().cost(lod, 330)
+battle/spawn-trace spawnTrace().cost(lod, 324)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
-battle/spawn-trace spawnTrace().cost(batches, 332)
+battle/spawn-trace spawnTrace().cost(batches, 326)
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
@@ -6226,7 +6528,7 @@ battle/frame-clock frameClock().step(33.3333, false)
 원본/field/hook field.finishRuins()
 원본/field/hook field.ruinView(PerspectiveCamera)
 원본/field/hook field.prepareSpawns()
-battle/spawn-trace spawnTrace().cost(planPositions, 338)
+battle/spawn-trace spawnTrace().cost(planPositions, 332)
 원본/field/hook field.tick = 3
 원본/field/hook field.clock = 0.3967
 원본/field/hook field.queue.drain(0.3967)
@@ -6255,13 +6557,15 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(33.3333, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(33.3333)
 battle/scene layer(Group Battle)
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 원본/enemies/raw-stock rawStock().roll(891.0313)
-battle/spawn-trace spawnTrace().cost(lod, 346)
+battle/spawn-trace spawnTrace().cost(lod, 340)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
-battle/spawn-trace spawnTrace().cost(batches, 348)
+battle/spawn-trace spawnTrace().cost(batches, 342)
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
@@ -6273,9 +6577,9 @@ battle/breach-hud mountBreach().draw()
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -6287,13 +6591,22 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -6301,48 +6614,48 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Group  숨음 2
   × 96
@@ -6368,12 +6681,13 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  보임 1
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -6384,16 +6698,17 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
 # 장면 Mesh  숨음 0
-  × 716
+  × 620
 # 장면 Group  숨음 4
   × 96
-# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 6 (3줄)
+  × 8 (2줄)
 # 장면 Mesh  숨음 0
   × 1472
 # 장면 Mesh Battle contact 보임 0
+# 장면 Group  보임 2
+  × 2
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
@@ -6406,7 +6721,7 @@ battle/frame-clock frameClock().step(60, false)
 원본/field/hook field.finishRuins()
 원본/field/hook field.ruinView(PerspectiveCamera)
 원본/field/hook field.prepareSpawns()
-battle/spawn-trace spawnTrace().cost(planPositions, 354)
+battle/spawn-trace spawnTrace().cost(planPositions, 348)
 원본/field/hook field.tick = 4
 원본/field/hook field.clock = 0.4233
 원본/field/hook field.queue.drain(0.4233)
@@ -6469,13 +6784,15 @@ battle/idle mountIdle().manual(원본/field/hook field.driven())
 battle/hud ammoDisplay()()
 battle/argos/index openArgos().step(60, 1)
 ↩ battle/argos/index openArgos#0.covered()
+battle/shadow unitShadows().due(60)
 battle/scene layer(Group Battle)
 shared/draw-rules pixelScale(PerspectiveCamera, 720)
 원본/enemies/raw-stock rawStock().roll(891.0313)
-battle/spawn-trace spawnTrace().cost(lod, 366)
+battle/spawn-trace spawnTrace().cost(lod, 360)
 battle/contact-shades contactShades().update([[2.55,4.15,1.5,4.1],[-2.55,4.15,1.5,4.1],[5.05,-1.65,1.6,5.2],[-5.05,-1.65,1.6,5.2]])
+원본/field/hook field.showStreets(PerspectiveCamera, 891.0313)
 battle/scene batches.sync()
-battle/spawn-trace spawnTrace().cost(batches, 368)
+battle/spawn-trace spawnTrace().cost(batches, 362)
 원본/field/hook field.showTrees(PerspectiveCamera)
 battle/cut restCuts(battle/shadow unitShadows())
 battle/shadow unitShadows().moved()
@@ -6487,9 +6804,9 @@ battle/breach-hud mountBreach().draw()
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -6501,13 +6818,22 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -6515,48 +6841,48 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Group  숨음 2
   × 96
@@ -6582,12 +6908,13 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  보임 1
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -6598,16 +6925,17 @@ battle/breach-hud mountBreach().draw()
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
 # 장면 Mesh  숨음 0
-  × 716
+  × 620
 # 장면 Group  숨음 4
   × 96
-# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 6 (3줄)
+  × 8 (2줄)
 # 장면 Mesh  숨음 0
   × 1472
 # 장면 Mesh Battle contact 보임 0
+# 장면 Group  보임 2
+  × 2
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
@@ -6622,9 +6950,9 @@ battle/argos/index openArgos().pause()
 # 시점 camYaw 3.6416, tgtYaw 3.6416, camPitch 0.36, tgtPitch 0.36, camDist 34, tgtDist 34, camShake 0, enemyFireEnabled true
 # 보는 점 (2.2,3.2,0.2) 전투 장면의 부모 Scene
 # 장면 Mesh Battle sprites 숨음 0
-# 장면 Group  보임 1
+# 장면 Group  보임 7
 # 장면 Group  숨음 6
-# 장면 Group  보임 1165
+# 장면 Group  보임 1173
 # 장면 Group  보임 64
 # 장면 Mesh Aim target 숨음 0
 # 장면 Mesh Aim impact 숨음 0
@@ -6636,13 +6964,22 @@ battle/argos/index openArgos().pause()
 # 장면 Mesh Rod beam 보임 0
   × 4 (2줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 21
+  × 2
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 2 (3줄)
 # 장면 Mesh Battle batch 숨음 0
-  × 4
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (5줄)
+# 장면 Mesh Battle batch 숨음 0
+  × 10
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 5 (2줄)
+# 장면 Mesh Battle batch 숨음 0
+# 장면 Mesh Rubble shadows 숨음 0
+# 장면 Mesh Battle batch 숨음 0
+  × 2 (3줄)
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
   × 11
@@ -6650,48 +6987,48 @@ battle/argos/index openArgos().pause()
 # 장면 Mesh Battle batch 숨음 0
   × 96 (2줄)
 # 장면 Mesh Impostor blast 보임 0
-  × 46
-# 장면 Group Battle escorts 숨음 11
+  × 72
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group Battle escorts 숨음 11
+# 장면 Group Battle escorts 숨음 42
 # 장면 Group  숨음 0
 # 장면 Group  숨음 2
   × 96
@@ -6717,12 +7054,13 @@ battle/argos/index openArgos().pause()
 # 장면 Mesh Battle flak 숨음 0
 # 장면 Mesh Salvo flames 숨음 0
 # 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
+# 장면 Mesh Salvo models 숨음 0
 # 장면 Mesh Salvo smoke 숨음 0
-  × 4 (3줄)
+  × 4 (5줄)
 # 장면 Mesh Rod cloud 숨음 0
 # 장면 Mesh Rod beam 숨음 0
   × 4 (2줄)
-# 장면 Group  보임 1
 # 장면 Mesh Ruin walls 숨음 0
 # 장면 Mesh Ruin wall shadows 숨음 0
 # 장면 Mesh Felled tree trunks 숨음 0
@@ -6733,16 +7071,17 @@ battle/argos/index openArgos().pause()
 # 장면 Mesh Felled tree crown shade 숨음 0
   × 12 (2줄)
 # 장면 Mesh  숨음 0
-  × 716
+  × 620
 # 장면 Group  숨음 4
   × 96
-# 장면 Mesh Battle batch 숨음 0
 # 장면 Mesh Rubble shadows 숨음 0
 # 장면 Mesh Battle batch 숨음 0
-  × 6 (3줄)
+  × 8 (2줄)
 # 장면 Mesh  숨음 0
   × 1472
 # 장면 Mesh Battle contact 보임 0
+# 장면 Group  보임 2
+  × 2
 # 장면 Group  보임 1
 # 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep cutOff drive avoid standby keepTile ahead
 # 난수 원래대로
@@ -7027,10 +7366,12 @@ battle/hud openHud().destroy()
   × 3
 오류 투입 취소
 ## 여는 도중 9번째 확인에서 그만둔다
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/armory mountArmory({state:battle/armory-state armory,apply:ƒ,field:원본/field/hook field,late:원본/late late,camera:PerspectiveCamera,canvas:대역,draw:ƒ,pulse:원본/tank/shtora pulseShtora,tank:Group,turret:Group,gun:Group,pod:Group,modules:[Group,Group,Group,Group,Group],hardpoints:[{id:turret_front,label:포탑 전방 중앙,parent:Group,pos:(0,2.83,1.45),ring:Mesh,occupiedBy:Group},{id:turret_left,label:포탑 좌측 상판,parent:Group,pos:(-1.55,2.83,0.25),ring:Mesh,occupiedBy:Group},{id:turret_rear,label:포탑 후방 좌측,parent:Group,pos:(-2.05,3.11,-4.35),ring:Mesh,occupiedBy:Group},{id:hull_left,label:차체 좌측 스폰슨,parent:Group,pos:(-4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group},{id:hull_right,label:차체 우측 스폰슨,parent:Group,pos:(4.45,3.85,-0.35),ring:Mesh,occupiedBy:Group}],highlight:MeshBasicMaterial,glow:{halo:Sprite,lens:MeshStandardMaterial,light:PointLight},hidden:[Group],cover:ƒ})
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/units stockUnits#2#0()
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
 == 신호가 끊김
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/armory mountArmory().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
@@ -7087,12 +7428,18 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 2 (2줄)
 오류 투입 취소
 ## 여는 도중 10번째 확인에서 그만둔다
-battle/lifetime prepareBattleSession#0#0.defer(battle/target-lock wireTargetLock())
-battle/lock-overlay openLockOverlay(원본/field/hook field, 원본/late late, PerspectiveCamera, battle/argos/index openArgos().talkBox)
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/units stockUnits#2#0()
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
 == 신호가 끊김
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 2 (2줄)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/lock-overlay openLockOverlay().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
@@ -7153,12 +7500,18 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 3 (2줄)
 오류 투입 취소
 ## 여는 도중 11번째 확인에서 그만둔다
 battle/shadow unitShadows().moved()
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/loading whileLoading(ƒ, AbortSignal)
 == 신호가 끊김
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 5 (2줄)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 2
 원본/ui/frame-meter openFrameMeter().dispose()
@@ -7225,12 +7578,17 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 3 (2줄)
 오류 투입 취소
 ## 여는 도중 12번째 확인에서 그만둔다
-battle/loading whileLoading(ƒ, AbortSignal)
-↩ battle/loading whileLoading#0(ƒ)
-원본/audio/index audio.lib.prepareEffects(battle/loading whileLoading#0#0)
+battle/units stockUnits#2#0()
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
 == 신호가 끊김
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 2
 원본/ui/frame-meter openFrameMeter().dispose()
@@ -7297,11 +7655,14 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 2 (2줄)
 오류 투입 취소
 ## 여는 도중 13번째 확인에서 그만둔다
-battle/tank-spot tankSpot({field:원본/field/hook field,late:원본/late late,tank:Group,aim:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-  × 2
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
 == 신호가 끊김
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hooks hooks.keepTile = undefined
@@ -7407,6 +7768,9 @@ battle/units stockUnits().dispose()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
   × 3
+↩ battle/units stockUnits#2(ƒ)
+battle/units stockUnits#2#0()
+  × 4 (2줄)
 오류 투입 취소
 ## 여는 도중 14번째 확인에서 그만둔다
 끊기기 전에 다 열렸다

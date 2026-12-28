@@ -53,8 +53,13 @@ test('전투의 그림자 지도는 전차가 반폭의 4분의 1을 달리면 �
   const low = fightMap();
   low.look(185, .12);
   assert.equal(low.drawn.reach, 190);
-  assert.equal(low.look(185, .12, { z: -24 }), false);
-  assert.equal(low.look(185, .12, { z: -25 }), true);
+  // 카메라는 전차의 남쪽(+z)에 있다. 전차가 카메라 쪽으로 물러나면 화면 아래쪽 끝의 땅이 지도 밖으로 나가고, 앞으로 달리면 지도 안으로 들어온다.
+  assert.equal(low.look(185, .12, { z: 24 }), false);
+  assert.equal(low.look(185, .12, { z: 25 }), true);
+  const ahead = fightMap();
+  ahead.look(185, .12);
+  assert.equal(ahead.look(185, .12, { z: -47 }), false);
+  assert.equal(ahead.look(185, .12, { z: -48 }), true);
 });
 
 test('그림자 지도는 줌을 밀면 바로 넓히고, 당기면 1초 뒤에 좁힌다', () => {

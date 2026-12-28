@@ -151,7 +151,7 @@ test('아직 태어나지 않은 줄은 보내지 않고, 태어나는 장부터
   dust.update(field.clock); seed(4);
   const camera = lens(T, [0, 5, 60], [0, 5, 0]), born = field.clock, sent = age => { made.look(camera, 663, born + age); return flames.mesh.visible ? flames.mesh.geometry.instanceCount : 0; };
   for (const delay of [0, .3, 0, .6]) field.flame(0, 1, 0, up, 6, 2, 3, { ...tone, delay });
-  const from = flames.mesh.geometry.attributes.from.data.array, births = count => Array.from({ length: count }, (_, i) => +(from[i * 16 + 3] - born).toFixed(2));
+  const from = flames.mesh.geometry.attributes.from.data.array, births = count => Array.from({ length: count }, (_, i) => +(from[i * 16 + 3] - born).toFixed(2) + 0); // 줄의 시각은 소수가 짧아 -0 이 나올 수 있다.
   assert.equal(sent(.1), 2); assert.deepEqual(births(2), [0, 0]);
   assert.equal(sent(.31), 3); assert.deepEqual(births(3), [0, .3, 0]);
   assert.equal(sent(.61), 4); assert.deepEqual(births(4), [0, .3, 0, .6]);
