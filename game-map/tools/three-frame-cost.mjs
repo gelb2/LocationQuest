@@ -1,6 +1,7 @@
 // 정본: [three.js의 한 장 계산](../../design/RENDERING-STRATEGY-CANON.md#threejs의-한-장-계산)
 // three.js 가 드로우콜마다 되풀이하는 찾기와 올리기를 줄인다. 그리는 명령과 GPU에 있는 값은 그대로다.
 // 글자가 하나라도 다르면 빌드를 멈춘다. three.js 를 올리면 여기부터 다시 본다.
+import { colourEdits } from './three-colour-programs.mjs';
 import { depthEdits } from './three-depth-programs.mjs';
 
 /** 바꿀 글과 바뀐 글. 앞의 글은 파일에 한 번만 나와야 한다. */
@@ -302,6 +303,8 @@ export const edits = [
 `],
   // 10. 깊이와 무관한 값만 다른 깊이 재질은 셰이더 하나를 함께 쓴다.
   ...depthEdits,
+  // 11. 표시한 불투명 재질은 꼭짓점 색이 세 칸이든 네 칸이든 셰이더 하나를 함께 쓴다.
+  ...colourEdits,
 ];
 
 /** three.js 의 `build/three.module.js` 글을 고친 글. `list` 를 주면 그 항목만 고친다. */

@@ -65,6 +65,8 @@ function describe(arrays) {
 export function facadeMaterial(library) {
   const material = new THREE.MeshStandardMaterial({ name: 'Factory facade', vertexColors: true, roughness: 1, metalness: 1 });
   material.userData.library = library;
+  // 아래 글과 farFinish 는 꼭짓점 색을 직접 읽지 않는다(tools/three-colour-programs.mjs).
+  material.userData.opaqueColour = true;
   material.customProgramCacheKey = () => 'factory-facade-v1';
   const count = KINDS.length;
   material.onBeforeCompile = shader => {
