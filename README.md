@@ -4,7 +4,7 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md)
 
-브라우저에서 서울과 경기도 광주시의 3D 지도를 탐색하고, ARGOS 전투에서 전차로 싸웁니다. 설치와 로그인 없이 열립니다.
+브라우저에서 서울과 경기도 광주시의 3D 지도를 탐색한다. ARGOS 전투에서는 같은 지도에서 전차를 몬다. 두 모드 모두 설치와 로그인 없이 열린다.
 
 [서울 탐색](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d) · [경기도 광주시 탐색](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d) · [ARGOS 작전 선택](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [첫 화면](https://locationquest.rainmaker8492.workers.dev/)
 
@@ -22,7 +22,7 @@
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="경안천 양쪽의 도로와 건물, 송정교와 청석공원이 보이는 광주시 3D 지도" width="860"></a>
 
-<p><sub>경기도 광주시 · 경안천 수변. 2026년 12월 16일 운영 화면</sub></p>
+<p><sub>광주시 경안천과 송정교. 2026년 12월 16일 운영 화면</sub></p>
 
 </div>
 
@@ -34,25 +34,22 @@
 
 <a href="https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4"><img src="records/screens-20261224/argos-intro-ko.webp" alt="ARGOS 소개 영상 미리보기. 전차가 기갑 종대와 헬기를 부수고 건물이 무너진다" width="860"></a>
 
-[영상 재생](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4) · 1분 6초, 1920×1080, 배경음악 EDLISE 〈Machinery Force〉. 게임의 서울 지도, 전차, 적, 건물 붕괴를 써서 만들었다.
+[영상 재생](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-ko.mp4) · 서울 전투, 1분 6초, 1920×1080. 배경음악 EDLISE 〈Machinery Force〉.
 
 ## 첫 화면
 
-[첫 화면](https://locationquest.rainmaker8492.workers.dev/)은 노을빛 서울을 내려다보는 3D 지도 위에 `서울 탐색`과 `ARGOS 투입`을 띄운다. 카메라는 시청과 덕수궁, 경복궁, 명동, 청계천, 경희궁, 탑골공원 위를 40초씩 천천히 훑고, 어두운 막으로 덮었다 걷으며 다음 곳으로 넘어간다.
+[첫 화면](https://locationquest.rainmaker8492.workers.dev/)은 노을빛 서울을 내려다보는 3D 지도 위에 `서울 탐색`과 `ARGOS 투입`을 띄운다. 탐색을 고르면 카메라가 서울 상공에서 지도 가까이 내려간다. 투입을 고르면 첫 화면 위에 작전 지도가 열린다.
 
 <img src="records/screens-20261224/home.jpg" alt="노을빛 서울시청과 덕수궁 위에 서울 탐색과 ARGOS 투입이 놓인 첫 화면" width="860">
 
-- `서울 탐색`: 카메라가 땅 가까이 내려가며 서울 3D 지도를 연다.
-- `ARGOS 투입`: 첫 화면 위에 작전 지도를 연다.
-
-`서울 탐색` 밑의 단추를 누르면 글이 위로 넘어가며 `경기도 광주시 탐색`으로 바뀐다.
+`서울 탐색` 아래의 단추를 누르면 `경기도 광주시 탐색`으로 바뀐다. [첫 화면과 지도 전환](design/UI-CANON.md#화면-배치)
 
 ## ARGOS 전투
 
 탐색에서 본 도로와 건물 사이에서 전차가 자동으로 달리고 조준하고 쏜다. 방향키·WASD나 화면의 조종 원판으로 직접 몰 수 있다. 조작을 멈추면 3초 뒤 자동으로 전환한다.
 
 <img src="records/screens-20261224/euljiro-ko.jpg" alt="을지로 도로를 달리며 포를 쏘는 전차와 왼쪽 전투 로그, 작은 지도, 건카메라" width="860">
-<p><sub>을지로 전투. 2026년 12월 24일 화면</sub></p>
+<p><sub>을지로에서 주포를 쏘는 전차. 2026년 12월 24일 화면</sub></p>
 
 <table>
 <tr>
@@ -83,7 +80,7 @@
 | 기록 | H | 기록 단추 |
 | 멈춤 | Esc | 멈춤 단추 |
 
-휴대폰과 태블릿의 전투 단추는 그림이고, 시각은 회중시계로 본다.
+휴대폰과 태블릿에서는 조종 원판으로 전차를 몰고 회중시계로 지도 시각을 바꾼다.
 
 <img src="records/screens-20261224/phone-ko.jpg" alt="휴대폰 가로 화면의 전투. 조종 원판, 회중시계, 그림으로 된 전투 단추" width="640">
 

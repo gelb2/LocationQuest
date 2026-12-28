@@ -1,18 +1,14 @@
 <p><a href="README.md">한국어</a> | <b>English</b></p>
 
-**Status** · New Mode and Optimization in Progress
-
-> Roam all of Seoul freely, or smash the whole thing. Built by a solo developer, the project is past the PoC stage and is now in debugging and optimization.
-
-<div align="center">
-
 # LocationQuest
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [Documentation map](en/CANONICAL.en.md)
 
-<p><b>Contact</b> <a href="https://sass.studio">sass.studio</a> · <a href="mailto:contact@sass.studio">contact@sass.studio</a> · <a href="tel:+82-10-6211-3163">+82-10-6211-3163</a></p>
+Explore 3D maps of Seoul and Gwangju, Gyeonggi-do, in your browser. In ARGOS Battle, drive a tank through the same city maps. Both modes open without installation or sign-in.
 
-<p><b>A 3D project in the browser: roam all of Seoul freely, or smash the whole thing</b></p>
+[Explore Seoul](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d) · [Explore Gwangju, Gyeonggi-do](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d) · [Choose an ARGOS operation](https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&operation=1) · [Home](https://locationquest.rainmaker8492.workers.dev/)
+
+<div align="center">
 
 <p>
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs&logoColor=white">
@@ -24,19 +20,13 @@
   <img alt="Cloudflare Workers hosting" src="https://img.shields.io/badge/Cloudflare_Workers-hosting-F38020?style=flat-square&logo=cloudflareworkers&logoColor=white">
 </p>
 
-<p>
-  <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><b>Open the Gwangju 3D map</b></a> ·
-  <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><b>Open the Seoul 3D map</b></a> ·
-  <a href="https://locationquest.rainmaker8492.workers.dev/">Home</a>
-</p>
-
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=gwangju&view=3d"><img src="records/screens-20261216/gwangju.jpg" alt="3D map of Gwangju showing roads and buildings on both sides of Gyeongancheon Stream, Songjeong Bridge, and Cheongseok Park" width="860"></a>
 
-<p><sub>Gwangju, Gyeonggi-do · Gyeongancheon Stream waterfront. Live map as of December 16, 2026</sub></p>
+<p><sub>Gyeongancheon Stream and Songjeong Bridge in Gwangju, Gyeonggi-do. Live map on December 16, 2026</sub></p>
 
 </div>
 
-Development began on December 2, 2026. A new mode and optimization are in progress. You can view both city maps without signing in. Public courses and photo missions were suspended, and Seoul has no courses.
+Development began on December 2, 2026. Work continues on a new game mode and rendering performance. Public quest courses and photo missions have been paused since December 12. Seoul has no public quest courses. [Service direction](PRD.md#서비스-방향)
 
 [Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [A Word from the Developer](#a-word-from-the-developer) · [License](#license)
 
@@ -44,25 +34,22 @@ Development began on December 2, 2026. A new mode and optimization are in progre
 
 <a href="https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4"><img src="records/screens-20261224/argos-intro-en.webp" alt="Preview of the ARGOS intro video: the tank destroys an armored column and helicopters as buildings collapse" width="860"></a>
 
-[Play the video](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4) · 1 min 6 s, 1920×1080, music: EDLISE, "Machinery Force". Made with the game's Seoul map, tank, enemies, and building collapses.
+[Play the video](https://pub-5a0fae5c2dac4ffcae3c0fe065ad047b.r2.dev/media/argos-intro-en.mp4) · Battle in Seoul, 1 min 6 s, 1920×1080. Music by EDLISE, "Machinery Force".
 
 ## Home Screen
 
-The [home screen](https://locationquest.rainmaker8492.workers.dev/) shows `서울 탐색` (Explore Seoul) and `ARGOS 투입` (Deploy ARGOS) over a 3D map seen at an angle from above Seoul City Hall. The camera drifts back and forth once every five minutes over Seoul Plaza, City Hall, Deoksugung Palace, and Sejong-daero in sunset light.
+The [home screen](https://locationquest.rainmaker8492.workers.dev/) looks out over Seoul at sunset. Select `서울 탐색` (Explore Seoul) to descend to the map or `ARGOS 투입` (Deploy ARGOS) to open the operation map over the home screen.
 
 <img src="records/screens-20261224/home.jpg" alt="Home screen with the Explore Seoul and Deploy ARGOS buttons over Seoul City Hall and Deoksugung Palace at sunset" width="860">
 
-- `서울 탐색`: moves the camera down toward the ground and opens the Seoul 3D map.
-- `ARGOS 투입`: opens the operation map over the home screen.
-
-Press the button under `Explore Seoul` and the label rolls up to `Explore Gwangju`, the map of Gwangju, Gyeonggi.
+Press the button below `Explore Seoul` to switch to `Explore Gwangju` for Gwangju, Gyeonggi-do.
 
 ## ARGOS Battle
 
-The exploration map is the battlefield. The tank drives, aims, fires, and calls the next enemy wave by itself. Use the arrow keys, WASD, or the on-screen pad to drive it yourself; three seconds after you let go, it takes over again.
+The tank drives, aims, and fires automatically on the streets you saw in exploration mode. Use the arrow keys, WASD, or the on-screen pad to steer. The tank resumes automatic control three seconds after you release the controls.
 
 <img src="records/screens-20261224/euljiro-en.jpg" alt="The tank firing on a street in Euljiro, with the battle log, minimap, and gun camera" width="860">
-<p><sub>Battle in Euljiro. Screen as of December 24, 2026</sub></p>
+<p><sub>The tank firing its main gun in Euljiro. December 24, 2026</sub></p>
 
 <table>
 <tr>
@@ -93,7 +80,7 @@ Open <https://locationquest.rainmaker8492.workers.dev> and tap `ARGOS 투입` (D
 | Records | H | Records button |
 | Pause | Esc | Pause button |
 
-On phones and tablets the battle buttons are icons, and the time is shown on a pocket watch.
+On phones and tablets, use the on-screen pad to steer and the pocket watch to change the map time.
 
 <img src="records/screens-20261224/phone-en.jpg" alt="Battle on a phone in landscape with the driving pad, pocket watch, and icon buttons" width="640">
 
@@ -128,7 +115,7 @@ Open it from the `Armory` tab on the operation map or the `Armory` button on the
 
 ## Game Screens
 
-These screenshots were taken on December 6, 2026 using test data. The green picture is the output of a simulated test camera.
+Gwangju course demo on December 6, 2026. The green image is the test camera feed. [Demo steps](DEMO-SCRIPT.md)
 
 <table>
 <tr>
@@ -167,13 +154,11 @@ All of Seoul, built from public terrain, building, road, river, and bridge data,
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d"><img src="records/screens-20261216/seoul.jpg" alt="Overhead view of the Seoul 3D map showing N Seoul Tower on the summit of Namsan, the forest, and the surrounding city" width="860"></a>
 
-On December 15, I fixed the exterior walls of the N Seoul Tower observation deck and the steel framework of its antenna. I deployed the changes to the live map on December 16.
+The December 15 update changed the N Seoul Tower observation deck walls and the antenna’s steel framework. The changes went live on December 16.
 
 <a href="https://locationquest.rainmaker8492.workers.dev/game-map/index.html?city=seoul&view=3d&spot=37.5512,126.9882&name=N%EC%84%9C%EC%9A%B8%ED%83%80%EC%9B%8C"><img src="records/screens-20261216/tower.jpg" alt="N Seoul Tower and the Namsan forest as shown on the live map" width="860"></a>
 
-The image below shows the view before the update on the left and after the update on the right.
-
-<img src="evidence/namsan-tower-1215.webp" alt="Four views comparing the N Seoul Tower observation deck and antenna from the same angle" width="860">
+<img src="evidence/namsan-tower-1215.webp" alt="N Seoul Tower observation deck walls and antenna framework before the update on the left and after the update on the right" width="860">
 
 ### Why the Samgakji area is inaccurate
 
@@ -215,14 +200,14 @@ Dependencies follow `app → features → entities → shared`. For write reques
 
 Operators upload public data in `/admin` to create places and publish courses. Selecting place candidates requires no LLM.
 
-Creating places follows this sequence:
+### Registering places
 
 ```mermaid
 flowchart LR
   File["Public data file"] --> Snap["Source data version"] --> Cand["Place candidate"] --> Review["Admin review"] --> Place["Public place"]
 ```
 
-Publishing courses and reviewing photos follows this sequence:
+### Publishing courses and reviewing photos
 
 ```mermaid
 flowchart LR
@@ -242,11 +227,11 @@ flowchart LR
 | Quest publisher | Previews and publishes courses, and stops new issuance |
 | Photo reviewer | Decides photo outcomes and reviews them again when needed |
 
-The December 12, 2026 decision suspended public courses and photo submissions. The code remains in the repository. [Pipeline Canonical Spec](en/SOURCE-PIPELINE-CANON.en.md) · [Operator Guide](en/OPERATOR-GUIDE.en.md) · [Operations Security Canonical Spec](en/OPERATOR-SECURITY-CANON.en.md)
+To try public courses and photo submissions, open a test server with the full game enabled. [Full game setting](PRD.md#서비스-방향) · [Pipeline Canonical Spec](en/SOURCE-PIPELINE-CANON.en.md) · [Operator Guide](en/OPERATOR-GUIDE.en.md) · [Operations Security Canonical Spec](en/OPERATOR-SECURITY-CANON.en.md)
 
 ## Source Data Count
 
-The project received **156 types of source data**. On December 16, 2026, I counted them by comparing the originals stored on the Mac with the repository records. When one dataset came in several files, I counted it once.
+The project received **156 types of source data**. The December 16, 2026 count compared the originals stored on the Mac with the repository records and counted each dataset once.
 
 <details>
 <summary>Number of data types by source</summary>
@@ -288,7 +273,7 @@ Courses, login, and the operator interface require PostgreSQL. [Environment setu
 
 ## Namsan validation results
 
-As of December 16, 2026, 5 of the 5,103 buildings in Namsan passed the full validation checks and 5,098 failed. That day, the project lead decided to deploy the map to production in that state.
+On December 16, 2026, 5 of the 5,103 buildings tested in Namsan passed the full checks and 5,098 failed. The project lead approved deploying that map, and it went live the same day.
 
 The map data includes 523 candidate places in Namsan, but checking each building's shape, height, and real-world photos is still unfinished. [Validation results by building and remaining work](en/records/PROJECT-20261216.en.md#limitations-found-in-namsan)
 
@@ -305,10 +290,11 @@ The map data includes 523 candidate places in Namsan, but checking each building
 | Daeheung-dong route and script restoration | [Incident report](en/records/INCIDENT-DAEHEUNG-20261227.en.md) |
 | Find work orders the agent did not carry out and who refused them | [Refused work orders](en/REFUSED-WORK-ORDERS.en.md) |
 | Use the operator interface | [Operator guide](en/OPERATOR-GUIDE.en.md) |
+| Create a personal course from an AI app | [Participant AI connection](en/AI-CONNECT-GUIDE.en.md) |
 | Find source data providers and versions | [Terrain data inventory](en/design/TERRAIN-DATA-CANON.en.md#source-data) · [Seoul data collection record](en/records/SEOUL-SOURCES-20261212.en.md) |
 | Find research and test records | [Guides and records](en/CANONICAL.en.md#guide-and-record-documents) · [Follow-up work record](en/AUDIT-FOLLOWUP.en.md) |
 | Find the initial requirements and the basis for testing | [SaaS handoff materials](en/sass/README.en.md) |
-| Find work rules for agents and developers | [Getting started](en/AGENTS.en.md) |
+| Contribute to the repository | [Getting started](en/AGENTS.en.md) · [Branch management](en/BRANCH-MANAGEMENT.en.md) · [Documentation changes](verification/README.md#문서-변경-확인) |
 | Find copies from other repositories used for comparison | [Source index](en/SOURCE-INDEX.en.md) |
 
 <details>
@@ -319,6 +305,8 @@ When research began on 2026-12-02, the repository contained 0 working files and 
 </details>
 
 ## A Word from the Developer
+
+> Roam all of Seoul freely, or smash the whole thing. Built by a solo developer, the project is past the PoC stage and is now in debugging and optimization.
 
 Someone asked me to build a 3D map of Gyeonggi Province in the browser for 1 million won, so I dropped it. I then offered to hand over all the source code for 3 million, and they confessed they had actually been asking me to build it with no capital at all. So I told them to just go, and, set on seeing it through to the very end, I put in Seoul's data, whittled it down, added a free-roam mode and a battle mode, and put this project up. I judge that it is past the PoC stage and has reached the level of debugging and optimization, so I am making it public.
 
@@ -352,6 +340,8 @@ The suggestions were checked against the code. [Technical review](en/records/RED
 The day after the Reddit post, fifteenmania (Magpie Labs) built the [LQM viewer](https://lqm.magpielabs.co.kr/) from this repository's Seoul map and published it on [GitLab](https://gitlab.com/magpielabs-group/lqm-viewer). A copy with its full commit history is at [gelb2/lqm-viewer](https://github.com/gelb2/lqm-viewer). [Record and analysis plan](en/records/LQM-VIEWER-20261218.en.md) · [Optimization analysis](en/records/LQM-ANALYSIS-20261219.en.md) · [Game mode plan](en/records/GAME-MODE-PLAN-20261219.en.md)
 
 Thank you to the owner of that GitLab project. If I am still alive next year, I will definitely take this further.
+
+Contact · [sass.studio](https://sass.studio) · [contact@sass.studio](mailto:contact@sass.studio) · [+82-10-6211-3163](tel:+82-10-6211-3163)
 
 ## License
 
