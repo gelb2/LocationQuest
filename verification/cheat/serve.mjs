@@ -13,8 +13,6 @@ const root = fileURLToPath(new URL('../../', import.meta.url));
 export const built = resolve(process.env.LQ_CHEAT_BUILD ?? join(root, '.local-data/cheat-build'));
 export const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.wasm': 'application/wasm', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.woff2': 'font/woff2' };
 const homePath = '/game-map/home.html';
-/** 전투의 주소. 이 주소로 열어도 첫 화면이 뜬다. 아직 첫 화면을 거치지 않는 도구(android/tools/stress-phone.mjs)가 읽는다. */
-export const battlePath = '/game-map/index.html?city=seoul&view=3d&battle=1&light=day';
 
 /** 지도는 치트 빌드(`from`)에서, 소리는 게임 모드의 원본 폴더에서 읽는다. */
 export function fileFor(url, from = built) {
