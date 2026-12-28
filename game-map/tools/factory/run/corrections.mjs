@@ -13,11 +13,17 @@ import { encodeCoordinates } from '../../pack-tile-coordinates.mjs';
 const here = new URL('.', import.meta.url).pathname, sha = body => createHash('sha256').update(body).digest('hex');
 /** 새 건물 목록(new-buildings.json)을 고친 값의 줄로 편다: 세울 건물 한 줄, 뺄 옛 도형 한 채에 한 줄. */
 export const newBuildings = (list = JSON.parse(readFileSync(join(here, 'new-buildings.json'))).buildings) => list.flatMap(({ key, tile, parts, gone = [], ...record }) => [{ key, tile, parts, record }, ...gone.map(old => ({ key: old, tile, gone: true }))]);
+const listedDrops = list => Object.entries(list.tiles).flatMap(([tile, rows]) => rows.map(row => ({ ...row, tile })));
+export const demolishedDrops = (list = JSON.parse(readFileSync(join(here, 'demolished.json')))) => listedDrops(list).map(row => ({ ...row, demolished: true }));
 /** 뺄 도형: 겹친 건물(overlapped.json), 큰길 위에 적힌 건물(on-road.json)과 헐린 건물(demolished.json). 건물 번호가 아니라 도형 번호와 조각으로 적는다. */
 export const overlapped = (...lists) => {
-  const [first, ...rest] = lists.length ? lists : ['overlapped.json', 'on-road.json', 'demolished.json'].map(name => JSON.parse(readFileSync(join(here, name))));
-  return { drops: [first, ...rest].flatMap(list => Object.entries(list.tiles).flatMap(([tile, rows]) => rows.map(row => ({ ...row, tile })))), take: Object.entries(first.take).map(([id, { tile, ...record }]) => ({ id, tile, record })) };
+  const [first, ...rest] = lists.length ? lists : ['overlapped.json', 'on-road.json'].map(name => JSON.parse(readFileSync(join(here, name))));
+  const drops = [first, ...rest].flatMap(listedDrops);
+  if (!lists.length) drops.push(...demolishedDrops());
+  return { drops, take: Object.entries(first.take).map(([id, { tile, ...record }]) => ({ id, tile, record })) };
 };
+/** 철거가 확정된 윤곽은 자기 조각의 가장자리에서도 뺀다. 겹친 도형은 본체가 남는 조각에 맞춘다. */
+export const dropsFromEdge = (row, tile) => (row.demolished || row.tile !== tile) && (!row.stay || row.stay === tile);
 export const corrections = () => { const fixed = JSON.parse(readFileSync(join(here, 'corrections.json'))); return { ...fixed, buildings: [...fixed.buildings, ...newBuildings()], overlaps: overlapped() }; };
 /** 조각의 땅 높이 격자에서 한 점의 높이를 읽는다. */
 export const heightAt = ({ origin, pitch, cols, rows, heights }, x, z) => {
@@ -58,7 +64,12 @@ export function correctTiles(folder, ids, { buildings, demolished, overlaps = { 
     const ours = buildings.filter(one => { const [x, z] = one.tile.split('_').map(Number); return Math.abs(x - east) < 2 && Math.abs(z - south) < 2; });
     // 가장자리 층에는 이웃 조각의 건물이 적혀 있다. 두 조각에 든 건물은 남는 조각의 가장자리에서만 지운다.
     const beside = ({ tile: home }) => { const [x, z] = home.split('_').map(Number); return Math.abs(x - east) < 2 && Math.abs(z - south) < 2; };
-    const covers = overlaps.drops.filter(beside), leave = { structures: new Set(covers.filter(one => one.tile === id).map(one => one.id)), edge: new Set(covers.filter(one => one.tile !== id && (!one.stay || one.stay === id)).map(one => one.id)) }, given = new Map(overlaps.take.filter(beside).map(one => [one.id, one.record]));
+    const covers = overlaps.drops.filter(beside);
+    const leave = {
+      structures: new Set(covers.filter(one => one.tile === id).map(one => one.id)),
+      edge: new Set(covers.filter(one => dropsFromEdge(one, id)).map(one => one.id)),
+    };
+    const given = new Map(overlaps.take.filter(beside).map(one => [one.id, one.record]));
     const file = (layer, key) => join(folder, id, `${layer}-${key}`), change = (layer, edit) => {
       if (!tile.layers[layer]) return;
       const [digest, , packed] = tile.layers[layer], plain = file(layer, digest.slice(0, 12)) + '.json', zipped = existsSync(plain + '.gz'), body = JSON.parse(zipped ? gunzipSync(readFileSync(plain + '.gz')) : readFileSync(plain)), before = JSON.stringify(body);
