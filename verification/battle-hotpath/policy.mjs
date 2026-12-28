@@ -12,7 +12,7 @@ const assembly = {
   'battle/dust': 'billows chunkShape crackPicture makeDust',
   'battle/effect-rows': 'effectRows rowList', 'battle/moving-rows': 'movingRows', 'battle/flame-sheet': 'flameSheet',
   'battle/escort-draw': 'escortDraw escortDraw/local escortDraw/melt escortDraw/put pose spansOf',
-  'battle/escort-lights': 'escortLights', 'battle/escort-parts': 'squared tankParts tankParts/local', 'battle/escort-shape': 'join settled strip strip/prune',
+  'battle/escort-lights': 'escortLights', 'battle/escort-parts': 'squared tankParts tankParts/local', 'battle/escort-slim': 'slimmed welded', 'battle/escort-shape': 'join settled strip strip/prune',
   'battle/field': 'wireField',
   'battle/flak': 'makeFlak',
   'battle/flames': 'makeFlames noiseMap',
