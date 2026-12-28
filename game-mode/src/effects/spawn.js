@@ -67,7 +67,7 @@ Object.defineProperty(late, 'camShake', { get: () => camShake, set: v => { camSh
 const MAX_VFX_PARTICLES = 260;
 // 6연장 로켓의 발사 연기와 공중폭발은 자기 칸을 쓴다. 다섯 문이 쉬지 않고 쏴도 다른 무기의 연기와 불꽃이 먼저 사라지지 않는다.
 // 꼬리는 남는 칸만 쓴다. 발사 연기와 폭발을 위해 오래 남는 연기부터 줄인다.
-const tailSmokeReserve = 110, tailFlameReserve = 48;
+const tailSmokeReserve = 185, tailFlameReserve = 112;
 const MAX_ROCKET_PARTICLES = 360;
 const CASINGS_PER_BATCH = 256; // 지도에서 재질과 그림자별로 예약한 수
 const MAX_FLAME_STREAMS = 64; // 사거리 끝까지 0.6초 / 간격 0.052초면 한 문에 12줄기, 다섯 문에 60줄기

@@ -202,3 +202,25 @@ test('표적이 죽으면 다음 묶음은 남은 적을 새로 겨눈다', t =>
   const newest = projectiles.at(-1), left = newest.maxLife;
   assert.ok(Math.hypot(newest.vel.x, newest.vel.z) * left > 165, '새 표적의 거리까지 난다');
 });
+
+test('발사와 폭발이 먼저 자리를 쓰고 꼬리 연기, 불꽃 순으로 양보한다', t => {
+  const { vfxParticles, spawnSprite, releaseSpriteAt, flyShot, softTex } = parts;
+  const mark = vfxParticles.length;
+  t.after(() => { while (vfxParticles.length > mark) releaseSpriteAt(vfxParticles.length - 1); });
+  const pos = new T.Vector3(), vel = new T.Vector3();
+  const first = { kind: 'mlrs', age: .016, grp: new T.Group(), vel, grav: 0 };
+  const shot = { pos, vel, color: 0xffffff, size0: 1, size1: .5, life: .1, rocket: true };
+  const free = () => effectPoolCounts().rocketSprites.free;
+  const overflow = effectPoolCounts().rocketSprites.overflow;
+  assert.ok(free() > 185);
+  for (let n = free() - 185; n > 0; n--) spawnSprite(shot);
+  flyShot(first, .016);
+  assert.equal(free(), 184);
+  assert.equal(vfxParticles.at(-1).sp.material.map, softTex);
+  for (let n = free() - 112; n > 0; n--) spawnSprite(shot);
+  flyShot(first, .016);
+  assert.equal(free(), 112);
+  spawnSprite(shot);
+  assert.equal(free(), 111);
+  assert.equal(effectPoolCounts().rocketSprites.overflow, overflow);
+});
