@@ -57,10 +57,11 @@ function whole(folder, all) {
   return all.every(list => Object.hasOwn(list, '/game-map/index.html') && Object.values(list).every(name => kept.has(name)));
 }
 const walled = all => all.some(list => Object.hasOwn(list, '/' + wall));
-/** 아이폰·아이패드 앱이 기기용인지 시뮬레이터용인지. 둘 다이거나 적혀 있지 않으면 undefined. */
-function phone({ CFBundleSupportedPlatforms: listed, DTPlatformName: name }) {
+/** 아이폰·아이패드 앱이 어디에서 켜지는지. 기기용인지 시뮬레이터용인지 적혀 있지 않거나 둘 다이면 undefined. 기기용은 서명(`seal`)이 있는지로 가르고, 맥에서 켤 것은 앱 안에 표시가 없어 굽는 대본(ios/scripts/xcode.mjs)이 정한 폴더 이름으로 안다. */
+function phone({ CFBundleSupportedPlatforms: listed, DTPlatformName: name }, path, seal) {
   const said = (Array.isArray(listed) && listed.length ? listed : [name]).map(each => String(each).toLowerCase());
-  return said.length === 1 ? { iphoneos: 'iphone', iphonesimulator: 'simulator' }[said[0]] : undefined;
+  if (said.length !== 1 || said[0] !== 'iphoneos') return said.length === 1 && said[0] === 'iphonesimulator' ? 'simulator' : undefined;
+  return !file(seal)?.size ? 'unsigned' : path.split(sep).includes('derived-mac') ? 'ipadOnMac' : 'iphone';
 }
 
 /** 빌드 하나의 플랫폼, 치트·테스트·정식, 식별자, 대표 파일. 표의 모양이 아니면 `{ other: 까닭 }`. */
@@ -86,12 +87,12 @@ const shapes = {
     // 판이 하나도 없는 묶음은 따로 세어 온전한 묶음을 밀어내지 못하게 한다.
     return { platform: 'web', id: all.length ? id : id + '(빈 것)', edition: walled(all) ? cheat : trial, main };
   },
-  app(path) {
-    const mac = !!look(join(path, 'Contents')), base = mac ? join(path, 'Contents') : path, card = join(base, 'Info.plist');
-    if (linked(path, card)) return { other: 'Info.plist가 링크인 앱' };
+  app(path, place) {
+    const mac = !!look(join(path, 'Contents')), base = mac ? join(path, 'Contents') : path, card = join(base, 'Info.plist'), seal = join(base, '_CodeSignature/CodeResources');
+    if (linked(path, card) || linked(path, seal)) return { other: 'Info.plist나 서명이 링크인 앱' };
     let info;
     try { info = plist(card); } catch { return { other: 'Info.plist가 없는 앱' }; }
-    const id = ownId(String(info.CFBundleIdentifier ?? '')), platform = mac ? 'mac' : phone(info), program = info.CFBundleExecutable;
+    const id = ownId(String(info.CFBundleIdentifier ?? '')), platform = mac ? 'mac' : phone(info, path, seal), program = info.CFBundleExecutable;
     if (!id) return { other: '이 저장소의 앱이 아님' };
     if (!platform) return { other: '기기용인지 시뮬레이터용인지 모르는 앱' };
     if (!simple(program)) return { other: '실행 파일의 이름이 이상한 앱' };
@@ -103,6 +104,7 @@ const shapes = {
     // 지도 폴더가 없으면 묶음을 담은 앱이다. 묶음이 끊긴 앱도 최신이 되지 못한다.
     if (web && file(main)?.size && !look(join(web, 'game-map')) && !(all.length && whole(web, all))) return { other: '담긴 묶음이 온전하지 않은 앱' };
     const marked = cheatPrograms.includes(program) || id.endsWith('.cheat') || web && (file(join(web, wall)) || walled(all));
+    if (place.cheat && !marked) return { other: '치트 앱의 자리인데 치트 표식이 없음' };
     return { platform, id, edition: marked ? cheat : id.endsWith('.validation') ? trial : formal, main, ...web && readCommit(web) };
   },
   setup(path) {

@@ -1,11 +1,11 @@
 // 정본: [빌드 정리](../INFRASTRUCTURE-MIGRATION-CANON.md#빌드-정리)
 // 이 저장소와 모든 작업 사본에서 앞선 치트·테스트·정식 빌드를 지우고 종류마다 최신 하나를 남긴다. 찾는 자리는 clean-builds/places.mjs 의 표가 전부다.
 // node scripts/clean-builds.mjs                   지울 것과 남길 것, 비는 양을 보여 준다. 아무것도 쓰거나 지우지 않는다.
-// node scripts/clean-builds.mjs --apply           지운다. [--why=부른 까닭] [--after=새 빌드] 새 빌드보다 뒤에 이미 정리했으면 그대로 끝낸다.
+// node scripts/clean-builds.mjs --apply           지운다. [--why=부른 까닭] 부를 때마다 모든 자리를 다시 본다.
 // node scripts/clean-builds.mjs --left            지울 것을 한 줄씩 적는다. 하나라도 있으면 끝 코드 3이다.
-import { readFileSync, realpathSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { inventory, watcher } from './clean-builds/busy.mjs';
 import { choose, keepIt, removeIt, skipIt } from './clean-builds/choose.mjs';
@@ -43,16 +43,9 @@ export function sheet({ verdicts, notes, released }, root, size = new Map(), onl
 const measured = paths => { try { return sizes(paths); } catch (error) { console.error(error.message); return new Map(); } };
 
 export function main(args) {
-  const known = /^--(?:apply|left|why=.*|after=.+)$/s, odd = args.find(arg => !known.test(arg)), value = name => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-  if (odd) { console.error('모르는 인수: ' + odd + '\n쓸 수 있는 것: --apply [--why=…] [--after=…] | --left'); return 2; }
+  const known = /^--(?:apply|left|why=.*)$/s, odd = args.find(arg => !known.test(arg)), value = name => args.find(arg => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
+  if (odd) { console.error('모르는 인수: ' + odd + '\n쓸 수 있는 것: --apply [--why=…] | --left'); return 2; }
   const place = repository(fileURLToPath(new URL('..', import.meta.url)));
-  // 새 빌드가 만들어진 시각. 웹 빌드는 index.html, 앱은 실행 파일의 폴더와 앱에 넣은 웹의 목록으로 본다.
-  const after = value('after') && Math.max(...['', 'game-map/index.html', 'Contents/MacOS', 'Contents/Resources/web/source.json'].map(part => look(resolve(value('after'), part))?.mtimeMs ?? 0));
-  if (after) {
-    let checked = 0;
-    try { checked = Date.parse(JSON.parse(readFileSync(join(place.folder, 'last.json'), 'utf8')).checked); } catch { /* 아직 정리한 적이 없다 */ }
-    if (checked > after) { console.log('빌드 정리: 이 빌드를 만든 뒤에 이미 했다.'); return 0; }
-  }
   const planned = plan(place), doomed = planned.verdicts.filter(({ verdict }) => verdict === removeIt).map(({ build }) => build.path);
   if (args.includes('--left')) {
     for (const path of doomed) console.log(`${relative(place.root, path).startsWith('..') ? path : relative(place.root, path)}: 앞선 빌드. node scripts/clean-builds.mjs --apply`);

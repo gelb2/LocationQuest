@@ -243,6 +243,21 @@ test('미리보기와 --left 는 아무것도 쓰거나 지우지 않는다', t 
   assert.equal(run('--aply').status, 2);
   assert.deepEqual(everything(base), before);
   assert.deepEqual(repository(place.trees[1]).trees.sort(), [...place.trees].sort());
+  // 앞 정리의 시각이 어떤 빌드보다 늦어도 건너뛰지 않고 모든 자리를 다시 본다.
+  const last = join(place.folder, 'last.json');
+  write(last, JSON.stringify({ why: '앞 정리', checked: new Date(later).toISOString() }));
+  const again = run('--apply', '--why=다시');
+  assert.equal(again.status, 0, again.stderr);
+  assert.match(again.stdout, /0개를 지웠다.*건너뛴 것 1개/);
+  assert.ok(Date.parse(JSON.parse(readFileSync(last, 'utf8')).checked) < later);
+});
+
+test('쓰는 중이라 건너뛴 빌드는 새 빌드가 없어도 풀린 뒤의 정리가 지운다', t => {
+  const { place, web, data } = stage(t), old = web(join(data, 'dist/old'), 9), latest = web(join(data, 'dist/new'), 3);
+  const first = clean(place, look(place), { watch: () => watcher([{ pid: 7, parent: 1, command: 'chrome', files: [join(old, 'game-map/index.html')] }], place.trees) });
+  assert.deepEqual([first.removed.length, first.skipped.map(({ why }) => why)], [0, ['열려 있음: chrome 7']]);
+  assert.deepEqual(clean(place).removed.map(({ path }) => path), [old]);
+  assert.equal(existsSync(latest), true);
 });
 
 test('지우기 직전에 다시 보고, 그사이 바뀌었거나 쓰기 시작한 것은 남긴다', t => {

@@ -1,8 +1,8 @@
 // 정본: [빌드 정리](../../INFRASTRUCTURE-MIGRATION-CANON.md#빌드-정리)
 // 빌드가 놓이는 자리의 표. 여기에 없는 자리는 찾지도 지우지도 않는다. 자리를 더할 때는 이 표에 한 줄을 더한다.
 
-/** 화면과 기록에 적는 플랫폼 이름. 아이폰·아이패드는 기기용과 시뮬레이터용이 서로를 대신하지 못해 따로 센다. */
-export const platforms = { web: '웹', mac: '맥', windows: '윈도', iphone: '아이폰·아이패드', simulator: '아이폰·아이패드 시뮬레이터', android: '안드로이드' };
+/** 화면과 기록에 적는 플랫폼 이름. 아이폰·아이패드는 서명한 기기용, 서명 없는 기기용, 맥에서 iPad 앱으로 켤 것, 시뮬레이터용이 서로를 대신하지 못해 따로 센다. */
+export const platforms = { web: '웹', mac: '맥', windows: '윈도', iphone: '아이폰·아이패드', unsigned: '아이폰·아이패드 서명 없음', ipadOnMac: '맥에서 켜는 아이패드 앱', simulator: '아이폰·아이패드 시뮬레이터', android: '안드로이드' };
 
 // at    작업 사본(또는 DerivedData)에서 본 자리. * 는 폴더 하나의 이름이고 .으로 시작하는 이름은 고르지 않는다.
 // shape 빌드의 모양. web 은 지도와 게임 모드의 웹 빌드, pack 은 아이폰 앱에 넣는 웹 빌드 묶음, app·setup·package 는 맥과 iOS의 앱, 윈도 설치 파일, 안드로이드 파일이다.
@@ -26,13 +26,15 @@ export const places = [
   { at: tauri + 'kept/' + tauri + 'target/' + release + 'macos/*.app', shape: 'app', copy: true },
   { at: tauri + 'astra/variants/*.app', shape: 'app', copy: true },
   { at: tauri + 'cold/*.app', shape: 'app', copy: true },
+  // 맥 회차(ios/scripts/round.mjs)가 재려고 판마다 복사해 둔 치트 앱.
+  { at: '.local-data/mac/apps/*/*.app', shape: 'app', cheat: true, copy: true },
   { at: tauri + 'target/' + release + 'nsis/*-setup.exe', shape: 'setup' },
   { at: tauri + 'target/x86_64-pc-windows-msvc/' + release + 'nsis/*-setup.exe', shape: 'setup' },
   { at: ios + 'web', shape: 'pack', id: '아이폰 앱에 넣는 묶음' },
   { at: ios + 'web-old1228', shape: 'pack', id: '아이폰 앱에 넣는 묶음', copy: true },
   { at: ios + 'derived*/Build/Products/*/*.app', shape: 'app' },
   { at: ios + 'xcode/*/Build/Products/*/*.app', shape: 'app' },
-  // 시험판과 정식 앱의 작업 폴더에서는 구운 앱과 넣을 웹 파일만 본다. 프로젝트, 라이브러리, 기록은 보지 않는다.
+  // 시험판과 정식 앱의 작업 폴더에서는 구운 앱과 넣을 웹 파일만 본다. 프로젝트, 라이브러리, 기록은 보지 않는다. 보관용 묶음(.xcarchive)은 디버그 기호와 배포 복구 자료가 들어 있어 표에 넣지 않는다.
   { at: ios + 'trial/assets/web', shape: 'pack', id: '아이폰 앱에 넣는 묶음' },
   { at: ios + 'trial/' + products, shape: 'app' },
   { at: ios + 'trial-astra-before/assets/web', shape: 'pack', id: '아이폰 앱에 넣는 묶음', copy: true },

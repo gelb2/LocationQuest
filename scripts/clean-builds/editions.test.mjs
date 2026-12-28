@@ -32,10 +32,11 @@ function stage(t) {
     write(join(path, 'builds/y70.json'), JSON.stringify({ '/game-map/index.html': '0123.js', ...cheat && { '/game-map/cheat-wall.js': '0123.js' } }));
   };
   const pack = (at, hours, { cheat = true } = {}) => { const path = join(data, at); fill(path, cheat); aged(join(path, 'builds.json'), hours); return path; };
-  /** `inner` 는 앱에 담긴 것: pack, cheat(치트 웹), plain(정식 웹), none. */
-  const app = (at, hours, { id = own, program = 'SeoulBreach', platform = 'iPhoneOS', inner = 'plain', at: place = 'assets/web', body = 'x' } = {}) => {
+  /** `inner` 는 앱에 담긴 것: pack, cheat(치트 웹), plain(정식 웹), none. `signed` 면 서명이 있다. */
+  const app = (at, hours, { id = own, program = 'SeoulBreach', platform = 'iPhoneOS', inner = 'plain', at: place = 'assets/web', body = 'x', signed = false } = {}) => {
     const path = join(data, at), mac = platform === 'MacOSX', base = mac ? join(path, 'Contents') : path, files = join(base, mac ? 'Resources/web' : place);
     write(join(base, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>${id}</string><key>CFBundleExecutable</key><string>${program}</string>${platform ? `<key>CFBundleSupportedPlatforms</key><array><string>${platform}</string></array>` : ''}</dict></plist>`);
+    if (signed) write(join(base, '_CodeSignature/CodeResources'));
     if (inner === 'pack') fill(files, false); else if (inner !== 'none') write(join(files, 'game-map', inner === 'cheat' ? 'cheat-wall.js' : 'index.html'));
     if (!program.includes('/')) { const main = join(base, mac ? 'MacOS' : '.', program); write(main, body); aged(main, hours); }
     return path;
@@ -52,19 +53,33 @@ function look(tree) {
 }
 const products = kind => `derived-${kind}/Build/Products/Release-${kind === 'simulator' ? 'iphonesimulator' : 'iphoneos'}/`;
 
-test('시험판의 작업 폴더에서 앱과 묶음만 찾고, 기기용과 시뮬레이터용을 따로 남긴다', t => {
-  const { tree, data, pack, app } = stage(t), cheat = { id: own + '.validation', program: 'SBCheat', inner: 'pack' };
-  const device = app('ios/trial/' + products('device') + 'SBCheat.app', 3, cheat), older = app('ios/trial/' + products('unsigned') + 'SBCheat.app', 5, cheat);
-  const simulator = app('ios/trial/' + products('simulator') + 'SBCheat.app', 9, { ...cheat, platform: 'iPhoneSimulator' });
+test('시험판의 작업 폴더에서 앱과 묶음만 찾고, 서명한 기기용, 서명 없는 것, 맥에서 켤 것, 시뮬레이터용을 따로 남긴다', t => {
+  const { tree, data, pack, app } = stage(t), cheat = { id: own + '.validation', program: 'SBCheat', inner: 'pack' }, signed = { ...cheat, signed: true };
+  const device = app('ios/trial/' + products('device') + 'SBCheat.app', 7, signed), unsigned = app('ios/trial/' + products('unsigned') + 'SBCheat.app', 5, cheat);
+  const onMac = app('ios/trial/' + products('mac') + 'SBCheat.app', 3, signed), simulator = app('ios/trial/' + products('simulator') + 'SBCheat.app', 9, { ...cheat, platform: 'iPhoneSimulator' });
+  // 앞선 것은 서명이 같은 것끼리만 견준다. 폴더의 이름이 unsigned 여도 서명이 있으면 기기용이다.
+  const older = app('ios/' + products('unsigned') + 'SBCheat.app', 8, signed);
   // 옮긴 사본은 파일의 시각이 더 새로워도 최신이 아니다.
-  const before = app('ios/trial-astra-before/' + products('device') + 'SBCheat.app', 2, cheat);
+  const before = app('ios/trial-astra-before/' + products('device') + 'SBCheat.app', 2, signed);
   const latest = pack('ios/trial/assets/web', 4), old = pack('ios/web', 6), moved = pack('ios/web-old1228', 2), earlier = pack('ios/trial-astra-before/assets/web', 2);
   for (const name of ['main.mm', 'rust/iphoneos/libapp.a', 'SBCheat.xcodeproj/project.pbxproj', 'build-device.log']) write(join(data, 'ios/trial', name));
   const seen = look(tree);
-  for (const path of [device, simulator, latest]) assert.equal(seen.said(path), '남김', path);
+  for (const path of [device, unsigned, onMac, simulator, latest]) assert.equal(seen.said(path), '남김', path);
   for (const path of [older, before, old, moved, earlier]) assert.equal(seen.said(path), '지움', path);
-  assert.deepEqual([device, simulator].map(path => seen.of(path).platform), ['iphone', 'simulator']);
-  assert.equal(find({ trees: [tree] }).builds.length, 8);
+  assert.deepEqual([device, unsigned, onMac, simulator].map(path => seen.of(path).platform), ['iphone', 'unsigned', 'ipadOnMac', 'simulator']);
+  assert.equal(find({ trees: [tree] }).builds.length, 10);
+});
+
+test('맥 회차에 복사해 둔 치트 앱은 원본이 있으면 지우고, 원본이 없으면 최신 하나를 남긴다. 보관용 묶음은 찾지 않는다', t => {
+  const { tree, app } = stage(t), cheat = { platform: 'MacOSX', id: own + '.validation', inner: 'cheat' }, name = 'ARGOS Seoul Breach Validation.app';
+  const old = app('mac/apps/y70/' + name, 5, cheat), copy = app('mac/apps/h5/' + name, 2, cheat), plain = app('mac/apps/plain/' + name, 1, { ...cheat, inner: 'plain' });
+  const archive = app('ios/app/SeoulBreach.xcarchive/Products/Applications/SeoulBreach.app', 9);
+  assert.deepEqual([old, copy].map(path => look(tree).said(path)), ['지움', '남김']);
+  const built = app('tauri/target/release/bundle/macos/' + name, 3, cheat), seen = look(tree);
+  assert.deepEqual([old, copy, built].map(path => seen.said(path)), ['지움', '지움', '남김']);
+  assert.equal(seen.of(plain), undefined);
+  assert.match(seen.note(plain), /치트 표식이 없음/);
+  assert.equal(seen.of(archive) ?? seen.note(archive), undefined);
 });
 
 test('옮겨 둔 웹 빌드는 정확한 이름만 찾는다', t => {
