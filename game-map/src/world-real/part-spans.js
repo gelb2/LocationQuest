@@ -12,7 +12,7 @@ import { unmirrored } from './mirror-cut.js';
 import { edgeOf, stagesOf } from './stage-paint.js';
 import { openStages, stageAt, stageEye, stageFrame, stateOf } from './stage-pick.js';
 import { ringOn, ringSide } from './stand-ring.js';
-import { drawRules, pixelScale } from '../shared/draw-rules.js';
+import { drawRules, hold, pixelScale } from '../shared/draw-rules.js';
 
 export { levelFor, steps, widthOf } from './span-ranks.js';
 
@@ -378,6 +378,23 @@ const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation|Timb
 const sealedOf = key => /^(facade|roof|tile|foundation|Building part walls|Tiled roofs|Far tiled roofs|Fortress wall)\b/.test(key);
 /** 다리와 땅처럼 이어져 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
 const flat = new Set(['Bridge decks', 'Bridge paths', 'Bridge sides', 'Bridge footways', 'Bridge columns', 'Bridge abutments', 'Viaduct decks', 'Rail bridge piers', 'Wet banks', 'Rail bed', 'Rail contacts', 'Road words', 'River shore', 'Site earth', 'Tunnel earth']);
+/** 그림자를 던지는 땅. 본 카메라에서 땅의 끝보다 먼 칸은 그림자에도 넣지 않는다. */
+const earthen = new Set(['Site earth', 'Tunnel earth', 'Street records']);
+/** 그림자 지도는 눈이 조금 움직이는 동안 그대로 쓰므로 여유(`hold`)를 둔다. */
+function castNear(mesh) {
+  const { spans } = mesh.geometry.userData, { boxes, count } = spans, asleep = spans.asleep = new Uint8Array(count);
+  let some = false;
+  spans.pick = (camera, viewer) => {
+    if (some) { asleep.fill(0); some = false; }
+    if (camera || !viewer?.isPerspectiveCamera || viewer.userData.flightPreparation) return;
+    const { elements: eye } = viewer.matrixWorld, { elements: place } = mesh.matrixWorld, end = ruleOf('ground').end.m * (1 + hold);
+    for (let i = 0; i < count; i++) {
+      let sum = 0;
+      for (let axis = 0; axis < 3; axis++) { const at = eye[12 + axis] - place[12 + axis]; sum += Math.max(boxes[i * 6 + axis] - at, 0, at - boxes[i * 6 + axis + 3]) ** 2; }
+      if (sum > end * end) { asleep[i] = 1; some = true; }
+    }
+  };
+}
 export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
 
 /** `group` 안에서 묶을 수 있는 메시를 재질마다 하나로 바꾼다. */
@@ -392,13 +409,15 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
     if (!lots.has(key)) lots.set(key, []);
     lots.get(key).push(mesh);
   });
-  for (const { geometry, userData: { laid } } of grounds) {
+  for (const mesh of grounds) {
+    const { geometry, userData: { laid } } = mesh;
     if (!geometry.index) {
       const { count } = geometry.attributes.position, array = new (count < 65535 ? Uint16Array : Uint32Array)(count);
       for (let i = 0; i < count; i++) array[i] = i;
       geometry.setIndex(new THREE.BufferAttribute(array, 1));
     }
     geometry.userData.spans = yield* cellSpanSteps(geometry, cell, undefined, laid);
+    if (mesh.castShadow && earthen.has(mesh.name)) castNear(mesh);
     yield;
   }
   for (const meshes of lots.values()) {
@@ -410,6 +429,7 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
     if (rough.has(mesh.name)) { const { far, error } = rough.get(mesh.name); mesh.geometry.userData.spans.rough = { far, error: mesh.geometry.userData.owners ? error : Infinity }; }
     if (house !== undefined) mesh.userData.houses = true;
     if (first.userData.ringed) mesh.userData.ringed = true;
+    if (mesh.castShadow && earthen.has(mesh.name)) castNear(mesh);
     parent.add(mesh);
     for (const old of meshes) old.removeFromParent();
     yield;
@@ -469,7 +489,7 @@ function sunlitWays(sun, lit, open) {
  * `staged` 는 { rule, lists } 다. 조건표의 한 줄 `rule` 로 구간마다 단계를 정해 `lists` 의 `단계 + 3 × (머무름 0, 나감 1, 들어옴 2)` 번째에 담는다.
  * `rule` 이 없으면 모두 0번에 담는다.
  * `part` 는 땅의 메시가 맡은 칸이다: `wet` 이 참이면 물 칸, 거짓이면 마른 칸(wet-cells.js), `far` 가 참이면 통째로 LOD 경계보다 먼 칸, 거짓이면 나머지다. 직교 카메라에는 먼 칸이 없다.
- * `line` 은 이 메시의 조건표 한 줄이다. 땅의 LOD 경계를 여기서 읽고, `spans.beyond` 를 켠 것은 눈에서 이 줄의 끝까지만 그린다.
+ * `line` 은 이 메시의 조건표 한 줄이다. 땅의 LOD 경계를 여기서 읽고, `spans.beyond` 를 켠 것은 눈에서 이 줄의 끝까지만 그린다. 안개는 보는 곳에서 재므로 눈이 떨어져 선 만큼 끝이 어긋나는 먼 땅과 먼 강은 `spans.room` 의 몫만큼 더 그린다.
  * `ring` 이 참이면 조각의 벽과 땅이 서는 원(stand-ring.js) 밖의 구간을 빼고, 원에 걸친 구간은 `lists` 의 9번에 담는다.
  * 그림자 지도의 네모 하나만 다시 그릴 때는(battle/shadow-patch.js) 카메라가 `userData.patch` 에 그 네 변을 적는다. 단계와 방향은 지도 전체의 카메라로 고르고 시야만 네모로 좁힌다.
  * `lit` 은 해의 그림자를 그릴 때만 준다: 그림자 지도에 그리는 면(three.js 의 `FrontSide`·`BackSide`·`DoubleSide`)이다. */
@@ -486,7 +506,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
   const sides = spans.squeezed ? 20 : 24, lists = staged?.lists ?? single, { mirror } = camera.userData, landmark = staged?.rule?.kind === 'landmark';
   if (!staged) { single[0].starts = starts; single[0].counts = counts; }
   for (const list of lists) { list.drawn = list.total = 0; list.end = -1; }
-  const plainFrom = part ? line.lod.m[0] : 0, end = spans.beyond && line ? line.end.m : Infinity;
+  const plainFrom = part ? line.lod.m[0] : 0, end = spans.beyond && line ? line.end.m * (1 + (spans.room ?? 0)) : Infinity;
   if (spans.beyond) within = undefined;
   const sunlit = lit === undefined || !turns ? everyWay : sunlitWays(eye, lit, turns.low[0] < Infinity);
   for (let i = 0, flock = 0; i < many; i++) {
@@ -685,14 +705,14 @@ export function spanSender(renderer, within, region) {
   }
   const target = () => renderer.getRenderTarget()?.height ?? renderer.getDrawingBufferSize(size).height;
   const after = () => { now = set = edge = undefined; alone = 0; };
-  /** 거리와 가림을 스스로 가리는 묶음(tree-patches.js)이 이번 카메라에 쓰지 않을 구간을 `spans.asleep` 에 적는다. 그림자에는 카메라를 주지 않는다. */
-  const settle = (mesh, camera) => mesh.geometry.userData.spans?.pick?.(camera);
+  /** 거리와 가림을 스스로 가리는 묶음(tree-patches.js)이 이번 카메라에 쓰지 않을 구간을 `spans.asleep` 에 적는다. 그림자에는 화면을 보는 카메라(`viewer`)만 주어 그 끝까지만 고른다. */
+  const settle = (mesh, camera, viewer) => mesh.geometry.userData.spans?.pick?.(camera, viewer);
   /** 물은 거울의 행렬과 보인 화소를 세는 일(river-sight.js)을 이미 걸어 두었다. 그 일을 먼저 하고 고른다. */
   function hang(mesh) {
     if (!owned.has(mesh)) owned.set(mesh, ['onBeforeRender', 'onAfterRender'].map(key => Object.hasOwn(mesh, key) ? mesh[key] : undefined));
     const [ready, done] = owned.get(mesh);
     mesh.onBeforeRender = (_, scene, camera) => { ready?.(_, scene, camera); settle(mesh, camera); choose(mesh, camera, target(), within, mesh.userData.coverSide); };
-    mesh.onBeforeShadow = (_, object, camera, shadowCamera, geometry, depth) => { settle(mesh); choose(mesh, shadowCamera, target(), undefined, undefined, depth?.side ?? THREE.DoubleSide); };
+    mesh.onBeforeShadow = (_, object, camera, shadowCamera, geometry, depth) => { settle(mesh, undefined, camera); choose(mesh, shadowCamera, target(), undefined, undefined, depth?.side ?? THREE.DoubleSide); };
     mesh.onAfterRender = done ? () => { done(); after(); } : after;
     mesh.onAfterShadow = after;
   }

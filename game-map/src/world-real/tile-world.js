@@ -1050,11 +1050,12 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     }, requestTile, performance.now(), fighting ? 1 : undefined);
   }
 
-  /** 안개가 다 덮는 끝: 보는 곳 둘레에 조각이 다 선 데까지이고 `reach.far` 와 `reach.longest` 사이다(shared/draw-rules.js). 전투에서는 둘이 같다.
-   * Once the far ground has come it stands in for the tiles near the aim that are still being built, so they do not shorten it. */
-  function reachAt(target, covered, { far: shortest, longest }) {
+  /** 안개가 다 덮는 끝. 땅에서 볼 때와, 먼 땅이 와서 조각 밖을 메우는 동안에는 `reach.far` 다(shared/draw-rules.js).
+   * 먼 땅이 아직 없는데 위에서 볼 때(`bare`)만 보는 곳 둘레에 조각이 다 선 데까지 늘어나고 `reach.longest` 를 넘지 않는다. */
+  function reachAt(target, bare, { far: shortest, longest }) {
     let end = longest;
-    if (end > shortest) for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built' && !(covered && away < reachNow)) end = Math.min(end, away);
+    if (!bare || end <= shortest) return shortest;
+    for (const { id, away } of frame.around(target.x, target.z, longest + 1)) if (tiles.get(id)?.state !== 'built') end = Math.min(end, away);
     return Math.max(shortest, end);
   }
 
@@ -1471,7 +1472,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!board) {
         // From above, built tiles are drawn whole and the far ground fills the rest. On the ground the walls and the ground of the tiles stand inside a ring
         // around the camera, the boxes and the far ground stand past it, and the air hides everything past the end.
-        const rules = fighting ? fought : explored, end = reachAt(target, Boolean(far), rules.reach), { cells, corner } = builtCells(target), { drawn, ring } = standReach(rules, { far, above, end });
+        const rules = fighting ? fought : explored, end = reachAt(target, above && !far, rules.reach), { cells, corner } = builtCells(target), { drawn, ring } = standReach(rules, { far, above, end });
         // On the ground the ridges past the end stand above the haze as they do in a photograph.
         if (far === undefined) fetchFar();
         else if (farLoads.due) {

@@ -1,17 +1,13 @@
 import * as THREE from 'three';
 import { seasonUniform } from './season.js';
-import { groundTextureSpan, plainFrom } from './ground-surface.js';
+import { groundTextureSpan } from './ground-surface.js';
+import { plainEnds } from './plain-land.js';
 import { pavingColors } from './street-surface.js';
 import { reliefLamps, reliefShader, reliefSun, useRelief } from './relief.js';
 
-/** 가까운 땅도 이 몫의 거리부터 화소마다 서서히 옮겨 가 `plainFrom` 에서는 먼 땅의 재질과 색이 같다. 그래서 칸마다 재질이 바뀌어도 금이 서지 않는다. */
-const plainNear = .8;
-/** 옮겨 가는 두 끝의 거리를 제곱한 값. */
-const plainEnds = { value: new THREE.Vector2((plainNear * plainFrom) ** 2, plainFrom ** 2) };
-
 /** `near` holds uniforms for the fine plan and `far` for the coarse plan of the whole extent, so either can change after the first picture.
  * `bounds` 는 평면도 밖의 화소를, `waterCut` 은 물 자리의 땅을 버리는 명령(discard)을 넣는다. 둘 다 끄면 명령이 없는 셰이더다.
- * `plain` 은 모든 화소가 `plainFrom` 보다 먼 칸의 재질이다. 읽을 까닭이 없는 그림을 읽는 줄이 셰이더에서 빠진다. */
+ * `plain` 은 모든 화소가 `plainFrom`(ground-surface.js) 보다 먼 칸의 재질이다. 가까운 땅도 화소마다 서서히 옮겨 가(plain-land.js) 칸마다 재질이 바뀌어도 금이 서지 않는다. 읽을 까닭이 없는 그림을 읽는 줄이 셰이더에서 빠진다. */
 export function composeTerrain(material, near, detail, turf, { wet, bank = false, far, waterY = { value: 0 }, shift = { value: new THREE.Vector2() }, bounds = true, waterCut = true, plain = false }) {
   material.userData.extraTextures = [detail, ...Object.values(turf)];
   const key = (bank ? 'gyeongan-bank-surface' : 'gyeongan-ground-surface') + (bounds ? '' : '|inside') + (bank || waterCut ? '' : '|dry') + (plain ? '|plain' : '');
