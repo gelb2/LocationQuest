@@ -79,7 +79,7 @@ function bridge(sourceId, { offset, roads = [] } = {}) {
 /** 합친 메쉬마다 적힌 주인의 구간(battle/ruin-merged.js 의 `enroll` 과 같다). */
 function ownedBy(group) {
   const owned = new Map();
-  for (const mesh of group.children) for (const [id, start, count] of mesh.geometry.userData.owners ?? []) owned.set(id, [...owned.get(id) ?? [], { at: mesh.geometry.attributes.position, start, count }]);
+  for (const mesh of group.children) for (const [id, start, count] of mesh.geometry.userData.owners ?? []) owned.set(id, [...owned.get(id) ?? [], { mesh, at: mesh.geometry.attributes.position, start, count }]);
   return owned;
 }
 function stand(data, group, offset = [0, 0]) {

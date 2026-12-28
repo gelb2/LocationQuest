@@ -580,7 +580,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
 /** 종류마다 읽는 조건표의 줄. 벽은 재질의 종류로, 땅은 맡은 칸(`groundPart`)으로, 나머지는 구간 목록의 `spans.kind` 나 재질의 종류로 찾는다. 화면(전투, 일반모드, 터치)이 바뀌면 다시 적는다. */
 const own = { from: undefined, lines: undefined };
 const endOf = (material, lit) => { const kind = stageKind(material); return ended.has(kind) || lit !== undefined && handed.has(kind) ? kind : undefined; };
-function ruleOf(kind) {
+export function ruleOf(kind) {
   const { rules } = stageEye();
   if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ruin: rules.ruin, ground: rules.ground, water: rules.water, ridge: rules.ridge, bridge: rules.bridge, rail: rules.rail, deck: rules.deck, lamp: rules.lamp, fence: rules.fence }; }
   return own.lines[kind];

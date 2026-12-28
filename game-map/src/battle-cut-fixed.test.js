@@ -54,7 +54,8 @@ test('건물과 교량의 절단 조각은 재사용 중에도 층의 위치와 
   assert.equal(mesh.parent.visible, false);
   assert.deepEqual(mesh.geometry.boundingBox.min.toArray(), [-1, -2, -3]);
   assert.equal(mesh.geometry.drawRange.count, 3603);
-  assert.equal(mesh.geometry.attributes.normal.array[mesh.geometry.drawRange.start * 3 + 1], 127);
+  const { normal } = mesh.geometry.attributes;
+  assert.equal(normal.array[mesh.geometry.drawRange.start * normal.itemSize + 1], 127);
   giveBack(tier);
   assert.equal(tier.userData.cuts.length, 0);
   const custom = triangle();

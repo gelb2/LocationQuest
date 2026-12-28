@@ -65,6 +65,8 @@ export async function battle(extra, walls = 16) {
   // 외벽은 게임처럼 멀어진 단계의 셰이더를 갖는다.
   const { staged } = await module('world-real/stage-paint.js');
   const facades = Array.from({ length: walls }, (_, i) => staged(material('facade' + i), 'wall', () => {}));
+  // 기초의 재질은 기록을 적은 뒤에 생겼다. three.js 물체의 번호가 난수를 쓰므로, 무너질 때 처음 만들면 난수의 차례가 밀린다.
+  material('foundation');
   const mats = new Proxy({ facades }, { get: (target, key) => target[key] ?? (typeof key === 'string' ? material(key) : undefined) });
 
   const effects = createHash('sha256');

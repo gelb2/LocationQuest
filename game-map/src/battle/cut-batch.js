@@ -6,7 +6,8 @@ import { pixelScale } from '../shared/draw-rules.js';
 import { castLayer, freshLayer, stillLayer } from '../shared/unit-layers.js';
 import { mirrorOf, readMirror } from '../world-real/material-mirror.js';
 import { edgeOf, ownStages, stagesOf } from '../world-real/stage-paint.js';
-import { stageAt, stageEye, stageFrame } from '../world-real/stage-pick.js';
+import { ruleOf } from '../world-real/part-spans.js';
+import { stageAt, stageFrame } from '../world-real/stage-pick.js';
 import { ringOn, ringSide } from '../world-real/stand-ring.js';
 
 /** 묶음의 갈래. 무너진 벽, 다리 상판, 전용 모형은 그리는 끝과 단계의 거리가 다르다. */
@@ -118,7 +119,7 @@ function cellOf({ mesh, mesh: { geometry } }, set, camera, scale) {
   }
   if (!set) return 0;
   const { min, max } = geometry.boundingBox, eye = camera.matrixWorld.elements;
-  return stageAt(geometry.userData, stageEye().rules[set.kind], 0, Math.max(0, Math.hypot(x - eye[12], y - eye[13], z - eye[14]) - radius), camera, scale, Math.max(max.x - min.x, max.y - min.y, max.z - min.z));
+  return stageAt(geometry.userData, ruleOf(set.kind), 0, Math.max(0, Math.hypot(x - eye[12], y - eye[13], z - eye[14]) - radius), camera, scale, Math.max(max.x - min.x, max.y - min.y, max.z - min.z));
 }
 
 /** 버퍼 하나에서 `belongs(칸)` 이 참이고 이 그림에 드는 칸을 `chosen` 에 모은다. 모은 수를 준다. */
