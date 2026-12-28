@@ -291,8 +291,14 @@ export function trackShoe(width, pitch, thick) {
     parts.push([box(width * .07, thick * 1.1, pitch * .62, 0), [s * width * .485, thick * .5, pitch * .42]]);
   }
   parts.push([box(width * .05, thick * 1.5, pitch * .5, 0), [0, -thick * .7, 0]]);
-  parts.push([tube(thick * .26, thick * .26, width * .98, 6, 'x'), [0, thick * .45, pitch * .46]]);
-  return join(parts.map(([g, at]) => g.translate(...at)));
+  parts.push([tube(thick * .26, thick * .26, width * .98, 6, 'x', { open: true }), [0, thick * .45, pitch * .46]]);
+  const whole = join(parts.map(([g, at]) => g.translate(...at))), { position, normal } = whole.attributes, seen = [];
+  // 궤도 띠(두께의 6할, 너비의 96%)에 통째로 묻힌 면은 어느 방향에서도 보이지 않는다.
+  const sunk = v => position.getY(v) > -1e-6 && position.getY(v) < thick * .6 + 1e-6 && Math.abs(position.getX(v)) <= width * .4801;
+  for (let v = 0; v < position.count; v += 3) if (!(sunk(v) && sunk(v + 1) && sunk(v + 2))) seen.push(v, v + 1, v + 2);
+  const cut = ({ array }) => new T.BufferAttribute(Float32Array.from({ length: seen.length * 3 }, (_, i) => array[seen[i / 3 | 0] * 3 + i % 3]), 3), geo = new T.BufferGeometry();
+  geo.setAttribute('position', cut(position)); geo.setAttribute('normal', cut(normal));
+  return geo;
 }
 export function join(list) {
   let n = 0; for (const g of list) n += g.attributes.position.count;
