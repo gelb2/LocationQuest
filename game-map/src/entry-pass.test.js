@@ -1,7 +1,7 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { admitEntry, aimedPlace, allowReopen, chooseMode, forgetPlace, leaveMode, openBattle, openCity, watchReturn } from './shared/entry-pass.js';
+import { continueVisit, admitEntry, aimedPlace, allowReopen, chooseMode, forgetPlace, leaveMode, openBattle, openCity, watchReturn } from './shared/entry-pass.js';
 import { hasMapEntry, mapEntry, mapPage } from '../../src/shared/server/map-entry.mjs';
 import { reloadInFront } from './mapped/open-failure.js';
 
@@ -265,4 +265,19 @@ test('서버 지도 진입 분기는 course·stop·event 를 지도 주소로 �
   assert.equal(mapEntry(new URLSearchParams('region=jongno-gu'), false), mapPage);
   assert.equal(mapEntry(new URLSearchParams(''), false), home);
   assert.equal(mapEntry(new URLSearchParams(''), true), null);
+});
+
+test('한 번만 유효한 이동에만 방문을 잇고 통계가 실패해도 모드를 연다', () => {
+  const start = page(home);
+  admitEntry(start);
+  continueVisit(() => ({ page: 'test' }));
+  assert.equal(openCity(gwangju, start), true);
+  const next = page(gwangju, { store: start.store });
+  assert.equal(admitEntry(next), 'explore');
+  assert.deepEqual(continueVisit(() => {}), { page: 'test' });
+  assert.equal(continueVisit(() => { throw Error('통계 오류'); }), undefined);
+  assert.equal(openCity(seoul, next), true);
+  assert.equal(admitEntry(page(seoul, { store: next.store })), 'explore');
+  assert.equal(continueVisit(() => {}), undefined);
+  assert.equal(admitEntry(page(seoul, { store: next.store })), 'home');
 });

@@ -27,10 +27,10 @@ export function mountExploreChrome(stage, panel) {
   const sound = document.createElement('button');
   sound.type = 'button';
   sound.className = 'place-sound';
-  sound.dataset.say = '소리'; sound.textContent = say('소리');
+  sound.dataset.say = '설정'; sound.textContent = say('설정');
   sound.setAttribute('aria-haspopup', 'dialog');
   sound.addEventListener('click', openSoundSettings);
-  // `소리` 줄에 언어 네 칸을 둔다.
+  // 설정 옆에서 언어를 고른다.
   const row = document.createElement('div');
   row.className = 'place-settings';
   row.append(sound, languageKeys('place-tongues', undefined, battleStorage()));

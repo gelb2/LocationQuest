@@ -12,7 +12,7 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 /* 비행은 로딩 막 아래에서 이미 그렸다. 정지 화면과, 나온 지도가 다시 움직이기 전의 메뉴에서만 사진을 합성한다. */
 #boot:is([data-still],[data-rest]):not([data-loading]) #boot-poster { visibility:visible }
 #boot[data-rest][data-live]:not([data-loading]) #boot-poster { opacity:0; visibility:hidden; transition:opacity 1.4s ease,visibility 0s 1.4s }
-#boot[data-loading] :is(h1,nav) { visibility:hidden; pointer-events:none }
+#boot[data-loading] :is(h1,nav,.boot-settings) { visibility:hidden; pointer-events:none }
 .boot-loading { display:none }
 #boot[data-loading] .boot-loading {
   position:absolute; inset:0; display:grid; justify-items:center; align-content:center;
@@ -51,9 +51,15 @@ body[data-entry-ready] #boot .boot-late { display:none }
 .frame-stalled button:first-of-type { background:#ffba62; color:#10191f; margin-right:8px }
 @keyframes boot-turn { to { transform:rotate(360deg) } }
 @media (prefers-reduced-motion:reduce) { .boot-sweep { animation:none } }
-#boot[data-descending] :is(h1,nav), #boot[data-descending]::before { visibility:hidden }
+#boot[data-descending] :is(h1,nav,.boot-settings), #boot[data-descending]::before { visibility:hidden }
 #boot::before { content:''; z-index:-1; background:linear-gradient(to bottom,transparent 58%,#090d12d9 96%) }
 #boot-title { position:absolute; top:max(18px,var(--safe-top)); left:max(20px,var(--safe-left)); font-size:1.02rem; font-weight:700; text-shadow:0 1px 4px #080c10,0 2px 16px #080c10 }
+#boot .boot-settings {
+  position:absolute; top:max(8px,var(--safe-top)); right:max(14px,var(--safe-right));
+  min-height:44px; min-width:44px; padding:0 12px; border:1px solid #f7f8f475; border-radius:10px;
+  background:#0e14169c; color:inherit; font:600 .9rem/1 system-ui,sans-serif; cursor:pointer;
+}
+#boot .boot-settings:is(:hover,:focus-visible) { color:#fac84d; border-color:currentColor }
 .boot-description { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 #boot :is(a,[data-entry]) { display:flex; align-items:center; justify-content:center; min-height:44px; color:inherit; text-decoration:none; white-space:nowrap }
 #boot :is(a,[data-entry]):hover { color:#fac84d }

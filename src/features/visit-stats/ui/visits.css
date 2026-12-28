@@ -14,7 +14,7 @@
 .visit-tiles strong { font-size: 30px; line-height: 1.25; }
 .visit-tiles small, .visit-shares small, .visit-tip span { color: var(--admin-muted); font-size: 12px; }
 .visit-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.visit-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.visit-three { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .visit-chart { margin: 0; }
 .visit-chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-bottom: 8px; }
 .visit-chart figcaption ul { display: flex; gap: 14px; margin: 0; padding: 0; font-size: 13px; list-style: none; }
@@ -47,3 +47,8 @@
   .visit-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .visit-plot text { font-size: 16px; }
 }
+.usage-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
+.usage-panels > section { overflow-x: auto; }
+.usage-detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 12px; }
+.usage-detail dt { color: var(--admin-muted); font-size: 13px; }
+.usage-detail dd { margin: 0; font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 700; }
