@@ -6,8 +6,16 @@ import { WebGLShadowMap } from 'three/src/renderers/webgl/WebGLShadowMap.js';
 
 const place = new THREE.Matrix4(), own = new THREE.Matrix4(), full = new THREE.Matrix4(), view = new THREE.Matrix4(), frustum = new THREE.Frustum();
 
-/** `note(그린 것)` 은 물체를 그릴 때마다 { object, target, ranges, instances, triangles } 를 받는다. `paint` 가 거짓이면 세기만 한다. `wide` 는 페이지에서 놓은 색인의 한 칸 크기(바이트)를 적어 둔 표다. */
-export function softRenderer({ note, paint = true, wide } = {}) {
+/** `note(그린 것)` 은 물체를 그릴 때마다 { object, target, ranges, instances, triangles } 를 받는다. `paint` 가 거짓이면 세기만 한다. `wide` 는 페이지에서 놓은 색인의 한 칸 크기(바이트)를 적어 둔 표다.
+ * `about(물체)` 를 주면 텍셀마다 누가 칠했는지도 적는다. 번호는 `ownersOf`, 번호의 물체에 대해 `about` 이 답한 것은 `ownerOf` 가 준다. */
+export function softRenderer({ note, paint = true, wide, about } = {}) {
+  const numbers = new WeakMap(), owners = [undefined];
+  /** 물체의 번호. 0 은 모른다는 뜻이다. */
+  function numberOf(object) {
+    let number = numbers.get(object);
+    if (number === undefined) { number = owners.length < 65536 ? owners.push(about(object)) - 1 : 0; numbers.set(object, number); }
+    return number;
+  }
   const framebuffer = () => ({ depth: null }), kept = new WeakMap(), textures = new WeakMap(), names = { FRAMEBUFFER: 1, READ_FRAMEBUFFER: 2, DRAW_FRAMEBUFFER: 3, DEPTH_ATTACHMENT: 4, TEXTURE_2D: 5, FRAMEBUFFER_COMPLETE: 6, DEPTH_BUFFER_BIT: 256, NEAREST: 7, NONE: 0 };
   const now = { read: null, draw: null, scissor: new THREE.Vector4(), cut: false, viewport: new THREE.Vector4(), write: true, current: undefined, target: null };
   const bytes = () => { const index = now.current?.geometry.index; return index ? index.array?.BYTES_PER_ELEMENT ?? wide?.get(index) ?? 1 : 1; };
@@ -19,10 +27,10 @@ export function softRenderer({ note, paint = true, wide } = {}) {
   }
   function fill(into, { object, geometry, material, camera }, ranges, instances) {
     if (object.isPoints || object.isLine || material.depthWrite === false) return;
-    const { position, treeShape } = geometry.attributes, { index } = geometry, { depth, width: W, height: H } = into, [left, low, right, high] = limits(into);
+    const { position, treeShape } = geometry.attributes, { index } = geometry, { depth, owner, width: W, height: H } = into, [left, low, right, high] = limits(into), number = owner ? numberOf(object) : 0;
     if (typeof position?.getX !== 'function' || geometry.attributes.place) return;
     const eye = full.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements.slice(), q = new Float64Array(9);
-    const put = (x, y, d) => { const value = Math.round(d * 65535), at = y * W + x; if (value < depth[at]) depth[at] = value; };
+    const put = (x, y, d) => { const value = Math.round(d * 65535), at = y * W + x; if (value < depth[at]) { depth[at] = value; if (owner) owner[at] = number; } };
     if (treeShape) {
       const w = object.matrixWorld.elements;
       for (const [start, count] of ranges) for (let i = start; i < start + count; i += 6) {
@@ -68,7 +76,7 @@ export function softRenderer({ note, paint = true, wide } = {}) {
       const from = now.read.depth, to = now.draw.depth, [left, low, right, high] = limits(to);
       for (let y = Math.max(dy0, low); y < Math.min(dy1, high); y++) {
         const x0 = Math.max(dx0, left), x1 = Math.min(dx1, right), at = (y - dy0 + sy0) * from.width;
-        if (x0 < x1) to.depth.set(from.depth.subarray(at + x0 - dx0 + sx0, at + x1 - dx0 + sx0), y * to.width + x0);
+        if (x0 < x1) for (const each of ['depth', 'owner']) to[each]?.set(from[each].subarray(at + x0 - dx0 + sx0, at + x1 - dx0 + sx0), y * to.width + x0);
       }
     },
     drawElements(mode, count, type, offset) { sent([[offset / bytes(), count]]); }, drawArrays(mode, start, count) { sent([[start, count]]); } };
@@ -78,7 +86,7 @@ export function softRenderer({ note, paint = true, wide } = {}) {
     capabilities: { maxTextureSize: 4096 }, extensions: { has: () => true }, info: { update() {} }, autoClear: true, state, clippingPlanes: [],
     properties: { get: thing => thing.isMaterial ? { __version: thing.version } : textures.get(thing) ?? textures.set(thing, {}).get(thing) },
     getContext: () => gl, getRenderTarget: () => now.target, getActiveCubeFace: () => 0, getActiveMipmapLevel: () => 0, getDrawingBufferSize: size => size.set(1440, 663),
-    initTexture(texture) { const { width, height } = texture.image; renderer.properties.get(texture).__webglTexture = { width, height, depth: new Uint16Array(width * height).fill(65535) }; },
+    initTexture(texture) { const { width, height } = texture.image; renderer.properties.get(texture).__webglTexture = { width, height, depth: new Uint16Array(width * height).fill(65535), owner: about && new Uint16Array(width * height) }; },
     setRenderTargetFramebuffer(target, buffer) { kept.set(target, buffer); },
     initRenderTarget() { throw new Error('색 그림이 있는 타깃은 만들지 않는다'); },
     setRenderTarget(target) {
@@ -92,7 +100,7 @@ export function softRenderer({ note, paint = true, wide } = {}) {
       const into = now.draw?.depth;
       if (!into || !paint) return;
       const [left, low, right, high] = limits(into);
-      for (let y = low; y < high; y++) into.depth.fill(65535, y * into.width + left, y * into.width + right);
+      for (let y = low; y < high; y++) { into.depth.fill(65535, y * into.width + left, y * into.width + right); into.owner?.fill(0, y * into.width + left, y * into.width + right); }
     },
     renderBufferDirect(camera, scene, geometry, material, object, group) {
       const { index, attributes: { position }, drawRange } = geometry, all = index ? index.count : position?.count ?? 0;
@@ -135,6 +143,9 @@ export function softRenderer({ note, paint = true, wide } = {}) {
     renderer, gl,
     /** 타깃에 칠한 16비트 깊이. */
     depthOf: target => kept.get(target).depth.depth,
+    /** 텍셀마다 마지막으로 칠한 물체의 번호와, 그 번호의 물체. */
+    ownersOf: target => kept.get(target).depth.owner,
+    ownerOf: number => owners[number],
   };
 }
 

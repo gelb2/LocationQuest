@@ -3,18 +3,24 @@
 // 실제 서울 조각과 전투를 Node에 세우고 three.js 의 그림자 패스를 소프트웨어 깊이 그림(soft-depth.mjs)에 돌린다.
 // 사용: node --expose-gc verification/shadow-patch/compare.mjs <을지로|한강공원> <낮|저녁> [상황…] [--wrong=작게|빠뜨림] [--look]
 import * as THREE from 'three';
+import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
+import { kindOf } from '../draw-rules/judge.mjs';
 import { steady } from '../draw-rules/steady.mjs';
 import { openMap } from '../leaks/open-map.mjs';
 import { softRenderer } from './soft-depth.mjs';
 
+/** `at` 은 그 구역의 좌표이고, `keep` 의 조각 안이어야 한다. 둘레에는 모든 상황이 부술 집과 다리와 나무가 있어야 한다. */
 const places = {
   을지로: { keep: ['-12_-1'], at: [-70, 320], region: 'jung' },
-  한강공원: { keep: ['-17_2', '-17_1'], at: [-5018, 2609], region: 'mapo' },
+  // 이촌한강공원의 어귀. 집과 공원의 나무와 강가의 다리가 한 그림자 지도에 든다.
+  한강공원: { keep: ['-12_4'], at: [186, 54], region: 'yongsan' },
 };
 /** 상한. 통째로 다시 그린 장과 네모만 다시 그린 장의 드로우콜과 삼각형이다. 여기서 세는 것은 서 있는 것과 멈춘 것의 몫이고, 움직이는 유닛의 몫은 따로 적는다. */
 const limits = { 통째: [65, 140_000], 네모: [35, 100_000] };
 /** 부순 뒤 견주는 장. 한 장은 25ms다. */
 const looks = [1, 3, 9, 20, 40, 120], beat = 25, most = 990e6;
+/** 다시 그린 것도 기다리는 네모도 없는 장이 `calmFrames` 번 이어지면 다 그린 것이다. `longest` 장 안에 그렇게 되지 않으면 견주지 못한 것이고, 한 상황은 `tries` 번까지 다른 대상으로 다시 한다. */
+const calmFrames = 12, longest = 400, tries = 4;
 /** 서 있는 건물의 벽을 그린 메시인가. 이름이 없는 것은 건물 벽을 합친 메시다. */
 const wall = ({ name, geometry }) => /^(Facade|Building|Parts|Far buildings)/i.test(name) || !name && Boolean(geometry.userData.spans);
 
@@ -29,7 +35,18 @@ function roomy() { const { rss } = realMemory(); peak = Math.max(peak, rss); if 
 // ── 지도와 전투
 const wide = new WeakMap(), drawn = [];
 let shading = false;
-const soft = softRenderer({ paint: true, note: draw => { if (shading) drawn.push(draw); }, wide }), own = soft.renderer, paint = own.render;
+const known = new WeakMap(), rules = drawRules({ battle: true, touch: true });
+/** 물체의 이름과 조건표의 종류. */
+function about(object) {
+  let found = known.get(object);
+  if (!found) {
+    const kind = kindOf(object)?.kind ?? (object.geometry.attributes.treeShape ? 'tree' : wall(object) ? 'wall' : undefined);
+    known.set(object, found = { kind, ringed: Boolean(object.userData.ringed), name: object.name || (kind === 'wall' ? '건물 벽' : [object.material].flat()[0]?.name || '이름 없음') });
+  }
+  return found;
+}
+// 카메라 하나가 층을 바꿔 가며 여러 번 그린다. 층은 그릴 때 적어 둔다.
+const soft = softRenderer({ paint: true, note: draw => { if (shading) { draw.mask = draw.camera.layers.mask; drawn.push(draw); } }, wide, about }), own = soft.renderer, paint = own.render;
 const { info, capabilities, extensions, shadowMap, ...parts } = own;
 const stand = {
   ...parts, shadowMap, initRenderTarget() {}, extensions: { has: name => !/compressed_texture/.test(name) }, properties: { ...own.properties, has: () => true },
@@ -42,7 +59,7 @@ const { world, stay, openBattle, module, renderer } = await openMap({ keep: plac
 own.renderBufferDirect = (...all) => renderer.renderBufferDirect(...all);
 Object.defineProperty(own, 'getContext', { value: () => renderer.getContext() });
 
-const layers = await module('shared/unit-layers.js'), casting = 1 << layers.castLayer | 1 << layers.castManyLayer, plain = 1 | 1 << layers.unitLayer;
+const [layers, { ringSide }] = await Promise.all(['shared/unit-layers.js', 'world-real/stand-ring.js'].map(module)), stills = 1 << layers.stillLayer | 1 << layers.stillManyLayer, casting = 1 << layers.castLayer | 1 << layers.castManyLayer, plain = 1 | 1 << layers.unitLayer;
 const sent = new WeakSet(), kept = new Set(['index', 'position', 'treeShape', 'lodDither', 'place']);
 /** GPU에 올린 뒤처럼 페이지의 배열을 버린다. 깊이를 칠하는 데 드는 자리와 색인만 남긴다. */
 function shed() {
@@ -56,29 +73,42 @@ const mode = path => import(new URL('../../game-mode/src/' + path, import.meta.u
 const [{ late }, { field }, { collapseBuilding }, { tankRoot }] = await Promise.all(['late.js', 'field/hook.js', 'world/buildings.js', 'tank/hull.js'].map(mode));
 const [{ patchRules }, { regionLight }] = await Promise.all(['battle/shadow-patch.js', 'lighting.js'].map(module)), { camera } = battle, { sun } = world;
 battle.enter(); battle.activate();
+// 네모를 넣는 셈은 `room` 을, 아직 내주지 않은 네모나 통째로 그릴 일이 있는 걸음은 `every` 를 읽는다(shadow-patch.js). 읽힌 장에는 기다리는 네모가 있다. 값은 그대로다.
+let asked = false, heard = false;
+for (const name of ['room', 'every']) { let value = patchRules[name]; Object.defineProperty(patchRules, name, { get() { asked = true; heard ||= name === 'every'; return value; }, set(next) { value = next; } }); }
 world.light(when === '낮' ? 'day' : 'dusk', regionLight(when === '낮' ? 'day' : 'dusk'), 20);
 
 const sum = list => { const all = [0, 0]; for (const { triangles } of list) { all[0]++; all[1] += Math.round(triangles); } return all; };
 /** 이 장에 서 있는 것과 멈춘 것이 그림자 지도로 나간 목록. 나머지는 움직이는 유닛과 파편이다. */
-const standing = () => drawn.filter(draw => !(draw.camera.layers.mask & casting));
+const standing = () => drawn.filter(({ mask }) => !(mask & casting));
 let turns = 0;
-/** 한 장. `note` 는 통째로 그렸는지, 네모를 그렸는지, 서 있는 것의 몫과 움직이는 것의 몫을 받는다. */
+/** 한 장. `note` 는 통째로 그렸는지, 네모를 그렸는지, 기다리는 네모가 있는지, 네모에 나무와 멈춘 잔해가 걸렸는지, 서 있는 것의 몫과 움직이는 것의 몫을 받는다. */
 async function frame(note) {
-  order.wind(beat); drawn.length = 0;
+  order.wind(beat); drawn.length = 0; asked = false;
   const now = performance.now();
   Object.assign(late, { tgtDist: 60, camDist: 60, tgtPitch: .36, camPitch: .36 }); late.playerHp = late.playerMaxHp ?? late.playerHp;
   battle.step(now);
   world.update(now / 1000, camera, false, battle.target, true, battle.view);
   battle.drawn.begin(); world.scene.updateMatrixWorld();
-  const whole = shadowMap.needsUpdate, before = field.shaded();
+  // 나눠 그린 지도로 갈아 끼운 장(world-real/shadow-steps.js)도 통째로 그린 장이다.
+  const { stepped } = sun.userData, needed = shadowMap.needsUpdate, before = field.shaded();
   shading = true; shadowMap.render([sun], world.scene, camera); shading = false;
+  const whole = needed || sun.userData.stepped !== stepped, patch = !whole && field.shaded() > before;
   battle.drawn.end(); world.grow(performance.now() + 8);
-  const still = sum(standing()), all = sum(drawn);
-  note?.({ whole, patch: !whole && field.shaded() > before, still, moving: [all[0] - still[0], all[1] - still[1]] });
+  const stood = standing(), still = sum(stood), all = sum(drawn), hit = test => patch && stood.some(draw => draw.triangles && test(draw));
+  note?.({ whole, patch, waiting: asked || Boolean(sun.userData.casting), trees: hit(({ object }) => about(object).kind === 'tree'), rubble: hit(({ mask }) => mask & stills), still, moving: [all[0] - still[0], all[1] - still[1]] });
   if (++turns % 40 === 0) shed();
   roomy(); if (turns % 10 === 0) await order.settle();
 }
 const run = async (frames, note) => { for (let i = 0; i < frames; i++) await frame(note); };
+/** 밀린 네모를 다 그릴 때까지 돌린다. `longest` 장을 넘기면 거짓이다. */
+async function settled(note) {
+  for (let calm = 0, frames = 0; calm < calmFrames; frames++) {
+    if (frames === longest) return false;
+    await run(1, each => { calm = each.whole || each.patch || each.waiting ? 0 : calm + 1; note?.(each); });
+  }
+  return true;
+}
 const depth = () => soft.depthOf(sun.shadow.map).slice();
 /** 전투를 멈춘 채 지금 장면의 그림자 지도를 통째로 다시 그린다. 서 있는 것이 실제로 나갔는지 함께 준다. */
 function redrawn() {
@@ -93,9 +123,11 @@ const over = ([calls, triangles], [mostCalls, mostTriangles]) => calls > mostCal
 const percent = n => (100 * n / sun.shadow.mapSize.x ** 2).toFixed(1) + '%';
 const told = ({ calls, triangles, walls, texels }) => `서 있는 것 ${calls}콜 ${triangles.toLocaleString()}개${over([calls, triangles], limits.통째)}, 그 가운데 벽 ${walls}콜, 깊이가 적힌 텍셀 ${percent(texels)}`;
 
+const tiles = () => [...field.tiles.values()];
 await run(200);
 for (let i = 0; i < 400 && world.growingTiles; i++) await run(5);
-const hidden = [...field.tiles.values()].filter(({ group }) => !group.visible).map(({ id }) => id);
+const hidden = tiles().filter(({ group }) => !group.visible).map(({ id }) => id);
+if (!place.keep.includes(world.frame.at(...place.at))) fail(`전차가 읽지 않은 조각 ${world.frame.at(...place.at)}에 섰다. 둘레에 부술 것이 없다.`);
 if (hidden.length || !field.tiles.size) fail(`지도 조각이 꺼져 있다(${hidden.join(', ') || '조각이 없다'}). 건물 없는 지도끼리 견주게 된다.`);
 {
   const first = redrawn();
@@ -107,8 +139,15 @@ if (hidden.length || !field.tiles.size) fail(`지도 조각이 꺼져 있다(${h
 // ── 부수고 견준다
 const N = sun.shadow.mapSize.x, spot = new THREE.Vector3(), size = () => N / (sun.shadow.camera.right - sun.shadow.camera.left);
 const onMap = b => { spot.set(b.x, b.baseY + b.h / 2, b.z).project(sun.shadow.camera); return Math.abs(spot.x) < .85 && Math.abs(spot.y) < .85; };
-const tiles = () => [...field.tiles.values()], far = ({ x, z }) => Math.hypot(x - tankRoot.position.x, z - tankRoot.position.z), apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const houses = () => tiles().flatMap(tile => tile.houses ?? []).filter(b => b.state === 'intact' && onMap(b)).sort((a, b) => far(a) - far(b));
+const far = ({ x, z }) => Math.hypot(x - tankRoot.position.x, z - tankRoot.position.z), apart = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+/** 건물의 상자를 해의 카메라에 비춘 네모가 그림자 지도에서 차지하는 몫. */
+function share({ box: [west, north, east, south], baseY, h }) {
+  let left = Infinity, low = Infinity, right = -Infinity, high = -Infinity;
+  for (let i = 0; i < 8; i++) { spot.set(i & 1 ? east : west, i & 2 ? baseY + h : baseY, i & 4 ? south : north).project(sun.shadow.camera); left = Math.min(left, spot.x); right = Math.max(right, spot.x); low = Math.min(low, spot.y); high = Math.max(high, spot.y); }
+  return (right - left) * (high - low) / 4;
+}
+/** 부술 집. 네모가 너무 커서 지도를 통째로 다시 그리게 하는 집은 네모를 견줄 수 없으므로 고르지 않는다. 떨어지는 조각의 몫으로 셋 가운데 하나를 남긴다. */
+const houses = () => tiles().flatMap(tile => tile.houses ?? []).filter(b => b.state === 'intact' && !b.lasting && onMap(b) && share(b) < patchRules.widest * .67).sort((a, b) => far(a) - far(b));
 const ruins = () => tiles().flatMap(tile => tile.houses ?? []).filter(b => b.state === 'ruined' && b.rubbleMesh && onMap(b));
 const near = (from, count, reach) => houses().filter(b => b !== from && apart(b, from) < reach).sort((a, b) => apart(a, from) - apart(b, from)).slice(0, count);
 let forgotten;
@@ -132,60 +171,91 @@ const situations = {
   '상판': { whole: true, act() { const b = tiles().flatMap(tile => tile.decks ?? []).flatMap(deck => deck.spans).filter(each => each.state === 'intact' && !each.lasting && onMap(each)).sort((p, q) => far(p) - far(q))[0]; if (!b) return false; b.hp = 0; b.fall(); } },
   '궤도': {
     async act() {
-      const b = ruins().sort((p, q) => q.w * q.d - p.w * p.d)[0], base = home.clone(); if (!b) return false;
-      // 먼저 무너진 건물 옆으로 옮겨 그림자 지도가 자리를 잡게 한다.
-      home.set(b.x, base.y, b.z + b.d / 2 + 6); await run(120); shadowMap.needsUpdate = true; await run(2);
+      // 궤도에 닿을 만큼 작고 벽이 남은 것 가운데 가장 큰 것을 간다.
+      const walled = ruins().filter(({ rubbleMesh }) => rubbleMesh.userData.cuts.length), reached = walled.filter(({ w, d }) => w < 20 && d < 22);
+      const [b] = reached.length ? reached.sort((p, q) => q.w * q.d - p.w * p.d) : walled.sort((p, q) => p.w * p.d - q.w * q.d), base = home.clone(); if (!b) return false;
+      // 먼저 무너진 건물의 자리로 옮겨 그림자 지도가 자리를 잡게 한다.
+      home.set(b.x, base.y, b.z); await run(120); await settled();
+      // 지도는 카메라가 반폭의 12%를 넘게 옮겨 가면 통째로 다시 그려진다(world-real/lighting.js). 그 안에서만 오가고, 멈추면 그 자리에 선다.
+      const most = sun.shadow.camera.right * .04, wide = Math.min(b.w * .5, most), long = Math.min(b.d * .5, most);
       let k = 0;
-      drive = () => { k++; tankRoot.position.set(b.x + Math.sin(k / 12) * b.w * .5, base.y, b.z + Math.cos(k / 17) * b.d * .5); late.steeringPolicy.vL = 4; };
+      drive = () => { k++; home.set(b.x + Math.sin(k / 12) * wide, base.y, b.z + Math.cos(k / 17) * long); tankRoot.position.copy(home); late.steeringPolicy.vL = 4; };
       return () => { home.copy(base); };
     },
   },
-  '나무와 잔해': { act() { const fallen = ruins(), gap = b => Math.min(...fallen.map(each => apart(b, each) - (each.w + b.w) / 2)), b = fallen.length && houses().sort((p, q) => gap(p) - gap(q))[0]; if (!b) return false; crash(b); } },
+  '나무와 잔해': { beside: true, act() { const fallen = ruins(), gap = b => Math.min(...fallen.map(each => apart(b, each) - (each.w + b.w) / 2)), b = fallen.length && houses().sort((p, q) => gap(p) - gap(q))[0]; if (!b) return false; crash(b); } },
 };
-/** 다른 텍셀의 수와 자리. `남은` 은 네모만 그린 지도에만 있는 그림자, `빠진` 은 통째로 그린 지도에만 있는 그림자다. */
-function gaps(patched, whole) {
-  const found = { 텍셀: 0, 남은: 0, 빠진: 0 }, middle = new THREE.Vector3();
+const count = (map, key, metres) => { const row = map.get(key) ?? { texels: 0, near: Infinity, far: 0 }; row.texels++; row.near = Math.min(row.near, metres); row.far = Math.max(row.far, metres); map.set(key, row); };
+/** 다른 텍셀의 수와 자리. `남은` 은 네모만 그린 지도에만 있는 그림자, `빠진` 은 통째로 그린 지도에만 있는 그림자다. 견줄 때는 기다리는 네모가 없으므로, 남은 까닭은 셋 가운데 하나다.
+ * `거리 끝` 은 카메라에서 조건표의 끝을 넘어 이제 보내지 않는 것, `원` 은 조각의 벽이 서는 원 밖에 놓인 것, `알리지 않음` 은 그릴 거리 안인데 사라진 것이다. 셋째가 지우기를 빠뜨린 것이다. */
+function gaps(patched, owners, whole) {
+  const found = { 텍셀: 0, 남은: 0, 빠진: 0, 까닭: new Map(), 누구: new Map() }, middle = new THREE.Vector3(), now = soft.ownersOf(sun.shadow.map);
   for (let i = 0; i < whole.length; i++) {
-    const gap = patched[i] - whole[i];
+    const gap = patched[i] - whole[i], left = gap < 0;
     if (Math.abs(gap) <= 1) continue;
-    found.텍셀++; if (gap < 0) found.남은++; else found.빠진++;
+    found.텍셀++; if (left) found.남은++; else found.빠진++;
     middle.add(spot.set((i % N + .5) / N * 2 - 1, (Math.floor(i / N) + .5) / N * 2 - 1, Math.min(patched[i], whole[i]) / 65535 * 2 - 1).unproject(sun.shadow.camera));
+    const { name, kind, ringed } = soft.ownerOf(left ? owners[i] : now[i]) ?? { name: '모르는 물체' }, end = rules[kind]?.end.m, metres = spot.distanceTo(camera.position);
+    const why = !left ? '빠짐' : metres >= end * (1 - hold) ? '거리 끝' : ringed && ringSide(spot.x, spot.z, spot.x, spot.z) === 2 ? '원' : '알리지 않음';
+    count(found.까닭, why, metres); count(found.누구, `${why}: ${name}(${rules[kind]?.label ?? '종류를 모름'}${end === undefined ? '' : `, 끝 ${end}m`})`, metres);
   }
   if (found.텍셀) found.자리 = middle.divideScalar(found.텍셀).toArray().map(Math.round).join(', ');
   return found;
 }
-async function compare(name, { act, idle, whole: always }) {
+const listed = (map, most) => [...map].sort(([, a], [, b]) => b.texels - a.texels).slice(0, most).map(([key, { texels, near, far }]) => `${key} ${texels.toLocaleString()}개(카메라에서 ${Math.round(near)}~${Math.round(far)}m)`).join(', ');
+let squares = 0;
+/** 한 대상을 부수고 견준다. 견준 장이 하나도 없으면 거짓이다. */
+async function attempt(name, { act, idle, whole: always, beside }) {
   forgotten = undefined;
-  // 앞의 상황과 지도가 자라며 바뀐 것이 섞이지 않게, 부수기 바로 앞에서 통째로 다시 그린다.
+  // 앞의 상황과 지도가 자라며 바뀐 것이 섞이지 않게, 부수기 바로 앞에서 통째로 다시 그리고 밀린 네모까지 다 그린다.
   shadowMap.needsUpdate = true; await run(2);
-  const before = depth(), tally = { 통째: 0, 네모: 0, 큰네모: [0, 0], 유닛: [0, 0] }, end = await act();
-  if (end === false) { say(`${name}: 부술 것이 없어 견주지 못했다.`); if (wanted.length) fail(`${name}의 대상이 없다.`); return; }
+  if (!await settled()) { fail(`${name}: 부수기 전에 ${longest}장을 기다려도 그림자를 다시 그리는 일이 끝나지 않는다.`); return true; }
+  const before = depth(), tally = { 통째: 0, 네모: 0, 나무: 0, 잔해: 0, 큰네모: [0, 0], 유닛: [0, 0] }, end = await act();
+  if (end === false) { fail(`${name}: 부술 것이 없어 견주지 못했다.`); return true; }
   // 앞서 견준 뒤로 통째로 그린 장과 네모만 그린 장. 통째로 그린 장이 끼면 네모의 잘못이 지워지므로 그 장은 견준 것으로 치지 않는다.
   let wholes = 0, patches = 0, fair = 0;
-  const note = ({ whole, patch, still, moving }) => { if (whole) { tally.통째++; wholes++; } if (!patch) return; tally.네모++; patches++; if (still[1] >= tally.큰네모[1]) tally.큰네모 = still; if (moving[1] >= tally.유닛[1]) tally.유닛 = moving; };
-  let at = 0, worst = 0, last; const lines = [], pushing = drive;
+  const note = ({ whole, patch, trees, rubble, still, moving }) => {
+    if (whole) { tally.통째++; wholes++; }
+    if (!patch) return;
+    tally.네모++; patches++; squares++; tally.나무 += trees; tally.잔해 += rubble;
+    if (still[1] >= tally.큰네모[1]) tally.큰네모 = still; if (moving[1] >= tally.유닛[1]) tally.유닛 = moving;
+  };
+  // 자리를 알리지 않은 판은 네모가 없는 것이 바로 그 잘못이다.
+  const quiet = idle || wrong === '빠뜨림';
+  let at = 0, worst = 0, last; const lines = [], causes = [], pushing = drive;
   for (const look of looks) {
     drive = pushing; await run(look - at, note); at = look; drive = undefined;
-    // 밀린 네모를 다 그릴 때까지 돌린다. 0.3초 동안 다시 그린 것이 없으면 다 그린 것이다.
-    for (let calm = 0, frames = 0; calm < 12 && frames < 80; frames++) await run(1, each => { calm = each.patch || each.whole ? 0 : calm + 1; note(each); });
-    const patched = depth(); last = redrawn();
-    const gap = gaps(patched, last.map), spoiled = !always && wholes, none = !always && !idle && !patches;
-    if (!spoiled && !none) { fair++; worst = Math.max(worst, gap.텍셀); }
+    const done = await settled(note), patched = depth(), owners = soft.ownersOf(sun.shadow.map).slice(); last = redrawn();
+    const skipped = !done ? `네모가 기다리는 채로 ${longest}장이 지나 뺌` : wholes && !always ? `통째로 그린 장 ${wholes}장이 끼어 뺌` : patches || wholes || quiet ? undefined : '새로 그린 네모 없음', drew = wholes ? '통째로 그린 뒤 ' : '';
     wholes = patches = 0;
-    if (!last.walls) fail(`${name} ${look}장 뒤 통째로 다시 그린 장에 벽의 드로우콜이 0번이다.`);
-    if (spoiled || none) { lines.push(`${look}장 ${spoiled ? '통째로 그린 장이 끼어 뺌' : '새로 그린 네모 없음'}`); continue; }
-    lines.push(`${look}장 ${gap.텍셀}개${gap.텍셀 ? `(남은 그림자 ${gap.남은}, 빠진 그림자 ${gap.빠진}, 가운데 ${gap.자리})` : ''}`);
+    if (!done) fail(`${name}: 부순 뒤 ${look}번째 장에서 기다리는 네모가 없어지지 않는다.`);
+    if (!last.walls) fail(`${name}: 부순 뒤 ${look}번째 장을 통째로 다시 그렸는데 벽의 드로우콜이 0번이다.`);
+    if (skipped) { lines.push(`${look}번째 장 ${skipped}`); continue; }
+    const gap = gaps(patched, owners, last.map);
+    fair++; worst = Math.max(worst, gap.텍셀);
+    lines.push(`${look}번째 장 ${drew}${gap.텍셀.toLocaleString()}개`);
+    if (gap.텍셀) causes.push(`   ${look}번째 장: 남은 그림자 ${gap.남은.toLocaleString()}개, 빠진 그림자 ${gap.빠진.toLocaleString()}개, 가운데 ${gap.자리}. ${listed(gap.까닭, 4)}`, `      ${listed(gap.누구, 6)}`);
   }
   if (typeof end === 'function') end();
   let changed = 0; for (let i = 0; i < before.length; i++) if (Math.abs(before[i] - last.map[i]) > 1) changed++;
-  say(`${name}${wrong ? `(일부러 틀린 판: ${wrong})` : ''}: 1단계 넘게 다른 텍셀 ${lines.join(' | ')}`);
-  say(`   통째 ${tally.통째}장, 네모 ${tally.네모}장. 가장 큰 네모의 서 있는 것 ${tally.큰네모[0]}콜 ${tally.큰네모[1].toLocaleString()}개${over(tally.큰네모, limits.네모)}, 네모 장의 유닛 ${tally.유닛[0]}콜 ${tally.유닛[1].toLocaleString()}개, 부수기 전과 달라진 텍셀 ${changed.toLocaleString()}개`);
+  say(`${name}${wrong ? `(일부러 틀린 판: ${wrong})` : ''}: 부순 뒤 1단계 넘게 다른 텍셀 ${lines.join(' | ')}`);
+  for (const line of causes) say(line);
+  say(`   통째 ${tally.통째}장, 네모 ${tally.네모}장(나무가 걸린 것 ${tally.나무}장, 멈춘 잔해가 걸린 것 ${tally.잔해}장). 가장 큰 네모의 서 있는 것 ${tally.큰네모[0]}콜 ${tally.큰네모[1].toLocaleString()}개${over(tally.큰네모, limits.네모)}, 네모 장의 유닛 ${tally.유닛[0]}콜 ${tally.유닛[1].toLocaleString()}개, 부수기 전과 달라진 텍셀 ${changed.toLocaleString()}개`);
   say(`   통째로 다시 그린 장: ${told(last)}`);
-  if (!fair) { fail(`${name}: 네모만 다시 그린 지도를 견준 장이 하나도 없다.`); return; }
-  if (wrong) { if (!worst) fail(`${name}: 일부러 틀린 판인데 다른 텍셀이 0개다. 이 시험은 틀린 것을 잡지 못한다.`); return; }
+  if (wrong) { if (fair && !worst) fail(`${name}: 일부러 틀린 판인데 다른 텍셀이 0개다. 이 시험은 틀린 것을 잡지 못한다.`); return fair > 0; }
   if (worst) fail(`${name}: 다른 텍셀이 있다.`);
   if (always && !tally.통째) fail(`${name}: 통째로 다시 그린 장이 없다.`);
+  return fair > 0 && (!beside || tally.나무 > 0 && tally.잔해 > 0);
 }
+async function compare(name, situation) {
+  for (let turn = 1; turn <= tries; turn++) {
+    if (await attempt(name, situation)) return;
+    if (turn < tries) say(`   ${name}: 견줄 네모가 없어 다른 대상으로 다시 한다.`);
+  }
+  fail(`${name}: ${tries}번 해도 ${situation.beside ? '나무와 멈춘 잔해가 걸린 ' : ''}네모를 견준 장이 하나도 없다.`);
+}
+for (const name of wanted) if (!situations[name]) fail(`${name}: 그런 상황은 없다.`);
 if (!lookOnly) for (const [name, each] of Object.entries(situations)) if (!wanted.length || wanted.includes(name)) await compare(name, each);
+if (squares && !heard) fail('네모를 그렸는데 기다리는 네모를 한 번도 세지 못했다. 견준 장에 기다리는 네모가 섞였을 수 있다.');
 say(`가장 큰 메모리 ${Math.round(peak / 1e6)}MB. ${failed ? '실패' : '통과'}`);
 process.exit(failed ? 1 : 0);

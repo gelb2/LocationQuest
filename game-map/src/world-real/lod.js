@@ -1,9 +1,16 @@
 // 정본: [60프레임](../../../design/BATTLE-CANON.md#60프레임) · [지도 거리 단계](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)
-import { drawRules, hold, stageOf } from '../shared/draw-rules.js';
+import { drawRules, fadeSeconds, hold, nearer, stageOf } from '../shared/draw-rules.js';
 import { touch } from './picture-size.js';
 
-export const lodSeconds = .25;
-export const nearLevel = (near, distance, edge) => distance < edge * (near ? 1.075 : .925);
+/** 두 단계를 점묘로 섞어 넘기는 시간(초). */
+export const lodSeconds = fadeSeconds;
+// 전투가 장마다 부른다. 경계를 적는 자리 하나를 다시 써서 새 객체를 만들지 않는다.
+const line = { m: 0 };
+/** `edge` m보다 가까운 단계인가. 아직 고른 적이 없으면 먼 쪽에 있던 것으로 본다. */
+export function nearLevel(near, distance, edge) {
+  line.m = edge;
+  return nearer(line, Boolean(near), distance);
+}
 /** 전투의 유닛이 읽는 조건. */
 export const rules = drawRules({ battle: true, touch });
 /** 유닛의 단계. 0, 1, 2는 모형이고, 3은 그림판, 4는 그리지 않음이다. 그림판이 준비되지 않았으면(`carded` 가 거짓) 끝까지 모형으로 그린다. `pixels` 는 유닛의 길이가 그림에서 차지하는 화소, `away` 는 카메라에서 잰 거리(m), `rule` 은 그 종류의 조건이다. */
