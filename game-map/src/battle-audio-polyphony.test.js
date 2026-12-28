@@ -97,7 +97,8 @@ test('효과음 전체를 재생하고 반복음을 포함해 같은 소리의 �
   }
   const expected = Object.keys(sounds).filter(name => name !== 'LoFiBGM');
   assert.ok(expected.includes('SalvoRush') && expected.includes('SalvoBurst'));
-  assert.equal(expected.length, 58);
+  assert.ok(expected.includes('AS03Exit'));
+  assert.equal(expected.length, 59);
   assert.equal(read().skippedCooldown, expected.length);
   assert.equal(read().played, 2 * expected.length);
   assert.equal(read().active, 0);
