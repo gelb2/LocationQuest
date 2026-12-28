@@ -26,9 +26,9 @@ Explore 3D maps of Seoul and Gwangju, Gyeonggi-do, in your browser. In ARGOS Bat
 
 </div>
 
-Development began on December 2, 2026. Work continues on a new game mode and rendering performance. Public quest courses and photo missions have been paused since December 12. Seoul has no public quest courses. [Service direction](PRD.md#서비스-방향)
+Development began on December 2, 2026. Public quest courses and photo missions have been paused since December 12. You can view walking routes in Seoul exploration mode or connect an AI app to create a private course. [Service direction](PRD.md#서비스-방향) · [Seoul walking routes](QUEST-COURSE-CANON.md#서울-관광코스) · [Create a private course](en/AI-CONNECT-GUIDE.en.md)
 
-[Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [A Word from the Developer](#a-word-from-the-developer) · [License](#license)
+[Intro Video](#intro-video) · [Home Screen](#home-screen) · [ARGOS Battle](#argos-battle) · [Game Screens](#game-screens) · [Admin Screens](#admin-screens) · [Seoul Map](#seoul-map) · [Web Architecture](#web-architecture) · [CMS](#cms-workflow) · [Source Data](#source-data-count) · [Running the App](#run-locally) · [Namsan Validation Results](#namsan-validation-results) · [Docs](#documentation) · [Development status](#development-status) · [A Word from the Developer](#a-word-from-the-developer) · [License](#license)
 
 ## Intro Video
 
@@ -303,6 +303,12 @@ The map data includes 523 candidate places in Namsan, but checking each building
 When research began on 2026-12-02, the repository contained 0 working files and only `.git`. The existing initial commit was `e16796aa`, and the branch was develop. The source material work took place in the `research/feasibility-inventory-20261202` branch. Existing GameDev projects and research were compared as a basis for building the maps, and screenshots and videos received on 2026-12-02 were reviewed to see how missions set in real-world locations could be built. [Review of the supplied screenshots and videos](en/records/FIELD-QUEST-REVIEW-20261202.en.md)
 
 </details>
+
+## Development status
+
+v1.0.73 added the opening, music player, radio messages and speech bubbles, and strategic strike buttons. The development branch reduces shader and shadow work during the home screen and battle loading. [v1.0.73](https://github.com/gelb2/LocationQuest/releases/tag/v1.0.73) · [Initial load changes](https://github.com/gelb2/LocationQuest/pull/1014)
+
+In the December 28, 2026 record, a 120-second battle in the iPhone Air app averaged 26.2 fps and fell to 18.3 fps at the slowest camera angle. The minimum is 40 fps on phones and tablets and 60 fps on Mac and Windows. [Frame measurements](records/FRAME-HANDOVER-20261228.md) · [Device thresholds](design/RENDERING-STRATEGY-CANON.md#프레임-절대-방어선)
 
 ## A Word from the Developer
 
