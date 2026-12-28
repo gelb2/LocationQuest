@@ -4,6 +4,7 @@ import { fitted } from '../pictures/fitted.js';
 import { sizes } from './picture-size.js';
 import { makeCanvas } from '../mapped/canvas.js';
 import { frameOf } from '../mapped/frame.js';
+import { plainLand } from './plain-land.js';
 
 // sport and surface from seoul-261211.osm.pbf. Keep the actual outlines in the tile.
 const sports = new Map([
@@ -102,7 +103,7 @@ export function fieldGeometry(ground, left, top, span) {
   return geometry;
 }
 
-export const fieldPaint = map => new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, alphaTest: .02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+export const fieldPaint = map => plainLand(new THREE.MeshStandardMaterial({ map, transparent: true, depthWrite: false, alphaTest: .02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
 
 export function fieldMesh(ground, fields) {
   const points = fields.flatMap(field => field.ring);
