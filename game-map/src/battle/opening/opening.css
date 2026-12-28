@@ -1,6 +1,6 @@
 /* 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
    제미니가 만든 오프닝 v9의 스타일을 그대로 옮겼다. 이 화면 안에서만 듣게 묶고, 크기는 돌린 가로 화면에서도 맞게 상자에서 읽는다. */
-#argos-opening {
+:is(#argos-opening, [data-opening-standby]) {
   --bg: #060709; --fg: #f1f3f6; --red: #e5252a; --amber: #f59e0b; --cyan: #38bdf8;
   --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
@@ -10,9 +10,9 @@
   line-height: normal;
 }
 /* 일본어 한자는 일본 글꼴로 적는다. 위의 글꼴 차례로는 한국 글꼴이 먼저 잡힌다. */
-#argos-opening:lang(ja) { --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif; }
-#argos-opening * { box-sizing: border-box; margin: 0; padding: 0; }
-#argos-opening {
+:is(#argos-opening, [data-opening-standby]):lang(ja) { --sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif; }
+:is(#argos-opening, [data-opening-standby]) * { box-sizing: border-box; margin: 0; padding: 0; }
+:is(#argos-opening, [data-opening-standby]) {
   #stage {
     position: relative; width: 100%; height: 100%;
     background: #050608; overflow: hidden;
@@ -220,7 +220,10 @@
   .black { position: absolute; inset: 0; z-index: 60; background: #000; opacity: 0; }
 }
 
-@media (prefers-reduced-motion: reduce) { #argos-opening :is(.sam-tri, .rec-dot, .marker-ring) { animation: none; } }
+[data-opening-standby] { visibility: hidden; pointer-events: none; }
+:is(#argos-opening, [data-opening-standby])[data-opening-standby] :is(.sam-tri, .rec-dot, .marker-ring) { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) { :is(#argos-opening, [data-opening-standby]) :is(.sam-tri, .rec-dot, .marker-ring) { animation: none; } }
 
 @keyframes argos-opening-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.1; } }
 @keyframes argos-opening-ring { 0% { transform: scale(0.85); opacity: 1; } 100% { transform: scale(1.35); opacity: 0.3; } }

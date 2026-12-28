@@ -5,6 +5,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import { openingText } from './battle/opening/copy.js';
 import { showAt } from './battle/opening/phases.js';
+import { prepareOpeningView } from './battle/opening/view.js';
 import * as timeline from './battle/opening/timeline.js';
 
 const at = path => new URL('./battle/opening/' + path, import.meta.url), read = path => readFile(at(path), 'utf8');
@@ -62,7 +63,7 @@ test('끝나면 원본처럼 음악을 멈추고 마지막 장면에 머문다',
 });
 
 test('지도 페이지의 줄 간격과 단추 모양이 오프닝에 새지 않는다', async () => {
-  assert.match(await read('opening.css'), /^#argos-opening \{[^}]*line-height: normal;/m);
+  assert.match(await read('opening.css'), /^:is\(#argos-opening, \[data-opening-standby\]\) \{[^}]*line-height: normal;/m);
   const page = (await Promise.all(['style.css', 'chrome.css'].map(name => readFile(new URL('./' + name, import.meta.url), 'utf8')))).join('\n');
   for (const [, name] of (await read('parts.js')).matchAll(/classList\.toggle\('([\w-]+)'/g)) assert.ok(!new RegExp(`(^|[\\s,>{}])\\.${name}(?![\\w-])`, 'm').test(page), name);
 });
@@ -77,4 +78,62 @@ test('마지막 제목은 앱의 이름이고, 휴대폰과 태블릿의 가로 
     const size = Math.min(most, Math.max(least, width * share / 100)), wide = size * (13.4 + title.length * gap);
     assert.ok(wide < width - 2 * side, `${width}px 화면에서 ${wide.toFixed(0)}px`);
   }
+});
+
+test('첫 투입에서 숨겨 둔 오프닝을 다시 만들거나 크기를 읽지 않고 보여 준다', t => {
+  const previous = Object.fromEntries(['document', 'window', 'ResizeObserver', 'getComputedStyle'].map(name => [name, globalThis[name]]));
+  t.after(() => Object.assign(globalThis, previous));
+  let layouts = 0, textWrites = 0, resize, disconnected = false, removed = false;
+  let width = 800, height = 400;
+  const element = () => {
+    let content = '';
+    return {
+      className: '', style: {}, classList: { toggle() {}, remove() {} },
+      get textContent() { return content; },
+      set textContent(text) { content = text; textWrites++; },
+      querySelector: element,
+    };
+  };
+  const nodes = new Map(), root = {
+    id: '', dataset: {}, get clientWidth() { layouts++; return width; },
+    get clientHeight() { layouts++; return height; },
+    querySelector(id) {
+      if (!nodes.has(id)) nodes.set(id, { ...element(), getContext() {}, querySelectorAll: () => Array.from({ length: 12 }, element) });
+      return nodes.get(id);
+    },
+    remove() { removed = true; },
+  };
+  // 글자 쓰기의 부작용을 관찰하는 두 요소는 접근자를 보존한다.
+  for (const id of ['#sam-word', '#sam-sub']) nodes.set(id, element());
+  let attached;
+  globalThis.document = { createElement: () => root, body: { append(node) { attached = node; } } };
+  globalThis.window = new EventTarget();
+  globalThis.getComputedStyle = () => ({ getPropertyValue: () => '30px' });
+  globalThis.ResizeObserver = class {
+    constructor(work) { resize = work; }
+    observe(node) { assert.equal(node, root); }
+    disconnect() { disconnected = true; }
+  };
+
+  const pictures = Array.from({ length: 10 }, () => ({ src: './image.jpg' }));
+  const view = prepareOpeningView(pictures, 'ja', true);
+  const canvas = nodes.get('#fx-canvas');
+  assert.equal(attached, root);
+  assert.deepEqual([root.id, root.inert, root.lang, root.dataset.openingStandby], ['', true, 'ja', '']);
+  assert.deepEqual([canvas.width, canvas.height], [800, 400]);
+
+  width = 900;
+  height = 450;
+  resize();
+  assert.deepEqual([canvas.width, canvas.height], [900, 450]);
+  const before = [layouts, textWrites];
+  view.show();
+  showAt(.02, { screen: view.screen, once() {} });
+  assert.deepEqual([root.id, root.inert, root.dataset.openingStandby], ['argos-opening', false, undefined]);
+  assert.deepEqual([layouts, textWrites], before);
+
+  view.dispose();
+  assert.ok(disconnected && removed);
+  window.dispatchEvent(new Event('resize'));
+  assert.equal(layouts, before[0]);
 });
