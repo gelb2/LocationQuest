@@ -181,12 +181,16 @@ export function unseen(shots, rules) {
 const placed = ({ at: { x, z }, key }) => key ?? `${x.toFixed(1)} ${z.toFixed(1)}`;
 /** 놓인 자리가 같은 모형과 임포스터가 한 물건인가. 옥상 계단실 위의 물탱크처럼 같은 자리에 쌓인 것은 다른 물건이라 가운데의 높이가 가까운 것만 본다.
  * 폭발은 한 점에서 크기가 다른 덩이가 여럿 나오고, 곧게 떨어지는 폭탄은 부품이 위아래로 이어진다. 임포스터는 모형의 상자 한가운데에 서므로(battle/piece-stand.js) 가운데가 겹치는 것만 보고, 땅에 덧붙인 판(`polygonOffset`, battle/contact-shades.js)은 그 위에 선 것의 임포스터가 아니라 그늘이고, 한 묶음 안의 두 줄은 크기까지 같을 때만 같은 것이다.
- * 같은 버퍼의 줄이고 주인(paint.mjs의 `ownerOf`)이 다르면 한 점에서 잇달아 난 다른 덩이다. 주인이 같거나, 버퍼가 다르거나, 주인을 모르면 자리와 크기로 본다. 파편의 임포스터는 원래 묶음의 줄(piece-notes.mjs의 `sameRow`)을 알면 그것으로 가린다. */
+ * 같은 버퍼의 줄이고 주인(paint.mjs의 `ownerOf`)이 다르면 한 점에서 잇달아 난 다른 덩이다. 따로 생긴 불길과 먼지는 한곳에서 겹칠 수 있다. 그 밖에는 버퍼가 달라도 자리와 크기를 대조한다. 파편의 임포스터는 원래 묶음의 줄(piece-notes.mjs의 `sameRow`)을 알면 그것으로 가린다. */
 function sameThing({ unit }, piece, card) {
   const least = Math.min(card.size, piece.size), one = sameRow(piece.from, card.from);
   if (one !== undefined) return one;
   if (unit !== '폭발 하나') return Math.abs(card.at.y - piece.at.y) < least / 2;
   if (card.material.polygonOffset && !piece.material.polygonOffset) return false;
+  if (card.owner && piece.owner && card.owner.rows !== piece.owner.rows) {
+    const a = card.owner.effect, b = piece.owner.effect;
+    if ((a === 'flame' && b === 'dust') || (a === 'dust' && b === 'flame')) return false;
+  }
   if (card.owner && card.owner.rows === piece.owner?.rows && card.owner.key !== piece.owner.key) return false;
   return card.at.distanceTo(piece.at) < least / 10 && (card.object !== piece.object || Math.abs(card.size - piece.size) < least / 20);
 }

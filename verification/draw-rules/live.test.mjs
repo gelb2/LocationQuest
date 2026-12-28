@@ -5,6 +5,8 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, GreaterDepth, Group, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three';
 import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
+import { rowList } from '../../game-map/src/battle/effect-rows.js';
+import { ownerOf } from './paint.mjs';
 import { noteBoxes } from './box-notes.mjs';
 import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
 import { makeShooter, piecesOf, uncullable } from './shots.mjs';
@@ -72,9 +74,21 @@ test('폭발의 덩이가 한 점에 겹치거나 위아래로 이어진 것은 
   };
   assert.deepEqual([twice({}), twice({ grown: .8 }), twice({ same: true }), twice({ both: true })], [true, true, true, true]);
   assert.deepEqual([twice({ lift: .5, grown: .8 }), twice({ grown: .8, same: true }), twice({ laid: true })], [false, false, false]);
-  // 한 버퍼에서 주인이 다른 두 줄만 다른 덩이다. 주인이 같거나, 버퍼가 다르거나, 한쪽의 주인을 모르면 그대로 잡는다.
+  // 효과를 모르면 한 버퍼에서 주인이 다른 두 줄만 다른 덩이다. 주인이 같거나, 버퍼가 다르거나, 한쪽의 주인을 모르면 그대로 잡는다.
   const rows = {}, first = { rows, key: '0 0 0 1' }, next = { rows, key: '0 0 0 2' };
   assert.deepEqual([[first, next], [first, { ...first }], [first, { rows: {}, key: next.key }], [first, undefined]].map(owners => twice({ same: true, owners })), [false, true, true, true]);
+  const owner = effect => {
+    const geometry = new InstancedBufferGeometry();
+    rowList(geometry, 1, effect);
+    return ownerOf(geometry, 0);
+  };
+  const fire = owner('flame'), dust = owner('dust');
+  assert.equal(twice({ owners: [fire, dust], lift: .11 }), false);
+  assert.equal(twice({ owners: [dust, fire] }), false);
+  assert.equal(twice({ owners: [fire, { ...fire }] }), true);
+  assert.equal(twice({ owners: [fire, owner('flame')] }), true);
+  assert.equal(twice({ owners: [fire, owner()] }), true);
+  assert.equal(twice({ owners: [fire, { ...fire, effect: 'dust' }] }), true);
   assert.equal(twice({ owners: [first, { ...first }] }), true, '한 줄을 두 메시가 함께 그린다');
 });
 

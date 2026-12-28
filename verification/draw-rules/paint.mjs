@@ -155,7 +155,7 @@ const drift = (a, b) => { const noise = ({ reads }) => reads.filter(({ texture }
 
 /** 줄 `row` 가 어느 덩이의 것인가. 게임이 도형에 줄의 표시(battle/effect-rows.js 의 `userData.rows`)를 적어 둔 묶음만 답한다. */
 export function ownerOf({ userData: { rows } }, row) {
-  return rows && { rows: rows.data, key: Array.from(rows.data.subarray(row * rows.width, row * rows.width + rows.same)).join(' ') };
+  return rows && { rows: rows.data, effect: rows.effect, key: Array.from(rows.data.subarray(row * rows.width, row * rows.width + rows.same)).join(' ') };
 }
 
 /**

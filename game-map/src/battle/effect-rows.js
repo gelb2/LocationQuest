@@ -9,11 +9,11 @@ const width = 16, names = ['from', 'go', 'look', 'tint'];
 export const together = { apart: 12, within: .5 };
 
 /** GPU 로 보내는 줄. 앞 장과 달라진 구간만 올린다. */
-export function rowList(geometry, most) {
+export function rowList(geometry, most, effect) {
   const data = new Float32Array(most * width), buffer = new T.InstancedInterleavedBuffer(data, width).setUsage(T.DynamicDrawUsage), range = { start: 0, count: 0 };
   names.forEach((name, i) => geometry.setAttribute(name, new T.InterleavedBufferAttribute(buffer, 4, i * 4)));
   // 한 점에서 잇달아 난 줄을 가르는 표시. 앞의 값 열 개(뿌리, 태어난 시각, 방향, 수명, 크기 둘)가 모두 같은 두 줄만 한 덩이다. 장면 검사가 읽는다.
-  geometry.userData.rows = { data, width, same: 10 };
+  geometry.userData.rows = { data, width, same: 10, effect };
   let count = 0, low = Infinity, high = -1;
   return {
     begin() { count = 0; low = Infinity; high = -1; },
@@ -47,14 +47,15 @@ function widen(box, from, at) {
 
 /**
  * `mesh` 가 그리는 줄 `most` 개의 보관소. `reach(줄, 자리, 네모)` 는 줄 하나가 사라질 때까지 닿는 네모를 적는다. `end` 는 끝(m)이다.
+ * `effect` 는 같은 곳에 따로 생기는 불길과 먼지를 장면 검사에서 구분하는 이름이다.
  * `sight` 는 건카메라가 그리는 같은 줄의 메시다. 본 화면에 들지 않은 줄까지 뒤에 이어 모두 그린다.
  * `faint` 는 눈앞에서 옅어지는 줄의 규칙 { from, gone }이다. 깊이 `from` m 안에 걸친 폭발은 장마다 줄을 하나씩 보아 `gone(줄, 자리, 시각)` 이 참인 것을 뺀다.
  * `trim` 이면 본 화면에 걸친 폭발은 줄마다 제 네모를 견주어, 사라질 때까지 화면 밖인 줄을 본 화면에 보내지 않는다. 불투명해 차례가 그림을 바꾸지 않는 묶음에만 켠다. 뺀 줄은 뒤에 이어 두어 물의 거울 같은 다른 카메라는 전처럼 모두 그린다. `faint` 와 함께 쓰지 않는다.
  */
-export function effectRows(mesh, most, reach, end, { sight, faint, trim = false } = {}) {
+export function effectRows(mesh, most, reach, end, { sight, faint, trim = false, effect } = {}) {
   const data = new Float32Array(most * width), boxes = new Float64Array(most * 6), roots = new Float64Array(most * 3), since = new Float64Array(most), until = new Float64Array(most), fastest = new Float64Array(most);
   const first = new Int32Array(most), sizes = new Int32Array(most), shown = new Uint8Array(most), lost = new Uint8Array(most), box = new Float64Array(6), whole = new Float64Array(6);
-  const { geometry } = mesh, list = rowList(geometry, most), ball = mesh.boundingSphere = geometry.boundingSphere = new T.Sphere();
+  const { geometry } = mesh, list = rowList(geometry, most, effect), ball = mesh.boundingSphere = geometry.boundingSphere = new T.Sphere();
   if (sight) { for (const name of names) sight.geometry.setAttribute(name, geometry.getAttribute(name)); sight.geometry.userData.rows = geometry.userData.rows; sight.boundingSphere = sight.geometry.boundingSphere = new T.Sphere(); sight.geometry.instanceCount = 0; sight.visible = false; }
   const ends = new Float64Array(most);
   // `wake` 는 아직 태어나지 않아 빼 둔 줄 가운데 가장 이른 것의 시각이다. 그때 다시 모은다.
