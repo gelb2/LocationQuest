@@ -3,9 +3,10 @@
 // node ios/scripts/round.mjs "sim:iPhone Air" | mac --build=판 [--base=견줄 판] [--laps=4] [--items=1,2,… | --items=none] [--river] [--long]
 // --base 는 같은 난수와 바퀴로 앞 판도 재어 늘어난 ms 를 적는다. --river 는 한강 옆에서 달리고 그곳의 예산표를 쓴다. --long 은 합격한 판만 추적기 없이 10분을 더 달린다.
 import { createHash } from 'node:crypto';
-import { copyFileSync, createReadStream, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, createReadStream, existsSync, mkdirSync, openSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { desktop, file as main } from '../../scripts/app-name.mjs';
+import { cleanAfter } from '../../scripts/clean-builds/after.mjs';
 import { runMacApp } from '../../tauri/scripts/mac-app.mjs';
 import { switchOf, thirteen } from '../../game-map/src/cheat/parts/kinds.js';
 import { holdGpu } from '../../verification/cheat/gpu-lock.mjs';
@@ -50,6 +51,10 @@ export function conclude(id, { river = false, place, host }, now, judged) {
   return { final, check, sheet: onDesk ? macSheet(final, now) : sheetOf(id, final, now),
     raw: { check, verdict: final.verdict, pass: final.pass, missing: final.missing, runs: final.runs, productionRuns: [], place, river, machine: host, ...onDesk ? { direct: taken } : { scaled: { bench: host, shortfall, redraw: now.redraw, ...taken }, parts: final.parts }, first: now.first, split: now.split, spread: now.spread, work95: now.work95, mixing: now.mixing, tracing: now.tracing } };
 }
+/** 앞선 빌드는 합격했고 켠 것을 모두 되돌린 회차 뒤에만 치운다. 불합격한 판이 최신이라고 앞의 합격한 판을 지우지 않는다. */
+export const tidy = (code, returned) => code === 0 && returned;
+/** 켠 앱이 아직 도는지. `list` 는 ps 의 명령이다. 끄는 명령은 이미 꺼진 것과 끄지 못한 것을 가르지 않는다. */
+export const stillOn = (list, udid) => list.split('\n').some(line => udid ? line.includes(udid) && line.includes(`/${trial.target}.app/`) : line.startsWith(join(root, '.local-data/mac/apps') + '/'));
 class Refused extends Error {}
 const machine = () => ({ chip: run('sysctl', ['-n', 'machdep.cpu.brand_string']).trim(), cores: Number(run('sysctl', ['-n', 'hw.physicalcpu'])), gpuCores: Number(/"gpu-core-count" = (\d+)/.exec(run('ioreg', ['-rc', 'AGXAccelerator', '-d', '1']))?.[1]) });
 /** 열 분에 드는 바퀴의 수. 한 바퀴는 자리로 돌아가는 시간까지 16.4초쯤이다. */
@@ -60,16 +65,22 @@ async function round(name, value) {
   const id = stands[name], build = value('build'), base = value('base'), laps = Number(value('laps', 4)), wanted = value('items', thirteen.join(',')), river = Boolean(value('river')), onDesk = id === 'desktop', place = spots[river ? 'river' : 'city'], udid = simulator(name), began = new Date(), stamp = began.toISOString().replace(/[:.]/g, '-');
   const folder = join(own, 'rounds', `${stamp}-${id}${river ? '-river' : ''}-${build}`), notes = { format: 'lq-sim-round/1', command: ['node', relative(root, process.argv[1]), ...process.argv.slice(2)], device: id, build, base: base ?? null, place, began: began.toISOString(), tool: run('git', ['-C', root, 'rev-parse', 'HEAD']).trim(), source: {} };
   mkdirSync(join(own, 'rounds'), { recursive: true }); mkdirSync(folder);
-  let mine = false, free = () => {}, code = 3, ended = false;
+  let mine = false, free = () => {}, code = 3, ended = false, returned = true;
+  /** 견줄 판과 잴 판의 실행 파일을 회차 내내 열어 둔다. 다른 세션의 빌드 정리가 쓰는 중으로 보고 남긴다. */
+  const held = [];
   async function finish() {
     if (ended) return; ended = true;
+    for (const each of held) closeSync(each);
     // 맥 앱은 켠 쪽(tauri/scripts/mac-app.mjs)이 번호로 끈다.
     if (!onDesk) try { stop(name); } catch { /* 이미 꺼졌다. */ }
-    if (mine) try { run('xcrun', ['simctl', 'shutdown', udid]); } catch (error) { console.error('시뮬레이터를 끄지 못함', String(error.message).slice(0, 120)); }
-    free();
+    if (mine) try { run('xcrun', ['simctl', 'shutdown', udid]); } catch (error) { returned = false; console.error('시뮬레이터를 끄지 못함', String(error.message).slice(0, 120)); }
+    try { if (stillOn(run('ps', ['-axww', '-o', 'command=']), udid)) { returned = false; console.error('켠 앱이 아직 돌고 있어 빌드를 치우지 않음'); } } catch { returned = false; }
     Object.assign(notes, { ended: new Date().toISOString(), exit: code, files: await hashes(folder) });
     writeFileSync(join(folder, 'run.json'), JSON.stringify(notes, null, 1));
     console.log(folder);
+    // 치우는 동안의 디스크 일이 다음 세션의 측정에 섞이지 않게 측정 잠금은 마지막에 푼다.
+    if (tidy(code, returned)) cleanAfter(onDesk ? appOf(build) : trial.work, '회차 합격');
+    free();
   }
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => { code = 130; notes.stopped = signal; finish().finally(() => process.exit(code)); });
   const loops = [], hear = line => { const loop = /"loopMs":([\d.]+)/.exec(line); if (loop) loops.push(Number(loop[1])); };
@@ -126,7 +137,7 @@ async function round(name, value) {
     if (busy.length) throw new Refused('다른 무거운 일이 돌고 있음: ' + busy.slice(0, 3).join(' / '));
     if (others.length) throw new Refused('다른 시뮬레이터가 켜져 있음: ' + others.join(', '));
     if (onDesk && existsSync(join(root, '.local-data/tauri/no-windows'))) throw new Refused('지금은 앱 창을 띄우지 않음(.local-data/tauri/no-windows)');
-    for (const which of onDesk ? [base, build].filter(Boolean) : []) if (!existsSync(appOf(which))) throw new Refused('맥 치트 앱이 없음 ' + relative(root, appOf(which)));
+    for (const which of onDesk ? [base, build].filter(Boolean) : []) { if (!existsSync(appOf(which))) throw new Refused('맥 치트 앱이 없음 ' + relative(root, appOf(which))); held.push(openSync(join(appOf(which), 'Contents/MacOS', main))); }
     if (!onDesk) { mine = boot(udid); install(name); }
     const webAt = which => onDesk ? join(appOf(which), 'Contents/Resources/web') : join(web(trial), which);
     for (const which of [base, build].filter(Boolean)) { const from = join(webAt(which), 'source.json'); notes.source[which] = existsSync(from) ? JSON.parse(readFileSync(from)) : null; }

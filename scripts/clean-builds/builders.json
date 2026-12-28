@@ -1,0 +1,1 @@
+["xcodebuild", "gradle", "gradlew", "rustc", "makensis"]

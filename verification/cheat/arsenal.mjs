@@ -4,10 +4,11 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { webkit } from 'playwright-core';
+import { cleanAfter } from '../../scripts/clean-builds/after.mjs';
 import { macMonitor } from '../web-instruments/system.mjs';
 import { launchGameChrome } from './chrome.mjs';
 import { holdGpu } from './gpu-lock.mjs';
-import { battlePath, serveCheat } from './serve.mjs';
+import { battlePath, built, serveCheat } from './serve.mjs';
 import { arsenalSheet } from './arsenal-sheet.mjs';
 import { countNotice } from './notices.mjs';
 
@@ -22,7 +23,7 @@ const { server, port } = await serveCheat();
 const free = await holdGpu('lq-cheat');
 let browser, code = 1, memoryTimer;
 const report = { chromeMuted: true };
-const stop = async status => { clearInterval(memoryTimer); try { await browser?.close(); } finally { server.close(); free(); process.exit(status); } };
+const stop = async status => { clearInterval(memoryTimer); try { await browser?.close(); } finally { server.close(); free(); if (status === 0) cleanAfter(built, '치트 빌드 실행 확인'); process.exit(status); } };
 process.once('SIGINT', () => stop(130)); process.once('SIGTERM', () => stop(143)); process.once('SIGALRM', () => stop(142));
 const timer = setTimeout(() => { console.error('제한 시간을 넘겨 끝냅니다.'); void finish('제한 시간 초과'); }, limit);
 let page, monitor, finished = false;
