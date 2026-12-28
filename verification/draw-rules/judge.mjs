@@ -71,13 +71,21 @@ function wholes(rows, camera, frustum) {
 }
 
 /** 먼 상자 묶음(world-real/detail-range/boxes.js)은 여러 종류를 한 번에 그린다. 낱개마다 제 종류(`own`)를 붙이고, 끝을 상자보다 큰 것으로 정하는 종류에는 그 길이(`whole`, m)도 붙인다.
- * 게임이 상자를 적을 때 넘긴 종류(box-notes.mjs)를 쓴다. 넘기지 않은 줄은 묶음의 이름에 적힌 종류 가운데 그 자리에 아직 설 수 있는 것(`stands`)으로 본다. 거리의 끝이 가장 먼 것과 화소로 정한 끝을 모두 넘어야 끝을 넘은 것이다. */
-function sortBoxes(pieces, object, born, stands) {
+ * 게임이 상자를 적을 때 넘긴 종류(box-notes.mjs)를 쓴다. 넘기지 않은 줄은 묶음의 이름에 적힌 종류 가운데 그 자리에 아직 설 수 있는 것(`stands`)으로 본다. 거리의 끝이 가장 먼 것과 화소로 정한 끝을 모두 넘어야 끝을 넘은 것이다.
+ * 하나씩 고르는 종류(칸이 없는 것)는 물건 하나의 상자(`thing`)를 모두 싼 구로 화면 밖인지(`outside`) 본다. 차가 화면 끝에 걸치면 지붕 상자만 화면 밖일 수 있다. */
+function sortBoxes(pieces, object, born, stands, outside) {
   const lines = born?.boxes?.(object), names = lines ? object.name.split(' ').filter(name => kinds[name]) : [];
   if (names.length) for (const piece of pieces) {
     const told = lines.length === object.count ? lines[piece.line] : undefined;
     piece.own = told?.kind ?? names.find(name => stands(piece, name)) ?? names[0];
     piece.whole = told?.size;
+    piece.thing = told?.thing;
+  }
+  for (const [thing, parts] of Map.groupBy(pieces, ({ thing }) => thing)) if (thing && parts.length > 1) {
+    const all = new Sphere(parts[0].at.clone(), parts[0].radius);
+    for (const { at, radius } of parts) all.union(new Sphere(at, radius));
+    const out = outside(parts[0].own, all);
+    if (out !== undefined) for (const part of parts) part.out = out;
   }
   return pieces;
 }
@@ -123,7 +131,7 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
         if (kinds[kind].runs && seen.cells) for (const piece of all) piece.out = false;
       } catch (error) { broken.push({ kind, draw, why: error.message }); }
     }
-    if (triangles) row.pieces.push(...sortBoxes(pieces ?? piecesOf(draw).map(piece => ({ ...about(draw, found, piece), stand: laid })), draw.object, born, (piece, own) => staged(kind, piece, own) < rules[own].gone));
+    if (triangles) row.pieces.push(...sortBoxes(pieces ?? piecesOf(draw).map(piece => ({ ...about(draw, found, piece), stand: laid })), draw.object, born, (piece, own) => staged(kind, piece, own) < rules[own].gone, (own, { center, radius }) => cellOf(rules[own]) ? undefined : outsideBy(frustum, center, radius) > spare(rules[own])));
     rows.set(kind, row);
   }
   wholes(rows, camera, frustum);

@@ -119,6 +119,23 @@ test('여러 종류가 섞인 상자 묶음은 줄마다의 종류로 끝을 본
   assert.deepEqual(past(between, [{ kind: 'lamp' }], .5), []);
 });
 
+test('차 한 대의 상자는 차가 화면에 걸치면 함께 보내고, 차가 통째로 화면 밖이면 잡는다', () => {
+  /** 앞에서 100m 물러나 본 차의 몸통(4.6m)과 작은 지붕 상자. `beyond` 는 몸통의 가운데가 화면 끝에서 나간 거리(m)다. */
+  const sent = (beyond, lines) => {
+    const mesh = new InstancedMesh(new BoxGeometry(1, 1, 1), paint, 2), scene = new Scene(), eye = new PerspectiveCamera(44, 2, .5, 4000), edge = Math.tan(22 * Math.PI / 180) * 2 * 100;
+    mesh.name = 'Impostor movingCar';
+    mesh.setMatrixAt(0, new Matrix4().makeScale(4.6, .8, 1.8).setPosition(edge + beyond, 0, 0)); mesh.setMatrixAt(1, new Matrix4().makeScale(.6, .1, .6).setPosition(edge + beyond + 2, .5, 0));
+    scene.add(mesh); scene.updateMatrixWorld();
+    eye.position.z = 100; eye.updateMatrixWorld();
+    const own = Object.assign(() => [], { boxes: object => object === mesh ? lines : undefined }), shooter = makeShooter(), renderer = { ...shooter.stand, getContext: () => shooter.gl };
+    return judge([{ name: '100m', camera: eye, height: 663, focus: new Vector3(), ...sorted(shooter.shoot(renderer, scene, eye), { camera: eye, height: 663, rules, born: own }) }], { rules, born: own }).filter(({ slot }) => slot === '화면 밖').map(({ why }) => why);
+  };
+  const one = {}, car = [{ thing: one }, { thing: one }], apart = [{ thing: {} }, { thing: {} }];
+  assert.deepEqual(sent(2, car), []);
+  assert.deepEqual(sent(2, apart), ['100m: 화면 밖에 있는 1개를 보냅니다'], '다른 차의 작은 상자는 따로 본다');
+  assert.deepEqual(sent(8, car), ['100m: 화면 밖에 있는 2개를 보냅니다'], '차가 통째로 화면 밖이다');
+});
+
 test('게임의 글에서 상자를 적는 곳마다 종류를 넘기게 바꾼다', () => {
   const root = new URL('../../game-map/src/', import.meta.url), read = url => readFileSync(url, 'utf8'), notes = (path, word) => { const url = new URL(path, root).href, made = noteBoxes(url, read); assert.notEqual(made, read(new URL(url)), path); return made.split(word).length - 1; };
   assert.equal(notes('world-real/detail-range/fill.js', 'dither, named[crowd.mesh.name])'), read(new URL('world-real/detail-range/fill.js', root)).split('boxes.put(').length - 1);
