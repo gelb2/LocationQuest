@@ -24,7 +24,7 @@ export function mountEvents({ after, host, map }) {
   // 이번에 못 받아 지난번 파일로 열었을 때만 그 파일을 받은 날을 적는다.
   const dated = text('p', 'near-dated', () => found.old ? say('{DAY} 자료', { DAY: spanText({ start: found.received, end: found.received }, language()) }) : '');
   box.hidden = dated.hidden = true; box.append(head, dated, rows, none, more, spots, all); after.after(box);
-  const allowed = () => found.events.length + found.places.length > 0 && host.dataset.mode === '3d' && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready();
+  const allowed = () => found.events.length + found.places.length > 0 && host.dataset.mode &&!body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready();
 
   function row({ entry, at }) {
     const button = make('button', 'stop'), icon = make('span', 'node'), on = chosen?.entry === entry;

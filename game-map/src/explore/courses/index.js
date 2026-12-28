@@ -32,7 +32,7 @@ export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
   const visit = makeVisit({
     session, address: () => new URLSearchParams(location.search), show: on => view.show(on), forget: () => write(),
     // 모두 숨겼거나 기간이 끝났으면 단추도 없다.
-    allowed: () => listed && courses.length > 0 && host.dataset.mode === '3d' && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready(),
+    allowed: () => listed && courses.length > 0 && host.dataset.mode &&!body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready(),
   });
 
   const watch = new MutationObserver(() => {
