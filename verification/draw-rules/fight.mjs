@@ -9,7 +9,7 @@ const mode = path => import(new URL('../../game-mode/src/' + path, import.meta.u
 
 /** 전투를 `home` 의 자리에 열고 적의 모형이 모두 온 뒤의 도구를 준다. */
 async function arena(world, view, kit, load) {
-  const { open, module, states, settle, shed, keep, rate, beat } = kit, boards = await openBoards(world, kit);
+  const { open, module, states, lengths, settle, shed, keep, rate, beat } = kit, boards = await openBoards(world, kit);
   await open.stay(keep[0]);
   shed();
   const battle = await open.openBattle({ at: kit.home(world.frame), yaw: 0, seed: 7 });
@@ -27,6 +27,18 @@ async function arena(world, view, kit, load) {
 
   let clock = 0, count = 0, look = { dist: 34, pitch: .36, turn: 0 }, guarded = false;
   const base = late.camYaw, seconds = () => clock / 1000;
+  /** 적은 단계를 바꾸고 1.25초를 쉰 뒤 0.25초 동안 넘어간다(battle/unit-copy.js). 그 사이에 가장 가까웠던 거리의 단계까지는 게임이 정한 대로다. */
+  const held = 1500, trails = new Map();
+  function remember() {
+    for (const root of trails.keys()) if (!enemies.some(enemy => enemy.root === root)) trails.delete(root);
+    for (const { root, spec } of enemies) {
+      const trail = trails.get(root) ?? [];
+      trail.push([clock, camera.position.distanceTo(root.position)]);
+      while (trail[0][0] <= clock - held) trail.shift();
+      trails.set(root, trail);
+      lengths.set(root, { size: spec.size.length ?? 8, metres: Math.min(...trail.map(([, away]) => away)) });
+    }
+  }
   /** `drawing` 이면 그리기 앞뒤의 일까지 한다. 장면을 쌓는 동안에는 뺀다. `ms` 는 한 장의 시간이다. */
   async function run(frames, drawing = true, ms = 1000 / rate) {
     beat.ms = ms;
@@ -35,6 +47,7 @@ async function arena(world, view, kit, load) {
       late.playerHp = late.playerMaxHp ?? late.playerHp;
       if (guarded) for (const enemy of enemies) if (enemy.alive) enemy.hp = enemy.maxHp;
       battle.step(clock += ms);
+      remember();
       world.update(seconds(), camera, false, battle.target, true, battle.view);
       boards.update(clock, camera, false, false);
       if (drawing) { battle.drawn.begin(); battle.drawn.end(); }

@@ -60,7 +60,11 @@ const [{ Matrix4, Vector3 }, { walk, stream }, { lap, sights }] = await Promise.
 export { served };
 /** 이름이 아니라 게임의 상태로 정해지는 종류를 답하는 함수들: 부서진 적, 떨어진 포탑, 끊긴 상판. */
 const states = [];
-const born = Object.assign(object => births.get(object), { boxes: object => boxLines.get(object), source: object => object.name === 'Battle batch' ? sources.get(object.geometry?.attributes.position) : undefined, state: object => { for (const ask of states) { const kind = ask(object); if (kind) return kind; } } });
+/** 적의 뿌리마다 게임이 단계를 고를 때 쓰는 길이(`size`, m)와, 지금 그 단계여도 되는 가장 가까운 거리(`metres`). fight.mjs 가 장마다 적는다. */
+const lengths = new WeakMap();
+const born = Object.assign(object => births.get(object), {
+  whole: object => { for (let up = object; up; up = up.parent) if (lengths.has(up)) return { root: up, at: up.position.clone(), ...lengths.get(up) }; },
+  boxes: object => boxLines.get(object), source: object => object.name === 'Battle batch' ? sources.get(object.geometry?.attributes.position) : undefined, state: object => { for (const ask of states) { const kind = ask(object); if (kind) return kind; } } });
 
 /** 기기마다 지켜야 하는 초당 장 수(`rate`), 창의 크기, 실제로 그리는 그림의 크기. */
 const devices = {
@@ -120,7 +124,7 @@ export async function drawn({ device, part, seen = [], say = () => {}, more = {}
   world.light('day', regionLight('day'), 20);
   const view = makeView({ shooter, renderer, height, seen }, drawRules({ battle, touch }));
   await look(world, view, {
-    ...own, rate, beat, renderer, module, aspect: across / height, open, say, touch, spots, states, settle, shed: () => shed(world), flown: () => flown,
+    ...own, rate, beat, renderer, module, aspect: across / height, open, say, touch, spots, states, lengths, settle, shed: () => shed(world), flown: () => flown,
     frameOf: steps => shooter.frame(renderer, steps), shadowsOf: ({ scene, sun }, camera) => shooter.shadows(renderer, sun, scene, camera),
   });
   return { name: `${label} ${own.screen}`, ...view.close(last) };
