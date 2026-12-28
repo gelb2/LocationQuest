@@ -154,12 +154,44 @@ const houses = () => nearest(tiles().flatMap(tile => tile.houses ?? []).filter(b
 const spans = () => nearest(tiles().flatMap(tile => tile.decks ?? []).flatMap(deck => deck.spans).filter(b => breakable(b, spanShade)));
 const ruins = () => tiles().flatMap(tile => tile.houses ?? []).filter(b => b.state === 'ruined' && b.rubbleMesh && onMap(b));
 const near = (from, count, reach) => houses().filter(b => b !== from && apart(b, from) < reach).sort((a, b) => apart(a, from) - apart(b, from)).slice(0, count);
-let forgotten;
-const crash = b => { forgotten ??= b; b.hp = 0; collapseBuilding(b, new THREE.Vector3(1, 0, .3).normalize(), new THREE.Vector3(b.x, b.baseY + 3, b.z)); };
-// 일부러 틀린 판. 네모를 1m 작게 잡거나 부서진 건물 하나의 자리를 알리지 않는다. 여기서 다른 텍셀이 나와야 이 시험을 믿을 수 있다.
-if (wrong === '작게') patchRules.room = -Math.ceil(size());
-else if (wrong === '빠뜨림') { const { shade } = field; field.shade = box => { if (box && forgotten && box[0] < forgotten.x && box[3] > forgotten.x && box[2] < forgotten.z && box[5] > forgotten.z) return; shade(box); }; }
-else if (wrong) { console.error('--wrong 은 작게와 빠뜨림뿐입니다.'); process.exit(2); }
+/** 건물 `b` 가 합친 메시에서 그림자를 드리우는 구간들. */
+const shadeParts = b => (b.tile.owned?.get(b.id) ?? []).filter(({ mesh, count }) => mesh.castShadow && mesh.visible && count);
+// `forgotten` 은 일부러 틀린 판이 고장 내는 대상 하나, `marks` 는 부수기 전에 그 그림자를 드리우던 구간의 상자들, `struck` 은 고장을 낸 횟수다.
+let forgotten, marks = [], struck = 0;
+const crash = b => {
+  if (!forgotten) {
+    forgotten = b;
+    marks = wrong && b.tile?.owned ? shadeParts(b).filter(({ boxes }) => boxes).map(({ mesh, boxes, turn }) => { const { 12: x, 13: y, 14: z } = mesh.matrixWorld.elements; return Array.from({ length: 6 }, (_, i) => boxes[turn * 6 + i] + [x, y, z][i % 3]); }) : [];
+  }
+  b.hp = 0; collapseBuilding(b, new THREE.Vector3(1, 0, .3).normalize(), new THREE.Vector3(b.x, b.baseY + 3, b.z));
+};
+// 일부러 틀린 판. 부순 건물 하나의 네모만 사방 2m 안쪽으로 잡거나, 그 건물의 자리를 알리지 않는다. 여기서 다른 텍셀이 나와야 이 시험을 믿을 수 있다.
+// 건물의 상자는 윤곽보다 1m 넓다(battle/ruin-merged.js 의 `houseBox`). 1m만 줄이면 그 여유가 고장을 가린다.
+if (wrong === '작게' || wrong === '빠뜨림') {
+  const { shade } = field;
+  /** 고장 낼 건물의 윤곽을 통째로 담은 상자인가. 다른 건물의 네모는 정상으로 둔다. */
+  const aimed = box => { if (!box || !forgotten) return false; const [w, n, e, s] = forgotten.box ?? [forgotten.x, forgotten.z, forgotten.x, forgotten.z]; return box[0] <= w && box[2] <= n && box[3] >= e && box[5] >= s; };
+  field.shade = box => {
+    if (!aimed(box)) { shade(box); return; }
+    struck++;
+    if (wrong === '빠뜨림') return;
+    const { room } = patchRules;
+    patchRules.room = -Math.ceil(size() * 2);
+    try { shade(box); } finally { patchRules.room = room; }
+  };
+} else if (wrong) { console.error('--wrong 은 작게와 빠뜨림뿐입니다.'); process.exit(2); }
+/** 일부러 틀린 판에서 부술 집. 아직 합친 메시에 붙어 그림자를 드리우는 것 가운데 가장 가깝다. 이미 떼어 낸 집은 부숴도 합친 메시의 그림자가 바뀌지 않는다. */
+const merged = () => houses().find(b => !b.group && shadeParts(b).length);
+/** 네모만 그린 지도에 남은 그림자 가운데, 고장 낸 건물이 부서지기 전에 서 있던 자리의 텍셀 수. 다른 건물의 차이는 세지 않는다. 0.1m는 16비트 깊이의 반올림 몫이다. */
+function leftOver(patched, whole) {
+  let texels = 0;
+  for (let i = 0; i < whole.length; i++) {
+    if (patched[i] - whole[i] >= -1) continue;
+    const { x, y, z } = spot.set((i % N + .5) / N * 2 - 1, (Math.floor(i / N) + .5) / N * 2 - 1, patched[i] / 65535 * 2 - 1).unproject(sun.shadow.camera);
+    if (marks.some(box => x >= box[0] - .1 && y >= box[1] - .1 && z >= box[2] - .1 && x <= box[3] + .1 && y <= box[4] + .1 && z <= box[5] + .1)) texels++;
+  }
+  return texels;
+}
 
 /** 궤도로 남은 벽을 가는 동안 전차를 옮기는 일. 그림이 밀린 네모를 다 그리기를 기다릴 때는 멈춘다. */
 let drive;
@@ -169,7 +201,7 @@ battle.step = now => { if (drive) drive(); else { late.steeringPolicy.vL = 0; ta
 const situations = {
   // 무너진 것이 없는데 다른 텍셀이 나오면 네모 말고 다른 것이 지도를 바꾸는 것이다.
   '부수지 않음': { act() {}, idle: true },
-  '한 채': { act() { const b = houses()[2]; if (!b) return false; crash(b); } },
+  '한 채': { control: true, act() { const b = wrong ? merged() : houses()[2]; if (!b) return false; crash(b); } },
   '붙은 세 채': { act() { const b = houses().find(each => near(each, 2, 25).length === 2); if (!b) return false; for (const each of [b, ...near(b, 2, 25)]) crash(each); } },
   '먼 세 채': { act() { const picked = []; for (const b of houses()) if (picked.length < 3 && picked.every(each => apart(b, each) > 90)) picked.push(b); if (picked.length < 3) return false; picked.forEach(crash); } },
   '상판': { act() { const [b] = spans(); if (!b) return false; crash(b); } },
@@ -209,8 +241,8 @@ function gaps(patched, owners, whole) {
 const listed = (map, most) => [...map].sort(([, a], [, b]) => b.texels - a.texels).slice(0, most).map(([key, { texels, near, far }]) => `${key} ${texels.toLocaleString()}개(카메라에서 ${Math.round(near)}~${Math.round(far)}m)`).join(', ');
 let squares = 0;
 /** 한 대상을 부수고 견준다. 견준 장이 하나도 없으면 거짓이다. */
-async function attempt(name, { act, idle, beside }) {
-  forgotten = undefined;
+async function attempt(name, { act, idle, beside, control }) {
+  forgotten = undefined; marks = []; struck = 0;
   // 앞의 상황과 지도가 자라며 바뀐 것이 섞이지 않게, 부수기 바로 앞에서 통째로 다시 그리고 밀린 네모까지 다 그린다.
   shadowMap.needsUpdate = true; await run(2);
   if (!await settled()) { fail(`${name}: 부수기 전에 ${longest}장을 기다려도 그림자를 다시 그리는 일이 끝나지 않는다.`); return true; }
@@ -226,7 +258,8 @@ async function attempt(name, { act, idle, beside }) {
   };
   // 자리를 알리지 않은 판은 네모가 없는 것이 바로 그 잘못이다.
   const quiet = idle || wrong === '빠뜨림';
-  let at = 0, worst = 0, last; const lines = [], causes = [], pushing = drive;
+  // `caught` 는 일부러 틀린 판의 첫 번째 장에서 고장 낸 건물의 자리에 남은 텍셀이다. 그 장을 견주지 못했으면 비어 있다.
+  let at = 0, worst = 0, last, caught; const lines = [], causes = [], pushing = drive;
   for (const look of looks) {
     drive = pushing; await run(look - at, note); at = look; drive = undefined;
     const done = await settled(note), patched = depth(), owners = soft.ownersOf(sun.shadow.map).slice(); last = redrawn();
@@ -237,6 +270,7 @@ async function attempt(name, { act, idle, beside }) {
     if (skipped) { lines.push(`${look}번째 장 ${skipped}`); continue; }
     const gap = gaps(patched, owners, last.map);
     fair++; worst = Math.max(worst, gap.텍셀);
+    if (wrong && control && look === looks[0]) caught = leftOver(patched, last.map);
     lines.push(`${look}번째 장 ${gap.텍셀.toLocaleString()}개`);
     if (gap.텍셀) causes.push(`   ${look}번째 장: 남은 그림자 ${gap.남은.toLocaleString()}개, 빠진 그림자 ${gap.빠진.toLocaleString()}개, 가운데 ${gap.자리}. ${listed(gap.까닭, 4)}`, `      ${listed(gap.누구, 6)}`);
   }
@@ -246,6 +280,14 @@ async function attempt(name, { act, idle, beside }) {
   for (const line of causes) say(line);
   say(`   통째 ${tally.통째}장, 네모 ${tally.네모}장(나무가 걸린 것 ${tally.나무}장, 멈춘 잔해가 걸린 것 ${tally.잔해}장). 가장 큰 네모의 서 있는 것 ${tally.큰네모[0]}콜 ${tally.큰네모[1].toLocaleString()}개${over(tally.큰네모, limits.네모)}, 네모 장의 유닛 ${tally.유닛[0]}콜 ${tally.유닛[1].toLocaleString()}개, 부수기 전과 달라진 텍셀 ${changed.toLocaleString()}개`);
   say(`   통째로 다시 그린 장: ${told(last)}`);
+  if (wrong && control) {
+    // 뒤의 장에서 다른 건물 때문에 나온 차이로는 통과하지 못한다. 첫 장을 견주지 못했으면 다른 집으로 다시 한다.
+    if (caught === undefined) return false;
+    say(`   고장 낸 건물 ${forgotten.key}: 고장 ${struck}번, ${looks[0]}번째 장에서 그 자리에 남은 텍셀 ${caught.toLocaleString()}개`);
+    if (!struck) fail(`${name}: 고른 건물에 고장이 들어가지 않았다.`);
+    else if (!caught) fail(`${name}: 일부러 틀린 판인데 ${looks[0]}번째 장에서 고장 낸 건물의 남은 그림자를 잡지 못한다.`);
+    return true;
+  }
   if (wrong) { if (fair && !worst) fail(`${name}: 일부러 틀린 판인데 다른 텍셀이 0개다. 이 시험은 틀린 것을 잡지 못한다.`); return fair > 0; }
   if (worst) fail(`${name}: 다른 텍셀이 있다.`);
   return fair > 0 && (!beside || tally.나무 > 0 && tally.잔해 > 0);
