@@ -2,7 +2,9 @@
 
 [안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md) · [지도 전투 정본](../design/BATTLE-CANON.md) · [게임 모드 계획](../records/GAME-MODE-PLAN-20261219.md)
 
-사용자가 Gemini와 만든 HT-03 3연장 초중전차 시안(원본 [`ht_03_3_3d.html`](../references/Gemini/ht_03_3_3d.html), three.js r128 한 파일)을 모듈로 나눠 프로젝트의 three 0.187 에서 돌린다. `npm run build:game-mode` 가 `public/game-mode/` 로 내보내고 `npm run build`와 운영 빌드(`npm run build:cloudflare`)가 함께 만든다. 운영 주소는 `/game-mode` 다. 원본 파일은 고치지 않는다.
+전차만 조작해 보려면 `/game-mode`를, 도시에서 싸우려면 [지도 전투](#지도-전투)를 연다. 전차 시안은 사용자가 Gemini와 만든 HT-03 3연장 초중전차다. 이 저장소의 모듈판은 three.js 0.187로 실행하고, 받은 원본은 three.js r128 파일 그대로 보관한다. [전차 시안 원본](../references/Gemini/ht_03_3_3d.html)
+
+`npm run build:game-mode`는 `public/game-mode/`에 만든다. `npm run build`와 `npm run build:cloudflare`도 이 빌드를 함께 만든다. 명령은 저장소 최상위에서 실행한다.
 
 ```sh
 npm run build:game-mode

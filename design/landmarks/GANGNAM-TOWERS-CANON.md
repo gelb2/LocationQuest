@@ -2,7 +2,7 @@
 
 [정본](../../CANONICAL.md#문서-등급) · [PRD LQ-05](../../PRD.md#첫-시험-범위) · [에셋 제작](../ASSET-BUILD-CANON.md#실제-건물-외관-제작-투두) · [자료값과 표현값](../TERRAIN-DATA-CANON.md#자료값과-표현값) · [Three.js 제작·검수](../../THREEJS-ART-PRODUCTION-CANON.md)
 
-2026-12-13. 강남역 사거리의 삼성 서초사옥 세 동(삼성전자 서초사옥, 삼성생명 서초타워, 삼성화재 서초타워)과 신논현역 교보타워의 치수·색·재질이다. 모형 코드는 이 표의 값만 쓴다. 값을 바꾸면 이 표를 먼저 고친다. [모형](../../game-map/src/world-real/gangnam/towers.js) · [검사](../../game-map/src/gangnam-towers.test.js)
+2026-12-13. 강남역 사거리의 삼성 서초사옥 세 동(삼성전자 서초사옥, 삼성생명 서초타워, 삼성화재 서초타워)과 신논현역 교보타워의 모형은 아래 치수·색·재질을 쓴다. 값을 바꿀 때는 이 표부터 고친다. [모형](../../game-map/src/world-real/gangnam/towers.js) · [검사](../../game-map/src/gangnam-towers.test.js)
 
 강남스퀘어라는 이름의 건물은 GIS건물통합정보(AL_D010_11), OpenStreetMap 서울 추출본(2026-12-11), 장소 목록(`db/places/seoul/gangnam.json`)에 없다. 모형을 만들지 않는다.
 

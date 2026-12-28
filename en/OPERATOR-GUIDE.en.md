@@ -4,7 +4,9 @@
 
 [Guide](CANONICAL.en.md#document-tiers) · [PRD LQ-07](PRD.en.md#first-trial-scope) · [Operator CMS and Accounts Canonical Spec](OPERATOR-SECURITY-CANON.en.md) · [Source Data Pipeline](SOURCE-PIPELINE-CANON.en.md)
 
-The admin site runs separately from the participant game. On a phone or desktop browser, append `/admin/login` to the game URL and enter your operator ID and password. Game nickname accounts cannot log in. After you log in, you see only the menus for your assigned roles. On wide screens, they appear in the left sidebar. On phones, they appear in the drawer opened by the `메뉴 열기` (Open menu) button at the top left. The menus are grouped under `업무` (Tasks), `콘텐츠` (Content), and `운영` (Operations). The screenshots were taken on 2026-12-06~07 using the current admin site (sidebar and drawer), a disposable database and local app on a Mac mini, operator accounts for each role, data from the Public Data Portal, and photos from a virtual camera. The participant screen (screenshot 58) is the only screenshot from the participant site.
+Open `/admin/login` in a browser and sign in with your operator ID and password. On desktop, use the menu on the left. On mobile, select `메뉴 열기` (Open Menu) at the top left. It shows the Work, Content, and Operations items available to your role. [Operator sign-in](https://locationquest.rainmaker8492.workers.dev/admin/login)
+
+Public courses and participant photo submissions have been paused since December 12, 2026. Use a full-game test server to follow the process from joining a course to reviewing a photo. [Service direction](../PRD.md#서비스-방향)
 
 ## Roles and Responsibilities
 
@@ -616,6 +618,8 @@ Sign in as a super admin and open **콘텐츠 → 행사와 명소** (`/admin/si
 Before saving, **되돌리기** at the bottom discards every unsaved value. Edits remain after the daily collection. Maps opened after a save show the change within a minute.
 
 ## Test Coverage
+
+The December 6–7, 2026 screenshots used a local app and disposable database on a Mac mini, files from the Public Data Portal, and photos from a simulated camera. Screenshot 58 shows the participant site.
 
 - Sign-in (username and password only, per the user’s instruction on 2026-12-06). In a disposable database, the [operator account test](../verification/check_operator_accounts.py) checks that `admin` without a password is refused (`401`, no session) → password command → sign-in → dashboard → sign-out → successful sign-in with the same password and rejection of a different password. It also checks when the password command is rejected, rejection of a new browser after incorrect passwords and sign-in from a browser that has signed in before, and denial of access to the participant API and participant registration for operator accounts. The same file checks that migration 055 transfers roles and backfills `admin`.
 - Screenshots 01 and 03~05 were taken on 2026-12-07 with a fresh disposable database. `admin` created 6 operator accounts for different roles in the CMS and took screenshot 04.

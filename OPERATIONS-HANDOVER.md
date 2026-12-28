@@ -2,17 +2,23 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD](PRD.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [CMS 납품 점검표](DELIVERY-CHECKLIST-CMS.md) · [운영 CMS·계정 정본](OPERATOR-SECURITY-CANON.md) · [인프라·마이그레이션 정본](INFRASTRUCTURE-MIGRATION-CANON.md)
 
-운영 화면은 게임 주소 뒤에 `/admin`을 붙여 연다(지금 운영 주소는 `https://locationquest.rainmaker8492.workers.dev/admin`). 로그인하지 않았으면 운영 로그인(`/admin/login`)으로 간다. 운영자 비밀번호는 DB 소유자가 [비밀번호 명령](scripts/set-operator-password.mjs)으로 정한다. 운영 `admin`의 비밀번호는 정해져 있다([2026-12-07 기록](records/PAUSE-TODO-PLAN-20261207.md)). 운영 담당은 [준비물](#준비물)을 갖추고 [첫 최고관리자 준비](#첫-최고관리자-준비)를 마친 뒤 아래의 매일 할 일과 사고 대응을 맡는다. 새 판의 배포와 되돌리기는 [배포와 되돌리기](#배포와-되돌리기)에 있다.
+[운영 화면](https://locationquest.rainmaker8492.workers.dev/admin)에서 운영자 아이디와 비밀번호로 로그인한다. 운영 DB 소유자는 비밀번호 명령으로 운영자 비밀번호를 정하거나 바꾼다. [첫 최고관리자 준비](#첫-최고관리자-준비) · [운영 계정 기록](records/PAUSE-TODO-PLAN-20261207.md)
+
+[매일 할 일](#매일-할-일) · [사고 대응](#사고-대응) · [백업과 복원](#백업과-복원) · [배포와 되돌리기](#배포와-되돌리기)
 
 ## 지금 상태
 
+공개 코스와 참가자 사진 제출은 2026-12-12부터 중지 상태다. 사진 심사까지 확인할 때는 전체 게임을 켠 시험 서버를 쓴다. [서비스 방향](PRD.md#서비스-방향)
+
+### 2026-12-06~07 운영 전환 기록
+
 - 2026-12-06 운영 DB를 Vercel이 관리하는 Neon으로 옮기고 코스 17개와 장소를 등록 전용 익명 계정 하나로 다시 등록했다. 같은 날 마이그레이션 055로 운영자 계정을 참가자 계정과 나눴다. 조정자가 같은 날 22시대에 읽기 전용 세션으로 조회한 운영 DB는 PostgreSQL 18.7, 판본 55이고 운영자 계정은 둘이다. `admin`(최고관리자, 비밀번호 아직 없음)과 `op-e0ec472a`(장소 관리자·퀘스트 게시자, 055가 등록 계정에서 옮긴 계정, 비밀번호 없음)다. 참가자 계정에 남은 운영 역할은 0개다. `op-e0ec472a`의 처리는 [옮겨 온 계정](OPERATOR-SECURITY-CANON.md#옮겨-온-계정)에 있다. 같은 날 cms 배포가 056을 적용했고(릴리스 출력 `production database at 56`), 로그인을 아이디·비밀번호만으로 바꾼 배포(PR #347·#348)가 057을 넣었다. 조정자가 그 뒤 운영 로그인 화면에 인증 앱 칸이 없는 것을 확인했다. 2026-12-07 cms 배포(PR #405·#406, AI 사용 기록)의 릴리스 출력은 `production database at 61`이다.
-- 이 문서의 화면은 맥미니의 일회용 PostgreSQL과 로컬 운영 빌드에서 확인했다. 운영 주소에서는 아직 운영자가 로그인한 적이 없어 운영 화면 안쪽을 연 적이 없다. 2026-12-06 문서 분석이 로그인 없이 연 운영 주소는 `/admin`이 307로 `/admin/login`에 보내고, `/admin/login`이 200(운영자 전용 문구, 검색 제외), `/mcp`가 404였다. 같은 날 `/api/health`는 `{"database":true,"storage":true,"schema":true,"photos":true}`였다.
-- 각 화면의 확인 근거는 두 가지다. [운영자 안내서](OPERATOR-GUIDE.md)의 캡처(2026-12-05·06, 휴대폰 390px·데스크톱 1280px)와, 배포마다 `npm run check:web`이 실행하는 [인수 시험](verification/check_cms_acceptance.py)·기능별 검사다.
+- 운영 화면은 맥미니의 일회용 PostgreSQL과 로컬 운영 빌드에서 로그인해 열었다. 2026-12-06 운영 주소 시험은 로그인 전까지였다. `/admin`은 307로 `/admin/login`에 보냈고, `/admin/login`은 200(운영자 전용 문구, 검색 제외), `/mcp`는 404였다. 같은 날 `/api/health`는 `{"database":true,"storage":true,"schema":true,"photos":true}`였다.
+- 2026-12-05·06에는 휴대폰 390px·데스크톱 1280px에서 운영 화면을 캡처했다. `npm run check:web`은 인수 시험과 기능별 검사를 실행한다. [운영자 안내서](OPERATOR-GUIDE.md) · [인수 시험](verification/check_cms_acceptance.py)
 
 ## 준비물
 
-운영 명령(비밀번호 다시 정하기, DB 변경, 백업, 배포)은 저장소를 받은 맥의 터미널에서 실행한다. 지금까지 조정자가 맥미니(Apple Silicon, macOS)에서 실행했다. [로컬 실행 환경](ADR-001-MACOS-NATIVE.md)
+비밀번호 변경, DB 변경, 백업, 배포 명령은 맥에서 저장소를 받은 폴더에서 실행한다. [로컬 실행 환경](ADR-001-MACOS-NATIVE.md)
 
 | 준비 | 명령 · 확인 |
 | --- | --- |
@@ -53,7 +59,7 @@
 
 ## 백업과 복원
 
-명령은 저장소 폴더에서 실행한다. 백업 파일과 폴더는 저장소 밖에 두고 소유자만 읽게 한다. DB 백업에는 닉네임과 비밀번호 해시가 들어 있고, 30일 안에 지운다. 규칙과 주의는 [로컬 사진 백업과 복원](INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)에 있다.
+명령은 저장소 폴더에서 실행한다. 백업 파일과 폴더는 저장소 밖에 두고 소유자만 읽게 한다. DB 백업에는 닉네임과 비밀번호 해시가 들어 있고, 30일 안에 지운다. 보관 기간과 복원 순서는 [로컬 사진 백업과 복원](INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)에 있다.
 
 | 할 일 | 명령 | 2026-12-06 확인한 결과 |
 | --- | --- | --- |
@@ -97,7 +103,7 @@ npx wrangler deployments list        # 앞 판의 Version ID를 찾는다
 npx wrangler rollback <Version ID>   # 운영을 앞 판으로 옮긴다
 ```
 
-고친 판을 다시 배포하면 그 판이 바로 운영이 된다. [되돌리기](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/) 지금까지는 조정자의 [릴리스 스크립트](.agents/team/release.sh)가 3·4를 이 순서로 했다.
+수정한 판은 위 배포 순서로 올린다. 릴리스 스크립트는 3·4단계에서 지도와 DB를 먼저 준비한 뒤 워커를 배포한다. [Cloudflare 되돌리기](https://developers.cloudflare.com/workers/configuration/versions-and-deployments/rollbacks/) · [릴리스 스크립트](.agents/team/release.sh)
 
 ## 첫 최고관리자 준비
 

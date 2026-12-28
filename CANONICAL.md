@@ -2,7 +2,7 @@
 
 [정본](#문서-등급) · [PRD 문서 권한과 변경 순서](PRD.md#문서-권한과-변경-순서)
 
-[PRD](PRD.md)는 LocationQuest의 최상위 기획 정본이다. 모든 LocationQuest 문서는 머리의 위계 줄에서 PRD를 직접 링크한다. 변경 순서는 PRD의 [문서 권한과 변경 순서](PRD.md#문서-권한과-변경-순서)를 따른다.
+제품 요구를 바꿀 때는 [PRD](PRD.md)부터 고친다. [요구별 표](#prd-요구별-정본코드검사)에서 이어서 변경할 정본, 코드, 검사를 찾는다. 모든 LocationQuest 문서는 머리에서 PRD를 링크한다.
 
 ```mermaid
 flowchart TD
@@ -30,7 +30,7 @@ flowchart TD
 
 ## 문서 등급
 
-문서는 네 등급으로 나눈다. 두 문서가 다르게 말하면 등급이 높은 문서를 따르고 낮은 문서를 고친다. 같은 규칙을 정본 둘이 각자 정하면 [요구별 표](#prd-요구별-정본코드검사)의 담당 정본이 주인이다. 다른 정본은 본문을 지우고 주인 정본의 절을 링크한다.
+문서 두 곳의 조건이 다르면 아래 표에서 등급이 높은 쪽을 따른다. 등급이 같은 정본에 규칙이 겹치면 [요구별 표](#prd-요구별-정본코드검사)의 담당 정본에 본문을 두고 다른 정본에서 그 절을 링크한다.
 
 | 등급 | 해당 문서 | 지킬 것 |
 | --- | --- | --- |
@@ -110,6 +110,7 @@ flowchart TD
 | 대상 | 문서 | 쓰는 때 |
 | --- | --- | --- |
 | 글쓰기 | [write-locationquest-text](.agents/skills/write-locationquest-text/SKILL.md) · [금지 표현과 바꿔 쓰기](.agents/skills/write-locationquest-text/references/banned-phrases.md) | LocationQuest의 게임·웹 UI, 퀘스트 지시, 오류·알림, 정본·보고서·제안서·발표·대화·에이전트 보고 문구를 쓰거나 고칠 때 적용한다. 실제 행동과 근거를 쓰고 메타카피, 면책·얼버무림, 작성자 태도, 자기합리화, AI 상투문, 과장, 근거 없는 수치를 걷어 낸다. 보고서·제안서·최종 보고는 write-locationquest-report를, 견적서는 write-locationquest-quote를 함께 적용한다. |
+| 프로젝트 글쓰기 | [write-project-text](.agents/skills/write-project-text/SKILL.md) | LocationQuest에서 세 게임과 같은 이름으로 글쓰기 스킬을 찾을 때 연다. GitHub 문서, UI 문구, 번역과 보고의 작성 기준을 연결한다. |
 | 보고서·제안서 | [write-locationquest-report](.agents/skills/write-locationquest-report/SKILL.md) | LocationQuest의 보고서, 제안서, 고객 보고, 에이전트 진행·최종 보고, 배포 기록과 작업 기록(AUDIT-FOLLOWUP·evidence)을 쓰거나 고칠 때 적용한다. 결론·결과·근거·남은 확인을 정한 순서로 쓰고 write-locationquest-text의 금지 표현을 걸러 낸다. |
 | 기술 문서 | [write-locationquest-techdoc](.agents/skills/write-locationquest-techdoc/SKILL.md) · [문서 틀](.agents/skills/write-locationquest-techdoc/references/templates.md) · [용어 사전](GLOSSARY.md) | LocationQuest의 정본·안내·ADR·설계 문서·운영 절차서·장애 분석서·참조 문서·README를 새로 쓰거나 구조를 고치거나 진단할 때 적용한다. 문서 종류를 정해 틀을 고르고, 독자 수준, 숫자 근거, 용어 사전, 그림 규칙을 적용한 뒤 독자 시험을 돌린다. 문장 규칙은 write-locationquest-text, 보고서·제안서·작업 기록은 write-locationquest-report를 따른다. |
 | 3D animation | [threejs-animation](.agents/skills/threejs-animation/SKILL.md) | "Keyframe, skeletal and morph-target animation, procedural motion and clip blending, on WebGL or with WebGPU and TSL. Use when animating objects, playing glTF animations, posing bones, driving morph targets, or mixing and crossfading clips." |

@@ -2,7 +2,7 @@
 
 [정본](../CANONICAL.md#문서-등급) · [PRD LQ-05](../PRD.md#첫-시험-범위) · [지형 자료](TERRAIN-DATA-CANON.md#서울-조각-검사) · [에셋 제작](ASSET-BUILD-CANON.md#모델-적층-순서) · [지도 전투](BATTLE-CANON.md#적-기종과-3면도)
 
-**서울 구역은 [건물 제작기](#서울-건물-제작기), 개별 건물은 [명소 모형](#명소-모형), 게임 유닛은 [유닛 제작기](#유닛-제작기)에서 시작한다.** [사진 출처와 복구](#사진-출처와-복구), [전투기 3면도 대조](#전투기-3면도-대조)는 각각 원본을 찾고 제작 결과를 검사할 때 쓴다.
+서울 구역을 만들려면 [건물 제작기](#서울-건물-제작기), 명소 한 곳은 [명소 모형](#명소-모형), 게임 유닛은 [유닛 제작기](#유닛-제작기)를 연다. 원본 사진을 복구하거나 전투기 외곽과 3면도를 대조하는 절차도 있다. [사진 출처와 복구](#사진-출처와-복구) · [전투기 3면도 대조](#전투기-3면도-대조)
 
 명령은 LocationQuest 저장소 맨 위에서 실행한다. 명령 안의 `<구역>`, `<기종>`, `<결과폴더>` 등은 실제 이름이나 경로로 바꾼다. 구역 예시는 `cheongnyangni`다. 구역 제작 절차는 [지도 자료 만들기](../.agents/skills/build-locationquest-region/SKILL.md), 화면 대조는 [환경 그래픽](../.agents/skills/render-locationquest-environments/SKILL.md)을 따른다.
 
@@ -17,7 +17,7 @@
 | 원자료로 다시 만들기 | `npm run factory -- run --zone <구역> --fresh` · [조각 제작](../game-map/tools/factory/run/tiles.py) | 원자료와 구역의 조각 번호 | 기존 조각도 다시 만든다. 기본 실행에서는 이미 지도에 있는 조각을 재사용한다. |
 | 일곱 단계 검사 | `npm run factory -- run --zone <구역> --modules real` · [단계별 검사](../game-map/tools/factory/run/runner.py) | 실제 자료와 [검사 항목](../game-map/tools/factory/run/checks.json) | `run/evidence/<실행번호>/`의 근거와 `run/result/<구역>.json`의 판정을 읽는다. `--modules fixture`는 시험 자료를 쓴다. [결과 묶기](../game-map/tools/factory/run/report.py)는 `npm run factory -- report --zone <구역>`이며 출력은 `run/report/<구역>/`이다. |
 
-일곱 단계 검사는 구역 경계, 조각과 대조표, 건물 생성과 검증, 명소, 장소 그림, 성능, 기준판 비교와 기록을 다룬다. 일반 실행의 단계 이름과 번호는 [실행 순서](../game-map/tools/factory/run/modules.json)의 `line`에서 찾는다. 다음 표의 번호는 그 순서다.
+구역 경계부터 조각·대조표, 건물 생성·검증, 명소, 장소 그림, 성능, 기준판 비교와 기록까지 일곱 단계로 검사한다. 표의 단계 번호는 실행 순서의 `line` 값이다. [제작기 실행 순서](../game-map/tools/factory/run/modules.json)
 
 | 단계 | 호출하는 도구 | 입력 | 출력과 확인 방법 |
 | --- | --- | --- | --- |

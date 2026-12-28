@@ -119,10 +119,22 @@ def findings(text, markdown=True):
 
 
 def default_targets():
-    names = ['PRD.md', 'CANONICAL.md', 'DEMO-SCRIPT.md', 'DEVICE-REHEARSAL.md', 'OPERATIONS-HANDOVER.md', 'PRIVACY-TERMS-DRAFT.md',
-             'FIELD-CHECK-GUIDE.md', 'BRANCH-MANAGEMENT.md', 'LUBYANKA-ORACLE.md', 'ADR-001-MACOS-NATIVE.md', 'OPERATOR-GUIDE.md', 'AI-CONNECT-GUIDE.md']
+    names = (
+        'README.md', 'PRD.md', 'CANONICAL.md', 'GLOSSARY.md', 'TROUBLESHOOTING.md',
+        'BRANCH-MANAGEMENT.md', 'LUBYANKA-ORACLE.md', 'ADR-001-MACOS-NATIVE.md',
+        'DEMO-SCRIPT.md', 'DEVICE-REHEARSAL.md', 'DELIVERY-CHECKLIST-CMS.md',
+        'OPERATIONS-HANDOVER.md', 'PRIVACY-TERMS-DRAFT.md',
+        'game-map/README.md', 'game-map/tools/README.md', 'game-mode/README.md',
+        'ios/README.md', 'scripts/README.md', 'sass/README.md', 'verification/README.md',
+    )
+    patterns = (
+        '*-GUIDE.md', '*-CANON.md', 'design/**/*-CANON.md', 'research/*.md',
+        'db/*/README.md', 'src/*/README.md', 'src/shared/*/README.md',
+        'game-map/src/*/README.md', 'game-map/tools/*/README.md',
+        'game-map/tools/factory/*/*.md', 'game-map/tools/factory/*/*/README.md',
+    )
     paths = [ROOT / name for name in names]
-    for pattern in ('*-CANON.md', 'design/*-CANON.md', 'research/*.md'):
+    for pattern in patterns:
         paths += sorted(ROOT.glob(pattern))
     for pattern in ('src/**/*.tsx', 'src/**/*.ts', 'game-map/src/**/*.js'):
         paths += sorted(path for path in ROOT.glob(pattern) if '.test.' not in path.name)
