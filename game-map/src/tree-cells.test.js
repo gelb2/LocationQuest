@@ -10,6 +10,7 @@ const { drawRules, hold } = await import('./shared/draw-rules.js');
 const { makeTrees } = await import('./world-real/vegetation.js');
 const { cellSteps, treeEnd } = await import('./world-real/tree-patches.js');
 const { spanSender } = await import('./world-real/part-spans.js');
+const { joinEye, seat } = await import('./world-real/shadow-seat.js');
 const { keepOnGpuOnly } = await import('./webgl-resources.js');
 const { roomFor } = await import('./world-real/tree-near.js');
 const { tree: rule } = drawRules({ battle: true, touch: true }), { tree: above } = drawRules({ touch: true });
@@ -157,6 +158,18 @@ test('나무의 그림자는 지도를 구운 눈에서 끝을 재고, 본 그�
   assert.deepEqual([cast(-480), cast(-400)], [live[0], live[0]]);
   assert.equal(treeEnd.value.x, x - 400);
   assert.ok(sun.userData.eye.room >= rule.end.m * hold && sun.userData.eye.room < 200, `여유 ${sun.userData.eye.room}m`);
+});
+
+test('지도에 눈을 더하면 새로 끝 안에 든 칸의 나무만 덧붙이고, 통째로 구우면 두 눈의 나무를 모두 드리운다', () => {
+  const { group, far: [mesh] } = plant(forest(.3)), sun = new OrthographicCamera(-900, 900, 900, -900, 1, 4000), { x, z } = group.position, base = Object.assign(seat(), { x: x - 480, y: 30, z });
+  sun.position.set(300, 2000, 0).add(group.position); sun.lookAt(group.position); sun.updateMatrixWorld();
+  sun.userData.eye = base;
+  const cast = adding => { base.room = Infinity; base.adding = adding; return drawn(mesh, sun, true).trees; }, first = cast(false);
+  assert.ok(base.meshes.length === 1 && base.meshes[0] === mesh, '뺀 칸이 있는 메시를 적어 둔다');
+  joinEye(base, { x: x - 300, y: 30, z });
+  const added = cast(true), both = cast(false), ordered = trees => [...trees].sort((a, b) => a - b);
+  assert.ok(first.size > 0 && added.size > 0 && [...added].every(tree => !first.has(tree)));
+  assert.deepEqual(ordered(both), ordered([...first, ...added]));
 });
 
 test('고친 몫은 그 나무의 네 꼭짓점만 올리고, 쓰러뜨린 나무는 전투를 나가도 다시 서지 않는다', () => {
