@@ -2,7 +2,7 @@
 // 먼 나무 그림. 조각의 나무를 메시 하나에 64m 칸의 차례로 담는다. 그릴 때는 끝, 화면 밖, 오클루전을 칸마다 가리고 남은 칸의 구간만 한 명령으로 보낸다(part-spans.js).
 import * as THREE from 'three';
 import { coveredByBuildings } from '../shared/building-cover.js';
-import { drawRules } from '../shared/draw-rules.js';
+import { drawRules, hold } from '../shared/draw-rules.js';
 import { cellOrder } from './cell-order.js';
 import { touch } from './picture-size.js';
 import { paintedColors as half } from './small-attributes.js';
@@ -61,24 +61,28 @@ export function aim(camera, battle) {
   }
   sight.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem, camera.reversedDepth);
 }
-/** 칸마다 보낼 구간. `pick(camera)` 은 이번 카메라에 쓰지 않을 칸을 `asleep` 에 적는다. 그림자와, 로딩에서 한 번 그려 보는 카메라에는 끝과 가림을 묻지 않는다. */
-function spansOf(cells, group, far) {
+/** 칸마다 보낼 구간. `pick(camera)` 은 이번 카메라에 쓰지 않을 칸을 `asleep` 에 적는다. 그림자에는 화면을 보는 카메라 `viewer` 만 받아 나무를 그리는 끝 밖의 칸만 뺀다: 화면 밖이거나 가린 나무의 그림자도 화면에 든다.
+ * 로딩에서 한 번 그려 보는 카메라에는 아무것도 묻지 않는다. `folded` 는 칸마다 그림을 다 접은 나무의 수다. 모두 접은 칸은 모형이 서 있어 보내지 않는다. */
+function spansOf(cells, group, far, folded) {
   const count = cells.length, boxes = new Float32Array(count * 6), sizes = new Uint32Array(count * steps), start = new Uint32Array(count), asleep = new Uint8Array(count);
   cells.forEach((cell, i) => {
     boxes.set([cell.x0, cell.y0, cell.z0, cell.x1, cell.y1, cell.z1], i * 6);
     start[i] = cell.from * 6;
     sizes[i * steps] = cell.count * 6;
   });
-  return { count, boxes, sizes, start, asleep, whole: true, beyond: true, pick(camera) {
+  return { count, boxes, sizes, start, asleep, whole: true, beyond: true, pick(camera, viewer) {
     asleep.fill(0);
-    if (!camera || camera.userData.flightPreparation) return;
-    aim(camera, far.battle);
+    const eye = camera ?? viewer;
+    if (!eye || eye.userData.flightPreparation) return;
+    aim(eye, far.battle);
     const { elements: place } = group.matrixWorld, x = place[12], y = place[13], z = place[14], { value: end } = treeEnd;
     for (let i = 0; i < count; i++) {
       const cell = cells[i];
+      if (camera && !treeMirror.value && folded[i] === cell.count) { asleep[i] = 1; continue; }
       box.min.set(cell.x0 + x, cell.y0 + y, cell.z0 + z);
       box.max.set(cell.x1 + x, cell.y1 + y, cell.z1 + z);
-      if (box.distanceToPoint(end) >= end.w || !sight.intersectsBox(box) || coveredByBuildings(camera, box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z)) asleep[i] = 1;
+      // 그림자 지도는 눈이 조금 움직이는 동안 그대로 쓴다. 그만큼 먼 칸까지 담는다.
+      if (box.distanceToPoint(end) >= end.w * (camera ? 1 : 1 + hold) || camera && (!sight.intersectsBox(box) || coveredByBuildings(camera, box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z))) asleep[i] = 1;
     }
   } };
 }
@@ -135,6 +139,8 @@ export function* pictureSteps(group, { trees, cells }, { material, shade, paint,
   const { geometry, color } = yield* shapeSteps(trees, tilts, paint), { lodDither: share, color: tones } = geometry.attributes, { array: fades } = share;
   // 이 값들은 심은 뒤에도 고치므로 GPU에 올린 뒤에도 페이지에 남긴다(webgl-resources.js keepOnGpuOnly).
   for (const kept of repaints ? [share, tones] : [share]) kept.onUpload = () => kept;
+  const homes = new Uint16Array(total), folded = new Uint16Array(cells.length);
+  cells.forEach(({ from, count }, i) => homes.fill(i, from, from + count));
   const edge = geometry.boundingBox = new THREE.Box3();
   for (const { x0, y0, z0, x1, y1, z1 } of cells) { edge.min.min(box.min.set(x0, y0, z0)); edge.max.max(box.max.set(x1, y1, z1)); }
   geometry.boundingSphere = edge.getBoundingSphere(new THREE.Sphere());
@@ -144,16 +150,21 @@ export function* pictureSteps(group, { trees, cells }, { material, shade, paint,
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = 'Distant trees';
   const far = {
-    battle: false,
+    mesh, battle: false,
     /** 모형이 넘겨받은 몫. -1 이면 그림이 모두 보이고 -2 면 모두 접힌다. 바뀌었으면 참이다. */
     fade(at, value) {
       if (fades[at * 4] === value) return false;
+      folded[homes[at]] += Number(value <= -2) - Number(fades[at * 4] <= -2);
       fades.fill(value, at * 4, at * 4 + 4);
       send(share, at * 4, 4);
       return true;
     },
     unfade() {
-      for (let at = 0; at < total; at++) fades.fill(trees[at].felled ? gone : -1, at * 4, at * 4 + 4);
+      folded.fill(0);
+      for (let at = 0; at < total; at++) {
+        fades.fill(trees[at].felled ? gone : -1, at * 4, at * 4 + 4);
+        folded[homes[at]] += Number(trees[at].felled === true);
+      }
       share.clearUpdateRanges();
       share.addUpdateRange(0, fades.length);
       share.needsUpdate = true;
@@ -175,7 +186,7 @@ export function* pictureSteps(group, { trees, cells }, { material, shade, paint,
       shade.dispose();
     },
   };
-  geometry.userData.spans = spansOf(cells, group, far);
+  geometry.userData.spans = spansOf(cells, group, far, folded);
   group.add(mesh);
   yield;
   return far;

@@ -17,7 +17,8 @@ const { makeTrees } = await import('./world-real/vegetation.js');
 
 /** 게임이 심은 나무의 메시. 그림을 굽는 그리개는 부르기만 받는다. */
 function planted() {
-  const renderer = new Proxy({ shadowMap: {}, toneMapping: 0, autoClear: true }, { get: (own, key) => own[key] ?? (() => null), set: (own, key, value) => { own[key] = value; return true; } }), group = new THREE.Group();
+  const gl = { getExtension: () => null, drawElements() {}, drawArrays() {} };
+  const renderer = new Proxy({ shadowMap: {}, toneMapping: 0, autoClear: true, info: { update() {} }, getContext: () => gl, getDrawingBufferSize: size => size.set(1440, 663) }, { get: (own, key) => own[key] ?? (() => null), set: (own, key, value) => { own[key] = value; return true; } }), group = new THREE.Group();
   const trees = makeTrees(group, renderer, [0, 1].map(i => ({ x: i * 90, y: 0, z: 0, spread: 4, height: 9, turn: 0, variant: i, tint: '#fff' })));
   const of = name => group.children.find(mesh => mesh.name === name);
   return { trees, far: of('Distant trees'), leaves: of('Near trees'), trunk: of('Near tree trunks') };

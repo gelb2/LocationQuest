@@ -109,7 +109,7 @@ export function* modelSteps(group, { trees, cells }, far, { kit, crown, handOver
   yield;
   const pools = kit.models.map((model, kind) => poolOf(group, model, kit.barks[kind], kit.leaves[kind], Math.max(1, room[kind])));
   const near = new Uint8Array(trees.length), held = new Uint8Array(trees.length), fades = new Float32Array(trees.length), times = new Float64Array(trees.length).fill(NaN);
-  const stale = new Uint8Array(kinds), counts = new Int32Array(kinds), slots = new Int32Array(kinds), low = pools.map(() => new THREE.Vector3()), high = pools.map(() => new THREE.Vector3());
+  const stale = new Uint8Array(kinds), counts = new Int32Array(kinds), low = pools.map(() => new THREE.Vector3()), high = pools.map(() => new THREE.Vector3());
   const at = new THREE.Vector3(Infinity), back = new THREE.Vector3(), state = { near: false, fade: 0, time: undefined }, spot = new THREE.Vector3();
   let battle = false, close = false, fading = false, again = true, viewed = false, depth = 36, clearCrowns = false, view, lens;
 
@@ -172,13 +172,10 @@ export function* modelSteps(group, { trees, cells }, far, { kit, crown, handOver
   }
   function send(kind) {
     const count = counts[kind], pool = pools[kind], [, leaves] = pool;
-    // 데스크톱의 전투는 개수가 자주 바뀌지 않게 지도 밖에 빈 자리를 둔다.
-    slots[kind] = battle && !touch ? Math.max(slots[kind], Math.min(leaves.instanceMatrix.count, Math.ceil(count / 8) * 8)) : count;
     if (count) { pool.sphere.center.addVectors(low[kind], high[kind]).multiplyScalar(.5); pool.sphere.radius = low[kind].distanceTo(high[kind]) / 2; }
     for (const mesh of pool) {
       mesh.visible = count > 0;
-      mesh.count = count && slots[kind];
-      for (let i = count; i < mesh.count; i++) mesh.instanceMatrix.array[i * 16 + 12] = 1e7;
+      mesh.count = count;
       if (!count) continue;
       sendFront(mesh.instanceMatrix, mesh.count);
       sendFront(mesh.geometry.attributes.lodDither, mesh.count);
@@ -201,7 +198,7 @@ export function* modelSteps(group, { trees, cells }, far, { kit, crown, handOver
       if (inBattle !== battle) {
         battle = far.battle = inBattle;
         far.unfade();
-        near.fill(0); held.fill(0); fades.fill(0); slots.fill(0); times.fill(NaN);
+        near.fill(0); held.fill(0); fades.fill(0); times.fill(NaN);
         for (const cell of cells) cell.active = false;
         // 전투에서는 먼 나무 그림이 가까운 나무 자리에도 그림자를 드리운다. 모형의 그림자를 겹쳐 그리지 않는다.
         for (const pool of pools) for (const mesh of pool) mesh.castShadow = !inBattle;
