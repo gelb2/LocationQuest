@@ -169,6 +169,13 @@ test('위에서 볼 때는 화면 가운데의 땅에서 잰 끝을 본다', () 
   assert.deepEqual(look(walk.tree.end.above * 1.3), ['끝']);
 });
 
+test('구역만 연 지도의 벽과 땅은 그리는 끝까지 구역의 것이고, 그 밖의 것과 멀리 선 모형은 똑같이 잡는다', () => {
+  const region = drawRules({ touch: true, alone: true }), paint = new MeshBasicMaterial(), look = (rules, name, z) => { const mesh = named(new Mesh(new BoxGeometry(30, 30, 4), paint), name); mesh.position.z = z; return slots(judge([shot(sceneOf(mesh), 150, { rules })], { rules, born })).filter(slot => slot !== 'LOD'); };
+  for (const name of ['Impostor wall', 'Site earth']) { assert.deepEqual(look(region, name, -900), [], name); assert.notDeepEqual(look(walk, name, -900), [], name); assert.ok(look(region, name, -1700).includes('끝'), name); }
+  assert.ok(look(region, 'Facade all', -900).includes('임포스터'));
+  assert.ok(look(region, 'Impostor lamp', -900).includes('끝'));
+});
+
 test('위에서 볼 때의 땅과 물은 보는 곳에서 잰 자리에서 먼 땅과 먼 강으로 바뀌고 먼 땅의 끝에서 멈춘다', () => {
   const look = (name, x, from = new Vector3(0, 1000, 1)) => { const mesh = named(new Mesh(new PlaneGeometry(4, 4).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: noise })), name); mesh.position.x = x; return slots(judge([shot(sceneOf(mesh), 1000, { rules: walk, above: focus, from })], { rules: walk, born })); };
   const { impostor, end } = walk.ground, beside = x => new Vector3(x + 1500, 300, 0);

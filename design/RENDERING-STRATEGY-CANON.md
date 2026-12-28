@@ -125,7 +125,7 @@
 
 > 오클루전 컬링 안되어 있으면 컴파일 에러 나게 스크립트 박아
 
-- 거리와 화소 값은 [조건표](../game-map/src/shared/draw-rules.js) 한 파일에만 둔다. 그리는 코드는 `drawRules({ battle, touch })`에서 종류의 이름으로 읽고 `stageOf`로 단계를 고른다. 전투와 일반모드, 휴대폰·태블릿과 데스크톱의 값이 따로 있다. 그 화면에 원래 없는 종류는 `absent`로 적는다.
+- 거리와 화소 값은 [조건표](../game-map/src/shared/draw-rules.js) 한 파일에만 둔다. 그리는 코드는 `drawRules({ battle, touch })`에서 종류의 이름으로 읽고 `stageOf`로 단계를 고른다. 전투와 일반모드, 휴대폰·태블릿과 데스크톱의 값이 따로 있다. 구역만 여는 지도(`tiles=0`)는 일반모드의 표에 `alone`을 넘겨 읽는다. 그 지도에는 먼 상자와 먼 땅이 없어 벽, 지붕, 땅, 물이 [그리는 끝](#안개와-그리는-끝)까지 구역의 것이고, 벽과 지붕은 같은 화소에서 임포스터로 바뀐다. 나머지 종류의 값은 같다. 그 화면에 원래 없는 종류는 `absent`로 적는다.
 - 오클루전은 [`shared/building-cover.js`](../game-map/src/shared/building-cover.js)의 `coveredByBuildings`로 견준다. 가리개의 값은 그 파일의 `coverRules` 한 곳에만 있다.
 - [조건 검사](../verification/check-draw-rules.mjs)는 `npm run check:draw-rules`다. 지도와 전투의 시작 파일에서 import로 이어지는 코드를 문법 나무로 읽고, 빠진 종류와 자리를 한 줄씩 찍고 실패한다. `npm run check:draw-rules -- tree street-rails`처럼 글자를 주면 그 글자가 든 줄만 본다.
 - 종류마다 표의 LOD, 임포스터, 끝을 읽는 코드, 임포스터 메시, `coveredByBuildings`를 부르는 코드가 있어야 한다. 표에 이름만 있으면 에러다. 종류는 `rules.enemy`처럼 글자로 적는다.

@@ -96,7 +96,7 @@ export async function stream(world, view, kit) {
     // 새는 한 장마다 난다. 한 장을 넘겨 지금 나는 자리를 겨눈다.
     await run(1, region);
     if (flown()) target.copy(flown());
-    stand(away, .1, 0); await run(20, region); view.add(region, eye, `경안천의 새 ${away}m`, { spot: target });
+    stand(away, .1, 0); await run(20, region); view.add(region, eye, `경안천의 새 ${away}m`, { spot: target, region: true });
   }
   view.survey(region);
 }

@@ -63,6 +63,16 @@ test('위에서 보는 끝은 일반모드에만 있다', () => {
   for (const rules of views.slice(2)) for (const { kind, end } of Object.values(rules).filter(each => each.kind)) assert.deepEqual([end.above, end.cast, rules[kind].impostor.above], [undefined, undefined, undefined], kind);
 });
 
+test('구역만 연 지도의 표는 벽, 지붕, 땅, 물이 그리는 끝까지 구역의 것이라는 데서만 다르다', () => {
+  for (const [touch, whole] of [[false, views[0]], [true, views[1]]]) {
+    const { reach, ...region } = drawRules({ touch, alone: true });
+    assert.deepEqual(reach, whole.reach);
+    assert.deepEqual(Object.keys(region).filter(kind => JSON.stringify(region[kind]) !== JSON.stringify(whole[kind])), ['wall', 'roof', 'ruin', 'ground', 'water']);
+    for (const { edges, end } of [region.wall, region.roof]) assert.deepEqual([edges.slice(0, 2), end], [whole.wall.edges.slice(0, 2), { m: reach.longest, above: reach.longest }]);
+    for (const { lod, impostor, end } of [region.ground, region.water]) assert.deepEqual([lod, impostor, end], [whole.ground.lod, { m: reach.longest, above: reach.longest }, { m: reach.longest, above: reach.longest, cast: reach.longest }]);
+  }
+});
+
 test('정책의 바뀌는 자리와 같다', () => {
   const phone = views[3], desk = views[2];
   assert.equal(stageOf(phone.wall, undefined, 41, iphone), 0);
