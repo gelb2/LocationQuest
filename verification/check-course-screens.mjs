@@ -8,6 +8,8 @@ import { extname, join, normalize, resolve } from 'node:path';
 import { webkit } from 'playwright-core';
 import { launchBrowser } from './browser.mjs';
 import { holdGpu } from './cheat/gpu-lock.mjs';
+import { leaveBattle } from './leave-battle.mjs';
+import { checkHomeKey, chooseExplore, goHome, openPlace } from './mode-entry.mjs';
 import { skipOpening } from './skip-opening.mjs';
 
 const root = new URL('../', import.meta.url).pathname;
@@ -60,7 +62,7 @@ try {
   }));
   /** 보이는 조작끼리 겹치거나 화면을 벗어난 것. */
   const crossed = () => page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('.place-name,#mode-switch,#course-now,.tour-key,.tour-row,.tour-panel,.tools button,#timeline,.music-key,.music-player')]
+    const boxes = [...document.querySelectorAll('.place-name,#go-home,#course-now,.tour-key,.tour-row,.tour-panel,.tools button,#timeline,.music-key,.music-player')]
       .filter(each => each.checkVisibility({ visibilityProperty: true })).map(each => ({ name: each.id || each.className || each.dataset.mode, box: each.getBoundingClientRect() })).filter(({ box }) => box.width && box.height);
     const found = [];
     for (const [i, { name, box: a }] of boxes.entries()) {
@@ -93,7 +95,7 @@ try {
   }
   const stopped = async when => expect(when + ' 남은 코스 타이머', (await beats()).filter(id => tour.includes(id)), []);
 
-  await page.goto(`http://127.0.0.1:${server.address().port}/game-map/index.html?city=seoul&view=3d&region=jongno&light=day`);
+  await openPlace(page, `http://127.0.0.1:${server.address().port}`, 'city=seoul&view=3d&region=jongno&light=day');
   await until('관광코스 단추', () => document.querySelector('.tour-key')?.checkVisibility() && !document.querySelector('dialog[open]'));
   await rest(1500);
   const before = await now();
@@ -127,6 +129,7 @@ try {
   await until('2D 지도', () => document.querySelector('#scene').dataset.mode === '2d');
   await rest(1500);
   expect('2D 지도의 코스 단추', (await now()).key, false);
+  await checkHomeKey(page);
   await scene('2D 지도');
   await press('.tools [data-mode="3d"]');
   await until('2D에서 돌아온 단추', () => document.querySelector('#scene').dataset.mode === '3d' && document.querySelector('.tour-key')?.checkVisibility());
@@ -151,15 +154,24 @@ try {
   expect('구역을 옮긴 뒤', [moved.row, moved.key, moved.course], ['', true, null]);
   await scene('구역을 옮긴 뒤');
 
-  // 코스를 보다가 투입한다. 작전 화면 아래의 코스 줄은 눌리지 않아야 한다.
+  // 코스를 보다가 첫 화면으로 나가면 코스가 끝난다. 거기서 투입한다. 작전 화면 아래의 코스 줄은 눌리지 않아야 한다.
   await openCourse(9);
-  await press('#mode-switch');
-  await until('작전 화면', () => document.querySelector('dialog.argos-operation[open] [data-go]:not([disabled])'));
-  await rest(500);
-  expect('작전 화면 아래에서 눌리는 코스 단추', await page.evaluate(() => [...document.querySelectorAll('.tour button')].filter(each => each.checkVisibility()).some(each => {
+  await wake();
+  await goHome(page);
+  await rest(1200);
+  const left = await now();
+  expect('첫 화면의 코스', [left.row, left.course], ['', null]);
+  await stopped('첫 화면');
+  const under = () => page.evaluate(() => [...document.querySelectorAll('.tour button')].filter(each => each.checkVisibility()).some(each => {
     const box = each.getBoundingClientRect();
     return each.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
-  })), false);
+  }));
+  expect('첫 화면 아래에서 눌리는 코스 단추', await under(), false);
+  await scene('나온 첫 화면', { clear: false });
+  await page.click('#boot [data-entry=battle]');
+  await until('작전 화면', () => document.querySelector('dialog.argos-operation[open] [data-go]:not([disabled])'));
+  await rest(500);
+  expect('작전 화면 아래에서 눌리는 코스 단추', await under(), false);
   await scene('작전 화면', { clear: false });
   await page.click('dialog.argos-operation [data-go]');
   await until('전투', () => document.body.hasAttribute('data-battle') && document.querySelector('#battle-hud')?.checkVisibility());
@@ -168,11 +180,10 @@ try {
   expect('전투 화면의 코스', [fight.row, fight.key, fight.course], ['', false, null]);
   await stopped('전투 중');
   await scene('전투', { clear: false });
-  await wake(); await page.keyboard.press('Escape');
-  await rest(500);
-  await page.click('#battle-command [data-exit=explore]');
-  await rest(500);
-  await scene('결산', { clear: false }); await page.click('#battle-debrief .debrief-go');
+  await wake();
+  await leaveBattle(page, async target => { if (await page.locator('#battle-debrief[data-modal]').count()) await scene('결산', { clear: false }); await target.click(); });
+  await scene('전투에서 나온 첫 화면', { clear: false });
+  await chooseExplore(page);
   await until('돌아온 탐색', () => !document.body.hasAttribute('data-battle') && document.querySelector('.tour-key')?.checkVisibility());
   await rest(2500);
   await scene('돌아온 탐색');

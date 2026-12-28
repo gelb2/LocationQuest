@@ -1,7 +1,9 @@
 // 시간이 아니라 수를 세는 확인. 전투 중 새 요청·새 셰이더·오류, 두 번 맡긴 건물, 나간 뒤 남은 조각, 드나들며 남는 버퍼.
 // node counts.mjs <쓸 파일.json> <이름=주소> <fight|twice|leave|buffers|mirror> [phone|desk]
 import { writeFileSync } from 'node:fs';
-import { calm, openPage, ruin } from './page.mjs';
+import { leaveBattle } from '../leave-battle.mjs';
+import { chooseBattle, chooseExplore, goHome } from '../mode-entry.mjs';
+import { beforeEntry, calm, openBattle, openPage, ruin } from './page.mjs';
 
 const [out, run, what, size = 'phone'] = process.argv.slice(2), [side, origin] = run.split('='), result = { side, what, size, values: {}, errors: [] };
 const { browser, page, errors } = await openPage({ size: size === 'phone' ? [844, 389, 3] : [1280, 800, 1], touch: size === 'phone', free: false, gauge: false }); page.setDefaultTimeout(90_000);
@@ -13,11 +15,21 @@ await page.addInitScript(() => {
   const wrap = (name, more) => { const f = G[name]; G[name] = function (...a) { more(a); return f.apply(this, a); }; };
   wrap('linkProgram', () => live.linked++); wrap('createBuffer', () => live.buffers++); wrap('deleteBuffer', a => { if (a[0]) live.buffers--; });
 });
-const open = async (at, clock = '14:00') => { await page.goto(`${origin}/game-map/index.html?city=seoul&view=3d&battle=1&region=yongsan&at=${at}&clock=${clock}&debug&seed=2`, { waitUntil: 'domcontentloaded' }); await fighting(); };
+const open = async (at, clock = '14:00') => { await openBattle(page, origin, ['yongsan', at], { clock }); await fighting(); };
 const fighting = () => page.waitForFunction(() => window.__battle?.game && document.getElementById('boot')?.hidden !== false && window.__battle.field.clock > 1);
-const press = s => size === 'phone' ? page.locator(s).first().tap() : page.locator(s).first().click();
-const leave = async () => { await press('#battle-pause'); await page.locator('#battle-command[data-paused]').waitFor(); await page.waitForTimeout(450); await press('#battle-command [data-exit=explore]'); await page.locator('#battle-debrief[data-modal]').waitFor(); await page.waitForTimeout(450); await press('#battle-debrief .debrief-go'); await page.waitForFunction(() => !document.body.hasAttribute('data-battle')); await page.waitForTimeout(2500); };
-const enter = async () => { await press('#mode-switch'); await page.locator('.argos-operation[open] [data-go]:enabled').waitFor(); await press('.argos-operation[open] [data-go]:enabled'); await page.waitForFunction(() => document.body.hasAttribute('data-battle')); await page.waitForTimeout(1500); if (!await page.evaluate(() => Boolean(window.__battle?.game))) { await page.touchscreen?.tap(420, 200).catch(() => {}); } await fighting(); };
+const press = target => size === 'phone' ? target.tap() : target.click();
+// 나온 곳은 첫 화면이다. 둘러보기까지 들어가 나온 뒤의 지도에서 센다. 옛 판은 나가면 바로 둘러보기다.
+const old = beforeEntry(origin), find = s => page.locator(s).first();
+const leave = async () => {
+  if (old) { await press(find('#battle-pause')); await page.locator('#battle-command[data-paused]').waitFor(); await page.waitForTimeout(450); await press(find('#battle-command [data-exit=explore]')); await page.locator('#battle-debrief[data-modal]').waitFor(); await page.waitForTimeout(450); await press(find('#battle-debrief .debrief-go')); await page.waitForFunction(() => !document.body.hasAttribute('data-battle')); }
+  else { await leaveBattle(page, press); await chooseExplore(page, { press }); }
+  await page.waitForTimeout(2500);
+};
+const enter = async () => {
+  if (old) { await press(find('#mode-switch')); await page.locator('.argos-operation[open] [data-go]:enabled').waitFor(); await press(find('.argos-operation[open] [data-go]:enabled')); await page.waitForFunction(() => document.body.hasAttribute('data-battle')); await page.waitForTimeout(1500); if (!await page.evaluate(() => Boolean(window.__battle?.game))) await page.touchscreen?.tap(420, 200).catch(() => {}); }
+  else { await goHome(page, { press }); await chooseBattle(page, { press }); }
+  await fighting();
+};
 const hall = far => page.evaluate(async far => { const B = window.__battle, [x, z] = B.world.frame.point(127.052749, 37.598697); B.position({ at: [x + 20, z + far], yaw: Math.PI }); B.field.lockDrive(true); B.late.enemyFireEnabled = false; const end = performance.now() + 60_000; let h; while (!h && performance.now() < end) { h = [...B.field.tiles.values()].flatMap(t => t.houses ?? []).find(h => h.item?.id === 'gis_buildings/11230000232350:0'); await new Promise(r => setTimeout(r, 250)); } window.__hall = h; await new Promise(r => setTimeout(r, 3500)); return Boolean(h); }, far);
 const jobs = {
   // 60초 동안 자동으로 달리며 싸우고, 둘레를 부수고, 시점을 바꾼다.

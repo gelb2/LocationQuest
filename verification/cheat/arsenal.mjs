@@ -8,7 +8,9 @@ import { cleanAfter } from '../../scripts/clean-builds/after.mjs';
 import { macMonitor } from '../web-instruments/system.mjs';
 import { launchGameChrome } from './chrome.mjs';
 import { holdGpu } from './gpu-lock.mjs';
-import { battlePath, built, serveCheat } from './serve.mjs';
+import { chooseBattle, daylight, openHome, turnClock } from '../mode-entry.mjs';
+import { skipOpening } from '../skip-opening.mjs';
+import { built, serveCheat } from './serve.mjs';
 import { arsenalSheet } from './arsenal-sheet.mjs';
 import { countNotice } from './notices.mjs';
 
@@ -74,7 +76,10 @@ try {
   const began = Date.now();
   // 페이지가 스스로 그만둔 요청은 빼고, 연결이 끊긴 요청은 몇 초에 무엇이었는지 적는다.
   page.on('requestfailed', request => { const why = request.failure()?.errorText ?? ''; if (!/abort|cancel/i.test(why)) outside.push(`${why} ${new URL(request.url()).pathname} ${((Date.now() - began) / 1000).toFixed(1)}초`); });
-  await page.goto(`http://127.0.0.1:${port}${battlePath}&seed=2`, { waitUntil: 'domcontentloaded' });
+  await page.addInitScript(skipOpening);
+  await openHome(page, `http://127.0.0.1:${port}`, 'seed=2');
+  await chooseBattle(page, { inspect: false, press: target => phone ? target.tap() : target.click(), wait: { timeout: 120000 } });
+  await turnClock(page, daylight);
   await page.waitForFunction(() => window.__lqCheat && window.__lqCheat.state().clock > 1 && document.querySelector('#overlay').hidden, null, { timeout: 120000, polling: 250 });
   console.log('전투가 열리기까지', ((Date.now() - began) / 1000).toFixed(1), '초');
   // 치트를 모두 끈 동안에는 치트가 한 일이 없어야 한다.

@@ -6,20 +6,18 @@ import { gunzipSync } from 'node:zlib';
 import { battleStart } from '../../game-map/src/battle/entry.js';
 import { isLasting } from '../../game-map/src/battle/strip-shape.js';
 import { tileFrame } from '../../game-map/src/mapped/tile-index.js';
-import { address, assertScenario, exercise } from './scenario.mjs';
+import { firstScreen } from '../../game-map/src/shared/entry-pass.js';
+import { address, assertScenario, exercise, origin } from './scenario.mjs';
 
 test('실제 서울 출발점 같은 조각에 파괴 가능한 봉림교와 일반 건물이 있다', () => {
   const { pathname, searchParams: query } = new URL(address, 'http://localhost');
-  assert.equal(pathname, '/game-map/index.html');
-  assert.equal(query.get('city'), 'seoul');
-  assert.equal(query.get('battle'), '1');
-  assert.equal(query.get('view'), '3d');
+  assert.ok(firstScreen(pathname, query), '전투는 첫 화면의 단추로만 연다');
   assert.equal(query.get('seed'), '2');
   assert.ok(query.has('debug'));
   const root = new URL('../../game-map/public/cities/seoul/tiles/', import.meta.url);
   const index = JSON.parse(readFileSync(new URL('index.json', root)));
-  const region = query.get('region'), frame = tileFrame(index, region);
-  const [lat, lon] = query.get('at').split(',').map(Number);
+  // 첫 화면의 지도는 용산을 원점으로 연다(main.js).
+  const region = 'yongsan', frame = tileFrame(index, region), [lat, lon] = origin;
   const { at } = battleStart(frame, { city: { id: 'seoul' }, region, center: frame.point(lon, lat) });
   const id = frame.at(...at), [ox, oz] = frame.middle(id);
   assert.equal(id, '-18_8');

@@ -4,7 +4,7 @@
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { calm, look, openPage, ruin } from './page.mjs';
+import { calm, look, openBattle, openExplore, openGwangju, openPage, ruin, spots } from './page.mjs';
 
 const sharp = createRequire(new URL('../../package.json', import.meta.url))('sharp');
 const [folder, old, now, list, ...only] = process.argv.slice(2), jobs = JSON.parse(readFileSync(list, 'utf8')).filter(j => !only.length || only.includes(j.name));
@@ -18,7 +18,9 @@ async function take(origin, job) {
   const snap = async label => shots.push([label, await page.screenshot({ type: 'jpeg', quality: 86 })]);
   try {
     if (job.kind === 'battle') {
-      await page.goto(`${origin}/game-map/index.html?city=${job.city ?? 'seoul'}&view=3d&battle=1${job.city === 'gwangju' ? '' : '&region=yongsan'}${job.at ? '&at=' + job.at : ''}&clock=${job.clock ?? '14:00'}&debug&seed=2`, { waitUntil: 'domcontentloaded' });
+      // 자리를 적지 않은 서울은 전투의 출발지인 을지로3가다.
+      if (job.city === 'gwangju') await openGwangju(page, origin, { clock: job.clock });
+      else await openBattle(page, origin, ['yongsan', job.at ?? spots.을지로[1]], { clock: job.clock });
       await page.waitForFunction(() => window.__battle?.game && document.getElementById('boot')?.hidden !== false && window.__battle.field.clock > 1);
       await calm(page); await page.evaluate(() => { const hud = document.getElementById('battle-hud'); if (hud) hud.style.visibility = 'hidden'; });
       if (job.at) await page.evaluate(at => { const B = window.__battle, [lat, lon] = at.split(',').map(Number), [x, z] = B.world.frame.point(lon, lat); B.position({ at: [x, z], yaw: Math.PI }); B.field.lockDrive(true); }, job.at);
@@ -26,7 +28,7 @@ async function take(origin, job) {
       await page.waitForTimeout(2500); if (job.ruin) await ruin(page, job.ruin);
       for (const [distance, pitch, turn = 0] of job.view ?? [[34, .36], [185, .95]]) { await look(page, distance, pitch, turn); await page.waitForTimeout(1500); if (job.fire) { await page.evaluate(() => window.__battle.game.fireSalvo()); await page.waitForTimeout(job.fire); } await snap(`${distance}m-${turn}`); }
     } else {
-      await page.goto(`${origin}/game-map/index.html?city=${job.city ?? 'seoul'}&view=3d${job.at ? '&at=' + job.at : ''}&debug&measure=1&seed=2&light=${job.light ?? 'day'}`, { waitUntil: 'domcontentloaded' });
+      await openExplore(page, origin, `city=${job.city ?? 'seoul'}&view=3d${job.at ? '&at=' + job.at : ''}&debug&measure=1&seed=2&light=${job.light ?? 'day'}`);
       await page.waitForFunction(() => document.querySelector('#scene')?.dataset.mode === '3d' && document.querySelector('#overlay')?.hidden !== false && window.__view && window.__look);
       const settle = async ms => { const end = Date.now() + ms; do await page.waitForTimeout(400); while (Date.now() < end && !await page.evaluate(() => { const v = window.__view(); return v.built === v.tiles && v.built > 0; })); await page.waitForTimeout(1500); };
       await settle(12_000); const home = await page.evaluate(() => window.__view().target);
