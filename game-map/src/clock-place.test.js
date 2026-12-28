@@ -139,3 +139,19 @@ test('말풍선은 옮긴 시계가 어디에 있어도 비키고, 옮기지 않
     assert.ok(clear({ x: seat.left, y: seat.top }, 300, 90, [panel]), `${left},${top}`);
   }
 });
+
+test('태블릿에서 옮긴 시계는 아래 상태 글이 네 줄로 자랄 높이까지 비킨다', t => {
+  const status = { left: 350, top: 320, right: 550, bottom: 362 }, before = globalThis.getComputedStyle;
+  t.after(() => { if (before) globalThis.getComputedStyle = before; else delete globalThis.getComputedStyle; });
+  const seatOf = (room, own) => {
+    const { mover, at } = screen(t, { saved: JSON.stringify(shareOf(420, 268, 48, 48, { left: 4, top: 4, right: 840, bottom: 386 })), blocks: [status] });
+    const found = document.querySelectorAll;
+    document.querySelectorAll = selector => found(selector).map(element => ({ ...element, matches: sought => own && sought === '.field-status' }));
+    globalThis.getComputedStyle = () => ({ getPropertyValue: name => name === '--battle-status-room' ? room : '' });
+    mover.settle();
+    return at();
+  };
+  const [, high] = seatOf(' 122px', true);
+  assert.ok(Math.abs(high - (362 - 122 - 4 - 48)) < 1e-6, `시계의 윗변이 ${high}px 이다`);
+  for (const [room, own] of [['', true], [' 122px', false]]) assert.ok(Math.abs(seatOf(room, own)[1] - 268) < 1e-6, '휴대폰과 데스크톱, 다른 요소는 지금 높이만 비운다');
+});
