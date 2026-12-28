@@ -6,6 +6,7 @@ import { argosAdvertiser } from '../ads/ground-art.js';
 import { nearestFormat } from '../ads/sheet.js';
 import { rise } from './projection.js';
 import { panel } from './ad-art.js';
+import { drawPropellers } from './ad-propellers.js';
 
 const order = ['transport', 'airship', 'duster'];
 // sky-models.bin의 근거리 모형과 pawnee.js의 외곽 치수. 모형 파일을 다시 받을 필요 없이 시험에서 대조한다.
@@ -48,7 +49,7 @@ function silhouette(ctx, kind, along) {
   }
 }
 
-function paint(ctx, view, pages, { kind, flight, art, point, tail }, tower) {
+function paint(ctx, view, pages, { kind, flight, art, point, tail }, tower, seconds) {
   const { metres, project } = view;
   flight.shown(point);
   if (!hasAdFlightRoom(flight, point, hulls[kind], tower, tail, bannerPanel)) return;
@@ -57,7 +58,14 @@ function paint(ctx, view, pages, { kind, flight, art, point, tail }, tower) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(angle);
+  // 농업기 모형의 원점은 동체 가운데보다 기수에 가깝다. 줄이 붙는 꼬리와 축을 같은 원점에 맞춘다.
+  const hull = hulls[kind], offset = (hull.nose - hull.tail) / (2 * metres);
+  if (offset) ctx.translate(offset, 0);
   silhouette(ctx, kind, body);
+  if (offset) ctx.translate(-offset, 0);
+  if (tail && x + body >= 0 && y + body >= 0 && x - body < view.canvas.width && y - body < view.canvas.height) {
+    drawPropellers(ctx, kind, flight, seconds, metres);
+  }
   ctx.restore();
   if (kind === 'airship') {
     const [w, h] = airshipPanel;
@@ -87,6 +95,7 @@ function paint(ctx, view, pages, { kind, flight, art, point, tail }, tower) {
 /** 북쪽이 위인 지도의 중심과 폭으로 횡단선을 잡는다. 높이·속도·선회와 줄의 처짐은 비행 모듈에서 온다. */
 export function adFlight(ground, roof = () => -Infinity) {
   const tower = (x, z) => Math.max(ground(x, z), roof(x, z));
+  const elapsed = { transport: 0, duster: 0 };
   const next = flightArt(), from = { fx: 0, fz: -1 }, point = new Float64Array(3);
   let turn = 0, trial = 0, current, last, look = 0, wait = 0;
   return (ctx, view, pages, now) => {
@@ -132,6 +141,7 @@ export function adFlight(ground, roof = () => -Infinity) {
       wait = now + 1500;
       return;
     }
-    paint(ctx, view, pages, current, tower);
+    if (current.tail) elapsed[kind] += dt;
+    paint(ctx, view, pages, current, tower, elapsed[kind]);
   };
 }

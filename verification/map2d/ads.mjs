@@ -1,5 +1,5 @@
 // 정본: [2D 지도 광고](../../SKY-ADS-CANON.md#2d-지도-광고)
-// LQ_CHEAT_BUILD=<웹 빌드> node verification/map2d/ads.mjs <저장 폴더> screen|poster|gwangju [0~15] [--touch]
+// LQ_CHEAT_BUILD=<웹 빌드> node verification/map2d/ads.mjs <저장 폴더> screen|poster|gwangju [0~15] [--touch] [--rotors]
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -11,7 +11,9 @@ import { launchBrowser } from '../browser.mjs';
 import { serveCheat } from '../cheat/serve.mjs';
 import { exploreReady, openPlace } from '../mode-entry.mjs';
 
-const [out, kind, number = '0'] = process.argv.slice(2).filter(arg => arg !== '--touch');
+const rotors = process.argv.includes('--rotors');
+const [out, kind, number = '0'] = process.argv.slice(2).filter(arg => !['--touch', '--rotors'].includes(arg));
+if (rotors) assert.equal(kind, 'gwangju');
 const variant = Number(number), touch = process.argv.includes('--touch'), wait = { timeout: 90000 };
 assert.ok(out && ['screen', 'poster', 'gwangju'].includes(kind) && Number.isInteger(variant) && variant >= 0 && variant < 16);
 const prefix = join(out, kind + '-' + variant + (touch ? '-touch' : ''));
@@ -40,6 +42,42 @@ async function place() {
 const target = await place(), { city, region, at, expected } = target;
 const { server, port } = await serveCheat(), errors = [];
 let browser, page, frame;
+const samples = [];
+
+// 같은 통과에서 동체 이동과 방향을 제외한 회전축 기준 좌표를 기록한다.
+function observeRotors() {
+  const canvas = document.querySelector('#scene .real-pixel'), ctx = canvas.getContext('2d');
+  const { beginPath, moveTo, lineTo, stroke } = ctx;
+  let from, lines;
+  const frames = window.propellerFrames = [];
+  ctx.beginPath = function(...args) {
+    lines = frames.length < 4 && this.strokeStyle === '#1b2833' ? [] : null;
+    return beginPath.apply(this, args);
+  };
+  ctx.moveTo = function(x, y) {
+    if (lines) from = [x, y];
+    return moveTo.call(this, x, y);
+  };
+  ctx.lineTo = function(x, y) {
+    if (lines && from) lines.push([from[0], from[1], x - from[0], y - from[1]]);
+    return lineTo.call(this, x, y);
+  };
+  ctx.stroke = function(...args) {
+    const result = stroke.apply(this, args);
+    if (lines?.length === 24 && this.strokeStyle === '#1b2833') {
+      const m = this.getTransform(), blades = lines;
+      const visible = (x, y) => {
+        const u = m.a * x + m.c * y + m.e, v = m.b * x + m.d * y + m.f;
+        return u >= 0 && u < canvas.width && v >= 0 && v < canvas.height;
+      };
+      if (blades.every(([x, y, dx, dy]) => visible(x, y) && visible(x + dx, y + dy))) queueMicrotask(() => {
+        if (canvas.dataset.drawn === 'yes') frames.push({ at: performance.now(), origin: [m.e, m.f], blades, png: canvas.toDataURL().split(',')[1] });
+      });
+    }
+    lines = null;
+    return result;
+  };
+}
 try {
   browser = await launchBrowser({ gpu: true, args: ['--use-angle=metal', '--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist'] });
   const viewport = touch ? { width: 844, height: 390 } : { width: 1200, height: 760 };
@@ -66,10 +104,23 @@ try {
   const press = control => touch ? control.tap(wait) : control.click(wait);
   await openPlace(page, 'http://127.0.0.1:' + port, new URLSearchParams({ city, region, view: '2d', at, light: 'day' }), { press });
   await exploreReady(page, '2d', wait);
+  if (rotors) await page.evaluate(observeRotors);
   for (let i = 0; i < 7; i++) await press(page.locator('#zoom-in'));
   await page.waitForFunction(() => document.querySelector('.real-pixel[data-drawn=yes]') && performance.now() - window.seenAd?.now < 250, null, wait);
   frame = await page.evaluate(() => window.seenAd);
   await page.screenshot({ path: prefix + '.png' });
+  if (rotors) {
+    await page.waitForFunction(() => window.propellerFrames.length >= 4, null, wait);
+    for (const { png, ...sample } of await page.evaluate(() => window.propellerFrames)) {
+      samples.push(sample);
+      await writeFile(prefix + '-rotors-' + samples.length + '.png', Buffer.from(png, 'base64'));
+    }
+    // 여섯 날의 차례만 달라져 같은 모습이 반복되는 경우도 잡는다.
+    for (let hub = 0; hub < 4; hub++) {
+      const ends = samples.map(({ blades }) => blades.slice(hub * 6, hub * 6 + 6).map(([, , x, y]) => x + y).sort((a, b) => a - b));
+      assert.ok(ends.some(row => row.some((v, i) => Math.abs(v - ends[0][i]) > .2)), '멈춘 축 ' + hub);
+    }
+  }
   assert.deepEqual(errors, []);
 } catch (error) {
   await page?.screenshot({ path: prefix + '-failed.png' }).catch(() => {});
@@ -78,7 +129,7 @@ try {
   await browser?.close();
   server.closeAllConnections();
   server.close();
-  const report = JSON.stringify({ target, frame, errors }, null, 2);
+  const report = JSON.stringify({ target, frame, errors, samples }, null, 2);
   await writeFile(prefix + '.json', report);
   console.log(report);
 }

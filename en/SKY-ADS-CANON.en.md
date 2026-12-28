@@ -303,6 +303,8 @@ On touch devices, a worker packs the array as ASTC 4×4 while the map loads. Des
 
 ## Ads on the 2D map
 
+[Tow plane propellers](../game-map/src/pixel-real/ad-propellers.js) share [hub positions and angles](../game-map/src/ads/propellers.js) with the 3D map. The transport has four six-bladed propellers. The crop duster has one two-bladed propeller on its nose. Rotation follows flight time. Project the tips using the aircraft’s heading, pitch and bank and the map’s height scale. Skip the blades when the diameter spans less than four map pixels or the aircraft is off screen.
+
 The [2D map](../game-map/src/pixel-real/ads.js) [assigns artwork](../game-map/src/ads/ground-art.js) in Seoul site file order before picking visible tiles. Rooftop screens, wall posters and shelter panels use the same artwork numbers as in 3D. The map uses each site’s centre and height. Floor panels follow their orientation. Upright artwork faces the reader. Tiny panels use the advertiser’s colour.
 
 In both cities the [aircraft](../game-map/src/pixel-real/ad-flight.js) fly in order, starting with the transport, followed by the airship and crop duster. The 3D flight calculations use the 2D view width and ground elevation. Airship panels and towed banners count their own ARGOS passes. Reduced motion hides aircraft. Routes and pins appear above the artwork, which receives no input. The 2D map contributes no 3D impressions.
