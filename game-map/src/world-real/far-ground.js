@@ -143,7 +143,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
   mesh.name = 'Far ground';
   // The river's mirror leaves out this layer.
   mesh.layers.set(detailLayer);
-  const edge = farGroundEdge(first, pitch, material);
+  const edge = farGroundEdge(first, pitch, material, lots, uniforms.farCellSize.value);
   edge.mesh.layers.set(detailLayer);
 
   // 창 그림을 함께 읽을 벽이 없는 지도(광주)는 네 배 작은 것을 굽는다. 상자는 가까이 오지 않는다.
@@ -176,7 +176,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       uniforms.farLift.value = camera.userData.mapAerial ? dusk * .45 * highAbove(camera.userData.mapHeight) : 0;
       group.visible = shown || ends > 0;
       mesh.visible = shown;
-      if (shown) edge.update(cells, corner, size);
+      if (shown) edge.update(cells, corner);
       edge.mesh.visible = shown && edge.mesh.geometry.drawRange.count > 0;
       for (const each of standing.meshes) each.visible = shown;
       const sx = first.x + Math.round((target.x - first.x) / pitch) * pitch;
@@ -184,7 +184,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       ridges.update(camera, target, sx, sz, { from: ends, seconds, battle });
       if (!group.visible) return;
       // 땅에서 볼 때는 눈에서 땅의 끝에 여유(`room`)를 더한 데까지만 보낸다. 그 너머는 안개에 덮이고 산줄기가 선다. 덩이가 300m라 여유를 다 두면 끝 밖의 땅이 딸려 온다. 위에서 볼 때는 격자의 끝까지 그린다.
-      spans.kind = camera.isPerspectiveCamera && !camera.userData.mapAerial ? 'ground' : undefined;
+      spans.kind = edge.spans.kind = camera.isPerspectiveCamera && !camera.userData.mapAerial ? 'ground' : undefined;
       uniforms.farAim.value.set(target.x, target.z);
       if (!shown) return;
       mesh.position.set(sx, 0, sz);
