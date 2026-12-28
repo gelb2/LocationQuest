@@ -147,5 +147,6 @@ for (const key of keys) {
   if (peakMiB > 870) throw new Error('메모리 상한 ' + key);
   if (models || out.counts.tiles % 10 === 0) global.gc?.();
 }
-console.log(JSON.stringify({ mode, list, models, peakMiB, ...out }));
+if (models && out.counts.parts !== (out.counts.partOverrides ?? 0) + (out.counts.partModels ?? 0)) out.miss('partAccounting', list, out.counts.parts);
+console.log(JSON.stringify({ mode, list, models, peakMiB, ...out, overrides: check.overrides }));
 if (Object.keys(out.errors).length) process.exitCode = 1;

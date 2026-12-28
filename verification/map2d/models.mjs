@@ -33,7 +33,7 @@ function shape(item, made) {
 }
 
 export function modelCheck(settings, out) {
-  const drawn = new Map();
+  const drawn = new Map(), overrides = [];
   async function parts(id, items) {
     const files = await partFiles(settings, id, items);
     for (const item of items) {
@@ -48,7 +48,7 @@ export function modelCheck(settings, out) {
   }
   async function compare(id, { data, grounds, expected }, grid, drawing) {
     const { structures: { buildings }, manifest } = data;
-    const replaced = new Set(recordedWorks(data)), special = new Set();
+    const replaced = new Set(recordedWorks(data)), special = new Set(), owners = new Map();
     for (const plan of [terminalPlan(buildings), hospitalPlan(buildings), gaTowerPlan(buildings), namsanTowerPlan(data, grid)]) {
       if (plan?.item) special.add(plan.item.id);
       if (plan?.relay) special.add(plan.relay.id);
@@ -56,12 +56,24 @@ export function modelCheck(settings, out) {
     if (manifest.namsanTower || jongnoInTile(manifest) || shotsIn(manifest).some(row => kinds.includes(row.kind))) {
       const recorded = grounds.recorded();
       const plans = seoulPlans(recorded, grounds.terrainAt);
-      for (const key of standsIn(plans, recorded.structures.buildings)) special.add(key);
+      // tile-world.js의 owned에 든 건물만 부품 모형에서 빠진다. 어떤 명소가 맡는지도 남긴다.
+      for (const plan of plans) for (const key of standsIn([plan], recorded.structures.buildings)) {
+        special.add(key);
+        if (!owners.has(key)) owners.set(key, []);
+        owners.get(key).push({ kind: plan.kind, name: plan.name, point: plan.point });
+      }
     }
     for (const key of special) replaced.add(key);
     out.count('landmarkReplacements', special.size);
     for (const item of buildings) if (item.roof === 'hanok') replaced.add(item.id);
-    const wanted = buildings.filter(b => partsHash(b.settings) && !special.has(b.id));
+    const wanted = buildings.filter(b => partsHash(b.settings) && !owners.has(b.id));
+    const seen = new Set(drawing.filter(b => b.solid).map(b => b.id));
+    for (const item of buildings) if (partsHash(item.settings) && owners.has(item.id)) {
+      const solid = seen.has(item.id), duplicate = drawn.has(item.id);
+      overrides.push({ tile: id, id: item.id, owners: owners.get(item.id), baseY: item.baseY, outline: item.ring.length, solid, duplicate });
+      out.count('partOverrides');
+      if (!solid || duplicate || !item.ring.length) out.miss('partOverride', id, item.id);
+    }
     if (wanted.length) {
       const tile = { id, controller: new AbortController(), lifetime: [], partModels: [], use: { model() {}, fallback(key) { out.miss('modelFallback', id, key); } } };
       try {
@@ -87,11 +99,10 @@ export function modelCheck(settings, out) {
     }
     for (const key of drawn.keys()) out.miss('extraPart', id, key);
     drawn.clear();
-    const seen = new Set(drawing.filter(b => b.solid).map(b => b.id));
     for (const b of expected) {
       if (replaced.has(b.id) !== seen.has(b.id)) out.miss(seen.has(b.id) ? 'extraModel' : 'missingModel', id, b.id);
       if (special.has(b.id) && !b.ring?.length) out.miss('landmarkBase', id, b.id);
     }
   }
-  return { parts, compare };
+  return { parts, compare, overrides };
 }
