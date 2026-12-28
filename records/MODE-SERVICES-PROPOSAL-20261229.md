@@ -31,6 +31,20 @@ Vite 입력에 통합판, 둘러보기판, 전투판을 둔다. 통합판의 첫
 - 첫 화면은 진입 함수와 공개 설정 계약을 읽는다. 각 모드는 공용 지도와 플랫폼의 공개 진입점만 읽는다. 공용 코드는 두 모드를 import하지 않고 모드 연결은 사용처에서 넘긴다. 탐색과 전투 사이의 직접 import, 서로의 저장 키 조회, 모드에서 DB·Next 서버·네이티브 내부 파일로 가는 import를 차단한다. 전투에서 가져오는 전차 코드와 공용 그래픽 코드는 실제 사용 경로에 따라 소속을 정한다.
 - import 검사에는 동적 import, 워커 스크립트, CSS와 에셋 경로를 넣는다. 배포 명세와 첫 진입 네트워크를 함께 확인한다. 둘러보기판의 전차·무기·오프닝·치트와 전투판의 관광 화면·개인 코스·AI 연결 청크가 한 건이라도 나오면 해당 판 배포를 중단한다. 공용 지도 파일은 같은 식별자와 내용 해시로 대조한다. [폴더·의존 검사 명령](../package.json) · [공개 빌드 치트 검사](../verification/cheat/cheat-free.mjs)
 
+### 파일을 옮기는 순서와 진입 계약
+
+먼저 통합판에서 새 진입점으로 기존 동작을 부른다. 경로의 `entries/`와 `platform/`은 신설 후보이며 현행 파일은 표의 왼쪽에 있다. 경로 이동과 기능 수정은 별도 PR로 나눈다.
+
+| 현행 파일과 함수 | 제안 파일과 옮길 책임 | 호출과 반환 |
+| --- | --- | --- |
+| [main.js](../game-map/src/main.js)의 `open()`, [boot.js](../game-map/src/boot.js)의 `mountBoot()`·`spareBoot()`·`coverLoading()`, [entry-pass.js](../game-map/src/shared/entry-pass.js)의 `admitEntry()`·`watchReturn()`·`allowReopen()` | `game-map/src/entries/home.js`가 첫 화면을 띄운다. `game-map/src/entries/combined.js`가 지금 Vite 진입을 대신해 두 모드를 연결한다. 통행증 저장과 방문 기록 처리는 기존 모듈에 둔다. | `mountHome({ platform, entries, pendingPlace })`가 도시와 사용자 선택을 받아 해당 모드의 `enter({ city, target, signal })`을 부른다. 선택받은 로컬 진입점은 실행 후 `leave`와 `dispose`를 반환한다. 다른 서비스가 맡은 선택은 고정된 공개 첫 화면 주소로 연결한다. |
+| [explorer.js](../game-map/src/mapped/explorer.js)의 `startMappedExplorer()` 중 지도 설정, [load-tiles.js](../game-map/src/mapped/load-tiles.js)의 `loadTileIndex()`·`loadTile()`, [tile-bundles.js](../game-map/src/mapped/tile-bundles.js)의 `tileBundles()` | `game-map/src/mapped/index.js`에서 도시·좌표·조각·카메라의 공용 진입을 내보낸다. 두 진입점이 직접 필요로 하는 부분부터 옮긴다. 전투·탐색 상태를 초기화하던 부분은 각 모드 진입점으로 넘긴다. | `openMap({ city, mapEdition, data, signal })`이 조각·좌표·카메라와 지도 해제 함수를 준다. `data.readTile`과 지도 목록은 공개 읽기 계약이다. 전투가 넘기는 파괴 상태는 그 전투가 소유한 장면에만 적용한다. |
+| [change-mode.js](../game-map/src/mapped/change-mode.js)의 `explore()`, [explorer.js](../game-map/src/mapped/explorer.js)의 `openFlat()`, [explore-chrome.js](../game-map/src/mapped/explore-chrome.js)의 `mountExploreChrome()`, [코스 진입](../game-map/src/explore/courses/index.js)의 `mountCourses()` | `game-map/src/entries/explore.js`가 둘러보기와 2D·3D 전환을 연다. 행사와 코스는 현행 탐색 기능에서 연결한다. `openEvents()`를 통합 `main.js`에서 탐색이 있는 배포물의 준비 단계로 옮긴다. | `enterExplore({ map, target, platform, signal })`가 탐색 UI와 공개 자료 조회를 설치한다. 개인 코스 링크는 소유권을 확인하는 LocationQuest 서버 경로를 쓴다. |
+| [change-mode.js](../game-map/src/mapped/change-mode.js)의 `deploy()`·`turn()`·`beginBattle()`·`endBattle()`, [작전 지도](../game-map/src/battle/operation.js)의 `openOperation()`, [오프닝](../game-map/src/battle/opening/index.js)의 `battleOpening()`, [전투 수명](../game-map/src/battle/on-map/session.js)의 `battleSession()` | `game-map/src/entries/battle.js`가 작전 선택과 전투 열기·닫기를 연결한다. 준비, 전투 중 상태, 복구 기록과 무장고는 현행 전투 모듈에 둔다. 취소 시 기존 `giveUp()` 경로를 쓴다. | `enterBattle({ map, city, platform, signal })`이 전투 준비와 작전 선택을 연다. 복구는 게임 어댑터의 `readCheckpoint(city)`만 읽는다. `leave()`가 파괴와 전투 입력을 거두면 첫 화면이 다시 두 단추를 활성화한다. |
+| [main.js](../game-map/src/main.js)의 가로 화면·오디오·재열기 연결, [Tauri WebView 저장](../tauri/web/records.js) | `game-map/src/platform/index.js`가 공용 계약을 내보낸다. 웹은 브라우저 어댑터, Tauri는 기존 WebView 어댑터, Android TWA는 해당 웹 어댑터를 공급한다. | `platform`은 `navigation`, `settings`, `data`, `telemetry`의 정해진 함수만 준다. 탐색 설정과 게임 진행은 별도 저장 객체를 쓴다. `telemetry.send`는 웹에서만 연결하고 Tauri에서는 승인 전 요청을 만들지 않는다. |
+
+통합판에서 `modeChanger()`의 공용 첫 화면·방문 기록과 모드별 시작·종료를 먼저 좁힌다. 탐색의 UI가 전투를 import하지 않아도 빌드된다는 것을 확인한 다음 파일을 옮긴다. `main.js`가 아직 `game-mode/src`에서 가져오는 가로 화면·음악은 실제 공용 사용 여부를 대조한다. 공용인 함수와 파일만 공용 진입으로 옮긴다. 독립 시안과 전투 전용 음원은 게임 진입점에서 유지한다. [현재 조립 코드](../game-map/src/main.js) · [모드 전환](../game-map/src/mapped/change-mode.js)
+
 ## 입장과 주소
 
 통합 웹의 첫 화면에는 도시와 `둘러보기`, `아르고스 투입`을 둔다. 한 단추를 누르면 같은 호스트에서 그 모드로 입장한다. 별도 호스트와 앱에서는 두 단추가 있는 같은 첫 화면을 쓰고, 해당 모드 단추는 그 자리에서 시작한다. 다른 모드 단추는 공개 HTTPS로 해당 서비스 또는 설치 앱의 **첫 화면**을 연다. 그 첫 화면에서 사용자가 모드 단추를 눌러야 입장한다. 링크 없이 한 번에 전환해야 하는 요구가 생기면 두 웹 배포물을 같은 출처의 경로에 유지하는 안을 택한다. [첫 화면과 도시](../design/UI-CANON.md#서비스-화면) · [통행증의 같은 출처 검사](../game-map/src/shared/entry-pass.js)
@@ -49,6 +63,18 @@ Vite 입력에 통합판, 둘러보기판, 전투판을 둔다. 통합판의 첫
 
 앱 링크는 공개 허용 경로의 `https` 주소로 발행한다. iOS는 서비스별 `applinks`와 `/.well-known/apple-app-site-association`, Android는 서비스별 호스트·경로와 배포 인증서 지문을 담은 `/.well-known/assetlinks.json`을 200으로 제공한다. 공유 루트는 웹이 열리게 하고 동일 링크를 두 앱에 매칭하지 않는다. 숨은 저장 경로와 OAuth 콜백은 앱 연결 범위에서 뺀다. 설치하지 않은 기기는 웹 첫 화면을 연다. 데스크톱의 앱 링크 등록은 별도 필요가 생길 때 하며, 초기에는 기본 브라우저로 연다. [Apple Associated Domains](https://developer.apple.com/documentation/xcode/supporting-associated-domains) · [Android App Links](https://developer.android.com/training/app-links/verify-applinks) · [Android 저장소 검사 명령](../ANDROID-DELIVERY-CANON.md#로컬-후보-빌드)
 
+공개 전 주소의 `locationquest.example`은 예시 도메인이다. 같은 출처 후보에서는 호스트를 바꾸지 않고 아래 경로만 추가해 기존 `sessionStorage` 통행증을 확인한다.
+
+| 기능 | 같은 출처의 후보 경로 | 두 호스트의 후보 주소 |
+| --- | --- | --- |
+| 두 단추가 있는 웹 첫 화면 | `https://locationquest.example/` | `https://locationquest.example/` |
+| 서울 자치구 둘러보기 공유 | `https://locationquest.example/explore/open?city=seoul&view=3d&region=jongno` | `https://locationquest.example/explore/open?city=seoul&view=3d&region=jongno` |
+| 서울 게임 소개·앱 링크 | `https://locationquest.example/play/open?city=seoul` | `https://argos.locationquest.example/play/open?city=seoul` |
+| 첫 화면에서 단추를 누른 같은 모드 주소 | `/explore/map`, `/play/map` | 대응 호스트의 동일 경로 |
+| 공개 행사·개인 계정·인증 | `/en/seoul/jongno`, `/account`, `/api/oauth` 아래의 기존 경로, `/mcp` | LocationQuest 루트 호스트와 호환 기간의 기존 운영 호스트 |
+
+`/explore/open`·`/play/open`은 입장 전에 여는 공개 주소다. 앱 연결 선언도 이 경로에만 건다. 지도 경로를 직접 열거나 새 탭에서 붙여 넣으면 대응 첫 화면으로 정리한다. 앱과 웹의 정규 주소는 공개 경로를 가리키고, 작전 좌표나 복구 상태가 든 지도 경로는 공유하지 않는다. 이전 지도 주소를 새 도메인으로 보내는 규칙은 이 공개 경로를 대상으로 한다.
+
 ## 서버·계정·데이터 경계
 
 첫 단계에서는 현재 Worker·Next.js·Neon을 유지하면서 배포물 앞에서 호스트와 경로를 분기한다. 주소 분리가 필요해지면 루트의 Worker는 기존 웹과 공용 백엔드를 맡고, 게임 호스트는 정적 배포와 그 서비스의 허용 요청만 맡긴다. 같은 출처 `/api`로 요청을 받아 백엔드 Worker의 서비스 바인딩으로 전달하는 안을 우선한다. 복수 Worker가 같은 DB나 큐를 직접 운용하는 경우는 서비스 부하나 장애 분리 요구가 생겼을 때 비교한다. Cloudflare 도메인은 사용자가 구매한 뒤 연결한다. [현재 Worker 설정](../wrangler.jsonc) · [Cloudflare Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) · [Service Bindings](https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/)
@@ -59,7 +85,9 @@ Vite 입력에 통합판, 둘러보기판, 전투판을 둔다. 통합판의 첫
 | 공용 계정과 운영 | 계정 식별자는 현재 데이터베이스 ID 하나다. MCP 연결·권한 철회·개인 코스·사용자 정보와 운영자 로그인은 LocationQuest 백엔드가 담당한다. 게임의 익명 실행에는 로그인이 필요 없다. 운영자 세션·역할은 사용자 세션과 분리하고 게임 호스트에서 `/admin`, 개인 API, MCP, 중단한 쓰기 경로는 열지 않는다. [인증](../src/shared/server/auth.ts) · [웹 세션](../src/shared/server/web-session/) · [MCP 권한 모델](../db/migrations/042_mcp_authorization.sql) · [개인 코스](../db/migrations/048_personal_courses.sql) |
 | 공용 DB | Neon PostgreSQL과 마이그레이션 원장 하나를 유지한다. 현재 데이터는 기존 테이블과 역할에 둔다. 각 도메인 서비스가 가진 DB 역할에 필요한 테이블·뷰·함수만 부여한다. 서버가 ID·역할·리소스 소유권을 확인한다. 미래에 게임 계정 진행을 동기화할 경우 먼저 게임 전용 테이블과 쓰기 역할을 더하고 계정 ID만 참조한다. 독립 DB는 실제 장애·조직 경계가 필요할 때 공용 ID와 이벤트 계약을 기준으로 검토한다. [DB 역할 마이그레이션](../db/migrations/017_runtime_db_roles.sql) · [서버 DB 연결](../src/shared/server/postgres.ts) · [마이그레이션 순서](../INFRASTRUCTURE-MIGRATION-CANON.md#운영-db-마이그레이션) |
 | 전투·저장 | 브라우저의 작전·방문·소지품·무장고와 복구 상태, Tauri의 로컬 진행 파일을 게임 소유로 둔다. 건물·다리 파괴, 남은 적과 잔해는 전투 세션에 귀속시키며 지도 원본·관광 캐시·계정 기록에는 쓰지 않는다. [전투의 복구](../game-map/src/battle/on-map/session.js) · [전투 저장](../game-map/src/battle/on-page/kept.js) · [Tauri 진행 파일](../tauri/src-tauri/src/progress.rs) |
-| 방문 지표 | 기존 `POST /api/visits` → Worker의 `visits` Durable Object와 SQLite → `/admin/visits` 흐름을 공용으로 쓴다. 같은 서비스의 같은 브라우저 식별자 안에서 중복을 제거한다. 모드별 고유 수와 합집합은 같은 기간·식별 범위 안에서 제공한다. 다른 출처의 브라우저 저장, 다른 브라우저, 웹·설치 앱을 같은 사람으로 합치지 않는다. 새 호스트까지 공용 수를 낼 때는 식별 범위가 갈라진 수로 표시한다. 입장·초기 이탈·활동·잔존과 그 이전은 통계 담당이 정의한다. Tauri는 정식 목적지와 수집 설정이 확정될 때까지 어댑터에서 발신을 막는다. [통계 수신](../src/shared/server/visits/intake.mjs) · [SQLite 저장](../src/shared/server/visits/store.mjs) · [운영 조회](../src/app/admin/) · [Tauri의 로컬 응답](../tauri/src-tauri/src/web.rs) |
+| 방문 지표 | 기존 `POST /api/visits` → Worker의 `visits` Durable Object와 SQLite → `/admin/visits` 흐름을 공용으로 쓴다. 같은 서비스의 같은 브라우저 식별자 안에서 중복을 제거한다. 모드별 고유 수와 합집합은 같은 기간·식별 범위 안에서 제공한다. 다른 출처의 브라우저 저장, 다른 브라우저, 웹·설치 앱을 같은 사람으로 합치지 않는다. 입장·초기 이탈·활동·잔존과 그 이전은 통계 담당이 정의한다. Tauri는 정식 목적지와 수집 설정이 확정될 때까지 어댑터에서 발신을 막는다. [통계 수신](../src/shared/server/visits/intake.mjs) · [SQLite 저장](../src/shared/server/visits/store.mjs) · [운영 조회](../src/app/admin/) · [Tauri의 로컬 응답](../tauri/src-tauri/src/web.rs) |
+
+두 호스트와 앱의 일일 순 브라우저 수를 합하면 같은 브라우저가 서비스마다 한 번씩 집계되어 수가 부풀 수 있다. 예를 들어 같은 출처에서 둘러보기 100, 게임 60, 양쪽 방문 40이면 일일 합집합은 120이다. 출처나 앱이 갈라져 40을 식별할 수 없는 상태에서 160을 보여 준다면 `서비스별 순 브라우저 수의 합`으로 표시한다. 같은 Chrome 저장 공간을 쓰는 웹과 Android TWA는 수집기와 식별자가 같을 때만 같은 범위에서 센다. 서비스 간 중복을 줄이려고 계정·기기 정보로 사람을 추적하는 기능은 이 제안에 포함하지 않는다. [현재 브라우저 식별자](../game-map/src/visits.js) · [방문 통계 계약](../OPERATOR-SECURITY-CANON.md#방문-통계)
 
 브라우저 세션은 발급 호스트의 `Secure`, `HttpOnly`, `SameSite=Lax` 쿠키에 둔다. 새 호스트는 도메인 전체에 쿠키를 뿌리지 않고 쓰기 요청의 정확한 Origin과 역할을 검사한다. 게임 앞단은 동일 출처 요청을 받고 내부 연결에는 권한 확인에 필요한 값만 전달한다. 클라이언트가 넣은 전달 헤더나 API 경로를 그대로 신뢰하지 않는다. 웹·게임에서 공용 계정이 필요해지면 공용 인증 호스트의 표준 OAuth 흐름에 호스트별 콜백과 PKCE를 등록하고 발급 호스트에서 세션을 만든다. 로그인·운영 쿠키와 비공개 파일·API는 공유 캐시의 대상에서 뺀다. [현행 세션 발급](../src/shared/server/web-session/store.ts) · [요청 검증](../src/shared/server/auth.ts) · [MDN 쿠키](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Set-Cookie) · [OAuth 보안 권고](https://www.rfc-editor.org/rfc/rfc9700)
 
@@ -86,6 +114,30 @@ Tauri 번들은 서비스별 HTML·초기 지도·허용 자료만 묶고 오프
 
 현행은 [앱 이름](../scripts/app-name.mjs), [플랫폼 구조](../AGENTS.md#플랫폼-폴더), [iOS 패키징](../ios/README.md), [Tauri 사이트 패키징](../tauri/scripts/site.mjs), [Android Gradle](../android/app/build.gradle)에서 확인한다. 웹은 지금처럼 Git 릴리스 태그와 커밋·지도 판본을 배포 기록에 묶는다. 각 앱의 표시 버전과 iOS 빌드 번호·Android `versionCode`는 앱별로 관리하고 다음 제출 때 증가시킨다. 현행 [Tauri 버전 계산](../tauri/scripts/version.mjs)은 같은 웹 태그를 쓰므로, 둘로 나눌 때 앱 빌드 명세에 제품·플랫폼·표시 버전·빌드 번호·소스 커밋·지도 판본·지원 API 버전을 기록한다. 서버는 지원하는 가장 오래된 설치판과 새 판을 함께 시험한다. [Apple 앱 정보](https://developer.apple.com/help/app-store-connect/reference/app-information/app-information/) · [iOS 빌드 번호](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion) · [Android 버전](https://developer.android.com/studio/publish/versioning)
 
+### 배포물에 포함할 파일
+
+아래 산출물 경로는 빌드 타입을 분리하기 위한 제안이다. 현행 `tauri/scripts/site.mjs`는 같은 지도 빌드와 시안을 함께 묶고, `game-map/vite.config.js`는 공개 폴더를 출력에 복사한다. 진입점을 나눈 다음 공개 폴더와 빌드 명세에서 모드에 배정한 파일만 복사하도록 바꾼다. 파일을 사후 삭제하는 대신 Vite 청크·워커·지도 자료의 허용 목록을 빌드 입력에 쓴다.
+
+| 배포물 후보 | 포함 | 제외 |
+| --- | --- | --- |
+| `out/combined-web/` | 호환 기간에 쓰는 기존 HTML, 두 진입점, 공용 지도, 기존 주소가 쓰는 해시 파일 | 치트, 측정·편집 원본, 시크릿과 비공개 자료 |
+| `out/explore-web/` | 첫 화면·둘러보기, 2D와 3D 지도, 공개 행사·관광코스·라이선스. 계정과 개인 코스는 기존 Next.js 경로로 연결 | 전투 오프닝·무기·적·음원·잔해, 워커의 서버 시크릿 |
+| `out/battle-web/` | 첫 화면·작전 지도·전투 3D, 전투 오프닝과 전용 음원, 공용 지도 중 쓰는 자료 | 관광 2D·행사 HTML·개인 코스·계정·운영 도구, 독립 `/game-mode` 시안의 HTML |
+| `out/explore-app/`, `out/battle-app/` | 서비스별 웹 파일과 앱의 고정 판본 지도, 라이선스, 아이콘, 허용된 로컬 응답. Tauri 패키저는 앱 ID·제품·지도 판본이 일치하는 폴더를 iOS와 데스크톱 서명 단계에 넘긴다. Android는 각 웹 호스트를 연 APK·AAB와 해당 서명 연결 파일을 낸다. | 서버 전용 Next.js 파일, 다른 모드의 전용 자료, 운영자·치트·시험 API. 현행처럼 Android TWA APK에 지도 타일을 묶지 않는다. |
+
+배포마다 첫 화면 HTML, 청크·워커 실제 요청, 자료 판본 목록, 설치 크기와 해시 명세를 기록한다. 출력 위치와 `--built`의 재사용 키에 제품·플랫폼·지도 판본·체크아웃을 넣어 다른 앱의 빌드를 발견하면 중단한다. 치트와 정식 판의 파일 목록과 ID는 지금처럼 분리한다. [현재 Vite 꾸리기](../game-map/vite.config.js) · [Tauri 산출물 재사용 조건](../tauri/scripts/site.mjs) · [Android 후보](../ANDROID-DELIVERY-CANON.md#로컬-후보-빌드)
+
+### 설치 상태별 링크와 저장
+
+| 상태 | 여는 화면과 저장 결과 |
+| --- | --- |
+| 같은 ID를 업데이트 | 게임 앱은 기존 진행 폴더를 한 번 읽어 지원하는 스키마로 연다. 업데이트 중 중단되면 구판 저장을 유지하고 다음 시작에서 다시 시도한다. 앱 링크는 같은 첫 화면으로 열며, 업그레이드로 게임이 자동 시작하지 않는다. |
+| 새 탐색 앱 첫 설치·두 앱 동시 설치 | 탐색 앱은 새 저장 공간에서 시작한다. 계정 기능을 제공하는 웹에서 같은 계정을 쓰면 개인 코스가 열린다. 두 앱 모두 설치되어도 `/explore/open`과 `/play/open`을 각각 한 앱만 처리한다. 설치하지 않은 쪽은 브라우저 첫 화면으로 간다. |
+| 제거 후 재설치 | OS가 이전 파일을 내려준 경우만 스키마와 제품을 대조해 읽는다. 로컬 파일이 없으면 새 상태로 열고 앞서 내보낸 파일이 있으면 해당 제품에서 가져온다. 서버 개인 코스는 계정 소유권 확인 뒤 보인다. 미완료 쓰기나 전투 입장 통행증은 재설치에 이어지지 않는다. |
+| 오프라인에 링크를 받음 | OS가 링크를 설치 앱으로 열면 묶음에 있는 첫 화면을 보여 준다. 목적지가 저장돼 있으면 첫 단추 뒤에 열고, 없는 자료는 접속 뒤 다시 받을 수 있게 목적지만 보관한다. Android TWA와 웹은 캐시에 있는 첫 화면·목적지만 같은 방식으로 연다. 첫 화면 자체가 캐시에 없으면 브라우저의 연결 오류가 나온다. 네트워크가 돌아와도 자동 투입하지 않는다. |
+
+현행 설치판의 로컬 주소와 게임 진행 키는 [Tauri 진행 처리](../tauri/src-tauri/src/progress.rs), [앱용 요청](../tauri/src-tauri/src/web.rs)에서 확인한다. [Apple 연결 시험](https://developer.apple.com/documentation/technotes/tn3155-debugging-universal-links) · [Android 연결 시험](https://developer.android.com/training/app-links/verify-applinks)
+
 ## 이관·검증·복귀 순서
 
 | 단계 | 후보를 내기 전에 확인할 결과 | 중단하거나 되돌릴 방법 |
@@ -94,6 +146,18 @@ Tauri 번들은 서비스별 HTML·초기 지도·허용 자료만 묶고 오프
 | 2. 같은 주소에서 후보 실행 | 서울·광주에서 직접 주소, 공유·뒤로·앞으로, 첫 단추, 나가기, 취소, 무장고, 새 작전과 이어서, 강제 종료 후 복구를 돈다. 같은 좌표의 보존·파괴, 같은 판본의 2D·3D, 오프라인·구판 갱신을 본다. | 자동 입장이나 타 모드 파괴·저장 노출을 한 번이라도 재현하면 후보를 중단한다. 통합판 파일과 헤더로 복귀한다. |
 | 3. 새 호스트와 설치판을 별도 후보로 연결 | 기존·신규 호스트의 GET·HEAD·POST 계약, 정상·만료 세션과 Origin, 캐시 격리, 표준 앱 링크, 설치·업그레이드·웹 대체, 저장 복사와 재가져오기, 지표 식별 범위를 대조한다. 두 앱 설치·각 앱만 설치·미설치 상태를 실제 기기에서 시험한다. | 403·404 계약 이탈, 자산 누락, 앱 링크 충돌, 기록 손실·중복 쓰기, 지원 구판 장애가 발생하면 해당 호스트 또는 스토어 후보를 중단한다. 기존 운영 호스트와 앱 엔드포인트를 유지한다. |
 | 4. 웹 주소 공개와 스토어 출시 | 후보를 먼저 올린 뒤 지도 판본·경로·API·복귀를 확인한다. 새 주소는 302부터 적용하고 기존 브라우저 저장 내보내기와 외부 MCP 연결을 계속 제공한다. 새 앱을 내려받은 경우에도 구판 호환 서버 계약을 제공한다. | 공개 주소·캐시 키를 기존 배포로 되돌리고 해당 Worker를 앞 버전으로 복귀한다. 스토어 배포를 멈추며 이미 설치된 판은 서버에서 지원하고 새 빌드 번호의 수정판으로 교체한다. |
+
+### 구현 PR과 합격 조건
+
+각 PR은 앞선 PR을 develop에 반영한 뒤 그 동작을 기준으로 만든다. 주소 전환과 스토어 공개는 구현 PR에서 분리한다.
+
+| 순서 | 작업 파일과 범위 | 합격 조건 |
+| --- | --- | --- |
+| 1. 첫 화면과 두 모드 연결 | `main.js`, `boot.js`, `mapped/change-mode.js`, `shared/entry-pass.js`를 새 `entries/` 진입점에 연결한다. 통합판의 URL과 기존 빌드 명령은 유지한다. | 두 도시와 두 모드의 시작·종료·뒤로·앞으로 결과가 이전과 같다. 전투 중 오프닝·취소·이어하기와 일반 모드 복귀 검사가 통과한다. |
+| 2. 공용 입구와 모드 배포물 | `mapped/index.js`와 플랫폼 계약을 만들고 Vite의 앱별 출력·청크·자산 명세를 낸다. | 각 산출물의 금지 import와 제외 자산이 0건이다. 같은 공용 지도 파일의 해시가 일치하며 기존 지도·치트 방어 검사와 첫 진입 성능 기준을 통과한다. |
+| 3. 같은 출처의 공개 경로와 저장 이관 | `cloudflare/worker.mjs`, `src/shared/server/map-entry.mjs`, 사이트맵, 입장·공유와 게임 저장 가져오기를 연결한다. | 두 새 주소와 옛 주소에서 직접 입장 0건이다. 승인된 장소는 단추 뒤에 열리고 개인 코스는 소유자만 본다. 파일을 두 번 가져와도 결과가 같으며 통합판으로 되돌려 저장과 링크를 다시 연다. |
+| 4. 앱별 패키징 | `scripts/app-name.mjs`, `tauri/scripts/site.mjs`, iOS·데스크톱 패키징과 Android Gradle에 제품 값을 넘긴다. | 모드별 산출물과 ID를 대조한다. 두 앱 설치, 같은 ID 업데이트, 제거 후 재설치, 오프라인과 구판 서버 지원을 대표 기기에서 통과한다. 앱 링크는 해당 제품에만 연결된다. |
+| 5. 새 호스트와 서버 정책 | Cloudflare 후보에 호스트별 경로, 공개·비공개 API 허용과 캐시, 앱 연결 파일을 적용한다. 지표는 통계 전담의 식별 범위를 따른다. | 기존과 신규의 GET·HEAD·POST, 응답 헤더·캐시·OAuth·MCP, 식별 범위와 복귀를 시험한다. 공개 호스트나 스토어로 전환하려면 이 판의 구버전 호환 결과가 필요하다. |
 
 현재 검증 명령을 후보에 사용한다. 이 문서 단계의 검사는 문서·링크·문장으로 한정한다.
 
