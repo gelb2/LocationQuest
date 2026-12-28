@@ -30,7 +30,7 @@ const T = await import('three'), { cardRenderer } = await import('./cards.fixtur
 const slims = JSON.parse(readFileSync(new URL('../../game-mode/src/enemies/slim.json', import.meta.url)));
 const picture = () => ({ width: 1, height: 1, close() {} });
 /** 작업자가 보내는 것과 같은 꼴의 모형. */
-function modelOf(spec) {
+function modelOf(spec, slims) {
   const yard = raise(spec.kind, spec, 0), sheet = layout(yard.parts, 256);
   const pack = ({ attributes, index }) => ({ attributes: Object.entries(attributes).map(([name, { array, itemSize }]) => [name, array, itemSize]), index: index?.array });
   const tiers = [0, 1, 2].map(tier => {
@@ -41,9 +41,9 @@ function modelOf(spec) {
   });
   return { art: { color: picture(), normal: picture(), surface: picture() }, tiers };
 }
-/** `list` 는 만들 기종의 [{ kind, spec }]. 기본은 모든 기종이다. `pass` 는 로딩에서 그려 보는 자리, `cards` 는 그림판까지 찍을지다. */
-export async function stockAll({ list = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec }))), pass = { draw: async () => {}, material: () => new T.MeshDepthMaterial() }, cards = false } = {}) {
-  const models = { first: [list, []], sizes: [256, 64], lanes: 1, wave: 6, ahead() {}, dispose() {}, model: async spec => accept => accept(modelOf(spec)) };
+/** `list` 는 만들 기종의 [{ kind, spec }]. 기본은 모든 기종이다. `pass` 는 로딩에서 그려 보는 자리, `cards` 는 그림판까지 찍을지, `whole` 은 줄이지 않은 모형을 쓸지다. */
+export async function stockAll({ list = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec }))), pass = { draw: async () => {}, material: () => new T.MeshDepthMaterial() }, cards = false, whole = false } = {}) {
+  const models = { first: [list, []], sizes: [256, 64], lanes: 1, wave: 6, ahead() {}, dispose() {}, model: async spec => accept => accept(modelOf(spec, whole ? {} : slims)) };
   const made = units.stockUnits(cardRenderer({ reads: cards }), models, async step => step());
   await made.initial(pass, pass, pass);
   if (cards) await made.cards.settled();
