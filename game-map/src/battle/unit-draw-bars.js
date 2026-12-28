@@ -13,7 +13,7 @@ export function healthBars(most, anchor, own) {
     each.addUpdateRange(0, 0);
     each.clearUpdateRanges = () => {};
   }
-  const { min, max } = box;
+  const { min, max } = box, ball = new Float64Array(4);
   mesh.boundingSphere = new T.Sphere();
   mesh.count = 0;
   own(mesh);
@@ -21,11 +21,13 @@ export function healthBars(most, anchor, own) {
   return {
     mesh,
     begin() { mesh.count = 0; box.makeEmpty(); },
-    /** `ball` 은 막대가 드는 공 [x, y, z, 반지름]이다. */
-    put({ matrixWorld, geometry, material, visible }, ball) {
+    /** 바탕과 눈금을 저마다의 공으로 `sight`(unit-draw-sight.js)에 물어 화면에 드는 판만 적는다. */
+    put({ matrixWorld, geometry, material, visible }, sight) {
       if (!visible) return;
-      const x = ball[0], y = ball[1], z = ball[2], wide = ball[3];
-      const m = matrixWorld.elements, { array } = mesh.instanceMatrix, at = mesh.count * 16, { width, height } = geometry.parameters, { r, g, b } = material.color, hue = mesh.instanceColor.array, to = mesh.count * 3;
+      const m = matrixWorld.elements, { width, height } = geometry.parameters, x = ball[0] = m[12], y = ball[1] = m[13], z = ball[2] = m[14];
+      const wide = ball[3] = Math.hypot(width * Math.hypot(m[0], m[1], m[2]), height * Math.hypot(m[4], m[5], m[6])) / 2;
+      if (!sight.holds(ball, 0)) return;
+      const { array } = mesh.instanceMatrix, at = mesh.count * 16, { r, g, b } = material.color, hue = mesh.instanceColor.array, to = mesh.count * 3;
       for (let i = 0; i < 4; i++) { array[at + i] = m[i] * width; array[at + 4 + i] = m[4 + i] * height; array[at + 8 + i] = m[8 + i]; }
       array[at + 12] = m[12] - anchor.x; array[at + 13] = m[13] - anchor.y; array[at + 14] = m[14] - anchor.z; array[at + 15] = 1;
       hue[to] = r; hue[to + 1] = g; hue[to + 2] = b;

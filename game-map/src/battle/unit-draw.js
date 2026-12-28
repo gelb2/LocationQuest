@@ -128,7 +128,7 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
     if (!barred && !body && !unitInSight(unit, eye, over) || covered(unit, camera, barred)) return;
     root.unseen = false;
     copy.hidden = !body;
-    if (barred) for (let k = 0; k < hpGroup.children.length; k++) bars.put(hpGroup.children[k], unit.place.bar);
+    if (barred) for (let k = 0; k < hpGroup.children.length; k++) bars.put(hpGroup.children[k], eye);
   }
   /** 고른 기체를 지금 단계의 목록에 넣는다. 모형이 없는 단계(그림판)는 그림판을 그리는 쪽이 `copy.level` 과 `copy.hidden` 을 읽는다. */
   function list(unit, kind) {
