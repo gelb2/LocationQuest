@@ -279,7 +279,7 @@ async function session(kind, seed, each, course) {
     위치: [mapped, async () => {
       const said = click('#locate'), spot = tab.spots.at(-1); if (!spot) { await run(1); return said + ' 못 켬'; }
       const near = (dx, dz) => { const [lat, lon] = seoul.split(',').map(Number), gwangju = tab.window.location.search.includes('gy'); return { coords: { latitude: (gwangju ? 37.41 : lat) + dz / 111000, longitude: (gwangju ? 127.256 : lon) + dx / 88000 } }; };
-      if (chance(.2)) { spot.bad(); await run(1); return '거절'; } if (chance(.2)) { spot.good({ coords: { latitude: 35, longitude: 129 } }); await run(1); return '밖'; }
+      if (chance(.2)) { spot.bad({ code: 1 }); await run(1); return '거절'; } if (chance(.2)) { spot.good({ coords: { latitude: 35, longitude: 129 } }); await run(1); return '밖'; }
       spot.good(near(0, 0)); await run(12); spot.good(near(3, 0)); await run(4); spot.good(near(40, 30)); await run(12); return said;
     }],
     뒤로: [() => tab.at > 0, back(-1)], 앞으로: [() => tab.at < tab.entries.length - 1, back(1)], '빠른 뒤로': [() => tab.at > 0, async () => { await tab.go(-1); await run(1); if (!tab.leaving) await tab.go(1); await run(60); }],
