@@ -1,6 +1,5 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import test from 'node:test';
-import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Texture, Vector3, WebGLRenderTarget } from 'three';
 import { sunLight } from './lighting.js';
@@ -10,6 +9,7 @@ import { makeTrees } from './world-real/vegetation.js';
 import { twin } from './battle/merge.js';
 import { modelDelivery, modelQueue, whileLoading, workerLanes } from './battle/loading.js';
 import { checkedPreparation, landingTiles, preparationQueue, waitForUploads } from './world-real/flyover.js';
+import { firstPicture } from './world-real/map/first-picture.js';
 import { makeFilm } from './world-real/film.js';
 
 test('도시 경계 밖은 기다리지 않고 건물이 없는 하천·공원을 첫 전투에 포함한다', () => {
@@ -200,22 +200,35 @@ test('비행이 그리지 않는 적 표시를 전투 준비에서 화면에 한
   assert.equal(target, film.picture);
 });
 
-test('비행 없이 바로 연 지도도 젖은 길의 반사 셰이더를 첫 로딩에서 준비한다', () => {
+test('비행 없이 바로 연 지도도 젖은 길의 반사 셰이더를 첫 로딩에서 준비한다', async () => {
   let target = null;
   const draws = [], renderer = {
-    extensions: { has: () => true }, getDrawingBufferSize: size => size.set(1440, 900),
+    debug: {}, extensions: { has: () => true }, getDrawingBufferSize: size => size.set(1440, 900),
     getRenderTarget: () => target, setRenderTarget(next) { target = next; }, render: mesh => draws.push([target, mesh.material]),
   };
   const film = makeFilm(renderer, { sun: { shadow: { map: {} } } });
   film.resize(false);
   target = film.picture;
-  film.prepareMirror();
+  const steps = [];
+  let active = false;
+  const check = step => { assert.ok(active); steps.push(step); };
+  await firstPicture(renderer, {
+    compile() { check('compile'); },
+    beforePicture() { check('before'); },
+    film: {
+      picture: film.picture,
+      render() { check('render'); },
+      prepareMirror() { check('mirror'); film.prepareMirror(); },
+    },
+  }, new PerspectiveCamera(), null, work => {
+    active = true;
+    try { return work(); } finally { active = false; }
+  });
+  assert.deepEqual(steps, ['compile', 'before', 'render', 'mirror']);
   assert.equal(draws.length, 1);
   assert.match(draws[0][1].fragmentShader, /ground\.a > \.97/);
   assert.ok(draws[0][0] && draws[0][0] !== film.picture);
   assert.equal(target, film.picture);
-  const map = readFileSync(new URL('./world-real/map/first-picture.js', import.meta.url), 'utf8');
-  assert.match(map, /^    world\.film\.prepareMirror\(\);/m);
 });
 
 test('착지와 돌아가기에서 탐색·전투 버퍼를 재사용하고 크기가 바뀔 때만 다시 준비한다', () => {
