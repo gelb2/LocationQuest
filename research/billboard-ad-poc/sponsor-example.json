@@ -12,7 +12,7 @@
   {
     "id": "seoul-wall-example",
     "city": "seoul",
-    "slot": "digital-screen",
+    "slot": "-19_0/wall-screen/0",
     "modes": ["explore"],
     "approval": "approved",
     "starts": "2027-01-02",
@@ -22,7 +22,7 @@
   {
     "id": "seoul-roof-example",
     "city": "seoul",
-    "slot": "printed-board",
+    "slot": "-10_6/roof-board/1",
     "modes": ["battle"],
     "approval": "approved",
     "starts": "2027-01-03",

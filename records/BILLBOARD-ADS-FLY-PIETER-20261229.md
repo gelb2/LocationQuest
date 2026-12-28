@@ -38,6 +38,24 @@ Fly Pieter는 무료 비행 게임에 후원사 광고를 넣고, 게임 첫 화
 
 미리보기는 현재 자리 파일에서 자리를 찾고, 실제 규격과 데모 배정을 계산한다. 지도 좌표의 순번으로 만든 지상 ID는 타일을 다시 구울 때 바뀔 수 있다. 공개 전에는 위치와 원천을 확인할 식별자를 고정하고, 해당 자리가 빠진 새 판을 발행 전에 잡는다.
 
+### 서울 지상 자리 전수
+
+기준 커밋 `8a19b9c3e`의 [서울 지상 파일](../game-map/public/ads/seoul-ground-sites.json)에 광고 면 28,635개와 광고 자리 28,599개가 있다. 모서리를 감싼 화면은 같은 원천 번호를 공유하는 분할 면 46개를 광고 자리 10개로 센다. 앞뒤 면은 같은 몸체에 붙더라도 별도 소재를 배정하므로 각각 센다. 아래 수는 면 기준이다. 자리 수와 선택 가능한 예시는 `--inventory` 출력에 있다.
+
+| 매체 | 규격별 면 수 |
+| --- | --- |
+| 외벽 전광판 `wall-screen` | screen 2,825 · shelter 59 · side 22 · banner 19 · board 13 · column 9 · pole 7 |
+| 돌출 전광판 `blade-screen`·`blade-screen-face` | pole 앞 1,649 · 뒤 1,649 |
+| 미디어폴 `media-pole`·`media-pole-face` | pole 앞 18 · 뒤 18 |
+| 기둥 전광판 `pole-screen`·`pole-screen-face` | screen 앞 7 · 뒤 7 · board 앞 6 · 뒤 6 |
+| 옥상 전광판 `roof-screen` | screen 121 |
+| 인쇄 옥상판 `roof-board` | screen 157 · board 122 · shelter 36 · side 34 · banner 31 · column 5 · pole 1 |
+| 기둥 광고판 `pole-board`·`pole-board-face` | board 앞 30 · 뒤 30 |
+| 정류장 `shelter` · 광고탑 `column` | 정류장 shelter 18,676 · 광고탑 column 2 · shelter 2 |
+| 벽 천·광장 천·옥상 바닥·애드벌룬 | wall-cloth column 1,428 · plaza-cloth board 141 · roof-floor board 1,365 · balloon column 140 |
+
+기본 시연의 지상 두 면은 설치와 기간을 설명할 견본이다. `--site`에서는 감싼 조각을 빼고 전광판의 screen·pole과 인쇄판의 board 규격을 가진 다른 서울 ID도 고를 수 있다. 전체 행은 재고 계약이나 실제 가시 면 수로 쓰지 않는다.
+
 ## 계약과 갱신
 
 직접 계약은 가상 자리 1개와 승인된 기간을 한 단위로 본다. 운영자와 광고주가 볼 수량 후보는 계약한 자리·일수와 검증된 가시 노출이다. [IAB·MRC 측정 지침](https://www.iab.com/wp-content/uploads/2022/08/In-Game-Advertising-Measurment-Guidelines_08.31.2022.pdf)은 소재가 보이는 면적·가림·각도·시간과 무효 트래픽을 다룬다. 화면에서 확인한 시야 수치는 계약 일수와 별도로 표기한다. [앞선 광고망 PoC](BILLBOARD-ADS-INTEGRATION-20261212.md)의 공급사 쪽 유효 노출과 지급 단위는 공급사 리포트로 대조한다. 두 방식의 예상 매출·갱신·지급을 이 시험에서 계산하지 않는다.

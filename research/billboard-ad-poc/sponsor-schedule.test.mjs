@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { inventory } from './sponsor-inventory.mjs';
+import { inventory, selectGround, summarizeGround } from './sponsor-inventory.mjs';
 import { preview } from './sponsor-schedule.mjs';
 
 const file = new URL('./sponsor-example.json', import.meta.url);
@@ -17,6 +17,19 @@ test('서울의 자리 파일에서 전광판과 인쇄판을 찾고 두 도시�
     ['-10_6/roof-board/1', 'supported', 'board', [16, 8]],
   ]);
   assert.deepEqual(stock.get('gwangju').map(slot => slot.status), ['supported', 'unsupported', 'unsupported']);
+});
+
+test('서울 자리 전수의 감싼 판을 원천 하나로 세고 다른 유효 자리를 지정한다', () => {
+  const totals = summarizeGround();
+  assert.equal(totals.faces - totals.ads, 36);
+  assert.equal(totals.groups.reduce((sum, group) => sum + group.wrappedFaces, 0), 46);
+  assert.ok(totals.groups.some(group => group.kind === 'shelter' && group.format === 'shelter'));
+  const site = selectGround('-19_0/wall-screen/1');
+  assert.equal(site.format, 'screen');
+  const request = { ...list[1], slot: site.ref };
+  const rows = preview([request], '2027-01-03', city => city === 'seoul' ? [site] : []);
+  assert.deepEqual(rows.map(row => row.result), ['sponsor', 'demo']);
+  assert.throws(() => selectGround('-19_0/not-a-site/0'), /--inventory/);
 });
 
 test('후보 기간과 모드를 구분하고 미지원 자리는 계약 소재를 고르지 않는다', () => {

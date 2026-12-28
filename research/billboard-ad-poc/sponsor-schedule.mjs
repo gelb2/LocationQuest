@@ -1,7 +1,7 @@
 // 정본: [기간제 직접 광고 시험](../../SKY-ADS-CANON.md#기간제-직접-광고-시험)
 import { cities, inventory, modes, sizes } from './sponsor-inventory.mjs';
 
-const placements = ['plane-banner', 'digital-screen', 'printed-board'];
+const groundKey = /^-?\d+_-?\d+\/[a-z-]+\/\d+$/u;
 const approvals = ['pending', 'approved', 'revoked'];
 const identifier = /^[a-z0-9][a-z0-9-]{0,63}$/u;
 const dayMs = 86_400_000;
@@ -21,7 +21,7 @@ function readCampaigns(list) {
   return list.map(item => {
     const { id, city, slot, modes: included, approval, starts, ends, creative } = item ?? {};
     if (typeof id !== 'string' || !identifier.test(id) || seen.has(id) || !cities.includes(city) ||
-        !placements.includes(slot) || !Array.isArray(included) || !included.length ||
+        (slot !== 'plane-banner' && (typeof slot !== 'string' || !groundKey.test(slot))) || !Array.isArray(included) || !included.length ||
         !included.every(mode => modes.includes(mode)) || new Set(included).size !== included.length ||
         !approvals.includes(approval) || typeof creative?.id !== 'string' || !identifier.test(creative.id) ||
         !Object.hasOwn(sizes, creative.format) || !Number.isSafeInteger(creative.width) || !Number.isSafeInteger(creative.height)) {
@@ -37,7 +37,7 @@ function readCampaigns(list) {
 export function preview(list, date, placementsFor = inventory) {
   const on = day(date), campaigns = readCampaigns(list);
   return cities.flatMap(city => placementsFor(city).flatMap(slot => modes.map(mode => {
-    const matches = campaigns.filter(c => c.city === city && c.slot === slot.name && c.included.includes(mode));
+    const matches = campaigns.filter(c => c.city === city && c.slot === slot.key && c.included.includes(mode));
     const active = matches.filter(c => c.approval === 'approved' && c.from <= on && on < c.until);
     const [current] = active;
     const [width, height] = sizes[slot.format];

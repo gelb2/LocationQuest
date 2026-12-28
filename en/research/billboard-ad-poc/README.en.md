@@ -93,6 +93,13 @@ node --test research/billboard-ad-poc/sponsor-schedule.test.mjs
 
 The preview loads the game's format helper through its existing `three` dependency. Copy the [sample campaign file](../../../research/billboard-ad-poc/sponsor-example.json), change the dates, modes, approval state, or creative, and pass the new JSON path as the second argument. The default date is 2027-01-03. On the end date the preview shows demo art or the next approved creative. Seoul's ground placements show the demo creative assigned by the game. The aerial fallback lists the existing rotation.
 
+`--inventory` counts the complete Seoul ground file by media kind and format. Pass one of the example IDs or another compatible ID to `--site`. To preview a mock campaign for that placement, put the same ID in the JSON `slot` field. Wrapped screens and incompatible formats are excluded from direct assignment.
+
+```sh
+node research/billboard-ad-poc/sponsor-preview.mjs --inventory
+node research/billboard-ad-poc/sponsor-preview.mjs --site -19_0/wall-screen/1 2027-01-03
+```
+
 ## Ad Creatives and Tracking
 
 ```mermaid

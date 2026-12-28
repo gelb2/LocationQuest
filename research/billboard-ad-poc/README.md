@@ -91,6 +91,13 @@ node --test research/billboard-ad-poc/sponsor-schedule.test.mjs
 
 지도의 기존 `three` 의존성으로 광고 규격 함수를 읽는다. [기본 캠페인 파일](sponsor-example.json)의 기간·모드·승인 상태·소재 값을 별도 JSON에서 바꾼 뒤 파일 경로를 둘째 인자로 넘긴다. 날을 생략하면 견본 기준일인 2027-01-03을 쓴다. 종료일에는 데모 소재나 다음에 승인된 소재가 나온다. 서울 지상 광고는 현재 자리 파일과 동일한 배정으로 데모 소재를 확인하고, 하늘 광고의 데모 표시는 기존 출격 순환을 뜻한다.
 
+`--inventory`는 서울 지상 전체를 매체·규격별로 센다. `--site`에는 표의 선택 견본이나 같은 조건의 다른 자리 ID를 넣는다. 둘째 실행에서 가상 계약을 확인하려면 JSON의 `slot`에 같은 ID를 적는다. 감싼 화면과 규격이 다른 판은 이번 기간 배정에서 제외한다.
+
+```sh
+node research/billboard-ad-poc/sponsor-preview.mjs --inventory
+node research/billboard-ad-poc/sponsor-preview.mjs --site -19_0/wall-screen/1 2027-01-03
+```
+
 ## 소재와 추적
 
 ```mermaid

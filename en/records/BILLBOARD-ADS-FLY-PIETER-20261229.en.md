@@ -40,6 +40,24 @@ Sources were read on 2026-12-29. The public Instagram description and X's offici
 
 The preview calculates the format and demo assignment from the current placement file. Ground IDs use index numbers within a tile and may change when the tile is rebuilt. A published inventory needs stable, verified IDs tied to location and source, plus checks for missing placements before publication.
 
+### Full Seoul Ground Inventory
+
+The [Seoul placement file](../../game-map/public/ads/seoul-ground-sites.json) at `8a19b9c3e` contains 28,635 ad faces and 28,599 placements. The 46 split faces that share a source on wrapped screens count as 10 placements. The front and back of a structure count separately when the catalog assigns separate creative. The table counts faces. Use `--inventory` for the placement totals and example IDs.
+
+| Media | Faces by creative format |
+| --- | --- |
+| Wall screen | screen 2,825 · shelter 59 · side 22 · banner 19 · board 13 · column 9 · pole 7 |
+| Projecting screen | pole 1,649 front · 1,649 rear |
+| Media pole | pole 18 front · 18 rear |
+| Pole screen | screen 7 front · 7 rear · board 6 front · 6 rear |
+| Rooftop screen | screen 121 |
+| Printed rooftop billboard | screen 157 · board 122 · shelter 36 · side 34 · banner 31 · column 5 · pole 1 |
+| Pole billboard | board 30 front · 30 rear |
+| Shelter and column | shelter 18,676 at stops · column 2 and shelter 2 on ad columns |
+| Wall cloth, plaza cloth, roof floor, and balloon | wall cloth column 1,428 · plaza cloth board 141 · roof floor board 1,365 · balloon column 140 |
+
+The two default ground samples demonstrate placement and scheduling. `--site` also accepts other Seoul IDs for non-wrapped digital screens using screen or pole creative and printed billboards using board creative. The inventory counts map data, independent of sponsorship availability or visibility.
+
 ## Contracts and Updates
 
 Direct sponsorship is modeled as one placement for an approved date range. Potential reporting includes contracted placement-days and verified visibility. The [IAB and MRC in-game measurement guidelines](https://www.iab.com/wp-content/uploads/2022/08/In-Game-Advertising-Measurment-Guidelines_08.31.2022.pdf) cover visible area, occlusion, angle, duration, and invalid traffic. Report visibility independently of contract days. For the [earlier network proof of concept](BILLBOARD-ADS-INTEGRATION-20261212.en.md), use the network's figures for eligible impressions and payouts. The trial has no revenue estimate or payout model.

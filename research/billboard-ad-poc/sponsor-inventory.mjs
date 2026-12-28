@@ -8,7 +8,7 @@ import { readSites } from '../../game-map/src/ads/sites.js';
 
 export const cities = ['seoul', 'gwangju'];
 export const modes = ['explore', 'battle'];
-export const sizes = { banner: [2048, 683], screen: [1920, 1080], board: [2048, 1024] };
+export const sizes = { banner: [2048, 683], screen: [1920, 1080], pole: [1080, 1920], board: [2048, 1024] };
 
 const groundSlots = [
   { name: 'digital-screen', id: '-19_0/wall-screen/0', source: 'screen/58', format: 'screen' },
@@ -16,28 +16,65 @@ const groundSlots = [
 ];
 const groundFile = new URL('../../game-map/public/ads/seoul-ground-sites.json', import.meta.url);
 
+const screens = new Set(['wall-screen', 'roof-screen', 'pole-screen', 'pole-screen-face', 'media-pole', 'media-pole-face', 'blade-screen', 'blade-screen-face']);
+const boards = new Set(['roof-board', 'pole-board', 'pole-board-face']);
+
+export function seoulFaces(data = JSON.parse(readFileSync(groundFile, 'utf8'))) {
+  // 지상 모듈과 같은 순서로 전부 배정해야 견본 자리에서도 기본 광고주가 같다.
+  const turn = adTurns();
+  return readSites(data).map(site => {
+    const width = site.size[0] / (site.share ? site.share[1] - site.share[0] : 1);
+    const index = nearestFormat(width / site.size[1]), format = formatNames[index];
+    const demo = advertisers[turn(site, index)].id;
+    const name = screens.has(site.kind) ? 'digital-screen' : boards.has(site.kind) ? 'printed-board' : undefined;
+    const compatible = name === 'digital-screen' ? format === 'screen' || format === 'pole' : name === 'printed-board' && format === 'board';
+    return { ...site, format, demo, name, selectable: !site.share && compatible };
+  });
+}
+
+export function summarizeGround(faces = seoulFaces()) {
+  const groups = new Map(), ads = new Set();
+  for (const { kind, format, share, source, id, selectable } of faces) {
+    const key = kind + '/' + format, identity = share ? 'wrap:' + source : id;
+    if (!groups.has(key)) groups.set(key, { kind, format, faces: 0, wrappedFaces: 0, ads: new Set(), example: '' });
+    const group = groups.get(key);
+    group.faces++;
+    if (share) group.wrappedFaces++;
+    group.ads.add(identity);
+    ads.add(identity);
+    if (selectable && !group.example) group.example = id;
+  }
+  return {
+    faces: faces.length, ads: ads.size,
+    groups: [...groups.values()].map(group => ({ ...group, ads: group.ads.size })),
+  };
+}
+
+function placement({ id, name, format, size, demo }) {
+  return { key: id, name, ref: id, status: 'supported', format, size, demo };
+}
+
+export function selectGround(id, faces = seoulFaces()) {
+  const site = faces.find(face => face.id === id && face.selectable);
+  if (!site) throw new RangeError('선택할 수 있는 서울 지상 자리 ID를 --inventory에서 확인하세요.');
+  return placement(site);
+}
+
 export function inventory(city, data) {
   if (!cities.includes(city)) throw new RangeError('지원하는 도시는 seoul, gwangju입니다.');
   const bannerFormat = formatNames[nearestFormat(bannerPanel[0] / bannerPanel[1])];
   const banner = {
-    name: 'plane-banner', ref: 'sky:transport+duster', format: 'banner', size: bannerPanel,
+    key: 'plane-banner', name: 'plane-banner', ref: 'sky:transport+duster', format: 'banner', size: bannerPanel,
     status: bannerFormat === 'banner' ? 'supported' : 'changed',
     demo: 'rotation(' + advertisers.map(({ id }) => id).join(', ') + ')',
   };
   if (!skyAdsEnabled({ id: city })) {
-    return [banner, ...groundSlots.map(({ name, format }) => ({ name, format, status: 'unsupported' }))];
+    return [banner, ...groundSlots.map(({ id, name, format }) => ({ key: id, name, format, status: 'unsupported' }))];
   }
 
-  // 지상 모듈과 같은 순서로 전부 배정해야 견본 자리에서도 기본 광고주가 같다.
-  const targets = new Map(groundSlots.map(slot => [slot.id, slot]));
-  const found = new Map(), turn = adTurns();
-  for (const site of readSites(data ?? JSON.parse(readFileSync(groundFile, 'utf8')))) {
-    const width = site.size[0] / (site.share ? site.share[1] - site.share[0] : 1);
-    const index = nearestFormat(width / site.size[1]);
-    const demo = advertisers[turn(site, index)].id;
-    const slot = targets.get(site.id);
-    if (!slot || site.source !== slot.source || site.share || formatNames[index] !== slot.format) continue;
-    found.set(site.id, { name: slot.name, status: 'supported', ref: site.id, format: slot.format, size: site.size, demo });
-  }
-  return [banner, ...groundSlots.map(({ name, id, format }) => found.get(id) ?? { name, ref: id, format, status: 'changed' })];
+  const faces = seoulFaces(data);
+  return [banner, ...groundSlots.map(({ name, id, source, format }) => {
+    const site = faces.find(face => face.id === id && face.selectable && face.source === source && face.format === format);
+    return site ? placement(site) : { key: id, name, ref: id, format, status: 'changed' };
+  })];
 }
