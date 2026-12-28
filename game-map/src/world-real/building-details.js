@@ -216,7 +216,7 @@ function roofGoods(batches, item, { area, housing, row }, seed, roofY) {
 
 // The wide camera sees the silhouettes of lift and stair housings and water tanks.
 // One mesh of plain boxes per tile replaces the detailed props until the camera comes down. Its boxes stand in 32m squares (part-spans.js), so only those in view and the sides that face the camera are sent.
-// 원근 카메라에서는 옥상 물건 묶음이 그리는 거리 밖만 그린다.
+// 위에서 볼 때만 서고, 원근 카메라에서는 옥상 물건 묶음이 그리는 거리 밖만 그린다. 땅에서 볼 때와 전투에서는 조각이 끈다(tile-world.js).
 
 /** 옥상 물건 묶음이 고른 눈의 자리와, 그 자리에서 계단실·탑과 물탱크를 비켜 주는 거리(m). 거리 0은 모든 상자를 그린다. */
 export const skylineEye = { value: new THREE.Vector3() }, skylineFrom = { value: new THREE.Vector2() };
