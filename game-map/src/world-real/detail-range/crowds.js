@@ -91,7 +91,10 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
     instanceDither(mesh.material);
     mesh.boundingSphere = new THREE.Sphere();
     const crowd = { mesh, street, matrices, colors: mesh.userData.colors ?? mesh.instanceColor?.array.slice(), total, coverage, steps, bounds, inner: !street && range?.[0] > 0, end: ends.at(-1), first: derived ? ends.at(-1) : ends[Number(!street && range?.[0] > 0)],
-      edges: Array(total), homes: Array(total), picked: new Int32Array(total), dithers: new Float32Array(total), drawn: -1, count: 0, same: true, balls: undefined, waited: Boolean(mesh.userData.make), derived };
+      edges: Array(total), homes: Array(total), picked: new Int32Array(total), dithers: new Float32Array(total), drawn: -1, count: 0, same: true, balls: undefined, waited: Boolean(mesh.userData.make), derived,
+      // 해의 그림자 지도(0번 층)에 드는 한 벌짜리 무리. 화면 밖이거나 가려도 그림자는 지도에 담는다. 카메라를 돌려도 지도를 다시 그리지 않기 때문이다. `cast` 는 그림자를 그릴 때의 수다.
+      casts: total === 1 && mesh.castShadow && Boolean(mesh.userData.mirrored), cast: total };
+    if (crowd.casts) { mesh.onBeforeShadow = () => { mesh.count = crowd.cast; }; mesh.onAfterShadow = () => { mesh.count = Math.max(0, crowd.drawn); }; }
     // 계절마다 색을 다시 칠하는 것이 부른다. 색은 `userData.colors` 에 적는다.
     if (mesh.userData.colors) mesh.userData.repainted = () => { crowd.drawn = -1; moved(); };
     const members = new Map();
@@ -131,6 +134,7 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
       ball.copy(own).applyMatrix4(place.fromArray(matrices, i * 16));
       ball.center.toArray(crowd.balls, i * 4); crowd.balls[i * 4 + 3] = ball.radius;
     }
+    if (crowd.casts) mesh.boundingSphere.copy(ball);
   }
   const boundsOfAll = (geometry, bounds) => box.copy(geometry.boundingBox).union(bounds).getBoundingSphere(new THREE.Sphere());
 

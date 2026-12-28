@@ -5,6 +5,7 @@ import { containsAt } from '../mapped/polygon-coverage.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { spawnFloorDust } from '../../../game-mode/src/world/buildings.js';
+import { spanShade } from './deck-spans.js';
 
 export function deckFall(strips) {
   const axis = new Vector3(), falling = [];
@@ -56,7 +57,7 @@ export function deckFall(strips) {
         late.camShake = Math.min(.58, late.camShake + .2);
         spawnFloorDust(center[0], f.rest + .4, center[1], f.half.half + f.b.d * .3, 14);
         lay(f.b, f.half, f);
-        if (f.b.bridge.foot) field.shade();
+        if (f.b.bridge.foot) field.shade(spanShade(f.b));
       }
     },
     /** 끊긴 칸의 두 조각과 그 위를 밟던 면을 치운다. */

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OrthographicCamera, PerspectiveCamera } from 'three';
-import { shadowArea, shadowDepth, thinInShadow } from './world-real/shadow-area.js';
+import { OrthographicCamera, PerspectiveCamera, Vector3 } from 'three';
+import { fightArea, shadowArea, shadowDepth, thinInShadow } from './world-real/shadow-area.js';
 
 const bounds = [-560, -405, 560, 405];
 
@@ -20,6 +20,55 @@ test('the shadow map stays on the ground in view and covers the whole map from a
   assert.ok(far.reach > 560);
   overview.zoom = 4;
   assert.ok(shadowArea(overview, bounds).reach < far.reach / 2);
+});
+
+/** 전투의 그림자 지도 한 장. `look` 은 전차 `at` 을 도는 카메라에서 지도를 새로 놓아야 하면 놓고 참을 준다. */
+function fightMap() {
+  const drawn = { x: 0, z: 0, reach: 0, since: Infinity }, out = { x: 0, z: 0, reach: 0, holds: false }, camera = new PerspectiveCamera(44, 844 / 390, .5, 9500);
+  return { drawn, look(away, pitch, { yaw = 0, z = 0, seconds = 0 } = {}) {
+    const at = new Vector3(0, 0, z);
+    camera.position.set(Math.sin(yaw) * Math.cos(pitch) * away, Math.sin(pitch) * away, z + Math.cos(yaw) * Math.cos(pitch) * away);
+    camera.lookAt(at); camera.updateMatrixWorld();
+    fightArea(out, camera, at, 0, drawn, seconds);
+    if (out.holds) return false;
+    Object.assign(drawn, { x: out.x, z: out.z, reach: out.reach });
+    return true;
+  } };
+}
+
+test('전투에서 제자리에 서서 한 바퀴 도는 동안 그림자 지도를 다시 그리지 않는다', () => {
+  for (const [away, pitch] of [[9, .08], [40, .36], [185, .12]]) {
+    const map = fightMap();
+    assert.ok(map.look(away, pitch));
+    for (let i = 1; i <= 72; i++) assert.equal(map.look(away, pitch, { yaw: i * Math.PI / 36 }), false, `${away}m ${i * 5}도`);
+  }
+});
+
+test('전투의 그림자 지도는 전차가 반폭의 4분의 1을 달리면 옮기고, 화면 아래쪽 끝의 땅이 지도를 벗어나면 그보다 먼저 옮긴다', () => {
+  const near = fightMap();
+  near.look(40, .36);
+  assert.equal(near.drawn.reach, 130);
+  assert.equal(near.look(40, .36, { z: -32 }), false);
+  assert.equal(near.look(40, .36, { z: -33 }), true);
+  const low = fightMap();
+  low.look(185, .12);
+  assert.equal(low.drawn.reach, 190);
+  assert.equal(low.look(185, .12, { z: -24 }), false);
+  assert.equal(low.look(185, .12, { z: -25 }), true);
+});
+
+test('그림자 지도는 줌을 밀면 바로 넓히고, 당기면 1초 뒤에 좁힌다', () => {
+  const map = fightMap();
+  map.look(100, .36);
+  assert.equal(map.drawn.reach, 190);
+  assert.equal(map.look(40, .36, { seconds: 1 }), false);
+  assert.equal(map.look(40, .36, { seconds: 1.9 }), false);
+  assert.equal(map.look(40, .36, { seconds: 2 }), true);
+  assert.equal(map.drawn.reach, 130);
+  assert.equal(map.look(100, .36, { seconds: 2.1 }), true);
+  assert.equal(map.drawn.reach, 190);
+  // 55m 에서는 드는 반폭(112m)이 130m 단계보다 15%까지 작지 않다.
+  for (const seconds of [10, 12, 14]) assert.equal(map.look(55, .36, { seconds }), false);
 });
 
 test('one step of the 16-bit shadow depth stays under a tenth of the bias', () => {

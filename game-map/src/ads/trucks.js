@@ -54,14 +54,15 @@ export function movingAds({ scene, cards, material, body, lamps }) {
   const column = name => { const attribute = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(THREE.DynamicDrawUsage); faces.setAttribute(name, attribute); return attribute; };
   const paint = column('aPanel'), fit = column('aFit');
   for (const [geometry, size] of [[box, adTruck.most], [faces, room]]) geometry.setAttribute('coverOwner', new THREE.InstancedBufferAttribute(new Uint16Array(size), 1));
-  const make = (geometry, look, name, cast, size) => {
+  // 해의 그림자 지도는 서 있는 것만 담는다. 달리는 차를 담으면 차가 떠난 자리에 그림자가 남는다.
+  const make = (geometry, look, name, size) => {
     const mesh = new THREE.InstancedMesh(geometry, look, size);
-    mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.boundingSphere = new THREE.Sphere(); mesh.matrixAutoUpdate = false; mesh.castShadow = cast; mesh.receiveShadow = true;
+    mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.boundingSphere = new THREE.Sphere(); mesh.matrixAutoUpdate = false; mesh.receiveShadow = true;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     group.add(mesh);
     return mesh;
   };
-  const boxes = make(box, body, 'Ad truck boxes', true, adTruck.most), screens = make(faces, material, 'Ad moving screens', false, room), here = new Float32Array(16), own = cards?.owner(), nowhere = [0, 0], low = [0, 0, 0], high = [0, 0, 0];
+  const boxes = make(box, body, 'Ad truck boxes', adTruck.most), screens = make(faces, material, 'Ad moving screens', room), here = new Float32Array(16), own = cards?.owner(), nowhere = [0, 0], low = [0, 0, 0], high = [0, 0, 0];
   let changed = false;
   group.name = 'Ad traffic';
   // 위에서 본 정지 그림에서도 차와 함께 움직인다.

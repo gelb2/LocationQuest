@@ -61,8 +61,9 @@ export function ruinCuts(mats, paint, roofs, cover) {
     roofs?.unveil(b.tile, b.id);
     b.saved = null;
     swapped.add(b);
-    // 그사이 그림자를 지웠거나 다시 그렸으면 이 건물의 것이 빠져 있다.
-    if (b.shadeTurn === undefined || b.shadeTurn !== field.shaded?.()) field.shade(houseBox(b));
+    // 그사이 이 자리의 그림자를 지웠거나 지도를 통째로 다시 그렸으면 이 건물의 것이 빠져 있다. 다른 자리의 네모만 그렸으면 그대로 있다.
+    const box = houseBox(b);
+    if (b.shadeTurn === undefined || (field.shadeLost?.(box, b.shadeTurn) ?? true)) field.shade(box);
   }
   /** 층 묶음을 내려놓고 빌린 자리를 돌려준다. */
   function drop(b) {

@@ -77,7 +77,9 @@ export function crowdFiller({ crowds, queue, sightline, carRadius, sight, boxes,
     }
     for (const crowd of crowds.list) {
       const { mesh, count, same, drawn } = crowd;
-      mesh.visible = count > 0;
+      // 그림자는 모형이 서는 거리 안이면 드리운다.
+      if (crowd.casts) crowd.cast = above ? count : Number(crowd.matrices[15] !== 0 && crowd.edges[0][0].fade > 0);
+      mesh.visible = count > 0 || crowd.casts && crowd.cast > 0;
       if (same && count === drawn) continue;
       crowd.drawn = mesh.count = count;
       if (count) send(crowd);
