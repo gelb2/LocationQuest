@@ -1,7 +1,8 @@
 // 정본: [그림자](../../../design/RENDERING-STRATEGY-CANON.md#그림자)
 import * as THREE from 'three';
-import { hold } from '../shared/draw-rules.js';
 import { copyDepth } from './depth-target.js';
+import { shadowAppender } from './shadow-append.js';
+import { eyeAway, joinEye, mostEyes, seat } from './shadow-seat.js';
 import { stageEye } from './stage-pick.js';
 
 /** Turns the shadow camera to the ground of `view`. */
@@ -14,14 +15,6 @@ export function fitShadow(shadow, { bias, normalBias, ...box }) {
 /** 갈아 끼운 지도의 수에서 눈이 움직여 다시 구운 것(`strode`)을 뺀다. 내려선 뒤의 첫 지도를 다 그렸는지는 지도가 부탁한 것만으로 가린다. */
 const steppedMaps = sun => (sun.userData.stepped ?? 0) - (sun.userData.strode ?? 0);
 
-/** 지도의 기준 눈. 그림자의 끝을 재는 자리(x, y, z)이고 지도와 함께만 바뀐다. 쓰고 있는 지도의 것은 그 그림자 카메라의 `userData.eye` 에 둔다.
- * `room` 은 해의 지도에 드는데 끝 밖이라 뺀 칸이 끝 안에 들기까지 남은 거리(m)다. 칸을 고르는 쪽(part-spans.js)이 구울 때 적는다. 뺀 칸이 없으면 끝이 없다.
- * `on` 은 이 눈에서 재는 지도면 참, 위에서 보거나 준비하는 카메라로 구운 지도면 거짓, 아직 굽지 않았으면 비어 있다. 나머지는 지도를 놓은 자리다. */
-const seat = () => ({ x: 0, y: 0, z: 0, room: Infinity, on: undefined, east: 0, south: 0, reach: 0 });
-/** 여유의 이만큼을 움직이면 다음 지도를 나눠 굽기 시작한다. 휴대폰에서 벽의 여유는 23.1m 이상이므로 18.5m부터다. */
-const early = .8;
-/** 다음 눈을 나아가던 쪽으로 이만큼(가장 좁은 여유에 견준 몫) 앞에 둔다. 휴대폰에서 9.2m다. 이만큼 앞서도 지금 눈의 끝은 담은 칸 안에 있다. */
-const leading = .4;
 /** 땅에서 보는 눈인가. 위에서 볼 때는 끝을 눈에서 재지 않는다. */
 const standing = camera => camera?.isPerspectiveCamera === true && !camera.userData.mapAerial && !camera.userData.flightPreparation;
 /** 첫 화면의 하늘에서 내려온 지도는 그림자 지도를 네 조각으로 나눠 그린다. 전투에서는 내려선 뒤 한 장을 다 그릴 때까지만 그렇게 한다.
@@ -33,7 +26,7 @@ export function landingShadow(sun) {
 
 /** Draws the sun's shadow map for a new place of the sun a square at a time, one square a frame, beside the map in use,
  * and puts it in place whole. Until then the map in use keeps the camera it was drawn with: the battle draws its units into it. `side` squares along each edge; `make` makes a shadow map of a size, ready to draw into.
- * 지도마다 기준 눈(`seat`)을 하나 쥔다. 네 조각은 다음 눈으로 고르고, 쓰고 있는 지도의 눈은 갈아 끼우는 순간에만 바뀐다. 눈이 여유를 거의 다 쓰면 같은 자리의 지도를 나눠 굽고, 여유를 넘으면 그 장에 한 번에 굽는다. */
+ * 지도마다 기준 눈(shadow-seat.js)을 하나 쥔다. 네 조각은 다음 눈으로 고르고, 쓰고 있는 지도의 눈은 갈아 끼우는 순간에만 바뀐다. 눈이 여유를 넘으면 그 장에 지금 눈을 더하고, 새로 끝 안에 든 칸만 쓰고 있는 지도에 덧붙인다. */
 export function shadowSteps(renderer, scene, sun, side, make) {
   const { shadowMap } = renderer, draw = shadowMap.render, { shadow } = sun;
   const square = new THREE.DirectionalLight(), from = new THREE.Vector3();
@@ -41,32 +34,39 @@ export function shadowSteps(renderer, scene, sun, side, make) {
   const place = { matrixWorld: new THREE.Matrix4(), target: { matrixWorld: new THREE.Matrix4() } };
   square.castShadow = true;
   let whole, view, at = 0, steps = 0, turn = false, texels;
-  /** 눈이 움직여 굽는 지도의 범위. 쓰고 있는 지도의 것을 옮겨 적는다. `striding` 은 지금 그런 지도를 굽는지다. */
-  const same = { left: 0, right: 0, top: 0, bottom: 0, near: 0, far: 0, bias: 0, normalBias: 0 }, way = new THREE.Vector3();
+  /** 눈 때문에 굽는 지도의 범위. 쓰고 있는 지도의 것을 옮겨 적는다. `striding` 은 지금 그런 지도를 굽는지다. */
+  const same = { left: 0, right: 0, top: 0, bottom: 0, near: 0, far: 0, bias: 0, normalBias: 0 }, append = shadowAppender(renderer, scene, sun, draw);
   let used = seat(), coming = seat(), striding = false;
 
-  const away = ({ matrixWorld: { elements: e } }) => Math.hypot(e[12] - used.x, e[13] - used.y, e[14] - used.z);
+  /** 본 화면의 눈을 `from` 에 적는다. 건카메라가 그리는 장에 굽더라도 눈은 본 화면의 것이다. */
+  function look(camera) { const { camera: main } = stageEye(); return from.setFromMatrixPosition((standing(main) ? main : camera).matrixWorld); }
+  /** 지금 눈이 쓰고 있는 지도의 여유를 넘었는가. 넘었으면 지도에 없는 칸이 끝 안에 들었을 수 있다. */
+  const strays = camera => eyeAway(used, look(camera)) > used.room;
   /** 본 화면을 보며 땅에서 움직이는 카메라인가. 건카메라와 재질을 준비하는 카메라는 지도를 바꾸지 않는다. */
   const walks = camera => camera === stageEye().camera && standing(camera) && !camera.userData.seoulFlight;
-  /** `eye` 를 카메라의 자리에 둔다. `lead` m만큼은 쓰고 있는 지도의 눈에서 나아가던 쪽으로 더 간다. */
-  function sit(eye, camera, reach, lead = 0) {
-    const { camera: main } = stageEye();
+  /** 새 지도의 `eye` 를 카메라의 자리에 둔다. 더한 눈은 비운다. */
+  function sit(eye, camera, reach) {
     eye.on = standing(camera); eye.room = Infinity;
+    eye.count = eye.meshes.length = 0;
     eye.east = sun.target.position.x; eye.south = sun.target.position.z; eye.reach = reach;
     if (!eye.on) return;
-    // 건카메라가 그리는 장에 굽더라도 눈은 본 화면의 것이다.
-    from.setFromMatrixPosition((standing(main) ? main : camera).matrixWorld);
-    if (lead) from.addScaledVector(way.subVectors(from, used).normalize(), lead);
+    look(camera);
     eye.x = from.x; eye.y = from.y; eye.z = from.z;
   }
   /** 반폭 `reach` 로 지금 놓을 지도가 쓰고 있는 지도와 같은 자리인가. */
   const stays = reach => used.east === sun.target.position.x && used.south === sun.target.position.z && used.reach === reach;
-  /** 쓰고 있는 지도를 한 번에 다시 굽기 바로 앞이다. 지도의 자리가 그대로이고 눈이 여유 안에 있으면 기준 눈도 그대로 둔다. 그래야 그사이 네모만 다시 그린 곳과 같은 칸을 고른다. */
+  /** 쓰고 있는 지도를 한 번에 다시 굽기 바로 앞이다. 지도의 자리가 그대로이면 기준 눈과 더한 눈도 그대로 둔다. 그래야 그사이 네모만 다시 그리거나 덧붙인 지도와 같은 칸을 고른다. 눈이 여유를 넘었으면 지금 눈도 더한다. */
   function settle(camera) {
     const { right } = shadow.camera;
-    if (used.on && standing(camera) && stays(right) && away(camera) < used.room * early) used.room = Infinity;
+    if (used.on && standing(camera) && stays(right) && (!strays(camera) || joinEye(used, from))) { used.room = Infinity; used.meshes.length = 0; }
     else sit(used, camera, right);
     shadow.camera.userData.eye = used.on ? used : undefined;
+  }
+  /** 지금 눈을 더하고, 끝 안에 새로 든 칸만 덧붙인다. 전투는 유닛 밑에 둔 깊이 사본(`userData.still`, battle/shadow.js)에 그려야 다음 장에도 남는다. 지도를 이 장에 새로 구웠으면 전투가 곧 사본으로 옮기므로 지도에 그린다. */
+  function add(baked) {
+    if (!joinEye(used, from)) return;
+    const { still, recast } = sun.userData, under = !baked && !recast && still?.width === shadow.map.width;
+    if (append(under ? still : shadow.map, used, stageEye().camera) && under) sun.userData.added = true;
   }
   function stop() { steps = 0; striding = false; sun.userData.casting = false; }
   function begin(next) {
@@ -105,8 +105,7 @@ export function shadowSteps(renderer, scene, sun, side, make) {
   function step(camera) {
     const own = square.shadow.camera, x = at % side, y = Math.floor(at / side);
     if (!at) {
-      const { wall, tree } = stageEye().rules;
-      sit(coming, camera, view.right, striding && used.on ? Math.min(wall.end.m, tree.end.m) * hold * leading : 0);
+      sit(coming, camera, view.right);
       own.userData.eye = coming.on ? coming : undefined;
     }
     const width = (view.right - view.left) / side, height = (view.top - view.bottom) / side;
@@ -124,6 +123,8 @@ export function shadowSteps(renderer, scene, sun, side, make) {
     shadow.updateMatrices(place);
     const last = used;
     used = coming; coming = last;
+    // 물러난 지도의 목록이 떠난 조각의 메시를 붙들지 않게 한다.
+    coming.meshes.length = 0; own.userData.eye = undefined;
     shadow.camera.userData.eye = used.on ? used : undefined;
     // The battle keeps its own copy of the map under its units (battle/shadow.js).
     sun.userData.recast = true;
@@ -136,22 +137,27 @@ export function shadowSteps(renderer, scene, sun, side, make) {
     // 부서진 자리의 네모(battle/shadow.js)는 해가 아닌 제 빛으로 부른다. 쓰고 있는 지도의 눈을 그대로 읽는다.
     if (root !== scene || !lights.includes(sun)) { draw.call(shadowMap, lights, root, camera); return; }
     const walking = walks(camera);
-    // 눈이 여유를 넘었는데 새 지도가 아직이다. 끝 안의 그림자가 빠지지 않게 이 장에 한 번만 통째로 굽는다. 지도가 다른 자리로 옮겨 가며 나눠 굽는 중이면 그것을 기다린다.
-    if (walking && !shadowMap.needsUpdate && used.on && (!steps || stays(view.right)) && away(camera) > used.room) {
+    // 더한 눈의 자리가 다 찼다. 이 장에 한 번 통째로 굽고 새로 센다. 지도가 다른 자리로 옮겨 가며 나눠 굽는 중이면 그것을 기다린다.
+    if (walking && !shadowMap.needsUpdate && used.on && used.count === mostEyes && (!steps || stays(view.right)) && strays(camera)) {
       striding = true;
       counted();
       stop();
       shadowMap.needsUpdate = sun.userData.recast = true;
     }
-    if (shadowMap.needsUpdate) settle(camera);
+    const baked = shadowMap.needsUpdate;
+    if (baked) settle(camera);
     draw.call(shadowMap, lights, root, camera);
-    const strides = walking && !steps && (used.on ? away(camera) >= used.room * early : used.on === false);
-    if (!strides && (!turn || !steps)) return;
+    // 위에서 보며 구운 지도에는 눈이 없다. 땅에 내려서면 같은 자리의 지도를 눈에 맞춰 한 번 나눠 굽는다.
+    const strides = walking && !steps && used.on === false, squares = strides || turn && steps > 0;
+    if (!squares && !(walking && used.on && strays(camera))) return;
     // Making or copying a depth picture leaves no target bound: the picture being drawn takes its own back.
     const target = renderer.getRenderTarget();
-    if (strides) stride();
-    if (turn) { turn = false; step(camera); }
-    renderer.setRenderTarget(target);
+    try {
+      if (strides) stride();
+      if (turn && steps) { turn = false; step(camera); }
+      // 조각을 굽는 사이에도 눈은 움직인다. 막 갈아 끼운 지도도 이 장의 눈에 맞춘다.
+      if (walking && used.on && strays(camera)) add(baked);
+    } finally { renderer.setRenderTarget(target); }
   };
 
   return {
@@ -168,7 +174,8 @@ export function shadowSteps(renderer, scene, sun, side, make) {
     stop,
     dispose() {
       shadowMap.render = draw;
-      shadow.camera.userData.eye = undefined;
+      shadow.camera.userData.eye = square.shadow.camera.userData.eye = undefined;
+      used.meshes.length = coming.meshes.length = 0;
       whole?.dispose();
       square.shadow.dispose();
     },

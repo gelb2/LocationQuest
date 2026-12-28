@@ -6,13 +6,14 @@ import { sunLight } from './lighting.js';
 import { mappedLighting } from './world-real/lighting.js';
 import { fightSeat } from './world-real/shadow-area.js';
 import { recast } from './world-real/shadow-casters.js';
+import { joinEye, mostEyes } from './world-real/shadow-seat.js';
 import { landingShadow } from './world-real/shadow-steps.js';
 import { openStages } from './world-real/stage-pick.js';
 
 /** 그림자 맵을 그리는 순서만 따르는 렌더러. `baked` 는 지도나 조각을 구울 때마다 그 빛을 받는다. */
 function recorder(baked) {
   const shadowMap = { needsUpdate: false, autoUpdate: false, render(lights) {
-    if (!shadowMap.needsUpdate) return;
+    if (!shadowMap.needsUpdate && !shadowMap.autoUpdate) return;
     for (const light of lights) { light.shadow.updateMatrices(light); baked?.(light); }
     shadowMap.needsUpdate = false;
   } };
@@ -120,14 +121,20 @@ test('전투의 그림자 지도는 들어온 자리에서 이어 가다가 전�
   assert.ok(redrawn >= 4 && redrawn <= 6, String(redrawn));
 });
 
-/** 땅에서 `x` 만 옮기는 눈과 그 지도. `room` 은 구울 때마다 뺀 칸까지 남은 거리로 적는 값이다. 구울 때마다 [통째인지, 기준 눈의 x]를 `bakes` 에 적는다. */
+/** 땅에서 `x` 만 옮기는 눈과 그 지도. `room` 은 구울 때마다 뺀 칸까지 남은 거리로 적는 값이다. 구울 때마다 [통째·조각·덧붙임, 눈의 x]를 `bakes` 에 적는다. 덧붙임의 눈은 새로 더한 눈이다. */
 function walk(room) {
-  const bakes = [], renderer = recorder(light => { const { eye } = light.shadow.camera.userData; bakes.push([light === lighting.sun, eye?.x]); if (eye) eye.room = Math.min(eye.room, room); });
-  const scene = new Scene(), lighting = mappedLighting(scene, renderer, { around: () => ({ x: 0, z: 0 }) }, () => 0), camera = new PerspectiveCamera(44, 844 / 390, .5, 9500), tank = new Vector3(0, 2, 0), seat = fightSeat(lighting.sun), { sun } = lighting;
+  const bakes = [], post = new Mesh(), renderer = recorder(light => {
+    const { eye } = light.shadow.camera.userData, adding = eye?.adding;
+    bakes.push([light === lighting.sun ? '통째' : adding ? '덧붙임' : '조각', adding ? eye.more[(eye.count - 1) * 3] : eye?.x]);
+    if (!eye) return;
+    eye.room = Math.min(eye.room, room);
+    if (!adding && room < Infinity) eye.meshes.push(post);
+  });
+  const scene = new Scene().add(post), lighting = mappedLighting(scene, renderer, { around: () => ({ x: 0, z: 0 }) }, () => 0), camera = new PerspectiveCamera(44, 844 / 390, .5, 9500), tank = new Vector3(0, 2, 0), seat = fightSeat(lighting.sun), { sun } = lighting;
   lighting.apply(undefined, { ...sunLight({ day: 225, minute: 800 }), key: undefined }, { wet: {}, facades: [] }, { light() {} }, { light() {} });
   camera.position.set(0, 16, 37); camera.lookAt(tank);
-  const frame = (x, step = true) => {
-    camera.position.x = x; camera.updateMatrixWorld();
+  const frame = (x, step = true, at = 0) => {
+    tank.x = at; camera.position.x = x; camera.updateMatrixWorld();
     openStages(camera, 663, { battle: true, touch: true });
     seat.watch(camera, tank, 0); lighting.follow(camera, step, false);
     scene.updateMatrixWorld(); renderer.shadowMap.render([sun], scene, camera);
@@ -137,33 +144,39 @@ function walk(room) {
   return { bakes, frame, sun, renderer, eye: () => sun.shadow.camera.userData.eye };
 }
 
-test('눈이 여유를 거의 다 쓰면 네 조각을 한 눈으로 굽고, 갈아 끼울 때만 기준 눈과 지도를 함께 바꾼다', () => {
+test('눈이 여유를 넘은 장에만 지금 눈을 더해 덧붙이고, 기준 눈과 지도는 그대로 둔다. 되돌아오는 길에는 그리지 않는다', () => {
   const { bakes, frame, sun, eye } = walk(23.1), { matrix } = sun.shadow, before = matrix.clone();
-  frame(18);
-  assert.deepEqual([bakes.length, eye().x], [0, 0], '여유 안에서는 굽지 않는다');
-  frame(19);
-  assert.equal(sun.userData.casting, true);
-  frame(19.5); frame(20, false); frame(20.5);
-  assert.equal(eye().x, 0, '갈아 끼우기 전에는 쓰고 있는 지도의 눈이다');
-  frame(21);
-  assert.equal(bakes.length, 4);
-  assert.ok(bakes.every(([whole, x]) => !whole && x === bakes[0][1]), '네 조각의 눈이 같다');
-  assert.ok(bakes[0][1] > 19 && bakes[0][1] <= 19 + 10, `앞쪽 ${bakes[0][1] - 19}m`);
-  assert.deepEqual([eye().x, sun.userData.casting, sun.userData.stepped], [bakes[0][1], false, 1]);
+  for (const x of [10, 19, 23]) frame(x);
+  assert.equal(bakes.length, 0, '여유 안에서는 그리지 않는다');
+  frame(24);
+  assert.deepEqual(bakes, [['덧붙임', 24]]);
+  for (const x of [24, 40, 24, 10, 0, -20, 0, 30, 47]) frame(x);
+  assert.equal(bakes.length, 1, '더한 눈의 여유 안이다');
+  frame(48); frame(60);
+  assert.deepEqual(bakes.slice(1), [['덧붙임', 48]]);
+  assert.deepEqual([eye().x, eye().count, Boolean(sun.userData.casting), sun.userData.stepped], [0, 2, false, undefined]);
   assert.ok(matrix.elements.every((value, i) => Math.abs(value - before.elements[i]) < 1e-9), '빛의 자리는 그대로다');
-  for (let i = 0; i < 20; i++) frame(21);
-  assert.equal(bakes.length, 4, '멈춰 있으면 더 굽지 않는다');
 });
 
-test('여유를 넘은 순간 이동은 한 장에 한 번만 통째로 굽고, 굽던 조각은 버린다', () => {
-  const { bakes, frame, sun, eye } = walk(23.1);
-  frame(19); frame(20);
-  assert.equal(bakes.length, 2);
-  frame(41);
-  assert.deepEqual(bakes.slice(2), [[true, 41]]);
-  assert.deepEqual([eye().x, sun.userData.casting, sun.userData.stepped], [41, false, 1]);
-  for (let i = 0; i < 20; i++) frame(41);
-  assert.equal(bakes.length, 3);
+test('같은 자리를 통째로 다시 구우면 더한 눈을 지키고, 지도가 옮겨 가면 비운다', () => {
+  const { bakes, frame, renderer, eye } = walk(23.1);
+  frame(24);
+  renderer.shadowMap.needsUpdate = true; frame(48);
+  assert.deepEqual([bakes, eye().x, eye().count], [[['덧붙임', 24], ['통째', 0]], 0, 2], '굽는 장의 눈도 함께 담아 덧붙일 것이 없다');
+  frame(400, true, 400);
+  assert.deepEqual([bakes.slice(2), eye().x, eye().count], [[['통째', 400]], 400, 0]);
+});
+
+test('더한 눈의 자리가 다 차면 한 번만 통째로 굽고 새로 센다', () => {
+  const { bakes, frame, sun, eye } = walk(23.1), descent = landingShadow(sun);
+  descent.land();
+  for (let i = 0; i < mostEyes; i++) assert.equal(joinEye(eye(), { x: 5000 + i, y: 0, z: 0 }), true);
+  assert.equal(joinEye(eye(), { x: 0, y: 0, z: 0 }), false);
+  frame(24);
+  assert.deepEqual([bakes, eye().count], [[['통째', 24]], 0]);
+  frame(24);
+  assert.equal(bakes.length, 1);
+  assert.equal(descent.staged(true), true, '눈 때문에 구운 지도는 내려선 뒤의 첫 지도로 세지 않는다');
 });
 
 test('해의 지도에 끝 밖의 칸이 없으면 눈이 움직여도 굽지 않고, 같은 자리의 통째 굽기는 기준 눈을 지킨다', () => {
@@ -173,13 +186,13 @@ test('해의 지도에 끝 밖의 칸이 없으면 눈이 움직여도 굽지 �
   const { bakes, frame, renderer, eye } = walk(23.1);
   frame(15);
   renderer.shadowMap.needsUpdate = true; frame(15);
-  assert.deepEqual([bakes, eye().x], [[[true, 0]], 0]);
+  assert.deepEqual([bakes, eye().x], [[['통째', 0]], 0]);
 });
 
-test('눈 때문에 다시 구운 지도는 내려선 뒤의 첫 지도로 세지 않는다', () => {
-  const { frame, sun } = walk(23.1), descent = landingShadow(sun);
+test('덧붙인 장은 내려선 뒤의 첫 지도로 세지 않는다', () => {
+  const { bakes, frame, sun } = walk(23.1), descent = landingShadow(sun);
   descent.land();
   frame(41);
-  assert.equal(sun.userData.stepped, 1);
+  assert.deepEqual([bakes, sun.userData.stepped], [[['덧붙임', 41]], undefined]);
   assert.equal(descent.staged(true), true);
 });
