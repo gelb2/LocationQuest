@@ -36,12 +36,17 @@ export function airshipSkin(sheets, [w, h] = airshipPanel) {
   return { paint, number };
 }
 
-/** 준비한 조절기를 그리기 고리에서 부른다. `id`·`log`를 넘기면 지상 광고판과 판정 그리기·노출 기록을 함께 쓴다. */
-export async function prepareSkyAds({ renderer, scene, base, world, sheets, signal, id: sharedId, log = exposureLog() }) {
-  const id = sharedId ?? idPass(renderer);
+/** 하늘 광고의 모형 파일. */
+export async function skyFile(base, signal) {
   const response = await fetchAgain(base + 'ads/sky-models.bin', { signal });
   if (!response.ok) throw new Error('하늘 광고 모형을 받지 못했습니다');
-  const { header, models } = readSkyModels(await response.arrayBuffer());
+  return response.arrayBuffer();
+}
+
+/** 준비한 조절기를 그리기 고리에서 부른다. `file`은 먼저 받기 시작한 모형 파일이다. `id`·`log`를 넘기면 지상 광고판과 판정 그리기·노출 기록을 함께 쓴다. */
+export async function prepareSkyAds({ renderer, scene, base, world, sheets, signal, file = skyFile(base, signal), id: sharedId, log = exposureLog() }) {
+  const id = sharedId ?? idPass(renderer);
+  const { header, models } = readSkyModels(await file);
   const material = new THREE.MeshStandardMaterial({ name: 'Sky ad bodies', vertexColors: true, roughness: .62, metalness: .1 });
   const skin = airshipSkin(sheets), banner = towedBanner({ sheets, size: bannerPanel });
 
@@ -100,8 +105,9 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   }
   /** 화면 옆으로 벗어날 때까지의 거리. */
   const reachAt = range => from.tan * from.aspect * range * 1.2 + trailing[current.kind] + 20;
-  /** 광고가 화면의 `band`(`top`이면 `highest`) 높이에 오는 비행 높이. 현수막은 기체보다 줄이 처진 만큼 아래에 있다. */
-  const heightAt = (range, top) => from.y + Math.tan(Math.max(-1.3, Math.min(1.3, from.pitch + Math.atan((top ? highest : band) * from.tan)))) * range + (current.tail ? tow.line * sagOf(current.flight.spec) : 0);
+  /** 광고의 가운데가 화면 가운데에서 위로 `share`(1이면 화면 위 끝)에 오는 비행 높이. 현수막은 기체보다 줄이 처진 만큼 아래에 있다. */
+  const levelAt = (range, share) => from.y + Math.tan(Math.max(-1.3, Math.min(1.3, from.pitch + Math.atan(share * from.tan)))) * range + (current.tail ? tow.line * sagOf(current.flight.spec) : 0);
+  const heightAt = (range, top) => levelAt(range, top ? highest : band);
   const shapes = { airship: nearestFormat(airshipPanel[0] / airshipPanel[1]), banner: nearestFormat(bannerPanel[0] / bannerPanel[1]) };
   /** 지나갈 때마다 다음 광고주의 그림을 건다. 이미 올린 배열에서 번호만 바꾼다. */
   function newToken() {
@@ -110,12 +116,13 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     (current.tail ? banner : skin).number.value = pictureOf(rider, shapes[slot]);
     token = `test-${slot}-${sortie}`; since = -1; best = share = 0; counted = false;
   }
-  /** 다음 매체를 띄운다. 프레임마다 지나갈 선을 하나씩 견준다. */
+  /** 다음 매체를 띄운다. 프레임마다 지나갈 선을 하나씩 견준다. 안전 높이가 모든 선에서 화면 위로 벗어나면 띄우지 않고 잠시 뒤 그때의 카메라로 다시 본다. */
   function launch(camera, now) {
     current = order[turn % order.length];
     lookFrom(camera);
     if (!launchAcross(current.flight, trial++, from, heightAt, reachAt, floors[current.kind], trailing[current.kind])) { current = null; return false; }
     turn++; trial = 0;
+    if (current.flight.goalY > levelAt(current.flight.range, 1)) { current = null; waitUntil = now + gapMs; return false; }
     current.root.visible = true;
     banner.group.visible = current.tail > 0;
     lastLook = now;
@@ -157,9 +164,10 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     place.addScaledVector(out, tail ? .8 : side + .1);
     face.matrix.makeBasis(across, up, out).setPosition(place);
   }
-  function settle(results) {
+  /** `asked`: 판정을 맡길 때의 소재. 그 사이 매체를 거뒀거나 광고가 바뀌었으면 결과를 버린다. */
+  function settle(results, asked) {
     measuring = false;
-    if (!current) return;
+    if (!current || asked !== token) return;
     const now = performance.now(), result = results[0];
     share = Math.max(share, result.screenShare);
     if (!pageActive() || !meets(result)) { since = -1; return; }
@@ -207,10 +215,11 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
       lastMeasure = now;
       facing(camera);
       measuring = true;
-      id.measure(faces, 1, camera, depthTexture).then(settle, failed);
+      const asked = token;
+      id.measure(faces, 1, camera, depthTexture).then(results => settle(results, asked), failed);
     },
-    /** 움직임 줄이기를 켰다. 띄운 매체를 거둔다. */
-    hide() { if (current) clear(); },
+    /** 움직임 줄이기를 켰거나 모드가 바뀌었다. 띄운 매체를 거두고, 다음에는 그때의 카메라로 선을 처음부터 고른다. */
+    hide() { if (current) clear(); trial = waitUntil = 0; },
     dispose() {
       scene.remove(group);
       group.traverse(object => { object.geometry?.dispose(); });

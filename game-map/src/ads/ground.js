@@ -65,11 +65,16 @@ ${shader.fragmentShader}`.replace('#include <map_fragment>', `vec2 ledCell = fra
   return material;
 }
 
-/** 지도를 여는 동안 자리·그림·셰이더를 준비한다. `slice`: 일을 나눠 맡길 차례(비행 화면 뒤에서 준비할 때 프레임을 지킨다). */
-export async function prepareGroundAds({ renderer, scene, base, world, sheets, signal, id, log, slice = async work => work() }) {
+/** 서울의 광고판 자리 파일. */
+export async function siteFile(base, signal) {
   const response = await fetchAgain(base + 'ads/seoul-ground-sites.json', { signal });
   if (!response.ok) throw new Error('지상 광고판 자리를 받지 못했습니다');
-  const file = await response.json(), sites = [], tiles = Object.keys(file.tiles);
+  return response.json();
+}
+
+/** 지도를 여는 동안 자리·그림·셰이더를 준비한다. `places` 가 거짓이면 서울의 자리 파일을 받지 않고 달리는 차의 광고만 연다. `received`: 먼저 받기 시작한 자리 파일. `slice`: 일을 나눠 맡길 차례(비행 화면 뒤에서 준비할 때 프레임을 지킨다). */
+export async function prepareGroundAds({ renderer, scene, base, world, sheets, places = true, signal, received, id, log, slice = async work => work() }) {
+  const file = places ? await (received ?? siteFile(base, signal)) : { tiles: {} }, sites = [], tiles = Object.keys(file.tiles);
   for (let i = 0; i < tiles.length; i += 40) await slice(() => { for (const tile of tiles.slice(i, i + 40)) readTile(file, tile, sites); });
   // 여러 벽을 감싼 전광판 조각은 판 전체의 비율로 규격을 고른다.
   const wide = site => site.size[0] / (site.share ? site.share[1] - site.share[0] : 1) / site.size[1];
@@ -88,7 +93,8 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
   const sheaves = await boardSheaves({ group, material, fabric, bodyMaterial, sites, field, shapes, wide, lampOf, world, slice });
   scene.add(group);
   const traffic = movingAds({ scene, cards: world.moving, material, body: bodyMaterial, lamps: { truck: lamps.indexOf('screen'), bus: lamps.indexOf('board') } });
-  for (const made of [group, traffic.group]) await weaveFor(renderer, world.film?.picture, made, scene);
+  // 판이 없는 지도에서는 천의 셰이더를 엮지 않는다.
+  for (const made of sites.length ? [group, traffic.group] : [traffic.group]) await weaveFor(renderer, world.film?.picture, made, scene);
 
   const { shown } = sheaves, ready = new Uint8Array(middles.length), standing = new Array(middles.length);
   const frustum = new THREE.Frustum(), view = new THREE.Matrix4(), toCamera = new THREE.Vector3(), sphere = new THREE.Sphere();
@@ -150,6 +156,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
     }
     for (let k = 0; k < maxPanels; k++) before[k] = k < watching ? watched[k].board : -1;
   }
+  function restart() { watching = 0; forget(); lastVisibility = -Infinity; }
   function settle(results) {
     measuring = false;
     const now = performance.now(), active = pageActive();
@@ -175,6 +182,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
     update(now, camera, still = false) {
       const dt = lastUpdate && !still ? Math.min(.1, (now - lastUpdate) / 1000) : 0;
       lastUpdate = now;
+      group.visible = traffic.group.visible = true;
       seconds = (seconds + dt) % 3600;
       fabric.userData.time.value = seconds;
       const { x, z } = camera.position, time = now / 1000;
@@ -201,6 +209,10 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, s
       measuring = true;
       id.measure(watched, watching, camera, depthTexture).then(settle, failed);
     },
+    /** 모드가 바뀌었다. 세던 연속 시간을 버리고, 읽는 중이던 앞 모드의 판정은 쓰지 않는다. */
+    changeMode: restart,
+    /** 지도를 떠나 첫 화면의 비행으로 갔다. 다음 `update` 까지 그리지 않는다. */
+    rest() { restart(); group.visible = traffic.group.visible = false; },
     /** 가로등이 켜지는 만큼(0~1) 전광판과 조명 광고를 밝힌다. */
     light(level) { sheaves.light(level); for (const { userData } of [material, fabric]) userData.glow.fromArray(lamps.map(name => glow[name][0] + (glow[name][1] - glow[name][0]) * level)); },
     dispose() {
