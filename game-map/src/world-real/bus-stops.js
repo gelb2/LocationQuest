@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { box, glows } from './detail-range/boxes.js';
 import { Parts } from './parts.js';
-import { addPerson } from './people.js';
+import { addPerson, personBoxes } from './people.js';
 import { drain } from './steps.js';
 import { addBicycle, addPlanter, crowd, dress, panes, seat, shaped } from './scenery.js';
 import { blue } from './stop-prints.js';
@@ -110,10 +110,9 @@ const poleFar = stage([poleBox, plateBox, box([.05, .74, .52], [signAt[0], 1.52,
 const bollards = [-4.6, 2.6, 4.9].map(x => box([.11, .88, .11], [x, .44, -.42], '#6d6a5c', painted));
 const planterFar = [box([1.5, .42, .62], [3.55, .21, -1.55], '#a9a498', { rough: .9 }), box([1.4, .3, .46], [3.55, .57, -1.55], '#4d6630', { rough: 1, taper: [.94, .7] })], bikesFar = [[3.3, '#c94b38'], [3.95, '#2f6b86']].map(([x, hex]) => box([.05, .62, 1.3], [x, .52, -1.48], hex, { rough: .6, metal: .2, taper: [1, .7] }));
 const furnitureFar = [0, 1, 2].map(kind => { const things = kind < 2 ? planterFar : bikesFar; return stage([...things, ...bollards], things); });
-/** 기다리는 사람. 앉은 사람은 넓적다리가 앞으로 나온다. */
-function personFar({ coat, legs, skirt, pose }) {
-  const cloth = { rough: .85 }, low = pose === 'sit' ? -.43 : 0, head = box([.2, .27, .21], [0, 1.64 + low, 0], '#5a4436', cloth), body = box([.46, .64, .26], [0, 1.18 + low, 0], coat, { ...cloth, taper: [.86, .9] });
-  const lower = pose === 'sit' ? [box([.36, .2, .5], [0, .47, .22], skirt ?? legs, cloth), box([.3, .42, .13], [0, .21, .44], legs, cloth)] : [box([.32, .88, .2], [0, .44, 0], skirt ?? legs, cloth)];
+/** 기다리는 사람. */
+function personFar(look) {
+  const { lower, body, head } = personBoxes(look);
   return stage([...lower, body, head], [lower[0], body, head]);
 }
 

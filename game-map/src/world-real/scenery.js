@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { solidSteps } from './detail-range/solids.js';
 import { Parts } from './parts.js';
+import { drawRules } from '../shared/draw-rules.js';
+import { calm } from './print-sheet.js';
 import { drain } from './steps.js';
 
 const clothes = [['#c94f3a', '#2b3038'], ['#e3ded0', '#3c4a63'], ['#2f4a6b', '#26282c'], ['#d8a24a', '#37424a'], ['#4d7058', '#2a2c30'], ['#7a3f54', '#20242b'], ['#8fa3b5', '#4a4038'], ['#23262a', '#57616b']];
@@ -100,4 +102,20 @@ export function crowd(group, make, material, matrices, { range, far, derived, wi
   mesh.castShadow = cast;
   mesh.receiveShadow = true;
   group.add(mesh);
+}
+
+const farPrints = new WeakMap(), { parkPiece } = drawRules();
+/** 먼 글자판의 재질. 그림, 셰이더, 밤빛은 가까운 것과 같다. */
+function farPrint(near) {
+  let far = farPrints.get(near);
+  if (!far) {
+    farPrints.set(near, far = Object.assign(calm(near.clone()), { name: 'Impostor parkPiece', userData: {} }));
+    Object.defineProperty(far, 'emissiveIntensity', { get: () => near.emissiveIntensity, set() {} });
+  }
+  return far;
+}
+/** 시설의 이름판과 안내판. 글자가 크게는 1.4m라 시설이 상자로 바뀐 뒤에도 읽힌다. 그래서 상자가 끝나는 거리까지 글자판은 그림 그대로 선다. */
+export function lettered(group, make, material, matrices, { cast = false } = {}) {
+  crowd(group, make, material, matrices, { name: 'Park piece', cast });
+  crowd(group, make, farPrint(material), matrices, { name: 'Impostor parkPiece names', range: [parkPiece.lod.m, parkPiece.end.m], cast: false });
 }

@@ -4,7 +4,7 @@ import { shotsIn } from '../mapped/shots.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
-import { crowd, dress, modelled, panes, seat } from './scenery.js';
+import { crowd, dress, lettered, modelled, panes, seat } from './scenery.js';
 import { gyeonggangStations } from './stations.js';
 
 // The shapes follow two photographs: https://commons.wikimedia.org/wiki/File:Gonjiam.jpg and https://commons.wikimedia.org/wiki/File:Gonjiam_Station_Exit_1.jpg
@@ -154,7 +154,7 @@ export function assembleGonjiam(group, rocks, stations, ground, { sheet, prints,
   for (const plan of rocks) {
     const matrix = [seat(plan, ground, { across: 3 })];
     crowd(group, () => modelled(rock()), solid, matrix, { name, derived: true });
-    crowd(group, () => sheet.quads([{ at: [-4.9, 1.25, 5.06], run: [1, 0], size: [.92, 1.2], box: gonjiam.stone }]), prints, matrix, { name, cast: false });
+    lettered(group, () => sheet.quads([{ at: [-4.9, 1.25, 5.06], run: [1, 0], size: [.92, 1.2], box: gonjiam.stone }]), prints, matrix);
   }
   for (const plan of stations) {
     const matrix = [seat(plan, () => plan.floor, { lift: 0 })];
@@ -162,7 +162,7 @@ export function assembleGonjiam(group, rocks, stations, ground, { sheet, prints,
     const body = () => built ??= entrance();
     crowd(group, () => modelled(body().solid), solid, matrix, { name, derived: true });
     crowd(group, () => body().glass, clear, matrix, { name, cast: false });
-    crowd(group, () => sheet.quads([{ at: [0, 4.0, 4.63], run: [1, 0], size: [9.2, 1.1], box: gonjiam.entrances[plan.name] }]), prints, matrix, { name, cast: false });
+    lettered(group, () => sheet.quads([{ at: [0, 4.0, 4.63], run: [1, 0], size: [9.2, 1.1], box: gonjiam.entrances[plan.name] }]), prints, matrix);
   }
 }
 

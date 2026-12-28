@@ -160,9 +160,10 @@ test('전투에서 큰 명소는 가운데가 화면을 벗어나도 끝이 보�
 const hide = (camera, walls) => drawBuildingCover(camera, Float64Array.from(walls.flatMap(wall => [0, ...wall])), walls.length * 7);
 /** 앞으로 달리는 카메라. 묶음 하나를 앞쪽 `spots` m에 세운다. */
 function road(spots, range) {
-  const group = new THREE.Group(), mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Rails' }), spots.length), camera = new THREE.PerspectiveCamera(60, 2, 1, 5000);
+  const group = new THREE.Group(), mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Road kerbs' }), spots.length), camera = new THREE.PerspectiveCamera(60, 2, 1, 5000);
   spots.forEach((z, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, 0, -z)));
-  mesh.name = 'Rails'; if (range) mesh.userData.range = range;
+  // 조건표에 줄이 없는 이름이다. 끝은 상세의 끝이다.
+  mesh.name = 'Road kerbs'; if (range) mesh.userData.range = range;
   group.add(mesh);
   const details = makeDetailRange(group, { kept() {} });
   let time = 0;

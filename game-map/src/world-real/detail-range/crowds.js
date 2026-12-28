@@ -21,7 +21,7 @@ export function streetRules(battle) {
   const rules = drawRules({ battle, touch });
   return { 'Park piece': rules.parkPiece, 'Namsan flower beds': rules.parkPiece, 'Site works': rules.parkPiece, 'Site debris': rules.parkPiece, 'Shore reeds': rules.streetPiece, 'Shore stones': rules.streetPiece,
     'Car paint': rules.parkedCar, 'Pilotis cars': rules.parkedCar, 'Coach': rules.parkedCar, 'Bus stops': rules.busStop, 'Shelter glass': rules.busStop, 'Bus stop names': rules.busStop,
-    'Street lamps': rules.lamp, 'Signal light': rules.lamp, 'Utility poles': rules.lamp, 'Street walls': rules.fence, 'Guard fences': rules.fence, 'Street boxes': rules.streetPiece, 'Bank stones': rules.streetPiece, 'Stepping stones': rules.streetPiece, 'Sleepers': rules.sleeper };
+    'Street lamps': rules.lamp, 'Signal light': rules.lamp, 'Utility poles': rules.lamp, 'Street walls': rules.fence, 'Guard fences': rules.fence, 'Bridge rails': rules.fence, 'Rails': rules.rail, 'Street boxes': rules.streetPiece, 'Bank stones': rules.streetPiece, 'Stepping stones': rules.streetPiece, 'Sleepers': rules.sleeper };
 }
 
 const box = new THREE.Box3(), place = new THREE.Matrix4(), cellSize = drawRules().reach.cell;

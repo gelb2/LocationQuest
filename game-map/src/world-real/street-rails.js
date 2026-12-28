@@ -17,6 +17,8 @@ import { relief, wallFrame } from './street-buildings/exterior-geometry.js';
 import { boxAround } from './street-records.js';
 import { hangWires } from './street-wires.js';
 import { cellSpanSteps } from './part-spans.js';
+import { staged } from './stage-paint.js';
+import { farBallast } from './far-spans.js';
 import { drain } from './steps.js';
 
 const shoulder = 3.2, lift = .32, railHigh = .17, sleeperHigh = .06, platformHigh = 1.1, eaveHigh = 3.9, roofThick = .28;
@@ -223,7 +225,7 @@ function bedMaterial(detail) {
       diffuseColor.rgb = gravel;`);
   };
   material.customProgramCacheKey = () => 'rail-ballast';
-  return material;
+  return staged(material, 'rail', farBallast(detail));
 }
 
 /**

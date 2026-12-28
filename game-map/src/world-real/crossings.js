@@ -5,7 +5,7 @@ import { waterLevel } from '../mapped/water-level.js';
 import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
-import { crowd, dress, modelled } from './scenery.js';
+import { crowd, dress, lettered, modelled } from './scenery.js';
 import { drawRules } from '../shared/draw-rules.js';
 
 const granite = ['#bdb7aa', '#b1aa9c', '#c7c1b4'], concrete = '#b4b0a6', dull = { rough: .9 };
@@ -90,7 +90,7 @@ export function assembleCrossings(group, data, { sheet, prints, solid, bridges }
     // 난간의 끝에서 끝까지가 이 거리 안에 든다.
     const wide = Math.max(...site.runs.flatMap(own => [0, own.length].map(far => Math.hypot(own.a[0] + own.along[0] * far - a[0], own.a[1] + own.along[1] * far - a[1]))));
     crowd(group, () => modelled(bridge(site, a)), solid, matrix, { name, wide, derived: true });
-    crowd(group, () => sheet.quads([1, -1].map(side => ({ at: at(-1.15, 1.10, side * .264), run: along.map(value => value * side * Math.sign(along[0] * out[1] - along[1] * out[0]) ), size: [1.54, .6], box: bridges[index] }))), prints, matrix, { name, cast: false });
+    lettered(group, () => sheet.quads([1, -1].map(side => ({ at: at(-1.15, 1.10, side * .264), run: along.map(value => value * side * Math.sign(along[0] * out[1] - along[1] * out[0]) ), size: [1.54, .6], box: bridges[index] }))), prints, matrix);
     crowd(group, () => {
       const parts = new Parts();
       for (const own of site.runs) for (const up of [.3, .25 + site.rail]) parts.box([own.length, .10, .16], onRail(own, a)(own.length / 2, up, .02), '#8e959a', { turn: turnOf(own) });

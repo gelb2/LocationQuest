@@ -7,7 +7,7 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { hashId } from '../mapped/spatial.js';
 import { drawRules } from '../shared/draw-rules.js';
 import { box as solidBox } from './detail-range/boxes.js';
-import { cellPartSteps, solidSteps } from './detail-range/solids.js';
+import { cellPartSteps, matchSteps, solidSteps } from './detail-range/solids.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
 import { areaOf, boxAround } from './street-records.js';
@@ -163,6 +163,8 @@ function weeds(batch, ground, ring, area, seed) {
   }
 }
 
+/** 잔해의 무늬가 색에 곱하는 값의 평균. */
+const rubbleTone = .89;
 let debrisPaint;
 /** 부순 콘크리트와 벽돌 조각: 8m 얼룩, 1.5m 무더기, 0.3m 조각을 땅의 자리로 겹친다. 먼 화면에서는 조각을 화소 크기에 맞춰 옅게 한다. */
 function debrisMaterial() {
@@ -263,7 +265,11 @@ export function* siteSteps(group, data, { ground, land, detail }) {
     const material = partsMaterial('Site works', detail, [0, -1000, 0]);
     for (const cell of yield* cellPartSteps(parts, cellSize)) stand(group, 'Site works', cell.geometry, material, yield* solidSteps(cell, { most: 96 }));
   }
-  for (const { batch, solids } of heaps.values()) stand(group, 'Site debris', batch.mesh(debrisMaterial()).geometry, debrisMaterial(), solids);
+  for (const { batch, solids } of heaps.values()) {
+    const { geometry } = batch.mesh(debrisMaterial()), { position, color } = geometry.attributes, tones = new Float32Array(position.count * 3);
+    for (let i = 0; i < tones.length; i++) tones[i] = color.getComponent(Math.floor(i / 3), i % 3);
+    stand(group, 'Site debris', geometry, debrisMaterial(), yield* matchSteps(solids, { position: position.array, color: tones, index: geometry.index?.array ?? Uint32Array.from({ length: position.count }, (_, i) => i) }, { tint: rubbleTone }));
+  }
   return tally;
 }
 

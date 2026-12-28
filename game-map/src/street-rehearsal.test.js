@@ -35,7 +35,7 @@ test('하강 뒤에 짓는 거리 소품의 재질을 로딩에서 모두 한 �
 });
 
 test('출발지에 다리가 없어도 다리의 난간·받침·접촉 음영을 로딩에서 한 번 그릴 수 있다', () => {
-  const paint = name => Object.assign(new THREE.MeshStandardMaterial(), { name }), mats = { bridge: paint('bridge'), darkMetal: paint('darkMetal'), deck: paint('deck'), footway: paint('footway') };
+  const paint = name => Object.assign(new THREE.MeshStandardMaterial(), { name }), mats = { bridge: paint('bridge'), darkMetal: paint('darkMetal'), deck: paint('deck'), span: paint('span'), footway: paint('footway') };
   let gone = 0;
   for (const material of Object.values(mats)) material.addEventListener('dispose', () => gone++);
   const { group, dispose } = rehearseBridge(mats), drawn = [];
@@ -43,8 +43,8 @@ test('출발지에 다리가 없어도 다리의 난간·받침·접촉 음영�
   const has = (material, instanced) => drawn.some(mesh => mesh.material === material && Boolean(mesh.isInstancedMesh) === instanced && mesh.castShadow && mesh.receiveShadow);
   assert.ok(has(mats.darkMetal, true), '난간');
   assert.ok(has(mats.darkMetal, false), '떨어진 난간 조각');
-  assert.ok(has(mats.bridge, true), '턱과 받침');
-  assert.ok(has(mats.bridge, false), '상판의 옆면');
+  assert.ok(has(mats.bridge, true), '징검돌');
+  assert.ok(has(mats.span, false), '상판의 옆면');
   assert.ok(has(mats.deck, false), '차도');
   assert.ok(drawn.some(({ material, geometry }) => material.isMeshBasicMaterial && material.transparent && geometry.attributes.color.itemSize === 4), '접촉 음영');
   assert.equal(group.visible, false);

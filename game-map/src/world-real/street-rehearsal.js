@@ -52,14 +52,17 @@ export function rehearseStreet(detail, shapes, { kept, packed } = {}) {
 const span = { id: 'rehearsal bridge', ring: [[0, 0], [24, 0], [24, 10], [0, 10], [0, 0]], holes: [], widthM: 10, deckY: 4, crossesWater: true, source: 'bridges' };
 const stream = { ring: [[6, -20], [18, -20], [18, 30], [6, 30], [6, -20]], holes: [] };
 
-/** 강을 건너는 다리 하나. 난간, 상판, 난간 밑의 접촉 음영은 다리가 있는 조각이 설 때 처음 쓰인다. 출발지에 다리가 없으면 전투 중에 셰이더를 엮는다. 쓰는 때와 지우는 때는 `rehearseStreet` 와 같다. */
-export function rehearseBridge(mats) {
+/** 강을 건너는 다리 하나와 징검돌 하나. 난간, 상판, 난간 밑의 접촉 음영은 다리가 있는 조각이 설 때 처음 쓰인다. 출발지에 다리가 없으면 전투 중에 셰이더를 엮는다. 쓰는 때와 지우는 때는 `rehearseStreet` 와 같다. */
+export function rehearseBridge(mats, { kept, packed } = {}) {
   const group = new THREE.Group(), shared = new Set(Object.values(mats));
   assembleBridges(group, [span], [stream], mats);
   // 무너진 난간의 조각은 여럿을 한 번에 그리는 도형이 아니라 낱개다.
-  const piece = new THREE.Mesh(new THREE.BoxGeometry(), mats.darkMetal);
-  piece.castShadow = piece.receiveShadow = true;
-  group.add(piece);
+  const piece = new THREE.Mesh(new THREE.BoxGeometry(), mats.darkMetal), stone = new THREE.InstancedMesh(new THREE.BoxGeometry(), mats.bridge, 1);
+  stone.name = 'Stepping stones';
+  for (const mesh of [piece, stone]) mesh.castShadow = mesh.receiveShadow = true;
+  group.add(piece, stone);
+  // 난간과 징검돌은 거리마다 고르는 묶음이라 점묘가 든 셰이더로 그린다(detail-range).
+  makeDetailRange(group, { kept: kept && (() => {}), packed, boxes: unsent });
   group.visible = false;
   return { group, dispose() { group.traverse(({ geometry, material }) => { geometry?.dispose(); if (material && !shared.has(material)) material.dispose(); }); } };
 }

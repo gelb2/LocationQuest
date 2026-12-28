@@ -59,7 +59,7 @@ for (const name of wanted) {
       own.most = Math.max(own.most, mesh.count);
       if (mesh.instanceMatrix.version !== moved.get(key)) {
         own.sends++;
-        const kb = [mesh.instanceMatrix, mesh.instanceColor, ...['lodDither', 'boxFinish', 'boxTaper'].map(each => mesh.geometry.attributes[each])].reduce((sum, { array, updateRanges }) => sum + updateRanges.reduce((n, { count }) => n + count, 0) * array.BYTES_PER_ELEMENT, 0) / 1024;
+        const kb = [mesh.instanceMatrix, mesh.instanceColor, ...['lodDither', 'boxFinish', 'boxTaper', 'boxShade'].filter(each => mesh.geometry.attributes[each]).map(each => mesh.geometry.attributes[each])].reduce((sum, { array, updateRanges }) => sum + updateRanges.reduce((n, { count }) => n + count, 0) * array.BYTES_PER_ELEMENT, 0) / 1024;
         own.kb = Math.max(own.kb, kb);
       }
     }

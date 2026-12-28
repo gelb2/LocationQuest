@@ -9,6 +9,10 @@ import { busFar, busModel } from './world-real/bus-model.js';
 import { carFar, carModel } from './world-real/car-model.js';
 import { makeDetailRange } from './world-real/detail-range.js';
 import { boundsOf, box, streetBoxes } from './world-real/detail-range/boxes.js';
+import { glows, mostPower } from './world-real/detail-range/look.js';
+import { solidSteps } from './world-real/detail-range/solids.js';
+import { Parts } from './world-real/parts.js';
+import { addPerson } from './world-real/people.js';
 import { drain } from './world-real/steps.js';
 import { assembleFixtures } from './world-real/street-fixtures.js';
 import { busName, trafficSteps } from './world-real/traffic.js';
@@ -144,5 +148,52 @@ test('도로 표지판의 먼 상자는 기둥과 판의 자리에 선다', t =>
     for (const { size, at: middle } of looks[look]) far.union(one.setFromCenterAndSize(new THREE.Vector3(...middle), new THREE.Vector3(...size)).applyMatrix4(place));
     for (const end of ['min', 'max']) assert.ok(own[end].distanceTo(far[end]) < .2, `${i} ${end} ${own[end].toArray()} ${far[end].toArray()}`);
     assert.ok(Math.abs(long - (own.max.y - 2)) < .15 && place.determinant() > 0);
+  }
+});
+
+const light = ([r, g, b]) => .2126 * r + .7152 * g + .0722 * b, bytesOf = word => [...new Uint8Array(new Uint32Array([word]).buffer)];
+/** 상자의 면 [+x, -x, +z, -z, +y]마다의 밝기. */
+const levelsOf = each => [...bytesOf(each.shade), bytesOf(each.taper)[2]].map(value => light(each.tone) * (value / 128) ** 2);
+
+test('모형에서 구한 상자의 면은 앞에 덧댄 가는 판재까지 섞인 밝기를 갖고, 앞뒤가 다른 벽은 두 장으로 선다', () => {
+  const parts = new Parts(), dark = '#26282b', bright = '#d8d4c8', level = hex => light(new THREE.Color(hex).toArray());
+  parts.box([6, 4, .2], [0, 3, 0], dark);
+  // 폭 8cm 판재를 10cm마다 세운다. 앞면의 열에 여덟을 덮는다.
+  for (let i = 0; i < 60; i++) parts.box([.08, 4, .05], [-2.95 + i * .1, 3, .125], bright, { soft: 0 });
+  const boxes = drain(solidSteps(parts)), front = boxes.find(({ at }) => at[2] > 0), back = boxes.find(({ at }) => at[2] < 0);
+  assert.equal(boxes.length, 2);
+  assert.ok(Math.abs(levelsOf(front)[2] / (level(bright) * .8 + level(dark) * .2) - 1) < .05, `앞면 ${levelsOf(front)[2]}`);
+  assert.ok(Math.abs(levelsOf(back)[3] / level(dark) - 1) < .05, `뒷면 ${levelsOf(back)[3]}`);
+});
+
+test('사람은 다리, 몸, 머리 세 상자로 서고 색이 서로 다르다', () => {
+  const parts = new Parts();
+  parts.box([8, 6, .3], [0, 3, 0], '#77736a');
+  addPerson(parts, [0, 0, 2], .7, { coat: '#c94f3a', legs: '#2b3038' });
+  const people = drain(solidSteps(parts, { most: 1 })).slice(-3), [legs, body, head] = people.map(({ at }) => at[1]);
+  assert.ok(legs < body && body < head && head < 1.8);
+  assert.equal(new Set(people.map(({ tone }) => tone.map(value => value.toFixed(2)).join())).size, 3);
+  assert.deepEqual(people[1].tone, new THREE.Color('#c94f3a').toArray());
+});
+
+test('불 켜진 창이 있는 벽은 그 넓이만큼 밤에 빛나고, 원뿔은 위가 좁은 상자가 된다', () => {
+  const parts = new Parts();
+  parts.box([6, 4, .3], [0, 3, 0], '#77736a');
+  // 두 면이 24㎡이고 앞면의 4분의 1이 창이다.
+  parts.box([3, 2, .02], [0, 3, .165], '#51656f', { glow: -.6 });
+  const [front] = drain(solidSteps(parts, { most: 1 })).filter(({ at }) => at[2] > 0), power = (bytesOf(front.taper)[3] / 255) ** 2 * mostPower;
+  assert.equal(bytesOf(front.finish)[3], glows.warm);
+  assert.ok(Math.abs(power - .15) < .02, `세기 ${power}`);
+  const cone = new Parts().add(new THREE.CylinderGeometry(.2, 2, 3, 16), [0, 1.5, 0], '#8c8074');
+  const [only] = drain(solidSteps(cone));
+  assert.ok(only.narrow[0] < .3 && only.narrow[1] < .3, only.narrow.join());
+});
+
+test('기운 얇은 판(경사로)은 두께를 지킨 채 같은 기울기로 선다', () => {
+  for (const turn of [[0, 0, .18], [.3, 0, 0], [0, .7, .2]]) {
+    const parts = new Parts().box([4.8, .14, 1.3], [1, .5, 2], '#a7a196', { turn }), [only, more] = drain(solidSteps(parts));
+    assert.equal(more, undefined);
+    assert.ok(Math.abs(Math.min(...only.size) - .14) < .02 && Math.abs(Math.max(...only.size) - 4.8) < .05, `${turn} ${only.size}`);
+    assert.ok(only.basis && Math.hypot(...only.at.map((value, k) => value - [1, .5, 2][k])) < .02);
   }
 });
