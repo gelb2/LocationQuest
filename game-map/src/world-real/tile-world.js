@@ -66,6 +66,7 @@ import { streetBoxes } from './detail-range/boxes.js';
 import { movingCards } from './traffic.js';
 import { samePaint } from './same-paint.js';
 import { limitReach } from './draw-reach.js';
+import { sharedSeats } from './piece-seat.js';
 import { groundLap, resetRing, ringHolds, ringWidth, setRing } from './stand-ring.js';
 import { loadFarHan } from './far-han.js';
 import { farLoading } from './far-loading.js';
@@ -225,13 +226,16 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     seoulCity ? import('./viaduct-files.js') : undefined,
   ]);
   const settings = await settingLoad, battle = await guest;
+  // 전투가 층 묶음으로 떼어 내는 벽과 지붕(battle/piece-paints.js). 다른 처리를 붙이거나 엮기 전에 조각과 같은 글로 정한다.
+  const seats = battle && sharedSeats();
+  if (seats) { lifetime.defer(seats.dispose); seats.share([...mats.facades, ...mats.roofs, ...mats.roofTiles, mats.foundation, mats.hallRoof, mats.hallTimber]); }
   const cover = battle && cameraOcclusion(mats.foundation, new Set([...mats.facades, ...mats.roofs, ...mats.roofTiles]));
   if (cover) lifetime.defer(cover.dispose);
   // The landmark models read the same finish sheets as the walls: one copy on the GPU, sharp from the first picture.
   if (mats.finishes) useFinishes(mats.finishes);
   // 벽 모형이 있는 건물은 드물어 첫 화면에 없을 때가 많다. 전투는 이 재질을 로딩 때 그려 둔다(battle/index.js rehearse).
   const partsWall = battle && mats.finishes ? facadeLibrary().material : undefined;
-  if (partsWall) cover.prepare([partsWall]);
+  if (partsWall) { seats.share([partsWall]); cover.prepare([partsWall]); }
   resources.useMaterials(Object.values(mats).filter(value => value?.isMaterial || Array.isArray(value)));
   // Bare earth of building sites, empty lots and the ground over a tunnel, shared by every tile.
   const earth = earthMaterial(mats.groundOptions);

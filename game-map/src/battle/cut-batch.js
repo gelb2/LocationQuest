@@ -5,6 +5,7 @@ import * as T from 'three';
 import { pixelScale } from '../shared/draw-rules.js';
 import { castLayer, freshLayer, stillLayer } from '../shared/unit-layers.js';
 import { mirrorOf, readMirror } from '../world-real/material-mirror.js';
+import { seatPiece, seated, sharesSeat } from '../world-real/piece-seat.js';
 import { edgeOf, ownStages, stagesOf } from '../world-real/stage-paint.js';
 import { ruleOf } from '../world-real/part-spans.js';
 import { stageAt, stageFrame } from '../world-real/stage-pick.js';
@@ -15,30 +16,6 @@ export const groups = { ruin: 0, deck: 1, parts: 2, lane: 3 };
 const nameOf = (group, kind) => `${['Ruin', 'Deck', 'Parts', 'Road'][group]} pieces ${kind}`;
 /** 조각의 벽과 땅이 서는 원(stand-ring.js)에서 잘리는 갈래. */
 const ringed = group => group === groups.ruin || group === groups.lane;
-
-/** 정점의 자리를 표에서 읽는 글. three.js 의 앞머리가 선언한 세 행렬의 이름을 표에서 읽은 것으로 바꾼다. 층의 조각은 무너지며 늘고 줄어, 법선은 여인수로 옮긴다. */
-const seat = `attribute float pieceSlot;
-uniform highp sampler2D piecePose;
-mat4 pieceModel, pieceView;
-mat3 pieceNormal;
-void takePiece() {
-  int at = int(pieceSlot);
-  vec4 a = texelFetch(piecePose, ivec2(0, at), 0), b = texelFetch(piecePose, ivec2(1, at), 0), c = texelFetch(piecePose, ivec2(2, at), 0);
-  pieceModel = mat4(a.x, b.x, c.x, 0., a.y, b.y, c.y, 0., a.z, b.z, c.z, 0., a.w, b.w, c.w, 1.);
-  mat3 turned = mat3(viewMatrix), own = mat3(pieceModel), cofactor = mat3(cross(own[1], own[2]), cross(own[2], own[0]), cross(own[0], own[1]));
-  pieceView = mat4(turned * own);
-  pieceView[3] = vec4(turned * (pieceModel[3].xyz - cameraPosition), 1.);
-  pieceNormal = turned * cofactor * (1. / max(dot(own[0], cofactor[0]), 1e-6));
-}
-#define modelMatrix pieceModel
-#define modelViewMatrix pieceView
-#define normalMatrix pieceNormal
-`;
-const open = 'void main() {';
-function seated(text) {
-  if (!text.includes(open)) throw new Error(`three ${T.REVISION}: 조각의 자리를 읽을 곳을 찾지 못했습니다`);
-  return seat + text.replace(open, open + '\n\ttakePiece();');
-}
 
 /** 칸마다 3×4 행렬 하나를 담는 표. 달라진 칸이 있을 때만 올린다. GPU 가 읽고 있는 표를 고치지 않게 네 장을 돌려 쓴다. */
 export function poseTable(count) {
@@ -71,10 +48,10 @@ function twinOf(source, table) {
   const own = mirrorOf(source, { id, uuid,
     onBeforeCompile(shader, renderer) {
       source.onBeforeCompile(shader, renderer);
-      shader.uniforms.piecePose = table.uniform;
-      shader.vertexShader = seated(shader.vertexShader);
+      seatPiece(shader, table.uniform);
     },
-    customProgramCacheKey: () => source.customProgramCacheKey() + '|piece' });
+    // 서 있는 벽과 글이 같은 재질은 열쇠도 같다.
+    customProgramCacheKey: () => source.customProgramCacheKey() + (sharesSeat(source) ? '' : '|piece') });
   if (own) ownStages(own, source);
   return own;
 }
