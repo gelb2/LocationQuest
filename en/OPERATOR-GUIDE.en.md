@@ -579,7 +579,9 @@ Sign in as a super admin and open **방문 통계** (`/admin/visits`) in the sid
 
 1. **Period.** Choose the last 7, 30 or 90 days. DAU, WAU and MAU always count back from today.
 2. **Charts.** Point at or tap a line to see that day's values. On a keyboard, the left and right arrows change the day. The same numbers are in **날짜별 표**.
-3. **Suspicious access.** See visits that look like bots or automation, and intervals that reached a request limit.
+3. **Usage by mode.** A browser using both modes counts once in each mode and once overall. **재방문율** shows returns exactly 1, 7 and 30 days after first entry. A dash means there was no eligible sample.
+4. **Entry and activity.** Review entry and estimated bounce rates, visible time, use of the follow and armory buttons, and frame rates by device. These measures exclude records from before individual visits were tracked.
+5. **Suspicious access.** See visits that look like bots or automation, and intervals that reached a request limit.
 
 ## 24. Game mode course
 

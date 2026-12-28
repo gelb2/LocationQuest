@@ -1,15 +1,30 @@
 // 정본: [방문 통계](../../../../OPERATOR-SECURITY-CANON.md#방문-통계)
 // Reads one signal of game-map/src/visits.js. What leaves here has no address of the page before, no User-Agent and no whole network address.
 
+import { snapshotKeys, sources, uuid, validSnapshot } from './snapshot.mjs'
+export { sources }
+const fields = new Set(['id', 'auto', 'source', 'step', 'device', ...snapshotKeys])
 const steps = new Set(['open', 'explore', 'battle'])
 export const devices = ['phone', 'tablet', 'desktop']
-export const sources = ['direct', 'search', 'social', 'internal', 'other']
 const bodyLimit = 512
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u
 const programs = /bot\b|crawl|spider|slurp|headless|phantom|selenium|puppeteer|playwright|python|curl|wget|java\/|go-http|okhttp|axios|node-fetch/iu
 
 /** IPv4 as it is, the customer's /64 of IPv6. Kept in memory for a quarter of an hour and never stored. */
 export const networkOf = address => address.includes(':') && !/^::ffff:\d/iu.test(address) ? address.split(':').slice(0, 4).join(':') : address
+
+function familyOf(agent) {
+  if (/Edg(?:e|A|iOS)?\//iu.test(agent)) return 'Edge'
+  if (/SamsungBrowser\//iu.test(agent)) return 'Samsung Internet'
+  if (/Firefox\/|FxiOS\//iu.test(agent)) return 'Firefox'
+  if (/Chrome\/|CriOS\//iu.test(agent)) return 'Chrome'
+  if (/Safari\//iu.test(agent)) return 'Safari'
+  return 'other'
+}
+
+async function digest(value) {
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
+  return Buffer.from(hash, 0, 16).toString('hex')
+}
 
 async function shortBody(request) {
   const reader = request.body?.getReader(), parts = []
@@ -38,11 +53,19 @@ export async function readVisit(request, { origin, address, country }) {
   try { sent = JSON.parse(text) } catch { return { status: 400 } }
   if (!sent || typeof sent !== 'object' || typeof sent.id !== 'string' || !uuid.test(sent.id) || !steps.has(sent.step) ||
       !devices.includes(sent.device) || !sources.includes(sent.source)) return { status: 400 }
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('lq-visit:' + sent.id))
+  let snapshot
+  const agent = request.headers.get('user-agent') ?? ''
+  if (snapshotKeys.some(key => key in sent)) {
+    if (!validSnapshot(sent) || typeof sent.auto !== 'boolean' || Object.keys(sent).some(key => !fields.has(key)) ||
+        (sent.step !== 'open' && !sent[sent.step]) || (sent.step === 'open' && (sent.explore || sent.battle))) return { status: 400 }
+    const { day, explore, battle, follow, armory, seconds, frames, ms, slow } = sent
+    snapshot = { day, page: await digest('lq-page:' + sent.page), family: familyOf(agent), explore, battle, follow, armory, seconds, frames, ms, slow }
+  }
   return { seen: {
-    browser: Buffer.from(hash, 0, 16).toString('hex'), step: sent.step, device: sent.device, source: sent.source,
+    ...(snapshot && { snapshot }),
+    browser: await digest('lq-visit:' + sent.id), step: sent.step, device: sent.device, source: sent.source,
     country: /^[A-Z]{2}$/u.test(country ?? '') && country !== 'XX' ? country : '??',
-    auto: sent.auto === true ? 'driver' : programs.test(request.headers.get('user-agent') ?? '') ? 'name' : '',
+    auto: sent.auto === true ? 'driver' : programs.test(agent) ? 'name' : '',
     network: networkOf(address),
   } }
 }

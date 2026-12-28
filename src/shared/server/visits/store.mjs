@@ -1,9 +1,10 @@
 // 정본: [방문 통계](../../../../OPERATOR-SECURITY-CANON.md#방문-통계)
-// Counts of visits in SQLite: one row for each browser and day. The worker keeps it in a Durable Object (cloudflare/worker.mjs), a local
+import { activeUsage, pagesTable, pageUsage, savePage, visits } from './usage.mjs'
+// Counts of visits in SQLite. The worker keeps it in a Durable Object (cloudflare/worker.mjs), a local
 // server in a file (./index.ts). A browser is the hash of a number it made for itself. No address, no User-Agent, no referrer.
 
 /** @typedef {{ exec(query: string, ...values: (string | number)[]): { toArray(): Record<string, any>[], rowsRead: number } }} Sql */
-/** @typedef {{ browser: string, step: 'open' | 'explore' | 'battle', device: string, source: string, country: string, auto: '' | 'driver' | 'name', network: string }} Seen */
+/** @typedef {{ browser: string, step: 'open' | 'explore' | 'battle', device: string, source: string, country: string, auto: '' | 'driver' | 'name', network: string, snapshot?: { day: string, page: string, family: string, explore: number, battle: number, follow: number, armory: number, seconds: number, frames: number, ms: number, slow: number } }} Seen */
 
 const dayMs = 86_400_000, slotMs = 900_000
 /** Browser rows are kept this long. */
@@ -17,6 +18,7 @@ export const limits = { network: 600, day: 30_000 }
 export const seoulDay = (now, back = 0) => new Date(now + 9 * 3_600_000 - back * dayMs).toISOString().slice(0, 10)
 
 const tables = [
+  pagesTable,
   `CREATE TABLE IF NOT EXISTS visit_days (day TEXT NOT NULL, browser TEXT NOT NULL, opens INTEGER NOT NULL, explore INTEGER NOT NULL,
      battle INTEGER NOT NULL, device TEXT NOT NULL, source TEXT NOT NULL, country TEXT NOT NULL, PRIMARY KEY (day, browser)) WITHOUT ROWID`,
   'CREATE TABLE IF NOT EXISTS visit_autos (day TEXT NOT NULL, kind TEXT NOT NULL, times INTEGER NOT NULL, PRIMARY KEY (day, kind)) WITHOUT ROWID',
@@ -44,6 +46,7 @@ export class Visits {
     if (budgetDay !== this.budgetDay) { this.budgetDay = budgetDay; this.written = 0 }
     if (day === this.day) return
     this.day = day
+    this.sql.exec('DELETE FROM visit_pages WHERE day < ?', seoulDay(now, keptDays - 1))
     this.sql.exec('DELETE FROM visit_days WHERE day < ?', seoulDay(now, keptDays - 1))
     this.sql.exec('DELETE FROM visit_autos WHERE day < ?', seoulDay(now, keptDays - 1))
     this.sql.exec('DELETE FROM visit_limits WHERE slot < ?', slot - 7 * 96)
@@ -60,6 +63,10 @@ export class Visits {
     this.written++
     if (seen.auto) {
       if (seen.step === 'open') this.sql.exec('INSERT INTO visit_autos VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET times = times + 1', this.day, seen.auto)
+      return 'kept'
+    }
+    if (seen.snapshot) {
+      if (seen.snapshot.day === this.day) savePage(this.sql, seen)
       return 'kept'
     }
     const [open, explore, battle] = ['open', 'explore', 'battle'].map(step => Number(seen.step === step))
@@ -81,7 +88,8 @@ export class Visits {
   summary(days) {
     this.#turn()
     const now = this.now(), [kept] = this.sql.exec('SELECT until, answer FROM visit_answers WHERE days = ?', days).toArray()
-    const counts = kept && kept.until > now ? JSON.parse(kept.answer) : this.#count(days, now)
+    const cached = kept && kept.until > now && JSON.parse(kept.answer)
+    const counts = cached?.usage && seoulDay(cached.at) === this.day ? cached : this.#count(days, now)
     const limited = this.sql.exec('SELECT action, count(*) AS slots FROM visit_limits WHERE slot > ? GROUP BY action ORDER BY slots DESC, action', this.slot - 96).toArray()
     return { ...counts, limited }
   }
@@ -94,12 +102,16 @@ export class Visits {
       read += cursor.rowsRead
       return rows
     }
-    const byDay = new Map(ask(`SELECT day, sum(opens) AS opens, count(*) AS browsers, sum(explore + battle > 0) AS players, sum(explore) AS explore,
-        sum(battle) AS battle, sum(opens >= ${heavyOpens}) AS heavy FROM visit_days WHERE day >= ? GROUP BY day`, first).map(row => [row.day, row]))
-    const [active] = ask(`SELECT count(*) AS month, coalesce(sum(last >= ?), 0) AS week, coalesce(sum(last >= ?), 0) AS day FROM
-        (SELECT max(day) AS last FROM visit_days WHERE day >= ? AND explore + battle > 0 GROUP BY browser)`, seoulDay(now, 6), today, seoulDay(now, 29))
-    const [{ browsers }] = ask('SELECT count(DISTINCT browser) AS browsers FROM visit_days WHERE day >= ?', first)
-    const groups = ask('SELECT device, source, country, sum(opens) AS opens FROM visit_days WHERE day >= ? GROUP BY device, source, country', first)
+    const byDay = new Map(ask(`${visits}, daily AS (
+      SELECT day, browser, sum(opens) AS opens, sum(explore) AS explore, sum(battle) AS battle
+      FROM visits WHERE day >= ? GROUP BY day, browser)
+      SELECT day, sum(opens) AS opens, count(*) AS browsers, sum(explore + battle > 0) AS players, sum(explore) AS explore,
+        sum(battle) AS battle, sum(opens >= ${heavyOpens}) AS heavy FROM daily GROUP BY day`, first).map(row => [row.day, row]))
+    const activity = activeUsage(ask, today)
+    const usage = pageUsage(ask, first)
+    const [{ browsers }] = ask(`${visits} SELECT count(DISTINCT browser) AS browsers FROM visits WHERE day >= ?`, first)
+    const groups = ask(`${visits} SELECT device, source, country, family, sum(opens) AS opens FROM visits
+      WHERE day >= ? GROUP BY device, source, country, family`, first)
     const totals = name => {
       const sums = new Map()
       for (const row of groups) sums.set(row[name], (sums.get(row[name]) ?? 0) + row.opens)
@@ -111,7 +123,7 @@ export class Visits {
         const day = seoulDay(now, days - 1 - index)
         return byDay.get(day) ?? { day, opens: 0, browsers: 0, players: 0, explore: 0, battle: 0, heavy: 0 }
       }),
-      browsers, active, devices: totals('device'), sources: totals('source'), countries: totals('country'),
+      browsers, ...activity, usage, families: totals('family'), devices: totals('device'), sources: totals('source'), countries: totals('country'),
       autos: { driver: autos.find(row => row.kind === 'driver')?.times ?? 0, name: autos.find(row => row.kind === 'name')?.times ?? 0 },
     }
     // The free plan reads five million rows a day. An answer that read more is kept longer, so a day of asking stays under it.

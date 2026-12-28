@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
+import { session } from './shared/visit-session.js';
+import { wrongSignal } from '../../verification/live-visits-report.mjs';
 import { countVisit, counted, deviceOf, modeOf, sourceOf, visitorId } from './visits.js';
 import { heavyOpens, limits, seoulDay, Visits } from '../../src/shared/server/visits/store.mjs';
 import { networkOf, readVisit } from '../../src/shared/server/visits/intake.mjs';
@@ -20,7 +22,7 @@ test('앞 페이지는 갈래만 남긴다', () => {
 
 test('촬영·측정 화면과 끼운 지도는 세지 않는다', () => {
   assert.equal(counted('?city=seoul&view=3d', false), true);
-  for (const query of ['?still=1', '?measure', '?view=board', '?scene=illustration']) assert.equal(counted(query, false), false, query);
+  for (const query of ['?still=1', '?measure', '?view=board', '?scene=illustration', '?editor', '?debug', '?cheat', '?tiles=1']) assert.equal(counted(query, false), false, query);
   assert.equal(counted('', true), false);
 });
 
@@ -33,22 +35,32 @@ test('저장소가 막혀도 번호를 만들고, 있으면 다시 쓴다', () =
   assert.equal(visitorId(() => { throw new Error('막힘'); }, () => id(4)), id(4));
 });
 
-test('모드마다 한 번만 알리고 둘 다 알리면 지켜보기를 끝낸다', () => {
+test('첫 화면과 전투 준비는 빼고 2초 뒤 입장한다. 숨긴 동안은 시간과 주기 전송을 멈춘다', () => {
   const body = element(['data-boot']), scene = element([]), sent = [], timers = new Map();
-  let changed, stopped = false, next = 0;
-  class Observer { constructor(call) { changed = call; } observe() {} disconnect() { stopped = true; } }
-  countVisit({ body, scene, facts: { id: id(1) }, send: signal => sent.push(signal.step), Observer,
-    wait: call => { timers.set(++next, call); return next; }, cancel: timer => timers.delete(timer) });
-  const pass = () => { changed(); for (const [timer, call] of [...timers]) { timers.delete(timer); call(); } };
-  pass(); assert.deepEqual(sent, ['open'], '첫 화면은 모드가 아니다');
-  body.names.clear(); pass(); assert.deepEqual(sent, ['open'], '지도가 그려지기 전');
-  scene.dataset.mode = '3d'; changed(); body.names.add('data-battle-setup'); changed();
-  assert.equal(timers.size, 0, '전투로 넘어가는 사이는 일반모드로 세지 않는다');
-  body.names.add('data-battle'); pass(); assert.deepEqual(sent, ['open', 'battle']);
-  body.names.clear(); pass(); pass(); assert.deepEqual(sent, ['open', 'battle', 'explore']);
-  assert.equal(stopped, true);
-  body.names.add('data-battle'); pass(); assert.equal(sent.length, 3);
-  assert.equal(modeOf(body, undefined), 'battle');
+  let changed, next = 0, now = Date.parse('2026-12-25T00:00:00Z');
+  const doc = Object.assign(new EventTarget(), { hidden: false });
+  class Observer { constructor(call) { changed = call; } observe() {} }
+  const visit = session({ facts: whole, make: () => id(2), now: () => now, send: signal => sent.push(signal) });
+  countVisit({ body, scene, doc, page: doc, visit, Observer,
+    wait: (call, delay) => { timers.set(++next, { call, delay }); return next; }, cancel: timer => timers.delete(timer) });
+  const pass = ms => {
+    assert.equal(timers.size, 1);
+    const [key, { call, delay }] = timers.entries().next().value;
+    assert.equal(delay, ms);
+    now += ms; timers.delete(key); call();
+  };
+  body.names.clear(); changed(); scene.dataset.mode = '3d'; changed();
+  body.names.add('data-battle-setup'); changed();
+  assert.equal(timers.size, 0);
+  body.names.add('data-battle'); changed(); pass(2000); pass(60000);
+  doc.hidden = true; doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(timers.size, 0);
+  now += 120000;
+  body.names.clear(); doc.hidden = false; doc.dispatchEvent(new Event('visibilitychange')); pass(2000);
+  doc.dispatchEvent(new Event('pagehide'));
+  assert.deepEqual(sent.map(s => s.step), ['open', 'battle', 'battle', 'battle', 'explore', 'explore']);
+  assert.deepEqual([sent.at(-1).seconds, sent.at(-1).explore, sent.at(-1).battle], [60, 1, 1]);
+  body.names.add('data-battle'); assert.equal(modeOf(body, undefined), 'battle');
 });
 
 test('지도 페이지가 방문을 세는 모듈을 부른다', () => {
@@ -157,4 +169,78 @@ test('90일이 지난 브라우저 행을 지우고 답은 읽은 만큼 보관�
   assert.equal(visits.summary(7).at, first.at);
   clock.now += 62_000;
   assert.notEqual(visits.summary(7).at, first.at);
+});
+
+const sample = { ...whole, auto: false, page: id(2), day: '2026-12-25', explore: 0, battle: 0, seconds: 0, follow: 0, armory: 0, frames: 0, ms: 0, slow: 0 };
+
+test('방문 번호를 따로 해시하고 누적값의 키와 범위를 제한한다', async () => {
+  assert.deepEqual(wrongSignal(JSON.stringify(sample)), []);
+  const { seen } = await ask(sample);
+  assert.equal(seen.snapshot.family, 'Safari');
+  assert.match(seen.snapshot.page, /^[0-9a-f]{32}$/);
+  assert.doesNotMatch(JSON.stringify(seen), /00000000-0000|Mozilla/);
+  for (const bad of [{ page: '주소' }, { seconds: 1 }, { armory: 1 }, { slow: 1 }, { step: 'battle' }, { lat: 37 }, { ms: -1 }, { frames: 1.1 }]) {
+    assert.equal((await ask({ ...sample, ...bad })).status, 400);
+  }
+  assert.ok(wrongSignal(JSON.stringify({ ...sample, address: '주소' })).length);
+});
+
+test('신호가 거꾸로 오거나 두 번 와도 한 방문이다. 두 모드와 재실행, 기존 자료를 합쳐 순 이용을 센다', async () => {
+  const store = open('2026-12-25T03:00:00Z');
+  const push = async data => store.visits.visit((await ask(data)).seen);
+  const both = { ...sample, step: 'battle', explore: 1, battle: 1, seconds: 50, follow: 3, armory: 2, frames: 10, ms: 200, slow: 2 };
+  await push(both); await push(both); await push(sample);
+  await push({ ...both, frames: 3, ms: 240, slow: 3, seconds: 30, follow: 1 });
+  await push({ ...sample, page: id(3) });
+  await push({ ...sample, id: id(4), step: 'battle', battle: 1 });
+  await push(whole); await push({ ...whole, step: 'battle' });
+  await push({ ...sample, day: '2026-12-24' });
+  const answer = store.visits.summary(7);
+  assert.deepEqual({ ...answer.days.at(-1) }, { day: sample.day, opens: 4, browsers: 2, players: 2, explore: 1, battle: 3, heavy: 0 });
+  assert.deepEqual([answer.active.day, answer.modes.explore.day, answer.modes.battle.day], [2, 1, 2]);
+  assert.deepEqual({ ...answer.usage.days[0] }, { day: sample.day, opens: 3, entries: 2, seconds: 50, follow: 3, armory: 2 });
+  assert.deepEqual(answer.usage.actions[0], { key: 'follow', times: 3, entries: 1, browsers: 1 });
+  assert.deepEqual({ ...answer.usage.performance[0] }, { device: 'phone', frames: 10, ms: 200, slow: 2 });
+  assert.doesNotMatch(JSON.stringify(answer), /[a-f0-9]{32}/);
+  store.clock.now += 90 * day;
+  assert.equal(store.visits.summary(7).usage.days.length, 0);
+  assert.equal(store.file.prepare('SELECT count(*) AS n FROM visit_pages').get().n, 0);
+});
+
+test('재방문은 어제까지 30일 중 정확한 날짜만 센다. 오늘이 관찰일이면 아직 분모에 넣지 않는다', () => {
+  const { visit, visits, clock } = open('2026-12-25T03:00:00Z'), today = clock.now;
+  const on = (name, ...ages) => { for (const age of ages) { clock.now = today - age * day; visit(name, 'explore'); } };
+  on('first', 60, 30); on('late', 31, 29, 1); on('week', 8, 1, 1); on('day', 2, 1); on('pending', 1, 0);
+  clock.now = today;
+  assert.deepEqual(visits.summary(7).returns, [
+    { day: 1, eligible: 3, returned: 1 }, { day: 7, eligible: 2, returned: 1 }, { day: 30, eligible: 2, returned: 2 },
+  ]);
+});
+
+test('통행증은 같은 방문의 누적값만 잇고 자정 뒤에는 새로 센다. 전송 오류는 게임에 전파하지 않는다', () => {
+  let now = Date.parse('2026-12-25T14:59:40Z'), next = 10;
+  const options = { facts: { ...whole, auto: false }, make: () => id(next++), now: () => now, send() { throw Error('차단'); } };
+  const first = session(options);
+  first.enter('explore');
+  first.click({ closest: selector => selector === '#follow' });
+  now += 10000;
+  const previous = first.read();
+  first.enter(undefined);
+  const second = session({ ...options, previous: { ...previous, url: '제외' }, facts: { ...options.facts, source: 'internal' } });
+  second.enter('battle');
+  const same = second.read();
+  assert.deepEqual([same.page, same.seconds, same.source, same.follow, same.url], [previous.page, 10, 'direct', 1, undefined]);
+  now += 15000;
+  const after = second.read();
+  assert.notEqual(after.page, previous.page);
+  assert.deepEqual([after.day, after.seconds, after.explore, after.battle, after.follow], ['2026-12-26', 5, 0, 1, 0]);
+  second.enter(undefined);
+});
+
+test('계산한 직후라도 한국 날짜가 바뀌면 어제의 답을 쓰지 않는다', () => {
+  const { clock, visit, visits } = open('2026-12-25T14:59:59Z');
+  visit('a', 'battle');
+  assert.equal(visits.summary(7).active.day, 1);
+  clock.now += 2000;
+  assert.equal(visits.summary(7).active.day, 0);
 });

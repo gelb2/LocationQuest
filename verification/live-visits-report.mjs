@@ -1,6 +1,8 @@
 // 정본: [방문 통계](../OPERATOR-SECURITY-CANON.md#방문-통계)
 // 방문 통계 화면과 공개 API에서 읽은 값을 판정한다. 브라우저와 서버는 check-live-visits.mjs 가 다룬다.
 
+import { snapshotKeys, validSnapshot } from '../src/shared/server/visits/snapshot.mjs';
+
 const sum = values => values.reduce((total, value) => total + value, 0);
 const day = (at, back = 0) => new Date(at + 9 * 3_600_000 - back * 86_400_000).toISOString().slice(0, 10);
 export const seoulDays = (at, count) => Array.from({ length: count }, (_, i) => day(at, i));
@@ -63,7 +65,9 @@ const signal = { id: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/u, step: /^(op
 /** 지도가 보내는 신호에 정한 칸만 있는지 본다. */
 export function wrongSignal(text) {
   const sent = JSON.parse(text);
-  return Object.entries(sent).filter(([key, value]) => !signal[key]?.test(String(value))).map(([key]) => `방문 신호의 ${key} 칸이 정한 값이 아니다`)
+  const extra = snapshotKeys.some(key => key in sent);
+  if (extra && !validSnapshot(sent)) return ['방문별 누적값의 형식이나 범위가 맞지 않는다'];
+  return Object.entries(sent).filter(([key, value]) => !snapshotKeys.includes(key) && !signal[key]?.test(String(value))).map(([key]) => `방문 신호의 ${key} 칸이 정한 값이 아니다`)
     .concat(Object.keys(signal).filter(key => !(key in sent)).map(key => `방문 신호에 ${key} 칸이 없다`));
 }
 
