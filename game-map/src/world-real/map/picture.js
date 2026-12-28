@@ -31,8 +31,9 @@ export function mapPicture({ renderer, world, stage, cameras, flight, hover, gat
   const budget = frameBudget(['reflection', 'mirror', 'air', 'samples', 'shadow'].map(step => on => { world.lower(step, on); late = true; gate.mark(); }));
   return {
     resize,
-    /** 모드를 얹거나 내렸다. 다음 그림을 그리기 직전에 크기를 다시 재고, 모드가 그리는 동안에는 낮춘 효과를 되돌린다. */
-    modeChanged(on) { late = true; budget.lift(on); },
+    /** 모드를 얹거나 내렸다. 앞 모드의 눈과 가림, 단계의 이력을 놓는다. 구역 하나만 연 지도에는 모드가 없어 놓을 것도 없다.
+     * 다음 그림을 그리기 직전에 크기를 다시 재고, 모드가 그리는 동안에는 낮춘 효과를 되돌린다. */
+    modeChanged(on) { world.leaveView?.(on); late = true; budget.lift(on); },
     /** 화면의 크기가 바뀌었다. 크기를 바꾸면 캔버스가 비므로 다음 그림을 그리기 직전에 바꾼다. */
     sized() { late = true; gate.mark(); },
     /** 미뤄 둔 크기를 맞춘다. 비행과 하강은 그리기 전에 부른다. */

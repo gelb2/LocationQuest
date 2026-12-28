@@ -25,6 +25,8 @@ export function mapHover({ world, gate, light, boards, marks, cameras }) {
     /** 그리기 시작한다. 그림자까지 선 첫 그림이 나오면 `true`, 건물이 모인 자리가 없거나 그 전에 그만두면 `false` 로 끝난다. */
     async start() {
       if (tour) return true;
+      // 첫 화면으로 돌아왔다. 훑을 자리가 없어 그리지 않더라도 앞 모드의 눈과 가림, 단계의 이력을 놓는다.
+      world.leaveView?.();
       const list = hoverViews(world, overhead, cameras.target);
       if (!list.length) return false;
       const way = hoverPath(world, overhead, list);

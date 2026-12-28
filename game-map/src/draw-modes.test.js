@@ -60,7 +60,7 @@ test('두 모드의 값이 갈리는 종류와 그 값이 나누기 전과 같�
 });
 
 test('그리는 끝은 모드와 기기마다 나누기 전과 같다', () => {
-  const same = { openAbove: 574, draw: 560, fine: 560, farAbove: 3600, hazeFrom: .55, boxCell: 240, cell: 64, narrow: 2.9, narrowAbove: 1.43 }, glass = { tall: 100, narrow: 5, dry: .3 };
+  const same = { openAbove: 574, draw: 560, fine: 560, farAbove: 3600, hazeFrom: .55, boxCell: 240, cell: 64, narrow: 2.9, narrowAbove: 1.43, cover: { houses: 200, farHouses: 250, farFrom: 100, reach: 300, steep: 40 } }, glass = { tall: 100, narrow: 5, dry: .3 };
   const walk = { ...same, far: 800, longest: 1600, mirror: { ...glass, river: 560, stream: 480 } }, fight = { ...same, far: 560, longest: 560, mirror: { ...glass, river: 420, stream: 308 } };
   assert.deepEqual(drawRules().reach, { ...walk, open: 574, keep: 1500 });
   assert.deepEqual(drawRules({ touch: true }).reach, { ...walk, open: 308, keep: 940 });

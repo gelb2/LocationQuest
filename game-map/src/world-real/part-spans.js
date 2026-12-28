@@ -11,7 +11,7 @@ import { giveRooms, levelFor, rankSteps, rankTriangles, room, steps, takeRooms, 
 import { unmirrored } from './mirror-cut.js';
 import { edgeOf, stageKind, stagesOf } from './stage-paint.js';
 import { boxAway, seatAway, seatTurn } from './shadow-seat.js';
-import { openStages, stageAt, stageEye, stageFrame, stateOf } from './stage-pick.js';
+import { closeStages, openStages, stageAt, stageEye, stageFrame, stateOf } from './stage-pick.js';
 import { ringOn, ringSide } from './stand-ring.js';
 import { measurePixels } from './thin-parts.js';
 import { farWaterOf, farWaterSteps } from './water-far.js';
@@ -483,8 +483,8 @@ export const shadowPixels = drawRules().reach.narrow;
 /** 데스크톱의 화면에서 빼는 폭(화소). 0이면 빼지 않는다. 그림자 지도에는 쓰지 않는다. */
 export const desk = { pixels: 0 };
 /** 데스크톱은 모든 삼각형을 보낸다. 묶는 방법은 기기마다 같고 빼는 폭만 다르다.
- * 위에서 내려다볼 때는 벽 전체가 화면에 들어 창의 줄이 건물의 모습을 정하므로 더 좁은 것까지 보낸다. */
-export const narrowest = (camera, handheld = touch) => camera.userData.mirror ? camera.userData.mirror.narrow : !handheld ? camera.isPerspectiveCamera ? desk.pixels : 0 : camera.userData.mapAerial ? drawRules().reach.narrowAbove : spanPixels;
+ * 위에서 내려다볼 때는 벽 전체가 화면에 들어 창의 줄이 건물의 모습을 정하므로 더 좁은 것까지 보낸다. 값은 그 장에 묶인 모드의 조건표에서 읽는다. */
+export const narrowest = (camera, handheld = touch) => camera.userData.mirror ? camera.userData.mirror.narrow : !handheld ? camera.isPerspectiveCamera ? desk.pixels : 0 : camera.userData.mapAerial ? stageEye().rules.reach.narrowAbove : stageEye().rules.reach.narrow;
 
 const everyWay = (1 << turned) - 1;
 /** 해의 그림자에 담을 방향. 해는 모든 구간에서 한 방향이므로 메시마다 한 번 정한다. `lit` 은 그림자 지도에 그리는 면이다(three.js 가 깊이 재질의 `side` 에 적는다).
@@ -815,8 +815,10 @@ export function spanSender(renderer, within, region) {
   }
   return {
     hang,
-    /** 한 장의 시작에 부른다. 화면을 그릴 카메라와 전투인지, 터치 기기인지를 받아 단계를 고를 준비를 한다. 전투가 멈춰 있어도 넘어가던 칸이 마치도록 실제 시각을 쓴다. 상자와 차, 간판도 같은 그림의 화소로 단계를 고른다. */
-    stand(camera, options) { const high = target(); measurePixels(high); openStages(camera, high, options); },
+    /** 한 장의 시작에 부른다. 화면을 그릴 카메라와 전투인지, 터치 기기인지를 받아 단계를 고를 준비를 한다. 전투가 멈춰 있어도 넘어가던 칸이 마치도록 실제 시각을 쓴다. 상자와 차, 간판도 같은 그림의 화소로 단계를 고른다. 카메라나 모드가 앞 장과 다르면 참을 준다. */
+    stand(camera, options) { const high = target(); measurePixels(high); return openStages(camera, high, options); },
+    /** `camera` 로 보던 화면을 떠나 다음 화면(`options`)의 조건표를 묶는다. 다른 지도가 이미 화면을 맡았으면 거짓이다. */
+    leave: closeStages,
     /** `far` 는 그리는 끝 밖에서도 보이는 것(먼 땅, 먼 명소)이다. */
     attach(root, far = false) {
       root.traverse(mesh => {

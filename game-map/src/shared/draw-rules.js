@@ -66,13 +66,14 @@ export const shadowMap = Object.freeze({
  * `fine` 은 정밀한 것의 끝, `far` 는 먼 땅과 먼 상자와 안개의 끝, `longest` 는 위에서 볼 때 지은 조각을 그리는 끝이다. `farAbove` 는 위에서 볼 때 먼 땅의 끝이고 보는 곳에서 잰다. 먼 상자는 `boxCell` m 칸으로 가른다.
  * `narrow` 는 이보다 좁은 면을 보내지 않는 화소이고 `narrowAbove` 는 일반모드에서 위에서 볼 때다.
  * `mirror` 는 물의 거울(water-mirror.js)에 그리는 것이다. `river` 와 `stream` 은 강과 하천을 비출 때 카메라에서 잰 끝(m), `tall` 은 그 끝 밖에서도 비추는 전용 모형의 높이(m), `narrow` 는 이보다 좁은 면을 빼는 거울 그림의 화소, `dry` 는 비칠 만큼 수면 위로 솟은 높이(m)다. 벽과 명소는 거울에서 0m부터 임포스터다.
+ * `cover` 는 건물 뒤에 가린 것을 고를 때 쓰는 가리개(world-real/occlusion-houses.js)다. `houses` 는 한 장에 쓰는 덩어리의 수이고 보는 곳이 눈에서 `farFrom` m 이상이면 `farHouses` 다. `reach` 는 가리개를 찾는 거리(m), `steep` 은 카메라가 이보다 깊이 내려다보는 장을 건너뛰는 각(도)이다.
  *
  * `kinds` 는 종류마다 한 줄이다. `lod` 는 단계가 바뀌는 자리(가까운 것부터), `impostor` 는 임포스터로 바뀌는 자리, `impostor.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 그 자리(m), `end` 는 그리지 않는 자리, `end.above` 는 일반모드에서 위에서 볼 때 보는 곳에서 잰 끝(m, 0 이면 그리지 않음), `end.cast` 는 위에서 볼 때도 카메라에서 재는 그림자의 끝(m)이고 없으면 그림자도 `end.above` 를 따른다, `end.low` 는 높이 솟지 않은 명소의 끝(m), `plain` 은 부품을 덜어 낸 모형으로 바꾸는 자리(m, `wide` 는 경기장과 광장), `unit` 은 오클루전을 견주는 단위다.
  * 능선의 `from` 은 자세한 고리가 시작하는 자리(m), `fall` 은 카메라가 이보다 많이 내려다보면 그리지 않는 내림각(도)이다.
  * `absent` 는 그 화면에 원래 없는 종류다. 그 화면에 그려지면 에러이고, `absent` 가 아닌데 그려지지 않으면 그것도 에러다. 정책에 줄이 없는 종류는 다른 모드 `other` 에만 있는 것이라, 그 모드의 줄을 `absent` 로 적는다. */
 function made(own, other) {
   const { reach } = own, table = { reach: Object.freeze(reach) };
-  Object.freeze(reach.mirror);
+  Object.freeze(reach.mirror); Object.freeze(reach.cover);
   for (const [kind, name] of Object.entries(drawKinds)) {
     const rule = own.kinds[kind] ?? { ...other.kinds[kind], absent: true }, { lod, impostor, end } = rule;
     const steps = (lod.px ?? lod.m).map(at => lod.px ? { px: at, size: lod.size, most: lod.most } : { m: at });

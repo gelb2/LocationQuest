@@ -9,6 +9,7 @@ export function battleDraw({ touch = false } = {}) {
     fine: 560, far: 560, longest: 560, farAbove: 3600, hazeFrom: .55,
     narrow: 2.9, narrowAbove: 1.43,
     mirror: { river: 420, stream: 308, tall: 100, narrow: 5, dry: .3 },
+    cover: { houses: 200, farHouses: 250, farFrom: 100, reach: 300, steep: 40 },
   };
   const unit = { lod: { px: [541, 181] }, impostor: { px: 79 }, end: { m: 560 } };
   const wallPixels = { lod: { px: [19.5], size: 1 }, impostor: { px: 13.7, size: 1 } };

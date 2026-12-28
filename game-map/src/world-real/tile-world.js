@@ -1114,9 +1114,21 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     skylineFrom.value.fromArray(rooftops ? skylineClear(Boolean(battleView)) : [0, 0]).x && skylineEye.value.copy(rooftops);
   }
 
+  /** 한 장의 시작. 이 장의 카메라와 모드의 조건표를 묶는다. 앞 장과 다르면 앞의 건물 가림을 버려, 이 장의 가리개를 그리기 전에는 아무것도 가렸다고 답하지 않는다. */
+  function openView(camera, options) { viewed = camera; if (spans.stand(camera, options) === true) drawBuildingCover(camera, hiders.faces, 0); }
+  let viewed;
+  /** 보던 모드의 카메라와 단계의 이력, 건물 가림, 눈과 시야를 놓고 다음 모드(`fighting` 이면 전투)의 조건표를 묶는다. 조각과 자원은 그대로다.
+   * 단계와 가림은 지도들이 함께 쓴다. 다른 지도가 이미 화면을 맡았으면 그 지도의 것은 건드리지 않는다. */
+  function leaveView(fighting = false) {
+    gaze.leave();
+    if (spans.leave(viewed, { battle: fighting, touch }) === true) drawBuildingCover(undefined, hiders.faces, 0);
+    viewed = undefined;
+  }
+  lifetime.defer(() => { if (viewed) leaveView(); });
+
   /** 높은 데서 내려다본 한 장. 비행(`flying`)과 메뉴 뒤에 세워 둔 지도가 함께 쓴다. */
   function overlook(camera, target, seconds, landing = false) {
-    spans.stand(camera, { touch }); retire.advance();
+    openView(camera, { touch }); retire.advance();
     weaveParts(camera);
     collection.advance();
     cameraTarget.copy(target);
@@ -1442,6 +1454,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       arrive(performance.now() + 2);
       overlook(camera, target, seconds);
     },
+    /** 모드를 켜거나 끌 때(map/picture.js), 첫 화면으로 돌아올 때(map/hover.js), 지도를 숨길 때(map.js) 부른다. */
+    leaveView,
     openTiles: () => [...tiles.keys()],
     /** 그 조각이 다 서서 위에서 내려다볼 수 있는지. */
     standsWhole(id) {
@@ -1473,7 +1487,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
           landTile(tile);
         }
       }
-      spans.stand(camera, { battle: fighting, touch }); cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
+      openView(camera, { battle: fighting, touch }); cover?.frame(battleView?.steady, target, seconds, battleView?.tank, battleView?.coverCell);
       cameraTarget.copy(target);
       // 달리는 동안에는 다 만든 부분이 여럿 기다려도 한 프레임에 이만큼만 붙인다.
       arrive(arrivedFromFlight ? performance.now() + 4 : fighting ? performance.now() + 2 : Infinity);

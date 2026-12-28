@@ -40,6 +40,23 @@ test('카메라가 멈춘 지 0.4초가 지나야 보이는 조각으로 답한�
   } finally { performance.now = now; }
 });
 
+test('모드를 떠나면 눈과 시야, 전투의 답이 남지 않고, 같은 카메라로 돌아와도 처음부터 잰다', () => {
+  const sight = tileSight(200, true), now = performance.now, camera = looking([0, 50, -300], [0, 50, -900]);
+  let at = 1000;
+  performance.now = () => at;
+  try {
+    sight.look(camera);
+    assert.deepEqual([sight.fighting(), sight.closeEnough(north), sight.inView(south)], [true, true, false]);
+    sight.leave();
+    assert.deepEqual([sight.fighting(), sight.standing(), sight.closeEnough(north), sight.inView(south)], [false, false, false, true], '앞 시야로 거르지 않는다');
+    at += 1000;
+    sight.look(camera);
+    assert.deepEqual([sight.closeEnough(north), sight.inView(north), sight.inView(north, undefined, true), sight.inView(south, undefined, true)], [true, false, true, false], '화면 밖은 새 시야로 다시 거른다');
+    at += 400;
+    assert.equal(sight.inView(north), true);
+  } finally { performance.now = now; }
+});
+
 test('전투 카메라로 보는 동안만 눈과 시야를 바꾸고, 일이 실패해도 되돌린다', () => {
   const sight = tileSight(200, false);
   sight.stand(new THREE.Vector3(0, 50, 300));

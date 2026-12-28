@@ -12,6 +12,7 @@ export function exploreDraw({ touch = false, alone = false } = {}) {
     fine: 560, far: 800, longest: 1600, farAbove: 3600, hazeFrom: .55,
     narrow: 2.9, narrowAbove: 1.43,
     mirror: { river: 560, stream: 480, tall: 100, narrow: 5, dry: .3 },
+    cover: { houses: 200, farHouses: 250, farFrom: 100, reach: 300, steep: 40 },
   };
   // 구역만 연 지도에는 먼 상자와 먼 땅이 없다. 벽과 지붕과 땅과 물은 그리는 끝(world-real/draw-reach.js 의 reachAround)까지 구역의 것이다.
   const { longest } = reach, own = alone ? { open: longest, above: longest, far: longest, farAbove: longest } : { open: reach.open, above: reach.openAbove, far: reach.far, farAbove: reach.farAbove };

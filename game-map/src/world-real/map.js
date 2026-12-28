@@ -217,7 +217,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
         else frames.redraw();
         return renderer.domElement;
       },
-      suspend(on) { gate.suspend(on); gate.mark(); },
+      /** 숨기는 지도는 보던 카메라의 가림과 단계의 이력을 놓는다. */
+      suspend(on) { if (on) world.leaveView?.(); gate.suspend(on); gate.mark(); },
       get flyingOver() { return Boolean(flight.now); },
       prepareFlightEntry: entry.prepare, leaveFlight: entry.leave, enterFlight: entry.enter, startFlight: flight.start, resumeFlight: flight.resume,
       tiled: Boolean(tiles),

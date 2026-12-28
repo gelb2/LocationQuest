@@ -9,13 +9,24 @@ export const stageHold = { level: undefined };
 /** 한 장의 본 카메라와 조건표. 모든 메시가 함께 쓴다. */
 const now = { frame: 0, camera: undefined, scale: 1, rules: drawRules() };
 
-/** 한 장의 시작에 한 번 부른다. `height` 는 그림의 세로 화소다. */
+/** 한 장의 시작에 한 번 부른다. `height` 는 그림의 세로 화소다. 카메라나 조건표가 앞 장과 다르면 참을 준다.
+ * 메시마다의 이력은 바로 앞 장의 번호일 때만 잇는다(`stageAt`). 다르면 번호를 하나 건너뛰어, 메시를 훑지 않고 모든 이력을 한 번에 끊는다. */
 export function openStages(camera, height, options) {
-  now.frame++;
+  const rules = drawRules(options), fresh = camera !== now.camera || rules !== now.rules;
+  now.frame += fresh ? 2 : 1;
   now.camera = camera;
-  now.rules = drawRules(options);
-  const [lod, picture] = now.rules.wall.edges, scale = now.scale = pixelScale(camera, height);
+  now.rules = rules;
+  const [lod, picture] = rules.wall.edges, scale = now.scale = pixelScale(camera, height);
   stageEdges.value.set(scale * lod.size / lod.px, scale * picture.size / picture.px);
+  return fresh;
+}
+/** `camera` 로 보던 화면을 떠난다. 카메라를 놓아 다음 장이 같은 카메라로 열려도 앞의 단계를 잇지 않고, 조건표는 다음 화면(`options`)의 것으로 바꾼다.
+ * 지도들이 함께 쓰므로 다른 지도의 카메라가 이미 묶였으면 그대로 두고 거짓을 준다. */
+export function closeStages(camera, options) {
+  if (now.camera && now.camera !== camera) return false;
+  now.camera = undefined;
+  now.rules = drawRules(options);
+  return true;
 }
 export const stageFrame = () => now.frame;
 /** 이 장의 본 카메라(`camera`), 1m가 1m 앞에서 차지하는 그림 화소(`scale`), 이 화면의 조건표(`rules`). */
