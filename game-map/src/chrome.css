@@ -47,8 +47,7 @@ body{color:var(--c-ink);background:var(--c-bg)}
 .stop[aria-pressed=true]{background:#161f22;font-weight:600}
 .stop[aria-pressed=true] .node{background:var(--c-accent);border-color:var(--c-accent)}
 .stop small{color:var(--c-dim)}
-.attribution{color:#f5d98f}
-summary,.geo-credit{color:var(--c-dim)}
+summary{color:var(--c-dim)}
 @container (width < 768px){
   .trail-panel{border-top-color:var(--c-line)}
   .panel-head h2{margin:0 0 10px}

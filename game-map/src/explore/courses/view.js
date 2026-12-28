@@ -1,5 +1,5 @@
 // 정본: [서울 관광코스 화면](../../../../design/UI-CANON.md#서울-관광코스-화면)
-import { courses, factsText, introOf, sourceText, stopName, titleOf } from './catalog.js';
+import { courses, factsText, introOf, stopName, titleOf } from './catalog.js';
 import { number, say } from '../../shared/copy/index.js';
 import './courses.css';
 
@@ -30,7 +30,7 @@ function picture(name, label, press) {
 
 /** 단추, 목록 판, 진행 줄. 누른 일은 `session` 에 넘기고 보일 값은 `draw` 로 받는다. */
 export function makeView({ stage, session, closePlaces }) {
-  const root = make('div', 'tour'), panel = make('section', 'tour-panel'), title = make('h2', ''), rows = make('ol', 'tour-rows'), source = make('p', 'tour-source');
+  const root = make('div', 'tour'), panel = make('section', 'tour-panel'), title = make('h2', ''), rows = make('ol', 'tour-rows');
   const key = worded(button('tour-key', '', event => open(true, event.detail === 0)), '관광코스');
   const close = picture('end', '닫기', event => open(false, event.detail === 0));
   const all = worded(button('tour-all', '', () => { listed = undefined; fill(); rows.scrollTop = 0; }), '다른 코스');
@@ -45,7 +45,7 @@ export function makeView({ stage, session, closePlaces }) {
   place.setAttribute('aria-live', 'polite');
   const head = make('header', '');
   head.append(title, all, close);
-  panel.append(head, rows, source);
+  panel.append(head, rows);
   row.append(before, place, after, end);
   root.append(key, row, panel);
   stage.append(root);
@@ -65,7 +65,6 @@ export function makeView({ stage, session, closePlaces }) {
     rows.replaceChildren(...listed
       ? listed.stops.map((stop, index) => line(`${index + 1}. ${stopName(stop)}`, stop.metres && say('앞 장소에서 {METRES}m', { METRES: number(stop.metres) }), now?.stop === index, () => { open(false); session.go(index); }))
       : courses.map(course => line(titleOf(course), [introOf(course), factsText(course)].filter(Boolean).join(' · '), now?.course === course, () => { open(false); session.open(course.id); })));
-    source.textContent = sourceText(listed);
   }
   function open(on, focus = false) {
     if (on) { closePlaces(); fill(); }

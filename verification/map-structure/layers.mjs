@@ -36,7 +36,7 @@ const files = {
   ],
   screen: [
     'game-map/src/main.js', 'game-map/src/boot.js', 'game-map/src/illustration-main.js', 'game-map/src/city-switch.js',
-    'game-map/src/mapped/explorer.js', 'game-map/src/mapped/change-mode.js', 'game-map/src/mapped/overlay.js', 'game-map/src/mapped/credits.js', 'game-map/src/mapped/day-clock.js', 'game-map/src/mapped/explore-chrome.js', 'game-map/src/mapped/timeline.js', 'game-map/src/mapped/clock-place.js', 'game-map/src/mapped/region-list.js',
+    'game-map/src/mapped/explorer.js', 'game-map/src/mapped/change-mode.js', 'game-map/src/mapped/overlay.js', 'game-map/src/mapped/day-clock.js', 'game-map/src/mapped/explore-chrome.js', 'game-map/src/mapped/timeline.js', 'game-map/src/mapped/clock-place.js', 'game-map/src/mapped/region-list.js',
     'game-map/src/world-real/map.js', 'game-map/src/pixel-real/map.js',
     'game-mode/src/main.js', 'game-mode/src/ui/music-player.js',
   ],

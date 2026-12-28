@@ -53,6 +53,10 @@ Every time the [checker](../../../../../verification/check_writing.py) runs, it 
 | Report conventions | We can also summarize the deployment record if you’d like. | (Delete) |
 | Report conventions | ## Closing Remarks | ## Remaining Checks |
 
+## Play screens
+
+The [writing check](../../../../../verification/check_writing.py) looks for map source headings, dataset names, editorial procedures, and preemptive disclaimers in play-screen source files. For example, remove `Place order: National Walking Tourism Standard Data` from the course picker and keep the course name and controls. Keep the dataset name and terms of use in Settings → Open-source licenses. Keep deadlines, photo submission status, permissions, and instructions players need to use the feature.
+
 ## What Checks Miss
 
 The issues below become clear when you read the whole sentence. Check for them in step 3 of the [self-review procedure](../SKILL.en.md#self-review-steps).

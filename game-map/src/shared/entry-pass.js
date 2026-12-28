@@ -24,8 +24,22 @@ const modeOf = (path, query) => firstScreen(path, query) ? 'home' : query.has('b
 
 const withQuery = (path, query) => { const text = String(query); return text ? path + '?' + text : path; };
 
+// Only a valid one-use pass carries a visit between documents. Statistics cannot veto the pass.
+let previousVisit, snapshot;
+export function continueVisit(read) {
+  snapshot = read;
+  const previous = previousVisit;
+  previousVisit = undefined;
+  return previous;
+}
+
 function issue(page, mode, href) {
-  page.sessionStorage.setItem(key, JSON.stringify({ mode, href, at: Date.now() }));
+  const pass = { mode, href, at: Date.now() };
+  if (snapshot) {
+    try { page.sessionStorage.setItem(key, JSON.stringify({ ...pass, visit: snapshot() })); return; }
+    catch { /* The smaller pass can still fit. */ }
+  }
+  page.sessionStorage.setItem(key, JSON.stringify(pass));
 }
 
 /** 통행증은 읽으면서 지운다. */
@@ -120,6 +134,7 @@ function placeOf(query) {
 /** 연 페이지가 무엇을 띄울지 정한다. 통행증 없이 지도 주소로 열었으면 주소와 상태를 첫 화면의 것으로 바꾼다.
  * 모드(`explore`, `battle`)나 `home` 을 돌려준다. 다른 페이지에 끼운 지도와 그림만 쓰는 화면은 `undefined` 이고 전투를 열지 않는다. */
 export function admitEntry(page = window) {
+  previousVisit = snapshot = undefined;
   const { location, history } = page, query = new URLSearchParams(location.search), mode = modeOf(location.pathname, query);
   leaveMode();
   departed = false;
@@ -139,6 +154,7 @@ export function admitEntry(page = window) {
   }
   const age = pass ? Date.now() - pass.at : -1;
   if (age >= 0 && age < life && pass.mode === mode && pass.href === location.href && !query.has('operation')) {
+    previousVisit = pass.visit;
     if (mode === 'explore') withoutBattle(history);
     chooseMode(mode);
     return mode;

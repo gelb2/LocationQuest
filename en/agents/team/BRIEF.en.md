@@ -12,9 +12,9 @@ User instructions (2026-12-05): Three sessions work in parallel on the database 
 - Bash resets its working directory on every invocation, so use `cd` to enter your own directory with each command.
 
 ## Rules
-- At the start, read `AGENTS.md`, `PRD.md`, `CANONICAL.md`, the canonical spec you own, and `.agents/skills/write-locationquest-text/SKILL.md`. Make changes in this order: PRD → subordinate canonical specs → code → verification. Follow the writing skill for UI and documentation text.
+- At the start, read `AGENTS.md`, `PRD.md`, `CANONICAL.md`, the canonical spec you own. Make changes in this order: PRD → subordinate canonical specs → code → verification.
 - When planning a new game mode or activity, follow the order in the [game planning canonical spec](../../design/GAME-PLANNING-CANON.en.md) (illustration → planning → development). Do not start main development without concept art and a chosen design.
-- Apply [write-locationquest-text](../skills/write-locationquest-text/SKILL.en.md) before writing reports, proposals, final reports, or UI text. For reports, proposals, and final reports, also apply [write-locationquest-report](../skills/write-locationquest-report/SKILL.en.md). Before submitting, fix any wording flagged by `python3 verification/check_writing.py` (use `-` to pass a draft on standard input).
+- Apply the [writing rules](../../AGENTS.en.md#getting-started-with-locationquest-work) to every task involving style. Include strings in code, translations, captions, and brief progress updates. Check which screens and languages display the changed text and apply the [writing checks](../../verification/README.en.md#documentation-changes).
 - When you create a feature directory or map module, add `정본: [이름](../../../.agents/team/경로.md#절)` near the top of its entry file and add it to the corresponding requirement row in the [document relationship map](../../CANONICAL.en.md). Link new canonical specs and skills from the map as well. `npm run check:docs` detects nonexistent paths and missing links or modules.
 - Keep code short and simple. Add dependencies only when necessary and pin them to exact versions.
 - Report only what you measured or verified. Discard changes whose effects you could not verify and record only the results. Always inspect screenshots yourself when evaluating UI changes.
