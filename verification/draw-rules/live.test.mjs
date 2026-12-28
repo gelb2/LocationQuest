@@ -139,12 +139,12 @@ test('차 한 대의 상자는 차가 화면에 걸치면 함께 보내고, 차�
 
 test('단계를 바꾸는 동안 반대 화소에 남는 모형과 임포스터는 함께 그린 것이 아니다', () => {
   /** 같은 자리에 선 옥상 계단실의 모형과 임포스터 상자. `leave` 와 `come` 은 게임이 적는 점묘의 값이고 0 이면 모두 그린다. */
-  const both = (leave, come, patched = true) => {
+  const both = (leave, come, patched = true, names = ['Roof props stair', 'Impostor roofRoom roofPiece roofFan'], shade = false) => {
     const scene = new Scene();
-    for (const [name, value] of [['Roof props stair', leave], ['Impostor roofRoom roofPiece roofFan', come]]) {
-      const material = new MeshBasicMaterial(), mesh = new InstancedMesh(new BoxGeometry(3, 2, 3), material, 1);
-      if (patched) instanceDither(material);
-      mesh.geometry.setAttribute('lodDither', new Float32BufferAttribute([value], 1));
+    for (const [name, value] of [[names[0], leave], [names[1], come]]) {
+      const material = new MeshBasicMaterial({ polygonOffset: shade && value === undefined }), mesh = new InstancedMesh(new BoxGeometry(3, 2, 3), material, 1);
+      if (patched && value !== undefined) instanceDither(material);
+      if (value !== undefined) mesh.geometry.setAttribute('lodDither', new Float32BufferAttribute([value], 1));
       mesh.name = name; mesh.setMatrixAt(0, new Matrix4()); scene.add(mesh);
     }
     return judge([look({ scene, pick() {}, born: () => [] }, 60)], { rules, born: () => [] }).some(({ slot }) => slot === '두 번 그림');
@@ -154,6 +154,11 @@ test('단계를 바꾸는 동안 반대 화소에 남는 모형과 임포스터�
   assert.equal(both(0, 1.4), true, '앞 단계가 화소를 비우지 않는다');
   assert.equal(both(-1.4, 1.7), true, '두 몫이 겹친다');
   assert.equal(both(-1.4, 1.4, false), true, '점묘를 넣지 않은 재질은 모든 화소를 그린다');
+  // 달리는 차의 바닥 그늘은 점묘가 없다. 차가 상자로 바뀌는 동안에만 상자 밑에 남는다.
+  const cars = ['Moving shade', 'Impostor movingCar'];
+  assert.equal(both(undefined, 1.4, true, cars, true), false);
+  assert.equal(both(undefined, 0, true, cars, true), true, '다 바뀐 상자 밑에 그늘을 따로 깔았다');
+  assert.equal(both(undefined, 1.4, true, cars), true, '그늘이 아닌 모형은 점묘를 해야 한다');
 });
 
 test('게임의 글에서 상자를 적는 곳마다 종류를 넘기게 바꾼다', () => {
