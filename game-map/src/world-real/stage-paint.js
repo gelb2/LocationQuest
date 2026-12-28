@@ -32,6 +32,8 @@ export function sameStages(twin, material) { origins.set(twin, material); }
 /** 재질이 읽는 조건표의 줄 이름. 단계가 없는 재질이면 비운다. */
 export const stageKind = material => paints.get(origins.get(material) ?? material);
 
+/** 다리, 철길, 끊긴 상판의 임포스터는 도형을 따로 세우지 않고 재질의 이름으로만 드러난다. */
+const cardNames = { bridge: 'Impostor bridge', rail: 'Impostor rail', deck: 'Impostor deck' };
 /** 원 밖에서 먼 상자가 맡는 종류. */
 const ringed = new Set(['wall', 'roof', 'ruin']);
 const plainKey = key => key.replace('|' + cover, '');
@@ -68,7 +70,7 @@ function setOf(source) {
   const made = [], kind = paints.get(source), names = [];
   function make(level, cut, share, edit = share && fadeEdit(share), mark = edit ? '|stage-fade' : '') {
     const own = ownOf(source, level, cut, mark, edit);
-    made.push(own); names.push(level === 2 ? 'Impostor ' + kind : undefined);
+    made.push(own); names.push(level === 2 ? cardNames[kind] ?? 'Impostor ' + kind : undefined);
     return own;
   }
   let read = -1, covered = false;

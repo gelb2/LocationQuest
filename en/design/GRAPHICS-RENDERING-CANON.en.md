@@ -205,7 +205,7 @@ Tunnel surfaces and tunnel lines in tiles without a facility record layer are ba
 
 Remaining work: the tunnels of Gwangju, Gyeonggi-do will be built after downloading the tunnel surfaces (`N3A_A0110020`) and tunnel lines (`N3L_A0123373`) of the National Geographic Information Institute's 1:5,000 continuous digital map to `game-map/.terrain-cache/public-data/ngii/`.
 
-Stairs, slopes, and portal walls form one concrete mesh per tile. Only tiles with a soundproof tunnel or tunnel entrance add steel, transparent panel, and earth meshes. A construction site uses two meshes, earth and facilities, and is built together with the buildings so that its crane is visible from a distance. [Stairs, slopes, and tunnels](../../game-map/src/world-real/street-records.js) · [Construction sites](../../game-map/src/world-real/street-sites.js) · [Test](../../game-map/src/street-draw.test.js)
+Stairs, slopes, and portal walls form one concrete mesh per tile. Only tiles with a soundproof tunnel or tunnel entrance add steel, transparent panel, and earth meshes. The earth and rubble floor of a construction site are drawn as cells of the ground. Its hoarding, crane, materials and rubble heaps stand in one group for each 64m cell and are built together with the buildings. A group changes to boxes beyond 60m and ends at 133m ([what to render at each distance](RENDERING-STRATEGY-CANON.en.md#what-to-render-at-each-distance)). [Stairs, slopes, and tunnels](../../game-map/src/world-real/street-records.js) · [Construction sites](../../game-map/src/world-real/street-sites.js) · [Test](../../game-map/src/street-draw.test.js)
 
 ## Rail Tracks
 

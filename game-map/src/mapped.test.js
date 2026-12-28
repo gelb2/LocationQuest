@@ -693,7 +693,7 @@ test('street glass captures facing buildings once per frame and reuses the resul
 test('Gwangjudaero uses the city curb positions, continuous sidewalks and six lanes in the street scene', async () => {
   const { DoubleSide, Group, MeshBasicMaterial, Raycaster, Vector3 } = await import('three');
   const { containsPoint } = await import('./mapped/polygon-coverage.js');
-  const { assembleRoads, paintLift } = await import('./world-real/roads.js');
+  const [{ assembleRoads }, { paintLift }] = await Promise.all([import('./world-real/road-edges.js'), import('./world-real/roads.js')]);
   const data = await loadMappedScene(base.href, { fetcher: fileFetcher(), hash });
   const roads = data.mobility.roads;
   const { carriageway, west_sidewalk: west, east_sidewalk: east, terminal_paving: apron } =
@@ -725,9 +725,9 @@ test('Gwangjudaero uses the city curb positions, continuous sidewalks and six la
     assert.ok(Math.abs(hit.point.y - (10 + paintLift)) < .001);
     assert.ok(group.children.some(mesh => mesh.name === 'Road kerbs'));
     // A tile makes its kerbs and median rails square by square as the eye comes near; the squares together make each stone once.
-    const { roadEdges } = await import('./world-real/roads.js');
+    const { roadEdges } = await import('./world-real/road-edges.js');
     const { drain } = await import('./world-real/steps.js');
-    const triangles = parts => Object.fromEntries(['Road kerbs', 'Guard fences'].map(name => [name, parts.filter(mesh => mesh.name === name).reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count / 3, 0)]));
+    const triangles = parts => Object.fromEntries(['Road kerbs', 'Guard fences'].map(name => [name, parts.filter(mesh => mesh.name === name).reduce((sum, mesh) => sum + mesh.geometry.attributes.position.count / 3 * (mesh.userData.only ? 0 : mesh.count ?? 1), 0)]));
     const whole = triangles(group.children), edges = roadEdges(data, () => 10), squares = new Group();
     for (const [x0, x1] of [[-Infinity, 120], [120, Infinity]]) for (const [z0, z1] of [[-Infinity, 240], [240, Infinity]]) drain(edges(squares, mats, [x0, z0, x1, z1]));
     assert.ok(whole['Road kerbs'] > 0 && whole['Guard fences'] > 0);

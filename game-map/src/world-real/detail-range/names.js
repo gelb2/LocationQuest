@@ -12,5 +12,6 @@ export const detailLayer = 1;
 // Surfaces that face only the sky: roofs, paint on the road, bridge decks. A camera below the water, which draws the river's mirror, sees only their backs.
 export const skywardLayer = 2;
 // Trims and fixtures that cannot be made out from far away. Walls, roofs, roads and woods always stay in their merged form.
-export const detailNames = new Set(['Building trims', 'Shop trims', 'Shop glass', 'Shop signs', 'Blade signs',
-  'Guard fences', 'Street walls', 'Rails', 'Sleepers', 'Rail fittings', 'Rail parapets', 'Bank stones', 'Road kerbs', 'Street posts', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Coach', 'Utility poles', 'Street signs', 'Street boxes', 'Hanok gate', 'Hanok gate boards', 'Impostor gate']);
+export const detailNames = new Set(['Park piece', 'Namsan flower beds', 'Site works', 'Site debris', 'Impostor bridge rails', 'Impostor parkPiece names',
+  'Building trims', 'Shop trims', 'Shop glass', 'Shop signs',
+  'Guard fences', 'Street walls', 'Rails', 'Sleepers', 'Rail fittings', 'Bridge rails', 'Rail parapets', 'Bank stones', 'Shore reeds', 'Shore stones', 'Road kerbs', 'Viaduct rails', 'Street lamps', 'Signal light', 'Shelter glass', 'Bus stops', 'Bus stop names', 'Wall letters', 'Car paint', 'Pilotis cars', 'Coach', 'Utility poles', 'Street signs', 'Street boxes', 'Hanok gate', 'Hanok gate boards', 'Impostor gate']);

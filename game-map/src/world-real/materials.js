@@ -19,6 +19,8 @@ import { packLayers, packPictures } from '../pictures/pack.js';
 import { sizes, touch } from './picture-size.js';
 import { staged } from './stage-paint.js';
 import { farColour, farRoof, farTile } from './wall-far.js';
+import { farAsphalt, farConcrete, farSteel, farStone } from './far-spans.js';
+import { fixturePaint } from './detail-range/look.js';
 
 // The photographed concrete is yellow. Dividing by its average colour lets a hex value name the finished surface.
 const concreteAverage = new THREE.Color('#8b826e');
@@ -84,8 +86,11 @@ function stoneWall() {
   return staged(material({ map, bumpMap: map, bumpScale: 2.4, roughness: .94 }), 'landmark', farColour());
 }
 
+const steel = { color: '#53645d', roughness: .52, metalness: .44 };
+const poured = concrete => material({ ...concrete, color: onConcrete('#a9aba6'), roughness: .7, side: THREE.DoubleSide, shadowSide: THREE.BackSide });
+
 /** A bridge carries the same asphalt as the street before it. */
-function roadDeck(surface, detail) {
+function roadDeck(surface, detail, kind) {
   surface.userData.extraTextures = [detail];
   surface.onBeforeCompile = shader => {
     shader.uniforms.deckDetail = { value: detail };
@@ -93,7 +98,7 @@ function roadDeck(surface, detail) {
       vec2 deckAt = vMapUv * 10.;
       diffuseColor.rgb = asphaltColor(deckDetail, deckAt, dFdx(deckAt), dFdy(deckAt), 0., 1. - smoothstep(.03, .22, max(length(dFdx(deckAt)), length(dFdy(deckAt))))) * vec3(1., .95, .90);`);
   };
-  return surface;
+  return staged(surface, kind, farAsphalt(detail));
 }
 
 // Metres of ground beyond the region that share its fine street plan.
@@ -122,6 +127,8 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
   // 설정이 있는 서울 건물은 마감 배열 재질 하나를 쓴다. 창 종류는 꼭짓점이 고른다. 광주는 지금 12종뿐이다.
   const tiles = new Map(), facades = [...districtPalette.map((palette, index) => facadeMaterial(palette, index, concrete.normalMap, detail, tiles)), ...!finishes ? [] : Array(windows.length).fill(mergedSkinMaterial(finishes, detail))];
   const roof = snowOn(flatRoof(material({ color: '#ffffff', roughness: .88, vertexColors: true }), detail));
+  const footway = kind => staged(material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide, ...deckPull }), kind, farStone);
+  const asphalt = kind => roadDeck(material({ ...concrete, roughness: .9, ...deckPull }), detail, kind);
   const gardenWall = material({ ...concrete, color: onConcrete('#9c948a'), roughness: .9 });
   const fortress = walls ? stoneWall() : gardenWall;
   // 한옥의 기와와, 그 기와를 얹은 성벽의 윗면. 성벽은 명소라 한옥보다 멀리까지 선다.
@@ -133,18 +140,24 @@ function madeOf(renderer, [land, concrete, turf], contact, walls, finishes) {
     riverbed: land.map,
     street: receiveContact(material({ ...concrete,color: onConcrete('#6b6a67'), roughness: .93 }), contact),
     kerb: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide }),
-    footway: material({ color: '#a5a298', roughness: .88, side: THREE.DoubleSide, ...deckPull }),
+    footway: footway('bridge'),
     laneWhite: thinPaint({ color: laneColors.laneWhite, roughness: .85 }),
     laneYellow: thinPaint({ color: laneColors.laneYellow, roughness: .78 }),
     // 세 색의 차선을 한 번에 그리는 재질. 색은 꼭짓점에 있다. 터치 기기의 조각만 쓴다.
     lanes: thinPaint({ vertexColors: true, roughness: .82 }),
     // Bus lanes (Seoul's recorded lane paint).
     laneBlue: thinPaint({ color: laneColors.laneBlue, roughness: .78 }),
-    bridge:material({ ...concrete,color: onConcrete('#a9aba6'), roughness: .7,side:THREE.DoubleSide,shadowSide:THREE.BackSide }),
-    deck: roadDeck(material({ ...concrete, roughness: .9, ...deckPull }), detail),
+    bridge: poured(concrete),
+    // 다리와 고가의 콘크리트. 색은 `bridge`(건물 기초와 담장)와 같고, 멀어지면 LOD 와 임포스터로 바뀐다.
+    span: staged(poured(concrete), 'bridge', farConcrete),
+    deck: asphalt('bridge'),
+    // 무너지는 상판의 조각. 모습은 다리와 같고 조건표의 줄만 다르다.
+    fallenDeck: asphalt('deck'), fallenSpan: staged(poured(concrete), 'deck', farConcrete), fallenFootway: footway('deck'),
     gardenWall, fortress,
     hallRoof: hallTile('roof'), fortressCap: hallTile('landmark'),
-    darkMetal:material({color:'#53645d',roughness:.52,metalness:.44}),
+    // 가로등, 신호등, 울타리. 색과 빛은 꼭짓점에 적혀 있다.
+    fixtures: fixturePaint('Street lamps'),
+    darkMetal: material(steel), spanMetal: staged(material(steel), 'bridge', farSteel),
     roof, roofTile, roofs: [roof], roofTiles: [roofTile], facades,
   };
 }

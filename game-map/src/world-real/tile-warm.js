@@ -154,7 +154,7 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
     rehearse() {
       if (shapes) return;
       shapes = standIns(stopShapes);
-      for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats), rehearseSites({ land, concrete: mats.bridge, detail: mats.detail }),
+      for (const { group, dispose } of [rehearseStreet(mats.detail, stopShapes, { kept, packed: true }), rehearseBridge(mats, { kept, packed: true }), rehearseSites({ land, concrete: mats.bridge, detail: mats.detail, kept, packed: true }),
         rehearseWaterside({ mirror, riverbed: mats.riverbed, detail: mats.detail, kept, packed: true }), ...(seoul ? [rehearseLandmarks(mats.detail)] : []), rehearseGround(grounds), rehearseShadows(), rehearseBlock(mats, { kept, packed: true })]) {
         lifetime.defer(dispose);
         street(group);

@@ -203,7 +203,7 @@ iOS Safari와 Android Chrome에서 첫 열기, 확대·회전, 복귀, 자원 �
 
 남은 일: 경기도 광주시의 터널은 국토지리정보원 연속수치지도 1:5,000의 터널 면(`N3A_A0110020`)과 터널 선(`N3L_A0123373`)을 `game-map/.terrain-cache/public-data/ngii/`에 받은 뒤 만든다.
 
-계단·사면·앞벽은 조각마다 콘크리트 메시 하나다. 방음터널이나 터널 입구가 있는 조각만 강재·투명 판·흙 메시가 더해진다. 공사장은 흙과 시설 메시 둘이며 크레인이 멀리서 보이도록 건물과 함께 만든다. [계단·사면·터널](../game-map/src/world-real/street-records.js) · [공사장](../game-map/src/world-real/street-sites.js) · [시험](../game-map/src/street-draw.test.js)
+계단·사면·앞벽은 조각마다 콘크리트 메시 하나다. 방음터널이나 터널 입구가 있는 조각만 강재·투명 판·흙 메시가 더해진다. 공사장의 흙과 잔해 바닥은 땅의 칸으로, 담·크레인·자재와 잔해 더미는 64m 칸마다의 무리로 건물과 함께 만든다. 무리는 60m 밖에서 상자로 바뀌고 133m에서 끝난다([그리는 조건](RENDERING-STRATEGY-CANON.md#거리별로-그리는-것)). [계단·사면·터널](../game-map/src/world-real/street-records.js) · [공사장](../game-map/src/world-real/street-sites.js) · [시험](../game-map/src/street-draw.test.js)
 
 ## 선로
 

@@ -368,7 +368,7 @@ function attributeOf(name, form, array) {
 }
 
 /** 묶음 이름. 이 이름의 메시만 묶는다. 이름이 재질을 정한다. */
-const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building part walls'], ['Jongno named buildings', 'Named buildings'], ['Seoul civic buildings', 'Named buildings'], ['Timber halls', 'Timber halls'], ['Tiled roofs', 'Tiled roofs'], [farRoofs, farRoofs], ['Fortress wall', 'Fortress wall'],
+const families = [['Parts model', 'Building parts'], ['Parts wall', 'Building part walls'], ['Jongno named buildings', 'Named buildings'], ['Seoul civic buildings', 'Named buildings'], ['Facade civic', 'Facade civic'], ['Timber halls', 'Timber halls'], ['Tiled roofs', 'Tiled roofs'], [farRoofs, farRoofs], ['Fortress wall', 'Fortress wall'],
   ['Street records', 'Street records'], ['Brook walls', 'Brook walls'], ['Viaduct concrete', 'Viaduct concrete'], ['Tunnel steel', 'Tunnel steel'], ['Footbridges', 'Footbridges']];
 /** 건물이 아니라 조각을 가로질러 선 것. 주인이 없는 삼각형은 32m 칸으로 나눈다. */
 const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tunnel steel', 'Footbridges', 'Timber halls', 'Tiled roofs', farRoofs, 'Fortress wall']);
@@ -376,8 +376,8 @@ const across = new Set(['Street records', 'Brook walls', 'Viaduct concrete', 'Tu
 const facingOf = key => /^facade\b/.test(key) ? 'open' : /^(tile|foundation|Timber halls|Fortress wall)\b/.test(key) && 'closed';
 /** 건물의 닫힌 껍질: 벽, 지붕, 기와, 기단과 성벽. 창틀과 난간, 장식은 다른 묶음이라 좁으면 뺀다. */
 const sealedOf = key => /^(facade|roof|tile|foundation|Building part walls|Tiled roofs|Far tiled roofs|Fortress wall)\b/.test(key);
-/** 땅에 붙어 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
-const flat = new Set(['Wet banks', 'Rail bed', 'Rail contacts', 'Road words', 'River shore', 'Site earth', 'Tunnel earth']);
+/** 다리와 땅처럼 이어져 있어 좁아도 빼면 틈이 보이는 것. 꼭짓점과 재질은 그대로 두고 색인만 칸으로 나눈다. */
+const flat = new Set(['Bridge decks', 'Bridge paths', 'Bridge sides', 'Bridge footways', 'Bridge columns', 'Bridge abutments', 'Viaduct decks', 'Rail bridge piers', 'Wet banks', 'Rail bed', 'Rail contacts', 'Road words', 'River shore', 'Site earth', 'Tunnel earth']);
 export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
 
 /** `group` 안에서 묶을 수 있는 메시를 재질마다 하나로 바꾼다. */
@@ -532,7 +532,7 @@ export function chooseSpans(spans, matrixWorld, camera, height, starts, counts, 
 const own = { from: undefined, lines: undefined };
 function ruleOf(kind) {
   const { rules } = stageEye();
-  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ruin: rules.ruin, ground: rules.ground, water: rules.water, ridge: rules.ridge }; }
+  if (rules !== own.from) { own.from = rules; own.lines = { wall: rules.wall, roof: rules.roof, trim: rules.trim, landmark: rules.landmark, ruin: rules.ruin, ground: rules.ground, water: rules.water, ridge: rules.ridge, bridge: rules.bridge, rail: rules.rail, deck: rules.deck, lamp: rules.lamp }; }
   return own.lines[kind];
 }
 

@@ -14,12 +14,10 @@ export function streetMemory({ take, cutWires }) {
     },
     /** 조각에 새로 들어온 것 가운데 이미 쓰러뜨린 자리의 것을 뺀다. */
     join(tile, group) {
-      if (group.userData.pilotis) tile.pilotis = group.userData.pilotis;
       const gone = fallen.get(tile.id);
       if (!gone?.length) return;
       const hit = same(gone);
       take(tile.details, 'take', hit);
-      tile.pilotis?.take(hit);
       cutWires(tile, (x, z) => gone.some(each => Math.hypot(each.x - x, each.z - z) < .4), group);
     },
     /** 끊긴 다리 칸 위에 선 것을 지운다. */

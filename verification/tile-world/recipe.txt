@@ -159,7 +159,7 @@
 장 28
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 31
-· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true, boxes: <streetBoxes#1>})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (0 0 0))
 · coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 61 빛 1 때마다 0 시야 1 떠날 때 1 주인공 2>)
@@ -192,7 +192,7 @@
 · assembleGreenhouses(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소), [<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>])
 장 45
 · makeDetailRange#1.addSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실))
-· cameraOcclusion#1.ownSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 58 빛 2 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 58 빛 2 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 47
 · meshFromShell(<drawTilePlan#1.shapes.town.0>, ƒ0{ƒ})
 장 48
@@ -208,7 +208,7 @@
 · 전투.landmark(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
 장 55
 · makeDetailRange#1.addSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
-· cameraOcclusion#1.ownSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑), <조각 building 할 일 57 빛 5 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑), <조각 building 할 일 57 빛 5 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 56
 · ownRail(<자료>)
 · drivingLines(<자료.mobility.roads>, undefined)
@@ -217,12 +217,12 @@
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCoverSteps#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
 장 59
 · makeDetailRange#1.addSteps(Group(: bridgeSteps supportSteps))
-· cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 56 빛 5 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 56 빛 5 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 60
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
 장 62
 · makeDetailRange#1.addSteps(Group(: 고가))
-· cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 55 빛 5 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 55 빛 5 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 63
 · mappedWaterSteps(<자료>, {reflection: false, mirror: <sharedMirror#1>, resolution: 640, bedColor: <tileMaterials#1.riverbed>, materialLayers: <tileMaterials#1.detail>, riverLevel: ƒ2{0}, hanLevel: ƒ1{4}, tiled: true, seoul: true})
 장 64
@@ -243,17 +243,17 @@
 · markMoving(<shoreHighlightSteps#1.mesh>)
 장 70
 · makeDetailRange#1.addSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛))
-· cameraOcclusion#1.ownSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛), <조각 building 할 일 54 빛 7 때마다 3 시야 1 떠날 때 2 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛), <조각 building 할 일 54 빛 7 때마다 2 시야 1 떠날 때 2 주인공 2>)
 장 71
 · railBedSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, detail: <tileMaterials#1.detail>, half: 320, plan: <railPlanSteps#1>})
 장 73
 · makeDetailRange#1.addSteps(Group(: railBedSteps))
-· cameraOcclusion#1.ownSteps(Group(: railBedSteps), <조각 building 할 일 53 빛 7 때마다 3 시야 1 떠날 때 2 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: railBedSteps), <조각 building 할 일 53 빛 7 때마다 2 시야 1 떠날 때 2 주인공 2>)
 장 74
 · siteSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>})
 장 76
 · makeDetailRange#1.addSteps(Group(: siteSteps))
-· cameraOcclusion#1.ownSteps(Group(: siteSteps), <조각 building 할 일 52 빛 7 때마다 3 시야 1 떠날 때 2 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: siteSteps), <조각 building 할 일 52 빛 7 때마다 2 시야 1 떠날 때 2 주인공 2>)
 장 77
 · deckUndersides(<자료.mobility.bridges>)
 장 78
@@ -282,16 +282,16 @@
 장 82
 · crownSteps([{x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 장 83
-· 전투.planted(<조각 building 할 일 51 빛 7 때마다 3 시야 1 떠날 때 3 주인공 2>)
+· 전투.planted(<조각 building 할 일 51 빛 7 때마다 2 시야 1 떠날 때 3 주인공 2>)
 · plantSteps#1.keepClear(5880.3005, true)
 장 84
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
-· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 51 빛 7 때마다 4 시야 2 떠날 때 3 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 51 빛 7 때마다 3 시야 2 떠날 때 3 주인공 2>)
 장 85
 · roofSkylineSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'})
 장 87
 · makeDetailRange#1.addSteps(Group(: 옥상 상자))
-· cameraOcclusion#1.ownSteps(Group(: 옥상 상자), <조각 building 할 일 50 빛 7 때마다 5 시야 2 떠날 때 3 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 옥상 상자), <조각 building 할 일 50 빛 7 때마다 4 시야 2 떠날 때 3 주인공 2>)
 장 89
 · tactilePrints(<PrintSheet>)
 · stopPrints(<PrintSheet>, <stopSiteSteps#1>, ƒ0{bandOf:ƒ}, '서울특별시')
@@ -325,13 +325,13 @@
 · inPocket#1({x: 31, z: 41})
 장 103
 · makeDetailRange#1.addSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교))
-· cameraOcclusion#1.ownSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교), <조각 built 할 일 49 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교), <조각 built 할 일 49 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 104
 · fixtureSteps(Group(), <자료>, <groundsUnderCoverSteps#1.roadAt>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
 장 106
 · makeDetailRange#1.addSteps(Group(: fixtureSteps))
-· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 48 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 48 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 107
 · sunkIn(<자료.surface.water>, <자료.manifest.bounds>)
@@ -339,35 +339,35 @@
 · wallSteps(Group(), <자료.street.fences>, ƒ2{groundsUnderCoverSteps#1.roadAt:2}, <자료.street.roadSurfaces>, {garden: <tileMaterials#1.gardenWall>, concrete: <tileMaterials#1.bridge>, sloped: true, sunk: <sunkIn#1>, stonesAt: <atWater#1>}, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
 장 109
 · makeDetailRange#1.addSteps(Group(: wallSteps))
-· cameraOcclusion#1.ownSteps(Group(: wallSteps), <조각 built 할 일 47 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: wallSteps), <조각 built 할 일 47 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 110
 · railSteps(Group(), undefined)
 장 112
 · makeDetailRange#1.addSteps(Group(: railSteps))
-· cameraOcclusion#1.ownSteps(Group(: railSteps), <조각 built 할 일 46 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: railSteps), <조각 built 할 일 46 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 113
 · recordSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, bare: <groundsUnderCoverSteps#1.uncut>, travel: <roadHeight#1>, taken: ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ}, concrete: <tileMaterials#1.bridge>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>, half: 320})
 장 115
 · makeDetailRange#1.addSteps(Group(: recordSteps))
-· cameraOcclusion#1.ownSteps(Group(: recordSteps), <조각 built 할 일 45 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: recordSteps), <조각 built 할 일 45 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 116
 · roadTexts(Group(), <drawTilePlan#1.roadWords>, <groundsUnderCoverSteps#1.roadAt>, <roadWordSheet#1>)
 장 118
 · makeDetailRange#1.addSteps(Group(: 도로 글자))
-· cameraOcclusion#1.ownSteps(Group(: 도로 글자), <조각 built 할 일 44 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 도로 글자), <조각 built 할 일 44 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 119
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>)
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>, {boxes: <streetBoxes#2>, offset: [4160, 4160], mirrorY: -1})
 장 120
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (0 0 0))
 장 121
 · makeDetailRange#1.addSteps(<markMoving#4>)
-· cameraOcclusion#1.ownSteps(<markMoving#4>, <조각 built 할 일 43 빛 9 때마다 6 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(<markMoving#4>, <조각 built 할 일 43 빛 9 때마다 5 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 122
 · markMoving(Group())
@@ -378,32 +378,32 @@
 · groundCoverSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>, [<namsanFields#1.0>, ƒ0{ƒ}, <pocketFloors#1.0>], 0.8)
 장 125
 · makeDetailRange#1.addSteps(<markMoving#5>)
-· cameraOcclusion#1.ownSteps(<markMoving#5>, <조각 built 할 일 42 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(<markMoving#5>, <조각 built 할 일 42 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 126
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<명소>, <정자>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#1>, ƒ1{cameraOcclusion#1.owner:0})
 장 127
-· makeRoofProps#1.add(<조각 built 할 일 41 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#1>)
+· makeRoofProps#1.add(<조각 built 할 일 41 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#1>)
 · 옥상 목록 실외기 Float32Array 3
 장 128
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 41 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 41 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 129
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<명소>, <정자>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 131
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 40 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 40 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 132
 · streetIndex(<자료>)
 · facadePropSteps([<명소>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 133
-· makeFacadeProps#1.add(<조각 built 할 일 39 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#1>)
+· makeFacadeProps#1.add(<조각 built 할 일 39 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#1>)
 장 134
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 39 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 39 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 135
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -411,43 +411,43 @@
 · streetObjectSteps#1.light(0)
 장 137
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 38 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 38 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 138
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, <자료>)
 장 140
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 37 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 37 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 141
 · roadEdges#1(Group(), <tileMaterials#1>, [-Infinity, -Infinity, -80, -80])
 장 142
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 36 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 36 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 143
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#2>, ƒ1{cameraOcclusion#1.owner:0})
 장 144
-· makeRoofProps#1.add(<조각 built 할 일 35 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#2>)
+· makeRoofProps#1.add(<조각 built 할 일 35 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#2>)
 · 옥상 목록 실외기 Float32Array 3
 장 145
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 35 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 35 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 146
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 148
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 34 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 34 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 149
 · facadePropSteps([], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 150
-· makeFacadeProps#1.add(<조각 built 할 일 33 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#2>)
+· makeFacadeProps#1.add(<조각 built 할 일 33 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#2>)
 장 151
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 33 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 33 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 152
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -455,43 +455,43 @@
 · streetObjectSteps#2.light(0)
 장 154
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 32 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 32 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 155
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 157
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 31 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 31 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 158
 · roadEdges#1(Group(), <tileMaterials#1>, [-80, -Infinity, 160, -80])
 장 159
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 30 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 30 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 160
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#3>, ƒ1{cameraOcclusion#1.owner:0})
 장 161
-· makeRoofProps#1.add(<조각 built 할 일 29 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#3>)
+· makeRoofProps#1.add(<조각 built 할 일 29 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#3>)
 · 옥상 목록 실외기 Float32Array 3
 장 162
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 29 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 29 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 163
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 165
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 28 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 28 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 166
 · facadePropSteps([], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 167
-· makeFacadeProps#1.add(<조각 built 할 일 27 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#3>)
+· makeFacadeProps#1.add(<조각 built 할 일 27 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#3>)
 장 168
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 27 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 27 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 169
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [<자료.street.lamps.1>], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -499,43 +499,43 @@
 · streetObjectSteps#3.light(0)
 장 171
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 26 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 26 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 172
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [<자료.street.lamps.1>], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 174
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 25 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 25 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 175
 · roadEdges#1(Group(), <tileMaterials#1>, [160, -Infinity, Infinity, -80])
 장 176
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 24 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 24 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 177
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<터미널>, <가동>, <탑>, <중계소>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#4>, ƒ1{cameraOcclusion#1.owner:0})
 장 178
-· makeRoofProps#1.add(<조각 built 할 일 23 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#4>)
+· makeRoofProps#1.add(<조각 built 할 일 23 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#4>)
 · 옥상 목록 실외기 Float32Array 3
 장 179
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 23 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 23 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 180
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<터미널>, <가동>, <탑>, <중계소>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 182
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 22 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 22 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 183
 · facadePropSteps([<터미널>, <가동>, <탑>, <중계소>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 184
-· makeFacadeProps#1.add(<조각 built 할 일 21 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#4>)
+· makeFacadeProps#1.add(<조각 built 할 일 21 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#4>)
 장 185
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 21 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 21 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 186
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -543,43 +543,43 @@
 · streetObjectSteps#4.light(0)
 장 188
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 20 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 20 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 189
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 191
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 19 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 19 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 192
 · roadEdges#1(Group(), <tileMaterials#1>, [-Infinity, -80, -80, 160])
 장 193
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 18 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 18 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 194
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<보통집>, <모형집>, <받는집>, <못받는집>, <한옥>, <온실>, <기록집>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#5>, ƒ1{cameraOcclusion#1.owner:0})
 장 195
-· makeRoofProps#1.add(<조각 built 할 일 17 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#5>)
+· makeRoofProps#1.add(<조각 built 할 일 17 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#5>)
 · 옥상 목록 실외기 Float32Array 3
 장 196
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 17 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 17 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 197
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<보통집>, <모형집>, <받는집>, <못받는집>, <한옥>, <온실>, <기록집>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 199
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 16 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 16 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 200
 · facadePropSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <한옥>, <온실>, <기록집>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 201
-· makeFacadeProps#1.add(<조각 built 할 일 15 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#5>)
+· makeFacadeProps#1.add(<조각 built 할 일 15 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#5>)
 장 202
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 15 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 15 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 203
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [<자료.street.lamps.0>], signals: [<자료.street.signals.0>, <자료.street.signals.1>, <자료.street.signals.2>], fences: [<자료.street.fences.0>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [<자료.street.crosswalks.0>], humps: [<자료.street.humps.0>], parkingLots: [<자료.street.parkingLots.0>], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -587,43 +587,43 @@
 · streetObjectSteps#5.light(0)
 장 205
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 14 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 14 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 206
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [<자료.street.lamps.0>], signals: [<자료.street.signals.0>, <자료.street.signals.1>, <자료.street.signals.2>], fences: [<자료.street.fences.0>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [<자료.street.crosswalks.0>], humps: [<자료.street.humps.0>], parkingLots: [<자료.street.parkingLots.0>], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 208
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 13 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 13 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 209
 · roadEdges#1(Group(), <tileMaterials#1>, [-80, -80, 160, 160])
 장 210
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 12 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 12 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 211
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<무너진집>, <병원>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#6>, ƒ1{cameraOcclusion#1.owner:0})
 장 212
-· makeRoofProps#1.add(<조각 built 할 일 11 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#6>)
+· makeRoofProps#1.add(<조각 built 할 일 11 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#6>)
 · 옥상 목록 실외기 Float32Array 3
 장 213
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 11 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 11 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 214
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<무너진집>, <병원>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 216
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 10 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 10 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 217
 · facadePropSteps([<무너진집>, <병원>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 218
-· makeFacadeProps#1.add(<조각 built 할 일 9 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#6>)
+· makeFacadeProps#1.add(<조각 built 할 일 9 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#6>)
 장 219
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 9 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 9 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 220
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -631,43 +631,43 @@
 · streetObjectSteps#6.light(0)
 장 222
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 8 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 8 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 223
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 225
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 7 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 7 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 226
 · roadEdges#1(Group(), <tileMaterials#1>, [160, -80, Infinity, 160])
 장 227
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 6 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 6 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 228
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#7>, ƒ1{cameraOcclusion#1.owner:0})
 장 229
-· makeRoofProps#1.add(<조각 built 할 일 5 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#7>)
+· makeRoofProps#1.add(<조각 built 할 일 5 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#7>)
 · 옥상 목록 실외기 Float32Array 3
 장 230
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 5 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 5 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 231
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 233
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 4 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 4 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 234
 · facadePropSteps([], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 235
-· makeFacadeProps#1.add(<조각 built 할 일 3 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#7>)
+· makeFacadeProps#1.add(<조각 built 할 일 3 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#7>)
 장 236
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 3 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 3 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 237
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -675,23 +675,24 @@
 · streetObjectSteps#7.light(0)
 장 239
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 2 빛 17 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 2 빛 17 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 240
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 242
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 1 빛 17 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 1 빛 17 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 243
 · roadEdges#1(Group(), <tileMaterials#1>, [-80, 160, 160, Infinity])
 장 244
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 0 빛 17 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 0 빛 17 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 284
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· streetBoxes#1.light(1, 2)
 · groundFloorSteps#1(1)
 · groundFloorSteps#2(1)
 · groundFloorSteps#3(1)
@@ -725,7 +726,6 @@
 · setRing(PerspectiveCamera(), <ringWidth#1>, 560)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(PerspectiveCamera(), (0 0 0))
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, (0 0 0), 9)
@@ -733,6 +733,8 @@
 · makeObjectReflections#1.tick(9, PerspectiveCamera())
 · groundCoverSteps#1.update(PerspectiveCamera(), [4160, 4160])
 · makeDetailRange#1.update(PerspectiveCamera(), (0 0 0), (0 0 0), 9, PerspectiveCamera())
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -820,7 +822,6 @@
 · setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
@@ -828,6 +829,8 @@
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (0 0 0), undefined, 10, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -915,7 +918,6 @@
 · setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
@@ -923,6 +925,8 @@
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (0 0 0), undefined, 12, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -1010,7 +1014,6 @@
 · setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(PerspectiveCamera(), undefined)
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
@@ -1018,6 +1021,8 @@
 · makeObjectReflections#1.tick(20, PerspectiveCamera())
 · groundCoverSteps#1.hide()
 · makeDetailRange#1.update(PerspectiveCamera(), (0 0 0), undefined, 20, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -1129,7 +1134,7 @@
 # 조각 housesGroup Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
-# 조각 lifetime 4
+# 조각 lifetime 5
 # 조각 light 17
 # 조각 loose 표{}
 # 조각 made {far 0: 72, far 2 facade: 36, far 2 roof: 36, far 2: 288, far 5: 180, far 6: 72, far 7: 36, far 8: 180, far 3: 36, far 4: 36, far 9: 72, far 10: 36, near 0: 216, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 72, piece 0: 252, piece 1: 252, piece 3: 252, piece 4: 252, piece 5: 252}
@@ -1161,7 +1166,7 @@
 # 조각 surfaceShown true
 # 조각 tasks []
 # 조각 terrainAt 0
-# 조각 tick 8
+# 조각 tick 7
 # 조각 tops 표{'터미널'=9 '병원'=21 '가동'=31}
 # 조각 traffic {id: '차들'}
 # 조각 travelAt 0
@@ -1180,6 +1185,9 @@
 · dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefFromArrays#1>)
 · mappedWaterSteps#1.dispose()
 · plantSteps#1.dispose()
+· trafficSteps#1.leave()
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 · 물결 그림 놓기
 ## 탐색으로 여는 서울 조각을 작업자 없이 짓는다
 장 1
@@ -1342,7 +1350,7 @@
 장 28
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 31
-· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true, boxes: <streetBoxes#1>})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (0 0 0))
 · coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 61 빛 1 때마다 0 시야 1 떠날 때 1 주인공 2>)
@@ -1380,7 +1388,7 @@
 · assembleGreenhouses(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소), [<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>])
 장 46
 · makeDetailRange#1.addSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실))
-· cameraOcclusion#1.ownSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 58 빛 2 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 58 빛 2 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 49
 · ownModels(<자료>, {terminal: <groundsUnderCoverSteps#1.terminal>, hospital: <hospitalPlan#1>, gaTower: <gaTowerPlan#1>})
 · ownModels#1.0.draw(Group(), <tileMaterials#1>)
@@ -1392,7 +1400,7 @@
 · 전투.landmark(Group(: 전용 모형 빛 없는 모형 탑))
 장 54
 · makeDetailRange#1.addSteps(Group(: 전용 모형 빛 없는 모형 탑))
-· cameraOcclusion#1.ownSteps(Group(: 전용 모형 빛 없는 모형 탑), <조각 building 할 일 57 빛 5 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 전용 모형 빛 없는 모형 탑), <조각 building 할 일 57 빛 5 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 55
 · ownRail(<자료>)
 · drivingLines(<자료.mobility.roads>, undefined)
@@ -1401,12 +1409,12 @@
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCoverSteps#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
 장 58
 · makeDetailRange#1.addSteps(Group(: bridgeSteps supportSteps))
-· cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 56 빛 5 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 56 빛 5 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 59
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
 장 61
 · makeDetailRange#1.addSteps(Group(: 고가))
-· cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 55 빛 5 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 55 빛 5 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 62
 · mappedWaterSteps(<자료>, {reflection: false, mirror: <sharedMirror#1>, resolution: 640, bedColor: <tileMaterials#1.riverbed>, materialLayers: <tileMaterials#1.detail>, riverLevel: ƒ2{0}, hanLevel: ƒ1{4}, tiled: true, seoul: true})
 장 63
@@ -1427,17 +1435,17 @@
 · markMoving(<shoreHighlightSteps#1.mesh>)
 장 69
 · makeDetailRange#1.addSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛))
-· cameraOcclusion#1.ownSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛), <조각 building 할 일 54 빛 7 때마다 3 시야 1 떠날 때 2 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛), <조각 building 할 일 54 빛 7 때마다 2 시야 1 떠날 때 2 주인공 2>)
 장 70
 · railBedSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, detail: <tileMaterials#1.detail>, half: 320, plan: <railPlanSteps#1>})
 장 72
 · makeDetailRange#1.addSteps(Group(: railBedSteps))
-· cameraOcclusion#1.ownSteps(Group(: railBedSteps), <조각 building 할 일 53 빛 7 때마다 3 시야 1 떠날 때 2 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: railBedSteps), <조각 building 할 일 53 빛 7 때마다 2 시야 1 떠날 때 2 주인공 2>)
 장 73
 · siteSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>})
 장 75
 · makeDetailRange#1.addSteps(Group(: siteSteps))
-· cameraOcclusion#1.ownSteps(Group(: siteSteps), <조각 building 할 일 52 빛 7 때마다 3 시야 1 떠날 때 2 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: siteSteps), <조각 building 할 일 52 빛 7 때마다 2 시야 1 떠날 때 2 주인공 2>)
 장 76
 · deckUndersides(<자료.mobility.bridges>)
 장 77
@@ -1466,16 +1474,16 @@
 장 81
 · crownSteps([{x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 장 82
-· 전투.planted(<조각 building 할 일 51 빛 7 때마다 3 시야 1 떠날 때 3 주인공 2>)
+· 전투.planted(<조각 building 할 일 51 빛 7 때마다 2 시야 1 떠날 때 3 주인공 2>)
 · plantSteps#1.keepClear(5880.3005, true)
 장 83
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
-· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 51 빛 7 때마다 4 시야 2 떠날 때 3 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 51 빛 7 때마다 3 시야 2 떠날 때 3 주인공 2>)
 장 84
 · roofSkylineSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'})
 장 86
 · makeDetailRange#1.addSteps(Group(: 옥상 상자))
-· cameraOcclusion#1.ownSteps(Group(: 옥상 상자), <조각 building 할 일 50 빛 7 때마다 5 시야 2 떠날 때 3 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 옥상 상자), <조각 building 할 일 50 빛 7 때마다 4 시야 2 떠날 때 3 주인공 2>)
 장 88
 · tactilePrints(<PrintSheet>)
 · stopPrints(<PrintSheet>, <stopSiteSteps#1>, ƒ0{bandOf:ƒ}, '서울특별시')
@@ -1509,13 +1517,13 @@
 · inPocket#1({x: 31, z: 41})
 장 102
 · makeDetailRange#1.addSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교))
-· cameraOcclusion#1.ownSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교), <조각 built 할 일 49 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교), <조각 built 할 일 49 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 103
 · fixtureSteps(Group(), <자료>, <groundsUnderCoverSteps#1.roadAt>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
 장 105
 · makeDetailRange#1.addSteps(Group(: fixtureSteps))
-· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 48 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 48 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 106
 · sunkIn(<자료.surface.water>, <자료.manifest.bounds>)
@@ -1523,35 +1531,35 @@
 · wallSteps(Group(), <자료.street.fences>, ƒ2{groundsUnderCoverSteps#1.roadAt:2}, <자료.street.roadSurfaces>, {garden: <tileMaterials#1.gardenWall>, concrete: <tileMaterials#1.bridge>, sloped: true, sunk: <sunkIn#1>, stonesAt: <atWater#1>}, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
 장 108
 · makeDetailRange#1.addSteps(Group(: wallSteps))
-· cameraOcclusion#1.ownSteps(Group(: wallSteps), <조각 built 할 일 47 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: wallSteps), <조각 built 할 일 47 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 109
 · railSteps(Group(), undefined)
 장 111
 · makeDetailRange#1.addSteps(Group(: railSteps))
-· cameraOcclusion#1.ownSteps(Group(: railSteps), <조각 built 할 일 46 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: railSteps), <조각 built 할 일 46 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 112
 · recordSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, bare: <groundsUnderCoverSteps#1.uncut>, travel: <roadHeight#1>, taken: ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ}, concrete: <tileMaterials#1.bridge>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>, half: 320})
 장 114
 · makeDetailRange#1.addSteps(Group(: recordSteps))
-· cameraOcclusion#1.ownSteps(Group(: recordSteps), <조각 built 할 일 45 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: recordSteps), <조각 built 할 일 45 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 115
 · roadTexts(Group(), <drawTilePlan#1.roadWords>, <groundsUnderCoverSteps#1.roadAt>, <roadWordSheet#1>)
 장 117
 · makeDetailRange#1.addSteps(Group(: 도로 글자))
-· cameraOcclusion#1.ownSteps(Group(: 도로 글자), <조각 built 할 일 44 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 도로 글자), <조각 built 할 일 44 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 118
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>)
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>, {boxes: <streetBoxes#2>, offset: [4160, 4160], mirrorY: -1})
 장 119
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (0 0 0))
 장 120
 · makeDetailRange#1.addSteps(<markMoving#4>)
-· cameraOcclusion#1.ownSteps(<markMoving#4>, <조각 built 할 일 43 빛 9 때마다 6 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(<markMoving#4>, <조각 built 할 일 43 빛 9 때마다 5 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 121
 · markMoving(Group())
@@ -1562,32 +1570,32 @@
 · groundCoverSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>, [<namsanFields#1.0>, ƒ0{ƒ}, <pocketFloors#1.0>], 0.8)
 장 124
 · makeDetailRange#1.addSteps(<markMoving#5>)
-· cameraOcclusion#1.ownSteps(<markMoving#5>, <조각 built 할 일 42 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(<markMoving#5>, <조각 built 할 일 42 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 125
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<명소>, <정자>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#1>, ƒ1{cameraOcclusion#1.owner:0})
 장 126
-· makeRoofProps#1.add(<조각 built 할 일 41 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#1>)
+· makeRoofProps#1.add(<조각 built 할 일 41 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#1>)
 · 옥상 목록 실외기 Float32Array 3
 장 127
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 41 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 41 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 128
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<명소>, <정자>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 130
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 40 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 40 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 131
 · streetIndex(<자료>)
 · facadePropSteps([<명소>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 132
-· makeFacadeProps#1.add(<조각 built 할 일 39 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#1>)
+· makeFacadeProps#1.add(<조각 built 할 일 39 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#1>)
 장 133
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 39 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 39 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 134
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -1595,43 +1603,43 @@
 · streetObjectSteps#1.light(0)
 장 136
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 38 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 38 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 137
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, <자료>)
 장 139
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 37 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 37 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 140
 · roadEdges#1(Group(), <tileMaterials#1>, [-Infinity, -Infinity, -80, -80])
 장 141
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 36 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 36 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 142
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#2>, ƒ1{cameraOcclusion#1.owner:0})
 장 143
-· makeRoofProps#1.add(<조각 built 할 일 35 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#2>)
+· makeRoofProps#1.add(<조각 built 할 일 35 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#2>)
 · 옥상 목록 실외기 Float32Array 3
 장 144
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 35 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 35 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 145
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 147
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 34 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 34 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 148
 · facadePropSteps([], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 149
-· makeFacadeProps#1.add(<조각 built 할 일 33 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#2>)
+· makeFacadeProps#1.add(<조각 built 할 일 33 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#2>)
 장 150
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 33 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 33 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 151
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -1639,43 +1647,43 @@
 · streetObjectSteps#2.light(0)
 장 153
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 32 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 32 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 154
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 156
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 31 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 31 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 157
 · roadEdges#1(Group(), <tileMaterials#1>, [-80, -Infinity, 160, -80])
 장 158
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 30 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 30 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 159
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#3>, ƒ1{cameraOcclusion#1.owner:0})
 장 160
-· makeRoofProps#1.add(<조각 built 할 일 29 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#3>)
+· makeRoofProps#1.add(<조각 built 할 일 29 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#3>)
 · 옥상 목록 실외기 Float32Array 3
 장 161
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 29 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 29 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 162
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 164
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 28 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 28 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 165
 · facadePropSteps([], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 166
-· makeFacadeProps#1.add(<조각 built 할 일 27 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#3>)
+· makeFacadeProps#1.add(<조각 built 할 일 27 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#3>)
 장 167
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 27 빛 12 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 27 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 168
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [<자료.street.lamps.1>], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -1683,43 +1691,43 @@
 · streetObjectSteps#3.light(0)
 장 170
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 26 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 26 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 171
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [<자료.street.lamps.1>], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 173
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 25 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 25 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 174
 · roadEdges#1(Group(), <tileMaterials#1>, [160, -Infinity, Infinity, -80])
 장 175
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 24 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 24 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 176
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<터미널>, <가동>, <탑>, <중계소>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#4>, ƒ1{cameraOcclusion#1.owner:0})
 장 177
-· makeRoofProps#1.add(<조각 built 할 일 23 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#4>)
+· makeRoofProps#1.add(<조각 built 할 일 23 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#4>)
 · 옥상 목록 실외기 Float32Array 3
 장 178
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 23 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 23 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 179
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<터미널>, <가동>, <탑>, <중계소>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 181
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 22 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 22 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 182
 · facadePropSteps([<터미널>, <가동>, <탑>, <중계소>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 183
-· makeFacadeProps#1.add(<조각 built 할 일 21 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#4>)
+· makeFacadeProps#1.add(<조각 built 할 일 21 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#4>)
 장 184
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 21 빛 13 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 21 빛 13 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 185
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -1727,43 +1735,43 @@
 · streetObjectSteps#4.light(0)
 장 187
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 20 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 20 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 188
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 190
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 19 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 19 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 191
 · roadEdges#1(Group(), <tileMaterials#1>, [-Infinity, -80, -80, 160])
 장 192
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 18 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 18 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 193
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<보통집>, <모형집>, <받는집>, <못받는집>, <한옥>, <온실>, <기록집>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#5>, ƒ1{cameraOcclusion#1.owner:0})
 장 194
-· makeRoofProps#1.add(<조각 built 할 일 17 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#5>)
+· makeRoofProps#1.add(<조각 built 할 일 17 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#5>)
 · 옥상 목록 실외기 Float32Array 3
 장 195
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 17 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 17 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 196
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<보통집>, <모형집>, <받는집>, <못받는집>, <한옥>, <온실>, <기록집>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 198
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 16 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 16 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 199
 · facadePropSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <한옥>, <온실>, <기록집>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 200
-· makeFacadeProps#1.add(<조각 built 할 일 15 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#5>)
+· makeFacadeProps#1.add(<조각 built 할 일 15 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#5>)
 장 201
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 15 빛 14 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 15 빛 14 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 202
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [<자료.street.lamps.0>], signals: [<자료.street.signals.0>, <자료.street.signals.1>, <자료.street.signals.2>], fences: [<자료.street.fences.0>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [<자료.street.crosswalks.0>], humps: [<자료.street.humps.0>], parkingLots: [<자료.street.parkingLots.0>], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -1771,43 +1779,43 @@
 · streetObjectSteps#5.light(0)
 장 204
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 14 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 14 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 205
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [<자료.street.lamps.0>], signals: [<자료.street.signals.0>, <자료.street.signals.1>, <자료.street.signals.2>], fences: [<자료.street.fences.0>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [<자료.street.crosswalks.0>], humps: [<자료.street.humps.0>], parkingLots: [<자료.street.parkingLots.0>], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 207
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 13 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 13 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 208
 · roadEdges#1(Group(), <tileMaterials#1>, [-80, -80, 160, 160])
 장 209
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 12 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 12 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 210
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<무너진집>, <병원>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#6>, ƒ1{cameraOcclusion#1.owner:0})
 장 211
-· makeRoofProps#1.add(<조각 built 할 일 11 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#6>)
+· makeRoofProps#1.add(<조각 built 할 일 11 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#6>)
 · 옥상 목록 실외기 Float32Array 3
 장 212
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 11 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 11 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 213
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<무너진집>, <병원>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 215
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 10 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 10 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 216
 · facadePropSteps([<무너진집>, <병원>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 217
-· makeFacadeProps#1.add(<조각 built 할 일 9 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#6>)
+· makeFacadeProps#1.add(<조각 built 할 일 9 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#6>)
 장 218
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 9 빛 15 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 9 빛 15 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 219
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -1815,43 +1823,43 @@
 · streetObjectSteps#6.light(0)
 장 221
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 8 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 8 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 222
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 224
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 7 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 7 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 225
 · roadEdges#1(Group(), <tileMaterials#1>, [160, -80, Infinity, 160])
 장 226
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 6 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 6 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 227
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#7>, ƒ1{cameraOcclusion#1.owner:0})
 장 228
-· makeRoofProps#1.add(<조각 built 할 일 5 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#7>)
+· makeRoofProps#1.add(<조각 built 할 일 5 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#7>)
 · 옥상 목록 실외기 Float32Array 3
 장 229
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 5 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 5 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 230
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 232
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 4 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 4 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 233
 · facadePropSteps([], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 234
-· makeFacadeProps#1.add(<조각 built 할 일 3 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#7>)
+· makeFacadeProps#1.add(<조각 built 할 일 3 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#7>)
 장 235
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 3 빛 16 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 3 빛 16 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 236
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -1859,23 +1867,24 @@
 · streetObjectSteps#7.light(0)
 장 238
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 2 빛 17 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 2 빛 17 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 239
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, false)
 장 241
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 1 빛 17 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 1 빛 17 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 242
 · roadEdges#1(Group(), <tileMaterials#1>, [-80, 160, 160, Infinity])
 장 243
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 0 빛 17 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 0 빛 17 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 283
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· streetBoxes#1.light(1, 2)
 · groundFloorSteps#1(1)
 · groundFloorSteps#2(1)
 · groundFloorSteps#3(1)
@@ -1909,7 +1918,6 @@
 · setRing(PerspectiveCamera(), <ringWidth#1>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisSteps#1(PerspectiveCamera(), false)
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
@@ -1917,6 +1925,8 @@
 · makeObjectReflections#1.tick(9, PerspectiveCamera())
 · groundCoverSteps#1.update(PerspectiveCamera(), [4160, 4160])
 · makeDetailRange#1.update(PerspectiveCamera(), (0 0 0), false, 9, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -2003,7 +2013,6 @@
 · setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisSteps#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
@@ -2011,6 +2020,8 @@
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (0 0 0), undefined, 10, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -2097,7 +2108,6 @@
 · setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisSteps#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
@@ -2105,6 +2115,8 @@
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (0 0 0), undefined, 12, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -2191,7 +2203,6 @@
 · setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisSteps#1(PerspectiveCamera(), undefined)
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
@@ -2199,6 +2210,8 @@
 · makeObjectReflections#1.tick(20, PerspectiveCamera())
 · groundCoverSteps#1.hide()
 · makeDetailRange#1.update(PerspectiveCamera(), (0 0 0), undefined, 20, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(0, 0)
 # 형상 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -2309,7 +2322,7 @@
 # 조각 housesGroup Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
-# 조각 lifetime 4
+# 조각 lifetime 5
 # 조각 light 17
 # 조각 loose 표{}
 # 조각 made {far 0: 72, far 1: 36, far 2: 360, far 5: 108, far 6: 72, far 7: 36, far 8: 180, far 3: 36, far 4: 36, far 9: 72, far 10: 36, near 0: 216, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 72, piece 0: 252, piece 1: 252, piece 3: 252, piece 4: 252, piece 5: 252}
@@ -2341,7 +2354,7 @@
 # 조각 surfaceShown true
 # 조각 tasks []
 # 조각 terrainAt 0
-# 조각 tick 8
+# 조각 tick 7
 # 조각 tops 표{'터미널'=9 '병원'=21 '가동'=31}
 # 조각 traffic {id: '차들'}
 # 조각 travelAt 0
@@ -2360,6 +2373,9 @@
 · dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefOf#1>)
 · mappedWaterSteps#1.dispose()
 · plantSteps#1.dispose()
+· trafficSteps#1.leave()
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 · 물결 그림 놓기
 ## 전투 없이 여는 서울 조각을 짓는다
 장 1
@@ -2526,7 +2542,7 @@
 장 28
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 31
-· makeDetailRange(Group(), {carRadius: 2.6, kept: undefined, packed: true})
+· makeDetailRange(Group(), {carRadius: 2.6, kept: undefined, packed: true, boxes: <streetBoxes#1>})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (-288 0 -288))
 · coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 장 32
@@ -2708,7 +2724,7 @@
 · keepNamsanPlanWorker()
 장 120
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, undefined, <skyAdsEnabled#1>)
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, undefined, <skyAdsEnabled#1>, {boxes: <streetBoxes#2>, offset: [4160, 4160], mirrorY: -1})
 장 121
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
@@ -2729,7 +2745,7 @@
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<명소>, <정자>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#1>, undefined)
 장 128
-· makeRoofProps#1.add(<조각 built 할 일 5 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#1>)
+· makeRoofProps#1.add(<조각 built 할 일 5 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#1>)
 · 옥상 목록 실외기 Float32Array 3
 장 129
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
@@ -2743,7 +2759,7 @@
 · streetIndex(<자료>)
 · facadePropSteps([<명소>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 134
-· makeFacadeProps#1.add(<조각 built 할 일 3 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#1>)
+· makeFacadeProps#1.add(<조각 built 할 일 3 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#1>)
 장 135
 · makeDetailRange#1.addSteps(Group())
 · keepNamsanPlanWorker()
@@ -2767,6 +2783,7 @@
 장 183
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· streetBoxes#1.light(1, 2)
 · groundFloorSteps#1(1)
 · ownModels#1.0.draw#1.light(1)
 · mappedWaterSteps#1.light(<밤 빛>)
@@ -2788,7 +2805,6 @@
 · setRing(PerspectiveCamera(), <ringWidth#1>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(PerspectiveCamera(), false)
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
@@ -2796,6 +2812,8 @@
 · makeObjectReflections#1.tick(9, PerspectiveCamera())
 · groundCoverSteps#1.update(PerspectiveCamera(), [4160, 4160])
 · makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), false, 9, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -2854,7 +2872,6 @@
 · setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
@@ -2862,6 +2879,8 @@
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 10, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -2920,7 +2939,6 @@
 · setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
@@ -2928,6 +2946,8 @@
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 12, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -2986,7 +3006,6 @@
 · setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(PerspectiveCamera(), undefined)
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
@@ -2994,6 +3013,8 @@
 · makeObjectReflections#1.tick(20, PerspectiveCamera())
 · groundCoverSteps#1.hide()
 · makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), undefined, 20, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 풀밭 보임 - 0 
@@ -3070,6 +3091,9 @@
 · dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefFromArrays#1>)
 · mappedWaterSteps#1.dispose()
 · plantSteps#1.dispose()
+· trafficSteps#1.leave()
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 · 물결 그림 놓기
 ## 다른 도시의 조각을 짓는다
 장 1
@@ -3216,7 +3240,7 @@
 장 24
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 27
-· makeDetailRange(Group(), {carRadius: 0, kept: undefined, packed: true})
+· makeDetailRange(Group(), {carRadius: 0, kept: undefined, packed: true, boxes: <streetBoxes#1>})
 · coverHouseSteps(<자료.structures.buildings>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '못받는집' '명소' '무너진집' '기록집' '한옥' '온실'}, [4160, 4160])
 장 28
 · makeDetailRange#1.addSteps(Group())
@@ -3384,7 +3408,7 @@
 · makeDetailRange#1.addSteps(Group(: 도로 글자))
 장 112
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, undefined, <skyAdsEnabled#1>)
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, undefined, <skyAdsEnabled#1>, {boxes: <streetBoxes#2>, offset: [4160, 4160], mirrorY: -1})
 장 113
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
@@ -3403,7 +3427,7 @@
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<명소>, <정자>]}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '못받는집' '명소' '무너진집' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#1>, undefined)
 장 120
-· makeRoofProps#1.add(<조각 built 할 일 5 빛 10 때마다 7 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#1>)
+· makeRoofProps#1.add(<조각 built 할 일 5 빛 10 때마다 6 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#1>)
 · 옥상 목록 실외기 Float32Array 3
 장 121
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
@@ -3415,7 +3439,7 @@
 · streetIndex(<자료>)
 · facadePropSteps([<명소>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '못받는집' '명소' '무너진집' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 126
-· makeFacadeProps#1.add(<조각 built 할 일 3 빛 10 때마다 7 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#1>)
+· makeFacadeProps#1.add(<조각 built 할 일 3 빛 10 때마다 6 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#1>)
 장 127
 · makeDetailRange#1.addSteps(Group())
 장 128
@@ -3435,6 +3459,7 @@
 장 175
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· streetBoxes#1.light(1, 2)
 · groundFloorSteps#1(1)
 · ownModels#1.0.draw#1.light(1)
 · mappedWaterSteps#1.light(<밤 빛>)
@@ -3456,7 +3481,6 @@
 · setRing(PerspectiveCamera(), <ringWidth#1>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisSteps#1(PerspectiveCamera(), false)
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
@@ -3464,6 +3488,8 @@
 · makeObjectReflections#1.tick(9, PerspectiveCamera())
 · groundCoverSteps#1.update(PerspectiveCamera(), [4160, 4160])
 · makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), false, 9, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 땅 보임 - 0 
 # 형상 차선 보임 - 0 
@@ -3518,7 +3544,6 @@
 · setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisSteps#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
@@ -3526,6 +3551,8 @@
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 10, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 땅 보임 - 0 
 # 형상 차선 보임 - 0 
@@ -3580,7 +3607,6 @@
 · setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisSteps#1(OrthographicCamera(), undefined)
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
@@ -3588,6 +3614,8 @@
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 12, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 땅 보임 - 0 
 # 형상 차선 보임 - 0 
@@ -3642,7 +3670,6 @@
 · setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisSteps#1(PerspectiveCamera(), undefined)
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
@@ -3650,6 +3677,8 @@
 · makeObjectReflections#1.tick(20, PerspectiveCamera())
 · groundCoverSteps#1.hide()
 · makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), undefined, 20, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 땅 보임 - 0 
 # 형상 차선 보임 - 0 
@@ -3724,6 +3753,9 @@
 · dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefOf#1>)
 · mappedWaterSteps#1.dispose()
 · plantSteps#1.dispose()
+· trafficSteps#1.leave()
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 · 물결 그림 놓기
 ## 물도 특별한 건물도 없는 조각을 짓는다
 장 1
@@ -3808,7 +3840,7 @@
 장 22
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 25
-· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true, boxes: <streetBoxes#1>})
 · coverHouseSteps([<보통집>], 모음{'무너진집' '길위'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 26
@@ -3834,14 +3866,14 @@
 · assembleGreenhouses(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps), [<보통집>])
 장 36
 · makeDetailRange#1.addSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps 온실))
-· cameraOcclusion#1.ownSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps 온실), <조각 building 할 일 22 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps 온실), <조각 building 할 일 22 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 38
 · ownModels(<자료>, {terminal: undefined, hospital: undefined, gaTower: undefined})
 장 39
 · 전투.landmark(Group())
 장 40
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 21 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 21 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 41
 · ownRail(<자료>)
 · drivingLines(<자료.mobility.roads>, undefined)
@@ -3850,25 +3882,25 @@
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCoverSteps#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
 장 44
 · makeDetailRange#1.addSteps(Group(: bridgeSteps supportSteps))
-· cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 45
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
 장 47
 · makeDetailRange#1.addSteps(Group(: 고가))
-· cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 49
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 18 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 18 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 50
 · railBedSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, detail: <tileMaterials#1.detail>, half: 320, plan: <railPlanSteps#1>})
 장 52
 · makeDetailRange#1.addSteps(Group(: railBedSteps))
-· cameraOcclusion#1.ownSteps(Group(: railBedSteps), <조각 building 할 일 17 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: railBedSteps), <조각 building 할 일 17 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 53
 · siteSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>})
 장 55
 · makeDetailRange#1.addSteps(Group(: siteSteps))
-· cameraOcclusion#1.ownSteps(Group(: siteSteps), <조각 building 할 일 16 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: siteSteps), <조각 building 할 일 16 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 56
 · deckUndersides(<자료.mobility.bridges>)
 장 57
@@ -3886,16 +3918,16 @@
 장 61
 · crownSteps([])
 장 62
-· 전투.planted(<조각 building 할 일 15 빛 1 때마다 1 시야 1 떠날 때 2 주인공 0>)
+· 전투.planted(<조각 building 할 일 15 빛 1 때마다 0 시야 1 떠날 때 2 주인공 0>)
 · plantSteps#1.keepClear(5473.007, true)
 장 63
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
-· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 15 빛 1 때마다 2 시야 2 떠날 때 2 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 15 빛 1 때마다 1 시야 2 떠날 때 2 주인공 0>)
 장 64
 · roofSkylineSteps([<보통집>], 모음{'무너진집' '길위'})
 장 66
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 14 빛 1 때마다 2 시야 2 떠날 때 2 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 14 빛 1 때마다 1 시야 2 떠날 때 2 주인공 0>)
 장 67
 · tactilePrints(<PrintSheet>)
 · stopPrints(<PrintSheet>, <stopSiteSteps#1>, ƒ0{bandOf:ƒ}, '서울특별시')
@@ -3929,13 +3961,13 @@
 · inPocket#1({x: 31, z: 41})
 장 81
 · makeDetailRange#1.addSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교))
-· cameraOcclusion#1.ownSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교), <조각 built 할 일 13 빛 2 때마다 2 시야 2 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교), <조각 built 할 일 13 빛 2 때마다 1 시야 2 떠날 때 3 주인공 5>)
 · keepNamsanPlanWorker()
 장 82
 · fixtureSteps(Group(), <자료>, <groundsUnderCoverSteps#1.roadAt>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
 장 84
 · makeDetailRange#1.addSteps(Group(: fixtureSteps))
-· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 12 빛 2 때마다 2 시야 2 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 12 빛 2 때마다 1 시야 2 떠날 때 3 주인공 5>)
 · keepNamsanPlanWorker()
 장 85
 · sunkIn(<자료.surface.water>, <자료.manifest.bounds>)
@@ -3943,35 +3975,35 @@
 · wallSteps(Group(), <자료.street.fences>, ƒ2{groundsUnderCoverSteps#1.roadAt:2}, <자료.street.roadSurfaces>, {garden: <tileMaterials#1.gardenWall>, concrete: <tileMaterials#1.bridge>, sloped: true, sunk: <sunkIn#1>, stonesAt: <atWater#1>}, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
 장 87
 · makeDetailRange#1.addSteps(Group(: wallSteps))
-· cameraOcclusion#1.ownSteps(Group(: wallSteps), <조각 built 할 일 11 빛 2 때마다 2 시야 2 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: wallSteps), <조각 built 할 일 11 빛 2 때마다 1 시야 2 떠날 때 3 주인공 5>)
 · keepNamsanPlanWorker()
 장 88
 · railSteps(Group(), undefined)
 장 90
 · makeDetailRange#1.addSteps(Group(: railSteps))
-· cameraOcclusion#1.ownSteps(Group(: railSteps), <조각 built 할 일 10 빛 2 때마다 2 시야 2 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: railSteps), <조각 built 할 일 10 빛 2 때마다 1 시야 2 떠날 때 3 주인공 5>)
 · keepNamsanPlanWorker()
 장 91
 · recordSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, bare: <groundsUnderCoverSteps#1.uncut>, travel: <roadHeight#1>, taken: ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false}, concrete: <tileMaterials#1.bridge>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>, half: 320})
 장 93
 · makeDetailRange#1.addSteps(Group(: recordSteps))
-· cameraOcclusion#1.ownSteps(Group(: recordSteps), <조각 built 할 일 9 빛 2 때마다 2 시야 2 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: recordSteps), <조각 built 할 일 9 빛 2 때마다 1 시야 2 떠날 때 3 주인공 5>)
 · keepNamsanPlanWorker()
 장 94
 · roadTexts(Group(), <drawTilePlan#1.roadWords>, <groundsUnderCoverSteps#1.roadAt>, <roadWordSheet#1>)
 장 96
 · makeDetailRange#1.addSteps(Group(: 도로 글자))
-· cameraOcclusion#1.ownSteps(Group(: 도로 글자), <조각 built 할 일 8 빛 2 때마다 2 시야 2 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: 도로 글자), <조각 built 할 일 8 빛 2 때마다 1 시야 2 떠날 때 3 주인공 5>)
 · keepNamsanPlanWorker()
 장 97
 · markMoving(Group())
-· trafficSteps(<markMoving#1>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>)
+· trafficSteps(<markMoving#1>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>, {boxes: <streetBoxes#2>, offset: [4160, 4160], mirrorY: undefined})
 장 98
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
 장 99
 · makeDetailRange#1.addSteps(<markMoving#1>)
-· cameraOcclusion#1.ownSteps(<markMoving#1>, <조각 built 할 일 7 빛 3 때마다 3 시야 3 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(<markMoving#1>, <조각 built 할 일 7 빛 3 때마다 2 시야 3 떠날 때 4 주인공 5>)
 · keepNamsanPlanWorker()
 장 100
 · markMoving(Group())
@@ -3982,32 +4014,32 @@
 · groundCoverSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>, [<pocketFloors#1.0>], 0.8)
 장 103
 · makeDetailRange#1.addSteps(<markMoving#2>)
-· cameraOcclusion#1.ownSteps(<markMoving#2>, <조각 built 할 일 6 빛 4 때마다 5 시야 3 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(<markMoving#2>, <조각 built 할 일 6 빛 4 때마다 4 시야 3 떠날 때 4 주인공 5>)
 · keepNamsanPlanWorker()
 장 104
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, 모음{'무너진집' '길위'}, <facedBy#1>, <roofLists#1>, ƒ1{cameraOcclusion#1.owner:0})
 장 105
-· makeRoofProps#1.add(<조각 built 할 일 5 빛 4 때마다 5 시야 3 떠날 때 3 주인공 5>, [4160, 4160], <roofLists#1>)
+· makeRoofProps#1.add(<조각 built 할 일 5 빛 4 때마다 4 시야 3 떠날 때 4 주인공 5>, [4160, 4160], <roofLists#1>)
 · 옥상 목록 실외기 Float32Array 3
 장 106
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 5 빛 4 때마다 5 시야 3 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 5 빛 4 때마다 4 시야 3 떠날 때 4 주인공 5>)
 · keepNamsanPlanWorker()
 장 107
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'무너진집' '길위'}, <facedBy#1>, <signPool#1>)
 장 109
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 4 빛 4 때마다 5 시야 3 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 4 빛 4 때마다 4 시야 3 떠날 때 4 주인공 5>)
 · keepNamsanPlanWorker()
 장 110
 · streetIndex(<자료>)
 · facadePropSteps([], 모음{'무너진집' '길위'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 111
-· makeFacadeProps#1.add(<조각 built 할 일 3 빛 4 때마다 5 시야 3 떠날 때 3 주인공 5>, [4160, 4160], <facadePropSteps#1>)
+· makeFacadeProps#1.add(<조각 built 할 일 3 빛 4 때마다 4 시야 3 떠날 때 4 주인공 5>, [4160, 4160], <facadePropSteps#1>)
 장 112
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 3 빛 4 때마다 5 시야 3 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 3 빛 4 때마다 4 시야 3 떠날 때 4 주인공 5>)
 · keepNamsanPlanWorker()
 장 113
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:false})
@@ -4015,23 +4047,24 @@
 · streetObjectSteps#1.light(0)
 장 115
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 2 빛 5 때마다 5 시야 3 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 2 빛 5 때마다 4 시야 3 떠날 때 4 주인공 5>)
 · keepNamsanPlanWorker()
 장 116
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: undefined, tunnelRecords: undefined, lanePaving: undefined, settledBridges: undefined, roadPaving: undefined}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, <자료>)
 장 118
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 1 빛 5 때마다 5 시야 3 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 1 빛 5 때마다 4 시야 3 떠날 때 4 주인공 5>)
 · keepNamsanPlanWorker()
 장 119
 · roadEdges#1(Group(), <tileMaterials#1>, [-Infinity, -Infinity, -80, -80])
 장 120
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 0 빛 5 때마다 5 시야 3 떠날 때 3 주인공 5>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 0 빛 5 때마다 4 시야 3 떠날 때 4 주인공 5>)
 · keepNamsanPlanWorker()
 장 160
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· streetBoxes#1.light(1, 2)
 · groundFloorSteps#1(1)
 · trafficSteps#1.light(1)
 · makeObjectReflections#1.light(<밤 빛>)
@@ -4050,12 +4083,13 @@
 · setRing(PerspectiveCamera(), <ringWidth#1>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(PerspectiveCamera(), false)
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
 · trafficSteps#1.update(9, PerspectiveCamera())
 · makeObjectReflections#1.tick(9, PerspectiveCamera())
 · groundCoverSteps#1.update(PerspectiveCamera(), [4160, 4160])
 · makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), false, 9, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 껍데기 facade 0 보임 - 0 part facade ringed true
@@ -4096,12 +4130,13 @@
 · setRing(OrthographicCamera(), <ringWidth#2>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(OrthographicCamera(), undefined)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
 · trafficSteps#1.update(0, OrthographicCamera())
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 10, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 껍데기 facade 0 보임 - 0 part facade ringed true
@@ -4142,12 +4177,13 @@
 · setRing(OrthographicCamera(), <ringWidth#3>, 1600)
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(OrthographicCamera(), undefined)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
 · trafficSteps#1.update(0, OrthographicCamera())
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 12, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 껍데기 facade 0 보임 - 0 part facade ringed true
@@ -4188,12 +4224,13 @@
 · setRing(PerspectiveCamera(), <ringWidth#4>, 1600)
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
-· pilotisCars#1(PerspectiveCamera(), undefined)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
 · trafficSteps#1.update(20, PerspectiveCamera())
 · makeObjectReflections#1.tick(20, PerspectiveCamera())
 · groundCoverSteps#1.hide()
 · makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), undefined, 20, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 작업자 땅 보임 - 0 
 # 형상 껍데기 facade 0 보임 - 0 part facade ringed true
@@ -4247,7 +4284,7 @@
 # 조각 housesGroup Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
-# 조각 lifetime 3
+# 조각 lifetime 4
 # 조각 light 5
 # 조각 loose 표{}
 # 조각 made {far 0: 36, far 2 facade: 36, far 2 roof: 36, far 2: 108, far 6: 72, far 7: 300000, far 3: 36, far 4: 36, far 9: 72, near 0: 216, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 72, piece 0: 36, piece 1: 36, piece 3: 36, piece 4: 36, piece 5: 36}
@@ -4278,7 +4315,7 @@
 # 조각 surfaceShown true
 # 조각 tasks []
 # 조각 terrainAt 0
-# 조각 tick 5
+# 조각 tick 4
 # 조각 tops 표{}
 # 조각 traffic {id: '차들'}
 # 조각 travelAt 0
@@ -4293,6 +4330,9 @@
 · loadBuildingSettings#1.release('6_6')
 · dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefFromArrays#1>)
 · plantSteps#1.dispose()
+· trafficSteps#1.leave()
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 놓기 6_6 고가
 ## 평면도를 그리지 못한 조각을 다시 짓는다
 장 1
@@ -4439,7 +4479,7 @@
 장 38
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#2.terrainAt>)
 장 41
-· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true, boxes: <streetBoxes#1>})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (-288 0 -288))
 · coverHouseSteps([<보통집>], 모음{'무너진집' '길위'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
@@ -4470,14 +4510,14 @@
 · assembleGreenhouses(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps), [<보통집>])
 장 53
 · makeDetailRange#1.addSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps 온실))
-· cameraOcclusion#1.ownSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps 온실), <조각 building 할 일 22 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps 온실), <조각 building 할 일 22 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 55
 · ownModels(<자료>, {terminal: undefined, hospital: undefined, gaTower: undefined})
 장 56
 · 전투.landmark(Group())
 장 57
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 21 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 21 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 58
 · ownRail(<자료>)
 · drivingLines(<자료.mobility.roads>, undefined)
@@ -4486,25 +4526,25 @@
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCoverSteps#2.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
 장 61
 · makeDetailRange#1.addSteps(Group(: bridgeSteps supportSteps))
-· cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 62
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#2.terrainAt>, <tileMaterials#1>)
 장 64
 · makeDetailRange#1.addSteps(Group(: 고가))
-· cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 66
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 18 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 building 할 일 18 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 67
 · railBedSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#2.terrainAt>, detail: <tileMaterials#1.detail>, half: 320, plan: <railPlanSteps#1>})
 장 69
 · makeDetailRange#1.addSteps(Group(: railBedSteps))
-· cameraOcclusion#1.ownSteps(Group(: railBedSteps), <조각 building 할 일 17 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: railBedSteps), <조각 building 할 일 17 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 70
 · siteSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#2.terrainAt>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>})
 장 72
 · makeDetailRange#1.addSteps(Group(: siteSteps))
-· cameraOcclusion#1.ownSteps(Group(: siteSteps), <조각 building 할 일 16 빛 1 때마다 1 시야 1 떠날 때 1 주인공 0>)
+· cameraOcclusion#1.ownSteps(Group(: siteSteps), <조각 building 할 일 16 빛 1 때마다 0 시야 1 떠날 때 1 주인공 0>)
 장 73
 · deckUndersides(<자료.mobility.bridges>)
 장 74
@@ -4528,6 +4568,8 @@
 · loadBuildingSettings#1.release('6_6')
 · dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefOf#1>)
 · plantSteps#1.dispose()
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 놓기 6_6 고가
 ## 평면도가 늦게 오는 서울 조각을 짓는다
 장 1
@@ -4684,7 +4726,7 @@
 장 28
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 31
-· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true, boxes: <streetBoxes#1>})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (-288 0 -288))
 · coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 0 주인공 2>)
@@ -4796,7 +4838,7 @@
 · assembleGreenhouses(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소), [<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>])
 장 86
 · makeDetailRange#1.addSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실))
-· cameraOcclusion#1.ownSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 13 빛 5 때마다 3 시야 1 떠날 때 3 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 13 빛 5 때마다 2 시야 1 떠날 때 3 주인공 7>)
 장 87
 · meshFromShell(<drawTilePlan#1.shapes.town.0>, ƒ0{ƒ})
 장 88
@@ -4812,7 +4854,7 @@
 · 전투.landmark(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
 장 95
 · makeDetailRange#1.addSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
-· cameraOcclusion#1.ownSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑), <조각 building 할 일 13 빛 7 때마다 3 시야 1 떠날 때 3 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑), <조각 building 할 일 13 빛 7 때마다 2 시야 1 떠날 때 3 주인공 7>)
 장 96
 · bankJoinSteps(Group(: 강 비치는 강), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <groundOf#1.wetBank>, <tileMaterials#1.gardenWall>, ƒ1{4}, ƒ2{0}, true)
 장 98
@@ -4826,7 +4868,7 @@
 · markMoving(<shoreHighlightSteps#1.mesh>)
 장 101
 · makeDetailRange#1.addSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛))
-· cameraOcclusion#1.ownSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛), <조각 building 할 일 13 빛 8 때마다 4 시야 1 떠날 때 3 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛), <조각 building 할 일 13 빛 8 때마다 3 시야 1 떠날 때 3 주인공 7>)
 장 102
 · deckUndersides(<자료.mobility.bridges>)
 장 103
@@ -4855,16 +4897,16 @@
 장 107
 · crownSteps([{x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 장 108
-· 전투.planted(<조각 building 할 일 13 빛 8 때마다 4 시야 1 떠날 때 4 주인공 7>)
+· 전투.planted(<조각 building 할 일 13 빛 8 때마다 3 시야 1 떠날 때 4 주인공 7>)
 · plantSteps#1.keepClear(5473.007, true)
 장 109
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
-· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 13 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 13 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 장 110
 · fixtureSteps(Group(), <자료>, <groundsUnderCoverSteps#1.roadAt>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
 장 112
 · makeDetailRange#1.addSteps(Group(: fixtureSteps))
-· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 12 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 12 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 113
 · sunkIn(<자료.surface.water>, <자료.manifest.bounds>)
@@ -4872,35 +4914,35 @@
 · wallSteps(Group(), <자료.street.fences>, ƒ2{groundsUnderCoverSteps#1.roadAt:2}, <자료.street.roadSurfaces>, {garden: <tileMaterials#1.gardenWall>, concrete: <tileMaterials#1.bridge>, sloped: true, sunk: <sunkIn#1>, stonesAt: <atWater#1>}, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
 장 115
 · makeDetailRange#1.addSteps(Group(: wallSteps))
-· cameraOcclusion#1.ownSteps(Group(: wallSteps), <조각 built 할 일 11 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: wallSteps), <조각 built 할 일 11 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 116
 · railSteps(Group(), undefined)
 장 118
 · makeDetailRange#1.addSteps(Group(: railSteps))
-· cameraOcclusion#1.ownSteps(Group(: railSteps), <조각 built 할 일 10 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: railSteps), <조각 built 할 일 10 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 119
 · recordSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, bare: <groundsUnderCoverSteps#1.uncut>, travel: <roadHeight#1>, taken: ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ}, concrete: <tileMaterials#1.bridge>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>, half: 320})
 장 121
 · makeDetailRange#1.addSteps(Group(: recordSteps))
-· cameraOcclusion#1.ownSteps(Group(: recordSteps), <조각 built 할 일 9 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: recordSteps), <조각 built 할 일 9 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 122
 · roadTexts(Group(), <drawTilePlan#1.roadWords>, <groundsUnderCoverSteps#1.roadAt>, <roadWordSheet#1>)
 장 124
 · makeDetailRange#1.addSteps(Group(: 도로 글자))
-· cameraOcclusion#1.ownSteps(Group(: 도로 글자), <조각 built 할 일 8 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 도로 글자), <조각 built 할 일 8 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 125
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>)
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>, {boxes: <streetBoxes#2>, offset: [4160, 4160], mirrorY: -1})
 장 126
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
 장 127
 · makeDetailRange#1.addSteps(<markMoving#4>)
-· cameraOcclusion#1.ownSteps(<markMoving#4>, <조각 built 할 일 7 빛 9 때마다 6 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(<markMoving#4>, <조각 built 할 일 7 빛 9 때마다 5 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 128
 · markMoving(Group())
@@ -4911,32 +4953,32 @@
 · groundCoverSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>, [<namsanFields#1.0>, ƒ0{ƒ}, <pocketFloors#1.0>], 0.8)
 장 131
 · makeDetailRange#1.addSteps(<markMoving#5>)
-· cameraOcclusion#1.ownSteps(<markMoving#5>, <조각 built 할 일 6 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(<markMoving#5>, <조각 built 할 일 6 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 132
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<명소>, <정자>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#1>, ƒ1{cameraOcclusion#1.owner:0})
 장 133
-· makeRoofProps#1.add(<조각 built 할 일 5 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#1>)
+· makeRoofProps#1.add(<조각 built 할 일 5 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#1>)
 · 옥상 목록 실외기 Float32Array 3
 장 134
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 5 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 5 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 135
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<명소>, <정자>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 137
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 4 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 4 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 138
 · streetIndex(<자료>)
 · facadePropSteps([<명소>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 139
-· makeFacadeProps#1.add(<조각 built 할 일 3 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#1>)
+· makeFacadeProps#1.add(<조각 built 할 일 3 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#1>)
 장 140
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 3 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 3 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 141
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -4944,23 +4986,24 @@
 · streetObjectSteps#1.light(0)
 장 143
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 2 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 2 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 144
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, <자료>)
 장 146
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 1 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 1 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 147
 · roadEdges#1(Group(), <tileMaterials#1>, [-Infinity, -Infinity, -80, -80])
 장 148
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 0 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 0 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 188
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· streetBoxes#1.light(1, 2)
 · groundFloorSteps#1(1)
 · mappedWaterSteps#1.light(<밤 빛>)
 · ownModels#1.0.draw#1.light(1)
@@ -4983,13 +5026,14 @@
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
-· pilotisCars#1(PerspectiveCamera(), (-288 0 -288))
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, (-288 0 -288), 9)
 · trafficSteps#1.update(9, PerspectiveCamera())
 · makeObjectReflections#1.tick(9, PerspectiveCamera())
 · groundCoverSteps#1.update(PerspectiveCamera(), [4160, 4160])
 · makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), (-288 0 -288), 9, PerspectiveCamera())
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
@@ -5048,13 +5092,14 @@
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
-· pilotisCars#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
 · trafficSteps#1.update(0, OrthographicCamera())
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 10, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
@@ -5113,13 +5158,14 @@
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
-· pilotisCars#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
 · trafficSteps#1.update(0, OrthographicCamera())
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 12, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
@@ -5178,13 +5224,14 @@
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
-· pilotisCars#1(PerspectiveCamera(), undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
 · trafficSteps#1.update(20, PerspectiveCamera())
 · makeObjectReflections#1.tick(20, PerspectiveCamera())
 · groundCoverSteps#1.hide()
 · makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), undefined, 20, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
@@ -5266,7 +5313,7 @@
 # 조각 housesGroup Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
-# 조각 lifetime 4
+# 조각 lifetime 5
 # 조각 light 11
 # 조각 loose 표{}
 # 조각 made {far 6: 72, far 7: 36, far 3: 36, far 4: 36, far 10: 36, near 0: 216, far 0: 72, far 2 facade: 36, far 2 roof: 36, far 2: 288, far 5: 180, far 8: 180, far 9: 72, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 72, piece 0: 36, piece 1: 36, piece 3: 36, piece 4: 36, piece 5: 36}
@@ -5298,7 +5345,7 @@
 # 조각 surfaceShown true
 # 조각 tasks []
 # 조각 terrainAt 0
-# 조각 tick 8
+# 조각 tick 7
 # 조각 tops 표{'터미널'=9 '병원'=21 '가동'=31}
 # 조각 traffic {id: '차들'}
 # 조각 travelAt 0
@@ -5317,6 +5364,9 @@
 · mappedWaterSteps#1.dispose()
 · dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefFromArrays#1>)
 · plantSteps#1.dispose()
+· trafficSteps#1.leave()
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 · 물결 그림 놓기
 ## 작업자 없이 평면도가 늦게 오는 서울 조각을 짓는다
 장 1
@@ -5473,7 +5523,7 @@
 장 28
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 31
-· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true, boxes: <streetBoxes#1>})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (-288 0 -288))
 · coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 0 주인공 2>)
@@ -5590,7 +5640,7 @@
 · assembleGreenhouses(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소), [<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>])
 장 87
 · makeDetailRange#1.addSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실))
-· cameraOcclusion#1.ownSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 13 빛 5 때마다 3 시야 1 떠날 때 3 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 13 빛 5 때마다 2 시야 1 떠날 때 3 주인공 7>)
 장 89
 · ownModels(<자료>, {terminal: <groundsUnderCoverSteps#1.terminal>, hospital: <hospitalPlan#1>, gaTower: <gaTowerPlan#1>})
 · ownModels#1.0.draw(Group(), <tileMaterials#1>)
@@ -5602,7 +5652,7 @@
 · 전투.landmark(Group(: 전용 모형 빛 없는 모형 탑))
 장 94
 · makeDetailRange#1.addSteps(Group(: 전용 모형 빛 없는 모형 탑))
-· cameraOcclusion#1.ownSteps(Group(: 전용 모형 빛 없는 모형 탑), <조각 building 할 일 13 빛 7 때마다 3 시야 1 떠날 때 3 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 전용 모형 빛 없는 모형 탑), <조각 building 할 일 13 빛 7 때마다 2 시야 1 떠날 때 3 주인공 7>)
 장 95
 · bankJoinSteps(Group(: 강 비치는 강), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <groundOf#1.wetBank>, <tileMaterials#1.gardenWall>, ƒ1{4}, ƒ2{0}, true)
 장 97
@@ -5616,7 +5666,7 @@
 · markMoving(<shoreHighlightSteps#1.mesh>)
 장 100
 · makeDetailRange#1.addSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛))
-· cameraOcclusion#1.ownSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛), <조각 building 할 일 13 빛 8 때마다 4 시야 1 떠날 때 3 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛), <조각 building 할 일 13 빛 8 때마다 3 시야 1 떠날 때 3 주인공 7>)
 장 101
 · deckUndersides(<자료.mobility.bridges>)
 장 102
@@ -5645,16 +5695,16 @@
 장 106
 · crownSteps([{x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 장 107
-· 전투.planted(<조각 building 할 일 13 빛 8 때마다 4 시야 1 떠날 때 4 주인공 7>)
+· 전투.planted(<조각 building 할 일 13 빛 8 때마다 3 시야 1 떠날 때 4 주인공 7>)
 · plantSteps#1.keepClear(5473.007, true)
 장 108
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
-· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 13 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 13 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 장 109
 · fixtureSteps(Group(), <자료>, <groundsUnderCoverSteps#1.roadAt>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
 장 111
 · makeDetailRange#1.addSteps(Group(: fixtureSteps))
-· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 12 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 12 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 112
 · sunkIn(<자료.surface.water>, <자료.manifest.bounds>)
@@ -5662,35 +5712,35 @@
 · wallSteps(Group(), <자료.street.fences>, ƒ2{groundsUnderCoverSteps#1.roadAt:2}, <자료.street.roadSurfaces>, {garden: <tileMaterials#1.gardenWall>, concrete: <tileMaterials#1.bridge>, sloped: true, sunk: <sunkIn#1>, stonesAt: <atWater#1>}, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
 장 114
 · makeDetailRange#1.addSteps(Group(: wallSteps))
-· cameraOcclusion#1.ownSteps(Group(: wallSteps), <조각 built 할 일 11 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: wallSteps), <조각 built 할 일 11 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 115
 · railSteps(Group(), undefined)
 장 117
 · makeDetailRange#1.addSteps(Group(: railSteps))
-· cameraOcclusion#1.ownSteps(Group(: railSteps), <조각 built 할 일 10 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: railSteps), <조각 built 할 일 10 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 118
 · recordSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, bare: <groundsUnderCoverSteps#1.uncut>, travel: <roadHeight#1>, taken: ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ}, concrete: <tileMaterials#1.bridge>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>, half: 320})
 장 120
 · makeDetailRange#1.addSteps(Group(: recordSteps))
-· cameraOcclusion#1.ownSteps(Group(: recordSteps), <조각 built 할 일 9 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: recordSteps), <조각 built 할 일 9 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 121
 · roadTexts(Group(), <drawTilePlan#1.roadWords>, <groundsUnderCoverSteps#1.roadAt>, <roadWordSheet#1>)
 장 123
 · makeDetailRange#1.addSteps(Group(: 도로 글자))
-· cameraOcclusion#1.ownSteps(Group(: 도로 글자), <조각 built 할 일 8 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 도로 글자), <조각 built 할 일 8 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 124
 · markMoving(Group())
-· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>)
+· trafficSteps(<markMoving#4>, <자료>, <roadHeight#1>, {meet: ƒ1{undefined}, drive: ƒ1{전투.drive:undefined}, lost: ƒ1{false}}, <skyAdsEnabled#1>, {boxes: <streetBoxes#2>, offset: [4160, 4160], mirrorY: -1})
 장 125
 · trafficSteps#1.light(0)
 · trafficSteps#1.keepClear((-4159 2 -4157), (-288 0 -288))
 장 126
 · makeDetailRange#1.addSteps(<markMoving#4>)
-· cameraOcclusion#1.ownSteps(<markMoving#4>, <조각 built 할 일 7 빛 9 때마다 6 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(<markMoving#4>, <조각 built 할 일 7 빛 9 때마다 5 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 127
 · markMoving(Group())
@@ -5701,32 +5751,32 @@
 · groundCoverSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>, [<namsanFields#1.0>, ƒ0{ƒ}, <pocketFloors#1.0>], 0.8)
 장 130
 · makeDetailRange#1.addSteps(<markMoving#5>)
-· cameraOcclusion#1.ownSteps(<markMoving#5>, <조각 built 할 일 6 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(<markMoving#5>, <조각 built 할 일 6 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 131
 · roofLists()
 · buildingDetailSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<명소>, <정자>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <roofLists#1>, ƒ1{cameraOcclusion#1.owner:0})
 장 132
-· makeRoofProps#1.add(<조각 built 할 일 5 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <roofLists#1>)
+· makeRoofProps#1.add(<조각 built 할 일 5 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <roofLists#1>)
 · 옥상 목록 실외기 Float32Array 3
 장 133
 · makeDetailRange#1.addSteps(Group(: buildingDetailSteps))
-· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 5 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: buildingDetailSteps), <조각 built 할 일 5 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 134
 · groundFloorSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: {buildings: [<명소>, <정자>], covers: <groundsUnderCoverSteps#1.recorded#1.structures.covers>}, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: <자료.street>, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, <signPool#1>)
 장 136
 · makeDetailRange#1.addSteps(Group(: 1층))
-· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 4 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 1층), <조각 built 할 일 4 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 137
 · streetIndex(<자료>)
 · facadePropSteps([<명소>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, <facedBy#1>, {ground: <groundsUnderCoverSteps#1.terrainAt>, built: ƒ2{undefined}, street: <streetIndex#1>})
 장 138
-· makeFacadeProps#1.add(<조각 built 할 일 3 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>, [4160, 4160], <facadePropSteps#1>)
+· makeFacadeProps#1.add(<조각 built 할 일 3 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>, [4160, 4160], <facadePropSteps#1>)
 장 139
 · makeDetailRange#1.addSteps(Group())
-· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 3 빛 10 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(), <조각 built 할 일 3 빛 10 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 140
 · streetObjectSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.roadAt>, <tileMaterials#1>, <stopSiteSteps#1>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
@@ -5734,23 +5784,24 @@
 · streetObjectSteps#1.light(0)
 장 142
 · makeDetailRange#1.addSteps(Group(: 거리 물건))
-· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 2 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 거리 물건), <조각 built 할 일 2 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 143
 · parkingSteps(Group(), {id: '6_6', manifest: <자료.manifest>, elevation: <자료.elevation>, surface: <자료.surface>, structures: <자료.structures>, vegetation: <자료.vegetation>, mobility: <자료.mobility>, street: {lamps: [], signals: [], fences: [<자료.street.fences.1>], footbridges: <자료.street.footbridges>, roadSurfaces: <자료.street.roadSurfaces>, crosswalks: [], humps: [], parkingLots: [], records: <자료.street.records>, wallsApart: true}, tunnels: true, tunnelPaving: <loadTunnelPaving#1>, tunnelRecords: <loadTunnelRecords#1>, lanePaving: <lanePavingOf#1>, settledBridges: <loadBridges#1>, roadPaving: <loadRoadPaving#1>}, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1.laneWhite>, ƒ1{undersides#1+groundsUnderCoverSteps#1.terrainAt+inForecourt#1+onGrounds#1:false}, <자료>)
 장 145
 · makeDetailRange#1.addSteps(Group(: parkingSteps))
-· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 1 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: parkingSteps), <조각 built 할 일 1 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 146
 · roadEdges#1(Group(), <tileMaterials#1>, [-Infinity, -Infinity, -80, -80])
 장 147
 · makeDetailRange#1.addSteps(Group(: 경계석))
-· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 0 빛 11 때마다 8 시야 3 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: 경계석), <조각 built 할 일 0 빛 11 때마다 7 시야 3 떠날 때 5 주인공 7>)
 · keepNamsanPlanWorker()
 장 187
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 빛
+· streetBoxes#1.light(1, 2)
 · groundFloorSteps#1(1)
 · mappedWaterSteps#1.light(<밤 빛>)
 · ownModels#1.0.draw#1.light(1)
@@ -5773,13 +5824,14 @@
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(9, 1, false, undefined)
-· pilotisSteps#1(PerspectiveCamera(), false)
 · shoreHighlightSteps#1.tick(9)
 · plantSteps#1.update(PerspectiveCamera(), 9, false, 9)
 · trafficSteps#1.update(9, PerspectiveCamera())
 · makeObjectReflections#1.tick(9, PerspectiveCamera())
 · groundCoverSteps#1.update(PerspectiveCamera(), [4160, 4160])
 · makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), false, 9, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
@@ -5837,13 +5889,14 @@
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 1, false, undefined)
-· pilotisSteps#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 10)
 · trafficSteps#1.update(0, OrthographicCamera())
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 10, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
@@ -5901,13 +5954,14 @@
 · narrowest(OrthographicCamera())
 · drawBuildingCover(OrthographicCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(0, 3, false, undefined)
-· pilotisSteps#1(OrthographicCamera(), undefined)
 · shoreHighlightSteps#1.tick(0)
 · plantSteps#1.update(OrthographicCamera(), 0, undefined, 12)
 · trafficSteps#1.update(0, OrthographicCamera())
 · makeObjectReflections#1.tick(0, OrthographicCamera())
 · groundCoverSteps#1.update(OrthographicCamera(), [4160, 4160])
 · makeDetailRange#1.update(OrthographicCamera(), (-288 0 -288), undefined, 12, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
@@ -5965,13 +6019,14 @@
 · narrowest(PerspectiveCamera())
 · drawBuildingCover(PerspectiveCamera(), ƒ0{ƒ}, ƒ0{ƒ})
 · mappedWaterSteps#1.tick(20, 1, false, undefined)
-· pilotisSteps#1(PerspectiveCamera(), undefined)
 · shoreHighlightSteps#1.tick(20)
 · plantSteps#1.update(PerspectiveCamera(), 20, undefined, 20)
 · trafficSteps#1.update(20, PerspectiveCamera())
 · makeObjectReflections#1.tick(20, PerspectiveCamera())
 · groundCoverSteps#1.hide()
 · makeDetailRange#1.update(PerspectiveCamera(), (-288 0 -288), undefined, 20, undefined)
+· streetBoxes#1.send()
+· streetBoxes#2.send()
 · groundsUnderCoverSteps#1.plain(-288, -288)
 # 형상 bridgeSteps 보임 - 0 
 # 형상 supportSteps 보임 - 0 
@@ -6052,7 +6107,7 @@
 # 조각 housesGroup Group(: buildingSteps 필로티 foundationSteps roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실)
 # 조각 id '6_6'
 # 조각 leafAt 0
-# 조각 lifetime 4
+# 조각 lifetime 5
 # 조각 light 11
 # 조각 loose 표{}
 # 조각 made {far 6: 72, far 7: 36, far 3: 36, far 4: 36, far 10: 36, near 0: 216, far 0: 72, far 1: 36, far 2: 360, far 5: 108, far 8: 180, far 9: 72, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 72, piece 0: 36, piece 1: 36, piece 3: 36, piece 4: 36, piece 5: 36}
@@ -6084,7 +6139,7 @@
 # 조각 surfaceShown true
 # 조각 tasks []
 # 조각 terrainAt 0
-# 조각 tick 8
+# 조각 tick 7
 # 조각 tops 표{'터미널'=9 '병원'=21 '가동'=31}
 # 조각 traffic {id: '차들'}
 # 조각 travelAt 0
@@ -6103,6 +6158,9 @@
 · mappedWaterSteps#1.dispose()
 · dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefOf#1>)
 · plantSteps#1.dispose()
+· trafficSteps#1.leave()
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 · 물결 그림 놓기
 ## 모형을 푸는 동안 떠난다
 장 1
@@ -6123,6 +6181,8 @@
 · loadBuildingSettings#1.release('6_6')
 · sheetUploader#1.dispose()
 · loadBuildingSettings#1.release('6_6')
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 ## 모형 묶음을 기다리다 떠난다
 장 1
 요청 6_6
@@ -6339,6 +6399,8 @@
 · loadBuildingSettings#1.release('6_6')
 · sheetUploader#1.dispose()
 · loadBuildingSettings#1.release('6_6')
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 ## 모형 하나를 기다리다 떠난다
 장 1
 요청 6_6
@@ -6572,6 +6634,8 @@
 · loadBuildingSettings#1.release('6_6')
 · sheetUploader#1.dispose()
 · loadBuildingSettings#1.release('6_6')
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 ## 평면도를 기다리다 떠난다
 장 1
 요청 6_6
@@ -6727,7 +6791,7 @@
 장 28
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 31
-· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true, boxes: <streetBoxes#1>})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (0 0 0))
 · coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 61 빛 1 때마다 0 시야 1 떠날 때 0 주인공 2>)
@@ -6822,6 +6886,7 @@
 가림 놓기 6_6
 · makeFacadeProps#1.remove(<조각 gone 할 일 47 빛 4 때마다 2 시야 1 떠날 때 2 주인공 7>)
 · makeRoofProps#1.remove(<조각 gone 할 일 47 빛 4 때마다 2 시야 1 떠날 때 2 주인공 7>)
+· makeDetailRange#1.leave()
 · loadBuildingSettings#1.release('6_6')
 · mappedWaterSteps#1.dispose()
 요청 6_6
@@ -6946,6 +7011,8 @@
 · loadBuildingSettings#1.release('6_6')
 · sheetUploader#1.dispose()
 · loadBuildingSettings#1.release('6_6')
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 · 물결 그림 놓기
 ## 모형 묶음을 받는 동안 떠난다
 장 1
@@ -7065,6 +7132,8 @@
 · loadBuildingSettings#1.release('6_6')
 · sheetUploader#1.dispose()
 · loadBuildingSettings#1.release('6_6')
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 ## 먼 데서 보이는 것을 짓는 동안 떠난다
 장 1
 요청 6_6
@@ -7226,7 +7295,7 @@
 장 28
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 31
-· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true, boxes: <streetBoxes#1>})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (0 0 0))
 · coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 61 빛 1 때마다 0 시야 1 떠날 때 1 주인공 2>)
@@ -7259,7 +7328,7 @@
 · assembleGreenhouses(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소), [<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>])
 장 45
 · makeDetailRange#1.addSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실))
-· cameraOcclusion#1.ownSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 58 빛 2 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 58 빛 2 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 47
 · meshFromShell(<drawTilePlan#1.shapes.town.0>, ƒ0{ƒ})
 장 48
@@ -7275,7 +7344,7 @@
 · 전투.landmark(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
 장 55
 · makeDetailRange#1.addSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
-· cameraOcclusion#1.ownSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑), <조각 building 할 일 57 빛 5 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑), <조각 building 할 일 57 빛 5 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 56
 · ownRail(<자료>)
 · drivingLines(<자료.mobility.roads>, undefined)
@@ -7286,6 +7355,8 @@
 · sheetUploader#1.dispose()
 · loadBuildingSettings#1.release('6_6')
 · dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefFromArrays#1>)
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 ## 가까운 것을 짓는 동안 떠난다
 장 1
 요청 6_6
@@ -7447,7 +7518,7 @@
 장 28
 · railPlanSteps(<자료>, <groundsUnderCoverSteps#1.terrainAt>)
 장 31
-· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true})
+· makeDetailRange(Group(), {carRadius: 2.6, kept: ƒ1{전투.keep:true}, packed: true, boxes: <streetBoxes#1>})
 · makeDetailRange#1.keepClear((-4159 2 -4157), (-288 0 -288))
 · coverHouseSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, [4160, 4160])
 · 전투.opened(<조각 reading 할 일 25 빛 1 때마다 0 시야 1 떠날 때 1 주인공 2>)
@@ -7480,7 +7551,7 @@
 · assembleGreenhouses(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소), [<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>])
 장 45
 · makeDetailRange#1.addSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실))
-· cameraOcclusion#1.ownSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 22 빛 2 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 껍데기 facade 0 껍데기 roof 0 필로티 차 roadCoverSteps Parts model gis/모형집 Parts wall gis/모형집 Parts model gis/받는집 Parts model gis/명소 Parts wall gis/명소 온실), <조각 building 할 일 22 빛 2 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 47
 · meshFromShell(<drawTilePlan#1.shapes.town.0>, ƒ0{ƒ})
 장 48
@@ -7496,7 +7567,7 @@
 · 전투.landmark(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
 장 55
 · makeDetailRange#1.addSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑))
-· cameraOcclusion#1.ownSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑), <조각 building 할 일 21 빛 5 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 껍데기 hallTimber 껍데기 roof 전용 모형 빛 없는 모형 탑), <조각 building 할 일 21 빛 5 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 56
 · ownRail(<자료>)
 · drivingLines(<자료.mobility.roads>, undefined)
@@ -7505,12 +7576,12 @@
 · supportSteps(Group(: bridgeSteps), <자료>, <groundsUnderCoverSteps#1.terrainAt>, [<자료.mobility.bikePaths.0>, <자료.mobility.roads.0>, <자료.mobility.roads.1>], <tileMaterials#1>)
 장 59
 · makeDetailRange#1.addSteps(Group(: bridgeSteps supportSteps))
-· cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 5 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: bridgeSteps supportSteps), <조각 building 할 일 20 빛 5 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 60
 · viaductSteps(Group(), <자료>, <groundsUnderCoverSteps#1.terrainAt>, <tileMaterials#1>)
 장 62
 · makeDetailRange#1.addSteps(Group(: 고가))
-· cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 5 때마다 1 시야 1 떠날 때 1 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 고가), <조각 building 할 일 19 빛 5 때마다 0 시야 1 떠날 때 1 주인공 2>)
 장 63
 · mappedWaterSteps(<자료>, {reflection: false, mirror: <sharedMirror#1>, resolution: 640, bedColor: <tileMaterials#1.riverbed>, materialLayers: <tileMaterials#1.detail>, riverLevel: ƒ2{0}, hanLevel: ƒ1{4}, tiled: true, seoul: true})
 장 64
@@ -7531,17 +7602,17 @@
 · markMoving(<shoreHighlightSteps#1.mesh>)
 장 70
 · makeDetailRange#1.addSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛))
-· cameraOcclusion#1.ownSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛), <조각 building 할 일 18 빛 7 때마다 3 시야 1 떠날 때 2 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 강 비치는 강 bankJoinSteps 물가 물빛), <조각 building 할 일 18 빛 7 때마다 2 시야 1 떠날 때 2 주인공 2>)
 장 71
 · railBedSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, detail: <tileMaterials#1.detail>, half: 320, plan: <railPlanSteps#1>})
 장 73
 · makeDetailRange#1.addSteps(Group(: railBedSteps))
-· cameraOcclusion#1.ownSteps(Group(: railBedSteps), <조각 building 할 일 17 빛 7 때마다 3 시야 1 떠날 때 2 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: railBedSteps), <조각 building 할 일 17 빛 7 때마다 2 시야 1 떠날 때 2 주인공 2>)
 장 74
 · siteSteps(Group(), <자료>, {ground: <groundsUnderCoverSteps#1.terrainAt>, land: <earthMaterial#1>, detail: <tileMaterials#1.detail>})
 장 76
 · makeDetailRange#1.addSteps(Group(: siteSteps))
-· cameraOcclusion#1.ownSteps(Group(: siteSteps), <조각 building 할 일 16 빛 7 때마다 3 시야 1 떠날 때 2 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: siteSteps), <조각 building 할 일 16 빛 7 때마다 2 시야 1 떠날 때 2 주인공 2>)
 장 77
 · deckUndersides(<자료.mobility.bridges>)
 장 78
@@ -7570,16 +7641,16 @@
 장 82
 · crownSteps([{x: 5, z: 6, y: 1, height: 6.2, spread: 2.88}, {x: 2, z: 3, y: 11, height: 3, spread: 2}, {x: 2, z: 3, y: 11, height: 3, spread: 2}])
 장 83
-· 전투.planted(<조각 building 할 일 15 빛 7 때마다 3 시야 1 떠날 때 3 주인공 2>)
+· 전투.planted(<조각 building 할 일 15 빛 7 때마다 2 시야 1 떠날 때 3 주인공 2>)
 · plantSteps#1.keepClear(5473.007, true)
 장 84
 · makeDetailRange#1.addSteps(Group(: 화단 나무))
-· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 15 빛 7 때마다 4 시야 2 떠날 때 3 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 화단 나무), <조각 building 할 일 15 빛 7 때마다 3 시야 2 떠날 때 3 주인공 2>)
 장 85
 · roofSkylineSteps([<보통집>, <모형집>, <받는집>, <못받는집>, <명소>, <한옥>, <온실>, <무너진집>, <병원>, <터미널>, <가동>, <탑>, <중계소>, <기록집>, <정자>], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'})
 장 87
 · makeDetailRange#1.addSteps(Group(: 옥상 상자))
-· cameraOcclusion#1.ownSteps(Group(: 옥상 상자), <조각 building 할 일 14 빛 7 때마다 5 시야 2 떠날 때 3 주인공 2>)
+· cameraOcclusion#1.ownSteps(Group(: 옥상 상자), <조각 building 할 일 14 빛 7 때마다 4 시야 2 떠날 때 3 주인공 2>)
 장 89
 · tactilePrints(<PrintSheet>)
 · stopPrints(<PrintSheet>, <stopSiteSteps#1>, ƒ0{bandOf:ƒ}, '서울특별시')
@@ -7613,13 +7684,13 @@
 · inPocket#1({x: 31, z: 41})
 장 103
 · makeDetailRange#1.addSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교))
-· cameraOcclusion#1.ownSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교), <조각 built 할 일 13 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: busStopSteps 정문 절터 쌈지 다리 이름판 육교), <조각 built 할 일 13 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 장 104
 · fixtureSteps(Group(), <자료>, <groundsUnderCoverSteps#1.roadAt>, ƒ1{inStop#1+inForecourt#1+besideBridge#1+inPocket#1:ƒ})
 장 106
 · makeDetailRange#1.addSteps(Group(: fixtureSteps))
-· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 12 빛 8 때마다 5 시야 2 떠날 때 4 주인공 7>)
+· cameraOcclusion#1.ownSteps(Group(: fixtureSteps), <조각 built 할 일 12 빛 8 때마다 4 시야 2 떠날 때 4 주인공 7>)
 · keepNamsanPlanWorker()
 # 다 지음: 열림 1 완성 1 칸 16 | 6_6
 # 닫기
@@ -7629,4 +7700,6 @@
 · dropRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefFromArrays#1>)
 · mappedWaterSteps#1.dispose()
 · plantSteps#1.dispose()
+· streetBoxes#1.dispose()
+· streetBoxes#2.dispose()
 · 물결 그림 놓기

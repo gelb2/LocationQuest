@@ -16,7 +16,7 @@ import { streetTipping } from './street-tipping.js';
 const noOp = () => {};
 
 export function wireStreets(renderer, world, prepared, lifetime) {
-  const shelf = streetShelf(lifetime), tipping = streetTipping(), cuts = streetCuts(), memory = streetMemory(cuts), way = streetAvoid();
+  const shelf = streetShelf(lifetime, world.boxes), tipping = streetTipping(), cuts = streetCuts(), memory = streetMemory(cuts), way = streetAvoid();
   const trees = felledTrees(lifetime, tipping), fixtures = fallenFixtures(shelf, tipping), cars = crushedCars(shelf, world.mats, prepared);
   const { knock, tread } = streetKnock(world.frame, { cuts, memory, trees, fixtures, cars });
   function reset() {
@@ -33,7 +33,7 @@ export function wireStreets(renderer, world, prepared, lifetime) {
     },
     closeStreets(tile) { shelf.shut(tile.id, world.frame); },
     openStreets(tile) { shelf.open(tile.id); },
-    showTrees: trees.show, shadeTrees: trees.shade,
+    showTrees: trees.show, shadeTrees: trees.shade, showStreets: shelf.show,
     clearStreet: memory.clear, joinStreets: memory.join,
     updateStreets(dt) {
       cars.light();
@@ -42,6 +42,7 @@ export function wireStreets(renderer, world, prepared, lifetime) {
       tipping.step(dt, trees, fixtures);
       trees.tick(dt);
       trees.draw();
+      shelf.tick(dt);
     },
     /** 투입할 때 부른다. 사람이 이때부터 전차를 피한다. */
     enterStreets() { hooks.avoid = way.avoid; },
@@ -50,6 +51,7 @@ export function wireStreets(renderer, world, prepared, lifetime) {
       hooks.avoid = undefined;
       tipping.step(60, trees, fixtures, false);
       trees.draw();
+      shelf.hide();
       way.reset();
     },
     restoreStreets() {

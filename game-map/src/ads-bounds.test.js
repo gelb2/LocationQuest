@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { prepareGroundAds } from './ads/ground.js';
+import { adStages } from './ads/board-view.js';
 import { movingAds } from './ads/trucks.js';
 import { truckName } from './world-real/traffic.js';
 
@@ -56,12 +57,13 @@ test('지상 광고판: 묶음의 구가 천의 솟음, 풍선의 기울기, 떨
 
 test('달리는 광고: 묶음의 구가 옮겨 다니는 차를 따라가고, 모두 등 뒤면 그리지 않는다', () => {
   const scene = new THREE.Scene(), map = new THREE.Group(), tile = new THREE.Group(), traffic = new THREE.Group(), paint = new THREE.MeshBasicMaterial(), cars = new THREE.InstancedMesh(new THREE.BoxGeometry(), paint, 6);
-  scene.add(map.add(tile.add(traffic.add(cars)))); traffic.userData.moving = true; cars.name = truckName; cars.userData.tile = [0, 0]; scene.updateMatrixWorld();
+  scene.add(map.add(tile.add(traffic.add(cars)))); traffic.userData.moving = true; cars.name = truckName; Object.assign(cars.userData, { tile: [0, 0], places: cars.instanceMatrix.array, ads: adStages(6) }); scene.updateMatrixWorld();
   const riders = movingAds({ scene, material: paint, body: paint, lamps: { truck: 0, bus: 1 } }), park = z => { for (let i = 0; i < 6; i++) cars.setMatrixAt(i, new THREE.Matrix4().makeRotationY(i).setPosition(i * 8, 1, z)); };
   assert.ok(riders.group.children.every(mesh => mesh.frustumCulled));
   const camera = looking(0, -10);
+  let seconds = 0;
   for (const [z, seen] of [[-60, true], [80, false], [-90, true]]) {
-    park(z); riders.look(); riders.update(camera.position);
+    park(z); riders.look(); riders.update(camera, seconds += 1);
     for (const mesh of riders.group.children) assert.deepEqual([mesh.count, covered(mesh), inView(mesh, camera)], [2, true, seen], mesh.name + z);
   }
   riders.dispose();

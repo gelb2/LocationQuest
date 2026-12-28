@@ -39,7 +39,7 @@ test('착지할 때 쓸 정류장만 준비하고 표시 수와 거리별 버퍼
 test('탐색으로 돌아가기 전에 그 시점 둘레에서 보일 소품만 만든다', () => {
   const group = new THREE.Group(), material = new THREE.MeshStandardMaterial({ name: 'Bus stops' });
   const point = z => new THREE.Matrix4().makeTranslation(0, 0, z), build = () => new THREE.BoxGeometry();
-  crowd(group, build, material, [point(-200)]);
+  crowd(group, build, material, [point(-30)]);
   crowd(group, build, material, [point(-900)]);
   const details = makeDetailRange(group, { kept() {} }), [near, far] = group.children;
   const camera = new THREE.PerspectiveCamera(), tank = new THREE.Vector3(0, 0, 300);
@@ -85,7 +85,7 @@ test('정류장 묶음마다 인스턴스 수에 맞춰 거리 단계 버퍼를 
   assert.equal(small.geometry.attributes.lodDither.count, small.instanceMatrix.count);
 });
 
-test('신길동 정류장 기둥 41개 중 24칸을 그릴 때 보도 18개의 버퍼를 쓰지 않는다', () => {
+test('신길동 정류장 기둥 41개 중 가까운 것만 모형으로 그릴 때 보도 18개의 버퍼를 쓰지 않는다', () => {
   // -19_5에서 기둥의 그리기 수가 16에서 24로 늘 때 작았던 마지막 묶음은 지붕 없는 정류장의 보도였다.
   const all = new THREE.Group(), group = new THREE.Group();
   const solid = new THREE.MeshStandardMaterial({ name: 'Bus stops' });
@@ -99,21 +99,19 @@ test('신길동 정류장 기둥 41개 중 24칸을 그릴 때 보도 18개의 �
     sheet: { height: 32, quads: PrintSheet.prototype.quads },
     pictures: { shared: {}, plates: stops.map(() => area), bands: stops.map(() => area) },
   });
-  const poles = all.children.find(mesh => mesh.count === 41 && mesh.userData.range?.[0] > 0);
+  const poles = all.children.find(mesh => mesh.count === 41 && mesh.userData.far);
   const sidewalk = all.children.findLast(mesh => mesh.count === 18);
   group.add(poles, sidewalk);
-  const details = makeDetailRange(group, { kept() {} });
+  const details = makeDetailRange(group, { kept() {} }), far = group.children[2].children[0];
   const camera = new THREE.PerspectiveCamera();
   let time = 0;
-  /** `x` 에서 줄지어 선 기둥 쪽을 본다. */
-  const look = x => { camera.position.set(x, 1.5, 0); camera.lookAt(x + 10, 1.5, 0); camera.updateMatrixWorld(); for (let i = 0; i < 20; i++) details.update(camera, camera.position, camera.position, time += 1 / 30); };
-  look(0);
-  assert.equal(poles.count, 16);
-  assert.equal(poles.geometry.index.count, 264);
-  look(500);
-  assert.equal(poles.count, 24);
+  /** `x` 에서 줄지어 선 기둥 쪽을 본다. 모형, LOD(상자 셋), 임포스터(상자 둘)로 선 수를 준다. */
+  const look = x => { camera.position.set(x, 1.5, 0); camera.lookAt(x + 10, 1.5, 0); camera.updateMatrixWorld(); for (let i = 0; i < 20; i++) details.update(camera, camera.position, camera.position, time += 1 / 30); return [poles.count, far.count]; };
+  // 기둥은 110~125m, 330m, 667~693m에 섰다. 시야각 50도에서 4.24m 쉼터는 82m부터 60화소에 못 미친다.
+  assert.deepEqual(look(0), [0, 16 * 2]);
+  assert.deepEqual(look(90), [16, 0]);
+  assert.deepEqual(look(645), [18, 6 * 3]);
   const coverage = poles.geometry.attributes.lodDither;
-  assert.ok(coverage.array.byteLength >= poles.count * Float32Array.BYTES_PER_ELEMENT);
   assert.equal(coverage.count, poles.instanceMatrix.count);
   assert.equal(sidewalk.geometry.attributes.lodDither.count, 18);
   assert.notEqual(coverage, sidewalk.geometry.attributes.lodDither);
@@ -162,9 +160,10 @@ test('전투에서 큰 명소는 가운데가 화면을 벗어나도 끝이 보�
 const hide = (camera, walls) => drawBuildingCover(camera, Float64Array.from(walls.flatMap(wall => [0, ...wall])), walls.length * 7);
 /** 앞으로 달리는 카메라. 묶음 하나를 앞쪽 `spots` m에 세운다. */
 function road(spots, range) {
-  const group = new THREE.Group(), mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Rails' }), spots.length), camera = new THREE.PerspectiveCamera(60, 2, 1, 5000);
+  const group = new THREE.Group(), mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial({ name: 'Road kerbs' }), spots.length), camera = new THREE.PerspectiveCamera(60, 2, 1, 5000);
   spots.forEach((z, i) => mesh.setMatrixAt(i, new THREE.Matrix4().makeTranslation(0, 0, -z)));
-  mesh.name = 'Rails'; if (range) mesh.userData.range = range;
+  // 조건표에 줄이 없는 이름이다. 끝은 상세의 끝이다.
+  mesh.name = 'Road kerbs'; if (range) mesh.userData.range = range;
   group.add(mesh);
   const details = makeDetailRange(group, { kept() {} });
   let time = 0;

@@ -69,7 +69,7 @@ The [cloth calculation](../game-map/src/ads/cloth.js) runs in the vertex shader.
 
 ## Ad Trucks
 
-[Ad trucks](../game-map/src/ads/trucks.js) put an LED box (3.0×1.6m with a 2.92×1.46m screen on each side) on the bed of one in three trucks that drive on the map. They read the vehicle positions set by the traffic and battle driving calculations, so they follow the same signals and queues, and the box disappears when the truck is destroyed. Up to 24 are drawn within 300m of the camera. They do not count impressions.
+[Ad trucks](../game-map/src/ads/trucks.js) put an LED box (3.0×1.6m with a 2.92×1.46m screen on each side) on the bed of one in three trucks that drive on the map. They read the vehicle positions set by the traffic and battle driving calculations, so they follow the same signals and queues, and the box disappears when the truck is destroyed. Up to 24 trucks in the picture are drawn, and a vehicle that is not drawn because it is outside the picture or behind buildings carries no ad either. When the screen is smaller than 19 pixels (beyond 126m in battle on an iPhone) it becomes one box, and it ends at 6 pixels ([how they are chosen](#ground-billboard-models)). They do not count impressions.
 
 ## City buses
 
@@ -80,7 +80,7 @@ City buses run on the Seoul map when ads are on. With ads off, the bus model is 
 | Model | Low-floor bus, 11.6m long and 2.5m wide. Buses alternate between trunk-line blue and branch-line green. They carry no route numbers, company names, or logos. |
 | Roads | Only the widest roads (`primary`: Eulji-ro, Sejong-daero, Gangnam-daero). A bus drives 3.2m to the right of the center line on roads that run more than 420m from one edge of a tile to another. 288 of the 762 tiles have buses, 1,817 in all. |
 | Spacing and speed | One bus every 260m in each direction, 8.6–9.6m/s |
-| Side ads | 8×2m on each side, format `side`. Up to 32 buses within 500m of the camera. They share one batch with the truck screens, so they add no draw call. They do not count impressions. |
+| Side ads | 8×2m on each side, format `side`. Up to 32 buses in the picture. The stages and the end are the same pixels as for ad trucks. They share one batch with the truck screens, so they add no draw call. They do not count impressions. |
 | Overlap with other cars | A car that overlaps a bus is not drawn until the bus has passed. When two buses overlap, the later one is left out. |
 | Slopes | The body tilts to the road height at the front and rear wheels. |
 | Battle | The same driving calculation moves buses and cars. A crushed or destroyed bus leaves van wreckage, and its side ads disappear. |
@@ -179,7 +179,9 @@ Each part is cut once per type at a base size. Sites are drawn as instances (one
 | Ad faces | One batch for rigid panels and one for bending cloths (up to 64), two draw calls in total. Each panel picks one image from a single [texture array](#ad-images-and-textures). |
 | Bodies | One batch per shape, ten including the pieces of wrapping screens. They cast shadows. Up to 270 triangles per ad face. |
 | LED pixel grid | The ad face shader draws a dark gap every 8cm. Once a gap is narrower than three screen pixels it starts to blend into an even darkness, and at one pixel only the even darkness is left. |
-| Drawing distance | The panel's long side × 75, from 250m to 2,500m. 900m for a 12m panel and 250m for shelter ads. |
+| Gathering distance | The panel's long side × 75, from 250m to 2,500m. 900m for a 12m panel and 250m for shelter ads. The gathered displays are then filtered as below. |
+| Displays drawn | Of the gathered displays, only those within the [end of what is drawn](design/RENDERING-STRATEGY-CANON.en.md#fog-and-draw-distance), inside the picture and not hidden by buildings. They are [chosen again](../game-map/src/ads/board-view.js) whenever the camera moves 5m or turns 8 degrees or what buildings hide changes, and only what is drawn is uploaded. Bodies outside the picture are counted only while shadows are drawn. |
+| Far away | When the panel's long side is smaller than 19 pixels, the display becomes a box in the average colour of its picture and a post, drawn in the map's shared box batch. The model goes once the box has finished its 0.25-second dither. Below 6 pixels it is not drawn. A falling display is always drawn as the model. |
 | Refilling the batch | Checked every 0.4 seconds, when the camera has moved 40m, a map tile has appeared, or a panel has broken or been rehung. Up to 256 faces at once. The busiest spot in Seoul has 140. |
 | Preparation | The first load prepares all models, images, sites, and shaders before the screen opens. After that, no button in exploration or battle fetches a file for ads. Deploying from exploration adds five battle lights to the scene, which recompiles every map shader, and the 9 ad shaders are recompiled with them. |
 
@@ -243,7 +245,7 @@ Not built: arch ads would block the streets the tank drives on. Posters, flyers,
 | One cloth | 384 triangles. Wall, ground, and balloon cloths share one batch: 1 draw call, up to 64 at a time |
 | Towed banner | 2 draw calls (cloth and line), 500 triangles. 26 points are passed per frame |
 | Ad plane | 2 draw calls, 1,500 triangles |
-| Ad trucks | 2 draw calls (box and screens), 100 triangles per truck, up to 24 within 300m |
+| Ad trucks | 2 draw calls (box and screens), 100 triangles per truck, up to 24 in the picture |
 | New textures | 0. They share the ad image array. |
 | Extra draw calls with ads on | Up to 8 more than the first phase |
 

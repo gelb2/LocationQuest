@@ -35,7 +35,7 @@ test('하강 뒤에 짓는 거리 소품의 재질을 로딩에서 모두 한 �
 });
 
 test('출발지에 다리가 없어도 다리의 난간·받침·접촉 음영을 로딩에서 한 번 그릴 수 있다', () => {
-  const paint = name => Object.assign(new THREE.MeshStandardMaterial(), { name }), mats = { bridge: paint('bridge'), darkMetal: paint('darkMetal'), deck: paint('deck'), footway: paint('footway') };
+  const paint = name => Object.assign(new THREE.MeshStandardMaterial(), { name }), mats = { bridge: paint('bridge'), darkMetal: paint('darkMetal'), deck: paint('deck'), span: paint('span'), footway: paint('footway') };
   let gone = 0;
   for (const material of Object.values(mats)) material.addEventListener('dispose', () => gone++);
   const { group, dispose } = rehearseBridge(mats), drawn = [];
@@ -43,8 +43,8 @@ test('출발지에 다리가 없어도 다리의 난간·받침·접촉 음영�
   const has = (material, instanced) => drawn.some(mesh => mesh.material === material && Boolean(mesh.isInstancedMesh) === instanced && mesh.castShadow && mesh.receiveShadow);
   assert.ok(has(mats.darkMetal, true), '난간');
   assert.ok(has(mats.darkMetal, false), '떨어진 난간 조각');
-  assert.ok(has(mats.bridge, true), '턱과 받침');
-  assert.ok(has(mats.bridge, false), '상판의 옆면');
+  assert.ok(has(mats.bridge, true), '징검돌');
+  assert.ok(has(mats.span, false), '상판의 옆면');
   assert.ok(has(mats.deck, false), '차도');
   assert.ok(drawn.some(({ material, geometry }) => material.isMeshBasicMaterial && material.transparent && geometry.attributes.color.itemSize === 4), '접촉 음영');
   assert.equal(group.visible, false);
@@ -73,7 +73,7 @@ test('출발지에 공사장과 터널이 없어도 맨흙, 잔해, 터널 입�
   land.addEventListener('dispose', () => gone++);
   const concrete = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide });
   concrete.addEventListener('dispose', () => gone++);
-  const { group, dispose } = rehearseSites({ land, concrete, detail: new THREE.Texture() }), names = group.children.map(({ name }) => name);
+  const { group, dispose } = rehearseSites({ land, concrete, detail: new THREE.Texture() }), names = [...new Set(group.children.map(({ name }) => name))];
   assert.deepEqual(names.sort(), ['Site debris', 'Site earth', 'Site works', 'Street records', 'Tunnel earth', 'Tunnel panels', 'Tunnel steel']);
   assert.ok(group.children.every(({ name, castShadow, receiveShadow, geometry }) => (name === 'Tunnel panels' || castShadow && receiveShadow) && geometry.attributes.position.count > 0));
   assert.equal(group.visible, false);
@@ -144,11 +144,11 @@ test('출발지 둘레에서 막이 걷힌 뒤에 붙는 거리 물체도 로딩
   const { group, dispose } = rehearseBlock(mats, { kept: true, packed: true }), drawn = [];
   group.traverse(object => { if (object.isMesh || object.isPoints) drawn.push(object); });
   const names = new Set(drawn.flatMap(({ name, material }) => [name, material.name]));
-  for (const name of ['Street walls', 'Street posts', 'Street lamps', 'Guard fences', 'Lamp pools', 'Lamp halos', 'Close grass', 'Car paint', 'Building trims', 'Shop trims', 'Shop glass', 'Greenhouses', 'Seoul civic buildings']) assert.ok(names.has(name), name);
+  for (const name of ['Street walls', 'Street lamps', 'Lamp pools', 'Lamp halos', 'Close grass', 'Car paint', 'Building trims', 'Shop trims', 'Shop glass', 'Greenhouses', 'Seoul civic buildings']) assert.ok(names.has(name), name);
   assert.ok(drawn.some(({ material }) => mats.facades.includes(material)), '외벽 설정이 없는 건물의 벽');
-  // 가로등과 재질을 나눠 쓰는 울타리와 울타리만 있는 구획은 셰이더가 다르다.
-  const dither = ({ material }) => material.customProgramCacheKey().includes('instance-dither'), fences = drawn.filter(({ name }) => name === 'Guard fences');
-  assert.deepEqual(fences.map(dither).sort(), [false, true]);
+  // 가로등, 신호등, 울타리는 한 재질과 한 셰이더를 쓴다. 그 가운데 하나만 그려도 모두 엮인다.
+  const dither = ({ material }) => material.customProgramCacheKey().includes('instance-dither');
+  assert.equal(drawn.filter(({ name }) => ['Street lamps', 'Signal light', 'Guard fences'].includes(name)).length, 1);
   assert.ok(drawn.some(mesh => mesh.material.name === 'Seoul civic buildings' && !mesh.isInstancedMesh && dither(mesh)), '낱개로 선 명소');
   assert.ok(drawn.every(({ geometry }) => !geometry.userData.owners), '가림 번호를 남기지 않는다');
   assert.ok(drawn.every(({ name }) => !/signs/.test(name)), '간판은 따로 준비한다');

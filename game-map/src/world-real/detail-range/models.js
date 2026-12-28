@@ -8,7 +8,8 @@ export const drawnMaterials = new WeakSet();
 export function build(mesh) {
   const { make } = mesh.userData;
   if (!make) return;
-  const placeholder = mesh.geometry, geometry = make();
+  const placeholder = mesh.geometry, geometry = make(), { solids } = geometry.userData;
+  if (solids) mesh.userData.far.impostor.push(...solids);
   const coverage = placeholder.attributes.lodDither;
   if (coverage) {
     geometry.setAttribute('lodDither', coverage);

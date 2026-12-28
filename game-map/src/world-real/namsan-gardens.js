@@ -4,6 +4,7 @@ import { areaIndex, boxOf } from '../mapped/area-index.js';
 import { containsPoint } from '../mapped/polygon-coverage.js';
 import { gardenPlot } from '../mapped/namsan-parks.js';
 import { hashId } from '../mapped/spatial.js';
+import { box } from './detail-range/boxes.js';
 import { seasonUniform, onSeason } from './season.js';
 
 // The source describes the plots. The size, spacing and colour of the bushes are display estimates.
@@ -45,19 +46,22 @@ export function plantBeds(group, data, ground, lifetime) {
       mesh.setMatrixAt(i * 3 + j, matrix.makeRotationY(angle).scale(size.set(.86, h, .72)).setPosition(a, ground(a, b) + h * .61, b));
     }
   });
-  const color = new THREE.Color();
+  // 먼 떨기는 공 하나를 상자 하나로 바꾼다. 색은 떨기마다의 것을 곱한다.
+  const colors = new Float32Array(beds.length * 9), color = new THREE.Color(), bush = [box([1.55, 1.55, 1.55], [0, 0, 0], '#ffffff', { paint: true, rough: .95, taper: [.8, .8] })];
+  Object.assign(mesh.userData, { colors, far: { lod: [], impostor: bush }, mirrored: true });
   function paint(season) {
     beds.forEach(({ kind, seed }, i) => {
       const leaf = [0x7f993e, 0x427136, 0x996437, 0x716054][season];
       const flower = kind === 'azalea' ? season === 0 && 0xe77498 : season === 1 && 0xeab1c3;
       for (let j = 0; j < 3; j++) {
         const bloom = flower && (seed + j) % (kind === 'azalea' ? 2 : 5) === 0;
-        mesh.setColorAt(i * 3 + j, color.setHex(bloom ? flower : leaf).multiplyScalar(.75 + (seed % 47) / 100));
+        color.setHex(bloom ? flower : leaf).multiplyScalar(.75 + (seed % 47) / 100).toArray(colors, (i * 3 + j) * 3);
       }
     });
-    mesh.instanceColor.needsUpdate = true;
+    mesh.userData.repainted?.();
   }
   paint(seasonUniform.value);
+  mesh.instanceColor = new THREE.InstancedBufferAttribute(colors.slice(), 3);
   lifetime.push(onSeason(paint));
   group.add(mesh);
 }

@@ -12,27 +12,29 @@ registerHooks({
   resolve(id, context, next) { const found = next(id, context); return context.parentURL?.endsWith('?touch') && id.startsWith('.') ? { ...found, url: found.url + '?touch' } : found; },
   load(url, context, next) { return url.endsWith('/picture-size.js?touch') ? { format: 'module', source: 'export const touch = true;', shortCircuit: true } : next(url, context); },
 });
+const { box } = await import('../../game-map/src/world-real/detail-range/boxes.js');
 const source = new URL('../../game-map/src/world-real/detail-range.js', import.meta.url).href;
 
 const roller = seed => { let a = seed * 0x9E3779B1 | 0; return () => { a = a + 0x6D2B79F5 | 0; let v = Math.imul(a ^ a >>> 15, 1 | a); v = v + Math.imul(v ^ v >>> 7, 61 | v) ^ v; return ((v ^ v >>> 14) >>> 0) / 4294967296; }; };
 const sum = (...arrays) => { const hash = createHash('sha256'); for (const array of arrays) if (array) hash.update(typeof array === 'string' ? array : Buffer.from(array.buffer, array.byteOffset, array.byteLength)); return hash.digest('hex').slice(0, 10); };
 
-/** 이름마다 묶음을 세운다: 두 벌로 선 차와 전신주, 한 벌인 가로등과 정류장, 멀리서도 보이는 명소. */
+/** 이름마다 묶음을 세운다: 먼 모습을 상자로 적은 차와 전신주와 거리 상자, 한 벌인 가로등과 정류장, 두 벌로 선 명소. */
 function town(roll, builds) {
   const group = new THREE.Group(), near = (x, z) => new THREE.Matrix4().makeRotationY(x).setPosition(x, 1, z);
   const spots = (count, wide = 900) => Array.from({ length: count }, () => near((roll() - .5) * wide, (roll() - .5) * wide));
-  const stand = (name, matrices, range, { colors = false, size = 2, ready = false } = {}) => {
+  const stand = (name, matrices, range, { colors = false, size = 2, ready = false, far } = {}) => {
     const material = new THREE.MeshStandardMaterial({ name }), make = () => { builds.push(name); return new THREE.BoxGeometry(size, size, size); };
     const mesh = new THREE.InstancedMesh(ready ? make() : new THREE.BufferGeometry(), material, matrices.length), empty = mesh.geometry;
     empty.addEventListener('dispose', () => builds.push('버림' + (empty.attributes.lodDither ? ' 디더째' : '')));
     matrices.forEach((matrix, i) => { mesh.setMatrixAt(i, matrix); if (colors) mesh.setColorAt(i, new THREE.Color(roll(), roll(), roll())); });
-    mesh.name = name; if (!ready) mesh.userData.make = make; if (range) mesh.userData.range = range;
+    mesh.name = name; if (!ready) mesh.userData.make = make; if (range) mesh.userData.range = range; if (far) mesh.userData.far = far;
     group.add(mesh);
   };
+  const cube = (...size) => box(size, [0, 0, 0], '#ffffff', { paint: true }), body = { lod: [cube(2, 1, 2), cube(1, 2, 1)], impostor: [cube(4.5, 2, 2)] }, rod = { lod: [cube(2, 2, 2)], impostor: [cube(1, 2, 1)] }, block = { lod: [], impostor: [cube(2, 2, 2)] };
   const cars = spots(40, 500), poles = spots(30, 600), halls = spots(5, 1600);
-  stand('Car paint', cars, [0, 90], { colors: true }); stand('Car paint', cars, [90, 320], { colors: true });
-  stand('Utility poles', poles, [0, 120]); stand('Utility poles', poles, [120, 320]);
-  stand('Street lamps', spots(25, 700)); stand('Bus stops', spots(12), [0, 260]); stand('Street boxes', spots(20, 400), undefined, { ready: true }); stand('Signal light', spots(6, 300));
+  stand('Car paint', cars, undefined, { colors: true, far: body });
+  stand('Utility poles', poles, undefined, { far: rod });
+  stand('Street lamps', spots(25, 700)); stand('Bus stops', spots(12), [0, 260]); stand('Street boxes', spots(20, 400), undefined, { ready: true, far: block }); stand('Signal light', spots(6, 300));
   stand('Seoul civic buildings', halls, [0, 400], { size: 60 }); stand('Seoul civic buildings', halls, [400, 2400], { size: 60 }); stand('Woods', spots(5));
   const merged = (name, triangles, indexed, marks) => {
     const at = new Float32Array(triangles * 9), geometry = new THREE.BufferGeometry();

@@ -10,7 +10,8 @@ import { carKinds, packCars } from './battle/arrival-cars.js';
 import { crumple, ways } from './battle/flat-car.js';
 import { hooks } from './battle/hooks.js';
 import { makeDetailRange } from './world-real/detail-range.js';
-import { lampPost, lampHead, signalPost, signalLight } from './world-real/street-objects.js';
+import { fixturePaint, glows } from './world-real/detail-range/look.js';
+import { lampModel, signalModel } from './world-real/street-objects.js';
 import { bench, cabinet, pole } from './world-real/street-fixtures.js';
 import { skeletons } from './world-real/tree-model.js';
 import { makeTrees, treeAssembly, treeRows } from './world-real/vegetation.js';
@@ -171,8 +172,8 @@ function eyeAt(x, z, near = 1) {
   camera.updateMatrixWorld();
   return camera;
 }
-function standing(group, name, geometry, x, size = 1, emissive = 0) {
-  const mesh = new T.InstancedMesh(geometry, new T.MeshStandardMaterial({ name, emissive }), size);
+function standing(group, name, geometry, x, size = 1, material = new T.MeshStandardMaterial({ name })) {
+  const mesh = new T.InstancedMesh(geometry, material, size);
   mesh.name = name;
   const matrix = new T.Matrix4();
   for (let i = 0; i < size; i++) mesh.setMatrixAt(i, matrix.makeTranslation(x + i / 5, 0, 0));
@@ -196,12 +197,10 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   hooks.planted(tile);
   let kitRelease = 0;
   kit.models[0].wood.addEventListener('dispose', () => kitRelease++);
-  standing(group, 'Street posts', lampPost(), 0);
-  const lamp = standing(group, 'Street lamps', lampHead(), 0, 1, '#ffdf9a');
-  lamp.material.emissiveIntensity = .81;
-  standing(group, 'Street posts', signalPost(), 2);
-  standing(group, 'Signal light', signalLight(0, true), 2, 1, '#d8352c');
-  standing(group, 'Signal light', signalLight(2, true), 2, 1, '#25b35c');
+  const paint = fixturePaint('Street lamps');
+  standing(group, 'Street lamps', lampModel(), 0, 1, paint);
+  paint.userData.light(.81);
+  standing(group, 'Signal light', signalModel(), 2, 1, paint);
   standing(group, 'Utility poles', pole(false), -1);
   standing(group, 'Street boxes', bench(), 1);
   standing(group, 'Street boxes', cabinet(), 3, 33);
@@ -226,11 +225,11 @@ test('실제 거리 충돌 판정으로 시설과 나무를 쓰러뜨리고 재�
   assert.equal(counts['flat sedan 1'].active, 2);
   assert.equal(counts['flat coach #1d4f91 0'].active, 1);
   assert.equal(ready.find(m => m.material.name === 'Crushed coach' && m.visible).material.userData.dusk.value, .27);
-  const drawnLamp = () => { const mesh = ready.find(m => m.material.name === 'Street lamps' && m.visible); mesh.onBeforeRender(); return mesh.material.emissiveIntensity; };
-  assert.equal(drawnLamp(), .81);
-  lamp.material.emissiveIntensity = .2;
-  assert.equal(drawnLamp(), .2, '쓰러진 가로등이 시각을 따르지 않는다');
-  lamp.material.emissiveIntensity = .81;
+  const drawnLamp = () => { const { material } = ready.find(m => m.material.name === 'Fallen lamps' && m.visible), shader = { uniforms: {}, vertexShader: '', fragmentShader: '' }; material.onBeforeCompile(shader); return shader.uniforms.boxLights.value[glows.lamp].r; };
+  const full = drawnLamp() / .81;
+  assert.ok(full > 0);
+  paint.userData.light(.2);
+  assert.ok(Math.abs(drawnLamp() - full * .2) < 1e-6, '쓰러진 가로등이 시각을 따르지 않는다');
   const cars = ready.find(m => m.material.name === 'Crushed paint' && m.visible);
   assert.deepEqual(Array.from(cars.instanceColor.array.slice(0, 6)), [1, 0, 0, 0, 1, 0]);
   assert.equal(ready.find(m => m.name === 'Felled tree trunks').count, 80);
@@ -339,13 +338,13 @@ test('고정 등록된 비활성 적은 접촉 그림자와 보행자 회피에�
   shade.mesh.geometry.dispose(); shade.mesh.material.alphaMap.dispose(); shade.mesh.material.dispose(); shade.mesh.dispose();
 });
 
-test('부딪친 가드레일 삼각형과 전선만 한 번 누르고, 다음 충돌에 나머지를 처리한다', t => {
+test('부딪친 육교 난간의 삼각형과 전선만 한 번 누르고, 다음 충돌에 나머지를 처리한다', t => {
   const { close } = prepare(t, true);
   const group = new T.Group(), geometry = new T.BufferGeometry();
   const position = new T.Float32BufferAttribute([0, 1, 0, .2, 1, 0, .1, 1, .2, 3, 1, 0, 3.2, 1, 0, 3.1, 1, .2], 3);
   geometry.setAttribute('position', position);
   const fence = new T.Mesh(geometry, new T.MeshStandardMaterial());
-  fence.name = 'Guard fences';
+  fence.name = 'Viaduct rails';
   group.add(fence);
   const wire = new T.BufferGeometry();
   wire.setAttribute('position', position.clone());
@@ -371,9 +370,9 @@ test('다리 위의 전차는 상판에 선 것만, 다리 밑의 전차는 땅�
   const position = new T.Float32BufferAttribute([0, 1, 0, .2, 1, 0, .1, 1, .2, 0, 13, 0, .2, 13, 0, .1, 13, .2], 3);
   geometry.setAttribute('position', position);
   const fence = new T.Mesh(geometry, new T.MeshStandardMaterial());
-  fence.name = 'Guard fences';
+  fence.name = 'Viaduct rails';
   group.add(fence);
-  const posts = [0, 12].map(y => { const mesh = standing(group, 'Street posts', lampPost(), 0); mesh.setMatrixAt(0, new T.Matrix4().makeTranslation(0, y, 0)); return mesh; });
+  const posts = [0, 12].map(y => { const mesh = standing(group, 'Street lamps', lampModel(), 0); mesh.setMatrixAt(0, new T.Matrix4().makeTranslation(0, y, 0)); return mesh; });
   const details = makeDetailRange(group, { kept: hooks.keep }), tile = { id: 'a', offset: [0, 0], group, details, roadAt: () => 0 };
   field.tiles.set('a', tile);
   const left = () => { const found = []; details.take((a, b, mesh, matrices, i) => { if (posts.includes(mesh)) found.push(matrices[i + 13]); return false; }, [0, 0, 9], () => {}); return found; };
@@ -409,21 +408,21 @@ test('준비 도중 취소돼도 등록한 항목과 해당 도형만 정리한�
 test('봉림교처럼 전투보다 먼저 열린 조각의 정점 배열을 놓은 뒤에도 원형을 정확히 고른다', t => {
   const group = new T.Group();
   const boxes = [standing(group, 'Street boxes', cabinet(), 0), standing(group, 'Street boxes', bench(), 4)];
-  const lamp = standing(group, 'Street posts', lampPost(), 6);
+  const lamp = standing(group, 'Street lamps', lampModel(), 6);
   const details = makeDetailRange(group, { kept: hooks.keep });
   for (const mesh of [...boxes, lamp]) mesh.geometry.attributes.position.array = null;
   const { ready, close } = prepare(t, true);
   field.tiles.set('-18_8', { id: '-18_8', offset: [0, 0], group, details });
   field.knock(0, 0, 1);
   batches.sync();
-  const drawn = () => ready.filter(mesh => mesh.material.name === 'Street boxes' && mesh.visible);
+  const drawn = () => ready.filter(mesh => mesh.material.name === 'Fallen fixtures' && mesh.visible);
   assert.equal(drawn().length, 1);
   assert.equal(drawn()[0].geometry.attributes.position.getX(0), Math.fround(.475));
   field.knock(5, 0, 2);
   batches.sync();
   assert.equal(drawn().length, 2);
   assert.ok(drawn().some(m => m.geometry.attributes.position.getX(0) === Math.fround(.85)));
-  assert.ok(ready.some(m => m.material.name === 'Street posts' && m.visible));
+  assert.ok(ready.some(m => m.material.name === 'Fallen lamps' && m.visible));
   for (const mesh of [...boxes, lamp]) assert.equal(mesh.geometry.attributes.position.array, null);
   close();
 });

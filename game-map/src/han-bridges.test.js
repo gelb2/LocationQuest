@@ -23,7 +23,7 @@ const open = id => withBridges(sceneOf(id), { ...settled[id], roads: roads[id] }
 const long = points => points.slice(1).reduce((sum, b, i) => sum + Math.hypot(b[0] - points[i][0], b[1] - points[i][1]), 0);
 const key = 'bridges/ngii-bridge_area/A0070000-14', record = hanBridge(key), data = open('-22_0'), deck = data.mobility.bridges.find(({ id }) => id === key);
 const spot = along(record), place = measure(record);
-const mats = Object.fromEntries(['deck', 'bridge', 'footway', 'darkMetal'].map(name => [name, new THREE.MeshBasicMaterial()]));
+const mats = Object.fromEntries(['deck', 'bridge', 'span', 'footway', 'darkMetal'].map(name => [name, new THREE.MeshBasicMaterial()]));
 const group = new THREE.Group();
 assembleBridges(group, [deck], data.surface.water, mats, data.elevation.waterY, undefined, drivingLines(data.mobility.roads, data.viaducts?.strips));
 
@@ -71,7 +71,7 @@ test('이어지는 모서리에서 난간과 보도가 끊기지 않는다', () 
 });
 
 test('월드컵대교의 주탑은 상판 위 77.4m까지 남쪽으로 기울어 서고 케이블 22개가 가운데에 닿는다', () => {
-  const sides = group.children.filter(mesh => mesh.material === mats.bridge && !mesh.isInstancedMesh);
+  const sides = group.children.filter(mesh => mesh.material === mats.span && !mesh.isInstancedMesh);
   assert.equal(sides.length, 1, '옆면, 연석, 주탑, 케이블은 한 묶음이다');
   const { array } = sides[0].geometry.attributes.position, low = [], top = [];
   let highest = -Infinity;
@@ -177,7 +177,7 @@ test('먼 한강의 월드컵대교에도 같은 자리에 같은 주탑이 선�
   const [col, row] = tileOf(record.tile), far = await loadFarHan('', [west + (col + .5) * size, north - (row + .5) * size], index.grid, mats, '');
   const top = mesh => { const { array } = mesh.geometry.attributes.position, list = []; for (let i = 0; i < array.length; i += 3) list.push([array[i], array[i + 1], array[i + 2]]); return list.sort((a, b) => b[1] - a[1]).slice(0, 4).map(point => point.map(value => Math.round(value * 100) / 100).join()).sort(); };
   const meshes = []; far.group.traverse(mesh => { if (mesh.isMesh && mesh.geometry.attributes.position) meshes.push(mesh); });
-  const near = group.children.find(mesh => mesh.material === mats.bridge && !mesh.isInstancedMesh);
+  const near = group.children.find(mesh => mesh.material === mats.span && !mesh.isInstancedMesh);
   assert.ok(meshes.some(mesh => top(mesh).join(' ') === top(near).join(' ')), top(near).join(' '));
   // 높이 물러난 자유모드에서는 지은 구역의 바깥 변 안쪽으로 먼 물을 한 화소 더 깐다. 전투와 땅에서는 깔지 않는다.
   const { fragmentShader, uniforms } = meshes.find(({ name }) => name === 'Far Han River').material;

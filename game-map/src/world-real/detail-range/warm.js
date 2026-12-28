@@ -9,11 +9,11 @@ const away = 64;
 export function crowdWarming(crowds, moved) {
   /** 이 자리 둘레에서 한 번이라도 그릴 묶음의 모형을 만든다. 거리 단계는 아직 정하지 않는다. */
   function* around(x, z, spare) {
-    for (const { mesh, matrices, total, to } of crowds) {
+    for (const { mesh, matrices, total, first: { metres: to } } of crowds) {
       if (!mesh.userData.make) continue;
       let made;
       for (let i = 0; i < total && !made; i++) {
-        if (!matrices[i * 16 + 15] || Math.hypot(matrices[i * 16 + 12] - x, matrices[i * 16 + 14] - z) >= to + spare) continue;
+        if (!matrices[i * 16 + 15] || Math.hypot(matrices[i * 16 + 12] - x, matrices[i * 16 + 14] - z) >= to + spare + (mesh.userData.wide ?? 0)) continue;
         build(mesh);
         // 하강 중에는 빈 형상과 같이 보이지 않아야 한다. 첫 갱신에서 실제 수를 채운다.
         mesh.count = 0;

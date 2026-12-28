@@ -1,9 +1,24 @@
 import * as THREE from 'three';
+import { box } from './detail-range/boxes.js';
+import { figured } from './parts.js';
 
 const skin = '#c99a7b', joint = new THREE.SphereGeometry(.5, 7, 5), place = new THREE.Matrix4();
 
+/** 멀리서 사람 대신 서는 상자들: 다리, 몸, 머리. 앉은 사람은 넓적다리가 앞으로 나온다. `at` 과 `turn` 은 `addPerson` 과 같다. */
+export function personBoxes({ coat, legs = '#2b3038', pose, skirt }, [x, y, z] = [0, 0, 0], turn = 0) {
+  const c = Math.cos(turn), s = Math.sin(turn), basis = turn ? new THREE.Matrix4().makeRotationY(turn) : undefined, low = pose === 'sit' ? -.43 : 0;
+  const put = (size, [px, py, pz], hex, taper) => box(size, [x + px * c + pz * s, y + py, z + pz * c - px * s], hex, { rough: .85, taper, basis });
+  const lower = pose === 'sit' ? [put([.36, .2, .5], [0, .47, .22], skirt ?? legs), put([.3, .42, .13], [0, .21, .44], legs)] : [put([.32, .88, .2], [0, .44, 0], skirt ?? legs)];
+  return { lower, body: put([.46, .64, .26], [0, 1.18 + low, 0], coat, [.86, .9]), head: put([.2, .27, .21], [0, 1.64 + low, 0], '#5a4436') };
+}
+
 /** A standing, waiting or sitting person, 1.7 m tall. `at` is the place of the feet, or of the hips on a seat. */
-export function addPerson(parts, at, turn, { coat, legs = '#2b3038', hair = '#1d1815', pose = 'stand', bag, skirt }) {
+export function addPerson(parts, at, turn, look) {
+  const { lower, body, head } = personBoxes(look, at, turn);
+  figured(parts, [lower[0], body, head], () => addBody(parts, at, turn, look));
+}
+
+function addBody(parts, at, turn, { coat, legs = '#2b3038', hair = '#1d1815', pose = 'stand', bag, skirt }) {
   const c = Math.cos(turn), s = Math.sin(turn), sitting = pose === 'sit', hip = sitting ? .47 : .90, drop = hip - .90;
   const put = ([x, y, z]) => [at[0] + x * c + z * s, at[1] + y, at[2] + z * c - x * s];
   const bar = (from, to, radius, hex, end) => {

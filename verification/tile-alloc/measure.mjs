@@ -45,7 +45,7 @@ const index = await loadTileIndex(base, options);
 
 const modules = {};
 for (const name of ['civic', 'crossings', 'grounds', 'pocket-parks', 'footbridges', 'street-fixtures', 'street-walls', 'street-rails', 'street-records', 'street-sites', 'road-text', 'traffic',
-  'ground-cover', 'building-details', 'ground-floor', 'facade-props', 'street-objects', 'parked-cars', 'roads', 'bank-join', 'bridge-supports', 'bridges', 'water', 'vegetation',
+  'ground-cover', 'building-details', 'ground-floor', 'facade-props', 'street-objects', 'parked-cars', 'roads', 'road-edges', 'bank-join', 'bridge-supports', 'bridges', 'water', 'vegetation',
   'stop-prints', 'print-sheet', 'object-reflections', 'letters', 'bus-stops', 'detail-range', 'parts', 'scenery', 'roof-props']) Object.assign(modules, await load(`world-real/${name}.js`));
 Object.assign(modules, await load('mapped/stop-sites.js'), await load('mapped/area-index.js'), await load('mapped/shore-details.js'), await load('mapped/bridge-details.js'),
   await load('mapped/road-roles.js'), await load('webgl-resources.js'));
