@@ -1,6 +1,6 @@
 // 정본: [수집과 적재](../../../../SOURCE-PIPELINE-CANON.md#수집과-적재)
-// 이 맥에만 두는 SQLite의 표. 받은 쪽, 원문, 판본은 덧붙이기만 한다.
-const kept = ['bodies', 'pages', 'versions', 'detail_versions', 'event_versions', 'place_versions'];
+// 자치구 소식 수집·번역 SQLite의 표. 받은 쪽, 원문, 판본, AI 호출 기록은 덧붙이기만 한다.
+export const kept = ['bodies', 'pages', 'versions', 'detail_versions', 'event_versions', 'place_versions', 'ai_calls'];
 export const schema = `
 CREATE TABLE IF NOT EXISTS sources (id TEXT PRIMARY KEY, name TEXT NOT NULL, list_url TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, run_key TEXT NOT NULL UNIQUE, day TEXT NOT NULL, trigger TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'running',
@@ -35,6 +35,25 @@ CREATE INDEX IF NOT EXISTS places_kind ON places (state, kind, district);
 CREATE TABLE IF NOT EXISTS place_versions (id INTEGER PRIMARY KEY, place_id TEXT NOT NULL REFERENCES places(id), number INTEGER NOT NULL, content_hash TEXT NOT NULL, data TEXT NOT NULL, day TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE (place_id, number));
 CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY, name TEXT NOT NULL, day TEXT NOT NULL, status TEXT NOT NULL, message TEXT, started_at TEXT NOT NULL, completed_at TEXT);
 CREATE TABLE IF NOT EXISTS notes (name TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS ai_calls (
+  id INTEGER PRIMARY KEY,
+  day TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  model TEXT NOT NULL,
+  edition INTEGER NOT NULL,
+  input_hash TEXT NOT NULL,
+  batch_size INTEGER NOT NULL,
+  status TEXT NOT NULL,
+  http_status INTEGER,
+  finish_reason TEXT,
+  input_tokens INTEGER,
+  output_tokens INTEGER,
+  estimated_cost_usd REAL,
+  latency_ms INTEGER NOT NULL,
+  error TEXT,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ai_calls_day ON ai_calls (day, provider);
 ${kept.flatMap(table => ['UPDATE', 'DELETE'].map(act => `CREATE TRIGGER IF NOT EXISTS ${table}_${act.toLowerCase()} BEFORE ${act} ON ${table} BEGIN SELECT RAISE(ABORT, '판본과 원문은 덧붙이기만 한다'); END;`)).join('\n')}
 `;
-export const tables = ['sources', 'runs', 'run_sources', 'tasks', 'attempts', 'bodies', 'pages', 'items', 'versions', 'detail_versions', 'occurrences', 'events', 'event_versions', 'event_sources', 'places', 'place_versions', 'jobs', 'notes'];
+export const tables = ['sources', 'runs', 'run_sources', 'tasks', 'attempts', 'bodies', 'pages', 'items', 'versions', 'detail_versions', 'occurrences', 'events', 'event_versions', 'event_sources', 'places', 'place_versions', 'jobs', 'notes', 'ai_calls'];
