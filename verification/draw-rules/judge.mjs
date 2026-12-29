@@ -4,7 +4,7 @@ import { GreaterDepth, Sphere } from 'three';
 import { hold, pixelScale, stageOf } from '../../game-map/src/shared/draw-rules.js';
 import { looksOf, valuesOf, writtenIn } from './paint.mjs';
 import { carOf, isShade, partCars } from './car-notes.mjs';
-import { rowOf, sameRow, sentTwice } from './piece-notes.mjs';
+import { blastModelSize, piecePair, rowOf, sentTwice } from './piece-notes.mjs';
 import { isCardName, kindOfFile, kindOfMaker, kindOfName, kinds } from './scene.mjs';
 import { frustumOf, outsideBy, piecesOf, trianglesOf } from './shots.mjs';
 
@@ -120,7 +120,11 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
   const shown = new Set(), rows = new Map(), strange = new Map(), empty = [], broken = [], scale = pixelScale(camera, height), frustum = frustumOf(camera), context = { camera, height, scene, renderer, rules };
   /** 화면 밖인가. 비스듬한 긴 줄기는 두 끝이 긴 변의 절반을 반지름으로 한 공 밖에 있다. 공이 밖이면 셰이더가 세운 꼭짓점을 다 재어, 같은 여유로 한 번 더 본다. */
   const gone = ({ at, radius, beyond }, seen, spared) => outsideBy(seen, at, radius) > spared && (!beyond || beyond(seen) > spared);
-  const about = ({ object, material }, { kind }, each, seen = frustum) => ({ ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, from: rowOf(object, each.line), car: carOf(object, each.line), out: gone(each, seen, spare(rules[kind])) });
+  const about = ({ object, material }, { kind }, each, seen = frustum) => {
+    const from = rowOf(object, each.line);
+    const blastSize = kind === 'blast' && seen === frustum ? blastModelSize(from, camera, scale) : undefined;
+    return { ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, from, blastSize, car: carOf(object, each.line), out: gone(each, seen, spare(rules[kind])) };
+  };
   /** 종류 `kind` 의 칸만큼 봐준 거리에서, 낱개의 제 종류(`own`)로 고른 단계. */
   const staged = (kind, piece, own = piece.own ?? kind) => stageOf(rules[own], 0, leastMetres(rules[kind], piece, camera), scale, piece.reads === undefined ? piece.whole ?? piece.size : piece.size * 1.5);
   for (const draw of draws) {
@@ -181,9 +185,9 @@ export function unseen(shots, rules) {
 const placed = ({ at: { x, z }, key }) => key ?? `${x.toFixed(1)} ${z.toFixed(1)}`;
 /** 놓인 자리가 같은 모형과 임포스터가 한 물건인가. 옥상 계단실 위의 물탱크처럼 같은 자리에 쌓인 것은 다른 물건이라 가운데의 높이가 가까운 것만 본다.
  * 폭발은 한 점에서 크기가 다른 덩이가 여럿 나오고, 곧게 떨어지는 폭탄은 부품이 위아래로 이어진다. 임포스터는 모형의 상자 한가운데에 서므로(battle/piece-stand.js) 가운데가 겹치는 것만 보고, 땅에 덧붙인 판(`polygonOffset`, battle/contact-shades.js)은 그 위에 선 것의 임포스터가 아니라 그늘이고, 한 묶음 안의 두 줄은 크기까지 같을 때만 같은 것이다.
- * 같은 버퍼의 줄이고 주인(paint.mjs의 `ownerOf`)이 다르면 한 점에서 잇달아 난 다른 덩이다. 따로 생긴 불길과 먼지는 한곳에서 겹칠 수 있다. 그 밖에는 버퍼가 달라도 자리와 크기를 대조한다. 파편의 임포스터는 원래 묶음의 줄(piece-notes.mjs의 `sameRow`)을 알면 그것으로 가린다. */
-function sameThing({ unit }, piece, card) {
-  const least = Math.min(card.size, piece.size), one = sameRow(piece.from, card.from);
+ * 같은 버퍼의 줄이고 주인(paint.mjs의 `ownerOf`)이 다르면 한 점에서 잇달아 난 다른 덩이다. 따로 생긴 불길과 먼지는 한곳에서 겹칠 수 있다. 파편의 원본 행과 따로 등록한 Sprite는 piece-notes.mjs에서 가린다. */
+function sameThing({ unit, kind }, piece, card, born) {
+  const least = Math.min(card.size, piece.size), one = piecePair(kind, piece, card, born);
   if (one !== undefined) return one;
   if (unit !== '폭발 하나') return Math.abs(card.at.y - piece.at.y) < least / 2;
   if (card.material.polygonOffset && !piece.material.polygonOffset) return false;
@@ -225,8 +229,12 @@ export function judge(shots, { rules, born }) {
       if (out.length) put(kind, '화면 밖', `${name}: 화면 밖에 있는 ${out.length}개를 보냅니다`, out[0].object);
       for (const { draw, away: count, cells } of away) put(kind, '화면 밖', `${name}: ${cells}칸 가운데 화면 밖의 ${count}칸을 보냅니다`, draw.object);
       for (const { draw, dead: count, rows } of dead) put(kind, '빈 줄', `${name}: 보낸 ${rows}줄 가운데 ${count}줄은 아무것도 그리지 않습니다`, draw.object);
-      if (triangles && (!pieces.length || pieces.some(({ stage }) => stage >= rule.picture))) needed.add(kind);
-      const far = pieces.filter(({ stage, own = kind }) => stage >= rules[own].gone), late = pieces.filter(({ stage, stand }) => !stand && stage === rule.picture);
+      // 파편 모형·상자 선택만 원본 행의 화소로 본다. 끝과 재질 단계에는 기존 표본을 쓴다.
+      const atPicture = ({ stage, stand, blastSize }) => !stand && blastSize
+        ? stage < rule.gone && blastSize.pixels < rule.impostor.px
+        : stage === rule.picture;
+      if (triangles && (!pieces.length || pieces.some(piece => piece.stage > rule.picture || atPicture(piece)))) needed.add(kind);
+      const far = pieces.filter(({ stage, own = kind }) => stage >= rules[own].gone), late = pieces.filter(piece => !piece.stand && atPicture(piece));
       const { above: limit } = rule.end;
       if (above && limit === 0 && pieces.length) put(kind, '끝', `${name}: 위에서 볼 때는 그리지 않는 종류를 그립니다`, pieces[0].object);
       if (far.length && !(above && limit !== undefined)) for (const [own, past] of Map.groupBy(far, ({ own = kind }) => own)) put(own, '끝', `${name}: 끝을 넘은 ${past.length}개를 그립니다(가장 먼 것 ${farthest(past)}m)`, past[0].object);
@@ -234,7 +242,7 @@ export function judge(shots, { rules, born }) {
       if (late.length) put(kind, '임포스터', `${name}: 임포스터 자리의 ${late.length}개를 모형으로 그립니다(가장 먼 것 ${farthest(late)}m)`, late[0].object);
       const cards = new Map();
       for (const card of pieces) if (card.stand) cards.set(placed(card), [...cards.get(placed(card)) ?? [], card]);
-      const twice = pieces.filter(piece => !piece.stand && (piece.twice || cards.get(placed(piece))?.some(card => sameThing(rule, piece, card))));
+      const twice = pieces.filter(piece => !piece.stand && (piece.twice || cards.get(placed(piece))?.some(card => sameThing(rule, piece, card, born))));
       if (twice.length) put(kind, '두 번 그림', `${name}: 모형과 임포스터를 함께 그리는 것이 ${twice.length}개입니다`, twice[0].object);
     }
   }

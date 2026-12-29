@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import test, { afterEach } from 'node:test';
-import { drawRules } from '../../game-map/src/shared/draw-rules.js';
+import { drawRules, pixelScale } from '../../game-map/src/shared/draw-rules.js';
 import { effects, lens } from '../glsl/battle.mjs';
 import { judge, sorted } from './judge.mjs';
 import { notePieces, rowOf } from './piece-notes.mjs';
@@ -12,7 +12,7 @@ import { makeShooter } from './shots.mjs';
 
 const read = url => readFileSync(url, 'utf8'), battle = new URL('../../game-map/src/battle/', import.meta.url);
 registerHooks({ load(url, context, next) { const source = notePieces(url, read); return source ? { shortCircuit: true, format: 'module', source } : next(url, context); } });
-const { T, view } = await effects(), { makeBatches } = await import(new URL('batch.js', battle)), { asPiece } = await import(new URL('piece-paint.js', battle));
+const { T, view, sprites } = await effects(), { makeBatches } = await import(new URL('batch.js', battle)), { asPiece } = await import(new URL('piece-paint.js', battle));
 afterEach(() => view.rest());
 
 const rules = drawRules({ battle: true, touch: true }), born = () => [], height = 663, across = 2.03;
@@ -23,13 +23,13 @@ function stock() {
   scene.draw = mesh => scene.add(mesh); camera.layers.enableAll();
   const batches = makeBatches(scene);
   return {
-    scene, batches,
+    scene, batches, camera,
     put(geometry, material, z, still = false) { const mesh = new T.Mesh(geometry, material); mesh.position.set(across, 0, z); mesh.userData.still = still; batches.add(mesh); return mesh; },
     named: name => scene.children.filter(mesh => mesh.name === name),
     /** 한 장을 찍는다. `between` 은 명령을 모은 뒤, 낱개로 가르기 전에 한다. */
     shot(between = () => {}) {
       const shooter = makeShooter(), renderer = { ...shooter.stand, getContext: () => shooter.gl, getRenderTarget: () => ({ height }) };
-      view.look(camera, height); scene.updateMatrixWorld();
+      view.look(camera, height); sprites.sync(camera); scene.updateMatrixWorld();
       const draws = shooter.shoot(renderer, scene, camera);
       between();
       const seen = sorted(draws, { camera, height, rules, born, scene, renderer });
@@ -38,7 +38,19 @@ function stock() {
     },
   };
 }
-const twice = shot => judge([shot], { rules, born }).filter(({ slot }) => slot === '두 번 그림').map(({ why }) => why);
+const spriteMaker = object => object === sprites.mesh ? ['game-map/src/battle/sprites.js:111'] : born(object);
+const twice = (shot, maker = born) => judge([shot], { rules, born: maker }).filter(({ slot }) => slot === '두 번 그림').map(({ why }) => why);
+const late = shot => judge([shot], { rules, born }).filter(({ kind, slot }) => kind === 'blast' && slot === '임포스터');
+
+function spriteAt(scene, z) {
+  const sprite = sprites.create();
+  sprites.add(sprite, false);
+  sprites.start(sprite, null, 0xffffff, 1, false);
+  sprite.position.set(across, 0, z);
+  sprite.scale.setScalar(.25);
+  scene.add(sprites.mesh);
+  return () => { scene.remove(sprites.mesh); sprites.remove(sprite); };
+}
 /** 작은 파편은 임포스터로, 큰 파편은 모형으로 같은 자리에 선 장면. */
 function pair() {
   const made = stock(), tiny = [small(), new T.MeshBasicMaterial()], big = [large(), new T.MeshBasicMaterial()];
@@ -81,8 +93,20 @@ test('다른 묶음의 줄이어도 도형과 행렬이 똑같으면 한 물건�
   assert.equal(twice(shot()).length, 1);
 });
 
+test('따로 등록한 Sprite가 모형 자리에 겹치면 Sprite의 출처로 구분한다', () => {
+  const { scene, shot } = pair(), remove = spriteAt(scene, -60.03);
+  try {
+    const seen = shot(), { pieces } = seen.rows.get('blast');
+    const model = pieces.find(piece => !piece.stand && piece.from), sprite = pieces.find(piece => piece.object === sprites.mesh && piece.stand);
+    // 셰이더 표본의 중심 차이를 빼고 두 그림이 같은 자리에 서는 경우를 고정한다.
+    sprite.at.copy(model.at);
+    assert.equal(twice(seen).length, 1, '출처를 잃으면 자리로 견준다');
+    assert.deepEqual(twice(seen, spriteMaker), []);
+  } finally { remove(); }
+});
+
 test('한 줄을 모형과 임포스터로 함께 보내면 자리와 크기가 다르고 표본에서 빠져도 잡는다', () => {
-  const { batches, put, shot, named } = stock(), geometry = small(), material = new T.MeshBasicMaterial();
+  const { scene, batches, put, shot, named } = stock(), geometry = small(), material = new T.MeshBasicMaterial();
   asPiece(material, geometry);
   batches.reserve(geometry, material, 256, false, false, 0); batches.standPieces();
   put(geometry, material, 10);
@@ -94,11 +118,41 @@ test('한 줄을 모형과 임포스터로 함께 보내면 자리와 크기가 
   assert.deepEqual(twice(right), []);
   // 모형이 임포스터로 옮긴 첫 줄까지 보낸다. 옮긴 상자는 크기와 자리를 바꾼다.
   model.onBeforeRender = function (...given) { before.apply(this, given); this.count = 2; };
-  const { array } = stand.instanceMatrix;
-  const wrong = shot(() => { for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) array[k] *= 3; array[12] += 9; }), { pieces } = wrong.rows.get('blast');
-  assert.equal(pieces.some(({ from }) => from.stood && from.index === 1), false, '겹친 줄은 셰이더를 돌려 본 표본에 없다');
-  assert.deepEqual(wrong.doubled.map(({ kind, draw, count }) => [kind, draw.object, count]), [['blast', model, 1]]);
-  assert.deepEqual(twice(wrong), ['한 장: 같은 파편의 줄 1개를 모형과 임포스터로 함께 보냅니다']);
+  const { array } = stand.instanceMatrix, remove = spriteAt(scene, -60.03);
+  try {
+    const wrong = shot(() => { for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) array[k] *= 3; array[12] += 9; }), { pieces } = wrong.rows.get('blast');
+    assert.ok(pieces.some(piece => piece.object === sprites.mesh && piece.stand));
+    assert.equal(pieces.some(({ from }) => from?.stood && from.index === 1), false, '겹친 줄은 셰이더를 돌려 본 표본에 없다');
+    assert.deepEqual(wrong.doubled.map(({ kind, draw, count }) => [kind, draw.object, count]), [['blast', model, 1]]);
+    assert.deepEqual(twice(wrong, spriteMaker), ['한 장: 같은 파편의 줄 1개를 모형과 임포스터로 함께 보냅니다']);
+  } finally { remove(); }
+});
+
+test('파편의 모형과 임포스터는 원래 행을 16화소 문턱과 견주어 가른다', () => {
+  const { batches, camera, put, shot, named } = stock(), geometry = small(), material = new T.MeshBasicMaterial();
+  const limit = rules.blast.impostor.px, scale = pixelScale(camera, height);
+  const at = pixels => camera.position.z - Math.sqrt((scale / pixels) ** 2 - across ** 2);
+  asPiece(material, geometry);
+  batches.reserve(geometry, material, 4, false, false, 0); batches.standPieces();
+  put(geometry, material, at(limit + .2)); put(geometry, material, at(limit - .2)); batches.sync();
+  const [model] = named('Battle batch'), [stand] = named('Impostor blast');
+
+  const right = shot(), [near] = right.rows.get('blast').pieces.filter(piece => piece.object === model);
+  assert.deepEqual([model.count, stand.count], [1, 1]);
+  assert.ok(Math.abs(near.blastSize.pixels - (limit + .2)) < .001);
+  assert.ok(Math.abs(near.blastSize.metres - scale / (limit + .2)) < .001);
+  // 정점 표본이 임포스터로 분류한 자리에서도 실제 모형 행의 치수를 쓴다.
+  near.stage = rules.blast.picture;
+  assert.deepEqual(late(right), []);
+  near.blastSize.pixels = limit;
+  assert.deepEqual(late(right), [], '정확히 16화소인 행은 모형 자리에 든다');
+
+  const before = model.onBeforeRender;
+  model.onBeforeRender = function (...given) { before.apply(this, given); this.count = 2; };
+  const wrong = shot(), far = wrong.rows.get('blast').pieces.find(piece => piece.object === model && piece.line === 1);
+  assert.ok(Math.abs(far.blastSize.pixels - (limit - .2)) < .001);
+  far.stage = rules.blast.picture - 1;
+  assert.equal(late(wrong).length, 1, '16화소 미만인 모형 제출은 정점 표본의 단계와 상관없이 잡는다');
 });
 
 test('여분 묶음을 돌려주고 다른 도형이 빌려 가면 앞의 주인을 답하지 않는다', () => {

@@ -38,6 +38,34 @@ export function sameRow(piece, card) {
   return piece.geometry === card.geometry && same(piece.matrix, card.matrix) ? undefined : false;
 }
 
+/** 투영 위치를 견주기 전에 원본 행과 따로 등록한 효과 그림을 가린다. 출처가 비면 기존 자리 비교로 넘긴다. */
+export function piecePair(kind, model, card, born) {
+  const same = sameRow(model.from, card.from);
+  if (same !== undefined) return same;
+  if (kind !== 'blast' || !model.from || model.from.stood || model.from.page !== model.object ||
+      !batches.has(model.object) || card.from) return;
+  const { object, material } = card, geometry = object.geometry;
+  const maker = born?.(object)?.[0];
+  // sprites.js는 따로 등록한 Sprite를 이 네 속성에 쓴다. 파편의 상자는 원본 묶음에서 행렬을 옮긴다.
+  if (maker?.replace(/:\d+$/, '') === 'game-map/src/battle/sprites.js' &&
+      material?.isShaderMaterial && geometry?.isInstancedBufferGeometry &&
+      ['place', 'tone', 'kind', 'go'].every(name => geometry.attributes[name]?.isInstancedBufferAttribute)) return false;
+}
+
+/** 본 화면을 센 직후 모형 행의 길이와 원점 거리를 잰다. piece-stand.js의 반경과 길이 비를 그대로 쓴다. */
+export function blastModelSize(from, camera, scale) {
+  if (!from || from.stood) return;
+  const { page, index, geometry, matrix } = from;
+  if (!page.stand || page.geometry !== geometry) return;
+  const { boundingBox: box, boundingSphere: ball } = geometry, radius = page.radii?.[index];
+  if (!box || !ball || !(radius > 0)) return;
+  const long = Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z);
+  const share = long / 2 / (ball.center.length() + ball.radius), size = 2 * share * radius;
+  const { x, y, z } = camera.position, metres = Math.hypot(matrix[12] - x, matrix[13] - y, matrix[14] - z);
+  const pixels = scale * size / Math.max(1, metres);
+  if (Number.isFinite(pixels) && pixels > 0) return { size, metres, pixels };
+}
+
 /** 한 장의 명령에서 모형으로도 임포스터로도 보낸 줄을 센다. 셰이더를 돌려 보는 표본과 상관없이 보낸 줄을 모두 견준다. */
 export function sentTwice(draws) {
   const moved = new Map();
