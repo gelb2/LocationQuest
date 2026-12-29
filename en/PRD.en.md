@@ -20,7 +20,7 @@ Preserve customer statements, original external materials, and dated research an
 2. Compare the requirements, scope, and pass criteria in this PRD. Update changed requirements first. If a requirement stays in place, record the reason in the work record.
 3. Find the responsible subordinate canonical spec in the [Document Relationship Map](CANONICAL.en.md). Update its design and verification conditions. Check that other canonical specs that reference the same conditions agree.
 4. Update the code. Update the original asset files and the paths that consume them together when needed.
-5. Run normal, edge-case, and failure flows and record the candidate verdict. Link implementation, field, physical-device, and operations evidence to the corresponding version. If testing changes a product decision, return to step 2. [Lubyanka Execution Procedure](LUBYANKA-ORACLE.en.md)
+5. When the user requests tests, run normal, edge-case and failure flows and tie the evidence to the tested versions. If results change the product decision, return to step 2. [Manual regression](../verification/regression/README.md)
 
 Determine the status of the 1,100 tasks specified by the user using each task’s pass criteria and execution evidence. Tasks that require visual, physical-device, field, or operations checks pass only when there is evidence that those checks were performed, in addition to the Git candidate verdict. [Original 100 Tasks](AUDIT-BACKLOG.en.md) · [Additional Tasks](AUDIT-EXPANSION.en.md)
 
@@ -159,11 +159,13 @@ User decision (2026-12-12): "Remove all the gamification, login, and sign-up pol
 
 ## Work and Releases
 
-Create work branches from `develop` and merge them back into `develop`. Merge only `develop` into `main`. Do not create work branches from `main` or merge `main` back into `develop`. When the PRD, subordinate canonical specs, and code change together, include them in the same change. Commit each verified unit of work to the current work branch. [Branch Management](BRANCH-MANAGEMENT.en.md) · [Lubyanka Run Procedure](LUBYANKA-ORACLE.en.md)
+Create work branches from `develop` and merge them back into `develop`. Merge only `develop` into `main`. Do not create work branches from `main` or merge `main` back into `develop`. When the PRD, subordinate canonical specs, and code change together, include them in the same change. Commit each unit of work to the work branch. [Branch management](BRANCH-MANAGEMENT.en.md)
 
-Run local development, verification, and Lubyanka directly on the Mac mini's macOS using the existing tools. Adding Docker, Ubuntu, a Linux host, virtual machine, or container, Ruby, or a separate runtime to bypass checks violates the ADR. Changing the execution environment requires user direction and an update to the ADR. [Local Execution Environment ADR](ADR-001-MACOS-NATIVE.en.md)
+Run local development and verification directly on the Mac mini's macOS using the existing tools. Adding Docker, Ubuntu, a Linux host, virtual machine, or container, Ruby, or a separate runtime to bypass checks violates the ADR. Changing the execution environment requires user direction and an update to the ADR. [Local Execution Environment ADR](ADR-001-MACOS-NATIVE.en.md)
 
-Lubyanka uses separate logins to check the database permissions of the web app and photo verifier on feature commits and integration candidates. It rejects a candidate if a required permission, such as read access to photo capture sessions, is missing or if the verifier gains permission to read accounts. [Lubyanka Run Procedure](LUBYANKA-ORACLE.en.md)
+When requested by the user, compare graphics, frame times, and gameplay across the reference and integrated development versions in one run. Commits, pushes, merges, and builds do not trigger tests or deployment. [Manual procedure and decisions](../verification/regression/README.md)
+
+For database permission tests, use separate logins for the web app and photo verifier. Report missing required access, such as access to capture sessions, or any verifier access to accounts as failures.
 
 ## Verification Scope
 

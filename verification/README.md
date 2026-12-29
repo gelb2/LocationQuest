@@ -2,6 +2,8 @@
 
 [안내](../CANONICAL.md#문서-등급) · [LocationQuest PRD](../PRD.md#검증-범위) · 정본: [요구별 검사](../CANONICAL.md#prd-요구별-정본코드검사) · 안내: [루비얀카 실행 절차의 Git 연결](../LUBYANKA-ORACLE.md#git에-연결)
 
+> 2026-12-29 · 사용자가 요청한 경우에만 [수동 통합 검사](../verification/regression/README.md)를 실행한다. 자동 검사 훅을 설치하지 않는다.
+
 `npm run check:docs`, `check:fsd`, `check:names`, `check:map`, `check:web`, `check:leaks`, `check:photos`, `check:audit`, `workflow:db`, `workflow:test`가 아래 검사를 부른다. 나머지 명령은 [package.json](../package.json)의 `scripts`에 있다. 웹 통합 검사는 일회용 PostgreSQL과 루프백 주소만 쓴다.
 
 ## 문서 변경 확인

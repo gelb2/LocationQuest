@@ -3,10 +3,15 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { grown, lowered } from './judge.mjs';
 
-test('배포는 새로 구운 판을 세어 본 뒤에 main 으로 간다', () => {
+test('출시는 빌드 뒤 develop에서 main으로만 가고 화면 검사는 수동으로 실행한다', () => {
   const release = readFileSync(new URL('../../.agents/team/release.sh', import.meta.url), 'utf8');
-  const [built, counted, merged] = ['npm run -s build:cloudflare', 'npm run -s check:draw-budget', 'gh pr create --base main'].map(each => release.indexOf(each));
-  assert.ok(built > 0 && counted > built && merged > counted, `${built} ${counted} ${merged}`);
+  const scripts = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).scripts;
+  const built = release.indexOf('npm run -s build:cloudflare');
+  const merged = release.indexOf('gh pr create --base main --head develop');
+  assert.ok(built > 0 && merged > built);
+  assert.doesNotMatch(release, /check:draw-budget|verification\/regression|npm run (?:-s )?regression/);
+  assert.equal(scripts['check:draw-budget'], 'node verification/check-draw-budget.mjs');
+  assert.equal(scripts.regression, 'node verification/regression/run.mjs');
 });
 
 const scene = (triangles, calls, more = {}) => ({ '벽': { triangles, calls }, ...more });

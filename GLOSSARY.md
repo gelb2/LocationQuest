@@ -124,7 +124,7 @@
 | 작업 폴더 | 워크트리(풀이 없이) | 기준 폴더와 따로 브랜치 하나를 꺼내 둔 git 작업 트리(worktree) | [브랜치 관리](BRANCH-MANAGEMENT.md) | 예 |
 | 조정자 | 오케스트레이터 | 담당 세션에 일을 나누고 병합·배포·운영 DB 변경을 맡는 세션 | [작업 규칙](AGENTS.md) · 안내: [조정자 안내](.agents/team/COORDINATOR.md) | 예 |
 | 담당 | 없음 | server·product·graphics·cms·ads·game으로 나눈 작업 세션 하나. 문서 안 장 참조로 쓰지 않는다 | [작업 규칙](AGENTS.md) · 안내: [병렬 작업 지침](.agents/team/BRIEF.md#담당-파일-겹치면-충돌하므로-남의-영역은-고치지-않는다) | 예 |
-| 루비얀카 | Lubyanka(본문에서 풀이 없이) | 커밋과 통합 후보를 실행 정답지로 검사하는 Git 훅 도구 | [작업 규칙](AGENTS.md#루비얀카) · 안내: [루비얀카 실행 절차](LUBYANKA-ORACLE.md) | 예 |
+| 루비얀카 | Lubyanka(본문에서 풀이 없이) | 이전에 커밋과 통합 후보를 검사했던 Git 훅 도구 | [작업 규칙](AGENTS.md#수동-통합-검사) · 안내: [루비얀카 실행 절차](LUBYANKA-ORACLE.md) | 예 |
 | 약식 FSD | FSD(풀이 없이) | 화면 코드를 `app`·`features`·`entities`·`shared` 네 계층으로 나누는 구조(Feature-Sliced Design의 줄인 판) | [약식 FSD와 의존성](WEB-ARCHITECTURE-CANON.md#약식-fsd와-의존성) | 예 |
 | 정본 | 캐논, 원본 문서 | 규칙의 유일한 출처인 문서 등급. 같은 규칙은 담당 정본 한 곳에만 쓴다 | [문서 등급](CANONICAL.md#문서-등급) | 예 |
 | 문서 등급 | 등급(문서 뜻으로 홀로) | PRD·정본·안내·기록 넷. 두 문서가 다르면 높은 등급을 따른다 | [문서 등급](CANONICAL.md#문서-등급) | 아니요 |
