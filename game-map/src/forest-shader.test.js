@@ -2,7 +2,91 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { keepOnGpuOnly } from './webgl-resources.js';
-import { makeTrees } from './world-real/vegetation.js';
+import { leafPictures, twigPictures } from './world-real/tree-model.js';
+import { crownBakeMaterial, makeTrees } from './world-real/vegetation.js';
+
+function bakeShader(bare) {
+  // 실제 색과 윤곽 그림을 만드는 경로를 쓰되 Node에서는 붓질만 생략한다.
+  const saved = globalThis.document;
+  const brush = {
+    fillRect() {}, save() {}, restore() {}, translate() {}, rotate() {}, beginPath() {}, moveTo() {},
+    bezierCurveTo() {}, fill() {}, stroke() {}, lineTo() {}, drawImage() {},
+  };
+  let textures;
+  try {
+    globalThis.document = { createElement: () => ({ getContext: () => brush }) };
+    textures = bare ? twigPictures() : leafPictures();
+  } finally {
+    if (saved === undefined) delete globalThis.document;
+    else globalThis.document = saved;
+  }
+  const material = crownBakeMaterial(textures, bare);
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.basic;
+  const shader = { uniforms: {}, vertexShader, fragmentShader };
+  material.onBeforeCompile(shader);
+  assert.equal(material.alphaTest, .42);
+  assert.equal(material.map, textures.map);
+  assert.equal(material.alphaMap, textures.alphaMap);
+  assert.ok(material.map.isCanvasTexture && material.alphaMap.isCanvasTexture);
+  assert.equal(material.map.colorSpace, THREE.SRGBColorSpace);
+  assert.equal(material.alphaMap.colorSpace, THREE.NoColorSpace);
+  const key = material.customProgramCacheKey();
+  material.dispose();
+  textures.map.dispose();
+  textures.alphaMap.dispose();
+  return { ...shader, key };
+}
+
+test('먼 나무의 잎은 모형의 위아래에 따라 밝기가 달라지고 겨울 맨가지는 그대로다', () => {
+  const leaf = bakeShader(false), twig = bakeShader(true);
+  assert.equal(leaf.key, twig.key);
+  assert.equal(leaf.vertexShader, twig.vertexShader);
+  assert.equal(leaf.fragmentShader, twig.fragmentShader);
+  assert.equal(leaf.uniforms.bakeLeaves.value, 1);
+  assert.equal(twig.uniforms.bakeLeaves.value, 0);
+  assert.match(leaf.vertexShader, /#include <color_vertex>[\s\S]*vColor\.g \*= mix\(1\., clumpLight, bakeLeaves\)/);
+  assert.match(leaf.vertexShader, /mix\(\.42, 1\.41, smoothstep\(-\.4, \.8, clumpUp\)\)/);
+  assert.match(leaf.fragmentShader, /gl_FragColor\.rgb = vec3\(sqrt\(gl_FragColor\.g\), 0\., 0\.\)/);
+  // 실제 모형의 배율을 적용한 법선과 비교한다. 잎을 찍는 방위는 밝기에 들어가지 않는다.
+  const [, scale] = leaf.vertexShader.match(/clumpUp = normalize\(normal \* vec3\(1\., ([\d.]+), 1\.\)\)\.y/);
+  const flat = Number(scale), normal = new THREE.Vector3(1, .7, -.3).normalize();
+  const up = normal.clone().multiply(new THREE.Vector3(1, flat, 1)).normalize().y;
+  for (let side = 0; side < 8; side++) {
+    const model = new THREE.Matrix4().makeRotationY(side * Math.PI / 4).scale(new THREE.Vector3(.42, 1, .42));
+    const expected = normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(model)).y;
+    assert.ok(Math.abs(up - expected) < 1e-6);
+  }
+});
+
+test('세 높이와 여덟 방위에서 잎의 색과 윤곽을 같은 편향으로 한 번씩 읽는다', () => {
+  const { fragmentShader: shader } = bakeShader(false);
+  assert.match(shader, /uniform float bakeLeaves;/);
+  assert.doesNotMatch(shader, /viewMatrix|#include <(alpha)?map_fragment>/);
+  assert.equal(shader.match(/texture2D\(map,/g).length, 1);
+  assert.equal(shader.match(/texture2D\(alphaMap,/g).length, 1);
+  assert.match(shader, /#ifdef USE_MAP\s+vec4 sampleLeaf = texture2D\(map, vMapUv, -0\.85 \* bakeLeaves\);\s+diffuseColor \*= sampleLeaf;\s+#endif/);
+  assert.match(shader, /#ifdef USE_ALPHAMAP\s+diffuseColor\.a \*= texture2D\(alphaMap, vAlphaMapUv, -0\.85 \* bakeLeaves\)\.g;/);
+  assert.ok(shader.indexOf('diffuseColor *= sampleLeaf') < shader.indexOf('texture2D(alphaMap'));
+});
+
+test('잎은 알파 0.58부터 남기고 겨울 맨가지는 0.42부터 원래 밝기로 남긴다', () => {
+  const leaf = bakeShader(false), twig = bakeShader(true);
+  const [cut, low, high, start, end] = leaf.fragmentShader.match(
+    /if \(diffuseColor\.a < ([\d.]+) \* bakeLeaves\) discard;\s+diffuseColor\.g \*= mix\(1\., mix\(([\d.]+), ([\d.]+), smoothstep\(([\d.]+), ([\d.]+), diffuseColor\.a\)\), bakeLeaves\);\s+#endif\s+#include <alphatest_fragment>/,
+  ).slice(1).map(Number);
+  assert.deepEqual([cut, low, high, start, end], [.58, .38, 1.5, .57, .97]);
+  const gain = ({ uniforms }, alpha) => {
+    const leaves = uniforms.bakeLeaves.value;
+    if (alpha < cut * leaves || alpha < .42) return 0;
+    return THREE.MathUtils.lerp(1, THREE.MathUtils.lerp(low, high, THREE.MathUtils.smoothstep(alpha, start, end)), leaves);
+  };
+  assert.equal(gain(leaf, .5799), 0);
+  assert.ok(gain(leaf, .58) > .38 && gain(leaf, .58) < .39);
+  assert.ok(Math.abs(gain(leaf, .77) - .94) < 1e-6);
+  assert.equal(gain(leaf, .97), 1.5);
+  assert.equal(gain(twig, .4199), 0);
+  for (const alpha of [.42, .57, .58, .77, 1]) assert.equal(gain(twig, alpha), 1);
+});
 
 test('distant tree and shadow programs emit valid decimal literals at the near transition', () => {
   const group = new THREE.Group();
@@ -13,6 +97,7 @@ test('distant tree and shadow programs emit valid decimal literals at the near t
     material.onBeforeCompile(shader);
     assert.match(shader.vertexShader, /nearTrees.w - \d+\.\d+/);
     assert.doesNotMatch(shader.vertexShader, /\d+\.\d+\./);
+    assert.doesNotMatch(shader.vertexShader + shader.fragmentShader, /bakeLeaves|clumpLight|sampleLeaf/);
     material.dispose();
   }
   trees.geometry.dispose();
