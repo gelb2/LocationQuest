@@ -163,7 +163,8 @@ body[data-explore] .trail-panel .stop { padding-right:58px }
 .sign b { position:absolute; left:4px; top:-45px; min-width:18px; padding:0 4px; box-sizing:border-box; border-radius:9px; background:#172c31; color:#f3ecd9; font:700 .6875rem/18px system-ui,sans-serif; text-align:center }
 .sign b:empty { display:none }
 .sign span { position:absolute; left:19px; top:-34px; max-width:176px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:600 .75rem/20px system-ui,sans-serif; color:#f6f9f6; text-shadow:0 0 3px #0b1311,0 0 3px #0b1311,0 0 5px #0b1311; visibility:hidden }
-.sign[data-named] span { visibility:visible }
+/* 이름이 들어갈 자리만 지도에서 정한다. 첫 화면과 무장고가 숨긴 지도는 이름도 함께 숨긴다. */
+.sign[data-named] span { visibility:inherit }
 .sign.on { z-index:1; color:#fac84d }
 .sign.place.on { color:#f3ecd9 }
 .sign.on path { fill:#172c31; stroke:currentColor }
