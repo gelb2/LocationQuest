@@ -218,6 +218,26 @@ async function checkShortMouseExit(page) {
   return found;
 }
 
+// 844×390에서 독일어 도시 복구 단추가 설정 단추의 오른쪽 13px를 덮었다.
+async function checkTouchSettings(page, boxes, lang) {
+  const left = boxes['menu-left'], settings = boxes['menu-sound'], right = boxes['menu-right'];
+  if (!left || !settings || !right) return ['열람 기록·설정·도시 복구 단추가 보이지 않음'];
+  const y = settings.y + settings.h / 2;
+  if (left.r > settings.x || settings.r > right.x || [left, right].some(box => y < box.y || y > box.b)) {
+    return ['열람 기록·설정·도시 복구 단추가 나란히 놓이지 않음'];
+  }
+  const button = page.locator('#battle-command[data-paused] .command-sound:not(.command-fps)');
+  if (lang === 'de' && (await button.textContent()).trim() !== 'Einstellungen') return ['독일어 설정 단추의 글자가 다름'];
+  await page.touchscreen.tap(settings.r - 6, y);
+  try {
+    await page.waitForSelector('#map-sound[open]', { timeout: 2000 });
+  } catch (error) {
+    if (error.name !== 'TimeoutError') throw error;
+    return ['설정 단추의 오른쪽을 눌러도 설정이 열리지 않음'];
+  }
+  return [];
+}
+
 const browser = await webkit.launch();
 let checked = 0;
 const failures = [];
@@ -312,13 +332,17 @@ try {
       if (most > 33) found.push(`말풍선이 전차의 ${most}%를 덮음`);
       if (jumps) found.push(`무전이 바뀔 때 말풍선이 ${jumps}번 옮겨 감`);
     }
-    checked++;
-    const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
-    if (found.length) failures.push([label, found]);
     if (values.shots && (values.tongues || lang === 'ko') && (values.only || safe[2] === 20 || height < 340 || width < 700 || width === 746 || mouse)) {
       mkdirSync(values.shots, { recursive: true });
       await page.screenshot({ path: join(values.shots, `${width}x${height}-${state.replaceAll(' ', '-')}${lang === 'ko' ? '' : '-' + lang}.png`) });
     }
+    if (!mouse && width === 844 && height === 390 && (state === '멈춤' || state === '수치 칸 멈춤')) {
+      const before = errors.length;
+      found.push(...await checkTouchSettings(page, got.out, lang), ...errors.slice(before));
+    }
+    checked++;
+    const label = `${lang} ${width}×${height} 안전 ${safe.join('/')} ${state}`;
+    if (found.length) failures.push([label, found]);
     await page.close();
   };
   // 화면을 네 장씩 함께 잰다.
