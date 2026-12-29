@@ -2,7 +2,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { defaults, limits, openOn, storedBytes, tourErrors, type Stop, type TourList } from '@/shared/seoul-tours/contract.mjs'
 import { CourseVersions } from '@/shared/ui/CourseVersions'
-import { useCourseSave } from '@/shared/ui/course-save'
+import { CourseEditorAccess } from '@/shared/ui/CourseEditorAccess'
+import { useCourseSave, type CourseSave } from '@/shared/ui/course-save'
 import '@/shared/ui/course-editor.css'
 import type { ToursPage, TourVersion } from '../contract'
 import { AddStop } from './AddStop'
@@ -23,13 +24,18 @@ function lostWalk(tours: Draft[], places: ToursPage['places'], walks: Walks) {
   }
 }
 
-export function SeoulToursEditor({ page }: { page: ToursPage }) {
+export function SeoulToursEditor({ page, owner }: { page: ToursPage; owner: string }) {
+  const access = useCourseSave('/api/admin/tours', owner, page.revision)
+  return <CourseEditorAccess access={access} href="/admin/tours"><ToursDraft page={page} access={access} /></CourseEditorAccess>
+}
+
+function ToursDraft({ page, access }: { page: ToursPage; access: CourseSave }) {
   const { places, today } = page
   const [tours, setTours] = useState(() => draftsOf(page.list, places)), [gone, setGone] = useState(() => goneIn(page))
   const [walks, setWalks] = useState(() => walksIn(page.list)), [checked, setChecked] = useState(false), [note, setNote] = useState('')
   const [adding, setAdding] = useState(''), [picking, setPicking] = useState(false), [spot, setSpot] = useState(''), [mapOn, setMapOn] = useState(false), [looks, setLooks] = useState(0)
-  const { busy, message, save, wrong } = useCourseSave('/api/admin/tours'), asked = useRef(new Set<string>()), tools = useRef<HTMLDivElement>(null)
-  const map = useTourMap(useCallback((at: number[]) => { setSpot(at.join(', ')); setPicking(false) }, [])), { ask, pick } = map
+  const { lock, busy, message, save, readVersion, wrong } = access, asked = useRef(new Set<string>()), tools = useRef<HTMLDivElement>(null)
+  const map = useTourMap(useCallback((at: number[]) => { if (!lock && !busy) { setSpot(at.join(', ')); setPicking(false) } }, [lock, busy])), { ask, pick } = map
 
   const missing = useMemo(() => missingPairs(tours, places, walks), [tours, places, walks]), lost = useMemo(() => lostWalk(tours, places, walks), [tours, places, walks])
   const next = useMemo(() => sending(tours, removedIds(gone), places, walks), [tours, gone, places, walks])
@@ -71,7 +77,7 @@ export function SeoulToursEditor({ page }: { page: ToursPage }) {
   function send() {
     const errors = tourErrors(next, (from, to) => isBuilt(places, from, to))
     setChecked(errors.length > 0)
-    if (!errors.length) { setNote(''); void save({ baseRevision: page.revision, list: next }); return }
+    if (!errors.length) { setNote(''); void save({ list: next }); return }
     const id = errors[0].field.split('.')[0], tour = tours.find(one => one.id === id)
     setNote(tour ? `고칠 칸이 있습니다: ${tour.title || '이름을 적지 않은 코스'}` : errors[0].message)
     document.getElementById('tour-' + id)?.scrollIntoView({ block: 'center' })
@@ -79,9 +85,9 @@ export function SeoulToursEditor({ page }: { page: ToursPage }) {
   async function load({ revision }: TourVersion) {
     setNote(`${revision}번 기록을 읽는 중입니다.`)
     try {
-      const response = await fetch(`/api/admin/tours?revision=${revision}`)
-      if (!response.ok) throw new Error('기록 ' + response.status)
-      open((await response.json() as { list: TourList }).list, `${revision}번 기록을 불러왔습니다. 저장을 눌러야 나갑니다.`)
+      const kept = await readVersion<{ list: TourList }>(revision)
+      if (!kept) { setNote(''); return }
+      open(kept.list, `${revision}번 기록을 불러왔습니다. 저장을 눌러야 나갑니다.`)
     } catch { setNote(`${revision}번 기록을 읽지 못했습니다. 다시 누르세요.`) }
   }
 

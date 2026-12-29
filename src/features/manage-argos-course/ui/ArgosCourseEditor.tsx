@@ -3,8 +3,9 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { defaults, fixed, limits, originIds, placeIds, planIds } from '@/shared/argos-course/contract.mjs'
 import { hongdaeFirst } from '@/shared/argos-course/order.mjs'
 import { courseErrors, courseFrom, everyCourse, limits as ownLimits, openCourses } from '@/shared/argos-course/own.mjs'
+import { CourseEditorAccess } from '@/shared/ui/CourseEditorAccess'
 import { CourseVersions } from '@/shared/ui/CourseVersions'
-import { useCourseSave } from '@/shared/ui/course-save'
+import { useCourseSave, type CourseSave } from '@/shared/ui/course-save'
 import '@/shared/ui/course-editor.css'
 import type { ArgosCourse, ArgosCoursePage, OwnCourse, OwnPlace, PlanId } from '../contract'
 import { useArgosMap } from './argos-map'
@@ -55,12 +56,12 @@ function Route({ id, title, stops, length, longer, wrong, placeLabel, places, on
 const text = (course: ArgosCourse) => JSON.stringify({ ...course, legs: undefined })
 
 /** 코스와 새 장소, 지도의 답. 저장할 수 있는지와 까닭을 함께 낸다. */
-function useCourse(page: ArgosCoursePage) {
+function useCourse(page: ArgosCoursePage, editable: boolean) {
   const [course, setCourse] = useState(page.course), [answers, setAnswers] = useState(() => answersIn(page.course)), [gone, setGone] = useState<OwnCourse[]>([])
   const [picking, setPicking] = useState(''), [focus, setFocus] = useState<{ route?: string; place?: string; turn: number }>(), asked = useRef(new Set<string>())
   const change = (next: Partial<ArgosCourse>) => setCourse(kept => ({ ...kept, ...next }))
   const changePlace = (id: string, next: Partial<OwnPlace>) => change({ places: course.places.map(place => place.id === id ? { ...place, ...next } : place) })
-  const map = useArgosMap(at => { changePlace(picking, { coords: { lat: at[0], lng: at[1] } }); setPicking('') }), { ask, show, pick } = map
+  const map = useArgosMap(at => { if (editable) { changePlace(picking, { coords: { lat: at[0], lng: at[1] } }); setPicking('') } }), { ask, show, pick } = map
   const names = useMemo(() => ({ ...placeLabel, ...Object.fromEntries(course.places.map(({ id, name }) => [id, name.trim() || '이름 없는 장소'])) }) as Record<string, string>, [course.places])
   const titles = useMemo(() => ({ ...planLabel, ...Object.fromEntries(course.courses.map(({ id, name }) => [id, name.trim() || '이름 없는 코스'])) }) as Record<string, string>, [course.courses])
   const asking = useMemo(() => questions(course, answers), [course, answers]), next = useMemo(() => sending(course, answers), [course, answers]), problems = useMemo(() => courseErrors(next), [next])
@@ -125,9 +126,14 @@ function Places({ state, wrong }: { state: CourseState; wrong: (field: string) =
   </section>
 }
 
-export function ArgosCourseEditor({ page }: { page: ArgosCoursePage }) {
-  const state = useCourse(page), { course, change, answers, asking, next, problems, names, titles, map, picking, focus, gone, setGone, open } = state
-  const { busy, message, save, wrong: refused } = useCourseSave('/api/admin/argos-course')
+export function ArgosCourseEditor({ page, owner }: { page: ArgosCoursePage; owner: string }) {
+  const access = useCourseSave('/api/admin/argos-course', owner, page.revision)
+  return <CourseEditorAccess access={access} href="/admin/argos-course"><ArgosDraft page={page} access={access} /></CourseEditorAccess>
+}
+
+function ArgosDraft({ page, access }: { page: ArgosCoursePage; access: CourseSave }) {
+  const { lock, busy, message, save, wrong: refused } = access
+  const state = useCourse(page, !lock && !busy), { course, change, answers, asking, next, problems, names, titles, map, picking, focus, gone, setGone, open } = state
   const [checked, setChecked] = useState(false), [mapOn, setMapOn] = useState(false), [made, setMade] = useState(''), tools = useRef<HTMLDivElement>(null)
   const dirty = text(course) !== text(page.course)
   // 자동 투입의 코스와 목록 전체의 까닭은 곧바로, 칸마다의 까닭은 저장을 누른 뒤에 보인다.
@@ -151,7 +157,7 @@ export function ArgosCourseEditor({ page }: { page: ArgosCoursePage }) {
   function load(given: ArgosCourse) { open(given); setChecked(false) }
   function send() {
     setChecked(problems.length > 0)
-    if (!problems.length) { void save({ baseRevision: page.revision, course: next }); return }
+    if (!problems.length) { void save({ course: next }); return }
     const [first, second] = problems[0].field.split('.')
     document.getElementById('course-' + (first === 'plans' ? second : first.startsWith('auto') ? 'auto' : first))?.scrollIntoView({ block: 'center' })
   }
