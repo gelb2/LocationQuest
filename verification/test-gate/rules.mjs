@@ -113,3 +113,18 @@ export function judgeRow(no, at, row, check, evidence) {
     if (check.direct) judgeMac(no, at, row, raw);
   } catch { no(at, '원자료의 구간이나 항목이 형식과 달라 다시 셈할 수 없음'); }
 }
+
+/** 판본.json의 a·b에는 각각 빌드에 쓴 commit과 folders.mjs가 구한 assets를 적는다.
+ * 판본은 결과의 두 커밋과, 전투 파일 해시는 같은 측정의 빌드.json과 대조한다. */
+export function judgeRuins(no, at, row, result, builds, versions, review) {
+  for (const [side, field] of [['a', 'production'], ['b', 'commit']]) {
+    const version = versions?.[side], assets = builds?.[side]?.assets;
+    if (!hex(version?.commit) || version.commit !== result[field]) return no(at, '부순 동네 ' + side + '판 커밋이 결과와 다름');
+    if (typeof assets !== 'string' || !/^[0-9a-f]{64}$/.test(assets) || version.assets !== assets) return no(at, '부순 동네 ' + side + '판 전투 파일 해시가 빌드와 다름');
+  }
+  if (builds.a.assets === builds.b.assets) return no(at, '부순 동네 두 판의 전투 입력이 같음');
+  // 128채에서 2ms 개선했는지는 비교표에 남긴다. no-frame-loss가 묻는 것은 0.5ms 초과다.
+  for (const { place, n, mode, metric, production, candidate, label } of review()) {
+    if (label === '퇴행' && row.verdict === 'pass') no(at, `${place} ${n}채 ${mode} ${metric} ${production} → ${candidate}, 0.5ms 초과`);
+  }
+}
