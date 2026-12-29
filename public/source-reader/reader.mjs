@@ -188,11 +188,12 @@ export function showSource(item, opener) {
 
   function rect() {
     const fullW = Math.max(1, innerWidth), fullH = Math.max(1, innerHeight);
-    const box = preview.getBoundingClientRect();
-    const left = Math.max(0, Math.min(fullW, box.left));
-    const top = Math.max(0, Math.min(fullH, box.top));
-    const right = Math.max(left, Math.min(fullW, box.right));
-    const bottom = Math.max(top, Math.min(fullH, box.bottom));
+    // 앱의 원문 창은 웹 화면 위에 그린다. 본문 바깥을 덮으면 아래 도구를 누를 수 없다.
+    const box = preview.getBoundingClientRect(), area = body.getBoundingClientRect();
+    const left = Math.max(0, Math.min(fullW, Math.max(area.left, box.left)));
+    const top = Math.max(0, Math.min(fullH, Math.max(area.top, box.top)));
+    const right = Math.max(left, Math.min(fullW, area.right, box.right));
+    const bottom = Math.max(top, Math.min(fullH, area.bottom, box.bottom));
     return [left, top, right - left, bottom - top, fullW, fullH];
   }
 
@@ -226,6 +227,7 @@ export function showSource(item, opener) {
       void send('frame', { frame: nextFrame });
     });
     observer.observe(preview);
+    observer.observe(body);
     observer.observe(document.documentElement);
     let pending = false;
     timer = setInterval(async () => {

@@ -81,13 +81,15 @@ html[data-landscape] .lq-source-reader {
 }
 
 .lq-source-reader > section {
+  position: relative;
   min-block-size: 0;
+  min-inline-size: 0;
   overflow: auto;
   overscroll-behavior: contain;
   touch-action: var(--pan-down, pan-y);
   background: var(--reader-surface);
 }
-.lq-source-reader .source-details {
+.lq-source-reader .source-details:not([hidden]) {
   display: grid;
   gap: 8px;
   align-content: start;
@@ -113,8 +115,9 @@ html[data-landscape] .lq-source-reader {
   border-top: 1px solid var(--reader-line);
 }
 .lq-source-reader .source-preview {
-  block-size: 100%;
-  margin-inline: var(--reader-left) var(--reader-right);
+  position: absolute;
+  inset-block: 0;
+  inset-inline: var(--reader-left) var(--reader-right);
   background: #fff;
 }
 
@@ -161,7 +164,10 @@ html[data-landscape] .lq-source-reader {
   border-radius: 2px;
   background: var(--reader-key);
   color: var(--reader-ink);
-  font: 500 .9375rem/1.25 inherit;
+  font-family: inherit;
+  font-weight: 500;
+  font-size: .9375rem;
+  line-height: 1.25;
   text-decoration: none;
   overflow-wrap: anywhere;
   cursor: pointer;
@@ -234,7 +240,10 @@ html[data-landscape] .lq-source-reader {
   min-block-size: 44px;
   margin: .35rem 0 0;
   padding: 0 14px;
-  font: 500 .9375rem/1.25 inherit;
+  font-family: inherit;
+  font-weight: 500;
+  font-size: .9375rem;
+  line-height: 1.25;
   color: var(--ink, #eef2ee);
   background: #0b1311;
   border: 1px solid rgba(238, 242, 238, .22);
