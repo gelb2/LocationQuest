@@ -6,6 +6,8 @@ import test from 'node:test';
 import { crownWidths, streetKind, streetMetrics } from './mapped/street-tree.js';
 import { tileFrame } from './mapped/tile-index.js';
 import { cityWorld } from './pixel-real/city-world.js';
+import { dot } from './pixel-real/grain.js';
+import { ink } from './pixel-real/inks.js';
 import { castShade, layPlan, plant, strew } from './pixel-real/plan.js';
 import { rise } from './pixel-real/projection.js';
 import { drawTree } from './pixel-real/tree.js';
@@ -32,12 +34,14 @@ function makeWorld(trees, ground = () => 0) {
 
 function renderTree(tree, metres = .4, { shaded = false } = {}) {
   const lift = rise / metres, pixels = new Map(), width = 128, height = 128;
+  let putCalls = 0;
   const sheet = {
     metres, width, height, lift,
     project: (x, z, y) => [width / 2 + x / metres, height / 2 + z / metres - y * lift],
     slope: () => 0,
     shaded: () => shaded,
     put(x, y, at, ink, tone) {
+      putCalls++;
       if (x < 0 || y < 0 || x >= width || y >= height) return;
       const key = `${x},${y}`, prev = pixels.get(key);
       if (!prev || at >= prev.at) pixels.set(key, { x, y, at, ink, tone });
@@ -51,7 +55,7 @@ function renderTree(tree, metres = .4, { shaded = false } = {}) {
   }
   const mask = [...pixels.keys()].sort().join(';');
   return {
-    pixels, mask,
+    pixels, mask, putCalls,
     spanX: pixels.size ? maxX - minX + 1 : 0,
     spanY: pixels.size ? maxY - minY + 1 : 0,
   };
@@ -145,6 +149,68 @@ test('수종별 도트 실루엣이 구분되고 멀리서도 최소 판독 크�
     }, 3.2);
     assert.ok(far.spanX >= 4, `수종 ${variant} 최소 판독 폭`);
     assert.ok(far.spanY >= 4, `수종 ${variant} 최소 판독 높이`);
+  }
+});
+
+test('수관 내부 명암만 바뀌고 작은 수관과 그리기 호출은 그대로다', () => {
+  const metres = .5, lift = rise / metres, center = 67, foot = 58, baseY = 2;
+  const trunkInk = ink('#7e543c'), leafInks = [ink('#2c5a44'), ink('#356647')];
+  const cases = [
+    { width: 4, height: 4, stem: 2 },
+    { width: 7, height: 7, stem: 3 },
+    { width: 8, height: 6, stem: 3, measuredHeight: 3.5 },
+    { width: 8, height: 8, stem: 4 },
+    { width: 20, height: 20, stem: 9 },
+  ];
+  for (const { width, height, stem, measuredHeight } of cases) for (let seed = 0; seed < 8; seed++) {
+    const shot = renderTree({ x: 1.5, z: -2, y: baseY, variant: 0, height: measuredHeight, size: width * metres, seed }, metres);
+    const left = Math.round(center - width / 2), top = foot - height - stem;
+    const sway = (seed & 1 ? 1 : -1) * .04;
+    // 변경 전 소나무의 윤곽과 명암을 같은 자리에서 계산한다.
+    const balls = [
+      [.5, .22, .34, .20],
+      [.48 + sway, .46, .45, .22],
+      [.52 - sway, .68, .48, .22],
+      [.5 + sway * 3, .34, .28, .18],
+    ].map(([cx, cy, rx, ry]) => [cx * width, cy * height, rx * width, ry * height]);
+    const expected = new Map();
+    for (let y = 0; y < stem; y++) for (let x = 0; x < Math.max(1, width >> 3); x++) {
+      expected.set((center + x) + ',' + (top + height + y), {
+        at: baseY + (stem - y) / lift, ink: trunkInk, tone: 6 - x * 2,
+      });
+    }
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      let best = -9;
+      for (const [cx, cy, rx, ry] of balls) {
+        const dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry;
+        const off = dx * dx + dy * dy;
+        if (off <= 1) best = Math.max(best, -dx * .52 - dy * .55 + Math.sqrt(1 - off) * .6 - (cy / height - .5) * .6);
+      }
+      if (best === -9) continue;
+      const speckle = dot(x + seed * 13, y + width) > 190 ? 1 : dot(x, y + seed * 7) < 40 ? -1 : 0;
+      expected.set((left + x) + ',' + (top + y), {
+        at: baseY + (height + stem - y) / lift + 1,
+        ink: leafInks[seed & 1],
+        tone: Math.max(1, Math.min(12, Math.round(6 + best * 4.8 + speckle))),
+      });
+    }
+    assert.equal(shot.putCalls, expected.size);
+    assert.deepEqual([...shot.pixels.keys()], [...expected.keys()]);
+    for (const [key, old] of expected) {
+      const pixel = shot.pixels.get(key);
+      assert.equal(pixel.at, old.at);
+      assert.equal(pixel.ink, old.ink);
+      if (width < 8 || height < 8 || old.ink === trunkInk) assert.equal(pixel.tone, old.tone);
+      else assert.ok(Math.abs(pixel.tone - old.tone) <= 1 && pixel.tone >= 1 && pixel.tone <= 12);
+    }
+    if (seed === 0 && width === 8 && height === 8) {
+      const key = (left + 3) + ',' + (top + 1);
+      assert.equal(shot.pixels.get(key).tone - expected.get(key).tone, 1);
+    }
+    if (seed === 0 && width === 20) {
+      const key = (left + 11) + ',' + (top + 5);
+      assert.equal(shot.pixels.get(key).tone - expected.get(key).tone, -1);
+    }
   }
 });
 
