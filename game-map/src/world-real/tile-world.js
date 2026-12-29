@@ -44,7 +44,7 @@ import { standbyTiles } from './standby-tiles.js';
 import { stepOn } from './steps.js';
 import { flightReach, tileHorizon } from './tile-horizon.js';
 import { flightTiles, landingArea, openingTiles } from './flyover.js';
-import { battleAhead, canRetireFlight, coversFar, dropEarly, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, standReach, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
+import { battleAhead, canKeepTileInputs, canRetireFlight, coversFar, dropEarly, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, standReach, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
 import { tileRequest } from './tile-request.js';
 import { tileStaging } from './tile-staging.js';
 import { landingKeeper, landingSpots } from './landing-spots.js';
@@ -555,10 +555,11 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     collection.left();
   }
 
-  function rebuild(id) {
+  function rebuild(id, { keepInputs = false } = {}) {
     if (drafts.again(id)) return;
     const tile = tiles.get(id);
     if (!tile) return;
+    if (keepInputs && !drafts.of(id) && canKeepTileInputs(tile)) return;
     close(tile);
     open(id);
   }
@@ -1149,7 +1150,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     tiled: true,
     frame,
     mats, partsWall, props, roofs, boxes, moving, lighting, shareTwin, inDrawReach: reach.intersects, stage: spans.attach,
-    /** 조각을 다시 짓는다(전투의 복구: 빼고 지은 건물을 되돌린다). */
+    /** 조각을 다시 짓는다. 파괴 기록을 얹을 때는 준비에 들어가기 전의 입력을 이어 쓸 수 있다. */
     again: rebuild,
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },
     get posts() { return tilePosts(tiles); },

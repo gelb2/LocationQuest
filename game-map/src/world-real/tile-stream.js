@@ -49,6 +49,12 @@ export function trimLaunch(waiting, loads, route, drop) {
 
 const ownsSlot = tile => tile.slot.tile === tile && !tile.controller.signal.aborted && tile.state !== 'gone';
 
+/** 조립 자료를 만들기 전이면 지금 읽는 지도 원본에 새 파괴 기록을 적용해 지을 수 있다. */
+export function canKeepTileInputs(tile) {
+  return (tile.state === 'fetching' || tile.state === 'reading') && !tile.data &&
+    !tile.backstage && !tile.broken && !tile.retryDelay && ownsSlot(tile);
+}
+
 /** A short retry keeps its place in the fetch limit, including during the opening view.
  * After that, release the fetch capacity until the tile is both wanted and due again. */
 export async function fetchTileInputs(tile, { layers, settings, first, wait }) {

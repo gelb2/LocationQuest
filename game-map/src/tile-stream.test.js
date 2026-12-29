@@ -1,7 +1,7 @@
 // 정본: [이어진 지도](../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { canRetireFlight, dropEarly, farTasks, fetchTileInputs, flightSpare, openingRoads, roadDeadline, routeTiles, streamOrder, streamRequests, tileReach, trimLaunch, outOfReach } from './world-real/tile-stream.js';
+import { canKeepTileInputs, canRetireFlight, dropEarly, farTasks, fetchTileInputs, flightSpare, openingRoads, roadDeadline, routeTiles, streamOrder, streamRequests, tileReach, trimLaunch, outOfReach } from './world-real/tile-stream.js';
 import { loadBuildingSettings } from './mapped/building-settings.js';
 import { tileFrame } from './mapped/tile-index.js';
 import { hooks } from './battle/hooks.js';
@@ -16,6 +16,38 @@ function loading(id = '-19_4', slot = {}) {
   return item;
 }
 const settings = { tileSettings: async () => ({}) };
+
+test('조각이 원본을 받거나 읽으면 같은 입력을 이어 쓰고 조립 자료가 생기면 다시 짓는다', () => {
+  const item = loading();
+  assert.equal(canKeepTileInputs(item), true);
+  item.state = 'reading';
+  item.bytes = { terrain: [1] };
+  assert.equal(canKeepTileInputs(item), true);
+  item.data = { structures: {} };
+  assert.equal(canKeepTileInputs(item), false);
+});
+
+test('파괴 기록을 적용할 때 실패·재시도·조립·초안 상태는 기존 입력을 넘기지 않는다', () => {
+  for (const state of ['failed', 'building', 'built', 'gone']) {
+    const item = Object.assign(loading(), { state });
+    assert.equal(canKeepTileInputs(item), false, state);
+  }
+  for (const fields of [{ retryDelay: 500 }, { broken: true }, { backstage: [] }]) {
+    const item = Object.assign(loading(), fields);
+    assert.equal(canKeepTileInputs(item), false, Object.keys(fields)[0]);
+  }
+});
+
+test('취소된 조각과 슬롯이 다른 세대에 넘어간 조각의 입력은 잇지 않는다', () => {
+  const cancelled = loading();
+  cancelled.controller.abort();
+  assert.equal(canKeepTileInputs(cancelled), false);
+
+  const old = loading();
+  const current = loading(old.id, old.slot);
+  assert.equal(canKeepTileInputs(old), false);
+  assert.equal(canKeepTileInputs(current), true);
+});
 
 test('차도 전송 실패 후 대기하고 같은 슬롯에서 다시 받는다. 이전 압축 자료는 섞이지 않는다', async () => {
   const item = loading(), old = item.packedLayers, pause = Promise.withResolvers();
