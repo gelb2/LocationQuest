@@ -9,7 +9,7 @@ import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
 import { rowList } from '../../game-map/src/battle/effect-rows.js';
 import { ownerOf } from './paint.mjs';
 import { noteBoxes } from './box-notes.mjs';
-import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
+import { coverCounts, judge, judgeCover, kindOf, sorted } from './judge.mjs';
 import { makeShooter, piecesOf, uncullable } from './shots.mjs';
 import { instanceDither } from '../../game-map/src/world-real/lod.js';
 import { steps } from '../../game-map/src/world-real/span-ranks.js';
@@ -355,6 +355,20 @@ test('가린 데서만 보이는 재질은 가렸을 때 남아도 되고, 깊�
   assert.deepEqual(answer(over(), always), ['모두 가렸다고 답해도']);
 });
 
+test('가림 장면은 제출이 0인 종류와 별도 깊이 경로, 모드에 없는 종류를 구분해 적는다', () => {
+  const free = { rows: new Map() }, shut = { name: '가림 60m', rows: new Map([
+    ['mark', { through: { calls: 1 } }], ['sky', { front: { calls: 1 } }],
+  ]) };
+  const walk = drawRules({ touch: true }), recorded = coverCounts({ free, shut }, walk);
+  assert.equal(recorded.name, '가림 60m');
+  assert.deepEqual(recorded.kinds.lamp, { path: 'target', free: 0, shut: 0, submitted: false });
+  assert.deepEqual(recorded.kinds.enemy, { path: 'absent', free: 0, shut: 0, submitted: false });
+  assert.deepEqual(recorded.kinds.sky, { path: 'separate', free: 0, shut: 1, submitted: true });
+  assert.deepEqual(recorded.kinds.mark, { path: 'separate', free: 0, shut: 0, submitted: true });
+  free.rows.set('mark', { front: { calls: 2 } });
+  assert.deepEqual(coverCounts({ free, shut }, walk).kinds.mark, { path: 'target', free: 2, shut: 0, submitted: true });
+});
+
 test('가리개로 완전히 숨은 묶음에서 한 줄만 남아도 장과 생성 위치를 적는다', () => {
   const scene = new Scene(), camera = new PerspectiveCamera(44, 2, .5, 2000);
   const shooter = makeShooter(), renderer = { ...shooter.stand, getContext: () => shooter.gl };
@@ -389,6 +403,7 @@ test('가리개로 완전히 숨은 묶음에서 한 줄만 남아도 장과 생
     const check = shut => judgeCover({ free, shut, asked: xs.length, hid: xs.filter(hidden).length }, { rules, born: origin });
     assert.equal(free.rows.get('lamp').front.triangles, 21 * 12);
     assert.deepEqual(check(strict), []);
+    assert.deepEqual(coverCounts({ free, shut: strict }, rules).kinds.lamp, { path: 'target', free: 1, shut: 0, submitted: true });
     assert.equal(leak.rows.get('lamp').front.triangles, 12);
     const [failure, ...extra] = check(leak);
     assert.deepEqual(extra, []);
@@ -407,8 +422,10 @@ test('가렸다고 답한 장에 삼각형이 없는 점 명령이 남아도 실
   points.name = 'Season air';
   scene.add(points);
   const shut = look({ scene, pick() {} }, 20);
-  const [failure] = judgeCover({ free: shut, shut, asked: 1, hid: 1 }, { rules, born });
+  const free = { rows: new Map() };
+  const [failure] = judgeCover({ free, shut, asked: 1, hid: 1 }, { rules, born });
   assert.equal(shut.rows.get('blast').front.triangles, 0);
+  assert.deepEqual(coverCounts({ free, shut }, rules).kinds.blast, { path: 'target', free: 0, shut: 1, submitted: true });
   assert.equal(failure.kind, 'blast');
   assert.match(failure.at, /Season air/);
 });

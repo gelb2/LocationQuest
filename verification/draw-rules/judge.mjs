@@ -370,6 +370,22 @@ function lighter(shots, rules, put) {
   }
 }
 
+/** 강제 가림을 비교한 두 장의 제출 수만 적는다. `submitted`가 거짓이면 두 장 모두에서 그 종류의 명령을 세지 못했다. */
+export function coverCounts({ free, shut }, rules) {
+  const counts = {};
+  for (const [kind, rule] of Object.entries(rules)) {
+    if (!rule.label) continue;
+    const before = free.rows.get(kind), after = shut.rows.get(kind);
+    const open = before?.front?.calls ?? 0, closed = after?.front?.calls ?? 0;
+    const through = Boolean(before?.through?.calls || after?.through?.calls);
+    const { fades, behind } = kinds[kind];
+    const separate = fades || behind || (through && !open && !closed);
+    const path = rule.absent ? 'absent' : separate ? 'separate' : 'target';
+    counts[kind] = { path, free: open, shut: closed, submitted: Boolean(open || closed || through) };
+  }
+  return { name: shut.name, kinds: counts };
+}
+
 /** 가림을 모두 참으로 답한 장에서는 보통 재질의 명령 한 건도 남으면 안 된다.
  * 가린 곳에서만 보이는 재질(GreaterDepth), 전차가 가린 건물을 옅게 하는 처리와 하늘의 깊이 비교는 기존 판정을 따른다. */
 export function judgeCover({ free, shut, asked, hid }, { rules, born }) {

@@ -58,7 +58,7 @@ globalThis.__thrown = mesh => thrown.add(mesh);
 const boxLines = new WeakMap();
 globalThis.__boxed = (mesh, lines) => boxLines.set(mesh, lines);
 
-const [{ openMap, served }, { judge, judgeCover, kindOf, nameOf, sorted, unseen }, { makeShooter, uncullable }, { boundless }] = await Promise.all([import('../leaks/open-map.mjs'), import('./judge.mjs'), import('./shots.mjs'), import('./strays.mjs')]), [{ kindOfName, kinds }, { steady }] = await Promise.all([import('./scene.mjs'), import('./steady.mjs')]);
+const [{ openMap, served }, { coverCounts, judge, judgeCover, kindOf, nameOf, sorted, unseen }, { makeShooter, uncullable }, { boundless }] = await Promise.all([import('../leaks/open-map.mjs'), import('./judge.mjs'), import('./shots.mjs'), import('./strays.mjs')]), [{ kindOfName, kinds }, { steady }] = await Promise.all([import('./scene.mjs'), import('./steady.mjs')]);
 const [{ Matrix4, Vector3 }, { walk, stream }, { lap, sights }] = await Promise.all([import('three'), import('./explore.mjs'), import('./fight.mjs')]);
 /** 읽은 지도 자료의 이름. */
 export { served };
@@ -145,7 +145,7 @@ function throughOf(shots) {
 
 /** 한 화면의 장을 모으고 판정한다. `alone` 은 구역만 연 지도의 조건표다. 그 지도의 장은 그 표로 견준다. */
 function makeView({ shooter, renderer, height, seen }, rules, alone) {
-  const shots = [], found = [];
+  const shots = [], found = [], coverScenes = [];
   let drawing, table;
   /** 지금 장면을 한 장 찍는다. `spot` 은 보는 곳, `above` 는 위에서 볼 때 화면 가운데의 땅, `region` 은 구역만 연 지도인지다. */
   function take({ scene, sun }, camera, name, { spot, away, above, region }) {
@@ -199,6 +199,7 @@ function makeView({ shooter, renderer, height, seen }, rules, alone) {
       const { asked, hid } = cover, take2 = async force => { cover.force = force; await run(); return take(...given); };
       const free = await take2(false), shut = await take2(true);
       cover.force = undefined;
+      coverScenes.push(coverCounts({ free, shut }, shut.rules));
       found.push(...judgeCover({ free, shut, asked, hid }, { rules, born }));
     },
     /** 장면에 서 있는 모든 것의 종류와 경계를 본다. */
@@ -218,7 +219,7 @@ function makeView({ shooter, renderer, height, seen }, rules, alone) {
       // 만든 자리와 까닭이 같은 것은 이름이 달라도 한 줄로 모으고 수를 센다.
       const lines = new Map();
       for (const row of found) { const key = [row.kind, row.slot, row.why, row.at?.split(' ').at(-1)].join('|'), same = lines.get(key); if (same) same.more++; else lines.set(key, { ...row, more: 0 }); }
-      return { found: [...lines.values()], table: table ?? throughOf(shots), seen: Object.keys(rules).filter(kind => rules[kind].label && !left.includes(kind)) };
+      return { found: [...lines.values()], table: table ?? throughOf(shots), cover: coverScenes, seen: Object.keys(rules).filter(kind => rules[kind].label && !left.includes(kind)) };
     },
   };
 }
