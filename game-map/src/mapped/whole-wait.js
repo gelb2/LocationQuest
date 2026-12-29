@@ -15,10 +15,10 @@ export function wholeWait({ away, cover, also, uncover }) {
     }
   }
   /** `back` 은 만들어 둔 지도라 덮은 막이 없다. 기다릴 때만 덮고, 그동안 지도와 단추를 잠근다. `left()` 는 페이지를 새로 여는 중인지다. */
-  async function whole(scene, signal, { back, left } = {}) {
+  async function whole(scene, signal, { back, left, town } = {}) {
     if (away(back)) return;
     if (hurried) skipped = true;
-    else await wait(until => Promise.all([scene.whole?.(back && cover(), until), also?.()]), signal);
+    else await wait(until => Promise.all([scene.whole?.(back && cover(), until, ...(town ? [town] : [])), also?.()]), signal);
     if (left?.()) await new Promise(() => {});
     if (back && !signal.aborted) uncover();
   }
