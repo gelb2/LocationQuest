@@ -76,9 +76,33 @@ const banned = [['접속 주소(IPv4)', /(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\
 /** 저장하지 않기로 한 값의 이름. 찾은 값은 돌려주지 않는다. */
 export const bannedValues = text => banned.filter(([, pattern]) => pattern.test(text)).map(([name]) => name);
 
-const fields = { argos: ['origin', 'autoPlan', 'autoSeconds', 'plans', 'waves'], tours: ['tours'], sights: ['events', 'places'] };
-/** 게임이 읽는 코스 파일에 판본과 코스 값만 있는지 본다. */
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const text = value => typeof value === 'string';
+const names = value => Array.isArray(value) && value.every(text);
+const rows = value => Array.isArray(value) && value.every(record);
+const legs = value => record(value) && Object.values(value).every(metres => Array.isArray(metres) && metres.every(Number.isFinite));
+
+// 지도 코스 조절 정본에 따라 공개 파일에 실제로 실리는 칸만 검사한다.
+const fields = {
+  argos: { origin: text, autoPlan: text, autoSeconds: Number.isInteger, plans: record, waves: rows,
+    places: rows, courses: rows, hidden: names, legs },
+  tours: { tours: rows, removed: names },
+  sights: { events: rows, places: rows },
+};
+
+/** 게임이 읽는 코스 파일의 판본과 값의 형식을 확인한다. 비어 있거나 오래된 발행본은 선택 칸이 없어도 된다. */
 export function wrongCourse(name, body) {
-  const extra = Object.keys(body ?? {}).filter(key => !['v', 'revision', 'content'].includes(key)), inside = Object.keys(body?.content ?? {}).filter(key => !fields[name].includes(key));
-  return [...(body?.v === 1 && Number.isInteger(body.revision) && body.content && typeof body.content === 'object' ? [] : ['판본과 값이 없다']), ...[...extra, ...inside].map(key => `모르는 칸 ${key}이 있다`)].map(text => `${name}: ${text}`);
+  if (!Object.hasOwn(fields, name)) return [`${name}: 모르는 코스다`];
+  const wrong = [], content = body?.content, allowed = fields[name];
+  if (!record(body) || body.v !== 1 || !Number.isSafeInteger(body.revision) || body.revision < 0 || !record(content)) {
+    wrong.push('판본과 값이 없다');
+  }
+  if (record(body)) for (const key of Object.keys(body)) {
+    if (!['v', 'revision', 'content'].includes(key)) wrong.push(`모르는 칸 ${key}이 있다`);
+  }
+  if (record(content)) for (const [key, value] of Object.entries(content)) {
+    if (!Object.hasOwn(allowed, key)) wrong.push(`모르는 칸 ${key}이 있다`);
+    else if (!allowed[key](value)) wrong.push(`${key} 칸의 형식이 다르다`);
+  }
+  return wrong.map(message => `${name}: ${message}`);
 }
