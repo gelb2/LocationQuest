@@ -163,6 +163,13 @@ export function planHelper() {
   };
 }
 
+/** 전투를 열기 직전에는 빈 배열만 돌려준다. 미리 전송한 설정과 그림은 계속 쓴다. */
+export function emptyPools() {
+  mapBuffers.clear();
+  worker?.postMessage({ empty: 'buffers' });
+  for (const each of helpers) if (!resting.has(each)) each.postMessage({ empty: 'buffers' });
+}
+
 /** Lets the worker go once no plan is left to draw. */
 export function closePlanWorker() {
   if (liveMaps.size) return;

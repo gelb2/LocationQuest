@@ -108,6 +108,7 @@ import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan } from './street-buildings/ga-tower.js';
 import { namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
 import { jongnoInTile } from './jongno/here.js';
+import { settling } from './tile-memory.js';
 import { modelledIds, tileModules } from './tile-modules.js';
 import { tileOwnModelSteps } from './tile-own-models.js';
 import { loadPartModels } from './tile-part-models.js';
@@ -877,7 +878,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   const surfaceBuffers = !board && surfaceUploader(renderer, () => film.warmTarget());
   if (surfaceBuffers) lifetime.defer(surfaceBuffers.dispose);
-  const arrays = touch && battle ? gpuArrays(renderer.getContext()) : undefined;
+  const arrays = battle ? gpuArrays(renderer.getContext()) : undefined;
   let settled = 0;
   const sheets = sheetUploader(renderer);
   lifetime.defer(sheets.dispose);
@@ -1412,8 +1413,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     get wove() { return wove; },
     collection: collection.counts,
     arrays: arrays?.counts,
-    /** 로딩이 남긴 쓰레기를 장면을 열기 전에 비운다. */
-    settleMemory: () => touch ? collection.whole() : undefined,
+    ...settling(collection),
     /** 셰이더를 엮느라 숨긴 묶음이 남아 있으면 참이다. 지도는 그동안 그림을 이어 그린다. */
     update(seconds, camera, reduced, target, casting, battleView) {
       retire.advance();

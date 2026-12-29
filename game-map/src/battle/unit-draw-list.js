@@ -6,7 +6,7 @@ import { unitLayer } from '../shared/unit-layers.js';
 const nothing = () => {};
 
 /** `group` 은 묶음 전체의 무리, `anchor` 는 표의 자리를 재는 기준점(unit-draw-pose.js), `own` 은 전투를 닫을 때 놓을 것을 받아 적는다. */
-export function unitLists(group, anchor, own) {
+export function unitLists(group, anchor, own, pieceView) {
   const { matrixWorld: ground } = group;
   function stand(mesh, name, layer) {
     mesh.name = name; mesh.matrixWorld = ground; mesh.updateMatrixWorld = nothing;
@@ -20,7 +20,7 @@ export function unitLists(group, anchor, own) {
     stand,
     /** 같은 목록을 그리는 메시가 `place`(줄 번호와 단계 전환의 방향)와 경계를 나눠 쓴다. */
     make: capacity => ({ place: new T.InstancedBufferAttribute(new Float32Array(capacity * 2), 2).setUsage(T.DynamicDrawUsage), count: 0, meshes: [], box: new T.Box3(), ball: new T.Sphere() }),
-    put(list, geometry, start, count, paint, name, receive, layer = unitLayer) {
+    put(list, geometry, start, count, paint, name, receive, layer = unitLayer, layout) {
       const shape = new T.InstancedBufferGeometry();
       for (const [key, attribute] of Object.entries(geometry.attributes)) shape.setAttribute(key, attribute);
       shape.setIndex(geometry.index); shape.setAttribute('place', list.place); shape.setDrawRange(start, count);
@@ -28,6 +28,17 @@ export function unitLists(group, anchor, own) {
       const mesh = stand(new T.Mesh(own(shape), paint), name, layer);
       mesh.receiveShadow = receive;
       list.meshes.push(mesh);
+      if (layout) {
+        let packed;
+        if (layout.source) {
+          packed = own(new T.InstancedBufferGeometry());
+          for (const [key, attribute] of Object.entries(shape.attributes)) packed.setAttribute(key, attribute);
+          packed.setIndex(pieceView.index);
+          packed.boundingSphere = list.ball;
+          packed.setDrawRange(0, 0);
+        }
+        list.pieces = { layout, original: shape, packed };
+      }
     },
     empty(list) { list.count = 0; list.box.makeEmpty(); },
     /** `bounds` 는 이 기체의 상자(unit-draw-sight.js), `way` 는 단계를 바꾸는 동안 들어오는 쪽(1)인지 나가는 쪽(-1)인지다. */
@@ -40,8 +51,14 @@ export function unitLists(group, anchor, own) {
       place.needsUpdate = true;
     },
     /** 목록을 닫고 메시에 넘긴다. */
-    settle({ meshes, count, box, ball }) {
-      for (let i = 0; i < meshes.length; i++) { meshes[i].visible = count > 0; meshes[i].geometry.instanceCount = count; }
+    settle(list) {
+      const { meshes, count, box, ball } = list;
+      if (list.pieces) pieceView.choose(list);
+      for (let i = 0; i < meshes.length; i++) {
+        const mesh = meshes[i];
+        mesh.visible = count > 0 && (!list.pieces || mesh.geometry.drawRange.count > 0);
+        mesh.geometry.instanceCount = count;
+      }
       if (count) { box.getBoundingSphere(ball); ball.center.sub(anchor); }
     },
   };

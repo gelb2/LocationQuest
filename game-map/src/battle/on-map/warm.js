@@ -116,6 +116,7 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
         await uploads(progress);
       }, signal));
       await world.settleMemory();
+      await world.settleBattle();
       starting = false;
       first.opened();
       gatherLights(renderer, world, first.camera);

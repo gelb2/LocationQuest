@@ -11,6 +11,7 @@ import { shadowSight } from './shadow-sight.js';
 import { healthBars } from './unit-draw-bars.js';
 import { unitLists } from './unit-draw-list.js';
 import { unitPaints } from './unit-draw-paint.js';
+import { pieceIndexSlots, unitPieceView } from './unit-piece-view.js';
 import { isUp, placeRoom, poseTable, samePlace } from './unit-draw-pose.js';
 import { barInSight, coverRoom, locateUnit, placeOf, sightOf, sparesOf, unitInSight } from './unit-draw-sight.js';
 import { wreckHeap } from './unit-draw-wrecks.js';
@@ -33,12 +34,14 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
   const own = each => { lifetime.defer(() => each.dispose()); return each; };
   const group = new T.Group(), { matrixWorld: ground } = group;
   const table = poseTable(rows, ground), paints = unitPaints(own(table.poses), lifetime), bars = healthBars(rows * 2, table.anchor, own);
-  const lists = unitLists(group, table.anchor, own), { stand, make, put, empty, enter, settle } = lists, shade = unitShades({ rows, poses: table.poses, lists, own }), heap = wreckHeap({ most: rows * 2, paint: paints.heap, stand, own, anchor: table.anchor });
+  const eye = sightOf(), packed = new T.BufferAttribute(new Uint16Array(pieceIndexSlots), 1).setUsage(T.DynamicDrawUsage);
+  const pieceView = unitPieceView(eye.frustum, table, packed);
+  const lists = unitLists(group, table.anchor, own, pieceView), { stand, make, put, empty, enter, settle } = lists, shade = unitShades({ rows, poses: table.poses, lists, own }), heap = wreckHeap({ most: rows * 2, paint: paints.heap, stand, own, anchor: table.anchor });
   group.name = 'Unit draws';
   // 자리는 셰이더가 옮기고 무리의 행렬은 하나를 함께 쓴다.
   group.updateMatrixWorld = () => {};
   lifetime.defer(() => group.removeFromParent());
-  const kinds = [], eye = sightOf(), nook = sightOf(), at = new T.Vector3();
+  const kinds = [], nook = sightOf(), at = new T.Vector3();
   // 막대는 카메라를 보고 선 판 한 장이라 어느 거리에서나 임포스터다.
   stand(bars.mesh, 'Impostor enemy bars', unitLayer);
   const tracks = wreckTrackView(eye.frustum, { bounds: new T.Box3(), belt: new T.Sphere(), corner: new T.Vector3(), matrix: new T.Matrix4() });
@@ -50,14 +53,17 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
   function join(spec, { bones, links, tiers, balls, bar }, copies, charred) {
     const capacity = copies.length, live = [], wreck = [], piles = [], lead = links.find(({ mesh }) => mesh.userData.charred);
     if (taken + capacity > rows) throw new Error('자세 표의 줄이 모자랍니다: ' + spec.id);
+    const hull = charred[1], plainWreck = hull.onBeforeCompile === T.Material.prototype.onBeforeCompile && !hull.displacementMap;
     for (const [tier, shape] of tiers.entries()) {
       live.push(pairOf(capacity)); wreck.push(pairOf(capacity)); piles.push(heap.hold(shape?.raw, charred));
       if (!shape) continue;
       shape.raw = undefined;
+      // 이 재질의 정점 위치는 자세 표의 행렬만 따른다.
+      const layout = plainWreck ? shape.pieces : undefined;
       for (let fade = 0; fade < 2; fade++) {
         const tail = ` ${spec.id} ${tier}${fade ? ' fade' : ''}`;
         for (const { paint, receive, start, count } of shape.spans) put(live[tier][fade], shape.geometry, start, count, paints.live(paint)[fade], 'Enemies' + tail, receive);
-        put(wreck[tier][fade], shape.geometry, 0, shape.count, paints.wreck(charred)[fade], 'Wrecks' + tail, true);
+        put(wreck[tier][fade], shape.geometry, 0, shape.count, paints.wreck(charred)[fade], 'Wrecks' + tail, true, unitLayer, layout);
       }
     }
     let spares;
@@ -204,7 +210,9 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       moving = laid = fresh = false;
       for (let i = 0; i < burning.length; i++) burning[i].root.lies = lies(burning[i]);
       afterDraw?.(tracks.restore);
+      pieceView.begin(camera);
       for (let i = 0; i < kinds.length; i++) gather(kinds[i], camera, Boolean(afterDraw));
+      pieceView.send();
       // 그림자에 드는 기체는 해의 카메라를 받은 뒤에 고른다.
       shows(shade.near, moving); shows(shade.far, moving); shows(shade.still, laid); shows(shade.newly, fresh);
       bars.end(); heap.end();

@@ -20,11 +20,12 @@ const record = name => json(new URL(`${name}.json`, real));
 const bridges = record('bridges'), roads = record('deck-roads'), paving = record('road-paving');
 const tunnels = record('tunnel-records'), tunnelPaving = record('tunnel-paving');
 
-// 8c0328877 approach-banks.log의 가로 단면. 각 세 점은 종전 메쉬의 한 삼각형 안에 있다.
+// 8c0328877 approach-banks.log의 단면과 6fad9cf2b bank-cross-sections.log의 증가분.
+// 각 단면의 세 점은 종전 메쉬의 한 삼각형 안에 있다.
 const banks = [
-  { id: '-1_8', points: [[-911.6501, 7800.5707, 20.5872], [-911.7584, 7800.2909, 20.5872], [-911.8667, 7800.0111, 18.0473]], least: .634 },
-  { id: '-6_-15', points: [[-5552.9231, -14004.5793, 33.0859], [-5552.7282, -14004.8074, 36.1718], [-5552.5333, -14005.0355, 36.1718]], least: .771 },
-  { id: '-24_-1', points: [[-22878.4754, -813.5132, 18.227], [-22878.2449, -813.7052, 18.227], [-22878.0143, -813.8972, 16.6026]], least: .405 },
+  { id: '-1_8', points: [[-911.6501, 7800.5707, 20.5872], [-911.7584, 7800.2909, 20.5872], [-911.8667, 7800.0111, 18.0473]], least: .634, previousAdded: 5277 },
+  { id: '-6_-15', points: [[-5552.9231, -14004.5793, 33.0859], [-5552.7282, -14004.8074, 36.1718], [-5552.5333, -14005.0355, 36.1718]], least: .771, previousAdded: 13490 },
+  { id: '-24_-1', points: [[-22878.4754, -813.5132, 18.227], [-22878.2449, -813.7052, 18.227], [-22878.0143, -813.8972, 16.6026]], least: .405, previousAdded: 13750 },
 ];
 
 function open(id) {
@@ -87,7 +88,8 @@ function verifyFaces({ array, index }, [x, z], [west, north, east, south]) {
 }
 
 test('실측한 둑 세 곳의 지면은 좁은 비탈을 따르고 칸 사이에 틈이 없다', t => {
-  for (const { id, points, least } of banks) {
+  let saved = 0;
+  for (const { id, points, least, previousAdded } of banks) {
     const tile = open(id), { approach, anchor, terrainAt } = tile;
     const baseline = meshOf(tile, { ...approach, banks: [] }), candidate = meshOf(tile, approach);
     try {
@@ -95,14 +97,45 @@ test('실측한 둑 세 곳의 지면은 좁은 비탈을 따르고 칸 사이�
       for (const [x, z, y] of local) assert.ok(Math.abs(terrainAt(x, z) - y) < .015, `${id} ${x},${z}의 원래 높이`);
       const error = mesh => Math.max(...local.map(([x, z]) => Math.abs(height(mesh, x, z) - terrainAt(x, z))));
       const before = error(baseline), after = error(candidate), added = (candidate.index.length - baseline.index.length) / 3;
-      t.diagnostic(`${id} 최대 높이 오차 ${before.toFixed(3)}→${after.toFixed(3)}m, 삼각형 +${added}, 메쉬 조립 ${baseline.ms.toFixed(1)}→${candidate.ms.toFixed(1)}ms`);
+      saved += previousAdded - added;
+      t.diagnostic(`${id} 최대 높이 오차 ${before.toFixed(6)}→${after.toFixed(6)}m, 삼각형 ${baseline.index.length / 3}→${candidate.index.length / 3} (+${added}, 앞 후보보다 ${previousAdded - added}개 감소), 메쉬 조립 ${baseline.ms.toFixed(1)}→${candidate.ms.toFixed(1)}ms`);
       assert.ok(before >= least, `${id} 기준판 최대 높이 오차 ${before}m`);
-      assert.ok(after < Math.min(.65, before * .6), `${id} 후보판 최대 높이 오차 ${after}m`);
-      assert.ok(added > 0 && added < 25000, `${id} 늘어난 삼각형 ${added}개`);
+      assert.ok(after <= .23 && after < before * .6, `${id} 후보판 최대 높이 오차 ${after}m`);
+      assert.ok(added > 0 && added <= previousAdded, `${id} 기준판보다 ${added}개 증가, 앞 후보는 ${previousAdded}개 증가`);
       verifyFaces(candidate, local[1], tile.bounds);
     } finally {
       baseline.geometry.dispose();
       candidate.geometry.dispose();
+    }
+  }
+  assert.ok(saved > 0, '세 조각의 삼각형 합계가 앞 후보보다 줄어든다.');
+});
+
+test('곧은 둑의 길이 방향 점을 빼도 가로 비탈의 높이와 공유 변은 같다', () => {
+  const tile = { grid: { cols: 6, rows: 6, origin: [0, 0], pitch: 12, heights: new Float32Array(36) }, bounds: [0, 0, 60, 60] };
+  for (const eastward of [true, false]) {
+    const point = (along, across) => eastward ? [along, across] : [across, along];
+    const bank = [225, ...[6, 18, 30, 42, 54].flatMap(along => [...point(along * 100, 2100), 300])];
+    const surface = (x, z) => {
+      const across = Math.abs((eastward ? z : x) - 21);
+      if (across <= 2.25) return 3;
+      if (across <= 2.625) return 3 - 2 * (across - 2.25);
+      return Math.max(0, 2.25 - 6 * (across - 2.625));
+    };
+    const approach = { surface, boxes: [[...point(6, 17), ...point(54, 25)]], banks: [bank] };
+    // 두 둑이 겹친 칸은 길이 방향 점을 접지 않는다. 높이 함수와 분할 조건은 같다.
+    const reference = meshOf(tile, { ...approach, banks: [bank, [...bank]] }), reduced = meshOf(tile, approach);
+    try {
+      assert.ok(reduced.index.length < reference.index.length);
+      assert.ok(reduced.array.length < reference.array.length);
+      for (const along of [18.125, 22.375, 31.875, 32, 35.75, 40.125]) for (const across of [17.875, 18.125, 18.375, 18.625, 18.75, 19.125, 23.625, 23.875]) {
+        const sample = point(along, across);
+        assert.ok(Math.abs(height(reduced, ...sample) - height(reference, ...sample)) < 1e-6, sample.join(','));
+      }
+      verifyFaces(reduced, point(22, 18.75), tile.bounds);
+    } finally {
+      reference.geometry.dispose();
+      reduced.geometry.dispose();
     }
   }
 });

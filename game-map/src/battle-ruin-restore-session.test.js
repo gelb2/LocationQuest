@@ -101,9 +101,10 @@ test('작전 화면에서 선택한 파괴 상태로 출발지를 짓고, 투입
   session.leave();
   session.mend();
 
-  const stand = [], staged = [], rebuilt = [];
+  const stand = [], staged = [], rebuilt = [], settled = [];
   const world = {
     prepareBattle(at) { stand.push([at, [...map.ruins]]); },
+    settleBattle() { settled.push(staged.length); },
     releaseBattleView() {},
   };
   const flight = { aim: () => [], dropAim() {} };
@@ -125,6 +126,7 @@ test('작전 화면에서 선택한 파괴 상태로 출발지를 짓고, 투입
   assert.deepEqual(log, ['내려놓음', '거둠', '되살림']);
   assert.deepEqual(stand, [[[1, 2], ['가']], [[1, 2], ['가']]]);
   assert.deepEqual(staged, [['가'], ['가']]);
+  assert.deepEqual(settled, [2], '미리보기에서는 비우지 않고 복구한 첫 그림 뒤에 한 번 비운다');
 
   await starts.preview([1, 2], undefined, true);
   assert.deepEqual(stand.at(-1), [[1, 2], []], '같은 자리에서 처음부터를 골라도 온전한 조각을 먼저 짓는다');
