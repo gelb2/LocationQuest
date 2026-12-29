@@ -1,7 +1,7 @@
 // Run the operator pages on fixture data without a Next server, database or browser.
 import assert from 'node:assert/strict'
 import { Buffer } from 'node:buffer'
-import { randomBytes } from 'node:crypto'
+import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
@@ -21,7 +21,7 @@ const verified = { accountId: account, operatorVerified: true }
 const origin = 'https://lq.test'
 const navigation = { redirect: to => { throw new Error(to) }, notFound: () => { throw new Error('404') } }
 
-function load(path, dependencies = {}, env = {}) {
+function load(path, dependencies = {}, env = {}, globals = {}) {
   if (!compiled.has(path)) compiled.set(path, new vm.Script(ts.transpileModule(read(path), {
     fileName: path,
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
@@ -38,7 +38,7 @@ function load(path, dependencies = {}, env = {}) {
     assert.ok(Object.hasOwn(modules, name), path + ' needs a fixture for ' + name)
     return modules[name]
   }
-  compiled.get(path).runInNewContext({ exports, require, Buffer, URL, URLSearchParams, Headers, Request, Response, console, process: { env } })
+  compiled.get(path).runInNewContext({ exports, require, Buffer, URL, URLSearchParams, Headers, Request, Response, console, process: { env }, ...globals })
   return exports
 }
 
@@ -57,6 +57,209 @@ const auth = (roles, operator = verified) => ({
 })
 const roleLabels = load('shared/operator-roles.ts')
 const response = load('shared/http/response.ts')
+const courseEditor = load('shared/course-editor.ts')
+
+function editingTab(path, replies, version = 7) {
+  const slots = [], requests = []
+  let cursor = 0, refreshing = 0
+  const react = {
+    useState(initial) {
+      const index = cursor++
+      if (!(index in slots)) slots[index] = initial
+      return [slots[index], value => { slots[index] = value }]
+    },
+    useRef(initial) {
+      const index = cursor++
+      return slots[index] ??= { current: initial }
+    },
+    useTransition: () => [false, work => work()],
+  }
+  const { useCourseSave } = load('shared/ui/course-save.ts', {
+    react, 'next/navigation': { useRouter: () => ({ refresh: () => { refreshing++ } }) },
+    '@/shared/course-editor': courseEditor,
+  }, {}, {
+    AbortSignal,
+    fetch: async (url, init) => {
+      requests.push({ url, ...init })
+      const reply = replies.shift()
+      assert.ok(reply, '요청에 합성 응답이 필요합니다.')
+      return typeof reply === 'function' ? reply() : reply
+    },
+  })
+  return {
+    requests,
+    access(nextVersion = version) { cursor = 0; return useCourseSave(path, 'synthetic-owner', nextVersion) },
+    refreshes: () => refreshing,
+  }
+}
+
+test('세 편집기는 만료와 확인 실패에 입력을 잠그고 같은 판본을 확인한 뒤 직접 저장한다', async () => {
+  const draft = { label: '저장 전 합성 입력' }
+  for (const path of ['/api/admin/sights', '/api/admin/tours', '/api/admin/argos-course']) {
+    const tab = editingTab(path, [
+      response.json({ code: 'AUTH_REQUIRED' }, 401), response.json({ code: 'TEMPORARY_ERROR' }, 503),
+      response.json({ revision: 7, list: [] }),
+      response.json({ revision: 7 }), response.json({ revision: 8 }, 201),
+    ])
+    await tab.access().save(draft)
+    assert.equal(tab.access().lock.kind, 'login')
+    await tab.access().save(draft)
+    assert.equal(tab.requests.length, 1)
+
+    await tab.access().confirm()
+    assert.equal(tab.access().lock.kind, 'check')
+    await tab.access().confirm()
+    assert.equal(tab.access().lock.kind, 'check')
+    await tab.access().confirm()
+    assert.equal(tab.access().lock, null)
+    assert.equal(tab.refreshes(), 0)
+    assert.equal(tab.requests.length, 4)
+    for (const request of tab.requests.slice(1)) {
+      assert.equal(request.url, path)
+      assert.equal(request.method, 'GET')
+      assert.equal(request.body, undefined)
+      assert.equal(request.headers.get(courseEditor.courseCheckHeader), '1')
+      assert.equal(request.headers.get(courseEditor.courseOwnerHeader), 'synthetic-owner')
+      assert.equal(request.cache, 'no-store')
+    }
+    await tab.access(11).save(draft)
+    assert.deepEqual(JSON.parse(tab.requests[4].body), { ...draft, baseRevision: 7 })
+    assert.equal(tab.requests[4].method, 'POST')
+    assert.equal(tab.access().baseRevision, 8)
+    assert.equal(tab.refreshes(), 1)
+  }
+})
+
+test('이전 판본 읽기의 만료, 권한 철회, 저장 결과를 놓친 뒤 충돌을 처리한다', async () => {
+  const draft = { label: '합성 편집' }
+  const tab = editingTab('/api/admin/tours', [
+    response.json({ code: 'OPERATOR_AUTH_REQUIRED' }, 403),
+    response.json({ code: 'SUPER_ADMIN_REQUIRED' }, 403),
+    response.json({ revision: 7 }),
+    () => { throw new TypeError('합성 연결 종료') },
+    response.json({ revision: 8 }),
+    response.json({ code: 'COURSE_EDITOR_OWNER_CHANGED' }, 403),
+  ])
+  await tab.access().readVersion(3)
+  assert.equal(tab.access().lock.kind, 'login')
+  assert.equal(tab.requests[0].url, '/api/admin/tours?revision=3')
+  assert.equal(tab.requests[0].headers.get(courseEditor.courseOwnerHeader), 'synthetic-owner')
+  await tab.access().confirm()
+  assert.equal(tab.access().lock.kind, 'role')
+  await tab.access().confirm()
+  await tab.access().save(draft)
+  assert.equal(tab.access().lock.kind, 'check')
+  await tab.access().confirm()
+  assert.equal(tab.access().lock.kind, 'conflict')
+  assert.equal(tab.access().lock.revision, 8)
+  await tab.access().save(draft)
+  assert.equal(tab.requests.length, 5)
+  assert.equal(tab.refreshes(), 0)
+  await tab.access().confirm()
+  assert.equal(tab.access().lock.kind, 'discarded')
+  await tab.access().confirm()
+  assert.equal(tab.requests.length, 6)
+})
+
+test('잠긴 편집 탭은 값을 숨기고 다른 계정이면 입력을 내린다', () => {
+  const { CourseEditorAccess } = load('shared/ui/CourseEditorAccess.tsx', {
+    react: { useEffect: () => {}, useRef: () => ({ current: null }) },
+  })
+  const editor = jsx('input', { value: '합성 편집' })
+  const pane = lock => CourseEditorAccess({ access: { lock, baseRevision: 7, busy: false }, href: '/admin/sights', children: editor })
+  const locked = pane({ kind: 'login' })
+  assert.equal(elements(locked, 'div').some(props => props.hidden), true)
+  assert.equal(elements(locked, 'input')[0].value, '합성 편집')
+  const [login] = elements(locked, 'a')
+  assert.equal(login.href, '/admin/login')
+  assert.equal(login.target, '_blank')
+  assert.equal(login.rel, 'noopener noreferrer')
+  const conflict = pane({ kind: 'conflict', revision: 8 })
+  assert.equal(elements(conflict, 'a')[0].href, '/admin/sights')
+  assert.equal(elements(conflict, 'fieldset')[0].disabled, true)
+  assert.equal(elements(pane({ kind: 'discarded' }), 'input').length, 0)
+})
+
+test('세 관리자 API는 계정과 현재 권한을 확인한 뒤 판본을 읽거나 저장 본문을 처리한다', async () => {
+  let actor = verified, allowed = true, reads = 0, bodyReads = 0, writes = 0, current = 0
+  const other = { ...verified, accountId: '00000000-0000-4000-8000-000000000102' }
+  const map = load('shared/server/map-course/index.ts', {
+    'node:crypto': { createHash, createHmac, timingSafeEqual },
+    '@/shared/course-editor': courseEditor, '@/shared/http/response': response,
+    '../auth': {
+      requireWriteOrigin: request => { if (request.headers.get('origin') !== origin) throw new response.HttpError(403, 'ORIGIN_DENIED') },
+      requireOperatorActor: async () => {
+        if (!actor) throw new response.HttpError(401, 'AUTH_REQUIRED')
+        return actor
+      },
+      hasRole: async (id, role) => id === actor?.accountId && role === 'super_admin' && allowed,
+    },
+    '../evidence-store.mjs': {},
+    '../postgres': { db: () => ({ query: async () => { reads++; return { rows: [{ revision: current }] } } }) },
+  }, { LOCATIONQUEST_OFFER_KEY: 'synthetic-course-test-key' })
+  const paths = [
+    ['sights', 'sights', 'manage-seoul-sights', 'sightsPage', 'saveSights'],
+    ['tours', 'tours', 'manage-seoul-tours', 'toursPage', 'saveTours'],
+    ['argos-course', 'argos', 'manage-argos-course', 'argosCoursePage', 'saveArgosCourse'],
+  ]
+  const check = { [courseEditor.courseCheckHeader]: '1' }
+  for (const [path, course, feature, page, save] of paths) {
+    const route = load(`app/api/admin/${path}/route.ts`, {
+      '@/shared/course-editor': courseEditor, '@/shared/http/response': response, '@/shared/server/map-course': map,
+      '@/shared/http/json-body.server': { parseJsonBody: async request => { bodyReads++; return request.json() } },
+      [`@/features/${feature}/web.server`]: {
+        [page]: async () => ({ revision: current, list: [] }),
+        [course + 'Version']: async revision => ({ revision: Number(revision), list: [] }),
+        [save]: async (author, body) => {
+          assert.equal(author, actor.accountId)
+          if (body.baseRevision !== current) throw new response.HttpError(409, 'COURSE_CHANGED')
+          writes++
+          return { revision: ++current }
+        },
+      },
+    })
+    const url = origin + '/api/admin/' + path
+    const owner = { [courseEditor.courseOwnerHeader]: map.courseEditorOwner(course, verified.accountId) }
+    const get = (headers = {}) => route.GET(new Request(url, { headers }))
+    const post = (headers, body) => route.POST(new Request(url, { method: 'POST', headers: { Origin: origin, ...headers }, body }))
+    const draft = JSON.stringify({ baseRevision: current, list: ['합성 입력'] })
+    const before = { reads, bodyReads, writes }
+    actor = undefined
+    assert.equal((await get({ ...check, ...owner })).status, 401)
+    assert.equal((await post(owner, draft)).status, 401)
+    actor = other
+    assert.equal((await get({ ...check, ...owner })).status, 403)
+    assert.equal((await post(owner, '{')).status, 403)
+    actor = verified
+    allowed = false
+    assert.equal((await get({ ...check, ...owner })).status, 403)
+    assert.equal((await post(owner, '{')).status, 403)
+    allowed = true
+    assert.equal((await get(check)).status, 400)
+    assert.equal((await post({ ...owner, Origin: 'https://other.invalid' }, '{')).status, 403)
+    assert.deepEqual({ reads, bodyReads, writes }, before)
+
+    const confirmed = await get({ ...check, ...owner })
+    assert.equal(confirmed.headers.get('cache-control'), 'private, no-store')
+    assert.deepEqual(await confirmed.json(), { revision: current })
+    assert.deepEqual(await (await get()).json(), { revision: current, list: [] })
+    if (course !== 'argos') {
+      const history = await route.GET(new Request(url + '?revision=1', { headers: owner }))
+      assert.deepEqual(await history.json(), { revision: 1, list: [] })
+    }
+    actor = other
+    const swapped = await post(owner, '{')
+    assert.equal(swapped.status, 403)
+    assert.deepEqual(await swapped.json(), { code: 'COURSE_EDITOR_OWNER_CHANGED' })
+    assert.equal(bodyReads, before.bodyReads)
+
+    actor = verified
+    assert.equal((await post(owner, draft)).status, 201)
+    assert.equal((await post(owner, draft)).status, 409)
+    assert.equal((await post({}, JSON.stringify({ baseRevision: current }))).status, 201)
+    assert.equal(writes, before.writes + 2)
+  }
+})
 
 function layout(roles, requestHeaders = new Headers(), authentication = auth(roles)) {
   return load('app/admin/(dash)/layout.tsx', {
