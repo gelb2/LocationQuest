@@ -197,7 +197,7 @@ export function openStudio(renderer, room) {
       lay();
     },
     /** `meshes` 는 조각의 좌표(`matrixWorld`)에 세운 메시들, `burnt` 는 같은 메시에 잔해가 될 때 입히는 재질의 목록, `asked` 는 찍을 칸의 번호다. 한 줄씩 `turn` 에 넘겨 찍으므로 로딩 화면이 끊기지 않는다.
-     * 필름의 자리와, 필름을 읽는 약속 `read` 를 돌려준다. 부르는 쪽이 `read` 완료 뒤에 다음 조각을 찍거나 칸의 화소를 바꾼다. 찍는 동안 닫으면 undefined 다. */
+     * 필름의 자리와, 필름을 읽는 약속 `read` 를 돌려준다. 터치 기본 설정은 한 장씩 읽는다. 병렬 읽기는 제출한 픽셀 버퍼를 각각 사용한다. 찍는 동안 닫으면 undefined 다. */
     async take({ meshes, burnt, centre, reach, views, asked, scale }, turn) {
       if (closed) return;
       const { room, fine, across, wide, band, live, char, filmOf } = tray;

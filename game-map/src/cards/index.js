@@ -114,15 +114,13 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
         }
         const centre = box.getCenter(new T.Vector3()), reach = box.getSize(new T.Vector3()).length() / 2, views = viewsOf(rule, spans[sky ? 'air' : 'ground']), every = Array.from({ length: views.count }, (_, i) => i);
         const room = Math.ceil(cell * 1.6 / 8) * 8, scale = Math.min(cell / length, (room - 4) / 2 / reach), asked = every.filter(i => sourceOf(views, { spins }, i) === i);
-        let film = await inLine(async () => {
+        let film = await inLine(() => {
           if (closed) return;
           // 칸의 화소만 달라지면 필름만 바꾼다. 찍는 재질까지 놓으면 같은 셰이더를 다시 엮는다.
           if (studio) studio.resize(room); else studio = openStudio(renderer, room);
-          const taken = await studio.take({ meshes, burnt, centre, reach, views, asked, scale }, turn);
-          // 비동기 픽셀 읽기가 끝난 뒤에 다음 촬영·해제가 같은 필름 타깃에 접근하게 한다.
-          await taken?.read;
-          return taken;
+          return studio.take({ meshes, burnt, centre, reach, views, asked, scale }, turn);
         });
+        await film?.read;
         if (closed || !film) return;
         const { sources, same, rects, tall, page } = await turn(() => {
           const same = !spins && lopsided(film, views, room, film.at) < alike, sources = every.map(i => sourceOf(views, { same, spins }, i)), rects = cropCells(film, asked.filter(i => sources[i] === i), room), tall = shelve(rects);
