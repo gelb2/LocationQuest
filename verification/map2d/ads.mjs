@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { argosAtlasSize, argosCreative, argosKindOf } from '../../game-map/src/ads/argos-ci.js';
-import { argosAdvertiser, groundArt } from '../../game-map/src/ads/ground-art.js';
+import { argosAdvertiser, groundArt, wholeAspect } from '../../game-map/src/ads/ground-art.js';
 import { readSites } from '../../game-map/src/ads/sites.js';
 import { epsg5186, tileOf } from '../../game-map/src/mapped/tile-index.js';
 import { launchBrowser } from '../browser.mjs';
@@ -25,7 +25,7 @@ async function place() {
   const pick = groundArt();
   for (const site of readSites(file)) {
     const art = pick(site);
-    if (art.layer !== argosAdvertiser || art.variant !== variant || argosKindOf(site.kind) !== kind || site.kind === 'shelter' || site.share) continue;
+    if (art.layer !== argosAdvertiser || art.variant !== variant || argosKindOf(wholeAspect(site)) !== kind || site.kind === 'shelter' || site.share) continue;
     const [col, row] = tileOf(site.tile), { grid } = file;
     const east = grid.west + (col + .5) * grid.size + site.at[0], north = grid.north - (row + .5) * grid.size - site.at[2];
     let lat = 37.55, lon = 127;
