@@ -239,6 +239,51 @@ test('단계를 바꾸는 동안 반대 화소에 남는 모형과 임포스터�
   assert.equal(both(undefined, 1.4, true, cars), true, '그늘이 아닌 모형은 점묘를 해야 한다');
 });
 
+test('같은 옥상 원본의 점묘 시작값만 두 번 그림에서 뺀다', async t => {
+  const { makeRoofProps, roofLists } = await import('../../game-map/src/world-real/roof-props.js');
+  const camera = new PerspectiveCamera(44, 2, .5, 2000);
+  function switching(from, to) {
+    const roof = makeRoofProps(undefined, { now: () => 100 }), lists = roofLists();
+    t.after(() => roof.dispose());
+    lists.stair = [0, -1.2, 0, 0, 1, 1, 0];
+    for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
+    roof.add('tile', [0, 0], lists);
+    for (const metres of [from, to]) {
+      camera.position.z = metres;
+      camera.updateMatrixWorld();
+      roof.update(camera, camera.position, true);
+    }
+    const model = roof.group.children.find(mesh => mesh.name === 'Roof props stair');
+    const box = roof.group.children.find(mesh => mesh.name === 'Impostor roofRoom roofPiece roofFan');
+    for (const mesh of [model, box]) mesh.layers.enable(0);
+    assert.deepEqual([model.count, box.count], [1, 1]);
+    assert.deepEqual([model, box].map(mesh => mesh.geometry.attributes.lodDither.getX(0)), from > to ? [1, -1] : [-1, 1]);
+    return { roof, model, box };
+  }
+
+  const nearer = switching(111, 100), farther = switching(100, 119), other = switching(100, 119);
+  const scene = new Scene(), found = (...roofs) => {
+    scene.clear();
+    scene.add(...roofs.map(({ roof }) => roof.group));
+    const shot = look({ scene, pick() {}, run: true }, 60);
+    assert.deepEqual([shot.rows.get('roofRoom').sent, shot.rows.get('roofRoom').triangles], [2, 38]);
+    return judge([shot], { rules, born }).filter(row => row.kind === 'roofRoom' && row.slot === '두 번 그림').length;
+  };
+  assert.equal(found(nearer), 0);
+  assert.equal(found(farther), 0);
+
+  const oldMaterial = farther.box.material, withoutDither = new MeshBasicMaterial();
+  t.after(() => withoutDither.dispose());
+  withoutDither.customProgramCacheKey = () => 'instance-dither';
+  farther.box.material = withoutDither;
+  assert.equal(found(farther), 1, '프로그램 이름이 같아도 점묘 식이 없으면 잡는다');
+  farther.box.material = oldMaterial;
+
+  farther.box.visible = false;
+  other.model.visible = false;
+  assert.equal(found(farther, other), 1, '같은 자리라도 원본이 다른 줄을 뺄 수 없다');
+});
+
 test('차가 상자로 바뀌든 상자에서 돌아오든 바닥 그늘은 모형의 것이고, 두 몫이 어긋나면 잡는다', () => {
   /** 한 자리에 세운 [이름, 점묘의 값, { 점묘를 넣은 재질인지, 땅에 덧붙인 판인지, 높이 }]들. 값이 없으면 점묘의 속성도 없다. */
   const twice = (...parts) => {

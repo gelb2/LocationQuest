@@ -1,12 +1,45 @@
 // 정본: [장면 검사](../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 여러 자리에서 센 장을 조건표와 견준다. 표의 값이 실제 메시에 닿는지 본다.
+import { registerHooks } from 'node:module';
 import { GreaterDepth, Sphere } from 'three';
 import { hold, pixelScale, stageOf } from '../../game-map/src/shared/draw-rules.js';
-import { looksOf, valuesOf, writtenIn } from './paint.mjs';
+import { looksOf, shaderOf, valuesOf, writtenIn } from './paint.mjs';
 import { carOf, isShade, partCars } from './car-notes.mjs';
 import { blastModelSize, piecePair, rowOf, sentTwice } from './piece-notes.mjs';
 import { isCardName, kindOfFile, kindOfMaker, kindOfName, kinds } from './scene.mjs';
 import { frustumOf, outsideBy, piecesOf, trianglesOf } from './shots.mjs';
+
+// 검사가 읽는 모듈에만 옥상 슬롯의 원본을 적는다. 묶음이 커져도 도형은 같은 것을 쓴다.
+const roofOrigins = new WeakMap();
+const roofSets = new Set(['Roof props stair', 'Roof props tower', 'Impostor roofRoom roofPiece roofFan']);
+const propSets = new URL('../../game-map/src/world-real/prop-sets.js', import.meta.url).href;
+globalThis.__roofStartRow = ({ name, geometry }, line, list, offset, fade) => {
+  if (!roofSets.has(name)) return;
+  let rows = roofOrigins.get(geometry);
+  if (Math.abs(Math.fround(fade)) === 1) {
+    if (!rows) roofOrigins.set(geometry, rows = []);
+    rows[line] = { list, offset };
+  } else if (rows) rows[line] = undefined;
+};
+registerHooks({ load(url, context, next) {
+  const loaded = next(url, context);
+  if (url !== propSets) return loaded;
+  const source = Buffer.from(loaded.source).toString('utf8'), anchor = 'return slot;';
+  if (source.split(anchor).length !== 2) throw new Error('옥상 묶음에서 제출 줄을 적는 자리를 하나로 정하지 못했습니다.');
+  return { ...loaded, source: source.replace(anchor,
+    `globalThis.__roofStartRow(set, slot, list, at, dither); ${anchor}`) };
+} });
+
+/** 프로그램 이름 외에 실제 셰이더가 점묘 속성을 읽고 두 부호의 화소를 나누는지 본다. */
+function roofStartOf({ geometry, material }, { line, fade }, renderer) {
+  if (Math.abs(fade) !== 1) return;
+  const origin = roofOrigins.get(geometry)?.[line];
+  if (!origin || !material?.customProgramCacheKey().includes('instance-dither')) return;
+  const { given: { vertexShader, fragmentShader } } = shaderOf(material, renderer);
+  if (vertexShader.includes('lodCover = lodDither;') &&
+      fragmentShader.includes('if (lodCover > 0. && screenDither() >= lodCover - 1.) discard;') &&
+      fragmentShader.includes('if (lodCover < 0. && screenDither() < -lodCover - 1.) discard;')) return origin;
+}
 
 /** 한 번에 고르는 칸의 대각선(m). 칸의 폭은 표의 `unit` 에 적힌 그대로이고, 폭이 적히지 않은 구간과 무리는 64m 다. */
 const cellOf = ({ unit }) => /칸|구간|무리/.test(unit) ? Number(/(\d+)m 칸/.exec(unit)?.[1] ?? 64) * Math.SQRT2 : 0;
@@ -120,10 +153,11 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
   const shown = new Set(), rows = new Map(), strange = new Map(), empty = [], broken = [], scale = pixelScale(camera, height), frustum = frustumOf(camera), context = { camera, height, scene, renderer, rules };
   /** 화면 밖인가. 비스듬한 긴 줄기는 두 끝이 긴 변의 절반을 반지름으로 한 공 밖에 있다. 공이 밖이면 셰이더가 세운 꼭짓점을 다 재어, 같은 여유로 한 번 더 본다. */
   const gone = ({ at, radius, beyond }, seen, spared) => outsideBy(seen, at, radius) > spared && (!beyond || beyond(seen) > spared);
-  const about = ({ object, material }, { kind }, each, seen = frustum) => {
-    const from = rowOf(object, each.line);
+  const about = (draw, { kind }, each, seen = frustum) => {
+    const { object, material } = draw, from = rowOf(object, each.line);
     const blastSize = kind === 'blast' && seen === frustum ? blastModelSize(from, camera, scale) : undefined;
-    return { ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, from, blastSize, car: carOf(object, each.line), out: gone(each, seen, spare(rules[kind])) };
+    const roofStart = kind === 'roofRoom' && seen === frustum ? roofStartOf(draw, each, renderer) : undefined;
+    return { ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, from, blastSize, roofStart, car: carOf(object, each.line), out: gone(each, seen, spare(rules[kind])) };
   };
   /** 종류 `kind` 의 칸만큼 봐준 거리에서, 낱개의 제 종류(`own`)로 고른 단계. */
   const staged = (kind, piece, own = piece.own ?? kind) => stageOf(rules[own], 0, leastMetres(rules[kind], piece, camera), scale, piece.reads === undefined ? piece.whole ?? piece.size : piece.size * 1.5);
@@ -187,6 +221,10 @@ const placed = ({ at: { x, z }, key }) => key ?? `${x.toFixed(1)} ${z.toFixed(1)
  * 폭발은 한 점에서 크기가 다른 덩이가 여럿 나오고, 곧게 떨어지는 폭탄은 부품이 위아래로 이어진다. 임포스터는 모형의 상자 한가운데에 서므로(battle/piece-stand.js) 가운데가 겹치는 것만 보고, 땅에 덧붙인 판(`polygonOffset`, battle/contact-shades.js)은 그 위에 선 것의 임포스터가 아니라 그늘이고, 한 묶음 안의 두 줄은 크기까지 같을 때만 같은 것이다.
  * 같은 버퍼의 줄이고 주인(paint.mjs의 `ownerOf`)이 다르면 한 점에서 잇달아 난 다른 덩이다. 따로 생긴 불길과 먼지는 한곳에서 겹칠 수 있다. 파편의 원본 행과 따로 등록한 Sprite는 piece-notes.mjs에서 가린다. */
 function sameThing({ unit, kind }, piece, card, born) {
+  // ±1인 첫 장은 같은 옥상 원본의 한 쌍만 뺀다. 같은 자리에 선 다른 상자도 이 아래에서 견준다.
+  const modelStart = piece.roofStart, cardStart = card.roofStart;
+  if (modelStart && cardStart && piece.fade === -card.fade &&
+      modelStart.list === cardStart.list && modelStart.offset === cardStart.offset) return false;
   const least = Math.min(card.size, piece.size), one = piecePair(kind, piece, card, born);
   if (one !== undefined) return one;
   if (unit !== '폭발 하나') return Math.abs(card.at.y - piece.at.y) < least / 2;
