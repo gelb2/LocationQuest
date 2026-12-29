@@ -118,6 +118,33 @@ for (const delayed of [false, true]) {
   });
 }
 
+test('본 화면의 가장자리를 지나는 근거리 잔해는 보이는 궤도판만 보내고 돌아오면 모두 보낸다', t => {
+  const { unit } = stand(t), shoes = unit.trackShoeMesh;
+  const original = shoes.instanceMatrix.array.slice(), all = shoes.count, placed = drawn.placed;
+  drawn.placed = afterDraw => crowd.arrange(view, shadows, field.clock, afterDraw);
+  t.after(() => { drawn.placed = placed; });
+  look(1100);
+  frame(.3);
+  frame(.3);
+  const edge = view.position.z * Math.tan(T.MathUtils.degToRad(view.fov / 2)) * view.aspect;
+  let partial = false;
+  for (const shift of [-2, -1, 0, 1, 2]) {
+    look(1100);
+    view.position.x = edge + shift;
+    frame(1 / 60, scale, () => {
+      if (!scene.children.includes(shoes) || !shoes.count || shoes.count === all) return;
+      partial = true;
+      assert.ok(shoes.count < all);
+      assert.ok(shoes.matrixWorld.equals(new T.Matrix4().multiplyMatrices(unit.root.matrixWorld, shoes.matrix)));
+    });
+    assert.equal(shoes.count, all);
+    assert.deepEqual(shoes.instanceMatrix.array, original);
+  }
+  assert.ok(partial, '시야 경계에 걸린 궤도판을 같은 메시에서 일부만 보낸다');
+  look(1100);
+  frame(1 / 60, scale, () => assert.equal(shoes.count, all));
+});
+
 test('여유 안으로 들어온 장에 화면 밖에서 단계를 바꾸고, 보이는 동안에는 점묘가 없다', t => {
   const each = stand(t), { copy } = each;
   look(900, away); frame(.3);

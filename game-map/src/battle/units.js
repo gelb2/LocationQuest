@@ -376,7 +376,7 @@ export function stockUnits(renderer, models, prepare) {
     },
     /** 그릴 목록과 그림자가 묶음을 쓰게 한다. 되돌리는 함수를 준다. */
     drawWith(drawn, shadows) {
-      drawn.placed = () => { near?.place(); crowd.arrange(camera, shadows, field.clock); cards.arrange(camera); };
+      drawn.placed = afterDraw => { near?.place(); crowd.arrange(camera, shadows, field.clock, afterDraw); cards.arrange(camera); };
       const close = shadows.ahead((sight, redrawn, patch) => crowd.shade(sight, redrawn, shadows, patch));
       return () => { drawn.placed = undefined; close(); };
     },

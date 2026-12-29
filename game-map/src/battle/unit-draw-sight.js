@@ -64,7 +64,7 @@ export function sightOf() {
     }
     return true;
   }
-  return { take, holds };
+  return { take, holds, frustum };
 }
 
 /** 한 기의 자리. `ground` 는 그림자가 떨어지는 땅을 잰 자리와 높이(shadow-sight.js)다. `spots` 는 무리마다 세계의 [x, y, z, 반지름]이고 숨은 무리는 반지름이 -1 이다. `bounds` 는 무리의 상자를 모두 담는 상자, `bar` 는 체력 막대의 공이다. */
