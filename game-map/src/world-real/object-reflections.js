@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { objectReflections } from '../mapped/object-reflections.js';
+import { coveredByBuildings } from '../shared/building-cover.js';
 
 /** 반짝임이 다 옅어지는 거리(m)와, 이보다 비스듬히 보면 사라지는 각의 코사인. 셰이더의 식과 보낼 점을 고르는 셈이 함께 쓴다. */
-const reach = 96, graze = .03;
+const reach = 96, graze = .03, pickReach = reach + .1;
 
 const vertexShader = /* glsl */ `
   #include <common>
@@ -67,10 +68,8 @@ const eye = new THREE.Vector3(), picture = new THREE.Vector4(), sight = new THRE
 const keepArray = () => {};
 
 /** `camera` 의 여섯 면을 세계 좌표로 `sides` 에 적는다. 중심이 화면 옆을 벗어나도 점의 반지름만큼은 그려지므로 옆면을 `radius` 화소 넓힌다. */
-function readSides(renderer, camera, radius) {
+function readSides(camera, radius) {
   sight.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  picture.set(0, 0, 0, 0);
-  renderer?.getCurrentViewport?.(picture);
   const { z: width, w: height } = picture, m = sight.elements;
   // 그림의 크기를 모르면 화면의 두 배를 본다.
   const wide = 1 + (width > 0 ? 2 * radius / width : 1), tall = 1 + (height > 0 ? 2 * radius / height : 1);
@@ -82,7 +81,21 @@ function readSides(renderer, camera, radius) {
   }
 }
 
-/** 그림마다 그 카메라의 화면에 들고 빛이 0이 아닌 점만 보낸다. 셰이더에서 0이 되는 점을 뺄 뿐이라 그림은 같다. */
+/** 점의 화면 반지름을 그리는 끝의 세계 길이로 옮겨, 이미 구한 묶음의 경계에 더한다. */
+function hidden(camera, pixels) {
+  const { center: { x, y, z }, radius } = ball, { z: width, w: height } = picture;
+  const view = camera.matrixWorldInverse.elements, projection = camera.projectionMatrix.elements, world = camera.matrixWorld.elements;
+  // 그림 크기를 모르면 한 화소를 기준으로 넓게 잡는다. 점이 그려지는 가장 먼 깊이에서도 이 경계 안에 든다.
+  const depth = pickReach * Math.hypot(view[2], view[6], view[10]);
+  const across = 2 * pixels * depth / (Math.max(1, width) * Math.abs(projection[0]));
+  const up = 2 * pixels * depth / (Math.max(1, height) * Math.abs(projection[5]));
+  const dx = radius + Math.abs(world[0]) * across + Math.abs(world[4]) * up;
+  const dy = radius + Math.abs(world[1]) * across + Math.abs(world[5]) * up;
+  const dz = radius + Math.abs(world[2]) * across + Math.abs(world[6]) * up;
+  return coveredByBuildings(camera, x - dx, y - dy, z - dz, x + dx, y + dy, z + dz);
+}
+
+/** 그림마다 그 카메라의 화면에 들고 빛이 0이 아닌 점만 보낸다. 건물에 다 가린 묶음은 점을 고르기 전에 뺀다. */
 export function makeObjectReflections(data, pixelRatio, replaced, points = objectReflections(data, replaced)) {
   // 도형은 GPU에 올린 뒤 배열을 놓는다(webgl-resources.js). 점을 고를 때 읽을 자리와 방향의 배열은 여기서도 쥔다.
   const geometry = new THREE.BufferGeometry(), places = Float32Array.from(points.flatMap(item => item.point)), normals = Float32Array.from(points.flatMap(item => item.normal));
@@ -114,8 +127,12 @@ export function makeObjectReflections(data, pixelRatio, replaced, points = objec
   /** 이 눈에 보이는 점의 번호를 `order` 의 앞에서부터 원래 차례로 적고 그 수를 준다. */
   function choose(renderer, camera) {
     eye.setFromMatrixPosition(camera.matrixWorld);
-    if (ball.copy(bound).applyMatrix4(mesh.matrixWorld).distanceToPoint(eye) >= reach + .1) return 0;
-    readSides(renderer, camera, uniforms.pixelRatio.value * 2.4 + 1);
+    if (ball.copy(bound).applyMatrix4(mesh.matrixWorld).distanceToPoint(eye) >= pickReach) return 0;
+    const pixels = uniforms.pixelRatio.value * 2.4 + 1;
+    picture.set(0, 0, 0, 0);
+    renderer?.getCurrentViewport?.(picture);
+    if (camera.isPerspectiveCamera && hidden(camera, pixels)) return 0;
+    readSides(camera, pixels);
     const { elements: m } = mesh.matrixWorld;
     let n = 0, first = -1, last = -1;
     for (let i = 0, at = 0; i < count; i++, at += 3) {
@@ -123,7 +140,7 @@ export function makeObjectReflections(data, pixelRatio, replaced, points = objec
       const x = m[0] * px + m[4] * py + m[8] * pz + m[12], y = m[1] * px + m[5] * py + m[9] * pz + m[13], z = m[2] * px + m[6] * py + m[10] * pz + m[14];
       const dx = eye.x - x, dy = eye.y - y, dz = eye.z - z, away = Math.sqrt(dx * dx + dy * dy + dz * dz);
       // 셰이더처럼 방향은 조각을 따라 돌리지 않는다. GPU의 셈은 끝자리가 달라 경계보다 조금 넉넉히 남긴다.
-      if (away >= reach + .1 || dx * normals[at] + dy * normals[at + 1] + dz * normals[at + 2] + .002 <= (graze - .001) * away) continue;
+      if (away >= pickReach || dx * normals[at] + dy * normals[at + 1] + dz * normals[at + 2] + .002 <= (graze - .001) * away) continue;
       let out = false;
       for (let p = 0; p < 24 && !out; p += 4) out = sides[p] * x + sides[p + 1] * y + sides[p + 2] * z + sides[p + 3] < -.01;
       if (out) continue;
