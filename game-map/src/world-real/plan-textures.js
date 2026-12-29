@@ -283,7 +283,7 @@ class SentSettings {
   constructor(id, by, entries) { Object.assign(this, { id, by, entries }); }
 }
 
-/** Draws a tile's plan into its slot's textures, in the worker where it can. Resolves with the tile's woodland.
+/** Draws a tile's plan into its slot's textures, in the worker where it can. Only the first plan (with a replacement set, even if empty) returns scene lists.
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. `entries` are the settings, or what `sendSettingsSteps` gave back for them. */
 export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
   // 설정을 받은 작업자가 그사이 죽었으면 설정을 통째로 실어 다른 작업자에 맡긴다.
@@ -316,7 +316,10 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   const here = () => {
     const painted = { ...paintedTile(data), places: { landmarks } };
     const { pixels, built, plan } = drawPlan(painted, width, streets, bounds);
-    return { pixels, built, levels: planLevels(plan, touch), woods: woodland(painted), roadWords: roadWords(data), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed) };
+    // 이미 조립한 조각의 고운 평면도에는 그림만 필요하다. 작업자가 없을 때도 같은 목록을 다시 만들지 않는다.
+    const fine = replaced === undefined;
+    return { pixels, built, levels: planLevels(plan, touch), woods: fine ? undefined : woodland(painted),
+      roadWords: fine ? undefined : roadWords(data), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed) };
   };
   const fallback = () => current() ? done(here()) : undefined;
   if (!thread) return Promise.resolve().then(fallback);

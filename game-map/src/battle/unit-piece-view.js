@@ -12,12 +12,16 @@ export function pieceLayout(parts, index, lifetime) {
     source = array.slice();
     if (lifetime) retained.set(lifetime, used + source.byteLength);
   }
-  const spans = parts.map(({ bone, geometry: { boundingBox: { min, max } }, start, count }) => ({
+  return { spans: pieceSpans(parts, source), count, source };
+}
+
+/** 중간과 먼 단계는 경계와 구간만 쓴다. 색인은 따로 복사하지 않는다. */
+export function pieceSpans(parts, source) {
+  return parts.map(({ bone, geometry: { boundingBox: { min, max } }, start, count }) => ({
     bone, start, count, indices: source?.subarray(start, start + count),
     x: (min.x + max.x) * .5, y: (min.y + max.y) * .5, z: (min.z + max.z) * .5,
     rx: (max.x - min.x) * .5, ry: (max.y - min.y) * .5, rz: (max.z - min.z) * .5,
   }));
-  return { spans, count, source };
 }
 
 /** 본 화면의 가까운 잔해가 나눠 쓰는 색인. 부품과 인스턴스는 원래 순서대로 둔다. */
@@ -44,8 +48,14 @@ export function unitPieceView({ planes }, { table, poses, anchor }, index) {
     return true;
   }
 
-  function outside({ bone, x, y, z, rx, ry, rz }, row) {
+  function outside({ bone, x, y, z, rx, ry, rz }, row, edge) {
     const a = row * stride + 4 + bone * 12, b = a + 4, c = b + 4;
+    // 숨은 무리의 열두 값이 0이면 셰이더가 모든 정점을 한 점에 놓는다.
+    if (edge && table[a] === 0) {
+      let i = a + 1;
+      while (i < a + 12 && table[i] === 0) i++;
+      if (i === a + 12) return true;
+    }
     const X = table[a] * x + table[a + 1] * y + table[a + 2] * z + table[a + 3] + anchor.x;
     const Y = table[b] * x + table[b + 1] * y + table[b + 2] * z + table[b + 3] + anchor.y;
     const Z = table[c] * x + table[c + 1] * y + table[c + 2] * z + table[c + 3] + anchor.z;
@@ -56,20 +66,30 @@ export function unitPieceView({ planes }, { table, poses, anchor }, index) {
     const pad = Math.max(.05, Math.max(eye[0], Math.hypot(X, Y, Z) + Math.hypot(w, h, d)) * 2 ** -18);
     for (let i = 0; i < planes.length; i++) {
       const plane = planes[i], { x: px, y: py, z: pz } = plane.normal;
-      const far = px * X + py * Y + pz * Z + plane.constant + Math.abs(px) * w + Math.abs(py) * h + Math.abs(pz) * d;
-      if (far < -pad) return true;
+      const center = px * X + py * Y + pz * Z + plane.constant;
+      if (center >= -pad) continue;
+      // 양끝은 회전과 늘어남을 그대로 둔 세 축을 평면 법선에 투영한다.
+      // 가운데는 기존 경계를 써서 공용 색인을 새로 채우는 경우를 늘리지 않는다.
+      const reach = edge
+        ? rx * Math.abs(px * table[a] + py * table[b] + pz * table[c])
+          + ry * Math.abs(px * table[a + 1] + py * table[b + 1] + pz * table[c + 1])
+          + rz * Math.abs(px * table[a + 2] + py * table[b + 2] + pz * table[c + 2])
+        : Math.abs(px) * w + Math.abs(py) * h + Math.abs(pz) * d;
+      if (center + reach < -pad) return true;
     }
     return false;
   }
 
+  function everyRowOutside(span, count, place, edge) {
+    for (let i = 0; i < count; i++) if (!outside(span, place[i * 2], edge)) return false;
+    return true;
+  }
+
   function common(spans, count, place) {
-    let hidden = 0;
-    for (let i = 0; i < spans.length; i++) {
-      const span = spans[i];
-      let at = 0;
-      while (at < count && outside(span, place[at * 2])) at++;
-      if (at === count) hidden |= 1 << i;
-    }
+    let hidden = 0, left = 0, right = spans.length - 1;
+    while (left <= right && everyRowOutside(spans[left], count, place, true)) hidden |= 1 << left++;
+    while (right > left && everyRowOutside(spans[right], count, place, true)) hidden |= 1 << right--;
+    for (let i = left + 1; i < right; i++) if (everyRowOutside(spans[i], count, place, false)) hidden |= 1 << i;
     return hidden;
   }
 
@@ -101,6 +121,17 @@ export function unitPieceView({ planes }, { table, poses, anchor }, index) {
       used = next = end = 0;
       first = Infinity;
       eye[0] = camera.position.length();
+    },
+    // 중간과 먼 단계는 한 행이 구간 하나를 쓴다. 행 번호와 점묘 방향은 빈 구간에서도 유지한다.
+    trim(spans, row, mesh, at) {
+      let left = 0, right = spans.length - 1;
+      while (left <= right && outside(spans[left], row, true)) left++;
+      if (left > right) { mesh._multiDrawCounts[at] = 0; return; }
+      while (right > left && outside(spans[right], row, true)) right--;
+      const from = spans[left].start;
+      // 잔해 묶음의 색인은 Uint32다. 시작은 바이트, 길이는 색인 개수다.
+      mesh._multiDrawStarts[at] += from * Uint32Array.BYTES_PER_ELEMENT;
+      mesh._multiDrawCounts[at] = spans[right].start + spans[right].count - from;
     },
     choose(list) {
       const { layout, original, packed } = list.pieces, mesh = list.meshes[0];
