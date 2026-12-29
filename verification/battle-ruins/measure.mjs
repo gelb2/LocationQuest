@@ -2,35 +2,46 @@
 // node measure.mjs 이전판폴더 새판폴더 [차례] [동네] [부순집] [--check]
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { pairOf, remaining, nextFits } from './folders.mjs';
+import { parseArgs } from 'node:util';
+import { comparison, evidence } from './versions.mjs';
+import { remaining, nextFits } from './folders.mjs';
 import { serveSide } from './serve.mjs';
 
-const flags = process.argv.slice(2).filter(s => s.startsWith('--'));
-const [old, next, turn = '1', place = '을지로', count = '40'] = process.argv.slice(2).filter(s => !s.startsWith('--'));
-if (flags.includes('--help')) {
+const { values, positionals, tokens } = parseArgs({
+  allowPositionals: true, tokens: true,
+  options: {
+    check: { type: 'boolean' }, help: { type: 'boolean' },
+    versions: { type: 'string' }, production: { type: 'string' }, candidate: { type: 'string' },
+  },
+});
+if (values.help) {
   console.log('node measure.mjs 이전판폴더 새판폴더 [차례 1~6] [을지로|강남|홍대] [0|20|40|100|128] [--check]');
+  console.log('별도 판본을 비교할 때는 --versions=빌드확인.json --production=운영커밋 --candidate=후보커밋을 함께 붙이세요.');
+  console.log('빌드확인.json의 a(운영)와 b(후보)에 각각 commit 40자와 assets 64자를 적습니다. --check는 기록을 쓰지 않습니다.');
   process.exit(0);
 }
-assert.ok(old && next && flags.every(s => s === '--check'), '두 빌드 경로가 필요합니다. --help로 인자를 확인하세요.');
+const options = tokens.filter(t => t.kind === 'option').map(t => t.name);
+assert.equal(new Set(options).size, options.length, '같은 선택 사항을 두 번 지정했습니다.');
+const [old, next, turn = '1', place = '을지로', count = '40'] = positionals;
+assert.ok(old && next && positionals.length <= 5, '두 빌드 경로가 필요합니다. --help로 인자를 확인하세요.');
 const run = Number(turn), n = Number(count);
 assert.ok(Number.isInteger(run) && run >= 1 && run <= 6);
 assert.ok([0, 20, 40, 100, 128].includes(n));
-const builds = pairOf([old, next]);
-assert.ok(!builds.a.grouped && builds.b.grouped, '앞은 운영판 v1.0.72, 뒤는 남은 벽을 묶은 후보 판이어야 합니다.');
+assert.ok(['을지로', '강남', '홍대'].includes(place));
+const pair = comparison([old, next], values), { builds } = pair;
 const key = builds.a.assets.slice(0, 12) + '-' + builds.b.assets.slice(0, 12);
-process.env.RESULTS = resolve(process.env.RESULTS || resolve(import.meta.dirname, '../../.local-data/ruins-measure'), key);
-const { runChrome, output, read, save, spots } = await import('./browser.mjs');
-const { record, driveName } = await import('./drive.mjs');
-const { timers } = await import('./timers.mjs');
-const { compare, report } = await import('./compare.mjs');
-assert.ok(Object.hasOwn(spots, place));
-const check = flags.includes('--check');
+const output = resolve(process.env.RESULTS || resolve(import.meta.dirname, '../../.local-data/ruins-measure'), key);
+const check = values.check === true;
 console.log('결과', output);
 for (const [side, { dir, files, audio }] of Object.entries(builds)) console.log(side, dir, '전투 입력', files, '소리', audio);
-if (!check) {
-  if (read('빌드')) assert.deepEqual(read('빌드'), builds, '입력 폴더가 달라짐');
-  else save('빌드', builds);
-}
+evidence(output, pair, check);
+
+// browser.mjs는 불러올 때 결과 폴더를 만든다. --check는 서버로 파일만 확인한다.
+process.env.RESULTS = output;
+const { runChrome, read, save } = check ? {} : await import('./browser.mjs');
+const { record, driveName } = check ? {} : await import('./drive.mjs');
+const { timers } = check ? {} : await import('./timers.mjs');
+const { compare, report } = check ? {} : await import('./compare.mjs');
 
 async function verify(base) {
   for (const path of ['/game-map/index.html', '/game-map/battle-prefetch.json', '/game-mode/audio/sounds.json',
@@ -56,7 +67,7 @@ const alarm = setTimeout(() => {
 try {
   let first = 0;
   for (const side of ['a', 'b']) {
-    const name = driveName(place, run, side, n);
+    const name = !check && driveName(place, run, side, n);
     if (!check && read(name)) {
       const prior = read(name);
       assert.deepEqual(read(name + '-chrome').left, []);
