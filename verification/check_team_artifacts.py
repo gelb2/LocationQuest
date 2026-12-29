@@ -9,22 +9,63 @@ import shutil
 import signal
 import socket
 import subprocess
+import sys
 from tempfile import TemporaryDirectory
 import time
+from types import SimpleNamespace
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV = {key: value for key, value in os.environ.items() if not key.startswith(("GIT_", "LQ_"))}
 
 
+def check_retention_ports():
+    """Check build protection with synthetic lsof output and a shifted team port range."""
+    spec = importlib.util.spec_from_file_location("retention", ROOT / ".agents/team/tools/retention.py")
+    retention = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(retention)
+    roles = {"server": 0, "product": 10, "graphics": 20, "cms": 30, "ads": 40}
+
+    def reason(tree, port, cwd=None, *, ancestor=False):
+        first = retention.FIRST_PORT
+        scan = ["lsof", "-nP", f"-iTCP:{first}-{first + 41}", "-sTCP:LISTEN", "-Fpn"]
+        replies = [SimpleNamespace(stdout=f"p123\nn127.0.0.1:{port}\n")]
+        calls = [scan]
+        if cwd is not None:
+            replies.append(SimpleNamespace(stdout=f"n{cwd}\n"))
+            calls.append(["lsof", "-a", "-p", "123", "-d", "cwd", "-Fn"])
+        with (patch.object(retention, "used_by_process", return_value=False),
+              patch.object(retention, "open_in", return_value=False),
+              patch.object(retention, "working_in", return_value=False),
+              patch.object(retention, "ancestors", return_value={123} if ancestor else set()),
+              patch.object(retention.subprocess, "run", side_effect=replies) as run):
+            result = retention.in_use(tree / "public/game-map", 0, 1, tree=tree)
+        assert [call.args[0] for call in run.call_args_list] == calls
+        return result
+
+    protected = "a process serves from its worktree on a team port"
+    assert retention.FIRST_PORT == 43910
+    for first in (retention.FIRST_PORT, 47310):
+        with patch.object(retention, "FIRST_PORT", first):
+            for role, offset in roles.items():
+                tree = ROOT / "fixture" / role
+                for port in (first + offset, first + offset + 1):
+                    assert reason(tree, port) == protected, (role, port)
+            server = ROOT / "fixture/server"
+            assert reason(server, first + 41, server / "public") == protected
+            assert reason(server, first + 41, ROOT / "fixture/server-other") is None
+            assert reason(ROOT / "fixture/ads", first + 41, ancestor=True) is None
+    print("팀 포트 합성 시험 통과. 기존 네 역할과 광고 역할의 포트, 옮긴 시험 포트, 작업 폴더 안팎을 확인했습니다.")
+
+
 def free_ports():
-    """The first of 32 free ports in a row, the span .agents/team/tools/retention.py judges from --first-port, away from the sessions'
-    live 43910-43941 and from the ports macOS hands out (49152 and up). The returned socket keeps one port of the span bound without
-    listening, so another session's check that runs at the same time picks another span."""
-    spans = [first for first in range(20000, 49152 - 32, 32) if first + 31 < 43910 or first > 43941]
+    """Reserve one port of a free span covering the shifted team port range."""
+    width = 42
+    spans = [first for first in range(20000, 49152 - width + 1, width) if first + width - 1 < 43910 or first > 43951]
     for first in random.sample(spans, len(spans)):
         sockets = []
         try:
-            for port in range(first, first + 32):
+            for port in range(first, first + width):
                 sockets.append(socket.socket())
                 sockets[-1].bind(("127.0.0.1", port))
         except OSError:
@@ -34,7 +75,7 @@ def free_ports():
         finally:
             for each in sockets:
                 each.close()
-    raise RuntimeError("비어 있는 포트 32칸이 없습니다.")
+    raise RuntimeError(f"비어 있는 포트 {width}칸이 없습니다.")
 
 
 HOOK = """#!/bin/sh
@@ -142,6 +183,7 @@ def check_fast_forward(base):
 
 
 def check_team_artifacts(browser=False):
+    check_retention_ports()
     first, span = free_ports()
     with span, TemporaryDirectory(prefix="lq-artifacts-") as folder:
         base = Path(folder)
@@ -263,7 +305,7 @@ esac
         naming = subprocess.Popen(["python3", "-c", "import time; time.sleep(120)", str(team / "log-graphics/named")])
         try:
             assert holding.stdout.readline().strip() == "open"
-            # Team ports moved off 43910-43941: a session's own server there (01:31 2026-12-13, server's app on 43910) kept server/.next.
+            # Team ports moved off 43910-43951: a session's own server there (01:31 2026-12-13, server's app on 43910) kept server/.next.
             out = subprocess.run(["python3", str(main / ".agents/team/tools/retention.py"), str(team), str(main), "--own", str(server),
                                   "--limit-mb", "0.5", "--cache-mb", "0.3", "--first-port", str(first)], env=env, capture_output=True, text=True, timeout=300)
         finally:
@@ -368,4 +410,9 @@ esac
 
 
 if __name__ == "__main__":
-    check_team_artifacts(browser=True)
+    if sys.argv[1:] == ["--ports-only"]:
+        check_retention_ports()
+    elif len(sys.argv) == 1:
+        check_team_artifacts(browser=True)
+    else:
+        raise SystemExit("사용: python3 verification/check_team_artifacts.py [--ports-only]")

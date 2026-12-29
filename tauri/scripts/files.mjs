@@ -11,7 +11,7 @@ import { service } from '../../scripts/app-name.mjs';
 export const adFiles = ['ads/sky-models.bin', 'ads/seoul-ground-sites.json', ...advertisers.flatMap(({ id }) => Object.keys(pictureSizes).map(tier => `ads/${id}-${tier}.webp`))];
 
 /** 서울과 경기도 광주시 지도, 아르고스 전투가 쓰는 것만 넣는다. 광주 자료는 game-map 바로 아래에 있다. */
-const shared = ['icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
+const shared = ['source-reader', 'icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
 export const gwangjuDirs = ['data', 'far', 'navigation', 'rings', 'tiles'];
 const map = ['index.html', 'home.html', 'battle-prefetch.json', 'assets', 'entry', ...gwangjuDirs, 'cities/seoul', ...adFiles];
 

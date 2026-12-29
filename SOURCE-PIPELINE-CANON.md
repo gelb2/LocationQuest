@@ -352,6 +352,14 @@ flowchart LR
 | OA-21051 | 서울 자연관광(한국어·영어·일본어) | 제한 없음 | 위와 같음 |
 | OA-21052 | 서울 문화관광(한국어·영어·일본어) | 제한 없음 | 위와 같음 |
 
+#### 관광 자료의 원문 주소
+
+서울 열린데이터광장의 `POST_URL`은 관광 상세 주소이고 `CMMN_HMPG_URL`은 원자료의 웹사이트 칸이다. `POST_SN`은 언어별 행 번호다. 언어를 묶을 때는 비짓서울 상세의 공통 항목 식별자를 쓴다. 원본 주소와 확인 결과는 각각 수집 자료와 [주소 확인 기록](src/features/manage-sources/districts/place-link-review.json)에 남긴다.
+
+공개 주소를 고를 때는 그 장소 ID의 현재 주소와 확인 기록을 대조한다. GET이 404 또는 410으로 끝난 주소는 공개 화면에서 뺀다. 접근 제한과 연결 시간 초과는 이 판정에 쓰지 않는다. 원자료 주소가 바뀌면 앞 주소의 결과를 적용하지 않는다. 같은 주소에서 그 장소의 상세가 다시 열리면 404 기록에서 뺀다.
+
+공식 상세는 제공 기관이나 운영처가 게시한 페이지에서 찾는다. 같은 언어의 이름과 주소를 확인한다. 비짓서울의 주소가 바뀌었어도 항목 식별자가 같으면 그 값을 함께 기록한다. 식별자가 바뀌거나 운영처의 다른 누리집을 쓸 때는 이름과 소재지 외에 시설 또는 행사 자체를 확인한다. 기관 첫 화면과 검색·목록 화면은 항목 원문을 대신하지 않는다. 확인한 대체 주소가 있으면 그 언어에서만 쓴다. 독일어에는 확인된 영어 주소를 이어 쓸 수 있다. 확인은 [공개 주소를 고르는 코드](src/features/manage-sources/districts/place-links.mjs)에 반영하며 원자료와 장소 기록은 보존한다.
+
 ### 박물관과 전통시장, 궁의 여는 시간
 
 관광 자료에 없는 곳과 비어 있는 칸을 다른 공공 원천으로 채운다. 날마다 수집할 때 함께 받는다. [표준데이터 코드](src/features/manage-sources/districts/standard.mjs) · [궁 코드](src/features/manage-sources/districts/royal.mjs) · [문형](src/features/manage-sources/districts/opening.mjs) · [시험](src/features/manage-sources/districts/standard.test.mjs)

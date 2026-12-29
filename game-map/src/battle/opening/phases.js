@@ -24,11 +24,17 @@ function boot(t, { screen, fx, sound, once }) {
   }
 }
 
+function broadcast(screen) {
+  screen.lost(false);
+  screen.samaritan();
+  screen.hud(true);
+  screen.panel(true);
+}
+
 function cnn(t, { screen, fx, sound, once }) {
   once('cnn', () => {
-    screen.samaritan();
+    broadcast(screen);
     fx.hit(0.65, 0.6);
-    screen.hud(true); screen.panel(true);
     screen.nodes([
       ['DC-PENTAGON', 'ALERT', 'np-warn'],
       ['NSA-FORT-MEADE', 'LOCKDOWN', 'np-warn'],
@@ -56,6 +62,7 @@ function cnn(t, { screen, fx, sound, once }) {
 /** 토론토 방송은 1kHz 신호음으로 끊긴다. */
 function cp24(t, { screen, fx, sound, once }) {
   once('cp24', () => {
+    broadcast(screen);
     fx.hit(0.7, 0.75);
     screen.channel('LIVE // CP24 TORONTO · ONTARIO', '43.0896° N  79.0849° W', 'NIAGARA LINE: COLLAPSED');
     screen.nodes([
@@ -79,9 +86,8 @@ function cp24(t, { screen, fx, sound, once }) {
 
 function ard(t, { screen, fx, sound, once }) {
   once('ard', () => {
-    screen.lost(false);
+    broadcast(screen);
     fx.hit(0.65, 0.6);
-    screen.hud(true); screen.panel(true);
     screen.channel('ARD TAGESSCHAU // FRANKFURT AM MAIN', '50.1109° N  08.6821° E', 'ECB / DAX: SUSPENDED');
     screen.nodes([
       ['FRA-DAX / ECB', 'HALTED', 'np-down'],
@@ -108,7 +114,13 @@ function ard(t, { screen, fx, sound, once }) {
 
 function override(t, { screen, fx, sound, once }) {
   const dt = t - T_OVERRIDE;
-  once('ov_init', () => { screen.backdrop(); screen.hud(false); screen.panel(false); screen.ticker(); });
+  once('ov_init', () => {
+    screen.backdrop();
+    screen.hud(false);
+    screen.panel(false);
+    screen.ticker();
+    screen.lost(false);
+  });
   if (dt < 1.5) {
     once('ov1', () => sound.beep(820, 0.06));
     screen.samaritan('dark', 'SEARCH RESULT: 0 MATCHES', 'NORTH AMERICA // CENTRAL EUROPE');
@@ -127,9 +139,8 @@ function override(t, { screen, fx, sound, once }) {
 
 function bbc(t, { screen, fx, sound, once }) {
   once('bbc_init', () => {
-    screen.samaritan();
+    broadcast(screen);
     fx.hit(0.65, 0.55);
-    screen.hud(true); screen.panel(true);
     screen.channel('BBC WORLD SERVICE // WESTMINSTER · LONDON', '51.5007° N  00.1246° W', 'SHORTWAVE RELAY: ACTIVE');
     screen.nodes([
       ['BBC-SHORTWAVE', 'ON AIR', 'np-info'],
@@ -183,6 +194,9 @@ function bbc(t, { screen, fx, sound, once }) {
 function seoul(t, { screen, fx, sound, once }) {
   once('seoul', () => {
     fx.hit(0.75, 0.55);
+    screen.lost(false);
+    screen.samaritan();
+    screen.hud(true);
     screen.ticker();
     screen.panel(false);
     screen.channel('ARGOS // SEOUL METROPOLITAN LOCK (12 NODES)', '37.5665° N  126.9780° E', 'VISITABLE SECTORS: 12 / 12 LOCKED');

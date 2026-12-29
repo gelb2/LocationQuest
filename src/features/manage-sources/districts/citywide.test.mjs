@@ -58,15 +58,15 @@ test('이웃한 구로 적힌 같은 축제를 하나로 묶고 다른 해의 �
   assert.equal(gather({ sources: {} }, [], day, { extra: [row({ id: 'hangang-1', district: 'mapo' })] }).events[0].id, 'hangang-1');
 });
 
-test('공식 이름과 그 언어의 화면을 싣고 출처를 적으며 독일어만 옮긴다', async () => {
+test('공식 이름과 그 언어의 화면을 싣고 독일어만 옮긴다', async () => {
   const event = row({ id: 'wide-1', district: 'jung', wide: true, by: { ko: '비짓서울', en: 'Visit Seoul', ja: 'Visit Seoul', de: 'Visit Seoul' }, names: { en: 'Lantern Festival', ja: '提灯祭り' }, links: { en: 'https://example.org/en' } }), memory = {}, asked = [];
   await translateDay({ events: [event], places: [], memory, askApp: async (prompt, orders) => { const list = JSON.parse(prompt); asked.push(...list); return { said: list.map(() => orders.includes('into English') ? { en: 'Cheonggyecheon', ja: '清渓川', de: 'Cheonggyecheon' } : { de: 'Laternenfest' }) }; } });
   assert.deepEqual(asked.sort(), ['Lantern Festival', '청계천']);
   const files = build({ events: [event], places: [], memory, day, received: day, origin: 'https://example.test' });
-  assert.match(files.get('/en/seoul/jung.html'), /<a href="https:\/\/example\.org\/en"[^>]*>Lantern Festival<\/a>.*<footer>.*Visit Seoul/su);
+  assert.match(files.get('/en/seoul/jung.html'), /<a href="https:\/\/example\.org\/en"[^>]*>Lantern Festival<\/a>/u);
   assert.match(files.get('/de/seoul/jung.html'), />Laternenfest<\/a>/u);
   assert.match(files.get('/ja/seoul/jung.html'), />提灯祭り<\/a>/u);
-  assert.doesNotMatch(files.get('/en/seoul/jongno.html'), /Visit Seoul/u);
+  assert.doesNotMatch(files.get('/en/seoul/jung.html'), /<footer>|Visit Seoul/u);
 });
 
 test('상세를 받지 못한 행사는 다음 날 다시 읽는다', async () => {

@@ -7,8 +7,13 @@ export const metadata = { title: '운영 로그인' }
 
 /** Where to go after the sign-in: an operator page of this site, never another site or the sign-in itself. */
 function nextPath(value: unknown) {
-  return typeof value === 'string' && /^\/admin(?:[/?][A-Za-z0-9\-._~%!$&'()*+,;=:@/?]{0,1800})?$/u.test(value) &&
-    !/^\/admin\/login(?:[/?]|$)/u.test(value) && !value.includes('//') ? value : '/admin'
+  if (typeof value !== 'string' || !value.startsWith('/admin') || value.length > 4096 || /[^!-~]|[#\\]/u.test(value)) return '/admin'
+  const origin = 'https://admin.invalid'
+  const [path] = value.split('?', 1)
+  const target = new URL(value, origin)
+  if (target.origin !== origin || target.pathname !== path || !/^\/admin(?:\/[A-Za-z0-9._~-]+)*\/?$/u.test(path) ||
+      /^\/admin\/login(?:\/|$)/u.test(path)) return '/admin'
+  return value
 }
 
 /**
@@ -17,7 +22,7 @@ function nextPath(value: unknown) {
  */
 export default async function OperatorLogin({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const next = nextPath((await searchParams).next)
-  if (await readOperator()) redirect(next)
+  if ((await readOperator())?.operatorVerified) redirect(next)
   return <main className="admin-login">
     <section className="admin-login-card">
       <div className="admin-brand">

@@ -354,6 +354,14 @@ Tables of the [Seoul Open Data Plaza](https://data.seoul.go.kr) are received wit
 | OA-21051 | Seoul nature (Korean, English, Japanese) | No restriction | As above |
 | OA-21052 | Seoul culture (Korean, English, Japanese) | No restriction | As above |
 
+#### Original addresses in tourism data
+
+Seoul Open Data Plaza's `POST_URL` is a tourism detail address and `CMMN_HMPG_URL` is the website field in the source data. `POST_SN` identifies an individual language row. The shared item identifier in the Visit Seoul address ties the language rows together. The collected data preserves the original address and the [review file](../src/features/manage-sources/districts/place-link-review.json) records the outcome.
+
+When choosing a public address, match the place ID and the current address against the review. Hide an address when a GET request ends in 404 or 410. Access restrictions and connection timeouts do not count as missing pages. When the provider changes the original address, the old decision no longer applies. Remove a missing result when the same address again serves the detail for that place.
+
+Find replacements on the publisher's or operator's official website. Check the name, address and language. Record the Visit Seoul item identifier when it stays the same after a URL change. If the identifier or publisher changes, corroborate the specific facility or event as well as the name and address. A homepage, search page or general directory does not replace an item page. Use a confirmed replacement for its language. German can reuse a confirmed English address. The [publication code](../src/features/manage-sources/districts/place-links.mjs) applies the review and preserves the collected data and stored place record.
+
 ### Hours of museums, traditional markets and palaces
 
 Places missing from the tourism data, and fields it leaves empty, are filled from other public sources, received with the daily collection. [Standard data](../src/features/manage-sources/districts/standard.mjs) · [Palaces](../src/features/manage-sources/districts/royal.mjs) · [Wording](../src/features/manage-sources/districts/opening.mjs) · [Test](../src/features/manage-sources/districts/standard.test.mjs)

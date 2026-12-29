@@ -1,9 +1,8 @@
+import { settings } from '../settings.js';
 // 정본: [네 언어](../../../../../design/BATTLE-CANON.md#네-언어)
 // 탐색(일반모드)의 영어 문구와 장소 이름. 전투 문구 파일(../en.js)에 있는 말은 적지 않는다.
 export const ui = {
-  '설정': 'Settings',
-  '오픈소스라이선스': 'Open Source Licenses',
-  '뒤로': 'Back',
+  ...settings.en,
   '오픈소스': 'Open source',
   '지도 자료': 'Map data',
   '서울 지도와 코스': 'Seoul maps and routes',
@@ -74,12 +73,10 @@ export const ui = {
   '다음 미션 보기': 'View next mission',
   '지금 이 근처 행사': 'Events near here',
   '이 근처에서 열리는 행사가 없습니다.': 'No events are on near here.',
-  '{DAY} 자료': 'Data from {DAY}',
   '서울 25개 구 행사와 가 볼 곳': 'Events and places in all 25 districts',
-  '주최 쪽 안내': 'Organiser’s page',
+  '원문 안내': 'Source details',
   '이 근처 가 볼 곳': 'Places near here',
   '쉬는 날: {DAYS}': 'Closed: {DAYS}',
-  '장소 안내': 'About this place',
   '무료': 'Free',
   '유료': 'Paid entry',
   '{NAME} 자리를 표시합니다.': 'Showing {NAME}.',

@@ -142,16 +142,15 @@ body[data-explore]:not([data-battle]) .stage .music-player:not([hidden]) { top:a
 }
 @media (prefers-reduced-motion:reduce) { body[data-explore] .trail-panel { transition:none } }
 img.mode-previous { object-fit:cover }
-/* 도시·구역 선택 위에서 서울 전체 목록과 자료 날짜를 함께 연다. */
+/* 도시·구역 선택 위에서 서울 전체 목록을 연다. */
 .near-access:not([hidden]) { display:grid; gap:2px; margin:0 0 10px }
 .near-access .near-all { display:flex; align-items:center; min-height:44px; font-size:.9375rem; font-weight:600; color:#fac84d; text-underline-offset:.2em }
-.near-access .near-dated { font-size:.8125rem; color:var(--c-dim) }
 /* 장소 목록 아래의 가까운 행사와 가 볼 곳. 고르기 전에는 긴 글을 두 줄까지만 보인다. */
 .near-events h3 { margin:0; padding:20px 20px 10px; border-top:1px solid var(--c-line); font-size:1rem; font-weight:600; color:var(--c-ink) }
 .near-events :is(.near-none,.near-link) { display:block; margin:0; padding:12px 20px; min-height:44px; box-sizing:border-box; color:var(--c-dim); font-size:.875rem }
 .near-events a { color:#fac84d; text-underline-offset:.2em }
 .near-events .stop:not([aria-pressed=true]) small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
-.near-events .near-link { padding-left:48px; background:#161f22 }
+.near-events .near-link { padding-left:48px; width:100%; border:0; background:#161f22; text-align:start; cursor:pointer }
 /* 목록을 내려도 닫기 단추가 글을 가리지 않게 단추 폭만큼 오른쪽을 비우고, 한국어는 낱말 가운데서 줄을 바꾸지 않는다. */
 body[data-explore] .trail-panel .stop { padding-right:58px }
 :lang(ko) .trail-panel .stop { word-break:keep-all; overflow-wrap:anywhere }

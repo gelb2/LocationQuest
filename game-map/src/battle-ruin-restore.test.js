@@ -6,6 +6,13 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
+import { build as buildModel } from './world-real/detail-range/models.js';
+import { assembleJamsil } from './world-real/jamsil-landmarks.js';
+import { instanceDither } from './world-real/lod.js';
+import { cameraOcclusion } from './world-real/occlusion.js';
+import { spanSender } from './world-real/part-spans.js';
+import { partsMaterial } from './world-real/parts.js';
+import { stagesOf } from './world-real/stage-paint.js';
 
 // 화면·소리·적·길·다리·거리만 대신한다.
 const url = source => 'data:text/javascript,' + encodeURIComponent(source), three = JSON.stringify(import.meta.resolve('three'));
@@ -65,7 +72,7 @@ function battle(t, saved) {
   hooks.recall(saved);
   hooks.opened(build());
   const material = () => new THREE.MeshStandardMaterial(), mats = { facades: Array.from({ length: 16 }, material), roofTile: {}, bridge: material(), foundation: material() };
-  const world = { mats, frame: { size: 512, half: 256, at: () => '' }, ground: () => 0, props: { drop() {} }, inDrawReach: () => true,
+  const world = { mats, frame: { size: 512, half: 256, at: () => '' }, ground: () => 0, props: { drop() {} }, inDrawReach: () => true, shareTwin() {},
     again(which) {
       again.push(which);
       const old = field.tiles.get(which);
@@ -134,4 +141,39 @@ test('떼어 둔 목록으로 같은 건물이 다시 무너지고, 다시 거�
   assert.deepEqual(field.ruinsLeft(), kept, '저장할 목록도 앞의 것과 같다');
   field.restore(true);
   assert.deepEqual([ruined(), left()], [[], 0]);
+});
+
+test('잠실의 자이로드롭은 전투 연결이 재질을 나눠도 원경 단계와 가림을 쓴다', t => {
+  const { tile } = battle(t), group = new THREE.Group();
+  const source = partsMaterial('Seoul civic buildings', undefined, [0, -1000, 0]);
+  const building = new THREE.Mesh(new THREE.BoxGeometry(), source);
+  group.add(building);
+  assembleJamsil(group, { thing: '자이로드롭', point: [0, -1000], floor: 0 }, source);
+  const distant = group.children.at(-1), drawn = [];
+  const gl = { getExtension: () => null, drawElements() {}, drawArrays() {} };
+  const renderer = { getContext: () => gl, info: { update() {} }, getRenderTarget: () => ({ height: 663 }),
+    renderBufferDirect: (_, scene, geometry, material) => drawn.push(material) };
+  const sender = spanSender(renderer), cover = cameraOcclusion(new THREE.MeshStandardMaterial());
+  t.after(() => { sender.close(); cover.dispose(); });
+
+  instanceDither(source);
+  sender.attach(group);
+  cover.prepare([source]);
+  buildModel(distant);
+  hooks.joined(tile(), group);
+
+  assert.equal(building.material, source);
+  assert.notEqual(distant.material, source);
+  assert.equal(distant.material.userData.dusk, source.userData.dusk);
+  const stages = stagesOf(distant.material);
+  assert.equal(stages?.kind, 'landmark');
+  assert.notEqual(stages, stagesOf(source));
+
+  const camera = new THREE.PerspectiveCamera(44, 1, .5, 5000);
+  camera.updateMatrixWorld(true);
+  sender.stand(camera, { touch: true });
+  distant.onBeforeRender(renderer, undefined, camera);
+  renderer.renderBufferDirect(camera, undefined, distant.geometry, distant.material, distant);
+  distant.onAfterRender();
+  assert.deepEqual(drawn, [stages.pick(2, true)]);
 });

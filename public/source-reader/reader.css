@@ -1,0 +1,128 @@
+.lq-source-reader {
+  --reader-width: 100dvw;
+  --reader-height: 100dvh;
+  --reader-left: var(--safe-left, env(safe-area-inset-left, 0px));
+  --reader-right: var(--safe-right, env(safe-area-inset-right, 0px));
+  --reader-top: var(--safe-top, env(safe-area-inset-top, 0px));
+  --reader-bottom: var(--safe-bottom, env(safe-area-inset-bottom, 0px));
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  inline-size: min(52rem, calc(var(--reader-width) - 2rem));
+  block-size: min(46rem, calc(var(--reader-height) - 2rem));
+  max-inline-size: var(--reader-width);
+  max-block-size: var(--reader-height);
+  min-inline-size: 0;
+  overflow: hidden;
+  margin: auto;
+  border: 1px solid #395056;
+  border-radius: 6px;
+  padding: 0;
+  background: #111a1d;
+  color: #eef2ee;
+  font: 16px/1.5 system-ui, sans-serif;
+  color-scheme: dark;
+  text-align: start;
+}
+.lq-source-reader:not([open]), .lq-source-reader [hidden] { display: none }
+.lq-source-reader::backdrop { background: #080e10c9 }
+.lq-source-reader > header,
+.lq-source-reader > footer {
+  min-inline-size: 0;
+  gap: 8px;
+  padding: 10px max(16px, var(--reader-right)) 10px max(16px, var(--reader-left));
+}
+.lq-source-reader > header {
+  display: flex;
+  align-items: center;
+  padding-block-start: max(10px, var(--reader-top));
+  border-bottom: 1px solid #26343a;
+}
+.lq-source-reader .source-dismiss { flex: 0 0 auto; white-space: nowrap }
+.lq-source-reader h2 {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  margin: 0;
+  font-size: clamp(1rem, 3vw, 1.3rem);
+  line-height: 1.25;
+}
+.lq-source-reader > section { min-block-size: 0; overflow: auto; overscroll-behavior: contain }
+.lq-source-reader .source-details {
+  padding: 8px max(18px, var(--reader-right)) 16px max(18px, var(--reader-left));
+  overflow-wrap: anywhere;
+}
+.lq-source-reader .source-details p { margin: .6rem 0 }
+.lq-source-reader .source-preview {
+  block-size: 100%;
+  margin-inline: var(--reader-left) var(--reader-right);
+  background: #fff;
+}
+.lq-source-reader > footer {
+  display: grid;
+  box-sizing: border-box;
+  max-block-size: min(13rem, calc(var(--reader-height) * .45));
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: 0;
+  padding-block-end: max(10px, var(--reader-bottom));
+  border-top: 1px solid #26343a;
+  font-size: inherit;
+}
+.lq-source-reader .source-actions,
+.lq-source-reader .source-nav:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-inline-size: 0;
+  gap: 8px;
+}
+.lq-source-reader > footer:not(:has(.source-actions > :not([hidden]))):has(input[hidden]):has(.source-status:empty) {
+  display: none;
+}
+.lq-source-reader :is(a,button) {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  padding: 4px 12px;
+  border: 1px solid #395056;
+  border-radius: 3px;
+  background: #19272a;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.lq-source-reader :is(a,button):focus-visible { outline: 2px solid #fac84d; outline-offset: 2px }
+.lq-source-reader :is(a,button):hover { border-color: #fac84d }
+.lq-source-reader button:disabled { opacity: .52; cursor: default }
+.lq-source-reader .source-status { margin: 0; overflow-wrap: anywhere }
+.lq-source-reader .source-status:empty { display: none }
+.lq-source-reader input { min-inline-size: 0; max-inline-size: 100%; font: inherit }
+.district-source-action { margin: .35rem 0 0; padding: .35rem .6rem; font: inherit; color: inherit; background: transparent; border: 1px solid #395056; border-radius: 3px; cursor: pointer }
+@media (max-width: 40rem), (max-height: 36rem) {
+  .lq-source-reader { inline-size: var(--reader-width); block-size: var(--reader-height); border-radius: 0 }
+}
+@media (orientation: portrait) and (max-width: 40rem) {
+  .lq-source-reader h2 { -webkit-line-clamp: 4 }
+}
+@media (orientation: portrait) and (pointer: coarse) {
+  /* The map rotates modal dialogs to match its landscape controls. */
+  html:is([data-landscape=cw], [data-landscape=ccw]) .lq-source-reader {
+    --reader-width: 100dvh;
+    --reader-height: 100dvw;
+    inline-size: var(--reader-width);
+    block-size: var(--reader-height);
+    border-radius: 0;
+  }
+  html:is([data-landscape=cw], [data-landscape=ccw]) .lq-source-reader h2 { -webkit-line-clamp: 2 }
+}

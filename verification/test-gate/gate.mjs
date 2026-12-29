@@ -4,9 +4,10 @@
 //   node gate.mjs out <결과.json>         결과가 모든 확인할 것과 금지조건에 답했는지 본다. 판정은 원자료의 값에서 다시 셈한다
 //   node gate.mjs ship <결과.json> <커밋>  배포해도 되는지 본다
 // 사람이 불러서 본다. 배포 스크립트와 저장소 훅에는 잇지 않는다(감독 지시 2026-12-27). 우리 통합본의 결과만 본다.
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { isAbsolute, join, sep } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { dataFolder, git } from './data.mjs';
+import { checkRuins, evidenceFor } from './ruins.mjs';
 import { cameras, compare, elsewhere, flat, floorChecks, hex, instant, judgeCheck, judgePromise, judgeRow, kinds, list, maybe, name, number, one, path, places, quote, rows, rowShape, shape, text, units } from './rules.mjs';
 
 const bad = [], no = (at, why) => { bad.push(`${at}: ${why}`); }, folder = dataFolder();
@@ -53,7 +54,8 @@ function request(who) {
 }
 
 const requests = () => readdirSync(join(folder, 'in')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
-function result(file) {
+
+async function result(file) {
   const r = read(file);
   if (!r) return null;
   if (!shape(no, '결과', r, { format: v => v === 'lq-test-result/1', commit: hex, production: hex, startedAt: instant, endedAt: instant, rows: list(Boolean), blame: list(Boolean, 0) })) return { r, want: new Map() };
@@ -71,29 +73,25 @@ function result(file) {
   if (!want.size) no('결과', '입력이 하나도 없음');
   for (const key of Object.keys(forbidden)) want.set(`forbidden/${key}`, { kind: 'rule', on: 'web', pass: { look: forbidden[key] } }); // 금지조건은 낸 입력과 상관없이 매번 모두 답한다
   for (const [key, each] of Object.entries(floorChecks)) want.set(key, each); // 프레임 절대 방어선도 매번 잰다
-  const home = realpathSync(folder) + sep + join('runs', r.commit.slice(0, 9)) + sep, began = Date.parse(r.startedAt);
-  const evidence = f => {
-    const at = isAbsolute(f) ? f : join(folder, f);
-    if (!existsSync(at) || !statSync(at).size) return { exists: false };
-    const real = realpathSync(at);
-    let json; if (real.endsWith('.json')) try { json = JSON.parse(readFileSync(real, 'utf8')); } catch {}
-    return { exists: true, inside: real.startsWith(home), fresh: statSync(real).mtimeMs >= began, json };
-  };
+  const evidence = evidenceFor(folder, r);
   const seen = new Set();
   for (const row of rows(r.rows)) {
     const at = `결과 ${row?.check}`, check = want.get(row?.check);
     if (!shape(no, at, row, rowShape)) continue;
     if (seen.has(row.check)) no(at, '같은 줄이 둘');
     seen.add(row.check);
-    if (!check) no(at, '입력에 없는 확인'); else judgeRow(no, at, row, check, evidence);
+    if (!check) no(at, '입력에 없는 확인'); else {
+      judgeRow(no, at, row, check, evidence);
+      if (row.check === 'forbidden/no-frame-loss' && row.verdict !== 'not-run') await checkRuins(no, at, row, r, evidence);
+    }
   }
   for (const key of want.keys()) if (!seen.has(key)) no('결과', `답이 빠진 확인 ${key}`);
   for (const [i, b] of rows(r.blame).entries()) shape(no, `blame[${i}]`, b, { check: v => seen.has(v), owner: text, commit: hex });
   return { r, want };
 }
 
-function ship(file, commit) {
-  const judged = result(file);
+async function ship(file, commit) {
+  const judged = await result(file);
   if (!judged) return;
   if (judged.r.commit !== commit) no('배포', '시험한 커밋과 올릴 커밋이 다름');
   for (const row of rows(judged.r.rows)) if (row.verdict === 'fail') no('배포', `실패 ${row.check}`);
@@ -101,8 +99,8 @@ function ship(file, commit) {
 }
 const [mode, what, commit] = process.argv.slice(2);
 if (mode === 'in' && what) request(what);
-else if (mode === 'out' && what) result(what);
-else if (mode === 'ship' && what && hex(commit)) ship(what, commit);
+else if (mode === 'out' && what) await result(what);
+else if (mode === 'ship' && what && hex(commit)) await ship(what, commit);
 else { console.error('사용: gate.mjs in <작업 사본> | out <결과.json> | ship <결과.json> <커밋 40자>'); process.exit(2); }
 for (const b of bad.slice(0, 40)) console.log('거절', b);
 if (bad.length > 40) console.log(`… 모두 ${bad.length}건`);

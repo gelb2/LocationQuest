@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { clearSpot, placeBeside } from './explore/events/beside.js';
-import { ahead, feeText, nearby, spanText } from './explore/events/list.js';
+import { ahead, feeText, nearby, sourceLink, spanText } from './explore/events/list.js';
 import { drawings, markOf, marksAround } from './explore/events/marks.js';
 import { eventBook, koreanDay } from './shared/seoul-events.js';
 import { settleSigns } from './world-real/signs.js';
@@ -22,6 +22,16 @@ test('끝난 행사와 한 달 뒤에 시작하는 행사는 빼고, 끝나는 �
 
 test('한 번에 열두 개까지 싣는다', () => {
   assert.equal(nearby(Array.from({ length: 30 }, (_, i) => event('행사' + i, [37.5, 127])), [0, 0], point).length, 12);
+});
+
+test('행사의 새 언어별 주소와 예전 기본 주소를 읽는다', () => {
+  const legacy = event('전시', [37.5, 127]);
+  const next = { ...legacy, links: { en: 'https://example.test/english', ja: 'https://example.test/japanese' } };
+  assert.equal(sourceLink(next, 'en'), next.links.en);
+  assert.equal(sourceLink(next, 'ja'), next.links.ja);
+  assert.equal(sourceLink(next, 'ko'), legacy.link);
+  assert.equal(sourceLink(legacy, 'ja'), legacy.link);
+  assert.equal(sourceLink({ link: { ko: legacy.link, en: '' } }, 'en'), '');
 });
 
 test('한국 날짜로 오늘을 센다', () => {

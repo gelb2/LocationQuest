@@ -52,6 +52,7 @@ name = "argos"
 version = "0.1.0"
 dependencies = [
  "block2",
+ "cc",
  "objc2",
  "objc2-app-kit",
  "objc2-web-kit",

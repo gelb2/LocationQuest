@@ -7,7 +7,13 @@ const isWords = value => Boolean(value) && typeof value === 'object' && !Array.i
 const isDay = value => isText(value) && /^\d{4}-\d{2}-\d{2}$/u.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().startsWith(value)
 const isAt = value => Array.isArray(value) && value.length === 2 && value.every(Number.isFinite)
 const isLink = value => value === '' || isText(value) && /^https?:\/\/[^\s"<>]+$/iu.test(value)
-const isLinks = value => isWords(value) && Object.values(value).every(isLink)
+function isPlaceLink(value) {
+  if (value === '') return true
+  if (!isLink(value)) return false
+  try { return Boolean(new URL(value).hostname) }
+  catch { return false }
+}
+const isLinks = value => isWords(value) && Object.values(value).every(isPlaceLink)
 /** 빈 글은 적지 않음, 빈 목록은 무료, null은 금액을 모르는 유료다. */
 const isFee = value => value === '' || value === null
   || Array.isArray(value) && (value.length === 0 || value.length === 2 && value.every(won => Number.isInteger(won) && won >= 0) && value[0] <= value[1])
@@ -33,9 +39,14 @@ export function laidOver(group, entry, set = {}) {
     const value = set[field]
     if (value === undefined) continue
     if (!fits(value)) return undefined
-    made[field] = isWords(value) ? written({ ...wordsOf(made[field]), ...value }) : value
+    if (isWords(value)) {
+      const said = { ...wordsOf(made[field]), ...value }
+      // 명소 원문은 언어별 주소와 명시적으로 비운 칸을 그대로 둔다.
+      made[field] = field === 'link' ? said : written(said)
+    } else made[field] = value
     if (made[field] === undefined || made[field] === '') delete made[field]
   }
+  if (group === 'events' && set.link !== undefined) delete made.links
   return whole(group, made) ? made : undefined
 }
 

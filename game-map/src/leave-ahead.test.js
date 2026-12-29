@@ -3,22 +3,36 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from 'three';
 import { returnToExplore } from './battle/on-map/leave.js';
+import { behindMenu } from './battle/on-map/rest.js';
 import { mapFrames } from './world-real/map/frames.js';
 
 const settle = () => new Promise(resolve => setImmediate(resolve));
 
 /** 멈춘 전투. `turns` 에 쌓인 일은 `run()` 할 때 하나씩 돈다. */
-function battle({ broken = 0 } = {}) {
-  const log = [], turns = [], camera = { position: new Vector3(0, 40, 60), aspect: 2 };
+function battle({ broken = 0, holdUploads = false } = {}) {
+  const log = [], turns = [], uploads = [], camera = { position: new Vector3(0, 40, 60), aspect: 2 };
   const session = { now: { point: [0, 0], camera, target: new Vector3(), previewLights() {} } };
   const world = {
     film: { warmTarget: () => ({ dispose: () => log.push('놓음') }), render: () => log.push('그림') }, scene: {},
+    async prepareExploreView(eye, target, whole, step) { await step(() => log.push('조각')); },
     async prepareExploreDetails(eye, step) { await step(() => log.push('소품')); if (broken-- > 0) throw new Error('소품을 만들지 못했습니다.'); return []; },
     async warmExplore(eye, output, step) { await step(() => log.push('셰이더')); },
   };
   const prepare = work => new Promise((done, fail) => turns.push(() => { try { done(work()); } catch (error) { fail(error); } }));
-  const back = returnToExplore({ world, prepare, ground: () => 0, places: { space: { topAt: () => 0 } }, explored: () => true }, session, async () => { log.push('보냄'); });
-  return { back, log, session, async run(count = 1) { for (let i = 0; i < count; i++) { turns.shift()?.(); await settle(); } } };
+  const back = returnToExplore({ world, prepare, ground: () => 0, places: { space: { topAt: () => 0 } }, explored: () => true }, session, async () => {
+    log.push('보냄');
+    if (holdUploads) await new Promise(done => uploads.push(done));
+  });
+  return {
+    back, log, session,
+    async run(count = 1) { for (let i = 0; i < count; i++) { turns.shift()?.(); await settle(); } },
+    async finishUpload() {
+      const done = uploads.shift();
+      assert.ok(done, '그래픽 제출을 기다리고 있어야 한다');
+      done();
+      await settle();
+    },
+  };
 }
 
 test('결산 판이 떠 있는 동안 준비를 마치면 나가기를 누른 뒤에는 기다리지 않는다', async () => {
@@ -105,4 +119,53 @@ test('준비를 마친 뒤 판을 닫고 더 달렸으면 옛 자리의 그림�
   await run(4);
   await looking;
   assert.equal(log.filter(each => each === '그림').length, 1);
+});
+
+test('작전 창에서 돌아온 뒤 취소된 배경 준비가 늦게 끝나도 새 준비를 지우지 않는다', async () => {
+  const { back, log, session, run } = battle();
+  back.left();
+  session.now = undefined;
+  back.rebuilt();
+  const menu = behindMenu({
+    back,
+    veil() {},
+    hover: { now: false, start() { log.push('배경 시작'); return true; } },
+  });
+
+  const old = menu.soar();
+  menu.hush();
+  const current = menu.soar();
+  await run();
+  assert.equal(await old, false);
+  assert.deepEqual([back.readying, back.leaving], [true, true]);
+  assert.deepEqual(log, ['놓음']);
+  await run(4);
+  assert.equal(await current, true);
+  assert.deepEqual(log, ['놓음', '조각', '소품', '셰이더', '그림', '보냄', '놓음', '배경 시작']);
+  assert.deepEqual([back.readying, back.leaving], [false, false]);
+});
+
+test('그래픽 제출을 기다리다가 취소되면 늦게 도착한 그림을 복구한 조각의 첫 그림에 쓰지 않는다', async () => {
+  const { back, log, session, run, finishUpload } = battle({ holdUploads: true });
+  const oldProgress = [], currentProgress = [];
+  back.left();
+  session.now = undefined;
+  back.rebuilt();
+  const old = back.stage(part => oldProgress.push(part)).then(() => undefined, error => error.name);
+  await run(4);
+  assert.deepEqual(oldProgress, [.66]);
+  back.rebuilt();
+  await finishUpload();
+  assert.equal(await old, 'AbortError');
+  assert.deepEqual(oldProgress, [.66]);
+
+  const current = back.stage(part => currentProgress.push(part));
+  assert.deepEqual([back.readying, back.leaving], [true, true]);
+  await run(4);
+  assert.deepEqual(currentProgress, [.66]);
+  assert.deepEqual(log, ['조각', '소품', '셰이더', '그림', '보냄', '놓음', '조각', '소품', '셰이더', '그림', '보냄']);
+  await finishUpload();
+  await current;
+  assert.deepEqual(currentProgress, [.66, 1]);
+  assert.equal(log.at(-1), '놓음');
 });

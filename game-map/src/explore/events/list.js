@@ -17,6 +17,10 @@ export function nearest(entries, middle, point, kept) {
 /** 목록에 싣는 열두 줄. */
 export const nearby = (entries, middle, point) => nearest(entries, middle, point).slice(0, most);
 
+/** 행사는 언어별 주소를 우선 쓰고, 이전 지도 파일의 기본 주소도 읽는다. */
+export const sourceLink = ({ links, link }, tongue) => links?.[tongue]
+  ?? (typeof link === 'string' ? link : link?.[tongue] ?? link?.ko);
+
 const locales = { ko: 'ko-KR', en: 'en-GB', ja: 'ja-JP', de: 'de-DE' };
 /** 고른 언어로 적은 기간. */
 export function spanText({ start, end }, tongue) {
