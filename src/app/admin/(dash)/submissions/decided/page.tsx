@@ -10,10 +10,15 @@ const causes: Record<ReviewCause, string> = { outside: '촬영 지점 밖, 위�
 
 export const metadata = { title: '지난 판정' }
 
-export default async function DecidedPhotosPage({ searchParams }: { searchParams: Promise<{ place?: string | string[] }> }) {
+export default async function DecidedPhotosPage({ searchParams }: { searchParams: Promise<{ place?: string | string[]; from?: string }> }) {
   const actor = await readOperator()
   if (!actor?.operatorVerified || !await hasRole(actor.accountId, 'quest_reviewer')) notFound()
-  const place = String((await searchParams).place ?? '').trim()
+  const asked = await searchParams
+  const place = String(asked.place ?? '').trim().slice(0, 120)
+  const ai = asked.from === 'ai'
+  const detailQuery = new URLSearchParams({ history: '1' })
+  if (place) detailQuery.set('place', place)
+  if (ai) detailQuery.set('from', 'ai')
   const [photos, load] = await Promise.all([decidedPhotos(place), reviewLoad()])
   return <section className="sheet operator-sheet">
     <h1>지난 판정</h1>
@@ -23,13 +28,16 @@ export default async function DecidedPhotosPage({ searchParams }: { searchParams
         <tbody>{load.map(row => <tr key={row.cause}><th scope="row">{causes[row.cause]}</th><td>{row.photos}</td><td>{Math.round(100 * row.approved / row.photos)}%</td>
           <td>{durationLabel(row.wait)}</td><td>{row.seconds === null ? '없음' : durationLabel(row.seconds)}</td></tr>)}</tbody>
       </table></div></details>}
-    <form><label className="filter">장소 이름<input type="search" name="place" defaultValue={place} maxLength={120} /></label></form>
+    <form>
+      {ai && <input type="hidden" name="from" value="ai" />}
+      <label className="filter">장소 이름<input type="search" name="place" defaultValue={place} maxLength={120} /></label>
+    </form>
     {photos.length ? <ul className="photo-board">{photos.map(photo => <li key={photo.id}>
       {photo.fileId ? <img src={'/api/evidence/' + photo.fileId + '/preview?size=small'} alt={photo.place + ' 접수 사진'} loading="lazy" />
         : <span className="pending-photo">사진 없음</span>}
       <p><strong>{photo.place}</strong><br />{[decisions[photo.decision] + (photo.automatic ? ' · 자동' : ''), formatQuestTime(photo.reviewedAt.toISOString()), photo.reason].join(' · ')}</p>
-      <Link href={'/admin/submissions/' + photo.id}>자세히 보기</Link>
+      <Link href={'/admin/submissions/' + photo.id + '?' + detailQuery}>자세히 보기</Link>
     </li>)}</ul> : <p>{place ? '이 장소의 판정이 없습니다.' : '저장한 판정이 없습니다.'}</p>}
-    <p className="back"><Link href="/admin/submissions">사진 심사 목록</Link></p>
+    <p className="back"><Link href={'/admin/submissions' + (ai ? '?from=ai' : '')}>사진 심사 목록</Link></p>
   </section>
 }

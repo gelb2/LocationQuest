@@ -14,16 +14,24 @@ const exifLabels = {
   not_applicable: '원본 EXIF 검사 대상 아님',
 }
 
-export default async function ReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
+export default async function ReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string; history?: string; place?: string | string[] }> }) {
   const actor = await readOperator()
   if (!actor?.operatorVerified) notFound()
   const id = await params.then(row => row.id).then(requireUuid).catch(() => notFound())
   const item = await reviewState(actor.accountId, id)
   if (!item) notFound()
-  const ai = (await searchParams).from === 'ai'
+  const asked = await searchParams
+  const ai = asked.from === 'ai', fromHistory = asked.history === '1'
+  const queueQuery = ai ? '?from=ai' : ''
+  const place = String(asked.place ?? '').trim().slice(0, 120)
+  const historyQuery = new URLSearchParams(queueQuery)
+  if (place) historyQuery.set('place', place)
+  const historySearch = historyQuery.toString()
+  const returnTo = fromHistory
+    ? '/admin/submissions/decided' + (historySearch ? '?' + historySearch : '')
+    : '/admin/submissions' + queueQuery
   const next = (await reviewQueue(actor.accountId, ai)).find(row => row.id !== id)
-  const returnTo = '/admin/submissions' + (ai ? '?from=ai' : '')
-  const nextPhoto = next && ('/admin/submissions/' + next.id + (ai ? '?from=ai' : ''))
+  const nextPhoto = next && ('/admin/submissions/' + next.id + queueQuery)
   return <section className="sheet operator-sheet review">
     {item.inspection === 'ready' && <img className="review-image" src={'/api/evidence/' + item.fileId + '/preview'} alt="접수 사진" />}
     <div>
@@ -44,7 +52,7 @@ export default async function ReviewPage({ params, searchParams }: { params: Pro
     {item.state !== 'in_review' && <><p className="state approved">판정이 저장됐습니다.</p>
       {nextPhoto ? <ButtonLink href={nextPhoto}>다음 사진 심사</ButtonLink> : <p>심사할 사진이 더 없습니다.</p>}</>}
     {item.history.length > 0 && <DecisionHistory id={id} item={item} owner={actor.accountId} />}
-    <p className="back"><Link href={returnTo}>사진 심사 목록</Link></p>
+    <p className="back"><Link href={returnTo}>{fromHistory ? '지난 판정 목록' : '사진 심사 목록'}</Link></p>
     </div>
   </section>
 }

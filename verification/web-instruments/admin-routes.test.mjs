@@ -200,6 +200,53 @@ test('사진 카드와 다음 사진, 목록 복귀가 AI 필터를 유지한다
   assert.deepEqual(queried, [true, false])
 })
 
+test('지난 판정에서 사진을 보고 돌아와도 장소 검색과 대기 목록의 AI 필터가 남는다', async () => {
+  const signedIn = { '@/shared/server/auth': auth(['quest_reviewer']) }
+  const queue = load('app/admin/(dash)/submissions/page.tsx', {
+    ...signedIn,
+    '@/entities/quest/server/photo-board': { pendingPhotos: async () => [] },
+    '@/features/review-evidence': {},
+    '@/shared/ui/quest-time': {},
+  }).default
+  const historyLink = links(await queue(parameters({}, { from: 'ai' }))).find(href => href.startsWith('/admin/submissions/decided'))
+  const search = new URL(historyLink, origin).searchParams
+  assert.equal(search.get('from'), 'ai')
+  const place = '광화문 & 서울'
+  search.set('place', place)
+  const photo = { id: currentPhoto, place, decision: 'approved', reviewedAt: new Date('2026-12-29T00:00:00Z') }
+  const history = load('app/admin/(dash)/submissions/decided/page.tsx', {
+    ...signedIn,
+    '@/entities/quest/server/photo-board': { decidedPhotos: async value => { assert.equal(value, place); return [photo] }, reviewLoad: async () => [] },
+    '@/features/review-evidence': { decisions: { approved: '승인' } },
+    '@/shared/ui/quest-time': { formatQuestTime: value => value },
+  }).default
+  const list = await history(parameters({}, Object.fromEntries(search)))
+  const finder = elements(list, 'input')
+  assert.equal(finder.find(input => input.name === 'place').defaultValue, place)
+  assert.equal(finder.find(input => input.name === 'from').value, 'ai')
+
+  const detailLink = links(list).find(href => href.startsWith('/admin/submissions/' + currentPhoto))
+  const detailQuery = Object.fromEntries(new URL(detailLink, origin).searchParams)
+  const detail = load('app/admin/(dash)/submissions/[id]/page.tsx', {
+    ...signedIn,
+    '@/shared/http/response': response,
+    '@/features/manage-operations': {},
+    '@/shared/ui/ButtonLink': {},
+    '@/features/review-evidence': {},
+    '@/features/review-evidence/web.server': {
+      reviewState: async () => ({ state: 'approved', via: 'game', distance: null, history: [] }),
+      reviewQueue: async (_reviewer, ai) => { assert.equal(ai, true); return [] },
+    },
+  }).default
+  const details = await detail(parameters({ id: currentPhoto }, detailQuery))
+  const back = elements(details, 'Link').find(link => link.children === '지난 판정 목록')
+  const returned = new URL(back.href, origin)
+  assert.equal(returned.pathname, '/admin/submissions/decided')
+  assert.deepEqual(Object.fromEntries(returned.searchParams), { from: 'ai', place })
+  const restored = await history(parameters({}, Object.fromEntries(returned.searchParams)))
+  assert.ok(links(restored).includes('/admin/submissions?from=ai'))
+})
+
 test('문구 번호로 이동하면 삭제된 티커와 말풍선도 목록에서 찾는다', async () => {
   const contract = await import(sourceFile('shared/argos-copy/contract.mjs'))
   const talk = await import(sourceFile('shared/argos-copy/talk.mjs'))

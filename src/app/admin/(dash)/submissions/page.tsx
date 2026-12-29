@@ -23,6 +23,6 @@ export default async function ReviewQueuePage({ searchParams }: { searchParams: 
       fileId: photo.inspection === 'ready' ? photo.fileId : null, inspection: photo.inspection,
       note: [photoOrigin(photo.via, photo.app), photo.withoutLocation && withoutLocationLabel, photo.hold && holds[photo.hold], checks[photo.inspection], photo.distance === null ? '촬영 위치 없음' : `촬영 지점에서 ${Math.round(photo.distance)}m`,
         formatQuestTime(photo.acceptedAt.toISOString())].filter(Boolean).join(' · ') }))} /> : <p>{ai ? 'AI 앱으로 내거나 위치 없이 수락한 미션의 심사할 사진이 없습니다.' : '심사할 사진이 없습니다.'}</p>}
-    <p className="back"><Link href="/admin/submissions/decided">지난 판정</Link></p>
+    <p className="back"><Link href={'/admin/submissions/decided' + (ai ? '?from=ai' : '')}>지난 판정</Link></p>
   </section>
 }
