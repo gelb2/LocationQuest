@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Group, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
+import { coveredByBuildings, drawBuildingCover } from './shared/building-cover.js';
 import { makeObjectReflections } from './world-real/object-reflections.js';
 import { keepOnGpuOnly } from './webgl-resources.js';
 
@@ -82,6 +83,43 @@ test('빛이 0인 점과 화면 밖의 점은 보내지 않고, 화면과 거울
   assert.equal(geometry.drawRange.count, 3, '보이는 점이 없던 뒤에도 셰이더를 준비하는 그림은 그린다');
   assert.deepEqual(sent(home), some);
   assert.equal(index.version, before);
+});
+
+test('건물에 다 가린 반짝임 묶음은 빼고, 거울과 예열 및 가림 해제 때는 보낸다', t => {
+  const camera = eyeAt(new Vector3(), new Vector3(0, 0, -1)), mirror = camera.clone(), wall = Float64Array.of(0, -12, -20, 12, -20, -10, 10);
+  mirror.position.y = -2; mirror.updateMatrixWorld();
+  const renderer = { getCurrentViewport: target => target.set(0, 0, wide, tall) };
+  const all = [-1, 1].map(x => ({ point: [x, 0, 0], normal: [0, 0, 1], phase: 0, kind: 'metal' }));
+  const { mesh } = makeObjectReflections(undefined, 1, undefined, all);
+  mesh.position.z = -45; mesh.updateMatrixWorld(true);
+  const sent = eye => { mesh.onBeforeRender(renderer, null, eye); return mesh.geometry.drawRange.count; };
+  t.after(() => drawBuildingCover(camera, wall, 0));
+  assert.equal(sent(camera), 2);
+  drawBuildingCover(camera, wall, wall.length);
+  assert.equal(coveredByBuildings(camera, -1, 0, -45, 1, 0, -45), true);
+  assert.equal(sent(camera), -1);
+  assert.equal(sent(mirror), 2);
+  camera.userData.flightPreparation = true;
+  assert.equal(sent(camera), 2);
+  delete camera.userData.flightPreparation;
+  assert.equal(sent(camera), -1);
+  drawBuildingCover(camera, wall, 0);
+  assert.equal(sent(camera), 2);
+});
+
+test('점의 중심은 가려도 화면 가장자리가 건물 밖에 걸치면 묶음을 보낸다', t => {
+  const camera = eyeAt(new Vector3(), new Vector3(0, 0, -1)), wall = Float64Array.of(0, -12, -20, 12, -20, -10, 10);
+  const renderer = { getCurrentViewport: target => target.set(0, 0, 80, 40) };
+  const point = [25.5, 0, -45], radius = (1.7 + 3.1 * (1 - smooth(12, 82, Math.hypot(...point)))) * 2;
+  const toEdge = (12 / 20 - point[0] / 45) * camera.projectionMatrix.elements[0] * 40;
+  assert.ok(toEdge > 0 && toEdge < radius);
+  const { mesh } = makeObjectReflections(undefined, 4, undefined, [{ point, normal: [0, 0, 1], phase: 0, kind: 'metal' }]);
+  mesh.updateMatrixWorld(true);
+  t.after(() => drawBuildingCover(camera, wall, 0));
+  drawBuildingCover(camera, wall, wall.length);
+  assert.equal(coveredByBuildings(camera, ...point, ...point), true);
+  mesh.onBeforeRender(renderer, null, camera);
+  assert.equal(mesh.geometry.drawRange.count, 1);
 });
 
 test('올리지 못한 번호는 다음에 함께 올린다', () => {
