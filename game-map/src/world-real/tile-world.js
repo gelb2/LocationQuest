@@ -103,7 +103,7 @@ import { dropRelief, reliefLamps, reliefFromArrays, reliefOf, reliefSun, useReli
 import { sharedMirror } from './water.js';
 import { waterMirror } from './water-mirror.js';
 import { ownership } from './geometry.js';
-import { lowestWaterSteps, hanRiver, hanWaterY } from '../mapped/water-level.js';
+import { lowestWaterSteps, hanWaterY } from '../mapped/water-level.js';
 import { hospitalPlan } from './street-buildings/chamjoeun-hospital.js';
 import { gaTowerPlan } from './street-buildings/ga-tower.js';
 import { namsanTowerPlan, namsanTowerSubject, towerSite } from './street-buildings/namsan-tower.js';
@@ -117,7 +117,7 @@ import { tileRecordSteps } from './tile-records.js';
 import { tileSight } from './tile-sight.js';
 import { explorePreparation, exploreTiles, townTileRequests } from './tile-view.js';
 import { tileSignSteps } from './tile-signs.js';
-import { tileWaterSteps } from './tile-water.js';
+import { tileWaterHeight, tileWaterSteps } from './tile-water.js';
 import { tileWoodSteps } from './tile-woods.js';
 
 // Slots for tiles kept at once. Their plan textures are made when the map opens and every tile is drawn into them,
@@ -1155,14 +1155,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     get posts() { return tilePosts(tiles); },
     get walls() { return tileWalls(tiles); },
     wet: (x, z) => { const tile = tileAt(x, z); return tile ? tile.wet(x - tile.offset[0], z - tile.offset[1]) : undefined; },
-    waterAt(x, z) {
-      const tile = tileAt(x, z);
-      if (!tile) return -Infinity;
-      const localX = x - tile.offset[0], localZ = z - tile.offset[1], water = tile.wet(localX, localZ);
-      if (!water) return -Infinity;
-      if (water.sourceId === hanRiver) return tile.water(localX);
-      return tile.waterAt?.(localX, localZ) ?? water.level ?? tile.riverLevel(localX, localZ);
-    },
+    waterAt: (x, z) => tileWaterHeight(tileAt(x, z), x, z),
     topAt(x, z) {
       const tile = tileAt(x, z), building = tile?.buildingAt(x - tile.offset[0], z - tile.offset[1]);
       const roof = tile?.pavilion;
