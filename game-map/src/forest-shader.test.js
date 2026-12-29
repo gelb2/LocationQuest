@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { keepOnGpuOnly } from './webgl-resources.js';
-import { makeTrees } from './world-real/vegetation.js';
+import { felledPicture, makeTrees } from './world-real/vegetation.js';
 
 test('distant tree and shadow programs emit valid decimal literals at the near transition', () => {
   const group = new THREE.Group();
@@ -16,6 +16,46 @@ test('distant tree and shadow programs emit valid decimal literals at the near t
     material.dispose();
   }
   trees.geometry.dispose();
+});
+
+test('먼 나무의 네 그림을 같은 횟수로 읽고 방위와 높이의 중간에서 반반 섞는다', () => {
+  const group = new THREE.Group();
+  makeTrees(group, null, [], { models: [], target: null });
+  const [trees] = group.children, fallen = felledPicture(null);
+  const read = material => {
+    const shader = { uniforms: {}, vertexShader: '#include <project_vertex>', fragmentShader: '#include <map_fragment>' };
+    material.onBeforeCompile(shader);
+    material.dispose();
+    return shader;
+  };
+  const { vertexShader: vertex, fragmentShader: pixel } = read(trees.material);
+  for (const material of [trees.customDepthMaterial, fallen]) assert.doesNotMatch(read(material).vertexShader, /betweenViews/);
+  trees.geometry.dispose();
+  assert.match(vertex, /if \(!treeMirror\) \{\s+vec2 betweenViews = fract\(treeUv\.zw\);/);
+  assert.doesNotMatch(pixel, /betweenViews/);
+  assert.match(pixel, /high < 2;/);
+  assert.equal(pixel.match(/texture2D\(treePictures,/g).length, 2);
+  assert.match(pixel, /nextColumn = mod\(column \+ 1\., 8\.\)/);
+  const [, amount] = vertex.match(/treeUv\.zw \+= (\.\d+) \* betweenViews \* \(1\. - betweenViews\) \* \(2\. \* betweenViews - 1\.\);/);
+  const [, rowMax, sideMax] = vertex.match(/min\(treeUv\.zw, vec2\(([\d.]+), ([\d.]+)\)\)/);
+  // 꼭짓점에서 넘기는 비율을 대조한다. 선형 보간보다 가파른 곳은 중간이고 최대 기울기는 1.32다.
+  const weight = t => t + Number(amount) * t * (1 - t) * (2 * t - 1);
+  const close = (a, b) => assert.ok(Math.abs(a - b) < 1e-6);
+  [0, .19, .5, .81, 1].forEach((expected, i) => close(weight(i / 4), expected));
+  for (let i = 1; i <= 1024; i++) {
+    const t = i / 1024, change = weight(t) - weight(t - 1 / 1024);
+    assert.ok(change > 0 && change <= 1.32 / 1024);
+    close(weight(t) + weight(1 - t), 1);
+  }
+  // 방위 7→0과 높이 0→1→2에서 같은 칸의 몫이 이어지고 마지막 행 다음의 수종은 읽지 않는다.
+  const at = (x, max) => Math.fround(Math.min(Number(max), Math.floor(x) + weight(x % 1)));
+  for (let side = 1; side <= 8; side++) {
+    const left = at(side - 1e-6, sideMax), right = at(side % 8 + 1e-6, sideMax);
+    assert.equal((Math.floor(left) + 1) % 8, Math.floor(right));
+    assert.ok(Math.abs(left % 1 - (1 - right % 1)) < .00002);
+  }
+  close(at(1 - 1e-6, rowMax), at(1 + 1e-6, rowMax));
+  assert.ok(at(1.999, rowMax) < 2 && at(1.999, rowMax) >= 1.9989);
 });
 
 test('모형이 다 나타난 나무의 그림은 화면에서만 접고 그림자는 그대로 드리운다', () => {
