@@ -1,5 +1,5 @@
 """지도 코스 조절(070, 073)과 방문 통계의 API와 화면: 최고관리자만 읽고 쓰며, 틀린 값과 다른 출처를 거부하고, 저장한 값이 게임이 읽는 주소까지
-가는지 본다. 일회용 DB와 로컬 저장소, 서버를 띄워 확인하고 운영 DB에는 접속하지 않는다. `python3 verification/check_map_courses.py`"""
+가는지 본다. 두 코스의 최대 목록과 저장·요청 크기도 확인한다. 일회용 DB와 로컬 저장소, 서버를 띄워 확인하고 운영 DB에는 접속하지 않는다. `python3 verification/check_map_courses.py`"""
 import copy
 import json
 import os
@@ -11,6 +11,125 @@ import check_argos_copy as host
 ROOT = Path(__file__).resolve().parent.parent
 ARGOS, TOURS, SIGHTS = "/api/admin/argos-course", "/api/admin/tours", "/api/admin/sights"
 MARKUP = "<img src=x onerror=alert(1)>"
+
+
+def largest_argos(base):
+    places = []
+    for index in range(10):
+        places.append({
+            "id": f"own_stop{index:04d}", "name": "새 장소" * 4 + f"{index:04d}",
+            "words": {"en": "Test site " * 3 + f"{index:010d}", "ja": "試験地点" * 10, "de": "Testort " * 4 + f"{index:08d}"},
+            "tier": "CORE", "coords": {"lat": 37.55, "lng": round(126.97 + index * 0.001, 3)},
+            "radiusM": 300, "scanSec": 4, "roadM": 40,
+        })
+    ids = [place["id"] for place in places]
+    courses, legs = [], {}
+    start, *rest = base["plans"]["long"]
+    for index in range(10):
+        identifier = f"own_line{index:04d}"
+        stops = [start, *ids[index:], *ids[:index], *rest]
+        courses.append({"id": identifier, "name": "시험 코스" * 3 + f"{index:05d}",
+                        "words": {"en": "Test route " * 3 + f"{index:007d}", "ja": "試験行程" * 10, "de": "Testweg " * 4 + f"{index:08d}"},
+                        "shown": True, "stops": stops})
+        # 합성 구간은 각 장소 쌍의 직선 거리보다 길고 구간 거리 상한보다 짧다.
+        legs[identifier] = [20_000] * (len(stops) - 1)
+    return {**base, "places": places, "courses": courses, "autoPlan": courses[-1]["id"], "legs": legs}
+
+
+def tours_at_size(defaults, size):
+    tours = []
+    for index in range(60):
+        stops = []
+        longitude = round(126.96 + index * 0.0005, 4)
+        for number in range(12):
+            at = [round(37.55 + number * 0.0006, 4), longitude]
+            stop = {"name": f"시험 정류장 {number + 1}", "at": at,
+                    "words": {"en": f"Stop {number + 1}", "ja": f"試験地点 {number + 1}", "de": f"Halt {number + 1}"}}
+            if stops:
+                # 같은 경도의 두 지점은 약 67m 떨어져 있다. 양끝 좌표를 길에 담는다.
+                stop.update(path=[stops[-1]["at"], at], metres=67)
+            stops.append(stop)
+        tours.append({"id": f"own-walk{index:04d}", "title": f"시험 산책 {index + 1}", "intro": "서울의 시험 코스",
+                      "words": {"en": {"title": "Test walk", "intro": "A short walk in Seoul"},
+                                "ja": {"title": "試験散歩", "intro": "ソウルの試験コース"},
+                                "de": {"title": "Testspaziergang", "intro": "Ein kurzer Weg in Seoul"}},
+                      "shown": True, "from": "", "until": "", "by": "종로구", "stops": stops})
+    content = {"tours": tours, "removed": [tour["id"] for tour in defaults["tours"]]}
+    # JSONB의 UTF-8 크기에 맞춰 기존 외국어 칸을 채운다. 공백이나 모르는 칸으로 저장 크기를 늘리지 않는다.
+    remaining = size - len(json.dumps(content, ensure_ascii=False).encode())
+    assert remaining >= 0, (size, remaining)
+    for tour in tours:
+        for stop in tour["stops"]:
+            for language, word in stop["words"].items():
+                count = min(80 - len(word), remaining)
+                stop["words"][language] += "x" * count
+                remaining -= count
+                if not remaining:
+                    assert len(json.dumps(content, ensure_ascii=False).encode()) == size
+                    return content
+    raise AssertionError((size, remaining))
+
+
+def body_at_size(body, size):
+    written = json.dumps(body, ensure_ascii=False, separators=(",", ":"))
+    remaining = size - len(written.encode())
+    assert remaining >= 0, (size, remaining)
+    return written + " " * remaining
+
+
+def check_course_limits(get, post, query, web_query, account, argos, tours):
+    full_argos = largest_argos(argos)
+    extra_place = {**full_argos["places"][0], "id": "own_stop0010", "name": "열한째 장소"}
+    first, *rest = argos["plans"]["short"]
+    extra_course = {"id": "own_line0010", "name": "열한째 코스", "shown": True, "stops": [first, extra_place["id"], *rest]}
+    too_many = {**full_argos, "places": [*full_argos["places"], extra_place], "courses": [*full_argos["courses"], extra_course],
+                "legs": {**full_argos["legs"], extra_course["id"]: [20_000] * (len(extra_course["stops"]) - 1)}}
+    for name, path, public, key, content, rejected, fields, request_limit in (
+        ("argos", ARGOS, "/api/map/argos-course", "course", full_argos, too_many, {"places", "courses"}, 32 * 1024),
+        ("tours", TOURS, "/api/map/tours", "list", tours_at_size(tours, 200_000), tours_at_size(tours, 200_001), {"tours"}, 256 * 1024),
+    ):
+        base = get(path)[1]["revision"]
+        revision = base + 1
+        assert post(path, body_at_size({"baseRevision": base, key: content}, request_limit)) == (201, {"revision": revision}), name
+        size = len(json.dumps(content, ensure_ascii=False).encode())
+        assert (0 < size <= 24_000 if name == "argos" else size == 200_000), (name, size)
+        assert query(f"SELECT octet_length(content::text) FROM map_course_versions WHERE course = '{name}' AND revision = {revision}") == str(size)
+        saved = get(path if name == "argos" else path + f"?revision={revision}")[1]
+        expected_editor = {**content, "hidden": []} if name == "argos" else content
+        assert saved["revision"] == revision and saved[key] == expected_editor, (name, revision)
+
+        revisions = f"SELECT count(*), max(revision) FROM map_course_versions WHERE course = '{name}'"
+        expected_rows = query(revisions)
+        expected_public = {"v": 1, "revision": revision, "content": content}
+
+        def unchanged():
+            assert query(revisions) == expected_rows, name
+            status, shown = get(public, signed=False)
+            assert status == 200 and shown == expected_public, (name, status, revision)
+
+        unchanged()
+        rejected_body = json.dumps({"baseRevision": revision, key: rejected}, ensure_ascii=False)
+        assert len(rejected_body.encode()) <= request_limit
+        status, error = post(path, rejected_body)
+        assert status == 400 and error["code"] == "INVALID_COURSE" and {each["field"] for each in error["errors"]} == fields, (name, status, error)
+        if name == "tours":
+            assert "저장할 크기를 넘었다" in error["errors"][0]["message"], error
+        unchanged()
+
+        oversized = body_at_size({"baseRevision": revision, key: content}, request_limit + 1)
+        assert post(path, oversized) == (413, {"code": "BODY_TOO_LARGE"}), name
+        unchanged()
+
+        if name == "argos":
+            # 게임모드에서 허용하는 최대 목록은 판본 상한보다 작다. 바이트 경계는 저장 함수에서 대조한 뒤 되돌린다.
+            overhead = len(json.dumps({"x": ""}).encode())
+            for boundary, outcome in ((24_000, "saved"), (24_001, "invalid")):
+                done = web_query(f"""BEGIN;
+                    SELECT outcome FROM save_map_course('{account}', 'argos', {revision}, jsonb_build_object('x', repeat('x', {boundary - overhead})));
+                    ROLLBACK;""")
+                assert done.returncode == 0 and done.stdout.strip() == outcome, (boundary, done.stdout, done.stderr)
+                unchanged()
+        print(f"{name}: 정상 최대 목록 {size:,}바이트 저장·공개 201, 초과 목록 400, 요청 상한 {request_limit:,}바이트를 1바이트 넘으면 413, 거절 뒤 판본·공개 내용 같음.")
 
 
 def checks(request, query, web_query, origin, account, db_log):
@@ -155,6 +274,7 @@ def checks(request, query, web_query, origin, account, db_log):
         done = web_query(f"SELECT outcome FROM save_map_course('{account}', '{name}', {base}, jsonb_build_object('x', repeat('x', {size})))")
         assert done.stdout.strip() == outcome, (name, size, done.stdout, done.stderr)
     print("DB: 웹 역할의 직접 쓰기 거절, 최고관리자가 아닌 계정과 모르는 이름의 저장 거절, 종류마다 다른 크기 상한.")
+    check_course_limits(get, post, query, web_query, account, argos, tours)
 
 
 if __name__ == "__main__":
