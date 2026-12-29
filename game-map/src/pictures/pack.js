@@ -45,16 +45,30 @@ export function packLine(open = start) {
     for (const job of left) job.settle();
   }
   /** 담은 단계들을 준다. 담지 못하면 undefined 다. */
-  return (message, urgent = false) => broken ? Promise.resolve() : new Promise(settle => {
+  const send = (message, urgent = false) => broken ? Promise.resolve() : new Promise(settle => {
     const job = { message: { ...message, id: ++asked }, settle, urgent };
     const at = urgent ? waiting.findIndex(each => !each.urgent) : -1;
     if (at < 0) waiting.push(job); else waiting.splice(at, 0, job);
     next();
   });
+  send.close = () => {
+    clearTimeout(rest);
+    const left = [...crew.map(({ job }) => job).filter(Boolean), ...waiting.splice(0)];
+    for (const { worker } of crew.splice(0)) worker.terminate();
+    for (const job of left) job.settle();
+  };
+  return send;
 }
 
-let line, colours = false, letters = false, blocks = false;
+let line, generation = 0, colours = false, letters = false, blocks = false;
 const send = (...job) => (line ??= packLine())(...job);
+
+/** 압축 작업 스레드를 모두 닫는다. 지도를 닫거나 페이지를 떠날 때 부른다. */
+export function closePackWorkers() {
+  generation++;
+  line?.close();
+  line = undefined;
+}
 
 /** 지도를 열 때 한 번, 이 기기가 읽는 압축 형식을 적어 둔다. */
 export function readFormats(renderer) {
@@ -105,15 +119,20 @@ const pause = () => new Promise(resolve => setTimeout(resolve, 0));
 
 /** 재질이 함께 쓰는 그림들을 압축한다. 띠를 읽을 때마다 쉬어 화면을 붙들지 않고, 압축은 작업 스레드 수만큼만 겹친다. */
 export async function packPictures(textures, options) {
-  const unique = [...new Set(textures)], results = [];
+  const started = generation, unique = [...new Set(textures)], results = [];
   let cursor = 0;
   async function lane() {
-    while (cursor < unique.length) {
+    while (started === generation && cursor < unique.length) {
       const texture = unique[cursor++];
       let last;
       for (const step of packSteps(texture, { urgent: false, ...options })) {
         if (step) last = step;
         else await pause();
+        // 앞 문서에서 읽던 띠가 화면을 닫은 뒤 새 작업자를 깨우지 않게 한다.
+        if (started !== generation) {
+          delete texture.userData.packing;
+          return;
+        }
       }
       if (last) results.push(await last);
     }

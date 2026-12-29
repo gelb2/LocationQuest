@@ -171,5 +171,12 @@ export function openingShow({ pictures, files }) {
     },
     /** 투입하지 못했다. 덮은 것을 바로 걷는다. */
     drop,
+    /** 문서를 떠날 때 대기 화면과 음원 URL을 모두 거둔다. */
+    dispose() {
+      drop();
+      standby?.dispose();
+      standby = undefined;
+      audio.dispose?.();
+    },
   };
 }

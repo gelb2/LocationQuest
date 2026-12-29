@@ -52,5 +52,5 @@ export function smallMap(field, frame, contacts, final) {
     ctx.save(); ctx.translate(miniSize / 2, miniSize / 2); ctx.rotate(Math.PI - tankRoot.rotation.y);
     ctx.fillStyle = '#f9f3e6'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(8, 8); ctx.lineTo(-8, 8); ctx.fill(); ctx.restore();
   }
-  return { button, draw, dispose() { pictures.dispose(); button.remove(); } };
+  return { button, draw, dispose() { pictures.dispose(); canvas.width = canvas.height = 0; button.remove(); } };
 }

@@ -53,5 +53,9 @@ export function mapView(canvas, nav, p) {
       }
       ctx.drawImage(backdrop, 0, 0, width, height);
     },
+    dispose() {
+      backdrop.width = backdrop.height = 0;
+      canvas.width = canvas.height = 0;
+    },
   };
 }

@@ -121,6 +121,15 @@ test('작업 스레드가 실패하면 기다리던 그림이 모두 풀려 원�
   assert.equal(await send(job('라')), undefined);
 });
 
+test('packLine.close는 남은 압축 작업자와 대기 작업을 모두 닫는다', async () => {
+  const { made, open } = lanes(), send = packLine(open);
+  const waiting = [send(job('가')), send(job('나')), send(job('다'))];
+  assert.equal(made.length, 2);
+  send.close();
+  assert.deepEqual(made.map(({ closed }) => Boolean(closed)), [true, true]);
+  assert.deepEqual(await Promise.all(waiting), [undefined, undefined, undefined]);
+});
+
 const levels = size => [{ data: new Uint8Array(size * size), width: size, height: size }];
 test('압축한 그림은 같은 텍스처에 담기고, 올린 뒤 블록을 버린다. 다시 여는 화면이 쓰는 그림은 남긴다', () => {
   const canvas = { width: 8, height: 8, getContext() {} }, texture = new CanvasTexture(canvas);

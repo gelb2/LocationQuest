@@ -1,5 +1,5 @@
 // 정본: [렌더 객체와 장면의 책임](../../../design/GRAPHICS-RENDERING-CANON.md#렌더-객체와-장면의-책임) · [거리별로 그리는 것](../../../design/RENDERING-STRATEGY-CANON.md#거리별로-그리는-것) · [공용 지도와 두 모드](../../../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드)
-import { readFormats } from '../pictures/pack.js';
+import { closePackWorkers, readFormats } from '../pictures/pack.js';
 import { graphicsChip, touch } from './picture-size.js';
 import * as THREE from 'three';
 import { mappedCamera } from './camera.js';
@@ -100,7 +100,8 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
   try {
     useFirstVertex(renderer.getContext());
     if (touch) shortPasses(renderer);
-    shareFrame(renderer);
+    lifetime.defer(shareFrame(renderer).dispose);
+    lifetime.defer(closePackWorkers);
     readBeforeCompile(renderer);
     readFormats(renderer);
     const seat = tiles && mode?.({ renderer, tiles, lifetime, signal, stage, reduced });
@@ -227,6 +228,12 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       height: (x, z) => world.travelAt(x, z),
       refresh: gate.mark,
       light: setLight, flow: light.move,
+      resourceCounts: () => ({
+        tiles: world.openTiles?.().length ?? 0,
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+        programs: renderer.info.programs?.length ?? 0,
+      }),
       destroy: lifetime.close,
     };
   } catch (error) {

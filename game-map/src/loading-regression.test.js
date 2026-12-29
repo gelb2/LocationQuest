@@ -200,8 +200,10 @@ test('오프닝 sound는 readyState>0이면 재로딩하지 않고, 방송 음�
   let loads = 0, readyState = 0;
   const previous = { Audio: globalThis.Audio, URL: globalThis.URL, __testAudioCtx: globalThis.__testAudioCtx };
   t.after(() => Object.assign(globalThis, previous));
-  globalThis.URL = { createObjectURL: () => 'blob:test' };
+  const revoked = [];
+  globalThis.URL = { createObjectURL: () => 'blob:test', revokeObjectURL: src => revoked.push(src) };
   globalThis.Audio = class {
+    removeAttribute(name) { assert.equal(name, 'src'); }
     get readyState() { return readyState; }
     load() { loads++; readyState = 4; }
     play() { return Promise.resolve(); }
@@ -245,6 +247,13 @@ test('오프닝 sound는 readyState>0이면 재로딩하지 않고, 방송 음�
   assert.equal(decodedCount, 4, '같은 AudioContext 재투입에서 음성을 다시 해독하지 않는다');
   assert.equal(loads, 1);
   sound.end();
+  assert.deepEqual(revoked, [], '같은 문서에서는 소리를 다시 쓴다');
+  sound.dispose();
+  sound.dispose();
+  sound.wake();
+  sound.begin();
+  assert.deepEqual(revoked, ['blob:test'], '문서를 떠날 때 한 번만 반환한다');
+  assert.equal(loads, 2, '해제 후 다시 열지 않는다');
 });
 
 test('오프닝 show는 첫 투입 종료 뒤 wake()에서 standby를 다시 채워 재투입 클릭 시 DOM 생성을 피한다', async t => {
@@ -500,6 +509,12 @@ test('packPictures는 터치 기기에서 2MB 띠마다 비동기로 양보하�
     assert.equal(workerJobs, 4);
     assert.ok(workerMaxInflight <= 2, '동시 압축 작업은 lanes(2)를 넘기지 않는다');
     assert.ok(textures.every(tex => tex.isCompressedTexture === true));
+    const pending = [makeTex(), makeTex(), makeTex()];
+    const closing = pack.packPictures(pending);
+    pack.closePackWorkers();
+    await closing;
+    assert.equal(workerJobs, 4, '띠를 읽다 닫으면 남은 작업에서 작업자를 다시 열지 않는다');
+    assert.ok(pending.every(tex => !tex.userData.packing));
   } finally { hooks.deregister(); }
 });
 

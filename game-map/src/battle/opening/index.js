@@ -1,7 +1,7 @@
 // 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 /** 작전 화면에서 출격하기를 누른 뒤의 로딩 화면. 파일은 첫 로딩에서 모두 받아 두고, 받지 못했으면 앞의 로딩 막으로 투입한다. */
 export function battleOpening() {
-  let show, getting, images, decoding;
+  let show, getting, images, decoding, disposed = false;
   async function receive(signal) {
     const [{ music, pictures, voices }, { openingShow }] = await Promise.all([import('./assets.js'), import('./show.js')]);
     const get = async (url, kind) => {
@@ -19,6 +19,7 @@ export function battleOpening() {
     const names = Object.keys(voices);
     const [song, spoken, loaded] = await Promise.all([get(music, 'blob'), Promise.all(names.map(name => get(voices[name], 'arrayBuffer'))), seen]);
     signal?.throwIfAborted();
+    if (disposed) return;
     images = loaded;
     show = openingShow({ pictures: loaded, files: { music: song, voices: Object.fromEntries(names.map((name, i) => [name, spoken[i]])) } });
   }
@@ -27,13 +28,17 @@ export function battleOpening() {
     if (decoding || !images?.length) return;
     decoding = (async () => {
       for (const image of images) {
+        if (disposed) return;
         if (typeof image.decode === 'function') await image.decode().catch(() => {});
       }
     })();
   }
   return {
     /** 첫 로딩에서 부른다. 실패하면 다음에 다시 받는다. */
-    receive: signal => getting ??= receive(signal).catch(error => { getting = undefined; if (!signal?.aborted) console.error(error); }),
+    receive(signal) {
+      if (disposed) return;
+      return getting ??= receive(signal).catch(error => { getting = undefined; if (!signal?.aborted) console.error(error); });
+    },
     /** 오프닝 파일과 화면이 준비돼 출격 단추를 누른 그 자리에서 덮을 수 있는지. */
     get ready() { return Boolean(show); },
     /** 작전 화면을 여는 손짓에서 부른다. */
@@ -48,5 +53,11 @@ export function battleOpening() {
     quit() { show?.quit(); },
     /** 투입하지 못했다. 덮고 있지 않으면 아무 일도 하지 않는다. */
     drop() { show?.drop(); },
+    /** 문서를 떠날 때 오프닝 화면과 Blob URL을 거둔다. */
+    dispose() {
+      disposed = true;
+      show?.dispose();
+      show = getting = images = decoding = undefined;
+    },
   };
 }

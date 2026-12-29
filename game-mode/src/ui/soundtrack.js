@@ -8,7 +8,17 @@ const names = tracks.filter(({ audio }) => audio).map(({ audio }) => audio);
 /** 받는 중인 곡과, 저장소가 막힌 기기에서 이 화면 동안 쥐고 있는 곡. */
 const asking = new Map(), held = new Map();
 let store;
+const localApp = () => {
+  const place = globalThis.location;
+  return place?.protocol === 'tauri:' || place?.hostname === 'tauri.localhost';
+};
 const opened = () => store ??= Promise.resolve().then(() => globalThis.caches?.open(NAME)).catch(() => undefined);
+
+function holdSong(name, song) {
+  // 로컬 앱 묶음에서는 트랙을 모두 RAM 에 쌓지 않고 현재 재생 곡 하나만 둔다.
+  if (localApp()) held.clear();
+  held.set(name, song);
+}
 
 async function take(name) {
   const url = FOLDER + name, box = await opened();
@@ -20,8 +30,8 @@ async function take(name) {
   try {
     await box.put(url, new Response(song, { headers: { 'Content-Type': 'audio/mp4' } }));
     // Safari 의 비공개 창은 페이지를 옮긴 뒤 넣었다고 답하고 남기지 않는다.
-    if (!await box.match(url)) held.set(name, song);
-  } catch { held.set(name, song); }
+    if (!await box.match(url)) holdSong(name, song);
+  } catch { holdSong(name, song); }
   return song;
 }
 
@@ -37,8 +47,21 @@ export async function dropSong(name) {
   await (await opened())?.delete(FOLDER + name).catch(() => {});
 }
 
+/** 페이지를 떠날 때 메모리에 둔 곡 Blob 참조를 비운다. */
+export function clearSoundtrack() {
+  held.clear();
+}
+
+/** 메모리에 쥐고 있는 곡 수와 바이트. */
+export function soundtrackStats() {
+  let bytes = 0;
+  for (const song of held.values()) bytes += song?.size ?? 0;
+  return { held: held.size, bytes };
+}
+
 /** 이 기기에 없는 곡을 모두 받아 둔다. 바뀐 판의 옛 파일은 지운다. 받지 못한 곡은 틀 때 다시 받는다. */
 export async function soundtrack() {
+  if (localApp()) return;
   const box = await opened();
   // 받은 파일은 저장소에만 두고 메모리에 쥐지 않는다.
   await Promise.allSettled(names.map(async name => { if (!held.has(name) && !await box?.match(FOLDER + name)) await songOf(name); }));

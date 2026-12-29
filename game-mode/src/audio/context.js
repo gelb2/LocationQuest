@@ -98,3 +98,13 @@ export function musicAudioContext() {
   music = new Context({ latencyHint: 'playback' });
   return music;
 }
+
+/** 문서를 떠날 때 오디오 장치를 닫아 다음 화면에 남기지 않는다. */
+export function closeAudioContexts() {
+  const oldDevice = device, oldMusic = music;
+  device = music = undefined;
+  clock = waiting = -1;
+  kicked = suspect = false;
+  quietly(oldDevice?.close?.());
+  quietly(oldMusic?.close?.());
+}
