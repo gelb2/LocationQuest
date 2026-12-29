@@ -1,5 +1,5 @@
 # 정본: [자치구 소식 받기](../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
-# 07:00에 공개 주소의 상태와 지도가 받는 파일을 보고, 오늘 수집이 돌지 않았거나 끝나지 않았거나 실패했거나 지도의 행사나 명소가 비었으면 실패로 끝난다. 받는 맥이 꺼져 있어도 GitHub가 저장소 주인에게 메일을 보낸다.
+# 07:00 KST(22:00 UTC)에 공개 주소의 상태와 지도가 받는 파일을 보고, 오늘 수집·게시가 돌지 않았거나 끝나지 않았거나 실패했거나 지도의 행사나 명소가 비었으면 실패로 끝난다.
 name: 자치구 소식 감시
 on:
   schedule:
@@ -12,6 +12,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: 오늘 수집과 화면의 상태 보기
+        id: check
         run: |
           curl -fsS --retry 3 --max-time 30 "https://locationquest.rainmaker8492.workers.dev/seoul-events/health.json?at=$(date +%s)" > health.json
           today=$(TZ=Asia/Seoul date +%F) bad=0
@@ -25,6 +26,24 @@ jobs:
           curl -fsS --retry 3 --max-time 30 "https://locationquest.rainmaker8492.workers.dev/seoul-events/map.json?at=$(date +%s)" > map.json
           for name in events places; do
             test "$(jq -r "(.$name // []) | length" map.json)" -gt 0 && continue
-            echo "::error::지도가 받는 파일에 $name 목록이 없거나 비었다. 예약이 쓰는 코드가 옛 것인지 schedule.sh status로 본다"; bad=1
+            echo "::error::지도가 받는 파일에 $name 목록이 없거나 비었다. 서버 수집·게시 워크플로 실행 기록을 확인한다"; bad=1
           done
           exit $bad
+
+      - name: 선택적 운영 웹훅 알림
+        if: ${{ failure() }}
+        uses: actions/checkout@v4
+
+      - name: 실패 웹훅 전송(설정 시)
+        if: ${{ failure() }}
+        env:
+          LQ_OPS_ALERT_WEBHOOK_URL: ${{ secrets.LQ_OPS_ALERT_WEBHOOK_URL }}
+          LQ_OPS_ALERT_WEBHOOK_KIND: ${{ vars.LQ_OPS_ALERT_WEBHOOK_KIND || 'generic' }}
+          LQ_OPS_ALERT_WEBHOOK_TOKEN: ${{ secrets.LQ_OPS_ALERT_WEBHOOK_TOKEN }}
+        run: |
+          if [ -z "$LQ_OPS_ALERT_WEBHOOK_URL" ]; then exit 0; fi
+          node --no-warnings src/features/manage-sources/districts/alert.mjs \
+            "LocationQuest 자치구 소식 공개 감시 실패" \
+            "07:00 KST 공개 상태 감시가 실패했습니다. 실행: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
+            "error" \
+            "gha-watch-${GITHUB_RUN_ID}"

@@ -1,6 +1,7 @@
 #!/bin/zsh
 # 정본: [자치구 소식 받기](../../../../SOURCE-PIPELINE-CANON.md#자치구-소식-받기)
-# 이 맥에서 자치구 소식을 받고 올리는 예약 여섯. 작업 사본이 바뀌거나 지워져도 돌도록 코드를 보관 폴더에 복사해 쓴다.
+# [DEPRECATED] 운영 정기 실행은 GitHub Actions 서버 워크플로(.github/workflows/seoul-districts-*.yml)로 이전했다.
+# 맥 launchd 예약(install/status)은 폐기 예정이며, 로컬 디버깅용 `schedule.sh run <일>`만 유지한다.
 # 사용: schedule.sh install | remove | run <일> [선택 …] | status
 set -euo pipefail
 here=${0:A:h}; base=com.locationquest.districts; home=${LQ_DISTRICTS_HOME:-$HOME/Library/Application Support/LocationQuest/districts}
@@ -30,9 +31,9 @@ drop() { for label in $base $base.${^${(k)at}}; do launchctl bootout $me/$label 
 case ${1:-} in
   install)
     book; drop; copy; mkdir -p $agents
-    node=$(whence -p node); claude=$(whence -p claude)
+    node=$(whence -p node)
     # zsh의 path 는 PATH 자체라 다른 이름을 쓴다.
-    search=${node:h}:${claude:h}:/usr/bin:/bin:/usr/sbin:/sbin
+    search=${node:h}:/usr/bin:/bin:/usr/sbin:/sbin
     for name in ${(k)at}; do
       plist=$agents/$base.$name.plist; plutil -create xml1 $plist
       plutil -insert Label -string $base.$name $plist

@@ -181,7 +181,46 @@ export function openStore(file, { now = Date.now, random = Math.random } = {}) {
       : run(`INSERT INTO jobs (name, day, status, started_at) VALUES (?, ?, 'running', ?)`, name, day, iso(now())).lastInsertRowid),
     end: (id, status, message = '') => { run('UPDATE jobs SET status = ?, message = ?, completed_at = ? WHERE id = ?', status, message, iso(now()), id); },
     last: name => get('SELECT * FROM jobs WHERE name = ? ORDER BY id DESC LIMIT 1', name) };
-  return { db, file, now, get, all, run, atomic, alive, runOf, openRun, enqueue, beat, lease, finish, savePage, saveRows, saveDetail, saveGone, halt, itemsOf, unseen, baseline, countSeen, pending, settle, closeRun, note, job,
+  /** 번역 API 호출 원장. 덧붙이기만 한다. */
+  const aiCalls = {
+    record: entry => run(
+      `INSERT INTO ai_calls (day, provider, model, edition, input_hash, batch_size, status, http_status, finish_reason, input_tokens, output_tokens, estimated_cost_usd, latency_ms, error, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      entry.day,
+      entry.provider,
+      entry.model,
+      entry.edition ?? 1,
+      entry.inputHash ?? entry.input_hash,
+      entry.batchSize ?? entry.batch_size ?? 0,
+      entry.status,
+      entry.httpStatus ?? entry.http_status ?? null,
+      entry.finishReason ?? entry.finish_reason ?? null,
+      entry.inputTokens ?? entry.input_tokens ?? null,
+      entry.outputTokens ?? entry.output_tokens ?? null,
+      entry.estimatedCostUsd ?? entry.estimated_cost_usd ?? null,
+      Math.max(0, Math.round(entry.latencyMs ?? entry.latency_ms ?? 0)),
+      entry.error ?? null,
+      entry.createdAt ?? entry.created_at ?? iso(now()),
+    ).lastInsertRowid,
+    dailyUsage: day => {
+      const row = get(
+        `SELECT COUNT(*) AS calls,
+                COALESCE(SUM(input_tokens), 0) AS inputTokens,
+                COALESCE(SUM(output_tokens), 0) AS outputTokens,
+                COALESCE(SUM(estimated_cost_usd), 0) AS costUsd
+         FROM ai_calls WHERE day = ?`,
+        day,
+      );
+      return {
+        calls: row?.calls ?? 0,
+        inputTokens: row?.inputTokens ?? 0,
+        outputTokens: row?.outputTokens ?? 0,
+        totalTokens: (row?.inputTokens ?? 0) + (row?.outputTokens ?? 0),
+        costUsd: row?.costUsd ?? 0,
+      };
+    },
+  };
+  return { db, file, now, get, all, run, atomic, alive, runOf, openRun, enqueue, beat, lease, finish, savePage, saveRows, saveDetail, saveGone, halt, itemsOf, unseen, baseline, countSeen, pending, settle, closeRun, note, job, aiCalls,
     lastRun: trigger => trigger ? get('SELECT * FROM runs WHERE trigger = ? ORDER BY id DESC LIMIT 1', trigger) : get(`SELECT * FROM runs WHERE trigger <> 'import' ORDER BY id DESC LIMIT 1`),
     bodyOf: pageId => { const found = get('SELECT gzip FROM bodies WHERE hash = (SELECT body_hash FROM pages WHERE id = ?)', pageId); return found && gunzipSync(found.gzip).toString('utf8'); },
     close: () => db.close() };
