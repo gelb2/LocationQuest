@@ -76,15 +76,21 @@ export function stop(name, { id, target } = trial) {
   rmSync(file);
   for (const { processIdentifier } of mine) control('device', 'process', 'terminate', '--quiet', '--device', device(name), '--pid', String(processIdentifier));
 }
+// 실제 기기에서 폴더를 교체하면 같은 시험판의 다른 판·기록을 잃을 수 있다. 덮어쓸 파일만 합친다.
+export function copyCode(id, source) {
+  return ['device', 'copy', 'to', '--quiet', '--device', id, '--domain-type', 'appDataContainer', '--domain-identifier', trial.id,
+    '--source', source, '--destination', 'Documents/web', '--remove-existing-content', 'false'];
+}
 /** 스크립트만 새로 넣는다. 앱을 다시 깔지 않는다. */
 function code(name, build, folder) {
+  if (typeof build !== 'string' || !/^[A-Za-z0-9_-][A-Za-z0-9_.-]*$/.test(build)) throw new Error('판 이름을 확인하세요.');
   const from = join(own, 'code'), to = join(from, 'web', build, 'game-map'), map = join(resolve(folder), 'game-map'), udid = simulator(name);
   rmSync(from, { recursive: true, force: true }); mkdirSync(join(to, 'assets'), { recursive: true });
   const put = each => writeFileSync(join(to, each), named(each, readFileSync(join(map, each))));
   for (const each of readdirSync(map)) if (/\.(?:html|js|json|css)$/.test(each)) put(each);
   for (const each of readdirSync(join(map, 'assets'))) if (/\.(?:js|css)$/.test(each)) put(join('assets', each));
   if (udid) cpSync(join(from, 'web'), join(sim('get_app_container', udid, trial.id, 'data').trim(), 'Documents/web'), { recursive: true });
-  else control('device', 'copy', 'to', '--quiet', '--device', device(name), '--domain-type', 'appDataContainer', '--domain-identifier', trial.id, '--source', join(from, 'web'), '--destination', 'Documents/web', '--remove-existing-content', 'true');
+  else control(...copyCode(device(name), join(from, 'web')));
   rmSync(from, { recursive: true });
   console.log('코드를 넣음', build);
 }
