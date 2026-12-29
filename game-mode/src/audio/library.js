@@ -134,7 +134,12 @@ export class SoundLibrary {
         await this._done.get(url);
       }
     };
-    await Promise.all(Array.from({ length: width }, worker));
+    this._decoding = (this._decoding ?? 0) + 1;
+    try {
+      await Promise.all(Array.from({ length: width }, worker));
+    } finally {
+      if (--this._decoding === 0) this._offline?.clear();
+    }
   }
 
   /** 파일을 푼다. `rate`가 있으면 그 주파수의 오프라인 컨텍스트가 풀면서 다시 표본화한다. 못 만드는 브라우저는 장치의 주파수로 푼다. */

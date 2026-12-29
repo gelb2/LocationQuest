@@ -38,18 +38,39 @@ export async function splitPack(body, { file, progress }) {
   } finally { reader.cancel().catch(() => {}); }
 }
 
+/** 앱 묶음 안에 파일이 이미 있는 로컬 주소인지. 저장소가 막힌 iOS tauri:// 에서 묶음을 RAM Blob 으로 쌓지 않기 위해 가른다. */
+export const isLocalApp = (place = globalThis.location) =>
+  place?.protocol === 'tauri:' || place?.hostname === 'tauri.localhost';
+
 /** 저장소에 없는 조각 파일은 조각의 묶음에서 꺼낸다(tile-bundles.js). */
 const served = tileBundles({ fetcher: mapFetch, split: splitPack });
 
 /** 첫 화면 비행과 출발지 13곳의 조각 파일을 압축된 채 브라우저 저장소에 두고, 지도가 부르면 거기서 꺼낸다. 다시 온 방문은 받지 않는다.
- * 저장소를 쓸 수 없거나 자리가 모자라면 이 페이지가 쓰는 동안만 브라우저의 Blob으로 둔다. */
-export function mapShelf({ store = globalThis.caches, fetcher = served, wait = ms => new Promise(resolve => setTimeout(resolve, ms)) } = {}) {
+ * 저장소를 쓸 수 없거나 자리가 모자라면 이 페이지가 쓰는 동안만 `blobLimit` 안에서 브라우저의 Blob으로 둔다. */
+export function mapShelf({ store = globalThis.caches, fetcher = served, wait = ms => new Promise(resolve => setTimeout(resolve, ms)), blobLimit = 8e6, local = isLocalApp() } = {}) {
   const held = new Map(), coming = new Map(), asked = new Map(), count = { done: 0, total: 0 };
   const watchers = new Set(), works = new Map();
-  let shelf, surveyed, whole, more = [];
+  let shelf, surveyed, whole, more = [], blobBytes = 0, blobCount = 0;
   const opened = (async () => {
     try { shelf = await store?.open(shelfName); } catch { /* 저장소를 막은 브라우저 */ }
   })();
+  function dropHeld(path) {
+    const entry = held.get(path);
+    if (!entry) return;
+    held.delete(path);
+    if (entry.blob) { blobBytes -= entry.size; blobCount--; }
+  }
+  function keepBlob(path, bytes) {
+    dropHeld(path);
+    if (bytes.length > blobLimit) return;
+    held.set(path, { size: bytes.length, blob: new Blob([bytes]) });
+    blobBytes += bytes.length;
+    blobCount++;
+    for (const [old, entry] of held) {
+      if (blobBytes <= blobLimit) break;
+      if (old !== path && entry.blob) dropHeld(old);
+    }
+  }
   /** 다 받았을 때만 두 수가 같다. */
   function tell(only) {
     const total = Math.ceil(count.total / megabyte), now = { done: count.done >= count.total ? total : Math.floor(count.done / megabyte), total };
@@ -60,8 +81,9 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
     try {
       if (!shelf) throw new Error('저장소 없음');
       await shelf.put(path, new Response(bytes));
+      dropHeld(path);
       held.set(path, { size: bytes.length });
-    } catch { held.set(path, { size: bytes.length, blob: new Blob([bytes]) }); }
+    } catch { keepBlob(path, bytes); }
     asked.get(path)?.();
     asked.delete(path);
   }
@@ -111,10 +133,12 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
 
   /** 둔 파일을 꺼낸다. 없어졌거나 크기가 다르면 버린다. */
   async function take(path) {
-    const { size, blob } = held.get(path), found = blob ?? await shelf?.match(path).catch(() => undefined);
+    const entry = held.get(path);
+    if (!entry) return;
+    const { size, blob } = entry, found = blob ?? await shelf?.match(path).catch(() => undefined);
     const bytes = await found?.arrayBuffer().catch(() => undefined);
     if (bytes?.byteLength === size) return new Response(bytes);
-    held.delete(path);
+    dropHeld(path);
     await shelf?.delete(path).catch(() => {});
   }
 
@@ -145,11 +169,18 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
         for (const id of pack.tiles) coming.set(id, work.promise);
         return work;
       });
-      const all = [...packs.map(pack => works.get(pack.file).promise), fetcher.list?.(base)];
+      const listed = fetcher.list?.(base), all = [...packs.map(pack => works.get(pack.file).promise), listed];
       if (fresh.length) tell();
       whole = await (surveyed ??= opened.then(() => survey(base, known)).catch(() => new Set()));
-      const waiting = fresh.filter(({ pack }) => !whole.has(pack.file));
       function settle({ pack }) { for (const id of pack.tiles) coming.delete(id); }
+      // 앱 묶음 안의 로컬 파일은 저장소(CacheStorage)를 쓰지 않고 필요한 조각만 tile-bundles 의 8MB 한도 안에서 바로 꺼낸다.
+      if (local && await listed) {
+        for (const work of fresh) { count.done += work.pack.bytes; work.resolve(); settle(work); }
+        if (fresh.length) tell();
+        await Promise.all(all);
+        return;
+      }
+      const waiting = fresh.filter(({ pack }) => !whole.has(pack.file));
       for (const work of fresh) if (whole.has(work.pack.file)) { count.done += work.pack.bytes; work.resolve(); settle(work); }
       if (fresh.length) tell();
       async function next() {
@@ -166,6 +197,7 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
     /** 지도의 묶음 목록에 없는 조각을 앞의 묶음을 다 받은 뒤에 더 받아 둔다. 다음 방문이 지우지 않게 이름을 저장소에 적고, 이제 쓰지 않는 묶음의 이름은 뺀다.
      * 조각마다의 묶음 이름이 없는 개발 서버에서는 받지 않는다. */
     async more(base, ids, signal) {
+      if (local) return;
       const names = await fetcher.list?.(base);
       if (!names || !surveyed) return;
       await Promise.allSettled([...works.values()].map(({ promise }) => promise));
@@ -206,10 +238,22 @@ export function mapShelf({ store = globalThis.caches, fetcher = served, wait = m
     async forget(id) {
       fetcher.forget?.(id);
       for (const path of [...held.keys()]) if (path.includes(`/${id}/`) || path.includes(`/${id}-`)) {
-        held.delete(path);
+        dropHeld(path);
         await shelf?.delete(path).catch(() => {});
       }
     },
+    /** 페이지를 떠날 때 메모리에 둔 Blob 과 묶음 캐시를 비운다. */
+    clear() {
+      held.clear();
+      coming.clear();
+      for (const open of asked.values()) open();
+      asked.clear();
+      works.clear();
+      blobBytes = blobCount = 0;
+      fetcher.clear?.();
+    },
+    /** 메모리에 남은 Blob 수와 총 바이트, 하위 묶음 한도의 상태. */
+    stats: () => ({ held: held.size, blobs: blobCount, blobBytes, blobLimit, persistent: Boolean(shelf), local, bundles: fetcher.stats?.() }),
   };
 }
 

@@ -165,6 +165,7 @@ export async function makePixelScene(stage, data, select, { city, region, index,
       observer.disconnect();
       tiles.stop();
       preview?.stop();
+      canvas.width = canvas.height = 0;
       canvas.remove();
       names.remove();
     },

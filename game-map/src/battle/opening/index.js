@@ -36,5 +36,7 @@ export function battleOpening() {
     quit() { show?.quit(); },
     /** 투입하지 못했다. 덮고 있지 않으면 아무 일도 하지 않는다. */
     drop() { show?.drop(); },
+    /** 문서를 떠날 때 오프닝 화면과 Blob URL을 거둔다. */
+    dispose() { show?.dispose?.(); show = getting = undefined; },
   };
 }

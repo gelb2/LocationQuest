@@ -279,7 +279,22 @@ export function mapOpening({ host, files, places, onBoot, page }) {
       now = before; staged = undefined;
       return now.mode;
     },
-    /** 페이지를 떠난다. */
-    leave() { generation++; now.controller?.abort(); parked?.controller?.abort(); staged?.controller?.abort(); },
+    /** 페이지를 떠난다. 같은 웹 프로세스에서 다음 화면이 열려도 앞 지도의 GPU·작업자·캔버스가 남지 않게 모두 정리한다. */
+    leave() {
+      generation++;
+      now.controller?.abort();
+      dispose(now.renderer);
+      now.renderer = now.mode = null;
+      if (parked) {
+        parked.controller?.abort();
+        dispose(parked.renderer, parked.mount);
+        parked = null;
+      }
+      if (staged) {
+        staged.controller?.abort();
+        dispose(staged.renderer, staged.mount);
+        staged = undefined;
+      }
+    },
   };
 }

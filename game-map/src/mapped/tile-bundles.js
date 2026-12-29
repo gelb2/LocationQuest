@@ -100,5 +100,16 @@ export function tileBundles({ fetcher, split, limit = 8e6 }) {
   };
   /** 묶음의 이름 목록을 미리 받아 둔다. 로딩이 부르면 막이 걷힌 뒤 처음 만나는 조각도 목록을 기다리지 않는다. */
   bundled.list = listOf;
+  /** 들고 있는 묶음과 부품 모형을 비운다. 페이지를 떠날 때 메모리를 놓는다. */
+  bundled.clear = () => {
+    for (const [, bundle] of bundles) bundle.controller.abort();
+    bundles.clear();
+    models.clear();
+    lists.clear();
+    stale.clear();
+    held = 0;
+  };
+  /** 들고 있는 묶음과 부품 모형의 수와 바이트. */
+  bundled.stats = () => ({ bundles: bundles.size, models: models.size, bytes: held, limit });
   return bundled;
 }

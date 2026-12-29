@@ -8,11 +8,11 @@ const quiet = error => { console.warn('오프닝 소리', error?.name ?? error);
 
 /** `files` 는 받아 둔 음원이다: 음악은 Blob, 방송은 이름마다 ArrayBuffer. 음악은 긴 곡이라 오디오 요소로, 짧은 방송은 풀어서 튼다. */
 export function openingSound(files) {
-  const element = new Audio(), level = { music: 0, voice: 0 };
+  const element = new Audio(), level = { music: 0, voice: 0 }, src = URL.createObjectURL(files.music);
   element.preload = 'auto';
-  element.src = URL.createObjectURL(files.music);
+  element.src = src;
   // 방송마다 { source, at(튼 때), from(파일의 어디서부터) }. 화면을 숨기면 튼 데까지 적어 두고 거기서 잇는다.
-  let gain, device, outlet, buffers = {}, playing, on = false;
+  let gain, device, outlet, buffers = {}, playing, on = false, released = false;
 
   function connect() {
     if (gain) return;
@@ -29,6 +29,14 @@ export function openingSound(files) {
     playing = { buffer, source, from, at: device.currentTime };
   }
   function hush() { try { playing?.source.stop(); } catch { /* 이미 끝난 방송이다. */ } }
+  function end() {
+    on = false;
+    element.pause();
+    hush();
+    outlet?.disconnect();
+    buffers = {};
+    playing = outlet = undefined;
+  }
   return {
     /** 누른 김에 요소와 장치를 깨운다. iOS는 누른 때 깨우지 않은 소리를 막는다. */
     wake() {
@@ -84,13 +92,15 @@ export function openingSound(files) {
       element.play().catch(quiet);
       if (playing) start(playing.buffer, playing.from);
     },
-    end() {
-      on = false;
-      element.pause();
-      hush();
-      outlet?.disconnect();
-      buffers = {};
-      playing = outlet = undefined;
+    end,
+    dispose() {
+      end();
+      if (released) return;
+      released = true;
+      element.removeAttribute?.('src');
+      element.src = '';
+      try { element.load?.(); } catch { /* 이미 내려간 요소다. */ }
+      URL.revokeObjectURL(src);
     },
   };
 }

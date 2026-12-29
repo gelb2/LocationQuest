@@ -89,5 +89,21 @@ export function openCheat(game) {
   // 치트 앱은 켜자마자 극단시험을 시작한다. 로딩 막이 걷힌 뒤 첫 걸음을 기다린다.
   if (globalThis.lqStress) void gate.until(() => gate.clockNow > 1, 60).then(() => runStress(globalThis.lqStress));
   if (globalThis.lqParts) void gate.until(() => gate.clockNow > 1, 60).then(() => runParts(globalThis.lqParts));
-  lifetime.defer(() => { gate.abort(); panel.close(); if (window.__lqCheat === page) delete window.__lqCheat; });
+  function logResources(phase) {
+    try {
+      const state = gate.state(), memory = game.renderer?.info?.memory, resources = window.__lqResources?.();
+      console.log('[자원] ' + JSON.stringify({
+        phase, clock: state.clock, wave: state.wave, alive: state.alive, buildings: state.buildings,
+        geometries: memory?.geometries ?? resources?.map?.geometries ?? null,
+        textures: memory?.textures ?? resources?.map?.textures ?? null,
+        programs: game.renderer?.info?.programs?.length ?? resources?.map?.programs ?? null,
+        tiles: resources?.map?.tiles ?? null,
+        shelf: resources?.shelf ?? null,
+        soundtrack: resources?.soundtrack ?? null,
+      }));
+    } catch { /* 관측 실패가 전투나 정리를 막지 않는다. */ }
+  }
+  logResources('enter');
+  const resourceTimer = setInterval(() => logResources('tick'), 30000);
+  lifetime.defer(() => { clearInterval(resourceTimer); logResources('leave'); gate.abort(); panel.close(); if (window.__lqCheat === page) delete window.__lqCheat; });
 }

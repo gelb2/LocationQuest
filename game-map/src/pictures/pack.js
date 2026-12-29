@@ -45,16 +45,29 @@ export function packLine(open = start) {
     for (const job of left) job.settle();
   }
   /** 담은 단계들을 준다. 담지 못하면 undefined 다. */
-  return (message, urgent = false) => broken ? Promise.resolve() : new Promise(settle => {
+  const send = (message, urgent = false) => broken ? Promise.resolve() : new Promise(settle => {
     const job = { message: { ...message, id: ++asked }, settle, urgent };
     const at = urgent ? waiting.findIndex(each => !each.urgent) : -1;
     if (at < 0) waiting.push(job); else waiting.splice(at, 0, job);
     next();
   });
+  send.close = () => {
+    clearTimeout(rest);
+    const left = [...crew.map(({ job }) => job).filter(Boolean), ...waiting.splice(0)];
+    for (const { worker } of crew.splice(0)) worker.terminate();
+    for (const job of left) job.settle();
+  };
+  return send;
 }
 
 let line, colours = false, letters = false, blocks = false;
 const send = (...job) => (line ??= packLine())(...job);
+
+/** 압축 작업 스레드를 모두 닫는다. 지도를 닫거나 페이지를 떠날 때 부른다. */
+export function closePackWorkers() {
+  line?.close();
+  line = undefined;
+}
 
 /** 지도를 열 때 한 번, 이 기기가 읽는 압축 형식을 적어 둔다. */
 export function readFormats(renderer) {
