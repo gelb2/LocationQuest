@@ -86,7 +86,7 @@ async function play(world) {
       if (i % 6) continue;
       const hash = createHash('sha256').update(JSON.stringify([...values()], (_, value) => typeof value === 'number' && !Number.isFinite(value) ? String(value) : value)).digest('hex').slice(0, 12);
       const of = counts => Object.entries(counts).map(([key, count]) => key + count).join(' ');
-      out.push(`${name} ${i} | ${hash} 난수 ${draws} 전차 ${tankRoot.position.x.toFixed(2)} ${tankRoot.position.y.toFixed(2)} ${tankRoot.position.z.toFixed(2)} 포탑 ${turretYaw.rotation.y.toFixed(3)} 적 ${enemies.filter(e => e.alive).length} 탄 ${projectiles.length} 입자 ${vfxParticles.length} 소리 ${of(sounds)} 부름 ${of(called)}`);
+      out.push(`${name} ${i} | ${hash} 난수 ${draws} 전차 ${tankRoot.position.x.toFixed(2)} ${tankRoot.position.y.toFixed(2)} ${tankRoot.position.z.toFixed(2)} 포탑 ${turretYaw.rotation.y.toFixed(3)} 적 ${enemies.filter(e => e.alive).length} 탄 ${projectiles.length} 입자 ${vfxParticles.length} 소리 ${of(sounds)} 부름 ${of(called)}`.trimEnd());
     }
     Math.random = native; delete globalThis.heard;
   }

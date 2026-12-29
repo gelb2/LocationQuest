@@ -130,7 +130,7 @@ export async function scenes() {
       for (const [call] of calls) seen[call] = (seen[call] ?? 0) + 1;
       hash.update(JSON.stringify(calls));
       const { trees, falling } = field.streetPoolCounts();
-      out.push(`${mode} ${name} | ${hash.digest('hex').slice(0, 12)} 난수 ${draws} 보임 ${own.filter(mesh => mesh.visible).length} 나무 ${trees.active} 넘어짐 ${falling.active} 부름 ${Object.entries(seen).map(([k, n]) => k + n).join(' ')}`);
+      out.push(`${mode} ${name} | ${hash.digest('hex').slice(0, 12)} 난수 ${draws} 보임 ${own.filter(mesh => mesh.visible).length} 나무 ${trees.active} 넘어짐 ${falling.active} 부름 ${Object.entries(seen).map(([k, n]) => k + n).join(' ')}`.trimEnd());
     };
     let step = 0;
     function run(name, n, each = () => {}) {

@@ -1249,6 +1249,7 @@
 # 조각 use <makeBuildingUse#1>
 # 조각 walls [[[0, 0], [9, 9]]]
 # 조각 water 1
+# 조각 waterAt undefined
 # 조각 waterBoxes [{area: 4, box: 상자(4161 -13 4162)(4163 11 4164)}]
 # 조각 waterLight <밤 빛>
 # 조각 waterTick 0
@@ -2512,6 +2513,7 @@
 # 조각 use <makeBuildingUse#1>
 # 조각 walls [[[0, 0], [9, 9]]]
 # 조각 water 1
+# 조각 waterAt undefined
 # 조각 waterBoxes [{area: 4, box: 상자(4161 -13 4162)(4163 11 4164)}]
 # 조각 waterLight <밤 빛>
 # 조각 waterTick 0
@@ -5627,6 +5629,7 @@
 # 조각 use <makeBuildingUse#1>
 # 조각 walls [[[0, 0], [9, 9]]]
 # 조각 water 1
+# 조각 waterAt undefined
 # 조각 waterBoxes [{area: 4, box: 상자(4161 -13 4162)(4163 11 4164)}]
 # 조각 waterLight <밤 빛>
 # 조각 waterTick 0
@@ -6448,6 +6451,7 @@
 # 조각 use <makeBuildingUse#1>
 # 조각 walls [[[0, 0], [9, 9]]]
 # 조각 water 1
+# 조각 waterAt undefined
 # 조각 waterBoxes [{area: 4, box: 상자(4161 -13 4162)(4163 11 4164)}]
 # 조각 waterLight <밤 빛>
 # 조각 waterTick 0
