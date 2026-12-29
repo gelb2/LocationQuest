@@ -30,7 +30,7 @@ export async function prepareAds({ renderer, scene, base, world, places = true, 
   const sheets = await adSheets(renderer, base, { signal, slice });
   const id = idPass(renderer), log = exposureLog();
   let sky = null, ground = null;
-  const dispose = () => { sky?.dispose(); ground?.dispose(); id.dispose(); sheets.dispose(); };
+  const dispose = () => { sky?.dispose(); ground?.dispose(); id.dispose(); sheets.userData.argos?.dispose(); sheets.dispose(); };
   const settle = async (names, make) => {
     try { return await make(); } catch (error) {
       drop(scene, names);

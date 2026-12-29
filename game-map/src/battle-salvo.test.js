@@ -5,6 +5,7 @@ import { Texture, Vector3 } from 'three';
 import { openBreach, breachTally } from './battle/breach.js';
 import { view } from './battle/effect-view.js';
 import { makeSalvo } from './battle/salvo.js';
+import { flameInside, spread } from './battle/salvo-art.js';
 import { salvoGeometry } from './battle/salvo-model.js';
 
 const spot = { x: 100, z: -20 };
@@ -156,6 +157,30 @@ test('격파 처리에서 예외가 나도 다른 스킬의 집계가 섞이지 
   assert.ok(fire());
   assert.throws(() => salvo.update(4), /적 처리 오류/);
   assert.equal(field.blame, 'escortDeploy');
+});
+
+test('불꽃 띠의 네모가 걸쳐도 모든 마디가 한 면 밖이면 그리지 않는다', () => {
+  const edge = Math.SQRT1_2, box = [-14, -2, -14, 14, 13, 14];
+  const origin = { array: new Float32Array([-12, 0, -12, 0]) };
+  const tip = { array: new Float32Array([12, 0, 12, 0]) };
+  const sides = new Float64Array(24);
+  const sees = (x, y, z, d, age) => {
+    sides.set([x, y, z, d], 20);
+    return flameInside(sides, null, origin, tip, 0, age, box);
+  };
+  // x와 z가 함께 커지는 띠다. 네모의 모서리는 오른쪽 위로 튀어나오지만 띠의 폭은 거기까지 닿지 않는다.
+  assert.equal(sees(edge, 0, -edge, -8.29, .8), false);
+  assert.equal(sees(edge, 0, -edge, -1, .8), true);
+  assert.equal(sees(1, 0, 0, 20, .8), true);
+  // 띠의 끝 x=-12가 x≤-11에 들어온다. x≤-13.5에는 반폭과 여유를 더해도 닿지 않는다.
+  assert.equal(sees(-1, 0, 0, -11, .8), true);
+  assert.equal(sees(-1, 0, 0, -13.5, .8), false);
+  tip.array[3] = 1;
+  assert.equal(sees(edge, 0, -edge, -8.29, .74 * spread), false);
+  assert.equal(sees(edge, 0, -edge, -.5, .74 * spread), true);
+  // 양 끝은 모두 낮아도 솟은 가운데가 면에 닿으면 보낸다.
+  assert.equal(sees(0, 1, 0, -10, .74 * spread), true);
+  assert.equal(sees(0, 1, 0, -12, .74 * spread), false);
 });
 
 test('살보의 모형은 삼각형이 모두 바깥을 향하고 색 좌표가 그림 안에 있다', t => {

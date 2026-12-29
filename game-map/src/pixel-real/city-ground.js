@@ -4,6 +4,7 @@ import { loadTileIndex } from '../mapped/load-tiles.js';
 import { groundSampler, within } from '../mapped/spatial.js';
 import { tileFrame } from '../mapped/tile-index.js';
 import { touch } from '../world-real/picture-size.js';
+import { roofHeight } from './ad-roofs.js';
 import { cityBounds } from './city-world.js';
 
 /** 이웃 도시의 목록을 기다리며 첫 그림을 미루는 가장 긴 시간과, 받지 못했을 때 다시 묻기까지 쉬는 시간(ms). */
@@ -15,8 +16,13 @@ export function cityGround({ elevation, manifest }, [dx, dz] = [0, 0]) {
   const held = new Map(), region = groundSampler(elevation), datum = elevation.datumM ?? 0;
   const land = {
     datum,
-    known: (x, z) => held.get(land.frame.at(x, z))?.(x, z),
-    opened(id, grid) { held.set(id, groundSampler(grid)); },
+    known: (x, z) => held.get(land.frame.at(x, z))?.height(x, z),
+    surfaceAt(x, z) {
+      const piece = held.get(land.frame.at(x, z));
+      return piece ? Math.max(piece.height(x, z), roofHeight(piece.roofs, x, z, 'levels')) : land.ground(x, z);
+    },
+    topAt: (x, z) => roofHeight(held.get(land.frame.at(x, z))?.roofs, x, z),
+    opened(id, grid) { held.set(id, { height: groundSampler(grid), roofs: grid.roofs }); },
     closed(id) { held.delete(id); },
     forget() { held.clear(); },
     has: id => held.has(id),

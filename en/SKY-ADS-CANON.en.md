@@ -19,7 +19,7 @@ Both exploration and battle show ads on the 3D maps of Seoul and Gwangju. Fly Du
 | Agricultural plane and banner | Piper PA-25 Pawnee (7.55m long, 11.02m span, 2.18m high). It crosses twice, 110m in front of the camera, at 22m/s with a banner of the same size. Its propeller turns. |
 | Pause | Carriers hold their position in the battle's pause menu and operation report. They do not launch when reduced motion is on. |
 | Scene | Add carriers directly to the scene, outside the terrain tile groups. They stay in the scene when tiles close. They cast no shadows. |
-| Aircraft levels | The size of the aircraft in the picture picks its level, using the `airship` row of the [rules table](../game-map/src/shared/draw-rules.js): the near model down to 541 px, the distant model down to 181 px, a model with parts smaller than a pixel merged down to 79 px, and below that a picture taken during loading. An aircraft beyond 1,750 m or fully hidden by buildings is not sent. Triangles go 5,102 → 1,758 → 949 for the airship, 3,568 → 2,184 → 1,722 for the transport and 1,228 → 892 → 754 for the crop duster; the picture card has 2. The crop duster alternates between a picture with the propeller upright and one with it level, so the propeller keeps turning. |
+| Aircraft levels | The size of the aircraft in the picture picks its level, using the `airship` row of the [rules table](../game-map/src/shared/draw-rules.js): the near model down to 541 px, the distant model down to 181 px, a model with parts smaller than a pixel merged down to 79 px, and below that a picture taken during loading. An aircraft beyond 1,750 m or fully hidden by buildings is not sent. The airship uses 5,102, 1,758 and 949 triangles across the three model levels. The transport uses 3,568 near and 2,184 far, including the blades. The transport has four six-blade propellers, and the crop duster has one two-blade propeller. The body and moving blades draw as one model and share its frustum and building cover checks. At impostor distance, one two-triangle card shows the aircraft and its spinning blur. Pausing battle pauses the blades and the blur. [Hubs and rotation](../game-map/src/ads/propellers.js) |
 
 The [Pawnee model](../game-map/src/ads/pawnee.js) is cut from published dimensions while the map loads: a cockpit raised behind the hopper, low wings braced from above, and a tailwheel. It has 1,244 triangles including the propeller.
 
@@ -40,8 +40,9 @@ The [flight calculation](../game-map/src/ads/flight.js) treats the craft as a si
 - **Crossing line:** The carrier enters from beyond one side of the screen, crosses in front of the camera, and leaves on the other side. For a second pass it turns around on the far side of the camera and crosses again in the same direction. While it returns, the next line moves to the current camera view every 0.5 seconds.
 - **Distance and size:** The game supports landscape only, so the values make each ad fill more than 1.5% of the screen at 1190×710, 755×297, and 746×420 (vertical field of view 47°). The table below lists the shares seen head-on. Banners towed by real planes go up to 130×65ft (39.6×19.8m) ([Van Wagner Aerial](https://vanwagneraerial.com/blog/sponsor-summer-fun-with-beach-banner-towing)). The creative is 3:1, so the banner is 130ft wide and 13.2m high.
 - **Choosing the line:** Compare 1, 0.8, 1.2, and 1.4 times the set distance in both directions, one per frame. Use the first line on which the height that clears the roofs is still on the screen. If there is none, use the line with the lowest viewing angle.
-- **Height:** At least 25m above roofs (35m for the agricultural plane, 30m for the airship) and 60m above the ground (65m for the agricultural plane). The calculation runs the coming path in advance and climbs before reaching a tall building. It also clears the roofs that the banner has yet to pass. It remembers building heights in 24m cells. Within the remaining room, the carrier flies halfway between the middle and the top of the screen.
-- **Banner:** When buildings hide it completely, the cloth and the line are not sent to the picture; the reflection in the water keeps them. Weight and drag make the line sag. The banner hangs 12m below the transport plane and 20m below the slower agricultural plane. [Flutter of Ad Cloths](#flutter-of-ad-cloths) describes how it bends and ripples.
+- **Altitude.** Use 80% of the previous height above terrain or water. The minimum in open terrain drops from 60 to 48 m for the transport, 65 to 52 m for the crop duster, and 60 to 48 m for the airship. The 2D map, 3D map, and game mode share the [flight calculation](../game-map/src/ads/flight.js).
+- **Clearance.** Keep 5 m between obstacles and the lowest part of the carrier, tow line, or banner. Add 1 mm to the required altitude so rounding when storing heights cannot reduce that clearance. The carrier climbs when the 80% altitude gives too little clearance. If no visible path clears the obstacles, it waits for the next pass. A roof that loads into the carrier or banner’s path withdraws the current flight.
+- **Banner:** When buildings hide it completely, the cloth and the line are not sent to the picture; the reflection in the water keeps them. Use 80% of the prior drop from weight and drag. During level flight, the horizontal span and vertical drop keep the tow line at 76 m. Above open terrain, the banner center drops from 47.53 to 38.03 m for the transport and from 44.80 to 35.84 m for the crop duster. Rendering and obstacle checks use the same span and drop. [Flutter of Ad Cloths](#flutter-of-ad-cloths) describes how it bends and ripples.
 
 | Screen | Banner 39.6×13.2m at 110m | Previous banner 27.4×9.1m at 130m | Airship 39×15m at 120m |
 | --- | --- | --- | --- |
@@ -49,7 +50,7 @@ The [flight calculation](../game-map/src/ads/flight.js) treats the craft as a si
 | 755×297 | 2.2% | 0.8% | 2.1% |
 | 746×420 | 3.2% | 1.1% | 3.0% |
 
-The battle camera looks down 20.6° with a vertical field of view of 44°, so the top edge of the screen is 1.4° above the horizon. Sky ads fly at least 60m above the ground and stay out of that view. Their impressions count in free exploration.
+The battle camera looks down 20.6° with a vertical field of view of 44°. At this angle, the top edge is 1.4° above the horizon, so carriers clearing obstacles stay above the frame. Lower the camera angle or move farther back to check for visible aerial ads.
 
 ## Flutter of Ad Cloths
 
@@ -83,7 +84,7 @@ City buses with side ads run on the Seoul map in both modes. The code is in [bus
 | Side ads | 8×2m on each side, format `side`. Up to 32 buses in the picture. The stages and the end are the same pixels as for ad trucks. They share one batch with the truck screens, so they add no draw call. They do not count impressions. |
 | Overlap with other cars | A car that overlaps a bus is not drawn until the bus has passed. When two buses overlap, the later one is left out. |
 | Slopes | The body tilts to the road height at the front and rear wheels. |
-| Battle | The same driving calculation moves buses and cars. A crushed or destroyed bus leaves van wreckage, and its side ads disappear. |
+| Battle | Buses follow the same driving and damage rules as other civilian vehicles. When a bus is crushed or destroyed, its body and wheels remain as wreckage and its side ads disappear. [Civilian vehicles](../design/BATTLE-CANON.md#민간-차량) |
 
 The web and packaged apps use the same map assets. Tauri packages for Mac, Windows, iPhone and iPad include the aircraft models, Seoul site data, and all three ad image tiers. If one ad system fails to prepare, the other can still open. If total setup takes more than 30 seconds, the map opens without ads. [App files](../tauri/scripts/files.mjs) · [Map ad preparation](../game-map/src/world-real/map/billboards.js)
 
@@ -299,6 +300,28 @@ User instruction (2026-12-27): “Work out what each placement is, whether an LE
 | Without compression | 8.7MB | 19.5MB | 34.6MB |
 
 On touch devices, a worker packs the array as ASTC 4×4 while the map loads. Desktops use uncompressed RGBA8.
+
+## Ads on the 2D map
+
+[Tow plane propellers](../game-map/src/pixel-real/ad-propellers.js) share [hub positions and angles](../game-map/src/ads/propellers.js) with the 3D map. The transport has four six-bladed propellers. The crop duster has one two-bladed propeller on its nose. Rotation follows flight time. Project the tips using the aircraft’s heading, pitch and bank and the map’s height scale. Skip the blades when the diameter spans less than four map pixels or the aircraft is off screen.
+
+The [2D map](../game-map/src/pixel-real/ads.js) [assigns artwork](../game-map/src/ads/ground-art.js) in Seoul site file order before picking visible tiles. Rooftop screens, wall posters and shelter panels use the same artwork numbers as in 3D. The map uses each site’s centre and height. Floor panels follow their orientation. Upright artwork faces the reader. Tiny panels use the advertiser’s colour.
+
+In both cities the [aircraft](../game-map/src/pixel-real/ad-flight.js) fly in order, starting with the transport, followed by the airship and crop duster. The 3D flight calculations use the 2D view width and ground elevation. Airship panels and towed banners count their own ARGOS passes. Reduced motion hides aircraft. Routes and pins appear above the artwork, which receives no input. The 2D map contributes no 3D impressions.
+
+## ARGOS ad artwork
+
+Use all six designs from the [Gemini original](../references/Gemini/argos_ci_3_6.html): OS, Enterprise, Autonomous, Defense, Cloud, and Pro. The artwork carries the original copy, triangular A and circular eye, and line breaks across 3:1 towed placards, 16:9 rooftop screens, and 2:3 wall and shelter posters.
+
+| Original preview | Artwork used on the map |
+| --- | --- |
+| All white and all obsidian | Each of the six designs gets one white and one dark background. |
+| Mixed day and night | OS, Autonomous, and Cloud use the white art. Enterprise, Defense, and Pro use the dark art. These images also appear in the single-color previews. |
+| Breach override on and off | Cloud and Pro each get a red eye and warning on both backgrounds. The other four designs look the same in both original states. |
+
+Each format has 12 regular images and four red warning images, 48 in one shared atlas. The 2D and 3D maps read the same image IDs and atlas. Moving placements rotate. Rooftop screens, wall posters, and shelters pick artwork by placement. Fit the entire artwork to each display face. The red warning comes from the assigned artwork.
+
+The [artwork baker](../game-map/tools/ads/argos-ci.mjs) captures the original HTML’s ad faces into 1,536×1,536 and 768×768 atlases. Pass `--evidence <directory>` to produce a side-by-side sheet of the 48 original faces and rendered assets. The [placement lookup](../game-map/tools/ads/argos-ci-sites.mjs) reports Seoul roof, wall, and shelter IDs and coordinates for every design, color, and warning. On every new ARGOS aerial pass, the existing rotation advances to the next artwork.
 
 ## Assigning advertisers to placements
 

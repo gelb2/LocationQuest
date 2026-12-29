@@ -10,6 +10,7 @@ import { carKinds, packCars } from './battle/arrival-cars.js';
 import { crumple, ways } from './battle/flat-car.js';
 import { hooks } from './battle/hooks.js';
 import { drawBuildingCover } from './shared/building-cover.js';
+import { busPaints } from './world-real/bus-model.js';
 import { makeDetailRange } from './world-real/detail-range.js';
 import { streetBoxes } from './world-real/detail-range/boxes.js';
 import { fixturePaint, glows } from './world-real/detail-range/look.js';
@@ -128,8 +129,36 @@ test('준비 작업자가 전달한 자동차 12개와 버스 6개의 속성은 
     return digest.digest('hex');
   };
   const shapes = preparedCars();
-  assert.equal(hash(shapes.slice(0, carKinds.length)), 'f68a7c9c961c39079827667d06a9fa9428547c5425bfc0e607b89fe2b4b9e186');
+  assert.equal(hash(shapes.slice(0, carKinds.indexOf('bus'))), 'f68a7c9c961c39079827667d06a9fa9428547c5425bfc0e607b89fe2b4b9e186');
   assert.equal(hash(shapes.slice(carKinds.length)), '08efe205010507796c425198f3cb63b367a84b0ae5beb8c6d62882d2ad3a0274');
+});
+
+test('시내버스는 눌리거나 터진 뒤에도 버스 길이를 유지하고 눌린 차체에 원래 칠이 남는다', t => {
+  const { ready } = prepare(t, false);
+  const bus = (x, paint) => ({ ...car(x), kind: 'bus', paint });
+  const length = mesh => {
+    mesh.geometry.computeBoundingBox();
+    return mesh.geometry.boundingBox.getSize(new T.Vector3()).x;
+  };
+  const crushed = bus(10, busPaints[0]), flat = field.flattenCar(crushed, { mine: false });
+  const burst = bus(20, busPaints[1]), burnt = field.flattenCar(burst, { burnt: true });
+  assert.ok(length(flat) > 11.5 && flat.geometry.boundingBox.max.y < 1.8);
+  assert.ok(Math.abs(length(burnt) - 11.6) < .1);
+  assert.deepEqual(flat.userData.color, busPaints[0].toArray());
+  assert.deepEqual(burnt.userData.color, [.028, .026, .025]);
+  field.pressWreck(burnt, burst);
+  assert.equal(burnt.visible, false);
+  const pressed = drawnBy(ready, 'Crushed paint').find(mesh => mesh.position.x === burst.x);
+  assert.equal(pressed.geometry, flat.geometry);
+  assert.deepEqual(pressed.userData.color, [.028, .026, .025]);
+  field.closeStreets({ id: 'a' });
+  assert.equal(pressed.visible, false);
+  field.openStreets({ id: 'a' });
+  assert.equal(pressed.visible, true);
+  for (let i = 0; i < 5; i++) field.flattenCar(bus(30 + i * 12, busPaints[1]), { mine: false });
+  assert.equal(field.streetPoolCounts()['flat bus 1'].active, 4);
+  field.restoreStreets();
+  assert.equal(drawnBy(ready, 'Crushed paint').length, 0);
 });
 
 for (const batching of [true, false]) test('차체가 가득 차면 첫 칸부터 재사용하고 잘못된 반납을 막는다 ' + (batching ? '묶음' : 'parts=1'), t => {

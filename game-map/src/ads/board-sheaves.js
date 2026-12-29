@@ -6,10 +6,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sunLayer } from '../shared/unit-layers.js';
 import { streetBoxes } from '../world-real/detail-range/boxes.js';
 import { sendRange } from '../world-real/prop-sets.js';
-import { fitOf, pictureOf } from './art.js';
+import { argosKindOf, argosLayouts } from './argos-ci.js';
+import { argosPictureOf, fitOf, pictureOf } from './art.js';
 import { adTints, boardView, ditherOf, farBoard } from './board-view.js';
 import { falling } from './boards.js';
 import { clothGeometry } from './cloth.js';
+import { argosAdvertiser } from './ground-art.js';
 import { boardPieces, canonical, pieceColor, screens } from './ground-parts.js';
 import { formatNames, formats } from './sheet.js';
 import { isCloth } from './sites.js';
@@ -69,7 +71,7 @@ function shadeOf(mesh) {
 }
 
 /** 모든 판의 묶음을 만든다. `field` 는 판의 자리와 상태(boards.js), `shapes` 는 판마다의 규격 번호, `wide(site)` 는 판 전체의 가로세로비다. `slice`: 일을 나눠 맡길 차례. */
-export async function boardSheaves({ group, material, fabric, bodyMaterial, sites, field, shapes, wide, lampOf, world, slice }) {
+export async function boardSheaves({ group, material, fabric, bodyMaterial, sites, field, shapes, variants, wide, lampOf, world, slice }) {
   const instanced = (geometry, paint, name, room = most) => {
     const mesh = new THREE.InstancedMesh(geometry, paint, room);
     mesh.name = name; mesh.count = 0; mesh.visible = false; mesh.matrixAutoUpdate = false; mesh.boundingSphere = new THREE.Sphere();
@@ -86,6 +88,8 @@ export async function boardSheaves({ group, material, fabric, bodyMaterial, site
     const columns = { paint: column(geometry, 'aPanel', 4, room), fit: column(geometry, 'aFit', 4, room), owner: column(geometry, 'coverOwner', 1, room, Uint16Array) };
     return { mesh: instanced(geometry, paint, name, room), room, columns, sent: Object.values(columns) };
   }
+  const hasArgos = material.userData.argos;
+  const argosKinds = hasArgos ? sites.map(site => argosKindOf(site.kind)) : [];
   const flats = sheaf(new THREE.PlaneGeometry(1, 1), material, 'Ground ad panels', most), sheet = clothGeometry(), cloths = sheaf(sheet, fabric, 'Ground ad cloths', mostCloths), sheaves = [flats, cloths];
   // 천마다 높이 아홉과 흔들리는 폭·차례·양옆이 풀려 있는가.
   const beds = [0, 1, 2].map(row => column(sheet, 'aBed' + row, 3, mostCloths)), swaying = column(sheet, 'aSway', 3, mostCloths);
@@ -146,8 +150,11 @@ export async function boardSheaves({ group, material, fabric, bodyMaterial, site
     if (mesh.count === room) { over++; return; }
     const slot = slots[i] = mesh.count++, at = slot * 4;
     columns.owner.array[slot] = world.coverOwner?.(site.tile, site.building) ?? 0;
-    const [fx, fy] = fitOf(wide(site), formats[formatNames[shape]]), from = site.share ? site.share[0] : 0, to = site.share ? site.share[1] : 1, paint = columns.paint.array, fit = columns.fit.array;
-    paint[at] = pictureOf(field.layer[i], shape); paint[at + 1] = lampOf(site.kind); paint[at + 2] = field.state[i] === falling ? 0 : 1; paint[at + 3] = screens.has(site.kind) ? 1 : 0;
+    const layer = field.layer[i], argos = layer === argosAdvertiser ? argosKinds[i] : undefined;
+    const layout = argosLayouts[argos], aspect = layout ? layout.width / layout.height : formats[formatNames[shape]];
+    const [fx, fy] = fitOf(wide(site), aspect), from = site.share ? site.share[0] : 0, to = site.share ? site.share[1] : 1, paint = columns.paint.array, fit = columns.fit.array;
+    paint[at] = argos ? argosPictureOf(argos, variants[field.creativeSite(i)]) : pictureOf(layer, shape);
+    paint[at + 1] = lampOf(site.kind); paint[at + 2] = field.state[i] === falling ? 0 : 1; paint[at + 3] = screens.has(site.kind) ? 1 : 0;
     fit[at] = (to - from) * fx; fit[at + 1] = (from - .5) * fx + .5; fit[at + 2] = fy; fit[at + 3] = .5 - .5 * fy;
     if (mesh !== cloths.mesh) return;
     for (let n = 0; n < 9; n++) beds[Math.floor(n / 3)].array[slot * 3 + n % 3] = site.bed ? site.bed[n] : 0;

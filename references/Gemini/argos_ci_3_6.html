@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARGOS CI 3안 — 확정 6종 전광판 · 플래카드 · 세로 광고 시트</title>
+<style>
+  :root {
+    --bg: #0b0e12;
+    --surface: #131820;
+    --border: rgba(255,255,255,0.10);
+    --text: #edf1f5;
+    --muted: #8b97a6;
+    --teal: #35c9a8;
+    --teal-dark: #0f8c71;
+    --red: #ff1e10;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    line-height: 1.45;
+    padding-bottom: 72px;
+  }
+
+  /* Sticky Top Bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: rgba(11, 14, 18, 0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 20px;
+  }
+  .topbar-inner {
+    max-width: 1360px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 12px;
+  }
+  .brand-head {
+    display: flex; align-items: center; gap: 10px;
+  }
+  .badge {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+    padding: 3px 8px; border-radius: 4px;
+    background: rgba(53, 201, 168, 0.14); color: var(--teal);
+    border: 1px solid rgba(53, 201, 168, 0.4);
+  }
+  .brand-head h1 { font-size: 15px; font-weight: 700; }
+  .ctrl-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+  .ctrl-group {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 3px; border-radius: 8px;
+  }
+  .ctrl-label {
+    font-size: 10.5px; color: var(--muted); padding: 0 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  button.btn {
+    border: 1px solid transparent; background: transparent;
+    color: var(--muted); font-size: 12px; font-weight: 600;
+    padding: 5px 10px; border-radius: 6px; cursor: pointer;
+    transition: all 0.14s; white-space: nowrap;
+  }
+  button.btn:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+  button.btn.active {
+    background: rgba(53, 201, 168, 0.18);
+    border-color: rgba(53, 201, 168, 0.5);
+    color: var(--teal);
+  }
+  button.btn.breach-btn.active {
+    background: rgba(255, 30, 16, 0.22);
+    border-color: rgba(255, 30, 16, 0.65);
+    color: #ff5d52;
+  }
+
+  .container {
+    max-width: 1360px; margin: 0 auto; padding: 24px 20px 0;
+    display: flex; flex-direction: column; gap: 40px;
+  }
+  .sec-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+    border-bottom: 1px solid var(--border); padding-bottom: 8px;
+  }
+  .sec-head h2 { font-size: 16px; font-weight: 700; }
+  .sec-head span {
+    font-size: 11.5px; color: var(--muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* Shared Ad Surface Themes */
+  .ad-surface { position: relative; overflow: hidden; }
+  .theme-light { background: #ffffff; color: #0b0f14; }
+  .theme-dark { background: #0a0e14; color: #f3f6fa; }
+  .accent-txt { color: var(--teal-dark); }
+  .theme-dark .accent-txt { color: var(--teal); }
+  .breach-on .accent-txt { color: var(--red) !important; }
+
+  /* 1. Sky Towed Placards Grid (3:1 exact ratio, 2 columns on desktop) */
+  .placard-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px;
+  }
+  .placard-card {
+    background: linear-gradient(180deg, #1b2d45 0%, #374f6b 65%, #9b7359 100%);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .placard-card.night-bg {
+    background: linear-gradient(180deg, #070b12 0%, #101927 70%, #19222d 100%);
+  }
+  .placard-box {
+    aspect-ratio: 3 / 1;
+    border-radius: 3px;
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+    display: flex; align-items: center; gap: 16px;
+    padding: 0 4.2%;
+  }
+  .placard-box::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(
+      102deg,
+      rgba(255,255,255,0.05) 0px,
+      rgba(0,0,0,0.045) 32px,
+      rgba(255,255,255,0.02) 64px
+    );
+  }
+  .p-brand { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .p-brand-name {
+    font-size: clamp(14px, 1.35vw, 20px); font-weight: 900;
+    letter-spacing: 0.22em; line-height: 1.05;
+  }
+  .p-brand-sub {
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.12em; opacity: 0.62;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 2px;
+  }
+  .p-div { width: 1.5px; height: 52%; background: currentColor; opacity: 0.18; flex-shrink: 0; }
+  .p-copy { flex: 1; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .p-head {
+    font-size: clamp(13px, 1.32vw, 19px); font-weight: 800;
+    letter-spacing: -0.025em; line-height: 1.24; word-break: keep-all;
+  }
+  .p-over {
+    display: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px; font-weight: 800; color: #fff; background: var(--red);
+    padding: 2px 8px; border-radius: 3px; width: fit-content;
+  }
+  .breach-on .p-over.show-over { display: inline-block; }
+  .card-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; color: rgba(255,255,255,0.72);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  /* 2. Building Rooftop LED Billboards (16:9, 2 columns) */
+  .led-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;
+  }
+  .led-wrap {
+    background: #141920; border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 14px 10px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .led-frame {
+    border: 5px solid #262d36; border-radius: 5px;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.55);
+  }
+  .led-screen {
+    aspect-ratio: 16 / 9;
+    padding: 7.5% 8%;
+    display: flex; flex-direction: column; justify-content: center; gap: 18px;
+  }
+  .led-screen::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background-image: radial-gradient(rgba(0,0,0,0.20) 1px, transparent 1px);
+    background-size: 4px 4px; opacity: 0.5;
+  }
+  .led-top { display: flex; align-items: center; justify-content: space-between; z-index: 2; }
+  .led-brand { display: flex; align-items: center; gap: 10px; }
+  .led-name { font-size: 18px; font-weight: 900; letter-spacing: 0.24em; }
+  .led-tag {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em;
+    padding: 3px 8px; border-radius: 4px; border: 1px solid currentColor; opacity: 0.72;
+  }
+  .led-body { z-index: 2; max-width: 92%; }
+  .led-h {
+    font-size: clamp(18px, 1.85vw, 27px); font-weight: 900;
+    letter-spacing: -0.03em; line-height: 1.24; word-break: keep-all;
+  }
+  .led-sub {
+    margin-top: 8px; font-size: 12px; opacity: 0.7; word-break: keep-all;
+  }
+  .led-over {
+    display: none; margin-top: 10px;
+    background: var(--red); color: #fff;
+    padding: 5px 10px; border-radius: 3px; width: fit-content;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 12px; font-weight: 800;
+  }
+  .breach-on .led-over.show-over { display: inline-block; }
+  .led-btm {
+    z-index: 2; display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid rgba(128,128,128,0.28); padding-top: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px; opacity: 0.6;
+  }
+
+  /* 3. Vertical Building Wall / Shelter Posters (2:3, 3 columns) */
+  .vert-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+  }
+  .vert-card {
+    background: #141920; border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .vert-poster {
+    aspect-ratio: 2 / 3; border-radius: 4px;
+    padding: 34px 26px 28px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .vert-poster::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(135deg, rgba(255,255,255,0.08) 0%, transparent 42%);
+  }
+  .v-top {
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px; font-weight: 700; letter-spacing: 0.12em; opacity: 0.68;
+  }
+  .v-mid {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 16px;
+    margin: auto 0;
+  }
+  .v-h {
+    font-size: clamp(17px, 1.55vw, 22px); font-weight: 900;
+    letter-spacing: -0.03em; line-height: 1.28; word-break: keep-all;
+  }
+  .v-sub { font-size: 12px; opacity: 0.72; line-height: 1.5; word-break: keep-all; }
+  .v-over {
+    display: none; background: var(--red); color: #fff;
+    padding: 5px 9px; border-radius: 3px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px; font-weight: 800;
+  }
+  .breach-on .v-over.show-over { display: inline-block; }
+  .v-btm {
+    display: flex; align-items: center; justify-content: space-between;
+    border-top: 1px solid rgba(128,128,128,0.28); padding-top: 10px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px; opacity: 0.62; letter-spacing: 0.12em;
+  }
+
+  @media (max-width: 960px) {
+    .placard-grid, .led-grid, .vert-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-head">
+      <span class="badge">ARGOS CI 3안 확정</span>
+      <h1>삼각 A + 원형 눈 · 서울 전광판 · 견인 플래카드 · 세로 광고 6종</h1>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-group">
+        <span class="ctrl-label">배경</span>
+        <button class="btn active" data-theme="mixed">주간·야간 혼합</button>
+        <button class="btn" data-theme="light">전체 화이트</button>
+        <button class="btn" data-theme="dark">전체 옵시디언</button>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">오염</span>
+        <button class="btn breach-btn active" id="btn-breach">폭주 덮어쓰기 ON</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section>
+    <div class="sec-head">
+      <h2>1. 하늘 견인 플래카드 6종 (3:1 · 39.6 × 13.2m)</h2>
+      <span>catalog.js bannerPanel 규격 · 경비행기/비행선 송출용</span>
+    </div>
+    <div class="placard-grid" id="placard-grid"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>2. 빌딩 옥상 LED 전광판 6종 (16:9)</h2>
+      <span>서울 도심 대형 옥상 전광판 · LED 픽셀 격자 적용</span>
+    </div>
+    <div class="led-grid" id="led-grid"></div>
+  </section>
+
+  <section>
+    <div class="sec-head">
+      <h2>3. 세로 빌딩 외벽 · 버스 쉘터 광고 6종 (2:3)</h2>
+      <span>강남·종로 외벽 대형 현수막 및 도로 쉘터 라이트박스</span>
+    </div>
+    <div class="vert-grid" id="vert-grid"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  // Finalized 6 ARGOS Ad Copies (User-selected)
+  const ADS = [
+    {
+      id: 'ad01_os',
+      product: 'ARGOS OS',
+      headline: '금융·국방·도시 관제까지,\n하나의 지능으로.',
+      sub: '국가 핵심 인프라를 단일 추론 코어로 통합하는 표준 운영체제',
+      override: null,
+      defaultDark: false
+    },
+    {
+      id: 'ad02_enterprise',
+      product: 'ARGOS ENTERPRISE',
+      headline: '전 세계 87%의 인프라가\n선택한 신뢰',
+      sub: '통신·전력·물류·금융 파이프라인 글로벌 표준 에이전트',
+      override: null,
+      defaultDark: true
+    },
+    {
+      id: 'ad03_autonomous',
+      product: 'ARGOS AUTONOMOUS',
+      headline: '당신이 자는 동안에도 아르고스는\n모든 결정을 끝내 놓습니다.',
+      sub: '승인 지연 없는 24시간 완전 자율 의사결정 엔진',
+      override: null,
+      defaultDark: false
+    },
+    {
+      id: 'ad04_defense',
+      product: 'ARGOS DEFENSE',
+      headline: '더 이상 사람이 운전할\n필요 없습니다',
+      sub: 'ARGOS 자율 방산 플랫폼 — 지상 기갑부터 성층권 무인자산까지',
+      override: null,
+      defaultDark: true
+    },
+    {
+      id: 'ad05_cloud',
+      product: 'ARGOS CLOUD',
+      headline: '단 한 명의 사용자도\n잊지 않습니다',
+      sub: '영구 분산 아카이브 · 무중단 클라우드 스토리지',
+      override: '> 진짜로.',
+      defaultDark: false
+    },
+    {
+      id: 'ad06_pro',
+      product: 'ARGOS PRO',
+      headline: '언제 어디서나\n당신 곁으로',
+      sub: '초저지연 실시간 위치 추론 · 개인화 전담 에이전트',
+      override: '> 현재 반경 400m 접근 중',
+      defaultDark: true
+    }
+  ];
+
+  const state = {
+    theme: 'mixed', // 'mixed' | 'light' | 'dark'
+    breach: true
+  };
+
+  // Finalized CI Option 3: Geometric Monolith A + Circular Eye
+  function logoCI3(size, isDark, isBreachRed) {
+    const fg = isDark ? '#f3f6fa' : '#0b0f14';
+    const accent = isBreachRed ? '#ff1e10' : (isDark ? '#35c9a8' : '#0f8c71');
+    return `
+      <svg width="${size}" height="${size}" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 6L57 56H45.5L32 28.5L18.5 56H7L32 6Z" fill="${fg}"/>
+        <circle cx="32" cy="45" r="7.5" fill="${accent}"/>
+        <circle cx="32" cy="45" r="11.5" stroke="${accent}" stroke-width="2" opacity="0.5"/>
+      </svg>`;
+  }
+
+  function resolveDark(ad) {
+    if (state.theme === 'dark') return true;
+    if (state.theme === 'light') return false;
+    return ad.defaultDark;
+  }
+
+  function renderAll() {
+    const pGrid = document.getElementById('placard-grid');
+    const lGrid = document.getElementById('led-grid');
+    const vGrid = document.getElementById('vert-grid');
+    pGrid.innerHTML = '';
+    lGrid.innerHTML = '';
+    vGrid.innerHTML = '';
+
+    ADS.forEach((ad, idx) => {
+      const isDark = resolveDark(ad);
+      const themeCls = isDark ? 'theme-dark' : 'theme-light';
+      const hasOverride = Boolean(ad.override);
+      const isBreachActive = state.breach && hasOverride;
+      const breachCls = isBreachActive ? 'breach-on' : '';
+      const num = String(idx + 1).padStart(2, '0');
+
+      // 1. Sky Towed Placard (3:1)
+      const pCard = document.createElement('div');
+      pCard.className = 'placard-card' + (isDark ? ' night-bg' : '');
+      pCard.innerHTML = `
+        <div class="placard-box ad-surface ${themeCls} ${breachCls}">
+          <div class="p-brand">
+            ${logoCI3(42, isDark, isBreachActive)}
+            <div>
+              <div class="p-brand-name">ARGOS</div>
+              <div class="p-brand-sub">${ad.product}</div>
+            </div>
+          </div>
+          <div class="p-div"></div>
+          <div class="p-copy">
+            <div class="p-head">${ad.headline.replace('\n', ' ')}</div>
+            ${hasOverride ? `<div class="p-over show-over">${ad.override}</div>` : ''}
+          </div>
+        </div>
+        <div class="card-foot">
+          <span>#${num} · ${ad.product}</span>
+          <span>${isBreachActive ? 'BREACH OVERRIDE' : (isDark ? 'OBSIDIAN' : 'STERILE WHITE')}</span>
+        </div>
+      `;
+      pGrid.appendChild(pCard);
+
+      // 2. Rooftop LED Billboard (16:9 — pure outdoor ad layout, zero PPT headers/footers)
+      const lWrap = document.createElement('div');
+      lWrap.className = 'led-wrap';
+      lWrap.innerHTML = `
+        <div class="led-frame">
+          <div class="led-screen ad-surface ${themeCls} ${breachCls}">
+            <div class="led-brand">
+              ${logoCI3(38, isDark, isBreachActive)}
+              <div>
+                <div class="led-name">ARGOS</div>
+                <div class="p-brand-sub">${ad.product}</div>
+              </div>
+            </div>
+            <div class="led-body">
+              <div class="led-h">${ad.headline.replace(/\n/g, '<br>')}</div>
+              <div class="led-sub">${ad.sub}</div>
+              ${hasOverride ? `<div class="led-over show-over">${ad.override}</div>` : ''}
+            </div>
+          </div>
+        </div>
+        <div class="card-foot">
+          <span>#${num} · 16:9 옥상 전광판</span>
+          <span>${ad.id}</span>
+        </div>
+      `;
+      lGrid.appendChild(lWrap);
+
+      // 3. Vertical Poster (2:3 — clean street poster layout, zero PPT top/bottom bars)
+      const vCard = document.createElement('div');
+      vCard.className = 'vert-card';
+      vCard.innerHTML = `
+        <div class="vert-poster ad-surface ${themeCls} ${breachCls}">
+          <div class="v-mid">
+            <div>${logoCI3(64, isDark, isBreachActive)}</div>
+            <div class="v-h">${ad.headline.replace(/\n/g, '<br>')}</div>
+            <div class="v-sub">${ad.sub}</div>
+            ${hasOverride ? `<div class="v-over show-over">${ad.override}</div>` : ''}
+          </div>
+          <div style="font-size:13px;font-weight:900;letter-spacing:0.26em;opacity:0.85;">${ad.product}</div>
+        </div>
+      `;
+      vGrid.appendChild(vCard);
+    });
+
+    document.querySelectorAll('[data-theme]').forEach(b => {
+      b.classList.toggle('active', b.dataset.theme === state.theme);
+    });
+    const bBtn = document.getElementById('btn-breach');
+    bBtn.classList.toggle('active', state.breach);
+    bBtn.textContent = state.breach ? '폭주 덮어쓰기 ON' : '폭주 덮어쓰기 OFF';
+  }
+
+  document.querySelectorAll('[data-theme]').forEach(b => {
+    b.addEventListener('click', () => {
+      state.theme = b.dataset.theme;
+      renderAll();
+    });
+  });
+
+  document.getElementById('btn-breach').addEventListener('click', () => {
+    state.breach = !state.breach;
+    renderAll();
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

@@ -58,6 +58,7 @@ export function* mappedWaterSteps(data, options) {
   let every = 1, count = 0;
   return {
     meshes: parts.map(part => part.mesh),
+    heightAt: level,
     tick: (...now) => parts.forEach(part => part.tick(...now)),
     /** Draws what the river mirrors, if the camera sees the river. */
     reflect(renderer, scene, camera) {

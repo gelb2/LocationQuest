@@ -4,13 +4,16 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
 import * as T from 'three';
+import { adTruck, movingAds } from './ads/trucks.js';
 import { makeBatches } from './battle/batch.js';
 import { litTwin } from './battle/merge.js';
 import { wake } from './mapped/one-mode.js';
 import { mappedCamera } from './world-real/camera.js';
 import { frameBudget } from './world-real/frame-budget.js';
 import { mappedLighting } from './world-real/lighting.js';
-import { trafficSteps } from './world-real/traffic.js';
+import { streetBoxes } from './world-real/detail-range/boxes.js';
+import { measurePixels, pixelStep } from './world-real/thin-parts.js';
+import { busName, trafficSteps, truckName } from './world-real/traffic.js';
 
 const stubs = new Map(Object.entries({
   '../../../game-mode/src/enemies/assets.js': 'export const enemies = []',
@@ -28,23 +31,27 @@ const { field } = await import(url('../../../game-mode/src/field/hook.js'));
 const { hooks } = await import(url('./hooks.js'));
 const { tankRoot } = await import(url('../../../game-mode/src/tank/hull.js'));
 
-/** 480m 를 곧게 지나는 길 하나와 그 길의 차. */
-function street(t) {
+/** 곧은 도로의 교통. 버스 시험은 평행한 큰길을 함께 연다. */
+function street(t, { buses = false } = {}) {
   const paint = new Proxy({}, { get: (_, key) => key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}, set: () => true });
   globalThis.document = { createElement: () => ({ getContext: () => paint }) };
   t.after(() => { delete globalThis.document; });
   Object.assign(field, { seeded: false, seed: 1, tick: 0, clock: 0, cellOf: () => [], near: () => [], ready2: () => true, water: () => 0, deckAt: () => 0, height: () => 0, under: () => false });
   tankRoot.position.x = tankRoot.position.z = 1e5;
   wireDrivers();
-  const data = { manifest: { bounds: [-240, -240, 240, 240] }, street: { fences: [] },
-    surface: { water: [] }, mobility: { bridges: [], roads: [{ id: 'main', role: 'secondary', widthM: 12, centerlines: [[[-240, 0], [0, 0], [240, 0]]] }] } };
-  const tile = { id: 'a', offset: [0, 0], data }, group = new T.Group(), steps = trafficSteps(group, data, Object.assign(() => 0, { levels: () => [0] }), { meet: made => { tile.traffic = made; }, drive: seconds => hooks.drive?.(tile, seconds), lost: index => hooks.lostCars.get(tile.id)?.has(index) });
+  const edge = buses ? 480 : 240;
+  const road = (role, z) => ({ id: role, role, widthM: 12, centerlines: [[[-edge, z], [0, z], [edge, z]]] });
+  const roads = [road('secondary', 0)];
+  if (buses) roads.push(road('primary', 40));
+  const data = { manifest: { bounds: [-edge, -edge, edge, edge], tile: [0, 0] }, street: { fences: [] },
+    surface: { water: [] }, mobility: { bridges: [], roads } };
+  const tile = { id: 'a', offset: [0, 0], data }, group = new T.Group(), steps = trafficSteps(group, data, Object.assign(() => 0, { levels: () => [0] }), { meet: made => { tile.traffic = made; }, drive: seconds => hooks.drive?.(tile, seconds), lost: index => hooks.lostCars.get(tile.id)?.has(index) }, buses);
   let made = steps.next();
   while (!made.done) made = steps.next();
   field.joinDrivers(tile);
   const shade = group.children[0], at = new T.Matrix4();
   assert.ok(shade.count > 3, '길에 차가 없다');
-  return { traffic: made.value, shade, place(i) { shade.getMatrixAt(i, at); return at.elements.slice(12, 15); }, shown(i) { shade.getMatrixAt(i, at); return at.elements[0] !== 0 || at.elements[2] !== 0; } };
+  return { traffic: made.value, tile, group, shade, place(i) { shade.getMatrixAt(i, at); return at.elements.slice(12, 15); }, shown(i) { shade.getMatrixAt(i, at); return at.elements[0] !== 0 || at.elements[2] !== 0; } };
 }
 const apart = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 
@@ -103,6 +110,84 @@ test('전투에서 뭉갠 차는 재출격해도 없고, 첫 화면으로 나가
   field.restDrivers(); field.restoreDrivers();
   assert.deepEqual([hooks.lostCars.size, field.drivers.wrecks.length], [0, 0]);
   assert.deepEqual([20, 21, 25].map(standing), before, '둘러보기에 전투에서 뭉갠 차의 빈자리가 남았다');
+});
+
+test('민간차와 같은 판정으로 광고 트럭과 버스를 밟으면 광고 상자와 옆면이 함께 사라진다', t => {
+  const { traffic, tile, group } = street(t, { buses: true });
+  const scene = new T.Scene(), map = new T.Group(), chunk = new T.Group(), look = new T.MeshBasicMaterial();
+  const cards = streetBoxes('Impostor traffic ads', { moving: true, room: 128 });
+  const ads = movingAds({ scene, cards, material: look, body: look, lamps: { truck: 0, bus: 1 } });
+  const [boxes, screens] = ads.group.children, { cars, kindOf } = tile.traffic;
+  const indicesOf = kind => cars.flatMap((_, i) => kindOf(i) === kind ? [i] : []);
+  const trucks = indicesOf('truck'), buses = indicesOf('bus');
+  assert.ok(trucks.length >= 2 && buses.length > 0, `트럭 ${trucks.length}대, 버스 ${buses.length}대`);
+  group.userData.moving = true;
+  scene.add(map.add(chunk.add(group)));
+  scene.updateMatrixWorld();
+  ads.look();
+  const previousPixels = pixelStep.value;
+  measurePixels(663);
+  t.after(() => { pixelStep.value = previousPixels; });
+  const near = new T.OrthographicCamera(), far = new T.PerspectiveCamera(44, 1440 / 663, .5, 1000);
+  const trucksMesh = group.children.find(mesh => mesh.name === truckName), busesMesh = group.children.find(mesh => mesh.name === busName);
+  let seconds = 20;
+  function draw(camera) {
+    traffic.update(20);
+    ads.update(camera, seconds++);
+    cards.send();
+  }
+  const laid = [];
+  field.flattenCar = (car, how) => { laid.push([car.index, car.kind, how.mine]); return {}; };
+  field.puff = () => {};
+  field.startDrivers();
+  t.after(() => { field.restDrivers(); field.restoreDrivers(); traffic.leave(); ads.dispose(); cards.dispose(); look.dispose(); });
+  draw(near);
+  const starting = { ...ads.drawn };
+  const hasMarker = (mesh, order) => Math.hypot(mesh.userData.places[order * 16], mesh.userData.places[order * 16 + 2]) > .9;
+  const containsFarAd = ({ x, z }) => {
+    const matrices = cards.mesh.instanceMatrix.array;
+    for (let i = 0; i < cards.mesh.count * 16; i += 16) if (Math.hypot(matrices[i + 12] - x, matrices[i + 14] - z) < .5) return true;
+    return false;
+  };
+  for (const [index, order, mesh, kind, isAdvertised] of [
+    [trucks[0], 0, trucksMesh, 'truck', true],
+    [trucks[1], 1, trucksMesh, 'truck', false],
+    [buses[0], 0, busesMesh, 'bus', true],
+  ]) {
+    const { x, z } = field.drivers.all().find(car => car.index === index);
+    assert.ok(hasMarker(mesh, order));
+    const before = { ...ads.drawn }, screensBefore = screens.count, boxesBefore = boxes.count;
+    const farTruck = isAdvertised && kind === 'truck';
+    const adCentre = new T.Vector3(...adTruck.middle, 0)
+      .applyMatrix4(new T.Matrix4().fromArray(mesh.userData.places, order * 16));
+    if (farTruck) {
+      far.position.set(x, 3, z - 220);
+      draw(far);
+      assert.ok(containsFarAd(adCentre));
+    }
+    Object.assign(tankRoot.position, { x, z });
+    field.under = (a, b) => Math.hypot(a - x, b - z) < .1;
+    field.updateDrivers(field.drivers.rules.step);
+    if (farTruck) {
+      draw(far);
+      assert.equal(containsFarAd(adCentre), false);
+    }
+    draw(near);
+    assert.deepEqual(laid.at(-1), [index, kind, true]);
+    assert.equal(hasMarker(mesh, order), false);
+    const removed = Number(isAdvertised);
+    assert.equal(ads.drawn[kind === 'truck' ? 'trucks' : 'buses'], before[kind === 'truck' ? 'trucks' : 'buses'] - removed);
+    assert.equal(screens.count, screensBefore - removed);
+    assert.equal(boxes.count, boxesBefore - (kind === 'truck' ? removed : 0));
+  }
+  assert.equal(laid.length, 3);
+  const after = { ...ads.drawn };
+  field.closeDrivers(tile);
+  draw(near);
+  assert.deepEqual(ads.drawn, after);
+  field.restoreDrivers();
+  draw(near);
+  assert.deepEqual(ads.drawn, starting);
 });
 
 test('나눠 만든 정류장 이름판도 탐색의 밤에 원본과 함께 켜진다', () => {
