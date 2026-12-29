@@ -84,6 +84,14 @@ def check_mcp_operator(request, query, origin, player, cookie):
             status, _, body = request("GET", "/api/oauth/consent?" + query_string, Cookie=cookie)
             return status, json.loads(body)
 
+        raw_query = ask(app, CLAUDE).replace("%3A%2F%2F", "://")
+        status, headers, _ = request("GET", "/admin/connect?" + raw_query)
+        returned = urlsplit(lower(headers)["location"])
+        assert status == 307 and returned.path == "/admin/login"
+        next_page = parse_qs(returned.query)["next"][0]
+        assert urlsplit(next_page).path == "/admin/connect"
+        assert parse_qs(urlsplit(next_page).query) == parse_qs(raw_query)
+
         assert consent_read(ask(loopback, "http://127.0.0.1:49091/callback")) == (400, {"code": "unauthorized_client"})
         assert consent_read(ask(app, CLAUDE, scope="cms:draft quest:read")) == (400, {"code": "invalid_scope"})
         assert consent_read(ask(app, CLAUDE, scope="quest:read", target=operator_resource)) == (400, {"code": "invalid_scope"})
@@ -118,6 +126,12 @@ def check_mcp_operator(request, query, origin, player, cookie):
             query(f"INSERT INTO operator_accounts (account_id, username) VALUES ('{player}', 'pl{digest(player)[:8]}')")
         query(f"UPDATE operator_accounts SET totp_sealed = NULL WHERE account_id = '{player}'")  # No authenticator app: still connects
         query(f"INSERT INTO account_roles VALUES ('{player}', 'quest_editor') ON CONFLICT DO NOTHING")
+        status, headers, _ = request("GET", "/admin/login?" + urlencode({"next": "/admin/connect?" + raw_query}), Cookie=cookie)
+        target = urlsplit(lower(headers)["location"])
+        assert status == 307 and target.path == "/admin/connect" and parse_qs(target.query) == parse_qs(raw_query)
+        for refused in ("https://outside.invalid/admin", "//outside.invalid/admin", "/admin/../account", "/admin/login/"):
+            status, headers, _ = request("GET", "/admin/login?" + urlencode({"next": refused}), Cookie=cookie)
+            assert status == 307 and urlsplit(lower(headers)["location"]).path == "/admin"
         assert consent(ask(app, CLAUDE), allow=False)[1]["redirect"].startswith(CLAUDE + "?error=access_denied")
         status, answer = consent(ask(app, CLAUDE))
         assert status == 200 and answer["redirect"].startswith(CLAUDE + "?code="), answer

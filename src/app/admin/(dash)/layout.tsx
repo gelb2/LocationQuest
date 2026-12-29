@@ -50,7 +50,7 @@ const menu: { label: string; items: Item[] }[] = [
 export default async function AdminDashLayout({ children }: { children: ReactNode }) {
   const operator = await readOperator()
   if (!operator?.operatorVerified) {
-    const page = (await headers()).get('x-operator-page')
+    const page = (await headers()).get('x-operator-return')
     redirect('/admin/login' + (page && page !== '/admin' ? '?next=' + encodeURIComponent(page) : ''))
   }
   const roles = await readOperatorRoles(operator.accountId)

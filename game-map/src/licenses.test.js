@@ -9,6 +9,11 @@ import catalog from '../../src/shared/licenses/map.json' with { type: 'json' };
 import seoul from '../../src/shared/licenses/seoul-sources.json' with { type: 'json' };
 import notices from '../../src/shared/licenses/notices.json' with { type: 'json' };
 
+test('공용 행사 출처에는 미래한강본부의 행사 목록이 한 번 나온다', () => {
+  const addresses = catalog.events.filter(({ from }) => from === '서울특별시 미래한강본부').map(({ url }) => url);
+  assert.deepEqual(addresses, ['https://hangang.seoul.go.kr/www/eventMng/list.do?mid=538']);
+});
+
 test('지도와 코스의 출처는 설정에서만 열고 뒤로 가거나 닫아도 선택은 남는다', async t => {
   const doc = openDocument(`<html><head></head><body data-battle>
     <button id="place">광화문</button>

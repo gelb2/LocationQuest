@@ -14,7 +14,7 @@ from secrets import token_urlsafe
 import socket
 import subprocess
 import time
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 from check_web_oidc import HOST, ORIGIN
 
@@ -112,6 +112,27 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
         # A course that is not one's own, an old shared address among them, goes to the first screen.
         assert call("GET", "/runs/" + AREA["course"]["runId"])[0] in (303, 307), "a public course opened while paused"
         closed("")
+
+        # The paused participant route leaves the operator's course list and draft APIs available.
+        local = urlsplit(env["LOCATIONQUEST_LOCAL_ORIGIN"])
+        operator_headers = {"Host": local.netloc, "Origin": local.geturl()}
+        status, _, operator_cookie = call("POST", "/api/local-session", **operator_headers,
+                                          Authorization="Bearer " + env["LOCATIONQUEST_LOCAL_SECRET"])
+        assert status == 200 and operator_cookie
+        operator = env["LOCATIONQUEST_LOCAL_ACCOUNT"]
+        granted = query(f"""INSERT INTO account_roles VALUES ('{operator}', 'quest_editor')
+                             ON CONFLICT DO NOTHING RETURNING role""")
+        try:
+            editor_cookie = operator_cookie.split(";", 1)[0]
+            status, list_html, _ = call("GET", "/admin/quests", cookie=editor_cookie, **operator_headers)
+            assert status == 200 and "참가자에게 공개 코스가 닫혀 있습니다." in list_html
+            assert 'href="/runs/' not in list_html and 'href="/admin/quests/compose"' in list_html
+            assert call("GET", "/admin/quests/compose", cookie=editor_cookie, **operator_headers)[0] == 200
+            assert call("GET", "/admin/sights", cookie=editor_cookie, **operator_headers)[0] == 404
+        finally:
+            if granted:
+                query(f"DELETE FROM account_roles WHERE account_id = '{operator}' AND role = 'quest_editor'")
+
         status, text, _ = call("GET", "/account")
         assert status == 200 and "AI 연결" not in text and "연결하는 방법" in text
 
@@ -135,6 +156,8 @@ def check_service_screens(query, guarded_node, app_env, validation=None):
         closed(session)
         status, text, _ = call("GET", "/account", cookie=session)
         assert status == 200 and "멈춤 시험 앱" in text and "아직 만든 코스가 없습니다" in text and "로그아웃" in text
+        assert call("GET", "/api/me/photos", cookie=session)[0] == 200
+        assert call("DELETE", "/api/me/ai-history", cookie=session)[0] == 200
         # The connect answer is a public address, so the accounts it makes are counted by network like every other start (`join`): with the
         # hour's count used up the next one is refused and nothing is made. [보안 시험 기록](../records/SECURITY-PROBE-20261213.md)
         bucket = hmac.new(app_env["LOCATIONQUEST_OFFER_KEY"].encode(), b"limit:join:203.0.113.77", sha256).hexdigest()

@@ -1,0 +1,301 @@
+// Run the operator pages on fixture data without a Next server, database or browser.
+import assert from 'node:assert/strict'
+import { Buffer } from 'node:buffer'
+import { randomBytes } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { test } from 'node:test'
+import vm from 'node:vm'
+
+const root = new URL('../../', import.meta.url)
+const ts = createRequire(root)('typescript')
+const compiled = new Map()
+const sourceFile = path => new URL('src/' + path, root)
+const read = path => readFileSync(sourceFile(path), 'utf8')
+const jsx = (type, props) => ({ type, props })
+const account = '00000000-0000-4000-8000-000000000101'
+const currentPhoto = '00000000-0000-4000-8000-000000000102'
+const aiPhoto = '00000000-0000-4000-8000-000000000103'
+const gamePhoto = '00000000-0000-4000-8000-000000000104'
+const verified = { accountId: account, operatorVerified: true }
+const origin = 'https://lq.test'
+const navigation = { redirect: to => { throw new Error(to) }, notFound: () => { throw new Error('404') } }
+
+function load(path, dependencies = {}, env = {}) {
+  if (!compiled.has(path)) compiled.set(path, new vm.Script(ts.transpileModule(read(path), {
+    fileName: path,
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+  }).outputText, { filename: path }))
+  const modules = {
+    'react/jsx-runtime': { jsx, jsxs: jsx, Fragment: 'Fragment' },
+    'next/navigation': navigation,
+    '@/shared/ui/Link': 'Link',
+    'server-only': {},
+    ...dependencies,
+  }
+  const exports = {}
+  const require = name => {
+    assert.ok(Object.hasOwn(modules, name), path + ' needs a fixture for ' + name)
+    return modules[name]
+  }
+  compiled.get(path).runInNewContext({ exports, require, Buffer, URL, URLSearchParams, Headers, Request, Response, console, process: { env } })
+  return exports
+}
+
+function elements(node, type) {
+  if (Array.isArray(node)) return Array.from(node).flatMap(child => elements(child, type))
+  if (!node?.props) return []
+  return [...(node.type === type ? [node.props] : []), ...elements(node.props.children, type)]
+}
+
+const links = node => ['Link', 'a', 'ButtonLink'].flatMap(type => elements(node, type).map(props => props.href))
+const parameters = (params = {}, searchParams = {}) => ({ params: Promise.resolve(params), searchParams: Promise.resolve(searchParams) })
+const auth = (roles, operator = verified) => ({
+  readOperator: async () => operator,
+  readOperatorRoles: async id => { assert.equal(id, account); return roles },
+  hasRole: async (id, role) => { assert.equal(id, account); return roles.includes(role) },
+})
+const roleLabels = load('shared/operator-roles.ts')
+const response = load('shared/http/response.ts')
+
+function layout(roles, requestHeaders = new Headers(), authentication = auth(roles)) {
+  return load('app/admin/(dash)/layout.tsx', {
+    'next/headers': { headers: async () => requestHeaders },
+    './AdminShell': { AdminShell: 'AdminShell' },
+    '@/shared/operator-roles': roleLabels,
+    '@/shared/server/auth': authentication,
+  }).default
+}
+
+function login(authentication) {
+  return load('app/admin/login/page.tsx', {
+    '@/features/operator-accounts': { OperatorLoginForm: 'OperatorLoginForm' },
+    '@/shared/server/auth': authentication,
+  }).default
+}
+
+function forwarded(path) {
+  const { proxy } = load('proxy.ts', {
+    'node:crypto': { randomBytes },
+    'next/server': { NextResponse: { next: options => Object.assign(new Response(), { forwarded: options?.request?.headers }) } },
+    '@/shared/server/host.mjs': { onCloudflare: false },
+    '@/shared/server/map-entry.mjs': { mapEntry: () => false },
+    '@/shared/server/map-store/request': {},
+    '@/shared/server/web-session/origin': { webOrigin: () => origin },
+    '@/shared/service': load('shared/service.ts'),
+  })
+  return proxy({ method: 'GET', nextUrl: new URL(path, origin),
+    headers: new Headers({ 'x-operator-page': '/admin/fake', 'x-operator-return': '/admin/fake?discard=1' }) }).forwarded
+}
+
+test('요청한 경로와 검색 조건을 로그인 뒤 되살리고 접속 기록용 값은 경로만 전달한다', async () => {
+  const asked = '/admin/connect?redirect_uri=https://tool.invalid/callback&scope=cms%3Adraft&tag=one&tag=two&_rsc=transport'
+  const headers = forwarded(asked)
+  assert.equal(headers.get('x-operator-page'), '/admin/connect')
+  const expected = '/admin/connect?redirect_uri=https%3A%2F%2Ftool.invalid%2Fcallback&scope=cms%3Adraft&tag=one&tag=two'
+  assert.equal(headers.get('x-operator-return'), expected)
+  const signedOut = { readOperator: async () => undefined }
+  await assert.rejects(layout([], headers, signedOut)({}), { message: '/admin/login?next=' + encodeURIComponent(expected) })
+  const page = await login(signedOut)(parameters({}, { next: expected }))
+  assert.equal(elements(page, 'OperatorLoginForm')[0].next, expected)
+  await assert.rejects(login(auth([]))(parameters({}, { next: expected })), { message: expected })
+  for (const path of ['/api/admin/audit', '/not-rendered']) {
+    assert.equal(forwarded(path).has('x-operator-page'), false)
+    assert.equal(forwarded(path).has('x-operator-return'), false)
+  }
+})
+
+test('장소 메뉴는 장소 관리자에게 새 문서로 열리고 현재 화면을 표시한다', async () => {
+  const { SidebarNav } = load('app/admin/(dash)/SidebarNav.tsx', {
+    'next/navigation': { usePathname: () => '/admin/places/checks/none' },
+  })
+  const frame = await layout(['place_admin'])({})
+  const menu = SidebarNav({ groups: frame.props.groups })
+  const here = elements(menu, 'a').find(props => props['aria-current'] === 'page')
+  assert.equal(here.href, '/admin/places/checks')
+  assert.ok(elements(menu, 'a').some(props => props.href === '/admin/places'))
+  assert.ok(!elements(menu, 'Link').some(props => props.href.startsWith('/admin/places')))
+  const editor = SidebarNav({ groups: (await layout(['quest_editor'])({})).props.groups })
+  assert.ok(!links(editor).some(href => href.startsWith('/admin/places')))
+})
+
+test('변경 기록의 폐기 초안은 글로 남고 기존 코스와 문구의 대상으로 이동한다', async () => {
+  const contract = await import(sourceFile('shared/argos-copy/contract.mjs'))
+  const talk = await import(sourceFile('shared/argos-copy/talk.mjs'))
+  const { copyKindOf } = load('features/manage-argos-copy/web.server.ts', {
+    'node:crypto': {},
+    '@/shared/argos-copy/contract.mjs': contract,
+    '@/shared/argos-copy/talk.mjs': talk,
+    '@/shared/argos-copy/defaults.mjs': [{ id: 'demo' }],
+    '@/shared/argos-copy/talk-defaults.mjs': [{ id: 'talk.example' }],
+    '@/shared/argos-copy/own-places.mjs': {},
+    '@/shared/argos-course/own.mjs': {},
+    '@/shared/http/response': response,
+    '@/shared/server/auth': {},
+    '@/shared/server/evidence-store.mjs': {},
+    '@/shared/server/map-course': {},
+    '@/shared/server/postgres': {},
+  })
+  const rows = [
+    { kind: 'archive', targetId: 'removed-draft', subject: '폐기한 초안' },
+    { kind: 'publish', targetId: 'saved-draft', subject: '게시한 초안' },
+    { kind: 'course', targetId: null, subject: '예전 코스' },
+    { kind: 'copy', targetId: 'c-old-entry', subject: '티커' },
+    { kind: 'copy', targetId: 'talk.example', subject: '기본 말풍선' },
+    { kind: 'copy', targetId: 't-new-entry', subject: '새 말풍선' },
+    { kind: 'place', targetId: 'one-place', subject: '장소' },
+  ].map((row, cursor) => ({ ...row, cursor, occurredAt: '2026-12-29T00:00:00Z' }))
+  const page = roles => load('app/admin/(dash)/audit/page.tsx', {
+    '@/shared/server/auth': auth(roles),
+    '@/shared/operator-roles': roleLabels,
+    '@/shared/http/response': response,
+    '@/features/manage-places': { featureStatusLabel: {} },
+    '@/features/manage-argos-copy/web.server': { copyKindOf },
+    '@/features/operator-audit/web.server': { auditKinds: { all: '전체' }, readAuditFilter: () => ({}), readAudit: async () => ({ rows }) },
+  }).default(parameters())
+  const view = await page(['super_admin', 'quest_editor', 'place_admin'])
+  assert.ok(elements(view, 'p').some(props => props.children === '폐기한 초안'))
+  assert.deepEqual(links(view), ['/admin/quests/saved-draft', '/admin/quests', '/admin/argos-copy?find=c-old-entry',
+    '/admin/argos-copy/talk?find=talk.example', '/admin/argos-copy/talk?find=t-new-entry', '/admin/places/one-place'])
+  assert.ok(links(await page(['super_admin'])).every(path => path.startsWith('/admin/argos-copy')))
+})
+
+test('사진 카드와 다음 사진, 목록 복귀가 AI 필터를 유지한다', async () => {
+  const { PhotoBoard } = load('features/review-evidence/ui/PhotoBoard.tsx', {
+    react: { useState: initial => [initial, () => {}] },
+    'next/navigation': { useRouter: () => ({}) },
+    './decision': {},
+  })
+  assert.ok(links(PhotoBoard({ photos: [{ id: currentPhoto }], ai: true })).includes('/admin/submissions/' + currentPhoto + '?from=ai'))
+
+  const queried = []
+  const actual = load('features/review-evidence/server/review-submission.ts', {
+    '@/shared/http/response': response,
+    '@/shared/server/postgres': { db: () => ({ query: async (_query, args) => {
+      if (args[0] === currentPhoto) {
+        assert.deepEqual(Array.from(args), [currentPhoto, account])
+        return { rows: [{ state: 'in_review', version: 2, distance: null, fileId: 'sample', inspection: 'ready', via: 'mcp', history: [] }] }
+      }
+      const [reviewer, ai] = args
+      assert.equal(reviewer, account)
+      assert.equal(typeof ai, 'boolean')
+      queried.push(ai)
+      return { rows: [{ id: currentPhoto }, { id: ai ? aiPhoto : gamePhoto }] }
+    } }) },
+  })
+  const detail = load('app/admin/(dash)/submissions/[id]/page.tsx', {
+    '@/shared/server/auth': auth(['quest_reviewer']),
+    '@/shared/http/response': response,
+    '@/features/manage-operations': {},
+    '@/shared/ui/ButtonLink': { ButtonLink: 'ButtonLink' },
+    '@/features/review-evidence': { ReviewForm: 'ReviewForm', photoOrigin: () => 'AI 앱' },
+    '@/features/review-evidence/web.server': actual,
+  }).default
+  const ai = await detail(parameters({ id: currentPhoto }, { from: 'ai' }))
+  assert.equal(elements(ai, 'ReviewForm')[0].next, '/admin/submissions/' + aiPhoto + '?from=ai')
+  assert.ok(links(ai).includes('/admin/submissions?from=ai'))
+  const all = await detail(parameters({ id: currentPhoto }))
+  assert.equal(elements(all, 'ReviewForm')[0].next, '/admin/submissions/' + gamePhoto)
+  assert.ok(links(all).includes('/admin/submissions'))
+  assert.deepEqual(queried, [true, false])
+})
+
+test('지난 판정에서 사진을 보고 돌아와도 장소 검색과 대기 목록의 AI 필터가 남는다', async () => {
+  const signedIn = { '@/shared/server/auth': auth(['quest_reviewer']) }
+  const queue = load('app/admin/(dash)/submissions/page.tsx', {
+    ...signedIn,
+    '@/entities/quest/server/photo-board': { pendingPhotos: async () => [] },
+    '@/features/review-evidence': {},
+    '@/shared/ui/quest-time': {},
+  }).default
+  const historyLink = links(await queue(parameters({}, { from: 'ai' }))).find(href => href.startsWith('/admin/submissions/decided'))
+  const search = new URL(historyLink, origin).searchParams
+  assert.equal(search.get('from'), 'ai')
+  const place = '광화문 & 서울'
+  search.set('place', place)
+  const photo = { id: currentPhoto, place, decision: 'approved', reviewedAt: new Date('2026-12-29T00:00:00Z') }
+  const history = load('app/admin/(dash)/submissions/decided/page.tsx', {
+    ...signedIn,
+    '@/entities/quest/server/photo-board': { decidedPhotos: async value => { assert.equal(value, place); return [photo] }, reviewLoad: async () => [] },
+    '@/features/review-evidence': { decisions: { approved: '승인' } },
+    '@/shared/ui/quest-time': { formatQuestTime: value => value },
+  }).default
+  const list = await history(parameters({}, Object.fromEntries(search)))
+  const finder = elements(list, 'input')
+  assert.equal(finder.find(input => input.name === 'place').defaultValue, place)
+  assert.equal(finder.find(input => input.name === 'from').value, 'ai')
+
+  const detailLink = links(list).find(href => href.startsWith('/admin/submissions/' + currentPhoto))
+  const detailQuery = Object.fromEntries(new URL(detailLink, origin).searchParams)
+  const detail = load('app/admin/(dash)/submissions/[id]/page.tsx', {
+    ...signedIn,
+    '@/shared/http/response': response,
+    '@/features/manage-operations': {},
+    '@/shared/ui/ButtonLink': {},
+    '@/features/review-evidence': {},
+    '@/features/review-evidence/web.server': {
+      reviewState: async () => ({ state: 'approved', via: 'game', distance: null, history: [] }),
+      reviewQueue: async (_reviewer, ai) => { assert.equal(ai, true); return [] },
+    },
+  }).default
+  const details = await detail(parameters({ id: currentPhoto }, detailQuery))
+  const back = elements(details, 'Link').find(link => link.children === '지난 판정 목록')
+  const returned = new URL(back.href, origin)
+  assert.equal(returned.pathname, '/admin/submissions/decided')
+  assert.deepEqual(Object.fromEntries(returned.searchParams), { from: 'ai', place })
+  const restored = await history(parameters({}, Object.fromEntries(returned.searchParams)))
+  assert.ok(links(restored).includes('/admin/submissions?from=ai'))
+})
+
+test('문구 번호로 이동하면 삭제된 티커와 말풍선도 목록에서 찾는다', async () => {
+  const contract = await import(sourceFile('shared/argos-copy/contract.mjs'))
+  const talk = await import(sourceFile('shared/argos-copy/talk.mjs'))
+  const board = load('features/manage-argos-copy/ui/CopyBoard.tsx', {
+    react: {},
+    '@/shared/argos-copy/contract.mjs': contract,
+    '@/shared/ui/kept-input': {},
+    './copy-request': {},
+  })
+  for (const [name, deletedId] of [['ArgosCopyHome', 'c-test'], ['ArgosTalkHome', 't-test']]) {
+    const { [name]: view } = load('features/manage-argos-copy/ui/' + name + '.tsx', {
+      react: { useState: initial => [initial, () => {}] },
+      'next/link': 'Link',
+      '@/shared/argos-copy/contract.mjs': contract,
+      '@/shared/argos-copy/talk.mjs': talk,
+      '@/shared/argos-copy/own-places.mjs': { knowPlaces() {} },
+      './CopyBoard': { ...board, CopyBoard: 'CopyBoard' },
+      './Picker': { Picker: 'Picker' },
+    })
+    const removed = { id: deletedId, item: { deleted: true, enabled: false, blocks: [], text: {} } }
+    const kept = { id: 'visible', item: { deleted: false, enabled: true, blocks: [], text: {} } }
+    const data = { items: [removed, kept], places: [] }
+    const selected = elements(view({ data, find: deletedId }), 'CopyBoard')[0]
+    assert.equal(JSON.parse(selected.search).state, 'deleted')
+    assert.deepEqual(Array.from(selected.found, row => row.id), [deletedId])
+    const usual = elements(view({ data }), 'CopyBoard')[0]
+    assert.deepEqual(Array.from(usual.found, row => row.id), [kept.id])
+  }
+})
+
+test('AI 사용 기록은 사진 심사자 역할에 맞춰 링크를 보이고 운영 계정과 회원을 구분한다', async () => {
+  const page = (roles, operator) => load('app/admin/(dash)/ai-usage/page.tsx', {
+    '@/shared/server/auth': auth(roles),
+    '@/features/operator-ai-usage': {
+      aiUsageRoles: ['super_admin'], aiUsageDays: [7, 30, 90],
+      aiToolName: tool => tool, aiOutcomeLabel: {}, aiViaLabel: {},
+    },
+    '@/features/operator-ai-usage/web.server': { aiUsage: async () => ({
+      figures: { turns: 0, conversations: 0, calls: 1 },
+      members: [{ accountId: account, operator }], tools: [], turns: [], calls: [],
+      acts: [{ at: new Date('2026-12-29T00:00:00Z'), accountId: account, tool: 'submit_photo', arguments: {} }],
+    }) },
+  }).default(parameters({}, { member: account }))
+  await assert.rejects(page(['quest_reviewer'], false), { message: '404' })
+  const admin = links(await page(['super_admin'], true))
+  assert.ok(admin.includes('/admin/accounts?account=' + account))
+  assert.ok(!admin.includes('/admin/members/' + account))
+  assert.ok(!admin.includes('/admin/submissions?from=ai'))
+  const reviewer = links(await page(['super_admin', 'quest_reviewer'], false))
+  assert.ok(reviewer.includes('/admin/members/' + account))
+  assert.ok(reviewer.includes('/admin/submissions?from=ai'))
+})
