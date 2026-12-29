@@ -86,13 +86,18 @@ export function crownBakeMaterial(textures, bare) {
     shader.vertexShader = 'uniform float bakeLeaves;\n' + shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
       // 굽는 모형의 배율 (flat, 1, flat)의 역전치에 flat을 곱했다. 카메라가 돌아도 위쪽은 같다.
       float clumpUp = normalize(normal * vec3(1., ${frame.flat}, 1.)).y;
-      float clumpLight = mix(.78, 1.14, smoothstep(-.4, .8, clumpUp));
+      float clumpLight = mix(.42, 1.41, smoothstep(-.4, .8, clumpUp));
       vColor.g *= mix(1., clumpLight, bakeLeaves);`);
-    // 굽는 카메라에서 위쪽 축이 눈을 향한 성분이 rise다. 가장 높은 줄의 잎만 윤곽을 더 세밀하게 읽는다.
+    // 세 높이에서 잎 색과 윤곽을 같은 밉으로 읽는다. 맨가지는 편향과 추가 문턱이 0이고 밝기는 그대로다.
     shader.fragmentShader = 'uniform float bakeLeaves;\n' + shader.fragmentShader
+      .replace('#include <map_fragment>', `#ifdef USE_MAP
+        vec4 sampleLeaf = texture2D(map, vMapUv, -0.85 * bakeLeaves);
+        diffuseColor *= sampleLeaf;
+      #endif`)
       .replace('#include <alphamap_fragment>', `#ifdef USE_ALPHAMAP
-        float leafBias = -.35 * bakeLeaves * step(${(rows[1] + rows[2]) / 2}, viewMatrix[1].z);
-        diffuseColor.a *= texture2D(alphaMap, vAlphaMapUv, leafBias).g;
+        diffuseColor.a *= texture2D(alphaMap, vAlphaMapUv, -0.85 * bakeLeaves).g;
+        if (diffuseColor.a < 0.58 * bakeLeaves) discard;
+        diffuseColor.g *= mix(1., mix(.38, 1.50, smoothstep(0.57, .97, diffuseColor.a)), bakeLeaves);
       #endif`)
       .replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = vec3(sqrt(gl_FragColor.g), 0., 0.);');
   };
