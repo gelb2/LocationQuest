@@ -20,6 +20,7 @@ export default async function AiUsage({ searchParams }: { searchParams: Promise<
   if (!actor?.operatorVerified) notFound()
   const roles = await readOperatorRoles(actor.accountId)
   if (!roles.some(role => aiUsageRoles.includes(role))) notFound()
+  const canReview = roles.includes('quest_reviewer')
   const asked = await searchParams
   const days = aiUsageDays.find(value => String(value) === asked.days) ?? 30
   const member = uuid.test(String(asked.member ?? '')) ? String(asked.member).toLowerCase() : null
@@ -38,7 +39,9 @@ export default async function AiUsage({ searchParams }: { searchParams: Promise<
     <ul className="operator-list">
       <li>{`채팅 질문 ${figures.turns.toLocaleString('ko-KR')}개 · 대화 ${figures.conversations.toLocaleString('ko-KR')}개 · 도구 호출 ${figures.calls.toLocaleString('ko-KR')}번`}</li>
       {!member && <li>{`쓴 회원 ${figures.members.toLocaleString('ko-KR')}명 · 로그인하지 않은 방문자의 채팅 질문 ${figures.anonymousTurns.toLocaleString('ko-KR')}개`}</li>}
-      {member && <li><Link href={'/admin/members/' + member}>회원 정보 열기</Link></li>}
+      {member && members.length > 0 && <li>{members[0].operator
+        ? <Link href={'/admin/accounts?account=' + member}>운영자 계정 열기</Link>
+        : <Link href={'/admin/members/' + member}>회원 정보 열기</Link>}</li>}
     </ul>
 
     <h2>도구별</h2>
@@ -56,7 +59,7 @@ export default async function AiUsage({ searchParams }: { searchParams: Promise<
         <td>{aiToolName(row.tool)}</td><td>{aiViaLabel[row.via]}</td><td>{row.app ?? '없음'}</td><td><code>{summary(row.arguments)}</code></td>
         <td>{(aiOutcomeLabel[row.outcome] ?? row.outcome) + (row.code ? ` ${row.code}` : '')}</td></tr>)}</tbody>
     </table></div> : <p>이 기간에 AI로 미션을 수락하거나 사진을 낸 기록이 없습니다.</p>}
-    {acts.length > 0 && <p>AI 앱으로 낸 사진은 자동 승인 없이 <Link href="/admin/submissions?from=ai">사진 심사</Link>로 갑니다.</p>}
+    {acts.length > 0 && <p>AI 앱으로 낸 사진은 사진 심사자가 판정합니다. {canReview && <Link href="/admin/submissions?from=ai">AI 앱 사진 심사 열기</Link>}</p>}
 
     {!member && <>
       <h2>회원별</h2>
