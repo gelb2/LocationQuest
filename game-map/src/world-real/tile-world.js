@@ -76,7 +76,7 @@ import { builtAt, loadFarGround } from './far-ground.js';
 import { busStopModels } from './bus-stops.js';
 import { tileBuildingSteps } from './tile-buildings.js';
 import { tileDrafts } from './tile-drafts.js';
-import { buildingLookup } from './tile-lookup.js';
+import { buildingLookup, tilePosts, tileStreetViews, tileWalls } from './tile-lookup.js';
 import { compileTileScene, tileWarmth } from './tile-warm.js';
 import { standingTiles } from './warm-turns.js';
 import { civicPlanSteps, facedBy, inForecourt } from './civic.js';
@@ -1141,8 +1141,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** 조각을 다시 짓는다(전투의 복구: 빼고 지은 건물을 되돌린다). */
     again: rebuild,
     leafAt: (x, z) => { const tile = tileAt(x, z); return tile?.leafAt ? tile.leafAt(x - tile.offset[0], z - tile.offset[1]) : -Infinity; },
-    get posts() { const found = []; each(tile => { for (const [x, z] of tile.posts) found.push([x + tile.offset[0], z + tile.offset[1]]); }); return found; },
-    get walls() { const found = []; each(tile => { for (const path of tile.walls) found.push(path.map(([x, z]) => [x + tile.offset[0], z + tile.offset[1]])); }); return found; },
+    get posts() { return tilePosts(tiles); },
+    get walls() { return tileWalls(tiles); },
     wet: (x, z) => { const tile = tileAt(x, z); return tile ? tile.wet(x - tile.offset[0], z - tile.offset[1]) : undefined; },
     topAt(x, z) {
       const tile = tileAt(x, z), building = tile?.buildingAt(x - tile.offset[0], z - tile.offset[1]);
@@ -1153,12 +1153,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       }
       return building ? tile.tops?.get(building.id) ?? building.baseY + building.heightM : -Infinity;
     },
-    get streetViews() {
-      const tile = [...tiles.values()].find(each => each.streetViews && Object.keys(each.streetViews).length);
-      if (!tile) return {};
-      const moved = view => view && { eye: [view.eye[0] + tile.offset[0], view.eye[1], view.eye[2] + tile.offset[1]], target: [view.target[0] + tile.offset[0], view.target[1], view.target[2] + tile.offset[1]] };
-      return Object.fromEntries(Object.entries(tile.streetViews).filter(([, view]) => view).map(([key, view]) => [key, moved(view)]));
-    },
+    get streetViews() { return tileStreetViews(tiles); },
     /** The subjects near a scene point, in the metres of the tile that holds it, and that tile's place in the scene. */
     subjectsAt(x, z) { const tile = tileAt(x, z); return tile ? { subjects: tile.subjects, offset: tile.offset } : { subjects: [], offset: [0, 0] }; },
     /** 카메라와 전차 사이에서 옅어질 때 그 건물과 함께 옅어질 번호. 건물이 없거나 조각이 없으면 0. */
