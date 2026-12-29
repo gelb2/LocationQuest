@@ -189,7 +189,7 @@ export function sorted(draws, { camera, height, rules, born, scene, renderer, sh
     row.triangles += triangles; row.sent++;
     const part = row[seenThrough(draw) ? 'through' : 'front'] ??= { calls: 0, triangles: 0 };
     part.calls++; part.triangles += triangles;
-    if (triangles > (part.most?.triangles ?? 0)) part.most = { object: draw.object, triangles };
+    if (!part.most || triangles > part.most.triangles) part.most = { object: draw.object, material: draw.material, triangles };
     let pieces, laid = stand;
     if (scene && (triangles || draw.object.isPoints) && (kinds[kind].paint || kinds[kind].runs)) {
       try {
@@ -370,16 +370,22 @@ function lighter(shots, rules, put) {
   }
 }
 
-/** 화면에 한 화소도 그리지 못할 것을 보내면 에러다. `free` 는 아무것도 가리지 않았다고 답하게 한 장, `shut` 은 모두 가렸다고 답하게 한 장이다.
- * 답을 쓰는 종류는 `shut` 에서 사라진다. 깊이를 견주지 않는 재질(depthTest 가 false)도 똑같다. 가린 데서만 보이는 재질(GreaterDepth)은 가렸을 때 보여야 하므로 여기서 견주지 않는다.
- * 가리지 않았다는 답은 가렸다고 확신하지 못한다는 뜻이라, `free` 에서 남은 것을 잘못으로 보지 않는다.
- * 남은 것의 이름은 삼각형이 가장 많이 남은 메시의 것을 적는다. */
+/** 가림을 모두 참으로 답한 장에서는 보통 재질의 명령 한 건도 남으면 안 된다.
+ * 가린 곳에서만 보이는 재질(GreaterDepth), 전차가 가린 건물을 옅게 하는 처리와 하늘의 깊이 비교는 기존 판정을 따른다. */
 export function judgeCover({ free, shut, asked, hid }, { rules, born }) {
   if (!asked) return [{ slot: '오클루전', why: 'coveredByBuildings 를 한 번도 부르지 않습니다' }];
-  const found = hid ? [] : [{ slot: '오클루전', why: `coveredByBuildings 가 ${asked}번 모두 가리지 않았다고 답합니다` }], { rows: before } = free, { rows: after } = shut;
-  for (const [kind, { front }] of after) {
-    const { fades, behind } = kinds[kind], was = before.get(kind)?.front?.triangles ?? 0;
-    if (front && !fades && !behind && front.triangles > was * .05) found.push({ kind, label: rules[kind].label, slot: '오클루전', why: `모두 가렸다고 답해도 삼각형 ${Math.round(was)}개 가운데 ${Math.round(front.triangles)}개를 그대로 보냅니다`, at: front.most && nameOf(front.most.object, born) });
+  const found = hid ? [] : [{ slot: '오클루전', why: `coveredByBuildings 가 ${asked}번 모두 가리지 않았다고 답합니다` }];
+  for (const [kind, { front, pieces, looks }] of shut.rows) {
+    const { fades, behind } = kinds[kind];
+    if (!front?.calls || fades || behind) continue;
+    const { object, material } = front.most, was = free.rows.get(kind)?.front?.triangles ?? 0;
+    const drawsIt = each => each.object === object && each.material === material;
+    const piece = pieces.find(drawsIt) ?? looks.find(drawsIt), own = piece?.own ?? kind;
+    const row = piece?.line === undefined ? '' : `제출 행 ${piece.line} `;
+    const at = piece ? `(${piece.at.toArray().map(value => value.toFixed(2)).join(', ')}) ` : '';
+    found.push({ kind: own, label: rules[own].label, slot: '오클루전',
+      why: `모두 가렸다고 답해도 삼각형 ${Math.round(was)}개 가운데 ${Math.round(front.triangles)}개를 그대로 보냅니다(드로우콜 ${front.calls}회, ${shut.name ?? '가림 비교'})`,
+      at: `${row}${at}${nameOf(object, born)}` });
   }
   return found;
 }

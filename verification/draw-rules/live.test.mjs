@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, GreaterDepth, Group, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, GreaterDepth, Group, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Points, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three';
+import { coveredByBuildings, drawBuildingCover } from '../../game-map/src/shared/building-cover.js';
 import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
 import { rowList } from '../../game-map/src/battle/effect-rows.js';
 import { ownerOf } from './paint.mjs';
@@ -352,6 +353,64 @@ test('가린 데서만 보이는 재질은 가렸을 때 남아도 되고, 깊�
   assert.deepEqual(answer(through(), always), []);
   assert.deepEqual(answer(over(), open), []);
   assert.deepEqual(answer(over(), always), ['모두 가렸다고 답해도']);
+});
+
+test('가리개로 완전히 숨은 묶음에서 한 줄만 남아도 장과 생성 위치를 적는다', () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(44, 2, .5, 2000);
+  const shooter = makeShooter(), renderer = { ...shooter.stand, getContext: () => shooter.gl };
+  const lamps = new InstancedMesh(new BoxGeometry(2, 2, 2), paint, 21), matrix = new Matrix4();
+  const xs = Array.from({ length: 21 }, (_, index) => index < 20 ? index - 10 : 50);
+  const wall = Float64Array.of(0, -30, -60, 30, -60, -20, 20);
+  const origin = mesh => mesh === lamps ? ['game-map/src/world-real/street-objects.js:42'] : [];
+  lamps.name = 'Street lamps';
+  scene.add(lamps);
+  camera.updateMatrixWorld();
+
+  const hidden = x => coveredByBuildings(camera, x - 1, -1, -101, x + 1, 1, -99);
+  function shot(name, hides, missed) {
+    const sent = xs.filter((x, index) => index === missed || !hides(x));
+    lamps.count = sent.length;
+    for (const [line, x] of sent.entries()) lamps.setMatrixAt(line, matrix.makeTranslation(x, 0, -100));
+    lamps.computeBoundingSphere();
+    scene.updateMatrixWorld();
+    return { name, ...sorted(shooter.shoot(renderer, scene, camera), { camera, height: 663, rules, born: origin }) };
+  }
+
+  drawBuildingCover(camera, wall, wall.length);
+  try {
+    assert.ok(xs.slice(0, 20).every(hidden));
+    assert.equal(hidden(50), false, '벽 가장자리에 걸쳐 보이는 가로등');
+    const real = shot('실제 가리개', hidden);
+    assert.deepEqual(real.rows.get('lamp').pieces.map(({ at }) => at.x), [50]);
+
+    const free = shot('가림 없이 21개', () => false);
+    const strict = shot('모두 가린 장', () => true);
+    const leak = shot('모두 가려도 한 줄이 남은 장', () => true, 3);
+    const check = shut => judgeCover({ free, shut, asked: xs.length, hid: xs.filter(hidden).length }, { rules, born: origin });
+    assert.equal(free.rows.get('lamp').front.triangles, 21 * 12);
+    assert.deepEqual(check(strict), []);
+    assert.equal(leak.rows.get('lamp').front.triangles, 12);
+    const [failure, ...extra] = check(leak);
+    assert.deepEqual(extra, []);
+    assert.deepEqual([failure.kind, failure.slot], ['lamp', '오클루전']);
+    assert.match(failure.why, /252개 가운데 12개.*모두 가려도 한 줄이 남은 장/);
+    assert.match(failure.at, /제출 행 0 .*\(-7\.00, 0\.00, -100\.00\).*Street lamps.*street-objects\.js:42/);
+  } finally {
+    drawBuildingCover(camera, wall, 0);
+  }
+  assert.ok(xs.every(x => !hidden(x)));
+  assert.equal(shot('가리개 해제', hidden).rows.get('lamp').pieces.length, 21);
+});
+
+test('가렸다고 답한 장에 삼각형이 없는 점 명령이 남아도 실패한다', () => {
+  const scene = new Scene(), points = new Points(card);
+  points.name = 'Season air';
+  scene.add(points);
+  const shut = look({ scene, pick() {} }, 20);
+  const [failure] = judgeCover({ free: shut, shut, asked: 1, hid: 1 }, { rules, born });
+  assert.equal(shut.rows.get('blast').front.triangles, 0);
+  assert.equal(failure.kind, 'blast');
+  assert.match(failure.at, /Season air/);
 });
 
 test('인스턴스는 놓인 자리마다 거리를 잰다', () => {
