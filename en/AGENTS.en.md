@@ -1,3 +1,7 @@
+## Manual tests only · 2026-12-29
+
+This rule supersedes all prior test requirements for Claude and Codex. Run tests only on explicit request. Commits, pushes, develop PRs and builds do not trigger tests. Keep branch protections, LFS transfers and release permissions. A develop merge never authorizes deployment.
+
 <!-- CANON:WORK-HYGIENE 2026-12-05 -->
 ## Canonical spec for end-of-task cleanup (2026-12-05 user directive · mandatory in every Claude and Codex session)
 
@@ -125,7 +129,7 @@ The desktop cheat and measurement builds add `.validation` to the end of the bun
 
 ## Closing test browsers
 
-When the map, the game, or exploration changes, the person in charge runs the [cheat validation build](../design/BATTLE-CANON.md#치트-검증판) themselves. The default command is `npm run check:cheat`. Use `npm run check:cheat -- --all-seoul` when the Seoul map changes. Record every check that did not run or failed, fix the cause, and check again.
+Run map, game and exploration checks only on explicit request.
 
 After the work succeeds, fails, or stops, close any Chrome or Chromium instances launched for this task through normal shutdown and check for remaining processes. Leave browsers opened by the user and processes from other sessions alone. Force-stop a recorded PID only if normal shutdown fails. [Test browser procedure](INFRASTRUCTURE-MIGRATION-CANON.en.md#browsers-used-for-checks)
 

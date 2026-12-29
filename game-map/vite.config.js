@@ -9,7 +9,6 @@ import { packFlight } from './tools/pack-flight.mjs';
 import { packRest } from './tools/pack-rest.mjs';
 import { packFarPicture, packFinishes, packHanCover, packPhotos } from './tools/pack-pictures.mjs';
 import { gzipSync } from 'node:zlib';
-import { drawRules } from '../verification/draw-rules/vite.mjs';
 import { recordCommit } from './tools/build-commit.mjs';
 
 /** Each scene layer also goes out gzip-compressed beside itself, so any server sends the small file. The loader checks the unpacked bytes. */
@@ -154,4 +153,4 @@ const bootTemplate = {
 
 // Both editions use the same build flag. A client without this definition cannot start visit collection.
 const define = { __LQ_CHEAT__: String(cheat), 'import.meta.env.LQ_VISITS': String(!cheat) };
-export default { define, plugins: [drawRules({ cheat }), bootTemplate, lighterThree(), battleModules(), battlePrefetch(), oneAtATime(), packedLayers(), cheat && cheatWall()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };
+export default { define, plugins: [bootTemplate, lighterThree(), battleModules(), battlePrefetch(), oneAtATime(), packedLayers(), cheat && cheatWall()], build: { copyPublicDir: false, rollupOptions: { output: { chunkFileNames } } } };

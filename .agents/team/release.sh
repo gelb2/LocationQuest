@@ -1,6 +1,6 @@
 #!/bin/bash
-# release.sh "<제목>" [applied version] — merge the verified develop into main, update the local main and deploy.
-# ship.sh and unhold.sh call it while they hold the team lock. Run unhold.sh rather than this by hand.
+# release.sh "<제목>" [applied version] — merge develop into main, update the local main and deploy.
+# unhold.sh calls it while it holds the team lock. Run unhold.sh rather than this by hand.
 # A newer migration in develop, or changed runtime grants, goes to production's database first: this Mac applies it with drizzle and
 # the grants through `vercel env run -e production`, with the owner's direct connection the Vercel Neon integration keeps in production's
 # variables, and main follows only when that succeeded. Without that variable the release stops at develop (HELD).
@@ -9,13 +9,13 @@
 # Production is the Cloudflare worker `locationquest` (wrangler.jsonc); its database owner's address still comes from Vercel's Neon integration.
 # The old vercel.app address only redirects here (cloudflare/old-address).
 HERE=$(cd "$(dirname "$0")" && pwd); . "$HERE/common.sh"
-# Only under the team lock, held by this run's ship.sh or unhold.sh (an ancestor of this process). Run directly, it would race a ship.
+# Only under the team lock, held by this run's unhold.sh (an ancestor of this process). Run directly, it would race a ship.
 owns_lock() {
   local pid=$$ holder; holder=$(cat "$TEAM/lock/pid" 2>/dev/null) || return 1
   while [ -n "$pid" ] && [ "$pid" -gt 1 ]; do [ "$pid" = "$holder" ] && return 0; pid=$(ps -o ppid= -p "$pid" | tr -d ' '); done
   return 1
 }
-owns_lock || { echo "release.sh runs only under the team lock, from ship.sh or unhold.sh. By hand: bash .agents/team/unhold.sh [<applied version>] \"<title>\""; exit 1; }
+owns_lock || { echo "release.sh runs only under the team lock, from unhold.sh. By hand: bash .agents/team/unhold.sh [<applied version>] \"<title>\""; exit 1; }
 if [ -f "$TEAM/hold-release" ]; then echo "RELEASE HELD by the coordinator: $(cat "$TEAM/hold-release"). Merged to develop only."; exit 0; fi
 cd "$ROOT" || exit 1
 [ "$(git branch --show-current)" = develop ] && [ -z "$(git status --porcelain)" ] || { echo "develop must be clean"; git status --short | head -5; exit 1; }
@@ -31,9 +31,6 @@ BUILT=$(mktemp) || exit 1
 at_exit 'rm -f "$BUILT"'
 npm run -s build:cloudflare > "$BUILT" 2>&1 || { echo "DEPLOY STOPPED before main: the worker's build failed."; tail -8 "$BUILT" | cut -c1-300; exit 1; }
 grep -a '^정적 파일' "$BUILT"
-# The game just built must not draw more triangles or draw calls than the version in production at the recorded places.
-# [새 그래픽을 넣는 조건](../../design/RENDERING-STRATEGY-CANON.md#새-그래픽을-넣는-조건)
-npm run -s check:draw-budget > "$BUILT" 2>&1 || { echo "DEPLOY STOPPED before main: the new build draws more than production, or could not be counted."; tail -40 "$BUILT" | cut -c1-300; exit 1; }
 # Deploying needs this Mac's own sign-in (wrangler login in this folder); CLOUDFLARE_API_TOKEN in the shell only reaches the map bucket.
 CF_HOME=${LQ_CLOUDFLARE_HOME:-$HOME/.local/share/locationquest-cloudflare}
 cloudflare() { env -u CLOUDFLARE_API_TOKEN -u CF_API_TOKEN HOME="$CF_HOME" XDG_CONFIG_HOME="$CF_HOME/.config" WRANGLER_HIDE_BANNER=true WRANGLER_SEND_METRICS=false CI=1 node_modules/.bin/wrangler "$@"; }
