@@ -1173,6 +1173,8 @@ Chrome과 WebKit에서 [첫 화면 검사](../verification/check-home-ready.mjs)
 
 **그림자를 다시 그린 장.** 움직이는 바퀴에서는 그림자 맵을 그리는 동안 부른 드로우콜과 트리스를 장마다 따로 센다. 그리기 안에서 `renderer.shadowMap.needsUpdate`가 내려간 장이 서 있는 것의 그림자를 통째로 다시 그린 장이다. 무너진 자리의 네모만 다시 그린 장은 나머지 장으로 센다. 바퀴마다 다시 그린 장의 수와 가장 많은 수, 나머지 장의 평균을 적는다. 다시 그린 장에는 바로 앞의 여섯 장보다 더 든 계산 시간과 그때의 시각도 적어, 회차가 Instruments 기록에서 같은 때의 WebGL과 GPU 시간을 읽는다. 상한은 [항목별 예산](RENDERING-STRATEGY-CANON.md#항목별-예산)에 있다. [장마다 세기](../game-map/src/cheat/gate/meter.js) · [나누기](../game-map/src/cheat/parts/shade.js) · [검사](../game-map/src/cheat-shade.test.js)
 
+**옮긴 셰이더.** 다 잰 뒤에 웹뷰가 우리 셰이더를 기기의 말로 옮긴 글에서 `half`와 `float`의 수를 이름마다 한 번 센다. `mediump`로 적은 값이 아이폰에서 정말 반쪽 정밀도로 셈되는지 본다. [세기](../game-map/src/cheat/parts/words.js)
+
 **푸는 식.** 한 장 시간 = 바탕 + 켜진 항목마다의 ms + 시간과 열에 따른 밀림. 최소제곱으로 풀어 항목마다 ms와 95% 신뢰구간을 적고 ms가 큰 순서로 순위를 매긴다. 함께 켰을 때만 더 드는 짝이 뚜렷하면(0.5ms 이상, t 4 이상, 세션 판단) 짝의 항을 셋까지 더한다. 계산 시간, 드로우콜, 삼각형 수도 같은 식으로 푼다. [식](../game-map/src/cheat/parts/fit.js)
 
 | 적는 말 | 뜻 |
