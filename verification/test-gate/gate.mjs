@@ -5,9 +5,9 @@
 //   node gate.mjs ship <결과.json> <커밋>  배포해도 되는지 본다
 // 사람이 불러서 본다. 배포 스크립트와 저장소 훅에는 잇지 않는다(감독 지시 2026-12-27). 우리 통합본의 결과만 본다.
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { isAbsolute, join, sep } from 'node:path';
+import { basename, dirname, isAbsolute, join, sep } from 'node:path';
 import { dataFolder, git } from './data.mjs';
-import { cameras, compare, elsewhere, flat, floorChecks, hex, instant, judgeCheck, judgePromise, judgeRow, kinds, list, maybe, name, number, one, path, places, quote, rows, rowShape, shape, text, units } from './rules.mjs';
+import { cameras, compare, elsewhere, flat, floorChecks, hex, instant, judgeCheck, judgePromise, judgeRow, judgeRuins, kinds, list, maybe, name, number, one, path, places, quote, rows, rowShape, shape, text, units } from './rules.mjs';
 
 const bad = [], no = (at, why) => { bad.push(`${at}: ${why}`); }, folder = dataFolder();
 const read = file => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch (error) { no(file, `읽을 수 없음(${error.message.slice(0, 80)})`); return null; } };
@@ -53,7 +53,40 @@ function request(who) {
 }
 
 const requests = () => readdirSync(join(folder, 'in')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
-function result(file) {
+// no-frame-loss에는 기존 관찰 기록과 함께 measure의 빌드.json, 빌드 담당이 확인한 판본.json을 첨부한다.
+// 두 파일 옆에서 같은 측정의 자리·건물·주행·Chrome 기록만 읽는다.
+async function ruins(at, row, result, evidence) {
+  try {
+    const attached = name => {
+      const paths = row.evidence.filter(path => basename(path).normalize() === name);
+      if (paths.length !== 1) throw Error(name + (paths.length ? ' 중복' : ' 누락'));
+      const file = evidence(paths[0]);
+      if (!file.inside || basename(file.real).normalize() !== name || !file.fresh || !file.json) throw Error(name + ' 증거 확인 불가');
+      return file;
+    };
+    const builds = attached('빌드.json'), versions = attached('판본.json');
+    const directory = dirname(builds.real);
+    if (dirname(versions.real) !== directory) throw Error('빌드와 판본의 증거 폴더가 다름');
+    const load = name => {
+      const file = evidence(join(directory, name + '.json'));
+      if (!file.exists) return;
+      if (!file.inside || dirname(file.real) !== directory || basename(file.real).normalize() !== name + '.json' || !file.fresh || !file.json) throw Error(name + ' 증거 확인 불가');
+      return file.json;
+    };
+    // browser.mjs가 가져올 때 출력 폴더를 준비한다. 이미 있는 자료 폴더에서 읽기만 한다.
+    const saved = process.env.RESULTS;
+    process.env.RESULTS = directory;
+    try {
+      const { reviewRuins } = await import('../battle-ruins/compare.mjs');
+      judgeRuins(no, at, row, result, builds.json, versions.json, () => reviewRuins(load, result));
+    } finally {
+      if (saved === undefined) delete process.env.RESULTS;
+      else process.env.RESULTS = saved;
+    }
+  } catch (error) { no(at, '부순 동네 비교 확인 불가 ' + error.message.slice(0, 180)); }
+}
+
+async function result(file) {
   const r = read(file);
   if (!r) return null;
   if (!shape(no, '결과', r, { format: v => v === 'lq-test-result/1', commit: hex, production: hex, startedAt: instant, endedAt: instant, rows: list(Boolean), blame: list(Boolean, 0) })) return { r, want: new Map() };
@@ -77,7 +110,7 @@ function result(file) {
     if (!existsSync(at) || !statSync(at).size) return { exists: false };
     const real = realpathSync(at);
     let json; if (real.endsWith('.json')) try { json = JSON.parse(readFileSync(real, 'utf8')); } catch {}
-    return { exists: true, inside: real.startsWith(home), fresh: statSync(real).mtimeMs >= began, json };
+    return { exists: true, real, inside: real.startsWith(home), fresh: statSync(real).mtimeMs >= began, json };
   };
   const seen = new Set();
   for (const row of rows(r.rows)) {
@@ -85,15 +118,18 @@ function result(file) {
     if (!shape(no, at, row, rowShape)) continue;
     if (seen.has(row.check)) no(at, '같은 줄이 둘');
     seen.add(row.check);
-    if (!check) no(at, '입력에 없는 확인'); else judgeRow(no, at, row, check, evidence);
+    if (!check) no(at, '입력에 없는 확인'); else {
+      judgeRow(no, at, row, check, evidence);
+      if (row.check === 'forbidden/no-frame-loss' && row.verdict !== 'not-run') await ruins(at, row, r, evidence);
+    }
   }
   for (const key of want.keys()) if (!seen.has(key)) no('결과', `답이 빠진 확인 ${key}`);
   for (const [i, b] of rows(r.blame).entries()) shape(no, `blame[${i}]`, b, { check: v => seen.has(v), owner: text, commit: hex });
   return { r, want };
 }
 
-function ship(file, commit) {
-  const judged = result(file);
+async function ship(file, commit) {
+  const judged = await result(file);
   if (!judged) return;
   if (judged.r.commit !== commit) no('배포', '시험한 커밋과 올릴 커밋이 다름');
   for (const row of rows(judged.r.rows)) if (row.verdict === 'fail') no('배포', `실패 ${row.check}`);
@@ -101,8 +137,8 @@ function ship(file, commit) {
 }
 const [mode, what, commit] = process.argv.slice(2);
 if (mode === 'in' && what) request(what);
-else if (mode === 'out' && what) result(what);
-else if (mode === 'ship' && what && hex(commit)) ship(what, commit);
+else if (mode === 'out' && what) await result(what);
+else if (mode === 'ship' && what && hex(commit)) await ship(what, commit);
 else { console.error('사용: gate.mjs in <작업 사본> | out <결과.json> | ship <결과.json> <커밋 40자>'); process.exit(2); }
 for (const b of bad.slice(0, 40)) console.log('거절', b);
 if (bad.length > 40) console.log(`… 모두 ${bad.length}건`);

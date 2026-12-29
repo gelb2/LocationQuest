@@ -21,30 +21,59 @@ async function steady() {
 
 /** 제미니가 만든 오프닝 v9를 화면 전체를 덮는 칸 하나에 그린다. 투입을 준비하는 동안의 로딩 화면이다. */
 export function openingShow({ pictures, files }) {
-  const sound = openingSound(files), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const audio = openingSound(files), reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const sound = { ...audio, end: stopPlaying };
+  let request, tick, ended = true;
   // `ready` 는 투입할 준비가 끝난 뒤, `leaving` 은 오프닝을 다 덮고 다음 화면을 여는 동안, `left` 는 뒤로 가기를 누른 뒤다.
   let standby = prepareOpeningView(pictures, language(), reduced.matches);
   let view, root, screen, fx, dark, began = 0, hidden, done = new Set(), over, finish, ready = false, leaving = false, left = false;
   const once = (key, work) => { if (!done.has(key)) { done.add(key); work(); } };
 
   function step(now) {
-    if (!root || leaving || hidden !== undefined) return;
     const t = Math.min(T_TOTAL, Math.max(0, now - began) / 1000);
     screen.progress(t / T_TOTAL);
     showAt(t, { screen, fx, sound, once });
     // 원본처럼 92.74초에 음악을 멈추고 마지막 장면에 머문다. 준비가 더 걸려도 그대로 기다린다.
     if (t >= T_TOTAL) { sound.end(); finish(); return; }
     fx.draw(t);
-    requestAnimationFrame(step);
+    schedule();
+  }
+  function schedule() {
+    if (request !== undefined) return;
+    // 같은 화면을 잇는 동안 같은 함수를 쓰고, 예약을 취소할 때 그 함수도 놓는다.
+    tick ??= function draw(now) {
+      if (tick !== draw) return;
+      request = undefined;
+      step(now);
+    };
+    request = requestAnimationFrame(tick);
+  }
+  function cancelStep() {
+    const previous = request;
+    request = tick = undefined;
+    if (previous !== undefined) cancelAnimationFrame(previous);
+  }
+  function stopPlaying() {
+    if (ended) return;
+    ended = true;
+    cancelStep();
+    audio.end();
   }
   function watch() {
-    if (leaving) return;
-    if (document.hidden) { hidden ??= performance.now(); sound.hold(); return; }
+    if (ended || leaving) return;
+    if (document.hidden) {
+      if (hidden === undefined) {
+        hidden = performance.now();
+        cancelStep();
+        sound.hold();
+      }
+      return;
+    }
     if (hidden === undefined) return;
     began += performance.now() - hidden;
     hidden = undefined;
     sound.resume();
-    requestAnimationFrame(step);
+    schedule();
   }
   /** 준비가 끝난 뒤에는 화면을 누르거나 키를 눌러 바로 전투로 간다. 오프닝이 덮은 동안의 손짓은 뒤의 지도에 닿지 않는다. */
   function press(event) {
@@ -102,7 +131,9 @@ export function openingShow({ pictures, files }) {
       sound.begin();
       began = performance.now();
       performance.mark('오프닝 시작');
-      requestAnimationFrame(step);
+      ended = false;
+      if (document.hidden) watch();
+      else schedule();
     },
     /** 오프닝이 끝나거나 화면을 누르면 검게 덮고, `commit` 으로 전투를 연 뒤 시작 지점에서 밝힌다. `sounds` 는 화면이 바뀌는 동안 모드의 소리를 넘기는 일이다.
      * 뒤로 가기를 눌렀으면 전투를 밝히지 않는다. 덮은 채로 두었다가 뒤로 간 탐색을 밝히거나, 첫 화면이 서면 걷는다(mapped/change-mode.js). */

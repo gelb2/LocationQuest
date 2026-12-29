@@ -58,10 +58,6 @@ test('음악과 방송의 크기를 서서히 바꾸지 않는다', async () => 
   assert.match(sound, /const MUSIC = 0\.75;/);
 });
 
-test('끝나면 원본처럼 음악을 멈추고 마지막 장면에 머문다', async () => {
-  assert.match(await read('show.js'), /if \(t >= T_TOTAL\) \{ sound\.end\(\); finish\(\); return; \}/);
-});
-
 test('지도 페이지의 줄 간격과 단추 모양이 오프닝에 새지 않는다', async () => {
   assert.match(await read('opening.css'), /^:is\(#argos-opening, \[data-opening-standby\]\) \{[^}]*line-height: normal;/m);
   const page = (await Promise.all(['style.css', 'chrome.css'].map(name => readFile(new URL('./' + name, import.meta.url), 'utf8')))).join('\n');
@@ -103,6 +99,14 @@ test('첫 투입에서 숨겨 둔 오프닝을 다시 만들거나 크기를 읽
     },
     remove() { removed = true; },
   };
+  const chartContexts = [];
+  const chart = {
+    width: 286, height: 104,
+    getContext(type) { chartContexts.push(type); return {}; },
+  };
+  const stage = { querySelector: id => id === '#ticker-chart' ? chart : null };
+  nodes.set('#fx-canvas', { parentElement: stage, getContext() {} });
+  nodes.set('#ticker-chart', chart);
   // 글자 쓰기의 부작용을 관찰하는 두 요소는 접근자를 보존한다.
   for (const id of ['#sam-word', '#sam-sub']) nodes.set(id, element());
   let attached;
@@ -121,6 +125,7 @@ test('첫 투입에서 숨겨 둔 오프닝을 다시 만들거나 크기를 읽
   assert.equal(attached, root);
   assert.deepEqual([root.id, root.inert, root.lang, root.dataset.openingStandby], ['', true, 'ja', '']);
   assert.deepEqual([canvas.width, canvas.height], [800, 400]);
+  assert.deepEqual(chartContexts, ['2d']);
 
   width = 900;
   height = 450;
@@ -131,6 +136,8 @@ test('첫 투입에서 숨겨 둔 오프닝을 다시 만들거나 크기를 읽
   showAt(.02, { screen: view.screen, once() {} });
   assert.deepEqual([root.id, root.inert, root.dataset.openingStandby], ['argos-opening', false, undefined]);
   assert.deepEqual([layouts, textWrites], before);
+  assert.equal(root.querySelector('#ticker-chart'), chart);
+  assert.deepEqual([chart.width, chart.height, chartContexts], [286, 104, ['2d']]);
 
   view.dispose();
   assert.ok(disconnected && removed);

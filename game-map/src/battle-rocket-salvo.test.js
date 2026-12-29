@@ -6,7 +6,7 @@ import * as T from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
 const { game, mode, done } = await loadGame('?battle&seed=7&debug');
-const parts = Object.assign({}, ...await Promise.all(['weapons/guns.js', 'weapons/added-shots.js', 'weapons/added.js', 'weapons/catalog.js', 'weapons/side-guns.js', 'tank/modules.js', 'effects/spawn.js', 'input/pointer.js'].map(mode)));
+const parts = Object.assign({}, ...await Promise.all(['weapons/guns.js', 'weapons/added-shots.js', 'weapons/added.js', 'weapons/catalog.js', 'weapons/side-guns.js', 'tank/modules.js', 'effects/spawn.js', 'effects/shot-flight.js', 'audio/index.js', 'input/pointer.js'].map(mode)));
 done();
 const { field, late, tankRoot, updateVFX } = game;
 const { applyLoadout, effectPoolCounts, LOB, lobSeconds, OWN_LIMIT, prepareBattleEffects, prepareProjectiles, projectiles, SECONDARY_IDS, SLOT_IDS, stepSideGuns, turretModes, WEAPON_CATALOG, weaponModules } = parts;
@@ -32,6 +32,76 @@ function range(t, loadout, { velocity = [0, 0, 0], kind = 'heavy' } = {}) {
   const until = ready => { for (let i = 0; !ready(); i++) { assert.ok(i < 1200, '20초 동안 쏘지 않는다'); step(1 / 60); } };
   return { enemy, fired, step, until, run: (seconds, dt) => { for (let left = seconds; left > 1e-9; left -= dt) step(dt); } };
 }
+
+test('첫 꼬리의 불꽃과 연기는 주포탑 미사일과 같은 그림과 농도로 시작한다', t => {
+  const { vfxParticles, flyShot, releaseSpriteAt, softTex, cloudTex } = parts;
+  const mark = vfxParticles.length;
+  const clear = () => { while (vfxParticles.length > mark) releaseSpriteAt(vfxParticles.length - 1); };
+  t.after(clear);
+  const picture = kind => {
+    const dt = 1 / 60;
+    const shot = { kind, age: dt, grp: new T.Group(), vel: new T.Vector3(1, 1, 1), grav: 0 };
+    flyShot(shot, dt);
+    const trail = vfxParticles.slice(mark);
+    assert.equal(trail.length, 2);
+    assert.equal(trail[0].sp.material.map, softTex);
+    assert.equal(trail[1].sp.material.map, cloudTex);
+    const images = trail.map(({ sp, size0, size1, opacity, life, drag }) => {
+      assert.ok(sp.visible && sp.position.equals(shot.grp.position));
+      return [sp.material.color.getHex(), sp.material.blending, size0, size1, opacity, life, drag];
+    });
+    clear();
+    return images;
+  };
+  assert.deepEqual(picture('mlrs'), picture('podMissile'));
+});
+
+test('한 초에 남는 꼬리 그림 수는 화면 주기에 따라 늘지 않고 정지 중에는 찍지 않는다', t => {
+  const { vfxParticles, flyShot, releaseSpriteAt, softTex, cloudTex } = parts;
+  const mark = vfxParticles.length, previous = field.seeded;
+  t.after(() => {
+    field.seeded = previous;
+    while (vfxParticles.length > mark) releaseSpriteAt(vfxParticles.length - 1);
+  });
+  field.seeded = true;
+  const shot = { kind: 'mlrs', age: 0, grp: new T.Group(), vel: new T.Vector3(1, 1, 1), grav: 0 };
+  const random = Math.random;
+  flyShot(shot, 0);
+  assert.equal(vfxParticles.length, mark);
+  for (const rate of [30, 40, 60, 120]) {
+    let flames = 0, smoke = 0, draws = 0;
+    try {
+      Math.random = () => { draws++; return .5; };
+      shot.age = 0;
+      for (let i = 0; i < rate; i++) {
+        shot.age += 1 / rate;
+        flyShot(shot, 1 / rate);
+        while (vfxParticles.length > mark) {
+          const map = vfxParticles.at(-1).sp.material.map;
+          if (map === softTex) flames++;
+          if (map === cloudTex) smoke++;
+          releaseSpriteAt(vfxParticles.length - 1);
+        }
+      }
+    } finally { Math.random = random; }
+    assert.deepEqual([flames, smoke, draws], [26, 12, 0], String(rate));
+  }
+});
+
+test('6연장 로켓은 한 발마다 주포탑 미사일 소리만 한 번 낸다', t => {
+  const { audio } = parts;
+  const saved = { playMlrsShot: audio.playMlrsShot, playMissileLaunch: audio.playMissileLaunch, playNamed: audio.playNamed };
+  t.after(() => { Object.assign(audio, saved); });
+  const heard = [], extra = [];
+  audio.playMlrsShot = () => heard.push(field.clock);
+  audio.playMissileLaunch = () => extra.push('MissileLaunch');
+  audio.playNamed = key => { if (key === 'MlrsShot' || key === 'MissileLaunch') extra.push(key); };
+  const { enemy, fired, until } = range(t, only('turret_front'));
+  enemy(0, 120);
+  until(() => fired.length >= 6);
+  assert.deepEqual(heard, fired);
+  assert.deepEqual(extra, []);
+});
 
 test('부포 가운데 사거리가 가장 길고, 두 번째로 긴 부포의 1.1배인 260m다', () => {
   const reach = SECONDARY_IDS.filter(id => id !== 'mlrs').map(id => WEAPON_CATALOG[id].maxRangeM);
@@ -132,4 +202,26 @@ test('표적이 죽으면 다음 묶음은 남은 적을 새로 겨눈다', t =>
   assert.equal(userData.target.id, 2);
   const newest = projectiles.at(-1), left = newest.maxLife;
   assert.ok(Math.hypot(newest.vel.x, newest.vel.z) * left > 165, '새 표적의 거리까지 난다');
+});
+
+test('발사와 폭발이 먼저 자리를 쓰고 꼬리 연기, 불꽃 순으로 양보한다', t => {
+  const { vfxParticles, spawnSprite, releaseSpriteAt, flyShot, softTex } = parts;
+  const mark = vfxParticles.length;
+  t.after(() => { while (vfxParticles.length > mark) releaseSpriteAt(vfxParticles.length - 1); });
+  const pos = new T.Vector3(), vel = new T.Vector3();
+  const first = { kind: 'mlrs', age: .016, grp: new T.Group(), vel, grav: 0 };
+  const shot = { pos, vel, color: 0xffffff, size0: 1, size1: .5, life: .1, rocket: true };
+  const free = () => effectPoolCounts().rocketSprites.free;
+  const overflow = effectPoolCounts().rocketSprites.overflow;
+  assert.ok(free() > 185);
+  for (let n = free() - 185; n > 0; n--) spawnSprite(shot);
+  flyShot(first, .016);
+  assert.equal(free(), 184);
+  assert.equal(vfxParticles.at(-1).sp.material.map, softTex);
+  for (let n = free() - 112; n > 0; n--) spawnSprite(shot);
+  flyShot(first, .016);
+  assert.equal(free(), 112);
+  spawnSprite(shot);
+  assert.equal(free(), 111);
+  assert.equal(effectPoolCounts().rocketSprites.overflow, overflow);
 });

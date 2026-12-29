@@ -54,6 +54,13 @@ function drawChart(ctx, x, y, w, h, title, values, color, highlightCut = -1, cut
 /** `still` 은 동작 줄이기를 켠 화면이다. 번쩍임과 잡음을 그리지 않는다. */
 export function openingEffects(canvas, still) {
   const ctx = canvas.getContext('2d');
+  // 도표는 티커가 차지한 높이를 따라간다. 그릴 때마다 글의 크기를 다시 재지 않는다.
+  const chart = canvas.parentElement.querySelector('#ticker-chart');
+  const plot = chart.getContext('2d');
+  function news(title, values, color, cut, label) {
+    plot.clearRect(0, 0, chart.width, chart.height);
+    drawChart(plot, 0, 0, chart.width, chart.height, title, values, color, cut, label);
+  }
   let flash = 0, glitch = 0, edge = 22;
   return {
     /** `safe` 는 화면 오른쪽에서 카메라 구멍이 가리는 너비다. */
@@ -74,9 +81,6 @@ export function openingEffects(canvas, still) {
         ctx.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * (glitch > 0.2 ? 85 : 3), 1.5);
       }
 
-      const cw = Math.min(286, w * 0.32), ch = 104;
-      const cx = w - cw - edge, cy = h - ch - 114;
-
       if (t >= T_CNN_START && t < T_SIGNAL_LOSS) {
         const p = Math.min(1, (t - T_CNN_START) / (T_SIGNAL_LOSS - T_CNN_START));
         const vals = [];
@@ -84,7 +88,7 @@ export function openingEffects(canvas, still) {
           const u = i / 27;
           if (u <= p) vals.push(Math.max(0.03, 0.92 - u * 0.92 + Math.sin(i * 2.7) * 0.08));
         }
-        drawChart(ctx, cx, cy, cw, ch, 'NA INFRASTRUCTURE // LIVE NODES', vals, '#e5252a');
+        news('NA INFRASTRUCTURE // LIVE NODES', vals, '#e5252a');
       } else if (t >= T_ARD_START && t < T_OVERRIDE) {
         const p = Math.min(1, (t - T_ARD_START) / ARD_DUR);
         const vals = [];
@@ -95,9 +99,11 @@ export function openingEffects(canvas, still) {
             vals.push(v);
           }
         }
-        drawChart(ctx, cx, cy, cw, ch, 'FRANKFURT DAX // ECB LIQUIDITY', vals, '#38bdf8', p > 0.35 ? 0.35 : -1, 'HALTED');
+        news('FRANKFURT DAX // ECB LIQUIDITY', vals, '#38bdf8', p > 0.35 ? 0.35 : -1, 'HALTED');
       } else if (t >= T_OVERRIDE && t < T_BBC_START) {
         const dt = t - T_OVERRIDE;
+        const cw = Math.min(286, w * 0.32), ch = 104;
+        const cx = w - cw - edge, cy = h - ch - 64;
         const vals = [];
         if (dt < 3.2) {
           const p = Math.min(1, dt / 2.9);
@@ -105,14 +111,14 @@ export function openingEffects(canvas, still) {
             const u = i / 25;
             if (u <= p) vals.push(u > 0.65 ? 0.05 : Math.min(0.95, 0.2 + u * 1.15 + Math.sin(i * 3.1) * 0.12));
           }
-          drawChart(ctx, cx, cy + 50, cw, ch, 'SUB-AGENT [GEO-LLM] // DRIFT', vals, '#e5252a', p > 0.65 ? 0.65 : -1, 'TERMINATED');
+          drawChart(ctx, cx, cy, cw, ch, 'SUB-AGENT [GEO-LLM] // DRIFT', vals, '#e5252a', p > 0.65 ? 0.65 : -1, 'TERMINATED');
         } else {
           const p = Math.min(1, (dt - 3.2) / 2.6);
           for (let i = 0; i < 26; i++) {
             const u = i / 25;
             if (u <= p) vals.push(u < 0.7 ? 0.08 + Math.sin(i) * 0.02 : 0.94);
           }
-          drawChart(ctx, cx, cy + 50, cw, ch, 'SEED MATCH PROBABILITY // SEOUL', vals, '#f59e0b');
+          drawChart(ctx, cx, cy, cw, ch, 'SEED MATCH PROBABILITY // SEOUL', vals, '#f59e0b');
         }
       } else if (t >= T_BBC_START && t < T_SEOUL_LOCK) {
         const p = Math.min(1, (t - T_BBC_START) / BBC_DUR);
@@ -121,7 +127,7 @@ export function openingEffects(canvas, still) {
           const u = i / 27;
           if (u <= p) vals.push(Math.min(0.96, 0.35 + u * 0.62 + Math.sin(i * 4.1) * 0.03));
         }
-        drawChart(ctx, cx, cy, cw, ch, '8-NATION MOBILIZATION // INDEX', vals, '#f59e0b');
+        news('8-NATION MOBILIZATION // INDEX', vals, '#f59e0b');
       }
 
       if (flash > 0.01) {
