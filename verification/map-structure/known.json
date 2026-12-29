@@ -3,7 +3,7 @@
   "modes": [],
   "cycles": [],
   "functions": {
-    "game-map/src/world-real/tile-world.js # buildTileWorld": 1362,
+    "game-map/src/world-real/tile-world.js # buildTileWorld": 1320,
     "game-map/src/battle/index.js # createBattle": 449
   }
 }

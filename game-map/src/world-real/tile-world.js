@@ -14,7 +14,7 @@ import { stopSiteSteps, inStop } from '../mapped/stop-sites.js';
 import { tileFrame } from '../mapped/tile-index.js';
 import { recordedWorks } from '../mapped/record-cover.js';
 import { shotsIn } from '../mapped/shots.js';
-import { loadTile, tileLayers, tileNames, tileScene } from '../mapped/load-tiles.js';
+import { tileLayers, tileScene } from '../mapped/load-tiles.js';
 import { layerSteps } from '../mapped/layer-pieces.js';
 import { beforeMapRetry } from '../mapped/load-scene.js';
 import { supportSteps } from './bridge-supports.js';
@@ -45,6 +45,7 @@ import { stepOn } from './steps.js';
 import { flightReach, tileHorizon } from './tile-horizon.js';
 import { flightTiles, landingArea, openingTiles } from './flyover.js';
 import { battleAhead, canRetireFlight, coversFar, dropEarly, farTasks, fetchTileInputs, flightSpare, landTile, leaveTiles, manualAhead, travelSpeed, openingRoads, orderUploads, planRetry, revealSurface, roadQueue, stageSurface, standReach, streamOrder, streamRequests, surfaceUploader, trimLaunch, outOfReach, tileReach } from './tile-stream.js';
+import { tileRequest } from './tile-request.js';
 import { tileStaging } from './tile-staging.js';
 import { landingKeeper, landingSpots } from './landing-spots.js';
 import { mapPacks, mapShelf } from '../mapped/map-shelf.js';
@@ -197,28 +198,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(shelf.watch(received));
   const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, fetcher: shelf.fetch, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker, published: publishedSettings }) : Promise.resolve(emptySettings());
   const firstLoads = new Map();
-  const named = tileNames(base, index, { signal });
-  const loadNamed = (id, entry, options) => loadTile(base, { tiles: { [id]: entry } }, id, { ...options, fetcher: shelf.fetch, unpack: unpackInWorker });
-  const requestLayers = request => named(request.id, entry => requestNamed(request, entry));
-  // loadTile rejects on the first failed layer. Stop the other transfers before retrying.
-  async function requestNamed({ id, controller, packedLayers }, entry) {
-    signal?.throwIfAborted();
-    controller.signal.throwIfAborted();
-    const attempt = new AbortController(), cancel = () => attempt.abort();
-    controller.signal.addEventListener('abort', cancel);
-    signal?.addEventListener('abort', cancel);
-    try {
-      return await loadNamed(id, entry, { signal: attempt.signal, packedLayers });
-    } catch (error) {
-      cancel();
-      // 옛 이름으로 받은 층이 새 이름의 층과 함께 남지 않게 한다.
-      packedLayers?.clear();
-      throw error;
-    } finally {
-      controller.signal.removeEventListener('abort', cancel);
-      signal?.removeEventListener('abort', cancel);
-    }
-  }
+  const { requestLayers, requestFineLayers } = tileRequest(base, index, { signal, shelf, unpack: unpackInWorker });
   // launchTiles 는 첫 로딩에서 준비한 출발지와 처음 달릴 길이다. 첫 화면의 비행이 새 조각을 받아도 밀어내지 않는다.
   // launchLoads 는 칸이 모자라 짓지 못한 앞길 조각의 파일이다. 전투가 그 길로 가면 다시 받지 않고 이어 짓는다.
   const entryTiles = new Set(), launchTiles = new Set(), launchLoads = new Set(), fromFlight = new Set(), standby = standbyTiles(frame, index, needed);
@@ -309,7 +289,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const fines = finePlans({ anisotropy, size: half * 2, texels: planTexels, letGo, signal, stopped: () => closed,
     near: (x, z, reach) => frame.around(x, z, reach).map(({ id }) => tiles.get(id)), inView: tile => inView(tile),
     // Re-inflate the original layers and check their digests again for the fine plan.
-    draw: (tile, textures, wanted) => named(tile.id, entry => loadNamed(tile.id, entry, { signal: tile.controller.signal, packedLayers: tile.packedLayers }), tile.names)
+    draw: (tile, textures, wanted) => requestFineLayers(tile)
       .then(({ bytes }) => wanted() && drawTilePlan(textures, tile.data, bytes, placesIn(tile), undefined, nearSummit(tile), undefined, false, () => wanted() && tile.state !== 'gone')),
     send(tile, textures, use) { sendPlan(tile, textures); enqueue(tile, { bytes: 1, run: use }); } });
   lifetime.defer(() => {
