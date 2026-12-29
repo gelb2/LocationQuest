@@ -90,7 +90,7 @@ function pieces(code) {
 }
 const declared = new RegExp(`\\b(?:(${level})\\s+)?(${number})\\s+(?=[A-Za-z_]\\w*\\s*(?:[=;,\\[]|$))`, 'g');
 /** 숫자 형식의 선언들. `at` 은 형식의 자리, `names` 는 [이름, 처음 값] 이다. */
-function declarations(code, offset = 0) {
+export function declarations(code, offset = 0) {
   return [...code.matchAll(declared)].map(found => {
     const start = found.index + found[0].length;
     let end = start;
@@ -100,7 +100,7 @@ function declarations(code, offset = 0) {
   });
 }
 /** 이름 뒤의 괄호를 모두 찾는다: [이름, 여는 자리, 닫는 자리]. */
-function calls(code) {
+export function calls(code) {
   const out = [];
   for (const found of code.matchAll(/(?<![\w.])([A-Za-z_]\w*)\s*\(/g)) { const open = found.index + found[0].length - 1, end = closing(code, open); if (end > 0) out.push([found[1], open, end]); }
   return out;
