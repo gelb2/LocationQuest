@@ -64,6 +64,36 @@ export function uneven(lists) {
   return { count: all.size, missing: tiles.flatMap(([name, own]) => [...all].filter(id => !own.has(id)).map(id => name + ' ' + id)) };
 }
 
+/** 앱 안 원문 안내 화면이 읽는 스타일과 스크립트는 측정 파일 목록과 무관하게 항상 담는다. */
+export function sourceReaderFiles(publicRoot) {
+  const folder = join(publicRoot, 'source-reader'), found = [];
+  if (!existsSync(folder)) return found;
+  walk(folder, path => {
+    if (path.endsWith('/.DS_Store')) return;
+    found.push(['/source-reader' + path.slice(folder.length), path]);
+  });
+  return found;
+}
+
+/** 자치구 자료를 묶음에 쓴다. 원문 허용 표(reader-index.json)는 러스트가 직접 읽는 자리에만 두고 웹 목록에는 노출하지 않는다. */
+export function placeDirectory(directory, out, lists) {
+  let count = 0, bytes = 0;
+  for (const [path, text] of directory) {
+    const data = Buffer.from(text);
+    if (path === 'seoul-events/reader-index.json') {
+      mkdirSync(join(out, 'seoul-events'), { recursive: true });
+      writeFileSync(join(out, path), data);
+      count++; bytes += data.length;
+      continue;
+    }
+    const file = nameOf(data, path);
+    writeFileSync(join(out, 'files', file), data);
+    for (const list of Object.values(lists)) list[directoryPath(path)] = file;
+    count++; bytes += data.length;
+  }
+  return { count, bytes };
+}
+
 function pack(args) {
   const { value } = options(args), around = Number(value('around', 2));
   const builds = Object.fromEntries((value('builds') ?? '').split(',').filter(Boolean).map(each => { const [name, folder] = each.split('='); return [name, resolve(folder)]; }));
@@ -76,20 +106,26 @@ function pack(args) {
   let count = 0, bytes = 0;
   const nearby = Object.keys(builds).length > 1 ? tiles : undefined;
   const sizes = {}, lists = gather(builds, at => wanted(at, nearby, asked), (at, from, file, size, text) => { const to = join(web, 'files', file); if (text) writeFileSync(to, text); else copyFileSync(from, to, constants.COPYFILE_FICLONE); count++; bytes += size; const key = at.split('/').slice(1, 5).join('/'); sizes[key] = (sizes[key] ?? 0) + size; });
+  // 원문 안내 스타일·스크립트는 측정 기록(asked)에 없어도 모든 판에 함께 담는다.
+  const seenPublic = new Set();
+  for (const [at, from] of sourceReaderFiles(join(root, 'public'))) {
+    const text = named(at, readFileSync(from)), file = nameOf(text, from);
+    writeFileSync(join(web, 'files', file), text);
+    for (const list of Object.values(lists)) list[at] = file;
+    seenPublic.add(at);
+    count++; bytes += text.length;
+  }
   // 홈 화면 아이콘처럼 사이트의 맨 위에 있는 파일은 모든 판이 함께 쓴다.
   for (const at of asked) {
+    if (seenPublic.has(at)) continue;
     const from = join(root, 'public', at);
     if (/^\/game-(?:map|mode)\//.test(at) || !existsSync(from) || !statSync(from).isFile()) continue;
     const text = named(at, readFileSync(from)), file = nameOf(text, from);
     writeFileSync(join(web, 'files', file), text);
     for (const list of Object.values(lists)) list[at] = file;
   }
-  for (const [path, text] of directory) {
-    const data = Buffer.from(text), file = nameOf(data, path);
-    writeFileSync(join(web, 'files', file), data);
-    for (const list of Object.values(lists)) list[directoryPath(path)] = file;
-    count++; bytes += data.length;
-  }
+  const placed = placeDirectory(directory, web, lists);
+  count += placed.count; bytes += placed.bytes;
   for (const [name, list] of Object.entries(lists)) { writeFileSync(join(web, 'builds', name + '.json'), JSON.stringify(list)); console.log(name, Object.keys(list).length + '개'); }
   writeFileSync(join(web, 'builds.json'), JSON.stringify(Object.keys(lists)));
   writeFileSync(join(web, 'api.json'), JSON.stringify(Object.fromEntries(['/api/visits', '/api/map/argos-copy', '/api/map/tours', '/api/map/sights', '/api/map/argos-course', '/api/map/buildings/seoul/edits', '/api/map/buildings/gwangju/edits'].map(path => [path, visitorAnswer(path)]))));

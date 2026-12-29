@@ -69,6 +69,9 @@ impl Pack {
 
     pub fn give(&self, seconds: f64, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
         let path = request.uri().path();
+        if crate::web::decoded(path).as_deref() == Some("/seoul-events/reader-index.json") {
+            return crate::web::plain(StatusCode::NOT_FOUND);
+        }
         if let Ok(mut asked) = self.asked.lock() {
             asked.push(((seconds * 10.0).round() / 10.0, path.to_owned()));
         }
