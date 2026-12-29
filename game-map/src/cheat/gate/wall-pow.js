@@ -35,7 +35,7 @@ export function openWallPow({ renderer, count }) {
   }
   // 그림자는 장면이 비어 있고 깊이 재질로 그린다.
   const mine = (camera, from, geometry, material, object, group) => {
-    if (!(on || waiting) || !from || !material.isMeshStandardMaterial || !material.userData.skinned) { renderBufferDirect.call(renderer, camera, from, geometry, material, object, group); return; }
+    if (!(on || waiting) || !from || group?.stage || object?.sheaves || geometry?.userData?.cutSlot || !material.isMeshStandardMaterial || !material.userData.skinned) { renderBufferDirect.call(renderer, camera, from, geometry, material, object, group); return; }
     if (on) {
       renderBufferDirect.call(renderer, camera, from, geometry, twinFor(material), object, group);
       if (!lost) count();

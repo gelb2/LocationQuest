@@ -13,20 +13,22 @@ export const paints = {
     swaps: () => [
       ['uniform float planTexel, farTexel, rain;', 'uniform float planTexel, farTexel; uniform float rain;'],
       ['uniform sampler2D turfColor, turfNormal, turfRoughness;', 'uniform mediump sampler2D turfColor, turfRoughness; uniform sampler2D turfNormal;'],
+      // 땅은 이음매와 자갈을 따로 가르고 다리는 한 값으로 가른다. 이음매가 사라지는 문턱(lines)은 highp로 둔다.
+      ['vec3 asphaltColor(sampler2D detail, vec2 meters, vec2 across, vec2 down, float lane, float close, float lines)', 'mediump vec3 asphaltColor(sampler2D detail, vec2 meters, vec2 across, vec2 down, mediump float lane, mediump float close, float lines)'],
       ['vec3 asphaltColor(sampler2D detail, vec2 meters, vec2 across, vec2 down, float lane, float close)', 'mediump vec3 asphaltColor(sampler2D detail, vec2 meters, vec2 across, vec2 down, mediump float lane, mediump float close)'],
       ['vec3 paverColor(sampler2D detail, vec2 meters, vec2 across, vec2 down, float close)', 'mediump vec3 paverColor(sampler2D detail, vec2 meters, vec2 across, vec2 down, mediump float close)'],
       ['vec4 coverage = texture2D(terrainDetail, meters / 134.);', 'vec4 coverageAt = texture2D(terrainDetail, meters / 134.); vec4 coverage = coverageAt;'],
       ['vec4 terrainPatch = texture2D(terrainDetail, mat2(.83,-.54,.54,.83) * meters / 35. + coverage.rg * .14);', 'vec4 patchAt = texture2D(terrainDetail, mat2(.83,-.54,.54,.83) * meters / 35. + coverageAt.rg * .14); vec4 terrainPatch = patchAt;'],
       ['meters / 9.1 + terrainPatch.rb * .13', 'meters / 9.1 + patchAt.rb * .13'],
       ['meters / 2.5 + coverage.rb * .13', 'meters / 2.5 + coverageAt.rb * .13'],
-      ['float perPixel = max(length(across), length(down)), close =', 'float perPixel = max(length(across), length(down)); float close ='],
+      ['float perPixel = max(length(across), length(down)), lines = 1. - smoothstep(.03, .22, perPixel), close = lines * (1. - plain);', 'float perPixel = max(length(across), length(down)), lines = 1. - smoothstep(.03, .22, perPixel); float close = lines * (1. - plain);'],
       ['#include <roughnessmap_fragment>', ShaderChunk.roughnessmap_fragment],
     ],
     low: words(`rain season reliefLamps reliefNode reliefOpen reliefFacing lampPool
       lane worn tone relaid seam grain step0 mixed joint
       coverage terrainPatch fineGrain near close way closeDetail green paved stones wet bladeNear mountain
-      asphalt albedo contact groundPhoto groundLight soil gravel dampSilt grassColor turfPatch grassTint grass straw tufts blades lit understory shade opening lawn
-      poured pavement contactDust sharp carriage kerb walk street snowUp cleared hard pooled damp parkWalk lightLimit surface
+      asphalt albedo contact groundPhoto groundLight soil gravel dampSilt grassColor clumps turfPatch grassTint grass straw tufts blades lit understory shade opening lawn
+      poured pavement contactDust sharp carriage kerb walk street snowUp cleared hard pooled damp parkWalk lightLimit surface turfRough
       diffuseColor roughnessFactor`),
     // 젖은 물가의 셰이더에만 있다.
     some: words('shorelinePatch locallyWet'),
