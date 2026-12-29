@@ -48,7 +48,10 @@ export function prepareUnits(start, renderer, arrived) {
     pending.catch(() => {});
     models.set(spec.id, pending);
   }
-  for (const { spec } of first[0]) reserve(spec);
+  for (const { spec } of first[0]) {
+    reserve(spec);
+    if (touch) break;
+  }
   return {
     first, wave,
     sizes, lanes: lanes.length,

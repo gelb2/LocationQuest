@@ -25,6 +25,7 @@ import { playerNear } from './player-near.js';
 import { fuseArm, fuseHull } from './player-shape.js';
 import { pictures } from '../shared/draw-rules.js';
 import { unitShape } from './unit-draw-shape.js';
+import { assembleFirst } from './loading.js';
 import { returnSources } from './unit-sources.js';
 import { dropOnUpload, sceneLifetime } from '../webgl-resources.js';
 export { gunDetail } from './unit-copy.js';
@@ -174,10 +175,10 @@ export function stockUnits(renderer, models, prepare) {
   const cards = openUnitCards({ renderer, lifetime: stock, prepare, kinds: crowd.kinds, burning: crushedWrecks, land });
   scene.draw(cards.group);
   const player = tankSteps && openPlayerDraw({ tank: tankSteps, join: module => { fuseModule(module); layer(module); return module; }, lifetime: stock, group: cards.group, cell: pictures.player.cell * cardRule().cell / pictures.unit.cell, ford: () => field.ford });
-  async function assemble({ kind, spec }) {
+  async function assemble({ kind, spec }, next) {
     const requested = trace && performance.now();
     const loading = models.model(spec);
-    models.ahead(pending.values());
+    models.ahead(next ?? pending.values());
     const takeModel = await loading;
     trace?.step(spec, 'workerWait', requested);
     if (stopped) return;
@@ -305,7 +306,7 @@ export function stockUnits(renderer, models, prepare) {
     });
   }
   const initials = [...new Map(first[0].map(entry => [entry.spec.id, entry])).values()];
-  const assembled = Promise.all(initials.map(assemble));
+  const assembled = assembleFirst(initials, models, assemble, () => stopped);
   assembled.catch(() => {});
   const starting = new Set(initials.map(entry => entry.spec.id));
   for (const entry of [...first[1], ...waveRoster(fleet, field.seed, models.wave + 1).flat()]) if (!starting.has(entry.spec.id)) pending.set(entry.spec.id, entry);

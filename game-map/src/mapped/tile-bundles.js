@@ -8,18 +8,19 @@ const modelFile = /\/buildings\/models\/[0-9a-f]{12}\.json\.gz$/;
 export function tileBundles({ fetcher, split, limit = 8e6 }) {
   // 부품 모형은 이름에 조각이 없고 모두 합쳐도 1.4MB라 한 번 받은 것을 둔다.
   const lists = new Map(), bundles = new Map(), models = new Map(), stale = new Set();
-  let held = 0;
+  let held = 0, generation = 0;
 
   function listOf(base) {
+    const opened = generation;
     if (!lists.has(base)) lists.set(base, (async () => {
       const response = await fetcher(base + 'tiles/bundles.json');
       if (!response.ok) {
-        if (response.status !== 404) lists.delete(base);
+        if (opened === generation && response.status !== 404) lists.delete(base);
         return;
       }
       const list = await response.json().catch(() => undefined);
       return list?.v === 1 ? list.tiles : undefined;
-    })().catch(() => { lists.delete(base); }));
+    })().catch(() => { if (opened === generation) lists.delete(base); }));
     return lists.get(base);
   }
 
@@ -36,8 +37,11 @@ export function tileBundles({ fetcher, split, limit = 8e6 }) {
     bundles.set(key, bundle);
     (async () => {
       const response = await fetcher(base + file, { signal: bundle.controller.signal, ...stale.delete(key.slice(base.length)) && { cache: 'reload' } });
+      bundle.controller.signal.throwIfAborted();
       if (!response.ok) { bundle.status = response.status; return; }
       await split(response.body, { file(name, bytes) {
+        // 끊기기 전에 풀기 시작한 파일이 새 지도의 모형 목록에 들어가지 않게 한다.
+        bundle.controller.signal.throwIfAborted();
         if (modelFile.test('/' + name)) models.set(base + name, bytes);
         else {
           bundle.files.set(name, bytes);
@@ -45,6 +49,7 @@ export function tileBundles({ fetcher, split, limit = 8e6 }) {
         }
         news();
       } });
+      if (bundle.controller.signal.aborted) return;
       for (const [old, other] of bundles) {
         if (held <= limit) break;
         if (other !== bundle && other.done) drop(old, other);
@@ -79,11 +84,14 @@ export function tileBundles({ fetcher, split, limit = 8e6 }) {
     if (models.has(path)) return new Response(models.get(path));
     const match = tileFile.exec(path);
     if (!match) return fetcher(url, options);
+    const opened = generation;
     const [, base] = match, id = match[2] ?? match[3], name = path.slice(base.length), file = (await listOf(base))?.[id];
     options?.signal?.throwIfAborted();
+    if (opened !== generation) throw new DOMException('지도가 닫혔습니다.', 'AbortError');
     if (!file) return fetcher(url, options);
     const key = base + id, bundle = bundles.get(key) ?? start(key, base, file);
     await wait(key, bundle, name, options?.signal);
+    bundle.controller.signal.throwIfAborted();
     if (bundle.files.has(name)) return new Response(bundle.files.get(name));
     // 열어 둔 사이 새 배포가 나갔다. 목록은 다음에 다시 받고, 이번 파일은 옛 이름으로 받는다(워커가 저장소에서 준다).
     if (bundle.status === 404) { lists.delete(base); return fetcher(url, options); }
@@ -102,7 +110,13 @@ export function tileBundles({ fetcher, split, limit = 8e6 }) {
   bundled.list = listOf;
   /** 들고 있는 묶음과 부품 모형을 비운다. 페이지를 떠날 때 메모리를 놓는다. */
   bundled.clear = () => {
-    for (const [, bundle] of bundles) bundle.controller.abort();
+    generation++;
+    for (const [, bundle] of bundles) {
+      bundle.controller.abort();
+      bundle.error = bundle.controller.signal.reason;
+      bundle.done = true;
+      bundle.tell();
+    }
     bundles.clear();
     models.clear();
     lists.clear();
