@@ -152,9 +152,8 @@ The [Mac Storage Guardian cleanup list in the infrastructure canonical spec](INF
 - Guardian permanently deletes reported items during weekly and monthly cleanup without moving them to the Trash. Report only paths that Git ignores, that can be recreated, and that are unnecessary for development or deployment. Set the minimum retention to 3 days or more. Keep entries take precedence over delete entries.
 - Preserve map source data (`game-map/.terrain-cache`), dependencies required by Git hooks, deployment inputs, authentication settings, and test evidence. Check what each path is used for even if its name contains `cache`, `build`, or `node_modules`.
 
-<!-- lubyanka-managed -->
-## Lubyanka
-First read the task instructions, the [PRD](PRD.en.md), the relevant subordinate canonical specs, the [self-critique](LUBYANKA-SELF-CRITIQUE.en.md), and the [execution oracle](../lubyanka-oracle.json). See the [execution procedure](LUBYANKA-ORACLE.en.md) for how to check plans, evaluate feature and integration candidates, and record results.
+## Manual regression
+Use the [current procedure](../verification/regression/README.md) only when requested. The [previous procedure](LUBYANKA-ORACLE.en.md) is historical.
 
 ## Ban on local leftovers (2026-12-04 user directive)
 

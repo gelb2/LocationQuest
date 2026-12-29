@@ -2,6 +2,8 @@
 
 [안내](../../CANONICAL.md#문서-등급) · [PRD](../../PRD.md) · English translation · [한국어 원문](../../verification/README.md)
 
+> 2026-12-29 · Use the [manual regression procedure](../../verification/regression/README.md) only when requested. Do not install automatic test hooks.
+
 [Guide](../CANONICAL.en.md#document-tiers) · [LocationQuest PRD](../PRD.en.md#verification-scope) · Canonical spec: [Checks by requirement](../../CANONICAL.md#prd-요구별-정본코드검사) · Guide: [Git integration for the Lubyanka workflow](../LUBYANKA-ORACLE.en.md#connect-to-git)
 
 `npm run check:docs`, `check:fsd`, `check:names`, `check:map`, `check:web`, `check:leaks`, `check:photos`, `check:audit`, `workflow:db`, and `workflow:test` run the checks below. The other commands are in `scripts` in [package.json](../../package.json). Web integration checks use only a disposable PostgreSQL instance and loopback addresses.

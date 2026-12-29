@@ -41,6 +41,8 @@
     "check:web": "python3 verification/check-web.py",
     "check:spawn": "node verification/check-spawn.mjs",
     "check:blast": "node verification/check-blast-loudness.mjs",
+    "regression": "node verification/regression/run.mjs",
+    "regression:build": "node verification/regression/build.mjs",
     "check:draw-budget": "node verification/check-draw-budget.mjs",
     "check:slots": "node verification/check-sound-slots.mjs",
     "check:music": "node verification/check-soundtrack.mjs && node verification/check-music-file.mjs",
