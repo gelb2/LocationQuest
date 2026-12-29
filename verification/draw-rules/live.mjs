@@ -110,7 +110,7 @@ function shed({ scene }) {
 }
 let swept = 0;
 
-/** 한 기기의 한 벌을 열어 `{ name, found, table, seen }` 을 준다. `seen` 은 같은 화면의 앞 벌에서 찍은 종류다. `more` 는 시험이 작은 장면을 열 때 벌의 값을 바꾸는 것이다. */
+/** 한 기기의 한 벌을 열어 렌더 타깃 크기와 판정 결과를 준다. `seen` 은 같은 화면의 앞 벌에서 찍은 종류다. `more` 는 시험이 작은 장면을 열 때 벌의 값을 바꾸는 것이다. */
 export async function drawn({ device, part, seen = [], say = () => {}, more = {} }) {
   let composing;
   const { label, rate, screen, picture: [across, height] } = devices[device], own = { ...parts[part], ...more }, { battle = false, look, keep, last, lag } = own, shooter = makeShooter({ patching: () => Boolean(composing?.patching) }), order = steady(), { wind, settle } = order;
@@ -119,6 +119,9 @@ export async function drawn({ device, part, seen = [], say = () => {}, more = {}
   const open = Object.assign(await openMap({ keep, region: 'mapo', both: true, stand, gl: shooter.gl, screen, picture: [across, height], order, blank: true, lag }), { owners, thrown });
   const { world, renderer, module } = open, [{ drawRules }, { touch }, { regionLight }] = await Promise.all(['shared/draw-rules.js', 'world-real/picture-size.js', 'lighting.js'].map(module));
   if (touch !== screen.touch) throw new Error(`${label}으로 열었는데 게임은 ${touch ? '손가락 화면' : '데스크톱'}으로 봅니다.`);
+  // 화면 밖 덩이를 고르는 쪽과 셰이더가 같은 그림 높이를 읽게 한다.
+  world.film.resize(battle);
+  const pictureSize = [world.film.picture.width, world.film.picture.height];
   if (battle) ({ composing } = await module('battle/shadow.js'));
   const { update } = world, beat = { ms: 1000 / rate };
   world.update = (...given) => { wind(beat.ms); return update(...given); };
@@ -129,7 +132,7 @@ export async function drawn({ device, part, seen = [], say = () => {}, more = {}
     ...own, rate, beat, renderer, module, aspect: across / height, open, say, touch, spots, states, lengths, settle, shed: () => shed(world), flown: () => flown,
     frameOf: steps => shooter.frame(renderer, steps), shadowsOf: ({ scene, sun }, camera) => shooter.shadows(renderer, sun, scene, camera),
   });
-  return { name: `${label} ${own.screen}`, ...view.close(last) };
+  return { name: `${label} ${own.screen}`, pictureSize, ...view.close(last) };
 }
 
 /** 표가 없는 화면은 가린 데서만 보이는 재질로 보낸 것을 장마다 한 줄에 적는다. 오클루전에서 견주지 않는 만큼 얼마나 보내는지 늘 보이게 한다. */
