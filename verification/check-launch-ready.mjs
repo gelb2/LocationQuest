@@ -7,6 +7,7 @@
 // 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 구역이 적힌 3D 링크를 받아 첫 화면에서 둘러보기를 누른 서울 지도에서 시작한다. 이때 막이 걷힌 뒤 투입을 누르기 전에 둘레의 조각이나 먼 땅을 새로 받아도 실패한다. 출발지 조각은 보던 자리와 달라 세지 않는다.
 // `첫 화면에서 탐색` 은 첫 화면의 둘러보기로 들어간 뒤, `2D 주소` 는 2D 링크로 둘러보기를 열어 3D 단추를 누른 뒤 투입한다. `자동 출발` 은 작전 지도를 건드리지 않고 초읽기를 기다린다. 출발지를 다 지을 때까지 작전 화면에서 기다리므로 이때도 로딩 막이 뜨면 실패한다.
 // `timings` 는 마지막 문서의 시계로 투입마다 시각을 적는다. `나왔다 다시 투입` 에서는 전투에서 나온 요청과 다음 투입이 한 문서에 남는다. 못 본 값은 null 이다.
+// `tabIcons` 는 `모든 길`에서 막이 걷힌 뒤 받은 탭 아이콘을 서버 시각과 바이트로 적는다.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -145,14 +146,15 @@ async function visit(phone, profile) {
 }
 /** 길마다 새로 온 방문으로 돌고, 막이 걷힌 뒤 내려받은 파일을 바이트와 함께 적는다. `asked` 는 그대로인지 서버에 묻기만 한 것까지 센 요청의 수다. */
 async function everyWay(phone) {
-  report.late = {}; report.asked = {};
+  report.late = {}; report.asked = {}; report.tabIcons = {};
   const server = await serveKept(origin);
   try {
     for (const name of process.argv[7] ? [from] : Object.keys(journeys)) {
       const profile = await mkdtemp(join(tmpdir(), 'lq-visit-')), before = server.sent.length, context = await visit(phone, profile);
       try {
         const watch = await takeJourney(page, server.origin, name), served = server.sent.slice(before);
-        report.late[name] = watch.late(served); report.asked[name] = watch.late().length;
+        const { late, tabIcons } = watch.classify(served);
+        report.late[name] = late; report.tabIcons[name] = tabIcons; report.asked[name] = watch.late().length;
         // 아무것도 보지 못한 검사가 통과하지 않게 한다.
         assert.ok(served.length > 50 && watch.veils.some(([, on]) => !on), name + ': 로딩을 보지 못했다');
         await page.screenshot({ path: join(out, `${engine}-${shape}-${name}.jpg`), type: 'jpeg', quality: 84 });
@@ -296,5 +298,5 @@ try {
   if (route !== '모든 길' && page) report.timings[from] = await readLaunchTimings(page);
   await browser?.close();
   await writeFile(join(out, `${engine}-${shape}-${route}-${from}-launch.json`), JSON.stringify(report, null, 2));
-  console.log(JSON.stringify({ engine, shape, route, passed: report.passed, failure: report.failure?.slice(0, 400), veils: report.veils?.length, fetched: report.fetched.length, tiles: report.tiles, late: report.late, screen: report.passed ? undefined : report.screen, errors: report.errors.slice(0, 4) }));
+  console.log(JSON.stringify({ engine, shape, route, passed: report.passed, failure: report.failure?.slice(0, 400), veils: report.veils?.length, fetched: report.fetched.length, tiles: report.tiles, late: report.late, tabIcons: report.tabIcons, screen: report.passed ? undefined : report.screen, errors: report.errors.slice(0, 4) }));
 }
