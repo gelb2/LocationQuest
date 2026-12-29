@@ -50,8 +50,11 @@ async function unzip(id, gzip, models) {
 const early = earlySettings();
 let region;
 onmessage = ({ data: { id, settings, gzip, models, layer, scene, ring, tile, landmarks, width, streets, bounds, replaced, owned, small, spare, empty } }) => {
-  if (empty) dropPlots();
-  if (empty) { mapBuffers.clear(); return; }
+  if (empty) {
+    if (empty === true) dropPlots(); // 쉬는 작업자만 작업용 그림도 놓는다.
+    mapBuffers.clear();
+    return;
+  }
   // 페이지에서 다 쓴 배열이 다음 조각의 요청과 함께 돌아온다.
   spare?.forEach(buffer => mapBuffers.give(buffer));
   if (settings) { early.keep(id, settings); return; }

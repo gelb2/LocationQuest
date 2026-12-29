@@ -1,8 +1,9 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { mapBuffers } from './mapped/buffer-pool.js';
 import { pictureGate } from './world-real/map/gate.js';
-import { closePlanWorker, drawTilePlan, helpersFor, planHelper, retainTilePlanWorker, sendSettingsSteps } from './world-real/plan-textures.js';
+import { closePlanWorker, drawTilePlan, emptyPools, helpersFor, planHelper, retainTilePlanWorker, sendSettingsSteps } from './world-real/plan-textures.js';
 
 /** 맡긴 일을 쌓아 두고 `answer()` 할 때 답하는 작업자들. `cores` 는 기기의 코어 수다. */
 function workers(t, cores = 4) {
@@ -11,7 +12,7 @@ function workers(t, cores = 4) {
   globalThis.OffscreenCanvas = class { getContext() { return {}; } };
   globalThis.Worker = class {
     constructor() { made.push(this); this.jobs = []; }
-    postMessage({ id, empty, settings }) { if (empty) this.emptied = (this.emptied ?? 0) + 1; else if (settings) (this.settings ??= new Set()).add(id); else this.jobs.push(id); }
+    postMessage({ id, empty, settings }) { if (empty === 'buffers') this.swept = (this.swept ?? 0) + 1; else if (empty) this.emptied = (this.emptied ?? 0) + 1; else if (settings) (this.settings ??= new Set()).add(id); else this.jobs.push(id); }
     answer() { this.onmessage({ data: { id: this.jobs.shift(), levels: { data: new Uint8Array(4), width: 1 } } }); }
     terminate() { this.closed = true; }
   };
@@ -105,6 +106,29 @@ test('지도가 보이는 동안에는 작업자 하나가 차례로 그린다',
   assert.deepEqual(made.map(({ jobs }) => jobs.length), [3]);
   for (let i = 0; i < 3; i++) made[0].answer();
   await Promise.all(plans);
+});
+
+test('전투를 열 때 빈 배열만 비우고, 진행 중인 작업과 휴면 작업자를 유지한다', async t => {
+  const made = workers(t, 8), help = planHelper();
+  t.after(() => { help(false); mapBuffers.clear(); });
+  emptyPools();
+  assert.equal(made.length, 0, '비우려고 작업자를 만들지 않는다');
+  help(true);
+  const plans = [draw(), draw(), draw()], lent = mapBuffers.array(Uint8Array, 40_000).fill(5);
+  mapBuffers.recycle(mapBuffers.array(Uint8Array, 90_000));
+  assert.ok(mapBuffers.held > 0);
+  emptyPools();
+  assert.equal(mapBuffers.held + mapBuffers.surplusHeld, 0);
+  assert.ok(lent.length === 40_000 && lent.every(value => value === 5));
+  assert.deepEqual(made.map(w => [w.swept, w.emptied, w.jobs.length]), [[1, undefined, 1], [1, undefined, 1], [1, undefined, 1]]);
+  help(false);
+  finish(made);
+  await Promise.all(plans);
+  emptyPools();
+  assert.deepEqual(made.map(w => [w.swept, w.emptied]), [[2, undefined], [1, 1], [1, 1]]);
+  closePlanWorker();
+  emptyPools();
+  assert.deepEqual(made.map(w => w.swept), [2, 1, 1]);
 });
 
 test('둘째 작업자가 죽으면 첫 작업자만으로 잇고 다시 만들지 않는다. 그 작업자에 보낸 설정은 통째로 다시 싣는다', async t => {
