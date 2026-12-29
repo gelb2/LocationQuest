@@ -1,53 +1,72 @@
 // 정본: [표적과 건카메라](../../design/BATTLE-CANON.md#표적과-건카메라)
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { loadGame } from './battle-game.fixture.mjs';
 import { host } from './battle/host.js';
 
-const { game, mode, done } = await loadGame();
-const standalone = await mode('input/pointer.js');
-done();
+const dataModule = 'data:text/javascript,';
+const mapScene = new URL('./battle/scene.js', import.meta.url).href;
+const mapThree = new URL('./battle/three.js', import.meta.url).href;
 
-test('독립 게임 장면의 그리기 목록에 조준점과 탄착점 고리가 들어간다', async () => {
-  const { flightDrawables } = await import('./world-real/tile-warm.js');
-  const rings = [standalone.aimTargetRing, standalone.gunImpactRing];
-  const drawables = flightDrawables([game.scene], game.camera, false);
-  for (const ring of rings) {
-    assert.equal(ring.parent, game.scene);
-    assert.ok(drawables.includes(ring));
-  }
-});
+function useMapScene() {
+  host.canvas = { width: 1280, height: 720, style: {}, addEventListener() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) };
+  return registerHooks({
+    resolve(id, context, next) {
+      if (context.parentURL?.includes('/game-mode/src/') && id.endsWith('/compat/three.js')) return next(mapThree, context);
+      return next(id, context);
+    },
+    load(url, context, next) {
+      if (url.startsWith(dataModule) && decodeURIComponent(url.slice(dataModule.length)).includes('export const scene = new T.Scene()')) {
+        // 지도 빌드와 같은 장면을 렌더러 대역 대신 연결한다.
+        return { format: 'module', shortCircuit: true, source: 'export * from ' + JSON.stringify(mapScene) };
+      }
+      return next(url, context);
+    },
+  });
+}
 
-test('지도 전투 예열은 조준점과 탄착점 고리를 제외한다', async () => {
-  host.canvas = game.canvas;
-  const mapScene = new URL('./battle/scene.js', import.meta.url).href;
-  const { scene, camera } = await import(mapScene);
-  const { flightDrawables } = await import('./world-real/tile-warm.js');
-  const pointer = new URL('../../game-mode/src/input/pointer.js?map-preview-rings', import.meta.url).href;
-  const mapThree = new URL('./battle/three.js', import.meta.url).href;
-  // 독립 화면에서 읽은 조작 상태와 지도에서 읽을 조작 상태를 따로 둔다.
-  const mapLate = new URL('../../game-mode/src/late.js?map-preview-rings', import.meta.url).href;
-  const hook = registerHooks({ resolve(id, context, next) {
-    if (context.parentURL === pointer) {
-      if (id === '../scene.js') return next(mapScene, context);
-      if (id === '../compat/three.js') return next(mapThree, context);
-      if (id === '../late.js') return next(mapLate, context);
-    }
-    return next(id, context);
-  } });
-  let rings;
+async function checkRings(kind) {
+  const hook = kind === 'map' ? useMapScene() : undefined;
   try {
-    const { aimTargetRing, gunImpactRing } = await import(pointer);
-    rings = [aimTargetRing, gunImpactRing];
+    const { game, mode, done } = await loadGame();
+    try {
+      const { aimTargetRing, gunImpactRing } = await mode('input/pointer.js');
+      const { flightDrawables } = await import('./world-real/tile-warm.js');
+      const { scene, camera } = game;
+      const drawables = flightDrawables([scene], camera, false);
+      const rings = [aimTargetRing, gunImpactRing];
+      if (kind === 'map') {
+        assert.equal(scene, (await import(mapScene)).scene);
+        for (const ring of rings) {
+          assert.equal(ring.parent, null);
+          assert.equal(scene.getObjectByName(ring.name), undefined);
+          assert.equal(drawables.includes(ring), false);
+        }
+      } else {
+        assert.equal(scene.isScene, true);
+        for (const ring of rings) {
+          assert.equal(ring.parent, scene);
+          assert.ok(drawables.includes(ring));
+        }
+      }
+    } finally {
+      done();
+    }
   } finally {
-    hook.deregister();
+    hook?.deregister();
   }
+}
 
-  const drawables = flightDrawables([scene], camera, false);
-  for (const ring of rings) {
-    assert.equal(ring.parent, null);
-    assert.equal(scene.getObjectByName(ring.name), undefined);
-    assert.equal(drawables.includes(ring), false);
-  }
-});
+// 두 진입에서 색 관리와 ShaderChunk를 각각 초기화한다.
+const kind = process.argv[2];
+if (kind === 'standalone' || kind === 'map') {
+  await checkRings(kind);
+} else {
+  const run = kind => execFileSync(process.execPath, [fileURLToPath(import.meta.url), kind]);
+  test('독립 게임 장면의 그리기 목록에 조준점과 탄착점 고리가 들어간다', () => run('standalone'));
+  test('지도 전투 예열은 조준점과 탄착점 고리를 제외한다', () => run('map'));
+}
