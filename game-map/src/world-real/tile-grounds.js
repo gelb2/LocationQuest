@@ -21,5 +21,5 @@ export function tileGrounds(data) {
   const uncut = grade.over(clearance?.surface ?? base), mouths = tunnelCut(data, uncut, street), terrainAt = mouths.surface;
   // Cars, lanes and tanks go down to the floor of a tunnel with the ground.
   const roadAt = mouths.over(street);
-  return { plain, terminal, frontage, roadAt, terrainAt, uncut, approach: { surface: terrainAt, cut: mouths.boxes.length ? (x, z) => terrainAt(x, z) < uncut(x, z) - .3 : undefined, boxes: [...grade.boxes, ...mouths.boxes], rims: grade.arms, streetPatches: frontage ? [frontage.box] : [] } };
+  return { plain, terminal, frontage, roadAt, terrainAt, uncut, approach: { surface: terrainAt, cut: mouths.boxes.length ? (x, z) => terrainAt(x, z) < uncut(x, z) - .3 : undefined, boxes: [...grade.boxes, ...mouths.boxes], rims: grade.arms, banks: data.banks, streetPatches: frontage ? [frontage.box] : [] } };
 }
