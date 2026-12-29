@@ -1,5 +1,5 @@
 /* 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
-   제미니가 만든 오프닝 v9의 스타일을 그대로 옮겼다. 이 화면 안에서만 듣게 묶고, 크기는 돌린 가로 화면에서도 맞게 상자에서 읽는다. */
+   제미니가 만든 오프닝 v9에서 뉴스 도표와 서울 위성지도의 구도를 조정했다. 이 화면 안에서만 듣게 묶고, 크기는 돌린 가로 화면에서도 맞게 상자에서 읽는다. */
 #argos-opening {
   --bg: #060709; --fg: #f1f3f6; --red: #e5252a; --amber: #f59e0b; --cyan: #38bdf8;
   --mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
@@ -25,6 +25,8 @@
   }
   .bg-frame:is(.active, .coming) { display: block; }
   .bg-frame.active { opacity: 1; }
+  /* 위성사진만 더 크게 잡는다. 동작 줄이기에서도 첫 구도가 같고 표지 위치는 변하지 않는다. */
+  #bg-seoul { inset: -14%; transform: scale(1.02); }
 
   #fx-canvas {
     position: absolute; inset: 0; width: 100%; height: 100%;
@@ -132,6 +134,21 @@
   .np-warn { color: var(--amber); }
   .np-info { color: var(--cyan); }
 
+  /* 짧은 가로 화면에서는 긴 뉴스가 다섯 줄로 접혀도 좌표와 표가 도표와 겹치지 않게 한다. */
+  @container (max-height: 375px) {
+    #hud-top {
+      top: 8px; left: max(12px, var(--safe-left)); right: max(12px, var(--safe-right));
+      font-size: 10px; letter-spacing: 0.05em;
+    }
+    .hud-coords { margin-top: 0; padding: 4px 6px; flex-shrink: 0; }
+    #node-panel {
+      top: 56px; left: max(12px, var(--safe-left)); width: min(272px, 48cqw);
+      padding: 6px 8px; font-size: 10px; letter-spacing: 0.03em;
+    }
+    .np-head { padding-bottom: 3px; margin-bottom: 3px; }
+    .np-row { margin: 3px 0; gap: 4px; }
+  }
+
   /* Seoul Target Markers */
   #seoul-markers {
     position: absolute; inset: 0; z-index: 29; pointer-events: none;
@@ -165,10 +182,22 @@
   /* Lower-third Breaking News Ticker */
   #ticker-wrap {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 40;
-    transform: translateY(105%); transition: transform 0.22s ease-out;
-    background: rgba(8, 10, 14, 0.94); border-top: 2px solid var(--red);
+    visibility: hidden; transition: visibility 0s 0.22s;
   }
-  #ticker-wrap.visible { transform: translateY(0); }
+  /* 글이 올라오는 동안에도 사진이 비치지 않게 바탕과 도표는 첫 장부터 붙여 둔다. */
+  #ticker-wrap.visible { visibility: visible; transition: none; background: #080a0e; }
+  #ticker-chart {
+    display: none; position: absolute; right: 0; bottom: 100%;
+    width: max(22.35cqw, min(286px, 42cqw)); height: max(15cqh, min(104px, 26cqh));
+    box-sizing: content-box; padding-right: var(--safe-right, 0px); background: #07090d;
+    pointer-events: none;
+  }
+  #ticker-wrap.visible #ticker-chart { display: block; }
+  .ticker-copy {
+    transform: translateY(105%); transition: transform 0.22s ease-out;
+    background: #080a0e; border-top: 2px solid var(--red);
+  }
+  #ticker-wrap.visible .ticker-copy { transform: translateY(0); }
   .ticker-head {
     display: flex; align-items: center; gap: 12px;
     padding: 7px max(20px, var(--safe-right)) 4px max(20px, var(--safe-left)); font-family: var(--mono); font-size: 11px;

@@ -63,11 +63,14 @@ export const markup = `
     <div class="sam-sub" id="sam-sub"></div>
   </div>
   <div id="ticker-wrap">
-    <div class="ticker-head">
-      <span class="ticker-tag" id="tk-tag">BREAKING</span>
-      <span id="tk-ch">CNN · EMERGENCY RELAY</span>
+    <canvas id="ticker-chart" width="286" height="104" aria-hidden="true"></canvas>
+    <div class="ticker-copy">
+      <div class="ticker-head">
+        <span class="ticker-tag" id="tk-tag">BREAKING</span>
+        <span id="tk-ch">CNN · EMERGENCY RELAY</span>
+      </div>
+      <div class="ticker-body" id="tk-body"></div>
     </div>
-    <div class="ticker-body" id="tk-body"></div>
   </div>
   <div id="end-card">
     <div class="end-title">ARGOS: SEOUL BREACH</div>

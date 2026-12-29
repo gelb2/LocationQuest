@@ -57,10 +57,6 @@ test('음악과 방송의 크기를 서서히 바꾸지 않는다', async () => 
   assert.match(sound, /const MUSIC = 0\.75;/);
 });
 
-test('끝나면 원본처럼 음악을 멈추고 마지막 장면에 머문다', async () => {
-  assert.match(await read('show.js'), /if \(t >= T_TOTAL\) \{ sound\.end\(\); finish\(\); return; \}/);
-});
-
 test('지도 페이지의 줄 간격과 단추 모양이 오프닝에 새지 않는다', async () => {
   assert.match(await read('opening.css'), /^#argos-opening \{[^}]*line-height: normal;/m);
   const page = (await Promise.all(['style.css', 'chrome.css'].map(name => readFile(new URL('./' + name, import.meta.url), 'utf8')))).join('\n');

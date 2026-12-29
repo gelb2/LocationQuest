@@ -76,6 +76,12 @@
       "url": "https://data.seoul.go.kr/dataList/OA-2269/S/1/datasetView.do"
     },
     {
+      "name": "한강공원 행사와 계절 시설",
+      "from": "서울특별시 미래한강본부",
+      "license": "행사 사실 정보 사용 · 원문의 소개 글과 그림은 공공누리 제4유형",
+      "url": "https://hangang.seoul.go.kr/www/eventMng/list.do?mid=538"
+    },
+    {
       "name": "서울 관광명소",
       "from": "서울관광재단 · 서울 열린데이터광장",
       "license": "이용허락범위 제한 없음",
