@@ -98,6 +98,6 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
       else if (now - drawn >= 100) { if (draft.live) showRoute(); paint(now); }
     },
     close() { if (dialog.open) dialog.close(); },
-    dispose() { hand.dispose(); measure.disconnect(); dialog.remove(); },
+    dispose() { hand.dispose(); measure.disconnect(); view.dispose(); dialog.remove(); },
   };
 }

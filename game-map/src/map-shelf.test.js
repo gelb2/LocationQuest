@@ -287,3 +287,53 @@ test('첫 로딩의 준비는 모두 묶음이 오는 소식을 듣는다', () =
     assert.doesNotMatch(source, /whileLoading\(/, name);
   }
 });
+
+test('저장소가 막힌 환경에서도 held Blob은 상한을 넘지 않고 clear로 비워진다', async () => {
+  const broken = { open() { throw new Error('SecurityError'); } };
+  const bigA = ['tiles/1_1/roads-aaaaaaaaaaaa.bin.gz', 'a'.repeat(500)];
+  const bigB = ['tiles/2_1/roads-bbbbbbbbbbbb.bin.gz', 'b'.repeat(500)];
+  const bigC = ['tiles/3_1/roads-cccccccccccc.bin.gz', 'c'.repeat(500)];
+  const p = pack('flight/0-111111111111.bin', [bigA, bigB, bigC], ['1_1', '2_1', '3_1']);
+  const asked = [];
+  let cleared = false;
+  const fetcher = Object.assign(async url => {
+    asked.push(url.replace(base, ''));
+    return url.endsWith(p.file) ? new Response(p.body) : new Response('다시받음');
+  }, { clear() { cleared = true; } });
+  const shelf = mapShelf({ store: broken, fetcher, blobLimit: 1100 });
+  await shelf.receive(base, [p]);
+  const stats = shelf.stats();
+  assert.ok(stats.blobBytes <= 1100, `blobBytes ${stats.blobBytes}`);
+  assert.equal(stats.held, 2);
+  // 밀려난 첫 파일은 fetcher로 다시 받는다.
+  assert.equal(await (await shelf.fetch(base + bigA[0])).text(), '다시받음');
+  assert.equal(await (await shelf.fetch(base + bigC[0])).text(), bigC[1]);
+  shelf.clear();
+  assert.deepEqual(shelf.stats(), { held: 0, blobs: 0, blobBytes: 0, blobLimit: 1100, persistent: false, local: false, bundles: undefined });
+  assert.equal(cleared, true);
+});
+
+test('로컬 앱에서는 저장소 없는 일괄 묶음 적재를 건너뛰고 bundles 목록으로 필요 조각만 받는다', async () => {
+  const broken = { open() { throw new Error('SecurityError'); } };
+  const asked = [];
+  const bundle = pack('rest/1_1-111111111111.bin', [roads], ['1_1']);
+  const fetcher = tileBundles({
+    fetcher: async url => {
+      asked.push(url.replace(base, ''));
+      if (url.endsWith('tiles/bundles.json')) return Response.json({ v: 1, tiles: { '1_1': bundle.file } });
+      if (url.endsWith(bundle.file)) return new Response(bundle.body);
+      return new Response('없음', { status: 404 });
+    },
+    split: splitPack,
+    limit: 8e6,
+  });
+  const shelf = mapShelf({ store: broken, fetcher, local: true });
+  await shelf.receive(base, [one, two]);
+  assert.deepEqual(asked, ['tiles/bundles.json']);
+  assert.equal(shelf.stats().held, 0);
+  assert.equal(shelf.stats().blobBytes, 0);
+  assert.equal(await (await shelf.fetch(base + roads[0])).text(), roads[1]);
+  assert.deepEqual(asked, ['tiles/bundles.json', bundle.file]);
+  shelf.clear();
+  assert.deepEqual(shelf.stats().bundles, { bundles: 0, bytes: 0, limit: 8e6, models: 0 });
+});

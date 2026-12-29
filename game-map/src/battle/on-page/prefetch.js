@@ -1,6 +1,6 @@
 // 정본: [메모리와 끊김](../../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { fetchAgain } from '../../../../game-mode/src/fetch-again.js';
-import { mapPacks } from '../../mapped/map-shelf.js';
+import { isLocalApp, mapPacks } from '../../mapped/map-shelf.js';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
 
 /** 투입할 때 쓸 파일을 첫 로딩에서 모두 받는다. 단추를 누른 뒤에는 새로 받지 않는다. 받지 못해도 지도는 연다. */
@@ -56,6 +56,8 @@ export function battlePrefetch({ allowed, base, files, shelf, plan, intro }) {
     },
     /** 터치 기기는 2D 지도에서 투입할 때 페이지를 새로 연다. 그 페이지가 쓸 파일을 2D 지도의 로딩에서 받아 둔다. 조각 목록이 없는 도시는 전투 스크립트만 받는다. */
     async launch(signal, region, seoul) {
+      // 로컬 앱 묶음(tauri://)은 Cache-Control: no-cache 이고 파일이 기기에 있어 2D 페이지에서 3D 파일을 미리 읽지 않는다.
+      if (isLocalApp()) return;
       const tiles = async () => {
         const index = seoul && await files.index(), ready = index && await plan.ready(index, signal);
         if (ready) await around(index, region, ready, signal);

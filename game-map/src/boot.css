@@ -20,8 +20,9 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
   text-align:center; padding:24px; cursor:progress;
 }
 .boot-loading strong { padding-left:.24em; font:600 clamp(14px,2cqw,18px)/1.25 system-ui,sans-serif; letter-spacing:.24em }
-.boot-compass { margin-bottom:12px }
-.boot-sweep { transform-origin:center; animation:boot-turn 1.3s linear infinite }
+.boot-compass { position:relative; display:grid; width:56px; height:56px; margin-bottom:12px }
+.boot-compass svg { grid-area:1/1; width:100%; height:100% }
+.boot-sweep { transform-origin:center; will-change:transform; animation:boot-turn 1.3s linear infinite }
 .boot-phase { color:#d4dfe4; font-size:.9rem; line-height:1.5; word-break:keep-all }
 .boot-counts { width:min(290px, 75cqw); margin-top:12px; font-size:.8rem; font-variant-numeric:tabular-nums; color:#dfebf1 }
 .boot-counts label { display:grid; grid-template-columns:3em minmax(40px,1fr) 5.6em; gap:10px; text-align:left; align-items:center }
@@ -32,7 +33,7 @@ body[data-boot] :is(.stage-title,.tools,.modes,.map-markers,#timeline,.music-key
 .boot-counts progress::-webkit-progress-bar { background:transparent }
 .boot-counts progress::-webkit-progress-value { background:#ffba62 }
 .boot-counts progress::-moz-progress-bar { background:#ffba62 }
-@container (max-height:380px) { #boot[data-loading] .boot-loading { gap:7px } .boot-compass { margin-bottom:0; height:36px } }
+@container (max-height:380px) { #boot[data-loading] .boot-loading { gap:7px } .boot-compass { margin-bottom:0; width:36px; height:36px } }
 #boot[data-error] .boot-loading { cursor:default }
 #boot[data-error] .boot-sweep { animation:none }
 #boot[data-error] .boot-compass { display:none }
@@ -49,7 +50,7 @@ body[data-entry-ready] #boot .boot-late { display:none }
 .frame-stalled p { margin:0 0 16px }
 .frame-stalled button { font:inherit; min-height:44px; cursor:pointer; padding:8px 12px; color:inherit; background:transparent; border:1px solid #aac2cf66 }
 .frame-stalled button:first-of-type { background:#ffba62; color:#10191f; margin-right:8px }
-@keyframes boot-turn { to { transform:rotate(360deg) } }
+@keyframes boot-turn { from { transform:rotate(0deg) translateZ(0) } to { transform:rotate(360deg) translateZ(0) } }
 @media (prefers-reduced-motion:reduce) { .boot-sweep { animation:none } }
 #boot[data-descending] :is(h1,nav,.boot-settings), #boot[data-descending]::before { visibility:hidden }
 #boot::before { content:''; z-index:-1; background:linear-gradient(to bottom,transparent 58%,#090d12d9 96%) }

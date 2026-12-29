@@ -42,6 +42,8 @@ export function prepareOpeningView(pictures, tongue, still) {
     dispose() {
       observer.disconnect();
       window.removeEventListener('resize', size);
+      const canvas = frame.querySelector('#fx-canvas');
+      if (canvas) canvas.width = canvas.height = 0;
       frame.remove();
     },
   };

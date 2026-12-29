@@ -57,7 +57,11 @@ export function openingEffects(canvas, still) {
   // 도표는 티커가 차지한 높이를 따라간다. 그릴 때마다 글의 크기를 다시 재지 않는다.
   const chart = canvas.parentElement.querySelector('#ticker-chart');
   const plot = chart.getContext('2d');
+  let lastChart = '', dirty = true;
   function news(title, values, color, cut, label) {
+    const key = `${title}|${values.length}|${cut ?? -1}|${chart.width}x${chart.height}`;
+    if (key === lastChart) return;
+    lastChart = key;
     plot.clearRect(0, 0, chart.width, chart.height);
     drawChart(plot, 0, 0, chart.width, chart.height, title, values, color, cut, label);
   }
@@ -68,17 +72,25 @@ export function openingEffects(canvas, still) {
       canvas.width = Math.min(width, 1280);
       canvas.height = Math.min(height, 720);
       edge = Math.max(22, safe * canvas.width / width);
+      lastChart = '';
+      dirty = true;
     },
     /** 번쩍임과 잡음의 세기를 정한다. 비워 둔 값은 그대로다. */
     hit(light = flash, noise = glitch) { if (still) return; flash = light; glitch = noise; },
     draw(t) {
       const w = canvas.width, h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+      if (dirty || !still) {
+        ctx.clearRect(0, 0, w, h);
+        dirty = false;
+      }
 
       const count = Math.floor(32 + glitch * 180);
-      ctx.fillStyle = `rgba(255,255,255,${(0.04 + glitch * 0.24).toFixed(3)})`;
-      for (let i = 0; i < count && !still; i++) {
-        ctx.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * (glitch > 0.2 ? 85 : 3), 1.5);
+      if (!still && count > 0) {
+        ctx.fillStyle = `rgba(255,255,255,${(0.04 + glitch * 0.24).toFixed(3)})`;
+        for (let i = 0; i < count; i++) {
+          ctx.fillRect(Math.random() * w, Math.random() * h, 2 + Math.random() * (glitch > 0.2 ? 85 : 3), 1.5);
+        }
+        dirty = true;
       }
 
       if (t >= T_CNN_START && t < T_SIGNAL_LOSS) {
@@ -120,6 +132,7 @@ export function openingEffects(canvas, still) {
           }
           drawChart(ctx, cx, cy, cw, ch, 'SEED MATCH PROBABILITY // SEOUL', vals, '#f59e0b');
         }
+        dirty = true;
       } else if (t >= T_BBC_START && t < T_SEOUL_LOCK) {
         const p = Math.min(1, (t - T_BBC_START) / BBC_DUR);
         const vals = [];
@@ -134,6 +147,7 @@ export function openingEffects(canvas, still) {
         ctx.fillStyle = `rgba(235, 240, 245, ${Math.min(0.85, flash).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
         flash *= 0.80;
+        dirty = true;
       }
       glitch *= 0.88;
     },

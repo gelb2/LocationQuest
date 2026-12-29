@@ -25,10 +25,18 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
   const open = () => worker.postMessage({ city: { cities: city.cities.map(({ id, base, index }) => ({ id, base, index })), region: city.region, keep: city.keep } });
   if (city) open();
   else worker.postMessage({ scene: data });
+  function dropCanvas(tile) {
+    if (tile?.canvas) tile.canvas.width = tile.canvas.height = 0;
+  }
+  function clearTiles() {
+    for (const tile of tiles.values()) dropCanvas(tile);
+    tiles.clear();
+  }
   /** 새 목록으로 여는 작업 스레드가 준비됐다. 경계의 그림이 달라지므로 앞의 것을 모두 버린다. */
   function renew() {
     renewed();
-    for (const kind of [tiles, tries, routes, streets]) kind.clear();
+    clearTiles();
+    for (const kind of [tries, routes, streets]) kind.clear();
     city.forget();
     drawing = asking = undefined;
     near = [];
@@ -40,9 +48,14 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
     canvas.width = canvas.height = tileSize;
     canvas.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), tileSize, tileSize), 0, 0);
     const [metres, dark, col, row] = key.split(',');
+    dropCanvas(tiles.get(key));
     tiles.set(key, { canvas, cover, ripples, metres: Number(metres), dusk: dark === 'true', col: Number(col), row: Number(row) });
     tries.delete(key);
-    if (tiles.size > kept) tiles.delete(tiles.keys().next().value);
+    if (tiles.size > kept) {
+      const oldest = tiles.keys().next().value;
+      dropCanvas(tiles.get(oldest));
+      tiles.delete(oldest);
+    }
   }
   /** 받지 못한 그림은 1초, 2초, 4초, 그다음부터 8초 뒤에 다시 그린다. 그동안 다른 그림을 그린다. */
   function rest(key) {
@@ -157,7 +170,7 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
     routes: () => [...routes.values()],
     /** 이웃 도시가 늦게 이어졌다. 그림은 작업 스레드가 새 목록을 읽을 때까지 그대로 보인다. */
     join() { joining++; clearTimeout(timer); open(); },
-    stop() { clearTimeout(timer); worker.terminate(); tiles.clear(); tries.clear(); routes.clear(); streets.clear(); },
+    stop() { clearTimeout(timer); worker.terminate(); clearTiles(); tries.clear(); routes.clear(); streets.clear(); },
   };
 }
 

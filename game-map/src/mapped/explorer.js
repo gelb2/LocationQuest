@@ -35,6 +35,9 @@ import { battleStage } from '../battle/on-page/stage.js';
 import { keepPlace } from '../battle/on-page/keeper.js';
 import { operationPlan } from '../battle/on-page/plan.js';
 import { battlePrefetch } from '../battle/on-page/prefetch.js';
+import { closePackWorkers } from '../pictures/pack.js';
+import { closeAudioContexts } from '../../../game-mode/src/audio/context.js';
+import { clearSoundtrack, soundtrackStats } from '../../../game-mode/src/ui/soundtrack.js';
 
 const element = id => document.getElementById(id), never = () => new Promise(() => {});
 
@@ -360,7 +363,22 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     const start = modes.battle && chrome && !modes.switching && !map.loading ? map.renderer?.mode?.recoveryStart : undefined;
     return start?.navigation && { clock: day.now, start, region: map.view().opened, there: map.coords(start.at) };
   });
-  window.addEventListener('pagehide', event => { if (!event.persisted) map.leave(); });
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) return;
+    map.leave();
+    shelf.clear?.();
+    intro?.dispose?.();
+    closePackWorkers();
+    clearSoundtrack();
+    closeAudioContexts();
+  });
+  window.__lqResources = () => ({
+    mode: map.mode ?? null,
+    battle: modes.battle,
+    shelf: shelf.stats?.() ?? null,
+    soundtrack: soundtrackStats(),
+    map: map.renderer?.resourceCounts?.() ?? null,
+  });
   viewButtons(map, modes, city, day, boot, explore, () => { flatSoon = false; });
 
   if (boot) {

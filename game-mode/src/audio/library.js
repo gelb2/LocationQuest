@@ -82,7 +82,7 @@ export class SoundLibrary {
       if (name === 'LoFiBGM') continue;
       def.urls.forEach((url, i) => (i === 0 ? first : rest).push([name, url]));
     }
-    this._first = this._decodeJobs(first, 4);
+    this._first = this._decodeJobs(first, touch ? 2 : 4);
     await this._first;
     this.state = 'ready';
     if (!this._preparing) this._deferred = setTimeout(() => this._decodeJobs(rest, 2), 2500);
@@ -110,7 +110,11 @@ export class SoundLibrary {
       if (!done) throw new Error('효과음을 준비하지 못했습니다. ' + missing.join(', '));
       console.error('받지 못한 효과음을 빼고 엽니다. ' + missing.join(', '));
       onProgress?.({ done, total: done });
-    } finally { this._decoded = undefined; }
+    } finally {
+      this._decoded = undefined;
+      this._offline?.clear();
+      this._offline = undefined;
+    }
   }
 
   async _decodeJobs(jobs, width) {
@@ -134,7 +138,12 @@ export class SoundLibrary {
         await this._done.get(url);
       }
     };
-    await Promise.all(Array.from({ length: width }, worker));
+    this._decoding = (this._decoding ?? 0) + 1;
+    try {
+      await Promise.all(Array.from({ length: width }, worker));
+    } finally {
+      if (--this._decoding === 0) this._offline?.clear();
+    }
   }
 
   /** 파일을 푼다. `rate`가 있으면 그 주파수의 오프라인 컨텍스트가 풀면서 다시 표본화한다. 못 만드는 브라우저는 장치의 주파수로 푼다. */
@@ -158,7 +167,7 @@ export class SoundLibrary {
   ensureAll() {
     const jobs = [];
     for (const [name, def] of this.defs) if (name !== 'LoFiBGM') for (const url of def.urls) jobs.push([name, url]);
-    return this.owner.ctx ? this._decodeJobs(jobs, 3) : Promise.resolve();
+    return this.owner.ctx ? this._decodeJobs(jobs, touch ? 2 : 3) : Promise.resolve();
   }
 
   has(name) { return (this.buffers.get(name)?.length ?? 0) > 0; }

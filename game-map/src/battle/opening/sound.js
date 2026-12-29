@@ -8,11 +8,11 @@ const quiet = error => { console.warn('오프닝 소리', error?.name ?? error);
 
 /** `files` 는 받아 둔 음원이다: 음악은 Blob, 방송은 이름마다 ArrayBuffer. 음악은 긴 곡이라 오디오 요소로, 짧은 방송은 풀어서 튼다. */
 export function openingSound(files) {
-  const element = new Audio(), level = { music: 0, voice: 0 };
+  const element = new Audio(), level = { music: 0, voice: 0 }, src = URL.createObjectURL(files.music);
   element.preload = 'auto';
-  element.src = URL.createObjectURL(files.music);
+  element.src = src;
   // 방송마다 { source, at(튼 때), from(파일의 어디서부터) }. 화면을 숨기면 튼 데까지 적어 두고 거기서 잇는다.
-  let gain, device, outlet, buffers = {}, playing, on = false;
+  let gain, device, outlet, buffers = {}, decodedFor, decoding, playing, on = false, released = false;
 
   function connect() {
     if (gain) return;
@@ -20,6 +20,27 @@ export function openingSound(files) {
     if (!context) return;
     gain = context.createGain();
     context.createMediaElementSource(element).connect(gain).connect(context.destination);
+  }
+  /** 방송 음원은 시간 순서대로 하나씩 풀고 같은 AudioContext에서 재투입할 때 재사용한다. */
+  function decodeVoices(context) {
+    if (!context) return;
+    if (decodedFor !== context) {
+      decodedFor = context;
+      buffers = {};
+      decoding = undefined;
+    }
+    const names = Object.keys(files.voices);
+    if (decoding || names.every(name => buffers[name])) return;
+    decoding = (async () => {
+      for (const name of names) {
+        if (decodedFor !== context) return;
+        if (buffers[name]) continue;
+        try {
+          const made = await context.decodeAudioData(files.voices[name].slice(0));
+          if (decodedFor === context) buffers[name] = made;
+        } catch (error) { quiet(error); }
+      }
+    })().finally(() => { if (decodedFor === context) decoding = undefined; });
   }
   function start(buffer, from) {
     const source = device.createBufferSource();
@@ -29,16 +50,26 @@ export function openingSound(files) {
     playing = { buffer, source, from, at: device.currentTime };
   }
   function hush() { try { playing?.source.stop(); } catch { /* 이미 끝난 방송이다. */ } }
+  function end() {
+    on = false;
+    element.pause();
+    hush();
+    outlet?.disconnect();
+    playing = outlet = undefined;
+  }
   return {
     /** 누른 김에 요소와 장치를 깨운다. iOS는 누른 때 깨우지 않은 소리를 막는다. */
     wake() {
+      if (released) return;
       connect();
-      if (!on) element.load();
+      if (!on && element.readyState === 0) element.load();
       reviveAudio(gain?.context);
       reviveAudio(device = gameAudioContext() ?? undefined);
+      decodeVoices(device);
     },
     /** 처음부터 튼다. 방송은 첫 방송이 나오기 5.6초 앞서 푼다. */
     begin() {
+      if (released) return;
       on = true;
       level.music = mix.musicMute ? 0 : MUSIC * mix.music;
       level.voice = mix.sfxMute ? 0 : mix.music;
@@ -54,7 +85,7 @@ export function openingSound(files) {
       outlet = device.createGain();
       outlet.gain.value = level.voice;
       outlet.connect(device.destination);
-      for (const [name, bytes] of Object.entries(files.voices)) device.decodeAudioData(bytes.slice(0)).then(made => { if (on) buffers[name] = made; }, quiet);
+      decodeVoices(device);
     },
     speak(name) { if (outlet && buffers[name]) start(buffers[name], 0); },
     beep(frequency = 1280, seconds = 0.055, volume = 0.11) {
@@ -84,13 +115,19 @@ export function openingSound(files) {
       element.play().catch(quiet);
       if (playing) start(playing.buffer, playing.from);
     },
-    end() {
-      on = false;
-      element.pause();
-      hush();
-      outlet?.disconnect();
+    end,
+    dispose() {
+      if (released) return;
+      released = true;
+      end();
+      // 같은 문서의 다음 출격까지는 보관한다. 이탈 뒤에 도착한 해독 결과는 받지 않는다.
       buffers = {};
-      playing = outlet = undefined;
+      decodedFor = decoding = device = undefined;
+      gain?.disconnect();
+      gain = undefined;
+      element.removeAttribute('src');
+      try { element.load(); } catch { /* 이미 내려간 요소다. */ }
+      URL.revokeObjectURL(src);
     },
   };
 }

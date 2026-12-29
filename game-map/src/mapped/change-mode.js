@@ -128,7 +128,9 @@ export function modeChanger({ battle, boot, map, plan, field, fade, intro, apart
     page.prefetch();
     try {
       const operation = await plan.choose({
-        center: () => undefined, cancelled: () => visits.pending, cover, launch: () => mustReopen() || intro?.begin(), // 페이지를 새로 열면 그 페이지의 로딩이 대신한다.
+        center: () => undefined, cancelled: () => visits.pending, cover,
+        immediate: () => Boolean(mustReopen() || intro?.ready),
+        launch: () => mustReopen() || intro?.begin(), // 페이지를 새로 열면 그 페이지의 로딩이 대신한다.
         map: { renderer: () => map.renderer, stage: () => map.views().map(({ renderer }) => renderer?.mode).find(mode => mode?.previewOperation), standing: () => opening, tiled: () => map.renderer?.tiled ? undefined : map.choose('3d', Boolean(map.renderer), looking()) },
       });
       if (operation && !visits.pending) {

@@ -3,8 +3,20 @@
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::http::{header, Method, Request, Response, StatusCode};
 use tauri::Url;
+
+/// 지도 화면(home.html, index.html)을 열 때마다 번갈아 보내 웹 프로세스를 새로 시작하게 유도한다(cloudflare/fresh-page.mjs 와 같은 전략).
+static MAP_PAGE_COOP: AtomicBool = AtomicBool::new(false);
+
+// iOS 검증판은 HTML도 해시 이름으로 보관한다. 원래 지도 주소는 요청에 남는다.
+fn is_map_page(path: &str) -> bool {
+    matches!(
+        decoded(path).as_deref(),
+        Some("/" | "/game-map/home.html" | "/game-map/index.html")
+    )
+}
 
 /// 웹의 지도 화면이 쓰는 정책(next.config.mjs의 mapPolicy)에서 바깥 주소를 뺀 것.
 const POLICY: &str = "default-src 'none'; script-src 'self'; worker-src 'self'; connect-src 'self'; img-src 'self' data:; \
@@ -178,6 +190,14 @@ pub fn deliver(file: &Path, request: &Request<Vec<u8>>) -> Response<Vec<u8>> {
                 .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff");
             if kind(file).starts_with("text/html") {
                 response = response.header(header::CONTENT_SECURITY_POLICY, POLICY);
+                if is_map_page(request.uri().path()) {
+                    let coop = if MAP_PAGE_COOP.fetch_xor(true, Ordering::Relaxed) {
+                        "unsafe-none"
+                    } else {
+                        "same-origin"
+                    };
+                    response = response.header("Cross-Origin-Opener-Policy", coop);
+                }
             }
             if let Some((from, to, size)) = part {
                 response = response.status(StatusCode::PARTIAL_CONTENT).header(
@@ -309,6 +329,40 @@ mod tests {
         assert!(ask(&web, Method::GET, "/", None)
             .headers()
             .contains_key(header::CONTENT_SECURITY_POLICY));
+        let first_coop = ask(&web, Method::GET, "/game-map/home.html", None)
+            .headers()
+            .get("Cross-Origin-Opener-Policy")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        let second_coop = ask(&web, Method::GET, "/game-map/home.html", None)
+            .headers()
+            .get("Cross-Origin-Opener-Policy")
+            .and_then(|value| value.to_str().ok())
+            .map(str::to_owned);
+        assert_ne!(first_coop, second_coop);
+        assert!(matches!(
+            (first_coop.as_deref(), second_coop.as_deref()),
+            (Some("same-origin"), Some("unsafe-none"))
+                | (Some("unsafe-none"), Some("same-origin"))
+        ));
+        // 기기용 묶음에서 이름이 바뀌어도 두 지도 문서에만 교대 헤더를 보낸다.
+        let packed = root.join("3e5e100af6c5a16236da22cc.html");
+        std::fs::write(&packed, "packed").unwrap();
+        let packed_page = |path: &str| {
+            let request = Request::builder()
+                .uri(format!("tauri://localhost{path}"))
+                .body(Vec::new())
+                .unwrap();
+            let response = deliver(&packed, &request);
+            assert_eq!(response.status(), StatusCode::OK);
+            response.headers().get("Cross-Origin-Opener-Policy").cloned()
+        };
+        let home = packed_page("/game-map/home.html?mode=2d");
+        assert!(home.is_some());
+        assert!(packed_page("/unrelated/index.html").is_none());
+        let index = packed_page("/game-map/index.html");
+        assert!(index.is_some());
+        assert_ne!(home, index);
         assert_eq!(ask(&web, Method::GET, "/api/me/places", None).body(), b"{}");
         std::fs::remove_dir_all(root).unwrap();
     }

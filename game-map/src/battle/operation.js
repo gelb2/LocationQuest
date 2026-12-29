@@ -89,7 +89,7 @@ export function prepareOperationScreen(assets, city) {
   assets.signal?.addEventListener('abort', assets.releasePanel, { once: true });
 }
 
-export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory, launch }) {
+export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory, launch, immediate }) {
   const own = !prepared || prepared.signal?.aborted;
   await courseReady();
   const assets = own ? await prepareOperation({ index, base }) : prepared;
@@ -102,7 +102,7 @@ export async function openOperation({ index, city, base, center, preview, prepar
     }
     assets.releasePanel?.();
     screen ??= makeOperation(assets, city, center);
-    return await screen.open(preview, armory, launch);
+    return await screen.open(preview, armory, launch, immediate);
   } finally {
     try { screen?.dispose(); }
     finally { if (own) assets.roads.close(); }
@@ -113,7 +113,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const presets = new Map(argos.candidates.map(stop => [stop.id, stop]));
   let storage;
   try { storage = localStorage; } catch {}
-  let saved = readOperation(storage), progress = readNavigationProgress(storage, presets), openArmory, launching, result;
+  let saved = readOperation(storage), progress = readNavigationProgress(storage, presets), openArmory, launching, immediateLaunch, result;
   const initial = center ? { at: frame.point(center[1], center[0]), name: '지금 자리' } : first;
   const controller = new AbortController(), { signal } = controller;
   const dialog = operationPage(), find = selector => dialog.querySelector(selector);
@@ -144,7 +144,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   const panel = operationPanel({ find, draft, answers, saved: () => saved, quiet: () => countdown.quiet(), select(id) { wanted = false; draft.select(id); draw(); }, grown: view.coverChanged });
   const pins = operationPins({ box: find('.operation-pins'), marker: find('.operation-origin'), candidates: argos.candidates, draft, visited, pick });
   const countdown = departureCountdown({ write: panel.write, signal,
-    building: () => answers.landing.busy, waiting: () => panel.write('> ' + say('{NAME} 준비 중', { NAME: placeName(first.name) })),
+    building: () => !immediateLaunch?.() && answers.landing.busy, waiting: () => panel.write('> ' + say('{NAME} 준비 중', { NAME: placeName(first.name) })),
     stopped() {
       if (counting) { counting = false; answers.again(); panel.draw(); }
       panel.showSelection();
@@ -202,7 +202,9 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
   find('[data-clear]').onclick = () => { draft.clear(); compute(); };
   function leave() {
     if (find('[data-go]').disabled) return;
-    wanted = !answers.ready;
+    // 오프닝이 준비된 상태면 출발을 누른 같은 손짓에서 오프닝을 열고, 남은 출발지 준비는 오프닝 뒤에서 이어간다.
+    const instant = Boolean(immediateLaunch?.() && answers.snapped && Number.isFinite(answers.row()?.metres) && !answers.landing.failed);
+    wanted = !instant && !answers.ready;
     if (!wanted) deploy(draft.origin, answers.plans[draft.at], answers.snapped, answers.row());
   }
   find('[data-go]').onclick = leave;
@@ -220,12 +222,13 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       view.checkPicture();
       performance.mark('작전 화면 첫 그림');
     },
-    open(onPreview, onArmory, onLaunch) {
+    open(onPreview, onArmory, onLaunch, onImmediate) {
       counting = true;
       wanted = false;
       answers.follow(onPreview);
       openArmory = onArmory;
       launching = onLaunch;
+      immediateLaunch = onImmediate;
       find('.operation-tabs').hidden = !onArmory;
       // 첫 화면을 보는 사이 다른 탭에서 출발점이나 방문 기록이 바뀔 수 있다.
       const recent = readNavigationProgress(storage, presets);
