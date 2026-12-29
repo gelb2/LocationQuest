@@ -11,6 +11,7 @@ export const kinds = {
   enemies: '적', wrecks: '부서진 적', unitShade: '적과 부서진 적의 그림자', escorts: '호위전차', tank: '내 전차', contact: '유닛 밑의 그늘', aims: '조준선',
   dust: '먼지와 불티', grit: '알갱이', flames: '불꽃', flak: '플랙 폭발', sprites: '연기와 섬광 그림판', cracks: '바닥과 벽의 균열',
   rodCloud: '신의 지팡이 구름', rodBeam: '신의 지팡이 기둥', salvo: '순항 미사일의 불꽃과 연기', shells: '탄과 파편, 건물 잔해 조각', ford: '물 건널 때의 물결',
+  as03: '정밀공습 기체',
   walls: '건물 벽', roofs: '건물 지붕', named: '이름 있는 건물과 명소', ruins: '무너진 건물의 남은 벽',
   ground: '땅', roads: '도로', words: '도로 글자와 차선', rails: '철길', bridges: '다리와 고가',
   water: '물', trees: '나무와 풀', props: '거리 소품', signs: '간판', ads: '전광판과 광고', cars: '차와 사람',
@@ -22,6 +23,8 @@ const battleNames = [
   // 적과 잔해를 기종별로 묶은 메시. 그림자는 둘이 한 메시라 끌 때 그리는 쪽에서 뺀다(battle/unit-draw.js 의 hidden).
   ['enemies', /^(Enemies |Impostor enemy)/], ['wrecks', /^Wrecks /], ['unitShade', /^Unit shadows/], ['tank', /^(?:Player |Impostor player)/],
   ['dust', /^Battle dust/], ['grit', /^Battle grit/], ['flames', /^Battle flames/], ['flak', /^Battle flak/], ['sprites', /^Battle sprites/], ['cracks', /^Battle crack/],
+  // as03-model.js는 'AS-03 ' 뒤에 부품 이름을 붙인다. 먼 불꽃만 전용 그림판이다.
+  ['as03', /^(?:AS-03|AS-03 (?:frame|body|body fade|eye|flame|halo)?|Impostor as03 flame)$/],
   ['rodCloud', /^Rod cloud/], ['rodBeam', /^Rod (?:beam|flash)/], ['salvo', /^Salvo /], ['shells', /^(?:Battle batch|Rubble shadows|Impostor blast)/], ['ruins', /^(?:Ruin (?:wall|pieces)|(?:Deck|Parts) pieces|Battle trims|Impostor deck)/], ['contact', /^Battle contact/], ['escorts', /^(?:Battle escorts|Escort )/],
 ];
 /** 지도의 이름. 앞의 줄이 먼저다. */
@@ -71,7 +74,7 @@ export function passOf(material) {
   if (read.source && read.texel) return 'bloom';
 }
 
-const effects = ['dust', 'grit', 'flames', 'flak', 'sprites', 'cracks', 'rodCloud', 'rodBeam', 'salvo', 'shells', 'ford'];
+const effects = ['dust', 'grit', 'flames', 'flak', 'sprites', 'cracks', 'rodCloud', 'rodBeam', 'salvo', 'shells', 'ford', 'as03'];
 
 /** 스위치. `hide` 는 그리지 않는 종류, `acts` 는 멈추는 일이다(gate/acts.js). 앞의 열셋이 기본으로 재는 항목이고 이름은 2026-12-27 사용자 지시의 원문이다(9~13은 바탕). */
 const listed = [

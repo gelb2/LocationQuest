@@ -62,7 +62,8 @@ export function openRepaint({ renderer, acts, count }, edits) {
   // 그림자는 장면이 비어 있고 깊이 재질로 그린다.
   const mirrors = material => material.isMeshStandardMaterial ? !material.isMeshPhysicalMaterial : material.isMeshBasicMaterial;
   const mine = (camera, from, geometry, material, object, group) => {
-    const ours = (on.length || waiting) && from && !material.isMeshDepthMaterial;
+    // 남은 벽의 먼 묶음은 원본에서 거리별 재질을 찾는다. 절단 조각도 단계와 재질을 따로 고른다(part-spans.js).
+    const ours = (on.length || waiting) && from && !material.isMeshDepthMaterial && !group?.stage && !object?.sheaves && !geometry?.userData?.cutSlot;
     if (ours) for (const name of on) if (edits[name].skips?.(object)) { count(name); return; }
     const list = ours && mirrors(material) ? fitting(material, object) : undefined;
     if (!list?.length) { send.call(renderer, camera, from, geometry, material, object, group); return; }
@@ -70,7 +71,7 @@ export function openRepaint({ renderer, acts, count }, edits) {
     if (waiting) {
       let done = warmed.get(material);
       if (!done) warmed.set(material, done = new Set());
-      const all = list.filter(name => waiting.has(name) && edits[name].accepts?.(object, group) !== false);
+      const all = list.filter(name => waiting.has(name));
       for (const set of [...all.map(name => [name]), all]) {
         const key = set.join(' ');
         if (!key || done.has(key)) continue;
@@ -80,7 +81,7 @@ export function openRepaint({ renderer, acts, count }, edits) {
         send.call(renderer, camera, from, geometry, each.twin, object, group);
       }
     }
-    const wanted = list.filter(name => on.includes(name) && edits[name].accepts?.(object, group) !== false);
+    const wanted = list.filter(name => on.includes(name));
     if (!wanted.length) { send.call(renderer, camera, from, geometry, material, object, group); return; }
     send.call(renderer, camera, from, geometry, twinFor(material, wanted).twin, object, group);
     for (const name of wanted) if (!lost.has(name)) count(name);

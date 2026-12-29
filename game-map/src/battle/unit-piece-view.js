@@ -31,7 +31,9 @@ export function unitPieceView({ planes }, { table, poses, anchor }, index) {
   const uploaded = () => { range.count = 0; };
   index.clearUpdateRanges = uploaded;
   index.onUpload(uploaded);
-  let previous = 0, used = 0, next = 0, first = Infinity, end = 0, eye = 0;
+  // 카메라 거리를 클로저에 대입할 때마다 실수 객체가 생기지 않도록 배정밀도 한 칸을 재사용한다.
+  const eye = new Float64Array(1);
+  let previous = 0, used = 0, next = 0, first = Infinity, end = 0;
 
   // 모두 안에 들어오면 부품별 셈을 건너뛴다. 이 빠른 길은 더 그리는 쪽으로만 작용한다.
   function inside({ min, max }) {
@@ -51,7 +53,7 @@ export function unitPieceView({ planes }, { table, poses, anchor }, index) {
     const h = Math.abs(table[b]) * rx + Math.abs(table[b + 1]) * ry + Math.abs(table[b + 2]) * rz;
     const d = Math.abs(table[c]) * rx + Math.abs(table[c + 1]) * ry + Math.abs(table[c + 2]) * rz;
     // 셰이더가 읽는 단정밀도 행렬과 화면 경계 사이에 여유를 둔다.
-    const pad = Math.max(.05, Math.max(eye, Math.hypot(X, Y, Z) + Math.hypot(w, h, d)) * 2 ** -18);
+    const pad = Math.max(.05, Math.max(eye[0], Math.hypot(X, Y, Z) + Math.hypot(w, h, d)) * 2 ** -18);
     for (let i = 0; i < planes.length; i++) {
       const plane = planes[i], { x: px, y: py, z: pz } = plane.normal;
       const far = px * X + py * Y + pz * Z + plane.constant + Math.abs(px) * w + Math.abs(py) * h + Math.abs(pz) * d;
@@ -98,7 +100,7 @@ export function unitPieceView({ planes }, { table, poses, anchor }, index) {
       previous = used;
       used = next = end = 0;
       first = Infinity;
-      eye = camera.position.length();
+      eye[0] = camera.position.length();
     },
     choose(list) {
       const { layout, original, packed } = list.pieces, mesh = list.meshes[0];

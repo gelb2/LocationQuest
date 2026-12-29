@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { farGlass, farWalls } from './cheat/gate/far-walls.js';
 import { openRepaint } from './cheat/gate/repaint.js';
-import { liftPow } from './cheat/gate/wall-pow.js';
+import { liftPow, openWallPow } from './cheat/gate/wall-pow.js';
 import { wallSkip } from './cheat/gate/wall-skip.js';
 import { clashes, switchOf } from './cheat/parts/kinds.js';
 
@@ -13,6 +13,10 @@ import { clashes, switchOf } from './cheat/parts/kinds.js';
 const paper = { scale() {}, fillRect() {}, getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) };
 globalThis.document ??= { createElement: () => ({ width: 0, height: 0, getContext: () => paper }) };
 const { mergedSkinMaterial } = await import('./world-real/factory/facade-skin.js');
+const { solidOf } = await import('./world-real/cover-split.js');
+const { cameraOcclusion } = await import('./world-real/occlusion.js');
+const { spanSender } = await import('./world-real/part-spans.js');
+const { stagesOf } = await import('./world-real/stage-paint.js');
 const wall = () => mergedSkinMaterial({ ids: ['a', 'b'], colorArray: null, dataArray: null, mean: [] }, new THREE.Texture());
 const compiled = material => { const { vertexShader, fragmentShader } = THREE.ShaderLib.standard, shader = { uniforms: {}, vertexShader, fragmentShader }; material.onBeforeCompile(shader, {}); return shader; };
 const own = compiled(wall()).fragmentShader, next = wallSkip.edit(own), count = (text, part) => text.split(part).length - 1;
@@ -33,7 +37,8 @@ function guarded(text) {
 }
 test('갈림길 안에는 화면 미분도, 미분을 스스로 하는 읽기도 없다', () => {
   const body = next.slice(next.indexOf('vec3 paneSide = vec3(0.);'), next.indexOf('diffuseColor *= wallTexel;'));
-  assert.ok(guarded(body).length > 10);
+  const before = own.slice(own.indexOf('vec3 paneSide = vec3(0.);'), own.indexOf('diffuseColor *= wallTexel;'));
+  assert.equal(guarded(body).length, guarded(before).length + 3);
   for (const part of guarded(body)) assert.doesNotMatch(part, /\bdFd[xy]\(|\btexture2D\(/);
   // 유리가 들어간 깊이를 셈하는 함수는 창이 있는 화소만 부른다.
   assert.doesNotMatch(next.slice(next.indexOf('vec2 recess('), next.indexOf('void main()')), /\bdFd[xy]\(/);
@@ -42,7 +47,10 @@ test('화면 미분은 값마다 한 번이고 그림은 같은 수를 읽는다
   for (const value of ['wallAt', 'finAt', 'uvBay']) for (const axis of ['x', 'y']) assert.equal(count(next, `dFd${axis}(${value})`), 1, value);
   const main = text => text.slice(text.indexOf('void main()'));
   assert.equal(main(next).match(/\b(?:texture2D|textureGrad)\(/g).length, main(own).match(/\b(?:texture2D|textureGrad)\(/g).length);
-  assert.equal(main(next).match(/if \([^;]*\) (?:\w+ = )?(?:worn \* )?.*textureGrad\(wallDetail/g).length, 4, '벽면이 아니면 읽지 않는 것 넷');
+  const details = text => text.split('\n').filter(line => line.includes('texture2D(wallDetail,'));
+  assert.deepEqual(details(next), details(own));
+  assert.equal(count(next, 'texture2D(wallDetail,'), 5);
+  assert.equal(count(next, 'textureGrad(wallDetail,'), 0);
 });
 test('창이 아닌 벽의 밝기를 칸마다 바꾸는 줄과 1층 돌, 발코니는 그대로다', () => {
   const kept = [/if \(kind < \.3\) wallTexel\.rgb \*= .*\n/, /float seam = [\s\S]*?rail \* \.75\);\n      \}/];
@@ -75,15 +83,37 @@ test('목록에 있고 벽을 통째로 끄는 스위치와는 함께 켤 수 �
   assert.deepEqual(clashes(['walls.skip', 'walls.far', 'walls.glass', 'wall.pow']), []);
 });
 
-test('같은 재질의 남은 벽 세 단계와 절단 묶음에서 가까운 벽만 고친다', t => {
-  const sent = [], source = wall(), calls = [];
-  const renderer = { renderBufferDirect: (_c, _s, _g, material) => sent.push(material), info: { render: { frame: 1 } } };
-  const paint = openRepaint({ renderer, acts: new Set(['wallSkip']), count: name => calls.push(name) }, { wallSkip });
-  t.after(() => paint.close());
-  paint.changed();
-  for (const stage of [0, 1, 2]) renderer.renderBufferDirect({}, {}, {}, source, {}, { stage });
-  renderer.renderBufferDirect({}, {}, {}, source, { sheaves: [] }, null);
-  assert.notEqual(sent[0], source);
-  assert.deepEqual(sent.slice(1).map(material => material.id), [source.id, source.id, source.id]);
-  assert.deepEqual(calls, ['wallSkip']);
+test('남은 벽의 세 단계와 가림을 지키고 절단 조각은 묶음에 적은 그대로 보낸다', t => {
+  const sent = [], source = wall(), cover = cameraOcclusion(undefined, new Set([source])), solid = solidOf(source), stages = stagesOf(source);
+  const gl = { getExtension: () => null, drawElements() {}, drawArrays() {} };
+  const renderer = { getContext: () => gl, renderBufferDirect: (_c, _s, _g, material) => sent.push(material),
+    properties: { get: material => ({ __version: material.version }) }, info: { update() {}, render: { frame: 1 } } };
+  const sender = spanSender(renderer, undefined, cover.region), acts = new Set(['wallSkip']), kit = { renderer, acts, count() {} };
+  const pow = openWallPow(kit), paint = openRepaint(kit, { wallFar: farWalls, wallGlass: farGlass, wallSkip });
+  const camera = new THREE.PerspectiveCamera(), scene = new THREE.Scene(), geometry = new THREE.BoxGeometry(), mesh = new THREE.Mesh(geometry, [source]);
+  let active;
+  t.after(() => { active?.close(); paint.close(); pow.close(); sender.close(); cover.dispose(); geometry.dispose(); source.dispose(); });
+  const draw = (material, object = mesh, group = null) => renderer.renderBufferDirect(camera, scene, geometry, material, object, group);
+  const group = stage => ({ stage, materialIndex: 0, start: 0, count: 3 });
+  // 켜기 전 준비도 먼 단계로 그릴 때는 등록된 재질을 그대로 넘긴다.
+  pow.ready(); paint.ready(new Set(['wallSkip', 'wallFar', 'wallGlass']));
+  draw(source, mesh, group(1)); draw(source, mesh, group(2));
+  const ids = list => list.map(material => material.id);
+  assert.deepEqual(ids(sent), ids([stages.pick(1, true), stages.pick(2, true)]));
+  paint.close(); pow.close(); sent.length = 0;
+  active = openRepaint(kit, { wallSkip });
+  active.changed();
+  draw(source, mesh, group(0)); draw(source, mesh, group(1)); draw(source, mesh, group(2));
+  draw(solid); draw(stages.edge);
+  draw(source, { sheaves: [{ drawn: 1, material: source }, { drawn: 0, material: stages.pick(1, true) }, { drawn: 1, material: stages.pick(2, true) }] });
+  geometry.userData.cutSlot = true;
+  draw(source);
+  delete geometry.userData.cutSlot;
+  assert.match(compiled(sent[0]).fragmentShader, /windowFar/);
+  assert.match(compiled(sent[0]).fragmentShader, /coverWhole > screenDither/);
+  assert.match(compiled(sent[3]).fragmentShader, /windowFar/);
+  assert.doesNotMatch(compiled(sent[3]).fragmentShader, /coverWhole/);
+  assert.deepEqual(ids(sent), ids([sent[0], stages.pick(1, true), stages.pick(2, true), sent[3], stages.edge, source, stages.pick(2, true), source]));
+  acts.clear(); active.changed(); draw(source, mesh, group(0));
+  assert.equal(sent.at(-1).id, source.id);
 });

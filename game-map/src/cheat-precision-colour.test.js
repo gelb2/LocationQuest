@@ -4,12 +4,14 @@ import { test } from 'node:test';
 import * as THREE from 'three';
 import { makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
 import { openLeanActs } from './cheat/gate/lean-acts.js';
-import { paintOf } from './cheat/gate/precision-colour-acts.js';
+import { openLowWalls, paintOf } from './cheat/gate/precision-colour-acts.js';
 import { clashes, switchOf } from './cheat/parts/kinds.js';
 import { bare, calls, declarations } from './cheat/parts/precision.js';
 import { lowerColours, paints } from './cheat/parts/precision-colour.js';
+import { solidOf } from './world-real/cover-split.js';
 import { groundOf } from './world-real/materials.js';
 import { cameraOcclusion } from './world-real/occlusion.js';
+import { stagesOf } from './world-real/stage-paint.js';
 
 // 창 그림은 캔버스에 그리므로 빈 캔버스를 둔다. 셰이더의 글은 게임의 것 그대로다.
 const paper = { scale() {}, fillRect() {}, getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) };
@@ -18,10 +20,10 @@ const { mergedSkinMaterial } = await import('./world-real/factory/facade-skin.js
 
 const box = value => ({ value }), picture = () => Object.assign(new THREE.DataTexture(new Uint8Array(4), 1, 1), { needsUpdate: true }), layers = () => Object.assign(new THREE.DataArrayTexture(new Uint8Array(8), 1, 1, 2), { needsUpdate: true });
 /** 게임이 만드는 땅, 젖은 물가, 서울 벽. */
-function materials() {
+function materials(tiled = false) {
   const plan = () => ({ texture: box(picture()), area: box(new THREE.Vector4(0, 0, 1, 1)), paved: box(picture()), plan: box(picture()), planTexel: box(1) });
-  const { terrain, wetBank } = groundOf({ groundOptions: { map: picture(), normalMap: picture(), vertexColors: true }, detail: picture(), turf: { map: picture(), normalMap: picture(), roughnessMap: picture() }, wet: box(0) }, plan(), plan());
-  return { terrain, wetBank, wall: mergedSkinMaterial({ ids: ['a', 'b'], colorArray: layers(), dataArray: layers(), mean: [new THREE.Vector3(), new THREE.Vector3()] }, picture()) };
+  const ground = groundOf({ groundOptions: { map: picture(), normalMap: picture(), vertexColors: true }, detail: picture(), turf: { map: picture(), normalMap: picture(), roughnessMap: picture() }, wet: box(0) }, plan(), plan(), undefined, undefined, { tiled });
+  return { ...ground, wall: mergedSkinMaterial({ ids: ['a', 'b'], colorArray: layers(), dataArray: layers(), mean: [new THREE.Vector3(), new THREE.Vector3()] }, picture()) };
 }
 const compiled = material => { const { vertexShader, fragmentShader } = THREE.ShaderLib.standard, shader = { uniforms: {}, vertexShader, fragmentShader }; material.onBeforeCompile(shader, {}); return shader; };
 /** 재질마다 [원래 글, 낮춘 글, 낮추는 표]. */
@@ -42,12 +44,30 @@ test('정밀도를 적는 낱말과 나눈 선언 말고는 원래 셰이더와 
 test('색과 거칠기, 섞는 비율은 mediump, 좌표와 미분, 해시, 문턱이 좁은 평면도, 법선, 쌓는 빛은 highp 다', () => {
   const [terrain, bank, wall] = texts().map(({ low }) => levels(low));
   for (const [each, low, high] of [
-    [terrain, 'albedo grass asphalt tone surface diffuseColor green paved wet damp way street coverage terrainPatch', 'local meters controlUv farUv spill across down farStep nearStep layer yard plan soft perPixel landDistance turfUv turfStep coverageAt patchAt wide row block id pick slab course vViewPosition groundNormal surfaceNormal greenNormal terrainHeight totalEmissiveRadiance flare totalDiffuse outgoingLight'],
+    [terrain, 'albedo grass asphalt tone surface diffuseColor green paved wet damp way street coverage terrainPatch clumps turfRough', 'local meters controlUv farUv spill across down farStep nearStep layer yard plan soft perPixel landDistance turfUv turfStep coverageAt patchAt wide row block id pick slab course vViewPosition groundNormal surfaceNormal greenNormal terrainHeight totalEmissiveRadiance flare totalDiffuse outgoingLight plain plainEnds lines grainAt grainAcross grainDown bumpAt bumpAcross bumpDown'],
     [bank, 'albedo locallyWet shorelinePatch', 'meters moistureAtBank layer'],
     [wall, 'target wallCol frameCol wallTexel paint pane cover grime roughnessFactor metalnessFactor diffuseColor', 'uv pixel cell slide deep shifted uvBay paneAt roomShift wallAt windowPixel windowCell wallKey wallMark wallNumber recessed finAt layer fc fd broad mean tenant kind fold shade metres perWall room bounds sill foot storeyAt seam vTint vTrim vRim vSkin vViewPosition totalEmissiveRadiance mapN q0 q1 N outgoingLight'],
   ]) {
     for (const name of low.split(' ')) assert.equal(each(name), 'mediump', name);
     for (const name of high.split(' ')) assert.equal(each(name), 'highp', name);
+  }
+});
+test('조각 지면 네 종류는 거리와 물 경계, 이음매와 자갈을 가르는 식을 보존한다', () => {
+  const all = materials(true);
+  for (const name of ['terrain', 'terrainSolid', 'terrainPlain', 'terrainSolidPlain']) {
+    const material = all[name], { fragmentShader: own } = compiled(material), low = lowerColours(own, paints.ground), at = levels(low);
+    assert.equal(paintOf(material), 'ground');
+    assert.notEqual(low, own, name);
+    for (const value of ['plainEnds', 'plain', 'lines', 'perPixel', 'grainAt', 'grainAcross', 'grainDown', 'bumpAt', 'bumpAcross', 'bumpDown', 'plan', 'layer', 'yard']) assert.equal(at(value), 'highp', value);
+    for (const value of ['close', 'clumps', 'turfRough', 'albedo', 'roughnessFactor']) assert.equal(at(value), 'mediump', value);
+    assert.equal(low.includes('const float plain = 1.;'), name.endsWith('Plain'));
+    assert.equal(low.includes('if (layer.r > .68 && terrainHeight > .02) discard;'), !name.includes('Solid'));
+    assert.match(low, /float perPixel = max\(length\(across\), length\(down\)\), lines = 1\. - smoothstep\(\.03, \.22, perPixel\); mediump float close = lines \* \(1\. - plain\);/);
+    assert.match(low, /mediump float lane, mediump float close, float lines\)/);
+    assert.match(low, /asphaltColor\(terrainDetail, meters, across, down, yard\.b, close, lines\)/);
+    const changed = own.replace('float close, float lines)', 'float close, float other)');
+    assert.notEqual(changed, own);
+    assert.equal(lowerColours(changed, paints.ground), changed);
   }
 });
 test('낮춘 값은 그림 좌표, 화면 미분, 해시, 거듭제곱, 버리는 조건에 들어가지 않는다', () => {
@@ -67,6 +87,38 @@ test('전차를 가린 벽을 버리는 셈은 낮추지 않는다', () => {
   assert.match(fragmentShader, /coverWhole > screenDither\(\)/); assert.notEqual(low, fragmentShader);
   const part = text => text.slice(text.indexOf('if (coverOn'), text.indexOf('#include <alphahash_fragment>'));
   assert.ok(part(low).includes('float cover = 0.;')); assert.equal(part(low), part(fragmentShader));
+});
+test('가까운 벽과 가림용 사본만 낮추고 준비와 실행 모두 먼 단계와 절단 조각을 건너뛴다', t => {
+  const { wall } = materials(), cover = cameraOcclusion(undefined, new Set([wall])), solid = solidOf(wall), stages = stagesOf(wall);
+  stages.refresh(1);
+  const sent = [], renderer = { renderBufferDirect: (_c, _s, _g, material) => sent.push(material) };
+  let count = 0;
+  const gate = openLowWalls({ renderer, count: () => count++ });
+  t.after(() => { gate.close(); cover.dispose(); wall.dispose(); });
+  const pass = (material, group = null, object = {}, geometry = {}) => renderer.renderBufferDirect({}, {}, geometry, material, object, group);
+  const untouched = () => {
+    sent.length = 0;
+    const far = stages.all();
+    for (const material of far) pass(material);
+    pass(wall, { stage: 1 }); pass(wall, { stage: 2 }); pass(wall, null, { sheaves: [] }); pass(wall, null, {}, { userData: { cutSlot: true } });
+    assert.deepEqual(sent.map(item => item.id), [...far, wall, wall, wall, wall].map(item => item.id));
+    assert.equal(count, 0);
+  };
+  gate.ready(); untouched();
+  const stop = gate.start();
+  untouched();
+  for (const material of [wall, solid]) {
+    pass(material, { stage: 0 });
+    assert.notEqual(sent.at(-1), material);
+    const low = compiled(sent.at(-1)).fragmentShader;
+    assert.match(low, /mediump vec4 wallTexel/);
+    assert.equal(low.includes('coverWhole > screenDither()'), material === wall);
+  }
+  assert.equal(count, 2);
+  assert.equal(gate.has(), true);
+  stop();
+  pass(wall, { stage: 0 });
+  assert.equal(sent.at(-1).id, wall.id);
 });
 test('글이 달라진 판에서는 아무것도 고치지 않는다', () => {
   for (const { own, paint } of texts()) {
@@ -157,5 +209,5 @@ test('재질을 지우면 쌍둥이도 지우고, 닫으면 보내는 함수를 
 test('스위치 둘은 따로 켜고, 같은 셰이더를 고치는 것과는 함께 켜지 않는다', () => {
   assert.deepEqual([switchOf('precision.ground').acts, switchOf('precision.walls').acts], [['lowGround'], ['lowWalls']]);
   assert.deepEqual(clashes(['precision.ground', 'precision.walls']), []);
-  for (const pair of [['precision.ground', 'precision'], ['precision.ground', '10.edge'], ['precision.ground', '10.bare'], ['precision.ground', 'cheap.ground'], ['precision.walls', 'precision'], ['precision.walls', 'wall.pow'], ['precision.walls', '9']]) assert.equal(clashes(pair).length, 1, pair.join());
+  for (const pair of [['precision.ground', 'precision'], ['precision.ground', '10.edge'], ['precision.ground', '10.bare'], ['precision.ground', 'cheap.ground'], ['precision.walls', 'precision'], ['precision.walls', 'wall.pow'], ['precision.walls', 'walls.skip'], ['precision.walls', '9']]) assert.equal(clashes(pair).length, 1, pair.join());
 });

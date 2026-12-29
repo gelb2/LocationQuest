@@ -43,12 +43,22 @@ test('코드에 적힌 물체의 이름은 모두 종류표에 있다', () => {
   assert.ok(names.length > 60, '이름을 읽지 못함 ' + names.length);
   assert.deepEqual([...new Set(names)].filter(name => !known.has(name) && !battleKind(name) && !mapKind(name)), []);
 });
+test('정밀공습 기체와 불꽃 그림판을 같은 효과로 센다', () => {
+  const model = readFileSync(join(source, 'battle/as03-model.js'), 'utf8');
+  const parts = [...model.matchAll(/\badd\('([^']+)', new T\./g)].map(([, part]) => 'AS-03 ' + part);
+  assert.deepEqual(parts, ['AS-03 body', 'AS-03 body fade', 'AS-03 eye', 'AS-03 flame', 'AS-03 halo']);
+  for (const name of ['AS-03', 'AS-03 ', 'AS-03 frame', ...parts, 'Impostor as03 flame']) assert.equal(battleKind(name), 'as03', name);
+  assert.deepEqual(switchOf('6.as03').hide, ['as03']);
+  assert.ok(union(['effects']).hide.has('as03'));
+  assert.equal(battleKind('AS-03 unknown'), undefined);
+  assert.equal(battleKind('Impostor as03 unknown'), undefined);
+});
 test('한 번에 그리는 잔해와 임포스터는 그 모형과 같은 종류다', () => {
   assert.deepEqual(['Wrecks together', 'Wrecks together fade', 'Player shadow', 'Escort shadow far'].map(battleKind), ['wrecks', 'wrecks', 'tank', 'escorts']);
   assert.deepEqual(['Facade civic', 'Impostor bridge'].map(name => kindOfMap({ names: ['', name] })), ['walls', 'bridges']);
   // 'Impostor ' 다음의 첫 낱말은 조건표(shared/draw-rules.js)의 줄이다. 여러 종류를 한 메시로 그리면 끝이 가장 먼 종류를 맨 앞에 적는다.
   const same = {
-    enemy: 'enemies', player: 'tank', blast: 'shells', deck: 'ruins', roofRoom: 'roofs', gate: 'named', bridge: 'bridges', rail: 'rails', ridge: 'far', sky: 'sky', felledTree: 'trees',
+    enemy: 'enemies', player: 'tank', as03: 'as03', blast: 'shells', deck: 'ruins', roofRoom: 'roofs', gate: 'named', bridge: 'bridges', rail: 'rails', ridge: 'far', sky: 'sky', felledTree: 'trees',
     parkedCar: 'props', parkPiece: 'props', wire: 'props', mark: 'props', movingCar: 'cars', bird: 'cars', sign: 'ads', airship: 'ads', water: 'water',
   };
   assert.deepEqual(['GyeonganSurveyWater', 'Impostor water'].map(name => battleKind(name) ?? mapKind(name)), ['water', 'water'], '가까운 물과 먼 물은 같은 종류다');
@@ -57,6 +67,7 @@ test('한 번에 그리는 잔해와 임포스터는 그 모형과 같은 종류
   for (const name of names) {
     const [, rule] = name.split(' ');
     assert.ok(drawRules()[rule], name + ': 조건표에 없는 종류');
+    assert.ok(Object.hasOwn(same, rule), name + ': 기대한 종류가 없음');
     assert.equal(battleKind(name) ?? mapKind(name), same[rule], name);
   }
 });
