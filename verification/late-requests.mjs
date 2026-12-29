@@ -1,25 +1,30 @@
-// 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
+// 정본: [메모리와 끊김](../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김) · [앱 아이콘](../design/UI-CANON.md#앱-아이콘)
 // 투입 검사의 `모든 길`이 쓴다. 로딩 막이 걷힌 뒤 서버에서 내려받은 파일을 길과 단추마다 적는다. 브라우저에 둔 것을 읽은 요청은 서버가 본문을 보내지 않아 들지 않는다(kept-build.mjs).
 import assert from 'node:assert/strict';
 import { leaveBattle } from './leave-battle.mjs';
 import { battleReady, checkHomeAddress, chooseBattle, exploreReady, goHome, homeReady } from './mode-entry.mjs';
 
+const tabIcon = path => path === '/icon.svg' || path === '/favicon.ico';
+
 /** 막이 걷힌 뒤에도 받아도 되는 것: 달리거나 둘러보는 자리의 지도 조각(낱개와 묶음), 서버에 알리는 요청, 주소가 바뀔 때 브라우저가 스스로 다시 묻는 탭 아이콘. 출발지 묶음(`starts/`)은 로딩에서 받아야 하므로 들지 않는다. */
-export const allowedLate = path => path === '/icon.svg' || path.startsWith('/api/') || /\/cities\/[a-z-]+\/(?:tiles|buildings\/meshes|flight|wide|rest)\/-?\d+_-?\d+/.test(path);
+export const allowedLate = path => tabIcon(path) || path.startsWith('/api/') || /\/cities\/[a-z-]+\/(?:tiles|buildings\/meshes|flight|wide|rest)\/-?\d+_-?\d+/.test(path);
 
 /** `veils` 는 막이 덮이고 걷힌 때 [시각, 덮였는지]의 차례다. 그때 덮여 있었으면 참이다. */
 export const covered = (veils, at) => veils.findLast(([time]) => time <= at)?.[1] ?? true;
 
-/** 막이 걷힌 뒤의 것을 단추마다 모은다. `sent` 는 `{ path, at, bytes }` 이고, 옮기는 막 안에서 받아도 되는 단추(`behind`)만 덮인 동안의 것을 뺀다. */
-export function lateRequests(sent, veils, stages) {
-  const found = [];
+/** 막이 걷힌 뒤의 것을 단추마다 모은다. 탭 아이콘은 서버가 기록한 시각과 바이트를 따로 적는다. */
+export function classifyLateRequests(sent, veils, stages) {
+  const late = [], tabIcons = [];
   for (const { path, at, bytes } of sent) {
     const stage = stages.findLast(one => one.at <= at);
-    if (!stage || allowedLate(path) || stage.behind && covered(veils, at)) continue;
-    found.push(bytes === undefined ? [stage.name, path] : [stage.name, path, bytes]);
+    if (!stage || stage.behind && covered(veils, at)) continue;
+    if (tabIcon(path)) tabIcons.push({ stage: stage.name, path, at, bytes: bytes ?? null });
+    else if (!allowedLate(path)) late.push(bytes === undefined ? [stage.name, path] : [stage.name, path, bytes]);
   }
-  return found;
+  return { late, tabIcons };
 }
+
+export const lateRequests = (sent, veils, stages) => classifyLateRequests(sent, veils, stages).late;
 
 /** 페이지의 막과 요청을 본다. 여는 순서를 돌고 나서 `late()` 를 읽는다. `late(보낸 것)` 은 서버가 적은 것을, 인수가 없으면 브라우저가 부른 요청을 모두 가른다. */
 export async function watchRequests(page) {
@@ -53,6 +58,7 @@ export async function watchRequests(page) {
     /** 여기부터 나간 요청은 `name` 의 것이다. 처음 여는 단계는 막이 걷힌 때부터 센다. */
     stage(name, behind = false) { stages.push({ name, at: Date.now(), behind }); },
     late: (served = sent) => lateRequests(served, veils, stages),
+    classify: served => classifyLateRequests(served, veils, stages),
   };
 }
 
