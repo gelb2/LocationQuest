@@ -183,6 +183,13 @@ const facing = shadow => `
   float turned = atan(-instanceMatrix[0].z, instanceMatrix[0].x);
   float side = fract((atan(toEye.x, toEye.z) - turned) / 6.2831853) * ${columns}.;
   treeUv = vec4(treeCorner.x + .5, treeCorner.y + .5, row, side);
+  ${shadow ? '' : `// 잎 사이로 이웃 그림이 비치는 양을 줄인다. 두 칸의 중간과 경계에서는 원래 비율이다.
+  if (!treeMirror) {
+    vec2 betweenViews = fract(treeUv.zw);
+    treeUv.zw += .64 * betweenViews * (1. - betweenViews) * (2. * betweenViews - 1.);
+    // 마지막 높이와 방위에서 반올림으로 다음 수종이나 그림 바깥을 읽지 않는다.
+    treeUv.zw = min(treeUv.zw, vec2(1.999, ${columns - 1}.99999));
+  }`}
   treeKindOut = treeKind;
   ${shadow ? '' : `float spot = placeHash(own.xz);
   treeLeaf = mix(leafA[int(treeKind + .5)], leafB[int(treeKind + .5)], spot);
