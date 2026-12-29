@@ -28,7 +28,7 @@ const tracer = { heat: 2 }, trail = { heat: 1.8 }, burst = { heat: 1.5 };
  */
 export function makePrecision({ field, enemies, tank, craft, damage, impact, sound }) {
   const pick = linePicker(), pose = { y: 0, pitch: 0, bank: 0, phase: '' }, chosen = { x: 0, z: 0, dx: 0, dz: 1 };
-  const muzzle = new Vector3(), spot = new Vector3(), way = new Vector3();
+  const source = new Vector3(), muzzle = new Vector3(), spot = new Vector3(), way = new Vector3();
   const pool = new ReusePool(pass.slots, i => ({
     ...craft(i), line: { x: 0, z: 0, dx: 0, dz: 1 }, age: 0, pullout: 0, side: 1, gun: 0, launched: 0, landed: 0,
     ids: new Array(aimed).fill(-1), lastX: new Float64Array(aimed), lastZ: new Float64Array(aimed), count: 0, struck: new Set(), pass: { loop: null, over: false, away: false },
@@ -77,6 +77,7 @@ export function makePrecision({ field, enemies, tank, craft, damage, impact, sou
       item.ids[item.count] = e.id; item.lastX[item.count] = e.root.position.x; item.lastZ[item.count++] = e.root.position.z;
     }
     place(item);
+    item.fly?.(line, item.pullout, field, tank);
     item.root.visible = true;
     return true;
   }
@@ -107,8 +108,10 @@ export function makePrecision({ field, enemies, tank, craft, damage, impact, sou
     return spot.set(x, field.land(x, z), z);
   }
   /** 기체의 총구나 발사대를 `muzzle` 에, 거기에서 `spot` 으로 가는 방향을 `way` 에 적고 거리를 준다. */
-  function from({ root, mounts }, mount) {
-    muzzle.copy(mounts[mount]).applyQuaternion(root.quaternion).add(root.position);
+  function from({ root, mounts, project }, mount) {
+    source.copy(mounts[mount]).applyQuaternion(root.quaternion).add(root.position);
+    muzzle.copy(source);
+    project?.(muzzle);
     const far = way.copy(spot).sub(muzzle).length();
     way.multiplyScalar(1 / Math.max(1e-3, far));
     return far;
@@ -132,7 +135,7 @@ export function makePrecision({ field, enemies, tank, craft, damage, impact, sou
     const i = item.launched++;
     onLine(item, (i + 1) / pass.rockets.count);
     const far = from(item, i % 2 ? 'rightPod' : 'leftPod');
-    sound.rocket(muzzle, i);
+    sound.rocket(source, i);
     field.flame(muzzle.x, muzzle.y, muzzle.z, way, far * .7, .8, pass.rockets.lead, trail);
     // 지나간 자리에 연기 줄기가 남는다.
     for (let k = 0; k < 5; k++) { const s = far * (.08 + k * .19); field.puff(muzzle.x + way.x * s, muzzle.y + way.y * s, muzzle.z + way.z * s, way.x * 6, way.y * 6 + .6, way.z * 6, .4, 1.9, .7 + k * .08, .4, .55, false, pass.rockets.lead * (.1 + k * .18)); }
