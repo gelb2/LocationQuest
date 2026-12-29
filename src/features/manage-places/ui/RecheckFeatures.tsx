@@ -49,7 +49,7 @@ export function RecheckFeatures({ snapshotId, features, canRecheck }: { snapshot
     <p>{`${feature.change} · ${featureStatusLabel[feature.status]}`}</p>
     <p>{feature.courses.length ? '이 값을 미션에 쓰는 열린 코스 ' + feature.courses.join(', ') : '이 값을 미션에 쓰는 열린 코스 없음'}</p>
     {feature.marked && <p>{`현장 확인 전으로 돌림 · ${when.format(new Date(feature.marked.at))} · 담당 ${feature.marked.by}`}</p>}
-    <p><a href={'/admin/places/' + feature.placeId}>장소 화면</a></p>
+    {canRecheck && <p><a href={'/admin/places/' + feature.placeId}>장소 화면</a></p>}
   </div>)
   if (!canRecheck || features.every(feature => feature.marked)) return <div className="mission-fields">{rows}{message && <p role="status">{message}</p>}</div>
   return <form className="review-form operator-form" onSubmit={recheck}>

@@ -11,6 +11,7 @@ import { fullGame } from '@/shared/service'
 const visitorMark = 'x-lq-visitor-home'
 // The operator page being opened, for the access record (shared/server/auth.ts).
 const operatorPage = 'x-operator-page'
+const operatorReturn = 'x-operator-return'
 // One page per deployment. A local server that starts again makes its own, so a page made from an earlier database is not served.
 const edition = process.env.VERCEL_DEPLOYMENT_ID?.replace(/[^\w-]/gu, '').slice(0, 64) || (onCloudflare && deploymentName()) || randomBytes(6).toString('hex')
 const sessionCookies = ['__Host-lq-session', 'lq_session']
@@ -82,6 +83,7 @@ export function proxy(request: NextRequest) {
   const forwarded = new Headers(request.headers)
   forwarded.delete(visitorMark)
   forwarded.delete(operatorPage)
+  forwarded.delete(operatorReturn)
   if (mapStore && storedMap.test(pathname) && !pathname.includes('..')) return fromMapStore(request, pathname)
   const mapRequest = request.method === 'GET' || request.method === 'HEAD'
   const entry = !onCloudflare && mapRequest && pathname === '/' && mapEntry(searchParams, fullGame())
@@ -95,7 +97,7 @@ export function proxy(request: NextRequest) {
   // Only in place of `/`.
   if (pathname.startsWith('/visitor/')) return noStore(new NextResponse(null, { status: 404 }))
   if (!rendered.test(pathname) || (paused.test(pathname) && !fullGame())) {
-    const marked = request.headers.has(visitorMark) || request.headers.has(operatorPage)
+    const marked = request.headers.has(visitorMark) || request.headers.has(operatorPage) || request.headers.has(operatorReturn)
     const response = NextResponse.next(marked ? { request: { headers: forwarded } } : undefined)
     if (covered) noStore(response)
     if (covered && !resource.test(pathname)) {
@@ -115,10 +117,16 @@ export function proxy(request: NextRequest) {
   }
 
   const nonce = randomBytes(18).toString('base64')
-  const operator = pathname.startsWith('/admin')
+  const operator = pathname === '/admin' || pathname.startsWith('/admin/')
   const policy = policyFor(`'self' 'nonce-${nonce}' 'strict-dynamic'`, operator)
   forwarded.set('Content-Security-Policy', policy)
-  if (operator) forwarded.set(operatorPage, pathname)
+  if (operator) {
+    forwarded.set(operatorPage, pathname)
+    const operatorQuery = new URLSearchParams(searchParams)
+    operatorQuery.delete('_rsc')
+    const query = operatorQuery.toString()
+    forwarded.set(operatorReturn, query ? pathname + '?' + query : pathname)
+  }
   const response = NextResponse.next({ request: { headers: forwarded } })
   response.headers.set('Content-Security-Policy', policy)
   return noStore(response)
