@@ -78,8 +78,23 @@ export function treeAssembly(tree) {
   return { ...form, variant, seed, base, trunk: up(.8), top: up(.96), spread, turn, branches };
 }
 
+/** 먼 나무를 구울 때만 쓴다. 잎과 겨울의 맨가지는 같은 프로그램으로 그린다. */
+export function crownBakeMaterial(textures, bare) {
+  const material = new THREE.MeshBasicMaterial({ ...textures, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide });
+  material.onBeforeCompile = shader => {
+    shader.uniforms.bakeLeaves = { value: bare ? 0 : 1 };
+    shader.vertexShader = 'uniform float bakeLeaves;\n' + shader.vertexShader.replace('#include <color_vertex>', `#include <color_vertex>
+      // 굽는 모형의 배율 (flat, 1, flat)의 역전치에 flat을 곱했다. 카메라가 돌아도 위쪽은 같다.
+      float clumpUp = normalize(normal * vec3(1., ${frame.flat}, 1.)).y;
+      float clumpLight = mix(.78, 1.14, smoothstep(-.4, .8, clumpUp));
+      vColor.g *= mix(1., clumpLight, bakeLeaves);`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = vec3(sqrt(gl_FragColor.g), 0., 0.);');
+  };
+  return material;
+}
+
 /**
- * Draws each kind from eight sides and three heights into one picture: how much leaf (red) and wood (green) a pixel holds.
+ * Draws each kind from eight sides at three heights into one picture: how much leaf (red) and wood (green) a pixel holds.
  * One kind's band at a time goes through a small multisampled target, so drawing it never holds the whole picture four times over.
  * 압축하는 기기는 밴드마다 픽셀을 읽어 `packed` 로 넘기고, 다 담기면 같은 텍스처에 채운다.
  */
@@ -88,10 +103,9 @@ function farPictures(renderer, models, pictures, twigs, bare, picture, packed) {
   const width = tile * columns, height = band * kinds, pixels = packed && new Uint8Array(width * height * 4);
   picture ??= Object.assign(packed ? new THREE.CompressedTexture([], width, height, RGBA_ASTC_4x4_Format) : new THREE.FramebufferTexture(width, height), { generateMipmaps: !packed, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(), middle = new THREE.Vector3(0, .5, 0);
-  const channel = (material, out) => { material.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', `gl_FragColor.rgb = ${out};`); }; return material; };
-  const bark = channel(new THREE.MeshBasicMaterial({ color: '#a0a0a0' }), 'vec3(0., sqrt(gl_FragColor.g), 0.)');
-  const lit = list => channel(new THREE.MeshBasicMaterial({ ...list, vertexColors: true, alphaTest: leafCut, side: THREE.DoubleSide }), 'vec3(sqrt(gl_FragColor.g), 0., 0.)');
-  const leaf = lit(pictures), shoot = lit(twigs);
+  const bark = new THREE.MeshBasicMaterial({ color: '#a0a0a0' });
+  bark.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = vec3(0., sqrt(gl_FragColor.g), 0.);'); };
+  const leaf = crownBakeMaterial(pictures, false), shoot = crownBakeMaterial(twigs, true);
   const before = [renderer.getRenderTarget(), renderer.getClearColor(new THREE.Color()), renderer.getClearAlpha(), renderer.toneMapping, renderer.autoClear];
   renderer.setClearColor('#000', 0);
   renderer.toneMapping = THREE.NoToneMapping;

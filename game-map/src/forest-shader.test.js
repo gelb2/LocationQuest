@@ -2,7 +2,43 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { keepOnGpuOnly } from './webgl-resources.js';
-import { makeTrees } from './world-real/vegetation.js';
+import { crownBakeMaterial, makeTrees } from './world-real/vegetation.js';
+
+function bakeShader(bare) {
+  const textures = { map: new THREE.Texture(), alphaMap: new THREE.Texture() };
+  const material = crownBakeMaterial(textures, bare);
+  const { vertexShader, fragmentShader } = THREE.ShaderLib.basic;
+  const shader = { uniforms: {}, vertexShader, fragmentShader };
+  material.onBeforeCompile(shader);
+  assert.equal(material.alphaTest, .42);
+  assert.equal(material.alphaMap, textures.alphaMap);
+  const key = material.customProgramCacheKey();
+  material.dispose();
+  textures.map.dispose();
+  textures.alphaMap.dispose();
+  return { ...shader, key };
+}
+
+test('먼 나무의 잎은 모형의 위아래에 따라 밝기가 달라지고 겨울 맨가지는 그대로다', () => {
+  const leaf = bakeShader(false), twig = bakeShader(true);
+  assert.equal(leaf.key, twig.key);
+  assert.equal(leaf.vertexShader, twig.vertexShader);
+  assert.equal(leaf.fragmentShader, twig.fragmentShader);
+  assert.equal(leaf.uniforms.bakeLeaves.value, 1);
+  assert.equal(twig.uniforms.bakeLeaves.value, 0);
+  assert.match(leaf.vertexShader, /#include <color_vertex>[\s\S]*vColor\.g \*= mix\(1\., clumpLight, bakeLeaves\)/);
+  assert.match(leaf.vertexShader, /mix\(\.78, 1\.14, smoothstep\(-\.4, \.8, clumpUp\)\)/);
+  assert.match(leaf.fragmentShader, /gl_FragColor\.rgb = vec3\(sqrt\(gl_FragColor\.g\), 0\., 0\.\)/);
+  // 실제 모형의 배율을 적용한 법선과 비교한다. 잎을 찍는 방위는 밝기에 들어가지 않는다.
+  const [, scale] = leaf.vertexShader.match(/clumpUp = normalize\(normal \* vec3\(1\., ([\d.]+), 1\.\)\)\.y/);
+  const flat = Number(scale), normal = new THREE.Vector3(1, .7, -.3).normalize();
+  const up = normal.clone().multiply(new THREE.Vector3(1, flat, 1)).normalize().y;
+  for (let side = 0; side < 8; side++) {
+    const model = new THREE.Matrix4().makeRotationY(side * Math.PI / 4).scale(new THREE.Vector3(.42, 1, .42));
+    const expected = normal.clone().applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(model)).y;
+    assert.ok(Math.abs(up - expected) < 1e-6);
+  }
+});
 
 test('distant tree and shadow programs emit valid decimal literals at the near transition', () => {
   const group = new THREE.Group();
