@@ -166,6 +166,7 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 
 | 하는 일 | 옛 이름 | 지금 파일 | 지금 이름 |
 | --- | --- | --- | --- |
+| 조각 파일 이름 조회, 층 전송과 취소, 고운 평면도용 자료 다시 읽기 | `requestNamed`, `requestLayers`, `finePlans`의 `draw`가 부르던 파일 요청 | [`world-real/tile-request.js`](game-map/src/world-real/tile-request.js) | `tileRequest`의 `requestLayers`·`requestFineLayers` |
 | 눈의 자리와 시야 | `inView`, `closeEnough`, `pieceNear`, `watch` | `world-real/tile-sight.js` | `tileSight` |
 | 묶음을 숨기고 보이기 | `shownParts` | `world-real/tile-shown.js` | `shownParts` |
 | 달리는 동안 셰이더 엮기 | `weaveQueue` | `world-real/tile-weave.js` | `weaveQueue` |
