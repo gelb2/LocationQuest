@@ -95,7 +95,13 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
       press() { open(entries[0], at); map.reveal(); shown(); },
     })));
   }
-  const shown = () => box.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest' });
+  function shown() {
+    const row = box.querySelector('[aria-pressed=true]');
+    if (!row) return;
+    // 고른 줄과 원문 안내가 한 화면에 다 들어가지 않으면 단추를 먼저 보인다.
+    row.scrollIntoView({ block: 'nearest' });
+    row.nextElementSibling?.scrollIntoView({ block: 'nearest' });
+  }
   function choose(entry, at, keepView) {
     chosen = { entry, at };
     attached = map.signs();
