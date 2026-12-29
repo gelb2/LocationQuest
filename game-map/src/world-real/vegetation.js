@@ -88,7 +88,13 @@ export function crownBakeMaterial(textures, bare) {
       float clumpUp = normalize(normal * vec3(1., ${frame.flat}, 1.)).y;
       float clumpLight = mix(.78, 1.14, smoothstep(-.4, .8, clumpUp));
       vColor.g *= mix(1., clumpLight, bakeLeaves);`);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = vec3(sqrt(gl_FragColor.g), 0., 0.);');
+    // 굽는 카메라에서 위쪽 축이 눈을 향한 성분이 rise다. 가장 높은 줄의 잎만 윤곽을 더 세밀하게 읽는다.
+    shader.fragmentShader = 'uniform float bakeLeaves;\n' + shader.fragmentShader
+      .replace('#include <alphamap_fragment>', `#ifdef USE_ALPHAMAP
+        float leafBias = -.35 * bakeLeaves * step(${(rows[1] + rows[2]) / 2}, viewMatrix[1].z);
+        diffuseColor.a *= texture2D(alphaMap, vAlphaMapUv, leafBias).g;
+      #endif`)
+      .replace('#include <colorspace_fragment>', 'gl_FragColor.rgb = vec3(sqrt(gl_FragColor.g), 0., 0.);');
   };
   return material;
 }

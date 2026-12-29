@@ -40,6 +40,27 @@ test('먼 나무의 잎은 모형의 위아래에 따라 밝기가 달라지고 
   }
 });
 
+test('여덟 방위 모두 위에서 찍는 한 줄만 잎의 밉을 바꾸고 색과 맨가지는 유지한다', () => {
+  const { fragmentShader: shader, uniforms } = bakeShader(false), twig = bakeShader(true);
+  const [, bias, limit] = shader.match(/leafBias = (-\.\d+) \* bakeLeaves \* step\(([\d.]+), viewMatrix\[1\]\.z\)/);
+  assert.match(shader, /uniform float bakeLeaves;/);
+  assert.equal(shader.match(/texture2D\(alphaMap,/g).length, 1);
+  assert.doesNotMatch(shader, /#include <alphamap_fragment>/);
+  assert.match(shader, /#include <map_fragment>[\s\S]*texture2D\(alphaMap, vAlphaMapUv, leafBias\)\.g;[\s\S]*#include <alphatest_fragment>/);
+  const camera = new THREE.OrthographicCamera(), target = new THREE.Vector3(0, .5, 0);
+  for (const rise of [.08, .52, .88]) for (let side = 0; side < 8; side++) {
+    const angle = side * Math.PI / 4, radius = Math.sqrt(1 - rise * rise) * 8;
+    camera.position.set(Math.sin(angle) * radius, .5 + rise * 8, Math.cos(angle) * radius);
+    camera.lookAt(target);
+    camera.updateMatrixWorld();
+    const vertical = camera.matrixWorldInverse.elements[6];
+    assert.ok(Math.abs(vertical - rise) < 1e-6);
+    const offset = u => vertical >= Number(limit) ? u.bakeLeaves.value * Number(bias) : 0;
+    assert.equal(offset(uniforms), rise === .88 ? -.35 : 0);
+    assert.ok(offset(twig.uniforms) === 0);
+  }
+});
+
 test('distant tree and shadow programs emit valid decimal literals at the near transition', () => {
   const group = new THREE.Group();
   makeTrees(group, null, [], { models: [], target: null });
@@ -49,6 +70,7 @@ test('distant tree and shadow programs emit valid decimal literals at the near t
     material.onBeforeCompile(shader);
     assert.match(shader.vertexShader, /nearTrees.w - \d+\.\d+/);
     assert.doesNotMatch(shader.vertexShader, /\d+\.\d+\./);
+    assert.doesNotMatch(shader.vertexShader + shader.fragmentShader, /bakeLeaves|clumpLight|leafBias/);
     material.dispose();
   }
   trees.geometry.dispose();
