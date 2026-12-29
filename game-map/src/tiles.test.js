@@ -102,11 +102,15 @@ test('wide water of the stream records lies level, meets its neighbours at the s
   const { isWide, waterLevel, wideLevels } = await import('./mapped/water-level.js');
   const { areaIndex } = await import('./mapped/area-index.js');
   const { groundSampler } = await import('./mapped/spatial.js');
+  // 팔당호의 원본은 광주시 하천 기록이다. 지도를 열면 위성 물 칸을 합친 외곽을 쓴다.
+  assert.ok(layers.get('16_6').surface.layer.data.water.some(item => item.sourceId === 'streams/water/21'));
   const scenes = new Map([...layers].map(([id, found]) => [id, tileScene(index, id, Object.fromEntries(Object.entries(found).map(([name, { layer }]) => [name, layer])))]));
   const wide = new Map([...scenes].map(([id, data]) => [id, data.surface.water.filter(isWide)]).filter(([, list]) => list.length));
-  // Paldang lake is in the stream records only; past the city boundary the satellite cover adds the rest of it.
-  assert.ok(wide.get('16_6').some(item => item.sourceId?.startsWith('streams/') || item.source === 'streams'), 'Paldang lake');
-  for (const id of ['16_5', '17_4', '18_3']) assert.ok(scenes.get(id).surface.water.some(item => item.source === 'cover'), id + ' past the city boundary');
+  for (const id of ['16_5', '16_6', '17_4', '18_3']) assert.ok(scenes.get(id).surface.water.some(item => item.source === 'cover'), id + ' past the city boundary');
+  const north = areaIndex(wide.get('16_5')), south = areaIndex(wide.get('16_6'));
+  for (let x = -half + .5; x < half; x += 1) {
+    assert.ok(north(x, half - .01) && south(x, -half + .01), `Paldang water ends at the tile edge at x=${x}`);
+  }
   let seams = 0, worst = 0;
   for (const [id, list] of wide) {
     const [east, south] = tileOf(id), here = { inside: areaIndex(list), level: waterLevel(scenes.get(id)) };

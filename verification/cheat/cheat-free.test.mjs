@@ -76,6 +76,15 @@ test('기여도 분해의 모듈마다 제 이름의 표식이 있고, 표식 �
   }
   for (const text of ['globalThis.lqParts', 'lqPartsTell', 'lqDevice', '.cheat-row{}']) assert.deepEqual(tainted([['a.js', text]]), ['a.js'], text);
 });
+test('방문 통계의 제외 조건은 허용하고 같은 자리에서 치트를 부르면 검출한다', () => {
+  const visits = 'game-map/src/visits.js', skip = "if (query.has('cheat')) return false;";
+  assert.deepEqual(callers([[visits, skip]]), []);
+  assert.equal(callers([['game-map/src/main.js', skip]]).length, 1);
+  for (const code of [skip + " import('./cheat/index.js');", skip + "\nwindow.__lqCheat = {};", "if (query.has('cheat')) return true;"]) {
+    assert.equal(callers([[visits, code]]).length, 1, code);
+  }
+});
+
 test('게임의 코드는 치트를 전투 입구의 한 줄에서만 부른다', () => {
   const real = sources();
   assert.ok(real.some(([, text]) => text.includes(door)), '치트로 들어가는 줄이 없음');

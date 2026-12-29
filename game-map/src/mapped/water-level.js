@@ -18,6 +18,7 @@ const mouth = 60;
 const walled = 7, open = 22;
 
 export const hanRiver = 'streams/water/434';
+const paldangLake = 'streams/water/21';
 
 /** 조각의 네 변(서, 북, 동, 남)에서 이웃 조각의 물과 함께 쓰는 수면. 선 하나는 `[자리, 높이, 자리, 높이, …]` 다.
  * 조각은 저마다 제 땅만 보고 수면을 정하므로, 두 조각을 함께 열어 정한 높이(tools/geography/water-seams.mjs)를 서울의 조각이 읽는다. */
@@ -275,6 +276,9 @@ function openWater(cover, grid, others, [west, north], step) {
  * from both at `step` metres. Runs alike on the page and in the worker, so the ground's water mask and the water meet. */
 export function settleWideWater(data, step = 6) {
   const { bounds, id } = data.manifest, water = data.surface.water, still = lakes[id] ?? {}, falling = mouths[id] ?? {};
+  // 광주시 하천 기록이 끊긴 팔당호 경계. 잘린 물은 작아도 호수에 넣고, 위성 물 칸으로 빈 부분을 잇는다.
+  const paldangEdge = id === '16_5' || id === '16_6';
+  const completePaldang = paldangEdge && water.some(item => item.role === 'stream' && item.sourceId === paldangLake);
   for (const item of water) {
     // 여러 조각에 걸친 호수도 수면은 하나다(tools/geography/lake-levels.mjs).
     if (still[item.id] !== undefined) item.level = still[item.id];
@@ -282,7 +286,7 @@ export function settleWideWater(data, step = 6) {
     if (falling[item.id]) item.mouth = falling[item.id];
     if (item.role !== 'stream') continue;
     // 이웃 조각에서 잘려 온 작은 조각도 호수의 일부라 넓은 물로 그린다.
-    if (item.level !== undefined) { item.wide = true; continue; }
+    if (item.level !== undefined || completePaldang && item.sourceId === paldangLake) { item.wide = true; continue; }
     const area = Math.abs(signedArea(item.ring)) - item.holes.reduce((sum, hole) => sum + Math.abs(signedArea(hole)), 0);
     const shore = edgesOf(item, bounds).reduce((sum, [a, b]) => sum + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
     if (area >= sliver && (!shore || 2 * area / shore >= wideWidth)) item.wide = true;
@@ -298,7 +302,7 @@ export function settleWideWater(data, step = 6) {
   const grid = rasterize(water, bounds, step), others = rasterize(water.filter(item => !isWide(item)), bounds, step), { cols, rows } = grid;
   const { field, missing } = openWater(cover, grid, others, bounds, step);
   // Fewer than 2 ha of open water the outlines leave out keeps the tile's own outlines.
-  if (missing * step * step < 20000) return data;
+  if (!missing || !completePaldang && missing * step * step < 20000) return data;
   const wide = water.filter(isWide), rings = outlines(field, cols, rows, bounds, step);
   const outer = rings.filter(ring => signedArea(ring) > 0 && signedArea(ring) > sliver), holes = rings.filter(ring => signedArea(ring) < 0);
   const made = outer.map((ring, index) => ({ id: 'cover/water:' + data.manifest.id + ':' + index, source: 'cover', sourceId: 'esa-worldcover-2021', role: 'stream', wide: true, ring, holes: [],
