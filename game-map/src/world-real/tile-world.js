@@ -877,7 +877,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   const surfaceBuffers = !board && surfaceUploader(renderer, () => film.warmTarget());
   if (surfaceBuffers) lifetime.defer(surfaceBuffers.dispose);
-  const arrays = touch && battle ? gpuArrays(renderer.getContext()) : undefined;
+  const arrays = battle ? gpuArrays(renderer.getContext()) : undefined;
   let settled = 0;
   const sheets = sheetUploader(renderer);
   lifetime.defer(sheets.dispose);
