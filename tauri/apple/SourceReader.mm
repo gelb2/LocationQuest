@@ -28,16 +28,6 @@ static BOOL WebAddress(NSURL *url) {
         url.host.length && !url.user && !url.password && !url.port;
 }
 
-static NSString *CanonicalHost(NSString *host) {
-    NSString *lower = [host.lowercaseString stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"."]];
-    return [lower hasPrefix:@"www."] && lower.length > 4 ? [lower substringFromIndex:4] : lower;
-}
-
-static BOOL SameHost(NSString *a, NSString *b) {
-    if (!a.length || !b.length) return NO;
-    return [CanonicalHost(a) isEqualToString:CanonicalHost(b)];
-}
-
 @interface LQSourceSession : NSObject <WKNavigationDelegate, WKUIDelegate>
 @property(nonatomic, strong) WKWebView *page;
 @property(nonatomic, copy) NSString *host;
@@ -51,7 +41,7 @@ static BOOL SameHost(NSString *a, NSString *b) {
     decidePolicyForNavigationAction:(WKNavigationAction *)action
     decisionHandler:(void (^)(WKNavigationActionPolicy))decisionHandler {
     NSURL *url = action.request.URL;
-    BOOL same = SameHost(url.host, self.host);
+    BOOL same = [url.host.lowercaseString isEqualToString:self.host];
     BOOL link = action.targetFrame && Secure(url) && !action.shouldPerformDownload &&
         (!action.targetFrame.mainFrame || same);
     if (!link && action.targetFrame.mainFrame && webView.isLoading && !webView.backForwardList.currentItem) {
@@ -195,7 +185,6 @@ extern "C" int lq_source_reader(void *view, const char *operation, const char *s
             config.allowsAirPlayForMediaPlayback = NO;
             config.mediaTypesRequiringUserActionForPlayback = WKAudiovisualMediaTypeAll;
             session.page = [[WKWebView alloc] initWithFrame:CGRectZero configuration:config];
-            session.page.autoresizingMask = UIViewAutoresizingNone;
             session.page.navigationDelegate = session;
             session.page.UIDelegate = session;
             SetFrame(host, session.page, frame);

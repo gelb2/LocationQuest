@@ -64,23 +64,26 @@ export function uneven(lists) {
   return { count: all.size, missing: tiles.flatMap(([name, own]) => [...all].filter(id => !own.has(id)).map(id => name + ' ' + id)) };
 }
 
-/** 앱 안 원문 안내 화면이 읽는 스타일과 스크립트는 측정 파일 목록과 무관하게 항상 담는다. */
+const readerIndex = 'seoul-events/reader-index.json';
+/** 지도와 구 화면이 함께 쓰는 파일. 앞서 잰 경로에 원문이 없어도 빼지 않는다. */
 export function sourceReaderFiles(publicRoot) {
-  const folder = join(publicRoot, 'source-reader'), found = [];
-  if (!existsSync(folder)) return found;
-  walk(folder, path => {
-    if (path.endsWith('/.DS_Store')) return;
-    found.push(['/source-reader' + path.slice(folder.length), path]);
+  return ['reader.css', 'reader.mjs', 'district.mjs', 'history.mjs'].map(name => {
+    const at = '/source-reader/' + name, from = join(publicRoot, at);
+    if (!statSync(from).isFile()) throw new Error('원문 안내 파일이 없습니다. ' + name);
+    return [at, from];
   });
-  return found;
 }
 
 /** 자치구 자료를 묶음에 쓴다. 원문 허용 표(reader-index.json)는 러스트가 직접 읽는 자리에만 두고 웹 목록에는 노출하지 않는다. */
 export function placeDirectory(directory, out, lists) {
+  if (!directory.has(readerIndex)) throw new Error('원문 허용 표가 없습니다.');
+  const { origin, records } = JSON.parse(directory.get(readerIndex));
+  if (!origin || !records || !Object.keys(records).length) throw new Error('원문 허용 표가 비었습니다.');
+  for (const list of Object.values(lists)) delete list[directoryPath(readerIndex)];
   let count = 0, bytes = 0;
   for (const [path, text] of directory) {
     const data = Buffer.from(text);
-    if (path === 'seoul-events/reader-index.json') {
+    if (path === readerIndex) {
       mkdirSync(join(out, 'seoul-events'), { recursive: true });
       writeFileSync(join(out, path), data);
       count++; bytes += data.length;
@@ -117,7 +120,7 @@ function pack(args) {
   }
   // 홈 화면 아이콘처럼 사이트의 맨 위에 있는 파일은 모든 판이 함께 쓴다.
   for (const at of asked) {
-    if (seenPublic.has(at)) continue;
+    if (seenPublic.has(at) || at === directoryPath(readerIndex)) continue;
     const from = join(root, 'public', at);
     if (/^\/game-(?:map|mode)\//.test(at) || !existsSync(from) || !statSync(from).isFile()) continue;
     const text = named(at, readFileSync(from)), file = nameOf(text, from);

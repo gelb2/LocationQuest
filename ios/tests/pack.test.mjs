@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { service, title } from '../../scripts/app-name.mjs';
-import { fromHome, gather, tilesNear, uneven, wanted } from '../scripts/pack.mjs';
+import { sourceReaderFiles, placeDirectory, fromHome, gather, tilesNear, uneven, wanted } from '../scripts/pack.mjs';
 
 const seoul = '/game-map/cities/seoul/';
 
@@ -66,4 +66,31 @@ test('화면에 보이는 이름은 묶을 때 앱의 이름으로 바꾸고, �
     writeFileSync(join(root, 'game-map/home.html'), `<h1>${title}</h1><meta name="${service.toLowerCase()}-prd">`);
     assert.equal(gather({ a: root }, () => true, () => {}).a['/game-map/home.html'], list['/game-map/home.html']);
   } finally { rmSync(root, { recursive: true }); }
+});
+
+test('원문 도구는 네 파일을 모두 포함하고 허용 표는 앱이 직접 읽는 자리에만 둔다', t => {
+  const root = mkdtempSync(join(tmpdir(), 'lq-reader-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const names = ['reader.css', 'reader.mjs', 'district.mjs', 'history.mjs'];
+  mkdirSync(join(root, 'source-reader'));
+  assert.throws(() => sourceReaderFiles(root));
+  for (const name of [...names, 'unused.txt']) writeFileSync(join(root, 'source-reader', name), name);
+  assert.deepEqual(sourceReaderFiles(root), names.map(name => ['/source-reader/' + name, join(root, 'source-reader', name)]));
+  const index = 'seoul-events/reader-index.json', path = 'seoul-events/reader-directory.json';
+  const origin = 'https://example.org', districts = { market: 'jung' };
+  const secret = JSON.stringify({ origin, records: { '/ko/seoul/jung#market': 'https://example.org/market' } });
+  const visible = JSON.stringify({ origin, districts });
+  const lists = { a: { ['/' + index]: 'previous' }, b: {} };
+  const files = new Map([[path, visible]]);
+  mkdirSync(join(root, 'files'));
+  assert.throws(() => placeDirectory(files, root, lists), /허용 표/);
+  files.set(index, JSON.stringify({ origin, records: {} }));
+  assert.throws(() => placeDirectory(files, root, lists), /비었습니다/);
+  files.set(index, secret);
+  placeDirectory(files, root, lists);
+  for (const list of Object.values(lists)) {
+    assert.equal(list['/' + index], undefined);
+    assert.equal(readFileSync(join(root, 'files', list['/' + path]), 'utf8'), visible);
+  }
+  assert.equal(readFileSync(join(root, index), 'utf8'), secret);
 });
