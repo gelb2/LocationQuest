@@ -10,7 +10,7 @@ export function battleStage({ world, tiles, signal, prepare, cameras, flight, wa
     // 하늘에서 보던 조각을 땅에서 보는 조각으로 바꾼다. 남은 도로와 소품, 평면도는 `staged` 가 마저 짓는다.
     flight.end();
     world.approach();
-    warmth.stand();
+    await prepare(() => { until?.throwIfAborted(); warmth.stand(); });
     await warmth.staged(beat, until);
     performance.mark('서울 비행 끝');
   }
@@ -40,13 +40,15 @@ export function battleStage({ world, tiles, signal, prepare, cameras, flight, wa
     await warmth.behind(() => haltable(async (beat, until) => {
       let reached;
       const heard = at => { if (at === undefined || at !== reached) { reached = at; beat(); } };
-      await starts.take(operation ? { ...start, fresh: operation.fresh } : start, heard);
+      const kept = await starts.take(operation ? { ...start, fresh: operation.fresh } : start, heard);
       until.throwIfAborted();
       // 작전 화면에서 준비하지 못한 경우 여기서 상태를 맞춘다. 그만두면 `hideMap(false)` 가 다시 거둔다.
-      if (session.recall(operation?.fresh)) rebuilt();
+      const recalled = session.recall(operation?.fresh);
+      if (recalled) rebuilt();
       const flown = Boolean(flight.now);
+      const staged = !flown && kept && !recalled && Boolean(session.prepared);
       if (flown) await landingReady(start, cover, beat);
-      else {
+      else if (!staged) {
         if (!session.prepared) models()?.catch(() => {});
         await world.prepareBattle(start.at, at => { heard(at); progress(at); }, until, warmth.covered);
       }
@@ -57,6 +59,7 @@ export function battleStage({ world, tiles, signal, prepare, cameras, flight, wa
       session.prepared.position(start, pose);
       if (operation) session.prepared.deploy(operation);
       if (flown) await arrive(beat, until);
+      else if (staged) await world.prepareBattlePlans(session.prepared.camera, session.prepared.target, work => prepare(() => { until?.throwIfAborted(); return work(); }), beat);
       else await warmth.staged(beat, until);
       until.throwIfAborted();
       await world.settleBattle();

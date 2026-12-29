@@ -101,13 +101,25 @@ export function* packSteps(texture, { alpha = false, urgent = true, keep = false
     });
 }
 
-/** 재질이 함께 쓰는 그림들을 압축한다. 모두 끝나면 풀린다. */
-export function packPictures(textures, options) {
-  return Promise.all([...new Set(textures)].map(texture => {
-    let last;
-    for (const step of packSteps(texture, { urgent: false, ...options })) last = step ?? last;
-    return last;
-  }));
+const pause = () => new Promise(resolve => setTimeout(resolve, 0));
+
+/** 재질이 함께 쓰는 그림들을 압축한다. 띠를 읽을 때마다 쉬어 화면을 붙들지 않고, 압축은 작업 스레드 수만큼만 겹친다. */
+export async function packPictures(textures, options) {
+  const unique = [...new Set(textures)], results = [];
+  let cursor = 0;
+  async function lane() {
+    while (cursor < unique.length) {
+      const texture = unique[cursor++];
+      let last;
+      for (const step of packSteps(texture, { urgent: false, ...options })) {
+        if (step) last = step;
+        else await pause();
+      }
+      if (last) results.push(await last);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(lanes, unique.length) }, lane));
+  return results;
 }
 
 /** 네 칸을 담은 바이트를 압축한다. 담지 못하면 undefined 다. */

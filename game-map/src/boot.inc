@@ -5,12 +5,16 @@
     <img src="/game-map/entry/seoul.webp" alt="" fetchpriority="high" elementtiming="서울 출발" width="1920" height="1080">
   </picture>
   <div class="boot-loading">
-    <svg class="boot-compass" width="56" height="56" viewBox="0 0 56 56" fill="none" aria-hidden="true">
-      <circle cx="28" cy="28" r="24" stroke="currentColor" opacity=".24"/>
-      <path d="M28 0v8m0 40v8M0 28h8m40 0h8" stroke="currentColor"/>
-      <circle class="boot-sweep" cx="28" cy="28" r="24" stroke="#ffba62" stroke-width="2" stroke-dasharray="42 109"/>
-      <path d="m28 14 8 24-8-5-8 5Z" fill="currentColor" transform="rotate(30 28 28)"/>
-    </svg>
+    <span class="boot-compass" aria-hidden="true">
+      <svg width="56" height="56" viewBox="0 0 56 56" fill="none">
+        <circle cx="28" cy="28" r="24" stroke="currentColor" opacity=".24"/>
+        <path d="M28 0v8m0 40v8M0 28h8m40 0h8" stroke="currentColor"/>
+        <path d="m28 14 8 24-8-5-8 5Z" fill="currentColor" transform="rotate(30 28 28)"/>
+      </svg>
+      <svg class="boot-sweep" width="56" height="56" viewBox="0 0 56 56" fill="none">
+        <circle cx="28" cy="28" r="24" stroke="#ffba62" stroke-width="2" stroke-dasharray="42 109"/>
+      </svg>
+    </span>
     <strong elementtiming="서울 로딩">NOW LOADING</strong>
     <span class="boot-phase" data-say="서울 지도를 불러오는 중" role="status" aria-live="polite" aria-atomic="true">서울 지도를 불러오는 중</span>
     <div class="boot-counts" hidden>

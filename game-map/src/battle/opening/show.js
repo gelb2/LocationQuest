@@ -109,21 +109,27 @@ export function openingShow({ pictures, files }) {
     done = new Set();
     dispatchEvent(new CustomEvent('lq:opening', { detail: { on: false } }));
   }
+  /** 다음 투입의 출격 단추에서 DOM을 새로 만들고 크기를 재지 않게 작전 화면을 열 때 숨겨 둔다. */
+  function prepareStandby() {
+    if (root) return;
+    const tongue = language(), still = reduced.matches;
+    if (standby && (standby.root.lang !== tongue || standby.still !== still)) {
+      standby.dispose();
+      standby = undefined;
+    }
+    standby ??= prepareOpeningView(pictures, tongue, still);
+  }
   return {
     get on() { return Boolean(root); },
-    wake: sound.wake,
+    wake() { sound.wake(); prepareStandby(); },
     /** 출격하기를 누른 그 자리에서 부른다. 소리도 그 손짓으로 켜진다. */
     begin() {
       if (root) return;
       dispatchEvent(new CustomEvent('lq:opening', { detail: { on: true } }));
       ready = false;
       over = new Promise(resolve => { finish = resolve; });
-      const tongue = language(), still = reduced.matches;
-      if (standby && (standby.root.lang !== tongue || standby.still !== still)) {
-        standby.dispose();
-        standby = undefined;
-      }
-      view = standby ?? prepareOpeningView(pictures, tongue, still);
+      prepareStandby();
+      view = standby;
       standby = undefined;
       ({ root, screen, fx } = view);
       view.show();

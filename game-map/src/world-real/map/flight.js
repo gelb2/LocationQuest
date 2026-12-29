@@ -3,8 +3,8 @@ import { descentMs, flightDescent } from '../flyover.js';
 import { landingFocus } from '../landing-spots.js';
 import { glideTour } from '../scene-tour.js';
 
-/** 한 장에 조각을 준비하는 시간(ms). 비행을 시작하기 전에는 로딩 화면뿐이라 더 일한다. */
-export const flightWork = 4, flightLoading = 10;
+/** 한 장에 조각을 준비하는 시간(ms). 비행을 시작하기 전에는 로딩 화면뿐이라 더 일한다. 움직이는 오프닝이 덮으면 가장 짧게 쓴다. */
+export const flightWork = 4, flightLoading = 10, flightCalm = 3;
 /** 로딩 막이 덮은 동안 한 장에 짓는 시간(ms). 남는 시간은 셰이더 준비와 화면 갱신이 쓴다. 할 일이 없으면 부름이 바로 끝나므로, 잇달아 `idle` 번 바로 끝나면 그 장은 쉰다. */
 const covered = { work: 20, quick: .5, idle: 4 };
 
@@ -151,12 +151,14 @@ export function mapFlight({ first, tiles, world, renderer, ground, gate, light, 
         draw(now);
       }
       if (!locked && !aimed && now >= nextLook) look(now);
+      const calm = Boolean(mode()?.calm);
       if (!warm.settling && !mode()?.priming) {
         // 막이 덮은 동안에는 끊길 화면이 없으므로 조각 하나의 셰이더를 엮는 사이에도 다른 조각을 짓는다.
         if (time === undefined) buildCovered();
-        else if (!warm.busy) world.prepareFlight(Math.min(began + 13, performance.now() + (gate.veiled ? flightLoading : flightWork)));
+        else if (!warm.busy) world.prepareFlight(Math.min(began + (calm ? flightCalm : 13), performance.now() + (calm ? flightCalm : gate.veiled ? flightLoading : flightWork)));
       }
       if (locked || warm.busy || mode()?.loading) return;
+      if (calm && !aimed) return;
       const { camera } = flyover;
       (warm.tile(aimed ? aimedTiles.find(waiting) : nearbyTile, camera) ?? (aimed ? undefined : warm.tile(world.nextFlightTile(), camera)))?.catch(console.error);
     },

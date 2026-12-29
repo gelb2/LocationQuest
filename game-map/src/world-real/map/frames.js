@@ -66,6 +66,8 @@ export function mapFrames({ world, tiles, cameras, flight, hover, warm, gate, li
       // 메뉴만 덮은 지도는 서 있는 조각을 위에서 훑는다. 탐색의 첫 그림을 준비하는 동안에는 그 시간을 준비에 쓴다.
       else if (hover.now && gate.behindMenu && !mode()?.leaving) hover.draw(now);
       worked = performance.now() - began;
+      // 움직이는 오프닝이 덮은 동안에는 준비 대기열만 짧은 몫으로 돌리고 둘레 성장·예열을 겹치지 않는다.
+      if (mode()?.calm) return;
       if ((spare.growing || tiles) && !cameras.flying && !warm.busy) spare.step(began, gap, pace);
       // 바쁜 프레임이 이어져도 조각과 거리 세부가 숨은 상태로 남지 않게 한다.
       if (tiles?.flyover && !warm.busy && (performance.now() - began < roomy * pace || ++warmWait >= (mode()?.now ? 4 : growMargin.run / 2))) {

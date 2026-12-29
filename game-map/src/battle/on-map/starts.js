@@ -54,14 +54,15 @@ export function battleStarts({ world, tiles, lifetime, signal, prepare, gate, ca
       if (!session.prepared) warmth.load(start).catch(() => {});
       return queue.begin(start, ids, progress);
     },
-    /** 투입이 미리 짓던 일을 이어받는다. 기다리는 동안 나아간 몫을 `heard` 로 듣는다. */
+    /** 투입이 미리 짓던 일을 이어받는다. 기다리는 동안 나아간 몫을 `heard` 로 듣는다. 같은 출발지의 준비를 이어받았으면 참을 돌려준다. */
     async take(start, heard) {
       ear = heard;
       try {
         const kept = await queue.take(start);
-        if (kept) return;
+        if (kept) return true;
         if (flight.now) flight.dropAim();
         else world.releaseBattleView();
+        return false;
       } finally { ear = undefined; }
     },
     clear() {

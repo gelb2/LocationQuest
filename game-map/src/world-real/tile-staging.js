@@ -2,10 +2,10 @@
 import { landingTiles } from './flyover.js';
 import { outOfReach, streamRequests } from './tile-stream.js';
 
-/** 지도가 가려져 그릴 것이 없을 때 한 번에 짓는 시간과 쉬는 틈(ms). veil: 로딩 막이 덮었다. panel: 작전 화면이 덮었다. 사람이 작전 화면을 누르므로 틈을 더 둔다. */
-const paces = { veil: { work: 12, rest: 1 }, panel: { work: 8, rest: 8 } }, seen = { work: 5, rest: 45 };
-/** 지도가 가려진 채 첫 시야를 지을 때. 움직이는 로딩 화면이 끊기지 않게 짧게 짓고 매번 자리를 내준다. */
-const opening = { work: 5, rest: 1 };
+/** 지도가 가려져 그릴 것이 없을 때 한 번에 짓는 시간과 쉬는 틈(ms). veil: 로딩 막이 덮었다. panel: 작전 화면이 덮었다. calm: 움직이는 오프닝이 덮었다. */
+const paces = { veil: { work: 12, rest: 1 }, panel: { work: 8, rest: 8 }, calm: { work: 3, rest: 16 } }, seen = { work: 5, rest: 45 };
+/** 지도가 가려진 채 첫 시야를 지을 때. 움직이는 오프닝(`calm`)은 매 화면 갱신마다 짧게 짓고, 멈춘 막은 5ms씩 짓고 자리를 내준다. */
+const opening = { work: 5, rest: 1 }, calmOpening = { work: 3 };
 const rest = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 /** 전투가 시작할 자리의 조각을 미리 받아 짓는다. 짓는 자리와 붙들어 둔 조각의 이름을 혼자 갖는다.
@@ -84,8 +84,9 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
           until?.throwIfAborted();
           if (closed()) throw new DOMException('지도 준비 중단', 'AbortError');
           owner = own;
+          const cover = covered();
           const count = await schedule(() => ahead(() => {
-            const ready = work(wanted, target, covered() && opening);
+            const ready = work(wanted, target, cover === 'calm' ? calmOpening : cover && opening);
             // 둘레를 더 기다려야 하는 동안에만, 다 지어 이미 올린 중심 한 장의 계산을 먼저 맡긴다.
             if (!first && ready < wanted.length && until && !until.aborted && choosing && choosing() && wanted.includes(center)) {
               const tile = tiles.get(center);
@@ -98,7 +99,8 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
           if (count > completed) progress();
           completed = count;
           if (completed === wanted.length) break;
-          if (covered()) await rest(opening.rest);
+          const nextCover = covered();
+          if (nextCover && nextCover !== 'calm') await rest(opening.rest);
           else await new Promise(requestAnimationFrame);
         }
         free(); // 소품과 평면도는 조각을 짓지 않는다. 그동안 나머지 조각은 화면 갱신이 다시 짓는다.
@@ -128,9 +130,10 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
           if (outOfReach(tile) || tile?.broken || !index.tiles[id]) throw new Error('전투 시작 자리를 열 수 없습니다.');
           if (tile?.state === 'failed') streamRequests(tiles, [id], fetching, open, requestTile);
           progress(tile?.terrainAt ? .55 : .3);
-          const pace = paces[covered()] ?? seen;
+          const cover = covered(), pace = paces[cover] ?? seen;
           grow(performance.now() + pace.work, true, pace !== seen);
-          await rest(pace.rest);
+          if (cover === 'calm' && typeof requestAnimationFrame === 'function') await new Promise(requestAnimationFrame);
+          else await rest(pace.rest);
         }
       } finally { if (own === turn) at = undefined; } // 늦게 끝난 앞자리는 뒤에 고른 출발지를 놓지 않는다.
     },
