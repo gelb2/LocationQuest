@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { desktop, file as main } from '../../../scripts/app-name.mjs';
 import { differences, walk } from '../../../tauri/scripts/files.mjs';
 import { own, root, stage, step, target, version as versionNow } from '../../../tauri/scripts/stage.mjs';
-import { inspectWindowsSetup, newWindowsSetup, nsisExtractor, windowsSetups } from './windows-package.mjs';
+import { inspectWindowsSetup, newWindowsSetup, nsisExtractor, stagedWindowsWebDigest, windowsSetups } from './windows-package.mjs';
 
 const args = process.argv.slice(2), cheat = args.includes('cheat'), measure = args.includes('measure'), windows = args.includes('--windows') || process.platform === 'win32';
 const sandbox = args.includes('--sandbox');
@@ -39,8 +39,7 @@ writeFileSync(info, '<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0
 const profile = JSON.stringify({ version, productName: name, identifier: id, bundle: { macOS: { infoPlist: info, ...sandbox && { entitlements: 'Entitlements.plist' } } } });
 const release = join(target, cross ? 'x86_64-pc-windows-msvc' : '', 'release');
 const previousSetups = windows ? windowsSetups(release, name, version) : undefined;
-const webDigest = windows ? differences(files, texts, web).digest : undefined;
-if (windows && !webDigest) throw new Error('설치 파일에 넣을 웹 폴더가 빌드와 다릅니다.');
+const webDigest = windows ? stagedWindowsWebDigest(staged, web) : undefined;
 step('앱 만들기', process.execPath, [cli, 'build', '--bundles', windows ? 'nsis' : 'app', ...cheat || measure ? ['--config', 'src-tauri/tauri.validation.conf.json', '--features', 'validation'] : [],
   ...measure ? ['--config', JSON.stringify({ bundle: { resources: { '../../.local-data/tauri/web/': 'web/', '../../.local-data/tauri/web-validation/': null } } })] : [],
   '--config', profile,

@@ -72,14 +72,20 @@ function checkProgram(value, { arch, digest, validation }) {
   if (value.digest !== digest) throw new Error('윈도 실행 파일이 이번 빌드의 실행 파일과 다릅니다.');
 }
 
-function checkWeb(folder, { files, texts, cheat = false, webDigest }) {
+export function stagedWindowsWebDigest({ files, texts }, web) {
+  const { wrong, digest } = differences(files, texts, web);
+  if (wrong.length) throw new Error('설치 파일에 넣을 웹 폴더가 빌드와 다릅니다.\n' + wrong.slice(0, 20).join('\n'));
+  if (!digest) throw new Error('설치 파일을 만들기 전 웹 파일의 해시를 확인하지 못했습니다.');
+  return digest;
+}
+
+function checkWeb(folder, { files, texts, cheat = false }) {
   const web = join(folder, 'web');
   if (!existsSync(join(web, 'source.json')) || !existsSync(join(web, 'game-map', 'index.html'))) {
     throw new Error('윈도 묶음에 웹 파일이나 빌드 정보가 없습니다.');
   }
   const result = differences(files, texts, web);
   if (result.wrong.length) throw new Error('윈도 묶음의 웹 파일이 빌드와 다릅니다.\n' + result.wrong.slice(0, 20).join('\n'));
-  if (webDigest && result.digest !== webDigest) throw new Error('윈도 설치 파일을 만드는 동안 웹 빌드가 바뀌었습니다.');
   const marked = tainted(outputs(web));
   if (cheat !== Boolean(marked.length)) {
     throw new Error(cheat ? '윈도 치트판에 치트 코드가 없습니다.' : '윈도 묶음에 치트 코드가 있습니다. ' + marked.slice(0, 20).join(', '));
@@ -98,6 +104,7 @@ const installerFiles = ['$PLUGINSDIR', '$TEMP', '[NSIS].nsi', 'uninstall.exe'];
 const unpackNsis = (extractor, file, folder) => execFileSync(extractor, ['x', '-tNsis', '-y', '-bso0', '-bsp0', '-o' + folder, file]);
 
 export function inspectWindowsSetup({ setup, release, extractor, staged, webDigest, cheat = false, measure = false }, unpack = unpackNsis) {
+  if (typeof webDigest !== 'string' || !/^[0-9a-f]{64}$/.test(webDigest)) throw new Error('설치 파일을 만들기 전 웹 해시가 필요합니다.');
   const reference = windowsProgram(join(release, program)), validation = cheat || measure;
   // 풀기 전에 Rust 후보의 아키텍처와 판을 먼저 확인한다.
   const expected = { arch: setup.arch, digest: reference.digest, validation };
@@ -110,7 +117,8 @@ export function inspectWindowsSetup({ setup, release, extractor, staged, webDige
     if (nested) checkNames(temp, ['$INSTDIR', ...installerFiles]);
     checkNames(folder, [program, 'web', ...installerFiles]);
     checkProgram(windowsProgram(join(folder, program)), expected);
-    const result = checkWeb(folder, { ...staged, webDigest, cheat });
+    const result = checkWeb(folder, { ...staged, cheat });
+    if (result.digest !== webDigest) throw new Error('윈도 설치 파일을 만드는 동안 웹 빌드가 바뀌었습니다.');
     return { ...result, programDigest: reference.digest };
   } finally {
     rmSync(temp, { recursive: true, force: true });

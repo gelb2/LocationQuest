@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join } from 'node:path';
 import { test } from 'node:test';
 import { file as main } from '../../../scripts/app-name.mjs';
-import { differences, sha, walk } from '../../../tauri/scripts/files.mjs';
-import { inspectWindowsDelivery, inspectWindowsSetup, newWindowsSetup, nsisExtractor, windowsSetups } from '../scripts/windows-package.mjs';
+import { sha, walk } from '../../../tauri/scripts/files.mjs';
+import { inspectWindowsDelivery, inspectWindowsSetup, newWindowsSetup, nsisExtractor, stagedWindowsWebDigest, windowsSetups } from '../scripts/windows-package.mjs';
 
 const program = main + '.exe';
 const source = JSON.stringify({ version: '1.0.73', commit: 'current' });
@@ -45,7 +45,7 @@ function fixture(t, { cheat = false, measure = false } = {}) {
   const expectedProgram = write(join(release, program), binary);
   const files = new Map(walk(expectedWeb)), texts = new Map([['source.json', source]]);
   files.delete('source.json');
-  const staged = { files, texts }, webDigest = differences(files, texts, expectedWeb).digest;
+  const staged = { files, texts }, webDigest = stagedWindowsWebDigest(staged, expectedWeb);
   const populate = folder => {
     web(join(folder, 'web'), html);
     write(join(folder, program), binary);
@@ -129,6 +129,20 @@ test('웹 파일이 양쪽에서 함께 달라져도 빌드 직전 해시에서 
     write(join(expectedWeb, 'game-map', 'index.html'), '<title>new</title>');
     write(join(folder, 'web', 'game-map', 'index.html'), '<title>new</title>');
   }), /웹 빌드가 바뀌었습니다/);
+});
+
+test('빌드 전에 스테이징한 웹 파일이 다르면 설치 파일 만들기를 중단한다', t => {
+  const { opts, expectedWeb } = fixture(t);
+  write(join(expectedWeb, 'source.json'), '{"commit":"earlier"}');
+  assert.throws(() => stagedWindowsWebDigest(opts.staged, expectedWeb), /빌드와 다릅니다[\s\S]*다름 source\.json/);
+});
+
+test('빌드 전 웹 해시가 없거나 유효하지 않으면 설치 파일을 풀지 않는다', t => {
+  const { opts } = fixture(t);
+  for (const webDigest of [undefined, '', 'invalid']) {
+    assert.throws(() => inspectWindowsSetup({ ...opts, webDigest }, () => assert.fail('설치 파일을 풀면 안 됩니다')),
+      /만들기 전 웹 해시가 필요합니다/);
+  }
 });
 
 test('정식 웹을 넣은 Measure도 정식 EXE로 통과하지 않는다', t => {
