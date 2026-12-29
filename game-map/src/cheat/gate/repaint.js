@@ -70,7 +70,7 @@ export function openRepaint({ renderer, acts, count }, edits) {
     if (waiting) {
       let done = warmed.get(material);
       if (!done) warmed.set(material, done = new Set());
-      const all = list.filter(name => waiting.has(name));
+      const all = list.filter(name => waiting.has(name) && edits[name].accepts?.(object, group) !== false);
       for (const set of [...all.map(name => [name]), all]) {
         const key = set.join(' ');
         if (!key || done.has(key)) continue;
@@ -80,7 +80,7 @@ export function openRepaint({ renderer, acts, count }, edits) {
         send.call(renderer, camera, from, geometry, each.twin, object, group);
       }
     }
-    const wanted = list.filter(name => on.includes(name));
+    const wanted = list.filter(name => on.includes(name) && edits[name].accepts?.(object, group) !== false);
     if (!wanted.length) { send.call(renderer, camera, from, geometry, material, object, group); return; }
     send.call(renderer, camera, from, geometry, twinFor(material, wanted).twin, object, group);
     for (const name of wanted) if (!lost.has(name)) count(name);

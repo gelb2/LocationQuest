@@ -58,7 +58,7 @@ const leanModules = ['parts/lean.js', 'gate/lean-acts.js',
   'gate/idle-lists.js',
   'gate/desk-span.js',
   'gate/draw-first.js',
-  'gate/wall-pow.js',
+  'gate/wall-pow.js', 'gate/wall-skip.js',
   'parts/precision-colour.js', 'gate/precision-colour-acts.js',
   'gate/cloud-core.js',
   'gate/cover-off.js'];
