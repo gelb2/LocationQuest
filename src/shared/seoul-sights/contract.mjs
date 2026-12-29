@@ -38,7 +38,7 @@ export function rowErrors(group, { id, own, set }, entry) {
     const value = set[field]
     if (value === undefined) { if (own && needed[group].includes(field)) found[field] = say[field]; continue }
     found[field] = fits(value) ? rules[group][field](value) : say[field]
-    if (found[field] || !isPlain(value)) continue
+    if (found[field] || !isPlain(value) || group === 'places' && field === 'link') continue
     // 서버는 모은 글을 모르므로, 고친 항목은 한국어를 지웠을 때만 안다.
     const said = tidy({ ...wordsOf(entry?.[field]), ...value }), whole = Boolean(own || entry), others = Object.values(said).some(Boolean)
     if (!said.ko && (field === nameField[group] ? whole || said.ko === '' : whole && others)) found[field] = '한국어를 적으세요. 한국어가 없으면 지도에 나오지 않습니다.'
