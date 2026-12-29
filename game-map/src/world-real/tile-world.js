@@ -115,7 +115,7 @@ import { tilePieces } from './tile-pieces.js';
 import { tileCrowdSteps, tileTrafficSteps } from './tile-lively.js';
 import { tileRecordSteps } from './tile-records.js';
 import { tileSight } from './tile-sight.js';
-import { exploreTiles } from './tile-view.js';
+import { explorePreparation, exploreTiles, townTileRequests } from './tile-view.js';
 import { tileSignSteps } from './tile-signs.js';
 import { tileWaterSteps } from './tile-water.js';
 import { tileWoodSteps } from './tile-woods.js';
@@ -1000,8 +1000,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     close, renew, requestTile, grow, arrive, queuePieces, busy, plans: prepareBattlePlans, details: (tank, schedule, progress) => prepareDetails('prepareBattle', tank, schedule, progress),
     far: () => farOpening,
   } });
-  function stream(target, seconds, above) {
-    const fighting = gaze.fighting(), { open: near, keep } = tileReach(touch, { above, battle: fighting, staging: Boolean(staging.at || staging.ids.length) });
+  function stream(target, seconds, above, town, firstPicture) {
+    const fighting = gaze.fighting(), staged = Boolean(staging.at || staging.ids.length), { open: near, keep } = tileReach(touch, { above, battle: fighting, staging: staged });
     reachNow = near;
     if (lastTime && seconds > lastTime) {
       if (last.x !== Infinity) travelSpeed(velocity, target.x - last.x, target.z - last.z, seconds - lastTime, reachNow / heading);
@@ -1019,10 +1019,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     route = fighting ? roadQueue(here, path, nearby, detailReach) : path;
     const ahead = frame.around(target.x + velocity.x * heading, target.z + velocity.y * heading, reachNow);
     const priority = landingTile ?? staging.at;
-    const want = [...new Set([...(priority ? [priority] : []), here, ...route, ...nearby.map(({ id }) => id), ...ahead.map(({ id }) => id), ...staging.ids, ...launchTiles, ...standby.ids])];
+    const aboveExplore = above && !fighting && !staged, held = aboveExplore ? firstPicture : undefined;
+    const arrival = town && aboveExplore && townTileRequests({ frame, target, nearby, inView, tiles, capacity: slots.length,
+      reserved: [priority, ...launchTiles, ...standby.ids].filter(id => index.tiles[id]), pinned: tile => tile.warming || battle?.keepTile?.(tile) });
+    const want = arrival?.want ?? [...new Set([...(priority ? [priority] : []), here, ...route, ...nearby.map(({ id }) => id), ...ahead.map(({ id }) => id), ...staging.ids, ...launchTiles, ...standby.ids])];
     leaveTiles(tiles, tile => {
       const away = Math.hypot(Math.max(0, Math.abs(tile.offset[0] - target.x) - half), Math.max(0, Math.abs(tile.offset[1] - target.z) - half));
-      if (away <= keep || want.includes(tile.id) || battle?.keepTile?.(tile)) {
+      if (away <= keep || want.includes(tile.id) || held?.includes(tile.id) || battle?.keepTile?.(tile)) {
         fromFlight.delete(tile);
         return true;
       }
@@ -1034,7 +1037,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       if (!index.tiles[id]) return false;
       if (!slots.some(slot => !slot.tile)) {
         // The farthest tile no one needs gives up its slot.
-        const spare = [...tiles.values()].filter(tile => !want.includes(tile.id) && !battle?.keepTile?.(tile))
+        const spare = [...tiles.values()].filter(tile => !want.includes(tile.id) && !held?.includes(tile.id) && !battle?.keepTile?.(tile))
           .sort((a, b) => Math.hypot(b.offset[0] - target.x, b.offset[1] - target.z) - Math.hypot(a.offset[0] - target.x, a.offset[1] - target.z))[0];
         if (!spare) return false;
         close(spare, opened && !retire.busy);
@@ -1042,6 +1045,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       return open(id);
       // 전투는 장마다 다시 부르므로 한 장에 하나씩 요청한다. 넷을 한꺼번에 요청하면 투입한 첫 장에서 7~9ms를 쓴다.
     }, requestTile, performance.now(), fighting ? 1 : undefined);
+    return arrival?.waiting;
   }
 
   const { reachAt, builtCells, inFlightReach } = tileHorizon(frame, tiles);
@@ -1131,6 +1135,13 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     each(tile => tile.light.forEach(set => set()));
   }
 
+  const exploreView = explorePreparation({ frame, index, inView, wait: exploring.wait, ground: () => far === undefined && fetchFar(),
+    step(camera, target, town) {
+      cameraTarget.copy(target);
+      const townIds = stream(target, lastTime, gaze.look(camera, target, true), town);
+      raise(24);
+      return { townIds, reach: reachNow };
+    } });
   return {
     board, scene, film, sun: lighting.sun, roadAt, travelAt, ground,
     /** 그 자리의 조각이 땅의 높이를 답할 수 있는지. 아니면 `ground` 는 가까운 조각의 높이를 준다. */
@@ -1349,18 +1360,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     prepareBattlePlans,
     releaseBattleView: staging.release,
     prepareBattle: staging.stand,
-    /** 탐색의 로딩 막을 걷기 전에, 이 카메라에 보이고 이 기기가 받는 거리 안에 드는 조각을 모두 세운다. 다 서지 않으면 그 자리에 먼 땅의 상자가 보인다.
-     * `whole` 이면 카메라가 돌며 내려올 때처럼 둘레를 모두 세운다. 세울 것이 있었으면 `true` 로 끝난다. */
-    prepareExploreView(camera, target, whole, schedule, progress, until) {
-      // 먼 땅은 지도를 만들 때 받는다. 전투나 비행으로 열어 아직 없으면 여기서 함께 받는다. 없으면 지도 둘레가 안개로 비어 보인다.
-      const ground = far === undefined && fetchFar();
-      return exploring.wait(schedule, () => {
-        cameraTarget.copy(target);
-        stream(target, lastTime, gaze.look(camera, target, true));
-        raise(24);
-        return frame.around(target.x, target.z, reachNow).map(({ id }) => id).filter(id => index.tiles[id] && (whole || inView({ offset: frame.middle(id) }, undefined, true)));
-      }, progress, until, ground);
-    },
+    prepareExploreView: exploreView.prepare,
     refetchTiles: exploring.refetch,
     /** 첫 화면을 열 준비. 화면에 드는 조각을 열고, 먼 땅과 강, 명소가 다 오면 첫 자세를 맞춘다. */
     async warmFlight({ camera, target }) {
@@ -1435,7 +1435,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       // 달리는 동안에는 다 만든 부분이 여럿 기다려도 한 프레임에 이만큼만 붙인다.
       arrive(arrivedFromFlight ? performance.now() + 4 : fighting ? performance.now() + 2 : Infinity);
       const above = gaze.look(camera, target);
-      if (!board) stream(target, seconds, above);
+      if (!board) stream(target, seconds, above, false, exploreView.takeFirstTiles());
       queuePieces();
       fines.refine(camera, target, makingNear, lastStep);
       if (!board) {
