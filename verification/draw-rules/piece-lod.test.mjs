@@ -17,6 +17,8 @@ registerHooks({ load(url, context, next) {
 const { T, view } = await effects();
 const { makeBatches } = await import(new URL('batch.js', battle));
 const { asPiece } = await import(new URL('piece-paint.js', battle));
+// 게임의 조명이 준비하는 네 번 읽기 식을 파편 재질도 사용한다.
+await import('../../game-map/src/world-real/shadow-filter.js');
 afterEach(() => view.rest());
 
 const rules = drawRules({ battle: true, touch: false }), height = 1080, born = () => [];
@@ -55,7 +57,7 @@ function shotOf(long, rows, { exact = false, unknown = false } = {}) {
   view.look(camera, height);
   scene.updateMatrixWorld();
   const data = sorted(shooter.shoot(renderer, scene, camera), { camera, height, rules, born, scene, renderer });
-  assert.deepEqual(data.broken, []);
+  assert.deepEqual(data.broken.map(({ why }) => why), []);
   const { looks } = data.rows.get('blast');
   return { shot: { ...data, name: '파편 재질', camera, height, focus: new T.Vector3() },
     measured: looks.filter(look => look.object === page), unknown: looks.find(look => look.object !== page), scale: pixelScale(camera, height) };
