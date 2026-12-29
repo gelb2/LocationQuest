@@ -7,14 +7,15 @@ import { spawnWreckDebris } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
-import { carFar, carMaterial, carModel } from '../world-real/car-model.js';
+import { busFar } from '../world-real/bus-model.js';
+import { carFar, carMaterial } from '../world-real/car-model.js';
 import { box } from '../world-real/detail-range/boxes.js';
 import { paints } from '../world-real/parked-cars.js';
 import { dropVertices } from '../webgl-resources.js';
 import { partsMaterial } from '../world-real/parts.js';
-import { carKinds, coachTones, crushedCoach, unpackCar } from './arrival-cars.js';
+import { carKinds, coachTones, crumpleCar, crushedCoach, unpackCar, wreckCarModel } from './arrival-cars.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
-import { crumple, wayOf, ways } from './flat-car.js';
+import { wayOf, ways } from './flat-car.js';
 
 /** 눌린 차체를 멀리서 대신하는 상자들: 먼지를 쓴 바닥판과 그 위에 남은 차체, 가까운 단계에만 깨진 유리. 크기와 색은 눌린 모형에서 잰다. `body` 는 바닥판에 견준 차체의 길이와 폭이다. */
 function flatFar(geometry, body) {
@@ -35,6 +36,8 @@ function flatFar(geometry, body) {
 }
 
 const zero = [0, 0], burnt = [.028, .026, .025];
+// 길이가 긴 시내버스 잔해는 모양마다 네 칸을 미리 잡아 둔다.
+const busWreckSlots = 4;
 /** 작업자가 넘긴 버퍼는 GPU 에 올린 뒤 버퍼 풀로 돌아온다. */
 function received(shape) {
   for (const [, array] of shape) mapBuffers.adopt(array.buffer);
@@ -47,7 +50,10 @@ export function crushedCars(shelf, mats, cars) {
   const matrix = new THREE.Matrix4(), impact = new THREE.Vector3(), paint = [0, 0, 0], { stock } = shelf;
   let coachDusk;
   // 사람 탄 차 한 벌. 달리던 차는 바퀴까지 있는 모형이다.
-  for (const kind of carKinds) stock('moving ' + kind, carModel(kind), carMaterial('Crushed cars'), 16, true, 'crushedCar', carFar[kind]);
+  for (const kind of carKinds) {
+    const size = kind === 'bus' ? busWreckSlots : 16;
+    stock('moving ' + kind, wreckCarModel(kind), carMaterial('Crushed cars'), size, true, 'crushedCar', carFar[kind] ?? busFar);
+  }
   const coachMaterial = partsMaterial('Crushed coach', mats.detail, [1.8, 2.44, -1.28]);
   shelf.own(coachMaterial);
   {
@@ -55,14 +61,15 @@ export function crushedCars(shelf, mats, cars) {
     shelf.own(worn);
     for (const [n, kind] of carKinds.entries()) ways.forEach((way, i) => {
       const shape = cars?.[n]?.[i];
-      const geometry = shape ? received(shape) : crumple(shelf.model('moving ' + kind).geometry, way, { seed: n * 5 + i + 1 });
-      stock('flat ' + kind + ' ' + i, dropVertices(geometry), worn, 24, true, 'crushedCar', flatFar(geometry, [.74, .62]));
+      const geometry = shape ? received(shape) : crumpleCar(shelf.model('moving ' + kind).geometry, kind, way, n * 5 + i + 1);
+      const size = kind === 'bus' ? busWreckSlots : 24;
+      stock('flat ' + kind + ' ' + i, dropVertices(geometry), worn, size, true, 'crushedCar', flatFar(geometry, [.74, .62]));
     });
     for (const [n, tone] of coachTones.entries()) {
       const shapes = cars?.[carKinds.length + n]?.map(received) ?? crushedCoach(tone);
       shapes.forEach((shape, i) => stock('flat coach ' + tone + ' ' + i, dropVertices(shape), coachMaterial, 2, false, 'crushedCar', flatFar(shape, [.8, .9])));
     }
-    // 돌려주는 함수들이 이 함수의 변수를 함께 붙잡는다. 비우지 않으면 GPU 에 올린 뒤에도 차체 17.6MB가 남는다.
+    // 돌려주는 함수들이 참조하는 작업 스레드 버퍼를 비워 GPU에 올린 뒤 배열을 돌려준다.
     cars = undefined;
   }
   /** 차 한 대가 선 자리와 기울기. */
@@ -88,7 +95,7 @@ export function crushedCars(shelf, mats, cars) {
   /** 달리던 차를 눌러 남기거나(`mine` 은 우리 탱크가 밟은 것), 터진 차체로 남긴다(`burnt`). */
   const flattenCar = (car, { mine, burnt: blown, hit } = {}) => {
     const at = poseOf(car);
-    if (!blown) return crush(car.kind, at, zero, paints[car.color].toArray(paint), { mine });
+    if (!blown) return crush(car.kind, at, zero, (car.paint ?? paints[car.color]).toArray(paint), { mine });
     const { mesh } = shelf.lay('moving ' + car.kind, at, zero, burnt);
     mesh.scale.y *= .8;
     mesh.rotateX((Math.random() - .5) * .2); mesh.rotateZ((Math.random() - .5) * .12);

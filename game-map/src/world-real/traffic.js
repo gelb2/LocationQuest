@@ -77,8 +77,7 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
   if (!cars.length) return { update() {}, hide() {}, light() {}, keepClear() {}, leave() {} };
   yield;
   const kinds = ['sedan', 'suv', 'sedan', 'truck', ...battle ? ['van'] : []], kindOf = index => index < firstBus ? kinds[(cars[index].color + index) % kinds.length] : 'bus', material = carMaterial('Moving cars');
-  // 전투의 부서진 차 모형에는 시내버스가 없다. 밟히거나 터진 버스는 승합차의 잔해로 남는다.
-  battle?.meet({ routes, cars, kindOf: index => index < firstBus ? kindOf(index) : 'van' });
+  battle?.meet({ routes, cars, kindOf });
   const bodies = [...new Set([...firstBus ? kinds : [], ...cars.length > firstBus ? ['bus'] : []])].map(kind => {
     const own = cars.map((car, index) => [car, index]).filter(([, index]) => kindOf(index) === kind);
     // 그리는 차만 앞에서부터 담으므로 자리마다 어느 차인지 적는다.

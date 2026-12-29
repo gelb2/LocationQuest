@@ -3,8 +3,9 @@
 // 앞쪽이 −z, 오른쪽이 +x이고 원점은 날개의 앞 4분의 1 자리다. 조종석이 약품 통 뒤로 높이 솟고, 낮은 날개를 위에서 두 버팀대로 잡는 모양이다.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { adPropellers } from './propellers.js';
 
-export const pawnee = Object.freeze({ length: 7.55, span: 11.02, height: 2.18, nose: -2.6, tail: 4.95, chord: 1.6, propeller: 2.13 });
+export const pawnee = Object.freeze({ length: 7.55, span: 11.02, height: 2.18, nose: -2.6, tail: 4.95, chord: 1.6, propeller: adPropellers.duster.radius * 2 });
 const colors = { body: '#ece6d6', trim: '#c4472c', glass: '#1c262c', metal: '#7b8288', tyre: '#1a1b1c' };
 
 /** 고리(같은 수의 점)들을 이어 붙인 겉면. 끝은 막는다. */
@@ -100,4 +101,4 @@ export function pawneePropeller() {
   return merged;
 }
 /** 프로펠러가 도는 자리. */
-export const hub = [0, -.02, -2.46];
+export const [hub] = adPropellers.duster.hubs;

@@ -187,6 +187,7 @@ export function* tileWaterSteps(group, tile, { level, mats, mirror, watch, seoul
   if (!waters.length) return;
   // Wide water lies at the city's level, which runs down with the river from tile to tile.
   const water = yield* mappedWaterSteps(data, { reflection: false, mirror, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: level, hanLevel: tile.water, tiled: true, seoul });
+  tile.waterAt = water.heightAt;
   tile.lifetime.push(() => water.dispose());
   const channels = water.meshes.filter(mesh => mesh.material.uniforms.channel.value);
   if (channels.length) {

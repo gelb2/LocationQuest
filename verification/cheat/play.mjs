@@ -57,7 +57,7 @@ try {
     row.status = 'running';
     save();
     console.log(engine, row.id, row.title);
-    let context, page, memory, memorySamples;
+    let context, page, memory, memorySamples, firstShaderError;
     const error = e => {
       if (row.status === 'passed') row.status = 'failed';
       if (row.errors.length < 25) { row.errors.push(String(e).slice(0, 700)); save(); }
@@ -94,7 +94,15 @@ try {
         if (r.status() >= 400) error(r.status() + ' ' + url.pathname);
       });
       page.on('console', m => {
-        if (m.type() === 'error' || /GL_INVALID|INVALID_OPERATION|WebGL: INVALID|context lost|셰이더 링크 오류|not big enough/i.test(m.text())) error(m.text() || '빈 콘솔 오류 ' + JSON.stringify(m.location()));
+        const text = m.text();
+        if (!firstShaderError && text.includes('지도 3D 재질을 컴파일할 수 없습니다.')) {
+          const cause = m.args()[0]?.evaluate(value => typeof value?.cause === 'string' ? value.cause : undefined);
+          firstShaderError = (cause ?? Promise.resolve()).catch(() => undefined).then(cause => {
+            row.firstShaderError = { message: text.split('\n')[0], cause };
+            save();
+          });
+        }
+        if (m.type() === 'error' || /GL_INVALID|INVALID_OPERATION|WebGL: INVALID|context lost|셰이더 링크 오류|not big enough/i.test(text)) error(text || '빈 콘솔 오류 ' + JSON.stringify(m.location()));
       });
       const start = async path => {
         const url = new URL(path, origin);
@@ -126,6 +134,7 @@ try {
         row.memory = judgeMemory(memorySamples);
         row.memory.problems.forEach(problem => error(problem));
       }
+      await firstShaderError?.catch(error);
       await context?.close().catch(error);
       row.wallMs = Date.now() - began;
       row.status = row.errors.length ? 'failed' : 'passed';

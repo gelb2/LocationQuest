@@ -2,10 +2,11 @@
 // 서울 지도의 지상 광고판과 전광판. 묶음은 board-sheaves.js 가 만들고 고른다. 밤(가로등이 켜질 때)에는 전광판과 쉘터 광고가 빛난다. 노출은 하늘 광고와 같은 판정·같은 기준으로 센다.
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
-import { nearestFormat } from './art.js';
 import { boardSheaves, lead } from './board-sheaves.js';
 import { boardField } from './boards.js';
-import { advertisers, adTurns } from './catalog.js';
+import { argosKindOf } from './argos-ci.js';
+import { advertisers } from './catalog.js';
+import { argosAdvertiser, groundArt, wholeAspect } from './ground-art.js';
 import { limits } from './exposure.js';
 import { faceMaterial, forms } from './face-paint.js';
 import { maxPanels } from './id-pass.js';
@@ -42,11 +43,14 @@ export async function siteFile(base, signal) {
 export async function prepareGroundAds({ renderer, scene, base, world, sheets, places = true, signal, received, id, log, slice = async work => work() }) {
   const file = places ? await (received ?? siteFile(base, signal)) : { tiles: {} }, sites = [], tiles = Object.keys(file.tiles);
   for (let i = 0; i < tiles.length; i += 40) await slice(() => { for (const tile of tiles.slice(i, i + 40)) readTile(file, tile, sites); });
-  // 여러 벽을 감싼 전광판 조각은 판 전체의 비율로 규격을 고른다.
-  const wide = site => site.size[0] / (site.share ? site.share[1] - site.share[0] : 1) / site.size[1];
-  // 자리마다 규격은 판의 비율이, 광고주는 차례 규칙이 정한다. 부서진 판의 광고가 옮겨 오면 광고주만 바뀌고 규격은 새 판의 것이다.
-  const shapes = new Uint8Array(sites.length), turn = adTurns();
-  const field = boardField(sites, tile => world.frame.middle(tile), (site, i) => turn(site, shapes[i] = nearestFormat(wide(site))), { later: true });
+  const shapes = new Uint8Array(sites.length), variants = new Uint8Array(sites.length), assign = groundArt();
+  const faceArt = { shape: 0, layer: 0, variant: 0 };
+  const field = boardField(sites, tile => world.frame.middle(tile), (site, i) => {
+    assign(site, faceArt);
+    shapes[i] = faceArt.shape;
+    variants[i] = faceArt.variant;
+    return faceArt.layer;
+  }, { later: true });
   for (let i = 0; i < sites.length; i += 1500) await slice(() => field.lay(i, i + 1500));
   if (!sites.length) field.lay();
   const middles = field.tileIds.map(tile => world.frame.middle(tile));
@@ -56,7 +60,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, p
   group.matrixAutoUpdate = false;
   // 전차를 가리는 건물이 옅어지면 거기 달린 판도 함께 옅어진다.
   world.cover?.prepare([material, fabric, bodyMaterial]);
-  const sheaves = await boardSheaves({ group, material, fabric, bodyMaterial, sites, field, shapes, wide, lampOf, world, slice });
+  const sheaves = await boardSheaves({ group, material, fabric, bodyMaterial, sites, field, shapes, variants, wide: wholeAspect, lampOf, world, slice });
   scene.add(group);
   const traffic = movingAds({ scene, cards: world.moving, material, body: bodyMaterial, lamps: { truck: lamps.indexOf('screen'), bus: lamps.indexOf('board') } });
   // 판이 없는 지도에서는 달리는 차의 광고만 엮는다.
@@ -142,7 +146,13 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, p
     get drawn() { return { ...sheaves.drawn, ...traffic.drawn }; },
     get watched() { const now = performance.now(); return watched.slice(0, watching).map(({ board: i }) => ({ site: sites[i].id, kind: sites[i].kind, token: field.token(i), best: field.held(i, now), done: field.counted(i) })); },
     /** 판 하나의 world 행렬·크기(시험 도구가 카메라를 판 앞에 세울 때 쓴다). */
-    board(siteId) { const i = sites.findIndex(site => site.id === siteId); return i < 0 ? undefined : { matrix: [...field.pose.subarray(i * 16, i * 16 + 16)], size: sites[i].size, state: field.state[i] }; },
+    board(siteId) {
+      const i = sites.findIndex(site => site.id === siteId);
+      if (i < 0) return undefined;
+      const kind = sheets?.userData?.argos && field.layer[i] === argosAdvertiser ? argosKindOf(sites[i].kind) : undefined;
+      const creative = kind ? { kind, variant: variants[field.creativeSite(i)] } : null;
+      return { matrix: [...field.pose.subarray(i * 16, i * 16 + 16)], size: sites[i].size, state: field.state[i], creative };
+    },
     /** 그리기 전: 0.4초마다 둘레를 다시 보고, 카메라가 40m 움직였거나 조각·판이 바뀌었으면 다시 담는다. 떨어지는 판은 매번 옮긴다. */
     /** `still`: 게임을 멈췄거나 움직임을 줄였다. 천과 풍선이 제자리에 있다. */
     update(now, camera, still = false) {

@@ -40,7 +40,7 @@ const vertex = [
   vLed = uv * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)) / ${ledPitch.toFixed(3)};
   vLamp = vec3(adGlow[int(aPanel.y + .5)] * aPanel.z, aPanel.z, aPanel.w);
   vTurn = aFit.x + 2. * aFit.y;`],
-  // 줄의 꼭짓점은 (꼬리에서 거리, 현수막 가운데에서 높이의 몫)이다.
+  // 줄의 꼭짓점은 (꼬리에서 앞대까지의 거리 몫, 현수막 가운데에서 높이의 몫)이다.
   ['#include <beginnormal_vertex>', `vec3 adHere = position, objectNormal = normal;
   if (adForm == ${forms.hung}) {
     vec2 hangSize = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
@@ -50,7 +50,10 @@ const vertex = [
   } else if (adForm == ${forms.towed}) {
     adHere = towCloth(position.xy);
     objectNormal = normalize(cross(towCloth(position.xy + vec2(.01, 0.)) - adHere, towCloth(position.xy + vec2(0., .1)) - adHere));
-  } else if (adForm == ${forms.cord}) adHere = towAt(position.x) + vec3(0., position.y * towShape.z - towSag(position.x), 0.);`],
+  } else if (adForm == ${forms.cord}) {
+    float s = position.x * towShape.x;
+    adHere = towAt(s) + vec3(0., position.y * towShape.z - towSag(s), 0.);
+  }`],
   ['#include <begin_vertex>', 'vec3 transformed = adHere;'],
   // 한 면의 네 꼭짓점이 같은 점 하나로 재므로 답이 갈리지 않는다.
   ['#include <project_vertex>', `#include <project_vertex>
@@ -64,7 +67,8 @@ const fragment = [
   // 뒷면에서는 그림의 좌우를 바꿔 읽는다. 줄에는 그림이 없다.
   ['#include <map_fragment>', `vec2 ledCell = fract(vLed), ledStep = fwidth(vLed);
   float ledGap = mix(.588 * (1. - step(.125, ledCell.x) * step(.125, ledCell.y)), .138, clamp(max(ledStep.x, ledStep.y) * 10. - .4, 0., 1.));
-  vec3 adArt = adPicture(vec2(gl_FrontFacing ? vArt.x : vTurn - vArt.x, vArt.y), vArt.z) * (1. - ledGap * vLamp.z);
+  float panelGrid = isArgosPicture(vArt.z) ? 0. : vLamp.z;
+  vec3 adArt = adPicture(vec2(gl_FrontFacing ? vArt.x : vTurn - vArt.x, vArt.y), vArt.z) * (1. - ledGap * panelGrid);
   if (adForm == ${forms.cord}) adArt = vec3(1.);
   diffuseColor.rgb *= adArt * mix(.25, 1., vLamp.y);`],
   // 전광판 앞면은 빛을 고르게 흩는 검은 차광 갓이다. 매끈하면 기둥을 감싼 화면의 조각 하나만 햇빛에 하얗게 번쩍인다.
@@ -84,7 +88,7 @@ const put = (text, changes) => changes.reduce((made, [from, to]) => made.replace
 export function faceMaterial({ sheets, form, glow, values, ...look }) {
   const uniforms = { ...pictureUniforms(sheets), adForm: { value: form }, adNumber: { value: 0 }, adGlow: { value: new THREE.Vector4(...glow) }, adTime: { value: 0 }, ...values };
   const material = new THREE.MeshStandardMaterial({ emissive: '#ffffff', side: THREE.DoubleSide, ...look });
-  Object.assign(material.userData, { glow: uniforms.adGlow.value, time: uniforms.adTime, number: uniforms.adNumber });
+  Object.assign(material.userData, { glow: uniforms.adGlow.value, time: uniforms.adTime, number: uniforms.adNumber, argos: Boolean(uniforms.argosAtlas.value) });
   // 걸린 천에만 있는 값이다.
   material.defaultAttributeValues = Object.fromEntries(['aBed0', 'aBed1', 'aBed2', 'aSway'].map(name => [name, [0, 0, 0]]));
   material.customProgramCacheKey = () => 'ad-face';

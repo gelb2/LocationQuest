@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { ofMainEye } from '../world-real/stage-pick.js';
 import { aloneFace, faceMaterial, forms, neverFaded, pathPoints } from './face-paint.js';
-import { sagOf, tow } from './flight.js';
+import { tow } from './flight.js';
 
 export { pathPoints };
 /** 현수막의 가로·세로 칸. */
@@ -22,9 +22,9 @@ export function towedBanner({ sheets, size: [length, height], emissive = .25, co
   const cloth = aloneFace(new THREE.PlaneGeometry(1, 1, across, down).translate(.5, 0, 0)), rope = aloneFace(new THREE.BufferGeometry());
   const paint = faceMaterial({ name: 'Sky ad banner', sheets, form: forms.towed, glow: [emissive, 0, 0, 0], values: uniforms, roughness: .7 });
   // 줄: 꼬리에서 현수막 앞대까지 여덟 도막, 앞대의 위아래로 갈라지는 두 도막, 앞대 하나. 꼭짓점은 (꼬리에서 거리, 현수막 가운데에서 높이의 몫).
-  const spots = [], bridle = tow.line - 6;
+  const spots = [], bridle = 1 - 6 / tow.line;
   for (let i = 0; i < ropeParts; i++) spots.push([i / ropeParts * bridle, 0], [(i + 1) / ropeParts * bridle, 0]);
-  spots.push([bridle, 0], [tow.line, -.5], [bridle, 0], [tow.line, .5], [tow.line, -.5], [tow.line, .5]);
+  spots.push([bridle, 0], [1, -.5], [bridle, 0], [1, .5], [1, -.5], [1, .5]);
   rope.setAttribute('position', new THREE.BufferAttribute(new Float32Array(spots.flatMap(([s, v]) => [s, v, 0])), 3));
   rope.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(spots.flatMap(() => [0, 0, 1])), 3));
   rope.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(spots.length * 2), 2));
@@ -47,16 +47,18 @@ export function towedBanner({ sheets, size: [length, height], emissive = .25, co
   return {
     group, uniforms, number: paint.userData.number,
     /** 지나온 길의 점을 적는다. `tail`: 기체 가운데에서 꼬리까지(m). */
-    lay(flight, tail, seconds) {
-      const { value } = uniforms.towPath, step = uniforms.towAir.value.z;
+    lay(flight, tail, seconds, hook) {
+      const { span, drop, slope } = flight.tow, { value } = uniforms.towPath;
+      const step = (span + length + 2) / (pathPoints - 1);
       for (let i = 0; i < pathPoints; i++) flight.behind(tail + i * step, value, i * 3);
-      uniforms.towShape.value.w = sagOf(flight.spec);
-      uniforms.towAir.value.x = seconds; uniforms.towAir.value.y = flight.spec.speed;
+      hook?.toArray(value, 0);
+      uniforms.towShape.value.set(span, length, height, slope);
+      uniforms.towAir.value.set(seconds, flight.spec.speed, step);
       room.makeEmpty();
       for (let i = 0; i < pathPoints; i++) room.expandByPoint(spot.fromArray(value, i * 3));
       // 줄은 끝에서 가장 많이 처지고, 물결은 옆으로 속도의 0.0207배(1.65 × 0.0125)까지 흔들린다.
       const wave = flight.spec.speed * .021;
-      room.min.set(room.min.x - wave, room.min.y - tow.line * uniforms.towShape.value.w - height / 2, room.min.z - wave);
+      room.min.set(room.min.x - wave, room.min.y - drop - height / 2, room.min.z - wave);
       room.max.set(room.max.x + wave, room.max.y + height / 2, room.max.z + wave);
       room.getBoundingSphere(ball);
     },
@@ -64,9 +66,10 @@ export function towedBanner({ sheets, size: [length, height], emissive = .25, co
     look(camera, speed) { const { min, max } = room; hidden = coveredByBuildings(camera, min.x, min.y, min.z, max.x, max.y, max.z, speed); },
     /** 물결을 뺀 현수막의 앞 끝과 뒤 끝 가운데 [x, y, z, x, y, z]. 노출 판정이 쓴다. */
     ends(flight, tail, out) {
-      flight.behind(tail + tow.line, out, 0);
-      flight.behind(tail + tow.line + length, out, 3);
-      out[1] -= tow.line * sagOf(flight.spec); out[4] -= tow.line * sagOf(flight.spec);
+      const { span, drop } = flight.tow;
+      flight.behind(tail + span, out, 0);
+      flight.behind(tail + span + length, out, 3);
+      out[1] -= drop; out[4] -= drop;
       return out;
     },
     dispose() { for (const each of [banner, line, cloth, rope, paint, cord]) each.dispose(); },

@@ -5,14 +5,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bar, shell, solid } from './car-model.js';
 import { box } from './detail-range/boxes.js';
 
-/** 길이와 폭의 절반(m). 앞뒤 바퀴 축은 가운데에서 `axle`m 떨어져 있다. */
-export const busSize = Object.freeze({ half: 5.8, wide: 1.25, axle: 2.95 });
+/** 길이와 폭의 절반, 가운데에서 앞뒤 바퀴 축까지의 거리, 타이어 반지름(m). */
+export const busSize = Object.freeze({ half: 5.8, wide: 1.25, axle: 2.95, radius: .47 });
 /** 칠: 간선버스의 파랑과 지선버스의 초록. */
 export const busPaints = ['#1d5fae', '#4b9a35'].map(value => new THREE.Color(value));
 
 // 옆에서 본 단면은 승용차와 같은 차례다: x, 아랫변, 창턱, 지붕, 창턱의 반폭, 지붕의 반폭.
 const rows = [[-5.8, .42, 1.42, 1.5, 1.14, 1.06], [-5.72, .32, 1.42, 3.02, 1.24, 1.16], [-5.4, .3, 1.4, 3.1, 1.25, 1.18], [5.3, .3, 1.3, 3.1, 1.25, 1.18], [5.7, .32, 1.16, 2.98, 1.22, 1.12], [5.8, .4, 1.1, 1.18, 1.1, 1.02]];
-const { wide, axle } = busSize, radius = .47;
+const { wide, axle, radius } = busSize;
 
 const finish = { rough: .34, metal: .12, env: 1.5 }, painted = { ...finish, paint: true };
 /** 먼 버스를 대신하는 상자들: 바퀴 그늘, 창턱까지의 차체, 창, 지붕, 냉방기. */
