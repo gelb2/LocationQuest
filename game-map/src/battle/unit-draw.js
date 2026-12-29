@@ -36,7 +36,7 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
   const table = poseTable(rows, ground), paints = unitPaints(own(table.poses), lifetime), bars = healthBars(rows * 2, table.anchor, own);
   const eye = sightOf(), packed = new T.BufferAttribute(new Uint16Array(pieceIndexSlots), 1).setUsage(T.DynamicDrawUsage);
   const pieceView = unitPieceView(eye.frustum, table, packed);
-  const lists = unitLists(group, table.anchor, own, pieceView), { stand, make, put, empty, enter, settle } = lists, shade = unitShades({ rows, poses: table.poses, lists, own }), heap = wreckHeap({ most: rows * 2, paint: paints.heap, stand, own, anchor: table.anchor });
+  const lists = unitLists(group, table.anchor, own, pieceView), { stand, make, put, empty, enter, settle } = lists, shade = unitShades({ rows, poses: table.poses, lists, own }), heap = wreckHeap({ most: rows * 2, paint: paints.heap, stand, own, anchor: table.anchor, pieceView });
   group.name = 'Unit draws';
   // 자리는 셰이더가 옮기고 무리의 행렬은 하나를 함께 쓴다.
   group.updateMatrixWorld = () => {};
@@ -55,7 +55,7 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
     if (taken + capacity > rows) throw new Error('자세 표의 줄이 모자랍니다: ' + spec.id);
     const hull = charred[1], plainWreck = hull.onBeforeCompile === T.Material.prototype.onBeforeCompile && !hull.displacementMap;
     for (const [tier, shape] of tiers.entries()) {
-      live.push(pairOf(capacity)); wreck.push(pairOf(capacity)); piles.push(heap.hold(shape?.raw, charred));
+      live.push(pairOf(capacity)); wreck.push(pairOf(capacity)); piles.push(heap.hold(shape?.raw, charred, plainWreck));
       if (!shape) continue;
       shape.raw = undefined;
       // 이 재질의 정점 위치는 자세 표의 행렬만 따른다.

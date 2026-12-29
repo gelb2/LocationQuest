@@ -13,7 +13,7 @@ export function rawOf({ attributes, index }) {
 }
 
 /** `most` 는 한 장에 그리는 구간의 한도(단계를 바꾸는 잔해는 둘), `paint(잔해의 재질 쌍, 줄 번호의 표, 단계를 바꾸는 동안인지)` 는 재질, `stand` 는 무리에 세우는 함수(unit-draw-list.js), `own` 은 전투를 닫을 때 놓을 것을 받아 적는다. */
-export function wreckHeap({ most, paint, stand, own, anchor }) {
+export function wreckHeap({ most, paint, stand, own, anchor, pieceView }) {
   const shapes = [], sets = new Map(), all = [];
   let ready = false;
   /** 재질의 쌍 하나를 그리는 [평소, 단계를 바꾸는 동안] 메시. */
@@ -32,10 +32,10 @@ export function wreckHeap({ most, paint, stand, own, anchor }) {
     /** 묶어 그릴 수 있는지. 모든 기종을 담고 나서 켜진다. 그 전에는 기종마다 따로 그린다. */
     get ready() { return ready; },
     /** 기종의 단계 하나를 담고 번호를 준다. 로딩에서만 부른다. */
-    hold(raw, charred) {
+    hold(raw, charred, plainWreck) {
       const kindOf = ({ attributes }) => attributes.map(({ name, array, itemSize }) => name + array.constructor.name + itemSize).join();
       // 다 이은 뒤에 왔거나 정점의 꼴이 다르면 한 버퍼에 담을 수 없다. 그 기종은 따로 그린다.
-      return raw && !ready && (!shapes.length || kindOf(raw) === kindOf(shapes[0].raw)) ? shapes.push({ raw, charred, start: 0, count: raw.index.length, set: undefined }) - 1 : -1;
+      return raw && !ready && (!shapes.length || kindOf(raw) === kindOf(shapes[0].raw)) ? shapes.push({ raw, charred, spans: plainWreck ? raw.spans : undefined, start: 0, count: raw.index.length, set: undefined }) - 1 : -1;
     },
     /** 담은 것을 버퍼 하나에 잇고, 로딩에서 셰이더와 버퍼를 올릴 때 그릴 것을 준다. */
     join() {
@@ -64,8 +64,9 @@ export function wreckHeap({ most, paint, stand, own, anchor }) {
     begin() { for (let i = 0; i < all.length; i++) { all[i].mesh._multiDrawCount = 0; all[i].box.makeEmpty(); } },
     /** `shape` 는 `hold` 가 준 번호, `fade` 는 단계를 바꾸는 동안이면 1이다. `row`, `way`, `bounds` 는 unit-draw-list.js 와 같다. */
     enter(shape, fade, row, way, bounds) {
-      const { start, count, set } = shapes[shape], { mesh, rows, box: { min, max } } = set[fade], at = mesh._multiDrawCount++, { data } = rows.image;
+      const { start, count, set, spans } = shapes[shape], { mesh, rows, box: { min, max } } = set[fade], at = mesh._multiDrawCount++, { data } = rows.image;
       mesh._multiDrawStarts[at] = start; mesh._multiDrawCounts[at] = count;
+      if (spans) pieceView.trim(spans, row, mesh, at);
       min.x = Math.min(min.x, bounds[0]); min.y = Math.min(min.y, bounds[1]); min.z = Math.min(min.z, bounds[2]);
       max.x = Math.max(max.x, bounds[3]); max.y = Math.max(max.y, bounds[4]); max.z = Math.max(max.z, bounds[5]);
       if (data[at * 2] === row && data[at * 2 + 1] === way) return;
@@ -75,6 +76,8 @@ export function wreckHeap({ most, paint, stand, own, anchor }) {
     end() {
       for (let i = 0; i < all.length; i++) {
         const { mesh, box } = all[i];
+        // 뒤에 다른 행이 없는 빈 구간은 버려도 자세 표의 줄 번호가 바뀌지 않는다.
+        while (mesh._multiDrawCount && !mesh._multiDrawCounts[mesh._multiDrawCount - 1]) mesh._multiDrawCount--;
         mesh.visible = mesh._multiDrawCount > 0;
         if (mesh.visible) box.getBoundingSphere(mesh.boundingSphere).center.sub(anchor);
       }
