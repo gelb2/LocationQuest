@@ -96,7 +96,7 @@ function prepareSprite(run) {
     run.sprites.push(sp);
     run.layer.add(sp, false);
   }
-  return { [owner]: run, pool: null, sp, vel: new THREE.Vector3(), drift: new THREE.Vector3(),
+  return { [owner]: run, pool: null, trailRank: 0, sp, vel: new THREE.Vector3(), drift: new THREE.Vector3(),
     from: new THREE.Color(), to: new THREE.Color(), wind: null, colorStart: null, colorEnd: null,
     age: 0, life: 0, size0: 0, size1: 0, drag: 0, grav: 0, opacity: 0, rotVel: 0, peakSize: null, peakT: 0, delay: 0 };
 }
@@ -186,6 +186,7 @@ export function releaseSpriteAt(index) {
     p.sp.material.map = null;
   }
   p.wind = p.colorStart = p.colorEnd = null;
+  p.trailRank = 0;
   removeAt(vfxParticles, index);
   p.pool.release(p);
 }
@@ -225,12 +226,26 @@ export function releaseFireAt(index) {
   fire[owner].fires.release(fire);
 }
 
+// 예약분까지 찬 순간에만 찾는다. 연기부터 양보하고 같은 종류에서는 먼저 생긴 순서를 따른다.
+function yieldTrail(pool) {
+  let flame = -1;
+  for (let i = 0; i < vfxParticles.length; i++) {
+    const p = vfxParticles[i];
+    if (p.pool !== pool || !p.trailRank) continue;
+    if (p.trailRank === 2) return releaseSpriteAt(i);
+    if (flame === -1) flame = i;
+  }
+  if (flame !== -1) releaseSpriteAt(flame);
+}
+
 export function spawnSprite({ pos, vel, color, size0, size1, life, drag = 0.96, grav = 0, additive = false, opacity = 0.78, useCloud = false, rotVel = 0, peakSize = null, peakT = 0.28, delay = 0, wind = null, colorEnd = null, rocket = false, rocketTrail = false }) {
   if (field.smokeless) return;
   const map = useCloud ? cloudTex : softTex, alpha = delay > 0 ? 0 : opacity;
   const pool = rocket || rocketTrail ? session.rockets : session.particles;
   if (rocketTrail && pool.items.length - pool.active <= (useCloud ? tailSmokeReserve : tailFlameReserve)) return;
+  if (rocket && !rocketTrail && pool.active === pool.items.length) yieldTrail(pool);
   const p = pool.dequeue(), sp = p.sp;
+  p.trailRank = rocketTrail ? (useCloud ? 2 : 1) : 0;
   if (session.layer) {
     session.layer.start(sp, map, color, alpha, additive);
     sp.vel = p.vel; // 지도는 불꽃을 날아가는 쪽으로 뾰족하게 그린다
