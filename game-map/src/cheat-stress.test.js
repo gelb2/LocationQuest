@@ -22,7 +22,7 @@ test('처음과 마지막 구간은 겹치지 않는다', () => {
   assert.deepEqual([long.first, long.last], [[0, 300], [900, 1200]]);
 });
 test('무기와 타격마다 행이 있고 한 번도 쏘지 않은 것은 실패다', () => {
-  for (const id of ['main', 'pod', ...SECONDARY_IDS, 'escortDeploy', 'iffSpoof', 'cruiseSalvo', 'rodsFromGod', 'deck', 'view', 'hide']) assert.ok(stressRows.some(row => row.id === id), id);
+  for (const id of ['main', 'pod', ...SECONDARY_IDS, 'escortDeploy', 'iffSpoof', 'cruiseSalvo', 'rodsFromGod', 'precisionStrike', 'deck', 'view', 'hide']) assert.ok(stressRows.some(row => row.id === id), id);
   const counts = Object.fromEntries(stressRows.map(row => [row.id, 3]));
   assert.deepEqual(filledRows(counts).missing, []);
   delete counts.losat;

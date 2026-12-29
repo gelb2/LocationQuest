@@ -34,6 +34,7 @@
         @(GCKeyCodeTab): @"Tab", @(GCKeyCodeEscape): @"Escape",
         @(GCKeyCodeReturnOrEnter): @"Enter", @(GCKeyCodeSpacebar): @"Space",
         @(GCKeyCodeOne): @"Digit1", @(GCKeyCodeTwo): @"Digit2", @(GCKeyCodeThree): @"Digit3", @(GCKeyCodeFour): @"Digit4",
+        @(GCKeyCodeFive): @"Digit5",
         @(GCKeyCodeLeftShift): @"ShiftLeft", @(GCKeyCodeRightShift): @"ShiftRight",
     };
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;

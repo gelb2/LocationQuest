@@ -40,7 +40,7 @@ test('모든 종류에 줄이 있고 표는 속까지 얼어 있다', () => {
 
 test('그 화면에 없는 종류는 모드마다 따로다', () => {
   for (const touch of devices) {
-    const missing = ['enemy', 'wreck', 'escort', 'container', 'missile', 'player', 'ruin', 'crushedCar', 'fallenLamp', 'deck', 'felledTree', 'crack', 'rod', 'salvo', 'splash'];
+    const missing = ['enemy', 'wreck', 'escort', 'as03', 'container', 'missile', 'player', 'ruin', 'crushedCar', 'fallenLamp', 'deck', 'felledTree', 'crack', 'rod', 'salvo', 'splash'];
     assert.deepEqual(absentIn(drawRules({ touch })), missing);
     assert.deepEqual(absentIn(drawRules({ touch, alone: true })), missing);
     assert.deepEqual(absentIn(drawRules({ touch, battle: true })), ['mark', 'bird']);
@@ -89,7 +89,7 @@ test('구역만 연 지도는 battle 을 함께 주어도 일반모드의 표다
 test('전투에만 있는 것의 화질이 나누기 전과 같다', () => {
   for (const touch of devices) {
     const rules = drawRules({ battle: true, touch }), row = ({ lod, impostor, end }) => [...lod.px, impostor.px, end.m];
-    for (const kind of ['enemy', 'escort', 'container', 'missile']) assert.deepEqual(row(rules[kind]), [541, 181, 79, 560], kind);
+    for (const kind of ['enemy', 'escort', 'as03', 'container', 'missile']) assert.deepEqual(row(rules[kind]), [541, 181, 79, 560], kind);
     assert.deepEqual(row(rules.wreck), [700, 280, 93, 560]);
     assert.deepEqual(row(rules.player), [541, 158, 100, Infinity]);
     for (const kind of ['blast', 'rod', 'salvo', 'splash']) assert.deepEqual(row(rules[kind]), [48, 16, 800], kind);

@@ -11,10 +11,19 @@ import { lodSeconds, rules } from './world-real/lod.js';
 
 const { camera, drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js'), { bury, floorOf } = await import('./battle/unit-cards.js'), { crushedWrecks } = assets;
 const all = Object.entries(fleet).flatMap(([kind, specs]) => specs.map(spec => ({ kind, spec })));
-const made = await stockAll({ cards: true }), { crowd, cards } = made;
+const { openPrecisionDraw } = await import('./battle/precision-draw.js');
+const support = openPrecisionDraw({ clock: () => 0 });
+support.craft(); support.craft();
+let supportIds;
+const guest = { ...support, take(ids) { supportIds = ids; support.take(ids); } };
+const made = await stockAll({ cards: true, companions: [guest] }), { crowd, cards } = made;
+test('정밀공습 두 기체가 모든 기종의 그림판에서 같은 조각을 쓴다', () => {
+  assert.equal(supportIds?.length, 1);
+  assert.ok(Number.isInteger(supportIds[0]));
+});
 unitDraw.wrecks = unitDraw.enemies = true;
 const shadows = { clear() {}, lay() {}, ahead: () => () => {} }, undo = made.drawWith(drawn, shadows);
-after(() => { undo(); made.dispose(); });
+after(() => { undo(); made.dispose(); support.dispose(); });
 
 Object.assign(camera, { fov: 44, aspect: 16 / 9, near: .5, far: 9500 }); camera.updateProjectionMatrix();
 camera.position.set(0, 160, 220); camera.lookAt(0, 0, 0); camera.updateMatrixWorld(true);

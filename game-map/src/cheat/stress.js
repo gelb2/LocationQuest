@@ -1,5 +1,5 @@
 // 정본: [치트 검증판](../../../design/BATTLE-CANON.md#치트-검증판)
-// 극단시험. 호위전차, 스킬 넷, 부포 다섯 자리, 주포와 미사일, 6단계 웨이브, 주행, 파괴, 시점 변환, 메뉴와 단추를 한 전투에서 처음부터 끝까지 함께 돌리고, 가장 느린 구간을 방어선과 견준다.
+// 극단시험. 호위전차, 스킬 다섯, 부포 다섯 자리, 주포와 미사일, 6단계 웨이브, 주행, 파괴, 시점 변환, 메뉴와 단추를 한 전투에서 처음부터 끝까지 함께 돌리고, 가장 느린 구간을 방어선과 견준다.
 import { lastLevel, SECONDARY_IDS, SLOT_IDS } from './gate.js';
 import { nearer } from './gate/eye.js';
 import { unread } from './gate/fps.js';
@@ -27,7 +27,7 @@ const lessParts = gate => ({
   escorts: { name: '호위전차 없음', off: act => { act.skip.escort = true; gate.dismiss(); }, on: act => { act.skip.escort = false; }, ready: () => gate.escorts.every(unit => unit.live) },
   shadows: { name: '그림자 새로 그리기 없음', off: () => gate.shadows(false), on: () => gate.shadows(true) },
   guns: { name: '부포 없음', off: act => { act.skip.guns = true; act.mount(); }, on: act => { act.skip.guns = false; act.mount(); } },
-  strikes: { name: '신의 지팡이·순항 미사일 없음', off: act => { act.skip.strikes = true; }, on: act => { act.skip.strikes = false; } },
+  strikes: { name: '신의 지팡이·순항 미사일·정밀공습 없음', off: act => { act.skip.strikes = true; }, on: act => { act.skip.strikes = false; } },
   sound: { name: '소리 멈춤', off: () => gate.sound(false), on: () => gate.sound(true) },
   wrecks: { name: '부서진 적의 잔해 그리기 뺌', off: () => gate.hide('wrecks'), on: () => gate.hide(), again: gate.hideMore },
   enemies: { name: '적과 잔해 그리기 뺌', off: () => gate.hide('enemies'), on: () => gate.hide(), again: gate.hideMore },
@@ -76,6 +76,7 @@ function openActs(gate, seen, feed) {
     if (skip.strikes) return;
     if (due('salvo', now, 1.5) && push('cruiseSalvo')) { add('cruiseSalvo'); overlap.mark('순항 미사일', now + 4); }
     if (due('rods', now, 2) && push('rodsFromGod', n => gate.eye.tap(Math.random() * 1.1 - .55, n < 3 ? Math.random() * .9 - .55 : -.3 - Math.random() * .4))) { add('rodsFromGod'); overlap.mark('신의 지팡이', now + 6); }
+    if (due('precision', now, 3) && push('precisionStrike', n => gate.eye.tap(Math.random() * 1.1 - .55, n < 3 ? Math.random() * .9 - .55 : -.3 - Math.random() * .4))) { add('precisionStrike'); overlap.mark('정밀공습', now + 7); }
   }
   function crowd(now) {
     const alive = gate.alive();
@@ -111,10 +112,10 @@ function openActs(gate, seen, feed) {
     counts, skip, mount, overlap, faults,
     /** 단추를 누른 결과. `why` 가 있으면 그 행은 실패다. */
     pressed(id, why) { if (why) faults[id] ??= why; else add(id); },
-    /** 도구를 편 동안 스킬 단추 넷이 모두 누를 수 있게 보이는지 본다. */
+    /** 도구를 편 동안 스킬 단추 다섯이 모두 누를 수 있게 보이는지 본다. */
     checkKeys() { for (const [name, why] of gate.lostKeys()) faults[name] ??= why; },
-    /** 다음 걸음에 스킬 넷을 모두 누른다. */
-    hurry() { for (const name of ['escort', 'spoof', 'salvo', 'rods']) next[name] = 0; },
+    /** 다음 걸음에 스킬 다섯을 모두 누른다. */
+    hurry() { for (const name of ['escort', 'spoof', 'salvo', 'rods', 'precision']) next[name] = 0; },
     get notes() { return Object.fromEntries(Object.entries(quiet).map(([name, all]) => [name, Object.entries(all).map(([why, n]) => `${why} ${n}번`).join(', ')])); },
     /** 앞서 부른 뒤로 선 적과 잔해의 평균 수. */
     herd() { const { n, foes, wrecks } = herd; herd.n = herd.foes = herd.wrecks = 0; return n ? { foes: +(foes / n).toFixed(1), wrecks: +(wrecks / n).toFixed(1) } : {}; },

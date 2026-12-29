@@ -53,7 +53,7 @@ test('명령 칸과 수동 타격의 그림이 모두 있다', () => {
   for (const label of ['목적지', '사격', '조종', '시점', '전부', '양용', '지상', '공중', '포탑별', '자동', '직접', '도시 복구', '열람 기록', '초고도', '전면', '포수', '짧은 길', '중간 길', '긴 길', '큰 지도', '양벌리']) {
     assert.ok(iconNames.includes(optionIcon(label).slice(4)), label);
   }
-  for (const strike of ['escortDeploy', 'iffSpoof', 'cruiseSalvo', 'rodsFromGod']) assert.ok(icon(strike).includes(iconRef(strike)) && iconNames.includes(strike));
+  for (const strike of ['escortDeploy', 'iffSpoof', 'cruiseSalvo', 'rodsFromGod', 'precisionStrike']) assert.ok(icon(strike).includes(iconRef(strike)) && iconNames.includes(strike));
 });
 
 test('장전 호와 미사일 수는 값이 바뀔 때만 적는다', t => {

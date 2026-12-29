@@ -12,6 +12,7 @@ export const drawKinds = Object.freeze({
   enemy: { label: '적', unit: '한 기' },
   wreck: { label: '잔해와 떨어진 포탑', unit: '한 기' },
   escort: { label: '호위전차', unit: '한 기' },
+  as03: { label: '정밀공습 기체', unit: '한 기' },
   container: { label: '강하 컨테이너', unit: '한 기' },
   missile: { label: '순항 미사일 몸체', unit: '하나' },
   player: { label: '내 전차', unit: '가린 건물을 옅게 함' },

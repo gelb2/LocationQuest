@@ -117,7 +117,6 @@ body[data-battle] #timeline { --t-ink: var(--key-ink); --t-face: var(--key-plate
     #battle-command { --command-x: calc(clamp(105px, 15cqw, 250px) + 12px); }
     :is(#battle-pause, .music-key, .command-cell, .command-armory, .command-weapons, #battle-breach) .battle-icon { width: 28px; height: 28px; stroke-width: 1.6; }
     .command-sound .battle-icon { width: 24px; height: 24px; }
-    .breach-keys button:not([hidden]) { grid-auto-flow: column; align-items: center; gap: 6px; }
     #battle-breach small { font-size: 12px; line-height: 12px; }
   }
   #fire-pad .battle-icon { stroke-width: 1.3; }

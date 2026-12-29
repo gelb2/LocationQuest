@@ -194,8 +194,12 @@ body[data-battle] .music-space :is(.music-heading, .music-controls) { flex-shrin
 body[data-battle] .music-space .music-list { min-height: 0; }
 /* 직접 연결한 유튜브의 영상 칸. 낮은 화면에서는 플레이어 상자 위로 자란다. */
 body[data-battle] .music-space > .music-player[data-video]:not([hidden]) { max-height: calc(100cqh - var(--battle-bottom) - 8px); }
-/* 전투 화면의 글과 단추는 영상 칸보다 위에 그려진다. 겹치지 않게 놓는다. 태블릿은 타격 단추 네 개의 오른쪽에 둔다. */
-body[data-battle][data-input=touch]:not([data-device=phone])[data-panels~=video] .stage > .music-space { left: calc(var(--battle-left) + 360px); }
+/* 전투 화면의 글과 단추는 영상 칸보다 위에 그려진다. 겹치지 않게 놓는다. 태블릿은 타격 단추 다섯 개의 오른쪽에 둔다. */
+body[data-battle][data-input=touch]:not([data-device=phone])[data-panels~=video] .stage > .music-space { left: calc(var(--battle-left) + 364px); }
+/* 낮은 태블릿은 재생기의 윗부분이 타격 단추의 줄까지 올라온다. 도구를 편 동안 재생기를 다섯 단추의 오른쪽 8px 에 둔다. */
+@container (height < 760px) {
+  body[data-battle][data-input=touch]:not([data-device=phone])[data-tools][data-panels~=music]:not([data-panels~=video]) .stage > .music-space { left: calc(var(--battle-left) + 370px); }
+}
 /* 휴대폰은 제목 줄을 영상 왼쪽 세로 줄로 세워 높이를 204px로 줄이고 발사 단추 쪽에 붙인다. 위나 왼쪽에 말풍선 자리가 남는다. */
 body[data-battle][data-device=phone] .music-space > .music-player[data-video]:not([data-covered], [hidden]) {
   --battle-dock-x: 100%; display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-rows: minmax(0, auto) 200px;
@@ -623,12 +627,16 @@ body[data-battle]:not([data-device=phone], [data-input=touch]) #battle-hud:is(:l
 #battle-breach small { font-size: 11px; font-variant-numeric: tabular-nums; }
 body[data-battle][data-tools]:not([data-device=phone], [data-input=touch])[data-panels~=music] .stage > .music-space { left: calc(var(--battle-left) + 196px); }
 body[data-battle][data-tools]:not([data-device=phone], [data-input=touch])[data-panels~=music] .stage > #timeline[data-battle] { left: calc(var(--battle-left) + 512px); }
-/* 터치 화면은 도구 오른쪽에 타격 네 칸을 한 줄로 둔다. 펼치면 무전도 마지막 칸을 비킨다. 시계를 펴면 타격 단추가 숨으므로 비키지 않는다. */
+/* 데스크톱의 다섯 칸(236px)은 가득 찬 로그의 자리까지 올라온다. 펴 둔 동안 로그는 오래된 줄부터 감춰 8px 위에서 끝난다. */
+body[data-battle][data-tools]:not([data-device=phone], [data-input=touch]) #battle-log {
+  max-height: min(var(--battle-log-height), calc(100cqh - var(--battle-top) - var(--battle-tools-bottom) - 296px));
+}
+/* 터치 화면은 도구 오른쪽에 타격 다섯 칸을 한 줄로 둔다. 펼치면 무전도 마지막 칸을 비킨다. 시계를 펴면 타격 단추가 숨으므로 비키지 않는다. */
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-hud {
-  --breach-key: 60px; --breach-gutter: 4px; --breach-label: 80px;
+  --breach-key: 47px; --breach-gutter: 4px; --breach-label: 80px; --breach-columns: 5;
 }
 body[data-battle][data-device=phone]:not([data-clock-open]) #battle-hud[data-tools] :is(#battle-ticker, #battle-ticker-room) {
-  --open-width: calc(var(--breach-label) + 6px + 4 * var(--breach-key) + 3 * var(--breach-gutter));
+  --open-width: calc(var(--breach-label) + 6px + var(--breach-columns) * var(--breach-key) + (var(--breach-columns) - 1) * var(--breach-gutter));
   left: max(50% - 240px, var(--battle-left) + max(var(--battle-log-width), var(--open-width)) + 12px);
 }
 body[data-battle]:is([data-device=phone], [data-input=touch]) #battle-breach:not([hidden]) {
@@ -642,10 +650,45 @@ body[data-battle]:is([data-device=phone], [data-input=touch]) .breach-keys {
   position: static; grid-column: 2; grid-row: 1 / -1; width: max-content; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: var(--breach-key); gap: var(--breach-gutter);
 }
 body[data-battle]:is([data-device=phone], [data-input=touch]) .breach-keys button { height: var(--breach-key); }
-body[data-battle][data-input=touch]:not([data-device=phone]) #battle-breach:not([hidden]) { --breach-key: 84px; }
-/* 낮거나 좁은 휴대폰도 타격 단추를 44px 이상으로 유지한다. */
+/* 태블릿의 다섯 칸은 도구까지 362px 이다. 편 영상 칸(364px)과 말풍선의 자리를 줄이지 않는다. */
+body[data-battle][data-input=touch]:not([data-device=phone]) #battle-breach:not([hidden]) { --breach-key: 52px; }
+/* 낮거나 좁은 휴대폰도 타격 단추를 44px 이상으로 유지한다. 다섯 칸을 세 칸과 두 칸으로 나눠 로그의 폭 안에 두고, 아랫줄은 조종 원판을 비켜 둘째 칸부터 놓는다. */
 @container (orientation: landscape) and ((height < 340px) or (width < 880px)) {
-  body[data-battle][data-device=phone] #battle-hud { --breach-key: 44px; --breach-gutter: 2px; --breach-label: 60px; }
+  body[data-battle][data-device=phone] #battle-hud { --breach-key: 44px; --breach-gutter: 2px; --breach-label: 60px; --breach-columns: 3; }
+  body[data-battle][data-device=phone] #battle-breach .breach-keys { grid-auto-flow: row; grid-template-columns: repeat(3, var(--breach-key)); }
+  body[data-battle][data-device=phone] #battle-breach .breach-keys button:nth-child(4) { grid-column-start: 2; }
+}
+/* 아주 낮은 휴대폰은 도구를 편 동안 아래 상태 글을 내려 회차 글이 두 줄 밑에서 시작한다. */
+@container (orientation: landscape) and (height < 306px) {
+  body[data-battle][data-device=phone][data-tools] #battle-hud .field-status { bottom: 10px; }
+}
+/* 두 줄을 편 동안 재생기는 곡 이름과 조작 단추를 한 줄(48px)에 놓고 조종 원판과 발사 단추 사이를 채운다. 옮긴 자리도 쓰지 않아 끌어 옮기는 손잡이는 감춘다.
+   말풍선은 재생기 위, 타격 단추와 발사 단추 사이에 드는 폭을 쓴다. */
+@container (orientation: landscape) and ((height < 340px) or (width < 880px)) {
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) .stage > .music-space {
+    left: calc(var(--battle-left) + var(--battle-stick) + 16px); right: calc(var(--battle-right) + var(--battle-fire-width) + 8px);
+  }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) .music-space > .music-player:not([hidden]) {
+    flex-direction: row; width: 100%; left: 0px; top: 100%; translate: 0 -100%;
+  }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) .music-space :is(.music-handle, .music-wave) { display: none; }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) .music-space .music-heading {
+    flex: 1 1 100px; min-width: 0; min-height: 44px; padding: 0 0 0 8px; border-bottom: 0;
+  }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) .music-space .music-title {
+    max-height: 44px; overflow: hidden; font-size: 11px; line-height: 1.25;
+  }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) .music-space .music-controls { flex: 1 1 270px; min-width: 0; padding: 0; gap: 0; }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) .music-space .music-status { top: auto; bottom: 100%; left: 0; right: 0; }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) #argos-talk {
+    max-width: min(370px, 100cqw - var(--battle-left) - var(--battle-dock-end, calc(var(--battle-right) + var(--battle-fire-width) + 8px)) - 216px);
+  }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) #argos-talk .talk-title {
+    flex-wrap: wrap; gap: 2px 10px;
+  }
+  body[data-battle][data-device=phone][data-tools][data-panels~=music]:not([data-panels~=list], [data-panels~=video]) #argos-talk .talk-title i {
+    flex: 0 1 auto; flex-wrap: wrap; margin-top: .2em;
+  }
 }
 /* 곡 목록은 단추 자리까지 올라온다. 휴대폰의 편 시계는 말풍선이 앉을 자리를 줄인다. */
 body[data-battle][data-device=phone][data-clock-open] #battle-breach,
@@ -655,6 +698,12 @@ body[data-battle]:is([data-device=phone], [data-input=touch])[data-panels~=list]
 body[data-battle][data-battle-idle] #battle-breach:not([data-live]) { opacity: 0; transition: opacity .3s ease; }
 @media (prefers-reduced-motion: reduce) { body[data-battle][data-battle-idle] #battle-breach { transition: none; } }
 
+/* 좁은 태블릿(1024~1112px)도 말풍선이 왼쪽 로그와 작은 지도 사이에 맞게 폭을 제한한다(1120~1159px 는 hud.css). */
+@container (width < 1120px) {
+  body[data-battle][data-input=touch]:not([data-device=phone]) #battle-hud #argos-talk {
+    max-width: calc(100cqw - var(--battle-left) - var(--battle-log-width) - var(--battle-right) - var(--battle-feed) - 24px);
+  }
+}
 /* 낮은 화면의 멈춤 화면은 아랫줄(언어·무장고)이 아래 상태 글 자리까지 내려오므로 상태 글을 감춘다. */
 @container (height < 500px) {
   body[data-battle] #battle-hud[data-paused] .field-status { visibility: hidden; }

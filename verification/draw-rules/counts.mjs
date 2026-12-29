@@ -9,7 +9,7 @@ const members = {
   floor: ['player', 'mark'],
   walls: ['wall', 'roof', 'ruin', 'trim', 'landmark', 'gate', 'wallGuard', 'wallFrame', 'wallRail', 'wallHood', 'wallUnit', 'wallPipe', 'roofRoom', 'roofPiece', 'roofFan'],
   enemies: ['enemy', 'wreck'],
-  effects: ['blast', 'crack', 'rod', 'salvo', 'missile', 'splash'],
+  effects: ['blast', 'crack', 'rod', 'salvo', 'missile', 'as03', 'splash'],
   ground: ['ground', 'bridge', 'rail', 'deck', 'sleeper'],
   escort: ['escort', 'container'],
   far: ['ridge', 'sky'],

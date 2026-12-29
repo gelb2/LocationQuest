@@ -3,6 +3,12 @@
 // 새 파일과 등록 함수 안에 새로 생긴 update·spawn 등의 콜백은 자동으로 허용하지 않는다.
 const assembly = {
   'battle/arrival-cars': 'unpackCar',
+  'battle/precision-draw': 'openPrecisionDraw', 'battle/precision-strike': 'makePrecision',
+  'battle/as03-appearance': 'as03Glows as03Paints as03Paints/bumps as03Paints/glow as03Paints/steel painted',
+  'battle/as03-flame-card': 'makeAS03FlameCard',
+  'battle/as03-geometry': 'as03Flame as03Marks as03Parts canopy placer/ball placer/plain placer/plate placer/put placer/ring placer/strut placer/tube',
+  'battle/as03-geometry-forms': 'solid', 'battle/as03-geometry-marks': 'shapeOf',
+  'battle/as03-model': 'build inGame makeAS03 makeAS03/add melt packed',
   'battle/batch': 'toned rubbleShade makeBatches/build',
   'battle/contacts': 'openContacts',
   'battle/crumble': 'wireCrumble',
@@ -106,6 +112,7 @@ const assembly = {
   'world/terrain': 'buildTerrainGrid',
 };
 const cleanup = {
+  'battle/as03-model': 'makeAS03/dispose',
   'battle/batch': 'makeBatches/releaseGeometry',
   'battle/rehearsal': 'battleRehearsal/clear',
   'battle/unit-copy': 'recycleCopies/clear',
@@ -117,6 +124,7 @@ const cleanup = {
 };
 // Set과 Map, 통계·좌표·화면 요소 등 Three 장면과 이름이 겹치는 연산.
 const collections = {
+  'battle/precision-strike': 'item.struck',
   'battle/armory': 'jointed',
   'battle/argos-plans': 'ids', 'battle/argos/saved': 'chapters', 'battle/argos/chapters': 'state.chapters', 'battle/argos/unread': 'state.unreadChapters', 'battle/argos/radio': 'state.heard',
   'battle/argos/journey': 'state.empty state.scanned state.visited here waterSeen',

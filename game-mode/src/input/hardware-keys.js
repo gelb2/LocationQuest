@@ -10,7 +10,7 @@ const names = {
   KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', KeyQ: 'q', KeyR: 'r', KeyH: 'h',
   ArrowUp: 'ArrowUp', ArrowDown: 'ArrowDown', ArrowLeft: 'ArrowLeft', ArrowRight: 'ArrowRight',
   Tab: 'Tab', Escape: 'Escape', Enter: 'Enter', Space: ' ',
-  Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', ShiftLeft: 'Shift', ShiftRight: 'Shift',
+  Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Digit5: '5', ShiftLeft: 'Shift', ShiftRight: 'Shift',
 };
 // 누른 뒤 짝을 기다리는 시간, 초점을 잃은 뒤 이미 떠난 짝만 기다리는 시간, 쥔 키가 되풀이되기까지와 그 뒤의 간격(ms).
 const twin = 500, settle = 120, wait = 500, pace = 90;

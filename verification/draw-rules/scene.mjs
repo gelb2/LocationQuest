@@ -17,6 +17,7 @@ export const kinds = {
   escort: { names: ['Escort ', 'Battle escorts', 'HT-01'], from: [game + 'escort/', battle + 'escort-draw.js'] },
   container: { names: ['Escort containers', 'Escort stencil'] },
   missile: { names: ['Salvo models'] },
+  as03: { names: ['AS-03 '], from: [battle + 'as03-model.js', battle + 'as03-geometry.js'] },
   player: { names: ['Player '], from: [game + 'tank/'], fades: 'cameraOcclusion' },
 
   wall: { names: ['Facade', 'part facade', 'part foundation', 'part hallTimber', 'Building foundations', 'Pilotis', 'Timber halls', 'Greenhouses', 'Factory ', 'Cover piece', 'battle-cover'], stands: ['Far buildings'], from: [map + 'cover-split.js', map + 'greenhouses.js', map + 'buildings.js'], hides: spans },
