@@ -143,7 +143,8 @@ function Editor({ row, owner, slot: start, onDone, onClose }: {
 export function ArgosTalkHome({ data, owner, slot: asked = '', find = '' }: { data: CopyList<'talk'>; owner: string; slot?: string; find?: string }) {
   knowPlaces(data.places)
   const start = slotOf(asked), { slotChoices, addable, groups } = choices()
-  const [filter, setFilter] = useState({ group: start?.group ?? '', slot: start?.key ?? '', status: '', state: '', words: find })
+  const deleted = data.items.some(row => row.id === find && row.item.deleted)
+  const [filter, setFilter] = useState({ group: start?.group ?? '', slot: start?.key ?? '', status: '', state: deleted ? 'deleted' : '', words: find })
   const narrow = (patch: Partial<typeof filter>) => setFilter(value => ({ ...value, ...patch }))
   const words = filter.words.trim().toLowerCase()
   const found = data.items.filter(row => {

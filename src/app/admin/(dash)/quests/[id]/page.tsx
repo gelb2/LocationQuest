@@ -5,6 +5,7 @@ import { assistSaves, draftChecklist, draftRevisions, placeOptions, readDraft } 
 import { HttpError, requireUuid } from '@/shared/http/response'
 import { inputOwner } from '@/features/operator-accounts/web.server'
 import { readOperator, readOperatorRoles } from '@/shared/server/auth'
+import { fullGame } from '@/shared/service'
 
 const when = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Seoul' })
 const states = { draft: '초안 저장', published: '게시', archived: '폐기' } as const
@@ -38,7 +39,9 @@ export default async function QuestDraftPage({ params }: { params: Promise<{ id:
       <ul>{blockers.map((blocker, index) => <li key={index}>{(blocker.mission ? `미션 ${blocker.mission}: ` : '') + blocker.reason}</li>)}</ul>
       <p>저장한 판본 {draft.revision} 기준입니다. 고쳐서 저장하면 다시 확인합니다.</p>
     </div> : <p role="status">{`게시 준비 완료 · 저장한 판본 ${draft.revision}`}</p>)}
-    {draft.state === 'published' ? <p><Link href={'/runs/' + draft.publishedRunId}>게시 코스 열기</Link></p> :
+    {draft.state === 'published' ? <p>{fullGame() && draft.publishedRunId
+      ? <Link href={'/runs/' + draft.publishedRunId}>게시 코스 열기</Link>
+      : '참가자에게 공개 코스가 닫혀 있습니다.'}</p> :
       <DraftEditor draft={draft} places={places} canEdit={canEdit} canPublish={canPublish} owner={owner} />}
     {revisions.length > 0 && <>
       <h2>저장 이력</h2>
