@@ -22,6 +22,12 @@ static BOOL Secure(NSURL *url) {
         url.host.length && !url.user && !url.password && !url.port;
 }
 
+static BOOL WebAddress(NSURL *url) {
+    NSString *scheme = url.scheme.lowercaseString;
+    return ([scheme isEqualToString:@"https"] || [scheme isEqualToString:@"http"]) &&
+        url.host.length && !url.user && !url.password && !url.port;
+}
+
 @interface LQSourceSession : NSObject <WKNavigationDelegate, WKUIDelegate>
 @property(nonatomic, strong) WKWebView *page;
 @property(nonatomic, copy) NSString *host;
@@ -101,22 +107,29 @@ static void Remove(WKWebView *host, LQSourceSession *session) {
 #endif
 }
 
-static BOOL External(NSURL *url) {
-    if (!url) return NO;
+static BOOL External(WKWebView *host, NSURL *url) {
+    if (!WebAddress(url)) return NO;
 #if TARGET_OS_IPHONE
-    [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
+    UIWindowScene *scene = host.window.windowScene;
+    if (scene) {
+        [scene openURL:url options:nil completionHandler:nil];
+    } else {
+        [UIApplication.sharedApplication openURL:url options:@{} completionHandler:nil];
+    }
     return YES;
 #else
+    (void)host;
     return [NSWorkspace.sharedWorkspace openURL:url];
 #endif
 }
 
 static BOOL Share(WKWebView *host, NSURL *url) {
-    if (!url || !host.window) return NO;
+    if (!WebAddress(url) || !host.window) return NO;
 #if TARGET_OS_IPHONE
     UIResponder *responder = host;
     while (responder && ![responder isKindOfClass:UIViewController.class]) responder = responder.nextResponder;
-    UIViewController *controller = (UIViewController *)responder;
+    UIViewController *controller = [responder isKindOfClass:UIViewController.class]
+        ? (UIViewController *)responder : host.window.rootViewController;
     if (!controller || controller.presentedViewController) return NO;
     UIActivityViewController *sheet = [[UIActivityViewController alloc] initWithActivityItems:@[url] applicationActivities:nil];
     if (sheet.popoverPresentationController) {
@@ -138,8 +151,8 @@ extern "C" int lq_source_reader(void *view, const char *operation, const char *s
         WKWebView *host = (__bridge WKWebView *)view;
         NSString *op = [NSString stringWithUTF8String:operation];
         NSString *token = [NSString stringWithUTF8String:sessionToken];
-        if ([op isEqualToString:@"external"]) return External(ReaderURL(original));
-        if ([op isEqualToString:@"line"]) return External(ReaderURL(share));
+        if ([op isEqualToString:@"external"]) return External(host, ReaderURL(original));
+        if ([op isEqualToString:@"line"]) return External(host, ReaderURL(share));
         if ([op isEqualToString:@"share"]) return Share(host, ReaderURL(share));
         if ([op isEqualToString:@"copy"]) {
             NSURL *url = ReaderURL(share);

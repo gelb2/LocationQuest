@@ -41,6 +41,18 @@ export function workerLanes(count, open) {
   return lanes;
 }
 
+/** 터치 기기에서는 첫 무리도 하나씩 조립한다. 지금 조립하는 기종의 다음 한 벌만 작업자가 앞서 만든다. */
+export async function assembleFirst(entries, models, assemble, stopped) {
+  if (models.lanes !== 1) return Promise.all(entries.map(entry => assemble(entry)));
+  const ready = [];
+  for (const [i, entry] of entries.entries()) {
+    if (stopped()) break;
+    const next = entries[i + 1];
+    ready.push(await assemble(entry, next && [next]));
+  }
+  return ready;
+}
+
 /** 먼저 끝난 작업자가 다음 모형을 받는다. 조립과 업로드가 끝날 때까지 비워 두지 않는다. */
 export function modelQueue(workers, signal, load) {
   const idle = [...workers], waiting = [];

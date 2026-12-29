@@ -8,14 +8,14 @@ import { castLayer } from '../shared/unit-layers.js';
 import { steps } from '../world-real/span-ranks.js';
 import { stagesOf } from '../world-real/stage-paint.js';
 import { ringSide } from '../world-real/stand-ring.js';
-import { clip, clipEach, clipRoom, clipShort, copied } from './clip.js';
+import { clip, clipEach, clipRoom, clipShort, copied, releaseClipRoom } from './clip.js';
 import { groups, pieceBatches, poseTable } from './cut-batch.js';
 import { cutBuffers } from './cut-buffers.js';
 import { boxStep } from './cut-job.js';
 import { view } from './effect-view.js';
 import { worldBox } from './shadow-patch.js';
 import { locate } from './shown.js';
-import { battleWork, fieldNames, fields } from './work.js';
+import { battleWork, fieldNames, fields, releaseBattleWork } from './work.js';
 
 // 지도 메쉬가 쓰는 속성과 성분 수. 방향은 부호 있는 네 바이트, 색은 반정밀도 실수 넷이다.
 // 색의 성분 수가 원래 물건과 다르면 같은 재질에 셰이더가 한 벌 더 생겨 무너지는 순간에 만들어진다.
@@ -214,7 +214,7 @@ export const stock = [['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 19
 // 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
 const slots = new WeakMap();
 // `banks` 는 종류마다 하나인 버퍼, `faces` 는 묶음이 쓰는 도형, `poses` 는 칸의 자리를 적는 표, `batches` 는 지금 전투의 묶음이다.
-let fixed, gpu, banks, faces, poses, batches;
+let fixed, gpu, banks, faces, poses, batches, owner;
 function unlink(slot) {
   if (!slot.busy) return;
   const list = slot.owner?.cuts;
@@ -463,6 +463,7 @@ export function mountPieces(parent, lifetime, fallback, stage, paints) {
   if (stage && paints) {
     poses ??= poseTable(stock.reduce((sum, [,, count]) => sum + count, 0));
     faces ??= { wall: faceOf(banks.wall), painted: faceOf(banks.painted), plain: faceOf(banks.plain), detail: faceOf(banks.detail), 'detail with alpha': faceOf(banks.detail, 4) };
+    if (owner) { owner.poses = poses; owner.faces = faces; }
     const mine = batches = pieceBatches(faces, paints, poses);
     for (const mesh of mine.meshes) parent.add(mesh);
     lifetime.defer(() => { mine.dispose(); if (batches === mine) batches = undefined; });
@@ -523,11 +524,39 @@ export function roomFor(kind, count, open = false) {
 export const cutCounts = () => fixed?.map(({ kind, room, pool }) => ({ kind, room, ...pool.counts() })) ?? [];
 
 /** `gl` 은 지도의 그래픽 연결. 연결이 바뀌면 칸도 새로 만든다. */
-export function stockPieces(gl) {
-  if (gl && !gpu?.fits(gl)) { gpu = cutBuffers(gl, Math.max(...stock.map(([, room]) => room))); fixed = undefined; }
+export function stockPieces(gl, lifetime) {
+  if (gl && !gpu?.fits(gl)) {
+    gpu = cutBuffers(gl, Math.max(...stock.map(([, room]) => room)));
+    owner = fixed = undefined;
+  }
+  if (lifetime && gl && owner?.life !== lifetime) {
+    const mine = owner = { life: lifetime, gpu };
+    lifetime.defer(() => releaseStock(mine));
+  }
   fixed ??= fixedStock();
+  if (owner) owner.bins = fixed;
   clipRoom();
   battleWork();
+}
+
+/** 전투에서 메뉴로 돌아갈 때는 칸을 보존한다. 지도를 실제로 닫는 경우에는 그래픽 연결이 끊기기 전에 놓는다. */
+function releaseStock(mine) {
+  if (mine !== owner && mine.gpu === gpu) return;
+  for (const bin of mine.bins ?? []) for (const slot of bin.pool.items) {
+    slots.delete(slot.mesh);
+    slot.mesh.geometry.dispose();
+  }
+  for (const face of Object.values(mine.faces ?? {})) face.geometry.dispose();
+  mine.poses?.dispose();
+  mine.gpu.dispose();
+  if (owner !== mine) return;
+  owner = fixed = banks = gpu = faces = poses = batches = undefined;
+  for (const name of fieldNames) block[name] = undefined;
+  cutCollector();
+  inSight = null;
+  watched.slots = undefined;
+  releaseBattleWork();
+  releaseClipRoom();
 }
 export const spare = () => fixed.flatMap(bin => bin.pool.items.filter(slot => !slot.busy).map(slot => slot.mesh.geometry));
 /** 로딩에서 한 번씩 그려 묶음의 셰이더를 모두 엮을 메시. */

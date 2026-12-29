@@ -59,4 +59,6 @@ export function soupWork(vertices, records = 512) {
 let shared;
 /** 지도 전투가 함께 쓰는 자리. 파괴 계산은 동기식이라 겹치지 않는다. */
 export function battleWork() { return shared ??= soupWork(vertexRoom); }
+/** 전투를 만든 지도를 닫을 때만 부른다. 계산이 빌린 자리는 끝날 때까지 보존한다. */
+export function releaseBattleWork() { if (shared?.mark() === 0) shared = undefined; }
 export const vertexRoom = 147456;   // 서울 조각의 큰 건물 716채를 잰 최고는 119,856개다

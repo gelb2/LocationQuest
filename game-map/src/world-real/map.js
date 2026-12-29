@@ -49,9 +49,14 @@ function openRenderer(stage, lifetime) {
   const renderer = new THREE.WebGLRenderer({ canvas, context: solidContext(canvas, graphicsChip), antialias: false, depth: false, powerPreference: graphicsChip });
   lifetime.defer(() => {
     closing = true;
-    renderer.dispose();
-    if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
-    renderer.domElement.remove();
+    try { renderer.dispose(); }
+    finally {
+      try { if (!renderer.getContext().isContextLost()) renderer.forceContextLoss(); }
+      finally {
+        canvas.width = canvas.height = 0;
+        canvas.remove();
+      }
+    }
   });
   return renderer;
 }
@@ -102,6 +107,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     if (touch) shortPasses(renderer);
     lifetime.defer(shareFrame(renderer).dispose);
     lifetime.defer(closePackWorkers);
+    lifetime.defer(closePlanWorker);
     readBeforeCompile(renderer);
     readFormats(renderer);
     const seat = tiles && mode?.({ renderer, tiles, lifetime, signal, stage, reduced });

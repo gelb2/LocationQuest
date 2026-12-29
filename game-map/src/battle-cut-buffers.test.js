@@ -1,8 +1,11 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MeshBasicMaterial } from 'three';
-import { giveBack, piece, spare, stock, stockPieces } from './battle/cut.js';
+import { Group, MeshBasicMaterial } from 'three';
+import { sceneLifetime } from './webgl-resources.js';
+import { battleWork } from './battle/work.js';
+import { poseTable } from './battle/cut-batch.js';
+import { cutCounts, giveBack, mountPieces, piece, spare, stock, stockPieces } from './battle/cut.js';
 
 /** 올린 바이트를 그대로 들고 있는 그래픽 연결. */
 function graphics() {
@@ -11,6 +14,7 @@ function graphics() {
   return {
     canvas, stored, ARRAY_BUFFER: 1, STATIC_DRAW: 2, FLOAT: 5126, UNSIGNED_BYTE: 5121, BYTE: 5120, HALF_FLOAT: 5131, UNSIGNED_SHORT: 5123,
     createBuffer() { const buffer = {}; stored.set(buffer, null); return buffer; },
+    deleteBuffer(buffer) { assert.equal(stored.delete(buffer), true); },
     bindBuffer(_, buffer) { bound = buffer; },
     bufferData(_, bytes) { stored.set(bound, ArrayBuffer.isView(bytes) ? new Uint8Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)) : new Uint8Array(bytes)); },
     bufferSubData(_, at, array, from, count) {
@@ -83,4 +87,54 @@ test('그래픽 연결이 닫히면 버퍼를 놓고 다음 연결에서 칸을 
   const mesh = piece(part, material, undefined, false, kind), { position } = mesh.geometry.attributes;
   assert.ok(next.stored.get(position.buffer).some(byte => byte));
   giveBack(mesh);
+});
+
+test('페이지 이탈은 모든 칸과 비공유 정점 버퍼를 해제하고 같은 연결에서 다시 만들 수 있다', () => {
+  const life = sceneLifetime(), gl = graphics(), group = new Group();
+  stockPieces(gl, life);
+  const work = battleWork(), pieces = spare();
+  const bytes = [...gl.stored.values()].reduce((total, data) => total + data.byteLength, 0);
+  assert.ok(bytes > 60_000_000);
+  assert.equal(pieces.length, stock.reduce((sum, [,, count]) => sum + count, 0));
+  let disposed = 0;
+  for (const geometry of pieces) geometry.addEventListener('dispose', () => disposed++);
+  mountPieces(group, life, new MeshBasicMaterial(), () => {}, []);
+  life.close();
+  life.close();
+  assert.equal(disposed, pieces.length);
+  assert.ok(pieces.every(g => Object.values(g.attributes).every(a => !a.buffer)));
+  assert.equal(gl.stored.size, 0);
+  assert.deepEqual(cutCounts(), []);
+  assert.notEqual(battleWork(), work);
+  const next = sceneLifetime();
+  stockPieces(gl, next);
+  assert.notEqual(spare()[0], pieces[0]);
+  assert.ok(gl.stored.size);
+  next.close();
+  assert.equal(gl.stored.size, 0);
+});
+
+test('이전 지도 종료가 뒤에 만든 지도의 버퍼를 지우지 않는다', () => {
+  const old = graphics(), current = graphics(), a = sceneLifetime(), b = sceneLifetime();
+  stockPieces(old, a);
+  stockPieces(current, b);
+  const keep = spare()[0];
+  a.close();
+  assert.equal(old.stored.size, 0);
+  assert.equal(spare()[0], keep);
+  assert.ok(current.stored.size);
+  b.close();
+  assert.equal(current.stored.size, 0);
+});
+
+test('돌려 쓰는 네 자세 그림 중 마지막 장만 남지 않는다', () => {
+  const table = poseTable(1), removed = new Set();
+  for (let n = 1; n <= 4; ++n) {
+    table.write(0, new Float32Array(16).fill(n));
+    table.send();
+    const page = table.uniform.value;
+    page.addEventListener('dispose', () => removed.add(page));
+  }
+  table.dispose();
+  assert.equal(removed.size, 4);
 });

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { simulator } from '../scripts/device.mjs';
+import { simulator, copyCode } from '../scripts/device.mjs';
 import { options, processes } from '../scripts/local.mjs';
 import { command } from '../scripts/trace.mjs';
 
@@ -22,4 +22,15 @@ test('앱이 말한 줄에서 프로세스 번호를 읽어, 맥에서는 그 �
 test('`--이름=값` 과 나머지 인자를 나눈다', () => {
   const { value, plain } = options(['iphone', '--order=a,b', '--drive']);
   assert.deepEqual([value('order'), value('drive'), value('rest', 60), plain], ['a,b', '1', 60, ['iphone']]);
+});
+
+test('실기기 코드 전송은 시험판 web에 합치고 다른 판과 문서를 지우지 않는다', () => {
+  const args = copyCode('phone', 'generated/web');
+  const value = name => args[args.indexOf(name) + 1];
+  assert.equal(value('--domain-type'), 'appDataContainer');
+  assert.match(value('--domain-identifier'), /\.validation$/);
+  assert.equal(value('--source'), 'generated/web');
+  assert.equal(value('--destination'), 'Documents/web');
+  assert.equal(value('--remove-existing-content'), 'false');
+  assert.equal(args.filter(arg => arg === '--remove-existing-content' || arg === '-r').length, 1);
 });

@@ -116,3 +116,31 @@ test('첫 로딩에 없는 조각도 모두 묶고 묶음 이름을 적는다', 
   assert.deepEqual(rest.map(({ tiles }) => tiles), [['2_1']]);
   assert.deepEqual(list, { v: 1, tiles: { '1_1': 'flight/1_1-333333333333.bin', '2_1': rest[0].file } });
 });
+
+test('닫은 지도의 목록이 늦게 와도 다시 받기를 시작하지 않는다', async () => {
+  const list = Promise.withResolvers(), paths = [];
+  const bundled = tileBundles({ fetcher: url => { paths.push(url); return list.promise; }, split: splitPack });
+  const waiting = bundled(base + edge);
+  bundled.clear();
+  list.resolve(Response.json({ v: 1, tiles: { '1_1': file } }));
+  await assert.rejects(waiting, { name: 'AbortError' });
+  assert.deepEqual(paths, [base + 'tiles/bundles.json']);
+  assert.equal(bundled.stats().bundles, 0);
+});
+
+test('묶음을 푸는 도중 지도를 닫으면 대기를 풀고 뒤늦은 모형과 조각을 버린다', async () => {
+  const ready = Promise.withResolvers(), release = Promise.withResolvers(), ended = Promise.withResolvers();
+  const { fetcher } = server();
+  const bundled = tileBundles({ fetcher, async split(body, handlers) {
+    ready.resolve();
+    await release.promise;
+    try { handlers.file(model, new Uint8Array(100)); } finally { ended.resolve(); }
+  } });
+  const waiting = bundled(base + mesh);
+  await ready.promise;
+  bundled.clear();
+  await assert.rejects(waiting, { name: 'AbortError' });
+  release.resolve();
+  await ended.promise;
+  assert.deepEqual(bundled.stats(), { bundles: 0, models: 0, bytes: 0, limit: 8e6 });
+});

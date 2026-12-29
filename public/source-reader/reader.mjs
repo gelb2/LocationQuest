@@ -55,44 +55,58 @@ function link(title, url) {
 
 function installStyle() {
   const href = '/source-reader/reader.css';
-  if (document.querySelector('link[href="' + href + '"]')) return;
-  const style = make('link');
-  style.rel = 'stylesheet';
-  style.href = href;
-  document.head.append(style);
+  const existing = document.querySelector('link[href="' + href + '"]');
+  if (existing?.sheet) return Promise.resolve();
+  const style = existing ?? make('link');
+  if (!existing) {
+    style.rel = 'stylesheet';
+    style.href = href;
+    document.head.append(style);
+  }
+  return new Promise(resolve => {
+    let done = false;
+    const finish = () => { if (!done) { done = true; clearTimeout(limit); resolve(); } };
+    const limit = setTimeout(finish, 1500);
+    style.addEventListener('load', finish, { once: true });
+    style.addEventListener('error', finish, { once: true });
+  });
 }
 
 let active;
 
 export function showSource(item, opener) {
   if (active?.open) return;
-  const [label, close, original, external, back, forward, share, copy, copied, loading, failed, line, newTab] = words[item.lang] ?? words.en;
+  const lang = /^(ko|en|ja|de)$/u.test(item.lang) ? item.lang : 'en';
+  const [label, close, original, external, back, forward, share, copy, copied, loading, failed, line, newTab] = words[lang] ?? words.en;
   const app = inApp(location), address = originalURL(item.original);
   const publicLink = itemURL(item.origin ?? (app ? undefined : location.origin), item);
   const selection = publicLink?.href ?? address?.href;
-  const key = { id: item.id, district: item.district, lang: item.lang, token: Date.now().toString(36) + Math.random().toString(36).slice(2) };
+  const key = { id: item.id, district: item.district, lang, token: Date.now().toString(36) + Math.random().toString(36).slice(2) };
   const native = app && Boolean(publicLink);
   const apple = native && /Macintosh|iPad|iPhone/u.test(navigator.userAgent);
   const embed = apple && address?.protocol === 'https:';
 
-  installStyle();
+  const styleReady = installStyle();
   const panel = make('dialog'), header = make('header'), title = make('h2', item.title), body = make('section');
-  const info = make('div'), preview = make('div'), footer = make('footer');
+  const info = make('div'), primary = make('div'), preview = make('div'), footer = make('footer');
   const actions = make('div'), tools = make('div'), feedback = make('p');
   const selectable = make('input');
   let timer, observer, online = false, changedRect = '';
   active = panel;
   panel.className = 'lq-source-reader';
+  panel.lang = lang;
   title.id = 'lq-source-title';
   panel.setAttribute('aria-labelledby', title.id);
   if (!item.title) title.textContent = label;
-  title.title = title.textContent;
   info.className = 'source-details';
+  primary.className = 'source-open-row';
   preview.className = 'source-preview';
   actions.className = 'source-actions';
   tools.className = 'source-nav';
   feedback.className = 'source-status';
   feedback.setAttribute('role', 'status');
+  feedback.setAttribute('aria-live', 'polite');
+  selectable.className = 'source-copy-field';
   preview.hidden = selectable.hidden = true;
   tools.hidden = true;
   selectable.type = 'url';
@@ -107,8 +121,7 @@ export function showSource(item, opener) {
   dismiss.autofocus = true;
   header.append(dismiss, title);
   body.append(info, preview);
-  actions.append(tools);
-  footer.append(actions, selectable, feedback);
+  footer.append(tools, actions, selectable, feedback);
   panel.append(header, body, footer);
   document.body.append(panel);
   panel.showModal();
@@ -130,6 +143,7 @@ export function showSource(item, opener) {
   }
 
   async function copyLink() {
+    feedback.textContent = '';
     if (native && (await send('copy'))?.ok) { feedback.textContent = copied; return; }
     try {
       await navigator.clipboard.writeText(selection);
@@ -138,6 +152,7 @@ export function showSource(item, opener) {
   }
 
   async function shareLink() {
+    feedback.textContent = '';
     if (apple) {
       if (!(await send('share'))?.ok) showCopy();
       return;
@@ -146,10 +161,15 @@ export function showSource(item, opener) {
     catch (error) { if (error.name !== 'AbortError') showCopy(); }
   }
 
+  async function openExternal() {
+    feedback.textContent = '';
+    if (!(await send('external'))?.ok) feedback.textContent = failed;
+  }
+
   function fallback() {
     info.hidden = false;
-    open.hidden = false;
-    tools.hidden = !address;
+    if (open) open.hidden = false;
+    tools.hidden = true;
     prev.hidden = next.hidden = preview.hidden = true;
     clearInterval(timer);
     observer?.disconnect();
@@ -167,29 +187,47 @@ export function showSource(item, opener) {
   }
 
   function rect() {
-    const { x, y, width, height } = preview.getBoundingClientRect();
-    return [x, y, width, height, innerWidth, innerHeight];
+    const fullW = Math.max(1, innerWidth), fullH = Math.max(1, innerHeight);
+    // 앱의 원문 창은 웹 화면 위에 그린다. 본문 바깥을 덮으면 아래 도구를 누를 수 없다.
+    const box = preview.getBoundingClientRect(), area = body.getBoundingClientRect();
+    const left = Math.max(0, Math.min(fullW, Math.max(area.left, box.left)));
+    const top = Math.max(0, Math.min(fullH, Math.max(area.top, box.top)));
+    const right = Math.max(left, Math.min(fullW, area.right, box.right));
+    const bottom = Math.max(top, Math.min(fullH, area.bottom, box.bottom));
+    return [left, top, right - left, bottom - top, fullW, fullH];
   }
 
   async function read() {
     if (online) return;
-    online = info.hidden = open.hidden = true;
+    online = info.hidden = true;
+    if (open) open.hidden = true;
     tools.hidden = preview.hidden = prev.hidden = next.hidden = false;
     prev.disabled = next.disabled = true;
     feedback.textContent = loading;
-    const frame = rect();
+    await styleReady;
+    if (!panel.open || !online) return;
+    let frame = rect();
+    if ((frame[2] < 12 || frame[3] < 12) && typeof requestAnimationFrame === 'function') {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      if (!panel.open || !online) return;
+      frame = rect();
+    }
+    if (frame[2] < 12 || frame[3] < 12) { fallback(); return; }
     changedRect = frame.join();
     const result = await send('open', { frame });
     if (!panel.open) { void send('close'); return; }
     setState(result);
     if (!online) return;
     observer = new ResizeObserver(() => {
-      const frame = rect();
-      if (frame.join() === changedRect) return;
-      changedRect = frame.join();
-      void send('frame', { frame });
+      const nextFrame = rect();
+      if (nextFrame[2] < 12 || nextFrame[3] < 12) return;
+      const joined = nextFrame.join();
+      if (joined === changedRect) return;
+      changedRect = joined;
+      void send('frame', { frame: nextFrame });
     });
     observer.observe(preview);
+    observer.observe(body);
     observer.observe(document.documentElement);
     let pending = false;
     timer = setInterval(async () => {
@@ -206,24 +244,40 @@ export function showSource(item, opener) {
   tools.append(prev, next);
   let open;
   if (address) {
-    const outside = native ? button(external, async () => {
-      if (!(await send('external'))?.ok) feedback.textContent = failed;
-    }) : link(newTab, address);
-    tools.append(outside);
+    const inlineOutside = native ? button(external, openExternal) : link(newTab, address);
+    inlineOutside.className = 'source-external';
+    tools.append(inlineOutside);
     if (embed) {
       open = button(original, read);
-      info.append(open);
+      open.className = 'source-primary';
+      const directOutside = button(external, openExternal);
+      directOutside.className = 'source-external';
+      primary.append(open, directOutside);
     } else {
-      info.append(outside);
+      const direct = native ? button(external, openExternal) : link(newTab, address);
+      direct.className = 'source-primary';
+      primary.append(direct);
     }
+    info.append(primary);
   }
   if (selection) {
-    if (apple || typeof navigator.share === 'function') actions.append(button(share, shareLink));
-    actions.append(button(copy, copyLink));
+    if (apple || typeof navigator.share === 'function') {
+      const shareBtn = button(share, shareLink);
+      shareBtn.className = 'source-share';
+      actions.append(shareBtn);
+    }
+    const copyBtn = button(copy, copyLink);
+    copyBtn.className = 'source-copy';
+    actions.append(copyBtn);
     const lineURL = 'https://line.me/R/share?text=' + encodeURIComponent(selection);
-    if (publicLink) actions.append(native ? button(line, async () => {
-      if (!(await send('line'))?.ok) showCopy();
-    }) : link(line, lineURL));
+    if (publicLink) {
+      const lineBtn = native ? button(line, async () => {
+        feedback.textContent = '';
+        if (!(await send('line'))?.ok) showCopy();
+      }) : link(line, lineURL);
+      lineBtn.className = 'source-line';
+      actions.append(lineBtn);
+    }
   }
 
   // 지도는 키보드 이벤트를 문서에서도 받는다.

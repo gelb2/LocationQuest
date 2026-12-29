@@ -12,7 +12,11 @@ const nameOf = entry => inTongue(entry.title ?? entry.name);
 let reader, directory;
 const getReader = () => reader ??= import('../../../../public/source-reader/reader.mjs').catch(() => { reader = undefined; });
 const getDirectory = () => directory ??= fetch('/seoul-events/reader-directory.json')
-  .then(response => response.ok ? response.json() : undefined)
+  .then(response => {
+    if (response.ok) return response.json();
+    directory = undefined;
+    return undefined;
+  })
   .catch(() => { directory = undefined; });
 
 /**
@@ -51,7 +55,11 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
     if (!on) return [button];
     const trigger = text('button', 'near-link', () => say('원문 안내'));
     trigger.type = 'button';
-    trigger.addEventListener('focus', getReader, { once: true });
+    const preload = () => {
+      getReader().then(module => { if (module?.inApp(location)) getDirectory(); });
+    };
+    trigger.addEventListener('focus', preload, { once: true });
+    trigger.addEventListener('pointerdown', preload, { once: true });
     trigger.addEventListener('click', async () => {
       const module = await getReader();
       if (!module) return;

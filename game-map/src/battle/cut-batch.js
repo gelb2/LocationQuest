@@ -23,6 +23,7 @@ export function poseTable(count) {
   let turn = 0, stale = true;
   return {
     data, uniform,
+    dispose() { for (const page of pages) page.dispose(); },
     /** 칸 `at` 의 자리. 멈춘 칸은 값이 같아 표를 다시 올리지 않는다. */
     write(at, elements) {
       for (let row = 0, k = at * 12; row < 3; row++) for (let column = 0; column < 4; column++, k++) {

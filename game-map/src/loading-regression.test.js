@@ -587,16 +587,32 @@ test('openCards.shoot는 동시 진행 상한(maxActive)을 지키고 역순 읽
   try {
     const { openCards } = await import('./cards/index.js?cap-test=1');
     const cleanups = [];
-    const cards = openCards({
+    const make = concurrency => openCards({
+      concurrency,
       renderer: { initTexture() {}, copyTextureToTexture() {} },
       lifetime: { defer: fn => cleanups.push(fn) },
       rule: { cell: 32, rings: [[0, 4]] },
       size: [512, 512], capacity: 4, layer: 0, name: 'Impostor test', paint: {}, relief: false,
     });
     const shot = { meshes: [{ geometry: { boundingBox: {} }, matrixWorld: {} }], burnt: [{}], length: 8 };
+    // 터치 기본값에서는 읽기와 압축이 끝나기 전까지 다음 조각을 열지 않는다.
+    const phone = make();
+    const serial = [phone.shoot(shot), phone.shoot(shot)];
+    const tick = () => new Promise(resolve => setImmediate(resolve));
+    for (let i = 0; i < 6; i++) await tick();
+    assert.equal(reads.length, 1);
+    reads[0]();
+    assert.equal(await serial[0], 0);
+    await tick();
+    assert.equal(reads.length, 2);
+    reads[1]();
+    assert.equal(await serial[1], 1);
+    for (const fn of cleanups.splice(0).reverse()) fn();
+    reads.length = 0;
+    const cards = make(2);
     const jobs = Array.from({ length: 5 }, () => cards.shoot(shot));
     for (let i = 0; i < 6; i++) await new Promise(resolve => setImmediate(resolve));
-    assert.equal(reads.length, 2, '터치 기기에서는 동시에 2개 조각까지만 studio.take를 연다');
+    assert.equal(reads.length, 2, '상한을 2로 지정하면 동시에 2개 조각까지만 studio.take를 연다');
     // 역순 완료(1번 먼저, 0번 나중)가 데드락 없이 동작한다.
     reads[1]();
     await jobs[1];
@@ -627,11 +643,11 @@ test('NOW LOADING 나침반과 모형·카드·오프닝 구조 규칙을 유지
   assert.match(bootCss, /\.boot-sweep \{[^}]*will-change:transform/);
   assert.match(openingCss, /\.bg-frame:is\(\.active, \.coming\) \{[^}]*will-change: transform/);
   assert.match(openingCss, /#prog \{[^}]*transform: scaleX\(0\)/);
-  assert.match(cards, /const maxActive = Math\.max\(2, concurrency \?\? \(touch \? 2 : 4\)\)/);
+  assert.match(cards, /const maxActive = Math\.max\(1, concurrency \?\? \(touch \? 1 : 4\)\)/);
   assert.match(cards, /film = undefined;/);
   assert.match(pack, /export async function packPictures\(/);
   assert.match(pack, /else await pause\(\);/);
-  assert.match(unitPrep, /const queued = touch \? 4 : 3;/);
+  assert.match(unitPrep, /const queued = touch \? 1 : 3;/);
   assert.match(starts, /if \(kept\) return true;/);
   assert.match(stage, /const staged = !flown && kept && !recalled && Boolean\(session\.prepared\);/);
   assert.match(stage, /await prepare\(\(\) => \{ until\?\.throwIfAborted\(\); warmth\.stand\(\); \}\);/);

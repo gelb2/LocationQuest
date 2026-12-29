@@ -7,10 +7,45 @@ import { sceneResources } from './webgl-resources.js';
 import { tileResources } from './world-real/tile-resources.js';
 import { makeTrees } from './world-real/vegetation.js';
 import { twin } from './battle/merge.js';
-import { modelDelivery, modelQueue, whileLoading, workerLanes } from './battle/loading.js';
+import { assembleFirst, modelDelivery, modelQueue, whileLoading, workerLanes } from './battle/loading.js';
 import { checkedPreparation, landingTiles, preparationQueue, waitForUploads } from './world-real/flyover.js';
 import { firstPicture } from './world-real/map/first-picture.js';
 import { makeFilm } from './world-real/film.js';
+
+test('터치에서는 첫 무리도 한 기종과 다음 한 벌만 준비하고 취소 뒤에는 시작하지 않는다', async () => {
+  const entries = ['a', 'b', 'c'], steps = [], waiting = entries.map(() => Promise.withResolvers());
+  let stopped = false;
+  const ready = assembleFirst(entries, { lanes: 1 }, (entry, next) => {
+    steps.push([entry, next]);
+    return waiting[steps.length - 1].promise;
+  }, () => stopped);
+  assert.deepEqual(steps, [['a', ['b']]]);
+  waiting[0].resolve('first');
+  await Promise.resolve();
+  assert.deepEqual(steps, [['a', ['b']], ['b', ['c']]]);
+  stopped = true;
+  waiting[1].resolve('second');
+  assert.deepEqual(await ready, ['first', 'second']);
+  assert.equal(steps.length, 2);
+});
+
+test('첫 무리의 순서와 데스크톱 동시 조립을 유지한다. 하나가 실패하면 터치에서 다음 기종을 조립하지 않는다', async () => {
+  const start = [], entries = ['a', 'b', 'c'], first = Promise.withResolvers();
+  const result = assembleFirst(entries, { lanes: 3 }, entry => {
+    start.push(entry);
+    return entry === 'a' ? first.promise : entry;
+  }, () => false);
+  assert.deepEqual(start, entries);
+  first.resolve('a');
+  assert.deepEqual(await result, entries);
+  start.length = 0;
+  await assert.rejects(assembleFirst(entries, { lanes: 1 }, entry => {
+    start.push(entry);
+    throw new Error('중단');
+  }, () => false), /중단/);
+  assert.deepEqual(start, ['a']);
+  assert.deepEqual(await assembleFirst([], { lanes: 1 }, assert.fail, () => false), []);
+});
 
 test('도시 경계 밖은 기다리지 않고 건물이 없는 하천·공원을 첫 전투에 포함한다', () => {
   const index = { tiles: { street: {}, park: { buildings: 0 }, river: { water: true }, hill: {} } };

@@ -4,6 +4,7 @@
 import { updateShown } from './shown.js';
 import { packPictures } from '../pictures/pack.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
+import { touch } from '../world-real/picture-size.js';
 import { workerPool } from '../world-real/plan-textures.js';
 import * as THREE from 'three';
 import { host } from './host.js';
@@ -135,7 +136,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   });
   const shots = guns.prepareProjectiles();
   lifetime.defer(shots.dispose);
-  stockPieces(renderer.getContext());
+  stockPieces(renderer.getContext(), lifetime);
   const prepared = await assets;
   signal?.throwIfAborted();
   const smoke = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime, tank: tankRoot.position, smokeless: query.get('nosmoke') === '1' }), { dust, flames, flak, salvo, rods, precision, ford, rodRules, rodStrike } = smoke;
@@ -428,11 +429,9 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     },
     prepareMiniMap(tile) { return field.prepareMiniMap?.(tile, prepare); },
     async prepareEntry(onPhase) {
-      await Promise.all([
-        units.next?.(counts => onPhase?.('models', counts)),
-        audio.lib.prepareEffects(counts => onPhase?.('effects', counts)),
-        navigation.prepare(),
-      ]);
+      const effects = () => audio.lib.prepareEffects(counts => onPhase?.('effects', counts)), next = () => units.next?.(counts => onPhase?.('models', counts));
+      if (touch) { await Promise.all([effects(), navigation.prepare()]); await next(); return; }
+      await Promise.all([next(), effects(), navigation.prepare()]);
     },
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {
