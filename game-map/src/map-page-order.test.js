@@ -11,13 +11,14 @@ function checkTransitions(lines) {
   for (const line of lines) {
     const [step, result, , calls] = line.split(' | ');
     if (calls?.includes('무장고.frame')) {
-      const keys = calls.split(' ');
-      const count = name => {
-        const part = keys.find(key => key === name || key.startsWith(name + '×'));
-        return part ? Number(part.split('×')[1] ?? 1) : 0;
+      const count = pattern => {
+        const part = calls.match(pattern);
+        return part ? Number(part[1] ?? 1) : 0;
       };
-      assert.equal(count('그린 수.begin'), count('무장고.frame'), step);
-      assert.equal(count('그린 수.end'), count('무장고.frame'), step);
+      const frames = count(/ 무장고\.frame(?:×(\d+))?(?: |$)/);
+      assert.ok(frames > 0, step);
+      assert.equal(count(/ 그린 수\.begin(?:×(\d+))?(?: |$)/), frames, step);
+      assert.equal(count(/ 그린 수\.end(?:×(\d+))?(?: |$)/), frames, step);
       previews++;
     }
     if (step.endsWith(' · 돌아옴') && result.includes('전투.dispose 고장')) {
