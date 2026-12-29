@@ -94,7 +94,7 @@ import { recordSteps } from './street-records.js';
 import { earthMaterial, siteSteps } from './street-sites.js';
 import { wallSteps } from './street-walls.js';
 import { roadHeight } from '../mapped/road-height.js';
-import { finePlans, planPictures } from './tile-fine.js';
+import { finePainter, finePlans, planPictures } from './tile-fine.js';
 import { shownParts } from './tile-shown.js';
 import { weaveQueue } from './tile-weave.js';
 import { riverSky } from './sky.js';
@@ -289,9 +289,8 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   for (let index = 0; index < (board?.ids.length ?? tileSlots); index++) slots.push(makeSlot());
   const fines = finePlans({ anisotropy, size: half * 2, texels: planTexels, letGo, signal, stopped: () => closed,
     near: (x, z, reach) => frame.around(x, z, reach).map(({ id }) => tiles.get(id)), inView: tile => inView(tile),
-    // Re-inflate the original layers and check their digests again for the fine plan.
-    draw: (tile, textures, wanted) => requestFineLayers(tile)
-      .then(({ bytes }) => wanted() && drawTilePlan(textures, tile.data, bytes, placesIn(tile), undefined, nearSummit(tile), undefined, false, () => wanted() && tile.state !== 'gone')),
+    draw: finePainter(requestFineLayers, tile => placesIn(tile), tile => nearSummit(tile)),
+    revision: () => placeRevision,
     send(tile, textures, use) { sendPlan(tile, textures); enqueue(tile, { bytes: 1, run: use }); } });
   lifetime.defer(() => {
     for (const slot of [...slots, ...drafts.spares]) releasePlanBuffers(slot.textures);
@@ -431,6 +430,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const faceSky = root => root.traverse(mesh => { if (mesh.isMesh && skyward.has(mesh.material)) mesh.layers.set(skywardLayer); });
 
   const landmarks = [];
+  let placeRevision = 0;
   /** 조각 안의 좌표로 옮긴 촬영 지점. */
   const placesIn = ({ offset: [x, z] }) => landmarks.filter(place => place.point).map(({ point, live }) => ({ point: [point[0] - x, point[1] - z], live }));
   // 이 도시의 조각이 쓰는 모형 묶음. 지도가 열리면 미리 받아, 뒤에 새 배포가 나가 옛 파일이 없어져도 쓴다.
@@ -791,7 +791,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   }
   let lastStep = 0;
   const makingNear = () => [...everyTile()].some(tile => tile.state !== 'failed' && (tile.state !== 'built' || tile.tasks.some(task => task.klass === 2) && closeEnough(tile) && inView(tile)));
-  const prepareBattlePlans = (camera, target, schedule, progress, from) => fines.prepare(camera, target, schedule, arrive, progress, from);
+  const prepareBattlePlans = (camera, target, schedule, progress, from, first) => fines.prepare(camera, target, schedule, arrive, progress, from, first);
 
   let building, growing = true, opened = true, preparingView = false;
   const exploring = exploreTiles({ tiles, renew, told: lost, standing: tile => stands(tile) && coversFar(tile), release: () => weaving.release(), signal, closed: () => closed });
@@ -1000,7 +1000,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     // 첫 화면이 칸을 다 쓰고 있으면 먼 조각을 놓고 연다. 놓지 않으면 출발지가 끝내 열리지 않는다.
     open: id => flying ? openFlight(id) : open(id),
     close, renew, requestTile, grow, arrive, queuePieces, busy, plans: prepareBattlePlans, details: (tank, schedule, progress) => prepareDetails('prepareBattle', tank, schedule, progress),
-    far: () => farOpening,
+    far: () => farOpening, firstPlan: fines.first,
   } });
   function stream(target, seconds, above, town, firstPicture) {
     const fighting = gaze.fighting(), staged = Boolean(staging.at || staging.ids.length), { open: near, keep } = tileReach(touch, { above, battle: fighting, staging: staged });
@@ -1225,7 +1225,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       while (arriving.length) arrive();
     },
     /** The places of the open region, so no tree is planted on them. */
-    places(list) { landmarks.splice(0, landmarks.length, ...list); },
+    places(list) { landmarks.splice(0, landmarks.length, ...list); placeRevision++; },
     keepClear(eye, target) {
       sight = [eye?.clone(), target?.clone()];
       each(tile => tile.clear.forEach(clear => clear()));

@@ -71,6 +71,9 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
       await ground.far();
       ids = landingTiles(index, around(eye), around(target), slots.length);
       const wanted = ids, ahead = gaze.through(camera);
+      const choosing = covered.choosing?.() && covered.choosing;
+      const center = choosing && frame.at(target.x, target.z);
+      let first;
       // 탐색이 받기를 그만둔 둘레의 조각은 처음부터 다시 받는다. 두면 다시 받을 차례가 오기 전에 투입이 실패한다.
       for (const id of wanted) if (outOfReach(tiles.get(id))) renew(id);
       viewing = direct;
@@ -81,7 +84,17 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
           until?.throwIfAborted();
           if (closed()) throw new DOMException('지도 준비 중단', 'AbortError');
           owner = own;
-          const count = await schedule(() => ahead(() => work(wanted, target, covered() && opening)));
+          const count = await schedule(() => ahead(() => {
+            const ready = work(wanted, target, covered() && opening);
+            // 둘레를 더 기다려야 하는 동안에만, 다 지어 이미 올린 중심 한 장의 계산을 먼저 맡긴다.
+            if (!first && ready < wanted.length && until && !until.aborted && choosing && choosing() && wanted.includes(center)) {
+              const tile = tiles.get(center);
+              if (tile?.planned && tile.state === 'built' && !tile.arriving && !busy(tile, gaze.inView(tile))) {
+                first = ground.firstPlan(camera, target, tile, until, () => choosing() && tiles.get(center) === tile);
+              }
+            }
+            return ready;
+          }));
           if (count > completed) progress();
           completed = count;
           if (completed === wanted.length) break;
@@ -92,13 +105,14 @@ export function tileStaging({ index, frame, tiles, slots, eye, reach, fetching, 
         performance.mark('전투 둘레 조각 준비');
         await ground.details(tank, schedule, progress);
         performance.mark('전투 소품 준비');
-        await ground.plans(camera, target, schedule, progress);
+        if (first) until.throwIfAborted();
+        await ground.plans(camera, target, schedule, progress, undefined, first);
         performance.mark('전투 평면도 준비');
         return tiles.get(frame.at(target.x, target.z));
       } catch (error) {
         ids = [];
         throw error;
-      } finally { free(); viewing = false; }
+      } finally { first?.cancel(); free(); viewing = false; }
     },
     /** 전차가 설 조각 하나를 연다. `covered()` 는 `view` 와 같다. */
     async stand([x, z], progress, until = signal, covered = () => undefined) {

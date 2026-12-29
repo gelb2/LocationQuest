@@ -16,6 +16,18 @@ function dispose(rendered, mount) {
   try { rendered?.destroy(); } catch (error) { console.error(error); }
 }
 
+// 2D 화면을 보존할 때만 3D를 뒤에 붙인다. 바로 전환하면 앞 화면의 작업을 닫는다.
+function revealParked(host, mount, flat, keep) {
+  if (keep) {
+    mount.classList.add('mode-staged');
+    host.append(mount);
+    return;
+  }
+  dispose(flat.renderer);
+  flat.controller?.abort();
+  host.replaceChildren(mount);
+}
+
 /** `files` 는 도시의 자료, `places` 는 장소를 더할 때 쓰는 값이다. `page` 는 화면이 맡는 일이다.
  * sun: 지도에 건넬 시각 / region·settled: 열 구역과 그것이 정해지는 때 / refuses2d: 2D를 새 페이지로 열어야 하면 연다 / needsTiles: 조각 지도가 아니면 던질 말
  * starting·shown·failed·ended: 여는 막, 다 연 화면, 실패, 끝 / forget·restored: 장소 단추와 걷는 길을 비우고 되돌린다
@@ -32,15 +44,8 @@ export function mapOpening({ host, files, places, onBoot, page }) {
   /** 2D 뒤에 남겨 둔 3D 지도를 다시 보인다. */
   async function unpark(keep, there) {
     const flat = opened === parked.opened ? follow.flat(now) : undefined, moved = flat && flat.data !== parked.data;
-    if (keep) {
-      staged = { ...now, mount: host.firstElementChild };
-      parked.mount.classList.add('mode-staged');
-      host.append(parked.mount);
-    } else {
-      dispose(now.renderer);
-      now.controller?.abort();
-      host.replaceChildren(parked.mount);
-    }
+    if (keep) staged = { ...now, mount: host.firstElementChild };
+    revealParked(host, parked.mount, now, keep);
     const { renderer, controller } = parked, { data, live, home } = moved ? flat : parked;
     now = { renderer, data, live, controller, home, mode: '3d' };
     opened = parked.opened; loading = parked = null;
