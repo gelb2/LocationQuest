@@ -3,10 +3,13 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, GreaterDepth, Group, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three';
+import { BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, GreaterDepth, Group, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Points, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three';
+import { coveredByBuildings, drawBuildingCover } from '../../game-map/src/shared/building-cover.js';
 import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
+import { rowList } from '../../game-map/src/battle/effect-rows.js';
+import { ownerOf } from './paint.mjs';
 import { noteBoxes } from './box-notes.mjs';
-import { judge, judgeCover, kindOf, sorted } from './judge.mjs';
+import { coverCounts, judge, judgeCover, kindOf, sorted } from './judge.mjs';
 import { makeShooter, piecesOf, uncullable } from './shots.mjs';
 import { instanceDither } from '../../game-map/src/world-real/lod.js';
 import { steps } from '../../game-map/src/world-real/span-ranks.js';
@@ -72,9 +75,21 @@ test('폭발의 덩이가 한 점에 겹치거나 위아래로 이어진 것은 
   };
   assert.deepEqual([twice({}), twice({ grown: .8 }), twice({ same: true }), twice({ both: true })], [true, true, true, true]);
   assert.deepEqual([twice({ lift: .5, grown: .8 }), twice({ grown: .8, same: true }), twice({ laid: true })], [false, false, false]);
-  // 한 버퍼에서 주인이 다른 두 줄만 다른 덩이다. 주인이 같거나, 버퍼가 다르거나, 한쪽의 주인을 모르면 그대로 잡는다.
+  // 효과를 모르면 한 버퍼에서 주인이 다른 두 줄만 다른 덩이다. 주인이 같거나, 버퍼가 다르거나, 한쪽의 주인을 모르면 그대로 잡는다.
   const rows = {}, first = { rows, key: '0 0 0 1' }, next = { rows, key: '0 0 0 2' };
   assert.deepEqual([[first, next], [first, { ...first }], [first, { rows: {}, key: next.key }], [first, undefined]].map(owners => twice({ same: true, owners })), [false, true, true, true]);
+  const owner = effect => {
+    const geometry = new InstancedBufferGeometry();
+    rowList(geometry, 1, effect);
+    return ownerOf(geometry, 0);
+  };
+  const fire = owner('flame'), dust = owner('dust');
+  assert.equal(twice({ owners: [fire, dust], lift: .11 }), false);
+  assert.equal(twice({ owners: [dust, fire] }), false);
+  assert.equal(twice({ owners: [fire, { ...fire }] }), true);
+  assert.equal(twice({ owners: [fire, owner('flame')] }), true);
+  assert.equal(twice({ owners: [fire, owner()] }), true);
+  assert.equal(twice({ owners: [fire, { ...fire, effect: 'dust' }] }), true);
   assert.equal(twice({ owners: [first, { ...first }] }), true, '한 줄을 두 메시가 함께 그린다');
 });
 
@@ -225,6 +240,86 @@ test('단계를 바꾸는 동안 반대 화소에 남는 모형과 임포스터�
   assert.equal(both(undefined, 1.4, true, cars), true, '그늘이 아닌 모형은 점묘를 해야 한다');
 });
 
+test('같은 옥상 원본의 점묘 시작값만 두 번 그림에서 뺀다', async t => {
+  const { makeRoofProps, roofLists } = await import('../../game-map/src/world-real/roof-props.js');
+  const camera = new PerspectiveCamera(44, 2, .5, 2000);
+  function switching(from, to) {
+    const roof = makeRoofProps(undefined, { now: () => 100 }), lists = roofLists();
+    t.after(() => roof.dispose());
+    lists.stair = [0, -1.2, 0, 0, 1, 1, 0];
+    for (const kind in lists) lists[kind] = new Float32Array(lists[kind]);
+    roof.add('tile', [0, 0], lists);
+    for (const metres of [from, to]) {
+      camera.position.z = metres;
+      camera.updateMatrixWorld();
+      roof.update(camera, camera.position, true);
+    }
+    const model = roof.group.children.find(mesh => mesh.name === 'Roof props stair');
+    const box = roof.group.children.find(mesh => mesh.name === 'Impostor roofRoom roofPiece roofFan');
+    for (const mesh of [model, box]) mesh.layers.enable(0);
+    assert.deepEqual([model.count, box.count], [1, 1]);
+    assert.deepEqual([model, box].map(mesh => mesh.geometry.attributes.lodDither.getX(0)), from > to ? [1, -1] : [-1, 1]);
+    return { roof, model, box };
+  }
+
+  const nearer = switching(111, 100), farther = switching(100, 119), other = switching(100, 119);
+  const scene = new Scene(), found = (...roofs) => {
+    scene.clear();
+    scene.add(...roofs.map(({ roof }) => roof.group));
+    const shot = look({ scene, pick() {}, run: true }, 60);
+    assert.deepEqual([shot.rows.get('roofRoom').sent, shot.rows.get('roofRoom').triangles], [2, 38]);
+    return judge([shot], { rules, born }).filter(row => row.kind === 'roofRoom' && row.slot === '두 번 그림').length;
+  };
+  assert.equal(found(nearer), 0);
+  assert.equal(found(farther), 0);
+
+  const oldMaterial = farther.box.material, withoutDither = new MeshBasicMaterial();
+  t.after(() => withoutDither.dispose());
+  withoutDither.customProgramCacheKey = () => 'instance-dither';
+  farther.box.material = withoutDither;
+  assert.equal(found(farther), 1, '프로그램 이름이 같아도 점묘 식이 없으면 잡는다');
+  farther.box.material = oldMaterial;
+
+  farther.box.visible = false;
+  other.model.visible = false;
+  assert.equal(found(farther, other), 1, '같은 자리라도 원본이 다른 줄을 뺄 수 없다');
+});
+
+test('차가 상자로 바뀌든 상자에서 돌아오든 바닥 그늘은 모형의 것이고, 두 몫이 어긋나면 잡는다', () => {
+  /** 한 자리에 세운 [이름, 점묘의 값, { 점묘를 넣은 재질인지, 땅에 덧붙인 판인지, 높이 }]들. 값이 없으면 점묘의 속성도 없다. */
+  const twice = (...parts) => {
+    const scene = new Scene();
+    for (const [name, value, { patched = value !== undefined, laid = false, y = 0 } = {}] of parts) {
+      const material = new MeshBasicMaterial({ polygonOffset: laid }), mesh = new InstancedMesh(new BoxGeometry(3, 2, 3), material, 1);
+      if (patched) instanceDither(material);
+      if (value !== undefined) mesh.geometry.setAttribute('lodDither', new Float32BufferAttribute([value], 1));
+      mesh.name = name; mesh.setMatrixAt(0, new Matrix4().makeTranslation(0, y, 0)); scene.add(mesh);
+    }
+    return judge([look({ scene, pick() {} }, 60)], { rules, born }).some(({ slot }) => slot === '두 번 그림');
+  };
+  const body = (value, more) => ['Moving cars', value, more], box = (value, more) => ['Impostor movingCar', value, more], shade = (more, value) => ['Moving shade', value, { laid: true, ...more }], plain = { patched: false };
+  for (const way of [1, -1]) {
+    for (const part of [1.0333333, 1.4, 1.9333333]) assert.equal(twice(body(-way * part), box(way * part), shade()), false, `${way} ${part}`);
+    // 그늘이 있든 없든 본체와 상자의 몫이 맞지 않으면 그대로 잡는다.
+    for (const under of [[], [shade()]]) {
+      assert.equal(twice(body(-way * 1.4), box(way * 1.7), ...under), true, '두 몫이 다르다');
+      assert.equal(twice(body(way * 1.4), box(way * 1.4), ...under), true, '두 부호가 같다');
+      assert.equal(twice(body(-way * 1.4, plain), box(way * 1.4), ...under), true, '본체의 재질에 점묘가 없다');
+      assert.equal(twice(body(-way * 1.4), box(way * 1.4, plain), ...under), true, '상자의 재질에 점묘가 없다');
+      assert.equal(twice(body(-way * 2), box(way * 2), ...under), true, '바뀌는 중의 값이 아니다');
+    }
+  }
+  // 다 바뀌면 둘 가운데 하나만 선다.
+  assert.deepEqual([twice(body(0), shade()), twice(box(0)), twice(body(0), box(0)), twice(box(0), shade())], [false, false, true, true]);
+  assert.equal(twice(box(-1.4), shade()), true, '들어오는 본체 없이 떠나는 상자 밑에 그늘만 깔았다');
+  assert.equal(twice(body(-1.4), box(1.4), shade({ laid: false })), true, '땅에 덧붙인 판이 아니면 그늘이 아니다');
+  assert.equal(twice(body(-1.4), box(1.4), shade({}, 0)), true, '점묘의 값이 있는 판은 제 값으로 본다');
+  // 고가 위와 아래처럼 자리는 같고 높이가 다른 두 차는 저마다 제 상자와 견준다.
+  const high = { y: 20 };
+  assert.equal(twice(body(-1.4), box(1.4), shade(), body(1.7, high), box(-1.7, high), shade(high)), false);
+  assert.equal(twice(box(0), shade(), body(-1.4, high), box(1.4, high), shade(high)), true, '위의 차가 바뀌는 중이어도 아래의 다 바뀐 상자 밑의 그늘은 잡는다');
+});
+
 test('게임의 글에서 상자를 적는 곳마다 종류를 넘기게 바꾼다', () => {
   const root = new URL('../../game-map/src/', import.meta.url), read = url => readFileSync(url, 'utf8'), notes = (path, word) => { const url = new URL(path, root).href, made = noteBoxes(url, read); assert.notEqual(made, read(new URL(url)), path); return made.split(word).length - 1; };
   assert.equal(notes('world-real/detail-range/fill.js', 'dither, named[crowd.mesh.name])'), read(new URL('world-real/detail-range/fill.js', root)).split('boxes.put(').length - 1);
@@ -258,6 +353,81 @@ test('가린 데서만 보이는 재질은 가렸을 때 남아도 되고, 깊�
   assert.deepEqual(answer(through(), always), []);
   assert.deepEqual(answer(over(), open), []);
   assert.deepEqual(answer(over(), always), ['모두 가렸다고 답해도']);
+});
+
+test('가림 장면은 제출이 0인 종류와 별도 깊이 경로, 모드에 없는 종류를 구분해 적는다', () => {
+  const free = { rows: new Map() }, shut = { name: '가림 60m', rows: new Map([
+    ['mark', { through: { calls: 1 } }], ['sky', { front: { calls: 1 } }],
+  ]) };
+  const walk = drawRules({ touch: true }), recorded = coverCounts({ free, shut }, walk);
+  assert.equal(recorded.name, '가림 60m');
+  assert.deepEqual(recorded.kinds.lamp, { path: 'target', free: 0, shut: 0, submitted: false });
+  assert.deepEqual(recorded.kinds.enemy, { path: 'absent', free: 0, shut: 0, submitted: false });
+  assert.deepEqual(recorded.kinds.sky, { path: 'separate', free: 0, shut: 1, submitted: true });
+  assert.deepEqual(recorded.kinds.mark, { path: 'separate', free: 0, shut: 0, submitted: true });
+  free.rows.set('mark', { front: { calls: 2 } });
+  assert.deepEqual(coverCounts({ free, shut }, walk).kinds.mark, { path: 'target', free: 2, shut: 0, submitted: true });
+});
+
+test('가리개로 완전히 숨은 묶음에서 한 줄만 남아도 장과 생성 위치를 적는다', () => {
+  const scene = new Scene(), camera = new PerspectiveCamera(44, 2, .5, 2000);
+  const shooter = makeShooter(), renderer = { ...shooter.stand, getContext: () => shooter.gl };
+  const lamps = new InstancedMesh(new BoxGeometry(2, 2, 2), paint, 21), matrix = new Matrix4();
+  const xs = Array.from({ length: 21 }, (_, index) => index < 20 ? index - 10 : 50);
+  const wall = Float64Array.of(0, -30, -60, 30, -60, -20, 20);
+  const origin = mesh => mesh === lamps ? ['game-map/src/world-real/street-objects.js:42'] : [];
+  lamps.name = 'Street lamps';
+  scene.add(lamps);
+  camera.updateMatrixWorld();
+
+  const hidden = x => coveredByBuildings(camera, x - 1, -1, -101, x + 1, 1, -99);
+  function shot(name, hides, missed) {
+    const sent = xs.filter((x, index) => index === missed || !hides(x));
+    lamps.count = sent.length;
+    for (const [line, x] of sent.entries()) lamps.setMatrixAt(line, matrix.makeTranslation(x, 0, -100));
+    lamps.computeBoundingSphere();
+    scene.updateMatrixWorld();
+    return { name, ...sorted(shooter.shoot(renderer, scene, camera), { camera, height: 663, rules, born: origin }) };
+  }
+
+  drawBuildingCover(camera, wall, wall.length);
+  try {
+    assert.ok(xs.slice(0, 20).every(hidden));
+    assert.equal(hidden(50), false, '벽 가장자리에 걸쳐 보이는 가로등');
+    const real = shot('실제 가리개', hidden);
+    assert.deepEqual(real.rows.get('lamp').pieces.map(({ at }) => at.x), [50]);
+
+    const free = shot('가림 없이 21개', () => false);
+    const strict = shot('모두 가린 장', () => true);
+    const leak = shot('모두 가려도 한 줄이 남은 장', () => true, 3);
+    const check = shut => judgeCover({ free, shut, asked: xs.length, hid: xs.filter(hidden).length }, { rules, born: origin });
+    assert.equal(free.rows.get('lamp').front.triangles, 21 * 12);
+    assert.deepEqual(check(strict), []);
+    assert.deepEqual(coverCounts({ free, shut: strict }, rules).kinds.lamp, { path: 'target', free: 1, shut: 0, submitted: true });
+    assert.equal(leak.rows.get('lamp').front.triangles, 12);
+    const [failure, ...extra] = check(leak);
+    assert.deepEqual(extra, []);
+    assert.deepEqual([failure.kind, failure.slot], ['lamp', '오클루전']);
+    assert.match(failure.why, /252개 가운데 12개.*모두 가려도 한 줄이 남은 장/);
+    assert.match(failure.at, /제출 행 0 .*\(-7\.00, 0\.00, -100\.00\).*Street lamps.*street-objects\.js:42/);
+  } finally {
+    drawBuildingCover(camera, wall, 0);
+  }
+  assert.ok(xs.every(x => !hidden(x)));
+  assert.equal(shot('가리개 해제', hidden).rows.get('lamp').pieces.length, 21);
+});
+
+test('가렸다고 답한 장에 삼각형이 없는 점 명령이 남아도 실패한다', () => {
+  const scene = new Scene(), points = new Points(card);
+  points.name = 'Season air';
+  scene.add(points);
+  const shut = look({ scene, pick() {} }, 20);
+  const free = { rows: new Map() };
+  const [failure] = judgeCover({ free, shut, asked: 1, hid: 1 }, { rules, born });
+  assert.equal(shut.rows.get('blast').front.triangles, 0);
+  assert.deepEqual(coverCounts({ free, shut }, rules).kinds.blast, { path: 'target', free: 0, shut: 1, submitted: true });
+  assert.equal(failure.kind, 'blast');
+  assert.match(failure.at, /Season air/);
 });
 
 test('인스턴스는 놓인 자리마다 거리를 잰다', () => {

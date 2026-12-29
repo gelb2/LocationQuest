@@ -10,7 +10,7 @@ import { shoreDetailSteps, shoreDetails } from './mapped/shore-details.js';
 import { makeShoreHighlights, shoreHighlightSteps } from './world-real/shore.js';
 import { hanRiver } from './mapped/water-level.js';
 import { makeMappedWater } from './world-real/water.js';
-import { tileWaterSteps } from './world-real/tile-water.js';
+import { tileWaterHeight, tileWaterSteps } from './world-real/tile-water.js';
 import { sunLight } from './lighting.js';
 import { streamCells } from './world-real/water-cells.js';
 import { loadMappedScene } from './mapped/load-scene.js';
@@ -34,6 +34,35 @@ function shape(geo) {
   }
   return { area, open: [...edges.values()] };
 }
+
+test('조각이 없거나 땅이면 수면이 없고 한강은 동서 방향 수위를 쓴다', () => {
+  const tile = {
+    offset: [960, -1920],
+    wet: (x, z) => x === -4 && z === 3 ? { sourceId: hanRiver } : undefined,
+    water: x => 9 + x / 4,
+    waterAt: () => assert.fail('한강에서 지류의 수위를 읽었다'),
+  };
+  assert.equal(tileWaterHeight(undefined, 956, -1917), -Infinity);
+  assert.equal(tileWaterHeight(tile, 955, -1917), -Infinity);
+  assert.equal(tileWaterHeight(tile, 956, -1917), 8);
+});
+
+test('다른 물길은 그린 수면, 자료에 적힌 높이, 강의 수위 순으로 읽고 높이 0도 지킨다', () => {
+  const water = { level: 7 };
+  const tile = {
+    offset: [-960, 960],
+    wet: () => water,
+    waterAt: (x, z) => x === 4 && z === -7 ? 0 : undefined,
+    riverLevel: (x, z) => x - z,
+  };
+  assert.equal(tileWaterHeight(tile, -956, 953), 0);
+  assert.equal(tileWaterHeight(tile, -955, 953), 7);
+  water.level = 0;
+  assert.equal(tileWaterHeight(tile, -955, 953), 0);
+  delete water.level;
+  delete tile.waterAt;
+  assert.equal(tileWaterHeight(tile, -955, 953), 12);
+});
 
 test('물가에서 먼 강은 성기게 나누고 틈 없이 같은 모양을 지킨다', () => {
   const water = square(400, [island]), bounds = [-500, -500, 900, 900], level = (x, z) => 5 + x * .01 + z * .002;
