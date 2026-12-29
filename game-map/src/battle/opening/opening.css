@@ -134,6 +134,21 @@
   .np-warn { color: var(--amber); }
   .np-info { color: var(--cyan); }
 
+  /* 짧은 가로 화면에서는 긴 뉴스가 다섯 줄로 접혀도 좌표와 표가 도표와 겹치지 않게 한다. */
+  @container (max-height: 375px) {
+    #hud-top {
+      top: 8px; left: max(12px, var(--safe-left)); right: max(12px, var(--safe-right));
+      font-size: 10px; letter-spacing: 0.05em;
+    }
+    .hud-coords { margin-top: 0; padding: 4px 6px; flex-shrink: 0; }
+    #node-panel {
+      top: 56px; left: max(12px, var(--safe-left)); width: min(272px, 48cqw);
+      padding: 6px 8px; font-size: 10px; letter-spacing: 0.03em;
+    }
+    .np-head { padding-bottom: 3px; margin-bottom: 3px; }
+    .np-row { margin: 3px 0; gap: 4px; }
+  }
+
   /* Seoul Target Markers */
   #seoul-markers {
     position: absolute; inset: 0; z-index: 29; pointer-events: none;
