@@ -4,10 +4,11 @@
 //   node gate.mjs out <결과.json>         결과가 모든 확인할 것과 금지조건에 답했는지 본다. 판정은 원자료의 값에서 다시 셈한다
 //   node gate.mjs ship <결과.json> <커밋>  배포해도 되는지 본다
 // 사람이 불러서 본다. 배포 스크립트와 저장소 훅에는 잇지 않는다(감독 지시 2026-12-27). 우리 통합본의 결과만 본다.
-import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, sep } from 'node:path';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { dataFolder, git } from './data.mjs';
-import { cameras, compare, elsewhere, flat, floorChecks, hex, instant, judgeCheck, judgePromise, judgeRow, judgeRuins, kinds, list, maybe, name, number, one, path, places, quote, rows, rowShape, shape, text, units } from './rules.mjs';
+import { checkRuins, evidenceFor } from './ruins.mjs';
+import { cameras, compare, elsewhere, flat, floorChecks, hex, instant, judgeCheck, judgePromise, judgeRow, kinds, list, maybe, name, number, one, path, places, quote, rows, rowShape, shape, text, units } from './rules.mjs';
 
 const bad = [], no = (at, why) => { bad.push(`${at}: ${why}`); }, folder = dataFolder();
 const read = file => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch (error) { no(file, `읽을 수 없음(${error.message.slice(0, 80)})`); return null; } };
@@ -53,38 +54,6 @@ function request(who) {
 }
 
 const requests = () => readdirSync(join(folder, 'in')).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5));
-// no-frame-loss에는 기존 관찰 기록과 함께 measure의 빌드.json, 빌드 담당이 확인한 판본.json을 첨부한다.
-// 두 파일 옆에서 같은 측정의 자리·건물·주행·Chrome 기록만 읽는다.
-async function ruins(at, row, result, evidence) {
-  try {
-    const attached = name => {
-      const paths = row.evidence.filter(path => basename(path).normalize() === name);
-      if (paths.length !== 1) throw Error(name + (paths.length ? ' 중복' : ' 누락'));
-      const file = evidence(paths[0]);
-      if (!file.inside || basename(file.real).normalize() !== name || !file.fresh || !file.json) throw Error(name + ' 증거 확인 불가');
-      return file;
-    };
-    const builds = attached('빌드.json'), versions = attached('판본.json');
-    const directory = dirname(builds.real);
-    if (dirname(versions.real) !== directory) throw Error('빌드와 판본의 증거 폴더가 다름');
-    const load = name => {
-      const file = evidence(join(directory, name + '.json'));
-      if (!file.exists) return;
-      if (!file.inside || dirname(file.real) !== directory || basename(file.real).normalize() !== name + '.json' || !file.fresh || !file.json) throw Error(name + ' 증거 확인 불가');
-      return file.json;
-    };
-    // browser.mjs가 가져올 때 출력 폴더를 준비한다. 이미 있는 자료 폴더에서 읽기만 한다.
-    const saved = process.env.RESULTS;
-    process.env.RESULTS = directory;
-    try {
-      const { reviewRuins } = await import('../battle-ruins/compare.mjs');
-      judgeRuins(no, at, row, result, builds.json, versions.json, () => reviewRuins(load, result));
-    } finally {
-      if (saved === undefined) delete process.env.RESULTS;
-      else process.env.RESULTS = saved;
-    }
-  } catch (error) { no(at, '부순 동네 비교 확인 불가 ' + error.message.slice(0, 180)); }
-}
 
 async function result(file) {
   const r = read(file);
@@ -104,14 +73,7 @@ async function result(file) {
   if (!want.size) no('결과', '입력이 하나도 없음');
   for (const key of Object.keys(forbidden)) want.set(`forbidden/${key}`, { kind: 'rule', on: 'web', pass: { look: forbidden[key] } }); // 금지조건은 낸 입력과 상관없이 매번 모두 답한다
   for (const [key, each] of Object.entries(floorChecks)) want.set(key, each); // 프레임 절대 방어선도 매번 잰다
-  const home = realpathSync(folder) + sep + join('runs', r.commit.slice(0, 9)) + sep, began = Date.parse(r.startedAt);
-  const evidence = f => {
-    const at = isAbsolute(f) ? f : join(folder, f);
-    if (!existsSync(at) || !statSync(at).size) return { exists: false };
-    const real = realpathSync(at);
-    let json; if (real.endsWith('.json')) try { json = JSON.parse(readFileSync(real, 'utf8')); } catch {}
-    return { exists: true, real, inside: real.startsWith(home), fresh: statSync(real).mtimeMs >= began, json };
-  };
+  const evidence = evidenceFor(folder, r);
   const seen = new Set();
   for (const row of rows(r.rows)) {
     const at = `결과 ${row?.check}`, check = want.get(row?.check);
@@ -120,7 +82,7 @@ async function result(file) {
     seen.add(row.check);
     if (!check) no(at, '입력에 없는 확인'); else {
       judgeRow(no, at, row, check, evidence);
-      if (row.check === 'forbidden/no-frame-loss' && row.verdict !== 'not-run') await ruins(at, row, r, evidence);
+      if (row.check === 'forbidden/no-frame-loss' && row.verdict !== 'not-run') await checkRuins(no, at, row, r, evidence);
     }
   }
   for (const key of want.keys()) if (!seen.has(key)) no('결과', `답이 빠진 확인 ${key}`);
