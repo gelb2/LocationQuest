@@ -20,11 +20,12 @@ const record = name => json(new URL(`${name}.json`, real));
 const bridges = record('bridges'), roads = record('deck-roads'), paving = record('road-paving');
 const tunnels = record('tunnel-records'), tunnelPaving = record('tunnel-paving');
 
-// 8c0328877 approach-banks.log의 가로 단면. 각 세 점은 종전 메쉬의 한 삼각형 안에 있다.
+// 8c0328877 approach-banks.log의 단면과 9e008fab9 bank-cross-sections.log의 증가분.
+// 각 단면의 세 점은 종전 메쉬의 한 삼각형 안에 있다.
 const banks = [
-  { id: '-1_8', points: [[-911.6501, 7800.5707, 20.5872], [-911.7584, 7800.2909, 20.5872], [-911.8667, 7800.0111, 18.0473]], least: .634 },
-  { id: '-6_-15', points: [[-5552.9231, -14004.5793, 33.0859], [-5552.7282, -14004.8074, 36.1718], [-5552.5333, -14005.0355, 36.1718]], least: .771 },
-  { id: '-24_-1', points: [[-22878.4754, -813.5132, 18.227], [-22878.2449, -813.7052, 18.227], [-22878.0143, -813.8972, 16.6026]], least: .405 },
+  { id: '-1_8', points: [[-911.6501, 7800.5707, 20.5872], [-911.7584, 7800.2909, 20.5872], [-911.8667, 7800.0111, 18.0473]], least: .634, firstAdded: 5959 },
+  { id: '-6_-15', points: [[-5552.9231, -14004.5793, 33.0859], [-5552.7282, -14004.8074, 36.1718], [-5552.5333, -14005.0355, 36.1718]], least: .771, firstAdded: 14810 },
+  { id: '-24_-1', points: [[-22878.4754, -813.5132, 18.227], [-22878.2449, -813.7052, 18.227], [-22878.0143, -813.8972, 16.6026]], least: .405, firstAdded: 15526 },
 ];
 
 function open(id) {
@@ -87,7 +88,7 @@ function verifyFaces({ array, index }, [x, z], [west, north, east, south]) {
 }
 
 test('실측한 둑 세 곳의 지면은 좁은 비탈을 따르고 칸 사이에 틈이 없다', t => {
-  for (const { id, points, least } of banks) {
+  for (const { id, points, least, firstAdded } of banks) {
     const tile = open(id), { approach, anchor, terrainAt } = tile;
     const baseline = meshOf(tile, { ...approach, banks: [] }), candidate = meshOf(tile, approach);
     try {
@@ -95,10 +96,10 @@ test('실측한 둑 세 곳의 지면은 좁은 비탈을 따르고 칸 사이�
       for (const [x, z, y] of local) assert.ok(Math.abs(terrainAt(x, z) - y) < .015, `${id} ${x},${z}의 원래 높이`);
       const error = mesh => Math.max(...local.map(([x, z]) => Math.abs(height(mesh, x, z) - terrainAt(x, z))));
       const before = error(baseline), after = error(candidate), added = (candidate.index.length - baseline.index.length) / 3;
-      t.diagnostic(`${id} 최대 높이 오차 ${before.toFixed(3)}→${after.toFixed(3)}m, 삼각형 +${added}, 메쉬 조립 ${baseline.ms.toFixed(1)}→${candidate.ms.toFixed(1)}ms`);
+      t.diagnostic(`${id} 최대 높이 오차 ${before.toFixed(6)}→${after.toFixed(6)}m, 삼각형 ${baseline.index.length / 3}→${candidate.index.length / 3} (+${added}, 첫 후보보다 ${firstAdded - added}개 감소), 메쉬 조립 ${baseline.ms.toFixed(1)}→${candidate.ms.toFixed(1)}ms`);
       assert.ok(before >= least, `${id} 기준판 최대 높이 오차 ${before}m`);
-      assert.ok(after < Math.min(.65, before * .6), `${id} 후보판 최대 높이 오차 ${after}m`);
-      assert.ok(added > 0 && added < 25000, `${id} 늘어난 삼각형 ${added}개`);
+      assert.ok(after <= .23 && after < before * .6, `${id} 후보판 최대 높이 오차 ${after}m`);
+      assert.ok(added > 0 && added < firstAdded, `${id} 기준판보다 ${added}개 증가, 첫 후보는 ${firstAdded}개 증가`);
       verifyFaces(candidate, local[1], tile.bounds);
     } finally {
       baseline.geometry.dispose();
