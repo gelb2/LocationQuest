@@ -16,6 +16,7 @@ import { wireStreets } from './streets.js';
 import { wireTally } from './tally.js';
 import { litTwin } from './merge.js';
 import { camera, layer } from './scene.js';
+import { ownStages } from '../world-real/stage-paint.js';
 import { getEnemyAimPos } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
@@ -63,6 +64,8 @@ export function wireField(renderer, world, start, cars, lifetime) {
     const ways = used.get(material);
     if (!ways.has(way)) {
       const own = litTwin(material);
+      // 그리는 방식이 다르면 멀리서 그릴 재질도 따로 둔다.
+      ownStages(own, material);
       used.set(own, ways); ways.set(way, own);
       world.shareTwin(material, own);
     }
