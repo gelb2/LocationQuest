@@ -121,8 +121,8 @@ test('옛 이름의 한 층이 404면 남은 전송과 압축본을 정리한 �
     return new Response(fresh.get('tiles/index.json'));
   });
 
-  const request = tileRequest(base, index, { signal: map.signal, shelf, unpack: ({ packed }) => packed });
-  const { entry, bytes } = await request({ id, controller, packedLayers });
+  const { requestLayers } = tileRequest(base, index, { signal: map.signal, shelf, unpack: ({ packed }) => packed });
+  const { entry, bytes } = await requestLayers({ id, controller, packedLayers });
   assert.equal(readIndex.mock.callCount(), 1);
   assert.equal(newAttempts.size, 1);
   assert.equal([...newAttempts][0].aborted, false);
@@ -145,8 +145,8 @@ for (const owner of ['지도', '조각']) {
         return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
       },
     };
-    const request = tileRequest(base, index, { signal: map.signal, shelf });
-    const pending = request({ id, controller, packedLayers });
+    const { requestLayers } = tileRequest(base, index, { signal: map.signal, shelf });
+    const pending = requestLayers({ id, controller, packedLayers });
     assert.equal(attempts.size, 1);
     (owner === '지도' ? map : controller).abort();
     await assert.rejects(pending, { name: 'AbortError' });
@@ -155,3 +155,24 @@ for (const owner of ['지도', '조각']) {
     for (const signal of [map.signal, controller.signal]) assert.deepEqual(getEventListeners(signal, 'abort'), []);
   });
 }
+
+test('고운 평면도는 조각을 열 때의 파일 이름과 조각의 취소 신호를 사용한다', async t => {
+  const old = server(release('옛')), fresh = server(release('새'));
+  const id = '0_0', index = await loadTileIndex(base, { fetcher: fresh.fetcher });
+  const { tiles } = await loadTileIndex(base, { fetcher: old.fetcher });
+  const refresh = t.mock.method(globalThis, 'fetch', fresh.fetcher);
+  const { controller } = loading(id), packedLayers = new Map(), signals = new Set();
+  const shelf = {
+    fetch(url, options) {
+      signals.add(options.signal);
+      return old.fetcher(url, options);
+    },
+  };
+  const { requestFineLayers } = tileRequest(base, index, { shelf, unpack: ({ packed }) => packed });
+  const { entry, bytes } = await requestFineLayers({ id, controller, packedLayers, names: tiles[id] });
+  assert.equal(entry, tiles[id]);
+  assert.match(text(bytes.street), /옛/);
+  assert.equal(packedLayers.size, tileLayers.length);
+  assert.deepEqual([...signals], [controller.signal]);
+  assert.equal(refresh.mock.callCount(), 0);
+});

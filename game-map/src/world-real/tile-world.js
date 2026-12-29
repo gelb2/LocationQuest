@@ -198,7 +198,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   lifetime.defer(shelf.watch(received));
   const settingLoad = seoulCity ? loadBuildingSettings({ base, signal, fetcher: shelf.fetch, requiredTiles, unpack: inflateInWorker, unpackModels: modelsInWorker, published: publishedSettings }) : Promise.resolve(emptySettings());
   const firstLoads = new Map();
-  const requestLayers = tileRequest(base, index, { signal, shelf, unpack: unpackInWorker });
+  const { requestLayers, requestFineLayers } = tileRequest(base, index, { signal, shelf, unpack: unpackInWorker });
   // launchTiles 는 첫 로딩에서 준비한 출발지와 처음 달릴 길이다. 첫 화면의 비행이 새 조각을 받아도 밀어내지 않는다.
   // launchLoads 는 칸이 모자라 짓지 못한 앞길 조각의 파일이다. 전투가 그 길로 가면 다시 받지 않고 이어 짓는다.
   const entryTiles = new Set(), launchTiles = new Set(), launchLoads = new Set(), fromFlight = new Set(), standby = standbyTiles(frame, index, needed);
@@ -289,7 +289,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const fines = finePlans({ anisotropy, size: half * 2, texels: planTexels, letGo, signal, stopped: () => closed,
     near: (x, z, reach) => frame.around(x, z, reach).map(({ id }) => tiles.get(id)), inView: tile => inView(tile),
     // Re-inflate the original layers and check their digests again for the fine plan.
-    draw: (tile, textures, wanted) => named(tile.id, entry => loadNamed(tile.id, entry, { signal: tile.controller.signal, packedLayers: tile.packedLayers }), tile.names)
+    draw: (tile, textures, wanted) => requestFineLayers(tile)
       .then(({ bytes }) => wanted() && drawTilePlan(textures, tile.data, bytes, placesIn(tile), undefined, nearSummit(tile), undefined, false, () => wanted() && tile.state !== 'gone')),
     send(tile, textures, use) { sendPlan(tile, textures); enqueue(tile, { bytes: 1, run: use }); } });
   lifetime.defer(() => {
