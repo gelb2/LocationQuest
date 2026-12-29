@@ -37,7 +37,7 @@ const talk: Form<TalkFallback, TalkItem> = { fallbacks: new Map(talkDefaults.map
   full: fullTalk, apply: applyTalk, stored: storedTalk, published: publishedTalk, row: talkRow, csv: talkCsv, fromCsv: talksFromCsv }
 type AnyForm = Form<{ id: string }, CopyItem | TalkItem>
 const forms = { ticker, talk } as unknown as Record<CopyKind, AnyForm>
-const kindOf = (id: string): CopyKind => talk.fallbacks.has(id) || newTalkId.test(id) ? 'talk' : 'ticker'
+export const copyKindOf = (id: string): CopyKind => talk.fallbacks.has(id) || newTalkId.test(id) ? 'talk' : 'ticker'
 
 export function asKind(value: unknown): CopyKind {
   if (value === undefined || value === null || value === '') return 'ticker'
@@ -93,7 +93,7 @@ type Approved = Awaited<ReturnType<typeof approvedVersions>>
 /** 게임에 내보낼 줄. 번호 순이라 같은 내용이면 같은 결과다. */
 function approvedEntries(approved: Approved) {
   const rows = [...approved].sort((a, b) => a.id < b.id ? -1 : 1)
-  const of = (kind: CopyKind) => rows.filter(row => kindOf(row.id) === kind)
+  const of = (kind: CopyKind) => rows.filter(row => copyKindOf(row.id) === kind)
     .map(row => forms[kind].published(row.id, row.content, forms[kind].fallbacks.get(row.id))).filter(entry => entry !== null)
   return { items: of('ticker'), talks: of('talk') }
 }
@@ -114,7 +114,7 @@ function store() {
 function listed(latest: Map<string, Latest>, kind: CopyKind, approved: Approved = []) {
   const live = new Map(approved.map(row => [row.id, row]))
   const { fallbacks, full } = forms[kind]
-  const added = [...latest.values()].filter(row => kindOf(row.id) === kind && !fallbacks.has(row.id)).sort((a, b) => +a.createdAt - +b.createdAt || (a.id < b.id ? -1 : 1))
+  const added = [...latest.values()].filter(row => copyKindOf(row.id) === kind && !fallbacks.has(row.id)).sort((a, b) => +a.createdAt - +b.createdAt || (a.id < b.id ? -1 : 1))
   return [...fallbacks.keys(), ...added.map(row => row.id)].map(id => {
     const fallback = fallbacks.get(id), row = latest.get(id), sent = live.get(id)
     return {
@@ -147,7 +147,7 @@ async function saveRows(actor: string, origin: 'operator' | 'upload' | 'approve'
 }
 
 const freshId = (kind: CopyKind) => forms[kind].prefix + randomBytes(6).toString('hex')
-const knownId = (id: string) => itemId.test(id) && (forms[kindOf(id)].fallbacks.has(id) || forms[kindOf(id)].newId.test(id))
+const knownId = (id: string) => itemId.test(id) && (forms[copyKindOf(id)].fallbacks.has(id) || forms[copyKindOf(id)].newId.test(id))
 
 function asId(value: unknown) {
   if (typeof value !== 'string' || !knownId(value)) throw new HttpError(400, 'INVALID_ID')
@@ -166,7 +166,7 @@ function asStatus(value: unknown): Status {
 export async function saveCopy(actor: string, input: Record<string, unknown>): Promise<{ id: string; version: number } | { errors: string[] }> {
   const id = input.id === undefined || input.id === null || input.id === '' ? freshId(asKind(input.kind)) : asId(input.id)
   const base = asInteger(input.baseVersion, 0, 'INVALID_VERSION')
-  const form = forms[kindOf(id)], fallback = form.fallbacks.get(id)
+  const form = forms[copyKindOf(id)], fallback = form.fallbacks.get(id)
   if (input.reset === true) {
     if (!fallback) throw new HttpError(400, 'INVALID_ID')
     const [saved] = await saveRows(actor, 'operator', [{ id, base, status: 'approved', content: form.stored(form.full(fallback), fallback) }])
@@ -207,7 +207,7 @@ export async function bulkCopy(actor: string, input: Record<string, unknown>) {
   const first: Save[] = [], second: Save[] = []
   for (const chosen of input.items as { id?: unknown; baseVersion?: unknown }[]) {
     const id = asId(chosen?.id), base = asInteger(chosen?.baseVersion, 0, 'INVALID_VERSION'), stored = latest.get(id)
-    const form = forms[kindOf(id)], fallback = form.fallbacks.get(id)
+    const form = forms[copyKindOf(id)], fallback = form.fallbacks.get(id)
     if ((stored?.version ?? 0) !== base) throw new HttpError(409, 'COPY_CHANGED')
     if (!stored && !fallback) throw new HttpError(404, 'NOT_FOUND')
     const item = form.full(fallback, stored?.content)
@@ -256,7 +256,7 @@ export async function importCopy(actor: string, bytes: Buffer, format: string, k
     const given = typeof row.id === 'string' ? row.id.trim() : row.id === undefined || row.id === null ? '' : null
     const id = given === '' ? freshId(kind) : given
     const fail = (messages: string[]) => errors.push({ row: index + 1, id: String(given ?? '').slice(0, 64), messages })
-    if (id === null || !knownId(id) || kindOf(id) !== kind) { fail([`번호는 ${form.prefix} 로 시작하는 영문 소문자·숫자·-_. 로 적는다`]); continue }
+    if (id === null || !knownId(id) || copyKindOf(id) !== kind) { fail([`번호는 ${form.prefix} 로 시작하는 영문 소문자·숫자·-_. 로 적는다`]); continue }
     if (seen.has(id)) { fail(['파일 안에 같은 번호가 두 번 있다']); continue }
     seen.add(id)
     const fallback = form.fallbacks.get(id), stored = latest.get(id)
@@ -281,7 +281,7 @@ export async function copyHistory(id: string): Promise<CopyVersion[]> {
   const { rows } = await db().query<{ version: number; status: Status; origin: CopyVersion['origin']; content: Content; createdAt: Date; actorName: string | null }>(
     `SELECT version, status, origin, content, created_at AS "createdAt", account_name(actor) AS "actorName"
      FROM argos_copy_versions WHERE item_id = $1 ORDER BY version DESC LIMIT 100`, [id])
-  const form = forms[kindOf(id)]
+  const form = forms[copyKindOf(id)]
   return rows.map(({ content, createdAt, ...row }) => ({ ...row, createdAt: createdAt.toISOString(), item: form.full(form.fallbacks.get(id), content) }))
 }
 

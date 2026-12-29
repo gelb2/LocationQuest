@@ -15,6 +15,7 @@ export default async function AdminCandidate({ params }: { params: Promise<{ id:
     throw error
   })
   if (!candidate) notFound()
+  const canReview = roles.includes('place_admin')
   const second = candidate.confirmations.filter(other => other.meters <= 15)
   const sameName = candidate.nearby.filter(near => near.name.replace(/\s/gu, '').toLowerCase() === candidate.name.replace(/\s/gu, '').toLowerCase() && near.meters <= 100)
   return <section className="sheet operator-sheet">
@@ -30,7 +31,7 @@ export default async function AdminCandidate({ params }: { params: Promise<{ id:
           <li>{`파일의 ${candidate.rowNo + 1}번째 행 · SHA-256 `}<code className="recovery-code">{candidate.sha256.slice(0, 12)}</code></li>
           {candidate.state !== 'pending' && <li>{candidate.state === 'published'
             ? `공개함 · ${candidate.label} · ${candidate.basis ? basisLabel[candidate.basis] : ''} · ${candidate.reason}`
-            : `제외함 · ${candidate.reason}`}{candidate.placeId && <> · <a href={'/admin/places/' + candidate.placeId}>공개 장소</a></>}</li>}
+            : `제외함 · ${candidate.reason}`}{canReview && candidate.placeId && <> · <a href={'/admin/places/' + candidate.placeId}>공개 장소</a></>}</li>}
         </ul>
         <h2>두 번째 자료</h2>
         {candidate.confirmations.length ? <ul className="operator-list">{candidate.confirmations.map(other =>
@@ -44,7 +45,7 @@ export default async function AdminCandidate({ params }: { params: Promise<{ id:
         {candidate.row ? <ul className="operator-list">{Object.entries(candidate.row).map(([key, value]) =>
           <li key={key}><strong>{key}</strong> {String(value)}</li>)}</ul> : <p>원래 행을 읽지 못했습니다.</p>}
       </section>
-      {candidate.state === 'pending' && roles.includes('place_admin') && <section className="quest-preview">
+      {candidate.state === 'pending' && canReview && <section className="quest-preview">
         <CandidateDecisionForm id={candidate.id} version={candidate.version} labels={candidate.labels} canConfirm={second.length > 0} canPublish={!sameName.length} />
       </section>}
     </div>

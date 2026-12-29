@@ -22,7 +22,7 @@ const slot: Record<string, string> = { queued: '검사 중', bad_file: '읽을 �
  * Photos that clearly show the same answer are picked and decided together. The bar under the list keeps one height whether photos are
  * picked or not, and a decision is saved only on a second press, so a tap meant for the next photo's box never saves one.
  */
-export function PhotoBoard({ photos }: { photos: BoardPhoto[] }) {
+export function PhotoBoard({ photos, ai = false }: { photos: BoardPhoto[]; ai?: boolean }) {
   const router = useRouter()
   const [picked, setPicked] = useState<string[]>([])
   const [busy, setBusy] = useState(false)
@@ -58,7 +58,7 @@ export function PhotoBoard({ photos }: { photos: BoardPhoto[] }) {
         <img src={'/api/evidence/' + photo.fileId + '/preview?size=small'} alt={photo.place + ' 접수 사진'} loading="lazy" />
       </label> : <span className="pending-photo">{slot[photo.inspection ?? ''] ?? '사진 없음'}</span>}
       <p><strong>{photo.action}</strong><br />{photo.note}</p>
-      <Link href={'/admin/submissions/' + photo.id}>자세히 보기</Link>
+      <Link href={'/admin/submissions/' + photo.id + (ai ? '?from=ai' : '')}>자세히 보기</Link>
     </li>)}</ul>
     {ready.length > 0 && <div className="board-actions">
       {asking && chosen.length > 0 ? <>
