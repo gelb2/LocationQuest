@@ -1,6 +1,6 @@
 // 정본: [루프 결산 리포트](../../../design/BATTLE-CANON.md#루프-결산-리포트)
 // 회차 결산의 집계. field.stats 의 누적값은 고치지 않고 회차를 연 때의 값을 빼서 읽는다. 저장소를 열지 않는다.
-export const strikeNames = ['escortDeploy', 'iffSpoof', 'cruiseSalvo', 'rodsFromGod'];
+export const strikeNames = ['escortDeploy', 'iffSpoof', 'cruiseSalvo', 'rodsFromGod', 'precisionStrike'];
 export const killNames = ['mbt', 'ifv', 'heli', 'jet', 'infantry'];
 /** 집계의 병종 이름은 field.stats.kills 의 갈래를 읽는다. 보병은 게임에 없어 0으로 남는다. */
 const counted = { mbt: 'heavy', ifv: 'light', heli: 'air', jet: 'jet', infantry: 'infantry' };

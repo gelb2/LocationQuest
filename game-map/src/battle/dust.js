@@ -177,7 +177,7 @@ export function makeDust(pixels = billowPixels(sizes.cloud)) {
   const grit = new T.Mesh(chip, material);
   grit.name = 'Battle grit'; grit.receiveShadow = true; grit.onBeforeRender = seePicture;
   for (const each of [mesh, grit]) { each.visible = false; each.layers.set(unitLayer); }
-  const puffs = effectRows(mesh, caps.dust, puffReach, stages.blast.end, { faint: { from: veil[1], gone: puffGone } }), chips = effectRows(grit, caps.grit, chipReach, stages.blast.end);
+  const puffs = effectRows(mesh, caps.dust, puffReach, stages.blast.end, { effect: 'dust', faint: { from: veil[1], gone: puffGone } }), chips = effectRows(grit, caps.grit, chipReach, stages.blast.end, { trim: true });
 
   const cracked = new T.MeshBasicMaterial({ name: 'Battle cracks', map: crackPicture(), transparent: true, depthWrite: false, forceSinglePass: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const plane = new T.PlaneGeometry(1, 1), cracks = new T.InstancedMesh(plane, cracked, caps.cracks);

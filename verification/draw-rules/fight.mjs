@@ -169,6 +169,11 @@ export async function lap(world, view, kit) {
   for (const [away, frames] of [[40, 20], [40, 40], [185, 60]]) await shot(`순항 미사일 ${away}m`, away, .5, 0, undefined, frames);
   press('rodsFromGod');
   for (const [away, frames] of [[40, 15], [40, 25], [185, 60]]) await shot(`신의 지팡이 ${away}m`, away, .5, 0, undefined, frames);
+  // 여섯 구간의 성능 표를 닫은 뒤, 다섯 번째 단추로 부른 기체도 장면 검사에 넣는다.
+  if (!press('precisionStrike').used) throw new Error('장면 검사에서 정밀공습을 시작하지 못했다.');
+  await shot('정밀공습 진입', 185, .95, 0, undefined, rate * 3);
+  await shot('정밀공습 통과', 90, .95, 0, undefined, rate / 2);
+  await shot('정밀공습 이탈', 185, .95, 0, undefined, rate);
   say('다 찍은 뒤: ' + counts());
   view.survey(world);
 }

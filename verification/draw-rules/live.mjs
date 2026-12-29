@@ -3,6 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { noteBoxes } from './box-notes.mjs';
+import { noteCars } from './car-notes.mjs';
+import { notePieces } from './piece-notes.mjs';
 
 const cover = globalThis.__cover = { asked: 0, hid: 0, force: undefined }, births = new WeakMap(), sources = new WeakMap();
 Error.stackTraceLimit = 30;
@@ -21,8 +23,8 @@ registerHooks({ load(url, context, next) {
   if (/\/shared\/building-cover\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('export function coveredByBuildings(', 'function reallyCovered(')
     .replace('buildingCoverTurn = () => turn;', 'buildingCoverTurn = () => turn + ({ true: .5, false: .25 }[globalThis.__cover.force] ?? 0);')
     + '\nexport function coveredByBuildings(...given) { const it = globalThis.__cover, answer = reallyCovered(...given); it.asked++; if (answer) it.hid++; return it.force ?? answer; }\n');
-  // 전투 묶음은 맡은 물체를 장면 나무에 넣지 않는다. 묶음이 나눠 쓰는 꼭짓점으로 원래 물체를 찾는다.
-  if (/\/battle\/batch\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('if (mesh.isMesh) parts.push(', 'if (mesh.isMesh) globalThis.__gathered(mesh), parts.push('));
+  // 전투 묶음은 맡은 물체를 장면 나무에 넣지 않는다. 묶음이 나눠 쓰는 꼭짓점으로 원래 물체를 찾는다. 임포스터의 줄이 어느 묶음의 것인지는 piece-notes.mjs 가 적는다.
+  if (/\/battle\/(batch|piece-stand)\.js$/.test(url)) return change(notePieces(url, path => readFileSync(path, 'utf8')).replace('if (mesh.isMesh) parts.push(', 'if (mesh.isMesh) globalThis.__gathered(mesh), parts.push('));
   // 끊긴 다리의 조각은 멀쩡한 다리와 같은 이름을 쓴다. 조각이 붙은 칸을 적어 두고 그 칸이 끊겼는지로 가린다.
   if (/\/battle\/cut\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('slot.owner = owner;', '$& globalThis.__owned(mesh, owner);'));
   // 절단 조각의 꼭짓점은 GPU에만 있다(cut-buffers.js). 셰이더를 돌려 볼 수 있게, 버퍼의 제자리에 올린 값을 따로 적어 둔다.
@@ -36,8 +38,8 @@ registerHooks({ load(url, context, next) {
   if (/\/detail-range\/crowds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('function join(mesh) {', '$& globalThis.__placed(mesh, mesh, mesh.count, i => [...mesh.instanceMatrix.array.subarray(i * 16 + 12, i * 16 + 15)]);'));
   // 새의 묶음은 화면에 드는 새만 적어, 새 앞에 서기 전에는 비어 있다. 첫 새가 나는 자리를 적어 두고 그 앞에 가서 본다.
   if (/\/world-real\/birds\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('each.matrix.copy(model.matrix);', '$& if (!index) globalThis.__flown(model.position);'));
-  // 달리는 차의 묶음도 화면에 드는 차만 적는다. 차가 다니는 길의 가운데를 적어 두고 그 앞에 가서 지나는 차를 본다.
-  if (/\/world-real\/traffic\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('if (!cars.length) return {', "globalThis.__placed(group, 'Moving cars', cars.length, i => cars[i].route.points[cars[i].route.points.length >> 1].toArray()); $&"));
+  // 달리는 차의 묶음도 화면에 드는 차만 적는다. 차가 다니는 길의 가운데를 적어 두고 그 앞에 가서 지나는 차를 본다. 줄마다 어느 차인지는 car-notes.mjs 가 적는다.
+  if (/\/world-real\/traffic\.js$/.test(url)) return change(noteCars(url, path => readFileSync(path, 'utf8')).replace('if (!cars.length) return {', "globalThis.__placed(group, 'Moving cars', cars.length, i => cars[i].route.points[cars[i].route.points.length >> 1].toArray()); $&"));
   if (/\/enemies\/wrecks\.js$/.test(url)) return change(readFileSync(new URL(url), 'utf8').replace('item.mesh = mesh;', '$& globalThis.__thrown(mesh);'));
   const boxed = noteBoxes(url, path => readFileSync(path, 'utf8'));
   if (boxed) return change(boxed);
@@ -56,7 +58,7 @@ globalThis.__thrown = mesh => thrown.add(mesh);
 const boxLines = new WeakMap();
 globalThis.__boxed = (mesh, lines) => boxLines.set(mesh, lines);
 
-const [{ openMap, served }, { judge, judgeCover, kindOf, nameOf, sorted, unseen }, { makeShooter, uncullable }, { boundless }] = await Promise.all([import('../leaks/open-map.mjs'), import('./judge.mjs'), import('./shots.mjs'), import('./strays.mjs')]), [{ kindOfName, kinds }, { steady }] = await Promise.all([import('./scene.mjs'), import('./steady.mjs')]);
+const [{ openMap, served }, { coverCounts, judge, judgeCover, kindOf, nameOf, sorted, unseen }, { makeShooter, uncullable }, { boundless }] = await Promise.all([import('../leaks/open-map.mjs'), import('./judge.mjs'), import('./shots.mjs'), import('./strays.mjs')]), [{ kindOfName, kinds }, { steady }] = await Promise.all([import('./scene.mjs'), import('./steady.mjs')]);
 const [{ Matrix4, Vector3 }, { walk, stream }, { lap, sights }] = await Promise.all([import('three'), import('./explore.mjs'), import('./fight.mjs')]);
 /** 읽은 지도 자료의 이름. */
 export { served };
@@ -110,7 +112,7 @@ function shed({ scene }) {
 }
 let swept = 0;
 
-/** 한 기기의 한 벌을 열어 `{ name, found, table, seen }` 을 준다. `seen` 은 같은 화면의 앞 벌에서 찍은 종류다. `more` 는 시험이 작은 장면을 열 때 벌의 값을 바꾸는 것이다. */
+/** 한 기기의 한 벌을 열어 렌더 타깃 크기와 판정 결과를 준다. `seen` 은 같은 화면의 앞 벌에서 찍은 종류다. `more` 는 시험이 작은 장면을 열 때 벌의 값을 바꾸는 것이다. */
 export async function drawn({ device, part, seen = [], say = () => {}, more = {} }) {
   let composing;
   const { label, rate, screen, picture: [across, height] } = devices[device], own = { ...parts[part], ...more }, { battle = false, look, keep, last, lag } = own, shooter = makeShooter({ patching: () => Boolean(composing?.patching) }), order = steady(), { wind, settle } = order;
@@ -119,6 +121,9 @@ export async function drawn({ device, part, seen = [], say = () => {}, more = {}
   const open = Object.assign(await openMap({ keep, region: 'mapo', both: true, stand, gl: shooter.gl, screen, picture: [across, height], order, blank: true, lag }), { owners, thrown });
   const { world, renderer, module } = open, [{ drawRules }, { touch }, { regionLight }] = await Promise.all(['shared/draw-rules.js', 'world-real/picture-size.js', 'lighting.js'].map(module));
   if (touch !== screen.touch) throw new Error(`${label}으로 열었는데 게임은 ${touch ? '손가락 화면' : '데스크톱'}으로 봅니다.`);
+  // 화면 밖 덩이를 고르는 쪽과 셰이더가 같은 그림 높이를 읽게 한다.
+  world.film.resize(battle);
+  const pictureSize = [world.film.picture.width, world.film.picture.height];
   if (battle) ({ composing } = await module('battle/shadow.js'));
   const { update } = world, beat = { ms: 1000 / rate };
   world.update = (...given) => { wind(beat.ms); return update(...given); };
@@ -129,7 +134,7 @@ export async function drawn({ device, part, seen = [], say = () => {}, more = {}
     ...own, rate, beat, renderer, module, aspect: across / height, open, say, touch, spots, states, lengths, settle, shed: () => shed(world), flown: () => flown,
     frameOf: steps => shooter.frame(renderer, steps), shadowsOf: ({ scene, sun }, camera) => shooter.shadows(renderer, sun, scene, camera),
   });
-  return { name: `${label} ${own.screen}`, ...view.close(last) };
+  return { name: `${label} ${own.screen}`, pictureSize, ...view.close(last) };
 }
 
 /** 표가 없는 화면은 가린 데서만 보이는 재질로 보낸 것을 장마다 한 줄에 적는다. 오클루전에서 견주지 않는 만큼 얼마나 보내는지 늘 보이게 한다. */
@@ -140,7 +145,7 @@ function throughOf(shots) {
 
 /** 한 화면의 장을 모으고 판정한다. `alone` 은 구역만 연 지도의 조건표다. 그 지도의 장은 그 표로 견준다. */
 function makeView({ shooter, renderer, height, seen }, rules, alone) {
-  const shots = [], found = [];
+  const shots = [], found = [], coverScenes = [];
   let drawing, table;
   /** 지금 장면을 한 장 찍는다. `spot` 은 보는 곳, `above` 는 위에서 볼 때 화면 가운데의 땅, `region` 은 구역만 연 지도인지다. */
   function take({ scene, sun }, camera, name, { spot, away, above, region }) {
@@ -194,6 +199,7 @@ function makeView({ shooter, renderer, height, seen }, rules, alone) {
       const { asked, hid } = cover, take2 = async force => { cover.force = force; await run(); return take(...given); };
       const free = await take2(false), shut = await take2(true);
       cover.force = undefined;
+      coverScenes.push(coverCounts({ free, shut }, shut.rules));
       found.push(...judgeCover({ free, shut, asked, hid }, { rules, born }));
     },
     /** 장면에 서 있는 모든 것의 종류와 경계를 본다. */
@@ -213,7 +219,7 @@ function makeView({ shooter, renderer, height, seen }, rules, alone) {
       // 만든 자리와 까닭이 같은 것은 이름이 달라도 한 줄로 모으고 수를 센다.
       const lines = new Map();
       for (const row of found) { const key = [row.kind, row.slot, row.why, row.at?.split(' ').at(-1)].join('|'), same = lines.get(key); if (same) same.more++; else lines.set(key, { ...row, more: 0 }); }
-      return { found: [...lines.values()], table: table ?? throughOf(shots), seen: Object.keys(rules).filter(kind => rules[kind].label && !left.includes(kind)) };
+      return { found: [...lines.values()], table: table ?? throughOf(shots), cover: coverScenes, seen: Object.keys(rules).filter(kind => rules[kind].label && !left.includes(kind)) };
     },
   };
 }

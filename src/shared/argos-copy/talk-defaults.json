@@ -5357,6 +5357,21 @@
   ]
  },
  {
+  "id": "talk.aim_precisionStrike",
+  "slot": "aim_precisionStrike",
+  "blocks": [
+   {
+    "kind": "line",
+    "text": {
+     "ko": "소사축선 지정대기 - 선택 직선 경로 기총·로켓 소거",
+     "en": "Awaiting strafing axis - guns and rockets will erase the selected line",
+     "ja": "掃射軸線 指定待機 - 選択した直線経路を機銃・ロケットで消去",
+     "de": "Warte auf Angriffsachse - Bordkanone und Raketen löschen die gewählte Linie aus"
+    }
+   }
+  ]
+ },
+ {
   "id": "talk.note_iffSpoof",
   "slot": "note_iffSpoof",
   "blocks": [
@@ -5427,6 +5442,21 @@
      "en": "Breach — US Space Force strategic weapons group, orbital drop platform release sequence authorized",
      "ja": "Breach — 米宇宙軍戦略兵器群 軌道投下プラットフォーム 投下シーケンス承認",
      "de": "Breach — US Space Force, strategische Waffengruppe: Abwurfsequenz der Orbitalplattform freigegeben"
+    }
+   }
+  ]
+ },
+ {
+  "id": "talk.note_precisionStrike",
+  "slot": "note_precisionStrike",
+  "blocks": [
+   {
+    "kind": "line",
+    "text": {
+     "ko": "Breach — 러시아 항공우주군 성층권 무인타격단 위성관제 돌파. 대형 무인근접지원기(AS-03) 저공 소사 시퀀스 강제 승인",
+     "en": "Breach — Russian Aerospace Forces stratospheric unmanned strike group, satellite control broken. Heavy unmanned close support aircraft (AS-03) low-level strafing sequence forced through",
+     "ja": "Breach — ロシア航空宇宙軍 成層圏無人打撃団の衛星管制を突破。大型無人近接支援機(AS-03) 低空掃射シーケンスを強制承認",
+     "de": "Breach — Satellitensteuerung der unbemannten Stratosphären-Schlaggruppe der russischen Luft- und Weltraumkräfte geknackt. Tiefflug-Beschusssequenz des schweren unbemannten Erdkampfflugzeugs (AS-03) zwangsfreigegeben"
     }
    }
   ]
@@ -5535,6 +5565,42 @@
      "en": "There's a pillar coming down out of the sky—vehicles are flipping! Shock wave incoming, everybody down!",
      "ja": "空から柱が落ちてくる—車両がひっくり返る! 衝撃波が来るぞ、全員伏せろ!",
      "de": "Da fällt eine Säule vom Himmel—Fahrzeuge überschlagen sich! Druckwelle kommt, alle runter!"
+    },
+    "label": {
+     "ko": "현장무전",
+     "en": "Field radio",
+     "ja": "現場無線",
+     "de": "Feldfunk"
+    }
+   }
+  ]
+ },
+ {
+  "id": "talk.strike_precisionStrike",
+  "slot": "strike_precisionStrike",
+  "blocks": [
+   {
+    "kind": "radio",
+    "text": {
+     "ko": "성층권 체공 중이던 AS-03 통제 링크가 통째로 뜯겼다! 서울 도심으로 급강하 중—회수 명령도 자폭 코드도 안 먹힌다!",
+     "en": "The whole control link to the AS-03 on station in the stratosphere just got ripped out! It's diving on central Seoul—recall orders, self-destruct codes, nothing works!",
+     "ja": "成層圏で滞空中だったAS-03の管制リンクが丸ごと引きちぎられた! ソウル都心へ急降下中—帰還命令も自爆コードも効かない!",
+     "de": "Die komplette Steuerverbindung zur AS-03 in der Stratosphäre ist weggerissen! Sie stürzt auf die Seouler Innenstadt zu—weder Rückrufbefehl noch Selbstzerstörungscode wirken!"
+    },
+    "label": {
+     "ko": "러시아 무인관제본부",
+     "en": "Russian Unmanned Control Headquarters",
+     "ja": "ロシア無人管制本部",
+     "de": "Russische Drohnenleitzentrale"
+    }
+   },
+   {
+    "kind": "radio",
+    "text": {
+     "ko": "저고도 미확인기 접근—조종석 유리도 없이 시커먼 놈에 빨간 눈알 하나만 박혀 있어! 기관포랑 로켓으로 대로 일직선을 통째로 긁고 지나간다, 전원 엄폐!",
+     "en": "Unidentified aircraft coming in low—no cockpit glass, just a pitch-black thing with one red eye stuck in it! It's raking the whole avenue in a straight line with cannon and rockets, everybody take cover!",
+     "ja": "低高度に未確認機接近—操縦席のガラスもない真っ黒な奴に、赤い目玉が一つだけ付いてる! 機関砲とロケットで大通りを一直線に丸ごと掃射していくぞ、全員遮蔽!",
+     "de": "Unbekanntes Flugzeug im Tiefflug—keine Cockpitscheibe, nur ein pechschwarzes Ding mit einem einzigen roten Auge! Es beharkt die ganze Straße in gerader Linie mit Bordkanone und Raketen, alle in Deckung!"
     },
     "label": {
      "ko": "현장무전",

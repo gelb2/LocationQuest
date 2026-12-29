@@ -1,12 +1,9 @@
 // 정본: [오프닝](../../../../design/BATTLE-CANON.md#오프닝)
 import { language } from '../../shared/copy/index.js';
-import { openingText } from './copy.js';
-import { openingEffects } from './effects.js';
-import { markup } from './markup.js';
-import { openingParts } from './parts.js';
 import { showAt } from './phases.js';
 import { openingSound } from './sound.js';
 import { T_TOTAL } from './timeline.js';
+import { prepareOpeningView } from './view.js';
 import './opening.css';
 
 const fade = { out: 600, in: 900, calm: 34, frames: 3, longest: 1500 };
@@ -28,9 +25,9 @@ export function openingShow({ pictures, files }) {
   const sound = { ...audio, end: stopPlaying };
   let request, tick, ended = true;
   // `ready` 는 투입할 준비가 끝난 뒤, `leaving` 은 오프닝을 다 덮고 다음 화면을 여는 동안, `left` 는 뒤로 가기를 누른 뒤다.
-  let root, screen, fx, dark, began = 0, hidden, done = new Set(), over, finish, ready = false, leaving = false, left = false;
+  let standby = prepareOpeningView(pictures, language(), reduced.matches);
+  let view, root, screen, fx, dark, began = 0, hidden, done = new Set(), over, finish, ready = false, leaving = false, left = false;
   const once = (key, work) => { if (!done.has(key)) { done.add(key); work(); } };
-  const size = () => fx.resize(root.clientWidth, root.clientHeight, parseFloat(getComputedStyle(root).getPropertyValue('--safe-right')) || 0);
 
   function step(now) {
     const t = Math.min(T_TOTAL, Math.max(0, now - began) / 1000);
@@ -100,15 +97,14 @@ export function openingShow({ pictures, files }) {
     const change = on ? 'addEventListener' : 'removeEventListener';
     for (const type of handed) root[change](type, press);
     window[change]('keydown', press, true);
-    window[change]('resize', size);
     document[change]('visibilitychange', watch);
   }
   function drop() {
     if (!root) return;
     listen(false);
     sound.end();
-    root.remove();
-    root = screen = fx = dark = hidden = undefined;
+    view.dispose();
+    view = root = screen = fx = dark = hidden = undefined;
     leaving = left = false;
     done = new Set();
     dispatchEvent(new CustomEvent('lq:opening', { detail: { on: false } }));
@@ -122,14 +118,15 @@ export function openingShow({ pictures, files }) {
       dispatchEvent(new CustomEvent('lq:opening', { detail: { on: true } }));
       ready = false;
       over = new Promise(resolve => { finish = resolve; });
-      root = document.createElement('div');
-      root.id = 'argos-opening';
-      root.lang = language();
-      root.innerHTML = markup;
-      document.body.append(root);
-      screen = openingParts(root, openingText(language()), pictures, reduced.matches);
-      fx = openingEffects(root.querySelector('#fx-canvas'), reduced.matches);
-      size();
+      const tongue = language(), still = reduced.matches;
+      if (standby && (standby.root.lang !== tongue || standby.still !== still)) {
+        standby.dispose();
+        standby = undefined;
+      }
+      view = standby ?? prepareOpeningView(pictures, tongue, still);
+      standby = undefined;
+      ({ root, screen, fx } = view);
+      view.show();
       listen(true);
       sound.begin();
       began = performance.now();

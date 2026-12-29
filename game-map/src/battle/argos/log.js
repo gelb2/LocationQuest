@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../../design/BATTLE-CANON.md#아르고스-기록)
 // 왼쪽 로그와 말풍선. 기록을 차례대로 한 벌씩 찍고, 장소와 대화는 말풍선으로 넘긴다.
 import { argosCopy, argosLine } from '../copy/argos.js';
+import { strikeCopy } from '../copy/strike.js';
 import { aside, later, pen, read, unlockLine } from './phrases.js';
 import { language } from '../../shared/copy/index.js';
 import { aloftRows, layPages, talkTrack } from './talk.js';
@@ -8,7 +9,7 @@ import { aloftRows, layPages, talkTrack } from './talk.js';
 export function argosLog(view, now, random) {
   const logs = [], fieldLines = new Map(), fieldTimes = new Map(), hostileLogs = [];
   const talk = talkTrack(view, () => argosCopy().signal, random);
-  let activeLog, boot, bootAt = Infinity, hostileBatch, talkedAt;
+  let activeLog, boot, bootAt = Infinity, hostileBatch, talkedAt, aimed;
   /** `shelf` 는 기록 화면의 갈래다. 적 유닛과 차체 피격은 전투 무전, 그 밖의 줄은 작전 로그다. */
   function fieldLog(write, combat = false, shelf = 'log') {
     write = later(write);
@@ -66,10 +67,11 @@ export function argosLog(view, now, random) {
       kept = text;
     };
   }
-  /** 떨어뜨릴 자리를 고르는 동안 말풍선 자리에 큰 글씨의 안내를 띄운다. */
-  function aim(on) {
-    if (on === talk.standing) return;
-    const lines = () => [argosCopy().breach.aim].filter(Boolean);
+  /** 떨어뜨릴 자리를 고르는 동안 말풍선 자리에 큰 글씨의 안내를 띄운다. `strike` 는 겨누는 타격이고, 바뀌면 안내도 바꾼다. */
+  function aim(on, strike) {
+    if (on === talk.standing && (!on || strike === aimed)) return;
+    aimed = strike;
+    const lines = () => [strikeCopy(strike).aim].filter(Boolean);
     talk.stand(on ? () => lines().map(text => ({ title: '', rows: 1, line: { who: '', tone: 'log', text, own: [false], large: true } })) : undefined, teller(lines));
   }
   /** 왼쪽 로그에 찍는 줄. 채팅은 말풍선에만 뜬다. */

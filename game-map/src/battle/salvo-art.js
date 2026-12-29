@@ -290,10 +290,43 @@ function fireBox(box, origin, tip, i, age) {
   const front = Math.max(0, time - stern / long);
   return pathBox(box, origin, tip, i, Math.max(0, front - 21 * 1.26 / long), front, 9, 2, 2, 2);
 }
+/**
+ * 불꽃의 네모가 걸친 면에서만 띠의 마디를 대조한다. vertexShader와 같은 시각과 길이로
+ * 두 가장자리의 중점을 구한다. 어느 쪽으로 펴져도 닿는 최대 반폭과 반올림 여유 10cm를 남긴다.
+ * 한 면 밖에 마디가 모두 있으면 그 사이를 잇는 삼각형도 그 면 밖에 있다.
+ */
+export function flameInside(sides, camera, origin, tip, i, age, box) {
+  let first, span, bend, width;
+  const k = i * 4, a = origin.array, b = tip.array;
+  for (let s = 0; s < 24; s += 4) {
+    const nx = sides[s], ny = sides[s + 1], nz = sides[s + 2], d = sides[s + 3];
+    if (nx * box[nx > 0 ? 0 : 3] + ny * box[ny > 0 ? 1 : 4] + nz * box[nz > 0 ? 2 : 5] + d >= 0) continue;
+    if (first === undefined) {
+      const spark = b[k + 3] > .5, reach = lengthOf(origin, tip, i), frame = Math.floor(a[k + 3] / interval + .5);
+      first = (age - a[k + 3]) / (spark ? spread : travel) - (spark ? 0 : stern / reach);
+      span = spark ? .48 : 21 * (1 + .16 * Math.sin(age * 91 + frame * 2.1) + .1 * Math.sin(age * 173 + frame)) / reach;
+      bend = 4 * (spark ? 11 : 9);
+      width = spark ? .52 : 1.12;
+    }
+    const m = camera?.matrixWorld.elements;
+    const across = m ? Math.hypot(nx * m[0] + ny * m[1] + nz * m[2], nx * m[4] + ny * m[5] + nz * m[6]) : 1;
+    const margin = width * across + .1;
+    const start = nx * a[k] + ny * a[k + 1] + nz * a[k + 2] + d;
+    const step = nx * (b[k] - a[k]) + ny * (b[k + 1] - a[k + 1]) + nz * (b[k + 2] - a[k + 2]);
+    let met = false;
+    for (let j = 0; j <= segments; j++) {
+      const u = Math.max(0, Math.min(1, first - j / segments * span));
+      if (start + step * u + ny * bend * u * (1 - u) >= -margin) { met = true; break; }
+      if (u === 0) break;
+    }
+    if (!met) return false;
+  }
+  return true;
+}
 /** 줄 `most` 개 가운데 그리는 그림에 드는 것만 앞에 모아 보낸다. `boxOf` 는 지금 그릴 줄이면 네모를 적고 참을 준다. `shape` 를 주면 네모가 화면에 걸친 줄을 제 모양으로 한 번 더 본다. */
 function pickRows(mesh, origin, tip, most, age, boxOf, shape) {
   let row = 0;
-  const inside = shape && ((sides, camera) => shape(sides, camera, origin, tip, row, age.value));
+  const inside = shape && ((sides, camera) => shape(sides, camera, origin, tip, row, age.value, box));
   const { geometry } = mesh, box = new Float64Array(6), fresh = () => new T.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(T.DynamicDrawUsage), starts = fresh(), ends = fresh();
   geometry.setAttribute('origin', starts); geometry.setAttribute('tip', ends);
   mesh.intersectsFrustum = from => {
@@ -341,7 +374,7 @@ export function salvoArt(model, { flame, plume }, paint, { day, sun, noise }) {
   const meshes = [mesh, ...bodies, smoke];
   seeRim(smoke, () => tall);
   for (const each of meshes) { each.layers.set(unitLayer); each.visible = false; }
-  pickRows(mesh, origin, tip, strips, age, fireBox); pickRows(smoke, origin, tip, streaks, age, smokeBox, smokeInside);
+  pickRows(mesh, origin, tip, strips, age, fireBox, flameInside); pickRows(smoke, origin, tip, streaks, age, smokeBox, smokeInside);
   function place(i, fromX, fromY, fromZ, end) {
     const delay = i * interval;
     origin.setXYZW(i, fromX, fromY, fromZ, delay);

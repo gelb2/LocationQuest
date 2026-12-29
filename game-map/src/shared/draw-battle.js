@@ -21,7 +21,7 @@ export function battleDraw({ touch = false } = {}) {
   const burst = { lod: { px: [48] }, impostor: { px: 16 }, end: { m: 800 } };
   const ground = { lod: { m: [42] }, impostor: { m: reach.open }, end: { m: reach.far } };
   return { reach, kinds: {
-    enemy: unit, escort: unit, container: unit, missile: unit,
+    enemy: unit, escort: unit, as03: unit, container: unit, missile: unit,
     // 떨어져 나간 포탑도 잔해와 한 묶음으로 그린다(battle/unit-draw.js). 움직이지 않는 잔해는 산 적보다 일찍 바꾼다.
     // 임포스터로 머무는 끝은 문턱의 107.5%인 100화소다. 77화소 칸의 그림이 1.3배까지만 늘어난다.
     wreck: { ...unit, lod: { px: [700, 280] }, impostor: { px: 93 } },

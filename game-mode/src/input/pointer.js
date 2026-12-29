@@ -80,12 +80,11 @@ export const lblPitchEl = document.getElementById('lbl-pitch');
 const aimRingMat = new THREE.MeshBasicMaterial({ color: 0xe6f4ff, transparent: true, opacity: 0.82, side: THREE.DoubleSide, depthWrite: false });
 export const aimTargetRing = aimRing('Aim target', .72, 1, 32, aimRingMat, camera, () => canvas.height);
 aimTargetRing.position.set(24, 0.12, 56);
-scene.add(aimTargetRing);
 
 export const gunRingMat = new THREE.MeshBasicMaterial({ color: 0xffae42, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
 export const gunImpactRing = aimRing('Aim impact', .5, .76, 28, gunRingMat, camera, () => canvas.height);
 gunImpactRing.position.set(24, 0.14, 56);
-scene.add(gunImpactRing);
+if (scene.isScene) scene.add(aimTargetRing, gunImpactRing);
 
 export function setAimMode(mode) {
   aimMode = mode;

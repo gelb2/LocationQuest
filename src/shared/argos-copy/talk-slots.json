@@ -709,6 +709,18 @@
    "required": []
   },
   {
+   "key": "aim_precisionStrike",
+   "label": "소사축선 안내",
+   "group": "브리치",
+   "when": "정밀공습 단추를 누르고 지면을 고르는 동안",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "whole": true,
+   "tokens": [],
+   "required": []
+  },
+  {
    "key": "note_iffSpoof",
    "label": "피아식별 반전 알림",
    "group": "브리치",
@@ -769,6 +781,18 @@
    "required": []
   },
   {
+   "key": "note_precisionStrike",
+   "label": "정밀공습 알림",
+   "group": "브리치",
+   "when": "타격을 발동한 순간",
+   "where": "bubble",
+   "shape": "line",
+   "mode": "one",
+   "whole": true,
+   "tokens": [],
+   "required": []
+  },
+  {
    "key": "strike_escortDeploy",
    "label": "호위전차 투입 무전",
    "group": "브리치",
@@ -804,6 +828,17 @@
   {
    "key": "strike_rodsFromGod",
    "label": "신의 지팡이 무전",
+   "group": "브리치",
+   "when": "타격을 발동한 뒤 차례로",
+   "where": "radio",
+   "shape": "radio",
+   "mode": "one",
+   "tokens": [],
+   "required": []
+  },
+  {
+   "key": "strike_precisionStrike",
+   "label": "정밀공습 무전",
    "group": "브리치",
    "when": "타격을 발동한 뒤 차례로",
    "where": "radio",

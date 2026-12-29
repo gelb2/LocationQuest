@@ -16,6 +16,16 @@ import { mappedWaterSteps } from './water.js';
 // 같은 지도의 이웃끼리 공유하는 조각 변. 한쪽을 내리면 다른 쪽은 자기 물가 거리를 다시 쓴다.
 const boundaries = new WeakMap();
 
+/** 지도 좌표에서 수면을 찾는다. 한강은 이웃 조각과 공유하는 동서 방향 수위를 따른다. */
+export function tileWaterHeight(tile, x, z) {
+  if (!tile) return -Infinity;
+  const localX = x - tile.offset[0], localZ = z - tile.offset[1];
+  const water = tile.wet(localX, localZ);
+  if (!water) return -Infinity;
+  if (water.sourceId === hanRiver) return tile.water(localX);
+  return tile.waterAt?.(localX, localZ) ?? water.level ?? tile.riverLevel(localX, localZ);
+}
+
 // build_tiles.py는 조각의 흐름선을 첫 물에 모은다. 물을 나눠 그릴 때도 흐름선이 없는 묶음에 한 번씩 넘긴다.
 function shareCurrents(data) {
   const { water } = data.surface;
@@ -187,6 +197,7 @@ export function* tileWaterSteps(group, tile, { level, mats, mirror, watch, seoul
   if (!waters.length) return;
   // Wide water lies at the city's level, which runs down with the river from tile to tile.
   const water = yield* mappedWaterSteps(data, { reflection: false, mirror, resolution: 640, bedColor: mats.riverbed, materialLayers: mats.detail, riverLevel: level, hanLevel: tile.water, tiled: true, seoul });
+  tile.waterAt = water.heightAt;
   tile.lifetime.push(() => water.dispose());
   const channels = water.meshes.filter(mesh => mesh.material.uniforms.channel.value);
   if (channels.length) {

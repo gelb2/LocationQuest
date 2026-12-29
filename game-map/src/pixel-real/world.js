@@ -151,7 +151,7 @@ export function pixelWorld(data, { shift = [0, 0], margin = 0, river, han, grade
     },
     /** The pictures that touch a rectangle of the drawing, [west, top, east, bottom] in metres of the drawing. */
     solids: ([west, top, east, bottom]) => pictures.filter(({ box }) => box[0] <= east && box[2] >= west && box[1] <= bottom && box[3] >= top),
-    ground, slope: sample(slopes),
+    ground, slope: sample(slopes), waterAt: level,
     settled: (x, z) => settled[Math.round((z - dz + reach) / pitch) * side + Math.round((x - dx + reach) / pitch)],
     cover: (x, z) => cover[near(x - dx, z - dz)] ?? land.grass,
     /** Painted from first to last over the satellite cover. */

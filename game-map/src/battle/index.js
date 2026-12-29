@@ -138,7 +138,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   stockPieces(renderer.getContext());
   const prepared = await assets;
   signal?.throwIfAborted();
-  const smoke = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime, tank: tankRoot.position, smokeless: query.get('nosmoke') === '1' }), { dust, flames, flak, salvo, rods, ford, rodRules, rodStrike } = smoke;
+  const smoke = battleSmoke({ scene, sprites, cloud: prepared?.dust, lifetime, tank: tankRoot.position, smokeless: query.get('nosmoke') === '1' }), { dust, flames, flak, salvo, rods, precision, ford, rodRules, rodStrike } = smoke;
   const { tracks } = wireField(renderer, world, start, prepared?.cars, lifetime);
   field.unitAvailability = units.availability;
   field.prioritizeUnits = units.prioritize;
@@ -250,6 +250,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   lifetime.defer(() => navigation.dispose());
   const { breach, spoof } = installStrikes({ field, records, lifetime, audio, argos, tank: tankRoot.position, enemies, jets: fleet.jet, salvo });
   breach.install('rodsFromGod', { radius: rodRules.radius, run: point => rodStrike(field, point.x, point.z) });
+  breach.install('precisionStrike', { radius: precision.radius, available: precision.available, run: precision.run });
   // 전차의 재질과 도형은 HUD 가 선 뒤에 읽어야 한다.
   const [{ openEscort }, { createEscort }] = await Promise.all([import('./escort.js'), import('../../../game-mode/src/escort/squad.js')]);
   signal?.throwIfAborted();
@@ -265,7 +266,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     lifetime.defer(() => { field.squad = undefined; });
     breach.install('escortDeploy', { run: squad.deployEscort, again: true });
   }
-  units.accompany?.(smoke.missiles);
+  units.accompany?.(smoke.missiles); units.accompany?.(smoke.jets);
   // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
   const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement, enemies });
   lifetime.defer(() => breachHud.dispose());
@@ -284,7 +285,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   });
   lifetime.defer(() => debrief.dispose());
   hooks.standby = () => debrief.waiting ? navigation.home : undefined;
-  const resetCommand = mountCommand(field, panel, () => { salvo.clear(); rods.clear(); return field.restore(); }, on => {
+  const resetCommand = mountCommand(field, panel, () => { smoke.clearStrikes(); return field.restore(); }, on => {
     paused = on;
     rest(on);
   }, navigation, argos.archive, () => bay.open(), debrief.abort);
@@ -373,9 +374,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       field.updateDrivers(dt);
       field.updateRuins(dt);
       field.boards.step(dt, camera);
-      salvo.update(dt);
-      rods.step(dt);
-      dust.update(field.clock);
+      smoke.step(dt);
       if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
       field.watch();
       breach.step();
@@ -503,8 +502,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       clock.reset();
       // 일제사격의 남은 발을 다음 투입에서 쏘지 않는다.
       field.queue.clear();
-      salvo.clear();
-      rods.clear();
+      smoke.clearStrikes();
       presence.leave();
       late.camShake = 0;
       for (const code of Object.keys(keys)) keys[code] = false;

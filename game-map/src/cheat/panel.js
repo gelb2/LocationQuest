@@ -51,7 +51,7 @@ export function mountPanel({ gate, run, stop, turn, measure }) {
     runKey, line, table,
     group('켜고 끄기', ...toggles),
     group('부포 자리', ...arms),
-    group('즉시 투입', called('escortDeploy', '호위전차 네 대'), called('iffSpoof', '피아식별 반전'), called('cruiseSalvo', '순항 미사일 살보'), called('rodsFromGod', '신의 지팡이')),
+    group('즉시 투입', called('escortDeploy', '호위전차 네 대'), called('iffSpoof', '피아식별 반전'), called('cruiseSalvo', '순항 미사일 살보'), called('rodsFromGod', '신의 지팡이'), called('precisionStrike', '정밀공습')),
     group('적 부르기', ...kinds, ...[1, 4, 12].map(count => button(count + '기', () => say(kindNames[kind] + ' ' + gate.spawn(kind, count) + '기를 세웠습니다'))), button('모두 거두기', () => { gate.clear(); say('적을 거두고 웨이브를 멈췄습니다'); })),
     group('웨이브 단계', levelKey, button('시작', () => { gate.waves(level); say(level + '단계 웨이브를 시작했습니다'); })),
     group('회차', roundKey, button('적용하고 다시 열기', () => gate.round(round))),

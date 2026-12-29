@@ -11,6 +11,45 @@ export const terrainMesh = (...args) => drain(terrainSteps(...args));
  * 셰이더는 물 안의 땅을 수면 위에서만 빼는데 화소마다 한 번 정한다. 땅에서 시작한 벽은 멀리서 한 화소에 수면 위아래가 함께 들어,
  * 빼지 않은 화소가 수면 위의 벽 색을 남긴다(조각 변의 흰 점선). 물 커튼(water-mesh.js)이 수면에서 8m 아래까지 가리므로 그 안에서 시작한다. */
 const sunkWall = over => 3 + Math.max(0, Math.min(5, over));
+const bankDivision = 4, bankShoulder = .6, bankHeightError = .1;
+const sides = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+const corners = [[0, 0], [0, 1], [1, 1], [1, 0]];
+const bankNeighbors = [[0, 0], ...sides];
+
+/** 저장된 둑의 양쪽 60cm 비탈을 지나는 칸. 옹벽을 가르는 칸과 그 이웃은 그대로 둔다. */
+function bankCells(banks, [originX, originZ], pitch, across, down, cut) {
+  const cells = new Set();
+  for (const bank of banks) for (let i = 4; i + 1 < bank.length; i += 3) {
+    const ax = bank[i - 3] / 100, az = bank[i - 2] / 100, bx = bank[i] / 100, bz = bank[i + 1] / 100;
+    const length = Math.hypot(bx - ax, bz - az);
+    if (!length) continue;
+    const dx = (bx - ax) / length, dz = (bz - az) / length, half = bank[0] / 100, reach = half + bankShoulder;
+    const radius = (Math.abs(dx) + Math.abs(dz)) * pitch / 2;
+    for (const side of [-1, 1]) {
+      const x = -dz * side, z = dx * side;
+      const west = Math.max(0, Math.floor((Math.min(ax, bx) + Math.min(x * half, x * reach) - originX) / pitch));
+      const east = Math.min(across - 2, Math.floor((Math.max(ax, bx) + Math.max(x * half, x * reach) - originX) / pitch));
+      const north = Math.max(0, Math.floor((Math.min(az, bz) + Math.min(z * half, z * reach) - originZ) / pitch));
+      const south = Math.min(down - 2, Math.floor((Math.max(az, bz) + Math.max(z * half, z * reach) - originZ) / pitch));
+      for (let row = north; row <= south; row++) for (let col = west; col <= east; col++) {
+        const px = originX + (col + .5) * pitch - ax, pz = originZ + (row + .5) * pitch - az;
+        const along = px * dx + pz * dz, aside = px * x + pz * z, key = col + row * across;
+        if (along < -radius || along > length + radius || aside < half - radius || aside > reach + radius) continue;
+        if (!cut.has(key) && !sides.some(([c, r]) => cut.has(key + c + r * across))) cells.add(key);
+      }
+    }
+  }
+  return cells;
+}
+
+function bankBlocks(cells, across, division) {
+  const blocks = new Set();
+  for (const key of cells) {
+    const col = key % across, row = Math.floor(key / across);
+    for (const [dx, dz] of bankNeighbors) blocks.add(Math.floor((col + dx) / division) + ',' + Math.floor((row + dz) / division));
+  }
+  return blocks;
+}
 
 /** `shift` is where the grid lies in the city's metres and `waterY` the level its colour is reckoned from, for a tile.
  * `skirt` hangs a wall that many metres down from the edge of the kept cells, lit as the ground at its top. The far ground past a tile
@@ -35,6 +74,7 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
   };
   const rims = approach?.rims ?? [], cut = rimCells(rims, ground, grid.origin, pitch, across, down), torn = new Set(), rimVertices = new Map();
   for (const key of cut.keys()) torn.add(Math.floor(key % across / division) + ',' + Math.floor(Math.floor(key / across) / division));
+  const banks = bankCells(approach?.banks ?? [], grid.origin, pitch, across, down, cut), bankPatches = bankBlocks(banks, across, division), bankVertices = new Map();
 
   function vertex(col, row) {
     const key = col + row * across;
@@ -50,6 +90,16 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
     uv.push(x / groundTextureSpan, z / groundTextureSpan);
     groundTint(tint, x + sx, y - waterY, z + sz).toArray(colors, index * 3);
     return index;
+  }
+
+  function bankVertex(col, row) {
+    if (Number.isInteger(col) && Number.isInteger(row)) return vertex(col, row);
+    const key = col * bankDivision + row * across * bankDivision ** 2;
+    if (!bankVertices.has(key)) {
+      const x = originX + col * pitch, z = originZ + row * pitch;
+      bankVertices.set(key, place(x, ground(x, z), z));
+    }
+    return bankVertices.get(key);
   }
 
   /** 땅이 끊기는 선이 지나는 1.5m 칸. 선의 양쪽을 따로 만들어 위의 바닥은 선까지 제 높이로, 아래의 땅은 선까지 제 땅으로 간다. 그 사이의 면은 옹벽이 막는다. */
@@ -99,10 +149,44 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
       const intersects = ([left, top, right, bottom]) =>
         x < right && x + grid.pitch > left && z < bottom && z + grid.pitch > top;
       const step = patches.some(intersects) ? 1 : streetPatches.some(intersects) ? 2 : division;
-      steps[col + row * (grid.cols - 1)] = torn.has(col + ',' + row) ? 1 : step < division && reshaped(col, row, step) ? step : division;
+      const key = col + ',' + row;
+      steps[col + row * (grid.cols - 1)] = torn.has(key) || bankPatches.has(key) ? 1 : step < division && reshaped(col, row, step) ? step : division;
     }
   }
   const stepAt = (col, row) => col < 0 || row < 0 || col >= grid.cols - 1 || row >= grid.rows - 1 ? division : steps[col + row * (grid.cols - 1)] || division;
+
+  const hasBank = (col, row) => banks.has(col + row * across);
+  function bankEdge(col, row, step, dx, dz) {
+    if (step === 1) return hasBank(col, row) || hasBank(col + dx, row + dz) ? bankDivision : 1;
+    const nextCol = Math.floor((col + (dx > 0 ? step : dx)) / division), nextRow = Math.floor((row + (dz > 0 ? step : dz)) / division);
+    return bankPatches.has(nextCol + ',' + nextRow) && stepAt(nextCol, nextRow) === 1 ? step : 1;
+  }
+
+  /** 비탈 칸은 작은 삼각형으로, 이웃 칸은 변을 공유하는 삼각형으로 그린다. */
+  function drawBankCell(col, row, step) {
+    if (step === 1 && hasBank(col, row)) {
+      const unit = 1 / bankDivision;
+      for (let v = 0; v < bankDivision; v++) for (let u = 0; u < bankDivision; u++) {
+        const x = col + u * unit, z = row + v * unit;
+        const nw = bankVertex(x, z), sw = bankVertex(x, z + unit), ne = bankVertex(x + unit, z), se = bankVertex(x + unit, z + unit);
+        const cx = originX + (x + unit / 2) * pitch, cz = originZ + (z + unit / 2) * pitch, y = ground(cx, cz);
+        if (Math.abs(y - (vertices[sw * 3 + 1] + vertices[ne * 3 + 1]) / 2) > bankHeightError) {
+          const center = place(cx, y, cz);
+          indexes.push(center, nw, sw, center, sw, se, center, se, ne, center, ne, nw);
+        } else indexes.push(nw, sw, ne, ne, sw, se);
+      }
+      return true;
+    }
+    const parts = sides.map(([dx, dz]) => bankEdge(col, row, step, dx, dz));
+    if (parts.every(count => count === 1)) return false;
+    const center = bankVertex(col + step / 2, row + step / 2);
+    for (const [i, count] of parts.entries()) {
+      const [ax, az] = corners[i], [bx, bz] = corners[(i + 1) % 4];
+      const at = k => bankVertex(col + (ax + (bx - ax) * k / count) * step, row + (az + (bz - az) * k / count) * step);
+      for (let k = 0; k < count; k++) indexes.push(center, at(k), at(k + 1));
+    }
+    return true;
+  }
 
   /** 꼭짓점에서 뻗은 두 변 사이의 삼각형. 변마다 이웃 칸이 쓰는 점을 모두 지나 틈이 없다. */
   function corner(apex, first, second) {
@@ -127,13 +211,17 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
     for (let col = 0; col < grid.cols - 1; col++) {
       const step = steps[col + row * (grid.cols - 1)];
       if (!step) continue;
+      const bankPatch = bankPatches.has(col + ',' + row);
       const x = originX + col * grid.pitch, z = originZ + row * grid.pitch;
       if (skirt) for (const [dc, dr, from, to] of [[0, -1, [0, 0], [1, 0]], [1, 0, [1, 0], [1, 1]], [0, 1, [1, 1], [0, 1]], [-1, 0, [0, 1], [0, 0]]]) {
         const nx = x + dc * grid.pitch, nz = z + dr * grid.pitch;
         if (keep(nx + grid.pitch / 2, nz + grid.pitch / 2) && col + dc >= 0 && row + dr >= 0 && col + dc < grid.cols - 1 && row + dr < grid.rows - 1) continue;
         for (let u = 0; u < division; u += step) {
           const at = part => [col * division + (from[0] + (to[0] - from[0]) * part / division) * division, row * division + (from[1] + (to[1] - from[1]) * part / division) * division];
-          edges.push([vertex(...at(u)), vertex(...at(u + step))]);
+          if (!bankPatch || step !== 1) { edges.push([vertex(...at(u)), vertex(...at(u + step))]); continue; }
+          const [x, z] = at(u), bankCol = x + Math.min(0, to[0] - from[0]) - Math.max(0, dc), bankRow = z + Math.min(0, to[1] - from[1]) - Math.max(0, dr);
+          const count = bankEdge(bankCol, bankRow, 1, dc, dr);
+          for (let i = 0; i < count; i++) edges.push([bankVertex(...at(u + i / count)), bankVertex(...at(u + (i + 1) / count))]);
         }
       }
       if (step === division) {
@@ -146,6 +234,7 @@ export function* terrainSteps(grid, material, approach, clearance, keep = () => 
         for (let u = 0; u < division; u += step) {
           const xx = col * division + u, zz = row * division + v;
           if (step === 1 && cut.has(xx + zz * across)) { tornCell(xx, zz, cut.get(xx + zz * across)); continue; }
+          if ((bankPatch || banks.size && step === 2) && drawBankCell(xx, zz, step)) continue;
           const nw = vertex(xx, zz), sw = vertex(xx, zz + step);
           const ne = vertex(xx + step, zz), se = vertex(xx + step, zz + step);
           indexes.push(nw, sw, ne, ne, sw, se);

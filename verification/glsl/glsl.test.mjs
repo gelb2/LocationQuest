@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DataTexture, Float32BufferAttribute, InstancedBufferGeometry, Mesh, OrthographicCamera, ShaderMaterial } from 'three';
+import { readPicture } from '../../game-map/src/ads/art.js';
 import { compile } from './compile.mjs';
 import { canvasOf, programOf } from './draw.mjs';
 import { gone, runtime } from './runtime.mjs';
@@ -14,6 +15,18 @@ test('셰이더 글을 기기처럼 셈하고 형이 맞지 않는 글은 에러
   assert.equal(run('void main() { int i = 7; out1 = 0.; for (int k = 0; k < 3; k++) out1 += float(i / 2); if (out1 > 8.) { out1 = -out1; } }'), -9);
   assert.throws(() => run('void main() { if (1. > 0.) discard; }'), error => error === gone);
   for (const wrong of ['out1 = 1;', 'out1 = 1. + 1;', 'vec2 p = vec3(1.);', 'out1 = missing;', 'vec3 p = vec2(1.) + vec3(1.);', 'float a = 1.; float a = 2.;', 'vec2 p = vec2(0.); p.xx = p;', 'out1 = mod(3, 2);']) assert.throws(() => compile(`varying float out1; void main() { ${wrong} }`), TypeError, wrong);
+});
+
+test('아르고스 광고 셰이더의 텍셀 경계는 두 축을 각각 반 텍셀 안쪽으로 자른다', () => {
+  const boundary = readPicture.match(/vec2 point = origin \+ clamp\([^;]+;/u)?.[0];
+  assert.ok(boundary);
+  const result = run(`void main() {
+    vec2 origin = vec2(6., 6.), pixel = vec2(-4., 100.);
+    vec4 cell = vec4(24., 32., 0., 0.);
+    ${boundary}
+    out1 = point.x * 100. + point.y;
+  }`);
+  assert.equal(result, 687.5);
 });
 
 test('네모 하나를 그리면 화소를 빈틈과 겹침 없이 한 번씩 칠하고 읽은 수를 센다', () => {

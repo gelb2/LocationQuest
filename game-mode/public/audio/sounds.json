@@ -1020,6 +1020,19 @@
       },
       "refDistance": 70
     },
+    "AS03Exit": {
+      "name": "AS03Exit",
+      "files": [
+        {
+          "ogg": "sfx/AS03Exit_v1.ogg",
+          "m4a": "sfx/AS03Exit_v1.m4a"
+        }
+      ],
+      "gain": 0.42,
+      "priority": 2,
+      "maxVoices": 1,
+      "loop": null
+    },
     "JetAway": {
       "name": "JetAway",
       "files": [

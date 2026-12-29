@@ -59,6 +59,8 @@
 
 ## 백업과 복원
 
+아래 표의 사진 복사 결과는 2026년 12월 6일 Blob 환경의 기록이다. 현재 Cloudflare 운영 사진은 R2를 쓴다. [사진 백업 정본](INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)의 합성 R2 검사와 운영 복원을 구분한다. 운영에서는 DB 백업 시점과 DB가 가리키는 원본·미리보기의 대조, 실행 권한, 관리자 접근을 모두 확인한 뒤 복구 완료를 기록한다.
+
 명령은 저장소 폴더에서 실행한다. 백업 파일과 폴더는 저장소 밖에 두고 소유자만 읽게 한다. DB 백업에는 닉네임과 비밀번호 해시가 들어 있고, 30일 안에 지운다. 보관 기간과 복원 순서는 [로컬 사진 백업과 복원](INFRASTRUCTURE-MIGRATION-CANON.md#로컬-사진-백업과-복원)에 있다.
 
 | 할 일 | 명령 | 2026-12-06 확인한 결과 |
@@ -87,6 +89,8 @@ vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web
 - 새 DB 변경은 `npm run db:new -- <이름>`으로 만들고, 지금 배포된 코드와 함께 돌아가는 순방향 변경만 넣는다. [새 마이그레이션 작성](INFRASTRUCTURE-MIGRATION-CANON.md#새-마이그레이션-작성)
 
 ## 배포와 되돌리기
+
+저장소 팀은 [조정자 배포 순서](.agents/team/COORDINATOR.md#배포-순서와-작업-폴더)에 따라 [보류 해제 명령](.agents/team/unhold.sh)이 [릴리스 명령](.agents/team/release.sh)을 부르는 경로를 쓴다. 운영 DB 변경이 실패하면 main 병합 전에 멈춘다. Worker를 되돌린 뒤 이전 버전, `/api/health`, 관리자 운영 점검을 다시 확인한다. 코드 되돌림 커밋은 [브랜치 관리](BRANCH-MANAGEMENT.md)에 따라 develop에서 만든다. [개발·운영 배포 마감](INFRASTRUCTURE-MIGRATION-CANON.md#개발운영-배포-마감)
 
 고객 팀이 새 판을 직접 낼 때는 [준비물](#준비물)을 갖춘 맥의 저장소 폴더에서 아래 순서로 한다. DB를 먼저 바꾸고 코드를 나중에 배포한다. 마이그레이션은 이전 코드와 함께 도는 순방향 변경만 넣으므로, 코드를 되돌려도 DB는 되돌리지 않는다.
 

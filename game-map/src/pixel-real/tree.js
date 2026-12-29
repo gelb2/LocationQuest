@@ -85,13 +85,31 @@ function crown(shape, width, height, grain) {
   if (crowns.has(key)) return crowns.get(key);
   const tones = new Int8Array(width * height).fill(-1);
   const balls = crownBalls(shape, width, height, grain);
+  const detailed = width >= 8 && height >= 8, outside = -9;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    let best = -9;
+    let best = outside, second = outside, bestOff = 1, bestLight = 0;
     for (const [cx, cy, rx, ry] of balls) {
       const dx = (x + .5 - cx) / rx, dy = (y + .5 - cy) / ry, off = dx * dx + dy * dy;
-      if (off <= 1) best = Math.max(best, -dx * .52 - dy * .55 + Math.sqrt(1 - off) * .6 - (cy / height - .5) * .6);
+      if (off <= 1) {
+        const light = -dx * .52 - dy * .55;
+        const score = light + Math.sqrt(1 - off) * .6 - (cy / height - .5) * .6;
+        if (score > best) {
+          second = best;
+          best = score;
+          bestOff = off;
+          bestLight = light;
+        } else second = Math.max(second, score);
+      }
     }
-    if (best > -9) tones[y * width + x] = Math.max(1, Math.min(12, Math.round(6 + best * 4.8 + (dot(x + grain * 13, y + width) > 190 ? 1 : dot(x, y + grain * 7) < 40 ? -1 : 0))));
+    if (best === outside) continue;
+    const speckle = dot(x + grain * 13, y + width) > 190 ? 1 : dot(x, y + grain * 7) < 40 ? -1 : 0;
+    let accent = 0;
+    if (detailed) {
+      if (bestOff <= .45 && bestLight > .18) accent = 1;
+      else if (bestOff > .45 && bestOff <= .85 && second > outside && best - second <= .22) accent = -1;
+    }
+    const tone = Math.round(6 + best * 4.8 + speckle) + accent;
+    tones[y * width + x] = Math.max(1, Math.min(12, tone));
   }
   const sprite = { width, height, tones };
   crowns.set(key, sprite);
