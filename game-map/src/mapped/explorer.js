@@ -15,6 +15,7 @@ import { openingLight, withClock } from './flight-clock.js';
 import { dayClock } from './day-clock.js';
 import { placeName, say, written } from '../shared/copy/index.js';
 import { withRing } from './load-scene.js';
+import { mapBuffers } from './buffer-pool.js';
 import { mapShelf } from './map-shelf.js';
 import { regionFiles } from './region-files.js';
 import { mapOverlay } from './overlay.js';
@@ -365,12 +366,15 @@ export function startMappedExplorer(configuration, boot, cover, music) {
   });
   window.addEventListener('pagehide', event => {
     if (event.persisted) return;
-    map.leave();
-    shelf.clear?.();
-    intro?.dispose?.();
-    closePackWorkers();
-    clearSoundtrack();
-    closeAudioContexts();
+    // 한 항목에서 실패해도 이후 화면에 앞 지도의 작업자·오디오·배열이 남지 않게 한다.
+    const errors = [];
+    for (const release of [
+      () => map.leave(), () => plan.release(), () => shelf.clear?.(), () => intro?.dispose?.(),
+      () => closePackWorkers(), () => clearSoundtrack(), () => closeAudioContexts(), () => mapBuffers.clear(),
+    ]) {
+      try { release(); } catch (error) { errors.push(error); }
+    }
+    if (errors.length) console.error(new AggregateError(errors, '지도를 떠나며 자원을 정리하지 못했습니다.'));
   });
   window.__lqResources = () => ({
     mode: map.mode ?? null,

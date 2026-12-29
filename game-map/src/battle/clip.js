@@ -19,6 +19,7 @@ export function clipRoom() {
   polygon = new Float64Array(16 * stride);
   next = new Float64Array(16 * stride);
 }
+export function releaseClipRoom() { whole = kept = polygon = next = undefined; }
 const present = new Array(fieldNames.length);
 /** 평면들의 안쪽(nx·x + ny·y + nz·z >= d)만 남긴다. 통째로 안에 든 삼각형은 배열째 옮기고, 걸친 것만 자른다.
  * `work` 를 주면 작업 자리의 기록을 돌려주고, `start`~`end` 구간이 한 번에 담기지 않으면 null 이다. */
