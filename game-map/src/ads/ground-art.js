@@ -10,17 +10,17 @@ export const wholeAspect = site => site.size[0] / (site.share ? site.share[1] - 
 export function groundArt() {
   const turn = adTurns(), used = new Map();
   return (site, output = {}) => {
-    const shape = nearestFormat(wholeAspect(site));
+    const aspect = wholeAspect(site), shape = nearestFormat(aspect);
     const layer = turn(site, shape);
     let variant = 0;
-    if (argosKindOf(site.kind)) {
-      if (layer === argosAdvertiser) {
-        const count = used.get(site.kind) ?? 0;
-        variant = argosVariant(count);
-        used.set(site.kind, count + 1);
-      } else {
-        variant = argosVariant(site.id);
-      }
+    // 모서리를 돌아가는 판도 하나의 문안이다. 옆면이 몇 개인지에 따라 그림을 바꾸지 않는다.
+    if (site.share) variant = argosVariant(site.source);
+    else if (layer === argosAdvertiser) {
+      // 가로로 긴 판은 여러 종류에 조금씩 흩어져 있어 하나의 순번을 쓴다.
+      const key = argosKindOf(aspect) === 'banner' ? 'banner' : site.kind;
+      const count = used.get(key) ?? 0;
+      variant = argosVariant(count);
+      used.set(key, count + 1);
     }
     output.shape = shape;
     output.layer = layer;

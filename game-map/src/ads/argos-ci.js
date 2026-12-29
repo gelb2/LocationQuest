@@ -40,8 +40,13 @@ export function argosTextureUrl(base, small = false) {
   return base + (small ? 'ads/argos-ci-phone.webp' : 'ads/argos-ci.webp');
 }
 
-/** 원본의 옥상 전광판·외벽·정류장 포스터를 기존 자리 종류에 연결한다. */
-export function argosKindOf(kind) {
-  if (kind === 'roof-screen') return 'screen';
-  if (kind === 'wall-cloth' || kind === 'shelter') return 'poster';
+// 그림을 자르지 않고 넣으면 두 비율의 기하평균에서 여백이 같다.
+const ratio = ({ width, height }) => width / height;
+const startScreen = Math.sqrt(ratio(argosLayouts.poster) * ratio(argosLayouts.screen));
+const startBanner = Math.sqrt(ratio(argosLayouts.screen) * ratio(argosLayouts.banner));
+
+/** 판 전체의 비율에 맞춰 여백이 가장 작은 원본을 고른다. */
+export function argosKindOf(aspect) {
+  if (aspect < startScreen) return 'poster';
+  return aspect < startBanner ? 'screen' : 'banner';
 }

@@ -149,7 +149,7 @@ export async function prepareGroundAds({ renderer, scene, base, world, sheets, p
     board(siteId) {
       const i = sites.findIndex(site => site.id === siteId);
       if (i < 0) return undefined;
-      const kind = sheets?.userData?.argos && field.layer[i] === argosAdvertiser ? argosKindOf(sites[i].kind) : undefined;
+      const kind = field.layer[i] === argosAdvertiser ? argosKindOf(wholeAspect(sites[i])) : undefined;
       const creative = kind ? { kind, variant: variants[field.creativeSite(i)] } : null;
       return { matrix: [...field.pose.subarray(i * 16, i * 16 + 16)], size: sites[i].size, state: field.state[i], creative };
     },

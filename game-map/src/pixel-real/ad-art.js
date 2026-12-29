@@ -1,7 +1,7 @@
 // 정본: [2D 지도 광고](../../../SKY-ADS-CANON.md#2d-지도-광고)
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { argosAtlasSize, argosCreative, argosTextureUrl } from '../ads/argos-ci.js';
-import { advertisers } from '../ads/catalog.js';
+import { advertisers, sheetAdvertisers } from '../ads/catalog.js';
 import { argosAdvertiser } from '../ads/ground-art.js';
 import { cells, formatNames, formats, page } from '../ads/sheet.js';
 import { tier } from '../world-real/picture-size.js';
@@ -18,7 +18,7 @@ export function adPictures(base, signal, changed) {
     changed();
   };
   load('ci', argosTextureUrl(base, tier !== 'desktop')).catch(() => {});
-  advertisers.forEach(({ id }, layer) => load(layer, base + 'ads/' + id + '-' + tier + '.webp').catch(() => {}));
+  sheetAdvertisers.forEach(({ id }, layer) => load(layer, base + 'ads/' + id + '-' + tier + '.webp').catch(() => {}));
   signal.addEventListener('abort', () => {
     for (const image of pages.values()) image.close();
     pages.clear();
@@ -26,16 +26,20 @@ export function adPictures(base, signal, changed) {
   return pages;
 }
 
+const regular = formatNames.map(name => {
+  const [x, y, width, height] = cells[name];
+  return { x, y, width, height, ratio: formats[name] };
+});
+
 /** 원본 비율을 지킨다. 모서리를 돌아가는 판은 한 그림에서 그 면의 가로 몫만 쓴다. */
 export function panel(ctx, pages, { layer, shape, variant, kind, share }, x, y, w, h) {
   ctx.fillStyle = advertisers[layer].far;
   ctx.fillRect(x - w / 2, y - h / 2, w, h);
   if (Math.min(w, h) < 2) return;
-  const ci = layer === argosAdvertiser && kind && pages.has('ci'), image = pages.get(ci ? 'ci' : layer);
+  const ci = layer === argosAdvertiser, image = pages.get(ci ? 'ci' : layer);
   if (!image) return;
-  const name = formatNames[shape], [cx, cy, cw, ch] = cells[name];
-  const art = ci ? argosCreative(kind, variant) : { x: cx, y: cy, width: cw, height: ch };
-  const ratio = ci ? art.width / art.height : formats[name], scale = image.width / (ci ? argosAtlasSize : page[0]);
+  const art = ci ? argosCreative(kind, variant) : regular[shape];
+  const ratio = ci ? art.width / art.height : art.ratio, scale = image.width / (ci ? argosAtlasSize : page[0]);
   const start = share?.[0] ?? 0, end = share?.[1] ?? 1;
   const whole = w / (end - start), dw = Math.min(whole, h * ratio), dh = dw / ratio;
   const gutter = (whole - dw) / 2, left = Math.max(gutter, whole * start), right = Math.min(whole - gutter, whole * end);

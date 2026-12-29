@@ -3,7 +3,7 @@
 // 모형·그림·셰이더는 준비할 때 한 번 만들고, 나는 동안에는 같은 배열과 물체를 다시 쓴다.
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import * as THREE from 'three';
-import { argosVariant } from './argos-ci.js';
+import { argosLayouts, argosVariant } from './argos-ci.js';
 import { argosPictureOf, fitOf, nearestFormat, pictureOf } from './art.js';
 import { advertisers, airshipPanel, bannerPanel } from './catalog.js';
 import { towedBanner } from './cloth.js';
@@ -126,13 +126,20 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
   };
   const shapes = { airship: nearestFormat(airshipPanel[0] / airshipPanel[1]), banner: nearestFormat(bannerPanel[0] / bannerPanel[1]) };
   const argosPasses = { banner: 0, airship: 0 };
+  const fit = skin.face.attributes.aFit, regular = fit.getZ(0);
+  const exact = argosLayouts.banner.width / argosLayouts.banner.height * airshipPanel[1] / airshipPanel[0];
   let creative = null;
   /** 지나갈 때마다 다음 광고주의 그림을 건다. 이미 올린 배열에서 번호만 바꾼다. */
   function newToken() {
     const slot = current.tail ? 'banner' : 'airship';
     rider = sortie++ % advertisers.length;
-    creative = rider === argosAdvertiser && sheets?.userData?.argos ? argosVariant(argosPasses[slot]++) : null;
+    creative = rider === argosAdvertiser ? argosVariant(argosPasses[slot]++) : null;
     (current.tail ? banner : skin).number.value = creative === null ? pictureOf(rider, shapes[slot]) : argosPictureOf('banner', creative);
+    if (!current.tail) {
+      // 일반 현수막은 2048×683, 아르고스는 정확히 3∶1이다.
+      const y = creative === null ? regular : exact;
+      if (fit.getZ(0) !== Math.fround(y)) { fit.setZ(0, y); fit.setW(0, .5 - .5 * y); fit.needsUpdate = true; }
+    }
     token = `test-${slot}-${sortie}`; since = -1; best = share = 0; counted = false;
   }
   /** 다음 매체를 띄운다. 프레임마다 지나갈 선을 하나씩 견준다. 안전 높이가 모든 선에서 화면 위로 벗어나면 띄우지 않고 잠시 뒤 그때의 카메라로 다시 본다. */

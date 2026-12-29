@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
-import { fitOf, nearestFormat, pictureOf, pictureUniforms, sheetFiles } from './ads/art.js';
+import { tileFrame } from './mapped/tile-index.js';
+import { argosAdvertiser, groundArt, wholeAspect } from './ads/ground-art.js';
+import { argosKindOf, argosKinds, argosVariants, argosTextureUrl } from './ads/argos-ci.js';
+import { argosPictureOf, fitOf, nearestFormat, pictureOf, pictureUniforms, sheetFiles } from './ads/art.js';
 import { boardField, falling, gone, reachOf, standing } from './ads/boards.js';
-import { adTurns, advertisers, airshipPanel, apart, bannerPanel } from './ads/catalog.js';
+import { adTurns, advertisers, airshipPanel, apart, bannerPanel, sheetAdvertisers } from './ads/catalog.js';
 import { skyAdsEnabled } from './ads/enabled.js';
 import { exposureGate, limits, meets } from './ads/exposure.js';
 import { backGap, boardPieces, canonical, lift } from './ads/ground-parts.js';
@@ -22,7 +25,7 @@ import { cardRenderer, filmOf } from './cards.fixture.mjs';
 import { cells, formatNames, formats, page } from './ads/sheet.js';
 import { bases, flat, isCloth, isFace, poseOf, readSites, tether } from './ads/sites.js';
 import { adStages, adTints } from './ads/board-view.js';
-import { adBus, adTruck, movingAds, truckBox, truckScreens } from './ads/trucks.js';
+import { adBus, adTruck, movingAds, riderOf, truckBox, truckScreens } from './ads/trucks.js';
 import { streetBoxes } from './world-real/detail-range/boxes.js';
 import { measurePixels } from './world-real/thin-parts.js';
 import { busSize } from './world-real/bus-model.js';
@@ -76,7 +79,7 @@ test('광고 준비가 실패하거나 멈춰도 지도는 열리고, 지도를 
   assert.equal(faults().length, 2, '화면을 스스로 닫은 경우와 성공한 경우는 광고 실패가 아니다');
 });
 
-test('광고 그림: 광고주 넷의 규격 일곱 장이 층 하나씩에 겹치지 않게 앉고, 기기 등급마다 파일이 하나다', () => {
+test('일반 광고 21면과 아르고스 원본 48면이 서로 겹치지 않고 기기마다 네 파일을 쓴다', () => {
   assert.deepEqual(advertisers.map(({ id }) => id), ['sass', 'dusk', 'shura', 'argos']);
   assert.deepEqual([airshipPanel, bannerPanel], [[39, 15], [39.6, 13.2]]);
   assert.deepEqual(Object.keys(cells).sort(), formatNames.toSorted());
@@ -94,25 +97,41 @@ test('광고 그림: 광고주 넷의 규격 일곱 장이 층 하나씩에 겹�
   const { value } = pictureUniforms(null).adCells;
   assert.deepEqual(value[formatNames.indexOf('side')].toArray(), [0, 0, 1, 256 / 1408]);
   assert.deepEqual(value[formatNames.indexOf('shelter')].toArray(), [0, 1 - 800 / 1408, 512 / 1152, 800 / 1408]);
-  assert.equal(new Set(advertisers.flatMap((_, who) => formatNames.map((_, format) => pictureOf(who, format)))).size, 28);
-  assert.deepEqual(sheetFiles('/game-map/'), advertisers.map(({ id }) => `/game-map/ads/${id}-desktop.webp`));
+  const common = sheetAdvertisers.flatMap((_, who) => formatNames.map((_, format) => pictureOf(who, format)));
+  const ci = argosKinds.flatMap(kind => argosVariants.map((_, i) => argosPictureOf(kind, i)));
+  assert.equal(new Set([...common, ...ci]).size, 69);
+  assert.deepEqual(sheetFiles('/game-map/'), ['sass', 'dusk', 'shura'].map(id => `/game-map/ads/${id}-desktop.webp`));
+  const files = readdirSync(new URL('../public/ads/', import.meta.url));
+  assert.deepEqual(files.filter(name => name.startsWith('argos-')).sort(), ['argos-ci-phone.webp', 'argos-ci.webp']);
   // 파일의 크기는 등급의 비율이고, 모두 합쳐 3MB 안이다.
   let total = 0;
-  for (const { id } of advertisers) for (const [tier, { print }] of Object.entries(pictureSizes)) {
+  for (const { id } of sheetAdvertisers) for (const [tier, { print }] of Object.entries(pictureSizes)) {
     const bytes = readFileSync(new URL(`../public/ads/${id}-${tier}.webp`, import.meta.url));
     total += bytes.length;
     assert.equal(bytes.toString('latin1', 8, 15), 'WEBPVP8');
     const at = bytes.indexOf(Buffer.from([0x9d, 0x01, 0x2a])) + 3;
     assert.deepEqual([bytes.readUInt16LE(at) & 0x3fff, bytes.readUInt16LE(at + 2) & 0x3fff], page.map(side => side * print), id + ' ' + tier);
   }
+  for (const small of [false, true]) {
+    const bytes = readFileSync(new URL(argosTextureUrl('../public/', small), import.meta.url));
+    total += bytes.length;
+    const at = bytes.indexOf(Buffer.from([0x9d, 0x01, 0x2a])) + 3;
+    assert.deepEqual([bytes.readUInt16LE(at) & 0x3fff, bytes.readUInt16LE(at + 2) & 0x3fff], small ? [768, 768] : [1536, 1536]);
+  }
   assert.ok(total < 3e6, `${total}바이트`);
   assert.deepEqual(readdirSync(new URL('../public/ads/', import.meta.url)).filter(name => /svg|test-|metamoa|targetpick/u.test(name)), []);
 });
 
 test('광고 텍스처가 GPU에서 차지하는 자리: 데스크톱 40MB, 휴대폰 12MB 안', () => {
-  const whole = (print, bytes) => { let sum = 0; for (let w = page[0] * print, h = page[1] * print; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) { sum += bytes(w, h); if (w === 1 && h === 1) return sum * advertisers.length; } };
+  const mip = (w, h, bytes) => {
+    let sum = bytes(w, h);
+    while (w > 1 || h > 1) { w = Math.max(1, w >> 1); h = Math.max(1, h >> 1); sum += bytes(w, h); }
+    return sum;
+  };
+  const whole = (print, bytes) => mip(page[0] * print, page[1] * print, bytes) * sheetAdvertisers.length;
   const plain = (w, h) => w * h * 4, packed = (w, h) => Math.ceil(w / 4) * Math.ceil(h / 4) * 16;
-  assert.ok(whole(1, plain) < 40e6, String(whole(1, plain)));
+  assert.ok(whole(1, plain) + mip(1536, 1536, plain) < 40e6);
+  assert.ok(whole(pictureSizes.phone.print, plain) + mip(768, 768, plain) < 12e6);
   assert.ok(whole(pictureSizes.phone.print, plain) < 12e6 && whole(pictureSizes.phone.print, packed) < 3e6);
 });
 
@@ -352,6 +371,7 @@ test('두 기종의 날은 기체와 함께 그리며 그림판도 비행 시간
 });
 
 test('달리는 광고: 트럭 셋에 하나와 모든 버스, 부서지거나 먼 차에는 없고, 차의 행렬을 그대로 따른다', () => {
+  assert.deepEqual([0, 1, 2, 3].map(i => riderOf([-13, -1], i)), [1, 2, 3, 0]);
   const scene = new THREE.Scene(), map = new THREE.Group(), tile = new THREE.Group(), traffic = new THREE.Group(), paint = new THREE.MeshBasicMaterial();
   const cars = new THREE.InstancedMesh(new THREE.BoxGeometry(), paint, 9), buses = new THREE.InstancedMesh(new THREE.BoxGeometry(), paint, 4);
   scene.add(map.add(tile.add(traffic.add(cars, buses)))); traffic.userData.moving = true; cars.name = truckName; buses.name = busName; cars.userData.tile = buses.userData.tile = [1, 2]; tile.position.set(960, 0, 0); scene.updateMatrixWorld();
@@ -372,10 +392,15 @@ test('달리는 광고: 트럭 셋에 하나와 모든 버스, 부서지거나 �
   screens.getMatrixAt(4, face); here.makeRotationY(3).setPosition(960 + 120, 1, 90);
   assert.ok(new THREE.Vector3().setFromMatrixPosition(face).distanceTo(new THREE.Vector3(adBus.middle[0], adBus.middle[1], 0).applyMatrix4(here)) < 1e-3);
   assert.deepEqual(new THREE.Vector3().setFromMatrixScale(face).toArray().map(value => +value.toFixed(2)), [8, 2, adBus.wide]);
-  // 트럭은 2:1, 버스는 4:1 그림이고 이웃한 차는 광고주가 다르다.
-  const { aPanel, aFit } = screens.geometry.attributes, picture = slot => [formatNames[Math.floor(aPanel.getX(slot) / 4)], advertisers[aPanel.getX(slot) % 4].id];
-  assert.deepEqual([0, 1, 2, 3, 4].map(slot => picture(slot)[0]), ['board', 'board', 'side', 'side', 'side']);
-  assert.equal(new Set([2, 3, 4].map(slot => picture(slot)[1])).size, 3);
+  // 같은 조각의 두 번째 트럭과 두 번째 버스에는 아르고스 문안 전체를 판 가운데에 맞춘다.
+  const { aPanel, aFit } = screens.geometry.attributes;
+  const picture = (id, shape) => pictureOf(id, formatNames.indexOf(shape));
+  assert.deepEqual([0, 2, 4].map(i => aPanel.getX(i)), [picture(1, 'board'), picture(1, 'side'), picture(0, 'side')]);
+  for (const [i, kind, ratio] of [[1, 'screen', 2 / (16 / 9)], [3, 'banner', 4 / 3]]) {
+    const number = aPanel.getX(i);
+    assert.ok(number >= argosPictureOf(kind, 0) && number <= argosPictureOf(kind, 15));
+    assert.deepEqual([...aFit.array.slice(i * 4, i * 4 + 4)], [...Float32Array.of(ratio, (1 - ratio) / 2, 1, 0)]);
+  }
   assert.deepEqual([aPanel.getY(0), aPanel.getW(0), aPanel.getY(2), aPanel.getW(2), aFit.getX(2), aFit.getZ(2)], [0, 1, 1, 0, 1, 1]);
   // 같은 차가 그대로 있으면 그림 번호를 다시 올리지 않는다.
   const { version } = aPanel; see(960, 2); assert.equal(aPanel.version, version); assert.equal(cards.mesh.count, 0);
@@ -505,7 +530,15 @@ test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 
     const { flying } = sky;
     if (!flying) continue;
     kinds.add(flying.kind);
-    if (passes.at(-1)?.token !== flying.token) passes.push({ token: flying.token, who: flying.advertiser });
+    if (passes.at(-1)?.token !== flying.token) {
+      passes.push({ token: flying.token, who: flying.advertiser });
+      assert.equal(flying.creative !== null, flying.advertiser === 'argos');
+      if (flying.kind === 'airship') {
+        const panel = scene.getObjectByName('Sky ad airship panel');
+        const ratio = flying.creative === null ? formats.banner : 3;
+        assert.ok(Math.abs(panel.geometry.attributes.aFit.getZ(0) - ratio / 2.6) < 1e-6);
+      }
+    }
     if (Math.abs(flying.bank) > .2) banked.add(flying.kind);
     assert.ok(flying.at.every(Number.isFinite) && flying.at[1] >= 3 + .8 * craft[flying.kind].least - 1e-3, flying.kind + ' ' + flying.at);
     if (i === 9000) { const at = flying.at.join(); sky.update(now, camera, true); assert.equal(sky.flying.at.join(), at, '멈춘 동안에는 날지 않는다'); }
@@ -673,6 +706,35 @@ const sites = readSites(groundFile), { grid: { size: tileSize } } = seoulIndex;
 /** 조각 번호의 앞은 동쪽, 뒤는 남쪽 칸이다. 서울 전체를 한 평면에 놓는다. */
 const middle = tile => tile.split('_').map(value => Number(value) * tileSize);
 const plane = site => { const [x, z] = middle(site.tile); return [x + site.at[0], z + site.at[2]]; };
+
+test('서울 전체와 을지로3가 출발지의 아르고스 판은 원본 규격과 문안을 갖는다', t => {
+  const places = JSON.parse(readFileSync(new URL('./battle/argos-places.json', import.meta.url), 'utf8'));
+  const { coords, radiusM } = places.find(place => place.id === 'euljiro_3ga');
+  const frame = tileFrame(seoulIndex, Object.keys(seoulIndex.regions)[0]), [x, z] = frame.point(coords.lng, coords.lat);
+  const pick = groundArt(), around = new Set(), kinds = new Set(), wraps = new Map();
+  let total = 0, near = 0, outsideStops = 0;
+  for (const site of sites) {
+    const { layer, variant } = pick(site);
+    if (layer !== argosAdvertiser) continue;
+    const kind = argosKindOf(wholeAspect(site)), art = argosVariants[variant];
+    assert.ok(art && argosKinds.includes(kind), site.id);
+    if (site.share) {
+      const prior = wraps.get(site.source);
+      if (prior) assert.deepEqual([kind, variant], prior);
+      wraps.set(site.source, [kind, variant]);
+    }
+    kinds.add(site.kind);
+    total++;
+    const [mx, mz] = frame.middle(site.tile);
+    if (Math.hypot(mx + site.at[0] - x, mz + site.at[2] - z) <= radiusM) {
+      near++;
+      around.add(art.id);
+      if (site.kind !== 'shelter') outsideStops++;
+    }
+  }
+  t.diagnostic(`서울 ${total}면, ${kinds.size}종, 감싼 전광판 ${wraps.size}개. 출발지 반경 ${radiusM}m에 ${near}면, 정류장 제외 ${outsideStops}면, 문안 ${around.size}종`);
+  assert.ok(outsideStops > 0 && wraps.size > 0);
+});
 
 test('지상 광고판 자리: 서울 조각 전체에 있고 근거 값과 소재 칸이 있으며 보는 자리는 판 앞쪽이다', () => {
   assert.equal(groundFile.city, 'seoul');
