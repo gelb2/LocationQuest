@@ -158,7 +158,7 @@ export function wireRuins(renderer, world) {
     /** 첫 화면으로 나가며 적어 둔 목록(`ruinsLeft`)대로 다시 무너뜨린다. 지도를 처음대로 돌린 뒤에만 부른다. 페이지를 새로 열 때와 같은 길로 잔해를 놓는다. */
     recallBuildings(saved) {
       hooks.recall(saved);
-      for (const [id, ids] of hooks.fallen) if (ids.size) world.again(id);
+      for (const [id, ids] of hooks.fallen) if (ids.size) world.again(id, { keepInputs: true });
     },
     /** 조각에 새로 들어온 것에서 이미 무너진 건물의 몫을 지운다(무너질 때 만드는 중이던 것). */
     joinRuins(tile, group) {

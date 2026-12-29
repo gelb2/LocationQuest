@@ -67,14 +67,15 @@ const build = () => ({ id, offset: [0, 0], data: { structures: { buildings: item
 function battle(t, saved) {
   for (const key of Object.keys(field)) delete field[key];
   Object.assign(field, { clock: 0, tick: 0, grain() {}, puff() {}, wallCracks: wallCracks([new THREE.Object3D()], new THREE.InstancedMesh(new THREE.PlaneGeometry(), new THREE.MeshBasicMaterial(), 1)) });
-  const closing = [], lifetime = { defer: act => closing.push(act) }, again = [], replans = [];
+  const closing = [], lifetime = { defer: act => closing.push(act) }, again = [], rebuildOptions = [], replans = [];
   t.after(() => { while (closing.length) closing.pop()(); });
   hooks.recall(saved);
   hooks.opened(build());
   const material = () => new THREE.MeshStandardMaterial(), mats = { facades: Array.from({ length: 16 }, material), roofTile: {}, bridge: material(), foundation: material() };
   const world = { mats, frame: { size: 512, half: 256, at: () => '' }, ground: () => 0, props: { drop() {} }, inDrawReach: () => true, shareTwin() {},
-    again(which) {
+    again(which, options) {
       again.push(which);
+      rebuildOptions.push(options);
       const old = field.tiles.get(which);
       if (!old) return;
       hooks.closed(old);
@@ -86,7 +87,7 @@ function battle(t, saved) {
   field.navigation = { restore: replan => replans.push(replan) };
   field.reservePieces({ scrap: new THREE.BoxGeometry(), [Symbol.iterator]: function* () {} }, lifetime);
   field.takeTiles();
-  return { again, replans, tile: () => field.tiles.get(id), ruined: () => field.tiles.get(id).houses.filter(b => b.state === 'ruined').map(b => b.id) };
+  return { again, rebuildOptions, replans, tile: () => field.tiles.get(id), ruined: () => field.tiles.get(id).houses.filter(b => b.state === 'ruined').map(b => b.id) };
 }
 const left = () => [...hooks.fallen.values()].reduce((sum, ids) => sum + ids.size, 0) + hooks.carried.size;
 
@@ -131,7 +132,7 @@ test('부서진 채 떠난 조각을 짓는 중이어도 다시 짓게 하고, �
 });
 
 test('떼어 둔 목록으로 같은 건물이 다시 무너지고, 다시 거두면 온전하다', t => {
-  const { ruined } = battle(t, { name: '첫', tiles: { [id]: chosen }, models: [] }), kept = field.ruinsLeft();
+  const { again, rebuildOptions, ruined } = battle(t, { name: '첫', tiles: { [id]: chosen }, models: [] }), kept = field.ruinsLeft();
   field.restore(true);
   assert.deepEqual(ruined(), []);
   assert.notEqual(field.ruinsName(), '첫');
@@ -141,6 +142,8 @@ test('떼어 둔 목록으로 같은 건물이 다시 무너지고, 다시 거�
   assert.deepEqual(field.ruinsLeft(), kept, '저장할 목록도 앞의 것과 같다');
   field.restore(true);
   assert.deepEqual([ruined(), left()], [[], 0]);
+  assert.deepEqual(again, [id, id, id]);
+  assert.deepEqual(rebuildOptions, [undefined, { keepInputs: true }, undefined]);
 });
 
 test('잠실의 자이로드롭은 전투 연결이 재질을 나눠도 원경 단계와 가림을 쓴다', t => {
