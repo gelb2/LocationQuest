@@ -21,6 +21,18 @@ Android 배포 후보는 실제 서명과 게임 도메인을 [Android App Links
 
 운영 후보의 웹 로그인은 `LOCATIONQUEST_WEB_ORIGIN`, `LOCATIONQUEST_OIDC_ISSUER`, `LOCATIONQUEST_OIDC_CLIENT_ID`, `LOCATIONQUEST_OIDC_CLIENT_SECRET`, `LOCATIONQUEST_OIDC_COOKIE_KEY`를 서버에 설정해 켠다. 쿠키 암호화 키는 무작위 32바이트를 base64url로 인코딩한 값이다. 미션 제안의 서명에는 같은 형식의 별도 값을 `LOCATIONQUEST_OFFER_KEY`로 설정한다. 이 값이 없으면 새 미션 제안을 열 수 없다. 로컬 시험 로그인의 비밀은 제안 서명에 쓰지 않는다. 인가 서버의 등록 콜백은 게임 출처의 `/api/session/callback`으로 고정한다. 마이그레이션 012 적용 뒤 운영자가 인가 서버의 발급자·사용자 식별자와 내부 참가자 계정을 연결한다. 기존 연결을 교체할 때는 옛 연결을 삭제해 그 연결로 발급한 세션을 함께 종료한다. 주기적인 DB 호출 없이 다음 로그인 때 해당 계정의 만료 세션을 최대 16건 정리한다.
 
+### 네이티브 앱 후보와 설치
+
+[문서 관계도의 플랫폼 항목](CANONICAL.md#prd-요구별-정본코드검사)에 연결된 [앱 이름 규칙](AGENTS.md#앱-이름)과 [ID 정의](scripts/app-name.mjs)를 따른다. iOS 시험판과 데스크톱 치트·측정판은 `.validation`, 데스크톱 샌드박스판은 `.sandbox`로 구분한다. Android Gradle 모듈은 같은 패키지 ID에서 시험 서명과 배포 서명을 구분한다. [앱 이름 검사](verification/check-app-name.mjs) · [Android 서명과 도메인 대조](ANDROID-DELIVERY-CANON.md#서명과-도메인-대조)
+
+| 플랫폼 | 설치·저장·복구 | 확인 근거 |
+| --- | --- | --- |
+| iPhone·iPad | [설치와 실행](ios/README.md#차례) · [서명](ios/README.md#서명) · [첫 화면 복구](ios/README.md#되살리기). 정식 앱은 자기 저장 폴더에 기록하고 시험판은 시작할 때 해당 폴더를 비운다. [저장 경로](ios/host/mod.rs) · [포장과 서명](ios/scripts/xcode.mjs) | [빌드·실행 검사](ios/tests/build.test.mjs) · [첫 화면 복구 검사](ios/tests/start.test.mjs) · [실물·시뮬레이터 측정](records/FRAME-HANDOVER-20261228.md). 이 측정 기록에서 스토어용 정식 앱의 서명·설치는 확인되지 않았다. |
+| 맥·윈도 | [Tauri 앱 포장](desktop/tauri/scripts/app.mjs) · [맥 앱 실행](desktop/tauri/scripts/play.mjs) · [윈도 설치 파일 대조](desktop/tauri/scripts/windows-package.mjs). 정식 맥 앱은 새 진행 폴더가 비어 있을 때만 옛 ID의 저장을 복사한다. 복사에 실패해도 앱은 열리므로 새 앱에서 이어하기를 확인한다. [저장 경로 선택](desktop/tauri/src/mod.rs) · [이관과 복구](tauri/src-tauri/src/progress.rs) | [윈도 설치 파일 검사](desktop/tauri/tests/windows-package.test.mjs) · [맥 앱 측정 기록](records/FRAME-HANDOVER-20261228.md#맥). 로컬 맥 서명 검사와 윈도 시험 설치 파일 대조는 스토어·배포 서명과 별개다. |
+| Android | [로컬 후보·App Links](ANDROID-DELIVERY-CANON.md#로컬-후보-빌드) · [Gradle 설정](android/app/build.gradle). 런처는 Chrome Custom Tab으로 게임 주소를 열며, 정식 도메인은 배포 서명으로 별도 대조한다. | [앱 링크 판정 코드](scripts/prepare-android-app-links.mjs) · [시험 APK 실기기 기록](AUDIT-FOLLOWUP.md#실기기-app-links와-사용자-ai-호스트). 운영 도메인과 배포 서명의 조합은 별도 확인 대상이다. |
+
+현행 LQ의 웹·사진·지도는 [Cloudflare](#클라우드플레어-워커), DB와 관리자 권한은 [Neon 연결과 운영 역할](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)을 쓴다. Firebase 프로젝트 연동, FCM 단말 등록·발송, Firebase App Distribution 업로드 경로는 저장소에 구성돼 있지 않다.
+
 ### 검사 DB 정리
 
 검사가 띄운 일회용 PostgreSQL은 검사가 어떻게 끝나도 남지 않는다. [PostgreSQL 시험](verification/check-postgres.py)의 `disposable_database`는 SIGINT·SIGTERM·SIGHUP(부모의 시간 제한이 보내는 신호 포함)을 정상 종료와 같은 정리 경로로 보낸다: 그 데이터 폴더의 서버를 `pg_ctl -D <폴더> stop`(fast, 안 되면 immediate)으로 끄고 꺼진 것을 확인한 뒤 폴더를 지운다. 꺼지지 않으면 폴더를 남기고 PID와 데이터 경로를 출력한 뒤 실패한다. SIGKILL은 정리가 돌지 않으므로 부모 검사기 [verify-tree.mjs](verification/verify-tree.mjs)가 자기 임시 폴더의 `lq-db-*/pg`를 같은 방법으로 끄고([정리 함수](verification/native-postgres.mjs)), 모두 꺼졌을 때만 폴더를 지운다. 남은 서버가 있으면 폴더를 두고 PID·경로를 출력하고 실패한다. 서버는 데이터 경로로만 끄고 이름·포트로 찾지 않는다. 2026-12-13 진단(C02)은 DB를 쥔 Python에 SIGTERM을 보내 PostgreSQL이 남는 것을 재현했다. 공유 메모리도 남기지 않는다. 이 맥의 SysV 공유 메모리 조각은 32개(`kern.sysv.shmmni`)까지이고, 2026-12-13 붙은 프로세스가 없는 조각 22개가 쌓여 커밋 훅의 initdb가 `shmget`으로 실패했다. PostgreSQL은 SIGKILL로 죽은 postmaster의 조각을 지우지 못한다(fast·immediate 종료와 데이터 폴더가 사라져 스스로 끝나는 경우는 지운다). 후보 제한 환경에서는 POSIX 공유 메모리가 막혀 initdb가 동적 공유 메모리를 SysV로 골라 서버 하나가 조각 2~3개를 썼다. 지금은 일회용 DB마다 `dynamic_shared_memory_type = mmap`(데이터 폴더 안 파일, 폴더와 함께 지워짐)을 써서 서버 하나가 조각 1개만 쓰고, 시작 전에 이 사용자의 조각 가운데 붙은 프로세스가 0이고 만든 프로세스가 끝난 것을 `ipcrm`으로 지운다(`remove_orphan_segments`, 제한 환경 안에서는 `ipcs`를 못 돌리므로 verify-tree.mjs가 검사 전에 같은 일을 한다). 실행 중인 서버의 조각은 프로세스가 붙어 있고 만든 프로세스가 살아 있어 건드리지 않는다. [종료 시험](verification/check_pg_termination.py)이 SIGTERM·SIGINT·시간 초과·SIGKILL, 서버 강제 종료 뒤 다음 시작의 조각 청소, 커밋 훅 시간 초과(`LQ_VERIFY_DB_TIMEOUT_MS`로 8초) 뒤 조각·서버가 남지 않는 것을 전체 시험마다 돌린다.
@@ -262,6 +274,8 @@ DATABASE_URL=<DB 소유자의 직접 연결> npm run db:migrate -- <지금 판�
 
 ## 개발·운영 배포 마감
 
+팀 릴리스는 [조정자 배포 순서](.agents/team/COORDINATOR.md#배포-순서와-작업-폴더)를 따른다. 고객 인계용 절차와 Worker 되돌리기 뒤 상태 확인은 [배포와 되돌리기](OPERATIONS-HANDOVER.md#배포와-되돌리기)에 있다. 운영 DB 판본과 실행 권한은 [운영 출시 정본](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)에 맞춘다.
+
 1. 개발 배포는 원격 develop 커밋과 개발 주소, 운영 배포는 원격 main 커밋과 실제 서비스 주소를 대조한다. 각 환경의 상태 응답과 변경한 화면을 확인한다. 병합만 했거나 배포가 보류되면 배포 완료로 기록하지 않는다.
 2. 검사나 배포를 시작할 때 실행별 임시 폴더를 만든다. 시험 프로필, 임시 DB, 복제한 빌드, 중간 캡처는 그 안에만 둔다. 최신 검증 증거와 필요한 실패 기록, 원본과 복구 파일은 밖에 보관한다. 성공·실패·취소 모두 직접 시작한 브라우저와 서버를 종료하고 점유와 잔류를 확인한다.
 3. [배포 명령](.agents/team/ship.sh)과 [보류 해제 명령](.agents/team/unhold.sh)은 [종료 처리](.agents/team/common.sh)에서 실행별 임시 파일을 정리한다. 배포용 사본은 커밋이 기본 작업 사본 또는 해당 역할의 작업 브랜치에 남아 있고 변경·점유·별도 보관 파일이 없을 때만 제거한다. 강제 종료 잔여분은 다음 배포 시작 때 같은 조건으로 검사한다. 제거하지 못한 사본은 상위 폴더와 함께 보존한다.
@@ -417,13 +431,15 @@ PostgreSQL 16.13에서 완주 데이터의 논리 백업을 별도 로컬 DB에 
 
 ### 로컬 사진 백업과 복원
 
+운영 워커의 사진은 [R2 저장 코드](src/shared/server/evidence-store.mjs)가 요청 중 받은 바인딩으로 읽고 쓴다. [사진 복사 명령](scripts/copy-evidence.mjs)의 아래 Vercel Blob 절차는 Blob 환경에 적용한다. [#1064의 대역 검사](verification/check_evidence_snapshot.py) `--r2-local`은 저장·복원·재실행과 해시 불일치를 합성 R2로 확인했다. 독립 맥 CLI의 운영 R2 접근과 운영 사진 복원은 미확인이다. 복원 때 DB와 사진의 백업 시점, 실행 역할과 관리자 접근은 [운영 인수인계 절차](OPERATIONS-HANDOVER.md#백업과-복원)에서 대조한다.
+
 백업 파일은 30일 안에 지운다. 참가자가 지운 정보가 백업에 남지 않게 한다. DB를 먼저 백업하고 사진을 복사한다. 접수한 사진은 바뀌지 않으므로 서비스를 멈추지 않아도 백업한 행의 사진이 모두 남는다. 두 명령 모두 DB 소유자의 직접 연결을 `DATABASE_URL`로 받는다.
 
 | 할 일 | 명령 | 확인하는 값 |
 | --- | --- | --- |
 | DB 백업 | 운영: `vercel env run -e production -- python3 scripts/backup-database.py <저장소 밖의 파일.dump>`. 로컬: `DATABASE_URL=<소유자 직접 연결> python3 scripts/backup-database.py <파일.dump>`. 두 명령 모두 `LQ_NEON_DATABASE_URL_UNPOOLED`(Neon 통합의 소유자 직접 연결)가 있으면 그것을 쓰고 주소를 출력하지 않는다. `vercel env run` 아래에서 그 변수가 없으면 웹 실행 역할의 풀 연결인 `DATABASE_URL`로 떨어지지 않고 멈춘다. 로컬은 `DATABASE_URL`을 쓴다. | 백업한 시점의 행 수와 내용, 제약·인덱스·함수를 일회용 PostgreSQL에 복원해 대조한다. 같은 이름의 백업은 덮어쓰지 않는다. `DATABASE_URL` 없이 실행하면 있는 백업만 다시 복원해 본다. |
-| 사진 백업 | 운영: `vercel env run -e production -- node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>`(소유자 연결과 `BLOB_READ_WRITE_TOKEN`을 production 변수에서 받는다). 로컬: `DATABASE_URL=… LOCATIONQUEST_LOCAL_FILES=… node scripts/copy-evidence.mjs save <폴더>` | 참가자가 접수한 사진과 장소 관리자가 현장 확인에 찍은 사진(`place_feature_checks`, 052)의 원본과 미리보기를 해시로 확인하며 없는 파일만 복사한다. |
-| 사진 복원 | `node scripts/copy-evidence.mjs restore <백업 폴더>` | 복원한 DB가 가리키는 파일을 서비스 저장소에 되돌린다. |
+| 사진 백업 | Vercel Blob 환경: `vercel env run -e production -- node scripts/copy-evidence.mjs save <백업 폴더의 절대 경로>`(소유자 연결과 `BLOB_READ_WRITE_TOKEN`을 production 변수에서 받는다). 로컬: `DATABASE_URL=… LOCATIONQUEST_LOCAL_FILES=… node scripts/copy-evidence.mjs save <폴더>` | 참가자가 접수한 사진과 장소 관리자가 현장 확인에 찍은 사진(`place_feature_checks`, 052)의 원본과 미리보기를 해시로 확인하며 없는 파일만 복사한다. |
+| 사진 복원(로컬·Blob) | `node scripts/copy-evidence.mjs restore <백업 폴더>` | 복원한 DB가 가리키는 파일을 서비스 저장소에 되돌린다. |
 
 DB 백업에는 닉네임과 비밀번호 해시가 들어 있다. 파일은 소유자만 읽을 수 있게 저장한다. 참가자가 지운 사진은 다음 백업부터 빠진다. 이전 백업을 복원하면 그 뒤에 지운 사진이 다시 나타나므로 원본 DB의 `evidence_files.removed_at`을 보고 먼저 지운다. 백업 명령은 서버의 주 판본을 읽어 Homebrew `postgresql@<주 판본>`의 `pg_dump`·`psql`을 쓰고, 복원 확인은 백업 머리말의 원본 판본과 같은 주 판본으로 띄운 일회용 DB에서 한다. 그 판본의 도구가 없으면 `PostgreSQL <주 판본> 도구가 없습니다.`로 멈춘다. [PostgreSQL pg_dump](https://www.postgresql.org/docs/18/app-pgdump.html) · [열 판본](#열-판본-pg_attver)
 

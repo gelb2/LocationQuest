@@ -59,6 +59,8 @@ At handover, the customer team enters the names and contact details in this tabl
 
 ## Backup and restore
 
+The photo copy results in the table below come from the December 6, 2026 Blob environment. Production Cloudflare photos now use R2. The [photo backup rules](INFRASTRUCTURE-MIGRATION-CANON.en.md#local-photo-backup-and-restore) distinguish the simulated R2 check from a production restore. Record production recovery after checking the DB backup point and the original photos and previews it references, runtime permissions, and administrator access.
+
 Run the commands from the repository directory. Keep backup files and folders outside the repository and grant read access only to the owner. DB backups contain nicknames and password hashes. Delete them within 30 days. See [Local photo backup and restore](INFRASTRUCTURE-MIGRATION-CANON.en.md#local-photo-backup-and-restore) for rules and precautions.
 
 | Task | Command | Results verified on 2026-12-06 |
@@ -87,6 +89,8 @@ vercel env run -e production -- node scripts/apply-migrations.mjs --apply lq_web
 - Create new DB changes with `npm run db:new -- <이름>` and include only forward changes compatible with the currently deployed code. [Write a new migration](INFRASTRUCTURE-MIGRATION-CANON.en.md#writing-a-new-migration)
 
 ## Deployment and rollback
+
+The repository team follows the [coordinator deployment order](agents/team/COORDINATOR.en.md#deployment-order-and-worktrees), in which the [command to lift the hold](../.agents/team/unhold.sh) calls the [release script](../.agents/team/release.sh). A failed production DB change stops the release before the merge to main. After rolling back the Worker, verify the previous version, `/api/health`, and the administrator's Operations check again. Make any code revert commit from develop according to [branch management](BRANCH-MANAGEMENT.en.md). [Deployment closeout](INFRASTRUCTURE-MIGRATION-CANON.en.md#closing-out-development-and-production-deployments)
 
 When the customer team releases a new version directly, follow the steps below from the repository directory on a Mac that meets the [prerequisites](#prerequisites). Update the DB first, then deploy the code. Migrations contain only forward changes compatible with the previous code, so leave the DB at its current version when rolling back the code.
 
