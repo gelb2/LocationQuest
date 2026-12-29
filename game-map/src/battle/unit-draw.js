@@ -15,6 +15,7 @@ import { isUp, placeRoom, poseTable, samePlace } from './unit-draw-pose.js';
 import { barInSight, coverRoom, locateUnit, placeOf, sightOf, sparesOf, unitInSight } from './unit-draw-sight.js';
 import { wreckHeap } from './unit-draw-wrecks.js';
 import { unitShades } from './unit-shades.js';
+import { wreckTrackView } from './wreck-track-view.js';
 
 const alone = 0, alive = 1, wrecked = 2, calm = 3, nothing = { visible: false };
 /** 게임의 값이다. 치트 검증판이 하나씩 끈다. `wrecks` 와 `enemies` 는 잔해와 살아 있는 적을 묶어 그릴지, `rest` 는 묶은 잔해가 멈추면 그림자를 사본에 한 번만 얹을지(battle/shadow.js),
@@ -40,6 +41,7 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
   const kinds = [], eye = sightOf(), nook = sightOf(), at = new T.Vector3();
   // 막대는 카메라를 보고 선 판 한 장이라 어느 거리에서나 임포스터다.
   stand(bars.mesh, 'Impostor enemy bars', unitLayer);
+  const tracks = wreckTrackView(eye.frustum, { bounds: new T.Box3(), belt: new T.Sphere(), corner: new T.Vector3(), matrix: new T.Matrix4() });
   let taken = 0, shift = false, busy = false, last = 0, passed = 0, casts, moving = false, laid = false, fresh = false;
 
   /** 단계 하나의 [평소, 바꾸는 동안] 목록. */
@@ -147,7 +149,7 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
     if (pair) enter(pair[fade], row, way, bounds);
   }
   const shows = ({ meshes }, on) => { for (let i = 0; i < meshes.length; i++) meshes[i].visible = on; };
-  function gather(kind, camera) {
+  function gather(kind, camera, trimTracks) {
     const { units, lists } = kind, { hidden } = unitDraw;
     for (let i = 0; i < lists.length; i++) empty(lists[i]);
     kind.busy = false;
@@ -167,6 +169,13 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       lay(unit, unitDraw.rest && root.still && root.lies);
       if (unit.laid) { unitDraw.resting++; laid = true; fresh ||= unit.fresh; } else moving = true;
       choose(unit, kind, camera);
+      // 쉬는 동안 다시 켜진 궤도판은 그릴 목록에 오르기 전에 차체의 자리를 물려받는다.
+      const shoes = copy.made.trackShoeMesh;
+      if (root.still && !root.unseen && shoes?.visible && shoes.moved) {
+        shoes.updateWorldMatrix(false, false, true);
+        shoes.moved = false;
+      }
+      if (trimTracks && state === wrecked && !root.unseen && shoes?.visible) tracks.trim(shoes, camera);
       if (!copy.hidden) list(unit, kind);
     }
     for (let i = 0; i < lists.length; i++) settle(lists[i]);
@@ -180,7 +189,7 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
     /** 그림자까지 사본에 맡기고 멈춘 잔해가 묶지 않는 부품까지 통째로 화면에서 여유 밖에 있는지. 이번 걸음에 움직였으면 거짓이다. 건물에 가렸는지는 보지 않는다. */
     apart({ drawn: unit }) { return unit.laid && samePlace(unit, false) && !unitInSight(unit, eye, unit.over, margin); },
     /** 사본의 행렬을 모두 맞춘 뒤, 그릴 목록을 만들기 전에 부른다. `shadows` 는 움직이는 전투 물체의 그림자(shadow.js), `now` 는 전투의 시계(초)다. */
-    arrange(camera, shadows, now = 0) {
+    arrange(camera, shadows, now = 0, afterDraw) {
       // 묶지 않을 때는 아무 일도 하지 않는다. 끈 다음 장에 한 번만 원래 물체로 되돌린다.
       const wanted = unitDraw.wrecks || unitDraw.enemies;
       if (!wanted && !busy) return;
@@ -194,7 +203,8 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       unitDraw.resting = 0;
       moving = laid = fresh = false;
       for (let i = 0; i < burning.length; i++) burning[i].root.lies = lies(burning[i]);
-      for (let i = 0; i < kinds.length; i++) gather(kinds[i], camera);
+      afterDraw?.(tracks.restore);
+      for (let i = 0; i < kinds.length; i++) gather(kinds[i], camera, Boolean(afterDraw));
       // 그림자에 드는 기체는 해의 카메라를 받은 뒤에 고른다.
       shows(shade.near, moving); shows(shade.far, moving); shows(shade.still, laid); shows(shade.newly, fresh);
       bars.end(); heap.end();
