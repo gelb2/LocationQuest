@@ -6,6 +6,7 @@
 // `모든 길` 은 첫 화면·3D·2D·전투 주소에서 투입까지 가고, 나왔다가 다시 투입하고, 동네를 옮긴다(late-requests.mjs journeys). 뒤에 길 이름을 적으면 그 길만 돈다. 주소 대신 빌드 폴더를 적는다. 검사가 운영과 같은 캐시 규칙으로 서버를 열고(kept-build.mjs), 막이 걷힌 뒤 지도 조각 말고 본문을 내려받은 파일이 있으면 실패한다. 임시 창은 받은 파일을 남기지 않아 길마다 새 프로필로 연다.
 // 작전 지도에서 네 언어를 차례로 바꿔도 새로 받으면 실패한다. `탐색` 은 구역이 적힌 3D 링크를 받아 첫 화면에서 둘러보기를 누른 서울 지도에서 시작한다. 이때 막이 걷힌 뒤 투입을 누르기 전에 둘레의 조각이나 먼 땅을 새로 받아도 실패한다. 출발지 조각은 보던 자리와 달라 세지 않는다.
 // `첫 화면에서 탐색` 은 첫 화면의 둘러보기로 들어간 뒤, `2D 주소` 는 2D 링크로 둘러보기를 열어 3D 단추를 누른 뒤 투입한다. `자동 출발` 은 작전 지도를 건드리지 않고 초읽기를 기다린다. 출발지를 다 지을 때까지 작전 화면에서 기다리므로 이때도 로딩 막이 뜨면 실패한다.
+// `timings` 는 마지막 문서의 시계로 투입마다 시각을 적는다. `나왔다 다시 투입` 에서는 전투에서 나온 요청과 다음 투입이 한 문서에 남는다. 못 본 값은 null 이다.
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -27,7 +28,7 @@ if (route === '모든 길') assert.ok(existsSync(join(origin, 'game-map/index.ht
 else assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname));
 assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길', '자동 출발', '바로 열기', '무너진 채 다시 열기', '모든 길'].includes(route) && (route !== '모든 길' ? ['첫 화면', '탐색', '첫 화면에서 탐색', '2D 주소'] : process.argv[7] ? Object.keys(journeys) : [from]).includes(from));
 const direct = from === '탐색', home = from.startsWith('첫 화면'), automatic = route === '자동 출발';
-const report = { engine, shape, route, from, errors: [], fetched: [], passed: false };
+const report = { engine, shape, route, from, errors: [], fetched: [], timings: {}, passed: false };
 await mkdir(out, { recursive: true });
 await takeSlot(console.log);
 let browser, page;
@@ -46,6 +47,85 @@ function silence() {
     return disconnect.apply(this, args);
   };
 }
+/** 페이지에서 입력·준비·그림을 관측한다. 시각은 문서가 열린 뒤 지난 밀리초다. */
+function watchLaunchTimings() {
+  const attempts = [], now = () => performance.now();
+  const visible = element => element?.checkVisibility({ visibilityProperty: true, opacityProperty: true });
+  let attempt, handoff, restoreDraw;
+
+  function afterVeils(record, canvas) {
+    if (record !== attempt || document.body.hasAttribute('data-boot')) return;
+    const fade = document.querySelector('#argos-opening, #mode-fade:not([hidden])');
+    if (!document.hidden && !fade && document.body.hasAttribute('data-battle') && visible(canvas)) {
+      const loading = [...document.querySelectorAll('[data-loading]:not([hidden])')].some(visible);
+      if (!loading) { record.uncoveredBattleFrameObservedMs = now(); return; }
+    }
+    requestAnimationFrame(() => afterVeils(record, canvas));
+  }
+
+  function watchDraw() {
+    const battle = window.__battle, film = battle?.world.film, record = attempt;
+    if (!film) return;
+    const render = film.render;
+    restoreDraw = () => { film.render = render; restoreDraw = undefined; };
+    // 비행·무장고·미리 그린 버퍼를 빼고, 전투 카메라가 주 캔버스에 그린 호출이 돌아온 때를 적는다.
+    film.render = function (...args) {
+      const [scene, camera, , , output] = args;
+      const result = render.apply(this, args);
+      if (output == null && scene === battle.world.scene && camera === battle.camera && !document.hidden && !document.body.hasAttribute('data-boot')) {
+        record.firstBattleDrawObservedMs = now();
+        restoreDraw();
+        requestAnimationFrame(() => afterVeils(record, battle.renderer.domElement));
+      }
+      return result;
+    };
+  }
+
+  window.addEventListener('click', event => {
+    if (!event.isTrusted || !(event.target instanceof Element)) return;
+    if (event.target.closest('#boot [data-entry=battle]:enabled')) {
+      handoff?.disconnect();
+      restoreDraw?.();
+      attempt = {
+        deployClickMs: now(), launchClickMs: null, openingFrameObservedMs: null,
+        firstBattleDrawObservedMs: null, uncoveredBattleFrameObservedMs: null, returnHomeRequestedMs: null,
+      };
+      attempts.push(attempt);
+      // 첫 화면을 닫은 다음 프레임에 전투 카메라가 켜진다(mapped/change-mode.js).
+      const boot = document.getElementById('boot');
+      handoff = new MutationObserver(() => {
+        if (!boot.hidden) return;
+        handoff.disconnect();
+        watchDraw();
+      });
+      handoff.observe(boot, { attributes: true, attributeFilter: ['hidden'] });
+    } else if (attempt && event.target.closest('.argos-operation[open] [data-go]:enabled')) {
+      attempt.launchClickMs ??= now();
+    }
+  }, true);
+  window.addEventListener('lq:home', () => {
+    if (attempt && document.body.hasAttribute('data-battle')) attempt.returnHomeRequestedMs ??= now();
+  });
+  window.addEventListener('lq:opening', event => {
+    if (!attempt || !event.detail.on) return;
+    const record = attempt;
+    // 오프닝이 자기 첫 그림을 예약한 뒤 같은 프레임에서 표시 상태를 읽는다.
+    queueMicrotask(() => requestAnimationFrame(() => {
+      if (record === attempt && !document.hidden && visible(document.querySelector('#argos-opening #stage'))) record.openingFrameObservedMs ??= now();
+    }));
+  });
+  window.__lqLaunchTimings = () => ({
+    timeOriginMs: performance.timeOrigin,
+    sameDocumentReentry: attempts.some((record, i) => record.returnHomeRequestedMs !== null && attempts[i + 1]?.deployClickMs >= record.returnHomeRequestedMs),
+    attempts: attempts.map((record, i) => {
+      const before = attempts[i + 1]?.deployClickMs ?? Infinity;
+      const mark = name => performance.getEntriesByName(name, 'mark').find(({ startTime }) => startTime >= record.deployClickMs && startTime < before)?.startTime ?? null;
+      return { ...record, openingStartedMs: mark('오프닝 시작'), battlePreparedMs: mark('오프닝 뒤 준비 끝'), battleRevealStartedMs: mark('오프닝에서 전투로') };
+    }),
+  });
+}
+
+const readLaunchTimings = screen => screen.evaluate(() => window.__lqLaunchTimings?.() ?? null).catch(() => null);
 /** 받은 파일이 다음 페이지까지 남는 새 프로필. */
 const openProfile = (folder, options) => engine === 'webkit' ? webkit.launchPersistentContext(folder, options)
   : chromium.launchPersistentContext(folder, { ...options, executablePath: installedChrome, args: ['--use-angle=metal', '--mute-audio'] });
@@ -56,6 +136,7 @@ async function visit(phone, profile) {
   page = await context.newPage();
   await page.addInitScript(silence);
   await page.addInitScript(skipOpening);
+  await page.addInitScript(watchLaunchTimings);
   page.on('pageerror', error => report.errors.push(String(error)));
   page.on('console', line => { if (brokenShader(line.text()) || line.type() === 'error' && !line.text().startsWith('Failed to load resource')) report.errors.push(line.text().slice(0, 400)); });
   // 로컬 서버에는 운영 API가 없다. 다른 파일을 받지 못하면 실패다.
@@ -75,7 +156,11 @@ async function everyWay(phone) {
         // 아무것도 보지 못한 검사가 통과하지 않게 한다.
         assert.ok(served.length > 50 && watch.veils.some(([, on]) => !on), name + ': 로딩을 보지 못했다');
         await page.screenshot({ path: join(out, `${engine}-${shape}-${name}.jpg`), type: 'jpeg', quality: 84 });
-      } finally { await context.close(); await rm(profile, { recursive: true, force: true }); }
+      } finally {
+        report.timings[name] = await readLaunchTimings(page);
+        await context.close();
+        await rm(profile, { recursive: true, force: true });
+      }
     }
   } finally { await server.close(); }
   assert.deepEqual(report.errors, []);
@@ -208,6 +293,7 @@ try {
   report.screen = await page?.evaluate(() => ({ text: document.body.innerText.slice(0, 300), marks: performance.getEntriesByType('mark').slice(-6).map(m => [m.name, Math.round(m.startTime), m.detail]) })).catch(() => null);
   throw error;
 } finally {
+  if (route !== '모든 길' && page) report.timings[from] = await readLaunchTimings(page);
   await browser?.close();
   await writeFile(join(out, `${engine}-${shape}-${route}-${from}-launch.json`), JSON.stringify(report, null, 2));
   console.log(JSON.stringify({ engine, shape, route, passed: report.passed, failure: report.failure?.slice(0, 400), veils: report.veils?.length, fetched: report.fetched.length, tiles: report.tiles, late: report.late, screen: report.passed ? undefined : report.screen, errors: report.errors.slice(0, 4) }));
