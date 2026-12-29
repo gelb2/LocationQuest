@@ -8,6 +8,9 @@ import { argos as ko } from './shared/copy/ko.js';
 import * as en from './shared/copy/en.js';
 import * as ja from './shared/copy/ja.js';
 import * as de from './shared/copy/de.js';
+import { ui as exploreEn } from './shared/copy/explore/en.js';
+import { ui as exploreJa } from './shared/copy/explore/ja.js';
+import { ui as exploreDe } from './shared/copy/explore/de.js';
 import { browserTongue, fill, placeName, say, speak } from './shared/copy/index.js';
 import { romanize, spellName, toKana } from './shared/copy/names.js';
 import { layTalk } from './battle/argos/talk.js';
@@ -63,6 +66,16 @@ test('화면 코드가 부르는 문구는 세 언어에 모두 있다', () => {
     if (!Object.hasOwn(en.ui, text)) missing.push(text);
   }
   assert.deepEqual(missing, []);
+});
+
+test('설정과 오픈소스라이선스 단추는 탐색과 전투에서 같은 번역을 쓴다', () => {
+  const explore = { en: exploreEn, ja: exploreJa, de: exploreDe };
+  for (const [language, { ui }] of Object.entries(others)) {
+    for (const key of ['설정', '오픈소스라이선스', '뒤로']) {
+      assert.ok(ui[key], language + ': ' + key);
+      assert.equal(ui[key], explore[language][key], language + ': ' + key);
+    }
+  }
 });
 
 test('음악 플레이어가 화면에 적는 한국어 문구는 세 언어에 모두 있다', () => {

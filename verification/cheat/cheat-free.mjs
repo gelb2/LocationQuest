@@ -12,9 +12,11 @@ const read = /\.(?:m?js|css|html|webmanifest)$/;
 export const tainted = files => files.filter(([name, text]) => /cheat/i.test(name) || marks.test(text)).map(([name]) => name);
 /** 치트로 들어가는 하나뿐인 줄. 빌드 값이 거짓이면 줄과 폴더가 함께 빠진다. */
 export const door = "if (__LQ_CHEAT__) (await import('../cheat/index.js')).openCheat({ equip, battle, renderer, lifetime, navigation, unitShade: shadows });";
+// 이 주소를 방문 집계에서 빼는 한 줄만 허용한다. 같은 파일의 다른 표현과 뒤에 붙인 호출도 검사한다.
+const skipsVisit = (name, line) => name === 'game-map/src/visits.js' && line === "if (query.has('cheat')) return false;";
 /** 게임의 코드에서 치트를 가리키는 줄. 부르는 방법(import, 새 작업 스레드, 주소, 묶어 부르기)을 가리지 않고 글자로 찾으며 주석은 뺀다. `files` 는 [저장소에서의 자리, 내용] 이다. */
 export const callers = files => files.filter(([name]) => !name.startsWith('game-map/src/cheat/') && !/\.test\.m?js$/.test(name)).flatMap(([name, text]) => text.split('\n').map(line => line.trim())
-  .filter(line => /cheat|lq(?:Parts|Stress|Device)|치트/i.test(line) && !/^(?:\/\/|\/\*|\*)/.test(line) && !(name === 'game-map/src/battle/index.js' && line === door)).map(line => name + ' ' + line.slice(0, 120)));
+  .filter(line => /cheat|lq(?:Parts|Stress|Device)|치트/i.test(line) && !/^(?:\/\/|\/\*|\*)/.test(line) && !skipsVisit(name, line) && !(name === 'game-map/src/battle/index.js' && line === door)).map(line => name + ' ' + line.slice(0, 120)));
 export function outputs(folder) {
   const found = [];
   const walk = path => {
