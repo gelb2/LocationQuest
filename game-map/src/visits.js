@@ -42,7 +42,8 @@ export function modeOf(body, scene) {
 /** 다른 페이지 안에 끼운 지도, 촬영·측정 화면은 세지 않는다. */
 export const counted = (search, framed) => {
   const query = new URLSearchParams(search);
-  return !framed && !['still', 'measure', 'board', 'debug', 'cheat', 'editor', 'tiles'].some(name => query.has(name)) && !query.getAll('view').includes('board') && query.get('scene') !== 'illustration';
+  if (query.has('cheat')) return false;
+  return !framed && !['still', 'measure', 'board', 'debug', 'editor', 'tiles'].some(name => query.has(name)) && !query.getAll('view').includes('board') && query.get('scene') !== 'illustration';
 };
 
 // One observer follows mode changes, including returns to the same mode. A hidden tab never starts a timer.
