@@ -6,10 +6,10 @@ import { emptyPools } from './plan-textures.js';
 export const settling = (collection, handheld = touch) => ({
   /** 로딩의 끝. 데스크톱의 첫 화면에서는 하지 않는다. 수거한 뒤 하강 첫 0.6초의 95백분위가 16.8ms에서 33ms로 늘었다. */
   settleMemory: () => handheld ? collection.whole() : undefined,
-  /** 데스크톱에서 전투 화면을 열기 직전. 로딩이 쌓은 빈 배열을 비우고 힙 전체 수거를 한 번 불러낸다. 터치 기기는 로딩의 끝에서 이미 수거했고, 투입할 때 더 불러도 줄지 않았다. */
+  /** 데스크톱에서 전투 화면을 열기 직전. 빈 배열을 비운 뒤 수거를 요청하고, 전투를 열 때 수거 통지를 기다리지 않는다. 터치 기기는 로딩의 끝에서 이미 수거했고, 투입할 때 더 불러도 줄지 않았다. */
   settleBattle() {
     if (handheld) return undefined;
     emptyPools();
-    return collection.whole();
+    collection.requestWhole();
   },
 });
