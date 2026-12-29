@@ -8,6 +8,11 @@
 
 `references/`는 비교용 사본이며 실행 가능한 게임 프로젝트나 LocationQuest의 구현이 아니다. 파일별 원래 저장소·커밋·경로·SHA-256은 [출처 목록](evidence/source-manifest.json)에 있다. 기존 게임·연구 원본·저장 데이터는 변경하지 않았다. IPA, 게임 에셋 묶음, 설치 패키지와 Candidate 비공개 원문은 복사하지 않았다. 연구 자료의 공개나 외부 게시도 하지 않았다.
 
+## LocationQuest 성능 진단
+
+- [트러블슈팅의 재사용 경로](TROUBLESHOOTING.md#재사용-경로) · [좌표 배열과 바이트 대조](TROUBLESHOOTING.md#좌표-배열을-만들던-경로와-바이트-대조)
+- [프레임 인계](records/FRAME-HANDOVER-20261228.md) · [엔진 진단의 후속 GPU 기록](records/ENGINE-DIAGNOSIS-20261227.md#2026-12-29-정정)
+
 ## 서울 명소 사진
 
 [이미지 보관 기준](design/TERRAIN-DATA-CANON.md#사진과-이미지-보관) · [사진 주소·크기·SHA-256 목록](game-map/tools/factory/landmarks/photo-sources.jsonl) · [복구 명령과 표본 대조](records/LANDMARK-PHOTO-SOURCES-20261221.md#다시-받는-명령)

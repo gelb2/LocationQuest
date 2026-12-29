@@ -56,6 +56,17 @@ The source of these rules is the [rendering strategy](design/RENDERING-STRATEGY-
 - **Materials, textures and models made per map tile are created during loading** as `tile slots + spare` and reused. Sign slots, road letter cells and street props work this way.
 - **A resource shared by several tiles is not disposed when one tile closes.** A tile once disposed the wave texture and the river turned flat.
 
+### Reuse paths
+
+| Resource | Who creates and returns it | Code |
+| --- | --- | --- |
+| Battle objects and effects | Flying debris borrows meshes from a pool prepared during loading. When a piece expires, it returns the slot and hides the mesh. | [Object pool](../game-mode/src/reuse-pool.js) · [Flying debris](../game-mode/src/effects/debris.js) |
+| Map and unit array buffers | Map code borrows from the buffer pool and detaches the old references on return. Units merge and upload the models for each distance tier, then return the source buffers the finished model no longer references. | [Map buffer pool](../game-map/src/mapped/buffer-pool.js) · [Unit source return](../game-map/src/battle/unit-sources.js) |
+| Cutting workspace and GPU buffers | Cutting writes vertices into the battle workspace. At the end of that work, it returns the record slots. Cut pieces are uploaded to GPU buffers and their coordinates can be read back when needed. | [Cutting workspace](../game-map/src/battle/work.js) · [GPU cutting buffers](../game-map/src/battle/cut-buffers.js) · [GPU readback](../game-map/src/gpu-arrays.js) |
+| Debris batches | When a base battle batch fills, it borrows spare meshes from a shared pool. As the batch shrinks, it returns the meshes it no longer needs. | [Debris batches and spares](../game-map/src/battle/batch.js) |
+| Map models and materials | Closing a tile releases its owned geometry, materials and textures. If a mesh has a return callback, that callback runs first. Textures shared across tiles remain available. | [Tile ownership and cleanup](../game-map/src/world-real/tile-resources.js) |
+| Finish and building occlusion textures | The finish library prepares textures for the device tier and releases the page arrays after GPU upload. Occlusion rotates through four textures to avoid updating one the GPU is reading. | [Finish textures](../game-map/src/world-real/factory/finish-library.js) · [Post-upload cleanup](../game-map/src/webgl-resources.js) · [Occlusion textures](../game-map/src/world-real/occlusion.js) |
+
 ## Memory and tab termination
 
 Safari on iPhone and iPad kills the tab process when it uses too much memory and reloads the page. When the graphics process ends, the page receives `webglcontextlost`. The kernel log of an iPad Air M2 on 2026-12-23 showed iPadOS killing a Safari graphics process that had passed its 300MB limit while free memory was below 0.9GB. In Mac WebKit textures and buffers are charged to the GPU process, but on the iPad graphics memory was charged to the tab process. Do not compare Mac tab numbers with device tab numbers.
@@ -154,6 +165,19 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 - **Fix:** Reuse one workspace, move functions out of loops, and keep a single wave texture ([`3e03a29b3`](https://github.com/gelb2/LocationQuest/commit/3e03a29b3), [`6cf45a81f`](https://github.com/gelb2/LocationQuest/commit/6cf45a81f), [`827f452c8`](https://github.com/gelb2/LocationQuest/commit/827f452c8)).
 - **Before and after (Node, three dense Seoul tiles):** new heap per tile 1,152MB → 369MB, typed arrays 29.1MB → 26.0MB. Geometry hashes of six tiles are identical.
 - **Check again:** `node verification/tile-alloc/measure.mjs <tile id>`. `SRC=` measures the old code and `HASH=1` compares geometry. Array buffers do not appear in heap samples, so the tool wraps typed array constructors.
+
+### Array allocations and byte comparisons in geometry
+
+On 2026-12-22, the user asked to investigate memory growth alongside resource reuse and the math code. Comparing memory before and after a full collection on a long drive identified temporary arrays awaiting collection. The tile assembly and building collapse investigations then compared newly allocated array bytes and the resulting geometry separately. [Safari collection diagnosis](#safari-memory-spikes-on-long-drives) · [Building cut allocation measurements](#every-collapsing-building-allocates-tens-of-megabytes)
+
+| Path | Change and comparison evidence |
+| --- | --- |
+| Ground draping and walls | `drape` and `walls` pass coordinates as numbers to reduce temporary arrays. The six tile geometry hashes come from the tile assembly case above. [Coordinate math](../game-map/src/world-real/geometry.js) · [Change 29556b607](https://github.com/gelb2/LocationQuest/commit/29556b607) · [Tile allocation and hash comparison](../verification/tile-alloc/measure.mjs) |
+| Cuts and torn sections | `cut` and `torn` write into a fixed workspace. The comparison builds sections, cuts, floor slabs and undersides, then checks the bytes of the used position, normal, UV, color and rim arrays against the reference record. [Change 957cdcbdf](https://github.com/gelb2/LocationQuest/commit/957cdcbdf) · [Section and cut comparison](../verification/cut-alloc/scenario.mjs) |
+| Ruins and collapse state | `ruins` reuses cutting records, and `crumble` reduces temporary arrays in collapse calculations. The battle comparison records building state, operation order, merged ruin coordinates and effects together. [Ruins change 957cdcbdf](https://github.com/gelb2/LocationQuest/commit/957cdcbdf) · [Collapse change e35f90fbc](https://github.com/gelb2/LocationQuest/commit/e35f90fbc) · [Battle path comparison](../verification/cut-alloc/ways.mjs) |
+| Outline distance | `edgeDistance` replaced temporary point arrays with numeric calculations. The records contain no standalone before-and-after allocation or byte comparison for this function. [Outline distance calculation](../game-map/src/mapped/bridge-grade.js) · [Change 06c0958d0](https://github.com/gelb2/LocationQuest/commit/06c0958d0) |
+
+The allocation counts and byte comparisons above come from Node runs. Before-and-after frame times and memory under the same conditions on the current physical iPhone and iPad remain unverified. The display refresh interval also masked the actual baseline cost in the four simulator laps with all switches off. [Frame handover](../records/FRAME-HANDOVER-20261228.md#13항목을-모두-끈-네-바퀴)
 
 ### Large scenes raise GPU memory in steps that never come down
 
@@ -2140,6 +2164,8 @@ Measurement errors that overturned conclusions.
 - **Cause:** the battle with batching on had 5 enemies and the one with it off had 11. The difference in enemies was larger than the difference from the fix.
 - **Before and after:** switching it on and off in the same frozen frame, eight times at each of four moments, cut CPU time by 0.2, 1.7, 0.6 and 0.7ms, 0.8ms on average. That missed the 2ms threshold set beforehand, so it was not merged.
 - **Check again:** to measure a fix on a phone, stop the battle step and switch the fix on and off while drawing the same frame.
+
+The December 29 simulator runs accounted for enemy and debris counts in each segment of a moving battle. Restoring the missing adjustment in the report tool reproduced the app's stored estimates from the same 150 segments. [Report fix #1031](https://github.com/gelb2/LocationQuest/pull/1031) · [Simulator runs](../records/FRAME-HANDOVER-20261228.md#2026-12-29-시뮬레이터의-13항목)
 
 ### A phone is measured with the sound off because the screen was never touched
 
