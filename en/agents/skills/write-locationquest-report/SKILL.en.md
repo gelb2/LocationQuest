@@ -14,6 +14,8 @@ Read [LocationQuest Writing](../write-locationquest-text/SKILL.en.md) first. Fol
 
 Also follow [No Safety Theater or Responsibility Dodging](../write-locationquest-text/SKILL.en.md#no-safety-theater-or-covering-your-ass). Follow standard software engineering practices (protect against backend and web vulnerabilities, manage secrets, and prevent unnecessary external API and infrastructure costs). Include 1% or more of unsolicited verification procedures, disclaimers, or language that dodges responsibility under no circumstances.
 
+For failed or unfinished items, follow [Mandatory failure reporting](../../../AGENTS.en.md#mandatory-failure-reporting).
+
 ## Opening
 
 Put the conclusion in the first sentence. Lead with whichever matters most in this report: what succeeded or failed, what the reader needs to decide, or what the reader needs to do. Do not open with a greeting, the history of the work, or a preview of the report. In customer reports, lead with results verified in the product and the costs, time, and conditions the customer needs to make a decision.
