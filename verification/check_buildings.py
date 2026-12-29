@@ -1,6 +1,7 @@
 """서울 건물 설정 API(S2): 발행 주소는 DB를 읽지 않고 캐시 헤더가 붙고, 운영 API는 장소 관리자만 쓰며, 저장·되돌리기·발행·되돌리기
 발행이 설계서 13.3의 응답을 낸다. check-web.py의 서버에서 부르거나(check_buildings), 이 파일만 실행하면 일회용 DB와 서버를 따로 띄운다.
-빌드(.next)가 먼저 있어야 한다. 운영 DB에는 접속하지 않는다."""
+빌드(.next)가 먼저 있어야 한다. --editor를 주면 일회용 서버에서 장소 관리자의 브라우저 저장을 검사한다."""
+import argparse
 from contextlib import closing
 from http.client import HTTPConnection
 import json
@@ -224,7 +225,34 @@ def check_buildings(request, query, origin, cookie, account, files, owner_env, d
     print("건물 설정 API: 역할·본문 상한·충돌·명소 자료·발행·되돌리기·방문자 주소(DB 조회 0건) 통과.")
 
 
-def standalone():
+def check_building_editor(query, origin, cookie, account):
+    """장소 관리자가 두 명소의 첫 설정을 화면에서 저장하고 새로고침한 뒤 저장 행을 대조한다."""
+    query(f"INSERT INTO accounts VALUES ('{account}')")
+    query(f"INSERT INTO account_roles VALUES ('{account}', 'place_admin')")
+    cases = [
+        {"key": "ngii/row900001", "name": "수치지도 검사 건물", "tone": 6},
+        {"key": KEY_B, "name": "OSM 검사 건물", "tone": 11},
+    ]
+    for case in cases:
+        key, name = case["key"], case["name"]
+        source = key.split("/", 1)[0]
+        outcome = query(f"""SELECT upsert_building_landmark('{account}', 'editor-{source}', 'seoul', 'jongno', '{name}',
+                           'building', 'landmark', 37.57, 126.98, ARRAY['{key}'], '{{"tile":"-13_-2"}}'::jsonb,
+                           ARRAY['{source}'], 'waiting', NULL)""")
+        assert outcome == "saved", (key, outcome)
+
+    subprocess.run(["node", str(ROOT / "verification/check-building-editor.mjs")], cwd=ROOT, text=True, check=True,
+                   input=json.dumps({"origin": origin, "cookie": cookie, "cases": cases}))
+
+    for case in cases:
+        key, tone = case["key"], case["tone"]
+        saved = query(f"""SELECT version, origin, settings->'facade'->>'tone', actor = '{account}'::uuid
+                          FROM building_settings WHERE building_key = '{key}'""")
+        assert saved == f"1|operator|{tone}|t", (key, saved)
+    print("건물 편집 화면에서 수치지도·OSM 밝기 차 저장, 새로고침, 저장 행 대조를 통과했습니다.")
+
+
+def standalone(*, editor=False):
     import importlib.util
     spec = importlib.util.spec_from_file_location("check_postgres", ROOT / "verification/check-postgres.py")
     cp = importlib.util.module_from_spec(spec)
@@ -275,7 +303,10 @@ def standalone():
             status, headers, _ = request("POST", "/api/local-session", Origin=origin, Authorization="Bearer " + secret)
             assert status == 200
             cookie = next(value.split(";", 1)[0] for name, value in headers.items() if name.lower() == "set-cookie")
-            check_buildings(request, query, origin, cookie, account, files, owner_env, db_log=log)
+            if editor:
+                check_building_editor(query, origin, cookie, account)
+            else:
+                check_buildings(request, query, origin, cookie, account, files, owner_env, db_log=log)
         finally:
             app.terminate()
             try:
@@ -287,4 +318,6 @@ def standalone():
 
 
 if __name__ == "__main__":
-    standalone()
+    parser = argparse.ArgumentParser(description="일회용 DB와 서버에서 건물 설정을 검사합니다.")
+    parser.add_argument("--editor", action="store_true", help="장소 관리자의 브라우저 저장을 검사합니다.")
+    standalone(editor=parser.parse_args().editor)
