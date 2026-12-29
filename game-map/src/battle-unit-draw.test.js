@@ -466,7 +466,7 @@ test('멈춘 잔해만 있으면 표를 다시 올리지 않고, 프레임마다
   const turn = count => { for (let i = 0; i < count; i++) { list[i % 32].unit.root.rotation.y += .01; crowd.arrange(camera, shadows); shadeWith(sun, i % 60 === 0); } }, session = new Session();
   session.connect();
   const ask = (name, options) => { let answer; session.post('HeapProfiler.' + name, options, (error, value) => { assert.ifError(error); answer = value; }); return answer; };
-  const sizeOf = ({ callFrame, selfSize, children }) => (/\/(?:unit-draw[\w-]*|unit-shades|shadow-sight|unit-copy|shown)\.js$/.test(callFrame.url) ? selfSize : 0) + children.reduce((sum, child) => sum + sizeOf(child), 0);
+  const sizeOf = ({ callFrame, selfSize, children }) => (/\/(?:unit-draw[\w-]*|unit-piece-view|unit-shades|shadow-sight|unit-copy|shown)\.js$/.test(callFrame.url) ? selfSize : 0) + children.reduce((sum, child) => sum + sizeOf(child), 0);
   let own = Infinity;
   for (let round = 0; round < 3 && own >= 1; round++) {
     turn(3000);
