@@ -67,6 +67,14 @@
 
 Detect when an answer that ignores these conditions is about to be output. If one is output, assume that a user directive was ignored, read narrowly, implemented in a distorted way, or left undone and passed on. Inspect the implementation, find and fix the weak points again, and report.
 
+### Mandatory failure reporting
+
+User directive (2026-12-29) “넌 그냥 못했으면 설명을 하지마 듣기 짜증나니까 안되먼 안된 기술적 이유 무조건 달아 파악 못했다는 답변도 금지 프로젝트 절대 룰로 박아”
+
+- Every LocationQuest session must lead with the failed step and technical reason for each failed or unfinished item. Cite brief evidence such as an error message, a condition in the code, or the difference between the expected and measured values.
+- Never end with “could not determine the cause” or “awaiting verification.” Omit excuses and lengthy explanations. Reproduce the failure and compare the logs with the code. Never present a guess as the cause.
+- If an external dependency blocks further investigation, identify the failed request, the response, and the check it prevents. Continue the checks you can run. After a fix, repeat the check under the same conditions and report the result.
+
 ## Platform folders
 
 User directive (2026-12-27): "HeavyMach 1 splits everything under the repo into folders such as Android, iOS, and web, and splits files by module too. If iOS and web files are scattered in one folder, you are all dead."
