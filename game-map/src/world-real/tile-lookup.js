@@ -1,5 +1,5 @@
 // 정본: [웹 구조](../../../WEB-ARCHITECTURE-CANON.md)
-// 건물의 이름으로 조각과 자리를, 자리로 건물의 이름을 찾는다. 편집기와 측정이 쓰고 조각을 바꾸지 않는다.
+// 열린 조각에서 건물과 거리 구도를 찾아 장면 좌표로 돌려준다.
 import { containsPoint } from '../mapped/polygon-coverage.js';
 
 /** `tiles` 는 열린 조각이고 `half` 는 조각 한 변의 절반이다. */
@@ -28,4 +28,37 @@ export function buildingLookup(tiles, half) {
       return [...parts, ...coded].map(({ point: [x, z] }) => [x + tile.offset[0], z + tile.offset[1]]);
     },
   };
+}
+
+export function tilePosts(tiles) {
+  const found = [];
+  for (const tile of tiles.values()) {
+    if (!tile.data) continue;
+    const [east, south] = tile.offset;
+    for (const [x, z] of tile.posts) found.push([x + east, z + south]);
+  }
+  return found;
+}
+
+export function tileWalls(tiles) {
+  const found = [];
+  for (const tile of tiles.values()) {
+    if (!tile.data) continue;
+    const [east, south] = tile.offset;
+    for (const path of tile.walls) found.push(path.map(([x, z]) => [x + east, z + south]));
+  }
+  return found;
+}
+
+export function tileStreetViews(tiles) {
+  for (const tile of tiles.values()) {
+    // 값이 비어 있어도 구도 이름이 있는 첫 조각을 쓴다.
+    if (!tile.streetViews || !Object.keys(tile.streetViews).length) continue;
+    const [east, south] = tile.offset;
+    const move = ([x, y, z]) => [x + east, y, z + south];
+    return Object.fromEntries(Object.entries(tile.streetViews)
+      .filter(([, view]) => view)
+      .map(([key, { eye, target }]) => [key, { eye: move(eye), target: move(target) }]));
+  }
+  return {};
 }
