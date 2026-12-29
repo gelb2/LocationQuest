@@ -2,6 +2,9 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
+import { courseErrors, defaults as argos, storedCourse } from '../../src/shared/argos-course/own.mjs';
+import { defaults as tours } from '../../src/shared/seoul-tours/contract.mjs';
+import { publicTours, savedErrors, savedTours } from '../../src/shared/seoul-tours/route.mjs';
 import { Visits } from '../../src/shared/server/visits/store.mjs';
 import { bannedValues, missedVisit, wrongBetween, wrongCounts, wrongCourse, wrongSignal } from '../live-visits-report.mjs';
 
@@ -64,14 +67,51 @@ test('한 번 들어간 방문이 네 값에 모두 더해졌는지 본다', () 
   now = noon;
 });
 
-test('방문 신호와 공개 파일에 정한 칸만 받는다', () => {
+test('방문 신호에 정한 칸만 받는다', () => {
   const sent = { id: '3f0c9b1e-6a55-4d0e-9c53-0a4f3d2b1c00', auto: false, device: 'phone', source: 'search', step: 'open' };
   assert.deepEqual(wrongSignal(JSON.stringify(sent)), []);
   assert.equal(wrongSignal(JSON.stringify({ ...sent, referrer: 'https://example.com/' })).length, 1);
   assert.equal(wrongSignal(JSON.stringify({ ...sent, source: 'https://example.com/' })).length, 1);
-  assert.deepEqual(wrongCourse('argos', { v: 1, revision: 0, content: {} }), []);
-  assert.equal(wrongCourse('tours', { v: 1, revision: 3, content: { tours: [] }, actorName: '운영자' }).length, 1);
+});
+
+test('게임모드의 새 코스와 장소, 숨긴 코스, 구간 거리 및 관광코스의 삭제 목록을 받는다', () => {
+  const landmark = { id: 'own_stop0001', name: '시험 장소', tier: 'CORE',
+    coords: { lat: 37.55, lng: 126.97 }, radiusM: 300, roadM: 40, scanSec: 4 };
+  const [start, ...rest] = argos.plans.short;
+  const course = { id: 'own_line0001', name: '시험 코스', shown: true, stops: [start, landmark.id, ...rest] };
+  const edited = { ...argos, places: [landmark], courses: [course], hidden: ['long'], legs: { [course.id]: [20000, 20000, 20000, 20000] } };
+  assert.deepEqual(courseErrors(edited), []);
+  const argosFile = storedCourse(edited);
+  assert.deepEqual([argosFile.places, argosFile.courses, argosFile.hidden, argosFile.legs], [edited.places, edited.courses, edited.hidden, edited.legs]);
+  assert.deepEqual(wrongCourse('argos', { v: 1, revision: 1, content: argosFile }), []);
+
+  const [gone, ...kept] = tours.tours;
+  const list = { tours: kept, removed: [gone.id] };
+  assert.deepEqual(savedErrors(list), []);
+  const toursFile = publicTours(savedTours(list));
+  assert.deepEqual(toursFile.removed, list.removed);
+  assert.deepEqual(wrongCourse('tours', { v: 1, revision: 1, content: toursFile }), []);
+});
+
+test('빈 응답과 선택 필드가 없는 예전 공개 파일을 읽는다', () => {
+  for (const name of ['argos', 'tours', 'sights']) assert.deepEqual(wrongCourse(name, { v: 1, revision: 0, content: {} }), []);
+  assert.deepEqual(wrongCourse('argos', { v: 1, revision: 1, content: storedCourse(argos) }), []);
+  assert.deepEqual(wrongCourse('tours', { v: 1, revision: 1, content: publicTours(savedTours(tours)) }), []);
   assert.deepEqual(wrongCourse('sights', { v: 1, revision: 1, content: { events: [], places: [] } }), []);
+});
+
+test('공개 파일의 다른 종류 필드, 내부 정보와 틀린 값의 형식을 알린다', () => {
+  assert.equal(wrongCourse('tours', { v: 1, revision: 3, content: { tours: [] }, actorName: '운영자' }).length, 1);
+  assert.equal(wrongCourse('argos', { v: 1, revision: 1, content: { removed: [] } }).length, 1);
+  assert.equal(wrongCourse('sights', { v: 1, revision: 1, content: { events: [], places: [], actorId: 'test' } }).length, 1);
+  for (const [name, content] of [
+    ['argos', { places: '장소' }], ['argos', { courses: [null] }], ['argos', { hidden: [1] }],
+    ['argos', { legs: [] }], ['argos', { legs: { short: ['100'] } }], ['tours', { removed: 'course' }], ['tours', { removed: [false] }],
+  ]) assert.equal(wrongCourse(name, { v: 1, revision: 1, content }).length, 1, JSON.stringify(content));
+  for (const body of [null, { v: 2, revision: 1, content: {} }, { v: 1, revision: -1, content: {} },
+    { v: 1, revision: 1, content: null }, { v: 1, revision: 1, content: [] }]) {
+    assert.equal(wrongCourse('argos', body).length, 1);
+  }
 });
 
 test('저장하지 않기로 한 값을 화면의 글에서 찾는다', () => {
