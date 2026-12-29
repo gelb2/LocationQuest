@@ -8,7 +8,7 @@ import { openShadowSight } from './battle/shadow-sight.js';
 import { drawBuildingCover } from './shared/building-cover.js';
 
 // 게임 모듈을 바꿔 끼운 뒤에 읽는다.
-const { camera: view, drawn } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js');
+const { camera: view, drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js');
 const [spec] = fleet.heavy, long = spec.size.length ?? 8, made = await stockAll({ list: [{ kind: 'heavy', spec }] }), { crowd } = made, [kind] = crowd.kinds, { field } = game;
 const shadows = { clear() {}, lay() {} }, sun = new T.OrthographicCamera(-900, 900, 900, -900, 1, 4000), sight = openShadowSight();
 sun.position.set(300, 900, 200); sun.lookAt(0, 0, 0); sun.updateMatrixWorld();
@@ -19,7 +19,12 @@ after(() => made.dispose());
 
 /** 1m 앞의 1m 가 차지하는 화소. 잔해는 700화소의 107.5%(752.5)에서 가장 자세한 모형이 된다. */
 const scale = 8000;
-function frame(seconds = 1 / 60, wide = scale) { field.clock += seconds; made.roll(wide); drawn.begin(); drawn.end(); }
+function frame(seconds = 1 / 60, wide = scale, inspect) {
+  field.clock += seconds;
+  made.roll(wide);
+  drawn.begin();
+  try { inspect?.(); } finally { drawn.end(); }
+}
 /** 원점의 잔해가 `pixels` 로 보이는 자리에서, 잔해를 보는 쪽에서 `turn` 만큼 돌아선다. */
 function look(pixels, turn = 0, wide = scale) {
   view.position.set(0, 0, wide * long / pixels);
@@ -79,6 +84,39 @@ test('돌아올 때도 가까우면 보이는 첫 장부터 가장 자세한 모
   frame(.1);
   assert.deepEqual([copy.level, copy.blend, listed(each)], [1, 0, [[0, 1], [1, 1]]], '그 뒤에는 점묘로 바꾼다');
 });
+
+for (const delayed of [false, true]) {
+  test(`멈춘 잔해의 궤도판은 ${delayed ? '화면에 돌아온' : '점묘를 끝낸'} 첫 장에 차체 자리를 따른다`, t => {
+    const { root, copy, unit } = stand(t), shoes = unit.trackShoeMesh;
+    assert.ok(shoes);
+    assert.equal(shoes.visible, false);
+    const aim = (pixels, turn = 0) => { look(pixels, turn); view.position.add(root.position); };
+    root.position.set(1200, 2, 250);
+    root.rotation.y = .6;
+    aim(400);
+    for (let i = 0; i < 6; i++) frame(.3);
+    const expected = new T.Matrix4().multiplyMatrices(root.matrixWorld, shoes.matrix);
+    assert.deepEqual([root.still, shoes.visible, shoes.moved, shoes.matrixWorld.equals(expected)], [true, false, true, false]);
+
+    if (delayed) {
+      aim(900, away);
+      frame(.3);
+      assert.deepEqual([copy.level, copy.hidden, shoes.visible, shoes.moved], [1, true, true, true]);
+      aim(900);
+    } else {
+      aim(900);
+      frame(.3);
+      assert.deepEqual([copy.level, copy.blend, shoes.visible], [0, 0, false]);
+    }
+    frame(.3, scale, () => {
+      assert.deepEqual([root.still, copy.level, copy.blend, shoes.moved], [true, 0, -1, false]);
+      assert.ok(scene.children.includes(shoes));
+      assert.ok(shoes.matrixWorld.equals(expected));
+      const frustum = new T.Frustum().setFromProjectionMatrix(new T.Matrix4().multiplyMatrices(view.projectionMatrix, view.matrixWorldInverse));
+      assert.ok(shoes.intersectsFrustum(frustum));
+    });
+  });
+}
 
 test('여유 안으로 들어온 장에 화면 밖에서 단계를 바꾸고, 보이는 동안에는 점묘가 없다', t => {
   const each = stand(t), { copy } = each;

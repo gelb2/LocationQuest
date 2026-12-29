@@ -167,6 +167,12 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       lay(unit, unitDraw.rest && root.still && root.lies);
       if (unit.laid) { unitDraw.resting++; laid = true; fresh ||= unit.fresh; } else moving = true;
       choose(unit, kind, camera);
+      // 쉬는 동안 다시 켜진 궤도판은 그릴 목록에 오르기 전에 차체의 자리를 물려받는다.
+      const shoes = copy.made.trackShoeMesh;
+      if (root.still && !root.unseen && shoes?.visible && shoes.moved) {
+        shoes.updateWorldMatrix(false, false, true);
+        shoes.moved = false;
+      }
       if (!copy.hidden) list(unit, kind);
     }
     for (let i = 0; i < lists.length; i++) settle(lists[i]);
