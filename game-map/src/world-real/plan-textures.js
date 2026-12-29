@@ -135,10 +135,21 @@ function tileWorker() {
   const first = planWorker();
   if (first && (helping || liveMaps.size)) raiseHelpers();
   if (!first || !helping) return first;
-  let best = first, least = given(first);
-  for (const each of helpers) { const count = given(each); if (count < least) { best = each; least = count; } }
+  const best = leastBusy(first);
   resting.delete(best);
   return best;
+}
+function leastBusy(first) {
+  let best = first, least = given(first);
+  for (const each of helpers) { const count = given(each); if (count < least) { best = each; least = count; } }
+  return best;
+}
+/** 따로 띄우지 않는다. 기존 배정 순서대로 고른 작업자가 층 풀기 등 다른 답도 남겨 두지 않은 때만 앞당긴다. */
+export function canStartFine() {
+  if (!worker || !helping || !helpers.size) return false;
+  const thread = leastBusy(worker);
+  for (const { by } of waiting.values()) if (by === thread) return false;
+  return true;
 }
 /** 지도가 다시 보이면 일을 마친 작업자의 빈 배열을 비우고 재운다. */
 function restHelpers() {
@@ -285,7 +296,7 @@ class SentSettings {
 
 /** Draws a tile's plan into its slot's textures, in the worker where it can. Only the first plan (with a replacement set, even if empty) returns scene lists.
  * `bytes` are the tile's layers as they arrived; they go to the worker and are gone from the page after. `entries` are the settings, or what `sendSettingsSteps` gave back for them. */
-export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town) {
+export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = false, entries, owned = false, current = () => true, town, early = false) {
   // 설정을 받은 작업자가 그사이 죽었으면 설정을 통째로 실어 다른 작업자에 맡긴다.
   const sent = entries instanceof SentSettings, held = sent && (entries.by === worker || helpers.has(entries.by)), settings = held ? entries.id : sent ? entries.entries : entries;
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = held ? entries.by : tileWorker();
@@ -321,7 +332,8 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
     return { pixels, built, levels: planLevels(plan, touch), woods: fine ? undefined : woodland(painted),
       roadWords: fine ? undefined : roadWords(data), shapes: replaced && tileShapes(data, replaced, owned, undefined, packed) };
   };
-  const fallback = () => current() ? done(here()) : undefined;
+  // 앞당긴 요청이 실패해도 작전창의 입력 스레드에서 큰 그림을 그리지 않는다. 원래 준비 차례에 다시 시도한다.
+  const fallback = () => !early && current() ? done(here()) : undefined;
   if (!thread) return Promise.resolve().then(fallback);
   const id = ++asked;
   return new Promise((resolve, reject) => {

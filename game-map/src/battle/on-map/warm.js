@@ -36,6 +36,8 @@ export function battleWarmth({ renderer, world, tiles, stage, signal, prepare, s
   }
   /** 지금 지도를 덮은 것. 조각을 짓는 쪽이 한 몫마다 물어 짓는 빠르기를 정한다(world-real/tile-staging.js). */
   const covered = () => starting ? 'veil' : calm || panel ? 'panel' : undefined;
+  // 움직이는 로딩 막도 panel 속도로 진행한다. 중심 그림을 앞당길 수 있는 때는 실제 작전창뿐이다.
+  covered.choosing = () => panel && !starting && !calm;
   async function build(start, cover) {
     // 첫 화면을 거치지 않고 주소로 연 지도는 로딩 막 뒤에서 전투를 만든다. 그동안 로딩의 작업 몫을 쓴다.
     const veiled = Boolean(cover), before = starting;
