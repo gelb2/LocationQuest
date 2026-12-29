@@ -111,7 +111,7 @@ async function serviceAccount(accountId: string | undefined) {
     readOperatorRoles(accountId)]) : [[], undefined, []]
   return <div className="s-page s-account">
     <h1>내 코스</h1>
-    {!accountId && <p className="s-lede">Claude나 ChatGPT에서 LocationQuest에 연결하면 이 브라우저에 기록이 생기고, 그 앱으로 만든 개인 코스가 여기 나옵니다. <Link href="/#s-ai">연결하는 방법</Link></p>}
+    {!accountId && <p className="s-lede">Claude나 ChatGPT에서 LocationQuest에 연결하면 이 브라우저에 기록이 생기고, 그 앱으로 만든 개인 코스가 여기 나옵니다. <Link href="/account/ai">연결하는 방법</Link></p>}
     {accountId && (personal.length ? <ul className="s-rows">{personal.map(item => <li key={item.runId}>
       <Link href={'/runs/' + item.runId}><span>{item.name}<small>{item.client}에서 {day.format(new Date(item.createdAt))} 만듦</small></span>
         <span className="s-area">장소 {item.places}곳</span><LineIcon name="arrow" /></Link>
