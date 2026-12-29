@@ -42,6 +42,20 @@ test('한 장면이나 한 동작이라도 없으면 실행기의 성공 표시�
   assert.deepEqual(issues().sort(), ['battle-draw', 'context', 'input', 'menu-scene', 'pictures']);
 });
 
+test('프레임이 같아도 출발이나 오프닝 건너뛰기가 1초 이상 늦어지면 따로 표시한다', () => {
+  const a = example(), b = example();
+  const check = () => compareRuns(a, b, 'chrome-phone', [a.commit, b.commit]).frames.opening;
+  const normal = check().reasons;
+  b.game.opening.startToReady += 999;
+  assert.deepEqual(check().reasons, normal);
+  b.game.opening.startToReady += 1;
+  assert.deepEqual(check().reasons, [...normal, 'late-skip']);
+  assert.equal(check().decision, 'review');
+  b.game.opening.startToReady = 120;
+  b.game.opening.clickToStart += 1000;
+  assert.deepEqual(check().reasons, [...normal, 'late-opening']);
+});
+
 test('판본, 브라우저, 경로가 다르거나 카메라가 1cm 넘게 움직이면 똑같은 판정으로 넘기지 않는다', () => {
   const a = example(), b = example();
   const check = () => compareRuns(a, b, 'chrome-phone', [a.commit, a.commit]);

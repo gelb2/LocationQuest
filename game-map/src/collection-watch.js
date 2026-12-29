@@ -30,6 +30,10 @@ export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 
     calls = rest = 0;
     counts[kind === young ? 'shortCalls' : 'wholeCalls']++;
   }
+  function pressure() {
+    counts.allocated++;
+    try { allocate(bytes); } catch { begin(young); begin(old); }
+  }
   if (registry) { begin(young); begin(old); }
   return {
     counts,
@@ -39,6 +43,14 @@ export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 
       if (++old.left >= settle) old.held = undefined;
       if (old.left >= whole) call(old);
       if (++young.left >= short) call(young);
+    },
+    /** 데스크톱의 투입과 재출격. 표식을 놓고 한 번만 요청한다. 수거 통지는 전투 준비와 관계없이 올 수 있다. */
+    requestWhole() {
+      if (!registry || old.calling) return;
+      old.held = undefined;
+      counts.wholeCalls++;
+      // 이동 중에 이미 배열을 잡고 있으면 그 차례를 앞당기거나 남은 횟수를 되돌리지 않는다.
+      if (!young.calling) pressure();
     },
     /** 로딩 화면에서 힙 전체 수거를 한 번 불러내고 끝날 때까지 기다린다. 로딩이 쓰고 버린 배열을 장면을 열기 전에 비운다. */
     async whole(frame = () => new Promise(resolve => requestAnimationFrame(resolve)), tries = most * every) {
@@ -58,14 +70,13 @@ export function collectionWatch({ short = 4, wait = 15000, whole = 16, settle = 
       if (rest > 0) { rest--; return; }
       rest = every - 1;
       calls++;
-      counts.allocated++;
-      try { allocate(bytes); } catch { begin(young); begin(old); }
+      pressure();
     },
     dispose() {
       young.calling = old.calling = false;
       young.turn = old.turn = -1;
       old.held = undefined;
-      this.left = this.advance = () => {};
+      this.left = this.advance = this.requestWhole = () => {};
     },
   };
 }

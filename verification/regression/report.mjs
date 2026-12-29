@@ -15,6 +15,7 @@ const labels = {
   pass: '통과', review: '비교 필요', fail: '실패',
 };
 const titles = {
+  'late-opening': '출발 뒤 대기 1초 이상 증가', 'late-skip': '건너뛰기 대기 1초 이상 증가',
   'different-camera': '시점 차이', 'temporary-budget-overrun': '일시 초과',
   'sustained-budget-overrun': '지속 초과', 'stalls-over-50ms': '50ms 초과',
   'slower-frames': '프레임 지연', 'slower-p95': '느린 구간 증가',

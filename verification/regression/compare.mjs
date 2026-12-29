@@ -88,6 +88,13 @@ export function compareRuns(first, second, key, versions) {
     if (!measure.delta || measure.reasons.includes('insufficient-samples')) errors.push(stage + '-samples');
     measure.aligned = stage === 'opening' ? null : aligned(first?.frames?.[stage], second?.frames?.[stage]);
     if (measure.aligned === false) measure.reasons.push('different-camera');
+    // 애니메이션은 매 장을 그려도 출발 또는 건너뛰기가 늦어질 수 있다. 실행 순서를 바꿔 검토할 차이만 표시한다.
+    if (stage === 'opening') {
+      const a = first?.game?.opening, b = second?.game?.opening;
+      const delayed = key => Number.isFinite(a?.[key]) && Number.isFinite(b?.[key]) && b[key] - a[key] >= 1000;
+      if (delayed('clickToStart')) measure.reasons.push('late-opening');
+      if (delayed('startToReady')) measure.reasons.push('late-skip');
+    }
     if ((measure.reasons.length || errors.length) && measure.decision === 'pass') measure.decision = 'review';
     frames[stage] = measure;
   }
