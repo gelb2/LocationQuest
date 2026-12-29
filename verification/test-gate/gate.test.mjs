@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { checkRuins, evidenceFor } from './ruins.mjs';
 import { floorChecks, judgeCheck, judgePromise, judgeRow, judgeRuins, median } from './rules.mjs';
 
 const faults = run => { const found = []; run((at, why) => found.push(why)); return found; };
@@ -142,4 +143,68 @@ test('세 동네에서 40채와 128채를 부순 뒤 정지와 주행의 CPU·GP
   assert.throws(() => review(changed(data => { data.result.frames[0].gpu = null; return data; })), /gpu/);
   assert.throws(() => review(changed(data => { data.still[0].rows.pop(); return data; })));
   assert.throws(() => review(name => name.endsWith('-chrome') ? { left: [1] } : sampleRuins(name)), /Chrome 종료/);
+});
+
+function evidenceFolder(t) {
+  const folder = mkdtempSync(join(tmpdir(), 'lq-ruins-'));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const run = join('runs', period.commit.slice(0, 9)), began = new Date(period.startedAt);
+  function put(dir, name, data) {
+    mkdirSync(join(folder, dir), { recursive: true });
+    const file = join(dir, name + '.json');
+    writeFileSync(join(folder, file), JSON.stringify(data));
+    utimesSync(join(folder, file), began, began);
+    return file;
+  }
+  return { folder, run, began, put, read: evidenceFor(folder, period) };
+}
+
+test('증거의 실제 경로가 해당 판 폴더 안인지, 수정 시각이 시험 시작 때부터인지 확인한다', t => {
+  const { folder, run, began, put, read } = evidenceFolder(t);
+  const file = put(run, '빌드', builds), absolute = join(folder, file);
+  const found = read(file);
+  assert.deepEqual(found, read(absolute));
+  assert.equal(found.inside, true);
+  assert.equal(found.fresh, true);
+  assert.deepEqual(found.json, builds);
+  const earlier = new Date(began.getTime() - 1000);
+  utimesSync(absolute, earlier, earlier);
+  assert.equal(read(file).fresh, false);
+  const sibling = put(run + '-other', '빌드', builds);
+  const link = join(folder, run, 'link.json');
+  symlinkSync(join(folder, sibling), link);
+  assert.equal(read(link).inside, false);
+  writeFileSync(absolute, '');
+  assert.equal(read(file).exists, false);
+  assert.equal(read(join(run, 'missing.json')).exists, false);
+});
+
+test('부순 동네의 빌드와 판본을 한 번씩 첨부하고 같은 폴더에서 그 시험의 원자료를 읽는다', async t => {
+  const { folder, run, began, put, read } = evidenceFolder(t);
+  const dir = join(run, 'measure'), build = put(dir, '빌드', builds), version = put(dir, '판본', versions);
+  const saved = process.env.RESULTS;
+  async function check(evidence) {
+    const errors = [];
+    await checkRuins((at, why) => errors.push(why), '결과 forbidden/no-frame-loss', { verdict: 'pass', evidence }, period, read);
+    assert.equal(process.env.RESULTS, saved);
+    return errors.join();
+  }
+  assert.match(await check([build]), /판본.json 누락/);
+  assert.match(await check([build, build, version]), /빌드.json 중복/);
+  assert.match(await check([build, put(run, '판본', versions)]), /증거 폴더가 다름/);
+  assert.match(await check([build, version]), /원자료 누락/);
+  for (const place of ['을지로', '강남', '홍대']) {
+    for (const name of ['자리-' + place, '자리-' + place + '-건물']) put(dir, name, sampleRuins(name));
+    for (const n of [40, 128]) for (let i = 1; i <= 6; i++) for (const side of ['a', 'b']) {
+      const name = ['주행', place, i, side, n].join('-');
+      put(dir, name, sampleRuins(name));
+      put(dir, name + '-chrome', sampleRuins(name + '-chrome'));
+    }
+  }
+  assert.equal(await check([build, join(folder, version)]), '');
+  const earlier = new Date(began.getTime() - 1000);
+  utimesSync(join(folder, dir, '주행-을지로-1-a-40.json'), earlier, earlier);
+  assert.match(await check([build, version]), /주행-을지로-1-a-40 증거 확인 불가/);
+  utimesSync(join(folder, version), earlier, earlier);
+  assert.match(await check([build, version]), /판본.json 증거 확인 불가/);
 });
