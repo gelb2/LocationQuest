@@ -54,6 +54,17 @@
 - **조각마다 만드는 재질·텍스처·모형은 로딩에서 `조각 칸 + 여유`만큼 만들어 돌려 쓴다.** 간판 자리, 도로 글자 칸, 거리 소품이 이 방식이다.
 - **여러 조각이 함께 쓰는 자원은 조각이 닫힐 때 버리지 않는다.** 물결 그림을 조각이 버려 강이 평평해진 일이 있다.
 
+### 재사용 경로
+
+| 대상 | 누가 만들고 돌려주는가 | 확인할 코드 |
+| --- | --- | --- |
+| 전투 객체와 이펙트 | 로딩에서 만든 풀에서 비행 잔해의 메쉬를 빌린다. 잔해가 끝나면 슬롯을 돌려주고 메쉬를 숨긴다. | [객체 풀](game-mode/src/reuse-pool.js) · [비행 잔해](game-mode/src/effects/debris.js) |
+| 지도와 유닛의 배열 버퍼 | 지도 코드는 버퍼 풀에서 빌리고 사용을 마치면 옛 참조를 끊어 반납한다. 유닛은 거리별 모형을 합쳐 올린 뒤 완성 모형이 참조하지 않는 원본 버퍼를 돌려준다. | [지도 버퍼 풀](game-map/src/mapped/buffer-pool.js) · [유닛 원본 반납](game-map/src/battle/unit-sources.js) |
+| 절단 작업 자리와 GPU 버퍼 | 전투가 마련한 작업 자리에 절단 좌표를 쓴다. 작업 범위가 끝나면 기록 슬롯을 돌려준다. 그릴 조각은 GPU 버퍼에 올리고 필요할 때 좌표를 되읽는다. | [절단 작업 자리](game-map/src/battle/work.js) · [GPU 절단 버퍼](game-map/src/battle/cut-buffers.js) · [GPU 되읽기](game-map/src/gpu-arrays.js) |
+| 잔해 묶음 | 전투의 기본 묶음이 차면 공용 풀에서 여분 메쉬를 빌린다. 해당 묶음이 줄어 남는 메쉬는 풀로 돌려준다. | [잔해 묶음과 여분](game-map/src/battle/batch.js) |
+| 지도 모형과 재질 | 지도 조각이 소유한 도형·재질·텍스처는 조각을 닫을 때 놓는다. 개별 메쉬에 반납 함수가 달려 있으면 그 함수가 먼저 돈다. 여러 조각이 함께 읽는 그림은 공용으로 유지한다. | [조각 소유와 정리](game-map/src/world-real/tile-resources.js) |
+| 마감 그림과 건물 가림 그림 | 마감 라이브러리는 기기 등급에 맞는 그림을 만들고 GPU에 올린 뒤 페이지의 배열 사본을 놓는다. 가림 처리는 네 장을 돌려 써 GPU가 읽는 그림을 동시에 고치지 않는다. | [마감 그림](game-map/src/world-real/factory/finish-library.js) · [업로드 뒤 배열 정리](game-map/src/webgl-resources.js) · [가림 그림](game-map/src/world-real/occlusion.js) |
+
 ## 메모리와 탭 종료
 
 아이폰과 아이패드의 Safari는 탭 프로세스가 메모리를 넘게 쓰면 종료하고 페이지를 다시 읽는다. 그래픽 프로세스가 끝나면 페이지는 `webglcontextlost`를 받는다. 2026-12-23 아이패드 에어 M2의 커널 기록에서 iPadOS는 남은 메모리가 0.9GB 아래일 때 300MB 상한을 넘긴 Safari 그래픽 프로세스를 껐다. 맥 WebKit에서는 텍스처와 버퍼가 GPU 프로세스에 잡히지만 아이패드에서는 그래픽 메모리가 탭 프로세스에 잡혔다. 맥에서 잰 탭 값과 실기기 탭 값을 섞어 비교하지 않는다.
@@ -152,6 +163,19 @@
 - **고친 것:** 한 자리를 돌려 쓰고 함수는 반복 밖으로 뺐다. 물결 그림은 한 장이다([`3e03a29b3`](https://github.com/gelb2/LocationQuest/commit/3e03a29b3), [`6cf45a81f`](https://github.com/gelb2/LocationQuest/commit/6cf45a81f), [`827f452c8`](https://github.com/gelb2/LocationQuest/commit/827f452c8)).
 - **전후(Node, 서울의 빽빽한 조각 셋):** 새로 잡는 힙 조각당 1,152MB → 369MB, 형식 배열 29.1MB → 26.0MB. 조각 여섯의 도형 해시는 같다.
 - **다시 확인:** `node verification/tile-alloc/measure.mjs <조각 번호>`. `SRC=`로 고치기 전 코드를, `HASH=1`로 도형이 같은지 본다. 배열 버퍼는 힙 표본에 잡히지 않아 이 도구는 형 배열 생성자를 감싸 따로 센다.
+
+### 좌표 배열을 만들던 경로와 바이트 대조
+
+2026년 12월 22일 사용자는 메모리가 늘어나는 경로와 재사용할 수 있는 자원·수학 코드를 함께 조사하라고 했다. 긴 주행에서는 전체 수거 전후의 메모리를 비교해 밀린 임시 배열을 확인했다. 그런 뒤 지도 조립과 건물 붕괴에서 새로 잡는 배열의 바이트 수와 결과 도형을 각각 대조했다. [Safari 수거 진단](#긴-주행에서-safari-메모리가-치솟는다) · [건물 절단의 할당 측정](#건물이-무너질-때마다-수십-mb를-새로-잡는다)
+
+| 경로 | 바뀐 계산과 대조할 근거 |
+| --- | --- |
+| 바닥 굴곡과 벽 | `drape`와 `walls`는 좌표를 숫자로 넘겨 임시 배열을 줄였다. 조각 여섯의 도형 해시는 위 조각 조립 사례의 결과다. [좌표 계산](game-map/src/world-real/geometry.js) · [변경 29556b607](https://github.com/gelb2/LocationQuest/commit/29556b607) · [조각 할당·해시 대조](verification/tile-alloc/measure.mjs) |
+| 절단과 찢긴 단면 | `cut`과 `torn`은 고정 작업 자리에 쓴다. 단면·절단·바닥판·밑면을 만들고, 쓰인 좌표·법선·무늬 좌표·색·테두리 배열의 바이트를 기준 기록과 맞댄다. [변경 957cdcbdf](https://github.com/gelb2/LocationQuest/commit/957cdcbdf) · [단면과 절단 대조](verification/cut-alloc/scenario.mjs) |
+| 잔해와 붕괴 상태 | `ruins`는 절단 기록을 돌려 쓰고 `crumble`은 붕괴 계산의 임시 배열을 줄였다. 전투 비교는 건물 상태, 처리 순서, 합친 잔해의 좌표, 효과 기록을 함께 본다. [잔해 변경 957cdcbdf](https://github.com/gelb2/LocationQuest/commit/957cdcbdf) · [붕괴 변경 e35f90fbc](https://github.com/gelb2/LocationQuest/commit/e35f90fbc) · [전투 경로 대조](verification/cut-alloc/ways.mjs) |
+| 외곽 거리 | `edgeDistance`는 점 배열을 만들던 경로를 숫자 계산으로 바꿨다. 이 함수만 떼어 낸 전후 할당량과 바이트 대조 값은 기록에 없다. [외곽 거리 계산](game-map/src/mapped/bridge-grade.js) · [변경 06c0958d0](https://github.com/gelb2/LocationQuest/commit/06c0958d0) |
+
+위 할당량과 바이트 대조는 Node의 회차 기록이다. 같은 조건에서 현행 아이폰·아이패드 실물의 전후 프레임과 메모리는 미확인이다. 모두 끈 시뮬레이터 네 바퀴에서도 실제 바닥 비용은 화면 주기에 가렸다. [프레임 인계](records/FRAME-HANDOVER-20261228.md#13항목을-모두-끈-네-바퀴)
 
 ### 큰 장면을 그리면 GPU 메모리가 계단처럼 오르고 내려오지 않는다
 
@@ -2138,6 +2162,8 @@
 - **원인:** 켠 전투에는 적이 5기, 끈 전투에는 11기 있었다. 적 수의 차이가 고침의 차이보다 컸다.
 - **전후:** 멈춘 같은 한 장에서 켜고 끄며 네 순간을 여덟 번씩 재니 계산 시간이 0.2·1.7·0.6·0.7ms, 평균 0.8ms 줄었다. 미리 정한 기준 2ms에 못 미쳐 넣지 않았다.
 - **다시 확인:** 휴대폰에서 고침의 효과를 잴 때는 전투의 걸음을 멈추고 같은 장을 그리면서 켜고 끈다.
+
+12월 29일 시뮬레이터 회차는 달리는 전투의 구간별 적과 잔해 수도 고려했다. 표 도구에 빠졌던 보정을 다시 넣자 같은 원자료 150구간에서 앱에 저장된 추정값과 일치했다. [표 도구 수정 #1031](https://github.com/gelb2/LocationQuest/pull/1031) · [시뮬레이터 회차](records/FRAME-HANDOVER-20261228.md#2026-12-29-시뮬레이터의-13항목)
 
 ### 화면을 한 번도 누르지 않아 소리가 꺼진 채로 휴대폰 속도를 잰다
 
