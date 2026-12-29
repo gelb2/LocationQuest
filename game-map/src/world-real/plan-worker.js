@@ -98,9 +98,12 @@ onmessage = ({ data: { id, settings, gzip, models, layer, scene, ring, tile, lan
     const levels = tile && planLevels(plan, small), picture = tile ? undefined : plan.transferToImageBitmap();
     // 넘긴 자리에 같은 크기의 빈 그림이 다시 생긴다. 그 자리도 비운다.
     plan.width = plan.height = 0;
-    // The plan works the woodland out anyway. The page plants its trees from the same list.
+    // 조각을 처음 조립할 때는 대체할 건물이 없어도 빈 목록이 온다. 고운 평면도는 그림만 바꾼다.
+    // 숲은 지면을 그릴 때도 쓰므로 그대로 두고, 페이지로의 복사와 도로 글자 재배치만 생략한다.
+    const fine = tile && replaced === undefined;
     const buffers = [...new Set([pixels.buffer, built.buffer, ...(levels ? [levels.data.buffer] : []), ...(shapes ? shapeBuffers(shapes) : [])])];
-    postMessage({ id, pixels, built, plan: picture, levels, woods: woodland(data), roadWords: tile && roadWords(data), shapes, buffers, pool: mapBuffers.counts() }, picture ? [...buffers, picture] : buffers);
+    postMessage({ id, pixels, built, plan: picture, levels, woods: fine ? undefined : woodland(data),
+      roadWords: tile && !fine ? roadWords(data) : undefined, shapes, buffers, pool: mapBuffers.counts() }, picture ? [...buffers, picture] : buffers);
   } catch (error) {
     postMessage({ id, error: String(error?.message ?? error) });
   }
