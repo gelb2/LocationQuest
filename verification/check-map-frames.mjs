@@ -166,34 +166,61 @@ function instrument(delay) {
     for (const callback of turn.values()) callback(now);
     return turn.size;
   };
-  // film.js에서 화면으로 내보내는 프로그램을 연결할 때만 기억한다. 측정 화면에 별도 표시를 그리지 않는다.
-  const films = new WeakMap(), context = HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext = function (kind, options) {
-    const made = context.call(this, kind, options);
-    if (/webgl/.test(kind) && made && !films.has(made)) {
-      films.set(made, null);
-      const locate = made.getUniformLocation;
-      made.getUniformLocation = function (program, name) {
-        const location = locate.call(this, program, name);
-        if (location && name === 'overviewCorners') films.set(this, program);
-        return location;
-      };
-    }
-    return made;
+  // film.js는 미리 그린 프로그램과 화면에 쓴 프로그램을 함께 보관할 수 있다.
+  // FullScreenQuad가 캔버스에 마지막으로 그린 재질의 프로그램과 그때 넘긴 시점을 기억한다.
+  const films = new WeakMap();
+  const dev = window.__THREE_DEVTOOLS__ ??= new EventTarget();
+  dev.addEventListener('observe', ({ detail: renderer }) => {
+    if (!renderer?.isWebGLRenderer) return;
+    const render = renderer.render, state = { passes: 0, eye: [], aim: [], forward: [] };
+    films.set(renderer.getContext(), state);
+    renderer.render = (object, camera) => {
+      const result = render.call(renderer, object, camera);
+      const material = object.material, values = material?.uniforms;
+      if (values?.overviewCorners && renderer.getRenderTarget() === null) {
+        state.program = renderer.properties.get(material).currentProgram;
+        state.passes++;
+        state.overview = values.overview.value;
+        values.eye.value.toArray(state.eye);
+        values.aim.value.toArray(state.aim);
+        values.forward.value.toArray(state.forward);
+      }
+      return result;
+    };
+  });
+  // 단추까지 전달된 누름과 그 뒤에 새로 그린 화면을 구분한다.
+  document.addEventListener('click', event => {
+    const button = event.target.closest?.('#reset, #close-view');
+    if (!button) return;
+    const gl = document.querySelector('#scene canvas')?.getContext('webgl2');
+    const state = films.get(gl);
+    if (state) state.press = { id: button.id, passes: state.passes };
+  });
+  window.__mapFilm = gl => {
+    const state = films.get(gl);
+    if (!state) throw Error('지도 캔버스의 렌더러를 찾지 못했다.');
+    const { passes, press, program, overview, eye, aim, forward } = state;
+    return { passes, press, program: program?.id, overview, eye: [...eye], aim: [...aim], forward: [...forward] };
   };
   // 프레임 시간을 재는 구간 밖에서 실제로 그린 시점과 시선 방향을 읽는다.
-  window.__mapPose = (gl, above) => {
-    const film = films.get(gl);
-    if (!film || !gl.isProgram(film) || gl.isContextLost()) throw Error('지도를 그린 화면 프로그램을 찾지 못했다.');
+  window.__mapPose = (gl, above, before, wheels) => {
+    const sent = window.__mapFilm(gl), film = films.get(gl).program?.program;
+    const info = { above, before, sent, wheels };
+    if (sent.passes <= before.passes || !film || !gl.isProgram(film) || gl.isContextLost())
+      throw Error('측정 중 새로 그린 지도 화면을 확인하지 못했다. ' + JSON.stringify(info));
     const read = name => {
       const location = gl.getUniformLocation(film, name);
       if (!location) throw Error('화면 프로그램에서 시점 값을 찾지 못했다. ' + name);
       return gl.getUniform(film, location);
     };
     const pose = { overview: read('overview'), eye: [...read('eye')], aim: [...read('aim')], forward: [...read('forward')] };
+    const matches = key => pose[key].every((value, i) => Number.isFinite(value) && value === Math.fround(sent[key][i]));
+    if (pose.overview !== sent.overview || !['eye', 'aim', 'forward'].every(matches))
+      throw Error('화면에 넘긴 시점과 프로그램에 남은 값이 다르다. ' + JSON.stringify({ ...info, pose }));
     if (pose.overview !== above || !(Math.hypot(...pose.forward) > .99) || above && !(pose.eye[1] > pose.aim[1] && pose.forward[1] < 0))
-      throw Error('예상한 시점과 다르다. ' + JSON.stringify({ above, pose }));
-    return pose;
+      throw Error('예상한 시점과 다르다. ' + JSON.stringify({ ...info, pose }));
+    if (wheels && !wheels.handled) throw Error('지도에서 휠 입력을 한 번도 받지 않았다. ' + JSON.stringify(info));
+    return { ...pose, program: sent.program, passes: sent.passes - before.passes, before, wheels };
   };
 }
 
@@ -204,8 +231,15 @@ function measure({ kind, length, count, step, nudge, above = false }) {
   if (!gl || !canvas.checkVisibility() || document.body.hasAttribute('data-boot') || document.body.hasAttribute('data-battle'))
     throw Error('둘러보기 지도가 보이지 않는다.');
   // A hair of wheel each frame moves the camera, so the map draws every frame as it does under a finger.
-  let turn = 0;
-  const move = () => nudge && canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: turn++ % 2 ? -10 : 10, bubbles: true, cancelable: true }));
+  const wheels = nudge ? { sent: 0, handled: 0 } : undefined;
+  const move = () => {
+    // approach.js에서 지도가 휠을 받으면 브라우저의 기본 동작을 막는다.
+    if (!nudge) return;
+    const deltaY = wheels.sent++ % 2 ? -10 : 10;
+    if (!canvas.dispatchEvent(new WheelEvent('wheel', { deltaY, bubbles: true, cancelable: true }))) wheels.handled++;
+  };
+  let before = window.__mapFilm(gl);
+  const pose = () => window.__mapPose(gl, above, before, wheels);
   const size = () => ({ size: canvas.width + '×' + canvas.height, ratio: Math.round(canvas.width / canvas.clientWidth * 100) / 100 });
   if (kind === 'intervals') return new Promise(resolve => {
     const times = [];
@@ -216,7 +250,7 @@ function measure({ kind, length, count, step, nudge, above = false }) {
       window.__ask(tick);
     };
     window.__ask(tick);
-  }).then(result => ({ ...result, pose: window.__mapPose(gl, above) }));
+  }).then(result => ({ ...result, pose: pose() }));
   // The loop is parked: its next request is kept and not scheduled. Frames are drawn here, each one waiting for the GPU,
   // and timed four at a time because WebKit's clock counts whole milliseconds.
   const pixel = new Uint8Array(4), times = [];
@@ -235,6 +269,9 @@ function measure({ kind, length, count, step, nudge, above = false }) {
   if (draws < 20) throw new Error(`붙잡은 장이 지도를 그리지 않았다: 한 장의 드로우콜 ${draws}번`);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel);
+  // 준비한 서른 장을 측정 구간의 그림이나 휠 입력으로 세지 않는다.
+  before = window.__mapFilm(gl);
+  if (wheels) wheels.sent = wheels.handled = 0;
   for (let index = 0; index < count; index += 4) {
     const began = performance.now();
     for (let part = 0; part < 4; part++) {
@@ -245,7 +282,7 @@ function measure({ kind, length, count, step, nudge, above = false }) {
     }
     times.push((performance.now() - began) / 4);
   }
-  return { frames: times, draws, pose: window.__mapPose(gl, above), ...size() };
+  return { frames: times, draws, pose: pose(), ...size() };
 }
 
 const at = (values, share) => {
