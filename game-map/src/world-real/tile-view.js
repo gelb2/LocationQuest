@@ -3,6 +3,55 @@
 import { coverTurns, raiseTiles, standingWatch, stopIf } from './tile-standing.js';
 import { outOfReach } from './tile-stream.js';
 
+const townReach = 700;
+
+/** 동네 첫 화면에서는 가까운 조각을 먼저 잡고, 남은 칸에 시야에 든 조각을 더 받는다. */
+export function townTileRequests({ frame, target, nearby, inView, tiles, capacity, reserved, pinned }) {
+  const occupied = new Set(reserved), want = new Set();
+  for (const tile of tiles.values()) if (pinned(tile)) occupied.add(tile.id);
+  function use(id) {
+    if (!occupied.has(id) && occupied.size >= capacity) return;
+    occupied.add(id);
+    want.add(id);
+  }
+  for (const { id } of nearby) use(id);
+  const visible = frame.around(target.x, target.z, townReach)
+    .filter(({ id }) => inView({ offset: frame.middle(id) }, undefined, true));
+  // 같은 자리를 다시 고르면 이미 연 조각부터 쓴다.
+  for (const { id } of visible) if (tiles.has(id)) use(id);
+  for (const { id } of visible) if (!tiles.has(id)) use(id);
+  const waiting = visible.filter(({ id }) => want.has(id)).map(({ id }) => id);
+  for (const id of occupied) want.add(id);
+  return { want: [...want], waiting };
+}
+
+/** 막 뒤에서 시야를 준비하고, 동네 첫 화면의 요청이 이미 선 조각을 밀어내지 않게 한다. `whole` 은 시야 밖의 가까운 조각도 기다린다. */
+export function explorePreparation({ frame, index, inView, ground, wait, step }) {
+  let latest = 0, held;
+  return {
+    async prepare(camera, target, whole, schedule, progress, until, town) {
+      until?.throwIfAborted();
+      const turn = ++latest;
+      held = undefined;
+      let ids;
+      const waited = await wait(schedule, () => {
+        until?.throwIfAborted();
+        const { townIds, reach } = step(camera, target, town);
+        ids = townIds;
+        return ids ?? frame.around(target.x, target.z, reach).map(({ id }) => id)
+          .filter(id => index.tiles[id] && (whole || inView({ offset: frame.middle(id) }, undefined, true)));
+      }, progress, until, ground());
+      if (ids?.length && turn === latest && !until?.aborted) held = { ids, until };
+      return waited;
+    },
+    takeFirstTiles() {
+      const ready = held;
+      held = undefined;
+      return ready?.until?.aborted ? undefined : ready?.ids;
+    },
+  };
+}
+
 /** 끝내 받지 못한 조각을 센다. 지도는 그 조각을 8초마다 저절로 다시 받는다. `renew(id)` 는 조각을 닫아 지금 처음부터 받게 하고, `told(상태)` 는 상태가 바뀔 때만 부른다.
  * 상태는 빠진 조각이 없으면 '', 있으면 'lost', 사용자가 눌러 다시 받는 중이면 'asking' 이다. */
 export function lostWatch(tiles, renew, told = () => {}) {

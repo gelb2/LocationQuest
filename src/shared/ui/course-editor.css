@@ -2,6 +2,7 @@
 .course-sheet { display: flex; flex-direction: column; gap: 16px; }
 .course-sheet > h1 { margin-bottom: 0; }
 .course-sheet > p { margin: 0; }
+.course-access-content { border: 0; margin: 0; padding: 0; min-inline-size: 0; }
 .course-editor { display: flex; flex-direction: column; gap: 16px; }
 .course-editor h2 { margin: 0 0 4px; }
 .course-editor h3 { margin: 0; font-size: 16px; }

@@ -2,8 +2,9 @@
 import { useMemo, useState } from 'react'
 import { limits, rowErrors, sightErrors, sightsFrom, storedBytes, type SightError, type SightList } from '@/shared/seoul-sights/contract.mjs'
 import type { SightGroup } from '@/shared/seoul-sights/overlay.mjs'
+import { CourseEditorAccess } from '@/shared/ui/CourseEditorAccess'
 import { CourseVersions } from '@/shared/ui/CourseVersions'
-import { useCourseSave } from '@/shared/ui/course-save'
+import { useCourseSave, type CourseSave } from '@/shared/ui/course-save'
 import '@/shared/ui/course-editor.css'
 import type { SightsPage, SightVersion } from '../contract'
 import { useCollected } from './collected'
@@ -35,7 +36,12 @@ function Choices<Value extends string>({ label, choices, value, count, onPick }:
     <button type="button" key={choice} aria-pressed={value === choice} onClick={() => onPick(choice)}>{`${name} ${count(choice)}`}</button>)}</div>
 }
 
-export function SeoulSightsEditor({ page }: { page: SightsPage }) {
+export function SeoulSightsEditor({ page, owner }: { page: SightsPage; owner: string }) {
+  const access = useCourseSave('/api/admin/sights', owner, page.revision)
+  return <CourseEditorAccess access={access} href="/admin/sights"><SightsDraft page={page} access={access} /></CourseEditorAccess>
+}
+
+function SightsDraft({ page, access }: { page: SightsPage; access: CourseSave }) {
   const [list, setList] = useState(page.list)
   const [sent, setSent] = useState<SightList>()
   const [revision, setRevision] = useState(page.revision)
@@ -43,9 +49,9 @@ export function SeoulSightsEditor({ page }: { page: SightsPage }) {
   const [open, setOpen] = useState(''), [count, setCount] = useState(pageSize)
   const [checked, setChecked] = useState(false), [note, setNote] = useState('')
   const { book, failed, again } = useCollected()
-  const { busy, message, save, wrong } = useCourseSave('/api/admin/sights')
+  const { baseRevision, busy, message, save, readVersion, wrong } = access
   // 저장한 뒤 새 판본이 오면 저장된 값에 맞춘다. 그 사이에 더 고쳤으면 고친 것을 둔다.
-  if (revision !== page.revision) { setRevision(page.revision); if (list === sent) setList(page.list) }
+  if (revision !== page.revision && page.revision === baseRevision) { setRevision(page.revision); if (list === sent) setList(page.list) }
 
   const items = useMemo(() => itemsOf(list, book, page.today), [list, book, page.today])
   const next = useMemo(() => sending(list, book), [list, book])
@@ -65,7 +71,7 @@ export function SeoulSightsEditor({ page }: { page: SightsPage }) {
   function send() {
     const errors = problemsOf(next, items)
     setChecked(errors.length > 0)
-    if (!errors.length) { setNote(''); setSent(list); void save({ baseRevision: page.revision, list: next }); return }
+    if (!errors.length) { setNote(''); setSent(list); void save({ list: next }); return }
     const first = items.find(item => errors.some(({ field }) => field.startsWith(keyOf(item) + '.')))
     if (first) setOpen(keyOf(first))
     setNote(first ? `고칠 칸이 있습니다. ${first.name || '이름을 적지 않은 항목'}을 열었습니다.` : errors[0].message)
@@ -73,9 +79,8 @@ export function SeoulSightsEditor({ page }: { page: SightsPage }) {
   async function load({ revision: wanted }: SightVersion) {
     setNote(`${wanted}번 기록을 읽는 중입니다.`)
     try {
-      const response = await fetch(`/api/admin/sights?revision=${wanted}`)
-      if (!response.ok) throw new Error('기록 ' + response.status)
-      const kept = await response.json() as { list: SightList }
+      const kept = await readVersion<{ list: SightList }>(wanted)
+      if (!kept) { setNote(''); return }
       setList(kept.list); setOpen(''); setNote(`${wanted}번 기록을 불러왔습니다. 저장을 눌러야 나갑니다.`)
     } catch { setNote(`${wanted}번 기록을 읽지 못했습니다. 다시 누르세요.`) }
   }
