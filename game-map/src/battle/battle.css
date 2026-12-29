@@ -511,6 +511,24 @@ body[data-battle][data-input=touch] #battle-hud[data-paused] #battle-ticker { vi
   body[data-battle] #lab.open { width: min(46cqw, 340px); }
 }
 
+/* 낮은 마우스 창에서는 방향 칸 아래의 두 줄이 화면 안에 들어오게 한다. */
+@container (orientation: landscape) and (height < 560px) and (width >= 560px) {
+  body[data-battle][data-input=pointer] #battle-command[data-paused] {
+    --command-y: clamp(42px, 15cqh, 72px);
+    --command-foot-bottom: max(8px, var(--safe-bottom));
+  }
+  body[data-battle][data-input=pointer] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-foot) {
+    /* 아래 방향 칸의 중심부터 34px, 단추 두 줄과 그 사이 6px 을 비운다. */
+    top: min(60%, calc(100% - var(--command-foot-bottom) - var(--command-y) - 34px - 40px - 40px - 6px));
+  }
+  body[data-battle][data-input=pointer] #battle-command[data-paused] .command-title {
+    margin-top: calc(-1 * var(--command-y) - 32px);
+  }
+  body[data-battle][data-input=pointer] #battle-command[data-paused] .command-foot {
+    left: 50%; right: auto; align-items: center; transform: translateX(-50%);
+  }
+}
+
 body[data-battle] :is(#battle-ammo, .music-key, .music-player, #timeline, #fire-pad .tbtn, #stick-base) { opacity: 1; }
 body[data-battle][data-battle-idle] :is(#battle-ammo, .music-key, .music-player, #timeline, #fire-pad .tbtn:not(.target-ready), #stick-base) {
   opacity: 0; transition: opacity .3s ease;
