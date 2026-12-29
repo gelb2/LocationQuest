@@ -14,13 +14,16 @@ const exifLabels = {
   not_applicable: '원본 EXIF 검사 대상 아님',
 }
 
-export default async function ReviewPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
   const actor = await readOperator()
   if (!actor?.operatorVerified) notFound()
   const id = await params.then(row => row.id).then(requireUuid).catch(() => notFound())
   const item = await reviewState(actor.accountId, id)
   if (!item) notFound()
-  const next = (await reviewQueue(actor.accountId)).find(row => row.id !== id)
+  const ai = (await searchParams).from === 'ai'
+  const next = (await reviewQueue(actor.accountId, ai)).find(row => row.id !== id)
+  const returnTo = '/admin/submissions' + (ai ? '?from=ai' : '')
+  const nextPhoto = next && ('/admin/submissions/' + next.id + (ai ? '?from=ai' : ''))
   return <section className="sheet operator-sheet review">
     {item.inspection === 'ready' && <img className="review-image" src={'/api/evidence/' + item.fileId + '/preview'} alt="접수 사진" />}
     <div>
@@ -37,11 +40,11 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
     {item.state === 'in_review' && item.inspection === 'inspection_failed' && <><p>재시도 한도까지 사진 검사를 완료하지 못했습니다.</p><RetryInspection id={id} /></>}
     {item.state === 'in_review' && item.inspection !== 'queued' &&
       <ReviewForm id={id} version={item.version} valid={item.inspection === 'ready'}
-        next={'/admin/submissions' + (next ? '/' + next.id : '')} owner={actor.accountId} />}
+        next={nextPhoto ?? returnTo} owner={actor.accountId} />}
     {item.state !== 'in_review' && <><p className="state approved">판정이 저장됐습니다.</p>
-      {next ? <ButtonLink href={'/admin/submissions/' + next.id}>다음 사진 심사</ButtonLink> : <p>심사할 사진이 더 없습니다.</p>}</>}
+      {nextPhoto ? <ButtonLink href={nextPhoto}>다음 사진 심사</ButtonLink> : <p>심사할 사진이 더 없습니다.</p>}</>}
     {item.history.length > 0 && <DecisionHistory id={id} item={item} owner={actor.accountId} />}
-    <p className="back"><Link href="/admin/submissions">사진 심사 목록</Link></p>
+    <p className="back"><Link href={returnTo}>사진 심사 목록</Link></p>
     </div>
   </section>
 }

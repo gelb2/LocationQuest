@@ -59,13 +59,14 @@ export async function reviewState(reviewer: string, submissionId: string) {
   return row
 }
 
-export async function reviewQueue(reviewer: string) {
+export async function reviewQueue(reviewer: string, ai = false) {
   const { rows } = await db().query<{ id: string }>(
     `SELECT submission.submission_id AS id FROM quest_submissions submission JOIN quest_issues issue USING (issue_id)
      WHERE submission.status = 'pending' AND issue.state = 'in_review' AND EXISTS (
        SELECT 1 FROM account_roles WHERE account_id = $1 AND role = 'quest_reviewer'
-     ) ORDER BY submission.accepted_at, submission.submission_id LIMIT 25`,
-    [reviewer],
+     ) AND (NOT $2 OR submission.submitted_via <> 'game' OR issue.accepted_without_location)
+     ORDER BY submission.accepted_at, submission.submission_id LIMIT 25`,
+    [reviewer, ai],
   )
   return rows
 }
