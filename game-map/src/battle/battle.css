@@ -480,6 +480,14 @@ body[data-battle][data-input=touch] #battle-command[data-paused] .command-title 
 body[data-battle][data-input=touch] .command-foot { gap: 4px; margin-top: calc(var(--command-y) + var(--command-half) + 5px); }
 body[data-battle][data-input=touch] .command-foot button { height: 44px; }
 body[data-battle][data-input=touch] .command-foot .command-armory { margin-left: 2px; }
+/* 독일어 설정과 도시 복구는 두 칸의 중심을 15cqw만큼 벌려도 겹친다. 세 칸을 글자 너비대로 나란히 둔다. */
+body[data-battle][data-input=touch][data-device=phone] #battle-command[data-paused]:lang(de):not([hidden]) {
+  display: flex; justify-content: center; align-items: flex-start; gap: 1.5cqw;
+  :is(.command-cell[data-direction=left], .command-sound:not(.command-fps), .command-cell[data-direction=right]) {
+    position: relative; left: auto; margin-left: 0; transform: translateY(-50%); flex: none;
+  }
+  .command-cell[data-direction=left] { order: -1; }
+}
 /* 휴대전화는 표적 단추의 왼쪽 끝에 맞춰 조종 원판과의 사이에 놓는다. 단추가 두 줄이라 상태 글은 명령·멈춤 메뉴가 열린 동안 감춘다. */
 body[data-battle][data-device=phone] #battle-command { --command-below: 104px; }
 body[data-battle][data-device=phone][data-commanding] #battle-hud .field-status,
@@ -513,6 +521,24 @@ body[data-battle][data-input=touch] #battle-hud[data-paused] #battle-ticker { vi
   body[data-battle][data-battle-lab] .hud-top .title-card { display: none; }
   body[data-battle][data-battle-lab] .hud-top > .panel,
   body[data-battle] #lab.open { width: min(46cqw, 340px); }
+}
+
+/* 낮은 마우스 창에서는 방향 칸 아래의 두 줄이 화면 안에 들어오게 한다. */
+@container (orientation: landscape) and (height < 560px) and (width >= 560px) {
+  body[data-battle][data-input=pointer] #battle-command[data-paused] {
+    --command-y: clamp(42px, 15cqh, 72px);
+    --command-foot-bottom: max(8px, var(--safe-bottom));
+  }
+  body[data-battle][data-input=pointer] #battle-command[data-paused] :is(.command-title, .command-cell, .command-sound, .command-foot) {
+    /* 아래 방향 칸의 중심부터 34px, 단추 두 줄과 그 사이 6px 을 비운다. */
+    top: min(60%, calc(100% - var(--command-foot-bottom) - var(--command-y) - 34px - 40px - 40px - 6px));
+  }
+  body[data-battle][data-input=pointer] #battle-command[data-paused] .command-title {
+    margin-top: calc(-1 * var(--command-y) - 32px);
+  }
+  body[data-battle][data-input=pointer] #battle-command[data-paused] .command-foot {
+    left: 50%; right: auto; align-items: center; transform: translateX(-50%);
+  }
 }
 
 body[data-battle] :is(#battle-ammo, .music-key, .music-player, #timeline, #fire-pad .tbtn, #stick-base) { opacity: 1; }
