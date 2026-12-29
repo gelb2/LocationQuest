@@ -1,8 +1,8 @@
 // 정본: [장면 검사](../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 여러 자리에서 센 장을 조건표와 견준다. 표의 값이 실제 메시에 닿는지 본다.
 import { registerHooks } from 'node:module';
-import { GreaterDepth, Sphere } from 'three';
-import { hold, pixelScale, stageOf } from '../../game-map/src/shared/draw-rules.js';
+import { GreaterDepth, Sphere, Vector3 } from 'three';
+import { hold, pixelScale, pixelsAt, stageOf } from '../../game-map/src/shared/draw-rules.js';
 import { looksOf, shaderOf, valuesOf, writtenIn } from './paint.mjs';
 import { carOf, isShade, partCars } from './car-notes.mjs';
 import { blastModelSize, piecePair, rowOf, sentTwice } from './piece-notes.mjs';
@@ -147,17 +147,35 @@ function looked(draw, kind, stand, context) {
 }
 /** 가린 데서만 보이는 재질인가. 재질의 깊이 비교 값만 본다. */
 export const seenThrough = ({ object, material }) => (material ?? object.material)?.depthFunc === GreaterDepth;
+
+const pieceEye = new Vector3();
+/** piece-paint.js가 단계를 고를 때 쓰는 원래 모형의 화소. 표의 값과 도형을 확인한 행만 잰다. */
+function pieceReadPixels({ object, material, geometry, instances }, { source, stand }, from, { camera, scale, height, rules }) {
+  if (stand || !from || from.stood || from.page !== object || from.index < 0 || from.index >= instances ||
+      from.geometry !== geometry || from.matrix[15] !== 1) return;
+  const uniforms = source?.given?.uniforms, box = geometry.boundingBox;
+  const { lod, impostor } = rules.blast, edges = uniforms?.stageEdges?.value, long = uniforms?.pieceLong?.value;
+  if (!box || !(long > 0) || uniforms.tall?.value !== height || edges?.x !== lod.px[0] || edges?.y !== impostor.px ||
+      !material.customProgramCacheKey().endsWith('|piece')) return;
+  if (long !== Math.max(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z)) return;
+  const m = from.matrix, size = long * Math.max(Math.hypot(m[0], m[1], m[2]), Math.hypot(m[4], m[5], m[6]), Math.hypot(m[8], m[9], m[10]));
+  const metres = pieceEye.fromArray(m, 12).applyMatrix4(object.matrixWorld).applyMatrix4(camera.matrixWorldInverse).length();
+  const pixels = pixelsAt(scale, size, metres);
+  if (Number.isFinite(pixels) && pixels > 0) return pixels;
+}
+
 /** 한 장을 종류마다 모은다. `camera` 의 자리에서 잰 거리와 그 거리의 단계를 붙인다. 물체가 움직이므로 센 자리에서 바로 부른다.
  * `scene` 과 `renderer` 를 주면 `paint` 와 `runs` 인 종류의 셰이더를 돌려 본다. `shadow` 는 그림자를 그린 명령의 목록이다. */
 export function sorted(draws, { camera, height, rules, born, scene, renderer, shadow = [] }) {
-  const shown = new Set(), rows = new Map(), strange = new Map(), empty = [], broken = [], scale = pixelScale(camera, height), frustum = frustumOf(camera), context = { camera, height, scene, renderer, rules };
+  const shown = new Set(), rows = new Map(), strange = new Map(), empty = [], broken = [], scale = pixelScale(camera, height), frustum = frustumOf(camera), context = { camera, height, scene, renderer, rules, scale };
   /** 화면 밖인가. 비스듬한 긴 줄기는 두 끝이 긴 변의 절반을 반지름으로 한 공 밖에 있다. 공이 밖이면 셰이더가 세운 꼭짓점을 다 재어, 같은 여유로 한 번 더 본다. */
   const gone = ({ at, radius, beyond }, seen, spared) => outsideBy(seen, at, radius) > spared && (!beyond || beyond(seen) > spared);
   const about = (draw, { kind }, each, seen = frustum) => {
     const { object, material } = draw, from = rowOf(object, each.line);
     const blastSize = kind === 'blast' && seen === frustum ? blastModelSize(from, camera, scale) : undefined;
+    const readPixels = kind === 'blast' && seen === frustum ? pieceReadPixels(draw, each, from, context) : undefined;
     const roofStart = kind === 'roofRoom' && seen === frustum ? roofStartOf(draw, each, renderer) : undefined;
-    return { ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, from, blastSize, roofStart, car: carOf(object, each.line), out: gone(each, seen, spare(rules[kind])) };
+    return { ...each, metres: each.box ? each.box.distanceToPoint(camera.position) : Math.max(0, each.at.distanceTo(camera.position) - each.radius), middle: each.at, size: each.size ?? each.long ?? each.radius * 2, object, material, from, blastSize, readPixels, roofStart, car: carOf(object, each.line), out: gone(each, seen, spare(rules[kind])) };
   };
   /** 종류 `kind` 의 칸만큼 봐준 거리에서, 낱개의 제 종류(`own`)로 고른 단계. */
   const staged = (kind, piece, own = piece.own ?? kind) => stageOf(rules[own], 0, leastMetres(rules[kind], piece, camera), scale, piece.reads === undefined ? piece.whole ?? piece.size : piece.size * 1.5);
@@ -329,10 +347,20 @@ function lighter(shots, rules, put) {
   for (const { rows } of shots) for (const [kind, { looks = [] }] of rows) if (kinds[kind].paint) all.set(kind, [...all.get(kind) ?? [], ...looks]);
   for (const [kind, looks] of all) {
     const { picture, edges } = rules[kind], most = list => Math.max(-1, ...list.map(({ reads }) => reads)), isNear = look => !look.stand && look.now === 0, near = looks.filter(isNear), kept = [];
+    const edge = edges[0].px, full = edge * (1 + 2 * hold);
+    // 혼합 구간은 원경 위반이나 근경 읽기의 기준에 넣지 않는다.
+    const readNear = look => look.readPixels === undefined ? isNear(look) : !look.stand && look.readPixels >= full;
+    const nearReads = looks.some(look => look.readPixels !== undefined) ? most(looks.filter(readNear)) : -1;
     for (const [material, own] of Map.groupBy(looks, look => look.material)) {
       const placed = own.filter(({ stand, levels }) => levels && !stand), again = Math.max(-1, ...placed.map(({ levels: [reads = -1] }) => reads)), less = k => placed.some(({ levels }) => levels[k] < levels[k - 1]);
       const levels = [own.filter(isNear), own.filter(({ stage }) => stage > 0 && stage < picture), own.filter(({ stage }) => stage >= picture)].map(most), [close, middle, far] = levels, base = Math.max(close >= 0 ? close : most(near), again);
-      kept.push(...own.filter(({ stage, stand, reads, moving }) => stage > 0 && !stand && (reads > 1 || moving) && base >= 0 && reads >= base));
+      const measuredClose = own.some(look => look.readPixels !== undefined) ? most(own.filter(readNear)) : -1;
+      const measuredBase = Math.max(measuredClose >= 0 ? measuredClose : nearReads, again);
+      kept.push(...own.filter(({ stage, stand, reads, moving, readPixels }) => {
+        const far = readPixels === undefined ? stage > 0 : readPixels <= edge;
+        const limit = readPixels === undefined ? base : measuredBase;
+        return far && !stand && (reads > 1 || moving) && limit >= 0 && reads >= limit;
+      }));
       const needed = (own[0].levels ? [less(1) && edges[0], less(2) && edges[picture - 1]] : [middle >= 0 && middle < close && edges[0], far >= 0 && (middle >= 0 ? far < middle : far < close) && edges[picture - 1]]).filter(Boolean).map(({ m, px }) => m ?? px);
       if (!needed.length) continue;
       const has = (values, edge) => values.some(value => [edge, edge ** 2].some(wanted => Math.abs(value - wanted) <= wanted * 1e-3)), values = valuesOf(own[0].source), written = writtenIn(own[0].source);
