@@ -38,7 +38,7 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
   mesh.name = name; mesh.visible = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
   mesh.layers.set(layer);
   for (const each of [colour, surface, low]) if (each) renderer.initTexture(each);
-  const maxActive = Math.max(2, concurrency ?? (touch ? 2 : 4));
+  const maxActive = Math.max(1, concurrency ?? (touch ? 1 : 4));
   let studio, line = Promise.resolve(), closed = false, count = 0, dots = 1, active = 0;
   const waitingSlots = [];
   function acquireSlot() {
@@ -63,12 +63,21 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
   /** 찍는 자리가 하나뿐이라 조각은 차례로 찍는다. 읽기와 압축은 상한(maxActive) 안에서만 겹쳐 GPU 읽기 버퍼와 압축 대기열이 한꺼번에 쌓이지 않게 한다. */
   function inLine(work) { const mine = line.then(work); line = mine.catch(() => {}); return mine; }
 
-  /** 한 쪽을 단계마다 제자리에 올린다. */
+  /** 한 쪽을 단계마다 제자리에 올린다. 올린 임시 텍스처는 즉시 해제해 GPU 메모리에 남기지 않는다. */
   function send(picture, mipmaps, x, y) {
     const from = packed ? new T.CompressedTexture(mipmaps, mipmaps[0].width, mipmaps[0].height, astc) : undefined, to = new T.Vector2();
-    for (let i = 0; i < picture.mipmaps.length; i++) {
-      const { data, width: w, height: h } = mipmaps[i];
-      renderer.copyTextureToTexture(from ?? new T.DataTexture(data, w, h), picture, null, to.set(x >> i, y >> i), 0, i);
+    try {
+      for (let i = 0; i < picture.mipmaps.length; i++) {
+        const { data, width: w, height: h } = mipmaps[i];
+        const source = from ?? new T.DataTexture(data, w, h);
+        try {
+          renderer.copyTextureToTexture(source, picture, null, to.set(x >> i, y >> i), 0, i);
+        } finally {
+          if (!from) { source.image = { data: null, width: 1, height: 1 }; source.dispose(); }
+        }
+      }
+    } finally {
+      if (from) { from.mipmaps = []; from.dispose(); }
     }
   }
   /** 쪽 하나를 줄인 단계까지 만든다. 압축은 작업 스레드가 한다. */
@@ -105,13 +114,15 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
         }
         const centre = box.getCenter(new T.Vector3()), reach = box.getSize(new T.Vector3()).length() / 2, views = viewsOf(rule, spans[sky ? 'air' : 'ground']), every = Array.from({ length: views.count }, (_, i) => i);
         const room = Math.ceil(cell * 1.6 / 8) * 8, scale = Math.min(cell / length, (room - 4) / 2 / reach), asked = every.filter(i => sourceOf(views, { spins }, i) === i);
-        let film = await inLine(() => {
+        let film = await inLine(async () => {
           if (closed) return;
           // 칸의 화소만 달라지면 필름만 바꾼다. 찍는 재질까지 놓으면 같은 셰이더를 다시 엮는다.
           if (studio) studio.resize(room); else studio = openStudio(renderer, room);
-          return studio.take({ meshes, burnt, centre, reach, views, asked, scale }, turn);
+          const taken = await studio.take({ meshes, burnt, centre, reach, views, asked, scale }, turn);
+          // 비동기 픽셀 읽기가 끝난 뒤에 다음 촬영·해제가 같은 필름 타깃에 접근하게 한다.
+          await taken?.read;
+          return taken;
         });
-        await film?.read;
         if (closed || !film) return;
         const { sources, same, rects, tall, page } = await turn(() => {
           const same = !spins && lopsided(film, views, room, film.at) < alike, sources = every.map(i => sourceOf(views, { same, spins }, i)), rects = cropCells(film, asked.filter(i => sources[i] === i), room), tall = shelve(rects);
@@ -119,7 +130,17 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
         });
         // 읽기 버퍼를 압축 대기 전에 놓아 수 MB 임시 배열이 겹쳐 남지 않게 한다.
         film = undefined;
-        const [a, b, c] = await Promise.all([smaller(page.color, pageWidth, tall, steps, { alpha: true, thin: true }), smaller(page.surface, pageWidth, tall, steps, { separate: [2, 3], facing }), relief && smaller(page.relief, pageWidth / 2, tall / 2, steps - 1, { separate: [0, 1] })]);
+        let a, b, c;
+        if (touch) {
+          a = await smaller(page.color, pageWidth, tall, steps, { alpha: true, thin: true });
+          page.color = undefined;
+          b = a && !closed && await smaller(page.surface, pageWidth, tall, steps, { separate: [2, 3], facing });
+          page.surface = undefined;
+          c = b && !closed && relief && await smaller(page.relief, pageWidth / 2, tall / 2, steps - 1, { separate: [0, 1] });
+          page.relief = undefined;
+        } else {
+          [a, b, c] = await Promise.all([smaller(page.color, pageWidth, tall, steps, { alpha: true, thin: true }), smaller(page.surface, pageWidth, tall, steps, { separate: [2, 3], facing }), relief && smaller(page.relief, pageWidth / 2, tall / 2, steps - 1, { separate: [0, 1] })]);
+        }
         if (!a || !b || relief && !c) return;
         return await turn(() => {
           const at = !closed && free.take(tall);

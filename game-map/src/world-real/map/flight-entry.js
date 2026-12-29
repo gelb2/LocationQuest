@@ -3,7 +3,8 @@ import { Vector3 } from 'three';
 import { prepareFlightDisplay } from '../flight-display.js';
 import { checkedPreparation, exploreLanding, makeFlyover } from '../flyover.js';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
-import { planHelper } from '../plan-textures.js';
+import { touch } from '../picture-size.js';
+import { emptyPools, planHelper } from '../plan-textures.js';
 import { firstPicture } from './first-picture.js';
 
 /** 첫 화면의 비행을 다 준비해 띄우고, 탐색으로 내려앉고, 다시 올라간다. */
@@ -37,7 +38,6 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
       world.reserveFlightView(points);
       await rider?.load(progress);
       signal?.throwIfAborted();
-      const assets = rider?.assets(phase);
       // 조각은 다른 곳을 살펴보는 동안 닫힐 수 있어 비행을 다시 시작할 때도 확인한다.
       const ids = world.reserveFlightView(points, ...rider?.wish() ?? []);
       const geometry = async () => {
@@ -47,7 +47,17 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
           progress();
         }
       };
-      await Promise.all([assets, geometry(), world.launchReady(), world.receiveFlight({ progress })]);
+      if (touch) {
+        // 터치 기기는 타일 평면도·작업자 피크와 모형·임포스터 카드·효과음 피크가 겹치지 않게 단계를 나눈다.
+        await Promise.all([geometry(), world.launchReady(), world.receiveFlight({ progress })]);
+        help(false);
+        emptyPools();
+        signal?.throwIfAborted();
+        await rider?.assets(phase);
+      } else {
+        const assets = rider?.assets(phase);
+        await Promise.all([assets, geometry(), world.launchReady(), world.receiveFlight({ progress })]);
+      }
       phase('scene');
       world.approach(focus);
       world.fly(flight.now.camera, flight.now.target, 0);

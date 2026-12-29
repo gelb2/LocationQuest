@@ -15,7 +15,8 @@ export function battlePrefetch({ allowed, base, files, shelf, plan, intro }) {
     return Promise.all([scripts(signal), intro?.receive(signal)]);
   }
   function scripts(signal) {
-    if (import.meta.env.DEV) return undefined;
+    // 로컬 앱 묶음(tauri://)은 Cache-Control: no-cache 이고 파일이 기기에 있어 150여 개 모듈을 미리 읽지 않는다.
+    if (import.meta.env.DEV || isLocalApp()) return undefined;
     return modules ??= untilReady(async progress => (await import('../../world-real/launch-files.js')).receiveModules(import.meta.env.BASE_URL, { signal, progress }), signal)
       .catch(error => { modules = undefined; if (!signal?.aborted) console.error(error); });
   }
