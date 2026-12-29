@@ -18,6 +18,7 @@ export function battleOpening() {
     })));
     const names = Object.keys(voices);
     const [song, spoken, images] = await Promise.all([get(music, 'blob'), Promise.all(names.map(name => get(voices[name], 'arrayBuffer'))), seen]);
+    signal?.throwIfAborted();
     show = openingShow({ pictures: images, files: { music: song, voices: Object.fromEntries(names.map((name, i) => [name, spoken[i]])) } });
   }
   return {

@@ -33,10 +33,11 @@ export function openingParts(root, text, pictures, still) {
       backdrops[name].style.transform = `scale(${z.toFixed(4)}) translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
     },
     samaritan(mode, word, sub = '') {
-      if (!mode) { sam.className = ''; return; }
-      sam.className = 'visible ' + mode;
-      samWord.textContent = word;
-      samSub.textContent = sub;
+      const classes = mode ? 'visible ' + mode : '';
+      if (sam.className !== classes) sam.className = classes;
+      if (!mode) return;
+      if (samWord.textContent !== word) samWord.textContent = word;
+      if (samSub.textContent !== sub) samSub.textContent = sub;
     },
     ticker(key, tone = '') {
       if (!key) { seen(ticker, false); return; }
