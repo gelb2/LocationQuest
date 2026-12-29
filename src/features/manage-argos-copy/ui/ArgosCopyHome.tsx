@@ -151,10 +151,11 @@ function Editor({ row, owner, situation, onDone, onClose }: {
 /** 새 문구가 처음 고르는 상황: 거르기로 고른 상황, 없으면 나라나 시각을 더 적지 않아도 나오는 첫 교전. */
 const firstSituation = (chosen: string) => situationOf(chosen)?.addable ? chosen : 'FIRST_ENGAGEMENT'
 
-export function ArgosCopyHome({ data, owner, situation = '' }: { data: CopyList; owner: string; situation?: string }) {
+export function ArgosCopyHome({ data, owner, situation = '', find = '' }: { data: CopyList; owner: string; situation?: string; find?: string }) {
   knowPlaces(data.places)
   const { situationChoices } = choices()
-  const [filter, setFilter] = useState({ genre: '', situation: situationOf(situation) ? situation : '', status: '', state: '', words: '' })
+  const deleted = data.items.some(row => row.id === find && row.item.deleted)
+  const [filter, setFilter] = useState({ genre: '', situation: situationOf(situation) ? situation : '', status: '', state: deleted ? 'deleted' : '', words: find })
   const narrow = (patch: Partial<typeof filter>) => setFilter(value => ({ ...value, ...patch }))
   const words = filter.words.trim().toLowerCase()
   const found = data.items.filter(row => {

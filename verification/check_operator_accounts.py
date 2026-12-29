@@ -242,8 +242,12 @@ def check_operator_login(request, query, node, owner_env, fixture_id):
     status, _, _, headers = call("GET", "/admin/login?next=%2Fadmin%2Faccounts", cookie)
     assert status == 307 and headers["location"].endswith("/admin/accounts"), (status, headers.get("location"))
     # Signed out, the same password opens it again; another password does not.
-    assert call("POST", "/api/admin/session/end", cookie)[0] == 303
+    status, _, _, headers = call("POST", "/api/admin/session/end", cookie)
+    assert status == 303 and headers["location"] == "/admin/login"
+    assert call("GET", "/admin/visits?days=7", cookie)[0] == 307
+    assert call("GET", "/api/admin/audit", cookie)[0] == 401
     cookie = sign_in(call, "admin", password)
+    assert call("GET", "/admin/visits?days=7", cookie)[0] == 200
     assert code_of(call("POST", "/api/admin/session", value={"username": "admin", "password": password + "-other"})) == "LOGIN_FAILED"
     secret = new_secret()
 
