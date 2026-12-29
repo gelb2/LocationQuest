@@ -107,6 +107,7 @@ test('멈춤 단추의 점은 다른 단추와 글을 덮지 않는다', () => {
 test('열람 기록 칸의 점은 칸 모서리에 있고 글과 다른 칸에 닿지 않는다', () => {
   for (const screen of screens) for (const lang of Object.keys(notices)) {
     const { cellDot: dot, records, around, line12, haltDot, shown } = layout(screen, lang, 'paused'), where = `${screen[0]}×${screen[1]} ${lang}`;
+    for (const rect of [dot, records, ...Object.values(around)]) assert.ok(Object.values(rect).every(Number.isFinite), where);
     assert.ok(corner(dot, records), `${where}: 점이 칸의 오른쪽 위 모서리에 없다`);
     assert.ok(dot.b <= (records.y + records.b - line12) / 2, `${where}: 점이 칸의 글에 닿는다`);
     for (const [name, each] of Object.entries(around)) assert.ok(!covers(dot, each), `${where}: 점이 ${name} 을(를) 덮는다`);
