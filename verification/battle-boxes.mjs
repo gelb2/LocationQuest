@@ -105,9 +105,22 @@ export function layout([width, height, [left, right, bottom], device], lang, ope
     return { x: at.x - 1.5, y: at.y - 1.5, r: at.r + 1.5, b: at.b + 1.5 };
   };
   const menu = box('#battle-command', on('data-paused', has('paused')), hud), letter = size(menu), line12 = letter * 1.2, side = length(menu, 'var(--command-x)');
-  const cellOf = (direction, words, more = {}) => { const each = box('button.command-cell', { 'data-direction': direction, ...more }, menu); return [each, place(each, { own: [across(words, letter) + 28 + parseFloat(values(each).padding.split(' ')[1]) * 2, line12] })]; };
-  const [cell, records] = cellOf('left', say('열람 기록'), { 'data-records': '' });
-  const around = { '자동 칸': cellOf('up', say('자동'))[1], '직접 칸': cellOf('down', say('직접'))[1], '소리': place(box('button.command-sound', {}, menu), { own: [across(say('소리'), letter) + 20, 44] }) };
+  const button = (direction, text, more) => {
+    const element = box('button.command-cell', { 'data-direction': direction, ...more }, menu);
+    const padding = parseFloat(values(element).padding.split(' ')[1]) * 2;
+    return { element, own: [across(say(text), letter) + 28 + padding, line12] };
+  };
+  const leftCell = button('left', '열람 기록', { 'data-records': '' }), cell = leftCell.element;
+  const sound = box('button.command-sound', {}, menu);
+  const soundWidth = Math.max(length(sound, values(sound)['min-width']), across(say('설정'), letter) + 20);
+  // 독일어 휴대폰의 멈춤 메뉴는 세 버튼의 실폭 합을 가운데에 둔다. 나머지는 각자 절대 배치다.
+  const flexRow = values(cell).position === 'relative';
+  const spacing = flexRow ? length(menu, values(menu).gap) : 0;
+  const firstX = flexRow ? (width - leftCell.own[0] - soundWidth - button('right', '도시 복구').own[0]) / 2 - spacing : undefined;
+  const records = place(cell, { own: leftCell.own, flowX: firstX });
+  const vertical = ({ element, own }) => place(element, { own });
+  const around = { '자동 칸': vertical(button('up', '자동')), '직접 칸': vertical(button('down', '직접')),
+    '설정': place(sound, { own: [soundWidth, 44], flowX: flexRow ? records.r + spacing : undefined }) };
   const foot = place(box('.command-foot', {}, menu), { own: [0, 0] }).y;
   const reach = touch && { zone: place(stick), above: +values(stick)['z-index'] > +values(status)['z-index'] };
   return { screen: [width, height], open, phone: device === 'phone', css, boxes, talk, status, route, seat, lines, foot, talkWide, reach, notice, writing, grip, shown, halt, cell, records, around, line12, side, touch, haltDot: dot(halt, boxes['멈춤']), cellDot: dot(cell, records) };

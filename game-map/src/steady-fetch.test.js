@@ -108,5 +108,8 @@ test('지도 조각과 건물 설정은 멈춘 전송을 끊는 요청으로 받
   assert.match(shelf, /const served = tileBundles\(\{ fetcher: mapFetch,/);
   assert.match(shelf, /export function mapShelf\(\{[^}]*fetcher = served,/);
   assert.match(world, /loadBuildingSettings\(\{ base, signal, fetcher: shelf\.fetch,/);
-  assert.match(world, /loadTile\(base, \{ tiles: \{ \[id\]: entry \} \}, id, \{ \.\.\.options, fetcher: shelf\.fetch,/);
+  const request = readFileSync(new URL('./world-real/tile-request.js', import.meta.url), 'utf8');
+  assert.match(world, /tileRequest\(base, index, \{ signal, shelf, unpack: unpackInWorker \}\)/);
+  assert.match(world, /fetchTileInputs\(tile, \{ layers: requestLayers,/);
+  assert.match(request, /loadTile\(base, \{ tiles: \{ \[id\]: entry \} \}, id, \{ signal, packedLayers, fetcher: shelf\.fetch, unpack \}\)/);
 });

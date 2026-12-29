@@ -12,7 +12,12 @@ const tiny = new Set(['Sleepers', 'Utility poles', 'Street boxes', 'Shelter glas
 
 /** `crowds` 는 crowds.js의 묶음들, `sight` 는 화면(cell-sight.js), `boxes` 는 이 조각이 상자를 적는 자리(boxes.js)다. */
 export function crowdFiller({ crowds, queue, sightline, carRadius, sight, boxes, offset }) {
-  let dither = 0, waits = false;
+  let dither = 0, waits = false, partial, checked;
+  // 아직 모양을 모르는 것이 섞인 칸은 경계가 있는 첫 물건을 보낼 때 한 번만 견준다.
+  function hidesKnown(view) {
+    if (!checked) { checked = true; return crowds.behind.hides(view, partial); }
+    return partial.hidden;
+  }
   /** 단계 `step` 을 그릴지와 점묘 값을 정한다. 그리지 않으면 거짓이고, 다 나타난 것은 0이다. */
   function stands(edges, step) {
     const before = step ? edges[step - 1] : undefined, own = edges[step];
@@ -37,7 +42,7 @@ export function crowdFiller({ crowds, queue, sightline, carRadius, sight, boxes,
   }
 
   /** 묶음 `crowd` 의 `i` 번째를 지금 단계로 적는다. */
-  function put(crowd, i, whole, { eye, above, seen, fighting }) {
+  function put(crowd, i, whole, { eye, above, seen, fighting, view }) {
     const { mesh, matrices, colors, steps, edges, balls } = crowd;
     if (balls && !whole && !sight.ball(balls[i * 4] + offset[0], balls[i * 4 + 1], balls[i * 4 + 2] + offset[1], balls[i * 4 + 3])) return;
     for (let step = 0; step < steps.length; step++) {
@@ -46,10 +51,15 @@ export function crowdFiller({ crowds, queue, sightline, carRadius, sight, boxes,
       // 상자를 모형에서 구하는 것은 모형을 만들어야 상자가 생긴다.
       if (mesh.userData.make && (!far || crowd.derived)) {
         // 전투 중에는 한 장에 하나씩 만든다. 만들 때까지 상자로 세운다.
-        if (fighting) { queue.late(mesh); waits = true; if (steps[1]) boxes.put(steps[1], matrices, i * 16, offset, colors, i * 3, dither, mesh.name); continue; }
+        if (fighting) {
+          queue.late(mesh); waits = true;
+          if (steps[1]?.length && (!partial || !hidesKnown(view))) boxes.put(steps[1], matrices, i * 16, offset, colors, i * 3, dither, mesh.name);
+          continue;
+        }
         build(mesh);
       }
-      if (crowd.waited && !mesh.userData.make) crowds.settle(crowd);
+      if (crowd.waited && !mesh.userData.make) crowds.settle(crowd, checked ? partial : undefined, view);
+      if (partial && hidesKnown(view)) continue;
       if (far) boxes.put(far, matrices, i * 16, offset, colors, i * 3, dither, mesh.name); else pick(crowd, i);
     }
   }
@@ -64,7 +74,9 @@ export function crowdFiller({ crowds, queue, sightline, carRadius, sight, boxes,
     for (const cell of crowds.cells.values()) {
       if (cell.far && !above) continue;
       let whole = false;
-      if (!cell.unknown) {
+      partial = cell.unknown ? cell : undefined;
+      checked = false;
+      if (!partial) {
         const inside = sight.box(cell.hull);
         if (!inside || crowds.behind.hides(view, cell)) continue;
         whole = inside === 2;

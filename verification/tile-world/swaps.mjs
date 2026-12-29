@@ -1,11 +1,12 @@
 // 정본: [웹 구조](../../WEB-ARCHITECTURE-CANON.md)
 // 칸을 다 채운 전투에서 건물 하나를 서른 번 바꾸고 자리와 그림의 수를 적는다: node verification/tile-world/swaps.mjs <desktop|phone> [tile-world.js]
-const [device, path = 'game-map/src/world-real/tile-world.js'] = process.argv.slice(2);
+const [device, path] = process.argv.slice(2);
 if (device === 'phone') globalThis.matchMedia = () => ({ matches: true, addEventListener() {} });
 const { at, battle, openWorld } = await import('./world.mjs');
 const { pathToFileURL } = await import('node:url');
 
-const map = await openWorld(pathToFileURL(path).href, { battle: true }), { world } = map;
+const source = path ? pathToFileURL(path) : new URL('../../game-map/src/world-real/tile-world.js', import.meta.url);
+const map = await openWorld(source.href, { battle: true }), { world } = map;
 const twice = new Set();
 /** 전투가 달리는 동안의 한 장. 자리가 비면 지도가 다음 조각으로 채운다. */
 async function frame(x, y = 6) { const target = at(x, y); map.look(target); await map.frame(target, { fighting: true }); await map.answerAll(); for (const name of map.twice()) twice.add(name); }

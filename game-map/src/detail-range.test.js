@@ -366,3 +366,76 @@ test('칸을 나눌 때 쓰는 목록과 색인은 풀에서 빌리고 돌려준
   steps.return();
   assert.equal(mapBuffers.counts().held, held);
 });
+
+test('한 칸에 미완성 유리벽이 있어도 정류장과 거리 시설 상자는 가린 동안만 빠진다', t => {
+  const group = new THREE.Group(), camera = new THREE.PerspectiveCamera(44, 2, 1, 5000);
+  camera.updateMatrixWorld();
+  t.after(() => hide(camera, []));
+  const at = x => new THREE.Matrix4().makeTranslation(x, 0, -110), build = () => new THREE.BoxGeometry(2, 2, 2);
+  const far = { lod: [], impostor: [box([2, 2, 2], [0, 0, 0], '#ffffff')] };
+  crowd(group, build, new THREE.MeshStandardMaterial({ name: 'Bus stops' }), [at(0)], { far });
+  crowd(group, build, new THREE.MeshStandardMaterial({ name: 'Shelter glass' }), [at(0)]);
+  const cabinet = new THREE.InstancedMesh(build(), new THREE.MeshStandardMaterial(), 1);
+  cabinet.name = 'Street boxes'; cabinet.userData.far = far; cabinet.setMatrixAt(0, at(4)); group.add(cabinet);
+  const details = makeDetailRange(group), [stop, glass, , cards] = group.children, [sent] = cards.children;
+  let time = 0;
+  function draw(frames = 1) {
+    for (let i = 0; i < frames; i++) details.update(camera, camera.position, undefined, time += 1 / 30);
+    return [sent.count, sent.visible];
+  }
+  assert.deepEqual(draw(), [2, true]);
+  hide(camera, [[-65, -50, 65, -50, -45, 45]]);
+  assert.deepEqual(draw(), [2, true], '새로 가린 칸은 점묘가 끝나기를 기다린다');
+  assert.deepEqual(draw(20), [0, false]);
+  hide(camera, [[-65, -50, 0, -50, -45, 45]]);
+  assert.deepEqual(draw(), [2, true], '정류장이 벽 끝에 걸치면 즉시 다시 보인다');
+  hide(camera, [[-65, -50, 65, -50, -45, 45]]);
+  assert.deepEqual(draw(20), [0, false]);
+  hide(camera, []);
+  assert.deepEqual(draw(), [2, true], '카메라를 옮기지 않아도 벽을 빼면 바로 드러난다');
+  assert.equal(stop.userData.make, build);
+  assert.equal(glass.userData.make, build);
+});
+
+test('늦게 만든 모형이 벽 끝을 벗어나면 그 장부터 보이고, 완전히 가려도 해의 그림자는 남는다', t => {
+  const group = new THREE.Group(), camera = new THREE.PerspectiveCamera(44, 2, 1, 5000);
+  camera.updateMatrixWorld();
+  t.after(() => hide(camera, []));
+  // 같은 64m 칸에서 먼 상자를 먼저 읽고, 가까운 모형을 만들면서 경계가 오른쪽으로 늘어난다.
+  const part = box([2, 2, 2], [0, 0, 0], '#ffffff'), build = () => new THREE.BoxGeometry(2, 2, 2);
+  crowd(group, build, new THREE.MeshStandardMaterial({ name: 'Street boxes' }), [new THREE.Matrix4().makeTranslation(0, 0, -60)], { far: { lod: [], impostor: [part] } });
+  crowd(group, build, new THREE.MeshStandardMaterial({ name: 'Site works' }), [new THREE.Matrix4().makeTranslation(15, 0, -30)]);
+  const [, works] = group.children;
+  works.userData.mirrored = true;
+  const details = makeDetailRange(group), sent = group.children[2].children[0];
+  hide(camera, [[-40, -20, 5, -20, -25, 25]]);
+  details.update(camera, camera.position, undefined, 0);
+  assert.deepEqual([sent.count, works.count], [0, 1]);
+  details.update(camera, camera.position, undefined, .1);
+  assert.deepEqual([sent.count, works.count], [1, 1], '넓어진 칸의 가림을 다시 살핀다');
+  hide(camera, [[-40, -20, 40, -20, -25, 25]]);
+  details.update(camera, camera.position, undefined, 1);
+  assert.deepEqual([sent.count, works.count, works.visible], [0, 0, true]);
+  works.onBeforeShadow();
+  assert.equal(works.count, 1);
+  works.onAfterShadow();
+  assert.equal(works.count, 0);
+});
+
+test('전투에서 조립을 기다리는 상자도 같은 칸의 미완성 시설 때문에 벽 뒤에 남지 않는다', t => {
+  const group = new THREE.Group(), camera = new THREE.PerspectiveCamera(44, 2, 1, 5000);
+  camera.updateMatrixWorld();
+  t.after(() => hide(camera, []));
+  const part = box([2, 2, 2], [0, 0, 0], '#ffffff'), build = () => new THREE.BoxGeometry(2, 2, 2);
+  crowd(group, build, new THREE.MeshStandardMaterial({ name: 'Bus stops' }), [new THREE.Matrix4().makeTranslation(0, 0, -30)], { far: { lod: [part], impostor: [part] } });
+  crowd(group, build, new THREE.MeshStandardMaterial({ name: 'Shelter glass' }), [new THREE.Matrix4().makeTranslation(0, 0, -60)]);
+  const details = makeDetailRange(group), [stop, glass, cards] = group.children, [sent] = cards.children;
+  hide(camera, [[-40, -20, 40, -20, -25, 25]]);
+  details.update(camera, camera.position, camera.position, 0);
+  assert.deepEqual([sent.count, stop.count, stop.userData.make], [0, 0, build]);
+  details.update(camera, camera.position, camera.position, .1);
+  assert.deepEqual([sent.count, stop.count, stop.userData.make], [0, 0, undefined]);
+  hide(camera, []);
+  details.update(camera, camera.position, camera.position, .2);
+  assert.deepEqual([sent.count, stop.count, glass.userData.make], [0, 1, build]);
+});

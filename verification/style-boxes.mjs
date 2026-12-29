@@ -168,15 +168,17 @@ export function styles(rules, [width, height]) {
     if (!/^(?:[\d.,+\-*/()\se]|min|max|clamp)+$/.test(sum)) throw new Error('읽지 못한 길이: ' + value);
     return Function('min', 'max', 'clamp', `return ${sum}`)(Math.min, Math.max, (low, n, high) => Math.max(low, Math.min(n, high)));
   }
-  /** `position: fixed`·`absolute` 요소의 사각형. `room` 은 자리를 재는 사각형, `own` 은 글로 정해지는 [너비, 높이] 다. */
-  function place(element, { room = { x: 0, y: 0, r: width, b: height }, own = [], part } = {}) {
+  /** 고정·절대 배치의 사각형. 가로로 나란히 놓는 상대 배치의 시작점은 flowX로 받는다. `room` 은 자리를 재는 사각형, `own` 은 글로 정해지는 [너비, 높이] 다. */
+  function place(element, { room = { x: 0, y: 0, r: width, b: height }, own = [], part, flowX } = {}) {
     const got = values(element, part), w = room.r - room.x, h = room.b - room.y;
     const asked = (name, whole) => { const value = got[name] && fill(element, got[name]); return !value || /^\(*auto\)*$/.test(value) ? undefined : length(element, value, whole); };
     const left = asked('left', w), right = asked('right', w), top = asked('top', h), bottom = asked('bottom', h);
     const wide = Math.max(asked('width', w) ?? own[0] ?? w - left - right, asked('min-width', w) ?? 0), tall = Math.max(asked('height', h) ?? own[1] ?? h - top - bottom, asked('min-height', h) ?? 0);
-    let x = left !== undefined ? room.x + left : room.r - right - wide, y = top !== undefined ? room.y + top : room.b - bottom - tall;
+    const inline = got.position === 'relative' && Number.isFinite(flowX);
+    let x = inline ? flowX + (left ?? -(right ?? 0)) : left !== undefined ? room.x + left : room.r - right - wide;
+    let y = top !== undefined ? room.y + top : room.b - bottom - tall;
     x += asked('margin-left', w) ?? 0; y += asked('margin-top', w) ?? 0;
-    const [, moveX, moveY] = got.transform?.match(/^translate\((-?\d+)%, (-?\d+)%\)$/) ?? got.transform?.match(/^translateX\((-?\d+)%\)()$/) ?? [];
+    const [, moveX, moveY] = got.transform?.match(/^translate\((-?\d+)%, (-?\d+)%\)$/) ?? got.transform?.match(/^translateX\((-?\d+)%\)()$/) ?? got.transform?.match(/^translateY\(()(-?\d+)%\)$/) ?? [];
     x += wide * (moveX ?? 0) / 100; y += tall * (moveY || 0) / 100;
     return { x, y, r: x + wide, b: y + tall };
   }

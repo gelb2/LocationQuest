@@ -39,7 +39,8 @@ const awayFrom = ({ x, y, z }, hull) => Math.hypot(Math.max(hull[0] - x, 0, x - 
 export function standingCrowds(offset = [0, 0], moved = () => {}) {
   const crowds = [], cells = new Map(), specs = new Map();
   let ruled = streetRules(false);
-  const behind = coverWatch((view, { hull }) => coveredByBuildings(view, hull[0], hull[1], hull[2], hull[3], hull[4], hull[5]));
+  const covered = (view, { hull }) => coveredByBuildings(view, hull[0], hull[1], hull[2], hull[3], hull[4], hull[5]);
+  const behind = coverWatch(covered);
 
   /** 단계가 바뀌는 거리 하나. `range` 에 적은 수는 그대로 쓰고, 조건표의 종류는 화면마다 다시 구한다. */
   function specOf(key, made) {
@@ -64,7 +65,7 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
   }
   function cellAt(key) {
     let cell = cells.get(key);
-    // `spots` 는 놓은 자리(조각 좌표), `hull` 은 모형까지 담은 상자(지도 좌표)다. 모형을 아직 만들지 않은 것이 있으면 `unknown` 이 0보다 크고, 그런 칸은 화면과 건물에 견주지 않는다.
+    // `spots` 는 놓은 자리(조각 좌표), `hull` 은 모형까지 담은 상자(지도 좌표)다. 모형을 아직 만들지 않은 것이 있으면 `unknown` 이 0보다 크고, 그런 칸에서는 모양이 알려진 것만 건물에 견준다.
     if (!cell) cells.set(key, cell = { spots: nothing(), hull: nothing(), known: new Map(), edges: [], specs: new Set(), members: [], unknown: 0, far: false, quiet: false, hidden: false });
     return cell;
   }
@@ -130,11 +131,13 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
     }
   }
   /** 모형이 생겼다. 칸의 상자를 넓히고, 물건마다의 공을 잰다. */
-  function settle(crowd) {
+  function settle(crowd, checked, view) {
     const { mesh: { geometry }, bounds, cells: homes } = crowd;
     geometry.boundingBox ?? geometry.computeBoundingBox();
     geometry.boundingSphere ?? geometry.computeBoundingSphere();
     enclose(crowd, geometry.boundingBox);
+    // 이 칸을 가렸던 벽 밖으로 새 모형이 나오면 지금부터 보인다. 앞서 고른 물건은 다음 장에 다시 살핀다.
+    if (checked?.hidden && !covered(view, checked)) { checked.hidden = false; moved(); }
     if (crowd.waited && !bounds) for (const cell of homes) cell.unknown--;
     crowd.waited = false;
     gauge(crowd, bounds ? boundsOfAll(geometry, bounds) : geometry.boundingSphere);
