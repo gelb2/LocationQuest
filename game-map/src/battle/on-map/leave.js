@@ -10,10 +10,10 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
   const target = new Vector3(), eye = new PerspectiveCamera(53, 1, .8, 9500), back = { eye, target };
   eye.userData.mapAerial = true;
   const { topAt } = places.space;
-  // `early` 는 결산 판이 떠 전투가 멈춘 동안 미리 하는 준비, `tell` 은 나가기를 누른 단추에 진행을 보이는 함수다.
+  // `early` 는 현재 준비다. 미리 준비한 것을 이어받으면 그 준비에 진행을 보이는 함수도 둔다.
   // `ready` 는 탐색의 첫 그림을 준비한 시점, `unseen` 은 그 준비 없이 전투를 끝낸 것이다. 첫 화면에서 둘러보기를 고를 때 준비한다.
   // `torn` 은 전투가 부순 조각을 다시 짓기 시작해, 둘러보기 전에 그 조각이 서기를 기다려야 하는 것이다.
-  let leaving = false, early, tell, unseen = false, torn = false;
+  let early, unseen = false, torn = false;
   const ready = new Vector3(NaN, NaN, NaN);
   /** 달리던 방향을 지키고 앞줄 지붕 위로 올린다. */
   function view() {
@@ -32,8 +32,9 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
     eye.position.set(target.x + reach * x, target.y + above, target.z + reach * z);
     return back;
   }
-  /** 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. `until` 로 그만두면 하던 몫에서 멈춘다. */
-  async function make(until) {
+  /** 탐색으로 돌아간 첫 그림을 보이지 않는 곳에 준비한다. 취소된 준비의 그림은 버린다. */
+  async function make(own) {
+    const until = own.halt.signal;
     const battle = session.now;
     if (battle) view();
     const output = world.film.warmTarget();
@@ -54,21 +55,26 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
       const made = await world.prepareExploreDetails(eye.position, step);
       // 다시 지은 조각은 소품뿐 아니라 벽과 땅도 새것이다.
       await withoutBattle(() => world.warmExplore(eye, output, work => step(() => exploring(work)), explored() && !mending ? made : undefined));
-      tell?.(.66);
+      until.throwIfAborted();
+      own.tell?.(.66);
       await step(() => withoutBattle(() => exploring(() => world.film.render(world.scene, eye, 0, target, output))));
+      until.throwIfAborted();
       await uploads();
+      until.throwIfAborted();
       ready.copy(eye.position);
       unseen = false;
       if (mending) torn = false;
     } finally { output.dispose(); }
   }
   function drop() {
-    early?.halt.abort(new DOMException('전투를 이어 감', 'AbortError'));
+    const own = early;
     early = undefined;
+    own?.halt.abort(new DOMException('전투를 이어 감', 'AbortError'));
   }
   function begin() {
     if (early || !session.now && !unseen) return;
-    const halt = new AbortController(), own = early = { halt, done: false, work: make(halt.signal).then(() => { own.done = true; }) };
+    const own = early = { halt: new AbortController(), done: false };
+    own.work = make(own).then(() => { own.done = true; });
     // 누르기 전에 실패했으면 누를 때 처음부터 다시 준비한다.
     own.work.catch(() => { if (early === own) early = undefined; });
   }
@@ -85,7 +91,7 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
       unseen = torn = true;
     },
     /** 나가기를 누르고 준비가 끝나기를 기다리는 중. */
-    get leaving() { return leaving; },
+    get leaving() { return Boolean(early?.tell); },
     /** 나갈 준비를 하는 중. 누르기 전에 미리 하는 것도 든다. */
     get readying() { return Boolean(early); },
     /** 나가기의 결산 판이 떴다. 전투가 멈춰 시점이 그대로이므로 누르기 전에 준비한다. */
@@ -95,12 +101,16 @@ export function returnToExplore({ world, prepare, ground, places, explored }, se
     /** 나가기를 눌렀거나, 전투를 끝낸 첫 화면에서 둘러보기를 골랐다. 미리 하던 준비가 있으면 이어받고, 이미 준비한 그림은 다시 만들지 않는다. */
     async stage(progress) {
       begin();
-      if (!early) return progress(1);
-      const { work, done } = early;
-      tell = progress;
-      if (done) progress(.66);
-      leaving = true;
-      try { await work; } finally { leaving = false; early = tell = undefined; }
+      const own = early;
+      if (!own) return progress(1);
+      own.tell = progress;
+      try {
+        if (own.done) progress(.66);
+        await own.work;
+        own.halt.signal.throwIfAborted();
+      } finally {
+        if (early === own) early = undefined;
+      }
       progress(1);
     },
   };
