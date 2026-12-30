@@ -353,3 +353,41 @@ test('formatDuration과 formatSummaryTable은 경계값을 읽기 쉽게 출력�
     ].join('\n'),
   );
 });
+
+test('readRoundSummary: M8 round.mjs 물리 메모리(runPeak/steady/growth/verdict) 형식을 읽는다', () => {
+  const dir = makeTempDir();
+  try {
+    writeFileSync(join(dir, 'floor-iphone.json'), JSON.stringify({
+      check: 'floor/iphone',
+      verdict: 'fail',
+      pass: false,
+      runs: [12.6, 13.3, 12.2, 12.8],
+      memory: {
+        unit: 'MiB',
+        runPeak: { app: 34, web: 967, gpu: 500, total: 1492 },
+        steady: { app: 33.1, web: 950.2, gpu: 490.9, total: 1474.2 },
+        growth: { app: 0.1, web: 25.7, gpu: 7.1, total: 32.9 },
+        verdict: false,
+      },
+    }));
+
+    const summary = readRoundSummary(dir);
+    assert.equal(summary.fps, 12.7);
+    assert.equal(summary.footprint, 1492);
+    assert.equal(summary.webMb, 967);
+    assert.equal(summary.gpuMb, 500);
+    assert.equal(summary.appMb, 34);
+    assert.deepEqual(summary.memory, {
+      webMb: 967,
+      gpuMb: 500,
+      appMb: 34,
+      footprint: 1492,
+      steadyTotalMb: 1474.2,
+      growthMb: 32.9,
+      verdict: false,
+    });
+    assert.match(formatRoundMetrics(summary), /mem fp 1492MB\/web 967MB\/gpu 500MB\/app 34MB/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

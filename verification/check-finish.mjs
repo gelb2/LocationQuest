@@ -162,27 +162,34 @@ function extractMemoryFields(runData, floorData) {
   const webMb = pickNumber(
     floorData?.webMb,
     runData?.webMb,
-    ...memCandidates.map(m => pickNumber(m.webMb, m.web, peakFromMarks(m.marks, 'web'))),
+    ...memCandidates.map(m => pickNumber(m.runPeak?.web, m.webMb, m.web, peakFromMarks(m.marks, 'web'))),
     ...fpCandidates.map(f => pickNumber(f.webMb, f.web)),
   );
   const gpuMb = pickNumber(
     floorData?.gpuMb,
     runData?.gpuMb,
-    ...memCandidates.map(m => pickNumber(m.gpuMb, m.gpu, peakFromMarks(m.marks, 'gpu'))),
+    ...memCandidates.map(m => pickNumber(m.runPeak?.gpu, m.gpuMb, m.gpu, peakFromMarks(m.marks, 'gpu'))),
     ...fpCandidates.map(f => pickNumber(f.gpuMb, f.gpu)),
   );
   const appMb = pickNumber(
     floorData?.appMb,
     runData?.appMb,
-    ...memCandidates.map(m => pickNumber(m.appMb, m.app, peakFromMarks(m.marks, 'app'))),
+    ...memCandidates.map(m => pickNumber(m.runPeak?.app, m.appMb, m.app, peakFromMarks(m.marks, 'app'))),
     ...fpCandidates.map(f => pickNumber(f.appMb, f.app)),
   );
   const footprint = pickNumber(
     floorData?.footprint,
     runData?.footprint,
     ...fpCandidates.map(f => pickNumber(f.peakMb, f.totalMb, f.mb, f.value)),
-    ...memCandidates.map(m => pickNumber(m.footprintMb, m.footprint, m.peakMb)),
+    ...memCandidates.map(m => pickNumber(m.runPeak?.total, m.footprintMb, m.footprint, m.peakMb)),
   );
+  const steadyTotalMb = pickNumber(
+    ...memCandidates.map(m => pickNumber(m.steady?.total)),
+  );
+  const growthMb = pickNumber(
+    ...memCandidates.map(m => pickNumber(m.growth?.total)),
+  );
+  const memoryVerdict = memCandidates.find(m => typeof m.verdict === 'boolean')?.verdict ?? null;
 
   const memoryNote = typeof floorData?.memory === 'string'
     ? floorData.memory
@@ -197,10 +204,13 @@ function extractMemoryFields(runData, floorData) {
       ...(gpuMb !== null ? { gpuMb } : {}),
       ...(appMb !== null ? { appMb } : {}),
       ...(footprint !== null ? { footprint } : {}),
+      ...(steadyTotalMb !== null ? { steadyTotalMb } : {}),
+      ...(growthMb !== null ? { growthMb } : {}),
+      ...(memoryVerdict !== null ? { verdict: memoryVerdict } : {}),
     }
     : (memoryNote ?? null);
 
-  return { memory, footprint, webMb, gpuMb, appMb, memoryNote };
+  return { memory, footprint, webMb, gpuMb, appMb, steadyTotalMb, growthMb, memoryVerdict, memoryNote };
 }
 
 /** 시뮬레이터 회차 폴더의 `floor-*.json`, `run.json`, `sheet.md`를 읽어 핵심 수치를 반환한다. */
