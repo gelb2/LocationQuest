@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { hooks } from './battle/hooks.js';
 import { foesBack, foesLeft } from './battle/left-foes.js';
-import { liveLimit, waveLevel, waveQueue } from './battle/waves.js';
+import { liveLimit, waveLevel, waveQueue } from './battle/course-waves.js';
 
 const fleet = Object.fromEntries(['heavy', 'light', 'air', 'jet'].map(kind => [kind, [{ id: kind + '-1', country: 'A' }, { id: kind + '-2', country: 'B' }]]));
 /** 기기에 적었다 읽은 값. */

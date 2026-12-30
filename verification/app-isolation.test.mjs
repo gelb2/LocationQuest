@@ -465,6 +465,7 @@ test('rejects enemy rules using DOM, storage and audio APIs directly or through 
     ['getComputedStyle(el)', 'getComputedStyle'], ['globalThis.fetch(url)', 'fetch'],
     ...[
       'XMLHttpRequest', 'MutationObserver', 'ResizeObserver', 'IntersectionObserver', 'HTMLElement',
+      'performance', 'location', 'setTimeout', 'setInterval',
       'CanvasRenderingContext2D', 'WebGLRenderingContext', 'WebGL2RenderingContext',
       'AudioContext', 'webkitAudioContext', 'localStorage', 'sessionStorage', 'indexedDB',
     ].map(name => [`void ${name}`, name]),
@@ -632,17 +633,19 @@ test('the live repository matches both legacy lists and has no unresolved or cyc
   assert.deepEqual(result.legacyViolations[2], []);
   assert.deepEqual(result.entryViolations, []);
   const legacy = result.legacyViolations[3];
-  assert.equal(legacy.length, 186);
+  assert.equal(legacy.length, 98);
   assert.ok(legacy.every(edge => edge.count === 1));
   assert.ok(legacy.every(edge => edge.kind === 'static'));
-  for (const [owner, count] of Object.entries({ 'battle-core': 0, 'enemy-assets': 0, 'enemy-rules': 88, 'player-kit': 98 })) {
+  for (const [owner, count] of Object.entries({ 'battle-core': 0, 'enemy-assets': 0, 'enemy-rules': 0, 'player-kit': 98 })) {
     assert.equal(legacy.filter(edge => edge.fromModule === owner).length, count);
   }
   assert.deepEqual(legacy.find(({ from }) => from === map + 'battle/precision-pass.js'), {
     from: map + 'battle/precision-pass.js', fromModule: 'player-kit', kind: 'static', line: 3,
     to: game + 'enemies/jet-path.js', toModule: 'enemy-rules', count: 1,
   });
-  assert.equal(result.legacyHostAccess.length, 1);
+  assert.ok(legacy.every(edge => edge.fromModule === 'player-kit'));
+  assert.deepEqual(result.legacyHostAccess, []);
+  assert.deepEqual(result.dependencies.filter(edge => edge.fromModule === 'enemy-rules' && edge.toModule !== 'enemy-rules'), []);
 });
 
 test('checks all HTML roots through shared modules, dynamic imports, worker URLs, and CSS imports', t => {
@@ -669,4 +672,47 @@ test('checks all HTML roots through shared modules, dynamic imports, worker URLs
     ['game-map/explore.html', map + 'mapped/also.js', map + 'mapped/extra.js', map + 'battle/roads/worker.js'],
     ['game-map/battle.html', map + 'battle-entry.js', map + 'mapped/tile.js', map + 'pixel-real/map.js'],
   ]);
+});
+
+test('keeps all 18 rule files in enemy-rules', () => {
+  const mapRules = [
+    'waves', 'approach', 'detour', 'roads/attackers', 'roads/blocked', 'roads/drive',
+    'roads/fly', 'roads/level', 'roads/retire', 'roads/spawns', 'roads/spots',
+  ];
+  const gameRules = ['combat', 'crush', 'gunfire', 'jet-path', 'jets', 'step', 'rule-ports'];
+  for (const name of mapRules) assert.equal(moduleOf(map + 'battle/' + name + '.js'), 'enemy-rules', name);
+  for (const name of gameRules) assert.equal(moduleOf(game + 'enemies/' + name + '.js'), 'enemy-rules', name);
+});
+
+test('owns enemy adapters and fighter art in their respective modules', () => {
+  for (const name of ['course-waves', 'roads/ports', 'roads/view']) {
+    assert.equal(moduleOf(map + 'battle/' + name + '.js'), 'battle-core', name);
+  }
+  for (const name of ['enemy-ports', 'enemy-impact', 'enemy-fire', 'enemy-flight', 'secondary']) {
+    assert.equal(moduleOf(game + 'field/' + name + '.js'), 'battle-core', name);
+  }
+  assert.equal(moduleOf(game + 'enemies/jet-art.js'), 'enemy-assets');
+  assert.equal(moduleOf(game + 'weapons/secondary-port.js'), 'player-kit');
+});
+
+test('rules cannot import an adapter statically or dynamically', t => {
+  const from = game + 'enemies/rule-ports.js', to = game + 'field/enemy-ports.js';
+  const root = fixture(t, {
+    [from]: 'import "../field/enemy-ports.js"; import("../field/enemy-ports.js");',
+    [to]: '',
+  });
+  const { newViolations, unresolvable } = analyzeModuleBoundaries(root, withoutLegacy);
+  assert.deepEqual(unresolvable, []);
+  assert.deepEqual(newViolations.map(edge => [edge.from, edge.to, edge.kind]), [
+    [from, to, 'static'], [from, to, 'dynamic'],
+  ]);
+});
+
+test('the old battle lab DOM lookup is a new host violation', t => {
+  const from = map + 'battle/roads/spawns.js';
+  const source = "document.body.hasAttribute('data-battle-lab')";
+  const root = fixture(t, { [from]: source });
+  const { newViolations, legacyHostAccess } = analyzeModuleBoundaries(root, withoutLegacy);
+  assert.deepEqual(legacyHostAccess, []);
+  assert.deepEqual(newViolations.map(edge => [edge.from, edge.to, edge.kind]), [[from, source, 'host']]);
 });

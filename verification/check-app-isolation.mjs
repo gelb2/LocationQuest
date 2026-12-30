@@ -103,40 +103,6 @@ static game-map/src/battle/precision-pass.js game-mode/src/enemies/jet-path.js
 static game-map/src/battle/precision-strike.js game-mode/src/enemies/jet-path.js
 static game-map/src/battle/recoil.js game-mode/src/field/hook.js
 static game-map/src/battle/recoil.js game-mode/src/late.js
-static game-map/src/battle/roads/attackers.js game-mode/src/enemies/assets.js
-static game-map/src/battle/roads/attackers.js game-mode/src/escort/foe.js
-static game-map/src/battle/roads/attackers.js game-mode/src/field/hook.js
-static game-map/src/battle/roads/attackers.js game-mode/src/late.js
-static game-map/src/battle/roads/attackers.js game-mode/src/tank/hull.js
-static game-map/src/battle/roads/blocked.js game-mode/src/enemies/assets.js
-static game-map/src/battle/roads/blocked.js game-mode/src/field/hook.js
-static game-map/src/battle/roads/drive.js game-map/src/battle/roads/seat.js
-static game-map/src/battle/roads/drive.js game-mode/src/enemies/assets.js
-static game-map/src/battle/roads/drive.js game-mode/src/escort/foe.js
-static game-map/src/battle/roads/drive.js game-mode/src/field/hook.js
-static game-map/src/battle/roads/drive.js game-mode/src/late.js
-static game-map/src/battle/roads/drive.js game-mode/src/tank/hull.js
-static game-map/src/battle/roads/drive.js three
-static game-map/src/battle/roads/fly.js game-mode/src/escort/foe.js
-static game-map/src/battle/roads/fly.js game-mode/src/field/hook.js
-static game-map/src/battle/roads/fly.js game-mode/src/tank/hull.js
-static game-map/src/battle/roads/fly.js three
-static game-map/src/battle/roads/level.js game-mode/src/enemies/assets.js
-static game-map/src/battle/roads/level.js game-mode/src/field/hook.js
-static game-map/src/battle/roads/level.js game-mode/src/tank/hull.js
-static game-map/src/battle/roads/retire.js game-mode/src/enemies/assets.js
-static game-map/src/battle/roads/retire.js game-mode/src/field/hook.js
-static game-map/src/battle/roads/retire.js game-mode/src/tank/hull.js
-static game-map/src/battle/roads/spawns.js game-mode/src/enemies/assets.js
-static game-map/src/battle/roads/spawns.js game-mode/src/enemies/meshes.js
-static game-map/src/battle/roads/spawns.js game-mode/src/field/hook.js
-static game-map/src/battle/roads/spawns.js game-mode/src/tank/hull.js
-static game-map/src/battle/roads/spots.js game-map/src/battle/road-spawn.js
-static game-map/src/battle/roads/spots.js game-map/src/battle/scene.js
-static game-map/src/battle/roads/spots.js game-mode/src/enemies/assets.js
-static game-map/src/battle/roads/spots.js game-mode/src/field/hook.js
-static game-map/src/battle/roads/spots.js game-mode/src/tank/hull.js
-static game-map/src/battle/roads/spots.js three
 static game-map/src/battle/rod-lumps.js game-map/src/battle/puff-rim.js
 static game-map/src/battle/rods.js game-map/src/battle/puff-rim.js
 static game-map/src/battle/rods.js game-mode/src/audio/index.js
@@ -148,60 +114,6 @@ static game-map/src/battle/rods.js game-mode/src/late.js
 static game-map/src/battle/rods.js game-mode/src/world/buildings.js
 static game-map/src/battle/salvo-art.js game-map/src/battle/puff-rim.js
 static game-map/src/battle/target-lock.js game-map/src/battle/hints.js
-static game-map/src/battle/waves.js game-map/src/battle/argos-course.js
-static game-mode/src/enemies/combat.js game-map/src/battle/scene.js
-static game-mode/src/enemies/combat.js game-map/src/render/three.js
-static game-mode/src/enemies/combat.js game-mode/src/audio/index.js
-static game-mode/src/enemies/combat.js game-mode/src/effects/spawn.js
-static game-mode/src/enemies/combat.js game-mode/src/enemies/assets.js
-static game-mode/src/enemies/combat.js game-mode/src/enemies/meshes.js
-static game-mode/src/enemies/combat.js game-mode/src/enemies/wrecks.js
-static game-mode/src/enemies/combat.js game-mode/src/field/hook.js
-static game-mode/src/enemies/combat.js game-mode/src/late.js
-static game-mode/src/enemies/combat.js game-mode/src/tank/hull.js
-static game-mode/src/enemies/combat.js game-mode/src/tank/modules.js
-static game-mode/src/enemies/combat.js game-mode/src/weapons/added-shots.js
-static game-mode/src/enemies/combat.js game-mode/src/weapons/catalog.js
-static game-mode/src/enemies/combat.js game-mode/src/weapons/guns.js
-static game-mode/src/enemies/combat.js game-mode/src/world/buildings.js
-static game-mode/src/enemies/combat.js game-mode/src/world/terrain.js
-static game-mode/src/enemies/crush.js game-map/src/render/three.js
-static game-mode/src/enemies/crush.js game-mode/src/audio/index.js
-static game-mode/src/enemies/crush.js game-mode/src/effects/spawn.js
-static game-mode/src/enemies/crush.js game-mode/src/enemies/assets.js
-static game-mode/src/enemies/crush.js game-mode/src/late.js
-static game-mode/src/enemies/crush.js game-mode/src/tank/hull.js
-static game-mode/src/enemies/crush.js game-mode/src/tank/steering.js
-static game-mode/src/enemies/gunfire.js game-map/src/render/three.js
-static game-mode/src/enemies/gunfire.js game-mode/src/audio/index.js
-static game-mode/src/enemies/gunfire.js game-mode/src/effects/spawn.js
-static game-mode/src/enemies/gunfire.js game-mode/src/enemies/assets.js
-static game-mode/src/enemies/gunfire.js game-mode/src/field/hook.js
-static game-mode/src/enemies/gunfire.js game-mode/src/late.js
-static game-mode/src/enemies/gunfire.js game-mode/src/weapons/guns.js
-static game-mode/src/enemies/jets.js game-map/src/battle/scene.js
-static game-mode/src/enemies/jets.js game-map/src/render/three.js
-static game-mode/src/enemies/jets.js game-mode/src/audio/index.js
-static game-mode/src/enemies/jets.js game-mode/src/effects/spawn.js
-static game-mode/src/enemies/jets.js game-mode/src/enemies/assets.js
-static game-mode/src/enemies/jets.js game-mode/src/enemies/factory/unit.js
-static game-mode/src/enemies/jets.js game-mode/src/enemies/ordnance.js
-static game-mode/src/enemies/jets.js game-mode/src/enemies/station.js
-static game-mode/src/enemies/jets.js game-mode/src/enemies/units/index.js
-static game-mode/src/enemies/jets.js game-mode/src/field/hook.js
-static game-mode/src/enemies/jets.js game-mode/src/late.js
-static game-mode/src/enemies/jets.js game-mode/src/tank/hull.js
-static game-mode/src/enemies/jets.js game-mode/src/weapons/guns.js
-static game-mode/src/enemies/jets.js game-mode/src/world/buildings.js
-static game-mode/src/enemies/jets.js game-mode/src/world/terrain.js
-static game-mode/src/enemies/step.js game-map/src/battle/scene.js
-static game-mode/src/enemies/step.js game-mode/src/enemies/assets.js
-static game-mode/src/enemies/step.js game-mode/src/enemies/parts.js
-static game-mode/src/enemies/step.js game-mode/src/escort/foe.js
-static game-mode/src/enemies/step.js game-mode/src/field/hook.js
-static game-mode/src/enemies/step.js game-mode/src/late.js
-static game-mode/src/enemies/step.js game-mode/src/tank/hull.js
-static game-mode/src/enemies/step.js game-mode/src/world/terrain.js
 static game-mode/src/escort/exhibit.js game-map/src/battle/scene.js
 static game-mode/src/escort/exhibit.js game-mode/src/world/buildings.js
 static game-mode/src/escort/exhibit.js game-mode/src/world/terrain.js
@@ -286,11 +198,6 @@ function readBaseline(step, rows) {
 const moduleBaseline = [
   ...readBaseline(2, step2Baseline),
   ...readBaseline(3, step3Baseline),
-  // Direct DOM access has no import edge. Track its removal with Step 3.
-  {
-    step: 3, kind: 'host', from: 'game-map/src/battle/roads/spawns.js',
-    to: "document.body.hasAttribute('data-battle-lab')", count: 1,
-  },
 ];
 const require = createRequire(import.meta.url);
 const scriptFile = /\.m?js$/u;
@@ -300,6 +207,7 @@ const browserGlobals = new Set(['globalThis', 'window', 'self']);
 const browserApis = new Set([
   'document', 'window', 'navigator', 'Image', 'Audio', 'DOMParser', 'XMLHttpRequest', 'fetch',
   'getComputedStyle', 'MutationObserver', 'ResizeObserver', 'IntersectionObserver', 'HTMLElement',
+  'performance', 'location', 'setTimeout', 'setInterval',
   'HTMLCanvasElement', 'OffscreenCanvas', 'CanvasRenderingContext2D', 'requestAnimationFrame',
   'cancelAnimationFrame', 'AudioContext', 'webkitAudioContext', 'localStorage', 'sessionStorage', 'indexedDB',
 ]);

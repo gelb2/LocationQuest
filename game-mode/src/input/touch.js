@@ -5,7 +5,7 @@ import { late } from '../late.js';
 import { audio } from '../audio/index.js';
 import { keys, setMainAutoAim } from '../ui/panel.js';
 import { fireSalvo, fireTurretMissilePod } from '../weapons/guns.js';
-import { fireSecondaryWeapons } from '../enemies/combat.js';
+import { fireSecondaryWeapons } from '../weapons/secondary-port.js';
 import { driveKeys } from './drive-keys.js';
 import { inputMode } from './mode.js';
 import { boxOf, screenWidth } from '../landscape.js';

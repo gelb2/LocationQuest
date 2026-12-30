@@ -155,6 +155,42 @@ Node.js v22.19.0에서 Step 2 유예, 신규 위반, 미정리 유예, 소유권
 | animation | 자세 표, 행렬, 바퀴와 회전날개 갱신 순서, 거리 단계 전환 시간을 유지했다. |
 | performance | 재사용 풀 용량, 버퍼, LOD, 임포스터와 화면 밖·오클루전 컬링 조건을 유지했다. |
 
+## Step 3C 적 규칙 분리
+
+기준 커밋 `f4cf04d17`에서 Step 3 유예를 186건에서 98건으로 줄였다. 적 규칙 파일 18개는 다른 적 규칙만 불러온다. 전투 조립부가 운영 편성표, 좌표, 지형, 표적과 사격 결과를 연결한다. 시험실의 열림 상태는 지도 쪽에서 매번 읽어 전달한다. 투하물 풀은 적 세션과 별도로 준비한다. 적 세션을 닫을 때는 등록한 연결을 역순으로 해제한다. [도로 조립](../game-map/src/battle/roads.js) · [적 세션](../game-mode/src/field/enemy-session.js) · [적 규칙 연결](../game-mode/src/field/enemy-ports.js)
+
+| 항목 | Step 3B | Step 3C |
+| --- | ---: | ---: |
+| `enemy-rules` | 88 | 0 |
+| `enemy-assets` | 0 | 0 |
+| `battle-core` | 0 | 0 |
+| `player-kit` | 98 | 98 |
+| Step 3 합계 | 186 | 98 |
+| 직접 브라우저 API 호출 유예 | 1 | 0 |
+
+Step 2 유예, 신규 위반, 미정리 유예, 순환 참조, 소유권 누락, 해석 실패, 제품의 시험 파일 참조, 진입 경계 위반은 각각 0건이다. `createBattle`은 419줄이며 핫패스 위반과 기존 골든 파일 변경은 각각 0건이다. [경계 검사](../verification/check-app-isolation.mjs) · [함수 길이 상한](../verification/map-structure/known.json)
+
+PRD는 제품 범위와 전투 동작을 유지하므로 수정할 요구가 없다. 웹 구조 정본의 허용 방향과 모듈 소유권을 유지했다. 지도 전투 정본의 웨이브 간격, 배치 상한, 위치 탐색, 모형·재고 대기, 남은 적 복구 조건을 유지했다. [PRD](../PRD.md#문서-권한과-변경-순서) · [웹 구조](../WEB-ARCHITECTURE-CANON.md#지도게임-코드의-층) · [웨이브](../design/BATTLE-CANON.md#웨이브)
+
+Node.js v22.19.0에서 모듈 경계 회귀 시험 30개, 파일 구조·플랫폼·앱 이름 시험 27개, 핫패스 시험 11개, 렌더링·셰이더 시험 143개, 전투·광고·경로 회귀 시험 409개를 통과했다. 광고 시험 33개와 도로·웨이브 재확인 19개도 통과했다. 화면 밖 컬링, 그리기 조건표, 정본 수치 검사에서 위반이 없었다. [적 규칙 Node 시험](../game-map/src/battle-enemy-rules.test.js) · [전투 프레임 골든](../game-map/src/battle-frame-order.test.js) · [광고 시험](../game-map/src/ads.test.js)
+
+지도 전체 시험을 동시 실행 4개로 다시 돌려 4,357개 중 4,356개를 통과했다. 나머지 한 시험은 샌드박스가 `127.0.0.1`에서 검사 서버를 여는 요청을 `listen EPERM`으로 막았다. 장면 검사는 휴대폰과 데스크톱의 전투·일반모드 네 화면에서 위반 0건이었다. [서버 시험](../game-map/src/late-requests.test.js) · [장면 검사](../verification/check-draw-scene.mjs)
+
+그림자 부분 갱신 검사 6벌 중 5벌이 실패했다. 을지로 낮과 저녁에서는 건물을 부순 뒤 비교할 부분 갱신 영역이 0개였다. 한강공원 낮과 저녁에서는 상판 연결의 `normal.array`가 `null`이라 `slice`에서 중단됐다. 을지로 낮과 한강공원 낮은 같은 작업 사본에서 기준 커밋 `f4cf04d17`의 모듈을 불러 같은 오류를 재현했다. [그림자 비교](../verification/shadow-patch/compare.mjs) · [상판 연결](../game-map/src/battle/deck-fold.js#L15)
+
+지도와 독립 게임 빌드가 완료됐다. 지도 빌드의 기본 Vite 설정 로더는 공유 `node_modules/.vite-temp` 쓰기에서 `EPERM`을 받았다. `--configLoader native`로 지도를 다시 빌드했다. 관광 번들 177개 파일과 전투 번들 307개 파일에서 금지 경로가 각각 0건이었다. 샌드박스가 빌드 정리 도구의 `ps` 실행을 막았다. 이번에 생성한 `public/game-map`, `public/game-mode`, `game-map/.bake`, `.local-data/draw-scene`을 직접 지웠다. 코드와 기록은 커밋 없이 작업 사본에 남겼다. [번들 검사](../game-map/tools/app-bundles.mjs)
+
+| Three.js 스킬 | 적용한 기준 |
+| --- | --- |
+| geometry | 전투기와 폭탄의 지오메트리, 치수, 부품 순서를 유지했다. |
+| materials | 전투기와 폭탄의 재질 5개를 원형과 함께 옮겼다. |
+| textures | 기존 지도 공용 렌더링의 텍스처와 초기화 경로를 유지했다. |
+| lighting | 적 총구의 공용 조명과 점등·감쇠 순서를 유지했다. |
+| shaders | 셰이더, 컴파일 훅, 렌더링 골든을 유지했다. |
+| postprocessing | 전투와 건카메라의 그리기 순서를 유지했다. |
+| animation | 강하 경로, 기체 자세, 포탑과 반동의 갱신 순서를 유지했다. |
+| performance | 기존 풀과 LOD를 사용한다. 등장 시야 검사에는 준비 때 만든 프러스텀과 벡터를 다시 쓴다. |
+
 ## Step 2와 Step 3 종료 기준
 
 | 확인 항목 | Step 1 기준 | Step 2 종료 | Step 3 종료 |

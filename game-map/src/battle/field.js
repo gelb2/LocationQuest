@@ -46,7 +46,8 @@ export function wireField(renderer, world, start, cars, lifetime) {
   let worker;
   const openRoads = () => { worker?.terminate(); return worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' }); };
   lifetime.defer(() => worker.terminate());
-  wireRoads(world, openRoads(), start, openRoads);
+  wireRoads(world, openRoads(), start, openRoads,
+    () => document.body.hasAttribute('data-battle-lab'));
 
   const open = tile => { field.tiles.set(tile.id, tile); field.openBuildings(tile); field.openDecks(tile); field.openStreets(tile); field.closeRoads(); field.mapOpened?.(tile); };
   hooks.readySteps = field.buildingSteps;

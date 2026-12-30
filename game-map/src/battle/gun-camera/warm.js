@@ -1,7 +1,7 @@
 // 정본: [표적과 건카메라](../../../../design/BATTLE-CANON.md#표적과-건카메라)
 // 로딩 때 조준 화면의 셰이더와 버퍼를 모두 올린다. 탄과 폭탄은 실제 모형과 지오메트리·재질을 나눠 쓴다.
 import * as T from 'three';
-import { bombParts } from '../../../../game-mode/src/enemies/jets.js';
+import { bombParts } from '../../../../game-mode/src/enemies/jet-art.js';
 import { projectileShape } from '../../../../game-mode/src/weapons/guns.js';
 import { borrowBounds, lookAtMesh } from '../../shared/warm-view.js';
 

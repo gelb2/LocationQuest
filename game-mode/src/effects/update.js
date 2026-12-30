@@ -1,6 +1,6 @@
 // 정본: [지도 전투](../../../design/BATTLE-CANON.md#전투-효과음과-불길)
 // 한 걸음의 효과. 앞의 단계가 만든 입자와 잔해를 뒤의 단계가 이어 움직이므로 차례를 지킨다.
-import { fireSecondaryWeapons } from '../enemies/combat.js';
+import { fireSecondaryWeapons } from '../weapons/secondary-port.js';
 import { field } from '../field/hook.js';
 import { fireSalvo } from '../weapons/guns.js';
 import { releaseProjectileAt } from '../weapons/projectile-pool.js';

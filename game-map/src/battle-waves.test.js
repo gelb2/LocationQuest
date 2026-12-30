@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { attackDelay, kinds, waveLevel, waveQueue, waveRoster } from './battle/waves.js';
+import { attackDelay, kinds, waveLevel, waveQueue, waveRoster } from './battle/course-waves.js';
 
 test('화면을 복구할 때 진행 중이던 웨이브의 첫 무리부터 준비한다', () => {
   const calls = [];

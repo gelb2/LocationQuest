@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { argosPlans } from '../game-map/src/battle/argos-plans.js';
 import { operationClock } from '../game-map/src/battle/operation-plan.js';
 import { drawLimit } from '../game-map/src/world-real/draw-ratio.js';
-import { kinds, liveLimit, waveLevel } from '../game-map/src/battle/waves.js';
+import { kinds, liveLimit, waveLevel } from '../game-map/src/battle/course-waves.js';
 import { flightClock } from '../game-map/src/mapped/flight-clock.js';
 import { tileFrame } from '../game-map/src/mapped/tile-index.js';
 import { makeFlyover, openingStops } from '../game-map/src/world-real/flyover.js';

@@ -18,8 +18,9 @@ import './weapons/guns.js';
 import './field/enemy-load.js';
 import './enemies/meshes.js';
 import './field/enemy-factory.js';
-import { buildFighterJetMesh } from './enemies/jets.js';
-import './enemies/combat.js';
+import { buildFighterJetMesh } from './enemies/jet-art.js';
+import { configureOrdnance } from './enemies/jets.js';
+import { damageEnemy } from './enemies/combat.js';
 import './effects/update.js';
 import './tank/steering.js';
 import './ui/panel.js';
@@ -33,8 +34,14 @@ import { say, tint } from './ui/dials.js';
 import { fcsTelemetryEl, sunOffset } from './ui/panel.js';
 import { configureRawStock } from './enemies/stock-ports.js';
 import { openEnemySession } from './field/enemy-session.js';
+import { createEnemyOrdnance } from './field/enemy-flight.js';
+import { fireSecondaryWeapons, fireSingleSecondary } from './field/secondary.js';
+import { configureSecondary } from './weapons/secondary-port.js';
 
 configureRawStock({ buildFighterJetMesh, openEnemySession });
+configureOrdnance(createEnemyOrdnance);
+configureSecondary({ fireSingleSecondary, fireSecondaryWeapons });
+late.damageEnemy = damageEnemy;
 
 const advance = createFrameStep({ sunOffset, writeFireControl, placeAimRings, writeAimMode });
 
