@@ -4,7 +4,7 @@ import { advertisers, airshipPanel, bannerPanel } from '../ads/catalog.js';
 import { adFlightAltitude, adFlightClearance, adFlightFloor, aimAgain, craft, hasAdFlightRoom, heightMemory, launchAcross, makeFlight } from '../ads/flight.js';
 import { argosAdvertiser } from '../ads/ground-art.js';
 import { nearestFormat } from '../ads/sheet.js';
-import { rise } from './projection.js';
+import { rise } from '../mapped/pixel-projection.js';
 import { panel } from './ad-art.js';
 import { drawPropellers } from './ad-propellers.js';
 

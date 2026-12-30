@@ -3,6 +3,13 @@
 export const tileName = (east, south) => east + '_' + south;
 export const tileOf = id => id.split('_').map(Number);
 
+/** 상자에 닿는 조각 자리의 번호. 조각이 없는 자리도 든다. */
+export function squares(frame, [west, north, east, south]) {
+  const [c0, r0] = tileOf(frame.at(west, north)), [c1, r1] = tileOf(frame.at(east, south)), found = [];
+  for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) found.push(tileName(col, row));
+  return found;
+}
+
 /** WGS84 longitude and latitude to EPSG:5186 easting and northing (transverse Mercator on GRS80, origin 127°E 38°N, 200 km east, 600 km north).
  * The series stays within a millimetre across the city; the region's own shortcut drifts by metres ten kilometres out. */
 export function epsg5186(longitude, latitude) {

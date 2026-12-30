@@ -2,7 +2,6 @@ import { cameraOcclusion } from './occlusion.js';
 import { coverChooser, coverHouseSteps } from './occlusion-houses.js';
 import { drawBuildingCover } from '../shared/building-cover.js';
 import { drawRules, hold } from '../shared/draw-rules.js';
-import { skyAdsEnabled } from '../ads/enabled.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { namsanExhibit } from './namsan-exhibits.js';
 // 정본: [이어진 지도](../../../design/RENDERING-STRATEGY-CANON.md#이어진-지도)
@@ -49,7 +48,7 @@ import { tileRequest } from './tile-request.js';
 import { tileStaging } from './tile-staging.js';
 import { landingKeeper, landingSpots } from './landing-spots.js';
 import { mapPacks, mapShelf } from '../mapped/map-shelf.js';
-import { receiveTiles } from './launch-files.js';
+import { receiveTiles } from '../mapped/receive-tiles.js';
 import { mappedLighting } from './lighting.js';
 import { fightSeat } from './shadow-area.js';
 import { recast } from './shadow-casters.js';
@@ -399,7 +398,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const [frameEast, frameNorth] = index.regions[region];
   const opensOnTower = seoulCity && Math.hypot(towerSite[0] - frameEast, towerSite[1] - frameNorth) < 500;
   const board = showBoard && opensOnTower ? namsanBoard(index, frame) : null;
-  const query = new URLSearchParams(globalThis.location?.search), editor = query.get('editor') === '1', buses = !board && skyAdsEnabled(city, query);
+  const query = new URLSearchParams(globalThis.location?.search), editor = query.get('editor') === '1', buses = !board && seoulCity;
   const requiredTiles = publishedBuildingTiles(city, index, editor);
   // 첫 화면 비행과 출발지의 조각은 묶음으로 받아 브라우저 저장소에 둔다. 조각을 여는 쪽은 이름으로 부르고, 있으면 저장소에서 꺼낸다.
   const flightPacks = openingFlight && index.flight?.packs, { packs, known } = mapPacks(index, true);

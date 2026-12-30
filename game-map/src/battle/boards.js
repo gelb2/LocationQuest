@@ -6,7 +6,7 @@ import { spawnImpactExplosion, spawnSprite } from '../../../game-mode/src/effect
 import { field } from '../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
 import { buildingDamageOf } from '../../../game-mode/src/weapons/catalog.js';
-import { isCloth, isFace } from '../ads/sites.js';
+import { isCloth, isFace } from '../mapped/board-kind.js';
 import { hooks } from './hooks.js';
 import { addBox, emptyBox } from './shadow-patch.js';
 

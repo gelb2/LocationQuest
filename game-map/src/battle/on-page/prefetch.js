@@ -8,7 +8,6 @@ export function battlePrefetch({ allowed, base, files, shelf, plan, intro }) {
   const untilReady = waitWithShelf(shelf);
   let modules, picked;
   /** 배경 소리는 첫 손짓에 켜진다. 그때 스크립트를 받거나 소리를 만들지 않게 로딩에서 끝낸다. */
-  const ambience = () => import('../../sound/ambience-synth.js').then(module => module.prepareAmbience()).catch(console.error);
   /** 3D와 2D 지도, 전투가 쓰는 스크립트를 모두 받는다. 못 받으면 투입할 때 다시 받는다. 개발 서버에는 파일 목록이 없다. */
   function battle(signal) {
     if (!allowed) return undefined;
@@ -42,7 +41,7 @@ export function battlePrefetch({ allowed, base, files, shelf, plan, intro }) {
     .catch(error => { picked = undefined; if (!signal.aborted) console.error(error); return []; });
   const added = (ids, signal) => untilReady(() => shelf.more(base, ids, signal), signal);
   return {
-    ambience, battle,
+    battle,
     /** 첫 화면은 구운 묶음을 비행이 이미 받고 있다. 그 뒤에 더한 코스의 조각을 받는다. */
     async courses(index, signal) {
       try { await added(await chosen(index, signal), signal); } catch (error) { if (!signal.aborted) console.error(error); }
@@ -56,14 +55,14 @@ export function battlePrefetch({ allowed, base, files, shelf, plan, intro }) {
       } catch (error) { if (!signal.aborted) console.error(error); }
     },
     /** 터치 기기는 2D 지도에서 투입할 때 페이지를 새로 연다. 그 페이지가 쓸 파일을 2D 지도의 로딩에서 받아 둔다. 조각 목록이 없는 도시는 전투 스크립트만 받는다. */
-    async launch(signal, region, seoul) {
+    async launch(signal, region, seoul, prepareExtra) {
       // 로컬 앱 묶음(tauri://)은 Cache-Control: no-cache 이고 파일이 기기에 있어 2D 페이지에서 3D 파일을 미리 읽지 않는다.
       if (isLocalApp()) return;
       const tiles = async () => {
         const index = seoul && await files.index(), ready = index && await plan.ready(index, signal);
         if (ready) await around(index, region, ready, signal);
       };
-      await Promise.all([tiles().catch(error => { if (!signal.aborted) console.error(error); }), battle(signal), ambience()]);
+      await Promise.all([tiles().catch(error => { if (!signal.aborted) console.error(error); }), battle(signal), prepareExtra?.()]);
     },
   };
 }

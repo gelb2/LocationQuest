@@ -23,6 +23,7 @@ const src = new URL('../../game-map/src/', import.meta.url).href;
 const make = lines => 'data:text/javascript,' + encodeURIComponent(`const kit = globalThis.explorePageKit; ${lines}`);
 const pass = (...names) => make(names.map(name => `export const ${name} = (...args) => kit.${name}(...args);`).join(' '));
 const stubs = {
+  'world-real/map/explore-tools.js': make('export const mapMarks = () => {}, tourEditor = () => {}, exploreView = () => {};'),
   'world-real/map.js': pass('makeMappedWorld'), 'pixel-real/map.js': pass('makePixelScene'), 'battle/on-map/index.js': make(`export const battleOnMap = '전투 자리';`),
   'battle/operation.js': pass('courseReady', 'prepareOperation', 'prepareOperationScreen', 'openOperation'), 'sound/ambience-synth.js': pass('prepareAmbience'),
   'mapped/timeline.js': pass('mountTimeline'), 'mapped/region-list.js': pass('regionList'), 'mapped/load-tiles.js': pass('loadTileIndex', 'loadTileAreas'),

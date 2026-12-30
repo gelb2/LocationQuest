@@ -1,5 +1,6 @@
 // 정본: [수동 전술 지정 타격](../../design/BATTLE-CANON.md#수동-전술-지정-타격)
 // 타격의 연출 차례. 말풍선이 뜨고 0.25초 뒤에 무전이, 다시 0.25초 뒤에 강하가 시작된다. 지면을 고르는 동안에는 안내가 서 있다.
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { beat } from './battle/breach.js';

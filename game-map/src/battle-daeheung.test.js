@@ -1,5 +1,6 @@
 // 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지) · 전차 위 말풍선(game-mode/README.md#전차-위-말풍선)
 // 홍대입구 다음은 언제나 대흥동이다. 길의 차례, 도로, 방문 판정, 말풍선과 티커를 본다.
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

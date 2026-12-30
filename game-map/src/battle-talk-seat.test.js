@@ -1,5 +1,6 @@
 // 정본: [카메라와 화면](../../design/BATTLE-CANON.md#카메라와-화면)
 // 네 언어의 가장 긴 말풍선: 도구와 음악 재생기를 편 태블릿과 휴대폰에서도 단추, 무전, 로그, 지도, 아래 상태 글을 덮지 않는다.
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { layout, screens, seatTalk, talkBlocks, talkSize, upright } from '../../verification/battle-boxes.mjs';

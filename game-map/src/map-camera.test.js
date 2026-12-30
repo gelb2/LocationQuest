@@ -1,4 +1,5 @@
 // 정본: [지도 조작](../../design/GRAPHICS-RENDERING-CANON.md#지도-조작)
+import * as rule from './world-real/camera/explore-zoom.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
@@ -11,7 +12,7 @@ Object.assign(globalThis, { innerWidth: 1280, innerHeight: 800 });
 function overMap(reach = 5000, options) {
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {}, clientWidth: 1280, clientHeight: 800,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 800 }) });
-  const view = mappedCamera(canvas, [-reach, -reach, reach, reach], { narrow: false, reduced: true, ground: () => 11, changed() {}, ...options });
+  const view = mappedCamera(canvas, [-reach, -reach, reach, reach], { rule, narrow: false, reduced: true, ground: () => 11, changed() {}, ...options });
   view.resize(1280, 800);
   return { canvas, view };
 }
@@ -140,7 +141,7 @@ function amongRoofs(roofs, eye) {
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {}, clientWidth: 1280, clientHeight: 800,
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 800 }) });
   const roofAt = (x, z) => Math.max(-Infinity, ...roofs.filter(b => x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1).map(b => b.top));
-  const view = mappedCamera(canvas, [-400, -400, 400, 400], { narrow: false, reduced: true, free: true, ground: () => 15, roofAt, shot: () => ({ target: [0, 12.4, 0], eye }), changed() {} });
+  const view = mappedCamera(canvas, [-400, -400, 400, 400], { rule, narrow: false, reduced: true, free: true, ground: () => 15, roofAt, shot: () => ({ target: [0, 12.4, 0], eye }), changed() {} });
   view.resize(1280, 800);
   view.reset();
   view.detailView();

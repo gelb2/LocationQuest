@@ -1,4 +1,5 @@
 // 정본: [설정과 라이선스](../../design/UI-CANON.md#설정과-라이선스)
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';

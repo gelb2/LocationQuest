@@ -4,7 +4,7 @@ import { loadTileIndex } from '../mapped/load-tiles.js';
 import { groundSampler, within } from '../mapped/spatial.js';
 import { tileFrame } from '../mapped/tile-index.js';
 import { touch } from '../world-real/picture-size.js';
-import { roofHeight } from './ad-roofs.js';
+import { roofHeight } from '../mapped/roof-grid.js';
 import { cityBounds } from './city-world.js';
 
 /** 이웃 도시의 목록을 기다리며 첫 그림을 미루는 가장 긴 시간과, 받지 못했을 때 다시 묻기까지 쉬는 시간(ms). */

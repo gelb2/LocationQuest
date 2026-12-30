@@ -1,6 +1,6 @@
 // 정본: [2D 지도 광고](../../../SKY-ADS-CANON.md#2d-지도-광고)
 import { adPropellerAngle, adPropellers } from '../ads/propellers.js';
-import { rise } from './projection.js';
+import { rise } from '../mapped/pixel-projection.js';
 
 /** 캔버스는 기체의 진행 방향으로 돌아 있다. 3D 모형과 같은 순서로 기울이고 지도의 높이를 반영한다.
  * 화면에서 오른쪽이 기수, 아래쪽이 오른쪽 날개다. 회전축·날 끝은 모두 기체의 원점에서 잰다. */

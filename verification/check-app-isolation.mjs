@@ -86,9 +86,6 @@ export function analyzeAppIsolation(root) {
 // 82e400ada. Each row is kind, importer, resolved target, and occurrence count (one if omitted).
 // Remove entries when their imports are removed. The Vite aliases use their resolved targets.
 const step2Baseline = `
-static game-map/src/battle/boards.js game-map/src/ads/sites.js
-dynamic game-map/src/battle/on-page/plan.js game-map/src/sound/ambience-synth.js
-dynamic game-map/src/battle/on-page/prefetch.js game-map/src/sound/ambience-synth.js
 static game-map/src/boot.js game-map/src/battle/on-page/kept.js
 dynamic game-map/src/main.js game-map/src/battle/course-editor.js
 static game-map/src/main.js game-map/src/battle/on-page/kept.js
@@ -113,35 +110,6 @@ dynamic game-map/src/mapped/explorer.js game-map/src/pixel-real/map.js
 static game-map/src/mapped/explorer.js game-map/src/world-real/camera/explore-zoom.js
 static game-map/src/mapped/explorer.js game-mode/src/ui/soundtrack.js
 static game-map/src/mapped/explorer.js public/source-reader/history.mjs
-static game-map/src/mapped/frame-loop.js game-map/src/shared/visit-frames.js
-static game-map/src/pictures/astc-rgba.js game-mode/src/enemies/factory/astc.js
-static game-map/src/pixel-real/ad-flight.js game-map/src/pixel-real/projection.js
-static game-map/src/pixel-real/ad-propellers.js game-map/src/pixel-real/projection.js
-static game-map/src/pixel-real/ads.js game-map/src/pixel-real/city-world.js
-static game-map/src/pixel-real/ads.js game-map/src/pixel-real/projection.js
-static game-map/src/pixel-real/city-ground.js game-map/src/pixel-real/ad-roofs.js
-static game-map/src/pixel-real/city-painter.js game-map/src/pixel-real/ad-roofs.js
-static game-map/src/pixel-real/map.js game-map/src/pixel-real/ads.js
-dynamic game-map/src/shared/copy/index.js game-map/src/shared/copy/de.js
-dynamic game-map/src/shared/copy/index.js game-map/src/shared/copy/en.js
-dynamic game-map/src/shared/copy/index.js game-map/src/shared/copy/explore/de.js
-dynamic game-map/src/shared/copy/index.js game-map/src/shared/copy/explore/en.js
-dynamic game-map/src/shared/copy/index.js game-map/src/shared/copy/explore/ja.js
-dynamic game-map/src/shared/copy/index.js game-map/src/shared/copy/ja.js
-static game-map/src/shared/draw-rules.js game-map/src/shared/draw-battle.js
-static game-map/src/shared/draw-rules.js game-map/src/shared/draw-explore.js
-static game-map/src/world-real/camera.js game-map/src/world-real/camera/explore-zoom.js
-static game-map/src/world-real/camera/approach.js game-map/src/world-real/camera/explore-zoom.js
-static game-map/src/world-real/camera/hand-over.js game-map/src/world-real/camera/explore-zoom.js
-static game-map/src/world-real/camera/two-fingers.js game-map/src/world-real/camera/explore-zoom.js
-static game-map/src/world-real/hanok.js game-map/src/world-real/gate-ruin.js
-static game-map/src/world-real/map.js game-map/src/world-real/map/billboards.js
-static game-map/src/world-real/map.js game-map/src/world-real/map/marks.js
-static game-map/src/world-real/map.js game-map/src/world-real/map/tour-editor.js
-static game-map/src/world-real/map.js game-map/src/world-real/map/view.js
-static game-map/src/world-real/picture-worker.js game-mode/src/enemies/factory/astc.js
-static game-map/src/world-real/tile-world.js game-map/src/ads/enabled.js
-static game-map/src/world-real/tile-world.js game-map/src/world-real/launch-files.js
 `;
 
 const step3Baseline = `

@@ -22,7 +22,6 @@ import { closeStages, previewStages } from './stage-pick.js';
 import { makeFlyover } from './flyover.js';
 import { pictureOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 import { measuringHooks } from './map/bench.js';
-import { billboards } from './map/billboards.js';
 import { buildingEditor } from './map/editor.js';
 import { firstPicture } from './map/first-picture.js';
 import { flightEntry } from './map/flight-entry.js';
@@ -33,12 +32,9 @@ import { mapHover } from './map/hover.js';
 import { pictureGate } from './map/gate.js';
 import { mapLight, named } from './map/light.js';
 import { mapPicture } from './map/picture.js';
-import { mapMarks } from './map/marks.js';
 import { mapPreparation } from './map/preparation.js';
 import { placeShots } from './map/places.js';
 import { measuredView } from './map/sample.js';
-import { tourEditor } from './map/tour-editor.js';
-import { exploreView } from './map/view.js';
 import { wholeView } from './map/whole-view.js';
 
 /** 그림을 올릴 캔버스와 렌더러. 지도를 닫을 때 마지막에 놓는다. */
@@ -102,7 +98,7 @@ async function firstTiles({ world, heights, data, tiles, flyover, places, middle
 
 /** `tiles` ({ index, region, base }) opens the map of the whole city around the region of `data`; without it the region alone opens.
  * `mode`는 조각 지도에 얹을 모드(battle/on-map/index.js)다. 지도는 모드를 가져오지 않고, 부르는 쪽이 넣어 준 것을 정한 자리에서만 부른다. */
-export async function makeMappedWorld(stage, data, select, signal, time, ring, tiles, { mode } = {}) {
+export async function makeMappedWorld(stage, data, select, signal, time, ring, tiles, { mode, rule, billboards, mapMarks, tourEditor, exploreView } = {}) {
   // Width only shapes the framing. The device decides the drawing resolution once (draw-ratio.js), and nothing changes it while the map is open.
   const narrow = stage.clientWidth < 660, reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const view = new URLSearchParams(location.search), measured = name => view.get('measure') === '1' ? view.get(name) : null;
@@ -134,7 +130,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
 
     // The camera stays over the region. Around it the map is drawn as far as the fog lets anything be seen.
     const cameras = mappedCamera(renderer.domElement, data.manifest.focus ?? data.manifest.bounds, {
-      narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0), free: Boolean(tiles), board: world.board, azimuth: view.has('azimuth') ? Number(view.get('azimuth')) : undefined,
+      rule, narrow, reduced, ground, peak: data.elevation.heights.reduce((high, value) => Math.max(high, value), 0), free: Boolean(tiles), board: world.board, azimuth: view.has('azimuth') ? Number(view.get('azimuth')) : undefined,
       roofAt: places.space.topAt, shot: places.shot, changed() { gate.mark(); sample.reset(); },
       rising(share) { light.rise(share); places.leave(cameras.target); },
     });

@@ -6,8 +6,8 @@ import { groundArt, wholeAspect } from '../ads/ground-art.js';
 import { flat, readTile } from '../ads/sites.js';
 import { adPictures, panel } from './ad-art.js';
 import { adFlight } from './ad-flight.js';
-import { squares } from './city-world.js';
-import { rise } from './projection.js';
+import { squares } from '../mapped/tile-index.js';
+import { rise } from '../mapped/pixel-projection.js';
 
 /** readSites와 같은 차례다. 화면에 없는 조각도 차례를 건너뛰지 않는다. */
 export async function assignSites(file, signal, pause) {

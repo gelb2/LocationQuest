@@ -66,6 +66,7 @@ export async function openMap({ keep, region, fights = true, both = false, stand
     return made;
   };
   const module = path => import(new URL(path, src));
+  await module('shared/copy/language.fixture.js');
   const [{ buildTileWorld }, { cityFor }, { sceneLifetime }, { hooks }] = await Promise.all(['world-real/tile-world.js', 'mapped/city.js', 'webgl-resources.js', 'battle/hooks.js'].map(module));
   served.add('game-map/public/cities/seoul/tiles/index.json');
   const index = JSON.parse(readFileSync(new URL('tiles/index.json', seoul))), city = cityFor(new URLSearchParams('city=seoul'));

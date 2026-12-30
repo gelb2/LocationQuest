@@ -1,4 +1,5 @@
 // 정본: 말풍선·로그 문구(game-mode/README.md#말풍선로그-문구, OPERATOR-SECURITY-CANON.md#아르고스-문구). 저장·API 검사는 verification/check_argos_copy.py.
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';

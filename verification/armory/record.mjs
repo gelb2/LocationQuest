@@ -15,6 +15,7 @@ const roller = seed => () => { seed = seed + 0x6D2B79F5 | 0; let v = Math.imul(s
 const borrowed = () => ({ document: openDocument('<html><head></head><body></body></html>'), Event, ResizeObserver, innerWidth: 1280, innerHeight: 720,
   addEventListener: page.addEventListener.bind(page), removeEventListener: page.removeEventListener.bind(page), dispatchEvent: page.dispatchEvent.bind(page) });
 
+await import(src + 'shared/copy/language.fixture.js');
 const THREE = await import('three');
 const { mountArmory } = await import(src + 'battle/armory.js');
 const { createArmoryState } = await import(src + 'battle/armory-state.js');

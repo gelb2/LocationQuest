@@ -13,8 +13,11 @@ export const lostFile = error => error?.status === 404 || missingModule.test(err
 /** 통신이 멈추거나 끊겨 받지 못한 실패인지. `line` 은 받던 쪽이 참으로 적는다. Safari 는 모든 오류의 `line` 에 줄 번호를 적으므로 참만 센다. 뒤의 문장은 Chrome, Safari, Firefox의 것이다. */
 const lostLine = error => error?.name === 'TimeoutError' || error?.line === true || error instanceof TypeError && /Failed to fetch|Load failed|NetworkError/.test(error.message);
 
-/** 지금 페이지를 이루는 첫 모듈의 이름. 배포할 때마다 달라진다. */
-export const releaseOf = page => page.querySelector('script[type=module][src]')?.getAttribute('src');
+/** 지도를 여는 모듈의 이름. Vite가 HTML을 묶으면 첫 모듈이 빌드의 진입점이다. */
+export function releaseOf(page) {
+  const entry = page.querySelector('script[data-map-entry][src]') ?? page.querySelector('script[type=module][src]');
+  return entry?.getAttribute('src');
+}
 
 /** 같은 배포판에서는 한 번만 참이다. 새로 불러와도 실패하면 거짓이라 되풀이하지 않는다. */
 export function shouldReload(error, { page = document, store = () => sessionStorage } = {}) {

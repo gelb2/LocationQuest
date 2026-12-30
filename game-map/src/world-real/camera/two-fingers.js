@@ -1,9 +1,8 @@
 // 정본: [지도 조작](../../../../design/GRAPHICS-RENDERING-CANON.md#지도-조작)
 // 두 손가락: 벌리면 두 손가락 가운데로 확대하고, 돌리면 돌고, 함께 위아래로 밀면 기울어진다.
-import { pinchFactor } from './explore-zoom.js';
 
 /** `zoom(factor, at, soon)` 은 approach.js 의 `by` 다. 듣기를 그만두는 함수를 준다. */
-export function twoFingerTurn(canvas, orbit, zoom) {
+export function twoFingerTurn(canvas, orbit, zoom, pinchFactor) {
   const fingers = new Map();
   let pair;
   const twoFingers = () => {

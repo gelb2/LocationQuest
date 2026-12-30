@@ -1,4 +1,5 @@
 // 정본: [네 언어](../../design/BATTLE-CANON.md#네-언어)
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';

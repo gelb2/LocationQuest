@@ -13,6 +13,10 @@ import { locateButton } from './walk/locate.js';
 
 export { courseLink } from './walk/next.js';
 
+export const loadMapTools = () => import('../world-real/map/explore-tools.js');
+export const prepareMapAmbience = () =>
+  import('../sound/ambience-synth.js').then(module => module.prepareAmbience());
+
 /** `map` 은 지금 보는 지도(view), 조각 지도의 틀(frame), 구역의 장소(places)·길(streets)·동네(areas) 자료, 장소를 바꿔 옮기기(moveTo), 지도나 모드를 바꾸는 중인지(busy), 전투나 첫 화면을 보는 중인지(offstage), 뒤에 둔 것까지 연 지도 모두(views), 다른 동네를 골랐음을 알리기(picked)를 준다.
  * `areasAround` 는 2D 지도가 이어 그리는 도시들의 동네 자료다.
  * `elsewhere(구역)` 은 조각 지도가 아닐 때 그 구역을 새로 여는 일이다. */

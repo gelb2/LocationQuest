@@ -1,4 +1,5 @@
 // 정본: [음악 플레이어](../../design/BATTLE-CANON.md#음악-플레이어)
+import './shared/copy/language.fixture.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';

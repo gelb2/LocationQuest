@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { approach } from './camera/approach.js';
-import * as rule from './camera/explore-zoom.js';
 import { cameraFlight } from './camera/flight.js';
 import { handOver } from './camera/hand-over.js';
 import { clearEye, holdTarget } from './camera/hold.js';
@@ -17,7 +16,8 @@ const { clamp } = THREE.MathUtils;
 /** `bounds` frames the first view and holds where the camera looks.
  * A map of tiles (`free`) is seen through one perspective camera from an alley to the whole neighbourhood; a region alone and a board are looked down on through a parallel one.
  * `rising(share)` is called while the look from the ground turns into the look from above. */
-export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, rising, roofAt = () => -Infinity, shot, board, azimuth, free = false }) {
+export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, rising, roofAt = () => -Infinity, shot, board, azimuth, free = false, rule }) {
+  const { pace, wheelFactor, pinchFactor } = rule;
   const [west, north, east, south] = bounds;
   const center = new THREE.Vector3((west + east) / 2, 0, (north + south) / 2);
   center.y = Math.max(11, ground(center.x, center.z));
@@ -50,11 +50,11 @@ export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0
   // A place marked inside a building is seen through that building's own roof.
   const hidden = roofSight(roofAt);
   const hold = holdTarget({ orbit, overview, board, free, ground, lower, upper }), rise = clearEye({ orbit, close, ground, hidden, inside: ({ x, y, z }) => y < roofAt(x, z), above: () => above });
-  const usual = () => lens ?? rule.lensOf(close.aspect), hand = handOver({ close, reduced, lens: usual, rising });
+  const usual = () => lens ?? rule.lensOf(close.aspect), hand = handOver({ close, reduced, lens: usual, rising, pace });
   // 휠은 OrbitControls 보다 먼저 듣는다. 커서가 가리키는 곳으로 다가가는 휠은 approach.js 가 맡는다.
-  const zoom = approach({ canvas, orbit, reduced, zooming: rise.zooming, changed, surface: (x, z) => { const floor = ground(x, z); return clamp(roofAt(x, z), floor, floor + 260); } });
+  const zoom = approach({ canvas, orbit, reduced, zooming: rise.zooming, changed, pace, wheelFactor, surface: (x, z) => { const floor = ground(x, z); return clamp(roofAt(x, z), floor, floor + 260); } });
   orbit.connect(canvas);
-  const forgetFingers = twoFingerTurn(canvas, orbit, zoom.by);
+  const forgetFingers = twoFingerTurn(canvas, orbit, zoom.by, pinchFactor);
   const flight = cameraFlight({ orbit, close, reduced, roofAt, changed }), { land } = flight;
 
   const distance = () => close.position.distanceTo(orbit.target);

@@ -183,19 +183,23 @@ const withoutLegacy = { allowlist: [] };
 test('owns source files and sidecars by exception before applying folder defaults', t => {
   const ownership = {
     'entry-shell': [map + 'boot.inc', map + 'main.js', map + 'mapped/mode-fade.js'],
-    'platform-ports': [map + 'pick-list.css', map + 'shared/copy/index.js', game + 'audio/mix.js'],
-    'map-core': [map + 'mapped/opening/start.js', map + 'world-real/map.js', map + 'shared/draw-rules.js', map + 'terrain.js', game + 'reuse-pool.js'],
-    ads: [map + 'ads/sites.js', map + 'pixel-real/ad-flight.js', map + 'pixel-real/ads.js', map + 'world-real/map/billboards.js'],
+    'platform-ports': [map + 'pick-list.css', map + 'shared/copy/index.js', map + 'shared/frame-sample.js', game + 'audio/mix.js'],
+    'map-core': [
+      map + 'mapped/opening/start.js', map + 'world-real/map.js', map + 'shared/draw-rules.js', map + 'terrain.js', game + 'reuse-pool.js',
+      map + 'shared/astc.js', map + 'shared/draw-profiles/battle.js', map + 'shared/draw-profiles/explore.js',
+      map + 'mapped/receive-tiles.js', map + 'mapped/pixel-projection.js', map + 'mapped/roof-grid.js', map + 'mapped/ad-ports.js', map + 'mapped/board-kind.js',
+    ],
+    ads: [map + 'ads/sites.js', map + 'ads/register.js', map + 'pixel-real/ad-flight.js', map + 'pixel-real/ads.js', map + 'world-real/map/billboards.js'],
     'explore-core': [
       map + 'pixel-real/globe.js', map + 'explore/events/data.js', map + 'mapped/course-tiles.js',
-      map + 'world-real/map/tour-walks.js', 'public/source-reader/history.mjs', 'public/source-reader/reader.mjs',
+      map + 'world-real/map/tour-walks.js', map + 'world-real/map/explore-tools.js', 'public/source-reader/history.mjs', 'public/source-reader/reader.mjs',
     ],
-    'explore-ui': [map + 'explore/courses/courses.css', map + 'shared/copy/explore/ja.js', map + 'mapped/timeline.css', map + 'explore/walk/look.js'],
+    'explore-ui': [map + 'explore/courses/courses.css', map + 'shared/copy/explore/ja.js', map + 'shared/copy/explore/register.js', map + 'mapped/timeline.css', map + 'explore/walk/look.js'],
     'battle-core': [
       map + 'shared/draw-battle.js', map + 'battle/argos/rules.json', map + 'battle/argos/state.js',
       map + 'battle/roads/seat.js', map + 'battle/player-loadout.json', game + 'effects/flash.js',
     ],
-    'battle-ui': [map + 'shared/copy/more/ja.js', map + 'battle/argos/original/page.txt', map + 'battle/on-page/plan.js', map + 'cheat/index.js', game + 'main.js'],
+    'battle-ui': [map + 'shared/copy/more/ja.js', map + 'shared/copy/more/register.js', map + 'battle/argos/original/page.txt', map + 'battle/on-page/plan.js', map + 'cheat/index.js', game + 'main.js'],
     'enemy-rules': [map + 'battle/roads/spawns.js', map + 'battle/approach.js', game + 'enemies/jet-path.js'],
     'enemy-assets': [map + 'battle/unit-preparation.js', map + 'battle/wreck-track-view.js', game + 'effects/falling-wrecks.js', game + 'enemies/units/one.json'],
     'player-kit': [
@@ -540,7 +544,11 @@ test('the live repository matches both legacy lists and has no unresolved or cyc
   assert.deepEqual(result.cycles, []);
   assert.deepEqual(result.unresolvable, []);
   assert.deepEqual(result.testImports, []);
-  assert.equal(result.legacyViolations[2].length, 56);
+  const remaining = result.legacyViolations[2];
+  assert.equal(remaining.length, 24);
+  assert.ok(remaining.every(edge => edge.fromModule === 'entry-shell' && edge.count === 1));
+  assert.equal(remaining.filter(edge => edge.kind === 'static').length, 19);
+  assert.equal(remaining.filter(edge => edge.kind === 'dynamic').length, 5);
   assert.equal(result.legacyViolations[3].length, 333);
   assert.deepEqual(result.legacyViolations[3].find(({ from }) => from === map + 'battle/precision-pass.js'), {
     from: map + 'battle/precision-pass.js', fromModule: 'player-kit', kind: 'static', line: 3,

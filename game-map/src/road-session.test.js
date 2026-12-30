@@ -9,6 +9,7 @@ import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' 
 const hook = registerHooks({ resolve(name, context, next) {
   return name.endsWith('.css') ? { shortCircuit: true, url: 'data:text/javascript,' } : next(name, context);
 } });
+await import('./shared/copy/language.fixture.js');
 const { prepareOperation } = await import('./battle/operation.js').finally(() => hook.deregister());
 const base = '/game-map/cities/seoul/';
 
