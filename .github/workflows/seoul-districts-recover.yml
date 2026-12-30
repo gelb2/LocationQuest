@@ -26,10 +26,10 @@ jobs:
       LQ_GEMINI_MAX_DAILY_TOKENS: ${{ vars.LQ_GEMINI_MAX_DAILY_TOKENS || '100000' }}
     steps:
       - name: 저장소 체크아웃
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Node 22 준비
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
 
@@ -41,7 +41,7 @@ jobs:
           echo "sha=${sha:-none}" >> "$GITHUB_OUTPUT"
 
       - name: 주소록 캐시 복원
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /tmp/lq-districts/address-book.sqlite
           key: seoul-address-book-${{ steps.book_hash.outputs.sha }}
