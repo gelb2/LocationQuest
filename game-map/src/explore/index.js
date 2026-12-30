@@ -86,7 +86,7 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
     write(() => said(tail === '으로' ? '{NAME}으로 옮겼습니다.' : '{NAME}로 옮겼습니다.', { NAME: placeName(next.title) }));
   }
 
-  locateButton(locate, {
+  const closeLocation = locateButton(locate, {
     tell, offstage: map.offstage, open: () => chrome?.open(true), move: coords => Boolean(map.view().live?.locate(coords)),
     found() { const { data, live } = map.view(); select(data.places.landmarks.indexOf(live.self), false); },
     moved() { map.view().renderer?.refresh(); guide.draw(); },
@@ -173,11 +173,13 @@ export function openExplore({ city, region, chrome, stage, host, heading, status
       write(() => said('{NAME} 자리를 표시합니다.', { NAME: placeName(title) }));
     },
     /** 둘러보기 안에서 2D와 3D를 바꾸면 진행 중인 카메라 이동만 멈춘다. */
-    changeView() { courses?.end(); events?.pause(); },
+    changeView() { courses?.suspend(); events?.pause(); },
     nearPin: () => events?.pin(),
     resumePin: pin => events?.resume(pin),
     /** 둘러보기를 떠날 때 고른 것을 지운다. */
-    leave() { courses?.end(); events?.leave(); },
+    leave() { closeLocation(); courses?.end(); events?.leave(); },
+    /** 둘러보기 문서를 닫을 때 구독·관찰자까지 모두 해제한다. */
+    dispose() { closeLocation(); if (courses?.dispose) courses.dispose(); else courses?.end(); events?.leave(); },
     /** 지도나 모드를 바꾸는 일이 끝난 뒤에 부른다. */
     rested() { courses?.look(); events?.look(); },
     /** 조각 지도의 제목이 카메라를 따라가게 한다. */

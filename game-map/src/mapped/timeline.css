@@ -35,4 +35,3 @@
 #timeline[data-dragging] button{cursor:grabbing}
 /* 끄는 동안에는 조작 단추 위로 지나간다. 전투의 지도 상자가 따로 쌓는 순서를 그동안 푼다. */
 #timeline[data-dragging]{z-index:42}
-body[data-battle][data-clock-drag] .stage{position:absolute;isolation:auto}

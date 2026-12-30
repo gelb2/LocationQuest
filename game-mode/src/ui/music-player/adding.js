@@ -6,7 +6,7 @@ import { label, write } from './words.js';
 import { musicId } from './values.js';
 
 /** `play` 는 목록을 접고 그 번호의 곡을 튼다. */
-export function playerAdding({ list, picker }, { shelf, player, tell, unfold, play }) {
+export function playerAdding({ list, picker }, { shelf, player, tell, unfold, play, signal }) {
   /** 목록 맨 아래의 두 단추와 주소 칸. */
   const adding = document.createElement('li'), addFile = document.createElement('button'), addVideo = document.createElement('button');
   const form = document.createElement('form'), address = document.createElement('input'), submit = document.createElement('button');
@@ -53,6 +53,7 @@ export function playerAdding({ list, picker }, { shelf, player, tell, unfold, pl
   });
   /** 기기에 저장한 파일을 목록에 더한다. `waiting` 은 지도를 다시 열기 전에 듣던 파일이다. */
   const restore = waiting => storedFiles().then(records => {
+    if (signal?.aborted) return;
     for (const record of records) shelf.connect(fileTrack(record));
     // 앞서 고른 파일 곡, 지도를 다시 연 자리의 파일 곡으로 돌아간다. 그사이 곡을 만졌으면 그대로 둔다.
     const chosen = waiting?.videoId ?? shelf.chosen, index = shelf.find(item => item.own === 'file' && musicId(item) === chosen);

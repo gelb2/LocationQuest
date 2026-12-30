@@ -2669,7 +2669,7 @@
 · groundsUnderCoverSteps#1.recorded()
 장 19
 · sendSettingsSteps(<loadBuildingSettings#1.tileSettings#1>)
-· drawTilePlan(<slotTextures#1>, <자료>, {}, [], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, true, <loadBuildingSettings#1.tileSettings#1>, false, ƒ, ƒ)
+· drawTilePlan(<slotTextures#1>, <자료>, {}, [], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '명소' '무너진집' '길위' '기록집' '한옥' '온실'}, true, <loadBuildingSettings#1.tileSettings#1>, true, ƒ, ƒ)
 · reliefFromArrays(<자료.elevation>, <drawTilePlan#1.shapes.relief>)
 · useRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefFromArrays#1>)
 · sheetUploader#1.picture(<slotTextures#1.plan>, ƒ, ƒ)
@@ -3403,7 +3403,7 @@
 · groundsUnderCoverSteps#1.recorded()
 장 15
 · sendSettingsSteps(undefined)
-· drawTilePlan(<slotTextures#1>, <자료>, {}, [], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '못받는집' '명소' '무너진집' '기록집' '한옥' '온실'}, false, undefined, false, ƒ, ƒ)
+· drawTilePlan(<slotTextures#1>, <자료>, {}, [], 모음{'터미널' '병원' '가동' '탑' '중계소' '모형집' '받는집' '못받는집' '명소' '무너진집' '기록집' '한옥' '온실'}, false, undefined, true, ƒ, ƒ)
 · reliefOf(<자료.elevation>, {buildings: <자료.structures.buildings>, lamps: <자료.street.lamps>})
 · useRelief({texture: {value: <slotTextures#1.texture>}, area: {value: Vector4}, paved: {value: <slotTextures#1.paved>}, plan: {value: <slotTextures#1.plan>}, planTexel: {value: 0.625}}, <reliefOf#1>)
 · sheetUploader#1.picture(<slotTextures#1.plan>, ƒ, ƒ)

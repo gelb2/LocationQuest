@@ -139,9 +139,13 @@ test('문서 이탈 정리·로컬 앱 2D 프리페치 차단·창 교체 프로
   const opening = read('./mapped/opening/index.js');
   assert.match(opening, /leave\(\)\s*\{[\s\S]*dispose\(now\.renderer\)[\s\S]*dispose\(parked\.renderer,\s*parked\.mount\)[\s\S]*dispose\(staged\.renderer,\s*staged\.mount\)/);
 
-  const explorer = read('./mapped/explorer.js');
-  assert.match(explorer, /pagehide[\s\S]*map\.leave\(\)[\s\S]*shelf\.clear\?\.\(\)[\s\S]*intro\?\.dispose\?\.\(\)[\s\S]*closePackWorkers\(\)[\s\S]*clearSoundtrack\(\)[\s\S]*closeAudioContexts\(\)/);
-  assert.match(explorer, /window\.__lqResources\s*=/);
+  assert.match(read('./shared/page-entry.js'), /addEventListener\('pagehide', \(\{ persisted \}\) => \{ if \(!persisted\) close\(\); \}/);
+  for (const file of ['./explore/page.js', './battle/on-page/page.js']) {
+    const page = read(file);
+    assert.match(page, /pageLifetime\([\s\S]*map\.leave\(\)[\s\S]*shelf\.clear\?\.\(\)[\s\S]*closePackWorkers/);
+    assert.match(page, /window\.__lqResources\s*=/);
+  }
+  assert.match(read('./battle/on-page/music.js'), /clearSoundtrack\(\)[\s\S]*closeAudioContexts\(\)/);
 
   const worldMap = read('./world-real/map.js');
   assert.match(worldMap, /lifetime\.defer\(shareFrame\(renderer\)\.dispose\)/);
@@ -149,6 +153,7 @@ test('문서 이탈 정리·로컬 앱 2D 프리페치 차단·창 교체 프로
 
   const prefetch = read('./battle/on-page/prefetch.js');
   assert.match(prefetch, /isLocalApp\(\)/);
+  assert.doesNotMatch(prefetch, /pixel-real/);
 
   const pixelTiles = read('./pixel-real/tiles.js');
   assert.match(pixelTiles, /tile\.canvas\.width\s*=\s*tile\.canvas\.height\s*=\s*0/);
@@ -159,7 +164,7 @@ test('문서 이탈 정리·로컬 앱 2D 프리페치 차단·창 교체 프로
   assert.match(freshPage, /openPage/);
   const entryPass = read('./shared/entry-pass.js');
   assert.match(entryPass, /\/__app\/open-page/);
-  for (const caller of ['./shared/entry-pass.js', './mapped/open-failure.js', './mapped/overlay.js', './boot.js', './main.js']) {
+  for (const caller of ['./shared/entry-pass.js', './mapped/open-failure.js', './mapped/overlay.js', './shared/loading-cover.js', './main.js']) {
     assert.match(read(caller), /openPage/, caller);
   }
 

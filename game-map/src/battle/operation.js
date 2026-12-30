@@ -89,7 +89,7 @@ export function prepareOperationScreen(assets, city) {
   assets.signal?.addEventListener('abort', assets.releasePanel, { once: true });
 }
 
-export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory, launch, immediate }) {
+export async function openOperation({ index, city, base, center, preview, prepared, cancelled, armory, launch, immediate, signal }) {
   const own = !prepared || prepared.signal?.aborted;
   await courseReady();
   const assets = own ? await prepareOperation({ index, base }) : prepared;
@@ -102,7 +102,7 @@ export async function openOperation({ index, city, base, center, preview, prepar
     }
     assets.releasePanel?.();
     screen ??= makeOperation(assets, city, center);
-    return await screen.open(preview, armory, launch, immediate);
+    return await screen.open(preview, armory, launch, immediate, signal);
   } finally {
     try { screen?.dispose(); }
     finally { if (own) assets.roads.close(); }
@@ -222,7 +222,7 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       view.checkPicture();
       performance.mark('작전 화면 첫 그림');
     },
-    open(onPreview, onArmory, onLaunch, onImmediate) {
+    open(onPreview, onArmory, onLaunch, onImmediate, leaving) {
       counting = true;
       wanted = false;
       answers.follow(onPreview);
@@ -250,7 +250,12 @@ function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, 
       measure.observe(find('.operation-map'));
       countdown.start();
       performance.mark('작전 화면 열기');
-      return new Promise(resolve => dialog.addEventListener('close', () => resolve(result), { once: true }));
+      return new Promise(resolve => {
+        const stopped = () => { countdown.dispose(); resolve(); };
+        const confirmed = () => { leaving?.removeEventListener('abort', stopped); resolve(result); };
+        dialog.addEventListener('close', confirmed, { once: true, signal });
+        if (leaving?.aborted) stopped(); else leaving?.addEventListener('abort', stopped, { once: true });
+      });
     },
     dispose() {
       answers.landing.forget();

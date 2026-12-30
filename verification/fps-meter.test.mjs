@@ -63,6 +63,7 @@ test('전투를 열어 장의 시간을 재는 대본은 모두 FPS 표시를 �
     'desktop/tauri/probe/common.js': '함께 쓰는 앞부분이다. 재는 대본은 frames.js다',
     'game-map/tools/capture.mjs': '탐색 지도만 연다', 'verification/check-map-frames.mjs': '탐색 지도만 연다',
     'verification/check-app-return.mjs': '저장하는 함수의 시간만 잰다', 'verification/check-battle-audit.mjs': '연출의 시각만 본다',
+    'verification/regression/transition.mjs': '전투를 시작하기 전 오프닝의 장만 잰다',
     'verification/battle-layout/entry.js': '게임 화면을 흉내 낸 배치 검사다', 'verification/map-page/stage.mjs': '가짜 시계다',
     'verification/cheat/field-scenes.mjs': '건물 사이의 거리다', 'verification/battle-ruins/parts.mjs': 'timers.mjs로 잰다',
     'verification/web-instruments/preload.mjs': 'check-web-instruments.mjs가 켜고 확인한다', 'android/tools/scene-pair.mjs': 'device-scene.js로 잰다',

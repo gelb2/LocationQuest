@@ -11,7 +11,7 @@ const modules = () => opened ??= (async () => {
   [{ hooks }, { field }, { late }, { scene: stage }] = await Promise.all(['game-map/src/battle/hooks.js', 'game-mode/src/field/hook.js', 'game-mode/src/late.js', 'game-map/src/battle/scene.js'].map(path => import('../../' + path)));
   // 효과음 파일은 받지 않는다.
   ({ audio } = await import('../../game-mode/src/audio/index.js'));
-  ({ host: canvasOf } = await import('../../game-map/src/battle/host.js'));
+  canvasOf = await import('../../game-map/src/battle/host.js');
   staging = await import('../../game-mode/src/tank/modules.js');
   // 소리를 부르는 동안 난수가 원래 것인지 본다. 씨앗으로 싸울 때 조립이 이 이름도 감싼다.
   Object.getPrototypeOf(audio).playProbe = () => say('# 소리의 난수 ' + (Math.random === random ? '원래대로' : '바뀜'));

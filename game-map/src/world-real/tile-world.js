@@ -387,6 +387,7 @@ function addSkylineStep(tile, far, buildings, replaced) {
 
 /** The map of the whole city, laid out around the frame of `region`. Tiles around where the camera looks are fetched and built
  * a few milliseconds of each frame at a time; tiles left far behind give their slot to new ones. */
+/** 가림과 거리 검사는 모든 모드에서 건물별 구간을 읽는다. */
 export async function buildTileWorld(renderer, { index, region, base, start, city, board: showBoard, battle: roams, battleReady, flyover: openingFlight, received, shelf = mapShelf(), lost }, { reflection, lifetime, signal, time, guest }) {
   // `guest`는 지도에 얹은 모드가 조각을 함께 쓰는 자리(battle/hooks.js의 모양)다. 전투를 나중에 만드는 지도도 조각을 처음부터 전투가 쓸 수 있게 짓는다. 같은 조각을 이어 쓴다.
   guest?.catch(() => {});
@@ -401,7 +402,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
   const query = new URLSearchParams(globalThis.location?.search), editor = query.get('editor') === '1', buses = !board && seoulCity;
   const requiredTiles = publishedBuildingTiles(city, index, editor);
   // 첫 화면 비행과 출발지의 조각은 묶음으로 받아 브라우저 저장소에 둔다. 조각을 여는 쪽은 이름으로 부르고, 있으면 저장소에서 꺼낸다.
-  const flightPacks = openingFlight && index.flight?.packs, { packs, known } = mapPacks(index, true);
+  const flightPacks = openingFlight && index.flight?.packs, { packs, known } = mapPacks(index, true, !touch, { home: true });
   const flightFiles = flightPacks && shelf.receive(base, packs, { known, signal });
   flightFiles?.catch(() => {});
   lifetime.defer(shelf.watch(received));
@@ -843,7 +844,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       useRelief(slot.near, relief);
       tile.lifetime.push(() => dropRelief(slot.near, relief));
     };
-    const sentSettings = yield* sendSettingsSteps(tile.entries), plan = drawTilePlan(slot.textures, data, tile.bytes, placesIn(tile), replaced, Boolean(data.manifest.namsanTower), sentSettings, Boolean(battle), () => slot.tile === tile, town)
+    const sentSettings = yield* sendSettingsSteps(tile.entries), plan = drawTilePlan(slot.textures, data, tile.bytes, placesIn(tile), replaced, Boolean(data.manifest.namsanTower), sentSettings, true, () => slot.tile === tile, town)
       .then(found => {
         if (!found || slot.tile !== tile) return;
         plans.drawn(tile);
@@ -1668,7 +1669,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
     /** What the tiles hold now, for measuring. */
     count: () => ({ tiles: tiles.size, built: [...tiles.values()].filter(tile => tile.state === 'built').length, slots: slots.length, props: props.counts(), propBytes: props.bytes(),
       held: Object.fromEntries([...tiles.values()].map(tile => [tile.id, heldBytes(tile)])),
-      made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(gaze.away(tile)), state: tile.state, ...tile.made, ground: tile.slot.groundMeshes?.[0].userData.bytes ?? 0 }])) }),
+      made: Object.fromEntries([...tiles.values()].map(tile => [tile.id, { away: Math.round(gaze.away(tile)), state: tile.state, visible: tile.group.visible, ...tile.made, ground: tile.slot.groundMeshes?.[0].userData.bytes ?? 0 }])) }),
     /** 짓는 일마다 [합(ms), 가장 긴 걸음(ms), 그 걸음의 차례, 그 조각]. */
     timings: again => readSteps(timings, again),
   };

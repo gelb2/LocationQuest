@@ -5,10 +5,9 @@ import { detailLayer, skywardLayer } from '../world-real/detail-range.js';
 import { makeBatches } from './batch.js';
 import { makeSprites } from './sprites.js';
 import { flatWhileDrawing, walkShown } from './shown.js';
-import { host } from './host.js';
 import { castLayer, castManyLayer, unitLayer } from '../shared/unit-layers.js';
 
-export const canvas = host.canvas;
+export { canvas } from './host.js';
 
 /** 전투 물체를 전투 층에 올린다. 그림자를 드리우는 것은 그림자 층에도 올린다. */
 export function layer(root) {

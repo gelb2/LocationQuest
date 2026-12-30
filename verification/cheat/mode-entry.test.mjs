@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { returnBattle } from '../../game-map/src/battle/on-page/kept.js';
-import { admitEntry, aimedPlace, chooseMode, forgetPlace, leaveMode, openBattle, openCity } from '../../game-map/src/shared/entry-pass.js';
+import { admitEntry, aimedPlace, forgetPlace, goHome as returnHome, openBattle, openCity } from '../../game-map/src/shared/entry-pass.js';
 import { clockNow } from '../../game-map/src/sun-path.js';
 import { checkHomeAddress, chooseBattle, chooseExplore, clockWheel, daylight, goHome, homePage, homeReady, inspectChosenBattle, measureChosenBattle, openHome, openPlace, refuseAddress } from '../mode-entry.mjs';
 
@@ -51,7 +51,7 @@ function standIn({ refuse = true, fails = false, stuck = false, saved = false, c
     finally { for (const [name, own] of before) if (own) Object.defineProperty(globalThis, name, own); else delete globalThis[name]; }
   }
 
-  /** 페이지를 새로 연다. 차례는 main.js 와 같다: 끼운 대본, 입장, 남긴 전투, 주소 읽기, 준비 표지. */
+  /** 페이지를 새로 연다. 대본을 넣고 입장을 확인한 뒤 그 문서의 화면을 세운다. */
   function load(address) {
     let url = new URL(address, win?.location.href ?? origin);
     class Storage {
@@ -62,7 +62,7 @@ function standIn({ refuse = true, fails = false, stuck = false, saved = false, c
     }
     const move = (state, _, next) => { win.history.state = state; if (next != null) url = new URL(next, url); };
     win = { Storage, localStorage: new Storage(kept.local), sessionStorage: new Storage(kept.session), addEventListener() {}, history: { state: null, replaceState: move, pushState: move },
-      location: { get href() { return url.href; }, get pathname() { return url.pathname; }, get search() { return url.search; }, assign: next => later(() => load(next)) },
+      location: { get href() { return url.href; }, get pathname() { return url.pathname; }, get search() { return url.search; }, assign: next => later(() => load(next)), replace: next => later(() => load(next)) },
       get __battle() { return app.screen === 'battle' && app.debug ? { game: {}, field: { clock: 1 } } : undefined; } };
     win.top = win;
     observers = []; queue = [];
@@ -76,27 +76,28 @@ function standIn({ refuse = true, fails = false, stuck = false, saved = false, c
     app.debug = new URLSearchParams(win.location.search).has('debug');
     app.view = app.configuration.get('view') ?? '3d';
     const place = aimedPlace(win);
-    app.city = place ? new URL(place, origin).searchParams.get('city') ?? 'seoul' : 'seoul';
-    if (!stuck) later(() => { app.screen = fails ? 'error' : entered; });
-  }
-  /** 서울의 모드는 같은 페이지에서 바뀐다. */
-  function enter(mode, query) {
-    chooseMode(mode);
-    app.busy = true;
-    later(() => { win.history.replaceState({ homeBehind: true }, '', '?' + query); app.view = '3d'; app.screen = mode; app.busy = false; });
+    app.city = place ? new URL(place, origin).searchParams.get('city') ?? 'seoul' : app.configuration.get('city') ?? 'seoul';
+    if (!stuck) later(() => {
+      app.operation = entered === 'battle' && app.city === 'seoul';
+      app.screen = fails ? 'error' : app.operation ? 'setup' : entered;
+    });
   }
   const pressed = {
     '.boot-turn'() { forgetPlace(win); app.city = app.city === 'seoul' ? 'gwangju' : 'seoul'; },
     '#boot [data-entry=explore]'() {
-      const place = aimedPlace(win);
-      if (place || app.city === 'gwangju') openCity(place ?? cityPage, win);
-      else enter('explore', 'city=seoul&region=yongsan&view=3d');
+      const query = new URLSearchParams(win.location.search);
+      query.set('city', app.city); query.set('view', '3d');
+      openCity(aimedPlace(win) ?? '/game-map/index.html?' + query, win);
     },
-    '#boot [data-entry=battle]'() { if (app.city === 'gwangju') openBattle(cityPage + '&battle=1', win); else app.operation = true; },
-    '[data-go]:enabled'() { app.operation = false; app.deployed = { plan: app.plan, resumed: app.resumed }; enter('battle', 'city=seoul&view=3d&battle=1'); },
+    '#boot [data-entry=battle]'() {
+      const query = new URLSearchParams(win.location.search);
+      query.set('city', app.city); query.set('view', '3d'); query.set('battle', '1');
+      openBattle('/game-map/index.html?' + query, win);
+    },
+    '[data-go]:enabled'() { app.operation = false; app.deployed = { plan: app.plan, resumed: app.resumed }; app.screen = 'battle'; },
     '[data-plan="short"]'() { app.plan = 'short'; },
     '[data-resume]'() { app.resumed = app.saved; },
-    '#go-home'() { leaveMode(); win.history.replaceState(null, '', homePage); app.screen = 'home'; },
+    '#go-home'() { void returnHome(win); },
   };
   const inOperation = selector => /^\[data-(go|plan|resume)/.test(selector);
   /** 로딩 막이 덮었거나 그 화면에 없는 단추는 어떤 손짓도 듣지 않는다. */
@@ -134,10 +135,12 @@ for (const [name, press] of Object.entries(hands)) test(`${name}: 첫 화면에�
   await openHome(page, origin, 'debug&seed=2', { path: homePage });
   await chooseExplore(page, { press });
   assert.equal(app.screen, 'explore');
+  assert.equal(new URL(page.url()).pathname, '/game-map/explore.html');
   await goHome(page, { press });
   assert.equal(app.screen, 'home');
   await chooseBattle(page, { plan: 'short', press });
   assert.equal(app.screen, 'battle');
+  assert.equal(new URL(page.url()).pathname, '/game-map/battle.html');
   assert.deepEqual(app.deployed, { plan: 'short', resumed: false });
   const kind = { 마우스: 'click', 손가락: 'tap', 키보드: 'Enter' }[name];
   assert.ok(app.gestures.length >= 5 && app.gestures.every(each => each.startsWith(kind + ' ')), app.gestures.join(', '));

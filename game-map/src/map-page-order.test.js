@@ -21,10 +21,14 @@ function checkTransitions(lines) {
       assert.equal(count(/ 그린 수\.end(?:×(\d+))?(?: |$)/), frames, step);
       previews++;
     }
-    if (step.endsWith(' · 돌아옴') && result.includes('전투.dispose 고장')) {
-      assert.match(result, /잔해 \d+→0→0 0\.\d+,1$/, step);
-      assert.match(calls, /지도\.prepareExploreDetails×2(?: |$)/, step);
-      returns++;
+    if (step.endsWith(' · 돌아옴')) {
+      assert.match(result, /지도 닫음 · 남은 그림 0/, step);
+      assert.match(calls, /전투\.destroy(?: |$)/, step);
+      assert.doesNotMatch(calls, /prepareExploreDetails|prepareExploreView|warmExplore/, step);
+      if (result.includes('전투.destroy 고장')) {
+        assert.match(calls, /렌더러 놓음/, step);
+        returns++;
+      }
     }
   }
   assert.ok(previews > 0, '무장고 미리보기를 그린 구간이 없다');

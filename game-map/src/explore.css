@@ -54,48 +54,6 @@ body[data-explore] .trail-panel {
 .place-tongues { display:flex; flex:1 1 auto; flex-wrap:wrap; gap:4px }
 .place-tongues button { flex:1 0 auto; font-size:.8rem }
 .place-tongues button[aria-pressed=true] { color:#0e1416; background:#fac84d }
-#map-sound {
-  box-sizing:border-box; inset:0; margin:auto; width:min(360px,calc(100cqw - 32px)); max-height:calc(100cqh - 32px); padding:14px 16px;
-  color:#f5f3ed; background:#101719; border:1px solid #ffffff45; font:500 15px/1.3 system-ui,sans-serif;
-}
-#map-sound::backdrop { background:#0008 }
-#map-sound header, #map-sound .sound-row { display:grid; gap:0 10px; align-items:center }
-#map-sound header { grid-template-columns:1fr auto }
-#map-sound h2 { margin:0; font-size:1.05rem; overflow-wrap:anywhere }
-#map-sound [data-licenses] {
-  display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; margin-top:16px;
-  font:inherit; text-align:left; border-radius:8px;
-}
-#map-sound [data-licenses]::after {
-  content:''; width:8px; height:8px; margin-right:4px; color:#fac84d;
-  border:solid currentColor; border-width:2px 2px 0 0; transform:rotate(45deg);
-}
-#map-sound[data-reading] {
-  width:min(640px,calc(100cqw - 2 * max(16px, var(--safe-left), var(--safe-right))));
-  height:min(760px,calc(100cqh - 32px)); overflow:hidden;
-}
-#map-sound[open][data-reading] { display:grid; grid-template-rows:auto minmax(0,1fr); gap:12px }
-#map-sound[data-reading] header { grid-template-columns:auto 1fr auto; text-align:center }
-#map-sound .license-page {
-  min-height:0; overflow-y:auto; overscroll-behavior:contain; touch-action:var(--pan-down,pan-y);
-  padding:0 10px 12px 2px; line-height:1.5; white-space:normal; overflow-wrap:anywhere;
-  user-select:text; -webkit-user-select:text;
-}
-#map-sound .license-page h3 { font:700 1rem/1.5 system-ui,sans-serif; color:#fac84d; margin:22px 0 4px }
-#map-sound .license-page h3:first-child { margin-top:0 }
-#map-sound .license-page ul { padding:0; margin:0; list-style:none }
-#map-sound .license-page li { display:grid; gap:2px; border-top:1px solid #ffffff26; padding:10px 0 }
-#map-sound .license-page :is(span,p,small) { color:#c3cece; font-size:.875rem }
-#map-sound .license-page p { white-space:pre-wrap; margin:8px 0 }
-#map-sound .license-page details { margin:0; padding:0; border:0 }
-#map-sound .license-page summary { line-height:44px; color:#fac84d; cursor:pointer }
-#map-sound .sound-row { grid-template-columns:1fr auto auto; margin-top:10px }
-#map-sound output { text-align:right; font-variant-numeric:tabular-nums }
-#map-sound input { grid-column:1 / 3; width:100%; height:44px; margin:0; accent-color:#fac84d; touch-action:var(--pan-down,pan-y) }
-#map-sound .sound-row button { grid-column:3; grid-row:1 / 3 }
-#map-sound button { min-width:54px; min-height:44px; padding:0 10px; color:inherit; background:#0b1311; border:1px solid #e9f0eb52; border-radius:10px; touch-action:manipulation }
-#map-sound button:active { color:#14100a; background:#ffa24a; border-color:#ffa24a }
-#map-sound :focus-visible { outline:2px solid #fac84d; outline-offset:2px }
 #course-now { position:absolute; z-index:3; top:calc(max(12px,var(--safe-top)) + 46px); left:max(14px,var(--safe-left)); max-width:calc(100% - 28px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#fac84d; padding:10px 6px; min-height:44px; text-shadow:0 1px 5px #010101 }
 body[data-battle] #course-now, body[data-boot] :is(#course-now,.place-close) { display:none }
 body[data-explore]:not([data-battle]) #timeline { left:calc(50% - var(--dial) / 2); right:auto; bottom:max(10px,var(--safe-bottom)) }
@@ -116,8 +74,6 @@ body[data-explore-idle]:not([data-battle]) .stage .music-player[data-video] { op
 #go-home { position:fixed; z-index:9; top:max(12px,var(--safe-top)); right:max(14px,var(--safe-right)); max-width:46%; min-height:44px; padding:0 10px; appearance:none; border:0; outline:0; box-shadow:none; background:none; color:#f6f8f6; font:650 .95rem/1.2 system-ui,sans-serif; text-align:right; text-shadow:0 1px 6px #040608; word-break:keep-all }
 #go-home:focus-visible { outline:2px solid currentColor; outline-offset:2px; box-shadow:none }
 body:is([data-boot],[data-battle]) #go-home { display:none }
-#mode-fade { position:fixed; inset:0; z-index:100; opacity:0; background:#fff; pointer-events:none }
-.mode-previous { display:block; width:100%; height:100% }
 .mode-staged { visibility:hidden }
 body[data-battle] .map-markers { display:none }
 #boot a[data-entry] { position:relative }

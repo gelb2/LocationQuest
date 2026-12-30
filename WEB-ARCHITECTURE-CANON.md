@@ -119,10 +119,12 @@ SaaS 웹의 네 계층과 명시된 공개 진입점, Candidate의 App Router·�
 | 공용 지도 | 조각 불러오기, 그리기, 카메라, 빛, 시각, 저장·언어·아이콘 | `mapped/`, `world-real/`, `pixel-real/`, `shared/` | 공용 지도 |
 | 일반모드 | 구역과 장소 고르기, 관광코스, 걷는 길, 다음 장소 | `explore/`에 일마다 폴더 하나 | 공용 지도 |
 | 게임모드 | 출발지와 경유지, 작전 경로, 투입, 전투, 결산 | `battle/`, `game-mode/src` | 공용 지도 |
-| 시작 파일 | 첫 화면에서 모드 선택, 같은 모드의 복구, 첫 화면 복귀 | `main.js`, `boot.js`, `mapped/explorer.js`, `mapped/change-mode.js`, `shared/entry-pass.js` | 모든 묶음 |
+| 홈과 기존 링크 | 서울 비행, 도시 선택, 설정 | `home.html`, `index.html` → `main.js` | 공용 지도·플랫폼·광고 |
+| 둘러보기 진입 | 2D·3D, 장소, 코스, 행사 | `explore.html` → `explore-entry.js` | 둘러보기·공용 지도·플랫폼·광고 |
+| 전투 진입 | 작전 선택, 투입, 복구, 결산 | `battle.html` → `battle-entry.js` | 전투·공용 지도·플랫폼·광고 |
 
 - **지도가 내주는 자리.** 지도는 모드가 끼울 자리를 이름 붙은 함수로 내준다. 시작 파일이 모드의 모듈을 만들어 그 자리에 넣는다. 지도는 자리에 무엇이 들어왔는지 묻지 않는다. 게임모드는 [`battle/on-map/index.js`](game-map/src/battle/on-map/index.js)가 [지도 화면](game-map/src/world-real/map.js)의 `mode` 자리에 들어가고, 화면은 지도가 돌려준 `mode`로만 투입과 재출격을 부른다.
-- **진입 조건.** 서버의 [지도 주소 분기](src/shared/server/map-entry.mjs)는 HTML만 고른다. 브라우저는 첫 화면의 선택을 받아 모드를 열고, 새 페이지가 필요할 때는 같은 탭에서 같은 주소에 한 번 쓸 진입 허용값을 전달한다. 뒤로·앞으로 가기나 공유된 전투 주소는 새 투입을 시작하지 않는다. 장소·코스 링크는 같은 도시에서 둘러보기를 고른 뒤 연다. [브라우저 진입](game-map/src/shared/entry-pass.js)
+- **진입 조건.** 서버의 [지도 주소 분기](src/shared/server/map-entry.mjs)는 HTML만 고른다. 브라우저는 첫 화면의 선택을 받아 모드를 열고, 모드를 고르면 같은 탭에서 선택한 문서와 정확한 주소에 한 번 쓸 통행증을 전달한다. 뒤로·앞으로 가기나 공유된 전투 주소는 새 투입을 시작하지 않는다. 장소·코스 링크는 같은 도시에서 둘러보기를 고른 뒤 연다. [브라우저 진입](game-map/src/shared/entry-pass.js)
 - **모드가 받는 것.** 모드의 모듈은 지도 객체를 통째로 받지 않고 쓸 함수만 받는다.
 - **남은 의존.** 모드를 넘는 의존은 없다. `npm run check:fsd`가 새 의존을 막는다.
 

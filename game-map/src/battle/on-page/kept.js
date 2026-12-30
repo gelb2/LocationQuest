@@ -1,4 +1,5 @@
 // 정본: [뒤로 내렸다 돌아올 때](../../../../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)
+import { battlePage, mapPage } from '../../../../src/shared/server/map-entry.mjs';
 import { cityFor } from '../../mapped/city.js';
 
 /** 브라우저가 앱이나 탭을 닫아도 남는 전투의 자리. 지도와 모형은 적지 않는다. */
@@ -68,11 +69,14 @@ export function battleToResume(page, city) {
 export function returnBattle(page) {
   return Boolean(attempt(() => {
     const { localStorage, location, history } = page, kept = ownBattle(page);
-    if (!kept || !whole(kept) || history.state?.mapRecovery || history.state?.argosCheckpoint) return false;
-    if (location.pathname !== kept.path || location.search !== kept.search) return false;
+    if (!kept || kept.left || !whole(kept) || history.state?.mapRecovery || history.state?.argosCheckpoint) return false;
+    if (![mapPage, battlePage].includes(kept.path) || ![mapPage, battlePage].includes(location.pathname)) return false;
+    const wanted = new URLSearchParams(location.search), saved = new URLSearchParams(kept.search);
+    if (cityFor(wanted).id !== cityFor(saved).id) return false;
+    if (wanted.get('battle') !== '1' || wanted.has('argos') || wanted.has('operation')) return false;
     if (tired(page)) { dropBattle(page); return false; }
     localStorage.setItem(tries, String((Number(localStorage.getItem(tries)) || 0) + 1));
-    history.replaceState({ ...history.state, argosCheckpoint: { ...kept.checkpoint, start: withRuins(page, kept.checkpoint.start) }, ...(kept.operation && { argosOperation: { ...kept.operation, fresh: false } }) }, '', kept.path + kept.search);
+    history.replaceState({ ...history.state, argosCheckpoint: { ...kept.checkpoint, start: withRuins(page, kept.checkpoint.start) }, ...(kept.operation && { argosOperation: { ...kept.operation, fresh: false } }) }, '', location.pathname + kept.search);
     return true;
   }));
 }

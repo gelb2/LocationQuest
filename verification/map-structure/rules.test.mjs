@@ -1,5 +1,6 @@
 // 정본: [지도·게임 코드의 층](../../WEB-ARCHITECTURE-CANON.md#지도게임-코드의-층)
 import assert from 'node:assert/strict';
+import { posix } from 'node:path';
 import test from 'node:test';
 import { readSource } from './read.mjs';
 import { backward, crossed, cycles, judge, longFunctions } from './rules.mjs';
@@ -41,12 +42,18 @@ test('치트가 전투를 부르는 것은 맞는 방향이다', () => {
 });
 
 test('공용 지도는 모드를 모르고 두 모드는 서로 부르지 않는다', () => {
-  const tile = map + 'world-real/tile.js', walk = map + 'explore/walk.js', fight = map + 'battle/fight.js', start = map + 'mapped/explorer.js';
-  const uses = (from, ...to) => crossed(graphOf({ [tile]: '', [walk]: '', [fight]: '', [start]: '', [from]: to.map(file => `import '${'../'}${file.slice(map.length)}';`).join('') })).size;
-  assert.equal(uses(tile, walk, fight, start), 3);
+  const tile = map + 'world-real/tile.js', walk = map + 'explore/walk.js', fight = map + 'battle/fight.js';
+  const home = map + 'main.js', explore = map + 'explore-entry.js', battle = map + 'battle-entry.js';
+  const uses = (from, ...to) => crossed(graphOf({
+    [tile]: '', [walk]: '', [fight]: '', [home]: '', [explore]: '', [battle]: '',
+    [from]: to.map(file => `import './${posix.relative(posix.dirname(from), file)}';`).join(''),
+  })).size;
+  assert.equal(uses(tile, walk, fight, home, explore, battle), 5);
   assert.equal(uses(walk, tile, fight), 1);
   assert.equal(uses(fight, tile, walk), 1);
-  assert.equal(uses(start, tile, walk, fight), 0);
+  assert.equal(uses(home, tile, walk, fight), 2);
+  assert.equal(uses(explore, tile, walk, fight), 1);
+  assert.equal(uses(battle, tile, walk, fight), 1);
   const graph = graphOf({ [tile]: `import '../battle/fight.js';`, [fight]: '' }), pair = tile + ' > ' + fight;
   const known = { ...empty, backward: [pair] };
   assert.match(judge(graph, known).errors[0], /모드를 넘는 의존/);

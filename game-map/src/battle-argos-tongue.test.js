@@ -12,6 +12,9 @@ import { argos as en } from './shared/copy/en.js';
 import { ui as de } from './shared/copy/de.js';
 import { ui as ja } from './shared/copy/ja.js';
 import { ui } from './shared/copy/en.js';
+import { ui as commonEn } from './shared/copy/common/en.js';
+import { ui as commonJa } from './shared/copy/common/ja.js';
+import { ui as commonDe } from './shared/copy/common/de.js';
 
 const hangul = /[가-힣]/, euljiro = 'euljiro_3ga', hongdae = 'hongdae_daeheung';
 globalThis.document ??= { querySelectorAll: () => [] };
@@ -118,14 +121,15 @@ test('화면 낭독기가 읽는 이름이 언어를 따른다', () => {
   const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
   assert.match(read('../../game-mode/src/input/touch.js'), /id="stick-zone" data-say-label="주행 조작" aria-label="주행 조작"/);
   assert.match(read('./battle/argos/hud.js'), /for \(const part of picker\.children\) describe\(part, '장'\);/);
-  assert.match(read('../index.html'), /class="stage" aria-label="게임 지도"/);
-  const explorer = read('./mapped/explorer.js'), body = explorer.match(/function rename\(\) \{([\s\S]*?)\n  \}/)[1];
-  assert.match(explorer, /addEventListener\('lq:language', rename\);/);
-  const name = battle => {
+  for (const doc of ['../battle.html', '../explore.html']) assert.match(read(doc), /class="stage" aria-label="게임 지도"/);
+  assert.match(read('./explore/navigation.js'), /listen\(window, 'lq:language', rename\)/);
+  assert.match(read('./battle/on-page/page.js'), /addEventListener\('lq:language', rename,/);
+  for (const file of ['./explore/page.js', './battle/on-page/page.js']) {
+    const body = read(file).match(/function rename\(\) \{([\s\S]*?)\n  \}/)[1], region = { title: '종로·광화문' };
     let label;
-    new Function('modes', 'explore', 'say', 'placeName', 'stage', 'nameSwitch', 'switcher', 'city', body)({ battle }, { titles: { region: { title: '종로·광화문' } } }, (text, { NAME }) => ui[text].replace('{NAME}', NAME), () => 'Jongno', { setAttribute: (_, value) => { label = value; } }, () => {});
-    return label;
-  };
-  for (const battle of [false, true]) assert.ok(name(battle).includes('Jongno') && !hangul.test(name(battle)), '탐색과 전투 모두 고른 언어로 읽는다');
-  for (const pack of [ui, ja, de]) assert.ok(pack['주행 조작'] && pack['{NAME} 게임 지도'].includes('{NAME}'));
+    new Function('explore', 'region', 'say', 'placeName', 'stage', body)({ titles: { region } }, region, (text, { NAME }) => commonEn[text].replace('{NAME}', NAME), () => 'Jongno', { setAttribute: (_, value) => { label = value; } });
+    assert.equal(label, 'Jongno game map', file);
+  }
+  for (const pack of [ui, ja, de]) assert.ok(pack['주행 조작']);
+  for (const pack of [commonEn, commonJa, commonDe]) assert.ok(pack['{NAME} 게임 지도'].includes('{NAME}'));
 });

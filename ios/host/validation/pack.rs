@@ -56,7 +56,9 @@ impl Pack {
     }
 
     pub fn has_page(&self) -> bool {
-        self.place(PAGE).is_some()
+        let explore = self.place("/game-map/explore.html").is_some();
+        let battle = self.place("/game-map/battle.html").is_some();
+        self.place(PAGE).is_some() && explore == battle
     }
 
     fn place(&self, path: &str) -> Option<PathBuf> {

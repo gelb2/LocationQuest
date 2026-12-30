@@ -261,6 +261,7 @@ async function walk() {
   const context = await browser.newContext({ ...shape === 'phone' ? phone : { viewport: { width: 1440, height: 900 } }, locale: 'ko-KR', serviceWorkers: 'block' });
   page = await context.newPage();
   await page.addInitScript(watch);
+  await page.addInitScript(skipOpening);
   page.on('pageerror', error => report.errors.push(String(error)));
   // WebGL이 끊겼다는 알림은 검사가 일부러 낸 것이다. 없는 파일은 코드가 다른 이름으로 다시 받기도 하므로 적기만 한다.
   page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource|WebGL|context/i.test(message.text())) troubles.push({ at: Date.now(), text: message.text().slice(0, 600) }); });
@@ -268,7 +269,6 @@ async function walk() {
   page.on('request', request => { const { protocol, pathname } = new URL(request.url()); if (protocol.startsWith('http') && !pathname.startsWith('/api/')) asked.push(pathname); });
   const opened = Date.now();
   await openHome(page, origin, 'debug&seed=2', { path: homePage });
-  await page.evaluate(skipOpening);
   await chooseBattle(page, { press, wait: { timeout: 150000 } });
   await running();
   report.opened = { ms: Date.now() - opened, asked: asked.length };

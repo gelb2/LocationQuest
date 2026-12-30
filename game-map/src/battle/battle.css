@@ -734,3 +734,5 @@ body[data-battle][data-battle-idle] #battle-breach:not([data-live]) { opacity: 0
 @container (height < 500px) {
   body[data-battle] #battle-hud[data-paused] .field-status { visibility: hidden; }
 }
+
+body[data-battle][data-clock-drag] .stage{position:absolute;isolation:auto}

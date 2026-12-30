@@ -234,7 +234,7 @@ test('구워 두지 않은 앞길만 더 받고, 더한 것이 없으면 아무�
   assert.deepEqual(added.get(euljiro).map(list => list[0].id), [halt.id]);
   const source = readFileSync(new URL('./battle/on-page/course-tiles.js', import.meta.url), 'utf8');
   assert.match(source, /if \(!departures\.length\) return \[\];\n\s+const roads = roadSession\(/, '더한 것이 없으면 도로망도 읽지 않는다');
-  assert.match(readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8'), /prefetch\.battle\(signal\), prefetch\.courses\(map\.index, signal\)/, '첫 화면의 로딩에서 받는다');
+  assert.match(readFileSync(new URL('./battle/on-page/page.js', import.meta.url), 'utf8'), /prefetch\.battle\(signal\)[\s\S]*prefetch\.starts\(signal\)/, '전투 문서의 로딩에서 받는다');
 });
 
 test('명령 메뉴에는 앞의 코스 셋과 큰 지도만 놓고, 만든 코스를 고르면 그 코스로 간다', () => {

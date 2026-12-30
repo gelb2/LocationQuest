@@ -7,7 +7,7 @@ import { cameClosed, openFailure, reloadsAfter, reopened } from '../open-failure
 import { tileFrame } from '../tile-index.js';
 import { flatIndex, following } from './follow.js';
 import { graphicsWatch, reopenLost, stalledNotice } from './lost.js';
-import { movedView, ownPlaces } from './places.js';
+import { movedView } from './places.js';
 import { standTurn } from './stand-turn.js';
 
 const never = () => new Promise(() => {});
@@ -71,10 +71,10 @@ async function handleOpenFailure(reason, { next, candidate, old, mount, watch, c
  * starting·shown·failed·ended: 여는 막, 다 연 화면, 실패, 끝 / forget·restored: 장소 단추와 걷는 길을 비우고 되돌린다
  * chosen: 고른 장소 / fresh: 2D 주소가 뒤에 3D를 먼저 세워, 3D가 보던 자리를 잇지 않는지
  * coming: 지도를 만드는 동안 함께 받을 것을 시작한다 / make: 지도를 만든다 / prepare: 보여 주기 전에 마칠 준비 / whole: 보이는 조각이 모두 설 때까지 기다린다 / uncover: 막을 걷는다 / handOver: 끊긴 지도의 자리를 모드가 남긴다 */
-export function mapOpening({ host, files, places, onBoot, page }) {
+export function mapOpening({ host, files, places, onBoot = () => false, page }) {
   // `arrival` 은 여는 중인 지도가 다 열리거나 그만둘 때 끝난다.
   let now = {}, parked, staged, loading, arrival, generation = 0, tileIndex, opened, kept;
-  const standing = standTurn({ at: () => now, whole: page.whole, loading: () => loading, load: mode => { loading = mode; }, ended: () => page.ended(null) });
+  const standing = standTurn({ at: () => now, whole: page.whole, loading: () => loading, load: mode => { loading = mode; }, ended: () => page.ended?.(null) });
   const origins = new Map(), frame = () => tileFrame(tileIndex, opened);
   const originNow = () => now.data?.lite && origins.get(opened) || now.data?.manifest.originWgs84;
   const coords = point => { const origin = originNow(); return point && origin && centerOf(origin, point); }, follow = following(page);
@@ -93,18 +93,18 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     if (there) renderer.moveTo(data.places.landmarks, frame().point(there[1], there[0]));
     // 세워 둔 지도도 보일 조각이 아직 서지 않았으면 덮고 기다린다. 그 사이 다른 구로 옮겼으면 그 구의 장소를 적는다.
     if (!keep && !await standing.wait()) return undefined;
-    page.returned(now.data, keep);
-    if (!keep) page.ended(null);
+    page.returned?.(now.data, keep);
+    if (!keep) page.ended?.(null);
     return renderer;
   }
 
   /** 여는 지도의 자료. 조각을 그리는 2D와 3D는 자료, 원점, 고른 장소를 함께 쓴다. 구역 하나만 그리는 지도는 자료를 따로 갖는다. `tiled` 는 조각을 그리는지다. */
   async function gather(tiled, stale, wide) {
-    const goal = page.goal();
+    const goal = page.goal?.();
     if (tiled ? !now.data?.lite : now.data?.lite) {
       if (now.data && !now.data.lite) files.dropScene();
       now.data = now.live = undefined;
-      page.forget();
+      page.forget?.();
     }
     // 새로 여는 조각 지도는 지금 구역을 원점으로 놓는다.
     if (tiled && !now.data) opened = page.region();
@@ -116,14 +116,14 @@ export function mapOpening({ host, files, places, onBoot, page }) {
       if (tiled) origins.set(opened, found.manifest.originWgs84);
     }
     if (tiled && kept) kept = movedView(kept, tileIndex, opened);
-    if (now.live) return;
+    if (now.live || !places) return;
     const step = await places.upcoming;
     if (stale()) return;
-    const { data } = now, { live, finished } = ownPlaces(data, step, { ...places, index: tileIndex, opened, tiled });
+    const { data } = now, { live, finished } = places.augment(data, step, { ...places, index: tileIndex, opened, tiled });
     now.live = live;
     await finished();
     if (stale()) return;
-    page.restored(goal && data.places.landmarks.find(place => place.id === goal));
+    page.restored?.(goal && data.places.landmarks.find(place => place.id === goal));
   }
 
   /** 보여 준 지도가 끊기면 보던 자리를 남기고 페이지를 다시 연다. */
@@ -153,8 +153,8 @@ export function mapOpening({ host, files, places, onBoot, page }) {
   }
   async function open(next, keep, there) {
     if (!['2d', '3d'].includes(next) || (!keep && now.mode === next && now.renderer)) return;
-    page.leaving();
-    if (next === '2d' && page.refuses2d(now.renderer)) await never();
+    page.leaving?.();
+    if (next === '2d' && page.refuses2d?.(now.renderer)) await never();
     const first = ++generation === 1, ticket = generation;
     standing.stop();
     if (next === '3d' && parked) return unpark(keep, there);
@@ -168,11 +168,11 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     if (!keep && !parked) now.controller?.abort();
     const controller = new AbortController(), { signal } = controller, stale = () => signal.aborted || ticket !== generation;
     // 3D 지도는 떠난 자리에서 다시 연다.
-    if (now.renderer?.tiled) kept = { view: now.renderer.view(), opened };
+    if (now.renderer?.tiled && now.renderer.view) kept = { view: now.renderer.view(), opened };
     if (!keep && !parked) dispose(now.renderer);
     now = { ...now, renderer: null, mode: null, controller };
     loading = next;
-    if (!keep) page.starting(next);
+    if (!keep) page.starting?.(next);
     const mount = document.createElement('div'); mount.className = 'surface';
     if (keep) { mount.classList.add('mode-staged'); host.append(mount); } else host.replaceChildren(mount);
     let candidate;
@@ -181,16 +181,16 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     const coming = closed ? Promise.reject(watch.refuse()) : expecting(page.modules(next));
     coming.catch(() => {});
     try {
-      if (!tileIndex && next === '3d' && page.wantsTiles(keep)) {
+      if (!tileIndex && next === '3d' && (page.wantsTiles?.(keep) ?? true)) {
         const index = await files.load();
         if (stale()) return;
         tileIndex = index;
       }
-      if (!tileIndex && next === '2d' && page.wantsTiles(keep)) tileIndex = await flatIndex(files);
+      if (!tileIndex && next === '2d' && (page.wantsTiles?.(keep) ?? true)) tileIndex = await flatIndex(files);
       if (stale()) return;
-      const tiled = next === '3d' && Boolean(tileIndex), wide = next === '2d' && Boolean(tileIndex), missing = !tiled && page.needsTiles(next);
+      const tiled = next === '3d' && Boolean(tileIndex), wide = next === '2d' && Boolean(tileIndex), missing = !tiled && page.needsTiles?.(next);
       if (missing) throw new Error(missing);
-      page.coming({ next, first, tiled, index: tileIndex, signal });
+      page.coming?.({ next, first, tiled, index: tileIndex, signal });
       const restoring = tiled && Boolean(kept);
       await gather(tiled || wide, stale, wide);
       if (stale()) return;
@@ -202,26 +202,26 @@ export function mapOpening({ host, files, places, onBoot, page }) {
       candidate = await page.make(module, mount, { next, data: now.data, ring, signal, tiled, wide, index: tileIndex, opened, first, there, view: restoring && !keep && !from2d ? kept.view : undefined });
       if (stale()) { dispose(candidate); return; }
       watch.check();
-      const work = page.prepare(candidate, { next, first, signal, left: () => watch.leaving });
+      const work = page.prepare?.(candidate, { next, first, signal, left: () => watch.leaving });
       if (work) {
         await work;
         if (stale()) { dispose(candidate); return; }
         watch.check();
       }
-      page.placed(candidate, now.data);
-      if (restoring && !keep) candidate.restore(kept.view);
+      page.placed?.(candidate, now.data);
+      if (restoring && !keep) candidate.restore?.(kept.view);
       const followed = follow.open(candidate, now.data, seen, from2d);
       now.renderer = candidate; now.mode = next;
       if (keep) staged = old;
-      page.shown(candidate, { next, keep, first, tiled, wide, restoring: restoring || followed, signal, data: now.data, live: now.live });
+      page.shown?.(candidate, { next, keep, first, tiled, wide, restoring: restoring || followed, signal, data: now.data, live: now.live });
       // 둘레가 먼 상자인 채로 막을 걷지 않는다.
-      if (next === '3d' && !keep) await page.whole(candidate, signal, { left: () => watch.leaving });
+      if (next === '3d' && !keep) await page.whole?.(candidate, signal, { left: () => watch.leaving });
       if (stale()) return;
       watch.check(); loading = null;
-      page.uncover();
-      if (candidate.flyingOver) await page.flying(candidate);
+      page.uncover?.();
+      if (candidate.flyingOver) await page.flying?.(candidate);
       if (stale()) return;
-      page.opened(first);
+      page.opened?.(first);
       if (next === '3d') {
         reopened();
         const reopen = reopening(candidate, watch, mount, signal);
@@ -232,7 +232,7 @@ export function mapOpening({ host, files, places, onBoot, page }) {
     } catch (reason) {
       await fail(reason, { next, candidate, old, mount, watch, closed, stale });
     } finally {
-      page.ended(loading);
+      page.ended?.(loading);
     }
   }
 

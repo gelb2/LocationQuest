@@ -78,17 +78,15 @@ test('출발지의 먼 땅 파일은 지도가 여는 것과 같다', async () =
   assert.ok(asked.length > 2);
 });
 
-test('2D 지도의 주소도 로딩 안에서 투입을 준비하고, 데이터 절약을 켠 기기를 빼지 않는다', () => {
-  const read = name => readFileSync(new URL(name, import.meta.url), 'utf8'), source = read('./mapped/explorer.js'), prefetch = read('./battle/on-page/prefetch.js');
-  assert.doesNotMatch(source + prefetch, /saveData/);
-  assert.match(prefetch, /receiveTiles\(base, index, ids,[\s\S]*?await receiveSurroundings\(base,/, '조각 말고 전투가 쓰는 파일도 받는다');
-  assert.match(source, /view === '2d'\) flatOpening = openFlat\(\)/);
-  assert.match(source, /if \(chrome && !apart && !fighting\) \{\s*flatSoon = true;\s*await map\.choose\('3d'\);/);
-  assert.match(source, /files: tiled \? Promise\.all\(\[prefetch\.battle\(signal\), warmAmbience\(\), spare\?\.ready\]\)/, '메인화면으로 나갈 때 뜨는 배경 그림도 첫 로딩에서 받는다');
-  assert.match(prefetch, /battle\(signal\), prepareExtra\?\.\(\)\]\)/, '배경 소리도 단추 뒤에 받지 않는다');
+test('전투 준비는 전투 문서가 지도와 함께 시작하고 탐색 2D 뒤에서 시작하지 않는다', () => {
+  const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+  const explore = read('./explore/page.js'), battle = read('./battle/on-page/page.js'), prefetch = read('./battle/on-page/prefetch.js');
+  assert.doesNotMatch(explore, /battlePrefetch|flatSoon|openFlat|prepareBattle/);
+  assert.match(explore, /return map\.choose\(next\)/);
+  assert.doesNotMatch(battle + prefetch, /files\.keep|pixel-real|prepareExtra|saveData/);
   const opening = read('./mapped/opening/index.js'), at = text => { assert.ok(opening.includes(text), text); return opening.indexOf(text); };
-  assert.ok(at('page.coming({') < at('await page.make('), '전투 스크립트는 지도를 짓는 동안 받는다');
-  assert.ok(at('await work;') < at('page.shown('), '받기를 기다린 뒤 로딩 막을 걷는다');
-  assert.match(source, /Promise\.all\(\[together\.operation, together\.files, together\.launch, together\.starts, together\.flat, music\]\)/, '전투 주소도 작전 자료를 기다린 뒤에 연다');
-  assert.match(source, /Promise\.all\(\[together\.starts, together\.flat, music\]\)/, '2D 자료와 음악 플레이어도 막을 걷기 전에 받는다');
+  assert.ok(at('page.coming?.({') < at('await page.make('));
+  assert.ok(at('await work;') < at('page.shown?.('));
+  assert.match(battle, /await Promise\.all\(\[preparing, !direct && candidate\.mode\.prepareBattle\(\)\]\)/);
+  assert.match(battle, /prefetch\.starts\(signal\), music\.ready/);
 });

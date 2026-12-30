@@ -50,7 +50,7 @@ try {
   await scene('01-map', true);
   await goHome(page, { press });
   await scene('02-menu');
-  await page.waitForSelector('#boot[data-rest][data-live]', { timeout: 25000 });
+  await page.waitForSelector('#boot[data-live]', { timeout: 25000 });
   await scene('03-live');
   await press(page.locator('#boot [data-entry=battle]'));
   const plan = page.locator('.argos-operation[open]');

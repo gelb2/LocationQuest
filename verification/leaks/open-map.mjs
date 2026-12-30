@@ -39,13 +39,13 @@ class PageWorker {
   removeEventListener(kind, work) { this.listeners.get(kind)?.delete(work); }
 }
 
-/** `keep` 조각만 있는 서울 지도를 연다. `fights`가 거짓이면 탐색 모드의 지도이고, `both`면 탐색으로 연 뒤 그 지도 위에 전투를 여는 운영의 차례다.
+/** `keep` 조각만 있는 서울 지도를 연다. `fights`가 거짓이면 탐색 문서를 쓴다. `deployment`는 전투 문서에서 작전을 고르는 동안의 지도다.
  * `stand`는 렌더러 대역에 얹을 것이고 `gl`은 그 gl 대역에 얹을 것이다. `screen`은 화면의 크기와 손가락 화면인지({ width, height, touch })이고 `picture`는 실제로 그리는 그림의 가로와 세로 화소다.
  * `order`는 작업 스레드의 답을 받는 차례를 정하는 것이다(draw-rules/steady.mjs). `blank`면 유닛의 그림을 칠하지 않고 크기만 맞춘 빈 그림을 준다. `lag`를 주면 작업 스레드가 일마다 그보다 짧은 무작위 시간(ms)을 쉬고 답한다. 답이 늦고 빠른 것이 결과를 바꾸는지 보는 시험이 쓴다. */
-export async function openMap({ keep, region, fights = true, both = false, stand, gl, screen, picture = [1280, 720], order: given, blank = false, lag = 0 }) {
+export async function openMap({ keep, region, fights = true, deployment = false, stand, gl, screen, picture = [1280, 720], order: given, blank = false, lag = 0 }) {
   if (given) order = given;
   unpainted = blank; slow = lag;
-  const { make } = openPage(`?city=seoul&view=3d&region=${region}${fights && !both ? '&battle=1' : ''}&debug&seed=7`);
+  const { make } = openPage(`/game-map/${fights ? 'battle' : 'explore'}.html?city=seoul&view=3d&region=${region}${fights ? '&battle=1' : ''}&debug&seed=7`);
   if (screen) Object.assign(globalThis, { innerWidth: screen.width, innerHeight: screen.height, screen, matchMedia: ask => ({ matches: /coarse/.test(ask) === screen.touch && /pointer/.test(ask), addEventListener() {}, removeEventListener() {} }) });
   // 건카메라의 칸은 휴대폰 84, 데스크톱 168 화소다. 브라우저처럼 붙이자마자 자리를 한 번 재게 한다.
   const box = (left, top, width, height) => () => ({ left, top, width, height, right: left + width, bottom: top + height }), side = screen?.touch ? 84 : 168, gunView = document.getElementById('battle-cam');
@@ -67,7 +67,10 @@ export async function openMap({ keep, region, fights = true, both = false, stand
   };
   const module = path => import(new URL(path, src));
   await module('shared/copy/language.fixture.js');
-  const [{ buildTileWorld }, { cityFor }, { sceneLifetime }, { hooks }] = await Promise.all(['world-real/tile-world.js', 'mapped/city.js', 'webgl-resources.js', 'battle/hooks.js'].map(module));
+  const [{ buildTileWorld }, { cityFor }, { sceneLifetime }, seat] = await Promise.all([
+    module('world-real/tile-world.js'), module('mapped/city.js'), module('webgl-resources.js'), fights && module('battle/hooks.js'),
+  ]);
+  const hooks = seat?.hooks;
   served.add('game-map/public/cities/seoul/tiles/index.json');
   const index = JSON.parse(readFileSync(new URL('tiles/index.json', seoul))), city = cityFor(new URLSearchParams('city=seoul'));
   index.tiles = Object.fromEntries(keep.map(id => [id, index.tiles[id]]));
@@ -78,7 +81,8 @@ export async function openMap({ keep, region, fights = true, both = false, stand
     getRenderTarget: () => null, setRenderTarget() {}, render() {}, compile() {}, getClearColor: color => color, compileAsync: async () => {},
     getPixelRatio: () => 1, initTexture() {}, copyTextureToTexture() {}, extensions: { has: () => true }, ...stand, ...gl && { getContext: () => page },
   });
-  const base = '/game-map/cities/seoul/', tiles = { index, region, base, start: [0, 0, 0], city, battle: fights && !both, battleReady: fights };
+  const base = '/game-map/cities/seoul/', active = fights && !deployment;
+  const tiles = { index, region, base, start: [0, 0, 0], city, battle: active, battleReady: fights };
   const world = await buildTileWorld(renderer, tiles, { lifetime: sceneLifetime(), signal: new AbortController().signal, time: 'day', guest: fights ? Promise.resolve(hooks) : undefined });
   const camera = new THREE.PerspectiveCamera(60, 1.6, .1, 5000), at = new THREE.Vector3();
   let seconds = 1;
@@ -92,7 +96,7 @@ export async function openMap({ keep, region, fights = true, both = false, stand
     for (let calm = 0, frames = 0; calm < 40; frames++) {
       if (frames > 6000) throw new Error(`조각 ${id}이 6,000프레임 안에 서지 않았습니다.`);
       seconds += 1 / 60;
-      world.update(seconds, eye, false, at, false, fights && !both ? { steady: camera, tank: at } : undefined);
+      world.update(seconds, eye, false, at, false, active ? { steady: camera, tank: at } : undefined);
       world.grow(performance.now() + 30);
       await order.settle();
       calm = world.growingTiles ? 0 : calm + 1;
@@ -107,7 +111,7 @@ export async function openMap({ keep, region, fights = true, both = false, stand
     camera.updateMatrixWorld();
     for (let i = 0; i < frames; i++) {
       seconds += 1 / 60;
-      world.update(seconds, eye, false, at, false, fights && !both ? { steady: camera, tank: at } : undefined);
+      world.update(seconds, eye, false, at, false, active ? { steady: camera, tank: at } : undefined);
       world.grow(performance.now() + 30);
       await order.settle();
     }
@@ -123,7 +127,7 @@ export async function openMap({ keep, region, fights = true, both = false, stand
     const [{ prepareUnits }, battle] = await Promise.all(['battle/unit-preparation.js', 'battle/index.js'].map(module));
     const light = { sun: { turn: 0, intensity: 9, position: [1, 2, 1] } };
     const made = await battle.openBattle({
-      renderer, world, sun: both ? world.sun : new THREE.DirectionalLight(), tiles: { ...tiles, battle: false }, start, models: prepareUnits(start, renderer, () => {}),
+      renderer, world, sun: deployment ? world.sun : new THREE.DirectionalLight(), tiles: { ...tiles, battle: false }, start, models: prepareUnits(start, renderer, () => {}),
       flight: true, prepare: async work => work?.(), initialLight: light,
     });
     await made.prepareGpu();

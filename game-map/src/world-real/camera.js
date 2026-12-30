@@ -9,6 +9,9 @@ import { besideReach, roofSight } from './camera/roof-sight.js';
 import { twoFingerTurn } from './camera/two-fingers.js';
 import { detailHeight, detailLayer, skywardLayer } from './detail-range.js';
 
+import * as baseRule from './camera/base-rule.js';
+
+const staticRule = { ...baseRule, pace: { follow: .055, settle: 400 }, dragSpeed: 9.7, wheelFactor: () => 1, pinchFactor: () => 1 };
 const overviewOffset = new THREE.Vector3(540, 650, 600);
 const closeOffset = new THREE.Vector3(34, 14, 49);
 const { clamp } = THREE.MathUtils;
@@ -16,7 +19,7 @@ const { clamp } = THREE.MathUtils;
 /** `bounds` frames the first view and holds where the camera looks.
  * A map of tiles (`free`) is seen through one perspective camera from an alley to the whole neighbourhood; a region alone and a board are looked down on through a parallel one.
  * `rising(share)` is called while the look from the ground turns into the look from above. */
-export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, rising, roofAt = () => -Infinity, shot, board, azimuth, free = false, rule }) {
+export function mappedCamera(canvas, bounds, { narrow, reduced, ground, peak = 0, changed, rising, roofAt = () => -Infinity, shot, board, azimuth, free = false, rule = staticRule }) {
   const { pace, wheelFactor, pinchFactor } = rule;
   const [west, north, east, south] = bounds;
   const center = new THREE.Vector3((west + east) / 2, 0, (north + south) / 2);

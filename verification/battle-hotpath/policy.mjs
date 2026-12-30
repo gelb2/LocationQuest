@@ -35,7 +35,7 @@ const assembly = {
   'battle/lifetime': 'ownEffects',
   'battle/merge': 'fuseSteps fuseSteps/put fuseSteps/prune fusedMaterial geometryOf rollingMaterial twin',
   'battle/roads/spots': 'spawnSpots',
-  'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/leave': 'returnToExplore', 'battle/on-map/stage': 'battleStage', 'battle/on-map/starts': 'battleStarts',
+  'battle/on-map/armory': 'armoryOnMap', 'battle/on-map/entry': 'battleRider', 'battle/on-map/stage': 'battleStage', 'battle/on-map/starts': 'battleStarts',
   'battle/opening/show': 'openingShow/drop openingShow/leave openingShow/once',
   'battle/rods': 'lumpShape makeRods makeRods/prepare',
   'battle/rod-lumps': 'pickLumps',
@@ -122,6 +122,18 @@ const cleanup = {
   'enemies/ordnance': 'ordnance/dispose',
   'weapons/projectile-pool': 'createProjectilePool/dispose',
 };
+const pageClose = {
+  'battle/on-page/navigation': { 'battleNavigation/resortie': ['shade'] },
+  'battle/on-page/page': { openBattlePage: ['music', 'initialCover'], 'openBattlePage/ended': ['initialCover'] },
+  'mapped/timeline': { 'mountTimeline/close': ['mover'] },
+  'shared/page-entry': { openPageWork: ['cover'] },
+};
+const pageRemove = {
+  'battle/on-page/mode-fade': { 'mountModeFade/change': ['previous'] },
+  'mapped/timeline': { 'mountTimeline/close': ['watch'] },
+  'shared/loading-cover': { 'coverLoading/close': ['screen'] },
+  'ui/music-player': { 'mountMusicPlayer/dispose': ['key', 'space', 'dock'] },
+};
 // Set과 Map, 통계·좌표·화면 요소 등 Three 장면과 이름이 겹치는 연산.
 const collections = {
   'battle/precision-strike': 'item.struck',
@@ -191,6 +203,7 @@ export function classify(row) {
   if (op === 'context') return file === 'audio/context' && ['gameAudioContext', 'musicAudioContext'].includes(path) ? '단일 장치' : '위반';
   if (op === 'reference') return target === 'indexedDB' && path ? has(database, file, path) ? '저장 경계' : '위반' : '참조';
   if (op === 'close') {
+    if (pageClose[file]?.[path]?.includes(target)) return '화면·파일 종료';
     // 되살리지 못한 효과음 장치를 새로 만들며 앞 장치를 닫는다. 장치는 하나만 남는다.
     if (file === 'audio/context' && path === 'replace' && target.replaceAll('?', '') === 'old') return '단일 장치';
     // 문서를 떠날 때 효과음·음악 장치를 모두 닫아 다음 화면에 남기지 않는다.
@@ -206,12 +219,13 @@ export function classify(row) {
   if (['setItem','removeItem','deleteDatabase','store'].includes(op) || op === 'clear' && /Storage|indexedDB/.test(target)) {
     // 다른 도시나 끊긴 지도를 새로 열 때 한 번만 쓴다. 탭의 진입 기록 외에는 저장하지 않는다.
     if (file === 'shared/entry-pass' && target === 'page.sessionStorage' &&
-        (path === 'issue' && op === 'setItem' || path === 'take' && op === 'removeItem')) return '저장 경계';
+        (['issue', 'goHome'].includes(path) && op === 'setItem' || ['take', 'restoreHome'].includes(path) && op === 'removeItem')) return '저장 경계';
     if (has(storage, file, path) && ['records','storage'].includes(target)) return '메모리 기록';
     return has(confirm, file, path) ? '저장 경계' : '위반';
   }
   if (op === 'clear' && !/(?:scene|group|root|parent|object3d|mesh)$/i.test(target)) return '목록 비우기';
   if (['new','clone'].includes(op)) return loading ? '초기화' : '위반';
+  if (op === 'remove' && pageRemove[file]?.[path]?.includes(target)) return '화면·파일 종료';
   if (nonGraph(file, row)) return '장면 외 연산';
   if (loading) return '초기화';
   if (['removeFromParent','remove'].includes(op) && has(cleanup, file, path)) return '종료';

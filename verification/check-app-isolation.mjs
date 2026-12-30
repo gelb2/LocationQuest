@@ -60,19 +60,19 @@ export function analyzeAppIsolation(root) {
   const violations = [], starts = [], commonUsers = new Map();
   for (const from of [...graph.keys()].sort()) {
     const fromMode = modeOf(from);
-    const imports = { common: [], explore: [], game: [], app: [] };
+    const imports = Object.fromEntries(Object.keys(modes).map(mode => [mode, []]));
     const targets = new Set(graph.get(from).map(specifier => targetOf(from, specifier, graph)));
     targets.delete(undefined);
     for (const to of [...targets].sort()) {
       const toMode = targetMode(to, graph);
       imports[toMode].push(to);
-      if (!modes[fromMode].includes(toMode)) violations.push({ from, to, fromMode, toMode });
+      if (!modes[fromMode].includes(toMode) && fromMode !== toMode) violations.push({ from, to, fromMode, toMode });
       if (toMode === 'common' && fromMode !== 'common') {
         if (!commonUsers.has(to)) commonUsers.set(to, new Set());
         commonUsers.get(to).add(fromMode);
       }
     }
-    if (fromMode === 'app') starts.push({ file: from, imports });
+    if (['home', 'explore-app', 'battle-app'].includes(fromMode)) starts.push({ file: from, imports });
   }
   const common = [...commonUsers.keys()].sort().flatMap(file => {
     const users = commonUsers.get(file);
@@ -85,32 +85,7 @@ export function analyzeAppIsolation(root) {
 
 // 82e400ada. Each row is kind, importer, resolved target, and occurrence count (one if omitted).
 // Remove entries when their imports are removed. The Vite aliases use their resolved targets.
-const step2Baseline = `
-static game-map/src/boot.js game-map/src/battle/on-page/kept.js
-dynamic game-map/src/main.js game-map/src/battle/course-editor.js
-static game-map/src/main.js game-map/src/battle/on-page/kept.js
-static game-map/src/main.js game-map/src/battle/panels.js
-dynamic game-map/src/main.js game-map/src/illustration-main.js
-static game-map/src/main.js game-map/src/shared/seoul-events.js
-dynamic game-map/src/main.js game-mode/src/ui/music-player.js
-static game-map/src/main.js game-mode/src/ui/music-recovery.mjs
-dynamic game-map/src/mapped/explorer.js game-map/src/battle/on-map/index.js
-static game-map/src/mapped/explorer.js game-map/src/battle/on-page/keeper.js
-static game-map/src/mapped/explorer.js game-map/src/battle/on-page/plan.js
-static game-map/src/mapped/explorer.js game-map/src/battle/on-page/prefetch.js
-static game-map/src/mapped/explorer.js game-map/src/battle/on-page/stage.js
-static game-map/src/mapped/explorer.js game-map/src/battle/opening/index.js
-static game-map/src/mapped/explorer.js game-map/src/explore/index.js
-static game-map/src/mapped/explorer.js game-map/src/mapped/day-clock.js
-static game-map/src/mapped/explorer.js game-map/src/mapped/explore-chrome.js
-static game-map/src/mapped/explorer.js game-map/src/mapped/opening/across.js
-static game-map/src/mapped/explorer.js game-map/src/mapped/opening/pin-view.js
-static game-map/src/mapped/explorer.js game-map/src/mapped/overlay.js
-dynamic game-map/src/mapped/explorer.js game-map/src/pixel-real/map.js
-static game-map/src/mapped/explorer.js game-map/src/world-real/camera/explore-zoom.js
-static game-map/src/mapped/explorer.js game-mode/src/ui/soundtrack.js
-static game-map/src/mapped/explorer.js public/source-reader/history.mjs
-`;
+const step2Baseline = '';
 
 const step3Baseline = `
 static game-map/src/battle/argos/saved.js game-map/src/battle/copy/talks.js
@@ -767,6 +742,57 @@ function dependencyCycles(dependencies, expected) {
   return [...files, ...modules];
 }
 
+const htmlEntries = [
+  ['game-map/index.html', 'entry-shell'],
+  ['game-map/explore.html', 'explore-app'],
+  ['game-map/battle.html', 'battle-app'],
+];
+
+export function htmlModuleFiles(html) {
+  const files = [];
+  for (const [, tag, raw] of html.replace(/<!--[\s\S]*?-->/gu, '').matchAll(/<(script|link)\b([^>]*)>/giu)) {
+    const attributes = Object.fromEntries([...raw.matchAll(/([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gu)]
+      .map(([, key, double, single, unquoted]) => [key.toLowerCase(), double ?? single ?? unquoted]));
+    if (tag.toLowerCase() === 'script' && attributes.type === 'module' && attributes.src) files.push(attributes.src);
+    if (tag.toLowerCase() === 'link' && ['stylesheet', 'modulepreload'].includes(attributes.rel) && attributes.href) files.push(attributes.href);
+  }
+  return files;
+}
+
+export function forbiddenAppModule(owner, reached) {
+  return Boolean(reached && reached !== 'external' && reached !== owner && !moduleAllowed[owner].includes(reached));
+}
+
+export function appReachability(root, dependencies) {
+  const children = new Map(), routes = [];
+  for (const { from, to, toModule } of dependencies) {
+    if (toModule === 'external') continue;
+    if (!children.has(from)) children.set(from, []);
+    children.get(from).push(to);
+  }
+  for (const [html, owner] of htmlEntries) {
+    if (!moduleFile(root, html)) continue;
+    const entries = htmlModuleFiles(readFileSync(resolve(root, html), 'utf8'));
+    if (!entries.some(file => /\.m?js(?:[?#]|$)/u.test(file))) routes.push([html, '진입 모듈 없음']);
+    const seen = new Set();
+    function visit(file, path) {
+      if (seen.has(file)) return;
+      seen.add(file);
+      const route = [...path, file], reached = moduleOf(file);
+      if (forbiddenAppModule(owner, reached) || !moduleFile(root, file)) {
+        routes.push(route);
+        return;
+      }
+      for (const child of children.get(file) ?? []) visit(child, route);
+    }
+    for (const entry of entries) {
+      const normalized = moduleLocalPath(html, entry.replace(/[?#].*$/u, ''));
+      visit(normalized ?? posix.join(posix.dirname(html), entry), [html]);
+    }
+  }
+  return routes;
+}
+
 /** Check source ownership and imports without loading or running any product module. */
 export function analyzeModuleBoundaries(directory, { allowlist = moduleBaseline } = {}) {
   const expected = indexModuleBaseline(allowlist);
@@ -878,6 +904,7 @@ export function analyzeModuleBoundaries(directory, { allowlist = moduleBaseline 
     filesScanned: files.length, scriptsScanned, stylesScanned, moduleCounts, dependencies,
     ...baseline, unowned: [...unowned].sort(), unresolvable, testImports,
     cycles: dependencyCycles(dependencies, expected),
+    entryViolations: appReachability(root, dependencies),
   };
 }
 
@@ -896,11 +923,13 @@ function checkModuleBoundaries(root) {
   for (const { from, line, to } of result.testImports) console.error(`제품에서 시험 파일 참조 ${from}:${line} → ${to}`);
   for (const cycle of result.cycles) console.error(`순환 의존 ${cycle.join(' → ')}`);
 
+  for (const path of result.entryViolations) console.error(`진입 경계 위반 ${path.join(' → ')}`);
+  console.log(`진입 경계 위반 ${result.entryViolations.length} / 순환 ${result.cycles.length}`);
   console.log(`제품 파일 ${result.filesScanned}개 (JS·MJS ${result.scriptsScanned}개, CSS ${result.stylesScanned}개 분석)`);
   console.log(Object.entries(result.moduleCounts).map(([name, count]) => `${name} ${count}`).join(' / '));
   console.log(`신규 위반 ${result.newViolations.length} / 기존 유예 Step2 ${result.legacyViolations[2].length}건 + Step3 ${result.legacyViolations[3].length}건 / 미정리 유예 ${result.staleAllowlist.length}`);
   if (result.legacyHostAccess.length) console.log(`Step3 직접 브라우저 API 호출 유예 ${result.legacyHostAccess.length}곳`);
-  if ([result.newViolations, result.staleAllowlist, result.unowned, result.unresolvable, result.testImports, result.cycles]
+  if ([result.newViolations, result.staleAllowlist, result.unowned, result.unresolvable, result.testImports, result.cycles, result.entryViolations]
     .some(errors => errors.length)) process.exitCode = 1;
 }
 

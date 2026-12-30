@@ -7,8 +7,8 @@ battle/arrival-assets arrivalAssets(AbortSignal)
 battle/copy/ticker openTickerCopy(AbortSignal)
 shared/copy/index openLanguage()
 battle/argos-course courseReady()
-battle/host host.canvas = 대역
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/host bindCanvas(대역)
+battle/lifetime prepareBattleSession#0#0.defer(battle/host bindCanvas())
 battle/hud openHud(대역, {id:seoul,title:서울시,fullName:서울특별시,path:cities/seoul/,bbox:[126.76,37.42,127.19,37.71],grid:{projection:EPSG:5186,west:210240,north:551040,size:960,pitch:12,axes:{x:east,y:up,z:south}},sigungu:[11],homeSigungu:null,boundary:{osmRelation:2297418},areaDigits:2,far:{spanM:38400},ground:contours,patchedWater:{152336:han_banks.py,3769500:han_banks.py},skipTunnels:true,pavedSquares:true,dsm:[seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif,seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif,copernicus.tif],datasets:{street:street.ndjson.gz,contours:contours.ndjson.gz,streams:streams.ndjson.gz,trees:trees.ndjson.gz,bridges:bridges.ndjson.gz},catalog:geodata/cities/seoul/sources.json,record:geodata/cities/seoul/tiles.json,regions:[33개 {id:namsan,title:남산,bbox:…,featured:…},{id:jongno,title:종로·광화문,bbox:…,featured:…},{id:gangnam,title:강남역·신논현,bbox:…,featured:…},{id:dongdaemun,title:동대문·흥인지문,bbox:…,featured:…},{id:hongdae,title:홍대,bbox:…,featured:…},{id:samseong,title:삼성·코엑스,bbox:…,featured:…},{id:cheongnyangni,title:청량리,bbox:…,featured:…},{id:jamsil,title:잠실,bbox:…,featured:…}],defaultRegion:namsan,collect:{forest:{osm:seoul/osm/seoul-261211.osm.pbf,biotope:…},buildings:seoul/vworld/AL_D010_11_20261209,ngiiBuildings:seoul/ngii/continuous-5000-2024/(B021)연속수치지도(서울특별시)_N3A_B0010000.zip,shops:{file:seoul/public-data/15083033.bin,province:서울},contours:{file:seoul/seoul-open/OA-22241/서울시 등고선.zip,crs:EPSG:5174,field:HEIGHT},admin:seoul/admin/HangJeongDong_ver20261001.geojson,register:{file:seoul/seoul-open/OA-22424/서울시 건축물대장 표제부.csv},lanes:{file:seoul/seoul-open/OA-15537/A058_L_차선.zip,member:A058,crs:EPSG:5186,islands:…},signs:{file:seoul/seoul-open/OA-15540/A064_P_안전표시_20260213.zip,member:A064,crs:EPSG:5186},arrows:{file:seoul/seoul-open/OA-15536/A055_P_방향표시_20260910.zip,member:A055,crs:EPSG:5186},words:{file:seoul/seoul-open/OA-15535/A054_P(노면표시).zip,member:A054,crs:EPSG:5186},streams:{file:seoul/national/15165046.bin,member:tb_riverlist,crs:EPSG:3857},areas:{hump:…,crosswalk:…,right_of_way:…},hump_points:{gwangjin_hump:…},osm:seoul/osm/seoul-261211.osm.pbf,footbridges:{file:seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv},lamps:{file:seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx,lon:2,lat:3},fixtures:{csv:…,safe_routes:…,additional_csv:…},hydrants:{file:seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx,type:1,lat:7,lon:8},trees:{file:seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx,lon:좌표(경도),lat:좌표(위도),species:수종},bridges:{file:seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip,member:TL_SPOT_BRIDGE,crs:EPSG:5186,key:BRIDGE_SN,name:KOR_BRI_NM},street:{lamp:…,signal:…,traffic_sign:…,stop:…}}})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/field/hook field.id = map
@@ -165,6 +165,8 @@ battle/tally makePilot(ƒ)
 ↩ battle/tally makePilot#0()
   × 10
 원본/late late.cameraPresetChanged = ƒ
+원본/input/pointer bindPointer(대역, {battle:true})
+battle/lifetime prepareBattleSession#0#0.defer(원본/input/pointer bindPointer())
 battle/armory-state armory.load()
 원본/late late.moduleMade = ƒ
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -207,7 +209,7 @@ battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/units stockUnits().accompany(battle/smoke battleSmoke().jets)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
+battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,leave:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/hooks hooks.standby = ƒ
 battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navigation-hud mountNavigation(), battle/argos/index openArgos().archive, ƒ, battle/debrief-panel mountDebrief().abort)
@@ -400,7 +402,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -790,7 +791,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -1035,7 +1035,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -1076,7 +1075,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -1126,7 +1124,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -1173,9 +1170,9 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 # 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
-# 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
+# 닫은 뒤 그림판 null 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 손잡이를 모두 부른다
 battle/lifetime prepareBattleSession(ƒ, undefined)
@@ -1186,8 +1183,8 @@ battle/arrival-assets arrivalAssets(AbortSignal)
 battle/copy/ticker openTickerCopy(AbortSignal)
 shared/copy/index openLanguage()
 battle/argos-course courseReady()
-battle/host host.canvas = 대역
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/host bindCanvas(대역)
+battle/lifetime prepareBattleSession#0#0.defer(battle/host bindCanvas())
 battle/hud openHud(대역, {id:seoul,title:서울시,fullName:서울특별시,path:cities/seoul/,bbox:[126.76,37.42,127.19,37.71],grid:{projection:EPSG:5186,west:210240,north:551040,size:960,pitch:12,axes:{x:east,y:up,z:south}},sigungu:[11],homeSigungu:null,boundary:{osmRelation:2297418},areaDigits:2,far:{spanM:38400},ground:contours,patchedWater:{152336:han_banks.py,3769500:han_banks.py},skipTunnels:true,pavedSquares:true,dsm:[seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif,seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif,copernicus.tif],datasets:{street:street.ndjson.gz,contours:contours.ndjson.gz,streams:streams.ndjson.gz,trees:trees.ndjson.gz,bridges:bridges.ndjson.gz},catalog:geodata/cities/seoul/sources.json,record:geodata/cities/seoul/tiles.json,regions:[33개 {id:namsan,title:남산,bbox:…,featured:…},{id:jongno,title:종로·광화문,bbox:…,featured:…},{id:gangnam,title:강남역·신논현,bbox:…,featured:…},{id:dongdaemun,title:동대문·흥인지문,bbox:…,featured:…},{id:hongdae,title:홍대,bbox:…,featured:…},{id:samseong,title:삼성·코엑스,bbox:…,featured:…},{id:cheongnyangni,title:청량리,bbox:…,featured:…},{id:jamsil,title:잠실,bbox:…,featured:…}],defaultRegion:namsan,collect:{forest:{osm:seoul/osm/seoul-261211.osm.pbf,biotope:…},buildings:seoul/vworld/AL_D010_11_20261209,ngiiBuildings:seoul/ngii/continuous-5000-2024/(B021)연속수치지도(서울특별시)_N3A_B0010000.zip,shops:{file:seoul/public-data/15083033.bin,province:서울},contours:{file:seoul/seoul-open/OA-22241/서울시 등고선.zip,crs:EPSG:5174,field:HEIGHT},admin:seoul/admin/HangJeongDong_ver20261001.geojson,register:{file:seoul/seoul-open/OA-22424/서울시 건축물대장 표제부.csv},lanes:{file:seoul/seoul-open/OA-15537/A058_L_차선.zip,member:A058,crs:EPSG:5186,islands:…},signs:{file:seoul/seoul-open/OA-15540/A064_P_안전표시_20260213.zip,member:A064,crs:EPSG:5186},arrows:{file:seoul/seoul-open/OA-15536/A055_P_방향표시_20260910.zip,member:A055,crs:EPSG:5186},words:{file:seoul/seoul-open/OA-15535/A054_P(노면표시).zip,member:A054,crs:EPSG:5186},streams:{file:seoul/national/15165046.bin,member:tb_riverlist,crs:EPSG:3857},areas:{hump:…,crosswalk:…,right_of_way:…},hump_points:{gwangjin_hump:…},osm:seoul/osm/seoul-261211.osm.pbf,footbridges:{file:seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv},lamps:{file:seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx,lon:2,lat:3},fixtures:{csv:…,safe_routes:…,additional_csv:…},hydrants:{file:seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx,type:1,lat:7,lon:8},trees:{file:seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx,lon:좌표(경도),lat:좌표(위도),species:수종},bridges:{file:seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip,member:TL_SPOT_BRIDGE,crs:EPSG:5186,key:BRIDGE_SN,name:KOR_BRI_NM},street:{lamp:…,signal:…,traffic_sign:…,stop:…}}})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/field/hook field.id = map
@@ -1343,6 +1340,8 @@ battle/tally makePilot(ƒ)
 ↩ battle/tally makePilot#0()
   × 10
 원본/late late.cameraPresetChanged = ƒ
+원본/input/pointer bindPointer(대역, {battle:true})
+battle/lifetime prepareBattleSession#0#0.defer(원본/input/pointer bindPointer())
 battle/armory-state armory.load()
 원본/late late.moduleMade = ƒ
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -1385,7 +1384,7 @@ battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/units stockUnits().accompany(battle/smoke battleSmoke().jets)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
+battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,leave:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/hooks hooks.standby = ƒ
 battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navigation-hud mountNavigation(), battle/argos/index openArgos().archive, ƒ, battle/debrief-panel mountDebrief().abort)
@@ -1724,7 +1723,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 ↩ 원본/field/hook field.boards.use#0.settle()
@@ -1767,7 +1765,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 ↩ 원본/field/hook field.boards.use#0.settle()
@@ -1824,7 +1821,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -1871,9 +1867,9 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 # 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
-# 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
+# 닫은 뒤 그림판 null 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 이어서 투입한다
 battle/lifetime prepareBattleSession(ƒ, undefined)
@@ -1884,8 +1880,8 @@ battle/arrival-assets arrivalAssets(AbortSignal)
 battle/copy/ticker openTickerCopy(AbortSignal)
 shared/copy/index openLanguage()
 battle/argos-course courseReady()
-battle/host host.canvas = 대역
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/host bindCanvas(대역)
+battle/lifetime prepareBattleSession#0#0.defer(battle/host bindCanvas())
 battle/hud openHud(대역, {id:seoul,title:서울시,fullName:서울특별시,path:cities/seoul/,bbox:[126.76,37.42,127.19,37.71],grid:{projection:EPSG:5186,west:210240,north:551040,size:960,pitch:12,axes:{x:east,y:up,z:south}},sigungu:[11],homeSigungu:null,boundary:{osmRelation:2297418},areaDigits:2,far:{spanM:38400},ground:contours,patchedWater:{152336:han_banks.py,3769500:han_banks.py},skipTunnels:true,pavedSquares:true,dsm:[seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif,seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif,copernicus.tif],datasets:{street:street.ndjson.gz,contours:contours.ndjson.gz,streams:streams.ndjson.gz,trees:trees.ndjson.gz,bridges:bridges.ndjson.gz},catalog:geodata/cities/seoul/sources.json,record:geodata/cities/seoul/tiles.json,regions:[33개 {id:namsan,title:남산,bbox:…,featured:…},{id:jongno,title:종로·광화문,bbox:…,featured:…},{id:gangnam,title:강남역·신논현,bbox:…,featured:…},{id:dongdaemun,title:동대문·흥인지문,bbox:…,featured:…},{id:hongdae,title:홍대,bbox:…,featured:…},{id:samseong,title:삼성·코엑스,bbox:…,featured:…},{id:cheongnyangni,title:청량리,bbox:…,featured:…},{id:jamsil,title:잠실,bbox:…,featured:…}],defaultRegion:namsan,collect:{forest:{osm:seoul/osm/seoul-261211.osm.pbf,biotope:…},buildings:seoul/vworld/AL_D010_11_20261209,ngiiBuildings:seoul/ngii/continuous-5000-2024/(B021)연속수치지도(서울특별시)_N3A_B0010000.zip,shops:{file:seoul/public-data/15083033.bin,province:서울},contours:{file:seoul/seoul-open/OA-22241/서울시 등고선.zip,crs:EPSG:5174,field:HEIGHT},admin:seoul/admin/HangJeongDong_ver20261001.geojson,register:{file:seoul/seoul-open/OA-22424/서울시 건축물대장 표제부.csv},lanes:{file:seoul/seoul-open/OA-15537/A058_L_차선.zip,member:A058,crs:EPSG:5186,islands:…},signs:{file:seoul/seoul-open/OA-15540/A064_P_안전표시_20260213.zip,member:A064,crs:EPSG:5186},arrows:{file:seoul/seoul-open/OA-15536/A055_P_방향표시_20260910.zip,member:A055,crs:EPSG:5186},words:{file:seoul/seoul-open/OA-15535/A054_P(노면표시).zip,member:A054,crs:EPSG:5186},streams:{file:seoul/national/15165046.bin,member:tb_riverlist,crs:EPSG:3857},areas:{hump:…,crosswalk:…,right_of_way:…},hump_points:{gwangjin_hump:…},osm:seoul/osm/seoul-261211.osm.pbf,footbridges:{file:seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv},lamps:{file:seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx,lon:2,lat:3},fixtures:{csv:…,safe_routes:…,additional_csv:…},hydrants:{file:seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx,type:1,lat:7,lon:8},trees:{file:seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx,lon:좌표(경도),lat:좌표(위도),species:수종},bridges:{file:seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip,member:TL_SPOT_BRIDGE,crs:EPSG:5186,key:BRIDGE_SN,name:KOR_BRI_NM},street:{lamp:…,signal:…,traffic_sign:…,stop:…}}})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/field/hook field.id = map
@@ -2041,6 +2037,8 @@ battle/tally makePilot(ƒ)
 ↩ battle/tally makePilot#0()
   × 10
 원본/late late.cameraPresetChanged = ƒ
+원본/input/pointer bindPointer(대역, {battle:true})
+battle/lifetime prepareBattleSession#0#0.defer(원본/input/pointer bindPointer())
 battle/armory-state armory.load()
 원본/late late.moduleMade = ƒ
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -2083,7 +2081,7 @@ battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/units stockUnits().accompany(battle/smoke battleSmoke().jets)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
+battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,leave:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/hooks hooks.standby = ƒ
 battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navigation-hud mountNavigation(), battle/argos/index openArgos().archive, ƒ, battle/debrief-panel mountDebrief().abort)
@@ -2193,7 +2191,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -2411,7 +2408,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -2524,7 +2520,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -2575,7 +2570,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -2622,9 +2616,9 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 # 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
-# 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
+# 닫은 뒤 그림판 null 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 건넨 함수를 부른다
 battle/lifetime prepareBattleSession(ƒ, undefined)
@@ -2635,8 +2629,8 @@ battle/arrival-assets arrivalAssets(AbortSignal)
 battle/copy/ticker openTickerCopy(AbortSignal)
 shared/copy/index openLanguage()
 battle/argos-course courseReady()
-battle/host host.canvas = 대역
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/host bindCanvas(대역)
+battle/lifetime prepareBattleSession#0#0.defer(battle/host bindCanvas())
 battle/hud openHud(대역, {id:seoul,title:서울시,fullName:서울특별시,path:cities/seoul/,bbox:[126.76,37.42,127.19,37.71],grid:{projection:EPSG:5186,west:210240,north:551040,size:960,pitch:12,axes:{x:east,y:up,z:south}},sigungu:[11],homeSigungu:null,boundary:{osmRelation:2297418},areaDigits:2,far:{spanM:38400},ground:contours,patchedWater:{152336:han_banks.py,3769500:han_banks.py},skipTunnels:true,pavedSquares:true,dsm:[seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif,seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif,copernicus.tif],datasets:{street:street.ndjson.gz,contours:contours.ndjson.gz,streams:streams.ndjson.gz,trees:trees.ndjson.gz,bridges:bridges.ndjson.gz},catalog:geodata/cities/seoul/sources.json,record:geodata/cities/seoul/tiles.json,regions:[33개 {id:namsan,title:남산,bbox:…,featured:…},{id:jongno,title:종로·광화문,bbox:…,featured:…},{id:gangnam,title:강남역·신논현,bbox:…,featured:…},{id:dongdaemun,title:동대문·흥인지문,bbox:…,featured:…},{id:hongdae,title:홍대,bbox:…,featured:…},{id:samseong,title:삼성·코엑스,bbox:…,featured:…},{id:cheongnyangni,title:청량리,bbox:…,featured:…},{id:jamsil,title:잠실,bbox:…,featured:…}],defaultRegion:namsan,collect:{forest:{osm:seoul/osm/seoul-261211.osm.pbf,biotope:…},buildings:seoul/vworld/AL_D010_11_20261209,ngiiBuildings:seoul/ngii/continuous-5000-2024/(B021)연속수치지도(서울특별시)_N3A_B0010000.zip,shops:{file:seoul/public-data/15083033.bin,province:서울},contours:{file:seoul/seoul-open/OA-22241/서울시 등고선.zip,crs:EPSG:5174,field:HEIGHT},admin:seoul/admin/HangJeongDong_ver20261001.geojson,register:{file:seoul/seoul-open/OA-22424/서울시 건축물대장 표제부.csv},lanes:{file:seoul/seoul-open/OA-15537/A058_L_차선.zip,member:A058,crs:EPSG:5186,islands:…},signs:{file:seoul/seoul-open/OA-15540/A064_P_안전표시_20260213.zip,member:A064,crs:EPSG:5186},arrows:{file:seoul/seoul-open/OA-15536/A055_P_방향표시_20260910.zip,member:A055,crs:EPSG:5186},words:{file:seoul/seoul-open/OA-15535/A054_P(노면표시).zip,member:A054,crs:EPSG:5186},streams:{file:seoul/national/15165046.bin,member:tb_riverlist,crs:EPSG:3857},areas:{hump:…,crosswalk:…,right_of_way:…},hump_points:{gwangjin_hump:…},osm:seoul/osm/seoul-261211.osm.pbf,footbridges:{file:seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv},lamps:{file:seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx,lon:2,lat:3},fixtures:{csv:…,safe_routes:…,additional_csv:…},hydrants:{file:seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx,type:1,lat:7,lon:8},trees:{file:seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx,lon:좌표(경도),lat:좌표(위도),species:수종},bridges:{file:seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip,member:TL_SPOT_BRIDGE,crs:EPSG:5186,key:BRIDGE_SN,name:KOR_BRI_NM},street:{lamp:…,signal:…,traffic_sign:…,stop:…}}})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/field/hook field.id = map
@@ -2792,6 +2786,8 @@ battle/tally makePilot(ƒ)
 ↩ battle/tally makePilot#0()
   × 10
 원본/late late.cameraPresetChanged = ƒ
+원본/input/pointer bindPointer(대역, {battle:true})
+battle/lifetime prepareBattleSession#0#0.defer(원본/input/pointer bindPointer())
 battle/armory-state armory.load()
 원본/late late.moduleMade = ƒ
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -2834,7 +2830,7 @@ battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/units stockUnits().accompany(battle/smoke battleSmoke().jets)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
+battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,leave:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/hooks hooks.standby = ƒ
 battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navigation-hud mountNavigation(), battle/argos/index openArgos().archive, ƒ, battle/debrief-panel mountDebrief().abort)
@@ -2941,7 +2937,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -3709,7 +3704,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -3760,7 +3754,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -3807,9 +3800,9 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 # 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
-# 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
+# 닫은 뒤 그림판 null 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 부포를 내려놓았다가 다시 단다
 battle/lifetime prepareBattleSession(ƒ, undefined)
@@ -3820,8 +3813,8 @@ battle/arrival-assets arrivalAssets(AbortSignal)
 battle/copy/ticker openTickerCopy(AbortSignal)
 shared/copy/index openLanguage()
 battle/argos-course courseReady()
-battle/host host.canvas = 대역
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/host bindCanvas(대역)
+battle/lifetime prepareBattleSession#0#0.defer(battle/host bindCanvas())
 battle/hud openHud(대역, {id:seoul,title:서울시,fullName:서울특별시,path:cities/seoul/,bbox:[126.76,37.42,127.19,37.71],grid:{projection:EPSG:5186,west:210240,north:551040,size:960,pitch:12,axes:{x:east,y:up,z:south}},sigungu:[11],homeSigungu:null,boundary:{osmRelation:2297418},areaDigits:2,far:{spanM:38400},ground:contours,patchedWater:{152336:han_banks.py,3769500:han_banks.py},skipTunnels:true,pavedSquares:true,dsm:[seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif,seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif,copernicus.tif],datasets:{street:street.ndjson.gz,contours:contours.ndjson.gz,streams:streams.ndjson.gz,trees:trees.ndjson.gz,bridges:bridges.ndjson.gz},catalog:geodata/cities/seoul/sources.json,record:geodata/cities/seoul/tiles.json,regions:[33개 {id:namsan,title:남산,bbox:…,featured:…},{id:jongno,title:종로·광화문,bbox:…,featured:…},{id:gangnam,title:강남역·신논현,bbox:…,featured:…},{id:dongdaemun,title:동대문·흥인지문,bbox:…,featured:…},{id:hongdae,title:홍대,bbox:…,featured:…},{id:samseong,title:삼성·코엑스,bbox:…,featured:…},{id:cheongnyangni,title:청량리,bbox:…,featured:…},{id:jamsil,title:잠실,bbox:…,featured:…}],defaultRegion:namsan,collect:{forest:{osm:seoul/osm/seoul-261211.osm.pbf,biotope:…},buildings:seoul/vworld/AL_D010_11_20261209,ngiiBuildings:seoul/ngii/continuous-5000-2024/(B021)연속수치지도(서울특별시)_N3A_B0010000.zip,shops:{file:seoul/public-data/15083033.bin,province:서울},contours:{file:seoul/seoul-open/OA-22241/서울시 등고선.zip,crs:EPSG:5174,field:HEIGHT},admin:seoul/admin/HangJeongDong_ver20261001.geojson,register:{file:seoul/seoul-open/OA-22424/서울시 건축물대장 표제부.csv},lanes:{file:seoul/seoul-open/OA-15537/A058_L_차선.zip,member:A058,crs:EPSG:5186,islands:…},signs:{file:seoul/seoul-open/OA-15540/A064_P_안전표시_20260213.zip,member:A064,crs:EPSG:5186},arrows:{file:seoul/seoul-open/OA-15536/A055_P_방향표시_20260910.zip,member:A055,crs:EPSG:5186},words:{file:seoul/seoul-open/OA-15535/A054_P(노면표시).zip,member:A054,crs:EPSG:5186},streams:{file:seoul/national/15165046.bin,member:tb_riverlist,crs:EPSG:3857},areas:{hump:…,crosswalk:…,right_of_way:…},hump_points:{gwangjin_hump:…},osm:seoul/osm/seoul-261211.osm.pbf,footbridges:{file:seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv},lamps:{file:seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx,lon:2,lat:3},fixtures:{csv:…,safe_routes:…,additional_csv:…},hydrants:{file:seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx,type:1,lat:7,lon:8},trees:{file:seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx,lon:좌표(경도),lat:좌표(위도),species:수종},bridges:{file:seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip,member:TL_SPOT_BRIDGE,crs:EPSG:5186,key:BRIDGE_SN,name:KOR_BRI_NM},street:{lamp:…,signal:…,traffic_sign:…,stop:…}}})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/field/hook field.id = map
@@ -3977,6 +3970,8 @@ battle/tally makePilot(ƒ)
 ↩ battle/tally makePilot#0()
   × 10
 원본/late late.cameraPresetChanged = ƒ
+원본/input/pointer bindPointer(대역, {battle:true})
+battle/lifetime prepareBattleSession#0#0.defer(원본/input/pointer bindPointer())
 battle/armory-state armory.load()
 원본/late late.moduleMade = ƒ
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -4019,7 +4014,7 @@ battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/units stockUnits().accompany(battle/smoke battleSmoke().jets)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
+battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,leave:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/hooks hooks.standby = ƒ
 battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navigation-hud mountNavigation(), battle/argos/index openArgos().archive, ƒ, battle/debrief-panel mountDebrief().abort)
@@ -4126,7 +4121,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -4521,7 +4515,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -4572,7 +4565,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -4619,9 +4611,9 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 # 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
-# 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
+# 닫은 뒤 그림판 null 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 씨앗으로 싸운다
 battle/lifetime prepareBattleSession(ƒ, undefined)
@@ -4632,8 +4624,8 @@ battle/arrival-assets arrivalAssets(AbortSignal)
 battle/copy/ticker openTickerCopy(AbortSignal)
 shared/copy/index openLanguage()
 battle/argos-course courseReady()
-battle/host host.canvas = 대역
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/host bindCanvas(대역)
+battle/lifetime prepareBattleSession#0#0.defer(battle/host bindCanvas())
 battle/hud openHud(대역, {id:seoul,title:서울시,fullName:서울특별시,path:cities/seoul/,bbox:[126.76,37.42,127.19,37.71],grid:{projection:EPSG:5186,west:210240,north:551040,size:960,pitch:12,axes:{x:east,y:up,z:south}},sigungu:[11],homeSigungu:null,boundary:{osmRelation:2297418},areaDigits:2,far:{spanM:38400},ground:contours,patchedWater:{152336:han_banks.py,3769500:han_banks.py},skipTunnels:true,pavedSquares:true,dsm:[seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif,seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif,copernicus.tif],datasets:{street:street.ndjson.gz,contours:contours.ndjson.gz,streams:streams.ndjson.gz,trees:trees.ndjson.gz,bridges:bridges.ndjson.gz},catalog:geodata/cities/seoul/sources.json,record:geodata/cities/seoul/tiles.json,regions:[33개 {id:namsan,title:남산,bbox:…,featured:…},{id:jongno,title:종로·광화문,bbox:…,featured:…},{id:gangnam,title:강남역·신논현,bbox:…,featured:…},{id:dongdaemun,title:동대문·흥인지문,bbox:…,featured:…},{id:hongdae,title:홍대,bbox:…,featured:…},{id:samseong,title:삼성·코엑스,bbox:…,featured:…},{id:cheongnyangni,title:청량리,bbox:…,featured:…},{id:jamsil,title:잠실,bbox:…,featured:…}],defaultRegion:namsan,collect:{forest:{osm:seoul/osm/seoul-261211.osm.pbf,biotope:…},buildings:seoul/vworld/AL_D010_11_20261209,ngiiBuildings:seoul/ngii/continuous-5000-2024/(B021)연속수치지도(서울특별시)_N3A_B0010000.zip,shops:{file:seoul/public-data/15083033.bin,province:서울},contours:{file:seoul/seoul-open/OA-22241/서울시 등고선.zip,crs:EPSG:5174,field:HEIGHT},admin:seoul/admin/HangJeongDong_ver20261001.geojson,register:{file:seoul/seoul-open/OA-22424/서울시 건축물대장 표제부.csv},lanes:{file:seoul/seoul-open/OA-15537/A058_L_차선.zip,member:A058,crs:EPSG:5186,islands:…},signs:{file:seoul/seoul-open/OA-15540/A064_P_안전표시_20260213.zip,member:A064,crs:EPSG:5186},arrows:{file:seoul/seoul-open/OA-15536/A055_P_방향표시_20260910.zip,member:A055,crs:EPSG:5186},words:{file:seoul/seoul-open/OA-15535/A054_P(노면표시).zip,member:A054,crs:EPSG:5186},streams:{file:seoul/national/15165046.bin,member:tb_riverlist,crs:EPSG:3857},areas:{hump:…,crosswalk:…,right_of_way:…},hump_points:{gwangjin_hump:…},osm:seoul/osm/seoul-261211.osm.pbf,footbridges:{file:seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv},lamps:{file:seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx,lon:2,lat:3},fixtures:{csv:…,safe_routes:…,additional_csv:…},hydrants:{file:seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx,type:1,lat:7,lon:8},trees:{file:seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx,lon:좌표(경도),lat:좌표(위도),species:수종},bridges:{file:seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip,member:TL_SPOT_BRIDGE,crs:EPSG:5186,key:BRIDGE_SN,name:KOR_BRI_NM},street:{lamp:…,signal:…,traffic_sign:…,stop:…}}})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/field/hook field.id = map
@@ -4789,6 +4781,8 @@ battle/tally makePilot(ƒ)
 ↩ battle/tally makePilot#0()
   × 10
 원본/late late.cameraPresetChanged = ƒ
+원본/input/pointer bindPointer(대역, {battle:true})
+battle/lifetime prepareBattleSession#0#0.defer(원본/input/pointer bindPointer())
 battle/armory-state armory.load()
 원본/late late.moduleMade = ƒ
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -4831,7 +4825,7 @@ battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/units stockUnits().accompany(battle/smoke battleSmoke().jets)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
+battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,leave:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/hooks hooks.standby = ƒ
 battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navigation-hud mountNavigation(), battle/argos/index openArgos().archive, ƒ, battle/debrief-panel mountDebrief().abort)
@@ -4938,7 +4932,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -5286,7 +5279,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -5337,7 +5329,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -5384,9 +5375,9 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 # 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
-# 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
+# 닫은 뒤 그림판 null 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 걸음에서 오류가 난다
 battle/lifetime prepareBattleSession(ƒ, undefined)
@@ -5397,8 +5388,8 @@ battle/arrival-assets arrivalAssets(AbortSignal)
 battle/copy/ticker openTickerCopy(AbortSignal)
 shared/copy/index openLanguage()
 battle/argos-course courseReady()
-battle/host host.canvas = 대역
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/host bindCanvas(대역)
+battle/lifetime prepareBattleSession#0#0.defer(battle/host bindCanvas())
 battle/hud openHud(대역, {id:seoul,title:서울시,fullName:서울특별시,path:cities/seoul/,bbox:[126.76,37.42,127.19,37.71],grid:{projection:EPSG:5186,west:210240,north:551040,size:960,pitch:12,axes:{x:east,y:up,z:south}},sigungu:[11],homeSigungu:null,boundary:{osmRelation:2297418},areaDigits:2,far:{spanM:38400},ground:contours,patchedWater:{152336:han_banks.py,3769500:han_banks.py},skipTunnels:true,pavedSquares:true,dsm:[seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif,seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif,copernicus.tif],datasets:{street:street.ndjson.gz,contours:contours.ndjson.gz,streams:streams.ndjson.gz,trees:trees.ndjson.gz,bridges:bridges.ndjson.gz},catalog:geodata/cities/seoul/sources.json,record:geodata/cities/seoul/tiles.json,regions:[33개 {id:namsan,title:남산,bbox:…,featured:…},{id:jongno,title:종로·광화문,bbox:…,featured:…},{id:gangnam,title:강남역·신논현,bbox:…,featured:…},{id:dongdaemun,title:동대문·흥인지문,bbox:…,featured:…},{id:hongdae,title:홍대,bbox:…,featured:…},{id:samseong,title:삼성·코엑스,bbox:…,featured:…},{id:cheongnyangni,title:청량리,bbox:…,featured:…},{id:jamsil,title:잠실,bbox:…,featured:…}],defaultRegion:namsan,collect:{forest:{osm:seoul/osm/seoul-261211.osm.pbf,biotope:…},buildings:seoul/vworld/AL_D010_11_20261209,ngiiBuildings:seoul/ngii/continuous-5000-2024/(B021)연속수치지도(서울특별시)_N3A_B0010000.zip,shops:{file:seoul/public-data/15083033.bin,province:서울},contours:{file:seoul/seoul-open/OA-22241/서울시 등고선.zip,crs:EPSG:5174,field:HEIGHT},admin:seoul/admin/HangJeongDong_ver20261001.geojson,register:{file:seoul/seoul-open/OA-22424/서울시 건축물대장 표제부.csv},lanes:{file:seoul/seoul-open/OA-15537/A058_L_차선.zip,member:A058,crs:EPSG:5186,islands:…},signs:{file:seoul/seoul-open/OA-15540/A064_P_안전표시_20260213.zip,member:A064,crs:EPSG:5186},arrows:{file:seoul/seoul-open/OA-15536/A055_P_방향표시_20260910.zip,member:A055,crs:EPSG:5186},words:{file:seoul/seoul-open/OA-15535/A054_P(노면표시).zip,member:A054,crs:EPSG:5186},streams:{file:seoul/national/15165046.bin,member:tb_riverlist,crs:EPSG:3857},areas:{hump:…,crosswalk:…,right_of_way:…},hump_points:{gwangjin_hump:…},osm:seoul/osm/seoul-261211.osm.pbf,footbridges:{file:seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv},lamps:{file:seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx,lon:2,lat:3},fixtures:{csv:…,safe_routes:…,additional_csv:…},hydrants:{file:seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx,type:1,lat:7,lon:8},trees:{file:seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx,lon:좌표(경도),lat:좌표(위도),species:수종},bridges:{file:seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip,member:TL_SPOT_BRIDGE,crs:EPSG:5186,key:BRIDGE_SN,name:KOR_BRI_NM},street:{lamp:…,signal:…,traffic_sign:…,stop:…}}})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/field/hook field.id = map
@@ -5554,6 +5545,8 @@ battle/tally makePilot(ƒ)
 ↩ battle/tally makePilot#0()
   × 10
 원본/late late.cameraPresetChanged = ƒ
+원본/input/pointer bindPointer(대역, {battle:true})
+battle/lifetime prepareBattleSession#0#0.defer(원본/input/pointer bindPointer())
 battle/armory-state armory.load()
 원본/late late.moduleMade = ƒ
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -5596,7 +5589,7 @@ battle/units stockUnits().accompany(battle/smoke battleSmoke().missiles)
 battle/units stockUnits().accompany(battle/smoke battleSmoke().jets)
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
+battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,leave:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/hooks hooks.standby = ƒ
 battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navigation-hud mountNavigation(), battle/argos/index openArgos().archive, ƒ, battle/debrief-panel mountDebrief().abort)
@@ -5703,7 +5696,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -5968,7 +5960,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -6019,7 +6010,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -6066,9 +6056,9 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 # 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
-# 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
+# 닫은 뒤 그림판 null 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 검수 주소로 연다
 battle/lifetime prepareBattleSession(ƒ, undefined)
@@ -6079,8 +6069,8 @@ battle/arrival-assets arrivalAssets(AbortSignal)
 battle/copy/ticker openTickerCopy(AbortSignal)
 shared/copy/index openLanguage()
 battle/argos-course courseReady()
-battle/host host.canvas = 대역
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/host bindCanvas(대역)
+battle/lifetime prepareBattleSession#0#0.defer(battle/host bindCanvas())
 battle/hud openHud(대역, {id:seoul,title:서울시,fullName:서울특별시,path:cities/seoul/,bbox:[126.76,37.42,127.19,37.71],grid:{projection:EPSG:5186,west:210240,north:551040,size:960,pitch:12,axes:{x:east,y:up,z:south}},sigungu:[11],homeSigungu:null,boundary:{osmRelation:2297418},areaDigits:2,far:{spanM:38400},ground:contours,patchedWater:{152336:han_banks.py,3769500:han_banks.py},skipTunnels:true,pavedSquares:true,dsm:[seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif,seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif,copernicus.tif],datasets:{street:street.ndjson.gz,contours:contours.ndjson.gz,streams:streams.ndjson.gz,trees:trees.ndjson.gz,bridges:bridges.ndjson.gz},catalog:geodata/cities/seoul/sources.json,record:geodata/cities/seoul/tiles.json,regions:[33개 {id:namsan,title:남산,bbox:…,featured:…},{id:jongno,title:종로·광화문,bbox:…,featured:…},{id:gangnam,title:강남역·신논현,bbox:…,featured:…},{id:dongdaemun,title:동대문·흥인지문,bbox:…,featured:…},{id:hongdae,title:홍대,bbox:…,featured:…},{id:samseong,title:삼성·코엑스,bbox:…,featured:…},{id:cheongnyangni,title:청량리,bbox:…,featured:…},{id:jamsil,title:잠실,bbox:…,featured:…}],defaultRegion:namsan,collect:{forest:{osm:seoul/osm/seoul-261211.osm.pbf,biotope:…},buildings:seoul/vworld/AL_D010_11_20261209,ngiiBuildings:seoul/ngii/continuous-5000-2024/(B021)연속수치지도(서울특별시)_N3A_B0010000.zip,shops:{file:seoul/public-data/15083033.bin,province:서울},contours:{file:seoul/seoul-open/OA-22241/서울시 등고선.zip,crs:EPSG:5174,field:HEIGHT},admin:seoul/admin/HangJeongDong_ver20261001.geojson,register:{file:seoul/seoul-open/OA-22424/서울시 건축물대장 표제부.csv},lanes:{file:seoul/seoul-open/OA-15537/A058_L_차선.zip,member:A058,crs:EPSG:5186,islands:…},signs:{file:seoul/seoul-open/OA-15540/A064_P_안전표시_20260213.zip,member:A064,crs:EPSG:5186},arrows:{file:seoul/seoul-open/OA-15536/A055_P_방향표시_20260910.zip,member:A055,crs:EPSG:5186},words:{file:seoul/seoul-open/OA-15535/A054_P(노면표시).zip,member:A054,crs:EPSG:5186},streams:{file:seoul/national/15165046.bin,member:tb_riverlist,crs:EPSG:3857},areas:{hump:…,crosswalk:…,right_of_way:…},hump_points:{gwangjin_hump:…},osm:seoul/osm/seoul-261211.osm.pbf,footbridges:{file:seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv},lamps:{file:seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx,lon:2,lat:3},fixtures:{csv:…,safe_routes:…,additional_csv:…},hydrants:{file:seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx,type:1,lat:7,lon:8},trees:{file:seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx,lon:좌표(경도),lat:좌표(위도),species:수종},bridges:{file:seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip,member:TL_SPOT_BRIDGE,crs:EPSG:5186,key:BRIDGE_SN,name:KOR_BRI_NM},street:{lamp:…,signal:…,traffic_sign:…,stop:…}}})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 원본/field/hook field.id = map
@@ -6233,6 +6223,8 @@ battle/tally makePilot(ƒ)
 ↩ battle/tally makePilot#0()
   × 10
 원본/late late.cameraPresetChanged = ƒ
+원본/input/pointer bindPointer(대역, {battle:true})
+battle/lifetime prepareBattleSession#0#0.defer(원본/input/pointer bindPointer())
 battle/armory-state armory.load()
 원본/late late.moduleMade = ƒ
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -6263,7 +6255,7 @@ battle/breach openBreach().install(precisionStrike, {radius:45,available:battle/
 battle/smoke battleSmoke().ford.join({root:Group,chassis:Group,ford:원본/field/hook field.ford,share:1,speed:ƒ,live:ƒ})
 battle/breach-hud mountBreach({field:원본/field/hook field,breach:battle/breach openBreach(),camera:PerspectiveCamera,canvas:대역,enemies:[]})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
-battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,soon:ƒ,leave:ƒ})
+battle/debrief-panel mountDebrief({parent:대역,field:원본/field/hook field,navigation:battle/navigation-hud mountNavigation(),armory:ƒ,halt:ƒ,resortie:ƒ,leave:ƒ})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 battle/hooks hooks.standby = ƒ
 battle/command mountCommand(원본/field/hook field, 모듈, ƒ, ƒ, battle/navigation-hud mountNavigation(), battle/argos/index openArgos().archive, ƒ, battle/debrief-panel mountDebrief().abort)
@@ -6357,7 +6349,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -7033,7 +7024,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -7082,7 +7072,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -7127,23 +7116,23 @@ battle/spawn-trace spawnTrace().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 # 닫은 뒤 전투 자리 recall forget takeTiles landmark readySteps opened closed planted joined keep
-# 닫은 뒤 그림판 battle/host host.canvas 전투 장면의 부모 없음
+# 닫은 뒤 그림판 null 전투 장면의 부모 없음
 # 닫은 뒤 난수 원래대로
 ## 여는 도중 1번째 확인에서 그만둔다
 battle/lifetime prepareBattleSession(ƒ, AbortSignal)
 == 신호가 끊김
 오류 투입 취소
 ## 여는 도중 2번째 확인에서 그만둔다
-battle/lifetime prepareBattleSession#0#0.defer(ƒ)
+battle/lifetime prepareBattleSession#0#0.defer(battle/host bindCanvas())
 battle/hud openHud(대역, {id:seoul,title:서울시,fullName:서울특별시,path:cities/seoul/,bbox:[126.76,37.42,127.19,37.71],grid:{projection:EPSG:5186,west:210240,north:551040,size:960,pitch:12,axes:{x:east,y:up,z:south}},sigungu:[11],homeSigungu:null,boundary:{osmRelation:2297418},areaDigits:2,far:{spanM:38400},ground:contours,patchedWater:{152336:han_banks.py,3769500:han_banks.py},skipTunnels:true,pavedSquares:true,dsm:[seoul/dem/Copernicus_DSM_COG_10_N37_00_E126_00_DEM.tif,seoul/dem/Copernicus_DSM_COG_10_N37_00_E127_00_DEM.tif,copernicus.tif],datasets:{street:street.ndjson.gz,contours:contours.ndjson.gz,streams:streams.ndjson.gz,trees:trees.ndjson.gz,bridges:bridges.ndjson.gz},catalog:geodata/cities/seoul/sources.json,record:geodata/cities/seoul/tiles.json,regions:[33개 {id:namsan,title:남산,bbox:…,featured:…},{id:jongno,title:종로·광화문,bbox:…,featured:…},{id:gangnam,title:강남역·신논현,bbox:…,featured:…},{id:dongdaemun,title:동대문·흥인지문,bbox:…,featured:…},{id:hongdae,title:홍대,bbox:…,featured:…},{id:samseong,title:삼성·코엑스,bbox:…,featured:…},{id:cheongnyangni,title:청량리,bbox:…,featured:…},{id:jamsil,title:잠실,bbox:…,featured:…}],defaultRegion:namsan,collect:{forest:{osm:seoul/osm/seoul-261211.osm.pbf,biotope:…},buildings:seoul/vworld/AL_D010_11_20261209,ngiiBuildings:seoul/ngii/continuous-5000-2024/(B021)연속수치지도(서울특별시)_N3A_B0010000.zip,shops:{file:seoul/public-data/15083033.bin,province:서울},contours:{file:seoul/seoul-open/OA-22241/서울시 등고선.zip,crs:EPSG:5174,field:HEIGHT},admin:seoul/admin/HangJeongDong_ver20261001.geojson,register:{file:seoul/seoul-open/OA-22424/서울시 건축물대장 표제부.csv},lanes:{file:seoul/seoul-open/OA-15537/A058_L_차선.zip,member:A058,crs:EPSG:5186,islands:…},signs:{file:seoul/seoul-open/OA-15540/A064_P_안전표시_20260213.zip,member:A064,crs:EPSG:5186},arrows:{file:seoul/seoul-open/OA-15536/A055_P_방향표시_20260910.zip,member:A055,crs:EPSG:5186},words:{file:seoul/seoul-open/OA-15535/A054_P(노면표시).zip,member:A054,crs:EPSG:5186},streams:{file:seoul/national/15165046.bin,member:tb_riverlist,crs:EPSG:3857},areas:{hump:…,crosswalk:…,right_of_way:…},hump_points:{gwangjin_hump:…},osm:seoul/osm/seoul-261211.osm.pbf,footbridges:{file:seoul/seoul-open/OA-21210/서울시 육교 공간정보.csv},lamps:{file:seoul/seoul-open/OA-22354/서울시 보행등 경도 위도 현황_20260213.xlsx,lon:2,lat:3},fixtures:{csv:…,safe_routes:…,additional_csv:…},hydrants:{file:seoul/seoul-open/OA-21306/소방용수시설 표준등록 현행화_2026.xlsx,type:1,lat:7,lon:8},trees:{file:seoul/seoul-open/OA-22904/2026 서울시 가로수 위치정보.xlsx,lon:좌표(경도),lat:좌표(위도),species:수종},bridges:{file:seoul/seoul-open/OA-11674/TL_SPOT_BRIDGE.zip,member:TL_SPOT_BRIDGE,crs:EPSG:5186,key:BRIDGE_SN,name:KOR_BRI_NM},street:{lamp:…,signal:…,traffic_sign:…,stop:…}}})
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 == 신호가 끊김
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 오류 투입 취소
 ## 여는 도중 3번째 확인에서 그만둔다
 원본/field/hook field.id = map
@@ -7155,7 +7144,7 @@ battle/lifetime prepareBattleSession#0#0.defer(ƒ)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 오류 투입 취소
 ## 여는 도중 4번째 확인에서 그만둔다
 원본/weapons/guns prepareProjectiles()
@@ -7172,7 +7161,7 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 오류 투입 취소
 ## 여는 도중 5번째 확인에서 그만둔다
 원본/field/hook field.placeTank()
@@ -7189,11 +7178,11 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 오류 투입 취소
 ## 여는 도중 6번째 확인에서 그만둔다
-↩ battle/tally makePilot#0()
-원본/late late.cameraPresetChanged = ƒ
+원본/input/pointer bindPointer(대역, {battle:true})
+battle/lifetime prepareBattleSession#0#0.defer(원본/input/pointer bindPointer())
 battle/armory-state armory.load()
 == 신호가 끊김
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
@@ -7218,7 +7207,7 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 오류 투입 취소
 ## 여는 도중 7번째 확인에서 그만둔다
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -7255,7 +7244,7 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 오류 투입 취소
 ## 여는 도중 8번째 확인에서 그만둔다
 battle/breach openBreach().install(cruiseSalvo, battle/smoke battleSmoke().salvo)
@@ -7303,7 +7292,7 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 오류 투입 취소
 ## 여는 도중 9번째 확인에서 그만둔다
 battle/units stockUnits#2#0()
@@ -7320,7 +7309,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -7367,7 +7355,7 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 오류 투입 취소
 ## 여는 도중 10번째 확인에서 그만둔다
 battle/units stockUnits#2#0()
@@ -7388,7 +7376,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -7435,7 +7422,7 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
 오류 투입 취소
@@ -7465,7 +7452,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -7512,7 +7498,7 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 오류 투입 취소
 ## 여는 도중 12번째 확인에서 그만둔다
 battle/units stockUnits#2#0()
@@ -7539,7 +7525,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -7586,7 +7571,7 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 오류 투입 취소
 ## 여는 도중 13번째 확인에서 그만둔다
 battle/lifetime prepareBattleSession#0#0.defer(ƒ)
@@ -7598,7 +7583,6 @@ battle/hooks hooks.keepTile = undefined
 battle/hooks hooks.ahead = undefined
 원본/field/hook field.clearCuts()
 battle/debrief-panel mountDebrief().stop()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 원본/field/hook field.boards.settle()
 battle/armory mountArmory().shut()
@@ -7649,7 +7633,6 @@ battle/command mountCommand().dispose()
 battle/armory-state armory.flush()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/debrief-panel mountDebrief().dispose()
-↩ battle/debrief-panel mountDebrief#0.soon()
 ↩ battle/debrief-panel mountDebrief#0.halt(false)
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/breach-hud mountBreach().dispose()
@@ -7696,7 +7679,7 @@ battle/units stockUnits().dispose()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
 battle/hud openHud().destroy()
 ↩ battle/lifetime prepareBattleSession#0#0.defer#0()
-  × 3
+  × 2
 ↩ battle/units stockUnits#2(ƒ)
 battle/units stockUnits#2#0()
 오류 투입 취소

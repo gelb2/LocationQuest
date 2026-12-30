@@ -17,7 +17,7 @@ import { chromium, devices, webkit } from 'playwright-core';
 import { installedChrome } from './browser.mjs';
 import { launchGameChrome } from './cheat/chrome.mjs';
 import { serveKept } from './kept-build.mjs';
-import { battleReadyAt, brokenShader } from './launch-health.mjs';
+import { brokenShader } from './launch-health.mjs';
 import { journeys, takeJourney } from './late-requests.mjs';
 import { battleReady, chooseBattle, exploreReady, goHome, homeReady, openHome, openPlace, refuseAddress } from './mode-entry.mjs';
 import { reopenInRuins } from './launch-ruins.mjs';
@@ -30,6 +30,7 @@ else assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).host
 assert.ok(out && ['chrome', 'webkit'].includes(engine) && ['phone', 'desktop'].includes(shape) && ['짧은 길', '중간 길', '긴 길', '자동 출발', '바로 열기', '무너진 채 다시 열기', '모든 길'].includes(route) && (route !== '모든 길' ? ['첫 화면', '탐색', '첫 화면에서 탐색', '2D 주소'] : process.argv[7] ? Object.keys(journeys) : [from]).includes(from));
 const direct = from === '탐색', home = from.startsWith('첫 화면'), automatic = route === '자동 출발';
 const report = { engine, shape, route, from, errors: [], fetched: [], timings: {}, passed: false };
+const tileId = path => path.match(/\/(?:tiles|starts)\/(-?\d+_-?\d+)(?:\/|-[\da-f]+\.(?:bin|json(?:\.gz)?)|$)/)?.[1];
 await mkdir(out, { recursive: true });
 await takeSlot(console.log);
 let browser, page;
@@ -201,6 +202,7 @@ try {
     if (protocol.startsWith('http') && !pathname.startsWith('/api/')) report.fetched.push(pathname);
   });
   const plans = () => page.evaluate(() => performance.getEntriesByName('전투 평면도 준비 완료').map(({ startTime, detail }) => ({ at: Math.round(startTime), tiles: detail.tiles })));
+  const resources = () => page.evaluate(() => performance.getEntriesByType('resource').map(({ name, startTime, responseEnd }) => ({ path: new URL(name).pathname, startTime, responseEnd })));
   if (route === '무너진 채 다시 열기') {
     await reopenInRuins(page, report, origin);
     await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-전투.jpg`), type: 'jpeg', quality: 86 });
@@ -208,7 +210,7 @@ try {
   } else if (route === '바로 열기') {
     await refuseAddress(page, origin + '/game-map/index.html?debug&seed=2&city=seoul&view=3d&battle=1');
     // 전투의 첫 장면이 움직이기 시작한 때를 화면 시계로 적는다.
-    await page.evaluate(() => { const look = () => { if (document.body.hasAttribute('data-battle') && window.__battle?.field.clock > 0) window.startedAt = Math.round(performance.now()); else requestAnimationFrame(look); }; look(); });
+    await page.addInitScript(() => { const look = () => { if (document.body.hasAttribute('data-battle') && window.__battle?.field.clock > 0) window.startedAt = Math.round(performance.now()); else requestAnimationFrame(look); }; look(); });
     await chooseBattle(page, { wait: { timeout: 120000 } });
     report.started = await page.waitForFunction(() => window.startedAt).then(handle => handle.jsonValue());
     report.plans = await plans();
@@ -218,30 +220,20 @@ try {
     await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-전투.jpg`), type: 'jpeg', quality: 86 });
     report.passed = true;
   } else {
-  // 막이 걷혔을 때 전투가 준비돼 있지 않으면 실패다. 셰이더가 엮이지 않은 까닭은 콘솔에 있다.
-  const prepared = async () => {
-    report.battleReady = Math.round(await page.evaluate(battleReadyAt, await page.evaluate(direct => direct ? window.liftedAt : performance.now(), direct)));
-    assert.deepEqual(report.errors, []);
-    assert.ok(report.battleReady, '막이 걷혔을 때 전투가 준비돼 있지 않았다');
-  };
   if (direct) {
-    // 첫 화면을 연 페이지와 둘러보기의 페이지가 다르다. `liftedAt` 은 둘러보기의 페이지에서 다시 센다.
     await openPlace(page, origin, 'city=seoul&region=jongno&view=3d&debug&seed=2');
     await page.waitForFunction(() => window.liftedAt, null, { timeout: 60000 });
-    report.openedMs = await page.evaluate(() => Math.round(window.liftedAt));
-    await prepared();
+    const ready = await page.evaluate(() => window.liftedAt);
+    report.openedMs = Math.round(ready);
     await page.waitForTimeout(5000);
-    report.late = await page.evaluate(() => performance.getEntriesByType('resource').filter(({ startTime }) => startTime > window.liftedAt).map(({ name }) => new URL(name).pathname));
+    const loaded = await resources();
+    report.late = loaded.filter(({ startTime }) => startTime > ready).map(({ path }) => path);
     assert.deepEqual(report.late.filter(path => !path.startsWith('/api/')), [], '탐색 지도의 막이 걷힌 뒤 새 파일을 받았다');
+    assert.deepEqual(loaded.map(({ path }) => path).filter(path => /battle-prefetch|\/navigation\/|\/audio\//.test(path)), [], '탐색에서 전투 파일을 받았다');
   } else if (home) {
-  await openHome(page, origin, 'debug&seed=2');
-  report.prepared = await page.evaluate(() => performance.getEntriesByName('서울 진입 준비 완료').at(-1).detail.tiles);
-  report.ready = await page.evaluate(() => Math.round(performance.getEntriesByName('서울 진입 준비 완료').at(-1).startTime));
-  report.plans = await plans();
-  assert.ok(report.plans[0]?.tiles.length && report.plans[0].at < report.ready, '첫 화면의 로딩에서 출발지의 고운 평면도를 올리지 않았다');
-  await prepared();
-  // 첫 화면의 비행이 다른 조각을 받는 동안에도 출발지가 남아 있어야 한다.
-  await page.waitForTimeout(12000);
+    await openHome(page, origin, 'debug&seed=2');
+    report.ready = await page.evaluate(() => Math.round(performance.getEntriesByName('서울 진입 준비 완료').at(-1).startTime));
+    assert.deepEqual(await plans(), [], '첫 화면에 전투 평면도를 올렸다');
   }
   // 쉬는 화면의 단추는 숨으므로 누르기 전에 화면을 건드린다.
   if (from === '첫 화면에서 탐색') await page.locator('#boot [data-entry=explore]').click();
@@ -252,22 +244,34 @@ try {
   }
   if (from !== '첫 화면' && !direct) {
     await exploreReady(page);
-    await prepared();
     await page.waitForTimeout(3000);
     await page.mouse.move(320, 180);
   }
-  // 나가기를 누를 때부터 막과 새 파일을 센다. 둘러보기에서 나온 첫 화면은 서 있는 지도 위의 메뉴라 로딩이 없어야 한다.
-  await page.evaluate(() => { window.pressedAt = performance.now(); });
-  pressed = true;
+  // 전투 문서의 첫 로딩 막이 걷힌 때를 기준으로 이미 준비한 조각을 찾는다.
   if (from !== '첫 화면') { await goHome(page); await homeReady(page); }
   await page.locator('#boot [data-entry=battle]').click();
   await page.locator('.argos-operation[open]').waitFor();
+  assert.equal(new URL(page.url()).pathname, '/game-map/battle.html');
+  const ready = await page.waitForFunction(() => window.liftedAt, null, { timeout: 60000 }).then(handle => handle.jsonValue());
+  report.battleReady = Math.round(ready);
+  const readyPlans = await page.evaluate(at => performance.getEntriesByName('전투 평면도 준비 완료')
+    .filter(mark => mark.startTime <= at).flatMap(mark => mark.detail.tiles), ready);
+  const prepared = new Set([
+    ...readyPlans,
+    ...(await resources()).filter(({ responseEnd }) => responseEnd <= ready).map(({ path }) => tileId(path)).filter(Boolean),
+  ]);
+  report.prepared = [...prepared];
+  assert.ok(prepared.size, '전투 문서가 준비한 출발지 조각을 찾지 못했다');
   if (!automatic) for (const tongue of ['English', '日本語', 'Deutsch', '한국어']) {
     await page.locator('.operation-language .pick-now').click();
     await page.locator('.operation-language [role=option]', { hasText: tongue }).click();
     await page.waitForTimeout(200);
   }
-  report.dialogFetched = [...report.fetched];
+  report.dialogFetched = await page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => new URL(name).pathname));
+  assert.deepEqual(report.dialogFetched.filter(path => /pixel|tour-walks|source-reader/.test(path)), []);
+  report.plans = await plans();
+  await page.evaluate(() => { window.pressedAt = performance.now(); });
+  pressed = true;
   if (!automatic) {
     await page.locator('.argos-operation[open] button', { hasText: route }).click();
     await page.locator('.argos-operation[open] [data-go]:enabled').click();
@@ -275,18 +279,17 @@ try {
   await page.waitForFunction(() => window.__battle?.field.clock > 1, null, { timeout: automatic ? 90000 : 60000 });
   await battleReady(page);
   report.veils = await page.evaluate(() => window.veils);
-  report.tiles = [...new Set(report.fetched.map(path => path.match(/\/tiles\/(-?\d+_-?\d+)/)?.[1]).filter(Boolean))];
+  report.tiles = [...new Set(report.fetched.map(tileId).filter(Boolean))];
   await page.screenshot({ path: join(out, `${engine}-${shape}-${route}-${from}-전투.jpg`), type: 'jpeg', quality: 86 });
   assert.deepEqual(report.errors, []);
   assert.deepEqual(report.veils, [], '투입한 뒤 로딩 막이 다시 떴다');
   assert.deepEqual(report.fetched.filter(path => !path.includes('/tiles/')), [], '투입한 뒤 새 자산을 받았다');
-  if (from === '첫 화면') {
-  assert.deepEqual(report.tiles.filter(id => report.prepared.includes(id)), [], '준비한 조각을 닫고 다시 받았다');
-  assert.deepEqual(report.tiles, [], '출발지나 처음 달릴 길의 조각을 로딩에서 받지 않았다');
-  const launched = (await plans()).at(-1).tiles;
-  assert.ok(launched.length, '투입했을 때 고운 평면도가 없다');
-  assert.deepEqual(launched.filter(id => !report.plans[0].tiles.includes(id)), [], '투입한 뒤에 평면도를 새로 올렸다');
-  }
+  const afterReady = (await resources()).filter(({ startTime }) => startTime > ready).map(({ path }) => tileId(path));
+  report.refetched = [...new Set([...afterReady, ...report.tiles].filter(id => prepared.has(id)))];
+  assert.deepEqual(report.refetched, [], '전투 문서에서 준비한 출발지 조각을 다시 받았다');
+  if (from === '첫 화면') assert.deepEqual(report.tiles, [], '출발지나 처음 달릴 길의 조각을 로딩에서 받지 않았다');
+  const launched = (await plans()).at(-1);
+  assert.ok(launched?.tiles.length, '투입했을 때 고운 평면도가 없다');
   report.passed = true;
   }
   }

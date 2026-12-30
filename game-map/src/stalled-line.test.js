@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { arrived, awaited, expecting, watchQuiet } from '../../game-mode/src/arrivals.js';
 import { fetchAgain } from '../../game-mode/src/fetch-again.js';
-import { coverLoading } from './boot.js';
+import { coverLoading } from './shared/loading-cover.js';
 import { openFailure, shouldReload } from './mapped/open-failure.js';
 import { mapOverlay } from './mapped/overlay.js';
 import { steadyFetch } from './mapped/steady-fetch.js';
@@ -168,7 +168,7 @@ test('덮은 로딩 막은 통신이 멈추면 안내와 다시 시도 단추를
   let reloads = 0;
   globalThis.location = { reload: () => reloads++ };
   globalThis.localStorage = { getItem: () => 'ko' };
-  globalThis.document = { hidden: false, body: { dataset: {}, append() {} }, getElementById: () => ({ content: { firstElementChild: { cloneNode: () => copy } } }) };
+  globalThis.document = { hidden: false, body: { dataset: {}, append() {} }, getElementById: id => id === 'loading-template' && ({ content: { firstElementChild: { cloneNode: () => copy } } }) };
   t.after(() => { delete globalThis.document; delete globalThis.location; delete globalThis.localStorage; });
   const cover = coverLoading(true), file = fetchAgain('/a.bin');
   await pass(t, 10_500);
@@ -236,7 +236,7 @@ test('덮은 막은 번역 파일을 받지 못해도 전투와 탐색 모두 �
   line(t);
   let copy;
   globalThis.localStorage = { getItem: () => tongue };
-  globalThis.document = { hidden: false, body: { dataset: {}, append() {} }, getElementById: () => ({ content: { firstElementChild: { cloneNode: () => copy = curtain() } } }) };
+  globalThis.document = { hidden: false, body: { dataset: {}, append() {} }, getElementById: id => id === 'loading-template' && ({ content: { firstElementChild: { cloneNode: () => copy = curtain() } } }) };
   t.after(() => { delete globalThis.document; delete globalThis.localStorage; });
   const halt = new AbortController(), file = fetchAgain('/a.bin', { signal: halt.signal }).catch(() => {}), said = [];
   let tongue;

@@ -65,7 +65,12 @@ test('첫 화면과 전투 준비는 빼고 2초 뒤 입장한다. 숨긴 동안
 });
 
 test('지도 페이지가 방문을 세는 모듈을 부른다', () => {
-  assert.match(readFileSync(new URL('../index.html', import.meta.url), 'utf8'), /<script type="module" src="\/src\/visits\.js">/);
+  for (const [html, entry] of [['index', 'main'], ['explore', 'explore-entry'], ['battle', 'battle-entry']]) {
+    assert.ok(readFileSync(new URL(`../${html}.html`, import.meta.url), 'utf8').includes(`src="/src/${entry}.js"`));
+    const code = readFileSync(new URL(`./${entry}.js`, import.meta.url), 'utf8');
+    assert.ok(code.indexOf('pageEntry()') < code.indexOf("import('./visits.js')"));
+    assert.match(code, /import\('\.\/visits\.js'\)/);
+  }
   const source = readFileSync(new URL('./visits.js', import.meta.url), 'utf8');
   assert.doesNotMatch(source, /requestAnimationFrame|setInterval|XMLHttpRequest/);
 });

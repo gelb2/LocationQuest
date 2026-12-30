@@ -57,7 +57,7 @@ test('걷는 길은 탐색에서만 보이고, 전투 중에 새로 온 길도 �
   drawn({ beacon, route }); drawn({ beacon, route }, { session: true });
   assert.deepEqual(seen, [true, false]);
   assert.match(read('./world-real/map/marks.js'), /rest\(\) \{ beacon\.draw\(true\); route\.draw\(false\); \}/);
-  assert.match(enterFlight, /marks\.rest\(\);/);
+  assert.match(enterFlight, /marks\?\.rest\(\);/);
 });
 
 test('전투와 첫 화면에서 온 위치는 적기만 하고 카메라와 장소 판을 움직이지 않는다', () => {
@@ -83,14 +83,14 @@ test('구역을 옮기면 주소에서 옛 자리를 지운다', () => {
   assert.match(move, /history\.replaceState\(null, '', regionAddress\(location\.search, id\)\);/);
 });
 
-test('준비하다 닫힌 탭도 새로 연 페이지가 전투를 준비하면 그 뒤 모드를 같은 페이지에서 바꾼다', () => {
+test('준비하다 닫힌 탭의 표시를 다음 전투 문서가 준비한 뒤 지운다', () => {
   const kept = new Map([['lq:battle-preparing', '1']]), store = { getItem: key => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value), removeItem: key => kept.delete(key) };
   const guard = preparationGuard(store, new EventTarget()), turn = () => reopensFor({ touch: true, next: true, tiled: true, closed: guard.closed });
   assert.equal(turn(), true, '아직 준비하지 못한 페이지');
   guard.ready();
   assert.equal(turn(), false);
   assert.equal(preparationGuard(store, new EventTarget()).closed, false, '다음 페이지');
-  assert.match(read('./mapped/explorer.js'), /if \(candidate\.mode\?\.battleReady\) field\.guard\.ready\(\);/);
+  assert.match(read('./battle/on-page/page.js'), /await Promise\.all\(\[preparing, !direct && candidate\.mode\.prepareBattle\(\)\]\);\s+field\.guard\.ready\(\);/);
 });
 
 test('준비가 끝난 뒤에도 그래픽 연결이 끊겨 다시 여는 표시는 남긴다', async () => {
@@ -111,6 +111,6 @@ test('가까이 보려고 숨긴 나무와 차는 전투와 첫 화면에서 다
   assert.ok(places.close, '가까이 본 정류장');
   places.leave('자리'); places.leave('자리');
   assert.deepEqual([calls, places.close], [[[undefined, '자리']], undefined]);
-  assert.match(read('./battle/on-map/index.js').match(/function setBattle\(on\) \{[\s\S]*?\} else \{/)[0], /places\.leave\(battle\.target\);/);
+  assert.match(read('./battle/on-map/index.js').match(/function setBattle\(on\) \{[\s\S]*?function|function setBattle\(on\) \{[\s\S]*?\n  \}/)[0], /places\.leave\(battle\.target\);/);
   assert.match(enterFlight, /places\.leave\(next\.target\);/);
 });

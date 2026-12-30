@@ -4,9 +4,9 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { gunzipSync } from 'node:zlib';
-import * as en from './shared/copy/en.js';
-import * as ja from './shared/copy/ja.js';
-import * as de from './shared/copy/de.js';
+import * as en from './shared/copy/common/en.js';
+import * as ja from './shared/copy/common/ja.js';
+import * as de from './shared/copy/common/de.js';
 import * as moreEn from './shared/copy/explore/en.js';
 import * as moreJa from './shared/copy/explore/ja.js';
 import * as moreDe from './shared/copy/explore/de.js';
@@ -40,7 +40,7 @@ test('탐색 판 세 언어는 열쇠가 같고 한글이 없으며 자리표시
 test('탐색 화면 코드와 HTML 이 적는 문구는 세 언어에 모두 있다', () => {
   const texts = [];
   for (const file of files) for (const [, text] of source(file).matchAll(/(?:\bsay\(|\bsaid\(|\bword\(|\bworded\((?:[^,()'"]+(?:\([^()]*\))?, )?|data-say(?:-label)?=|\.say(?:Label)? = )['"]([^'"$]+)['"]/g)) texts.push(text);
-  for (const file of ['../index.html', './boot.inc']) for (const [, text] of source(file).matchAll(/data-say(?:-label)?="([^"]+)"/g)) texts.push(text);
+  for (const file of ['../explore.html', './boot.inc', './shared/loading.inc']) for (const [, text] of source(file).matchAll(/data-say(?:-label)?="([^"]+)"/g)) texts.push(text);
   assert.ok(texts.length > 70, String(texts.length));
   // 상수와 표에 적어 두고 그릴 때 `say` 로 옮기는 글.
   for (const file of ['./mapped/open-failure.js', './shared/opening-words.js']) for (const [, text] of source(file).matchAll(/(?:title|action): '([^']+)'/g)) texts.push(text);

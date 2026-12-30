@@ -308,7 +308,7 @@ export function drawTilePlan(slot, data, bytes, landmarks, replaced, namsan = fa
   // 설정을 받은 작업자가 그사이 죽었으면 설정을 통째로 실어 다른 작업자에 맡긴다.
   const sent = entries instanceof SentSettings, held = sent && (entries.by === worker || helpers.has(entries.by)), settings = held ? entries.id : sent ? entries.entries : entries;
   const { width, streets } = slot, bounds = data.manifest.bounds, thread = held ? entries.by : tileWorker();
-  // 전투가 있는 지도의 조각은 재질마다 한 번에 그리도록 작업 스레드가 묶는다.
+  // 범위와 건물 번호가 든 조각은 셸을 재질별로 묶고 지면을 컬링 구간으로 나눈다.
   const packed = Boolean(owned);
   forgetRoads(slot.roads);
   const done = result => {

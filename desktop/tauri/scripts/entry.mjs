@@ -16,7 +16,9 @@ export function enterFirst(clock) {
     await probe.until('입장 허가', () => document.body?.hasAttribute('data-entry-ready'), 120);
     const home = ['/', '/game-map/home.html'].includes(location.pathname);
     if (!sessionStorage.getItem(mark)) {
-      await probe.tell('entered', await window.lqEntry.run({ at: null, clock }));
+      const entered = await window.lqEntry.run({ at: null, clock });
+      if (!entered) return;
+      await probe.tell('entered', entered);
       sessionStorage.setItem(mark, '1');
     } else if (home) throw new Error('다시 연 전투가 첫 화면으로 돌아왔습니다.');
     await work(probe);

@@ -1,7 +1,8 @@
 // 정본: [타임랩스](../../design/LIGHTING-EFFECTS-CANON.md#타임랩스)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { movableClock, nearestSeat, placeOf, places, readShare, shareOf } from './mapped/clock-place.js';
+import { battleClockLayout } from './battle/on-page/clock.js';
+import { movableClock, nearestSeat, placeOf, readShare, shareOf } from './mapped/clock-place.js';
 import { turnX, turnY } from '../../game-mode/src/landscape.js';
 import { seatBubble } from './battle/argos/talk-bubble.js';
 
@@ -31,7 +32,7 @@ test('자리는 빈 공간의 비율이라 화면이 바뀌어도 안에 있고,
 
 // 시계와 꼭지, 상자, 막는 것만 있는 화면. 기본 자리는 (700, 10)이다.
 function screen(t, { saved, blocks = [stick, fire], width = 844, height = 390 } = {}) {
-  const size = { width, height }, writes = [], data = new Map(saved ? [[places.battle, saved]] : []);
+  const size = { width, height }, writes = [], data = new Map(saved ? [[battleClockLayout.positionKey, saved]] : []);
   const box = (left, top, right, bottom) => ({ left, top, right, bottom, width: right - left, height: bottom - top, x: left, y: top });
   const parent = { getBoundingClientRect: () => box(0, 0, size.width, size.height) };
   const attrs = new Set(), watch = {
@@ -55,7 +56,7 @@ function screen(t, { saved, blocks = [stick, fire], width = 844, height = 390 } 
     getItem: key => data.get(key) ?? null, confirm(key, value) { writes.push(value); data.set(key, value); },
     removeItem(key) { writes.push(null); data.delete(key); }, flush() {},
   };
-  const mover = movableClock(watch, [handle, undefined].filter(Boolean), () => true, store);
+  const mover = movableClock(watch, [handle, undefined].filter(Boolean), battleClockLayout, store);
   const send = (type, x, y, pointerId = 1) => {
     let stopped = false;
     const event = Object.defineProperties(new Event(type), Object.fromEntries(Object.entries({

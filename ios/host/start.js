@@ -17,7 +17,9 @@
     try {
       if (!window.lqEntry) throw new Error('입장 대본(entry.js)이 없습니다');
       const { region, at, clock, seed, entry } = run, given = Object.fromEntries(Object.entries({ region, at, clock, seed, entry }).filter(([, value]) => value !== undefined));
-      tell('입장', await window.lqEntry.run(given));
+      const entered = await window.lqEntry.run(given);
+      if (!entered) return;
+      tell('입장', entered);
       await work();
     } catch (error) { tell('report', JSON.stringify({ complete: true, problem: '재지 못함: ' + (error?.message ?? error), phases: [] })); }
   });

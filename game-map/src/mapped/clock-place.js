@@ -3,23 +3,11 @@
 import { battleStorage } from '../shared/storage.js';
 import { boxOf, screenHeight, screenWidth } from '../../../game-mode/src/landscape.js';
 
-export const places = { battle: 'lq-battle-clock-position', map: 'lq-clock-position' };
 /** 이만큼 움직이면 누르기가 아니라 끌기다. */
 const slip = 8;
 /** 기본 자리에서 이 안에 놓으면 기본 자리로 돌아간다. */
 export const homeReach = 32;
 const gap = 4;
-/** 시계가 그 위에 놓이지 않는 것. */
-export const blockers = '#stick-zone, #fire-pad button, #battle-breach button, .breach-gauge, #battle-map, #battle-cam, #battle-ticker, #battle-log, '
-  + '#battle-meter, #battle-pause, #battle-hints, #battle-ammo, #battle-hud .field-status, .music-key, .music-player, #go-home, '
-  + '.command-title, .command-cell, .command-sound, .command-foot, #battle-debrief[open], '
-  + '.stage-title, .tools, .modes, .trail-panel, #course-now';
-// 크기가 바뀌면 다시 비키는 것. 나타나고 사라지는 판이 여기 있다.
-const watched = '#battle-ticker, #stick-zone, #battle-hud, #battle-breach, #battle-map, #battle-meter, .music-player, #battle-command, #battle-debrief, .trail-panel';
-// 글이 차기 전의 티커와 왼쪽 로그는 낮다. 무전이 앉는 높이와 로그가 차는 높이(--battle-log-height)만큼 비워 둔다.
-// 태블릿의 아래 상태 글은 위로 자란다. 네 줄이 모두 뜬 높이(--battle-status-room)만큼 비운다.
-const tickerRoom = 112;
-
 const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
 const free = (x, y, width, height, blocks) => blocks.every(b => x >= b.right + gap || x + width <= b.left - gap || y >= b.bottom + gap || y + height <= b.top - gap);
 
@@ -61,10 +49,10 @@ export function readShare(text) {
   return undefined;
 }
 
-/** `handles` 를 끌면 `watch` 가 옮겨 간다. `inBattle()` 로 저장하는 자리를 고른다. */
-export function movableClock(watch, handles, inBattle, store = battleStorage()) {
-  const keyNow = () => inBattle() ? places.battle : places.map;
-  let drag, swallow = false, waiting = false, observer, tallest = tickerRoom;
+/** `handles` 를 끌면 `watch` 가 옮겨 간다. 화면마다 피할 자리와 저장 키를 받는다. */
+export function movableClock(watch, handles, layout, store = battleStorage()) {
+  const { positionKey, blockers, watched, attributes, expanding, headroom = 0, bounds } = layout;
+  let drag, swallow = false, waiting, observer, changes, tallest = headroom;
   const seen = new Set();
 
   // 시계가 놓이는 상자의 좌표로 잰다. 꼭지는 시계 위로 12px 나온다.
@@ -87,15 +75,13 @@ export function movableClock(watch, handles, inBattle, store = battleStorage()) 
     const found = [];
     for (const element of document.querySelectorAll(blockers)) {
       // 무전이 없는 동안 티커는 숨겨 둔다. 잠깐 펴서 자리를 잰다.
-      const ticker = element.id === 'battle-ticker', hidden = ticker && element.hidden;
+      const hidden = element.id === expanding && element.hidden;
       if (hidden) element.hidden = false;
       const shown = !element.checkVisibility || element.checkVisibility({ visibilityProperty: true });
       const box = shown && boxOf(element);
       if (hidden) element.hidden = true;
       if (!box) continue;
-      const room = name => Math.max(box.height, parseFloat(globalThis.getComputedStyle?.(element).getPropertyValue(name)) || 0);
-      const height = ticker ? Math.max(box.height, tallest) : element.id === 'battle-log' ? room('--battle-log-height') : box.height;
-      const above = element.matches?.('.field-status') ? room('--battle-status-room') - box.height : 0;
+      const { height, above = 0 } = bounds?.(element, box, tallest) ?? box;
       if (box.width > 0 && height > 0) found.push({ left: box.left - base.left, top: box.top - base.top - above, right: box.right - base.left, bottom: box.top - base.top + height });
     }
     return found;
@@ -114,7 +100,7 @@ export function movableClock(watch, handles, inBattle, store = battleStorage()) 
   function resized(entries) {
     let again = false;
     for (const { target } of entries) {
-      if (target.id !== 'battle-ticker') again = true;
+      if (target.id !== expanding) again = true;
       else if (target.offsetHeight > tallest) { tallest = target.offsetHeight; again = true; }
     }
     if (again) settle();
@@ -127,7 +113,7 @@ export function movableClock(watch, handles, inBattle, store = battleStorage()) 
   /** 저장한 자리를 지금 화면의 빈자리에 맞춘다. 저장값은 고치지 않는다. */
   function settle() {
     if (drag?.on) return;
-    const share = readShare(store.getItem(keyNow()));
+    const share = readShare(store.getItem(positionKey));
     if (!share) {
       if (watch.hasAttribute('data-moved')) { home(); tell(false); }
       return;
@@ -142,9 +128,8 @@ export function movableClock(watch, handles, inBattle, store = battleStorage()) 
   }
   /** 화면이 바뀐 다음 배치가 끝나면 맞춘다. 저장한 자리가 없으면 아무것도 재지 않는다. */
   function later() {
-    if (waiting || !store.getItem(keyNow()) && !watch.hasAttribute('data-moved')) return;
-    waiting = true;
-    setTimeout(() => { waiting = false; settle(); });
+    if (waiting || !store.getItem(positionKey) && !watch.hasAttribute('data-moved')) return;
+    waiting = setTimeout(() => { waiting = undefined; settle(); });
   }
 
   function begin() {
@@ -178,16 +163,15 @@ export function movableClock(watch, handles, inBattle, store = battleStorage()) 
     swallow = true;
     // 손을 뗀 것이 아니면 끌기 전으로 돌아간다.
     if (event.type !== 'pointerup') { home(); tell(false); return settle(); }
-    const key = keyNow();
     const now = measure();
     const seat = now && Math.hypot(done.x - done.home.x, done.y - done.home.y) > homeReach
       ? nearestSeat(done.x, done.y - now.lip, now.width, now.height, now.area, blocked(now)) : undefined;
     if (!seat) {
-      store.removeItem(key); store.flush();
+      store.removeItem(positionKey); store.flush();
       home(); return tell(false);
     }
     put(seat.x, seat.y + now.lip);
-    store.confirm(key, JSON.stringify(shareOf(seat.x, seat.y, now.width, now.height, now.area)));
+    store.confirm(positionKey, JSON.stringify(shareOf(seat.x, seat.y, now.width, now.height, now.area)));
     watchSizes();
     tell(true);
   }
@@ -210,7 +194,15 @@ export function movableClock(watch, handles, inBattle, store = battleStorage()) 
   }
   globalThis.addEventListener?.('resize', later);
   // 전투 화면은 시계보다 늦게 선다. 로딩이 끝나거나 전투에 드나들거나 타격 단추를 펴고 접으면 다시 맞춘다.
-  if (globalThis.MutationObserver) new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['data-boot', 'data-battle', 'data-tools'] });
+  if (globalThis.MutationObserver) {
+    changes = new MutationObserver(later);
+    changes.observe(document.body, { attributes: true, attributeFilter: attributes });
+  }
   later();
-  return { settle, later, get dragging() { return Boolean(drag?.on); } };
+  return { settle, later, close() {
+    clearTimeout(waiting);
+    observer?.disconnect();
+    changes?.disconnect();
+    globalThis.removeEventListener?.('resize', later);
+  }, get dragging() { return Boolean(drag?.on); } };
 }

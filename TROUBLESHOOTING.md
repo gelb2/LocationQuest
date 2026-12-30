@@ -107,7 +107,7 @@
 
 - **증상:** 터치 기기는 첫 화면이 열린 뒤 `ARGOS 투입`을 누르면 로딩 화면이 3.5초 더 나온다.
 - **원인:** 탭 메모리를 이유로 터치 기기만 첫 화면에서 전투를 준비하지 않게 했다. 켜자마자 전부 준비하고 이후 버튼에서 추가 로드를 0으로 한다는 사용자의 절대 기준을 기기 예외로 어겼다.
-- **고친 것:** 예외를 없애고 터치 기기도 첫 화면에서 전투를 준비한다([`d4ce186c1`](https://github.com/gelb2/LocationQuest/commit/d4ce186c1), [지도 열기](game-map/src/mapped/explorer.js)).
+- **고친 것:** 예외를 없애고 터치 기기도 첫 화면에서 전투를 준비한다([`d4ce186c1`](https://github.com/gelb2/LocationQuest/commit/d4ce186c1), [지도 열기](game-map/src/explore/page.js)).
 - **전후(맥 WebKit 아이폰 설정, 두 번씩 번갈아):**
 
 | 항목 | 예외 있음 | 예외 없음 |
@@ -654,7 +654,7 @@
 - **증상:** 하강을 마치고 조작 화면이 뜰 때 Safari 계열에서 한 장이 길다.
 - **원인:** 적 표시와 조준 상자의 셰이더를 이때 처음 만들었다. WebKit 프로파일러의 한 장 677ms 가운데 368ms가 `getProgramInfoLog`의 대기였다. 비행 중에는 이 표시를 그리지 않아 로딩 그림에도 빠졌다. three.js의 셰이더 열쇠에는 출력 색 공간이 들어 있어, 버퍼에 그려 준비한 셰이더는 화면에 그릴 때 쓰지 못한다. 첫 화면 닫기, 전투의 첫 그림, 조작 화면 펴기도 한 장에 몰려 Chrome에서 100~150ms가 걸렸다.
 - **찾은 방법:** 출발한 뒤 새로 만든 셰이더의 이름과 대기 시간을 장마다 적었다. 첫 수정은 버퍼에 그린 때도 준비가 끝난 것으로 표시해 효과가 없었고, 같은 기록으로 찾았다.
-- **고친 것:** 로딩에서 표시를 화면에 한 번 그리고, 화면에 그린 때만 준비된 것으로 본다([`a18a48735`](https://github.com/gelb2/LocationQuest/commit/a18a48735), [`9caf4ac3c`](https://github.com/gelb2/LocationQuest/commit/9caf4ac3c), [표시](game-map/src/battle/ink.js)). 전환은 세 장에 나눈다([`5a2d0bdd7`](https://github.com/gelb2/LocationQuest/commit/5a2d0bdd7), [전환 막](game-map/src/mapped/mode-fade.js)). 작은 지도의 첫 그림도 로딩에서 그린다([`7b16728a6`](https://github.com/gelb2/LocationQuest/commit/7b16728a6)).
+- **고친 것:** 로딩에서 표시를 화면에 한 번 그리고, 화면에 그린 때만 준비된 것으로 본다([`a18a48735`](https://github.com/gelb2/LocationQuest/commit/a18a48735), [`9caf4ac3c`](https://github.com/gelb2/LocationQuest/commit/9caf4ac3c), [표시](game-map/src/battle/ink.js)). 전환은 세 장에 나눈다([`5a2d0bdd7`](https://github.com/gelb2/LocationQuest/commit/5a2d0bdd7), [전환 막](game-map/src/battle/on-page/mode-fade.js)). 작은 지도의 첫 그림도 로딩에서 그린다([`7b16728a6`](https://github.com/gelb2/LocationQuest/commit/7b16728a6)).
 - **전후:** 맥미니에서 두 판을 번갈아 잰 값이다. WebKit에서 첫 화면부터 전투까지 7초를 세 번씩 재니 가장 긴 장은 63·199·121ms → 36·146·33ms, 50ms를 넘은 장은 모두 일곱 → 하나다. Chrome 하강 검사 여섯 번씩에서 표시 간격의 최대는 고치기 전 한 번이 267ms, 나머지 다섯 번이 33ms였고, 고친 뒤에는 여섯 번 모두 17~33ms다.
 - **다시 확인:** `node --test game-map/src/flight-preparation.test.js`, `node verification/check-descent.mjs <주소> <폴더> 3 auto`.
 
@@ -1721,7 +1721,7 @@
 
 - **증상:** 멈춤 화면에서 메인화면으로 나가기를 누르면 첫 화면이 뜬 뒤에도 듣던 곡이 이어진다.
 - **원인:** 음악 재생기는 전투가 끝날 때가 아니라 페이지가 닫힐 때 멈추게 되어 있었다. 첫 화면을 같은 페이지 위에 띄우면서 멈추라고 알리는 곳이 없어졌다.
-- **고친 것:** 첫 화면으로 가는 세 길이 모두 떠나는 순간 `lq:home`을 알리고, 재생기는 이 신호를 받으면 멈춘다(`game-map/src/mapped/change-mode.js`, `game-mode/src/ui/music-player.js`).
+- **고친 것:** 첫 화면으로 가는 세 길이 모두 떠나는 순간 `lq:home`을 알리고, 재생기는 이 신호를 받으면 멈춘다(`game-map/src/battle/on-page/navigation.js`, `game-mode/src/ui/music-player.js`).
 - **다시 확인:** `node --test game-map/src/leave-history.test.js game-map/src/entry-back.test.js`
 
 ### 탐색에서 첫 화면으로 돌아온 뒤 거리 소리가 남는다

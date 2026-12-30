@@ -439,7 +439,7 @@ PR 153에서 들어온 촬영 지점 41곳에 미션이 찍으라고 한 물건�
 
 장소 그림 108장을 새 화면으로 다시 찍었다. 그림 가운데가 아침 그늘에 드는 24장은 한낮의 빛을 쓴다. 코스에서 빠진 정류장 그림 44장은 코스 지도 그림으로 대신 보이므로 지웠다. 이름이 바뀌기 전에 받은 미션의 그림 15장은 남겼다. WebKit의 아이폰 설정에서 파발교, 경안소공원, 곤지암 바위, 곤지암역을 열어 확인했다. 지도 검사 73개를 통과했다.
 
-남은 차이: 지월아치교의 아치 유무, 다리 이름돌의 실제 자리와 모양, 공원 시설의 실제 모양은 확인하지 못했다. 경수교 이름돌 옆에 비탈의 경계석과 횡단보도 조각이 걸쳐 보인다. [다리](../game-map/src/world-real/crossings.js) · [작은 공원](../game-map/src/world-real/pocket-parks.js) · [곤지암](../game-map/src/world-real/gonjiam.js) · [여는 순서](../game-map/src/mapped/explorer.js)
+남은 차이: 지월아치교의 아치 유무, 다리 이름돌의 실제 자리와 모양, 공원 시설의 실제 모양은 확인하지 못했다. 경수교 이름돌 옆에 비탈의 경계석과 횡단보도 조각이 걸쳐 보인다. [다리](../game-map/src/world-real/crossings.js) · [작은 공원](../game-map/src/world-real/pocket-parks.js) · [곤지암](../game-map/src/world-real/gonjiam.js) · [여는 순서](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/explorer.js)
 
 ### 공공건물 정문 20곳을 종류마다 다른 틀로 · 2026-12-05
 

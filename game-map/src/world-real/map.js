@@ -141,7 +141,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     const light = mapLight({ renderer, world, ground, gate, seen }, lit);
     const warm = flightTileWarmer({ renderer, world, ground, prepare, signal, gate, mode: riding });
     const flight = mapFlight({ first: flyover, tiles, world, renderer, ground, gate, light, mode: riding }, warm);
-    const hover = mapHover({ world, gate, light, boards, marks: { rest: () => marks.rest() }, cameras });
+    const hover = mapHover({ world, gate, light, boards, marks: { rest: () => marks?.rest() }, cameras });
     const picture = mapPicture({ renderer, world, stage, cameras, flight, hover, gate, mode: riding, boards, sample, places, reduced, still });
     const { resize } = picture;
     // 가려진 지도가 서기를 기다리는 동안에는 평면도 작업자 여럿이 조각을 나눠 그린다. 첫 화면으로 돌아온 메뉴에서는 기다리는 사람이 없어 하나로 잇는다.
@@ -177,7 +177,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     signal?.throwIfAborted();
     stage.append(renderer.domElement);
 
-    const marks = mapMarks({ stage, world, canvas: renderer.domElement, select, lifetime, heights, places, cameras, gate }, data.places.landmarks);
+    const marks = mapMarks?.({ stage, world, canvas: renderer.domElement, select, lifetime, heights, places, cameras, gate }, data.places.landmarks);
     lifetime.defer(gate.close);
     const frames = mapFrames({ world, tiles, cameras, flight, hover, warm, gate, light, picture, marks, mode: riding, reduced });
     // The surroundings are built in what is left of each frame, and not while the eye comes down to a place.
@@ -188,7 +188,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
       frames.grow();
     });
     if (tiles && view.get('editor') === '1') buildingEditor({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, gate, lifetime });
-    if (tiles && view.get('editor') === 'tours') tourEditor({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, origin: data.manifest.originWgs84, tiles, marks, gate, lifetime });
+    if (tiles && view.get('editor') === 'tours') tourEditor?.({ canvas: renderer.domElement, world, cameras, ground, topAt: places.space.topAt, origin: data.manifest.originWgs84, tiles, marks, gate, lifetime });
     const listBuildings = () => world.buildings?.() ?? [];
     window.__buildings = listBuildings;
     lifetime.defer(() => {
@@ -213,7 +213,7 @@ export async function makeMappedWorld(stage, data, select, signal, time, ring, t
     return {
       /** 지도에 얹은 모드가 내준 함수. 얹지 않은 지도에는 없다. */
       mode: guest?.page,
-      ...exploreView({ world, ground, cameras, places, marks, light, sample, gate, street: measured('street'), given: measured('eye')?.split(',').map(Number), still }),
+      ...exploreView?.({ world, ground, cameras, places, marks, light, sample, gate, street: measured('street'), given: measured('eye')?.split(',').map(Number), still }),
       /** 보이는 조각이 모두 선 뒤에 끝난다. 구역 하나만 연 지도에는 없다. */
       whole: tiles && wholeView({ world, renderer, cameras, flight, warm, veil, schedule: coveredQueue, signal, mode: riding }),
       /** 끝내 받지 못한 조각만 지금 다시 받는다. 나아가는 상태는 `tiles.lost` 로 알린다. */

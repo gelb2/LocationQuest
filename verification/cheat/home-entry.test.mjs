@@ -13,15 +13,19 @@ const frame = { shift: id => [order.indexOf(id) * 900, order.indexOf(id) * -300]
 const seoul = { id: 'seoul' };
 
 /** `opens` 가 거짓이면 투입을 눌러도 작전 화면이 뜨지 않고, `stuckClock` 이면 시계가 돌지 않고, `state` 는 조각의 상태, `pushed` 는 전차가 밀린 거리다. `old` 는 주소로 전투가 열린 옛 판이다. */
-function standIn({ address = homeAddress(), old = false, error, loading = false, city = 'seoul', opens = true, stuckClock = false, state = 'built', pushed = 0, seed } = {}) {
+function standIn({ address = homeAddress(), old = false, split = true, error, loading = false, city = 'seoul', opens = true, stuckClock = false, state = 'built', pushed = 0, seed } = {}) {
   let now = 0, url = new URL(address, 'http://localhost/');
   const app = { screen: old ? 'battle' : 'home', gestures: [], locks: [], placed: [], city, operation: false, clock: old ? { day: clockNow().day, minute: 840 } : { day: openingDay, minute: 1150 } };
   const tank = { position: { x: 0, z: 0 }, rotation: { y: 0 } };
   const stand = ({ at: [x, z], yaw }) => { Object.assign(tank.position, { x: x + pushed, z }); tank.rotation.y = yaw; app.placed.push([x, z]); };
   const battle = { game: {}, world: { frame }, tankRoot: tank, position: stand, field: { clock: 5, seeded: true, seed: seed ?? Number(url.searchParams.get('seed')), lockDrive: on => app.locks.push(on), ready2: () => true, tiles: new Map([['a', { state }]]) } };
   if (old) stand(battleStart(frame, { region: 'yongsan', city: seoul, center: frame.point(126.990997, 37.566344) }));
-  const key = { disabled: false, closest: () => null, checkVisibility: () => true, click() { app.gestures.push('투입'); app.operation = opens; } };
-  const go = { click() { app.gestures.push('출발'); app.operation = false; app.screen = 'battle'; url = new URL('/game-map/index.html?city=seoul&view=3d&battle=1&debug&seed=' + url.searchParams.get('seed'), url); } };
+  const map = () => new URL('/game-map/' + (split ? 'battle' : 'index') + '.html?city=seoul&view=3d&battle=1&debug&seed=' + url.searchParams.get('seed'), url);
+  const key = { disabled: false, closest: () => null, checkVisibility: () => true, click() {
+    app.gestures.push('투입'); app.operation = opens;
+    if (split) { app.screen = 'setup'; url = map(); }
+  } };
+  const go = { click() { app.gestures.push('출발'); app.operation = false; app.screen = 'battle'; url = map(); } };
   const turn = { dataset: { get city() { return app.city; } }, click() { app.gestures.push('도시'); app.city = 'seoul'; } };
   const dial = { getAttribute: name => ({ 'aria-valuenow': String(app.clock.minute), 'aria-description': `해 뜨는 시각 ${clockText(sunAt(app.clock.day, 720).rise)} · 해 지는 시각 ${clockText(sunAt(app.clock.day, 720).set)}` })[name] };
   const found = {
@@ -29,22 +33,31 @@ function standIn({ address = homeAddress(), old = false, error, loading = false,
     '#boot:not([hidden]):not([data-loading]) [data-entry=battle]': () => app.screen === 'home' && !loading ? key : null,
     '.boot-turn': () => turn, '.argos-operation[open] [data-go]:enabled': () => app.operation ? go : null,
     '.argos-operation[open], [data-entry][aria-busy=true]': () => app.operation ? {} : null,
-    '#boot': () => ({ hidden: app.screen === 'battle' }), '#overlay': () => ({ hidden: true }),
+    '#boot': () => app.screen === 'home' ? { hidden: false } : null, '#overlay': () => ({ hidden: true }),
     '#timeline .time-dial': () => dial, '#timeline': () => ({ dispatchEvent({ deltaY }) { app.gestures.push('시계'); if (!stuckClock) app.clock = clockAfter(app.clock, -deltaY / 10); } }),
   };
-  const document = { body: { hasAttribute: name => name === 'data-battle' && app.screen === 'battle' }, querySelector(selector) { if (!found[selector]) throw new Error('대역이 모르는 선택자: ' + selector); return found[selector](); } };
+  const document = { body: { dataset: { page: split ? 'home' : undefined }, hasAttribute: name => name === 'data-battle' && app.screen === 'battle' }, querySelector(selector) { if (!found[selector]) throw new Error('대역이 모르는 선택자: ' + selector); return found[selector](); } };
   const window = { get __battle() { return app.screen === 'battle' ? battle : undefined; } };
   class WheelEvent { constructor(_, { deltaY }) { this.deltaY = deltaY; } }
   class PerformanceObserver { observe() { app.gestures.push('오프닝 넘기기'); } }
-  runInNewContext(text, { window, document, WheelEvent, PerformanceObserver, URLSearchParams, performance: { now: () => now }, setTimeout(done, ms) { now += ms; setImmediate(done); },
-    location: { get pathname() { return url.pathname; }, get search() { return url.search; } }, history: { state: null, replaceState(_, __, next) { url = new URL(next, url); } } });
-  return { app, run: given => window.lqEntry.run(given), query: () => url.searchParams };
+  const kept = new Map(), sessionStorage = { setItem: (key, value) => kept.set(key, value), getItem: key => kept.get(key), removeItem: key => kept.delete(key) };
+  const context = { window, document, sessionStorage, WheelEvent, PerformanceObserver, URLSearchParams, performance: { now: () => now }, setTimeout(done, ms) { now += ms; setImmediate(done); },
+    location: { get pathname() { return url.pathname; }, get search() { return url.search; } }, history: { state: null, replaceState(_, __, next) { url = new URL(next, url); } } };
+  runInNewContext(text, context);
+  const run = async given => {
+    const entered = await window.lqEntry.run(given);
+    if (entered || app.screen !== 'setup') return entered;
+    assert.equal(url.pathname, '/game-map/battle.html');
+    runInNewContext(text, context);
+    return window.lqEntry.run(given);
+  };
+  return { app, run, query: () => url.searchParams };
 }
 const failsWith = (options, given, why) => assert.rejects(standIn(options).run(given), error => why.test(error.message));
 
 test('첫 화면의 투입과 출발 단추를 눌러 들어가 정한 시각과 출발 자리, 씨앗으로 선다', async () => {
   const { app, run, query } = standIn(), told = await run();
-  assert.deepEqual(app.gestures, ['오프닝 넘기기', '투입', '출발', '시계']);
+  assert.deepEqual(app.gestures, ['투입', '오프닝 넘기기', '출발', '시계']);
   assert.deepEqual([app.clock.day, app.clock.minute], [(clockNow().day - 1) % 365 + 1, 840]);
   const { at } = battleStart(frame, { region: usual.region, city: seoul, center: frame.point(126.990997, 37.566344) });
   assert.deepEqual(app.placed.at(-1), at, '주소로 열던 전투와 같은 자리다');
@@ -60,7 +73,7 @@ test('부르기 전에는 아무것도 누르지 않는다', async () => {
 test('자리를 주지 않으면 구역의 출발 자리에 서고, 다른 도시가 골라져 있으면 서울로 넘긴다', async () => {
   const { app, run, query } = standIn({ city: 'gwangju' });
   await run({ at: null, clock: '13:51' });
-  assert.deepEqual(app.gestures.slice(0, 2), ['도시', '오프닝 넘기기']);
+  assert.deepEqual(app.gestures.slice(0, 3), ['도시', '투입', '오프닝 넘기기']);
   assert.deepEqual(app.placed.at(-1), battleStart(frame, { region: 'yongsan', city: seoul }).at);
   assert.equal(app.clock.minute, 831); assert.equal(query().has('at'), false);
 });

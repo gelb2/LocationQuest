@@ -8,18 +8,16 @@ import { battleTongue, key, tongues } from './tongue.js';
 
 export { browserTongue, tongues } from './tongue.js';
 
-// 전투 문구와 탐색 문구를 따로 두고, 받은 뒤에 하나로 합친다.
-const joined = async (battle, explore) => {
-  const [base, more] = await Promise.all([battle, explore]);
-  return { ...base, ui: { ...more.ui, ...base.ui }, names: { ...more.names, ...base.names } };
-};
 const korean = { ui: {}, names: {} };
 const registered = {}, load = {};
 
 export function registerLanguageLoaders(kind, loaders) {
   registered[kind] = loaders;
   for (const name of Object.keys(loaders)) {
-    load[name] = () => joined(registered.battle?.[name]?.() ?? korean, registered.explore?.[name]?.() ?? korean);
+    load[name] = async () => {
+      const [common, explore, battle] = await Promise.all(['common', 'explore', 'battle'].map(kind => registered[kind]?.[name]?.() ?? korean));
+      return { ...battle, ui: { ...common.ui, ...explore.ui, ...battle.ui }, names: { ...common.names, ...explore.names, ...battle.names } };
+    };
   }
 }
 /** 외국어 문구. 받은 것은 남기고 못 받은 것은 잊어 다음에 다시 받는다. */
