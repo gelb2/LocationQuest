@@ -232,7 +232,8 @@ export async function open(folder, options = {}) {
 if (import.meta.main ?? process.argv[1] === new URL(import.meta.url).pathname) {
   const [name, folder, ...rest] = process.argv.slice(2), after = flag => rest.includes(flag) ? rest[rest.indexOf(flag) + 1] : undefined;
   if (!folder || !['collect', 'publish', 'recover', 'check', 'search', 'backup'].includes(name)) throw new Error('할 일(collect, publish, recover, check, search, backup)과 보관 폴더를 적으세요');
-  const desk = await open(folder, { manual: rest.includes('--manual'), dry: rest.includes('--no-upload'), local: after('--local'), most: after('--most') && Number(after('--most')) });
+  const only = after('--only')?.split(',').map(part => part.trim()).filter(Boolean);
+  const desk = await open(folder, { manual: rest.includes('--manual'), dry: rest.includes('--no-upload'), local: after('--local'), most: after('--most') && Number(after('--most')), only: only?.length ? only : undefined });
   console.log(`${new Date().toISOString()} ${name}`);
   try { if (!await desk.jobs[name]()) process.exitCode = 1; } finally { desk.close(); }
 }
