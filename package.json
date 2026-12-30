@@ -30,6 +30,8 @@
     "workflow:test": "node --test verification/check-native-postgres.test.mjs scripts/clean-builds/*.test.mjs && python3 verification/test-git-workflow.py",
     "check:draw-rules": "node verification/check-draw-rules.mjs",
     "check:draw-scene": "node verification/check-draw-scene.mjs",
+    "check:fast-commit": "node verification/check-fast-commit.mjs",
+    "check:finish": "node verification/check-finish.mjs",
     "check:shadow-patch": "node verification/check-shadow-patch.mjs",
     "check:frustum": "node verification/check-frustum-ban.mjs",
     "check:hotpaths": "node verification/check-battle-hotpaths.mjs && node --test verification/battle-hotpath/*.test.mjs",

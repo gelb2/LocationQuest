@@ -14,6 +14,24 @@
 
 기본 목록에 없는 문서는 경로를 직접 지정한다. 제목을 바꾸면 기존 절 링크와 한·영 문서의 사실·명령·결과를 대조한다. 화면 문구는 검출 줄이 실제로 어느 화면과 상태에 쓰이는지 확인하고 네 언어의 접근성 이름과 오류도 읽는다. [문서와 코드의 연결 검사](../CANONICAL.md#문서와-코드의-연결-검사)
 
+## 커밋·병합 전 수동 검사
+
+커밋 전 빠른 검사는 `npm run check:fast-commit` (`node verification/check-fast-commit.mjs`)으로 직접 실행한다.
+
+병합·출시 전 통합 측정은 `npm run check:finish` (`node verification/check-finish.mjs`)로 직접 실행한다. 차례로 `fast-commit`, `draw-scene`, `leaks`, 선택적 `sim-round`를 돌리고 `항목 | 상태 | 소요 시간 | 핵심 수치` 표와 `PASS` / `FAIL` 줄을 출력한다.
+
+| 플래그 | 동작 |
+| --- | --- |
+| `--skip-fast` | `fast-commit` 단계를 건너뛴다. |
+| `--skip-draw` | `draw-scene` 단계를 건너뛴다. |
+| `--skip-leaks` | `leaks` 단계를 건너뛴다. |
+| `--sim=<대상> --build=<판>` | 두 값을 함께 주면 `node ios/scripts/round.mjs <대상> --build=<판>`을 실행하고 회차 폴더의 `floor-*.json`, `run.json`, `sheet.md`에서 CPU·GPU·FPS·드로우콜·트리스와 물리 메모리 값(`memory`, `footprint`, `webMb`, `gpuMb`, `appMb`)을 읽는다. 미지정이면 `SKIP (시뮬레이터 대상 미지정)`으로 표시한다. |
+| `--fail-fast` | 실패한 단계 뒤의 남은 단계를 건너뛴다. |
+| `--dry-run` | 명령을 실행하지 않고 예정 단계와 건너뜀 사유만 출력한다. |
+| `--json` | 표 대신 JSON 객체(`mode`, `pass`, `exitCode`, `totalMs`, `steps`)를 출력한다. |
+
+실행한 단계가 모두 통과하면 `0`, 하나라도 실패하면 `1`, 인자가 잘못되면 `2`로 종료한다. [성능 예산과 시뮬레이터 회차](../design/RENDERING-STRATEGY-CANON.md#성능-예산과-시뮬레이터-회차)
+
 | 묶음 | 파일 | 근거 문서 |
 | --- | --- | --- |
 | 문서와 Git 후보 | [document-authority.mjs](document-authority.mjs) · [check-doc-links.mjs](check-doc-links.mjs) · [doc-rank.mjs](doc-rank.mjs) · [doc-links.test.mjs](doc-links.test.mjs) · [check-map-doc-values.mjs](check-map-doc-values.mjs) · [check_writing.py](check_writing.py) · [writing-exceptions.tsv](writing-exceptions.tsv) · [verify-tree.mjs](verify-tree.mjs) · [workflow-observations.mjs](workflow-observations.mjs) · [reference-gate.py](reference-gate.py) · [install-git-workflow.py](install-git-workflow.py) · [test-git-workflow.py](test-git-workflow.py) · [native-postgres.mjs](native-postgres.mjs) · [check-native-postgres.test.mjs](check-native-postgres.test.mjs) · [fixtures](fixtures/) | [문서와 코드의 연결 검사](../CANONICAL.md#문서와-코드의-연결-검사) · [글쓰기](../.agents/skills/write-locationquest-text/SKILL.md) · [루비얀카](../LUBYANKA-ORACLE.md) · [브랜치 관리](../BRANCH-MANAGEMENT.md) |

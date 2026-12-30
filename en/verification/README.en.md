@@ -16,6 +16,24 @@ Run `python3 verification/check_writing.py <file> ...` on the files you edited. 
 
 Pass files outside the default list by name. When changing a heading, check links to the old section and match facts, commands, and results in Korean and English. For UI copy, check which screen and state display the wording, including accessible names and errors in all four languages. [Documentation and code links](../CANONICAL.en.md#checking-links-between-documentation-and-code)
 
+## Manual pre-commit and pre-merge checks
+
+Run the fast pre-commit static check manually with `npm run check:fast-commit` (`node verification/check-fast-commit.mjs`).
+
+Run the combined pre-merge / pre-release measurement manually with `npm run check:finish` (`node verification/check-finish.mjs`). It runs `fast-commit`, `draw-scene`, `leaks`, and optional `sim-round`, printing a summary table and a `PASS` / `FAIL` verdict.
+
+| Flag | Behavior |
+| --- | --- |
+| `--skip-fast` | Skips the `fast-commit` step. |
+| `--skip-draw` | Skips the `draw-scene` step. |
+| `--skip-leaks` | Skips the `leaks` step. |
+| `--sim=<target> --build=<name>` | When both are provided, runs `node ios/scripts/round.mjs <target> --build=<name>` and reads CPU, GPU, FPS, draw-call, triangle, and physical memory fields (`memory`, `footprint`, `webMb`, `gpuMb`, `appMb`) from `floor-*.json`, `run.json`, and `sheet.md`. Otherwise marks `SKIP`. |
+| `--fail-fast` | Skips remaining steps after the first failure. |
+| `--dry-run` | Prints planned steps and skip reasons without executing commands. |
+| `--json` | Prints a JSON object (`mode`, `pass`, `exitCode`, `totalMs`, `steps`) instead of a table. |
+
+Exits `0` if all executed steps pass, `1` if any fails, or `2` on invalid arguments. [Performance budgets and simulator rounds](../design/RENDERING-STRATEGY-CANON.en.md#performance-budget-and-simulator-rounds)
+
 | Group | Files | Reference documents |
 | --- | --- | --- |
 | Documentation and Git candidates | [document-authority.mjs](../../verification/document-authority.mjs) · [check-doc-links.mjs](../../verification/check-doc-links.mjs) · [doc-rank.mjs](../../verification/doc-rank.mjs) · [doc-links.test.mjs](../../verification/doc-links.test.mjs) · [check-map-doc-values.mjs](../../verification/check-map-doc-values.mjs) · [check_writing.py](../../verification/check_writing.py) · [writing-exceptions.tsv](../../verification/writing-exceptions.tsv) · [verify-tree.mjs](../../verification/verify-tree.mjs) · [workflow-observations.mjs](../../verification/workflow-observations.mjs) · [reference-gate.py](../../verification/reference-gate.py) · [install-git-workflow.py](../../verification/install-git-workflow.py) · [test-git-workflow.py](../../verification/test-git-workflow.py) · [native-postgres.mjs](../../verification/native-postgres.mjs) · [check-native-postgres.test.mjs](../../verification/check-native-postgres.test.mjs) · [fixtures](../../verification/fixtures/) | [Checks for links between documentation and code](../CANONICAL.en.md#checking-links-between-documentation-and-code) · [Writing](../agents/skills/write-locationquest-text/SKILL.en.md) · [Lubyanka](../LUBYANKA-ORACLE.en.md) · [Branch management](../BRANCH-MANAGEMENT.en.md) |

@@ -8,6 +8,12 @@ import subprocess
 
 
 ROOT = Path(__file__).resolve().parent.parent
+OBSOLETE_MARKERS = ("check-battle-hotpaths.mjs", "verification/frame-parts")
+FAST_GATE_MARKER = "verification/check-fast-commit.mjs"
+FAST_GATE_EVENTS = {
+    "pre-commit": "--staged",
+    "pre-push": "--push",
+}
 
 
 def git(*args, check=True):
@@ -20,6 +26,32 @@ def write_hook(path, script):
     temporary.write_text("#!/bin/sh\n" + script + "\n")
     temporary.chmod(0o755)
     temporary.replace(path)
+
+
+def is_chainable_hook(path):
+    if not path.is_file() or not os.access(path, os.X_OK) or path.name.endswith(".sample"):
+        return False
+    try:
+        content = path.read_text(errors="ignore")
+    except OSError:
+        return True
+    return not any(marker in content for marker in (*OBSOLETE_MARKERS, FAST_GATE_MARKER))
+
+
+def fast_gate_script(flag, chained=None):
+    lines = [
+        "set -e",
+        f"# LocationQuest fast static gate ({FAST_GATE_MARKER})",
+        'if ! command -v node >/dev/null 2>&1; then PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"; fi',
+        'repo_root="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"',
+        f'gate="$repo_root/{FAST_GATE_MARKER}"',
+        'if [ -f "$gate" ]; then',
+        f'  node "$gate" {flag}',
+        "fi",
+    ]
+    if chained is not None:
+        lines.append(f'exec {shlex.quote(str(chained))} "$@"')
+    return "\n".join(lines)
 
 
 def main():
@@ -41,12 +73,17 @@ def main():
     default_hooks = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir")) / "hooks"
     for event in ("pre-commit", "commit-msg", "pre-push"):
         path = hooks / event
-        if path.is_file() and any(marker in path.read_text() for marker in
-                                  ("check-battle-hotpaths.mjs", "verification/frame-parts")):
+        if path.is_file() and any(marker in path.read_text(errors="ignore") for marker in OBSOLETE_MARKERS):
             path.unlink()
     for path in previous.iterdir():
+        if path.name in FAST_GATE_EVENTS or path.name == "reference-transaction":
+            continue
         if path.is_file() and os.access(path, os.X_OK) and not path.name.endswith(".sample"):
             write_hook(hooks / path.name, f'exec {shlex.quote(str(path))} "$@"')
+    for event, flag in FAST_GATE_EVENTS.items():
+        candidate = previous / event
+        chained = candidate if is_chainable_hook(candidate) else None
+        write_hook(hooks / event, fast_gate_script(flag, chained))
     branch_policy = previous / "reference-transaction"
     if previous == default_hooks or not os.access(branch_policy, os.X_OK):
         branch_policy = installed / "branch-policy"
