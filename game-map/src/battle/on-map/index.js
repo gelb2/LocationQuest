@@ -12,6 +12,9 @@ import { battleStage } from './stage.js';
 import { battleStarts } from './starts.js';
 import { battleWarmth } from './warm.js';
 
+const loadBattle = () => import('../index.js');
+const loadOperation = () => import('../operation.js');
+
 /** 화면이 부르는 함수. 전투의 켜고 끄기와 투입·재출격·무장고가 여기에 모인다. */
 function controls({ renderer, world, gate, places, flight, cameras, boards, light, modeChanged }, { session, starts, staging, armory, warmth }) {
   function setBattle(on) {
@@ -76,7 +79,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
   const news = preparationNews(), models = unitModels({ renderer, tiles, lifetime, news });
   if (tiles.battle || tiles.battleReady && (tiles.flyover || tiles.battleSoon)) models()?.catch(() => {});
   // 지도를 짓는 동안 전투 코드와 효과음을 받아 푼다.
-  if (tiles.battleSoon) for (const early of [import('../index.js'), import('../../../../game-mode/src/audio/index.js')]) early.catch(() => {});
+  if (tiles.battleSoon) for (const early of [loadBattle(), import('../../../../game-mode/src/audio/index.js')]) early.catch(() => {});
   return {
     /** 조각을 짓는 쪽이 전투에 알리는 자리(battle/hooks.js). 전투를 켤 지도만 받는다. 남긴 잔해는 전투로 바로 여는 지도에만 넣는다. */
     hooks: tiles.battle || tiles.battleReady ? import('../hooks.js').then(({ hooks }) => tiles.battle ? hooks.recall(tiles.recovery?.start?.ruins) : hooks) : undefined,
@@ -84,7 +87,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
     first: frame => battleSpots(tiles, frame).first(),
     join(map) {
       const { world, prepare, light, flight, veil, gate } = map, own = { renderer, tiles, lifetime, signal, stage, reduced };
-      const spots = battleSpots(tiles, world.frame), step = news.telling(prepare), session = battleSession({ ...own, world, models, prepare: step, light, flight });
+      const spots = battleSpots(tiles, world.frame), step = news.telling(prepare), session = battleSession({ ...own, world, models, prepare: step, light, flight, loadBattle });
       const warmth = battleWarmth({ ...own, world, prepare, step, news, session, flight, warm: map.warm, veil });
       const shared = { ...map, tiles, lifetime, signal, reduced, models, session, spots, warmth, rebuilt: () => gate.mark() };
       const starts = battleStarts(shared), staging = battleStage({ ...shared, starts }), armory = armoryOnMap(shared);
@@ -97,7 +100,7 @@ export function battleOnMap({ renderer, tiles, lifetime, signal, stage, reduced 
         get priming() { return warmth.priming; },
         get loading() { return warmth.loading; },
         settled: warmth.settled,
-        entry: battleRider(shared),
+        entry: battleRider({ ...shared, loadOperation }),
         resize(width, height) { (session.now ?? session.prepared)?.resize(width, height); },
         tileReady: tile => session.prepared?.prepareMiniMap(tile),
         advertise(field) { session.prepared?.advertise(field); },

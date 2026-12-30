@@ -3,7 +3,7 @@ import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { argosCopy, argosLine } from './battle/copy/argos.js';
 import { fill, language, speak } from './shared/copy/index.js';
 import { talkTrack } from './battle/argos/talk.js';

@@ -5,7 +5,7 @@ import test from 'node:test';
 import { breachTally, charge, openBreach, strikes } from './battle/breach.js';
 import { wireEnemyTargets } from './battle/enemy-target.js';
 import { densest, iffSpoof, spoof } from './battle/iff-spoof.js';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { battleStorage } from './shared/storage.js';
 import { lands } from './battle/copy/ticker.js';
 import { fill } from './shared/copy/index.js';

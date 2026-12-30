@@ -16,7 +16,7 @@ import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' 
 import { argosPlans, autoPlan } from './battle/argos-plans.js';
 import { course, courseReady } from './battle/argos-course.js';
 import { readNavigationProgress } from './battle/argos-run.js';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { addChoices } from './battle/command/choices.js';
 import { argosCopy } from './battle/copy/argos.js';
 import { loadTickerCopy, tickerPlan } from './battle/copy/ticker.js';

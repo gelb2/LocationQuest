@@ -5,11 +5,10 @@ import { field } from './field/hook.js';
 import { late } from './late.js';
 import { camera, sun } from './scene.js';
 import { tankRoot } from './tank/hull.js';
-import { sunOffset } from './ui/panel.js';
 
 const lookAt = new THREE.Vector3();
 
-export function followTank(dt) {
+export function followTank(dt, sunOffset) {
   sun.position.copy(tankRoot.position).add(sunOffset);
   sun.target.position.copy(tankRoot.position);
   sun.target.updateMatrixWorld();

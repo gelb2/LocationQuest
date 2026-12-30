@@ -5,7 +5,7 @@ import { previewStages } from '../../world-real/stage-pick.js';
 
 /** 서울 비행으로 여는 첫 화면이 준비할 때 함께 싣는 전투. 작전 화면을 열면 볼 출발지도 미리 만든다.
  * 돌려주는 것은 비행 준비(world-real/map/flight-entry.js)가 정한 차례대로 부르는 함수다. */
-export function battleRider({ world, tiles, prepare, session, spots, warmth, warm }) {
+export function battleRider({ world, tiles, prepare, session, spots, warmth, warm, loadOperation }) {
   const origin = new Vector3();
   let assets;
   return operationPromise => {
@@ -15,7 +15,7 @@ export function battleRider({ world, tiles, prepare, session, spots, warmth, war
     return {
       phase: together ? 'battle' : 'map',
       spot: () => start && { x: start.at[0], z: start.at[1] },
-      async load(progress) { [operation] = await Promise.all([operationPromise ?? import('../operation.js'), session.prepared || together && warmth.load(start, undefined, progress)]); },
+      async load(progress) { [operation] = await Promise.all([operationPromise ?? loadOperation(), session.prepared || together && warmth.load(start, undefined, progress)]); },
       assets: phase => assets ??= session.prepared?.prepareEntry(phase),
       wish: () => [wished(), operation?.defaults],
       async draw(progress) {

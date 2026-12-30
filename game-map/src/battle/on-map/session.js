@@ -1,6 +1,6 @@
 // 정본: [지도 전투](../../../../design/BATTLE-CANON.md)
 /** 만든 전투와 지금 켠 전투를 혼자 들고 있는다. 만든 전투는 하나이고, 탐색으로 돌아가도 놓지 않는다. */
-export function battleSession({ renderer, world, tiles, models, prepare, signal, lifetime, light, flight }) {
+export function battleSession({ renderer, world, tiles, models, prepare, signal, lifetime, light, flight, loadBattle }) {
   // `left` 는 첫 화면으로 나가며 거둔 무너진 건물의 목록이다.
   // `lent` 는 지도에 그 목록을 적용했거나 복구를 끝내지 못했을 때만 값이 있다.
   let now, prepared, left, lent;
@@ -18,7 +18,7 @@ export function battleSession({ renderer, world, tiles, models, prepare, signal,
     /** 로딩에서 만들어 둔 전투. */
     get prepared() { return prepared; },
     async make(start) {
-      const { openBattle } = await import('../index.js');
+      const { openBattle } = await loadBattle();
       const units = await models();
       return openBattle({ renderer, world, sun: world.sun, tiles, start, models: units, prepare, signal, initialLight: light.above(), flight: Boolean(flight.now) });
     },

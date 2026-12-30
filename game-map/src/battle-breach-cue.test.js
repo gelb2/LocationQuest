@@ -4,7 +4,7 @@ import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { beat } from './battle/breach.js';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { argosCopy } from './battle/copy/argos.js';
 import { strikeCopy } from './battle/copy/strike.js';
 import { loadTickerCopy } from './battle/copy/ticker.js';

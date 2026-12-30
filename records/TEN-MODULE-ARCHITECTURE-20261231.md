@@ -44,8 +44,8 @@ Step 1은 기존 금지 의존성 389개를 파일 경로, 연결 종류, 등장
 | --- | --- |
 | `game-map/src/` | `cards/`, `pictures/`, `mapped/`, `world-real/`과 나머지 최상위 파일은 공용 지도다. `shared/`는 플랫폼, `ads/`는 광고다. `explore/`, `illustration/`, `sound/`, `pixel-real/`은 탐색 코어다. `cheat/`는 전투 UI다. |
 | 지도·공용·탐색 예외 | `main.js`, `boot.js`, `boot-city.js`, `boot.css`, `boot.inc`와 `mapped/`의 통합 화면·모드 전환 파일은 임시 시작 모듈에 둔다. `file-fetch`, `pick-list`, `landscape.css`는 플랫폼이다. `shared/`의 그리기·가림 계산은 지도에 두고 모드별 그리기와 번역은 각 모드에 둔다. `pixel-real/`의 광고 코드와 `world-real/map/billboards.js`는 광고다. 위치·코스·명소 및 탐색 카메라는 탐색 코어에, 관련 화면과 CSS는 탐색 UI에 둔다. `world-real/gate-ruin.js`와 `world-real/launch-files.js`는 전투 코어다. |
-| `game-map/src/battle/` | 기본값은 전투 코어다. 웨이브와 적 이동·도로 전투 규칙은 적 규칙이다. `unit-*.js`와 `wreck-track-view.js`는 적 자산이다. `as03-*`, `player-*`, `precision-*`, `salvo*`, `rod-*`, `escort*`와 플레이어 기술 파일은 플레이어 모듈이다. 모델 자료인 `escort-slim.json`과 `player-shape.json`도 플레이어 모듈에 둔다. 작전·입력·무장고 및 `argos/` 화면은 전투 UI다. `argos/`의 상태·저장·표·일지·구역 JS와 `districts.json`, `rules.json`은 전투 코어다. |
-| `game-mode/src/` | `arrivals.js`, `fetch-again.js`, `landscape.js`, `audio/context.js`, `audio/mix.js`는 플랫폼이다. `reuse-pool.js`는 공용 지도, `main.js`, `input/`, `ui/`는 전투 UI다. `enemies/`의 `combat`, `crush`, `gunfire`, `jet-path`, `jets`, `step`은 적 규칙이다. 나머지 `enemies/`와 `effects/falling-wrecks.js`는 적 자산이다. `tank/`, `weapons/`, `textures/`, `escort/`는 플레이어 모듈이다. 프레임·장면·호환·필드·월드와 나머지 오디오·효과 파일은 명시한 경로에 따라 전투 코어에 둔다. |
+| `game-map/src/battle/` | 기본값은 전투 코어다. 웨이브와 적 이동·도로 전투 규칙은 적 규칙이다. `unit-*.js`와 `wreck-track-view.js`는 적 자산이다. `as03-*`, `player-*`, `precision-*`, `salvo*`, `rod-*`, `escort*`와 플레이어 기술 파일은 플레이어 모듈이다. 모델 자료인 `escort-slim.json`과 `player-shape.json`도 플레이어 모듈에 둔다. `index.js`와 `on-map/index.js`는 전투 UI에서 조립한다. 작전·입력·무장고 및 `argos/` 화면도 전투 UI다. `argos/`의 상태·저장·표·일지·구역 JS와 `districts.json`, `rules.json`은 전투 코어다. |
+| `game-mode/src/` | `arrivals.js`, `fetch-again.js`, `landscape.js`, `audio/context.js`, `audio/mix.js`는 플랫폼이다. `reuse-pool.js`는 공용 지도, `main.js`, `frame.js`, `input/`, `ui/`는 전투 UI다. `enemies/`의 `combat`, `crush`, `gunfire`, `jet-path`, `jets`, `step`은 적 규칙이다. 나머지 `enemies/`와 `effects/falling-wrecks.js`는 적 자산이다. `tank/`, `weapons/`, `textures/`, `escort/`는 플레이어 모듈이다. `field/frame-step.js`와 `view-step.js`의 계산, 장면·호환·필드·월드와 나머지 오디오·효과 파일은 명시한 경로에 따라 전투 코어에 둔다. |
 | `public/source-reader/` | `history.mjs`와 `reader.mjs`는 탐색 코어에 포함한다. |
 
 ## 기준 수치와 실패 조건
@@ -61,7 +61,7 @@ Step 1은 기존 금지 의존성 389개를 파일 경로, 연결 종류, 등장
 
 #1115~#1117에서 바뀐 제품 소스 중 새로 금지 경계를 넘은 연결은 한 건이다. #1117의 `precision-pass.js` 3행에서 `jet-path.js`를 가져오는 정적 import(`player-kit` → `enemy-rules`)를 Step 3에 1곳 추가했다. #1115의 행사 화면 수정과 #1116의 광고 변경에서는 새 금지 연결이 없었다. [정밀공습 통과 코드](../game-map/src/battle/precision-pass.js) · [유예 목록](../verification/check-app-isolation.mjs)
 
-`game-mode/src/frame.js`는 `game-mode/src/ui/panel.js`를 두 번 가져온다. 이 연결은 목록에서 1건이고 허용 구문 수는 2곳이다. `battleModules()`로 해석되는 Three.js 호환 파일과 장면 파일은 지도 빌드의 도착 경로로 기록했다. `cheat/gate/acts.js`의 `far-light.js` 선택 glob은 현재 일치하는 파일이 없으므로 그 호출의 빈 결과를 허용한다. `roads/spawns.js`의 기존 DOM 호출 한 곳도 별도로 고정했다. 이 호출은 import 집계에 포함하지 않는다. [Vite 경로 연결](../game-map/vite.config.js) · [유예 목록과 예외](../verification/check-app-isolation.mjs)
+Step 1에서는 `game-mode/src/frame.js`가 `game-mode/src/ui/panel.js`를 두 번 가져오는 연결을 목록 1건, 허용 구문 2곳으로 셌다. `battleModules()`로 해석되는 Three.js 호환 파일과 장면 파일은 지도 빌드의 도착 경로로 기록했다. `cheat/gate/acts.js`의 `far-light.js` 선택 glob은 현재 일치하는 파일이 없으므로 그 호출의 빈 결과를 허용한다. `roads/spawns.js`의 기존 DOM 호출 한 곳도 별도로 고정했다. 이 호출은 import 집계에 포함하지 않는다. [Vite 경로 연결](../game-map/vite.config.js) · [유예 목록과 예외](../verification/check-app-isolation.mjs)
 
 `node verification/check-app-isolation.mjs --modules`는 새로운 금지 연결, 유예 횟수 초과, 사라진 유예 항목, 소유권 누락, 제품의 시험 파일 참조, 해석 실패, 순환 의존 중 하나라도 찾으면 실패한다. 워크스페이스 패키지 이름과 CSS `@import`가 가리키는 저장소 파일도 같은 경계 검사에 넣는다. 유예 횟수는 양의 정수다. 파일 순환은 유예 의존성을 포함해 검사한다. 모듈 순환 검사에서는 목록에 명시한 기존 연결만 뺀다. 위반을 제거한 변경에서 해당 목록 항목이나 횟수도 함께 줄인다. [경계 검사 시험](../verification/app-isolation.test.mjs)
 
@@ -102,6 +102,25 @@ Step 2A 커밋 `40cd8990d`의 유예 24건을 홈·둘러보기·전투의 진�
 | postprocessing | 문서마다 전용 렌더러와 합성 대상을 만든다. |
 | animation | 문서를 닫을 때 렌더 루프와 입력 등록을 함께 닫는다. |
 | performance | 화면 밖 컬링과 휴대폰·데스크톱의 그리기 예산을 기존 조건표로 검사한다. |
+
+## Step 3A 전투 계산과 화면 조립 분리
+
+기준 커밋은 `a0e5ced42`다. 프레임과 세션에서 화면을 부르는 함수만 조립부가 건넨다. 작전 좌표 변환과 아르고스 진행 저장은 전투 코어에 둔다. 작전 안내와 아르고스 문구는 전투 UI가 고른다. 호출 순서와 제품에서 쓰는 저장 형식, 치트 진입 조건이 같으므로 PRD의 요구와 웹 구조 정본의 경계를 유지한다. [PRD의 문서 권한과 변경 순서](../PRD.md#문서-권한과-변경-순서) · [웹 구조](../WEB-ARCHITECTURE-CANON.md#지도게임-코드의-층)
+
+Node.js v22.19.0의 작업 트리 검사에서 전투 코어가 전투 UI를 가져오는 연결은 45건에서 0건, Step 3 유예는 333건에서 288건으로 줄었다. Step 2 유예, 신규 위반, 미정리 유예와 순환 의존은 각각 0건이다. 적 규칙의 직접 브라우저 API 유예는 1곳이다. [모듈 검사](../verification/check-app-isolation.mjs) · [경계 회귀 시험](../verification/app-isolation.test.mjs)
+
+휴대폰과 데스크톱의 전투·일반모드 장면 네 가지가 그리기 조건을 통과했다. 핫패스 정적 검사는 작업 전 인덱스와 작업 트리에서 각각 `pageLifetime()`의 `cleanups.add(close)` 1곳을 위반으로 집계했다. 페이지 종료 콜백을 등록하는 `Set.add()` 호출이다. [장면 검사](../verification/check-draw-scene.mjs) · [페이지 종료 처리](../game-map/src/shared/page-entry.js#L85)
+
+| Three.js 스킬 | 적용한 기준 |
+| --- | --- |
+| animation | 전차를 옮긴 뒤 카메라와 월드 행렬을 갱신하고 조준한다. |
+| geometry | 기존 유닛 묶음의 갱신 순서와 거리별 모델 선택을 유지한다. |
+| lighting | 조종판에서 바꾼 태양 오프셋 벡터를 카메라 계산에 그대로 쓴다. |
+| materials | 기존 재질과 환경 맵 연결을 그대로 쓴다. |
+| performance | 표적 수 버퍼를 조립할 때 한 번 만들고 프레임마다 비워 쓴다. |
+| postprocessing | 건카메라 준비와 그리기 순서를 유지한다. |
+| shaders | 기존 셰이더 초기화 순서를 유지한다. |
+| textures | 기존 텍스처 준비와 재사용 경로를 유지한다. |
 
 ## Step 2와 Step 3 종료 기준
 

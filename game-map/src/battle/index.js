@@ -20,6 +20,7 @@ import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';
 import { mountIdle } from './idle.js';
 import { frameClock } from './frame-clock.js';
+import { createSessionStep } from './session-step.js';
 import { behind, shortestTurn } from './camera-motion.js';
 import { wireTargetLock } from './target-lock.js';
 import { openLockOverlay } from './lock-overlay.js';
@@ -352,39 +353,16 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   const showAmmo = ammoDisplay(barrels, late);
   const meter = openFrameMeter({ renderer, element: document.getElementById('battle-meter') });
   lifetime.defer(() => meter.dispose());
+  const advance = createSessionStep({
+    field, update, escort, squad, stepScenery: dt => field.boards.step(dt, camera), smoke, units, breach, trace, native, seeded,
+    rate: () => debug && inspector?.rate || 1,
+  });
   function step(now) {
     const dt = clock.step(now, held || paused || debriefHeld);
     if (dt === undefined) { meter.pause(); rods.pause(); argos.pause(); if (bay.showing) bay.frame(now); return; }
     meter.begin(now);
     const began = performance.now();
-    field.finishRuins();
-    field.ruinView(field.steadyCamera);
-    const preparing = trace && performance.now();
-    field.prepareSpawns();
-    trace?.cost('planPositions', preparing);
-    if (field.seeded) Math.random = seeded;
-    // 검수용: 한 프레임에 여러 걸음을 돌려 긴 주행을 줄인다.
-    for (let more = debug && inspector?.rate || 1; more > 0; more--) try {
-      field.tick++; field.clock += dt;
-      field.queue.drain(field.clock);
-      if (field.tick % 30 === 1 || field.gatheringRoads()) field.refreshRoads(1);
-      update(now, dt);
-      escort?.step(dt);
-      squad?.step(dt);
-      field.updateDecks(dt);
-      field.updateStreets(dt);
-      field.updateDrivers(dt);
-      field.updateRuins(dt);
-      field.boards.step(dt, camera);
-      smoke.step(dt);
-      if (field.tick % 30 === 0) { field.trim(); const at = trace && performance.now(); units.collect(); trace?.cost('collect', at); }
-      field.watch();
-      breach.step();
-    } catch (error) {
-      field.stats.errors.push(String(error?.stack ?? error).slice(0, 400));
-      throw error;
-    }
-    finally { Math.random = native; }
+    advance(now, dt);
     rods.aim(camera, dt);
     if (debug && inspector?.eye) { camera.position.set(...inspector.eye[0]); camera.lookAt(...inspector.eye[1]); camera.updateMatrixWorld(); }
     field.status();

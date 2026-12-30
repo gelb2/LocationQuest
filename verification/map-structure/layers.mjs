@@ -123,6 +123,7 @@ const battleModuleExceptions = [
   ['player-kit', /^(?:(?:as03-|player-|precision-|salvo|rod-|escort)[^/]*|rods|pod-burst|flak|iff-spoof|target-lock|recoil|breach)\.js$/u],
   ['player-kit', /^(?:escort-slim|player-shape)\.json$/u],
   ['battle-core', /^argos\/(?:(?:state|saved|tables|journal|districts)\.js|(?:districts|rules)\.json)$/u],
+  ['battle-ui', /^(?:index|on-map\/index)\.js$/u],
   ['battle-ui', /^(?:command|copy|gun-camera|navigation-maps|opening|operation|argos)\//u],
   ['battle-ui', /^(?:[^/]+|on-page\/mode-fade)\.css$/u],
   ['battle-ui', /^(?:armory|armory-panel|armory-tank|armory-view|breach-hud|breach-label|command|command-input|contacts|course-editor|course-title|debrief|debrief-panel|exits|hints|hud|idle|ink|panels|tank-mark|touch-pad|navigation-hud|navigation-label|operation|operation-ready)\.js$/u],
@@ -139,11 +140,11 @@ const mapModuleFolders = new Map([
 const gameModuleOwners = [
   ['platform-ports', /^(?:arrivals|fetch-again|landscape|audio\/(?:context|mix))\.js$/u],
   ['map-core', /^reuse-pool\.js$/u],
-  ['battle-ui', /^(?:main\.js$|input\/|ui\/)/u],
+  ['battle-ui', /^(?:(?:main|frame)\.js$|input\/|ui\/)/u],
   ['enemy-rules', /^enemies\/(?:combat|crush|gunfire|jet-path|jets|step)\.js$/u],
   ['enemy-assets', /^(?:enemies\/|effects\/falling-wrecks\.js$)/u],
   ['player-kit', /^(?:tank|weapons|textures|escort)\//u],
-  ['battle-core', /^(?:(?:frame|late|scene|studio-sky|view-step|audio\/(?:index|library|polyphony|synth))\.js$|(?:compat|field|world|effects)\/)/u],
+  ['battle-core', /^(?:(?:late|scene|studio-sky|view-step|audio\/(?:index|library|polyphony|synth))\.js$|(?:compat|field|world|effects)\/)/u],
 ];
 
 const matchingModule = (file, rules) => rules.find(([, pattern]) => pattern.test(file))?.[0];

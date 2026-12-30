@@ -4,8 +4,16 @@ import { sillim } from './argos-order.js';
 import { withFinal } from './argos-plans.js';
 import { bound, hongdae } from '../../../src/shared/argos-course/order.mjs';
 import { openCourses } from '../../../src/shared/argos-course/own.mjs';
-import { argosLine } from './copy/argos.js';
-import { placeName } from '../shared/copy/index.js';
+import { epsg5186 } from '../mapped/tile-index.js';
+
+/** 도로망의 좌표로 옮기는 틀. 원점은 조각 격자의 북서쪽 모서리다. */
+export function operationFrame(index) {
+  const { west, north } = index.grid;
+  return { point(lon, lat) {
+    const [east, y] = epsg5186(lon, lat);
+    return [east - west, north - y];
+  } };
+}
 
 const key = 'lq:argos-operation';
 const point = value => Array.isArray(value) && value.length === 2 && value.every(n => Number.isFinite(n) && Math.abs(n) < 100000);
@@ -93,13 +101,4 @@ export function holdWhileHidden(clock, page, signal, now = () => performance.now
   const follow = () => { if (page.hidden) clock.hold(); else clock.restart(now()); };
   page.addEventListener('visibilitychange', follow, { signal });
   if (page.hidden) clock.hold();
-}
-
-export function operationLog({ automatic, origin, names, metres }) {
-  if (automatic) return [argosLine('automatic')];
-  const STOPS = [origin.name, ...names].map(placeName).join(' → ');
-  return [
-    argosLine('origin', { NAME: placeName(origin.name) }),
-    Number.isFinite(metres) ? argosLine('route', { STOPS, KM: (metres / 1000).toFixed(1) }) : argosLine('routeOnly', { STOPS }),
-  ];
 }

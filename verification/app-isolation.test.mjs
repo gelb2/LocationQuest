@@ -197,8 +197,14 @@ test('owns source files and sidecars by exception before applying folder default
     'battle-core': [
       map + 'shared/draw-battle.js', map + 'battle/argos/rules.json', map + 'battle/argos/state.js',
       map + 'battle/roads/seat.js', map + 'battle/player-loadout.json', game + 'effects/flash.js',
+      map + 'battle/session-step.js', game + 'field/frame-step.js',
     ],
-    'battle-ui': [map + 'shared/copy/more/ja.js', map + 'shared/copy/more/register.js', map + 'battle/argos/original/page.txt', map + 'battle/on-page/plan.js', map + 'cheat/index.js', game + 'main.js'],
+    'battle-ui': [
+      map + 'shared/copy/more/ja.js', map + 'shared/copy/more/register.js', map + 'battle/argos/original/page.txt',
+      map + 'battle/on-page/plan.js', map + 'cheat/index.js', game + 'main.js',
+      map + 'battle/index.js', map + 'battle/on-map/index.js', game + 'frame.js',
+      map + 'battle/argos/story.js', map + 'battle/operation/log.js',
+    ],
     'enemy-rules': [map + 'battle/roads/spawns.js', map + 'battle/approach.js', game + 'enemies/jet-path.js'],
     'enemy-assets': [map + 'battle/unit-preparation.js', map + 'battle/wreck-track-view.js', game + 'effects/falling-wrecks.js', game + 'enemies/units/one.json'],
     'player-kit': [
@@ -539,6 +545,32 @@ test('reports unowned files, test imports and unknown paths while preserving the
   assert.equal(duplicate.filter(({ specifier }) => specifier === '../../world-real/far-light.js').length, 1);
 });
 
+test('blocks battle core from importing frame, session and Argos UI while allowing UI composition', t => {
+  const battle = map + 'battle/';
+  const frame = game + 'field/frame-step.js', panel = game + 'ui/panel.js';
+  const step = battle + 'session-step.js', hud = battle + 'hud.js';
+  const session = battle + 'on-map/session.js', index = battle + 'index.js';
+  const state = battle + 'argos/state.js', ticker = battle + 'copy/ticker.js', story = battle + 'argos/story.js';
+  const root = fixture(t, {
+    [frame]: 'import "../ui/panel.js";',
+    [step]: 'const loadHud = () => import("./hud.js");',
+    [session]: 'import "../index.js";',
+    [state]: 'import "../copy/ticker.js";',
+    [story]: 'import "./state.js";',
+    [panel]: '', [hud]: '', [index]: '', [ticker]: '',
+  });
+  const { newViolations, dependencies, unowned, unresolvable } = analyzeModuleBoundaries(root, withoutLegacy);
+  assert.deepEqual(newViolations.map(({ from, to, kind }) => `${kind} ${from} → ${to}`).sort(), [
+    `static ${frame} → ${panel}`,
+    `dynamic ${step} → ${hud}`,
+    `static ${session} → ${index}`,
+    `static ${state} → ${ticker}`,
+  ].sort());
+  assert.ok(dependencies.some(({ from, to, kind }) => from === story && to === state && kind === 'static'));
+  assert.deepEqual(unowned, []);
+  assert.deepEqual(unresolvable, []);
+});
+
 test('the live repository matches both legacy lists and has no unresolved or cyclic dependencies', () => {
   const result = analyzeModuleBoundaries(repo);
   assert.deepEqual(result.newViolations, []);
@@ -549,15 +581,18 @@ test('the live repository matches both legacy lists and has no unresolved or cyc
   assert.deepEqual(result.testImports, []);
   assert.deepEqual(result.legacyViolations[2], []);
   assert.deepEqual(result.entryViolations, []);
-  assert.equal(result.legacyViolations[3].length, 333);
-  assert.deepEqual(result.legacyViolations[3].find(({ from }) => from === map + 'battle/precision-pass.js'), {
+  const legacy = result.legacyViolations[3];
+  assert.equal(legacy.length, 288);
+  assert.ok(legacy.every(edge => edge.count === 1));
+  assert.ok(legacy.every(edge => edge.kind === 'static'));
+  assert.deepEqual(legacy.filter(edge => edge.fromModule === 'battle-core'), []);
+  for (const [owner, count] of Object.entries({ 'enemy-assets': 38, 'enemy-rules': 88, 'player-kit': 162 })) {
+    assert.equal(legacy.filter(edge => edge.fromModule === owner).length, count);
+  }
+  assert.deepEqual(legacy.find(({ from }) => from === map + 'battle/precision-pass.js'), {
     from: map + 'battle/precision-pass.js', fromModule: 'player-kit', kind: 'static', line: 3,
     to: game + 'enemies/jet-path.js', toModule: 'enemy-rules', count: 1,
   });
-  const repeated = result.legacyViolations[3].filter(({ count }) => count > 1);
-  assert.deepEqual(repeated.map(({ from, to, kind, count }) => [from, to, kind, count]), [
-    [game + 'frame.js', game + 'ui/panel.js', 'static', 2],
-  ]);
   assert.equal(result.legacyHostAccess.length, 1);
 });
 

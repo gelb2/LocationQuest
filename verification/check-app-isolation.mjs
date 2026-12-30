@@ -88,19 +88,6 @@ export function analyzeAppIsolation(root) {
 const step2Baseline = '';
 
 const step3Baseline = `
-static game-map/src/battle/argos/saved.js game-map/src/battle/copy/talks.js
-static game-map/src/battle/argos/saved.js game-map/src/battle/copy/ticker.js
-static game-map/src/battle/argos/state.js game-map/src/battle/argos/chapters.js
-static game-map/src/battle/argos/state.js game-map/src/battle/argos/combat-radio.js
-static game-map/src/battle/argos/state.js game-map/src/battle/argos/journey.js
-static game-map/src/battle/argos/state.js game-map/src/battle/argos/log.js
-static game-map/src/battle/argos/state.js game-map/src/battle/argos/memories.js
-static game-map/src/battle/argos/state.js game-map/src/battle/argos/phrases.js
-static game-map/src/battle/argos/state.js game-map/src/battle/argos/radio.js
-static game-map/src/battle/argos/state.js game-map/src/battle/argos/replies.js
-static game-map/src/battle/argos/state.js game-map/src/battle/argos/unread.js
-static game-map/src/battle/argos/state.js game-map/src/battle/copy/argos.js
-static game-map/src/battle/argos/state.js game-map/src/battle/copy/ticker.js
 static game-map/src/battle/as03-appearance.js game-map/src/battle/merge.js
 static game-map/src/battle/as03-appearance.js game-map/src/battle/three.js
 static game-map/src/battle/as03-model.js game-map/src/battle/coarse.js
@@ -124,29 +111,6 @@ static game-map/src/battle/flak.js game-map/src/battle/puff-rim.js
 static game-map/src/battle/flak.js game-mode/src/field/hook.js
 static game-map/src/battle/iff-spoof.js game-map/src/battle/copy/argos.js
 static game-map/src/battle/iff-spoof.js game-map/src/battle/copy/ticker.js
-static game-map/src/battle/index.js game-map/src/battle/argos/index.js
-static game-map/src/battle/index.js game-map/src/battle/armory.js
-static game-map/src/battle/index.js game-map/src/battle/breach-hud.js
-static game-map/src/battle/index.js game-map/src/battle/command.js
-static game-map/src/battle/index.js game-map/src/battle/contacts.js
-static game-map/src/battle/index.js game-map/src/battle/copy/ticker.js
-static game-map/src/battle/index.js game-map/src/battle/debrief-panel.js
-dynamic game-map/src/battle/index.js game-map/src/battle/gun-camera.js
-static game-map/src/battle/index.js game-map/src/battle/hud.js
-static game-map/src/battle/index.js game-map/src/battle/idle.js
-static game-map/src/battle/index.js game-map/src/battle/ink.js
-static game-map/src/battle/index.js game-map/src/battle/lock-overlay.js
-dynamic game-map/src/battle/index.js game-map/src/battle/navigation-hud.js
-dynamic game-map/src/battle/index.js game-map/src/cheat/index.js
-dynamic game-map/src/battle/index.js game-mode/src/input/pointer.js
-static game-map/src/battle/index.js game-mode/src/ui/frame-meter.js
-dynamic game-map/src/battle/index.js game-mode/src/ui/lab.js
-dynamic game-map/src/battle/index.js game-mode/src/ui/panel.js
-dynamic game-map/src/battle/on-map/entry.js game-map/src/battle/operation.js
-static game-map/src/battle/on-map/index.js game-map/src/battle/on-map/armory.js
-static game-map/src/battle/on-page/course-tiles.js game-map/src/battle/operation.js
-static game-map/src/battle/operation-plan.js game-map/src/battle/copy/argos.js
-static game-map/src/battle/own-places.js game-map/src/battle/copy/slots.js
 static game-map/src/battle/player-draw.js game-map/src/battle/coarse.js
 static game-map/src/battle/player-draw.js game-map/src/battle/fade-paint.js
 static game-map/src/battle/player-draw.js game-map/src/battle/lens-sight.js
@@ -347,14 +311,6 @@ static game-mode/src/escort/squad.js game-mode/src/enemies/assets.js
 static game-mode/src/escort/squad.js game-mode/src/enemies/combat.js
 static game-mode/src/escort/squad.js game-mode/src/enemies/wrecks.js
 static game-mode/src/escort/squad.js game-mode/src/field/hook.js
-static game-mode/src/frame.js game-mode/src/input/keyboard.js
-static game-mode/src/frame.js game-mode/src/input/mode.js
-static game-mode/src/frame.js game-mode/src/input/pointer.js
-static game-mode/src/frame.js game-mode/src/input/touch.js
-static game-mode/src/frame.js game-mode/src/ui/aim-rings.js
-static game-mode/src/frame.js game-mode/src/ui/dials.js
-static game-mode/src/frame.js game-mode/src/ui/lab.js
-static game-mode/src/frame.js game-mode/src/ui/panel.js 2
 static game-mode/src/tank/drive.js game-map/src/battle/three.js
 static game-mode/src/tank/drive.js game-mode/src/audio/index.js
 static game-mode/src/tank/drive.js game-mode/src/effects/spawn.js
@@ -389,7 +345,6 @@ static game-mode/src/tank/steering.js game-mode/src/late.js
 static game-mode/src/tank/track-bound.js game-map/src/battle/three.js
 static game-mode/src/textures/armor-pbr.js game-map/src/battle/three.js
 static game-mode/src/textures/armor-pbr.js game-mode/src/late.js
-static game-mode/src/view-step.js game-mode/src/ui/panel.js
 static game-mode/src/weapons/added-shots.js game-mode/src/late.js
 static game-mode/src/weapons/added.js game-map/src/battle/three.js
 static game-mode/src/weapons/added.js game-mode/src/audio/index.js
