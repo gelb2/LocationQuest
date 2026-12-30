@@ -193,8 +193,12 @@ export async function pullState(
     throw new Error(`원격 상태 매니페스트(${MANIFEST_KEY})가 없습니다`);
   }
   const manifest = JSON.parse(manifestRes.body.toString('utf8'));
-  const gzRes = await client.getObject(bucket, DB_GZ_KEY);
-  if (gzRes.notFound) throw new Error(`원격 상태 DB(${DB_GZ_KEY})가 없습니다`);
+  const dbKey = manifest.snapshotKey || DB_GZ_KEY;
+  let gzRes = await client.getObject(bucket, dbKey);
+  if (gzRes.notFound && dbKey !== DB_GZ_KEY) {
+    gzRes = await client.getObject(bucket, DB_GZ_KEY);
+  }
+  if (gzRes.notFound) throw new Error(`원격 상태 DB(${dbKey})가 없습니다`);
 
   const gzHash = sha256Hex(gzRes.body);
   if (gzHash !== manifest.gzipSha256) {
@@ -281,7 +285,6 @@ export async function commitState(
   const snapshotKey = `${SNAPSHOT_PREFIX}${compactTimestamp(at)}-${rawSha256.slice(0, 8)}.sqlite.gz`;
 
   await client.putObject(bucket, snapshotKey, gzBuf, { contentType: 'application/gzip' });
-  await client.putObject(bucket, DB_GZ_KEY, gzBuf, { contentType: 'application/gzip' });
 
   const manifest = {
     version: 1,
@@ -306,6 +309,7 @@ export async function commitState(
     throw err;
   }
 
+  await client.putObject(bucket, DB_GZ_KEY, gzBuf, { contentType: 'application/gzip' });
   await writeFile(localMetaPath, JSON.stringify({ etag: putManifest.etag ?? null, manifest }));
 
   const listed = await client.listObjectsV2(bucket, { prefix: SNAPSHOT_PREFIX });

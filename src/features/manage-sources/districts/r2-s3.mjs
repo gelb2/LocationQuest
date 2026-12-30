@@ -245,13 +245,15 @@ export function createR2Client({
     throw error;
   }
 
+  const normalizeEtag = value => (typeof value === 'string' ? value.replace(/^W\//i, '') : undefined);
+
   return {
     async getObject(bucket, key) {
-      const response = await send('GET', objectUrl(bucket, key));
+      const response = await send('GET', objectUrl(bucket, key), { headers: { 'accept-encoding': 'identity' } });
       if (response.status === 404) return { ok: false, status: 404, notFound: true };
       if (!response.ok) await failResponse(`getObject(${key})`, response);
       const body = Buffer.from(await response.arrayBuffer());
-      const etag = response.headers?.get?.('etag') ?? undefined;
+      const etag = normalizeEtag(response.headers?.get?.('etag'));
       return {
         ok: true,
         status: response.status,
@@ -263,7 +265,7 @@ export function createR2Client({
     },
 
     async headObject(bucket, key) {
-      const response = await send('HEAD', objectUrl(bucket, key));
+      const response = await send('HEAD', objectUrl(bucket, key), { headers: { 'accept-encoding': 'identity' } });
       if (response.status === 404) return { ok: false, status: 404, exists: false, notFound: true };
       if (!response.ok) await failResponse(`headObject(${key})`, response);
       const rawLength = response.headers?.get?.('content-length');
@@ -271,7 +273,7 @@ export function createR2Client({
         ok: true,
         status: response.status,
         exists: true,
-        etag: response.headers?.get?.('etag') ?? undefined,
+        etag: normalizeEtag(response.headers?.get?.('etag')),
         contentType: response.headers?.get?.('content-type') ?? undefined,
         contentLength: rawLength !== null && rawLength !== undefined ? Number(rawLength) : undefined,
         lastModified: response.headers?.get?.('last-modified') ?? undefined,
@@ -282,7 +284,7 @@ export function createR2Client({
       const headers = {};
       if (contentType) headers['content-type'] = contentType;
       if (ifNoneMatch) headers['if-none-match'] = ifNoneMatch;
-      if (ifMatch) headers['if-match'] = ifMatch;
+      if (ifMatch) headers['if-match'] = normalizeEtag(ifMatch);
       const response = await send('PUT', objectUrl(bucket, key), { headers, body });
       if (response.status === 412) {
         await response.arrayBuffer().catch(() => {});
@@ -293,7 +295,7 @@ export function createR2Client({
       return {
         ok: true,
         status: response.status,
-        etag: response.headers?.get?.('etag') ?? undefined,
+        etag: normalizeEtag(response.headers?.get?.('etag')),
       };
     },
 
