@@ -4,6 +4,7 @@ import { Vector3 } from 'three';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { rules } from '../world-real/lod.js';
+import { flyby } from './precision-pass.js';
 import { makeAS03 } from './as03-model.js';
 import { view } from './effect-view.js';
 import { jetPath } from '../../../game-mode/src/enemies/jet-path.js';
@@ -19,28 +20,33 @@ export function openPrecisionDraw({ clock }) {
   function craft() {
     const root = makeAS03(), model = root.userData.as03;
     // 붉은 눈의 빛무리와 배기 불꽃까지 담는 반지름이다.
-    const each = { root, model, firing: false, reach: model.long * .75, stage: openStage(rules.as03, model.long) };
+    const each = { root, model, pass: flyby(model.frame), at: new Vector3(), firing: false, reach: model.long * .75, stage: openStage(rules.as03, model.long) };
     root.traverse(object => object.layers.set(unitLayer));
     root.visible = false;
     model.show(plain);
     crafts.push(each);
-    return { root, mounts: model.mounts, fire(on) { each.firing = on; } };
+    return { root, mounts: model.mounts,
+      fly(line, height, field, tank) { each.stage.renew(); each.pass.open(line, height, field, tank, view.camera ?? field.steadyCamera); },
+      project: each.pass.project,
+      fire(on) { each.firing = on; } };
   }
   function arrange(cards, camera) {
     if (view.rehearsing) return;
     let taken = false;
     for (let i = 0; i < crafts.length; i++) {
-      const each = crafts[i], { root, model, reach, stage } = each;
+      const each = crafts[i], { root, model, pass, stage } = each;
       if (!root.visible) { stage.renew(); continue; }
       if (!taken) { taken = true; eye.setFromMatrixPosition(camera.matrixWorld); sight.take(camera); }
-      const { x, y, z } = root.position, away = Math.max(1, eye.distanceTo(root.position)), time = clock();
-      stage.see(view.scale, away, time, pictured !== undefined);
+      const at = pass.project(each.at.copy(root.position)), { x, y, z } = at, reach = each.reach * pass.scale;
+      const away = Math.max(1, eye.distanceTo(at)), time = clock();
+      stage.see(view.scale * pass.scale, away, time, pictured !== undefined);
       ball[0] = x; ball[1] = y; ball[2] = z; ball[3] = reach;
       root.unseen = stage.level >= gone && stage.blend < 0 || !sight.holds(ball, 0)
-        || coveredByBuildings(camera, x - reach, y - reach, z - reach, x + reach, y + reach, z + reach, jetPath.speed * 1.5);
+        || coveredByBuildings(camera, x - reach, y - reach, z - reach, x + reach, y + reach, z + reach, jetPath.speed * 1.5 * pass.scale);
       if (root.unseen) continue;
       model.show(stage);
       model.animate(time, each.firing);
+      pass.place(root, at);
       // 방금 켠 부품은 숨은 동안 행렬이 밀려 있다.
       root.updateWorldMatrix(false, true);
       model.face(camera);
@@ -58,7 +64,7 @@ export function openPrecisionDraw({ clock }) {
     warm(on, spot) {
       for (let i = 0; i < crafts.length; i++) {
         const { root, model } = crafts[i];
-        if (on) root.position.copy(spot);
+        if (on) { crafts[i].pass.reset(); root.position.copy(spot); }
         root.visible = on; root.unseen = false;
         model.show(on && i ? mixed : plain);
       }

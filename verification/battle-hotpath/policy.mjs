@@ -3,7 +3,7 @@
 // 새 파일과 등록 함수 안에 새로 생긴 update·spawn 등의 콜백은 자동으로 허용하지 않는다.
 const assembly = {
   'battle/arrival-cars': 'unpackCar',
-  'battle/precision-draw': 'openPrecisionDraw', 'battle/precision-strike': 'makePrecision',
+  'battle/precision-draw': 'openPrecisionDraw openPrecisionDraw/craft', 'battle/precision-pass': 'flyby', 'battle/precision-strike': 'makePrecision',
   'battle/as03-appearance': 'as03Glows as03Paints as03Paints/bumps as03Paints/glow as03Paints/steel painted',
   'battle/as03-flame-card': 'makeAS03FlameCard',
   'battle/as03-geometry': 'as03Flame as03Marks as03Parts canopy placer/ball placer/plain placer/plate placer/put placer/ring placer/strut placer/tube',
