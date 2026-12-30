@@ -33,10 +33,6 @@ const combat = new Map([...common,
   ['../weapons/guns.js', data('export const matchesTargetMode = () => true, turretModes = {}, spawnProjectile = () => {}')],
   ['../world/buildings.js', data('export const debris = []')],
   ['../effects/spawn.js', spawn],
-  ['./assets.js', assets],
-  ['./meshes.js', data('export const addEnemyInstance = null')],
-  ['./wrecks.js', data('export const knockOut = null, retireHull = null')],
-  ['./jets.js', data('export const clearOrdnance = null, spawnFighterJetSortie = null')],
 ]);
 const update = new Map([...common,
   ['../audio/index.js', data('export const audio = {}')],
@@ -50,11 +46,11 @@ const update = new Map([...common,
 ]);
 registerHooks({ resolve(id, context, next) {
   const from = context.parentURL ?? '';
-  const stubs = from.endsWith('/enemies/combat.js') ? combat : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? update : undefined;
+  const stubs = from.endsWith('/field/secondary.js') ? combat : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? update : undefined;
   return stubs?.has(id) ? { shortCircuit: true, url: stubs.get(id) } : next(id, context);
 } });
 globalThis.document ??= { getElementById: () => ({ classList: { add() {}, remove() {} }, style: {} }), querySelectorAll: () => [] };
-const { fireSingleSecondary } = await import('../../game-mode/src/enemies/combat.js');
+const { fireSingleSecondary } = await import('../../game-mode/src/field/secondary.js');
 const { updateVFX } = await import('../../game-mode/src/effects/update.js');
 
 const range = WEAPON_CATALOG.flamer.maxRangeM;

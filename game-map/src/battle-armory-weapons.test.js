@@ -29,10 +29,6 @@ const combat = new Map([
     const stream = { from: new Vector3(), pos: new Vector3(), vel: new Vector3(), emitVel: new Vector3() };
     export const takeFlame = () => stream;
     export const flameStreams = { push: s => fired.push(['flame', +s.vel.length().toFixed(3), ...s.pos.toArray().map(v => +v.toFixed(3)), +s.life.toFixed(3)]) };`)],
-  ['./assets.js', data('export const CRUSHER_LEVEL = 0, FCS_SPECS = {}, applyScorchedWreckMaterials = null, crushedWrecks = [], detachAndFlingTurret = null, enemies = [], enemyGroup = null, wreckMatHeavy = null, wreckMatLight = null, wreckScrapGeo = null')],
-  ['./meshes.js', data('export const addEnemyInstance = null')],
-  ['./wrecks.js', data('export const knockOut = null, retireHull = null')],
-  ['./jets.js', data('export const clearOrdnance = null, spawnFighterJetSortie = null')],
 ]);
 const guns = new Map([
   ['../compat/three.js', three],
@@ -64,7 +60,7 @@ const update = new Map([
 ]);
 registerHooks({ resolve(id, context, next) {
   const from = context.parentURL ?? '';
-  const stubs = from.endsWith('/enemies/combat.js') ? combat : from.endsWith('/weapons/guns.js') ? guns : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? update : undefined;
+  const stubs = from.endsWith('/field/secondary.js') ? combat : from.endsWith('/weapons/guns.js') ? guns : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? update : undefined;
   return stubs?.has(id) ? { shortCircuit: true, url: stubs.get(id) } : next(id, context);
 } });
 globalThis.document ??= { getElementById: () => ({ classList: { add() {}, remove() {} }, style: {} }), querySelectorAll: () => [] };
@@ -76,7 +72,7 @@ const EXPECTED_HITS = {"main":{"direct":{"hurt":[["a",95]],"built":[],"burst":[1
 const EXPECTED_FLAME = {"light":[["light",3.2]],"heavy":[["heavy",1.8]],"air":[["air",2]],"wall":[4.5],"ground":[["light",2.4],["heavy",1.1]]};
 
 test('부포가 쏘는 탄의 종류·속도·포구 위치가 그대로다', async t => {
-  const { fireSingleSecondary } = await import('../../game-mode/src/enemies/combat.js');
+  const { fireSingleSecondary } = await import('../../game-mode/src/field/secondary.js');
   t.mock.method(Math, 'random', () => .5);
   const seen = {};
   for (const id of ['agl', 'hmg', 'cram', 'kashtan', 'flamer']) {

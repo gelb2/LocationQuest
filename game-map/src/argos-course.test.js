@@ -7,7 +7,7 @@ import { publishedContent } from '../../src/shared/published.mjs';
 import { argosPlans, autoPlan, routeDistance } from './battle/argos-plans.js';
 import { roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { defaultOrigin, operationClock, operationStops, stopToRoad } from './battle/operation-plan.js';
-import { kinds, waveLevel } from './battle/waves.js';
+import { kinds, waveLevel } from './battle/course-waves.js';
 import { argosLegs, argosRoads, legsFile, legsText } from '../tools/battle-argos-legs.mjs';
 
 const count = group => kinds.map(kind => group.filter(unit => unit === kind).length);

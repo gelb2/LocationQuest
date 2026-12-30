@@ -9,7 +9,7 @@ import { muzzleFlashes, podTubeCells, tankRoot, trackShoeMesh, wheelMeshes } fro
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { applyScorchedWreckMaterials, charredPair, charsDark, crushedWrecks, enemies, enemyGroup, releaseWrecks } from '../../../game-mode/src/enemies/assets.js';
 import { concreteDebris } from '../../../game-mode/src/world/buildings.js';
-import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
+import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jet-art.js';
 import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
 import { fuse, fusedMaterial, fuseSteps, rollingMaterial } from '../render/merge.js';
@@ -77,7 +77,7 @@ function fuseTankOnce() {
 }
 
 import { subjectBounds } from './subject.js';
-import { waveRoster } from './waves.js';
+import { waveRoster } from './course-waves.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 
 const tire = rollingMaterial(factoryTireMat);

@@ -9,45 +9,45 @@ const patience = 5;   // 찾던 적이 이만큼의 틱 동안 묻지 않으면 
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /** 건물과 물에서 `margin` 만큼 떨어져 지상 적이 지날 수 있는 자리인지. `deck` 이면 상판이나 상판과 높이가 이어지는 땅으로만 다닌다. */
-export function clearAt(field, x, z, high, deck, margin) {
-  const wet = field.water(x, z) === 1;
-  if ((deck || wet) && !field.deckAt(x, z, high + .5) && (wet || Math.abs(field.height(x, z, high + .5) - high) > 1)) return false;
-  for (const b of field.cellOf(x, z)) {
+export function clearAt(terrain, x, z, high, deck, margin) {
+  const wet = terrain.water(x, z) === 1;
+  if ((deck || wet) && !terrain.deckAt(x, z, high + .5) && (wet || Math.abs(terrain.height(x, z, high + .5) - high) > 1)) return false;
+  for (const b of terrain.cellOf(x, z)) {
     if (b.isDeck || b.over || b.state !== 'intact') continue;
     // 외곽선까지의 거리는 상자가 가까운 건물만 잰다.
     const { box } = b;
-    if (x > box[0] - margin && x < box[2] + margin && z > box[1] - margin && z < box[3] + margin && field.gap(b, x, z) < margin) return false;
+    if (x > box[0] - margin && x < box[2] + margin && z > box[1] - margin && z < box[3] + margin && terrain.gap(b, x, z) < margin) return false;
   }
   return true;
 }
 
 /** 찾는 칸은 한 번만 만들어 모든 적이 나눠 쓴다. 한 번에 한 기의 우회로를 여러 틱에 나눠 찾는다. */
-export function createDetour(field, enemies) {
+export function createDetour(terrain, enemies, position, tick) {
   const back = new Int16Array(cells), goal = new Int16Array(cells), queue = new Int16Array(cells), start = half * side + half;
   const others = new Float32Array(3 * 32); // 찾기 시작할 때 둘레에 있던 적의 x, z 와 비켜 갈 거리의 제곱
   const line = Array(32).fill(undefined), heard = new Int32Array(32); // 차례를 기다리는 적과 마지막으로 물은 틱
   let owner, way, asked = -99, worked = -1, west = 0, north = 0, high = 0, deck = false, head = 0, tail = 0, count = 0;
   function open(x, z) {
     for (let k = 0; k < count; k += 3) if ((others[k] - x) ** 2 + (others[k + 1] - z) ** 2 < others[k + 2]) return false;
-    return clearAt(field, x, z, high, deck, clearance);
+    return clearAt(terrain, x, z, high, deck, clearance);
   }
   /** 벽에 붙어 선 자리에서 첫 칸까지. 그 사이가 막히면 첫걸음에 다시 닿는다. */
   function leaves(x, z) {
-    for (let t = .25; t < 1; t += .25) for (const b of field.cellOf(x, z)) if (!b.isDeck && !b.over && b.state === 'intact' && field.gap(b, west + half + (x - west - half) * t, north + half + (z - north - half) * t) === 0) return false;
+    for (let t = .25; t < 1; t += .25) for (const b of terrain.cellOf(x, z)) if (!b.isDeck && !b.over && b.state === 'intact' && terrain.gap(b, west + half + (x - west - half) * t, north + half + (z - north - half) * t) === 0) return false;
     return true;
   }
   function begin(p, path, from, out) {
     owner = out; way = path;
     out.length = 0;
     back.fill(-2); goal.fill(-1);
-    west = p.x - half; north = p.z - half; high = p.y; deck = Boolean(field.deckAt(p.x, p.z, p.y + .5));
+    west = p.x - half; north = p.z - half; high = p.y; deck = Boolean(terrain.deckAt(p.x, p.z, p.y + .5));
     for (let k = Math.min(path.length, from + 400) - 1; k >= from; k--) {
       const i = Math.round(path[k][0] - west), j = Math.round(path[k][1] - north);
       if (i >= 0 && j >= 0 && i < side && j < side) goal[j * side + i] = k;
     }
     count = 0;
     for (const o of enemies) {
-      const q = o.root.position, d = Math.hypot(q.x - p.x, q.z - p.z);
+      const q = position(o), d = Math.hypot(q.x - p.x, q.z - p.z);
       if (q === p || !o.alive || o.kind === 'air' || d > half + berth || Math.abs(q.y - p.y) > 4 || count >= others.length) continue;
       // 이미 붙어 서 있으면 지금보다 가까워지지만 않게 한다.
       others[count++] = q.x; others[count++] = q.z; others[count++] = Math.min(berth, d) ** 2;
@@ -59,12 +59,12 @@ export function createDetour(field, enemies) {
   function mine(out) {
     let kept = 0, found = false;
     for (let k = 0; k < line.length && line[k]; k++) {
-      if (line[k] === out) { found = true; heard[k] = field.tick; }
-      if (field.tick - heard[k] >= patience) continue;
+      if (line[k] === out) { found = true; heard[k] = tick(); }
+      if (tick() - heard[k] >= patience) continue;
       line[kept] = line[k]; heard[kept++] = heard[k];
     }
-    if (!found && kept < line.length) { line[kept] = out; heard[kept++] = field.tick; }
-    const free = worked !== field.tick && (!owner || field.tick - asked >= patience) && line[0] === out;
+    if (!found && kept < line.length) { line[kept] = out; heard[kept++] = tick(); }
+    const free = worked !== tick() && (!owner || tick() - asked >= patience) && line[0] === out;
     if (free) for (let k = 1; k <= kept; k++) { line[k - 1] = line[k]; heard[k - 1] = heard[k]; }
     line.fill(undefined, free ? kept - 1 : kept);
     return free;
@@ -74,10 +74,10 @@ export function createDetour(field, enemies) {
    * 앞차를 비켜 갈 때(`passing`)는 가까운 칸만 본다. 닿은 점의 번호를 돌려준다. 길이 없으면 -1, 아직 찾는 중이거나 다른 적의 차례면 undefined 다.
    */
   return function find(p, path, from, out, passing = false) {
-    if (owner === out && field.tick - asked < patience) { if (worked === field.tick) return undefined; }
+    if (owner === out && tick() - asked < patience) { if (worked === tick()) return undefined; }
     else if (!mine(out)) return undefined;
-    if (owner !== out || way !== path || field.tick - asked >= patience) begin(p, path, from, out);
-    asked = worked = field.tick;
+    if (owner !== out || way !== path || tick() - asked >= patience) begin(p, path, from, out);
+    asked = worked = tick();
     let end = -1;
     for (let n = 0; n < most && head < tail; n++) {
       const at = queue[head++], i = at % side, j = (at - i) / side;

@@ -2,7 +2,8 @@
 // 부포: 자리에 단 무기마다 제 표적을 고르고 스스로 겨눠 쏜다.
 import * as THREE from '../compat/three.js';
 import { FCS_SPECS } from '../enemies/assets.js';
-import { computeLeadAimPos, fireSingleSecondary, getEnemyAimPos, pickTargetForTurret } from '../enemies/combat.js';
+import { computeLeadAimPos, getEnemyAimPos, pickTargetForTurret } from '../enemies/combat.js';
+import { fireSingleSecondary } from '../weapons/secondary-port.js';
 import { stretch } from '../enemies/fcs-line.js';
 import { field } from '../field/hook.js';
 import { late } from '../late.js';

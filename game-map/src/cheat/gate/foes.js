@@ -6,7 +6,7 @@ import { addEnemyInstance } from '../../../../game-mode/src/enemies/meshes.js';
 import { fleet } from '../../../../game-mode/src/enemies/units/index.js';
 import { field } from '../../../../game-mode/src/field/hook.js';
 import { tankRoot } from '../../../../game-mode/src/tank/hull.js';
-import { liveLimit, waveLevel } from '../../battle/waves.js';
+import { liveLimit, waveLevel } from '../../battle/course-waves.js';
 
 export const kindNames = { heavy: '전차', light: '장갑차', air: '헬기', jet: '전투기' };
 const eye = new Vector3(), way = new Vector3(), nearby = [];

@@ -13,22 +13,20 @@ const { late } = await import('../../game-mode/src/late.js');
 
 const data = source => 'data:text/javascript,' + encodeURIComponent(source);
 const three = import.meta.resolve('three');
-const combatStubs = new Map([
-  ['../compat/three.js', three],
-  ['../audio/index.js', data('export const audio = {}')],
-  ['../scene.js', data('export const scene = null')],
-  ['../world/terrain.js', data('export const sampleTerrainHeight = () => 0')],
-  ['../tank/hull.js', data(`import { Group } from '${three}'; export const tankRoot = new Group();`)],
-  ['../tank/modules.js', data('export const weaponModules = []')],
-  ['../weapons/guns.js', data('export const spawnProjectile = null, matchesTargetMode = (mode, e) => true, turretModes = {}')],
-  ['../world/buildings.js', data('export const debris = []')],
-  ['../effects/spawn.js', data('export const brassCasingMat = null, flameStreams = [], spawnImpactExplosion = null, spawnShellCasing = null, spawnSprite = null, steelCasingMat = null, takeFlame = null')],
-  ['./assets.js', data(`export const CRUSHER_LEVEL = 0, applyScorchedWreckMaterials = null, crushedWrecks = [], detachAndFlingTurret = null, enemies = [], enemyGroup = null, wreckMatHeavy = null, wreckMatLight = null, wreckScrapGeo = null,
-    FCS_SPECS = { hmg: { minRange: 8, maxRange: 84, prefer: { light: 2.3, heavy: 1.2, air: 1.35 } }, cram: { minRange: 8, maxRange: 185, prefer: { air: 3.8, light: 1.1, heavy: .55 } } };`)],
-  ['./meshes.js', data('export const addEnemyInstance = null')],
-  ['./wrecks.js', data('export const knockOut = null, retireHull = null')],
-  ['./jets.js', data('export const clearOrdnance = null, spawnFighterJetSortie = null')],
-]);
+const enemies = [], weaponModules = [], tank = new T.Vector3();
+const specs = {
+  hmg: { minRange: 8, maxRange: 84, prefer: { light: 2.3, heavy: 1.2, air: 1.35 } },
+  cram: { minRange: 8, maxRange: 185, prefer: { air: 3.8, light: 1.1, heavy: .55 } },
+};
+const { bindEnemyRules } = await import('../../game-mode/src/enemies/rule-ports.js');
+test.after(bindEnemyRules({
+  state: { enemies, ready: () => field.ready, position: e => e.root.position, visible: e => e.root.visible, playerPosition: () => tank },
+  targets: {
+    spec: key => specs[key], mode: () => 'both', matches: () => true, sees: e => field.sees(e),
+    driven: () => field.driven(), hasStops: () => field.navigation?.stops.length, travelYaw: () => field.travelYaw(),
+    heldByOther: (enemy, key, self) => weaponModules.some(({ userData }) => (self ? self !== userData : key !== userData.id) && userData.target === enemy),
+  },
+}));
 const gunStubs = new Map([
   ['../compat/three.js', three],
   ['../effects/spawn.js', data('export const projectiles = [], casings = [], brassCasingMat = {}, spawnSprite = () => {}, spawnShellCasing = () => {}')],
@@ -63,7 +61,7 @@ updateStubs.set('../weapons/projectile-pool.js', data(`import { projectiles } fr
   export const releaseProjectileAt = i => projectiles.splice(i, 1);`));
 const hook = registerHooks({ resolve(id, context, next) {
   const from = context.parentURL || '';
-  const stubs = from.endsWith('/enemies/combat.js') ? combatStubs : from.endsWith('/weapons/guns.js') ? gunStubs
+  const stubs = from.endsWith('/weapons/guns.js') ? gunStubs
     : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? updateStubs : null;
   if (stubs?.has(id)) return { shortCircuit: true, url: stubs.get(id) };
   return next(id, context);
@@ -75,8 +73,6 @@ const { updateVFX } = await import('../../game-mode/src/effects/update.js');
 const { bindWreckEffects } = await import('../../game-mode/src/effects/falling-wrecks.js');
 hook.deregister();
 delete globalThis.document;
-const { weaponModules } = await import(combatStubs.get('../tank/modules.js'));
-const { enemies } = await import(combatStubs.get('./assets.js'));
 const { projectiles: shots } = await import(gunStubs.get('../effects/spawn.js'));
 const { barrels } = await import(gunStubs.get('../tank/hull.js'));
 const buildings = await import(updateStubs.get('../world/buildings.js'));

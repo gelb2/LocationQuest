@@ -61,7 +61,7 @@ test('prepareUnits는 터치에서도 작업자 1개에 최대 2기종까지 대
       if (context.parentURL?.startsWith(battleFolder) && id === '../world-real/picture-size.js') {
         return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent('export const touch = true; export const sizes = { unit: [448, 128] };') };
       }
-      if (context.parentURL?.startsWith(battleFolder) && id === './waves.js') {
+      if (context.parentURL?.startsWith(battleFolder) && id === './course-waves.js') {
         return {
           shortCircuit: true,
           url: 'data:text/javascript,' + encodeURIComponent('export const waveRoster = () => [[{ kind: "heavy", spec: { id: "a" } }, { kind: "heavy", spec: { id: "a" } }, { kind: "light", spec: { id: "b" } }, { kind: "air", spec: { id: "c" } }], [{ kind: "jet", spec: { id: "d" } }]];'),

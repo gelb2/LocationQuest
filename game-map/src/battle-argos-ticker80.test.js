@@ -4,7 +4,7 @@ import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
 import { createArgos } from './battle/argos/story.js';
 import { lands, loadTickerCopy, tickerPlan } from './battle/copy/ticker.js';
-import { waveRoster } from './battle/waves.js';
+import { waveRoster } from './battle/course-waves.js';
 import { argos as ko } from './shared/copy/ko.js';
 import { argos as en } from './shared/copy/en.js';
 import { argos as ja } from './shared/copy/ja.js';

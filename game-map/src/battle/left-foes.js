@@ -1,6 +1,6 @@
 // 정본: [뒤로 내렸다 돌아올 때](../../../design/BATTLE-CANON.md#뒤로-내렸다-돌아올-때)
 // 싸우던 적을 적고 다시 세운다. 자리는 우리 전차에서 떨어진 거리로 적어, 지도의 원점이 바뀌어도 맞는다.
-import { waveLevel } from './waves.js';
+import { waveLevel } from './course-waves.js';
 
 const tenth = value => Math.round(value * 10) / 10, fine = value => Math.round(value * 1000) / 1000;
 const real = Number.isFinite;

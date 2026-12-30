@@ -142,7 +142,7 @@ const gameModuleOwners = [
   ['platform-ports', /^(?:arrivals|fetch-again|landscape|audio\/(?:context|mix))\.js$/u],
   ['map-core', /^reuse-pool\.js$/u],
   ['battle-ui', /^(?:(?:main|frame)\.js$|input\/|ui\/)/u],
-  ['enemy-rules', /^enemies\/(?:combat|crush|gunfire|jet-path|jets|step)\.js$/u],
+  ['enemy-rules', /^enemies\/(?:combat|crush|gunfire|jet-path|jets|step|rule-ports)\.js$/u],
   ['enemy-assets', /^(?:enemies\/|effects\/falling-wrecks\.js$)/u],
   ['player-kit', /^(?:tank|weapons|textures|escort)\//u],
   ['battle-core', /^(?:(?:late|scene|studio-sky|view-step|audio\/(?:index|library|polyphony|synth))\.js$|(?:compat|field|world|effects)\/)/u],

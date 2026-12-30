@@ -45,7 +45,7 @@ export async function loadGame(search = '?battle&seed=7') {
     await mode('frame.js');
     const { openEnemySession } = await mode('field/enemy-session.js');
     releaseEnemySession = openEnemySession();
-    const game = Object.assign({}, ...await Promise.all(['frame.js', 'field/hook.js', 'late.js', 'scene.js', 'tank/hull.js', 'tank/steering.js', 'tank/modules.js', 'enemies/assets.js', 'enemies/meshes.js', 'enemies/jets.js', 'enemies/combat.js', 'effects/spawn.js', 'effects/update.js', 'weapons/guns.js', 'weapons/projectile-pool.js', 'enemies/wrecks.js', 'world/buildings.js'].map(mode)));
+    const game = Object.assign({}, ...await Promise.all(['frame.js', 'field/hook.js', 'late.js', 'scene.js', 'tank/hull.js', 'tank/steering.js', 'tank/modules.js', 'enemies/assets.js', 'enemies/meshes.js', 'enemies/jets.js', 'enemies/jet-art.js', 'enemies/combat.js', 'field/secondary.js', 'effects/spawn.js', 'effects/update.js', 'weapons/guns.js', 'weapons/projectile-pool.js', 'enemies/wrecks.js', 'world/buildings.js'].map(mode)));
     let closed = false;
     const closeEnemySession = () => { if (closed) return; closed = true; releaseEnemySession(); };
     return { game, mode, closeEnemySession, done: () => hook.deregister(), send: (type, event = {}) => { for (const run of heard[type] ?? []) run(event); } };

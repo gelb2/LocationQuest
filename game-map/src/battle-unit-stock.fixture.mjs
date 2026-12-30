@@ -18,12 +18,19 @@ bindCanvas({ style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 
 const { loadGame } = await import('./battle-game.fixture.mjs');
 const { game, mode, done, closeEnemySession } = await loadGame();
 export { game, mode, done };
-const [{ modelParts }, { layout }, { raise }] = [await mode('enemies/factory/model.js'), await mode('enemies/factory/skin.js'), await mode('enemies/factory/skeletons.js')];
-export const { fleet } = await mode('enemies/units/index.js');
-export const assets = await mode('enemies/assets.js');
-for (const name of ['enemies/jets.js', 'enemies/station.js', 'world/city.js']) await mode(name);
-closeEnemySession();
-done();
+let modelParts, layout, raise;
+export let fleet, assets;
+try {
+  ({ modelParts } = await mode('enemies/factory/model.js'));
+  ({ layout } = await mode('enemies/factory/skin.js'));
+  ({ raise } = await mode('enemies/factory/skeletons.js'));
+  ({ fleet } = await mode('enemies/units/index.js'));
+  assets = await mode('enemies/assets.js');
+  for (const name of ['enemies/jet-art.js', 'enemies/station.js', 'world/city.js']) await mode(name);
+} finally {
+  closeEnemySession();
+  done();
+}
 const T = await import('three'), { cardRenderer } = await import('./cards.fixture.mjs'), units = await import('./battle/units.js');
 // 게임의 프레임을 돌리는 준비가 대신 세운 장면에 달아 둔 것을 전투의 장면으로 옮긴다.
 (await import('./battle/scene.js')).scene.draw(assets.enemyGroup);

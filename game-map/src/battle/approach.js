@@ -11,21 +11,21 @@ const again = 5;            // 닿지 못한 적이 다시 찾기까지의 시�
 const steps = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
 /** 찾은 칸은 모든 적이 나눠 쓴다. */
-export function createApproach(field, tank) {
+export function createApproach(terrain, playerPosition, clock, tick) {
   // 되짚을 칸의 번호. -2 는 아직 보지 않은 칸, -3 은 막힌 칸, -1 은 전차의 칸이다.
   const back = new Int32Array(cells), queue = new Int32Array(cells);
   let head = 0, tail = 0, west = 0, north = 0, high = 0, margin = 0, begun = -99, worked = -1, x = Infinity, z = Infinity;
   function begin(k) {
-    const p = tank.position;
-    margin = k; begun = field.clock; x = p.x; z = p.z; high = p.y;
+    const p = playerPosition();
+    margin = k; begun = clock(); x = p.x; z = p.z; high = p.y;
     west = x - half; north = z - half;
     back.fill(-2);
     head = tail = 0;
     queue[tail++] = start; back[start] = -1;
   }
   function widen() {
-    if (worked === field.tick) return;
-    worked = field.tick;
+    if (worked === tick()) return;
+    worked = tick();
     for (let n = 0; n < most && head < tail; n++) {
       const at = queue[head++], i = at % side, j = (at - i) / side;
       for (let s = 0; s < 8; s++) {
@@ -33,7 +33,7 @@ export function createApproach(field, tank) {
         if (a < 0 || b < 0 || a >= side || b >= side || back[next] !== -2) continue;
         // 비스듬히 갈 때는 양옆도 비어야 모서리를 스치지 않는다.
         if (s > 3 && (back[j * side + a] === -3 || back[b * side + i] === -3)) continue;
-        if (!clearAt(field, west + a, north + b, high, false, margins[margin])) { back[next] = -3; continue; }
+        if (!clearAt(terrain, west + a, north + b, high, false, margins[margin])) { back[next] = -3; continue; }
         back[next] = at; queue[tail++] = next;
       }
     }
@@ -51,13 +51,13 @@ export function createApproach(field, tank) {
    * 길을 적었으면 참, 아직 넓히는 중이면 undefined, 닿을 길이 없으면 거짓이다.
    */
   return function approach(p, path) {
-    if (Math.hypot(tank.position.x - p.x, tank.position.z - p.z) < short + 4) return false;
-    if (Math.hypot(tank.position.x - x, tank.position.z - z) > drift) begin(0);
+    if (Math.hypot(playerPosition().x - p.x, playerPosition().z - p.z) < short + 4) return false;
+    if (Math.hypot(playerPosition().x - x, playerPosition().z - z) > drift) begin(0);
     let at = reached(p);
     if (at < 0) {
       if (head === tail) {
         if (margin + 1 < margins.length) begin(margin + 1);
-        else if (field.clock - begun > again) begin(0);
+        else if (clock() - begun > again) begin(0);
         else return false;
       }
       widen();

@@ -9,7 +9,8 @@ import { pathToFileURL } from 'node:url';
 // 원본 전투 모듈은 켜지는 순간 화면과 소리를 만든다. 건카메라가 읽는 값만 무대에서 준다.
 const instead = {
   '/effects/spawn.js': 'export const projectiles = gunStage.projectiles;',
-  '/enemies/jets.js': 'export const freeFallBombs = gunStage.bombs, bombParts = gunStage.bombParts;',
+  '/enemies/jet-art.js': 'export const bombParts = gunStage.bombParts;',
+  '/enemies/jets.js': 'export const freeFallBombs = gunStage.bombs;',
   '/enemies/assets.js': 'export const FCS_SPECS = { agl: { cd: .5 }, hmg: { cd: .1 } };',
   '/tank/modules.js': 'export const weaponModules = gunStage.modules;',
   '/weapons/guns.js': 'export const projectileShape = kind => gunStage.shape(kind);',

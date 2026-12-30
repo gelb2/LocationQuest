@@ -13,6 +13,8 @@ const stubs = new Map([
   ['../audio/index.js', 'export const audio = { playCasingDrop() {}, playFlameBurst() {}, playImpactExplosion() {} }'],
   ['../world/terrain.js', 'export const floor = { y: 0, asked: 0 }; export const sampleTerrainHeight = () => { floor.asked++; return floor.y; }'],
   ['../tank/hull.js', 'export const tankRoot = {}'],
+  ['../tank/steering.js', 'export const steeringPolicy = {}'],
+  ['../enemies/wrecks.js', 'export const knockOut = null, retireHull = null'],
   ['../tank/modules.js', 'export const weaponModules = []'],
   ['../weapons/guns.js', 'export const fireSalvo = null, matchesTargetMode = null, turretModes = {}, spawnProjectile = null'],
   ['../enemies/assets.js', assets], ['./assets.js', assets],
@@ -29,7 +31,7 @@ async function load(lab = false) {
   const ctx = { createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, beginPath() {}, arc() {}, fill() {} };
   globalThis.document = { createElement: () => ({ getContext: () => ctx }), getElementById: () => ({}) };
   const hook = registerHooks({ resolve(id, context, next) {
-    if (context.parentURL?.includes('/game-mode/src/effects/') || context.parentURL?.includes('/game-mode/src/enemies/')) {
+    if (context.parentURL?.includes('/game-mode/src/effects/') || context.parentURL?.includes('/game-mode/src/enemies/') || /\/field\/(secondary|enemy-impact)\.js$/.test(context.parentURL ?? '')) {
       if (lab && id === '../scene.js') return { shortCircuit: true, url: labScene };
       if (lab && id === '../late.js') return { shortCircuit: true, url: 'data:text/javascript,export const late = {}' };
       if (lab && (id === './spawn.js' || id.startsWith('./') && context.parentURL.includes('/effects/'))) return { shortCircuit: true, url: new URL(id + '?lab', context.parentURL).href };
@@ -41,16 +43,23 @@ async function load(lab = false) {
   } });
   try {
     if (lab) return await Promise.all([import(labScene), import('../../game-mode/src/effects/spawn.js?lab'), import('../../game-mode/src/effects/update.js?lab')]);
-    return await Promise.all([import('./battle/scene.js'), import('../../game-mode/src/effects/spawn.js'), import('../../game-mode/src/effects/update.js')]);
+    return await Promise.all([
+      import('./battle/scene.js'), import('../../game-mode/src/effects/spawn.js'), import('../../game-mode/src/effects/update.js'),
+      import('../../game-mode/src/field/secondary.js'), import('../../game-mode/src/field/enemy-impact.js'),
+    ]);
   } finally {
     hook.deregister();
     delete globalThis.document;
     delete globalThis.location;
   }
 }
-const [{ scene, batches, sprites, camera }, fx, { updateVFX }] = await load();
+const [{ scene, batches, sprites, camera }, fx, { updateVFX }, { fireSingleSecondary }, { enemyImpact }] = await load();
 const { field } = await import('../../game-mode/src/field/hook.js');
-const { fireSingleSecondary } = await import('../../game-mode/src/enemies/combat.js');
+const { bindEnemyRules } = await import('../../game-mode/src/enemies/rule-ports.js');
+test.after(bindEnemyRules({
+  state: { position: e => e.root.position, onDamage: fraction => field.onDamage?.(fraction) },
+  impact: enemyImpact,
+}));
 const stub = id => import('data:text/javascript,' + encodeURIComponent(stubs.get(id)));
 const { enemies } = await stub('./assets.js'), { refBuildings } = await stub('../world/buildings.js');
 const { vfxParticles, shellCasings, brassCasingMat, steelCasingMat, casingGeo, effectPoolCounts } = fx;
