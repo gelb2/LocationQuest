@@ -1,0 +1,79 @@
+# LocationQuest 10개 모듈과 의존성 검사
+
+[기록](../CANONICAL.md#문서-등급) · 2026-12-31 · [LocationQuest PRD](../PRD.md) · [공용 지도와 두 모드](../WEB-ARCHITECTURE-CANON.md#공용-지도와-두-모드) · [서울 관광 앱과 전투 앱 분리 설계 초안](APP-SPLIT-PORTS-DRAFT-20261230.md)
+
+Step 1은 기존 금지 의존성 389개를 파일 경로, 연결 종류, 등장 횟수로 고정한다. Step 2에서 통합 진입과 공용 연결 56개를 제거하고, Step 3에서 전투 내부 연결 333개를 제거한다. 제품 동작과 통과 조건을 유지하는 정적 검사 추가이므로 PRD와 웹 구조 정본의 현행 요구를 유지한다. [문서 변경 순서](../PRD.md#문서-권한과-변경-순서) · [모듈 경계 검사](../verification/check-app-isolation.mjs)
+
+## 모듈 소유권과 허용 방향
+
+같은 모듈 안에서는 파일 순환 없이 가져올 수 있다. 모듈 사이에서는 아래 방향만 허용한다. 각 앱의 진입점이 자기 모드와 공용 지도, 플랫폼 연결부를 조립하고 광고를 선택해 주입한다. 임시 `entry-shell`의 기존 모드 참조는 Step 2 목록에 있다. [파일 분류와 허용 방향](../verification/map-structure/layers.mjs)
+
+| 모듈 | 책임 | 가져올 수 있는 다른 모듈 | 제품 파일 |
+| --- | --- | --- | ---: |
+| `map-core` | 공용 지형·타일·도로·건물, 투영, 카메라 기반과 렌더링 | `platform-ports` | 1,378 |
+| `ads` | 광고판, 비행선·비행기·차량 광고, 2D 광고 표현 | `map-core`, `platform-ports` | 34 |
+| `platform-ports` | 저장, 화면 방향과 입력 좌표, 오디오 장치, 언어 처리, 웹·Tauri 어댑터 | 없음 | 25 |
+| `explore-core` | 2D·3D 탐색, 행사, 명소와 관광코스, 위치와 링크 복원 | `map-core`, `platform-ports` | 99 |
+| `explore-ui` | 장소 목록, 탐색 패널, 지도 전환, 시계와 언어 화면 | `explore-core`, `map-core`, `platform-ports` | 27 |
+| `battle-core` | 작전·전투 세션, 충돌, 파괴와 잔해, 승패와 진행 저장 | `enemy-rules`, `enemy-assets`, `player-kit`, `map-core`, `platform-ports` | 222 |
+| `battle-ui` | HUD, 작전 선택, 무장고, 결산, 건카메라, 전투 입력과 문구 | `battle-core`, `enemy-rules`, `enemy-assets`, `player-kit`, `map-core`, `platform-ports` | 266 |
+| `enemy-rules` | 적의 이동, 판단, 공격, 체력, 편성, 생성과 퇴장 | 없음 | 17 |
+| `enemy-assets` | 적 모델, 재질, 부품 애니메이션, 잔해와 원거리 표현 | `map-core`, `platform-ports` | 80 |
+| `player-kit` | 플레이어 전차, 조종, 장비, 기술과 호위대 | `map-core`, `platform-ports` | 85 |
+| `entry-shell` (임시) | 통합 첫 화면과 모드 선택·전환 | `map-core`, `platform-ports` | 10 |
+| **합계** | | | **2,243** |
+
+`enemy-rules`는 수치, 좌표, 상태와 사건으로 전투 세션과 연결한다. 외부 패키지와 브라우저 장치는 이 경계 밖에 둔다. 검사기는 `Image`, `DOMParser`, 저장소 같은 브라우저 API의 직접 참조와 `globalThis`, `window`, `self`에서 속성을 읽거나 구조 분해하는 구문을 찾는다. 적 자산과 플레이어 자산은 서로 가져올 수 없으며 전투 세션이 두 모듈을 연결한다.
+
+## 앱이 주입하는 네 포트
+
+| 포트 | 소유자 | 계약 |
+| --- | --- | --- |
+| `MapWorldPort` | `map-core` | `project(lon, lat)`, `heightAt(x, z)`, `readTile(tileId, { signal })`로 좌표, 높이, 읽기 전용 타일을 제공한다. |
+| `AppStoragePort` | `platform-ports` | `getItem(key)`, `setItem(key, value)`, `removeItem(key)`를 각 앱이 지정한 저장 키에 적용한다. |
+| `DisplayViewportPort` | `platform-ports` | `read()`, `toViewportPoint(clientX, clientY)`, `subscribe(listener)`로 방향과 안전 여백을 반영한 화면과 입력 좌표를 제공한다. |
+| `AudioHostPort` | `platform-ports` | `unlock()`, `play(cue, { bus, loop })`, `setGain(bus, gain)`, `dispose()`로 앱별 음원과 오디오 장치를 연결한다. |
+
+두 앱은 같은 판본의 지도 원본을 읽는다. 파괴와 작전 진행은 전투 세션이 보관한다. 각 앱은 자기 캔버스, 렌더러, 화면 구독, 오디오 수명과 저장 키를 관리한다. [포트의 입력·반환과 오류 처리](APP-SPLIT-PORTS-DRAFT-20261230.md#앱이-주입하는-네-포트)
+
+## 파일 분류 규칙
+
+파일마다 소유 모듈 하나를 정한다. 경로 예외를 먼저 적용하고 나머지는 디렉터리 기본값을 적용한다. `game-map/src/`와 `game-mode/src/`의 등록되지 않은 폴더나 파일 형식은 오류다. `.test.*`, `.fixture.*`와 시험·fixture 디렉터리는 제품 파일 집계에서 뺀다. 제품 코드에서 그 파일을 가져오면 오류다. 범위 밖의 공유 계약과 자료에 대한 파일 참조도 경로가 실제로 열리는지 검사한다. [전체 경로 예외와 파일 형식](../verification/map-structure/layers.mjs)
+
+| 범위 | 디렉터리 기본값과 우선 적용할 예외 |
+| --- | --- |
+| `game-map/src/` | `cards/`, `pictures/`, `mapped/`, `world-real/`과 나머지 최상위 파일은 공용 지도다. `shared/`는 플랫폼, `ads/`는 광고다. `explore/`, `illustration/`, `sound/`, `pixel-real/`은 탐색 코어다. `cheat/`는 전투 UI다. |
+| 지도·공용·탐색 예외 | `main.js`, `boot.js`, `boot-city.js`, `boot.css`, `boot.inc`와 `mapped/`의 통합 화면·모드 전환 파일은 임시 시작 모듈에 둔다. `file-fetch`, `pick-list`, `landscape.css`는 플랫폼이다. `shared/`의 그리기·가림 계산은 지도에 두고 모드별 그리기와 번역은 각 모드에 둔다. `pixel-real/`의 광고 코드와 `world-real/map/billboards.js`는 광고다. 위치·코스·명소 및 탐색 카메라는 탐색 코어에, 관련 화면과 CSS는 탐색 UI에 둔다. `world-real/gate-ruin.js`와 `world-real/launch-files.js`는 전투 코어다. |
+| `game-map/src/battle/` | 기본값은 전투 코어다. 웨이브와 적 이동·도로 전투 규칙은 적 규칙이다. `unit-*.js`와 `wreck-track-view.js`는 적 자산이다. `as03-*`, `player-*`, `precision-*`, `salvo*`, `rod-*`, `escort*`와 플레이어 기술 파일은 플레이어 모듈이다. 모델 자료인 `escort-slim.json`과 `player-shape.json`도 플레이어 모듈에 둔다. 작전·입력·무장고 및 `argos/` 화면은 전투 UI다. `argos/`의 상태·저장·표·일지·구역 JS와 `districts.json`, `rules.json`은 전투 코어다. |
+| `game-mode/src/` | `arrivals.js`, `fetch-again.js`, `landscape.js`, `audio/context.js`, `audio/mix.js`는 플랫폼이다. `reuse-pool.js`는 공용 지도, `main.js`, `input/`, `ui/`는 전투 UI다. `enemies/`의 `combat`, `crush`, `gunfire`, `jet-path`, `jets`, `step`은 적 규칙이다. 나머지 `enemies/`와 `effects/falling-wrecks.js`는 적 자산이다. `tank/`, `weapons/`, `textures/`, `escort/`는 플레이어 모듈이다. 프레임·장면·호환·필드·월드와 나머지 오디오·효과 파일은 명시한 경로에 따라 전투 코어에 둔다. |
+| `public/source-reader/` | `history.mjs`와 `reader.mjs`는 탐색 코어에 포함한다. |
+
+## 기준 수치와 실패 조건
+
+기준 커밋 `82e400ada`에서 Node.js v22.19.0으로 두 제품 소스 폴더의 파일 2,241개와 공개 원문 보기 파일 2개의 소유권을 확인했다. Acorn으로 JS·MJS 1,515개를 읽어 정적 import와 재내보내기 6,145곳, 동적 import 90곳, glob으로 연결된 파일 629개, 워커 URL 11곳을 집계했다. PostCSS로 CSS 19개를 읽었고 `@import`는 0곳이었다.
+
+| 기준 | Step 2 | Step 3 | 전체 |
+| --- | ---: | ---: | ---: |
+| 정적 의존성 | 43 | 326 | 369 |
+| 동적 의존성 | 13 | 7 | 20 |
+| **유예 의존성** | **56** | **333** | **389** |
+| 의존성이 나타난 구문 수 | 56 | 334 | 390 |
+
+#1115~#1117에서 바뀐 제품 소스 중 새로 금지 경계를 넘은 연결은 한 건이다. #1117의 `precision-pass.js` 3행에서 `jet-path.js`를 가져오는 정적 import(`player-kit` → `enemy-rules`)를 Step 3에 1곳 추가했다. #1115의 행사 화면 수정과 #1116의 광고 변경에서는 새 금지 연결이 없었다. [정밀공습 통과 코드](../game-map/src/battle/precision-pass.js) · [유예 목록](../verification/check-app-isolation.mjs)
+
+`game-mode/src/frame.js`는 `game-mode/src/ui/panel.js`를 두 번 가져온다. 이 연결은 목록에서 1건이고 허용 구문 수는 2곳이다. `battleModules()`로 해석되는 Three.js 호환 파일과 장면 파일은 지도 빌드의 도착 경로로 기록했다. `cheat/gate/acts.js`의 `far-light.js` 선택 glob은 현재 일치하는 파일이 없으므로 그 호출의 빈 결과를 허용한다. `roads/spawns.js`의 기존 DOM 호출 한 곳도 별도로 고정했다. 이 호출은 import 집계에 포함하지 않는다. [Vite 경로 연결](../game-map/vite.config.js) · [유예 목록과 예외](../verification/check-app-isolation.mjs)
+
+`node verification/check-app-isolation.mjs --modules`는 새로운 금지 연결, 유예 횟수 초과, 사라진 유예 항목, 소유권 누락, 제품의 시험 파일 참조, 해석 실패, 순환 의존 중 하나라도 찾으면 실패한다. 워크스페이스 패키지 이름과 CSS `@import`가 가리키는 저장소 파일도 같은 경계 검사에 넣는다. 유예 횟수는 양의 정수다. 파일 순환은 유예 의존성을 포함해 검사한다. 모듈 순환 검사에서는 목록에 명시한 기존 연결만 뺀다. 위반을 제거한 변경에서 해당 목록 항목이나 횟수도 함께 줄인다. [경계 검사 시험](../verification/app-isolation.test.mjs)
+
+## Step 2와 Step 3 종료 기준
+
+| 확인 항목 | Step 1 기준 | Step 2 종료 | Step 3 종료 |
+| --- | ---: | ---: | ---: |
+| 신규 위반과 미정리 유예 | 0건 | 0건 | 0건 |
+| 통합 진입·공용 지도·광고·언어·사전 로딩 유예 | 56건 | 0건 | 0건 |
+| 전투 내부 의존성 유예 | 333건 | 333건 이하 | 0건 |
+| 적 규칙 직접 브라우저 API 호출 유예 | 1곳 | 1곳 이하 | 0곳 |
+| 웹 진입 | 통합 진입 | 관광·전투 2개 | 관광·전투 2개 |
+
+- **Step 2.** `explore.html`과 `battle.html`에서 각각 시작한다. 통합 모드 전환과 상대 앱의 사전 로딩을 제거하고, 공용 지도 정책·광고·번역을 앱 시작 단계에서 주입한다. 뒤로 가기와 공유된 전투 URL에서 새 전투가 시작되지 않는 조건을 유지한다. 앱별 청크의 구성 모듈, 워커와 실제 파일 요청을 대조해 관광 앱에서 전투 코드·자료가 0건, 전투 앱에서 관광 코드·자료가 0건인지 확인한다. [앱별 산출물과 스테이징](APP-SPLIT-PORTS-DRAFT-20261230.md#ios-안정화-뒤-tauri-스테이징)
+- **Step 3.** 전투 세션이 적 규칙에 입력 상태를 전달하고, 규칙의 결과를 받아 자산·장면·UI에 적용한다. 적 규칙의 Three.js 직접 참조, 호환 파일과 장면 의존, DOM 호출을 모두 없앤다. 적 자산과 플레이어 자산을 각각 교체할 수 있는 경계를 확인하고 전투 내부 유예 항목을 모두 지운다.
