@@ -58,3 +58,94 @@ export function modeOf(file) {
   if (starts.has(file)) return 'app';
   return layerOf(file) === 'base' ? 'common' : modeFolders.find(([folder]) => file.startsWith(folder))?.[1] ?? 'common';
 }
+
+export const tenModules = [
+  'map-core', 'ads', 'platform-ports', 'explore-core', 'explore-ui',
+  'battle-core', 'battle-ui', 'enemy-rules', 'enemy-assets', 'player-kit',
+];
+
+export const moduleAllowed = {
+  'platform-ports': [],
+  'enemy-rules': [],
+  'map-core': ['platform-ports'],
+  ads: ['map-core', 'platform-ports'],
+  'explore-core': ['map-core', 'platform-ports'],
+  'explore-ui': ['explore-core', 'map-core', 'platform-ports'],
+  'enemy-assets': ['map-core', 'platform-ports'],
+  'player-kit': ['map-core', 'platform-ports'],
+  'battle-core': ['enemy-rules', 'enemy-assets', 'player-kit', 'map-core', 'platform-ports'],
+  'battle-ui': ['battle-core', 'enemy-rules', 'enemy-assets', 'player-kit', 'map-core', 'platform-ports'],
+  'entry-shell': ['map-core', 'platform-ports'],
+};
+
+export const moduleSourceRoots = ['game-map/src', 'game-mode/src'];
+export const modulePublicFiles = ['public/source-reader/history.mjs', 'public/source-reader/reader.mjs'];
+export const isModuleTestFile = file => /(?:^|\/)(?:__tests__|__fixtures__|tests?|fixtures?)\/|\.(?:test|fixture)\./u.test(file);
+
+// Include unsupported kinds and unknown directories in the inventory so they fail ownership.
+export const isProductModuleFile = file => !isModuleTestFile(file) && (
+  modulePublicFiles.includes(file) || moduleSourceRoots.some(root => file.startsWith(root + '/'))
+);
+
+const moduleFileTypes = /\.(?:js|mjs|css|json|inc|jpg|mp3|txt|md)$/u;
+
+const mapModuleExceptions = [
+  ['entry-shell', /^(?:(?:main|boot|boot-city)\.js|boot\.(?:css|inc)|mapped\/(?:explorer|change-mode|home-screen|mode-history|mode-fade)\.js)$/u],
+  ['platform-ports', /^(?:(?:file-fetch|pick-list)\.js|(?:landscape|pick-list)\.css)$/u],
+  ['map-core', /^shared\/(?:building-cover|draw-counts|draw-kinds|draw-rules|mirror-sight|unit-layers|warm-view)\.js$/u],
+  ['ads', /^(?:pixel-real\/(?:ad-[^/]*|ads)|world-real\/map\/billboards)\.js$/u],
+  ['explore-core', /^(?:illustration-main|pixel-courses|pixel-land|pixel-map|world-3d|visits)\.js$/u],
+  ['explore-core', /^shared\/(?:draw-explore|seoul-events|visit-[^/]*)\.js$/u],
+  ['explore-core', /^mapped\/(?:course-[^/]*|my-location|region-pins|region-moves|opening\/(?:across|near-pin|pin-view))\.js$/u],
+  ['explore-core', /^world-real\/(?:camera\/explore-zoom|markers|signs|map\/(?:marks|view|tour-editor|tour-walks))\.js$/u],
+  ['explore-ui', /^(?:city-switch\.js|(?:style|chrome|city-switch|explore)\.css|shared\/copy\/explore\/)/u],
+  ['explore-ui', /^mapped\/(?:(?:clock-dial|clock-place|day-clock|explore-chrome|overlay|region-list|timeline)\.js|timeline\.css)$/u],
+  ['explore-ui', /^explore\/(?:index\.js$|courses\/(?:(?:index|view)\.js|courses\.css)$|events\/(?:index|marks)\.js$|places\/(?:regions|stops)\.js$|walk\/)/u],
+  ['battle-core', /^(?:shared\/draw-battle|world-real\/(?:gate-ruin|launch-files))\.js$/u],
+  ['battle-ui', /^shared\/copy\/(?:(?:ko|en|ja|de)\.js$|more\/)/u],
+];
+
+const battleModuleExceptions = [
+  ['enemy-rules', /^(?:waves|approach|detour|roads\/(?:attackers|blocked|drive|fly|level|retire|spawns|spots))\.js$/u],
+  ['enemy-assets', /^(?:unit-[^/]*|wreck-track-view)\.js$/u],
+  ['player-kit', /^(?:(?:as03-|player-|precision-|salvo|rod-|escort)[^/]*|rods|pod-burst|flak|iff-spoof|target-lock|recoil|breach)\.js$/u],
+  ['player-kit', /^(?:escort-slim|player-shape)\.json$/u],
+  ['battle-core', /^argos\/(?:(?:state|saved|tables|journal|districts)\.js|(?:districts|rules)\.json)$/u],
+  ['battle-ui', /^(?:command|copy|gun-camera|navigation-maps|opening|operation|argos)\//u],
+  ['battle-ui', /^[^/]+\.css$/u],
+  ['battle-ui', /^(?:armory|armory-panel|armory-tank|armory-view|breach-hud|breach-label|command|command-input|contacts|course-editor|course-title|debrief|debrief-panel|exits|hints|hud|idle|ink|panels|tank-mark|touch-pad|navigation-hud|navigation-label|operation|operation-ready)\.js$/u],
+  ['battle-ui', /^(?:gun-[^/]*|lock-[^/]*|navigation-map[^/]*|on-map\/armory|on-page\/plan)\.js$/u],
+];
+
+const mapModuleFolders = new Map([
+  ['ads', 'ads'], ['battle', 'battle-core'], ['cheat', 'battle-ui'],
+  ['explore', 'explore-core'], ['illustration', 'explore-core'], ['sound', 'explore-core'],
+  ['pixel-real', 'explore-core'], ['shared', 'platform-ports'], ['cards', 'map-core'],
+  ['pictures', 'map-core'], ['mapped', 'map-core'], ['world-real', 'map-core'],
+]);
+
+const gameModuleOwners = [
+  ['platform-ports', /^(?:arrivals|fetch-again|landscape|audio\/(?:context|mix))\.js$/u],
+  ['map-core', /^reuse-pool\.js$/u],
+  ['battle-ui', /^(?:main\.js$|input\/|ui\/)/u],
+  ['enemy-rules', /^enemies\/(?:combat|crush|gunfire|jet-path|jets|step)\.js$/u],
+  ['enemy-assets', /^(?:enemies\/|effects\/falling-wrecks\.js$)/u],
+  ['player-kit', /^(?:tank|weapons|textures|escort)\//u],
+  ['battle-core', /^(?:(?:frame|late|scene|studio-sky|view-step|audio\/(?:index|library|polyphony|synth))\.js$|(?:compat|field|world|effects)\/)/u],
+];
+
+const matchingModule = (file, rules) => rules.find(([, pattern]) => pattern.test(file))?.[0];
+
+export function moduleOf(file) {
+  if (!isProductModuleFile(file) || !moduleFileTypes.test(file)) return;
+  if (modulePublicFiles.includes(file)) return 'explore-core';
+  const [tree, , ...parts] = file.split('/');
+  const relative = parts.join('/');
+  if (tree === 'game-mode') return matchingModule(relative, gameModuleOwners);
+  const exception = matchingModule(relative, mapModuleExceptions);
+  if (exception) return exception;
+  const [folder, ...rest] = parts;
+  if (parts.length === 1) return 'map-core';
+  if (folder === 'battle') return matchingModule(rest.join('/'), battleModuleExceptions) ?? 'battle-core';
+  return mapModuleFolders.get(folder);
+}
