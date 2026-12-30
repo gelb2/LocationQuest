@@ -1,7 +1,7 @@
 // 정본: 전차 위 말풍선(game-mode/README.md#전차-위-말풍선). 사용자 원문이 묶어 둔 티커와 말풍선이 함께 나오는지 본다.
 import assert from 'node:assert/strict';
 import base from 'node:test';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { layPages, tickerPages } from './battle/argos/talk.js';
 import { argos as ko } from './shared/copy/ko.js';
 import { loadTickerCopy } from './battle/copy/ticker.js';

@@ -3,7 +3,7 @@
 import { routeDistance } from '../argos-plans.js';
 import { argosLine } from '../copy/argos.js';
 import { placeName, say, stopCount } from '../../shared/copy/index.js';
-import { operationLog } from '../operation-plan.js';
+import { operationLog } from './log.js';
 import { courseTitle } from '../course-title.js';
 
 // 첫 pointerdown이 초읽기를 멈추면서 길 목록을 다시 그린다. 누른 글 노드를

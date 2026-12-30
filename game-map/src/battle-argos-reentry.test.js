@@ -4,7 +4,7 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { tileFrame } from './mapped/tile-index.js';
 import index from '../public/cities/seoul/tiles/index.json' with { type: 'json' };
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { argosLaps, argosRun } from './battle/argos-run.js';
 import { euljiro, sillim } from './battle/argos-order.js';
 import { readOperation, restoreStops, roadGrid } from './battle/operation-plan.js';

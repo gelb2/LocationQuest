@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { layPages, layTalk, splitLine, talkRecord } from './battle/argos/talk.js';
 import { slots } from './battle/argos/talk-bubble.js';
 import { isOwn } from './shared/copy/own.js';

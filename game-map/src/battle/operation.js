@@ -1,5 +1,4 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
-import { epsg5186 } from '../mapped/tile-index.js';
 import { course, courseReady, dropCourses } from './argos-course.js';
 import { argosPlans } from './argos-plans.js';
 import { readNavigationProgress } from './argos-run.js';
@@ -13,23 +12,14 @@ import { operationMap } from './operation/map-view.js';
 import { operationPage } from './operation/page.js';
 import { operationPanel } from './operation/panel.js';
 import { operationPins } from './operation/pins.js';
-import { defaultOrigin, encodeStop, operationStops, presetsFromStart, readOperation } from './operation-plan.js';
+import { defaultOrigin, encodeStop, operationFrame, operationStops, presetsFromStart, readOperation } from './operation-plan.js';
 import { battleStorage } from '../shared/storage.js';
 import { openTickerCopy } from './copy/ticker.js';
 import { languageList, openLanguage, placeName, relabel, say } from '../shared/copy/index.js';
 import '../pick-list.css';
 import './operation.css';
 
-export { courseReady };
-
-/** 도로망의 좌표로 옮기는 틀. 원점은 조각 격자의 북서쪽 모서리다. */
-export function operationFrame(index) {
-  const { west, north } = index.grid;
-  return { point(lon, lat) {
-    const [east, y] = epsg5186(lon, lat);
-    return [east - west, north - y];
-  } };
-}
+export { courseReady, operationFrame };
 
 /** 고를 수 있는 길과 미리 잰 거리. 도로망을 새로 구워 길이 끊긴 코스는 빼고 한 번 더 묻는다. */
 async function routedPlans(roads, frame, again = true) {

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readdirSync, readFileSync } from 'node:fs';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { lands, loadTickerCopy, tickerPlan } from './battle/copy/ticker.js';
 import { waveRoster } from './battle/waves.js';
 import { argos as ko } from './shared/copy/ko.js';

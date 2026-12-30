@@ -2,19 +2,17 @@
 // 이어하기에 남는 값. 칸마다 바꾸는 모듈이 하나다.
 // journey.js: visited scanned empty early loops awaitingEuljiro pendingReturn · chapters.js: chapters reconPending · radio.js: heard said washingtonPending routeTotalM routeTravelledM nextProgressNews
 // replies.js: nameCalls repliesDue · memories.js: recalled · unread.js: unreadChapters unreadNews · state.js: driven kills reading
-import { isMemoryId } from '../copy/talks.js';
-import { isTickerId, recentKept } from '../copy/ticker.js';
 import { broadcasts, districts, places, reconChapters, returnChapters, sillim, washington } from './tables.js';
 
 const key = 'lq:argos', version = 1;
-const memoryIds = { has: isMemoryId };
-// 들은 기록에는 방송한 상황과, 한 번만 나오게 정한 무전의 번호가 남는다.
-const heardIds = { has: value => broadcasts.has(value) || isTickerId(value) };
 const valid = (values, allowed) => new Set(Array.isArray(values) ? values.filter(value => allowed.has(value)) : []);
 export const nonnegative = value => Number.isSafeInteger(value) && value >= 0;
 const chapterNumbers = new Set(Array.from({ length: 11 }, (_, i) => i + 1));
 
-export function readArgos(storage, reset) {
+export function readArgos(storage, reset, { isMemoryId, isTickerId, recentKept }) {
+  const memoryIds = { has: isMemoryId };
+  // 들은 기록에는 방송한 상황과, 한 번만 나오게 정한 무전의 번호가 남는다.
+  const heardIds = { has: value => broadcasts.has(value) || isTickerId(value) };
   let saved;
   try {
     if (reset) storage?.removeItem(key);
@@ -65,8 +63,8 @@ export function readArgos(storage, reset) {
 }
 
 /** 저장한 값과, 바뀐 값을 다시 적는 함수. */
-export function keepArgos(storage, reset) {
-  const state = readArgos(storage, reset);
+export function keepArgos(storage, reset, ids) {
+  const state = readArgos(storage, reset, ids);
   const serialize = () => JSON.stringify({ version, ...state }, (_, value) => value instanceof Set ? [...value] : value);
   const persist = () => {
     if (storage?.mark) storage.mark(key, serialize);

@@ -88,3 +88,15 @@ test('탭의 진입 기록은 페이지를 열 때 한 번 쓰고 가져올 때 
   assert.deepEqual(probe(code.replace('issue', 'update').replace('take', 'frame'), file), ['setItem', 'removeItem']);
   assert.deepEqual(probe(code.replace('setItem', 'removeItem'), file), ['removeItem']);
 });
+
+test('페이지 수명 정리 Set 등록은 허용하되 같은 파일의 장면 추가는 막는다', () => {
+  const file = 'game-map/src/shared/page-entry.js';
+  const code = `
+    export function pageLifetime() {
+      const cleanups = new Set();
+      cleanups.add(() => {});
+      scene.add(mesh);
+    }
+  `;
+  assert.deepEqual(probe(code, file), ['add']);
+});

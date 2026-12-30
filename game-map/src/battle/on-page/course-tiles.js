@@ -6,8 +6,7 @@ import { launchTiles } from '../../world-real/launch-files.js';
 import { battleAhead } from '../../world-real/tile-stream.js';
 import { courseReady } from '../argos-course.js';
 import { argosPlans } from '../argos-plans.js';
-import { operationFrame } from '../operation.js';
-import { operationStops, stopToRoad } from '../operation-plan.js';
+import { operationFrame, operationStops, stopToRoad } from '../operation-plan.js';
 import { roadSession } from '../road-session.js';
 
 /** 처음 `reach` 미터를 달리는 동안 들를 수 있는 앞쪽 갈 곳. 길은 곧은 거리보다 짧지 않으므로 그보다 먼 첫 장소까지면 된다. */

@@ -2,7 +2,7 @@
 import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { tickerPages, tickerRows } from './battle/argos/talk.js';
 import { tickerPages as adminPages } from '../../src/shared/argos-copy/talk.mjs';
 import { loadTickerCopy } from './battle/copy/ticker.js';

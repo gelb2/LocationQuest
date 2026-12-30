@@ -1,6 +1,8 @@
 // 정본: [말풍선·로그 문구](../../../../design/BATTLE-CANON.md#말풍선로그-문구)
 // 말풍선, 왼쪽 로그, 브리치, 결산 판의 글이 언어 자료의 어디에 있고 어떤 모양인지 적은 표. 게임의 합치기와 운영 화면의 목록이 함께 쓴다.
 import { argos as korean } from '../../shared/copy/ko.js';
+import { placeSlot } from '../../../../src/shared/argos-course/own.mjs';
+import { onOwnPlace } from '../own-places.js';
 
 /**
  * 모양마다 담는 줄. `record` 는 기록 줄과 대화, `chat` 은 머리줄 없는 대화, `lines` 는 기록 줄만, `line` 은 기록 줄 하나, `sentence` 는 이어 붙이는 문장,
@@ -55,6 +57,14 @@ export const slots = [
   ...['countries', 'jets', 'armies'].flatMap(group => each(korean.breach[group], name => at(`breach_${group}_${name}`, ['breach', group, name], 'name', { fixed: true }))),
 ];
 export const slotOf = new Map(slots.map(slot => [slot.key, slot]));
+
+onOwnPlace(id => {
+  const key = placeSlot(id);
+  if (slotOf.has(key)) return;
+  const slot = at(key, ['places', id], 'record', { mode: 'any' });
+  slots.push(slot);
+  slotOf.set(key, slot);
+});
 
 /** 저장소 문구의 번호. 여럿인 자리는 자료의 이름이나 차례가 붙는다. 게임의 저장에 남는 기억 번호는 자료의 이름 그대로다. */
 export const baseId = ({ key }, name) => name === undefined ? 'talk.' + key : `talk.${key}.${name}`;

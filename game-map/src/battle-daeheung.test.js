@@ -12,7 +12,7 @@ import { daeheung, hongdae, hongdaeFirst } from '../../src/shared/argos-course/o
 import { argosPlans, editStops, withFinal } from './battle/argos-plans.js';
 import { argosRun } from './battle/argos-run.js';
 import { euljiro, sillim } from './battle/argos-order.js';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
 import { layPages } from './battle/argos/talk.js';
 import more from './battle/copy/more/list.json' with { type: 'json' };
 import { decodeRoads } from './battle/navigation-data.js';

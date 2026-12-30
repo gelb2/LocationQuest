@@ -6,9 +6,10 @@ import { gunzipSync } from 'node:zlib';
 import { argosPlans } from './battle/argos-plans.js';
 import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { decodeRoads } from './battle/navigation-data.js';
-import { defaultOrigin, holdWhileHidden, operationClock, operationLog, operationStart, operationStops, packStops, presetsFromStart, readOperation, restoreStops, saveOperation, stopToRoad, unpackStops } from './battle/operation-plan.js';
+import { defaultOrigin, holdWhileHidden, operationClock, operationStart, operationStops, packStops, presetsFromStart, readOperation, restoreStops, saveOperation, stopToRoad, unpackStops } from './battle/operation-plan.js';
 import { argosRun } from './battle/argos-run.js';
-import { createArgos } from './battle/argos/state.js';
+import { createArgos } from './battle/argos/story.js';
+import { operationLog } from './battle/operation/log.js';
 
 test('화면 복구 때 지난 출발점을 다시 넣지 않고 지도 원점에 맞춰 남은 핀을 옮긴다', () => {
   const stop = { id: 'sillim_dong', at: [80, 100] };
