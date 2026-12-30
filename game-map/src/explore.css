@@ -150,7 +150,7 @@ img.mode-previous { object-fit:cover }
 .near-events :is(.near-none,.near-link) { display:block; margin:0; padding:12px 20px; min-height:44px; box-sizing:border-box; color:var(--c-dim); font-size:.875rem }
 .near-events a { color:#fac84d; text-underline-offset:.2em }
 .near-events .stop:not([aria-pressed=true]) small { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
-.near-events .near-link { padding-left:48px; width:100%; border:0; background:#161f22; text-align:start; cursor:pointer }
+.near-events .near-link { padding-left:48px; scroll-margin-bottom:2px; width:100%; border:0; background:#161f22; text-align:start; cursor:pointer }
 /* 목록을 내려도 닫기 단추가 글을 가리지 않게 단추 폭만큼 오른쪽을 비우고, 한국어는 낱말 가운데서 줄을 바꾸지 않는다. */
 body[data-explore] .trail-panel .stop { padding-right:58px }
 :lang(ko) .trail-panel .stop { word-break:keep-all; overflow-wrap:anywhere }
