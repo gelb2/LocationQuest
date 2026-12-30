@@ -27,3 +27,4 @@ DB 소유자 연결로 실행하는 명령이다. 운영 DB에는 조정자의 �
 | [`app-name.mjs`](app-name.mjs) | 스토어와 앱의 이름, 번들 ID | [앱 이름](../AGENTS.md#앱-이름) |
 | [`prepare-android-app-links.mjs`](prepare-android-app-links.mjs) | APK 서명과 웹의 App Links 선언 대조 | [서명과 도메인 대조](../ANDROID-DELIVERY-CANON.md#서명과-도메인-대조) |
 | [`reset-operator-authenticator.mjs`](reset-operator-authenticator.mjs) | 혼자인 최고관리자처럼 CMS에서 해제할 사람이 없을 때 그 아이디의 인증 앱 등록을 지우고 운영 로그인을 닫는다. 기록에 DB 소유자로 남는다. 사용자가 자기 맥에서 `vercel env run -e production -- node scripts/reset-operator-authenticator.mjs admin`으로 실행한다 | [최고관리자 계정](../OPERATOR-SECURITY-CANON.md#최고관리자-계정) |
+| [`districts-cloudrun/`](districts-cloudrun/README.md) | 서울 리전(`asia-northeast3`) Cloud Run Job으로 서울 자치구 소식 수집·번역·게시를 실행하기 위한 컨테이너, 진입점과 배포 명령 | [자치구 소식 받기](../SOURCE-PIPELINE-CANON.md#자치구-소식-받기) |
