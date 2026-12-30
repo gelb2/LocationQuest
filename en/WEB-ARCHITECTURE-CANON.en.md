@@ -121,10 +121,12 @@ There is one map, and exploration mode and game mode each add their own parts on
 | Shared map | Tile loading, drawing, camera, light, time of day, storage, languages, icons | `mapped/`, `world-real/`, `pixel-real/`, `shared/` | Shared map |
 | Exploration mode | Choosing regions and places, sightseeing courses, walking routes, the next place | One folder per task in `explore/` | Shared map |
 | Game mode | Start and waypoints, operation routes, deployment, battle, debriefing | `battle/`, `game-mode/src` | Shared map |
-| Entry files | Choose a mode from home, recover the same mode, return to home | `main.js`, `boot.js`, `mapped/explorer.js`, `mapped/change-mode.js`, `shared/entry-pass.js` | Every group |
+| Home and compatible links | Seoul flyover, city selection, settings | `home.html`, `index.html` → `main.js` | Shared map, platform, and ads |
+| Explore entry | 2D and 3D, places, courses, and events | `explore.html` → `explore-entry.js` | Exploration, shared map, platform, and ads |
+| Battle entry | Operation selection, deployment, recovery, and debrief | `battle.html` → `battle-entry.js` | Battle, shared map, platform, and ads |
 
 - **Openings in the map.** The map offers named functions as the places where a mode plugs in. An entry file creates the mode's module and puts it there. The map does not ask what was plugged in. For game mode, [`battle/on-map/index.js`](../game-map/src/battle/on-map/index.js) goes into the `mode` opening of the [map screen](../game-map/src/world-real/map.js), and the screen starts a deployment or a new sortie only through the `mode` that the map returns.
-- **Entry conditions.** [Server map routing](../src/shared/server/map-entry.mjs) selects the HTML document. The browser opens the mode chosen on the home screen. When a new page is needed, the same tab passes a one-use entry marker for that URL. Back, Forward, and shared battle links cannot start a new deployment. Place and course links open their destination after the player chooses Explore in the same city. [Browser entry](../game-map/src/shared/entry-pass.js)
+- **Entry conditions.** [Server map routing](../src/shared/server/map-entry.mjs) selects the HTML document. The browser opens the mode chosen on the home screen. The same tab passes a one-use admission token for the selected document and exact URL. Back, Forward, and shared battle links cannot start a new deployment. Place and course links open their destination after the player chooses Explore in the same city. [Browser entry](../game-map/src/shared/entry-pass.js)
 - **What a mode receives.** A mode's module receives only the functions it uses, never the whole map object.
 - **Remaining dependencies.** No dependency crosses a mode. `npm run check:fsd` blocks new ones.
 

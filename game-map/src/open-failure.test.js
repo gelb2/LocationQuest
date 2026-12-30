@@ -93,8 +93,8 @@ test('3D 화면을 만드는 도중에 끊긴 연결을 지도 자료 실패와 
 });
 
 test('전투를 열지 못한 일을 세고, 탐색과 전투의 화면 이름을 가른다', () => {
-  const source = readFileSync(new URL('./mapped/change-mode.js', import.meta.url), 'utf8');
-  const start = source.indexOf('async function turn('), failed = source.slice(source.indexOf('} catch (error) {', start), source.indexOf('} finally {', start));
+  const source = readFileSync(new URL('./battle/on-page/navigation.js', import.meta.url), 'utf8');
+  const start = source.indexOf('async function deploy('), failed = source.slice(source.indexOf('} catch (error) {', start), source.indexOf('} finally {', start));
   assert.match(failed, /tellFailure\('battle_failed'\)/);
   const sent = [], send = (url, { body }) => { sent.push(...JSON.parse(body).failures); return Promise.resolve(); };
   tellFailure('battle_failed', { place: { search: '?view=3d' }, send });
@@ -127,15 +127,16 @@ test('3D 조각 목록을 못 받으면 한 구역짜리 지도로 바꾸지 않
 
 test('재출격의 실패는 결산 판에 돌려준다', async t => {
   t.mock.method(console, 'error', () => {});
-  const source = readFileSync(new URL('./mapped/change-mode.js', import.meta.url), 'utf8');
+  const source = readFileSync(new URL('./battle/on-page/navigation.js', import.meta.url), 'utf8');
   for (const pack of [en, ja, de]) assert.ok(pack['다음 회차를 열지 못했습니다. 다시 누르세요.']);
 
-  const body = source.match(/async resortie\(operation, failed\) \{([\s\S]*?)\n    \},/)[1];
+  const body = source.match(/async function resortie\(\{ operation, failed \}\) \{([\s\S]*?)\n  \}/)[1];
   const Run = Object.getPrototypeOf(async () => {}).constructor;
   const resortie = async (battle, open) => {
     const order = [];
-    await new Run('battle', 'switching', 'map', 'cover', 'visits', 'console', 'operation', 'failed', body)(battle, false, { renderer: { mode: { resortie: open } } },
-      () => ({ close: () => order.push('막') }), { resume() {} }, { error() {} }, {}, () => order.push('실패'));
+    let closed = false;
+    await new Run('active', 'switching', 'map', 'coverLoading', 'console', 'operation', 'failed', body)(battle, false, { renderer: { mode: { resortie: open } } },
+      () => ({ close() { if (!closed) order.push('막'); closed = true; } }), { error() {} }, {}, () => order.push('실패'));
     return order;
   };
   assert.deepEqual(await resortie(true, async () => {}), ['막']);

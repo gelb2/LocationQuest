@@ -50,7 +50,7 @@ const storedMap = new RegExp(`^/game-map/cities/(?:${site.storedCities.join('|')
 /** Folders of files only. A name that is not there is answered here, without waking the app. */
 const files = /^\/(?:game-map|game-mode|_next\/static|maps|places|share)\/.+\.[a-z0-9]+$/u
 /** Asked for by name, the map's own pages come here too (wrangler.jsonc `run_worker_first`). */
-const mapScreens = new Set(['/game-map', '/game-map/index.html', '/game-map/home.html'])
+const mapScreens = new Set(['/game-map', '/game-map/index.html', '/game-map/home.html', '/game-map/explore.html', '/game-map/battle.html'])
 const noStore = { 'Cache-Control': 'private, no-store' }
 
 async function fromMapStore(request, env, pathname) {

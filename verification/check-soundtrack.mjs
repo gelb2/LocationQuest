@@ -196,13 +196,13 @@ async function inGame(engine) {
     const start = Date.now();
     await page.goto(new URL(local ? '/game-map/home.html' : '/', site).href, { waitUntil: 'domcontentloaded' });
     await page.locator('#boot:not([hidden]):not([data-loading]) [data-entry=battle]').first().waitFor({ timeout: 180_000 });
-    const loading = ((Date.now() - start) / 1000).toFixed(1), before = ost().length;
+    const home = ost().length;
     await page.locator('[data-entry=battle]').first().click();
     await page.locator('.argos-operation[open] [data-go]:enabled').waitFor({ timeout: 90_000 });
     await page.locator('.argos-operation[open] [data-go]').click();
     await page.waitForFunction(() => document.body.dataset.battle != null && document.getElementById('boot')?.hidden !== false && !document.querySelector('.argos-operation[open]'), null, { timeout: 120_000 });
     if (await music.dock.isHidden()) await page.locator('.music-key').click();
-    return { loading, before };
+    return { loading: ((Date.now() - start) / 1000).toFixed(1), home, before: ost().length - home };
   };
   /** 5초 동안 흐른 시각. WebKit 은 소리가 나기 전에 시각을 0.36초까지 먼저 올리고 0.3초쯤 세워 둔다. 소리는 처음부터 빈 틈 없이 나온다(2026-12-26 녹음). 그 구간을 지난 뒤부터 잰다. */
   const advance = () => page.evaluate(async () => {
@@ -214,7 +214,8 @@ async function inGame(engine) {
   });
   try {
     // 새 사용자: 첫 로딩에서 곡마다 한 번 통째로 받는다.
-    const { loading, before } = await enter();
+    const { loading, home, before } = await enter();
+    assert.equal(home, 0, engine + ': 홈에서 곡을 받았다');
     assert.equal(before, songs.length, `${engine}: 첫 로딩에서 받은 곡 ${before}`);
     const table = [];
     for (const { path, request, at } of ost()) {

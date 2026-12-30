@@ -5,15 +5,15 @@ import { registerHooks } from 'node:module';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { loadGame } from './battle-game.fixture.mjs';
-import { host } from './battle/host.js';
+import { bindCanvas } from './battle/host.js';
 
 const dataModule = 'data:text/javascript,';
 const mapScene = new URL('./battle/scene.js', import.meta.url).href;
 const mapThree = new URL('./battle/three.js', import.meta.url).href;
 
 function useMapScene() {
-  host.canvas = { width: 1280, height: 720, style: {}, addEventListener() {},
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) };
+  bindCanvas({ width: 1280, height: 720, style: {}, addEventListener() {},
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }) });
   return registerHooks({
     resolve(id, context, next) {
       if (context.parentURL?.includes('/game-mode/src/') && id.endsWith('/compat/three.js')) return next(mapThree, context);

@@ -1,7 +1,7 @@
 // 정본: [화면 배치](../design/UI-CANON.md#화면-배치)
 // 실행: node verification/check-entry-modes.mjs <로컬 Next 주소> <캡처 폴더>
 import assert from 'node:assert/strict';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { leaveBattle, sortieAgain } from './leave-battle.mjs';
@@ -48,29 +48,25 @@ async function gate(page, posterOnly) {
   const result = await page.evaluate(() => {
     const boot = document.getElementById('boot');
     const marks = Object.fromEntries(performance.getEntriesByType('mark').map(item => [item.name, item.startTime]));
-    const count = key => {
-      const node = boot.querySelector('[data-work="' + key + '"] progress');
-      return [node.value, node.max];
-    };
+    const tiles = boot.querySelector('[data-work=tiles] progress');
     return {
-      loadingMs: window.loaderAt, menuMs: marks['첫 화면 준비 완료'], mapMs: marks['작전 지도 준비 완료'],
-      gpuMs: marks['서울 진입 준비 완료'], models: count('models'), effects: count('effects'),
+      loadingMs: window.loaderAt, menuMs: marks['첫 화면 준비 완료'], operationMs: marks['작전 지도 준비 완료'],
+      gpuMs: marks['서울 진입 준비 완료'], tiles: [tiles.value, tiles.max],
       live: boot.hasAttribute('data-live'), error: boot.hasAttribute('data-error'),
       posterVisible: getComputedStyle(boot.querySelector('#boot-poster')).visibility === 'visible',
     };
   });
   assert.equal(result.error, false, JSON.stringify([result, report.errors]));
   assert.ok(result.loadingMs > 0 && result.loadingMs < 1000, JSON.stringify(result));
-  assert.ok(result.gpuMs > 0 && result.mapMs > 0 && Math.max(result.gpuMs, result.mapMs) <= result.menuMs);
-  assert.deepEqual(result.models, [32, 32]);
-  const library = JSON.parse(await readFile(new URL('../game-mode/public/audio/sounds.json', import.meta.url), 'utf8'));
-  const effects = Object.values(library.sounds).filter(row => row.name !== 'LoFiBGM').flatMap(row => row.files).length;
-  assert.ok(effects > 0);
-  assert.deepEqual(result.effects, [effects, effects]);
+  if (!posterOnly) {
+    assert.ok(result.gpuMs > 0 && result.gpuMs <= result.menuMs);
+    assert.ok(result.tiles[0] > 0 && result.tiles[0] === result.tiles[1]);
+  }
+  assert.equal(result.operationMs, undefined);
   assert.equal(result.live, !posterOnly);
   assert.equal(result.posterVisible, posterOnly);
   assert.deepEqual(await menuBlocked(page), [false], '준비를 마치면 첫 화면의 메뉴가 열린다');
-  assert.ok(await page.locator('#scene canvas').count() > 0);
+  assert.equal(await page.locator('#scene canvas').count(), posterOnly ? 0 : 1);
   return result;
 }
 const menuBlocked = page => page.locator('#boot nav').evaluateAll(menus => menus.map(menu => menu.inert));
@@ -234,11 +230,11 @@ try {
       await capture(page, `비행-${i}`);
       if (i < 4) await page.waitForTimeout(5500);
     }
-    await page.evaluate(() => window.testCanvas = document.querySelector('#scene canvas'));
+    const flightDocument = await page.evaluate(() => performance.timeOrigin);
     await page.getByRole('button', { name: '둘러보기' }).click(wait);
     await page.locator('#boot').waitFor({ state: 'hidden', ...wait });
     await exploreReady(page, '3d', wait);
-    assert.ok(await page.evaluate(() => window.testCanvas === document.querySelector('#scene canvas')));
+    assert.notEqual(await page.evaluate(() => performance.timeOrigin), flightDocument);
     assert.match(page.url(), /city=seoul.*view=3d/);
     const name = page.locator('.place-name');
     for (const [width, height] of sizes) {
@@ -267,13 +263,13 @@ try {
     await page.locator('#zoom-in').focus();
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.tools')).opacity === '1');
     await page.locator('#zoom-in').blur();
-    // 스크립트 목록은 메뉴를 열기 전의 로딩에서만 받는다.
-    assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(({ name, startTime }) => name.endsWith('/battle-prefetch.json') && startTime > performance.getEntriesByName('서울 진입 준비 완료')[0].startTime)), false);
+    assert.equal(await page.evaluate(() => performance.getEntriesByType('resource').some(({ name }) => name.endsWith('/battle-prefetch.json'))), false);
     await home(page);
     await firstMenu(page, 'seoul');
     await capture(page, '둘러보기에서나온첫화면');
     await launch(page);
-    assert.ok(await page.evaluate(() => window.testCanvas === document.querySelector('#scene canvas')));
+    assert.equal(new URL(page.url()).pathname, '/game-map/battle.html');
+    assert.notEqual(await page.evaluate(() => performance.timeOrigin), flightDocument);
     await page.keyboard.press('Escape');
     await page.locator('#battle-command[data-paused]').waitFor(wait);
     assert.match(await page.locator('#battle-command').innerText(), /자동[\s\S]*도시 복구[\s\S]*직접/);
@@ -318,7 +314,8 @@ try {
     await page.mouse.move(480, 580);
     await home(page);
     await firstMenu(page, 'seoul');
-    assert.ok(await page.evaluate(() => window.testCanvas.isConnected), '2D를 다녀오며 3D 지도를 새로 만들었다');
+    checkHomeAddress(page.url());
+    assert.equal(await page.locator('#battle-hud, .argos-operation').count(), 0);
     // 연타. 먼저 누른 단추만 듣고, 나중 누름은 뒤에도 실행하지 않는다.
     await pressBoth(page, 'explore', 'battle');
     await exploreReady(page, '3d', wait);

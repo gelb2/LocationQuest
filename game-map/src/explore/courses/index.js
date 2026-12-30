@@ -17,7 +17,7 @@ export function addressWith(search, id, stop, at) {
 
 /**
  * 서울 탐색 지도에 관광코스를 붙인다. 지도는 넘겨받은 함수로만 움직인다.
- * `pick(번호)` 는 표식을 눌렀을 때, `end()` 는 구역·지도·모드를 바꾸거나 첫 화면으로 돌아가기 앞서, `look()` 은 그 일이 끝난 뒤에 부른다.
+ * `pick(번호)` 는 표식을 눌렀을 때, `suspend()` 는 지도를 바꿀 때, `end()` 는 구역을 바꾸거나 홈으로 돌아갈 때 부른다.
  */
 export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
   const body = document.body;
@@ -45,5 +45,12 @@ export function mountCourses({ stage, host, map, closePlaces = () => {} }) {
   addEventListener('popstate', visit.moved);
   // 단추와 주소에 적힌 코스는 받은 목록으로 연다. 받지 못하면 저장소 목록이다.
   coursesReady().then(() => { listed = true; visit.look(); });
-  return { pick: session.pick, end: () => session.end(), look: visit.look, get open() { return Boolean(session.now()); } };
+  const dispose = () => {
+    watch.disconnect();
+    for (const type of ['pointerdown', 'wheel']) host.removeEventListener(type, session.hold);
+    removeEventListener('popstate', visit.moved);
+    session.end();
+    view.close();
+  };
+  return { pick: session.pick, suspend: visit.moved, end: () => session.end(), dispose, look: visit.look, get open() { return Boolean(session.now()); } };
 }

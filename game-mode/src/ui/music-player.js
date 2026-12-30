@@ -25,7 +25,8 @@ export { soundtrack };
 /** `home` 은 음악 단추를 둘 요소. 좁은 화면에서는 접힌 채로 시작한다. */
 export function mountMusicPlayer(home = document.body, { collapsed = false, bounded = false, recovery, recoverErrors = false } = {}) {
   const skin = playerSkin(bounded), { dock, key, space } = skin;
-  // 지도는 탐색과 전투가 한 페이지다. 상자는 처음부터 두고 지금 화면에 따라 자리와 저장 위치를 고른다(액자를 옮기면 곡이 끊긴다).
+  const life = new AbortController(), { signal } = life;
+  // 전투 준비가 끝나면 자리와 저장 위치를 정한다.
   const inBattle = () => Boolean(space) && document.body.hasAttribute('data-battle');
   const filming = () => shelf.item.own === 'youtube';
   /** 고른 곡을 목록을 접고 튼다. */
@@ -44,13 +45,13 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   if (!shelf.restored) recovery = undefined;
   const timeline = playerTimeline(skin, { position: recovery?.seconds ?? 0, duration: recovery?.duration ?? shelf.item.seconds ?? 0, live: recovery?.live ?? false, listed: filming() ? recovery?.index ?? 0 : 0 }, seconds => player.seek(seconds));
   const face = playerFace(skin, () => player.wants), order = playerOrder(skin.modeKey, face.brief), place = playerPlace(skin, inBattle, filming);
-  const player = playback(skin, { shelf, timeline, order, face, settle: place.settle, ours: target => key.contains(target) || dock.contains(target) }, { recovery, recoverErrors });
-  const fold = playerFold(skin, { inBattle, filming, shelf, player, place });
-  mixChanges.addEventListener('change', player.mixed);
+  const player = playback(skin, { shelf, timeline, order, face, settle: place.settle, ours: target => key.contains(target) || dock.contains(target) }, { recovery, recoverErrors, signal });
+  const fold = playerFold(skin, { inBattle, filming, shelf, player, place, signal });
+  mixChanges.addEventListener('change', player.mixed, { signal });
   const next = () => player.choose(shelf.track + 1);
   const acts = { play: player.toggle, restart: player.restart, next, skip: next, mode: order.turn, list: () => fold.unfold(skin.list.hidden) };
   dock.addEventListener('click', event => acts[event.target.closest('[data-do]')?.dataset.do]?.());
-  const adding = playerAdding(skin, { shelf, player, tell: face.tell, unfold: fold.unfold, play });
+  const adding = playerAdding(skin, { shelf, player, tell: face.tell, unfold: fold.unfold, play, signal });
   shelf.fill(adding.bottom);
   adding.restore(waiting);
   // 게임의 조작(키보드 주행, 지도 끌기)에 플레이어를 만진 것이 새지 않게 한다.
@@ -58,20 +59,20 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   // 음량·재생 위치를 만진 뒤에도 초점이 남는다. 플레이어가 쓰지 않는 주행 키(W·A·S·D)는 게임으로 보낸다.
   for (const type of ['keydown', 'keyup']) dock.addEventListener(type, event => { if (!/^Key[WASD]$/.test(event.code)) event.stopPropagation(); }, { passive: true });
   dock.addEventListener('pointerenter', player.prepare, { once: true });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && player.busy) player.stop(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && player.busy) player.stop(); }, { signal });
   const nameList = () => { skin.title.dataset.list = word('목록'); };
   nameList();
-  addEventListener('lq:language', () => { shelf.rename(); order.name(); nameList(); });
+  addEventListener('lq:language', () => { shelf.rename(); order.name(); nameList(); }, { signal });
   // 게임 배경음악이 켜지면 멈춘다. 이쪽을 틀면 게임 쪽이 멈춘다(ui/panel.js).
-  addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (player.busy || player.left)) player.stop(); });
+  addEventListener('lq:music', ({ detail }) => { if (detail === 'game' && (player.busy || player.left)) player.stop(); }, { signal });
   // 첫 화면으로 나가면 멈춘다. 그 화면에는 끌 단추가 없다. 페이지를 새로 열 때도 멈춘 채로 남는다.
-  addEventListener('lq:home', () => { if (player.busy || player.left) player.stop(); });
+  addEventListener('lq:home', () => { if (player.busy || player.left) player.stop(); }, { signal });
   // 투입하는 로딩 화면에는 그 화면의 음악이 있다. 듣던 곡은 멈췄다가 전투가 열리면 이어서 튼다.
   let paused = false;
   addEventListener('lq:opening', ({ detail }) => {
     if (detail.on) { paused = player.busy; if (paused) player.stop(); }
     else if (paused) { paused = false; player.start(); }
-  });
+  }, { signal });
 
   player.mixed(); shelf.mark(); timeline.show(timeline.position); face.say('idle'); order.draw();
   if (space) space.append(dock);
@@ -85,5 +86,10 @@ export function mountMusicPlayer(home = document.body, { collapsed = false, boun
   const moved = () => { player.enter(); if (inBattle()) soundtrack(); };
   if (inBattle()) moved();
   fold.follow(moved);
-  return { dock, key, soundtrack, snapshot: player.snapshot, syncPlayback: () => face.announce(true), fold: () => fold.open(false), video: () => !dock.hidden && filming() };
+  function dispose() {
+    if (signal.aborted) return;
+    life.abort();
+    try { player.drop(); } finally { key.remove(); if (space) space.remove(); else dock.remove(); }
+  }
+  return { dock, key, soundtrack, snapshot: player.snapshot, syncPlayback: () => face.announce(true), fold: () => fold.open(false), video: () => !dock.hidden && filming(), dispose };
 }

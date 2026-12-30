@@ -6,7 +6,7 @@ import { packPictures } from '../pictures/pack.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { workerPool } from '../world-real/plan-textures.js';
 import * as THREE from 'three';
-import { host } from './host.js';
+import { bindCanvas } from './host.js';
 import { arrivalAssets } from './arrival-assets.js';
 import { whileLoading } from './loading.js';
 import { ownEffects, prepareBattleSession } from './lifetime.js';
@@ -107,8 +107,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 운영 화면에서 내보낸 문구. 첫 화면에서 받아 둔 것을 쓴다. 3초 안에 받지 못하면 저장소 문구다.
   const tickerCopy = openTickerCopy(arrival);
   await Promise.all([openLanguage(), courseReady()]);
-  host.canvas = renderer.domElement;
-  lifetime.defer(() => { if (host.canvas === renderer.domElement) host.canvas = null; });
+  lifetime.defer(bindCanvas(renderer.domElement));
   const hud = openHud(renderer.domElement, tiles.city);
   lifetime.defer(() => hud.destroy());
   // 첫 무리 모듈이 HUD보다 먼저 열리면 주소에 battle= 없는 진입에서 id가 비어 있다.
@@ -228,7 +227,8 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     late.tgtYaw = late.camYaw + shortestTurn(tankRoot.rotation.y + angle - late.camYaw);
   };
   const panel = await import('../../../game-mode/src/ui/panel.js');
-  const { applyLoadout } = await import('../../../game-mode/src/input/pointer.js');
+  const { applyLoadout, bindPointer } = await import('../../../game-mode/src/input/pointer.js');
+  lifetime.defer(bindPointer(renderer.domElement, { battle: true }));
   const { hardpoints, slotHoverMat } = await import('../../../game-mode/src/tank/modules.js');
   const { turretYaw, rightMissilePod, shtoraHalo, shtoraLensMat, shtoraLight } = await import('../../../game-mode/src/tank/hull.js');
   const { pulseShtora } = await import('../../../game-mode/src/tank/shtora.js');
@@ -283,7 +283,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     parent: document.getElementById('battle-hud'), field, navigation, armory: () => bay.open(),
     halt(on) { if (on !== debriefHeld) { debriefHeld = on; rest(on); } },
     resortie: (operation, failed) => window.dispatchEvent(new CustomEvent('lq:argos-resortie', { detail: { operation, failed } })),
-    soon: to => window.dispatchEvent(new CustomEvent('lq:argos-leaving', { detail: { to } })), leave: (to, panel) => window.dispatchEvent(new CustomEvent('lq:argos-leave', { detail: { to, ...panel } })),
+    leave: (to, panel) => window.dispatchEvent(new CustomEvent('lq:argos-leave', { detail: { to, ...panel } })),
   });
   lifetime.defer(() => debrief.dispose());
   hooks.standby = () => debrief.waiting ? navigation.home : undefined;

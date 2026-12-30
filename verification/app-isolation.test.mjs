@@ -27,12 +27,10 @@ test('the repository has no static violations and reports its starts and shared 
   const { filesScanned, violations, coupling } = analyzeAppIsolation(repo);
   assert.ok(filesScanned > 0);
   assert.deepEqual(violations, []);
-  const changeMode = coupling.starts.find(({ file }) => file === 'game-map/src/mapped/change-mode.js');
-  assert.ok(changeMode?.imports.common.includes('game-map/src/shared/entry-pass.js'));
-  const explorer = coupling.starts.find(({ file }) => file === 'game-map/src/mapped/explorer.js');
-  assert.ok(explorer?.imports.explore.includes('game-map/src/explore/index.js'));
-  assert.ok(explorer.imports.game.length > 0);
-  assert.ok(coupling.common.some(({ file, usedBy, inModeFolder }) => file === 'game-map/src/battle/host.js' && inModeFolder && usedBy.includes('game')));
+  const files = coupling.starts.map(({ file }) => file);
+  for (const entry of ['main.js', 'explore-entry.js', 'battle-entry.js']) assert.ok(files.includes('game-map/src/' + entry));
+  assert.ok(coupling.starts.every(({ imports }) => !imports.game.length && !imports.explore.length));
+  assert.equal(coupling.common.some(({ file }) => file === 'game-map/src/battle/host.js'), false);
   assert.ok(coupling.common.some(({ usedBy }) => usedBy.includes('explore') && usedBy.includes('game')));
 });
 
@@ -107,9 +105,10 @@ test('detects both directions through static imports and re-exports', t => {
   assert.match(run.stderr, /game-map\/src\/explore\/entry\.js \(explore\) → game-mode\/src\/entry\.mjs \(game\)/u);
 });
 
-test('follows the layers for starts and shared modules, including JSON sidecars', t => {
+test('separates app composition from shared modules, including JSON sidecars', t => {
   const root = fixture(t, {
-    'game-map/src/mapped/change-mode.js': 'import "../explore"; import "../battle/scene.js";',
+    'game-map/src/explore-entry.js': 'import "./explore"; import "./shared/map.js";',
+    'game-map/src/battle-entry.js': 'import "./battle/scene.js";',
     'game-map/src/explore/index.js': 'import "../battle/host"; import "../shared/map.js";',
     'game-map/src/battle/host.js': '',
     'game-map/src/battle/navigation-avoid.js': 'import spots from "./navigation-avoid.json" with { type: "json" };',
@@ -118,26 +117,24 @@ test('follows the layers for starts and shared modules, including JSON sidecars'
     'game-map/src/shared/map.js': '',
   });
   const { violations, coupling } = analyzeAppIsolation(root);
-  assert.deepEqual(violations, []);
-  assert.deepEqual(coupling.starts, [{ file: 'game-map/src/mapped/change-mode.js', imports: {
-    common: [], explore: ['game-map/src/explore/index.js'], game: ['game-map/src/battle/scene.js'], app: [],
-  } }]);
-  assert.deepEqual(coupling.common, [
-    { file: 'game-map/src/battle/host.js', usedBy: ['explore', 'game'], inModeFolder: true },
-    { file: 'game-map/src/shared/map.js', usedBy: ['explore', 'game'], inModeFolder: false },
+  assert.deepEqual(violations.map(({ from, to }) => [from, to]), [['game-map/src/explore/index.js', 'game-map/src/battle/host.js']]);
+  assert.deepEqual(coupling.starts.map(({ file, imports }) => [file, imports.explore, imports.game]), [
+    ['game-map/src/battle-entry.js', [], ['game-map/src/battle/scene.js']],
+    ['game-map/src/explore-entry.js', ['game-map/src/explore/index.js'], []],
   ]);
+  assert.deepEqual(coupling.common.map(({ file }) => file), ['game-map/src/shared/map.js']);
 });
 
 test('rejects static dependencies on starts from modes and on modes from common', t => {
   const root = fixture(t, {
-    'game-map/src/explore/entry.js': 'import "../mapped/change-mode.js";',
-    'game-map/src/mapped/change-mode.js': '',
+    'game-map/src/explore/entry.js': 'import "../explore-entry.js";',
+    'game-map/src/explore-entry.js': '',
     'game-map/src/shared/map.js': 'export * from "../explore/entry.js";',
     'game-map/src/battle/scene.js': 'import "../explore/places.json" with { type: "json" };',
     'game-map/src/explore/places.json': '{}',
   });
   assert.deepEqual(analyzeAppIsolation(root).violations.map(({ fromMode, toMode }) => [fromMode, toMode]), [
-    ['game', 'explore'], ['explore', 'app'], ['common', 'explore'],
+    ['game', 'explore'], ['explore', 'explore-app'], ['common', 'explore'],
   ]);
 });
 
@@ -182,10 +179,12 @@ const withoutLegacy = { allowlist: [] };
 
 test('owns source files and sidecars by exception before applying folder defaults', t => {
   const ownership = {
-    'entry-shell': [map + 'boot.inc', map + 'main.js', map + 'mapped/mode-fade.js'],
+    'explore-app': [map + 'explore-entry.js'],
+    'battle-app': [map + 'battle-entry.js'],
+    'entry-shell': [map + 'boot.inc', map + 'main.js', map + 'mapped/home-flight.js'],
     'platform-ports': [map + 'pick-list.css', map + 'shared/copy/index.js', map + 'shared/frame-sample.js', game + 'audio/mix.js'],
     'map-core': [
-      map + 'mapped/opening/start.js', map + 'world-real/map.js', map + 'shared/draw-rules.js', map + 'terrain.js', game + 'reuse-pool.js',
+      map + 'mapped/opening/start.js', map + 'world-real/map.js', map + 'shared/draw-rules.js', map + 'terrain.js', game + 'reuse-pool.js', map + 'mapped/timeline.css',
       map + 'shared/astc.js', map + 'shared/draw-profiles/battle.js', map + 'shared/draw-profiles/explore.js',
       map + 'mapped/receive-tiles.js', map + 'mapped/pixel-projection.js', map + 'mapped/roof-grid.js', map + 'mapped/ad-ports.js', map + 'mapped/board-kind.js',
     ],
@@ -194,7 +193,7 @@ test('owns source files and sidecars by exception before applying folder default
       map + 'pixel-real/globe.js', map + 'explore/events/data.js', map + 'mapped/course-tiles.js',
       map + 'world-real/map/tour-walks.js', map + 'world-real/map/explore-tools.js', 'public/source-reader/history.mjs', 'public/source-reader/reader.mjs',
     ],
-    'explore-ui': [map + 'explore/courses/courses.css', map + 'shared/copy/explore/ja.js', map + 'shared/copy/explore/register.js', map + 'mapped/timeline.css', map + 'explore/walk/look.js'],
+    'explore-ui': [map + 'explore/courses/courses.css', map + 'shared/copy/explore/ja.js', map + 'shared/copy/explore/register.js', map + 'explore/page.js', map + 'explore/walk/look.js'],
     'battle-core': [
       map + 'shared/draw-battle.js', map + 'battle/argos/rules.json', map + 'battle/argos/state.js',
       map + 'battle/roads/seat.js', map + 'battle/player-loadout.json', game + 'effects/flash.js',
@@ -233,6 +232,8 @@ test('checks every pair in the 10-module DAG and the temporary entry shell again
     'battle-core': [map + 'battle/from.js', map + 'battle/to.js'],
     'battle-ui': [map + 'battle/command/from.js', map + 'battle/command/to.js'],
     'entry-shell': [map + 'boot.js', map + 'main.js'],
+    'explore-app': [map + 'explore-entry.js', map + 'explore-entry.js'],
+    'battle-app': [map + 'battle-entry.js', map + 'battle-entry.js'],
   };
   const allowed = {
     'platform-ports': [],
@@ -245,9 +246,11 @@ test('checks every pair in the 10-module DAG and the temporary entry shell again
     'player-kit': ['map-core', 'platform-ports'],
     'battle-core': ['enemy-rules', 'enemy-assets', 'player-kit', 'map-core', 'platform-ports'],
     'battle-ui': ['battle-core', 'enemy-rules', 'enemy-assets', 'player-kit', 'map-core', 'platform-ports'],
-    'entry-shell': ['map-core', 'platform-ports'],
+    'entry-shell': ['map-core', 'platform-ports', 'ads'],
+    'explore-app': ['explore-core', 'explore-ui', 'map-core', 'platform-ports', 'ads'],
+    'battle-app': ['battle-core', 'battle-ui', 'enemy-rules', 'enemy-assets', 'player-kit', 'map-core', 'platform-ports', 'ads'],
   };
-  assert.deepEqual([...tenModules].sort(), Object.keys(owners).filter(name => name !== 'entry-shell').sort());
+  assert.deepEqual([...tenModules].sort(), Object.keys(owners).filter(name => !['entry-shell', 'explore-app', 'battle-app'].includes(name)).sort());
   assert.deepEqual(moduleAllowed, allowed);
   const files = {};
   const denied = [];
@@ -259,7 +262,7 @@ test('checks every pair in the 10-module DAG and the temporary entry shell again
     }).join('\n');
   }
   const { newViolations, dependencies, unowned, unresolvable } = analyzeModuleBoundaries(fixture(t, files), withoutLegacy);
-  assert.equal(dependencies.length, 121);
+  assert.equal(dependencies.length, 169);
   assert.deepEqual(newViolations.map(({ from, to }) => from + ' → ' + to).sort(), denied.sort());
   assert.deepEqual(unowned, []);
   assert.deepEqual(unresolvable, []);
@@ -544,11 +547,8 @@ test('the live repository matches both legacy lists and has no unresolved or cyc
   assert.deepEqual(result.cycles, []);
   assert.deepEqual(result.unresolvable, []);
   assert.deepEqual(result.testImports, []);
-  const remaining = result.legacyViolations[2];
-  assert.equal(remaining.length, 24);
-  assert.ok(remaining.every(edge => edge.fromModule === 'entry-shell' && edge.count === 1));
-  assert.equal(remaining.filter(edge => edge.kind === 'static').length, 19);
-  assert.equal(remaining.filter(edge => edge.kind === 'dynamic').length, 5);
+  assert.deepEqual(result.legacyViolations[2], []);
+  assert.deepEqual(result.entryViolations, []);
   assert.equal(result.legacyViolations[3].length, 333);
   assert.deepEqual(result.legacyViolations[3].find(({ from }) => from === map + 'battle/precision-pass.js'), {
     from: map + 'battle/precision-pass.js', fromModule: 'player-kit', kind: 'static', line: 3,
@@ -559,4 +559,30 @@ test('the live repository matches both legacy lists and has no unresolved or cyc
     [game + 'frame.js', game + 'ui/panel.js', 'static', 2],
   ]);
   assert.equal(result.legacyHostAccess.length, 1);
+});
+
+test('checks all HTML roots through shared modules, dynamic imports, worker URLs, and CSS imports', t => {
+  const root = fixture(t, {
+    'game-map/explore.html': '<link rel="stylesheet" href="/src/shared/page.css"><script type="module" src="/src/explore-entry.js"></script><script src="/src/mapped/also.js" type="module"></script>',
+    'game-map/battle.html': '<script type="module" src="/src/battle-entry.js"></script>',
+    [map + 'explore-entry.js']: 'import("./shared/bridge.js");',
+    [map + 'shared/bridge.js']: 'export * from "../battle/host.js";',
+    [map + 'shared/page.css']: '@import "./another.css";',
+    [map + 'shared/another.css']: '@import "../battle/battle.css";',
+    [map + 'battle/battle.css']: '',
+    [map + 'battle/host.js']: '',
+    [map + 'mapped/also.js']: 'import("./extra.js");',
+    [map + 'mapped/extra.js']: 'new Worker(new URL("../battle/roads/worker.js", import.meta.url));',
+    [map + 'battle/roads/worker.js']: '',
+    [map + 'battle-entry.js']: 'import "./mapped/tile.js";',
+    [map + 'mapped/tile.js']: 'import("../pixel-real/map.js");',
+    [map + 'pixel-real/map.js']: '',
+  });
+  const { entryViolations } = analyzeModuleBoundaries(root, withoutLegacy);
+  assert.deepEqual(entryViolations, [
+    ['game-map/explore.html', map + 'shared/page.css', map + 'shared/another.css', map + 'battle/battle.css'],
+    ['game-map/explore.html', map + 'explore-entry.js', map + 'shared/bridge.js', map + 'battle/host.js'],
+    ['game-map/explore.html', map + 'mapped/also.js', map + 'mapped/extra.js', map + 'battle/roads/worker.js'],
+    ['game-map/battle.html', map + 'battle-entry.js', map + 'mapped/tile.js', map + 'pixel-real/map.js'],
+  ]);
 });

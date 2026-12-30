@@ -89,9 +89,9 @@ test('첫 화면에서 들어간 모드는 기록 한 칸을 쓰고, 첫 화면�
   assert.deepEqual(line, [{ state: null, url: '/game-map/home.html' }]);
 });
 
-test('같은 페이지에서 전투를 준비하고 전차는 한 번만 합친다', () => {
-  const explorer = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8');
-  assert.match(explorer, /battleReady: Boolean\(chrome\), battleSoon: first && together\.battle, flyover/);
+test('전투 문서에서만 준비하고 전차는 한 번만 합친다', () => {
+  const page = readFileSync(new URL('./battle/on-page/page.js', import.meta.url), 'utf8');
+  assert.match(page, /battle: direct, battleReady: true, battleSoon: true/);
   const units = readFileSync(new URL('./battle/units.js', import.meta.url), 'utf8');
   assert.match(units, /export function fuseTank\(\) \{ return turning \?\?= fuseTankOnce\(\); \}/);
 });

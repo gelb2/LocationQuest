@@ -1,7 +1,7 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 // 일반모드와 게임모드는 첫 화면의 두 단추로만 시작한다. 주소와 방문 기록은 모드를 시작하지 못한다.
 // 페이지를 새로 열어야 하는 일(광주 지도, 받은 링크의 장소, 닫혔던 전투, 그래픽 복구)은 한 번만 쓰는 통행증을 들고 간다.
-import { hasMapEntry, mapPage, mapQuery } from '../../../src/shared/server/map-entry.mjs';
+import { battlePage, explorePage, hasMapEntry, homePage, mapPage, mapQuery } from '../../../src/shared/server/map-entry.mjs';
 
 let swappingPage, beforeOpenPage;
 
@@ -43,11 +43,11 @@ function snapshotSession(store) {
 }
 
 /** 로컬 앱(tauri://)에서는 새 WKWebView 창을 열어 프로세스를 교체하고, sessionStorage·history.state를 넘긴다. 일반 브라우저에서는 기존 이동을 그대로 쓴다. */
-export function openPage(href, page = globalThis, { reload = false } = {}) {
+export function openPage(href, page = globalThis, { reload = false, replace = false } = {}) {
   const place = page?.location ?? page;
   if (!isLocalApp(place)) {
     if (reload) place.reload();
-    else place.assign(href);
+    else place[replace ? 'replace' : 'assign'](href);
     return Promise.resolve(true);
   }
   const token = typeof page === 'object' && page ? page : undefined;
@@ -73,7 +73,7 @@ export function openPage(href, page = globalThis, { reload = false } = {}) {
   }).catch(() => {
     if (swappingPage === token) swappingPage = undefined;
     if (reload) place.reload();
-    else place.assign(target);
+    else place[replace ? 'replace' : 'assign'](target);
     return false;
   });
 }
@@ -90,12 +90,45 @@ const mapOnly = [...mapQuery, ...tools, 'name', 'kind'];
 let chosen, departed = false;
 
 /** 첫 화면을 띄우는 주소인지. */
-export const firstScreen = (path, query) => !hasMapEntry(query) && (path === '/' || path === '/game-map/home.html');
+export const firstScreen = (path, query) => !hasMapEntry(query) && (path === '/' || path === homePage);
 
 /** 게시용 그림과 지도 제작에 쓰는 화면. */
 export const pictureOnly = query => query.has('still') || query.getAll('view').includes('board') || query.get('scene') === 'illustration';
 
-const modeOf = (path, query) => firstScreen(path, query) ? 'home' : query.has('battle') ? 'battle' : 'explore';
+export function modeOf(path, query) {
+  if (firstScreen(path, query)) return 'home';
+  if (query.has('operation')) return;
+  const views = query.getAll('view');
+  if (path === explorePage && !query.has('battle') && views.length <= 1 && views.every(view => view === '2d' || view === '3d')) return 'explore';
+  if (path === battlePage && query.getAll('battle').length === 1 && query.get('battle') === '1' && views.length === 1 && views[0] === '3d') return 'battle';
+}
+
+const homeStateKey = 'lq:home-state';
+
+export function goHome(page = globalThis, { href, state = { homeBehind: true } } = {}) {
+  if (!href) {
+    const query = new URLSearchParams(page.location.search);
+    for (const name of mapOnly) query.delete(name);
+    href = withQuery(homePage, query);
+  }
+  try {
+    page.sessionStorage.setItem(homeStateKey, JSON.stringify({ href: new URL(href, page.location.href).href, state, at: Date.now(), visit: snapshot?.() }));
+  } catch { /* The home screen can still open without a saved place. */ }
+  leaveMode();
+  departed = true;
+  return openPage(href, page, { replace: true });
+}
+
+function restoreHome(page) {
+  try {
+    const saved = JSON.parse(page.sessionStorage.getItem(homeStateKey));
+    page.sessionStorage.removeItem(homeStateKey);
+    if (saved?.href === page.location.href && Date.now() - saved.at >= 0 && Date.now() - saved.at < life) {
+      page.history.replaceState(saved.state, '');
+      previousVisit = saved.visit;
+    }
+  } catch { /* Storage is optional for the home screen. */ }
+}
 
 const withQuery = (path, query) => { const text = String(query); return text ? path + '?' + text : path; };
 
@@ -109,7 +142,7 @@ export function continueVisit(read) {
 }
 
 function issue(page, mode, href) {
-  const pass = { mode, href, at: Date.now() };
+  const pass = { mode, href, at: Date.now(), homeBehind: Boolean(page.history?.state?.homeBehind || firstScreen(page.location.pathname, new URLSearchParams(page.location.search))) };
   if (snapshot) {
     try { page.sessionStorage.setItem(key, JSON.stringify({ ...pass, visit: snapshot() })); return; }
     catch { /* The smaller pass can still fit. */ }
@@ -145,13 +178,18 @@ export function forgetPlace(page = globalThis) {
 /** 그 모드의 주소를 새 페이지로 연다. 주소의 모드가 다르거나 저장을 거부하는 브라우저면 떠나지 않고 `false` 다. */
 function openMode(mode, address, page) {
   if (isSwappingPage(page)) return false;
-  const { origin, pathname, searchParams, href } = new URL(address, page.location.href);
-  if (origin !== new URL(page.location.href).origin || searchParams.has('operation') || modeOf(pathname, searchParams) !== mode) return false;
+  const target = new URL(address, page.location.href);
+  const here = new URL(page.location.href);
+  if (target.protocol !== here.protocol || target.host !== here.host || target.username || target.password) return false;
+  // Resolve old map links and relative map addresses before issuing the exact-URL pass.
+  if (target.pathname === mapPage) target.pathname = mode === 'battle' ? battlePage : explorePage;
+  if (modeOf(target.pathname, target.searchParams) !== mode || pictureOnly(target.searchParams) || target.searchParams.has('editor')) return false;
+  const { href } = target;
   try { issue(page, mode, href); } catch { return false; }
   chooseMode(mode);
   departed = true;
   forgetPlace(page);
-  void openPage(href, page);
+  void openPage(href, page, { replace: Boolean(page.history?.state?.homeBehind && firstScreen(page.location.pathname, new URLSearchParams(page.location.search))) });
   return true;
 }
 
@@ -215,7 +253,9 @@ export function admitEntry(page = window) {
   const { location, history } = page, query = new URLSearchParams(location.search), mode = modeOf(location.pathname, query);
   leaveMode();
   departed = false;
-  if (page.top !== page || mode !== 'home' && pictureOnly(query)) {
+  const tool = page.top !== page || mode !== 'home' && pictureOnly(query);
+  if (tool) {
+    take(page);
     if (query.has('battle') || query.has('operation')) {
       query.delete('battle'); query.delete('operation');
       history.replaceState(null, '', withQuery(location.pathname, query));
@@ -224,31 +264,46 @@ export function admitEntry(page = window) {
   }
   const pass = take(page);
   if (mode === 'home') {
+    restoreHome(page);
     withoutBattle(history);
     // 첫 화면은 그림만 쓰는 화면이 될 수 없다.
     if (query.has('still')) { query.delete('still'); history.replaceState(history.state, '', withQuery(location.pathname, query)); }
     return mode;
   }
   const age = pass ? Date.now() - pass.at : -1;
-  if (age >= 0 && age < life && pass.mode === mode && pass.href === location.href && !query.has('operation')) {
+  if ((mode === 'explore' || mode === 'battle') && age >= 0 && age < life && pass.mode === mode && pass.href === location.href && !query.has('operation')) {
     previousVisit = pass.visit;
+    if (pass.homeBehind && !history.state?.homeBehind) history.replaceState({ ...history.state, homeBehind: true }, '');
     if (mode === 'explore') withoutBattle(history);
     chooseMode(mode);
     return mode;
   }
   const place = placeOf(query), state = { ...(history.state?.homeBehind && { homeBehind: true }), ...(place && { entryPlace: place }) };
   for (const name of mapOnly) query.delete(name);
-  history.replaceState(Object.keys(state).length ? state : null, '', withQuery(location.pathname === '/' ? '/' : '/game-map/home.html', query));
+  const href = withQuery(location.pathname === '/' ? '/' : homePage, query);
+  if (location.pathname === explorePage || location.pathname === battlePage) {
+    void goHome(page, { href, state });
+    return 'home';
+  }
+  history.replaceState(Object.keys(state).length ? state : null, '', href);
   return 'home';
 }
 
 /** 다른 페이지에 갔다가 뒤로·앞으로 돌아오면 브라우저가 멈춰 둔 모드를 그대로 꺼낸다. 그때는 첫 화면부터 연다. 떠나며 로딩 막을 덮은 첫 화면도 새로 연다. 앱을 내렸다 올릴 때는 이 일이 없다. */
-export function watchReturn(page = window) {
+export function watchReturn(page = window, close) {
   page.addEventListener('pageshow', ({ persisted }) => {
     if (!persisted) return;
     take(page);
     leaveMode();
     const { pathname, search } = page.location;
-    if (departed || !firstScreen(pathname, new URLSearchParams(search))) void openPage(page.location.href, page, { reload: true });
+    if (pathname === explorePage || pathname === battlePage) {
+      const query = new URLSearchParams(search);
+      for (const name of mapOnly) query.delete(name);
+      close?.();
+      void goHome(page, { href: withQuery(homePage, query) });
+    } else if (departed || !firstScreen(pathname, new URLSearchParams(search))) {
+      close?.();
+      void openPage(page.location.href, page, { reload: true });
+    }
   });
 }

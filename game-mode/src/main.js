@@ -3,8 +3,9 @@ import * as THREE from './compat/three.js';
 import { late } from './late.js';
 import { update } from './frame.js';
 import { audio } from './audio/index.js';
-import { camera, renderer, scene } from './scene.js';
+import { camera, canvas, renderer, scene } from './scene.js';
 import { barrels, tankRoot } from './tank/hull.js';
+import { bindPointer } from './input/pointer.js';
 import { rawStock } from './enemies/raw-stock.js';
 import { prepareOrdnance } from './enemies/jets.js';
 import { prepareProjectiles } from './weapons/guns.js';
@@ -14,9 +15,10 @@ import { mountMusicPlayer } from './ui/music-player.js';
 import { collapseBuilding, destructibleBuildings } from './world/buildings.js';
 
 const shots = prepareProjectiles(), ordnance = prepareOrdnance(), opponents = rawStock();
+const closePointer = bindPointer(canvas);
 const closeEffects = prepareBattleEffects(null, true);
 window.addEventListener('pagehide', event => {
-  if (!event.persisted) { shots.dispose(); ordnance.dispose(); opponents.dispose(); closeEffects(); }
+  if (!event.persisted) { closePointer(); shots.dispose(); ordnance.dispose(); opponents.dispose(); closeEffects(); }
 });
 
 let last = 0;

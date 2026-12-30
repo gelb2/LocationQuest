@@ -81,3 +81,6 @@ body[data-entry-ready] #boot .boot-late { display:none }
 .boot-turn .boot-reel { justify-items:start }
 .boot-turn svg { flex:none; color:#fac84d }
 .boot-turn:hover { color:#fac84d }
+
+#boot .boot-entry-error{display:block;position:fixed;z-index:2;inset:auto 1rem 8rem;margin:auto;max-width:32rem;text-align:center;color:var(--c-ink);background:var(--c-bg);padding:.75rem}
+#boot:not([data-loading]) .boot-loading:has(.boot-entry-error){display:block;pointer-events:none}

@@ -10,23 +10,6 @@ import { firstPicture } from './first-picture.js';
 export function flightEntry({ renderer, world, tiles, stage, ground, signal, gate, flight, warm, cameras, places, marks, boards, light, resize, mode }) {
   const untilReady = waitWithShelf(tiles?.shelf), help = planHelper();
   let loading;
-  /** 내려앉은 자리의 구도로 한 번 그려 둔다. */
-  async function drawLanding(focus) {
-    const { camera, target } = flight.now, preview = camera.clone();
-    focus.y = ground(focus.x, focus.z);
-    const end = exploreLanding(preview, target, focus);
-    delete preview.userData.seoulFlight;
-    preview.position.copy(end.position);
-    preview.fov = end.fov;
-    preview.lookAt(focus);
-    preview.updateProjectionMatrix();
-    await warm.hold(async () => {
-      try {
-        world.fly(preview, focus, 0, true);
-        await firstPicture(renderer, world, preview, warm.output);
-      } finally { world.fly(flight.now.camera, flight.now.target, 0); }
-    });
-  }
   async function load(progress, onPhase, plan) {
     const phase = (name, counts) => { progress(); onPhase?.(name, counts); };
     const rider = mode()?.entry(plan);
@@ -60,7 +43,6 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
       world.approach(focus);
       world.fly(flight.now.camera, flight.now.target, 0);
       await rider?.draw(progress);
-      await drawLanding(focus);
       phase('gpu');
       rider?.drawn();
       await firstPicture(renderer, world, flight.now.camera);
@@ -108,7 +90,7 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
         loading = undefined;
         flight.rise(next);
         places.leave(next.target);
-        marks.rest();
+        marks?.rest();
         boards.rest();
         cameras.release();
         resize();

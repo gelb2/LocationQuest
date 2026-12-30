@@ -118,7 +118,7 @@ export async function drawn({ device, part, seen = [], say = () => {}, more = {}
   const { label, rate, screen, picture: [across, height] } = devices[device], own = { ...parts[part], ...more }, { battle = false, look, keep, last, lag } = own, shooter = makeShooter({ patching: () => Boolean(composing?.patching) }), order = steady(), { wind, settle } = order;
   // 그림의 내용은 세지 않는다. 그림을 압축하는 확장이 없다고 답해 압축에 드는 시간과 메모리를 쓰지 않는다. 보내는 메시와 단계는 같다.
   const stand = { ...shooter.stand, extensions: { has: name => !/compressed_texture/.test(name) } };
-  const open = Object.assign(await openMap({ keep, region: 'mapo', both: true, stand, gl: shooter.gl, screen, picture: [across, height], order, blank: true, lag }), { owners, thrown });
+  const open = Object.assign(await openMap({ keep, region: 'mapo', fights: battle, deployment: battle, stand, gl: shooter.gl, screen, picture: [across, height], order, blank: true, lag }), { owners, thrown });
   const { world, renderer, module } = open, [{ drawRules }, { touch }, { regionLight }] = await Promise.all(['shared/draw-rules.js', 'world-real/picture-size.js', 'lighting.js'].map(module));
   if (touch !== screen.touch) throw new Error(`${label}으로 열었는데 게임은 ${touch ? '손가락 화면' : '데스크톱'}으로 봅니다.`);
   // 화면 밖 덩이를 고르는 쪽과 셰이더가 같은 그림 높이를 읽게 한다.

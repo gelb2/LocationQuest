@@ -43,11 +43,11 @@ try {
   const picture = () => page.evaluate(() => {
     let shadow = 0;
     window.__scene.traverse(light => { if (light.isDirectionalLight && light.castShadow) shadow = Math.max(shadow, light.shadow.mapSize.x); });
-    return { samples: window.__battle.world.film.picture.samples, shadow };
+    return { samples: window.__view().samples, shadow };
   });
 
   await enterExplore(opened, origin, '&debug&seed=2');
-  await page.waitForFunction(() => window.__battle, null, { timeout: 60000 });
+  assert.equal(await page.evaluate(() => Boolean(window.__battle)), false);
   report.picture.first = await picture();
   // 프레임마다 45ms를 붙잡아 느린 기기로 만든다. 36장마다 한 단계씩, 다섯 단계를 낮춘다.
   await page.evaluate(() => new Promise(done => {
@@ -84,10 +84,13 @@ try {
   await leaveBattle(page, press);
   await shot('3-첫화면');
   await chooseExplore(page, { press });
+  assert.equal(await page.evaluate(() => Boolean(window.__battle)), false);
+  await pickPlace(opened, 'hongdae', report);
+  await page.evaluate(() => { for (let i = 0; i < 8; i++) document.getElementById('zoom-in').click(); });
   await page.waitForTimeout(1500);
   report.left.after = await left();
   report.cars.after = await cars();
-  // 나온 탐색은 전투 카메라의 자리를 이어받아 땅 가까이에서 본다.
+  // 새 탐색 문서에서 같은 동네의 땅 가까이로 다가가 비교한다.
   report.bare.ground = await page.evaluate(bareGround);
   report.picture.after = await picture();
   await shot('3-복귀');

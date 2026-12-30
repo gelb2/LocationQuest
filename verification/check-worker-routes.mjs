@@ -11,6 +11,8 @@ const map = body => body.includes('id="scene"') && !home(body)
 const entries = [
   ['/', home],
   ['/game-map/home.html', home],
+  ['/game-map/explore.html', map],
+  ['/game-map/battle.html', map],
   ['/game-map', map],
   ['/game-mode', body => body.includes('id="gl"')],
   ['/?operation=1', map],
@@ -34,7 +36,7 @@ for (const [method, cases] of [['GET', routes], ['HEAD', entries]]) for (const [
     status = response.status
     const body = await response.text()
     assert.equal(status, 200, path)
-    if (path === '/' || path.startsWith('/?')) {
+    if (path === '/' || path.startsWith('/?') || path.startsWith('/game-map/')) {
       assert.match(response.headers.get('content-type') ?? '', /^text\/html\b/u)
       assert.match(response.headers.get('cache-control') ?? '', /\bno-store\b/u)
       assert.match(response.headers.get('content-security-policy') ?? '', /(?:^|; )worker-src 'self'(?:;|$)/u)

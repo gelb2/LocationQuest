@@ -15,7 +15,7 @@ iOS 안정화 뒤 서울 관광 앱은 2D·3D 둘러보기를, 전투 앱은 3D 
 | `DisplayViewportPort` | `read() → { width, height, pixelRatio, safeInsets, turn }`, `toViewportPoint(clientX, clientY) → [x, y]`, `subscribe(listener) → unsubscribe` | 너비와 높이, 안전 여백, 입력 좌표는 화면 방향을 적용한 CSS 픽셀이다. `turn`은 0 또는 ±90도다. 연결부는 회전·크기 변경과 포인터 좌표 변환을 맡고 화면 종료 시 구독을 해제한다. 렌더러와 캔버스는 각 앱 화면이 소유한다. [현재 가로 화면과 입력 변환](../game-mode/src/landscape.js) |
 | `AudioHostPort` | `unlock() → Promise<boolean>`, `play(cue, { bus, loop }) → { stop() }`, `setGain(bus, gain)`, `dispose()` | 열린 화면의 연결부가 첫 사용자 입력에서 오디오를 연다. 거부되면 `false`를 돌려주고 다음 입력에서 다시 시도한다. 앱은 자기 음원 목록의 ID와 버스만 전달한다. 음량은 0~1이다. 종료 시 재생과 구독을 정리한다. 탐색은 환경음, 전투는 효과음과 OST를 자기 목록에 등록한다. [오디오 수명](../game-mode/src/audio/context.js) · [음량](../game-mode/src/audio/mix.js) |
 
-`mapped/explorer.js`와 `mapped/change-mode.js`가 가진 진입·복구·종료 동작을 앱별 시작 파일에 옮긴다. `battle/host.js`의 전역 `canvas`는 전투 화면 안에서만 쓰는 연결로 바꾼다. 전투 초기화 함수가 장면을 만드는 쪽에 캔버스를 넘기고, 화면이 닫힐 때 그 연결을 거둔다. 화면 크기 계산과 오디오 장치 관리는 두 앱이 쓰는 어댑터로 옮긴다. [모드 시작](../game-map/src/mapped/explorer.js) · [모드 전환](../game-map/src/mapped/change-mode.js) · [전투 캔버스](../game-map/src/battle/host.js) · [장면 연결](../game-map/src/battle/scene.js)
+`mapped/explorer.js`와 `mapped/change-mode.js`가 가진 진입·복구·종료 동작을 앱별 시작 파일에 옮긴다. `battle/host.js`의 전역 `canvas`는 전투 화면 안에서만 쓰는 연결로 바꾼다. 전투 초기화 함수가 장면을 만드는 쪽에 캔버스를 넘기고, 화면이 닫힐 때 그 연결을 거둔다. 화면 크기 계산과 오디오 장치 관리는 두 앱이 쓰는 어댑터로 옮긴다. [모드 시작](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/explorer.js) · [모드 전환](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/change-mode.js) · [전투 캔버스](../game-map/src/battle/host.js) · [장면 연결](../game-map/src/battle/scene.js)
 
 ## iOS 안정화 뒤 Tauri 스테이징
 

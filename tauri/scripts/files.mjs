@@ -14,7 +14,7 @@ export const adFiles = ['ads/sky-models.bin', 'ads/seoul-ground-sites.json', ...
 /** 서울과 경기도 광주시 지도, 아르고스 전투가 쓰는 것만 넣는다. 광주 자료는 game-map 바로 아래에 있다. */
 const shared = ['source-reader', 'icon.svg', 'favicon.ico', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-192.png', 'icon-maskable-512.png'];
 export const gwangjuDirs = ['data', 'far', 'navigation', 'rings', 'tiles'];
-const map = ['index.html', 'home.html', 'battle-prefetch.json', 'assets', 'entry', ...gwangjuDirs, 'cities/seoul', ...adFiles];
+const map = ['index.html', 'home.html', 'explore.html', 'battle.html', 'battle-prefetch.json', 'assets', 'entry', ...gwangjuDirs, 'cities/seoul', ...adFiles];
 
 export const siteDirectory = (root, cheat) => join(root, '.local-data/tauri', cheat ? 'site-validation' : 'site');
 

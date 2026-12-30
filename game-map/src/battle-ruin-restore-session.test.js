@@ -1,9 +1,9 @@
+import { readFileSync } from 'node:fs';
 // 정본: [지도 전투](../../design/BATTLE-CANON.md)
 // 부서진 것을 언제 거두고 언제 되살리는지, 거둔 뒤 둘러보기가 다시 지은 조각을 기다리는지 본다.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Vector3 } from 'three';
-import { returnToExplore } from './battle/on-map/leave.js';
 import { battleSession } from './battle/on-map/session.js';
 import { battleStarts } from './battle/on-map/starts.js';
 import { battleStage } from './battle/on-map/stage.js';
@@ -139,24 +139,8 @@ test('작전 화면에서 선택한 파괴 상태로 출발지를 짓고, 투입
   assert.deepEqual(map.ruins, []);
 });
 
-test('부서진 지도로 준비한 첫 그림은 버리고, 다시 지은 조각이 선 뒤에 한 번 더 준비한다', async () => {
-  const log = [], camera = { position: new Vector3(0, 40, 60), aspect: 2 };
-  const session = { now: { point: [0, 0], camera, target: new Vector3(), previewLights() {} } };
-  const world = {
-    film: { warmTarget: () => ({ dispose() {} }), render: () => log.push('그림') }, scene: {},
-    async prepareExploreView(eye, target, whole) { log.push(whole ? '조각' : '보이는 조각'); return true; },
-    async prepareExploreDetails() { return []; },
-    async warmExplore(eye, output, step, only) { log.push(only ? '소품 셰이더' : '모든 셰이더'); },
-  };
-  const back = returnToExplore({ world, prepare: async work => work(), ground: () => 0, places: { space: { topAt: () => 0 } }, explored: () => true }, session, async () => {});
-  await back.stage(() => {});
-  assert.deepEqual(log, ['소품 셰이더', '그림']);
-  back.left();
-  session.now = undefined;
-  back.rebuilt();
-  log.length = 0;
-  await back.stage(() => {});
-  assert.deepEqual(log, ['조각', '모든 셰이더', '그림']);
-  await back.stage(() => {});
-  assert.equal(log.length, 3, '이미 준비한 그림을 다시 만들지 않는다');
+test('전투와 새 탐색 문서는 파괴 목록을 공유하지 않는다', () => {
+  const source = name => readFileSync(new URL(name, import.meta.url), 'utf8');
+  assert.doesNotMatch(source('./explore/page.js'), /ruins|battleOnMap|argosCheckpoint/);
+  assert.doesNotMatch(source('./battle/on-page/navigation.js'), /stageExplore|prepareExploreDetails/);
 });

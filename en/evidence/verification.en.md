@@ -441,7 +441,7 @@ We kept download sizes close to their previous values by saving five ground and 
 
 We recaptured 108 location images from the updated views. We used midday lighting for the 24 images whose centers fall in morning shade. We deleted 44 images of bus stops removed from the courses because the course map images are displayed in their place. We kept 15 images for missions received before the names changed. We opened Pabalgyo Bridge, Gyeongan Pocket Park, Gonjiam Rock, and Gonjiam Station in WebKit configured for iPhone and checked them. All 73 map checks passed.
 
-We could not verify whether Jiwol Arch Bridge has an arch, where the bridge name stones are or what they look like, or what the park facilities look like in person. Next to the Gyeongsugyo Bridge name stone, the curb along the slope and part of the crosswalk overlap in the view. [Bridges](../../game-map/src/world-real/crossings.js) · [Pocket parks](../../game-map/src/world-real/pocket-parks.js) · [Gonjiam](../../game-map/src/world-real/gonjiam.js) · [Loading order](../../game-map/src/mapped/explorer.js)
+We could not verify whether Jiwol Arch Bridge has an arch, where the bridge name stones are or what they look like, or what the park facilities look like in person. Next to the Gyeongsugyo Bridge name stone, the curb along the slope and part of the crosswalk overlap in the view. [Bridges](../../game-map/src/world-real/crossings.js) · [Pocket parks](../../game-map/src/world-real/pocket-parks.js) · [Gonjiam](../../game-map/src/world-real/gonjiam.js) · [Loading order](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/explorer.js)
 
 ### Distinct main entrance designs for 20 public buildings · 2026-12-05
 

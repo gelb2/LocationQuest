@@ -5,5 +5,5 @@ import { scenes } from './scenes.mjs';
 
 let text = '';
 for (const [name, scene] of Object.entries(scenes)) text += ['## ' + name, ...await scene(), ''].join('\n');
-writeFileSync(new URL('golden.txt', import.meta.url), text);
+writeFileSync(process.argv[2] ?? new URL('golden.txt', import.meta.url), text);
 process.exit(0);

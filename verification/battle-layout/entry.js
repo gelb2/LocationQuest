@@ -1,19 +1,17 @@
 // 3D 없이 전투 HUD의 실제 마크업·CSS·화면 코드만 올린다. check-battle-layout.mjs 가 묶어 쓴다.
 import '@repo/game-map/src/landscape.css';
-import '@repo/game-map/src/style.css';
-import '@repo/game-map/src/city-switch.css';
-import '@repo/game-map/src/chrome.css';
+import '@repo/game-map/src/shared/page.css';
+import '@repo/game-map/src/shared/settings.css';
 import '@repo/game-map/src/boot.css';
-import '@repo/game-map/src/explore.css';
-import index from '@repo/game-map/index.html?raw';
+import battleDocument from '@repo/game-map/battle.html?raw';
 import touch from '@repo/game-mode/src/input/touch.js?raw';
-import mainSource from '@repo/game-map/src/main.js?raw';
 import { boxOf, openLandscape, screenHeight, screenWidth } from '@repo/game-mode/src/landscape.js';
 import { behind, orbit } from '@repo/game-map/src/battle/camera-motion.js';
 import { arrowInset, arrowKeepOut, arrowSize, arrowZone, edgeMarkers } from '@repo/game-map/src/battle/contacts.js';
 import { openHud } from '@repo/game-map/src/battle/hud.js';
 import { mountMusicPlayer } from '@repo/game-mode/src/ui/music-player.js';
 import { mountTimeline } from '@repo/game-map/src/mapped/timeline.js';
+import { battleClockLayout } from '@repo/game-map/src/battle/on-page/clock.js';
 import { argosHud, mountArchive } from '@repo/game-map/src/battle/argos/hud.js';
 import { layPages } from '@repo/game-map/src/battle/argos/talk.js';
 import { mountCommand, command } from '@repo/game-map/src/battle/command.js';
@@ -209,18 +207,16 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
   for (const [name, value] of Object.entries({ left, right, bottom, top: 0 })) root.style.setProperty('--safe-' + name, value + 'px');
   openLandscape(true);
   const body = document.body;
-  body.innerHTML = index.slice(index.indexOf('<body>') + 6, index.indexOf('<script'));
-  body.dataset.explore = '';
+  body.innerHTML = battleDocument.match(/<body[^>]*>([\s\S]*?)<script/)[1];
   body.dataset.input = mouse ? 'pointer' : 'touch';
   body.dataset.device = mouse ? 'desktop' : Math.min(innerWidth, innerHeight) < 600 ? 'phone' : 'tablet';
   body.dataset.orient = 'landscape';
 
-  // 탐색 지도에서 먼저 붙는 것들. main.js 와 같은 선택을 읽어 쓴다.
+  // 전투 문서에 붙는 플레이어와 시계.
   const stage = $('.stage');
-  const bounded = /bounded: true/.test(mainSource);
-  const player = mountMusicPlayer(stage, { collapsed: true, bounded });
+  const player = mountMusicPlayer(stage, { collapsed: true, bounded: true });
   Object.values(panels)[0]?.keepOnePanel(player);
-  const bar = mountTimeline(stage, { battle: false, clock: { day: new Date(2026, 11, 23), minute: 760 }, change() {} });
+  const bar = mountTimeline(stage, { battle: true, layout: battleClockLayout, clock: { day: 328, minute: 760 }, change() {} });
   bar.show(true);
 
   const hud = openHud(document.createElement('canvas'), { id: 'seoul' });

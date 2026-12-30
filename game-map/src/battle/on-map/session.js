@@ -26,7 +26,7 @@ export function battleSession({ renderer, world, tiles, models, prepare, signal,
     /** 전투를 켠다. 이때부터 무너진 건물은 지도와 전투가 들고 있다. */
     enter() { left = lent = undefined; return now = prepared; },
     /** 전투를 끄고 치운다. 만든 것은 다음 투입에 다시 쓴다. 부서진 것은 그대로 두어 재출격이 이어받는다. */
-    leave() { try { now.dispose(); } finally { now = undefined; } },
+    leave() { try { now?.dispose(); } finally { now = undefined; } },
     /** 전투를 내려놓고 첫 화면으로 간다. 공용 지도를 처음대로 돌리고 무너진 건물의 목록만 따로 둔다. 다시 짓는 조각이 있으면 참이다. */
     mend: clear,
     /** 투입을 준비한다. 이어서 투입하면 떼어 둔 목록대로 다시 무너뜨린다. 처음부터면 앞서 되살린 흔적을 거두고, 다시 짓는 조각이 있는지 알린다. */

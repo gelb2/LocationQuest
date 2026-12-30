@@ -105,7 +105,7 @@ export async function play(page, { origin, checkpoint, touch }) {
     await show('.map-signs .sign[data-named]:not([hidden]) span', 12000).catch(error => {
       if (error.name !== 'TimeoutError') throw error;
     });
-    await record(phase, s => s.explore && !s.menu, true);
+    await record(phase, s => s.path === '/game-map/explore.html' && s.explore && !s.menu, true);
     phase = 'swipe';
     const before = (await page.evaluate(scene)).camera;
     report.gesture = await swipe(page, report.touch);
@@ -129,7 +129,7 @@ export async function play(page, { origin, checkpoint, touch }) {
     await show(operation + ' [data-armory-tab]:enabled');
     await press(operation + ' [data-armory-tab]');
     await show(shop);
-    await record(phase, s => s.shop && !s.explore);
+    await record(phase, s => s.path === '/game-map/battle.html' && s.shop && !s.explore);
     await press(shop + ' [data-close]');
 
     phase = 'route';

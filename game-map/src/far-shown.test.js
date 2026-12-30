@@ -141,10 +141,11 @@ test('상자는 이어진 칸을 한 번에 보내고, 보낸 수를 도형에 �
   assert.equal(mesh.intersectsFrustum(new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(away.projectionMatrix, away.matrixWorldInverse))), false);
 });
 
-test('전투에서 돌아온 탐색도 하늘에서 내려온 탐색과 같이 위에서 보는 시점이다', () => {
+test('새 탐색 지도와 첫 화면 비행은 위에서 보는 시점으로 연다', () => {
   const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
-  assert.match(read('./battle/on-map/leave.js'), /eye\.userData\.mapAerial = true;/, '달리는 동안 준비하는 첫 그림도 같은 시점이다');
-  assert.match(read('./battle/on-map/index.js'), /cameras\.adopt\(eye, target, true\);/);
+  assert.match(read('./world-real/flyover.js'), /seoulFlight: true, mapAerial: true/);
+  assert.match(read('./world-real/camera.js'), /camera\.userData\.mapAerial = above;/);
+  assert.doesNotMatch(read('./battle/on-page/navigation.js'), /prepareExplore|warmExplore/);
 });
 
 test('하늘에서 보는 탐색과 첫 화면은 안개가 다 덮는 곳까지만 상자와 명소를 보낸다', t => {

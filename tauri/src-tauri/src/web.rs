@@ -14,7 +14,7 @@ static MAP_PAGE_COOP: AtomicBool = AtomicBool::new(false);
 fn is_map_page(path: &str) -> bool {
     matches!(
         decoded(path).as_deref(),
-        Some("/" | "/game-map/home.html" | "/game-map/index.html")
+        Some("/" | "/game-map/home.html" | "/game-map/index.html" | "/game-map/explore.html" | "/game-map/battle.html")
     )
 }
 
@@ -240,7 +240,7 @@ const HOMES: [&str; 2] = ["tauri://localhost/", "http://tauri.localhost/"];
 pub fn allowed(url: &Url) -> bool {
     let path = url.path();
     let page =
-        matches!(path, "/" | "/game-map/home.html" | "/game-map/index.html") || district_page(path);
+        is_map_page(path) || district_page(path);
     HOMES.iter().any(|home| url.as_str().starts_with(home))
         && page
         && url
@@ -334,7 +334,9 @@ pub fn handoff_script(
     try {{ sessionStorage.setItem(k, v); }} catch {{}}
   }}
   try {{
-    if (pending !== null && !sessionStorage.getItem('lq:left-state') && !sessionStorage.getItem('lq-cheat:lq:left-state')) {{
+    const carriedState = entries.some(([key]) => typeof key === 'string' &&
+      (key === 'lq:left-state' || key.endsWith(':lq:left-state')) && sessionStorage.getItem(key));
+    if (pending !== null && !carriedState && !sessionStorage.getItem('lq:left-state')) {{
       sessionStorage.setItem('lq:left-state', JSON.stringify({{ href: location.href, at: Date.now(), state: pending }}));
     }}
   }} catch {{}}

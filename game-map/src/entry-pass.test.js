@@ -2,11 +2,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { continueVisit, admitEntry, aimedPlace, allowReopen, chooseMode, forgetPlace, leaveMode, openBattle, openCity, watchReturn } from './shared/entry-pass.js';
-import { hasMapEntry, mapEntry, mapPage } from '../../src/shared/server/map-entry.mjs';
+import { battlePage, explorePage, hasMapEntry, mapEntry, mapPage } from '../../src/shared/server/map-entry.mjs';
 import { reloadInFront } from './mapped/open-failure.js';
+import { pageLifetime, startPage } from './shared/page-entry.js';
+import { bindCanvas, canvas } from './battle/host.js';
 
 const origin = 'https://quest.test', map = '/game-map/index.html', home = '/game-map/home.html';
-const seoul = map + '?city=seoul&view=3d', battle = seoul + '&battle=1', gwangju = map + '?city=gwangju&view=3d';
+const seoul = explorePage + '?city=seoul&view=3d', battle = battlePage + '?city=seoul&view=3d&battle=1', gwangju = explorePage + '?city=gwangju&view=3d';
+const legacy = address => address.replace(/^\/game-map\/(?:explore|battle)\.html/, map);
 
 /** 주소 하나를 연 페이지. `store` 를 넘기면 같은 탭이다. */
 function page(address, { state = null, store = new Map(), framed = false } = {}) {
@@ -16,7 +19,7 @@ function page(address, { state = null, store = new Map(), framed = false } = {})
     store, calls,
     location: {
       get href() { return url.href; }, get pathname() { return url.pathname; }, get search() { return url.search; },
-      reload: () => calls.push('reload'), assign: href => calls.push(href),
+      reload: () => calls.push('reload'), assign: href => calls.push(href), replace: href => calls.push(href),
     },
     history: { state, replaceState(next, _title, to) { this.state = next; if (to) url = new URL(to, url); } },
     sessionStorage: { getItem: key => store.get(key) ?? null, setItem: (key, value) => store.set(key, value), removeItem: key => store.delete(key) },
@@ -37,7 +40,7 @@ function reopened(mode, address, state) {
 
 test('주소와 방문 기록만으로는 어느 모드도 열리지 않고 첫 화면이 뜬다', () => {
   const state = { argosCheckpoint: { start: {} }, argosOperation: { plan: 'short' }, mapRecovery: { start: {} } };
-  for (const address of [map, seoul, battle, gwangju, seoul + '&operation=1', battle + '&debug&seed=2', seoul + '&measure=1', map + '?tiles=0', map + '?editor=argos']) {
+  for (const address of [map, legacy(seoul), legacy(battle), legacy(gwangju), legacy(seoul) + '&operation=1', legacy(battle) + '&debug&seed=2', legacy(seoul) + '&measure=1', map + '?tiles=0', map + '?editor=argos']) {
     const one = page(address, { state });
     assert.equal(admitEntry(one), 'home', address);
     assert.deepEqual([new URL(one.location.href).pathname, one.history.state, one.calls], [home, null, []], address + ': 새로 열지 않고 주소와 상태만 바꾼다');
@@ -54,7 +57,7 @@ test('주소와 방문 기록만으로는 어느 모드도 열리지 않고 첫 
 test('광주는 단추를 누른 한 번만 열리고 새로고침하면 첫 화면이다', () => {
   const menu = page('/');
   admitEntry(menu);
-  openCity(gwangju, menu);
+  openCity(legacy(gwangju), menu);
   assert.deepEqual(menu.calls, [origin + gwangju]);
   assert.equal(admitEntry(page(gwangju, { store: menu.store })), 'explore');
   assert.equal(menu.store.size, 0, '쓴 통행증을 남기지 않는다');
@@ -62,10 +65,10 @@ test('광주는 단추를 누른 한 번만 열리고 새로고침하면 첫 화
 });
 
 test('광주 전투도 투입 단추로 연 한 번만 열리고 주소만으로는 첫 화면이다', () => {
-  const menu = page('/'), fight = gwangju + '&battle=1', state = { argosCheckpoint: { start: {} } };
+  const menu = page('/'), fight = battlePage + '?city=gwangju&view=3d&battle=1', state = { argosCheckpoint: { start: {} } };
   assert.equal(admitEntry(page(fight, { state })), 'home');
   admitEntry(menu);
-  assert.equal(openBattle(fight, menu), true);
+  assert.equal(openBattle(legacy(fight), menu), true);
   assert.deepEqual(menu.calls, [origin + fight]);
   assert.equal(admitEntry(page(fight, { store: menu.store })), 'battle');
   assert.equal(admitEntry(page(fight, { store: menu.store })), 'home');
@@ -112,7 +115,7 @@ test('전투의 자리와 무너진 건물은 전투에만 남고 둘러보기�
 });
 
 test('끼운 지도와 게시용 그림은 열리지만 전투로 이어지지 않는다', () => {
-  for (const one of [page(battle + '&editor=tours', { framed: true }), page(battle + '&still=1'), page(map + '?view=board&operation=1'), page(map + '?scene=illustration&battle=1')]) {
+  for (const one of [page(legacy(battle) + '&editor=tours', { framed: true }), page(legacy(battle) + '&still=1'), page(map + '?view=board&operation=1'), page(map + '?scene=illustration&battle=1')]) {
     assert.equal(admitEntry(one), undefined);
     assert.doesNotMatch(one.at, /battle|operation/);
     assert.ok(one.at.startsWith(map + '?'));
@@ -126,7 +129,7 @@ test('다른 페이지에서 뒤로 와 멈춰 둔 모드가 나오면 한 번 �
   next.show(false);
   assert.deepEqual(next.calls, []);
   next.show(true);
-  assert.deepEqual(next.calls, ['reload']);
+  assert.deepEqual(next.calls, [home]);
   assert.equal(admitEntry(page(battle, { store: next.store })), 'home');
 
   const menu = page('/');
@@ -134,8 +137,45 @@ test('다른 페이지에서 뒤로 와 멈춰 둔 모드가 나오면 한 번 �
   assert.deepEqual(menu.calls, [], '첫 화면은 그대로 둔다');
 });
 
+test('BFCache에서 복원한 탐색과 전투는 첫 화면으로 이동하기 전에 페이지 자원을 한 번만 정리한다', t => {
+  const put = (name, value) => {
+    const own = Object.getOwnPropertyDescriptor(globalThis, name);
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
+    t.after(() => own ? Object.defineProperty(globalThis, name, own) : delete globalThis[name]);
+  };
+  const calls = [];
+  put('window', undefined);
+  put('document', { body: { dataset: {} }, documentElement: { dataset: {} } });
+  put('PerformanceObserver', class { observe() {} disconnect() { calls.push('observer'); } });
+  for (const [mode, address] of [['battle', battle], ['explore', seoul]]) {
+    calls.length = 0;
+    const next = reopened(mode, address), events = new EventTarget();
+    next.addEventListener = events.addEventListener.bind(events);
+    const ownedCanvas = mode === 'battle' ? new EventTarget() : null;
+    const releaseCanvas = ownedCanvas && bindCanvas(ownedCanvas);
+    next.location.replace = href => calls.push({ href, canvas });
+    globalThis.window = next;
+    const entered = admitEntry(next);
+    assert.equal(entered, mode);
+    startPage({ top: true, tool: true, entered });
+    const lifetime = pageLifetime(() => { releaseCanvas?.(); calls.push('page cleanup'); });
+    const send = (type, persisted) => events.dispatchEvent(Object.assign(new Event(type), { persisted }));
+    send('pagehide', true);
+    send('pageshow', false);
+    assert.deepEqual(calls, []);
+    assert.equal(canvas, ownedCanvas);
+    send('pageshow', true);
+    const closed = ['observer', 'page cleanup', { href: home, canvas: null }];
+    assert.deepEqual(calls, closed);
+    assert.equal(lifetime.signal.aborted, true);
+    send('pagehide', false);
+    lifetime.close();
+    assert.deepEqual(calls, closed);
+  }
+});
+
 test('저장소를 막은 브라우저는 오류 없이 첫 화면을 열고 다른 페이지로 떠나지 않는다', () => {
-  const one = page(battle), refuse = () => { throw new Error('막힘'); };
+  const one = page(legacy(battle)), refuse = () => { throw new Error('막힘'); };
   one.sessionStorage = { getItem: refuse, setItem: refuse, removeItem: refuse };
   chooseMode('battle');
   allowReopen(one);
@@ -184,7 +224,7 @@ test('그래픽 복구로 다시 열 때 고른 모드의 통행증을 남기고
   const put = (name, value) => { const own = Object.getOwnPropertyDescriptor(globalThis, name); Object.defineProperty(globalThis, name, { configurable: true, writable: true, value }); t.after(() => own ? Object.defineProperty(globalThis, name, own) : delete globalThis[name]); };
   for (const [address, size] of [[battle, 1], ['/', 0], [seoul, 0]]) {
     const one = page(address);
-    put('location', one.location); put('sessionStorage', one.sessionStorage);
+    put('location', one.location); put('history', one.history); put('sessionStorage', one.sessionStorage);
     chooseMode('battle');
     reloadInFront({ hidden: false }, one.location, () => {});
     assert.deepEqual([one.calls, one.store.size], [['reload'], size], address);
@@ -280,4 +320,40 @@ test('한 번만 유효한 이동에만 방문을 잇고 통계가 실패해도 
   assert.equal(admitEntry(page(seoul, { store: next.store })), 'explore');
   assert.equal(continueVisit(() => {}), undefined);
   assert.equal(admitEntry(page(seoul, { store: next.store })), 'home');
+});
+
+test('a new document with no matching pass replaces itself with home and carries the share state', () => {
+  const address = seoul + '&course=ikseon&stop=2';
+  const incoming = page(address, { state: { homeBehind: true, argosCheckpoint: {} } });
+  assert.equal(admitEntry(incoming), 'home');
+  assert.equal(incoming.at, address);
+  assert.deepEqual(incoming.calls, [home]);
+  const landing = page(home, { store: incoming.store });
+  assert.equal(admitEntry(landing), 'home');
+  assert.equal(landing.history.state.homeBehind, true);
+  assert.equal(landing.history.state.argosCheckpoint, undefined);
+  assert.equal(new URL(aimedPlace(landing), origin).searchParams.get('course'), 'ikseon');
+  assert.equal(incoming.store.size, 0);
+});
+
+test('admission requires the exact URL, the correct document and query, and a pass younger than 60 seconds', t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 10_000_000 });
+  const menu = page(home);
+  for (const [open, href] of [
+    [openBattle, battle.replace('3d', '2d')], [openCity, seoul + '&battle=1'],
+    [openCity, seoul + '&view=3d'], [openBattle, battle + '&operation=short'],
+    [openCity, '/elsewhere?city=seoul&view=3d'],
+  ]) assert.equal(open(href, menu), false, href);
+  assert.equal(openBattle(battle, menu), true);
+  const otherTab = page(battle);
+  assert.equal(admitEntry(otherTab), 'home');
+  const reordered = page(battlePage + '?view=3d&city=seoul&battle=1', { store: menu.store });
+  assert.equal(admitEntry(reordered), 'home');
+  assert.equal(admitEntry(page(battle, { store: menu.store })), 'home');
+  openBattle(battle, menu);
+  t.mock.timers.tick(59_999);
+  assert.equal(admitEntry(page(battle, { store: menu.store })), 'battle');
+  openBattle(battle, menu);
+  t.mock.timers.tick(60_000);
+  assert.equal(admitEntry(page(battle, { store: menu.store })), 'home');
 });

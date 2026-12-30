@@ -7,7 +7,7 @@ import { playerResume } from './resume.js';
 import { musicId, whole } from './values.js';
 
 /** `recovery` 는 지도를 다시 열기 전에 듣던 곡, `ours` 는 플레이어를 누른 것인지 답한다. */
-export function playback(skin, { shelf, timeline, order, face, settle, ours }, { recovery, recoverErrors }) {
+export function playback(skin, { shelf, timeline, order, face, settle, ours }, { recovery, recoverErrors, signal }) {
   const { dock } = skin, { say } = face;
   let wants = false, used = Boolean(recovery), failed = false, stall, limit;
   const own = () => shelf.item.own, solid = () => whole(shelf.item);
@@ -19,7 +19,7 @@ export function playback(skin, { shelf, timeline, order, face, settle, ours }, {
   const halted = why => { clearTimeout(stall); wants = false; say(why); };
   const sounding = () => { clearTimeout(stall); say('playing'); };
   const claim = () => window.dispatchEvent(new CustomEvent('lq:music', { detail: 'player' }));
-  const frame = songFrame(skin.engine, { timeline, resume, errors, answer, recoverErrors }, {
+  const frame = songFrame(skin.engine, { timeline, resume, errors, answer, recoverErrors, signal }, {
     wants: () => wants, ready: () => mixed(), idle: () => say('idle'), stop: () => stop(), failed: code => fail(code),
     playing() { wants = true; sounding(); },
     waiting: () => say('loading'), paused: () => say('paused'), left: () => halted('paused'), blocked: () => halted('retry'),
@@ -39,7 +39,7 @@ export function playback(skin, { shelf, timeline, order, face, settle, ours }, {
   const showVideo = () => { if (own() === 'youtube' && !covered()) outlets.video.prepare(shelf.item, { start: timeline.position }); };
   function drop() {
     resume.cancel(); errors.interrupt();
-    frame.still(); clearTimeout(stall);
+    frame.still(); clearTimeout(stall); answer.came();
     outlets.drop(); frame.drop();
   }
   function fail(code) {

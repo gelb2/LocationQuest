@@ -34,7 +34,7 @@ test('화면만 한 투명한 판, 마스크, 합성 예약을 두지 않는다'
     assert.ok(own.some(([, , body]) => /display:\s*contents/.test(body)), id);
     for (const [, , body] of own) without(body, /inset\s*:\s*0|display:\s*block/, id);
   }
-  const fade = readFileSync(new URL('game-map/src/mapped/mode-fade.js', root), 'utf8');
+  const fade = readFileSync(new URL('game-map/src/battle/on-page/mode-fade.js', root), 'utf8');
   assert.match(fade, /veil\.hidden = true;[\s\S]*finally \{ veil\.hidden = true; \}/);
 });
 

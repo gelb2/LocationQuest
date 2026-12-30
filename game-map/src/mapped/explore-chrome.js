@@ -14,6 +14,7 @@ const icons = {
 };
 
 export function mountExploreChrome(stage, panel) {
+  const life = new AbortController(), { signal } = life;
   document.body.dataset.explore = '';
   const title = stage.querySelector('.stage-title h1');
   const name = document.createElement('button');
@@ -29,11 +30,11 @@ export function mountExploreChrome(stage, panel) {
   sound.className = 'place-sound';
   sound.dataset.say = '설정'; sound.textContent = say('설정');
   sound.setAttribute('aria-haspopup', 'dialog');
-  sound.addEventListener('click', openSoundSettings);
+  sound.addEventListener('click', openSoundSettings, { signal });
   // 설정 옆에서 언어를 고른다.
   const row = document.createElement('div');
   row.className = 'place-settings';
-  row.append(sound, languageKeys('place-tongues', undefined, battleStorage()));
+  row.append(sound, languageKeys('place-tongues', signal, battleStorage()));
   picker.after(row);
   stage.dataset.tongue = panel.dataset.tongue = '';
   const tools = stage.querySelector('.tools');
@@ -57,14 +58,16 @@ export function mountExploreChrome(stage, panel) {
   const course = document.getElementById('course-now');
   if (course) {
     const mark = () => document.body.toggleAttribute('data-course-open', !course.hidden);
-    new MutationObserver(mark).observe(course, { attributes: true, attributeFilter: ['hidden'] });
+    const observer = new MutationObserver(mark);
+    observer.observe(course, { attributes: true, attributeFilter: ['hidden'] });
+    signal.addEventListener('abort', () => observer.disconnect(), { once: true });
     mark();
   }
   // 손가락이나 펜으로 길게 눌러도 브라우저의 복사·저장 메뉴를 띄우지 않는다. 글을 쓰는 칸은 그대로 둔다.
   document.addEventListener('contextmenu', event => {
     const finger = event.pointerType ? event.pointerType !== 'mouse' : matchMedia('(pointer: coarse)').matches;
     if (finger && !event.target.closest?.('input:not([type=range]), textarea, [contenteditable]')) event.preventDefault();
-  });
+  }, { signal });
   name.onclick = event => open(panel.hidden, event.detail === 0);
   panel.querySelector('.place-close').onclick = () => open(false, true);
   document.addEventListener('keydown', event => {
@@ -72,13 +75,13 @@ export function mountExploreChrome(stage, panel) {
       event.preventDefault();
       open(false, panel.contains(document.activeElement));
     }
-  });
+  }, { signal });
   const idle = mountIdle({
-    hud: panel, attribute: 'data-explore-idle', controls: '.tools, .music-key, .music-player, #timeline',
-    zones: '.tools, .music-key, .music-player, #timeline, .trail-panel, .place-name, #course-now',
-    watched: { body: ['data-battle', 'data-boot'], hud: ['hidden'] },
-    open: () => !panel.hidden || document.body.hasAttribute('data-battle') || document.body.hasAttribute('data-boot'),
+    hud: panel, attribute: 'data-explore-idle', controls: '.tools, #timeline',
+    zones: '.tools, #timeline, .trail-panel, .place-name, #course-now',
+    watched: { body: ['data-boot'], hud: ['hidden'] },
+    open: () => !panel.hidden || document.body.hasAttribute('data-boot'),
   });
   idle.start();
-  return { name, picker, open, wake: idle.wake };
+  return { name, picker, open, wake: idle.wake, dispose() { life.abort(); idle.dispose(); } };
 }

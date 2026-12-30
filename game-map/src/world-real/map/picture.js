@@ -48,16 +48,16 @@ export function mapPicture({ renderer, world, stage, cameras, flight, hover, gat
     /** `marks`는 길·표지·핀, `casting`은 그림자 한 칸을 새로 그릴 차례인지다. */
     draw(now, marks, casting) {
       settle();
-      const session = mode()?.now, { route, beacon } = marks;
+      const session = mode()?.now, { route, beacon } = marks ?? {};
       explored ||= !session;
       const camera = session?.camera ?? cameras.camera, target = session?.target ?? cameras.target;
       const weaving = world.update(now * .001, camera, reduced, target, casting, session?.view);
-      if (!session) route.follow(camera);
-      route.draw(!session);
+      if (!session) route?.follow(camera);
+      route?.draw(!session);
       const near = !session && places.close && camera.isPerspectiveCamera;
-      if (!session && !flight.now) marks.settle();
-      beacon.draw(session || near || still, camera);
-      beacon.tick(reduced ? 1.9 : now * .001);
+      if (!session && !flight.now) marks?.settle();
+      beacon?.draw(session || near || still, camera);
+      beacon?.tick(reduced ? 1.9 : now * .001);
       sample.before();
       const trace = session?.trace;
       // 물의 거울도 본 그림과 같은 행렬과 납작한 목록으로 그린다. 거울을 그리는 장에 전투의 행렬을 두 번 맞추지 않는다.
@@ -75,7 +75,7 @@ export function mapPicture({ renderer, world, stage, cameras, flight, hover, gat
       session?.picture();
       trace?.cost('gunCamera', gunAt);
       if (!flight.now) boards.measure(now, camera, world.film.picture.depthTexture);
-      if (!session) { marks.pins.draw(camera, places.active, near); marks.signs?.draw(camera, near); }
+      if (!session) { marks?.pins.draw(camera, places.active, near); marks?.signs?.draw(camera, near); }
       sample.after(now);
       gate.drawn(weaving);
       if (!session && !world.board && last && !reduced) budget.frame(now - last);

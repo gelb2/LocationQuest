@@ -234,7 +234,7 @@ A(지금 그대로)를 항목별로 나누면 3,000~3만 명에서는 정액 CDN
 
 ### 3D 자료만 R2의 다른 주소로 (B 구성)
 
-- **자료 주소.** 지도 앱은 모든 자료 주소를 Vite의 기준 경로(`import.meta.env.BASE_URL`, 빌드 옵션 `--base /game-map/`) 하나로 만든다. 쓰는 곳은 [`explorer.js`](../game-map/src/mapped/explorer.js)의 조각 목록·구역 자료·고리·장소, [`world-3d.js`](../game-map/src/world-3d.js)의 다리 모델, [`surfaces.js`](../game-map/src/surfaces.js)의 질감, 원경 지면(같은 기준 경로를 받는다)이다. 같은 기준 경로가 지도 앱 스크립트 주소도 정한다. 그래서 자료만 R2로 보내려면 자료용 기준 주소를 따로 두도록 코드를 고쳐야 한다. 지도 화면 전체를 R2나 다른 Pages로 보내면 코드 수정은 줄어든다. 대신 아래 두 가지가 다른 주소로 바뀐다.
+- **자료 주소.** 지도 앱은 모든 자료 주소를 Vite의 기준 경로(`import.meta.env.BASE_URL`, 빌드 옵션 `--base /game-map/`) 하나로 만든다. 쓰는 곳은 [`explorer.js`](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/explorer.js)의 조각 목록·구역 자료·고리·장소, [`world-3d.js`](../game-map/src/world-3d.js)의 다리 모델, [`surfaces.js`](../game-map/src/surfaces.js)의 질감, 원경 지면(같은 기준 경로를 받는다)이다. 같은 기준 경로가 지도 앱 스크립트 주소도 정한다. 그래서 자료만 R2로 보내려면 자료용 기준 주소를 따로 두도록 코드를 고쳐야 한다. 지도 화면 전체를 R2나 다른 Pages로 보내면 코드 수정은 줄어든다. 대신 아래 두 가지가 다른 주소로 바뀐다.
   - 지도가 부르는 `/api/me/places`([`live-places.js`](../game-map/src/mapped/live-places.js)).
   - 휴대폰 점검이 지도를 같은 주소의 프레임으로 여는 부분.
 - **보안 정책.** 지도 화면의 `connect-src 'self'`·`img-src 'self' data:`([`next.config.mjs`](../next.config.mjs))에 R2 주소를 더한다. 장소 그림·2D 지도까지 옮기면 앱 화면의 `img-src`([`src/proxy.ts`](../src/proxy.ts))에도 더한다.

@@ -1,6 +1,7 @@
 // 아이콘으로 연 SB 치트의 첫 문서. 단계가 바뀔 때만 기록하고 메뉴가 열리면 관찰을 끝낸다.
 (() => {
-  if (location.pathname !== '/game-map/home.html' || window.top !== window) return;
+  const home = location.pathname === '/game-map/home.html';
+  if ((!home && location.pathname !== '/game-map/battle.html') || window.top !== window) return;
   const send = window.fetch.bind(window);
   const note = text => send('/__app/tell', { method: 'POST', body: JSON.stringify(['시작', text]) }).catch(() => {});
   const viewport = () => [document.visibilityState, innerWidth, innerHeight].join(' ');
@@ -16,7 +17,7 @@
         getComputedStyle(target).visibility === 'visible' && target.checkVisibility?.({ checkOpacity: true }) !== false) {
       drawn = true;
       note('그리기 요청 ' + viewport());
-      if (menu) note('첫 메뉴');
+      if (menu) note(home ? '첫 메뉴' : '전투 로딩 완료');
     } else if (document.readyState !== 'complete' || boot) {
       requestAnimationFrame(firstFrame);
     }
@@ -35,9 +36,9 @@
       if (boot.hasAttribute('data-error')) {
         note('준비 실패');
         observer.disconnect();
-      } else if (!boot.hasAttribute('data-loading') && !boot.hidden) {
+      } else if ((home && !boot.hasAttribute('data-loading') && !boot.hidden) || (!home && !boot.isConnected)) {
         menu = true;
-        if (drawn) note('첫 메뉴');
+        if (drawn) note(home ? '첫 메뉴' : '전투 로딩 완료');
         observer.disconnect();
       } else if (last !== phase.textContent) {
         last = phase.textContent;
@@ -46,6 +47,7 @@
     };
     const observer = new MutationObserver(changed);
     observer.observe(boot, { attributeFilter: ['data-loading', 'data-error'] });
+    if (!home) observer.observe(document.body, { childList: true });
     observer.observe(phase, { childList: true, characterData: true, subtree: true });
     changed();
   }, { once: true });

@@ -13,7 +13,7 @@ export async function enterBattle(tab, origin, { before = '', old = false, secon
   await tab.read('sessionStorage.clear()');
   await tab.clear(origin);
   const given = old ? { entry: 'address' } : {};
-  await tab.before(`${before};\n${entryScript()}addEventListener('DOMContentLoaded', () => { window.lqEntry.run(${JSON.stringify(given)}).then(facts => { window.lqEntered = { facts }; }, error => { window.lqEntered = { problem: String(error?.message ?? error) }; }); });`);
+  await tab.before(`${before};\n${entryScript()}addEventListener('DOMContentLoaded', () => { window.lqEntry.run(${JSON.stringify(given)}).then(facts => { if (facts) window.lqEntered = { facts }; }, error => { window.lqEntered = { problem: String(error?.message ?? error) }; }); });`);
   await tab.send('Page.navigate', { url: `${origin}/${old ? oldAddress() : homeAddress()}` });
   for (let past = 0; past < seconds; past++) {
     await wait(1000);

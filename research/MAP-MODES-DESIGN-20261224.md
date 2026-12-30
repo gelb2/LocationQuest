@@ -12,7 +12,7 @@
 | --- | --- | --- |
 | [`world-real/map.js`](../game-map/src/world-real/map.js) | 1,149 | 지도 그리기, 서울 비행, 전투 준비와 투입, 무장고, 탐색으로 돌아가기 |
 | [`world-real/tile-world.js`](../game-map/src/world-real/tile-world.js) | 2,144 | 조각 짓기와 불러오기, 무너진 건물 빼기, 전투 앞길 받기 |
-| [`mapped/explorer.js`](../game-map/src/mapped/explorer.js) | 978 | 모드 바꾸기, 구역 목록, 장소, 걷는 길, 작전 화면, 전투 이어 하기 |
+| [`mapped/explorer.js`](https://github.com/gelb2/LocationQuest/blob/40cd8990d/game-map/src/mapped/explorer.js) | 978 | 모드 바꾸기, 구역 목록, 장소, 걷는 길, 작전 화면, 전투 이어 하기 |
 | [`boot.js`](../game-map/src/boot.js) | 158 | 첫 화면. 두 모드의 단추만 있고 모드의 일은 없다 |
 
 `공용 → 모드` 가져오기는 10곳에서 7곳으로 줄었고, 남아 있던 `map.js`의 여섯 곳과 `tile-world.js`의 한 곳도 `battle/on-map/`을 떼면서 없앴다. `일반 ↔ 게임`도 0곳이다. 일반모드 파일이 아직 `mapped/`에 있어 공용으로 세므로, `explore/`로 옮긴 뒤에도 0곳이어야 한다.

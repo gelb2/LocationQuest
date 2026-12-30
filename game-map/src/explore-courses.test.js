@@ -183,6 +183,24 @@ test('모드를 바꾸는 동안 켜지 못한 단추는 끝난 뒤에 켠다', 
   assert.deepEqual(screen.shown, [true]);
 });
 
+test('2D와 3D 사이를 오갈 때 코스와 고른 표식을 이어서 연다', () => {
+  const it = visited(), { screen, session, visit, course } = it;
+  visit.look();
+  session.open(course.id, 1);
+  for (const view of ['2d', '3d']) {
+    it.take();
+    visit.moved();
+    screen.on = false;
+    visit.look();
+    assert.deepEqual([session.now(), screen.entries[0]], [undefined, course.id + '/2'], view);
+    assert.deepEqual(it.take(), [['route', 0], ['back']], view);
+    screen.on = true;
+    visit.look();
+    assert.equal(session.now().stop, 1, view);
+    assert.ok(it.take().some(([action, name]) => action === 'focus' && name === course.stops[1].name), view);
+  }
+});
+
 test('1초 타이머는 코스를 보는 동안에만 하나 돈다', () => {
   const alive = new Map();
   let made = 0;

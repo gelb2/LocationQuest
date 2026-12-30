@@ -12,8 +12,8 @@ registerHooks({ resolve(id, context, next) {
   }
   return next(id, context);
 } });
-const { host } = await import('./battle/host.js');
-host.canvas = { style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), addEventListener() {} };
+const { bindCanvas } = await import('./battle/host.js');
+bindCanvas({ style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), addEventListener() {} });
 const { loadGame } = await import('./battle-game.fixture.mjs');
 export const { game, mode, done } = await loadGame();
 const [{ modelParts }, { layout }, { raise }] = [await mode('enemies/factory/model.js'), await mode('enemies/factory/skin.js'), await mode('enemies/factory/skeletons.js')];

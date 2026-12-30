@@ -52,7 +52,7 @@ NUMBER_BASIS = re.compile(r'\]\(|잰 |쟀|재면|재므로|재어|재서|측정|
 HEADING = re.compile(r'^#{1,6}\s*(?:결론|마치며|맺음말|나가며|들어가며|서론|끝으로|마무리)\s*$')
 RHETORICAL = re.compile(r'[가-힣]+(?:까요|나요)\?')
 
-PLAY_COPY_PAGES = ('game-map/index.html', 'src/features/manage-sources/districts/pages.mjs',
+PLAY_COPY_PAGES = ('game-map/index.html', 'game-map/explore.html', 'game-map/battle.html', 'src/features/manage-sources/districts/pages.mjs',
                    'src/features/manage-sources/districts/words.mjs', 'game-mode/index.html', 'game-mode/style.css', 'src/app/page.tsx')
 PLAY_COPY_ROOTS = ('game-map/src/', 'game-mode/src/', 'src/app/places/', 'src/app/quests/', 'src/app/runs/', 'src/shared/ui/',
                    'public/source-reader/')

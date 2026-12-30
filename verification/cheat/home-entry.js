@@ -18,19 +18,31 @@
   }
   const need = (right, why) => { if (!right) throw new Error(why); };
 
+  const handoff = 'lq:validation-deploy';
   const atHome = () => ['/', '/game-map/home.html'].includes(location.pathname);
   const button = () => { const found = look('#boot:not([hidden]):not([data-loading]) [data-entry=battle]'); return found && !found.disabled && !found.closest('[inert]') && shown(found) ? found : undefined; };
   const battleUp = () => document.body.hasAttribute('data-battle') && look('#boot')?.hidden !== false && look('#overlay')?.hidden && !look('.argos-operation[open], [data-entry][aria-busy=true]') && window.__battle?.game && window.__battle.field.clock > 1;
   /** 첫 화면의 단추와 작전 화면의 출발 단추를 누른다. */
   async function press() {
-    const go = await until('첫 화면의 투입 단추', button, 120);
-    need(atHome(), '첫 화면의 주소가 아닙니다: ' + location.pathname);
-    const turn = look('.boot-turn');
-    if (turn && turn.dataset.city !== 'seoul') { turn.click(); await until('첫 화면의 도시', () => look('.boot-turn').dataset.city === 'seoul', 60); }
+    if (atHome()) {
+      const go = await until('첫 화면의 투입 단추', button, 120);
+      const turn = look('.boot-turn');
+      if (turn && turn.dataset.city !== 'seoul') { turn.click(); await until('첫 화면의 도시', () => look('.boot-turn').dataset.city === 'seoul', 60); }
+      if (document.body.dataset?.page === 'home') {
+        sessionStorage.setItem(handoff, '1');
+        go.click();
+        return false;
+      }
+      go.click();
+    } else {
+      need(location.pathname === '/game-map/battle.html' && sessionStorage.getItem(handoff) === '1',
+        '첫 화면에서 선택한 전투가 아닙니다: ' + location.pathname);
+      sessionStorage.removeItem(handoff);
+    }
     entry.skipOpening();
-    go.click();
     (await until('작전 화면의 출발 단추', () => look('.argos-operation[open] [data-go]:enabled'), 90)).click();
     await until('전투', battleUp, 150);
+    return true;
   }
 
   /** 한국의 오늘. 1월 1일이 1이다. */
@@ -90,7 +102,7 @@
     if (old) {
       await until('옛 판의 전투', () => { need(!button(), '이 판은 주소로 전투를 열지 않습니다. 옛 판으로 적지 마세요'); return battleUp(); }, 150);
       need(!atHome(), '옛 판의 전투 주소가 아닙니다');
-    } else await press();
+    } else if (!await press()) return;
     const { field } = window.__battle;
     need(field.seeded && field.seed === Number(seed), `씨앗이 다릅니다: ${field.seed}, 있어야 할 값 ${seed}`);
     await setClock(clock, !old);

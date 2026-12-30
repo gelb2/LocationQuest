@@ -15,5 +15,6 @@ export function locateButton(button, { tell, open, offstage, move, found, moved,
       return true;
     },
   });
-  button.addEventListener('click', () => mine.toggle());
+  button.addEventListener('click', mine.toggle);
+  return () => { button.removeEventListener('click', mine.toggle); mine.close(); };
 }

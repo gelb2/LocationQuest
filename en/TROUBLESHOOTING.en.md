@@ -109,7 +109,7 @@ Safari on iPhone and iPad kills the tab process when it uses too much memory and
 
 - **Symptom:** On touch devices, pressing deploy after the first screen opened shows 3.5 more seconds of loading.
 - **Cause:** For tab memory, only touch devices skipped preparing the battle on the first screen. A device exception broke the user's absolute rule: prepare everything at launch and load nothing more on later buttons.
-- **Fix:** remove the exception so touch devices also prepare the battle on the first screen ([`d4ce186c1`](https://github.com/gelb2/LocationQuest/commit/d4ce186c1), [opening the map](../game-map/src/mapped/explorer.js)).
+- **Fix:** remove the exception so touch devices also prepare the battle on the first screen ([`d4ce186c1`](https://github.com/gelb2/LocationQuest/commit/d4ce186c1), [opening the map](../game-map/src/explore/page.js)).
 - **Before and after (Mac WebKit with iPhone settings, two runs each, alternated):**
 
 | Item | With the exception | Without it |
@@ -656,7 +656,7 @@ This issue describes the flow before mode separation. [Current behavior](#mode-e
 - **Symptom:** In Safari engines one frame is long when the descent ends and the controls appear.
 - **Cause:** The shaders for enemy markers and aim boxes were first created here. In a WebKit profile, 368ms of a 677ms frame was the wait in `getProgramInfoLog`. The flight view does not draw these markers, so the loading draw missed them too. The three.js program key includes the output color space, so a shader prepared by drawing into a buffer is not reused when drawing to the screen. Closing the first screen, the first battle draw and opening the controls also shared one frame, taking 100 to 150ms in Chrome.
 - **How it was found:** Every shader created after departure was logged per frame with its name and wait. The first fix had no effect because drawing into a buffer also marked the shader as ready; the same log showed it.
-- **Fix:** Draw the markers once to the screen during loading, and mark them ready only after a screen draw ([`a18a48735`](https://github.com/gelb2/LocationQuest/commit/a18a48735), [`9caf4ac3c`](https://github.com/gelb2/LocationQuest/commit/9caf4ac3c), [markers](../game-map/src/battle/ink.js)). Spread the switch over three frames ([`5a2d0bdd7`](https://github.com/gelb2/LocationQuest/commit/5a2d0bdd7), [fade](../game-map/src/mapped/mode-fade.js)). Draw the minimap once during loading ([`7b16728a6`](https://github.com/gelb2/LocationQuest/commit/7b16728a6)).
+- **Fix:** Draw the markers once to the screen during loading, and mark them ready only after a screen draw ([`a18a48735`](https://github.com/gelb2/LocationQuest/commit/a18a48735), [`9caf4ac3c`](https://github.com/gelb2/LocationQuest/commit/9caf4ac3c), [markers](../game-map/src/battle/ink.js)). Spread the switch over three frames ([`5a2d0bdd7`](https://github.com/gelb2/LocationQuest/commit/5a2d0bdd7), [fade](../game-map/src/battle/on-page/mode-fade.js)). Draw the minimap once during loading ([`7b16728a6`](https://github.com/gelb2/LocationQuest/commit/7b16728a6)).
 - **Before and after:** Two builds measured in alternation on a mac mini. WebKit, first screen to battle, 7 seconds, three runs each: longest frame 63, 199, 121ms → 36, 146, 33ms; frames over 50ms seven → one in total. Chrome descent check, six runs each: the longest display interval was 267ms in one run and 33ms in the other five before, and 17 to 33ms in all six after.
 - **Check again:** `node --test game-map/src/flight-preparation.test.js`, `node verification/check-descent.mjs <address> <folder> 3 auto`.
 
@@ -1723,7 +1723,7 @@ This issue describes the flow before mode separation. [Current behavior](#mode-e
 
 - **Symptom:** After choosing the main screen from the pause menu, the song that was playing continues on the main screen.
 - **Cause:** The music player stopped when the page closed, not when the battle ended. Once the main screen opened on top of the same page, nothing told the player to stop.
-- **Fix:** All three ways to the main screen send `lq:home` the moment they leave, and the player stops on that signal (`game-map/src/mapped/change-mode.js`, `game-mode/src/ui/music-player.js`).
+- **Fix:** All three ways to the main screen send `lq:home` the moment they leave, and the player stops on that signal (`game-map/src/battle/on-page/navigation.js`, `game-mode/src/ui/music-player.js`).
 - **Check again:** `node --test game-map/src/leave-history.test.js game-map/src/entry-back.test.js`
 
 ### Street sound stays on after returning from exploration to the first screen

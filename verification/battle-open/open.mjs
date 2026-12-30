@@ -36,7 +36,8 @@ registerHooks({
 function Sound() {
   return any({ sampleRate: 48000, currentTime: 0, state: 'running', resume: async () => {}, addEventListener() {}, createBuffer: (channels, length, rate) => ({ length, duration: length / rate, getChannelData: () => new Float32Array(length), copyToChannel() {} }) });
 }
-export function openPage(search) {
+export function openPage(address) {
+  const location = new URL(address, 'https://quest.test/game-map/index.html');
   function some(selector, from) {
     const size = selector === '#battle-main b' || selector === '.pad-arc' ? 3 : 4;
     const length = from === '.breach-keys' && selector === 'button' ? strikes.length : size;
@@ -46,7 +47,7 @@ export function openPage(search) {
   const page = any({ body: make('body'), documentElement: make('html'), createElement: make, getElementById: id => ids[id] ??= make('div'), querySelectorAll: some, querySelector: selector => make('div', selector), addEventListener() {}, removeEventListener() {}, hidden: false });
   const kept = new Map(), store = { getItem: key => kept.get(key) ?? null, setItem: (key, value) => { kept.set(key, String(value)); }, removeItem: key => { kept.delete(key); } };
   const set = values => { for (const [key, value] of Object.entries(values)) Object.defineProperty(globalThis, key, { value, writable: true, configurable: true }); };
-  set({ location: { search, pathname: '/game-map/index.html', href: 'https://quest.test/game-map/index.html' + search, origin: 'https://quest.test' }, document: page, window: globalThis, history: { state: null, replaceState() {} }, localStorage: store, sessionStorage: store,
+  set({ location, document: page, window: globalThis, history: { state: null, replaceState() {} }, localStorage: store, sessionStorage: store,
     addEventListener() {}, removeEventListener() {}, dispatchEvent: () => true, requestAnimationFrame: () => 0, cancelAnimationFrame() {}, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, screen: { width: 1280, height: 720 }, matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     OffscreenCanvas: class { constructor(width, height) { Object.assign(this, { width, height }); } getContext() { return brush(this); } }, Path2D: class { moveTo() {} lineTo() {} closePath() {} arc() {} rect() {} }, CustomEvent: Event,
     // 스레드의 파일은 돌리지 않는다. 로딩이 답을 기다리는 자르기 스레드는 열지 못했다고 알린다.

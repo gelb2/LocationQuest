@@ -108,5 +108,5 @@ test('구역 목록은 다시 고르기를 받고, 구역 하나만 그리는 �
   assert.match(readFileSync(new URL('./mapped/region-list.js', import.meta.url), 'utf8'), /again: true/);
   const source = name => readFileSync(new URL(name, import.meta.url), 'utf8');
   assert.match(source('./explore/index.js'), /pick: id => roams\(\) && !map\.fixed \? moveRegion\(id\) : elsewhere\(id\)/);
-  assert.match(source('./mapped/explorer.js'), /elsewhere\(id\) \{\s+if \(id === explore\.titles\.region\.id\) return;/);
+  assert.match(source('./explore/page.js'), /elsewhere\(id\) \{\s+if \(id === explore\.titles\.region\.id\) return;/);
 });

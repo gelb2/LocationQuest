@@ -11,15 +11,15 @@ import { Event, draw } from './dom.mjs';
 const from = path => new URL('../../game-map/' + path, import.meta.url), json = path => JSON.parse(readFileSync(from(path)));
 const { registerAds } = await import(from('src/mapped/ad-ports.js'));
 registerAds({ billboards: () => {}, loadPixelAds: async () => ({ pixelAds: () => {} }) });
-const { startMappedExplorer } = await import(from('src/mapped/explorer.js'));
-const { coverLoading, keepLoadingScreen, mountBoot } = await import(from('src/boot.js'));
-const { leaveState, returnState } = await import(from('src/mapped/fresh-page.js'));
-const { returnBattle } = await import(from('src/battle/on-page/kept.js'));
-const { oneMode } = await import(from('src/mapped/one-mode.js'));
+const { openExplorePage } = await import(from('src/explore/page.js'));
+const { openBattlePage } = await import(from('src/battle/on-page/page.js'));
+const { homeFlight } = await import(from('src/mapped/home-flight.js'));
+const { mountBoot } = await import(from('src/boot.js'));
+const { coverLoading } = await import(from('src/shared/loading-cover.js'));
+const { openPageWork, pageEntry, pageLifetime, savePageState, startPage } = await import(from('src/shared/page-entry.js'));
 const { tileFrame } = await import(from('src/mapped/tile-index.js'));
 const { centerOf } = await import(from('src/mapped/mode-address.js'));
-const { admitEntry, allowReopen, chooseMode, firstScreen, pictureOnly, watchReturn } = await import(from('src/shared/entry-pass.js'));
-const { cityOf, showCities } = await import(from('src/city-switch.js'));
+const { allowReopen, chooseMode, firstScreen, openPage, pictureOnly } = await import(from('src/shared/entry-pass.js'));
 // node 가 모듈을 읽으며 내는 주의에는 프로세스 번호가 있다. 기록을 시작하기 전에 흘려보낸다.
 await new Promise(done => setTimeout(done, 50));
 const indexes = { '/game-map/cities/seoul/': json('public/cities/seoul/tiles/index.json'), '/game-map/': json('public/tiles/index.json') };
@@ -67,14 +67,16 @@ const failures = {
 /** 고르기로는 드물게 지나가는 차례. */
 const courses = [
   ['평면 손', '입체로…', '전환…@투입', '전환…', '뒤로…'], ['평면', '입체로…', '구역…', '평면으로…', '입체로…', '구역…', '평면으로…', '위치', '입체로…', '전환…'], ['평면 서울', '전환…!투입@투입', '전환…@무장고+투입', '전환…'], ['평면 서울', '전환…@무장고+투입', '전환…', '평면으로…', '전환…@무장고'],
-  ['평면 서울', '전환…!지도 만들기@투입', '전환~@투입', '뒤로…'], ['탐색', '엶!전투 준비', '전환…@투입', '전환…', '뒤로…'], ['탐색', '엶!조각 목록', '전환…!조각 목록@투입', '다시 열기'], ['남산 판', '엶!조각 목록', '다시 열기'], ['조각 없이', '엶!둘레', '위치', '구역…', '평면으로…!구역 자료', '다시 열기'],
-  ['첫 화면', '첫 화면 투입~@기다림+투입', '주소 지도', '뒤로…'], ['첫 화면', '첫 화면 탐색…', '뒤로…!비행 다시', '앞으로…'], ['첫 화면', '첫 화면 탐색…', '뒤로~', '앞으로~', '뒤로…', '첫 화면 투입…@투입', '뒤로~', '앞으로…'], ['첫 화면', '숨김@새 판', '첫 화면 탐색…!하강', '첫 화면 탐색…'],
-  ['첫 화면', '첫 화면 투입…!투입@투입', '다시 시도…', '첫 화면 탐색…', '탐색 확인', '전환…@투입', '전투 확인'], ['탐색', '전환…@투입', '뒤로~', '앞으로~', '연결 끊김', '전환…'], ['탐색', '주소 지도', '전환~@기다림+투입', '뒤로…', '전환…@투입', '평면으로…', '뒤로…'], ['탐색', '평면으로…', '덮인 지도 끊김', '전환…@투입', '연결 끊김'],
-  ['탐색', '평면으로…', '전환…!투입@투입', '입체로…'], ['탐색 구역', '구역…', '장소', '평면으로…', '구역…', '입체로…', '위치'], ['평면', '입체로~', '평면으로~', '입체로~', '연결 끊김', '그냥…'], ['전투', '연결 끊김', '숨김@새 판', '전환…', '전환…@투입'], ['전투 손', '연결 끊김', '전환…', '평면으로…', '입체로…', '전환…@투입'],
+  ['평면 서울', '입체로…', '전환…!전투 지도 만들기@투입', '전환~@투입', '뒤로…'], ['탐색', '엶!전투 준비', '평면으로…', '전환…!전투 준비:자료@투입', '전환…', '뒤로…'], ['탐색', '엶!조각 목록', '다시 열기', '전환…!전투 조각 목록:자료@투입', '다시 열기'], ['남산 판', '엶!조각 목록', '다시 열기'], ['조각 없이', '엶!둘레', '위치', '구역…', '평면으로…!지도 만들기:자료', '다시 열기'],
+  ['첫 화면', '첫 화면 투입~@기다림+투입', '주소 지도', '뒤로…'], ['첫 화면', '첫 화면 탐색…', '뒤로…!비행 다시', '앞으로…'], ['첫 화면', '첫 화면 탐색…', '뒤로~', '앞으로~', '뒤로…', '첫 화면 투입…@투입', '뒤로~', '앞으로…'], ['첫 화면', '숨김@새 판', '첫 화면 탐색…!지도 만들기:자료', '다시 열기', '탐색 확인', '나감…', '첫 화면 탐색…'],
+  ['첫 화면', '첫 화면 투입…!투입@투입', '다시 시도…', '첫 화면 탐색…', '탐색 확인', '전환…@투입', '전투 확인'],
+  ['탐색', '평면으로…', '전환…@투입', '전투 확인', '연결 끊김', '뒤로…', '첫 화면 확인', '앞으로…', '첫 화면 확인', '첫 화면 탐색…'],
+  ['탐색', '주소 지도', '전환~@기다림+투입', '뒤로…', '전환…@투입', '나감…', '첫 화면 탐색…', '평면으로…', '뒤로…'], ['탐색', '평면으로…', '덮인 지도 끊김', '전환…@투입', '연결 끊김'],
+  ['탐색', '평면으로…', '전환…!투입@투입', '다시 시도…', '첫 화면 탐색…', '평면으로…', '입체로…'], ['탐색 구역', '구역…', '장소', '평면으로…', '구역…', '입체로…', '위치'], ['평면', '입체로…', '평면으로…', '입체로…', '연결 끊김', '그냥…'], ['전투', '연결 끊김', '숨김@새 판', '전환…', '전환…@투입'], ['전투 손', '연결 끊김', '전환…', '평면으로…', '입체로…', '전환…@투입'],
   ['첫 화면', '첫 화면 투입…@미리+무장고+투입', '전환…'], ['평면 서울', '주소 지도', '입체로~', '뒤로~', '앞으로…'],
-  ['고르기', '그냥…', '주소 지도', '전환…@투입'], ['탐색', '엶!지도 만들기:파일 없음', '전환…@투입'], ['탐색', '엶!지도 만들기:형식'], ['탐색 구역', '엶!지도 만들기:그래픽 없음', '다시 열기'], ['조각 없이', '엶!구역 자료:자료', '다시 열기'], ['평면', '입체로…!평면1.destroy', '평면으로…!지도 만들기:모듈 없음'], ['탐색', '숨김@새 판', '전환…@투입', '전환…'], ['첫 화면', '저장 거부', '첫 화면 탐색…', '전환…@투입', '연결 끊김', '새로 고침'],
+  ['고르기', '그냥…', '주소 지도', '전환…@투입'], ['탐색', '엶!지도 만들기:파일 없음', '그냥…', '전환…@투입', '전투 확인'], ['탐색', '엶!지도 만들기:형식'], ['탐색 구역', '엶!지도 만들기:그래픽 없음', '다시 열기'], ['조각 없이', '엶!구역 자료:자료', '다시 열기'], ['평면', '입체로…!평면1.destroy', '평면으로…!지도 만들기:모듈 없음'], ['탐색', '숨김@새 판', '전환…@투입', '전환…'], ['첫 화면', '저장 거부', '첫 화면 탐색…', '전환…@투입', '연결 끊김', '새로 고침'],
   // 관광코스를 보다가 장소·구역·지도·모드를 바꾼다.
-  ['탐색', '위치', '코스', '코스 표식', '위치', '구역…', '코스 표식'], ['탐색', '코스', '전환…@투입', '코스 표식', '전환…', '코스', '뒤로…'], ['탐색 구역', '코스', '평면으로…', '입체로…', '코스', '코스', '주소 지도'], ['첫 화면', '첫 화면 탐색…', '코스', '뒤로…', '앞으로…', '코스', '전환…!투입@투입'], ['탐색', '코스', '장소…', '코스', '장소…', '코스', '장소…'], ['광주', '코스'],
+  ['탐색', '위치', '코스', '코스 표식', '위치', '구역…', '코스 표식'], ['탐색', '평면으로…', '코스', '전환…@투입', '코스 없음 확인', '전환…', '코스', '뒤로…'], ['탐색 구역', '코스', '평면으로…', '입체로…', '코스', '코스', '주소 지도'], ['첫 화면', '첫 화면 탐색…', '코스', '뒤로…', '앞으로…', '첫 화면 확인', '첫 화면 탐색…', '코스', '전환…!투입@투입'], ['탐색', '코스', '장소…', '코스', '장소…', '코스', '장소…'], ['광주', '탐색 확인', '코스 없음 확인'],
   // 첫 화면으로 돌아와 메뉴만 띄운 뒤에 새 판이 나와도 그 지도와 전투로 잇는다.
   ['첫 화면', '첫 화면 탐색…', '뒤로…', '숨김@새 판', '첫 화면 투입…@투입', '뒤로…', '첫 화면 탐색…'],
   // 두 모드는 첫 화면을 거쳐서만 오간다. 처음부터와 이어서 투입하고, 바로 바꾸라는 부탁과 떠 있지 않은 단추의 누름은 듣지 않는다.
@@ -101,7 +103,13 @@ async function session(kind, seed, each, course) {
     if (url === '/api/me/places') return answer({ places: seed % 2 ? [{ name: '숭례문', latitude: 37.5600, longitude: 126.9753 }, { name: '숭례문', latitude: 37.5601, longitude: 126.9753 }, { name: '바다', latitude: 30, longitude: 120 }] : [] });
     return answer({}, sight.released ? 404 : 200);
   };
-  const tab = openTab(set.at, { server, reduced: set.reduced, framed: set.framed, saveData: set.saveData, geolocation: seed !== 3 });
+  const original = new URL(set.at, 'https://quest.test');
+  if (original.pathname.endsWith('index.html') && !set.raw && !set.framed && !pictureOnly(original.searchParams)) {
+    const battling = original.searchParams.has('battle');
+    original.pathname = battling ? '/game-map/battle.html' : '/game-map/explore.html';
+    if (battling && !original.searchParams.has('view')) original.searchParams.set('view', '3d');
+  }
+  const tab = openTab(original.href, { server, reduced: set.reduced, framed: set.framed, saveData: set.saveData, geolocation: seed !== 3 });
   const operationAt = () => ({ origin: { id: 'o', name: '출발', at: [900 + Math.round(roll() * 4000), 2700 + Math.round(roll() * 3000)] }, yaw: 1, plan: pick(['short', 'long']), stops: [], fresh: chance(.3) });
   if (set.operation) tab.entries[0].state = { argosOperation: { ...operationAt(), fresh: true } };
 
@@ -129,16 +137,17 @@ async function session(kind, seed, each, course) {
   kit.makeMappedWorld = async (mount, data, choose, signal, time, ring, tiles, seats) => {
     const name = '지도' + ++sight.count, { index, ...rest } = tiles ?? {}, target = [20, 30];
     sight.mounts.push(mount); say('3D 지도', data.places.landmarks.map(one => [one.id, one.point]), time, Boolean(ring), rest, seats?.mode); sight.mount = mount; sight.choose = choose; sight.signal = signal;
-    await wait(80); trip('지도 만들기'); if (signal.aborted) say('끊긴 뒤에 만듦');
+    await wait(80); if (seats?.mode) trip('전투 지도 만들기'); trip('지도 만들기'); if (signal.aborted) say('끊긴 뒤에 만듦');
     let flying = Boolean(tiles?.flyover), ready = Boolean(tiles?.battle || tiles?.battleReady && flying);
+    sight.fighting = Boolean(tiles?.battle);
     const mode = tiles && seats?.mode && spy(name + '.전투', {
       get battleReady() { return ready; }, get tankPoint() { return [target[0] + 5, target[1]]; }, get recoveryStart() { return { at: [target[0] + 5, target[1]], navigation: seed === 2 && !tiles.operation ? undefined : { id: 'n' } }; },
       prepareBattle: async () => { await wait(40); trip('전투 준비'); ready = true; }, openArmory: async () => { await wait(40); trip('무장고'); ready = true; },
       stageBattle: async (at, progress) => { progress(.5); await wait(60); trip('투입'); ready = true; flying = false; progress(1); if (at) [target[0], target[1]] = at; }, stageExplore: async progress => { progress(.7); await wait(30); trip('돌아옴'); },
-      setBattle: () => {}, beginBattle: () => { trip('전투 시작'); }, resortie: async () => { await wait(40); trip('재출격'); },
+      setBattle: on => { sight.fighting = on; }, beginBattle: () => { trip('전투 시작'); }, resortie: async () => { await wait(40); trip('재출격'); },
     });
     return scene(name, { tiled: Boolean(tiles), mode, whole: tiles && (async (waits, until) => { await wait(30); if (until?.aborted) throw until.reason; waits?.(); await wait(40); }), get flyingOver() { return flying; }, looking: () => [...target], view: () => ({ target: [target[0], 3, target[1]], zoom: 2 }), moveTo: (_, at) => { [target[0], target[1]] = at; }, focus: place => { if (place.point) [target[0], target[1]] = place.point; },
-      prepareFlightEntry: async (phase, waiting) => { phase('battle'); await waiting; for (const key of ['models', 'effects']) phase(key, { done: 4, total: 4 }); await wait(40); trip('비행 준비'); ready = true; },
+      prepareFlightEntry: async (phase, waiting) => { phase('map'); await waiting; await wait(40); trip('비행 준비'); ready = true; },
       leaveFlight: async () => { await wait(50); trip('하강'); flying = false; }, enterFlight: async () => { await wait(50); trip('비행 다시'); flying = true; } });
   };
   // 첫 로딩에서 받는 것. 셋째 판은 서버가 답하지 못한다.
@@ -151,17 +160,20 @@ async function session(kind, seed, each, course) {
   // 준비가 끝나고 0.2초 뒤에 화면을 눌러 넘어간다.
   kit.openingShow = ({ files }) => {
     say('오프닝 준비', Object.keys(files.voices));
-    let on = false, left = false, leaving = false, over, finish;
+    let on = false, left = false, leaving = false, disposed = false, over, finish;
     const drop = () => { if (on) { on = left = leaving = false; say('오프닝 걷음'); } };
     return {
       get on() { return on; }, wake: () => say('오프닝 소리 켬'), drop,
       begin() { if (on) return; on = true; over = new Promise(done => { finish = done; }); say('오프닝 시작'); },
       async leave(sounds, commit) {
-        say('오프닝 뒤 준비 끝'); wait(200).then(finish); await over; await wait(60); leaving = true; sounds(.9);
+        say('오프닝 뒤 준비 끝'); wait(200).then(finish); await over; await wait(60);
+        if (disposed) return;
+        leaving = true; sounds(.9);
         const steps = commit(), back = left; while (steps?.next && !steps.next().done) await wait(16);
         left = false; if (back) return; say('오프닝에서 전투로'); await wait(90); drop();
       },
       quit() { if (on && !leaving) { left = true; say('오프닝 뒤로'); finish(); } },
+      dispose() { disposed = true; drop(); finish?.(); },
     };
   };
   kit.openOperation = async ({ center, preview, armory, prepared, cancelled, launch }) => {
@@ -182,21 +194,25 @@ async function session(kind, seed, each, course) {
   // 관광코스는 지도에 시키는 일만 한다. 화면은 explore-courses.test.js 가 본다.
   sight.tour = undefined;
   kit.mountCourses = ({ map, closePlaces }) => {
-    let places;
+    let places, pending, stop = 0;
+    const show = () => {
+      map.show(places, places[stop].point); map.height(...places[stop].point); map.route(places.map(place => place.point)); map.focus(places[stop]);
+    };
     return sight.tour = {
       get open() { return Boolean(places); },
       begin() {
         if (!map.ready()) return '준비 안 됨';
-        closePlaces(); places = [[37.5700, 126.9820], [37.5760, 126.9850]].map((at, i) => ({ id: '코스-' + i, title: '코스 ' + i, source: '자료', point: map.point(...at) }));
-        map.show(places, places[0].point); map.height(...places[0].point); map.route(places.map(place => place.point)); map.focus(places[0]); return '';
+        closePlaces(); stop = 0; places = [[37.5700, 126.9820], [37.5760, 126.9850]].map((at, i) => ({ id: '코스-' + i, title: '코스 ' + i, source: '자료', point: map.point(...at) }));
+        show(); return '';
       },
-      pick(index) { if (!places) return false; say('코스가 받음', index); if (places[index]) map.focus(places[index]); return true; },
-      look() { say('코스 다시 봄', map.ready()); },
-      end() { if (!places) return; say('코스 끝', map.ready()); if (map.ready()) { map.route(); map.back(); } places = undefined; },
+      pick(index) { if (!places) return false; say('코스가 받음', index); if (places[index]) { stop = index; map.focus(places[index]); } return true; },
+      look() { say('코스 다시 봄', map.ready()); if (pending && map.ready()) { places = pending; pending = undefined; show(); } },
+      suspend() { if (places) { pending = places; map.route(); map.back(); places = undefined; } },
+      end() { pending = undefined; if (!places) return; say('코스 끝', map.ready()); if (map.ready()) { map.route(); map.back(); } places = undefined; },
     };
   };
-  kit.mountIdle = () => ({ start() {}, wake() {} }); kit.openSoundSettings = () => say('소리 설정');
-  kit.loadTileIndex = async base => { say('조각 목록', base); await wait(20); trip('조각 목록'); return indexes[base]; };
+  kit.mountIdle = () => ({ start() {}, wake() {}, dispose() {} }); kit.openSoundSettings = () => say('소리 설정');
+  kit.loadTileIndex = async base => { say('조각 목록', base); await wait(20); if (tab.window.location.pathname.endsWith('/battle.html')) trip('전투 조각 목록'); trip('조각 목록'); return indexes[base]; };
   kit.loadTileAreas = async base => { say('동네 이름', base); await wait(40); if (seed === 3) return null; return { cells: 1, names: ['가동', '나동', '다동'], tiles: Object.fromEntries(Object.keys(indexes[base].tiles).map((id, i) => [id, String(i % 3)])) }; };
   const cut = url => url.match(/^(.*?)data\/([^/]+)\/$/).slice(1);
   kit.loadRegionPlaces = async url => { say('구역 장소', url); await wait(20); trip('구역 장소'); return { ...regionData(...cut(url)), lite: true }; };
@@ -208,24 +224,31 @@ async function session(kind, seed, each, course) {
   };
   kit.loadMappedRing = async url => { say('둘레', url); await wait(20); trip('둘레'); return { ring: 1 }; }; kit.withRing = (data, ring) => ({ ...data, ...ring });
 
-  /** main.js 처럼 연다. */
   function enter() {
     tab.load();
-    const { window, document } = tab, alone = window.top === window;
-    if (alone) returnState();
-    const entered = admitEntry(window);
-    if (entered === 'battle') returnBattle(window);
-    if (entered) watchReturn(window);
-    const configuration = new URLSearchParams(window.location.search), boot = firstScreen(window.location.pathname, configuration) ? mountBoot() : undefined;
-    const whole = alone && !pictureOnly(configuration);
-    document.body.dataset.entryReady = '';
-    if (alone && pictureOnly(configuration)) for (const part of document.querySelectorAll('.bar, .stage-title, #place-panel, .modes button')) part.inert = true;
-    showCities(document, cityOf(boot ? '?city=seoul' : window.location.search), '/game-map/');
-    if (boot) { configuration.set('city', 'seoul'); configuration.set('region', 'yongsan'); configuration.set('view', '3d'); }
-    else if (document.body.hasAttribute('data-boot')) { keepLoadingScreen(); delete document.body.dataset.boot; }
-    const fighting = configuration.has('battle'), cover = !boot && whole && (fighting || oneMode() && configuration.get('view') === '3d') ? coverLoading(fighting) : undefined;
-    startMappedExplorer(configuration, boot, cover);
-    if (window.top === window) window.addEventListener('pagehide', () => leaveState());
+    sight.map = sight.move = sight.choose = sight.bar = sight.tour = undefined;
+    sight.mounts.length = 0;
+    sight.fighting = false;
+    const { window, document } = tab, page = pageEntry();
+    const { entered, tool, configuration } = page;
+    if (entered === 'home' && tab.leaving) return;
+    if (tool && window.location.pathname.endsWith('index.html')) {
+      void openPage('/game-map/explore.html' + window.location.search, window, { replace: true });
+      return;
+    }
+    const selection = entered ?? (tool ? 'explore' : 'home');
+    startPage(page);
+    if (selection === 'home') {
+      const boot = mountBoot();
+      pageLifetime(boot.close);
+      void openPageWork(() => boot.still ? boot.ready() : homeFlight(boot), { failed: boot.failed });
+    } else {
+      const cover = coverLoading(selection === 'battle');
+      const ads = { billboards: () => {}, loadPixelAds: async () => ({ pixelAds: () => {} }) };
+      void openPageWork(() => selection === 'battle' ?
+        openBattlePage(configuration, cover, ads.billboards) : openExplorePage(configuration, cover, ads), { cover });
+    }
+    if (selection !== 'battle') savePageState();
   }
   const find = selector => tab.document.querySelector(selector), text = selector => { const one = find(selector); return one ? (one.hidden ? '(숨김)' : '') + one.textContent : '없음'; };
   const bootUp = () => Boolean(find('#boot')) && !find('#boot').hidden, bootState = () => !find('#boot') ? '없음' : !bootUp() ? '숨김' : find('#boot').hasAttribute('data-error') ? '실패' : find('#boot').hasAttribute('data-loading') ? '준비' : '뜸';
@@ -242,14 +265,19 @@ async function session(kind, seed, each, course) {
     if (all) { for (const line of lines) each('    ' + line); each('    ' + draw(tab.document)); }
   };
   /** 페이지를 떠났으면 새 문서로 연다. */
-  const settle = async () => {
+  const settle = async (frames = 30) => {
     let result = '';
     for (let i = 0; tab.leaving && i < 4; i++) {
       const { how, url } = tab.leaving; result += ' → ' + how;
-      if (!['뒤로', '닫힘'].includes(how)) tab.window.dispatchEvent(new Event('pagehide', { persisted: false }));
-      if (url && how === '이동') { const next = new URL(url, tab.window.location.href); tab.entries.splice(++tab.at, Infinity, { url: next, state: null, life: 0 }); }
-      sight.released = false; if (!course) broken.delete('지도 만들기'); enter(); await run(30);
+      if (!['뒤로', '앞으로', '닫힘'].includes(how)) tab.window.dispatchEvent(new Event('pagehide', { persisted: false }));
+      if (url && (how === '이동' || how === '바꿔 엶')) {
+        const next = new URL(url, tab.window.location.href), entry = { url: next, state: null, life: 0 };
+        if (how === '이동') tab.entries.splice(++tab.at, Infinity, entry);
+        else tab.entries[tab.at] = entry;
+      }
+      sight.released = false; if (!course) broken.delete('지도 만들기'); enter(); await run(frames);
     }
+    if (tab.leaving) throw new Missed(`${kind} ${seed} [${course}] 이동이 끝나지 않았습니다. ${result} → ${tab.leaving.how}`);
     return result;
   };
   const run = async (count, gap = 16) => { for (let i = 0; i < count && !tab.leaving; i++) await tick(gap); };
@@ -257,18 +285,26 @@ async function session(kind, seed, each, course) {
     const [name, asked] = spec.split(':'), kindOf = asked ?? of ?? pick(Object.keys(failures));
     if (name.includes('.')) { faults.set(name, 1); return `고장 ${name}`; }
     broken.set(name, { error: failures[kindOf](), times }); return `고장 ${name} ${kindOf}`; };
-  const click = selector => { const one = typeof selector === 'string' ? find(selector) : selector; if (!one || one.hidden) return '없음'; one.click(); return ''; };
+  const click = selector => {
+    const one = typeof selector === 'string' ? find(selector) : selector;
+    if (!one || one.hidden) {
+      if (course && told.name) expect(`${told.name}에서 누를 단추`, false);
+      return '없음';
+    }
+    one.click();
+    return '';
+  };
   // 정해 둔 차례의 한 걸음은 `이름~!고장@작전 화면에서 할 일` 로 적는다. `~` 는 짧게, `…` 는 끝까지 기다린다.
   let told = {};
   const rare = part => Boolean(told.name) || chance(part), maybe = (part, list) => told.fault ? fail(told.fault, told.times) : !told.name && chance(part) ? fail(pick(list)) : '', rest = list => told.wait ? list.at(told.wait === '~' ? 0 : -1) : pick(list);
   const plan = () => told.script?.split('+') ?? pick([['미리', '투입'], ['투입'], ['무장고', '투입'], ['미리', '무장고'], ['기다림', '투입'], ['기다림']]);
   const back = steps => async () => { const bad = told.fault ? maybe() : '', said = await tab.go(steps) ? '' : '없음'; await run(rest([2, 160])); return said + bad; };
   const onBoot = () => bootState() === '뜸', inBattle = () => tab.window.location.search.includes('battle=1');
-  const mapped = () => find('#scene') && !find('.tools').hidden;
+  const mapped = () => find('#scene') && Boolean(find('.tools') && !find('.tools').hidden);
   /** 전투의 멈춤 화면(data-exit)에서 나가기를 고르면 결산 판이 이 부탁을 보낸다. */
   const leaveBattle = to => { tab.window.dispatchEvent(new Event('lq:argos-leave', { detail: { to, control: tab.document.createElement('button'), over: () => say('결산 판 닫음'), failed: text => say('결산 판 돌려줌', text) } })); return '나가기 ' + to; };
   /** 메인화면으로 나간다. 전투에서는 결산 판이, 탐색에서는 오른쪽 위 단추가 한다. */
-  const goHome = () => inBattle() ? leaveBattle('home') : '나가기 단추' + click('#go-home'), canCross = () => bootUp() || find('#go-home') && !find('#go-home').hidden;
+  const goHome = () => inBattle() && !find('#overlay[data-error]') ? leaveBattle('home') : '나가기 단추' + click('#go-home'), canCross = () => bootUp() || inBattle() && sight.fighting || find('#go-home') && !find('#go-home').hidden;
   const choose = to => onBoot() ? to + click(`#boot [data-entry=${to}]`) : `${to} 못 누름(${bootState()})`;
   /** 첫 화면까지 나간다. 새 페이지로 나가면 그 페이지가 준비될 때까지 기다린다. */
   const outside = async wait => { if (bootUp()) return ''; const said = goHome(); await run(wait); const moved = await settle(); if (moved) await run(90); return said + moved + ' '; };
@@ -276,7 +312,7 @@ async function session(kind, seed, each, course) {
   const cross = async to => { const said = await outside(rest([4, 160, 160])), pressed = choose(to); await run(rest([4, 160, 160])); return said + pressed; };
   /** 정해 둔 차례가 그 화면에 갔는지 본다. */
   const expect = (where, right) => { if (!right) throw new Missed(`${kind} ${seed} [${course}] ${where}이 아니다: ${tab.window.location.pathname + tab.window.location.search} 첫 화면 ${bootState()} 모드 ${find('#scene')?.dataset.mode} 덮개 ${text('#overlay')}`); return where; };
-  const inExplore = () => mapped() && !bootUp() && !inBattle() && !tab.document.body.hasAttribute('data-boot'), inFight = () => inBattle() && !bootUp() && find('#scene').dataset.mode === '3d';
+  const inExplore = () => mapped() && !bootUp() && !inBattle() && !tab.document.body.hasAttribute('data-boot'), inFight = () => inBattle() && !bootUp() && find('#scene').dataset.mode === '3d' && sight.fighting && find('#overlay').hidden;
   const atHome = () => onBoot() && firstScreen(tab.window.location.pathname, new URLSearchParams(tab.window.location.search));
   const pressCity = () => { const link = find('.cities a:not([aria-current])'), event = new Event('click', { bubbles: true }); if (!link) return undefined; link.dispatchEvent(event); return event.defaultPrevented; };
   const acts = {
@@ -288,7 +324,10 @@ async function session(kind, seed, each, course) {
     재출격: [inBattle, async () => { const bad = maybe(.3, ['재출격']); tab.window.dispatchEvent(new Event('lq:argos-resortie', { detail: { operation: operationAt(), failed: () => say('결산 판 돌려줌') } })); await run(20); return bad; }],
     평면으로: [mapped, async () => { const bad = maybe(.2, ['지도 만들기']); const said = click('[data-mode="2d"]'); await run(rest([2, 60])); return said + bad; }], 입체로: [mapped, async () => { const bad = maybe(.2, ['지도 만들기']); const said = click('[data-mode="3d"]'); await run(rest([2, 60])); return said + bad; }],
     '다시 열기': [() => find('#overlay button'), async () => { click('#overlay button'); await run(60); }],
-    장소: [() => mapped() && !inBattle(), async () => { const one = pick(tab.document.querySelectorAll('.stop')); const said = click(one); await run(rest([1, 12])); return said; }], '지도에서 장소': [() => mapped() && sight.choose, async () => { sight.choose(pick([0, 1, 2, 3, 99]), ...chance(.5) ? [false] : []); await run(8); }],
+    장소: [() => mapped() && !inBattle(), async () => {
+      const stops = tab.document.querySelectorAll('.stop'), one = pick(course && told.name ? stops.filter(stop => !stop.hidden) : stops);
+      const said = click(one); await run(rest([1, 12])); return said;
+    }], '지도에서 장소': [() => mapped() && sight.choose, async () => { sight.choose(pick([0, 1, 2, 3, 99]), ...chance(.5) ? [false] : []); await run(8); }],
     구역: [() => mapped() && sight.move, async () => { const bad = maybe(.15, ['구역 장소']), next = pick(sight.regions).id; Promise.resolve(sight.move(next)).catch(error => say('놓친 오류', error)); await run(rest([1, 30])); return next + bad; }], '목록 갈래': [() => find('.region-views button'), async () => { click(pick(tab.document.querySelectorAll('.region-views button'))); await run(2); }],
     '장소 판': [() => find('.place-name'), async () => { click(pick(['.place-name', '.place-close'])); await run(1); }], 조작: [mapped, async () => { for (const id of ['zoom-in', 'zoom-out', 'reset', 'close-view']) click('#' + id); await run(2); }],
     '시각 단추': [mapped, async () => { click('#light'); await run(3); }], '시간 막대': [() => sight.bar, async () => { for (let i = 0; i < 6; i++) { sight.bar({ day: 200, minute: (600 + i * 170) % 1440 }); await run(1); } await run(rest([2, 8]), 400); }],
@@ -310,14 +349,17 @@ async function session(kind, seed, each, course) {
   };
   // 차례에 적었을 때만 하는 일. 고르기에 넣으면 앞의 기록이 모두 달라진다.
   const asked = { 코스: [mapped, async () => { const said = sight.tour ? sight.tour.begin() : '코스 없음'; await run(2); return said; }], '코스 표식': [mapped, async () => { sight.choose(1); await run(2); }],
+    '코스 없음 확인': [() => inFight() || inExplore(), () => expect('탐색 코스 없음', !sight.tour)],
     '첫 화면 확인': [() => true, () => expect('첫 화면', atHome())], '탐색 확인': [() => true, () => expect('탐색', inExplore())], '전투 확인': [() => true, () => expect('전투', inFight())],
-    나감: [canCross, () => outside(rest([4, 160]))], '다시 시도': [() => bootState() === '실패', async () => { const said = click('#boot .boot-retry') + await settle(); await run(90); return said; }],
+    나감: [canCross, () => outside(rest([4, 160]))], '다시 시도': [() => bootState() === '실패' || find('#overlay[data-error]'), async () => {
+      if (find('#overlay[data-error]')) return outside(90);
+      const said = click('#boot .boot-retry') + await settle(); await run(90); return said;
+    }],
     '도시 넘김': [onBoot, async () => { const said = click('#boot .boot-turn'); await run(60); return said + find('#boot .boot-turn').dataset.city; }],
-    도시: [inExplore, () => { expect('도시를 옮기는 탐색', pressCity() && tab.leaving?.how === '이동'); return tab.leaving.url; }], '도시 막힘': [() => true, () => { const held = pressCity(); return expect('도시 단추가 막힌 화면', held && !tab.leaving); }],
+    도시: [inExplore, () => { expect('도시를 옮기는 탐색', pressCity() && ['이동', '바꿔 엶'].includes(tab.leaving?.how)); return tab.leaving.url; }], '도시 막힘': [() => true, () => { const held = pressCity(); return expect('도시 단추가 막힌 화면', held !== false && !tab.leaving); }],
     // 전투에서 탐색으로 바로 가라는 부탁은 거절하고 판을 돌려준다.
     '바로 탐색': [inBattle, async () => { const from = said.length, asked = leaveBattle('explore'); await run(30); expect('판을 돌려받은 전투', said.slice(from).some(line => line.startsWith('결산 판 돌려줌')) && !said.slice(from).some(line => line.startsWith('결산 판 닫음')) && inFight()); return asked; }],
-    // 첫 화면이 떠 있지 않을 때 그 단추가 눌려도 모드가 바뀌지 않는다.
-    '숨은 단추': [() => find('#boot') && !bootUp(), async () => { const before = tab.window.location.search; for (const to of ['battle', 'explore']) find(`#boot [data-entry=${to}]`).click(); await run(30); return expect('그대로인 화면', !tab.leaving && !bootUp() && tab.window.location.search === before); }],
+    '숨은 단추': [inExplore, () => expect('탐색 문서에 홈 단추 없음', !find('#boot [data-entry]'))],
     '갑자기 닫힘': [inBattle, () => { const url = new URL('/', tab.window.location.href); tab.entries.splice(++tab.at, Infinity, { url, state: null, life: 0 }); tab.leaving = { how: '닫힘' }; }] };
   // 세 번째 판은 여는 도중에 고장 난다. 되풀이되는 고장은 두 번째 열 때도 난다.
   let bad = '';
@@ -328,7 +370,7 @@ async function session(kind, seed, each, course) {
   if (set.at !== '/' && !set.raw && !set.framed && !pictureOnly(new URLSearchParams(set.at.split('?')[1]))) { tab.load(); chooseMode(set.at.includes('battle=1') ? 'battle' : 'explore'); allowReopen(); }
   enter();
   // 준비 중에 누른 단추는 버린다. 준비가 끝나도 저절로 들어가지 않는다.
-  if (seed === 2 && bootState() === '준비') find('#boot [data-entry=battle]').click();
+  if (seed === 2 && bootState() === '준비') find('#boot [data-entry=battle]')?.click();
   if (seed === 4) { await run(5); if (find('.surface')) find('.surface').dispatchEvent(new Event('lq:graphics-lost')); }
   await run(90); tell('엶', bad + await settle());
   // 앞쪽 몇 가지는 정해진 차례로 지나가고, 나머지는 고른다.
@@ -338,9 +380,26 @@ async function session(kind, seed, each, course) {
   for (let i = 0; i < (course ? course.length + 4 : 26); i++) {
     told = /^(?<name>[^~…!@]+)(?<wait>[~…])?(?:!(?<fault>[^@]+))?(?:@(?<script>.+))?$/.exec(first[i] ?? '')?.groups ?? {};
     const name = told.name ?? pick(names), [may, act] = acts[name] ?? asked[name];
-    if (!may()) { if (course && told.name) tell(name, '못 함'); continue; }
-    let result; try { result = await act(); } catch (error) { if (error instanceof Missed) throw error; result = '오류 ' + error.message; if (process.env.EXPLORE_PAGE_WHY) process.stderr.write(error.stack + '\n'); }
-    broken.clear(); tell(first[i] ?? name, (result ?? '') + await settle());
+    if (!may()) {
+      if (course && told.name) expect(`${first[i]} 실행 조건`, false);
+      continue;
+    }
+    const required = course && told.name, before = said.length;
+    let result;
+    try { result = await act(); }
+    catch (error) {
+      if (error instanceof Missed) throw error;
+      if (required) throw new Error(`${kind} ${seed} · ${first[i]} 실행 실패`, { cause: error });
+      result = '오류 ' + error.message;
+      if (process.env.EXPLORE_PAGE_WHY) process.stderr.write(error.stack + '\n');
+    }
+    if (required && result?.includes('못 누름')) expect(`${first[i]}에서 누를 첫 화면 단추`, false);
+    const moved = await settle(told.wait === '…' ? 180 : 30);
+    if (required && name === '나감') {
+      const errors = said.slice(before).filter(line => line.startsWith('기록된 오류('));
+      if (errors.length) throw new Missed(`${kind} ${seed} · ${first[i]} ${errors.join(', ')}`);
+    }
+    broken.clear(); tell(first[i] ?? name, (result ?? '') + moved);
   }
 }
 
@@ -350,11 +409,14 @@ class FixedDate extends RealDate { constructor(...at) { super(...at.length ? at 
 
 export async function sessions(only) {
   globalThis.Date = FixedDate;
-  const out = [], back = borrow(), { random } = Math, lost = []; Math.random = roller(7);
+  const out = [], cleanupErrors = [], { random } = Math, lost = [];
+  const back = borrow(error => { if (error instanceof AggregateError) cleanupErrors.push(error); });
+  Math.random = roller(7);
   const slip = error => { lost.push(error); say('놓친 오류', error); }; process.on('unhandledRejection', slip);
   try { for (const kind of only ? [only] : Object.keys(kinds)) for (let seed = 1; seed <= 4; seed++) await session(kind, seed, line => out.push(line));
     if (!only) for (const [i, [kind, ...course]] of courses.entries()) await session(kind, 10 + i, line => out.push(line), course); }
   finally { globalThis.Date = RealDate; Math.random = random; back(); process.off('unhandledRejection', slip); if (process.env.EXPLORE_PAGE_WHY) for (const error of lost) process.stderr.write('놓침 ' + error?.stack + '\n'); }
+  if (cleanupErrors.length) throw new AggregateError(cleanupErrors, '페이지 정리 중 오류가 발생했습니다.');
   return out.map(line => line.trimEnd()).join('\n') + '\n';
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) writeFileSync(process.argv[2] ?? new URL('golden.txt', import.meta.url), await sessions(process.env.EXPLORE_PAGE_ONLY));

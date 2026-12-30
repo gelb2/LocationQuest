@@ -11,7 +11,7 @@ export const operation = { origin: { id: 'jongno', name: '종로', at: [0, 0] },
 
 /** `search` 는 주소에 더할 값, `start` 는 이어 할 자리, `signal` 은 투입을 그만두는 신호다. */
 export async function openedBattle({ search = '', start, flight = true, signal, world: own } = {}) {
-  const { make } = openPage('?battle=1&city=seoul&seed=7' + search), src = '../../game-map/src/';
+  const { make } = openPage('/game-map/battle.html?battle=1&city=seoul&seed=7' + search), src = '../../game-map/src/';
   await import(src + 'shared/copy/language.fixture.js');
   const [{ openBattle }, { tileFrame }, { cityFor }] = await Promise.all(['battle/index.js', 'mapped/tile-index.js', 'mapped/city.js'].map(path => import(src + path)));
   const index = file('public/cities/seoul/tiles/index.json'), city = cityFor(new URLSearchParams('city=seoul')), wall = () => new THREE.MeshStandardMaterial();

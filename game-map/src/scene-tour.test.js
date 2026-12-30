@@ -7,7 +7,6 @@ import { argosPlans } from './battle/argos-plans.js';
 import { readRoads } from './battle/navigation-data.js';
 import { cityGraph, roadOrigin, routeLegs } from './battle/navigation-graph.js';
 import { defaultOrigin, operationStops, presetsFromStart, stopToRoad } from './battle/operation-plan.js';
-import { behindMenu } from './battle/on-map/rest.js';
 import { epsg5186, tileFrame } from './mapped/tile-index.js';
 import { flightTiles, makeFlyover, openingStops, overheadCamera, sceneTiles } from './world-real/flyover.js';
 import { launchTiles } from './world-real/launch-files.js';
@@ -187,32 +186,13 @@ test('메뉴만 덮은 동안에만 그리고, 작전 화면이나 나갈 준비
   assert.ok(!calls.includes('탐색'));
 });
 
-test('돌아온 메뉴는 전투의 준비가 끝난 뒤 지도를 다시 보이고, 그사이 다른 화면으로 가면 늦은 준비를 버린다', async () => {
-  const log = [];
-  let ready;
-  const hover = { now: undefined, stop: () => log.push('멈춤'), start: async () => { log.push('보임'); return true; } };
-  const back = { stage: () => new Promise((resolve, reject) => { ready = { resolve, reject }; }), drop: () => log.push('준비 버림') };
-  const menu = behindMenu({ hover, back, veil: (on, by) => log.push([on, by]) });
-  menu.rest(true);
-  let shown = menu.soar();
-  ready.resolve();
-  assert.equal(await shown, true);
-  assert.deepEqual(log.splice(0), [[true, 'home'], '보임']);
-  shown = menu.soar();
-  menu.hush();
-  ready.reject(new Error('전투를 이어 감'));
-  assert.equal(await shown, false, '그만둔 준비의 실패는 오류가 아니다');
-  shown = menu.soar();
-  menu.rest(false);
-  ready.resolve();
-  assert.equal(await shown, false);
-  assert.deepEqual(log.splice(0), ['준비 버림', '멈춤', [false, 'home']]);
-  hover.now = {};
-  menu.hush();
-  assert.deepEqual(log, [], '이미 보이는 그림은 버리지 않는다');
-  shown = menu.soar();
-  ready.reject(new Error('그릴 수 없음'));
-  await assert.rejects(shown, /그릴 수 없음/);
+test('전투 문서를 닫은 뒤 홈은 비행을 자기 지도에 연다', () => {
+  const home = readFileSync(new URL('./mapped/home-flight.js', import.meta.url), 'utf8');
+  const leave = readFileSync(new URL('./battle/on-page/navigation.js', import.meta.url), 'utf8');
+  assert.match(home, /flyover: true/);
+  assert.match(home, /scene\.prepareFlightEntry\(boot.phase\)/);
+  assert.doesNotMatch(home, /stageExplore|prepareBattle|battleOnMap/);
+  assert.match(leave, /field\.drop\(\);[\s\S]*?close\(\);\s*void goHome\(\);/);
 });
 
 test('첫 비행의 한 장과 돌아온 화면의 한 장은 벡터나 배열을 새로 만들지 않는다', () => {

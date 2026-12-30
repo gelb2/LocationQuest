@@ -106,6 +106,7 @@ if __name__ == "__main__":
         finally:
             connection.close()
 
-    status, _, html = request("GET", MAP)
-    assert status == 200
-    print(f"지도 HTML과 스크립트·스타일 {check_map_bundle(request, html)}개가 같은 빌드에서 응답했습니다.")
+    for path in (MAP, "/game-map/home.html", "/game-map/explore.html", "/game-map/battle.html"):
+        status, _, html = request("GET", path)
+        assert status == 200, (path, status)
+        print(f"{path} HTML과 스크립트·스타일 {check_map_bundle(request, html)}개가 같은 빌드에서 응답했습니다.")
