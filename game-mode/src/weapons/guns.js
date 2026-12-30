@@ -1,6 +1,6 @@
 // 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
 import { define, motion, targeting } from '../tank/state-port.js';
-import { playerScene } from '../tank/scene-port.js';
+import { onPlayerSceneReady, playerScene } from '../tank/scene-port.js';
 import { fireClock, firePort } from './fire-port.js';
 import * as THREE from '../compat/three.js';
 import { createProjectilePool, projectileCapacity } from './projectile-pool.js';
@@ -332,9 +332,11 @@ export function updatePodGaugeUI(panel = playerScene.panelEnabled()) {
     }
   }
 }
-updatePodGaugeUI();
-
-const targetCounts = playerScene.createTargetCounts(projectileCapacity.podMissile);
+let targetCounts;
+onPlayerSceneReady(scene => {
+  updatePodGaugeUI();
+  targetCounts ??= scene.createTargetCounts(projectileCapacity.podMissile);
+});
 function pickPodMissileTarget(turretPos, turretFwd) {
   // Forward 70% of the 180-degree front hemisphere => +/-63 deg cone (cos(63 deg) ~= 0.454)
   const fwdXZ = _tmpFwdXZ.set(turretFwd.x, turretFwd.z).normalize();
