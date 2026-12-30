@@ -1,12 +1,12 @@
 // 정본: [광고 그림과 텍스처](../../../SKY-ADS-CANON.md#광고-그림과-텍스처)
-// 광고주마다 규격 일곱 장을 한 장에 모아, 데스크톱·태블릿·휴대폰이 받는 파일을 하나씩 만든다. 기기는 자기 등급의 파일만 받는다.
+// 아르고스는 argos-ci.mjs에서만 굽는다. 나머지 세 광고주의 규격 일곱 장을 한 장씩에 모아, 데스크톱·태블릿·휴대폰이 받는 파일을 하나씩 만든다. 기기는 자기 등급의 파일만 받는다.
 // node game-map/tools/ads/ad-sheets.mjs <그림 폴더>   → game-map/public/ads/<광고주>-<등급>.webp
 // 그림 폴더에는 광고주(catalog.js의 id) 이름의 폴더마다 screen.png, board.png, column.png, pole.png, shelter.png, banner.png, side.png 가 있다.
 import { existsSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { advertisers } from '../../src/ads/catalog.js';
+import { sheetAdvertisers } from '../../src/ads/catalog.js';
 import { cells, formatNames, formats, page } from '../../src/ads/sheet.js';
 import { pictureSizes } from '../../src/world-real/picture-size.js';
 
@@ -32,8 +32,8 @@ async function sheetOf(folder, print) {
 const [folder] = process.argv.slice(2);
 if (!folder) { console.error('쓰는 법: node game-map/tools/ads/ad-sheets.mjs <그림 폴더>'); process.exit(1); }
 let total = 0;
-const ready = advertisers.filter(({ id }) => formatNames.some(name => existsSync(join(folder, id, name + '.png'))));
-for (const { id } of advertisers) if (!ready.some(each => each.id === id)) console.log(`${id}: 그림이 아직 없어 지금 파일을 그대로 둔다`);
+const ready = sheetAdvertisers.filter(({ id }) => formatNames.some(name => existsSync(join(folder, id, name + '.png'))));
+for (const { id } of sheetAdvertisers) if (!ready.some(each => each.id === id)) console.log(`${id}: 그림이 아직 없어 지금 파일을 그대로 둔다`);
 for (const { id } of ready) for (const [tier, { print }] of Object.entries(pictureSizes)) {
   const file = join(output, `${id}-${tier}.webp`);
   await (await sheetOf(join(resolve(folder), id), print)).toFile(file);

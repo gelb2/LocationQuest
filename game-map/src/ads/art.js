@@ -1,11 +1,12 @@
 // 정본: [광고 그림과 텍스처](../../../SKY-ADS-CANON.md#광고-그림과-텍스처)
-// 광고 그림 전부를 텍스처 배열 하나에 담는다. 광고주마다 한 층이고, 층 하나에 규격 일곱 장이 칸을 나눠 앉는다.
+// 일반 광고 그림은 광고주마다 한 층에 일곱 규격을 담는다. 아르고스는 Gemini 원본 48면의 별도 그림을 쓴다.
 // 지상 광고판, 천, 광고 트럭, 시내버스, 비행선, 끄는 현수막이 이 배열을 함께 쓴다. 광고가 바뀔 때는 그림 번호만 바뀐다.
 import * as THREE from 'three';
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { packLayers } from '../pictures/pack.js';
 import { sizes, tier } from '../world-real/picture-size.js';
-import { advertisers } from './catalog.js';
+import { advertisers, sheetAdvertisers } from './catalog.js';
+import { argosAdvertiser } from './ground-art.js';
 import { argosAtlasSize, argosKinds, argosLayouts, argosPadding, argosTextureUrl, argosVariants } from './argos-ci.js';
 import { cells, formatNames, formats, page } from './sheet.js';
 
@@ -80,12 +81,17 @@ async function picture(src, signal) {
   return createImageBitmap(await response.blob());
 }
 
-/** 이 기기 등급의 그림 파일. */
-export const sheetFiles = base => advertisers.map(({ id }) => `${base}ads/${id}-${tier}.webp`);
+function solidArgos() {
+  const rgb = parseInt(advertisers[argosAdvertiser].far.slice(1), 16);
+  return new THREE.DataTexture(Uint8Array.of(rgb >> 16, rgb >> 8, rgb, 255), 1, 1);
+}
+
+/** 이 기기 등급의 일반 광고 그림 파일. */
+export const sheetFiles = base => sheetAdvertisers.map(({ id }) => `${base}ads/${id}-${tier}.webp`);
 
 /** 광고주마다 한 장씩 받아 배열 텍스처로 만들어 올린다. `slice`: 일을 나눠 맡길 차례. */
 export async function adSheets(renderer, base, { signal, slice = async work => work() } = {}) {
-  const { width, height } = sheet, bytes = width * height * 4, data = new Uint8Array(bytes * advertisers.length), canvas = document.createElement('canvas');
+  const { width, height } = sheet, bytes = width * height * 4, data = new Uint8Array(bytes * sheetAdvertisers.length), canvas = document.createElement('canvas');
   const argosImage = picture(argosTextureUrl(base, tier !== 'desktop'), signal).catch(error => {
     signal?.throwIfAborted();
     console.error(error);
@@ -98,7 +104,7 @@ export async function adSheets(renderer, base, { signal, slice = async work => w
   pen.setTransform(1, 0, 0, -1, 0, height);
   for (const [i, image] of pictures.entries()) await slice(() => { pen.drawImage(image, 0, 0, width, height); data.set(pen.getImageData(0, 0, width, height).data, bytes * i); image.close(); });
   canvas.width = canvas.height = 0;
-  const texture = new THREE.DataArrayTexture(data, width, height, advertisers.length);
+  const texture = new THREE.DataArrayTexture(data, width, height, sheetAdvertisers.length);
   texture.name = 'Ad sheets';
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -109,16 +115,15 @@ export async function adSheets(renderer, base, { signal, slice = async work => w
   // 터치 기기는 작업 스레드가 압축한 그림을 올린다.
   await packLayers(texture);
   await slice(() => renderer.initTexture(texture));
-  if (original) {
-    const atlas = new THREE.Texture(original);
-    atlas.name = 'ARGOS CI ads';
-    atlas.colorSpace = THREE.SRGBColorSpace;
-    atlas.flipY = false;
-    atlas.needsUpdate = true;
-    atlas.addEventListener('dispose', () => original.close());
-    await slice(() => renderer.initTexture(atlas));
-    texture.userData.argos = atlas;
-  }
+  // 그림을 읽지 못한 경우에도 다른 광고는 그대로 연다. 아르고스 자리에는 원경의 대표색만 남긴다.
+  const atlas = original ? new THREE.Texture(original) : solidArgos();
+  atlas.name = 'ARGOS CI ads';
+  atlas.colorSpace = THREE.SRGBColorSpace;
+  atlas.flipY = false;
+  atlas.needsUpdate = true;
+  if (original) atlas.addEventListener('dispose', () => original.close());
+  await slice(() => renderer.initTexture(atlas));
+  texture.userData.argos = atlas;
   if (!texture.isCompressedArrayTexture) texture.image.data = null;
   return texture;
 }

@@ -88,8 +88,6 @@ export async function boardSheaves({ group, material, fabric, bodyMaterial, site
     const columns = { paint: column(geometry, 'aPanel', 4, room), fit: column(geometry, 'aFit', 4, room), owner: column(geometry, 'coverOwner', 1, room, Uint16Array) };
     return { mesh: instanced(geometry, paint, name, room), room, columns, sent: Object.values(columns) };
   }
-  const hasArgos = material.userData.argos;
-  const argosKinds = hasArgos ? sites.map(site => argosKindOf(site.kind)) : [];
   const flats = sheaf(new THREE.PlaneGeometry(1, 1), material, 'Ground ad panels', most), sheet = clothGeometry(), cloths = sheaf(sheet, fabric, 'Ground ad cloths', mostCloths), sheaves = [flats, cloths];
   // 천마다 높이 아홉과 흔들리는 폭·차례·양옆이 풀려 있는가.
   const beds = [0, 1, 2].map(row => column(sheet, 'aBed' + row, 3, mostCloths)), swaying = column(sheet, 'aSway', 3, mostCloths);
@@ -150,9 +148,9 @@ export async function boardSheaves({ group, material, fabric, bodyMaterial, site
     if (mesh.count === room) { over++; return; }
     const slot = slots[i] = mesh.count++, at = slot * 4;
     columns.owner.array[slot] = world.coverOwner?.(site.tile, site.building) ?? 0;
-    const layer = field.layer[i], argos = layer === argosAdvertiser ? argosKinds[i] : undefined;
+    const layer = field.layer[i], ratio = wide(site), argos = layer === argosAdvertiser ? argosKindOf(ratio) : undefined;
     const layout = argosLayouts[argos], aspect = layout ? layout.width / layout.height : formats[formatNames[shape]];
-    const [fx, fy] = fitOf(wide(site), aspect), from = site.share ? site.share[0] : 0, to = site.share ? site.share[1] : 1, paint = columns.paint.array, fit = columns.fit.array;
+    const [fx, fy] = fitOf(ratio, aspect), from = site.share ? site.share[0] : 0, to = site.share ? site.share[1] : 1, paint = columns.paint.array, fit = columns.fit.array;
     paint[at] = argos ? argosPictureOf(argos, variants[field.creativeSite(i)]) : pictureOf(layer, shape);
     paint[at + 1] = lampOf(site.kind); paint[at + 2] = field.state[i] === falling ? 0 : 1; paint[at + 3] = screens.has(site.kind) ? 1 : 0;
     fit[at] = (to - from) * fx; fit[at + 1] = (from - .5) * fx + .5; fit[at + 2] = fy; fit[at + 3] = .5 - .5 * fy;

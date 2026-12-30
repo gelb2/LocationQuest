@@ -6,6 +6,9 @@ import * as THREE from 'three';
 import { bodyGeometry, boardSheaves, bodyOf } from './ads/board-sheaves.js';
 import { adTints, farBoard } from './ads/board-view.js';
 import { boardField } from './ads/boards.js';
+import { argosPictureOf } from './ads/art.js';
+import { argosTextureUrl } from './ads/argos-ci.js';
+import { argosAdvertiser, wholeAspect } from './ads/ground-art.js';
 import { advertisers } from './ads/catalog.js';
 import { canonical } from './ads/ground-parts.js';
 import { drawBuildingCover } from './shared/building-cover.js';
@@ -15,9 +18,9 @@ import { measurePixels } from './world-real/thin-parts.js';
 
 const site = (kind, x, z, size, more) => ({ id: kind + x + z, tile: '0_0', kind, basis: 'rule', source: kind + x + z, at: [x, 8, z], facing: 0, slope: 0, size, building: 'b' + x + z, view: [x, z + 20], ...more });
 
-async function town(sites, { inDrawReach = () => true } = {}) {
-  const group = new THREE.Group(), paint = new THREE.MeshBasicMaterial(), field = boardField(sites, () => [0, 0], (_, i) => i % 4);
-  const sheaves = await boardSheaves({ group, material: paint, fabric: paint, bodyMaterial: paint, sites, field, shapes: new Uint8Array(sites.length), wide: ({ size }) => size[0] / size[1], lampOf: () => 0, world: { inDrawReach }, slice: work => work() });
+async function town(sites, { inDrawReach = () => true, art = (_, i) => i % 4, variants = new Uint8Array(sites.length) } = {}) {
+  const group = new THREE.Group(), paint = new THREE.MeshBasicMaterial(), field = boardField(sites, () => [0, 0], art);
+  const sheaves = await boardSheaves({ group, material: paint, fabric: paint, bodyMaterial: paint, sites, field, shapes: new Uint8Array(sites.length), variants, wide: wholeAspect, lampOf: () => 0, world: { inDrawReach }, slice: work => work() });
   const camera = new THREE.PerspectiveCamera(44, 1440 / 663, .5, 9500);
   measurePixels(663);
   const see = (seconds, z = 0, changed = false, look = -10) => {
@@ -28,6 +31,21 @@ async function town(sites, { inDrawReach = () => true } = {}) {
   };
   return { group, boxes: { mesh: group.getObjectByName('Impostor sign') }, field, sheaves, see, camera, mesh: name => group.children.find(child => child.name === 'Ground ad ' + name) };
 }
+
+test('아르고스는 모서리를 감싼 두 면에 문안 하나를 잇고 세로판과 옥상에는 같은 문안을 각 판에 맞춘다', async () => {
+  const a = site('wall-screen', -8, -30, [3, 4], { source: 'wrap', share: [0, .25] });
+  const b = site('wall-screen', -2, -30, [9, 4], { source: 'wrap', share: [.25, 1] });
+  const row = [a, b, site('column', 8, -30, [1.2, 2.4]), site('roof-board', 15, -30, [8, 4])];
+  const { see, mesh, sheaves } = await town(row, { art: () => argosAdvertiser, variants: Uint8Array.of(15, 15, 15, 15) });
+  assert.equal(see(1, 0, true).panels, 4);
+  const { aPanel, aFit } = mesh('panels').geometry.attributes;
+  const rows = [0, 1, 2, 3].map(i => [aPanel.getX(i), aFit.getY(i), aFit.getX(i)]);
+  const banner = argosPictureOf('banner', 15);
+  assert.deepEqual(rows.filter(([id]) => id === banner).sort((x, y) => x[1] - y[1]), [[banner, 0, .25], [banner, .25, .75]]);
+  assert.ok(rows.some(([id]) => id === argosPictureOf('poster', 15)));
+  assert.ok(rows.some(([id]) => id === argosPictureOf('screen', 15)));
+  sheaves.dispose();
+});
 
 test('광고판은 화면에 드는 것만 그리고, 화면 밖의 몸체는 그림자만 드리운다', async () => {
   const { see, mesh, group, sheaves } = await town([site('wall-screen', 0, -50, [12, 6.75]), site('wall-screen', 0, 60, [12, 6.75]), site('column', 10, -30, [1.2, 2.4]), site('wall-cloth', -10, -40, [6, 12])]);
@@ -118,7 +136,8 @@ test('먼 상자는 몸체를 감싸고, 색은 광고 그림에서 잰 평균�
   }
   const { default: sharp } = await import('sharp'), light = v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4;
   for (const [i, { id }] of advertisers.entries()) {
-    const { data, info } = await sharp(await readFile(new URL(`../public/ads/${id}-phone.webp`, import.meta.url))).removeAlpha().raw().toBuffer({ resolveWithObject: true }), sum = [0, 0, 0];
+    const file = i === argosAdvertiser ? argosTextureUrl('../public/', true) : `../public/ads/${id}-phone.webp`;
+    const { data, info } = await sharp(await readFile(new URL(file, import.meta.url))).removeAlpha().raw().toBuffer({ resolveWithObject: true }), sum = [0, 0, 0];
     for (let at = 0; at < data.length; at += info.channels) for (let k = 0; k < 3; k++) sum[k] += light(data[at + k] / 255);
     sum.forEach((value, k) => assert.ok(Math.abs(value / (info.width * info.height) - adTints[i * 3 + k]) < .05, `${id} ${k}: ${value / (info.width * info.height)} ${adTints[i * 3 + k]}`));
   }

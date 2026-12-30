@@ -5,7 +5,7 @@ import test from 'node:test';
 import { argosAtlasSize, argosCreative, argosKindOf, argosVariants } from './ads/argos-ci.js';
 import { advertisers } from './ads/catalog.js';
 import { craft } from './ads/flight.js';
-import { argosAdvertiser, groundArt } from './ads/ground-art.js';
+import { argosAdvertiser, groundArt, wholeAspect } from './ads/ground-art.js';
 import { readSites } from './ads/sites.js';
 import { assignSites } from './pixel-real/ads.js';
 import { panel } from './pixel-real/ad-art.js';
@@ -18,15 +18,17 @@ const noop = () => {};
 const atlas = scale => new Map([['ci', { width: argosAtlasSize * scale }]]);
 const sixteen = new Set(argosVariants.keys());
 
-test('서울의 자리 순서·광고주·소재는 3D와 같고 두 크기에서 화면과 포스터 32장을 모두 그린다', async () => {
+test('서울의 자리 순서·광고주·소재는 3D와 같고 두 크기에서 48면을 모두 그린다', async () => {
   const file = raw(), rows = await assignSites(file, new AbortController().signal, noop), pick = groundArt();
   const places = [...rows.values()].flat(), sites = readSites(file);
-  const shown = { screen: new Set(), poster: new Set() };
+  const shown = { screen: new Set(), poster: new Set(), banner: new Set() };
   assert.equal(places.length, sites.length);
   for (const [i, site] of sites.entries()) {
-    const { layer, shape, variant } = pick(site), entry = places[i], kind = argosKindOf(site.kind);
+    const { layer, shape, variant } = pick(site), entry = places[i], kind = argosKindOf(wholeAspect(site));
     assert.deepEqual([entry.id, entry.layer, entry.shape, entry.variant, entry.kind], [site.id, layer, shape, variant, kind]);
-    if (layer !== argosAdvertiser || !kind || site.share || shown[kind].has(variant)) continue;
+    if (layer !== argosAdvertiser) continue;
+    assert.ok(shown[kind], site.id);
+    if (site.share || shown[kind].has(variant)) continue;
     const { x, y, width, height } = argosCreative(kind, variant);
     for (const scale of [1, .5]) {
       const calls = [];
@@ -36,7 +38,23 @@ test('서울의 자리 순서·광고주·소재는 3D와 같고 두 크기에�
     }
     shown[kind].add(variant);
   }
-  assert.deepEqual(shown, { screen: sixteen, poster: sixteen });
+  assert.deepEqual(shown, { screen: sixteen, poster: sixteen, banner: sixteen });
+});
+
+test('2D에서 접힌 두 면은 한 그림만 이어 읽고 원본을 기다릴 때 구판은 그리지 않는다', () => {
+  const pick = groundArt(), source = 'wrap', tile = '0_0', kind = 'wall-screen', size = [6, 4];
+  const pair = [[0, .5], [.5, 1]].map((share, i) => pick({ tile, kind, id: 'w' + i, source, size, share, at: [0, 0, 0] }));
+  assert.deepEqual(pair[0], pair[1]);
+  const pages = atlas(.5), calls = [];
+  pages.set(argosAdvertiser, { width: 576 });
+  const ctx = { fillRect: noop, drawImage(image, ...args) { assert.equal(image, pages.get('ci')); calls.push(args.slice(0, 4)); } };
+  const art = { layer: argosAdvertiser, kind: 'banner', variant: pair[0].variant };
+  for (const share of [[0, .5], [.5, 1]]) panel(ctx, pages, { ...art, share }, 0, 0, 60, 40);
+  const { x, y, width, height } = argosCreative('banner', art.variant);
+  assert.deepEqual(calls, [x, x + width / 2].map(left => [left / 2, y / 2, width / 4, height / 2]));
+  pages.delete('ci');
+  panel(ctx, pages, art, 0, 0, 120, 40);
+  assert.equal(calls.length, 2);
 });
 
 test('도중에 닫으면 다음 조각부터 자리 배정을 멈춘다', async () => {

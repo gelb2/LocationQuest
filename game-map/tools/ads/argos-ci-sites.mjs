@@ -2,7 +2,7 @@
 // 지도에서 볼 아르고스 소재별 자리·좌표와 하늘 광고 순서를 확인한다.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { argosAtlasSize, argosCreative, argosKinds, argosKindOf, argosVariants } from '../../src/ads/argos-ci.js';
+import { argosAtlasSize, argosCreative, argosKinds, argosVariants } from '../../src/ads/argos-ci.js';
 import { argosAdvertiser, groundArt } from '../../src/ads/ground-art.js';
 import { readSites } from '../../src/ads/sites.js';
 
@@ -14,7 +14,7 @@ const assign = groundArt(), examples = new Map();
 assert.equal(argosVariants.length, 16);
 for (const site of sites) {
   const { layer, variant } = assign(site);
-  if (layer !== argosAdvertiser || !argosKindOf(site.kind)) continue;
+  if (layer !== argosAdvertiser) continue;
   const key = `${site.kind}/${variant}`;
   const [lon, lat] = index.tiles[site.tile]?.center ?? [];
   if (!examples.has(key) && lon !== undefined) examples.set(key, {

@@ -276,7 +276,7 @@ Turning ads on adds 11~17 draw calls, 11MB of textures, and 10 files (2.5MB). Fe
 
 ## Ad images and textures
 
-User instruction (2026-12-27): “Work out what each placement is, whether an LED screen, something on a wall, a bus, or something a plane can fly, then make the ads to fit and put them up.” Each advertiser has seven [formats](../game-map/src/ads/sheet.js), 28 images in all.
+User instruction (2026-12-27): “Work out what each placement is, whether an LED screen, something on a wall, a bus, or something a plane can fly, then make the ads to fit and put them up.” S∆SS Studio, Dusk Sortie and Shura Shrine each use seven [formats](../game-map/src/ads/sheet.js). Every ARGOS placement uses the [Gemini atlas](#argos-ad-artwork).
 
 | Format | Source size | Placements | Desktop cell (pixels) |
 | --- | --- | --- | --- |
@@ -288,16 +288,16 @@ User instruction (2026-12-27): “Work out what each placement is, whether an LE
 | `banner` 3:1 | 2048×683 | Plane banners, airship sides, wide panels | 640×192 |
 | `side` 4:1 | 2560×640 | City bus sides, the widest panels | 1152×256 |
 
-- **Layers and cells.** Each advertiser is one layer of the texture array. A layer is divided into seven cells, one per format. Shelter images are read from the closest distance and get the largest cell. The shader reads only inside a cell, so neighboring images do not bleed in.
-- **Sharing.** Ground billboards, cloths, trucks, buses, the airship, and towed banners share one array. Changing an ad changes only its image number and creates no texture.
+- **Layers and cells.** Each of the three seven-format advertisers has one layer in the texture array. A layer is divided into seven cells, one per format. Shelter images are read from the closest distance and get the largest cell. The shader reads only inside a cell, so neighboring images do not bleed in.
+- **Sharing.** Ground billboards, cloths, trucks, buses, the airship, and towed banners share the array and the ARGOS atlas. Changing an ad changes only its image number and creates no texture.
 - **Fitting a panel.** Each panel uses the format closest to its aspect ratio. Panels taller than they are wide use only portrait formats (`column`, `pole`, `shelter`). The whole image is centered on the panel with no cropping or color change. Where the ratios differ, the space left takes a blurred extension of the nearest edge color: 11.5% at the top and bottom of a wall banner, 7% on an airship side. The layout never places two copies of an image side by side.
-- **Baking.** `node game-map/tools/ads/ad-sheets.mjs <image folder>` reads seven PNG files from each advertiser's folder (`sass`, `dusk`, `shura`, `argos`), checks their ratios and transparency, and bakes one single-layer WebP per device class. Files of advertisers without images stay as they are. A device downloads only the four files for its class.
+- **Baking.** `node game-map/tools/ads/ad-sheets.mjs <image folder>` reads seven PNGs from each of `sass`, `dusk` and `shura` and checks the aspect ratio and opacity. It leaves missing sets untouched and ignores any old `argos` folder. The map requests the three sheets for its device class and one ARGOS atlas.
 
 | | Phone | Tablet | Desktop |
 | --- | --- | --- | --- |
 | One layer | 576×704 | 864×1056 | 1152×1408 |
-| Whole array with mipmaps | 2.2MB | 4.9MB | 34.6MB |
-| Without compression | 8.7MB | 19.5MB | 34.6MB |
+| Whole array with mipmaps | 1.6MB | 3.6MB | 26.0MB |
+| Without compression | 6.5MB | 14.6MB | 26.0MB |
 
 On touch devices, a worker packs the array as ASTC 4×4 while the map loads. Desktops use uncompressed RGBA8.
 
@@ -305,7 +305,7 @@ On touch devices, a worker packs the array as ASTC 4×4 while the map loads. Des
 
 [Tow plane propellers](../game-map/src/pixel-real/ad-propellers.js) share [hub positions and angles](../game-map/src/ads/propellers.js) with the 3D map. The transport has four six-bladed propellers. The crop duster has one two-bladed propeller on its nose. Rotation follows flight time. Project the tips using the aircraft’s heading, pitch and bank and the map’s height scale. Skip the blades when the diameter spans less than four map pixels or the aircraft is off screen.
 
-The [2D map](../game-map/src/pixel-real/ads.js) [assigns artwork](../game-map/src/ads/ground-art.js) in Seoul site file order before picking visible tiles. Rooftop screens, wall posters and shelter panels use the same artwork numbers as in 3D. The map uses each site’s centre and height. Floor panels follow their orientation. Upright artwork faces the reader. Tiny panels use the advertiser’s colour.
+The [2D map](../game-map/src/pixel-real/ads.js) [assigns artwork](../game-map/src/ads/ground-art.js) in Seoul site file order before picking visible tiles. Every fixed panel uses the same artwork number and source rectangle as in 3D. The map uses each site’s centre and height. Floor panels follow their orientation. Upright artwork faces the reader. Tiny panels use the advertiser’s colour.
 
 In both cities the [aircraft](../game-map/src/pixel-real/ad-flight.js) fly in order, starting with the transport, followed by the airship and crop duster. The 3D flight calculations use the 2D view width and ground elevation. Airship panels and towed banners count their own ARGOS passes. Reduced motion hides aircraft. Routes and pins appear above the artwork, which receives no input. The 2D map contributes no 3D impressions.
 
@@ -319,7 +319,7 @@ Use all six designs from the [Gemini original](../references/Gemini/argos_ci_3_6
 | Mixed day and night | OS, Autonomous, and Cloud use the white art. Enterprise, Defense, and Pro use the dark art. These images also appear in the single-color previews. |
 | Breach override on and off | Cloud and Pro each get a red eye and warning on both backgrounds. The other four designs look the same in both original states. |
 
-Each format has 12 regular images and four red warning images, 48 in one shared atlas. The 2D and 3D maps read the same image IDs and atlas. Moving placements rotate. Rooftop screens, wall posters, and shelters pick artwork by placement. Fit the entire artwork to each display face. The red warning comes from the assigned artwork.
+Each format has 12 regular images and four red warnings. The 2D map, 3D map and battle share these 48 images. Select the closest of the three original aspect ratios and centre the whole image. All sections of a wrapped screen share one image and show adjacent slices. Vehicle sides use the 16∶9 screen on trucks and the 3∶1 banner on buses. Aircraft use the banner. Keep advertiser rotation, distance cutoffs and impression rules. If the atlas cannot load, ARGOS panels use their distant colour. Do not package or request the old ARGOS sheets.
 
 The [artwork baker](../game-map/tools/ads/argos-ci.mjs) captures the original HTML’s ad faces into 1,536×1,536 and 768×768 atlases. Pass `--evidence <directory>` to produce a side-by-side sheet of the 48 original faces and rendered assets. The [placement lookup](../game-map/tools/ads/argos-ci-sites.mjs) reports Seoul roof, wall, and shelter IDs and coordinates for every design, color, and warning. On every new ARGOS aerial pass, the existing rotation advances to the next artwork.
 

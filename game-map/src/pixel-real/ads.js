@@ -2,7 +2,7 @@
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
 import { argosKindOf } from '../ads/argos-ci.js';
 import { skyAdsEnabled } from '../ads/enabled.js';
-import { groundArt } from '../ads/ground-art.js';
+import { groundArt, wholeAspect } from '../ads/ground-art.js';
 import { flat, readTile } from '../ads/sites.js';
 import { adPictures, panel } from './ad-art.js';
 import { adFlight } from './ad-flight.js';
@@ -19,7 +19,7 @@ export async function assignSites(file, signal, pause) {
     readTile(file, tile, rows);
     sites.set(tile, rows.map(site => {
       const { id, at, size, share, kind, facing } = site;
-      return { ...pick(site), id, at, size, share, kind: argosKindOf(kind), angle: flat(kind) ? -facing : 0 };
+      return { ...pick(site), id, at, size, share, kind: argosKindOf(wholeAspect(site)), angle: flat(kind) ? -facing : 0 };
     }));
     count += rows.length;
     if (count >= 300) { count = 0; await pause(); }

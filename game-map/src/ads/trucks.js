@@ -7,8 +7,10 @@ import { sendRange } from '../world-real/prop-sets.js';
 import { box as farBox, glows } from '../world-real/detail-range/boxes.js';
 import { busSize } from '../world-real/bus-model.js';
 import { busName, truckName } from '../world-real/traffic.js';
-import { fitOf, nearestFormat, pictureOf } from './art.js';
+import { argosPictureOf, fitOf, nearestFormat, pictureOf } from './art.js';
 import { adScale, adTints, boxShare, ditherOf } from './board-view.js';
+import { argosKindOf, argosLayouts, argosVariant } from './argos-ci.js';
+import { argosAdvertiser } from './ground-art.js';
 import { advertisers } from './catalog.js';
 import { formatNames, formats } from './sheet.js';
 
@@ -38,7 +40,20 @@ export function truckScreens() {
 }
 
 /** 같은 조각에서 이웃한 차끼리, 그리고 이웃한 조각의 첫 차끼리 다른 광고주를 단다. */
-export const riderOf = ([column, row] = [0, 0], order) => (order + column + row * 2) % advertisers.length;
+export const riderOf = ([column, row] = [0, 0], order) => {
+  const index = (order + column + row * 2) % advertisers.length;
+  return (index + advertisers.length) % advertisers.length;
+};
+
+// 같은 조각에서는 네 광고주가 한 번 돈 다음 소재를 바꾼다.
+function vehicleVariant([column, row] = [0, 0], order) {
+  return argosVariant((column + row * 3 + Math.floor(order / advertisers.length)) >>> 0);
+}
+
+function panelFit(aspect, ratio) {
+  const [x, y] = fitOf(aspect, ratio);
+  return Float32Array.of(x, .5 - .5 * x, y, .5 - .5 * y);
+}
 
 const skin = (size, at) => farBox(size, at, '#ffffff', { paint: true, rough: .6, glow: glows.sign });
 /** 광고 면이 19화소보다 작을 때의 모습. 가까운 모형을 감싼다. */
@@ -48,8 +63,9 @@ const farAds = [[skin([3.08, 1.64, 1.74], [...adTruck.middle, 0])], [skin([adBus
 export function movingAds({ scene, cards, material, body, lamps }) {
   const group = new THREE.Group(), box = truckBox(), faces = truckScreens(), room = adTruck.most + adBus.most;
   const kinds = [{ ...adTruck, name: truckName, boxed: true, lamp: lamps.truck, led: 1 }, { ...adBus, name: busName, boxed: false, lamp: lamps.bus, led: 0 }].map(kind => {
-    const aspect = kind.panel[0] / kind.panel[1], format = nearestFormat(aspect), [fx, fy] = fitOf(aspect, formats[formatNames[format]]);
-    return { ...kind, format, fit: [fx, .5 - .5 * fx, fy, .5 - .5 * fy], fleets: [], count: 0 };
+    const aspect = kind.panel[0] / kind.panel[1], format = nearestFormat(aspect), argos = argosKindOf(aspect);
+    const { width, height } = argosLayouts[argos];
+    return { ...kind, format, fit: panelFit(aspect, formats[formatNames[format]]), argos, argosFit: panelFit(aspect, width / height), fleets: [], count: 0 };
   });
   const column = name => { const attribute = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(THREE.DynamicDrawUsage); faces.setAttribute(name, attribute); return attribute; };
   const paint = column('aPanel'), fit = column('aFit');
@@ -69,11 +85,14 @@ export function movingAds({ scene, cards, material, body, lamps }) {
   group.userData.moving = true;
   scene.add(group);
   /** 자리 `slot` 의 그림이 바뀌었을 때만 적는다. */
-  function dress(slot, kind, picture) {
+  function dress(slot, kind, rider, tile, order) {
+    // 화면에 들어온 차례가 바뀌어도 같은 차는 본래 문안을 쓴다.
+    const ci = rider === argosAdvertiser, coords = ci ? kind.argosFit : kind.fit;
+    const picture = ci ? argosPictureOf(kind.argos, vehicleVariant(tile, order)) : pictureOf(rider, kind.format);
     const at = slot * 4;
-    if (paint.array[at] === picture && paint.array[at + 1] === kind.lamp && paint.array[at + 3] === kind.led && fit.array[at] === kind.fit[0]) return;
+    if (paint.array[at] === picture && paint.array[at + 1] === kind.lamp && paint.array[at + 3] === kind.led && fit.array[at] === coords[0]) return;
     paint.array[at] = picture; paint.array[at + 1] = kind.lamp; paint.array[at + 2] = 1; paint.array[at + 3] = kind.led;
-    fit.array.set(kind.fit, at);
+    fit.array.set(coords, at);
     changed = true;
   }
   /** 차 행렬 `here` 의 옆면에 광고 면을 놓는다. */
@@ -121,7 +140,7 @@ export function movingAds({ scene, cards, material, body, lamps }) {
             if (share) own?.put(farAds[n], here, 0, nowhere, adTints, rider * 3, ditherOf(share));
             if (share >= 1 || kind.count === most) continue;
             if (boxed) boxes.instanceMatrix.array.set(here, kind.count * 16);
-            dress(total, kind, pictureOf(rider, kind.format));
+            dress(total, kind, rider, tile, i);
             hang(total, kind);
             for (let k = 0; k < 3; k++) { low[k] = Math.min(low[k], here[12 + k]); high[k] = Math.max(high[k], here[12 + k]); }
             kind.count++; total++;

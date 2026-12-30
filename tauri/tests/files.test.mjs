@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { sheetFiles } from '../../game-map/src/ads/art.js';
-import { advertisers } from '../../game-map/src/ads/catalog.js';
+import { sheetAdvertisers } from '../../game-map/src/ads/catalog.js';
 import { service, title } from '../../scripts/app-name.mjs';
 import { editsOf } from '../../src/shared/buildings/publish.mjs';
 import { adFiles, answers, chosen, differences, gwangjuDirs, place, sources, unnamed } from '../scripts/files.mjs';
@@ -57,7 +57,7 @@ test('실제 지도 폴더에 광주 다섯 폴더와 서울이 있고, 거리 �
 
 test('광고 파일은 코드가 부르는 것만 모두 넣고, 하나라도 없으면 멈춘다', t => {
   const root = project(t), own = new URL('../../game-map/public/', import.meta.url);
-  assert.equal(new Set(adFiles).size, 2 + advertisers.length * 3);
+  assert.equal(new Set(adFiles).size, 4 + sheetAdvertisers.length * 3);
   // 저장소의 실제 파일과 이름이 같다. 광고 코드가 부르는 이름도 모두 들어 있다.
   for (const name of adFiles) assert.ok(existsSync(new URL(name, own)), name);
   for (const name of sheetFiles('')) assert.ok(adFiles.includes(name), name);
@@ -70,7 +70,7 @@ test('광고 파일은 코드가 부르는 것만 모두 넣고, 하나라도 �
     for (const stray of ['ad.png', 'sass-watch.webp']) writeFileSync(join(ads, stray), '섞인 파일');
     const inside = [...chosen(root, cheat).keys()].filter(name => name.startsWith('game-map/ads/'));
     assert.deepEqual(inside.sort(), adFiles.map(name => 'game-map/' + name).sort());
-    for (const lost of ['sass-phone.webp', 'argos-tablet.webp', 'dusk-desktop.webp', 'sky-models.bin']) {
+    for (const lost of ['sass-phone.webp', 'argos-ci.webp', 'dusk-desktop.webp', 'sky-models.bin']) {
       const text = readFileSync(join(ads, lost));
       rmSync(join(ads, lost));
       assert.throws(() => chosen(root, cheat), error => error.message.includes('game-map/ads/' + lost));
