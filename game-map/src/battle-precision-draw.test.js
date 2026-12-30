@@ -1,5 +1,6 @@
 // 정본: [모든 오브젝트의 네 조건](../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // 정밀공습의 기체: 화면 밖에서 빠지고, 멀면 그림판으로 서고, 준비 그림이 끝나면 숨는다.
+import './battle/flight-profile.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';

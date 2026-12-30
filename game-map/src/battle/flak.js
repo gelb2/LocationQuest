@@ -2,12 +2,11 @@
 // 20mm 대공포의 검은 폭발. 크기와 방향이 다른 덩이 셋이 겹쳐 터지자마자 부풀고 천천히 흩어진다. 한 발에 조금 작은 폭발이 하나 더 따라 터진다.
 // 버퍼는 로딩 때 만든다. 다섯 자리에 모두 달고 쉬지 않고 쏴도 먼저 나온 폭발이 끝까지 남는 칸 수다.
 import * as T from 'three';
-import { field } from '../../../game-mode/src/field/hook.js';
 import { OWN_LIMIT, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
-import { glowGlsl } from './dust.js';
-import { effectRows } from './effect-rows.js';
+import { glowGlsl } from '../render/glow.js';
+import { effectRows } from '../render/effect-rows.js';
 import { stageGlsl, stages } from '../render/effect-view.js';
-import { rimGlsl, rimShape, seeRim } from './puff-rim.js';
+import { rimGlsl, rimShape, seeRim } from '../render/puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 
 /** 길이는 m, 시간은 초. `size` 는 덩이 한 장의 끝 크기, `apart` 는 덩이가 가운데서 벌어지는 거리다. */
@@ -25,7 +24,7 @@ export function flakReach(row, i, box) {
   if (spark) box[1] -= 5 * life * life; else box[4] += .35 * life;
 }
 
-export function makeFlak({ clock, day, sun, cloud, rim }) {
+export function makeFlak({ clock, day, sun, cloud, rim }, { installFlak }) {
   const quad = rimShape(new T.InstancedBufferGeometry());
   const mesh = new T.Mesh(quad, new T.ShaderMaterial({
     transparent: true, depthWrite: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
@@ -115,7 +114,7 @@ export function makeFlak({ clock, day, sun, cloud, rim }) {
     }
   }
   /** 대공포탄 하나가 터진다. */
-  field.flak = ({ x, y, z }) => {
+  installFlak(({ x, y, z }) => {
     const now = clock.value, { scale, soon, late, near, far } = flak.second;
     burst(x, y, z, 1, now);
     for (let i = 0; i < flak.sparks; i++) {
@@ -124,6 +123,6 @@ export function makeFlak({ clock, day, sun, cloud, rim }) {
     }
     const a = r() * 6.283, up = r() * 1.2 - .6, flat = Math.sqrt(1 - up * up), off = near + r() * (far - near);
     burst(x + Math.cos(a) * flat * off, y + up * off, z + Math.sin(a) * flat * off, scale, now + soon + r() * (late - soon));
-  };
+  });
   return { mesh, rows, look() { rows.look(clock.value); }, rehearse: rows.rehearse };
 }

@@ -11,7 +11,7 @@ import { escortMoves, forgetEscortMold } from '../../../game-mode/src/escort/mes
 import { escortLights } from './escort-lights.js';
 import { fading, pose, soot, swap } from './escort-paint.js';
 import { podLong, podParts, tankLong, tankParts } from './escort-parts.js';
-import { lensSight } from './lens-sight.js';
+import { lensSight } from '../render/lens-sight.js';
 import { fusedMaterial, twin } from '../render/merge.js';
 import { openStage, coverOf } from '../render/stage.js';
 import { unitLists } from '../render/unit-draw-list.js';

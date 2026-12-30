@@ -1,9 +1,12 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { audio } from '../../../game-mode/src/audio/index.js';
 import { spawnImpactExplosion } from '../../../game-mode/src/effects/spawn.js';
-import { enemies } from '../../../game-mode/src/enemies/assets.js';
+import './flight-profile.js';
+import { crushedWrecks, enemies } from '../../../game-mode/src/enemies/assets.js';
 import { damageEnemy } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
+import { late } from '../../../game-mode/src/late.js';
+import { concreteDebris, damageBuilding, fracturedChunks } from '../../../game-mode/src/world/buildings.js';
 import { makeSalvo } from './salvo.js';
 import { openMissiles } from './salvo-body.js';
 import { salvoPaint } from './salvo-paint.js';
@@ -35,7 +38,12 @@ export function battleSmoke({ scene, sprites, cloud, lifetime, tank, smokeless =
   const noise = noiseMap();
   lifetime.defer(() => noise.dispose());
   const flames = makeFlames(dust.shared, noise);
-  const flak = makeFlak(dust.shared);
+  const flak = makeFlak(dust.shared, {
+    installFlak: run => {
+      field.flak = run;
+      lifetime.defer(() => { if (field.flak === run) field.flak = undefined; });
+    },
+  });
   ownEffects(lifetime, [flames.mesh, flames.sight, flak.mesh], [flames.sheet]);
   lifetime.defer(sprites.share(dust.shared, noise, flames.sheet));
   scene.draw(dust.mesh); scene.draw(dust.grit); scene.draw(flames.mesh); scene.draw(flak.mesh);
@@ -46,7 +54,27 @@ export function battleSmoke({ scene, sprites, cloud, lifetime, tank, smokeless =
   lifetime.defer(salvo.dispose);
   const missiles = openMissiles({ picture, lifetime });
   for (const mesh of new Set([...salvo.meshes, ...missiles.meshes])) scene.draw(mesh);
-  const rods = makeRods({ shared: dust.shared, noise });
+  const rods = makeRods({ shared: dust.shared, noise }, {
+    ready: () => field.ready,
+    land: (x, z) => field.land(x, z),
+    near: (x, z, reach) => field.near(x, z, reach),
+    gap: (building, x, z) => field.gap(building, x, z),
+    flame: (x, y, z, direction, speed, size, life, tint) => field.flame(x, y, z, direction, speed, size, life, tint),
+    grain: (x, y, z, vx, vy, vz, size, life, tint) => field.grain(x, y, z, vx, vy, vz, size, life, tint),
+    puff: (x, y, z, vx, vy, vz, from, to, life, alpha, tint, soft, drag, lift) =>
+      field.puff(x, y, z, vx, vy, vz, from, to, life, alpha, tint, soft, drag, lift),
+    quake: () => field.quake?.(),
+    getBlame: () => field.blame,
+    setBlame: value => { field.blame = value; },
+    getShake: () => late.camShake,
+    setShake: value => { late.camShake = value; },
+    installRods: made => { field.rods = made; },
+    clearRods: made => { if (field.rods === made) field.rods = undefined; },
+    enemies, crushedWrecks, concreteDebris, fracturedChunks,
+    damageEnemy, damageBuilding, spawnImpactExplosion,
+    playRodDescent: () => audio.playRodDescent(),
+    playRodImpact: () => audio.playRodImpact(),
+  });
   lifetime.defer(rods.dispose);
   for (const mesh of rods.meshes) scene.draw(mesh);
   const jets = openPrecisionDraw({ clock: () => field.clock });

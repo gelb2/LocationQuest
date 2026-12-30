@@ -8,7 +8,7 @@ import { stride } from './cards/paint.js';
 import { lodSeconds } from './world-real/lod.js';
 
 const { camera, drawn, scene } = await import('./battle/scene.js'), { openEscort } = await import('./battle/escort.js');
-const { made: slims, slimmed } = await import('./battle/escort-slim.js'), { unpack } = await import('../../game-mode/src/enemies/factory/slim-list.js');
+const { made: slims, slimmed } = await import('./battle/escort-slim.js'), { unpack } = await import('./render/slim-list.js');
 const gone = [], made = await stockAll({ list: [{ kind: 'heavy', spec: fleet.heavy[0] }], cards: true }), { mesh } = made.cards.cards, { array } = mesh.geometry.attributes.cardState.data;
 const escort = openEscort({ field: {}, tank: new T.Vector3(), lifetime: { defer: run => gone.push(run) } }), { draw, tanks, drop: { pods } } = escort;
 scene.draw(draw.group); made.accompany(draw); await made.cards.settled();

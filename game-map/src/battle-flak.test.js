@@ -10,10 +10,12 @@ before(async () => {
   flak = await import('./battle/flak.js');
   const value = v => ({ value: v });
   clock = value(0);
-  made = flak.makeFlak({ clock, day: value(1), sun: value(new Vector3(0, 1, 0)), cloud: value(null) });
+  made = flak.makeFlak({ clock, day: value(1), sun: value(new Vector3(0, 1, 0)), cloud: value(null) }, {
+    installFlak: run => { field.flak = run; },
+  });
   rows = made.rows.data;
 });
-after(() => { made.mesh.geometry.dispose(); made.mesh.material.dispose(); delete globalThis.location; });
+after(() => { made?.mesh.geometry.dispose(); made?.mesh.material.dispose(); delete globalThis.location; });
 
 test('한 발에 검은 폭발이 두 번이고 둘째는 0.05~0.2초 뒤 4~8m 떨어진 곳에서 조금 작다', () => {
   const at = new Vector3(3, 40, -7), { lumps, sparks, second } = flak.flak;

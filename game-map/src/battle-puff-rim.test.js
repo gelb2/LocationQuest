@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { atlas, billowPixels } from './battle/billows.js';
-import { corners, levels, rims, rimShape, rimValues, steps } from './battle/puff-rim.js';
+import { atlas, billowPixels } from './render/billows.js';
+import { corners, levels, rims, rimShape, rimValues, steps } from './render/puff-rim.js';
 
 const cells = atlas.across * atlas.down, half = Math.SQRT1_2;
 const ways = [[1, 0], [half, half], [0, 1], [-half, half], [-1, 0], [-half, -half], [0, -1], [half, -half]];

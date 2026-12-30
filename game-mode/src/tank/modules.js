@@ -1,8 +1,8 @@
+import { playerScene } from './scene-port.js';
+import { publish } from './state-port.js';
 import * as THREE from '../compat/three.js';
 import { fitted } from '../../../game-map/src/pictures/fitted.js';
 import { sizes } from '../../../game-map/src/world-real/picture-size.js';
-import { late } from '../late.js';
-import { scene } from '../scene.js';
 import { appliqueMat, armorMat, darkSteelMat, glowAmberMat, glowTealMat, gunMetalMat, makeBeveledBox } from './materials.js';
 import { chassisPivot, turretYaw } from './hull.js';
 import { SLOT_LABELS } from '../weapons/catalog.js';
@@ -40,7 +40,7 @@ export const hardpoints = hardpointSpecs.map(spec => {
 export const stagingPad = new THREE.Group();
 const padBase = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 17.2), darkSteelMat);
 padBase.position.set(10.6, 0.08, -1.9); padBase.receiveShadow = true; stagingPad.add(padBase);
-scene.add(stagingPad);
+playerScene.attach(stagingPad);
 
 function makePadLabel(text, x, z) {
   const c = document.createElement('canvas'); c.width = 256; c.height = 64;
@@ -289,7 +289,7 @@ const moduleBuilders = {
   flak20: buildFlak20Module
 };
 // 날아가는 탄의 모형. 탄 모듈(weapons/added-shots.js)이 재질을 읽지 않고 받아 합친다.
-late.roundModels = { losat: makeLOSATRound, mlrs: makeMLRSRocket };
+publish('roundModels', { losat: makeLOSATRound, mlrs: makeMLRSRocket });
 const moduleShapes = new Map(); // 무기 id → 처음 만든 부포의 지오메트리
 /** 부포 하나를 새로 만든다. 부를 때마다 따로 도는 포탑과 따로 세는 상태를 주고, 지오메트리와 재질은 같은 부포끼리 나눠 쓴다. */
 export function createWeaponModule(id) {
@@ -325,7 +325,7 @@ export const weaponModules = moduleConfigs.map(cfg => {
   hitBox.position.y = 0.95;
   hitBox.userData.isHitProxy = true;
   mod.add(hitBox);
-  scene.add(mod);
+  playerScene.attach(mod);
   makePadLabel(mod.userData.label, cfg.home.x, cfg.home.z);
   return mod;
 });

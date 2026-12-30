@@ -1,4 +1,5 @@
 // 정본: [정밀공습](../../design/BATTLE-CANON.md#정밀공습)
+import './battle/flight-profile.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';

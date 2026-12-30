@@ -229,6 +229,7 @@ test('assigns all shared rendering primitives to map-core', () => {
   const names = [
     'three', 'merge', 'coarse', 'fade-paint', 'stage', 'effect-view',
     'unit-draw-list', 'unit-draw-pose', 'unit-draw-sight', 'standing',
+    'billows', 'effect-rows', 'glow', 'lens-sight', 'pose-paint', 'puff-rim', 'slim-list',
   ];
   for (const name of names) assert.equal(moduleOf(map + 'render/' + name + '.js'), 'map-core', name);
 });
@@ -449,6 +450,7 @@ test('rejects enemy imports from npm and resolves the two Vite aliases', t => {
   });
   const { newViolations, unresolvable } = analyzeModuleBoundaries(root, withoutLegacy);
   assert.deepEqual(unresolvable, []);
+  assert.equal(newViolations.find(edge => edge.to === 'src/shared/helpers.mjs').toModule, 'external');
   assert.deepEqual(newViolations.map(({ to, kind }) => [to, kind]), [
     ['document.body.focus()', 'host'], ['WebGL2RenderingContext', 'host'],
     ['three', 'static'], ['three/examples/example.js', 'static'], ['node:fs', 'static'],
@@ -622,30 +624,87 @@ test('blocks battle core from importing frame, session and Argos UI while allowi
   assert.deepEqual(unresolvable, []);
 });
 
-test('the live repository matches both legacy lists and has no unresolved or cyclic dependencies', () => {
-  const result = analyzeModuleBoundaries(repo);
-  assert.deepEqual(result.newViolations, []);
-  assert.deepEqual(result.staleAllowlist, []);
-  assert.deepEqual(result.unowned, []);
-  assert.deepEqual(result.cycles, []);
-  assert.deepEqual(result.unresolvable, []);
-  assert.deepEqual(result.testImports, []);
-  assert.deepEqual(result.legacyViolations[2], []);
-  assert.deepEqual(result.entryViolations, []);
-  const legacy = result.legacyViolations[3];
-  assert.equal(legacy.length, 98);
-  assert.ok(legacy.every(edge => edge.count === 1));
-  assert.ok(legacy.every(edge => edge.kind === 'static'));
-  for (const [owner, count] of Object.entries({ 'battle-core': 0, 'enemy-assets': 0, 'enemy-rules': 0, 'player-kit': 98 })) {
-    assert.equal(legacy.filter(edge => edge.fromModule === owner).length, count);
+test('the live repository has no forbidden edges with either default or empty baselines', () => {
+  for (const result of [analyzeModuleBoundaries(repo), analyzeModuleBoundaries(repo, withoutLegacy)]) {
+    for (const key of [
+      'newViolations', 'staleAllowlist', 'unowned', 'cycles', 'unresolvable',
+      'testImports', 'entryViolations', 'legacyHostAccess',
+    ]) assert.deepEqual(result[key], [], key);
+    assert.deepEqual(result.legacyViolations, { 2: [], 3: [] });
+    for (const owner of tenModules) assert.ok(result.moduleCounts[owner] > 0, owner);
+    assert.deepEqual(result.dependencies.filter(edge =>
+      edge.fromModule === 'player-kit' &&
+      !['player-kit', 'map-core', 'platform-ports', 'external'].includes(edge.toModule)
+    ), []);
+    assert.deepEqual(result.dependencies.filter(edge =>
+      edge.fromModule === 'enemy-rules' && edge.toModule !== 'enemy-rules'
+    ), []);
   }
-  assert.deepEqual(legacy.find(({ from }) => from === map + 'battle/precision-pass.js'), {
-    from: map + 'battle/precision-pass.js', fromModule: 'player-kit', kind: 'static', line: 3,
-    to: game + 'enemies/jet-path.js', toModule: 'enemy-rules', count: 1,
+});
+
+test('owns player ports and their adapters in the correct modules', () => {
+  const ownership = {
+    'player-kit': [
+      map + 'battle/precision-flight.js', map + 'battle/player-copy.js',
+      game + 'tank/state-port.js', game + 'tank/scene-port.js', game + 'tank/drive-port.js',
+      game + 'weapons/fire-port.js', game + 'escort/escort-port.js', game + 'escort/march/road-port.js',
+    ],
+    'battle-core': [
+      map + 'battle/flight-profile.js', map + 'battle/march-links.js',
+      game + 'field/player-start.js', game + 'field/player-state.js', game + 'field/player-load.js',
+    ],
+    'battle-ui': [map + 'battle/copy/player.js', game + 'ui/player-controls.js'],
+  };
+  for (const [owner, paths] of Object.entries(ownership)) {
+    for (const path of paths) assert.equal(moduleOf(path), owner, path);
+  }
+});
+
+test('rejects static and dynamic player-kit imports of battle and enemy modules', t => {
+  const from = game + 'weapons/fire-port.js';
+  const targets = [
+    [game + 'field/player-load.js', 'battle-core'],
+    [game + 'ui/player-controls.js', 'battle-ui'],
+    [game + 'enemies/combat.js', 'enemy-rules'],
+    [game + 'enemies/assets.js', 'enemy-assets'],
+  ];
+  const root = fixture(t, {
+    ...Object.fromEntries(targets.map(([path]) => [path, ''])),
+    [from]: targets.flatMap(([path]) => [
+      `import '/${path}';`, `import('/${path}');`,
+    ]).join('\n'),
   });
-  assert.ok(legacy.every(edge => edge.fromModule === 'player-kit'));
-  assert.deepEqual(result.legacyHostAccess, []);
-  assert.deepEqual(result.dependencies.filter(edge => edge.fromModule === 'enemy-rules' && edge.toModule !== 'enemy-rules'), []);
+  const { newViolations, unresolvable } = analyzeModuleBoundaries(root);
+  assert.deepEqual(unresolvable, []);
+  assert.deepEqual(
+    newViolations.map(edge => [edge.from, edge.fromModule, edge.to, edge.toModule, edge.kind]).sort(),
+    targets.flatMap(([path, owner]) => ['static', 'dynamic'].map(kind => [from, 'player-kit', path, owner, kind])).sort(),
+  );
+});
+
+test('reports the former precision-pass dependency as a new violation', t => {
+  const from = map + 'battle/precision-pass.js', to = game + 'enemies/jet-path.js';
+  const root = fixture(t, {
+    [from]: `import { jetPath, jetPose } from '/${to}';`,
+    [to]: '',
+  });
+  assert.deepEqual(analyzeModuleBoundaries(root).newViolations, [{
+    from, to, fromModule: 'player-kit', toModule: 'enemy-rules', kind: 'static', line: 1, count: 1,
+  }]);
+});
+
+test('rejects the former tank hull scene import after applying the map Vite alias', t => {
+  const from = game + 'tank/hull.js', to = map + 'battle/scene.js';
+  const root = fixture(t, {
+    [from]: 'import { scene } from "../scene.js";',
+    [game + 'scene.js']: '',
+    [to]: '',
+  });
+  const { newViolations, unresolvable } = analyzeModuleBoundaries(root);
+  assert.deepEqual(unresolvable, []);
+  assert.deepEqual(newViolations, [{
+    from, to, fromModule: 'player-kit', toModule: 'battle-core', kind: 'static', line: 1, count: 1,
+  }]);
 });
 
 test('checks all HTML roots through shared modules, dynamic imports, worker URLs, and CSS imports', t => {

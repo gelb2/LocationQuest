@@ -2,11 +2,12 @@
 // 먼지와 조각의 움직임은 버텍스 셰이더가 시각으로 셈하고, 프로세서는 보이는 폭발의 값만 적어 보낸다(effect-rows.js). 자리가 차면 가장 오래된 것부터 덮어쓴다.
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
-import { atlas, billowPixels } from './billows.js';
-import { effectRows } from './effect-rows.js';
+import { atlas, billowPixels } from '../render/billows.js';
+import { effectRows } from '../render/effect-rows.js';
+import { glowGlsl } from '../render/glow.js';
 import { stageGlsl, stages, view } from '../render/effect-view.js';
 import { pieceStages, seePicture } from './piece-paint.js';
-import { rimGlsl, rimShape, rimValues, seeRim } from './puff-rim.js';
+import { rimGlsl, rimShape, rimValues, seeRim } from '../render/puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { fitted } from '../pictures/fitted.js';
 import { sizes } from '../world-real/picture-size.js';
@@ -58,7 +59,6 @@ export function chunkShape() {
 }
 
 /** 화소마다 셈하던 덩이의 빛을 꼭짓점 여덟에서 셈한 값. 결의 평균은 가장자리로 갈수록 바깥을 본다(구름 그림 여덟 칸에서 잰 기울기). `edge` 는 -.5~.5 다. */
-export const glowGlsl = 'float glowAt(vec2 edge, vec3 ray, float dark) { return smoothstep(dark, .95, dot(vec3(edge * 1.3, .88), ray)); }';
 const bound = (box, x, y, z, across, low, high, r) => {
   box[0] = x + Math.min(0, across[0]) - r; box[1] = y + low - r; box[2] = z + Math.min(0, across[1]) - r;
   box[3] = x + Math.max(0, across[0]) + r; box[4] = y + high + r; box[5] = z + Math.max(0, across[1]) + r;

@@ -50,8 +50,7 @@ export async function loadGame(search = '?battle&seed=7') {
     const closeEnemySession = () => { if (closed) return; closed = true; releaseEnemySession(); };
     return { game, mode, closeEnemySession, done: () => hook.deregister(), send: (type, event = {}) => { for (const run of heard[type] ?? []) run(event); } };
   } catch (error) {
-    releaseEnemySession?.();
-    hook.deregister();
+    try { releaseEnemySession?.(); } finally { hook.deregister(); }
     throw error;
   }
 }

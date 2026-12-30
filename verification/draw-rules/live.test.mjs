@@ -6,7 +6,7 @@ import test from 'node:test';
 import { BoxGeometry, BufferGeometry, DataTexture, Float32BufferAttribute, GreaterDepth, Group, InstancedBufferGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, PerspectiveCamera, PlaneGeometry, Points, RepeatWrapping, Scene, ShaderMaterial, Sphere, SphereGeometry, Vector3 } from 'three';
 import { coveredByBuildings, drawBuildingCover } from '../../game-map/src/shared/building-cover.js';
 import { drawRules, hold } from '../../game-map/src/shared/draw-rules.js';
-import { rowList } from '../../game-map/src/battle/effect-rows.js';
+import { rowList } from '../../game-map/src/render/effect-rows.js';
 import { ownerOf } from './paint.mjs';
 import { noteBoxes } from './box-notes.mjs';
 import { coverCounts, judge, judgeCover, kindOf, sorted } from './judge.mjs';

@@ -1,8 +1,7 @@
 // 시험실에서 호위전차 HT-01 과 몰로트 컨테이너를 세우고 네 기의 강하를 돌려 본다. 시안 페이지에서만 쓴다.
-import { scene } from '../scene.js';
+import { playerScene } from '../tank/scene-port.js';
+import { escortPort } from './escort-port.js';
 import { tankRoot } from '../tank/hull.js';
-import { sampleTerrainHeight } from '../world/terrain.js';
-import { buildingGap, buildingsNear } from '../world/buildings.js';
 import { buildEscortTankMesh, idleEscortTank } from './mesh.js';
 import { escortPosts } from './landing.js';
 import { buildMolotDropPod, createMolotDrop } from './molot.js';
@@ -13,11 +12,11 @@ let tanks, pod, drop, shown = [], ready = [];
 
 const ground = {
   ready: () => true,
-  height: (x, z) => sampleTerrainHeight(x, z),
+  height: (x, z) => escortPort.sampleTerrainHeight(x, z),
   water: () => 0,
   buildings(x, z, reach) {
     let count = 0;
-    for (const b of buildingsNear(x, z, reach)) if (b.state === 'intact' && buildingGap(b, x, z) <= reach) count++;
+    for (const b of escortPort.buildingsNear(x, z, reach)) if (b.state === 'intact' && escortPort.buildingGap(b, x, z) <= reach) count++;
     return count;
   },
 };
@@ -26,7 +25,7 @@ function make() {
   tanks = escortPosts.map(({ slot }) => buildEscortTankMesh(slot));
   pod = buildMolotDropPod();
   drop = createMolotDrop({ tanks, center: tankRoot.position, ground, onReady: index => ready.push(index) });
-  for (const object of [pod.root, ...tanks.map(tank => tank.root), ...drop.pods.flatMap(each => [each.root, each.frontDoor])]) { object.visible = false; scene.add(object); }
+  for (const object of [pod.root, ...tanks.map(tank => tank.root), ...drop.pods.flatMap(each => [each.root, each.frontDoor])]) { object.visible = false; playerScene.attach(object); }
 }
 export function clearExhibit() {
   if (!tanks) return;
@@ -37,7 +36,7 @@ export function clearExhibit() {
 }
 function put(root) {
   clearExhibit();
-  root.position.set(stand.x, sampleTerrainHeight(stand.x, stand.z), stand.z);
+  root.position.set(stand.x, escortPort.sampleTerrainHeight(stand.x, stand.z), stand.z);
   root.rotation.set(0, .5, 0);
   root.visible = true;
   shown = [root];

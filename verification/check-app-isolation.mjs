@@ -83,121 +83,12 @@ export function analyzeAppIsolation(root) {
   return { filesScanned: graph.size, violations, coupling: { common, starts } };
 }
 
-// 82e400ada. Each row is kind, importer, resolved target, and occurrence count (one if omitted).
-// Remove entries when their imports are removed. The Vite aliases use their resolved targets.
-const step2Baseline = '';
-
-const step3Baseline = `
-static game-map/src/battle/escort-draw.js game-map/src/battle/lens-sight.js
-static game-map/src/battle/escort-slim.js game-mode/src/enemies/factory/slim-list.js
-static game-map/src/battle/flak.js game-map/src/battle/dust.js
-static game-map/src/battle/flak.js game-map/src/battle/effect-rows.js
-static game-map/src/battle/flak.js game-map/src/battle/puff-rim.js
-static game-map/src/battle/flak.js game-mode/src/field/hook.js
-static game-map/src/battle/iff-spoof.js game-map/src/battle/copy/argos.js
-static game-map/src/battle/iff-spoof.js game-map/src/battle/copy/ticker.js
-static game-map/src/battle/player-draw.js game-map/src/battle/lens-sight.js
-static game-map/src/battle/player-near.js game-map/src/battle/pose-paint.js
-static game-map/src/battle/precision-draw.js game-mode/src/enemies/jet-path.js
-static game-map/src/battle/precision-pass.js game-mode/src/enemies/jet-path.js
-static game-map/src/battle/precision-strike.js game-mode/src/enemies/jet-path.js
-static game-map/src/battle/recoil.js game-mode/src/field/hook.js
-static game-map/src/battle/recoil.js game-mode/src/late.js
-static game-map/src/battle/rod-lumps.js game-map/src/battle/puff-rim.js
-static game-map/src/battle/rods.js game-map/src/battle/puff-rim.js
-static game-map/src/battle/rods.js game-mode/src/audio/index.js
-static game-map/src/battle/rods.js game-mode/src/effects/spawn.js
-static game-map/src/battle/rods.js game-mode/src/enemies/assets.js
-static game-map/src/battle/rods.js game-mode/src/enemies/combat.js
-static game-map/src/battle/rods.js game-mode/src/field/hook.js
-static game-map/src/battle/rods.js game-mode/src/late.js
-static game-map/src/battle/rods.js game-mode/src/world/buildings.js
-static game-map/src/battle/salvo-art.js game-map/src/battle/puff-rim.js
-static game-map/src/battle/target-lock.js game-map/src/battle/hints.js
-static game-mode/src/escort/exhibit.js game-map/src/battle/scene.js
-static game-mode/src/escort/exhibit.js game-mode/src/world/buildings.js
-static game-mode/src/escort/exhibit.js game-mode/src/world/terrain.js
-static game-mode/src/escort/fire.js game-mode/src/audio/index.js
-static game-mode/src/escort/fire.js game-mode/src/effects/spawn.js
-static game-mode/src/escort/fire.js game-mode/src/enemies/assets.js
-static game-mode/src/escort/fire.js game-mode/src/enemies/combat.js
-static game-mode/src/escort/fire.js game-mode/src/field/hook.js
-static game-mode/src/escort/foe.js game-mode/src/field/hook.js
-static game-mode/src/escort/march/seat.js game-map/src/battle/ford.js
-static game-mode/src/escort/march/seat.js game-map/src/battle/road-spawn.js
-static game-mode/src/escort/march/think.js game-map/src/battle/navigation-graph.js
-static game-mode/src/escort/molot.js game-mode/src/audio/index.js
-static game-mode/src/escort/molot.js game-mode/src/effects/spawn.js
-static game-mode/src/escort/molot.js game-mode/src/enemies/assets.js
-static game-mode/src/escort/molot.js game-mode/src/field/hook.js
-static game-mode/src/escort/molot.js game-mode/src/late.js
-static game-mode/src/escort/molot.js game-mode/src/world/buildings.js
-static game-mode/src/escort/molot.js game-mode/src/world/terrain.js
-static game-mode/src/escort/move.js game-map/src/battle/ford.js
-static game-mode/src/escort/squad.js game-map/src/battle/ford.js
-static game-mode/src/escort/squad.js game-mode/src/effects/spawn.js
-static game-mode/src/escort/squad.js game-mode/src/enemies/assets.js
-static game-mode/src/escort/squad.js game-mode/src/enemies/combat.js
-static game-mode/src/escort/squad.js game-mode/src/enemies/wrecks.js
-static game-mode/src/escort/squad.js game-mode/src/field/hook.js
-static game-mode/src/tank/drive.js game-mode/src/audio/index.js
-static game-mode/src/tank/drive.js game-mode/src/effects/spawn.js
-static game-mode/src/tank/drive.js game-mode/src/field/hook.js
-static game-mode/src/tank/drive.js game-mode/src/late.js
-static game-mode/src/tank/drive.js game-mode/src/ui/dials.js
-static game-mode/src/tank/drive.js game-mode/src/ui/panel.js
-static game-mode/src/tank/drive.js game-mode/src/world/buildings.js
-static game-mode/src/tank/fittings.js game-mode/src/audio/index.js
-static game-mode/src/tank/fittings.js game-mode/src/late.js
-static game-mode/src/tank/hull.js game-map/src/battle/scene.js
-static game-mode/src/tank/hull.js game-mode/src/late.js
-static game-mode/src/tank/materials.js game-mode/src/late.js
-static game-mode/src/tank/modules.js game-map/src/battle/scene.js
-static game-mode/src/tank/modules.js game-mode/src/late.js
-static game-mode/src/tank/stance.js game-mode/src/enemies/combat.js
-static game-mode/src/tank/stance.js game-mode/src/field/hook.js
-static game-mode/src/tank/stance.js game-mode/src/late.js
-static game-mode/src/tank/steering.js game-mode/src/late.js
-static game-mode/src/textures/armor-pbr.js game-mode/src/late.js
-static game-mode/src/weapons/added-shots.js game-mode/src/late.js
-static game-mode/src/weapons/added.js game-mode/src/audio/index.js
-static game-mode/src/weapons/added.js game-mode/src/effects/spawn.js
-static game-mode/src/weapons/added.js game-mode/src/field/hook.js
-static game-mode/src/weapons/added.js game-mode/src/late.js
-static game-mode/src/weapons/barrels.js game-mode/src/late.js
-static game-mode/src/weapons/guns.js game-map/src/battle/scene.js
-static game-mode/src/weapons/guns.js game-mode/src/audio/index.js
-static game-mode/src/weapons/guns.js game-mode/src/effects/spawn.js
-static game-mode/src/weapons/guns.js game-mode/src/field/hook.js
-static game-mode/src/weapons/guns.js game-mode/src/field/shot-queue.js
-static game-mode/src/weapons/guns.js game-mode/src/late.js
-static game-mode/src/weapons/main-aim.js game-map/src/battle/scene.js
-static game-mode/src/weapons/main-aim.js game-mode/src/enemies/assets.js
-static game-mode/src/weapons/main-aim.js game-mode/src/enemies/combat.js
-static game-mode/src/weapons/main-aim.js game-mode/src/enemies/fcs-line.js
-static game-mode/src/weapons/main-aim.js game-mode/src/field/hook.js
-static game-mode/src/weapons/main-aim.js game-mode/src/input/pointer.js
-static game-mode/src/weapons/main-aim.js game-mode/src/late.js
-static game-mode/src/weapons/main-aim.js game-mode/src/ui/dials.js
-static game-mode/src/weapons/main-aim.js game-mode/src/ui/panel.js
-static game-mode/src/weapons/main-aim.js game-mode/src/world/buildings.js
-static game-mode/src/weapons/side-guns.js game-mode/src/enemies/assets.js
-static game-mode/src/weapons/side-guns.js game-mode/src/enemies/combat.js
-static game-mode/src/weapons/side-guns.js game-mode/src/enemies/fcs-line.js
-static game-mode/src/weapons/side-guns.js game-mode/src/field/hook.js
-static game-mode/src/weapons/side-guns.js game-mode/src/late.js
-`;
-
-function readBaseline(step, rows) {
-  return rows.split('\n').map(row => row.trim()).filter(Boolean).map(row => {
-    const [kind, from, to, count = 1] = row.split(/\s+/u);
-    return { step, kind, from, to, count: Number(count) };
-  });
-}
+const step2Baseline = [];
+const step3Baseline = [];
 
 const moduleBaseline = [
-  ...readBaseline(2, step2Baseline),
-  ...readBaseline(3, step3Baseline),
+  ...step2Baseline,
+  ...step3Baseline,
 ];
 const require = createRequire(import.meta.url);
 const scriptFile = /\.m?js$/u;
@@ -591,7 +482,8 @@ export function analyzeModuleBoundaries(directory, { allowlist = moduleBaseline 
       unowned.add(target);
       return;
     }
-    const dependency = { ...edge, to: target, toModule };
+    // Inputs outside the module roots have no owner in the DAG.
+    const dependency = { ...edge, to: target, toModule: toModule ?? 'external' };
     dependencies.push(dependency);
     // Repository data and shared contracts outside the roots are shared inputs.
     // Enemy rules receive their inputs from the battle session.

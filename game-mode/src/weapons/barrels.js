@@ -1,6 +1,6 @@
 // 정본: [지도 전투](../../../design/BATTLE-CANON.md#표적과-건카메라)
 // 주포의 반동과 총구 불꽃, 미사일 포드의 충전.
-import { late } from '../late.js';
+import { timing } from '../tank/state-port.js';
 import { barrels, muzzleFlashes, rightMissilePod } from '../tank/hull.js';
 import { MAIN_SALVO, POD } from './catalog.js';
 import { updatePodGaugeUI } from './guns.js';
@@ -54,14 +54,14 @@ export function settleBarrels(dt) {
 
 /** 포드를 채우고 흔들린 포드를 되돌린다. */
 export function chargePod(dt, panel) {
-  if (late.podFireLock > 0) late.podFireLock = Math.max(0, late.podFireLock - dt);
-  if (late.podMissileGauge < POD.gauge) {
-    late.podMissileGauge = Math.min(POD.gauge, late.podMissileGauge + POD.rechargePerSecond * dt);
+  if (timing.podFireLock > 0) timing.podFireLock = Math.max(0, timing.podFireLock - dt);
+  if (timing.podMissileGauge < POD.gauge) {
+    timing.podMissileGauge = Math.min(POD.gauge, timing.podMissileGauge + POD.rechargePerSecond * dt);
     updatePodGaugeUI(panel);
   }
-  if (late.podRecoilPitch > 0.0005) {
-    late.podRecoilPitch = Math.max(0, late.podRecoilPitch - dt * 0.45);
-    rightMissilePod.rotation.x = -late.podRecoilPitch;
+  if (timing.podRecoilPitch > 0.0005) {
+    timing.podRecoilPitch = Math.max(0, timing.podRecoilPitch - dt * 0.45);
+    rightMissilePod.rotation.x = -timing.podRecoilPitch;
   } else if (rightMissilePod.rotation.x !== 0) {
     rightMissilePod.rotation.x = 0;
   }

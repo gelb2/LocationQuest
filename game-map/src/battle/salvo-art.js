@@ -4,7 +4,7 @@ import * as T from 'three';
 import { unitLayer } from '../shared/unit-layers.js';
 import { rules, screenDither } from '../world-real/lod.js';
 import { stageGlsl, stages, view } from '../render/effect-view.js';
-import { seeRim } from './puff-rim.js';
+import { seeRim } from '../render/puff-rim.js';
 import { arch as lift, long, missileBodies } from './salvo-body.js';
 import { sheet } from './salvo-paint.js';
 

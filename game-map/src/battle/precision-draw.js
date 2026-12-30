@@ -7,7 +7,7 @@ import { rules } from '../world-real/lod.js';
 import { flyby } from './precision-pass.js';
 import { makeAS03 } from './as03-model.js';
 import { view } from '../render/effect-view.js';
-import { jetPath } from '../../../game-mode/src/enemies/jet-path.js';
+import { jetPath } from './precision-flight.js';
 import { coverOf, openStage } from '../render/stage.js';
 import { sightOf } from '../render/unit-draw-sight.js';
 

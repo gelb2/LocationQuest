@@ -1,7 +1,7 @@
 // 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
 // 호위전차, 부포, 강하 컨테이너의 합친 도형에 단계마다 미리 골라 구워 둔 삼각형을 입힌다. 굽는 도구는 game-mode/tools/unit-factory/slim/escort.mjs 다.
 import * as T from 'three';
-import { facesOf, normalsOf, stretched, unpack } from '../../../game-mode/src/enemies/factory/slim-list.js';
+import { facesOf, normalsOf, stretched, unpack } from '../render/slim-list.js';
 import made from './escort-slim.json' with { type: 'json' };
 
 /** 덩이의 이름(body, 부포의 무기 id, pod, door)마다 세 단계의 구운 목록. */

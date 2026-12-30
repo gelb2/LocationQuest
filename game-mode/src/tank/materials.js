@@ -1,5 +1,4 @@
 import * as THREE from '../compat/three.js';
-import { late } from '../late.js';
 import { generateArmorPBRMaps } from '../textures/armor-pbr.js';
 import { fitted } from '../../../game-map/src/pictures/fitted.js';
 import { sizes } from '../../../game-map/src/world-real/picture-size.js';

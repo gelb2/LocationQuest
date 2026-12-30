@@ -15,6 +15,7 @@ import { hooks } from './hooks.js';
 import { ammoDisplay, openHud } from './hud.js';
 import { courseReady } from './argos-course.js';
 import { openLanguage, say } from '../shared/copy/index.js';
+import './copy/player.js';
 import { openTickerCopy } from './copy/ticker.js';
 import { openArgos } from './argos/index.js';
 import { mountCommand } from './command.js';

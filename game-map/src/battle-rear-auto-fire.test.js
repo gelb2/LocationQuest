@@ -30,7 +30,7 @@ test.after(bindEnemyRules({
 const gunStubs = new Map([
   ['../compat/three.js', three],
   ['../effects/spawn.js', data('export const projectiles = [], casings = [], brassCasingMat = {}, spawnSprite = () => {}, spawnShellCasing = () => {}')],
-  ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene();`)],
+  ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene(), camera = null;`)],
   ['../audio/index.js', data('export const audio = {playCannonBlast() {}, playShellWhoosh() {}, playHatchSound() {}, playMissileLaunch() {}}')],
   ['../tank/hull.js', data(`import { Group } from '${three}';
     export const barrels = [0, 1, 2].map(() => ({grp:new Group(), recoil:0})), muzzleFlashes = [{},{},{}],
@@ -61,13 +61,19 @@ updateStubs.set('../weapons/projectile-pool.js', data(`import { projectiles } fr
   export const releaseProjectileAt = i => projectiles.splice(i, 1);`));
 const hook = registerHooks({ resolve(id, context, next) {
   const from = context.parentURL || '';
-  const stubs = from.endsWith('/weapons/guns.js') ? gunStubs
+  const stubs = /\/(?:weapons\/guns|field\/player-start)\.js$/.test(from) ? gunStubs
     : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? updateStubs : null;
   if (stubs?.has(id)) return { shortCircuit: true, url: stubs.get(id) };
   return next(id, context);
 } });
 globalThis.document = { getElementById: id => id === 'btn-fire' || id === 'btn-fire-sec' ? {} : null, body: { hasAttribute: () => false } };
 const { pickTargetForTurret } = await import('../../game-mode/src/enemies/combat.js');
+await import('../../game-mode/src/field/player-start.js');
+const { configureFire } = await import('../../game-mode/src/weapons/fire-port.js');
+configureFire({
+  ...await import(gunStubs.get('../effects/spawn.js')),
+  ...await import(gunStubs.get('../audio/index.js')),
+});
 const { fireSalvo, fireTurretMissilePod, prepareProjectiles } = await import('../../game-mode/src/weapons/guns.js');
 const { updateVFX } = await import('../../game-mode/src/effects/update.js');
 const { bindWreckEffects } = await import('../../game-mode/src/effects/falling-wrecks.js');
@@ -220,7 +226,7 @@ test('자동 사격은 스페이스와 같은 일제사격을 매 프레임 불�
   assert.equal(auto.length, held.length);
   assert.ok(auto.length >= 24, auto.length);
   const frame = readFileSync(new URL('../../game-mode/src/weapons/main-aim.js', import.meta.url), 'utf8');
-  assert.match(frame, /mainAligned && \(!field\.ready \|\| field\.mainInRange \|\| obstacle\)\) fireSalvo\(\);/);
+  assert.match(frame, /mainAligned && \(!fireClock\.ready \|\| firePort\.mainInRange \|\| obstacle\)\) fireSalvo\(\);/);
   assert.doesNotMatch(frame, /mainAutoFireCd|fireMainBarrel/);
 });
 

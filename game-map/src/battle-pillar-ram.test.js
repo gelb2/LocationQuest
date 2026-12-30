@@ -24,7 +24,7 @@ const stubs = new Map(Object.entries({
 }).map(([end, source]) => [end, url(source)]));
 const fixture = registerHooks({
   resolve(id, context, next) {
-    const battle = context.parentURL?.includes('/src/battle/') || context.parentURL?.includes('/game-mode/src/tank/');
+    const battle = context.parentURL?.includes('/src/battle/') || context.parentURL?.includes('/game-mode/src/tank/') || context.parentURL?.includes('/game-mode/src/field/player-state.js');
     for (const [end, stub] of stubs) if (battle && (end.startsWith('.') ? id === end : ('/' + id).endsWith('/' + end) || end === 'src/late.js' && id.endsWith('/late.js'))) return { shortCircuit: true, url: stub };
     return next(id, context);
   },
@@ -37,6 +37,7 @@ const { wireGround } = await import('./battle/ground.js');
 const { holdOf } = await import('./battle/hold.js');
 const { wireNavigation } = await import('./battle/navigation.js');
 const { navigationPilot } = await import('./battle/navigation-pilot.js');
+await import('../../game-mode/src/field/player-state.js');
 const { steeringPolicy } = await import('../../game-mode/src/tank/steering.js');
 fixture.deregister();
 const { recoveryStart } = await import('./battle/recovery-start.js');

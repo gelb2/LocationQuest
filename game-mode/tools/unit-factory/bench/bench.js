@@ -4,6 +4,7 @@ for (const el of page.querySelectorAll('script, link')) el.remove();
 document.querySelector('#game').append(...page.body.childNodes);
 const THREE = await import('../../../src/compat/three.js');
 await import('../../../src/field/enemy-factory.js');
+await import('../../../src/field/player-start.js');
 const { buildUnit, skinOf } = await import('../../../src/enemies/factory/unit.js');
 const { studioSky } = await import('../../../src/studio-sky.js');
 const { createEnemyMesh } = await import('../../../src/enemies/meshes.js');

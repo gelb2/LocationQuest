@@ -76,19 +76,27 @@ test('주포·탄피는 각 0.22초 간격, 탄피는 각 주포의 0.21초 뒤�
   const stubs = new Map([
     ['../compat/three.js', three],
     ['../effects/spawn.js', fx],
-    ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene();`)],
+    ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene(), camera = null;`)],
     ['../audio/index.js', data('export const audio = {playCannonBlast() {}, playShellWhoosh() {}, playHatchSound() {}, playMissileLaunch() {}}')],
     ['../tank/hull.js', data(`import { Group } from '${three}';
       export const barrels = [0, 1, 2].map(() => ({grp:new Group(), recoil:0})), muzzleFlashes = [{},{},{}],
         podTubeCells = Array(4).fill({ox:0,oy:0}), rightMissilePod = new Group(), turretYaw = new Group();`)],
   ]);
   const hook = registerHooks({ resolve(id, context, next) {
-    if (context.parentURL?.endsWith('/weapons/guns.js') && stubs.has(id))
+    if (/\/(?:weapons\/guns|field\/player-start)\.js$/.test(context.parentURL) && stubs.has(id))
       return { shortCircuit: true, url: stubs.get(id) };
     return next(id, context);
   } });
   t.after(() => { hook.deregister(); delete globalThis.document; });
   globalThis.document = { getElementById: () => null, body: { hasAttribute: () => false } };
+  await import('../../game-mode/src/field/player-start.js');
+  const { configureFire, firePort } = await import('../../game-mode/src/weapons/fire-port.js');
+  const previousFire = firePort;
+  t.after(() => configureFire(previousFire));
+  configureFire({
+    ...await import(stubs.get('../effects/spawn.js')),
+    ...await import(stubs.get('../audio/index.js')),
+  });
   const { mainLoaded, prepareProjectiles, fireSalvo, fireTurretMissilePod } = await import('../../game-mode/src/weapons/guns.js');
   const { late } = await import('../../game-mode/src/late.js');
   const { casings, projectiles } = await import(fx);

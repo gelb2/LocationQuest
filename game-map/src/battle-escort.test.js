@@ -9,10 +9,12 @@ const { game, mode, done, closeEnemySession } = await loadGame();
 test.after(closeEnemySession);
 const { audio } = await mode('audio/index.js'), { foeOf } = await mode('escort/foe.js');
 const { stationUnit } = await mode('enemies/station.js');
+await import('./battle/march-links.js');
 const { createEscort, escortRules, escortSeats } = await mode('escort/squad.js');
 const { cannon } = await mode('escort/fire.js');
 const { chasePace } = await mode('escort/move.js');
 const { idleEscortTank } = await mode('escort/mesh.js');
+const { motion } = await mode('tank/state-port.js');
 const { MAIN_SALVO } = await mode('weapons/catalog.js');
 const { place, unplace, wireGround } = await import('./battle/ground.js');
 const { wireCrumble } = await import('./battle/crumble.js');
@@ -234,7 +236,14 @@ test('쏠 때 포신이 물러나고 차체가 우리 전차와 같은 식으로
   run(2);
   const { fireShake, quake, kick } = field;
   t.after(() => Object.assign(field, { fireShake, quake, kick }));
-  wireRecoil();
+  wireRecoil({
+    motion, steeringPolicy,
+    installFireShake: run => { field.fireShake = run; },
+    installRockUnit: run => { field.rockUnit = run; },
+    installQuake: run => { field.quake = run; },
+    installKick: run => { field.kick = run; },
+    offset: out => field.argos?.offset(out),
+  });
   // 우리 전차의 가운데 포와 호위전차가 같은 순간에 쏜다. 둘 다 서 있고 포탑은 같은 곳을 본다.
   unit.hullRock = unit.rollAng = unit.rollVel = late.hullRock = 0;
   steeringPolicy.reset(); game.turretYaw.rotation.y = turretYaw.rotation.y;

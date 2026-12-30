@@ -2,7 +2,7 @@
 // 기종과 거리 단계마다 그릴 삼각형. 보이지 않는 면을 빼고 이웃 정점을 모은 목록을 미리 구워(tools/unit-factory/slim) 두고, 로딩에서 지은 부품에 입힌다.
 import { BufferAttribute, BufferGeometry } from 'three';
 import { zonesOf } from './skin.js';
-import { facesOf, normalsOf, stretched, unpack } from './slim-list.js';
+import { facesOf, normalsOf, stretched, unpack } from '../../../../game-map/src/render/slim-list.js';
 
 /** 줄이는 부품의 차례. 새기기만 하는 부품은 빼고, 궤도 띠는 맨 뒤에 둔다. */
 export const piecesOf = yard => [...yard.parts.filter(part => !part.ink).map(part => ({ part, geo: part.geo })), ...(yard.bands ?? []).map(band => ({ geo: band.index ? band.toNonIndexed() : band }))];

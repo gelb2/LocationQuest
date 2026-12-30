@@ -1,0 +1,55 @@
+import { late } from '../late.js';
+import { configurePlayerState } from '../tank/state-port.js';
+
+configurePlayerState({
+  motion: {
+    get steeringPolicy() { return late.steeringPolicy; },
+    get gradedSteer() { return late.gradedSteer; },
+    get hullRock() { return late.hullRock; },
+    set hullRock(value) { late.hullRock = value; },
+    get camShake() { return late.camShake; },
+    set camShake(value) { late.camShake = value; },
+    get hatchOpenTimer() { return late.hatchOpenTimer; },
+    set hatchOpenTimer(value) { late.hatchOpenTimer = value; },
+    get hatchWasOpen() { return late.hatchWasOpen; },
+    set hatchWasOpen(value) { late.hatchWasOpen = value; },
+    get hatchAngle() { return late.hatchAngle; },
+    set hatchAngle(value) { late.hatchAngle = value; },
+  },
+  view: {
+    get camDist() { return late.camDist; },
+    get camPitch() { return late.camPitch; },
+    get freeLook() { return late.freeLook; },
+    get hasCursorMoved() { return late.hasCursorMoved; },
+  },
+  controls: {
+    get demoCruise() { return late.demoCruise; },
+    get demoPhase() { return late.demoPhase; },
+    set demoPhase(value) { late.demoPhase = value; },
+    get stabilizerOn() { return late.stabilizerOn; },
+    get aimMode() { return late.aimMode; },
+    get draggedMod() { return late.draggedMod; },
+    get targetYawDeg() { return late.targetYawDeg; },
+    set targetYawDeg(value) { late.targetYawDeg = value; },
+    get targetPitchDeg() { return late.targetPitchDeg; },
+    set targetPitchDeg(value) { late.targetPitchDeg = value; },
+  },
+  targeting: {
+    get mainAutoAim() { return late.mainAutoAim; },
+    get mainTarget() { return late.mainTarget; },
+    set mainTarget(value) { late.mainTarget = value; },
+    get showFcsLines() { return late.showFcsLines; },
+    get enemies() { return late.enemies; },
+    get roundModels() { return late.roundModels; },
+  },
+  timing: {
+    get podFireLock() { return late.podFireLock; },
+    set podFireLock(value) { late.podFireLock = value; },
+    get podMissileGauge() { return late.podMissileGauge; },
+    set podMissileGauge(value) { late.podMissileGauge = value; },
+    get podRecoilPitch() { return late.podRecoilPitch; },
+    set podRecoilPitch(value) { late.podRecoilPitch = value; },
+  },
+  publish(name, value) { late[name] = value; },
+  define(name, descriptor) { Object.defineProperty(late, name, descriptor); },
+});

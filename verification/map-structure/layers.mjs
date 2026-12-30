@@ -27,6 +27,7 @@ const folders = [
 /** 폴더와 층이 다른 파일. */
 const files = {
   base: [
+    'game-map/src/render/slim-list.js',
     'game-map/src/gpu-arrays.js', 'game-map/src/webgl-resources.js', 'game-map/src/layout.js', 'game-map/src/sun-path.js', 'game-map/src/pick-list.js',
     'game-map/src/mapped/buffer-pool.js', 'game-map/src/world-real/picture-size.js', 'game-map/src/pictures/fitted.js', 'game-map/src/world-real/steps.js',
     'game-map/src/battle/touch-pad.js', 'game-map/src/battle/host.js',

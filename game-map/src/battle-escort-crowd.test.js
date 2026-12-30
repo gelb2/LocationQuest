@@ -26,6 +26,10 @@ function stand({ wall } = {}) {
   return { field, tank, units, think, asked };
 }
 
+const { configureEscortRoads } = await import('../../game-mode/src/escort/march/road-port.js');
+const { crossing } = await import('./battle/navigation-graph.js');
+configureEscortRoads({ crossing });
+
 test('좁은 상판에서 앞자리가 찼으면 도로로 돌지 않고 기다린다', () => {
   const { units, think, asked } = stand(), last = units[3];
   think(last);

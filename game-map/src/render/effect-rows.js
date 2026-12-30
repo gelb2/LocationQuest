@@ -2,7 +2,7 @@
 // 먼지, 잔조각, 불길, 대공포 연기의 줄(값 16개). 줄은 돌려 쓰는 보관소에 적고, 폭발 하나마다 솟는 높이와 다 커진 크기까지 담은 네모를 둔다.
 // 화면에 드는 폭발의 줄 가운데 지금 살아 있는 것만 칸의 차례 그대로 모아 GPU 로 보낸다. 차례가 같아 겹치는 그림도 같다. 버퍼와 표는 모두 로딩 때 만든다.
 import * as T from 'three';
-import { view } from '../render/effect-view.js';
+import { view } from './effect-view.js';
 
 const width = 16, names = ['from', 'go', 'look', 'tint'];
 /** 이 거리(m)와 시간(초) 안에 난 줄은 한 폭발이다. */

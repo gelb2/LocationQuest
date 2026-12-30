@@ -30,7 +30,7 @@ const swaps = [
 const hook = registerHooks({
   resolve(id, context, next) {
     const from = context.parentURL ?? '';
-    if (from.includes('/src/battle/') || from.includes('/game-mode/src/tank/')) for (const [end, name] of swaps) if (('/' + id).endsWith(end)) return { shortCircuit: true, url: stubs[name] };
+    if (from.includes('/src/battle/') || from.includes('/game-mode/src/tank/') || from.includes('/game-mode/src/field/player-state.js')) for (const [end, name] of swaps) if (('/' + id).endsWith(end)) return { shortCircuit: true, url: stubs[name] };
     return next(id, context);
   },
 });
@@ -41,6 +41,7 @@ const { wireCrumble } = await at('game-map/src/battle/crumble.js');
 const { wireDecks } = await at('game-map/src/battle/decks.js');
 const { wireNavigation } = await at('game-map/src/battle/navigation.js');
 const { navigationPilot } = await at('game-map/src/battle/navigation-pilot.js');
+await at('game-mode/src/field/player-state.js');
 const { steeringPolicy } = await at('game-mode/src/tank/steering.js');
 hook.deregister();
 const { overRoad } = await at('game-map/src/mapped/over-road.js');
@@ -177,10 +178,22 @@ const under = new Function('field', 'tankRoot', 'feet', 'before', 'late', 'deckR
 field.onFall = () => {};
 const stanceSource = readFileSync(new URL('game-mode/src/tank/stance.js', root), 'utf8');
 // tank/stance.js 의 네 접점 높이 계산. 전차가 다리를 밟는 높이가 게임과 같다.
-const ground = new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', stanceSource.slice(stanceSource.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), stanceSource.indexOf('// Subtle grade resistance on steep uphill')));
+const ground = new Function('drivePort', 'tankRoot', 'dt', stanceSource.slice(stanceSource.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), stanceSource.indexOf('// Subtle grade resistance on steep uphill')));
 field.clearRun = () => 24;
 // 지도가 열린 뒤의 계산을 쓴다. 켜지 않으면 frame.js 가 다리 가장자리를 받치는 높이와 낙하를 건너뛴다.
 field.ready = true;
+const drivePort = {
+  get ready() { return field.ready; },
+  deckReach: (position, deckY) => field.deckReach(position, deckY),
+  height: (x, z, y) => field.height(x, z, y),
+  deckAt: (x, z, y) => field.deckAt(x, z, y),
+  sampleSurfaceHeight: (x, z, y) => field.height(x, z, y),
+  supportedHeight: (deck, x, z, surface, seat) => field.supportedHeight(deck, x, z, surface, seat),
+  get ford() { return field.ford; },
+  fordHeight: (height, dt) => field.fordHeight(height, dt),
+  fordLean: (pitch, roll, dt) => field.fordLean(pitch, roll, dt),
+  tankFalls: (height, dt) => field.tankFalls(height, dt),
+};
 
 export function put([x, z], yaw) {
   around(x, z);
@@ -203,7 +216,7 @@ export function step({ throttle, steer }) {
   field.limitTank(steeringPolicy);
   field.ramPiers(dt, sinY, cosY, drive, 6.2);
   resolve(dt, sinY, cosY, drive);
-  ground(field, tankRoot, (x, z, y) => field.height(x, z, y), dt);
+  ground(drivePort, tankRoot, dt);
   field.updateDecks(dt);
   field.clock += dt;
 }

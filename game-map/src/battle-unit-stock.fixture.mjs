@@ -28,8 +28,7 @@ try {
   assets = await mode('enemies/assets.js');
   for (const name of ['enemies/jet-art.js', 'enemies/station.js', 'world/city.js']) await mode(name);
 } finally {
-  closeEnemySession();
-  done();
+  try { closeEnemySession(); } finally { done(); }
 }
 const T = await import('three'), { cardRenderer } = await import('./cards.fixture.mjs'), units = await import('./battle/units.js');
 // 게임의 프레임을 돌리는 준비가 대신 세운 장면에 달아 둔 것을 전투의 장면으로 옮긴다.

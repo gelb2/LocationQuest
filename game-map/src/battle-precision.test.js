@@ -1,5 +1,6 @@
 // 정본: [수동 전술 지정 타격](../../design/BATTLE-CANON.md#수동-전술-지정-타격)
 // 정밀공습: 직선 고르기, 적 전투기와 같은 길, 한 번씩만 맞는 피해, 퇴장음 한 번, 소모와 취소, 멈춤과 정리.
+import './battle/flight-profile.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

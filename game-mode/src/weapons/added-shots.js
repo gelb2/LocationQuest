@@ -1,8 +1,8 @@
 // 정본: [무장고](../../../design/BATTLE-CANON.md#무장고)
 // 잔해로 여는 부포 다섯의 탄: 중력·수명, 날아가는 모양, 앞을 겨누는 방법.
+import { targeting } from '../tank/state-port.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { late } from '../late.js';
 import { LOB } from './catalog.js';
 
 export const ADDED_FLIGHT = {
@@ -37,8 +37,8 @@ function streak(group, radius, tail, length, color, back) {
 }
 
 export const ADDED_SHAPES = {
-  losat(group) { if (late.roundModels) group.add(oneMesh(late.roundModels.losat(), hull())); streak(group, .14, .02, 6.5, 0xfff1a8, -4); },
-  mlrs(group) { if (late.roundModels) group.add(oneMesh(late.roundModels.mlrs(), hull())); streak(group, .11, .02, 2.1, 0xff9f1c, -1.6); },
+  losat(group) { if (targeting.roundModels) group.add(oneMesh(targeting.roundModels.losat(), hull())); streak(group, .14, .02, 6.5, 0xfff1a8, -4); },
+  mlrs(group) { if (targeting.roundModels) group.add(oneMesh(targeting.roundModels.mlrs(), hull())); streak(group, .11, .02, 2.1, 0xff9f1c, -1.6); },
   autocannon30(group) {
     group.add(new THREE.Mesh(new THREE.CylinderGeometry(.075, .075, 2.4, 6).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd27a })));
   },

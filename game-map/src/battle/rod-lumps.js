@@ -3,7 +3,7 @@
 // 덩이의 자리, 크기, 도는 각은 정점 셰이더(rods.js 의 cloudVertex)와 같은 식으로 셈한다. 한쪽을 고치면 다른 쪽도 고친다. 둘이 같은지는 verification/glsl/effects.test.mjs 가 본다.
 import * as T from 'three';
 import { view } from '../render/effect-view.js';
-import { levels, steps } from './puff-rim.js';
+import { levels, steps } from '../render/puff-rim.js';
 
 const sides = 8, cells = 8, wide = cells * sides, slack = .05;
 /** 판의 가운데에서 모서리까지. 판의 크기가 1일 때다. */

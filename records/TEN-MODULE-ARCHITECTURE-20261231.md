@@ -191,6 +191,51 @@ Node.js v22.19.0에서 모듈 경계 회귀 시험 30개, 파일 구조·플랫�
 | animation | 강하 경로, 기체 자세, 포탑과 반동의 갱신 순서를 유지했다. |
 | performance | 기존 풀과 LOD를 사용한다. 등장 시야 검사에는 준비 때 만든 프러스텀과 벡터를 다시 쓴다. |
 
+## Step 3D 플레이어 장비 분리
+
+기준 커밋 `5fd3eea7f`에서 `player-kit`의 금지 의존성 98건을 모두 제거했다. 기본 검사와 유예를 빈 목록으로 지정한 검사에서 10개 모듈의 금지 의존성이 모두 0건이다. 진입 경계 위반, 순환, 소유권 누락, 해석 실패, 제품의 시험 파일 참조가 각각 0건이다. `step2Baseline`, `step3Baseline`, `legacyHostAccess`는 각각 0건이다. [모듈 경계 검사](../verification/check-app-isolation.mjs) · [회귀 시험](../verification/app-isolation.test.mjs)
+
+| 모듈 | 제품 파일 | 금지 의존성 |
+| --- | ---: | ---: |
+| `map-core` | 1,413 | 0 |
+| `ads` | 36 | 0 |
+| `platform-ports` | 38 | 0 |
+| `explore-core` | 97 | 0 |
+| `explore-ui` | 24 | 0 |
+| `battle-core` | 227 | 0 |
+| `battle-ui` | 279 | 0 |
+| `enemy-rules` | 18 | 0 |
+| `enemy-assets` | 79 | 0 |
+| `player-kit` | 94 | 0 |
+| **10개 모듈 합계** | **2,305** | **0** |
+
+전차 모형을 만들기 전에 장면과 발사 예약을 연결한다. 적 자산과 효과를 준비한 뒤 조준과 조종판을 연결한다. 지도 전투는 기존 도하·도로 함수와 AS-03 비행 경로를 전달한다. 문구의 언어 선택과 표적 안내는 전투 UI에서 연결한다. 저장소의 모듈 밖 공용 입력은 검사 결과에 `external`로 표시한다. 금지 판정식과 허용 방향은 그대로 쓴다. [플레이어 초기화](../game-mode/src/frame.js) · [도로 연결](../game-map/src/battle/march-links.js) · [비행 경로](../game-map/src/battle/flight-profile.js) · [문구 연결](../game-map/src/battle/copy/player.js)
+
+PRD의 전차 조종·표적 변경·광고 분리 동작이 같아 제품 요구를 유지했다. 웹 구조 정본의 10개 모듈과 허용 방향을 유지했다. 지도 전투 정본의 자동 조종, 도하, 호위전차 이동, 발사 간격, 무장고 저장 계약을 유지했다. [PRD](../PRD.md#문서-권한과-변경-순서) · [웹 구조](../WEB-ARCHITECTURE-CANON.md#지도게임-코드의-층) · [지도 전투 정본](../design/BATTLE-CANON.md)
+
+Node.js v22.19.0에서 `createBattle`은 419줄, 핫패스 위반과 기존 골든 파일 변경은 각각 0건이다. 경계 회귀 시험 34개, 구조·플랫폼·앱 이름 시험 27개, 핫패스 시험 11개, 렌더링·셰이더 시험 143개, 지정 전투·광고 회귀 시험 362개를 통과했다. 화면 밖 컬링, 그리기 조건표와 정본 수치 검사도 통과했다. [모듈 경계 시험](../verification/app-isolation.test.mjs) · [전투 시작 골든](../game-map/src/battle-open.test.js) · [광고 시험](../game-map/src/ads.test.js)
+
+휴대폰과 데스크톱의 전투·일반모드 네 화면에서 그리기 조건 위반이 0건이었다. [장면 검사](../verification/check-draw-scene.mjs)
+
+지도 전체 시험은 4,357개 중 4,356개를 통과했다. 캐시 응답 시험 1개는 샌드박스가 `127.0.0.1`의 서버 개설을 `listen EPERM`으로 막았다. 서버 개설이 실패해도 시험에 만든 임시 폴더를 정리한다. [서버 시험](../game-map/src/late-requests.test.js)
+
+지도와 독립 게임 빌드가 통과했다. 관광 번들 177개 파일과 전투 번들 310개 파일에서 각각 금지 경로 0건을 확인했다. 지도 빌드의 기본 Vite 설정 로더는 공유 `node_modules/.vite-temp` 쓰기에서 `EPERM`을 받았다. `--configLoader runner`로 재실행했다. 빌드가 겹친 회차는 서울 거리 자료를 쓰는 중 `ENOENT`가 발생했다. 지도 빌드가 종료된 뒤 산출물에서 두 번들을 다시 검사했다. [앱 번들 검사](../game-map/tools/app-bundles.mjs)
+
+그림자 부분 갱신 검사는 6벌 중 5벌이 실패했다. 을지로에서는 건물을 부순 뒤 비교할 부분 갱신 영역이 0개였다. 한강공원에서는 보행교의 `normal.array`가 `null`이어서 `slice`에서 중단됐다. 기준 커밋 `5fd3eea7f`의 소스에서 을지로 낮과 한강공원 낮의 같은 실패를 재현했다. [그림자 비교](../verification/shadow-patch/compare.mjs) · [보행교 상판 연결](../game-map/src/battle/deck-fold.js#L15)
+
+빌드와 시험을 종료한 뒤 `public/game-map`(1.0GB), `public/game-mode`(50MB), `game-map/.bake`(51MB), `.local-data/draw-scene`(128KB)을 지웠다. 정리 도구의 프로세스 조회가 샌드박스의 `ps EPERM`에서 중단되어 지정한 네 경로를 직접 정리했다. 변경은 `feat/arch-step3d-player-kit` 작업 사본에 미커밋 상태로 남겼다. 스태시는 0건이다.
+
+| Three.js 스킬 | 적용한 기준 |
+| --- | --- |
+| geometry | 전차와 호위전차의 메시, 부품 순서, 경계구와 공유 지오메트리를 유지했다. |
+| materials | 재질 참조, 컴파일 훅과 프로그램 캐시 키를 유지했다. |
+| textures | 구름 아틀라스와 자세 텍스처의 크기, UV와 생성 순서를 유지했다. |
+| lighting | 지도 전투에서만 기존 점광 패치를 적용한다. |
+| shaders | 먼지, 대공포와 신의 지팡이가 쓰는 공용 GLSL의 본문을 그대로 옮겼다. |
+| postprocessing | 신의 지팡이 섬광의 합성 설정과 그리기 순서를 유지했다. |
+| animation | AS-03 비행 계산, 발사 예약 함수의 동일성, 난수 호출 순서를 유지했다. |
+| performance | 재사용 풀 용량, LOD, 임포스터와 화면 밖·오클루전 컬링을 유지했다. 포트는 시작할 때 한 번 연결한다. |
+
 ## Step 2와 Step 3 종료 기준
 
 | 확인 항목 | Step 1 기준 | Step 2 종료 | Step 3 종료 |
