@@ -1,6 +1,6 @@
 # 자유모드와 게임모드의 앱·웹 서비스 분리 제안
 
-[기록](../CANONICAL.md#문서-등급) · 2026-12-29 · [PRD 서비스 방향](../PRD.md#서비스-방향) · [첫 화면과 모드 진입](../design/UI-CANON.md#서비스-화면) · [전투 정본](../design/BATTLE-CANON.md)
+[기록](../CANONICAL.md#문서-등급) · 2026-12-29 · [PRD 서비스 방향](../PRD.md#서비스-방향) · [첫 화면과 모드 진입](../design/UI-CANON.md#서비스-화면) · [전투 정본](../design/BATTLE-CANON.md) · [네 포트·번들 분리 초안](APP-SPLIT-PORTS-DRAFT-20261230.md)
 
 두 앱을 출시한다면 저장소 하나에서 LocationQuest 둘러보기와 ARGOS: Seoul Breach를 별도 배포물로 만드는 안을 권한다. 먼저 현 웹 주소에서 두 배포물과 첫 화면을 검증한다. 이후 사용자가 Cloudflare에서 산 도메인의 루트에는 LocationQuest를, `argos` 하위 도메인에는 Seoul Breach를 둔다. 지도 원본, 계정, 운영 화면과 DB의 관리 주체는 한 곳으로 둔다. 현재 단계는 제안 검토다. 출시를 결정하면 PRD에서 제품 이름·출시 범위·주소를 정하고 담당 정본과 검사를 같은 순서로 갱신한다.
 
