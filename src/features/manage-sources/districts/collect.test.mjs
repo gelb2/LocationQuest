@@ -68,6 +68,20 @@ test('목록이 비거나 절반 아래로 줄면 그 원천만 실패로 적고
   assert.match(said('x').message, /25건에서 4건/u);
 });
 
+test('운영자 확인이 필요한 목록의 오류 코드와 이유를 failed 글 0과 같은 줄에 기록한다', async t => {
+  const web = fakeSite();
+  t.after(() => web.store.close());
+  const code = 'HTTP_403', reason = 'HTTP 403';
+  web.pages[plainSource.list] = { outcome: 'http_error', status: 403, code, failed: reason, transient: false };
+  const logs = [];
+
+  await web.day('2026-12-30', { tell: line => logs.push(line) });
+
+  const task = web.store.get('SELECT status, last_error_code, last_error FROM tasks WHERE kind = ?', 'list');
+  assert.deepEqual({ ...task }, { status: 'needs_operator', last_error_code: code, last_error: reason });
+  assert.ok(logs.includes(`${plainSource.id.padEnd(20)} failed 글 0 · ${code}: ${reason}`), logs.join('\n'));
+});
+
 test('30초와 2분 뒤 다시 하고 세 번째 실패는 사람이 본다', async () => {
   assert.deepEqual([retryAt(1, true, 0, () => 0), retryAt(2, true, 0, () => 1), retryAt(3, true, 0), retryAt(1, false, 0)], [30_000, 144_000, null, null]);
   const web = fakeSite(); web.list(post(1, '겨울 정원 전시'));

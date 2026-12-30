@@ -59,6 +59,55 @@ test('R2 path-style 요청은 region=auto, x-amz-content-sha256, redirect:error�
   assert.equal(del.ok, true);
 });
 
+test('getObject와 headObject는 identity 인코딩을 요청하고 약한 ETag 접두사를 뗀다', async () => {
+  const requests = [];
+  const client = createR2Client({
+    accountId: 'acc123',
+    accessKeyId: 'KEY12345',
+    secretAccessKey: 'SECRET1234567890',
+    now: () => new Date('2026-12-30T03:17:00Z'),
+    fetcher: async (_url, { method, headers }) => {
+      requests.push([method, headers['accept-encoding']]);
+      return new Response(null, { headers: { etag: 'W/"abc123"' } });
+    },
+  });
+
+  assert.equal((await client.getObject('b', 'state/manifest.json')).etag, '"abc123"');
+  assert.equal((await client.headObject('b', 'state/manifest.json')).etag, '"abc123"');
+  assert.deepEqual(requests, [['GET', 'identity'], ['HEAD', 'identity']]);
+});
+
+test('putObject는 약한 If-Match 접두사를 뗀 값으로 서명하고 보낸다', async () => {
+  const endpoint = 'https://r2.example.test';
+  const credentials = { accessKeyId: 'KEY12345', secretAccessKey: 'SECRET1234567890' };
+  const now = new Date('2026-12-30T03:17:00Z');
+  const etag = '"abc123"';
+  let sentHeaders;
+  const client = createR2Client({
+    accountId: 'acc123',
+    ...credentials,
+    endpoint,
+    now: () => now,
+    fetcher: async (_url, { headers }) => {
+      sentHeaders = headers;
+      return new Response(null, { status: headers['if-match'] === etag ? 200 : 412 });
+    },
+  });
+
+  const result = await client.putObject('b', 'state/manifest.json', '{}', { ifMatch: 'W/"abc123"' });
+  assert.equal(sentHeaders['if-match'], etag);
+  assert.equal(result.ok, true);
+  const expected = signRequest({
+    ...credentials,
+    method: 'PUT',
+    url: `${endpoint}/b/state/manifest.json`,
+    headers: { 'if-match': etag },
+    body: '{}',
+    now,
+  });
+  assert.equal(sentHeaders.authorization, expected.authorization);
+});
+
 test('If-None-Match·If-Match 412는 재시도 없이 preconditionFailed를 돌려준다', async () => {
   let attempts = 0;
   const seenHeaders = [];

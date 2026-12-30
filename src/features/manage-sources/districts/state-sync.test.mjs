@@ -172,15 +172,54 @@ test('bootstrap → pull 체크섬 검증·주소록 캐시 생략 → commit CA
     const snaps = await r2.listObjectsV2(bucket, { prefix: 'state/snapshots/districts-' });
     assert.equal(snaps.objects.length, 3);
 
-    // CAS 충돌 검증: 다른 실행이 먼저 manifest를 갱신하면 412로 중단
-    const staleEtag = '"etag-stale-0000"';
+    // CAS 충돌이 나면 앞선 실행이 올린 호환용 DB를 보존한다.
+    const publishedDb = await r2.getObject(bucket, DB_GZ_KEY);
+    seedSqlite(join(runDir, 'districts.sqlite'), 1);
     await assert.rejects(
-      commitState(r2, bucket, runDir, { prevManifest: p2.manifest, prevEtag: staleEtag, now: () => clock + 60_000 }),
+      commitState(r2, bucket, runDir, { prevManifest: p2.manifest, prevEtag: p2.etag, now: () => clock + 60_000 }),
       err => err.preconditionFailed === true && err.status === 412,
     );
+    assert.deepEqual(await r2.getObject(bucket, DB_GZ_KEY), publishedDb);
   } finally {
     await rm(srcDir, { recursive: true, force: true });
     await rm(runDir, { recursive: true, force: true });
+  }
+});
+
+test('pullState는 매니페스트의 스냅샷을 우선하고 키가 없거나 404일 때만 호환용 DB를 읽는다', async t => {
+  const bucket = 'locationquest-districts-state';
+  const dir = await mkdtemp(join(tmpdir(), 'lq-pull-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const db = join(dir, 'districts.sqlite');
+  seedSqlite(db, 1);
+  const staleGzip = gzipSync(await readFile(db));
+  seedSqlite(db, 1);
+  const raw = await readFile(db);
+  const gzip = gzipSync(raw);
+  const snapshotKey = 'state/snapshots/districts-current.sqlite.gz';
+  const manifest = {
+    version: 1,
+    rawSha256: createHash('sha256').update(raw).digest('hex'),
+    gzipSha256: createHash('sha256').update(gzip).digest('hex'),
+  };
+
+  for (const { name, key, snapshot, legacy, reads } of [
+    { name: '호환용 DB가 이전 판본이면 스냅샷만 읽는다', key: snapshotKey, snapshot: gzip, legacy: staleGzip, reads: [snapshotKey] },
+    { name: 'snapshotKey가 없으면 호환용 DB를 읽는다', legacy: gzip, reads: [DB_GZ_KEY] },
+    { name: '스냅샷이 404이면 호환용 DB를 읽는다', key: snapshotKey, legacy: gzip, reads: [snapshotKey, DB_GZ_KEY] },
+  ]) {
+    await t.test(name, async () => {
+      const r2 = createMemoryR2();
+      if (snapshot) await r2.putObject(bucket, key, snapshot);
+      await r2.putObject(bucket, MANIFEST_KEY, JSON.stringify({ ...manifest, snapshotKey: key }));
+      await r2.putObject(bucket, DB_GZ_KEY, legacy);
+      const dest = await mkdtemp(join(dir, 'pulled-'));
+
+      await pullState(r2, bucket, dest, { includeAddressBook: false });
+
+      assert.deepEqual(r2.gets, [MANIFEST_KEY, ...reads]);
+      assert.deepEqual(await readFile(join(dest, 'districts.sqlite')), raw);
+    });
   }
 });
 
