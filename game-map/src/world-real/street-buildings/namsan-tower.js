@@ -1,6 +1,7 @@
 // 정본: [남산 정상 부위 · N서울타워](../../../../design/landmarks/NAMSAN-SUMMIT-CANON.md#n서울타워) — R04, R18, R23
 import * as THREE from 'three';
 import { Parts, partsMaterial } from '../parts.js';
+import { compactParts } from '../small-attributes.js';
 import { lofted, seeded, turnedProfile } from '../mesh-utils.js';
 import { drain } from '../steps.js';
 import { plazaRoof, plazaSteps } from './namsan-tower-plaza.js';
@@ -299,7 +300,7 @@ export function* namsanTowerSteps(group, plan, ground, detail) {
   if (plan.item) yield* plazaSteps(parts, plan.item.ring.map(([px, pz]) => [px - x, pz - z]), (u, v) => ground(x + u, z + v) - y);
   if (plan.relay) drawRelay(relay, plan.relay, x, y, z);
   yield;
-  const geometry = joined(parts, relay).translate(x, y, z), light = new Float32Array(geometry.attributes.position.count);
+  const geometry = compactParts(joined(parts, relay)).translate(x, y, z), light = new Float32Array(geometry.attributes.position.count);
   light.set(towerBody().flood, parts.position.length / 3);
   const mesh = towerMesh(geometry, light, detail);
   group.add(mesh);

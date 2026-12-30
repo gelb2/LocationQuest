@@ -1,5 +1,5 @@
 // 정본: [민간 차량](../../../design/BATTLE-CANON.md#민간-차량)
-import { BufferAttribute, BufferGeometry } from 'three';
+import { BufferAttribute, BufferGeometry, Float16BufferAttribute } from 'three';
 import { busModel, busSize } from '../world-real/bus-model.js';
 import { carModel } from '../world-real/car-model.js';
 import { coach, coachesOf, civicKinds } from '../world-real/civic.js';
@@ -22,14 +22,14 @@ export function crushedCoach(tone) {
   coach(parts, 0, -5.6, tone);
   const source = parts.build();
   try {
-    return ways.map((way, i) => crumple(source, way, { edge: .55, wheel: .5, seed: 31 + i, turned: true }));
+    return ways.map((way, i) => crumple(source, way, { edge: .85, wheel: .5, seed: 31 + i, turned: true }));
   } finally { source.dispose(); }
 }
 
 export function packCars(transfer) {
-  const pack = geometry => Object.entries(geometry.attributes).map(([name, { array, itemSize }]) => {
+  const pack = geometry => Object.entries(geometry.attributes).map(([name, { array, itemSize, normalized, isFloat16BufferAttribute }]) => {
     transfer.push(array.buffer);
-    return [name, array, itemSize];
+    return [name, array, itemSize, normalized, Boolean(isFloat16BufferAttribute)];
   });
   const cars = carKinds.map((kind, n) => {
     const source = wreckCarModel(kind);
@@ -43,7 +43,9 @@ export function packCars(transfer) {
 
 export function unpackCar(attributes) {
   const geometry = new BufferGeometry();
-  for (const [name, array, itemSize] of attributes) geometry.setAttribute(name, new BufferAttribute(array, itemSize));
+  for (const [name, array, itemSize, normalized = false, half = array instanceof Uint16Array] of attributes) {
+    geometry.setAttribute(name, half ? new Float16BufferAttribute(array, itemSize) : new BufferAttribute(array, itemSize, normalized));
+  }
   geometry.userData.pooled = true;
   geometry.computeBoundingSphere();
   return geometry;

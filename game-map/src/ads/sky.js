@@ -155,7 +155,13 @@ export async function prepareSkyAds({ renderer, scene, base, world, sheets, sign
     if (tail) banner.lay(flight, tail, now / 1000 % 3600, hook.set(0, 0, tail).applyMatrix4(body.matrix));
   }
   /** 기체의 단계를 고르고, 기체와 현수막이 건물에 가렸는지 잰다. */
-  function sight(camera, speed, dt) { stages.stand(current.made, camera, speed, dt, current.flightTime); if (current.tail) banner.look(camera, speed); }
+  function sight(camera, speed, dt) {
+    stages.stand(current.made, camera, speed, dt, current.flightTime);
+    if (current.tail) {
+      banner.group.visible = current.made.body.visible;
+      if (banner.group.visible) banner.look(camera, speed);
+    }
+  }
   /** 다 지나간 매체가 화면 밖인가. 멀리 간 것은 화면 안이어도 거둔다. */
   function away(camera) {
     const { x, y, z } = current.flight;

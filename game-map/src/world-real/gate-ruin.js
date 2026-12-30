@@ -224,5 +224,5 @@ export function gateRuin(plan, slopes, bottoms) {
   out.box([(long - 1.6) * 2, 1.1, (wide - 1.4) * 2], [0, floor - .2, 0], red);
   roof(out, long + .2, wide + .3, floor + upper + .1, false);
   fittings(out, plan, top, slopes);
-  return out.build();
+  return out.build({ compact: true });
 }

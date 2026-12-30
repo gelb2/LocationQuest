@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { arrivalAssets } from './battle/arrival-assets.js';
-import { carKinds, packCars, unpackCar } from './battle/arrival-cars.js';
+import { carKinds, coachTones, crushedCoach, packCars, unpackCar } from './battle/arrival-cars.js';
 import { atlas, billowPixels } from './battle/billows.js';
 import { sizes } from './world-real/picture-size.js';
 import { busModel, busSize } from './world-real/bus-model.js';
@@ -27,8 +27,22 @@ test('작업 스레드에서 넘긴 먼지와 달리던 차 다섯 종류의 잔
     assert.deepEqual(Object.keys(actual.attributes), Object.keys(expected.attributes));
     for (const [name, attribute] of Object.entries(expected.attributes)) {
       assert.equal(actual.attributes[name].itemSize, attribute.itemSize);
+      assert.equal(actual.attributes[name].normalized, attribute.normalized);
+      assert.equal(Boolean(actual.attributes[name].isFloat16BufferAttribute), Boolean(attribute.isFloat16BufferAttribute));
       assert.deepEqual(actual.attributes[name].array, attribute.array);
     }
+    assert.ok(actual.attributes.normal.array instanceof Int8Array && actual.attributes.normal.normalized);
+    assert.ok(actual.attributes.color.array instanceof Uint8Array && actual.attributes.color.normalized && actual.attributes.color.itemSize === 4);
+    assert.ok(actual.attributes.paint.array instanceof Float32Array && !actual.attributes.paint.normalized && actual.attributes.paint.itemSize === 1);
+  }
+  for (const [n, tone] of coachTones.entries()) {
+    const expected = crushedCoach(tone);
+    expected.forEach((exp, i) => {
+      const actual = unpackCar(received.cars[carKinds.length + n][i]);
+      assert.ok(actual.attributes.finish.isFloat16BufferAttribute && actual.attributes.finish.itemSize === 4);
+      assert.equal(actual.attributes.finish.array[3], 0x3c00);
+      assert.deepEqual(actual.attributes.finish.array, exp.attributes.finish.array);
+    });
   }
 });
 

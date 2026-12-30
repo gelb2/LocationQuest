@@ -40,6 +40,7 @@ self.onmessage = ({ data: { spec, sizes, compress } }) => {
       }
       // 다 그린 그림과, 넘긴 자리에 다시 생기는 같은 크기의 빈 그림을 바로 비운다.
       flipped.width = flipped.height = canvas.width = canvas.height = 0;
+      delete art[name];
     }
     const tiers = [0, 1, 2].map(tier => {
       const { meshes, shape } = modelParts(spec, tier, sheet, tier ? undefined : yard, slims[spec.id]?.[tier]);

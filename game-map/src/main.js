@@ -5,7 +5,7 @@ import { openLanguage, say } from './shared/copy/index.js';
 import { admitEntry, allowReopen, pictureOnly, watchReturn } from './shared/entry-pass.js';
 import { stalledMap } from './shared/opening-words.js';
 import { openEvents } from './shared/seoul-events.js';
-import { claimPage, leaveState, returnState } from './mapped/fresh-page.js';
+import { claimPage, leaveState, openPage, returnState } from './mapped/fresh-page.js';
 import { returnBattle } from './battle/on-page/kept.js';
 import { oneMode } from './mapped/one-mode.js';
 import { openFailure, reloadInFront, shouldReload, tellFailure, watchScripts } from './mapped/open-failure.js';
@@ -57,7 +57,7 @@ function offerReload({ title, action }) {
   worded(heading, title);
   retry.type = 'button';
   worded(retry, '다시 열기');
-  retry.onclick = () => { allowReopen(); location.reload(); };
+  retry.onclick = () => { allowReopen(); void openPage(location.href, globalThis, { reload: true }); };
   panel.replaceChildren(heading, retry);
   if (action) heading.after(worded(document.createElement('p'), action));
   panel.hidden = false;

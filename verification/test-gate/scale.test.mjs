@@ -138,3 +138,23 @@ test('FPS 표시 없이 잰 회차는 못 잰 것이 되고, 판정과 종료 �
   for (const meter of [false, undefined]) { const told = finalOf(fine, meter); assert.deepEqual(of(told), [false, 'fail', 1]); assert.match(sheetOf('iphone', told), /불합격[\s\S]*안 잼: FPS 표시/); }
   assert.deepEqual(fine.missing, [], '받은 판정은 고치지 않는다');
 });
+test('verdictOf 와 sheetOf 는 memory 가 없으면 그대로이고, memory 가 있으면 물리 메모리 표를 덧붙인다', () => {
+  const plain = verdictOf('iphone', rounds('iphone'), inside, given);
+  assert.equal('memory' in plain, false);
+  assert.doesNotMatch(sheetOf('iphone', plain), /물리 메모리/);
+
+  const mem = { unit: 'MiB', runPeak: { app: 110, web: 680, gpu: 590, total: 1380 }, steady: { app: 105, web: 640, gpu: 520, total: 1265 }, growth: { app: 0, web: 20, gpu: 12, total: 32 }, missing: [] };
+  const withMem = verdictOf('iphone', rounds('iphone'), inside, { ...given, memory: mem });
+  assert.equal(withMem.pass, true);
+  assert.equal(withMem.memory.ok, true);
+  const sheet = sheetOf('iphone', withMem);
+  assert.match(sheet, /물리 메모리 \(MiB\): 통과/);
+  assert.match(sheet, /\| GPU 프로세스 최고 \| 590 \| 650 \| 통과 \|/);
+
+  const overMem = { ...mem, runPeak: { ...mem.runPeak, gpu: 700, total: 1490 } };
+  const overVerdict = verdictOf('iphone', rounds('iphone'), inside, { ...given, memory: overMem });
+  assert.equal(overVerdict.pass, true, '물리 메모리가 넘어도 기존 프레임 관문 판정과 종료 값은 유지된다');
+  assert.equal(overVerdict.memory.ok, false);
+  assert.match(sheetOf('iphone', overVerdict), /물리 메모리 \(MiB\): 상한 초과/);
+  assert.equal(submit('iphone', rounds('iphone'), 'pass', { memory: { ...overMem, verdict: false } }), '', '원자료에 raw.memory 가 있어도 기존 관문 재검증과 호환된다');
+});

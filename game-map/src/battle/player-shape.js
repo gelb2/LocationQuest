@@ -20,9 +20,9 @@ export function fuseHull(paint) {
   tankRoot.updateMatrixWorld(true);
   for (const { mesh, side, radius } of wheelMeshes) { const { y, z } = chassisPivot.worldToLocal(mesh.getWorldPosition(hub)); wheels.set(mesh, { y, z, k: side / radius }); }
   const leave = new Set([trackShoeMesh, shtoraHalo, ...podTubeCells.map(cell => cell.nose), ...muzzleFlashes.map(flash => flash.mesh), ...hardpoints.map(point => point.ring), ...weaponModules]);
-  return fuse(tankRoot, { moves: new Set(frames), leave, wheels, fused: paint });
+  return fuse(tankRoot, { moves: new Set(frames), leave, wheels, fused: paint, compact: true });
 }
-export const fuseArm = (module, paint) => fuse(module, { moves: new Set(framesOf(module).slice(1)), fused: paint });
+export const fuseArm = (module, paint) => fuse(module, { moves: new Set(framesOf(module).slice(1)), fused: paint, compact: true });
 
 const kinds = new Map([[trackBandMatL, 'left'], [trackBandMatR, 'right'], [shtoraLensMat, 'lens']]);
 /** 무리별로 합친 메시를 갈래로 나눈다. 갈래마다 [{ mesh, geometry, bone }] 이다. */
@@ -37,7 +37,7 @@ export const noses = paint => podTubeCells.map(({ nose }, i) => {
   const holder = new T.Group(), part = nose.clone(false);
   Object.assign(part, { visible: true, castShadow: false });
   holder.add(part);
-  return { mesh: nose.parent, geometry: fuse(holder, { fused: paint })[0].geometry, bone: frames.length + i };
+  return { mesh: nose.parent, geometry: fuse(holder, { fused: paint, compact: true })[0].geometry, bone: frames.length + i };
 });
 
 /** 구운 글자를 읽는다. 조각마다 삼각형의 [꼭짓점 셋, 원래 삼각형] 이 잇닿은 배열을 준다. */
@@ -75,6 +75,7 @@ export function pack(pieces) {
 }
 
 const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), p = new T.Vector3(), share = new T.Vector3();
+const read = (attr, method, idx) => attr.isFloat16BufferAttribute ? T.DataUtils.fromHalfFloat(attr[method](idx)) : attr[method](idx);
 /** 정점을 모으는 그릇. 평평한 면의 정점은 자리만 옮겨 가고 방향과 무늬는 원래 삼각형의 것을 그대로 잇는다. */
 export function gather() {
   const rows = { position: [], normal: [], uv: [], part: [], receives: [], bone: [] };
@@ -92,9 +93,9 @@ export function gather() {
     rows.normal.push(normal.getX(source), normal.getY(source), normal.getZ(source));
     if (flat) {
       T.Triangle.getBarycoord(p, a.fromBufferAttribute(position, i), b.fromBufferAttribute(position, j), c.fromBufferAttribute(position, k), share);
-      rows.uv.push(share.x * uv.getX(i) + share.y * uv.getX(j) + share.z * uv.getX(k), share.x * uv.getY(i) + share.y * uv.getY(j) + share.z * uv.getY(k));
-    } else rows.uv.push(uv.getX(v), uv.getY(v));
-    if (part) rows.part.push(part.getX(source), part.getY(source), part.getZ(source), part.getW(source));
+      rows.uv.push(share.x * read(uv, 'getX', i) + share.y * read(uv, 'getX', j) + share.z * read(uv, 'getX', k), share.x * read(uv, 'getY', i) + share.y * read(uv, 'getY', j) + share.z * read(uv, 'getY', k));
+    } else rows.uv.push(read(uv, 'getX', v), read(uv, 'getY', v));
+    if (part) rows.part.push(read(part, 'getX', source), read(part, 'getY', source), read(part, 'getZ', source), read(part, 'getW', source));
     if (receives) rows.receives.push(receives.getX(source));
     if (bone !== undefined) rows.bone.push(bone);
     return at;

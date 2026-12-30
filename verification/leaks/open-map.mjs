@@ -98,6 +98,19 @@ export async function openMap({ keep, region, fights = true, both = false, stand
     }
     return [x, z];
   }
+  /** 열린 조각 안에서 시점을 옮겨 240m 칸 생성·회수·재방문을 밟는다. */
+  async function roam(x, z, frames = 45, eye = camera) {
+    at.set(x, 10, z);
+    camera.position.set(x, 55, z + 60);
+    camera.lookAt(at);
+    camera.updateMatrixWorld();
+    for (let i = 0; i < frames; i++) {
+      seconds += 1 / 60;
+      world.update(seconds, eye, false, at, false, fights && !both ? { steady: camera, tank: at } : undefined);
+      world.grow(performance.now() + 30);
+      await order.settle();
+    }
+  }
   /** 조각이 아니라 한 구역을 통째로 짓는 지도(경기도 광주)를 연다. 새는 이 지도에만 있다. */
   async function openRegion(id) {
     const [{ loadMappedScene }, { buildScene }, { groundSampler }] = await Promise.all(['mapped/load-scene.js', 'world-real/scene.js', 'mapped/spatial.js'].map(module));
@@ -116,5 +129,5 @@ export async function openMap({ keep, region, fights = true, both = false, stand
     made.opened(false);
     return made;
   }
-  return { world, hooks, module, stay, openRegion, openBattle, renderer };
+  return { world, hooks, module, stay, roam, openRegion, openBattle, renderer };
 }

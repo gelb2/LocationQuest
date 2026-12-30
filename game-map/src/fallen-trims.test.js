@@ -21,8 +21,9 @@ function smallGpu(multi = true) {
     bufferSubData(target, to, from, at, count) {
       assert.equal(target, gl.COPY_WRITE_BUFFER);
       assert.ok(count > 0, '길이 0은 배열의 끝까지 적는다');
-      writes.push({ start: to / 4, count });
-      memory.get(bound[target]).set(from.subarray(at, at + count), to / 4);
+      const start = to / from.BYTES_PER_ELEMENT;
+      writes.push({ start, count });
+      memory.get(bound[target]).set(from.subarray(at, at + count), start);
     } };
   /** three.js 가 색인을 처음 올리는 차례. 올린 뒤 VAO 의 색인 버퍼는 묶인 채다. */
   const land = index => { const buffer = {}; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer); memory.set(buffer, index.array.slice()); index.onUploadCallback(); return () => memory.get(buffer); };
@@ -215,4 +216,30 @@ test('다른 메시와 주인이 없는 지도는 듣지 않는다', () => {
     const { position, spans } = trims(options);
     assert.deepEqual([position.onBlank, spans.connect], [undefined, undefined]);
   }
+});
+
+test('꼭짓점을 합친 사각 띠 장식도 지우고 되돌리면 색인과 길이가 처음과 같다', () => {
+  // 건물마다 사각 판을 6꼭짓점(두 삼각형)으로 내보내어 4꼭짓점으로 합쳐지는 경우.
+  const quads = 1200, eachQuads = 30, lotCount = quads / eachQuads, corners = quads * 6;
+  const at = new Float32Array(corners * 3), norm = new Int8Array(corners * 4);
+  for (let q = 0; q < quads; q++) {
+    const lot = Math.floor(q / eachQuads), x = lot * 37 % 170 + q % 8 * 2, z = lot * 53 % 110, s = .05 * 1.4 ** (lot % 10);
+    const base = q * 18;
+    at.set([x, 1, z, x + s, 1, z, x + s, 1 + s, z, x, 1, z, x + s, 1 + s, z, x, 1 + s, z], base);
+    for (let v = 0; v < 6; v++) norm[(q * 6 + v) * 4 + 2] = 127;
+  }
+  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(at, 3)).setAttribute('normal', new THREE.BufferAttribute(norm, 4, true));
+  geometry.userData.owners = Array.from({ length: lotCount }, (_, i) => [i, i * eachQuads * 6, eachQuads * 6]);
+  const [part] = drain(squareSteps(Object.assign(new THREE.Mesh(geometry, new THREE.MeshBasicMaterial()), { name: 'Shop trims' }), true));
+  const { index, attributes: { position }, userData: { spans, owners } } = part.geometry, tile = {};
+  assert.equal(position.count, quads * 4);
+  assert.deepEqual(owners.slice(0, 3), [[0, 0, eachQuads * 4], [1, eachQuads * 4, eachQuads * 4], [2, eachQuads * 8, eachQuads * 4]]);
+  enroll(tile, part);
+  const firstIndex = index.array.slice(), firstSizes = spans.sizes.slice();
+  const { join } = smallGpu(), sent = join({ part, index }), saved = [];
+  for (const id of [0, 5, 19, lotCount - 1]) erase(tile, id, all, saved);
+  assert.equal(spans.sizes.reduce((sum, size, i) => i % steps ? sum : sum + size, 0), (quads * 2 - 4 * eachQuads * 2) * 3);
+  putBack(saved);
+  assert.deepEqual(sent(), firstIndex);
+  assert.deepEqual(spans.sizes, firstSizes);
 });

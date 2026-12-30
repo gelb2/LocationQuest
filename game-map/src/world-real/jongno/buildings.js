@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import outlines from './outlines.json' with { type: 'json' };
 import { Parts, PartsDraft } from '../parts.js';
 import { boxOf } from '../../mapped/area-index.js';
-import { faces, flat, footing, frontOf, glass, grid, metal, offset, panel, stone, tower } from './facade-kit.js';
+import { faces, flat, footing, frontOf, glass, grid, metal, offset, pane, panel, stone, tower } from './facade-kit.js';
 import { drawKyobo } from './buildings/kyobo.js';
 import { drawKTwin } from './buildings/k-twin.js';
 import { drawSejongCenter } from './buildings/sejong-center.js';
@@ -21,13 +21,14 @@ export const jongnoBuildingKind = '종로건물';
 
 /** A tall office on its outline: a stone or glass shaft with its grid, a parapet, and a recessed glazed ground floor. */
 function office(parts, { rings: [ring], floor, top, spec }) {
-  const { wall = '#a7a39a', glazing = '#3e5562', frame = '#c8c6be', bay = 1.6, storey = 3.9, band, crown } = spec;
+  const { wall = '#a7a39a', glazing = '#3e5562', frame = '#c8c6be', storey = 3.9, band, crown } = spec;
+  const bay = Math.max(spec.bay ?? 1.6, 3.0);
   const lobby = floor + Math.min(6, storey * 1.4);
   tower(parts, offset(ring, .6), floor, lobby, { glassColor: '#2f3e45', frame: '#4b5257', bay: 3.2, storey: 0, parapet: 0 });
   tower(parts, ring, lobby, top - (crown ? 3 : 0), { glassColor: spec.stone ? wall : glazing, wall: spec.stone ? wall : undefined, frame, bay, storey, parapet: 1 });
   if (spec.stone) for (const edge of faces(ring).filter(({ length }) => length > 4)) {
     const count = Math.max(1, Math.round(edge.length / bay));
-    for (let at = 0; at < count; at++) for (let y = lobby + storey * .55; y < top - 2; y += storey) panel(parts, edge, (at + .5) * edge.length / count, y, edge.length / count * .58, storey * .5, glazing, glass, { depth: .05, inset: -.03 });
+    for (let at = 0; at < count; at++) for (let y = lobby + storey * .55; y < top - 2; y += storey) pane(parts, edge, (at + .5) * edge.length / count, y, edge.length / count * .58, storey * .5, glazing, glass, .02);
   }
   if (band) for (const edge of faces(ring)) panel(parts, edge, edge.length / 2, lobby + .3, edge.length, .6, band, metal, { depth: .25 });
   if (crown) tower(parts, offset(ring, 1.4), top - 3, top, { glassColor: crown, frame, bay: 2.4, storey: 0, parapet: .6 });

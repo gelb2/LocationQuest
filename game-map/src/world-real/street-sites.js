@@ -10,6 +10,7 @@ import { box as solidBox } from './detail-range/boxes.js';
 import { cellPartSteps, matchSteps, solidSteps } from './detail-range/solids.js';
 import { PaintedBatch, addBatch } from './geometry.js';
 import { Parts, partsMaterial } from './parts.js';
+import { compactParts } from './small-attributes.js';
 import { plainLand } from './plain-land.js';
 import { areaOf, boxAround } from './street-records.js';
 
@@ -265,7 +266,10 @@ export function* siteSteps(group, data, { ground, land, detail }) {
   yield;
   if (parts.index.length) {
     const material = partsMaterial('Site works', detail, [0, -1000, 0]);
-    for (const cell of yield* cellPartSteps(parts, cellSize)) stand(group, 'Site works', cell.geometry, material, yield* solidSteps(cell, { most: 96 }));
+    for (const cell of yield* cellPartSteps(parts, cellSize)) {
+      const solids = yield* solidSteps(cell, { most: 96 });
+      stand(group, 'Site works', compactParts(cell.geometry), material, solids);
+    }
   }
   for (const { batch, solids } of heaps.values()) {
     const { geometry } = batch.mesh(debrisMaterial()), { position, color } = geometry.attributes, tones = new Float32Array(position.count * 3);

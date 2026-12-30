@@ -6,7 +6,7 @@ import { steps } from '../span-ranks.js';
 /** 묶음 하나에 담는 삼각형의 수. 길이를 16비트로 적는다. */
 const longest = 65535;
 /** 칸 하나를 다시 늘어놓는 자리. 칸을 나눌 때 가장 큰 칸에 맞추고 모든 메시가 함께 쓴다. */
-let scratch = new Uint32Array(0);
+let scratch16 = new Uint16Array(0), scratch32 = new Uint32Array(0);
 
 /** 칸마다 원본에서 이어지고 단계가 같은 삼각형을 한 묶음으로 센다. `runs` 를 주면 첫 삼각형, 개수, 단계를 적는다. */
 function layRuns({ start, whole, first, low, high }, sorted, kept, runs) {
@@ -51,7 +51,7 @@ function flip(state, i, a, b, gone) {
 
 /** 칸 `i` 의 남은 삼각형을 원래 차례로 앞에, 지운 것을 뒤에 늘어놓고 단계마다의 길이를 고친다. 자리가 바뀐 구간만 보낸다. */
 function lay(state, i) {
-  const { cells: { start, whole, first }, runs, dead, bits, sizes, joined, head, tail } = state, all = whole[i] / 3, end = first[i + 1];
+  const { cells: { start, whole, first }, runs, dead, bits, sizes, joined, head, tail, triVerts, u16 } = state, all = whole[i] / 3, end = first[i + 1], scratch = u16 ? scratch16 : scratch32;
   let alive = 0, fallen = all - dead[i], order = 0, level = steps - 1, low = 0, still = 0;
   for (let r = first[i]; r < end; r++) {
     for (; level > runs.level[r]; level--) sizes[i * steps + level] = alive * 3;
@@ -59,7 +59,8 @@ function lay(state, i) {
       if (order === head) low = alive;
       const gone = bits[t >> 5] >> (t & 31) & 1, at = (gone ? fallen++ : alive++) * 3;
       if (gone && order > tail) still++;
-      scratch[at] = t * 3; scratch[at + 1] = t * 3 + 1; scratch[at + 2] = t * 3 + 2;
+      if (triVerts) { const k = t * 3; scratch[at] = triVerts[k]; scratch[at + 1] = triVerts[k + 1]; scratch[at + 2] = triVerts[k + 2]; }
+      else { scratch[at] = t * 3; scratch[at + 1] = t * 3 + 1; scratch[at + 2] = t * 3 + 2; }
     }
   }
   // 한 명령으로 여러 구간을 보내지 못하는 기기에서는, 이웃 칸과 이어 붙던 단계의 길이를 그대로 둔다. 줄이면 명령이 둘로 갈린다. 뒤에 남는 것은 넓이가 없는 삼각형이다.
@@ -68,10 +69,10 @@ function lay(state, i) {
 }
 
 /** `scratch` 의 `[low, high)` 를 색인의 `start` 칸에 적는다. 페이지에서 놓은 색인은 GPU의 버퍼에 바로 적는다. */
-function send({ index, gl, buffer }, start, low, high) {
+function send({ index, gl, buffer, u16 }, start, low, high) {
   // WebGL2의 bufferSubData는 길이 0을 배열의 끝까지로 읽는다.
   if (high <= low) return;
-  const array = onPage(index);
+  const scratch = u16 ? scratch16 : scratch32, array = onPage(index);
   if (array) {
     for (let i = low; i < high; i++) array[start + i] = scratch[i];
     touch(index, start + low, high - low);
@@ -84,7 +85,27 @@ function send({ index, gl, buffer }, start, low, high) {
 
 /** 좌표의 `[from, from + count)` 를 지웠거나 되돌렸다는 알림을 받는다. 세 꼭짓점이 모두 든 삼각형만 센다. */
 function hear(state, from, count, gone) {
-  const a = Math.ceil(from / 9), b = Math.floor((from + count) / 9), { low, high, whole } = state.cells, able = onPage(state.index) || state.buffer;
+  let a, b;
+  if (state.triVerts) {
+    const owners = state.owners, vFrom = Math.ceil(from / 3), vTo = Math.floor((from + count) / 3);
+    let lo = 0, hi = owners.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (owners[mid][1] + owners[mid][2] <= vFrom) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo < owners.length && owners[lo][1] === vFrom && owners[lo][2] === vTo - vFrom) { a = owners[lo][3]; b = owners[lo][4]; }
+    else {
+      a = Infinity; b = -1;
+      for (let i = lo; i < owners.length; i++) {
+        const [, start, len, triFrom, triTo] = owners[i];
+        if (start >= vTo) break;
+        if (start >= vFrom && start + len <= vTo) { if (triFrom < a) a = triFrom; if (triTo > b) b = triTo; }
+      }
+      if (!(a < b)) return;
+    }
+  } else { a = Math.ceil(from / 9); b = Math.floor((from + count) / 9); }
+  const { low, high, whole } = state.cells, able = onPage(state.index) || state.buffer;
   for (let i = 0; i < whole.length; i++) if (low[i] < b && high[i] > a && flip(state, i, a, b, gone)) {
     if (able) lay(state, i);
     // 색인을 고칠 길이 없으면 칸을 통째로 보낸다. 지운 삼각형은 넓이가 없고, 되돌린 것은 빠지지 않는다.
@@ -104,15 +125,17 @@ function connect(state, gl, multi) {
 
 /** 색인 없는 장식을 칸으로 나눈 `packed` 가 지운 좌표를 따라가게 한다. `kept` 는 삼각형마다의 단계다.
  * 쓰는 배열은 여기서 모두 잡고, 지우고 되돌릴 때는 새로 잡지 않는다. 그래픽 연결은 `spans.connect` 로 한 번만 받고, 받기 전에는 페이지의 색인을 고친다. */
-export function followFallen(packed, kept) {
-  const { index, attributes: { position }, userData: { spans } } = packed, { count, start, sizes } = spans;
+export function followFallen(packed, kept, weld, rawSorted) {
+  const { index, attributes: { position }, userData: { spans } } = packed, { count, start, sizes } = spans, u16 = index.array instanceof Uint16Array;
   const cells = { start, whole: new Uint32Array(count), first: new Uint32Array(count + 1), low: new Uint32Array(count), high: new Uint32Array(count) };
   let widest = 0;
   for (let i = 0; i < count; i++) widest = Math.max(widest, cells.whole[i] = sizes[i * steps]);
-  if (scratch.length < widest) scratch = new Uint32Array(widest);
-  const many = layRuns(cells, index.array, kept), runs = { from: new Uint32Array(many), size: new Uint16Array(many), level: new Uint8Array(many) };
-  layRuns(cells, index.array, kept, runs);
-  let state = { cells, runs, sizes, index, gl: null, buffer: null, joined: true, dead: new Uint32Array(count), bits: new Int32Array(Math.ceil(kept.length / 32)), head: -1, tail: -1 };
+  if (u16) { if (scratch16.length < widest) scratch16 = new Uint16Array(widest); }
+  else if (scratch32.length < widest) scratch32 = new Uint32Array(widest);
+  const source = rawSorted ?? index.array, many = layRuns(cells, source, kept), runs = { from: new Uint32Array(many), size: new Uint16Array(many), level: new Uint8Array(many) };
+  layRuns(cells, source, kept, runs);
+  let state = { cells, runs, sizes, index, u16, gl: null, buffer: null, joined: true, dead: new Uint32Array(count), bits: new Int32Array(Math.ceil(kept.length / 32)), head: -1, tail: -1,
+    ...weld && { triVerts: weld.cornerToVert.slice(), owners: weld.owners } };
   // 색인을 올린 직후, 페이지의 배열을 놓기 전에 불린다(webgl-resources.js 의 dropArray).
   index.landed = () => { if (state?.gl && !state.buffer) state.buffer = state.gl.getParameter(state.gl.ELEMENT_ARRAY_BUFFER_BINDING); };
   spans.connect = (gl, multi) => { spans.connect = undefined; connect(state, gl, multi); };

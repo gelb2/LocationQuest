@@ -18,7 +18,7 @@ export function trip(name) {
   throw left.error;
 }
 
-const kit = globalThis.explorePageKit = { say, spy, wait, trip, touch: false };
+const kit = globalThis.explorePageKit = { say, spy, wait, trip, touch: false, isLocalApp: () => false };
 const src = new URL('../../game-map/src/', import.meta.url).href;
 const make = lines => 'data:text/javascript,' + encodeURIComponent(`const kit = globalThis.explorePageKit; ${lines}`);
 const pass = (...names) => make(names.map(name => `export const ${name} = (...args) => kit.${name}(...args);`).join(' '));
@@ -27,11 +27,11 @@ const stubs = {
   'battle/operation.js': pass('courseReady', 'prepareOperation', 'prepareOperationScreen', 'openOperation'), 'sound/ambience-synth.js': pass('prepareAmbience'),
   'mapped/timeline.js': pass('mountTimeline'), 'mapped/region-list.js': pass('regionList'), 'mapped/load-tiles.js': pass('loadTileIndex', 'loadTileAreas'),
   'mapped/load-scene.js': pass('holdScene', 'loadMappedScene', 'loadMappedRing', 'loadRegionPlaces', 'withRing'), 'shared/idle.js': pass('mountIdle'), 'explore/courses/index.js': pass('mountCourses'), 'shared/sound-settings.js': pass('openSoundSettings'),
-  'world-real/launch-files.js': pass('launchTiles', 'receiveTiles', 'receiveModules'), 'battle/launch-surroundings.js': pass('receiveSurroundings'), 'battle/on-page/course-tiles.js': pass('courseTiles'), 'mapped/map-shelf.js': pass('mapShelf', 'mapPacks'),
+  'world-real/launch-files.js': pass('launchTiles', 'receiveTiles', 'receiveModules'), 'battle/launch-surroundings.js': pass('receiveSurroundings'), 'battle/on-page/course-tiles.js': pass('courseTiles'), 'mapped/map-shelf.js': pass('mapShelf', 'mapPacks', 'isLocalApp'),
   'mapped/building-settings.js': make(`export const publishedSettings = undefined, loadBuildingSettings = async () => ({});`),
   // 오프닝은 파일 목록과 그리는 쪽만 대역이다. 받기와 막을 고르는 일은 진짜 코드다.
   'battle/opening/assets.js': make(`export const music = '/game-map/assets/opening.mp3', pictures = [], voices = { 하나: '/game-map/assets/voice.mp3' };`), 'battle/opening/show.js': pass('openingShow'),
-  'world-real/picture-size.js': make(`export let touch = false; kit.setTouch = on => { touch = on; };`),
+  'world-real/picture-size.js': make(`export let touch = false; export const paper = () => {}; kit.setTouch = on => { touch = on; };`),
 };
 for (const url of Object.values(stubs)) await import(url);
 const mine = /game-map\/src\/(?:mapped\/(?:explorer|change-mode)|battle\/on-page\/|explore\/|mapped\/opening\/)/;

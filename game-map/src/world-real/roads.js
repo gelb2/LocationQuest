@@ -63,7 +63,7 @@ export function paintPiece(batch, points, ground, brink) {
 /** `lots` 는 주차장 바닥의 높이다. 주면 횡단보도와 과속방지턱과 주차칸의 선도 같은 메시에 칠한다. 구역 하나를 연 지도는 거리 물건(street-objects.js, parked-cars.js)이 칠한다. */
 export function assembleRoadPaint(group, data, ground, mats, lots) {
   const { mobility, street } = data, footway = street && footwayPaint(street), brink = brinks(data, ground), off = brink ? (x, z) => footway?.(x, z) || brink(x, z) : footway;
-  const [white, yellow, blue] = [mats.laneWhite, mats.laneYellow, mats.laneBlue].map(paint => new GeometryBatch({ paint })), batches = { white, yellow, blue };
+  const [white, yellow, blue] = [mats.laneWhite, mats.laneYellow, mats.laneBlue].map(paint => new GeometryBatch({ textured: false, paint })), batches = { white, yellow, blue };
   for (const road of mobility.roads) {
     for (const stretch of road.middles ?? []) markStretch({ white, yellow }, stretch, ground, paintLine);
     for (const { type, points } of road.markings ?? []) {

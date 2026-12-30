@@ -111,12 +111,22 @@ function prepareCasings(run, mat, isHeavy) {
   }, oldest => releaseCasingAt(shellCasings.indexOf(oldest)));
 }
 
-function finishEffects(run) {
-  if (session === run) session = undefined;
+function clearEffects(run) {
+  if (!run) return;
   for (let i = vfxParticles.length - 1; i >= 0; i--) if (vfxParticles[i][owner] === run) releaseSpriteAt(i);
   for (let i = shellCasings.length - 1; i >= 0; i--) if (shellCasings[i][owner] === run) releaseCasingAt(i);
   for (let i = flameStreams.length - 1; i >= 0; i--) if (flameStreams[i][owner] === run) releaseFlameAt(i);
   for (let i = groundFires.length - 1; i >= 0; i--) if (groundFires[i][owner] === run) releaseFireAt(i);
+}
+
+/** 전투를 잠시 접을 때 남은 파티클·탄피·화염·바닥 불씨를 풀로 돌려보낸다. 준비한 풀은 그대로 둔다. */
+export function clearBattleEffects() {
+  clearEffects(session);
+}
+
+function finishEffects(run) {
+  if (session === run) session = undefined;
+  clearEffects(run);
   for (const sprite of run.sprites) run.layer.remove(sprite);
   run.sprites.length = 0;
   for (const object of run.stock) {

@@ -133,6 +133,53 @@ function viewButtons(map, modes, city, day, boot, explore, pressed) {
     element(id).addEventListener('click', () => { if (map.renderer) press(map.renderer); });
 }
 
+function attachExplorerEvents({ chrome, trail, homeKey, modes, map, plan, intro, boot, day, shelf, visits, rename }) {
+  addEventListener('lq:language', rename);
+  if (chrome) {
+    trail.querySelector('.place-close').hidden = false;
+    homeKey.hidden = false;
+    homeKey.onclick = () => modes.leave('home');
+    addEventListener('lq:argos-resortie', ({ detail }) => modes.resortie(detail.operation, detail.failed));
+    // 메인화면으로 나가는 결산 판이 떠 있는 동안 첫 화면의 메뉴 뒤에서 보일 첫 그림을 준비한다. 전투는 그대로 이어진다.
+    addEventListener('lq:argos-leaving', ({ detail: { to } }) => { const mode = map.renderer?.mode; if (to === 'home') mode?.readyExplore?.(); else mode?.dropExplore?.(); });
+    addEventListener('lq:argos-leave', ({ detail: { to, ...panel } }) => modes.leave(to, panel));
+    addEventListener('popstate', () => {
+      if (plan.open) document.querySelector('dialog.argos-operation[open]')?.close();
+      intro.quit();
+      visits.visit(new URLSearchParams(location.search));
+    });
+    followCities(trail, () => modes.battle || modes.switching || Boolean(boot?.onScreen));
+    // 켜 둔 사이 새 판이 나오면 비행 중인 첫 화면은 바로 새로 연다. 탐색과 전투는 하던 것을 끊지 않고 다음에 모드에 들어갈 때 새로 연다.
+    watchRelease(() => {
+      modes.outdate();
+      if (boot?.looking && map.renderer?.flyingOver && !boot.loading && !plan.open && !modes.switching) reloadInFront();
+    });
+  }
+  keepPlace(() => {
+    const start = modes.battle && chrome && !modes.switching && !map.loading ? map.renderer?.mode?.recoveryStart : undefined;
+    return start?.navigation && { clock: day.now, start, region: map.view().opened, there: map.coords(start.at) };
+  });
+  window.addEventListener('pagehide', event => {
+    if (event.persisted) return;
+    // 한 항목에서 실패해도 이후 화면에 앞 지도의 작업자·오디오·배열이 남지 않게 한다.
+    const errors = [];
+    for (const release of [
+      () => map.leave(), () => plan.release(), () => shelf.clear?.(), () => intro?.dispose?.(),
+      () => closePackWorkers(), () => clearSoundtrack(), () => closeAudioContexts(), () => mapBuffers.clear(),
+    ]) {
+      try { release(); } catch (error) { errors.push(error); }
+    }
+    if (errors.length) console.error(new AggregateError(errors, '지도를 떠나며 자원을 정리하지 못했습니다.'));
+  });
+  window.__lqResources = () => ({
+    mode: map.mode ?? null,
+    battle: modes.battle,
+    shelf: shelf.stats?.() ?? null,
+    soundtrack: soundtrackStats(),
+    map: map.renderer?.resourceCounts?.() ?? null,
+  });
+}
+
 /** `music` 은 음악 플레이어의 코드와 정식 사운드트랙을 다 받는 때다. */
 export function startMappedExplorer(configuration, boot, cover, music) {
   const { board, city, recovery, over, fixed, region: first, inCity, battle: fighting } = readAddress(configuration);
@@ -339,50 +386,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     if (!boot?.onScreen && !visits.pending && !visits.restoring) history.replaceState(homeMark(), '', mapModeAddress(location.search, city.id, explore.titles.region.id, false));
   }
 
-  addEventListener('lq:language', rename);
-  if (chrome) {
-    trail.querySelector('.place-close').hidden = false;
-    homeKey.hidden = false;
-    homeKey.onclick = () => modes.leave('home');
-    addEventListener('lq:argos-resortie', ({ detail }) => modes.resortie(detail.operation, detail.failed));
-    // 메인화면으로 나가는 결산 판이 떠 있는 동안 첫 화면의 메뉴 뒤에서 보일 첫 그림을 준비한다. 전투는 그대로 이어진다.
-    addEventListener('lq:argos-leaving', ({ detail: { to } }) => { const mode = map.renderer?.mode; if (to === 'home') mode?.readyExplore?.(); else mode?.dropExplore?.(); });
-    addEventListener('lq:argos-leave', ({ detail: { to, ...panel } }) => modes.leave(to, panel));
-    addEventListener('popstate', () => {
-      if (plan.open) document.querySelector('dialog.argos-operation[open]')?.close();
-      intro.quit();
-      visits.visit(new URLSearchParams(location.search));
-    });
-    followCities(trail, () => modes.battle || modes.switching || Boolean(boot?.onScreen));
-    // 켜 둔 사이 새 판이 나오면 비행 중인 첫 화면은 바로 새로 연다. 탐색과 전투는 하던 것을 끊지 않고 다음에 모드에 들어갈 때 새로 연다.
-    watchRelease(() => {
-      modes.outdate();
-      if (boot?.looking && map.renderer?.flyingOver && !boot.loading && !plan.open && !modes.switching) reloadInFront();
-    });
-  }
-  keepPlace(() => {
-    const start = modes.battle && chrome && !modes.switching && !map.loading ? map.renderer?.mode?.recoveryStart : undefined;
-    return start?.navigation && { clock: day.now, start, region: map.view().opened, there: map.coords(start.at) };
-  });
-  window.addEventListener('pagehide', event => {
-    if (event.persisted) return;
-    // 한 항목에서 실패해도 이후 화면에 앞 지도의 작업자·오디오·배열이 남지 않게 한다.
-    const errors = [];
-    for (const release of [
-      () => map.leave(), () => plan.release(), () => shelf.clear?.(), () => intro?.dispose?.(),
-      () => closePackWorkers(), () => clearSoundtrack(), () => closeAudioContexts(), () => mapBuffers.clear(),
-    ]) {
-      try { release(); } catch (error) { errors.push(error); }
-    }
-    if (errors.length) console.error(new AggregateError(errors, '지도를 떠나며 자원을 정리하지 못했습니다.'));
-  });
-  window.__lqResources = () => ({
-    mode: map.mode ?? null,
-    battle: modes.battle,
-    shelf: shelf.stats?.() ?? null,
-    soundtrack: soundtrackStats(),
-    map: map.renderer?.resourceCounts?.() ?? null,
-  });
+  attachExplorerEvents({ chrome, trail, homeKey, modes, map, plan, intro, boot, day, shelf, visits, rename });
   viewButtons(map, modes, city, day, boot, explore, () => { flatSoon = false; });
 
   if (boot) {

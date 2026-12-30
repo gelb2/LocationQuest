@@ -133,13 +133,13 @@ function wallRing(batch, item, ring, lower, upper, storey) {
     batch.triangle(a, c, b, sheet(0, foot, across, top, across, foot));
     if (!storey) continue;
     // How far a point is from the end and the top of its wall, and the shade of the whole building.
-    const tone = storey.tone ?? .5, height = upper - lower;
+    const tone = THREE.DataUtils.toHalfFloat(storey.tone ?? .5), spanH = THREE.DataUtils.toHalfFloat(span), highH = THREE.DataUtils.toHalfFloat(upper - lower), zeroH = 0;
     let next = batch.rimValues.take(18);
     const rims = batch.rimValues.array;
     // 삼각형 둘의 모서리 a d c, a c b. a 와 d 는 벽 끝까지 span, a 와 b 는 벽 위까지 height 만큼 떨어져 있다.
     for (let corner = 0; corner < 6; corner++) {
-      rims[next++] = corner === 0 || corner === 1 || corner === 3 ? span : 0;
-      rims[next++] = corner === 0 || corner === 3 || corner === 5 ? height : 0;
+      rims[next++] = corner === 0 || corner === 1 || corner === 3 ? spanH : zeroH;
+      rims[next++] = corner === 0 || corner === 3 || corner === 5 ? highH : zeroH;
       rims[next++] = tone;
     }
     if (!storey.skin) continue;
@@ -154,7 +154,7 @@ function wallRing(batch, item, ring, lower, upper, storey) {
 export class GeometryBatch {
   positions = new Growing(Float32Array);
   normals = new Growing(Int8Array);
-  rimValues = new Growing(Float32Array);
+  rimValues = new Growing(Uint16Array);
   // 바닥에 칠한 줄이 가늘어질 때 넓힐 쪽(thin-parts.js). 꼭짓점마다 줄 가운데에서 바깥쪽 방향 x y z 와 줄의 폭(m), 127로 나눈 부호 있는 네 바이트다.
   acrossValues;
   // 마감 배열을 읽는 벽(설계 6.2): 꼭짓점마다 skin(마감, 창, 간격, 0), tint(벽 색, 마모), trim(창틀 색, 때) 각 네 바이트. 부호 없는 8비트, 정규화하지 않는다.
@@ -206,6 +206,36 @@ export class GeometryBatch {
     else{uvs[t]=a[0]/10;uvs[t+1]=a[2]/10;uvs[t+2]=b[0]/10;uvs[t+3]=b[2]/10;uvs[t+4]=c[0]/10;uvs[t+5]=c[2]/10;}
   }
 
+  /** `triangle` 과 같되, 세 꼭짓점마다 단위 방향 `na`, `nb`, `nc` 를 적는다. 곡면의 꼭짓점을 합칠 때 쓴다. */
+  triangleNormals(a, b, c, na, nb, nc, uv) {
+    const at = this.positions.take(9), p = this.positions.array, { low, high } = this;
+    if (ownership.on && (!this.owners || this.owners.at(-1)[0] !== ownership.id)) {
+      (this.owners ??= []).push([ownership.id, at / 3, Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
+    }
+    const own = this.owners?.at(-1);
+    p[at]=a[0];p[at+1]=a[1];p[at+2]=a[2];p[at+3]=b[0];p[at+4]=b[1];p[at+5]=b[2];p[at+6]=c[0];p[at+7]=c[1];p[at+8]=c[2];
+    for (let axis = 0; axis < 3; axis++) {
+      const least = Math.min(a[axis], b[axis], c[axis]), most = Math.max(a[axis], b[axis], c[axis]);
+      if (least < low[axis]) low[axis] = least;
+      if (most > high[axis]) high[axis] = most;
+      if (!own) continue;
+      if (least < own[2 + axis]) own[2 + axis] = least;
+      if (most > own[5 + axis]) own[5 + axis] = most;
+    }
+    let k = this.normals.take(12);
+    const normals = this.normals.array;
+    for (const dir of [na, nb, nc]) {
+      normals[k++] = Math.round(Math.min(1, Math.max(-1, dir[0])) * 127);
+      normals[k++] = Math.round(Math.min(1, Math.max(-1, dir[1])) * 127);
+      normals[k++] = Math.round(Math.min(1, Math.max(-1, dir[2])) * 127);
+      normals[k++] = 0;
+    }
+    if (!this.uvs) return;
+    const t = this.uvs.take(6), uvs = this.uvs.array;
+    if(uv){uvs[t]=uv[0][0];uvs[t+1]=uv[0][1];uvs[t+2]=uv[1][0];uvs[t+3]=uv[1][1];uvs[t+4]=uv[2][0];uvs[t+5]=uv[2][1];}
+    else{uvs[t]=a[0]/10;uvs[t+1]=a[2]/10;uvs[t+2]=b[0]/10;uvs[t+3]=b[2]/10;uvs[t+4]=c[0]/10;uvs[t+5]=c[2]/10;}
+  }
+
   /** `depth`는 삼각형 하나를 반으로 나누는 횟수의 상한이다. 모자라면 이웃한 삼각형의 변이 어긋나 틈이 생긴다. */
   floor(item, sample, spacing = Infinity, depth = 9) {
     const { points, faces } = triangulate(item);
@@ -227,7 +257,7 @@ export class GeometryBatch {
     geometry.setAttribute('position',new THREE.BufferAttribute(at,3));
     geometry.setAttribute('normal',new THREE.BufferAttribute(this.normals.fitted,4,true));
     if(this.uvs)geometry.setAttribute('uv',new THREE.BufferAttribute(this.uvs.fitted,2));
-    if(this.rimValues.length)geometry.setAttribute('rim',new THREE.BufferAttribute(this.rimValues.fitted,3));
+    if(this.rimValues.length)geometry.setAttribute('rim',new THREE.Float16BufferAttribute(this.rimValues.fitted,3));
     if(this.acrossValues?.length)geometry.setAttribute('across',new THREE.BufferAttribute(this.acrossValues.fitted,4,true));
     if(this.skins.length)for(const [name,growing] of [['skin',this.skins],['tint',this.tints],['trim',this.trims]])geometry.setAttribute(name,new THREE.BufferAttribute(growing.fitted,4));
     if (this.owners) {

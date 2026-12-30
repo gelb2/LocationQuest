@@ -1084,6 +1084,13 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· makeFacadeProps#1.remove(<조각 built 할 일 0 빛 18 때마다 7 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 2, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 1, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 1, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: true, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· makeRoofProps#1.remove(<조각 built 할 일 0 빛 18 때마다 7 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 5, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 5, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 5, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: buildingDetailSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 1층))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 거리 물건))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: parkingSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 경계석))
 · ringWidth(574, 40)
 · setRing(PerspectiveCamera(), <ringWidth#4>, 800)
 · narrowest(PerspectiveCamera())
@@ -1175,11 +1182,6 @@
 # 형상 거리 물건 보임 - 0 
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
-# 형상 buildingDetailSteps 보임 - 0 
-# 형상 1층 보임 - 0 
-# 형상 거리 물건 보임 - 0 
-# 형상 parkingSteps 보임 - 0 
-# 형상 경계석 보임 - 0 
 # 평면도에서 남은 것 ['groundSpans', 'cars']
 · crownSteps#1(0, 0)
 · makeBuildingUse#1.drawn(<보통집>)
@@ -1210,7 +1212,7 @@
 # 조각 id '6_6'
 # 조각 leafAt 0
 # 조각 lifetime 5
-# 조각 light 18
+# 조각 light 17
 # 조각 loose 표{}
 # 조각 made {far 0: 72, far 2 facade: 36, far 2 roof: 36, far 2: 324, far 5: 180, far 6: 72, far 7: 36, far 8: 180, far 3: 36, far 4: 36, far 9: 72, far 10: 36, near 0: 216, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 72, piece 0: 252, piece 1: 252, piece 3: 252, piece 4: 252, piece 5: 252}
 # 조각 names <지도 목록.tiles.6_6>
@@ -1219,7 +1221,7 @@
 # 조각 partIds 모음{'모형집' '받는집' '명소'}
 # 조각 partModels [{item: <모형집>, made: <openTileModels#1#1#1>}, {item: <받는집>, made: <partsModel#1>}, {item: <명소>, made: <openTileModels#1#4#1>}]
 # 조각 pendingSurface undefined
-# 조각 pieces [{box: [-320, -320, -80, -80], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
+# 조각 pieces [{box: [-320, -320, -80, -80], queued: false, generation: 8, groups: [], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#2.light:undefined}], shops: [<groundFloorSteps#2>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#3.light:undefined}], shops: [<groundFloorSteps#3>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#4.light:undefined}], shops: [<groundFloorSteps#4>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#5.light:undefined}], shops: [<groundFloorSteps#5>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#6.light:undefined}], shops: [<groundFloorSteps#6>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#7.light:undefined}], shops: [<groundFloorSteps#7>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
 # 조각 planUploaded true
 # 조각 planned true
 # 조각 planting <plantSteps#1>
@@ -1231,6 +1233,7 @@
 # 조각 resumed []
 # 조각 riverLevel 2
 # 조각 roadAt 0
+# 조각 shops 6
 # 조각 sites undefined
 # 조각 skyline <roofSkylineSteps#1>
 # 조각 state 'built'
@@ -2349,6 +2352,13 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· makeFacadeProps#1.remove(<조각 built 할 일 0 빛 18 때마다 7 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 2, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 1, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 1, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: true, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· makeRoofProps#1.remove(<조각 built 할 일 0 빛 18 때마다 7 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 5, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 5, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 5, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: buildingDetailSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 1층))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 거리 물건))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: parkingSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 경계석))
 · ringWidth(574, 40)
 · setRing(PerspectiveCamera(), <ringWidth#4>, 800)
 · narrowest(PerspectiveCamera())
@@ -2439,11 +2449,6 @@
 # 형상 거리 물건 보임 - 0 
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
-# 형상 buildingDetailSteps 보임 - 0 
-# 형상 1층 보임 - 0 
-# 형상 거리 물건 보임 - 0 
-# 형상 parkingSteps 보임 - 0 
-# 형상 경계석 보임 - 0 
 # 평면도에서 남은 것 []
 · crownSteps#1(0, 0)
 · makeBuildingUse#1.drawn(<보통집>)
@@ -2474,7 +2479,7 @@
 # 조각 id '6_6'
 # 조각 leafAt 0
 # 조각 lifetime 5
-# 조각 light 18
+# 조각 light 17
 # 조각 loose 표{}
 # 조각 made {far 0: 72, far 1: 36, far 2: 396, far 5: 108, far 6: 72, far 7: 36, far 8: 180, far 3: 36, far 4: 36, far 9: 72, far 10: 36, near 0: 216, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 72, piece 0: 252, piece 1: 252, piece 3: 252, piece 4: 252, piece 5: 252}
 # 조각 names <지도 목록.tiles.6_6>
@@ -2483,7 +2488,7 @@
 # 조각 partIds 모음{'모형집' '받는집' '명소'}
 # 조각 partModels [{item: <모형집>, made: <openTileModels#1#1#1>}, {item: <받는집>, made: <partsModel#1>}, {item: <명소>, made: <openTileModels#1#4#1>}]
 # 조각 pendingSurface undefined
-# 조각 pieces [{box: [-320, -320, -80, -80], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
+# 조각 pieces [{box: [-320, -320, -80, -80], queued: false, generation: 8, groups: [], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#2.light:undefined}], shops: [<groundFloorSteps#2>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#3.light:undefined}], shops: [<groundFloorSteps#3>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#4.light:undefined}], shops: [<groundFloorSteps#4>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#5.light:undefined}], shops: [<groundFloorSteps#5>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#6.light:undefined}], shops: [<groundFloorSteps#6>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: true, generation: 1, groups: [Group(: buildingDetailSteps), Group(: 1층), Group(: 거리 물건), Group(: parkingSteps), Group(: 경계석)], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [ƒ0{streetObjectSteps#7.light:undefined}], shops: [<groundFloorSteps#7>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
 # 조각 planUploaded true
 # 조각 planned true
 # 조각 planting <plantSteps#1>
@@ -2495,6 +2500,7 @@
 # 조각 resumed []
 # 조각 riverLevel 2
 # 조각 roadAt 0
+# 조각 shops 6
 # 조각 sites undefined
 # 조각 skyline <roofSkylineSteps#1>
 # 조각 state 'built'
@@ -3186,6 +3192,13 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· makeFacadeProps#1.remove(<조각 built 할 일 0 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 2, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 1, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 1, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: true, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· makeRoofProps#1.remove(<조각 built 할 일 0 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 5, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 5, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 5, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: buildingDetailSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 1층))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 거리 물건))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: parkingSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 경계석))
 · ringWidth(574, 40)
 · setRing(PerspectiveCamera(), <ringWidth#4>, 800)
 · narrowest(PerspectiveCamera())
@@ -3248,11 +3261,6 @@
 # 형상 Group 보임 - 0 moving true
 # 형상 비침 보임 - 0 
 # 형상 풀 보임 - 0 
-# 형상 buildingDetailSteps 보임 - 0 
-# 형상 1층 보임 - 0 
-# 형상 거리 물건 보임 - 0 
-# 형상 parkingSteps 보임 - 0 
-# 형상 경계석 보임 - 0 
 # 평면도에서 남은 것 ['groundSpans', 'cars']
 · crownSteps#1(-288, -288)
 · makeBuildingUse#1.drawn(<보통집>)
@@ -3881,6 +3889,13 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· makeFacadeProps#1.remove(<조각 built 할 일 0 빛 12 때마다 6 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 2, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 1, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 1, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: true, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· makeRoofProps#1.remove(<조각 built 할 일 0 빛 12 때마다 6 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 5, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 5, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 5, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: buildingDetailSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 1층))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 거리 물건))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: parkingSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 경계석))
 · ringWidth(574, 40)
 · setRing(PerspectiveCamera(), <ringWidth#4>, 800)
 · narrowest(PerspectiveCamera())
@@ -3939,11 +3954,6 @@
 # 형상 Group 보임 - 0 moving true
 # 형상 비침 보임 - 0 
 # 형상 풀 보임 - 0 
-# 형상 buildingDetailSteps 보임 - 0 
-# 형상 1층 보임 - 0 
-# 형상 거리 물건 보임 - 0 
-# 형상 parkingSteps 보임 - 0 
-# 형상 경계석 보임 - 0 
 # 평면도에서 남은 것 []
 · crownSteps#1(-288, -288)
 · makeBuildingUse#1.drawn(<보통집>)
@@ -4467,6 +4477,13 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· makeFacadeProps#1.remove(<조각 built 할 일 0 빛 6 때마다 4 시야 3 떠날 때 4 주인공 5>, {box: [-320, -320, -80, -80], queued: true, generation: 2, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 1, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 1, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: true, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· makeRoofProps#1.remove(<조각 built 할 일 0 빛 6 때마다 4 시야 3 떠날 때 4 주인공 5>, {box: [-320, -320, -80, -80], queued: true, generation: 5, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 5, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 5, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: buildingDetailSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 1층))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 거리 물건))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: parkingSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 경계석))
 · ringWidth(574, 40)
 · setRing(PerspectiveCamera(), <ringWidth#4>, 800)
 · narrowest(PerspectiveCamera())
@@ -4509,11 +4526,6 @@
 # 형상 Group 보임 - 0 moving true
 # 형상 비침 보임 - 0 
 # 형상 풀 보임 - 0 
-# 형상 buildingDetailSteps 보임 - 0 
-# 형상 1층 보임 - 0 
-# 형상 거리 물건 보임 - 0 
-# 형상 parkingSteps 보임 - 0 
-# 형상 경계석 보임 - 0 
 # 평면도에서 남은 것 ['groundSpans', 'cars']
 · crownSteps#1(-288, -288)
 · makeBuildingUse#1.drawn(<보통집>)
@@ -4533,7 +4545,7 @@
 # 조각 id '6_6'
 # 조각 leafAt 0
 # 조각 lifetime 4
-# 조각 light 6
+# 조각 light 5
 # 조각 loose 표{}
 # 조각 made {far 0: 36, far 2 facade: 36, far 2 roof: 36, far 2: 144, far 6: 72, far 7: 300000, far 3: 36, far 4: 36, far 9: 72, near 0: 216, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 72, piece 0: 36, piece 1: 36, piece 3: 36, piece 4: 36, piece 5: 36}
 # 조각 names <지도 목록.tiles.6_6>
@@ -4542,7 +4554,7 @@
 # 조각 partIds 모음{}
 # 조각 partModels []
 # 조각 pendingSurface undefined
-# 조각 pieces [{box: [-320, -320, -80, -80], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
+# 조각 pieces [{box: [-320, -320, -80, -80], queued: false, generation: 8, groups: [], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
 # 조각 planUploaded true
 # 조각 planned true
 # 조각 planting <plantSteps#1>
@@ -4554,6 +4566,7 @@
 # 조각 resumed []
 # 조각 riverLevel 2
 # 조각 roadAt 0
+# 조각 shops []
 # 조각 sites undefined
 # 조각 state 'built'
 # 조각 streamSurface true
@@ -5494,6 +5507,13 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· makeFacadeProps#1.remove(<조각 built 할 일 0 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 2, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 1, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 1, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: true, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· makeRoofProps#1.remove(<조각 built 할 일 0 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 5, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 5, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 5, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: buildingDetailSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 1층))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 거리 물건))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: parkingSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 경계석))
 · ringWidth(574, 40)
 · setRing(PerspectiveCamera(), <ringWidth#4>, 800)
 · narrowest(PerspectiveCamera())
@@ -5555,11 +5575,6 @@
 # 형상 Group 보임 - 0 moving true
 # 형상 비침 보임 - 0 
 # 형상 풀 보임 - 0 
-# 형상 buildingDetailSteps 보임 - 0 
-# 형상 1층 보임 - 0 
-# 형상 거리 물건 보임 - 0 
-# 형상 parkingSteps 보임 - 0 
-# 형상 경계석 보임 - 0 
 # 평면도에서 남은 것 ['groundSpans', 'cars']
 · crownSteps#1(-288, -288)
 · makeBuildingUse#1.drawn(<보통집>)
@@ -5590,7 +5605,7 @@
 # 조각 id '6_6'
 # 조각 leafAt 0
 # 조각 lifetime 5
-# 조각 light 12
+# 조각 light 11
 # 조각 loose 표{}
 # 조각 made {far 6: 72, far 7: 36, far 3: 36, far 4: 36, far 10: 36, near 0: 216, far 0: 72, far 2 facade: 36, far 2 roof: 36, far 2: 324, far 5: 180, far 8: 180, far 9: 72, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 72, piece 0: 36, piece 1: 36, piece 3: 36, piece 4: 36, piece 5: 36}
 # 조각 names <지도 목록.tiles.6_6>
@@ -5599,7 +5614,7 @@
 # 조각 partIds 모음{'모형집' '받는집' '명소'}
 # 조각 partModels [{item: <모형집>, made: <openTileModels#1#1#1>}, {item: <받는집>, made: <partsModel#1>}, {item: <명소>, made: <openTileModels#1#4#1>}]
 # 조각 pendingSurface undefined
-# 조각 pieces [{box: [-320, -320, -80, -80], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
+# 조각 pieces [{box: [-320, -320, -80, -80], queued: false, generation: 8, groups: [], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
 # 조각 planUploaded true
 # 조각 planned true
 # 조각 planting <plantSteps#1>
@@ -5611,6 +5626,7 @@
 # 조각 resumed []
 # 조각 riverLevel 2
 # 조각 roadAt 0
+# 조각 shops []
 # 조각 sites undefined
 # 조각 skyline <roofSkylineSteps#1>
 # 조각 state 'built'
@@ -6317,6 +6333,13 @@
 # 형상 parkingSteps 보임 - 0 
 # 형상 경계석 보임 - 0 
 # 멀리
+· makeFacadeProps#1.remove(<조각 built 할 일 0 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 2, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 1, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 1, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 1, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: true, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· makeRoofProps#1.remove(<조각 built 할 일 0 빛 12 때마다 7 시야 3 떠날 때 5 주인공 7>, {box: [-320, -320, -80, -80], queued: true, generation: 5, groups: [], tasks: [{klass: 2, label: 'piece 0', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 1', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 2', piece: {…}, gen: 5, run: ƒ0{}}, {klass: 2, label: 'piece 3', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 4', piece: {…}, gen: 5, run: ƒ1{}}, {klass: 2, label: 'piece 5', piece: {…}, gen: 5, run: ƒ1{오류 group.add is not a function}}], lights: [ƒ0{streetObjectSteps#1.light:undefined}], shops: [<groundFloorSteps#1>], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}})
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: buildingDetailSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 1층))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 거리 물건))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: parkingSteps))
+· recast(ƒ0{ƒ}, <mappedLighting#1.sun>, Group(: 경계석))
 · ringWidth(574, 40)
 · setRing(PerspectiveCamera(), <ringWidth#4>, 800)
 · narrowest(PerspectiveCamera())
@@ -6377,11 +6400,6 @@
 # 형상 Group 보임 - 0 moving true
 # 형상 비침 보임 - 0 
 # 형상 풀 보임 - 0 
-# 형상 buildingDetailSteps 보임 - 0 
-# 형상 1층 보임 - 0 
-# 형상 거리 물건 보임 - 0 
-# 형상 parkingSteps 보임 - 0 
-# 형상 경계석 보임 - 0 
 # 평면도에서 남은 것 []
 · crownSteps#1(-288, -288)
 · makeBuildingUse#1.drawn(<보통집>)
@@ -6412,7 +6430,7 @@
 # 조각 id '6_6'
 # 조각 leafAt 0
 # 조각 lifetime 5
-# 조각 light 12
+# 조각 light 11
 # 조각 loose 표{}
 # 조각 made {far 6: 72, far 7: 36, far 3: 36, far 4: 36, far 10: 36, near 0: 216, far 0: 72, far 1: 36, far 2: 396, far 5: 108, far 8: 180, far 9: 72, near 1: 36, near 2: 36, near 3: 36, near 4: 36, near 5: 36, near 6: 36, near 7: 72, piece 0: 36, piece 1: 36, piece 3: 36, piece 4: 36, piece 5: 36}
 # 조각 names <지도 목록.tiles.6_6>
@@ -6421,7 +6439,7 @@
 # 조각 partIds 모음{'모형집' '받는집' '명소'}
 # 조각 partModels [{item: <모형집>, made: <openTileModels#1#1#1>}, {item: <받는집>, made: <partsModel#1>}, {item: <명소>, made: <openTileModels#1#4#1>}]
 # 조각 pendingSurface undefined
-# 조각 pieces [{box: [-320, -320, -80, -80], queued: true, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
+# 조각 pieces [{box: [-320, -320, -80, -80], queued: false, generation: 8, groups: [], tasks: [{…}, {…}, {…}, {…}, {…}, {…}], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -320, 160, -80], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -320, 400, -80], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, -80, -80, 160], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, -80, 160, 160], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, -80, 400, 160], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-320, 160, -80, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [-80, 160, 160, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}, {box: [160, 160, 400, 400], queued: false, generation: 0, groups: [], tasks: [], lights: [], shops: [], hasKerbs: false, releaseKerbs: ƒ0{undefined}, run: ƒ0{pilotisItems:[{…}, {…}, {…}, {…}, {…}, {…}]}}]
 # 조각 planUploaded true
 # 조각 planned true
 # 조각 planting <plantSteps#1>
@@ -6433,6 +6451,7 @@
 # 조각 resumed []
 # 조각 riverLevel 2
 # 조각 roadAt 0
+# 조각 shops []
 # 조각 sites undefined
 # 조각 skyline <roofSkylineSteps#1>
 # 조각 state 'built'

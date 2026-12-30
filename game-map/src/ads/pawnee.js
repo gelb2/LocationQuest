@@ -3,6 +3,7 @@
 // 앞쪽이 −z, 오른쪽이 +x이고 원점은 날개의 앞 4분의 1 자리다. 조종석이 약품 통 뒤로 높이 솟고, 낮은 날개를 위에서 두 버팀대로 잡는 모양이다.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { colorBytes } from '../world-real/small-attributes.js';
 import { adPropellers } from './propellers.js';
 
 export const pawnee = Object.freeze({ length: 7.55, span: 11.02, height: 2.18, nose: -2.6, tail: 4.95, chord: 1.6, propeller: adPropellers.duster.radius * 2 });
@@ -47,7 +48,7 @@ export function pawneeBody(plain = false) {
       hue.set(colors[name]);
       const { count } = flat.attributes.position, tone = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) hue.toArray(tone, i * 3);
-      flat.setAttribute('color', new THREE.BufferAttribute(tone, 3));
+      flat.setAttribute('color', colorBytes(tone));
       parts.push(flat);
     }
   };
@@ -94,7 +95,7 @@ export function pawneePropeller() {
   });
   const merged = mergeGeometries(blades), tone = new Float32Array(merged.attributes.position.count * 3), hue = new THREE.Color(colors.metal);
   for (let i = 0; i < tone.length; i += 3) hue.toArray(tone, i);
-  merged.setAttribute('color', new THREE.BufferAttribute(tone, 3));
+  merged.setAttribute('color', colorBytes(tone));
   merged.deleteAttribute('uv');
   merged.computeVertexNormals();
   for (const blade of blades) blade.dispose();

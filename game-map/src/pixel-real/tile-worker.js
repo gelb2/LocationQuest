@@ -21,10 +21,21 @@ const records = id => new Promise((resolve, reject) => {
   postMessage({ records: id });
 });
 
+let sharedShelf;
+const getShelf = () => sharedShelf ??= mapShelf();
+const settingsCache = new Map();
+
 /** 서울의 건물 설정과, 설정이 이름한 전용 모형. 받는 길은 3D 지도와 같고 목록은 둘이 함께 쓴다. */
 function buildingSettings({ base, index, id }, shelf) {
-  let making;
-  const list = () => making ??= loadBuildingSettings({ base, fetcher: shelf.fetch, requiredTiles: publishedBuildingTiles({ id }, index, false), published: publishedSettings }).catch(error => { making = undefined; throw error; });
+  const list = () => {
+    let making = settingsCache.get(base);
+    if (!making) {
+      making = loadBuildingSettings({ base, fetcher: shelf.fetch, requiredTiles: publishedBuildingTiles({ id }, index, false), published: publishedSettings })
+        .catch(error => { settingsCache.delete(base); throw error; });
+      settingsCache.set(base, making);
+    }
+    return making;
+  };
   return {
     /** 건물 설정을 받지 못한 조각은 땅 조각에 적힌 외곽과 높이로 그린다. 조각을 다시 받을 때 설정도 다시 받는다. */
     async settings(tile) {
@@ -43,7 +54,7 @@ function buildingSettings({ base, index, id }, shelf) {
 let turn = 0;
 /** 이은 도시들의 땅 조각을 받아 그릴 준비를 한다. 도시가 늦게 이어지면 새 목록으로 다시 부른다. 앞의 화가가 늦게 보내는 것은 버린다. */
 function openCities({ cities, region, keep }) {
-  const mine = ++turn, { index, ownerOf, holdersOf } = joinCities(cities), frame = tileFrame(index, region), shelf = mapShelf(), fetcher = (url, options) => fetchAgain(url, { ...options, fetcher: shelf.fetch });
+  const mine = ++turn, { index, ownerOf, holdersOf } = joinCities(cities), frame = tileFrame(index, region), shelf = getShelf(), fetcher = (url, options) => fetchAgain(url, { ...options, fetcher: shelf.fetch });
   function streets(id, roads) {
     if (mine !== turn) return;
     const lines = streetLines(roads);

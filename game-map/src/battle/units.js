@@ -99,9 +99,9 @@ function* template(kind, spec, fused, model) {
     yield* fuseSteps(root, {
       moves: new Set([...parts.map(key => unit[key]), ...unit.pylonBombs ?? [], ...unit.leadingEdges ?? []].filter(Boolean)),
       leave: new Set([...leaves.map(key => unit[key]), ...unit.abCones ?? []].filter(Boolean)),
-      wheels, rolled, dark: charsDark, fused,
+      wheels, rolled, dark: charsDark, fused, compact: true,
     });
-    if (unit.shadowMesh && tier === 0) fuse(unit.shadowMesh, { fused });
+    if (unit.shadowMesh && tier === 0) fuse(unit.shadowMesh, { fused, compact: true });
     tiers.push(unit);
     yield 'tier:' + tier;
   }
@@ -144,15 +144,75 @@ function rollCopies(owner, crowd, scale) {
   }
 }
 
+const materialKey = material => {
+  const custom = material.customProgramCacheKey?.();
+  return [
+    custom || (material.onBeforeCompile === T.Material.prototype.onBeforeCompile ? material.type : material.id),
+    material.isShaderMaterial ? material.id : '',
+    Number(Boolean(material.transparent)), material.alphaTest > 0 ? 1 : 0,
+    Number(Boolean(material.alphaToCoverage)), Number(Boolean(material.premultipliedAlpha)),
+    material.side, Number(Boolean(material.map)), Number(Boolean(material.normalMap)),
+    Number(Boolean(material.roughnessMap)), Number(Boolean(material.metalnessMap)),
+    Number(Boolean(material.emissiveMap)), Number(Boolean(material.alphaMap)),
+    Number(Boolean(material.envMap)), Number(Boolean(material.aoMap)), Number(Boolean(material.lightMap)),
+    Number(Boolean(material.flatShading)), Number(Boolean(material.vertexColors)), Number(Boolean(material.wireframe)),
+    Number(Boolean(material.fog)),
+  ].join(':');
+};
+const shaderEntryKey = (material, object) =>
+  `${materialKey(material)}:${object.type}:${Boolean(object.isInstancedMesh)}:${Boolean(object.instanceColor)}:${Boolean(object.castShadow)}:${Boolean(object.receiveShadow)}:${Boolean(object.geometry?.attributes?.color)}`;
+
+async function submitEntries(entries, { spec, stage, pass, compiled, prepare, measure, isStopped, onlyNew = false }) {
+  const batches = [];
+  for (const entry of entries) {
+    let tail = batches.at(-1);
+    if (!tail || tail.length >= 12) batches.push(tail = []);
+    tail.push(entry);
+  }
+  const firsts = batches.map(batch => batch.filter(({ material, object }) => {
+    const key = shaderEntryKey(material, object);
+    if (compiled.has(key)) return false;
+    compiled.add(key);
+    return true;
+  }));
+  await Promise.all(batches.map(async (batch, i) => {
+    const draw = (items, compile) => {
+      if (isStopped()) return;
+      const at = performance.now(), wait = pass.draw(items, compile);
+      measure(spec, compile ? stage + 'Compile' : stage, at);
+      return wait;
+    };
+    if (firsts[i].length) await prepare(() => draw(firsts[i], true));
+    if (!isStopped() && (!onlyNew || firsts[i].length)) await prepare(() => draw(batch, false));
+  }));
+}
+
+const compiledTracker = () => {
+  const byPass = new WeakMap();
+  return pass => {
+    if (!pass || (typeof pass !== 'object' && typeof pass !== 'function')) return;
+    let set = byPass.get(pass);
+    if (!set) byPass.set(pass, set = new Set());
+    return set;
+  };
+};
+
+function pendingRoster(initials, second, seed, wave) {
+  const pending = new Map(), starting = new Set(initials.map(entry => entry.spec.id));
+  for (const entry of [...second, ...waveRoster(fleet, seed, wave + 1).flat()]) if (!starting.has(entry.spec.id)) pending.set(entry.spec.id, entry);
+  for (const [kind, specs] of Object.entries(fleet)) for (const spec of specs) if (!starting.has(spec.id)) pending.set(spec.id, { kind, spec });
+  return pending;
+}
+
 /** 기종마다 모형의 사본과, 그것을 묶어 그리는 메시(unit-draw.js)를 준비한다. */
 export function stockUnits(renderer, models, prepare) {
   const { first, sizes } = models;
   const bytes = Object.values(fleet).flat().length * (sizes[0] ** 2 + 2 * sizes[1] ** 2) * 16 / 3;
-  const kinds = new Map(), owner = new Map(), pending = new Map();
+  const kinds = new Map(), owner = new Map();
   const stock = sceneLifetime(), wreckFades = new Set();
   const recycle = recycleCopies(kinds, owner, enemies, crushedWrecks, concreteDebris);
   const trace = field.spawnTrace;
-  let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm;
+  let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm, pending = new Map();
   function measure(spec, stage, began) {
     longestStep = Math.max(longestStep, performance.now() - began);
     trace?.step(spec, stage, began);
@@ -210,84 +270,73 @@ export function stockUnits(renderer, models, prepare) {
     })(), spec);
     return free && { kind, spec, free, shape };
   }
-  async function submit(spec, stage, pass, entries, compiled = new Set()) {
-    async function render(batch) {
-      const first = batch.filter(({ material, object }) => {
-        const key = material.id + ':' + Boolean(object.isInstancedMesh) + ':' + Boolean(object.instanceColor);
-        if (compiled.has(key)) return false;
-        compiled.add(key);
-        return true;
-      });
-      function draw(items, compile) {
-        if (stopped) return;
-        const at = performance.now(), wait = pass.draw(items, compile);
-        measure(spec, compile ? stage + 'Compile' : stage, at);
-        return wait;
-      }
-      if (first.length) await prepare(() => draw(first, true));
-      await prepare(() => draw(batch, false));
-    }
-    let batch = [];
-    for (const entry of entries) {
-      batch.push(entry);
-      if (batch.length < 12) continue;
-      await render(batch);
-      if (stopped) return;
-      batch = [];
-    }
-    if (batch.length) await render(batch);
-  }
-  async function warm({ kind, spec, free, shape }) {
+  const compiledFor = compiledTracker(), isStopped = () => stopped;
+  const submit = (spec, stage, pass, entries, compiled = compiledFor(pass), onlyNew = false) =>
+    pass ? submitEntries(entries, { spec, stage, pass, compiled, prepare, measure, isStopped, onlyNew }) : undefined;
+  async function warm({ kind, spec, free, shape }, waitJoin, doneJoin) {
     function* main(copy, first) {
-      for (let tier = 0; tier < 3; tier++) {
-        // 거리별 정점은 모든 사본이 공유한다. 인스턴스 버퍼와 전환 재질은 사본마다 따로 쓴다.
-        const full = first || tier === 0;
-        yield* copy.meshes(tier, full);
-        for (const way of ['in', 'out']) yield* copy.meshes(tier, full, way);
+      // 거리별 정점은 모든 사본이 공유하지만, 1·2단계의 BufferGeometry 인스턴스도 미리 올려 전투 중 등록을 막는다.
+      // 불투명 부품은 unitDraw 가 일괄 그리므로 개별 lod-fade 는 투명 부품(유리)만 준비한다.
+      for (let tier = 0; tier < (first ? 3 : 1); tier++) yield* copy.meshes(tier, first);
+      if (first) for (const entry of copy.meshes(0, true, 'in')) if (entry.material.transparent) yield entry;
+    }
+    const beganFirst = trace && performance.now(), rest = [];
+    if (free.length > 1) {
+      for (let i = 1; i < free.length; i++) {
+        const began = trace && performance.now();
+        for (const entry of main(free[i], false)) rest.push(entry);
+        trace?.step(spec, 'copyDraw', began);
       }
     }
-    const compiled = new Set();
-    for (const [index, copy] of free.entries()) {
-      const began = trace && performance.now();
-      await submit(spec, 'mainDraw', mainWarm, main(copy, !index), compiled);
-      if (stopped) return;
-      trace?.step(spec, 'copyDraw', began);
-    }
-    if (stopped) return;
-    await submit(spec, 'gunDraw', gunWarm, free[0].meshes(0, true));
-    if (stopped) return;
-    await submit(spec, 'shadowDraw', shadowWarm, free[0].meshes(0, true, '', shadowWarm.material));
+    await Promise.all([
+      submit(spec, 'mainDraw', mainWarm, main(free[0], true)).then(() => { trace?.step(spec, 'copyDraw', beganFirst); }),
+      rest.length ? submit(spec, 'mainDraw', mainWarm, rest, undefined, true) : undefined,
+      submit(spec, 'gunDraw', gunWarm, free[0].meshes(0, true), undefined, true),
+    ]);
     if (stopped) return;
     const wreck = free.at(-1), { root, hpGroup } = wreck.made;
     applyScorchedWreckMaterials({ root, kind: kind === 'jet' ? 'air' : kind, hpGroup });
-    await submit(spec, 'wreckDraw', mainWarm, wreck.meshes(0, true));
-    if (stopped) return;
-    await submit(spec, 'gunWreckDraw', gunWarm, wreck.meshes(0, true));
+    await Promise.all([
+      submit(spec, 'wreckDraw', mainWarm, wreck.meshes(0, true)),
+      submit(spec, 'gunWreckDraw', gunWarm, wreck.meshes(0, true), undefined, true),
+    ]);
     if (stopped) return;
     // 묶어 그리는 메시도 로딩에서 한 번 그려 셰이더와 버퍼를 올린다.
-    const group = await prepare(() => stopped ? undefined : crowd.join(spec, shape, free, charredPair(kind === 'jet' ? 'air' : kind)));
+    let group;
+    try {
+      await waitJoin;
+      group = await prepare(() => stopped ? undefined : crowd.join(spec, shape, free, charredPair(kind === 'jet' ? 'air' : kind)));
+    } finally {
+      doneJoin?.();
+    }
     if (!group) return;
     const together = crowd.entries(group);
-    await submit(spec, 'groupDraw', mainWarm, [...together[0], ...cards.entries(group)]);
-    await submit(spec, 'groupShadowDraw', shadowWarm, together[1]);
+    await Promise.all([
+      submit(spec, 'groupDraw', mainWarm, [...together[0], ...cards.entries(group)]),
+      submit(spec, 'groupShadowDraw', shadowWarm, together[1]),
+    ]);
     if (stopped) return;
     // 그림판을 찍는다. 읽기와 압축은 다음 기종을 짓는 동안 이어지고, 다 끝나기를 next() 가 기다린다.
     await prepare(() => stopped || cards.shoot(kind, spec, group));
     if (stopped) return;
     const sources = new Set();
-    await submit(spec, 'wreckFadeDraw', mainWarm, wreck.wreckFades(wreckFades, sources));
+    if (!unitDraw.wrecks) await submit(spec, 'wreckFadeDraw', mainWarm, wreck.wreckFades(wreckFades, sources));
+    else wreck.wreckFades({ has: () => true }, sources).next();
     if (stopped) return;
-    for (const copy of free) {
+    for (let i = 0; i < free.length; i += 4) {
+      const chunk = free.slice(i, i + 4);
       await prepare(() => {
         if (stopped) return;
-        const at = performance.now();
-        copy.prepareWreck(sources);
-        copy.renew();
-        stock.defer(stationUnit(copy.made, enemyGroup));
-        // 세워 둔 사본은 보일 때만 맞춘다. 보이는 사본도 숨긴 다른 단계의 모형은 건너뛴다.
-        copy.made.root.updateMatrixWorld = whenShown;
-        if (copy.made.shadowMesh) copy.made.shadowMesh.updateMatrixWorld = whenShown;
-        measure(spec, 'renew', at);
+        for (const copy of chunk) {
+          const at = performance.now();
+          copy.prepareWreck(sources);
+          copy.renew();
+          stock.defer(stationUnit(copy.made, enemyGroup));
+          // 세워 둔 사본은 보일 때만 맞춘다. 보이는 사본도 숨긴 다른 단계의 모형은 건너뛴다.
+          copy.made.root.updateMatrixWorld = whenShown;
+          if (copy.made.shadowMesh) copy.made.shadowMesh.updateMatrixWorld = whenShown;
+          measure(spec, 'renew', at);
+        }
       });
       if (stopped) return;
     }
@@ -308,19 +357,23 @@ export function stockUnits(renderer, models, prepare) {
   const initials = [...new Map(first[0].map(entry => [entry.spec.id, entry])).values()];
   const assembled = assembleFirst(initials, models, assemble, () => stopped);
   assembled.catch(() => {});
-  const starting = new Set(initials.map(entry => entry.spec.id));
-  for (const entry of [...first[1], ...waveRoster(fleet, field.seed, models.wave + 1).flat()]) if (!starting.has(entry.spec.id)) pending.set(entry.spec.id, entry);
-  for (const [kind, specs] of Object.entries(fleet)) for (const spec of specs) if (!starting.has(spec.id)) pending.set(spec.id, { kind, spec });
+  pending = pendingRoster(initials, first[1], field.seed, models.wave);
   models.ahead(pending.values());
   async function preload(progress) {
-    while (!stopped && pending.size) {
-      const entry = pending.values().next().value;
-      pending.delete(entry.spec.id);
-      const unit = await assemble(entry);
-      if (unit && !stopped) {
-        await warm(unit);
-        if (!stopped) progress();
+    let warming = Promise.resolve();
+    try {
+      while (!stopped && pending.size) {
+        const entry = pending.values().next().value;
+        pending.delete(entry.spec.id);
+        const unit = await assemble(entry);
+        await warming;
+        if (unit && !stopped) {
+          warming = warm(unit).then(() => { if (!stopped) progress(); });
+        }
       }
+      await warming;
+    } finally {
+      await warming.catch(() => {});
     }
   }
   if (player) cards.accompany({ shots: [], arrange: player.arrange });
@@ -334,8 +387,17 @@ export function stockUnits(renderer, models, prepare) {
     assembled,
     async initial(main, gun, shadow) {
       mainWarm = main; gunWarm = gun; shadowWarm = shadow;
-      if (player) await readyPlayer();
-      for (const unit of await assembled) if (unit && !stopped) await warm(unit);
+      let prevJoin = Promise.resolve();
+      await Promise.all([
+        player && readyPlayer(),
+        ...(await assembled).filter(Boolean).map(unit => {
+          if (stopped) return;
+          let doneJoin;
+          const waitJoin = prevJoin;
+          prevJoin = new Promise(resolve => { doneJoin = resolve; });
+          return warm(unit, waitJoin, doneJoin);
+        }),
+      ]);
     },
     next(onProgress) {
       const total = kinds.size + pending.size;

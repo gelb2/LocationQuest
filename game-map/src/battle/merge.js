@@ -127,12 +127,12 @@ export function rollingMaterial(material) {
 
 const inverse = new T.Matrix4(), relative = new T.Matrix4(), turn = new T.Matrix3(), v = new T.Vector3();
 /** 메쉬들을 `anchor` 의 좌표로 한 지오메트리에 담는다. */
-function geometryOf(anchor, list, { rowOf, wheels, full = true, lifetime }) {
+function geometryOf(anchor, list, { rowOf, wheels, full = true, compact = false, lifetime }) {
   let vertices = 0, indices = 0;
   for (const { geometry } of list) { vertices += geometry.attributes.position.count; indices += geometry.index?.count ?? geometry.attributes.position.count; }
   // 올린 뒤 버리는 도형은 버퍼 풀에서 빌린다. 새로 잡으면 32기종을 조립하는 동안 버린 배열이 수거될 때까지 쌓인다.
   const room = (Type, count) => lifetime ? mapBuffers.array(Type, count).fill(0) : new Type(count);
-  const position = room(Float32Array, vertices * 3), normal = full && room(Float32Array, vertices * 3), uv = full && room(Float32Array, vertices * 2), part = full && room(Float32Array, vertices * 4), receives = full && room(Uint8Array, vertices);
+  const position = room(Float32Array, vertices * 3), normal = full && room(compact ? Int8Array : Float32Array, vertices * (compact ? 4 : 3)), uv = full && room(compact ? Uint16Array : Float32Array, vertices * 2), part = full && room(compact ? Uint16Array : Float32Array, vertices * 4), receives = full && room(Uint8Array, vertices);
   const order = room(vertices > 65535 ? Uint32Array : Uint16Array, indices);
   let at = 0, to = 0;
   for (const mesh of list) {
@@ -140,13 +140,28 @@ function geometryOf(anchor, list, { rowOf, wheels, full = true, lifetime }) {
     relative.multiplyMatrices(inverse, mesh.matrixWorld);
     turn.getNormalMatrix(relative);
     const line = full && rowOf ? rowOf(mesh.material) : 0;
+    const lineHalf = compact && full ? T.DataUtils.toHalfFloat(line) : 0;
+    const wy = compact && full && wheel ? T.DataUtils.toHalfFloat(wheel.y) : 0;
+    const wz = compact && full && wheel ? T.DataUtils.toHalfFloat(wheel.z) : 0;
+    const wk = compact && full && wheel ? T.DataUtils.toHalfFloat(wheel.k) : 0;
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i).applyMatrix4(relative).toArray(position, (at + i) * 3);
       if (!full) continue;
-      v.fromBufferAttribute(n, i).applyMatrix3(turn).normalize().toArray(normal, (at + i) * 3);
-      if (t) { uv[(at + i) * 2] = t.getX(i); uv[(at + i) * 2 + 1] = t.getY(i); }
-      part[(at + i) * 4] = line;
-      if (wheel) { part[(at + i) * 4 + 1] = wheel.y; part[(at + i) * 4 + 2] = wheel.z; part[(at + i) * 4 + 3] = wheel.k; }
+      v.fromBufferAttribute(n, i).applyMatrix3(turn).normalize();
+      if (compact) {
+        const d = (at + i) * 4;
+        normal[d] = Math.round(Math.max(-1, Math.min(1, v.x)) * 127);
+        normal[d + 1] = Math.round(Math.max(-1, Math.min(1, v.y)) * 127);
+        normal[d + 2] = Math.round(Math.max(-1, Math.min(1, v.z)) * 127);
+        if (t) { uv[(at + i) * 2] = T.DataUtils.toHalfFloat(t.getX(i)); uv[(at + i) * 2 + 1] = T.DataUtils.toHalfFloat(t.getY(i)); }
+        part[d] = lineHalf;
+        if (wheel) { part[d + 1] = wy; part[d + 2] = wz; part[d + 3] = wk; }
+      } else {
+        v.toArray(normal, (at + i) * 3);
+        if (t) { uv[(at + i) * 2] = t.getX(i); uv[(at + i) * 2 + 1] = t.getY(i); }
+        part[(at + i) * 4] = line;
+        if (wheel) { part[(at + i) * 4 + 1] = wheel.y; part[(at + i) * 4 + 2] = wheel.z; part[(at + i) * 4 + 3] = wheel.k; }
+      }
       receives[at + i] = mesh.receiveShadow ? 1 : 0;
     }
     const count = geometry.index?.count ?? p.count, mirrored = relative.determinant() < 0;
@@ -161,9 +176,9 @@ function geometryOf(anchor, list, { rowOf, wheels, full = true, lifetime }) {
   lifetime?.defer(() => made.dispose());
   made.setAttribute('position', new T.BufferAttribute(position, 3));
   if (full) {
-    made.setAttribute('normal', new T.BufferAttribute(normal, 3));
-    made.setAttribute('uv', new T.BufferAttribute(uv, 2));
-    made.setAttribute('part', new T.BufferAttribute(part, 4));
+    made.setAttribute('normal', new T.BufferAttribute(normal, compact ? 4 : 3, compact));
+    made.setAttribute('uv', compact ? Object.assign(new T.BufferAttribute(uv, 2), { isFloat16BufferAttribute: true }) : new T.BufferAttribute(uv, 2));
+    made.setAttribute('part', compact ? Object.assign(new T.BufferAttribute(part, 4), { isFloat16BufferAttribute: true }) : new T.BufferAttribute(part, 4));
     made.setAttribute('receives', new T.BufferAttribute(receives, 1));
   }
   made.setIndex(new T.BufferAttribute(order, 1));
@@ -182,7 +197,7 @@ export function fuse(root, options) {
   do { result = steps.next(); } while (!result.done);
   return result.value;
 }
-export function* fuseSteps(root, { moves = new Set(), leave = new Set(), wheels = new Map(), rolled, dark, fused }) {
+export function* fuseSteps(root, { moves = new Set(), leave = new Set(), wheels = new Map(), rolled, dark, fused, compact = false }) {
   root.updateWorldMatrix(true, true);
   const made = [];
   const anchors = [root, ...moves];
@@ -202,7 +217,7 @@ export function* fuseSteps(root, { moves = new Set(), leave = new Set(), wheels 
     if (!own.length && !others.size) continue;
     inverse.copy(anchor.matrixWorld).invert();
     const put = (list, material, name) => {
-      const rolls = list.some(mesh => wheels.has(mesh)), geometry = geometryOf(anchor, list, { rowOf: material === fused.material ? m => row(m, fused.maps) : null, wheels, lifetime: fused.lifetime });
+      const rolls = list.some(mesh => wheels.has(mesh)), geometry = geometryOf(anchor, list, { rowOf: material === fused.material ? m => row(m, fused.maps) : null, wheels, compact, lifetime: fused.lifetime });
       const mesh = rolls ? new T.InstancedMesh(geometry, material === fused.material ? fused.gear : material, 1) : new T.Mesh(geometry, material);
       if (rolls) { mesh.setMatrixAt(0, new T.Matrix4()); mesh.instanceColor = new T.InstancedBufferAttribute(new Float32Array(3), 3); mesh.userData.rolls = true; }
       mesh.name = name; mesh.userData.part = material.uuid;

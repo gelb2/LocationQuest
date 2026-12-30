@@ -87,7 +87,7 @@ export const shaped = make => {
 
 /** 쌓은 부품 `parts` 를 도형으로 만들고, 멀리서 대신 설 상자들을 함께 구한다. */
 export function modelled(parts, options) {
-  const solids = drain(solidSteps(parts, options)), geometry = parts.build();
+  const solids = drain(solidSteps(parts, options)), geometry = parts.build({ compact: true });
   return Object.assign(geometry, { userData: { ...geometry.userData, solids } });
 }
 

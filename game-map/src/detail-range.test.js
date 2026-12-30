@@ -10,6 +10,8 @@ import { assembleBusStops } from './world-real/bus-stops.js';
 import { PrintSheet } from './world-real/print-sheet.js';
 import { steps } from './world-real/part-spans.js';
 import { box } from './world-real/detail-range/boxes.js';
+import { standingCrowds } from './world-real/detail-range/crowds.js';
+import { boardStride } from './world-real/detail-range/boards.js';
 import { drain } from './world-real/steps.js';
 
 test('착지할 때 쓸 정류장만 준비하고 표시 수와 거리별 버퍼는 첫 갱신에서 이어 쓴다', () => {
@@ -438,4 +440,74 @@ test('전투에서 조립을 기다리는 상자도 같은 칸의 미완성 시�
   hide(camera, []);
   details.update(camera, camera.position, camera.position, .2);
   assert.deepEqual([sent.count, stop.count, glass.userData.make], [0, 1, build]);
+});
+
+test('standingCrowds.leave가 남아 있는 crowd의 wide·middle·far.middle로 cell.spots를 재계산한다', () => {
+  const crowds = standingCrowds([0, 0]);
+  const geo = new THREE.BoxGeometry(1, 1, 1), mat = new THREE.MeshStandardMaterial({ name: 'Test props' });
+  const retiring = new THREE.InstancedMesh(geo, mat, 1);
+  retiring.name = 'Bridge rails';
+  retiring.setMatrixAt(0, new THREE.Matrix4().makeTranslation(2, 0, 2));
+
+  const surviving = new THREE.InstancedMesh(geo, mat, 1);
+  surviving.name = 'Bridge rails';
+  surviving.userData.wide = 25;
+  surviving.userData.middle = [10, 0, 0];
+  surviving.setMatrixAt(0, new THREE.Matrix4().makeTranslation(2, 0, 2));
+
+  const survivingFar = new THREE.InstancedMesh(geo, mat, 1);
+  survivingFar.name = 'Bridge rails';
+  survivingFar.userData.far = { middle: true, lod: [], impostor: [box([2, 1, 2], [4, 0, 0], '#ffffff')] };
+  survivingFar.setMatrixAt(0, new THREE.Matrix4().makeTranslation(2, 0, 2));
+
+  crowds.join(retiring);
+  crowds.join(surviving);
+  crowds.join(survivingFar);
+  const cell = crowds.cells.get('0:0');
+  assert.ok(cell);
+
+  crowds.leave(new Set([retiring]));
+  assert.equal(cell.spots[0], -13, 'wide=25, middle=[10,0,0], tx=2 기준 minX가 보존된다');
+  assert.equal(cell.spots[3], 37, 'wide=25, middle=[10,0,0], tx=2 기준 maxX가 보존된다');
+  geo.dispose(); mat.dispose();
+});
+
+test('packed = false 일 때도 detail-range.remove가 boardSquares 칸과 position.onBlank를 정리한다', () => {
+  const worldGroup = new THREE.Group(), pieceGroup = new THREE.Group();
+  worldGroup.add(pieceGroup);
+  const details = makeDetailRange(worldGroup, { packed: false });
+  const pos = new Float32Array([
+    -1, 0, -80, 1, 0, -80, 1, 1, -80,
+    -1, 0, -80, 1, 1, -80, -1, 1, -80,
+  ]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const rows = new Float32Array(boardStride);
+  rows[0] = 0; rows[1] = 6; rows[2] = 1; rows[3] = 0;
+  rows.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -80, 1], 4);
+  geo.userData.boards = { rows, looks: [[box([1, 1, 0.2], [0, 0, 0], '#ffffff')]] };
+  const mat = new THREE.MeshStandardMaterial({ name: 'Shop signs' });
+  const boardMesh = new THREE.Mesh(geo, mat);
+  boardMesh.name = 'Shop signs';
+  pieceGroup.add(boardMesh);
+
+  const steps = details.addSteps(pieceGroup);
+  while (!steps.next().done) {}
+  assert.ok(geo.attributes.position.onBlank, 'boards.join이 position.onBlank를 연결한다');
+
+  const camera = new THREE.PerspectiveCamera(44, 2, 1, 5000);
+  camera.position.set(0, 0, 0);
+  camera.updateMatrixWorld();
+  details.update(camera, camera.position, undefined, 0);
+  const cardsMesh = worldGroup.children.find(c => c.isGroup && c !== pieceGroup)?.children[0];
+  assert.ok(cardsMesh && cardsMesh.count > 0, '멀리서 간판 상자가 그려진다');
+
+  details.remove(pieceGroup);
+  pieceGroup.removeFromParent();
+  assert.equal(geo.attributes.position.onBlank, undefined, '마지막 칸 제거 시 position.onBlank가 해제된다');
+  details.update(camera, camera.position, undefined, 1);
+  assert.equal(cardsMesh.count, 0, 'remove 뒤 다음 update에서 상자 수가 0이 된다');
+
+  details.leave();
+  geo.dispose(); mat.dispose();
 });

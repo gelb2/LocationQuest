@@ -135,7 +135,7 @@ test('closeAudioContexts는 효과음·음악 오디오 장치를 모두 닫고,
   assert.equal(lib.buffers.get('hit')?.length, 1);
 });
 
-test('문서 이탈 정리·로컬 앱 2D 프리페치 차단·Tauri COOP 교대 계약이 유지된다', () => {
+test('문서 이탈 정리·로컬 앱 2D 프리페치 차단·창 교체 프로세스 분리 계약이 유지된다', () => {
   const opening = read('./mapped/opening/index.js');
   assert.match(opening, /leave\(\)\s*\{[\s\S]*dispose\(now\.renderer\)[\s\S]*dispose\(parked\.renderer,\s*parked\.mount\)[\s\S]*dispose\(staged\.renderer,\s*staged\.mount\)/);
 
@@ -155,9 +155,129 @@ test('문서 이탈 정리·로컬 앱 2D 프리페치 차단·Tauri COOP 교대
   const pixelMap = read('./pixel-real/map.js');
   assert.match(pixelMap, /canvas\.width\s*=\s*canvas\.height\s*=\s*0/);
 
+  const freshPage = read('./mapped/fresh-page.js');
+  assert.match(freshPage, /openPage/);
+  const entryPass = read('./shared/entry-pass.js');
+  assert.match(entryPass, /\/__app\/open-page/);
+  for (const caller of ['./shared/entry-pass.js', './mapped/open-failure.js', './mapped/overlay.js', './boot.js', './main.js']) {
+    assert.match(read(caller), /openPage/, caller);
+  }
+
   const webRs = read('../../tauri/src-tauri/src/web.rs');
   assert.match(webRs, /MAP_PAGE_COOP/);
   assert.match(webRs, /Cross-Origin-Opener-Policy/);
   assert.match(webRs, /same-origin/);
   assert.match(webRs, /unsafe-none/);
+  assert.match(webRs, /parse_open_page/);
+  assert.match(webRs, /handoff_script/);
+
+  const libRs = read('../../tauri/src-tauri/src/lib.rs');
+  assert.match(libRs, /struct ActiveWindow/);
+  assert.match(libRs, /fn active_window/);
+  assert.match(libRs, /fn is_active_window/);
+  assert.match(libRs, /fn open_page/);
+  assert.doesNotMatch(libRs, /webview_label\(\)\s*==\s*"main"/);
+});
+
+test('로컬 앱(tauri://)에서 openPage는 pagehide 이후 sessionStorage·history.state를 스냅샷해 /__app/open-page로 전달하고 중복 openCity를 막는다', async () => {
+  const { openPage } = await import('./mapped/fresh-page.js');
+  const { openCity } = await import('./shared/entry-pass.js');
+  const store = new Map([
+    ['lq:entry-pass', '{"mode":"explore"}'],
+    ['lq:battle-preparing', '1'],
+    ['lq:reloaded-release', '/assets/a.js'],
+    ['lq:reopened-graphics', '1'],
+    ['lq:closed-graphics', '1'],
+    ['lq:ios-test-key', 'ok'],
+  ]);
+  const sent = [];
+  let pagehideCount = 0;
+  const page = {
+    location: { protocol: 'tauri:', hostname: 'localhost', href: 'tauri://localhost/game-map/home.html', assign() { throw new Error('fallback'); }, reload() { throw new Error('fallback'); } },
+    history: { state: { argosCheckpoint: { clock: 7 } }, replaceState(s) { this.state = s; } },
+    sessionStorage: {
+      get length() { return store.size; },
+      key: i => [...store.keys()][i] ?? null,
+      getItem: k => store.get(k) ?? null,
+      setItem: (k, v) => store.set(k, v),
+      removeItem: k => store.delete(k),
+    },
+    dispatchEvent(ev) {
+      if (ev?.type === 'pagehide') {
+        pagehideCount++;
+        store.set('lq-map-music-recovery', '{"playing":true}');
+      }
+    },
+    async fetch(url, opts) { sent.push([url, JSON.parse(opts.body)]); return { ok: true, status: 204 }; },
+  };
+  assert.equal(await openPage('/game-map/index.html?city=gwangju&view=3d', page), true);
+  assert.equal(openCity('/game-map/index.html?city=seoul&view=3d', page), false);
+  assert.equal(store.get('lq:entry-pass'), '{"mode":"explore"}');
+  assert.equal(pagehideCount, 1);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0][0], '/__app/open-page');
+  assert.equal(sent[0][1].url, 'tauri://localhost/game-map/index.html?city=gwangju&view=3d');
+  assert.equal(sent[0][1].session['lq:entry-pass'], '{"mode":"explore"}');
+  assert.equal(sent[0][1].session['lq-map-music-recovery'], '{"playing":true}');
+  assert.equal(sent[0][1].session['lq:ios-test-key'], 'ok');
+  assert.ok(sent[0][1].session['lq:left-state']);
+  assert.deepEqual(sent[0][1].state, { argosCheckpoint: { clock: 7 } });
+});
+
+test('Storage 접두사 래퍼 환경에서도 openPage는 래핑된 키·미접두사 lq:left-state를 모두 스냅샷하고 __lq_swapped_ 표식은 건너뛴다', async () => {
+  const { openPage } = await import('./mapped/fresh-page.js');
+  const raw = new Map([
+    ['ns:lq:entry-pass', '{"mode":"explore"}'],
+    ['ns:lq:ios-test-step', 'flat'],
+    ['ns:__lq_swapped_1', '1'],
+    ['__lq_swapped_2', '1'],
+    ['lq:left-state', '{"href":"tauri://localhost/game-map/home.html","at":1,"state":{"kept":true}}'],
+  ]);
+  const sent = [];
+  const storage = new Proxy({
+    get length() { return raw.size; },
+    key: i => [...raw.keys()][i] ?? null,
+    getItem: k => raw.get('ns:' + k) ?? null,
+    setItem: (k, v) => raw.set('ns:' + k, String(v)),
+    removeItem: k => raw.delete('ns:' + k),
+  }, {
+    get(target, prop) {
+      if (prop in target) {
+        const val = target[prop];
+        return typeof val === 'function' ? val.bind(target) : val;
+      }
+      return typeof prop === 'string' ? raw.get(prop) : undefined;
+    },
+  });
+  const page = {
+    location: { protocol: 'tauri:', hostname: 'localhost', href: 'tauri://localhost/game-map/home.html', assign() {}, reload() {} },
+    history: { state: null, replaceState(s) { this.state = s; } },
+    sessionStorage: storage,
+    dispatchEvent() {},
+    async fetch(url, opts) { sent.push([url, JSON.parse(opts.body)]); return { ok: true, status: 204 }; },
+  };
+  assert.equal(await openPage('/game-map/home.html?city=seoul&view=2d', page), true);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0][1].session['ns:lq:entry-pass'], '{"mode":"explore"}');
+  assert.equal(sent[0][1].session['ns:lq:ios-test-step'], 'flat');
+  assert.equal(sent[0][1].session['lq:left-state'], '{"href":"tauri://localhost/game-map/home.html","at":1,"state":{"kept":true}}');
+  assert.equal('ns:__lq_swapped_1' in sent[0][1].session, false);
+  assert.equal('__lq_swapped_2' in sent[0][1].session, false);
+
+  const plainMap = new Map([['ns:lq:entry-pass', '{"mode":"battle"}']]);
+  const plainSent = [];
+  assert.equal(await openPage('/game-map/home.html?city=seoul&battle=1', {
+    location: page.location,
+    history: { state: null, replaceState() {} },
+    sessionStorage: {
+      get length() { return plainMap.size; },
+      key: i => [...plainMap.keys()][i] ?? null,
+      getItem: k => plainMap.get('ns:' + k) ?? null,
+      setItem: (k, v) => plainMap.set('ns:' + k, String(v)),
+      removeItem: k => plainMap.delete('ns:' + k),
+    },
+    dispatchEvent() {},
+    async fetch(url, opts) { plainSent.push([url, JSON.parse(opts.body)]); return { ok: true, status: 204 }; },
+  }), true);
+  assert.equal(plainSent[0][1].session['ns:lq:entry-pass'], '{"mode":"battle"}');
 });

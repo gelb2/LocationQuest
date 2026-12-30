@@ -452,6 +452,16 @@ test('mapPreparation은 오프닝 재생(calm) 작업을 loadingQueue가 아닌 
     rafs.shift()();
     await b;
     assert.deepEqual(ran, ['a', 'b']);
+
+    // 첫 화면 비행 대기 중(#boot 로딩 막이 캔버스를 가린 동안)에는 rAF 대신 coveredQueue(setTimeout 1ms)를 쓴다.
+    const timers = [];
+    t.mock.method(globalThis, 'setTimeout', fn => { timers.push(fn); return timers.length; });
+    const bootPrep = mapPreparation({ behindOperation: false, veiled: false }, () => ({ calm: false, starting: false }), () => true);
+    const queued = bootPrep.prepare(() => 'boot');
+    assert.equal(timers.length, 1);
+    assert.equal(rafs.length, 0);
+    timers.shift()();
+    assert.equal(await queued, 'boot');
   });
 });
 
@@ -595,28 +605,16 @@ test('openCards.shoot는 동시 진행 상한(maxActive)을 지키고 역순 읽
       size: [512, 512], capacity: 4, layer: 0, name: 'Impostor test', paint: {}, relief: false,
     });
     const shot = { meshes: [{ geometry: { boundingBox: {} }, matrixWorld: {} }], burnt: [{}], length: 8 };
-    // 터치 기본값에서는 읽기와 압축이 끝나기 전까지 다음 조각을 열지 않는다.
+    // 터치 기본값에서도 상한(2) 안에서 studio.take와 압축을 겹쳐 진행하고 역순 완료·close 해제를 처리한다.
     const phone = make();
-    const serial = [phone.shoot(shot), phone.shoot(shot)];
+    const jobs = Array.from({ length: 5 }, () => phone.shoot(shot));
     const tick = () => new Promise(resolve => setImmediate(resolve));
     for (let i = 0; i < 6; i++) await tick();
-    assert.equal(reads.length, 1);
-    reads[0]();
-    assert.equal(await serial[0], 0);
-    await tick();
-    assert.equal(reads.length, 2);
-    reads[1]();
-    assert.equal(await serial[1], 1);
-    for (const fn of cleanups.splice(0).reverse()) fn();
-    reads.length = 0;
-    const cards = make(2);
-    const jobs = Array.from({ length: 5 }, () => cards.shoot(shot));
-    for (let i = 0; i < 6; i++) await new Promise(resolve => setImmediate(resolve));
-    assert.equal(reads.length, 2, '상한을 2로 지정하면 동시에 2개 조각까지만 studio.take를 연다');
+    assert.equal(reads.length, 2, '터치 기본값에서는 동시에 2개 조각까지만 studio.take를 연다');
     // 역순 완료(1번 먼저, 0번 나중)가 데드락 없이 동작한다.
     reads[1]();
     await jobs[1];
-    for (let i = 0; i < 6; i++) await new Promise(resolve => setImmediate(resolve));
+    for (let i = 0; i < 6; i++) await tick();
     assert.equal(reads.length, 3, '1개가 끝나면 대기하던 다음 1개가 진입한다');
     reads[0]();
     await jobs[0];
@@ -633,21 +631,112 @@ test('openCards.shoot는 동시 진행 상한(maxActive)을 지키고 역순 읽
   }
 });
 
+test('openCards.shoot는 터치에서도 채널 압축을 겹치고 입력 페이지 버퍼 참조를 즉시 비운다', async () => {
+  const cardsFolder = new URL('./cards/', import.meta.url).href;
+  const page = { color: new Uint8Array(64), surface: new Uint8Array(64), relief: new Uint8Array(16) };
+  const packedCalls = [], resolvers = [];
+  const hooks = registerHooks({
+    resolve(id, context, next) {
+      if (id === 'three' || id.startsWith('three/')) return { shortCircuit: true, url: threeStubUrl };
+      if (context.parentURL?.startsWith(cardsFolder) && id === '../pictures/pack.js') {
+        return {
+          shortCircuit: true,
+          url: 'data:text/javascript,' + encodeURIComponent(`
+            export const packsCards = () => true;
+            export const packCards = (pixels, w, h, options) => globalThis.__cardPackTest(pixels, w, h, options);
+          `),
+        };
+      }
+      if (context.parentURL?.startsWith(cardsFolder) && id === '../world-real/picture-size.js') {
+        return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent('export const touch = true;') };
+      }
+      if (context.parentURL?.startsWith(cardsFolder) && id === './shoot.js') {
+        return {
+          shortCircuit: true,
+          url: 'data:text/javascript,' + encodeURIComponent(`
+            export const facing = 0.8;
+            export function openStudio() {
+              return { resize() {}, take() { return { read: Promise.resolve(), at: () => [0, 0], small: () => [0, 0] }; }, close() {} };
+            }
+          `),
+        };
+      }
+      if (context.parentURL?.startsWith(cardsFolder) && id === './page.js') {
+        return {
+          shortCircuit: true,
+          url: 'data:text/javascript,' + encodeURIComponent(`
+            export const pageWidth = 4;
+            export const columns = () => ({ full: false, take: () => ({ x: 0, y: 0 }) });
+            export const lopsided = () => 1;
+            export const cropCells = (_, asked) => asked.map(index => ({ index, x: 0, y: 0, w: 2, h: 2, u: 0, v: 0, near: [0, 1] }));
+            export const shelve = () => 4;
+            export const layPage = () => globalThis.__cardPageTest;
+          `),
+        };
+      }
+      if (context.parentURL?.startsWith(cardsFolder) && id === './paint.js') {
+        return {
+          shortCircuit: true,
+          url: 'data:text/javascript,' + encodeURIComponent(`
+            export const stride = 44;
+            export const leans = () => 0;
+            export const stages = () => 0;
+            export const cardPaint = () => ({ dispose() {} });
+            export const cardShape = () => ({ shape: { boundingSphere: { makeEmpty() {}, copy() {}, union() {} }, dispose() {} }, rows: { array: new Float32Array(44), updateRanges: [] } });
+          `),
+        };
+      }
+      return next(id, context);
+    },
+  });
+  globalThis.__cardPageTest = page;
+  globalThis.__cardPackTest = (pixels, w, h, options) => {
+    packedCalls.push({ bytes: pixels.byteLength, w, h, options });
+    return new Promise(resolve => resolvers.push(() => resolve([{ data: new Uint8Array(16), width: w, height: h }, { data: new Uint8Array(4), width: w >> 1, height: h >> 1 }, { data: new Uint8Array(1), width: w >> 2, height: h >> 2 }])));
+  };
+  try {
+    const { openCards } = await import('./cards/index.js?pack-overlap=1');
+    const cleanups = [];
+    const cards = openCards({
+      renderer: { initTexture() {}, copyTextureToTexture() {} },
+      lifetime: { defer: fn => cleanups.push(fn) },
+      rule: { cell: 32, rings: [[0, 4]] },
+      size: [512, 512], capacity: 4, layer: 0, name: 'Impostor test', paint: {}, relief: true,
+    });
+    const job = cards.shoot({ meshes: [{ geometry: { boundingBox: {} }, matrixWorld: {} }], burnt: [{}], length: 8 });
+    for (let i = 0; i < 6; i++) await new Promise(resolve => setImmediate(resolve));
+    assert.equal(packedCalls.length, 3, 'color·surface·relief 압축을 겹쳐 보낸다');
+    for (const resolve of resolvers) resolve();
+    assert.equal(await job, 0);
+    for (const fn of cleanups.toReversed()) fn();
+  } finally {
+    delete globalThis.__cardPageTest;
+    delete globalThis.__cardPackTest;
+    hooks.deregister();
+  }
+});
+
 test('NOW LOADING 나침반과 모형·카드·오프닝 구조 규칙을 유지한다', async () => {
-  const [bootInc, bootCss, openingCss, cards, pack, unitPrep, stage, starts, operation, flight, prep] = await Promise.all([
+  const [bootInc, bootCss, openingCss, cards, pack, unitPrep, stage, starts, operation, flight, prep, flightEntry, battleIndex] = await Promise.all([
     'boot.inc', 'boot.css', 'battle/opening/opening.css', 'cards/index.js', 'pictures/pack.js', 'battle/unit-preparation.js',
     'battle/on-map/stage.js', 'battle/on-map/starts.js', 'battle/operation.js', 'world-real/map/flight.js', 'world-real/map/preparation.js',
+    'world-real/map/flight-entry.js', 'battle/index.js',
   ].map(path => readFile(new URL('./' + path, import.meta.url), 'utf8')));
 
   assert.match(bootInc, /<span class="boot-compass"[^>]*>[\s\S]*<svg class="boot-sweep"/);
   assert.match(bootCss, /\.boot-sweep \{[^}]*will-change:transform/);
-  assert.match(openingCss, /\.bg-frame:is\(\.active, \.coming\) \{[^}]*will-change: transform/);
+  assert.match(openingCss, /\.bg-frame:is\(\.active, \.coming\) \{[^}]*backface-visibility: hidden; contain: strict/);
   assert.match(openingCss, /#prog \{[^}]*transform: scaleX\(0\)/);
-  assert.match(cards, /const maxActive = Math\.max\(1, concurrency \?\? \(touch \? 1 : 4\)\)/);
+  assert.match(cards, /const maxActive = Math\.max\(2, concurrency \?\? \(touch \? 2 : 4\)\)/);
   assert.match(cards, /film = undefined;/);
+  assert.match(cards, /page = undefined;/);
+  assert.match(pack, /const lanes = 2\b/);
   assert.match(pack, /export async function packPictures\(/);
   assert.match(pack, /else await pause\(\);/);
-  assert.match(unitPrep, /const queued = touch \? 1 : 3;/);
+  assert.match(unitPrep, /const queued = touch \? 2 : 3;/);
+  assert.match(flightEntry, /Promise\.all\(\[assets, geometry\(\), world\.launchReady\(\), world\.receiveFlight\(\{ progress \}\)\]\)/);
+  assert.ok(flightEntry.indexOf('emptyPools()') > flightEntry.indexOf('flight.submit('), '비행·평면도 제출이 끝난 뒤에 빈 풀을 비운다');
+  assert.match(battleIndex, /async prepareEntry\(onPhase\) \{\s*await Promise\.all\(\[/);
   assert.match(starts, /if \(kept\) return true;/);
   assert.match(stage, /const staged = !flown && kept && !recalled && Boolean\(session\.prepared\);/);
   assert.match(stage, /await prepare\(\(\) => \{ until\?\.throwIfAborted\(\); warmth\.stand\(\); \}\);/);
@@ -655,7 +744,7 @@ test('NOW LOADING 나침반과 모형·카드·오프닝 구조 규칙을 유지
   assert.match(flight, /export const flightWork = 4, flightLoading = 10, flightCalm = 3;/);
   assert.match(prep, /const calmQueue = preparationQueue\(flightCalm\);/);
   assert.ok(typeof battleOpening().ready === 'boolean');
-  for (const source of [cards, pack, unitPrep, stage, starts, flight, prep]) {
+  for (const source of [cards, pack, unitPrep, stage, starts, flight, prep, flightEntry, battleIndex]) {
     assert.doesNotMatch(source, /frustumCulled\s*=\s*false/);
   }
 });

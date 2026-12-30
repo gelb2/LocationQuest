@@ -1,11 +1,14 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Group, MeshBasicMaterial } from 'three';
+import { BufferAttribute, BufferGeometry, Group, MeshBasicMaterial } from 'three';
+import { mapBuffers } from './mapped/buffer-pool.js';
 import { sceneLifetime } from './webgl-resources.js';
 import { battleWork } from './battle/work.js';
 import { poseTable } from './battle/cut-batch.js';
 import { cutCounts, giveBack, mountPieces, piece, spare, stock, stockPieces } from './battle/cut.js';
+import { joinParts } from './battle/unit-draw-shape.js';
+import { rawOf, wreckHeap } from './battle/unit-draw-wrecks.js';
 
 /** 올린 바이트를 그대로 들고 있는 그래픽 연결. */
 function graphics() {
@@ -94,7 +97,8 @@ test('페이지 이탈은 모든 칸과 비공유 정점 버퍼를 해제하고 
   stockPieces(gl, life);
   const work = battleWork(), pieces = spare();
   const bytes = [...gl.stored.values()].reduce((total, data) => total + data.byteLength, 0);
-  assert.ok(bytes > 60_000_000);
+  // detail 속성을 Int8/Uint8/Float16으로 압축해 데스크톱 초기 stock 바이트를 ~45.9MB -> ~32.2MB(터치 ~23.2MB)로 줄였다.
+  assert.ok(bytes > 30_000_000 && bytes < 36_000_000, `unexpected cut stock bytes: ${bytes}`);
   assert.equal(pieces.length, stock.reduce((sum, [,, count]) => sum + count, 0));
   let disposed = 0;
   for (const geometry of pieces) geometry.addEventListener('dispose', () => disposed++);
@@ -137,4 +141,43 @@ test('돌려 쓰는 네 자세 그림 중 마지막 장만 남지 않는다', ()
   }
   table.dispose();
   assert.equal(removed.size, 4);
+});
+
+test('joinParts와 wreckHeap.join은 반정밀도 part 속성에 mapBuffers 배열을 복사 없이 감싸 올린 뒤 회수한다', () => {
+  mapBuffers.clear();
+  const vertices = 2048, src = new BufferGeometry(), life = sceneLifetime();
+  src.setAttribute('position', new BufferAttribute(new Float32Array(vertices * 3), 3));
+  src.setAttribute('normal', new BufferAttribute(new Float32Array(vertices * 3), 3));
+  src.setAttribute('part', new BufferAttribute(new Float32Array(vertices * 4).fill(1.5), 4));
+  src.setIndex(new BufferAttribute(new Uint16Array(vertices), 1));
+  const step = joinParts([{ geometry: src, bone: 0, dark: false, sunless: false }], life);
+  let res;
+  while (!(res = step.next()).done) {}
+  const joined = res.value, joinedPart = joined.attributes.part;
+  assert.equal(joinedPart.isFloat16BufferAttribute, true);
+  assert.ok(joinedPart.array instanceof Uint16Array);
+  assert.equal(mapBuffers.lent.has(joinedPart.array.buffer), true);
+
+  const raw = rawOf(joined), mat = new MeshBasicMaterial();
+  const heap = wreckHeap({
+    most: 4, paint: () => mat, stand() {}, own: x => x, anchor: { x: 0, y: 0, z: 0 }, pieceView: { trim() {} },
+  });
+  assert.equal(heap.hold(raw, [mat, mat], false), 0);
+  const [entry] = heap.join();
+  const heapPart = entry.geometry.attributes.part;
+  assert.equal(heapPart.isFloat16BufferAttribute, true);
+  assert.ok(heapPart.array instanceof Uint16Array);
+  assert.equal(mapBuffers.lent.has(heapPart.array.buffer), true);
+
+  const returnedBefore = mapBuffers.returned;
+  const joinedBuf = joinedPart.array, heapBuf = heapPart.array;
+  joinedPart.onUploadCallback();
+  heapPart.onUploadCallback();
+  assert.equal(joinedPart.array, null);
+  assert.equal(heapPart.array, null);
+  assert.equal(joinedBuf.length, 0);
+  assert.equal(heapBuf.length, 0);
+  assert.equal(mapBuffers.returned, returnedBefore + 2);
+  life.close();
+  mapBuffers.clear();
 });

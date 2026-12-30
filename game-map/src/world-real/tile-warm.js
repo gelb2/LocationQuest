@@ -36,42 +36,103 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
   lamp.shadow.camera.layers.mask = sunLayers;
   lifetime.defer(() => lamp.shadow.dispose());
   // 첫 화면에서 전투 시점으로 한 번 그린 물체는 투입할 때 다시 그리지 않는다. 형상이나 재질이 바뀐 것만 다시 그린다.
-  const battleDrawn = new WeakMap(), noChildren = [];
-  let shapes;
+  const battleDrawn = new WeakMap(), noChildren = [], warmedVariants = new Set(), view = new THREE.Scene(), tracksVariants = renderer.isWebGLRenderer === true;
+  view.matrixWorldAutoUpdate = false;
+  let shapes, knownPrograms = renderer.info.programs.length;
   lifetime.defer(() => shapes?.dispose());
   const held = programHold(renderer);
   lifetime.defer(held.dispose);
 
+  function syncWarmed() {
+    const now = renderer.info.programs.length;
+    if (now < knownPrograms) warmedVariants.clear();
+    knownPrograms = now;
+  }
+  const matKey = m => Array.isArray(m) ? m.map(matKey).join('|') : [
+    m.customProgramCacheKey?.() || (m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile ? m.type : m.id),
+    m.isShaderMaterial ? m.id : '', m.type,
+    Number(Boolean(m.wireframe)), Number(Boolean(m.transparent)), m.alphaTest > 0 ? 1 : 0, Number(Boolean(m.alphaHash)),
+    Number(Boolean(m.premultipliedAlpha)), Number(Boolean(m.alphaToCoverage)),
+    m.side, m.shadowSide ?? '', Number(Boolean(m.flatShading)), Number(Boolean(m.vertexColors)),
+    Number(Boolean(m.fog)), Number(Boolean(m.toneMapped)), Number(Boolean(m.dithering)),
+    Number(Boolean(m.clipping)), Number(Boolean(m.clipIntersection)), Number(Boolean(m.clipShadows)), m.clippingPlanes?.length ?? 0,
+    Number(Boolean(m.map)), Number(Boolean(m.alphaMap)), Number(Boolean(m.aoMap)), Number(Boolean(m.lightMap)),
+    Number(Boolean(m.bumpMap)), Number(Boolean(m.displacementMap)), Number(Boolean(m.normalMap)),
+    Number(Boolean(m.roughnessMap)), Number(Boolean(m.metalnessMap)), Number(Boolean(m.emissiveMap)),
+    Number(Boolean(m.envMap)), m.envMap?.mapping ?? '', m.combine ?? '',
+    Number(Boolean(m.specularMap)), Number(Boolean(m.specularColorMap)), Number(Boolean(m.specularIntensityMap)),
+    Number(Boolean(m.clearcoatMap)), Number(Boolean(m.clearcoatNormalMap)), Number(Boolean(m.clearcoatRoughnessMap)),
+    Number(Boolean(m.iridescenceMap)), Number(Boolean(m.iridescenceThicknessMap)),
+    Number(Boolean(m.sheenColorMap)), Number(Boolean(m.sheenRoughnessMap)),
+    Number(Boolean(m.transmissionMap)), Number(Boolean(m.thicknessMap)), Number(Boolean(m.anisotropyMap)),
+    Number(Boolean(m.gradientMap)), Number(Boolean(m.matcap)),
+    m.clearcoat > 0 ? 1 : 0, m.iridescence > 0 ? 1 : 0, m.sheen > 0 ? 1 : 0, m.transmission > 0 ? 1 : 0, m.anisotropy > 0 ? 1 : 0,
+    m.normalMapType ?? '', Number(Boolean(m.objectSpaceNormalMap)), Number(Boolean(m.tangentSpaceNormalMap)),
+    m.blending, Number(Boolean(m.depthWrite)), Number(Boolean(m.colorWrite)), m.precision ?? '',
+    Number(Boolean(m.sizeAttenuation)),
+    m.defines ? Object.entries(m.defines).sort().join(',') : '',
+  ].join(':');
+  const stageContext = (camera, view, lights, output) => [
+    view.fog ? (view.fog.isFogExp2 ? 'exp2' : 'lin') : 'no',
+    Number(Boolean(view.environment)),
+    output?.isWebGLRenderTarget ? (output.depthBuffer ? 'rtD' : 'rt') + ':' + (output.count ?? 1) : 'scr',
+    camera.layers.mask,
+    renderer.clippingPlanes?.length ?? 0, Number(Boolean(renderer.localClippingEnabled)),
+    renderer.shadowMap?.enabled ? renderer.shadowMap.type : -1, renderer.toneMapping ?? 0,
+    lights.map(l => l.type + ':' + Number(l.castShadow)).join(','),
+  ].join('/');
+  function variantKey(mesh, material, geometry, context) {
+    return [
+      context, matKey(material), mesh.type,
+      Number(Boolean(mesh.isInstancedMesh)), Number(Boolean(mesh.instanceColor)), Number(Boolean(mesh.isBatchedMesh)),
+      Number(Boolean(mesh.castShadow)), Number(Boolean(mesh.receiveShadow)),
+      Object.keys(geometry.attributes).sort().map(k => `${k}:${geometry.attributes[k].itemSize}:${Number(Boolean(geometry.attributes[k].normalized))}`).join('+'),
+      Number(Boolean(mesh.userData.ringed)), Number(Boolean(geometry.userData.cutSlot)),
+    ].join('#');
+  }
+
   /** 준비할 때만 쓰는 장면. 지도의 빛과 안개를 그대로 비춘다. */
-  function stage(source) {
+  function stage(source, output) {
     const camera = source.clone();
     camera.userData.flightPreparation = true;
-    const view = new THREE.Scene(), lights = view.children;
-    view.matrixWorldAutoUpdate = false;
+    const lights = view.children;
+    lights.length = 0;
     view.fog = scene.fog;
     view.environment = scene.environment;
     view.environmentIntensity = scene.environmentIntensity;
     view.environmentRotation.copy(scene.environmentRotation);
     scene.updateMatrixWorld();
     scene.traverseVisible(object => { if (object.isLight) lights.push(object); });
-    return { camera, view, lights };
+    const context = stageContext(camera, view, lights, output);
+    return { camera, view, lights, context };
   }
-  function compile(mesh, { camera, view }, output, tells) {
-    const before = renderer.getRenderTarget(), { children, geometry } = mesh;
+  function compile(mesh, { camera, view, context }, output, tells) {
+    syncWarmed();
+    const before = renderer.getRenderTarget(), { children, geometry } = mesh, active = shapes?.of(mesh) ?? geometry;
     try {
-      mesh.geometry = shapes?.of(mesh) ?? geometry;
+      mesh.geometry = active;
       // 아래 메쉬도 목록에 있다. 부모를 준비할 때 자식 전체를 다시 엮지 않는다.
       mesh.children = noChildren;
       renderer.setRenderTarget(output);
-      const run = () => tells ? renderer.compileAsync(mesh, camera, view) : void renderer.compile(mesh, camera, view);
-      return Promise.all([run(), withSolid(mesh, run), ...withStages(mesh, run)]);
+      const runs = [];
+      const runIfNew = () => {
+        if (tracksVariants && warmedVariants.has(variantKey(mesh, mesh.material, active, context))) return;
+        const job = tells ? renderer.compileAsync(mesh, camera, view) : void renderer.compile(mesh, camera, view);
+        if (job) runs.push(job);
+      };
+      runIfNew();
+      withSolid(mesh, runIfNew);
+      withStages(mesh, runIfNew);
+      if (runs.length) return Promise.all(runs);
     } finally {
       renderer.setRenderTarget(before);
       mesh.children = children;
       mesh.geometry = geometry;
+      knownPrograms = Math.max(knownPrograms, renderer.info.programs.length);
     }
   }
-  function draw(mesh, { camera, view, lights }, output) {
+  function draw(mesh, { camera, view, lights, context }, output) {
+    syncWarmed();
     const target = renderer.getRenderTarget(), shadow = renderer.shadowMap, sort = renderer.sortObjects;
     const { render: drawShadow, needsUpdate: shadows } = shadow;
     const { visible, geometry: own, children } = mesh, shape = shapes?.of(mesh), geometry = shape ?? own, { start, count } = geometry.drawRange, few = Math.min(count, 3);
@@ -104,10 +165,17 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
       renderer.sortObjects = false;
       renderer.setRenderTarget(output);
       renderer.render(view, camera);
+      if (tracksVariants) warmedVariants.add(variantKey(mesh, mesh.material, geometry, context));
       shadow.render = () => {};
-      const again = () => renderer.render(view, camera);
+      const again = () => {
+        const key = variantKey(mesh, mesh.material, geometry, context);
+        if (tracksVariants && warmedVariants.has(key)) return;
+        renderer.render(view, camera);
+        if (tracksVariants) warmedVariants.add(key);
+      };
       withSolid(mesh, again);
       withStages(mesh, again);
+      knownPrograms = Math.max(knownPrograms, renderer.info.programs.length);
     } finally {
       renderer.setRenderTarget(target);
       renderer.sortObjects = sort;
@@ -125,7 +193,7 @@ export function tileWarmth({ renderer, scene, standing, sunLayers, lifetime, mat
     }
   }
   async function warm(roots, source, output, schedule, stopped, { onlyVisible = false, layer, drawn, once, onBatch } = {}) {
-    const set = stage(source), { camera } = set;
+    const set = stage(source, output), { camera } = set;
     const meshes = flightDrawables(roots, camera, onlyVisible, layer).filter(mesh => {
       const last = drawn?.get(mesh);
       return !(last && last[0] === mesh.geometry && last[1] === mesh.material);

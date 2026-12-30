@@ -40,7 +40,7 @@ export function makePropBatch({ rules, models, casters, tints, name, picture, wi
   const reach = edges.map(each => Math.sqrt(Math.max(...each)));
 
   const watch = sightWatch(), { eye: lens, heading } = watch, sight = cellSight(), anchor = new THREE.Vector3(Infinity, 0, 0);
-  let changed = true, wasBattle = false, fills = 0, clock = 0;
+  let changed = true, wasBattle = false, fills = 0, clock = 0, pendingKey;
   const behind = coverWatch((view, { hull }) => coveredByBuildings(view, hull[0], hull[1], hull[2], hull[3], hull[4], hull[5]));
 
   /** 칸마다 거리 끝, 화면 밖, 건물에 가린 것을 차례로 빼고 남은 칸의 물건마다 단계를 고른다. `tank` 는 전투에서 벽 물건의 뒤쪽을 뺄 가운데다. */
@@ -119,16 +119,36 @@ export function makePropBatch({ rules, models, casters, tints, name, picture, wi
     /** 마지막으로 고른 눈의 자리. 그리지 않을 때는 x 가 무한대다. */
     eye: lens,
     /** Adds what was placed in one part of the map, in the metres of the tile at `offset`. They are kept by cell, each with its own lists and box;
-     * `remove(owner)` takes all of an owner's parts away again. */
+     * `remove(owner)` takes all of an owner's parts away again, or `remove(owner, key)` takes only those added with `key`. */
     add(owner, offset, lists) {
       const cells = byCell(lists, offset, kinds, forms);
       if (!cells.length) return;
+      if (pendingKey !== undefined) for (const cell of cells) cell.piece = pendingKey;
       if (!owners.has(owner)) owners.set(owner, []);
       owners.get(owner).push(...cells);
       for (const entries of veiled.get(owner)?.values() ?? []) for (const cell of cells) mark(cell, entries, true);
       changed = true;
     },
-    remove(owner) { veiled.delete(owner); if (owners.delete(owner)) changed = true; },
+    addPiece(owner, offset, lists, key) {
+      pendingKey = key;
+      try { this.add(owner, offset, lists); } finally { pendingKey = undefined; }
+    },
+    remove(owner, key) {
+      if (key === undefined) {
+        veiled.delete(owner);
+        if (owners.delete(owner)) changed = true;
+        return;
+      }
+      const list = owners.get(owner);
+      if (!list) return;
+      const before = list.length;
+      let kept = 0;
+      for (let i = 0; i < list.length; i++) if (list[i].piece !== key) list[kept++] = list[i];
+      if (kept === before) return;
+      list.length = kept;
+      if (!kept) owners.delete(owner);
+      changed = true;
+    },
     /** 한 건물의 것을 감춘다(전투에서 층 묶음으로 떼어 낸 동안과 무너진 뒤). `entries` 는 그 건물만 조각 안 좌표로 다시 놓은 목록이며 여기서 조각 위치를 더한다. */
     veil(owner, offset, key, entries) {
       for (const list of Object.values(entries)) for (let at = 0; at < list.length; at += stride) { list[at] += offset[0]; list[at + 2] += offset[1]; }

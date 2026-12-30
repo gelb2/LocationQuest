@@ -133,7 +133,10 @@ function dropPicture(texture) {
     if (texture.mipmaps?.length) texture.mipmaps = [];
   }
   // A compressed texture's bytes are in its mipmaps.
-  else if (texture.isCompressedTexture && texture.mipmaps?.length) texture.mipmaps = [];
+  else if (texture.isCompressedTexture && texture.mipmaps?.length) {
+    for (const mip of texture.mipmaps) if (mip?.data) mapBuffers.recycle(mip.data);
+    texture.mipmaps = [];
+  }
   else if (typeof image.close === 'function') image.close();
   else if ('getContext' in image && image.width) image.width = image.height = 0;
   else return;

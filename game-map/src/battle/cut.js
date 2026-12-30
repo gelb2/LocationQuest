@@ -5,6 +5,7 @@ import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { touch } from '../gpu-arrays.js';
 import { drawRules } from '../shared/draw-rules.js';
 import { castLayer } from '../shared/unit-layers.js';
+import { touch as touchDevice } from '../world-real/picture-size.js';
 import { steps } from '../world-real/span-ranks.js';
 import { stagesOf } from '../world-real/stage-paint.js';
 import { ringSide } from '../world-real/stand-ring.js';
@@ -23,12 +24,12 @@ const shapes = {
   wall: { position: 3, normal: 4, uv: 2, rim: 3, skin: 4, tint: 4, trim: 4 },
   painted: { position: 3, normal: 4, uv: 2, color: 4 },
   plain: { position: 3, normal: 4, uv: 2 },
-  detail: { position: 3, normal: 3, uv: 2, color: 3, finish: 3, skin: 4, tint: 4, trim: 4, rim: 3 },
+  detail: { position: 3, normal: 4, uv: 2, color: 4, finish: 4, skin: 4, tint: 4, trim: 4, rim: 3, lift: 1 },
 };
 const typed = name => name === 'normal' ? Int8Array : name === 'skin' || name === 'tint' || name === 'trim' ? Uint8Array : Float32Array;
 
 /** 삼각형 목록의 속성마다 성분 수. 전용 모형의 속성(finish, skin 따위)은 그 모형의 것을 그대로 잇는다. */
-const widths = { position: 3, normal: 3, uv: 2, rim: 3, color: 3 };
+const widths = { position: 3, normal: 3, uv: 2, rim: 3, color: 3, finish: 3 };
 /** 제작기 벽의 마감 번호 `slot` 은 부품 모형의 `skin` 과 폭이 같고 한 메쉬에 함께 있지 않다. 같은 자리에 담는다. */
 const seat = name => name === 'slot' ? 'skin' : name;
 const namesOf = from => Object.keys(from).filter(name => from[name]?.length !== undefined), widthOf = (from, name) => widths[name] ?? from[name].length / from.count;
@@ -79,7 +80,8 @@ export function cutCollector(cutTrims) {
 /** 묶음의 값 `length` 개를 작업 자리에 옮긴다. 담지 않은 꼬리는 0 이다. */
 function carry(work, out, name, source, length) {
   const array = out[name] = work.buffers[name], from = out.first * fields[name], total = out.count * fields[name];
-  for (let i = 0; i < total; i++) array[from + i] = i < length ? source[i] : 0;
+  const half = source instanceof Uint16Array;
+  for (let i = 0; i < total; i++) array[from + i] = i < length ? (half ? T.DataUtils.fromHalfFloat(source[i]) : source[i]) : 0;
 }
 /** 지도 묶음의 색(바이트 또는 반정밀도 실수 넷)을 세 실수로 옮긴다. */
 function paint(array, from, { array: packed, length }) {
@@ -117,7 +119,12 @@ function batchSoup(batch, x, y, z, work) {
     return out;
   }
   out = { count, position, normal, uv: uvs?.view ?? new Float32Array(count * 2) };
-  if (rimValues.length) out.rim = rimValues.view;
+  if (rimValues.length) {
+    if (rimValues.array instanceof Uint16Array) {
+      const rim = out.rim = new Float32Array(count * 3), len = Math.min(rim.length, rimValues.length);
+      for (let i = 0; i < len; i++) rim[i] = T.DataUtils.fromHalfFloat(rimValues.array[i]);
+    } else out.rim = rimValues.view;
+  }
   if (skins.length) { out.skin = skins.view; out.tint = tints.view; out.trim = trims.view; }
   if (colors) out.color = paint(new Float32Array(count * 3), 0, colors);
   return out;
@@ -128,16 +135,16 @@ const origin = [0, 0, 0];
 const painted = new WeakMap();
 /** 작업 자리에 담을 수 있는 속성만 있는지. */
 function known(attributes) {
-  for (const name in attributes) if (!Object.hasOwn(fields, seat(name))) return false;
+  for (const name in attributes) if (name !== 'lift' && !Object.hasOwn(fields, seat(name))) return false;
   return true;
 }
-const plain = attribute => attribute.array && !attribute.isInterleavedBufferAttribute && (!attribute.normalized || attribute.array instanceof Uint8Array || attribute.array instanceof Int8Array);
+const plain = attribute => attribute.array && !attribute.isInterleavedBufferAttribute && !attribute.isFloat16BufferAttribute && (!attribute.normalized || attribute.array instanceof Uint8Array || attribute.array instanceof Int8Array);
 /** 색인은 풀고, 인스턴스는 펼친다. `shift` 만큼 옮긴다. `work` 를 주면 새 배열 대신 작업 자리에 담는다. */
 export function soup(mesh, shift = origin, only, work, start = 0, some) {
   const dx = shift[0], dy = shift[1], dz = shift[2];
   if (mesh.cutBatch) return batchSoup(mesh.cutBatch, dx, dy, dz, work);
-  const { geometry } = mesh, { attributes } = geometry;
-  if (attributes.color && mesh.material) painted.set(mesh.material, attributes.color.itemSize);
+  const { geometry } = mesh, { attributes } = geometry, facade = Boolean(mesh.material?.userData?.library);
+  if (attributes.color && mesh.material) painted.set(mesh.material, facade ? 4 : attributes.color.itemSize);
   const { position, normal } = attributes, index = geometry.index, per = some ?? only?.length ?? index?.count ?? position.count;
   const copies = mesh.isInstancedMesh ? mesh.count : 1, count = per * copies;
   let out, base = 0;
@@ -159,6 +166,7 @@ export function soup(mesh, shift = origin, only, work, start = 0, some) {
   if (!mesh.isInstancedMesh && Object.values(attributes).every(plain)) {
     for (const name in attributes) {
       const { array, itemSize, normalized } = attributes[name], full = normalized ? array instanceof Int8Array ? 127 : 255 : 1, size = widths[name] ?? itemSize, into = out[seat(name)], ids = index?.array;
+      if (!into) continue;
       const move = name === 'position';
       for (let i = 0, to = base * size; i < per; i++, to += size) {
         const k = only ? only[i] : start + i, from = (ids ? ids[k] : k) * itemSize;
@@ -166,6 +174,11 @@ export function soup(mesh, shift = origin, only, work, start = 0, some) {
         if (move) { into[to] = array[from] + dx; into[to + 1] = array[from + 1] + dy; into[to + 2] = array[from + 2] + dz; }
       }
     }
+    if (facade) {
+      if (attributes.color && !attributes.color.normalized && attributes.color.itemSize === 3) { const from = base * 3, end = from + count * 3, arr = out.color; for (let i = from; i < end; i++) arr[i] = Math.sqrt(Math.min(1, Math.max(0, arr[i] / 7))); }
+      if (attributes.slot && !attributes.slot.normalized) { const from = base * 4, end = from + count * 4, arr = out.skin; for (let i = from; i < end; i += 4) { arr[i] /= 255; arr[i + 3] = Math.min(25, Math.max(0, arr[i + 3])) / 25; } }
+    }
+    if (dy && out.lift) { const end = base + count, arr = out.lift; for (let i = base; i < end; i++) arr[i] += dy; }
     work?.seal(out, count);
     return out;
   }
@@ -180,10 +193,19 @@ export function soup(mesh, shift = origin, only, work, start = 0, some) {
       for (const name in attributes) {
         if (name === 'position' || name === 'normal') continue;
         const attribute = attributes[name], size = widths[name] ?? attribute.itemSize, into = out[seat(name)];
-        for (let c = 0; c < size; c++) into[to * size + c] = attribute.getComponent(at, c);
+        if (!into) continue;
+        for (let c = 0; c < size; c++) {
+          const v = attribute.getComponent(at, c);
+          into[to * size + c] = attribute.isFloat16BufferAttribute ? T.DataUtils.fromHalfFloat(v) : v;
+        }
       }
     }
   }
+  if (facade) {
+    if (attributes.color && !attributes.color.normalized && attributes.color.itemSize === 3) { const from = base * 3, end = from + count * 3, arr = out.color; for (let i = from; i < end; i++) arr[i] = Math.sqrt(Math.min(1, Math.max(0, arr[i] / 7))); }
+    if (attributes.slot && !attributes.slot.normalized) { const from = base * 4, end = from + count * 4, arr = out.skin; for (let i = from; i < end; i += 4) { arr[i] /= 255; arr[i + 3] = Math.min(25, Math.max(0, arr[i + 3])) / 25; } }
+  }
+  if (dy && out.lift) { const end = base + count, arr = out.lift; for (let i = base; i < end; i++) arr[i] += dy; }
   work?.seal(out, count);
   return out;
 }
@@ -191,26 +213,44 @@ export function soup(mesh, shift = origin, only, work, start = 0, some) {
 export const soupOf = (mesh, start, count, shift) => soup({ geometry: { attributes: mesh.geometry.attributes } }, shift, undefined, undefined, start, count);
 
 const opaque = T.DataUtils.toHalfFloat(1);
+function specOf(kind, name, half) {
+  if (half) return { Type: Uint16Array, normalized: false, isHalf: true, blank: opaque };
+  if (kind === 'detail') {
+    if (name === 'normal') return { Type: Int8Array, normalized: true, isHalf: false, blank: 0 };
+    if (name === 'color') return { Type: Uint8Array, normalized: true, isHalf: false, blank: 255 };
+    if (name === 'finish') return { Type: Uint16Array, normalized: false, isHalf: true, blank: 0 };
+    if (name === 'skin' || name === 'rim' || name === 'lift') return { Type: Uint16Array, normalized: false, isHalf: true, blank: 0 };
+    return { Type: typed(name), normalized: false, isHalf: false, blank: 0 };
+  }
+  return { Type: typed(name), normalized: name === 'normal', isHalf: false, blank: 0 };
+}
 /** 종류 하나의 속성. 꼭짓점 `room` 개를 그 종류의 칸이 나눠 쓴다. 그래픽 연결이 있으면 GPU 에만 둔다(cut-buffers.js). 잔해 벽의 자리는 전차가 밟은 칸을 지우며 되읽으므로 배열을 남긴다. */
 function seatFor(kind, name, room, size, half = kind !== 'detail' && name === 'color') {
-  const Type = half ? Uint16Array : kind === 'detail' ? Float32Array : typed(name), normalized = kind !== 'detail' && name === 'normal';
-  if (gpu && !(kind === 'wall' && name === 'position')) return gpu.attribute(Type, size, room, normalized, half ? opaque : 0);
-  if (half) { const color = new T.Float16BufferAttribute(room * size, size); color.array.fill(opaque); return color; }
-  return new T.BufferAttribute(new Type(room * size), size, normalized);
+  const { Type, normalized, isHalf, blank } = specOf(kind, name, half);
+  if (gpu && !(kind === 'wall' && name === 'position')) return gpu.attribute(Type, size, room, normalized, blank);
+  if (isHalf) { const attribute = new T.Float16BufferAttribute(room * size, size); if (blank) attribute.array.fill(blank); return attribute; }
+  const attribute = new T.BufferAttribute(new Type(room * size), size, normalized);
+  if (blank) attribute.array.fill(blank);
+  return attribute;
 }
 /** 배열을 쥔 빈 도형. 구간을 골라 올리는 잔해 벽 묶음(ruin-walls.js)이 쓴다. */
 export function blank(kind, room) {
   const geometry = new T.BufferGeometry();
-  for (const [name, size] of Object.entries(shapes[kind])) geometry.setAttribute(name, name === 'color' ? new T.Float16BufferAttribute(room * size, size) : new T.BufferAttribute(new (typed(name))(room * size), size, name === 'normal'));
-  geometry.attributes.color?.array.fill(T.DataUtils.toHalfFloat(1));
+  for (const [name, size] of Object.entries(shapes[kind])) {
+    const { Type, normalized, isHalf, blank: fill } = specOf(kind, name, kind !== 'detail' && name === 'color');
+    const attribute = isHalf ? new T.Float16BufferAttribute(room * size, size) : new T.BufferAttribute(new Type(room * size), size, normalized);
+    if (fill) attribute.array.fill(fill);
+    geometry.setAttribute(name, attribute);
+  }
   geometry.userData = { kind, room };
   geometry.setDrawRange(0, 0);
   return geometry;
 }
 /** 로딩 때 만들어 두는 조각 버퍼. 종류와 버텍스 수, 개수. 큰 벽과 단면은 4,200개씩 이어 담는다.
- * 개수는 을지로·홍대·신림에서 1분씩 싸우며 동시에 살아 있던 조각의 수와 크기로 정했다(2026-12-23).
- * plain 은 고가의 상판과 차선이다. 조각의 83%가 150개 이하이고, 고가가 가장 많은 조각에서 고가를 모두 한 칸씩 끊은 만큼(294·55·16칸)을 담는다. */
-export const stock = [['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88], ['plain', 150, 320], ['plain', 600, 96], ['plain', 4200, 32], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40]];
+ * 전투 중 화면에 동시에 살아 있는 건물·고가·전용 모형 파편의 상한(40+채 동시 붕괴·고가 절단)에 맞춰 초기 GPU 버퍼를 줄였다. */
+export const stock = touchDevice
+  ? [['wall', 900, 6], ['wall', 4200, 2], ['painted', 300, 14], ['painted', 1200, 6], ['painted', 4200, 3], ['plain', 150, 22], ['plain', 600, 8], ['plain', 4200, 2], ['detail', 300, 14], ['detail', 1200, 6], ['detail', 4200, 3]]
+  : [['wall', 900, 36], ['wall', 4200, 12], ['painted', 300, 96], ['painted', 1200, 64], ['painted', 4200, 36], ['plain', 150, 320], ['plain', 600, 80], ['plain', 4200, 24], ['detail', 300, 112], ['detail', 1200, 52], ['detail', 4200, 36]];
 // 지도에서는 도형·메시·경계체를 함께 빌린다. 차폐 ID는 원래 건물로 다시 채운다.
 const slots = new WeakMap();
 // `banks` 는 종류마다 하나인 버퍼, `faces` 는 묶음이 쓰는 도형, `poses` 는 칸의 자리를 적는 표, `batches` 는 지금 전투의 묶음이다.
@@ -563,14 +603,14 @@ export const spare = () => fixed.flatMap(bin => bin.pool.items.filter(slot => !s
 export const pieceSamples = () => batches?.samples ?? [];
 
 function partKind(part) {
-  for (const name in part) if (name !== 'count' && name !== 'first' && name !== 'coverOwner' && !Object.hasOwn(widths, name) && part[name]?.length !== undefined) return 'detail';
+  for (const name in part) if (name !== 'count' && name !== 'first' && name !== 'coverOwner' && (name === 'finish' || !Object.hasOwn(widths, name)) && part[name]?.length !== undefined) return 'detail';
   return part.rim ? 'wall' : part.color ? 'painted' : 'plain';
 }
 
 // 긴 메쉬를 나눌 때 가리키기만 하는 기록. 배열은 원래 것을 함께 쓴다.
 const block = Object.fromEntries([['count', 0], ['first', 0], ...fieldNames.map(name => [name, undefined])]);
-// 작은 칸에 이어 담을 때의 가장 작은 토막. 이보다 작은 칸까지 쓰면 한 벽이 수십 칸을 차지한다.
-const shortest = 1200;
+// 작은 칸에 이어 담을 때의 가장 작은 토막. wall(900)과 plain(600)까지 이어 담아 큰 칸(4200) 쏠림을 막고, 150·300짜리 잔칸 남용을 피한다.
+const shortest = 600;
 /** 남은 `left` 개를 이번에 담을 크기. 맞는 빈 칸이 없으면 같은 종류의 작은 빈 칸에 이어 담는다.
  * 그것도 없으면 칸을 거두는데, 작은 칸 쪽에 덜 보이는 것이 있으면 그 크기로 나눈다. */
 function room(kind, left) {
@@ -656,22 +696,49 @@ export function piece(part, material, at = origin, first = true, kind = partKind
   if (!count) return undefined;
   const slot = takeCut(kind, count, first), { mesh, lanes } = slot, { geometry } = mesh;
   mesh.material = material;
-  if (detail) widen(slot, painted.get(material) ?? 3);
+  if (detail) widen(slot, painted.get(material) ?? (material?.userData?.library ? 4 : 3));
   const box = geometry.boundingBox.makeEmpty();
   for (const name in lanes) {
-    const lane = lanes[name], { size, array } = lane, from = part[name];
-    if (!from && name !== 'color') { empty(lane); continue; }
+    const lane = lanes[name], { attribute, size, array } = lane, from = part[name];
+    if (!from && name !== 'color' && !(name === 'lift' && oy)) { empty(lane); continue; }
     lane.used = Math.max(lane.used, count * size);
-    if (name === 'color' && size === 4) for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = T.DataUtils.toHalfFloat(from ? from[(base + i) * 3 + c] : 1);
-    else if (!from) array.fill(1, 0, count * size);
-    else if (name === 'normal' && !detail) for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) array[i * 4 + c] = Math.round(from[(base + i) * 3 + c] * 127);
-    else if (name === 'position') {
+    if (name === 'color' && array instanceof Uint16Array) {
+      for (let i = 0; i < count; i++) {
+        for (let c = 0; c < 3; c++) array[i * 4 + c] = T.DataUtils.toHalfFloat(from ? from[(base + i) * 3 + c] : 1);
+        array[i * 4 + 3] = opaque;
+      }
+    } else if (name === 'color') {
+      for (let i = 0; i < count; i++) {
+        for (let c = 0; c < 3; c++) array[i * 4 + c] = Math.max(0, Math.min(255, Math.round((from ? from[(base + i) * 3 + c] : 1) * 255)));
+        array[i * 4 + 3] = 255;
+      }
+    } else if (name === 'lift') {
+      for (let i = 0; i < count; i++) {
+        const val = (from ? from[base + i] : 0) - oy;
+        array[i] = val ? T.DataUtils.toHalfFloat(val) : 0;
+      }
+    } else if (!from) array.fill(1, 0, count * size);
+    else if (name === 'normal') {
+      for (let i = 0; i < count; i++) {
+        for (let c = 0; c < 3; c++) array[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, from[(base + i) * 3 + c])) * 127);
+        array[i * 4 + 3] = 0;
+      }
+    } else if (name === 'finish') {
+      for (let i = 0, limit = from.length; i < count; i++) {
+        const at3 = (base + i) * 3;
+        for (let c = 0; c < 3; c++) array[i * 4 + c] = T.DataUtils.toHalfFloat(at3 + c < limit ? from[at3 + c] : 0);
+        array[i * 4 + 3] = opaque;
+      }
+    } else if (attribute.isFloat16BufferAttribute || array instanceof Uint16Array) {
+      const k = base * size, stop = Math.max(0, Math.min(count * size, from.length - k));
+      for (let i = 0; i < stop; i++) array[i] = T.DataUtils.toHalfFloat(from[k + i]);
+      array.fill(0, stop, count * size);
+    } else if (name === 'position') {
       for (let i = 0, k = base * 3; i < count * 3; i += 3, k += 3) {
         array[i] = from[k] - ox; array[i + 1] = from[k + 1] - oy; array[i + 2] = from[k + 2] - oz;
         box.expandByPoint(p.fromArray(array, i));
       }
-    }
-    else if (!base && from.length === count * size) array.set(from);
+    } else if (!base && from.length === count * size && from.constructor === array.constructor) array.set(from);
     else {
       const k = base * size, stop = Math.max(0, Math.min(count * size, from.length - k));
       for (let i = 0; i < stop; i++) array[i] = from[k + i];

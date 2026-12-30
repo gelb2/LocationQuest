@@ -7,6 +7,7 @@ import { relabel, say } from './shared/copy/index.js';
 import { battleTongue } from './shared/copy/tongue.js';
 import { stalledCover } from './shared/opening-words.js';
 import { aimedPlace, allowReopen, chooseMode, forgetPlace, leaveMode, openBattle, openCity } from './shared/entry-pass.js';
+import { openPage } from './mapped/fresh-page.js';
 import { battleToResume } from './battle/on-page/kept.js';
 import { cityFor } from './mapped/city.js';
 
@@ -16,7 +17,7 @@ export { firstScreen } from './shared/entry-pass.js';
 const worded = (element, text) => { element.dataset.say = text; element.textContent = say(text); };
 
 /** 막의 `다시 시도`. 고른 모드를 여는 중이었으면 그 모드를, 아니면 첫 화면을 다시 연다. */
-const openAgain = () => { allowReopen(); location.reload(); };
+const openAgain = () => { allowReopen(); void openPage(location.href, globalThis, { reload: true }); };
 
 /** 서울이 아닌 도시의 지도는 새 페이지로 연다. */
 const cityPages = { gwangju: '/game-map/index.html?city=gwangju&view=3d' };

@@ -164,6 +164,14 @@ export function coverSplit(region, looking, sender) {
       for (let i = 0; i < entries.length; i++) if (entries[i].tile !== tile) entries[kept++] = entries[i];
       entries.length = kept;
     },
+    remove(root) {
+      const meshes = new Set();
+      root.traverse(object => { if (object.isMesh) meshes.add(object); });
+      if (!meshes.size) return;
+      let kept = 0;
+      for (let i = 0; i < entries.length; i++) if (!meshes.has(entries[i].mesh)) entries[kept++] = entries[i];
+      entries.length = kept;
+    },
     counts: () => ({ entries: entries.length, pieces: taken, swapped: swapped.length }),
   };
 }

@@ -445,7 +445,7 @@ export function* groundFloorSteps(group, data, ground, replaced, faced, signs) {
       const material = materials[name];
       if (!material) continue;
       const mesh = addBatch(group, batch, material, { cast: name === 'trim' }), loan = loans.get(material.name);
-      if (!mesh) { if (!loan) material.dispose(); continue; }
+      if (!mesh) { if (!loan) { material.map?.dispose(); material.dispose(); } continue; }
       // 조각이 떠날 때 돌려주도록 메시에 적어 둔다.
       if (loan) { mesh.userData.release = loan.release; loans.delete(material.name); }
       mesh.name = material.name;

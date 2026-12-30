@@ -24,16 +24,16 @@
 작은 지도 · 쉴 때와 미리가 겹침 | 2057 db0441fe116b 쉴 때
 작은 지도 · 떠난 조각 | 28 de38c5cefc8c 쉴 때
 작은 지도 · 기다리며 치움 | 1 323597751682 쉴 때
-작은 지도 · 치움 | undefined undefined 2 cab25ecedb62 쉴 때 지움 true / button 뗌
+작은 지도 · 치움 | undefined undefined 16 576b4b77c5da 쉴 때 지움 true / button 뗌
 작은 지도 · 치운 뒤 | 0 e3b0c44298fc 
 마지막 목적지 · 붙임 | 8 9441b4dae0e1 나중에 30
 마지막 목적지 · 안 | 1765 62c97ca41fd5 
 마지막 목적지 · 멀리 | 35 bbc79532136c 
 마지막 목적지 · 아래 | 35 70b1bcdfb7b4 
 마지막 목적지 · 기다리며 치움 | 0 e3b0c44298fc 
-마지막 목적지 · 새 조각 | 1 8de1d5798cd5 나중에 30
+마지막 목적지 · 새 조각 | 7 054548cb58df 나중에 30
 마지막 목적지 · 사라진 조각 미리 | 0 e3b0c44298fc 
-마지막 목적지 · 치움 | undefined undefined 2 47b0e1a8a04a 나중에 할 일 지움 / button 뗌
+마지막 목적지 · 치움 | undefined undefined 4 a1c1367bda70 나중에 할 일 지움 / button 뗌
 광주 · 붙임 | 67 517c73299d8f button 글 "경유지 지우기" / button 글 "출발"
 광주 · 닫힌 채 |  | 3 cd777d66bb72 
 광주 · 엶 | 송정동 | 34 7a78eb300f65 dialog 펼침 / button disabled = true / button disabled = true / output 글 "송정동" / 시킴 지도
@@ -85,14 +85,14 @@
 광주 · 작은 화면 | 태전동 | 100 8929544a3a52 
 광주 · 밀다 닫음 | 태전동 → 서쪽동 → 남동 | 228 9d38a71c118a dialog 펼침 / button disabled = false / button disabled = false / output 글 "태전동 → 서쪽동 → 남동" / 시킴 길찾기 [송정동,태전동] / 시킴 지도
 광주 · 올려 두고 닫음 | 태전동 → 서쪽동 → 남동 | 160 6f5d7e3ab314 dialog 닫음 / dialog 펼침 / 시킴 길찾기 [송정동,태전동] / 시킴 지도
-광주 · 치움 | 2 faf1e03990a9 dialog 뗌
+광주 · 치움 | 4 641e13b98c28 dialog 뗌
 그림 없는 광주 · 붙임 | 67 517c73299d8f button 글 "경유지 지우기" / button 글 "출발"
 그림 없는 광주 · 엶 |  | 67 7bbadc3bddcb dialog 펼침 / button disabled = true / button disabled = true / 시킴 지도
 그림 없는 광주 · 찍음 |  | 0 e3b0c44298fc 
 그림 없는 광주 · 도시 그림 |  | 84 47b2b58d9161 
 그림 없는 광주 · 찍힘 | 서쪽동 | 112 0a8ddc883f7d button disabled = false / button disabled = false / output 글 "서쪽동" / 시킴 길찾기 [서쪽동]
 그림 없는 광주 · 닫고 도시 그림 | 서쪽동 | 1 2c69c25f8824 dialog 닫음
-그림 없는 광주 · 치움 | 2 faf1e03990a9 dialog 뗌
+그림 없는 광주 · 치움 | 4 641e13b98c28 dialog 뗌
 아르고스 · 붙임 | 85 b480c2922263 button 글 "경유지 지우기" / button 글 "출발" / span 글 "짧은 길" / small 글 "2곳" / span 글 "긴 길" / small 글 "4곳"
 아르고스 · 엶 | 중구 → 광화문 → 남산타워 | 37 249e9d3efbbe output 글 "중구 → 광화문 → 남산타워" / 시킴 지도 / 시킴 고른 길 2 / 시킴 길찾기 [광화문,남산타워] / 시킴 고른 길 4 / 시킴 길찾기 [광화문,서울역,한강 다리,남산타워]
 아르고스 · 크기 | 중구 → 광화문 → 남산타워 | 158 e8a778e55349 
@@ -139,7 +139,7 @@
 아르고스 · 그대로 출발 | 중구 → 서울역 → 한강 다리 → 남산타워 2.0km | 1 2c69c25f8824 dialog 닫음
 아르고스 · 골라 출발 | 중구 → 광화문 → 남산타워 | 463 5c057995b226 button aria-pressed = true / button aria-pressed = false / output 글 "중구 → 광화문 → 남산타워" / 시킴 길찾기 [광화문,남산타워] / 시킴 목적지 [광화문,남산타워] short / dialog 닫음
 아르고스 · 누른 채 치움 | 중구 → 서울역 → 한강 다리 → 남산타워 2.0km | 339 2ac65a46843a 시킴 지도 / 시킴 고른 길 2 / 시킴 길찾기 [광화문,남산타워] / 시킴 고른 길 4 / 시킴 길찾기 [광화문,서울역,한강 다리,남산타워] / 나중에 550
-아르고스 · 치움 | 3 99258ed6a009 나중에 할 일 지움 / dialog 뗌
+아르고스 · 치움 | 5 ce34a08dc228 나중에 할 일 지움 / dialog 뗌
 갈 곳 없는 아르고스 · 붙임 | 85 b480c2922263 button 글 "경유지 지우기" / button 글 "출발" / span 글 "짧은 길" / small 글 "2곳" / span 글 "긴 길" / small 글 "4곳"
 갈 곳 없는 아르고스 · 엶 |  | 165 ce9e6dc7aeb6 button disabled = true / 시킴 지도 / 시킴 고른 길 2 / 시킴 길찾기 [광화문,남산타워] / 시킴 고른 길 4 / 시킴 길찾기 [광화문,서울역,한강 다리,남산타워]
-갈 곳 없는 아르고스 · 치움 | 2 faf1e03990a9 dialog 뗌
+갈 곳 없는 아르고스 · 치움 | 4 641e13b98c28 dialog 뗌

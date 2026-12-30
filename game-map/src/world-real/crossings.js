@@ -94,7 +94,7 @@ export function assembleCrossings(group, data, { sheet, prints, solid, bridges }
     crowd(group, () => {
       const parts = new Parts();
       for (const own of site.runs) for (const up of [.3, .25 + site.rail]) parts.box([own.length, .10, .16], onRail(own, a)(own.length / 2, up, .02), '#8e959a', { turn: turnOf(own) });
-      return parts.build();
+      return parts.build({ compact: true });
     }, solid, matrix, { name: 'Impostor bridge rails', wide, range: [parkPiece.end.m, whole.end.m] });
   });
 }

@@ -93,16 +93,16 @@ async function loaded(path, stubs) {
   try { return await import(new URL('../../game-map/src/cheat/' + path, import.meta.url)); } finally { hook.deregister(); }
 }
 test('극단시험이 도는 동안 치트 단추를 치우고 끝나면 되돌린다', async t => {
-  const told = [], world = globalThis.cheatWorld = { told, gate: { clockNow: 0, abort() {}, until: () => new Promise(() => {}) } };
+  const told = [], defers = [], world = globalThis.cheatWorld = { told, gate: { clockNow: 0, abort() {}, until: () => new Promise(() => {}) } };
   Object.assign(globalThis, { window: globalThis, sessionStorage: { getItem: () => null } });
-  t.after(() => { for (const name of ['cheatWorld', 'window', 'sessionStorage', '__lqCheat']) delete globalThis[name]; });
+  t.after(() => { for (const run of defers.toReversed()) run(); for (const name of ['cheatWorld', 'window', 'sessionStorage', '__lqCheat']) delete globalThis[name]; });
   const { openCheat } = await loaded('index.js', {
     './gate.js': 'export const cheatNames = {}, kindNames = {}, lastLevel = 6, SECONDARY_IDS = [], SLOT_IDS = [], WEAPON_CATALOG = {}, strikes = [], openGate = () => globalThis.cheatWorld.gate;',
     './panel.js': 'export const mountPanel = () => ({ away: on => globalThis.cheatWorld.told.push(on ? "치움" : "되돌림"), idle() {}, close() {} });',
     './parts/kinds.js': 'export const switches = [];', './parts/pour.js': 'export const pours = {};', './parts/run.js': 'export const measureParts = async () => {};', './start.js': 'export const startFaults = () => [];',
     './sweep.js': 'export const sweep = async () => ({});', './stress.js': 'export const stress = () => new Promise((done, fail) => { globalThis.cheatWorld.told.push("시험"); Object.assign(globalThis.cheatWorld, { done, fail }); });',
   });
-  openCheat({ lifetime: { defer() {} } });
+  openCheat({ lifetime: { defer: run => defers.push(run) } });
   const page = globalThis.__lqCheat, first = page.runStress();
   assert.equal(page.runStress(), first, '도는 동안 다시 부르면 같은 시험이다');
   assert.deepEqual(told, ['치움', '시험']);

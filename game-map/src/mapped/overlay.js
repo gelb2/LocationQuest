@@ -3,6 +3,7 @@ import { watchQuiet } from '../../../game-mode/src/arrivals.js';
 import { say } from '../shared/copy/index.js';
 import { allowReopen } from '../shared/entry-pass.js';
 import { stalledMap } from '../shared/opening-words.js';
+import { openPage } from './fresh-page.js';
 import { tellFailure } from './open-failure.js';
 
 /** 언어를 바꾸면 `relabel` 이 다시 적는 글. */
@@ -13,7 +14,7 @@ function worded(tag, text) {
 }
 
 /** 보던 모드를 새 페이지로 다시 연다. */
-const reopen = () => { allowReopen(); location.reload(); };
+const reopen = () => { allowReopen(); void openPage(location.href, globalThis, { reload: true }); };
 
 /** 지도가 서기 전과 열지 못했을 때 지도 자리에 띄우는 판. `reloads()` 가 참이면 다시 열기 단추가 페이지를 새로 연다. */
 export function mapOverlay(overlay, reloads) {

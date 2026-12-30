@@ -7,7 +7,7 @@ import test, { afterEach } from 'node:test';
 import { drawRules, pixelScale } from '../../game-map/src/shared/draw-rules.js';
 import { effects, lens } from '../glsl/battle.mjs';
 import { judge, sorted } from './judge.mjs';
-import { notePieces, rowOf } from './piece-notes.mjs';
+import { notePieces, piecePair, rowOf } from './piece-notes.mjs';
 import { makeShooter } from './shots.mjs';
 
 const read = url => readFileSync(url, 'utf8'), battle = new URL('../../game-map/src/battle/', import.meta.url);
@@ -189,4 +189,20 @@ test('게임의 글에서 적을 곳을 하나씩 찾고, 없거나 여럿이면
   // 장면 검사는 두 파일을 이 함수로 바꾼 뒤, 원래 물체를 찾는 줄을 더한다.
   assert.ok(live.includes(String.raw`if (/\/battle\/(batch|piece-stand)\.js$/.test(url)) return change(notePieces(url, `));
   assert.ok(batch.includes('if (mesh.isMesh) parts.push('));
+});
+
+test('dust.js 먼지 효과는 Battle batch의 임포스터로 세지 않고 같은 줄 임포스터는 그대로 잡는다', () => {
+  const { shot, page, other, stand } = pair();
+  shot();
+  const geometry = new T.InstancedBufferGeometry();
+  for (const name of ['from', 'go', 'look', 'tint']) geometry.setAttribute(name, new T.InstancedBufferAttribute(new Float32Array(4), 4));
+  const material = new T.ShaderMaterial(), dustMesh = new T.Mesh(geometry, material);
+  const dustMaker = object => object === dustMesh ? ['game-map/src/battle/dust.js:94'] : [];
+  const model = { object: other, from: rowOf(other, 0) };
+  const dustCard = { object: dustMesh, material, from: null, owner: { effect: 'dust' } };
+  assert.equal(piecePair('blast', model, dustCard, dustMaker), false);
+  assert.equal(piecePair('blast', model, { object: dustMesh, material, from: null }, dustMaker), false);
+  // 실제 piece-stand 임포스터의 같은 묶음·같은 줄은 출처가 dust.js여도 중복으로 잡는다.
+  const cardFrom = rowOf(stand, 0);
+  assert.equal(piecePair('blast', { object: page, from: { ...cardFrom, stood: false } }, { object: stand, material: stand.material, from: cardFrom }, dustMaker), true);
 });

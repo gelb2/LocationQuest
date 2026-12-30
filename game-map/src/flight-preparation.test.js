@@ -1,6 +1,7 @@
 // 정본: [서비스 화면](../../design/UI-CANON.md#서비스-화면)
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
 import { BoxGeometry, Group, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, Texture, Vector3, WebGLRenderTarget } from 'three';
 import { sunLight } from './lighting.js';
 import { sceneResources } from './webgl-resources.js';
@@ -45,6 +46,60 @@ test('첫 무리의 순서와 데스크톱 동시 조립을 유지한다. 하나
   }, () => false), /중단/);
   assert.deepEqual(start, ['a']);
   assert.deepEqual(await assembleFirst([], { lanes: 1 }, assert.fail, () => false), []);
+});
+
+test('prepareUnits는 터치에서도 작업자 1개에 최대 2기종까지 대기열을 채워 파이프라인을 유지한다', async t => {
+  const battleFolder = new URL('./battle/', import.meta.url).href;
+  const hooks = registerHooks({
+    resolve(id, context, next) {
+      if (context.parentURL?.startsWith(battleFolder) && id === '../../../game-mode/src/field/hook.js') {
+        return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent('export const field = { seed: 1 };') };
+      }
+      if (context.parentURL?.startsWith(battleFolder) && id === '../../../game-mode/src/enemies/units/index.js') {
+        return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent('export const fleet = {};') };
+      }
+      if (context.parentURL?.startsWith(battleFolder) && id === '../world-real/picture-size.js') {
+        return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent('export const touch = true; export const sizes = { unit: [448, 128] };') };
+      }
+      if (context.parentURL?.startsWith(battleFolder) && id === './waves.js') {
+        return {
+          shortCircuit: true,
+          url: 'data:text/javascript,' + encodeURIComponent('export const waveRoster = () => [[{ kind: "heavy", spec: { id: "a" } }, { kind: "heavy", spec: { id: "a" } }, { kind: "light", spec: { id: "b" } }, { kind: "air", spec: { id: "c" } }], [{ kind: "jet", spec: { id: "d" } }]];'),
+        };
+      }
+      return next(id, context);
+    },
+  });
+  const prevWorker = globalThis.Worker, prevDocument = globalThis.document;
+  const sent = [], workers = [];
+  globalThis.document = Object.assign(new EventTarget(), { hidden: false });
+  globalThis.Worker = class {
+    constructor() { workers.push(this); }
+    postMessage(msg) {
+      sent.push(msg.spec.id);
+      queueMicrotask(() => this.onmessage?.({ data: { id: msg.spec.id, art: { color: { close() {} } }, tiers: [] } }));
+    }
+    terminate() { this.terminated = true; }
+  };
+  t.after(() => { globalThis.Worker = prevWorker; globalThis.document = prevDocument; hooks.deregister(); });
+  const { prepareUnits } = await import('./battle/unit-preparation.js?touch-prep=1');
+  let arrived = 0;
+  const models = prepareUnits({ wave: 1 }, { extensions: { has: () => false } }, () => { arrived++; });
+  assert.equal(models.lanes, 1);
+  // 첫 무리에 중복(a, a)이 있어도 서로 다른 2기종(a, b)까지 미리 예약한다.
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(sent, ['a', 'b']);
+  assert.equal(arrived, 2);
+  // ahead()는 대기 상한(2)을 넘기지 않는다.
+  models.ahead([{ spec: { id: 'c' } }, { spec: { id: 'd' } }]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(sent, ['a', 'b'], '이미 2기종이 대기 중이면 더 쌓지 않는다');
+  (await models.model({ id: 'a' }))(m => m);
+  models.ahead([{ spec: { id: 'c' } }, { spec: { id: 'd' } }]);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(sent, ['a', 'b', 'c'], '하나를 꺼내면 다음 1기종을 바로 채운다');
+  models.dispose();
+  assert.equal(workers[0].terminated, true);
 });
 
 test('도시 경계 밖은 기다리지 않고 건물이 없는 하천·공원을 첫 전투에 포함한다', () => {

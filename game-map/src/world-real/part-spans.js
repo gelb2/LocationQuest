@@ -54,20 +54,26 @@ const rough = new Map([['Tiled roofs', { error: farRoofError, far: false }], [fa
 /** 그리지 않는 여백까지 0으로 두는 네 번째 성분: 방향은 자리 맞춤, 마감은 놓인 높이 + 1, 색은 1. */
 const forms = {
   position: { Type: Float32Array, size: 3 }, normal: { Type: Int8Array, size: 4, scale: 127 }, color: { Type: Uint8Array, size: 4, scale: 255, fill: 255 },
-  finish: { Type: Uint16Array, size: 4, half: true }, slot: { Type: Uint16Array, size: 4, half: true },
+  finish: { Type: Uint16Array, size: 4, half: true }, slot: { Type: Uint8Array, size: 4, normalized: true, slotPack: true },
+  rim: { Type: Uint16Array, size: 3, half: true },
 };
+const wallColor = { Type: Uint8Array, size: 4, max: 7, sqrt: true, normalized: true, fill: 255 };
 const bright = { Type: Uint16Array, size: 4, half: true, fill: THREE.DataUtils.toHalfFloat(1) };
+const halfUv = { Type: Uint16Array, size: 2, half: true };
+const halfUvNames = new Set(['Tiled roofs', farRoofs, 'Fortress wall', 'Wet banks', 'Viaduct concrete', 'Footbridges', 'Brook walls', 'Street records']);
 const { toHalfFloat, fromHalfFloat } = THREE.DataUtils;
 const isHalf = attribute => attribute.isFloat16BufferAttribute;
 
-function formOf(name, sources) {
+function formOf(name, sources, meshes) {
   if (name === 'color') {
+    if (meshes?.some(mesh => (familyOf(mesh.name) ?? mesh.name) === 'Building part walls')) return wallColor;
     for (const { attributes } of sources) {
       const { color } = attributes;
       if (isHalf(color)) return bright;
       if (color.array instanceof Float32Array) for (let i = 0; i < color.array.length; i++) if (color.array[i] > 1) return bright;
     }
   }
+  if (name === 'uv' && meshes?.some(mesh => halfUvNames.has(familyOf(mesh.name) ?? mesh.name))) return halfUv;
   const [{ attributes: { [name]: { array, itemSize, normalized } } }] = sources;
   return forms[name] ?? { Type: array.constructor, size: itemSize, normalized };
 }
@@ -75,14 +81,30 @@ function formOf(name, sources) {
 /** `source` 의 꼭짓점 `v` 를 `out` 의 `to` 번째 자리에 옮긴다. */
 function carry(form, source, out, v, to, lift) {
   const { array, itemSize, normalized } = source, { size } = form, read = v * itemSize, write = to * size;
-  if (form.half) {
+  if (form.slotPack) {
+    const val = c => isHalf(source) ? fromHalfFloat(array[read + c]) : array[read + c];
+    out[write] = Math.round(Math.min(255, Math.max(0, val(0))));
+    out[write + 1] = Math.round(Math.min(1, Math.max(0, val(1))) * 255);
+    out[write + 2] = Math.round(Math.min(1, Math.max(0, val(2))) * 255);
+    out[write + 3] = Math.round(Math.min(25, Math.max(0, val(3))) / 25 * 255);
+  } else if (form.max) {
+    const half = isHalf(source);
+    for (let c = 0; c < size; c++) {
+      if (c >= itemSize) { out[write + c] = form.fill; continue; }
+      let raw = half ? fromHalfFloat(array[read + c]) : array[read + c];
+      if (!half && normalized) { const t = array[read + c] / 255; raw = (form.sqrt ? t * t : t) * form.max; }
+      const ratio = Math.min(1, Math.max(0, raw / form.max));
+      out[write + c] = Math.round((form.sqrt ? Math.sqrt(ratio) : ratio) * 255);
+    }
+  } else if (form.half) {
     if (isHalf(source)) for (let c = 0; c < size; c++) out[write + c] = array[read + c];
     else {
       const full = normalized ? 255 : 1;
       for (let c = 0; c < size; c++) out[write + c] = c < itemSize ? toHalfFloat(array[read + c] / full) : form.fill ?? toHalfFloat(1 + lift);
     }
   } else if (form.scale && array instanceof Float32Array) {
-    for (let c = 0; c < size; c++) out[write + c] = c < itemSize ? Math.round(Math.min(1, array[read + c]) * form.scale) : form.fill ?? 0;
+    const low = form.Type === Uint8Array ? 0 : -1;
+    for (let c = 0; c < size; c++) out[write + c] = c < itemSize ? Math.round(Math.min(1, Math.max(low, array[read + c])) * form.scale) : form.fill ?? 0;
   } else for (let c = 0; c < size; c++) out[write + c] = array[read + c];
 }
 
@@ -92,6 +114,56 @@ function carryAll(form, source, out, from, to, first, lift) { for (let v = from;
 function alike(outs, u, v) {
   for (const { out, form: { size } } of outs) for (let c = 0; c < size; c++) if (out[u * size + c] !== out[v * size + c]) return false;
   return true;
+}
+
+/** 색인이 없는 덩어리의 꼭짓점 가운데 모든 값이 같은 것을 한 덩어리 안에서 합쳐 `loose` 에 적는다. */
+function dedupCorners(outs, bitViews, position, attributes, srcFrom, srcEnd, dstCorner, lift, table, mask, loose, vertex) {
+  for (let v = srcFrom, d = dstCorner; v < srcEnd; v++, d++) {
+    const to = vertex;
+    for (let k = 0; k < outs.length; k++) carry(outs[k].form, attributes[outs[k].name], outs[k].out, v, to, lift);
+    if (lift) position[to * 3 + 1] += lift;
+    let h = 0x811c9dc5;
+    for (let k = 0; k < outs.length; k++) {
+      const size = outs[k].form.size, out = outs[k].out, b = bitViews[k], base = to * size;
+      if (b) for (let c = 0; c < size; c++) { let val = b[base + c]; if (val === -0x80000000) val = 0; h = Math.imul(h ^ val, 0x01000193); }
+      else for (let c = 0; c < size; c++) h = Math.imul(h ^ out[base + c], 0x01000193);
+    }
+    let slot = (h ^ (h >>> 16)) & mask, hit = -1;
+    for (;;) {
+      const other = table[slot];
+      if (other < 0) { table[slot] = to; break; }
+      if (alike(outs, other, to)) { hit = other; break; }
+      slot = (slot + 1) & mask;
+    }
+    if (hit >= 0) loose[d] = hit;
+    else { loose[d] = to; vertex++; }
+  }
+  return vertex;
+}
+
+/** 색인이 있어도 꼭짓점을 거의 나누지 않는 덩어리(`Building parts`, `Tiled roofs`)의 같은 꼭짓점을 한 덩어리 안에서 합친다. */
+function dedupPiece(outs, bitViews, position, attributes, from, end, lift, table, mask, remap, vertex) {
+  for (let v = from; v < end; v++) {
+    const to = vertex;
+    for (let k = 0; k < outs.length; k++) carry(outs[k].form, attributes[outs[k].name], outs[k].out, v, to, lift);
+    if (lift) position[to * 3 + 1] += lift;
+    let h = 0x811c9dc5;
+    for (let k = 0; k < outs.length; k++) {
+      const size = outs[k].form.size, out = outs[k].out, b = bitViews[k], base = to * size;
+      if (b) for (let c = 0; c < size; c++) { let val = b[base + c]; if (val === -0x80000000) val = 0; h = Math.imul(h ^ val, 0x01000193); }
+      else for (let c = 0; c < size; c++) h = Math.imul(h ^ out[base + c], 0x01000193);
+    }
+    let slot = (h ^ (h >>> 16)) & mask, hit = -1;
+    for (;;) {
+      const other = table[slot];
+      if (other < 0) { table[slot] = to; break; }
+      if (alike(outs, other, to)) { hit = other; break; }
+      slot = (slot + 1) & mask;
+    }
+    if (hit >= 0) remap[v] = hit;
+    else { remap[v] = to; vertex++; }
+  }
+  return vertex;
 }
 
 const fit = (array, length) => {
@@ -207,9 +279,10 @@ function* packedSteps(meshes, wide, facing, sealed, store, borrow) {
   yield;
   pieces.sort((a, b) => a.key - b.key || a.big - b.big);
   const names = Object.keys(sources[0].attributes);
-  const outs = names.map(name => { const form = formOf(name, sources); return { name, form, out: borrow(form.Type, room3 * form.size) }; });
+  const outs = names.map(name => { const form = formOf(name, sources, meshes); return { name, form, out: borrow(form.Type, room3 * form.size) }; });
+  const bitViews = outs.map(({ form, out }) => form.Type === Float32Array ? new Int32Array(out.buffer, out.byteOffset, out.length) : null);
   // 벽 재질은 땅에서 잰 높이로 흙 튄 자국을 칠한다. 묶으면서 옮긴 높이를 따로 적는다.
-  const lifts = names.includes('slot') && pieces.some(({ y }) => y) && borrow(Float32Array, room3);
+  const lifts = names.includes('slot') && pieces.some(({ y }) => y) && borrow(Uint16Array, room3);
   const position = outs.find(({ name }) => name === 'position').out;
   const loose = borrow(Uint32Array, corners), sorted = borrow(Uint32Array, corners), kept = room('kept', Uint8Array, corners / 3, store);
   const groups = [], owners = [], ownerBoxes = [], homes = [];
@@ -221,27 +294,36 @@ function* packedSteps(meshes, wide, facing, sealed, store, borrow) {
     const { geometry, y: lift, from, count, id, box } = piece, { attributes } = geometry, index = geometry.index?.array, first = vertex;
     if (index) {
       const size = attributes.position.count;
-      for (const { name, form, out } of outs) for (let at = 0; at < size; at += mergeStep) {
-        carryAll(form, attributes[name], out, at, Math.min(size, at + mergeStep), first, lift);
-        if (size > bulk) yield;
+      if (!reserve && !from && size > count * 0.45) {
+        let tableSize = 16;
+        while (tableSize < size * 2) tableSize *= 2;
+        const table = room('dedupTable', Int32Array, tableSize, store).fill(-1, 0, tableSize), mask = tableSize - 1;
+        const remap = room('dedupMap', Int32Array, size, store);
+        for (let at = 0; at < size; at += bulk) {
+          vertex = dedupPiece(outs, bitViews, position, attributes, at, Math.min(size, at + bulk), lift, table, mask, remap, vertex);
+          if (size > bulk) yield;
+        }
+        for (let i = 0; i < count; i++) loose[corner + i] = remap[index[i]];
+      } else {
+        for (const { name, form, out } of outs) for (let at = 0; at < size; at += mergeStep) {
+          carryAll(form, attributes[name], out, at, Math.min(size, at + mergeStep), first, lift);
+          if (size > bulk) yield;
+        }
+        if (lift) for (let v = first; v < first + size; v++) position[v * 3 + 1] += lift;
+        for (let i = 0; i < count; i++) loose[corner + i] = first + index[from + i];
+        vertex += size;
       }
-      if (lift) for (let v = first; v < first + size; v++) position[v * 3 + 1] += lift;
-      for (let i = 0; i < count; i++) loose[corner + i] = first + index[from + i];
-      vertex += size;
     } else {
-      // 삼각형마다 따로 적은 꼭짓점 가운데 모든 값이 같은 것을 하나로 합친다. 네모 하나가 여섯에서 넷이 된다.
-      const merge = (t, end) => { for (; t < end; t++) {
-        const to = vertex;
-        for (const { name, form, out } of outs) carry(form, attributes[name], out, from + t, to, lift);
-        if (lift) position[to * 3 + 1] += lift;
-        let twin = -1;
-        for (let back = Math.max(first, to - 4); back < to; back++) if (alike(outs, back, to)) { twin = back; break; }
-        if (twin < 0) { twin = to; vertex++; }
-        loose[corner + t] = twin;
-      } };
-      for (let t = 0; t < count; t += bulk) { merge(t, Math.min(count, t + bulk)); if (count > bulk) yield; }
+      // 삼각형마다 따로 적은 꼭짓점 가운데 모든 값이 같은 것을 한 덩어리 안에서 합친다.
+      let tableSize = 16;
+      while (tableSize < count * 2) tableSize *= 2;
+      const table = room('dedupTable', Int32Array, tableSize, store).fill(-1, 0, tableSize), mask = tableSize - 1;
+      for (let t = 0; t < count; t += bulk) {
+        vertex = dedupCorners(outs, bitViews, position, attributes, from + t, from + Math.min(count, t + bulk), corner + t, lift, table, mask, loose, vertex);
+        if (count > bulk) yield;
+      }
     }
-    if (lifts) lifts.fill(lift, first, vertex);
+    if (lifts) lifts.fill(toHalfFloat(lift), first, vertex);
     const still = reserve?.[0]?.from ?? count, size = reserve?.[0]?.first ?? vertex - first;
     if (still > bulk) yield* rankSteps(position, first, size, loose, corner, still, kept.subarray(corner / 3), sealed, bulk, store);
     else rankTriangles(position, first, size, loose, corner, still, kept.subarray(corner / 3), sealed);
@@ -301,11 +383,14 @@ function* packedSteps(meshes, wide, facing, sealed, store, borrow) {
   mapBuffers.recycle(loose);
   const packed = new THREE.BufferGeometry();
   for (const { name, form, out } of outs) packed.setAttribute(name, attributeOf(name, form, fit(out, vertex * form.size)));
-  if (lifts) packed.setAttribute('lift', new THREE.BufferAttribute(fit(lifts, vertex), 1));
-  packed.setIndex(new THREE.BufferAttribute(fit(sorted, corners), 1));
+  if (lifts) packed.setAttribute('lift', attributeOf('lift', { size: 1, half: true }, fit(lifts, vertex)));
+  const indexArray = vertex <= 65535 ? mapBuffers.array(Uint16Array, corners) : fit(sorted, corners);
+  if (vertex <= 65535) { indexArray.set(sorted.subarray(0, corners)); mapBuffers.recycle(sorted); }
+  packed.setIndex(new THREE.BufferAttribute(indexArray, 1));
   packed.boundingBox = groups.reduce((all, { box }) => all.union(box), new THREE.Box3());
   packed.boundingSphere = packed.boundingBox.getBoundingSphere(new THREE.Sphere());
   packed.userData.spans = spans;
+  if (outs.some(({ form }) => form === wallColor)) packed.userData.wallColor = true;
   if (owners.length) packed.userData.owners = owners;
   for (const flag of ['whole', 'kept']) if (sources.some(source => source.userData[flag])) packed.userData[flag] = true;
   if (owners.length) delete packed.userData.kept;
@@ -402,6 +487,84 @@ function castNear(mesh) {
 }
 export const familyOf = name => families.find(([head]) => name.startsWith(head))?.[1];
 
+function splitMesh(mesh, limit = 60000) {
+  const { geometry, parent } = mesh, { index, attributes } = geometry, vertCount = attributes.position.count;
+  const idx = index.array, tag = new Int32Array(vertCount).fill(-1), local = new Int32Array(vertCount), remap = new Int32Array(vertCount), out = [];
+  let gen = 0, used = 0, tris = [];
+  const flush = () => {
+    if (!tris.length) return;
+    const g = new THREE.BufferGeometry();
+    for (const [key, attr] of Object.entries(attributes)) {
+      const { itemSize, array, normalized } = attr;
+      const dst = new array.constructor(used * itemSize);
+      for (let v = 0; v < used; v++) dst.set(array.subarray(remap[v] * itemSize, (remap[v] + 1) * itemSize), v * itemSize);
+      if (isHalf(attr)) {
+        const half = new THREE.Float16BufferAttribute([], itemSize);
+        half.array = dst;
+        half.count = used;
+        g.setAttribute(key, half);
+      } else g.setAttribute(key, new THREE.BufferAttribute(dst, itemSize, normalized));
+    }
+    g.setIndex(new THREE.BufferAttribute(Uint16Array.from(tris), 1));
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+    for (const flag of ['whole', 'kept']) if (geometry.userData[flag]) g.userData[flag] = true;
+    const sub = new THREE.Mesh(g, mesh.material);
+    Object.assign(sub, { name: mesh.name, castShadow: mesh.castShadow, receiveShadow: mesh.receiveShadow, renderOrder: mesh.renderOrder });
+    sub.layers.mask = mesh.layers.mask;
+    if (mesh.userData.ringed) sub.userData.ringed = true;
+    parent?.add(sub);
+    out.push(sub);
+    gen++; used = 0; tris = [];
+  };
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+    const add = (tag[a] !== gen ? 1 : 0) + (b !== a && tag[b] !== gen ? 1 : 0) + (c !== a && c !== b && tag[c] !== gen ? 1 : 0);
+    if (tris.length && used + add > limit) flush();
+    for (const v of [a, b, c]) if (tag[v] !== gen) { tag[v] = gen; local[v] = used; remap[used++] = v; }
+    tris.push(local[a], local[b], local[c]);
+  }
+  flush();
+  mesh.removeFromParent();
+  geometry.dispose();
+  return out;
+}
+
+const chunkable = new Set([farRoofs, 'Building parts', 'Named buildings', 'Fortress wall', 'Timber halls']);
+function chunkLot(meshes, name) {
+  if (!chunkable.has(name)) return [meshes];
+  const ready = meshes.flatMap(m => m.geometry.index && m.geometry.attributes.position.count > 65535 && !m.geometry.userData.owners && m.userData.house === undefined ? splitMesh(m) : [m]);
+  if (ready.length <= 1) return [ready];
+  const est = ({ geometry: { attributes: { position }, index } }) => name === 'Building parts' && index && position.count > index.count * .45 ? Math.ceil(position.count * .67) : !index && name === 'Timber halls' ? Math.ceil(position.count * .68) : !index && name === farRoofs ? Math.ceil(position.count * .72) : position.count;
+  let total = 0;
+  for (const mesh of ready) total += est(mesh);
+  const limit = 65535;
+  if (total <= limit) return [ready];
+  const ordered = ready.map(mesh => {
+    const { geometry } = mesh;
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    const { min, max } = geometry.boundingBox, cx = (min.x + max.x) / 2, cz = (min.z + max.z) / 2;
+    return { mesh, count: est(mesh), cx, cz, key: cellKey(cx, cz) };
+  }).sort((a, b) => a.key - b.key);
+  const bins = [];
+  for (const { mesh, count, cx, cz } of ordered) {
+    let best, bestDist = Infinity;
+    for (const bin of bins) {
+      if (bin.sum + count > limit) continue;
+      const d = (bin.cx - cx) ** 2 + (bin.cz - cz) ** 2;
+      if (d < bestDist) { bestDist = d; best = bin; }
+    }
+    if (best) {
+      const n = best.meshes.length;
+      best.cx = (best.cx * n + cx) / (n + 1);
+      best.cz = (best.cz * n + cz) / (n + 1);
+      best.meshes.push(mesh);
+      best.sum += count;
+    } else bins.push({ meshes: [mesh], sum: count, cx, cz });
+  }
+  return bins.map(bin => bin.meshes);
+}
+
 /** `group` 안에서 묶을 수 있는 메시를 재질마다 하나로 바꾼다. */
 export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
   const lots = new Map(), grounds = [];
@@ -427,7 +590,7 @@ export function* packGroupSteps(group, nameOf = mesh => familyOf(mesh.name)) {
     if (mesh.castShadow && earthen.has(mesh.name)) castNear(mesh);
     yield;
   }
-  for (const meshes of lots.values()) {
+  for (const raw of lots.values()) for (const meshes of chunkLot(raw, familyOf(raw[0].name) ?? nameOf(raw[0]))) {
     const [first] = meshes, { parent, userData: { house } } = first, mesh = yield* packSteps(meshes, { wide: across.has(first.name), facing: facingOf(nameOf(first)), sealed: sealedOf(nameOf(first)) });
     mesh.name = familyOf(first.name) ?? first.name;
     // 가는 선은 1화소보다 좁아도 색으로 보인다. 시야만 거르고 단계는 쓰지 않는다.
@@ -877,6 +1040,10 @@ export function spanCopy({ geometry }, home, first, count) {
   const { spans } = geometry.userData, from = spans.start[home], last = homeEnd(spans, home) - 1, total = spans.start[last] + spans.sizes[last * steps] - from;
   const own = (attribute, at, length) => attribute.resting ? attribute.read(at, length) : attribute.array.slice(at, at + length);
   const attributes = Object.entries(geometry.attributes).filter(([name]) => !unread(name))
-    .map(([name, attribute]) => ({ name, array: own(attribute, first * attribute.itemSize, count * attribute.itemSize), size: attribute.itemSize, normalized: attribute.normalized, half: Boolean(isHalf(attribute)) }));
+    .map(([name, attribute]) => ({
+      name, array: own(attribute, first * attribute.itemSize, count * attribute.itemSize), size: attribute.itemSize, normalized: attribute.normalized, half: Boolean(isHalf(attribute)),
+      ...name === 'slot' && attribute.normalized && attribute.array instanceof Uint8Array ? { slotScale: [255, 1, 1, 25] } : {},
+      ...name === 'color' && geometry.userData.wallColor && attribute.normalized && attribute.array instanceof Uint8Array ? { colorGamma: 7 } : {},
+    }));
   return { first, count, index: own(geometry.index, from, total), attributes };
 }

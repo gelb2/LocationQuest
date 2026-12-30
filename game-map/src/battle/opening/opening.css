@@ -23,7 +23,7 @@
     display: none; opacity: 0; transform: scale(1.05);
     filter: contrast(1.08) saturate(0.84);
   }
-  .bg-frame:is(.active, .coming) { display: block; will-change: transform; backface-visibility: hidden; contain: strict; }
+  .bg-frame:is(.active, .coming) { display: block; backface-visibility: hidden; contain: strict; }
   .bg-frame.active { opacity: 1; }
   /* 위성사진만 더 크게 잡는다. 동작 줄이기에서도 첫 구도가 같고 표지 위치는 변하지 않는다. */
   #bg-seoul { inset: -14%; transform: scale(1.02); }
@@ -225,7 +225,7 @@
   .end-title { font-size: clamp(25px, 4.8cqw, 58px); font-weight: 900; letter-spacing: 0.18em; color: #fff; }
   .end-sub { margin-top: 12px; font-family: var(--mono); font-size: clamp(11px, 1.3cqw, 15px); letter-spacing: 0.22em; color: #94a3b8; }
 
-  #prog { position: absolute; top: 0; left: 0; height: 2px; width: 100%; transform-origin: left; transform: scaleX(0); will-change: transform; background: var(--red); z-index: 58; }
+  #prog { position: absolute; top: 0; left: 0; height: 2px; width: 100%; transform-origin: left; transform: scaleX(0); background: var(--red); z-index: 58; }
 
   .marker[data-idx="0"] { left: 61.5%; top: 41.0%; }
   .marker[data-idx="1"] { left: 58.5%; top: 27.5%; }

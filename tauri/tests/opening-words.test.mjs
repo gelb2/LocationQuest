@@ -18,8 +18,8 @@ const hooks = registerHooks({ resolve(id, context, next) {
 } });
 async function edition(tail) {
   const load = path => import(new URL(path, src).href + tail);
-  const [boot, overlay, failure, words, arrivals, copy] = await Promise.all(['boot.js', 'mapped/overlay.js', 'mapped/open-failure.js', 'shared/opening-words.js', '../../game-mode/src/arrivals.js', 'shared/copy/index.js'].map(load));
-  return { boot, overlay, failure, words, arrivals, copy };
+  const [boot, overlay, failure, freshPage, words, arrivals, copy] = await Promise.all(['boot.js', 'mapped/overlay.js', 'mapped/open-failure.js', 'mapped/fresh-page.js', 'shared/opening-words.js', '../../game-mode/src/arrivals.js', 'shared/copy/index.js'].map(load));
+  return { boot, overlay, failure, freshPage, words, arrivals, copy };
 }
 // 진입 파일이 아닌 모듈은 바꿔 넣기를 거쳐야 하므로, 글은 그것을 읽는 모듈의 눈으로 다시 읽는다.
 const web = await edition(''), app = await edition(mark);
@@ -86,19 +86,33 @@ for (const [name, made, cover, map] of [
     panel.hide();
   });
 
-  test(name + '의 지도 코드가 오지 않을 때의 판도 같은 글과 다시 열기 단추를 쓴다', t => {
+  test(name + '의 지도 코드가 오지 않을 때의 판도 같은 글과 다시 열기 단추를 쓴다', async t => {
     const source = readFileSync(new URL('main.js', src), 'utf8'), offer = source.slice(source.indexOf('function offerReload('), source.indexOf('\n}\n', source.indexOf('function offerReload(')) + 2);
     assert.match(source, /import \{ stalledMap \} from '\.\/shared\/opening-words\.js';/);
     assert.match(source, /watchQuiet\(stalled => stalled && offerReload\(stalledMap\)\)/);
     const host = element('div'), page = stand(t, made, { getElementById: () => host });
     let allowed = 0;
-    new Function('say', 'allowReopen', offer + '\nreturn offerReload;')(text => text, () => allowed++)(made.words.stalledMap);
+    new Function('say', 'allowReopen', 'openPage', offer + '\nreturn offerReload;')(text => text, () => allowed++, made.freshPage.openPage)(made.words.stalledMap);
     const [heading, retry] = host.children;
     assert.deepEqual([heading.textContent, heading.next?.textContent].filter(Boolean), map);
     assert.equal(retry.textContent, '다시 열기');
     assert.equal(allowed, 0, '누르기 전에는 통행증을 남기지 않는다');
     retry.onclick();
     assert.deepEqual([allowed, page.reloads], [1, 1]);
+
+    // 로컬 앱(tauri://)에서는 offerReload -> openPage가 /__app/open-page로 창 교체를 요청한다.
+    const sent = [];
+    const tauriLocation = { protocol: 'tauri:', hostname: 'localhost', href: 'tauri://localhost/game-map/home.html', reload() { throw new Error('fallback'); } };
+    const fetchDesc = Object.getOwnPropertyDescriptor(globalThis, 'fetch');
+    Object.defineProperty(globalThis, 'location', { value: tauriLocation, configurable: true, writable: true });
+    Object.defineProperty(globalThis, 'fetch', { value: async (url, opts) => { sent.push([url, JSON.parse(opts.body)]); return { ok: true, status: 204 }; }, configurable: true, writable: true });
+    t.after(() => { if (fetchDesc) Object.defineProperty(globalThis, 'fetch', fetchDesc); else delete globalThis.fetch; });
+    retry.onclick();
+    await settle();
+    assert.equal(allowed, 2);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0][0], '/__app/open-page');
+    assert.equal(sent[0][1].url, tauriLocation.href);
   });
 }
 

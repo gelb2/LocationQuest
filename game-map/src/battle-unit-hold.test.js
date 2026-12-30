@@ -79,10 +79,11 @@ test('돌아올 때도 가까우면 보이는 첫 장부터 가장 자세한 모
   if (unit.trackShoeMesh) assert.ok(unit.trackShoeMesh.visible, '건카메라가 비추는 궤도판은 켜 둔다');
   look(900); frame();
   assert.deepEqual([copy.level, copy.prior, copy.blend, copy.hidden, listed(each)], [0, 0, -1, false, [[0, 0]]]);
-  look(400); frame(1.2);
-  assert.deepEqual([copy.level, copy.blend], [0, -1], '1.25초 안에는 그대로다');
+  look(400); frame(.2);
+  assert.deepEqual([copy.level, copy.blend], [0, -1], '0.25초 안에는 그대로다');
   frame(.1);
   assert.deepEqual([copy.level, copy.blend, listed(each)], [1, 0, [[0, 1], [1, 1]]], '그 뒤에는 점묘로 바꾼다');
+  if (unit.trackShoeMesh) assert.equal(unit.trackShoeMesh.visible, false, '건카메라가 아닌 T0→T1+ 전환 시작 시 궤도판을 바로 숨긴다');
 });
 
 for (const delayed of [false, true]) {
@@ -168,7 +169,7 @@ test('이번 걸음에 움직인 잔해와 산 적은 화면 밖에서도 하던
   assert.deepEqual([copy.level, copy.prior, copy.blend], [0, 1, 0]);
 });
 
-test('이미 시작한 전환은 화면을 벗어나도 0.25초에 끝나고 1.25초를 지킨다', t => {
+test('이미 시작한 전환은 화면을 벗어나도 0.25초에 끝나고 낮추기는 0.25초, 높이기는 1.25초를 지킨다', t => {
   const { copy } = stand(t);
   look(900); frame(.3);
   assert.deepEqual([copy.level, copy.blend], [0, 0]);
@@ -176,8 +177,12 @@ test('이미 시작한 전환은 화면을 벗어나도 0.25초에 끝나고 1.2
   assert.ok(copy.level === 0 && Math.abs(copy.blend - .4) < 1e-6);
   look(400, away); frame(.2);
   assert.deepEqual([copy.level, copy.blend], [0, -1]);
-  frame(1.2); assert.deepEqual([copy.level, copy.blend], [0, -1]);
-  frame(.1); assert.deepEqual([copy.level, copy.blend], [1, 0], '멀어지는 전환은 화면 밖에서도 미루지 않는다');
+  frame(.2); assert.deepEqual([copy.level, copy.blend], [0, -1]);
+  frame(.1); assert.deepEqual([copy.level, copy.blend], [1, 0], '멀어지는 전환은 화면 밖에서도 미루지 않고 0.25초 뒤 바로 낮춘다');
+  frame(.3); assert.deepEqual([copy.level, copy.blend], [1, -1]);
+  look(900); frame(1.2);
+  assert.deepEqual([copy.level, copy.blend], [1, -1], '가까워지는 전환은 1.25초를 지킨다');
+  frame(.1); assert.deepEqual([copy.level, copy.blend], [0, 0]);
 });
 
 test('건물에 가린 잔해와, 쉬는 그림자를 끈 잔해는 미루지 않는다', t => {

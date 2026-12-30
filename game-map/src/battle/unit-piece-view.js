@@ -1,8 +1,8 @@
 // 정본: [묶어 그리는 적](../../../design/BATTLE-CANON.md#묶어-그리는-적)
 
-// 을지로 전투의 표본에서 안쪽 구간을 빼고 남은 최대 색인은 99,516개였다.
-export const pieceIndexSlots = 100_000;
-const sourceLimit = 2 * 1024 * 1024, retained = new WeakMap();
+// 가까운 잔해의 동시 가시 부품 색인 상한(65,536개)과 보관 상한(1MB)으로 초기 CPU·GPU 점유를 낮췄다.
+export const pieceIndexSlots = 65_536;
+const sourceLimit = 1024 * 1024, retained = new WeakMap();
 
 export function pieceLayout(parts, index, lifetime) {
   if (parts.length < 2 || parts.length > 32) return undefined;

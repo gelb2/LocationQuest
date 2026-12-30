@@ -38,7 +38,7 @@ for (const material of [rubbleMat, exposedCoreMat]) staged(material, 'ruin', far
 const height = 663, options = { battle: true, touch: true }, unit = new T.BoxGeometry();
 unit.computeBoundingSphere();
 
-/** 나간 명령마다 [단계, 첫 색인, 색인의 수]를 적는 렌더러와, 심 64벌. */
+/** 나간 명령마다 [단계, 첫 색인, 색인의 수]를 적는 렌더러와, 심 48벌. */
 function yard(t, within) {
   const calls = [], gl = { getExtension: () => null, drawArrays() {}, drawElements: (mode, count, type, offset) => calls.push([level, offset / 2, count]) };
   let level;
@@ -64,7 +64,10 @@ const house = (h, more) => ({ x: 0, z: 0, baseY: 0, w: 20, d: 16, h, yaw: 0, ...
 /** 낱장 바닥판으로 된 심. 건물과 같은 자리에 같은 기울기로 선다. */
 function loose(b) {
   const group = new T.Group(), pivot = new T.Group(), core = buildInternalCore(b.w * .8, b.h, b.d * .8), [shaft, ...slabs] = core.children;
-  for (const piece of core.children) { piece.geometry = unit; piece.userData.ringed = true; piece.userData.lead = shaft; }
+  const leadSphere = new T.Sphere(shaft.position.clone(), unit.boundingSphere.radius * Math.max(shaft.scale.x, shaft.scale.y, shaft.scale.z));
+  for (const slab of slabs) leadSphere.union(new T.Sphere(slab.position, unit.boundingSphere.radius * Math.max(slab.scale.x, slab.scale.y, slab.scale.z)));
+  const lead = { geometry: { boundingSphere: leadSphere }, matrixWorld: core.matrixWorld };
+  for (const piece of core.children) { piece.geometry = unit; piece.userData.ringed = true; piece.userData.lead = lead; }
   group.position.copy(b.group.position); pivot.quaternion.copy(b.pivot.quaternion); core.rotation.y = b.yaw;
   group.add(pivot); pivot.add(core); group.updateMatrixWorld(true);
   return { core, slabs };
@@ -118,8 +121,8 @@ test('로딩과 빌리기는 낱장일 때와 같은 수의 난수를 쓴다', t
   Math.random = () => { used++; return plain(); };
   const mounts = ruinMounts(() => {}), closers = [];
   mounts.reserve({ defer: each => closers.push(each) }, () => {});
-  // 한 벌에 무리 셋, 층 일곱, 기둥, 바닥판 일곱, 상자 도형 하나였다. 번호 하나에 난수 넷을 쓴다.
-  assert.equal(used, 64 * 19 * 4);
+  // 한 벌에 무리 셋, 층 일곱, 기둥, 바닥판 일곱, 상자 도형 하나에 공용 상자 하나가 더해졌다. 번호 하나에 난수 넷을 쓴다.
+  assert.equal(used, (48 * 19 + 1) * 4);
   used = 0;
   mounts.borrow(house(25));
   assert.equal(used, (4 + 5) * 4);

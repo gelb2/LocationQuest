@@ -2,12 +2,13 @@
 // 눈의 자리와 시야를 혼자 갖는다. 조각과 네모 칸이 눈에 가까운지, 보이는지 답한다.
 import * as THREE from 'three';
 import { drawRules, hold } from '../shared/draw-rules.js';
+import { touch } from './picture-size.js';
 
 // Milliseconds the camera stays still before the near work of what it sees goes on.
 const stillFor = 400;
 // What shows only around a close camera (building trims, shop fronts, fixtures, stops, cars) is made only for tiles that
 // come this near the eye: a close camera, or where an enlarged view from above looks. The farthest of their ends decides.
-const [atRest, fought] = [false, true].map(battle => { const { trim, lamp, parkedCar, busStop } = drawRules({ battle }); return Math.max(...[trim, lamp, parkedCar, busStop].map(({ end }) => end.m)) * (1 + hold); });
+const [atRest, fought] = [false, true].map(battle => { const { trim, lamp, parkedCar, busStop } = drawRules({ battle, touch }); return Math.max(...[trim, lamp, parkedCar, busStop].map(({ end }) => end.m)) * (1 + hold); });
 const nowhere = [Infinity, 0, Infinity];
 
 const fromAbove = camera => !camera.isPerspectiveCamera || camera.userData.mapAerial === true;

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -71,4 +71,77 @@ test('직접 켠 첫 창의 웹 화면 위에 글자가 잘 보이게 띄우고,
     'loading.backgroundColor = [UIColor colorWithRed:', 'loading.userInteractionEnabled = NO', '[loading removeFromSuperview]',
     '[host insertSubview:item aboveSubview:page]', '[host bringSubviewToFront:item]', 'placeAbove(page, loading)', 'style.baseBackgroundColor']) assert.ok(native.includes(part), part);
   assert.match(native, /lq_show_retry\([\s\S]*lq_loading\(page, false\);[\s\S]*placeAbove\(page, button\)/);
+});
+
+test('시험판은 nonPersistentDataStore 대신 분리된 지속 저장소 ID를 쓰고 사이트 저장만 비워 Metal 셰이더 캐시를 보존한다', () => {
+  const host = readFileSync(at('ios/host/validation.rs'), 'utf8');
+  const mod = readFileSync(at('ios/host/mod.rs'), 'utf8');
+  const reader = readFileSync(at('tauri/apple/SourceReader.mm'), 'utf8');
+  const desktopMod = readFileSync(at('desktop/tauri/src/mod.rs'), 'utf8');
+  assert.doesNotMatch(host, /\.incognito\(/);
+  assert.match(host, /\.data_store_identifier\(DATA_STORE_ID\)/);
+  assert.match(host, /clear_site_data\(&DATA_STORE_ID,/);
+  assert.doesNotMatch(host, /get_webview_window\("main"\)/);
+  assert.doesNotMatch(mod, /get_webview_window\("main"\)/);
+  assert.match(mod, /is_active_window\(app,\s*page\.label\(\)\)/);
+  assert.match(mod, /RunEvent::SceneRequested[\s\S]*active_window\(app\)\.is_none\(\)/);
+  assert.match(desktopMod, /data_store_identifier\(validation::DATA_STORE_ID\)/);
+  assert.match(reader, /lq_clear_site_data/);
+  assert.match(reader, /dispatch_async\(dispatch_get_main_queue\(\)/);
+  assert.doesNotMatch(reader, /runMode:NSDefaultRunLoopMode/);
+  assert.match(reader, /WKWebsiteDataTypeLocalStorage/);
+  assert.doesNotMatch(reader, /WKWebsiteDataTypeDiskCache/);
+});
+
+test('lq_teardown_webview 는 InnerWebView::drop 이 늦거나(iOS 미발행) 호출 전이면 WKWebView/WKUserContentController 를 과다 해제하지 않는다', { skip: process.platform !== 'darwin' && 'macOS 에서만 Objective-C++ 검증을 실행합니다' }, () => {
+  const folder = mkdtempSync(join(tmpdir(), 'lq-teardown-')), src = join(folder, 'probe.mm'), bin = join(folder, 'probe');
+  try {
+    const mm = `
+#import <Foundation/Foundation.h>
+#import <WebKit/WebKit.h>
+#import <AppKit/AppKit.h>
+#import <objc/runtime.h>
+extern "C" void lq_teardown_webview(void *view);
+@interface LQProbeTracker : NSObject
+@property(nonatomic, copy) void (^onDealloc)();
+@end
+@implementation LQProbeTracker
+- (void)dealloc { if (self.onDealloc) self.onDealloc(); }
+@end
+int main() {
+    [NSApplication sharedApplication];
+    CFTypeRef rustWebview = NULL, rustMgr = NULL;
+    __weak id weakWv = nil, weakMgr = nil;
+    __block int wvDeallocs = 0, mgrDeallocs = 0;
+    @autoreleasepool {
+        WKWebViewConfiguration *cfg = [[WKWebViewConfiguration alloc] init];
+        WKWebView *wv = [[WKWebView alloc] initWithFrame:NSMakeRect(0, 0, 100, 100) configuration:cfg];
+        WKUserContentController *mgr = cfg.userContentController;
+        LQProbeTracker *t1 = [[LQProbeTracker alloc] init]; t1.onDealloc = ^{ wvDeallocs++; };
+        LQProbeTracker *t2 = [[LQProbeTracker alloc] init]; t2.onDealloc = ^{ mgrDeallocs++; };
+        objc_setAssociatedObject(wv, "t", t1, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(mgr, "t", t2, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        weakWv = wv; weakMgr = mgr;
+        rustWebview = CFBridgingRetain(wv);
+        rustMgr = CFBridgingRetain(mgr);
+    }
+    lq_teardown_webview((void *)rustWebview);
+    for (int i = 0; i < 3; i++) {
+        @autoreleasepool { [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.1]]; }
+    }
+    if (weakWv == nil || wvDeallocs > 0 || weakMgr == nil || mgrDeallocs > 0) {
+        fprintf(stderr, "premature dealloc before InnerWebView::drop: weakWv=%p wvDeallocs=%d weakMgr=%p mgrDeallocs=%d\\n", weakWv, wvDeallocs, weakMgr, mgrDeallocs);
+        return 1;
+    }
+    return 0;
+}
+`;
+    writeFileSync(src, mm);
+    const built = spawnSync('clang++', ['-std=c++17', '-fobjc-arc', '-framework', 'Foundation', '-framework', 'WebKit', '-framework', 'AppKit', at('tauri/apple/SourceReader.mm'), src, '-o', bin], { encoding: 'utf8' });
+    assert.equal(built.status, 0, built.stderr);
+    const ran = spawnSync(bin, { encoding: 'utf8', env: { ...process.env, NSZombieEnabled: 'YES' } });
+    assert.equal(ran.status, 0, ran.stderr + ran.stdout);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
 });

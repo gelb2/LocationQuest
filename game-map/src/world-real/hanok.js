@@ -681,7 +681,7 @@ export function assembleHanok(group, plans, ground, { sheet, prints, solid, boar
     const stand = (name, make, range, material = solid, cast = true) => { crowd(group, make, material, matrix, { range, cast }); group.children.at(-1).name = name; };
     stand('Hanok gate', () => model(new Parts()).build(), [0, near]);
     stand('Hanok gate', () => model(new CoarseParts()).build(), [near, impostor.m]);
-    stand('Impostor gate', () => model(new CoarseParts({ from: impostor.m, far: true })).build(), [impostor.m, end.m]);
+    stand('Impostor gate', () => model(new CoarseParts({ from: impostor.m, far: true })).build({ compact: true }), [impostor.m, end.m]);
     stand('Hanok gate boards', () => sheet.quads([...signs().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...signs().boardAt], run: [1, 0], size: boardSize(plan), box: board }] : [])]), [0, impostor.m], prints, false);
     // 자료의 기록 위에 선 성문·누각은 전투가 이 모형을 잘라 무너뜨린다(battle/models.js).
     if (plan.id) for (const mesh of group.children.slice(first)) Object.assign(mesh.userData, { stands: [plan.id], placed: matrix[0] }, plan.ruin && { collapse: () => ruinPart(plan, slopes, ground, matrix[0], solid) });

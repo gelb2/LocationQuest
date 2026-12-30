@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::http::{Method, Request, Response, StatusCode};
 use tauri::utils::config::{WebviewUrl, WindowConfig};
-use tauri::{AppHandle, Manager, WebviewWindow, Wry};
+use tauri::{App, AppHandle, Manager, WebviewWindow, Wry};
 
 /// 환경 변수로 받은 주소와 크기를 창 설정에 넣는다. 정식 앱의 저장 자리를 건드리지 않게 검증판 이름일 때만 연다.
 pub fn prepare(app: &impl Manager<Wry>, settings: &mut WindowConfig) {
@@ -26,11 +26,18 @@ pub fn prepare(app: &impl Manager<Wry>, settings: &mut WindowConfig) {
     settings.fullscreen = given("LQ_APP_FULL").is_some_and(|full| full == "1");
 }
 
+pub const DATA_STORE_ID: [u8; 16] = [
+    0x4c, 0x51, 0x44, 0x65, 0x73, 0x6b, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x30, 0x30, 0x30, 0x30, 0x31,
+];
+
 pub fn started() {
-    say(&format!(
-        "{{\"event\":\"started\",\"pid\":{}}}",
-        std::process::id()
-    ));
+    static ONCE: std::sync::Once = std::sync::Once::new();
+    ONCE.call_once(|| {
+        say(&format!(
+            "{{\"event\":\"started\",\"pid\":{}}}",
+            std::process::id()
+        ));
+    });
 }
 
 mod sandbox;
@@ -40,6 +47,25 @@ pub fn progress(app: &impl Manager<Wry>, base: PathBuf) -> std::io::Result<PathB
         return sandbox::progress(app, base);
     }
     Ok(std::env::var_os("LQ_APP_OUT").map_or(base, |out| PathBuf::from(out).join("progress")))
+}
+
+#[cfg(target_os = "macos")]
+extern "C" fn finish_clear(ctx: *mut std::ffi::c_void) {
+    // SAFETY: launch()가 Box::into_raw로 넘긴 AppHandle 포인터를 한 번만 회수한다.
+    let app = unsafe { Box::from_raw(ctx.cast::<AppHandle>()) };
+    if crate::active_window(&app).is_none() {
+        let _ = crate::open(&*app);
+    }
+}
+
+pub fn launch(app: &App) -> tauri::Result<()> {
+    #[cfg(target_os = "macos")]
+    if fresh() {
+        let ctx = Box::into_raw(Box::new(app.handle().clone())).cast();
+        crate::clear_site_data(&DATA_STORE_ID, ctx, finish_clear);
+        return Ok(());
+    }
+    crate::open(app)
 }
 
 pub fn script(app: &impl Manager<Wry>) -> String {
@@ -115,7 +141,7 @@ fn with_window(
     app: &AppHandle,
     work: impl FnOnce(&WebviewWindow) -> tauri::Result<()>,
 ) -> Result<(), String> {
-    let window = app.get_webview_window("main").ok_or("창이 없습니다.")?;
+    let window = crate::active_window(app).ok_or("창이 없습니다.")?;
     work(&window).map_err(|error| error.to_string())
 }
 

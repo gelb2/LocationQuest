@@ -1,6 +1,7 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 import { allowReopen } from '../shared/entry-pass.js';
 import { openingFailures } from '../shared/opening-words.js';
+import { isLocalApp, openPage } from './fresh-page.js';
 
 const reloadedKey = 'lq:reloaded-release';
 // Safari, Chrome, Firefox가 모듈 파일을 받지 못했을 때의 문장.
@@ -87,6 +88,10 @@ export function reloadInFront(page = document, place = location, wait = setTimeo
     return;
   }
   allowReopen();
+  if (isLocalApp(place)) {
+    void openPage(place.href, globalThis, { reload: true });
+    return;
+  }
   place.reload();
   wait(() => {
     if (page.hidden) reloadInFront(page, place, wait);

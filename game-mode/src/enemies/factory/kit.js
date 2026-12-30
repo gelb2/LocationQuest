@@ -282,23 +282,20 @@ export function trackBand(loop, width, thick, pitch) {
   geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(normal, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); geo.setIndex(order);
   return geo;
 }
-/** 궤도판 하나: 고무 패드 둘, 연결쇠 둘, 가운데 안내 이빨. 앞뒤(z)가 길, 위(y)가 바깥. */
+/** 궤도판 하나: 고무 패드 둘과 가운데 안내 이빨. 앞뒤(z)가 길, 위(y)가 바깥. */
 export function trackShoe(width, pitch, thick) {
-  // 한 대에 백몇십 장이 놓인다. 모서리를 깎아도 9m 앞에서 한 화소라 깎지 않는다.
-  const parts = [];
+  // 한 대에 백몇십 장이 놓인다. 궤도 띠에 묻힌 면과 옆면·연결쇠를 생략하고 눈에 띄는 바깥 면만 둔다(11트리스).
+  const pts = [], tri = (a, b, c) => pts.push(...a, ...b, ...c), w = width, p = pitch, h = thick;
   for (const s of [-1, 1]) {
-    parts.push([box(width * .4, thick * .7, pitch * .8, 0), [s * width * .25, thick * .75, 0]]);
-    parts.push([box(width * .07, thick * 1.1, pitch * .62, 0), [s * width * .485, thick * .5, pitch * .42]]);
+    const x0 = s * w * .25 - w * .2, x1 = s * w * .25 + w * .2, y0 = h * .55, y1 = h * 1.1, z0 = -p * .4, z1 = p * .4;
+    const f0 = [x0, y0, z1], f1 = [x1, y0, z1], b0 = [x0, y0, z0], b1 = [x1, y0, z0], c0 = [x0, y1, 0], c1 = [x1, y1, 0];
+    tri(f0, f1, c1); tri(f0, c1, c0); tri(b1, b0, c0); tri(b1, c0, c1);
   }
-  parts.push([box(width * .05, thick * 1.5, pitch * .5, 0), [0, -thick * .7, 0]]);
-  parts.push([tube(thick * .26, thick * .26, width * .98, 6, 'x', { open: true }), [0, thick * .45, pitch * .46]]);
-  const whole = join(parts.map(([g, at]) => g.translate(...at))), { position, normal } = whole.attributes, seen = [];
-  // 궤도 띠(두께의 6할, 너비의 96%)에 통째로 묻힌 면은 어느 방향에서도 보이지 않는다.
-  const sunk = v => position.getY(v) > -1e-6 && position.getY(v) < thick * .6 + 1e-6 && Math.abs(position.getX(v)) <= width * .4801;
-  for (let v = 0; v < position.count; v += 3) if (!(sunk(v) && sunk(v + 1) && sunk(v + 2))) seen.push(v, v + 1, v + 2);
-  const cut = ({ array }) => new T.BufferAttribute(Float32Array.from({ length: seen.length * 3 }, (_, i) => array[seen[i / 3 | 0] * 3 + i % 3]), 3), geo = new T.BufferGeometry();
-  geo.setAttribute('position', cut(position)); geo.setAttribute('normal', cut(normal));
-  return geo;
+  const a = [-w * .03, h * .02, p * .25], b = [w * .03, h * .02, p * .25], c = [0, h * .02, -p * .25], t = [0, -h * 1.45, 0];
+  tri(b, a, t); tri(c, b, t); tri(a, c, t);
+  const geo = new T.BufferGeometry();
+  geo.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+  return finish(geo, .4);
 }
 export function join(list) {
   let n = 0; for (const g of list) n += g.attributes.position.count;

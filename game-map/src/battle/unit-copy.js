@@ -41,7 +41,7 @@ export function copyOf(unit, layer) {
   const blend = { value: 0 }, paints = fadePaints(blend), { prepare: preparePaint, of: fadePaint } = paints;
   const from = new Vector3(), lead = stepped.find(({ object }) => object.userData.charred)?.object ?? stepped[0]?.object;
   /** 부서지면 재질이 [어두운 강철, 그을린 장갑]이 되고, 그때부터 잔해의 조건을 따른다. */
-  const ruleNow = () => Array.isArray(lead?.material) ? rules.wreck : rules.enemy;
+  function ruleNow() { return Array.isArray(lead?.material) ? rules.wreck : rules.enemy; }
   let level = 0, prior = 0, since, settled = -Infinity, closed = false, slack = 0, measured = 0, carded = false, fresh = true, owed = false;
   for (const { material } of stepped) preparePaint(material, false);
   function finish() {
@@ -100,7 +100,8 @@ export function copyOf(unit, layer) {
     /** 보는 자리가 `away` 떨어져 있을 때 남은 거리를 적는다. `reach` 는 1m 떨어졌을 때의 화소다. */
     wait(eye, scale, reach, away) {
       from.copy(eye); measured = scale;
-      slack = since === undefined && self.see === plain ? unitRoom(ruleNow(), level, reach, away, carded) : 0;
+      const rule = Array.isArray(lead?.material) ? rules.wreck : rules.enemy;
+      slack = since === undefined && self.see === plain ? unitRoom(rule, level, reach, away, carded) : 0;
     },
     /** 다시 움직였다. 적어 둔 거리를 버린다. */
     stir() { slack = 0; },
@@ -141,8 +142,9 @@ export function copyOf(unit, layer) {
         finish();
         settled = time;
       }
-      if (time - settled < 1.25) return;
-      const rule = ruleNow(), next = unitStage(rule, level, pixels, away, carded), first = fresh, late = owed && !apart;
+      const rule = Array.isArray(lead?.material) ? rules.wreck : rules.enemy, next = unitStage(rule, level, pixels, away, carded);
+      if (time - settled < (next > level ? lodSeconds : 1.25)) return;
+      const first = fresh, late = owed && !apart;
       fresh = false;
       // 모형끼리(0, 1, 2)는 그림자의 도형이 같다. 그림판과 그리는 끝에서 돌아오는 전환은 미루지 않는다. 건카메라는 단계와 상관없이 궤도판까지 비추므로 그것만 먼저 켠다.
       if (apart && !first && next === 0 && level > 0 && level < rule.picture) { owed = true; if (shoes) shoes.visible = true; return; }
@@ -157,6 +159,7 @@ export function copyOf(unit, layer) {
       level = next;
       since = time;
       blend.value = 0;
+      if (shoes && prior === 0 && !apart) shoes.visible = false;
       for (const part of stepped) {
         const { object, other, levels } = part;
         const source = part.material = object.material;

@@ -16,12 +16,16 @@ export function tileHorizon(frame, tiles) {
   }
 
   /** 조각의 지면이 보인 장부터 그 자리의 먼 땅과 건물을 뺀다. 도시 밖에는 계속 먼 땅을 그린다. */
-  const cellView = { cells: 0, corner: [0, 0] };
+  const cellView = { cells: 0, corner: [0, 0] }, wallView = { cells: 0, corner: cellView.corner }, result = { cells: 0, wallCells: 0, corner: cellView.corner };
   const cellStands = (x, z) => coversFar(tiles.get(frame.at(x, z)));
+  const wallStands = (x, z) => { const tile = tiles.get(frame.at(x, z)); return coversFar(tile) && !tile?.deferredBuildings; };
   function builtCells(target) {
-    const [mx, mz] = frame.middle(frame.at(target.x, target.z)), { corner } = cellView;
-    corner[0] = mx - half - 2 * frame.size; corner[1] = mz - half - 2 * frame.size;
-    return farCells(cellView, frame.size, cellStands);
+    const [mx, mz] = frame.middle(frame.at(target.x, target.z));
+    cellView.corner[0] = mx - half - 2 * frame.size;
+    cellView.corner[1] = mz - half - 2 * frame.size;
+    result.cells = farCells(cellView, frame.size, cellStands).cells;
+    result.wallCells = farCells(wallView, frame.size, wallStands).cells;
+    return result;
   }
 
   /** 첫 화면이 그리는 거리 안의 조각인가. 내려가는 동안 뒤로 벗어난 조각은 숨고, 숨은 조각부터 칸을 내준다. */

@@ -3,7 +3,6 @@
 import * as THREE from '../../compat/three.js';
 import { pbr } from '../../tank/materials.js';
 import { boundTrack } from '../../tank/track-bound.js';
-import { makeEnemyMuzzleFlash } from '../assets.js';
 import { alongTrack } from './kit.js';
 import { modelParts, paintModel } from './model.js';
 import { preparedModels } from './prepared.js';
@@ -95,6 +94,8 @@ const rules = { // 체력·반지름·겨누는 높이·체력 막대는 게임 
 };
 const flashes = { heavy: [1.65, .55, .45], light: [.88, .55, .42], air: [.85, .5, .4] };
 
+const flashGeos = new Map(), flashMats = new Map(), diskGeos = new Map();
+
 /** `kind` 는 게임의 종류(heavy·light·air·jet), `spec` 은 기종 값. 원본 createEnemyMesh 와 같은 것을 돌려준다(체력 막대는 부르는 쪽이 단다). */
 export function buildUnit(kind, spec, tier = 0) {
   const { sheet, materials, yard: first, tiers } = skinOf(spec);
@@ -116,12 +117,39 @@ export function buildUnit(kind, spec, tier = 0) {
     const { track } = yard, count = Math.round(track.loop.length / track.pitch), shoes = new THREE.InstancedMesh(track.shoeGeo ??= shoeOf(track, tiers), shoeMaterial(), count * 2);
     shoes.castShadow = false; shoes.receiveShadow = true; boundTrack(shoes, track.xs.map(x => ({ x, path: track.loop.path }))); unit.trackShoeMesh = shoes; unit.track = { ...track, count }; root.add(shoes); layShoes(unit.track, shoes, 0);
   }
-  if (spec.kind === 'heli') { unit.barrelRecoilGrp = groups.gun; if (yard.disk) { const disk = new THREE.Mesh(new THREE.CircleGeometry(yard.disk, 40), blur); disk.rotation.x = -Math.PI / 2; disk.userData.isBlurDisk = true; groups.rotor.add(disk); } unit.navStrobe = new THREE.Mesh(strobe, strobeMat); unit.navStrobe.name = 'Navigation strobe'; unit.navStrobe.position.set(...yard.strobe); groups.body.add(unit.navStrobe); }
+  if (spec.kind === 'heli') {
+    unit.barrelRecoilGrp = groups.gun;
+    if (yard.disk) {
+      let diskGeo = diskGeos.get(yard.disk);
+      if (!diskGeo) diskGeos.set(yard.disk, diskGeo = new THREE.CircleGeometry(yard.disk, 24));
+      const disk = new THREE.Mesh(diskGeo, blur); disk.rotation.x = -Math.PI / 2; disk.userData.isBlurDisk = true; groups.rotor.add(disk);
+    }
+    unit.navStrobe = new THREE.Mesh(strobe, strobeMat); unit.navStrobe.name = 'Navigation strobe'; unit.navStrobe.position.set(...yard.strobe); groups.body.add(unit.navStrobe);
+  }
   if (yard.bombs) { unit.pylonBombs = yard.bombs.map((_, i) => groups['bomb' + i]); unit.burners = yard.burners; unit.shade = yard.shade; }
   if (yard.leadingEdges) unit.leadingEdges = yard.leadingEdges.map(name => groups[name]);
   unit.ports = yard.ports ?? {}; unit.roll = yard.roll;
   // 총구의 불꽃 자리
-  const [big, mg, coax] = flashes[kind] ?? flashes.heavy, put = (key, size, parent, at) => { if (!parent || !at) return; const f = unit[key] = makeEnemyMuzzleFlash(size, 0xffdf99); f.position.set(...at); parent.add(f); };
+  const [big, mg, coax] = flashes[kind] ?? flashes.heavy, put = (key, size, parent, at) => {
+    if (!parent || !at) return;
+    let geos = flashGeos.get(size);
+    if (!geos) {
+      geos = [new THREE.ConeGeometry(.28 * size, 1.45 * size, 8, 1, true), new THREE.PlaneGeometry(.85 * size, .85 * size), new THREE.PlaneGeometry(.65 * size, 1.15 * size)];
+      flashGeos.set(size, geos);
+    }
+    let mat = flashMats.get(0xffdf99);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({ color: 0xffdf99, transparent: true, opacity: .92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+      flashMats.set(0xffdf99, mat);
+    }
+    const f = unit[key] = new THREE.Group();
+    const cone = new THREE.Mesh(geos[0], mat); cone.rotation.x = Math.PI / 2; cone.position.z = .72 * size; f.add(cone);
+    const star1 = new THREE.Mesh(geos[1], mat); star1.position.z = .14 * size; f.add(star1);
+    const star2 = new THREE.Mesh(geos[2], mat); star2.rotation.y = Math.PI / 2; star2.position.z = .42 * size; f.add(star2);
+    f.visible = false;
+    f.position.set(...at);
+    parent.add(f);
+  };
   put('muzzleFlash', big, unit.barrelRecoilGrp, [0, yard.gunDrop ?? 0, unit.ports.muzzle]); put('mgFlash', mg, unit.turretGrp, unit.ports.mg); put('coaxFlash', coax, unit.turretGrp, unit.ports.coax);
   return unit;
 }

@@ -38,7 +38,7 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
   mesh.name = name; mesh.visible = false; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
   mesh.layers.set(layer);
   for (const each of [colour, surface, low]) if (each) renderer.initTexture(each);
-  const maxActive = Math.max(1, concurrency ?? (touch ? 1 : 4));
+  const maxActive = Math.max(2, concurrency ?? (touch ? 2 : 4));
   let studio, line = Promise.resolve(), closed = false, count = 0, dots = 1, active = 0;
   const waitingSlots = [];
   function acquireSlot() {
@@ -122,29 +122,28 @@ export function openCards({ renderer, lifetime, rule, size: [width, height], cap
         });
         await film?.read;
         if (closed || !film) return;
-        const { sources, same, rects, tall, page } = await turn(() => {
+        let { sources, same, rects, tall, page } = await turn(() => {
           const same = !spins && lopsided(film, views, room, film.at) < alike, sources = every.map(i => sourceOf(views, { same, spins }, i)), rects = cropCells(film, asked.filter(i => sources[i] === i), room), tall = shelve(rects);
           return { same, sources, rects, tall, page: layPage(film, rects, tall, relief) };
         });
-        // 읽기 버퍼를 압축 대기 전에 놓아 수 MB 임시 배열이 겹쳐 남지 않게 한다.
+        // 읽기 버퍼와 페이지 참조를 압축 대기열로 넘긴 직후 놓아 수 MB 임시 배열이 겹쳐 남지 않게 한다.
         film = undefined;
-        let a, b, c;
-        if (touch) {
-          a = await smaller(page.color, pageWidth, tall, steps, { alpha: true, thin: true });
-          page.color = undefined;
-          b = a && !closed && await smaller(page.surface, pageWidth, tall, steps, { separate: [2, 3], facing });
-          page.surface = undefined;
-          c = b && !closed && relief && await smaller(page.relief, pageWidth / 2, tall / 2, steps - 1, { separate: [0, 1] });
-          page.relief = undefined;
-        } else {
-          [a, b, c] = await Promise.all([smaller(page.color, pageWidth, tall, steps, { alpha: true, thin: true }), smaller(page.surface, pageWidth, tall, steps, { separate: [2, 3], facing }), relief && smaller(page.relief, pageWidth / 2, tall / 2, steps - 1, { separate: [0, 1] })]);
-        }
+        let { color: colorPixels, surface: surfacePixels, relief: reliefPixels } = page;
+        page = undefined;
+        const colorJob = smaller(colorPixels, pageWidth, tall, steps, { alpha: true, thin: true });
+        colorPixels = undefined;
+        const surfaceJob = smaller(surfacePixels, pageWidth, tall, steps, { separate: [2, 3], facing });
+        surfacePixels = undefined;
+        const reliefJob = relief && smaller(reliefPixels, pageWidth / 2, tall / 2, steps - 1, { separate: [0, 1] });
+        reliefPixels = undefined;
+        let [a, b, c] = await Promise.all([colorJob, surfaceJob, reliefJob]);
         if (!a || !b || relief && !c) return;
         return await turn(() => {
           const at = !closed && free.take(tall);
           if (!at) return;
           send(colour, a, at.x, at.y); send(surface, b, at.x, at.y);
           if (relief) send(low, c, at.x / 2, at.y / 2);
+          a = b = c = undefined;
           // 방향마다 셰이더에 넘길 값: 그림에서의 네모, 판의 자리와 반 크기, 찍은 방향, 앞으로 당길 거리(아래, 위)와 반지름, 뒤집기.
           const cells = new Float32Array(views.count * 16), aimed = [0, 0, 0, 0], half = room / scale / 2, places = new Map(rects.map(rect => [rect.index, rect]));
           for (const index of every) {

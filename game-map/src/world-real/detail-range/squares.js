@@ -70,9 +70,33 @@ function inherit(parts, { name, castShadow, receiveShadow, renderOrder, layers, 
   return parts;
 }
 
+/** 두 꼭짓점의 모든 속성이 바이트 단위로 같은지 본다. */
+function sameCorner(entries, a, b) {
+  for (let k = 0; k < entries.length; k++) {
+    const { array, itemSize } = entries[k][1], ua = a * itemSize, ub = b * itemSize;
+    for (let c = 0; c < itemSize; c++) if (array[ua + c] !== array[ub + c]) return false;
+  }
+  return true;
+}
+
+/** 건물 한 채(같은 주인 구간) 안에서 직전 넷까지의 같은 꼭짓점을 합친다. */
+function weldPiece(entries, srcIdx, cornerToVert, from, to, vertex) {
+  const first = vertex;
+  for (let c = from; c < to; c++) {
+    let twin = -1;
+    for (let back = Math.max(first, vertex - 4); back < vertex; back++) if (sameCorner(entries, srcIdx[back], c)) { twin = back; break; }
+    if (twin < 0) { srcIdx[vertex] = c; twin = vertex++; }
+    cornerToVert[c] = twin;
+  }
+  return vertex;
+}
+
 /** 조각 지도: 칸들을 메시 하나의 구간으로 둔다. 칸마다 켜고 끄는 자리를 `squares` 로 준다. */
-function packSquares(mesh, lots, count, kept) {
-  const { geometry } = mesh, at = geometry.attributes.position.array, sorted = mapBuffers.array(Uint32Array, count), packed = new THREE.BufferGeometry(), n = lots.length;
+function packSquares(mesh, lots, count, kept, weld) {
+  const { geometry } = mesh, at = geometry.attributes.position.array, vertCount = weld ? weld.vertex : at.length / 3;
+  const Index = vertCount <= 65535 ? Uint16Array : Uint32Array, sorted = mapBuffers.array(Index, count), packed = new THREE.BufferGeometry(), n = lots.length;
+  const rawSorted = weld && Index === Uint16Array && at.length / 3 > 65536 ? mapBuffers.array(Uint32Array, count) : undefined;
+  const target = rawSorted ?? sorted;
   const spans = { count: n, start: new Uint32Array(n), sizes: new Uint32Array(n * steps), boxes: new Float32Array(n * 6), asleep: new Uint8Array(n), whole: !kept };
   const next = new Uint32Array(steps);
   let from = 0, awake = n;
@@ -89,8 +113,8 @@ function packSquares(mesh, lots, count, kept) {
       next.fill(0);
       for (let t = 0; t < indices.length; t += 3) next[kept[indices[t] / 3]] += 3;
       for (let level = steps - 1, sum = 0; level >= 0; level--) { const size = next[level]; next[level] = from + sum; sum += size; spans.sizes[i * steps + level] = sum; }
-      for (let t = 0; t < indices.length; t += 3) { const level = kept[indices[t] / 3], to = next[level]; sorted[to] = indices[t]; sorted[to + 1] = indices[t + 1]; sorted[to + 2] = indices[t + 2]; next[level] = to + 3; }
-    } else sorted.set(indices, from);
+      for (let t = 0; t < indices.length; t += 3) { const level = kept[indices[t] / 3], to = next[level]; target[to] = indices[t]; target[to + 1] = indices[t + 1]; target[to + 2] = indices[t + 2]; next[level] = to + 3; }
+    } else target.set(indices, from);
     box.min.toArray(spans.boxes, i * 6); box.max.toArray(spans.boxes, i * 6 + 3);
     from += indices.length;
     const home = homeOf(key), around = wide.get(home) ?? new THREE.Box3();
@@ -108,13 +132,30 @@ function packSquares(mesh, lots, count, kept) {
       },
     };
   });
-  for (const name in geometry.attributes) packed.setAttribute(name, geometry.attributes[name]);
+  if (weld) {
+    const { srcIdx, vertex } = weld;
+    for (const [name, attr] of Object.entries(geometry.attributes)) {
+      const { itemSize, array } = attr, compacted = new array.constructor(vertex * itemSize);
+      for (let v = 0; v < vertex; v++) compacted.set(array.subarray(srcIdx[v] * itemSize, (srcIdx[v] + 1) * itemSize), v * itemSize);
+      mapBuffers.recycle(array);
+      attr.array = compacted;
+      attr.count = vertex;
+      packed.setAttribute(name, attr);
+    }
+  } else for (const name in geometry.attributes) packed.setAttribute(name, geometry.attributes[name]);
   packed.setIndex(new THREE.BufferAttribute(sorted, 1));
   packed.boundingSphere = packed.boundingBox.getBoundingSphere(new THREE.Sphere());
   packed.userData.spans = spans;
-  for (const flag of ['owners', 'ownerBoxes', 'kept']) if (geometry.userData[flag]) packed.userData[flag] = geometry.userData[flag];
+  if (weld?.owners) packed.userData.owners = weld.owners.map(owner => owner.slice(0, 3));
+  else if (geometry.userData.owners) packed.userData.owners = geometry.userData.owners;
+  for (const flag of ['ownerBoxes', 'kept']) if (geometry.userData[flag]) packed.userData[flag] = geometry.userData[flag];
   // 주인이 적힌 장식은 전투에서 무너진다. 무너진 삼각형은 보내지 않는다.
-  if (kept && packed.userData.owners) followFallen(packed, kept);
+  if (kept && packed.userData.owners) followFallen(packed, kept, weld, rawSorted);
+  if (weld) {
+    const { cornerToVert } = weld;
+    for (let i = 0; i < count; i++) sorted[i] = cornerToVert[target[i]];
+    mapBuffers.recycle(rawSorted);
+  }
   const part = new THREE.Mesh(packed, mesh.material);
   return Object.assign(part, { squares });
 }
@@ -141,10 +182,14 @@ function* looseSquares(mesh, lots) {
 export function* boardSquares(mesh, packed) {
   const lots = yield* boardLots(mesh, packed ? packedCell : cell, (x, z, side) => Math.floor(x / side) * row + Math.floor(z / side));
   const parts = packed ? [packSquares(mesh, lots, lots.reduce((sum, { indices }) => sum + indices.length, 0))] : yield* looseSquares(mesh, lots);
-  const squares = packed ? parts[0].squares : parts.map(part => ({
-    box: part.geometry.boundingBox, geometry: part.geometry,
-    set visible(on) { part.visible = on; }, set length(size) { part.geometry.setDrawRange(0, size); },
-  }));
+  const squares = packed ? parts[0].squares : parts.map(part => {
+    const square = {
+      box: part.geometry.boundingBox, geometry: part.geometry,
+      set visible(on) { part.visible = on; }, set length(size) { part.geometry.setDrawRange(0, size); },
+    };
+    part.squares = [square];
+    return square;
+  });
   return { parts: inherit(parts, mesh), lots, squares };
 }
 
@@ -155,7 +200,7 @@ export function* squareSteps(mesh, packed) {
   // Each triangle's square is found first and counted, so every square's corners go straight into an array of its own size.
   // 세모마다의 칸 번호는 나누는 동안만 쓴다. 외부 메모리를 새로 잡으면 수거가 앞당겨져서 돌려 쓴다. 여러 조각이 번갈아 쉬므로 빌려 가는 동안은 따로 잡는다.
   const side = packed ? packedCell : cell;
-  let keys = spareKeys.pop(), loose;
+  let keys = spareKeys.pop(), loose, cornerToVert, srcIdx;
   if (!keys || keys.length < count / 3) keys = new Int32Array(Math.ceil(count / 3));
   try {
     for (let i = 0; i < count; i += 3) {
@@ -178,14 +223,32 @@ export function* squareSteps(mesh, packed) {
       indices[square.filled++] = corner(i); indices[square.filled++] = corner(i + 1); indices[square.filled++] = corner(i + 2);
     }
     if (packed) {
+      let weld;
+      if (!index) {
+        cornerToVert = mapBuffers.array(Uint32Array, count);
+        srcIdx = mapBuffers.array(Uint32Array, count);
+        const entries = Object.entries(geometry.attributes), rawOwners = geometry.userData.owners, weldedOwners = [];
+        let cursor = 0, outVert = 0;
+        for (const [id, from, size] of rawOwners ?? []) {
+          if (from > cursor) outVert = weldPiece(entries, srcIdx, cornerToVert, cursor, from, outVert);
+          const start = outVert;
+          if (size) outVert = weldPiece(entries, srcIdx, cornerToVert, from, from + size, outVert);
+          weldedOwners.push([id, start, outVert - start, from / 3, (from + size) / 3]);
+          cursor = from + size;
+        }
+        if (cursor < count) outVert = weldPiece(entries, srcIdx, cornerToVert, cursor, count, outVert);
+        if (outVert < count) weld = { vertex: outVert, cornerToVert, srcIdx, owners: rawOwners ? weldedOwners : undefined };
+      }
       let kept;
       if (!index && ranked.has(mesh.name)) yield* rankSteps(geometry.attributes, count, kept = new Uint8Array(count / 3));
-      return inherit([packSquares(mesh, [...squares.values()], count, kept)], mesh);
+      return inherit([packSquares(mesh, [...squares.values()], count, kept, weld)], mesh);
     }
   } finally {
     // 나누다 조각이 떠나도 돌려준다.
     spareKeys.push(keys);
     mapBuffers.recycle(loose);
+    mapBuffers.recycle(cornerToVert);
+    mapBuffers.recycle(srcIdx);
   }
   return inherit(yield* looseSquares(mesh, squares.values()), mesh);
 }

@@ -11,15 +11,15 @@ function part(count, extra) {
   return data;
 }
 
-test('준비한 1164개를 전부 빌려도 재준비로 늘어나지 않는다', () => {
+test('준비한 868개를 전부 빌려도 재준비로 늘어나지 않는다', () => {
   stockPieces();
   const initial = spare();
   const expected = [
-    ['wall', 900, 64], ['wall', 4200, 20], ['painted', 300, 192], ['painted', 1200, 128], ['painted', 4200, 88],
-    ['plain', 150, 320], ['plain', 600, 96], ['plain', 4200, 32], ['detail', 300, 128], ['detail', 1200, 56], ['detail', 4200, 40],
+    ['wall', 900, 36], ['wall', 4200, 12], ['painted', 300, 96], ['painted', 1200, 64], ['painted', 4200, 36],
+    ['plain', 150, 320], ['plain', 600, 80], ['plain', 4200, 24], ['detail', 300, 112], ['detail', 1200, 52], ['detail', 4200, 36],
   ];
-  assert.equal(expected.reduce((n, bin) => n + bin[2], 0), 1164);
-  assert.equal(new Set(initial).size, 1164);
+  assert.equal(expected.reduce((n, bin) => n + bin[2], 0), 868);
+  assert.equal(new Set(initial).size, 868);
   for (const [kind, room, count] of expected)
     assert.equal(initial.filter(g => g.userData.kind === kind && g.userData.room === room).length, count);
   const ids = initial.map(g => g.id);
@@ -76,7 +76,7 @@ test('맞는 칸이 모두 차면 작은 빈 칸에 이어 담아 삼각형을 �
   const root = new Group(), large = () => part(4200, 'color'), held = [];
   const painted = () => cutCounts().filter(bin => bin.kind === 'painted');
   const before = cutEvictions();
-  for (let i = 0; i < 88; i++) eachPiece(large(), null, undefined, mesh => { bindPiece(mesh, root); held.push(mesh); });
+  for (let i = 0; i < 36; i++) eachPiece(large(), null, undefined, mesh => { bindPiece(mesh, root); held.push(mesh); });
   assert.ok(held.every(mesh => mesh.geometry.userData.room === 4200));
   const split = [];
   eachPiece(large(), null, undefined, mesh => { bindPiece(mesh, root); split.push(mesh); });
@@ -147,4 +147,17 @@ test('서 있는 건물에 숨겨 둔 깨진 단면은 벽보다 먼저 내준�
     assert.equal(cutEvictions().standing, before.standing);
     assert.ok(tier.userData.cuts.includes(wall));
   } finally { giveBack(tier); giveBack(other); }
+});
+
+test('wall 4200칸이 차면 900칸을 이어 담아 0으로 놀리지 않는다', () => {
+  stockPieces();
+  const root = new Group(), wallCut = () => part(1800, 'rim'), before = cutEvictions();
+  try {
+    for (let i = 0; i < 65; i++) eachPiece(wallCut(), null, undefined, mesh => bindPiece(mesh, root));
+    const wallBins = cutCounts().filter(bin => bin.kind === 'wall');
+    const small = wallBins.find(bin => bin.room === 900), large = wallBins.find(bin => bin.room === 4200);
+    assert.equal(small.active, small.size);
+    assert.equal(large.active, large.size);
+    assert.ok(cutEvictions().spilled > before.spilled);
+  } finally { giveBack(root); }
 });

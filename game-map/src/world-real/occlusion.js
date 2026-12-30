@@ -217,6 +217,9 @@ export function cameraOcclusion(ground, shells = new Set()) {
       list();
       send();
     },
+    releaseGroup(root) {
+      split?.remove(root);
+    },
     dispose() { for (const picture of pictures) picture.dispose(); },
     frame(camera, target, time, tank, cell) {
       split?.restore();

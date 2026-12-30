@@ -213,7 +213,7 @@ export function assembleJamsil(group, plan, material) {
     crowd(group, () => {
       const parts = new Parts();
       models[plan.thing](parts, plan, close);
-      return parts.build();
+      return parts.build({ compact: true });
     }, material, [matrix], { range });
   }
 }

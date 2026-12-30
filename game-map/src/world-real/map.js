@@ -51,7 +51,13 @@ function openRenderer(stage, lifetime) {
     closing = true;
     try { renderer.dispose(); }
     finally {
-      try { if (!renderer.getContext().isContextLost()) renderer.forceContextLoss(); }
+      try {
+        const gl = renderer.getContext();
+        if (gl && !gl.isContextLost()) {
+          gl.finish?.();
+          renderer.forceContextLoss();
+        }
+      }
       finally {
         canvas.width = canvas.height = 0;
         canvas.remove();

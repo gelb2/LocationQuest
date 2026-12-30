@@ -34,3 +34,23 @@ test('관문은 60장을 넘긴 맥 회차도 예산을 넘겼으면 실패로 �
   assert.match(submit('fail', over, {}, false), /FPS 표시/); assert.match(submit('fail', four({ gpu: null })), /값으로는 pass.*못 잰 칸/);
   for (const verdict of ['pass', 'fail']) for (const wrong of [undefined, null, {}, [], [null, null, null, null], Array(4).fill([null])]) assert.notEqual(submit(verdict, wrong), '');
 });
+test('macVerdict 와 macSheet 는 memory 가 없으면 그대로이고, memory 가 있으면 데스크톱 물리 메모리 표를 덧붙인다', () => {
+  const plain = macVerdict(four());
+  assert.equal('memory' in plain, false);
+  assert.doesNotMatch(macSheet(plain), /물리 메모리/);
+
+  const mem = { unit: 'MiB', runPeak: { app: 190, web: 1200, gpu: 820, total: 2210 }, steady: { app: 180, web: 1120, gpu: 790, total: 2090 }, growth: { app: 0, web: 30, gpu: 10, total: 40 }, missing: [] };
+  const withMem = macVerdict(four(), { memory: mem });
+  assert.equal(withMem.pass, true);
+  assert.equal(withMem.memory.ok, true);
+  const sheet = macSheet(withMem);
+  assert.match(sheet, /물리 메모리 \(MiB\): 통과/);
+  assert.match(sheet, /\| 웹 프로세스 최고 \| 1,200 \| 1,400 \| 통과 \|/);
+  assert.match(sheet, /\| 주행 증가량 \| 40 \| 96 \| 통과 \|/);
+
+  const overMem = { ...mem, runPeak: { ...mem.runPeak, web: 1500, total: 2510 } };
+  const overVerdict = macVerdict(four(), { memory: overMem });
+  assert.equal(overVerdict.pass, true, '메모리 보고는 추가 정보이며 기존 프레임 합격 판정을 깨지 않는다');
+  assert.equal(overVerdict.memory.ok, false);
+  assert.match(macSheet(overVerdict), /물리 메모리 \(MiB\): 상한 초과/);
+});

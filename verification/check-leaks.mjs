@@ -13,7 +13,7 @@ const say = (...words) => console.log(((Date.now() - began) / 1000).toFixed(1).p
 const pause = ms => new Promise(done => setTimeout(done, ms));
 
 await watchPools();
-const { module, stay, openBattle, hooks } = await openMap({ keep: [HOME, AWAY], region: 'mapo', fights });
+const { module, stay, roam, openBattle, hooks } = await openMap({ keep: [HOME, AWAY], region: 'mapo', fights });
 const [{ Vector3 }, { field }, { mapBuffers }] = await Promise.all([import('three'), import('../game-mode/src/field/hook.js'), module('mapped/buffer-pool.js')]);
 listening(globalThis, 'window');
 listening(document, 'document');
@@ -78,6 +78,9 @@ const seen = [], totals = [];
 for (let round = 0; round <= rounds; round++) {
   if (round && fights) battle.position(start);
   const did = fights ? await fight() : '탐색';
+  await roam(home[0] - 420, home[1] - 420, 45);
+  await roam(home[0] + 420, home[1] + 420, 45);
+  await roam(home[0] - 420, home[1] - 420, 45);
   await stay(AWAY);
   if (fights) field.restore();
   await stay(HOME);

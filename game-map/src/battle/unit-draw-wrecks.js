@@ -9,7 +9,7 @@ import { dropVertices } from '../webgl-resources.js';
 /** 이은 도형 하나를 옮겨 적는다. 올린 정점은 버리므로 올리기 전에 부른다. 자리는 풀에서 빌리고 `join` 이 돌려준다. */
 export function rawOf({ attributes, index }) {
   const copy = array => { const own = mapBuffers.array(array.constructor, array.length); own.set(array); return own; };
-  return { index: copy(index.array), attributes: Object.entries(attributes).map(([name, { array, itemSize, normalized }]) => ({ name, array: copy(array), itemSize, normalized })) };
+  return { index: copy(index.array), attributes: Object.entries(attributes).map(([name, attr]) => ({ name, array: copy(attr.array), itemSize: attr.itemSize, normalized: attr.normalized, half: Boolean(attr.isFloat16BufferAttribute) })) };
 }
 
 /** `most` 는 한 장에 그리는 구간의 한도(단계를 바꾸는 잔해는 둘), `paint(잔해의 재질 쌍, 줄 번호의 표, 단계를 바꾸는 동안인지)` 는 재질, `stand` 는 무리에 세우는 함수(unit-draw-list.js), `own` 은 전투를 닫을 때 놓을 것을 받아 적는다. */
@@ -41,7 +41,11 @@ export function wreckHeap({ most, paint, stand, own, anchor, pieceView }) {
     join() {
       if (ready || !shapes.length) return [];
       const [{ raw: { attributes: first } }] = shapes, geometry = own(new T.InstancedBufferGeometry()), size = shapes.reduce((sum, { raw: { attributes: [{ array, itemSize }] } }) => sum + array.length / itemSize, 0);
-      for (const { name, array, itemSize, normalized } of first) geometry.setAttribute(name, new T.BufferAttribute(mapBuffers.array(array.constructor, size * itemSize), itemSize, normalized));
+      for (const { name, array, itemSize, normalized, half } of first) {
+        const attribute = new T.BufferAttribute(mapBuffers.array(half ? Uint16Array : array.constructor, size * itemSize), itemSize, normalized);
+        if (half) attribute.isFloat16BufferAttribute = true;
+        geometry.setAttribute(name, attribute);
+      }
       const order = mapBuffers.array(Uint32Array, shapes.reduce((sum, { count }) => sum + count, 0));
       let at = 0, to = 0;
       for (const shape of shapes) {
