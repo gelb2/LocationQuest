@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { roman } from './roman.mjs';
 import { openStore } from './store.mjs';
-import { askGemini, redactApiKey, resolveModel, translate, wrong } from './tongues.mjs';
+import { askGemini, defaultModel, orders, redactApiKey, resolveModel, translate, wrong } from './tongues.mjs';
 
 const FAKE_KEY = ['AIza', 'SyTestFakeKey1234567890abcdefghijk'].join('');
 
@@ -13,6 +13,20 @@ function geminiResponse(said, { finishReason = 'STOP', inputTokens = 120, output
   });
   return new Response(body, { status, headers: { 'content-type': 'application/json', ...headers } });
 }
+
+test('일본어 인명과 도로 접미사는 가타카나로 지시하고 그 예시에는 한글을 넣지 않는다', () => {
+  const prompt = orders(['en', 'ja', 'de']);
+  const japaneseRule = prompt.split('\n').find(line => line.includes('Korean personal names')) ?? '';
+  assert.match(japaneseRule, /In Japanese, ALWAYS write Korean personal names in katakana even inside museum or venue names/u);
+  assert.match(japaneseRule, /write street suffixes in katakana \(ギル, ロ\)/u);
+  assert.match(japaneseRule, /never guess kanji for Korean personal names/u);
+  assert.doesNotMatch(japaneseRule, /\p{Script=Hangul}/u);
+  assert.match(prompt, /Never leave Hangul in the output/u);
+});
+
+test('Gemini 기본 모델은 gemini-3.5-flash-lite다', () => {
+  assert.equal(defaultModel, 'gemini-3.5-flash-lite');
+});
 
 test('옮긴 글을 규칙으로 거른다', () => {
   assert.equal(wrong('제2회 12월 음악회', 'The 2nd December Concert', 'en'), '');
