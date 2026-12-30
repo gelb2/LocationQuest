@@ -190,11 +190,11 @@ test('손상된 gzip·원본 해시·깨진 SQLite를 pull 단계에서 즉시 �
   const dir = await mkdtemp(join(tmpdir(), 'lq-corrupt-'));
   try {
     seedSqlite(join(dir, 'districts.sqlite'), 1);
-    await bootstrapState(r2, bucket, dir);
+    const boot = await bootstrapState(r2, bucket, dir);
 
-    // 1) gzip 변조
+    // 1) gzip 변조 (불변 snapshotKey 변조 시 즉시 거절)
     const badGz = gzipSync(Buffer.from('corrupt payload'));
-    await r2.putObject(bucket, DB_GZ_KEY, badGz, { contentType: 'application/gzip' });
+    await r2.putObject(bucket, boot.districts.snapshotKey, badGz, { contentType: 'application/gzip' });
     await assert.rejects(pullState(r2, bucket, join(dir, 'p1'), { includeAddressBook: false }), /gzip SHA-256 불일치/u);
 
     // 2) manifest의 gzipSha256은 맞지만 깨진 SQLite 바이트
