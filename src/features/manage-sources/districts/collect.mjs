@@ -37,7 +37,7 @@ export async function collect(store, { key, day, trigger, sources, feeds = [], v
   function advance(id) {
     const source = byId.get(id);
     if (!source || store.pending(run.id, id)) return;
-    const broken = store.get(`SELECT 1 AS yes FROM tasks WHERE run_id = ? AND source_id = ? AND kind <> 'detail' AND status = 'needs_operator'`, run.id, id);
+    const broken = store.get(`SELECT last_error_code, last_error FROM tasks WHERE run_id = ? AND source_id = ? AND kind <> 'detail' AND status = 'needs_operator' LIMIT 1`, run.id, id);
     if (source.read) { store.settle(run.id, id, { listed: store.note('feed:' + id)?.count ?? 0 }); return; }
     const count = store.countSeen(run.id, id), failed = broken ? undefined : anomaly({ before: store.baseline(run.id, id, source.since), count, empty: source.empty });
     if (!broken && !failed && !source.naming && !visitorOf(siteOf(source.list)).single) {
@@ -45,7 +45,8 @@ export async function collect(store, { key, day, trigger, sources, feeds = [], v
       if (store.atomic(() => pushed.reduce((sum, item) => sum + store.enqueue(run.id, { source: id, site: siteOf(source.list), url: item.url, kind: 'detail', key: String(item.id), payload: { pushed: true } }), 0))) return;
     }
     const status = store.settle(run.id, id, { failed: failed ?? undefined, marks: source.naming ? [] : marksOf(source, store.itemsOf(id)) });
-    tell(`${id.padEnd(20)} ${status} 글 ${count}${failed ? ' · ' + failed : ''}`);
+    const why = failed ?? (broken ? [broken.last_error_code, broken.last_error].filter(Boolean).join(': ') : '');
+    tell(`${id.padEnd(20)} ${status} 글 ${count}${why ? ' · ' + why : ''}`);
   }
 
   function keepList(task, source, answer) {

@@ -14,6 +14,10 @@ on:
         description: '하루 번역 상한(건)'
         type: string
         default: '200'
+      only:
+        description: '시험용 자치구 ID 목록(쉼표 구분, 비우면 전체)'
+        type: string
+        default: ''
 permissions: {}
 concurrency:
   group: seoul-districts-pipeline
@@ -61,15 +65,21 @@ jobs:
         run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs lock "$LQ_DATA_DIR" --owner "$LQ_LOCK_OWNER"
 
       - name: R2 상태·주소록 내려받기
-        run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs pull "$LQ_DATA_DIR"
+        run: |
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs pull "$LQ_DATA_DIR"
+          node --no-warnings src/features/manage-sources/districts/state-sync.mjs pull-feeds "$LQ_DATA_DIR"
 
       - name: 자치구 소식 수집
+        id: collect
+        continue-on-error: true
         env:
           DRY_RUN: ${{ inputs.dry_run || false }}
+          INPUT_ONLY: ${{ inputs.only || '' }}
         run: |
-          extra=""
-          if [ "$DRY_RUN" = "true" ]; then extra="--no-upload"; fi
-          node --no-warnings src/features/manage-sources/districts/daily.mjs collect "$LQ_DATA_DIR" $extra
+          args=()
+          if [ "$DRY_RUN" = "true" ]; then args+=(--no-upload); fi
+          if [ -n "$INPUT_ONLY" ]; then args+=(--manual --only "$INPUT_ONLY"); fi
+          node --no-warnings src/features/manage-sources/districts/daily.mjs collect "$LQ_DATA_DIR" "${args[@]}"
 
       - name: 수집 상태 커밋 및 피드 업로드
         if: ${{ inputs.dry_run != true }}
@@ -90,6 +100,12 @@ jobs:
       - name: 최종 상태 커밋
         if: ${{ inputs.dry_run != true }}
         run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs commit "$LQ_DATA_DIR"
+
+      - name: 수집 일부 실패 여부 확인
+        if: ${{ steps.collect.outcome != 'success' }}
+        run: |
+          echo "::error::일부 원천 수집이 실패(partial)했습니다. 52곳 이상 성공분과 게시는 반영되었으며 06:17 복구 작업에서 실패 원천만 재시도합니다."
+          exit 1
 
       - name: 실패 시 운영 알림 전송
         if: ${{ failure() }}
