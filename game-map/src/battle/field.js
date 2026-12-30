@@ -1,6 +1,7 @@
 // 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
 import * as THREE from 'three';
+import './march-links.js';
 import { createFord, fordHeight, fordHold, fordLean, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
 import { orbit } from './camera-motion.js';
 import { deckReach, supportedHeight } from './bridge-route.js';
@@ -21,6 +22,7 @@ import { getEnemyAimPos } from '../../../game-mode/src/enemies/combat.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { late } from '../../../game-mode/src/late.js';
 import { tankRoot } from '../../../game-mode/src/tank/hull.js';
+import { motion } from '../../../game-mode/src/tank/state-port.js';
 
 const feet = [[2.75, 4.45], [-2.75, 4.45], [5.05, -2.05], [-5.05, -2.05]];
 
@@ -38,7 +40,15 @@ export function wireField(renderer, world, start, cars, lifetime) {
   };
   wireTally(world);
   wireGround(world);
-  wireRecoil();
+  wireRecoil({
+    motion,
+    steeringPolicy: late.steeringPolicy,
+    installFireShake: run => { field.fireShake = run; },
+    installRockUnit: run => { field.rockUnit = run; },
+    installQuake: run => { field.quake = run; },
+    installKick: run => { field.kick = run; },
+    offset: out => field.argos?.offset(out),
+  });
   wireRuins(renderer, world);
   wireDecks(renderer, world);
   const streets = wireStreets(renderer, world, cars, lifetime);

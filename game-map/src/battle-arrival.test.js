@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { arrivalAssets } from './battle/arrival-assets.js';
 import { carKinds, coachTones, crushedCoach, packCars, unpackCar } from './battle/arrival-cars.js';
-import { atlas, billowPixels } from './battle/billows.js';
+import { atlas, billowPixels } from './render/billows.js';
 import { sizes } from './world-real/picture-size.js';
 import { busModel, busSize } from './world-real/bus-model.js';
 import { carModel } from './world-real/car-model.js';

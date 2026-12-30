@@ -6,10 +6,14 @@ import { createHash } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { Vector3 } from 'three';
-import { createFord, fordPhase, waterUnder } from '../../game-map/src/battle/ford.js';
 import { packNetwork } from '../../game-map/src/battle/road-net.js';
-import { roadSpawns } from '../../game-map/src/battle/road-spawn.js';
+import { configureEscortRoads } from '../../game-mode/src/escort/march/road-port.js';
+import { createFord, fordPace, fordPhase, restFord, waterUnder } from '../../game-map/src/battle/ford.js';
+import { crossing } from '../../game-map/src/battle/navigation-graph.js';
+import { nearbyRoadSpawns, roadSpawns } from '../../game-map/src/battle/road-spawn.js';
 import { createMarch } from '../../game-mode/src/escort/move.js';
+
+configureEscortRoads({ createFord, restFord, fordPace, waterUnder, nearbyRoadSpawns, crossing });
 
 const dt = 1 / 30, seats = [[0, 1], [1, 0], [0, -1], [-1, 0]];
 

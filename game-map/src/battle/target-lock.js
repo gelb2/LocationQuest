@@ -1,5 +1,5 @@
 // 정본: [표적과 건카메라](../../../design/BATTLE-CANON.md#표적과-건카메라)
-import { useHint } from './hints.js';
+import { useTargetHint } from './player-copy.js';
 
 const frontLimit = Math.cos(100 * Math.PI / 180);
 // 자동 조종 중 앞에 쏠 적이 없으면 뒤쪽 적도 후보에 넣는다.
@@ -118,7 +118,7 @@ export function targetLock(onSwitch = () => {}) {
 }
 
 export function wireTargetLock(field) {
-  const lock = field.targetLock = targetLock(() => useHint('battle-hint-target', field.records));
+  const lock = field.targetLock = targetLock(() => useTargetHint(field.records));
   window.addEventListener('lq:next-target', lock.next);
   return () => window.removeEventListener('lq:next-target', lock.next);
 }

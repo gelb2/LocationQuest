@@ -3,10 +3,10 @@
 // 흰 노랑에서 주황, 검붉음을 거쳐 그을음으로 식는다(포구의 섬광은 붉어지기 전에 사라진다). 열이 없는 것은 흙 줄기다. 버퍼는 로딩 때 만들고 움직임은 버텍스 셰이더가 셈한다.
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
-import { effectRows } from './effect-rows.js';
+import { effectRows } from '../render/effect-rows.js';
 import { stageGlsl, stages } from '../render/effect-view.js';
 import { flamePictureGlsl, flameSheet, sheetCellGlsl } from './flame-sheet.js';
-import { seeRim } from './puff-rim.js';
+import { seeRim } from '../render/puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 
 export const most = 240;

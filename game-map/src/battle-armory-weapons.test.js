@@ -35,7 +35,7 @@ const guns = new Map([
   ['./projectile-pool.js', data(`import { shot } from '${log}'; export const projectileCapacity = { podMissile: 8 };
     export const createProjectilePool = () => ({ fire: (kind, pos, vel, fromEnemy, owner, grav, maxLife) => shot.push([kind, grav, maxLife]), inventory: null, dispose() {} });`)],
   ['../audio/index.js', data('export const audio = {}')],
-  ['../scene.js', data('export const scene = null')],
+  ['../scene.js', data(`import { Scene } from '${three}'; export const scene = new Scene(), camera = null;`)],
   ['../tank/hull.js', data('export const barrels = [], muzzleFlashes = [], podTubeCells = [], rightMissilePod = null, turretYaw = null')],
   ['../effects/spawn.js', data('export const projectiles = [], brassCasingMat = {}, spawnSprite = () => {}, spawnShellCasing = () => {}')],
 ]);
@@ -58,11 +58,12 @@ const update = new Map([
   ['../enemies/combat.js', data(`import { hurt } from '${log}'; export const damageEnemy = (e, d) => hurt.push([e.id, d]), fireSecondaryWeapons = null, spawnWreckDebris = () => {},
     getEnemyAimPos = (e, out) => out.copy(e.root.position);`)],
 ]);
-registerHooks({ resolve(id, context, next) {
+const hook = registerHooks({ resolve(id, context, next) {
   const from = context.parentURL ?? '';
-  const stubs = from.endsWith('/field/secondary.js') ? combat : from.endsWith('/weapons/guns.js') ? guns : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? update : undefined;
+  const stubs = from.endsWith('/field/secondary.js') ? combat : /\/(?:weapons\/guns|field\/player-start)\.js$/.test(from) ? guns : /\/effects\/(collapse|falling-wrecks|flames|particles|shot-flight|shot-hit|update)\.js$/.test(from) ? update : undefined;
   return stubs?.has(id) ? { shortCircuit: true, url: stubs.get(id) } : next(id, context);
 } });
+test.after(() => hook.deregister());
 globalThis.document ??= { getElementById: () => ({ classList: { add() {}, remove() {} }, style: {} }), querySelectorAll: () => [] };
 
 // 무기 목록으로 옮기기 전(develop 7b9ba7ec9)의 코드에서 뽑은 값이다. 화염의 속도는 사거리 40.8m의 값이다.
@@ -85,7 +86,15 @@ test('부포가 쏘는 탄의 종류·속도·포구 위치가 그대로다', as
   assert.deepEqual(seen, EXPECTED_FIRE);
 });
 
-test('탄 종류마다 중력과 수명이 그대로다', async () => {
+test('탄 종류마다 중력과 수명이 그대로다', async t => {
+  await import('../../game-mode/src/field/player-start.js');
+  const { configureFire, firePort } = await import('../../game-mode/src/weapons/fire-port.js');
+  const previousFire = firePort;
+  t.after(() => configureFire(previousFire));
+  configureFire({
+    ...await import(guns.get('../effects/spawn.js')),
+    ...await import(guns.get('../audio/index.js')),
+  });
   const api = await import('../../game-mode/src/weapons/guns.js');
   const pool = api.prepareProjectiles();
   for (const kind of ['main', 'podMissile', 'grenade', 'enemyShell', 'missile', 'enemyRocket', 'tracer', 'enemyTracer'])

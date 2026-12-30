@@ -1,6 +1,6 @@
 // 정본: [호위전차](../../../../design/BATTLE-CANON.md#호위전차)
 // 어느 길로 갈지 정한다. 자리, 발자국, 도로, 곧장 밀기 가운데 하나다.
-import { crossing } from '../../../../game-map/src/battle/navigation-graph.js';
+import { escortRoads } from './road-port.js';
 import { march } from './rules.js';
 
 export function marchThink({ field, tank, lead, ground: { afloat, apart, clear }, posts: { choosePost, chooseDirect, crowded }, trail: { chooseTrail, chooseAshore } }) {
@@ -15,7 +15,7 @@ export function marchThink({ field, tank, lead, ground: { afloat, apart, clear }
   }
   /**
    * 성한 다리가 있으면 다리로 건넌다. 물로 드는 때는 우리 전차나 자신이 이미 물에 있을 때, 우리 전차가 지나온 길이 물이거나 끊겼을 때,
-   * 도로로 도는 길이 없거나 우리 전차가 작은 강을 건너는 기준(`crossing`)보다 길 때다.
+   * 도로로 도는 길이 없거나 우리 전차가 작은 강을 건너는 기준(`escortRoads.crossing`)보다 길 때다.
    * 우리 전차가 아래층에 있으면 지나온 길을 따라 내려가고, 그 길이 없거나 멀리 돌면 우리 전차처럼 상판 끝에서 떨어져 내려간다. 위층에 있으면 오르기 전의 발자국이나 도로로 돌아가 비탈을 탄다.
    */
   function think(unit) {
@@ -45,7 +45,7 @@ export function marchThink({ field, tank, lead, ground: { afloat, apart, clear }
     // 좁은 상판에서는 네 대가 설 자리가 모자란다. 도로를 찾으면 일방통행으로 수백 m를 돌아 우리 전차에서 멀어지므로 자리가 날 때까지 선다.
     if (!unit.apart && crowded(unit, wade)) { unit.way = 'wait'; unit.road = null; return; }
     const road = (unit.way === 'road' || away > 20 || unit.apart) && chooseRoad(unit);
-    if (away > 20 && (!road || unit.roadLong > crossing) && (away < march.chaseFrom && choosePost(unit, true) || chooseDirect(unit, true))) { unit.way = 'post'; unit.wade = true; return; }
+    if (away > 20 && (!road || unit.roadLong > escortRoads.crossing) && (away < march.chaseFrom && choosePost(unit, true) || chooseDirect(unit, true))) { unit.way = 'post'; unit.wade = true; return; }
     if (road) { unit.way = 'road'; return; }
     // 길이 없으면 곧장 간다. 위층에 있으면 우리 전차처럼 상판 끝을 지나 떨어지고, 아래층에 있으면 밑을 따라가며 화면 밖에서 옮길 때를 기다린다.
     unit.cut = unit.apart; unit.drop = above;

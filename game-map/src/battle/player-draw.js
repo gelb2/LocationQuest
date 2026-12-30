@@ -8,7 +8,7 @@ import { rules } from '../world-real/lod.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { coarse } from '../render/coarse.js';
 import { fadePaints } from '../render/fade-paint.js';
-import { lensSight } from './lens-sight.js';
+import { lensSight } from '../render/lens-sight.js';
 import { openStage, coverOf } from '../render/stage.js';
 import { standing } from '../render/standing.js';
 

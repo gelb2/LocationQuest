@@ -1,8 +1,7 @@
 // 정본: [호위전차](../../../../design/BATTLE-CANON.md#호위전차)
 // 설 자리. 따라오지 못한 기체를 발자국 위로 옮기고, 화면을 다시 연 뒤의 자리를 도로에서 고른다.
+import { escortRoads } from './road-port.js';
 import * as THREE from '../../compat/three.js';
-import { restFord } from '../../../../game-map/src/battle/ford.js';
-import { nearbyRoadSpawns } from '../../../../game-map/src/battle/road-spawn.js';
 import { march, sides, wrap } from './rules.js';
 
 const spot = new THREE.Vector3();
@@ -21,7 +20,7 @@ export function marchSeat({ field, tank, units, ground: { free, afloat }, newest
       spot.set(x, y, z);
       if (!field.unseen(spot, 8) || !free(x, z, y, 2.6)) return false;
       p.copy(spot); unit.root.rotation.y = Math.atan2(t.x - x, t.z - z);
-      unit.speed = unit.lostFor = unit.thinkAt = unit.forceUntil = 0; unit.way = 'wait'; unit.road = null; restFord(unit.ford);
+      unit.speed = unit.lostFor = unit.thinkAt = unit.forceUntil = 0; unit.way = 'wait'; unit.road = null; escortRoads.restFord(unit.ford);
       unit.fall = 0; unit.deckY = NaN; // 떠나온 상판의 높이로 새 자리의 상판을 고르지 않는다
       return true;
     });
@@ -44,7 +43,7 @@ export function marchSeat({ field, tank, units, ground: { free, afloat }, newest
     let least = march.chaseFrom, found = false;
     for (const kind in roadside) {
       const spawns = field.networks?.[kind]?.spawns, spots = spawns?.spots;
-      nearbyRoadSpawns(spawns, t.x, t.z, march.chaseFrom, roadside[kind]);
+      escortRoads.nearbyRoadSpawns(spawns, t.x, t.z, march.chaseFrom, roadside[kind]);
       for (let i = 0; i < roadside[kind].length; i++) {
         const s = roadside[kind][i] * 5, x = spots[s], z = spots[s + 1], away = Math.hypot(x - t.x, z - t.z), along = spots[s + 4];
         if (away < march.hold[0] || away >= least || !seated(x, z, out, spots[s + 2])) continue;

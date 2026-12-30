@@ -1,6 +1,6 @@
 // 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [줄인 모형](../../../README.md#줄인-모형)
 // 모형 하나의 한 단계에서 그릴 삼각형을 고른다. 적(make.mjs)과 호위전차(escort.mjs)가 함께 쓴다.
-import { pack } from '../../../src/enemies/factory/slim-list.js';
+import { pack } from '../../../../game-map/src/render/slim-list.js';
 import { coverOf } from './cover.mjs';
 import { looks } from './looks.mjs';
 import { reducer } from './reduce.mjs';

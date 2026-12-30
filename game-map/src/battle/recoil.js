@@ -1,6 +1,4 @@
 // 주포를 쏠 때의 진동. 포 세 문이 저마다 세기·방향·길이가 조금씩 다르다. 원본의 값(화면 떨림 0.18, 차체 들림 0.028)은 시안 화면에 그대로 남는다.
-import { field } from '../../../game-mode/src/field/hook.js';
-import { late } from '../../../game-mode/src/late.js';
 
 // shake: 화면 떨림, rock: 차체 들림(라디안), side·up: 화면이 밀리는 방향과 크기(m), hz: 떨리는 빠르기, lasts: 줄어드는 시간(초), roll: 차체가 기우는 속도
 export const guns = [
@@ -19,19 +17,19 @@ export function rockUnit(unit) {
   unit.rollVel += gun.roll;
 }
 
-export function wireRecoil() {
+export function wireRecoil({ motion, steeringPolicy, installFireShake, installRockUnit, installQuake, installKick, offset }) {
   const kicks = [...guns, quake].map(gun => ({ gun, age: Infinity })), out = { side: 0, up: 0 };
-  field.fireShake = i => {
+  installFireShake(i => {
     const gun = guns[i];
-    late.hullRock = Math.min(most.rock, late.hullRock + gun.rock);
-    late.camShake = Math.min(most.shake, late.camShake + gun.shake);
-    late.steeringPolicy.rollVel += gun.roll;
+    motion.hullRock = Math.min(most.rock, motion.hullRock + gun.rock);
+    motion.camShake = Math.min(most.shake, motion.camShake + gun.shake);
+    steeringPolicy.rollVel += gun.roll;
     kicks[i].age = 0;
-  };
-  field.rockUnit = rockUnit;
-  field.quake = () => { kicks[guns.length].age = 0; };
+  });
+  installRockUnit(rockUnit);
+  installQuake(() => { kicks[guns.length].age = 0; });
   /** 이번 걸음에 화면이 밀리는 양. 먼저 세게 밀렸다가 떨며 돌아온다. */
-  field.kick = dt => {
+  installKick(dt => {
     out.side = out.up = 0;
     for (const kick of kicks) {
       if (kick.age > 2) continue;
@@ -39,7 +37,7 @@ export function wireRecoil() {
       const { gun } = kick, wave = Math.cos(kick.age * gun.hz * 2 * Math.PI) * Math.exp(-kick.age / gun.lasts) * Math.min(1, kick.age * 40);
       out.side += gun.side * wave; out.up += gun.up * wave;
     }
-    field.argos?.offset(out);
+    offset(out);
     return out;
-  };
+  });
 }

@@ -8,7 +8,7 @@ import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { twin } from '../render/merge.js';
 import { frames, framesOf, gather, moduleBones, noses, piecesOf, unpack } from './player-shape.js';
 import shapes from './player-shape.json' with { type: 'json' };
-import { posePaint, poseSheet, poseTexels, swap } from './pose-paint.js';
+import { posePaint, poseSheet, poseTexels, swap } from '../render/pose-paint.js';
 import { isUp } from '../render/unit-draw-pose.js';
 
 /** 모형으로 그리는 단계의 수. 궤도판은 가장 먼 단계에서 그리지 않는다. */

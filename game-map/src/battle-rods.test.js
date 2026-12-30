@@ -1,6 +1,5 @@
 // 정본: [신의 지팡이](../../design/BATTLE-CANON.md#신의-지팡이)
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import test, { after, before } from 'node:test';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { argos as ko } from './shared/copy/ko.js';
@@ -9,19 +8,7 @@ import { argos as ja } from './shared/copy/ja.js';
 import { argos as de } from './shared/copy/de.js';
 
 // 타격이 부르는 피해·폭발 함수만 기록하는 대역으로 바꾼다. 셈과 차례는 실제 모듈이다.
-const data = source => 'data:text/javascript,' + encodeURIComponent(source);
-const stubs = new Map([
-  ['audio/index.js', data('export const heard = [], audio = { playRodDescent: () => heard.push(["낙하", globalThis.rodHits.clock]), playRodImpact: () => heard.push(["착탄", globalThis.rodHits.clock]) };')],
-  ['effects/spawn.js', data('export const calls = [], spawnImpactExplosion = (at, scale, silent) => { calls.push(scale); if (!silent) throw Error("폭발음이 두 번 난다"); };')],
-  ['enemies/assets.js', data('export const enemies = [], crushedWrecks = [];')],
-  ['enemies/combat.js', data('export const damageEnemy = (enemy, dmg, from) => globalThis.rodHits.enemies.push([enemy, dmg, from.toArray(), globalThis.rodHits.field.blame]);')],
-  ['world/buildings.js', data('export const concreteDebris = [], fracturedChunks = [], damageBuilding = (b, dmg, at, way) => globalThis.rodHits.buildings.push([b, dmg, at.toArray(), way.toArray(), globalThis.rodHits.field.blame]);')],
-]);
-const hook = registerHooks({ resolve(id, context, next) {
-  const stub = context.parentURL?.endsWith('/battle/rods.js') && stubs.get(id.split('/src/').at(-1));
-  return stub ? { shortCircuit: true, url: stub } : next(id, context);
-} });
-after(() => { hook.deregister(); delete globalThis.rodHits; });
+after(() => { made?.dispose(); delete globalThis.rodHits; });
 
 let m, field, made, hits;
 const step = 1 / 60;
@@ -31,10 +18,10 @@ const house = (x, z, w = 8, more) => ({ x, z, w, d: w, h: 9, baseY: 0, hp: 148, 
 
 before(async () => {
   globalThis.location = { search: '?battle&seed=17' };
-  const url = name => import(stubs.get(name));
-  m = { ...await import('./battle/rods.js'), ...await url('audio/index.js'), ...await url('effects/spawn.js'), ...await url('enemies/assets.js'), ...await url('world/buildings.js') };
+  m = { ...await import('./battle/rods.js'), heard: [], calls: [], enemies: [], crushedWrecks: [], concreteDebris: [], fracturedChunks: [] };
   ({ field } = await import('../../game-mode/src/field/hook.js'));
   field.ready = true;
+  field.shake = 0;
   field.land = () => 0;
   field.gap = (b, x, z) => Math.max(0, Math.hypot(x - b.x, z - b.z) - b.w / 2);
   field.puff = field.flame = field.grain = () => {};
@@ -46,7 +33,24 @@ function open(houses = []) {
   m.enemies.length = m.concreteDebris.length = m.fracturedChunks.length = m.crushedWrecks.length = 0;
   field.near = (x, z, reach) => houses.filter(b => field.gap(b, x, z) <= reach);
   const value = v => ({ value: v });
-  made = m.makeRods({ shared: { sun: value(new Vector3(0, 1, 0)), day: value(1), cloud: value(null) }, noise: null });
+  made = m.makeRods({ shared: { sun: value(new Vector3(0, 1, 0)), day: value(1), cloud: value(null) }, noise: null }, {
+    ready: () => field.ready, land: field.land, gap: field.gap, near: field.near,
+    flame: field.flame, grain: field.grain, puff: field.puff, quake: () => field.quake?.(),
+    getBlame: () => field.blame, setBlame: value => { field.blame = value; },
+    getShake: () => field.shake, setShake: value => { field.shake = value; },
+    installRods: instance => { field.rods = instance; },
+    clearRods: instance => { if (field.rods === instance) field.rods = undefined; },
+    enemies: m.enemies, crushedWrecks: m.crushedWrecks,
+    concreteDebris: m.concreteDebris, fracturedChunks: m.fracturedChunks,
+    playRodDescent: () => m.heard.push(['낙하', hits.clock]),
+    playRodImpact: () => m.heard.push(['착탄', hits.clock]),
+    spawnImpactExplosion(at, scale, silent) {
+      m.calls.push(scale);
+      if (!silent) throw Error('폭발음이 두 번 난다');
+    },
+    damageEnemy: (enemy, dmg, from) => hits.enemies.push([enemy, dmg, from.toArray(), field.blame]),
+    damageBuilding: (b, dmg, at, way) => hits.buildings.push([b, dmg, at.toArray(), way.toArray(), field.blame]),
+  });
   return made;
 }
 
@@ -163,6 +167,7 @@ test('전투가 끝나면 그림과 섬광과 시선을 모두 거둔다', () =>
   field.ready = false;
   assert.equal(m.rodStrike(field, 0, 0), false);
   field.ready = true;
+  field.shake = 0;
   made.dispose();
   assert.equal(m.rodStrike(field, 0, 0), false);
   made = undefined;

@@ -1,5 +1,6 @@
 // 정본: [정밀공습](../../design/BATTLE-CANON.md#정밀공습) · [모든 오브젝트의 네 조건](../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // openPrecisionDraw: 거리 단계별 3D 불꽃 ↔ Impostor as03 flame 전환, 원경 153m 평면 투영, 화면 밖 컬링, 레이어·그림자, 해제.
+import './battle/flight-profile.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';

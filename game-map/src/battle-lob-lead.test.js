@@ -16,7 +16,7 @@ const { field } = game;
 
 /** 부포를 겨누는 줄을 side-guns.js 에서 그대로 꺼내 돌린다. */
 const source = readFileSync(new URL('../../game-mode/src/weapons/side-guns.js', import.meta.url), 'utf8').match(/ {2}const lob = LOB\[id\][^]*?(?=\n {2}const localTgt)/)[0];
-const aimOf = new Function('deps', 'id', 'origin', 'tgt', 'aimPoint', `const { LOB, lobSeconds, LEADS, WEAPON_CATALOG, computeLeadAimPos, getEnemyAimPos } = deps;\n${source}\nreturn aimPoint;`);
+const aimOf = new Function('deps', 'id', 'origin', 'tgt', 'aimPoint', `const { LOB, lobSeconds, LEADS, WEAPON_CATALOG } = deps; const firePort = deps;\n${source}\nreturn aimPoint;`);
 const deps = { LOB, lobSeconds, LEADS, WEAPON_CATALOG, computeLeadAimPos, getEnemyAimPos: game.getEnemyAimPos };
 
 const muzzle = new T.Vector3(0, 6, 0);

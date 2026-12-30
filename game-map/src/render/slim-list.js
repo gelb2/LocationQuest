@@ -1,4 +1,4 @@
-// 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [줄인 모형](../../../README.md#줄인-모형)
+// 정본: [적 기종과 3면도](../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [줄인 모형](../../../game-mode/README.md#줄인-모형)
 // 구운 삼각형의 목록을 글자로 적고 읽는다. 적(slim.js)과 호위전차(game-map/src/battle/escort-slim.js)가 함께 쓴다.
 
 /** 구운 정점의 눈금(1m를 나눈 수). */

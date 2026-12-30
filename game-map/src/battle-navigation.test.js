@@ -324,7 +324,7 @@ test('둑으로 올라서는 동안 땅의 비탈과 물가 기울이기를 겹�
   for (const slope of [.1, alone, .5]) assert.ok(Math.abs(slope + lean(0, slope).roll - Math.max(slope, alone)) < 1e-9, `비탈 ${slope} 에서 둘 가운데 큰 쪽만큼만 기운다`);
   assert.equal(lean(0, -.2).roll, alone, '비탈이 반대쪽이면 그대로 더한다');
   const source = readFileSync(new URL('../../game-mode/src/tank/stance.js', import.meta.url), 'utf8'), seat = readFileSync(new URL('./battle/roads/seat.js', import.meta.url), 'utf8');
-  assert.match(source, /field\.fordLean\(slopePitch, slopeRoll, dt\)/);
+  assert.match(source, /drivePort\.fordLean\(slopePitch, slopeRoll, dt\)/);
   assert.match(seat, /fordLean\(field, ford, e\.feet, p, yaw, slopePitch, slopeRoll, dt\)/);
 });
 
@@ -346,10 +346,9 @@ test('모의 주행이 떼어 쓰는 stance.js 의 높이 계산은 건네받은
   // verification/drive/world.mjs 가 같은 두 줄 사이를 잘라 돌린다.
   const source = readFileSync(new URL('../../game-mode/src/tank/stance.js', import.meta.url), 'utf8');
   const part = source.slice(source.indexOf('const sinH = Math.sin(tankRoot.rotation.y)'), source.indexOf('// Subtle grade resistance on steep uphill'));
-  const tankRoot = { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 }, userData: {} }, had = 'late' in globalThis;
-  if (!had) globalThis.late = {};
-  const field = { ready: true, ford: { phase: 1, wet: true }, height: () => 0, fordHeight: y => y, fordLean: () => ({ pitch: 0, roll: .3 }), deckReach: () => 0, tankFalls: () => false, deckAt: () => undefined, supportedHeight: (deck, x, z, seat) => seat };
-  try { new Function('field', 'tankRoot', 'sampleSurfaceHeight', 'dt', part)(field, tankRoot, () => 0, 1 / 60); } finally { if (!had) delete globalThis.late; }
+  const tankRoot = { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 }, userData: {} };
+  const drivePort = { ready: true, ford: { phase: 1, wet: true }, height: () => 0, fordHeight: y => y, fordLean: () => ({ pitch: 0, roll: .3 }), deckReach: () => 0, tankFalls: () => false, deckAt: () => undefined, supportedHeight: (deck, x, z, seat) => seat, sampleSurfaceHeight: () => 0 };
+  new Function('drivePort', 'tankRoot', 'dt', part)(drivePort, tankRoot, 1 / 60);
   assert.ok(Math.abs(tankRoot.userData.leanDeg - 17.19) < .01);
   assert.ok(tankRoot.userData.surfRoll > 0);
 });

@@ -1,6 +1,6 @@
 // 정본: [정밀공습](../../../design/BATTLE-CANON.md#정밀공습)
 import { Quaternion, Vector3 } from 'three';
-import { jetPath, jetPose } from '../../../game-mode/src/enemies/jet-path.js';
+import { jetPath, jetPose } from './precision-flight.js';
 
 const up = new Vector3(0, 1, 0);
 

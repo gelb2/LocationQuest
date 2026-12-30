@@ -8,30 +8,45 @@ import { escortPosts, landing, pickLanding } from '../../game-mode/src/escort/la
 
 // ── 컨테이너의 모양은 화면에서 견준다. 여기서는 강하의 차례와 피해, 자리만 본다. ──
 const three = import.meta.resolve('three'), data = source => 'data:text/javascript,' + encodeURIComponent(source);
-const world = globalThis.escortWorld = { buildings: [], enemies: [], sprites: 0, calls: [], blames: [], field: { ready: true, height: () => 0 } };
+const world = { buildings: [], enemies: [], sprites: 0, calls: [], blames: [], field: { ready: true, height: () => 0 } };
 const paint = `import { BoxGeometry, Mesh, MeshStandardMaterial, MeshBasicMaterial } from '${three}'; const mat = () => new MeshStandardMaterial();
   export const appliqueMat = mat(), armorMat = mat(), darkSteelMat = mat(), glowAmberMat = mat(), glowRedMat = mat(), gunMetalMat = mat(), trussMat = mat(), pbr = {};
   export const makeBeveledBox = (w, h, d, material) => new Mesh(new BoxGeometry(w, h, d), material);`;
-const say = name => `(...args) => { escortWorld.calls.push(['${name}', ...args]); }`;
+const say = name => (...args) => { world.calls.push([name, ...args]); };
 const stubs = new Map([
   ['../compat/three.js', three],
-  ['../late.js', data(`export const late = { camShake: 0, damageEnemy(enemy, damage) { escortWorld.blames.push(escortWorld.field.blame); enemy.hp = Math.max(0, enemy.hp - damage); if (!enemy.hp) enemy.alive = false; } }`)],
-  ['../field/hook.js', data('export const field = escortWorld.field')],
-  ['../audio/index.js', data(`export const audio = { playEscortCannon: ${say('문')}, playVehicleCrush: ${say('뚜껑')} }`)],
   ['../tank/materials.js', data(paint)],
-  ['../world/terrain.js', data('export const sampleTerrainHeight = (x, z, y) => escortWorld.field.height(x, z, y)')],
-  ['../world/buildings.js', data(`export const refBuildings = { visible: true }, buildingsNear = () => [...escortWorld.buildings], buildingGap = (b, x, z) => Math.max(0, Math.hypot(b.x - x, b.z - z) - b.r);
-    export const collapseBuilding = b => { b.state = 'collapsing'; }, damageBuilding = (b, damage) => { b.hp -= damage; };`)],
-  ['../effects/spawn.js', data(`export const spawnSprite = () => { escortWorld.sprites++; }, spawnImpactExplosion = ${say('착지')}`)],
-  ['../enemies/assets.js', data('export const enemies = escortWorld.enemies')],
 ]);
 const hook = registerHooks({ resolve(id, context, next) {
   if (context.parentURL?.endsWith('/escort/molot.js') && stubs.has(id)) return { shortCircuit: true, url: stubs.get(id) };
   return next(id, context);
 } });
+const { configurePlayerState } = await import('../../game-mode/src/tank/state-port.js');
+const { configureEscort } = await import('../../game-mode/src/escort/escort-port.js');
+configurePlayerState({ motion: { camShake: 0 } });
+configureEscort({
+  ready: true,
+  get blame() { return world.field.blame; },
+  set blame(value) { world.field.blame = value; },
+  sampleTerrainHeight: (x, z, y) => world.field.height(x, z, y),
+  refBuildings: { visible: true },
+  buildingsNear: () => [...world.buildings],
+  buildingGap: (b, x, z) => Math.max(0, Math.hypot(b.x - x, b.z - z) - b.r),
+  collapseBuilding: b => { b.state = 'collapsing'; },
+  damageBuilding: (b, damage) => { b.hp -= damage; },
+  enemies: world.enemies,
+  damageEnemy(enemy, damage) {
+    world.blames.push(world.field.blame);
+    enemy.hp = Math.max(0, enemy.hp - damage);
+    if (!enemy.hp) enemy.alive = false;
+  },
+  spawnSprite: () => { world.sprites++; },
+  spawnImpactExplosion: say('착지'),
+  audio: { playEscortCannon: say('문'), playVehicleCrush: say('뚜껑') },
+});
 const brush = new Proxy({}, { get: () => () => {}, set: () => true });
 globalThis.document = { createElement: () => ({ getContext: () => brush }) };
-const { createMolotDrop, molot } = await import('../../game-mode/src/escort/molot.js');
+const { createMolotDrop, molot } = await import('../../game-mode/src/escort/molot.js').finally(() => hook.deregister());
 
 const open = { ready: () => true, height: () => 0, water: () => 0, buildings: () => 0 };
 const tankOf = () => { const root = new Group(); root.visible = false; return { root, tracks: { left: 0, right: 0 }, roll(left, right) { this.tracks.left += left; this.tracks.right += right; } }; };

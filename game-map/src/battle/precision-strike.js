@@ -2,7 +2,7 @@
 // 정밀공습의 진행. 직선을 고르고, 적 전투기와 같은 길로 내려와 기총과 로켓으로 한 줄을 긁은 뒤 솟구쳐 사라진다. 그림은 precision-draw.js 다.
 import { Vector3 } from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
-import { jetPath, jetPose, pulloutOver } from '../../../game-mode/src/enemies/jet-path.js';
+import { gone, jetPath, jetPose, pulloutOver } from './precision-flight.js';
 import { along, band, groundUnit, inBand, linePicker } from './precision-line.js';
 
 /** 시각은 발동한 때부터 잰 초다. 기총이 앞서 긁고 로켓이 같은 줄을 뒤따른다. `lead` 는 로켓이 발사대를 떠나 닿기까지의 시간이다. */
@@ -13,7 +13,7 @@ export const pass = {
 };
 /** 마지막 로켓이 닿는 시각과 기체가 사라지는 시각. */
 export const lastHit = pass.rockets.from + (pass.rockets.count - 1) * pass.rockets.gap;
-export const gone = (jetPath.end - jetPath.start) / jetPath.speed;
+export { gone };
 /** 겨눈 편대를 따라 직선이 한 걸음에 옮겨 가는 끝(m). */
 const follow = 1;
 const aimed = 32;

@@ -1,8 +1,8 @@
+import { playerScene } from './scene-port.js';
+import { define } from './state-port.js';
 import * as THREE from '../compat/three.js';
 import { fitted } from '../../../game-map/src/pictures/fitted.js';
 import { sizes } from '../../../game-map/src/world-real/picture-size.js';
-import { late } from '../late.js';
-import { scene } from '../scene.js';
 import { boundTrack } from './track-bound.js';
 import { appliqueMat, armorMat, darkSteelMat, glowAmberMat, glowRedMat, gunMetalMat, hydraulicMat, makeBeveledBox, makePlanExtruded, makeSideExtruded, makeStrut, normalizeWorldUVs, trackBandMatL, trackBandMatR, treadMat, trussMat } from './materials.js';
 
@@ -11,7 +11,7 @@ import { appliqueMat, armorMat, darkSteelMat, glowAmberMat, glowRedMat, gunMetal
 // 5. HT-03 MK.II — ASYMMETRIC SCULPTED TRACKS & HIGH-DETAIL TURRET
 // ============================================================
 export const tankRoot = new THREE.Group();
-scene.add(tankRoot);
+playerScene.attach(tankRoot);
 
 export const chassisPivot = new THREE.Group();
 tankRoot.add(chassisPivot);
@@ -433,9 +433,9 @@ hatchLip.position.set(0, -0.78, -0.11); ejectionHatchPivot.add(hatchLip);
 ejectionPort.add(ejectionHatchPivot);
 turretYaw.add(ejectionPort);
 let hatchOpenTimer = 0, hatchWasOpen = false, hatchAngle = 0;
-Object.defineProperty(late, 'hatchOpenTimer', { get: () => hatchOpenTimer, set: v => { hatchOpenTimer = v; }, enumerable: true });
-Object.defineProperty(late, 'hatchWasOpen', { get: () => hatchWasOpen, set: v => { hatchWasOpen = v; }, enumerable: true });
-Object.defineProperty(late, 'hatchAngle', { get: () => hatchAngle, set: v => { hatchAngle = v; }, enumerable: true });
+define('hatchOpenTimer', { get: () => hatchOpenTimer, set: v => { hatchOpenTimer = v; }, enumerable: true });
+define('hatchWasOpen', { get: () => hatchWasOpen, set: v => { hatchWasOpen = v; }, enumerable: true });
+define('hatchAngle', { get: () => hatchAngle, set: v => { hatchAngle = v; }, enumerable: true });
 
 // --- ASYMMETRIC TURRET MODULES (Left vs Right completely distinct!) ---
 // LEFT BUSTLE WING: Sculpted chamfered armored ammunition/stowage pod + louver ribs + red marker

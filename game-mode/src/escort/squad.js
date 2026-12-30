@@ -1,12 +1,8 @@
 // 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
 // 호위전차 네 대의 투입, 교전, 체력. 부서질 때까지 함께 싸운다. 모양과 강하는 밖에서 받는다.
+import { escortRoads, marchField } from './march/road-port.js';
+import { escortPort } from './escort-port.js';
 import * as THREE from '../compat/three.js';
-import { detachAndFlingTurret } from '../enemies/assets.js';
-import { spawnImpactExplosion } from '../effects/spawn.js';
-import { spawnWreckDebris } from '../enemies/combat.js';
-import { knockOut, releaseWrecks } from '../enemies/wrecks.js';
-import { field } from '../field/hook.js';
-import { createFord, restFord } from '../../../game-map/src/battle/ford.js';
 import { rockPitch, rockRoll, rollPull, settleRock } from '../tank/rock.js';
 import { cannon, createGunnery, makeGuns } from './fire.js';
 import { body, feet } from './march/rules.js';
@@ -42,10 +38,10 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     guns: makeGuns(escortSeats[index].weapon, index), pickAt: 0, mgLift: 0,
     way: 'wait', goalX: 0, goalZ: 0, step: 0, road: null, roadAt: 0, roadLong: 0, roadX: 0, roadY: 0, roadZ: 0, left: 0, apart: false, drop: false, cut: false, thinkAt: 0, forceUntil: 0, chasing: false,
     shapeOf: null, reformAt: 0, reach: 16, aside: 0, gait: 1, swung: 0,
-    feet, wade: false, ashore: false, ford: createFord(),
+    feet, wade: false, ashore: false, ford: escortRoads.createFord(),
     speed: 0, vx: 0, vz: 0, markAt: 0, markX: 0, markZ: 0, pushing: -9, lostFor: 0,
   }));
-  const march = createMarch({ field, tank, enemies, units, policy }), gunnery = createGunnery({ enemies, units });
+  const march = createMarch({ field: marchField, tank, enemies, units, policy }), gunnery = createGunnery({ enemies, units });
   const missing = [];
   let returnAt = 0; // 복구한 기체의 자리를 다시 찾을 시각
 
@@ -62,7 +58,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
   function clean(unit) {
     const { root, turretGrp } = unit;
     if (unit.state === 'wreck') {
-      releaseWrecks(owned => owned === root || owned === turretGrp);
+      escortPort.releaseWrecks(owned => owned === root || owned === turretGrp);
       turretGrp.position.set(unit.turretX, unit.turretY, unit.turretZ);
       turretGrp.quaternion.identity();
       turretGrp.scale.setScalar(1);
@@ -83,7 +79,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
         for (let i = 0; i < missing.length; i++) units[missing[i]].state = 'idle';
         return false;
       }
-      field.stats.escort.sent += missing.length;
+      escortPort.stats.escort.sent += missing.length;
     }
     let filled = missing.length > 0;
     for (let i = 0; i < units.length; i++) if (units[i].live || units[i].state === 'return') { units[i].hp = units[i].maxHp; filled = true; }
@@ -97,13 +93,13 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     enter(unit, position, heading);
   }
   function enter(unit, position, heading) {
-    const { root, index } = unit, { clock } = field;
+    const { root, index } = unit, { clock } = escortPort;
     root.position.copy(position);
     root.rotation.set(0, heading, 0);
     root.visible = true;
     unit.live = unit.alive = true;
     unit.state = 'fight';
-    unit.way = 'wait'; unit.road = null; unit.chasing = unit.wade = unit.ashore = false; restFord(unit.ford);
+    unit.way = 'wait'; unit.road = null; unit.chasing = unit.wade = unit.ashore = false; escortRoads.restFord(unit.ford);
     unit.fall = unit.hullRock = unit.rollAng = unit.rollVel = unit.speed = unit.vx = unit.vz = unit.mgLift = unit.lostFor = 0;
     unit.roadAt = unit.forceUntil = unit.step = unit.reformAt = unit.aside = 0;
     unit.shapeOf = null; unit.reach = 16; unit.gait = 1; unit.deckY = NaN; unit.apart = unit.drop = unit.cut = false;
@@ -114,7 +110,7 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
   /** 싸움에서 뺀다. 이 기체가 잡은 표적과 이 기체를 노리던 적의 표적을 모두 놓는다. */
   function leaveFight(unit, state) {
     unit.live = unit.alive = false;
-    restFord(unit.ford);
+    escortRoads.restFord(unit.ford);
     unit.state = state;
     for (let g = 0; g < unit.guns.length; g++) unit.guns[g].target = unit.guns[g].skip = null;
     if (unit.slot) unit.slot.userData.target = null;
@@ -126,15 +122,15 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
     if (unit.hp > 0) return;
     const p = unit.root.position;
     leaveFight(unit, 'wreck');
-    field.stats.escort.lost++;
-    field.note('호위전차 격파당함', p);
+    escortPort.stats.escort.lost++;
+    escortPort.note('호위전차 격파당함', p);
     // 적 중전차와 같은 잔해다: 그을리고, 포탑이 날아가고, 차체가 기운다.
     unit.shape.soot = 1;
-    detachAndFlingTurret(unit, null, 1.15);
+    escortPort.detachAndFlingTurret(unit, null, 1.15);
     unit.root.rotation.x += .06; unit.root.rotation.z -= .09;
-    knockOut(unit, p.y, .65, 8, 2.2);
-    spawnImpactExplosion(spot.set(p.x, p.y + .9, p.z), .92);
-    spawnWreckDebris(p, true);
+    escortPort.knockOut(unit, p.y, .65, 8, 2.2);
+    escortPort.spawnImpactExplosion(spot.set(p.x, p.y + .9, p.z), .92);
+    escortPort.spawnWreckDebris(p, true);
   }
   function around(p, { hit, reach }) {
     for (let i = 0; i < units.length; i++) {
@@ -145,8 +141,8 @@ export function createEscort({ shapes, launch, idle, tank, enemies, policy }) {
 
   /** 복구한 기체를 우리 전차 둘레의 길에 세운다. 자리가 없으면 다음 때에 다시 찾는다. */
   function comeBack() {
-    if (field.clock < returnAt) return;
-    returnAt = field.clock + .5;
+    if (escortPort.clock < returnAt) return;
+    returnAt = escortPort.clock + .5;
     for (let i = 0; i < units.length; i++) {
       const unit = units[i];
       if (unit.state === 'return' && march.stand(unit, seat)) enter(unit, seat.at, seat.heading);

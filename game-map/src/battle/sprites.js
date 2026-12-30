@@ -2,11 +2,11 @@
 // 그림은 전투의 것을 쓴다: 연기는 뭉게구름(dust.js), 더하기로 섞는 불꽃과 불티는 날아가는 쪽으로 뾰족한 불길(flames.js)이다. 둥근 점을 그리지 않는다.
 import * as T from 'three';
 import { Color } from '../render/three.js';
-import { glowGlsl } from './dust.js';
+import { glowGlsl } from '../render/glow.js';
 import { stageGlsl, stages, view } from '../render/effect-view.js';
 import { sheetCellGlsl } from './flame-sheet.js';
 import { flameGlsl } from './flames.js';
-import { rimGlsl, rimShape, rimValues, seeRim } from './puff-rim.js';
+import { rimGlsl, rimShape, rimValues, seeRim } from '../render/puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 
 const most = 620; // effects/spawn.js가 준비하는 두 벌(보통 260, 로켓 360)

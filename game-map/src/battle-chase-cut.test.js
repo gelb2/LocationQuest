@@ -17,11 +17,18 @@ const stub = 'data:text/javascript,' + encodeURIComponent(`
 const { field, late, tankRoot, enemies } = await import(stub);
 const hook = registerHooks({
   resolve(id, context, next) {
-    if (/\/battle\/roads(\.js|\/)/.test(context.parentURL) && (id.includes('game-mode/src/') || id.endsWith('/scene.js'))) return { shortCircuit: true, url: stub };
+    const from = context.parentURL ?? '';
+    const roads = /\/battle\/roads(?:\.js|\/)/.test(from);
+    const march = from.endsWith('/battle/march-links.js') && id.endsWith('/field/hook.js');
+    if (march || roads && (id.includes('game-mode/src/') || id.endsWith('/scene.js'))) {
+      return { shortCircuit: true, url: stub };
+    }
     return next(id, context);
   },
 });
-const { wireRoads } = await import('./battle/roads.js').finally(() => hook.deregister());
+const [{ wireRoads }] = await Promise.all([
+  import('./battle/roads.js'), import('./battle/march-links.js'),
+]).finally(() => hook.deregister());
 const { createMarch } = await import('../../game-mode/src/escort/move.js');
 
 // 전차는 (0, 0) 에서 (400, 0) 까지 곧장 가고, 가운데 180~220m 가 끊긴다. 도로는 z = 120 으로 돌아간다.

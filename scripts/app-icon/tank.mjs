@@ -18,6 +18,9 @@ globalThis.document ??= { getElementById: () => ({ appendChild() {} }), createEl
 } };
 
 const THREE = await import('three');
+await import('../../game-mode/src/field/player-state.js');
+const { configurePlayerScene } = await import('../../game-mode/src/tank/scene-port.js');
+configurePlayerScene({ attach() {}, detach() {} });
 const hull = await import('../../game-mode/src/tank/hull.js');
 const materials = await import('../../game-mode/src/tank/materials.js');
 const { turnTracks } = await import('../../game-mode/src/tank/tracks.js');

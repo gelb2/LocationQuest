@@ -519,7 +519,7 @@ node ios/scripts/round.mjs mac --build=판
 
 처음 다는 부포 다섯(hmg, agl, cram, kashtan, flamer)의 수다. 드로우콜은 차체, 부포, 궤도판, 띠 둘, 렌즈, 후광, 화염방사기의 불씨다. 삼각형이 가장 많은 부포 다섯을 달면 가까운 모형이 19,819개다.
 
-[그리기](../game-map/src/battle/player-near.js) · [도형 풀기](../game-map/src/battle/player-shape.js) · [자세 표의 셰이더](../game-map/src/battle/pose-paint.js) · [단계와 그림판](../game-map/src/battle/player-draw.js) · [굽는 도구](../game-map/tools/player-shapes/bake.mjs) · [시험](../game-map/src/battle-player-near.test.js)
+[그리기](../game-map/src/battle/player-near.js) · [도형 풀기](../game-map/src/battle/player-shape.js) · [자세 표의 셰이더](../game-map/src/render/pose-paint.js) · [단계와 그림판](../game-map/src/battle/player-draw.js) · [굽는 도구](../game-map/tools/player-shapes/bake.mjs) · [시험](../game-map/src/battle-player-near.test.js)
 
 ## 건물에 가린 것은 보내지 않는다
 
@@ -559,7 +559,7 @@ node ios/scripts/round.mjs mac --build=판
 
 전투의 먼지, 불길, 연기는 본 그림에 바로 그린다. 칠하는 넓이의 상한과 3분의 1 크기의 먼지 버퍼는 두지 않는다. 2026-12-24 강남대로에서 건물 열 채를 잇달아 무너뜨리고 포격한 순간에 먼지가 칠한 넓이는 많아야 화면의 3.48배였다. 먼지를 그리는 시간은 M4 Pro WebKit의 휴대폰 화면(1440×665)에서 넓이 2.00배까지 0.12ms 이하, Chrome의 데스크톱 화면(1920×1080, MSAA 4표본)에서 1.26배까지 0.42ms 이하였다. 데스크톱은 작은 버퍼를 합치려고 본 그림을 다시 열면 MSAA를 합치는 데만 0.6~0.7ms가 든다. [측정](../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
 
-**연기 덩이는 그림이 닿는 여덟모만 칠한다.** 구름 그림은 칸의 61%가 비어 있다. 칸과 줄여 읽는 단계마다 그림이 닿는 여덟 방향의 거리를 로딩 때 재고, 다 옅어진 덩이는 그리지 않는다. 칠하는 넓이는 가까운 카메라에서 칸의 40~49%, 카메라가 가장 높을 때(185m) 41~76%다. [구현](../game-map/src/battle/puff-rim.js) · [시험](../game-map/src/battle-puff-rim.test.js)
+**연기 덩이는 그림이 닿는 여덟모만 칠한다.** 구름 그림은 칸의 61%가 비어 있다. 칸과 줄여 읽는 단계마다 그림이 닿는 여덟 방향의 거리를 로딩 때 재고, 다 옅어진 덩이는 그리지 않는다. 칠하는 넓이는 가까운 카메라에서 칸의 40~49%, 카메라가 가장 높을 때(185m) 41~76%다. [구현](../game-map/src/render/puff-rim.js) · [시험](../game-map/src/battle-puff-rim.test.js)
 
 **멀리 있는 폭발은 적게 읽고, 보이지 않는 폭발은 보내지 않는다.** 크기, 개수, 모양, 색, 움직임은 그대로다. 값은 [조건표](../game-map/src/shared/draw-rules.js)의 `blast`, `crack`, `rod`, `salvo`, `splash`에서 읽는다.
 

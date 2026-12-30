@@ -2,17 +2,10 @@
 // 궤도에서 떨어지는 백열 기둥 한 발. 물체·재질·목록은 로딩 때 두 벌을 만들어 번갈아 쓰고, 발동하지 않은 동안에는 그리지 않는다.
 // 화구와 버섯구름은 같은 뭉게구름 조각이 부풀고 식으며 이어진다. 움직임은 버텍스 셰이더가 시각으로 셈한다.
 import * as T from 'three';
-import { audio } from '../../../game-mode/src/audio/index.js';
-import { spawnImpactExplosion } from '../../../game-mode/src/effects/spawn.js';
-import { crushedWrecks, enemies } from '../../../game-mode/src/enemies/assets.js';
-import { damageEnemy } from '../../../game-mode/src/enemies/combat.js';
-import { field } from '../../../game-mode/src/field/hook.js';
-import { late } from '../../../game-mode/src/late.js';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
-import { concreteDebris, damageBuilding, fracturedChunks } from '../../../game-mode/src/world/buildings.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { pickAtDraw, stageGlsl, stages } from '../render/effect-view.js';
-import { rimGlsl, rimShape, seeRim } from './puff-rim.js';
+import { rimGlsl, rimShape, seeRim } from '../render/puff-rim.js';
 import { pickLumps } from './rod-lumps.js';
 
 /** 원문에 없는 값은 모두 여기에 둔다. 길이는 m, 시간은 초다. `flash`·`cloud`의 시각은 착탄부터 센다. */
@@ -171,13 +164,18 @@ void main() {
 }`;
 
 /** 로딩 때 한 번 부른다. `shared` 는 먼지의 유니폼, `noise` 는 불길의 잡음 그림이다. */
-export function makeRods({ shared, noise }) {
+export function makeRods({ shared, noise }, {
+  ready, land, near, gap, flame, grain, puff, quake,
+  getBlame, setBlame, getShake, setShake, installRods, clearRods,
+  enemies, crushedWrecks, concreteDebris, fracturedChunks,
+  damageEnemy, damageBuilding, spawnImpactExplosion, playRodDescent, playRodImpact,
+}) {
   const lumpGeometry = lumpShape(), quad = new T.PlaneGeometry(1, 1).translate(0, .5, 0);
   // 셰이더가 착탄점 둘레에 펴는 만큼 감싼다. 메시도 그 자리에 둔다.
   lumpGeometry.boundingSphere = new T.Sphere(new T.Vector3(0, (spans.above - spans.below) / 2, 0), Math.hypot(spans.side, spans.side, (spans.above + spans.below) / 2));
   quad.boundingSphere = new T.Sphere(new T.Vector3(0, rods.drop / 2, 0), Math.hypot(rods.drop, spans.wide) / 2);
   const calm = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)') ?? { matches: false };
-  const point = new T.Vector3(), way = new T.Vector3(), ahead = new T.Vector3(), live = [], near = [];
+  const point = new T.Vector3(), way = new T.Vector3(), ahead = new T.Vector3(), live = [], nearby = [];
   const shove = Array.from({ length: most.pushes }, () => ({ wreck: null, root: null, vx: 0, vz: 0, left: 0 }));
   let now = 0, flashed = -Infinity, veil = 0, lean = 0;
 
@@ -202,35 +200,41 @@ export function makeRods({ shared, noise }) {
     each.hit.clear(); each.list.fill(null); each.count = each.next = 0;
   }
   // 칸이 모자라 앞선 타격을 거둘 때도 남은 피해는 준다.
-  const pool = new ReusePool(slots, prepare, each => { if (!each.struck) land(each); reach(each, radius, most.buildings); unlist(each); });
+  const pool = new ReusePool(slots, prepare, each => { if (!each.struck) impact(each); reach(each, radius, most.buildings); unlist(each); });
 
   /** 우리 편의 타격으로 센다. 피해를 주는 동안에만 적는다. */
-  function blamed(run, ...rest) {
-    const was = field.blame;
-    field.blame = 'rodsFromGod';
-    try { return run(...rest); } finally { field.blame = was; }
+  function hitEnemy(enemy, damage, point) {
+    const was = getBlame();
+    setBlame('rodsFromGod');
+    try { damageEnemy(enemy, damage, point); } finally { setBlame(was); }
+  }
+
+  function hitBuilding(building, damage, point, direction) {
+    const was = getBlame();
+    setBlame('rodsFromGod');
+    try { damageBuilding(building, damage, point, direction); } finally { setBlame(was); }
   }
   const away = (each, x, z) => Math.hypot(x - each.spot.value.x, z - each.spot.value.z);
 
-  function land(each) {
+  function impact(each) {
     const { x, y, z } = each.spot.value, r = Math.random;
     each.struck = true;
     each.white = now - flashed >= glare.gap;
     if (each.white) flashed = now;
-    near.length = 0;
-    for (const b of field.near(x, z, radius)) if (!b.isDeck && !b.lasting && b.state === 'intact') near.push(b);
-    for (const b of near) b.rodGap = field.gap(b, x, z);
-    near.sort((a, b) => a.rodGap - b.rodGap);
-    for (const b of near) if (b.rodGap < radius && each.count < most.buildings) { each.gaps[each.count] = b.rodGap; each.list[each.count++] = b; }
-    near.length = 0;
-    audio.playRodImpact();
+    nearby.length = 0;
+    for (const b of near(x, z, radius)) if (!b.isDeck && !b.lasting && b.state === 'intact') nearby.push(b);
+    for (const b of nearby) b.rodGap = gap(b, x, z);
+    nearby.sort((a, b) => a.rodGap - b.rodGap);
+    for (const b of nearby) if (b.rodGap < radius && each.count < most.buildings) { each.gaps[each.count] = b.rodGap; each.list[each.count++] = b; }
+    nearby.length = 0;
+    playRodImpact();
     spawnImpactExplosion(point.set(x, y + .4, z), 1.42, true);
-    late.camShake = Math.min(.6, late.camShake + .45);
-    field.quake?.();
+    setShake(Math.min(.6, getShake() + .45));
+    quake();
     // 화구 밖으로 뻗는 흙 줄기와 파편. 방향마다 세기가 다르다.
-    for (let i = 0; i < 16; i++) { const a = r() * 6.283, open = .55 + r() * .6; way.set(Math.cos(a) * open, 1, Math.sin(a) * open); field.flame(x + way.x * 5, y, z + way.z * 5, way, 13 + r() * 13, 2.6 + r() * 2.4, .9 + r() * .7, dirt); }
-    for (let i = 0; i < 90; i++) { const a = r() * 6.283, v = 9 + r() * 24; field.grain(x + Math.cos(a) * 3, y + .6, z + Math.sin(a) * 3, Math.cos(a) * v, 7 + r() * 17, Math.sin(a) * v, .16 + r() * r() * .9, 2.6 + r() * 1.8, dirt.soot); }
-    for (let i = 0; i < 12; i++) { const a = r() * 6.283, v = (13 + r() * 22) * (.6 + .4 * Math.sin(a * 3 + x)); field.puff(x + Math.cos(a) * 9, y + 1, z + Math.sin(a) * 9, Math.cos(a) * v, 1 + r() * 2, Math.sin(a) * v, 4, 10 + r() * 5, 2.4 + r() * 1.4, .4, dirt.dust, false, .06 + r() * .1, .9); }
+    for (let i = 0; i < 16; i++) { const a = r() * 6.283, open = .55 + r() * .6; way.set(Math.cos(a) * open, 1, Math.sin(a) * open); flame(x + way.x * 5, y, z + way.z * 5, way, 13 + r() * 13, 2.6 + r() * 2.4, .9 + r() * .7, dirt); }
+    for (let i = 0; i < 90; i++) { const a = r() * 6.283, v = 9 + r() * 24; grain(x + Math.cos(a) * 3, y + .6, z + Math.sin(a) * 3, Math.cos(a) * v, 7 + r() * 17, Math.sin(a) * v, .16 + r() * r() * .9, 2.6 + r() * 1.8, dirt.soot); }
+    for (let i = 0; i < 12; i++) { const a = r() * 6.283, v = (13 + r() * 22) * (.6 + .4 * Math.sin(a * 3 + x)); puff(x + Math.cos(a) * 9, y + 1, z + Math.sin(a) * 9, Math.cos(a) * v, 1 + r() * 2, Math.sin(a) * v, 4, 10 + r() * 5, 2.4 + r() * 1.4, .4, dirt.dust, false, .06 + r() * .1, .9); }
   }
 
   /** 충격파가 `far` 까지 왔을 때 새로 닿은 것에 피해와 미는 힘을 준다. 건물은 한 걸음에 `share` 채까지다. */
@@ -245,7 +249,7 @@ export function makeRods({ shared, noise }) {
       if (d > far) continue;
       each.hit.add(e);
       const dmg = enemyDamage(d);
-      if (dmg > 0) blamed(damageEnemy, e, dmg, point);
+      if (dmg > 0) hitEnemy(e, dmg, point);
     }
     for (; share > 0 && each.next < each.count && each.gaps[each.next] <= far; each.next++) {
       const b = each.list[each.next];
@@ -254,7 +258,7 @@ export function makeRods({ shared, noise }) {
       if (way.lengthSq() < .01) way.set(1, 0, 0);
       way.normalize();
       ahead.set(b.x - way.x * each.gaps[each.next], b.baseY + Math.min(b.h * .5, 5), b.z - way.z * each.gaps[each.next]);
-      blamed(damageBuilding, b, buildingDamage(each.gaps[each.next]), ahead, way);
+      hitBuilding(b, buildingDamage(each.gaps[each.next]), ahead, way);
       share--;
     }
     for (let i = 0; i < concreteDebris.length; i++) {
@@ -292,22 +296,22 @@ export function makeRods({ shared, noise }) {
       item.left -= dt;
       if (item.left <= 0 || wreck.root !== item.root) { item.wreck = item.root = null; continue; }
       const at = wreck.root.position, ease = item.left / push.lasts, px = at.x + item.vx * ease * dt, pz = at.z + item.vz * ease * dt;
-      if (field.near(px, pz, wreck.radius).some(b => !b.isDeck && !b.over && b.state === 'intact' && field.gap(b, px, pz) < wreck.radius * .6)) { item.wreck = item.root = null; continue; }
-      const rest = at.y - field.land(at.x, at.z);
-      at.set(px, field.land(px, pz) + rest, pz);
+      if (near(px, pz, wreck.radius).some(b => !b.isDeck && !b.over && b.state === 'intact' && gap(b, px, pz) < wreck.radius * .6)) { item.wreck = item.root = null; continue; }
+      const rest = at.y - land(at.x, at.z);
+      at.set(px, land(px, pz) + rest, pz);
       wreck.baseY = at.y;
     }
   }
 
   function strike(x, z) {
-    if (!field.ready || !Number.isFinite(x) || !Number.isFinite(z)) return false;
+    if (!ready() || !Number.isFinite(x) || !Number.isFinite(z)) return false;
     const each = pool.dequeue();
     each.time = 0; each.struck = false;
-    each.spot.value.set(x, field.land(x, z), z);
+    each.spot.value.set(x, land(x, z), z);
     each.mass.position.copy(each.spot.value); each.beam.position.copy(each.spot.value);
     each.turn.value = Math.random() * 6.283;
     live.push(each);
-    audio.playRodDescent();
+    playRodDescent();
     return true;
   }
   function step(dt) {
@@ -317,7 +321,7 @@ export function makeRods({ shared, noise }) {
       const each = live[i];
       each.time += dt;
       const t = each.time - fall;
-      if (t >= 0 && !each.struck) land(each);
+      if (t >= 0 && !each.struck) impact(each);
       if (t >= 0 && (each.next < each.count || t * front < radius + front * .5)) reach(each, Math.min(radius, t * front), 1);
       each.head.value = Math.max(0, rods.drop * (1 - Math.max(0, each.time) / fall));
       each.beam.position.y = each.spot.value.y + each.head.value;
@@ -374,17 +378,18 @@ export function makeRods({ shared, noise }) {
     primed ||= renderer.getRenderTarget() === null;
   }
 
-  const made = field.rods = {
+  const made = {
     meshes: pool.items.flatMap(each => [each.mass, each.beam]), strike, step, aim, pause, clear, draw,
     warm(on) { for (const each of pool.items) each.mass.visible = each.beam.visible = on; },
     get veil() { return veil; }, get lean() { return lean; }, live, counts: () => pool.counts(),
     dispose() {
       clear();
-      if (field.rods === made) field.rods = undefined;
+      clearRods(made);
       for (const { mass, beam } of pool.items) { mass.geometry.dispose(); mass.material.dispose(); beam.material.dispose(); }
       lumpGeometry.dispose(); quad.dispose(); white.geometry.dispose(); white.material.dispose();
     },
   };
+  installRods(made);
   return made;
 }
 const dirt = { heat: 0, soot: [.24, .19, .135], drop: 7, delay: 0, dust: [.42, .37, .3] };

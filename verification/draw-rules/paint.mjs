@@ -153,7 +153,7 @@ const flats = new WeakMap(), isFlat = geometry => { if (!flats.has(geometry)) fl
 const same = (a, b) => a.length === b.length && a.every((value, i) => Math.abs(value - b[i]) < 1e-6 * Math.max(1, Math.abs(value)));
 const drift = (a, b) => { const noise = ({ reads }) => reads.filter(({ texture }) => texture?.wrapS === 1000).flatMap(({ uv }) => uv); return !same(noise(a), noise(b)) || !same(a.hashes, b.hashes); };
 
-/** 줄 `row` 가 어느 덩이의 것인가. 게임이 도형에 줄의 표시(battle/effect-rows.js 의 `userData.rows`)를 적어 둔 묶음만 답한다. */
+/** 줄 `row` 가 어느 덩이의 것인가. 게임이 도형에 줄의 표시(render/effect-rows.js 의 `userData.rows`)를 적어 둔 묶음만 답한다. */
 export function ownerOf({ userData: { rows } }, row) {
   return rows && { rows: rows.data, effect: rows.effect, key: Array.from(rows.data.subarray(row * rows.width, row * rows.width + rows.same)).join(' ') };
 }

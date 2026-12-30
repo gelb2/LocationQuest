@@ -1,5 +1,4 @@
 import * as THREE from '../compat/three.js';
-import { late } from '../late.js';
 import { fitted } from '../../../game-map/src/pictures/fitted.js';
 
 // ============================================================

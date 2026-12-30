@@ -1,4 +1,4 @@
-// 내 전차의 셰이더(battle/pose-paint.js, player-near.js)가 정점을 놓는 자리를 자바스크립트로 셈한다.
+// 내 전차의 셰이더(render/pose-paint.js, player-near.js)가 정점을 놓는 자리를 자바스크립트로 셈한다.
 import * as T from 'three';
 
 const v = new T.Vector3(), row = new T.Matrix4(), hub = new T.Vector3();

@@ -1,16 +1,11 @@
 // 몰로트(МОЛОТ-01) 궤도 강하 컨테이너. 시안 원본 references/Gemini/ht_01_molot_3d.html 의 makeMolotStencilMat, buildMolotDropPod, updateMolotDropPod 를 옮겼다.
 // 시안과 다른 곳: 점광과 빛나는 고리를 넣지 않고, 착지는 지금 게임의 폭탄과 같은 불길·흙먼지·연기로 그린다.
+import { motion } from '../tank/state-port.js';
+import { escortPort } from './escort-port.js';
 import * as THREE from '../compat/three.js';
 import { fitted } from '../../../game-map/src/pictures/fitted.js';
 import { sizes } from '../../../game-map/src/world-real/picture-size.js';
-import { late } from '../late.js';
-import { field } from '../field/hook.js';
-import { audio } from '../audio/index.js';
 import { appliqueMat, armorMat, darkSteelMat, glowAmberMat, glowRedMat, gunMetalMat, makeBeveledBox, pbr, trussMat } from '../tank/materials.js';
-import { sampleTerrainHeight } from '../world/terrain.js';
-import { buildingGap, buildingsNear, collapseBuilding, damageBuilding, refBuildings } from '../world/buildings.js';
-import { spawnImpactExplosion, spawnSprite } from '../effects/spawn.js';
-import { enemies } from '../enemies/assets.js';
 import { escortPosts, landing, pickLanding } from './landing.js';
 
 function makeMolotStencilMat() {
@@ -170,39 +165,39 @@ const spread = size => (Math.random() - .5) * size;
 /** 착지 충격. 건물과 땅의 적에게만 닿는다. 우리 전차와 호위전차, 그리고 이들이 딛는 다리 상판은 맞지 않는다. */
 function strike(x, y, z) {
   slam.set(x, y + .5, z);
-  field.blame = 'escortDeploy';
+  escortPort.blame = 'escortDeploy';
   try {
-    if (refBuildings.visible) {
-      const nearby = buildingsNear(x, z, molot.damage);
+    if (escortPort.refBuildings.visible) {
+      const nearby = escortPort.buildingsNear(x, z, molot.damage);
       for (let i = 0; i < nearby.length; i++) {
         const b = nearby[i];
         if (b.state !== 'intact' || b.isDeck || b.isPier) continue;
-        const gap = buildingGap(b, x, z);
+        const gap = escortPort.buildingGap(b, x, z);
         if (gap > molot.damage) continue;
         push.set(b.x - x, 0, b.z - z).normalize();
-        if (gap <= molot.collapse) collapseBuilding(b, push, slam, 'shatter');
-        else damageBuilding(b, molot.buildingHit, slam, push);
+        if (gap <= molot.collapse) escortPort.collapseBuilding(b, push, slam, 'shatter');
+        else escortPort.damageBuilding(b, molot.buildingHit, slam, push);
       }
     }
-    for (let i = 0; i < enemies.length; i++) {
-      const enemy = enemies[i];
+    for (let i = 0; i < escortPort.enemies.length; i++) {
+      const enemy = escortPort.enemies[i];
       if (!enemy.alive || enemy.kind === 'air') continue;
       const p = enemy.root.position, away = Math.hypot(p.x - x, p.z - z);
-      if (away <= molot.blast) late.damageEnemy(enemy, away <= molot.crush ? molot.crushHit : molot.blastHit, slam);
+      if (away <= molot.blast) escortPort.damageEnemy(enemy, away <= molot.crush ? molot.crushHit : molot.blastHit, slam);
     }
-  } finally { field.blame = undefined; }
+  } finally { escortPort.blame = undefined; }
 }
 
 function dustRing(x, y, z) {
   for (let d = 0; d < 28; d++) {
     const angle = d / 28 * Math.PI * 2 + spread(.2), speed = 12 + Math.random() * 16, hot = d % 4 === 0;
-    spawnSprite({
+    escortPort.spawnSprite({
       pos: at.set(x + Math.cos(angle) * 2.8, y + .5, z + Math.sin(angle) * 2.8), vel: way.set(Math.cos(angle) * speed, 2.2 + Math.random() * 5.2, Math.sin(angle) * speed),
       color: hot ? 0xff9838 : d % 2 === 0 ? 0x5c5750 : 0xa39b8e, size0: 2.6, size1: 13, life: 1.9 + Math.random(), drag: .9, grav: .45,
       additive: hot, opacity: hot ? .8 : .66, useCloud: true,
     });
   }
-  field.floorDust?.(x, y, z, 9, 26);
+  escortPort.floorDust?.(x, y, z, 9, 26);
 }
 
 /** 네 기의 강하. `tanks` 는 buildEscortTankMesh 가 만든 네 대이고, 출격이 끝나면 `onReady(index, position, heading)` 를 부른다.
@@ -256,7 +251,7 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
     pod.vy -= molot.pull * dt;
     pod.burn = low ? .85 : .28;
     // 시안은 한 프레임에 하나씩 낸다. 프레임 수와 상관없이 1초에 60개다.
-    for (pod.wake += dt * 60; pod.wake >= 1; pod.wake--) spawnSprite({
+    for (pod.wake += dt * 60; pod.wake >= 1; pod.wake--) escortPort.spawnSprite({
       pos: at.set(root.position.x + spread(2.6), root.position.y + 4.4 - pod.vy * dt * Math.random(), root.position.z + spread(2.6)), vel: way.set(spread(3), 12, spread(3)),
       color: low ? 0xffa838 : 0xc8c4bc, size0: 1.8, size1: 8.2, life: .85, drag: .93, grav: .6, additive: low, opacity: .52, useCloud: true,
     });
@@ -265,8 +260,8 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
       pod.alt = pod.vy = pod.burn = pod.timer = 0;
       pod.state = 'landed';
       const { x, z } = pod.spot;
-      late.camShake = Math.min(.65, late.camShake + .48);
-      spawnImpactExplosion(slam.set(x, pod.groundY + .5, z), 1.45);
+      motion.camShake = Math.min(.65, motion.camShake + .48);
+      escortPort.spawnImpactExplosion(slam.set(x, pod.groundY + .5, z), 1.45);
       dustRing(x, pod.groundY, z);
       strike(x, pod.groundY, z);
     }
@@ -279,11 +274,11 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
     forward.set(0, 0, 1).applyQuaternion(frontDoor.quaternion).normalize();
     doorVel.copy(forward).multiplyScalar(17.5); doorVel.y += 4.8;
     doorSpin.set(2.8, spread(.8), spread(.6));
-    audio.playEscortCannon();
-    late.camShake = Math.min(.45, Math.max(late.camShake, late.camShake + .16));
+    escortPort.audio.playEscortCannon();
+    motion.camShake = Math.min(.45, Math.max(motion.camShake, motion.camShake + .16));
     for (let b = 0; b < 12; b++) {
       const hot = b < 5;
-      spawnSprite({
+      escortPort.spawnSprite({
         pos: at.copy(frontDoor.position).add(push.set(spread(4.2), spread(6.5), spread(.8))),
         vel: way.copy(forward).multiplyScalar(8 + Math.random() * 10).add(push.set(spread(5), 2 + Math.random() * 4, spread(5))),
         color: hot ? 0xffb844 : 0x989692, size0: 1.1, size1: 4.8, life: hot ? .28 : 1.25, drag: .9, grav: .8, additive: hot, opacity: hot ? .95 : .55, useCloud: true,
@@ -296,7 +291,7 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
   function flyDoor(pod, dt) {
     const { frontDoor, doorVel, doorSpin } = pod, p = frontDoor.position;
     if (pod.doorRests) return;
-    const floor = sampleTerrainHeight(p.x, p.z, p.y) + .35;
+    const floor = escortPort.sampleTerrainHeight(p.x, p.z, p.y) + .35;
     const turn = frontDoor.rotation, flat = (Math.floor(turn.x / Math.PI) + .5) * Math.PI;
     if (pod.bounced) {
       // 시안의 문은 기운 채 땅에 박혀 멈춘다. 여기서는 먼저 닿은 뒤 가까운 면으로 눕는다.
@@ -312,8 +307,8 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
     p.y = floor;
     if (!pod.bounced) {
       pod.bounced = true;
-      audio.playVehicleCrush(false);
-      field.floorDust?.(p.x, floor - .3, p.z, 2.4, 10);
+      escortPort.audio.playVehicleCrush(false);
+      escortPort.floorDust?.(p.x, floor - .3, p.z, 2.4, 10);
     }
     doorVel.y = Math.abs(doorVel.y) > 2 ? -doorVel.y * .24 : 0;
     doorVel.x *= .62; doorVel.z *= .62;
@@ -323,7 +318,7 @@ export function createMolotDrop({ tanks, center, ground, onReady = () => {}, pos
     const { tank, spot } = pod, before = landing.rollout * (1 - Math.pow(1 - pod.progress, 2.4));
     pod.progress = Math.min(1, pod.progress + dt * molot.rollout);
     const run = landing.rollout * (1 - Math.pow(1 - pod.progress, 2.4)), x = spot.x + Math.sin(spot.heading) * run, z = spot.z + Math.cos(spot.heading) * run;
-    tank.root.position.set(x, sampleTerrainHeight(x, z, tank.root.position.y + 1), z);
+    tank.root.position.set(x, escortPort.sampleTerrainHeight(x, z, tank.root.position.y + 1), z);
     tank.roll(run - before, run - before);
     if (pod.progress < 1) return;
     pod.state = 'empty'; pod.timer = 0;

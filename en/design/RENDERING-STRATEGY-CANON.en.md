@@ -601,7 +601,7 @@ The limit for the player tank is 12 draw calls and 20,000 triangles. Its shape, 
 
 The counts are for the first five weapons (hmg, agl, cram, kashtan, flamer). The draw calls are the hull, the weapons, the track plates, two belts, the lenses, the halo, and the flamethrower pilot flame. With the five heaviest weapons the near model has 19,819 triangles.
 
-[Drawing](../../game-map/src/battle/player-near.js) · [Reading the shapes](../../game-map/src/battle/player-shape.js) · [Pose table shader](../../game-map/src/battle/pose-paint.js) · [Levels and cards](../../game-map/src/battle/player-draw.js) · [Baking tool](../../game-map/tools/player-shapes/bake.mjs) · [Tests](../../game-map/src/battle-player-near.test.js)
+[Drawing](../../game-map/src/battle/player-near.js) · [Reading the shapes](../../game-map/src/battle/player-shape.js) · [Pose table shader](../../game-map/src/render/pose-paint.js) · [Levels and cards](../../game-map/src/battle/player-draw.js) · [Baking tool](../../game-map/tools/player-shapes/bake.mjs) · [Tests](../../game-map/src/battle-player-near.test.js)
 
 ## What buildings hide is not sent
 
@@ -650,7 +650,7 @@ Reading fewer textures on walls does not help. Skipping the finish hidden behind
 
 Battle dust, flames and smoke are drawn straight into the main picture. There is no cap on the area they cover and no one-third-size dust buffer. On 2026-12-24, ten buildings were brought down in succession under shellfire on Gangnam-daero, and dust shaded at most 3.48 times the screen area. Drawing it took 0.12 ms or less for up to 2.00 screens at phone size (1440×665) in WebKit on an M4 Pro, and 0.42 ms or less for up to 1.26 screens at desktop size (1920×1080, 4x MSAA) in Chrome. On desktop, reopening the main picture to blend in a small buffer costs 0.6–0.7 ms for the MSAA resolve alone. [Measurement](../../evidence/verification.md#2026-12-24-전투-먼지가-칠하는-비용)
 
-**A smoke puff paints only the octagon its picture reaches.** 61% of each cloud picture's cell is empty. During loading, the reach of the picture is measured in eight directions for every cell and every mip level, and puffs that have fully faded are not drawn. The painted area is 40–49% of the cell with a near camera and 41–76% with the camera at its highest (185 m). [Code](../../game-map/src/battle/puff-rim.js) · [Test](../../game-map/src/battle-puff-rim.test.js)
+**A smoke puff paints only the octagon its picture reaches.** 61% of each cloud picture's cell is empty. During loading, the reach of the picture is measured in eight directions for every cell and every mip level, and puffs that have fully faded are not drawn. The painted area is 40–49% of the cell with a near camera and 41–76% with the camera at its highest (185 m). [Code](../../game-map/src/render/puff-rim.js) · [Test](../../game-map/src/battle-puff-rim.test.js)
 
 **A distant explosion reads less, and one that cannot be seen is not sent.** Size, number, shape, color and motion are unchanged. The values come from `blast`, `crack`, `rod`, `salvo` and `splash` in the [rules table](../../game-map/src/shared/draw-rules.js).
 
