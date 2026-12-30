@@ -9,6 +9,14 @@ const apps = [
   ['battle', 'battle.html', 'battle-app'],
 ];
 const prefetch = 'battle-prefetch.json';
+const battleInitialization = new Set([
+  'game-map/src/battle/three.js',
+  'game-mode/src/frame.js',
+  'game-mode/src/field/enemy-load.js',
+  'game-mode/src/field/enemy-factory.js',
+  'game-mode/src/field/enemy-session.js',
+]);
+const battlePointLight = 'light.color = pointLight.color * PI;';
 
 function emittedPath(reference, base) {
   return new URL(reference, 'https://map.invalid' + base).pathname.replace(/^\/(?:game-map\/)?/u, '');
@@ -36,8 +44,9 @@ function collectApp({ bundle, workers, root, base, kind, html, owner }) {
     const next = [...route, name];
     for (const id of Object.keys(item.modules)) {
       const path = localModule(root, id);
-      if (forbiddenAppModule(owner, moduleOf(path))) violations.push([...next, path].join(' → '));
+      if (forbiddenAppModule(owner, moduleOf(path)) || kind === 'tourism' && battleInitialization.has(path)) violations.push([...next, path].join(' → '));
     }
+    if (kind === 'tourism' && item.code.includes(battlePointLight)) violations.push([...next, battlePointLight].join(' → '));
     for (const dependency of [...item.imports, ...item.dynamicImports, ...item.viteMetadata?.importedCss ?? [], ...item.viteMetadata?.importedAssets ?? []]) visit(dependency, next);
     // Vite emits worker bundles separately and stores their emitted filenames in the importing JS.
     for (const worker of workers.keys()) {

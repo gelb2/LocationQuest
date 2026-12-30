@@ -27,7 +27,7 @@ ${ground}
     function make({ kind, spec, x, y, z, rotY = 0, ...rest }) {
       const old = returned.get(spec.id)?.pop(), e = old ?? { root: { position: new THREE.Vector3(), rotation: new THREE.Euler() } };
       if (old) renew.count++;
-      renew.state(e, x, z);
+      renew.state(e, x, z, field.clock);
       Object.assign(e, { id: seq++, kind, spec, alive: true, hp: 1, maxHp: 1, aimY: 1.5, radius: kind === 'heavy' ? 4 : 3, hullRock: 0, stationary: false }, rest);
       e.root.position.set(x, y ?? 0, z); e.root.rotation.set(0, rotY, 0); e.root.visible = true;
       enemies.push(e);
@@ -56,8 +56,6 @@ ${ground}
         const url = id.startsWith('.') && new URL(id, context.parentURL);
         if (url && url.pathname.includes('/battle/roads/')) return { shortCircuit: true, url: url.href + '?waves' };
       }
-      // 다시 쓰는 적을 비우는 코드가 읽는 시각도 이 모의의 것이다.
-      if (context.parentURL?.endsWith('/enemies/station.js') && id.endsWith('/field/hook.js')) return { shortCircuit: true, url: stub };
       // 그리지 않으므로 셰이더를 고치는 three 대신 원본을 준다. 지도 모듈이 먼저 고친 뒤에는 같은 자리를 다시 고치지 못한다.
       if (id.endsWith('/compat/three.js')) return { shortCircuit: true, url: import.meta.resolve('three') };
       return next(id, context);

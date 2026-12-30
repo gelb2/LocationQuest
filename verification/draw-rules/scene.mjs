@@ -12,7 +12,7 @@ const map = 'game-map/src/world-real/', battle = 'game-map/src/battle/', game = 
  * `runs` 는 꼭짓점의 자리를 셰이더가 정해, 셰이더를 돌려야 자리를 아는 종류다.
  * 정책이 다르게 정한 둘은 따로 본다. 내 전차는 가린 건물을 옅게 하고(`fades`), 하늘은 불투명한 것 뒤에 그려 깊이로 가린다(`behind`). */
 export const kinds = {
-  enemy: { names: ['Enemies ', 'Enemy ', 'Fused', 'Skin ', 'Navigation strobe', 'Battle shadow', 'Unit shadows'], from: [game + 'enemies/', battle + 'unit-copy.js', battle + 'merge.js', battle + 'sight-pool.js'] },
+  enemy: { names: ['Enemies ', 'Enemy ', 'Fused', 'Skin ', 'Navigation strobe', 'Battle shadow', 'Unit shadows'], from: [game + 'enemies/', battle + 'unit-copy.js', 'game-map/src/render/merge.js', battle + 'sight-pool.js'] },
   wreck: { names: ['Wrecks ', 'Wreck ', 'Thrown turret'] },
   escort: { names: ['Escort ', 'Battle escorts', 'HT-01'], from: [game + 'escort/', battle + 'escort-draw.js'] },
   container: { names: ['Escort containers', 'Escort stencil'] },

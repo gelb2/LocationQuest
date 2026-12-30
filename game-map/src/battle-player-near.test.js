@@ -9,7 +9,7 @@ import { printOf } from '../tools/player-shapes/print.mjs';
 
 const { barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, podTubeCells, radarRig, rightMissilePod, tankRoot, trackShoeInstances, trackShoeMesh, turretYaw } = await mode('tank/hull.js');
 const { hardpoints, weaponModules, createWeaponModule } = await mode('tank/modules.js'), { SECONDARY_IDS } = await mode('weapons/catalog.js'), { steeringPolicy } = await mode('tank/steering.js'), { turnTracks } = await mode('tank/tracks.js'), { pbr } = await mode('tank/materials.js');
-const { fusedMaterial } = await import('./battle/merge.js'), { frames, framesOf, fuseArm, fuseHull, noses, piecesOf } = await import('./battle/player-shape.js'), { playerNear } = await import('./battle/player-near.js');
+const { fusedMaterial } = await import('./render/merge.js'), { frames, framesOf, fuseArm, fuseHull, noses, piecesOf } = await import('./battle/player-shape.js'), { playerNear } = await import('./battle/player-near.js');
 
 let near, body, guns, shoes, belts;
 const parts = new Map(), arms = new Map(), prints = new Map(), rowsOf = 16;

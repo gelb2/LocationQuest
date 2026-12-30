@@ -6,10 +6,10 @@ import { facadeGrid } from '../mapped/facade-grid.js';
 import { paletteOf, styleOf } from '../world-real/factory/exterior.js';
 import { staged } from '../world-real/stage-paint.js';
 import { farColour } from '../world-real/wall-far.js';
-import { litTwin } from './merge.js';
+import { litTwin } from '../render/merge.js';
 import { batches } from './scene.js';
 import { skipId } from './skip-id.js';
-import * as THREE from './three.js';
+import * as THREE from '../render/three.js';
 
 // 상자의 면마다 모서리 네 개를 쓴다. 창 한 칸(2.4m)·한 층의 무늬를 맞추는 UV만 폭별로 다르다.
 const box = new THREE.BoxGeometry(), { position, normal, uv } = box.attributes;

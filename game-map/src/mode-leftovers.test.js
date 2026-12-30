@@ -7,7 +7,7 @@ import test from 'node:test';
 import * as T from 'three';
 import { adTruck, movingAds } from './ads/trucks.js';
 import { makeBatches } from './battle/batch.js';
-import { litTwin } from './battle/merge.js';
+import { litTwin } from './render/merge.js';
 import { wake } from './mapped/one-mode.js';
 import { mappedCamera } from './world-real/camera.js';
 import { frameBudget } from './world-real/frame-budget.js';

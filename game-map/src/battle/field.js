@@ -14,7 +14,7 @@ import { wireRecoil } from './recoil.js';
 import { wireRuins } from './ruins.js';
 import { wireStreets } from './streets.js';
 import { wireTally } from './tally.js';
-import { litTwin } from './merge.js';
+import { litTwin } from '../render/merge.js';
 import { camera, layer } from './scene.js';
 import { ownStages } from '../world-real/stage-paint.js';
 import { getEnemyAimPos } from '../../../game-mode/src/enemies/combat.js';

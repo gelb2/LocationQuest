@@ -5,7 +5,8 @@ import * as T from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
 // 화면과 소리만 대신한다. 프레임, 적의 조준과 발사, 탄, 폭탄, 잔해, 땅, 길, 건물 밀기는 게임의 코드 그대로다.
-const { game, mode, done } = await loadGame();
+const { game, mode, done, closeEnemySession } = await loadGame();
+test.after(closeEnemySession);
 const { audio } = await mode('audio/index.js'), { foeOf } = await mode('escort/foe.js');
 const { stationUnit } = await mode('enemies/station.js');
 const { createEscort, escortRules, escortSeats } = await mode('escort/squad.js');

@@ -6,7 +6,7 @@ import { field } from '../../../game-mode/src/field/hook.js';
 import { OWN_LIMIT, WEAPON_CATALOG } from '../../../game-mode/src/weapons/catalog.js';
 import { glowGlsl } from './dust.js';
 import { effectRows } from './effect-rows.js';
-import { stageGlsl, stages } from './effect-view.js';
+import { stageGlsl, stages } from '../render/effect-view.js';
 import { rimGlsl, rimShape, seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';
 

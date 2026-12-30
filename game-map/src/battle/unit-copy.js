@@ -1,7 +1,7 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
 import { Vector3 } from 'three';
 import { lodSeconds, rules, unitStage, unitRoom } from '../world-real/lod.js';
-import { fadePaints } from './fade-paint.js';
+import { fadePaints } from '../render/fade-paint.js';
 
 export const levelsOf = new WeakMap();
 const detailOf = new WeakMap();

@@ -7,9 +7,10 @@ import * as T from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
 // 빌드처럼 게임과 지도가 three.js 를 고친 한 벌을 함께 쓴다.
-const hook = registerHooks({ resolve: (id, context, next) => id.endsWith('/compat/three.js') ? next(new URL('./battle/three.js', import.meta.url).href, context) : next(id, context) });
-const { game, done } = await loadGame();
-const { fuse, fusedMaterial } = await import('./battle/merge.js'), { updateShown, walkShown, locate } = await import('./battle/shown.js');
+const hook = registerHooks({ resolve: (id, context, next) => id.endsWith('/compat/three.js') ? next(new URL('./render/three.js', import.meta.url).href, context) : next(id, context) });
+const { game, done, closeEnemySession } = await loadGame();
+test.after(closeEnemySession);
+const { fuse, fusedMaterial } = await import('./render/merge.js'), { updateShown, walkShown, locate } = await import('./battle/shown.js');
 done(); hook.deregister();
 const { createEnemyMesh, buildFighterJetMesh } = game;
 

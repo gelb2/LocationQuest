@@ -1,8 +1,14 @@
 // 정본: [지도 전투](../../../design/BATTLE-CANON.md#웨이브)
 // 적 한 기의 움직이는 부품: 바퀴, 궤도, 포탑, 회전날개, 반동, 총구 불꽃, 포연.
 import * as THREE from '../compat/three.js';
-import { spawnSprite } from '../effects/spawn.js';
 import { layShoes } from './factory/unit.js';
+
+let effects;
+export function bindPartEffects(ports) {
+  effects = ports;
+  return () => { if (effects === ports) effects = undefined; };
+}
+
 
 const tip = new THREE.Vector3(), smokeWay = new THREE.Vector3(), drift = new THREE.Vector3();
 const chinAim = new THREE.Vector3(), chinLocal = new THREE.Vector3();
@@ -74,7 +80,7 @@ export function settleRecoil(e, dt) {
       e.barrelRecoilGrp.updateWorldMatrix(true, false);
       const tipW = tip.set(0, 0, e.ports.muzzle).applyMatrix4(e.barrelRecoilGrp.matrixWorld);
       const dirW = smokeWay.set(0, 0, 1).transformDirection(e.barrelRecoilGrp.matrixWorld).normalize();
-      spawnSprite({
+      effects.spawnSprite({
         pos: tipW, vel: dirW.multiplyScalar(1.4).add(drift.set((Math.random() - 0.5) * 0.6, 1.1, (Math.random() - 0.5) * 0.6)),
         color: 0x8e8b86, size0: 0.35, size1: 1.65, life: 1.1, drag: 0.96, grav: 0.4, opacity: 0.24 * (e.smokeTimer / 2.6), useCloud: true
       });

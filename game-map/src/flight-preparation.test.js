@@ -7,7 +7,7 @@ import { sunLight } from './lighting.js';
 import { sceneResources } from './webgl-resources.js';
 import { tileResources } from './world-real/tile-resources.js';
 import { makeTrees } from './world-real/vegetation.js';
-import { twin } from './battle/merge.js';
+import { twin } from './render/merge.js';
 import { assembleFirst, modelDelivery, modelQueue, whileLoading, workerLanes } from './battle/loading.js';
 import { checkedPreparation, landingTiles, preparationQueue, waitForUploads } from './world-real/flyover.js';
 import { firstPicture } from './world-real/map/first-picture.js';
@@ -82,7 +82,7 @@ test('prepareUnits는 터치에서도 작업자 1개에 최대 2기종까지 대
     terminate() { this.terminated = true; }
   };
   t.after(() => { globalThis.Worker = prevWorker; globalThis.document = prevDocument; hooks.deregister(); });
-  const { prepareUnits } = await import('./battle/unit-preparation.js?touch-prep=1');
+  const { prepareUnits } = await import('./battle/prepare-models.js?touch-prep=1');
   let arrived = 0;
   const models = prepareUnits({ wave: 1 }, { extensions: { has: () => false } }, () => { arrived++; });
   assert.equal(models.lanes, 1);

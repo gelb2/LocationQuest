@@ -15,9 +15,10 @@ import './world/city.js';
 import './input/pointer.js';
 import './effects/spawn.js';
 import './weapons/guns.js';
-import './enemies/assets.js';
+import './field/enemy-load.js';
 import './enemies/meshes.js';
-import './enemies/jets.js';
+import './field/enemy-factory.js';
+import { buildFighterJetMesh } from './enemies/jets.js';
 import './enemies/combat.js';
 import './effects/update.js';
 import './tank/steering.js';
@@ -30,6 +31,10 @@ import { createFrameStep } from './field/frame-step.js';
 import { placeAimRings, writeAimMode } from './ui/aim-rings.js';
 import { say, tint } from './ui/dials.js';
 import { fcsTelemetryEl, sunOffset } from './ui/panel.js';
+import { configureRawStock } from './enemies/stock-ports.js';
+import { openEnemySession } from './field/enemy-session.js';
+
+configureRawStock({ buildFighterJetMesh, openEnemySession });
 
 const advance = createFrameStep({ sunOffset, writeFireControl, placeAimRings, writeAimMode });
 

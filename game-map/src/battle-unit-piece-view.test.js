@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';
 import { unitLayer } from './shared/unit-layers.js';
-import { unitLists } from './battle/unit-draw-list.js';
-import { poseTable } from './battle/unit-draw-pose.js';
+import { unitLists } from './render/unit-draw-list.js';
+import { poseTable } from './render/unit-draw-pose.js';
 import { pieceLayout, unitPieceView } from './battle/unit-piece-view.js';
 
 function fixture(capacity = 18) {

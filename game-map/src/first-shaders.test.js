@@ -6,7 +6,7 @@ import * as T from 'three';
 import { makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
 import { groups } from './battle/cut-batch.js';
 import { bindPiece, giveBack, mountPieces, piece, pieceSamples, stockPieces } from './battle/cut.js';
-import { view } from './battle/effect-view.js';
+import { view } from './render/effect-view.js';
 import { cardRenderer } from './cards.fixture.mjs';
 import { openStudio } from './cards/shoot.js';
 import { viewsOf } from './cards/views.js';

@@ -1,10 +1,9 @@
 // 정본: [웨이브](../../../design/BATTLE-CANON.md#웨이브)
 // 시험실과 parts=1도 출격 전에 원형과 사본을 준비한다. 바퀴·부품은 합치지 않는다.
-import { late } from '../late.js';
 import { ReusePool } from '../reuse-pool.js';
 import { enemies, enemyGroup, releaseWrecks } from './assets.js';
 import { stationUnit } from './station.js';
-import { buildFighterJetMesh } from './jets.js';
+import { rawStockPorts } from './stock-ports.js';
 import { createEnemyMesh } from './meshes.js';
 import { fleet, specOf } from './units/index.js';
 
@@ -63,14 +62,16 @@ function retire(made) {
 }
 
 export function rawStock(layer, frame) {
+  const { buildFighterJetMesh, openEnemySession } = rawStockPorts;
   const bins = new Map();
   function takeUnit(kind, spec = specOf(kind)) {
     const made = bins.get(spec.id).dequeue();
     made.renew();
     return made;
   }
+  const closeEnemySession = openEnemySession(takeUnit);
   function dispose() {
-    if (late.takeUnit === takeUnit) late.takeUnit = undefined;
+    closeEnemySession();
     for (const pool of bins.values()) for (const made of pool.items) {
       retire(made);
       made.dispose();
@@ -90,6 +91,5 @@ export function rawStock(layer, frame) {
       }, retire));
     }
   } catch (error) { dispose(); throw error; }
-  late.takeUnit = takeUnit;
   return { dispose, roll() {}, collect() {} };
 }

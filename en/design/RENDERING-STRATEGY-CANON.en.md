@@ -670,7 +670,7 @@ Battle dust, flames and smoke are drawn straight into the main picture. There is
 - Debris that has come to rest is not sent when a building hides it. While the camera and the occluders stay the same, the previous answer is reused and no buffer is uploaded again.
 - Track marks and wakes at the ford are sent only if they still last and fall inside the picture, in the order they were made. The level of the water is set by the size of the water around each vehicle. The water of several vehicles and the trail behind them are not measured as one group. Below 16 px the Rods from God beam uses the average of its flowing grain instead of the grain itself. Of the 112 lumps in its cloud, only those inside the picture are sent, in their existing order, and their places come from [the same formula as the shader](../../game-map/src/battle/rod-lumps.js).
 
-[Selection](../../game-map/src/battle/effect-view.js) · [Baked flame](../../game-map/src/battle/flame-sheet.js) · [Test](../../verification/glsl/effects.test.mjs) · [Debris test](../../verification/glsl/pieces.test.mjs)
+[Selection](../../game-map/src/render/effect-view.js) · [Baked flame](../../game-map/src/battle/flame-sheet.js) · [Test](../../verification/glsl/effects.test.mjs) · [Debris test](../../verification/glsl/pieces.test.mjs)
 
 **A mark that has to be read never disappears from the picture.** The walking route, the rings and light shaft over a chosen place, and the aiming rings follow the `mark` row of the [rules table](../../game-map/src/shared/draw-rules.js). In battle the route and the place mark are off, and the aiming rings exist only on the original screen (/game-mode).
 

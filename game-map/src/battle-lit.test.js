@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';
-import { lit, MeshStandardMaterial, reflectSky } from './battle/three.js';
-import { fusedMaterial, rollingMaterial } from './battle/merge.js';
+import { lit, MeshStandardMaterial, reflectSky } from './render/three.js';
+import { fusedMaterial, rollingMaterial } from './render/merge.js';
 import { copyOf, levelsOf } from './battle/unit-copy.js';
 
 function fixture(t) {

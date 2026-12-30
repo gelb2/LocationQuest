@@ -2,7 +2,7 @@
 // 모든 거리의 항법등과 그림판으로 바뀐 기체의 분사 불꽃, 포구 불꽃. 깜박이고 흔들리므로 그림에 찍지 않고, 기체마다 따로 그리던 것을 한 번에 모아 그린다.
 import * as T from 'three';
 import { unitLayer } from '../shared/unit-layers.js';
-import { sightOf } from './unit-draw-sight.js';
+import { sightOf } from '../render/unit-draw-sight.js';
 
 /** 불꽃의 끝이 제 자리에서 떨어진 한도(m). */
 const beyond = 5;

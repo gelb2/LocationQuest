@@ -6,10 +6,10 @@ import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometr
 import { as03Glows, as03Paints } from './as03-appearance.js';
 import { makeAS03FlameCard } from './as03-flame-card.js';
 import { as03Flame, as03Marks, as03Parts, flameAt, halo, mounts } from './as03-geometry.js';
-import { coarse } from './coarse.js';
+import { coarse } from '../render/coarse.js';
 import { settled } from './escort-shape.js';
-import { fadePaints } from './fade-paint.js';
-import { fuse, fusedMaterial } from './merge.js';
+import { fadePaints } from '../render/fade-paint.js';
+import { fuse, fusedMaterial } from '../render/merge.js';
 
 /** 원본의 1 이 게임에서 차지하는 길이(m). 가장 큰 적 전투기보다 조금 길다. */
 export const as03Scale = 1.6;

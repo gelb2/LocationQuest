@@ -13,7 +13,7 @@ import { clip, clipEach, clipRoom, clipShort, copied, releaseClipRoom } from './
 import { groups, pieceBatches, poseTable } from './cut-batch.js';
 import { cutBuffers } from './cut-buffers.js';
 import { boxStep } from './cut-job.js';
-import { view } from './effect-view.js';
+import { view } from '../render/effect-view.js';
 import { worldBox } from './shadow-patch.js';
 import { locate } from './shown.js';
 import { battleWork, fieldNames, fields, releaseBattleWork } from './work.js';

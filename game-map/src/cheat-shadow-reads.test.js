@@ -61,7 +61,7 @@ test('등진 면은 화면 미분을 구한 뒤에 가르고, 그 면의 해는 
     assert.match(body, /float dotNL = saturate\( dot\( geometryNormal, directLight\.direction \) \);\s*vec3 irradiance = dotNL \* directLight\.color;/, name);
   }
 });
-test('유닛을 합친 재질(battle/merge.js)이 글을 바꿔도 가르는 줄이 남는다', () => {
+test('유닛을 합친 재질(render/merge.js)이 글을 바꿔도 가르는 줄이 남는다', () => {
   const merged = settled(patched.lights_fragment_begin.replaceAll('receiveShadow', '( receiving > 0.5 )'), 'LQ_SHADOW_FACING');
   assert.match(merged, /shadowFacing = dot\([^\n]*\n(?:#ifdef USE_CLEARCOAT\n[^\n]*\n#endif\n)?directLight\.color \*= \( directLight\.visible && \( receiving > 0\.5 \) \) \? getShadow\(/);
 });

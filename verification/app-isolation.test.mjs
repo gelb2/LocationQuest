@@ -225,6 +225,56 @@ test('owns source files and sidecars by exception before applying folder default
     Object.fromEntries(Object.entries(ownership).map(([owner, paths]) => [owner, paths.length])));
 });
 
+test('assigns all shared rendering primitives to map-core', () => {
+  const names = [
+    'three', 'merge', 'coarse', 'fade-paint', 'stage', 'effect-view',
+    'unit-draw-list', 'unit-draw-pose', 'unit-draw-sight', 'standing',
+  ];
+  for (const name of names) assert.equal(moduleOf(map + 'render/' + name + '.js'), 'map-core', name);
+});
+
+test('rejects static and dynamic enemy asset imports into the battle modules', t => {
+  const from = map + 'battle/unit-draw.js';
+  const targets = [map + 'battle/scene.js', game + 'enemies/combat.js', map + 'battle/player-draw.js'];
+  const statements = targets.flatMap(path => [`import '/${path}';`, `import('/${path}');`]);
+  const files = Object.fromEntries(targets.map(path => [path, '']));
+  const root = fixture(t, { ...files, [from]: statements.join('\n') });
+  const { newViolations, unresolvable } = analyzeModuleBoundaries(root, withoutLegacy);
+  assert.deepEqual(unresolvable, []);
+  const seen = newViolations.map(edge => [edge.from, edge.to, edge.kind]);
+  const expected = targets.flatMap(to => [[from, to, 'static'], [from, to, 'dynamic']]);
+  assert.deepEqual(seen.sort(), expected.sort());
+});
+
+test('shared rendering preserves point light attenuation and color until battle patches them once', () => {
+  const child = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import { ShaderChunk } from 'three';
+    const key = 'lights_pars_begin';
+    const attenuation = text => text.slice(text.indexOf('float getDistanceAttenuation('), text.indexOf('float getSpotAttenuation('));
+    const colorPatch = 'light.color = pointLight.color * PI;';
+    let text = ShaderChunk[key], patches = 0;
+    Object.defineProperty(ShaderChunk, key, {
+      get: () => text,
+      set: value => { if (value.includes(colorPatch)) patches++; text = value; },
+    });
+    const original = text;
+    const render = await import('./game-map/src/render/three.js');
+    assert.equal(attenuation(text), attenuation(original));
+    assert.ok(text.includes('light.color = pointLight.color;'));
+    assert.ok(text.includes('#ifndef FRAME_SHARED'));
+    assert.equal(patches, 0);
+    const entry = './game-map/src/battle/three.js';
+    const battle = await import(entry);
+    await import(entry);
+    assert.equal(patches, 1);
+    assert.notEqual(attenuation(text), attenuation(original));
+    assert.equal(text.match(/light\\.color = pointLight\\.color \\* PI;/g)?.length, 1);
+    assert.equal(battle.lit, render.lit);
+  `], { cwd: repo, encoding: 'utf8' });
+  assert.equal(child.status, 0, child.error?.message ?? child.stderr);
+});
+
 test('checks every pair in the 10-module DAG and the temporary entry shell against real imports', t => {
   const owners = {
     'platform-ports': [map + 'shared/from.js', map + 'shared/to.js'],
@@ -379,7 +429,7 @@ test('checks quoted and url CSS imports and skips commented out imports', t => {
   assert.deepEqual(cycles, [[map + 'explore.css', courses, map + 'explore.css']]);
 });
 
-test('rejects enemy imports from npm and records the two Vite aliases as battle imports', t => {
+test('rejects enemy imports from npm and resolves the two Vite aliases', t => {
   const root = fixture(t, {
     [game + 'enemies/combat.js']: [
       'import "three"; import "three/examples/example.js"; import "node:fs";',
@@ -392,7 +442,7 @@ test('rejects enemy imports from npm and records the two Vite aliases as battle 
     [game + 'compat/three.js']: '',
     [game + 'enemies/assets.js']: '',
     [game + 'enemies/jet-path.js']: 'export const notAHost = { document: 1 }.document;',
-    [map + 'battle/three.js']: '',
+    [map + 'render/three.js']: '',
     [map + 'battle/scene.js']: '',
     [map + 'battle/roads/spawns.js']: 'document.body.focus(); globalThis["WebGL2RenderingContext"];',
     'src/shared/helpers.mjs': '',
@@ -402,7 +452,7 @@ test('rejects enemy imports from npm and records the two Vite aliases as battle 
   assert.deepEqual(newViolations.map(({ to, kind }) => [to, kind]), [
     ['document.body.focus()', 'host'], ['WebGL2RenderingContext', 'host'],
     ['three', 'static'], ['three/examples/example.js', 'static'], ['node:fs', 'static'],
-    [map + 'battle/three.js', 'static'], [map + 'battle/scene.js', 'static'],
+    [map + 'render/three.js', 'static'], [map + 'battle/scene.js', 'static'],
     [game + 'compat/three.js', 'static'], [game + 'enemies/assets.js', 'static'], ['src/shared/helpers.mjs', 'static'],
   ]);
 });
@@ -582,11 +632,10 @@ test('the live repository matches both legacy lists and has no unresolved or cyc
   assert.deepEqual(result.legacyViolations[2], []);
   assert.deepEqual(result.entryViolations, []);
   const legacy = result.legacyViolations[3];
-  assert.equal(legacy.length, 288);
+  assert.equal(legacy.length, 186);
   assert.ok(legacy.every(edge => edge.count === 1));
   assert.ok(legacy.every(edge => edge.kind === 'static'));
-  assert.deepEqual(legacy.filter(edge => edge.fromModule === 'battle-core'), []);
-  for (const [owner, count] of Object.entries({ 'enemy-assets': 38, 'enemy-rules': 88, 'player-kit': 162 })) {
+  for (const [owner, count] of Object.entries({ 'battle-core': 0, 'enemy-assets': 0, 'enemy-rules': 88, 'player-kit': 98 })) {
     assert.equal(legacy.filter(edge => edge.fromModule === owner).length, count);
   }
   assert.deepEqual(legacy.find(({ from }) => from === map + 'battle/precision-pass.js'), {

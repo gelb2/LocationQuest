@@ -6,11 +6,11 @@ import { createWeaponModule, weaponModules } from '../../../game-mode/src/tank/m
 import { SECONDARY_IDS } from '../../../game-mode/src/weapons/catalog.js';
 import { rules } from '../world-real/lod.js';
 import { unitLayer } from '../shared/unit-layers.js';
-import { coarse } from './coarse.js';
-import { fadePaints } from './fade-paint.js';
+import { coarse } from '../render/coarse.js';
+import { fadePaints } from '../render/fade-paint.js';
 import { lensSight } from './lens-sight.js';
-import { openStage } from './stage.js';
-import { coverOf, standing } from './unit-cards.js';
+import { openStage, coverOf } from '../render/stage.js';
+import { standing } from '../render/standing.js';
 
 /** 전차의 길이(m). 포신 끝에서 차체 뒤까지다. */
 const long = 19.7;

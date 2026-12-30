@@ -3,7 +3,7 @@
 import * as T from 'three';
 import { stationUnit } from '../../../game-mode/src/enemies/station.js';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
-import { late } from '../../../game-mode/src/late.js';
+import { openEnemySession } from '../../../game-mode/src/field/enemy-session.js';
 import { pbr } from '../../../game-mode/src/tank/materials.js';
 import { muzzleFlashes, podTubeCells, tankRoot, trackShoeMesh, wheelMeshes } from '../../../game-mode/src/tank/hull.js';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
@@ -12,7 +12,7 @@ import { concreteDebris } from '../../../game-mode/src/world/buildings.js';
 import { buildFighterJetMesh } from '../../../game-mode/src/enemies/jets.js';
 import { createEnemyMesh } from '../../../game-mode/src/enemies/meshes.js';
 import { origMaterials } from '../../../game-mode/src/world/city.js';
-import { fuse, fusedMaterial, fuseSteps, rollingMaterial } from './merge.js';
+import { fuse, fusedMaterial, fuseSteps, rollingMaterial } from '../render/merge.js';
 import { camera, layer, scene } from './scene.js';
 import { updateShown } from './shown.js';
 import { acceptModel, factoryTireMat } from '../../../game-mode/src/enemies/factory/unit.js';
@@ -212,7 +212,7 @@ export function stockUnits(renderer, models, prepare) {
   const stock = sceneLifetime(), wreckFades = new Set();
   const recycle = recycleCopies(kinds, owner, enemies, crushedWrecks, concreteDebris);
   const trace = field.spawnTrace;
-  let stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm, pending = new Map();
+  let closeEnemySession, stopped = false, longestStep = 0, mainWarm, gunWarm, shadowWarm, pending = new Map();
   function measure(spec, stage, began) {
     longestStep = Math.max(longestStep, performance.now() - began);
     trace?.step(spec, stage, began);
@@ -356,7 +356,7 @@ export function stockUnits(renderer, models, prepare) {
   }
   const initials = [...new Map(first[0].map(entry => [entry.spec.id, entry])).values()];
   const assembled = assembleFirst(initials, models, assemble, () => stopped);
-  assembled.catch(() => {});
+  assembled.catch(() => closeEnemySession?.());
   pending = pendingRoster(initials, first[1], field.seed, models.wave);
   models.ahead(pending.values());
   async function preload(progress) {
@@ -377,27 +377,33 @@ export function stockUnits(renderer, models, prepare) {
     }
   }
   if (player) cards.accompany({ shots: [], arrange: player.arrange });
-  const takeUnit = late.takeUnit = (kind, spec = specOf(kind)) => {
+  const takeUnit = (kind, spec = specOf(kind)) => {
     const at = trace && performance.now();
     const made = recycle.take(spec);
     trace?.cost('pool', at);
     return made;
   };
+  closeEnemySession = openEnemySession(takeUnit);
   return {
     assembled,
     async initial(main, gun, shadow) {
       mainWarm = main; gunWarm = gun; shadowWarm = shadow;
       let prevJoin = Promise.resolve();
-      await Promise.all([
-        player && readyPlayer(),
-        ...(await assembled).filter(Boolean).map(unit => {
-          if (stopped) return;
-          let doneJoin;
-          const waitJoin = prevJoin;
-          prevJoin = new Promise(resolve => { doneJoin = resolve; });
-          return warm(unit, waitJoin, doneJoin);
-        }),
-      ]);
+      try {
+        await Promise.all([
+          player && readyPlayer(),
+          ...(await assembled).filter(Boolean).map(unit => {
+            if (stopped) return;
+            let doneJoin;
+            const waitJoin = prevJoin;
+            prevJoin = new Promise(resolve => { doneJoin = resolve; });
+            return warm(unit, waitJoin, doneJoin);
+          }),
+        ]);
+      } catch (error) {
+        closeEnemySession();
+        throw error;
+      }
     },
     next(onProgress) {
       const total = kinds.size + pending.size;
@@ -417,8 +423,8 @@ export function stockUnits(renderer, models, prepare) {
     },
     dispose() {
       stopped = true;
+      closeEnemySession();
       models.dispose();
-      if (late.takeUnit === takeUnit) late.takeUnit = undefined;
       wreckFades.clear();
       releaseWrecks(object => {
         for (const copy of owner.values()) if (object === copy.made.root || object === copy.made.turretGrp) return true;

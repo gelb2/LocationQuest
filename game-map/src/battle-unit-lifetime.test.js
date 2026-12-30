@@ -2,8 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';
-import { lit, MeshStandardMaterial, reflectSky } from './battle/three.js';
-import { fuse, fusedMaterial } from './battle/merge.js';
+import { lit, MeshStandardMaterial, reflectSky } from './render/three.js';
+import { fuse, fusedMaterial } from './render/merge.js';
 import { copyOf, gunDetail, levelsOf, recycleCopies } from './battle/unit-copy.js';
 import { modelDelivery } from './battle/loading.js';
 import { returnSources } from './battle/unit-sources.js';

@@ -3,8 +3,8 @@
 import * as T from 'three';
 import { pbr } from '../../../game-mode/src/tank/materials.js';
 import { shtoraHalo, shtoraLensMat } from '../../../game-mode/src/tank/hull.js';
-import { twin } from './merge.js';
-import { MeshBasicMaterial, MeshStandardMaterial, SpriteMaterial } from './three.js';
+import { twin } from '../render/merge.js';
+import { MeshBasicMaterial, MeshStandardMaterial, SpriteMaterial } from '../render/three.js';
 
 /** 그림에 적힌 색. 재질에 숫자로 넘기는 색은 원본처럼 변환하지 않은 값이고, 그림의 색만 sRGB 로 읽는다. */
 const painted = hex => new T.Color().setHex(hex, T.SRGBColorSpace);

@@ -2,7 +2,7 @@
 // 신의 지팡이의 구름은 덩이 112개다. 구름이 화면에 걸치면 그림에 드는 덩이만, 있던 차례 그대로 보낸다. 아직 솟지 않았거나 다 흩어진 덩이도 보내지 않는다.
 // 덩이의 자리, 크기, 도는 각은 정점 셰이더(rods.js 의 cloudVertex)와 같은 식으로 셈한다. 한쪽을 고치면 다른 쪽도 고친다. 둘이 같은지는 verification/glsl/effects.test.mjs 가 본다.
 import * as T from 'three';
-import { view } from './effect-view.js';
+import { view } from '../render/effect-view.js';
 import { levels, steps } from './puff-rim.js';
 
 const sides = 8, cells = 8, wide = cells * sides, slack = .05;

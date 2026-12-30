@@ -131,6 +131,7 @@ const battleModuleExceptions = [
 ];
 
 const mapModuleFolders = new Map([
+  ['render', 'map-core'],
   ['ads', 'ads'], ['battle', 'battle-core'], ['cheat', 'battle-ui'],
   ['explore', 'explore-core'], ['illustration', 'explore-core'], ['sound', 'explore-core'],
   ['pixel-real', 'explore-core'], ['shared', 'platform-ports'], ['cards', 'map-core'],

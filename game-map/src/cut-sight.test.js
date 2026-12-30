@@ -4,7 +4,7 @@ import test from 'node:test';
 import { BoxGeometry, Frustum, Group, Matrix4, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from 'three';
 import { bindPiece, giveBack, mountPieces, piece, stockPieces } from './battle/cut.js';
 import { groups } from './battle/cut-batch.js';
-import { view } from './battle/effect-view.js';
+import { view } from './render/effect-view.js';
 import { drawBuildingCover } from './shared/building-cover.js';
 import { drawRules } from './shared/draw-rules.js';
 import { castLayer } from './shared/unit-layers.js';

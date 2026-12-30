@@ -110,7 +110,7 @@ globalThis.battleOrder = { cover };
 registerHooks({
   resolve(id, context, next) {
     const found = next(id, context);
-    return assembly.test(context.parentURL ?? '') && /\/game-(?:mode|map)\/src\/.*\.js$/.test(found.url) && !assembly.test(found.url) && !found.url.endsWith("/battle/three.js") ? { ...found, url: found.url + '?told', shortCircuit: true } : found;
+    return assembly.test(context.parentURL ?? '') && /\/game-(?:mode|map)\/src\/.*\.js$/.test(found.url) && !assembly.test(found.url) && !/\/(?:battle|render)\/three\.js$/.test(found.url) ? { ...found, url: found.url + '?told', shortCircuit: true } : found;
   },
   load(url, context, next) {
     if (!url.endsWith('?told')) return next(url, context);

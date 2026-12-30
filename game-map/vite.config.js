@@ -108,12 +108,13 @@ const packedLayers = () => {
 // The chunk that holds the GPU resource helpers keeps their name whatever else Rollup puts in it; the bundle check looks for it.
 const chunkFileNames = chunk => chunk.moduleIds.some(id => id.endsWith('/src/webgl-resources.js')) ? 'assets/webgl-resources-[hash].js' : 'assets/[name]-[hash].js';
 
-/** 전투(battle=)는 게임 모드의 원본 이식 코드(game-mode/src)를 그대로 가져다 쓴다. 그 코드가 부르는 THREE 와 장면 두 파일만 지도 것(src/battle)으로 잇는다. */
+/** 전투(battle=)는 게임 모드의 원본 이식 코드(game-mode/src)를 그대로 가져다 쓴다. 그 코드가 부르는 THREE 는 src/render, 장면은 src/battle 로 잇는다. */
 const battleModules = () => {
   const game = resolve(import.meta.dirname, '../game-mode/src') + '/', own = resolve(import.meta.dirname, 'src/battle') + '/';
+  const render = resolve(import.meta.dirname, 'src/render') + '/';
   return { name: 'battle-modules', enforce: 'pre', resolveId(source, importer) {
     if (!importer?.startsWith(game)) return null;
-    if (/\/compat\/three\.js$/.test(source)) return own + 'three.js';
+    if (/\/compat\/three\.js$/.test(source)) return render + 'three.js';
     if (/\/scene\.js$/.test(source)) return own + 'scene.js';
     return null;
   } };

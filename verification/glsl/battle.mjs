@@ -24,11 +24,12 @@ export async function effects() {
     const stub = context.parentURL?.endsWith('/battle/rods.js') && stubs.get(id.split('/src/').at(-1));
     return stub ? { shortCircuit: true, url: data(stub) } : next(id, context);
   } });
-  const load = name => import(new URL('../../game-map/src/battle/' + name, import.meta.url)), T = await import('three');
+  const load = name => import(new URL('../../game-map/src/' + name, import.meta.url)), T = await import('three');
   const { field } = await import('../../game-mode/src/field/hook.js');
   Object.assign(field, { ready: true, clock: 0, land: () => 0, height: () => 0, near: () => [], waterDepth: () => 2, gap: () => 0 });
   const [{ billowPixels }, { makeDust }, { makeFlames, noiseMap }, { makeFlak }, { makeSprites }, { view, stages }, { movingRows }, { salvoArt, salvoStrips }, { makeRods }, { fordEffects }] = await Promise.all(
-    ['billows.js', 'dust.js', 'flames.js', 'flak.js', 'sprites.js', 'effect-view.js', 'moving-rows.js', 'salvo-art.js', 'rods.js', 'ford-effects.js'].map(load));
+    ['battle/billows.js', 'battle/dust.js', 'battle/flames.js', 'battle/flak.js', 'battle/sprites.js', 'render/effect-view.js',
+      'battle/moving-rows.js', 'battle/salvo-art.js', 'battle/rods.js', 'battle/ford-effects.js'].map(load));
   const dust = makeDust(billowPixels(128)), noise = noiseMap(), flames = makeFlames(dust.shared, noise), flak = makeFlak(dust.shared), sprites = makeSprites();
   sprites.share(dust.shared, noise, flames.sheet);
   dust.shared.sun.value.set(.5, .7, .5).normalize();

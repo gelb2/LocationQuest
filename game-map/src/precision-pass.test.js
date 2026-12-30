@@ -7,7 +7,7 @@ import './battle-unit-stock.fixture.mjs';
 const { openPrecisionDraw } = await import('./battle/precision-draw.js');
 const { makePrecision } = await import('./battle/precision-strike.js');
 const { jetPose, jetPath } = await import('../../game-mode/src/enemies/jet-path.js');
-const { view } = await import('./battle/effect-view.js');
+const { view } = await import('./render/effect-view.js');
 const { behind, orbit } = await import('./battle/camera-motion.js');
 const { drawBuildingCover } = await import('./shared/building-cover.js');
 const nothing = () => {};

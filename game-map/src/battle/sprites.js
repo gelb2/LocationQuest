@@ -1,9 +1,9 @@
 // 연기와 불꽃(원본의 Sprite)을 드로우콜 하나로 그린다. 크기·회전·색·불투명도는 원본이 프레임마다 적는 값을 그대로 읽는다.
 // 그림은 전투의 것을 쓴다: 연기는 뭉게구름(dust.js), 더하기로 섞는 불꽃과 불티는 날아가는 쪽으로 뾰족한 불길(flames.js)이다. 둥근 점을 그리지 않는다.
 import * as T from 'three';
-import { Color } from './three.js';
+import { Color } from '../render/three.js';
 import { glowGlsl } from './dust.js';
-import { stageGlsl, stages, view } from './effect-view.js';
+import { stageGlsl, stages, view } from '../render/effect-view.js';
 import { sheetCellGlsl } from './flame-sheet.js';
 import { flameGlsl } from './flames.js';
 import { rimGlsl, rimShape, rimValues, seeRim } from './puff-rim.js';

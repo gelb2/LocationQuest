@@ -3,8 +3,8 @@
 import * as T from 'three';
 import { mapBuffers } from '../mapped/buffer-pool.js';
 import { dropVertices } from '../webgl-resources.js';
-import { mostBones } from './unit-draw-pose.js';
-import { ballsOf } from './unit-draw-sight.js';
+import { mostBones } from '../render/unit-draw-pose.js';
+import { ballsOf } from '../render/unit-draw-sight.js';
 import { rawOf } from './unit-draw-wrecks.js';
 import { pieceLayout, pieceSpans } from './unit-piece-view.js';
 

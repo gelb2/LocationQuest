@@ -2,12 +2,13 @@
 // 부서진 적: 떨어지는 헬기와 전투기, 타다가 땅으로 꺼지는 차체.
 import * as THREE from '../compat/three.js';
 import { crushedWrecks } from '../enemies/assets.js';
-import { spawnWreckDebris } from '../enemies/combat.js';
 import { retireHull } from '../enemies/wrecks.js';
-import { field } from '../field/hook.js';
-import { buildingsNear, collapseBuilding, overBuilding, refBuildings } from '../world/buildings.js';
-import { sampleTerrainHeight } from '../world/terrain.js';
-import { spawnImpactExplosion, spawnSprite } from './spawn.js';
+
+let effects;
+export function bindWreckEffects(ports) {
+  effects = ports;
+  return () => { if (effects === ports) effects = undefined; };
+}
 
 const smokeAt = new THREE.Vector3(), smokeVel = new THREE.Vector3(), scatter = new THREE.Vector3();
 const push = new THREE.Vector3(), crashAt = new THREE.Vector3();
@@ -32,7 +33,7 @@ function fall(w, dt) {
   if (w.smokeCd <= 0) {
     w.smokeCd = 0.055;
     const isFire = Math.random() < 0.42;
-    spawnSprite({
+    effects.spawnSprite({
       pos: smokeAt.copy(w.root.position).add(scatter.set((Math.random() - 0.5) * 0.8, 0.2, (Math.random() - 0.5) * 0.8)),
       vel: smokeVel.set((Math.random() - 0.5) * 2.0, 1.4, (Math.random() - 0.5) * 2.0),
       color: isFire ? 0xff7820 : 0x242220,
@@ -42,31 +43,31 @@ function fall(w, dt) {
     });
   }
   let crashBld = null;
-  if (refBuildings.visible) {
+  if (effects.buildingsVisible()) {
     const wp = w.root.position;
     // 헬기 잔해는 격추 전의 피격 반지름으로, 전투기 잔해는 2.5m로 건물에 닿았는지 본다.
     const pad = w.isJet ? 2.5 : w.radius;
-    const nearby = buildingsNear(wp.x, wp.z, pad + 1.5);
+    const nearby = effects.buildingsNear(wp.x, wp.z, pad + 1.5);
     for (let bi = 0; bi < nearby.length; bi++) {
       const b = nearby[bi];
       if (b.state !== 'intact') continue;
-      if (overBuilding(b, wp.x, wp.z, pad) && wp.y >= b.baseY && wp.y <= b.baseY + b.h + 1.5) {
+      if (effects.overBuilding(b, wp.x, wp.z, pad) && wp.y >= b.baseY && wp.y <= b.baseY + b.h + 1.5) {
         crashBld = b; break;
       }
     }
   }
-  const gy = sampleTerrainHeight(w.root.position.x, w.root.position.z);
+  const gy = effects.heightAt(w.root.position.x, w.root.position.z);
   if (crashBld || w.root.position.y <= gy + 0.72) {
-    if (crashBld) collapseBuilding(crashBld, push.copy(w.vel).setY(0), crashAt.copy(w.root.position), 'shatter');
+    if (crashBld) effects.collapseBuilding(crashBld, push.copy(w.vel).setY(0), crashAt.copy(w.root.position), 'shatter');
     w.root.position.y = gy + 0.72;
     w.baseY = gy + 0.72;
     w.crashed = true;
     w.age = 0;
     w.root.rotation.x = (Math.random() - 0.5) * 0.45;
     w.root.rotation.z = (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.35);
-    spawnImpactExplosion(crashAt.set(w.root.position.x, gy + 0.8, w.root.position.z), 0.92);
-    spawnWreckDebris(w.root.position, false);
-    field.squad?.crashed(w.root.position);
+    effects.spawnImpactExplosion(crashAt.set(w.root.position.x, gy + 0.8, w.root.position.z), 0.92);
+    effects.spawnWreckDebris(w.root.position, false);
+    effects.crashed(w.root.position);
   }
 }
 
@@ -77,7 +78,7 @@ function burnOut(w, dt) {
     if (w.smokeCd <= 0) {
       w.smokeCd = 0.24 + Math.random() * 0.22;
       const isFlame = w.age < 3.6 && Math.random() < 0.48;
-      spawnSprite({
+      effects.spawnSprite({
         pos: smokeAt.set(w.root.position.x + (Math.random() - 0.5) * 1.4, w.baseY + 0.55, w.root.position.z + (Math.random() - 0.5) * 1.4),
         vel: smokeVel.set((Math.random() - 0.5) * 0.9, isFlame ? 2.4 : 1.9, (Math.random() - 0.5) * 0.9),
         color: isFlame ? 0xff7b24 : 0x262422,

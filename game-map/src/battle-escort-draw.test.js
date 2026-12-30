@@ -90,7 +90,7 @@ test('컨테이너도 같은 단계를 따르고 노즐 불꽃은 켜졌을 때�
 });
 test('구운 목록이 지금의 모형과 맞아 단계마다 보내는 삼각형이 예산 안이다', async () => {
   const { buildEscortTankMesh } = await mode('escort/mesh.js'), { createMolotDrop } = await mode('escort/molot.js'), { escortPosts } = await mode('escort/landing.js'), { pbr } = await mode('tank/materials.js');
-  const { fusedMaterial } = await import('./battle/merge.js'), { podParts, tankParts } = await import('./battle/escort-parts.js');
+  const { fusedMaterial } = await import('./render/merge.js'), { podParts, tankParts } = await import('./battle/escort-parts.js');
   const squad = escortPosts.map(({ slot }) => buildEscortTankMesh(slot)), drop = createMolotDrop({ tanks: squad, center: new T.Vector3(), ground: {}, random: () => .5 }), fused = fusedMaterial('escort', pbr);
   const tank = tankParts({ tanks: squad, fused, moduleRow: 40, moduleBones: 4, slims: {} }), { hull, door } = podParts({ pods: drop.pods, fused, slims: {} });
   const whole = { body: tank.body, ...Object.fromEntries(tank.mounts.map(([mod], i) => [mod.userData.id, tank.guns[i]])), pod: hull, door }, most = { body: [4500, 2900, 1600], kashtan: [1700, 1200, 550], pod: [1700, 900, 420] };

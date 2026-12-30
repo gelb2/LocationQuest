@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { effectRows } from './effect-rows.js';
-import { stageGlsl, stages } from './effect-view.js';
+import { stageGlsl, stages } from '../render/effect-view.js';
 import { flamePictureGlsl, flameSheet, sheetCellGlsl } from './flame-sheet.js';
 import { seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';

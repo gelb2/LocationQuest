@@ -11,7 +11,7 @@ test('눈앞에서 다 옅어진 먼지는 보내지 않고, 보이는 먼지는
   globalThis.location = { search: '?battle&seed=17' };
   globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
   t.after(() => { delete globalThis.location; delete globalThis.document; });
-  const { field } = await import('../../game-mode/src/field/hook.js'), { makeDust } = await import('./battle/dust.js'), { view } = await import('./battle/effect-view.js');
+  const { field } = await import('../../game-mode/src/field/hook.js'), { makeDust } = await import('./battle/dust.js'), { view } = await import('./render/effect-view.js');
   field.height = field.land = () => 0;
   let seed = 29;
   const random = () => (seed = seed * 48271 % 2147483647) / 2147483647, between = (a, b) => a + (b - a) * random();

@@ -9,7 +9,7 @@ import { bindCanvas } from './battle/host.js';
 
 const dataModule = 'data:text/javascript,';
 const mapScene = new URL('./battle/scene.js', import.meta.url).href;
-const mapThree = new URL('./battle/three.js', import.meta.url).href;
+const mapThree = new URL('./render/three.js', import.meta.url).href;
 
 function useMapScene() {
   bindCanvas({ width: 1280, height: 720, style: {}, addEventListener() {},
@@ -32,7 +32,7 @@ function useMapScene() {
 async function checkRings(kind) {
   const hook = kind === 'map' ? useMapScene() : undefined;
   try {
-    const { game, mode, done } = await loadGame();
+    const { game, mode, done, closeEnemySession } = await loadGame();
     try {
       const { aimTargetRing, gunImpactRing } = await mode('input/pointer.js');
       const { flightDrawables } = await import('./world-real/tile-warm.js');
@@ -54,6 +54,7 @@ async function checkRings(kind) {
         }
       }
     } finally {
+      closeEnemySession();
       done();
     }
   } finally {

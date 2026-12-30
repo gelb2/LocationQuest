@@ -174,7 +174,7 @@ export function spawnFighterJetSortie(initialDelay = 0, arrival) {
   const jm = late.takeUnit('jet', arrival?.spec);
   if (!jm) return;
   const e = jm.state;
-  renewState(e, 0, 0);
+  renewState(e, 0, 0, field.clock);
   e.id = late.enemySeq++;
   e.kind = 'air';
   e.isJet = true;

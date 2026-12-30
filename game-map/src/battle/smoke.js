@@ -10,7 +10,7 @@ import { salvoPaint } from './salvo-paint.js';
 import { makeDust } from './dust.js';
 import { makeFlames, noiseMap } from './flames.js';
 import { makeFlak } from './flak.js';
-import { view } from './effect-view.js';
+import { view } from '../render/effect-view.js';
 import { fordEffects } from './ford-effects.js';
 import { ownEffects } from './lifetime.js';
 import { openPrecisionDraw } from './precision-draw.js';

@@ -34,8 +34,8 @@ async function load(lab = false) {
       if (lab && id === '../late.js') return { shortCircuit: true, url: 'data:text/javascript,export const late = {}' };
       if (lab && (id === './spawn.js' || id.startsWith('./') && context.parentURL.includes('/effects/'))) return { shortCircuit: true, url: new URL(id + '?lab', context.parentURL).href };
       if (stubs.has(id)) return { shortCircuit: true, url: 'data:text/javascript,' + encodeURIComponent(stubs.get(id)) };
-      if (id === '../scene.js' || id === '../compat/three.js')
-        return { shortCircuit: true, url: new URL('./battle/' + id.split('/').at(-1), import.meta.url).href };
+      if (id === '../scene.js') return next(new URL('./battle/scene.js', import.meta.url).href, context);
+      if (id === '../compat/three.js') return next(new URL('./render/three.js', import.meta.url).href, context);
     }
     return next(id, context);
   } });

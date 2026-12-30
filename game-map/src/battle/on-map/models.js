@@ -5,7 +5,7 @@ export function unitModels({ renderer, tiles, lifetime, news }) {
   let loading;
   return function load() {
     if (view.has('debug') && view.get('parts') === '1') return;
-    return loading ??= import('../unit-preparation.js').then(({ prepareUnits }) => {
+    return loading ??= import('../prepare-models.js').then(({ prepareUnits }) => {
       const models = prepareUnits(tiles.recovery?.start, renderer, news.tell);
       lifetime.defer(models.dispose);
       return models;

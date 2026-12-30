@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { makeGl } from '../../verification/three-frame-cost/blank-gl.mjs';
-import { fadePaints } from './battle/fade-paint.js';
+import { fadePaints } from './render/fade-paint.js';
 import { copyOf, gunDetail, levelsOf, recycleCopies } from './battle/unit-copy.js';
 import { everyDiscard } from './cheat/gate/twins.js';
 

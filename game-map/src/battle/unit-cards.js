@@ -9,13 +9,13 @@ import { pictures, pixelScale } from '../shared/draw-rules.js';
 import { unitLayer } from '../shared/unit-layers.js';
 import { touch } from '../world-real/picture-size.js';
 import { rules } from '../world-real/lod.js';
-import { coverOf } from './stage.js';
-import { MeshStandardMaterial } from './three.js';
+import { coverOf } from '../render/stage.js';
+import { standing } from '../render/standing.js';
+import { MeshStandardMaterial } from '../render/three.js';
 import { gunDetail } from './unit-copy.js';
-import { isUp } from './unit-draw-pose.js';
+import { isUp } from '../render/unit-draw-pose.js';
 import { unitGlow } from './unit-glow.js';
 
-export { coverOf };
 const under = (object, top) => { for (let at = object; at; at = at.parent) if (at === top) return true; return false; };
 /** 따로 움직이는 조각. 포탑은 떨어져 나가거나 따로 돌고, 큰 회전 날개는 늘 돈다. 꼬리 날개와 매단 폭탄은 몸체에 함께 찍는다. */
 const moving = ['turretGrp', 'mainRotor', 'upperRotor'];
@@ -25,16 +25,6 @@ function framesOf(made) {
   const names = ['root', ...moving.filter(name => made[name])], parts = [];
   made.root.traverse(object => { const part = gunDetail(object); if (part) parts.push(part); });
   return names.map(part => ({ part, frame: made[part], parts: parts.filter(({ object }) => under(object, made[part]) && !names.some(other => other !== part && under(object, made[other]) && under(made[other], made[part]))) }));
-}
-/** 부품을 조각의 좌표에 세운 메시들. `level` 은 찍는 거리 단계다. */
-export function standing({ frame, parts }, level) {
-  const step = new T.Matrix4();
-  return parts.map(({ object, levels }) => {
-    const mesh = object.clone(false);
-    mesh.geometry = levels[level] ?? levels[0]; mesh.visible = true; mesh.matrixWorld.identity();
-    for (let at = object; at !== frame; at = at.parent) mesh.matrixWorld.premultiply(at.matrixAutoUpdate ? step.compose(at.position, at.quaternion, at.scale) : at.matrix);
-    return mesh;
-  });
 }
 /** 같은 메시가 잔해가 될 때 입는 재질을 함께 준다. */
 function wrecked(meshes, kind) {
