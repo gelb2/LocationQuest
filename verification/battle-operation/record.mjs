@@ -23,6 +23,7 @@ const globals = {
 
 /** 한 판. `act` 는 연 화면에 할 일을 차례대로 부르고, 부를 때마다 줄 하나가 남는다. */
 async function play(name, { saved, visits, center, armory = true, wide = false, size = [600, 400], blank = false, hidden = false, prepared = true, cancelled, fail, hold = false }, act) {
+  await import('../../game-map/src/shared/copy/language.fixture.js');
   const { argosPlans } = await import('../../game-map/src/battle/argos-plans.js');
   const { defaultOrigin, presetsFromStart } = await import('../../game-map/src/battle/operation-plan.js');
   const operation = await import('../../game-map/src/battle/operation.js');

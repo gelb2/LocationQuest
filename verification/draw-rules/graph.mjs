@@ -5,7 +5,10 @@ import { dirname, join, relative } from 'node:path';
 import ts from 'typescript';
 import { repository } from './frustum-ban.mjs';
 
-export const starts = ['game-map/src/world-real/map.js', 'game-map/src/battle/index.js'];
+export const starts = [
+  'game-map/src/world-real/map.js', 'game-map/src/world-real/map/billboards.js',
+  'game-map/src/world-real/map/explore-tools.js', 'game-map/src/battle/index.js',
+];
 const cheat = /^game-map\/src\/cheat\//;
 const { SyntaxKind: Kind } = ts;
 

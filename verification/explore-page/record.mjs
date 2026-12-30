@@ -9,6 +9,8 @@ import { borrow, broken, clock, faults, kit, openTab, plain, said, say, spy, tic
 import { Event, draw } from './dom.mjs';
 
 const from = path => new URL('../../game-map/' + path, import.meta.url), json = path => JSON.parse(readFileSync(from(path)));
+const { registerAds } = await import(from('src/mapped/ad-ports.js'));
+registerAds({ billboards: () => {}, loadPixelAds: async () => ({ pixelAds: () => {} }) });
 const { startMappedExplorer } = await import(from('src/mapped/explorer.js'));
 const { coverLoading, keepLoadingScreen, mountBoot } = await import(from('src/boot.js'));
 const { leaveState, returnState } = await import(from('src/mapped/fresh-page.js'));

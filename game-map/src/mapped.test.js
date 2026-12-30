@@ -1,3 +1,4 @@
+import * as rule from './world-real/camera/explore-zoom.js';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
@@ -135,6 +136,7 @@ test('changing place after a close view preserves the overview angle and clears 
   canvas.ownerDocument = new EventTarget();
   canvas.style = {};
   const view = mappedCamera(canvas, [-500, -400, 500, 400], {
+    rule,
     narrow: false, reduced: true, ground: () => 35, changed() {},
   });
   try {
@@ -334,6 +336,7 @@ test('sunlight projects from upper left in the default 3D cameras', async () => 
   const { mappedCamera } = await import('./world-real/camera.js');
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
   const cameras = mappedCamera(canvas, [-150, -150, 150, 150], {
+    rule,
     narrow: false, reduced: true, ground: () => 0, changed() {},
   });
   try {
@@ -560,6 +563,7 @@ test('street camera and trees use the terminal frontage without changing the reg
   canvas.ownerDocument = new EventTarget();
   canvas.style = {};
   const view = mappedCamera(canvas, data.manifest.bounds, {
+    rule,
     narrow: false, reduced: true, ground, changed() {},
   });
   try {

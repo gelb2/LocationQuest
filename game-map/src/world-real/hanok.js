@@ -13,7 +13,6 @@ import { Parts } from './parts.js';
 import { addPerson } from './people.js';
 import { write } from './print-sheet.js';
 import { coursed, green, lime, noise, red, rock, roofShape, stoneCorners, tile } from './gate-shapes.js';
-import { gateRuin } from './gate-ruin.js';
 import { CoarseParts } from './hanok-coarse.js';
 import { crowd, dress, seat } from './scenery.js';
 import { staged } from './stage-paint.js';
@@ -647,7 +646,7 @@ function building(plan, slopes, parts = new Parts()) {
 // 무너질 때 자르는 모형. 성문마다 도형을 처음 세울 때 만들어 두고, 조각을 다시 지어도 그대로 쓴다.
 // 재질은 지금 서 있는 조각의 것을 쓰고, 그 조각이 재질을 해제하면 놓는다.
 const ruins = new Map();
-function ruinPart(plan, slopes, ground, matrix, material) {
+function ruinPart(plan, slopes, ground, matrix, material, gateRuin) {
   let part = ruins.get(plan.id);
   if (!part) {
     const e = matrix.elements, { long, wide } = plan;
@@ -684,7 +683,7 @@ export function assembleHanok(group, plans, ground, { sheet, prints, solid, boar
     stand('Impostor gate', () => model(new CoarseParts({ from: impostor.m, far: true })).build({ compact: true }), [impostor.m, end.m]);
     stand('Hanok gate boards', () => sheet.quads([...signs().panels.map(item => ({ ...item, box: panel })), ...(board ? [{ at: [0, ...signs().boardAt], run: [1, 0], size: boardSize(plan), box: board }] : [])]), [0, impostor.m], prints, false);
     // 자료의 기록 위에 선 성문·누각은 전투가 이 모형을 잘라 무너뜨린다(battle/models.js).
-    if (plan.id) for (const mesh of group.children.slice(first)) Object.assign(mesh.userData, { stands: [plan.id], placed: matrix[0] }, plan.ruin && { collapse: () => ruinPart(plan, slopes, ground, matrix[0], solid) });
+    if (plan.id) for (const mesh of group.children.slice(first)) Object.assign(mesh.userData, { stands: [plan.id], placed: matrix[0] }, plan.ruin && { collapse: gateRuin => ruinPart(plan, slopes, ground, matrix[0], solid, gateRuin) });
   });
 }
 

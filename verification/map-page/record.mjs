@@ -11,6 +11,9 @@ const { index } = await import('../../game-map/tools/battle-starts.mjs');
 const { tileFrame } = await import('../../game-map/src/mapped/tile-index.js');
 const { stopSubjects } = await import('../../game-map/src/world-real/bus-stops.js');
 const { makeMappedWorld } = await import('../../game-map/src/world-real/map.js');
+const rule = await import('../../game-map/src/world-real/camera/explore-zoom.js');
+const { billboards } = await import('../../game-map/src/world-real/map/billboards.js');
+const { mapMarks, tourEditor, exploreView } = await import('../../game-map/src/world-real/map/explore-tools.js');
 // 게임모드를 지도에서 뗀 뒤에는 이 묶음이 지도의 창구에 들어간다.
 const guest = await import('../../game-map/src/battle/on-map/index.js').catch(() => undefined);
 
@@ -100,7 +103,7 @@ async function session(kind, seed, each) {
   };
   const call = (name, ...args) => { const own = name in map ? map : map.mode; return typeof own?.[name] === 'function' ? own[name](...args) : own?.[name]; };
   const lookAt = () => `비행 ${call('flyingOver')} 전투 ${Boolean(call('battleReady'))} 이어 ${plain(call('recoveryStart'))} 전차 ${plain(call('tankPoint'))} 봄 ${plain(map.looking())} ${plain(map.view())}`;
-  const opening = makeMappedWorld(stage, data, () => {}, halt.signal, time, set.ring ? wait(200, set.noRing ? null : { tiles: 3 }) : undefined, tiles, { mode });
+  const opening = makeMappedWorld(stage, data, () => {}, halt.signal, time, set.ring ? wait(200, set.noRing ? null : { tiles: 3 }) : undefined, tiles, { mode, rule, billboards, mapMarks, tourEditor, exploreView });
   if (seed === 3 && set.tiles) faults.set(set.ads && kind !== '전투로 엶' ? '광고' : pick(['지도.places', '필름.warmTarget', '지도.light', '전투 만듦']), 1);
   if (kind === '이어 엶' && seed === 2) faults.set('렌더러 놓음', 1);
   const opened = await until(opening, 900);

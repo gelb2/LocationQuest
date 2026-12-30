@@ -1,5 +1,5 @@
 // 정본: [2D 지도와 핀](../../../design/GRAPHICS-RENDERING-CANON.md#2d-지도와-핀)
-import { roofGrid } from './ad-roofs.js';
+import { roofGrid } from '../mapped/roof-grid.js';
 import { cityTiles } from './city-tiles.js';
 import { MissingTiles, cityWorld } from './city-world.js';
 import { pixelRoutes } from './routes.js';

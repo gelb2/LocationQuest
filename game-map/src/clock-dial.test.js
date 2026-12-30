@@ -8,6 +8,7 @@ import { speak } from './shared/copy/index.js';
 registerHooks({
   resolve: (name, context, next) => name.endsWith('.css') ? { url: 'data:text/javascript,', shortCircuit: true } : next(name, context),
 });
+await import('./shared/copy/language.fixture.js');
 
 // 화면 없이 시계를 다는 데 필요한 만큼의 요소. 사건은 부모로 올라간다.
 class Node extends EventTarget {

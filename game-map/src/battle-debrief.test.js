@@ -20,6 +20,7 @@ const fixture = registerHooks({
     return next(id, context);
   },
 });
+await import('./shared/copy/language.fixture.js');
 const { wireTally } = await import('./battle/tally.js');
 const { field } = await import(stubs.get('/field/hook.js'));
 const { tankRoot } = await import(stubs.get('/tank/hull.js'));

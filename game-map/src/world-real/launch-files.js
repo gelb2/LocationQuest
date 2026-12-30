@@ -1,13 +1,12 @@
 // 정본: [메모리와 끊김](../../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import { expecting } from '../../../game-mode/src/arrivals.js';
 import { fetchAgain } from '../../../game-mode/src/fetch-again.js';
-import { mapBuffers } from '../mapped/buffer-pool.js';
-import { fetchPacked } from '../mapped/load-scene.js';
-import { layerFile, tileLayers } from '../mapped/load-tiles.js';
 import { tileFrame } from '../mapped/tile-index.js';
 import { touch } from './picture-size.js';
 import { landingArea } from './flyover.js';
 import { battleAhead, openingRoads, tileReach } from './tile-stream.js';
+
+export { receiveTiles } from '../mapped/receive-tiles.js';
 
 /** 전투의 카메라는 전차에서 조금 비켜난 곳을 본다(`camPresets`). 그 자리에서 재는 둘레에 드는 조각까지 받는다(m). */
 const sideways = 12;
@@ -21,20 +20,6 @@ export function launchTiles(index, region, { origin: [x, z], defaults }, reach =
     ...frame.around(at.x, at.z, reach + sideways).map(tile => tile.id),
     ...openingRoads(frame, defaults.snapped, defaults.routes, shift, frame.size * battleAhead),
   ])].filter(id => index.tiles[id]);
-}
-
-/** 조각의 파일을 받아 브라우저에 간직한다. 풀거나 짓지 않는다. 한 번에 조각 셋씩 받는다. */
-export async function receiveTiles(base, index, ids, { signal, progress, fetcher = fetchAgain } = {}) {
-  const waiting = [...ids];
-  await Promise.all(Array.from({ length: 3 }, async () => {
-    for (let id; (id = waiting.shift());) {
-      await Promise.all(tileLayers.map(async name => {
-        const layer = index.tiles[id].layers[name];
-        mapBuffers.recycle(await fetchPacked(base + 'tiles/' + id + '/' + name + '-' + layerFile(layer), fetcher, signal, layer[1]));
-      }));
-      progress?.();
-    }
-  }));
 }
 
 /** 지도와 전투가 쓰는 스크립트와 스타일을 모두 받는다. 하나라도 못 받으면 실패로 끝난다. */

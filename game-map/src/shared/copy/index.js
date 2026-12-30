@@ -13,12 +13,15 @@ const joined = async (battle, explore) => {
   const [base, more] = await Promise.all([battle, explore]);
   return { ...base, ui: { ...more.ui, ...base.ui }, names: { ...more.names, ...base.names } };
 };
-const load = {
-  en: () => joined(import('./en.js'), import('./explore/en.js')),
-  ja: () => joined(import('./ja.js'), import('./explore/ja.js')),
-  de: () => joined(import('./de.js'), import('./explore/de.js')),
-};
 const korean = { ui: {}, names: {} };
+const registered = {}, load = {};
+
+export function registerLanguageLoaders(kind, loaders) {
+  registered[kind] = loaders;
+  for (const name of Object.keys(loaders)) {
+    load[name] = () => joined(registered.battle?.[name]?.() ?? korean, registered.explore?.[name]?.() ?? korean);
+  }
+}
 /** 외국어 문구. 받은 것은 남기고 못 받은 것은 잊어 다음에 다시 받는다. */
 export function languagePacks(load, wait, report = console.error) {
   const kept = {};

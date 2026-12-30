@@ -26,13 +26,15 @@ test('3D와 2D 지도를 여는 스크립트는 모두 미리 받는 목록에 �
   const page = readFileSync(new URL('./mapped/explorer.js', import.meta.url), 'utf8').match(/const mapModules = [\s\S]*?\n};/)[0];
   const opened = [...page.matchAll(/import\('\.\.\/([^']+)'\)/g)].map(([, path]) => path);
   assert.ok(opened.length > 1);
-  const bundle = Object.fromEntries([...opened, 'battle/operation.js', 'battle/index.js', 'ads/index.js'].map(path => [path + '-ab', { type: 'chunk', facadeModuleId: '/repo/game-map/src/' + path, fileName: path + '-ab', imports: [], dynamicImports: path === 'world-real/map.js' ? ['ads/index.js-ab'] : [] }]));
+  const independent = ['ads/index.js', 'pixel-real/ads.js', 'world-real/map/explore-tools.js'];
+  const bundle = Object.fromEntries([...opened, 'battle/operation.js', 'battle/index.js', ...independent].map(path => [path + '-ab', { type: 'chunk', facadeModuleId: '/repo/game-map/src/' + path, fileName: path + '-ab', imports: [], dynamicImports: [] }]));
   const { default: vite } = await import('../vite.config.js');
   let list;
   vite.plugins.find(plugin => plugin.name === 'battle-prefetch').generateBundle.call({ emitFile({ source }) { list = JSON.parse(source); } }, {}, bundle);
   for (const path of opened) assert.ok(list.includes(path + '-ab'), path);
   // 광고 모듈도 첫 로딩에서 받는다. 투입한 뒤에 새로 받지 않는다.
   assert.ok(opened.includes('world-real/map.js') && list.includes('ads/index.js-ab'));
+  for (const path of independent) assert.ok(list.includes(path + '-ab'), path);
 });
 
 test('미리 받는 스크립트가 부르는 스타일도 목록에 들고, 그 밖의 스타일은 들지 않는다', async () => {

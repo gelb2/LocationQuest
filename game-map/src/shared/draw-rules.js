@@ -1,9 +1,9 @@
 // 정본: [그리는 조건](../../../design/RENDERING-STRATEGY-CANON.md#그리는-조건)
 // 장면에 놓이는 모든 종류의 LOD, 임포스터, 끝, 오클루전. 그리는 코드는 모두 이 파일에서 읽는다.
-// 모드의 거리와 화소는 일반모드가 draw-explore.js, 전투가 draw-battle.js 에 따로 적는다. 여기에는 단계를 고르는 셈, 임포스터와 그림자의 규격, 두 표를 짜는 일만 둔다.
+// 모드의 거리와 화소는 일반모드가 draw-profiles/explore.js, 전투가 draw-profiles/battle.js 에 따로 적는다. 여기에는 단계를 고르는 셈, 임포스터와 그림자의 규격, 두 표를 짜는 일만 둔다.
 // `px` 는 실제로 그리는 그림의 화소(CSS 화소가 아니다), `m` 은 카메라에서 잰 미터다. `px` 는 그것의 긴 변으로 잰다. `size` 가 있으면 그 길이(m)로 잰다. `most` 가 있으면 크게 보여도 이 거리(m)에서는 바뀐다.
-import { battleDraw } from './draw-battle.js';
-import { exploreDraw } from './draw-explore.js';
+import { battleDraw } from './draw-profiles/battle.js';
+import { exploreDraw } from './draw-profiles/explore.js';
 import { drawKinds } from './draw-kinds.js';
 
 /** 들고 나는 여유. 가까운 단계에 있던 것은 이만큼 더 멀어져야 바뀌고, 먼 단계에 있던 것은 이만큼 더 가까워져야 돌아온다. */

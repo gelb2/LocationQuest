@@ -8,7 +8,7 @@ import { tileManifest, tileScene } from '../mapped/load-tiles.js';
 import { withRoadPaving } from '../mapped/road-paving.js';
 import { shotsIn } from '../mapped/shots.js';
 import { stopSiteSteps } from '../mapped/stop-sites.js';
-import { tileName, tileOf } from '../mapped/tile-index.js';
+import { squares, tileName, tileOf } from '../mapped/tile-index.js';
 import { withTunnels } from '../mapped/tunnel-mouths.js';
 import { withViaducts } from '../mapped/viaducts.js';
 import { hanWaterY } from '../mapped/water-level.js';
@@ -76,12 +76,7 @@ export function cityBounds(index, frame) {
   return [Math.min(...xs) - frame.half, Math.min(...zs) - frame.half, Math.max(...xs) + frame.half, Math.max(...zs) + frame.half];
 }
 
-/** 상자에 닿는 조각 자리의 번호. 조각이 없는 자리도 든다. */
-export function squares(frame, [west, north, east, south]) {
-  const [c0, r0] = tileOf(frame.at(west, north)), [c1, r1] = tileOf(frame.at(east, south)), found = [];
-  for (let row = r0; row <= r1; row++) for (let col = c0; col <= c1; col++) found.push(tileName(col, row));
-  return found;
-}
+export { squares };
 
 /** 화면에 보이는 땅의 조각들. 가운데에 가까운 것이 앞이고 `most` 개까지다. `level` 은 화면 가운데 땅의 해발 높이다. */
 export function tilesInView(index, frame, { left, top, width, height, metres, level }, most, pad = 160) {

@@ -29,6 +29,7 @@ import { defaultOrigin, operationStops, readOperation, restoreStops, stopToRoad 
 import { placeName, speak } from './shared/copy/index.js';
 
 const hook = registerHooks({ load: (url, context, next) => url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context) });
+await import('./shared/copy/language.fixture.js');
 const { courseRoads } = await import('./battle/course-editor.js');
 const { newDepartures } = await import('./battle/on-page/course-tiles.js');
 const { operationFrame } = await import('./battle/operation.js');

@@ -5,7 +5,6 @@ import { runFrames } from '../mapped/frame-loop.js';
 import { loadPlaces, regionPins } from '../mapped/region-pins.js';
 import { groundSampler } from '../mapped/spatial.js';
 import { dayTimeOf } from '../sun-path.js';
-import { pixelAds } from './ads.js';
 import { openingPlaces, pixelCamera } from './camera.js';
 import { openCity } from './city-ground.js';
 import { drawLife } from './life.js';
@@ -28,7 +27,7 @@ const around = neighbours => neighbours.map(({ id, path }) => ({ id, base: new U
 
 /** `index` 는 3D 지도와 같은 조각 목록, `opened` 는 원점으로 놓는 구역이다. 없으면 구역 하나를 그린다. 조각을 그리는 지도는 `wide` 이고, 자유모드의 3D 지도와 같은 명령을 받는다.
  * `neighbours` 는 이어 그릴 다른 도시, `at` 은 처음 볼 자리, `visit(핀)` 은 다른 구역의 핀을 누른 일이다. */
-export async function makePixelScene(stage, data, select, { city, region, index, opened, neighbours = [], at, visit }) {
+export async function makePixelScene(stage, data, select, { city, region, index, opened, neighbours = [], at, visit, pixelAds }) {
   const canvas = document.createElement('canvas'), names = document.createElement('div'), ctx = canvas.getContext('2d', { alpha: false });
   canvas.className = 'real-pixel';
   canvas.dataset.sayLabel = '2D 지형';

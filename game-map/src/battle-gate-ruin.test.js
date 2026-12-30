@@ -11,6 +11,7 @@ import { hooks } from './battle/hooks.js';
 import { tileLayers, tileScene } from './mapped/load-tiles.js';
 import { groundSampler } from './mapped/spatial.js';
 import { checkIndex } from './mapped/tile-index.js';
+import { gateRuin } from './world-real/gate-ruin.js';
 import { assembleHanok, hanokPlans, hanokPrints } from './world-real/hanok.js';
 
 const root = new URL('../public/cities/seoul/tiles/', import.meta.url);
@@ -187,13 +188,13 @@ test('붕괴 모형은 조각을 세울 때 한 번 만들고 난수 차례를 �
   Math.random = () => { calls++; return random(); };
   try {
     // 지도가 조각을 세울 때 부르는 자리.
-    for (const mesh of first.group.children) mesh.userData.collapse();
+    for (const mesh of first.group.children) mesh.userData.collapse(gateRuin);
   } finally { Math.random = random; }
   assert.ok(calls === 0, `난수 ${calls}번`);
   const again = gate('-13_-1', '숭례문');
   hooks.landmark(again.group);
-  const part = first.near.userData.collapse();
-  assert.ok(part === again.near.userData.collapse() && part === again.far.userData.collapse(), '조각을 다시 지으며 새로 만들었다');
+  const part = first.near.userData.collapse(gateRuin);
+  assert.ok(part === again.near.userData.collapse(gateRuin) && part === again.far.userData.collapse(gateRuin), '조각을 다시 지으며 새로 만들었다');
   const [own] = modelParts(holder(again.plan, again.group), () => 0);
   assert.ok(own === part && part.ids.length <= landmarkRoom);
   const work = battleWork(), mark = work.mark(), soup = cutModel(part, [0, 0, 0], work);
@@ -208,14 +209,14 @@ for (const [id, name] of [['-13_-2', '광화문'], ['-10_-2', '흥인지문']]) 
 });
 
 test('붕괴 모형은 지금 선 조각의 재질을 쓰고, 조각이 해제한 재질을 붙들지 않는다', () => {
-  const first = gate('-13_-1', '숭례문'), before = first.near.userData.collapse().material;
-  const again = gate('-13_-1', '숭례문'), part = again.near.userData.collapse();
+  const first = gate('-13_-1', '숭례문'), before = first.near.userData.collapse(gateRuin).material;
+  const again = gate('-13_-1', '숭례문'), part = again.near.userData.collapse(gateRuin);
   assert.ok(before && part.material === again.near.material && part.mesh.material === part.material);
   assert.notEqual(part.material, before);
   before.dispose();
   assert.equal(part.material, again.near.material);
   part.material.dispose();
   assert.ok(!part.material && !part.mesh.material, '해제한 재질을 붙들고 있다');
-  assert.equal(again.near.userData.collapse(), part);
+  assert.equal(again.near.userData.collapse(gateRuin), part);
   assert.equal(part.material, again.near.material);
 });

@@ -2,14 +2,13 @@
 // 휠, 두 손가락, 단추로 다가가고 물러난다. 손가락이나 커서가 가리키는 곳은 화면의 그 자리에 남는다.
 import { MathUtils, Vector3 } from 'three';
 import { boxOf } from '../../../../game-mode/src/landscape.js';
-import { pace, wheelFactor } from './explore-zoom.js';
 
 const { clamp } = MathUtils;
 /** 가리킨 곳이 보는 거리의 이 배보다 멀면 거기까지만 당긴다. 지평선 가까이를 가리켜도 한 번에 멀리 날아가지 않는다. */
 const farAside = 2;
 
 /** `surface(x, z)` 는 그 자리의 땅이나 지붕의 높이. `zooming(on)` 은 보는 곳을 옮기기 앞뒤에 부른다. `changed` 는 직교 카메라의 배율만 바뀌었을 때 부른다. */
-export function approach({ canvas, orbit, reduced, surface, zooming, changed }) {
+export function approach({ canvas, orbit, reduced, surface, zooming, changed, pace, wheelFactor }) {
   const from = new Vector3(), way = new Vector3(), held = new Vector3(), shift = new Vector3();
   let left = 0, last;
 

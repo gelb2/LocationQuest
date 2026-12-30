@@ -1,7 +1,7 @@
 // 정본: [기기별 그림 크기](../../../design/RENDERING-STRATEGY-CANON.md#기기별-그림-크기)
 // 알파나 서로 다른 값 네 칸을 담은 그림을 ASTC 4×4(텍셀 1바이트)로 담는다. 블록마다 두 형식 가운데 오차가 작은 것을 쓴다. 끝 색은 RGBA 두 개(CEM 12)다.
 // 하나: 가중치 한 벌, 네 단계, 끝 색 8비트. 둘: 가중치 두 벌, 네 단계, 끝 색 48단계이고 한 칸(`apart`)이 따로 움직인다. 형식: Khronos Data Format, ASTC.
-import { astcBlocks, opaqueBlock } from '../../../game-mode/src/enemies/factory/astc.js';
+import { astcBlocks, opaqueBlock } from '../shared/astc.js';
 
 const steps = [0, 21, 43, 64];
 

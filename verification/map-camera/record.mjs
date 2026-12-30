@@ -24,9 +24,10 @@ const kinds = {
 
 async function session(kind, seed, each) {
   const { mappedCamera } = await import('../../game-map/src/world-real/camera.js');
+  const rule = await import('../../game-map/src/world-real/camera/explore-zoom.js');
   const roll = roller(seed), pick = list => list[Math.floor(roll() * list.length)], canvas = new Page(), label = `${kind} ${seed}`;
   let changes = 0, now = 1000, down = 120;
-  const map = mappedCamera(canvas, [-420, -300, 380, 340], { ground, roofAt, changed: () => { changes++; }, ...kinds[kind] });
+  const map = mappedCamera(canvas, [-420, -300, 380, 340], { rule, ground, roofAt, changed: () => { changes++; }, ...kinds[kind] });
   map.resize(1280, 720); map.reset();
   const go = (name, run) => {
     let said; try { said = run(); } catch (error) { said = '오류 ' + error.message; }

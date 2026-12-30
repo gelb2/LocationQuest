@@ -1,4 +1,4 @@
-import { sample } from '../shared/visit-frames.js';
+import { sample } from '../shared/frame-sample.js';
 
 export function runFrames(draw, page = document, request = requestAnimationFrame, cancel = cancelAnimationFrame, onError) {
   let ticket = null;

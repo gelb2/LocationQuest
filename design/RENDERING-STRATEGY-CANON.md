@@ -115,7 +115,7 @@
 
 > 오클루전 컬링 안되어 있으면 컴파일 에러 나게 스크립트 박아
 
-- 거리·화소와 종류별 단계·컬링 조건은 일반모드 [draw-explore.js](../game-map/src/shared/draw-explore.js), 전투 [draw-battle.js](../game-map/src/shared/draw-battle.js)에 각각 둔다. 두 표는 서로 읽지 않는다. [draw-rules.js](../game-map/src/shared/draw-rules.js)의 `drawRules({ battle, touch })`로 표를 고르고 공통 `stageOf`로 단계를 계산한다. 구역만 여는 지도(`tiles=0`)는 일반모드에 `alone`을 넘긴다. 그 화면에 없는 종류는 `absent`로 적는다.
+- 거리·화소와 종류별 단계·컬링 조건은 일반모드 [draw-profiles/explore.js](../game-map/src/shared/draw-profiles/explore.js), 전투 [draw-profiles/battle.js](../game-map/src/shared/draw-profiles/battle.js)에 각각 둔다. 두 표는 서로 읽지 않는다. [draw-rules.js](../game-map/src/shared/draw-rules.js)의 `drawRules({ battle, touch })`로 표를 고르고 공통 `stageOf`로 단계를 계산한다. 구역만 여는 지도(`tiles=0`)는 일반모드에 `alone`을 넘긴다. 그 화면에 없는 종류는 `absent`로 적는다.
 - 건물 가림 계산은 [building-cover.js](../game-map/src/shared/building-cover.js)를 같이 쓴다. 각 모드의 `reach.cover`가 가리개를 고르는 범위를 정한다. 두 표의 현재 값은 가까운 건물 200채, 먼 가리개 250채, 먼 가리개 시작 100m, 거리 300m, 가림 처리를 건너뛰는 하향 기준 40도다. [가리개 고르기](../game-map/src/world-real/occlusion-houses.js)
 - 첫 화면 복귀와 재출격 때 직전 화면의 LOD·임포스터 단계 이력과 건물 가림을 놓는다. 숨겨서 준비하는 그림은 그릴 모드의 표로 한 번 그리고 원래 카메라와 조건으로 돌아온다. 다른 모드의 준비 그림은 본 화면의 단계 이력을 읽거나 쓰지 않는다. [화면 조건과 이력](../game-map/src/world-real/stage-pick.js)
 - [조건 검사](../verification/check-draw-rules.mjs)는 `npm run check:draw-rules`다. 지도와 전투의 시작 파일에서 import로 이어지는 코드를 문법 나무로 읽고, 빠진 종류와 자리를 한 줄씩 찍고 실패한다. `npm run check:draw-rules -- tree street-rails`처럼 글자를 주면 그 글자가 든 줄만 본다.

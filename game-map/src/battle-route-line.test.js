@@ -1,5 +1,6 @@
 // 정본: [목적지와 경유지](../../design/BATTLE-CANON.md#목적지와-경유지)
 // 목적지 줄: 네 언어의 가장 긴 이름도 태블릿의 음악 단추와 접힌 시계 사이에 들고, 다른 글과 단추에 겹치지 않는다. 휴대폰과 데스크톱은 한 줄 그대로다.
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';

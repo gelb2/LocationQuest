@@ -1,6 +1,7 @@
 // 정본: [파괴](../../../design/BATTLE-CANON.md#파괴)
 // 지도가 건물 기록 대신 따로 만든 모형(사진으로 만든 병원·터미널·GA타워, 한옥, 성문, 온실, 역 승강장)을 전투가 부수는 자리.
 // 주인이 적힌 구간이면 그 삼각형을, 인스턴스면 그 모형을 층 묶음에 쓰고 서 있던 것을 지운다.
+import { gateRuin } from '../world-real/gate-ruin.js';
 import * as T from 'three';
 import { readable } from '../gpu-arrays.js';
 import { soup, soupOf } from './cut.js';
@@ -140,7 +141,7 @@ export function modelParts(b, gap) {
   if (landmarks.length) {
     // 무너질 때 쓰는 모형이 따로 있으면(숭례문) 거리 단계와 상관없이 그것을 자른다.
     const own = landmarks.find(mesh => mesh.userData.collapse);
-    if (own) return [own.userData.collapse()];
+    if (own) return [own.userData.collapse(gateRuin)];
     // 거리 단계로 여러 벌을 세운 명소는 만들어 둔 것 가운데 가장 자세한 모형을 읽는다. 글자판(색이 없다)은 지우기만 한다.
     const ready = landmarks.filter(({ userData, geometry }) => !userData.make && geometry.attributes.color);
     const from = ({ userData: { range } }) => range?.[0] ?? 0, nearest = Math.min(...ready.map(from)), use = ready.filter(mesh => from(mesh) === nearest);

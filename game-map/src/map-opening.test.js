@@ -1,3 +1,4 @@
+import * as rule from './world-real/camera/explore-zoom.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -110,6 +111,7 @@ test('Namsan board clips the city at the tower and fits the cut faces on either 
 
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
   const controls = mappedCamera(canvas, [-900, -900, 900, 900], {
+    rule,
     board, reduced: true, ground: () => 250, free: true, changed() {},
   });
   for (const [width, height] of [[390, 844], [1480, 1000], [1920, 900]]) {
@@ -129,6 +131,7 @@ test('Namsan board clips the city at the tower and fits the cut faces on either 
   }
   controls.dispose();
   const east = mappedCamera(canvas, [-900, -900, 900, 900], {
+    rule,
     board, azimuth: 120, reduced: true, ground: () => 250, free: true, changed() {},
   });
   east.reset();
@@ -155,6 +158,7 @@ test('N Seoul Tower close view clears terrain and fits the mast and the whole pl
   for (const aspect of [16 / 9, 9 / 16]) {
     const narrow = aspect < 1, canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
     const cameraControl = mappedCamera(canvas, [west - ox, north - oz, east - ox, south - oz], {
+      rule,
       narrow, reduced: true, ground, free: true, roofAt: topAt, changed() {},
       shot: () => nearShot(stage, subject, { narrow }),
     });

@@ -17,6 +17,7 @@ import { placeName, speak } from './shared/copy/index.js';
 
 const tank = globalThis.mapTank = { position: { x: 0, y: 0, z: 0 }, rotation: { y: .7 } };
 registerHooks({ load: (url, context, next) => url.endsWith('/tank/hull.js') ? { format: 'module', source: 'export const tankRoot = globalThis.mapTank;', shortCircuit: true } : next(url, context) });
+await import('./shared/copy/language.fixture.js');
 
 /** 넉넉히 잡은 글자 너비(em). 한글·한자·가나는 한 칸, 로마자와 숫자는 굵은 글꼴에서 잰 값보다 조금 넓다. */
 const wide = text => [...String(text)].reduce((sum, c) => sum + (c > '⺀' ? .95 : c === ' ' ? .3 : /[A-ZÄÖÜmw]/.test(c) ? .78 : /[iljtfr.,·()\-']/.test(c) ? .38 : .62), 0);
@@ -44,6 +45,7 @@ for (const [key, value] of Object.entries({
   window: new EventTarget(), dispatchEvent() {}, Path2D: class {}, devicePixelRatio: 2, innerWidth: 1000, innerHeight: 1000,
   OffscreenCanvas: class { getContext() { return layer(); } }, ResizeObserver: class { constructor(run) { watch = run; } observe() {} disconnect() {} },
 })) Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+
 const { largeMap } = await import('./battle/navigation-maps.js');
 
 const read = path => JSON.parse(gunzipSync(readFileSync(new URL('../public/cities/seoul/navigation/' + path, import.meta.url))));

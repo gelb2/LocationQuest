@@ -1,4 +1,5 @@
 // 정본: [소리와 진동](../../design/UI-CANON.md#소리와-진동)
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 

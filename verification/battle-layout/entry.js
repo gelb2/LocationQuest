@@ -23,6 +23,7 @@ import { mountBreach } from '@repo/game-map/src/battle/breach-hud.js';
 import { DEFAULT_LOADOUT, SLOT_LABELS, TURRET_IDS } from '@repo/game-mode/src/weapons/catalog.js';
 import { locationLabel } from '@repo/game-map/src/battle/navigation-label.js';
 import { mountDebrief } from '@repo/game-map/src/battle/debrief-panel.js';
+import '@repo/game-map/src/shared/copy/language.fixture.js';
 import { placeName, say, speak } from '@repo/game-map/src/shared/copy/index.js';
 import { argosCopy } from '@repo/game-map/src/battle/copy/argos.js';
 import { BoxGeometry, Mesh, Object3D, PerspectiveCamera, Vector3 } from '@repo/game-mode/src/compat/three.js';

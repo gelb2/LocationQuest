@@ -9,7 +9,7 @@ export function operationPlan({ city, base, files, guard }) {
     /** 작전 화면이 떠 있거나 여는 중이다. */
     get open() { return open; },
     /** 첫 화면의 로딩에서 작전 자료, 비행과 전투, 배경 소리를 함께 준비한다. */
-    async prepare(scene, { index, signal, phase }) {
+    async prepare(scene, { index, signal, phase, prepareExtra }) {
       if (!scene.flyingOver) throw new Error('서울 첫 비행을 시작하지 못했습니다.');
       const operation = import('../operation.js').then(async ({ courseReady, prepareOperation, prepareOperationScreen }) => {
         await courseReady();
@@ -18,7 +18,7 @@ export function operationPlan({ city, base, files, guard }) {
         return prepared;
       });
       const [made] = await Promise.all([operation, scene.prepareFlightEntry(phase, operation),
-        import('../../sound/ambience-synth.js').then(module => module.prepareAmbience())]);
+        prepareExtra?.()]);
       signal.throwIfAborted();
       prepared = made;
     },

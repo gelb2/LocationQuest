@@ -1,4 +1,5 @@
 // 정본: [서울 관광코스](../../QUEST-COURSE-CANON.md#서울-관광코스) · [화면](../../design/UI-CANON.md#서울-관광코스-화면)
+import './shared/copy/language.fixture.js';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, relative, resolve } from 'node:path';

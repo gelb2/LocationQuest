@@ -1,5 +1,6 @@
 // 정본: [탐색과 전투를 오갈 때](../../design/BATTLE-CANON.md#탐색과-전투를-오갈-때)
 // 한쪽 모드의 준비와 상태가 다른 쪽 화면에 남지 않는지 본다. 넘겨주는 코드는 실제 것을 쓴다.
+import * as rule from './world-real/camera/explore-zoom.js';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import test from 'node:test';
@@ -252,7 +253,7 @@ test('절반으로 줄인 그림자 지도를 원래 크기로 되돌린다', ()
 
 test('전투의 화각은 탐색에 남지 않고, 옮기는 동안 화면의 크기가 바뀌어도 튀지 않는다', () => {
   const canvas = Object.assign(new EventTarget(), { ownerDocument: new EventTarget(), style: {} });
-  const controls = mappedCamera(canvas, [-900, -900, 900, 900], { reduced: false, ground: () => 0, free: true, changed() {} });
+  const controls = mappedCamera(canvas, [-900, -900, 900, 900], { rule, reduced: false, ground: () => 0, free: true, changed() {} });
   controls.resize(1600, 900);
   const eye = new T.PerspectiveCamera(53, 16 / 9, .8, 9500), target = new T.Vector3();
   eye.position.set(0, 240, 160);

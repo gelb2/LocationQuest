@@ -15,6 +15,7 @@ import { openingLight, withClock } from './flight-clock.js';
 import { dayClock } from './day-clock.js';
 import { placeName, say, written } from '../shared/copy/index.js';
 import { withRing } from './load-scene.js';
+import { adPorts } from './ad-ports.js';
 import { mapBuffers } from './buffer-pool.js';
 import { mapShelf } from './map-shelf.js';
 import { regionFiles } from './region-files.js';
@@ -26,11 +27,11 @@ import { acrossAddress } from './opening/across.js';
 import { flatAddress, selectArrival } from './opening/pin-view.js';
 import { mapOpening } from './opening/index.js';
 import { nextStep } from './next-step.js';
-import { buttonStep } from '../world-real/camera/explore-zoom.js';
+import * as rule from '../world-real/camera/explore-zoom.js';
 import { regionFor } from './regions.js';
 import { citiesBeside, cityFor } from './city.js';
 import { loadTileAreas } from './load-tiles.js';
-import { courseLink, openExplore } from '../explore/index.js';
+import { courseLink, loadMapTools, openExplore, prepareMapAmbience } from '../explore/index.js';
 import { battleOpening } from '../battle/opening/index.js';
 import { battleStage } from '../battle/on-page/stage.js';
 import { keepPlace } from '../battle/on-page/keeper.js';
@@ -40,13 +41,20 @@ import { closePackWorkers } from '../pictures/pack.js';
 import { closeAudioContexts } from '../../../game-mode/src/audio/context.js';
 import { clearSoundtrack, soundtrackStats } from '../../../game-mode/src/ui/soundtrack.js';
 
+const { buttonStep } = rule;
+const warmAmbience = () => prepareMapAmbience().catch(console.error);
+
 const element = id => document.getElementById(id), never = () => new Promise(() => {});
 
 /** 그림을 그릴 지도. 게임모드는 지도가 부르지 않고 여기서 얹어 준다. 둘을 함께 받아 첫 화면에서 기다리지 않게 한다. */
 const mapModules = async next => {
-  if (next === '2d') return import('../pixel-real/map.js');
-  const [map, { battleOnMap }] = await Promise.all([import('../world-real/map.js'), import('../battle/on-map/index.js')]);
-  return { ...map, battleOnMap };
+  const { billboards, loadPixelAds } = adPorts();
+  if (next === '2d') {
+    const [map, { pixelAds }] = await Promise.all([import('../pixel-real/map.js'), loadPixelAds()]);
+    return { ...map, pixelAds };
+  }
+  const [map, { battleOnMap }, tools] = await Promise.all([import('../world-real/map.js'), import('../battle/on-map/index.js'), loadMapTools()]);
+  return { ...map, ...tools, battleOnMap, billboards };
 };
 
 /** 주소가 여는 도시와 구역, 처음 볼 자리. 남산 판과 전투는 여는 구역이 정해져 있다. */
@@ -242,14 +250,16 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     coming,
     make(module, mount, { next, data, ring, signal, tiled, wide, index, opened, first, there, view }) {
       const { press } = explore, time = day.sun(next), at = there ?? over;
-      if (wide) return module.makePixelScene(mount, data, index => press(index), { city, region: explore.titles.region, index, opened, neighbours: around.neighbours, at: at && map.frame().point(at[1], at[0]), visit: explore.visit });
-      if (next === '2d') return module.makePixelScene(mount, withRing(data, ring ?? {}), index => press(index), { city, region: explore.titles.region });
+      if (wide) return module.makePixelScene(mount, data, index => press(index), { city, region: explore.titles.region, pixelAds: module.pixelAds, index, opened, neighbours: around.neighbours, at: at && map.frame().point(at[1], at[0]), visit: explore.visit });
+      if (next === '2d') return module.makePixelScene(mount, withRing(data, ring ?? {}), index => press(index), { city, region: explore.titles.region, pixelAds: module.pixelAds });
       lostTiles('');
-      if (!tiled) return module.makeMappedWorld(mount, data, press, signal, time, files.ring(explore.titles.region.id, data));
+      const { billboards, mapMarks, tourEditor, exploreView } = module;
+      const tools = { rule, billboards, mapMarks, tourEditor, exploreView };
+      if (!tiled) return module.makeMappedWorld(mount, data, press, signal, time, files.ring(explore.titles.region.id, data), undefined, tools);
       return module.makeMappedWorld(mount, data, press, signal, time, undefined, {
         index, region: opened, base, city, board, battle: modes.battle, operation: modes.battle ? history.state?.argosOperation : undefined, battleReady: Boolean(chrome), battleSoon: first && together.battle, flyover: boot?.looking,
         shelf, lost: lostTiles, received: amount => boot?.phase('tiles', amount),
-        recovery: first && recovery, view, at: at && map.frame().point(at[1], at[0]) }, { mode: module.battleOnMap });
+        recovery: first && recovery, view, at: at && map.frame().point(at[1], at[0]) }, { ...tools, mode: module.battleOnMap });
     },
     prepare(candidate, { next, first, signal, left }) {
       candidate.light(day.sun(next));
@@ -293,7 +303,7 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     page: { controls: modeForControls, leaving: explore.leave, rested: explore.rested, say: explore.say, fold: () => chrome.open(false), prefetch: () => { prefetch.battle(); }, flatOpened: () => flatOpening, prepareEntry, aside, boarding: standing.hurry, boarded: () => standing.calm(map.renderer, map.signal), home() { if (spare) (boot ??= spare.mount()).choose = modes.accept; return boot; } } }), { visits } = modes;
 
   async function prepareEntry(scene, signal) {
-    await Promise.all([plan.prepare(scene, { index: map.index, signal, phase: boot.phase }), prefetch.battle(signal), prefetch.courses(map.index, signal), files.keep(explore.titles.region.id, signal)]);
+    await Promise.all([plan.prepare(scene, { index: map.index, signal, phase: boot.phase, prepareExtra: prepareMapAmbience }), prefetch.battle(signal), prefetch.courses(map.index, signal), files.keep(explore.titles.region.id, signal)]);
   }
   /** 첫 지도를 만드는 동안 함께 받을 것을 시작한다. 첫 화면은 비행의 준비에서 모두 받는다. */
   function coming({ next, first, tiled, index, signal }) {
@@ -302,11 +312,11 @@ export function startMappedExplorer(configuration, boot, cover, music) {
     // 전투 주소도 같다. 전투에서 나와 다시 투입할 때 작전 자료를 새로 받거나 길을 새로 셈하지 않는다. `spare` 는 메인화면으로 나갈 때 쓸 메뉴다.
     together = { battle: tiled && !modes.battle,
       operation: tiled && seoul ? plan.ready(index, signal) : undefined,
-      files: tiled ? Promise.all([prefetch.battle(signal), prefetch.ambience(), spare?.ready]) : undefined,
+      files: tiled ? Promise.all([prefetch.battle(signal), warmAmbience(), spare?.ready]) : undefined,
       // 작전 화면에서 고르는 출발지 13곳의 조각은 어느 주소로 열어도 첫 로딩에서 받는다.
       starts: seoul ? prefetch.starts(signal) : undefined,
       flat: next === '3d' ? Promise.resolve(settled).then(() => files.keep(explore.titles.region.id, signal)) : undefined, // 2D 단추와 걷는 길이 쓸 지금 구역의 자료
-      launch: apart && next === '2d' && !modes.battle ? prefetch.launch(signal, explore.titles.region.id, seoul) : undefined };
+      launch: apart && next === '2d' && !modes.battle ? prefetch.launch(signal, explore.titles.region.id, seoul, warmAmbience) : undefined };
   }
   // 전투를 준비하지 못해도 탐색 지도는 연다.
   async function prepareBattle(scene, signal, left) {
