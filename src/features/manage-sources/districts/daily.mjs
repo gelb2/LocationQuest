@@ -118,7 +118,7 @@ export async function open(folder, options = {}) {
   }
 
   const publish = () => asJob('publish', async () => {
-    const day = today(), problems = [], sources = sourcesOf(day).filter(source => !source.naming);
+    const day = today(), problems = [], allSources = sourcesOf(day), sources = allSources.filter(source => !source.naming);
     const [rows, bookings, sight, nature, culture] = await Promise.all(sheets.map(([id]) => read(id + '.json', []))), received = store.note('feed:OA-15486')?.day;
     if (!received || !rows.length || !sight.length) throw new Error('서울시 자료를 한 번도 받지 못했습니다');
     const state = { sources: Object.fromEntries(sources.map(source => [source.id, { rows: rowsOf(store, source, day) }])) };
@@ -151,15 +151,16 @@ export async function open(folder, options = {}) {
     if (translated.failed) problems.push(`번역 호출 ${translated.failed}번 실패. 남은 글은 원문으로 보이고 다음 날 다시 옮깁니다`);
     const files = build({ events, off, yearly, centres, places, memory, day, received, origin }), last = store.lastRun();
     problems.push(...searchFaults(files, origin).slice(0, 5).map(line => '검색 정보: ' + line));
-    const record = Object.fromEntries([...sources, ...feeds].map(({ id }) => {
+    const record = Object.fromEntries([...allSources, ...feeds].map(({ id, name, by }) => {
       const now = store.get('SELECT s.status, s.listed, s.message, r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? ORDER BY s.run_id DESC LIMIT 1', id), good = store.get(`SELECT r.day FROM run_sources s JOIN runs r ON r.id = s.run_id WHERE s.source_id = ? AND s.status = 'succeeded' ORDER BY s.run_id DESC LIMIT 1`, id);
-      return [id, { fresh: good?.day, checked: now?.day, failed: now?.status === 'failed' ? now.message ?? '끝까지 읽지 못함' : undefined, listed: now?.listed ?? 0, open: Object.values(state.sources[id]?.rows ?? {}).length }];
+      return [id, { name: name ?? (typeof by === 'string' ? by : by?.ko), fresh: good?.day, checked: now?.day, failed: now?.status === 'failed' ? now.message || '끝까지 읽지 못함' : undefined, listed: now?.listed ?? 0, open: Object.values(state.sources[id]?.rows ?? {}).length, problems: id === 'hangang' && river.problems?.length ? river.problems : undefined }];
     }));
     // 여러 공원에서 여는 행사도 글 하나로 센다. 계절 시설은 따로 받는 안내라 목록의 수에 넣지 않는다.
     if (record.hangang) record.hangang.open = new Set(parks.filter(event => !event.off && event.address.includes('/eventMng/')).map(({ address }) => address)).size;
     const asked = Object.values(store.note('asked') ?? {}).reduce((sum, count) => sum + count, 0);
     const failed = Object.entries(record).filter(([, one]) => one.failed).map(([id, one]) => `${id}: ${one.failed}`).concat((river.problems ?? []).map(line => '한강 행사 ' + line));
-    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, yearly: yearly.length, places: places.length, spots: places.filter(place => place.at).length, kept, dropped: { ...dropped, ...refused }, translated, sources: record, problems: [...failed, ...problems],
+    const ai = { day, ...store.aiCalls.dailyUsage(day) };
+    const status = { ran: new Date(store.now()).toISOString(), received, asked, run: last && { status: last.status, discovered: last.discovered, changed: last.changed, unchanged: last.unchanged, errors: last.error_count }, events: events.length, moved: events.filter(event => event.before).length, off: off.length, yearly: yearly.length, places: places.length, spots: places.filter(place => place.at).length, kept, dropped: { ...dropped, ...refused }, translated, ai, sources: record, problems: [...failed, ...problems],
       districts: Object.fromEntries(Object.entries(Object.groupBy(events, event => event.district)).map(([id, list]) => [id, list.length])), citywide: events.filter(event => event.wide).length };
     files.set('/status.json', JSON.stringify(status));
     if (!options.dry) {

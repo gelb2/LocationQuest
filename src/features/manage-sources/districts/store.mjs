@@ -204,11 +204,15 @@ export function openStore(file, { now = Date.now, random = Math.random } = {}) {
     ).lastInsertRowid,
     dailyUsage: day => {
       const row = get(
-        `SELECT COUNT(*) AS calls,
-                COALESCE(SUM(input_tokens), 0) AS inputTokens,
-                COALESCE(SUM(output_tokens), 0) AS outputTokens,
-                COALESCE(SUM(estimated_cost_usd), 0) AS costUsd
-         FROM ai_calls WHERE day = ?`,
+        `SELECT usage.calls, usage.inputTokens, usage.outputTokens, usage.costUsd, latest.model
+         FROM (
+           SELECT COUNT(*) AS calls,
+                  COALESCE(SUM(input_tokens), 0) AS inputTokens,
+                  COALESCE(SUM(output_tokens), 0) AS outputTokens,
+                  COALESCE(SUM(estimated_cost_usd), 0) AS costUsd,
+                  MAX(id) AS lastId
+           FROM ai_calls WHERE day = ?
+         ) AS usage LEFT JOIN ai_calls AS latest ON latest.id = usage.lastId`,
         day,
       );
       return {
@@ -217,6 +221,7 @@ export function openStore(file, { now = Date.now, random = Math.random } = {}) {
         outputTokens: row?.outputTokens ?? 0,
         totalTokens: (row?.inputTokens ?? 0) + (row?.outputTokens ?? 0),
         costUsd: row?.costUsd ?? 0,
+        model: row?.model ?? null,
       };
     },
   };

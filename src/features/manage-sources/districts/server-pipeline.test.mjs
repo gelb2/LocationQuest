@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -155,6 +155,48 @@ const sightRows = [
   },
 ];
 
+test('게시 상태에 한국 날짜 기준 Gemini 사용량과 출처별 실패를 기록한다', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'lq-districts-status-'));
+  let clock = at('2026-12-29');
+  const store = openStore(':memory:', { now: () => clock });
+  t.after(async () => { store.close(); await rm(dir, { recursive: true, force: true }); });
+  const feed = (id, name, read) => ({
+    id, name, read, list: `https://example.test/${id}`,
+    save: rows => writeFile(join(dir, `${id}.json`), JSON.stringify(rows)),
+  });
+  const desk = await open(dir, {
+    store, only: ['yongsan'], dry: true, most: 0, tell() {}, visit: () => ({}),
+    feeds: [
+      feed('OA-15486', '서울시 문화행사 정보', () => seoulEventRows),
+      feed('OA-21050', '서울시 관광명소', () => sightRows),
+      feed('test-feed', '시험 자료', () => clock === at('2026-12-29') ? [{}] : []),
+    ],
+  });
+  const status = async () => JSON.parse(await readFile(join(dir, 'status.json'), 'utf8'));
+  assert.equal(await desk.jobs.collect(), true);
+  await desk.jobs.publish();
+  assert.deepEqual((await status()).ai, {
+    day: '2026-12-29', calls: 0, inputTokens: 0, outputTokens: 0, totalTokens: 0, costUsd: 0, model: null,
+  });
+
+  const usage = { provider: 'gemini', model: 'gemini-2.5-flash', inputHash: 'fixture', status: 'ok', inputTokens: 120, outputTokens: 30, estimatedCostUsd: 0.000125 };
+  store.aiCalls.record({ ...usage, day: '2026-12-29' });
+  clock = at('2026-12-30');
+  store.aiCalls.record({ ...usage, day: '2026-12-30' });
+  store.aiCalls.record({ ...usage, day: '2026-12-30', model: 'gemini-3.5-flash-lite', status: 'failed', outputTokens: null });
+  assert.equal(await desk.jobs.collect(), false);
+  await desk.jobs.publish();
+
+  const published = await status();
+  assert.equal(published.translated.calls, 0);
+  assert.deepEqual(published.ai, {
+    day: '2026-12-30', calls: 2, inputTokens: 240, outputTokens: 30, totalTokens: 270, costUsd: 0.00025, model: 'gemini-3.5-flash-lite',
+  });
+  assert.deepEqual(published.sources['test-feed'], {
+    name: '시험 자료', checked: '2026-12-30', fresh: '2026-12-29', failed: '직전 1건에서 0건으로 줄어듦 (1건)', listed: 1, open: 0,
+  });
+});
+
 test('서버 파이프라인 종단간 흐름: collect → R2 상태 동기화 → Gemini 번역·R2 직접 게시 → out/ 없는 search → backup → check 웹훅 알림', async () => {
   const prevServerMode = process.env.LQ_SERVER_MODE;
   process.env.LQ_SERVER_MODE = '1';
@@ -238,6 +280,9 @@ test('서버 파이프라인 종단간 흐름: collect → R2 상태 동기화 �
     assert.equal(uploadedHome.ok, true);
     assert.equal(uploadedMap.ok, true);
     assert.equal(uploadedHealth.ok, true);
+    const uploadedStatus = await r2.getObject(publicBucket, 'districts/status.json');
+    assert.equal(uploadedStatus.ok, true);
+    assert.deepEqual(JSON.parse(uploadedStatus.body).ai, { day: '2026-12-30', ...store1.aiCalls.dailyUsage('2026-12-30') });
     desk1.close();
 
     // 3. R2 비공개 상태 커밋 + 피드 업로드
