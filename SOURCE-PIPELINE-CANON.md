@@ -397,7 +397,7 @@ flowchart LR
 
 행사 이름과 자리를 영어·일본어·독일어로, 가 볼 곳의 여는 시간·쉬는 날·가는 길을 영어에서 독일어로 옮긴다. 외국어 이름이 없는 박물관과 시장은 이름도 옮긴다([코드](src/features/manage-sources/districts/tongues.mjs)). 다른 데에는 LLM을 쓰지 않는다.
 
-- 공식 Google Gemini REST HTTPS API(`gemini-2.5-flash` 기본, `LQ_GEMINI_MODEL`로 변경, `^gemini-[a-z0-9.-]+$` 검증)를 `fetch()`로 직접 부른다. 인증 키 `GEMINI_API_KEY`는 요청 헤더 `x-goog-api-key`로만 전달하고 URL·로그·오류 메시지에 남기지 않는다. 하루(한국 시각 기준) 상한은 새 글 200개, 호출 8회(`LQ_GEMINI_MAX_DAILY_CALLS`), 토큰 100,000개(`LQ_GEMINI_MAX_DAILY_TOKENS`)이며 호출마다 `ai_calls` 표에 덧붙여 기록한다.
+- 공식 Google Gemini REST HTTPS API(`gemini-3.5-flash-lite` 기본, `LQ_GEMINI_MODEL`로 변경, `^gemini-[a-z0-9.-]+$` 검증)를 `fetch()`로 직접 부른다. 인증 키 `GEMINI_API_KEY`는 요청 헤더 `x-goog-api-key`로만 전달하고 URL·로그·오류 메시지에 남기지 않는다. 하루(한국 시각 기준) 상한은 새 글 200개, 호출 8회(`LQ_GEMINI_MAX_DAILY_CALLS`), 토큰 100,000개(`LQ_GEMINI_MAX_DAILY_TOKENS`)이며 호출마다 `ai_calls` 표에 덧붙여 기록한다.
 - 한 번 옮긴 글은 원문의 해시로 기억해 다시 묻지 않는다.
 - 원문에 없는 숫자가 생기거나 세 자리가 넘는 숫자가 빠지거나 한글이 남거나 너무 길면 그 언어의 글을 버린다. 세 번 버린 글은 원문으로 둔다.
 - 하루 한도에 닿거나 `GEMINI_API_KEY`가 없거나 일시 오류가 나면 원문을 보이고 다음 날 다시 옮긴다. `401`·`403` 응답은 남은 묶음을 즉시 중단한다. [시험](src/features/manage-sources/districts/daily.test.mjs) · [번역 시험](src/features/manage-sources/districts/tongues.test.mjs)

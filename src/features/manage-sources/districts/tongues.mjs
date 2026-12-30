@@ -5,7 +5,7 @@ import { startsLike } from './roman.mjs';
 import { koreanDay } from './rules.mjs';
 
 export const edition = 1;
-export const defaultModel = 'gemini-2.5-flash';
+export const defaultModel = 'gemini-3.5-flash-lite';
 export const model = defaultModel;
 export const modelPattern = /^gemini-[a-z0-9.-]+$/u;
 
