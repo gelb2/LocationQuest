@@ -4,7 +4,7 @@ import test from 'node:test';
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three';
 import { cameraOcclusion } from './world-real/occlusion.js';
 import { useFirstVertex } from './webgl-resources.js';
-import { twin } from './battle/merge.js';
+import { twin } from './render/merge.js';
 import { limitReach } from './world-real/draw-reach.js';
 import { snowOn } from './world-real/season.js';
 

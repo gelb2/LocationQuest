@@ -6,10 +6,10 @@ import { unitLayer } from '../shared/unit-layers.js';
 import { rules } from '../world-real/lod.js';
 import { flyby } from './precision-pass.js';
 import { makeAS03 } from './as03-model.js';
-import { view } from './effect-view.js';
+import { view } from '../render/effect-view.js';
 import { jetPath } from '../../../game-mode/src/enemies/jet-path.js';
-import { coverOf, openStage } from './stage.js';
-import { sightOf } from './unit-draw-sight.js';
+import { coverOf, openStage } from '../render/stage.js';
+import { sightOf } from '../render/unit-draw-sight.js';
 
 /** 기체를 만들고 고르는 쪽. 로딩에서 한 번 연다. `craft` 를 makePrecision 에 넘기면 풀의 칸마다 하나씩 만든다. `clock()` 은 전투의 시계다. */
 export function openPrecisionDraw({ clock }) {

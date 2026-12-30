@@ -10,7 +10,7 @@ import { mirrorSight } from './shared/mirror-sight.js';
 import { castLayer, stillLayer } from './shared/unit-layers.js';
 
 // 게임 모듈을 바꿔 끼운 뒤에 읽는다.
-const { camera, drawn, layer } = await import('./battle/scene.js'), { mostBones } = await import('./battle/unit-draw-pose.js');
+const { camera, drawn, layer } = await import('./battle/scene.js'), { mostBones } = await import('./render/unit-draw-pose.js');
 // 그림자 도형은 줄이기 전의 모형으로 짓는다(tools/unit-factory/shades/make.mjs). 같은 모형과 견준다.
 const made = await stockAll({ whole: true }), { crowd } = made, shadows = { clear() {}, lay() {} };
 drawn.placed = () => crowd.arrange(camera, shadows);

@@ -1,6 +1,6 @@
 // 정본: [도하](../../../design/BATTLE-CANON.md#도하)
 import * as T from 'three';
-import { stages, view } from './effect-view.js';
+import { stages, view } from '../render/effect-view.js';
 import { dampLife } from './ford.js';
 
 export const finish = `

@@ -12,11 +12,10 @@ import { escortLights } from './escort-lights.js';
 import { fading, pose, soot, swap } from './escort-paint.js';
 import { podLong, podParts, tankLong, tankParts } from './escort-parts.js';
 import { lensSight } from './lens-sight.js';
-import { fusedMaterial, twin } from './merge.js';
-import { openStage } from './stage.js';
-import { coverOf } from './unit-cards.js';
-import { unitLists } from './unit-draw-list.js';
-import { sightOf } from './unit-draw-sight.js';
+import { fusedMaterial, twin } from '../render/merge.js';
+import { openStage, coverOf } from '../render/stage.js';
+import { unitLists } from '../render/unit-draw-list.js';
+import { sightOf } from '../render/unit-draw-sight.js';
 
 const texels = 4, moduleBones = 4, linkPitch = .34, trackSide = 1.62, shoeScale = .78;
 /** 화면 밖을 볼 때 상자에 더하는 폭(m). 궤도판과 쏠 때 물러나는 포신이 상자 밖으로 이만큼 나간다. */

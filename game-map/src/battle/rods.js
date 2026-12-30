@@ -11,7 +11,7 @@ import { late } from '../../../game-mode/src/late.js';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { concreteDebris, damageBuilding, fracturedChunks } from '../../../game-mode/src/world/buildings.js';
 import { unitLayer } from '../shared/unit-layers.js';
-import { pickAtDraw, stageGlsl, stages } from './effect-view.js';
+import { pickAtDraw, stageGlsl, stages } from '../render/effect-view.js';
 import { rimGlsl, rimShape, seeRim } from './puff-rim.js';
 import { pickLumps } from './rod-lumps.js';
 

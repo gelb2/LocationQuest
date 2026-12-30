@@ -4,14 +4,13 @@ import * as T from 'three';
 import { shades } from '../shared/draw-rules.js';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { mirrorSight } from '../shared/mirror-sight.js';
-import { sightOf } from './unit-draw-sight.js';
+import { sightOf } from '../render/unit-draw-sight.js';
+import { shadowSight } from './unit-shadow-options.js';
 
 /** 그림자가 떨어질 수 있는 가장 낮은 땅(m). 두 도시의 가장 낮은 강바닥보다 낮다. */
 const lowest = -15;
 /** 가림을 견줄 때 그림자가 떨어진 땅에서 더 내려가 보는 길이(m)와, 땅을 다시 재는 움직임(m), 가림을 견주는 해의 가장 낮은 높이(사인)다. */
 const below = 2, stir = 2, dusk = .05;
-/** 게임의 값이다. 치트 검증판이 `spare` 를 끄면 화면에 닿지 않는 그림자까지 그린다. */
-export const shadowSight = { spare: true };
 
 /** 값은 배열로 주고받는다. 소수를 인자나 바깥 변수로 넘기면 부를 때마다 엔진이 객체를 만든다. */
 export function openShadowSight() {

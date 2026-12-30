@@ -6,20 +6,23 @@ const at = path => new URL(path, import.meta.url).href;
 const quiet = 'data:text/javascript,' + encodeURIComponent('export const AUDITION = []; export const audio = new Proxy({ lib: {} }, { get: (own, name) => own[name] ??= () => {} });');
 registerHooks({ resolve(id, context, next) {
   if ((context.parentURL ?? '').includes('/game-mode/src/')) {
-    if (id.endsWith('/compat/three.js')) return next(at('./battle/three.js'), context);
+    if (id.endsWith('/compat/three.js')) return next(at('./render/three.js'), context);
     if (id.endsWith('/scene.js')) return next(at('./battle/scene.js'), context);
     if (id.endsWith('/audio/index.js')) return { shortCircuit: true, url: quiet };
   }
   return next(id, context);
 } });
+await import('./battle/three.js');
 const { bindCanvas } = await import('./battle/host.js');
 bindCanvas({ style: {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1280, height: 720 }), addEventListener() {} });
 const { loadGame } = await import('./battle-game.fixture.mjs');
-export const { game, mode, done } = await loadGame();
+const { game, mode, done, closeEnemySession } = await loadGame();
+export { game, mode, done };
 const [{ modelParts }, { layout }, { raise }] = [await mode('enemies/factory/model.js'), await mode('enemies/factory/skin.js'), await mode('enemies/factory/skeletons.js')];
 export const { fleet } = await mode('enemies/units/index.js');
 export const assets = await mode('enemies/assets.js');
 for (const name of ['enemies/jets.js', 'enemies/station.js', 'world/city.js']) await mode(name);
+closeEnemySession();
 done();
 const T = await import('three'), { cardRenderer } = await import('./cards.fixture.mjs'), units = await import('./battle/units.js');
 // 게임의 프레임을 돌리는 준비가 대신 세운 장면에 달아 둔 것을 전투의 장면으로 옮긴다.

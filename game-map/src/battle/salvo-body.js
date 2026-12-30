@@ -1,14 +1,14 @@
 // 정본: [순항 미사일 살보](../../../design/BATTLE-CANON.md#순항-미사일-살보) · [모든 오브젝트의 네 조건](../../../design/RENDERING-STRATEGY-CANON.md#모든-오브젝트의-네-조건)
 // 순항 미사일의 몸체를 하나마다 끝, 화면 밖, 건물에 가림, 거리 단계의 차례로 고른다. 먼 것은 유닛의 그림판과 같은 드로우콜에 놓는다. 나는 길은 셰이더(salvo-art.js)와 같은 식으로 셈한다.
 import * as T from 'three';
-import { MeshStandardMaterial } from './three.js';
+import { MeshStandardMaterial } from '../render/three.js';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { rules } from '../world-real/lod.js';
-import { coarse } from './coarse.js';
-import { pickAtDraw, view } from './effect-view.js';
+import { coarse } from '../render/coarse.js';
+import { pickAtDraw, view } from '../render/effect-view.js';
 import { sheet } from './salvo-paint.js';
-import { coverOf, openStage } from './stage.js';
-import { sightOf } from './unit-draw-sight.js';
+import { coverOf, openStage } from '../render/stage.js';
+import { sightOf } from '../render/unit-draw-sight.js';
 
 /** 모형의 길이(m)와, 가운데에서 가장 먼 정점까지의 거리(m). */
 export const long = 11;

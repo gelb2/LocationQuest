@@ -580,7 +580,7 @@ node ios/scripts/round.mjs mac --build=판
 - 멈춘 파편도 건물에 가리면 보내지 않는다. 카메라와 가리개가 그대로면 앞 장의 답을 쓰고 버퍼를 다시 올리지 않는다.
 - 도하의 바퀴 자국과 물결은 아직 남은 것 가운데 화면에 드는 것만 적은 차례대로 보낸다. 물의 단계는 차마다 둘레의 물이 차지하는 크기로 정한다. 차 여러 대의 물과 지나온 자국을 한 무리로 묶지 않는다. 신의 지팡이의 기둥은 16화소 아래에서 흐르는 결 대신 그 평균을 쓴다. 구름은 덩이 112개 가운데 화면에 드는 것만 있던 차례대로 보내고, 덩이의 자리는 [셰이더와 같은 식](../game-map/src/battle/rod-lumps.js)으로 셈한다.
 
-[고르기](../game-map/src/battle/effect-view.js) · [구운 불길](../game-map/src/battle/flame-sheet.js) · [시험](../verification/glsl/effects.test.mjs) · [파편 시험](../verification/glsl/pieces.test.mjs)
+[고르기](../game-map/src/render/effect-view.js) · [구운 불길](../game-map/src/battle/flame-sheet.js) · [시험](../verification/glsl/effects.test.mjs) · [파편 시험](../verification/glsl/pieces.test.mjs)
 
 **읽어야 하는 표시는 화면 안에서 사라지지 않는다.** 걷는 길, 고른 장소의 고리와 빛기둥, 조준 고리는 [조건표](../game-map/src/shared/draw-rules.js)의 `mark` 줄을 따른다. 전투에서는 걷는 길과 장소 표시를 끄고, 조준 고리는 원본 화면(/game-mode)에만 있다.
 

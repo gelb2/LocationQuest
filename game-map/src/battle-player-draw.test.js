@@ -9,7 +9,7 @@ import { armoryOnMap } from './battle/on-map/armory.js';
 import { unitLayer } from './shared/unit-layers.js';
 import { lodSeconds } from './world-real/lod.js';
 
-const { fuseModule, fuseTank } = await import('./battle/units.js'), { camera, drawn, layer, scene } = await import('./battle/scene.js'), { coarse } = await import('./battle/coarse.js');
+const { fuseModule, fuseTank } = await import('./battle/units.js'), { camera, drawn, layer, scene } = await import('./battle/scene.js'), { coarse } = await import('./render/coarse.js');
 const { shtoraHalo, tankRoot } = await mode('tank/hull.js'), { createWeaponModule, weaponModules } = await mode('tank/modules.js'), { SECONDARY_IDS } = await mode('weapons/catalog.js'), { field } = await mode('field/hook.js');
 fuseTank();
 const made = await stockAll({ list: [{ kind: 'heavy', spec: fleet.heavy[0] }], cards: true }), { player } = made, { mesh } = made.cards.cards, { array } = mesh.geometry.attributes.cardState.data;

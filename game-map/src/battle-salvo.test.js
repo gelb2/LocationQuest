@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Texture, Vector3 } from 'three';
 import { openBreach, breachTally } from './battle/breach.js';
-import { view } from './battle/effect-view.js';
+import { view } from './render/effect-view.js';
 import { makeSalvo } from './battle/salvo.js';
 import { flameInside, spread } from './battle/salvo-art.js';
 import { salvoGeometry } from './battle/salvo-model.js';

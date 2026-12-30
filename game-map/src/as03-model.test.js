@@ -6,7 +6,7 @@ import * as T from 'three';
 import { fleet, mode } from './battle-unit-stock.fixture.mjs';
 
 const { flyingSize } = await mode('enemies/units/index.js'), { pbr } = await mode('tank/materials.js'), { shtoraHalo, shtoraLensMat } = await mode('tank/hull.js');
-const { lit } = await import('./battle/three.js'), { as03Long, as03Scale, makeAS03, packed } = await import('./battle/as03-model.js');
+const { lit } = await import('./render/three.js'), { as03Long, as03Scale, makeAS03, packed } = await import('./battle/as03-model.js');
 const { as03Marks, as03Parts } = await import('./battle/as03-geometry.js'), { as03Paints } = await import('./battle/as03-appearance.js'), { lettered, striped } = await import('./battle/as03-geometry-marks.js');
 
 const trianglesOf = ({ index, attributes: { position } }) => (index ?? position).count / 3;

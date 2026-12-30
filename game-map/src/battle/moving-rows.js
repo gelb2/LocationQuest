@@ -2,7 +2,7 @@
 // 날아가는 파편, 탄, 탄피, 멈춘 잔해, 접촉 그림자처럼 자리를 줄로 적는 묶음을 그리기 직전에 고른다. 자리도 시야도 가리개도 그대로면 앞 장의 답을 쓴다.
 // 보이는 줄을 앞으로 모아 그만큼만 그린다. 나머지 줄도 뒤에 남겨 두므로, 그림자는 그 가운데 해의 눈에 드는 줄을 따로 고른다(batch.js 의 `rubbleShade`).
 import * as T from 'three';
-import { view } from './effect-view.js';
+import { view } from '../render/effect-view.js';
 
 /** 다시 올릴 구간을 적는다. 구간은 속성마다 한 개를 돌려 쓴다. */
 function upload(attribute, count, range) {

@@ -11,7 +11,7 @@ globalThis.ruinExitBattle = () => make();
 globalThis.location ??= { search: '' };
 globalThis.requestAnimationFrame ??= run => setTimeout(run, 0);
 const stub = 'data:text/javascript,' + encodeURIComponent('export const openBattle = async () => globalThis.ruinExitBattle(); export const prepareUnits = () => ({ dispose() {} });');
-const hook = registerHooks({ resolve: (id, context, next) => context.parentURL?.includes('/battle/on-map/') && ['../index.js', '../unit-preparation.js'].includes(id) ? { shortCircuit: true, url: stub } : next(id, context) });
+const hook = registerHooks({ resolve: (id, context, next) => context.parentURL?.includes('/battle/on-map/') && ['../index.js', '../prepare-models.js'].includes(id) ? { shortCircuit: true, url: stub } : next(id, context) });
 const { battleOnMap } = await import('./battle/on-map/index.js');
 test.after(() => hook.deregister());
 

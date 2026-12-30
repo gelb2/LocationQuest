@@ -4,7 +4,7 @@
 import * as T from 'three';
 import { shadowMap } from '../shared/draw-rules.js';
 import { unitLayer } from '../shared/unit-layers.js';
-import { stages, view } from './effect-view.js';
+import { stages, view } from '../render/effect-view.js';
 import { isPiece, longestOf } from './piece-paint.js';
 
 /** 한 묶음이 세울 수 있는 상자의 수. 넘친 줄은 모형으로 그린다. */

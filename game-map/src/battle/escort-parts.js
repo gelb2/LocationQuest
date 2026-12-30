@@ -3,11 +3,11 @@
 import * as T from 'three';
 import { shtoraLensMat } from '../../../game-mode/src/tank/hull.js';
 import { escortMoves } from '../../../game-mode/src/escort/mesh.js';
-import { coarse } from './coarse.js';
+import { coarse } from '../render/coarse.js';
 import { join, settled, strip } from './escort-shape.js';
 import { made as baked, slimmed } from './escort-slim.js';
-import { fuse } from './merge.js';
-import { standing } from './unit-cards.js';
+import { fuse } from '../render/merge.js';
+import { standing } from '../render/standing.js';
 
 /** 거리 단계의 수와, 먼 단계의 렌즈에서 한자리에 모으는 폭(m). */
 const stages = 3, lensGrain = .06;

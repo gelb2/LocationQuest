@@ -9,7 +9,7 @@ import { openShadowSight } from './battle/shadow-sight.js';
 import { lodSeconds, rules, unitStage } from './world-real/lod.js';
 
 // 게임 모듈을 바꿔 끼운 뒤에 읽는다.
-const { camera: view, drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js'), { marks } = await import('./battle/unit-draw-shape.js'), { mostBones } = await import('./battle/unit-draw-pose.js');
+const { camera: view, drawn, scene } = await import('./battle/scene.js'), { unitDraw } = await import('./battle/unit-draw.js'), { marks } = await import('./battle/unit-draw-shape.js'), { mostBones } = await import('./render/unit-draw-pose.js');
 
 const { makeWatch } = await import('./cheat/gate/shadow-dirty.js');
 const { knockOut, retireHull } = await mode('enemies/wrecks.js'), { stepWrecks } = await mode('effects/falling-wrecks.js'), { dropDebris } = await mode('effects/collapse.js'), { sprites } = await import('./battle/scene.js');

@@ -6,9 +6,9 @@ import { castLayer } from '../shared/unit-layers.js';
 import * as hull from '../../../game-mode/src/tank/hull.js';
 import { weaponModules } from '../../../game-mode/src/tank/modules.js';
 import { moduleBones, tankBones } from './shadow-own-bones.js';
-import { unitLists } from './unit-draw-list.js';
-import { poseTable } from './unit-draw-pose.js';
-import { locateUnit, placeOf } from './unit-draw-sight.js';
+import { unitLists } from '../render/unit-draw-list.js';
+import { poseTable } from '../render/unit-draw-pose.js';
+import { locateUnit, placeOf } from '../render/unit-draw-sight.js';
 import { shadeSheet } from './unit-shades.js';
 
 const ids = Object.keys(made), most = Math.max(...ids.map(id => made[id].bones.length));

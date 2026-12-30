@@ -8,7 +8,7 @@ import { frustumOf, makeShooter } from '../../verification/draw-rules/shots.mjs'
 const pen = { beginPath() {}, moveTo() {}, lineTo() {}, stroke() {} }, height = 663;
 globalThis.location ??= { search: '?battle&seed=17' };
 globalThis.document ??= { createElement: () => ({ getContext: () => pen }) };
-const { caps, chipReach, makeDust } = await import('./battle/dust.js'), { view } = await import('./battle/effect-view.js');
+const { caps, chipReach, makeDust } = await import('./battle/dust.js'), { view } = await import('./render/effect-view.js');
 
 /** `from` 에서 `aim` 을 보는 카메라. (0, 5, 60)에서 앞을 보면 z 0 에서 가로 ±48.5m, 세로 5±24.2m 가 든다. */
 function eye(from = [0, 5, 60], aim = [0, 5, 0]) {

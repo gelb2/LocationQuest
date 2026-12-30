@@ -95,7 +95,7 @@ const stubs = {
   operation: make(`export const origin = undefined;`),
 };
 const swaps = [['three', 'three'], ['/pictures/pack.js', 'pack'], ['/frame-values.js', 'frame'], ['/beacon.js', 'beacon'], ['/markers.js', 'markers'], ['/signs.js', 'signs'], ['/route-line.js', 'line'], ['/render-measure.js', 'measure'], ['/scene.js', 'scene'],
-  ['/tile-world.js', 'tiles'], ['/plan-textures.js', 'plan'], ['/load-scene.js', 'ring'], ['/editor-bridge.js', 'editor'], ['/ads/enabled.js', 'allowed'], ['/ads/index.js', 'ads'], ['/unit-preparation.js', 'units'], ['/operation.js', 'operation']];
+  ['/tile-world.js', 'tiles'], ['/plan-textures.js', 'plan'], ['/load-scene.js', 'ring'], ['/editor-bridge.js', 'editor'], ['/ads/enabled.js', 'allowed'], ['/ads/index.js', 'ads'], ['/prepare-models.js', 'units'], ['/operation.js', 'operation']];
 const mine = /\/(?:world-real\/map|battle\/on-map)(?:\.js|\/)/;
 registerHooks({
   resolve(id, context, next) {

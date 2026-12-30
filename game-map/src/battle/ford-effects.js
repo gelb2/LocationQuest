@@ -2,7 +2,7 @@
 import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { dampLife, disturbedLife } from './ford.js';
-import { pickAtDraw, stageGlsl, stages } from './effect-view.js';
+import { pickAtDraw, stageGlsl, stages } from '../render/effect-view.js';
 import { depth, finish, noise, traces } from './ford-traces.js';
 import { seeRim } from './puff-rim.js';
 

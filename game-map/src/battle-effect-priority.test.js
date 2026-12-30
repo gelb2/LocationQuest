@@ -4,7 +4,8 @@ import { Vector3 } from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
 test('전용 효과가 가득 차면 오래된 꼬리 연기, 꼬리 불꽃 순으로만 양보한다', async t => {
-  const { game, done } = await loadGame('?battle&seed=7&debug');
+  const { game, done, closeEnemySession } = await loadGame('?battle&seed=7&debug');
+  t.after(closeEnemySession);
   done();
   const { prepareBattleEffects, spawnSprite, vfxParticles, effectPoolCounts } = game;
   t.after(prepareBattleEffects());

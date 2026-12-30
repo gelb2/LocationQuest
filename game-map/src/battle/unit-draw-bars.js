@@ -1,7 +1,7 @@
 // 정본: [묶어 그리는 적](../../../design/BATTLE-CANON.md#묶어-그리는-적)
 // 체력 막대의 바탕과 눈금. 모든 기종이 한 메시를 함께 쓴다.
 import * as T from 'three';
-import { MeshBasicMaterial } from './three.js';
+import { MeshBasicMaterial } from '../render/three.js';
 
 /** `own` 은 전투를 닫을 때 놓을 것을 받아 적는다. */
 export function healthBars(most, anchor, own) {

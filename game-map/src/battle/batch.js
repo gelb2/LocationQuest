@@ -4,7 +4,7 @@ import * as T from 'three';
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { castManyLayer, unitLayer } from '../shared/unit-layers.js';
 import { followSource, mirrorOf, readMirror } from '../world-real/material-mirror.js';
-import { stages, view } from './effect-view.js';
+import { stages, view } from '../render/effect-view.js';
 import { movingRows } from './moving-rows.js';
 import { isStaged, pieceStages, seePicture } from './piece-paint.js';
 import { dropShade, face, shadeBox, standPieces } from './piece-stand.js';

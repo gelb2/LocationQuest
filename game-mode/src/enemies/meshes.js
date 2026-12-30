@@ -1,12 +1,14 @@
 import * as THREE from '../compat/three.js';
-import { field } from '../field/hook.js';
-import { late } from '../late.js';
-import { sampleTerrainHeight } from '../world/terrain.js';
-import { tankRoot } from '../tank/hull.js';
 import { enemies, hpBgMat } from './assets.js';
 import { renewState } from './station.js';
 import { buildUnit } from './factory/unit.js';
 import { flyingSize, specOf } from './units/index.js';
+
+let spawns;
+export function bindEnemySpawns(ports) {
+  spawns = ports;
+  return () => { if (spawns === ports) spawns = undefined; };
+}
 
 /** 체력 막대. 규칙의 하나라 기종이 달라도 같다. */
 function healthBar(root, hpY, barW) {
@@ -35,17 +37,17 @@ export function createEnemyMesh(kind, tier = 0, spec = specOf(kind)) {
 }
 
 export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, orbitAng = 0, orbitDist = 50, orbitSpd = 0, anchorX = 0, anchorZ = 0, spec }) {
-  if (field.hasRoom && !field.hasRoom()) return;
-  const m = late.takeUnit(kind, spec);
+  if (!spawns?.hasRoom()) return;
+  const m = spawns.takeUnit(kind, spec);
   if (!m) return;
-  const groundY = kind === 'air' ? y : sampleTerrainHeight(x, z);
+  const groundY = kind === 'air' ? y : spawns.heightAt(x, z);
   m.root.position.set(x, groundY, z);
   m.root.rotation.y = rotY;
   m.root.visible = true;
   const crushLevel = kind === 'light' ? 1 : (kind === 'heavy' ? 2 : 99);
   const enemy = m.state;
-  renewState(enemy, x, z);
-  enemy.id = late.enemySeq++;
+  renewState(enemy, x, z, spawns.clock());
+  enemy.id = spawns.nextId();
   enemy.kind = kind;
   enemy.country = m.spec.country;
   enemy.name = m.spec.name;
@@ -107,6 +109,8 @@ export function addEnemyInstance({ kind, x, y, z, rotY = 0, stationary = false, 
 }
 
 export function spawnCrushLineup() {
+  if (!spawns) return;
+  const tankRoot = spawns.playerRoot();
   const sinY = Math.sin(tankRoot.rotation.y);
   const cosY = Math.cos(tankRoot.rotation.y);
   const rightX = cosY, rightZ = -sinY;

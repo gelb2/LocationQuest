@@ -5,7 +5,8 @@ import test from 'node:test';
 import * as T from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
-const { game, mode, done } = await loadGame('?battle&seed=7&debug');
+const { game, mode, done, closeEnemySession } = await loadGame('?battle&seed=7&debug');
+test.after(closeEnemySession);
 const parts = Object.assign({}, ...await Promise.all(['weapons/guns.js', 'weapons/added-shots.js', 'weapons/added.js', 'weapons/catalog.js', 'weapons/side-guns.js', 'tank/modules.js', 'effects/spawn.js', 'effects/shot-flight.js', 'audio/index.js', 'input/pointer.js'].map(mode)));
 done();
 const { field, late, tankRoot, updateVFX } = game;

@@ -124,7 +124,7 @@ export async function openMap({ keep, region, fights = true, deployment = false,
   }
   /** 이 지도 위에 전투를 연다. */
   async function openBattle(start) {
-    const [{ prepareUnits }, battle] = await Promise.all(['battle/unit-preparation.js', 'battle/index.js'].map(module));
+    const [{ prepareUnits }, battle] = await Promise.all(['battle/prepare-models.js', 'battle/index.js'].map(module));
     const light = { sun: { turn: 0, intensity: 9, position: [1, 2, 1] } };
     const made = await battle.openBattle({
       renderer, world, sun: deployment ? world.sun : new THREE.DirectionalLight(), tiles: { ...tiles, battle: false }, start, models: prepareUnits(start, renderer, () => {}),

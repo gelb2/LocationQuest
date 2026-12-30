@@ -2,7 +2,7 @@
 // 자세 표를 읽어 정점을 옮기는 재질. 색과 그림, 빛은 원래 재질의 것을 그대로 쓴다.
 import * as T from 'three';
 import { screenDither } from '../world-real/lod.js';
-import { twin } from './merge.js';
+import { twin } from '../render/merge.js';
 import { marks } from './unit-draw-shape.js';
 
 // 한 줄이 한 기다. 첫 칸은 바퀴가 돈 각과 단계 전환의 정도이고, 그 뒤로 무리마다 세 칸씩 3×4 행렬이다.

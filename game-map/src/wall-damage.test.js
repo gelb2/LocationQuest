@@ -178,7 +178,7 @@ test('지면이 아직 없는 조각의 금은 보류하고, 보이는 벽 한 �
 });
 
 test('금은 한 번에 그리고, 120m 밖과 화면 밖의 금은 보내지 않으며 먼 금부터 적는다', async () => {
-  const { view } = await import('./battle/effect-view.js');
+  const { view } = await import('./render/effect-view.js');
   const { Frustum } = await import('three');
   const marks = Array.from({ length: 5 }, () => new Group()), mesh = drawn(5), cracks = wallCracks(marks, mesh);
   const { close } = mounted(cracks, mesh), b = house('1|a');

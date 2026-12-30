@@ -1,3 +1,4 @@
+import '../three.js';
 import { mapBuffers } from '../../mapped/buffer-pool.js';
 import { cityFor } from '../../mapped/city.js';
 import { dayClock } from '../../mapped/day-clock.js';

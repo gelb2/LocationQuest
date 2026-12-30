@@ -1,7 +1,7 @@
 // 정본: [내 전차를 그리는 법](../../../design/RENDERING-STRATEGY-CANON.md#내-전차를-그리는-법)
 // 내 전차의 거리 단계마다 그릴 삼각형. 어떤 카메라에서도 보이지 않는 면을 빼고 한 화소가 안 되는 모서리를 모은 목록을 미리 구워(tools/player-shapes) 두고, 로딩에서 원래 도형의 정점을 읽어 푼다.
 import * as T from 'three';
-import { fuse } from './merge.js';
+import { fuse } from '../render/merge.js';
 import { barrels, chassisPivot, ejectionHatchPivot, gunPitch, muzzleFlashes, podTubeCells, radarRig, rightMissilePod, shtoraHalo, shtoraLensMat, tankRoot, trackShoeMesh, turretYaw, wheelMeshes } from '../../../game-mode/src/tank/hull.js';
 import { trackBandMatL, trackBandMatR } from '../../../game-mode/src/tank/materials.js';
 import { hardpoints, weaponModules } from '../../../game-mode/src/tank/modules.js';

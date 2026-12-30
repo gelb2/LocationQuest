@@ -4,7 +4,7 @@ import * as T from 'three';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { atlas, billowPixels } from './billows.js';
 import { effectRows } from './effect-rows.js';
-import { stageGlsl, stages, view } from './effect-view.js';
+import { stageGlsl, stages, view } from '../render/effect-view.js';
 import { pieceStages, seePicture } from './piece-paint.js';
 import { rimGlsl, rimShape, rimValues, seeRim } from './puff-rim.js';
 import { unitLayer } from '../shared/unit-layers.js';

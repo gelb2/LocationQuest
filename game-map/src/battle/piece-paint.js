@@ -2,7 +2,7 @@
 // 파편과 탄피, 돌 조각의 재질. 외벽 파편은 서 있는 벽과 같은 재질이라 화소마다 그림을 열여섯 번 넘게 읽는다. 48화소 아래에서는 벽 그림과 그림자를 한 번씩만,
 // 16화소 아래에서는 그림자만 읽는다. 읽지 않는 그림은 그 평균으로, 하늘빛과 반사 표는 꼭짓점에서 읽은 값으로 셈한다. 셈하는 식은 같아 색과 밝기가 이어진다.
 import * as T from 'three';
-import { stageGlsl, stages } from './effect-view.js';
+import { stageGlsl, stages } from '../render/effect-view.js';
 
 const pieces = new WeakMap(), members = new WeakSet(), tall = { value: 1 };
 /** 지금 그리는 그림의 세로 화소를 적는다. 그리기 직전에 부른다. */

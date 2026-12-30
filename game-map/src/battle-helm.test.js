@@ -5,7 +5,8 @@ import test from 'node:test';
 import * as T from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
-const { game, mode, done } = await loadGame('?battle&seed=7&debug');
+const { game, mode, done, closeEnemySession } = await loadGame('?battle&seed=7&debug');
+test.after(closeEnemySession);
 const { fireTurretMissilePod, prepareProjectiles, turretModes } = await mode('weapons/guns.js');
 const { prepareBattleEffects, projectiles } = await mode('effects/spawn.js');
 const { POD } = await mode('weapons/catalog.js');

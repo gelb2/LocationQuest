@@ -1,7 +1,7 @@
 // 정본: [호위전차](../../../design/BATTLE-CANON.md#호위전차)
 // 호위전차와 컨테이너의 빛. 부포 자리 고리, 붉은 후광, 노즐 불꽃을 한 번에 그린다. 색에 불투명도를 미리 곱하고, 더하는 것은 뒤를 가리지 않는다.
 import * as T from 'three';
-import { MeshBasicMaterial } from './three.js';
+import { MeshBasicMaterial } from '../render/three.js';
 import { pose, swap } from './escort-paint.js';
 
 /** `rows` 는 기체마다 포탑의 줄, `podRows` 는 컨테이너마다 몸통의 줄이다. 도형과 재질, 후광의 세기 `beam` 을 준다. 도형은 전차의 빛이 앞이고 `tankCorners` 까지다. */

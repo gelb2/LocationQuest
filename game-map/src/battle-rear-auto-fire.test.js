@@ -72,6 +72,7 @@ globalThis.document = { getElementById: id => id === 'btn-fire' || id === 'btn-f
 const { pickTargetForTurret } = await import('../../game-mode/src/enemies/combat.js');
 const { fireSalvo, fireTurretMissilePod, prepareProjectiles } = await import('../../game-mode/src/weapons/guns.js');
 const { updateVFX } = await import('../../game-mode/src/effects/update.js');
+const { bindWreckEffects } = await import('../../game-mode/src/effects/falling-wrecks.js');
 hook.deregister();
 delete globalThis.document;
 const { weaponModules } = await import(combatStubs.get('../tank/modules.js'));
@@ -80,9 +81,10 @@ const { projectiles: shots } = await import(gunStubs.get('../effects/spawn.js'))
 const { barrels } = await import(gunStubs.get('../tank/hull.js'));
 const buildings = await import(updateStubs.get('../world/buildings.js'));
 const { enemies: homingList } = await import(updateStubs.get('../enemies/assets.js'));
-const { projectiles: flying } = await import(updateStubs.get('./spawn.js'));
+const { projectiles: flying, spawnImpactExplosion, spawnSprite } = await import(updateStubs.get('./spawn.js'));
 const { crushedWrecks } = await import(updateStubs.get('../enemies/assets.js'));
-const { hits } = await import(updateStubs.get('../enemies/combat.js'));
+const { hits, spawnWreckDebris } = await import(updateStubs.get('../enemies/combat.js'));
+const { sampleTerrainHeight } = await import(updateStubs.get('../world/terrain.js'));
 const { collapsed, retired } = await import(wreckLog);
 
 // 0도가 차체 앞(+z)이다.
@@ -226,7 +228,16 @@ test('자동 사격은 스페이스와 같은 일제사격을 매 프레임 불�
   assert.doesNotMatch(frame, /mainAutoFireCd|fireMainBarrel/);
 });
 
-test('헬기 잔해도 전투기처럼 건물을 무너뜨리고, 전투기가 닿는 범위는 그대로다', () => {
+test('헬기 잔해도 전투기처럼 건물을 무너뜨리고, 전투기가 닿는 범위는 그대로다', t => {
+  t.after(bindWreckEffects({
+    spawnSprite, spawnImpactExplosion, spawnWreckDebris,
+    buildingsVisible: () => buildings.refBuildings.visible,
+    buildingsNear: buildings.buildingsNear,
+    overBuilding: buildings.overBuilding,
+    collapseBuilding: buildings.collapseBuilding,
+    heightAt: sampleTerrainHeight,
+    crashed: position => field.squad?.crashed(position),
+  }));
   field.ready = false;
   function drop(isJet, x, radius) {
     const home = { name: (isJet ? 'jet' : 'heli') + x, state: 'intact', x: 0, z: 0, w: 10, d: 10, baseY: 0, h: 20 };

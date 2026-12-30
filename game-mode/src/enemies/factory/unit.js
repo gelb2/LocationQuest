@@ -1,15 +1,23 @@
 // 값(units/*.json) 하나로 게임에 서는 유닛을 만든다. 무리 이름과 움직이는 부분은 원본 유닛(meshes.js)과 같다.
 // 정본: [적 기종과 3면도](../../../../design/BATTLE-CANON.md#적-기종과-3면도) · 안내: [유닛 자동기계](../../../README.md#유닛-자동기계)
 import * as THREE from '../../compat/three.js';
-import { pbr } from '../../tank/materials.js';
-import { boundTrack } from '../../tank/track-bound.js';
 import { alongTrack } from './kit.js';
 import { modelParts, paintModel } from './model.js';
 import { preparedModels } from './prepared.js';
 import { fitted } from '../../../../game-map/src/pictures/fitted.js';
 import { sizes, touch } from '../../../../game-map/src/world-real/picture-size.js';
 
-const bumps = { normalMap: pbr.normalMap }, plain = (color, roughness, metalness, k = .6, more = {}) => new THREE.MeshStandardMaterial({ color, ...bumps, normalScale: new THREE.Vector2(k, k), roughness, metalness, envMapIntensity: 1, ...more });
+const plainMaterials = [];
+let normalMap = null, boundTrack;
+function plain(color, roughness, metalness, k = .6, more = {}) {
+  const material = new THREE.MeshStandardMaterial({ color, normalMap, normalScale: new THREE.Vector2(k, k), roughness, metalness, envMapIntensity: 1, ...more });
+  plainMaterials.push(material);
+  return material;
+}
+export function prepareUnitFactory(ports) {
+  ({ normalMap, boundTrack } = ports);
+  for (const material of plainMaterials) material.normalMap = normalMap;
+}
 const shared = {
   steel: plain(0x151617, .6, .7), pad: plain(0x0a0c08, 1, 0, .25, { envMapIntensity: .5 }), gun: plain(0x16181a, .45, .8, .4), rubber: plain(0x080808, .95, .02, .5), bore: new THREE.MeshBasicMaterial({ color: 0x060607 }), cloth: plain(0x1d1b11, .96, 0, .9), brass: plain(0x6a4c12, .38, .8, .2),
   glass: new THREE.MeshStandardMaterial({ color: 0x10282c, roughness: .12, metalness: .5, envMapIntensity: 1.7 }), lens: new THREE.MeshStandardMaterial({ color: 0x040507, emissive: 0x0a0202, emissiveIntensity: .4, roughness: .08, metalness: .6, envMapIntensity: 1.9 }),

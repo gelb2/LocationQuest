@@ -6,7 +6,7 @@ import * as T from 'three';
 import { copyMaterial, followSource, mirroredNames, mirrorOf, readBeforeCompile, readMirror } from './world-real/material-mirror.js';
 import { cameraOcclusion } from './world-real/occlusion.js';
 import { solidOf } from './world-real/cover-split.js';
-import { litTwin } from './battle/merge.js';
+import { litTwin } from './render/merge.js';
 
 setFlagsFromString('--allow-natives-syntax');
 const [sameShape, quick] = [new Function('a', 'b', 'return %HaveSameMap(a, b)'), new Function('a', 'return %HasFastProperties(a)')];

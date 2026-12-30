@@ -6,7 +6,8 @@ import test from 'node:test';
 import * as T from 'three';
 import { loadGame } from './battle-game.fixture.mjs';
 
-const { game, mode, done } = await loadGame('?battle&seed=7&debug');
+const { game, mode, done, closeEnemySession } = await loadGame('?battle&seed=7&debug');
+test.after(closeEnemySession);
 const { computeLeadAimPos } = await mode('enemies/combat.js');
 const { LEADS, lobSeconds } = await mode('weapons/added-shots.js');
 const { LOB, WEAPON_CATALOG } = await mode('weapons/catalog.js');

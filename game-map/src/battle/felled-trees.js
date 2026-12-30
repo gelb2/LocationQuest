@@ -8,7 +8,7 @@ import { felledView, upload } from './felled-trees-view.js';
 import { scene } from './scene.js';
 import { worldBox } from './shadow-patch.js';
 import { away, treeRest } from './street-tipping.js';
-import { sightOf } from './unit-draw-sight.js';
+import { sightOf } from '../render/unit-draw-sight.js';
 
 export function felledTrees(lifetime, tipping) {
   const up = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion(), spin = new THREE.Quaternion(), tip = new THREE.Vector3();

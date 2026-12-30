@@ -7,8 +7,8 @@ import './battle-unit-stock.fixture.mjs';
 
 const { unitLayer } = await import('./shared/unit-layers.js');
 const { openPrecisionDraw } = await import('./battle/precision-draw.js');
-const { view } = await import('./battle/effect-view.js');
-const { lit } = await import('./battle/three.js');
+const { view } = await import('./render/effect-view.js');
+const { lit } = await import('./render/three.js');
 
 const shown = root => { const list = []; root.traverseVisible(o => { if (o.isMesh || o.isSprite) list.push(o); }); return list; };
 

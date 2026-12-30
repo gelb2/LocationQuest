@@ -1,7 +1,7 @@
 // 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { Sphere, Vector3 } from 'three';
-import { stages, view } from './effect-view.js';
+import { stages, view } from '../render/effect-view.js';
 import { locate } from './shown.js';
 
 // 아직 떼지 않은 건물은 방향 세 값만 저장한다. 조각을 돌려주면 벡터도 골조에 남긴다.

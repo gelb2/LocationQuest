@@ -17,7 +17,7 @@ const views = 6000;
 const glimpse = [60, 300, 1500];
 
 const { frames, framesOf, fuseArm, fuseHull, noses, pack, piecesOf } = await import('../../src/battle/player-shape.js');
-const { fusedMaterial } = await import('../../src/battle/merge.js'), { pbr } = await mode('tank/materials.js');
+const { fusedMaterial } = await import('../../src/render/merge.js'), { pbr } = await mode('tank/materials.js');
 const { tankRoot, barrels, ejectionHatchPivot, gunPitch, muzzleFlashes, radarRig, rightMissilePod, trackShoeInstances, trackShoeMesh, turretYaw } = await mode('tank/hull.js');
 const { createWeaponModule, hardpoints, weaponModules } = await mode('tank/modules.js'), { SECONDARY_IDS } = await mode('weapons/catalog.js'), { turnTracks } = await mode('tank/tracks.js'), { steeringPolicy } = await mode('tank/steering.js');
 for (const { mesh } of muzzleFlashes) mesh.visible = false;
