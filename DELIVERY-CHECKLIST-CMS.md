@@ -2,7 +2,7 @@
 
 [안내](CANONICAL.md#문서-등급) · [PRD LQ-07](PRD.md#첫-시험-범위) · [운영 CMS·계정 정본](OPERATOR-SECURITY-CANON.md) · [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md) · [운영자 안내서](OPERATOR-GUIDE.md) · [운영 인수인계서](OPERATIONS-HANDOVER.md) · [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기) · [작업 기록](evidence/cms-record.md)
 
-CMS 인수 시험은 `npm run check:web`로 실행한다. 맥미니의 일회용 PostgreSQL과 로컬 Next.js 운영 빌드에서 역할별 작업을 따라간다. 거절 조건과 경계는 기능별 검사에서 확인한다. [인수 시험 순서](#전-흐름-인수-시험)
+CMS 인수 시험을 요청받으면 `npm run check:web`로 실행한다. 일회용 PostgreSQL과 로컬 Next.js 운영 빌드에서 역할별 작업, 거절 조건과 경계를 확인한다. 운영 CMS는 Cloudflare Worker에서 열리고 Neon DB와 비공개 R2 사진 저장소를 쓴다. 운영 주소에서 확인할 항목은 이전 절차의 로그인, 상태 점검, 권한과 게시 자료 대조다. [인수 시험 순서](#전-흐름-인수-시험) · [운영 이전 시 할 일](#운영-이전-시-할-일) · [운영 구성](OPERATIONS-HANDOVER.md#지금-상태)
 
 ## 기능 목록
 
@@ -62,20 +62,20 @@ CMS 인수 시험은 `npm run check:web`로 실행한다. 맥미니의 일회용
 - 실제 휴대폰 브라우저로는 아직 확인하지 않았다. 캡처와 자동 검사는 Playwright Chromium의 390px·1280px 화면이다.
 - 운영자는 2026-12-06부터 OpenID Connect로 로그인하지 않는다. 운영자 비밀번호는 비밀번호 명령으로만 정한다. 운영 `admin`의 비밀번호는 정해져 있다([2026-12-07 기록](records/PAUSE-TODO-PLAN-20261207.md)).
 - 운영 첫 시험은 운영팀 하나를 전제로 한다. 역할은 프로그램과 관계없이 서비스 전체에 적용된다. 여러 조직에 운영 역할을 주려면 프로그램별 운영 범위를 먼저 만든다.
-- 운영 MCP(`/mcp/operator`)는 2026-12-07부터 운영 주소에서 켜져 있다([`LOCATIONQUEST_MCP`](INFRASTRUCTURE-MIGRATION-CANON.md#새-프로젝트의-환경-변수)). 같은 날 운영 주소의 보호 리소스 문서(`/.well-known/oauth-protected-resource/mcp/operator`)가 200이었다. 실제 Claude·ChatGPT 앱으로 운영 MCP에 연결해 초안을 저장한 기록은 작업 기록에 없다. 일회용 앱의 `save_draft`로 저장한 초안이 CMS에 구분되어 나오고 게시되지 않는 것은 [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py)이 본다. 지킬 것은 [운영 MCP 초안 계약](OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)이다.
+- 운영 MCP(`/mcp/operator`)는 워커의 `LOCATIONQUEST_MCP` 비밀값으로 켠다. 2026-12-07 당시 Vercel 운영 주소에서 보호 리소스 문서(`/.well-known/oauth-protected-resource/mcp/operator`)가 200이었다. 실제 Claude·ChatGPT 앱으로 운영 MCP에 연결해 초안을 저장한 기록은 작업 기록에 없다. 일회용 앱의 `save_draft`로 저장한 초안이 CMS에 구분되어 나오고 게시되지 않는 것은 [운영 MCP 초안 검토 시험](verification/check_mcp_draft_review.py)이 본다. [워커 비밀값](INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커) · [운영 MCP 초안 계약](OPERATOR-SECURITY-CANON.md#운영-mcp-초안-계약)
 - 저장하지 못한 편집 입력은 `로그아웃` 단추를 누르면 그 탭에서 지워진다. 화면 스크립트가 오기 전에 누르거나 다른 탭에서 로그아웃하면 남고, 다시 로그인해 편집 화면을 열 때 지워진다. 어느 경우든 다른 계정이 복원할 수는 없다.
 - 운영자 본인이 비밀번호를 바꾸는 화면은 없다. DB 소유자가 비밀번호 명령(`scripts/set-operator-password.mjs <아이디>`)으로 정하고, 정하면 그 계정의 운영 로그인이 모두 닫힌다. PRD에 운영자 비밀번호 변경 요구가 없어 만들지 않았다.
 - 원천 새 판본 비교는 CMS에 올리는 여덟 자료에서만 한다. 다리 아래 하천의 나머지 두 자료(광주시 하천 15120865, OpenStreetMap 물)와 정류장 위치를 맞춘 광주시 정류장(15120724)의 새 판은 올리는 자료가 아니어서, 바뀌면 [다리 아래 하천](src/features/manage-sources/build_bridge_streams.py)을 다시 실행해 새 마이그레이션으로 표를 고친다. [원천 자료 파이프라인](SOURCE-PIPELINE-CANON.md#장소-특징과-행동-양식)
-- Vercel 프리뷰 배포와 운영 배포의 자격 분리, 운영 DB의 로그 매개변수 설정은 운영 후보에서 확인할 항목으로 남아 있다. [DB 연결과 운영 출시](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)
+- 운영 워커는 웹·사진 검사에 별도 Neon 실행 역할을 쓴다. 운영 DB에서 SQL 바인딩 값이 로그에 남지 않는지는 검사를 요청받았을 때 확인한다. [DB 연결과 운영 출시](OPERATOR-SECURITY-CANON.md#db-연결과-운영-출시)
 
 ## 운영 이전 시 할 일
 
-새 Vercel·Neon 계정으로 옮길 때는 [새 계정으로 옮기기](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기)의 1~13을 차례로 실행한다. CMS 때문에 따로 챙길 것은 아래다.
+새 운영 계정으로 옮길 때는 인프라 정본의 Neon 역할·스키마·행 이전과 DB 확인 단계를 쓴다. 웹 배포와 지도·사진 저장은 현행 워커·R2 설정을 따른다. 자치구 소식은 GitHub Actions에서 관리하며 수집 상태는 비공개 R2에 둔다. 운영 사진 복원 범위는 인수인계서를 확인한다. [DB 이전](INFRASTRUCTURE-MIGRATION-CANON.md#새-계정으로-옮기기) · [워커 설정](INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커) · [사진 백업과 복원](OPERATIONS-HANDOVER.md#백업과-복원)
 
-1. 옮기기 전에 기준 폴더에서 `npm run check:web`을 돌려 인수 시험이 통과하는 판본을 배포 대상으로 정한다.
-2. `LOCATIONQUEST_OPERATOR_KEY`는 옛 값을 그대로 넣는다. 로그인에는 쓰지 않지만 2026-12-06 전에 봉인한 인증 앱 기록이 이 키로 봉인돼 있다.
+1. 인수 시험을 요청받았으면 이전 전에 기준 폴더에서 `npm run check:web`을 돌려 배포할 판본을 확인한다.
+2. 새 워커에서 `DATABASE_URL`은 `lq_web_cf`의 연결로, `LOCATIONQUEST_EVIDENCE_DATABASE_URL`은 `lq_inspector_cf`의 연결로 설정한다. 운영 명령의 Neon 소유자 직접 연결은 Vercel의 Neon 통합에서 받는다. 2026-12-06 전에 봉인한 인증 앱 기록을 열 때는 당시의 `LOCATIONQUEST_OPERATOR_KEY`가 필요하다. 아이디·비밀번호 로그인은 그 옛 키 없이 동작한다. [준비물](OPERATIONS-HANDOVER.md#준비물) · [워커 비밀값](INFRASTRUCTURE-MIGRATION-CANON.md#클라우드플레어-워커)
 3. 행을 옮긴 새 DB에는 운영자 계정과 역할, 비밀번호 해시가 그대로 있다. 비밀번호 명령을 다시 실행하지 않아도 된다. 빈 DB로 새로 시작할 때만 [처음 준비하는 순서](OPERATOR-GUIDE.md#처음-준비하는-순서)를 따른다. 운영 DB에는 최고관리자 `admin`(비밀번호 정함)과 055가 코스 등록 계정에서 옮긴 `op-e0ec472a`(비밀번호 없음)가 있다. `op-` 계정은 [옮겨 온 계정](OPERATOR-SECURITY-CANON.md#옮겨-온-계정)대로 둔다.
-4. 옮기기 절차의 10(새 DB 확인) 뒤 새 DB의 소유자 연결에서 아래를 조회한다. `version`은 저장소의 마지막 마이그레이션 번호 이상, 나머지 열은 `t`, `super_admins`는 1 이상이어야 한다.
+4. 새 DB의 마이그레이션 판본과 실행 권한을 확인한 뒤 소유자 연결에서 아래를 조회한다. `version`은 저장소의 마지막 마이그레이션 번호 이상, 나머지 열은 `t`, `super_admins`는 1 이상이어야 한다. [운영 DB 변경](OPERATIONS-HANDOVER.md#운영-db-변경)
 
    ```sql
    SELECT (SELECT max(version) FROM schema_migrations) AS version,
@@ -91,5 +91,6 @@ CMS 인수 시험은 `npm run check:web`로 실행한다. 맥미니의 일회용
      (SELECT has_password FROM operator_accounts WHERE username = 'admin') AS admin_password;
    ```
 
-5. 옮기기 절차의 11(배포) 뒤 최고관리자가 새 주소에서 아이디·비밀번호로 로그인해 `/admin`을 연다. 주소가 바뀌었으면 브라우저 세션이 따라오지 않으므로 운영자마다 `/admin/login`에서 다시 로그인한다. `설정`의 스위치가 모두 꺼져 있는지, `변경·접속 기록`에 옮기기 전의 권한 변경이 남아 있는지 본다.
+5. 새 워커를 배포한 뒤 `/api/health`의 네 값이 모두 `true`인지 확인한다. 최고관리자는 새 주소의 `/admin`에 로그인해 `설정`의 스위치가 이전 전 설정과 같은지, `변경·접속 기록`에 기존 권한 변경이 남아 있는지 본다. 주소가 바뀌면 운영자마다 `/admin/login`에서 다시 로그인한다. [배포와 되돌리기](OPERATIONS-HANDOVER.md#배포와-되돌리기)
 6. 최고관리자가 메뉴 `운영 점검`을 연다. SNS 로그인을 쓰지 않으면 그 줄만 `참고`이고 나머지가 모두 `정상`이어야 한다. `확인 필요`가 있으면 그 줄의 `할 일`대로 고치고 다시 배포한다. [운영 점검](OPERATOR-GUIDE.md#17-운영-점검)
+7. 자치구 워크플로의 R2 접근과 번역 단계의 `GEMINI_API_KEY` 설정을 확인한다. 최근 게시 실행과 공개 감시 기록을 보고, `/seoul-events/health.json`과 `/seoul-events/map.json`, CMS `/admin/sources`의 `서울 자치구 소식`을 확인한다. [자치구 비밀값과 저장소](INFRASTRUCTURE-MIGRATION-CANON.md#현재-운영-후보) · [일일 수집·게시](.github/workflows/seoul-districts-daily.yml) · [공개 감시](.github/workflows/seoul-districts-watch.yml)
