@@ -21,7 +21,7 @@ jobs:
       R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
       R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
       LQ_R2_STATE_BUCKET: ${{ vars.LQ_R2_STATE_BUCKET || 'locationquest-districts-state' }}
-      LQ_GEMINI_MODEL: ${{ vars.LQ_GEMINI_MODEL || 'gemini-2.5-flash' }}
+      LQ_GEMINI_MODEL: ${{ vars.LQ_GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
       LQ_GEMINI_MAX_DAILY_CALLS: ${{ vars.LQ_GEMINI_MAX_DAILY_CALLS || '8' }}
       LQ_GEMINI_MAX_DAILY_TOKENS: ${{ vars.LQ_GEMINI_MAX_DAILY_TOKENS || '100000' }}
     steps:
