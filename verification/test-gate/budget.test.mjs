@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parts as thirteen } from '../frame-parts/parts.mjs';
-import { items, itemsAt, judge, phone, redrawn, riverside } from './budget.mjs';
+import { items, itemsAt, judge, judgeMemory, memoryLimits, memoryTable, phone, redrawn, riverside } from './budget.mjs';
 
 const sum = (list, key) => Math.round(list.reduce((all, item) => all + item[key], 0) * 10) / 10, still = { whole: { calls: 0, triangles: 0 }, share: 0 };
 const inside = list => { const parts = Object.fromEntries(list.flatMap(item => item.ids.map(id => [id, { ms: item.ms / item.ids.length, low: 0, calls: item.calls / item.ids.length, triangles: item.triangles / item.ids.length }]))); Object.assign(parts.shadow, still); return parts; }, within = inside(items), beside = inside(riverside), frame = { calls: phone.calls, triangles: phone.triangles };
@@ -53,4 +53,43 @@ test('드로우콜과 트리스는 하나라도 상한을 넘으면 시간이 �
   const blind = judge({ total: 10, parts: within }); assert.equal(blind.ok, false); assert.deepEqual(blind.missing, ['한 장의 드로우콜', '한 장의 트리스']);
   assert.equal(say({ film: { ms: 1, low: 0, calls: 10, triangles: 12 } }).ok, true, '후처리에는 트리스의 상한이 없다');
   assert.equal(say({ hud: { ms: .1, low: 0, calls: 6, triangles: 0 } }).crowded[0].name, '건카메라·가림·HUD·소리', '한 줄로 묶인 셋은 합으로 견준다');
+});
+test('물리 메모리 예산은 기기별 최고치·안정 평균·증가량을 견주고, 웹/GPU 누락이나 0을 분명히 가린다', () => {
+  assert.deepEqual(Object.keys(memoryLimits), ['iphone', 'ipad', 'desktop']);
+  const fit = {
+    iphone: { runPeak: { app: 120, web: 700, gpu: 600, total: 1400 }, steady: { total: 1250 }, growth: { total: 50 }, missing: [] },
+    ipad: { runPeak: { app: 160, web: 1000, gpu: 700, total: 1700 }, steady: { total: 1550 }, growth: { total: 70 }, missing: [] },
+    desktop: { runPeak: { app: 200, web: 1350, gpu: 950, total: 2300 }, steady: { total: 2100 }, growth: { total: -12 }, missing: [] },
+  };
+  for (const id of ['iphone', 'iphone-river', 'ipad', 'desktop']) {
+    const key = id.replace(/-river$/, '');
+    assert.equal(judgeMemory(id, fit[key]).ok, true, id);
+  }
+  const grown = { ...fit.iphone, growth: { total: 80 } };
+  assert.equal(judgeMemory('iphone', grown).ok, false);
+  assert.deepEqual(judgeMemory('iphone', grown).over.map(e => [e.key, e.by]), [['growth', 16]]);
+  assert.equal(judgeMemory('iphone', grown, { long: true }).ok, true, '--long 은 96 MiB 까지 통과한다');
+  assert.equal(judgeMemory('iphone', { ...fit.iphone, growth: { total: 97 } }, { long: true }).ok, false);
+
+  const overAll = judgeMemory('iphone', { runPeak: { app: 160, web: 800, gpu: 700, total: 1660 }, steady: { total: 1400 }, growth: { total: 70 }, missing: [] });
+  assert.equal(overAll.ok, false);
+  assert.deepEqual(overAll.over.map(e => e.key), ['totalPeak', 'steadyTotal', 'webPeak', 'gpuPeak', 'appPeak', 'growth']);
+
+  // web/gpu 누락 또는 0 값은 빠짐으로 표시되어야 한다
+  const zeroWeb = judgeMemory('iphone', { runPeak: { app: 100, web: 0, gpu: 400, total: 500 }, steady: { total: 480 }, growth: { total: 0 }, missing: [] });
+  assert.equal(zeroWeb.ok, false);
+  assert.ok(zeroWeb.missing.includes('웹 프로세스 최고'));
+  const missingGpu = judgeMemory('desktop', { runPeak: { app: 100, web: 600, gpu: null, total: 700 }, steady: { total: 680 }, growth: { total: 5 }, missing: ['gpu'] });
+  assert.equal(missingGpu.ok, false);
+  assert.ok(missingGpu.missing.includes('GPU 프로세스 최고'));
+  assert.equal(judgeMemory('iphone', undefined).ok, false);
+
+  const table = memoryTable('iphone', zeroWeb ? { ...fit.iphone, runPeak: { ...fit.iphone.runPeak, web: 0 } } : fit.iphone);
+  assert.match(table, /물리 메모리 \(MiB\): 안 잼\(웹 프로세스 최고\)/);
+  assert.match(table, /\| 웹 프로세스 최고 \| 0 \(안 잼\) \| 750 \| 안 잼 \|/);
+
+  // 4B: runPeak 에는 web 이 있었으나 steady.web 이 null 인 경우도 안 잼으로 잡는다
+  const deadSteadyWeb = judgeMemory('iphone', { runPeak: { app: 90, web: 500, gpu: 400, total: 990 }, steady: { app: 90, web: null, gpu: 405, total: 495 }, growth: { total: null }, missing: [] });
+  assert.equal(deadSteadyWeb.ok, false);
+  assert.ok(deadSteadyWeb.missing.includes('웹 프로세스 최고'));
 });

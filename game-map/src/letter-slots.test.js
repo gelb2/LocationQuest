@@ -161,3 +161,62 @@ test('이미 돌려준 간판을 또 돌려줘도 다음에 빌려 간 조각의
   assert.equal(signs.lent, 1);
   assert.notEqual(signs.take('Shop signs').material, second.material);
 });
+
+test('정원을 넘겨 빌린 여분 간판 재질은 own에 묶이지 않고 반납·회수 시 그림과 함께 해제된다', t => {
+  page(t);
+  const own = [], shared = new Set();
+  const { own: register, release, retire } = tileResources({
+    useMaterials(list) { own.push(...list); },
+    useTextures() {},
+  }, { pictures: {}, twigs: {}, leaves: [], barks: [] });
+  const signs = signPool(material => { register(material); shared.add(material); });
+  signs.fill(2);
+  assert.equal(own.length, 2);
+
+  const base1 = signs.take('Shop signs');
+  const base2 = signs.take('Shop signs');
+  const excess1 = signs.take('Shop signs');
+  const excess2 = signs.take('Shop signs');
+  assert.equal(signs.lent, 4);
+  assert.equal(own.length, 2, '여분 재질은 tileResources.materials에 영구 등록되지 않는다');
+  assert.equal(shared.has(excess1.material), false);
+
+  let mapFreed1 = 0, matFreed1 = 0, mapFreed2 = 0, matFreed2 = 0, baseMatFreed = 0;
+  base1.material.addEventListener('dispose', () => baseMatFreed++);
+  excess1.material.map.addEventListener('dispose', () => mapFreed1++);
+  excess1.material.addEventListener('dispose', () => matFreed1++);
+  excess2.material.map.addEventListener('dispose', () => mapFreed2++);
+  excess2.material.addEventListener('dispose', () => matFreed2++);
+
+  // 직접 반납 시 여분 그림과 재질이 함께 해제되고 풀로 돌아가지 않는다.
+  excess1.release();
+  assert.deepEqual([mapFreed1, matFreed1, signs.lent], [1, 1, 3]);
+
+  // 메시를 통한 지연 회수(retire)에서도 여분은 해제되고 기본 여유분은 재사용된다.
+  const group = new Group(), mesh = new Mesh(undefined, excess2.material);
+  mesh.userData.release = excess2.release;
+  group.add(mesh);
+  retire.start('excess', group);
+  while (retire.busy) retire.advance();
+  assert.ok(mapFreed2 >= 1 && matFreed2 >= 1);
+  assert.equal(signs.lent, 2);
+
+  base1.release();
+  base2.release();
+  assert.equal(baseMatFreed, 0, '기본 풀 재질은 살아 남아 재사용된다');
+  const reused = signs.take('Shop signs');
+  assert.ok(shared.has(reused.material));
+  assert.notEqual(reused.material, excess1.material);
+  reused.release();
+  release(new Group());
+  signs.dispose();
+});
+
+test('signPool fill warms every pooled 1x1 texture via initTexture', () => {
+  const warmed = [];
+  const pool = signPool(() => {}, tex => warmed.push(tex));
+  pool.fill(4);
+  assert.equal(warmed.length, 4);
+  assert.ok(warmed.every(t => t.image.width === 1 && t.image.height === 1));
+  pool.dispose();
+});

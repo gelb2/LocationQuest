@@ -110,7 +110,13 @@ function planWorker() {
   try {
     if (typeof OffscreenCanvas !== 'function' || !new OffscreenCanvas(1, 1).getContext('2d')) return worker = null;
     // 죽으면 다음 일에서 새로 만든다. 두 번 이어서 죽으면 이 기기에서는 작업자를 쓰지 않는다.
-    worker = startWorker(() => { worker = ++failures < 2 ? undefined : null; });
+    worker = startWorker(() => {
+      worker = ++failures < 2 ? undefined : null;
+      if (worker === null) {
+        for (const each of helpers) each.terminate();
+        helpers.clear();
+      }
+    });
   } catch {
     worker = null;
   }
@@ -189,6 +195,8 @@ export function closePlanWorker() {
   for (const each of helpers) each.terminate();
   helpers.clear();
   worker = undefined;
+  failures = 0;
+  for (const job of waiting.values()) job.reject(new Error('지면 평면도 작업자가 닫혔습니다.'));
   waiting.clear();
 }
 

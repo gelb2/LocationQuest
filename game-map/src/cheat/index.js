@@ -105,5 +105,6 @@ export function openCheat(game) {
   }
   logResources('enter');
   const resourceTimer = setInterval(() => logResources('tick'), 30000);
+  resourceTimer.unref?.();
   lifetime.defer(() => { clearInterval(resourceTimer); logResources('leave'); gate.abort(); panel.close(); if (window.__lqCheat === page) delete window.__lqCheat; });
 }

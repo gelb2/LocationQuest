@@ -173,7 +173,7 @@ export function assembleStadium(group, plan, material) {
     crowd(group, () => {
       const parts = new Parts();
       specs[plan.thing].model(parts, plan, close);
-      return parts.build();
+      return parts.build({ compact: true });
     }, material, [matrix], { range });
   }
 }

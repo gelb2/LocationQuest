@@ -561,3 +561,26 @@ test('덩어리 하나가 커도 그 안에서 쉬고, 결과는 쉬지 않을 �
     assert.equal(sent, want, `${level}단계`);
   }
 });
+
+test('Tiled roofs는 해석 법선으로 격자 꼭짓점을 합치고 65535 이하에서 Uint16 색인을 쓴다', t => {
+  const before = { ...ownership };
+  t.after(() => Object.assign(ownership, before));
+  Object.assign(ownership, { on: true, id: undefined });
+  const houses = Array.from({ length: 220 }, (_, i) => {
+    const x = (i % 15) * 40 - 280, z = Math.floor(i / 15) * 40 - 280;
+    return { id: `h${i}`, point: [x, z], baseY: 4, roof: 'hanok', holes: [], ring: [[x - 5, z - 3], [x + 5, z - 3], [x + 5, z + 3], [x - 5, z + 3], [x - 5, z - 3]] };
+  });
+  const group = new THREE.Group();
+  drain(oldTownSteps(group, { structures: { buildings: houses }, street: { fences: [] }, manifest: {} }, () => 2, { hallRoof: new THREE.MeshStandardMaterial(), hallTimber: material, fortress: new THREE.MeshStandardMaterial() }, new Set(), () => false));
+  const rawRoofVerts = group.children.filter(m => m.name === 'Tiled roofs').reduce((s, m) => s + m.geometry.attributes.position.count, 0);
+  drain(packGroupSteps(group));
+  const packedRoofs = group.children.filter(m => m.name === 'Tiled roofs');
+  assert.equal(packedRoofs.length, 1);
+  const packedRoofVerts = packedRoofs.reduce((s, m) => s + m.geometry.attributes.position.count, 0);
+  assert.ok(packedRoofVerts < rawRoofVerts * .4, `expected >60% roof vertex merge: ${packedRoofVerts} vs ${rawRoofVerts}`);
+  for (const mesh of packedRoofs) {
+    assert.ok(mesh.geometry.index.array instanceof Uint16Array, 'welded Tiled roofs uses Uint16Array');
+    assert.ok(mesh.geometry.attributes.position.count <= 65535);
+    assert.equal(mesh.geometry.userData.spans.rough.far, false);
+  }
+});

@@ -50,6 +50,10 @@ export function piecePair(kind, model, card, born) {
   if (maker?.replace(/:\d+$/, '') === 'game-map/src/battle/sprites.js' &&
       material?.isShaderMaterial && geometry?.isInstancedBufferGeometry &&
       ['place', 'tone', 'kind', 'go'].every(name => geometry.attributes[name]?.isInstancedBufferAttribute)) return false;
+  // dust.js는 먼지·불꽃 효과를 그리며, 파편 묶음(Battle batch)의 임포스터가 아니다.
+  if (maker?.replace(/:\d+$/, '') === 'game-map/src/battle/dust.js' &&
+      material?.isShaderMaterial && geometry?.isInstancedBufferGeometry &&
+      (card.owner?.effect === 'dust' || ['from', 'go', 'look', 'tint'].every(name => geometry.attributes[name]?.isInstancedBufferAttribute))) return false;
 }
 
 /** 본 화면을 센 직후 모형 행의 길이와 원점 거리를 잰다. piece-stand.js의 반경과 길이 비를 그대로 쓴다. */

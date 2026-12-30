@@ -329,7 +329,7 @@ export const farFinish = library => (shader, stage) => {
   writeFar(shader, {
     head: `attribute vec4 slot; attribute float lift; flat varying vec4 vFinish; varying vec2 vTile; varying float vRise;
       const vec2 finishShade[${ids.length}] = ${list('vec2', ids.map(id => `vec2(${(finishShade[id] ?? [.95, 0]).map(v => f(v)).join(', ')})`))};\n`,
-    place: 'vTile = uv; vRise = position.y - lift; vSky.w = slot.w; vFinish = vec4(slot.xyz, finishShade[int(slot.x + .5)].x);',
+    place: 'vec4 fSlot = vec4(slot.x * 255., slot.y, slot.z, slot.w * 25.); vTile = uv; vRise = position.y - lift; vSky.w = fSlot.w; vFinish = vec4(fSlot.xyz, finishShade[int(fSlot.x + .5)].x);',
     declared: `precision highp sampler2DArray; uniform sampler2DArray facadeColor; flat varying vec4 vFinish; varying vec2 vTile; varying float vRise;
       ${stage === 1 ? `uniform sampler2D grimeMap; uniform vec2 facadeTileSize[${ids.length}];` : ''}`,
     uniforms: { facadeColor: { value: library.colorArray }, ...stage === 1 && { grimeMap: { value: library.grime }, facadeTileSize: { value: library.tileSize } } },

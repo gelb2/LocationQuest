@@ -121,16 +121,16 @@ const glass = () => panes([[[-1.9, -2.08], [-.03, -2.08]], [[.03, -2.08], [1.9, 
   ...[1.12, 1.42].flatMap(y => Array.from({ length: 13 }, (_, dot) => a[0] + .12 + dot * .13).map(x => [[x, -2.07], [x + .055, -2.07], y, y + .055, .9]))]));
 
 // 정류장은 지도 조각마다 같은 모형을 쓴다. 쉼터 하나가 정점 18,237개라 달리면서 빚으면 24ms까지 멈춘다.
-const shelters = styles.map(style => shaped(() => shelter(style).build())), pole = shaped(() => signPole().build());
-const furnitures = [0, 1, 2].map(kind => shaped(() => furniture(kind).build()));
+const shelters = styles.map(style => shaped(() => shelter(style).build({ compact: true }))), pole = shaped(() => signPole().build({ compact: true }));
+const furnitures = [0, 1, 2].map(kind => shaped(() => furniture(kind).build({ compact: true })));
 const glassModel = shaped(glass), paved = roofed => roofed ? [10.4, .3] : [4.6, -2.2];
 const footing = roofed => {
   const [long, middle] = paved(roofed);
-  return new Parts().box([long, .34, 2.75], [middle, -.16, -1.43], '#8e877c', { soft: .02, rough: .9 }).box([long, .4, .16], [middle, -.155, 0], '#b0aca1', { soft: .03, rough: .85 }).build();
+  return new Parts().box([long, .34, 2.75], [middle, -.16, -1.43], '#8e877c', { soft: .02, rough: .9 }).box([long, .4, .16], [middle, -.155, 0], '#b0aca1', { soft: .03, rough: .85 }).build({ compact: true });
 };
 const footings = { true: shaped(() => footing(true)), false: shaped(() => footing(false)) };
 const footingFar = roofed => { const [long, middle] = paved(roofed), slab = box([long, .38, 2.83], [middle, -.175, -1.39], '#918a7f', { rough: .9 }); return stage([slab], [slab]); };
-const wearing = actors.map((look, index) => ({ ...dress(index * 3 + 1), ...look })), people = wearing.map(look => shaped(() => { const parts = new Parts(); addPerson(parts, [0, 0, 0], 0, look); return parts.build(); })), peopleFar = wearing.map(personFar);
+const wearing = actors.map((look, index) => ({ ...dress(index * 3 + 1), ...look })), people = wearing.map(look => shaped(() => { const parts = new Parts(); addPerson(parts, [0, 0, 0], 0, look); return parts.build({ compact: true }); })), peopleFar = wearing.map(personFar);
 /** 전투 로딩 화면에서 미리 빚을 모형. */
 export const busStopModels = [...shelters, pole, ...furnitures, footings.true, footings.false, ...people, glassModel];
 

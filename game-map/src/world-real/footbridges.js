@@ -114,7 +114,7 @@ export function* footbridgeSteps(group, rows, ground, detail, battle = false) {
   if (!parts.index.length) return;
   const cuts = battle && [];
   if (battle) for (const [i, build] of reserve.entries()) { cuts.push(build()); if (i % 4 === 3) yield; }
-  const mesh = new THREE.Mesh(parts.build(), partsMaterial('Footbridges', detail, [0, 0, 0]));
+  const mesh = new THREE.Mesh(parts.build({ compact: true }), partsMaterial('Footbridges', detail, [0, 0, 0]));
   mesh.name = 'Footbridges';
   mesh.castShadow = mesh.receiveShadow = true;
   if (battle) {

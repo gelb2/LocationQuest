@@ -81,6 +81,24 @@ export function makeDetailRange(world, { carRadius = 0, kept, packed, boxes } = 
     light(level, inside) { if (alone) cards.light(level, inside); },
     /** 이 조각의 상자를 묶음에서 뺀다. */
     leave() { cards.drop(own); if (alone) cards.dispose(); },
+    /** 240m 칸 등 부분 묶음(`root`)을 세부 범위에서 떼어 낸다. */
+    remove(root) {
+      const meshes = new Set(), squaresSet = new Set();
+      root.traverse(object => {
+        if (!object.isMesh) return;
+        meshes.add(object);
+        object.userData.make = undefined;
+        if (object.squares) for (const square of object.squares) squaresSet.add(square);
+        else squaresSet.add(object);
+      });
+      if (!meshes.size) return;
+      for (let i = squares.length - 1; i >= 0; i--) {
+        if (squaresSet.has(squares[i])) squares.splice(i, 1);
+      }
+      crowds.leave(meshes);
+      boards.leave(squaresSet);
+      moved();
+    },
     /** 이 카메라로 볼 것을 고른다. `camera` 의 자리는 이 조각의 좌표이고 `camera.view` 가 화면을 그리는 카메라다(tile-world.js). 거리는 카메라에서, 위에서 본 지도(직교 카메라)에서는 보는 곳 `target` 에서 잰다. */
     update(camera, target, tank, time) {
       if (shown !== world.visible) { shown = world.visible; moved(); }

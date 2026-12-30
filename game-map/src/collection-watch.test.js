@@ -114,3 +114,27 @@ test('빈 배열은 정한 프레임마다 하나만 잡아, 수거가 끝날 �
   watch.advance();
   assert.equal(sizes.length, 2);
 });
+
+test('기본 설정은 거대 ArrayBuffer.transfer(0) 할당 없이 FinalizationRegistry 감시와 정리 콜백만 유지한다', async t => {
+  const marks = [];
+  let collected, reclaimed = 0, transfers = 0;
+  class Registry { constructor(done) { collected = done; } register(target, mark) { marks.push(mark); } }
+  const origTransfer = ArrayBuffer.prototype.transfer;
+  t.after(() => { ArrayBuffer.prototype.transfer = origTransfer; });
+  ArrayBuffer.prototype.transfer = function (...args) { transfers++; return origTransfer.apply(this, args); };
+
+  const watch = collectionWatch({ short: 2, wait: 50, whole: 4, settle: 1, Registry, reclaim: () => reclaimed++ });
+  for (let i = 0; i < 4; i++) watch.left();
+  for (let i = 0; i < 16; i++) watch.advance(i * 20);
+  watch.requestWhole();
+  let frames = 0;
+  await watch.whole(async () => { frames++; });
+  collected(marks.at(-1));
+  assert.equal(transfers, 0);
+  assert.equal(watch.counts.allocated, 0);
+  assert.ok(watch.counts.shortCalls >= 1);
+  assert.ok(watch.counts.wholeCalls >= 1);
+  assert.ok(watch.counts.whole >= 1);
+  assert.ok(reclaimed >= 1);
+  assert.ok(frames <= 4, '대기 프레임이 짧게 제한된다');
+});

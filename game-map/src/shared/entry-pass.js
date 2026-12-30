@@ -3,6 +3,81 @@
 // 페이지를 새로 열어야 하는 일(광주 지도, 받은 링크의 장소, 닫혔던 전투, 그래픽 복구)은 한 번만 쓰는 통행증을 들고 간다.
 import { hasMapEntry, mapPage, mapQuery } from '../../../src/shared/server/map-entry.mjs';
 
+let swappingPage, beforeOpenPage;
+
+export const isLocalApp = (place = globalThis.location) =>
+  place?.protocol === 'tauri:' || place?.hostname === 'tauri.localhost';
+
+export const isSwappingPage = (page = globalThis) =>
+  typeof page === 'object' && page !== null && swappingPage === page;
+
+export function onBeforeOpenPage(fn) {
+  beforeOpenPage = fn;
+}
+
+function snapshotSession(store) {
+  const session = {};
+  if (!store) return session;
+  if (typeof store.length === 'number' && typeof store.key === 'function') {
+    for (let i = 0; i < store.length; i++) {
+      const name = store.key(i);
+      if (name == null || name.startsWith('__lq_swapped_') || name.includes(':__lq_swapped_')) continue;
+      let value = store.getItem(name);
+      if (value == null && typeof store[name] === 'string') value = store[name];
+      if (value == null) {
+        const colon = name.indexOf(':');
+        if (colon > 0) value = store.getItem(name.slice(colon + 1));
+      }
+      if (value != null && !Object.hasOwn(session, name)) session[name] = value;
+    }
+    return session;
+  }
+  if (store.store instanceof Map) {
+    for (const [name, value] of store.store) {
+      const keyName = String(name);
+      if (keyName.startsWith('__lq_swapped_') || keyName.includes(':__lq_swapped_')) continue;
+      if (value != null) session[keyName] = String(value);
+    }
+  }
+  return session;
+}
+
+/** 로컬 앱(tauri://)에서는 새 WKWebView 창을 열어 프로세스를 교체하고, sessionStorage·history.state를 넘긴다. 일반 브라우저에서는 기존 이동을 그대로 쓴다. */
+export function openPage(href, page = globalThis, { reload = false } = {}) {
+  const place = page?.location ?? page;
+  if (!isLocalApp(place)) {
+    if (reload) place.reload();
+    else place.assign(href);
+    return Promise.resolve(true);
+  }
+  const token = typeof page === 'object' && page ? page : undefined;
+  if (token && swappingPage === token) return Promise.resolve(false);
+  if (token) swappingPage = token;
+  const target = new URL(href, place.href).href;
+  try {
+    if (typeof page?.dispatchEvent === 'function' && typeof Event === 'function') {
+      page.dispatchEvent(new Event('pagehide'));
+    }
+  } catch {}
+  try { beforeOpenPage?.(page); } catch {}
+  const session = snapshotSession(page?.sessionStorage);
+  const state = page?.history?.state ?? null;
+  const send = typeof page?.fetch === 'function' ? page.fetch.bind(page) : fetch;
+  return send('/__app/open-page', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: target, session, state }),
+  }).then(response => {
+    if (!response?.ok) throw new Error('open-page ' + response?.status);
+    return true;
+  }).catch(() => {
+    if (swappingPage === token) swappingPage = undefined;
+    if (reload) place.reload();
+    else place.assign(target);
+    return false;
+  });
+}
+
 const key = 'lq:entry-pass';
 /** 느린 회선에서 스크립트가 올 때까지 기다리는 시간(ms). */
 const life = 60_000;
@@ -69,13 +144,14 @@ export function forgetPlace(page = globalThis) {
 
 /** 그 모드의 주소를 새 페이지로 연다. 주소의 모드가 다르거나 저장을 거부하는 브라우저면 떠나지 않고 `false` 다. */
 function openMode(mode, address, page) {
+  if (isSwappingPage(page)) return false;
   const { origin, pathname, searchParams, href } = new URL(address, page.location.href);
   if (origin !== new URL(page.location.href).origin || searchParams.has('operation') || modeOf(pathname, searchParams) !== mode) return false;
   try { issue(page, mode, href); } catch { return false; }
   chooseMode(mode);
   departed = true;
   forgetPlace(page);
-  page.location.assign(href);
+  void openPage(href, page);
   return true;
 }
 
@@ -87,6 +163,7 @@ export const openBattle = (address, page = globalThis) => openMode('battle', add
 
 /** 고른 모드의 지도를 새 페이지로 다시 열기 바로 앞에 부른다. 지금 주소가 고른 모드와 다르면 아무것도 남기지 않아 첫 화면이 열린다. */
 export function allowReopen(page = globalThis) {
+  if (isSwappingPage(page)) return;
   try {
     const { pathname, search, href } = page.location;
     if (chosen && modeOf(pathname, new URLSearchParams(search)) === chosen) issue(page, chosen, href);
@@ -172,6 +249,6 @@ export function watchReturn(page = window) {
     take(page);
     leaveMode();
     const { pathname, search } = page.location;
-    if (departed || !firstScreen(pathname, new URLSearchParams(search))) page.location.reload();
+    if (departed || !firstScreen(pathname, new URLSearchParams(search))) void openPage(page.location.href, page, { reload: true });
   });
 }

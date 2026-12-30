@@ -499,7 +499,7 @@ export function* recordSteps(group, data, { ground, bare = ground, travel = grou
   const soil = addBatch(group, earth, land, { cast: true });
   if (soil) { soil.name = 'Tunnel earth'; soil.userData.ringed = true; }
   if (parts.index.length) {
-    const mesh = new THREE.Mesh(parts.build(), partsMaterial('Tunnel steel', detail, [0, -1000, 0]));
+    const mesh = new THREE.Mesh(parts.build({ compact: true }), partsMaterial('Tunnel steel', detail, [0, -1000, 0]));
     mesh.name = 'Tunnel steel';
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);

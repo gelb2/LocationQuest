@@ -58,11 +58,19 @@ export async function chipOf(lines) {
   for (const list of owners.values()) list.sort((a, b) => a[0] - b[0]);
   return owners;
 }
-/** 우리 게임의 칩 시간을 고른다. 다른 시뮬레이터의 일이 10% 넘게 섞였으면 고르지 않는다. */
+const hostGroup = name => { const match = /^(.+?):\s*[^:()]+\)?\s*\(\d+\)\)?$/.exec(name); return match ? `${match[1]})` : name; };
+/** 우리 게임의 칩 시간을 고른다. 같은 시뮬레이터의 큐(defau/rende 등)는 하나로 묶고, 다른 시뮬레이터의 일이 10% 넘게 섞였으면 고르지 않는다. */
 export function ourChip(owners, ids) {
   const total = list => covered(list, -Infinity, Infinity), own = [...owners].find(([name]) => pidOf({ label: name }) === ids.gpu);
   if (own) return { by: own[0], list: own[1] };
-  const hosts = [...owners].filter(([name]) => host.test(name)).map(([name, list]) => ({ by: name, list, ms: total(list) })).sort((a, b) => b.ms - a.ms), rest = hosts.slice(1).reduce((sum, { ms }) => sum + ms, 0);
+  const grouped = new Map();
+  for (const [name, list] of owners) {
+    if (!host.test(name)) continue;
+    const key = hostGroup(name), entry = grouped.get(key);
+    if (entry) { entry.by = key; for (const item of list) entry.list.push(item); }
+    else grouped.set(key, { by: key, list: list.slice() });
+  }
+  const hosts = [...grouped.values()].map(group => { group.list.sort((a, b) => a[0] - b[0]); return { ...group, ms: total(group.list) }; }).sort((a, b) => b.ms - a.ms), rest = hosts.slice(1).reduce((sum, { ms }) => sum + ms, 0);
   return hosts.length && hosts[0].ms > 0 && rest <= hosts[0].ms * .1 ? hosts[0] : undefined;
 }
 /** 화면을 합치는 프로세스가 칩을 쓴 ms. 게임의 값에 넣지 않고 따로 적는다. */

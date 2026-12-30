@@ -1,9 +1,11 @@
 // 정본: [메모리와 끊김](../../design/RENDERING-STRATEGY-CANON.md#메모리와-끊김)
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BoxGeometry, Group, InstancedMesh, Mesh, MeshStandardMaterial, Scene, Texture } from 'three';
-import { sceneLifetime, sceneResources } from './webgl-resources.js';
+import { BoxGeometry, Group, InstancedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, Scene, Texture } from 'three';
+import { keepOnGpuOnly, sceneLifetime, sceneResources } from './webgl-resources.js';
+import { lampGlowTextures, makeLampGlow } from './world-real/lamp-glow.js';
 import { tileResources } from './world-real/tile-resources.js';
+import { trafficGlowTextures } from './world-real/traffic.js';
 
 /** 읽을 때마다 `tick` ms 가 흐르는 시계로 나눠 비운다. 맥이 바빠도 한 걸음에 비우는 수가 같다. */
 function fixture(tick = .1) {
@@ -107,4 +109,54 @@ test('한 걸음이 정한 시간을 넘겨도 하나씩은 나아가 끝까지 
   check(old.items, 1);
   check(common, 0);
   lifetime.close();
+});
+
+test('공유 64x64 캔버스 텍스처(lampGlowTextures·trafficGlowTextures)는 첫 GPU 업로드 후에도 재사용되고 타일 회수 시 유지된다', t => {
+  const prevDocument = globalThis.document;
+  globalThis.document = {
+    createElement: () => ({
+      width: 0, height: 0,
+      getContext: () => ({
+        fillStyle: '',
+        createRadialGradient: () => ({ addColorStop() {} }),
+        fillRect() {}, beginPath() {}, roundRect() {}, fill() {},
+      }),
+    }),
+  };
+  t.after(() => { globalThis.document = prevDocument; });
+
+  const scene = new Scene(), resources = sceneResources(scene);
+  const { sharedTextures, release } = tileResources(resources, { pictures: {}, twigs: {}, barks: [], leaves: [] });
+  const lampA = lampGlowTextures(), trafficA = trafficGlowTextures();
+  const disposed = new Map([...lampA, ...trafficA].map(tex => {
+    const entry = { count: 0 };
+    tex.addEventListener('dispose', () => entry.count++);
+    return [tex, entry];
+  }));
+  for (const tex of [...lampA, ...trafficA]) { sharedTextures.add(tex); resources.useTextures([tex]); }
+
+  const tile1 = new Group();
+  makeLampGlow(tile1, [{ point: [0, 0], toRoad: [1, 0] }], () => 0);
+  const [soft, beam] = trafficA;
+  tile1.add(new Mesh(new BoxGeometry(), new MeshBasicMaterial({ map: soft })), new Mesh(new BoxGeometry(), new MeshBasicMaterial({ map: beam })));
+  scene.add(tile1);
+  keepOnGpuOnly(tile1);
+
+  for (const tex of [...lampA, ...trafficA]) tex.onUpdate?.(tex);
+  assert.ok([...lampA, ...trafficA].every(tex => tex.image.width === 64 && tex.image.height === 64));
+
+  const lampB = lampGlowTextures(), trafficB = trafficGlowTextures();
+  assert.deepEqual(lampB, lampA);
+  assert.deepEqual(trafficB, trafficA);
+
+  tile1.removeFromParent();
+  release(tile1);
+  assert.ok([...lampA, ...trafficA].every(tex => disposed.get(tex).count === 0 && tex.image.width === 64));
+
+  resources.release();
+  assert.ok([...lampA, ...trafficA].every(tex => disposed.get(tex).count === 1));
+  const lampNext = lampGlowTextures(), trafficNext = trafficGlowTextures();
+  assert.notEqual(lampNext[0], lampA[0]);
+  assert.notEqual(trafficNext[0], trafficA[0]);
+  for (const tex of [...lampNext, ...trafficNext]) tex.dispose();
 });

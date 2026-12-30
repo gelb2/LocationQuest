@@ -7,7 +7,7 @@ const shapes = {
   paint: { position: 3, normal: 3, uv: 2 },
 };
 /** 도형들을 하나로 잇고 정점마다 무리 번호를 적는다. `bone` 이 수면 그 도형 전체의 번호, 없으면 도형에 적힌 번호를 그대로 쓴다. */
-export function join(list, kind) {
+export function join(list, kind, compact = false) {
   let vertices = 0, indices = 0;
   for (const { geometry } of list) { vertices += geometry.attributes.position.count; indices += geometry.index.count; }
   const made = new T.InstancedBufferGeometry(), bones = new Float32Array(vertices), order = new (vertices > 65535 ? Uint32Array : Uint16Array)(indices);
@@ -20,7 +20,18 @@ export function join(list, kind) {
     for (let i = 0; i < index.count; i++) order[to++] = index.getX(i) + at;
     at += count;
   }
-  sizes.forEach(([name, size], i) => made.setAttribute(name, new T.BufferAttribute(arrays[i], size)));
+  sizes.forEach(([name, size], i) => {
+    const array = arrays[i];
+    if (compact && name === 'normal') {
+      const packed = new Int8Array(vertices * 4);
+      for (let k = 0; k < vertices; k++) for (let c = 0; c < 3; c++) packed[k * 4 + c] = Math.round(Math.max(-1, Math.min(1, array[k * 3 + c])) * 127);
+      made.setAttribute(name, new T.BufferAttribute(packed, 4, true));
+    } else if (compact && (name === 'uv' || name === 'part')) {
+      const packed = new Uint16Array(array.length);
+      for (let k = 0; k < array.length; k++) packed[k] = T.DataUtils.toHalfFloat(array[k]);
+      made.setAttribute(name, Object.assign(new T.BufferAttribute(packed, size), { isFloat16BufferAttribute: true }));
+    } else made.setAttribute(name, new T.BufferAttribute(array, size));
+  });
   made.setAttribute('bone', new T.BufferAttribute(bones, 1));
   made.setIndex(new T.BufferAttribute(order, 1));
   return made;

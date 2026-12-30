@@ -5,7 +5,7 @@ import { unmade } from './program-ready.js';
  * 다 엮을 때까지 묶음을 숨기고, 이미 엮은 재질만 쓰는 묶음은 숨기지 않는다. 모형이 아직 없는 소품은 엮지 않는다.
  * 줄은 공용 지도의 프레임에서 엮는다. 탐색과 전투가 같은 프레임을 쓰므로 어느 쪽에서 숨긴 묶음이든 다시 나온다. */
 export function weaveQueue(weave, shown, now = () => performance.now()) {
-  const waiting = [], woven = new WeakMap();
+  const waiting = [], inFlight = new Set(), woven = new WeakMap();
   let hidden = 0;
   /** 재질 하나도 색 성분 수와 인스턴스 여부가 다르면 셰이더가 다르다. */
   function fresh({ material, geometry, isInstancedMesh, instanceColor }) {
@@ -40,12 +40,23 @@ export function weaveQueue(weave, shown, now = () => performance.now()) {
       while (waiting.length && now() < until) {
         entry = waiting[0];
         if (entry.tile.state === 'gone') { show(entry); waiting.shift(); continue; }
-        const mine = entry, settle = () => { mine.open--; if (!mine.open && mine.at === mine.objects.length) show(mine); };
+        const mine = entry, settle = () => { mine.open--; if (!mine.open && mine.at === mine.objects.length) { inFlight.delete(mine); show(mine); } };
         mine.open++;
         const done = weave(batch);
-        if (mine.at === mine.objects.length) waiting.shift();
+        if (mine.at === mine.objects.length) { waiting.shift(); inFlight.add(mine); }
         done.then(settle, settle);
       }
+    },
+    /** 이미 놓은 묶음(`groups`)을 엮기 줄에서 뺀다. */
+    drop(groups) {
+      const set = groups instanceof Set ? groups : new Set(groups);
+      for (let i = waiting.length - 1; i >= 0; i--) {
+        const each = waiting[i];
+        if (!set.has(each.group)) continue;
+        waiting.splice(i, 1);
+        show(each);
+      }
+      for (const each of inFlight) if (set.has(each.group)) show(each);
     },
     /** 장면 전체의 셰이더를 막 뒤에서 마저 준비했다. 기다리던 묶음을 모두 보인다. */
     release() { for (const each of waiting.splice(0)) show(each); },

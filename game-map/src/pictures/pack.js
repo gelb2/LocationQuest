@@ -2,8 +2,8 @@
 import { R11_EAC_Format, RGBA_ASTC_4x4_Format } from 'three';
 import { paper, touch } from '../world-real/picture-size.js';
 
-/** 데스크톱은 지도를 여는 동안 둘이 나눠 압축하고 할 일이 없으면 하나만 남긴다. 터치 기기는 하나만 열어 압축 피크를 낮춘다. */
-const lanes = touch ? 1 : 2, restAfter = 4000, bandBytes = 2e6;
+/** 지도를 여는 동안 둘이 나눠 압축하고, 할 일이 없으면 하나만 남긴다. */
+const lanes = 2, restAfter = 4000, bandBytes = 2e6;
 const start = () => new Worker(new URL('./pack-worker.js', import.meta.url), { type: 'module' });
 
 /** 압축을 맡는 작업 스레드. 조각이 기다리는 그림(`urgent`)을 재질의 그림보다 먼저 한다. */

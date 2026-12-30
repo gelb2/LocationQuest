@@ -16,16 +16,26 @@ function studio(t) {
   const camera = new T.PerspectiveCamera(44, .46, .5, 900), output = new T.WebGLRenderTarget(8, 8);
   camera.position.set(12, 30, 40); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
   t.after(() => { output.dispose(); renderer.dispose(); });
+  let pending = Promise.resolve();
   return {
     renderer, scene, camera, output,
-    async sent(work) {
-      const objects = [], plain = renderer.renderBufferDirect;
-      gl.log = [];
-      renderer.renderBufferDirect = function (from, map, geometry, material, object, group) { objects.push(object); return plain.call(this, from, map, geometry, material, object, group); };
-      try { await work(); } finally { renderer.renderBufferDirect = plain; }
-      const { log } = gl;
-      gl.log = null;
-      return { objects, draws: log.filter(line => line.startsWith('draw') && !line.startsWith('drawBuffers')), buffers: log.filter(line => line.startsWith('bufferData')).length, programs: renderer.info.programs.length };
+    sent(work) {
+      const run = async () => {
+        const objects = [], plain = renderer.renderBufferDirect;
+        gl.log = [];
+        renderer.renderBufferDirect = function (from, map, geometry, material, object, group) { objects.push(object); return plain.call(this, from, map, geometry, material, object, group); };
+        try {
+          await work();
+          const { log } = gl;
+          return { objects, draws: log.filter(line => line.startsWith('draw') && !line.startsWith('drawBuffers')), buffers: log.filter(line => line.startsWith('bufferData')).length, programs: renderer.info.programs.length };
+        } finally {
+          renderer.renderBufferDirect = plain;
+          gl.log = null;
+        }
+      };
+      const done = pending.then(run, run);
+      pending = done.catch(() => {});
+      return done;
     },
   };
 }
@@ -89,8 +99,8 @@ test('유닛의 준비 그림은 맡은 물체를 하나도 빠뜨리지 않고,
     },
   } });
   assert.equal(tally.drawn, tally.asked);
-  // 네 기종으로 물체 875개, 셰이더 43개다. 화면 밖 판정을 끄고 준비하던 2026-12-28 까지의 코드로 세어도 같다. 부품이 바뀌면 함께 바뀌므로 너무 적지 않은지만 본다.
-  assert.ok(tally.drawn > 500 && renderer.info.programs.length > 20, `${tally.drawn} ${renderer.info.programs.length}`);
+  // 네 기종으로 중복 1·2단계 사본·전환 재질 및 이미 컴파일된 사본·포·잔해 그리기(`onlyNew`)를 덜어낸 뒤 물체 156개, 셰이더 28개다. 부품이 바뀌면 함께 바뀌므로 너무 적지 않은지만 본다.
+  assert.ok(tally.drawn > 120 && renderer.info.programs.length > 20, `${tally.drawn} ${renderer.info.programs.length}`);
   pass.dispose();
 });
 

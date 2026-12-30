@@ -65,7 +65,9 @@ test('단계마다 삼각형이 줄고 경계와 법선이 온전하며 버퍼�
     assert.ok(boundingSphere.radius > 9 && boundingSphere.radius < 16);
     assert.ok(index.array.every(at => at < position.count) && position.array.every(Number.isFinite) && normal.array.every(Number.isFinite));
     assert.equal(part.itemSize, 4);
-    for (const { array } of [position, normal, uv]) assert.ok(array instanceof Float32Array);
+    assert.ok(position.array instanceof Float32Array);
+    assert.ok(normal.array instanceof Int8Array && normal.normalized && normal.itemSize === 4);
+    assert.ok(uv.array instanceof Uint16Array && uv.isFloat16BufferAttribute);
     // 정규화하지 않은 16비트 정수는 셰이더에 같은 값의 실수로 들어간다.
     assert.ok(part.array instanceof Uint16Array && part.normalized === false && part.gpuType === T.FloatType && part.count === position.count);
     assert.ok(part.array.every((value, at) => at % 4 ? value === 0 : value < 512));

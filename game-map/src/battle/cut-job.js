@@ -43,12 +43,16 @@ export function modelSoup({ first, count, index, attributes, shift }) {
     kept[corners++] = a; kept[corners++] = index[i + 1] - first; kept[corners++] = index[i + 2] - first;
   }
   const out = { count: corners, uv: new Float32Array(corners * 2) }, table = halfValues();
-  for (const { name, array, size: width, normalized, half } of attributes) {
-    const size = fields[seat(name)], full = normalized && !half ? array instanceof Int8Array ? 127 : 255 : 1, into = out[seat(name)] = new Float32Array(corners * size);
+  for (const { name, array, size: width, normalized, half, slotScale, colorGamma } of attributes) {
+    const size = name === 'lift' ? 1 : fields[seat(name)];
+    if (!size) continue;
+    const full = normalized && !half ? array instanceof Int8Array ? 127 : 255 : 1, into = out[seat(name)] = new Float32Array(corners * size);
     for (let i = 0, to = 0; i < corners; i++, to += size) {
       const from = kept[i] * width;
       if (half) for (let c = 0; c < size; c++) into[to + c] = table[array[from + c]];
       else if (full !== 1) for (let c = 0; c < size; c++) into[to + c] = Math.max(-1, array[from + c] / full);
+      else if (colorGamma) for (let c = 0; c < size; c++) into[to + c] = Math.sqrt(Math.min(1, Math.max(0, array[from + c] / colorGamma)));
+      else if (slotScale) for (let c = 0; c < size; c++) into[to + c] = Math.min(1, Math.max(0, array[from + c] / slotScale[c]));
       else if (name === 'position') { into[to] = array[from] + shift[0]; into[to + 1] = array[from + 1] + shift[1]; into[to + 2] = array[from + 2] + shift[2]; }
       else for (let c = 0; c < size; c++) into[to + c] = array[from + c];
     }
@@ -82,15 +86,47 @@ function writer(bytes) {
 function lay(out, piece, tier, part, foot, paint, names) {
   const { count, first } = piece, row = { tier, part, count, paint, at: {}, boxes: 0 };
   for (const name of names) {
-    const size = fields[name], from = piece[name], base = first * size, half = name === 'color' && paint === 4;
-    if (half) {
+    const size = fields[name], from = piece[name], base = first * size;
+    if (name === 'normal') {
+      const start = row.at[name] = out.take(count * 4), into = new Int8Array(out.buffer, start, count * 4);
+      for (let i = 0; i < count; i++) { for (let c = 0; c < 3; c++) into[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, from[base + i * 3 + c])) * 127); into[i * 4 + 3] = 0; }
+      continue;
+    }
+    if (name === 'color') {
+      if (paint === 4) {
+        const start = row.at[name] = out.take(count * 8), into = new Uint16Array(out.buffer, start, count * 4);
+        for (let i = 0; i < count; i++) { for (let c = 0; c < 3; c++) into[i * 4 + c] = toHalf(from[base + i * 3 + c]); into[i * 4 + 3] = 0x3c00; }
+      } else {
+        const start = row.at[name] = out.take(count * 4), into = new Uint8Array(out.buffer, start, count * 4);
+        for (let i = 0; i < count; i++) { for (let c = 0; c < 3; c++) into[i * 4 + c] = Math.max(0, Math.min(255, Math.round(from[base + i * 3 + c] * 255))); into[i * 4 + 3] = 255; }
+      }
+      continue;
+    }
+    if (name === 'finish') {
       const start = row.at[name] = out.take(count * 8), into = new Uint16Array(out.buffer, start, count * 4);
       for (let i = 0; i < count; i++) { for (let c = 0; c < 3; c++) into[i * 4 + c] = toHalf(from[base + i * 3 + c]); into[i * 4 + 3] = 0x3c00; }
+      continue;
+    }
+    if (name === 'skin' || name === 'rim') {
+      const start = row.at[name] = out.take(count * size * 2), into = new Uint16Array(out.buffer, start, count * size);
+      for (let i = 0; i < count * size; i++) into[i] = toHalf(from[base + i]);
+      continue;
+    }
+    if (name === 'tint' || name === 'trim') {
+      const start = row.at[name] = out.take(count * 4), into = new Uint8Array(out.buffer, start, count * 4);
+      into.set(from.subarray(base, base + count * 4));
       continue;
     }
     const start = row.at[name] = out.take(count * size * 4), into = new Float32Array(out.buffer, start, count * size);
     into.set(from.subarray(base, base + count * size));
     if (name === 'position' && foot) for (let i = 1; i < into.length; i += 3) into[i] = from[base + i] - foot;
+  }
+  if (piece.lift || foot) {
+    const start = row.at.lift = out.take(count * 2), into = new Uint16Array(out.buffer, start, count), src = piece.lift, step = foot || 0;
+    for (let i = 0; i < count; i++) {
+      const val = (src ? src[first + i] : 0) - step;
+      into[i] = val ? toHalf(val) : 0;
+    }
   }
   const blocks = Math.ceil(count / boxStep), start = row.boxes = out.take(blocks * 24), boxes = new Float32Array(out.buffer, start, blocks * 6), at = new Float32Array(out.buffer, row.at.position, count * 3);
   for (let block = 0; block < blocks; block++) {
@@ -137,6 +173,6 @@ export function warmJob() {
   const part = (paint, ...more) => ({ first: 0, count, index, shift: [-15, 0, 0], paint, attributes: [...shared, ...more] });
   return { h: 60, floor: 3.3, tall: true, push: [1, 0], parts: [
     part(4, { name: 'color', array: new Uint16Array(count * 4).fill(0x3800), size: 4, half: true }, { name: 'finish', array: new Uint16Array(count * 4).fill(0x3800), size: 4, half: true }),
-    part(4, { name: 'color', array: new Uint8Array(count * 4).fill(128), size: 4, normalized: true }, { name: 'slot', array: new Uint16Array(count * 4).fill(0x3c00), size: 4, half: true }),
+    part(4, { name: 'color', array: new Uint8Array(count * 4).fill(128), size: 4, normalized: true }, { name: 'slot', array: new Uint8Array(count * 4), size: 4, normalized: true }),
   ] };
 }

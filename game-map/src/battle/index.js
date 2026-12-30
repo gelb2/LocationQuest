@@ -4,7 +4,6 @@
 import { updateShown } from './shown.js';
 import { packPictures } from '../pictures/pack.js';
 import { mapBuffers } from '../mapped/buffer-pool.js';
-import { touch } from '../world-real/picture-size.js';
 import { workerPool } from '../world-real/plan-textures.js';
 import * as THREE from 'three';
 import { host } from './host.js';
@@ -92,6 +91,16 @@ function battleTraces(field, presence) {
       field.boards.bury();
     },
   };
+}
+function wireEscort({ escort, squad, ford, tankRoot, chassisPivot, turretYaw, late, field, scene, units, casts, breach, lifetime }) {
+  ford.join({ root: tankRoot, chassis: chassisPivot, ford: field.ford, share: 1, speed: () => late.steeringPolicy.linearVel, live: () => true });
+  // 물결과 물줄기의 크기는 포탑 고리 높이의 비율로 줄인다.
+  if (squad) for (const unit of squad.units) ford.join({ root: unit.root, chassis: unit.shape.chassis, ford: unit.ford, share: unit.shape.turretYaw.position.y / turretYaw.position.y, speed: () => unit.speed, live: () => unit.live });
+  if (!escort) return;
+  scene.draw(escort.draw.group); units.accompany(escort.draw); casts.join(escort);
+  escort.onReady = squad.onReady; field.squad = squad;
+  lifetime.defer(() => { field.squad = undefined; });
+  breach.install('escortDeploy', { run: squad.deployEscort, again: true });
 }
 async function createBattle({ renderer, world, sun, tiles, start, models, prepare, flight, signal, initialLight }, lifetime) {
   const arrival = untilClosed(signal, lifetime), assets = arrivalAssets(arrival);
@@ -258,15 +267,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   // 내려보내고 그리는 일은 escort 가, 내려온 뒤 싸우는 일은 squad 가 맡는다.
   const escort = apart ? undefined : openEscort({ field, tank: tankRoot.position, lifetime });
   const squad = escort && createEscort({ shapes: escort.tanks, launch: escort.deploy, idle: escort.idle, tank: tankRoot, enemies, policy: late.steeringPolicy });
-  ford.join({ root: tankRoot, chassis: chassisPivot, ford: field.ford, share: 1, speed: () => late.steeringPolicy.linearVel, live: () => true });
-  // 물결과 물줄기의 크기는 포탑 고리 높이의 비율로 줄인다.
-  if (squad) for (const unit of squad.units) ford.join({ root: unit.root, chassis: unit.shape.chassis, ford: unit.ford, share: unit.shape.turretYaw.position.y / turretYaw.position.y, speed: () => unit.speed, live: () => unit.live });
-  if (escort) {
-    scene.draw(escort.draw.group); units.accompany(escort.draw); casts.join(escort);
-    escort.onReady = squad.onReady; field.squad = squad;
-    lifetime.defer(() => { field.squad = undefined; });
-    breach.install('escortDeploy', { run: squad.deployEscort, again: true });
-  }
+  wireEscort({ escort, squad, ford, tankRoot, chassisPivot, turretYaw, late, field, scene, units, casts, breach, lifetime });
   units.accompany?.(smoke.missiles); units.accompany?.(smoke.jets);
   // 조준을 취소하는 Esc 가 멈춤 메뉴보다 먼저 듣도록 조작판에 앞서 붙인다.
   const breachHud = mountBreach({ field, breach, camera, canvas: renderer.domElement, enemies });
@@ -413,7 +414,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
   rehearsal.fill();
   await gunCamera.warm(prepare);
 
-  let operation;
+  let operation, earlyNav;
   const battle = {
     deploy(plan) { operation = plan; },
     camera, target: late.camTarget, view: { tank: tankRoot.position, steady: field.steadyCamera, coverCell: field.cellOf }, step,
@@ -425,13 +426,19 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
     get held() { return held || paused || debriefHeld; },
     async prepareGpu() {
       if (apart) return ford.warm(field.weave);
+      if (flight) {
+        audio.lib.prepareEffects().catch(() => {});
+        earlyNav ??= navigation.prepare().catch(() => { earlyNav = undefined; });
+      }
       await rehearsal.weave();
     },
     prepareMiniMap(tile) { return field.prepareMiniMap?.(tile, prepare); },
     async prepareEntry(onPhase) {
-      const effects = () => audio.lib.prepareEffects(counts => onPhase?.('effects', counts)), next = () => units.next?.(counts => onPhase?.('models', counts));
-      if (touch) { await Promise.all([effects(), navigation.prepare()]); await next(); return; }
-      await Promise.all([next(), effects(), navigation.prepare()]);
+      await Promise.all([
+        units.next?.(counts => onPhase?.('models', counts)),
+        audio.lib.prepareEffects(counts => onPhase?.('effects', counts)),
+        earlyNav ?? navigation.prepare(),
+      ]);
     },
     /** 첫 그림을 그린 뒤 부른다. */
     opened(active = true) {
@@ -501,7 +508,7 @@ async function createBattle({ renderer, world, sun, tiles, start, models, prepar
       clock.reset();
       // 일제사격의 남은 발을 다음 투입에서 쏘지 않는다.
       field.queue.clear();
-      smoke.clearStrikes();
+      smoke.clearStrikes(); effects.clearBattleEffects?.();
       presence.leave();
       late.camShake = 0;
       for (const code of Object.keys(keys)) keys[code] = false;

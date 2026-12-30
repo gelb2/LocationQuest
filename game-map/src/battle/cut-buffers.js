@@ -29,7 +29,7 @@ export function cutBuffers(gl, longest) {
     fits: context => open && context === gl,
     /** 꼭짓점 `room` 개의 자리. `blank` 는 채우지 않는 성분이 가질 값이다(색의 네 번째 성분). */
     attribute(Type, size, room, normalized = false, blank = 0) {
-      const key = Type.name + size;
+      const key = `${Type.name}:${size}:${blank}`;
       let bench = benches.get(key);
       if (!bench) benches.set(key, bench = new Type(longest * size).fill(blank));
       const buffer = gl.createBuffer(), bytes = Type.BYTES_PER_ELEMENT;

@@ -487,7 +487,7 @@ export function assembleBongeunsa(group, plan, material, roof, frame) {
       haetaePair(parts, [0, 0, plan.wide + 14], 12, plain);
     }
     else drawHall(parts, plan, roof, frame);
-    return parts.build();
+    return parts.build({ compact: true });
   };
   if (plan.thing === mireuk || plan.thing === jinyeomun) {
     crowd(group, () => model(false), material, matrix, { range: [0, gate.impostor.m] });

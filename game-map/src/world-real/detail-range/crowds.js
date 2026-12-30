@@ -66,7 +66,7 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
   function cellAt(key) {
     let cell = cells.get(key);
     // `spots` 는 놓은 자리(조각 좌표), `hull` 은 모형까지 담은 상자(지도 좌표)다. 모형을 아직 만들지 않은 것이 있으면 `unknown` 이 0보다 크고, 그런 칸에서는 모양이 알려진 것만 건물에 견준다.
-    if (!cell) cells.set(key, cell = { spots: nothing(), hull: nothing(), known: new Map(), edges: [], specs: new Set(), members: [], unknown: 0, far: false, quiet: false, hidden: false });
+    if (!cell) cells.set(key, cell = { key, spots: nothing(), hull: nothing(), known: new Map(), edges: [], specs: new Set(), members: [], unknown: 0, far: false, quiet: false, hidden: false });
     return cell;
   }
 
@@ -91,7 +91,7 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
     mesh.geometry.setAttribute('lodDither', coverage);
     instanceDither(mesh.material);
     mesh.boundingSphere = new THREE.Sphere();
-    const crowd = { mesh, street, matrices, colors: mesh.userData.colors ?? mesh.instanceColor?.array.slice(), total, coverage, steps, bounds, inner: !street && range?.[0] > 0, end: ends.at(-1), first: derived ? ends.at(-1) : ends[Number(!street && range?.[0] > 0)],
+    const crowd = { mesh, street, matrices, colors: mesh.userData.colors ?? mesh.instanceColor?.array.slice(), total, coverage, steps, bounds, wide, middle, far, inner: !street && range?.[0] > 0, end: ends.at(-1), first: derived ? ends.at(-1) : ends[Number(!street && range?.[0] > 0)],
       edges: Array(total), homes: Array(total), picked: new Int32Array(total), dithers: new Float32Array(total), drawn: -1, count: 0, same: true, balls: undefined, waited: Boolean(mesh.userData.make), derived,
       // 해의 그림자 지도(0번 층)에 드는 한 벌짜리 무리. 화면 밖이거나 가려도 그림자는 지도에 담는다. 카메라를 돌려도 지도를 다시 그리지 않기 때문이다. `cast` 는 그림자를 그릴 때의 수다.
       casts: total === 1 && mesh.castShadow && Boolean(mesh.userData.mirrored), cast: total };
@@ -145,9 +145,49 @@ export function standingCrowds(offset = [0, 0], moved = () => {}) {
     if (crowd.casts) { const { boundingSphere } = crowd.mesh; boundingSphere.center.fromArray(crowd.balls); [, , , boundingSphere.radius] = crowd.balls; }
   }
   const boundsOfAll = (geometry, bounds) => box.copy(geometry.boundingBox).union(bounds).getBoundingSphere(new THREE.Sphere());
+  function leave(meshes) {
+    if (!meshes?.size) return;
+    let removed = false;
+    for (let i = crowds.length - 1; i >= 0; i--) {
+      const crowd = crowds[i];
+      if (!meshes.has(crowd.mesh)) continue;
+      crowds.splice(i, 1);
+      removed = true;
+      crowd.mesh.userData.repainted = undefined;
+      for (const cell of crowd.cells) {
+        cell.members = cell.members.filter(member => member.crowd !== crowd);
+        if (crowd.waited && !crowd.bounds) cell.unknown = Math.max(0, cell.unknown - 1);
+        if (!cell.members.length) {
+          cells.delete(cell.key);
+          continue;
+        }
+        cell.spots = nothing();
+        cell.hull = nothing();
+        const keptEdges = new Set();
+        for (const { crowd: other, list } of cell.members) {
+          const { mesh, matrices, bounds, wide, middle, far } = other;
+          const boxBounds = bounds ?? (mesh.geometry.attributes.position ? (mesh.geometry.boundingBox ?? (mesh.geometry.computeBoundingBox(), mesh.geometry.boundingBox)) : undefined);
+          for (const idx of list) {
+            for (const edge of other.edges[idx]) keptEdges.add(edge);
+            const [px, py, pz] = matrices.subarray(idx * 16 + 12, idx * 16 + 15);
+            const from = middle || far?.middle ? (middle ? new THREE.Vector3(...middle) : bounds.getCenter(new THREE.Vector3())).applyMatrix4(place.fromArray(matrices, idx * 16)) : { x: px, y: py, z: pz };
+            box.min.copy(from); box.max.copy(from);
+            if (wide) { box.min.addScalar(-wide); box.max.addScalar(wide); }
+            widen(cell.spots, box);
+            if (boxBounds) widen(cell.hull, box.copy(boxBounds).applyMatrix4(place.fromArray(matrices, idx * 16)), offset);
+          }
+        }
+        for (const [edgeKey, edge] of cell.known) if (!keptEdges.has(edge)) cell.known.delete(edgeKey);
+        cell.edges = [...keptEdges];
+        cell.specs = new Set(cell.edges.map(edge => edge.spec));
+        cell.quiet = false;
+      }
+    }
+    if (removed) moved();
+  }
 
   return {
-    list: crowds, cells, behind, join, settle,
+    list: crowds, cells, behind, join, leave, settle,
     /** 한 메시로 합친 부품(`name`)을 그리는 끝(m). 조건표의 종류면 모형의 단계까지다. */
     closeOf: name => Math.min(reach, ruled[name]?.edges[0].m ?? reach),
     /** 모드가 바뀌면 조건표의 다른 줄을 쓴다. */

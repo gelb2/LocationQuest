@@ -62,3 +62,62 @@ export function judge({ total, redraw, frame = {}, parts = {}, river = false }) 
   const late = Number.isFinite(total) ? Math.max(0, round(total - phone.line)) : undefined, spike = Number.isFinite(sum) ? { ms: sum, by: Math.max(0, round(sum - phone.line)) } : undefined;
   return { ok: late === 0 && spike?.by === 0 && !over.length && !crowded.length && !missing.length, late, spike, over, warn, crowded, missing };
 }
+
+/** 물리 메모리(MiB) 목표 상한. 기기/맥 프로세스별 최고치, 안정 구간 합계 평균, 주행/10분 증가량을 함께 본다. */
+export const memoryLimits = {
+  iphone: { webPeak: 750, gpuPeak: 650, appPeak: 150, totalPeak: 1450, steadyTotal: 1300, growth: 64, longGrowth: 96 },
+  ipad: { webPeak: 1050, gpuPeak: 750, appPeak: 180, totalPeak: 1750, steadyTotal: 1600, growth: 80, longGrowth: 128 },
+  desktop: { webPeak: 1400, gpuPeak: 1000, appPeak: 250, totalPeak: 2400, steadyTotal: 2200, growth: 96, longGrowth: 144 },
+};
+
+const memoryChecks = (limits, memory, long) => [
+  { key: 'webPeak', name: '웹 프로세스 최고', value: memory?.runPeak?.web, budget: limits.webPeak, positive: true, role: 'web' },
+  { key: 'gpuPeak', name: 'GPU 프로세스 최고', value: memory?.runPeak?.gpu, budget: limits.gpuPeak, positive: true, role: 'gpu' },
+  { key: 'appPeak', name: '앱 프로세스 최고', value: memory?.runPeak?.app, budget: limits.appPeak, positive: true, role: 'app' },
+  { key: 'totalPeak', name: '합계 최고', value: memory?.runPeak?.total, budget: limits.totalPeak, positive: true },
+  { key: 'steadyTotal', name: '안정 구간 합계 평균', value: memory?.steady?.total, budget: limits.steadyTotal, positive: true },
+  { key: 'growth', name: long ? '10분 증가량' : '주행 증가량', value: memory?.growth?.total, budget: long ? (limits.longGrowth ?? limits.growth) : limits.growth, positive: false },
+];
+
+/** 물리 메모리 측정 요약을 예산과 견준다. 웹/GPU 프로세스가 없거나 0이면 빠짐으로 적는다. */
+export function judgeMemory(deviceOrId, memory, { long = false } = {}) {
+  const key = typeof deviceOrId === 'string' ? deviceOrId.replace(/-river$/, '') : undefined;
+  const limits = typeof deviceOrId === 'object' && deviceOrId !== null ? deviceOrId : memoryLimits[key];
+  if (!limits) return { ok: false, over: [], missing: ['물리 메모리 예산'], limits: undefined };
+  const growthLimit = long ? (limits.longGrowth ?? limits.growth) : limits.growth;
+  const resolvedLimits = { ...limits, growthLimit };
+  if (!memory || typeof memory !== 'object') return { ok: false, over: [], missing: ['물리 메모리'], limits: resolvedLimits };
+  const over = [], missing = [], reportedMissing = new Set(Array.isArray(memory.missing) ? memory.missing : []);
+  for (const row of memoryChecks(limits, memory, long)) {
+    const flagged = row.role && reportedMissing.has(row.role);
+    const steadyAbsent = row.role && memory.steady && row.role in memory.steady && !(memory.steady[row.role] > 0);
+    const absent = flagged || steadyAbsent || !Number.isFinite(row.value) || (row.positive && row.value <= 0);
+    if (absent) { missing.push(row.name); continue; }
+    if (row.value > row.budget) over.push({ key: row.key, name: row.name, measured: round(row.value), budget: row.budget, by: round(row.value - row.budget) });
+  }
+  for (const role of reportedMissing) {
+    if (!['web', 'gpu', 'app'].includes(role)) missing.push(role);
+  }
+  over.sort((a, b) => b.by - a.by);
+  return { ok: !over.length && !missing.length, over, missing, limits: resolvedLimits };
+}
+
+/** 물리 메모리 표(sheet.md 용). */
+export function memoryTable(deviceOrId, memory, { long = false, title = '물리 메모리 (MiB)' } = {}) {
+  const result = judgeMemory(deviceOrId, memory, { long });
+  if (!result.limits) return `${title}: 예산 없음`;
+  const note = result.ok ? '통과' : [
+    result.over.length ? `상한 초과(${result.over.map(each => `${each.name} +${each.by}`).join(', ')})` : '',
+    result.missing.length ? `안 잼(${result.missing.join(', ')})` : '',
+  ].filter(Boolean).join(', ');
+  const fmt = value => Number.isFinite(value) ? (Number.isInteger(value) ? value : Math.round(value * 10) / 10).toLocaleString('en-US') : '안 잼';
+  const rows = memoryChecks(result.limits, memory, long).map(row => {
+    const flagged = row.role && Array.isArray(memory?.missing) && memory.missing.includes(row.role);
+    const steadyAbsent = row.role && memory?.steady && row.role in memory.steady && !(memory.steady[row.role] > 0);
+    const absent = flagged || steadyAbsent || !Number.isFinite(row.value) || (row.positive && row.value <= 0);
+    const measured = absent ? (row.value === 0 ? '0 (안 잼)' : steadyAbsent && Number.isFinite(row.value) ? `${fmt(row.value)} (안정 안 잼)` : '안 잼') : fmt(row.value);
+    const status = absent ? '안 잼' : row.value > row.budget ? `초과 (+${fmt(round(row.value - row.budget))})` : '통과';
+    return `| ${row.name} | ${measured} | ${fmt(row.budget)} | ${status} |`;
+  });
+  return [`${title}: ${note}`, '', '| 항목 | 측정 MiB | 상한 MiB | 상태 |', '| --- | --- | --- | --- |', ...rows].join('\n');
+}

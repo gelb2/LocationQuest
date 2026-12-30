@@ -56,7 +56,9 @@ const burstsOf = ({ muzzleFlash, mgFlash, coaxFlash }) => [muzzleFlash, mgFlash,
 /** 불꽃 하나의 메시 셋을 한 도형으로 합친다. */
 function burstShape({ children }) {
   const pieces = children.map(({ geometry, position, quaternion, scale }) => new T.BufferGeometry().setAttribute('position', geometry.toNonIndexed().attributes.position.clone().applyMatrix4(new T.Matrix4().compose(position, quaternion, scale))));
-  return mergeGeometries(pieces);
+  const merged = mergeGeometries(pieces);
+  for (const piece of pieces) piece.dispose();
+  return merged;
 }
 
 /** 그림의 크기. 32기종과 내 전차, 호위전차, 컨테이너, 미사일, AS-03이 함께 쓴다. 1024x6640 은 ASTC 로 19.97MB 다. ASTC 를 읽지 못하면 압축하지 않으므로 칸을 줄인다: 휴대폰과 태블릿은 `plainCell`, 데스크톱은 57MB 안에 드는 `looseCell` 이다. */
@@ -82,7 +84,7 @@ export function bury(wreck, land) {
 /** 유닛의 그림판. `kinds` 는 묶어 그리는 기종들(unit-draw.js), `burning` 은 부서진 적의 목록, `land` 는 땅의 높이다. `state.on` 을 끄면 그림판을 그리지 않는다. */
 export function openUnitCards({ renderer, lifetime, prepare, kinds, burning, land }) {
   const rule = cardRule(), size = [width, Math.floor(full * (rule.cell / cell) ** 2 / 16) * 16];
-  const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret player escort container missile as03', paint: new MeshStandardMaterial(), turn: prepare });
+  const cards = openCards({ renderer, lifetime, rule, size, capacity: most, layer: unitLayer, name: 'Impostor enemy wreck turret player escort container missile as03', paint: new MeshStandardMaterial(), turn: prepare, concurrency: touch ? 3 : 4 });
   const { mesh } = cards, { picture } = rules.enemy, shooting = [], inner = new T.Vector2(), eye = new T.Vector3(), group = new T.Group();
   const state = { on: true }, glows = [], others = [];
   let failed;

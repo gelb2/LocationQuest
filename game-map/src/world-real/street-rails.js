@@ -389,7 +389,7 @@ export function* railBedSteps(group, data, { ground, detail, half = 480, plan = 
         piers.box([wide, top - foot, 1.8], [x, (top + foot) / 2, z], '#a6a39a', { turn: [0, Math.atan2(ux, uz), 0], rough: .9 });
       }
     }
-    const mesh = new THREE.Mesh(piers.build(), partsMaterial('Rail bridge piers', detail, [0, -1000, 0]));
+    const mesh = new THREE.Mesh(piers.build({ compact: true }), partsMaterial('Rail bridge piers', detail, [0, -1000, 0]));
     mesh.name = 'Rail bridge piers';
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);

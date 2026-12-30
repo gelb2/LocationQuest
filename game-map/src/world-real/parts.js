@@ -2,6 +2,21 @@ import * as THREE from 'three';
 import { drain } from './steps.js';
 import { staged } from './stage-paint.js';
 import { farParts } from './wall-far.js';
+import { bytes, colorBytes } from './small-attributes.js';
+
+function halves4(values, fill = THREE.DataUtils.toHalfFloat(1)) {
+  const count = values.length / 3, out = new Uint16Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    out[i * 4] = THREE.DataUtils.toHalfFloat(values[i * 3]);
+    out[i * 4 + 1] = THREE.DataUtils.toHalfFloat(values[i * 3 + 1]);
+    out[i * 4 + 2] = THREE.DataUtils.toHalfFloat(values[i * 3 + 2]);
+    out[i * 4 + 3] = fill;
+  }
+  const attribute = new THREE.Float16BufferAttribute([], 4);
+  attribute.array = out;
+  attribute.count = count;
+  return attribute;
+}
 
 // A box whose edges are cut. Each corner has one vertex for each of its three faces, so light rolls over the edges.
 const corners = Array.from({ length: 24 }, (_, index) => ({ sign: [1, 2, 4].map(bit => index / 3 & bit ? 1 : -1), axis: index % 3 }));
@@ -20,6 +35,7 @@ const boxFaces = (() => {
     return ring.slice(2).flatMap((_, step) => [ring[0], ring[step + 1], ring[step + 2]]);
   });
 })();
+const sharpBoxFaces = [0, 1, 2].flatMap(axis => boxFaces.slice(axis * 36, axis * 36 + 12));
 
 const up = new THREE.Vector3(0, 1, 0), point = new THREE.Vector3(), face = new THREE.Vector3(), turn = new THREE.Quaternion(), place = new THREE.Matrix4(), turned = new THREE.Matrix3(), tones = new Map();
 const toneOf = hex => {
@@ -152,8 +168,9 @@ export class Parts {
   }
 
   /** A box of [width, height, depth] around a middle point. `soft` is how much of each edge is cut. */
-  box(size, middle, hex, { soft = .008, turn: angles, ...finish } = {}) {
-    const start = this.position.length / 3, cut = Math.min(soft, size[0] * .3, size[1] * .3, size[2] * .3);
+  box(size, middle, hex, { soft = .008, sharp = false, turn: angles, ...finish } = {}) {
+    const start = this.position.length / 3;
+    const cut = sharp ? 0 : Math.min(soft, size[0] * .3, size[1] * .3, size[2] * .3);
     this.starts.push(start);
     if (angles) turn.setFromEuler(new THREE.Euler(...angles));
     const { r, g, b } = toneOf(hex), rough = finish.rough ?? .62, metal = finish.metal ?? 0, glow = finish.glow ?? 0;
@@ -170,7 +187,7 @@ export class Parts {
       this.color.push(r, g, b);
       this.finish.push(rough, metal, glow);
     }
-    for (const at of boxFaces) this.index.push(start + at);
+    for (const at of sharp ? sharpBoxFaces : boxFaces) this.index.push(start + at);
     return this;
   }
 
@@ -209,15 +226,33 @@ export class Parts {
     return this;
   }
 
-  build() { return drain(this.buildSteps()); }
+  build(options) { return drain(this.buildSteps(options)); }
 
   /** 지금까지 쌓은 배열들. 이어 붙이는 칸에 쌓은 것은 한 배열로 옮겨 준다. */
   arrays() { return Object.fromEntries(['position', 'normal', 'color', 'finish', 'index'].map(name => [name, this[name].take?.() ?? this[name]])); }
 
   /** 큰 배열은 하나를 옮길 때마다 쉰다. */
-  *buildSteps() {
-    const geometry = new THREE.BufferGeometry(), wide = this.position.length > 6e4;
-    if (this.index instanceof Stream) {
+  *buildSteps({ compact = false } = {}) {
+    const geometry = new THREE.BufferGeometry(), stream = this.index instanceof Stream, wide = this.position.length > 6e4;
+    const take = name => stream ? this[name].take() : this[name];
+    if (compact) {
+      const position = take('position'), verts = position.length / 3;
+      geometry.setAttribute('position', stream ? new THREE.BufferAttribute(position, 3) : new THREE.Float32BufferAttribute(position, 3));
+      if (wide) yield;
+      geometry.setAttribute('normal', bytes(take('normal')));
+      if (wide) yield;
+      const color = take('color');
+      let over = false;
+      for (let i = 0; i < color.length; i++) if (color[i] > 1) { over = true; break; }
+      geometry.setAttribute('color', over ? halves4(color) : colorBytes(color));
+      if (wide) yield;
+      geometry.setAttribute('finish', halves4(take('finish')));
+      if (wide) yield;
+      const index = take('index');
+      if (stream) return geometry.setIndex(new THREE.BufferAttribute(verts > 65535 ? index : new Uint16Array(index), 1));
+      return geometry.setIndex(verts <= 65535 ? new THREE.BufferAttribute(new Uint16Array(index), 1) : index);
+    }
+    if (stream) {
       for (const name of ['position', 'normal', 'color', 'finish']) {
         geometry.setAttribute(name, new THREE.BufferAttribute(this[name].take(), 3));
         if (wide) yield;

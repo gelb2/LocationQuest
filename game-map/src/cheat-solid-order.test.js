@@ -23,8 +23,8 @@ function stage(t) {
   desk.pixels = 0;
   let order, state;
   const painted = { ground: 0, houses: 0 }, colour = new Int32Array(wide * high), depth = new Float32Array(wide * high), sent = [], acts = new Set(), counts = {}, full = new T.Matrix4(), at = [0, 0, 0].map(() => new T.Vector4());
-  class Multi { multiDrawElementsWEBGL(_mode, sizes, a, _type, places, b, n) { for (let i = 0; i < n; i++) lay(places[b + i] / 4, sizes[a + i]); } }
-  const multi = new Multi(), gl = { drawingBufferHeight: high, getExtension: () => multi, drawElements: (_mode, count, _type, from) => lay(from / 4, count), drawArrays() {} };
+  class Multi { multiDrawElementsWEBGL(_mode, sizes, a, type, places, b, n) { for (let i = 0; i < n; i++) lay(places[b + i] / (type === 5123 ? 2 : 4), sizes[a + i]); } }
+  const multi = new Multi(), gl = { drawingBufferHeight: high, getExtension: () => multi, drawElements: (_mode, count, type, from) => lay(from / (type === 5123 ? 2 : 4), count), drawArrays() {} };
   /** 삼각형을 화소마다 칠한다. 깊이가 같으면 나중 것이 보인다. */
   function lay(from, count) {
     const { geometry: { index, attributes: { position } }, material, object } = state, own = material.isGround ? 'ground' : 'houses';
@@ -46,7 +46,7 @@ function stage(t) {
   const renderer = {
     info: { update() {} }, properties: { get: material => ({ __version: material.version }) }, getContext: () => gl, getRenderTarget: () => null, getDrawingBufferSize: size => size.set(wide, high),
     setOpaqueSort(next) { order = next; },
-    renderBufferDirect(_camera, _from, geometry, material, object) { state = { geometry, material, object }; if (geometry.index) gl.drawElements(4, geometry.index.count, 5125, 0); },
+    renderBufferDirect(_camera, _from, geometry, material, object) { state = { geometry, material, object }; if (geometry.index) gl.drawElements(4, geometry.index.count, geometry.index.array instanceof Uint16Array ? 5123 : 5125, 0); },
   };
   const ground = Object.assign(new T.MeshStandardMaterial(), { isGround: true }), wall = new T.MeshStandardMaterial(), roof = new T.MeshStandardMaterial(), faded = new T.MeshStandardMaterial();
   faded.customProgramCacheKey = () => 'facade|battle-cover';

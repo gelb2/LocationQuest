@@ -51,6 +51,14 @@ pub fn builder(builder: Builder<Wry>) -> Builder<Wry> {
 
 pub fn event(_: &AppHandle, _: RunEvent) {}
 
+/// 첫 창을 연다. 맥 시험판은 사이트 저장 정리가 끝난 뒤 연다.
+pub fn launch(app: &App) -> tauri::Result<()> {
+    #[cfg(feature = "validation")]
+    return validation::launch(app);
+    #[cfg(not(feature = "validation"))]
+    crate::open(app)
+}
+
 /// 온 차례대로 받을 요청이 없다.
 pub fn at_once(_: &AppHandle, _: &Request<Vec<u8>>) -> Option<Response<Vec<u8>>> {
     None
@@ -89,7 +97,7 @@ pub fn answered(_request: &Request<Vec<u8>>, _response: &Response<Vec<u8>>) {
 
 // 앱 안 주소 중 이 명령만 기본 창의 전체 화면 상태를 바꿀 수 있다.
 fn fullscreen(app: &AppHandle) -> Response<Vec<u8>> {
-    let switched = app.get_webview_window("main").is_some_and(|window| {
+    let switched = crate::active_window(app).is_some_and(|window| {
         window
             .is_fullscreen()
             .and_then(|active| window.set_fullscreen(!active))
@@ -119,8 +127,11 @@ pub fn dress<'a, M: Manager<Wry>>(
     #[cfg(feature = "validation")]
     let game = {
         validation::started();
-        game.incognito(validation::fresh())
-            .initialization_script(validation::script(_app))
+        #[cfg(target_os = "macos")]
+        let game = game.data_store_identifier(validation::DATA_STORE_ID);
+        #[cfg(not(target_os = "macos"))]
+        let game = game.incognito(validation::fresh());
+        game.initialization_script(validation::script(_app))
     };
     game
 }

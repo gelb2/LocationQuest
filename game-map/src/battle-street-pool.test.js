@@ -9,6 +9,7 @@ import * as T from 'three';
 import { carKinds, packCars } from './battle/arrival-cars.js';
 import { crumple, ways } from './battle/flat-car.js';
 import { hooks } from './battle/hooks.js';
+import { openShadowSight } from './battle/shadow-sight.js';
 import { drawBuildingCover } from './shared/building-cover.js';
 import { busPaints } from './world-real/bus-model.js';
 import { makeDetailRange } from './world-real/detail-range.js';
@@ -119,18 +120,18 @@ test('입력 모형을 바꾸지 않고 기존 12개 차량 파괴 결과의 정
     }
     assert.deepEqual(source.attributes.position.array, initial);
   }
-  assert.equal(hash.digest('hex'), '0cfa6f9a8dee7face9382716effe10a825b61a56c9e9ece25d6a67655097be70');
+  assert.equal(hash.digest('hex'), 'b045881f4fad84920bcf0b88b665380eafb8ed0171717a76b4f0ab03a2cb531b');
 });
 
-test('준비 작업자가 전달한 자동차 12개와 버스 6개의 속성은 변경 전과 같다', () => {
+test('준비 작업자가 전달한 자동차 12개와 버스 6개의 속성은 4바이트 정렬 압축 규약(Int8 normal·Uint8 color·Float32 paint·Float16 finish)으로 같다', () => {
   const hash = family => {
     const digest = createHash('sha256');
     for (const byWay of family) for (const shape of byWay) for (const [, bytes] of shape) digest.update(bytes);
     return digest.digest('hex');
   };
   const shapes = preparedCars();
-  assert.equal(hash(shapes.slice(0, carKinds.indexOf('bus'))), 'f68a7c9c961c39079827667d06a9fa9428547c5425bfc0e607b89fe2b4b9e186');
-  assert.equal(hash(shapes.slice(carKinds.length)), '08efe205010507796c425198f3cb63b367a84b0ae5beb8c6d62882d2ad3a0274');
+  assert.equal(hash(shapes.slice(0, carKinds.indexOf('bus'))), 'd967a43b49661d20c01ab9647c2916077ac5bf1eb1518c394e21671395dd0ea4');
+  assert.equal(hash(shapes.slice(carKinds.length)), 'bd412fbe4fa9583f957fd07fc3d84998632fe68416bbfb9490a574c49a171313');
 });
 
 test('시내버스는 눌리거나 터진 뒤에도 버스 길이를 유지하고 눌린 차체에 원래 칠이 남는다', t => {
@@ -510,6 +511,53 @@ test('쓰러진 나무는 화면에 드는 것만 그리고, 멈춘 뒤에는 �
   assert.ok([trunk, view, swinging, settled].every(m => !m.visible));
   close();
   tile.planting.dispose(); second.planting.dispose();
+});
+
+test('부분 네모 그림자 다시 그리기와 같은 장에 멈춘 나무도 해 절두체 안에 있으면 남긴다', t => {
+  const { ready, close } = prepare(t, false);
+  const group = new T.Group();
+  const kit = {
+    models: skeletons.map(() => ({ wood: new T.BoxGeometry(), leaves: new T.BoxGeometry() })),
+    barks: skeletons.map(() => new T.MeshStandardMaterial()), leaves: skeletons.map(() => new T.MeshStandardMaterial()), felled: new T.MeshStandardMaterial(),
+  };
+  const rows = [[0, 0], [60, 0], [600, 0]].map(([x, z]) => ({ variant: 0, x, y: 0, z, height: 8, spread: 3, turn: 0, tint: '#ffffff' }));
+  const tile = { id: 'p', offset: [0, 0], group, details: { take: () => [] } };
+  tile.planting = makeTrees(group, { shadowMap: {} }, rows, kit);
+  hooks.planted(tile);
+  field.tiles.set(tile.id, tile);
+  const aheads = [], rested = [];
+  field.shade = () => {};
+  field.shadeTrees({
+    ahead(cb) { aheads.push(cb); return () => {}; },
+    rest(mesh) { rested.push(mesh); },
+    clear() {},
+  });
+  field.knock(0, 0, 5); field.knock(60, 0, 5); field.knock(600, 0, 5);
+  const eye = new T.PerspectiveCamera(44, 1.6, 1, 1000);
+  eye.position.set(0, 40, 80); eye.lookAt(0, 0, 0); eye.updateMatrixWorld();
+  const sun = new T.OrthographicCamera(-120, 120, 120, -120, 1, 1000);
+  sun.position.set(0, 200, 0); sun.lookAt(0, 0, 0); sun.updateMatrixWorld();
+  const patch = new T.OrthographicCamera(-15, 15, 15, -15, 1, 1000);
+  patch.position.set(0, 200, 0); patch.lookAt(0, 0, 0); patch.updateMatrixWorld();
+  const sight = openShadowSight();
+  sight.take(eye, sun, 2048);
+
+  const [, settled] = ready.filter(m => m.geometry === kit.models[0].wood);
+  for (let i = 0; i < 200 && !rested.length; i++) field.updateStreets(1 / 30);
+  assert.ok(rested.length > 0);
+  // 1) more=true 와 같은 장의 patch: patch 밖(60m)의 새로 멈춘 나무도 unclipped freshes 를 위해 남고, 해 밖(600m)만 빠진다.
+  aheads[0](sight, false, patch);
+  assert.equal(settled.count, 2);
+  // 2) non-scissored 패스가 지난 뒤의 patch: 이미 멈춰 있던 60m 나무는 patch 밖이므로 빠지고 0m 만 남는다.
+  aheads[0](sight, false, undefined);
+  aheads[0](sight, false, patch);
+  assert.equal(settled.count, 1);
+  // 3) 전체 그림자 다시 그리기: 해 절두체 안의 두 그루가 모두 돌아온다.
+  aheads[0](sight, true, undefined);
+  assert.equal(settled.count, 2);
+
+  close();
+  tile.planting.dispose();
 });
 
 test('고정 등록된 비활성 적은 접촉 그림자와 보행자 회피에서 빠진다', t => {

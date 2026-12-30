@@ -174,7 +174,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
     },
     /** Drawn past `inner` metres of the aim and where a tile is not built yet (`cells`, whose north-west corner is at `corner`), out to `outer` metres.
      * On the ground the ring around the camera (stand-ring.js) takes the place of `inner`. The grid's nodes stay on the heights' nodes. */
-    update(camera, target, { inner, outer = 1e9, cells, corner, size, shown, ridges: ends = 0, seconds = 0, battle = false }) {
+    update(camera, target, { inner, outer = 1e9, cells, wallCells = cells, corner, size, shown, ridges: ends = 0, seconds = 0, battle = false }) {
       const aerial = Boolean(han) && camera.userData.mapAerial === true;
       // 높이 물러난 자유모드에서는 해 질 무렵 산의 그늘이 검은 구멍으로 보이지 않게 옅은 하늘빛을 더한다. 첫 화면과 땅에서 본 지도, 전투는 그대로다.
       uniforms.farLift.value = camera.userData.mapAerial ? dusk * .45 * highAbove(camera.userData.mapHeight) : 0;
@@ -193,7 +193,7 @@ export function makeFarGround(meta, heights, picture, boxes, [east0, north0], { 
       if (!shown) return;
       mesh.position.set(sx, 0, sz);
       thin(sx, sz, cells, corner[0], corner[1], size, inner, outer);
-      Object.assign(follows, { inner, outer, cells, corner, size, aerial, ring: standRing.value.y > 0 });
+      Object.assign(follows, { inner, outer, cells: wallCells, terrainCells: cells, corner, size, aerial, ring: standRing.value.y > 0 });
       standing.follow(camera, target, follows);
       uniforms.farInner.value = inner;
       uniforms.farOuter.value = outer;

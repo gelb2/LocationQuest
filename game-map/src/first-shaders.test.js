@@ -176,3 +176,66 @@ test('그림판을 찍는 재질은 다 적은 글이 같을 때만 셰이더 �
   assert.notEqual(burnt[2], burnt[0]);
   assert.deepEqual(meshes.map(({ material }) => material), list, '찍은 뒤 원래 재질로 되돌린다');
 });
+
+test('같은 셰이더 변형을 쓰는 다른 조각 메시는 중복 컴파일과 보조 재질 재그리기를 건너뛴다', async t => {
+  const gl = Object.assign(makeGl(), { deleteFramebuffer() {}, deleteRenderbuffer() {} });
+  const renderer = new T.WebGLRenderer({ canvas: gl.canvas, context: gl }), scene = new T.Scene(), sun = new T.DirectionalLight();
+  const camera = new T.PerspectiveCamera(44, 1, .5, 900), output = new T.WebGLRenderTarget(8, 8), closing = [];
+  scene.add(sun, sun.target); camera.updateMatrixWorld();
+  const { warm } = tileWarmth({ renderer, scene, standing: { watch: () => () => false }, sunLayers: 1, lifetime: { defer: work => closing.push(work) } });
+  t.after(() => { for (const work of closing) work(); output.dispose(); renderer.dispose(); });
+
+  let compiles = 0, renders = 0;
+  const origCompile = renderer.compile.bind(renderer), origCompileAsync = renderer.compileAsync.bind(renderer), origRender = renderer.render.bind(renderer);
+  renderer.compile = (...args) => { compiles++; return origCompile(...args); };
+  renderer.compileAsync = (...args) => { compiles++; return origCompileAsync(...args); };
+  renderer.render = (...args) => { renders++; return origRender(...args); };
+
+  const brick = cover(paint('wall'));
+  const first = new T.Mesh(new T.BoxGeometry(), brick), second = new T.Mesh(new T.BoxGeometry(), brick);
+  await warm([first], camera, output, work => work(), () => false);
+  const firstCompiles = compiles, firstRenders = renders, programsAfterFirst = renderer.info.programs.length;
+  assert.ok(firstCompiles >= 4 && firstRenders >= 4, `${firstCompiles} ${firstRenders}`);
+
+  compiles = 0; renders = 0;
+  await warm([second], camera, output, work => work(), () => false);
+  assert.equal(compiles, 0, '이미 준비된 셰이더 변형은 중복 컴파일을 부르지 않는다');
+  assert.equal(renders, 1, '버퍼 업로드용 기본 1회 그리기만 수행하고 보조 단계 재질은 건너뛴다');
+  assert.equal(renderer.info.programs.length, programsAfterFirst);
+});
+
+test('warmedVariants는 wireframe·clippingPlanes·aoMap·lightMap·premultipliedAlpha·alphaToCoverage 등 서로 다른 셰이더 변형을 건너뛰지 않는다', async t => {
+  const gl = Object.assign(makeGl(), { deleteFramebuffer() {}, deleteRenderbuffer() {} });
+  const renderer = new T.WebGLRenderer({ canvas: gl.canvas, context: gl });
+  renderer.localClippingEnabled = true;
+  const scene = new T.Scene(), sun = new T.DirectionalLight();
+  const camera = new T.PerspectiveCamera(44, 1, .5, 900), output = new T.WebGLRenderTarget(8, 8), closing = [];
+  scene.add(sun, sun.target); camera.updateMatrixWorld();
+  const { warm } = tileWarmth({ renderer, scene, standing: { watch: () => () => false }, sunLayers: 1, lifetime: { defer: work => closing.push(work) } });
+  t.after(() => { for (const work of closing) work(); output.dispose(); renderer.dispose(); });
+
+  const tex = new T.DataTexture(new Uint8Array(4), 1, 1);
+  t.after(() => tex.dispose());
+  const pairs = [
+    ['wireframe+bumpMap', () => new T.MeshStandardMaterial({ bumpMap: tex, wireframe: false }), () => new T.MeshStandardMaterial({ bumpMap: tex, wireframe: true })],
+    ['clippingPlanes', () => new T.MeshStandardMaterial(), () => new T.MeshStandardMaterial({ clippingPlanes: [new T.Plane(new T.Vector3(0, 1, 0), 1)] })],
+    ['aoMap', () => new T.MeshStandardMaterial(), () => new T.MeshStandardMaterial({ aoMap: tex })],
+    ['lightMap', () => new T.MeshStandardMaterial(), () => new T.MeshStandardMaterial({ lightMap: tex })],
+    ['premultipliedAlpha', () => new T.MeshStandardMaterial({ transparent: true, premultipliedAlpha: false }), () => new T.MeshStandardMaterial({ transparent: true, premultipliedAlpha: true })],
+    ['alphaToCoverage', () => new T.MeshStandardMaterial({ alphaToCoverage: false }), () => new T.MeshStandardMaterial({ alphaToCoverage: true })],
+  ];
+
+  let compiles = 0;
+  const origCompile = renderer.compile.bind(renderer), origCompileAsync = renderer.compileAsync.bind(renderer);
+  renderer.compile = (...args) => { compiles++; return origCompile(...args); };
+  renderer.compileAsync = (...args) => { compiles++; return origCompileAsync(...args); };
+
+  for (const [label, makeA, makeB] of pairs) {
+    await warm([new T.Mesh(new T.BoxGeometry(), makeA())], camera, output, w => w(), () => false);
+    compiles = 0;
+    const beforeProgs = renderer.info.programs.length;
+    await warm([new T.Mesh(new T.BoxGeometry(), makeB())], camera, output, w => w(), () => false);
+    assert.ok(renderer.info.programs.length > beforeProgs, `${label}: 실제로 다른 셰이더 프로그램을 만든다`);
+    assert.ok(compiles >= 1, `${label}: 새 변형 compile을 건너뛰면 안 된다 (compiles=${compiles})`);
+  }
+});

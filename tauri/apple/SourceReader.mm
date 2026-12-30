@@ -203,3 +203,55 @@ extern "C" int lq_source_reader(void *view, const char *operation, const char *s
             | (session.failed ? ReaderFailed : 0);
     }
 }
+
+extern "C" void lq_clear_site_data(const uint8_t *identifier, void *ctx, void (*done)(void *)) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        @autoreleasepool {
+            if (identifier) {
+                if (@available(macOS 14.0, iOS 17.0, *)) {
+                    NSUUID *uuid = [[NSUUID alloc] initWithUUIDBytes:identifier];
+                    WKWebsiteDataStore *store = [WKWebsiteDataStore dataStoreForIdentifier:uuid];
+                    NSSet<NSString *> *types = [NSSet setWithArray:@[
+                        WKWebsiteDataTypeLocalStorage,
+                        WKWebsiteDataTypeSessionStorage,
+                        WKWebsiteDataTypeIndexedDBDatabases,
+                        WKWebsiteDataTypeCookies,
+                        WKWebsiteDataTypeFetchCache,
+                        WKWebsiteDataTypeServiceWorkerRegistrations,
+                    ]];
+                    [store removeDataOfTypes:types modifiedSince:NSDate.distantPast completionHandler:^{
+                        if (done) done(ctx);
+                    }];
+                    return;
+                }
+            }
+            if (done) done(ctx);
+        }
+    });
+}
+
+extern "C" void lq_teardown_webview(void *view) {
+    @autoreleasepool {
+        WKWebView *page = (__bridge WKWebView *)view;
+        if (!page) return;
+        WKUserContentController *controller = page.configuration.userContentController;
+#if TARGET_OS_IPHONE
+        UIWindow *win = page.window;
+#endif
+        [page stopLoading];
+        page.navigationDelegate = nil;
+        page.UIDelegate = nil;
+        [controller removeAllUserScripts];
+        if (@available(macOS 11.0, iOS 14.0, *)) {
+            [controller removeAllScriptMessageHandlers];
+        }
+        [page removeFromSuperview];
+        [page loadHTMLString:@"" baseURL:nil];
+#if TARGET_OS_IPHONE
+        win.hidden = YES;
+        if (@available(iOS 13.0, *)) {
+            win.windowScene = nil;
+        }
+#endif
+    }
+}

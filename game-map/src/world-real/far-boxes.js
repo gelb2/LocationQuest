@@ -109,7 +109,7 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, land, pai
   const { list, starts, lows, highs } = packed(boxes, { across, step, x: boxX, z: boxZ }, land, (x, z) => Boolean(models?.some(([, mx, mz, radius]) => (x - mx) ** 2 + (z - mz) ** 2 < radius * radius)));
 
   // 올린 칸마다: 도시에서의 번호, 올린 자리와 상자 수, 이번 장에 보내는 길.
-  let room = 0, most = 0, cells, froms, sizes, ways, seen, picked = 0, total = 0, marked = false;
+  let room = 0, most = 0, cells, froms, sizes, ways, seen, picked = 0, total = 0, marked = false, boxCells, terrainCells;
   function widen(need) { if (need <= most) return; most = Math.max(256, need * 2); cells = new Uint32Array(most); froms = new Uint32Array(most); sizes = new Uint32Array(most); ways = new Uint8Array(most); seen = new Uint32Array(most); }
   function grow(need) {
     if (need <= room) return;
@@ -190,6 +190,7 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, land, pai
     };
     mesh.onBeforeRender = (renderer, scene, camera) => {
       if (camera.userData.flightPreparation) return;
+      if (boxCells !== terrainCells) uniforms.farCells.value = boxCells;
       runs.count = 0;
       let sent = 0;
       if (many) for (let i = 0; i < picked; i++) if (ways[i] === way && seen[i] >> way & 1) {
@@ -201,7 +202,10 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, land, pai
       geometry.instanceCount = sent;
       runs.attribute = geometry.attributes.farBox; runs.material = mesh.material; runs.on = true;
     };
-    mesh.onAfterRender = () => { runs.on = false; };
+    mesh.onAfterRender = () => {
+      runs.on = false;
+      if (boxCells !== terrainCells) uniforms.farCells.value = terrainCells;
+    };
     return mesh;
   });
 
@@ -218,6 +222,7 @@ export function farBoxes(meta, boxes, [east0, north0], models, { veil, land, pai
     /** 겨눈 곳이나 눈이 정한 거리를 넘게 움직였거나 조건이 바뀌었으면 칸을 다시 올리고, 칸마다 보내는 길을 정한다. 상자를 하나씩 보지 않고 칸째 옮겨 적으므로 한 프레임에 끝난다. */
     follow(camera, target, given) {
       const { outer, aerial } = given, reach = boxPick(outer);
+      boxCells = given.cells; terrainCells = given.terrainCells ?? given.cells;
       if (aerial) camera.getWorldDirection(bearing);
       const moved = aerial ? Math.hypot(camera.position.x - last.ex, camera.position.z - last.ez) > skyStep || bearing.dot(along) < .9988 : false;
       if (moved || reach !== last.reach || aerial !== last.aerial || Math.hypot(target.x - last.x, target.z - last.z) > (outer >= 1e9 ? skyStep : groundStep)) {
@@ -258,13 +263,14 @@ export function boxMarks(boxes, size) {
   const middles = new WeakMap(), done = new WeakMap(), sunk = new Map();
   const wipe = ([x, z]) => boxes.clear(x - size / 2, z - size / 2, x + size / 2, z + size / 2);
   return (tiles, down) => {
-    for (const { id, offset, data, replaced, handed } of tiles.values()) {
-      const gone = down?.get(id), key = replaced && data ? replaced.size * 65536 + (gone?.size ?? 0) : undefined;
+    for (const { id, offset, data, replaced, handed, deferredBuildings } of tiles.values()) {
+      const gone = down?.get(id), ready = !deferredBuildings;
+      const key = replaced && data && (ready || gone?.size) ? replaced.size * 65536 + (gone?.size ?? 0) * 2 + Number(ready) : undefined;
       if (key === undefined || done.get(replaced) === key) continue;
       done.set(replaced, key);
       wipe(offset);
       if (gone?.size) sunk.set(id, offset); else sunk.delete(id);
-      for (const item of data.structures.buildings) if (replaced.has(item.id) && (gone?.has(item.id) || !handed?.has(item.id))) {
+      for (const item of data.structures.buildings) if (replaced.has(item.id) && (gone?.has(item.id) || ready && !handed?.has(item.id))) {
         let middle = middles.get(item);
         if (middle === undefined) middles.set(item, middle = boxOf(item.ring) ?? null);
         if (middle) boxes.mark(offset[0] + middle.x, offset[1] + middle.z, gone?.has(item.id) ? fallen : modelled);

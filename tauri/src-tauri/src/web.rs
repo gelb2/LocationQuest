@@ -254,6 +254,94 @@ pub fn regular(url: &Url) -> bool {
         .any(|(key, _)| matches!(key.as_ref(), "measure" | "debug" | "cheat"))
 }
 
+pub struct OpenPageRequest {
+    pub url: Url,
+    pub session: Vec<(String, String)>,
+    pub state: Option<serde_json::Value>,
+}
+
+pub fn is_open_page_path(path: &str) -> bool {
+    let mut parts = path.split('/');
+    matches!(
+        (parts.next(), parts.next(), parts.next(), parts.next()),
+        (Some(""), Some("__app"), Some("open-page"), None)
+    )
+}
+
+pub fn parse_open_page(body: &[u8]) -> Result<OpenPageRequest, StatusCode> {
+    if body.len() > 256 * 1024 {
+        return Err(StatusCode::PAYLOAD_TOO_LARGE);
+    }
+    let parsed: serde_json::Value =
+        serde_json::from_slice(body).map_err(|_| StatusCode::BAD_REQUEST)?;
+    let url_text = parsed["url"].as_str().ok_or(StatusCode::BAD_REQUEST)?;
+    let url = Url::parse(url_text).map_err(|_| StatusCode::BAD_REQUEST)?;
+    if !allowed(&url) || !(cfg!(feature = "validation") || regular(&url)) {
+        return Err(StatusCode::FORBIDDEN);
+    }
+    let mut session = Vec::new();
+    if let Some(map) = parsed.get("session") {
+        if !map.is_null() {
+            let entries = map.as_object().ok_or(StatusCode::BAD_REQUEST)?;
+            for (k, v) in entries.iter().take(128) {
+                if let Some(text) = v.as_str() {
+                    session.push((k.clone(), text.to_owned()));
+                }
+            }
+        }
+    }
+    let state = parsed.get("state").filter(|v| !v.is_null()).cloned();
+    Ok(OpenPageRequest {
+        url,
+        session,
+        state,
+    })
+}
+
+pub fn same_origin(target: &Url, current: &Url) -> bool {
+    target.scheme() == current.scheme()
+        && target.host_str() == current.host_str()
+        && target.port() == current.port()
+}
+
+pub fn handoff_script(
+    seq: u64,
+    session: &[(String, String)],
+    state: Option<&serde_json::Value>,
+) -> String {
+    let entries = serde_json::to_string(session)
+        .unwrap_or_else(|_| "[]".into())
+        .replace('<', "\\u003c");
+    let pending = state
+        .and_then(|v| serde_json::to_string(v).ok())
+        .unwrap_or_else(|| "null".into())
+        .replace('<', "\\u003c");
+    format!(
+        r#"(() => {{
+  const host = location.hostname;
+  const ok = (location.protocol === 'tauri:' && host === 'localhost')
+    || ((location.protocol === 'http:' || location.protocol === 'https:') && location.origin !== 'null' && host === 'tauri.localhost');
+  if (!ok) return;
+  const mark = '__lq_swapped_{seq}';
+  try {{
+    if (sessionStorage.getItem(mark)) return;
+    sessionStorage.setItem(mark, '1');
+  }} catch {{ return; }}
+  const entries = {entries};
+  const pending = {pending};
+  for (const [k, v] of entries) {{
+    if (typeof k === 'string' && k.startsWith('__lq_swapped_')) continue;
+    try {{ sessionStorage.setItem(k, v); }} catch {{}}
+  }}
+  try {{
+    if (pending !== null && !sessionStorage.getItem('lq:left-state') && !sessionStorage.getItem('lq-cheat:lq:left-state')) {{
+      sessionStorage.setItem('lq:left-state', JSON.stringify({{ href: location.href, at: Date.now(), state: pending }}));
+    }}
+  }} catch {{}}
+}})();"#,
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -538,5 +626,58 @@ mod tests {
         }
 
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn parses_open_page_and_builds_one_shot_script() {
+        assert!(is_open_page_path("/__app/open-page"));
+        assert!(!is_open_page_path("/__app/open-page/extra"));
+        assert!(!is_open_page_path("/__app/tell"));
+
+        let ok = parse_open_page(
+            serde_json::json!({
+                "url": "tauri://localhost/game-map/index.html?city=gwangju&view=3d",
+                "session": { "lq:entry-pass": "{\"mode\":\"explore\"}", "lq:left-state": "{}" },
+                "state": { "argosCheckpoint": { "clock": 12 } }
+            })
+            .to_string()
+            .as_bytes(),
+        )
+        .expect("valid open-page");
+        assert_eq!(
+            ok.url.as_str(),
+            "tauri://localhost/game-map/index.html?city=gwangju&view=3d"
+        );
+        assert_eq!(ok.session.len(), 2);
+        assert!(ok.state.is_some());
+
+        let script = handoff_script(3, &ok.session, ok.state.as_ref());
+        assert!(script.contains("location.protocol === 'tauri:' && host === 'localhost'"));
+        assert!(script.contains("location.origin !== 'null' && host === 'tauri.localhost'"));
+        assert!(!script.contains("window.name"));
+        assert!(script.contains("const mark = '__lq_swapped_3';"));
+        assert!(script.contains("if (sessionStorage.getItem(mark)) return;"));
+        assert!(script.contains("sessionStorage.setItem(mark, '1');"));
+        assert!(script.contains("lq:entry-pass"));
+        assert!(script.contains("try { sessionStorage.setItem(k, v); } catch {}"));
+
+        // Rejects cross-platform origin mismatch (tauri://localhost vs http://tauri.localhost)
+        let apple_origin: Url = "tauri://localhost/game-map/home.html".parse().unwrap();
+        let win_origin: Url = "http://tauri.localhost/game-map/home.html".parse().unwrap();
+        assert!(same_origin(&ok.url, &apple_origin));
+        assert!(!same_origin(&ok.url, &win_origin));
+        assert!(!same_origin(&win_origin, &apple_origin));
+
+        // Blocks external or disallowed URLs
+        let blocked = parse_open_page(br#"{"url":"https://evil.example/game-map/home.html"}"#);
+        assert_eq!(blocked.err(), Some(StatusCode::FORBIDDEN));
+
+        // Regular app blocks debug/cheat/measure URLs
+        let debug = parse_open_page(br#"{"url":"tauri://localhost/game-map/home.html?cheat=1"}"#);
+        if cfg!(feature = "validation") {
+            assert!(debug.is_ok());
+        } else {
+            assert_eq!(debug.err(), Some(StatusCode::FORBIDDEN));
+        }
     }
 }

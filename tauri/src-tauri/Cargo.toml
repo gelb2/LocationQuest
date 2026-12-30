@@ -32,3 +32,6 @@ objc2 = "=0.6.5"
 [profile.release]
 codegen-units = 4
 strip = true
+
+[patch.crates-io]
+tauri-runtime-wry = { path = "../patches/tauri-runtime-wry" }

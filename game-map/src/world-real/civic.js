@@ -718,7 +718,7 @@ export function* civicWallSteps(group, fronts, detail, breaks) {
     styles[plan.look.style](plan, undefined, parts, skipped);
     lamplit(parts);
     // 바닥의 높이는 메시에 두고 자리와 방향만 꼭짓점에 옮긴다. 셰이더가 바닥에서 잰 높이로 먼지를 칠한다.
-    const mesh = new THREE.Mesh(yield* parts.buildSteps(), material);
+    const mesh = new THREE.Mesh(yield* parts.buildSteps({ compact: true }), material);
     mesh.geometry.applyMatrix4(seat(plan, () => 0, { lift: 0 }));
     mesh.position.y = plan.floor;
     mesh.name = 'Facade civic';
@@ -742,7 +742,7 @@ export function assembleCivicFronts(group, fronts, ground, { sheet, prints, unli
     if (ownership.on && plan.look.style === 'terminal') for (const [x, z, tone, turn] of coachesOf(plan)) {
       const parts = new Parts(), at = new THREE.Matrix4().makeRotationY(turn).setPosition(x, 0, z).premultiply(matrix[0]).multiply(new THREE.Matrix4().makeTranslation(0, 0, 5.6));
       coach(parts, 0, -5.6, tone);
-      const mesh = new THREE.InstancedMesh(parts.build(), solid, 1);
+      const mesh = new THREE.InstancedMesh(parts.build({ compact: true }), solid, 1);
       mesh.setMatrixAt(0, at);
       mesh.name = 'Coach'; Object.assign(mesh.userData, { look: tone, far: coachFar(tone) }); mesh.castShadow = mesh.receiveShadow = true;
       group.add(mesh);

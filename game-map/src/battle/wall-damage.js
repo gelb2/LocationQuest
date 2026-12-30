@@ -6,7 +6,7 @@ import { locate } from './shown.js';
 
 // 아직 떼지 않은 건물은 방향 세 값만 저장한다. 조각을 돌려주면 벡터도 골조에 남긴다.
 export const upright = Object.freeze(new Vector3(1, 0, 0));
-const tilt = new Vector3();
+const tilt = new Vector3(), crackCenter = new Vector3(), crackBall = new Sphere();
 export function setLean(b, x, y, z, normalize = true) {
   const axis = b.leanAxis === upright ? tilt : b.leanAxis;
   axis.set(x, y, z);
@@ -61,7 +61,7 @@ function cracksAtDraw(mesh, marks) {
       const mark = marks[i];
       if (!mark.visible) continue;
       const { elements: m } = mark.matrixWorld, r = .7072 * Math.hypot(m[0], m[1], m[2]);
-      if (!view.drawn(from, m[12] - r, m[13] - r, m[14] - r, m[12] + r, m[13] + r, m[14] + r, stages.crack.end)) continue;
+      if (!from.intersectsSphere(crackBall.set(crackCenter.set(m[12], m[13], m[14]), r)) || !view.drawn(from, m[12] - r, m[13] - r, m[14] - r, m[12] + r, m[13] + r, m[14] + r, stages.crack.end)) continue;
       mark.userData.depth = normal.x * m[12] + normal.y * m[13] + normal.z * m[14];
       let at = count++;
       for (; at && seen[at - 1].userData.depth < mark.userData.depth; at--) seen[at] = seen[at - 1];

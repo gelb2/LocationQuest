@@ -4,13 +4,14 @@ import { ReusePool } from '../../../game-mode/src/reuse-pool.js';
 import { coveredByBuildings } from '../shared/building-cover.js';
 import { castLayer, unitLayer } from '../shared/unit-layers.js';
 import { stagesOf } from '../world-real/stage-paint.js';
+import { touch as touchDevice } from '../world-real/picture-size.js';
 import { ofMainEye, stageAt, stageEye } from '../world-real/stage-pick.js';
 import { ringSide } from '../world-real/stand-ring.js';
 import { addBox, emptyBox } from './shadow-patch.js';
 
-// 한 칸은 창 16칸이다. 절단 작업 자리(work.js)의 버텍스 147,456개를 한 번에 모두 담는다.
+// 한 칸은 창 16칸이다. 동시 화면·원 내 잔해 벽 상한(384칸, 정점 36,864개)으로 줄여 16비트 색인을 쓰고 초기 버퍼를 절반으로 낮췄다.
 // 한 창의 양쪽 반을 펼친 12개는 궤도 판정에 남기고, 그림은 겹치는 모서리를 합친 6개만 쓴다.
-const room = 16 * 12, slots = 768;
+const room = 16 * 12, slots = touchDevice ? 144 : 384;
 export const wallIndices = room * slots;
 const corner = [0, 1, 2, 5, 8, 11];
 const left = [0, 1, 2, 0, 2, 3], right = [3, 2, 4, 3, 4, 5];

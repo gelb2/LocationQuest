@@ -45,7 +45,7 @@ export function standingBoards({ put: own, sight, offset, moved }) {
       const ends = new Uint32Array(list.length + 1);
       list.forEach((at, k) => { ends[k + 1] = ends[k] + rows[at + 1]; });
       const { min, max } = squares[i].box, hull = Float64Array.of(min.x + offset[0], min.y, min.z + offset[1], max.x + offset[0], max.y, max.z + offset[1]);
-      return { name, square: squares[i], rows, looks, list, ends, hull, lost: new Uint8Array(list.length), known: false, letters: 0, before: 0, since: -Infinity, on: false, onSince: -Infinity, hidden: false };
+      return { name, square: squares[i], position, rows, looks, list, ends, hull, lost: new Uint8Array(list.length), known: false, letters: 0, before: 0, since: -Infinity, on: false, onSince: -Infinity, hidden: false };
     });
     cells.push(...made);
     // 건물이 무너지면 그 건물의 간판 좌표가 지워지고(gpu-arrays.js 의 blank), 밟힌 표지판은 땅에 눌린다(battle/street-cuts.js). 상자도 함께 빼고, 되돌리면 다시 세운다.
@@ -53,6 +53,22 @@ export function standingBoards({ put: own, sight, offset, moved }) {
       for (const { rows, list, lost } of made) list.forEach((at, k) => { if (rows[at] * 3 < from + count && (rows[at] + rows[at + 1]) * 3 > from) lost[k] = gone ? 1 : 0; });
       moved();
     };
+  }
+  function leave(squaresSet) {
+    if (!squaresSet?.size) return;
+    let removed = false;
+    const dropped = [];
+    for (let i = cells.length - 1; i >= 0; i--) {
+      const cell = cells[i];
+      if (!squaresSet.has(cell.square)) continue;
+      cells.splice(i, 1);
+      dropped.push(cell.position);
+      removed = true;
+    }
+    for (const position of dropped) {
+      if (position && !cells.some(cell => cell.position === position)) position.onBlank = undefined;
+    }
+    if (removed) moved();
   }
 
   /** 칸 `cell` 의 간판 가운데 `from` 번째부터 `to` 번째 앞까지에서 화면에 드는 것을 상자로 적는다. 칸이 화면에 다 들면(`whole`) 하나씩 견주지 않는다. */
@@ -68,6 +84,7 @@ export function standingBoards({ put: own, sight, offset, moved }) {
 
   return {
     join,
+    leave,
     rule(next) { rule = next; },
     get fading() { return fading; },
     stale: (view, time) => behind.stale(view, time),

@@ -3,7 +3,6 @@ import { Vector3 } from 'three';
 import { prepareFlightDisplay } from '../flight-display.js';
 import { checkedPreparation, exploreLanding, makeFlyover } from '../flyover.js';
 import { waitWithShelf } from '../../mapped/shelf-wait.js';
-import { touch } from '../picture-size.js';
 import { emptyPools, planHelper } from '../plan-textures.js';
 import { firstPicture } from './first-picture.js';
 
@@ -35,29 +34,28 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
     const focus = flight.lock(flight.focus()), four = (world.landingSpot?.ids ?? []).map(id => { const [x, z] = world.frame.middle(id); return { x, z }; });
     const points = [focus, ...four, rider?.spot()].filter(Boolean);
     try {
-      world.reserveFlightView(points);
-      await rider?.load(progress);
-      signal?.throwIfAborted();
-      // 조각은 다른 곳을 살펴보는 동안 닫힐 수 있어 비행을 다시 시작할 때도 확인한다.
-      const ids = world.reserveFlightView(points, ...rider?.wish() ?? []);
-      const geometry = async () => {
-        for (const id of ids) {
+      const baseIds = world.reserveFlightView(points) ?? [];
+      void world.receiveFlight({ progress }).catch(() => {});
+      const warmSome = async list => {
+        for (const id of list) {
           const [x, z] = world.frame.middle(id);
           await warm.place({ x, z }, flight.now.camera);
           progress();
         }
       };
-      if (touch) {
-        // 터치 기기는 타일 평면도·작업자 피크와 모형·임포스터 카드·효과음 피크가 겹치지 않게 단계를 나눈다.
-        await Promise.all([geometry(), world.launchReady(), world.receiveFlight({ progress })]);
-        help(false);
-        emptyPools();
-        signal?.throwIfAborted();
-        await rider?.assets(phase);
-      } else {
-        const assets = rider?.assets(phase);
-        await Promise.all([assets, geometry(), world.launchReady(), world.receiveFlight({ progress })]);
-      }
+      const baseGeometry = warmSome(baseIds);
+      baseGeometry.catch(() => {});
+      await rider?.load(progress);
+      signal?.throwIfAborted();
+      const assets = rider?.assets(phase);
+      // 조각은 다른 곳을 살펴보는 동안 닫힐 수 있어 비행을 다시 시작할 때도 확인한다.
+      const ids = world.reserveFlightView(points, ...rider?.wish() ?? []);
+      const baseSet = new Set(baseIds);
+      const geometry = async () => {
+        await baseGeometry;
+        await warmSome(ids.filter(id => !baseSet.has(id)));
+      };
+      await Promise.all([assets, geometry(), world.launchReady(), world.receiveFlight({ progress })]);
       phase('scene');
       world.approach(focus);
       world.fly(flight.now.camera, flight.now.target, 0);
@@ -68,6 +66,8 @@ export function flightEntry({ renderer, world, tiles, stage, ground, signal, gat
       await firstPicture(renderer, world, flight.now.camera);
       const frames = await flight.submit(() => prepareFlightDisplay(flight.draw, () => warm.uploads(progress), signal));
       performance.mark('서울 비행 화면 제출', { detail: { frames } });
+      // 비행과 출발지 평면도 준비가 끝난 뒤에 빈 풀과 작업자 여분 버퍼를 비워 도중 재할당을 막는다.
+      emptyPools();
       await world.settleMemory();
       performance.mark('서울 진입 준비 완료', { detail: { tiles: ids } });
     } finally {

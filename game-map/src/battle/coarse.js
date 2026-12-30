@@ -37,10 +37,12 @@ export function coarse(geometry, grain) {
     }
     if (geometry.groups.length && order.length > first) made.addGroup(first, order.length - first, materialIndex);
   }
-  for (const [name, { array, itemSize }] of Object.entries(geometry.attributes)) {
+  for (const [name, { array, itemSize, normalized, isFloat16BufferAttribute }] of Object.entries(geometry.attributes)) {
     const own = new array.constructor(from.length * itemSize);
     from.forEach((i, at) => { for (let k = 0; k < itemSize; k++) own[at * itemSize + k] = name === 'position' ? sums[cellOf[i]][k] / sums[cellOf[i]][3] : array[i * itemSize + k]; });
-    made.setAttribute(name, new T.BufferAttribute(own, itemSize));
+    const attr = new T.BufferAttribute(own, itemSize, normalized);
+    if (isFloat16BufferAttribute) attr.isFloat16BufferAttribute = true;
+    made.setAttribute(name, attr);
   }
   made.setIndex(new T.BufferAttribute(from.length > 65535 ? new Uint32Array(order) : new Uint16Array(order), 1));
   made.computeBoundingBox(); made.computeBoundingSphere();

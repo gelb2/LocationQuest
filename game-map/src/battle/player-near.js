@@ -27,7 +27,19 @@ function melt(pieces, texts) {
 }
 /** 정점은 함께 쓰고 순서만 다른 도형 셋. */
 function shapesOf({ count, orders, arrays }, sphere) {
-  const attributes = Object.entries(arrays).map(([name, array]) => [name, new T.BufferAttribute(array, sizes[name])]);
+  const attributes = Object.entries(arrays).map(([name, array]) => {
+    if (name === 'normal') {
+      const packed = new Int8Array(count * 4);
+      for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) packed[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, array[i * 3 + c])) * 127);
+      return [name, new T.BufferAttribute(packed, 4, true)];
+    }
+    if (name === 'uv' || name === 'part') {
+      const size = sizes[name], packed = new Uint16Array(count * size);
+      for (let i = 0; i < array.length; i++) packed[i] = T.DataUtils.toHalfFloat(array[i]);
+      return [name, Object.assign(new T.BufferAttribute(packed, size), { isFloat16BufferAttribute: true })];
+    }
+    return [name, new T.BufferAttribute(array, sizes[name])];
+  });
   return orders.map(order => {
     const geometry = new T.BufferGeometry();
     for (const [name, attribute] of attributes) geometry.setAttribute(name, attribute);
@@ -70,20 +82,31 @@ function ringPath() {
 function shoeShapes({ shoe, links }, sphere) {
   const { arrays: { position, normal, uv }, orders } = melt([{ geometry: trackShoeMesh.geometry }], shoe), v = new T.Vector3();
   return links.map((text, level) => {
-    const plate = orders[level], shown = unpack(text), count = shown.reduce((sum, { length }) => sum + length / 4 * 3, 0), made = { position: new Float32Array(count * 3), normal: new Float32Array(count * 3), uv: new Float32Array(count * 2), link: new Float32Array(count * 4) };
+    const plate = orders[level], shown = unpack(text), count = shown.reduce((sum, { length }) => sum + length / 4 * 3, 0);
+    const made = { position: new Float32Array(count * 3), normal: new Int8Array(count * 4), uv: new Uint16Array(count * 2), link: new Uint16Array(count * 4) };
     let at = 0;
     trackShoeInstances.forEach(({ px, pz, widthX, phase, side }, i) => {
       const ring = rings.findIndex(each => each.pz === pz), slot = Math.round(phase * rings[ring].count);
       for (let n = 0; n < shown[i].length; n += 4) for (let k = 0; k < 3; k++, at++) {
         const corner = plate[shown[i][n] * 3 + k];
         v.fromArray(position, corner * 3); v.x *= widthX; v.toArray(made.position, at * 3);
-        v.fromArray(normal, corner * 3); v.x /= widthX; v.normalize().toArray(made.normal, at * 3);
-        made.uv[at * 2] = uv[corner * 2]; made.uv[at * 2 + 1] = uv[corner * 2 + 1];
-        made.link.set([slot, px, pz, side * (ring + 1)], at * 4);
+        v.fromArray(normal, corner * 3); v.x /= widthX; v.normalize();
+        made.normal[at * 4] = Math.round(Math.max(-1, Math.min(1, v.x)) * 127);
+        made.normal[at * 4 + 1] = Math.round(Math.max(-1, Math.min(1, v.y)) * 127);
+        made.normal[at * 4 + 2] = Math.round(Math.max(-1, Math.min(1, v.z)) * 127);
+        made.uv[at * 2] = T.DataUtils.toHalfFloat(uv[corner * 2]);
+        made.uv[at * 2 + 1] = T.DataUtils.toHalfFloat(uv[corner * 2 + 1]);
+        made.link[at * 4] = T.DataUtils.toHalfFloat(slot);
+        made.link[at * 4 + 1] = T.DataUtils.toHalfFloat(px);
+        made.link[at * 4 + 2] = T.DataUtils.toHalfFloat(pz);
+        made.link[at * 4 + 3] = T.DataUtils.toHalfFloat(side * (ring + 1));
       }
     });
     const geometry = new T.BufferGeometry();
-    for (const [name, array] of Object.entries(made)) geometry.setAttribute(name, new T.BufferAttribute(array, array.length / count));
+    geometry.setAttribute('position', new T.BufferAttribute(made.position, 3));
+    geometry.setAttribute('normal', new T.BufferAttribute(made.normal, 4, true));
+    geometry.setAttribute('uv', Object.assign(new T.BufferAttribute(made.uv, 2), { isFloat16BufferAttribute: true }));
+    geometry.setAttribute('link', Object.assign(new T.BufferAttribute(made.link, 4), { isFloat16BufferAttribute: true }));
     geometry.boundingSphere = sphere;
     return geometry;
   });

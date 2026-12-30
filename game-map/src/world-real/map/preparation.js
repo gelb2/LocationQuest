@@ -9,16 +9,16 @@ export function mapPreparation(gate, mode, flightWaiting) {
   const exploringQueue = preparationQueue(flightWork, undefined, undefined, .25);
   const playingQueue = preparationQueue(flightWork);
   // 지도를 가린 작전 화면과 정지된 로딩 막은 화면 갱신을 기다리지 않는다.
-  const coveredQueue = preparationQueue(flightLoading, next => setTimeout(next, 1));
+  const coveredQueue = preparationQueue(40, next => setTimeout(next, 1));
   return {
     coveredQueue,
     prepare(work) {
       const guest = mode();
-      if (gate.behindOperation || guest?.starting && gate.veiled) return coveredQueue(work);
       // 움직이는 오프닝은 화면 갱신 차례에 가장 짧은 몫만 쓴다.
       if (guest?.calm) return calmQueue(work);
+      if (gate.behindOperation || guest?.starting && gate.veiled || flightWaiting()) return coveredQueue(work);
       // 움직이는 비행은 화면 갱신 차례에 일을 놓는다.
-      if (guest?.starting || guest?.leaving || flightWaiting()) return loadingQueue(work);
+      if (guest?.starting || guest?.leaving) return loadingQueue(work);
       if (guest?.now && !guest.readying) return playingQueue(work);
       return exploringQueue(work);
     },

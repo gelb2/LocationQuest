@@ -520,6 +520,15 @@ test('하늘 광고 조절기: 세 매체를 번갈아 띄우고, 나는 동안 
   assert.ok(measured.length > 5 && measured.every(([n, , , size]) => n === 1 && Math.abs(size - 1) < 1e-6));
   assert.ok(roofs.length > 0);
   scene.traverse(object => { assert.equal(object.userData.enemy, undefined); });
+  for (let i = 0, now = 1000 + 60 * 400 * (1000 / 60); i < 60 * 30 && (!sky.flying || sky.flying.kind === 'airship'); i++, now += 1000 / 60) sky.update(now, camera);
+  assert.ok(sky.flying && sky.flying.kind !== 'airship');
+  const banner = scene.getObjectByName('Sky ad banner').parent, far = camera.clone();
+  assert.equal(banner.visible, true);
+  far.position.set(6722, 14, 0); far.lookAt(6722, 10, -30); far.updateMatrixWorld();
+  sky.update(9e5, far, true);
+  assert.equal(banner.visible, false);
+  sky.update(9e5, camera, true);
+  assert.equal(banner.visible, true);
   sky.hide();
   assert.equal(sky.flying, null);
   sky.dispose();

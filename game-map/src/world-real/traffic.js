@@ -50,6 +50,30 @@ function overlap(ax, az, aux, auz, al, aw, bx, bz, bux, buz, bl, bw) {
     && Math.abs(dx * bux + dz * buz) < bl + al * along + aw * aside && Math.abs(dx * buz - dz * bux) < bw + al * aside + aw * along;
 }
 
+let sharedSoftMap, sharedBeamMap;
+const keepCanvas = (tex, clear) => { tex.onUpdate = () => {}; tex.addEventListener('dispose', clear); return tex; };
+export function trafficGlowTextures() {
+  if (!sharedSoftMap) sharedSoftMap = keepCanvas(imageTexture(64, (ctx, size) => {
+    for (let edge = 0; edge < 20; edge++) {
+      ctx.fillStyle = `rgba(255,255,255,${edge / 110})`;
+      ctx.beginPath();
+      ctx.roundRect(edge, edge, size - edge * 2, size - edge * 2, 20 - edge);
+      ctx.fill();
+    }
+  }, false), () => { sharedSoftMap = undefined; });
+  if (!sharedBeamMap) sharedBeamMap = keepCanvas(imageTexture(64, (ctx, size) => {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, size, size);
+    const glow = ctx.createRadialGradient(10, 32, 1, 20, 32, 31);
+    glow.addColorStop(0, '#fff');
+    glow.addColorStop(.35, '#777');
+    glow.addColorStop(1, '#000');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, size, size);
+  }, false), () => { sharedBeamMap = undefined; });
+  return [sharedSoftMap, sharedBeamMap];
+}
+
 /** `battle` 은 전투가 있는 지도가 준다(battle/drivers.js). `meet` 는 차를 세울 때 한 번 알리고, `lost` 는 전투에서 잃은 차인지 답한다.
  * `buses` 는 넓은 길에 시내버스를 함께 세운다. 광고를 켠 서울 지도만 준다(SKY-ADS-CANON.md 시내버스).
  * `drive` 는 전투가 화면에 있는 동안에만 답한다. 그때는 차의 자리를 길 위의 시각 대신 운전하는 쪽에서 받는다.
@@ -93,14 +117,7 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
   });
   instanceDither(material);
   yield;
-  const soft = imageTexture(64, (ctx, size) => {
-    for (let edge = 0; edge < 20; edge++) {
-      ctx.fillStyle = `rgba(255,255,255,${edge / 110})`;
-      ctx.beginPath();
-      ctx.roundRect(edge, edge, size - edge * 2, size - edge * 2, 20 - edge);
-      ctx.fill();
-    }
-  }, false);
+  const [soft, beamMap] = trafficGlowTextures();
   const shade = new THREE.InstancedMesh(new THREE.PlaneGeometry(5.6, 3).rotateX(-Math.PI / 2).translate(0, .04, 0),
     new THREE.MeshBasicMaterial({ color: '#0b0e11', alphaMap: soft, transparent: true, opacity: .8, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -8 }), cars.length);
   const pair = (x, y) => mergeGeometries([-.56, .56].map(z => new THREE.BoxGeometry(.06, .15, .34).translate(x, y, z)));
@@ -108,16 +125,7 @@ export function* trafficSteps(group, data, height, battle, buses, { boxes, offse
   const tails = new THREE.InstancedMesh(pair(-2.28, .76), new THREE.MeshBasicMaterial({ color: '#e0382b' }), cars.length);
   // Light of the headlamps on the road ahead.
   const beam = new THREE.InstancedMesh(new THREE.PlaneGeometry(11, 4.6).rotateX(-Math.PI / 2).translate(7.4, .06, 0),
-    new THREE.MeshBasicMaterial({ color: '#8a744a', map: imageTexture(64, (ctx, size) => {
-      ctx.fillStyle = '#000';
-      ctx.fillRect(0, 0, size, size);
-      const glow = ctx.createRadialGradient(10, 32, 1, 20, 32, 31);
-      glow.addColorStop(0, '#fff');
-      glow.addColorStop(.35, '#777');
-      glow.addColorStop(1, '#000');
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, size, size);
-    }, false), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -9 }), cars.length);
+    new THREE.MeshBasicMaterial({ color: '#8a744a', map: beamMap, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -9 }), cars.length);
   // 바닥 그늘과 등은 승용차에 맞춘 모형이다. 버스에는 길이와 폭을 늘여 쓴다.
   const stretch = new Map([[shade, new THREE.Matrix4().makeScale(2.3, 1, 1.25)], [lamps, new THREE.Matrix4().makeScale(2.6, 1.24, 1.57)], [tails, new THREE.Matrix4().makeScale(2.55, 1.47, 1.75)], [beam, new THREE.Matrix4().makeTranslation(3.5, 0, 0)]]), long = new THREE.Matrix4();
   const under = [shade, lamps, tails, beam], homes = new Array(cars.length);

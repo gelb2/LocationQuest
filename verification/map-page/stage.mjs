@@ -76,8 +76,8 @@ const make = lines => 'data:text/javascript,' + encodeURIComponent(`const kit = 
 const pass = name => `(...args) => kit.${name}(...args)`;
 const stubs = {
   three: make(`export * from ${JSON.stringify(import.meta.resolve('three'))}; export const WebGLRenderer = kit.Renderer; export const createCanvasElement = () => kit.canvas = new kit.Element();`),
-  pack: make(`export const readFormats = () => kit.say('그림 형식');`),
-  frame: make(`export const shareFrame = () => kit.say('공용 값');`),
+  pack: make(`export const readFormats = () => kit.say('그림 형식'); export const closePackWorkers = () => {};`),
+  frame: make(`export const shareFrame = () => { kit.say('공용 값'); return { dispose() {} }; };`),
   beacon: make(`export const makeBeacon = () => kit.spy('표지');`),
   markers: make(`export const makeMarkers = (stage, places) => { kit.say('핀', places.map(p => p.id)); return kit.spy('핀'); };`),
   signs: make(`export const makeSigns = () => kit.spy('마크');`),
@@ -85,7 +85,7 @@ const stubs = {
   measure: make(`export const measureRendering = (stage, renderer, name) => { kit.say('측정', name); return kit.spy('측정'); };`),
   scene: make(`export const buildScene = ${pass('buildScene')};`),
   tiles: make(`export const buildTileWorld = ${pass('buildTileWorld')};`),
-  plan: make(`export const closePlanWorker = () => kit.say('평면도 일꾼 닫음'); export const planHelper = () => { let on = false; return next => { if (next !== on) kit.say('평면도를 둘이 그림', on = next); }; };`),
+  plan: make(`export const emptyPools = () => {}; export const closePlanWorker = () => kit.say('평면도 일꾼 닫음'); export const planHelper = () => { let on = false; return next => { if (next !== on) kit.say('평면도를 둘이 그림', on = next); }; };`),
   ring: make(`export const withRing = (data, ring) => ({ ring });`),
   editor: make(`export const startEditorBridge = ${pass('editor')};`),
   allowed: make(`export const skyAdsEnabled = () => kit.ads;`),

@@ -22,11 +22,15 @@ pub(crate) fn source_reader(window: &WebviewWindow, command: crate::reader::Comm
 
 pub fn builder(builder: Builder<Wry>) -> Builder<Wry> {
     builder.on_web_content_process_terminate(|page| {
+        let app = page.app_handle();
+        if !crate::is_active_window(app, page.label()) {
+            return;
+        }
         #[cfg(feature = "validation")]
-        validation::died(page.app_handle());
+        validation::died(app);
         // 아이콘으로 연 시험판의 첫 화면은 validation이 따로 살핀다.
         #[cfg(not(feature = "validation"))]
-        revived(page.app_handle(), |watch| watch.died(Instant::now()));
+        revived(app, |watch| watch.died(Instant::now()));
     })
 }
 
@@ -36,7 +40,7 @@ static WATCH: Mutex<revive::Watch> = Mutex::new(revive::Watch::new());
 #[cfg(not(feature = "validation"))]
 fn revived(app: &AppHandle, ask: impl FnOnce(&mut revive::Watch) -> revive::Next) {
     let next = ask(&mut WATCH.lock().unwrap_or_else(PoisonError::into_inner));
-    let Some(window) = app.get_webview_window("main") else {
+    let Some(window) = crate::active_window(app) else {
         return;
     };
     let _ = match next {
@@ -56,7 +60,9 @@ pub fn event(app: &AppHandle, event: RunEvent) {
             code: None, api, ..
         } => api.prevent_exit(),
         // iOS 가 뒤에 있던 화면을 버렸다가 다시 붙였다. 새 창을 만들어 준다. 바깥 모니터가 붙은 것이면 창이 이미 있다.
-        RunEvent::SceneRequested { .. } if app.get_webview_window("main").is_none() => {
+        RunEvent::SceneRequested { .. }
+            if crate::active_window(app).is_none() && ready_to_open() =>
+        {
             let _ = crate::open(app);
         }
         RunEvent::WindowEvent { event, .. } => {
@@ -73,6 +79,21 @@ pub fn event(app: &AppHandle, event: RunEvent) {
         }
         _ => {}
     }
+}
+
+fn ready_to_open() -> bool {
+    #[cfg(feature = "validation")]
+    return validation::is_cleared();
+    #[cfg(not(feature = "validation"))]
+    true
+}
+
+/// 첫 창을 연다. 시험판은 사이트 저장 정리가 끝난 뒤 연다.
+pub fn launch(app: &App) -> tauri::Result<()> {
+    #[cfg(feature = "validation")]
+    return validation::launch(app);
+    #[cfg(not(feature = "validation"))]
+    crate::open(app)
 }
 
 /// 온 차례대로 받을 요청. 시험판의 말만 그렇다.
@@ -130,9 +151,21 @@ pub fn dress<'a, M: Manager<Wry>>(
 }
 
 pub fn opened(window: &WebviewWindow) -> tauri::Result<()> {
-    screen::start();
     window.with_webview(|view| screen::window(&view))?;
     #[cfg(feature = "validation")]
-    validation::opened(window);
+    let win = window.clone();
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    window.app_handle().run_on_main_thread(move || {
+        screen::start();
+        #[cfg(feature = "validation")]
+        validation::opened(&win);
+        let _ = tx.send(());
+    })?;
+    let _ = rx.recv();
     Ok(())
+}
+
+#[cfg(feature = "validation")]
+pub(crate) fn clear_overlays(window: &WebviewWindow) {
+    validation::clear_overlays(window);
 }

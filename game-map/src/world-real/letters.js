@@ -43,35 +43,66 @@ function letterTexture(data, width, height, format) {
 }
 
 /** 간판 재질과 그 그림 자리. 조각 칸처럼 한 번 만들어 돌려 쓴다: 새 조각은 빌린 재질의 그림에 그리고, 떠난 조각은 GPU 의 그림을 놓고 돌려준다.
- * `made` 는 새로 만든 재질을 지도가 맡게 한다. */
-export function signPool(made = () => {}) {
-  const lent = new Set(), kinds = { 'Shop signs': { roughness: .62, spare: [] } };
-  function make(name) {
+ * `made` 는 정원(`fill`) 안의 기본 재질만 지도가 맡게 한다. 정원을 넘겨 만든 여분 재질은 반납할 때 그림과 함께 바로 해제한다. */
+export function signPool(made = () => {}, initTexture) {
+  const lent = new Set(), kinds = { 'Shop signs': { roughness: .62, spare: [], pooled: new WeakSet(), cap: undefined } };
+  function make(name, pool) {
     const map = letterTexture(new Uint8Array(1), 1, 1, THREE.RedFormat);
     map.wrapS = THREE.RepeatWrapping;
     const material = signPaint({ name, map, roughness: kinds[name].roughness });
-    made(material);
+    if (pool) {
+      kinds[name].pooled.add(material);
+      made(material);
+      initTexture?.(map);
+    }
     return material;
   }
   return {
     /** 로딩에서 `count` 벌을 만들어 둔다. */
     fill(count) {
-      for (const [name, { spare }] of Object.entries(kinds)) while (spare.length < count) spare.push(make(name));
+      for (const [name, entry] of Object.entries(kinds)) {
+        entry.cap = count;
+        while (entry.spare.length < count) entry.spare.push(make(name, true));
+        while (entry.spare.length > count) {
+          const extra = entry.spare.pop();
+          entry.pooled.delete(extra);
+          letGo(extra.map);
+          extra.dispose();
+        }
+      }
     },
     /** 재질 하나를 빌린다. `release` 는 처음 부를 때만 돌려준다. 그 뒤에 빌려 간 조각의 그림은 건드리지 않는다. */
     take(name) {
-      const loan = { material: kinds[name].spare.pop() ?? make(name), release };
+      const entry = kinds[name];
+      const pooled = entry.spare.length > 0 || entry.cap === undefined;
+      const loan = { material: entry.spare.pop() ?? make(name, pooled), release };
       loan.material.emissiveIntensity = 0;
       lent.add(loan);
       return loan;
       function release() {
         if (!lent.delete(loan)) return;
         letGo(loan.material.map);
-        kinds[name].spare.push(loan.material);
+        if (entry.pooled.has(loan.material) && (entry.cap === undefined || entry.spare.length < entry.cap)) {
+          entry.spare.push(loan.material);
+        } else {
+          entry.pooled.delete(loan.material);
+          loan.material.dispose();
+        }
       }
     },
     /** 빌려 간 재질의 수. */
     get lent() { return lent.size; },
+    /** 풀에 남은 재질과 그림을 모두 해제한다. */
+    dispose() {
+      for (const loan of [...lent]) loan.release();
+      for (const entry of Object.values(kinds)) {
+        for (const material of entry.spare) {
+          letGo(material.map);
+          material.dispose();
+        }
+        entry.spare.length = 0;
+      }
+    },
   };
 }
 

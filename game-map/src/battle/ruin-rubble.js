@@ -7,10 +7,11 @@ import { containsPoint } from '../mapped/polygon-coverage.js';
 import { hashId } from '../mapped/spatial.js';
 import { wallOf } from '../world-real/factory/exterior.js';
 import { isPilotis } from '../world-real/factory/pilotis.js';
+import { touch as touchDevice } from '../world-real/picture-size.js';
 import * as cuts from './cut.js';
 import { clearedKey } from './ground.js';
 import { asPiece } from './piece-paint.js';
-import { siteMost } from './ruin-lay.js';
+import { siteLimit, siteMost } from './ruin-lay.js';
 import { looseChunks, ruinBars, ruinChunks, ruinFrame } from './ruin-frame.js';
 import { pieceGeos } from './ruin-paint.js';
 import { ruinWalls, wallIndices } from './ruin-walls.js';
@@ -36,7 +37,8 @@ export function ruinRubble(mats, paint, inReach) {
     shape.setAttribute('coverOwner', new THREE.BufferAttribute(new Uint16Array(wallIndices / 2), 1));
     shape.boundingSphere = depth.boundingSphere = new THREE.Sphere();
     for (const attr of Object.values(shape.attributes)) attr.setUsage(THREE.DynamicDrawUsage);
-    for (const geo of [shape, depth]) geo.setIndex(new THREE.BufferAttribute(new Uint32Array(wallIndices), 1).setUsage(THREE.DynamicDrawUsage));
+    const IndexType = wallIndices / 2 <= 65535 ? Uint16Array : Uint32Array;
+    for (const geo of [shape, depth]) geo.setIndex(new THREE.BufferAttribute(new IndexType(wallIndices), 1).setUsage(THREE.DynamicDrawUsage));
     const materials = [...new Set(mats.facades)];
     return ruinWalls(new THREE.Mesh(shape, materials), new THREE.Mesh(depth, materials[0]), inReach,
       () => ({ bounds: new THREE.Box3(), ball: new THREE.Sphere() }));
@@ -167,29 +169,28 @@ export function ruinRubble(mats, paint, inReach) {
     }
   }
   /**
-   * 로딩 때 파편의 자리를 잡는다. 가장 큰 잔해 128곳을 준비한다. 묶음마다 상한은 자리 전체다.
-   * 작은 집은 골조의 비율이 높아 128곳을 넘는 수가 서므로, 종류별 몫으로 나누면 한 묶음이 넘쳐 가까운 잔해의 조각을 덮는다.
+   * 로딩 때 파편의 자리를 잡는다. 활성 잔해 96곳을 기본 한도로 잡고, 넘치면 먼 잔해부터 거둬 가까운 건물에 돌려 쓴다(ruin-lay.js).
    */
   function reserve() {
-    const sites = 128, most = sites * siteMost;
+    const sites = touchDevice ? Math.min(siteLimit, 48) : siteLimit, most = sites * siteMost;
     groundParts = batches.rubblePool(most, inReach, bank);
     for (const material of paint.shards) asPiece(material, pieceGeos[0]);
     for (const material of [rubbleMat, exposedCoreMat, bldDmgMat, winMat]) asPiece(material, debrisGeo);
     asPiece(rebarMat, rebarGeo);
     for (const mat of paint.shards) {
-      for (const geometry of pieceGeos) batches.reserve(geometry, mat, 48, true, false, 0);
-      batches.reserve(layGeo, mat, 0, true, false, most, 768);
+      for (const geometry of pieceGeos) batches.reserve(geometry, mat, touchDevice ? 24 : 48, true, false, 0);
+      batches.reserve(layGeo, mat, 0, true, false, most, 256);
     }
     for (const cast of [true, false]) {
-      // 콘크리트, 골조, 철근은 128곳이 모두 같은 재질을 쓴다. 첫 묶음 한 번에 모으고 그 이상은 공용 여분을 쓴다.
+      // 콘크리트, 골조, 철근은 활성 잔해가 모두 같은 재질을 쓴다. 첫 묶음 한 번에 모으고 그 이상은 공용 여분을 쓴다.
       batches.reserve(debrisGeo, rubbleMat, 512, cast, false, cast ? most : 512, sites * looseChunks);
-      batches.reserve(debrisGeo, exposedCoreMat, 256, cast, false, cast ? most : 256, sites * (12 + 7));
+      batches.reserve(debrisGeo, exposedCoreMat, 256, cast, false, cast ? most : 256, Math.max(sites * (12 + 7), touchDevice ? sites * 25 : 2432));
       batches.reserve(debrisGeo, bldDmgMat, 256, cast);
       batches.reserve(debrisGeo, winMat, 64, cast);
       batches.reserve(rebarGeo, rebarMat, 512, cast, false, cast ? most : 512, sites * ruinBars);
     }
-    // 바닥 잔해 전체가 한 묶음에 몰려도 모자라지 않는 수에, 멈춘 다른 파편의 몫을 더했다.
-    batches.preparePages(96);
+    // 여분 묶음도 활성 잔해 상한(데스크톱 96곳 57장, 터치 48곳 29장)에 맞춰 최소 필요 장수로 줄였다.
+    batches.preparePages(Math.ceil(most / 256));
     return groundParts;
   }
   return { build, clear, sweep, reserve, wallSize, bank };

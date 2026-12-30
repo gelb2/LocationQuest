@@ -44,11 +44,18 @@ function towerOutline(x, z, base) {
   // 셰이더가 눈 쪽으로 당겨 그리므로 카메라가 보는 끝보다 멀어도 보인다. 화면의 네 옆면으로만 거른다.
   // 폭 900m 인 산의 몸통까지 감싼 공은 타워보다 훨씬 넓다. 띠의 테두리 원마다 옆면에 가장 가까운 점을 견주면 둘레가 도형과 같다.
   geometry.computeBoundingSphere();
-  const rims = bands.flatMap(([, profile]) => profile);
+  const seen = new Set(), pts = [];
+  for (let i = 0, a = geometry.attributes.position.array; i < a.length; i += 3) {
+    const key = `${a[i].toFixed(2)},${a[i + 1].toFixed(2)},${a[i + 2].toFixed(2)}`;
+    if (!seen.has(key)) { seen.add(key); pts.push(a[i], a[i + 1], a[i + 2]); }
+  }
+  const verts = Float32Array.from(pts);
   mesh.intersectsFrustum = ({ planes }) => {
     for (let i = 0; i < 4; i++) {
-      const { normal, constant } = planes[i], middle = normal.x * x + normal.y * base + normal.z * z + constant, lean = Math.hypot(normal.x, normal.z);
-      if (rims.every(([radius, high]) => middle + lean * radius + normal.y * high < 0)) return false;
+      const { normal: { x: nx, y: ny, z: nz }, constant: c } = planes[i];
+      let inside = false;
+      for (let j = 0; j < verts.length; j += 3) if (nx * verts[j] + ny * verts[j + 1] + nz * verts[j + 2] + c >= 0) { inside = true; break; }
+      if (!inside) return false;
     }
     return true;
   };

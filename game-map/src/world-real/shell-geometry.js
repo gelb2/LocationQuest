@@ -15,6 +15,12 @@ export function shellGeometry(arrays, box) {
     if (name === 'index') geometry.setIndex(new THREE.BufferAttribute(array, 1));
     else if (name === 'color') geometry.setAttribute(name, paintedColors(array));
     else if (name === 'normal' || name === 'across') geometry.setAttribute(name, new THREE.BufferAttribute(array, 4, true));
+    else if (array instanceof Uint16Array && widths[name]) {
+      const attribute = new THREE.Float16BufferAttribute([], widths[name]);
+      attribute.array = array;
+      attribute.count = array.length / widths[name];
+      geometry.setAttribute(name, attribute);
+    }
     else if (widths[name]) geometry.setAttribute(name, new THREE.BufferAttribute(array, widths[name]));
     else throw new Error('작업자가 보낸 배열 ' + name + '의 성분 수를 모릅니다. world-real/shell-geometry.js에 적으세요.');
   }

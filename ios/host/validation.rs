@@ -28,11 +28,42 @@ struct Trial {
     launch: Mutex<launch::Launch>,
 }
 
+const DATA_STORE_ID: [u8; 16] = [
+    0x4c, 0x51, 0x49, 0x4f, 0x53, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x30, 0x30, 0x30, 0x30, 0x30, 0x31,
+];
+static CLEARED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn is_cleared() -> bool {
+    CLEARED.load(std::sync::atomic::Ordering::Acquire)
+}
+
+extern "C" fn finish_clear(ctx: *mut std::ffi::c_void) {
+    // SAFETY: launch()가 Box::into_raw로 넘긴 AppHandle 포인터를 한 번만 회수한다.
+    let app = unsafe { Box::from_raw(ctx.cast::<AppHandle>()) };
+    CLEARED.store(true, std::sync::atomic::Ordering::Release);
+    if crate::active_window(&app).is_none() {
+        let _ = crate::open(&*app);
+    }
+}
+
+pub fn launch(app: &App) -> tauri::Result<()> {
+    if std::env::var("LQ_APP_KEEP").as_deref() == Ok("1") {
+        CLEARED.store(true, std::sync::atomic::Ordering::Release);
+        return crate::open(app);
+    }
+    CLEARED.store(false, std::sync::atomic::Ordering::Release);
+    let ctx = Box::into_raw(Box::new(app.handle().clone())).cast();
+    crate::clear_site_data(&DATA_STORE_ID, ctx, finish_clear);
+    Ok(())
+}
+
 /// 조건과 묶음을 읽고 적기 시작한다. 정식 앱의 저장 자리를 건드리지 않게 시험판 이름일 때만 연다. 진행 기록은 켤 때마다 비운다.
 pub fn start(app: &App, progress: &Path) -> Result<(), Box<dyn std::error::Error>> {
     let name = &app.config().identifier;
     assert!(name.ends_with(".validation"), "시험판이 아닙니다: {name}");
-    let _ = std::fs::remove_dir_all(progress);
+    if std::env::var("LQ_APP_KEEP").as_deref() != Ok("1") {
+        let _ = std::fs::remove_dir_all(progress);
+    }
     let documents = app.path().document_dir()?;
     let options = options::Options::read(std::env::args());
     let pack = pack::Pack::open(
@@ -142,7 +173,7 @@ pub fn dress<'a, M: Manager<Wry>>(
     let (entry, pair) = (packed("entry.js"), packed("pair.js"));
     let given = serde_json::to_string(&trial.options.values).unwrap_or_else(|_| "{}".into());
     let game = game
-        .incognito(true)
+        .data_store_identifier(DATA_STORE_ID)
         .initialization_script(format!("window.lqRun = {given};"))
         .initialization_script(entry)
         .initialization_script(include_str!("start.js"))
@@ -275,8 +306,25 @@ fn hide(app: &AppHandle, seconds: f64) -> Option<()> {
 }
 
 fn with_page(app: &AppHandle, work: impl FnOnce(Id) + Send + 'static) {
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = crate::active_window(app) {
         let _ = window.with_webview(move |view| work(view.inner().cast()));
+    }
+}
+
+pub(crate) fn clear_overlays(window: &WebviewWindow) {
+    let (tx, rx) = std::sync::mpsc::sync_channel(1);
+    if window
+        .with_webview(move |view| {
+            unsafe {
+                let page = view.inner().cast();
+                lq_loading(page, false);
+                lq_show_retry(page, false);
+            }
+            let _ = tx.send(());
+        })
+        .is_ok()
+    {
+        let _ = rx.recv_timeout(Duration::from_secs(2));
     }
 }
 
@@ -291,7 +339,7 @@ fn tell_processes(app: &AppHandle) {
 
 /// 기기의 열과 전원을 페이지에 넣는다. 재는 대본이 읽는다.
 fn tell_device(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
+    if let Some(window) = crate::active_window(app) {
         let now = state::now(state::uptime());
         let _ = window.eval(format!("window.lqDevice = {now}; void 0"));
     }
@@ -331,7 +379,7 @@ fn check_view(app: &AppHandle) {
     {
         return;
     }
-    let Some(window) = app.get_webview_window("main") else {
+    let Some(window) = crate::active_window(app) else {
         return;
     };
     let app = app.clone();

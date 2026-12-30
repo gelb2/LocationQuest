@@ -17,14 +17,41 @@ export function* joinParts(parts, lifetime) {
   for (const { geometry } of parts) { vertices += geometry.attributes.position.count; indices += geometry.index.count; }
   const { receives, ...plain } = parts[0].geometry.attributes, joined = new T.BufferGeometry();
   const room = (Type, count) => lifetime ? mapBuffers.array(Type, count) : new Type(count);
-  for (const [name, { array, itemSize }] of Object.entries(plain)) joined.setAttribute(name, new T.BufferAttribute(room(array.constructor, vertices * itemSize), itemSize));
+  for (const [name, { array, itemSize }] of Object.entries(plain)) {
+    if (name === 'normal') joined.setAttribute(name, new T.BufferAttribute(room(Int8Array, vertices * 4), 4, true));
+    else if (name === 'part' || name === 'uv') joined.setAttribute(name, Object.assign(new T.BufferAttribute(room(Uint16Array, vertices * itemSize), itemSize), { isFloat16BufferAttribute: true }));
+    else joined.setAttribute(name, new T.BufferAttribute(room(array.constructor, vertices * itemSize), itemSize));
+  }
   const notes = room(Uint8Array, vertices), order = room(vertices > 65535 ? Uint32Array : Uint16Array, indices);
   joined.setAttribute('receives', new T.BufferAttribute(notes, 1));
   joined.setIndex(new T.BufferAttribute(order, 1));
   let at = 0, to = 0;
   for (const part of parts) {
     const { geometry, bone, dark, sunless } = part, { attributes, index, groups } = geometry, { count } = attributes.position;
-    for (const name of Object.keys(plain)) joined.attributes[name].array.set(attributes[name].array, at * attributes[name].itemSize);
+    for (const name of Object.keys(plain)) {
+      const src = attributes[name].array, srcStride = attributes[name].itemSize, dst = joined.attributes[name].array, stride = joined.attributes[name].itemSize, offset = at * stride;
+      if (name === 'normal') {
+        if (src instanceof Int8Array && srcStride === 4) {
+          dst.set(src, offset);
+        } else {
+          for (let i = 0; i < count; i++) {
+            const s = i * srcStride, d = offset + i * 4;
+            if (src instanceof Int8Array) {
+              dst[d] = src[s]; dst[d + 1] = src[s + 1]; dst[d + 2] = src[s + 2];
+            } else {
+              dst[d] = Math.round(Math.max(-1, Math.min(1, src[s])) * 127);
+              dst[d + 1] = Math.round(Math.max(-1, Math.min(1, src[s + 1])) * 127);
+              dst[d + 2] = Math.round(Math.max(-1, Math.min(1, src[s + 2])) * 127);
+            }
+            dst[d + 3] = 0;
+          }
+        }
+      } else if ((name === 'part' || name === 'uv') && !(src instanceof Uint16Array)) {
+        for (let i = 0, len = count * stride; i < len; i++) dst[offset + i] = T.DataUtils.toHalfFloat(src[i]);
+      } else {
+        dst.set(src, offset);
+      }
+    }
     const note = bone * marks.bone + (dark ? marks.dark : 0) + (sunless ? marks.sunless : 0);
     for (let i = 0; i < count; i++) notes[at + i] = note + (receives ? attributes.receives.array[i] : 0);
     // 합친 장갑은 재질 0의 구간이 어두운 강철이다(merge.js).

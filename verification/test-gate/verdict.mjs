@@ -1,6 +1,6 @@
 // 정본: [성능 예산과 시뮬레이터 회차](../../design/RENDERING-STRATEGY-CANON.md#성능-예산과-시뮬레이터-회차)
 // 시뮬레이터 회차의 판정과 표. 파일을 읽지 않는 셈만 둔다. 예산은 budget.mjs, 배수는 scale.mjs 에 있고 회차는 ios/scripts/round.mjs 가 돌린다.
-import { itemsAt, judge, phone, redrawn } from './budget.mjs';
+import { itemsAt, judge, judgeMemory, memoryTable, phone, redrawn } from './budget.mjs';
 import { busiest, median } from './middle.mjs';
 import { onDevice, redrawOf, scales, slowest } from './scale.mjs';
 
@@ -22,12 +22,12 @@ export const sectionsOver = (id, laps) => (laps[0] ?? []).map(({ name }, i) => {
 });
 /** `laps` 는 바퀴마다 여섯 구간의 맥 값, `parts` 는 항목 → 기기의 { ms, low }, `redraw` 는 그림자를 다시 그린 장에 더 든 맥의 { main, webgl, gpu } 다. 못 잰 칸이 하나라도 있으면 합격이 아니다.
  * 구간마다의 가운데값이 예산 안이어도, 바퀴마다 가장 느린 구간의 초당 장수(`runs`)의 가운데값이 방어선보다 적으면 합격이 아니다. 느린 구간이 바퀴마다 다르면 구간의 가운데값에는 드러나지 않는다. */
-export function verdictOf(id, laps, parts = {}, { river = false, redraw } = {}) {
+export function verdictOf(id, laps, parts = {}, { river = false, redraw, memory } = {}) {
   const sections = sectionsOver(id, laps), full = laps.length > 0 && laps.every(lap => lap.length === 6 && lap.every(whole)), missing = sections.filter(({ holes }) => holes).map(({ name }) => '구간 ' + name);
   if (laps.length < 4) missing.push(`바퀴 ${laps.length}번(네 번이 있어야 한다)`);
   const told = judge({ total: full ? Math.max(...sections.map(({ ms }) => ms)) : undefined, redraw: redrawOf(scales[id], redraw), frame: { calls: busiest(laps, 'calls'), triangles: busiest(laps, 'triangles') }, parts, river });
   const runs = full ? laps.map(lap => slowest(scales[id], lap)) : [];
-  return { river, spike: told.spike, sections, slow: sections.filter(({ over }) => over > 0).sort((a, b) => b.over - a.over), parts, over: told.over, warn: told.warn, crowded: told.crowded, missing: [...missing, ...told.missing], runs, pass: told.ok && !missing.length && full && median(runs) >= floor };
+  return { river, spike: told.spike, sections, slow: sections.filter(({ over }) => over > 0).sort((a, b) => b.over - a.over), parts, over: told.over, warn: told.warn, crowded: told.crowded, missing: [...missing, ...told.missing], runs, pass: told.ok && !missing.length && full && median(runs) >= floor, ...memory !== undefined && { memory: { ...judgeMemory(id, memory), measured: memory } } };
 }
 /** 회차의 마지막 판정. `judged` 는 `verdictOf` 나 `macVerdict` 의 답이고, FPS 표시 없이 잰 회차는 못 잰 것으로 친다. 표, 원자료, 종료 값(`code`)은 모두 이 답에서 나온다. */
 export function finalOf(judged, meter) {
@@ -50,7 +50,7 @@ export function splitOf(shares) {
 
 const cent = (value, digits = 1) => Number.isFinite(value) ? value.toFixed(digits) : '안 잼', count = value => Number.isFinite(value) ? (Math.abs(value) < 10 ? Math.round(value * 100) / 100 : Math.round(value)).toLocaleString('en-US') : '안 잼';
 /** 사람이 읽는 표. 넘은 것이 맨 위에 온다. `more` 는 회차에 딸린 것이다: first(첫 바퀴의 구간), split, spread, work95(바퀴마다의 p95 가운데 가장 큰 메인 계산), mixing(화면 합성의 GPU), tracing. */
-export function sheetOf(id, { river, spike, sections, slow, parts, over, warn, crowded, missing, runs, pass }, { first, split, spread: gaps, work95, mixing, tracing = [] } = {}) {
+export function sheetOf(id, { river, spike, sections, slow, parts, over, warn, crowded, missing, runs, pass, memory: judgedMemory }, { first, split, spread: gaps, work95, mixing, tracing = [], memory: moreMemory } = {}) {
   const lines = [`${scales[id].name}(시뮬레이터 환산): ${pass ? '합격' : '불합격'}${runs.length ? `, 가장 느린 구간 초당 ${cent(median(runs))}장` : ''}`];
   for (const row of slow) lines.push(`- 구간 ${row.name}: ${cent(row.ms)}ms, 예산 ${cent(phone.line)}ms보다 ${cent(row.over)}ms 넘음`);
   if (runs.length && median(runs) < floor) lines.push(`- 바퀴마다 가장 느린 구간: 가운데값 초당 ${cent(median(runs))}장, 방어선 ${floor}장보다 ${cent(floor - median(runs))}장 모자람`);
@@ -70,6 +70,7 @@ export function sheetOf(id, { river, spike, sections, slow, parts, over, warn, c
   lines.push('', Number.isFinite(share) ? `서 있는 것의 그림자를 다시 그린 장: 100장 가운데 ${cent(share * 100, 2)}장(${redrawn.share * 100}장보다 적어야 함)${share > 0 ? `, 드로우콜 ${count(whole?.calls)} / ${count(redrawn.calls)}, 트리스 ${count(whole?.triangles)} / ${count(redrawn.triangles)}, 가장 느린 구간에서 다시 그리면 ${cent(spike?.ms)}ms / ${cent(phone.line)}ms` : ''}` : '서 있는 것의 그림자를 다시 그린 장: 안 잼');
   if (gaps) lines.push('', `맥에서 잰 장 간격 ${count(gaps.frames)}장: p50 ${cent(gaps.p50)}, p95 ${cent(gaps.p95)}, p99 ${cent(gaps.p99)}, 가장 긴 장 ${cent(gaps.max)}ms, 이어서 끊긴 장 ${gaps.streak}장`);
   if (tracing.length) lines.push('추적기를 붙였을 때 한 장의 메인 계산: ' + tracing.map(({ name, cpu }) => `${name} ${cent(cpu, 2)}ms`).join(', '));
+  if (moreMemory !== undefined || judgedMemory !== undefined) lines.push('', memoryTable(id, moreMemory !== undefined ? moreMemory : judgedMemory?.measured));
   return lines.join('\n');
 }
 /** 같은 난수, 같은 바퀴로 잰 두 판의 차이. 구간과 항목마다 늘어난 기기 ms 다. */

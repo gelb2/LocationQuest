@@ -310,7 +310,7 @@ test('쉬는 잔해의 거리 단계는 매 장 다시 잴 때와 같다', () =>
     // 매 장 재는 옛 방식의 셈.
     const pixels = scale * length / Math.max(1, eye.length());
     if (twin.since !== undefined && field.clock - twin.since >= lodSeconds) { twin.since = undefined; twin.settled = field.clock; }
-    if (twin.since === undefined && field.clock - twin.settled >= 1.25) { const next = unitStage(rules.wreck, twin.level, pixels); if (next !== twin.level) { twin.level = next; twin.since = field.clock; steps++; } }
+    if (twin.since === undefined) { const next = unitStage(rules.wreck, twin.level, pixels); if (next !== twin.level && field.clock - twin.settled >= (next > twin.level ? lodSeconds : 1.25)) { twin.level = next; twin.since = field.clock; steps++; } }
     assert.equal(one.copy.level, twin.level, `${i}번째 장`);
     assert.equal(one.copy.blend >= 0, twin.since !== undefined);
   }

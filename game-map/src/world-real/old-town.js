@@ -37,11 +37,26 @@ function tiles(batch, frame, long, wide, y, simple = false) {
     const [x, z] = corner(frame, along * turn, across * turn);
     return [x, height, z];
   };
+  const normalAt = (s, t, end, turn) => {
+    const reach = long + (ridge - long) * t, half = wide * (1 - t), u = frame.u;
+    const dsH = 1.65 * s * Math.abs(s) * (1 - t) ** 2, dtH = rise * (.62 + .76 * t) - 1.1 * Math.abs(s) ** 3 * (1 - t);
+    let sx, sy, sz, tx, ty, tz;
+    if (end) {
+      sx = 0; sy = dsH; sz = t < 1 ? half : wide;
+      tx = ridge - long; ty = t < 1 ? dtH : rise * 1.38; tz = t < 1 ? -s * wide : 0;
+    } else {
+      sx = reach; sy = dsH; sz = 0;
+      tx = s * (ridge - long); ty = dtH; tz = -wide;
+    }
+    const na = sy * tz - sz * ty, nh = sz * tx - sx * tz, nb = sx * ty - sy * tx;
+    const wx = turn * (u[0] * na - u[1] * nb), wz = turn * (u[1] * na + u[0] * nb), len = Math.hypot(wx, nh, wz) || 1;
+    return [wx / len, nh / len, wz / len];
+  };
   for (const turn of [1, -1]) for (const end of [0, 1]) for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
     const [s, r] = [column, column + 1].map(step => step / columns * 2 - 1), [t, v] = [row / rows, (row + 1) / rows];
-    const [a, b, c, d] = [[s, t], [r, t], [r, v], [s, v]].map(([p, q]) => put(at(p, q, end), turn));
-    batch.triangle(a, b, c);
-    if (end === 0 || row < rows - 1) batch.triangle(a, c, d);
+    const [[a, na], [b, nb], [c, nc], [d, nd]] = [[s, t], [r, t], [r, v], [s, v]].map(([p, q]) => [put(at(p, q, end), turn), normalAt(p, q, end, turn)]);
+    batch.triangleNormals(a, b, c, na, nb, nc);
+    if (end === 0 || row < rows - 1) batch.triangleNormals(a, c, d, na, nc, nd);
   }
   const top = wallFrame(corner(frame, -ridge, 0), corner(frame, ridge, 0));
   relief(batch, top, -.2, top.length + .2, y + rise - .18, y + rise + .34, -.2, .2);
@@ -78,7 +93,7 @@ export function* oldTownSteps(group, { structures, street, manifest }, ground, m
     if (house) {
       courtyardWalls(paint, house, low);
       courtyardRoof(roof, item, house);
-      courtyardRoof(far, item, house);
+      courtyardRoof(far, item, house, true);
       continue;
     }
     let floor = item.baseY + .45;

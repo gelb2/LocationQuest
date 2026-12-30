@@ -2,7 +2,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 use tauri::http::{header, Method, Request, Response, StatusCode};
-use tauri::{AppHandle, Manager, Url};
+use tauri::{AppHandle, Url};
 
 const PATH: &str = "/__source-reader";
 
@@ -37,38 +37,40 @@ impl Reader {
     pub fn respond(
         &self,
         app: &AppHandle,
-        main: bool,
+        caller: &str,
         request: &Request<Vec<u8>>,
     ) -> Option<Response<Vec<u8>>> {
         if request.uri().path() != PATH {
             return None;
         }
-        Some(self.perform(app, main, request))
+        Some(self.perform(app, caller, request))
     }
 
     fn perform(
         &self,
         app: &AppHandle,
-        main: bool,
+        caller: &str,
         request: &Request<Vec<u8>>,
     ) -> Response<Vec<u8>> {
         use crate::web::plain;
         if request.method() != Method::POST {
             return plain(StatusCode::METHOD_NOT_ALLOWED);
         }
-        if !main
-            || request
-                .headers()
-                .get("X-LQ-Source-Reader")
-                .and_then(|value| value.to_str().ok())
-                != Some("1")
+        if request
+            .headers()
+            .get("X-LQ-Source-Reader")
+            .and_then(|value| value.to_str().ok())
+            != Some("1")
             || request.body().len() > 1400
         {
             return plain(StatusCode::FORBIDDEN);
         }
-        let Some(window) = app.get_webview_window("main") else {
+        let Some(window) = crate::active_window(app) else {
             return plain(StatusCode::FORBIDDEN);
         };
+        if window.label() != caller || !crate::is_active_window(app, caller) {
+            return plain(StatusCode::FORBIDDEN);
+        }
         if !window.url().is_ok_and(|url| crate::web::allowed(&url)) {
             return plain(StatusCode::FORBIDDEN);
         }

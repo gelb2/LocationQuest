@@ -28,6 +28,44 @@ function revealParked(host, mount, flat, keep) {
   host.replaceChildren(mount);
 }
 
+function makeReopener({ origin, region, candidate, watch, mount, signal, onParked, isCurrent, onRebuild, handOver }) {
+  return () => {
+    if (watch.leaving || signal.aborted) return;
+    if (onParked(candidate, mount)) return;
+    if (!isCurrent(candidate)) return;
+    if (globalThis.__rebuild) { // 재 보는 판
+      candidate.suspend(true);
+      const point = candidate.mode?.recoveryStart?.at ?? candidate.looking?.(), there = point && centerOf(origin, point);
+      const again = () => onRebuild(there);
+      if (!document.hidden) again();
+      else document.addEventListener('visibilitychange', again, { once: true });
+      return;
+    }
+    watch.leave();
+    reopenLost(candidate, origin, region, handOver);
+  };
+}
+
+async function handleOpenFailure(reason, { next, candidate, old, mount, watch, closed, stale, hasRenderer, onRestore, onAbortBoot, onReset, host, onBoot, page }) {
+  if (!old && !stale() && !hasRenderer()) watch.failed(reason);
+  if (watch.leaving) await never();
+  const error = watch.lost ?? reason;
+  if (stale()) { if (!hasRenderer(candidate)) dispose(candidate); return; }
+  if (old) {
+    dispose(candidate); mount.remove();
+    const { mount: _, ...before } = old;
+    onRestore(before);
+    throw error;
+  }
+  if (reloadsAfter(error, closed)) await never();
+  const failure = openFailure(error), boot = onBoot();
+  if (boot) onAbortBoot();
+  onReset();
+  dispose(candidate, boot ? mount : undefined);
+  delete host.dataset.mode;
+  page.failed(next, failure, error);
+}
+
 /** `files` 는 도시의 자료, `places` 는 장소를 더할 때 쓰는 값이다. `page` 는 화면이 맡는 일이다.
  * sun: 지도에 건넬 시각 / region·settled: 열 구역과 그것이 정해지는 때 / refuses2d: 2D를 새 페이지로 열어야 하면 연다 / needsTiles: 조각 지도가 아니면 던질 말
  * starting·shown·failed·ended: 여는 막, 다 연 화면, 실패, 끝 / forget·restored: 장소 단추와 걷는 길을 비우고 되돌린다
@@ -89,49 +127,21 @@ export function mapOpening({ host, files, places, onBoot, page }) {
   }
 
   /** 보여 준 지도가 끊기면 보던 자리를 남기고 페이지를 다시 연다. */
-  function reopening(candidate, watch, mount, signal) {
-    const origin = originNow(), region = opened;
-    return () => {
-      if (watch.leaving || signal.aborted) return;
-      if (parked?.renderer === candidate) {
-        parked.controller.abort(); parked = null;
-        dispose(candidate, mount);
-        return;
-      }
-      if (now.renderer !== candidate) return;
-      if (globalThis.__rebuild) { // 재 보는 판
-        candidate.suspend(true);
-        const point = candidate.mode?.recoveryStart?.at ?? candidate.looking?.(), there = point && centerOf(origin, point);
-        const again = () => { now.mode = null; choose('3d', false, there).catch(error => console.error(error)); };
-        if (!document.hidden) again();
-        else document.addEventListener('visibilitychange', again, { once: true });
-        return;
-      }
-      watch.leave();
-      reopenLost(candidate, origin, region, page.handOver);
-    };
-  }
+  const reopening = (candidate, watch, mount, signal) => makeReopener({
+    origin: originNow(), region: opened, candidate, watch, mount, signal, handOver: page.handOver,
+    onParked: (target, box) => { if (parked?.renderer !== target) return false; parked.controller.abort(); parked = null; dispose(target, box); return true; },
+    isCurrent: target => now.renderer === target,
+    onRebuild: there => { now.mode = null; choose('3d', false, there).catch(error => console.error(error)); },
+  });
 
   /** 열지 못한 지도를 치우고 까닭을 알린다. */
-  async function fail(reason, { next, candidate, old, mount, watch, closed, stale }) {
-    if (!old && !stale() && !now.renderer) watch.failed(reason);
-    if (watch.leaving) await never();
-    const error = watch.lost ?? reason;
-    if (stale()) { if (now.renderer !== candidate) dispose(candidate); return; }
-    if (old) {
-      dispose(candidate); mount.remove();
-      const { mount: _, ...before } = old;
-      now = before; loading = null;
-      throw error;
-    }
-    if (reloadsAfter(error, closed)) await never();
-    const failure = openFailure(error), boot = onBoot();
-    if (boot) now.controller.abort();
-    now.renderer = now.mode = loading = null;
-    dispose(candidate, boot ? mount : undefined);
-    delete host.dataset.mode;
-    page.failed(next, failure, error);
-  }
+  const fail = (reason, details) => handleOpenFailure(reason, {
+    ...details, host, onBoot, page,
+    hasRenderer: target => target ? now.renderer === target : Boolean(now.renderer),
+    onRestore: before => { now = before; loading = null; },
+    onAbortBoot: () => now.controller.abort(),
+    onReset: () => { now.renderer = now.mode = loading = null; },
+  });
 
   /** `keep` 은 지금 화면을 그대로 두고 그 뒤에서 여는 것이다. 바꾸는 막이 `commit` 이나 `rollback` 으로 끝낸다. `there` 는 열면서 볼 위도와 경도다. */
   function choose(next, keep = false, there) {

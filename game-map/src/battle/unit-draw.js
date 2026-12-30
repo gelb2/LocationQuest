@@ -78,7 +78,8 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       Object.assign(root, { still: false, grouped: false, unseen: false, lies: false, extras: extras.map(() => nothing) });
       return copy.drawn = { copy, root, hpGroup, over: spares.over, turret: turretGrp, wheel: wheels?.[0], bones: own, lead: copy.twinOf(lead.mesh), parts, extras, held: placeRoom(), place: placeOf(own), calm: 0, row: taken++, state: alone, burnt: false, shown: false, laid: false, fresh: false, spot: new Float64Array(6) };
     });
-    const kind = { units, live, wreck, piles, lists: [...live.flat(), ...wreck.flat()], balls, ...spares, bar, line: shade.write(spec.id, copies[0].made, units[0].bones), busy: false };
+    const warmLists = [...live.flat(), ...wreck.filter((_, tier) => piles[tier] < 0).flat()];
+    const kind = { units, live, wreck, piles, lists: [...live.flat(), ...wreck.flat()], warmLists, balls, ...spares, bar, line: shade.write(spec.id, copies[0].made, units[0].bones), busy: false };
     kinds.push(kind);
     return kind;
   }
@@ -243,11 +244,11 @@ export function openUnitDraw({ rows, among, burning, land, lifetime }) {
       if (newly.count) shadows.lay(newly.meshes[0]);
     },
     /** 로딩에서 셰이더와 버퍼를 올릴 때 그릴 것. [본 화면, 그림자]다. */
-    entries({ lists }) {
+    entries({ lists, warmLists }) {
       const entry = object => ({ object, geometry: object.geometry, material: object.material, start: object.geometry.drawRange.start });
       // 체력 막대와 그림자는 모든 기종이 함께 쓴다.
       const first = kinds.length === 1;
-      return [[...lists.flatMap(({ meshes }) => meshes), ...first ? [bars.mesh] : []].map(entry), first ? shade.all.flatMap(({ meshes }) => meshes).map(entry) : []];
+      return [[...(warmLists ?? lists).flatMap(({ meshes }) => meshes), ...first ? [bars.mesh] : []].map(entry), first ? shade.all.flatMap(({ meshes }) => meshes).map(entry) : []];
     },
   };
 }

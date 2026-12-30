@@ -73,22 +73,43 @@ function ridgeBetween(walls, height, a, b, one, two) {
   if (Math.abs(y - a[1] - (b[1] - a[1]) * t) > .03) return [x, y, z];
 }
 
+/** 지붕 날개 하나의 해석 법선. 같은 날개 안의 삼각형은 용마루 능선에서는 꺾임을 유지하고 내부 격자 꼭짓점은 합쳐진다. */
+function wingNormal(wall, scale, x, z, cx, cz) {
+  const len = wall.frame.length, a = x - wall.x, b = z - wall.z;
+  const t = Math.min(1, Math.max(0, (a * wall.dx + b * wall.dz) / (len * len)));
+  let u = a - t * wall.dx, v = b - t * wall.dz, r2 = u * u + v * v;
+  if (r2 < 1e-10) {
+    const ca = cx - wall.x, cb = cz - wall.z, ct = Math.min(1, Math.max(0, (ca * wall.dx + cb * wall.dz) / (len * len)));
+    u = ca - ct * wall.dx; v = cb - ct * wall.dz; r2 = u * u + v * v;
+  }
+  const r = Math.sqrt(r2), slope = r > 0 && r2 < 30 ? scale * (.32 + .068 * r) / r : 0;
+  const nx = -u * slope, nz = -v * slope, mag = Math.hypot(nx, 1, nz);
+  return [nx / mag, 1 / mag, nz / mag];
+}
+
 /** 용마루를 가로지르는 삼각형을 용마루에서 나눈다. 나누지 않으면 용마루가 톱니처럼 오르내린다. */
-function ridged(roof, walls, height) {
+function ridged(roof, walls, height, scale) {
+  const custom = roof.triangle !== GeometryBatch.prototype.triangle;
+  const emit = (p1, p2, p3) => {
+    if (custom) { roof.triangle(p1, p2, p3); return; }
+    const cx = (p1[0] + p2[0] + p3[0]) / 3, cz = (p1[2] + p2[2] + p3[2]) / 3;
+    const wall = walls[nearestWall(walls, cx, cz)];
+    roof.triangleNormals(p1, p2, p3, wingNormal(wall, scale, p1[0], p1[2], cx, cz), wingNormal(wall, scale, p2[0], p2[2], cx, cz), wingNormal(wall, scale, p3[0], p3[2], cx, cz));
+  };
   return (...corners) => {
     const [a, b, c] = corners.map(point => [...point]), near = [a, b, c].map(([x, , z]) => nearestWall(walls, x, z));
     const p = ridgeBetween(walls, height, a, b, near[0], near[1]), q = ridgeBetween(walls, height, b, c, near[1], near[2]), r = ridgeBetween(walls, height, c, a, near[2], near[0]);
     const outline = [a, p, b, q, c, r].filter(Boolean);
-    if (outline.length === 6) { const x = (p[0] + q[0] + r[0]) / 3, z = (p[2] + q[2] + r[2]) / 3, middle = [x, height(x, z), z]; outline.forEach((point, i) => roof.triangle(point, outline[(i + 1) % 6], middle)); return; }
+    if (outline.length === 6) { const x = (p[0] + q[0] + r[0]) / 3, z = (p[2] + q[2] + r[2]) / 3, middle = [x, height(x, z), z]; outline.forEach((point, i) => emit(point, outline[(i + 1) % 6], middle)); return; }
     // 나눈 점이 둘이면 두 점을 잇는 선이 용마루다. 나눈 점에서 부채꼴로 펴면 그 선이 변으로 남는다.
     const from = Math.max(0, outline.findIndex(point => point === p || point === q || point === r));
-    for (let i = 1; i + 1 < outline.length; i++) roof.triangle(outline[from], outline[(from + i) % outline.length], outline[(from + i + 1) % outline.length]);
+    for (let i = 1; i + 1 < outline.length; i++) emit(outline[from], outline[(from + i) % outline.length], outline[(from + i + 1) % outline.length]);
   };
 }
 
-export function courtyardRoof(roof, item, { walls, eaves, scale = 1 }) {
+export function courtyardRoof(roof, item, { walls, eaves, scale = 1 }, simple = false) {
   const height = (x, z) => eaves + scale * roofLift(walls, x, z);
-  roof.floor.call({ triangle: ridged(roof, walls, height) }, item, height, 1.8, 16);
+  roof.floor.call({ triangle: ridged(roof, walls, height, scale) }, item, height, simple ? 2.8 : 1.8, simple ? 8 : 16);
   // Short eaves along each wall. Close outside corners without bridging a recess.
   for (const { frame: wall, dx, dz, next } of walls) {
     const end = wall.length;

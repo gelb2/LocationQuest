@@ -54,7 +54,20 @@ function build() {
     // 글자는 획이 한 뼘보다 가늘어 가까운 단계에만 둔다.
     const tiers = [keep(mergeGeometries([geometry, melt(letters, fused).geometry])), ...grains.map(grain => keep(coarse(geometry, grain)))];
     // 먼 단계는 `part` 의 실수 배열을 읽어 만드므로 세 단계가 다 나온 뒤에 줄인다.
-    for (const tier of tiers) bounded(packed(tier));
+    for (const tier of tiers) {
+      bounded(packed(tier));
+      const { normal, uv } = tier.attributes;
+      if (normal) {
+        const count = normal.count, nOut = new Int8Array(count * 4), { array, itemSize } = normal;
+        for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) nOut[i * 4 + c] = Math.round(Math.max(-1, Math.min(1, array[i * itemSize + c])) * 127);
+        tier.setAttribute('normal', new T.BufferAttribute(nOut, 4, true));
+      }
+      if (uv) {
+        const uOut = new Uint16Array(uv.array.length);
+        for (let i = 0; i < uv.array.length; i++) uOut[i] = T.DataUtils.toHalfFloat(uv.array[i]);
+        tier.setAttribute('uv', Object.assign(new T.BufferAttribute(uOut, uv.itemSize), { isFloat16BufferAttribute: true }));
+      }
+    }
     const eye = bounded(keep(settled(lens, rig))), flame = bounded(keep(as03Flame().applyMatrix4(turned)));
     return { tiers, eye, flame, glow, paint: fused.material, free };
   } catch (error) {

@@ -56,6 +56,7 @@ function shot(source, burnt) {
   material.onBeforeCompile = source.onBeforeCompile;
   material.customProgramCacheKey = () => source.customProgramCacheKey() + (sheer ? '|sheer' : '');
   Object.assign(material, bare);
+  if (burnt) Object.assign(material, { normalMap: null, roughnessMap: null, metalnessMap: null });
   patchMaterial(material, burnt ? 'card-burnt' : 'card-shot', shader => {
     let text = shader.fragmentShader;
     const lit = '#include <lights_physical_fragment>', flat = '#include <opaque_fragment>', rich = text.includes(lit);
@@ -197,7 +198,7 @@ export function openStudio(renderer, room) {
       lay();
     },
     /** `meshes` 는 조각의 좌표(`matrixWorld`)에 세운 메시들, `burnt` 는 같은 메시에 잔해가 될 때 입히는 재질의 목록, `asked` 는 찍을 칸의 번호다. 한 줄씩 `turn` 에 넘겨 찍으므로 로딩 화면이 끊기지 않는다.
-     * 필름의 자리와, 필름을 읽는 약속 `read` 를 돌려준다. 터치 기본 설정은 한 장씩 읽는다. 병렬 읽기는 제출한 픽셀 버퍼를 각각 사용한다. 찍는 동안 닫으면 undefined 다. */
+     * 필름의 자리와, 필름을 읽는 약속 `read` 를 돌려준다. 상한(maxActive: 터치 2, 데스크톱 4) 안에서 겹치는 병렬 읽기는 제출한 픽셀 버퍼를 각각 사용한다. 찍는 동안 닫으면 undefined 다. */
     async take({ meshes, burnt, centre, reach, views, asked, scale }, turn) {
       if (closed) return;
       const { room, fine, across, wide, band, live, char, filmOf } = tray;

@@ -54,7 +54,7 @@ test('투입하면 첫 화면의 비행까지 전투로 바뀔 때까지 지도�
   for (const [now, easy] of [[undefined, false], [{}, false], [undefined, true], [{}, true]]) {
     const covers = new Set(), warmth = battleWarmth({ tiles: {}, session: {}, flight: { now }, veil: (on, by) => covers[on ? 'add' : 'delete'](by) }), seen = [];
     await warmth.behind(async () => { seen.push(warmth.starting, warmth.covered(), covers.size); }, easy);
-    assert.deepEqual([seen, warmth.starting, warmth.covered(), covers.size], [easy ? [false, 'panel', 1] : [true, 'veil', 1], false, undefined, 1]);
+    assert.deepEqual([seen, warmth.starting, warmth.covered(), covers.size], [easy ? [false, 'calm', 1] : [true, 'veil', 1], false, undefined, 1]);
     warmth.hide(false);
     assert.equal(covers.size, 0, '전투로 바뀌거나 투입을 그만두면 다시 그린다');
     await assert.rejects(warmth.behind(async () => { throw new Error('멈춤'); }, easy), /멈춤/);
