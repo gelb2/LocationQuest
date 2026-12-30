@@ -39,10 +39,10 @@ jobs:
       LQ_GEMINI_MAX_DAILY_TOKENS: ${{ vars.LQ_GEMINI_MAX_DAILY_TOKENS || '100000' }}
     steps:
       - name: 저장소 체크아웃
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Node 22 준비
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
 
@@ -54,7 +54,7 @@ jobs:
           echo "sha=${sha:-none}" >> "$GITHUB_OUTPUT"
 
       - name: 주소록 캐시 복원
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: /tmp/lq-districts/address-book.sqlite
           key: seoul-address-book-${{ steps.book_hash.outputs.sha }}
@@ -88,6 +88,7 @@ jobs:
           node --no-warnings src/features/manage-sources/districts/state-sync.mjs push-feeds "$LQ_DATA_DIR"
 
       - name: 번역·화면 생성·R2 게시
+        id: publish
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DRY_RUN: ${{ inputs.dry_run || false }}
@@ -123,3 +124,13 @@ jobs:
       - name: R2 분산 잠금 해제
         if: ${{ always() && steps.lock.outcome == 'success' }}
         run: node --no-warnings src/features/manage-sources/districts/state-sync.mjs unlock "$LQ_DATA_DIR" --owner "$LQ_LOCK_OWNER"
+
+      - name: 일일 작업 결과 요약
+        if: ${{ always() }}
+        env:
+          COLLECT_OUTCOME: ${{ steps.collect.outcome || 'skipped' }}
+          PUBLISH_OUTCOME: ${{ steps.publish.outcome || 'skipped' }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          printf '### 자치구 소식 일일 작업\n\n- 수집 · `%s`\n- 게시 · `%s`\n- `dry_run` · `%s`\n' \
+            "$COLLECT_OUTCOME" "$PUBLISH_OUTCOME" "$DRY_RUN" >> "$GITHUB_STEP_SUMMARY"
