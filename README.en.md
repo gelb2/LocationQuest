@@ -8,6 +8,8 @@ Explore 3D maps of Seoul and Gwangju, Gyeonggi-do, in your browser. In ARGOS Bat
 
 [Open the game](https://locationquest.rainmaker8492.workers.dev/)
 
+> **Notice (2027-01-01)** · OpenAI Codex CLI account deactivation ("Violence" notice) during game development — author statement, email capture, and local log record: **[Read the Codex deactivation record (Korean)](records/CODEX-DEACTIVATION-20270101.md)**
+
 <div align="center">
 
 <p>
