@@ -90,7 +90,7 @@ test('준비하다 닫힌 탭의 표시를 다음 전투 문서가 준비한 뒤
   guard.ready();
   assert.equal(turn(), false);
   assert.equal(preparationGuard(store, new EventTarget()).closed, false, '다음 페이지');
-  assert.match(read('./battle/on-page/page.js'), /await Promise\.all\(\[preparing, !direct && candidate\.mode\.prepareBattle\(\)\]\);\s+field\.guard\.ready\(\);/);
+  assert.match(read('./battle/on-page/page.js'), /await preparing;\s+field\.guard\.ready\(\);/);
 });
 
 test('준비가 끝난 뒤에도 그래픽 연결이 끊겨 다시 여는 표시는 남긴다', async () => {

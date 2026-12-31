@@ -28,8 +28,8 @@ test('준비에 실패하거나 멈춰도 탐색 지도를 막지 않고, 하던
 test('전투 문서에서 3D 지도를 짓는 동안 작전 자료와 전투를 준비한다', () => {
   const source = name => readFileSync(new URL(name, import.meta.url), 'utf8');
   const page = source('./battle/on-page/page.js'), explorer = source('./explore/page.js');
-  assert.match(page, /coming\(\{ index, signal \}\) \{[\s\S]*?seoul && plan\.ready\(index, signal\), prefetch\.battle\(signal\)/);
-  assert.match(page, /await Promise\.all\(\[preparing, !direct && candidate\.mode\.prepareBattle\(\)\]\)/);
+  assert.match(page, /coming\(\{ index, signal \}\) \{[\s\S]*?!direct && plan\.ready\(index, signal\), prefetch\.battle\(signal\)/);
+  assert.match(page, /async prepare\(\) \{\s+await preparing;\s+field\.guard\.ready\(\);/);
   assert.doesNotMatch(explorer, /prefetch|prepareBattle|operationPlan/);
-  assert.match(source('./battle/on-page/plan.js'), /async ready\(index, signal\) \{\s+const made = await readyOperation\(/);
+  assert.match(source('./battle/on-page/plan.js'), /async ready\(index, signal\) \{\s+const active = AbortSignal\.any\(\[signal, lifetime\.signal\]\);\s+const made = await readyOperation\(/);
 });

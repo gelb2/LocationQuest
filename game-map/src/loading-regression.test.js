@@ -21,7 +21,7 @@ const threeStubUrl = 'data:text/javascript,' + encodeURIComponent(`
   export const RGBAFormat = 1023, RedFormat = 1028, RGFormat = 1030;
   export const MathUtils = { degToRad: d => d * Math.PI / 180, clamp: (v, a, b) => Math.max(a, Math.min(b, v)) };
   export const DataUtils = { toHalfFloat: v => v };
-  export class Color { constructor(v = 0) { this.v = v; } set() { return this; } setRGB() { return this; } multiplyScalar() { return this; } clone() { return new Color(this.v); } }
+  export class Color { constructor(v = 0) { this.v = v; } set() { return this; } setRGB() { return this; } multiplyScalar() { return this; } clone() { return new Color(this.v); } toArray() { return [0, 0, 0]; } }
   export class Vector2 { constructor(x = 0, y = 0) { this.x = x; this.y = y; } set(x, y) { this.x = x; this.y = y; return this; } }
   export class Vector3 {
     constructor(x = 0, y = 0, z = 0) { this.x = x; this.y = y; this.z = z; }
@@ -75,7 +75,7 @@ const threeStubUrl = 'data:text/javascript,' + encodeURIComponent(`
   export class Mesh extends Base { constructor(geometry, material) { super(); this.geometry = geometry; this.material = material; this.matrix = new Matrix4(); this.matrixWorld = new Matrix4(); } }
   export class InstancedMesh extends Mesh {}
   export class FullScreenQuad extends Base {}
-  export const mergeGeometries = stub;
+  export const mergeGeometries = stub, toCreasedNormals = stub;
 `);
 
 async function withThreeStub(fn) {
