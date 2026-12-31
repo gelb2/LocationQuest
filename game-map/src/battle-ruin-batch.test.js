@@ -58,6 +58,8 @@ function rebuild() {
   for (const b of buildings) fall(b);
   batches.sync();
 }
+const indicesOf = ({ geometry: { index, drawRange: { start, count } } }) => [...index.array.subarray(start, start + count)];
+
 test.afterEach(() => {
   end = 900;
   field.restoreBuildings();
@@ -102,6 +104,153 @@ test('먼 벽은 윗선을 지키고, 같은 화면에는 색인을 다시 올�
   end = 900;
   assert.ok(visible(wall, far));
   assert.equal(geometry.groups.length, 2);
+});
+
+test('같은 벽이 들어오는 그림자 시야는 색인 업로드를 다시 예약하지 않는다', () => {
+  rebuild();
+  const depth = shadow(), { index } = depth.geometry, sun = () => area(0, 250, 230, 0, 0, 90);
+  assert.ok(seen(depth, sun()));
+  const expected = indicesOf(depth), after = index.version, pending = index.updateRanges.map(range => ({ ...range }));
+  assert.ok(seen(depth, sun()));
+  assert.equal(index.version, after);
+  assert.deepEqual(index.updateRanges, pending);
+  index.clearUpdateRanges();
+  for (let i = 0; i < 3; i++) assert.ok(seen(depth, sun()));
+  assert.equal(index.version, after);
+  assert.deepEqual(index.updateRanges, []);
+  assert.deepEqual(indicesOf(depth), expected);
+});
+
+test('시야 밖 벽의 추가·파손·제거는 시야 안 그림자 색인 업로드를 다시 예약하지 않는다', async t => {
+  const { T } = site, { blank } = await import('./battle/cut.js');
+  const { ruinWalls, wallIndices } = await import('./battle/ruin-walls.js');
+  const materials = [new T.MeshBasicMaterial()];
+  const shape = blank('wall', wallIndices / 2), depth = new T.BufferGeometry();
+  shape.boundingSphere = depth.boundingSphere = new T.Sphere();
+  for (const g of [shape, depth]) g.setIndex(new T.BufferAttribute(new Uint16Array(wallIndices), 1));
+  const bank = ruinWalls(new T.Mesh(shape, materials), new T.Mesh(depth, materials[0]), reach,
+    () => ({ bounds: new T.Box3(), ball: new T.Sphere() }));
+  t.after(() => { bank.dispose(); materials[0].dispose(); });
+  bank.opened();
+  function put(owner, x) {
+    const count = 12, position = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) { position[i * 3] = x + i % 3; position[i * 3 + 1] = i % 4; }
+    bank.put({ x, baseY: 0, z: 0 }, owner, { first: 0, count, position, normal: new Float32Array(count * 3), rim: new Float32Array(count * 3), uv: new Float32Array(count * 2) }, materials[0]);
+    return owner.cuts[0];
+  }
+  const camera = new OrthographicCamera(-20, 20, 20, -20, .1, 400);
+  camera.position.set(0, 200, 10); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  const sun = new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  const ownerA = { cuts: [] }, ownerB = { cuts: [] };
+  put(ownerA, 0);
+  assert.ok(bank.shadow.intersectsFrustum(sun));
+  const expected = indicesOf(bank.shadow), version = depth.index.version;
+  assert.equal(version, 1);
+  depth.index.clearUpdateRanges();
+
+  // 시야 밖 벽 추가 → 그림자 색인 변화 없음
+  const slotB = put(ownerB, 400);
+  assert.ok(bank.shadow.intersectsFrustum(sun));
+  assert.equal(depth.index.version, version);
+  assert.deepEqual(depth.index.updateRanges, []);
+  assert.deepEqual(indicesOf(bank.shadow), expected);
+
+  // 시야 밖 벽 반쪽 파손 → 그림자 색인 변화 없음
+  const localB = slotB.geometry.attributes.position;
+  localB.array[1] = -1e4;
+  localB.addUpdateRange(0, 18);
+  assert.ok(bank.shadow.intersectsFrustum(sun));
+  assert.equal(depth.index.version, version);
+  assert.deepEqual(depth.index.updateRanges, []);
+  assert.deepEqual(indicesOf(bank.shadow), expected);
+
+  // 시야 밖 벽 제거 → 그림자 색인 변화 없음
+  bank.release(ownerB);
+  assert.ok(bank.shadow.intersectsFrustum(sun));
+  assert.equal(depth.index.version, version);
+  assert.deepEqual(depth.index.updateRanges, []);
+  assert.deepEqual(indicesOf(bank.shadow), expected);
+});
+
+test('그림자 색인은 같은 개수의 다른 벽, 자리 재사용, 반쪽 파손, 제거와 재등장을 순서대로 반영한다', async t => {
+  const { T } = site, { blank } = await import('./battle/cut.js');
+  const { ruinWalls, wallIndices } = await import('./battle/ruin-walls.js');
+  const materials = [new T.MeshBasicMaterial(), new T.MeshBasicMaterial()];
+  const shape = blank('wall', wallIndices / 2), depth = new T.BufferGeometry();
+  shape.boundingSphere = depth.boundingSphere = new T.Sphere();
+  for (const g of [shape, depth]) g.setIndex(new T.BufferAttribute(new Uint16Array(wallIndices), 1));
+  const bank = ruinWalls(new T.Mesh(shape, materials), new T.Mesh(depth, materials[0]), reach,
+    () => ({ bounds: new T.Box3(), ball: new T.Sphere() }));
+  t.after(() => { bank.dispose(); for (const material of materials) material.dispose(); });
+  bank.opened();
+  function put(owner, x, style, windows = 1) {
+    const count = windows * 12, position = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) { position[i * 3] = x + i % 3; position[i * 3 + 1] = i % 4; }
+    bank.put({ x, baseY: 0, z: 0 }, owner, { first: 0, count, position, normal: new Float32Array(count * 3), rim: new Float32Array(count * 3), uv: new Float32Array(count * 2) }, materials[style]);
+    return owner.cuts[0];
+  }
+  const lit = (x, half) => {
+    const camera = new OrthographicCamera(-half, half, half, -half, .1, 400);
+    camera.position.set(x, 200, 10); camera.lookAt(x, 0, 0); camera.updateMatrixWorld();
+    return new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  };
+  const left = [0, 1, 2, 0, 2, 3], both = [...left, 3, 2, 4, 3, 4, 5];
+  const order = (slot, window = 0, half = both) => half.map(i => slot.first + window * 6 + i);
+  const all = lit(24, 32), check = (frustum, expected) => {
+    bank.sync();
+    assert.equal(bank.shadow.intersectsFrustum(frustum), expected.length > 0);
+    assert.deepEqual(indicesOf(bank.shadow), expected);
+  };
+  const a = { cuts: [] }, b = { cuts: [] }, c = { cuts: [] };
+  const third = put(c, 48, 1), first = put(a, 0, 0), second = put(b, 24, 0);
+  check(lit(0, 5), order(first));
+  check(lit(24, 5), order(second));
+  check(all, [...order(first), ...order(second), ...order(third)]);
+  bank.release(a);
+  check(all, [...order(second), ...order(third)]);
+  const reused = put(a, 0, 0, 2);
+  assert.equal(reused, first);
+  check(all, [...order(second), ...order(reused), ...order(reused, 1), ...order(third)]);
+  const { position } = reused.geometry.attributes;
+  for (let i = 19; i < 36; i += 3) position.array[i] = -1e4;
+  position.addUpdateRange(18, 18);
+  check(all, [...order(second), ...order(reused, 0, left), ...order(reused, 1), ...order(third)]);
+  const { version } = depth.index, pending = depth.index.updateRanges.map(range => ({ ...range }));
+  for (const owner of [b, c, a]) bank.release(owner);
+  check(all, []);
+  assert.equal(depth.index.version, version);
+  assert.deepEqual(depth.index.updateRanges, pending);
+  const back = put(a, 0, 0);
+  assert.equal(back, first);
+  check(all, order(back));
+});
+
+test('본 카메라와 거울, 건카메라가 그림자 색인 갱신 상태를 공유하지 않는다', () => {
+  rebuild();
+  const wall = front(), depth = shadow(), sun = area(0, 250, 230, 0, 0, 90);
+  const mirror = area(24, 4, 12, 24, 4, 0), auxiliary = area(0, 10, 115, 0, 8, 170);
+  mirror.camera.userData.mirror = drawRules(rules).reach.mirror;
+  const drawn = mesh => [indicesOf(mesh), mesh.geometry.groups.map(group => ({ ...group }))];
+  const state = mesh => [drawn(mesh), mesh.geometry.index.version, mesh.geometry.index.updateRanges.map(range => ({ ...range }))];
+  assert.ok(visible(wall, near));
+  const main = state(wall);
+  assert.ok(seen(depth, sun));
+  const shaded = state(depth);
+  assert.ok(seen(wall, near));
+  assert.deepEqual(state(wall), main);
+  assert.ok(seen(wall, mirror));
+  const reflected = drawn(wall);
+  assert.notDeepEqual(reflected, main[0]);
+  assert.deepEqual(state(depth), shaded);
+  assert.ok(seen(wall, auxiliary));
+  const secondary = state(wall);
+  assert.notDeepEqual(secondary[0], reflected);
+  assert.notDeepEqual(secondary[0], main[0]);
+  assert.ok(seen(depth, sun));
+  assert.deepEqual(state(depth), shaded);
+  assert.deepEqual(state(wall), secondary);
+  assert.ok(seen(wall, near));
+  assert.deepEqual(drawn(wall), main[0]);
 });
 
 test('한 묶음에 있는 바닥 파편도 화면과 안개 끝으로 가려 내고 그림자는 남긴다', () => {
