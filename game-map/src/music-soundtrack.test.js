@@ -66,7 +66,7 @@ test('전투 문서만 로딩 막을 걷기 전에 게임 음악을 받는다', 
   assert.match(read('./battle/on-page/music.js'), /ready: player\.soundtrack\(\)/);
   const battle = read('./battle/on-page/page.js');
   assert.match(battle, /preparing = Promise\.all\(\[[\s\S]*?music\.ready/);
-  assert.match(battle, /await Promise\.all\(\[preparing,/);
+  assert.match(battle, /async prepare\(\) \{\s+await preparing;/);
   for (const file of ['./main.js', './explore-entry.js', './explore/page.js']) assert.doesNotMatch(read(file), /soundtrack|music-player|battleMusic/);
 });
 

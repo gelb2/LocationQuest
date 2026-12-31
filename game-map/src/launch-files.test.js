@@ -87,6 +87,6 @@ test('전투 준비는 전투 문서가 지도와 함께 시작하고 탐색 2D 
   const opening = read('./mapped/opening/index.js'), at = text => { assert.ok(opening.includes(text), text); return opening.indexOf(text); };
   assert.ok(at('page.coming?.({') < at('await page.make('));
   assert.ok(at('await work;') < at('page.shown?.('));
-  assert.match(battle, /await Promise\.all\(\[preparing, !direct && candidate\.mode\.prepareBattle\(\)\]\)/);
+  assert.match(battle, /async prepare\(\) \{\s+await preparing;\s+field\.guard\.ready\(\);/);
   assert.match(battle, /prefetch\.starts\(signal\), music\.ready/);
 });
