@@ -23,18 +23,19 @@ impl EntryMode {
     }
 
     const fn recovery_address(self) -> &'static CStr {
+        c"tauri://localhost/game-map/home.html"
+    }
+
+    pub fn standalone_mode(self) -> Option<&'static str> {
         match self {
-            Self::Legacy => c"tauri://localhost/game-map/home.html",
-            Self::Explore => c"tauri://localhost/game-map/explore.html?city=seoul&view=3d",
-            Self::Battle => c"tauri://localhost/game-map/battle.html?city=seoul&view=3d&battle=1",
+            Self::Legacy => None,
+            Self::Explore => Some("explore"),
+            Self::Battle => Some("battle"),
         }
     }
 
     pub fn standalone_url(self) -> Option<&'static str> {
-        match self {
-            Self::Legacy => None,
-            _ => Some(self.recovery_url()),
-        }
+        self.standalone_mode().map(|_| self.recovery_url())
     }
 
     pub fn recovery_url(self) -> &'static str {
@@ -42,11 +43,7 @@ impl EntryMode {
     }
 
     pub fn initialization(self) -> Option<String> {
-        let mode = match self {
-            Self::Legacy => return None,
-            Self::Explore => "explore",
-            Self::Battle => "battle",
-        };
+        let mode = self.standalone_mode()?;
         Some(format!(
             "if (window.top === window && location.protocol === 'tauri:' && location.host === 'localhost') \
              Object.defineProperty(window, '__LQ_ENTRY_MODE__', {{ value: '{mode}' }});"
@@ -88,14 +85,16 @@ mod tests {
 
     #[test]
     fn compiled_mode_matches_launch_and_recreated_scene() {
-        let (mode, path) = match (cfg!(feature = "validation"), option_env!("LQ_ENTRY_MODE")) {
-            (false, Some("explore")) => (EntryMode::Explore, "/game-map/explore.html?city=seoul&view=3d"),
-            (false, Some("battle")) => (EntryMode::Battle, "/game-map/battle.html?city=seoul&view=3d&battle=1"),
-            _ => (EntryMode::Legacy, "/game-map/home.html"),
+        let (mode, mode_name) = match (cfg!(feature = "validation"), option_env!("LQ_ENTRY_MODE")) {
+            (false, Some("explore")) => (EntryMode::Explore, Some("explore")),
+            (false, Some("battle")) => (EntryMode::Battle, Some("battle")),
+            _ => (EntryMode::Legacy, None),
         };
         assert_eq!(EntryMode::built(), mode);
-        let url = format!("tauri://localhost{path}");
+        assert_eq!(mode.standalone_mode(), mode_name);
+        let url = "tauri://localhost/game-map/home.html";
         assert_eq!(mode.recovery_url(), url);
+        assert_eq!(mode.standalone_url(), mode_name.map(|_| url));
         assert_eq!(lq_recovery_url(), mode.recovery_address().as_ptr());
         if let Some(entry) = mode.standalone_url() {
             assert_eq!(entry, url);
@@ -103,7 +102,8 @@ mod tests {
             assert!(init.contains("window.top === window"));
             assert!(init.contains("location.protocol === 'tauri:'"));
             assert!(init.contains("Object.defineProperty(window, '__LQ_ENTRY_MODE__'"));
-            assert!(crate::web::navigation_allowed(&url.parse().unwrap(), Some(entry)));
+            assert!(init.contains(&format!("value: '{}'", mode_name.unwrap())));
+            assert!(crate::web::navigation_allowed(&url.parse().unwrap(), mode_name));
         } else {
             assert_eq!(mode.initialization(), None);
         }

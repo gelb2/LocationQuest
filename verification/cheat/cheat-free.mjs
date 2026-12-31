@@ -3,7 +3,7 @@
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { standaloneEntry } from '../../src/shared/server/map-entry.mjs';
+import { homePage, standaloneEntry } from '../../src/shared/server/map-entry.mjs';
 
 /** 창구 이름, 저장 이름, 모듈마다 둔 표식(`lq-cheat:이름`), 앱이 넣는 조건, 판의 이름, 빌드 값, 화면 글. */
 export const marks = /__lqCheat|lq-cheat|lq(?:Parts|Stress|Device)|cheat-(?:panel|wall|body|open|row|keys|line|run|start)|__LQ_CHEAT__|치트/;
@@ -39,8 +39,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , folder, option, ...rest] = process.argv;
   const address = option === undefined ? '/game-map/index.html' : option.startsWith('--mode=') && standaloneEntry(option.slice(7));
   if (!address || rest.length) { console.error('사용법: cheat-free.mjs <폴더> [--mode=explore|--mode=battle]'); process.exit(1); }
-  const entry = address.slice(1).split('?')[0];
-  if (!folder || !lstatSync(join(folder, entry), { throwIfNoEntry: false })?.isFile()) { console.error('검사할 산출물이 없습니다.', folder ?? '', entry); process.exit(1); }
+  const entries = option === undefined ? [address] : [homePage, address.split('?')[0]];
+  for (const path of entries) {
+    const entry = path.slice(1);
+    if (!folder || !lstatSync(join(folder, entry), { throwIfNoEntry: false })?.isFile()) { console.error('검사할 산출물이 없습니다.', folder ?? '', entry); process.exit(1); }
+  }
   const files = outputs(folder), bad = tainted(files), called = callers(sources());
   for (const name of bad) console.error('치트 표식', name);
   for (const line of called) console.error('치트를 부르는 줄', line);

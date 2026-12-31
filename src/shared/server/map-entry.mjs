@@ -10,10 +10,12 @@ export function standaloneEntry(mode) {
   if (mode === 'battle') return battlePage + '?city=seoul&view=3d&battle=1'
 }
 
+export const standaloneTools = ['operation', 'tiles', 'argos', 'editor', 'still', 'scene', 'debug', 'measure', 'cheat', 'seed', 'tool']
+
 export function standaloneQuery(query) {
   const cities = query.getAll('city'), views = query.getAll('view')
   return cities.length === 1 && ['seoul', 'gwangju'].includes(cities[0]) && views.length === 1 &&
-    !['operation', 'tiles', 'argos', 'editor', 'still', 'scene', 'debug', 'measure', 'cheat', 'seed'].some(key => query.has(key))
+    !standaloneTools.some(key => query.has(key))
 }
 
 export function mapEntry(searchParams, fullGame) {

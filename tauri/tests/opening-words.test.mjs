@@ -40,11 +40,12 @@ function curtain() {
 /** 파일 하나를 기다리는 페이지. 아무것도 오지 않는다. */
 function stand(t, { arrivals }, more = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
-  const kept = ['document', 'location', 'localStorage'].map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]), page = { reloads: 0, tongue: 'ko' };
+  const kept = ['document', 'location', 'localStorage', 'window'].map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)]), page = { reloads: 0, tongue: 'ko' };
   const put = (name, value) => Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
   put('document', { hidden: false, createElement: element, body: { dataset: {}, append() {} }, ...more });
   put('location', { search: '', reload: () => page.reloads++ });
   put('localStorage', { getItem: () => page.tongue });
+  put('window', globalThis);
   const done = arrivals.expect();
   t.after(() => { done(); for (const [name, own] of kept) if (own) Object.defineProperty(globalThis, name, own); else delete globalThis[name]; });
   return page;

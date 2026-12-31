@@ -40,7 +40,7 @@ export function executableIssues(path, options) {
   return nativeIssues(readFileSync(path), classes, options);
 }
 
-const commonAssets = ['source.json', 'game-map/tiles/index.json', 'game-map/cities/seoul/tiles/index.json'];
+const commonAssets = ['source.json', 'game-map/home.html', 'game-map/entry/seoul.webp', 'game-map/tiles/index.json', 'game-map/cities/seoul/tiles/index.json'];
 const modeAssets = {
   explore: ['game-map/explore.html', 'seoul-events/map.json', 'seoul-events/reader-directory.json', 'seoul-events/reader-index.json'],
   battle: ['game-map/battle.html', 'game-map/battle-prefetch.json'],

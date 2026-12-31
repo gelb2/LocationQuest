@@ -4,7 +4,7 @@
 import { constants, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { standaloneEntry } from '../../src/shared/server/map-entry.mjs';
+import { homePage } from '../../src/shared/server/map-entry.mjs';
 import { atEnd } from '../../tauri/scripts/aqua.mjs';
 import { own as shared, step, target } from '../../tauri/scripts/stage.mjs';
 import { borrow, placed } from './borrow.mjs';
@@ -29,7 +29,7 @@ export function rustEnvironment(edition, version, inherited = process.env) {
   let config = { identifier: edition.id, version };
   if (edition.product) {
     const ios = JSON.parse(readFileSync(join(shared, 'src-tauri/tauri.ios.conf.json'), 'utf8'));
-    const url = standaloneEntry(edition.mode).slice(1);
+    const url = homePage.slice(1);
     config = {
       ...ios, ...config, productName: edition.name,
       app: { ...ios.app, windows: ios.app.windows.map(window => window.label === 'main' ? { ...window, url, title: edition.name } : window) },

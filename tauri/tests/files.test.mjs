@@ -159,32 +159,36 @@ function standaloneProject(t) {
   };
   const manifest = (mode, files) => write(`game-map/${mode}-files.json`, JSON.stringify(files));
   const shared = ['assets/common.js', 'assets/common.css'];
+  const home = [...shared, 'assets/home-main.js', 'assets/flyover.js'];
   const explore = [...shared, 'assets/explore-main.js', 'assets/dynamic.js', 'assets/atlas-worker.js', 'assets/reader.mjs'];
   const battle = [...shared, 'assets/battle-main.js', 'assets/breach-late.js', 'assets/battle-style.css', 'battle-prefetch.json'];
-  for (const name of new Set([...explore, ...battle])) {
+  for (const name of new Set([...home, ...explore, ...battle])) {
     write('game-map/' + name, /common\.js$|\.mjs$/.test(name) ? `const title = '${service}';` : name);
   }
-  for (const mode of ['explore', 'battle']) {
+  for (const mode of ['home', 'explore', 'battle']) {
     write(`game-map/${mode}.html`, `<title>${service}</title><script type="module" src="/game-map/assets/${mode}-main.js"></script><link rel="stylesheet" href="/game-map/assets/common.css">`);
   }
+  manifest('home', home);
   manifest('tourism', explore);
   manifest('battle', battle);
   write('game-map/battle-prefetch.json', '["assets/battle-main.js","assets/battle-style.css"]');
   write('manifest.webmanifest', JSON.stringify({ name: service }));
   writeFileSync(join(root, 'public/source-reader/reader.css'), 'dialog {}');
   for (const dir of [...gwangjuDirs, 'cities/seoul', 'assets/surfaces', 'assets/facades']) write(`game-map/${dir}/index.json`);
-  for (const name of [...adFiles, 'assets/footbridge.glb', 'home.html', 'index.html', 'entry/seoul.webp', 'assets/unlisted.js', 'cheat-wall.js']) write(`game-map/${name}`);
+  for (const name of [...adFiles, 'assets/footbridge.glb', 'index.html', 'entry/seoul.webp', 'entry/seoul-mobile.webp', 'entry/seoul-phone.webp', 'assets/unlisted.js', 'cheat-wall.js']) write(`game-map/${name}`);
   write('game-mode/audio/ost/track.m4a');
   recordModeIntegrity(built);
-  return { root, built, write, manifest, explore, battle };
+  return { root, built, write, manifest, home, explore, battle };
 }
 
 test('standalone staging uses the selected graph and produces byte-exact, independently branded outputs', t => {
   const { root, built } = standaloneProject(t);
   for (const [mode, appTitle, other] of [['explore', 'Seoul Atlas', 'battle'], ['battle', 'Seoul Breach Dev', 'explore'], ['explore', 'Seoul Atlas Dev', 'battle']]) {
     const out = join(root, appTitle), files = chosenForMode(root, mode);
-    assert.deepEqual([...files.keys()].filter(name => name.endsWith('.html')), [`game-map/${mode}.html`]);
-    for (const absent of [`game-map/assets/${other}-main.js`, 'game-map/assets/unlisted.js', 'game-map/entry/seoul.webp', 'game-map/cheat-wall.js']) assert.equal(files.has(absent), false);
+    assert.deepEqual([...files.keys()].filter(name => name.endsWith('.html')), ['game-map/home.html', `game-map/${mode}.html`]);
+    for (const absent of [`game-map/assets/${other}-main.js`, 'game-map/index.html', 'game-map/assets/unlisted.js', 'game-map/cheat-wall.js']) assert.equal(files.has(absent), false);
+    for (const name of ['seoul', 'seoul-mobile', 'seoul-phone']) assert.ok(files.has(`game-map/entry/${name}.webp`));
+    assert.ok(files.has('game-map/home-files.json') && files.has('game-map/assets/flyover.js'));
     assert.equal(files.has('game-map/assets/dynamic.js'), mode === 'explore');
     assert.equal(files.has('game-map/assets/atlas-worker.js'), mode === 'explore');
     assert.equal(files.has('source-reader/reader.css'), mode === 'explore');
@@ -199,6 +203,7 @@ test('standalone staging uses the selected graph and produces byte-exact, indepe
     assert.deepEqual(unnamed(out), []);
     assert.equal(JSON.parse(readFileSync(join(out, 'manifest.webmanifest'))).name, appTitle);
     assert.match(readFileSync(join(out, 'game-map/assets/common.js'), 'utf8'), new RegExp(appTitle));
+    assert.match(readFileSync(join(out, 'game-map/home.html'), 'utf8'), new RegExp(appTitle));
     if (mode === 'explore') assert.match(readFileSync(join(out, 'game-map/assets/reader.mjs'), 'utf8'), new RegExp(appTitle));
     assert.match(readFileSync(join(built, 'game-map/assets/common.js'), 'utf8'), new RegExp(service));
     writeFileSync(join(out, 'surplus.js'), 'extra');
@@ -253,9 +258,15 @@ test('both modes accept the actual packed Han and far-ground artifacts', async t
 });
 
 test('cached graphs reject cross-mode manifest entries and changed bytes while allowing shared chunks', t => {
-  const { root, built, write, manifest, explore, battle } = standaloneProject(t);
+  const { root, built, write, manifest, home, explore, battle } = standaloneProject(t);
   const selected = mode => chosenForMode(root, mode);
   assert.equal(selected('explore').get('game-map/assets/common.js'), selected('battle').get('game-map/assets/common.js'));
+  for (const part of ['battle', 'explore']) {
+    manifest('home', [...home, `assets/${part}-main.js`]);
+    for (const mode of ['explore', 'battle']) assert.throws(() => selected(mode), /Bundle manifest SHA-256 mismatch: .*home-files\.json/u);
+    assert.throws(() => recordModeIntegrity(built), /Forbidden bundle dependencies in .*home-files\.json/u);
+  }
+  manifest('home', home);
   manifest('tourism', [...explore, 'assets/breach-late.js']);
   assert.throws(() => selected('explore'), /Bundle manifest SHA-256 mismatch: .*tourism-files\.json/u);
   selected('battle');
@@ -267,6 +278,8 @@ test('cached graphs reject cross-mode manifest entries and changed bytes while a
   assert.throws(() => selected('explore'), /Bundle file SHA-256 mismatch: game-map\/assets\/dynamic\.js/u);
   write('game-map/battle.html', '<script type="module" src="/game-map/assets/battle-main.js"></script>');
   assert.throws(() => selected('battle'), /Bundle file SHA-256 mismatch: game-map\/battle\.html/u);
+  write('game-map/assets/flyover.js', 'changed');
+  for (const mode of ['explore', 'battle']) assert.throws(() => selected(mode), /Bundle file SHA-256 mismatch: game-map\/assets\/flyover\.js/u);
 });
 
 test('staging rejects cache overlap and output aliases before removing or creating files', t => {

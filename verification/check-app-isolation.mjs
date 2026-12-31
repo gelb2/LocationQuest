@@ -598,11 +598,12 @@ const forbidden = new Map([
     /(?:^|\/)(?:ko|en|ja|de)\/seoul(?:\.html?|\/[^/]+\.html?|\/[^/]+\/index\.html?)$/iu,
   ]],
 ]);
+forbidden.set('home', [...forbidden.get('tourism'), ...forbidden.get('battle')]);
 
 /** Return the original paths of forbidden artifacts in an iterable of bundle-relative file names. */
 export function checkBundleManifest(kind, paths) {
   const rules = forbidden.get(kind);
-  if (!rules) throw new TypeError(`알 수 없는 앱 종류 '${kind}'. tourism 또는 battle을 사용하세요.`);
+  if (!rules) throw new TypeError(`알 수 없는 앱 종류 '${kind}'. home, tourism, battle 중에서 고르세요.`);
   if (typeof paths === 'string' || !paths?.[Symbol.iterator]) throw new TypeError('번들 파일 이름 목록이 필요합니다.');
   const violations = [];
   for (const path of paths) {
@@ -617,7 +618,7 @@ function main(args) {
   let leaks = [];
   if (args.length) {
     if (args.length !== 3 || args[0] !== '--manifest') {
-      throw new Error('사용법 node verification/check-app-isolation.mjs [--manifest <tourism|battle> <paths.json>]');
+      throw new Error('사용법 node verification/check-app-isolation.mjs [--manifest <home|tourism|battle> <paths.json>]');
     }
     const [, kind, manifest] = args;
     const paths = JSON.parse(readFileSync(manifest, 'utf8'));

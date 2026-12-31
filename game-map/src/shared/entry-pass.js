@@ -1,7 +1,7 @@
 // 정본: [서비스 화면](../../../design/UI-CANON.md#서비스-화면)
 // 일반모드와 게임모드는 첫 화면의 두 단추로만 시작한다. 주소와 방문 기록은 모드를 시작하지 못한다.
 // 페이지를 새로 열어야 하는 일(광주 지도, 받은 링크의 장소, 닫혔던 전투, 그래픽 복구)은 한 번만 쓰는 통행증을 들고 간다.
-import { battlePage, explorePage, hasMapEntry, homePage, mapPage, mapQuery, standaloneEntry, standaloneQuery } from '../../../src/shared/server/map-entry.mjs';
+import { battlePage, explorePage, hasMapEntry, homePage, mapPage, mapQuery, standaloneEntry, standaloneQuery, standaloneTools } from '../../../src/shared/server/map-entry.mjs';
 
 let swappingPage, beforeOpenPage;
 
@@ -19,6 +19,7 @@ export function standaloneMode(page = globalThis) {
 }
 
 function standaloneAllows(mode, path, query) {
+  if (firstScreen(path, query)) return path === '/' ? !query.size : !standaloneTools.some(key => query.has(key));
   return standaloneQuery(query) && modeOf(path, query) === mode;
 }
 
@@ -120,8 +121,7 @@ export function modeOf(path, query) {
 const homeStateKey = 'lq:home-state';
 
 export function goHome(page = globalThis.window ?? globalThis, { href, state = { homeBehind: true } } = {}) {
-  const standalone = standaloneMode(page);
-  if (standalone) return openPage(standaloneEntry(standalone), page, { replace: true });
+  if (standaloneMode(page)) href = homePage;
   if (!href) {
     const query = new URLSearchParams(page.location.search);
     for (const name of mapOnly) query.delete(name);
@@ -203,7 +203,7 @@ function openMode(mode, address, page) {
   const standalone = standaloneMode(page);
   if (standalone && (standalone !== mode || !standaloneAllows(mode, target.pathname, target.searchParams))) return false;
   const { href } = target;
-  try { issue(page, mode, href); } catch { if (!standalone) return false; }
+  try { issue(page, mode, href); } catch { return false; }
   chooseMode(mode);
   departed = true;
   forgetPlace(page);
@@ -236,6 +236,19 @@ function withoutBattle(history) {
     state.mapRecovery = place;
   }
   history.replaceState(Object.keys(state).length ? state : null, '');
+}
+
+function validPass(pass, mode, href) {
+  const age = pass ? Date.now() - pass.at : -1;
+  return age >= 0 && age < life && pass.mode === mode && pass.href === href;
+}
+
+function restoreMode(pass, mode, history) {
+  previousVisit = pass.visit;
+  if (pass.homeBehind && !history.state?.homeBehind) history.replaceState({ ...history.state, homeBehind: true }, '');
+  if (mode === 'explore') withoutBattle(history);
+  chooseMode(mode);
+  return mode;
 }
 
 const nonEmpty = value => typeof value === 'string' && value.trim().length > 0;
@@ -274,16 +287,17 @@ export function admitEntry(page = window) {
   const standalone = standaloneMode(page);
   if (standalone) {
     const pass = take(page);
-    if (!standaloneAllows(standalone, location.pathname, query)) {
-      history.replaceState(null, '');
-      void goHome(page);
-      return;
+    if (standaloneAllows(standalone, location.pathname, query)) {
+      if (mode === 'home') {
+        restoreHome(page);
+        withoutBattle(history);
+        return mode;
+      }
+      if (mode === standalone && validPass(pass, mode, location.href)) return restoreMode(pass, mode, history);
     }
-    const age = pass ? Date.now() - pass.at : -1;
-    if (age >= 0 && age < life && pass.mode === standalone && pass.href === location.href) previousVisit = pass.visit;
-    if (standalone === 'explore') withoutBattle(history);
-    chooseMode(standalone);
-    return standalone;
+    if (history.state) history.replaceState(null, '');
+    void goHome(page);
+    return 'home';
   }
   const tool = page.top !== page || mode !== 'home' && pictureOnly(query);
   if (tool) {
@@ -302,14 +316,7 @@ export function admitEntry(page = window) {
     if (query.has('still')) { query.delete('still'); history.replaceState(history.state, '', withQuery(location.pathname, query)); }
     return mode;
   }
-  const age = pass ? Date.now() - pass.at : -1;
-  if ((mode === 'explore' || mode === 'battle') && age >= 0 && age < life && pass.mode === mode && pass.href === location.href && !query.has('operation')) {
-    previousVisit = pass.visit;
-    if (pass.homeBehind && !history.state?.homeBehind) history.replaceState({ ...history.state, homeBehind: true }, '');
-    if (mode === 'explore') withoutBattle(history);
-    chooseMode(mode);
-    return mode;
-  }
+  if ((mode === 'explore' || mode === 'battle') && validPass(pass, mode, location.href)) return restoreMode(pass, mode, history);
   const place = placeOf(query), state = { ...(history.state?.homeBehind && { homeBehind: true }), ...(place && { entryPlace: place }) };
   for (const name of mapOnly) query.delete(name);
   const href = withQuery(location.pathname === '/' ? '/' : homePage, query);
@@ -330,13 +337,13 @@ export function watchReturn(page = window, close) {
     const { pathname, search } = page.location;
     const standalone = standaloneMode(page);
     if (standalone) {
-      const valid = standaloneAllows(standalone, pathname, new URLSearchParams(search));
-      if (valid) {
-        chooseMode(standalone);
-        allowReopen(page);
+      if (pathname === explorePage || pathname === battlePage || !standaloneAllows(standalone, pathname, new URLSearchParams(search))) {
+        close?.();
+        void goHome(page);
+      } else if (departed) {
+        close?.();
+        void openPage(homePage, page, { reload: true });
       }
-      close?.();
-      void (valid ? openPage(page.location.href, page, { reload: true }) : goHome(page));
       return;
     }
     if (pathname === explorePage || pathname === battlePage) {

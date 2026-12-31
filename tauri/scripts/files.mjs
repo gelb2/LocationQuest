@@ -6,8 +6,8 @@ import { argosTextureUrl } from '../../game-map/src/ads/argos-ci.js';
 import { sheetAdvertisers } from '../../game-map/src/ads/catalog.js';
 import { pictureSizes } from '../../game-map/src/world-real/picture-size.js';
 import { service } from '../../scripts/app-name.mjs';
-import { standaloneEntry } from '../../src/shared/server/map-entry.mjs';
-import { htmlModuleFiles } from '../../verification/check-app-isolation.mjs';
+import { homePage, standaloneEntry } from '../../src/shared/server/map-entry.mjs';
+import { checkBundleManifest, htmlModuleFiles } from '../../verification/check-app-isolation.mjs';
 import { standaloneBundle } from '../../verification/standalone-bundle.mjs';
 
 /** 광고가 받는 파일. 이름을 하나씩 적어, 하나라도 없으면 앱을 만들지 않고 폴더에 섞인 다른 파일은 넣지 않는다.
@@ -99,44 +99,49 @@ export const integrityFile = 'game-map/app-integrity.json';
 function modeGraph(built, mode, expected) {
   const address = standaloneEntry(mode);
   if (!address) throw new RangeError('Unknown standalone mode: ' + mode);
-  const entry = address.slice(1).split('?')[0], explore = mode === 'explore';
-  const manifest = checkedFile(built, `game-map/${explore ? 'tourism' : 'battle'}-files.json`);
-  const manifestBytes = readFileSync(manifest), manifestHash = sha(manifestBytes);
-  if (expected && manifestHash !== expected.manifest) throw new Error('Bundle manifest SHA-256 mismatch: ' + manifest);
-  const paths = JSON.parse(manifestBytes);
-  if (!Array.isArray(paths) || !paths.length || new Set(paths).size !== paths.length) throw new Error('Invalid bundle manifest: ' + manifest);
-
-  const files = new Map([[entry, checkedFile(built, entry)]]);
-  for (const name of paths) {
-    if (!safePath(name) || !(name.startsWith('assets/') || !explore && name === 'battle-prefetch.json')) throw new Error('Unsafe bundle path: ' + name);
-    files.set('game-map/' + name, checkedFile(built, 'game-map/' + name));
+  const files = new Map();
+  for (const [entry, kind] of [[homePage.slice(1), 'home'], [address.slice(1).split('?')[0], mode === 'explore' ? 'tourism' : 'battle']]) {
+    const manifestName = `game-map/${kind}-files.json`, manifest = checkedFile(built, manifestName);
+    const manifestBytes = readFileSync(manifest);
+    if (expected && sha(manifestBytes) !== expected.files?.[manifestName]) throw new Error('Bundle manifest SHA-256 mismatch: ' + manifest);
+    const paths = JSON.parse(manifestBytes);
+    if (!Array.isArray(paths) || !paths.length || new Set(paths).size !== paths.length) throw new Error('Invalid bundle manifest: ' + manifest);
+    files.set(manifestName, manifest);
+    files.set(entry, checkedFile(built, entry));
+    for (const name of paths) {
+      if (!safePath(name) || !(name.startsWith('assets/') || kind === 'battle' && name === 'battle-prefetch.json')) throw new Error('Unsafe bundle path: ' + name);
+      const path = 'game-map/' + name;
+      if (!files.has(path)) files.set(path, checkedFile(built, path));
+    }
+    const violations = checkBundleManifest(kind, paths);
+    if (violations.length) throw new Error('Forbidden bundle dependencies in ' + manifest + ': ' + violations.join(', '));
+    const linked = htmlModuleFiles(readFileSync(files.get(entry), 'utf8'));
+    if (!linked.some(name => /\.m?js$/u.test(name)) || linked.some(name => !paths.includes(name.replace(/^(?:\/game-map\/|\.\/)/u, '')))) {
+      throw new Error('Entry dependencies are missing from ' + manifest);
+    }
+    if (kind === 'battle') {
+      const prefetch = files.get('game-map/battle-prefetch.json');
+      if (!prefetch) throw new Error('Missing battle-prefetch.json');
+      const scripts = JSON.parse(readFileSync(prefetch, 'utf8'));
+      if (!Array.isArray(scripts) || !scripts.length || scripts.some(name => !paths.includes(name) || !/\.(?:m?js|css)$/u.test(name))) {
+        throw new Error('Invalid battle prefetch manifest: ' + prefetch);
+      }
+    }
   }
   if (expected) {
-    if (!expected.files || Object.keys(expected.files).length !== files.size) throw new Error('Invalid bundle file hashes: ' + manifest);
+    if (Object.keys(expected.files).length !== files.size) throw new Error('Invalid bundle file hashes for ' + mode);
     for (const [name, path] of files) {
       if (expected.files[name] !== sha(readFileSync(path))) throw new Error('Bundle file SHA-256 mismatch: ' + name);
     }
   }
-  const linked = htmlModuleFiles(readFileSync(files.get(entry), 'utf8'));
-  if (!linked.some(name => /\.m?js$/u.test(name)) || linked.some(name => !paths.includes(name.replace(/^(?:\/game-map\/|\.\/)/u, '')))) {
-    throw new Error('Entry dependencies are missing from ' + manifest);
-  }
-  if (!explore) {
-    const prefetch = files.get('game-map/battle-prefetch.json');
-    if (!prefetch) throw new Error('Missing battle-prefetch.json');
-    const scripts = JSON.parse(readFileSync(prefetch, 'utf8'));
-    if (!Array.isArray(scripts) || !scripts.length || scripts.some(name => !paths.includes(name) || !/\.(?:m?js|css)$/u.test(name))) {
-      throw new Error('Invalid battle prefetch manifest: ' + prefetch);
-    }
-  }
-  return { manifestHash, files };
+  return files;
 }
 
 export function recordModeIntegrity(folder) {
   const built = unlinkedPath(folder), integrity = {};
   for (const mode of ['explore', 'battle']) {
-    const { manifestHash, files } = modeGraph(built, mode);
-    integrity[mode] = { manifest: manifestHash, files: Object.fromEntries([...files].map(([name, path]) => [name, sha(readFileSync(path))])) };
+    const files = modeGraph(built, mode);
+    integrity[mode] = { files: Object.fromEntries([...files].map(([name, path]) => [name, sha(readFileSync(path))])) };
   }
   writeFileSync(unlinkedPath(join(built, integrityFile)), JSON.stringify(integrity));
 }
@@ -146,8 +151,8 @@ export function chosenForMode(root, mode, { built = standaloneSiteDirectory(root
   if (!standaloneEntry(mode)) throw new RangeError('Unknown standalone mode: ' + mode);
   const from = unlinkedPath(built), base = unlinkedPath(root), explore = mode === 'explore';
   const integrity = JSON.parse(readFileSync(checkedFile(from, integrityFile), 'utf8'))?.[mode];
-  if (!integrity?.manifest) throw new Error('Missing bundle integrity for ' + mode);
-  const { files } = modeGraph(from, mode, integrity);
+  if (!integrity?.files) throw new Error('Missing bundle integrity for ' + mode);
+  const files = modeGraph(from, mode, integrity);
 
   function data(name, allowed) {
     for (const [path, source] of walk(checkedFile(from, name, true), name)) {
@@ -156,7 +161,7 @@ export function chosenForMode(root, mode, { built = standaloneSiteDirectory(root
     }
   }
 
-  for (const name of [...gwangjuDirs, 'cities/seoul', 'assets/surfaces', 'assets/facades']) data('game-map/' + name, mapData);
+  for (const name of [...gwangjuDirs, 'cities/seoul', 'assets/surfaces', 'assets/facades', 'entry']) data('game-map/' + name, mapData);
   for (const name of [...adFiles, 'assets/footbridge.glb']) files.set('game-map/' + name, checkedFile(from, 'game-map/' + name));
   for (const name of shared.slice(1)) files.set(name, checkedFile(base, 'public/' + name));
   files.set('manifest.webmanifest', checkedFile(from, 'manifest.webmanifest'));

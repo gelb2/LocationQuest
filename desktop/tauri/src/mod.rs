@@ -112,11 +112,11 @@ fn fullscreen(app: &AppHandle) -> Response<Vec<u8>> {
     response
 }
 
-/// 창을 만들기 전에 설정을 고친다.
-pub fn standalone_entry() -> Option<&'static str> {
+pub fn standalone_mode() -> Option<&'static str> {
     None
 }
 
+/// 창을 만들기 전에 설정을 고친다.
 pub fn prepare<M: Manager<Wry>>(_app: &M, _settings: &mut WindowConfig) {
     #[cfg(feature = "validation")]
     validation::prepare(_app, _settings);

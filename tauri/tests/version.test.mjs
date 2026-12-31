@@ -58,9 +58,10 @@ test('앱용 웹 빌드는 정식과 치트를 나누고 앱의 이름을 적으
     mkdirSync(join(to, 'assets'), { recursive: true });
     for (const file of ['home.html', 'assets/boot.js']) writeFileSync(join(to, file), `"${service}"`);
     if (part === 'game-map' && args.includes('--configLoader')) {
-      for (const mode of ['explore', 'battle']) {
+      for (const mode of ['home', 'explore', 'battle']) {
         writeFileSync(join(to, mode + '.html'), '<script type="module" src="/game-map/assets/boot.js"></script>');
       }
+      writeFileSync(join(to, 'home-files.json'), '["assets/boot.js"]');
       writeFileSync(join(to, 'tourism-files.json'), '["assets/boot.js"]');
       writeFileSync(join(to, 'battle-files.json'), '["assets/boot.js","battle-prefetch.json"]');
       writeFileSync(join(to, 'battle-prefetch.json'), '["assets/boot.js"]');
