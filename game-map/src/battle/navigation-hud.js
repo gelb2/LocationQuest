@@ -171,7 +171,7 @@ export function mountNavigation(field, { index, city, base }, frame, starts, tan
   } else if (address.length) start = () => set(address);
 
   const mini = smallMap(field, frame, contacts, argos?.final);
-  const routes = { set, departing: stops => departing(withDestination(stops)), chosen: () => activePlan };
+  const routes = { set, departing: stops => departing(withDestination(stops)), chosen: () => activePlan, returning: () => departure?.returning };
   const large = largeMap(nav, mini.button, name, contains, routes, contacts, mapPlaces(city, frame, nav.grid), presets, argos, visited);
   let overlay;
   function prepare() {

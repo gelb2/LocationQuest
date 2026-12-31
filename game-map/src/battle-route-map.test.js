@@ -62,7 +62,8 @@ function open([width, height, beside], plan, at, been = new Set(), act = () => {
   hud.childNodes.length = 0; drawn = [];
   Object.assign(tank.position, { x: at[0], z: at[1] });
   const button = new El('button'), stops = plan.stops.filter(stop => !been.has(stop.id));
-  const nav = { map: raster, grid: [0, 0], stops, paths: [], cursor: 0, remaining: 1200, followingMetres: 800, preview() {}, showMap() {} };
+  const nav = { map: raster, grid: [0, 0], stops, paths: [], cursor: 0, remaining: 1200, followingMetres: 800,
+    preview() {}, previewDistance(_stops, done) { done(2000); }, showMap() {} };
   const map = largeMap(nav, button, (x, z) => dongs.name(dongs.at(x, z)), () => true, { set() {}, departing: list => list, chosen: () => plan.id }, { map() {} }, places, argos.candidates, argos, id => been.has(id));
   const dialog = hud.childNodes.at(-1), canvas = dialog.querySelector('canvas'), here = dongs.at(...at);
   dialog.self.showModal = () => { dialog.self.open = true; };

@@ -11,6 +11,19 @@ const meanOf = list => list.length ? round1(list.reduce((sum, n) => sum + n, 0) 
 const processAt = line => { const m = /^\[프로세스\]\s+([\d.]+)(?:\s|$)/.exec(line); return m ? Number(m[1]) : undefined; };
 const isComplete = s => Number.isFinite(s.now.web) && s.now.web > 0 && Number.isFinite(s.now.gpu) && s.now.gpu > 0;
 
+function excludedLaps(report, samples, lapMs) {
+  const attempts = report?.thrown ?? [], reportStart = Date.parse(report?.at);
+  const terminal = (report?.spans ?? []).filter(span => span.kind === '버림');
+  const excluded = attempts.map(attempt => ({ ...terminal.find(span => span.at === attempt.at), ...attempt }));
+  for (const span of terminal) if (!attempts.some(attempt => attempt.at === span.at)) excluded.push(span);
+  return excluded.map(({ at, left, end, off, faults, done }) => {
+    const start = left ?? (Number.isFinite(reportStart) && Number.isFinite(at) ? reportStart + at * 1000 : null);
+    const finish = end ?? (start === null ? null : start + lapMs);
+    const slice = start === null || finish === null ? [] : samples.filter(s => s.at >= start && s.at <= finish);
+    return { at, left: start, end: finish, estimated: left == null || end == null, off, faults, done, samples: slice };
+  });
+}
+
 /** 앱의 말을 들으며 잰다. `[구간]` 이 올 때마다 그때의 값과 앞 구간부터 그때까지의 최고를 적는다. 첫 구간 `열림` 의 최고가 로딩의 최고다. 끝난 프로세스는 읽히지 않아 빈다. */
 export function watchMemory(read = footprint, every = 1000, clock = Date.now) {
   if (typeof every === 'object' && every !== null) ({ every = 1000, clock = Date.now } = every);
@@ -88,7 +101,7 @@ export function watchMemory(read = footprint, every = 1000, clock = Date.now) {
     } else {
       growth.total = null;
     }
-    return { unit: 'MiB', runPeak, runPeakDetails, steady, growth, laps, marks, samples: samples.slice(), missing };
+    return { unit: 'MiB', runPeak, runPeakDetails, steady, growth, laps, excludedLaps: excludedLaps(report, samples, lapMs), marks, samples: samples.slice(), missing };
   }
   return {
     marks,

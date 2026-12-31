@@ -474,7 +474,9 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
     async largeMap() {
       const { frame: at, argos, raster, city } = seoulMap(), { stops } = argos.plans[2], button = $('#battle-map button');
       onMap = stops.length;
-      const nav = { map: raster, grid: [0, 0], cursor: 0, stops, paths: [[stops[0].at, stops[1].at]], remaining: 1234, followingMetres: 72564, showMap() {}, preview(pins, done) { done([], 73798); } };
+      const metres = 73798;
+      const nav = { map: raster, grid: [0, 0], cursor: 0, stops, paths: [[stops[0].at, stops[1].at]], remaining: 1234, followingMetres: 72564,
+        showMap() {}, preview(pins, done) { done([], metres); }, previewDistance(pins, done) { done(metres); } };
       const map = largeMap(nav, button, () => '을지로3가', () => true, { set: noop, departing: pins => pins, chosen: () => 'long' }, { map: noop }, mapPlaces(city, at, nav.grid), argos.candidates, argos, () => false);
       map.current(1, '을지로3가');
       button.click(); await frame(); await frame();

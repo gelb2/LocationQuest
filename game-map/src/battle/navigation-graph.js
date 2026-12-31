@@ -1,91 +1,165 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
 import { avoidance } from './navigation-avoid.js';
-import { overRing } from './navigation-ring.js';
+import { segmentOverRing } from './navigation-ring.js';
 
 const cell = 64;
 const key = (x, z) => Math.floor(x / cell) * 65536 + Math.floor(z / cell);
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const ints = values => values instanceof Int32Array ? values : Int32Array.from(values);
 
-function projection([x, z], a, b) {
-  const dx = b[0] - a[0], dz = b[1] - a[1];
-  const t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz)));
-  return [a[0] + t * dx, a[1] + t * dz];
+function coordinateArray(values) {
+  if (values instanceof Int32Array) return values;
+  // Use compact storage only when the signed 32-bit conversion is exact.
+  for (let i = 0; i < values.length; i++) {
+    const value = values[i];
+    if (value !== (value | 0)) return Float64Array.from(values);
+  }
+  return Int32Array.from(values);
 }
 
-export function cityGraph({ nodes: coordinates, links, grid: origin }) {
-  const nodes = [], grid = new Map();
-  for (let i = 0; i < coordinates.length; i += 2) nodes.push([coordinates[i], coordinates[i + 1]]);
-  const edges = nodes.map(() => []), all = [];
-  for (let i = 0; i < links.length; i += 3) {
-    const a = links[i], b = links[i + 1], kind = links[i + 2], from = nodes[a], to = nodes[b], length = gap(from, to);
-    if (!length) continue;
-    const edge = { a, b, kind, length };
-    all.push(edge);
-    edges[a].push(edge); edges[b].push(edge);
-    const [x, z] = from, steps = Math.ceil(length / (cell / 2)), cells = new Set();
-    for (let j = 0; j <= steps; j++) cells.add(key(x + (to[0] - x) * j / steps, z + (to[1] - z) * j / steps));
-    for (const address of cells) {
-      if (!grid.has(address)) grid.set(address, []);
-      grid.get(address).push(edge);
-    }
+function project(x, z, ax, az, dx, dz) {
+  return Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+}
+
+function offsets(counts) {
+  const starts = new Int32Array(counts.length + 1);
+  for (let i = 0; i < counts.length; i++) starts[i + 1] = starts[i] + counts[i];
+  return starts;
+}
+
+function spatial(nodes, links, lengths) {
+  const buckets = new Map(), cells = new Set();
+  function collect(edge) {
+    const a = links[edge * 3] * 2, b = links[edge * 3 + 1] * 2;
+    const x = nodes[a], z = nodes[a + 1], dx = nodes[b] - x, dz = nodes[b + 1] - z;
+    const steps = Math.ceil(lengths[edge] / (cell / 2));
+    cells.clear();
+    for (let j = 0; j <= steps; j++) cells.add(key(x + dx * j / steps, z + dz * j / steps));
   }
-  function entry(point, usable, beyond = false) {
-    const [x, z] = point;
-    let best, least = 600;
-    function check(edge) {
-      if (!usable(edge)) return;
-      const on = projection(point, nodes[edge.a], nodes[edge.b]), away = gap(on, point);
-      if (away < least) { best = { edge, on }; least = away; }
-    }
-    for (let r = 0; r <= 10 && (r - 1) * cell < least; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
-      if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-      for (const edge of grid.get(key(x + dx * cell, z + dz * cell)) ?? []) check(edge);
-    }
-    if (!best && beyond) {
-      least = Infinity;
-      for (const edge of all) check(edge);
-    }
-    return best;
+  for (let edge = 0; edge < lengths.length; edge++) {
+    if (!lengths[edge]) continue;
+    collect(edge);
+    for (const address of cells) buckets.set(address, (buckets.get(address) ?? 0) + 1);
   }
-  const components = new Int32Array(nodes.length).fill(-1), stack = [];
-  for (let i = 0; i < nodes.length; i++) {
+  const keys = Float64Array.from(buckets.keys()).sort();
+  const starts = offsets(Int32Array.from(keys, address => buckets.get(address)));
+  const refs = new Int32Array(starts.at(-1)), cursor = starts.slice(0, -1);
+  for (let i = 0; i < keys.length; i++) buckets.set(keys[i], i);
+  // Keep the original edge order in each cell, including ties at a projection.
+  for (let edge = 0; edge < lengths.length; edge++) {
+    if (!lengths[edge]) continue;
+    collect(edge);
+    for (const address of cells) refs[cursor[buckets.get(address)]++] = edge;
+  }
+  return { keys, starts, refs };
+}
+
+function cellAt(keys, address) {
+  let low = 0, high = keys.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1, candidate = keys[mid];
+    if (candidate === address) return mid;
+    if (candidate < address) low = mid + 1;
+    else high = mid;
+  }
+  return -1;
+}
+
+export function cityGraph({ nodes: coordinates, links: endpoints, grid, water }) {
+  const nodes = coordinateArray(coordinates), links = ints(endpoints), size = nodes.length / 2;
+  const lengths = new Float64Array(links.length / 3), degrees = new Int32Array(size);
+  for (let edge = 0; edge < lengths.length; edge++) {
+    const a = links[edge * 3], b = links[edge * 3 + 1];
+    lengths[edge] = Math.hypot(nodes[a * 2] - nodes[b * 2], nodes[a * 2 + 1] - nodes[b * 2 + 1]);
+    if (lengths[edge]) { degrees[a]++; degrees[b]++; }
+  }
+  const starts = offsets(degrees), edges = new Int32Array(starts.at(-1));
+  const targets = new Int32Array(edges.length), cursor = starts.slice(0, -1);
+  for (let edge = 0; edge < lengths.length; edge++) {
+    if (!lengths[edge]) continue;
+    const a = links[edge * 3], b = links[edge * 3 + 1], forward = cursor[a]++, reverse = cursor[b]++;
+    edges[forward] = edges[reverse] = edge;
+    targets[forward] = b; targets[reverse] = a;
+  }
+  const spatialCells = spatial(nodes, links, lengths);
+  const components = new Int32Array(size).fill(-1), chain = new Int32Array(size * 2);
+  for (let i = 0; i < size; i++) {
     if (components[i] !== -1) continue;
-    components[i] = i; stack.push(i);
-    while (stack.length) {
-      const id = stack.pop();
-      for (const { a, b } of edges[id]) {
-        const next = a === id ? b : a;
-        if (components[next] === -1) { components[next] = i; stack.push(next); }
+    let count = 0;
+    components[i] = i; chain[count++] = i;
+    while (count) {
+      const id = chain[--count];
+      for (let j = starts[id]; j < starts[id + 1]; j++) {
+        const next = targets[j];
+        if (components[next] === -1) { components[next] = i; chain[count++] = next; }
       }
     }
   }
-  return { nodes, edges, entry, components, avoid: origin && avoidance(nodes, all, origin) };
+  const search = {
+    dist: new Float64Array(size * 2), prev: new Int32Array(size * 2),
+    seen: new Uint32Array(size * 2), seenStamp: 0, came: new Int32Array(size * 2),
+    chain, heap: heap(),
+  };
+  return { nodes, links, water, size, lengths, starts, edges, targets, spatialCells, components, search,
+    avoid: grid && avoidance(nodes, links, lengths, grid) };
+}
+
+function entry({ nodes, links, lengths, spatialCells }, [x, z], usable, beyond = false) {
+  const { keys, starts, refs } = spatialCells;
+  let best = -1, least = 600, onX, onZ;
+  function check(edge) {
+    if (!usable(edge)) return;
+    const a = links[edge * 3] * 2, b = links[edge * 3 + 1] * 2;
+    const ax = nodes[a], az = nodes[a + 1], dx = nodes[b] - ax, dz = nodes[b + 1] - az;
+    const t = project(x, z, ax, az, dx, dz), px = ax + t * dx, pz = az + t * dz;
+    const away = Math.hypot(px - x, pz - z);
+    if (away < least) { best = edge; least = away; onX = px; onZ = pz; }
+  }
+  for (let r = 0; r <= 10 && (r - 1) * cell < least; r++) for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+    if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
+    const at = cellAt(keys, key(x + dx * cell, z + dz * cell));
+    if (at >= 0) for (let i = starts[at]; i < starts[at + 1]; i++) check(refs[i]);
+  }
+  if (best < 0 && beyond) {
+    least = Infinity;
+    for (let edge = 0; edge < lengths.length; edge++) if (lengths[edge]) check(edge);
+  }
+  if (best >= 0) return { edge: best, on: [onX, onZ] };
 }
 
 function heap() {
-  const data = [];
   return {
-    push(id, cost) {
-      let i = data.length;
-      while (i) {
-        const up = (i - 1) >> 1;
-        if (data[up][1] <= cost) break;
-        data[i] = data[up]; i = up;
+    ids: new Int32Array(256), ranks: new Float64Array(256), count: 0,
+    id: 0, rank: 0,
+    push(id, rank) {
+      const i = this.count++;
+      if (i === this.ids.length) {
+        const ids = new Int32Array(i * 2), ranks = new Float64Array(i * 2);
+        ids.set(this.ids); ranks.set(this.ranks);
+        this.ids = ids; this.ranks = ranks;
       }
-      data[i] = [id, cost];
+      const { ids, ranks } = this;
+      let at = i;
+      while (at) {
+        const up = (at - 1) >> 1;
+        if (ranks[up] <= rank) break;
+        ids[at] = ids[up]; ranks[at] = ranks[up]; at = up;
+      }
+      ids[at] = id; ranks[at] = rank;
     },
     take() {
-      const first = data[0], last = data.pop();
-      if (data.length) {
-        let i = 0;
-        for (let k = 1; k < data.length; k = i * 2 + 1) {
-          if (k + 1 < data.length && data[k + 1][1] < data[k][1]) k++;
-          if (last[1] <= data[k][1]) break;
-          data[i] = data[k]; i = k;
-        }
-        data[i] = last;
+      if (!this.count) return false;
+      const { ids, ranks } = this, end = --this.count;
+      this.id = ids[0]; this.rank = ranks[0];
+      const id = ids[end], rank = ranks[end];
+      let at = 0;
+      for (let k = 1; k < end; k = at * 2 + 1) {
+        if (k + 1 < end && ranks[k + 1] < ranks[k]) k++;
+        if (rank <= ranks[k]) break;
+        ids[at] = ids[k]; ranks[at] = ranks[k]; at = k;
       }
-      return first;
+      ids[at] = id; ranks[at] = rank;
+      return true;
     },
   };
 }
@@ -96,75 +170,126 @@ export const crossing = 1500;
 export const hairpin = 100;
 const back150 = Math.cos(150 * Math.PI / 180);
 const onDeck = kind => kind === 1 || kind === 3;
-const turnsBack = (p, q, r) => (q[0] - p[0]) * (r[0] - q[0]) + (q[1] - p[1]) * (r[1] - q[1]) < back150 * gap(p, q) * gap(q, r);
+
+function turnsBack(nodes, a, b, c) {
+  const x = nodes[b] - nodes[a], z = nodes[b + 1] - nodes[a + 1];
+  const dx = nodes[c] - nodes[b], dz = nodes[c + 1] - nodes[b + 1];
+  return x * dx + z * dz < back150 * Math.hypot(-x, -z) * Math.hypot(-dx, -dz);
+}
+
 /** `bans` 는 피할 원 [x, z, 반지름], `breaks` 는 끊긴 다리 칸의 외곽 목록이다. */
-export function cityRoute(graph, from, to, bans = [], breaks = []) {
-  const { nodes, edges, entry, components } = graph, extra = graph.avoid?.(from, to);
-  const wet = ({ a, b, kind }) => kind === 2 || kind === 1 && breaks.some(ring => overRing(nodes[a], nodes[b], ring));
-  const usable = ({ a, b }) => !bans.some(([x, z, r]) => {
-    const p = [x, z];
-    return gap(p, projection(p, nodes[a], nodes[b])) < r;
-  });
+function findRoute(graph, from, to, bans = [], breaks = []) {
+  const { nodes, links, lengths, starts, edges, targets, size, components, search } = graph;
+  const extra = graph.avoid?.(from, to);
+  const wet = edge => {
+    const at = edge * 3, kind = links[at + 2];
+    if (kind === 2) return true;
+    if (kind !== 1 || !breaks.length) return false;
+    const a = links[at] * 2, b = links[at + 1] * 2;
+    return breaks.some(ring => segmentOverRing(nodes[a], nodes[a + 1], nodes[b], nodes[b + 1], ring));
+  };
+  const usable = edge => {
+    if (!bans.length) return true;
+    const at = edge * 3, a = links[at] * 2, b = links[at + 1] * 2;
+    const ax = nodes[a], az = nodes[a + 1], dx = nodes[b] - ax, dz = nodes[b + 1] - az;
+    for (const [x, z, radius] of bans) {
+      const t = project(x, z, ax, az, dx, dz);
+      if (Math.hypot(x - (ax + t * dx), z - (az + t * dz)) < radius) return false;
+    }
+    return true;
+  };
   const dry = edge => usable(edge) && !wet(edge);
-  let start = entry(from, dry, true), finish = entry(to, dry);
-  if (!start || !finish) return null;
-  const component = ({ a }) => components[a];
-  if (component(start.edge) !== component(finish.edge)) {
-    const startGroup = component(start.edge), finishGroup = component(finish.edge);
-    const nearStart = entry(from, edge => dry(edge) && component(edge) === finishGroup);
-    const nearFinish = entry(to, edge => dry(edge) && component(edge) === startGroup);
+  let start = entry(graph, from, dry, true), finish = entry(graph, to, dry);
+  if (!start || !finish) return;
+  const component = edge => components[links[edge * 3]];
+  const startGroup = component(start.edge), finishGroup = component(finish.edge);
+  if (startGroup !== finishGroup) {
+    const nearStart = entry(graph, from, edge => dry(edge) && component(edge) === finishGroup);
+    const nearFinish = entry(graph, to, edge => dry(edge) && component(edge) === startGroup);
     const byStart = nearStart ? gap(nearStart.on, from) + gap(finish.on, to) : Infinity;
     const byFinish = nearFinish ? gap(start.on, from) + gap(nearFinish.on, to) : Infinity;
-    if (byStart === Infinity && byFinish === Infinity) return null;
+    if (byStart === Infinity && byFinish === Infinity) return;
     if (byStart < byFinish) start = nearStart;
     else finish = nearFinish;
   }
-  const queue = heap(), distances = new Map(), back = new Map(), came = new Map(), estimate = id => gap(nodes[id % nodes.length], finish.on);
-  const end = finish.edge, size = nodes.length;
-  let length = start.edge === end ? gap(start.on, finish.on) : Infinity, last;
-  for (const id of [start.edge.a, start.edge.b]) {
-    const d = gap(nodes[id], start.on);
-    distances.set(id, d); queue.push(id, d + estimate(id));
+  const { heap: queue, dist, seen, prev, came, chain } = search;
+  // A stamp makes old distances and predecessors invisible without clearing the arrays.
+  const stamp = search.seenStamp = (search.seenStamp + 1) >>> 0 || 1;
+  if (stamp === 1) seen.fill(0);
+  queue.count = 0;
+  const estimate = id => Math.hypot(nodes[id * 2] - finish.on[0], nodes[id * 2 + 1] - finish.on[1]);
+  const end = finish.edge * 3, startAt = start.edge * 3;
+  let length = start.edge === finish.edge ? gap(start.on, finish.on) : Infinity, last = -1;
+  for (let i = startAt; i < startAt + 2; i++) {
+    const id = links[i], d = Math.hypot(nodes[id * 2] - start.on[0], nodes[id * 2 + 1] - start.on[1]);
+    seen[id] = stamp; dist[id] = d; prev[id] = -1;
+    queue.push(id, d + estimate(id));
   }
-  for (let next; (next = queue.take()) && next[1] < length;) {
-    const [state, rank] = next, id = state % size, cost = distances.get(state);
-    if (rank > cost + estimate(id)) continue;
-    if (id === end.a || id === end.b) { length = rank; last = state; break; }
-    for (const edge of edges[id]) {
+  while (queue.take() && queue.rank < length) {
+    const state = queue.id, id = state % size, cost = dist[state];
+    if (queue.rank > cost + estimate(id)) continue;
+    if (id === links[end] || id === links[end + 1]) { length = queue.rank; last = state; break; }
+    for (let i = starts[id]; i < starts[id + 1]; i++) {
+      const edge = edges[i];
       if (!usable(edge)) continue;
-      const inWater = wet(edge), node = (edge.a === id ? edge.b : edge.a) + (inWater ? size : 0);
-      const before = back.get(state), turn = before !== undefined && onDeck(edge.kind) && onDeck(came.get(state)) && turnsBack(nodes[before % size], nodes[id], nodes[node % size]);
-      const walked = cost + edge.length + (inWater && state < size ? crossing : 0) + (turn ? hairpin : 0) + (extra ? extra(edge) : 0);
-      if (walked >= (distances.get(node) ?? Infinity)) continue;
-      distances.set(node, walked); back.set(node, state); came.set(node, edge.kind); queue.push(node, walked + estimate(node));
+      const inWater = wet(edge), next = targets[i], node = next + (inWater ? size : 0), kind = links[edge * 3 + 2];
+      const before = prev[state], turn = before !== -1 && onDeck(kind) && onDeck(came[state]) && turnsBack(nodes, before % size * 2, id * 2, next * 2);
+      const walked = cost + lengths[edge] + (inWater && state < size ? crossing : 0) + (turn ? hairpin : 0) + (extra ? extra(edge) : 0);
+      if (walked >= (seen[node] === stamp ? dist[node] : Infinity)) continue;
+      seen[node] = stamp; dist[node] = walked; prev[node] = state; came[node] = kind;
+      queue.push(node, walked + estimate(next));
     }
   }
-  if (!Number.isFinite(length)) return null;
-  const path = [finish.on];
-  for (let id = last; id !== undefined; id = back.get(id)) path.push(nodes[id % size]);
-  path.push(start.on);
-  path.reverse();
-  return path.filter((p, i) => !i || gap(p, path[i - 1]) >= .5);
+  if (!Number.isFinite(length)) return;
+  let count = 0;
+  for (let state = last; state !== -1; state = prev[state]) chain[count++] = state % size * 2;
+  return { start: start.on, finish: finish.on, count };
+}
+
+function walkRoute({ nodes, search: { chain } }, { start, finish, count }, visit) {
+  let [x, z] = start;
+  if (visit(x, z)) return;
+  for (let i = count - 1; i >= 0; i--) {
+    const at = chain[i], px = nodes[at], pz = nodes[at + 1];
+    if (Math.hypot(px - x, pz - z) >= .5 && visit(px, pz)) return;
+    // Filtering compares consecutive raw vertices, including a vertex that was filtered out.
+    x = px; z = pz;
+  }
+  if (Math.hypot(finish[0] - x, finish[1] - z) >= .5) visit(...finish);
+}
+
+export function cityRoute(graph, from, to, bans, breaks) {
+  const route = findRoute(graph, from, to, bans, breaks);
+  if (!route) return null;
+  const path = [];
+  walkRoute(graph, route, (x, z) => { path.push([x, z]); });
+  return path;
+}
+
+function radiusHit(dx, dz, x, z, limit2) {
+  const square = dx * dx + dz * dz, middle = dx * x + dz * z;
+  const det = middle * middle - square * (x * x + z * z - limit2);
+  if (square && det >= 0) {
+    const t = (-middle - Math.sqrt(det)) / square;
+    if (t >= 0 && t <= 1) return t;
+  }
 }
 
 // 도로가 반경을 처음 통과하는 곳까지만 간다. 다음 구간도 그 자리에서 잇는다.
 export function routeToRadius(path, from, to, radius) {
-  const limit = radius - 1, limit2 = limit * limit;
+  const limit2 = (radius - 1) ** 2;
   if ((from[0] - to[0]) ** 2 + (from[1] - to[1]) ** 2 <= limit2) return [from];
   let a = from;
   for (let i = 0; i < path.length; i++) {
-    const b = path[i], dx = b[0] - a[0], dz = b[1] - a[1], x = a[0] - to[0], z = a[1] - to[1];
-    const square = dx * dx + dz * dz, middle = dx * x + dz * z, det = middle * middle - square * (x * x + z * z - limit2);
-    if (square && det >= 0) {
-      const t = (-middle - Math.sqrt(det)) / square;
-      if (t >= 0 && t <= 1) return [...path.slice(0, i), [a[0] + dx * t, a[1] + dz * t]];
-    }
+    const b = path[i], dx = b[0] - a[0], dz = b[1] - a[1];
+    const t = radiusHit(dx, dz, a[0] - to[0], a[1] - to[1], limit2);
+    if (t !== undefined) return [...path.slice(0, i), [a[0] + dx * t, a[1] + dz * t]];
     a = b;
   }
   return path;
 }
 
-export const roadOrigin = (graph, from) => graph.entry(from, edge => edge.kind !== 2, true)?.on;
+export const roadOrigin = (graph, from) => entry(graph, from, edge => graph.links[edge * 3 + 2] !== 2, true)?.on;
 
 export function routeLegs(net, from, stops, bans, breaks) {
   const paths = [];
@@ -181,4 +306,29 @@ export function routeLegs(net, from, stops, bans, breaks) {
     }
   }
   return { paths, metres: paths.length === stops.length ? metres : null };
+}
+
+export function routeDistanceOnly(net, from, stops, bans, breaks, [dx, dz], [sceneX, sceneZ]) {
+  let [x, z] = from, metres = 0;
+  function measure(px, pz) {
+    const nextX = px + dx, nextZ = pz + dz;
+    metres += Math.hypot(nextX - sceneX, nextZ - sceneZ);
+    x = px; z = pz; sceneX = nextX; sceneZ = nextZ;
+  }
+  for (const [toX, toZ, radius] of stops) {
+    const awayX = x - toX, awayZ = z - toZ;
+    if (radius && Math.hypot(-awayX, -awayZ) <= radius) { measure(x, z); continue; }
+    const route = findRoute(net, [x, z], [toX, toZ], bans, breaks);
+    if (!route) return null;
+    const limit2 = (radius - 1) ** 2;
+    if (radius && awayX ** 2 + awayZ ** 2 <= limit2) { measure(x, z); continue; }
+    walkRoute(net, route, (px, pz) => {
+      if (radius) {
+        const vx = px - x, vz = pz - z, t = radiusHit(vx, vz, x - toX, z - toZ, limit2);
+        if (t !== undefined) { measure(x + vx * t, z + vz * t); return true; }
+      }
+      measure(px, pz);
+    });
+  }
+  return metres;
 }
