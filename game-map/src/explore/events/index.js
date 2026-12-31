@@ -3,6 +3,7 @@ import { language, say, written } from '../../shared/copy/index.js';
 import { boxOf } from '../../../../game-mode/src/landscape.js';
 import { koreanDay, openEvents } from '../../shared/seoul-events.js';
 import { standaloneMode } from '../../shared/entry-pass.js';
+import { pickList } from '../../pick-list.js';
 import { districtIds, districtName, say as districtWords } from '../../../../src/features/manage-sources/districts/words.mjs';
 import { clearSpot, placeBeside } from './beside.js';
 import { eventsForView, feeText, nearby, sourceLink, spanText } from './list.js';
@@ -34,26 +35,27 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
   const text = (tag, className, fill) => written(make(tag, className), at => { at.textContent = fill(); });
   const districtText = (key, nearby) => pickerForDistrict?.value ? inTongue(districtWords[key]) : say(nearby);
   const directoryLabel = '서울 25개 구 행사와 가 볼 곳';
-  const pickerForDistrict = standaloneMode(globalThis.window ?? globalThis) === 'explore' ? make('select', 'near-all') : undefined;
+  const pickerForDistrict = standaloneMode(globalThis.window ?? globalThis) === 'explore'
+    ? written(pickList({ className: 'near-all', label: say(directoryLabel), change: changeDistrict }), list => {
+      const label = say(directoryLabel), lang = language();
+      for (const element of list.children) element.setAttribute('aria-label', label);
+      list.items = [['', label], ...districtIds.map(id => [id, districtName(id, lang)])];
+      list.value ??= '';
+    }) : undefined;
   const head = text('h3', '', () => districtText('events', '지금 이 근처 행사'));
   const more = text('h3', '', () => districtText('places', '이 근처 가 볼 곳'));
   const none = text('p', 'near-none', () => districtText('none', '이 근처에서 열리는 행사가 없습니다.'));
-  const all = pickerForDistrict ? written(pickerForDistrict, select => {
-    select.setAttribute('aria-label', say(directoryLabel));
-    const previous = select.value, lang = language();
-    select.replaceChildren(new Option(say(directoryLabel), ''), ...districtIds.map(id => new Option(districtName(id, lang), id)));
-    select.value = previous;
-  }) : written(make('a', 'near-all'), at => { at.textContent = say(directoryLabel); at.href = `/${language()}/seoul`; });
+  const all = pickerForDistrict ?? written(make('a', 'near-all'), at => { at.textContent = say(directoryLabel); at.href = `/${language()}/seoul`; });
   let settling = new AbortController(), found = { events: [], places: [] }, atlasDirectory, chosen, pending, drawn = '', stood = [], middle;
   let asked = home && new URLSearchParams(location.search).get('event'), requested = false, attached;
   const access = make('div', 'near-access');
   access.hidden = box.hidden = true;
   access.append(all); picker.insertBefore(access, picker.firstElementChild);
   box.append(head, rows, none, more, spots); after.after(box);
-  pickerForDistrict?.addEventListener('change', () => {
+  function changeDistrict() {
     if (chosen && !selectable(chosen.entry.start ? 'event' : 'place').includes(chosen.entry)) leave();
     look();
-  });
+  }
   const ready = () => host.dataset.mode && !body.hasAttribute('data-boot') && !body.hasAttribute('data-battle') && map.ready();
   // 광주에서 연 2D도 중심이 서울 조각에 닿으면 같은 목록을 받는다.
   const inSeoul = () => {
@@ -214,7 +216,7 @@ export function mountEvents({ after, picker, host, map, home = true, book = open
     asked = undefined;
     if (pending || chosen && attached !== map.signs()) {
       const target = pin();
-      if (target?.district && pickerForDistrict && Array.from(pickerForDistrict.options ?? pickerForDistrict.children ?? []).some(option => option.value === target.district)) {
+      if (target?.district && pickerForDistrict?.items.some(([id]) => id === target.district)) {
         pickerForDistrict.value = target.district;
       }
       const list = selectable(target.kind);

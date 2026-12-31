@@ -5,9 +5,12 @@ import { clearSpot, placeBeside } from './explore/events/beside.js';
 import { mountEvents } from './explore/events/index.js';
 import { ahead, feeText, nearby, sourceLink, spanText } from './explore/events/list.js';
 import { drawings, markOf, marksAround } from './explore/events/marks.js';
+import { speak } from './shared/copy/index.js';
+import './shared/copy/explore/register.js';
 import { eventBook, koreanDay } from './shared/seoul-events.js';
 import { settleSigns } from './world-real/signs.js';
-import { Element, Event, openDocument } from '../../verification/explore-page/dom.mjs';
+import { districtIds, districtName } from '../../src/features/manage-sources/districts/words.mjs';
+import { Element, openDocument } from '../../verification/explore-page/dom.mjs';
 
 const point = (latitude, longitude) => [(longitude - 127) * 88000, (37.5 - latitude) * 111000];
 const event = (id, at, start = '2026-12-01', end = '2026-12-31') => ({ id, at, start, end, title: { ko: id }, link: 'https://example.test/' });
@@ -17,12 +20,9 @@ test('Atlas lists every district item and restores long-range event pins in dist
   const document = openDocument('<html><body data-places-open><div id="picker"></div><div id="map" data-mode="3d"></div><div id="places"></div></body></html>');
   document.createElement = tag => Object.assign(new Element(tag), { scrollIntoView() {} });
   const location = new URL('tauri://localhost/game-map/explore.html?city=seoul&view=3d');
-  const window = { location };
+  const window = Object.assign(new EventTarget(), { location });
   window.top = window;
   Object.defineProperty(window, '__LQ_ENTRY_MODE__', { value: 'explore' });
-  class Option extends Element {
-    constructor(label, value) { super('option'); this.value = value; this.textContent = label; }
-  }
   class MutationObserver { observe() {} }
   const nearDate = '2027-01-25', laterDate = '2027-02-02';
   const mapped = {
@@ -48,7 +48,9 @@ test('Atlas lists every district item and restores long-range event pins in dist
     if (url === '/seoul-events/map.json') return Response.json(mapped);
     return new Response(null, { status: 404 });
   };
-  for (const [name, value] of Object.entries({ document, window, location, Option, MutationObserver, fetch, requestAnimationFrame: queueMicrotask })) {
+  for (const [name, value] of Object.entries({ document, window, location, MutationObserver, fetch, requestAnimationFrame: queueMicrotask,
+    addEventListener: window.addEventListener.bind(window), dispatchEvent: window.dispatchEvent.bind(window),
+  })) {
     const original = Object.getOwnPropertyDescriptor(globalThis, name);
     Object.defineProperty(globalThis, name, { configurable: true, value });
     t.after(() => original ? Object.defineProperty(globalThis, name, original) : delete globalThis[name]);
@@ -69,21 +71,55 @@ test('Atlas lists every district item and restores long-range event pins in dist
   });
   await new Promise(setImmediate);
   assert.ok(fetched.includes('/seoul-events/reader-directory.json'));
-  const select = document.querySelector('select');
-  assert.equal(select.children.length, 26);
-  assert.equal(new Set(select.children.map(option => option.value).filter(Boolean)).size, 25);
+  const districtPicker = document.querySelector('.pick-list.near-all');
+  const combobox = districtPicker.querySelector('[role=combobox]');
+  const listbox = districtPicker.querySelector('[role=listbox]');
+  const options = () => listbox.querySelectorAll('[role=option]');
+  const selectedOption = () => listbox.querySelector('[aria-selected=true]').textContent;
+  const nearbyLabel = '서울 25개 구 행사와 가 볼 곳';
+  assert.equal(districtPicker.value, '');
+  assert.equal(combobox.getAttribute('aria-controls'), listbox.id);
+  assert.equal(combobox.getAttribute('aria-label'), nearbyLabel);
+  assert.equal(listbox.getAttribute('aria-label'), nearbyLabel);
+  assert.equal(listbox.hidden, true);
+  combobox.click();
+  assert.equal(listbox.hidden, false);
+  assert.equal(combobox.getAttribute('aria-expanded'), 'true');
+  assert.equal(options().length, 26);
+  assert.equal(new Set(districtPicker.items.map(([id]) => id).filter(Boolean)).size, 25);
+  assert.deepEqual(options().map(option => option.textContent), [nearbyLabel, ...districtIds.map(id => districtName(id, 'ko'))]);
+  assert.equal(selectedOption(), nearbyLabel);
+  options()[0].click();
+  assert.equal(listbox.hidden, true);
   assert.equal(document.querySelector('a.near-all'), null);
   const rows = () => document.querySelectorAll('.stop');
   const label = row => row.querySelector('span:not(.node)').childNodes[0].textContent;
   const labels = () => rows().map(label);
   const pins = () => board.pins.map(pin => pin.name);
-  function pickDistrict(district) { select.value = district; select.dispatchEvent(new Event('change')); }
+  function pickDistrict(district) {
+    combobox.click();
+    options().find(option => option.textContent === (district ? districtName(district, 'ko') : nearbyLabel)).click();
+    assert.equal(districtPicker.value, district);
+    assert.equal(combobox.getAttribute('aria-expanded'), 'false');
+  }
   assert.deepEqual(labels(), ['near', '박물관']);
   assert.deepEqual(pins(), ['near', '박물관']);
   pickDistrict('jongno');
   assert.deepEqual(labels(), ['near', 'february', '온라인 행사', '박물관']);
   assert.equal(rows().length, Object.values(directory.districts).filter(id => id === 'jongno').length);
   assert.deepEqual(pins(), ['near', 'february', '박물관']);
+  try {
+    await speak('en');
+    const englishLabel = 'Events and places in all 25 districts';
+    assert.equal(districtPicker.value, 'jongno');
+    assert.equal(combobox.getAttribute('aria-label'), englishLabel);
+    assert.equal(listbox.getAttribute('aria-label'), englishLabel);
+    assert.equal(combobox.querySelector('span').textContent, 'Jongno-gu');
+    assert.equal(selectedOption(), 'Jongno-gu');
+    assert.deepEqual(options().map(option => option.textContent), [englishLabel, ...districtIds.map(id => districtName(id, 'en'))]);
+  } finally {
+    await speak('ko');
+  }
 
   rows().find(row => label(row) === '온라인 행사').click();
   assert.deepEqual(panned, []);
@@ -110,12 +146,15 @@ test('Atlas lists every district item and restores long-range event pins in dist
   board = signs();
   events.resume(selected);
   events.look();
-  assert.equal(select.value, 'jongno');
+  assert.equal(districtPicker.value, 'jongno');
+  assert.equal(selectedOption(), '종로구');
   assert.deepEqual(events.pin(), selected);
   assert.equal(board.pins.find(pin => pin.on)?.name, 'february');
 
   pickDistrict('gangnam');
   assert.deepEqual(labels(), ['other-district']);
+  assert.deepEqual(pins(), ['other-district']);
+  assert.equal(events.pin(), undefined);
   pickDistrict('');
   events.resume({ kind: 'event', id: 'february' });
   events.look();
