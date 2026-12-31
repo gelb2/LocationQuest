@@ -1,13 +1,14 @@
 // 정본: [기기별 그림 크기](../../../design/RENDERING-STRATEGY-CANON.md#기기별-그림-크기)
+import { stopWorker, trackWorker } from '../worker-count.js';
 
 /** 그림 파일을 작업 스레드에서 ASTC 4×4 로 담는다. `signal` 이 끊기면 작업 스레드도 끝낸다. */
-export function packedPicture(bytes, signal, start = () => new Worker(new URL('./picture-worker.js', import.meta.url), { type: 'module' })) {
+export function packedPicture(bytes, signal, start = () => trackWorker(new Worker(new URL('./picture-worker.js', import.meta.url), { type: 'module' }))) {
   return new Promise((resolve, reject) => {
     signal?.throwIfAborted();
     const worker = start();
     const end = (settle, value) => {
       signal?.removeEventListener('abort', abort);
-      worker.terminate();
+      stopWorker(worker);
       settle(value);
     };
     const abort = () => end(reject, signal.reason);

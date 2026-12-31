@@ -844,7 +844,7 @@ export async function buildTileWorld(renderer, { index, region, base, start, cit
       useRelief(slot.near, relief);
       tile.lifetime.push(() => dropRelief(slot.near, relief));
     };
-    const sentSettings = yield* sendSettingsSteps(tile.entries), plan = drawTilePlan(slot.textures, data, tile.bytes, placesIn(tile), replaced, Boolean(data.manifest.namsanTower), sentSettings, true, () => slot.tile === tile, town)
+    const sentSettings = yield* sendSettingsSteps(tile.entries, tile.controller.signal), plan = drawTilePlan(slot.textures, data, tile.bytes, placesIn(tile), replaced, Boolean(data.manifest.namsanTower), sentSettings, true, () => slot.tile === tile, town)
       .then(found => {
         if (!found || slot.tile !== tile) return;
         plans.drawn(tile);

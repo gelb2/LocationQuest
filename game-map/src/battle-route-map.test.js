@@ -58,22 +58,22 @@ const raster = { bounds: [-31680, -16316, 6798, 14821], large: {}, image: {} };
 const screens = { '844×390': [531, 376, true], '740×360': [465, 346, true], '932×430': [618, 416, true], '912×420 안전 영역': [495, 406, true], '667×375': [403, 361, true], '1180×820': [1146, 668], '1920×1080': [1886, 931] };
 
 /** 그 화면과 길, 전차의 자리에서 큰 지도를 열고 그린 것을 돌려준다. */
-function open([width, height, beside], plan, at, been = new Set(), act = () => {}) {
+function open([width, height, beside], plan, at, been = new Set(), showLargeMap = draw => draw(raster)) {
   hud.childNodes.length = 0; drawn = [];
   Object.assign(tank.position, { x: at[0], z: at[1] });
   const button = new El('button'), stops = plan.stops.filter(stop => !been.has(stop.id));
   const nav = { map: raster, grid: [0, 0], stops, paths: [], cursor: 0, remaining: 1200, followingMetres: 800,
-    preview() {}, previewDistance(_stops, done) { done(2000); }, showMap() {} };
+    preview() {}, previewDistance(_stops, done) { done(2000); }, showLargeMap };
   const map = largeMap(nav, button, (x, z) => dongs.name(dongs.at(x, z)), () => true, { set() {}, departing: list => list, chosen: () => plan.id }, { map() {} }, places, argos.candidates, argos, id => been.has(id));
   const dialog = hud.childNodes.at(-1), canvas = dialog.querySelector('canvas'), here = dongs.at(...at);
   dialog.self.showModal = () => { dialog.self.open = true; };
+  dialog.self.close = () => { dialog.self.open = false; dialog.dispatchEvent(new Event('close')); };
   Object.assign(canvas.self, { clientWidth: width, clientHeight: height });
   Object.assign(dialog.querySelector('footer').self, { offsetTop: beside ? 0 : height });
   map.dongs(dongs.labels); map.roads({ paths: {}, bridges }); map.current(here, dongs.name(here));
   button.send('click'); watch();
-  act({ map, canvas, nav, dialog });
   drawn = []; map.draw(1e9);
-  return { shown: drawn, own: placeName(dongs.name(here)), stops, width, height, map, canvas, nav, dialog };
+  return { shown: drawn, own: placeName(dongs.name(here)), stops, width, height, map, canvas, nav, dialog, button };
 }
 const apart = (p, q, dx, dy) => Math.abs(p.a - q.a) >= dx - .01 || Math.abs(p.b - q.b) >= dy - .01;
 /** 겹친 것과 화면을 벗어난 것. 번호는 반지름 8px 원, 전차 표식은 네모다. */
@@ -97,6 +97,32 @@ const has = (seen, name) => seen.shown.some(each => each.text === placeName(name
 const spot = id => argos.candidates.find(place => place.id === id).at;
 /** 전차가 서 보는 자리: 출발점, 홍대입구와 대흥동 사이, 한강 위, 신림동 앞. */
 const parked = [spot('euljiro_3ga'), frame.point(126.93345, 37.55245), spot('han_river_park'), [spot('sillim_dong')[0] + 300, spot('sillim_dong')[1] - 900]];
+
+test('큰 지도 그림을 다시 요청하고 닫은 창의 실패는 새 창에 표시하지 않는다', () => {
+  const requests = [];
+  const { map, canvas, dialog, button } = open(screens['844×390'], argos.plans[0], parked[0], new Set(),
+    (draw, fail) => requests.push({ draw, fail }));
+  const retryButton = () => dialog.querySelectorAll('button').find(each => each.dataset.say === '다시 시도');
+  assert.equal(retryButton(), undefined);
+  requests[0].fail(new Error('지도 응답 실패'));
+  const retry = retryButton();
+  assert.equal(retry.hidden, false);
+  assert.equal(canvas.width, 0);
+  retry.press();
+  assert.equal(retry.hidden, true);
+  requests[1].draw(raster);
+  assert.ok(canvas.width > 0);
+
+  map.close();
+  button.press();
+  map.close();
+  button.press();
+  requests[2].fail(new Error('닫은 창의 응답 실패'));
+  assert.equal(retry.hidden, true);
+  requests[3].draw(raster);
+  assert.ok(canvas.width > 0);
+  map.dispose();
+});
 
 async function everywhere(look) {
   const wrong = [];

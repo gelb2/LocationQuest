@@ -1,5 +1,6 @@
 // 정본: [큰 건물은 미리 잘라 둔다](../../../design/BATTLE-CANON.md#큰-건물은-미리-잘라-둔다)
 // 전용 모형이 선 큰 건물을 작업 스레드에 맡겨 층마다 잘라 둔다. 화면은 모형의 배열을 넘기고, 돌아온 조각을 한 프레임에 건다(ruin-tiers.js).
+import { stopWorker, trackWorker } from '../worker-count.js';
 import { field } from '../../../game-mode/src/field/hook.js';
 import { storeys } from '../mapped/facade-grid.js';
 import { spanCopy } from '../world-real/part-spans.js';
@@ -16,7 +17,7 @@ const inHand = 3;
 /** 작업 스레드가 맡은 건물의 `model`. 화면은 이 모형을 읽지 않는다. */
 const handed = Object.freeze([]);
 
-const begin = () => new Worker(new URL('./cut-worker.js', import.meta.url), { type: 'module' });
+const begin = () => trackWorker(new Worker(new URL('./cut-worker.js', import.meta.url), { type: 'module' }));
 const pushOf = b => b.push ?? [Math.sin(b.yaw), Math.cos(b.yaw)];
 /** 필요해진 지 얼마 되지 않아 곧 걸 조각이다. */
 const soon = ({ ahead }) => field.clock - ahead.since < patience;
@@ -33,7 +34,7 @@ export function cutsAhead(start = typeof Worker === 'undefined' ? undefined : be
 
   function stop() {
     clear();
-    worker?.terminate();
+    stopWorker(worker);
     worker = undefined;
     settle();
   }

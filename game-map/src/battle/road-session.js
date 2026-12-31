@@ -1,17 +1,19 @@
 // 정본: [목적지와 경유지](../../../design/BATTLE-CANON.md#목적지와-경유지)
+import { stopWorker, trackWorker } from '../worker-count.js';
 import { arrived, expecting } from '../../../game-mode/src/arrivals.js';
 import { pictureRatio } from '../world-real/picture-size.js';
 import { loadDongs } from './navigation-dongs.js';
 
-// The operation screen, large map and driver follow the same road network.
-// Only the last owner closes the bitmaps and the worker for this city.
+// The operation screen, large map and driver share a road network.
+// The large bitmap has its own owners and can be released while the road network stays open.
 const cities = new Map();
+function closePicture(map) { map?.image?.close(); map?.large?.close(); }
 
 function open(base, url) {
   const controller = new AbortController(), pending = new Map(), distances = [];
-  let next = 0, worker, raster, bitmap, names, ready = false;
+  let next = 0, worker, raster, bitmap, largeRaster, largeBitmap, largeUsers = 0, names, ready = false;
   function fail(error) {
-    worker?.terminate();
+    stopWorker(worker);
     worker = undefined;
     ready = false;
     for (const job of pending.values()) job.reject(error);
@@ -20,13 +22,12 @@ function open(base, url) {
     distances.length = 0;
   }
   function connect() {
-    const source = new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' });
+    const source = trackWorker(new Worker(new URL('./navigation-worker.js', import.meta.url), { type: 'module' }));
     source.onmessage = ({ data }) => {
       if (data.arrived) { for (const job of pending.values()) job.wait(); arrived(); return; }
       const job = pending.get(data.id);
       if (!job) {
-        data.map?.image.close();
-        data.map?.large.close();
+        closePicture(data.map);
         return;
       }
       pending.delete(data.id);
@@ -82,17 +83,31 @@ function open(base, url) {
       nextDistance();
     });
   }
+  function releaseLarge() {
+    if (largeUsers || !largeBitmap) return;
+    closePicture(largeBitmap);
+    largeBitmap = largeRaster = undefined;
+  }
   return {
     users: 0,
     request,
     picture() {
       return raster ??= request({ map: pictureRatio }).then(({ map }) => {
         if (controller.signal.aborted) {
-          map.image.close(); map.large.close();
+          closePicture(map);
           controller.signal.throwIfAborted();
         }
         return bitmap = map;
       }).catch(error => { raster = undefined; throw error; });
+    },
+    retainLarge() { largeUsers++; },
+    releaseLarge() { largeUsers--; releaseLarge(); },
+    largePicture() {
+      return largeRaster ??= request({ largeMap: true }).then(({ map }) => {
+        largeBitmap = map;
+        releaseLarge();
+        return map;
+      }, error => { largeRaster = undefined; throw error; });
     },
     async dongs([dx, dz]) {
       const grid = await (names ??= loadDongs(base, [0, 0], controller.signal));
@@ -108,7 +123,8 @@ function open(base, url) {
     dispose() {
       controller.abort();
       fail(controller.signal.reason);
-      bitmap?.image.close(); bitmap?.large.close();
+      closePicture(bitmap);
+      bitmap = raster = undefined;
     },
   };
 }
@@ -118,12 +134,24 @@ export function roadSession(base) {
   if (!cities.has(url)) cities.set(url, open(base, url));
   const roads = cities.get(url);
   roads.users++;
-  let closed = false;
+  let closed = false, holdingLarge = false;
+  function releaseLargePicture() {
+    if (!holdingLarge) return;
+    holdingLarge = false;
+    roads.releaseLarge();
+  }
   return {
     request: roads.request, picture: roads.picture, dongs: roads.dongs,
+    largePicture() {
+      if (closed) return Promise.reject(new DOMException('도로망이 닫혔습니다.', 'AbortError'));
+      if (!holdingLarge) { holdingLarge = true; roads.retainLarge(); }
+      return roads.largePicture();
+    },
+    releaseLargePicture,
     close() {
       if (closed) return;
       closed = true;
+      releaseLargePicture();
       if (--roads.users === 0) {
         cities.delete(url);
         roads.dispose();

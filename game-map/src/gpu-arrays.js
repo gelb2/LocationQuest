@@ -2,8 +2,14 @@
 // 전투는 자를 도형의 배열도 GPU에 올린 뒤 놓는다. 무너질 때 읽는 순간 GPU에서 되읽고, 한동안 쓰지 않으면 다시 놓는다.
 import { mapBuffers } from './mapped/buffer-pool.js';
 
+const heldArray = Symbol('heldArray');
 /** 페이지에 지금 있는 배열. 놓은 배열은 되읽지 않는다. */
 export const onPage = attribute => attribute?.resting ? null : attribute?.array;
+/** 페이지에 남은 바이트. 계측은 배열을 사용한 시각을 바꾸지 않는다. */
+export function pageBytes(attribute) {
+  const peek = attribute?.[heldArray];
+  return (peek ? peek() : onPage(attribute))?.byteLength ?? 0;
+}
 /** 읽을 수 있는지. 놓은 배열은 읽는 순간 돌아온다. */
 export const readable = attribute => Boolean(attribute && (attribute.resting || attribute.array));
 
@@ -86,6 +92,7 @@ export function gpuArrays(gl) {
       },
     };
     attribute.resting = false;
+    attribute[heldArray] = () => held;
     Object.defineProperty(attribute, 'array', {
       configurable: true,
       enumerable: true,

@@ -1,4 +1,5 @@
 // 정본: [지도 코스 조절](../../../../OPERATOR-SECURITY-CANON.md#지도-코스-조절)
+import { stopWorker, trackWorker } from '../../worker-count.js';
 import { Raycaster, Vector2, Vector3 } from 'three';
 import { boxOf } from '../../../../game-mode/src/landscape.js';
 import { centerOf } from '../../mapped/mode-address.js';
@@ -8,9 +9,9 @@ const isAt = value => Array.isArray(value) && value.length === 2 && value.every(
 /** 길 찾는 작업 스레드. 처음 물을 때 연다. 고가와 다리는 지도가 로딩에서 받은 것을 넘긴다. */
 async function openWalks({ base, index: { schemaVersion, grid, tiles, regions } }, answer, broken) {
   const { loadViaducts } = await import('../viaduct-files.js');
-  const walks = new Worker(new URL('./tour-walks.js', import.meta.url), { type: 'module' });
+  const walks = trackWorker(new Worker(new URL('./tour-walks.js', import.meta.url), { type: 'module' }));
   walks.onmessage = ({ data }) => answer(data);
-  walks.onerror = event => { event.preventDefault?.(); walks.terminate(); broken(event.message); };
+  walks.onerror = event => { event.preventDefault?.(); stopWorker(walks); broken(event.message); };
   walks.postMessage({ base, index: { schemaVersion, grid, tiles, regions }, decks: Object.fromEntries(Object.keys(tiles).map(id => [id, loadViaducts(id)]).filter(([, made]) => made)) });
   return walks;
 }
@@ -33,7 +34,7 @@ export function tourEditor({ canvas, world, cameras, ground, topAt, origin, tile
     waiting.add(seq);
     try {
       const thread = await (walks ??= openWalks(tiles, answer, broken));
-      if (closed) thread.terminate(); else thread.postMessage(spot ? { seq, spot } : { seq, leg });
+      if (closed) stopWorker(thread); else thread.postMessage(spot ? { seq, spot } : { seq, leg });
     } catch (error) { broken(error); }
   }
   const place = ([latitude, longitude]) => world.frame.point(longitude, latitude);
@@ -74,7 +75,7 @@ export function tourEditor({ canvas, world, cameras, ground, topAt, origin, tile
   lifetime.defer(() => {
     closed = true;
     window.removeEventListener('message', receive);
-    walks?.then(thread => thread.terminate(), () => {});
+    walks?.then(thread => stopWorker(thread), () => {});
   });
   send({ type: 'lq-tours/ready' });
 }

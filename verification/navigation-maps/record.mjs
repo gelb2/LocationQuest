@@ -15,7 +15,7 @@ const tank = globalThis.mapTank = { position: { x: 0, y: 0, z: 0 }, rotation: { 
 export async function sessions() {
   const lines = [], kept = {};
   let now = 1000, timers, idles, watchers, nextId, box;
-  const clock = performance.now, layers = new WeakMap(), surface = el => { if (!layers.has(el)) layers.set(el, canvasLayer(false)); return layers.get(el); };
+  const clock = performance.now, layers = new WeakMap(), backdrops = [], surface = el => { if (!layers.has(el)) layers.set(el, canvasLayer(false)); return layers.get(el); };
   // 문서가 만드는 그림판은 모두 적는 그림판이다.
   El.prototype.getContext = function () { return surface(this); };
   El.prototype.getBoundingClientRect = () => box;
@@ -24,7 +24,7 @@ export async function sessions() {
     document: { createElement: tag => new El(tag), getElementById: id => id === 'battle-map' ? corner : hud, documentElement: { dataset: {}, lang: 'ko' }, querySelectorAll: () => [], body: new El('body') },
     window: Object.assign(world, { requestIdleCallback(run) { idles.set(++nextId, run); wrote('쉴 때'); return nextId; }, cancelIdleCallback(id) { wrote('쉴 때 지움', idles.delete(id)); } }),
     Path2D: class { constructor(shape) { this.shape = shape; } }, devicePixelRatio: 3, innerWidth: 1280, innerHeight: 720,
-    OffscreenCanvas: class { constructor(width, height) { Object.assign(this, { width, height }); } getContext() { return surface(this); } },
+    OffscreenCanvas: class { constructor(width, height) { Object.assign(this, { width, height }); backdrops.push(this); } getContext() { return surface(this); } },
     ResizeObserver: class { constructor(run) { this.run = run; } observe() { watchers.push(this.run); } disconnect() { wrote('크기 그만 보기'); } },
     setTimeout: (run, ms) => { timers.set(++nextId, run); wrote('나중에', ms); return nextId; }, clearTimeout: id => { if (timers.delete(id)) wrote('나중에 할 일 지움'); },
     localStorage: { getItem: () => null, setItem() {} },
@@ -78,7 +78,8 @@ export async function sessions() {
       preview: request,
       // 작업 스레드에 보낸 거리 요청은 취소 뒤에도 응답할 수 있다.
       previewDistance(stops, answer) { request(stops, (_, length) => answer(length)); },
-      showMap() { wrote('시킴 지도'); } };
+      showLargeMap(draw) { wrote('시킴 지도'); this.onMap = draw; if (map) draw(map); },
+      releaseLargePicture() { wrote('큰 지도 그림 놓음'); } };
     let active = 'short';
     const routes = { set(stops, plan) { wrote('시킴 목적지', stops.map(stop => stop.name || stop.at), plan); }, departing: stops => { wrote('시킴 고른 길', stops.length); return stops; }, chosen: () => active };
     let far = '서쪽동';
@@ -88,9 +89,12 @@ export async function sessions() {
     // 창을 펼치면 open 이 서고, 닫으면 내려간다.
     dialog.self.showModal = () => { wrote(dialog.path(), '펼침'); dialog.self.open = true; }; dialog.self.close = () => { wrote(dialog.path(), '닫음'); dialog.self.open = false; dialog.dispatchEvent(new Event('close')); };
     sheet.self.clientWidth = 800; sheet.self.clientHeight = 600;
+    const backdrop = backdrops.at(-1);
+    const pixels = () => [sheet.self.width, sheet.self.height, backdrop.width, backdrop.height];
+    assert.deepEqual(pixels(), [0, 0, 0, 0]);
     row(name, '붙임');
     const touch = (type, x, y, more = {}) => { const event = Object.assign(new Event(type, { cancelable: true }), { button: 0, pointerId: 1, clientX: 100 + x, clientY: 50 + y, offsetX: x, offsetY: y, ...more }); sheet.dispatchEvent(event); if (event.defaultPrevented) wrote('기본 동작 막음'); };
-    await act({ nav, shown, dialog, sheet, clear, go, choices, touch, been, presets, plans, final, asked,
+    await act({ nav, shown, dialog, sheet, clear, go, choices, touch, been, presets, plans, final, asked, pixels,
       rename(value) { far = value; },
       row: (label, run) => { run?.(); row(name, label, `${told(output.textContent ?? '')} | `); }, open() { button.send('click'); }, resize(w, h) { if (w) { sheet.self.clientWidth = w; sheet.self.clientHeight = h; box = { ...box, width: w, height: h, right: 100 + w, bottom: 50 + h }; } for (const each of watchers) each(); },
       tap(x, y, more) { touch('pointerdown', x, y, more); touch('pointerup', x, y, more); }, drag(points, end = 'pointerup', more) { touch('pointerdown', ...points[0], more); for (const point of points.slice(1)) touch('pointermove', ...point, more); touch(end, ...points.at(-1), more); },
@@ -111,7 +115,17 @@ export async function sessions() {
     t.row('오른쪽 누름', () => t.touch('contextmenu', 300, 200)); t.row('새 도시 그림', () => t.nav.onMap({ ...raster, bounds: [-1000, -1500, 2000, 1500] })); t.row('현재 동', () => t.shown.current(4, '태전동')); t.row('동 이름', () => t.shown.dongs([])); t.row('도로', () => { t.shown.roads({ paths: new Path2D('새 길'), bridges: [] }); t.at(120); });
     t.row('출발', () => t.go.press()); t.row('닫힌 답', () => t.answer()); t.row('다시 엶', () => { t.nav.stops = t.presets.map(place => ({ ...place })); t.open(); t.resize(); }); t.row('고치기 전 찍음', () => { t.tap(400, 300); t.answer(); }); t.row('지움', () => t.clear.press()); t.row('바깥 누름', () => t.dialog.dispatchEvent(new Event('click'))); t.row('작은 화면', () => { t.open(); t.resize(200, 90); t.at(120); }); t.row('밀다 닫음', () => { t.touch('pointerdown', 50, 40); t.touch('pointermove', 80, 60); t.shown.close(); t.open(); t.touch('pointermove', 120, 70); t.at(120); t.touch('pointerup', 80, 60); }); t.row('올려 두고 닫음', () => { t.touch('pointermove', 90, 30); t.shown.close(); t.open(); t.at(120); });
   });
-  await large('그림 없는 광주', { map: null }, t => { t.row('엶', () => { t.open(); t.resize(); }); t.row('찍음', () => t.tap(300, 200)); t.row('도시 그림', () => t.nav.onMap(raster)); t.row('찍힘', () => t.tap(300, 200)); t.row('닫고 도시 그림', () => { t.shown.close(); t.nav.onMap(raster); }); });
+  await large('그림 없는 광주', { map: null }, t => {
+    t.row('엶', () => { t.open(); t.resize(); assert.deepEqual(t.pixels(), [0, 0, 0, 0]); });
+    t.row('찍음', () => t.tap(300, 200));
+    t.row('도시 그림', () => { t.nav.onMap(raster); assert.deepEqual(t.pixels(), [1600, 1200, 1600, 1200]); });
+    t.row('찍힘', () => t.tap(300, 200));
+    const old = t.nav.onMap;
+    t.row('닫고 도시 그림', () => { t.shown.close(); old(raster); assert.deepEqual(t.pixels(), [0, 0, 0, 0]); });
+    t.row('다시 열고 늦은 그림', () => { t.open(); old(raster); assert.deepEqual(t.pixels(), [0, 0, 0, 0]); });
+    t.row('다시 그린 도시', () => { t.nav.onMap(raster); assert.deepEqual(t.pixels(), [1600, 1200, 1600, 1200]); });
+    t.row('창에서 닫음', () => { t.dialog.self.close(); assert.deepEqual(t.pixels(), [0, 0, 0, 0]); });
+  });
   await large('아르고스', { argos: true }, t => {
     const at = stop => { const [x, z] = stop.at, k = t.view; return [(x - k.x) * k.scale, (z - k.z) * k.scale]; };
     // 큰 지도가 맞춘 배율: 전차와 갈 곳이 모두 들어온다.

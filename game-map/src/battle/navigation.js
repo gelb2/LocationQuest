@@ -40,9 +40,11 @@ export function wireNavigation({ index, region, base, city }) {
     roads.picture().then(map => {
       if (disposed) return;
       mapPending = false;
-      nav.map = map; nav.onMap?.(map);
+      nav.map = map;
     }, () => { mapPending = false; });
   };
+  nav.showLargeMap = (draw, failed) => roads.largePicture().then(draw, failed);
+  nav.releaseLargePicture = roads.releaseLargePicture;
   nav.preview = (stops, draw, fromFirst = false) => {
     const from = [position.x, position.z];
     ask(stops, paths => {

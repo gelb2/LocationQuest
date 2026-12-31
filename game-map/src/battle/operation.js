@@ -39,16 +39,16 @@ export async function prepareOperation({ index, base, signal, city }) {
   signal?.addEventListener('abort', roads.close, { once: true });
   try {
     const [raster, dongs, { argos, first, plans, defaults }] = await Promise.all([
-      roads.picture(), roads.dongs([0, 0]), routedPlans(roads, frame), openLanguage(), openTickerCopy(signal),
+      roads.largePicture(), roads.dongs([0, 0]), routedPlans(roads, frame), openLanguage(), openTickerCopy(signal),
     ]);
     signal?.throwIfAborted();
-    if (!dongs || !raster?.image || !raster.large || defaults.snapped?.length !== 2 ||
+    if (!dongs || !raster?.large || defaults.snapped?.length !== 2 ||
         !defaults.snapped.every(Number.isFinite) || defaults.routes?.length !== plans.length ||
         !defaults.routes.every((route, i) => Number.isFinite(route.metres) && route.paths?.length === plans[i].stops.length)) {
       throw new Error('서울 작전 지도와 경로를 준비하지 못했습니다.');
     }
-    const assets = { frame, argos, first, roads, raster, dongs, defaults, origin: defaults.snapped, signal, openOperation };
-    if (city) prepareOperationScreen(assets, city);
+    const assets = { frame, argos, first, roads, dongs, defaults, origin: defaults.snapped, signal, openOperation };
+    if (city) prepareOperationScreen(assets, city, raster);
     performance.mark('작전 지도 준비 완료');
     return assets;
   } catch (error) {
@@ -59,10 +59,10 @@ export async function prepareOperation({ index, base, signal, city }) {
 }
 
 // 메뉴 전에 실제 화면 크기로 작전 지도를 그린다. 카운트다운과 출발지 미리보기는 열 때 시작한다.
-export function prepareOperationScreen(assets, city) {
+export function prepareOperationScreen(assets, city, raster = assets.raster) {
   assets.signal?.throwIfAborted();
   if (assets.panel) return;
-  const panel = makeOperation(assets, city);
+  const panel = makeOperation(assets, city, undefined, raster);
   try {
     panel.prepare();
   } catch (error) {
@@ -91,15 +91,22 @@ export async function openOperation({ index, city, base, center, preview, prepar
       assets.panel = undefined;
     }
     assets.releasePanel?.();
-    screen ??= makeOperation(assets, city, center);
+    if (!screen) {
+      const raster = await assets.roads.largePicture();
+      if (cancelled?.() || signal?.aborted) return;
+      screen = makeOperation(assets, city, center, raster);
+    }
     return await screen.open(preview, armory, launch, immediate, signal);
   } finally {
-    try { screen?.dispose(); }
-    finally { if (own) assets.roads.close(); }
+    try { screen?.dispose(); assets.releasePanel?.(); }
+    finally {
+      assets.roads.releaseLargePicture();
+      if (own) assets.roads.close();
+    }
   }
 }
 
-function makeOperation({ frame, argos, first, roads, raster, dongs, defaults }, city, center) {
+function makeOperation({ frame, argos, first, roads, dongs, defaults }, city, center, raster) {
   const presets = new Map(argos.candidates.map(stop => [stop.id, stop]));
   let storage;
   try { storage = localStorage; } catch {}

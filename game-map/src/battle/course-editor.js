@@ -90,8 +90,9 @@ async function openMap(configuration, box) {
 
 async function readMap(configuration) {
   const city = cityFor(configuration), base = import.meta.env.BASE_URL + city.path, index = await loadTileIndex(base), frame = operationFrame(index);
-  const roads = roadSession(base), raster = await roads.picture();
-  return { city, frame, roads, raster, grid: index.grid };
+  const roads = roadSession(base);
+  try { return { city, frame, roads, raster: await roads.largePicture(), grid: index.grid }; }
+  catch (error) { roads.close(); throw error; }
 }
 
 export async function openCourseEditor(configuration) {

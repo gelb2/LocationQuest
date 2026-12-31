@@ -449,7 +449,7 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       const routes = [...argos.plans.map(plan => lay(plan.stops)), lay([argos.final])], bay = armoryScreen();
       if (steps.includes('saved')) saveOperation(localStorage, { origin: { id: first.id, at: first.at, name: first.name }, plan: 'long', stops: argos.plans[2].stops.map(stop => stop.id) });
       openOperation({ city, armory: () => bay.open({ tabs: true }), prepared: { frame: at, argos, first, raster, dongs: { name: () => '을지로3가', at: () => 0 },
-        defaults: { snapped: first.at, routes }, origin: first.at, roads: { request: async ({ from, plans }) => ({ snapped: from, routes: plans.map(stops => ({ metres: 123798, paths: stops.map(([x, z], i) => [i ? stops[i - 1].slice(0, 2) : from, [x, z]]) })) }) } } });
+        defaults: { snapped: first.at, routes }, origin: first.at, roads: { largePicture: async () => raster, releaseLargePicture() {}, request: async ({ from, plans }) => ({ snapped: from, routes: plans.map(stops => ({ metres: 123798, paths: stops.map(([x, z], i) => [i ? stops[i - 1].slice(0, 2) : from, [x, z]]) })) }) } } });
       // 판은 준비를 마친 뒤 열린다. 맥이 바쁠 때 먼저 재지 않게 5초까지 기다린다.
       for (const until = performance.now() + 5000; !$('.argos-operation[open]') && performance.now() < until;) await frame();
       await frame();
@@ -476,7 +476,7 @@ window.mount = async ({ safe, lang, mouse, steps = [] }) => {
       onMap = stops.length;
       const metres = 73798;
       const nav = { map: raster, grid: [0, 0], cursor: 0, stops, paths: [[stops[0].at, stops[1].at]], remaining: 1234, followingMetres: 72564,
-        showMap() {}, preview(pins, done) { done([], metres); }, previewDistance(pins, done) { done(metres); } };
+        showMap() {}, showLargeMap(done) { done(raster); }, releaseLargePicture() {}, preview(pins, done) { done([], metres); }, previewDistance(pins, done) { done(metres); } };
       const map = largeMap(nav, button, () => '을지로3가', () => true, { set: noop, departing: pins => pins, chosen: () => 'long' }, { map: noop }, mapPlaces(city, at, nav.grid), argos.candidates, argos, () => false);
       map.current(1, '을지로3가');
       button.click(); await frame(); await frame();

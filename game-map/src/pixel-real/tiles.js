@@ -1,3 +1,4 @@
+import { stopWorker, trackWorker } from '../worker-count.js';
 import { workerName } from '../mapped/buffer-pool.js';
 import { tilesInView } from './city-world.js';
 
@@ -16,7 +17,7 @@ async function recordsOf(id) {
  * `city` opens the joined cities: their tile lists, frame and the most land tiles the worker holds. Without it the worker draws the region's scene.
  * `renewed` is called just before the pictures are dropped because another city has joined. */
 export function pixelTiles(data, arrived, city, renewed = () => {}) {
-  const worker = new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module', name: workerName() }), tiles = new Map(), tries = new Map(), routes = new Map(), streets = new Map();
+  const worker = trackWorker(new Worker(new URL('./tile-worker.js', import.meta.url), { type: 'module', name: workerName() })), tiles = new Map(), tries = new Map(), routes = new Map(), streets = new Map();
   let drawing, leaving, wanted = [], near = [], asking, metres = Infinity, timer, joining = 0;
   const ready = new Promise((resolve, reject) => {
     worker.addEventListener('error', reject);
@@ -170,7 +171,7 @@ export function pixelTiles(data, arrived, city, renewed = () => {}) {
     routes: () => [...routes.values()],
     /** 이웃 도시가 늦게 이어졌다. 그림은 작업 스레드가 새 목록을 읽을 때까지 그대로 보인다. */
     join() { joining++; clearTimeout(timer); open(); },
-    stop() { clearTimeout(timer); worker.terminate(); clearTiles(); tries.clear(); routes.clear(); streets.clear(); },
+    stop() { clearTimeout(timer); stopWorker(worker); clearTiles(); tries.clear(); routes.clear(); streets.clear(); },
   };
 }
 

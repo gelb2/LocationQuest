@@ -32,8 +32,11 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
   const names = mapNames(ctx, places, presets, visited), { words } = names, pins = mapPins({ ctx, view, words, name, visited, numbered: Boolean(argos) });
   const draft = routeDraft({ nav, argos, routes, isOpen, changed, answered() { showRoute(); paint(); } });
   const picture = mapPainter({ ctx, view, names, contacts, draft, pins, name });
-  let here, planContext, drawn = -Infinity;
-  function paint(now = performance.now()) { drawn = now; picture(now, hand); }
+  let here, planContext, opening, retry, drawn = -Infinity;
+  function paint(now = performance.now()) {
+    if (!dialog.open || !view.ready) return;
+    drawn = now; picture(now, hand);
+  }
   function centre() {
     view.centre(argos?.final.at ?? draft.stops[0]?.at, argos ? presets.concat(draft.stops) : []);
     paint();
@@ -49,10 +52,18 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
     clear.disabled = stops.length <= (argos ? 1 : 0);
     showRoute(); paint();
   }
-  function close() {
+  function release() {
+    if (!opening) return;
+    opening = undefined;
     plans?.cancel();
     hand.letGo();
-    if (dialog.open) dialog.close();
+    view.release();
+    nav.releaseLargePicture?.();
+  }
+  function close() {
+    if (!dialog.open) return;
+    release();
+    dialog.close();
   }
   /** 찍은 곳에서 13px, 손가락으로 누르는 낮은 화면에서는 22px 안에 있는 추천 장소, 없으면 그 자리. */
   function tap(a, b) {
@@ -77,22 +88,47 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
     pinned: Boolean(argos), grab: (a, b) => pins.at(a, b), fixed: i => draft.stops[i].final,
     held(i) { draft.drop(i); draft.refresh(); }, carry, tap, paint: () => paint(),
   });
-  const measure = new ResizeObserver(() => {
-    if (!dialog.open) return;
+  function resize() {
+    if (!dialog.open || !view.ready) return;
     // 낮은 가로 화면에서는 단추 칸이 지도 옆에 선다(battle.css).
     view.resize(footer.offsetTop < canvas.clientHeight / 2);
-    if (view.ready) centre(); else paint();
-  });
+    centre();
+  }
+  const measure = new ResizeObserver(resize);
   measure.observe(canvas);
-  nav.onMap = map => { view.city(map); if (dialog.open) centre(); };
+  function loadMap() {
+    const opened = opening;
+    if (retry) retry.hidden = true;
+    nav.showMap?.();
+    nav.showLargeMap(map => {
+      if (opened !== opening || !dialog.open) return;
+      view.city(map);
+      resize();
+    }, () => {
+      if (opened !== opening || !dialog.open) return;
+      nav.releaseLargePicture?.();
+      if (!retry) {
+        retry = document.createElement('button');
+        retry.type = 'button';
+        retry.dataset.say = '다시 시도';
+        retry.textContent = say(retry.dataset.say);
+        clear.before(retry);
+        retry.addEventListener('click', () => { if (opening && dialog.open && !retry.hidden) loadMap(); });
+      }
+      retry.hidden = false;
+    });
+  }
   button.addEventListener('click', () => {
     if (dialog.open) return;
     planContext = routes.returning?.();
-    draft.start(); hand.opened(); dialog.showModal(); draft.refresh(); nav.showMap(); plans?.measure(nav, routes.departing, isOpen);
+    draft.start(); hand.opened(); dialog.showModal(); draft.refresh();
+    opening = {};
+    loadMap();
+    plans?.measure(nav, routes.departing, isOpen);
   });
   dialog.addEventListener('click', event => { if (event.target === dialog) close(); });
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
-  dialog.addEventListener('close', () => { if (!dialog.open) { plans?.cancel(); hand.letGo(); } });
+  dialog.addEventListener('close', () => { if (!dialog.open) release(); });
   clear.addEventListener('click', () => { draft.clear(); draft.refresh(); });
   go.addEventListener('click', () => { draft.send(); close(); });
   return {
@@ -110,6 +146,6 @@ export function largeMap(nav, button, name, contains, routes, contacts, places, 
       }
     },
     close,
-    dispose() { plans?.cancel(); hand.dispose(); measure.disconnect(); view.dispose(); dialog.remove(); },
+    dispose() { release(); hand.dispose(); measure.disconnect(); dialog.remove(); },
   };
 }

@@ -1,5 +1,6 @@
 // 정본: [지도 전투](../../../design/BATTLE-CANON.md)
 // 원본 전투 코드가 땅·건물·적에 대해 묻는 것(game-mode/src/field/hook.js)을 지도의 조각들이 답하게 잇는다.
+import { stopWorker, trackWorker } from '../worker-count.js';
 import * as THREE from 'three';
 import './march-links.js';
 import { createFord, fordHeight, fordHold, fordLean, fordPace, mayFord, restFord, trackSeats, waterUnder } from './ford.js';
@@ -54,8 +55,8 @@ export function wireField(renderer, world, start, cars, lifetime) {
   const streets = wireStreets(renderer, world, cars, lifetime);
   wireDrivers();
   let worker;
-  const openRoads = () => { worker?.terminate(); return worker = new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' }); };
-  lifetime.defer(() => worker.terminate());
+  const openRoads = () => { stopWorker(worker); return worker = trackWorker(new Worker(new URL('./roads-worker.js', import.meta.url), { type: 'module' })); };
+  lifetime.defer(() => stopWorker(worker));
   wireRoads(world, openRoads(), start, openRoads,
     () => document.body.hasAttribute('data-battle-lab'));
 
