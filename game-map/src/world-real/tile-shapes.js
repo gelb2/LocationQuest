@@ -51,10 +51,10 @@ export function townShells(data, terrainAt, town, packed) {
 
 /** The ground and the walls and roofs of a tile's buildings, worked out in the worker. `replaced` are the buildings the page models itself.
  * Materials are named by key: roof, tile, facade with its number, foundation, and the names of the street materials. */
-export function tileShapes(data, replaced, owned = false, town, packed = false) {
+export function tileShapes(data, replaced, owned = false, town, packed = false, skipShells = false) {
   const before = ownership.on;
   ownership.on = owned;
-  try { return shapesOf(data, replaced, town, packed); } finally { ownership.on = before; ownership.id = undefined; }
+  try { return shapesOf(data, replaced, town, packed, skipShells); } finally { ownership.on = before; ownership.id = undefined; }
 }
 
 /** 차선 세 색을 꼭짓점 색으로 바꿔 한 재질로 묶을 수 있게 한다. */
@@ -82,10 +82,15 @@ function packShells(meshes) {
   return group.children;
 }
 
-function shapesOf(data, replaced, town, packed) {
+function shapesOf(data, replaced, town, packed, skipShells = false) {
   const { approach, terrainAt, roadAt } = tileGrounds(data), [west, north, east, south] = data.manifest.bounds;
   const inside = (x, z) => x >= west && x < east && z >= north && z < south;
   const ground = drain(terrainSteps(data.elevation, { key: 'ground' }, approach, undefined, inside, tileEdge(data)));
+  if (skipShells) {
+    const relief = drain(reliefArrays(data.elevation, { buildings: data.structures.buildings, lamps: data.street.lamps }));
+    const groundSpans = packed ? markWetCells(cellSpans(ground.geometry), data.surface.water) : undefined;
+    return { ground: arrays(ground), groundSpans, relief };
+  }
   const meshes = [], cars = [], group = { add: mesh => meshes.push(mesh), cars };
   const key = (kind, count) => Array.from({ length: count }, (_, index) => ({ key: kind + ' ' + index }));
   const skip = new Set(replaced);
@@ -105,7 +110,7 @@ function shapesOf(data, replaced, town, packed) {
 }
 
 /** Every array of the shapes, to hand over without copying. */
-export function shapeBuffers({ relief, ground, shells, town = [] }) {
+export function shapeBuffers({ relief, ground, shells = [], town = [] }) {
   return [...Object.values(relief), ...Object.values(ground),
     ...shells.concat(town).flatMap(shell => Object.values(shell.arrays))].map(array => array.buffer);
 }
